@@ -135,6 +135,8 @@ export const ITEMS: ItemDef[] = [
   { key: 'toprifle', cat: 'weapon', price: 800000, atk: 12, ranged: true, note: 'needsRifle', range: 9, rate: 1.7, sprite: 'rifle', icon: 'rifle', name: { ko: '최상급 저격총', th: 'ปืนซุ่มยิงชั้นยอด', en: 'Elite sniper rifle' } },
   { key: 'rifleammo', cat: 'weapon', price: 3000, note: 'rifleammo', name: { ko: '저격총탄 10발', th: 'กระสุนไรเฟิล 10 นัด', en: 'Rifle rounds ×10' } },
   // 17차 활: 소리 없이 멀리서. 활과 화살이 공격력을 반씩 (민첩이 더해진다)
+  // 59차 초보용 활: 아주 싸고 약하다 (사거리도 반 칸 짧다) — 활을 처음 쥐는 영혼이 화살 몇 대 쏴 보는 용
+  { key: 'trainbow', cat: 'weapon', price: 290, atk: 1, ranged: true, note: 'needsArrows', range: 4.5, sprite: 'bow', icon: 'bow', tint: '#c8aa62', name: { ko: '연습용 대나무 활', th: 'ธนูไม้ไผ่ฝึกหัด', en: 'Practice bamboo bow' } },
   { key: 'bow', cat: 'weapon', price: 2600, atk: 3, ranged: true, note: 'needsArrows', name: { ko: '사냥 활', th: 'ธนูล่าสัตว์', en: 'Hunting bow' } },
   { key: 'arrows', cat: 'weapon', price: 150, qty: 100, atk: 3, note: 'arrows', name: { ko: '화살 100대', th: 'ลูกธนู 100 ดอก', en: 'Arrows ×100' } },
   // 44차 화살 종류 (현실): 철갑 화살 · 불화살

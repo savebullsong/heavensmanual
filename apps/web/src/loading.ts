@@ -74,7 +74,7 @@ export async function loadingShow(title: string): Promise<void> {
   const d = document.createElement('div');
   d.className = 'zl';
   const art = next;
-  d.innerHTML = `<div class="zl-art"></div><div class="zl-shade"></div>
+  d.innerHTML = `<div class="zl-artbg"></div><div class="zl-art"></div><div class="zl-shade"></div>
     <div class="zl-box">
       <div class="zl-name"></div>
       <div class="zl-meter">
@@ -84,7 +84,8 @@ export async function loadingShow(title: string): Promise<void> {
     </div>`;
   (d.querySelector('.zl-name') as HTMLElement).textContent = title;
   const artEl = d.querySelector('.zl-art') as HTMLElement;
-  if (art) { artEl.style.backgroundImage = `url("${art}")`; d.classList.add('has-art'); }
+  // 59차: 그림은 잘리지 않게 통째로(contain) — 남는 자리는 같은 그림을 흐리게 깔아 채운다 (휴대폰에서 가로 그림의 허리만 보이던 것)
+  if (art) { artEl.style.backgroundImage = `url("${art}")`; (d.querySelector('.zl-artbg') as HTMLElement).style.backgroundImage = `url("${art}")`; d.classList.add('has-art'); }
   const ticks = d.querySelector('.zl-ticks') as HTMLElement;
   for (let k = 1; k < 10; k++) { const t = document.createElement('b'); t.style.left = `${k * 10}%`; if (k === 5) t.className = 'mid'; ticks.appendChild(t); }
   el = d; fill = d.querySelector('.zl-fill'); bird = d.querySelector('.zl-bird');

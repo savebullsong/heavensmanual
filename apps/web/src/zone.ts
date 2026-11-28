@@ -83,6 +83,7 @@ export interface InteriorInfo {
   name: string;
   floor: string; wall: string; trim: string;
   exit: { i: number; j: number }; // 나가는 문 (이 칸을 밟으면 거리로)
+  exitW?: number; // 59차: 큰 실내는 나가는 문이 세 칸 (exit.i 가운데로 좌우 한 칸씩)
   clerk?: { i: number; j: number }; // 직원이 서는 곳
   counter?: { i: number; j: number }; // 직원에게 말을 거는 자리 (카운터 앞)
   furn: Furn[];

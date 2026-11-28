@@ -37,7 +37,7 @@ const TYPES: Record<string, [string, string, string]> = {
   pharmacy: ['약국', 'ร้านขายยา', 'Pharmacy'], clinic: ['의원', 'คลินิก', 'Clinic'], dentist: ['치과', 'คลินิกทันตกรรม', 'Dentist'], hospital: ['병원', 'โรงพยาบาล', 'Hospital'],
   veterinary: ['동물병원', 'คลินิกสัตว์', 'Vet'],
   school: ['학교', 'โรงเรียน', 'School'], kindergarten: ['유치원', 'โรงเรียนอนุบาล', 'Kindergarten'], library: ['도서관', 'ห้องสมุด', 'Library'],
-  place_of_worship: ['사원', 'ศาสนสถาน', 'Place of worship'], cinema: ['영화관', 'โรงภาพยนตร์', 'Cinema'], theatre: ['극장', 'โรงละคร', 'Theatre'],
+  place_of_worship: ['사원', 'ศาสนสถาน', 'Place of worship'], cinema: ['영화관', 'โรงภาพยนตร์', 'Cinema'], theatre: ['영화관', 'โรงภาพยนตร์', 'Cinema'],
   marketplace: ['시장', 'ตลาด', 'Market'], fuel: ['주유소', 'ปั๊มน้ำมัน', 'Gas station'], car_wash: ['세차장', 'คาร์แคร์', 'Car wash'],
   coworking_space: ['공유 오피스', 'โคเวิร์กกิ้งสเปซ', 'Coworking'], post_office: ['우체국', 'ไปรษณีย์', 'Post office'],
   karaoke: ['노래방', 'คาราโอเกะ', 'Karaoke'], academy: ['학원', 'สถาบันกวดวิชา', 'Cram school'], home: ['집', 'บ้าน', 'Home'],

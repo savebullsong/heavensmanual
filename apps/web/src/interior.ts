@@ -8,7 +8,7 @@ import { TW, TH } from './gfx.ts';
 import { BESK_LOOK, YELLOW_WING_LOOK } from './sprites.ts';
 import { drawShore, drawShoreFurn, BULDA_LOOK } from './border.ts';
 import { menuFor, itemByKey } from './items.ts';
-import { furnishHome, furnishShowroom, getHutPos } from './home.ts';
+import { furnishHome, furnishShowroom, getHutPos, cleanHutPos } from './home.ts';
 import { lang } from './i18n.ts';
 export { BESK_LOOK };
 
@@ -129,7 +129,7 @@ const SIZE: Record<string, [number, number]> = {
   mall: [24, 16], // 52차 실내 몰 (층마다)
   hpalace: [34, 72], // 53차: 민원실(앞) · 왼쪽 벽을 따라 끝없이 긴 복도(문 열 · 벽의 작은 명판) · 복도 끝 승강기 홀 (국은 문을 열고 들어가는 방)
   hdept: [14, 11], hprison: [16, 11], // 52차 아주 넓게 (민원실 → 긴 복도 · 좌우 번갈아 방 여덟 → 승강기 홀) · 51차 천국의 지붕 빌딩 1층 (주민센터 · 긴 복도 · 하늘 승강기 · 국 다섯 · 화장실 · 구내식당)
-   hhome: [14, 11], airport: [22, 14],
+   hhome: [20, 13], airport: [22, 14],
   temple: [13, 11], church: [13, 11], mosque: [12, 11], gurdwara: [12, 11], bank: [14, 11], clinic: [12, 10], pharmacy: [9, 8],
   mart: [11, 9], food: [12, 10], cafe: [10, 9], bar: [10, 9], salon: [9, 8], ysalon: [10, 9], massage: [10, 9], laundry: [9, 8], lobby: [11, 9], shop: [9, 8], loan: [10, 8],
   hbank: [10, 8], atone: [11, 10], myhome: [20, 13], furnshop: [12, 10], hardware: [12, 10], arcade: [13, 10], rebirth: [31, 17], terrace: [23, 16], home: [11, 9], gym: [13, 11], dojo: [13, 11], condo: [20, 13], dept: [26, 20], goatroom: [17, 17],
@@ -456,10 +456,11 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       break;
     }
     case 'hhome': { // 47차: 천국에서 산 가구가 놓인다. 침대를 안 샀으면 구름 침대 하나 (여기서 잔다)
+      // 59차: 내 집과 같은 뼈대 — 뒤 벽 가운데 욕실(샤워 · 세면대 · 변기) · 오른쪽 뒤 침실 · 오른쪽 앞 구름 테라스. 둥근 하늘 창은 벽에 (drawRoom)
       const own = owned ?? [];
-      furnishHome(own, W, H, F, getHutPos()); // 54차: 옮긴 자리
+      homeShell(W, H, F, 1);
+      furnishHome(own, W, H, F, cleanHutPos(own, getHutPos(), W, H)); // 54차: 옮긴 자리 (59차: 붙박이와 겹치면 제자리)
       if (!own.some((k) => ['mattress', 'queenbed', 'kingbed'].includes(k))) F(W - 4, 1, 2, 3, 12, 'cbed');
-      F(1, 1, 1, 1, 40, 'skywin'); F(3, 0, 2, 1, 40, 'skywin', 1);
       break;
     } // 35차: 산 가구가 저절로 놓인다 (직원 없음)
     case 'dojo': {
@@ -475,7 +476,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       // 45차 아파트·콘도 한 집 · 56차 구조: 욕실 · 침실 · 테라스가 나뉜 집 (사람은 없다). 건물마다 테라스와 색이 조금 다르다
       const hv = Math.abs(hashStr(name || String(k))) % 2;
       homeShell(W, H, F, hv);
-      F(1, 1, 3, 1, 24, 'kitchen', 1); F(4, 1, 1, 1, 56, 'fridge'); F(6, 1, 2, 1, 50, 'shelf', 4);
+      F(1, 1, 3, 1, 24, 'kitchen', 1); F(4, 1, 1, 1, 56, 'fridge'); F(6, 1, 2, 1, 34, 'drawers', 2); // 59차: 진열장 → 흰 서랍장
       F(5, 3, 2, 1, 16, 'table', 4); F(5, 4, 1, 1, 12, 'chair'); F(6, 4, 1, 1, 12, 'chair', 1);
       F(1, 5, 1, 3, 24, 'flattv', 1); F(4, 5, 1, 3, 14, 'homesofa', hv); F(3, 6, 1, 1, 12, 'ctable'); F(2, 5, 3, 3, 1, 'rug', 2 + hv); F(1, 4, 1, 1, 48, 'lamp');
       F(16, 1, 2, 3, 16, 'kbed', hv); F(15, 1, 1, 1, 20, 'nightstand'); F(x1, 4, 1, 2, 58, 'wardrobe'); F(14, 4, 1, 1, 46, 'mirror');
@@ -496,7 +497,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
     case 'home': {
       if (hAge === 3) {
         // 37차 지금의 집: 달동네 단칸방 — 장판, 개어 둔 이불, 식은 밥상, 브라운관 TV, 자개 옷장, 낡은 냉장고. 아무도 없다
-        F(1, 1, 1, 2, 58, 'wardrobe'); F(3, 1, 2, 1, 50, 'shelf', 9); F(6, 1, 1, 1, 56, 'fridge');
+        F(1, 1, 1, 2, 58, 'wardrobe'); F(3, 1, 2, 1, 32, 'drawers', 3); F(6, 1, 1, 1, 56, 'fridge'); // 59차: 옛집 소나무 서랍장
         F(x1, 3, 1, 1, 26, 'tv'); F(4, 4, 1, 1, 10, 'lowtable'); F(1, 4, 2, 3, 4, 'futon');
         F(x1, 5, 1, 1, 46, 'mirror'); F(x1, y1, 1, 1, 12, 'plant', 1);
       } else if (hAge === 0) {
@@ -619,16 +620,24 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
     furn.push({ i: a, j: b, w: w2, d: d2, h: h2, kind: k2, v: v2 ?? 0 });
     if (!flat && !reachAll()) furn.pop();
   }
+  // 59차: 방 밖으로 삐져나온 가구는 뺀다 (작은 방에 큰 집 자리표를 쓰면 다음 줄 칸을 막던 것)
+  for (let n = furn.length - 1; n >= 0; n--) { const f = furn[n]; if (f.i < 0 || f.j < 0 || f.i + f.w > W || f.j + f.d > H) furn.splice(n, 1); }
   // 깔개는 맨 아래에 (가구 밑에 깔린다)
   furn.sort((p, q) => (p.h <= 2 ? 0 : 1) - (q.h <= 2 ? 0 : 1));
   for (const f of furn) if (f.h > 2) for (let j = f.j; j < f.j + f.d; j++) for (let i = f.i; i < f.i + f.w; i++) tiles[j * W + i] = TI.block;
   const exit = kind === 'goatroom' ? { i: x1, j: y1 } : { i: mid, j: y1 }; // 32차: 염소대왕의 방은 옥좌 맞은편 앞 모서리가 문
-  tiles[exit.j * W + exit.i] = TI.walk;
+  // 59차: 주민센터 · 몰 · 공항 · 성소처럼 큰 실내는 나가는 문을 세 칸으로 (그 칸 위 가구는 치운다)
+  const exitW = !['goatroom', 'terrace', 'cloudisle', 'shore', 'voidroom', 'home', 'hhome', 'myhome', 'condo', 'scrawl'].includes(kind) && W >= 16 ? 3 : 1;
+  for (let di = -(exitW >> 1); di <= exitW >> 1; di++) {
+    const ei = exit.i + di;
+    for (let n = furn.length - 1; n >= 0; n--) { const f = furn[n]; if (ei >= f.i && ei < f.i + f.w && exit.j >= f.j && exit.j < f.j + f.d) furn.splice(n, 1); }
+    tiles[exit.j * W + ei] = TI.walk;
+  }
   const hvRoom = (b as { att?: string }).att === 'heaven';
   const look = hvRoom && kind === 'post' ? { floor: 'marble', wall: '#fbf8f0', trim: '#c9a23e' } : kind === 'myhome' && b.estate === 'seoul' ? { floor: 'marble', wall: '#f2eee6', trim: '#9a8a6a' } : hAge === 0 ? { floor: 'sand', wall: '#b8b0a4', trim: '#6a6a66' } : hAge === 1 || kind === 'ysalon' ? { floor: 'checker', wall: '#f2e6e0', trim: '#b85a74' } : hAge === 2 ? { floor: 'pale', wall: '#e6ecea', trim: '#3a8a7a' } : LOOKS[kind];
   const info: InteriorInfo = {
     // 28차: 내 집의 유내 — 거리에서 정해 둔 시절을 따른다. 20대(1)면 방은 비어 있다 (대문 앞에 나가 있거나, 그 사람 만나러 갔다)
-    kind, heaven: hvRoom || kind === 'hdept' || kind === 'hprison' || undefined, mallFloor: kind === 'mall' ? mallFloor : undefined, rest: REST_ROOMS.has(kind), name, ...look, exit, clerk: kind === 'myhome' || kind === 'hhome' || kind === 'condo' || hAge === 3 ? undefined : clerk, counter: kind === 'myhome' || kind === 'hhome' || kind === 'condo' || hAge === 3 ? undefined : counter, furn, age: hAge,
+    kind, heaven: hvRoom || kind === 'hdept' || kind === 'hprison' || undefined, mallFloor: kind === 'mall' ? mallFloor : undefined, rest: REST_ROOMS.has(kind), name, ...look, exit, exitW, clerk: kind === 'myhome' || kind === 'hhome' || kind === 'condo' || hAge === 3 ? undefined : clerk, counter: kind === 'myhome' || kind === 'hhome' || kind === 'condo' || hAge === 3 ? undefined : counter, furn, age: hAge,
     dept, doors: kind === 'hpalace' ? HPAL.doors.map((d) => ({ i: 1, j: d.j, dept: d.dept })) : undefined, wallI: kind === 'hpalace' ? HPAL.hallW + 1 : undefined,
     from: { b: k, out, bd: b }, store: kind === 'bank' ? 'bank' : kind === 'furnshop' ? 'furniture' : ['mart', 'pharmacy', 'food', 'cafe'].includes(kind) ? kind : streetSeller(b), cuisine: cuisineOf(b), seats: kind === 'hchurch' || kind === 'htemple' || kind === 'hpalace' ? seats : seats.filter(([i, j]) => tiles[j * W + i] === TI.walk), // 46차: 성소는 의자 · 방석 위가 자리
   };
@@ -1035,10 +1044,10 @@ export function drawRoom(z: Zone, night: boolean): { canvas: HTMLCanvasElement; 
   poly([P(W - 1, 1, 0), P(W - 1, H - 1, 0), P(W - 1, H - 1, 6), P(W - 1, 1, 6)], mixHex(info.wall, '#000000', 0.45));
   poly([P(1, H - 1, 0), P(W - 1, H - 1, 0), P(W - 1, H - 1, 6), P(1, H - 1, 6)], mixHex(info.wall, '#000000', 0.3));
   // 나가는 매트 + 바깥 빛
-  const ex = info.exit;
-  poly([P(ex.i, ex.j, 0.5), P(ex.i + 1, ex.j, 0.5), P(ex.i + 1, ex.j + 1, 0.5), P(ex.i, ex.j + 1, 0.5)], '#5a4632');
-  poly([P(ex.i + 0.1, ex.j + 0.1, 0.6), P(ex.i + 0.9, ex.j + 0.1, 0.6), P(ex.i + 0.9, ex.j + 0.9, 0.6), P(ex.i + 0.1, ex.j + 0.9, 0.6)], '#7a6448');
-  poly([P(ex.i, H - 1, 0), P(ex.i + 1, H - 1, 0), P(ex.i + 1.3, H - 0.2, 0), P(ex.i - 0.3, H - 0.2, 0)], night ? '#3a4a6a' : '#fff2c8', 0.35);
+  const ex = info.exit, eh = (info.exitW ?? 1) >> 1, e0 = ex.i - eh, e1 = ex.i + eh + 1; // 59차: 큰 실내는 세 칸 매트
+  poly([P(e0, ex.j, 0.5), P(e1, ex.j, 0.5), P(e1, ex.j + 1, 0.5), P(e0, ex.j + 1, 0.5)], '#5a4632');
+  poly([P(e0 + 0.1, ex.j + 0.1, 0.6), P(e1 - 0.1, ex.j + 0.1, 0.6), P(e1 - 0.1, ex.j + 0.9, 0.6), P(e0 + 0.1, ex.j + 0.9, 0.6)], '#7a6448');
+  poly([P(e0, H - 1, 0), P(e1, H - 1, 0), P(e1 + 0.3, H - 0.2, 0), P(e0 - 0.3, H - 0.2, 0)], night ? '#3a4a6a' : '#fff2c8', 0.35);
   // 뒤 벽: x = 1 면(왼쪽 뒤, 어두운 쪽)과 y = 1 면(오른쪽 뒤, 밝은 쪽)
   const wl = mixHex(info.wall, '#000000', 0.18), wr = info.wall;
   const WI = info.wallI ?? W - 1; // 53차: 뒤 벽이 서는 데까지 (지붕 빌딩 승강기 홀 너머는 하늘)
@@ -1064,8 +1073,24 @@ export function drawRoom(z: Zone, night: boolean): { canvas: HTMLCanvasElement; 
   const onR = (x0: number, x2: number, z0: number, z1: number, col: string) => poly([P(x0, 1, z0), P(x2, 1, z0), P(x2, 1, z1), P(x0, 1, z1)], col);
   const k = (info.kind === 'home' && info.age === 1) || info.kind === 'ysalon' ? 'salon' : info.kind === 'home' && info.age === 2 ? 'clinic' : info.kind, mid = Math.floor(W / 2); // 34차: 유내의 미용실·진료실은 그 가게처럼 꾸민다
   if (k === 'hpalace') drawPalaceCorridor(g, P, poly, info, H);
+  if (k === 'hhome') {
+    // 59차 오두막의 둥근 하늘 창: 왼쪽 벽에 셋, 침대 머리 위 뒤 벽에 하나 — 금테 · 하늘 · 흘러가는 구름 · 창턱
+    const round = (wallX: boolean, c: number, z: number) => {
+      const at = (u: number, v: number): Pt => wallX ? P(1, c + u, z + v) : P(c + u, 1, z + v);
+      const ring = (r: number, rz: number) => { const pts: Pt[] = []; for (let n = 0; n <= 24; n++) { const a = (n / 24) * Math.PI * 2; pts.push(at(Math.cos(a) * r, Math.sin(a) * rz)); } return pts; };
+      poly(ring(0.5, 15), mixHex(info.trim, '#000000', 0.25));
+      poly(ring(0.46, 13.8), '#c9a23e');
+      poly(ring(0.38, 11.4), night ? '#1e2c4a' : '#9fd0f2');
+      if (!night) { const [cx, cy] = at(-0.05, -2); g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(cx - 3, cy + 4, 6, 2.6, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(cx + 4, cy + 2.5, 4, 2.2, 0, 0, Math.PI * 2); g.fill(); }
+      else { const [cx, cy] = at(0.1, 4); g.fillStyle = '#f4ecc8'; g.fillRect(Math.round(cx), Math.round(cy), 2, 2); g.fillRect(Math.round(cx) - 6, Math.round(cy) + 5, 1, 1); }
+      poly([at(-0.22, -6), at(-0.12, -6), at(0.12, 8), at(0.02, 8)], '#ffffff', night ? 0.1 : 0.35); // 유리 비침
+      poly([at(-0.42, -12.5), at(0.42, -12.5), at(0.42, -15), at(-0.42, -15)], mixHex(info.trim, '#ffffff', 0.2)); // 창턱
+    };
+    for (const y of [3.6, 6.6, 9.6]) if (y < H - 2) round(true, y, 56);
+    round(false, W - 3, 62);
+  }
   for (let y = 3; y < H - 2; y += 3) {
-    if (k === 'hpalace' || k === 'hprison') break; // 53차: 지붕 빌딩 왼쪽 벽은 문 열 개 · 감옥은 창이 없다
+    if (k === 'hpalace' || k === 'hprison' || k === 'hhome') break; // 53차: 지붕 빌딩 왼쪽 벽은 문 열 개 · 감옥은 창이 없다
     if (k === 'church') { winL(y, y + 1, 34, 86, night ? '#3a2a5a' : '#c94a6a'); winL(y + 0.3, y + 0.7, 40, 80, night ? '#2a3a6a' : '#4a8ac9'); }
     else if (k === 'mosque') { winL(y, y + 1, 30, 76); poly([P(1, y, 76), P(1, y + 1, 76), P(1, y + 0.5, 88)], mixHex(info.trim, '#000000', 0.3)); }
     else if (k === 'bank' && y < 5.5) continue; // 49차: 금고문 자리
@@ -1294,7 +1319,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
   }
   const { i, j, w, d, h } = f;
   const i1 = i + w, j1 = j + d;
-  const extra = f.kind === 'potpalm' ? 26 : f.kind === 'lounger' ? 8 : f.kind === 'hut' || f.kind === 'hut2' ? 44 : f.kind === 'hcross' ? 30 : f.kind === 'lampstand' ? 12 : f.kind === 'kbed' ? 34 : f.kind === 'flattv' ? 14 : f.kind === 'homesofa' ? 14 : f.kind === 'vbed' ? 24 : f.kind === 'plamp' ? 30 : f.kind === 'salonchair' && f.v === 9 ? 30 : f.kind === 'ivstand' || f.kind === 'hooddryer' ? 16 : f.kind === 'gkbrazier' ? 40 : f.kind === 'gkdesk' ? 20 : f.kind === 'xchdesk' ? 30 : f.kind === 'altar' ? 64 : f.kind === 'skyelev' ? 24 : f.kind === 'pwall' ? 12 : f.kind === 'rhscreens' ? 10 : f.kind === 'cellbars' || f.kind === 'glasswall' ? 6 : f.kind === 'hsign' ? 40 : f.kind === 'sinks' ? 40 : f.kind === 'rgate' ? 46 : f.kind === 'cpillar' ? 30 : f.kind === 'salonchair' || f.kind === 'candle' || f.kind === 'fan' || f.kind === 'lamp' || f.kind === 'cooler' ? 18 : 14;
+  const extra = f.kind === 'potpalm' ? 26 : f.kind === 'lounger' ? 8 : f.kind === 'hut' || f.kind === 'hut2' ? 44 : f.kind === 'hcross' ? 30 : f.kind === 'lampstand' ? 12 : f.kind === 'kbed' ? 34 : f.kind === 'drawers' ? 16 : f.kind === 'flattv' ? 14 : f.kind === 'homesofa' ? 14 : f.kind === 'vbed' ? 24 : f.kind === 'plamp' ? 30 : f.kind === 'salonchair' && f.v === 9 ? 30 : f.kind === 'ivstand' || f.kind === 'hooddryer' ? 16 : f.kind === 'gkbrazier' ? 40 : f.kind === 'gkdesk' ? 20 : f.kind === 'xchdesk' ? 30 : f.kind === 'altar' ? 64 : f.kind === 'skyelev' ? 24 : f.kind === 'pwall' ? 12 : f.kind === 'rhscreens' ? 10 : f.kind === 'cellbars' || f.kind === 'glasswall' ? 6 : f.kind === 'hsign' ? 40 : f.kind === 'sinks' ? 40 : f.kind === 'rgate' ? 46 : f.kind === 'cpillar' ? 30 : f.kind === 'salonchair' || f.kind === 'candle' || f.kind === 'fan' || f.kind === 'lamp' || f.kind === 'cooler' ? 18 : 14;
   const minX = (i - j1) * (TW / 2) - 4, maxX = (i1 - j) * (TW / 2) + 4;
   const minY = (i + j) * (TH / 2) - h - extra, maxY = (i1 + j1) * (TH / 2) + 4;
   const { c, g, P, poly } = painter(minX, minY, maxX - minX, maxY - minY);
@@ -1518,11 +1543,35 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
         poly([P(i1, j + 0.2, 10), P(i1, j + 0.3, 10), P(i1, j + 0.5, h - 8), P(i1, j + 0.4, h - 8)], '#ffffff', 0.4);
         break;
       }
-      B3(i, j, i1, j1, 0, h, '#8a8a86');
-      for (let z = 6; z < h - 4; z += 11) {
-        for (let x = i + 0.05; x < i1 - 0.1; x += 0.22) faceL(x, x + 0.16, z, z + 7, pick(Math.floor(x * 11 + z)));
-        for (let y = j + 0.05; y < j1 - 0.1; y += 0.22) faceR(y, y + 0.16, z, z + 7, pick(Math.floor(y * 13 + z)));
+      // 59차: 통짜 회색 상자에 물건을 창문처럼 붙이던 것(작은 빌딩처럼 보였다) → 뚫린 진열대: 옆판 · 뒤판 · 앞으로 나온 선반 판 · 판 위에 줄지어 선 물건(같은 것끼리 몇 개씩) · 위 가격 띠
+      const horiz = w >= d, gond = horiz ? j > 1 : i > 1; // 가운데 진열대는 양쪽에서 집는다 (가운데 칸막이)
+      const R = (u0: number, u1: number, s0: number, s1: number, z0: number, z1: number, col: string) => horiz ? B3(i + u0, j + s0, i + u1, j + s1, z0, z1, col) : B3(i + s0, j + u0, i + s1, j + u1, z0, z1, col);
+      const L0 = horiz ? w : d, D0 = horiz ? d : w;
+      const pc = (n: number) => prod[((n % 97) * 5 + (f.v ?? 0) * 3 + (n >> 2)) % prod.length]; // 물건 색 (pick은 7의 배수라 한 색만 나왔다)
+      const lux = f.v === 8, post = f.v === 6, pharm = f.v === 3;
+      const frame = lux ? '#3a2e26' : pharm ? '#e8eae6' : post ? '#b8a88a' : '#b8bcc0', back = lux ? '#5a4a3e' : pharm ? '#d4dcd8' : post ? '#9a8a6e' : '#8e949a', board = lux ? '#c9a23e' : pharm ? '#f4f6f4' : post ? '#d8c8a8' : '#d8dcde';
+      const sideL = gond ? [[0.5, 0.56]] : [[0, 0.22]]; // 뒤판(벽에 붙은 것) 또는 가운데 칸막이
+      for (const [b0, b1] of sideL) R(0.02, L0 - 0.02, b0 * D0, b1 * D0, 0, h - (gond ? 6 : 0), back);
+      R(0, L0, 0.18 * D0, D0, 0, 4, mixHex(frame, '#000000', 0.25)); // 걸레받이
+      const fronts: [number, number][] = gond ? [[0.08, 0.48], [0.58, 0.96]] : [[0.24, 0.96]];
+      const step = lux ? 16 : 11;
+      for (let z = 4, row = 0; z < h - 8; z += step, row++) {
+        for (const [s0, s1] of fronts) {
+          R(0.04, L0 - 0.04, s0 * D0, s1 * D0, z, z + 1.5, board); // 선반 판
+          if (lux) { for (let u = 0.3; u < L0 - 0.3; u += 0.9) R(u, u + 0.28, (s0 + 0.15) * D0, (s1 - 0.12) * D0, z + 1.5, z + 1.5 + 6 + (Math.floor(u * 3 + row) % 2) * 3, pc(Math.floor(u * 5 + row * 3) + 2)); continue; }
+          let u = 0.08, n = 0;
+          while (u < L0 - 0.14) { // 같은 물건 서너 개씩 · 키가 다르게
+            const kind = Math.floor(u * 13 + row * 7 + s0 * 5 + (f.v ?? 0) * 3), col = post ? ['#d8a868', '#c09060', '#e8c890'][kind % 3] : pc(kind), hh = post ? 5 + (kind % 3) * 2 : 4 + (kind % 4) * 1.5, wd = post ? 0.3 : 0.11 + (kind % 3) * 0.03;
+            const cnt = post ? 1 : 2 + (kind % 3);
+            for (let c2 = 0; c2 < cnt && u < L0 - 0.14; c2++) { R(u, Math.min(u + wd, L0 - 0.06), (s0 + 0.08) * D0, (s1 - 0.06) * D0, z + 1.5, z + 1.5 + hh, col); u += wd + 0.025; }
+            u += 0.06; n++;
+          }
+        }
       }
+      // 옆판 둘 · 꼭대기 가격 띠
+      R(0, 0.05, 0, D0, 0, h, frame); R(L0 - 0.05, L0, 0, D0, 0, h, frame);
+      if (!lux) for (const [s0, s1] of fronts) R(0.05, L0 - 0.05, s1 * D0 - 0.05, s1 * D0, h - 6, h - 1, pharm ? '#3a9a6a' : post ? '#c83a2a' : pc(5 + (f.v ?? 0)));
+      else R(0.05, L0 - 0.05, 0.9 * D0, D0, h - 3, h, '#c9a23e');
       break;
     }
     case 'fridge': {
@@ -1534,10 +1583,32 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
         for (const [x, z, col] of [[i + 0.3, h - 26, '#c83a3a'], [i + 0.5, h - 32, '#3a7aa8'], [i + 0.38, h - 40, '#f2f0e4']] as [number, number, string][]) faceL(x, x + 0.12, z, z + 3, col);
         break;
       }
-      B3(i, j, i1, j1, 0, h, '#d8dcde');
-      faceL(i + 0.08, i1 - 0.08, 6, h - 8, night ? '#cfe8f2' : '#bcdce8');
-      for (let z = 10; z < h - 10; z += 10) for (let x = i + 0.15; x < i1 - 0.1; x += 0.18) faceL(x, x + 0.08, z, z + 7, pick(Math.floor(x * 9 + z)));
-      faceR(j + 0.1, j1 - 0.1, 6, h - 8, '#a8c8d4');
+      if (['myhome', 'hhome', 'condo', 'furnshop'].includes(info.kind)) {
+        // 59차 집 냉장고: 은빛 양문형 — 문 둘 사이 틈 · 긴 손잡이 · 왼쪽 문 얼음물 칸 · 아래 냉동 서랍 (유리창 달린 상자처럼 보이던 것)
+        B3(i + 0.06, j + 0.1, i1 - 0.06, j1 - 0.04, 0, h, '#c8ced2');
+        const a0 = i + 0.08, a2 = i1 - 0.08, m = (a0 + a2) / 2;
+        faceL(a0, m - 0.01, 14, h - 3, '#d8dde0'); faceL(m + 0.01, a2, 14, h - 3, '#d2d8dc'); faceL(a0, a2, 3, 13, '#ccd2d6');
+        faceL(m - 0.01, m + 0.01, 14, h - 3, '#8a9298'); faceL(a0, a2, 13, 14, '#8a9298');
+        faceL(m - 0.07, m - 0.04, h - 26, h - 8, '#7a8288'); faceL(m + 0.04, m + 0.07, h - 26, h - 8, '#7a8288'); faceL(a0 + 0.2, a2 - 0.2, 9, 10, '#7a8288');
+        faceL(a0 + 0.08, m - 0.14, h - 30, h - 20, '#4a5258'); faceL(a0 + 0.12, m - 0.18, h - 27, h - 24, night ? '#6ac8e8' : '#9ad8ee');
+        poly([P(a0 + 0.06, j1 - 0.04, 20), P(a0 + 0.12, j1 - 0.04, 20), P(a0 + 0.2, j1 - 0.04, h - 6), P(a0 + 0.14, j1 - 0.04, h - 6)], '#ffffff', 0.35);
+        break;
+      }
+      // 59차 가게 음료 냉장고: 검은 틀 · 위 불 켜진 간판 띠 · 칸마다 유리문(세로 틀 · 손잡이) · 안에 병이 줄지어 · 유리 비침
+      const fr = w >= d, Lc = fr ? w : d;
+      B3(i, j, i1, j1, 0, h, '#2a2e34');
+      const face = (u0: number, u1: number, z0: number, z1: number, col: string, a = 1) => fr ? poly([P(i + u0, j1, z0), P(i + u1, j1, z0), P(i + u1, j1, z1), P(i + u0, j1, z1)], col, a) : poly([P(i1, j + u0, z0), P(i1, j + u1, z0), P(i1, j + u1, z1), P(i1, j + u0, z1)], col, a);
+      face(0.04, Lc - 0.04, h - 9, h - 2, night ? '#e8404a' : '#d8303a'); face(0.1, Lc - 0.1, h - 6.5, h - 5, '#ffffff', 0.8);
+      for (let u = 0; u < Lc - 0.01; u += 1) {
+        face(u + 0.06, u + 0.94, 4, h - 11, night ? '#2a3a48' : '#3a4a58');
+        for (let z = 7; z < h - 16; z += 9) {
+          face(u + 0.08, u + 0.92, z - 1, z, '#c8d0d6', 0.6);
+          for (let x = u + 0.12, n = 0; x < u + 0.88; x += 0.1, n++) { const col = prod[(Math.floor(u * 5 + z / 9) * 3 + (n > 3 ? 1 : 0) + n % 2) % prod.length]; face(x, x + 0.06, z, z + 6, col); face(x + 0.015, x + 0.045, z + 6, z + 7.5, '#e8e8e8'); }
+        }
+        face(u + 0.06, u + 0.94, 4, h - 11, night ? '#9ad8ff' : '#dff2fa', night ? 0.16 : 0.22);
+        face(u + 0.12, u + 0.2, 8, h - 14, '#ffffff', 0.28);
+        face(u, u + 0.06, 4, h - 9, '#1a1e24'); face(u + 0.8, u + 0.84, h * 0.4, h * 0.65, '#c8d0d6');
+      }
       break;
     }
     case 'table': {
@@ -2493,6 +2564,19 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       break;
     }
     case 'wardrobe': {
+      if (['myhome', 'hhome', 'condo', 'furnshop'].includes(info.kind)) {
+        // 59차 요즘 집 붙박이 옷장: 밝은 오크 문 둘 · 가운데 틈 · 긴 막대 손잡이 · 아래 받침 · 위 몰딩 (검은 자개장은 옛집에만)
+        const vert = d > w, Lc = vert ? d : w;
+        const fq = (u0: number, u1: number, z0: number, z1: number, col: string, a = 1) => vert ? poly([P(i1 - 0.04, j + u0, z0), P(i1 - 0.04, j + u1, z0), P(i1 - 0.04, j + u1, z1), P(i1 - 0.04, j + u0, z1)], col, a) : poly([P(i + u0, j1 - 0.04, z0), P(i + u1, j1 - 0.04, z0), P(i + u1, j1 - 0.04, z1), P(i + u0, j1 - 0.04, z1)], col, a);
+        B3(i + 0.04, j + 0.04, i1 - 0.04, j1 - 0.04, 0, h, '#d8c4a4');
+        B3(i + 0.02, j + 0.02, i1 - 0.02, j1 - 0.02, h - 3, h, '#c8b090');
+        fq(0.06, Lc - 0.06, 0, 3, '#a8906c');
+        const half = Lc / 2;
+        for (const [u0, u1] of [[0.08, half - 0.02], [half + 0.02, Lc - 0.08]]) { fq(u0, u1, 4, h - 5, '#e4d2b4'); fq(u0, u0 + 0.02, 4, h - 5, '#f2e6d0'); for (let gl = 0; gl < 3; gl++) fq(u0 + 0.1 + gl * 0.12, u0 + 0.12 + gl * 0.12, 8 + gl * 9, h - 12 - gl * 5, '#c8b494', 0.5); }
+        fq(half - 0.02, half + 0.02, 4, h - 5, '#8a7454');
+        fq(half - 0.1, half - 0.07, h * 0.38, h * 0.68, '#6a6a6a'); fq(half + 0.07, half + 0.1, h * 0.38, h * 0.68, '#6a6a6a');
+        break;
+      }
       // 자개 옷장: 검은 옻칠 문 둘, 자개 무늬 점, 놋쇠 고리
       B3(i + 0.04, j + 0.2, i1 - 0.04, j1 - 0.1, 0, h, '#2a1e1a');
       faceL(i + 0.08, i + w / 2 - 0.03, 4, h - 4, '#3a2a22'); faceL(i + w / 2 + 0.03, i1 - 0.08, 4, h - 4, '#3a2a22');
@@ -2654,6 +2738,48 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
         g.beginPath(); g.moveTo(cx2, cy2 - 2); g.quadraticCurveTo(cx2 + Math.cos(a) * ln * 0.6, cy2 - h * 0.7 + Math.sin(a) * 4, cx2 + Math.cos(a) * ln, cy2 - h * 0.45 + Math.abs(Math.cos(a)) * 8); g.stroke();
       }
       g.strokeStyle = '#6a5034'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx2, cy2); g.lineTo(cx2, cy2 - h * 0.55); g.stroke();
+      break;
+    }
+    case 'drawers': {
+      // 59차 서랍장 (책장 · 진열장 자리를 대신한다): 받침 다리 · 나뭇결 몸통 · 서랍 네 단(둘씩) · 손잡이 · 위판 위에 작은 등 · 액자 · 화분
+      // v: 0 원목(참나무) · 1 호두나무 · 2 흰 무광(콘도) · 3 옛집 누런 소나무
+      const horiz = w >= d, Lc = horiz ? w : d;
+      const wood = ['#b07a4a', '#6a4430', '#eeeae2', '#c89a5a'][f.v ?? 0] ?? '#b07a4a', dk = mixHex(wood, '#000000', 0.22), lt = mixHex(wood, '#ffffff', 0.14);
+      const R = (u0: number, u1: number, s0: number, s1: number, z0: number, z1: number, col: string) => horiz ? B3(i + u0, j + s0, i + u1, j + s1, z0, z1, col) : B3(i + s0, j + u0, i + s1, j + u1, z0, z1, col);
+      const sF = 0.9; // 앞면 (깊이 방향 0..1 중)
+      const fq = (u0: number, u1: number, z0: number, z1: number, col: string, a = 1) => horiz ? poly([P(i + u0, j + sF * d, z0), P(i + u1, j + sF * d, z0), P(i + u1, j + sF * d, z1), P(i + u0, j + sF * d, z1)], col, a) : poly([P(i + sF * w, j + u0, z0), P(i + sF * w, j + u1, z0), P(i + sF * w, j + u1, z1), P(i + sF * w, j + u0, z1)], col, a);
+      for (const u of [0.12, Lc - 0.2]) R(u, u + 0.08, 0.2, 0.82, 0, 4, dk); // 다리
+      R(0.08, Lc - 0.08, 0.12 * (horiz ? d : w), sF * (horiz ? d : w), 4, h - 2, wood);
+      R(0.04, Lc - 0.04, 0.08 * (horiz ? d : w), (sF + 0.04) * (horiz ? d : w), h - 2, h, f.v === 2 ? '#d8d2c8' : lt); // 위판
+      const cols = Lc >= 2 ? 2 : 1, rows = 4, z0 = 6, zz = (h - 4 - z0) / rows, cw = (Lc - 0.24) / cols;
+      for (let r = 0; r < rows; r++) for (let c2 = 0; c2 < cols; c2++) {
+        const u0 = 0.12 + c2 * cw + 0.02, u1 = 0.12 + (c2 + 1) * cw - 0.02, za = z0 + r * zz + 0.8, zb = z0 + (r + 1) * zz - 0.8;
+        fq(u0, u1, za, zb, mixHex(wood, '#ffffff', f.v === 2 ? 0.05 : 0.06));
+        fq(u0, u1, zb - 0.8, zb, mixHex(wood, '#ffffff', 0.25)); // 서랍 윗날 빛
+        if (f.v !== 2) for (let gl = 0; gl < 2; gl++) fq(u0 + 0.05 + gl * 0.31 * (u1 - u0), u0 + 0.2 + gl * 0.38 * (u1 - u0), za + 1.5 + gl * 1.5, za + 2 + gl * 1.5, dk, 0.35); // 나뭇결
+        const um = (u0 + u1) / 2, zm = (za + zb) / 2;
+        if (f.v === 2) fq(um - 0.16, um + 0.16, zm - 0.4, zm + 0.6, '#9a9690'); // 흰 서랍은 가는 막대 손잡이
+        else { fq(um - 0.035, um + 0.035, zm - 1, zm + 1, f.v === 3 ? '#c9a23e' : '#d8b870'); fq(um - 0.015, um + 0.02, zm - 0.3, zm + 0.4, '#fff2c0'); }
+      }
+      // 위에 놓인 것들 (가게 진열 서랍장은 비워 둔다)
+      if (info.kind !== 'furnshop') {
+        const top = h;
+        const T = (u: number, s2: number, zA: number): [number, number] => horiz ? P(i + u, j + s2 * d, zA) : P(i + s2 * w, j + u, zA);
+        { // 작은 등
+          const [lx, ly] = T(0.35, 0.5, top);
+          g.fillStyle = '#c8b898'; g.fillRect(Math.round(lx) - 1, Math.round(ly) - 6, 2, 6);
+          if (night) { g.fillStyle = 'rgba(255,214,140,0.28)'; g.beginPath(); g.ellipse(lx, ly - 9, 11, 7, 0, 0, Math.PI * 2); g.fill(); }
+          g.fillStyle = night ? '#ffe2a8' : '#f2e8d2'; g.beginPath(); g.moveTo(lx - 3, ly - 12); g.lineTo(lx + 3, ly - 12); g.lineTo(lx + 5, ly - 6); g.lineTo(lx - 5, ly - 6); g.closePath(); g.fill();
+        }
+        if (Lc >= 2) { // 액자 (사진 속 하늘) · 책 두 권 · 작은 화분
+          const [fx, fy] = T(Lc * 0.55, 0.35, top);
+          g.fillStyle = '#4a3424'; g.fillRect(Math.round(fx) - 4, Math.round(fy) - 9, 8, 9); g.fillStyle = '#9fd0f2'; g.fillRect(Math.round(fx) - 3, Math.round(fy) - 8, 6, 6); g.fillStyle = '#ffffff'; g.fillRect(Math.round(fx) - 2, Math.round(fy) - 5, 3, 1); g.fillStyle = '#6a9a4a'; g.fillRect(Math.round(fx) - 3, Math.round(fy) - 3, 6, 1);
+          const [bx, by] = T(Lc * 0.75, 0.55, top);
+          g.fillStyle = '#8a3a3a'; g.fillRect(Math.round(bx) - 5, Math.round(by) - 2, 9, 2); g.fillStyle = '#3a5a7a'; g.fillRect(Math.round(bx) - 4, Math.round(by) - 4, 8, 2);
+          const [px, py] = T(Lc - 0.25, 0.5, top);
+          g.fillStyle = '#b8643a'; g.fillRect(Math.round(px) - 2, Math.round(py) - 4, 5, 4); g.fillStyle = '#4a8a4a'; g.fillRect(Math.round(px) - 3, Math.round(py) - 8, 2, 4); g.fillRect(Math.round(px), Math.round(py) - 9, 2, 5); g.fillStyle = '#6aaa5a'; g.fillRect(Math.round(px) + 2, Math.round(py) - 7, 2, 3);
+        }
+      }
       break;
     }
     case 'nightstand': {

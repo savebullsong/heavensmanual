@@ -35,86 +35,112 @@ function make(w: number, h: number, ax: number, ay: number, draw: (g: G, P: P3) 
 }
 const hash = (a: number, b: number) => { let h = Math.imul(a + 1, 374761393) ^ Math.imul(b + 7, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
-/** 서울의 계절 (은행나무 잎): 0 봄 · 1 여름 · 2 초가을 · 3 노란 가을 · 4 잎이 지는 늦가을 · 5 겨울 */
+/** 서울의 계절 (가로수): 0 봄 · 1 여름 · 2 가을(단풍) · 3 겨울(맨가지) — 59차: 사용자 기준 봄여름 초록 · 가을 단풍 · 겨울 가지만 */
 export function seoulLeaf(): number {
-  let m = 11, d = 1;
-  try { const s = new Date().toLocaleString('en-US', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' }).split('/'); m = Number(s[0]); d = Number(s[1]); } catch { /* 기기 시각 */ }
-  if (m >= 3 && m <= 4) return 0;
-  if (m >= 5 && m <= 8) return 1;
-  if (m === 9 || (m === 10 && d < 15)) return 2;
-  if (m === 10 || (m === 11 && d < 18)) return 3;
-  if (m === 11) return 4;
-  return 5;
+  let m = 11;
+  try { m = Number(new Date().toLocaleString('en-US', { timeZone: 'Asia/Seoul', month: 'numeric' })); } catch { /* 기기 시각 */ }
+  if (m >= 3 && m <= 5) return 0;
+  if (m >= 6 && m <= 8) return 1;
+  if (m >= 9 && m <= 11) return 2;
+  return 3;
 }
-const LEAF: Record<number, { cols: string[]; dens: number }> = {
-  0: { cols: ['#4f7a2a', '#7aae3e', '#a8d468'], dens: 0.75 },
-  1: { cols: ['#24481e', '#3a6e2a', '#5a963a'], dens: 1 },
-  2: { cols: ['#4a6e22', '#86a232', '#bcc444'], dens: 1 },
-  3: { cols: ['#a8740e', '#dcaa1c', '#f6d84a'], dens: 1 },
-  4: { cols: ['#a8740e', '#dcaa1c', '#f6d84a'], dens: 0.28 },
-  5: { cols: [], dens: 0 },
+// 잎 빛 네 단 (그늘 · 중간 · 밝음 · 빛받이). 가을은 나무마다 은행 노랑 · 느티 주황 · 단풍 빨강
+const LEAF: Record<string, string[]> = {
+  spring: ['#355c1e', '#4f8228', '#78ae3c', '#acd86a'],
+  summer: ['#1d3a16', '#2b5824', '#3f7a34', '#62a04a'],
+  fallY: ['#7c4e0a', '#b88212', '#e2b428', '#f8e06c'],
+  fallO: ['#6e280c', '#ac4c18', '#dc8228', '#f4bc5c'],
+  fallR: ['#561210', '#922218', '#c63e22', '#ec7846'],
 };
+const hexRgb = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const seeded = (n: number) => { let x = (n * 2654435761) >>> 0 || 1; return () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296); };
 
 export function seoulProp(kind: string, v: number, o: number, night: boolean): PropPic | null {
   if (kind === 'ktree') return ginkgo(v, seoulLeaf());
   if (kind === 'klamp') return lamp(o, night);
   if (kind === 'kbusstop') return busStop(o, v, night);
   if (kind === 'kmetro') return metro((o % 100) || 1 + (v % 8), night, o >= 100); // o = 출구 번호 (+100 = 세로 큰길)
-  if (kind === 'kplanter') return planter(v, seoulLeaf());
+  if (kind === 'kplanter') return planter(v, seoulLeaf() === 3 ? 5 : 1);
   if (kind === 'kbench') return bench(o);
   if (kind === 'kbollard') return bollards(o);
   return null;
 }
 
-// ── 은행나무: 쇠 덮개(그레이팅) 위로 곧게 선 줄기, 위로 뻗는 가지, 원뿔꼴 잎 무리 (계절마다 다른 빛)
+// ── 가로수 (59차 다시): 둥근 풍선 덩어리 대신 — 갈라지며 가늘어지는 가지 위에, 잎 덩이가 작은 점으로 뭉친 불규칙한 수관.
+//   빛은 왼쪽 위에서, 수관 가장자리는 들쭉날쭉, 군데군데 틈으로 가지가 비친다. 봄여름 초록 · 가을 단풍 · 겨울은 가지만 (눈이 얹힘)
 function ginkgo(v: number, season: number): PropPic {
-  return make(110, 190, 55, 168, (g, P) => {
+  return make(128, 206, 64, 184, (g, P) => {
+    const rnd = seeded(v * 97 + 13);
     const [cx, cy] = P(0, 0, 0);
-    ell(g, cx + 10, cy + 3, 30, 11, 'rgba(0,0,0,0.13)');
+    ell(g, cx + 12, cy + 3, 34, 12, 'rgba(0,0,0,0.13)');
     // 쇠 덮개: 네모 판 · 가운데로 모이는 홈 · 흙
     poly(g, [P(-0.42, -0.42), P(0.42, -0.42), P(0.42, 0.42), P(-0.42, 0.42)], '#3c3f42', '#26282b');
     for (let k = 1; k < 6; k++) { const t = -0.42 + k * 0.14; seg(g, P(t, -0.4), P(t, 0.4), '#56595d', 1); }
     ell(g, cx, cy, 7, 3.5, '#2a2018');
-    if (season >= 3 && season <= 4) for (let k = 0; k < 26; k++) { const a = hash(v * 31 + k, 5) * 1.6 - 0.8, b = hash(k, v * 17 + 3) * 1.6 - 0.8; const [x, y] = P(a, b, 0); g.fillStyle = ['#e8b820', '#f6d84a', '#c8901a'][k % 3]; g.fillRect(Math.round(x), Math.round(y), 2, 1); } // 떨어진 잎
-    const H = 104 + Math.round(hash(v, 1) * 18);
+    const pal = season === 0 ? LEAF.spring : season === 1 ? LEAF.summer : [LEAF.fallY, LEAF.fallO, LEAF.fallR][v % 3];
+    if (season === 2) for (let k = 0; k < 30; k++) { const [x, y] = P(rnd() * 1.8 - 0.9, rnd() * 1.8 - 0.9, 0); g.fillStyle = pal[1 + (k % 3)]; g.fillRect(Math.round(x), Math.round(y), 2, 1); } // 떨어진 잎
+    const H = 106 + Math.round(rnd() * 16);
+    const tx = cx, ty = cy - H * 0.42;
     // 줄기: 왼쪽 밝게 · 오른쪽 어둡게, 위로 가늘게
-    const [tx, ty] = P(0, 0, H * 0.55);
-    poly(g, [[cx - 4, cy - 1], [cx + 4, cy - 1], [tx + 2, ty], [tx - 2, ty]], '#3a2e26');
-    poly(g, [[cx - 4, cy - 1], [cx, cy - 1], [tx, ty], [tx - 2, ty]], '#5e4c3e');
-    for (let k = 0; k < 6; k++) { const y = cy - 8 - k * 9; g.fillStyle = 'rgba(30,22,16,0.5)'; g.fillRect(cx - 3 + (k % 2), y, 2, 1); }
-    // 가지: 위로 비스듬히 (은행나무는 곧게 솟는 꼴)
-    const tips: Pt[] = [];
-    for (let k = 0; k < 9; k++) {
-      const z = H * (0.38 + k * 0.07), side = k % 2 ? 1 : -1, len = (1 - k / 11) * 26 + 6;
-      const [bx, by] = [cx + (tx - cx) * Math.min(1, z / (H * 0.55)), cy - z];
-      const ex = bx + side * len * (0.55 + hash(v, k) * 0.4), ey = by - len * (0.7 + hash(k, v) * 0.3);
-      seg(g, [bx, by], [ex, ey], '#3e3128', k < 3 ? 2 : 1.2);
-      seg(g, [ex, ey], [ex + side * 5, ey - 7], '#4a3c32', 0.8);
-      seg(g, [(bx + ex) / 2, (by + ey) / 2], [(bx + ex) / 2 - side * 4, (by + ey) / 2 - 8], '#4a3c32', 0.8);
-      tips.push([ex, ey]);
-    }
-    seg(g, [tx, ty], [tx, cy - H], '#3e3128', 1.5);
-    tips.push([tx, cy - H]);
-    if (season === 5) { // 겨울: 맨가지 위에 쌓인 눈
-      for (const [x, y] of tips) { g.fillStyle = '#f4f6f8'; g.fillRect(Math.round(x - 2), Math.round(y - 1), 4, 1); }
+    poly(g, [[cx - 4, cy - 1], [cx + 4, cy - 1], [tx + 2.5, ty], [tx - 2.5, ty]], '#3a2e26');
+    poly(g, [[cx - 4, cy - 1], [cx, cy - 1], [tx, ty], [tx - 2.5, ty]], '#5e4c3e');
+    for (let k = 0; k < 5; k++) { g.fillStyle = 'rgba(30,22,16,0.5)'; g.fillRect(cx - 3 + (k % 2), cy - 8 - k * 9, 2, 1); }
+    // 가지: 갈라질 때마다 짧고 가늘게
+    const segs: [number, number, number, number, number][] = [];
+    const branch = (x: number, y: number, ang: number, len: number, w: number, depth: number) => {
+      const x1 = x + Math.sin(ang) * len, y1 = y - Math.cos(ang) * len;
+      segs.push([x, y, x1, y1, w]);
+      if (depth <= 0) return;
+      const n = depth > 2 ? 2 : 2 + (rnd() < 0.45 ? 1 : 0);
+      for (let k = 0; k < n; k++) branch(x1, y1, ang + (k - (n - 1) / 2) * 0.62 + (rnd() - 0.5) * 0.3, len * (0.66 + rnd() * 0.12), w * 0.66, depth - 1);
+    };
+    branch(tx, ty, (rnd() - 0.5) * 0.1, 30, 3.2, 3);
+    for (const a of [-0.62, -0.25, 0.3, 0.66]) branch(tx, ty + 4 - rnd() * 8, a + (rnd() - 0.5) * 0.2, 22 + rnd() * 6, 2.6, 3);
+    const drawBranches = (alpha = 1) => {
+      g.globalAlpha = alpha;
+      for (const [x0, y0, x1, y1, w] of segs) seg(g, [x0, y0], [x1, y1], '#3a2d24', Math.max(0.8, w));
+      for (const [x0, y0, x1, y1, w] of segs) if (w >= 1.6) seg(g, [x0 - w * 0.25, y0], [x1 - w * 0.25, y1], '#5a4636', Math.max(0.6, w * 0.35));
+      g.globalAlpha = 1;
+    };
+    if (season === 3) drawBranches();
+    if (season === 3) { // 겨울: 맨가지 위로 얹힌 눈
+      for (const [x0, y0, x1, y1, w] of segs) if (w >= 1.2 && Math.abs(x1 - x0) > Math.abs(y1 - y0) * 0.35) { g.fillStyle = '#f2f5f8'; g.fillRect(Math.round(Math.min(x0, x1)), Math.round(Math.min(y0, y1)) - 1, Math.max(2, Math.round(Math.abs(x1 - x0) * 0.6)), 1); }
       return;
     }
-    const L = LEAF[season];
-    // 잎 무리: 원뿔꼴 안에 덩어리를 뒤에서 앞으로 (위가 밝고 아래가 어둡게 — 빛은 왼쪽 위에서)
-    const blobs: [number, number, number][] = [];
-    const n = Math.round(46 * L.dens);
-    for (let k = 0; k < n; k++) {
-      const t = hash(v * 13 + k, 2), z = H * (0.42 + t * 0.6);
-      const rad = (1 - t) * 30 + 8;
-      const a = (hash(k, v * 7 + 1) - 0.5) * 2 * rad;
-      blobs.push([cx + a, cy - z - (hash(k * 3, v) - 0.5) * 10, 6 + hash(k, 9 + v) * 6]);
+    // 수관: 잎 덩이를 점으로 (작은 캔버스에 그려 붙인다)
+    const CW = 100, CH = 96, ox = Math.round(cx - CW / 2), oy = Math.round(cy - H - 4);
+    const ccx = CW / 2, ccy = CH * 0.56, rx = 36, ry = 38;
+    const lobes: [number, number, number][] = [[ccx, ccy, 1]];
+    for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2 + rnd() * 0.5; lobes.push([ccx + Math.cos(a) * rx * 0.78, ccy + Math.sin(a) * ry * 0.74, 0.42 + rnd() * 0.18]); }
+    const inside = (x: number, y: number) => lobes.some(([lx, ly, s], n) => { const ax = n ? rx * s : rx, ay = n ? ry * s * 0.9 : ry; return ((x - lx) / ax) ** 2 + ((y - ly) / ay) ** 2 <= 1; });
+    // 잎이 있는 철엔 수관 밖으로 삐져나온 잔가지를 그리지 않는다 (잎 위로 마른 가지가 솟아 보이지 않게)
+    segs.splice(0, segs.length, ...segs.filter(([, , x1, y1]) => inside(x1 - ox, y1 - oy) || y1 > oy + ccy + ry * 0.55));
+    drawBranches();
+    const c2 = document.createElement('canvas'); c2.width = CW; c2.height = CH;
+    const g2 = c2.getContext('2d')!;
+    const img = g2.createImageData(CW, CH);
+    const cols = pal.map(hexRgb);
+    const hh = (a: number, b: number) => hash(a * 7 + v * 131, b * 13 + 5);
+    for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+      if (!inside(x, y)) continue;
+      let edge = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2]]) if (!inside(x + dx, y + dy)) edge++;
+      if (edge && hh(x, y) < 0.18 + edge * 0.08) continue; // 들쭉날쭉한 가장자리
+      const cxl = x >> 2, cyl = y >> 2;
+      if (hh(cxl + 50, cyl + 50) < 0.05 && !edge) continue; // 군데군데 틈 (가지가 비친다)
+      const nx = (x - ccx) / rx, ny = (y - ccy) / ry;
+      let val = 0.5 - 0.32 * nx - 0.42 * ny + 0.18 * (1 - Math.min(1, nx * nx + ny * ny));
+      val += (hh(cxl, cyl) - 0.5) * 0.36; // 잎 덩이마다 밝기
+      val += ((1.5 - (x & 3)) + (1.5 - (y & 3))) * 0.045; // 덩이 안에서 왼쪽 위가 밝게 (볼록)
+      val += (hh(x, y) - 0.5) * 0.16;
+      const k = val < 0.3 ? 0 : val < 0.52 ? 1 : val < 0.74 ? 2 : 3;
+      const o = (y * CW + x) * 4;
+      img.data[o] = cols[k][0]; img.data[o + 1] = cols[k][1]; img.data[o + 2] = cols[k][2]; img.data[o + 3] = 255;
     }
-    blobs.sort((p, q) => p[1] - q[1]);
-    for (const [x, y, r] of blobs) {
-      ell(g, x + 1.5, y + 2, r, r * 0.8, L.cols[0]);
-      ell(g, x, y, r * 0.92, r * 0.74, L.cols[1]);
-      ell(g, x - r * 0.3, y - r * 0.3, r * 0.45, r * 0.35, L.cols[2]);
-    }
+    g2.putImageData(img, 0, 0);
+    g.drawImage(c2, ox, oy);
+    // 수관 아래쪽 가장자리로 삐져나온 가지 몇 개 (앞쪽에)
+    for (const [x0, y0, x1, y1, w] of segs) if (w < 1.3 && y1 > oy + CH * 0.7) seg(g, [x0, y0], [x1, y1], '#3a2d24', 0.9);
   });
 }
 

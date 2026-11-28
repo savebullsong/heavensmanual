@@ -25,7 +25,7 @@ export const FURN: FurnDef[] = [
   { key: 'lowtable', slot: 'lowtable', tier: 1, price: 6500, name: N('유리 거실 탁자', 'โต๊ะกลางกระจก', 'Glass coffee table') },
   { key: 'fridge', slot: 'fridge', tier: 1, price: 32000, name: N('양문형 냉장고', 'ตู้เย็นสองประตู', 'Double-door fridge') },
   { key: 'washer', slot: 'washer', tier: 1, price: 16000, name: N('드럼 세탁기', 'เครื่องซักผ้าฝาหน้า', 'Front-load washer') },
-  { key: 'bookshelf', slot: 'shelf', tier: 1, price: 7500, name: N('원목 책장', 'ชั้นหนังสือไม้', 'Wooden bookshelf') },
+  { key: 'bookshelf', slot: 'shelf', tier: 1, price: 7500, name: N('원목 서랍장', 'ตู้ลิ้นชักไม้', 'Wooden chest of drawers') }, // 59차: 책장 → 서랍장 (열쇠는 그대로)
   { key: 'wardrobe', slot: 'wardrobe', tier: 1, price: 15000, name: N('붙박이 옷장', 'ตู้เสื้อผ้า', 'Wardrobe') },
   { key: 'mirror', slot: 'mirror', tier: 1, price: 2800, name: N('전신 거울', 'กระจกเต็มตัว', 'Full-length mirror') },
   { key: 'floorlamp', slot: 'lamp', tier: 1, price: 3500, name: N('플로어 스탠드', 'โคมไฟตั้งพื้น', 'Floor lamp') },
@@ -49,7 +49,7 @@ function spotOf(f: FurnDef, W: number, H: number): [number, number, number, numb
     case 'table': return [[6, 3, 2, 1, 16, f.tier === 2 ? 'mtable' : 'table', 1], [6, 4, 1, 1, 12, 'chair', 0], [7, 4, 1, 1, 12, 'chair', 1]];
     case 'fridge': return [[4, 1, 1, 1, 56, 'fridge', 0]];
     case 'washer': return [[5, 1, 1, 1, 24, 'washer', 0]];
-    case 'shelf': return [[6, 1, 2, 1, 50, 'shelf', 9]];
+    case 'shelf': return [[6, 1, 2, 1, 34, 'drawers', 0]]; // 59차: 서랍장
     case 'wardrobe': return [[x1, 5, 1, 2, 58, 'wardrobe', 0]];
     case 'mirror': return [[15, 4, 1, 1, 46, 'mirror', 0]];
     case 'lamp': return [[1, 4, 1, 1, 48, 'lamp', 0]];
@@ -74,6 +74,28 @@ export function furnishHome(owned: string[], W: number, H: number, put: (i: numb
 export function hutLayout(owned: string[], W: number, H: number, pos: Record<string, [number, number]>) {
   return bestFurn(owned).map((f) => { const o = pos[f.slot] ?? [0, 0]; return { slot: f.slot as string, name: f.name, off: [o[0], o[1]] as [number, number], rects: spotOf(f, W, H).map((s) => [s[0], s[1], s[2], s[3]] as [number, number, number, number]) }; });
 }
+/** 59차 오두막 크기 — 내 집(콘도 · 아파트)과 같은 뼈대: 욕실 · 침실 · 구름 테라스가 나뉜다 */
+export const HUT_W = 20, HUT_H = 13;
+/** 오두막에서 가구를 둘 수 없는 붙박이 자리 [i, j, w, d, 이름 열쇠] — 부엌 · 욕실(벽 포함) · 침실 반쪽 벽 · 테라스 */
+export function hutFixed(W = HUT_W, H = HUT_H): [number, number, number, number, 'kitchen' | 'bath' | 'wall' | 'terrace'][] {
+  return [[1, 1, 3, 1, 'kitchen'], [9, 1, 5, 5, 'bath'], [14, 6, 2, 1, 'wall'], [14, 7, W - 15, H - 8, 'terrace']];
+}
+/** 옮긴 자리가 벽 밖 · 붙박이 · 문 앞 · 다른 가구와 겹치면 그 가구는 제자리로 (예전 14×11 오두막에서 옮겨 둔 자리도 여기서 걸러진다) */
+export function cleanHutPos(owned: string[], pos: Record<string, [number, number]>, W = HUT_W, H = HUT_H) {
+  const fixed = hutFixed(W, H), door: [number, number] = [Math.floor(W / 2), H - 2];
+  const hit = (a: readonly unknown[], b: readonly unknown[]) => { const [a0, a1, a2, a3] = a as number[], [b0, b1, b2, b3] = b as number[]; return a0 < b0 + b2 && b0 < a0 + a2 && a1 < b1 + b3 && b1 < a1 + a3; };
+  const taken: number[][] = [], out: Record<string, [number, number]> = {};
+  const list = bestFurn(owned);
+  const rectsOf = (f: FurnDef, o: [number, number]) => spotOf(f, W, H).map((s) => [s[0] + o[0], s[1] + o[1], s[2], s[3]]);
+  const fits = (rs: number[][]) => rs.every((r) => r[0] >= 1 && r[1] >= 1 && r[0] + r[2] <= W - 1 && r[1] + r[3] <= H - 1 && !fixed.some((x) => hit(r, x)) && !hit(r, [door[0], door[1], 1, 1]) && !taken.some((t) => hit(r, t)));
+  // 옮긴 것부터 자리를 잡고, 제자리 가구가 그 뒤에 (겹치면 옮긴 쪽을 되돌린다)
+  for (const f of [...list].sort((a, b) => (pos[a.slot] ? 0 : 1) - (pos[b.slot] ? 0 : 1))) {
+    const o = pos[f.slot];
+    if (o && (o[0] || o[1])) { const rs = rectsOf(f, o); if (fits(rs)) { taken.push(...rs); out[f.slot] = [o[0], o[1]]; continue; } }
+    taken.push(...rectsOf(f, [0, 0]));
+  }
+  return out;
+}
 /** 54차 천국 오두막에서 옮긴 가구 자리 (main이 방을 지을 때 넣어 준다) */
 let hutPos: Record<string, [number, number]> = {};
 export function setHutPos(p: Record<string, [number, number]>) { hutPos = p; }
@@ -81,7 +103,7 @@ export function getHutPos() { return hutPos; }
 /** 가구점 진열: 크고 눈에 띄는 것 몇 점 */
 export function furnishShowroom(W: number, H: number, put: (i: number, j: number, w: number, d: number, h: number, kind: string, v?: number) => void) {
   const y1 = H - 2;
-  put(1, 1, 2, 3, 16, 'kbed'); put(4, 1, 2, 1, 50, 'shelf', 9); put(1, 5, 1, 3, 24, 'flattv', 2); put(4, 5, 1, 3, 14, 'homesofa', 1); put(3, 6, 1, 1, 12, 'ctable');
+  put(1, 1, 2, 3, 16, 'kbed'); put(4, 1, 2, 1, 34, 'drawers', 1); put(1, 5, 1, 3, 24, 'flattv', 2); put(4, 5, 1, 3, 14, 'homesofa', 1); put(3, 6, 1, 1, 12, 'ctable');
   put(2, 5, 3, 3, 1, 'rug', 3); put(5, 7, 1, 1, 48, 'lamp'); put(W - 2, y1, 1, 1, 12, 'plant'); put(W - 2, 5, 1, 2, 58, 'wardrobe');
   put(6, 4, 2, 1, 16, 'table', 7); put(6, 5, 1, 1, 12, 'chair'); put(7, 5, 1, 1, 12, 'chair', 1);
 }

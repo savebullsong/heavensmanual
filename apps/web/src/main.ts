@@ -21,7 +21,7 @@ import { hellZone, OPEN_FLOORS, floorDef, MONSTERS, GUARDS, TOLL, ATONE_GOAL, GU
 import type { HellVendor } from './zone.ts';
 import { interiorZone, roomKind as roomKindOf, canEnter, voidZone, drawFurn, setAdminVisit, setOwnerVisit, streetSeller, MALL_FLOORS, setMallFloor, isMall, deptName } from './interior.ts';
 import { heavenZone, HEAVEN_ID, heavenPriceMul, heavenMeta, TAXI_STOPS } from './heavenworld.ts';
-import { designateHomes, HOME_PRICE, FURN, furnByKey, hutLayout, setHutPos, type FurnDef } from './home.ts';
+import { designateHomes, HOME_PRICE, FURN, furnByKey, hutLayout, setHutPos, hutFixed, cleanHutPos, HUT_W, HUT_H, type FurnDef } from './home.ts';
 import { borderZone } from './border.ts';
 import { TWO, DOT3, setDot3 } from './sprites.ts';
 import { buildingName, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy } from './names.ts';
@@ -762,6 +762,11 @@ async function crossEdge(dir: 'w' | 'e', x: number, y: number) {
 function hellFall(long: boolean) {
   return worldFade('hell', long);
 }
+/** 59차: 같은 세계 안에서 장면을 바꿀 때(방 · 섬 · 오두막 · 택시 · 예배 · 감옥 · 테라스)는 천국으로 건너가는 빛 대신 로딩 화면 */
+function loadFx(title: string) {
+  const covered = loadingShow(title);
+  return { covered, done() { void loadingHide(); } };
+}
 /** 세계를 건너는 장면: 지옥은 붉은 어둠 속으로 떨어지고, 천국은 흰 빛 속으로 떠오른다 */
 function worldFade(kind: 'hell' | 'heaven', long: boolean) {
   const el = document.createElement('div');
@@ -1399,7 +1404,13 @@ function enterInterior(k: number, out: { i: number; j: number }, chaser: { monst
   if (b.cat === 'home' && age === 3 && Math.random() < 0.14) wombPending = true;
   if (isMall(b)) setMallFloor(1); // 52차: 몰은 1층으로 들어선다
   if (b.cat === 'estate' && b.estate && !state.homes?.[b.estate]) { void talkToAgent(k, out); return; } // 35차: 아직 내 집이 아니면 분양 사무소 직원이 맞는다
-  openRoom(interiorZone(b, k, out, b.cat === 'estate' ? L0.myHomeName.replace('{name}', buildingName(b, lang())) : b.cat === 'loan' ? L0.beskHouse : b.cat === 'hbank' ? L0.hbankName : b.cat === 'atone' ? L0.atoneName : b.cat === 'rebirth' ? L0.rebirthName : roomKindOf(b) === 'bank' && bankName(b, lang()) ? bankName(b, lang()) : b.cat === 'home' ? (age === 3 ? L0.homeName : L0.flashTag.replace('{place}', L0.yunaePlace[age])) : buildingName(b, lang()), b.cat === 'home' ? age : undefined, state.furn ?? []), chaser, work);
+  const rz = interiorZone(b, k, out, b.cat === 'estate' ? L0.myHomeName.replace('{name}', buildingName(b, lang())) : b.cat === 'loan' ? L0.beskHouse : b.cat === 'hbank' ? L0.hbankName : b.cat === 'atone' ? L0.atoneName : b.cat === 'rebirth' ? L0.rebirthName : roomKindOf(b) === 'bank' && bankName(b, lang()) ? bankName(b, lang()) : b.cat === 'home' ? (age === 3 ? L0.homeName : L0.flashTag.replace('{place}', L0.yunaePlace[age])) : buildingName(b, lang()), b.cat === 'home' ? age : undefined, state.furn ?? []);
+  // 59차: 큰 실내(천국의 지붕 빌딩 · 몰 · 공항처럼 짓는 데 오래 걸리는 곳)는 로딩 화면 아래에서 연다
+  if (rz.W * rz.H > 700) {
+    void (async () => { busy = true; const fx = loadFx(rz.interior!.name); await fx.covered; busy = false; openRoom(rz, chaser, work); fx.done(); })();
+    return;
+  }
+  openRoom(rz, chaser, work);
   // 52차: 이곳에서 띄운 기원에 답이 달렸으면 촛불 하나가 켜져 있다 (답장은 우체국에서)
   if (world?.zone.interior && letterCache.some((l) => l.reply && l.place === world!.zone.interior!.name)) world.lightCandle();
   // 40차 유내 미용실: 처음엔 꼭, 그다음엔 가끔 짧은 혼잣말
@@ -1621,10 +1632,10 @@ async function openFurnStore(name: string) {
 function furnIcon(f: FurnDef, info?: InteriorInfo) {
   const c = document.createElement('canvas');
   c.width = c.height = 32; c.className = 'icon';
-  const kind = f.slot === 'bed' ? (f.tier === 1 ? 'futon' : f.tier === 3 ? 'kbed' : 'vbed') : f.slot === 'sofa' ? 'homesofa' : f.slot === 'tv' ? 'flattv' : f.slot === 'lowtable' ? 'ctable' : f.slot === 'table' && f.tier === 2 ? 'mtable' : f.slot === 'shelf' ? 'shelf' : f.slot === 'lamp' ? 'lamp' : f.slot;
-  const wd: Record<string, [number, number, number]> = { vbed: [2, 3, 16], mtable: [2, 1, 16], futon: [2, 3, 4], bed: [2, 3, 16], kbed: [2, 3, 16], homesofa: [1, 3, 14], flattv: [1, 3, 26], table: [2, 1, 16], shelf: [2, 1, 50], wardrobe: [1, 2, 58], rug: [3, 3, 1], treadmill: [2, 1, 26], fridge: [1, 1, 56], mirror: [1, 1, 46], lamp: [1, 1, 48], punchbag: [1, 1, 60] };
+  const kind = f.slot === 'bed' ? (f.tier === 1 ? 'futon' : f.tier === 3 ? 'kbed' : 'vbed') : f.slot === 'sofa' ? 'homesofa' : f.slot === 'tv' ? 'flattv' : f.slot === 'lowtable' ? 'ctable' : f.slot === 'table' && f.tier === 2 ? 'mtable' : f.slot === 'shelf' ? 'drawers' : f.slot === 'lamp' ? 'lamp' : f.slot;
+  const wd: Record<string, [number, number, number]> = { vbed: [2, 3, 16], mtable: [2, 1, 16], futon: [2, 3, 4], bed: [2, 3, 16], kbed: [2, 3, 16], homesofa: [1, 3, 14], flattv: [1, 3, 26], table: [2, 1, 16], drawers: [2, 1, 34], wardrobe: [1, 2, 58], rug: [3, 3, 1], treadmill: [2, 1, 26], fridge: [1, 1, 56], mirror: [1, 1, 46], lamp: [1, 1, 48], punchbag: [1, 1, 60] };
   const [w, d, h] = wd[kind] ?? [1, 1, 24];
-  const v = f.slot === 'sofa' ? (f.tier === 2 ? 1 : 0) : f.slot === 'tv' ? (f.tier === 2 ? 2 : 0) : f.slot === 'rug' ? 3 : f.slot === 'shelf' ? 9 : 0;
+  const v = f.slot === 'sofa' ? (f.tier === 2 ? 1 : 0) : f.slot === 'tv' ? (f.tier === 2 ? 2 : 0) : f.slot === 'rug' ? 3 : 0;
   try {
     const fake: InteriorInfo = info ?? { kind: 'myhome', rest: true, name: '', floor: 'wood', wall: '#eee', trim: '#777', exit: { i: 0, j: 0 }, furn: [], from: { b: 0, out: { i: 0, j: 0 } }, seats: [] };
     const pic = drawFurn({ i: 0, j: 0, w, d, h, kind, v }, fake, false).canvas;
@@ -1641,7 +1652,7 @@ function enterTerrace() {
   const st = world.heavenStair;
   if (!st) return;
   const b: Building = { i0: st.i, j0: st.j, w: 1, d: 1, h: 0, cat: 'terrace', color: '#ffffff' };
-  const fx = worldFade('heaven', false);
+  const fx = loadFx(t().terraceName);
   fx.covered.then(() => {
     openRoom(interiorZone(b, -4, { i: st.i, j: st.j + 1 }, t().terraceName), null, false);
     toast(t().terraceArrive);
@@ -1682,14 +1693,14 @@ function leaveInterior(force = false) {
   if (!force && world.zone.interior.kind === 'cloudisle') { void flyBack(); return; } // 46차: 구름 위 섬은 황색날개가 안고 내려간다
   if (!force && world.zone.interior.kind === 'hhome' && state.twinLock) { // 54차 쌍둥이 장난: 밖에서 문을 잠갔다 — 두 번 더 밀면 열어 준다
     state.twinLock -= 1; save(state);
-    if (state.twinLock > 0) { toast(pick(t().twinLocked).replaceAll('{sib}', bodyLook().sex === 'f' ? '누나' : '형아')); return; }
+    if (state.twinLock > 0) { toast(pick(t().twinLocked).replaceAll('{sib}', bodyLook().sex === 'f' ? '누나' : '형아')); world.stayInside(); return; } // 59차: 물러섰다가 다시 밀 수 있게
     delete state.twinLock; save(state); toast(pick(t().twinUnlock), 'good');
   }
-  if (!force && world.zone.interior.kind === 'hhome') { void roomSwap(isleZone, { i: 4, j: 6 }); return; } // 47차: 오두막을 나서면 섬의 문 앞
-  if (!force && world.zone.interior.kind === 'hdept') { void roomSwap(palaceZone, deptBack ?? undefined); return; } // 53차: 국 방을 나서면 지붕 빌딩 복도의 그 문 앞
-  if (!force && world.zone.interior.kind === 'hprison') { toast(t().prisonLocked); return; } // 53차: 감옥 문은 잠겨 있다
-  if (!force && world.zone.interior.kind === 'terrace' && state.hstrike?.exiled) { toast(t().exiledStay); return; } // 53차: 쫓겨난 영혼은 내려가거나 빌거나
-  if (!force && svc) { toast(t().svcStay); return; } // 46차 예배 중
+  if (!force && world.zone.interior.kind === 'hhome') { if (busy) { world.stayInside(); return; } void roomSwap(isleZone, { i: 4, j: 6 }); return; } // 47차: 오두막을 나서면 섬의 문 앞
+  if (!force && world.zone.interior.kind === 'hdept') { if (busy) { world.stayInside(); return; } void roomSwap(palaceZone, deptBack ?? undefined); return; } // 53차: 국 방을 나서면 지붕 빌딩 복도의 그 문 앞
+  if (!force && world.zone.interior.kind === 'hprison') { toast(t().prisonLocked); world.stayInside(); return; } // 53차: 감옥 문은 잠겨 있다
+  if (!force && world.zone.interior.kind === 'terrace' && state.hstrike?.exiled) { toast(t().exiledStay); world.stayInside(); return; } // 53차: 쫓겨난 영혼은 내려가거나 빌거나
+  if (!force && svc) { toast(t().svcStay); world.stayInside(); return; } // 46차 예배 중
   // 31차: 염소대왕의 방은 나가는 매트로 그냥 나가지 않는다 — 상담 전이면 염소대왕이 부르고, 끝났으면 아래로 떨어진다
   if (!force && world.zone.interior.kind === 'goatroom') { if (gkPending) world.gkBlock(); else leaveGoatRoom(); return; } // 42차: 이야기 전에는 못 나간다
   // 37차: 회상의 문을 나서면 거리가 아니라 지금의 집 — 정신이 들면 빈방이다
@@ -5765,7 +5776,7 @@ async function svcPick(name: string, portrait: 'noeul' | undefined): Promise<San
 async function svcGo(kind: Sanct) {
   if (!world) return;
   const was = svcGoing; svcGoing = true;
-  const fx = worldFade('heaven', false);
+  const fx = loadFx(t().svcPlace[kind]);
   await fx.covered;
   world?.noeulEscort(false);
   svcEnterAndSit(kind);
@@ -5840,7 +5851,7 @@ function svcFinish(done: boolean) {
 async function flyHome() {
   if (!world || realm() !== 'heaven') return;
   const L = t();
-  const fx = worldFade('heaven', true);
+  const fx = loadFx(L.cottageName);
   await fx.covered;
   if (world.zone.interior) leaveInterior(true);
   if (!world || world.zone.interior) { fx.done(); return; }
@@ -5915,7 +5926,7 @@ async function heavenTaxi(stop: number) {
   await dlg.say(pick(L.htaxiFly));
   dlg.close();
   const to = others[c].s;
-  const fx = worldFade('heaven', true);
+  const fx = loadFx(L.taxiStopName[to.key]);
   await fx.covered;
   world?.flyTo(to.i, to.j);
   fx.done();
@@ -5968,15 +5979,16 @@ function swapRoom(z: Zone, at?: { i: number; j: number }) {
 async function roomSwap(z: () => Zone, at?: { i: number; j: number }) {
   if (busy) return;
   busy = true;
-  const fx = worldFade('heaven', false);
+  const zz = z();
+  const fx = loadFx(zz.interior?.name ?? ''); // 59차: 천국으로 건너가는 빛 대신 로딩 화면 (오두막 · 지붕 빌딩의 국 방)
   await fx.covered;
-  swapRoom(z(), at);
+  swapRoom(zz, at);
   fx.done();
   busy = false;
 }
 async function flyBack() {
   if (!world?.zone.interior || world.zone.interior.kind !== 'cloudisle') return;
-  const fx = worldFade('heaven', true);
+  const fx = loadFx(t().zones[street?.zone.id ?? ''] ?? '');
   await fx.covered;
   leaveInterior(true);
   fx.done();
@@ -5999,9 +6011,10 @@ async function hutDoor(which: 'mine' | 'twins') {
 function openFurnPlanner() {
   closeMenus();
   document.querySelector('.store-panel')?.remove();
-  const L = t(), W = 14, H = 11, C = Math.max(20, Math.min(30, Math.floor((innerWidth - 60) / W)));
+  const L = t(), W = HUT_W, H = HUT_H, C = Math.max(15, Math.min(30, Math.floor((Math.min(innerWidth - 24, 640) - 30) / W))); // 59차: 20×13 오두막이 패널 안에 다 들어오게
   const own = state.hfurn ?? [];
-  const pos: Record<string, [number, number]> = { ...(state.hfurnPos ?? {}) };
+  const pos: Record<string, [number, number]> = cleanHutPos(own, state.hfurnPos ?? {}); // 59차: 붙박이와 겹치던 옛 자리는 제자리로
+  const fixed = hutFixed(W, H);
   const lay = hutLayout(own, W, H, pos);
   const el = document.createElement('div');
   el.className = 'store-panel shop-menu furn-plan';
@@ -6018,7 +6031,7 @@ function openFurnPlanner() {
   const okAt = (k: number, off: [number, number]) => {
     for (const [i, j, w, d] of cells(k, off)) {
       if (i < 1 || j < 1 || i + w > W - 1 || j + d > H - 1) return false;
-      if (j < 2 && i < 4) return false; // 붙박이 부엌
+      if (fixed.some(([a, b, c, e]) => i < a + c && a < i + w && j < b + e && b < j + d)) return false; // 붙박이 부엌 · 욕실 · 테라스
       if (door[0] >= i && door[0] < i + w && door[1] >= j && door[1] < j + d) return false; // 문 앞은 비워 둔다
       for (let q = 0; q < lay.length; q++) { if (q === k) continue; for (const [a, b, c, e] of cells(q, lay[q].off)) if (i < a + c && a < i + w && j < b + e && b < j + d) return false; }
     }
@@ -6032,14 +6045,18 @@ function openFurnPlanner() {
     g.strokeStyle = 'rgba(120,100,70,0.18)'; g.lineWidth = 1;
     for (let i = 1; i < W; i++) { g.beginPath(); g.moveTo(i * C, C); g.lineTo(i * C, H * C); g.stroke(); }
     for (let j = 1; j < H; j++) { g.beginPath(); g.moveTo(C, j * C); g.lineTo(W * C, j * C); g.stroke(); }
-    g.fillStyle = '#b8a888'; g.fillRect(1 * C, 1 * C, 3 * C, C); g.fillStyle = '#5a4a3a'; g.font = `600 ${Math.round(C * 0.4)}px system-ui`; g.textAlign = 'center'; g.fillText(L.planKitchen, 2.5 * C, 1.65 * C);
+    for (const [a, b, c, e, nm] of fixed) { // 59차: 붙박이 자리 (부엌 · 욕실 · 테라스)
+      g.fillStyle = nm === 'kitchen' ? '#b8a888' : nm === 'bath' ? '#c4d2d8' : nm === 'terrace' ? '#c8a878' : '#a89878'; g.fillRect(a * C, b * C, c * C, e * C);
+      if (nm === 'wall') continue;
+      g.fillStyle = '#5a4a3a'; g.font = `600 ${Math.max(10, Math.round(C * 0.4))}px system-ui`; g.textAlign = 'center'; g.fillText(nm === 'kitchen' ? L.planKitchen : nm === 'bath' ? L.planBath : L.planTerrace, (a + c / 2) * C, (b + e / 2) * C + C * 0.15);
+    }
     g.fillStyle = '#e0b437'; g.fillRect(door[0] * C + 3, (H - 1) * C, C - 6, C * 0.5); g.fillStyle = '#5a4a3a'; g.fillText(L.planDoor, (door[0] + 0.5) * C, (H - 1) * C - 4);
     lay.forEach((f, k) => {
       const live = drag?.k === k;
       for (const [i, j, w, d] of cells(k, f.off)) { g.fillStyle = live && drag?.bad ? '#e8707a' : COL[k % COL.length]; g.fillRect(i * C + 2, j * C + 2, w * C - 4, d * C - 4); g.strokeStyle = live ? '#2a2010' : 'rgba(60,40,20,0.5)'; g.lineWidth = live ? 2 : 1; g.strokeRect(i * C + 2, j * C + 2, w * C - 4, d * C - 4); }
       const [i, j, w, d] = cells(k, f.off)[0];
-      g.fillStyle = '#2a2010'; g.font = `600 ${Math.round(C * 0.34)}px system-ui`; g.textAlign = 'center';
-      const nm = f.name[lang()]; g.fillText(nm.length > 7 ? nm.slice(0, 7) + '…' : nm, (i + w / 2) * C, (j + d / 2) * C + 4);
+      g.fillStyle = '#2a2010'; g.font = `600 ${Math.max(9, Math.round(C * 0.34))}px system-ui`; g.textAlign = 'center';
+      const nm = f.name[lang()], cut = Math.max(5, Math.floor((w * C) / Math.max(9, C * 0.34)) - 1); g.fillText(nm.length > cut ? nm.slice(0, cut) + '…' : nm, (i + w / 2) * C, (j + d / 2) * C + 4);
     });
   };
   const at = (e: PointerEvent): [number, number] => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H]; };
@@ -6317,7 +6334,7 @@ async function toPrison() {
   const L = t();
   busy = true;
   state.hp = Math.max(1, Math.round(maxHp() * 0.3)); save(state);
-  const fx = worldFade('heaven', false);
+  const fx = loadFx(t().prisonName ?? '');
   await fx.covered;
   if (world?.zone.interior) swapRoom(prisonZone(), { i: 2, j: 3 });
   else { openRoom(prisonZone(), null, false, true); world?.placeNear(2, 3, state.hp); }
@@ -6369,7 +6386,7 @@ async function prisonJudge() {
     for (const line of L.judgeMercy) await dlg.say(line);
     dlg.close();
     hs.last = true; hs.n = 0; hs.ywAway = Date.now() + 86400_000; hs.ywTell = true; save(state);
-    const fx = worldFade('heaven', false); await fx.covered;
+    const fx = loadFx(t().zones[street?.zone.id ?? ''] ?? ''); await fx.covered;
     leaveInterior(true);
     fx.done();
   } else {
@@ -6377,7 +6394,7 @@ async function prisonJudge() {
     dlg.close();
     hs.exiled = true; hs.n = 0; save(state);
     const st = street?.heavenStair;
-    const fx = worldFade('heaven', false); await fx.covered;
+    const fx = loadFx(L.terraceName); await fx.covered;
     if (st) { const b: Building = { i0: st.i, j0: st.j, w: 1, d: 1, h: 0, cat: 'terrace', color: '#ffffff' }; swapRoom(interiorZone(b, -4, { i: st.i, j: st.j + 1 }, L.terraceName)); }
     fx.done();
     toast(L.exiledStay);
@@ -7230,6 +7247,24 @@ function renderSettings() {
     const be = el.querySelector('.ad-eco') as HTMLButtonElement; be.textContent = L.ecoTitle; be.onclick = () => { el.remove(); openEcoStats(); };
     const bp = el.querySelector('.ad-perf') as HTMLButtonElement; bp.textContent = perfOn() ? L.perfOff : L.perfOn; bp.onclick = () => { setPerf(!perfOn()); bp.textContent = perfOn() ? L.perfOff : L.perfOn; };
   }
+  // 59차: 위 칸(소리 · 싸움 · 화면 · 키 · 언어 · 내 영혼 · 관리자)마다 제목을 눌러 접고 편다 — 처음엔 모두 접힌 깔끔한 목록, 펼친 칸은 기억한다
+  const OPEN_KEY = 'heavensmanual.setOpen';
+  let openSecs: string[] = [];
+  try { openSecs = JSON.parse(lsGet(OPEN_KEY) ?? '[]') as string[]; } catch { openSecs = []; }
+  const SEC_IDS = ['sound', 'fight', 'screen', 'keys', 'lang', 'acc', 'admin'];
+  el.querySelectorAll<HTMLElement>('.set-sec').forEach((sec) => {
+    const h = sec.querySelector(':scope > h4') as HTMLElement | null;
+    if (!h) return;
+    const id = sec.classList.contains('set-keys') ? 'keys' : sec.classList.contains('set-acc') ? 'acc' : sec.classList.contains('set-admin') ? 'admin' : h.classList.contains('h-fight') ? 'fight' : h.classList.contains('h-screen') ? 'screen' : h.classList.contains('h-lang') ? 'lang' : SEC_IDS[0];
+    const body = document.createElement('div'); body.className = 'set-body';
+    while (h.nextSibling) body.appendChild(h.nextSibling);
+    sec.appendChild(body);
+    h.setAttribute('role', 'button'); h.tabIndex = 0;
+    const apply = () => { const on = openSecs.includes(id); sec.classList.toggle('shut', !on); h.setAttribute('aria-expanded', String(on)); };
+    h.onclick = () => { openSecs = openSecs.includes(id) ? openSecs.filter((x) => x !== id) : [...openSecs, id]; lsSet(OPEN_KEY, JSON.stringify(openSecs)); apply(); };
+    h.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.click(); } };
+    apply();
+  });
   document.body.appendChild(el);
   const hudBottom = document.getElementById('hud')?.getBoundingClientRect().bottom ?? 56;
   el.style.top = `${Math.round(hudBottom + 6)}px`;
