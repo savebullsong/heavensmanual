@@ -2,10 +2,9 @@
 import { Application, Assets, ColorMatrixFilter, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { portraitUrl } from './portraits.ts';
 import { parrotPixels, type Look } from './character.ts';
-import { goatIdleCanvas } from './goat.ts';
 import { toCanvas } from './raster.ts';
 import { iso } from './gfx.ts';
-import { MISS_HWANG, HWANGHON, YELLOW_WING_LOOK, charSet, frameOf, applyFrame, BODY_K, artDensity, dirFromTile, turnedDir, auraFor, makeAuraSprite, type CharSet, type Dir, type Frame } from './sprites.ts';
+import { MISS_HWANG, HWANGHON, YELLOW_WING_LOOK, GOAT_LOOK, charSet, frameOf, applyFrame, BODY_K, artDensity, dirFromTile, turnedDir, auraFor, makeAuraSprite, type CharSet, type Dir, type Frame } from './sprites.ts';
 import { RW, RD, COUNTER, ROOM_BOUNDS, PARROT_PERCH, CAGE, drawCage, drawRoomBackground, drawCounterPieces, drawLamp, nightFactor } from './shopgfx.ts';
 import { bangkokClock } from './clock.ts';
 import { wingTexture } from './heavengfx.ts';
@@ -159,10 +158,8 @@ export class ShopRoom {
   setGoat(on: boolean) {
     if (!on) { this.goat?.destroy(); this.goat = null; return; }
     if (this.goat) return;
-    const tx = Texture.from(goatIdleCanvas(true));
-    tx.source.scaleMode = 'nearest';
-    const g = new Sprite(tx);
-    g.anchor.set(50 / 100, 66 / 76); g.scale.set(0.5);
+    const g = new Sprite(); // 56차: 밖의 염소와 같은 구운 3D 몸 (서 있는 모습)
+    void charSet(GOAT_LOOK, null, []).then((cs) => { if (!g.destroyed) applyFrame(g, frameOf(cs, 'idle', 'sw', 0), BODY_K * 1.05); });
     const [x, y] = iso(GOAT_SPOT[0], GOAT_SPOT[1]);
     g.position.set(x, y); g.zIndex = GOAT_SPOT[0] + GOAT_SPOT[1];
     this.objects.addChild(g);

@@ -11,7 +11,7 @@ import { ITEMS, STORES, menuFor, itemByKey, iconFor, itemIcon, effectText, price
 import * as net from './net.ts';
 import { startGameCfg, bankRates } from './gamecfg.ts';
 import { preloadPortrait, type PortraitSlot } from './portraits.ts';
-import { sukhumvitTestZone, decodeZone, walkable, type Zone, type Building, type InteriorInfo } from './zone.ts';
+import { sukhumvitTestZone, decodeZone, walkable, tileAt, type Zone, type Building, type InteriorInfo } from './zone.ts';
 import { streetReady } from './street.ts';
 import { ARRIVALS, rollArrival, arrivalLook, type Arrival, type Look, type Outfit } from './character.ts';
 import { t, lang, setLang, LANGS, type Lang } from './i18n.ts';
@@ -23,7 +23,7 @@ import { heavenZone, HEAVEN_ID, heavenPriceMul, heavenMeta, TAXI_STOPS } from '.
 import { designateHomes, HOME_PRICE, FURN, furnByKey, hutLayout, setHutPos, type FurnDef } from './home.ts';
 import { borderZone } from './border.ts';
 import { TWO, DOT3, setDot3 } from './sprites.ts';
-import { buildingName, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost } from './names.ts';
+import { buildingName, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy } from './names.ts';
 import { LANDMARKS } from './landmarks.ts';
 import { bangkokClock, seoulClock } from './clock.ts';
 import { unlockAudio, isMuted, setMuted, plunge, chime } from './sfx.ts';
@@ -87,6 +87,7 @@ function newLife(kind?: Arrival) {
   const k = kind ?? rollArrival();
   state.arrival = { kind: k, look: arrivalLook(k) };
   delete state.look;
+  delete state.worn; // 56차: 입던 옷은 지난 생에 두고 간다
   state.wallet = 0;
   delete state.wallets; // 45차: 지난 생의 지갑(천국 돈 포함)은 남지 않는다
   // 26차: 세계를 건너도 몸에 남는 물건(검은 마스크)은 새 생에도 그대로
@@ -195,7 +196,7 @@ function loadZone(id: string): Promise<Zone> {
   if (!p) {
     p = artUrl(`zones/${id}.json`).then((u) => fetch(u))
       .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-      .then((j) => { const z = decodeZone(j); designateHomes(z); markOwned(z); nameSeoulBanks(z, (i, k) => walkable(z, i, k)); designatePost(z as never, (i, k) => walkable(z, i, k)); tagLandmarks(z, LANDMARKS); return z; }) // 35차: 아속·강남에 분양 중인 집과 가구점
+      .then((j) => { const z = decodeZone(j); designateHomes(z); markOwned(z); nameSeoulBanks(z, (i, k) => walkable(z, i, k)); designatePost(z as never, (i, k) => walkable(z, i, k)); designateWorship(z as never, (i, k) => walkable(z, i, k)); tagLandmarks(z, LANDMARKS); designateCowboy(z, (i, k) => tileAt(z, i, k) === 'walk'); return z; }) // 35차: 아속·강남에 분양 중인 집과 가구점
       .catch(() => { zoneCache.delete(id); return sukhumvitTestZone(); });
     zoneCache.set(id, p);
   }
@@ -2188,7 +2189,7 @@ function clerkTalk() {
   if (info.store === 'bank') { openBank(info.name); return; }
   if (info.store === 'furniture') { void openFurnStore(info.name); return; }
   if (info.kind === 'arcade') { void arcadeTalk(info.name); return; }
-  if (info.store === 'mart' || info.store === 'pharmacy' || info.store === 'food' || info.store === 'cafe' || info.store === 'tools' || info.store === 'dept' || info.store === 'antique') { openStore(info.store, info.name, info.cuisine); return; }
+  if (info.store === 'mart' || info.store === 'pharmacy' || info.store === 'food' || info.store === 'cafe' || info.store === 'tools' || info.store === 'dept' || info.store === 'antique' || info.store === 'clothes') { openStore(info.store, info.name, info.cuisine); return; }
   const opts: { label: string; danger?: boolean; act: () => void }[] = [];
   const faith = ['temple', 'church', 'mosque', 'gurdwara'].includes(info.kind);
   if (faith) {
@@ -3436,7 +3437,11 @@ async function nearbyPlaces() {
   const K = L.placeKinds as Record<string, string>;
   const want: [string, (b: Building) => boolean][] = [
     [K.bank, (b) => hasBank(b)],
-    [K.worship, (b) => ['temple', 'church', 'mosque', 'gurdwara'].includes(roomKindOf(b))],
+    // 56차: 종교시설은 종교마다 따로 (불교 사원 · 교회·성당 · 모스크 · 구르드와라)
+    [L.placeTemple, (b) => roomKindOf(b) === 'temple'],
+    [L.placeChurch, (b) => roomKindOf(b) === 'church'],
+    [L.placeMosque, (b) => roomKindOf(b) === 'mosque'],
+    [L.placeGurdwara, (b) => roomKindOf(b) === 'gurdwara'],
     [K.clinic, (b) => roomKindOf(b) === 'clinic' || roomKindOf(b) === 'pharmacy'],
     [K.massage, (b) => roomKindOf(b) === 'massage'],
     [K.mart, (b) => roomKindOf(b) === 'mart'],
@@ -4035,6 +4040,26 @@ const ARMOR_SLOT: Record<string, Slot> = { helmet: 'head', mask: 'head', greathe
   jacket: 'body', vest: 'body', trench: 'body', firesuit: 'body', combatcoat: 'body', hauberk: 'body', platecoat: 'body', gloves: 'hands', workpants: 'legs', shinguard: 'shins', boots: 'feet', shield: 'offhand' };
 /** 50차: 몸에 그리지 않는 칸 (등 · 장신구) */
 const HIDDEN_SLOTS = new Set<string>(['back', 'ring', 'neck', 'ear']);
+/** 56차: 옷 입기 — 윗옷(구역 3)이나 바지(구역 4) 색을 바꾼다. 처음 옷(우비 · 환자복 같은 차림)은 벗고 평상복이 된다. 벗은 옷은 소지품으로 */
+const COSTUME_OUTFITS = new Set(['raincoat', 'patient', 'parrot', 'apron']);
+function wearClothes(k: string) {
+  const it = itemByKey(k), c = it?.clothes;
+  if (!c || !(state.bag?.[k] ?? 0)) return;
+  const cur = bodyLook();
+  const look: Look = { ...cur, cols: { ...(cur.cols ?? {}) } };
+  if (look.outfit && COSTUME_OUTFITS.has(look.outfit)) look.outfit = 'casual';
+  (look.cols as Record<number, string>)[c.part === 'top' ? 3 : 4] = c.col;
+  const worn = (state.worn ??= {});
+  const prev = worn[c.part];
+  state.bag![k] -= 1; if (state.bag![k] <= 0) delete state.bag![k];
+  if (prev && itemByKey(prev)) state.bag![prev] = (state.bag![prev] ?? 0) + 1;
+  worn[c.part] = k;
+  state.look = look;
+  save(state);
+  world?.setLook(look);
+  shop?.setLook(look, gear());
+  toast(withItem(t().wornToast, it!.name[lang()]), 'good');
+}
 function slotOf(k: string): Slot | undefined {
   const it = itemByKey(k);
   if (!it || it.note === 'ammo' || it.note === 'arrows' || it.note === 'rifleammo') return undefined;
@@ -4705,12 +4730,13 @@ function renderBag() {
     const on = bagTab !== 'gear' && !!slot && state.equip?.[slot] === k; // 장비 탭의 목록은 끼지 않은 여분뿐
     const quick = state.quick === k;
     const tem = k === 'tembra' || k === 'tshard'; // 45차: 템브라 · 파편은 가방에서 바로 '쓰기' (강화 창이 열린다)
-    const label = tem ? L.use : it.use === 'marionette' ? L.pullString : it.use ? L.readBook : it.heal ? (it.key === 'bandage' || it.key === 'hbandage' ? L.use : L.eat) : slot ? (on ? L.unequip : L.equip) : '';
+    const label = tem ? L.use : it.use === 'marionette' ? L.pullString : it.use === 'wear' ? L.wearIt : it.use ? L.readBook : it.heal ? (it.key === 'bandage' || it.key === 'hbandage' ? L.use : L.eat) : slot ? (on ? L.unequip : L.equip) : '';
     const foreign = !worldOk(it);
     const row = itemRow(it, `${foreign ? L.otherWorldTag + ' · ' : ''}${slot ? L.slotNames[slot] + ' · ' : it.wreck ? L.wreckTag + ' · ' : ''}×${bag[k] - (bagTab === 'gear' ? worn(k) : 0)}${on ? ' · ' + L.equipped : ''}`, () => {
       if (bagDrop) { bagDrop = null; renderBag(); return; }
       if (it.use === 'diary') { el.remove(); void readDiary(k); return; }
       if (it.use === 'marionette') { useMarionette(k); redraw(); return; } // 43차
+      if (it.use === 'wear') { wearClothes(k); redraw(); return; } // 56차 옷 입기
       if (!on && !worldOk(it)) { toast(L.otherWorldItem); return; } // 38차
       if (tem) { el.remove(); openSmith(L.tembraUseTitle, L.tembraUseLine, 'enh', true); return; } // 45차: 산 템브라를 쓸 곳을 못 찾던 것
       if (it.heal) { if (useItem(k) === 'wait') { toast(L.useWait); return; } }
@@ -6984,7 +7010,7 @@ function renderHud() {
     <div class="hud-left${workLine ? ' working' : ''}"><div class="where" data-zone="${escHtml(place)}"><b>${escHtml(place)}</b></div>${scene === 'shop' && realm() === 'ghost' ? `<span class="hint">${L.hintGhost}</span>` : ''}<span class="work">${wonify(workLine)}</span>${workLine && world?.isWorkingInside ? `<button class="work-stop">${L.workStop}</button>` : ''}</div>
     <div class="hud-tools">${live}<div class="hud-right">
       <span class="hpbox" title="${L.hpLabel}"><span class="clock"></span><i class="hpbar"><i></i></i><b class="hp-over" hidden></b></span>
-      <span class="wallet"></span>${scene === 'world' && realm() === 'real' && !world?.zone.interior ? `<button class="to-bank" aria-label="${L.bankFind}" title="${L.bankFind}">${BANK_SVG}</button>` : ''}
+      <span class="wallet"></span>
       <button class="to-soul">${narrow ? L.rankShort : L.rank} <b class="rk">${state.soul?.rank ?? 1}</b></button>
       <button class="to-bag">${L.bag}</button>
       <button class="to-set" aria-label="${L.settings}" title="${L.settings}">${SET_SVG}${narrow ? '' : `<span>${L.settings}</span>`}</button>
@@ -6992,9 +7018,7 @@ function renderHud() {
     ${scene === 'world' && world?.zone.attribution ? '<a class="attrib" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>' : ''}`;
   (hud.querySelector('.to-bag') as HTMLButtonElement).onclick = toggleBag;
   hud.querySelector('.to-bag')?.classList.toggle('ph-new', phoneUnread > 0 || (state.phone?.texts ?? []).some((x) => !x.seen)); // 52차: 새 문자
-  // 33차: 은행 단추 — 가장 가까운 은행으로 길 안내 (돈을 맡겨야 죽어도 남는다)
-  const tb = hud.querySelector('.to-bank') as HTMLButtonElement | null;
-  if (tb) tb.onclick = () => { if (!world?.guideBank()) toast(L.bankNone); };
+  // 56차: 가까운 은행 안내 단추는 없앴다 (은행 길은 미스 황에게 묻는다)
   (hud.querySelector('.to-set') as HTMLButtonElement).onclick = toggleSettings;
   (hud.querySelector('.to-soul') as HTMLButtonElement).onclick = toggleSoul;
   hud.querySelector('.work-stop')?.addEventListener('click', () => { world?.stopWorkInside(); leaveInterior(); });
@@ -7340,7 +7364,6 @@ let hudNarrow = false;
 // 영혼 설정 단추: 빛살 두른 고리
 const SET_SVG = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="3.1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 1.8v2.6M10 15.6v2.6M1.8 10h2.6M15.6 10h2.6M4.2 4.2l1.9 1.9M13.9 13.9l1.9 1.9M4.2 15.8l1.9-1.9M13.9 6.1l1.9-1.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 /** 33차: 은행 단추 그림 (기둥 넷 · 박공 지붕) */
-const BANK_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2 2 7v2h20V7z" fill="currentColor"/><path d="M4 10h3v8H4zm6.5 0h3v8h-3zM17 10h3v8h-3z" fill="currentColor"/><path d="M2 19h20v3H2z" fill="currentColor"/></svg>';
 document.addEventListener('pointerdown', unlockAudio, true);
 // 길게 누르기 = 이동이라, 게임 화면에서는 길게 눌러도 메뉴가 뜨지 않게
 document.getElementById('game')?.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -7497,7 +7520,7 @@ function addStat(k: StatKey) {
   updateHud();
 }
 // ───────────────────────── 거리 가게 (편의점·약국·식당·카페) ─────────────────────────
-function openStore(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept' | 'antique', name: string, cuisine?: string) {
+function openStore(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept' | 'antique' | 'clothes', name: string, cuisine?: string) {
   closeMenus();
   document.querySelector('.store-panel')?.remove();
   const L = t();
@@ -7505,7 +7528,7 @@ function openStore(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept
   el.className = 'store-panel shop-menu';
   el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><p class="store-line"></p><div class="menu-list"></div>`;
   el.querySelector('.menu-head b')!.textContent = name;
-  el.querySelector('.store-line')!.textContent = kind === 'tools' ? L.storeTools : kind === 'dept' ? L.storeDept : kind === 'antique' ? L.storeAntique : L.storeLine;
+  el.querySelector('.store-line')!.textContent = kind === 'clothes' ? L.storeClothes : kind === 'tools' ? L.storeTools : kind === 'dept' ? L.storeDept : kind === 'antique' ? L.storeAntique : L.storeLine;
   (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => el.remove();
   const list = el.querySelector('.menu-list')!;
   let mode: StoreMode = 'buy';
@@ -8251,93 +8274,160 @@ function npcCall(who: 'goatking') {
   dec.onclick = () => { el.remove(); };
   document.body.appendChild(el);
 }
-/** 인물이 보내는 문자 (가끔) */
-function npcText() {
-  const L = t();
-  const cs = phoneContacts().filter((c) => c !== 'yunae');
+/**
+ * 56차: 인물은 문자가 아니라 가끔 전화를 건다 (40~80분에 한 번 · 바쁠 때 · 예배 즈음은 미룬다).
+ * 우주새(지옥에선 유황새) · 염소대왕(지옥에서만) · 황색날개 · 노을(천국에서만) — 받으면 한두 마디, 안 받으면 그만
+ */
+function npcRing() {
+  const L = t(), r = realm();
+  const cs = phoneContacts().filter((c) => c !== 'yunae' && (c === 'ujusae' || (c === 'goatking' ? r === 'hell' : r === 'heaven')));
+  if (!cs.length) return;
   const who = pick(cs);
-  const pool = who === 'ujusae' && inHell() ? L.phoneTextShopHell : (L.phoneTexts as Record<string, string[]>)[who];
+  const name = phoneName(who);
+  const pool = (L.phoneRings as Record<string, string[]>)[who === 'ujusae' && inHell() ? 'yuhwang' : who];
   if (!pool?.length) return;
-  const ph = (state.phone ??= {});
-  const texts = (ph.texts ??= []);
-  texts.unshift({ from: who === 'ujusae' && inHell() ? 'yuhwang' : who, body: pick(pool), at: Date.now() });
-  texts.length = Math.min(texts.length, 30);
-  save(state);
-  toast(L.phoneNewText.replace('{n}', phoneName(who)));
-  renderHud();
+  const el = document.createElement('div');
+  el.className = 'phone';
+  el.innerHTML = `<div class="phone-box"><div class="ring">📱</div><b></b><span></span><div class="row"><button class="ans primary"></button><button class="dec"></button></div></div>`;
+  el.querySelector('b')!.textContent = name;
+  el.querySelector('span')!.textContent = L.ring;
+  const ans = el.querySelector('.ans') as HTMLButtonElement, dec = el.querySelector('.dec') as HTMLButtonElement;
+  ans.textContent = L.answer; dec.textContent = L.decline;
+  try { navigator.vibrate?.([300, 200, 300]); } catch { /* 무시 */ }
+  const gone = setTimeout(() => el.remove(), 25000); // 한참 안 받으면 끊긴다
+  ans.onclick = async () => {
+    clearTimeout(gone); el.remove(); busy = true;
+    const face = who === 'goatking' ? 'goat-king' : who === 'yellowwing' ? 'yellow-wing' : who === 'noeul' ? 'noeul' : inHell() ? 'hwanghon' : 'miss-hwang';
+    dlg.open({ name, portrait: face });
+    await dlg.say(pick(pool));
+    if (Math.random() < 0.35) await dlg.say(pick(pool));
+    await dlg.say(L.phoneHungUp);
+    dlg.close(); busy = false;
+  };
+  dec.onclick = () => { clearTimeout(gone); el.remove(); };
+  document.body.appendChild(el);
 }
 setInterval(() => {
-  if (scene !== 'world' || document.hidden || busy || dlg.isOpen) return;
+  if (scene !== 'world' || document.hidden || busy || dlg.isOpen || !contactOk()) return;
   const ph = (state.phone ??= {});
-  if (!ph.nextText) { ph.nextText = Date.now() + (params.has('call') ? 30e3 : 20 * 60e3); save(state); return; }
+  if (!ph.nextText) { ph.nextText = Date.now() + (params.has('call') ? 30e3 : 40 * 60e3); save(state); return; }
   if (Date.now() < ph.nextText) return;
-  ph.nextText = Date.now() + (params.has('call') ? 60e3 : (30 + Math.random() * 40) * 60e3);
-  npcText();
+  ph.nextText = Date.now() + (params.has('call') ? 60e3 : (40 + Math.random() * 40) * 60e3);
+  save(state);
+  npcRing();
 }, 5000);
 // 가입한 사람: 받은 문자 수 (1분마다)
 setInterval(async () => { if (!net.account() || document.hidden) return; const n = await net.msgUnread(); if (n !== phoneUnread) { phoneUnread = n; renderHud(); } }, 60000);
 const phoneTime = (at: number) => { const d = new Date(at), now = Date.now(); return now - at < 864e5 ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : `${d.getMonth() + 1}/${d.getDate()}`; };
-/** 소지품의 휴대전화 칸: 전화 목록 · 문자 쓰기 · 받은 문자 */
+/**
+ * 56차 휴대전화 화면: 스마트폰처럼 — 위 상태 줄(시각 · 신호 · 배터리), 아래 두 탭(전화 · 문자).
+ * 전화 탭 = 전화번호 목록(누르면 건다) · 문자 탭 = 지난 문자 말풍선(받은 것은 왼쪽 · 보낸 것은 오른쪽), 맨 아래 말풍선 단추를 누르면 쓰기 창
+ */
+let phoneTab: 'call' | 'text' = 'call';
 function phonePanel(): HTMLElement {
   const L = t(), r = realm();
-  const box = document.createElement('div');
-  box.className = 'phone-ui menu-list';
-  const h1 = document.createElement('h4'); h1.textContent = L.phoneCalls; box.appendChild(h1);
-  for (const who of phoneContacts()) {
-    const row = document.createElement('div'); row.className = 'ph-row';
-    const nm = document.createElement('b'); nm.textContent = phoneName(who);
-    const here = who === 'ujusae' || who === 'yunae' || (who === 'goatking' ? r === 'hell' : r === 'heaven');
-    const note = document.createElement('small'); note.textContent = who === 'ujusae' ? L.phoneAnywhere : who === 'yunae' ? '' : here ? '' : who === 'goatking' ? L.phoneOnlyHell : L.phoneOnlyHeaven;
-    const b = document.createElement('button'); b.textContent = '📞 ' + L.phoneCallBtn; b.onclick = () => void phoneCallOut(who);
-    row.append(nm, note, b); box.appendChild(row);
-  }
-  const h2 = document.createElement('h4'); h2.textContent = L.phoneMsgs; box.appendChild(h2);
+  const wrap = document.createElement('div');
+  wrap.className = 'sp-wrap';
+  const dev = document.createElement('div'); dev.className = 'sp-phone';
+  const bar = document.createElement('div'); bar.className = 'sp-status';
+  const clk = bangkokClock();
+  bar.innerHTML = `<b>${String(clk.h).padStart(2, '0')}:${String(clk.m).padStart(2, '0')}</b><i class="sp-notch"></i><span class="sp-ico"><i class="sig"><i></i><i></i><i></i><i></i></i><i class="bat"><i></i></i></span>`;
+  const screen = document.createElement('div'); screen.className = 'sp-screen';
+  const tabs = document.createElement('div'); tabs.className = 'sp-tabs';
+  const mk = (k: 'call' | 'text', ico: string, label: string) => {
+    const b = document.createElement('button'); b.className = 'sp-tab' + (phoneTab === k ? ' on' : '');
+    b.innerHTML = `<i>${ico}</i><span></span>`; b.querySelector('span')!.textContent = label;
+    b.onclick = () => { phoneTab = k; fill(); for (const x of tabs.children) x.classList.toggle('on', x === b); };
+    return b;
+  };
+  const ICO_CALL = '<svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.6 3.6a1 1 0 0 1-.25 1z"/></svg>';
+  const ICO_TEXT = '<svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2z"/></svg>';
+  tabs.append(mk('call', ICO_CALL, L.phoneTabCall), mk('text', ICO_TEXT, L.phoneTabText));
   const acc = net.account();
-  let toIn: HTMLInputElement | null = null;
-  if (acc) {
-    const form = document.createElement('div'); form.className = 'ph-form';
-    toIn = document.createElement('input'); toIn.placeholder = L.phoneTo; toIn.maxLength = 32; toIn.autocomplete = 'off';
-    const body = document.createElement('textarea'); body.placeholder = L.phoneBody; body.maxLength = 200; body.rows = 2;
-    const send = document.createElement('button'); send.className = 'primary'; send.textContent = L.phoneSend;
-    const msg = document.createElement('small'); msg.className = 'ph-err';
-    send.onclick = async () => {
-      const to = toIn!.value.trim(), tx = body.value.trim();
-      if (!to || !tx) { msg.textContent = L.phoneErr.bad; return; }
-      send.disabled = true;
-      const res = await net.sendMsg(to, tx);
-      send.disabled = false;
-      if (res === 'ok') { body.value = ''; msg.textContent = ''; toast(L.phoneSent, 'good'); void fillInbox(); }
-      else msg.textContent = (L.phoneErr as Record<string, string>)[res] ?? L.phoneErr.net;
-    };
-    form.append(toIn, body, send, msg); box.appendChild(form);
-  } else { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = L.phoneLoginOnly; box.appendChild(p); }
-  const inbox = document.createElement('div'); inbox.className = 'ph-inbox'; box.appendChild(inbox);
-  const npc = (state.phone?.texts ?? []).map((x) => ({ k: 'n' as const, at: x.at, who: L.phoneWho[x.from as keyof typeof L.phoneWho] ?? x.from, body: x.body, dir: 'in' as const, reply: '' }));
-  const draw = (srv: { at: number; who: string; body: string; dir: 'in' | 'out'; reply: string }[]) => {
-    inbox.innerHTML = '';
-    const all = [...npc, ...srv].sort((a, b) => b.at - a.at).slice(0, 40);
-    if (!all.length) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = L.phoneEmpty; inbox.appendChild(p); return; }
-    for (const m of all) {
-      const it = document.createElement('div'); it.className = 'ph-msg' + (m.dir === 'out' ? ' out' : '');
-      const top = document.createElement('div'); top.className = 'ph-top';
-      const w = document.createElement('b'); w.textContent = m.dir === 'out' ? `→ ${m.who}` : m.who;
-      const tm = document.createElement('small'); tm.textContent = phoneTime(m.at);
-      top.append(w, tm);
-      const bd = document.createElement('p'); bd.textContent = m.body;
-      it.append(top, bd);
-      if (m.reply && toIn && m.dir === 'in') { const rb = document.createElement('button'); rb.className = 'ph-reply'; rb.textContent = L.phoneReply; rb.onclick = () => { toIn!.value = m.reply; (box.querySelector('textarea') as HTMLTextAreaElement | null)?.focus(); }; it.appendChild(rb); }
-      inbox.appendChild(it);
+  const initial = (n: string) => n.trim().charAt(0) || '·';
+  const AV: Record<string, string> = { ujusae: '#c9a23e', yuhwang: '#b8481e', goatking: '#5a3a2a', noeul: '#e88a4a', yellowwing: '#e8c84a', yunae: '#c87a9a' };
+  const fill = () => {
+    screen.innerHTML = '';
+    dev.querySelector('.sp-fab')?.remove();
+    if (phoneTab === 'call') {
+      const h = document.createElement('div'); h.className = 'sp-title'; h.textContent = L.phoneContacts; screen.appendChild(h);
+      for (const who of phoneContacts()) {
+        const nm = phoneName(who);
+        const row = document.createElement('button'); row.className = 'sp-contact';
+        const here = who === 'ujusae' || who === 'yunae' || (who === 'goatking' ? r === 'hell' : r === 'heaven');
+        row.innerHTML = '<i class="sp-av"></i><span class="sp-cn"><b></b><small></small></span><i class="sp-dial"></i>';
+        const av = row.querySelector('.sp-av') as HTMLElement; av.textContent = initial(nm); av.style.background = AV[who === 'ujusae' && inHell() ? 'yuhwang' : who] ?? '#6a6a7a';
+        row.querySelector('b')!.textContent = nm;
+        row.querySelector('small')!.textContent = who === 'ujusae' ? L.phoneAnywhere : who === 'yunae' ? '' : here ? L.phoneHere : who === 'goatking' ? L.phoneOnlyHell : L.phoneOnlyHeaven;
+        (row.querySelector('.sp-dial') as HTMLElement).innerHTML = ICO_CALL;
+        row.onclick = () => void phoneCallOut(who);
+        screen.appendChild(row);
+      }
+      return;
     }
+    // 문자 탭: 지난 문자 (말풍선) — 아래 말풍선 단추로 쓰기
+    const log = document.createElement('div'); log.className = 'sp-log'; screen.appendChild(log);
+    const npc = (state.phone?.texts ?? []).map((x) => ({ at: x.at, who: L.phoneWho[x.from as keyof typeof L.phoneWho] ?? x.from, body: x.body, dir: 'in' as const, reply: '' }));
+    const draw = (srv: { at: number; who: string; body: string; dir: 'in' | 'out'; reply: string }[]) => {
+      log.innerHTML = '';
+      const all = [...npc, ...srv].sort((a, b) => a.at - b.at).slice(-40);
+      if (!all.length) { const p = document.createElement('p'); p.className = 'sp-empty'; p.textContent = L.phoneEmpty; log.appendChild(p); return; }
+      for (const m of all) {
+        const it = document.createElement('div'); it.className = 'sp-bub ' + m.dir;
+        const who = document.createElement('small'); who.textContent = `${m.dir === 'out' ? '→ ' : ''}${m.who} · ${phoneTime(m.at)}`;
+        const bd = document.createElement('p'); bd.textContent = m.body;
+        it.append(who, bd);
+        if (m.reply && m.dir === 'in' && acc) { it.classList.add('can'); it.onclick = () => compose(m.reply); }
+        log.appendChild(it);
+      }
+      log.scrollTop = log.scrollHeight;
+    };
+    const fillInbox = async () => {
+      if (!acc) { draw([]); return; }
+      const ms = await net.msgInbox();
+      draw((ms ?? []).map((m) => ({ at: Date.parse(m.at), who: m.nick ? `${m.nick} (${m.who})` : m.who, body: m.body, dir: m.dir, reply: m.who })));
+      void net.msgRead();
+    };
+    // 쓰기 창 (말풍선 단추를 누르면 아래에서 올라온다)
+    const compose = (to = '') => {
+      screen.querySelector('.sp-compose')?.remove();
+      const f = document.createElement('div'); f.className = 'sp-compose';
+      dev.classList.add('composing');
+      const shut = () => { f.remove(); dev.classList.remove('composing'); };
+      if (!acc) { const p = document.createElement('p'); p.textContent = L.phoneLoginOnly; f.appendChild(p); }
+      else {
+        const toIn = document.createElement('input'); toIn.placeholder = L.phoneTo; toIn.maxLength = 32; toIn.autocomplete = 'off'; toIn.value = to;
+        const body = document.createElement('textarea'); body.placeholder = L.phoneBody; body.maxLength = 200; body.rows = 2;
+        const row = document.createElement('div'); row.className = 'sp-crow';
+        const msg = document.createElement('small'); msg.className = 'ph-err';
+        const send = document.createElement('button'); send.className = 'sp-send'; send.textContent = L.phoneSend;
+        send.onclick = async () => {
+          const tt = toIn.value.trim(), tx = body.value.trim();
+          if (!tt || !tx) { msg.textContent = L.phoneErr.bad; return; }
+          send.disabled = true;
+          const res = await net.sendMsg(tt, tx);
+          send.disabled = false;
+          if (res === 'ok') { shut(); toast(L.phoneSent, 'good'); void fillInbox(); }
+          else msg.textContent = (L.phoneErr as Record<string, string>)[res] ?? L.phoneErr.net;
+        };
+        row.append(msg, send);
+        f.append(toIn, body, row);
+        setTimeout(() => (to ? body : toIn).focus(), 30);
+      }
+      const x = document.createElement('button'); x.className = 'sp-cx'; x.textContent = '✕'; x.onclick = shut;
+      f.prepend(x);
+      screen.appendChild(f);
+    };
+    const fab = document.createElement('button'); fab.className = 'sp-fab'; fab.innerHTML = ICO_TEXT; fab.title = L.phoneWrite; fab.setAttribute('aria-label', L.phoneWrite);
+    fab.onclick = () => compose();
+    dev.appendChild(fab); // 화면 오른쪽 아래 (아래 탭 바로 위)
+    draw([]);
+    if (acc) { const ld = document.createElement('p'); ld.className = 'sp-empty'; ld.textContent = L.phoneLoading; log.appendChild(ld); void fillInbox(); }
   };
-  const fillInbox = async () => {
-    if (!acc) { draw([]); return; }
-    const ms = await net.msgInbox();
-    draw((ms ?? []).map((m) => ({ at: Date.parse(m.at), who: m.nick ? `${m.nick} (${m.who})` : m.who, body: m.body, dir: m.dir, reply: m.who })));
-    void net.msgRead();
-  };
-  draw([]);
-  if (acc) { const ld = document.createElement('p'); ld.className = 'bag-empty'; ld.textContent = L.phoneLoading; inbox.appendChild(ld); void fillInbox(); }
-  return box;
+  fill();
+  dev.append(bar, screen, tabs);
+  wrap.appendChild(dev);
+  return wrap;
 }
 
 // ───────────────────────── 서버 저장 (회원) ─────────────────────────

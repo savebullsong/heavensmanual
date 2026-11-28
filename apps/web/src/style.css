@@ -848,3 +848,46 @@ body:has(.bag-panel) .load-chip { display: none; }
 .ferris-cover { flex-direction: column; gap: 14px; background: #f4ecdc !important; }
 .ferris-cover canvas { border-radius: 10px; box-shadow: 0 8px 24px rgba(80,60,20,0.3); }
 .ferris-cover p { color: #3a2a1a !important; max-width: 380px; text-align: center; font-size: 15px; min-height: 2.6em; }
+
+/* ───────── 56차 휴대전화: 스마트폰 화면 (상태 줄 · 화면 · 아래 두 탭) ───────── */
+.sp-wrap { display: flex; justify-content: center; padding: 8px 6px 10px; }
+.sp-phone { position: relative; width: min(330px, 100%); height: min(560px, calc(100vh - 150px)); display: flex; flex-direction: column; border-radius: 34px; padding: 10px; background: linear-gradient(145deg, #2c2e34, #0f1013); box-shadow: inset 0 0 0 2px #3c3f46, inset 0 0 0 4px #16171a, 0 10px 30px rgba(0,0,0,0.55); }
+.sp-status { position: relative; display: flex; align-items: center; justify-content: space-between; height: 26px; padding: 0 18px; border-radius: 24px 24px 0 0; background: #0b0c0f; color: #f2f2f4; font-size: 12px; }
+.sp-status b { font-weight: 700; letter-spacing: 0.02em; }
+.sp-notch { position: absolute; left: 50%; top: 4px; width: 84px; height: 18px; transform: translateX(-50%); border-radius: 12px; background: #000; }
+.sp-ico { display: flex; align-items: center; gap: 6px; }
+.sp-ico .sig { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 10px; }
+.sp-ico .sig i { width: 2.5px; background: #f2f2f4; border-radius: 1px; }
+.sp-ico .sig i:nth-child(1) { height: 3px; } .sp-ico .sig i:nth-child(2) { height: 5px; } .sp-ico .sig i:nth-child(3) { height: 7.5px; } .sp-ico .sig i:nth-child(4) { height: 10px; }
+.sp-ico .bat { position: relative; width: 20px; height: 10px; border: 1.5px solid #f2f2f4; border-radius: 3px; box-sizing: border-box; }
+.sp-ico .bat::after { content: ''; position: absolute; right: -4px; top: 2px; width: 2px; height: 4px; background: #f2f2f4; border-radius: 0 1px 1px 0; }
+.sp-ico .bat i { position: absolute; left: 1px; top: 1px; bottom: 1px; width: 70%; background: #6ad08a; border-radius: 1px; }
+.sp-screen { position: relative; flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; background: linear-gradient(#15171c, #1c1f26); padding: 10px 10px 14px; color: #ecedf0; scrollbar-width: thin; }
+.sp-title { font-size: 22px; font-weight: 800; margin: 4px 4px 10px; color: #fff; }
+.sp-contact { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 8px; margin: 0 0 6px; border: 0; border-radius: 14px; background: rgba(255,255,255,0.06); color: inherit; text-align: left; cursor: pointer; }
+.sp-contact:hover { background: rgba(255,255,255,0.11); }
+.sp-av { flex: 0 0 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-style: normal; font-weight: 800; font-size: 16px; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.25), inset 0 2px 0 rgba(255,255,255,0.18); }
+.sp-cn { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
+.sp-cn b { font-size: 15px; } .sp-cn small { font-size: 11px; opacity: 0.6; }
+.sp-dial { flex: 0 0 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #2fb35a; color: #fff; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.2); }
+.sp-log { display: flex; flex-direction: column; gap: 8px; padding-bottom: 56px; }
+.sp-bub { max-width: 82%; padding: 7px 11px 8px; border-radius: 16px; font-size: 14px; line-height: 1.4; }
+.sp-bub small { display: block; font-size: 10.5px; opacity: 0.6; margin-bottom: 2px; }
+.sp-bub p { margin: 0; white-space: pre-wrap; word-break: break-word; }
+.sp-bub.in { align-self: flex-start; background: #2c3038; border-bottom-left-radius: 5px; }
+.sp-bub.out { align-self: flex-end; background: #2f7bf0; color: #fff; border-bottom-right-radius: 5px; }
+.sp-bub.can { cursor: pointer; } .sp-bub.can:hover { filter: brightness(1.15); }
+.sp-empty { opacity: 0.55; text-align: center; margin-top: 40px; font-size: 13px; }
+.sp-fab { position: absolute; right: 22px; bottom: 76px; z-index: 2; width: 46px; height: 46px; border-radius: 50%; border: 0; display: grid; place-items: center; background: #2f7bf0; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.45), inset 0 -3px 0 rgba(0,0,0,0.2); cursor: pointer; }
+.sp-compose { position: sticky; left: 0; right: 0; bottom: 0; z-index: 3; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; padding: 12px 10px 10px; border-radius: 18px; background: #23262e; box-shadow: 0 -6px 18px rgba(0,0,0,0.45); }
+.sp-compose input, .sp-compose textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); background: #15171c; color: #f2f2f4; font: inherit; font-size: 14px; resize: none; }
+.sp-compose p { margin: 6px 26px 4px 4px; font-size: 13px; opacity: 0.8; }
+.sp-crow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sp-send { padding: 7px 16px; border-radius: 16px; border: 0; background: #2f7bf0; color: #fff; font-weight: 700; cursor: pointer; }
+.sp-cx { position: absolute; right: 8px; top: 6px; border: 0; background: transparent; color: #aab; font-size: 14px; cursor: pointer; }
+.sp-tabs { display: flex; height: 54px; border-radius: 0 0 24px 24px; background: #0e0f12; border-top: 1px solid #23252b; }
+.sp-tab { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: transparent; color: #8a8e98; font-size: 11px; cursor: pointer; }
+.sp-tab i { font-style: normal; display: grid; place-items: center; }
+.sp-tab.on { color: #4a9bff; }
+.bag-panel .sp-wrap { margin: 0 -4px; }
+.sp-phone.composing .sp-fab { display: none; }

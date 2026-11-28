@@ -2,8 +2,6 @@
 // 1단계-B: 대상 메뉴(말 걸기·살펴보기·공격·강제 공격), 싸움과 체력, 쓰러짐과 돈 줍기, 가게 노동, 차 사고
 import { Hound } from './hound.ts';
 import { shuttleCanvas, flameCanvas } from './shipgfx.ts';
-import { goatCharSet } from './goat.ts';
-import { dogCharSet, type DogCoat } from './dog.ts';
 import { packFor, PACK_FOOT } from './maskgear.ts';
 import { vendorGear, hasVendorGear, VGEAR_FOOT } from './vendorgear.ts';
 import { drawDalHouse } from './dalgfx.ts';
@@ -20,7 +18,7 @@ import { type Look } from './character.ts';
 import { beastHand } from './passgfx.ts';
 import { DOT_VENDORS, hellVendorLook, GOAT_KING_WALK, type DotVendor } from './sprites.ts';
 import { dropCfg, fbShardRate } from './gamecfg.ts';
-import { OREMET_LOOK, MISS_HWANG, TALUS_LOOK, MASKGIRL_LOOK, YELLOW_WING_LOOK, KALDREK_LOOK, OBOLO_LOOK, NOEUL_LOOK, MARI_LOOK, yunaeLook, PONCHO_DEMON, REAPER_LOOK, charSet, frameOf, artDensity, mirrorFrameOf, applyFrame, dirFromTile, turnedDir, DIRS, auraFor, makeAuraSprite, ANIM_FPS, IMPACT, TWO, type CharSet, type Dir, type Anim, type Frame, BODY_K } from './sprites.ts';
+import { OREMET_LOOK, DOG_LOOKS, GOAT_LOOK, MISS_HWANG, TALUS_LOOK, MASKGIRL_LOOK, YELLOW_WING_LOOK, KALDREK_LOOK, OBOLO_LOOK, NOEUL_LOOK, MARI_LOOK, yunaeLook, PONCHO_DEMON, REAPER_LOOK, charSet, frameOf, artDensity, mirrorFrameOf, applyFrame, dirFromTile, turnedDir, DIRS, auraFor, makeAuraSprite, ANIM_FPS, IMPACT, TWO, type CharSet, type Dir, type Anim, type Frame, BODY_K } from './sprites.ts';
 import { type Zone, type Building, type Lane, type Prop, type HellVendor, type Furn, findPath, walkable, randomWalkTileNear, tileAt, groundAt, TYPES } from './zone.ts';
 import { iso, TW, TH, drawBuilding, drawGroundChunk, buildingHeight } from './gfx.ts';
 import { beyondOf } from './beyond.ts';
@@ -565,6 +563,17 @@ const WEAPON_DROP = 0.015, GUN_DROP = 0.006; // 42차: 주운 배트를 팔아 �
 export const SEOUL_WAGE = 10320 / 40 / WAGE_PER_HOUR;
 const ATK_INTERVAL = 0.62; // 6차: 더 빠르게
 /** 55차: 층마다 더해지는 괴물 피해 — 1~5층은 한 층에 15%씩(예전 25%), 6층부터는 25%씩. 괴물 자체가 층마다 세지므로 두 번 얹히지 않게 */
+/** 56차: 콘도 · 아파트 안의 회복은 다른 쉼터의 세 배 (어떤 쉼보다 빠르다 — 약 50초면 다 찬다) */
+const HOME_REST = 3;
+/** 56차 마피아 여섯 벌: 검은 정장 남·녀 · 짙은 보라 정장 · 흰 정장(드물게) — 피부 두 가지, 넥타이 붉은색/금색 */
+const MAFIA_LOOKS: Look[] = [
+  { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: '#16181c', 4: '#14161a', 5: '#0e0c0c', 10: '#f2f0ea', 12: '#a8202a', 14: '#d9b44a', 15: '#08080a' } },
+  { sex: 'm', build: 1, skin: 2, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: '#1e1a24', 4: '#14161a', 5: '#0e0c0c', 10: '#f2f0ea', 12: '#c9a23e', 14: '#d9b44a', 15: '#08080a' } },
+  { sex: 'm', build: 1, skin: 1, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: '#2a2a2e', 4: '#14161a', 5: '#0e0c0c', 10: '#f2f0ea', 12: '#7a1a1a', 14: '#d9b44a', 15: '#08080a' } },
+  { sex: 'f', build: 1, skin: 0, hair: 3, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: '#16181c', 4: '#14161a', 5: '#0e0c0c', 10: '#f2f0ea', 12: '#a8202a', 14: '#d9b44a', 15: '#08080a' } },
+  { sex: 'f', build: 1, skin: 2, hair: 3, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: '#1e1a24', 4: '#14161a', 5: '#0e0c0c', 10: '#f2f0ea', 12: '#c9a23e', 14: '#d9b44a', 15: '#08080a' } },
+  { sex: 'm', build: 1, skin: 1, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: '#f0ece4', 4: '#14161a', 5: '#0e0c0c', 10: '#f2f0ea', 12: '#a8202a', 14: '#d9b44a', 15: '#08080a' } },
+];
 const hellDmgMul = (f: number) => 1 + 0.15 * (Math.min(f, 5) - 1) + 0.25 * Math.max(0, f - 5);
 /** 고문 장면 (26차: 층마다 다른 고문) */
 type Torture = {
@@ -1595,7 +1604,8 @@ export class WorldScene {
     // 48차 사채 수금원: 잿빛 정장에 단추를 푼 흰 셔츠, 금 목걸이 · 넥타이 없이 · 손에 장부 대신 쇠파이프
     if (gang === 'collector') return { sex: Math.random() < 0.8 ? 'm' : 'f', build: 1 + r(2), skin: r(3), hair: [5, 0][r(2)], hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: pick(['#5a5e64', '#6a6258', '#4a4e56']), 4: pick(['#3a3c42', '#4a443c']), 5: '#1a1816', 10: '#ece8e0', 12: '#ece8e0', 14: '#e0b84a', 15: '#2a2622' } };
     if (gang === 'enforcer') return { sex: 'm', build: 2, skin: r(2), hair: 5, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: '#121216', 4: '#121216', 5: '#0a0a0a', 10: '#f2f0ea', 12: '#121216', 14: '#c9a23e', 15: '#08080a' } };
-    if (gang === 'mafia') return { sex: Math.random() < 0.65 ? 'm' : 'f', build: 1, skin: r(3), hair: Math.random() < 0.5 ? 0 : 3, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: pick(['#16181c', '#1e1a24', '#2a2a2e', '#f0ece4']), 4: '#14161a', 5: '#0e0c0c', 10: '#f2f0ea', 12: pick(['#a8202a', '#7a1a1a', '#c9a23e']), 14: '#d9b44a', 15: '#08080a' } };
+    // 56차: 마피아는 정해 둔 여섯 벌 중 하나 (떼로 몰려올 때 사람마다 그림을 새로 합치느라 버벅이던 것 — 같은 벌은 그림을 함께 쓴다)
+    if (gang === 'mafia') return { ...MAFIA_LOOKS[Math.floor(Math.random() * MAFIA_LOOKS.length)] };
     if (kind === 'thug') return { sex: Math.random() < 0.85 ? 'm' : 'f', build: 1 + r(2), skin: r(3), hair: [0, 5, 1][r(3)], hairColor: r(2), top: 4, bottom: 3 };
     // 19차: 수쿰빗 거리는 여자가 훨씬 많다
     return { sex: Math.random() < (this.realm === 'real' ? 0.68 : 0.5) ? 'f' : 'm', build: r(3), skin: r(3), hair: r(6), hairColor: r(3), top: r(4), bottom: r(3) };
@@ -1721,10 +1731,12 @@ export class WorldScene {
           this.bubble(w, pick(this.gangText('pickpocket', 'Demand') as string[]));
           return;
         }
+        if (!w.cs || !w.sprite.visible || w.sprite.alpha < 0.5) { w.aggroCool = 6; return; } // 56차: 그림이 안 보이는 소매치기는 훔치지 못한다 (보이지 않는 손)
         const wallet = this.hooks.cash();
         const want = Math.min(900, Math.max(wallet > 20 ? 8 : 0, Math.round(wallet * (0.04 + Math.random() * 0.05))));
         const got = want > 0 ? this.hooks.stolen(want) : 0;
         w.pick = { stolen: (w.pick?.stolen ?? 0) + got, flee: 14 };
+        if (got > 0) { w.barT = 6; this.showLabel({ kind: 'w', w }, 3); } // 56차: 누가 훔쳤는지 보이게 (이름표 · 체력 막대)
         this.bubble(w, pick(this.gangText('pickpocket', 'Demand') as string[]));
         if (got > 0) this.float(p, `−${moneyText(got)}`, '#ff8a6a');
         return;
@@ -2849,12 +2861,10 @@ export class WorldScene {
     const hf = home && Math.random() < 0.35 ? this.frontOf(home) : null;
     const spot = hf ? randomWalkTileNear(this.zone, hf[0], hf[1], 3, ['walk', 'soi', 'park', 'lot', 'cross']) ?? hf : randomWalkTileNear(this.zone, Math.floor(p0.x), Math.floor(p0.y), 40, ['walk', 'soi', 'park']);
     if (!spot || (!hf && Math.hypot(spot[0] - p0.x, spot[1] - p0.y) < 12)) return;
-    const w = this.makeWalker(this.npcLook('passer'), spot[0], spot[1], 'goat');
-    w.dressId = -1; // 사람 옷을 입히지 않는다
-    w.cs = goatCharSet();
+    const w = this.makeWalker(GOAT_LOOK, spot[0], spot[1], 'goat'); // 56차: Blender로 구운 검은 염소
     w.maxHp = w.hp = 320;
     w.speed = 0.85;
-    w.size = 1.35;
+    w.size = 1.12;
     w.home = [spot[0], spot[1]];
     this.walkers.push(w);
   }
@@ -2879,12 +2889,10 @@ export class WorldScene {
     const id = ++this.packN, n = 3 + Math.floor(Math.random() * 3);
     for (let k = 0; k < n; k++) {
       const at = randomWalkTileNear(this.zone, spot[0], spot[1], 2, ['soi', 'lot', 'park', 'walk', 'cross']) ?? spot;
-      const w = this.makeWalker(this.npcLook('passer'), at[0], at[1], 'dog');
-      w.dressId = -1;
-      w.cs = dogCharSet(Math.floor(Math.random() * 4) as DogCoat);
+      const w = this.makeWalker(DOG_LOOKS[Math.floor(Math.random() * DOG_LOOKS.length)], at[0], at[1], 'dog'); // 56차: Blender로 구운 떠돌이 개 (털빛 넷)
       w.maxHp = w.hp = 130 + Math.floor(Math.random() * 40);
       w.speed = 0.9;
-      w.size = 1.2;
+      w.size = 1.0; // 56차: 구운 몸은 제 크기
       w.home = [spot[0], spot[1]];
       w.dogPack = id;
       w.wait = Math.random() * 3;
@@ -3632,6 +3640,9 @@ export class WorldScene {
     const m = this.mirrors.get(id);
     if (ev.e === 'say' && m && typeof ev.s === 'string') { if (this.showBubbles) { m.bubble?.destroy(); m.bubble = new Text({ text: ev.s.slice(0, 120), style: { fontFamily: 'system-ui, sans-serif', fontSize: 12, fontWeight: '700', fill: '#fff6d8', stroke: { color: '#1a1410', width: 3 } } }); m.bubble.anchor.set(0.5, 1); m.bubble.zIndex = 1e6 - 2; this.objects.addChild(m.bubble); m.bubbleT = Math.min(4.2, 1.6 + Math.max(0, ev.s.length - 12) * 0.07); } return; }
     if (ev.e === 'pick' && ev.to === this.myNetId) {
+      // 56차: 내 화면에 그 소매치기가 곁(2.5칸 안)에 보일 때만 — 아무도 없는데 돈만 사라지던 것 (방장 화면과 자리가 어긋난 경우)
+      const pp = this.player;
+      if (!m || m.down > 0 || !m.sprite.visible || Math.hypot(m.x - pp.x, m.y - pp.y) > 2.5) return;
       const pct = Math.max(0.01, Math.min(0.12, Number(ev.p) || 0.05));
       const wallet = this.hooks.cash();
       const want = Math.min(900, Math.max(wallet > 20 ? 8 : 0, Math.round(wallet * pct)));
@@ -4048,7 +4059,7 @@ export class WorldScene {
     if (kind !== 'thug') return null;
     const r = Math.random();
     if (gang === 'robber') return ['knife', 'pipe', 'hatchet', 'bat'][Math.floor(r * 4)];
-    if (gang === 'mafia') return r < 0.55 ? 'pistol' : r < 0.8 ? 'dagger' : 'bat';
+    if (gang === 'mafia') return r < 0.6 ? 'pistol' : 'dagger'; // 56차: 두 가지만 (그림 묶음 수를 줄인다)
     if (gang === 'pickpocket') return r < 0.35 ? 'knife' : null;
     if (gang === 'boxer') return null; // 맨몸: 팔꿈치·무릎·발차기
     if (gang === 'enforcer') return r < 0.45 ? 'metalbat' : r < 0.75 ? 'dagger' : 'pipe';
@@ -6202,7 +6213,8 @@ export class WorldScene {
         const l = lanes[Math.floor(Math.random() * lanes.length)];
         if (l) {
           const a = Math.max(l.i0, r.i0 - 3), b = Math.min(l.i1, r.i1 + 3);
-          const ct = carSprite((z.city === 'seoul' ? SEOUL_CARS : CAR_MODELS)[Math.floor(Math.random() * (z.city === 'seoul' ? SEOUL_CARS.length : CAR_MODELS.length))], l.dir);
+          const ms = (z.city === 'seoul' ? SEOUL_CARS : CAR_MODELS).filter((m) => m !== 'bus'); // 56차: 지도 밖 차로에는 버스를 보내지 않는다 (차도 폭을 알 수 없다)
+          const ct = carSprite(ms[Math.floor(Math.random() * ms.length)], l.dir);
           if (ct && b - a > 6) {
             c.s.texture = ct.tex; c.s.anchor.set(ct.ax, ct.ay);
             Object.assign(c, { x: l.dir > 0 ? a : b, j: l.j + 0.5, dir: l.dir, v: 3.5 + Math.random() * 2.5, end: l.dir > 0 ? b : a, on: true });
@@ -6245,12 +6257,20 @@ export class WorldScene {
       p.s.alpha = Math.min(0.55, p.t * 0.4);
     }
   }
+  /** 56차: 이 차로의 위아래 칸이 거의 다 차도(차도 · 중앙분리대 · 건널목)인가 — 버스는 이런 차로에만 */
+  private laneWide(l: Lane) {
+    const z = this.zone, ok = (i: number, j: number) => { const t = TYPES[z.tiles[j * z.W + i]]; return t === 'road' || t === 'median' || t === 'cross'; };
+    let n = 0, good = 0;
+    for (let i = Math.max(0, l.i0); i < Math.min(z.W, l.i1); i += 2) { n++; if (l.j > 0 && l.j < z.H - 1 && ok(i, l.j - 1) && ok(i, l.j + 1)) good++; }
+    return n > 0 && good / n >= 0.9;
+  }
   private spawnCars() {
     const lanes = this.zone.lanes.slice().sort((a, b) => b.i1 - b.i0 - (a.i1 - a.i0));
     for (const lane of lanes) {
       const n = Math.max(1, Math.floor((lane.i1 - lane.i0) / 70));
       for (let k = 0; k < n && this.cars.length < MAX_CARS; k++) {
-        const models = this.zone.city === 'seoul' ? SEOUL_CARS : CAR_MODELS; // 24차: 서울엔 툭툭·분홍 택시가 없다
+        let models = this.zone.city === 'seoul' ? SEOUL_CARS : CAR_MODELS; // 24차: 서울엔 툭툭·분홍 택시가 없다
+        if (!this.laneWide(lane)) models = models.filter((m) => m !== 'bus'); // 56차: 버스는 위아래가 모두 차도인 넓은 길의 안쪽 차로에만 (좁은 길에서 차체가 인도로 넘어오던 것)
         const ct = carSprite(models[Math.floor(Math.random() * models.length)], lane.dir);
         if (!ct) continue;
         const sprite = new Sprite(ct.tex);
@@ -6626,6 +6646,7 @@ export class WorldScene {
     }
     if (this.realm !== 'real') return;
     for (const g of ['robber', 'mafia', 'pickpocket', 'collector', this.zone.city === 'seoul' ? 'enforcer' : 'boxer'] as const) void charSet(this.npcLook('thug', undefined, g), this.npcWeapon('thug', g));
+    if (this.gangZone()) for (const l of MAFIA_LOOKS.slice(0, 4)) void charSet(l, 'pistol'); // 56차: 마피아 구역이면 자주 나오는 벌을 미리 합쳐 둔다
     for (let k = 0; k < 4; k++) void charSet(this.npcLook('passer'));
   }
   private populateShared() {
@@ -7376,7 +7397,8 @@ export class WorldScene {
     }
     if (w && w.kind === 'remote' && w.rid && w.rinfo) {
       const hostile = this.recentAttacker(w.rid) || !!w.rpos?.c;
-      if (w.down <= 0 && (force || this.stance === 'all' || (this.stance === 'hostile' && hostile))) { this.attack(w); return; }
+      const fighting = this.recentAttacker(w.rid) && (this.combatT < OUT_OF_COMBAT_S || this.player.target === w); // 56차: 상호작용 태세여도 싸우는 중(반격)이면 정보 창 없이 바로 친다
+      if (w.down <= 0 && (force || fighting || this.stance === 'all' || (this.stance === 'hostile' && hostile))) { this.attack(w); return; }
       if (sword) { this.groundMove(gx, gy); return; }
       const [sx, sy] = iso(w.x, w.y);
       this.hooks.person(w.rid, w.rinfo, sx * this.zoom + this.camera.x, (sy - 44 * BODY_K) * this.zoom + this.camera.y, () => this.attack(w));
@@ -7390,7 +7412,8 @@ export class WorldScene {
       const hostile = this.isFoe(w);
       // 천국: 그림자 말고 누구에게든 손을 들면 천국의 법을 어긴 것 (현실로 강제 환생)
       if (this.realm === 'heaven' && !w.weak && !w.invader && (force || this.stance === 'all')) { this.hooks.heavenAct('assault'); return; }
-      if (force || this.stance === 'all' || (this.stance === 'hostile' && hostile)) { this.attack(w); return; }
+      const fighting = this.realm !== 'heaven' && (w.target === this.player || this.player.target === w) && (hostile || this.combatT < OUT_OF_COMBAT_S); // 56차: 나와 싸우는 상대는 상호작용 태세여도 바로 친다 (정보 창 없음)
+      if (force || fighting || this.stance === 'all' || (this.stance === 'hostile' && hostile)) { this.attack(w); return; }
       if (sword) { this.showLabel({ kind: 'w', w }, 1.2); this.groundMove(gx, gy); return; } // 칼 태세의 중립: 그 곁으로 걷기만
       this.showLabel({ kind: 'w', w }, 2.5);
       const near = Math.hypot(w.x - this.player.x, w.y - this.player.y) < 1.9;
@@ -10105,7 +10128,7 @@ export class WorldScene {
     if (this.zone.hell && !this.zone.interior) this.updateHazard(dt, p); else if (this.wadeSink || this.hzKind) { this.wadeSink = 0; this.hzKind = 0; this.wadeRing?.destroy(); this.wadeRing = null; }
     if (!this.dead && !this.hzKind && (resting || this.combatT > OUT_OF_COMBAT_S) && p.hp < p.maxHp) {
       const before = Math.floor(p.hp);
-      if (!this.noRegen) p.hp = Math.min(p.maxHp, p.hp + ((resting ? restRegenPerMinute(p.maxHp, this.stats.fai) : regenPerMinute(p.maxHp, this.stats.fai)) / 60) * dt * this.load.regen * (this.camp && !resting ? 2.6 : 1)); // 47차: 무거우면 회복이 더디다 · 52차 깔고 쉬면 빨리
+      if (!this.noRegen) p.hp = Math.min(p.maxHp, p.hp + ((resting ? restRegenPerMinute(p.maxHp, this.stats.fai) : regenPerMinute(p.maxHp, this.stats.fai)) / 60) * dt * this.load.regen * (this.camp && !resting ? 2.6 : 1) * (resting && (this.zone.interior?.kind === 'condo' || this.zone.interior?.kind === 'myhome') ? HOME_REST : 1)); // 47차: 무거우면 회복이 더디다 · 52차 깔고 쉬면 빨리 · 56차 내 집(콘도 · 아파트)이 가장 빠르다
       if (Math.floor(p.hp) !== before) this.hooks.hp(p.hp, p.maxHp);
     }
     if (this.criminalT > 0) this.criminalT -= dt;

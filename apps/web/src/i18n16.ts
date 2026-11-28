@@ -1592,6 +1592,21 @@ export const more16 = {
     oremetPass: ["…", "비켜라.", "네 차례는 아직이다.", "(눈길조차 주지 않는다.)"],
     oremetCutLine: ["감히.", "…셋.", "어리석군."],
     // 55차 끝
+    // 56차 (자동)
+    placeTemple: "불교 사원",
+    placeChurch: "교회·성당",
+    placeMosque: "모스크",
+    placeGurdwara: "구르드와라 (시크교)",
+    storeClothes: "티셔츠 · 셔츠 · 바지. 사서 소지품에서 입으면 바로 갈아입는다.",
+    wearIt: "입기",
+    wornToast: "{item}을(를) 입었다",
+    phoneTabCall: "전화",
+    phoneTabText: "문자",
+    phoneContacts: "연락처",
+    phoneHere: "지금 닿는다",
+    phoneWrite: "문자 쓰기",
+    phoneRings: {"ujusae": ["아, 받았네요. 별일은 아니고요. 콜라 들어왔어요. 차가운 걸로.", "맡겨 둔 물건이요, 앵무새가 자꾸 쪼아요. 언제 찾아가요?", "그냥 걸었어요. 오늘 손님이 하나도 없어서.", "혹시 지금 밖이에요? 비 와요. 우산은 가게에도 있어요."], "yuhwang": ["받았네요. 노전 남았어요? 연고가 들어왔어요.", "떨군 물건 몇 개 주워 뒀어요. 수수료는 그대로예요.", "이 층 바람이 이상해요. 오늘은 마을 근처에 있어요."], "goatking": ["나다. 길게 말 안 한다. 수수료 밀리지 마라.", "순찰 중이다. 네 이름이 장부에 또 올랐더군. 그게 다다.", "전화 걸지 말라고 했지. 이번엔 내가 건 거니까 괜찮다."], "yellowwing": ["어디예요? 날씨가 좋아서요. 그냥 걸었어요.", "성소 천사 만났어요? 이번에 오신 김에 한 번 가 보세요.", "새 물건이 들어왔어요. 보러 오지 않아도 괜찮아요. 그냥 알려 드린 거예요."], "noeul": ["…노을이다. 할 말은 없다. 다만 오늘은 남쪽으로 가지 마라.", "들리나. 됐다. 끊는다.", "칼은 닦아 두었나. 그거면 됐다."]},
+    // 56차 끝
   },
   th: {
     rankUpTitle: 'ระดับวิญญาณเพิ่มขึ้น',
@@ -3185,6 +3200,21 @@ export const more16 = {
     oremetPass: ["…", "หลีกไป", "ยังไม่ถึงตาเจ้า", "(ไม่แม้แต่ชำเลืองมอง)"],
     oremetCutLine: ["บังอาจ", "…สาม", "โง่เขลา"],
     // 55차 끝
+    // 56차 (자동)
+    placeTemple: "วัดพุทธ",
+    placeChurch: "โบสถ์คริสต์",
+    placeMosque: "มัสยิด",
+    placeGurdwara: "คุรุดวารา (ซิกข์)",
+    storeClothes: "เสื้อยืด · เสื้อเชิ้ต · กางเกง ซื้อแล้วใส่จากกระเป๋าได้ทันที",
+    wearIt: "ใส่",
+    wornToast: "ใส่ {item} แล้ว",
+    phoneTabCall: "โทร",
+    phoneTabText: "ข้อความ",
+    phoneContacts: "รายชื่อ",
+    phoneHere: "ติดต่อได้ตอนนี้",
+    phoneWrite: "เขียนข้อความ",
+    phoneRings: {"ujusae": ["อ้าว รับแล้ว ไม่มีอะไรหรอก โค้กมาแล้ว แบบเย็น ๆ", "ของที่ฝากไว้น่ะ นกแก้วชอบจิกอยู่เรื่อย จะมารับเมื่อไหร่", "โทรเฉย ๆ วันนี้ไม่มีลูกค้าเลย", "ตอนนี้อยู่ข้างนอกเหรอ ฝนตกนะ ร่มที่ร้านก็มี"], "yuhwang": ["รับแล้วนี่ เหลือโอบอลไหม ขี้ผึ้งมาแล้ว", "เก็บของที่ทำตกไว้ให้หลายชิ้น ค่าธรรมเนียมเท่าเดิม", "ลมชั้นนี้แปลก ๆ วันนี้อยู่ใกล้หมู่บ้านไว้"], "goatking": ["ข้าเอง ไม่พูดยาว อย่าค้างค่าธรรมเนียม", "กำลังลาดตระเวน ชื่อเจ้าขึ้นบัญชีอีกแล้ว แค่นั้นแหละ", "บอกแล้วว่าอย่าโทรมา คราวนี้ข้าโทรเอง ไม่เป็นไร"], "yellowwing": ["อยู่ไหนคะ อากาศดีเลยโทรมาเฉย ๆ", "เจอทูตสวรรค์ที่วิหารหรือยัง มาคราวนี้ลองไปสักครั้งนะ", "ของใหม่มาแล้วค่ะ ไม่ต้องมาดูก็ได้ แค่บอกเฉย ๆ"], "noeul": ["…โนอึลเอง ไม่มีอะไรจะพูด แค่วันนี้อย่าไปทางใต้", "ได้ยินไหม พอแล้ว วางนะ", "เช็ดดาบไว้หรือยัง แค่นั้นพอ"]},
+    // 56차 끝
   },
   en: {
     rankUpTitle: 'SOUL RANK UP',
@@ -4778,5 +4808,20 @@ export const more16 = {
     oremetPass: ["…", "Step aside.", "Your turn has not come.", "(He does not even look at you.)"],
     oremetCutLine: ["You dare.", "…Three.", "Foolish."],
     // 55차 끝
+    // 56차 (자동)
+    placeTemple: "Buddhist temple",
+    placeChurch: "Church",
+    placeMosque: "Mosque",
+    placeGurdwara: "Gurdwara (Sikh)",
+    storeClothes: "T-shirts, shirts, trousers. Buy, then wear from your bag.",
+    wearIt: "Wear",
+    wornToast: "You put on the {item}",
+    phoneTabCall: "Calls",
+    phoneTabText: "Messages",
+    phoneContacts: "Contacts",
+    phoneHere: "Reachable now",
+    phoneWrite: "New message",
+    phoneRings: {"ujusae": ["Oh, you picked up. Nothing much. The cola came in. Cold ones.", "Your things in the cage — the parrot keeps pecking at them. When are you coming?", "I just called. Not a single customer today.", "Are you outside? It is raining. There are umbrellas at the shop."], "yuhwang": ["You answered. Any obols left? The salve came in.", "I picked up a few things you dropped. Same fee.", "The wind on this floor is strange. Stay near the village today."], "goatking": ["It is me. I will be brief. Do not fall behind on the fees.", "On patrol. Your name went into the ledger again. That is all.", "I said not to call. This time I called, so it is fine."], "yellowwing": ["Where are you? The weather is lovely, so I just called.", "Have you met the sanctuary angel? Go once while you are here.", "New things came in. You do not have to come. I only wanted you to know."], "noeul": ["…It is Noeul. I have nothing to say. Only — do not go south today.", "Can you hear me. Good. Hanging up.", "Is your blade clean. That is enough."]},
+    // 56차 끝
   },
 };

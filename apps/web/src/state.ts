@@ -149,6 +149,8 @@ export interface Save {
   pk?: { day: string; n: number; ids: string[] }; resAt?: number;
   /** 55차 상점 '대화하기': '당신은 누구예요?'를 물은 횟수 (세계마다 답이 이어진다) */
   chatWho?: Partial<Record<'real' | 'hell' | 'heaven', number>>;
+  /** 56차 입고 있는 옷 가게 옷 (윗옷 · 바지) */
+  worn?: Partial<Record<'top' | 'bottom', string>>;
   /** 30차 내구도: 쓰고 있는 장비(열쇠)마다 남은 내구도 — 없으면 새것 */
   dura?: Record<string, number>;
   /** 35차: 내구도 셈이 바뀐 판 (2 = 더 오래 가는 셈, 무기는 바닥나면 박살) */

@@ -139,6 +139,81 @@ export function designatePost(z: { id: string; city?: string; buildings: Buildin
   b.pois = [{ t: 'post_office', n: nm[2], nko: nm[0], nth: nm[1], nen: nm[2] } as unknown as Poi];
   if (!b.sign) { const okL = [0, 1, -1].some((d) => walk(b!.i0 + Math.floor(b!.w / 2) + d, b!.j0 + b!.d)); b.sign = okL ? 'left' : 'right'; }
 }
+/**
+ * 56차 종교시설: 지도 자료에 종교시설이 빠진 구역이 많다 (강남 · 프롬퐁엔 하나도 없었다) — 구역마다 없는 종교의 시설을 하나씩 세운다.
+ * 가게가 없는 알맞은 크기의 건물을 문(처음 서는 곳)에서 조금씩 떨어진 곳으로 골라, 지붕(교회 종탑 · 사원 지붕 · 모스크 돔)까지 그 종교 모양이 되게 한다
+ */
+type Faith4 = 'buddhist' | 'church' | 'mosque';
+const WORSHIP: Record<string, [Faith4, string, string, string][]> = {
+  'bkk-asok': [['buddhist', '아속 불교 사원', 'วัดอโศก', 'Wat Asok'], ['church', '아속 그리스도 교회', 'คริสตจักรอโศก', 'Asok Christ Church'], ['mosque', '아속 모스크', 'มัสยิดอโศก', 'Masjid Asok']],
+  'bkk-nana': [['buddhist', '나나 불교 사원', 'วัดนานา', 'Wat Nana'], ['church', '나나 그리스도 교회', 'คริสตจักรนานา', 'Nana Christ Church'], ['mosque', '나나 모스크', 'มัสยิดนานา', 'Masjid Nana']],
+  'bkk-phromphong': [['buddhist', '프롬퐁 불교 사원', 'วัดพร้อมพงษ์', 'Wat Phrom Phong'], ['church', '프롬퐁 그리스도 교회', 'คริสตจักรพร้อมพงษ์', 'Phrom Phong Christ Church'], ['mosque', '프롬퐁 모스크', 'มัสยิดพร้อมพงษ์', 'Masjid Phrom Phong']],
+  'seoul-gangnam': [['church', '역삼 중앙교회', 'โบสถ์คริสต์ยอกซัม', 'Yeoksam Central Church'], ['church', '강남 성당', 'โบสถ์คาทอลิกคังนัม', 'Gangnam Catholic Church'], ['buddhist', '강남 선원 (불교 사찰)', 'วัดพุทธคังนัม', 'Gangnam Seonwon Buddhist Temple']],
+};
+const faith4 = (b: B): Faith4 | 'sikh' => { const p = b.pois?.[0]; const n = `${p?.n ?? ''} ${p?.nen ?? ''}`.toLowerCase(); return /church|chapel|cathedral|คริสต|โบสถ์|christ|catholic/.test(n) ? 'church' : /mosque|masjid|มัสยิด/.test(n) ? 'mosque' : /sikh|gurdwara|gurudwara|ซิกข์|namdhari|sangat/.test(n) ? 'sikh' : 'buddhist'; };
+export function designateWorship(z: { id: string; buildings: Building[]; door: { i: number; j: number } }, walk: (i: number, j: number) => boolean) {
+  const want = WORSHIP[z.id];
+  if (!want) return;
+  const bs = z.buildings as B[];
+  const isW = (b: B) => b.cat === 'worship' || b.pois?.[0]?.t === 'place_of_worship';
+  const have = new Map<string, number>();
+  for (const b of bs) if (isW(b)) { const f = faith4(b); have.set(f, (have.get(f) ?? 0) + 1); }
+  const o = (z as { origin?: { i: number; j: number } }).origin ?? { i: 0, j: 0 };
+  const nightlife = (x: B) => [[581, 451], [237, 501]].some(([gi, gj]) => Math.hypot(x.i0 - (gi - o.i), x.j0 - (gj - o.j)) < 30); // 소이 카우보이 · 나나 플라자 곁에는 세우지 않는다
+  const cands = bs.filter((x) => !isW(x) && !nightlife(x) && !(x.pois ?? []).length && ['generic', 'office', 'shop'].includes(x.cat) && x.w >= 4 && x.d >= 4 && x.w <= 11 && x.d <= 11 && !(x as { landmark?: unknown }).landmark && !(x as { estate?: unknown }).estate)
+    .sort((a, c) => Math.hypot(a.i0 - z.door.i, a.j0 - z.door.j) - Math.hypot(c.i0 - z.door.i, c.j0 - z.door.j));
+  const used = new Set<B>();
+  let k = 0;
+  for (const [f, ko, th, en] of want) {
+    if ((have.get(f) ?? 0) > 0 && !(f === 'church' && ko.includes('성당'))) { have.set(f, (have.get(f) ?? 1) - 1); continue; }
+    // 문에서 가까운 순서로 고르되, 이미 고른 곳과 12칸 넘게 떨어진 곳 (한 골목에 몰리지 않게)
+    const b = cands.slice(4 + k * 6).find((x) => !used.has(x) && [...used].every((u) => Math.hypot(u.i0 - x.i0, u.j0 - x.j0) > 12));
+    if (!b) continue;
+    used.add(b); k++;
+    b.cat = 'worship';
+    b.pois = [{ t: 'place_of_worship', n: en, nko: ko, nth: th, nen: en } as unknown as Poi];
+    if (!b.sign) { const okL = [0, 1, -1].some((d) => walk(b.i0 + Math.floor(b.w / 2) + d, b.j0 + b.d)); b.sign = okL ? 'left' : 'right'; }
+  }
+}
+/**
+ * 56차 소이 카우보이: 거리의 90% 넘게 술집 · 유흥업소, 나머지는 식당. 네온 문(581, 451)에서 이어지는 보행 골목에 닿은 건물을 고쳐 단다.
+ * 이름은 지어낸 것 (실제 가게 이름은 쓰지 않는다)
+ */
+const COWBOY_BARS = ['Neon Lasso', 'Midnight Rodeo', 'Pink Spur', 'Lucky Horseshoe', 'Velvet Saloon', 'Cactus A Go-Go', 'Starlight Corral', 'Moonshine Bar', 'Ruby Boots', 'Wild Mustang', 'Silver Buckle', 'Red Lantern A Go-Go', 'Dusty Rose', 'Golden Stirrup', 'Tumbleweed', 'Firefly Lounge', 'Black Stallion', 'Honky Tonk Angel'];
+const COWBOY_FOOD = [['Cowboy Noodle', '카우보이 국수', 'ก๋วยเตี๋ยวคาวบอย'], ['Soi 23 Isan Grill', '소이 23 이산 그릴', 'ย่างอีสานซอย 23']];
+export function designateCowboy(z: { id: string; W: number; H: number; buildings: Building[]; origin?: { i: number; j: number } }, isWalk: (i: number, j: number) => boolean) {
+  if (z.id !== 'bkk-asok') return;
+  const o = z.origin ?? { i: 0, j: 0 }, gi = 581 - o.i, gj = 451 - o.j;
+  if (gi < 0 || gj < 0 || gi >= z.W || gj >= z.H) return;
+  // 문 앞에서 가장 가까운 보행 칸부터 이어진 골목 (문에서 동쪽으로 55칸 · 위아래 12칸 안)
+  let start: [number, number] | null = null;
+  for (let r = 0; r < 14 && !start; r++) for (let dj = -r; dj <= r && !start; dj++) for (let di = 4; di <= r + 10 && !start; di++) if (isWalk(gi + di, gj + dj)) start = [gi + di, gj + dj]; // 큰길(아속몬뜨리) 보도는 건너뛰고 골목 안쪽부터
+  if (!start) return;
+  const seen = new Set<number>(), path: [number, number][] = [], q = [start];
+  seen.add(start[1] * z.W + start[0]);
+  while (q.length) {
+    const [a, b] = q.pop()!;
+    path.push([a, b]);
+    for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const na = a + da, nb = b + db, key = nb * z.W + na;
+      if (na < gi + 4 || na > gi + 55 || nb < gj - 12 || nb > gj + 12 || seen.has(key) || !isWalk(na, nb)) continue;
+      seen.add(key); q.push([na, nb]);
+    }
+  }
+  if (path.length < 10) return;
+  const near = (b: Building) => path.some(([a, c]) => a >= b.i0 - 2 && a <= b.i0 + b.w + 1 && c >= b.j0 - 2 && c <= b.j0 + b.d + 1);
+  const along = (z.buildings as B[]).filter((b) => b.cat !== 'ujusae' && b.cat !== 'home' && b.cat !== 'estate' && b.cat !== 'worship' && b.cat !== 'bank' && !(b as { lmk?: string }).lmk && b.w * b.d <= 120 && near(b))
+    .sort((a, c) => a.i0 - c.i0);
+  let food = 0;
+  along.forEach((b, n) => {
+    if (['bar', 'nightclub', 'pub', 'stripclub', 'biergarten'].includes(b.pois?.[0]?.t ?? '')) { b.cat = 'bar'; return; } // 지도에 있는 술집은 제 이름 그대로
+    const isFood = (n % 10 === 9) && food < COWBOY_FOOD.length; // 열에 하나쯤만 식당
+    if (isFood) { const [en, ko, th] = COWBOY_FOOD[food++]; b.cat = 'restaurant'; b.pois = [{ t: 'restaurant', n: en, nen: en, nko: ko, nth: th } as unknown as Poi]; return; }
+    const nm = COWBOY_BARS[n % COWBOY_BARS.length];
+    b.cat = 'bar';
+    b.pois = [{ t: n % 3 === 0 ? 'nightclub' : 'bar', n: nm, nen: nm, nko: nm, nth: nm } as unknown as Poi];
+  });
+}
 /** 46차: 건물에 든 은행의 이름 (은행이 대표 가게가 아니어도 — 호텔 1층 은행 같은) */
 export function bankName(b: Building, l: Lang): string {
   const p = ((b as B).pois ?? []).find((q) => q.t === 'bank');

@@ -24,7 +24,7 @@ export interface ItemDef {
   /** 54차 짐꾼 가방 · 리어카: 가지고 있으면 무게 한도가 는다 (리어카는 걸음이 조금 느려진다) */
   carry?: number; slow?: number;
   name: Record<Lang, string>;
-  store?: 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft'; // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
+  store?: 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft'; // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
   now?: boolean; // 가게에서 바로 먹는다 (가방에 넣지 않음)
   hell?: boolean; // 지옥의 우주새(황혼)에서만, 노전으로 판다
   /** 45차 천국의 물건: 천국(과 노을과의 지옥 정벌)에서만 쓴다 · 현실·지옥에서 팔리지 않는다 · 환생하면 사라진다 */
@@ -36,7 +36,9 @@ export interface ItemDef {
   two?: boolean; // 양손 무기: 두 손으로 내려찍는다 (느리지만 묵직하다)
   ranged?: boolean; // 멀리서 쏜다 (권총·활) — 민첩이 공격력에 더해진다
   /** 30차: 가방에서 '읽기' — diary = 가장 가까운 우주새로 (현실은 그 도시의 우주새 · 지옥은 그 층의 유황새) */
-  use?: 'diary' | 'marionette'; // 43차: 마리오네트 — 줄을 당기면 3분 동안 곁에서 함께 싸운다 (한 번에 하나)
+  /** 56차 옷 가게의 옷: 입으면 윗옷(구역 3) · 바지(구역 4) 색이 바뀐다 (방어력 없음 · 벗은 옷은 소지품으로) */
+  clothes?: { part: 'top' | 'bottom'; col: string };
+  use?: 'diary' | 'marionette' | 'wear'; // 43차: 마리오네트 — 줄을 당기면 3분 동안 곁에서 함께 싸운다 (한 번에 하나)
   /** 30차 템브라 강화: '+n' 단계와 바탕 물건 (강화한 것은 'hsword+4' 같은 열쇠로 따로 쌓인다) */
   enh?: number; base?: string;
   dr?: number; // 피해 감소 (17차: 방어력은 회피만 올린다. 피해를 줄이는 건 이 값이 있는 물건뿐)
@@ -58,6 +60,19 @@ export interface ItemDef {
 }
 
 export const ITEMS: ItemDef[] = [
+  // 56차 현실 옷 가게: 티셔츠 · 셔츠 · 바지 (입으면 몸에 보인다 · 방어력 없음)
+  { key: 'tee_white', cat: 'goods', price: 199, use: 'wear', clothes: { part: 'top', col: '#eeeae2' }, store: 'clothes', name: { ko: '흰 면 티셔츠', th: 'เสื้อยืดคอตตอนสีขาว', en: 'White cotton T-shirt' } },
+  { key: 'tee_black', cat: 'goods', price: 199, use: 'wear', clothes: { part: 'top', col: '#1e1e22' }, store: 'clothes', name: { ko: '검은 면 티셔츠', th: 'เสื้อยืดคอตตอนสีดำ', en: 'Black cotton T-shirt' } },
+  { key: 'tee_red', cat: 'goods', price: 249, use: 'wear', clothes: { part: 'top', col: '#b82a2a' }, store: 'clothes', name: { ko: '빨간 티셔츠', th: 'เสื้อยืดสีแดง', en: 'Red T-shirt' } },
+  { key: 'tee_navy', cat: 'goods', price: 249, use: 'wear', clothes: { part: 'top', col: '#26345a' }, store: 'clothes', name: { ko: '남색 티셔츠', th: 'เสื้อยืดสีกรมท่า', en: 'Navy T-shirt' } },
+  { key: 'tee_mustard', cat: 'goods', price: 290, use: 'wear', clothes: { part: 'top', col: '#c89a2a' }, store: 'clothes', name: { ko: '겨자색 티셔츠', th: 'เสื้อยืดสีมัสตาร์ด', en: 'Mustard T-shirt' } },
+  { key: 'tee_mint', cat: 'goods', price: 290, use: 'wear', clothes: { part: 'top', col: '#8ad0b8' }, store: 'clothes', name: { ko: '민트 티셔츠', th: 'เสื้อยืดสีมิ้นต์', en: 'Mint T-shirt' } },
+  { key: 'aloha', cat: 'goods', price: 590, use: 'wear', clothes: { part: 'top', col: '#2a8a7a' }, store: 'clothes', name: { ko: '꽃무늬 셔츠', th: 'เสื้อเชิ้ตลายดอก', en: 'Floral shirt' } },
+  { key: 'jeans', cat: 'goods', price: 890, use: 'wear', clothes: { part: 'bottom', col: '#36507a' }, store: 'clothes', name: { ko: '청바지', th: 'กางเกงยีนส์', en: 'Jeans' } },
+  { key: 'slacks', cat: 'goods', price: 990, use: 'wear', clothes: { part: 'bottom', col: '#1c1c20' }, store: 'clothes', name: { ko: '검은 슬랙스', th: 'กางเกงสแล็กสีดำ', en: 'Black slacks' } },
+  { key: 'chinos', cat: 'goods', price: 790, use: 'wear', clothes: { part: 'bottom', col: '#b8a07a' }, store: 'clothes', name: { ko: '베이지 면바지', th: 'กางเกงชิโน่สีเบจ', en: 'Beige chinos' } },
+  { key: 'cargo', cat: 'goods', price: 690, use: 'wear', clothes: { part: 'bottom', col: '#5a5a3a' }, store: 'clothes', name: { ko: '카키 카고 바지', th: 'กางเกงคาร์โก้สีกากี', en: 'Khaki cargo pants' } },
+
   // 소비품
   { key: 'chips', cat: 'goods', price: 30, heal: 25, name: { ko: '감자칩', th: 'มันฝรั่งทอด', en: 'Potato chips' } },
   { key: 'bulgogichips', cat: 'goods', price: 3, heal: 35, store: 'talus', name: { ko: '불고기맛 과자', th: 'ขนมรสบุลโกกิ', en: 'Bulgogi-flavored snack' } }, // 탈루스가 노전 3닢에 판다
@@ -413,7 +428,7 @@ const KR_MENUS: Record<string, { key: string; price: number }[]> = {
   pharmacy: M(['painkiller', W$(3000)], ['bandage', W$(4500)], ['saline', W$(2000)], ['firstaid', W$(25000)], ['water', W$(1000)]),
 };
 const KR_PICK: Record<string, string> = { korean: '', chinese: 'chinese', chicken: 'chicken', barbecue: 'bbq', bbq: 'bbq', noodle: 'bunsik', fast_food: 'bunsik' };
-export function menuFor(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept' | 'antique', cuisine?: string, seoul = false, seed = '') {
+export function menuFor(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept' | 'antique' | 'clothes', cuisine?: string, seoul = false, seed = '') {
   if (seoul && (kind === 'mart' || kind === 'pharmacy' || kind === 'cafe')) return KR_MENUS[kind];
   if (seoul && kind === 'food') {
     const k = KR_PICK[cuisine ?? ''];
@@ -427,7 +442,8 @@ export function menuFor(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 
   return STORES[kind];
 }
 
-export const STORES: Record<'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept' | 'antique', { key: string; price: number }[]> = {
+export const STORES: Record<'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept' | 'antique' | 'clothes', { key: string; price: number }[]> = {
+  clothes: ITEMS.filter((x) => x.store === 'clothes').map((x) => ({ key: x.key, price: x.price })), // 56차 옷 가게
   mart: [{ key: 'water', price: 10 }, { key: 'cola', price: 17 }, { key: 'noodle', price: 15 }, { key: 'ricebox', price: 39 }, { key: 'chips', price: 30 }, { key: 'choco', price: 35 }, { key: 'plaster', price: 25 }, { key: 'umbrella', price: 200 }],
   pharmacy: [{ key: 'painkiller', price: 30 }, { key: 'bandage', price: 45 }, { key: 'saline', price: 20 }, { key: 'firstaid', price: 250 }, { key: 'water', price: 10 }],
   food: [{ key: 'padthai', price: 60 }, { key: 'khaoman', price: 50 }, { key: 'noodlesoup', price: 50 }, { key: 'water', price: 10 }],
@@ -435,7 +451,7 @@ export const STORES: Record<'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'd
   // 17차: 우주새와 다른 무기를 파는 거리 상인
   // 26차: 현실 값 · 겹치지 않게 (식칼은 우주새)
   tools: ['pipe', 'hammer', 'sickle', 'crowbar', 'shovel', 'hatchet', 'wrench', 'machete', 'boltcutter', 'sledge', 'fireaxe', 'blanket', 'poncho', 'raincoatlong'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })).concat([{ key: 'water', price: 10 }]), // 잡화점·철물점·수리점: 공구와 농기구
-  dept: [{ key: 'bat', price: 800 }, { key: 'metalbat', price: 1500 }, ...['damascus', 'tomahawk', 'wrapcoat', 'labcoat'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), { key: 'cola', price: 20 }, { key: 'chips', price: 35 }], // 백화점·쇼핑몰: 운동용품 · 35차 고급 아웃도어 칼·도끼
+  dept: [{ key: 'bat', price: 800 }, { key: 'metalbat', price: 1500 }, ...['tee_white', 'tee_black', 'jeans', 'slacks'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), /* 56차: 백화점에도 옷 */ ...['damascus', 'tomahawk', 'wrapcoat', 'labcoat'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), { key: 'cola', price: 20 }, { key: 'chips', price: 35 }], // 백화점·쇼핑몰: 운동용품 · 35차 고급 아웃도어 칼·도끼
   antique: ['whip', 'gladius', 'cutlass', 'saber', 'rapier', 'katana', 'spear', 'shinsakuto', 'nihonto', 'meisterblade', 'treasureblade', 'meteorblade', 'legendblade', 'skycleaver'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), // 기념품·골동품 가게: 진열장의 칼
 };
 
@@ -466,6 +482,7 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
     if (C.hazard) parts.push(({ ko: '불길·용암·가시밭에서 덜 다친다 ({n}% 줄어듦)', th: 'บาดเจ็บน้อยลงบนทางไฟ ลาวา หนาม ({n}%)', en: 'Fire, lava and thorn roads hurt {n}% less' } as Record<Lang, string>)[l].replace('{n}', pc(C.hazard)));
     if (C.quiet) parts.push(({ ko: '괴물이 {n}% 늦게 알아챈다', th: 'สัตว์ประหลาดสังเกตเห็นช้าลง {n}%', en: 'Monsters notice you {n}% later' } as Record<Lang, string>)[l].replace('{n}', pc(C.quiet)));
     parts.push(({ ko: '몸에는 보이지 않는다', th: 'ไม่แสดงบนตัว', en: 'Not shown on your body' } as Record<Lang, string>)[l]); }
+  if (it.clothes) parts.push(({ ko: it.clothes.part === 'top' ? '입으면 윗옷이 바뀐다' : '입으면 바지가 바뀐다', th: it.clothes.part === 'top' ? 'ใส่แล้วเปลี่ยนเสื้อ' : 'ใส่แล้วเปลี่ยนกางเกง', en: it.clothes.part === 'top' ? 'Changes your top when worn' : 'Changes your trousers when worn' } as Record<Lang, string>)[l]);
   if (it.carry) parts.push(({ ko: '가지고 있으면 무게 한도 +{n}', th: 'มีติดตัวแล้วรับน้ำหนักได้ +{n}', en: 'Carry limit +{n} while you have it' } as Record<Lang, string>)[l].replace('{n}', String(it.carry))); // 54차
   if (it.slow) parts.push(({ ko: '걸음이 {n}% 느려진다', th: 'เดินช้าลง {n}%', en: 'Walk {n}% slower' } as Record<Lang, string>)[l].replace('{n}', String(Math.round(it.slow * 100))));
   if (it.floor) parts.push(({ ko: '지옥 {n}층 고유', th: 'เฉพาะนรกชั้น {n}', en: 'Hell F{n} only' } as Record<Lang, string>)[l].replace('{n}', String(it.floor)));

@@ -51,12 +51,12 @@ function spotOf(f: FurnDef, W: number, H: number): [number, number, number, numb
     case 'washer': return [[5, 1, 1, 1, 24, 'washer', 0]];
     case 'shelf': return [[6, 1, 2, 1, 50, 'shelf', 9]];
     case 'wardrobe': return [[x1, 5, 1, 2, 58, 'wardrobe', 0]];
-    case 'mirror': return [[x1, 4, 1, 1, 46, 'mirror', 0]];
+    case 'mirror': return [[15, 4, 1, 1, 46, 'mirror', 0]];
     case 'lamp': return [[1, 4, 1, 1, 48, 'lamp', 0]];
-    case 'plant': return [[x1, y1 - 1, 1, 1, 12, 'plant', 0], [1, y1 - 1, 1, 1, 12, 'plant', 1]];
-    case 'treadmill': return [[W - 6, y1 - 2, 2, 1, 26, 'treadmill', 0]];
-    case 'punchbag': return [[W - 4, 5, 1, 1, 60, 'punchbag', 0]];
-    case 'safe': return [[x1, 7, 1, 1, 26, 'safe', 0]];
+    case 'plant': return [[8, y1 - 1, 1, 1, 12, 'plant', 0], [1, y1 - 1, 1, 1, 12, 'plant', 1]]; // 56차: 오른쪽 앞은 테라스
+    case 'treadmill': return [[9, 8, 2, 1, 26, 'treadmill', 0]];
+    case 'punchbag': return [[12, 8, 1, 1, 60, 'punchbag', 0]];
+    case 'safe': return [[14, 4, 1, 1, 26, 'safe', 0]]; // 56차: 침실 안 (오른쪽 앞은 테라스)
   }
 }
 /** 가진 가구 중 자리마다 가장 좋은 것 */

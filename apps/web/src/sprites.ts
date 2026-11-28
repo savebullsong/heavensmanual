@@ -95,6 +95,15 @@ export function yunaeLook(age: 0 | 1 | 2): Look {
 /** 42차: 지옥으로 데려가는 판초 악마 (검은 판초 · 잿빛 살 · 붉은 눈 · 성게머리) */
 export const PONCHO_DEMON: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'ponchod', cols: { 1: '#a8a49c', 2: '#141416', 3: '#1c1c20', 5: '#141414', 6: '#e02a20', 9: '#3a3434', 10: '#a8a49c', 15: '#0e0e10' } };
 /** 42차: 저승사자 (검은 도포 · 흰 동정 · 붉은 세조대 · 갓) */
+/** 56차 네발짐승 (Blender로 구운 3D 도트 — tools/sprite3d/bakeanimal.py): 떠돌이 개 털빛 넷 · 검은 염소. 구역 털 3 · 배 9 · 얼룩 12 · 코 15 · 눈 6 · 혀 1 · 뿔 13 · 긴 털 4 */
+const ANIMAL_BASE = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0 } as const;
+export const DOG_LOOKS: Look[] = [
+  { ...ANIMAL_BASE, outfit: 'dog', cols: { 3: '#b8864e', 9: '#d8b07a', 12: '#b8864e', 15: '#1a1612', 6: '#120e0a', 1: '#b85a62' } }, // 누렁이
+  { ...ANIMAL_BASE, outfit: 'dog', cols: { 3: '#34302c', 9: '#4e4842', 12: '#34302c', 15: '#0e0c0a', 6: '#0a0808', 1: '#a8505a' } }, // 검둥이
+  { ...ANIMAL_BASE, outfit: 'dog', cols: { 3: '#d8d0c2', 9: '#ece6da', 12: '#d8d0c2', 15: '#2a2420', 6: '#141010', 1: '#c0606a' } }, // 흰둥이
+  { ...ANIMAL_BASE, outfit: 'dog', cols: { 3: '#d8d0c2', 9: '#ece6da', 12: '#4a3a2a', 15: '#2a2420', 6: '#141010', 1: '#c0606a' } }, // 얼룩이
+];
+export const GOAT_LOOK: Look = { ...ANIMAL_BASE, outfit: 'goat', cols: { 3: '#2c2824', 4: '#201c1a', 13: '#b8a68a', 12: '#d8b030', 15: '#121010', 6: '#121010', 1: '#5a3a3a' } };
 /** 55차 오르멧: 검은 긴 코트 · 짙은 보랏빛 안감 · 흑철 어깨받이 · 붉은 눈 · 검은 대검 (날개는 게임이 붙인다) */
 export const OREMET_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'oremet', cols: { 1: '#e2dad4', 10: '#e2dad4', 2: '#0c0b10', 3: '#1c1a22', 4: '#121016', 5: '#0e0c10', 9: '#2c1a3a', 12: '#ff2a1a', 13: '#2c2934', 14: '#7c788c', 15: '#0c0b0f' } };
 export const REAPER_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'reaper', cols: { 1: '#dcd8d0', 2: '#101012', 3: '#16161a', 4: '#16161a', 5: '#121212', 6: '#141010', 9: '#ece8e0', 10: '#dcd8d0', 12: '#7a1a1a', 15: '#0c0c0e' } };
@@ -122,7 +131,7 @@ export const MELEE = ['pipe', 'hammer', 'knife', 'shovel', 'bat', 'hatchet', 'da
 /** 양손 무기 (16차): 두 손으로 크게 들어 내려찍는다 (heavy 동작) — 느리지만 묵직하다 */
 export const TWO = new Set(['sledge', 'fireaxe', 'greatsword', 'maul', 'boltcutter', 'spear']);
 /** 16차 괴물 몸: 차림 → [굽기 키, 자세] (무기를 들면 m) */
-const MON16: Record<string, [string, string, Mode]> = { ashgal: ['h', 'ashgal', 'm'], gurma: ['u', 'gurma', 'u'], cinder: ['n', 'cinder', 'm'], bloat: ['l', 'bloat', 'm'], glutton: ['e', 'glutton', 'm'], hawker: ['v', 'hawker', 'm'], debtor: ['d', 'debtor', 'm'], broker: ['k', 'besk', 'm'], forgeknight: ['z', 'forgeknight', 'm'], maskfiend: ['gm', 'maskfiend', 'm'], whisperer: ['ws', 'whisperer', 'u'], puppet: ['ip', 'puppet', 'm'], marcion: ['mc', 'marcion', 'm'], oremet: ['om', 'oremet', 'm'], manette: ['mn', 'manette', 'u'], rokkb: ['rk', 'rokkb', 'u'], gulonb: ['gn', 'gulonb', 'u'], merkb: ['mq', 'merkb', 'u'], ferronb: ['fr', 'ferronb', 'u'] }; // 24차: 4층 층주 바르칸 · 25차 철갑마
+const MON16: Record<string, [string, string, Mode]> = { ashgal: ['h', 'ashgal', 'm'], gurma: ['u', 'gurma', 'u'], cinder: ['n', 'cinder', 'm'], bloat: ['l', 'bloat', 'm'], glutton: ['e', 'glutton', 'm'], hawker: ['v', 'hawker', 'm'], debtor: ['d', 'debtor', 'm'], broker: ['k', 'besk', 'm'], forgeknight: ['z', 'forgeknight', 'm'], maskfiend: ['gm', 'maskfiend', 'm'], whisperer: ['ws', 'whisperer', 'u'], puppet: ['ip', 'puppet', 'm'], marcion: ['mc', 'marcion', 'm'], oremet: ['om', 'oremet', 'm'], dog: ['dg', 'dog', 'u'], goat: ['gt', 'goat', 'u'], manette: ['mn', 'manette', 'u'], rokkb: ['rk', 'rokkb', 'u'], gulonb: ['gn', 'gulonb', 'u'], merkb: ['mq', 'merkb', 'u'], ferronb: ['fr', 'ferronb', 'u'] }; // 24차: 4층 층주 바르칸 · 25차 철갑마
 /** 방어구 겉모습: 그리는 순서와 색 (구역 3 = 본색, 구역 5 = 신발) */
 const ARMOR_ORDER = ['workpants', 'shinguard', 'boots', 'jacket', 'vest', 'trench', 'firesuit', 'combatcoat', 'hauberk', 'platecoat', 'gloves', 'shield']; // 40차: 긴 겉옷은 바지·신 위에, 장갑 아래에
 const ARMOR_COLOR: Record<string, string> = { greathelm: '#c83a1e', hornhelm: '#d8ccb0', skullhelm: '#d8ccb0', maskhelm: '#f2eee6', cap: '#2a3a5a', visor: '#f2f0ea', ngob: '#c8a868', mask: '#262322', helmet: '#b0302a', jacket: '#4a5236', vest: '#3a3f46', gloves: '#d8cfb4', workpants: '#4a4536', shinguard: '#2b2f36', boots: '#3a2a1a', shield: '#7a4a2a', trench: '#8a6a44', firesuit: '#b8954a', combatcoat: '#4e5638', hauberk: '#5a1a16', platecoat: '#3a2a5a' };
