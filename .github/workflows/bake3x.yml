@@ -1,0 +1,67 @@
+# 58차: 3배 도트를 GitHub 클라우드에서 나눠 굽는다 (작업 환경은 답을 마치면 멈추므로)
+# 돌리기: tools/sprite3d/bake3x-request.txt 를 고쳐 main에 올리거나, Actions 탭에서 'Run workflow'
+# 조각 16개가 남은 세트를 나눠 굽고 → 마지막 일이 그림을 모아 index.json · 끝난 목록을 고쳐 main에 올린다
+name: bake3x
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/sprite3d/bake3x-request.txt']
+permissions:
+  contents: write
+concurrency:
+  group: bake3x
+  cancel-in-progress: false
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: 그림 라이브러리
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libglx-mesa0 > /dev/null
+          pip install -q bpy==5.3.0 numpy pillow
+      - name: 굽기
+        run: |
+          touch /tmp/mark
+          python tools/sprite3d/bake3x.py --shard ${{ matrix.shard }} --of 16 --done-out /tmp/done-${{ matrix.shard }}.txt 2>&1 | grep -E '^(shard|==|\[bake\] done|FAIL| )' || true
+          mkdir -p /tmp/out/sprites3x
+          find apps/web/public/sprites3x -type f -newer /tmp/mark ! -name index.json -exec cp {} /tmp/out/sprites3x/ \;
+          touch /tmp/done-${{ matrix.shard }}.txt
+          cp /tmp/done-${{ matrix.shard }}.txt /tmp/out/
+          ls /tmp/out/sprites3x | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bake-${{ matrix.shard }}
+          path: /tmp/out
+          retention-days: 3
+  collect:
+    needs: bake
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/arts
+          pattern: bake-*
+          merge-multiple: true
+      - name: 모아서 올리기
+        run: |
+          cp /tmp/arts/sprites3x/* apps/web/public/sprites3x/ 2>/dev/null || true
+          cat /tmp/arts/done-*.txt >> tools/sprite3d/bake3x-done.txt 2>/dev/null || true
+          python3 -c "import os,json; d='apps/web/public/sprites3x'; n=sorted({f[:-5] for f in os.listdir(d) if f.endswith('.json') and f!='index.json'}); json.dump(n, open(d+'/index.json','w')); print(len(n))"
+          git config user.name 'heavensmanual-bake'
+          git config user.email 'actions@users.noreply.github.com'
+          git add apps/web/public/sprites3x tools/sprite3d/bake3x-done.txt
+          git commit -q -m "3배 도트 클라우드 굽기: $(cat /tmp/arts/done-*.txt 2>/dev/null | wc -l)벌" || exit 0
+          for k in 1 2 3 4 5; do git pull --rebase -q && git push -q && break; sleep 8; done
