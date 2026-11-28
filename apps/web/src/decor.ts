@@ -124,30 +124,25 @@ export function decorOf(z: Zone): Decor {
 }
 
 // ───────────────────────── 57차: 강남 거리 (테헤란로 사진 기준) ─────────────────────────
-// 2호선 역: 서울 원본 지도를 돌린 좌표의 열 (teheran.mjs) — 역 둘레 큰길 보도에 유리 출입구 넷
-export const SEOUL_STATIONS: { gi: number; key: 'gangnam' | 'yeoksam'; exits: number[] }[] = [
-  { gi: 379, key: 'gangnam', exits: [11, 10, 2, 3] },
-  { gi: 695, key: 'yeoksam', exits: [7, 8, 3, 4] },
-];
 function seoulStreet(z: Zone, put: (i: number, j: number, kind: Prop['kind'], o?: number, gap?: number) => boolean, taken: Set<number>) {
   const T = (i: number, j: number) => tileAt(z, i, j);
   const isRoad = (i: number, j: number) => { const t = T(i, j); return t === 'road' || t === 'cross' || t === 'median'; };
   const block = (i: number, j: number) => { if (i >= 0 && j >= 0 && i < z.W && j < z.H) { z.blocked[j * z.W + i] = 1; taken.add(j * z.W + i); } };
   const nearCross = (i: number, j: number, r: number) => { for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (T(i + a, j + b) === 'cross') return true; return false; };
-  // 1) 지하철 출입구 (역 열에서 ±15칸, 대로 양쪽 보도 — 연석에서 두 칸 안쪽)
-  const o = z.origin ?? { i: 0, j: 0 }, C = z.edges?.c;
-  if (C !== undefined) for (const st of SEOUL_STATIONS) {
-    const ci = st.gi - o.i;
-    if (ci < -20 || ci > z.W + 20) continue;
+  // 1) 지하철 출입구: 역(구역 파일의 stations)마다 큰길 양쪽 보도에 넷 — 연석에서 두 칸 안쪽. axis j(강남대로처럼 세로 큰길)면 출입구도 세로로
+  for (const st of z.stations ?? []) {
     let n = 0;
     for (const side of [-1, 1]) for (const off of [-15, 14]) {
-      const i = ci + off;
-      if (i < 2 || i >= z.W - 3) { n++; continue; }
-      let j = C;
-      while (isRoad(i, j) && Math.abs(j - C) < 30) j += side;
-      const r = j + side * 2; // 연석 다음 줄은 가로수 자리
-      const ok = [0, 1].every((di) => [0, side].every((dj) => T(i + di, r + dj) === 'walk'));
-      if (ok && put(i, r, 'kmetro', st.exits[n], 0)) { block(i - 1, r); block(i + 1, r); } // o = 출구 번호
+      const vert = st.axis === 'j';
+      // 큰길을 따라 off칸, 큰길을 가로질러 side 쪽으로 차도를 벗어난 곳
+      let a = vert ? st.i : st.i + off, b = vert ? st.j + off : st.j;
+      if (a < 2 || b < 2 || a >= z.W - 3 || b >= z.H - 3) { n++; continue; }
+      let k = 0;
+      while (isRoad(a, b) && k < 30) { if (vert) a += side; else b += side; k++; }
+      if (vert) a += side * 2; else b += side * 2;
+      const cells = vert ? [[a, b], [a, b + 1], [a + side, b], [a + side, b + 1]] : [[a, b], [a + 1, b], [a, b + side], [a + 1, b + side]];
+      const ok = cells.every(([x, y]) => T(x, y) === 'walk');
+      if (ok && put(a, b, 'kmetro', st.exits[n] + (vert ? 100 : 0), 0)) { if (vert) { block(a, b - 1); block(a, b + 1); } else { block(a - 1, b); block(a + 1, b); } } // o = 출구 번호 (+100 = 세로)
       n++;
     }
   }

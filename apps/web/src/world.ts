@@ -125,7 +125,7 @@ function loadBuildingArt() {
   return bldArtLoad;
 }
 import { streetProp, type PropPic } from './propgfx.ts';
-import { decorOf, SEOUL_STATIONS } from './decor.ts';
+import { decorOf } from './decor.ts';
 import { canEnter, drawRoom, drawFurn, clerkLook, grandpaLook, roomKind as roomKindOf, plaqueArt, doorPlaqueArt, deptName, HPAL } from './interior.ts';
 import { carHit, isDanger, DANGER_SPEED, critChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, statDamage, maxHp as maxHpFor, newStats, type DeedKey, type Stats } from '../../../packages/shared/src/rules.ts';
 
@@ -873,7 +873,7 @@ export class WorldScene {
       for (let n = 0; n < PED_COUNT; n++) this.spawnNpc('passer');
       // 21차: 거리의 적은 구역 위험도대로 뽑는다 (rollThug). 수는 그대로(14)
       for (let n = 0; n < this.streetHostiles(); n++) this.spawnNpc('thug');
-      if (this.realm === 'real') { this.setupStreetLife(decProps); for (let n = 0; n < 10; n++) this.spawnNpc('passer'); } // 19차: 사람이 더 북적이게 · 42차: 시민을 더
+      if (this.realm === 'real') { this.setupStreetLife(decProps); for (let n = 0; n < (this.zone.id === 'seoul-gangnam' ? 26 : 10); n++) this.spawnNpc('passer'); } // 58차: 강남역~신논현은 최대 번화가 — 행인을 더 // 19차: 사람이 더 북적이게 · 42차: 시민을 더
       if (this.realm === 'real' && Math.random() < 0.7) this.spawnGoat(); // 24차: 떠도는 염소 (구역마다 있을 수도, 없을 수도)
       if (this.realm === 'real' && Math.random() < 0.75) this.spawnDogs(); // 48차: 들개 무리
       this.setupAirportStop(); // 47차 공항 가는 정류장
@@ -981,13 +981,10 @@ export class WorldScene {
   private underStation = -1;
   /** 57차: 강남 — 2호선 역 이름 (유리 출입구는 decor가 큰길 보도에 놓는다). 방콕의 소이 간판·BTS 역사·명소는 서울에 두지 않는다 */
   private placeSeoulLandmarks() {
-    const z = this.zone, o = z.origin ?? { i: 0, j: 0 }, C = z.edges?.c ?? Math.floor(z.H / 2);
     const L = t();
-    for (const st of SEOUL_STATIONS) {
-      const ci = st.gi - o.i;
-      if (ci < 0 || ci >= z.W) continue;
-      const nm = L.krStations[st.key];
-      this.landmarkSpots.push({ i: ci, j: C, r: 18, name: nm[0], sub: nm[1], t: 0 });
+    for (const st of this.zone.stations ?? []) {
+      const nm = L.krStations[st.key as keyof typeof L.krStations];
+      if (nm) this.landmarkSpots.push({ i: st.i, j: st.j, r: 18, name: nm[0], sub: nm[1], t: 0 });
     }
   }
   private placeLandmarks() {

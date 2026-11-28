@@ -59,7 +59,7 @@ export function seoulProp(kind: string, v: number, o: number, night: boolean): P
   if (kind === 'ktree') return ginkgo(v, seoulLeaf());
   if (kind === 'klamp') return lamp(o, night);
   if (kind === 'kbusstop') return busStop(o, v, night);
-  if (kind === 'kmetro') return metro(o || 1 + (v % 8), night); // o = 출구 번호
+  if (kind === 'kmetro') return metro((o % 100) || 1 + (v % 8), night, o >= 100); // o = 출구 번호 (+100 = 세로 큰길)
   if (kind === 'kplanter') return planter(v, seoulLeaf());
   if (kind === 'kbench') return bench(o);
   if (kind === 'kbollard') return bollards(o);
@@ -175,8 +175,9 @@ function busStop(o: number, v: number, night: boolean): PropPic {
 }
 
 // ── 지하철 출입구: 유리 덮개 상자 · 안으로 내려가는 계단 · 위의 남색 띠에 초록 2호선 동그라미와 역 이름. v = 출구 번호
-function metro(v: number, night: boolean): PropPic {
-  return make(200, 150, 100, 104, (g, P) => {
+function metro(v: number, night: boolean, vert = false): PropPic {
+  return make(200, 150, 100, 104, (g, P0) => {
+    const P: P3 = vert ? (u, w, z = 0) => P0(w, u, z) : P0; // 세로 큰길(강남대로)에선 긴 쪽을 j로 — 보이는 면이 그대로 앞쪽에 온다
     poly(g, [P(-1.1, -0.55), P(1.1, -0.55), P(1.1, 0.55), P(-1.1, 0.55)], 'rgba(0,0,0,0.13)');
     // 바닥 구멍과 계단 (땅 밑으로)
     poly(g, [P(-0.9, -0.4), P(0.95, -0.4), P(0.95, 0.4), P(-0.9, 0.4)], '#1c1e21');
@@ -199,8 +200,8 @@ function metro(v: number, night: boolean): PropPic {
     box(g, P, -1.05, -0.5, 1.05, 0.5, 40, 48, 'rgba(190,220,236,0.55)', '#1e2f5a', '#18264a', '#0f1830');
     seg(g, P(-1.05, 0.5, 48), P(1.05, 0.5, 48), '#d8e4ee', 1);
     // 띠의 표시: 초록 동그라미 '2' · 역 이름 · 출구 번호 (긴 면에 기울여)
-    const [ox, oy] = P(-0.75, 0.5, 44);
-    g.save(); g.translate(ox, oy); g.transform(1, 0.5, 0, 1, 0, 0);
+    const [ox, oy] = vert ? P(0.75, 0.5, 44) : P(-0.75, 0.5, 44);
+    g.save(); g.translate(ox, oy); g.transform(1, vert ? -0.5 : 0.5, 0, 1, 0, 0);
     g.fillStyle = '#3cb44a'; g.beginPath(); g.arc(0, 0, 3.6, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#ffffff'; g.font = '700 6px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('2', 0, 0.4);
     g.textAlign = 'left'; g.font = '700 6px sans-serif'; g.fillStyle = night ? '#fffbe8' : '#f2f4f6';

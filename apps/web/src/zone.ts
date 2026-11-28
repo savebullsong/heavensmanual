@@ -63,6 +63,8 @@ export interface Zone {
   origin?: { i: number; j: number };
   /** 24차: 도시 (서울이면 간판·차·시계·화폐가 서울식) · 내 집으로 가는 골목 들머리 · 내 집 문 앞 */
   city?: 'seoul';
+  /** 58차: 지하철역 (구역 좌표 · axis = 그 역의 큰길 방향, 출입구 번호) — decor가 출입구를, world가 이름을 놓는다 */
+  stations?: { key: string; i: number; j: number; axis: 'i' | 'j'; exits: number[] }[];
   /** 35차: 구름 위에 따로 지은 천국 1층 (현실 지도를 덮지 않는다) */
   heavenGen?: boolean;
   homeAlley?: { i0: number; j0: number; i1: number; j1: number };
@@ -181,7 +183,7 @@ export function finalize(z: Omit<Zone, 'blocked'>): Zone {
 export function decodeZone(json: {
   id: string; W: number; H: number; codes: string; types: string[]; tiles: string;
   buildings: Building[]; props: Prop[]; lanes: Lane[]; door: { i: number; j: number }; spawn: { i: number; j: number }; attribution?: string;
-  shop?: boolean; edges?: Zone['edges']; origin?: Zone['origin']; city?: Zone['city']; homeAlley?: Zone['homeAlley']; home?: Zone['home'];
+  shop?: boolean; edges?: Zone['edges']; origin?: Zone['origin']; city?: Zone['city']; homeAlley?: Zone['homeAlley']; home?: Zone['home']; stations?: Zone['stations'];
 }): Zone {
   const map = new Uint8Array(128);
   for (let k = 0; k < json.codes.length; k++) map[json.codes.charCodeAt(k)] = TI[json.types[k] as TileType] ?? 0;
@@ -189,7 +191,7 @@ export function decodeZone(json: {
   for (let k = 0; k < tiles.length; k++) tiles[k] = map[json.tiles.charCodeAt(k)];
   const lanes = widenMainWalks(tiles, json.W, json.H, json.lanes, json.buildings);
   if (json.city === 'seoul') for (const b of json.buildings) if (!b.hut && b.cat !== 'home' && b.cat !== 'ujusae') b.kr = 1; // 57차
-  return finalize({ id: json.id, W: json.W, H: json.H, tiles, buildings: json.buildings, props: json.props, lanes, door: json.door, spawn: json.spawn, attribution: json.attribution, shop: json.shop ?? true, edges: json.edges, origin: json.origin, city: json.city, homeAlley: json.homeAlley, home: json.home });
+  return finalize({ id: json.id, W: json.W, H: json.H, tiles, buildings: json.buildings, props: json.props, lanes, door: json.door, spawn: json.spawn, attribution: json.attribution, shop: json.shop ?? true, edges: json.edges, origin: json.origin, city: json.city, homeAlley: json.homeAlley, home: json.home, stations: json.stations });
 }
 
 /**
