@@ -64,6 +64,9 @@ export interface Save {
   /** 53차 천국의 폭력: 이번 기회에서 몇 번 쳤나 · 마지막 기회를 받았나 · 지하 감옥(풀려나는 때) · 환생 로비로 쫓겨났나 · 황색날개가 징벌로 자리를 비우는 때 · 돌아와 징벌 얘기를 할 차례 */
   pastItems?: string[]; pastFoundDay?: string; // 54차 지난 생의 물건 (쓰레기장)
   hfurnPos?: Record<string, [number, number]>; // 54차 오두막 가구를 옮긴 자리 (자리 종류 → 칸 밀기)
+  /** 59차 가구 설치: 놓은 가구 → 첫 칸 자리 (여기 없는 가구는 대기) — 오두막 · 내 집 */
+  hplace?: Record<string, [number, number]>;
+  fplace?: Record<string, [number, number]>;
   twinHid?: { key: string; n: number; told?: boolean }; twinLock?: number; twinLockDay?: string; // 54차 쌍둥이 장난
   callDeclined?: number; // 54차 미스 황 · 황혼 전화를 거절한 횟수
   repairDue?: number; repairDone?: boolean; hutWater?: boolean; // 54차 수리 천사

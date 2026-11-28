@@ -852,6 +852,14 @@ body:has(.bag-panel) .load-chip { display: none; }
 .plane-cover p { color: #2a2620 !important; text-shadow: none !important; max-width: 300px; text-align: center; }
 /* 54차 오두막 가구 옮기기 */
 .store-panel.furn-plan { width: min(640px, calc(100vw - 24px)); }
+/* 59차 가구 설치: 대기칸 */
+.furn-plan .plan-tray-h { margin: 6px 12px 4px; font-size: 12px; color: #c9b88a; }
+.furn-plan .plan-tray { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 8px; max-height: 128px; overflow-y: auto; }
+.furn-plan .plan-tray-empty { font-size: 12px; color: #8a7a5e; }
+.furn-plan .plan-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 4px; font-size: 12px; border-radius: 16px; background: #2a1e14; border: 1px solid #5a4424; color: #e8dcc0; }
+.furn-plan .plan-chip canvas.icon { width: 26px; height: 26px; }
+.furn-plan .plan-chip.on { background: #c9a23e; border-color: #e0b437; color: #1c140d; font-weight: 600; }
+.furn-plan .plan-stow:disabled { opacity: 0.4; }
 .furn-plan .plan-wrap { display: flex; justify-content: center; padding: 6px 0; }
 .furn-plan canvas { border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,0.35); cursor: grab; }
 .furn-move-btn { position: fixed; left: 12px; bottom: 150px; z-index: 30; padding: 8px 12px; border-radius: 10px; background: rgba(42,32,16,0.88); color: #f2dc98; border: 1px solid #c9a23e; font-size: 13px; }

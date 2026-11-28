@@ -21,7 +21,7 @@ import { hellZone, OPEN_FLOORS, floorDef, MONSTERS, GUARDS, TOLL, ATONE_GOAL, GU
 import type { HellVendor } from './zone.ts';
 import { interiorZone, roomKind as roomKindOf, canEnter, voidZone, drawFurn, setAdminVisit, setOwnerVisit, streetSeller, MALL_FLOORS, setMallFloor, isMall, deptName } from './interior.ts';
 import { heavenZone, HEAVEN_ID, heavenPriceMul, heavenMeta, TAXI_STOPS } from './heavenworld.ts';
-import { designateHomes, HOME_PRICE, FURN, furnByKey, hutLayout, setHutPos, hutFixed, cleanHutPos, HUT_W, HUT_H, type FurnDef } from './home.ts';
+import { designateHomes, HOME_PRICE, FURN, furnByKey, hutFixed, HUT_W, HUT_H, furnRects, placeFits, migratePlace, setPlace, type FurnDef, type Place, type PRect } from './home.ts';
 import { borderZone } from './border.ts';
 import { TWO, DOT3, setDot3 } from './sprites.ts';
 import { buildingName, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy } from './names.ts';
@@ -569,7 +569,7 @@ async function boot() {
   setInterval(() => { snapPos(); state.played = (state.played ?? 0) + 4; state.seen = Date.now(); if (scene === 'world' && !document.hidden) ecoDay().t += 4; save(state); }, 4000);
   addEventListener('pagehide', () => { world?.payWorkSoFar(); snapPos(); save(state); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { world?.payWorkSoFar(); save(state); if (net.account()) void net.pushSave(state); } }); // 48차: 일하다 앱을 나가도 번 돈은 지갑에
-  if (import.meta.env.DEV || location.search.includes('debug')) (window as unknown as { __hm: unknown }).__hm = { bankOpen: (n: string) => openBank(n), hbank: () => openHellBank(), hbankAsk: () => hbankProtest(), goatRoom: openGoatRoom, letter: openLetter, atone: openAtone, shop: () => shop, world: () => world, state, hell: enterHell, deed: recordDeed, interior: enterInterior, raid: setRaidForce, pashar: () => talkToPashar(), bulda: () => talkToBulda(), border: (w: 'zero' | 'stillborn') => enterBorder(w), hellDeath: () => showHellDeath(), gearBag: () => { bagTab = 'gear'; renderBag(); }, mask: () => talkToMaskGirl(), gear: () => gear(), rooms: () => (world?.zone.buildings ?? []).map((b, k) => [k, roomKindOf(b), canEnter(b)]), leave: () => leaveInterior(), store: (k: 'tools' | 'antique', n: string) => openStore(k, n), terrace: () => enterTerrace(), officer: () => talkToOfficer(), pasharTalk: () => talkToPashar(), cage: () => openCage(), parrot: () => talkToParrot(), hstore: (k: HellVendor) => openHellStore(k), smith: () => openSmith(), soul: () => renderSoul(), give: (k: string) => { addToBag(itemByKey(k)); save(state); }, regear: () => world?.setGear(gear()), eco: () => openEcoStats(), perf: (v: boolean) => setPerf(v), xchTalk: () => talkToChanger(), shopIn: () => enterShop(true), ferum: () => talkToFerum(), parrotFeed: (n: number) => { state.parrotFed = n; save(state); }, wearW: (n: number) => { for (let i = 0; i < n; i++) wear('weapon'); }, setDura: (k: string, n: number) => { (state.dura ??= {})[k] = n; save(state); }, duraMax: (k: string) => duraMax(itemByKey(k)), ysalon: () => talkToSalon(), besk: () => talkToBesk(), grandpa: (h: boolean) => talkToGrandpa(h), mari: () => talkToMari(), marion: (k: string) => useMarionette(k), bare: () => bareTrial(), svc: (k?: Sanct) => { svcForce = true; if (k) void svcGo(k); }, svcEnd: () => { if (svc) svc.end = Date.now(); }, home: () => flyHome(), ywTalk: () => talkToYellowWing(), sanct: () => sanctAngelTalk('test'), oremet: () => oremetCome(), oremetSlots: (d: string) => oremetSlots(d), plane: () => { const el = planeWindow(t().flightLine[0], t().flightTower); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(() => el.remove(), 7000); }, ferris: (m: 'lover' | 'friend' | 'family') => ferrisDate(m), planner: () => openFurnPlanner(), scrawl: () => scrawlAsk(), tele: () => openTelescope({ L: t(), zones: ALL_ZONES, start: homeZone(), load: loadZone, peek: (id) => net.peekZone(id) }), parcel: () => parcelFindTalk(), lifebook: () => { dlg.open({ name: 'x', exit: true }); return lifebookPeekTalk(); }, prof: (p: Parameters<typeof profileCard>[0]) => profileCard(p), loadDemo: (p: number) => { void loadingShow(t().zones['seoul-yeoksam']).then(() => loadingProgress(p)); }, lifePick: () => chooseLife('system2', lifeLine({ soul: { rank: 5, exp: 0 }, realm: 'hell', hell: { floor: 3 } as typeof state.hell }), lifeLine(state)) }; // 개발용 확인 창구
+  if (import.meta.env.DEV || location.search.includes('debug')) (window as unknown as { __hm: unknown }).__hm = { bankOpen: (n: string) => openBank(n), hbank: () => openHellBank(), hbankAsk: () => hbankProtest(), goatRoom: openGoatRoom, letter: openLetter, atone: openAtone, shop: () => shop, world: () => world, state, hell: enterHell, deed: recordDeed, interior: enterInterior, raid: setRaidForce, pashar: () => talkToPashar(), bulda: () => talkToBulda(), border: (w: 'zero' | 'stillborn') => enterBorder(w), hellDeath: () => showHellDeath(), gearBag: () => { bagTab = 'gear'; renderBag(); }, mask: () => talkToMaskGirl(), gear: () => gear(), rooms: () => (world?.zone.buildings ?? []).map((b, k) => [k, roomKindOf(b), canEnter(b)]), leave: () => leaveInterior(), store: (k: 'tools' | 'antique', n: string) => openStore(k, n), terrace: () => enterTerrace(), officer: () => talkToOfficer(), pasharTalk: () => talkToPashar(), cage: () => openCage(), parrot: () => talkToParrot(), hstore: (k: HellVendor) => openHellStore(k), smith: () => openSmith(), soul: () => renderSoul(), give: (k: string) => { addToBag(itemByKey(k)); save(state); }, regear: () => world?.setGear(gear()), eco: () => openEcoStats(), perf: (v: boolean) => setPerf(v), xchTalk: () => talkToChanger(), shopIn: () => enterShop(true), ferum: () => talkToFerum(), parrotFeed: (n: number) => { state.parrotFed = n; save(state); }, wearW: (n: number) => { for (let i = 0; i < n; i++) wear('weapon'); }, setDura: (k: string, n: number) => { (state.dura ??= {})[k] = n; save(state); }, duraMax: (k: string) => duraMax(itemByKey(k)), ysalon: () => talkToSalon(), besk: () => talkToBesk(), grandpa: (h: boolean) => talkToGrandpa(h), mari: () => talkToMari(), marion: (k: string) => useMarionette(k), bare: () => bareTrial(), svc: (k?: Sanct) => { svcForce = true; if (k) void svcGo(k); }, svcEnd: () => { if (svc) svc.end = Date.now(); }, home: () => flyHome(), ywTalk: () => talkToYellowWing(), sanct: () => sanctAngelTalk('test'), oremet: () => oremetCome(), oremetSlots: (d: string) => oremetSlots(d), plane: () => { const el = planeWindow(t().flightLine[0], t().flightTower); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(() => el.remove(), 7000); }, ferris: (m: 'lover' | 'friend' | 'family') => ferrisDate(m), planner: () => openFurnPlanner(), furnStore: (n: string) => openFurnStore(n), scrawl: () => scrawlAsk(), tele: () => openTelescope({ L: t(), zones: ALL_ZONES, start: homeZone(), load: loadZone, peek: (id) => net.peekZone(id) }), parcel: () => parcelFindTalk(), lifebook: () => { dlg.open({ name: 'x', exit: true }); return lifebookPeekTalk(); }, prof: (p: Parameters<typeof profileCard>[0]) => profileCard(p), loadDemo: (p: number) => { void loadingShow(t().zones['seoul-yeoksam']).then(() => loadingProgress(p)); }, lifePick: () => chooseLife('system2', lifeLine({ soul: { rank: 5, exp: 0 }, realm: 'hell', hell: { floor: 3 } as typeof state.hell }), lifeLine(state)) }; // 개발용 확인 창구
   if (perfOn()) setPerf(true); // 34차: 관리자가 켜 둔 성능 표시
 }
 
@@ -1404,6 +1404,7 @@ function enterInterior(k: number, out: { i: number; j: number }, chaser: { monst
   if (b.cat === 'home' && age === 3 && Math.random() < 0.14) wombPending = true;
   if (isMall(b)) setMallFloor(1); // 52차: 몰은 1층으로 들어선다
   if (b.cat === 'estate' && b.estate && !state.homes?.[b.estate]) { void talkToAgent(k, out); return; } // 35차: 아직 내 집이 아니면 분양 사무소 직원이 맞는다
+  if (b.cat === 'estate') setPlace(placeOf('home')); // 59차: 내 집은 가구 설치에서 놓은 것만
   const rz = interiorZone(b, k, out, b.cat === 'estate' ? L0.myHomeName.replace('{name}', buildingName(b, lang())) : b.cat === 'loan' ? L0.beskHouse : b.cat === 'hbank' ? L0.hbankName : b.cat === 'atone' ? L0.atoneName : b.cat === 'rebirth' ? L0.rebirthName : roomKindOf(b) === 'bank' && bankName(b, lang()) ? bankName(b, lang()) : b.cat === 'home' ? (age === 3 ? L0.homeName : L0.flashTag.replace('{place}', L0.yunaePlace[age])) : buildingName(b, lang()), b.cat === 'home' ? age : undefined, state.furn ?? []);
   // 59차: 큰 실내(천국의 지붕 빌딩 · 몰 · 공항처럼 짓는 데 오래 걸리는 곳)는 로딩 화면 아래에서 연다
   if (rz.W * rz.H > 700) {
@@ -1590,6 +1591,7 @@ async function openFurnStore(name: string) {
         if (c === 0) { state.wallet = (state.wallet ?? 0) + back; ecoLog('earn', 'furniture', back); }
         if (c === 0 || c === 1) {
           const arr = mine(); arr.splice(arr.indexOf(f.key), 1);
+          const pl = heaven ? state.hplace : state.fplace; if (pl) delete pl[f.key]; // 59차: 놓여 있던 자리도 비운다
           save(state); renderHud();
           toast((c === 0 ? L.furnSold : L.furnRemoved).replace('{item}', f.name[lang()]), 'good');
           draw();
@@ -1615,8 +1617,9 @@ async function openFurnStore(name: string) {
         if (owned) return;
         if (!hasHome) { toast(L.furnNoHome); return; }
         if ((state.wallet ?? 0) < f.price) { toast(L.noMoney); return; }
+        placeOf(heaven ? 'hut' : 'home'); // 59차: 예전 배치를 먼저 옮겨 두고 (새 가구가 저절로 놓이지 않게)
         state.wallet = (state.wallet ?? 0) - f.price;
-        mine().push(f.key);
+        mine().push(f.key); // 59차: 대기칸으로 — 집의 '가구 설치'에서 놓는다
         ecoLog('spend', 'furniture', f.price);
         save(state); renderHud();
         toast(L.furnBought.replace('{item}', f.name[lang()]), 'good');
@@ -1684,17 +1687,30 @@ function openRoom(z: Zone, chaser: { monster: boolean; hp: number } | null, work
   renderHud();
   if (!quiet) showPlace(z.interior!.name, '');
   if (work) toast(t().workInside);
-  else if (z.interior!.rest && z.interior!.kind !== 'terrace' && z.interior!.kind !== 'goatroom') toast(t().restRoom, 'good');
+  else if (z.interior!.rest && !['terrace', 'goatroom', 'hhome', 'myhome'].includes(z.interior!.kind) && !restSeen.has(z.interior!.kind)) { restSeen.add(z.interior!.kind); toast(t().restRoom, 'good'); } // 59차: 같은 종류의 쉬는 곳은 한 번만 알린다 // 59차: 내 집 · 오두막은 들어갈 때마다 '쉬는 곳' 알림을 띄우지 않는다
 }
 
+/** 59차: 이번 접속에서 '쉬는 곳' 알림을 본 방 종류 */
+const restSeen = new Set<string>();
 /** 방의 나가는 매트: 거리의 그 건물 앞으로 (쫓던 대식자는 따라 나온다) */
 function leaveInterior(force = false) {
   if (!world?.zone.interior || !street) return;
   if (!force && world.zone.interior.kind === 'cloudisle') { void flyBack(); return; } // 46차: 구름 위 섬은 황색날개가 안고 내려간다
   if (!force && world.zone.interior.kind === 'hhome' && state.twinLock) { // 54차 쌍둥이 장난: 밖에서 문을 잠갔다 — 두 번 더 밀면 열어 준다
+    if (busy || dlg.isOpen) { world.stayInside(); return; }
     state.twinLock -= 1; save(state);
-    if (state.twinLock > 0) { toast(pick(t().twinLocked).replaceAll('{sib}', bodyLook().sex === 'f' ? '누나' : '형아')); world.stayInside(); return; } // 59차: 물러섰다가 다시 밀 수 있게
-    delete state.twinLock; save(state); toast(pick(t().twinUnlock), 'good');
+    const locked = state.twinLock > 0;
+    if (!locked) { delete state.twinLock; save(state); }
+    world.stayInside(); // 59차: 한 칸 물러선다 (다시 밀 수 있게)
+    // 59차: 토스트로 금방 지나가던 것 → 누를 때까지 남는 혼잣말 창
+    void (async () => {
+      busy = true;
+      dlg.open({ name: '', monologue: true });
+      await dlg.say(locked ? pick(t().twinLocked).replaceAll('{sib}', bodyLook().sex === 'f' ? '누나' : '형아') : pick(t().twinUnlock));
+      dlg.close(); busy = false;
+      if (!locked && world?.zone.interior?.kind === 'hhome') void roomSwap(isleZone, { i: 4, j: 6 });
+    })();
+    return;
   }
   if (!force && world.zone.interior.kind === 'hhome') { if (busy) { world.stayInside(); return; } void roomSwap(isleZone, { i: 4, j: 6 }); return; } // 47차: 오두막을 나서면 섬의 문 앞
   if (!force && world.zone.interior.kind === 'hdept') { if (busy) { world.stayInside(); return; } void roomSwap(palaceZone, deptBack ?? undefined); return; } // 53차: 국 방을 나서면 지붕 빌딩 복도의 그 문 앞
@@ -5128,8 +5144,9 @@ function toast(text: string, kind: '' | 'good' | 'evil' = '') {
   el.className = `toast ${kind}`;
   el.textContent = text;
   area.appendChild(el);
-  setTimeout(() => el.classList.add('out'), 2400);
-  setTimeout(() => el.remove(), 3000);
+  const stay = Math.min(6500, 2400 + Math.max(0, [...text].length - 18) * 70); // 59차: 긴 알림은 읽을 만큼 오래 (짧은 건 예전처럼 2.4초)
+  setTimeout(() => el.classList.add('out'), stay);
+  setTimeout(() => el.remove(), stay + 600);
 }
 
 // ───────────────────────── 죽음과 심판 ─────────────────────────
@@ -5963,7 +5980,7 @@ function isleZone() {
   return interiorZone(b, -6, { ...isleOut }, t().cottageName);
 }
 function hhomeZone() {
-  setHutPos(state.hfurnPos ?? {}); // 54차: 옮긴 가구 자리
+  setPlace(placeOf('hut')); // 59차: 가구 설치에서 놓은 자리
   const b = { i0: isleOut.i, j0: isleOut.j, w: 1, d: 1, h: 0, cat: 'hhome', color: '#ffffff' } as unknown as Building;
   return interiorZone(b, -7, { ...isleOut }, t().hhomeName, undefined, state.hfurn ?? []);
 }
@@ -6007,37 +6024,47 @@ async function hutDoor(which: 'mine' | 'twins') {
   busy = false;
   if (go) void roomSwap(hhomeZone).then(() => hutEvents());
 }
-/** 54차 오두막 가구 옮기기: 위에서 내려다본 배치도에서 가구를 끌어 다른 칸으로 (벽 · 부엌 · 문 앞 · 다른 가구와 겹치면 제자리로) */
-function openFurnPlanner() {
+/** 59차 가구 설치 자리: 오두막(천국 가구) · 내 집(현실 가구, 방콕 · 서울 두 집이 같은 배치) — 처음 열 때 예전 방식에서 그대로 옮겨 온다 */
+type PlaceWhere = 'hut' | 'home';
+function placeOf(where: PlaceWhere): Place {
+  if (where === 'hut') {
+    if (!state.hplace) { state.hplace = migratePlace(state.hfurn ?? [], state.hfurnPos); delete state.hfurnPos; save(state); }
+    return state.hplace;
+  }
+  if (!state.fplace) { state.fplace = migratePlace(state.furn ?? []); save(state); }
+  return state.fplace;
+}
+/** 59차 가구 설치: 산 가구는 대기칸에 있다가, 배치도에 놓아야 방에 나타난다 (54차 '가구 옮기기'를 바꿨다)
+ *  대기칸 가구를 누르고 → 배치도의 칸을 누르면 놓인다 · 놓인 가구는 끌어서 옮기고 · 눌러 고른 뒤 '넣어 두기'로 대기칸에 돌려놓는다 */
+function openFurnPlanner(where: PlaceWhere = world?.zone.interior?.kind === 'myhome' ? 'home' : 'hut') {
   closeMenus();
   document.querySelector('.store-panel')?.remove();
-  const L = t(), W = HUT_W, H = HUT_H, C = Math.max(15, Math.min(30, Math.floor((Math.min(innerWidth - 24, 640) - 30) / W))); // 59차: 20×13 오두막이 패널 안에 다 들어오게
-  const own = state.hfurn ?? [];
-  const pos: Record<string, [number, number]> = cleanHutPos(own, state.hfurnPos ?? {}); // 59차: 붙박이와 겹치던 옛 자리는 제자리로
+  const L = t(), W = HUT_W, H = HUT_H, C = Math.max(15, Math.min(30, Math.floor((Math.min(innerWidth - 24, 640) - 30) / W)));
+  const own = (where === 'hut' ? state.hfurn : state.furn) ?? [];
+  const place: Place = { ...placeOf(where) };
+  for (const k of Object.keys(place)) if (!own.includes(k)) delete place[k]; // 판 가구는 뺀다
   const fixed = hutFixed(W, H);
-  const lay = hutLayout(own, W, H, pos);
+  const defs = FURN.filter((f) => own.includes(f.key));
   const el = document.createElement('div');
   el.className = 'store-panel shop-menu furn-plan';
-  el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><p class="store-line"></p><div class="plan-wrap"><canvas></canvas></div><div class="scrawl-foot"><button class="plan-reset"></button><button class="plan-save primary"></button></div>`;
-  el.querySelector('.menu-head b')!.textContent = L.planTitle;
-  el.querySelector('.store-line')!.textContent = lay.length ? L.planLine : L.planEmpty;
+  el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><p class="store-line"></p><div class="plan-wrap"><canvas></canvas></div><p class="plan-tray-h"></p><div class="plan-tray"></div><div class="scrawl-foot"><button class="plan-stow"></button><button class="plan-save primary"></button></div>`;
+  el.querySelector('.menu-head b')!.textContent = where === 'hut' ? L.planTitle : L.planTitleHome;
+  el.querySelector('.store-line')!.textContent = defs.length ? L.planLine : where === 'hut' ? L.planEmpty : L.planEmptyHome;
   (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => el.remove();
   const cv = el.querySelector('canvas') as HTMLCanvasElement, dpr = Math.min(2, devicePixelRatio || 1);
   cv.width = W * C * dpr; cv.height = H * C * dpr; cv.style.width = `${W * C}px`; cv.style.height = `${H * C}px`; cv.style.touchAction = 'none';
   const g = cv.getContext('2d')!; g.scale(dpr, dpr);
   const COL = ['#e8b8a8', '#a8c8e8', '#c8e0a8', '#e8d8a0', '#d0b8e8', '#a8e0d8', '#f0c890', '#b8c0c8'];
   const door: [number, number] = [Math.floor(W / 2), H - 2];
-  const cells = (k: number, off: [number, number]) => lay[k].rects.map(([i, j, w, d]) => [i + off[0], j + off[1], w, d] as [number, number, number, number]);
-  const okAt = (k: number, off: [number, number]) => {
-    for (const [i, j, w, d] of cells(k, off)) {
-      if (i < 1 || j < 1 || i + w > W - 1 || j + d > H - 1) return false;
-      if (fixed.some(([a, b, c, e]) => i < a + c && a < i + w && j < b + e && b < j + d)) return false; // 붙박이 부엌 · 욕실 · 테라스
-      if (door[0] >= i && door[0] < i + w && door[1] >= j && door[1] < j + d) return false; // 문 앞은 비워 둔다
-      for (let q = 0; q < lay.length; q++) { if (q === k) continue; for (const [a, b, c, e] of cells(q, lay[q].off)) if (i < a + c && a < i + w && j < b + e && b < j + d) return false; }
-    }
-    return true;
-  };
-  let drag: { k: number; sx: number; sy: number; off0: [number, number]; bad?: boolean } | null = null;
+  const tray = el.querySelector('.plan-tray') as HTMLElement, trayH = el.querySelector('.plan-tray-h') as HTMLElement;
+  const stowBtn = el.querySelector('.plan-stow') as HTMLButtonElement;
+  let pick: string | null = null; // 대기칸에서 고른 가구 (다음에 누르는 칸에 놓인다)
+  let sel: string | null = null; // 배치도에서 고른 놓인 가구
+  let drag: { k: string; sx: number; sy: number; a0: [number, number]; bad?: boolean; moved?: boolean } | null = null;
+  const rectsOf = (k: string, a: [number, number]) => furnRects(furnByKey(k)!, a[0], a[1], W, H);
+  const takenBut = (skip: string) => { const out: PRect[] = []; for (const [k, a] of Object.entries(place)) if (k !== skip) out.push(...rectsOf(k, a)); return out; };
+  const fits = (k: string, a: [number, number]) => placeFits(rectsOf(k, a), takenBut(k), W, H);
+  const colOf = (k: string) => COL[defs.findIndex((f) => f.key === k) % COL.length];
   const paint = () => {
     g.clearRect(0, 0, W * C, H * C);
     g.fillStyle = '#efe6d2'; g.fillRect(0, 0, W * C, H * C);
@@ -6045,50 +6072,82 @@ function openFurnPlanner() {
     g.strokeStyle = 'rgba(120,100,70,0.18)'; g.lineWidth = 1;
     for (let i = 1; i < W; i++) { g.beginPath(); g.moveTo(i * C, C); g.lineTo(i * C, H * C); g.stroke(); }
     for (let j = 1; j < H; j++) { g.beginPath(); g.moveTo(C, j * C); g.lineTo(W * C, j * C); g.stroke(); }
-    for (const [a, b, c, e, nm] of fixed) { // 59차: 붙박이 자리 (부엌 · 욕실 · 테라스)
+    for (const [a, b, c, e, nm] of fixed) {
       g.fillStyle = nm === 'kitchen' ? '#b8a888' : nm === 'bath' ? '#c4d2d8' : nm === 'terrace' ? '#c8a878' : '#a89878'; g.fillRect(a * C, b * C, c * C, e * C);
       if (nm === 'wall') continue;
       g.fillStyle = '#5a4a3a'; g.font = `600 ${Math.max(10, Math.round(C * 0.4))}px system-ui`; g.textAlign = 'center'; g.fillText(nm === 'kitchen' ? L.planKitchen : nm === 'bath' ? L.planBath : L.planTerrace, (a + c / 2) * C, (b + e / 2) * C + C * 0.15);
     }
     g.fillStyle = '#e0b437'; g.fillRect(door[0] * C + 3, (H - 1) * C, C - 6, C * 0.5); g.fillStyle = '#5a4a3a'; g.fillText(L.planDoor, (door[0] + 0.5) * C, (H - 1) * C - 4);
-    lay.forEach((f, k) => {
-      const live = drag?.k === k;
-      for (const [i, j, w, d] of cells(k, f.off)) { g.fillStyle = live && drag?.bad ? '#e8707a' : COL[k % COL.length]; g.fillRect(i * C + 2, j * C + 2, w * C - 4, d * C - 4); g.strokeStyle = live ? '#2a2010' : 'rgba(60,40,20,0.5)'; g.lineWidth = live ? 2 : 1; g.strokeRect(i * C + 2, j * C + 2, w * C - 4, d * C - 4); }
-      const [i, j, w, d] = cells(k, f.off)[0];
+    // 깔개(납작한 것)를 먼저, 그 위에 가구
+    const order = Object.keys(place).sort((x, y) => (rectsOf(x, place[x])[0].h <= 2 ? 0 : 1) - (rectsOf(y, place[y])[0].h <= 2 ? 0 : 1));
+    for (const k of order) {
+      const live = drag?.k === k || sel === k, rs = rectsOf(k, place[k]);
+      for (const r of rs) { g.fillStyle = drag?.k === k && drag.bad ? '#e8707a' : colOf(k); g.globalAlpha = r.h <= 2 ? 0.55 : 1; g.fillRect(r.i * C + 2, r.j * C + 2, r.w * C - 4, r.d * C - 4); g.globalAlpha = 1; g.strokeStyle = live ? '#2a2010' : 'rgba(60,40,20,0.5)'; g.lineWidth = live ? 2 : 1; g.strokeRect(r.i * C + 2, r.j * C + 2, r.w * C - 4, r.d * C - 4); }
+      const r0 = rs[0], nm = furnByKey(k)!.name[lang()];
       g.fillStyle = '#2a2010'; g.font = `600 ${Math.max(9, Math.round(C * 0.34))}px system-ui`; g.textAlign = 'center';
-      const nm = f.name[lang()], cut = Math.max(5, Math.floor((w * C) / Math.max(9, C * 0.34)) - 1); g.fillText(nm.length > cut ? nm.slice(0, cut) + '…' : nm, (i + w / 2) * C, (j + d / 2) * C + 4);
-    });
+      const cut = Math.max(5, Math.floor((r0.w * C) / Math.max(9, C * 0.34)) - 1); g.fillText(nm.length > cut ? nm.slice(0, cut) + '…' : nm, (r0.i + r0.w / 2) * C, (r0.j + r0.d / 2) * C + 4);
+    }
+    stowBtn.disabled = !sel;
+  };
+  const drawTray = () => {
+    tray.innerHTML = '';
+    const wait = defs.filter((f) => !place[f.key]);
+    trayH.textContent = L.planTray.replace('{n}', String(wait.length));
+    if (!wait.length) { const p = document.createElement('span'); p.className = 'plan-tray-empty'; p.textContent = defs.length ? L.planTrayEmpty : ''; tray.appendChild(p); }
+    for (const f of wait) {
+      const b = document.createElement('button');
+      b.className = 'plan-chip' + (pick === f.key ? ' on' : '');
+      b.appendChild(furnIcon(f));
+      const s2 = document.createElement('span'); s2.textContent = f.name[lang()]; b.appendChild(s2);
+      b.onclick = () => { pick = pick === f.key ? null : f.key; sel = null; if (pick) toast(L.planPickHint); drawTray(); paint(); };
+      tray.appendChild(b);
+    }
   };
   const at = (e: PointerEvent): [number, number] => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H]; };
+  const hitAt = (x: number, y: number) => { // 위에 놓인 것부터 (깔개는 맨 나중)
+    const ks = Object.keys(place).sort((p1, p2) => (rectsOf(p2, place[p2])[0].h <= 2 ? 0 : 1) - (rectsOf(p1, place[p1])[0].h <= 2 ? 0 : 1));
+    return ks.find((k) => rectsOf(k, place[k]).some((r) => x >= r.i && x < r.i + r.w && y >= r.j && y < r.j + r.d)) ?? null;
+  };
   cv.onpointerdown = (e) => {
     const [x, y] = at(e);
-    const k = lay.findIndex((f, q) => cells(q, f.off).some(([i, j, w, d]) => x >= i && x < i + w && y >= j && y < j + d));
-    if (k < 0) return;
-    cv.setPointerCapture(e.pointerId); drag = { k, sx: x, sy: y, off0: [...lay[k].off] as [number, number] }; paint();
+    if (pick) { // 대기칸에서 고른 가구를 누른 칸에 (안 되면 그 둘레에서 가장 가까운 빈 곳)
+      const k = pick, a0: [number, number] = [Math.floor(x), Math.floor(y)];
+      let best: [number, number] | null = null;
+      for (let rr = 0; rr <= 3 && !best; rr++) for (let dj = -rr; dj <= rr && !best; dj++) for (let di = -rr; di <= rr; di++) { if (Math.max(Math.abs(di), Math.abs(dj)) !== rr) continue; const a: [number, number] = [a0[0] + di, a0[1] + dj]; if (fits(k, a)) { best = a; break; } }
+      if (!best) { toast(L.planBad); return; }
+      place[k] = best; pick = null; sel = k; drawTray(); paint();
+      return;
+    }
+    const k = hitAt(x, y);
+    sel = k; paint();
+    if (!k) return;
+    cv.setPointerCapture(e.pointerId); drag = { k, sx: x, sy: y, a0: [...place[k]] as [number, number] };
   };
   cv.onpointermove = (e) => {
     if (!drag) return;
-    const [x, y] = at(e), off: [number, number] = [drag.off0[0] + Math.round(x - drag.sx), drag.off0[1] + Math.round(y - drag.sy)];
-    lay[drag.k].off = off; drag.bad = !okAt(drag.k, off); paint();
+    const [x, y] = at(e), a: [number, number] = [drag.a0[0] + Math.round(x - drag.sx), drag.a0[1] + Math.round(y - drag.sy)];
+    if (a[0] !== place[drag.k][0] || a[1] !== place[drag.k][1]) drag.moved = true;
+    place[drag.k] = a; drag.bad = !fits(drag.k, a); paint();
   };
-  const drop = () => { if (!drag) return; if (drag.bad) { lay[drag.k].off = drag.off0; toast(L.planBad); } drag = null; paint(); };
+  const drop = () => { if (!drag) return; if (drag.bad) { place[drag.k] = drag.a0; toast(L.planBad); } drag = null; paint(); };
   cv.onpointerup = drop; cv.onpointercancel = drop;
-  (el.querySelector('.plan-reset') as HTMLButtonElement).textContent = L.planReset;
-  (el.querySelector('.plan-reset') as HTMLButtonElement).onclick = () => { for (const f of lay) f.off = [0, 0]; paint(); };
+  stowBtn.textContent = L.planStow;
+  stowBtn.onclick = () => { if (!sel) return; delete place[sel]; sel = null; drawTray(); paint(); };
   (el.querySelector('.plan-save') as HTMLButtonElement).textContent = L.planSave;
   (el.querySelector('.plan-save') as HTMLButtonElement).onclick = () => {
-    const out: Record<string, [number, number]> = {};
-    for (const f of lay) if (f.off[0] || f.off[1]) out[f.slot] = f.off;
-    state.hfurnPos = out; save(state); el.remove();
-    toast(L.planSaved, 'good');
-    if (world?.zone.interior?.kind === 'hhome') { const p = world.playerTile(); void roomSwap(hhomeZone, p); }
+    if (where === 'hut') state.hplace = { ...place }; else state.fplace = { ...place };
+    save(state); el.remove();
+    toast(where === 'hut' ? L.planSaved : L.planSavedHome, 'good');
+    const info = world?.zone.interior;
+    if (info?.kind === 'hhome' && where === 'hut') { const p = world!.playerTile(); void roomSwap(hhomeZone, p); }
+    else if (info?.kind === 'myhome' && where === 'home' && info.from.bd) { const p = world!.playerTile(), bd = info.from.bd, fb = info.from.b, out = info.from.out, nm = info.name; void roomSwap(() => { setPlace(placeOf('home')); return interiorZone(bd, fb, out, nm, undefined, state.furn ?? []); }, p); }
   };
   document.body.appendChild(el);
-  paint();
+  drawTray(); paint();
 }
-/** 오두막 안에 있을 때만 보이는 '가구 옮기기' 단추 */
+/** 오두막 · 내 집 안에 있을 때만 보이는 '가구 설치' 단추 (59차: 내 집에도) */
 setInterval(() => {
-  const inHut = scene === 'world' && world?.zone.interior?.kind === 'hhome';
+  const inHut = scene === 'world' && (world?.zone.interior?.kind === 'hhome' || world?.zone.interior?.kind === 'myhome');
   let b = document.querySelector('.furn-move-btn') as HTMLButtonElement | null;
   if (!inHut) { b?.remove(); return; }
   if (!b) { b = document.createElement('button'); b.className = 'furn-move-btn'; b.textContent = t().planBtn; b.onclick = () => openFurnPlanner(); document.body.appendChild(b); }

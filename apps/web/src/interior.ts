@@ -8,7 +8,7 @@ import { TW, TH } from './gfx.ts';
 import { BESK_LOOK, YELLOW_WING_LOOK } from './sprites.ts';
 import { drawShore, drawShoreFurn, BULDA_LOOK } from './border.ts';
 import { menuFor, itemByKey } from './items.ts';
-import { furnishHome, furnishShowroom, getHutPos, cleanHutPos } from './home.ts';
+import { furnishShowroom, furnishPlaced, getPlace } from './home.ts';
 import { lang } from './i18n.ts';
 export { BESK_LOOK };
 
@@ -445,7 +445,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(12, 3, 3, 1, 20, 'xchdesk'); // 33차: 환전상 오볼로의 탁자 (오른쪽 벽가)
       break;
     }
-    case 'myhome': homeShell(W, H, F, b.estate === 'seoul' ? 1 : 0); furnishHome(owned ?? [], W, H, F); break; // 56차: 욕실 · 침실 · 테라스
+    case 'myhome': homeShell(W, H, F, b.estate === 'seoul' ? 1 : 0); furnishPlaced(getPlace(), W, H, F); break; // 56차: 욕실 · 침실 · 테라스 · 59차: 설치한 가구만
     case 'airport': {
       // 47차 공항 출국장: 왼쪽 뒤 항공사 카운터(표 사기) · 벽의 출발 안내판 · 오른쪽 출입국 심사대(유리 부스 둘) · 대기 의자 줄 · 화분
       F(2, 2, 7, 1, 24, 'counter', 7); clerk = { i: 5, j: 1 }; counter = { i: 5, j: 4 };
@@ -457,10 +457,11 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
     }
     case 'hhome': { // 47차: 천국에서 산 가구가 놓인다. 침대를 안 샀으면 구름 침대 하나 (여기서 잔다)
       // 59차: 내 집과 같은 뼈대 — 뒤 벽 가운데 욕실(샤워 · 세면대 · 변기) · 오른쪽 뒤 침실 · 오른쪽 앞 구름 테라스. 둥근 하늘 창은 벽에 (drawRoom)
-      const own = owned ?? [];
       homeShell(W, H, F, 1);
-      furnishHome(own, W, H, F, cleanHutPos(own, getHutPos(), W, H)); // 54차: 옮긴 자리 (59차: 붙박이와 겹치면 제자리)
-      if (!own.some((k) => ['mattress', 'queenbed', 'kingbed'].includes(k))) F(W - 4, 1, 2, 3, 12, 'cbed');
+      const placed = getPlace(), taken = furnishPlaced(placed, W, H, F); // 59차: 가구 설치에서 놓은 것만
+      if (!Object.keys(placed).some((k) => ['mattress', 'queenbed', 'kingbed'].includes(k))) { // 침대를 놓지 않았으면 구름 침대 하나 (빈 자리에)
+        for (const [ci, cj] of [[W - 4, 1], [W - 6, 1], [2, 7], [5, 7]] as [number, number][]) if (!taken.some((t) => t.h > 2 && ci < t.i + t.w && t.i < ci + 2 && cj < t.j + t.d && t.j < cj + 3)) { F(ci, cj, 2, 3, 12, 'cbed'); break; }
+      }
       break;
     } // 35차: 산 가구가 저절로 놓인다 (직원 없음)
     case 'dojo': {

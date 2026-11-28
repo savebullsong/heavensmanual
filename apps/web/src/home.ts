@@ -65,15 +65,6 @@ export function bestFurn(owned: string[]): FurnDef[] {
   for (const k of owned) { const f = furnByKey(k); if (f && (best.get(f.slot)?.tier ?? 0) < f.tier) best.set(f.slot, f); }
   return [...best.values()];
 }
-/** 내 집 방에 가구를 놓는다 (붙박이 주방은 처음부터 있다) */
-export function furnishHome(owned: string[], W: number, H: number, put: (i: number, j: number, w: number, d: number, h: number, kind: string, v?: number) => void, pos?: Record<string, [number, number]>) {
-  put(1, 1, 3, 1, 24, 'kitchen', 0);
-  for (const f of bestFurn(owned)) { const o = pos?.[f.slot] ?? [0, 0]; for (const s of spotOf(f, W, H)) put(s[0] + o[0], s[1] + o[1], s[2], s[3], s[4], s[5], s[6]); } // 54차: 옮긴 자리
-}
-/** 54차 가구 배치도: 자리마다 놓인 가구의 칸들 (옮긴 만큼 밀어서) — 배치 창에서 끌어 옮긴다 */
-export function hutLayout(owned: string[], W: number, H: number, pos: Record<string, [number, number]>) {
-  return bestFurn(owned).map((f) => { const o = pos[f.slot] ?? [0, 0]; return { slot: f.slot as string, name: f.name, off: [o[0], o[1]] as [number, number], rects: spotOf(f, W, H).map((s) => [s[0], s[1], s[2], s[3]] as [number, number, number, number]) }; });
-}
 /** 59차 오두막 크기 — 내 집(콘도 · 아파트)과 같은 뼈대: 욕실 · 침실 · 구름 테라스가 나뉜다 */
 export const HUT_W = 20, HUT_H = 13;
 /** 오두막에서 가구를 둘 수 없는 붙박이 자리 [i, j, w, d, 이름 열쇠] — 부엌 · 욕실(벽 포함) · 침실 반쪽 벽 · 테라스 */
@@ -87,7 +78,7 @@ export function cleanHutPos(owned: string[], pos: Record<string, [number, number
   const taken: number[][] = [], out: Record<string, [number, number]> = {};
   const list = bestFurn(owned);
   const rectsOf = (f: FurnDef, o: [number, number]) => spotOf(f, W, H).map((s) => [s[0] + o[0], s[1] + o[1], s[2], s[3]]);
-  const fits = (rs: number[][]) => rs.every((r) => r[0] >= 1 && r[1] >= 1 && r[0] + r[2] <= W - 1 && r[1] + r[3] <= H - 1 && !fixed.some((x) => hit(r, x)) && !hit(r, [door[0], door[1], 1, 1]) && !taken.some((t) => hit(r, t)));
+  const fits = (rs: number[][]) => rs.every((r) => r[0] >= 1 && r[1] >= 1 && r[0] + r[2] <= W - 1 && r[1] + r[3] <= H - 1 && !fixed.some((x) => hit(r, x)) && !hit(r, [door[0], door[1] - 1, 1, 2]) && !taken.some((t) => hit(r, t)));
   // 옮긴 것부터 자리를 잡고, 제자리 가구가 그 뒤에 (겹치면 옮긴 쪽을 되돌린다)
   for (const f of [...list].sort((a, b) => (pos[a.slot] ? 0 : 1) - (pos[b.slot] ? 0 : 1))) {
     const o = pos[f.slot];
@@ -96,10 +87,57 @@ export function cleanHutPos(owned: string[], pos: Record<string, [number, number
   }
   return out;
 }
-/** 54차 천국 오두막에서 옮긴 가구 자리 (main이 방을 지을 때 넣어 준다) */
-let hutPos: Record<string, [number, number]> = {};
-export function setHutPos(p: Record<string, [number, number]>) { hutPos = p; }
-export function getHutPos() { return hutPos; }
+// ───────────────────────── 59차 가구 설치: 산 가구는 대기, 설치한 것만 방에 ─────────────────────────
+/** 가구 열쇠 → 놓인 자리(첫 칸의 i, j). 여기 없는 가구는 대기 중 */
+export type Place = Record<string, [number, number]>;
+export interface PRect { i: number; j: number; w: number; d: number; h: number; kind: string; v: number }
+/** 가구 한 점이 차지하는 칸들 — 첫 칸이 (i, j)에 오게 (식탁 + 의자 둘, 화분 둘처럼 여러 조각이면 서로 간격 그대로) */
+export function furnRects(f: FurnDef, i: number, j: number, W = HUT_W, H = HUT_H): PRect[] {
+  const sp = spotOf(f, W, H), bi = sp[0][0], bj = sp[0][1];
+  return sp.map((s) => ({ i: s[0] - bi + i, j: s[1] - bj + j, w: s[2], d: s[3], h: s[4], kind: s[5], v: s[6] }));
+}
+/** 처음 자리 (가구점이 놓아 주던 자리) */
+export function defaultAnchor(f: FurnDef, W = HUT_W, H = HUT_H): [number, number] { const s = spotOf(f, W, H)[0]; return [s[0], s[1]]; }
+const ov = (a: { i: number; j: number; w: number; d: number }, b: { i: number; j: number; w: number; d: number }) => a.i < b.i + b.w && b.i < a.i + a.w && a.j < b.j + b.d && b.j < a.j + a.d;
+/** 놓을 수 있나: 벽 안 · 붙박이(부엌 · 욕실 · 테라스) 밖 · 문 매트와 그 앞 칸 비움 · 다른 가구와 안 겹침 (깔개는 깔개끼리만 겹치지 않으면 된다) */
+export function placeFits(rs: PRect[], taken: PRect[], W = HUT_W, H = HUT_H) {
+  const fixed = hutFixed(W, H), di = Math.floor(W / 2), dj = H - 2;
+  return rs.every((r) => r.i >= 1 && r.j >= 1 && r.i + r.w <= W - 1 && r.j + r.d <= H - 1
+    && !fixed.some((x) => ov(r, { i: x[0], j: x[1], w: x[2], d: x[3] }))
+    && !ov(r, { i: di, j: dj - 1, w: 1, d: 2 })
+    && !taken.some((t) => (t.h <= 2) === (r.h <= 2) && ov(r, t)));
+}
+/** 설치한 가구만 방에 놓는다 (부엌은 처음부터 붙박이) — 놓인 조각들을 돌려준다 */
+export function furnishPlaced(place: Place, W: number, H: number, put: (i: number, j: number, w: number, d: number, h: number, kind: string, v?: number) => void) {
+  put(1, 1, 3, 1, 24, 'kitchen', 0);
+  const taken: PRect[] = [];
+  for (const [k, a] of Object.entries(place)) {
+    const f = furnByKey(k);
+    if (!f || !a) continue;
+    const rs = furnRects(f, a[0], a[1], W, H);
+    if (!placeFits(rs, taken, W, H)) continue;
+    taken.push(...rs);
+    for (const r of rs) put(r.i, r.j, r.w, r.d, r.h, r.kind, r.v);
+  }
+  return taken;
+}
+/** 예전 방식(자리마다 제일 좋은 것 하나 · 오두막은 옮긴 칸)에서 넘어올 때: 보이던 그대로 설치해 두고, 가려져 있던 아래 등급은 대기로 */
+export function migratePlace(owned: string[], pos?: Record<string, [number, number]>, W = HUT_W, H = HUT_H): Place {
+  const clean = pos ? cleanHutPos(owned, pos, W, H) : {};
+  const out: Place = {}, taken: PRect[] = [];
+  for (const f of bestFurn(owned)) {
+    const [bi, bj] = defaultAnchor(f, W, H), o = clean[f.slot] ?? [0, 0];
+    for (const a of [[bi + o[0], bj + o[1]], [bi, bj]] as [number, number][]) {
+      const rs = furnRects(f, a[0], a[1], W, H);
+      if (placeFits(rs, taken, W, H)) { taken.push(...rs); out[f.key] = a; break; }
+    }
+  }
+  return out;
+}
+let placeNow: Place = {};
+/** 방을 지을 때 쓸 설치 자리 (main이 오두막 · 내 집마다 넣어 준다) */
+export function setPlace(p: Place) { placeNow = p; }
+export function getPlace() { return placeNow; }
 /** 가구점 진열: 크고 눈에 띄는 것 몇 점 */
 export function furnishShowroom(W: number, H: number, put: (i: number, j: number, w: number, d: number, h: number, kind: string, v?: number) => void) {
   const y1 = H - 2;

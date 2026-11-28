@@ -4655,6 +4655,7 @@ export class WorldScene {
     return { ...P[Math.floor(Math.random() * P.length)] };
   }
   private leaving = false;
+  private matArmed = false;
   /** 59차: 나가려다 막혔을 때 — 매트에서 한 칸 안으로 물러선다 (다시 밟으면 또 문을 민다) */
   stayInside() {
     this.leaving = false;
@@ -5007,7 +5008,8 @@ export class WorldScene {
     }
     const onMat = Math.abs(Math.floor(p.x) - info.exit.i) <= (info.exitW ?? 1) >> 1 && Math.floor(p.y) === info.exit.j;
     if (this.leaving && !onMat) this.leaving = false; // 59차: 나가지 못하고(잠긴 문 · 예배 중 · 다른 일 중) 매트를 벗어나면 다시 나갈 수 있다 — 한 번 막히면 영영 못 나가던 것
-    if (info.kind !== 'shore' && !this.workIn && !this.leaving && !this.dead && !p.path.length && onMat && this.time > 0.6) {
+    if (!onMat) this.matArmed = true; // 59차: 들어서자마자 매트 위에 놓이면(문 앞 칸이 막혀) 저절로 나가지 않게 — 한 번 벗어난 뒤에만
+    if (info.kind !== 'shore' && !this.workIn && !this.leaving && !this.dead && !p.path.length && onMat && this.matArmed && this.time > 0.6) {
       this.cancelActs();
       this.leaving = true;
       setTimeout(() => this.hooks.leaveBuilding(), 0); // 이 장면의 틱이 끝난 뒤에 버린다
@@ -8204,6 +8206,7 @@ export class WorldScene {
     if (w.kind === 'maskgirl') return L.maskGirl;
     if (w.kind === 'elder') return L.elderName[(this.zone.interior?.kind ?? 'temple') as 'temple'];
     if (w.kind === 'pashar') return L.pashar;
+    if (w.twin) return w.twin === 'boy' ? L.twinBoy : L.twinGirl; // 59차: 쌍둥이가 '지친 영혼'으로 뜨던 것
     if (w.kind === 'soul') return L.soulTired;
     if (w.cart) return L.hcartVendor;
     if (w.vend === 'heaven') return L.heavenVendor;
@@ -8256,6 +8259,7 @@ export class WorldScene {
     if (w.gdef) return L.guardSub;
     if (w.kind === 'talus') return L.talusSub;
     if (w.kind === 'maskgirl') return L.maskGirlSub;
+    if (w.twin) return L.twinSub;
     if (w.kind === 'soul') return L.soulTiredSub;
     if (w.cart) return L.hcartNames[w.cart];
     if (w.vend === 'heaven') return this.nameOf(this.zone.buildings[w.shopK ?? 0]);
