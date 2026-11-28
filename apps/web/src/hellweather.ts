@@ -66,6 +66,21 @@ export function weatherHell(src: HTMLCanvasElement, floor: number, seed: number,
       const n = blobNoise(x, y, 9, seed + 23);
       if (n > 0.68) mix(o, [222, 214, 204], Math.min(0.5, (n - 0.68) * 2.2));
       if (toBase < 5) mix(o, [34, 30, 40], 0.5 - toBase * 0.08);
+    } else if (floor === 6) {
+      // 59차 거울 미궁: 은박을 입힌 듯 차갑게 — 위가 트인 면은 번쩍이고, 덩어리로 거울 얼룩
+      mix(o, [lum * 0.95 + 10, lum + 14, lum * 1.05 + 24], 0.45);
+      if (upOpen === 0) mix(o, [230, 238, 250], 0.5);
+      const n = blobNoise(x, y, 8, seed + 29);
+      if (n > 0.7) mix(o, [214, 224, 240], Math.min(0.5, (n - 0.7) * 2.4));
+      if (toBase < 4) mix(o, [40, 44, 56], 0.45 - toBase * 0.08);
+    } else if (floor === 7) {
+      // 59차 사슬의 감옥해: 젖어 검은 벽 · 허리까지 찼다 빠진 바닷물 띠(위에 소금 줄) · 녹 얼룩
+      mix(o, [lum * 0.8, lum * 0.86, lum * 0.9], 0.45);
+      const sea = 13 + Math.sin(x * 0.3 + seed) * 1.5;
+      if (toBase < sea) mix(o, [10, 16, 20], 0.55);
+      else if (toBase < sea + 2) mix(o, [200, 200, 190], 0.5);
+      const n = blobNoise(x, y, 7, seed + 31);
+      if (n > 0.7) mix(o, [96, 54, 28], Math.min(0.6, (n - 0.7) * 2.4));
     } else {
       // 핏빛: 벽 전체를 붉게 물들인다
       mix(o, [Math.min(255, D[o] * 1.05 + 12), D[o + 1] * 0.72, D[o + 2] * 0.68], 0.5);
@@ -83,7 +98,7 @@ export function weatherHell(src: HTMLCanvasElement, floor: number, seed: number,
       if (top[x] < 0) continue;
       let y = top[x] + 2 + Math.floor(r() * Math.max(1, (bot[x] - top[x]) * 0.5));
       const len = 5 + Math.floor(r() * (floor === 3 ? 22 : 16));
-      const col: [number, number, number] = floor === 3 ? [120 + Math.floor(r() * 30), 8, 6] : floor === 5 ? [28, 24, 34] : [30, 44, 26]; // 43차: 5층은 먹물 자국
+      const col: [number, number, number] = floor === 3 ? [120 + Math.floor(r() * 30), 8, 6] : floor === 5 ? [28, 24, 34] : floor === 6 ? [228, 236, 248] : floor === 7 ? [92, 52, 28] : [30, 44, 26]; // 43차: 5층은 먹물 자국
       for (let s = 0; s < len && y < bot[x] - 1; s++, y++) {
         if (!A(x, y)) break;
         const o = (y * W + x) * 4;

@@ -932,7 +932,10 @@ export function drawHellBuild(b: Building, kind: HellBuildKind, theme: Theme): {
   if (kind === 'puppetshop') return puppetShop(b);
   if (kind === 'mineshaft') return mineShaft(b);
   if (kind === 'puppetidol') return puppetIdol(b);
-  if (kind === 'idol') return theme === 'ash' ? demonIdol(b) : theme === 'swamp' ? hungryMaw(b) : theme === 'forge' ? greatAnvil(b) : theme === 'mask' ? maskIdol(b) : bloodScale(b);
+  if (kind === 'idol') return theme === 'ash' ? demonIdol(b) : theme === 'swamp' ? hungryMaw(b) : theme === 'forge' ? greatAnvil(b) : theme === 'mask' ? maskIdol(b) : theme === 'mirror' ? mirrorIdol(b) : theme === 'prison' ? lockIdol(b) : bloodScale(b);
+  if (kind === 'mirrorhall') return mirrorHall(b);
+  if (kind === 'cellblock') return cellBlock(b);
+  if (kind === 'chaingiant') return chainGiant(b);
   if (kind === 'thatch') return thatch(b, theme);
   if (kind === 'prison') return prison(b, theme);
   if (kind === 'bonehouse') return bonehouse(b, theme);
@@ -1282,6 +1285,157 @@ function puppetShop(b: Building) {
   poly([P(i0 - 0.1, j0 - 0.1, ze + 16), P(i1 + 0.1, j0 - 0.1, ze + 16), P(i1 + 0.1, j1, ze), P(i0 - 0.1, j1, ze)], '#2a1e18');
   poly([P(i1 + 0.1, j0 - 0.1, ze + 16), P(i1 + 0.1, j1, ze), P(i1 + 0.1, j1, ze - 3), P(i1 + 0.1, j0 - 0.1, ze + 13)], '#1a120e');
   { const [sx, sy] = P(i0 + w * 0.5, j1 + 0.45, ze - 10); R(sx - 8, sy, 16, 10, '#2a1a12'); R(sx - 7, sy + 1, 14, 8, '#d8c8a8'); R(sx - 4, sy + 3, 3, 4, '#a82a3a'); R(sx - 3, sy + 2, 1, 6, '#5a3a22'); R(sx + 1, sy + 3, 1, 4, '#5a5652'); R(sx + 3, sy + 3, 1, 4, '#5a5652'); R(sx + 1, sy + 6, 3, 1, '#5a5652'); }
+  finish();
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+
+// ───────── 59차 6층 거울 미궁 · 7층 사슬의 감옥해 ─────────
+/** 6층 한가운데: 금테 두른 거대한 타원 거울 — 한가운데가 깨져 떨어져 나간 구멍으로 어둠이 보이고, 받침 둘레에 거울 조각이 수북하다 */
+function mirrorIdol(b: Building) {
+  const top = b.h + 40;
+  const cv = canvasFor(b, top, 22);
+  const { g, P, R, line, finish } = cv;
+  const { i0, j0, w, d } = b, j1 = j0 + d;
+  plinth(cv, b, 0, 10, 0.05, '#4a505c', '#3a3e48', '#2a2e36');
+  plinth(cv, b, 10, 20, 0.5, '#5a606c', '#464c58', '#343842');
+  const [cx, cy] = P(i0 + w / 2, j0 + d / 2, 20);
+  const E = (x: number, y: number, rx: number, ry: number, col: string) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
+  const H = b.h - 14, my = cy - H / 2 - 6;
+  line([cx - 26, cy - 2], [cx - 16, my + H * 0.3], 4, '#2a2e36'); line([cx + 26, cy - 2], [cx + 16, my + H * 0.3], 4, '#1c1e24');
+  E(cx, my, 34, H / 2 + 2, '#a88a3a'); E(cx, my, 31, H / 2 - 1, '#d8b860'); E(cx, my, 28, H / 2 - 4, '#7a8494');
+  E(cx - 5, my - 6, 22, H / 2 - 12, '#9aa4b4'); E(cx - 10, my - H * 0.18, 10, H * 0.16, '#c8d2e0');
+  // 깨진 구멍: 들쭉날쭉한 검은 틈
+  g.fillStyle = '#06060a'; g.beginPath();
+  const hx = cx + 4, hy = my + 6;
+  for (let k = 0; k < 11; k++) { const a = (k / 11) * Math.PI * 2, rr = (k % 2 ? 7 : 13) + hash(k, 3, i0) * 5; g.lineTo(hx + Math.cos(a) * rr, hy + Math.sin(a) * rr * 1.3); }
+  g.closePath(); g.fill();
+  for (let k = 0; k < 9; k++) { const a = hash(k, 9, i0) * Math.PI * 2, l = 14 + hash(k, 10, i0) * 18; line([hx + Math.cos(a) * 10, hy + Math.sin(a) * 12], [hx + Math.cos(a) * (10 + l), hy + Math.sin(a) * (12 + l * 1.2)], 1, '#eef4ff'); }
+  R(hx - 2, hy - 2, 2, 2, '#ff4a6a'); R(hx + 3, hy - 1, 2, 2, '#ff4a6a'); // 구멍 속에서 뭔가 본다
+  // 꼭대기 장식
+  g.fillStyle = '#d8b860'; g.beginPath(); g.moveTo(cx - 16, my - H / 2 + 2); g.lineTo(cx - 8, my - H / 2 - 12); g.lineTo(cx, my - H / 2 - 2); g.lineTo(cx + 8, my - H / 2 - 12); g.lineTo(cx + 16, my - H / 2 + 2); g.closePath(); g.fill();
+  // 받침 둘레의 조각 더미 (빛나는 점)
+  for (let k = 0; k < 16; k++) { const [x, y] = P(i0 + 0.1 + hash(k, 21, i0) * (w - 0.2), j1 + 0.1 + hash(k, 22, i0) * 0.35, 0); g.fillStyle = k % 3 ? '#9aa4b4' : '#e8f0ff'; g.beginPath(); g.moveTo(x, y - 4); g.lineTo(x + 3, y); g.lineTo(x - 2, y + 1); g.closePath(); g.fill(); }
+  finish();
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+/** 7층 한가운데: 받침 위의 거대한 자물통 — 네 귀퉁이 말뚝으로 쇠사슬이 팽팽하다. 열쇠 구멍에서 푸른 빛 */
+function lockIdol(b: Building) {
+  const top = b.h + 30;
+  const cv = canvasFor(b, top, 20);
+  const { g, P, R, line, poly, finish } = cv;
+  const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d;
+  plinth(cv, b, 0, 12, 0.05, '#3a3e40', '#2c3032', '#1e2224');
+  const [cx, cy] = P(i0 + w / 2, j0 + d / 2, 12);
+  const H = b.h - 30, bw = 30;
+  // 고리 (U자)
+  g.strokeStyle = '#4a4e54'; g.lineWidth = 9; g.beginPath(); g.arc(cx, cy - H + 10, bw * 0.62, Math.PI, 0); g.stroke();
+  g.strokeStyle = '#6a6e74'; g.lineWidth = 3; g.beginPath(); g.arc(cx - 2, cy - H + 9, bw * 0.62, Math.PI * 1.05, Math.PI * 1.6); g.stroke();
+  line([cx - bw * 0.62, cy - H + 10], [cx - bw * 0.62, cy - H * 0.62], 9, '#4a4e54'); line([cx + bw * 0.62, cy - H + 10], [cx + bw * 0.62, cy - H * 0.62], 9, '#3a3e44');
+  // 몸통
+  poly([[cx - bw, cy - 6], [cx + bw, cy - 6], [cx + bw, cy - H * 0.64], [cx - bw, cy - H * 0.64]], '#5a4a2a');
+  poly([[cx - bw, cy - H * 0.64], [cx + bw, cy - H * 0.64], [cx + bw - 4, cy - H * 0.7], [cx - bw + 4, cy - H * 0.7]], '#8a7440');
+  poly([[cx + bw * 0.35, cy - 6], [cx + bw, cy - 6], [cx + bw, cy - H * 0.64], [cx + bw * 0.35, cy - H * 0.64]], '#3e3220');
+  for (let k = 0; k < 4; k++) R(cx - bw + 3, cy - 14 - k * (H * 0.14), bw * 2 - 6, 2, '#2a2214');
+  for (let k = 0; k < 6; k++) R(cx - bw + 6 + hash(k, 4, i0) * (bw * 2 - 12), cy - 12 - hash(k, 5, i0) * H * 0.45, 2, 6 + hash(k, 6, i0) * 10, '#6a3a1a'); // 녹물
+  // 열쇠 구멍: 푸른 빛
+  const ky = cy - H * 0.36;
+  g.fillStyle = '#0a1214'; g.beginPath(); g.arc(cx, ky - 4, 6, 0, Math.PI * 2); g.fill(); poly([[cx - 4, ky], [cx + 4, ky], [cx + 6, ky + 14], [cx - 6, ky + 14]], '#0a1214');
+  g.fillStyle = '#7ad0d0'; g.beginPath(); g.arc(cx, ky - 4, 3, 0, Math.PI * 2); g.fill(); R(cx - 1, ky, 2, 10, '#7ad0d0');
+  // 네 귀퉁이 말뚝과 사슬
+  for (const [a, c] of [[i0 + 0.15, j1 - 0.15], [i1 - 0.15, j1 - 0.15], [i1 - 0.15, j0 + 0.15], [i0 + 0.15, j0 + 0.15]] as [number, number][]) {
+    const [px, py] = P(a, c, 12);
+    line([px, py], [px, py - 30], 4, '#2a2e30'); R(px - 3, py - 33, 6, 4, '#4a4e54');
+    const [lx, ly] = [cx + (px - cx) * 0.1, cy - H * 0.45];
+    for (let q = 0; q <= 10; q++) { const t = q / 10, x = px + (lx - px) * t, y = py - 28 + (ly - (py - 28)) * t + Math.sin(t * Math.PI) * 8; g.fillStyle = q % 2 ? '#5a5e64' : '#3a3e44'; g.beginPath(); g.ellipse(x, y, 3, 2, 0, 0, Math.PI * 2); g.fill(); }
+  }
+  finish();
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+/** 6층: 거울로 벽을 두른 정자 — 검은 쇠기둥 사이 은박 판마다 빛 띠, 지붕은 검푸른 쇠 */
+function mirrorHall(b: Building) {
+  const Hw = b.h, top = Hw + 30;
+  const cv = canvasFor(b, top, 12);
+  const { P, poly, R, line, finish } = cv;
+  const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d;
+  const seed = i0 * 31 + j0 * 17;
+  const LW = w * (TW / 2), RWd = d * (TW / 2);
+  walls(cv, b, Hw, (face, u, z) => {
+    const L = face === 0 ? LW : RWd, n = Math.max(2, Math.round(L / 18)), cell = L / n, uu = u % cell;
+    if (z < 6) return face === 0 ? '#2a2e36' : '#1c1e24';
+    if (uu < 2 || z > Hw - 4) return face === 0 ? '#1c1e24' : '#121418';
+    const k = Math.floor(u / cell), band = Math.abs(((uu + z * 0.45 + hash(k, 1, seed) * 30) % 26) - 8) < 2.2;
+    if (band) return face === 0 ? '#dce4f0' : '#a8b2c2';
+    if (hash(k, Math.floor(z / 9), seed) < 0.05) return '#3a404c'; // 금 간 판
+    return shade(face === 0 ? '#8a94a4' : '#626c7c', 0.9 + (z / Hw) * 0.18);
+  });
+  // 판 하나쯤은 내 그림자가 비친다
+  { const [sx, sy] = P(i0 + w * (0.3 + hash(2, 2, seed) * 0.4), j1, 8); R(sx - 3, sy - Hw * 0.62, 6, 7, '#2a3040'); R(sx - 5, sy - Hw * 0.62 + 7, 10, Hw * 0.42, '#2a3040'); }
+  const zr = Hw, zt = Hw + 18;
+  poly([P(i0 - 0.15, j1 + 0.15, zr), P(i1 + 0.15, j1 + 0.15, zr), P((i0 + i1) / 2, (j0 + j1) / 2, zt)], '#2a3448');
+  poly([P(i1 + 0.15, j1 + 0.15, zr), P(i1 + 0.15, j0 - 0.15, zr), P((i0 + i1) / 2, (j0 + j1) / 2, zt)], '#1a2030');
+  { const [tx, ty] = P((i0 + i1) / 2, (j0 + j1) / 2, zt); line([tx, ty], [tx, ty - 10], 2, '#2a2e36'); R(tx - 2, ty - 14, 4, 4, '#c8d8f0'); }
+  finish();
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+/** 7층: 돌로 쌓은 감방 동 — 줄지은 쇠창살 창(안은 어둠, 가끔 매달린 손), 녹물 줄기, 무거운 쇠문 */
+function cellBlock(b: Building) {
+  const Hw = b.h, top = Hw + 16;
+  const cv = canvasFor(b, top, 12);
+  const { P, poly, R, finish } = cv;
+  const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d;
+  const seed = i0 * 29 + j0 * 11;
+  const LW = w * (TW / 2), RWd = d * (TW / 2);
+  const winAt = (u: number, z: number, L: number) => { const n = Math.max(1, Math.round(L / 16)), cell = L / n, uu = u % cell; const row = z > 12 && z < 24 ? 0 : z > Hw * 0.55 && z < Hw * 0.55 + 12 ? 1 : -1; return row >= 0 && uu > cell * 0.28 && uu < cell * 0.72 ? { bar: Math.round(uu) % 3 === 0 } : null; };
+  walls(cv, b, Hw, (face, u, z) => {
+    const L = face === 0 ? LW : RWd;
+    const wv = winAt(u, z, L);
+    if (wv) return wv.bar ? '#4a4e54' : '#06070a';
+    const row = Math.floor(z / 6), off = row % 2 ? 5 : 0;
+    if (z % 6 === 0 || (u + off) % 11 === 0) return face === 0 ? '#1a1c1e' : '#101214';
+    let c = shade(face === 0 ? '#4a4c4a' : '#343634', 0.75 + hash((u + off) >> 3, row, seed) * 0.3);
+    if (hash(u >> 1, z >> 3, seed + 5) < 0.06 && z > 8) c = '#5a3a24';
+    return c;
+  });
+  for (let k = 0; k < 5; k++) { const [sx, sy] = P(i0 + 0.4 + k * (w - 0.8) / 4, j1, Hw - 4); R(sx, sy, 1, 14 + (k * 9) % 18, '#5a3a1e'); }
+  // 쇠문 (앞면 가운데)
+  { const [dx, dy] = P(i0 + w * 0.5, j1, 0); R(dx - 6, dy - 22, 12, 22, '#2a2e32'); R(dx - 6, dy - 22, 12, 2, '#5a5e64'); for (let q = 0; q < 3; q++) R(dx - 5 + q * 4, dy - 20, 1, 18, '#4a4e54'); R(dx + 3, dy - 12, 2, 2, '#c9a23e'); }
+  // 창살 밖으로 내민 손 하나
+  if (hash(1, 1, seed) < 0.6) { const [hx, hy] = P(i0 + w * 0.25, j1, 18); R(hx, hy, 2, 5, '#a89a8a'); R(hx - 1, hy + 5, 4, 2, '#a89a8a'); }
+  // 평평한 지붕 · 둘레 턱
+  poly([P(i0, j0, Hw), P(i1, j0, Hw), P(i1, j1, Hw), P(i0, j1, Hw)], '#2a2c2c');
+  poly([P(i0, j1, Hw), P(i1, j1, Hw), P(i1, j1, Hw + 5), P(i0, j1, Hw + 5)], '#3a3c3c');
+  poly([P(i1, j1, Hw), P(i1, j0, Hw), P(i1, j0, Hw + 5), P(i1, j1, Hw + 5)], '#262828');
+  finish();
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+/** 7층 바다 끝: 무릎 꿇은 거인 — 굽은 등, 숙인 머리, 양팔에 감긴 사슬이 섬 쪽 말뚝으로 팽팽하다. 허리까지 검은 바다 */
+function chainGiant(b: Building) {
+  const top = b.h + 20;
+  const cv = canvasFor(b, top, 40);
+  const { g, P, R, line, finish } = cv;
+  const { i0, j0, w, d } = b;
+  const [cx, cy] = P(i0 + w / 2, j0 + d / 2, 0);
+  const E = (x: number, y: number, rx: number, ry: number, col: string) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
+  const skin = '#4a5654', skinD = '#323c3a', skinL = '#6a7672';
+  const H = b.h;
+  // 허리 아래는 물 속 (물결 테)
+  E(cx, cy + 4, 64, 18, '#0a1014'); E(cx, cy + 2, 54, 14, '#121c20');
+  // 몸통: 앞으로 굽은 등
+  g.fillStyle = skinD; g.beginPath(); g.moveTo(cx - 46, cy); g.quadraticCurveTo(cx - 54, cy - H * 0.5, cx - 18, cy - H * 0.78); g.quadraticCurveTo(cx + 20, cy - H * 0.86, cx + 44, cy - H * 0.6); g.quadraticCurveTo(cx + 52, cy - H * 0.3, cx + 44, cy); g.closePath(); g.fill();
+  g.fillStyle = skin; g.beginPath(); g.moveTo(cx - 40, cy); g.quadraticCurveTo(cx - 46, cy - H * 0.48, cx - 14, cy - H * 0.74); g.quadraticCurveTo(cx + 6, cy - H * 0.78, cx + 18, cy - H * 0.66); g.quadraticCurveTo(cx + 6, cy - H * 0.3, cx + 8, cy); g.closePath(); g.fill();
+  for (let k = 0; k < 6; k++) line([cx - 30 + k * 6, cy - H * 0.7 + k * 4], [cx - 22 + k * 6, cy - H * 0.52 + k * 4], 1, skinD); // 등뼈 · 갈비
+  // 숙인 머리 (어깨보다 낮게)
+  E(cx + 30, cy - H * 0.5, 14, 16, skinD); E(cx + 28, cy - H * 0.52, 12, 14, skin); R(cx + 30, cy - H * 0.5, 6, 2, '#0a0e10'); R(cx + 34, cy - H * 0.47, 2, 2, '#7ad0d0');
+  for (let k = 0; k < 7; k++) line([cx + 22 + k * 2, cy - H * 0.6], [cx + 20 + k * 3, cy - H * 0.36 + (k % 3) * 4], 1.4, '#1e2624'); // 늘어진 머리칼
+  // 양팔: 물 속으로 늘어져 손목에 쇠고랑 · 사슬은 섬 쪽(오른쪽 아래)으로
+  for (const [sx, ex, ey] of [[-34, -50, -10], [26, 40, -8]] as [number, number, number][]) {
+    line([cx + sx, cy - H * 0.62], [cx + ex, cy + ey], 16, skinD); line([cx + sx + 2, cy - H * 0.62], [cx + ex + 2, cy + ey], 10, skin);
+    R(cx + ex - 9, cy + ey - 8, 18, 8, '#3a3e44'); R(cx + ex - 9, cy + ey - 8, 18, 2, '#6a6e74');
+    for (let q = 0; q < 14; q++) { const t = q / 13, x = cx + ex + (70 + sx * 0.3) * t, y = cy + ey - 4 + 34 * t - Math.sin(t * Math.PI) * 10; E(x, y, 3.4, 2.2, q % 2 ? '#5a5e64' : '#3a3e44'); }
+  }
+  // 어깨와 등에 박힌 쇠 고리 · 흉터
+  for (let k = 0; k < 3; k++) { const x = cx - 24 + k * 16, y = cy - H * (0.72 - k * 0.04); E(x, y, 4, 3, '#3a3e44'); E(x, y, 2, 1.5, skinD); }
+  for (let k = 0; k < 5; k++) line([cx - 30 + hash(k, 1, i0) * 50, cy - H * (0.3 + hash(k, 2, i0) * 0.35)], [cx - 26 + hash(k, 1, i0) * 50, cy - H * (0.26 + hash(k, 2, i0) * 0.35)], 1.4, skinL);
   finish();
   return { canvas: cv.c, x: cv.minX, y: cv.minY };
 }

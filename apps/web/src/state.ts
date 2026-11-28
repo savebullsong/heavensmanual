@@ -177,7 +177,7 @@ export interface Save {
   seen?: number;
   played?: number;
   /** 하루에 한도가 있는 선행 (기도 3 · 읽기 1 · 기부 20) */
-  daily?: { d: string; pray: number; read: number; donate: number; /** 45차: 오늘 운동한 분 (헬스장 · 도장) */ train?: number; /** 54차 도장 대련에서 이겼다 */ sparWon?: boolean };
+  daily?: { d: string; pray: number; read: number; donate: number; /** 45차: 오늘 운동한 분 (헬스장 · 도장) */ train?: number; /** 54차 도장 대련에서 이겼다 */ sparWon?: boolean; /** 59차 6층 거울 속 인간과 오늘 싸웠다 */ refl?: boolean };
 }
 export interface Stash { bag: Record<string, number>; ammo: number; /** 45차: 쓰러져 떨군 채 우리로 온 것 (되찾을 때 원가의 절반) */ lost?: Record<string, number> }
 export type Slot = 'weapon' | 'offhand' | 'head' | 'body' | 'hands' | 'legs' | 'shins' | 'feet' | 'back' | 'ring' | 'neck' | 'ear'; // 50차: 등(망토·외투·판초·담요) · 장신구 셋 (몸에 그리지 않는다)

@@ -697,9 +697,11 @@ canvas[data-hd] { image-rendering: auto !important; }
 .sleep-cover { position: fixed; inset: 0; z-index: 120; background: #0c0a10; opacity: 0; transition: opacity 0.9s ease; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .sleep-cover.heaven { background: #f4ecdc; }
 .sleep-cover.show { opacity: 1; pointer-events: auto; }
-.sleep-cover p { max-width: 80%; color: #d8d0c4; font-size: 15px; line-height: 1.7; text-align: center; opacity: 0; transition: opacity 1.2s ease 0.8s; }
+.sleep-cover p { max-width: min(80%, 560px); color: #d8d0c4; font-size: 15px; line-height: 1.8; text-align: center; opacity: 0; transition: opacity 0.9s ease; word-break: keep-all; }
 .sleep-cover.heaven p { color: #6a5a3a; }
-.sleep-cover.show p { opacity: 1; }
+.sleep-cover.hell { background: radial-gradient(ellipse at 50% 60%, #2a0c0a 0%, #0c0606 70%); }
+.sleep-cover.hell p { color: #d8b8a8; }
+.sleep-cover.show p.on { opacity: 1; } /* 59차: 줄마다 스며들었다 사라진다 */
 /* 47차 무게 */
 .load-chip { position: fixed; z-index: 14; left: 12px; top: 54px; padding: 3px 9px; border-radius: 10px; font-size: 12px; font-weight: 700; color: #ffe0c8; background: rgba(110, 50, 20, 0.75); border: 1px solid #e08a3a; cursor: pointer; font-family: inherit; }
 .load-chip.crawl { background: rgba(120, 20, 20, 0.8); border-color: #ff5a4a; }

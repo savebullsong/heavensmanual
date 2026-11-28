@@ -1,0 +1,335 @@
+"""59차: 여덟 다리 짐승(6층 유리거미 · 7층 필드 보스 바르그)을 사람과 같은 방식으로 굽는다 — bakeanimal.py에서 뼈대만 바꿨다.
+원래 설명: 네발짐승(떠돌이 개 · 검은 염소)을 사람과 같은 방식으로 굽는다 — 3D 몸 → 도트, 구역 팔레트(L = 구역×16 + 음영).
+사용법: python3 bakeanimal.py '{"animal":"dog","scale":2}' <출력폴더>
+출력: b-dg-dog-u.png/json (개) · b-gt-goat-u.png/json (염소). 게임은 사람 몸과 똑같이 읽는다 (sprites.ts MON16).
+구역: 털 3 · 배·가슴의 밝은 털 9 · 얼룩 12 · 코·발바닥·발굽 15 · 눈 6 · 뿔 13 · 혀·입속 1 · 긴 털(염소 수염·치마털) 4"""
+import sys, os, json, math, time
+import bpy, addon_utils
+import numpy as np
+from mathutils import Vector, Matrix, Quaternion
+from PIL import Image
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+addon_utils.enable('cycles', default_set=True)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+import rig, body
+from rig import Part, limb, blob, finish, bind, make_armature, autow, rigid
+
+job = json.loads(sys.argv[1]); OUT = sys.argv[2]; os.makedirs(OUT, exist_ok=True)
+ANIMAL = job.get('animal', 'dog')
+TMP = f'/tmp/bakearach_{os.getpid()}'; os.makedirs(TMP, exist_ok=True)
+SCALE = int(job.get('scale', 2))
+CELL_W, CELL_H, FOOT = 96 * SCALE, 100 * SCALE, (48 * SCALE, 82 * SCALE)
+MPP = .034 / SCALE; SS = 2; SAMPLES = int(job.get('samples', 12))
+DIRS = {'se': 90, 'sw': 0, 'ne': 180, 'nw': 270, 's': 45, 'e': 135, 'n': 225, 'w': 315}
+LREF = float(job.get('lref', .80))
+
+# ── 장면: bake.py와 같은 카메라 · 빛 ──
+sc = bpy.context.scene
+sc.render.film_transparent = True
+sc.view_settings.view_transform = 'Standard'
+sc.render.dither_intensity = 0
+sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
+sc.render.resolution_x = CELL_W * SS; sc.render.resolution_y = CELL_H * SS
+world = bpy.data.worlds.new('w'); sc.world = world
+try:
+    bg = world.node_tree.nodes['Background']; bg.inputs[0].default_value = (.42, .45, .55, 1); bg.inputs[1].default_value = .55
+except Exception:
+    world.use_nodes = True; bg = world.node_tree.nodes['Background']; bg.inputs[0].default_value = (.42, .45, .55, 1); bg.inputs[1].default_value = .55
+cam_d = bpy.data.cameras.new('cam'); cam_d.type = 'ORTHO'
+cam = bpy.data.objects.new('cam', cam_d); sc.collection.objects.link(cam); sc.camera = cam
+rot = Matrix.Rotation(math.radians(45), 3, 'Z') @ Matrix.Rotation(math.radians(60), 3, 'X')
+up = rot @ Vector((0, 1, 0)); fwd = rot @ Vector((0, 0, -1)); right = rot @ Vector((1, 0, 0))
+cam_d.ortho_scale = max(CELL_W, CELL_H) * MPP
+off_y = (FOOT[1] - CELL_H / 2) * MPP; off_x = (FOOT[0] - CELL_W / 2) * MPP
+cam.matrix_world = Matrix.Translation(up * off_y - right * off_x - fwd * 30) @ rot.to_4x4()
+def sun(direction, energy, color, angle):
+    d = bpy.data.lights.new('sun', 'SUN'); d.energy = energy; d.color = color; d.angle = math.radians(angle)
+    o = bpy.data.objects.new('sun', d); sc.collection.objects.link(o)
+    o.rotation_euler = Vector(direction).normalized().to_track_quat('-Z', 'Y').to_euler()
+sun(-(-right * .75 + (-fwd) * .55 + Vector((0, 0, 1.1))), 3.6, (1, .96, .9), 6)
+sun(-(right * .6 + fwd * .9 + Vector((0, 0, .6))), 2.2, (.75, .85, 1), 10)
+
+def engine(kind):
+    if kind == 'cycles':
+        sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SAMPLES; sc.cycles.use_denoising = False
+        sc.cycles.max_bounces = 3; sc.cycles.pixel_filter_type = 'BLACKMAN_HARRIS'; sc.cycles.filter_width = 1.5
+        sc.render.use_persistent_data = True
+    else:
+        sc.render.engine = 'BLENDER_WORKBENCH'
+        sh = sc.display.shading
+        sh.light = 'FLAT'; sh.color_type = 'MATERIAL'
+        sh.show_shadows = False; sh.show_cavity = False; sh.show_object_outline = False
+        try: sh.show_specular_highlight = False
+        except Exception: pass
+        sc.display.render_aa = 'OFF'
+
+V = Vector
+rm = body.rmat
+
+# ───────── 59차 뼈대: 몸통(배 hips · 머리가슴 chest · 머리 head) + 다리 여덟(넓적 a · 종아리 b) — 앞 = -Y, 왼쪽 = +X ─────────
+SIZES = {
+    'spider': dict(H=.27, BL=.62, SPAN=.62, LEG=.45, FRONT=.14),
+    'crab': dict(H=.3, BL=.56, SPAN=.66, LEG=.42, FRONT=.16),
+}
+K = SIZES[ANIMAL]
+CRAB = ANIMAL == 'crab'
+def arach_bones(k):
+    H, BL = k['H'], k['BL']
+    yb, yf = BL * .5, -BL * .5
+    B = {
+        'hips': ((0, yb * .9, H), (0, 0, H), None),
+        'chest': ((0, 0, H), (0, yf * .7, H * .98), 'hips'),
+        'head': ((0, yf * .7, H * .98), (0, yf - k['FRONT'], H * .9), 'chest'),
+    }
+    n = 4
+    for side, s in ((1, 'L'), (-1, 'R')):
+        for i in range(n):
+            y = yf * .55 + (yb * .55 - yf * .55) * i / (n - 1)   # 앞다리부터 뒷다리까지 머리가슴 옆에 줄지어
+            if CRAB: y = yf * .6 + (yb * .3 - yf * .6) * i / (n - 1)
+            ang = math.radians(-50 + i * 33)   # 앞다리는 앞으로, 뒷다리는 뒤로 뻗는다
+            out = V((side * math.cos(ang), math.sin(ang) * .8, 0)).normalized()
+            base = V((side * .06 * (1.6 if CRAB else 1), y * .6, H))
+            knee = base + out * k['SPAN'] * .55 + V((0, 0, H * (.9 if not CRAB else .45)))
+            foot = base + out * k['SPAN'] + V((0, 0, -H + .012))
+            B[f'l{i}a.{s}'] = (tuple(base), tuple(knee), 'chest')
+            B[f'l{i}b.{s}'] = (tuple(knee), tuple(foot), f'l{i}a.{s}')
+        if CRAB:   # 바르그의 집게발 둘 (앞쪽으로 접혀 든다)
+            cb = V((side * .2, yf * .75, H * 1.05))
+            ce = cb + V((side * .14, -.16, .08))
+            ct = ce + V((-side * .05, -.26, -.02))
+            B[f'claw.{s}'] = (tuple(cb), tuple(ce), 'chest')
+            B[f'pincer.{s}'] = (tuple(ce), tuple(ct), f'claw.{s}')
+    return B
+BONES = arach_bones(K)
+arm = make_armature(BONES)
+def bv(n, end):
+    a, b, _ = BONES[n]; return V(a if end == 0 else b)
+body_w = autow({n: (V(a), V(b)) for n, (a, b, _) in BONES.items()}, ['hips', 'chest', 'head'], power=4)
+
+def leg8(P, mats, thick, spike=None):
+    """다리 여덟: 넓적다리(위로 솟은 무릎) · 종아리(땅으로), 마디마다 혹"""
+    for s in 'LR':
+        for i in range(4):
+            a0, a1 = bv(f'l{i}a.{s}', 0), bv(f'l{i}a.{s}', 1)
+            b1 = bv(f'l{i}b.{s}', 1)
+            m = mats[i % len(mats)]
+            limb(P, a0, a1, [(0, thick * 1.2, thick * 1.2), (1, thick * .9, thick * .9)], m, None, segs=8)
+            blob(P, a1, (thick * 1.05, thick * 1.05, thick * 1.05), m, None, segs=8, rings=6)
+            limb(P, a1, b1, [(0, thick * .9, thick * .9), (.7, thick * .55, thick * .55), (1, thick * .15, thick * .15)], m, None, segs=8)
+            if spike is not None:
+                limb(P, a1, a1 + V((0, 0, thick * 3.2)), [(0, thick * .5, thick * .5), (1, thick * .05, thick * .05)], spike, None, segs=4)
+def leg_w():
+    names = [n for n in BONES if n.startswith('l')]
+    w = autow({n: (bv(n, 0), bv(n, 1)) for n in names}, names, power=10)
+    return w
+
+def build_spider():
+    """6층 유리거미: 몸통이 금 간 유리 공 — 안에서 서늘한 빛이 일렁인다. 다리는 가늘고 긴 거울 바늘, 무릎마다 유리 가시.
+    머리가슴엔 붉은 눈 여덟, 큰 독니 둘. 구역: 유리 몸 9 · 속빛 12 · 다리 14 · 가시 10 · 눈 6 · 독니 15 · 금 15"""
+    glass, core, legm, spike, eye, fang = rm('gown', .05, .95, .2), rm('crest', .2, .8), rm('metal', .2, .85, .9), rm('bandage', .1, .9), rm('eye', .2, .5), rm('dark', .4, .4)
+    H, BL = K['H'], K['BL']
+    yb, yf = BL * .5, -BL * .5
+    P = Part('sp.body')
+    blob(P, V((0, yb * .55, H * 1.25)), (.2, .25, .18), glass, None, segs=16, rings=12)   # 배 (유리 공)
+    blob(P, V((0, yb * .55, H * 1.25)), (.12, .16, .1), core, None, segs=10, rings=8)    # 속빛 (겉 유리 안쪽)
+    blob(P, V((0, yf * .35, H * 1.05)), (.13, .14, .1), glass, None, segs=14, rings=10)   # 머리가슴
+    for k in range(6):   # 배의 금 (가는 선)
+        a = k / 6 * math.tau
+        limb(P, V((math.cos(a) * .19, yb * .55 + math.sin(a) * .23, H * 1.3)), V((math.cos(a + .5) * .13, yb * .55 + math.sin(a + .5) * .17, H * 1.48)), [(0, .006, .006), (1, .004, .004)], fang, None, segs=3)
+    ob = finish(P); bind(ob, arm, body_w, subsurf=1)
+    P = Part('sp.face')
+    for k in range(8):   # 눈 여덟 (두 줄)
+        x = (k % 4 - 1.5) * .026; z = H * (1.12 if k < 4 else 1.06)
+        blob(P, V((x * 1.3, yf * .35 - .125, z)), (.016, .01, .016), eye, None, segs=6, rings=4)
+    for sx in (1, -1):   # 독니
+        limb(P, V((sx * .04, yf * .35 - .12, H * .98)), V((sx * .03, yf * .35 - .18, H * .7)), [(0, .02, .02), (1, .004, .004)], fang, None, segs=6)
+    ob = finish(P); bind(ob, arm, lambda co: {'head': 1.0}, subsurf=0)
+    P = Part('sp.legs')
+    leg8(P, [legm], .018, spike)
+    ob = finish(P); bind(ob, arm, leg_w(), subsurf=0)
+
+def build_crab():
+    """7층 필드 보스 바르그, 침몰한 감옥: 넓고 납작한 등딱지의 거대한 갑각류 — 등에 녹슨 철창 감옥 한 칸과 닻을 지고 다닌다.
+    등딱지엔 따개비, 거대한 집게발 둘, 눈자루 끝의 작은 푸른 눈. 구역: 등딱지 3 · 배·다리 4 · 따개비 10 · 철창 14 · 녹 13 · 눈 6 · 집게 끝 15 · 물빛 12"""
+    shell, under, barn, iron, rust, eye, tip, glow = rm('top', .55, .35), rm('bottom', .6, .3), rm('bandage', .7, .2), rm('metal', .45, .6, .8), rm('wood', .8, .15), rm('eye', .2, .5), rm('dark', .5, .3), rm('crest', .2, .8)
+    H, BL = K['H'], K['BL']
+    yb, yf = BL * .5, -BL * .5
+    rnd = __import__('random').Random(79)
+    P = Part('vg.body')
+    blob(P, V((0, 0, H * 1.05)), (.4, .32, .14), shell, None, segs=20, rings=12)   # 넓은 등딱지
+    for k in range(14):   # 등딱지 가장자리 가시
+        a = k / 14 * math.tau
+        limb(P, V((math.cos(a) * .37, math.sin(a) * .29, H * 1.05)), V((math.cos(a) * .45, math.sin(a) * .35, H * 1.1)), [(0, .025, .02), (1, .003, .003)], shell, None, segs=4)
+    blob(P, V((0, 0, H * .85)), (.28, .22, .08), under, None, segs=16, rings=8)
+    for k in range(18):   # 따개비
+        a = rnd.uniform(0, math.tau); r = rnd.uniform(.08, .3)
+        blob(P, V((math.cos(a) * r, math.sin(a) * r * .75, H * 1.14 + (1 - r / .34) * .05)), (.025, .025, .02), barn, None, segs=6, rings=4)
+    for sx in (1, -1):   # 눈자루
+        limb(P, V((sx * .06, yf * .55, H * 1.1)), V((sx * .08, yf * .62, H * 1.32)), [(0, .014, .014), (1, .01, .01)], under, None, segs=6)
+        blob(P, V((sx * .08, yf * .62, H * 1.34)), (.02, .02, .02), eye, None, segs=6, rings=4)
+    ob = finish(P); bind(ob, arm, body_w, subsurf=1)
+    P = Part('vg.cage')   # 등에 진 철창 감옥 한 칸 + 비스듬히 꽂힌 닻
+    c0 = V((0, .05, H * 1.16)); hgt = .36; w = .15
+    for k in range(10):
+        a = k / 10 * math.tau
+        p0 = c0 + V((math.cos(a) * w, math.sin(a) * w * .8, 0))
+        limb(P, p0, p0 + V((0, 0, hgt)), [(0, .013, .013), (1, .013, .013)], iron if k % 3 else rust, None, segs=3)
+    for z in (0.0, hgt):
+        loft_ring = [(c0 + V((0, 0, z)), V((0, -1, 0)), V((1, 0, 0)), w + .01, w * .8 + .01), (c0 + V((0, 0, z + .02)), V((0, -1, 0)), V((1, 0, 0)), w + .01, w * .8 + .01)]
+        rig.loft(P, loft_ring, rust, None, segs=14, caps=(False, False))
+    for k in range(5):   # 꼭대기 둥근 쇠 지붕살
+        a = k / 5 * math.pi
+        limb(P, c0 + V((math.cos(a) * w, math.sin(a) * w * .8, hgt + .02)), c0 + V((0, 0, hgt + .1)), [(0, .01, .01), (1, .008, .008)], iron, None, segs=4)
+        limb(P, c0 + V((-math.cos(a) * w, -math.sin(a) * w * .8, hgt + .02)), c0 + V((0, 0, hgt + .1)), [(0, .01, .01), (1, .008, .008)], iron, None, segs=4)
+    a0 = V((.2, .16, H * 1.1)); a1 = a0 + V((.06, .08, .48))
+    limb(P, a0, a1, [(0, .016, .016), (1, .016, .016)], iron, None, segs=6)   # 닻 자루
+    limb(P, a0 + V((-.1, -.02, .02)), a0 + V((.12, .03, .03)), [(0, .014, .014), (.5, .018, .018), (1, .014, .014)], iron, None, segs=6)   # 닻 팔
+    for sx in (-1, 1):
+        limb(P, a0 + V((sx * .11, sx * .025, .025)), a0 + V((sx * .13, sx * .03, .1)), [(0, .016, .016), (1, .002, .002)], iron, None, segs=4)
+    rig_ring = a1 + V((0, 0, .03))
+    for k in range(10):
+        q0, q1 = k / 10 * math.tau, (k + 1) / 10 * math.tau
+        limb(P, rig_ring + V((math.cos(q0) * .04, 0, math.sin(q0) * .04)), rig_ring + V((math.cos(q1) * .04, 0, math.sin(q1) * .04)), [(0, .008, .008), (1, .008, .008)], iron, None, segs=3, caps=(False, False))
+    ob = finish(P); bind(ob, arm, lambda co: {'hips': .5, 'chest': .5}, subsurf=0)
+    P = Part('vg.legs')
+    leg8(P, [under, shell], .042)
+    ob = finish(P); bind(ob, arm, leg_w(), subsurf=0)
+    for s in 'LR':   # 거대한 집게발
+        P = Part(f'vg.claw.{s}')
+        cb, ce = bv(f'claw.{s}', 0), bv(f'claw.{s}', 1)
+        pt = bv(f'pincer.{s}', 1)
+        limb(P, cb, ce, [(0, .065, .065), (1, .08, .08)], shell, None, segs=10)
+        blob(P, ce + (pt - ce) * .38, (.13, .16, .1), shell, None, segs=14, rings=9)
+        sd = 1 if s == 'L' else -1
+        limb(P, ce + (pt - ce) * .5 + V((sd * .03, 0, .03)), pt + V((sd * .03, -.04, .05)), [(0, .06, .05), (1, .008, .008)], tip, None, segs=6)
+        limb(P, ce + (pt - ce) * .5 + V((-sd * .03, 0, -.03)), pt + V((-sd * .04, -.02, -.04)), [(0, .05, .045), (1, .007, .007)], tip, None, segs=6)
+        for k in range(3):
+            blob(P, ce + (pt - ce) * (.2 + k * .15) + V((0, 0, .06)), (.016, .016, .012), barn, None, segs=6, rings=4)
+        ob = finish(P); bind(ob, arm, autow({n: (bv(n, 0), bv(n, 1)) for n in (f'claw.{s}', f'pincer.{s}')}, [f'claw.{s}', f'pincer.{s}'], power=8), subsurf=0)
+{'spider': build_spider, 'crab': build_crab}[ANIMAL]()
+
+# ───────── 자세 ─────────
+REST = {n: arm.data.bones[n].matrix_local.to_3x3().inverted() for n in BONES}
+AX = {'X': V((1, 0, 0)), 'Y': V((0, 1, 0)), 'Z': V((0, 0, 1))}
+CONTACT = [(f'l{i}b.{s}', 'tail', .006) for i in range(4) for s in 'LR'] + [('hips', 'head', .05), ('chest', 'tail', .05)]
+def pose(P, dirdeg):
+    for pb in arm.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0)
+    for bn, rots in P.items():
+        if bn in ('pitch', 'roll', 'lift'): continue
+        q = Quaternion()
+        for ax, deg in rots: q = q @ Quaternion((REST[bn] @ AX[ax]).normalized(), math.radians(deg))
+        arm.pose.bones[bn].rotation_quaternion = q
+    arm.rotation_euler = (math.radians(P.get('pitch', 0)), math.radians(P.get('roll', 0)), math.radians(dirdeg))
+    arm.location = (0, 0, 0); bpy.context.view_layer.update()
+    mw = arm.matrix_world; low = 9.0
+    for bn, end, r in CONTACT:
+        pb = arm.pose.bones[bn]
+        z = (mw @ (pb.tail if end == 'tail' else pb.head)).z - r
+        low = min(low, z)
+    arm.location = (0, 0, -low + P.get('lift', 0)); bpy.context.view_layer.update()
+
+def gait(ph, amp=1.0):
+    """네 다리씩 번갈아 (왼 0·2 + 오른 1·3 한 묶음): 넓적다리를 수평으로 앞뒤로 쓸고, 드는 쪽은 무릎을 든다"""
+    out = {}
+    for s, sd in (('L', 1), ('R', -1)):
+        for i in range(4):
+            grp = (i + (0 if s == 'L' else 1)) % 2
+            a = 2 * math.pi * (ph + grp * .5)
+            sweep = math.sin(a) * 16 * amp; lift = max(0.0, math.cos(a)) * 18 * amp
+            out[f'l{i}a.{s}'] = [('Z', sweep * sd), ('Y', -lift * sd)]
+            out[f'l{i}b.{s}'] = [('Y', lift * .4 * sd)]
+    return out
+def merge(*ds):
+    o = {}
+    for d in ds:
+        for k, v in d.items():
+            if isinstance(v, (int, float)): o[k] = o.get(k, 0) + v
+            else: o[k] = o.get(k, []) + v
+    return o
+def claws(open_=0, raise_=0):
+    if not CRAB: return {}
+    o = {}
+    for s, sd in (('L', 1), ('R', -1)):
+        o[f'claw.{s}'] = [('X', raise_), ('Z', -sd * open_ * .5)]
+        o[f'pincer.{s}'] = [('X', -raise_ * .6)]
+    return o
+ANIMS = {
+    'idle': [merge(gait(0, 0), claws(0, 0), {'head': [('X', -3)]})],
+    'walk': [merge(gait(k / 8), claws(0, 4 * math.sin(k / 8 * 2 * math.pi)), {'hips': [('Z', 3 * math.sin(k / 8 * 2 * math.pi))]}) for k in range(8)],
+    # 물기(거미: 앞을 들고 독니로 내리찍기) · 집게로 내려치기(바르그)
+    'punch': [
+        merge(gait(.25, .3), claws(10, 30), {'pitch': -10, 'head': [('X', 12)]}),
+        merge(gait(.75, .3), claws(25, -25), {'pitch': 8, 'head': [('X', -18)]}),
+        merge(gait(.5, .2), claws(5, 5), {'pitch': 0}),
+    ],
+    'hit': [merge(gait(.1, .3), claws(0, 15), {'pitch': -6, 'head': [('X', -10)]})],
+    # 쓰러짐: 다리를 배 쪽으로 오그리며 뒤집힌다
+    'fall': [
+        merge({f'l{i}a.{s}': [('Y', (20 if s == 'L' else -20))] for i in range(4) for s in 'LR'}, claws(0, -10), {'roll': 20}),
+        merge({f'l{i}a.{s}': [('Y', (45 if s == 'L' else -45))] for i in range(4) for s in 'LR'}, claws(0, -20), {'roll': 70}),
+        merge({f'l{i}a.{s}': [('Y', (70 if s == 'L' else -70))] for i in range(4) for s in 'LR'}, {f'l{i}b.{s}': [('Y', (40 if s == 'L' else -40))] for i in range(4) for s in 'LR'}, claws(0, -30), {'roll': 175}),
+    ],
+}
+
+def idmode(on):
+    for m in body.all_rmats():
+        m.diffuse_color = body.id_color(int(m['rid'])) if on else body.id_color(int(m['rid']))
+
+def decode(shade_png, id_png):
+    a = np.asarray(Image.open(shade_png).convert('RGBA'), dtype=np.float32) / 255
+    b = np.asarray(Image.open(id_png).convert('RGBA'))
+    H, W = a.shape[0] // SS, a.shape[1] // SS
+    lum = (a[..., 0] * .299 + a[..., 1] * .587 + a[..., 2] * .114)
+    alpha = a[..., 3]
+    rid = np.where(b[..., 3] > 127, np.clip(np.round((b[..., 0].astype(np.float32) - 8) / 16), 0, 15), -1).astype(np.int16)
+    blk = lambda x: x.reshape(H, SS, W, SS).transpose(0, 2, 1, 3).reshape(H, W, SS * SS)
+    L, A, R = blk(lum), blk(alpha), blk(rid)
+    counts = np.stack([(R == k).sum(-1) for k in range(16)], -1)
+    maj = counts.argmax(-1); has = counts.max(-1) > 0
+    sel = (R == maj[..., None])
+    shade = (L * sel).sum(-1) / np.maximum(1, sel.sum(-1))
+    cover = A.mean(-1)
+    opaque = has & (maj > 0) & (cover >= .45)
+    lvl = np.clip(np.round(shade / LREF * 11), 0, 15).astype(np.uint8)
+    val = (maj.astype(np.uint8) * 16 + lvl).astype(np.uint8)
+    return np.where(opaque, val, 0).astype(np.uint8), np.where(opaque, 255, 0).astype(np.uint8)
+
+def pack(key, items):
+    rects = []
+    for name, L, A in items:
+        ys, xs = np.nonzero(A)
+        if len(xs) == 0: rects.append((name, None)); continue
+        x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+        rects.append((name, (x0, y0, x1 - x0, y1 - y0, L[y0:y1, x0:x1], A[y0:y1, x0:x1])))
+    W = 512; x = y = rowh = 0; place = {}
+    for name, r in sorted(rects, key=lambda t: -(t[1][3] if t[1] else 0)):
+        if not r: place[name] = None; continue
+        w, h = r[2], r[3]
+        if x + w > W: x = 0; y += rowh + 1; rowh = 0
+        place[name] = (x, y); x += w + 1; rowh = max(rowh, h)
+    Ht = y + rowh + 1
+    img = np.zeros((Ht, W, 2), np.uint8); meta = {}
+    for name, r in rects:
+        if not r: meta[name] = None; continue
+        px, py = place[name]; x0, y0, w, h, L, A = r
+        img[py:py + h, px:px + w, 0] = L; img[py:py + h, px:px + w, 1] = A
+        meta[name] = [int(px), int(py), int(w), int(h), int(x0 - FOOT[0]), int(y0 - FOOT[1])]
+    if SCALE > 1: meta['_px'] = [SCALE]
+    Image.fromarray(img, 'LA').save(f'{OUT}/{key}.png', optimize=True)
+    json.dump(meta, open(f'{OUT}/{key}.json', 'w'), separators=(',', ':'))
+
+key = {'spider': 'b-sp-glassspider-u', 'crab': 'b-vg-varg-u'}[ANIMAL]
+only = job.get('only')
+jobs = [(f'{an}-{dn}-{i}', P, dd) for dn, dd in DIRS.items() for an, lst in ANIMS.items() for i, P in enumerate(lst) if not only or f'{an}-{dn}-{i}' in only]
+t0 = time.time()
+engine('cycles')
+for name, P, dd in jobs:
+    pose(P, dd); sc.render.filepath = f'{TMP}/{name}_s.png'; bpy.ops.render.render(write_still=True)
+engine('workbench')
+for name, P, dd in jobs:
+    pose(P, dd); sc.render.filepath = f'{TMP}/{name}_i.png'; bpy.ops.render.render(write_still=True)
+items = []
+for name, P, dd in jobs:
+    L, Al = decode(f'{TMP}/{name}_s.png', f'{TMP}/{name}_i.png'); items.append((name, L, Al))
+pack(key, items)
+print(f'[bakearach] {key} {len(jobs)} frames {time.time() - t0:.0f}s', flush=True)

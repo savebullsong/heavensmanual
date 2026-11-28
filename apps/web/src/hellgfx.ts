@@ -162,12 +162,12 @@ export function hellGroundJob(z: Zone, theme: Theme, i0: number, j0: number): Gr
         else { lerp(theme === 'market' ? '#2a0a08' : '#1c1614', theme === 'market' ? '#3e100c' : '#2e2420', n1 * 1.3); if (cell > 0.7) shade(1.18); if (grain < 0.03) set('#4a3a32'); }
       } else if (best === 9) {
         // 50차 가시밭길: 마른 가시덤불 줄기가 이리저리 엉키고, 줄기마다 하얀 가시 (2층 썩은 초록 · 3층 녹슨 빛 · 5층 잿빛)
-        const base0 = theme === 'swamp' ? '#1e2416' : theme === 'market' ? '#2a1612' : theme === 'mask' ? '#3a3834' : '#2a2420';
+        const base0 = theme === 'swamp' ? '#1e2416' : theme === 'market' ? '#2a1612' : theme === 'mask' ? '#3a3834' : theme === 'mirror' ? '#3a404c' : theme === 'prison' ? '#1e2226' : '#2a2420';
         lerp(base0, '#120c0a', n1 * 0.7);
         const br = bramble(X, Yp);
-        if (br === 1) set(theme === 'swamp' ? '#3e4a26' : theme === 'market' ? '#5e2c1e' : theme === 'mask' ? '#6e6a62' : '#4e3e30');
-        else if (br === 2) set(theme === 'swamp' ? '#66763a' : theme === 'market' ? '#8a4630' : theme === 'mask' ? '#a8a49a' : '#76604a');
-        else if (br === 3) set(theme === 'mask' ? '#f4f0e8' : '#e8dcc0');
+        if (br === 1) set(theme === 'swamp' ? '#3e4a26' : theme === 'market' ? '#5e2c1e' : theme === 'mask' ? '#6e6a62' : theme === 'mirror' ? '#8a94a4' : theme === 'prison' ? '#3e4246' : '#4e3e30');
+        else if (br === 2) set(theme === 'swamp' ? '#66763a' : theme === 'market' ? '#8a4630' : theme === 'mask' ? '#a8a49a' : theme === 'mirror' ? '#c8d4e4' : theme === 'prison' ? '#626870' : '#76604a');
+        else if (br === 3) set(theme === 'mask' ? '#f4f0e8' : theme === 'mirror' ? '#ffffff' : theme === 'prison' ? '#a8aeb4' : '#e8dcc0');
         else if (br === 4) shade(0.62);
         if (theme === 'market' && br === 0 && grain < 0.008) set('#8a1a14');
       } else if (best === 2) {
@@ -187,6 +187,19 @@ export function hellGroundJob(z: Zone, theme: Theme, i0: number, j0: number): Gr
         } else if (theme === 'forge') {
           molten(n1, n2, n3, grain);
           if (edge < 0.05) set(edge < 0.025 ? '#fff6d0' : '#ffb02a');
+        } else if (theme === 'mirror') {
+          // 59차 6층: 수은 — 무겁게 출렁이는 은빛, 하늘 대신 내 얼굴이 비칠 것 같은 밝은 결
+          lerp('#6a707c', '#a8b0bc', n1);
+          const wv = Math.abs(Math.sin(X * 0.06 + Yp * 0.05 + n2 * 7));
+          if (wv < 0.05) set('#eef2f8'); else if (wv < 0.12) shade(1.12); else if (wv > 0.95) shade(0.8);
+          if (grain < 0.003) set('#ffffff');
+          if (edge < 0.05) set(edge < 0.025 ? '#d8e0ec' : '#4a505c');
+        } else if (theme === 'prison') {
+          // 59차 7층: 검은 바다 — 빛을 먹는 먹빛, 아주 옅은 청록 물결 · 섬 가장자리의 잿빛 거품
+          lerp('#04060a', '#0c1216', n1);
+          if (Math.abs(Math.sin(X * 0.05 + Yp * 0.035 + n2 * 9)) < 0.035) set('#1a282e');
+          if (grain < 0.002) set('#3a5a5e');
+          if (edge < 0.05) set(edge < 0.025 ? '#5a6a70' : '#22303a');
         } else if (theme === 'mask') {
           // 43차 5층: 먹물처럼 검고 고요한 물 — 아주 옅은 보랏빛 물결 · 가장자리의 흰 거품 (가면 조각이 떠 있다)
           lerp('#0c0a10', '#1a1622', n1);
@@ -209,9 +222,9 @@ export function hellGroundJob(z: Zone, theme: Theme, i0: number, j0: number): Gr
           const cu = Math.floor(u), du = u - cu, dv = v - rowj;
           const id = hash(cu, rowj, 5);
           const e = Math.min(du, 1 - du, dv, 1 - dv);
-          if (e < 0.07 + n3 * 0.03) set(theme === 'market' ? '#1e0c0a' : theme === 'forge' ? '#0a0808' : theme === 'mask' ? '#2a2830' : '#141010');
+          if (e < 0.07 + n3 * 0.03) set(theme === 'market' ? '#1e0c0a' : theme === 'forge' ? '#0a0808' : theme === 'mask' ? '#2a2830' : theme === 'mirror' ? '#3a3e48' : theme === 'prison' ? '#0e1012' : '#141010');
           else {
-            if (theme === 'mask') lerp('#9a968e', '#7a766e', id * 0.8 + n1 * 0.3); else if (theme === 'market') lerp('#6a2e24', '#4e2018', id * 0.8 + n1 * 0.3); else if (theme === 'forge') { lerp('#3e3836', '#2a2624', id * 0.8 + n1 * 0.3); if (du < 0.12 && dv < 0.18) set('#6a625a'); } else lerp('#4a4440', '#36302c', id * 0.8 + n1 * 0.3);
+            if (theme === 'mirror') { lerp('#a8aeb8', '#8a909a', id * 0.8 + n1 * 0.3); if (grain < 0.01) set('#eef4ff'); } else if (theme === 'prison') { lerp('#3e4244', '#2c3032', id * 0.8 + n1 * 0.3); if (grain < 0.03) set('#1e2a2c'); } else if (theme === 'mask') lerp('#9a968e', '#7a766e', id * 0.8 + n1 * 0.3); else if (theme === 'market') lerp('#6a2e24', '#4e2018', id * 0.8 + n1 * 0.3); else if (theme === 'forge') { lerp('#3e3836', '#2a2624', id * 0.8 + n1 * 0.3); if (du < 0.12 && dv < 0.18) set('#6a625a'); } else lerp('#4a4440', '#36302c', id * 0.8 + n1 * 0.3);
             if (du < 0.2 || dv < 0.2) shade(1.16); else if (du > 0.82 || dv > 0.8) shade(0.78);
             if (grain < 0.02) shade(0.7);
           }
@@ -219,11 +232,11 @@ export function hellGroundJob(z: Zone, theme: Theme, i0: number, j0: number): Gr
       } else if (best === 5) {
         // 다리: 물 위의 판자 (틈으로 아래의 빛)
         const u = fj * 5, pu = u - Math.floor(u);
-        if (pu < 0.14) set(theme === 'ash' ? '#a8321a' : theme === 'swamp' ? '#101814' : '#3a0404');
+        if (pu < 0.14) set(theme === 'ash' ? '#a8321a' : theme === 'swamp' ? '#101814' : theme === 'mirror' ? '#c8d0dc' : theme === 'prison' ? '#05070a' : '#3a0404');
         else { lerp('#4a3424', '#34241a', hash(Math.floor(u), 2, 3) + n1 * 0.3); if (pu < 0.26) shade(1.15); if (pu > 0.88) shade(0.75); }
-        if ((theme === 'market' || theme === 'forge') && ((fi * 6) % 1 < 0.18)) set('#3a3a3a'); // 쇠 창살 다리
+        if ((theme === 'market' || theme === 'forge' || theme === 'prison') && ((fi * 6) % 1 < 0.18)) set(theme === 'prison' ? '#2a2e30' : '#3a3a3a'); // 쇠 창살 다리
       } else if (best === 6) {
-        lerp(theme === 'swamp' ? '#20221a' : theme === 'market' ? '#2a1816' : theme === 'forge' ? '#161212' : theme === 'mask' ? '#2a2830' : '#221e1c', theme === 'swamp' ? '#16180f' : theme === 'market' ? '#1c100e' : theme === 'forge' ? '#0c0a0a' : theme === 'mask' ? '#1a181e' : '#161312', n1);
+        lerp(theme === 'swamp' ? '#20221a' : theme === 'market' ? '#2a1816' : theme === 'forge' ? '#161212' : theme === 'mask' ? '#2a2830' : theme === 'mirror' ? '#3a3e48' : theme === 'prison' ? '#16191b' : '#221e1c', theme === 'swamp' ? '#16180f' : theme === 'market' ? '#1c100e' : theme === 'forge' ? '#0c0a0a' : theme === 'mask' ? '#1a181e' : theme === 'mirror' ? '#2a2e36' : theme === 'prison' ? '#0e1012' : '#161312', n1);
       } else if (theme === 'ash') {
         if (best === 1) {
           // 그을린 모래: 바람에 쓸린 물결 무늬 + 검은 재 알갱이
@@ -268,6 +281,32 @@ export function hellGroundJob(z: Zone, theme: Theme, i0: number, j0: number): Gr
           if (grain < 0.006) set('#c8b8a0'); else if (grain < 0.012) set('#ff6a1a');
         }
         if (second === 2 && edge < 0.24) { const k = 1 - edge / 0.24; r = r * (1 - k * 0.3) + 90 * k; gg = gg * (1 - k * 0.5) + 30 * k; b *= 1 - k * 0.7; if (edge < 0.08 && grain < 0.3) set('#ffb02a'); } // 쇳물가는 달아오른다
+      } else if (theme === 'mirror') {
+        // 59차 6층 거울 미궁: 은박이 벗겨진 유리 바닥(금 간 결 · 반짝이는 조각) · 서리 낀 유리 조각밭 · 은빛 타일 골목
+        if (best === 1) { lerp('#6a7484', '#545e6e', n1); const blade = hash(X, Y >> 1, 21); if (blade < 0.05) set('#c8d4e4'); else if (blade < 0.09) shade(1.18); }
+        else if (best === 4) {
+          const u = fi * 3 + (Math.floor(fj * 3) % 2) * 0.5, du = u - Math.floor(u), dv = fj * 3 - Math.floor(fj * 3);
+          if (du < 0.08 || dv < 0.1) set('#2a2e38'); else { lerp('#9aa2ae', '#828a96', hash(Math.floor(u), Math.floor(fj * 3), 4) + n1 * 0.3); if (du < 0.2 || dv < 0.22) shade(1.14); }
+        } else {
+          lerp('#565c68', '#424854', n1 * 1.2 - 0.1);
+          const crack = Math.abs(n2 - 0.5);
+          if (crack < 0.006) set('#d8e2f0'); else if (crack < 0.012) set('#2a2e38');
+          if (grain < 0.005) set('#f4f8ff'); else if (hash(X >> 1, Y >> 1, 13) < 0.012) set('#7a8494');
+        }
+        if (second === 2 && edge < 0.2) shade(0.7 + edge * 1.5);
+      } else if (theme === 'prison') {
+        // 59차 7층 사슬의 감옥해: 젖은 검은 바위 · 녹물 자국 · 바닷풀 · 닳은 판석 골목
+        if (best === 1) { lerp('#243030', '#1a2424', n1); const blade = hash(X, Y >> 2, 21); if (blade < 0.07) set('#3a4c48'); else if (blade < 0.12) shade(0.8); }
+        else if (best === 4) {
+          const u = fi * 3 + (Math.floor(fj * 3) % 2) * 0.5, du = u - Math.floor(u), dv = fj * 3 - Math.floor(fj * 3);
+          if (du < 0.1 || dv < 0.12) set('#141414'); else { lerp('#4a4a48', '#383836', hash(Math.floor(u), Math.floor(fj * 3), 4) + n1 * 0.3); if (du < 0.22 || dv < 0.24) shade(1.1); }
+        } else {
+          lerp('#2e3236', '#202428', n1 * 1.2 - 0.1);
+          if (n2 > 0.8) lerp('#4a3426', '#34261c', (n2 - 0.8) * 4); // 녹물 (드문드문)
+          if (n3 > 0.76) { set('#161c20'); if (grain < 0.06) set('#2a363c'); } // 고인 바닷물
+          if (grain < 0.004) set('#8a8a86');
+        }
+        if (second === 2 && edge < 0.24) shade(0.55 + edge * 1.8); // 바다 가는 젖어 검다
       } else if (theme === 'mask') {
         // 43차 5층 가면의 도시: 시든 정원(잿빛 풀) · 흰 돌을 깐 골목 · 바랜 흙 바닥에 떨어진 가면 조각과 종이
         if (best === 1) { lerp('#4e5248', '#3c4036', n1); const blade = hash(X, Y >> 2, 21); if (blade < 0.06) set('#6a6e60'); else if (blade < 0.1) shade(0.84); }

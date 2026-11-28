@@ -855,3 +855,5 @@ from bodies49 import NEW49   # 49차: 수쿰빗 필드 보스 둘
 NEW.update(NEW49)
 from bodies55 import NEW55   # 55차: 오르멧
 NEW.update(NEW55)
+from bodies59 import NEW59   # 59차: 그레테 · 지옥 6·7층 사람꼴 몸
+NEW.update(NEW59)

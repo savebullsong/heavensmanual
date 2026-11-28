@@ -24,7 +24,7 @@ export interface ItemDef {
   /** 54차 짐꾼 가방 · 리어카: 가지고 있으면 무게 한도가 는다 (리어카는 걸음이 조금 느려진다) */
   carry?: number; slow?: number;
   name: Record<Lang, string>;
-  store?: 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft'; // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
+  store?: 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis'; // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
   now?: boolean; // 가게에서 바로 먹는다 (가방에 넣지 않음)
   hell?: boolean; // 지옥의 우주새(황혼)에서만, 노전으로 판다
   /** 45차 천국의 물건: 천국(과 노을과의 지옥 정벌)에서만 쓴다 · 현실·지옥에서 팔리지 않는다 · 환생하면 사라진다 */
@@ -244,6 +244,30 @@ export const ITEMS: ItemDef[] = [
   { key: 'antlerbow', cat: 'weapon', price: 90_000, atk: 7, ranged: true, note: 'needsArrows', hell: true, store: 'craft', sprite: 'bow', icon: 'bow', tint: '#1e1a18', name: { ko: '검은 뿔 활', th: 'ธนูเขาดำ', en: 'Black-antler bow' } },
   { key: 'rotdagger', cat: 'weapon', price: 110_000, atk: 13, hell: true, store: 'craft', sprite: 'dagger', icon: 'dagger', tint: '#5a6a2a', wtint: '#6a7a3a#b8e04a', name: { ko: '부식의 단검', th: 'มีดสั้นผุกร่อน', en: 'Rot dagger' } },
   { key: 'abyssblade', cat: 'weapon', price: 900_000, atk: 19, two: true, hell: true, store: 'craft', sprite: 'greatsword', tint: '#0e0c12', wtint: '#141018#7a4aff', name: { ko: '심연의 대검', th: 'ดาบใหญ่ห้วงลึก', en: 'Abyss greatsword' } },
+  // 59차 그레테 (염소대왕의 시녀): 대왕의 사냥총은 단 하나 · 은 탄환은 앞치마 주머니에서
+  { key: 'gkrifle', cat: 'weapon', price: 666_000, atk: 16, ranged: true, note: 'needsRifle', range: 10, rate: 1.75, hell: true, store: 'grete', sprite: 'rifle', icon: 'rifle', wtint: '#2a1c14#c8a050', name: { ko: '염소대왕의 사냥총', th: 'ปืนล่าสัตว์ของราชาแพะ', en: "The Goat King's hunting rifle" } },
+  { key: 'gkshells', cat: 'weapon', price: 1_200, note: 'rifleammo', hell: true, store: 'grete', icon: 'rifleammo', name: { ko: '은 탄환 10발', th: 'กระสุนเงิน 10 นัด', en: 'Silver rounds ×10' } },
+  // 59차 7층 사슬의 감옥해: 클라비스의 감옥문 열쇠 (문 하나에 하나 · 자물쇠가 먹는다) · 괴물이 떨군 잠긴 쇠상자 (클라비스가 열어 준다)
+  { key: 'prisonkey', cat: 'goods', price: 240, hell: true, store: 'clavis', icon: 'key', name: { ko: '감옥문 열쇠', th: 'กุญแจประตูคุก', en: 'Prison-gate key' } },
+  { key: 'lockbox', cat: 'goods', price: 900, hell: true, floor: 7, store: 'drop', icon: 'lockbox', name: { ko: '잠긴 쇠상자', th: 'หีบเหล็กที่ถูกล็อก', en: 'Locked iron box' } },
+  // 59차 6층 거울 미궁: 그 층 가게(은박 레이피어 · 거울 투구) · 그 층 괴물만(거울의 눈물 · 파편 사슬갑옷 · 쌍둥이 거울 반지)
+  { key: 'mirrorrapier', cat: 'weapon', price: 260_000, atk: 13, hell: true, sale: [6], sprite: 'rapier', icon: 'rapier', wtint: '#e8eef8#9ab0d0', name: { ko: '은박 레이피어', th: 'เรเปียร์เคลือบเงิน', en: 'Silver-leaf rapier' } },
+  { key: 'glasshelm', cat: 'armor', price: 180_000, def: 9, hell: true, sale: [6], sprite: 'greathelm', icon: 'greathelm', tint: '#d8e4f0', metal: '#a8b8d0', name: { ko: '거울 투구', th: 'หมวกเกราะกระจก', en: 'Mirror helm' } },
+  { key: 'mirrortear', cat: 'goods', price: 60, heal: 900, hell: true, floor: 6, store: 'drop', icon: 'glass', name: { ko: '거울의 눈물', th: 'น้ำตาของกระจก', en: 'Mirror tear' } },
+  { key: 'shardmail', cat: 'armor', price: 320_000, def: 15, hell: true, floor: 6, store: 'drop', sprite: 'hauberk', icon: 'hauberk', tint: '#c8d4e8', name: { ko: '파편 사슬갑옷', th: 'เสื้อเกราะโซ่เศษกระจก', en: 'Shard hauberk' } },
+  { key: 'twinring', cat: 'armor', price: 90_000, def: 2, wear: 'ring', hell: true, floor: 6, store: 'drop', icon: 'ring', tint: '#c8d8f0', name: { ko: '쌍둥이 거울 반지', th: 'แหวนกระจกฝาแฝด', en: 'Twin-mirror ring' } },
+  // 59차 7층 고유 물건: 어디서도 팔지 않는다 — 그 층 괴물이 아주 드물게
+  { key: 'wardenflail', cat: 'weapon', price: 380_000, atk: 15, two: true, hell: true, floor: 7, store: 'drop', sprite: 'maul', icon: 'maul', wtint: '#2a2e32#7ad0d0', name: { ko: '간수장의 사슬 철퇴', th: 'กระบองโซ่ของหัวหน้าผู้คุม', en: "Head warden's chain flail" } },
+  { key: 'jailcoat', cat: 'armor', price: 420_000, def: 16, hell: true, floor: 7, store: 'drop', sprite: 'trench', icon: 'trench', tint: '#1e2226', name: { ko: '검은 간수의 외투', th: 'เสื้อคลุมผู้คุมดำ', en: "Black jailer's coat" } },
+  { key: 'tearbread', cat: 'goods', price: 70, heal: 1000, hell: true, floor: 7, store: 'drop', icon: 'cake', name: { ko: '눈물에 절인 빵', th: 'ขนมปังแช่น้ำตา', en: 'Tear-soaked bread' } },
+  { key: 'drownlocket', cat: 'armor', price: 110_000, def: 2, wear: 'neck', hell: true, floor: 7, store: 'drop', icon: 'amulet', tint: '#5a8a8a', name: { ko: '익사자의 로켓', th: 'ล็อกเก็ตของผู้จมน้ำ', en: "Drowned man's locket" } },
+  // 59차 현실의 드랍 전용: 가게에서 팔지 않는다 · 거리의 적이 아주 드물게 떨군다
+  { key: 'goldchain', cat: 'armor', price: 3_500, def: 1, wear: 'neck', store: 'drop', icon: 'amulet', tint: '#e0b437', name: { ko: '끊어진 금목걸이', th: 'สร้อยทองขาด', en: 'Snapped gold chain' } },
+  { key: 'amulet', cat: 'armor', price: 6_000, def: 2, wear: 'neck', store: 'drop', icon: 'amulet', tint: '#c8a060', name: { ko: '낡은 부적 목걸이', th: 'สร้อยพระเครื่องเก่า', en: 'Worn amulet necklace' } },
+  { key: 'signetring', cat: 'armor', price: 12_000, def: 1, wear: 'ring', store: 'drop', steal: 0.01, icon: 'ring', tint: '#d8b048', name: { ko: '두목의 인장 반지', th: 'แหวนตราของหัวหน้าแก๊ง', en: "Boss's signet ring" } },
+  { key: 'kevlar', cat: 'armor', price: 9_000, def: 6, store: 'drop', sprite: 'vest', icon: 'vest', tint: '#22262a', name: { ko: '낡은 방탄조끼', th: 'เสื้อเกราะกันกระสุนเก่า', en: 'Worn bulletproof vest' } },
+  { key: 'goldbat', cat: 'weapon', price: 5_000, atk: 7, store: 'drop', sprite: 'bat', icon: 'bat', wtint: '#e0b437#8a6a1a', name: { ko: '금칠한 야구방망이', th: 'ไม้เบสบอลพ่นทอง', en: 'Gold-painted bat' } },
+  { key: 'lottobundle', cat: 'goods', price: 80, store: 'drop', icon: 'diary', name: { ko: '꽝 복권 다발', th: 'ลอตเตอรี่ไม่ถูกรางวัลปึกหนึ่ง', en: 'Bundle of losing lottery tickets' } },
   // 48차 황색날개의 가게 (천국 돈 · 천국에서만 쓰고 입는다) — 칼은 팔지 않는다. 먹을 것 · 바를 것 · 흰 옷
   { key: 'manna', cat: 'goods', price: 40, heal: 90, heaven: true, store: 'yw', icon: 'croissant', name: { ko: '만나', th: 'มานา', en: 'Manna' } },
   { key: 'milkhoney', cat: 'goods', price: 30, heal: 60, heaven: true, store: 'yw', icon: 'lassi', name: { ko: '젖과 꿀', th: 'นมกับน้ำผึ้ง', en: 'Milk and honey' } },
@@ -691,6 +715,28 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
     case 'heartstone':
       P([[16, 3], [26, 13], [22, 28], [10, 28], [6, 13]], '#2a1a14'); P([[16, 6], [23, 13], [20, 25], [12, 25], [9, 13]], '#c8401a'); E(16, 16, 4, 5, '#ffb04a'); E(16, 15, 2, 2, '#fff0b0');
       break;
+    case 'ring': // 59차 반지 (tint = 알 빛)
+      g.lineWidth = 3.4; g.strokeStyle = '#c9a23e'; g.beginPath(); g.ellipse(16, 20, 8, 7, 0, 0, Math.PI * 2); g.stroke();
+      g.lineWidth = 1.2; g.strokeStyle = '#f2d27a'; g.beginPath(); g.ellipse(15, 19, 7, 6, 0, Math.PI * 1.1, Math.PI * 1.7); g.stroke();
+      P([[16, 5], [21, 9], [16, 14], [11, 9]], tint ?? '#c8d8f0'); P([[16, 6], [19, 9], [16, 12]], '#ffffff');
+      break;
+    case 'amulet': // 59차 목걸이 · 부적 · 로켓
+      g.lineWidth = 1.6; g.strokeStyle = '#a8a090'; g.beginPath(); g.moveTo(5, 3); g.quadraticCurveTo(16, 22, 27, 3); g.stroke();
+      E(16, 21, 6.5, 7.5, '#3a2a1a'); E(16, 21, 5.4, 6.4, tint ?? '#c8a060'); E(16, 20, 3, 3.6, '#f2e6c0'); R(15, 18, 2, 4, '#5a3a1a');
+      break;
+    case 'key': // 59차 감옥문 열쇠
+      E(9, 10, 6.5, 6.5, '#4a4440'); E(9, 10, 4.4, 4.4, '#8a8278'); E(9, 10, 2.2, 2.2, '#1a1614');
+      Ln(13, 14, 26, 27, 3.4, '#8a8278'); Ln(13, 14, 26, 27, 1, '#c8c0b0'); R(20, 22, 4, 3, '#8a8278'); R(23, 25, 4, 3, '#8a8278');
+      break;
+    case 'lockbox': // 59차 잠긴 쇠상자
+      R(4, 11, 24, 16, '#2a2622'); R(5, 12, 22, 14, '#5a5048'); R(4, 9, 24, 4, '#3a3430'); R(5, 10, 22, 2, '#7a7068');
+      for (const x of [7, 24]) R(x, 9, 2, 18, '#2a2622');
+      R(13, 15, 6, 7, '#c9a23e'); E(16, 17.5, 1.3, 1.3, '#1a1410'); R(15.5, 18, 1, 2.5, '#1a1410');
+      break;
+    case 'glass': // 59차 거울의 눈물 (은빛 물방울 병)
+      P([[16, 4], [24, 18], [22, 26], [16, 29], [10, 26], [8, 18]], '#5a6a80'); P([[16, 7], [22, 18], [20, 25], [16, 27], [12, 25], [10, 18]], '#c8d8f0');
+      P([[13, 13], [15, 11], [14, 20], [12, 19]], '#ffffff'); E(18, 21, 2, 2.4, '#e8f0ff');
+      break;
     case 'tshard':
       P([[16, 4], [23, 14], [18, 28], [10, 20], [11, 10]], '#3a1a2a'); P([[16, 6], [21, 14], [17, 25], [12, 19], [13, 11]], '#8a2a5a');
       Ln(16, 7, 17, 24, 1, '#ff8ac8'); R(14, 12, 2, 2, '#ffd0ea');
@@ -1121,6 +1167,14 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
 export const HELL_FOOD = ['lethe', 'ashcake', 'bloodfruit', 'bulgogichips', 'hjerky', 'hskewer', 'hstew'];
 /** 지옥 괴물이 드물게 떨어뜨리는 물건: 층이 깊을수록 좋은 것이 섞인다 [물건, 무게] */
 /** 20차: 모든 층의 괴물이 떨어뜨리는 공통 물건 */
+/** 59차 현실의 드랍 전용 물건 (가게에서 팔지 않는다): 거리의 적을 쓰러뜨리면 아주 드물게 — 마피아는 인장 반지 · 방탄조끼가 잘 나온다 */
+export const REAL_RARE_RATE = 0.006;
+export function rollRealRare(mafia: boolean, rnd = Math.random): string {
+  const t: [string, number][] = [['lottobundle', 30], ['goldchain', 20], ['amulet', 14], ['goldbat', 12], ['kevlar', mafia ? 18 : 8], ['signetring', mafia ? 16 : 3]];
+  let s = t.reduce((a, [, w]) => a + w, 0) * rnd();
+  for (const [k, w] of t) { if ((s -= w) <= 0) return k; }
+  return t[0][0];
+}
 export const COMMON_LOOT: [string, number][] = [['hbandage', 20], ['lethe', 16], ['hgloves', 6], ['hdagger', 5], ['hhelm', 5], ['hshin', 5], ['hboots', 5], ['hpants', 4], ['hhammer', 4], ['hspear', 3], ['hvest', 2], ['hsword', 2], ['hmaul', 1.5], ['hgreatsword', 1]];
 /** 층마다 고유한 물건 (그 층 괴물만) — 공통 물건과 섞어 뽑는다 */
 export const FLOOR_LOOT: Record<number, [string, number][]> = {
@@ -1129,13 +1183,15 @@ export const FLOOR_LOOT: Record<number, [string, number][]> = {
   3: [['bloodfruit', 18], ['lanternwine', 12], ['bloodvest', 3], ['scalecleaver', 2]],
   4: [['slagbread', 18], ['forgegloves', 4], ['slagmaul', 2.4], ['ironblade', 1.2]], // 25차: 4층 고유 물건이 빠져 있던 것을 채움
   5: [['maskcandy', 18], ['porcelainmask', 4], ['bareface', 1.4]], // 43차 5층 가면의 도시
+  6: [['mirrortear', 16], ['shardmail', 1.2], ['twinring', 0.8], ['mirrorrapier', 0.8]], // 59차 6층 거울 미궁
+  7: [['tearbread', 8], ['lockbox', 3], ['jailcoat', 0.35], ['wardenflail', 0.3], ['drownlocket', 0.25]], // 59차 7층: 고유 물건은 아주 드물게 (팔지 않는다)
 };
 /** 25차: 깊을수록 무기·방어구가 잘 나온다 (층마다 장비 무게 +35%) */
 const gearW = (k: string, w: number, f: number) => { const it = ITEMS.find((x) => x.key === k); return it && (it.atk || it.def) ? w * (1 + 0.35 * (f - 1)) : w; };
 /** 31차: 그 층에서 파는 층 장비도 그 층 괴물이 가끔 떨어뜨린다 · 다른 층 전용 장비(예전 공통이던 흑철 검 등)는 그 층에서만 */
 const saleLoot = (f: number): [string, number][] => ITEMS.filter((x) => x.hell && x.sale?.includes(f) && (x.cat === 'weapon' || x.cat === 'armor')).map((x) => [x.key, 2]);
 const commonFor = (f: number) => COMMON_LOOT.filter(([k]) => { const it = ITEMS.find((x) => x.key === k); return !it?.sale || it.sale.includes(f); });
-export const HELL_LOOT: Record<number, [string, number][]> = Object.fromEntries([1, 2, 3, 4, 5].map((f) => [f, [...FLOOR_LOOT[f], ...saleLoot(f), ...commonFor(f)].map(([k, w]) => [k, gearW(k, w, f)] as [string, number])]));
+export const HELL_LOOT: Record<number, [string, number][]> = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((f) => [f, [...FLOOR_LOOT[f], ...saleLoot(f), ...commonFor(f)].map(([k, w]) => [k, gearW(k, w, f)] as [string, number])]));
 export function rollLoot(floor: number, rnd = Math.random, over?: Record<string, number>): string {
   let t = HELL_LOOT[floor] ?? COMMON_LOOT;
   // 50차: 관리자가 고친 무게 (0이면 빼고, 없던 물건은 더한다)
