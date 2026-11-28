@@ -128,6 +128,9 @@ export function designatePost(z: { id: string; city?: string; buildings: Buildin
   const bs = z.buildings as B[];
   let b = bs.find((x) => (x.pois ?? []).some((p) => p.t === 'post_office'));
   let nm: [string, string, string] = ['아속 우체국', 'ไปรษณีย์อโศก', 'Asok Post Office'];
+  // 57차: 서울 구역은 동네 이름으로 (지도 자료의 우체국이 있는 역삼 · 서초도)
+  const KR: Record<string, [string, string, string]> = { 'seoul-seocho': ['서초 우체국', 'ไปรษณีย์ซอโช', 'Seocho Post Office'], 'seoul-gangnam': ['강남 우체국', 'ไปรษณีย์คังนัม', 'Gangnam Post Office'], 'seoul-yeoksam': ['역삼 우체국', 'ไปรษณีย์ยอกซัม', 'Yeoksam Post Office'], 'seoul-renaissance': ['선릉 우체국', 'ไปรษณีย์ซอลลึง', 'Seolleung Post Office'] };
+  if (z.city === 'seoul') { if (!KR[z.id]) return; nm = KR[z.id]; }
   if (!b && z.id === 'seoul-gangnam') {
     const cands = bs.filter((x) => x.sign && ['generic', 'office', 'shop'].includes(x.cat) && x.w >= 4 && x.d >= 4 && x.w <= 12 && x.d <= 12 && !(x as { landmark?: unknown }).landmark)
       .sort((a, c) => Math.hypot(a.i0 - z.door.i, a.j0 - z.door.j) - Math.hypot(c.i0 - z.door.i, c.j0 - z.door.j));
@@ -149,6 +152,10 @@ const WORSHIP: Record<string, [Faith4, string, string, string][]> = {
   'bkk-nana': [['buddhist', '나나 불교 사원', 'วัดนานา', 'Wat Nana'], ['church', '나나 그리스도 교회', 'คริสตจักรนานา', 'Nana Christ Church'], ['mosque', '나나 모스크', 'มัสยิดนานา', 'Masjid Nana']],
   'bkk-phromphong': [['buddhist', '프롬퐁 불교 사원', 'วัดพร้อมพงษ์', 'Wat Phrom Phong'], ['church', '프롬퐁 그리스도 교회', 'คริสตจักรพร้อมพงษ์', 'Phrom Phong Christ Church'], ['mosque', '프롬퐁 모스크', 'มัสยิดพร้อมพงษ์', 'Masjid Phrom Phong']],
   'seoul-gangnam': [['church', '역삼 중앙교회', 'โบสถ์คริสต์ยอกซัม', 'Yeoksam Central Church'], ['church', '강남 성당', 'โบสถ์คาทอลิกคังนัม', 'Gangnam Catholic Church'], ['buddhist', '강남 선원 (불교 사찰)', 'วัดพุทธคังนัม', 'Gangnam Seonwon Buddhist Temple']],
+  // 57차: 서울 네 구역
+  'seoul-seocho': [['church', '서초 중앙교회', 'โบสถ์คริสต์ซอโช', 'Seocho Central Church'], ['buddhist', '서초 법당 (불교 사찰)', 'วัดพุทธซอโช', 'Seocho Buddhist Temple']],
+  'seoul-yeoksam': [['church', '역삼 은혜교회', 'โบสถ์คริสต์ยอกซัมอึนฮเย', 'Yeoksam Grace Church'], ['buddhist', '역삼 선원 (불교 사찰)', 'วัดพุทธยอกซัม', 'Yeoksam Seonwon Buddhist Temple']],
+  'seoul-renaissance': [['church', '선릉 교회', 'โบสถ์คริสต์ซอลลึง', 'Seolleung Church'], ['buddhist', '선릉 법당 (불교 사찰)', 'วัดพุทธซอลลึง', 'Seolleung Buddhist Temple']],
 };
 const faith4 = (b: B): Faith4 | 'sikh' => { const p = b.pois?.[0]; const n = `${p?.n ?? ''} ${p?.nen ?? ''}`.toLowerCase(); return /church|chapel|cathedral|คริสต|โบสถ์|christ|catholic/.test(n) ? 'church' : /mosque|masjid|มัสยิด/.test(n) ? 'mosque' : /sikh|gurdwara|gurudwara|ซิกข์|namdhari|sangat/.test(n) ? 'sikh' : 'buddhist'; };
 export function designateWorship(z: { id: string; buildings: Building[]; door: { i: number; j: number } }, walk: (i: number, j: number) => boolean) {
@@ -159,7 +166,7 @@ export function designateWorship(z: { id: string; buildings: Building[]; door: {
   const have = new Map<string, number>();
   for (const b of bs) if (isW(b)) { const f = faith4(b); have.set(f, (have.get(f) ?? 0) + 1); }
   const o = (z as { origin?: { i: number; j: number } }).origin ?? { i: 0, j: 0 };
-  const nightlife = (x: B) => [[581, 451], [237, 501]].some(([gi, gj]) => Math.hypot(x.i0 - (gi - o.i), x.j0 - (gj - o.j)) < 30); // 소이 카우보이 · 나나 플라자 곁에는 세우지 않는다
+  const nightlife = (x: B) => !(z as { city?: string }).city && [[581, 451], [237, 501]].some(([gi, gj]) => Math.hypot(x.i0 - (gi - o.i), x.j0 - (gj - o.j)) < 30); // 소이 카우보이 · 나나 플라자 곁에는 세우지 않는다
   const cands = bs.filter((x) => !isW(x) && !nightlife(x) && !(x.pois ?? []).length && ['generic', 'office', 'shop'].includes(x.cat) && x.w >= 4 && x.d >= 4 && x.w <= 11 && x.d <= 11 && !(x as { landmark?: unknown }).landmark && !(x as { estate?: unknown }).estate)
     .sort((a, c) => Math.hypot(a.i0 - z.door.i, a.j0 - z.door.j) - Math.hypot(c.i0 - z.door.i, c.j0 - z.door.j));
   const used = new Set<B>();

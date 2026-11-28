@@ -21,7 +21,7 @@ const page = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 {
   const pub = page('./public/');
   const out: Record<string, string> = {};
-  for (const dir of ['sprites', 'sprites3x', 'zones']) {
+  for (const dir of ['sprites', 'sprites3x', 'zones', 'ui']) { // 57차: ui = 로딩 막대의 우주새
     let names: string[] = [];
     try { names = readdirSync(pub + dir); } catch { continue; }
     for (const n of names.sort()) {

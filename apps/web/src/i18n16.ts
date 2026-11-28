@@ -166,7 +166,7 @@ export const more16 = {
     offFinalGo: "내려가겠습니다",
     offSigh: "(긴 한숨) …어리석은 선택이야. 그래도 당신 것이니 막을 수는 없지. 문을 열겠네. 다음에 올라올 땐 이 길을 기억하게.",
     heavenFaint: "빛에 눈이 부셔 잠시 쓰러졌다. 다시 눈을 뜬다.",
-    zones: {"bkk-nana": "수쿰빗 · 나나", "bkk-soi8-17": "수쿰빗 · 소이 8–17", "bkk-asok": "수쿰빗 · 아속", "bkk-soi20-33": "수쿰빗 · 소이 20–33", "bkk-phromphong": "수쿰빗 · 프롬퐁", "bkk-sukhumvit-test": "수쿰빗 시험 구역", "seoul-gangnam": "서울 · 강남", "heaven-1": "1층 · 구름섬"},
+    zones: {"bkk-nana": "수쿰빗 · 나나", "bkk-soi8-17": "수쿰빗 · 소이 8–17", "bkk-asok": "수쿰빗 · 아속", "bkk-soi20-33": "수쿰빗 · 소이 20–33", "bkk-phromphong": "수쿰빗 · 프롬퐁", "bkk-sukhumvit-test": "수쿰빗 시험 구역", "seoul-seocho": "서울 · 서초", "seoul-gangnam": "서울 · 강남", "seoul-yeoksam": "서울 · 역삼", "seoul-renaissance": "서울 · 르네상스 사거리", "heaven-1": "1층 · 구름섬"},
     edgeEnd: "이 너머 거리는 아직 열리지 않았습니다.",
     edgeTo: "{dir} {name}",
     setFight: "싸움",
@@ -1468,7 +1468,7 @@ export const more16 = {
     teleSome: "지금 이 거리에 {n}명이 있다.",
     teleLooking: "구름을 헤치고 초점을 맞추는 중…",
     teleHint: "◀ ▶ 다른 거리 · 렌즈를 누르면 다음 사람",
-    teleZones: {"bkk-nana": "방콕 · 나나", "bkk-soi8-17": "방콕 · 수쿰빗 소이 8~17", "bkk-asok": "방콕 · 아속", "bkk-soi20-33": "방콕 · 수쿰빗 소이 20~33", "bkk-phromphong": "방콕 · 프롬퐁", "seoul-gangnam": "서울 · 강남"},
+    teleZones: {"bkk-nana": "방콕 · 나나", "bkk-soi8-17": "방콕 · 수쿰빗 소이 8~17", "bkk-asok": "방콕 · 아속", "bkk-soi20-33": "방콕 · 수쿰빗 소이 20~33", "bkk-phromphong": "방콕 · 프롬퐁", "seoul-seocho": "서울 · 서초", "seoul-gangnam": "서울 · 강남", "seoul-yeoksam": "서울 · 역삼", "seoul-renaissance": "서울 · 르네상스 사거리"},
     lifebookAsk: "생명책을 잠깐 볼 수 있을까요?",
     lifebookClerk: ["…안 되는 건데. 저 차 한 잔 타러 갔다 올게요. 아무것도 못 본 거예요.", "규정상 안 돼요. 그런데 제가 지금 잠깐 화장실을 가야 해서요.", "남의 쪽은 보는 게 아니에요. …오 분이면 돌아와요."],
     lifebookTitle: "생명책",
@@ -1607,6 +1607,9 @@ export const more16 = {
     phoneWrite: "문자 쓰기",
     phoneRings: {"ujusae": ["아, 받았네요. 별일은 아니고요. 콜라 들어왔어요. 차가운 걸로.", "맡겨 둔 물건이요, 앵무새가 자꾸 쪼아요. 언제 찾아가요?", "그냥 걸었어요. 오늘 손님이 하나도 없어서.", "혹시 지금 밖이에요? 비 와요. 우산은 가게에도 있어요."], "yuhwang": ["받았네요. 노전 남았어요? 연고가 들어왔어요.", "떨군 물건 몇 개 주워 뒀어요. 수수료는 그대로예요.", "이 층 바람이 이상해요. 오늘은 마을 근처에 있어요."], "goatking": ["나다. 길게 말 안 한다. 수수료 밀리지 마라.", "순찰 중이다. 네 이름이 장부에 또 올랐더군. 그게 다다.", "전화 걸지 말라고 했지. 이번엔 내가 건 거니까 괜찮다."], "yellowwing": ["어디예요? 날씨가 좋아서요. 그냥 걸었어요.", "성소 천사 만났어요? 이번에 오신 김에 한 번 가 보세요.", "새 물건이 들어왔어요. 보러 오지 않아도 괜찮아요. 그냥 알려 드린 거예요."], "noeul": ["…노을이다. 할 말은 없다. 다만 오늘은 남쪽으로 가지 마라.", "들리나. 됐다. 끊는다.", "칼은 닦아 두었나. 그거면 됐다."]},
     // 56차 끝
+    // 57차 (자동)
+    krStations: {"gangnam": ["강남역", "2호선 · 신분당선 — 지하 출입구가 사거리 네 모퉁이에"], "yeoksam": ["역삼역", "2호선 — 테헤란로 양쪽 보도의 유리 출입구"]},
+    // 57차 끝
   },
   th: {
     rankUpTitle: 'ระดับวิญญาณเพิ่มขึ้น',
@@ -1774,7 +1777,7 @@ export const more16 = {
     offFinalGo: "จะลงไป",
     offSigh: "(ถอนหายใจยาว) …เป็นทางเลือกที่โง่เขลา แต่มันเป็นของเจ้า ข้าห้ามไม่ได้ ข้าจะเปิดประตูให้ ครั้งหน้าที่ขึ้นมา จงจำทางนี้ไว้",
     heavenFaint: "แสงจ้าจนล้มลงชั่วครู่ แล้วลืมตาขึ้นอีกครั้ง",
-    zones: {"bkk-nana": "สุขุมวิท · นานา", "bkk-soi8-17": "สุขุมวิท · ซอย 8–17", "bkk-asok": "สุขุมวิท · อโศก", "bkk-soi20-33": "สุขุมวิท · ซอย 20–33", "bkk-phromphong": "สุขุมวิท · พร้อมพงษ์", "bkk-sukhumvit-test": "สุขุมวิท พื้นที่ทดสอบ", "seoul-gangnam": "โซล · กังนัม", "heaven-1": "ชั้น 1 · เกาะเมฆ"},
+    zones: {"bkk-nana": "สุขุมวิท · นานา", "bkk-soi8-17": "สุขุมวิท · ซอย 8–17", "bkk-asok": "สุขุมวิท · อโศก", "bkk-soi20-33": "สุขุมวิท · ซอย 20–33", "bkk-phromphong": "สุขุมวิท · พร้อมพงษ์", "bkk-sukhumvit-test": "สุขุมวิท พื้นที่ทดสอบ", "seoul-seocho": "โซล · ซอโช", "seoul-gangnam": "โซล · กังนัม", "seoul-yeoksam": "โซล · ยอกซัม", "seoul-renaissance": "โซล · แยกเรอเนซองส์", "heaven-1": "ชั้น 1 · เกาะเมฆ"},
     edgeEnd: "ถนนเลยจากนี้ไปยังไม่เปิด",
     edgeTo: "{dir} {name}",
     setFight: "การต่อสู้",
@@ -3076,7 +3079,7 @@ export const more16 = {
     teleSome: "ตอนนี้มี {n} คนบนถนนนี้",
     teleLooking: "กำลังปรับโฟกัสผ่านเมฆ…",
     teleHint: "◀ ▶ ถนนอื่น · แตะเลนส์เพื่อดูคนถัดไป",
-    teleZones: {"bkk-nana": "กรุงเทพ · นานา", "bkk-soi8-17": "กรุงเทพ · สุขุมวิท ซอย 8–17", "bkk-asok": "กรุงเทพ · อโศก", "bkk-soi20-33": "กรุงเทพ · สุขุมวิท ซอย 20–33", "bkk-phromphong": "กรุงเทพ · พร้อมพงษ์", "seoul-gangnam": "โซล · คังนัม"},
+    teleZones: {"bkk-nana": "กรุงเทพ · นานา", "bkk-soi8-17": "กรุงเทพ · สุขุมวิท ซอย 8–17", "bkk-asok": "กรุงเทพ · อโศก", "bkk-soi20-33": "กรุงเทพ · สุขุมวิท ซอย 20–33", "bkk-phromphong": "กรุงเทพ · พร้อมพงษ์", "seoul-seocho": "โซล · ซอโช", "seoul-gangnam": "โซล · คังนัม", "seoul-yeoksam": "โซล · ยอกซัม", "seoul-renaissance": "โซล · แยกเรอเนซองส์"},
     lifebookAsk: "ขอดูสมุดชีวิตสักครู่ได้ไหม",
     lifebookClerk: ["…ไม่ได้หรอกนะ ฉันไปชงชาแป๊บ คุณไม่ได้เห็นอะไรนะ", "ตามระเบียบไม่ได้ค่ะ แต่ตอนนี้ฉันต้องไปห้องน้ำพอดี", "หน้าของคนอื่นไม่ควรดู …ห้านาทีเดี๋ยวกลับ"],
     lifebookTitle: "สมุดชีวิต",
@@ -3215,6 +3218,9 @@ export const more16 = {
     phoneWrite: "เขียนข้อความ",
     phoneRings: {"ujusae": ["อ้าว รับแล้ว ไม่มีอะไรหรอก โค้กมาแล้ว แบบเย็น ๆ", "ของที่ฝากไว้น่ะ นกแก้วชอบจิกอยู่เรื่อย จะมารับเมื่อไหร่", "โทรเฉย ๆ วันนี้ไม่มีลูกค้าเลย", "ตอนนี้อยู่ข้างนอกเหรอ ฝนตกนะ ร่มที่ร้านก็มี"], "yuhwang": ["รับแล้วนี่ เหลือโอบอลไหม ขี้ผึ้งมาแล้ว", "เก็บของที่ทำตกไว้ให้หลายชิ้น ค่าธรรมเนียมเท่าเดิม", "ลมชั้นนี้แปลก ๆ วันนี้อยู่ใกล้หมู่บ้านไว้"], "goatking": ["ข้าเอง ไม่พูดยาว อย่าค้างค่าธรรมเนียม", "กำลังลาดตระเวน ชื่อเจ้าขึ้นบัญชีอีกแล้ว แค่นั้นแหละ", "บอกแล้วว่าอย่าโทรมา คราวนี้ข้าโทรเอง ไม่เป็นไร"], "yellowwing": ["อยู่ไหนคะ อากาศดีเลยโทรมาเฉย ๆ", "เจอทูตสวรรค์ที่วิหารหรือยัง มาคราวนี้ลองไปสักครั้งนะ", "ของใหม่มาแล้วค่ะ ไม่ต้องมาดูก็ได้ แค่บอกเฉย ๆ"], "noeul": ["…โนอึลเอง ไม่มีอะไรจะพูด แค่วันนี้อย่าไปทางใต้", "ได้ยินไหม พอแล้ว วางนะ", "เช็ดดาบไว้หรือยัง แค่นั้นพอ"]},
     // 56차 끝
+    // 57차 (자동)
+    krStations: {"gangnam": ["สถานีคังนัม", "สาย 2 · ชินบุนดัง — ทางลงใต้ดินทั้งสี่มุมแยก"], "yeoksam": ["สถานียอกซัม", "สาย 2 — ทางลงกระจกสองฝั่งถนนเตหะราน"]},
+    // 57차 끝
   },
   en: {
     rankUpTitle: 'SOUL RANK UP',
@@ -3382,7 +3388,7 @@ export const more16 = {
     offFinalGo: "I am going down",
     offSigh: "(A long sigh.) …A foolish choice. But it is yours, and I cannot forbid it. I will open the door. When you climb back up, remember the way.",
     heavenFaint: "The light was blinding and you fainted for a moment. You open your eyes again.",
-    zones: {"bkk-nana": "Sukhumvit · Nana", "bkk-soi8-17": "Sukhumvit · Soi 8–17", "bkk-asok": "Sukhumvit · Asok", "bkk-soi20-33": "Sukhumvit · Soi 20–33", "bkk-phromphong": "Sukhumvit · Phrom Phong", "bkk-sukhumvit-test": "Sukhumvit test zone", "seoul-gangnam": "Seoul · Gangnam", "heaven-1": "Floor 1 · Cloud Isle"},
+    zones: {"bkk-nana": "Sukhumvit · Nana", "bkk-soi8-17": "Sukhumvit · Soi 8–17", "bkk-asok": "Sukhumvit · Asok", "bkk-soi20-33": "Sukhumvit · Soi 20–33", "bkk-phromphong": "Sukhumvit · Phrom Phong", "bkk-sukhumvit-test": "Sukhumvit test zone", "seoul-seocho": "Seoul · Seocho", "seoul-gangnam": "Seoul · Gangnam", "seoul-yeoksam": "Seoul · Yeoksam", "seoul-renaissance": "Seoul · Renaissance Junction", "heaven-1": "Floor 1 · Cloud Isle"},
     edgeEnd: "The street beyond is not open yet.",
     edgeTo: "{dir} {name}",
     setFight: "Combat",
@@ -4684,7 +4690,7 @@ export const more16 = {
     teleSome: "{n} on this street right now.",
     teleLooking: "Focusing through the clouds…",
     teleHint: "◀ ▶ other streets · tap the lens for the next person",
-    teleZones: {"bkk-nana": "Bangkok · Nana", "bkk-soi8-17": "Bangkok · Sukhumvit Soi 8–17", "bkk-asok": "Bangkok · Asok", "bkk-soi20-33": "Bangkok · Sukhumvit Soi 20–33", "bkk-phromphong": "Bangkok · Phrom Phong", "seoul-gangnam": "Seoul · Gangnam"},
+    teleZones: {"bkk-nana": "Bangkok · Nana", "bkk-soi8-17": "Bangkok · Sukhumvit Soi 8–17", "bkk-asok": "Bangkok · Asok", "bkk-soi20-33": "Bangkok · Sukhumvit Soi 20–33", "bkk-phromphong": "Bangkok · Phrom Phong", "seoul-seocho": "Seoul · Seocho", "seoul-gangnam": "Seoul · Gangnam", "seoul-yeoksam": "Seoul · Yeoksam", "seoul-renaissance": "Seoul · Renaissance Junction"},
     lifebookAsk: "Could I glance at the Book of Life?",
     lifebookClerk: ["…That's not allowed. I'm going to make a cup of tea. You saw nothing.", "Regulations say no. But I happen to need the restroom right now.", "Other people's pages aren't for reading. …I'll be back in five minutes."],
     lifebookTitle: "The Book of Life",
@@ -4823,5 +4829,8 @@ export const more16 = {
     phoneWrite: "New message",
     phoneRings: {"ujusae": ["Oh, you picked up. Nothing much. The cola came in. Cold ones.", "Your things in the cage — the parrot keeps pecking at them. When are you coming?", "I just called. Not a single customer today.", "Are you outside? It is raining. There are umbrellas at the shop."], "yuhwang": ["You answered. Any obols left? The salve came in.", "I picked up a few things you dropped. Same fee.", "The wind on this floor is strange. Stay near the village today."], "goatking": ["It is me. I will be brief. Do not fall behind on the fees.", "On patrol. Your name went into the ledger again. That is all.", "I said not to call. This time I called, so it is fine."], "yellowwing": ["Where are you? The weather is lovely, so I just called.", "Have you met the sanctuary angel? Go once while you are here.", "New things came in. You do not have to come. I only wanted you to know."], "noeul": ["…It is Noeul. I have nothing to say. Only — do not go south today.", "Can you hear me. Good. Hanging up.", "Is your blade clean. That is enough."]},
     // 56차 끝
+    // 57차 (자동)
+    krStations: {"gangnam": ["Gangnam Station", "Line 2 · Shinbundang — underground entrances on all four corners"], "yeoksam": ["Yeoksam Station", "Line 2 — glass entrances on both sides of Teheran-ro"]},
+    // 57차 끝
   },
 };

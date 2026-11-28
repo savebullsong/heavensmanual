@@ -1,7 +1,7 @@
 // 관리자 페이지: 주요 인물 그림(대화창) · 게임 속 도트 그림 교체 — 두 메뉴로 나눔
 import './canvasfix.ts'; // 29차: 맨 먼저 — 2D 캔버스를 메모리 쪽에
 import './admin.css';
-import { PORTRAIT_SLOTS, SPRITE_SLOTS, DEFAULT_PORTRAITS, type PortraitSlot } from './portraits.ts';
+import { PORTRAIT_SLOTS, SPRITE_SLOTS, DEFAULT_PORTRAITS, LOAD_SLOTS, LOAD_SIZE, type PortraitSlot } from './portraits.ts';
 import { charSet, charSet3, frameOf, artDensity, MISS_HWANG, HWANGHON, BESK_LOOK, TALUS_LOOK, MASKGIRL_LOOK, yunaeLook, PX, hellVendorLook, VENDOR_WEAPON, type DotVendor } from './sprites.ts';
 import { BULDA_LOOK } from './border.ts';
 import { drawCosmicBird, drawCosmicBirdHeaven } from './ujusae.ts';
@@ -65,9 +65,18 @@ const NAMES: Record<PortraitSlot, { name: string; where: string }> = {
   'bld-hell-3': { name: '유황새 · 지옥 3층', where: '피의 시장 마을 (금 간 벽·봉랍·붉은 등롱) · 바닥 2×2칸' },
   'bld-hell-4': { name: '유황새 · 지옥 4층', where: '비명의 용광로 마을 (그을음·쇳물빛 실금·쇠사슬·찌꺼기 더미) · 바닥 2×2칸' },
   'bld-hell-5': { name: '유황새 · 지옥 5층', where: '가면의 도시 마을 (분칠한 흰 벽·벽에 걸린 가면·흰 종이 등불) · 바닥 2×2칸' },
+  'load-w1': { name: '가로 그림 1', where: 'PC · 태블릿 · 가로로 든 휴대폰 — 꼭 1920×1080 px' },
+  'load-w2': { name: '가로 그림 2', where: 'PC · 태블릿 · 가로로 든 휴대폰 — 꼭 1920×1080 px' },
+  'load-w3': { name: '가로 그림 3', where: 'PC · 태블릿 · 가로로 든 휴대폰 — 꼭 1920×1080 px' },
+  'load-w4': { name: '가로 그림 4', where: 'PC · 태블릿 · 가로로 든 휴대폰 — 꼭 1920×1080 px' },
+  'load-t1': { name: '세로 그림 1', where: '세로로 든 휴대폰 — 꼭 1080×1920 px' },
+  'load-t2': { name: '세로 그림 2', where: '세로로 든 휴대폰 — 꼭 1080×1920 px' },
+  'load-t3': { name: '세로 그림 3', where: '세로로 든 휴대폰 — 꼭 1080×1920 px' },
+  'load-t4': { name: '세로 그림 4', where: '세로로 든 휴대폰 — 꼭 1080×1920 px' },
 };
+const isLoad = (s: PortraitSlot) => (LOAD_SLOTS as readonly string[]).includes(s);
 
-type Tab = 'portraits' | 'sprites' | 'chars' | 'lines' | 'letters' | 'drops';
+type Tab = 'portraits' | 'sprites' | 'loading' | 'chars' | 'lines' | 'letters' | 'drops';
 const isSprite = (s: PortraitSlot) => (SPRITE_SLOTS as readonly string[]).includes(s);
 
 /** 도트 칸의 지금 기본 그림 (게임이 구운 그림 그대로) */
@@ -178,18 +187,20 @@ async function loadOverrides() {
   }
 }
 
-async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : 'portraits') {
+async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : location.hash === '#loading' ? 'loading' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : 'portraits') {
   await loadOverrides();
   root.innerHTML = '';
   const head = h('header');
   const tabs = h('nav', 'tabs');
-  for (const [k, label] of [['portraits', '인물 그림 (대화창)'], ['sprites', '도트 그림 (게임 속)'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지'], ['drops', '드랍 · 금리']] as [Tab, string][]) {
+  for (const [k, label] of [['portraits', '인물 그림 (대화창)'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지'], ['drops', '드랍 · 금리']] as [Tab, string][]) {
     const b = h('button', k === tab ? 'tab on' : 'tab', label);
     b.onclick = () => { history.replaceState(null, '', `#${k}`); showSlots(k); };
     tabs.append(b);
   }
   head.append(h('h1', '', "Heaven's Manual 관리자"), tabs,
-    h('p', 'sub', tab === 'drops'
+    h('p', 'sub', tab === 'loading'
+      ? '거리 구역을 옮길 때(수쿰빗 · 강남) 잠깐 덮는 그림입니다. 올린 그림 가운데 한 장이 무작위로 나오고, 그 위에 온도계처럼 차오르는 막대와 그 끝을 나는 우주새는 늘 같습니다. 가로 그림은 꼭 1920×1080, 세로 그림은 꼭 1080×1920 px (크기가 다르면 받지 않습니다). 세로 그림이 없으면 휴대폰에서도 가로 그림을 화면에 맞춰 가운데를 보여 줍니다. 아래쪽 5분의 1은 막대가 덮으니 중요한 것은 위쪽에 두세요.'
+      : tab === 'drops'
       ? '지옥 층마다 물건 · 템브라 파편이 떨어질 확률, 괴물마다 떨어뜨리는 노전, 보상 물건(무게가 클수록 자주)을 고칩니다. 비워 두면 기본값. 저장하면 10분 안에 모든 접속자에게 적용됩니다. 아래에서 현실 은행 금리도 한 달에 한 번 바꿉니다.'
       : tab === 'letters'
       ? '현실·천국의 종교시설과 지옥 속죄의 회당에서 영혼들이 쓴 편지입니다. 답을 적으면 그 사람의 \'보낸 편지\' 아래에 조용히 보일 뿐, 게임은 답이 온다고 알리지 않습니다. 참고용으로 읽고 지워도 됩니다.'
@@ -208,8 +219,10 @@ async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : l
   if (tab === 'letters') { root.appendChild(adminLetters()); return; }
   if (tab === 'drops') { root.appendChild(adminDrops()); return; }
   if (tab === 'lines') { root.appendChild(linesCard()); return; }
-  const grid = h('div', tab === 'sprites' ? 'grid dots' : 'grid');
+  const grid = h('div', tab === 'sprites' ? 'grid dots' : tab === 'loading' ? 'grid loads' : 'grid');
   for (const slot of PORTRAIT_SLOTS) {
+    if (tab === 'loading') { if (isLoad(slot)) grid.appendChild(slotCard(slot, slot.startsWith('load-w') ? LOAD_SIZE.w : LOAD_SIZE.t)); continue; }
+    if (isLoad(slot)) continue;
     if (isSprite(slot) !== (tab === 'sprites')) continue;
     grid.appendChild(isSprite(slot) ? dotCard(slot) : slotCard(slot));
   }
@@ -634,14 +647,14 @@ function dotCard(slot: PortraitSlot) {
   return card;
 }
 
-function slotCard(slot: PortraitSlot) {
-  const card = h('section', 'card');
+function slotCard(slot: PortraitSlot, need?: readonly [number, number]) {
+  const card = h('section', need ? 'card load' : 'card');
   const info = NAMES[slot];
   card.append(h('h2', '', info.name), h('p', 'where', info.where));
-  const frame = h('div', 'frame');
+  const frame = h('div', need ? `frame ${need[0] > need[1] ? 'wide' : 'tall'}` : 'frame');
   const img = h('img');
   img.alt = info.name;
-  const empty = h('div', 'empty', '그림 없음\n대화창에 이름만 나옵니다');
+  const empty = h('div', 'empty', need ? `그림 없음\n${need[0]}×${need[1]}` : '그림 없음\n대화창에 이름만 나옵니다');
   frame.append(img, empty);
   const status = h('p', 'status');
   const actions = h('div', 'actions');
@@ -650,7 +663,7 @@ function slotCard(slot: PortraitSlot) {
   file.accept = 'image/*';
   file.hidden = true;
   const pick = h('button', 'primary', '그림 바꾸기');
-  const reset = h('button', '', '기본 그림으로');
+  const reset = h('button', '', need ? '지우기' : '기본 그림으로');
   const save = h('button', 'primary', '저장');
   const cancel = h('button', '', '취소');
   card.append(frame, status, actions, file);
@@ -671,9 +684,14 @@ function slotCard(slot: PortraitSlot) {
     const f = file.files?.[0];
     file.value = '';
     if (!f) return;
-    status.textContent = '그림을 줄이는 중…';
+    status.textContent = need ? '크기를 확인하는 중…' : '그림을 줄이는 중…';
     try {
-      pending = await shrink(f);
+      if (need) {
+        // 57차 로딩 그림: 정해진 크기 그대로 (줄이지 않고 webp로만)
+        const bmp = await createImageBitmap(f);
+        if (bmp.width !== need[0] || bmp.height !== need[1]) { status.textContent = `크기가 ${bmp.width}×${bmp.height}입니다. 꼭 ${need[0]}×${need[1]} px로 올려 주세요.`; return; }
+        pending = await encodeAs(bmp);
+      } else pending = await shrink(f);
     } catch {
       status.textContent = '이 파일은 열 수 없습니다.';
       return;
@@ -705,7 +723,7 @@ function slotCard(slot: PortraitSlot) {
     save.disabled = false;
   };
   reset.onclick = async () => {
-    if (!confirm(`${info.name}의 그림을 기본 그림으로 되돌릴까요?`)) return;
+    if (!confirm(need ? `${info.name}을 지울까요?` : `${info.name}의 그림을 기본 그림으로 되돌릴까요?`)) return;
     status.textContent = '되돌리는 중…';
     try {
       const r = await api('DELETE', `?slot=${slot}`);
@@ -722,6 +740,18 @@ function slotCard(slot: PortraitSlot) {
   return card;
 }
 
+/** 57차: 크기를 그대로 두고 webp로 (안 되는 브라우저는 jpeg) */
+async function encodeAs(bmp: ImageBitmap): Promise<Blob> {
+  const c = document.createElement('canvas');
+  c.width = bmp.width; c.height = bmp.height;
+  c.getContext('2d')!.drawImage(bmp, 0, 0);
+  const as = (type: string, q: number) => new Promise<Blob | null>((res) => c.toBlob(res, type, q));
+  const webp = await as('image/webp', 0.86);
+  if (webp && webp.type === 'image/webp' && webp.size < 3.8 * 1024 * 1024) return webp;
+  const jpg = await as('image/jpeg', 0.85);
+  if (!jpg) throw new Error('encode');
+  return jpg;
+}
 /** 올리기 전에 긴 쪽 1712px 이하로 줄이고 webp로 바꾼다 (안 되는 브라우저는 jpeg) */
 async function shrink(f: File): Promise<Blob> {
   const bmp = await createImageBitmap(f);

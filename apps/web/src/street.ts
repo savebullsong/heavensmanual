@@ -69,6 +69,8 @@ export const SIGN_COLORS: Record<string, string> = {
   worship: '#b8862f', school: '#8f6a2f', hotel: '#5a4a7a', laundry: '#5a5fae', shop: '#a0582f', office: '#55606e', condo: '#55606e',
 };
 const AWNINGS = ['#2f7a4a', '#2c5a8c', '#a33a2c', '#c08a2a', '#6a3a7a'];
+// 57차 강남 외벽: 밝은 화강석 · 흰 패널 · 회색 금속 · 짙은 석재 · 베이지 석재 (붉은 벽돌 대신)
+const KR_WALLS = ['#d9d5cc', '#c7c2b8', '#e6e3dc', '#aaa59c', '#8d939a', '#6f757c', '#cfc6b4', '#b9b4ab', '#dcd6ca', '#9aa0a6'];
 
 // ───────────────────────── 건물 ─────────────────────────
 type Face = 'L' | 'R';
@@ -81,7 +83,9 @@ const TOWER = new Set(['office', 'mall', 'department_store', 'coworking_space', 
 export function upperFloors(b: Building) {
   if (b.cat === 'ujusae') return 1;
   const lv = Math.max(1, Math.round((b.h - 16) / 15));
-  return Math.max(0, Math.min(8, lv - 1));
+  // 57차: 강남 빌딩(사무·주거·호텔)은 테헤란로처럼 높게 (방콕은 여덟 층까지)
+  const cap = b.kr && (b.cat === 'office' || b.cat === 'condo' || b.cat === 'hotel' || TOWER.has(kindOf(b))) ? 16 : 8;
+  return Math.max(0, Math.min(cap, lv - 1));
 }
 export function buildingTop(b: Building, low = false) {
   return GPX + (low ? 0 : upperFloors(b)) * UPX + PPX;
@@ -90,6 +94,12 @@ export function buildingTop(b: Building, low = false) {
 function groundKind(b: Building, face: Face, k: number, n: number, onSign: boolean, r: () => number): string {
   if (b.cat === 'ujusae') return onSign && k === Math.floor(n / 2) ? 'wooddoor' : 'wood';
   const kd = kindOf(b);
+  if (b.kr) {
+    // 57차 강남: 줄무늬 차양(파라솔처럼 보이던 것)과 셔터 없이 — 간판 면은 통유리 가게 · 로비, 옆면은 유리와 석재 벽
+    if (onSign) return LOBBY.has(kd) || b.cat === 'office' || b.cat === 'condo' || b.cat === 'hotel' ? (k % 4 === 1 || k % 4 === 2 ? 'lobby' : 'glass') : 'glass';
+    if (b.cat === 'office' || TOWER.has(kd)) return 'glass';
+    return r() < 0.4 ? 'glass' : 'wall';
+  }
   if (onSign && LOBBY.has(kd)) return k % 4 === 1 || k % 4 === 2 ? 'lobby' : 'glass';
   // 줄무늬 차양은 간판 면 가운데 한 칸에만 (모든 칸에 차양을 달면 거리가 차양 숲이 된다)
   const awnBay = k === Math.floor((n - 1) / 2);
@@ -104,6 +114,13 @@ function groundKind(b: Building, face: Face, k: number, n: number, onSign: boole
 }
 function upperKind(b: Building, k: number, f: number, colRand: number): string {
   if (b.cat === 'office' || TOWER.has(kindOf(b))) return 'curtain';
+  if (b.kr) {
+    // 57차 강남: 쇠창살 창 없이 — 커튼월 유리 건물이 많고, 나머지는 반듯한 창 (실외기는 드물게)
+    const bh = (hash(b.i0, b.j0) % 100) / 100;
+    if (b.cat === 'condo' || b.cat === 'hotel') return colRand < 0.7 ? 'plain' : 'balcony';
+    if (bh < 0.38) return 'curtain';
+    return colRand < 0.1 ? 'wall' : colRand < 0.18 ? 'ac' : 'plain';
+  }
   if (b.cat === 'condo') return colRand < 0.55 ? 'balcony' : colRand < 0.8 ? 'plain' : 'ac';
   if (b.cat === 'hotel') return colRand < 0.6 ? 'plain' : 'ac';
   if (b.cat === 'ujusae') return 'plain';
@@ -136,11 +153,11 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
   const D = img.data;
   const P = (x: number, y: number, z: number): [number, number] => [Math.round((x - y) * (TW / 2) - minX), Math.round((x + y) * (TH / 2) - topY - z)];
   // 건물 색
-  const wall = b.cat === 'ujusae' ? '#4a3527' : kindOf(b) === 'place_of_worship' || b.cat === 'worship' ? '#efe9dc' : b.color;
+  const wall = b.cat === 'ujusae' ? '#4a3527' : kindOf(b) === 'place_of_worship' || b.cat === 'worship' ? '#efe9dc' : b.kr && !b.forest ? KR_WALLS[hash(i0 * 3 + 1, j0 * 5 + 2) % KR_WALLS.length] : b.color;
   const trim = b.cat === 'office' ? '#9aa6b2' : b.cat === 'ujusae' ? '#2e2018' : mix(wall, '#f2efe6', 0.45);
   const signCol = signColor(kd);
   const awn = signCol ? mix(signCol, '#000000', 0.05) : AWNINGS[hash(i0, j0) % AWNINGS.length];
-  const glass = b.cat === 'office' || TOWER.has(kd) ? '#4e7a86' : '#4a6070';
+  const glass = b.cat === 'office' || TOWER.has(kd) ? (b.kr ? ['#4e7a86', '#3e5e74', '#5a7c8e', '#46566a'][hash(j0, i0) % 4] : '#4e7a86') : b.kr ? '#4e6a7e' : '#4a6070';
   const base = ['#000000', wall, trim, glass, '#c9ccce', '#3b3f44', '#231c17', night ? '#ffe0a0' : '#8a6a48', '#8d98a3', awn, '#ece6d6', '#e4e0d6', '#6b4429', '#8f8a80', '#4a7a3a', ['#c06050', '#c9a24a', '#7aa0c0'][hash(j0, i0) % 3]];
   const pal = base.map((h, k) => (k === 7 && night ? glow(h) : ramp(h)));
   const lit = glow('#f2d58a'), darkGlass = ramp('#1c2430');
@@ -196,7 +213,7 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
   if (b.cat !== 'ujusae' && !temple && w >= 2 && d >= 2) {
     const items: [string, number, number][] = [];
     if (b.cat === 'office' || nU >= 6) items.push(['stair-0', i0 + Math.max(1, w * 0.35), j0 + Math.max(1, d * 0.4)]);
-    if (b.cat !== 'office') items.push(['tank-0', i0 + 0.8 + r() * (w - 1.6), j0 + 0.8 + r() * Math.max(0.1, d * 0.4)]);
+    if (b.cat !== 'office' && !b.kr) items.push(['tank-0', i0 + 0.8 + r() * (w - 1.6), j0 + 0.8 + r() * Math.max(0.1, d * 0.4)]); // 57차: 강남 옥상엔 파란 물탱크가 없다
     for (let n = 0; n < Math.min(3, Math.floor((w * d) / 12)); n++) items.push(['acbox-0', i0 + 0.6 + r() * (w - 1.2), j0 + 0.6 + r() * (d - 1.2)]);
     items.sort((a, c2) => a[1] + a[2] - (c2[1] + c2[2]));
     for (const [key, x, y] of items) {

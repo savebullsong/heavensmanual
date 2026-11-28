@@ -125,7 +125,7 @@ function loadBuildingArt() {
   return bldArtLoad;
 }
 import { streetProp, type PropPic } from './propgfx.ts';
-import { decorOf } from './decor.ts';
+import { decorOf, SEOUL_STATIONS } from './decor.ts';
 import { canEnter, drawRoom, drawFurn, clerkLook, grandpaLook, roomKind as roomKindOf, plaqueArt, doorPlaqueArt, deptName, HPAL } from './interior.ts';
 import { carHit, isDanger, DANGER_SPEED, critChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, statDamage, maxHp as maxHpFor, newStats, type DeedKey, type Stats } from '../../../packages/shared/src/rules.ts';
 
@@ -833,7 +833,7 @@ export class WorldScene {
     // 32차: 지도 밖(갈 수 없는 곳)도 화면 끝까지 — 거울에 비친 땅·건물 (방 안·천국 구름 위는 그대로)
     zone.beyond = undefined;
     if (!zone.interior && this.realm !== 'heaven') {
-      const { beyond, ghosts } = beyondOf(zone, zone.city === 'seoul' ? 2 : 0);
+      const { beyond, ghosts } = beyondOf(zone, zone.city === 'seoul' && !zone.edges ? 2 : 0);
       zone.beyond = beyond;
       this.ghostB = ghosts;
       ghosts.forEach((b, n) => {
@@ -971,14 +971,25 @@ export class WorldScene {
         this.glows.push({ s: glow, i: p.i, j: p.j });
       }
     }
-    this.placeDeck();
-    if (!this.zone.interior) this.placeLandmarks();
+    if (this.zone.city !== 'seoul') this.placeDeck(); // 57차: 서울 2호선은 땅 밑 — 고가 상판 없음
+    if (!this.zone.interior) { if (this.zone.city === 'seoul') this.placeSeoulLandmarks(); else this.placeLandmarks(); }
   }
 
   /** 21차: 소이 번호 간판 · BTS 역사 · 구역 명소 (전체 지도 좌표 → 이 구역) */
   private landmarkSpots: { i: number; j: number; r: number; name: string; sub: string; t: number }[] = [];
   private stations: { parts: Sprite[]; i0: number; i1: number; j0: number; j1: number }[] = [];
   private underStation = -1;
+  /** 57차: 강남 — 2호선 역 이름 (유리 출입구는 decor가 큰길 보도에 놓는다). 방콕의 소이 간판·BTS 역사·명소는 서울에 두지 않는다 */
+  private placeSeoulLandmarks() {
+    const z = this.zone, o = z.origin ?? { i: 0, j: 0 }, C = z.edges?.c ?? Math.floor(z.H / 2);
+    const L = t();
+    for (const st of SEOUL_STATIONS) {
+      const ci = st.gi - o.i;
+      if (ci < 0 || ci >= z.W) continue;
+      const nm = L.krStations[st.key];
+      this.landmarkSpots.push({ i: ci, j: C, r: 18, name: nm[0], sub: nm[1], t: 0 });
+    }
+  }
   private placeLandmarks() {
     const z = this.zone;
     const o = z.origin ?? { i: 0, j: 0 };

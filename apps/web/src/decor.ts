@@ -28,10 +28,21 @@ export function decorOf(z: Zone): Decor {
     taken.add(j * z.W + i);
     return true;
   };
+  const seoul = z.city === 'seoul';
+  if (seoul) seoulStreet(z, put, taken);
   // 1) 전봇대: 차도에 붙은 보도를 따라 드문드문
   const poles: [number, number][] = [];
   for (let j = 1; j < z.H - 1; j++)
     for (let i = 1; i < z.W - 1; i++) {
+      if (seoul) {
+        // 57차: 강남 큰길은 전선이 땅 밑 — 전봇대는 뒷골목(소이)에만, 건물 벽에 붙여서
+        if (tileAt(z, i, j) !== 'soi' || h01(i, j, 1) > 0.06) continue;
+        const byWall = tileAt(z, i + 1, j) === 'block' || tileAt(z, i - 1, j) === 'block' || tileAt(z, i, j + 1) === 'block' || tileAt(z, i, j - 1) === 'block';
+        if (!byWall) continue;
+        if (poles.some(([a, b]) => Math.abs(a - i) + Math.abs(b - j) < 9)) continue;
+        if (put(i, j, 'pole', 0, 0)) poles.push([i, j]);
+        continue;
+      }
       if (tileAt(z, i, j) !== 'walk') continue;
       const byRoad = tileAt(z, i + 1, j) === 'road' || tileAt(z, i - 1, j) === 'road' || tileAt(z, i, j + 1) === 'road' || tileAt(z, i, j - 1) === 'road';
       if (!byRoad || h01(i, j, 1) > 0.11) continue;
@@ -68,6 +79,7 @@ export function decorOf(z: Zone): Decor {
     // 산프라품: 건물 모서리 앞 (태국 건물 대부분이 하나씩 둔다 — 여기서는 열에 하나)
     if (r1 < 0.12 && z.city !== 'seoul') put(fi + (si ? 0 : 0), fj, 'spirit', 0, 1) || put(fi + si * (len - 1), fj + sj * (len - 1), 'spirit', 0, 1);
     if (!shop) return;
+    if (seoul) { if (r3 < 0.22) put(fi + si * Math.max(0, len - 1) + (sj ? 1 : 0), fj + sj * Math.max(0, len - 1) + (si ? 1 : 0), 'kplanter', 0, 1); return; } // 57차: 강남 가게 앞은 화강석 화단만 (오토바이·플라스틱 의자 없이)
     // 오토바이: 가게 앞에 1~3대
     if (r2 < 0.35) {
       const n = 1 + Math.floor(r3 * 3);
@@ -92,7 +104,7 @@ export function decorOf(z: Zone): Decor {
   // 52차 후속: 차도에 붙은 보도에만 (장사꾼은 손님이 지나가는 길가에 선다) · 수레는 길과 나란히 · 서로 여덟 칸 넘게 떨어진다
   //   천국은 여기서 놓지 않는다 — 장사꾼 없이 들판 길에 덩그러니 서 있었다. 천사가 끄는 수레는 heavenworld에서 자리를 정해 둔다
   const carts: [number, number][] = [];
-  if (!z.heavenGen) for (let j = 1; j < z.H - 1; j++)
+  if (!z.heavenGen && !seoul) for (let j = 1; j < z.H - 1; j++) // 57차: 강남엔 노점 수레 없이
     for (let i = 1; i < z.W - 1; i++) {
       if (tileAt(z, i, j) !== 'walk' || h01(i, j, 5) > 0.05) continue;
       const roadI = tileAt(z, i + 1, j) === 'road' || tileAt(z, i - 1, j) === 'road', roadJ = tileAt(z, i, j + 1) === 'road' || tileAt(z, i, j - 1) === 'road';
@@ -103,10 +115,62 @@ export function decorOf(z: Zone): Decor {
   // 4) 쓰레기통: 보도 드문드문
   for (let j = 1; j < z.H - 1; j++)
     for (let i = 1; i < z.W - 1; i++) {
-      if (tileAt(z, i, j) !== 'walk' || h01(i, j, 3) > 0.012) continue;
+      if (tileAt(z, i, j) !== 'walk' || h01(i, j, 3) > (seoul ? 0.003 : 0.012)) continue;
       put(i, j, 'bin', 0, 2);
     }
   const d = { props, wires };
   made.set(z, d);
   return d;
+}
+
+// ───────────────────────── 57차: 강남 거리 (테헤란로 사진 기준) ─────────────────────────
+// 2호선 역: 서울 원본 지도를 돌린 좌표의 열 (teheran.mjs) — 역 둘레 큰길 보도에 유리 출입구 넷
+export const SEOUL_STATIONS: { gi: number; key: 'gangnam' | 'yeoksam'; exits: number[] }[] = [
+  { gi: 379, key: 'gangnam', exits: [11, 10, 2, 3] },
+  { gi: 695, key: 'yeoksam', exits: [7, 8, 3, 4] },
+];
+function seoulStreet(z: Zone, put: (i: number, j: number, kind: Prop['kind'], o?: number, gap?: number) => boolean, taken: Set<number>) {
+  const T = (i: number, j: number) => tileAt(z, i, j);
+  const isRoad = (i: number, j: number) => { const t = T(i, j); return t === 'road' || t === 'cross' || t === 'median'; };
+  const block = (i: number, j: number) => { if (i >= 0 && j >= 0 && i < z.W && j < z.H) { z.blocked[j * z.W + i] = 1; taken.add(j * z.W + i); } };
+  const nearCross = (i: number, j: number, r: number) => { for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (T(i + a, j + b) === 'cross') return true; return false; };
+  // 1) 지하철 출입구 (역 열에서 ±15칸, 대로 양쪽 보도 — 연석에서 두 칸 안쪽)
+  const o = z.origin ?? { i: 0, j: 0 }, C = z.edges?.c;
+  if (C !== undefined) for (const st of SEOUL_STATIONS) {
+    const ci = st.gi - o.i;
+    if (ci < -20 || ci > z.W + 20) continue;
+    let n = 0;
+    for (const side of [-1, 1]) for (const off of [-15, 14]) {
+      const i = ci + off;
+      if (i < 2 || i >= z.W - 3) { n++; continue; }
+      let j = C;
+      while (isRoad(i, j) && Math.abs(j - C) < 30) j += side;
+      const r = j + side * 2; // 연석 다음 줄은 가로수 자리
+      const ok = [0, 1].every((di) => [0, side].every((dj) => T(i + di, r + dj) === 'walk'));
+      if (ok && put(i, r, 'kmetro', st.exits[n], 0)) { block(i - 1, r); block(i + 1, r); } // o = 출구 번호
+      n++;
+    }
+  }
+  // 2) 큰길 연석: 은행나무 (5칸마다) · 가로등 (10칸마다) · 버스 쉼터 (70칸마다) · 건널목 앞 볼라드
+  for (let j = 1; j < z.H - 1; j++) for (let i = 1; i < z.W - 1; i++) {
+    if (T(i, j) !== 'walk') continue;
+    const rj = isRoad(i, j + 1) ? 1 : isRoad(i, j - 1) ? -1 : 0;
+    const ri = rj ? 0 : isRoad(i + 1, j) ? 1 : isRoad(i - 1, j) ? -1 : 0;
+    if (!rj && !ri) continue;
+    const run = rj ? i : j; // 연석을 따라가는 좌표
+    if (nearCross(i, j, 1)) { if (run % 3 === 0 && !nearCross(i, j, 0)) put(i, j, 'kbollard', rj ? 0 : 1, 0); continue; }
+    if (rj && run % 70 === 33 && [-1, 0, 1].every((d) => T(i + d, j) === 'walk' && isRoad(i + d, j + rj)) && !nearCross(i, j, 3)) {
+      if (put(i, j, 'kbusstop', rj > 0 ? 0 : 1, 1)) { block(i - 1, j); block(i + 1, j); continue; }
+    }
+    if (run % 5 === 0 && !nearCross(i, j, 2)) { put(i, j, 'ktree', 0, 2); continue; } // 둘레 두 칸 안에 다른 나무가 없을 때만 (사거리 섬에 몰리지 않게)
+    if (run % 10 === 7 && !nearCross(i, j, 2)) put(i, j, 'klamp', rj ? (rj > 0 ? 0 : 1) : ri > 0 ? 2 : 3, 0);
+  }
+  // 3) 빌딩 앞 공개공지: 화강석 화단 · 돌 벤치 (드문드문)
+  for (let j = 1; j < z.H - 1; j++) for (let i = 1; i < z.W - 1; i++) {
+    if (T(i, j) !== 'walk') continue;
+    if (isRoad(i + 1, j) || isRoad(i - 1, j) || isRoad(i, j + 1) || isRoad(i, j - 1)) continue;
+    const r = h01(i, j, 21);
+    if (r < 0.014) put(i, j, 'kplanter', 0, 2);
+    else if (r < 0.022) put(i, j, 'kbench', isRoad(i, j + 2) || isRoad(i, j - 2) ? 0 : 1, 2);
+  }
 }

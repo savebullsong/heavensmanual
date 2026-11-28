@@ -74,3 +74,9 @@ header button { grid-column: 2; grid-row: 1; }
 .card.drops input, .card.drops select { background: #120d09; color: #eadfc8; border: 1px solid #4a3424; border-radius: 5px; padding: 4px 6px; font-size: 12px; }
 .card.drops input::placeholder { color: #7d6d55; }
 .drop-table td:nth-child(3), .drop-table td:nth-child(4) { width: 96px; }
+
+/* 57차 로딩 그림 */
+.grid.loads { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.frame.wide { aspect-ratio: 16 / 9; }
+.frame.tall { aspect-ratio: 9 / 16; max-height: 420px; margin-left: auto; margin-right: auto; }
+.frame.wide img, .frame.tall img { object-position: center; }
