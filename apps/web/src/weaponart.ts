@@ -333,7 +333,7 @@ const ROT: Record<string, Draw> = {
     line(g, [[-10, 8], [-4, 8]], 1.6, '#2a2224'); // 방아쇠
   },
   bow: (g, st, it) => {
-    const bamboo = it.key === 'trainbow', wood = bamboo ? '#c8aa62' : st.hell ? (it.key === 'hbonebow' ? '#d8ccb0' : '#4a2a22') : '#8a5a30'; // 59차: 연습용 대나무 활
+    const bamboo = it.key === 'trainbow', wood = bamboo ? '#c8aa62' : st.hell ? (it.key === 'hbonebow' ? '#d8ccb0' : '#4a2a22') : '#8a5a30'; // 59차: 대나무 활
     g.beginPath(); g.moveTo(-58, 6); g.quadraticCurveTo(-30, -22, 0, -14); g.quadraticCurveTo(30, -22, 58, 6); g.strokeStyle = shade(wood, -0.45); g.lineWidth = 5.6; g.stroke(); g.strokeStyle = wood; g.lineWidth = 3.8; g.stroke(); g.strokeStyle = shade(wood, 0.45); g.lineWidth = 1; g.stroke();
     line(g, [[-58, 6], [58, 6]], 0.9, '#efe8d6');
     g.beginPath(); g.roundRect(-6, -17, 12, 6, 2); g.fillStyle = st.hell ? '#2a1c1a' : '#3a2418'; g.fill();
