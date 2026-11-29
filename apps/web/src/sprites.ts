@@ -171,14 +171,15 @@ export const STABBERS = new Set(['dagger', 'knife', 'rapier']);
  *  앞 방향과 크게 다르지 않으면 그대로 둬서 지그재그 길에서 몸이 떨리지 않게 한다 */
 const D8: Dir[] = ['se', 's', 'sw', 'w', 'nw', 'n', 'ne', 'e'];
 const D4: Dir[] = ['se', 'sw', 'nw', 'ne'];
-export function dirFromTile(di: number, dj: number, prev: Dir, eight = true): Dir {
+/** hold: 경계를 이만큼(라디안) 넘어야 방향을 바꾼다 — 걸을 때 깜빡임 막기. 60차 후속: 싸울 때는 거의 0 (대각선 아래 상대를 남쪽을 보고 치던 것) */
+export function dirFromTile(di: number, dj: number, prev: Dir, eight = true, hold = 0.14): Dir {
   if (Math.abs(di) < 1e-3 && Math.abs(dj) < 1e-3) return prev;
   const a = Math.atan2(dj, di);
   const list = eight ? D8 : D4, step = (Math.PI * 2) / list.length;
   const pi = list.indexOf(prev);
   if (pi >= 0) {
     const d = Math.abs(((a - pi * step) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
-    if (d < step / 2 + 0.14) return prev;
+    if (d < step / 2 + hold) return prev;
   }
   return list[((Math.round(a / step) % list.length) + list.length) % list.length];
 }

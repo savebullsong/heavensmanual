@@ -2678,7 +2678,7 @@ export class WorldScene {
     let tg: Walker | null = null, bd = 5;
     for (const o of this.walkers) if (o.kind === 'passer' && !o.tail && o.down <= 0) { const d = Math.hypot(o.x - w.x, o.y - w.y); if (d < bd) { bd = d; tg = o; } }
     if (!tg) return;
-    w.dir = dirFromTile(tg.x - w.x, tg.y - w.y, w.dir);
+    w.dir = dirFromTile(tg.x - w.x, tg.y - w.y, w.dir, true, 0.03);
     this.startAttack(w, tg, rand(4, 9));
     this.bubble(w, L.preachHit[Math.floor(Math.random() * L.preachHit.length)]);
     const victim = tg;
@@ -5950,7 +5950,7 @@ export class WorldScene {
       if (d < bd) { bd = d; best = m; }
     }
     if (best) {
-      w.dir = dirFromTile(best.x - w.x, best.y - w.y, w.dir, !!w.cs?.eight);
+      w.dir = dirFromTile(best.x - w.x, best.y - w.y, w.dir, !!w.cs?.eight, 0.03);
       if (w.shotT <= 0 && (!w.act || w.act.anim !== 'shoot')) {
         w.shotT = 1.5;
         const tg = best;
@@ -8501,7 +8501,7 @@ export class WorldScene {
     const p = this.player, L = t();
     this.cancelActs(); p.path = []; p.target = null;
     if (target && target !== p) {
-      p.dir = dirFromTile(target.x - p.x, target.y - p.y, p.dir);
+      p.dir = dirFromTile(target.x - p.x, target.y - p.y, p.dir, true, 0.03);
       p.act = { anim: p.cs?.attack ?? 'punch', t: 0 }; sfx.swing(this.kindOf(p), this.spotOf(p));
       await this.after(260);
       target.hurtT = 0.25; sfx.impact(this.kindOf(p), this.spotOf(target)); this.bubble(target, L.strikeOuch[Math.floor(Math.random() * L.strikeOuch.length)]);
@@ -10140,7 +10140,7 @@ export class WorldScene {
     }
     if (!kiting) w.path = [];
     // 공격 장면이 대각선으로만 있으면 대각선 넷 중에서, 상하좌우까지 있으면(2배 그림) 8방향으로 바라본다
-    if (!w.act || w.act.anim !== 'fall') w.dir = dirFromTile(tg.x - w.x, tg.y - w.y, w.dir, !!w.cs?.eight);
+    if (!w.act || w.act.anim !== 'fall') w.dir = dirFromTile(tg.x - w.x, tg.y - w.y, w.dir, !!w.cs?.eight, 0.03); // 60차 후속: 칠 때는 상대 쪽을 바로 본다
     w.atkT -= dt;
     if (w.atkT > 0) return;
     if (w.isPlayer) {
