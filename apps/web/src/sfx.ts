@@ -4,7 +4,7 @@
 
 export type HitKind = 'fist' | 'blunt' | 'blade' | 'gun';
 /** 맞는 쪽의 몸: 같은 무기라도 대상마다 소리가 다르다 */
-export type Body = 'flesh' | 'thug' | 'suturer' | 'monster' | 'player' | 'ash' | 'pret' | 'yak' | 'bones';
+export type Body = 'flesh' | 'thug' | 'suturer' | 'monster' | 'player' | 'ash' | 'pret' | 'yak' | 'bones' | 'metal' | 'wood' | 'glass' | 'ghost'; // 61차: 갑옷 · 나무 인형 · 유리 · 유령
 
 const BLADES = new Set(['knife', 'dagger', 'sword', 'arming', 'hatchet', 'needle', 'pickaxe', 'cleaver', 'hook', 'skewer', 'boathook', 'fireaxe', 'greatsword', 'sickle', 'machete', 'saber', 'rapier', 'katana', 'boltcutter']);
 export function hitKind(weapon: string | null | undefined, ranged = false): HitKind {
@@ -133,6 +133,41 @@ function grunt(o: AudioNode, t: number, f0: number, vowel: [number, number], pea
   src.start(t); src.stop(t + dur + 0.05);
 }
 
+/** 61차: 속이 빈 것을 두드리는 소리 (나무토막 · 머리뼈) — 바탕음과 2.6배 배음이 빠르게 사그라진다 */
+function knock(o: AudioNode, t: number, f: number, peak: number, dur: number) {
+  for (const [k, a, d] of [[1, 1, 1], [2.63, 0.42, 0.55], [4.1, 0.16, 0.35]] as const) {
+    const s = ctx!.createOscillator(); s.type = 'sine'; s.frequency.setValueAtTime(f * k * 1.04, t); s.frequency.exponentialRampToValueAtTime(f * k, t + 0.02);
+    const g = ctx!.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak * a, t + 0.0015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur * d);
+    s.connect(g).connect(o); s.start(t); s.stop(t + dur + 0.02);
+  }
+  noise(o, t, 0.012, 'bandpass', f * 3, f * 2, 2, peak * 0.5, 0.0008);
+}
+/** 헐거운 뼈 · 사슬이 자르르 떠는 소리: 딸깍 n번이 점점 작아지며 흩어진다 */
+function rattle(o: AudioNode, t: number, n: number, span: number, f: number, peak: number) {
+  for (let k = 0; k < n; k++) {
+    const tk = t + (k / n) * span + Math.random() * (span / n) * 0.8, a = peak * (1 - (k / n) * 0.75);
+    const ff = f * (0.75 + Math.random() * 0.6);
+    knock(o, tk, ff, a * 0.5, 0.03);
+  }
+}
+/** 쇠가 울리는 소리 (갑옷 · 종 · 유리): 서로 맞지 않는 배음 넷이 길게 */
+function clang(o: AudioNode, t: number, f: number, dur: number, peak: number) {
+  for (const [k, a, d] of [[1, 1, 1], [2.76, 0.6, 0.7], [5.4, 0.35, 0.45], [8.93, 0.2, 0.3]] as const) {
+    const s = ctx!.createOscillator(); s.type = 'sine'; s.frequency.value = f * k * (0.995 + Math.random() * 0.01);
+    const g = ctx!.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak * a, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + dur * d);
+    s.connect(g).connect(o); s.start(t); s.stop(t + dur + 0.02);
+  }
+}
+/** 나무 관절이 삐걱이는 소리 */
+function creak(o: AudioNode, t: number, dur: number, f: number, peak: number) {
+  const s = ctx!.createOscillator(); s.type = 'sawtooth'; s.frequency.setValueAtTime(f, t); s.frequency.linearRampToValueAtTime(f * 1.35, t + dur);
+  const am = ctx!.createOscillator(); am.frequency.value = 38; const ag = ctx!.createGain(); ag.gain.value = peak * 0.8;
+  const g = ctx!.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.02); g.gain.setValueAtTime(peak, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  am.connect(ag).connect(g.gain);
+  const bp = ctx!.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1300; bp.Q.value = 3;
+  s.connect(bp).connect(g).connect(o); s.start(t); s.stop(t + dur + 0.02); am.start(t); am.stop(t + dur + 0.02);
+}
+
 /** 맞는 소리 = 무기 층 + 몸 층. 치명타는 한 겹 더 묵직하게. pitch = 사람마다 다른 높낮이 */
 export function impact(kind: HitKind, s: Spot, crit = false, body: Body = 'flesh', pitch = 1, size = 1) {
   if (!ready()) return;
@@ -195,9 +230,33 @@ export function impact(kind: HitKind, s: Spot, crit = false, body: Body = 'flesh
     tone(o, t, 0.18, 'triangle', 240 * pitch, 140, 0.45);
     grunt(o, t + 0.03, 330 * pitch, [900, 2400], 0.16, 0.32);
   } else if (body === 'bones') {
-    // 해골: 마른 뼈가 부딪히는 딱딱한 소리 두세 번
-    for (let k = 0; k < 3; k++) noise(o, t + k * 0.035, 0.03, 'bandpass', 2600 - k * 400, 1800, 6, 0.55 - k * 0.12, 0.001);
-    tone(o, t, 0.05, 'square', 900 * pitch, 500, 0.12);
+    // 61차 해골: 텅 빈 머리뼈를 두드리는 '똑' (속이 빈 울림 두 겹) → 턱이 '딱' 맞물리고 → 헐거운 뼈마디가 자르르 떤다
+    knock(o, t, 820 * pitch, 1.25, 0.14);
+    knock(o, t + 0.045, 1150 * pitch, 0.85, 0.08);
+    noise(o, t + 0.045, 0.02, 'bandpass', 3200 * pitch, 2600 * pitch, 7, 0.5, 0.001);
+    rattle(o, t + 0.07, 7, 0.32, 2400 * pitch, 0.5);
+  } else if (body === 'wood') {
+    // 나무 인형: 마른 통나무를 치는 낮은 '통' + 관절이 삐걱
+    knock(o, t, 430 * pitch, 1.0, 0.11);
+    knock(o, t + 0.03, 690 * pitch, 0.45, 0.07);
+    creak(o, t + 0.05, 0.22, 150 * pitch, 0.18);
+  } else if (body === 'metal') {
+    // 갑옷: 쇠판이 울리는 '쨍' (맞지 않는 배음 넷이 길게) + 그 밑의 둔탁한 몸
+    clang(o, t, 410 * pitch, 0.5, 0.5);
+    tone(o, t, 0.14, 'sine', 95 * pitch, 48, 0.55);
+    noise(o, t, 0.05, 'highpass', 4200, 3000, 0.8, 0.35, 0.001);
+  } else if (body === 'glass') {
+    // 유리 · 거울 몸: 높게 갈라지는 소리 + 부스러기가 짤랑
+    clang(o, t, 1900 * pitch, 0.3, 0.45);
+    noise(o, t, 0.06, 'highpass', 5200, 4000, 0.9, 0.45, 0.001);
+    for (let k = 0; k < 6; k++) tone(o, t + 0.04 + Math.random() * 0.3, 0.06, 'sine', (3200 + Math.random() * 2600) * pitch, 3000 * pitch, 0.07 + Math.random() * 0.05);
+  } else if (body === 'ghost') {
+    // 유령: 살이 없다 — 칼이 연기를 가르는 '휙' 소리와 흐릿하게 떨리는 울림만
+    noise(o, t, 0.3, 'bandpass', 2400, 600, 1.6, 0.65, 0.01);
+    const sh = ctx!.createOscillator(); sh.type = 'sine'; sh.frequency.setValueAtTime(760 * pitch, t); sh.frequency.exponentialRampToValueAtTime(300 * pitch, t + 0.4);
+    const sg = ctx!.createGain(); sg.gain.setValueAtTime(0.0001, t); sg.gain.exponentialRampToValueAtTime(0.14, t + 0.04); sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+    const tr = ctx!.createOscillator(); tr.frequency.value = 17; const tg = ctx!.createGain(); tg.gain.value = 0.07; tr.connect(tg).connect(sg.gain);
+    sh.connect(sg).connect(o); sh.start(t); sh.stop(t + 0.45); tr.start(t); tr.stop(t + 0.45);
   } else if (body === 'yak') {
     // 야크: 거대한 몸통을 치는 깊은 울림 + 낮은 노성
     tone(o, t, 0.3, 'sine', 70 * pitch, 34, 1.0);
@@ -394,7 +453,7 @@ export function waves(dur = 6) {
 
 // ───────── 60차 후속: 괴물 비명 (시험) — 칠 때(attack) 내지르는 소리 · 맞을 때(pain) 지르는 비명 ─────────
 // 녹음 파일 없이 합성: 톱니파 → 일그러뜨림 → 모음 공명 두 개 → 떨림, 숨소리는 거른 잡음
-export type Voice = 'shriek' | 'roar' | 'wail' | 'screech' | 'gurgle';
+export type Voice = 'shriek' | 'roar' | 'wail' | 'screech' | 'gurgle' | 'belly' | 'rattle' | 'snarl' | 'warcry' | 'hiss'; // 61차: 뚱뚱이 · 해골 · 짐승 · 갑옷 전사 · 속삭이는 것
 let distCurve: Float32Array<ArrayBuffer> | null = null;
 function dist(amount: number) {
   if (!distCurve) { const n = 1024; distCurve = new Float32Array(n); for (let k = 0; k < n; k++) { const x = (k / (n - 1)) * 2 - 1; distCurve[k] = ((1 + amount) * x) / (1 + amount * Math.abs(x)); } }
@@ -449,6 +508,38 @@ export function scream(v: Voice, s: Spot, mode: 'attack' | 'pain', pitch = 1, si
       tone(o, tk + 0.004, 0.035, 'sawtooth', (1500 + Math.random() * 300) * p, 900 * p, 0.12);
     }
     if (atk) throat(o, t, 0.4, 'sawtooth', 1900 * p, [[0, 1], [0.5, 1.3], [1, 0.8]], [[3800 * p, 4], [2200 * p, 4]], 0.4, [40, 120]);
+  } else if (v === 'belly') {
+    // 61차 뚱뚱이: 배 속에서 올라오는 굵은 '우어억' — 출렁이는 떨림(살이 흔들린다) + 아주 낮은 바닥 울림, 덤빌 땐 끝에 트림 같은 꺾임
+    const dur = atk ? 0.8 : 0.36;
+    throat(o, t, dur, 'sawtooth', 112 * p, atk ? [[0, 0.85], [0.3, 1.3], [0.65, 1.1], [0.8, 1.35], [1, 0.62]] : [[0, 1.25], [0.25, 1.4], [1, 0.7]], [[360 * p, 3.5], [640 * p, 4.5]], 0.72, [4, 5], [9, 0.62], true, 0.05);
+    tone(o, t, dur * 0.9, 'sine', 58 * p, 38 * p, 0.6);
+    noise(o, t + dur * 0.15, dur * 0.7, 'lowpass', 700, 220, 0.8, 0.22, 0.05);
+    if (atk) for (let k = 0; k < 3; k++) tone(o, t + dur * (0.55 + Math.random() * 0.4), 0.05, 'sine', (260 + Math.random() * 200) * p, 120, 0.18);
+  } else if (v === 'rattle') {
+    // 61차 해골 · 나무 인형: 목청이 없다 — 덤빌 땐 턱을 딱딱딱 부딪치며 뼛속으로 바람이 새고, 맞으면 턱이 몇 번 덜그럭
+    const n = atk ? 9 : 4, gap = atk ? 0.052 : 0.06;
+    for (let k = 0; k < n; k++) knock(o, t + k * gap + Math.random() * 0.01, (1250 + (k % 2) * 260) * p, 0.65 * (1 - k / (n * 1.6)), 0.045);
+    if (atk) noise(o, t, n * gap + 0.15, 'bandpass', 950 * p, 650 * p, 2.2, 0.16, 0.08);
+  } else if (v === 'snarl') {
+    // 61차 짐승: 으르렁 굴리다가 짧게 짖는다 · 맞으면 깨갱
+    if (atk) {
+      throat(o, t, 0.42, 'sawtooth', 150 * p, [[0, 0.9], [1, 1.05]], [[480 * p, 3], [900 * p, 4]], 0.55, [5, 4], [31, 0.85], true, 0.04);
+      throat(o, t + 0.4, 0.2, 'sawtooth', 330 * p, [[0, 1.0], [0.3, 1.45], [1, 0.8]], [[760 * p, 5], [1500 * p, 6]], 0.7, [8, 10]);
+    } else throat(o, t, 0.3, 'sawtooth', 560 * p, [[0, 1.1], [0.25, 1.7], [1, 0.75]], [[1000 * p, 5], [2200 * p, 6]], 0.48, [12, 20]);
+  } else if (v === 'warcry') {
+    // 61차 갑옷 전사: 덤빌 땐 '하앗!' 하는 기합 · 맞으면 '윽' — 그때마다 갑옷이 쩔그럭
+    if (atk) {
+      throat(o, t, 0.5, 'sawtooth', 128 * p, [[0, 0.9], [0.2, 1.32], [0.6, 1.22], [1, 0.8]], [[720 * p, 4], [1180 * p, 5]], 1.0, [6, 4], undefined, true, 0.025);
+      noise(o, t, 0.16, 'highpass', 2600, 1800, 0.7, 0.1, 0.01);
+    } else throat(o, t, 0.2, 'sawtooth', 118 * p, [[0, 1.2], [1, 0.82]], [[520 * p, 4], [980 * p, 5]], 0.9, [5, 3], undefined, true, 0.012);
+    for (let k = 0; k < (atk ? 2 : 3); k++) clang(o, t + 0.02 + k * 0.055 + Math.random() * 0.02, (1700 + Math.random() * 500) * p, 0.12, 0.07);
+  } else if (v === 'hiss') {
+    // 61차 속삭이는 것 · 형체 없는 것: 쉬이익 새는 바람 속에 알아들을 수 없는 속삭임 · 맞으면 날카롭게 '쉭'
+    const dur = atk ? 0.9 : 0.32;
+    noise(o, t, dur, 'highpass', 3400, 5200, 0.8, atk ? 0.6 : 0.85, atk ? 0.12 : 0.01);
+    noise(o, t, dur, 'bandpass', 1500 * p, 2400 * p, 6, 0.32, 0.05);
+    if (atk) for (let k = 0; k < 4; k++) noise(o, t + 0.1 + k * 0.17, 0.12, 'bandpass', (900 + Math.random() * 900) * p, (1400 + Math.random() * 600) * p, 9, 0.3, 0.03);
+    else throat(o, t, 0.22, 'sawtooth', 640 * p, [[0, 1.4], [1, 0.9]], [[1300 * p, 5], [2900 * p, 6]], 0.42, [14, 30]);
   } else {
     // 늪 · 진흙: 목에 걸린 진흙이 꾸르륵 끓는 소리
     const dur = atk ? 0.7 : 0.38;
@@ -458,7 +549,7 @@ export function scream(v: Voice, s: Spot, mode: 'attack' | 'pain', pitch = 1, si
 }
 
 /** 60차 후속(시험 창구): 비명 하나를 소리 파일(16비트 WAV)로 뽑는다 — 게임과 같은 합성 그대로 */
-export async function renderScream(v: Voice, mode: 'attack' | 'pain', size = 1): Promise<Blob> {
+export async function renderScream(v: Voice, mode: 'attack' | 'pain', size = 1, pitch = 1): Promise<Blob> {
   const sr = 44100, oc = new OfflineAudioContext(2, Math.round(sr * 1.6), sr);
   const keep = { ctx, master, noiseBuf };
   ctx = oc as unknown as AudioContext;
@@ -466,8 +557,23 @@ export async function renderScream(v: Voice, mode: 'attack' | 'pain', size = 1):
   const comp = oc.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; master.connect(comp).connect(oc.destination);
   noiseBuf = oc.createBuffer(1, sr, sr); const d = noiseBuf.getChannelData(0); for (let k = 0; k < sr; k++) d[k] = Math.random() * 2 - 1;
   offline = true;
-  try { scream(v, { pan: 0, vol: 1 }, mode, 1, size); } finally { offline = false; ({ ctx, master, noiseBuf } = keep); }
-  const buf = await oc.startRendering();
+  try { scream(v, { pan: 0, vol: 1 }, mode, pitch, size); } finally { offline = false; ({ ctx, master, noiseBuf } = keep); }
+  return wavOf(await oc.startRendering());
+}
+/** 61차(시험 창구): 타격음 하나를 WAV로 — 몸 재질별 미리 듣기 */
+export async function renderImpact(kind: HitKind, body: Body, pitch = 1, size = 1): Promise<Blob> {
+  const sr = 44100, oc = new OfflineAudioContext(2, Math.round(sr * 0.9), sr);
+  const keep = { ctx, master, noiseBuf };
+  ctx = oc as unknown as AudioContext;
+  master = oc.createGain(); master.gain.value = 0.55;
+  const comp = oc.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; master.connect(comp).connect(oc.destination);
+  noiseBuf = oc.createBuffer(1, sr, sr); const d = noiseBuf.getChannelData(0); for (let k = 0; k < sr; k++) d[k] = Math.random() * 2 - 1;
+  offline = true;
+  try { impact(kind, { pan: 0, vol: 1 }, false, body, pitch, size); } finally { offline = false; ({ ctx, master, noiseBuf } = keep); }
+  return wavOf(await oc.startRendering());
+}
+function wavOf(buf: AudioBuffer): Blob {
+  const sr = buf.sampleRate;
   const L = buf.getChannelData(0), R = buf.getChannelData(1), n = buf.length, out = new DataView(new ArrayBuffer(44 + n * 4));
   const w = (o: number, str: string) => { for (let k = 0; k < str.length; k++) out.setUint8(o + k, str.charCodeAt(k)); };
   w(0, 'RIFF'); out.setUint32(4, 36 + n * 4, true); w(8, 'WAVE'); w(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 2, true); out.setUint32(24, sr, true); out.setUint32(28, sr * 4, true); out.setUint16(32, 4, true); out.setUint16(34, 16, true); w(36, 'data'); out.setUint32(40, n * 4, true);

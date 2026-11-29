@@ -362,10 +362,50 @@ export function randomWalkTileNear(z: Zone, i: number, j: number, r: number, pre
 const DIRS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 /** 8방향 너비 우선 탐색 — 출발점과 목표를 감싼 상자 안에서만 찾는다 */
-export function findPath(z: Zone, si: number, sj: number, ti: number, tj: number, ok?: (i: number, j: number) => boolean): [number, number][] | null {
+/**
+ * 61차: 누른 자리(fx, fy — 칸 단위 실수)에 가장 가까이 '갈 수 있는' 칸까지의 길.
+ * 누른 칸이 막혔거나 닿을 수 없는 곳이어도, 지금 선 자리보다 누른 곳에 더 가까워지는 칸으로만 간다 (뒤로 물러나지 않는다).
+ * 지금 자리가 가장 가깝다면 null
+ */
+export function pathToward(z: Zone, si: number, sj: number, fx: number, fy: number, ok?: (i: number, j: number) => boolean, M = 14): [number, number][] | null {
+  const walkable = ok ? (_z: Zone, i: number, j: number) => ok(i, j) : walkableTile;
+  const ti = Math.floor(fx), tj = Math.floor(fy);
+  const x0 = Math.max(0, Math.min(si, ti) - M), y0 = Math.max(0, Math.min(sj, tj) - M);
+  const x1 = Math.min(z.W - 1, Math.max(si, ti) + M), y1 = Math.min(z.H - 1, Math.max(sj, tj) + M);
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  if (bw * bh > 200 * 200 || si < x0 || sj < y0 || si > x1 || sj > y1) return null;
+  const prev = new Int32Array(bw * bh).fill(-2);
+  const K = (i: number, j: number) => (j - y0) * bw + (i - x0);
+  const q = new Int32Array(bw * bh);
+  let head = 0, tail = 0;
+  q[tail++] = K(si, sj); prev[K(si, sj)] = -1;
+  const d2 = (i: number, j: number) => (i + 0.5 - fx) ** 2 + (j + 0.5 - fy) ** 2;
+  let best = K(si, sj), bd = d2(si, sj) - 0.6; // 한 칸 남짓 더 가까워지지 않으면 움직이지 않는다
+  while (head < tail) {
+    const k = q[head++];
+    const a = (k % bw) + x0, b = Math.floor(k / bw) + y0;
+    const d = d2(a, b);
+    if (d < bd) { bd = d; best = k; }
+    for (const [da, db] of DIRS) {
+      const na = a + da, nb = b + db;
+      if (na < x0 || nb < y0 || na > x1 || nb > y1 || !walkable(z, na, nb)) continue;
+      const nk = K(na, nb);
+      if (prev[nk] !== -2) continue;
+      if (da && db && (!walkable(z, a + da, b) || !walkable(z, a, b + db))) continue;
+      prev[nk] = k;
+      q[tail++] = nk;
+    }
+  }
+  if (best === K(si, sj)) return null;
+  const path: [number, number][] = [];
+  let c = best;
+  while (prev[c] !== -1) { path.unshift([(c % bw) + x0, Math.floor(c / bw) + y0]); c = prev[c]; }
+  return path;
+}
+export function findPath(z: Zone, si: number, sj: number, ti: number, tj: number, ok?: (i: number, j: number) => boolean, M = 14): [number, number][] | null {
   const walkable = ok ? (_z: Zone, i: number, j: number) => ok(i, j) : walkableTile; // 50차: 지옥의 물 · 위험한 길을 피하거나 건너는 길 찾기
   if (!walkable(z, ti, tj)) return null;
-  const M = 14;
+  // 61차: M = 둘레 여유 칸. 내 캐릭터는 못 찾으면 더 넓게 한 번 더 찾는다 (블록을 크게 돌아가야 하는 가게 문)
   const x0 = Math.max(0, Math.min(si, ti) - M), y0 = Math.max(0, Math.min(sj, tj) - M);
   const x1 = Math.min(z.W - 1, Math.max(si, ti) + M), y1 = Math.min(z.H - 1, Math.max(sj, tj) + M);
   const bw = x1 - x0 + 1, bh = y1 - y0 + 1;

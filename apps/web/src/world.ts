@@ -19,7 +19,7 @@ import { beastHand } from './passgfx.ts';
 import { DOT_VENDORS, hellVendorLook, GOAT_KING_WALK, type DotVendor } from './sprites.ts';
 import { dropCfg, fbShardRate } from './gamecfg.ts';
 import { GRETE_LOOK, CLAVIS_LOOK, FIREFLY_LOOK, LUKA_LOOK, TEMPO_LOOK, MOLLO_LOOK, DEMON_MERCHANT_LOOKS, NAMELESS_LOOK, REGAL_LOOK, STARCOUNTER_LOOK, OREMET_LOOK, DOG_LOOKS, GOAT_LOOK, MISS_HWANG, TALUS_LOOK, MASKGIRL_LOOK, YELLOW_WING_LOOK, KALDREK_LOOK, OBOLO_LOOK, NOEUL_LOOK, MARI_LOOK, yunaeLook, PONCHO_DEMON, REAPER_LOOK, charSet, frameOf, artDensity, mirrorFrameOf, applyFrame, dirFromTile, turnedDir, DIRS, auraFor, makeAuraSprite, ANIM_FPS, IMPACT, TWO, type CharSet, type Dir, type Anim, type Frame, BODY_K } from './sprites.ts';
-import { type Zone, type Building, type Lane, type Prop, type HellVendor, type HellInfo, type Furn, findPath, walkable, randomWalkTileNear, tileAt, groundAt, TYPES } from './zone.ts';
+import { type Zone, type Building, type Lane, type Prop, type HellVendor, type HellInfo, type Furn, findPath, pathToward, walkable, randomWalkTileNear, tileAt, groundAt, TYPES } from './zone.ts';
 import { iso, TW, TH, drawBuilding, drawGroundChunk, buildingHeight } from './gfx.ts';
 import { beyondOf } from './beyond.ts';
 import { drawBuildingKit, drawGroundKit, buildingTop, upperFloors, carSprite, propSprite, CAR_MODELS, CHUNK, kitOk, PPX } from './street.ts';
@@ -720,7 +720,28 @@ function pingIcon(g: Graphics, kind: string) {
 const ZOO_KINDS = new Set(['giraffe', 'elephant', 'lion', 'zebra', 'flamingo', 'panda']);
 const GHOSTLESS = new Set<string>(['palace', 'attraction', 'sanct', 'hbank', 'atone', 'rebirth', 'loan', 'terrace', 'goatroom']);
 /** 60차 후속(시험): 비명을 지르는 몹 — 1층 재충(찍찍) · 회색 망령(곡소리) · 뼈지기(포효) / 2층 늪충 · 진흙거인(꾸르륵) · 탐식귀(포효) / 3층 가면도적(비명) / 4층 불씨귀(비명) / 6층 유리거미(찍찍) */
-const MONSTER_VOICE: Record<string, sfx.Voice> = { ashbug: 'screech', ashen: 'wail', gateyak: 'roar', mudworm: 'gurgle', bogdead: 'gurgle', glutton: 'roar', haggler: 'shriek', cinderimp: 'shriek', glassspider: 'screech' };
+/** 61차: 지옥 괴물의 목소리 — 비슷한 몸끼리 한 목소리를 나눠 쓰고, 높낮이(뒤의 수)만 다르다 (덩치가 크면 저절로 더 낮아진다) */
+const VOICE_FAMILY: Record<sfx.Voice, Record<string, number>> = {
+  screech: { ashbug: 1, glassspider: 0.9, tickbug: 1.15, merk: 0.6, temrok: 0.62, varg: 0.55 }, // 벌레 · 거미 · 게 · 금고 거미
+  gurgle: { mudworm: 1, pactworm: 1.15, rotworm: 0.9, serane: 0.75, drownedwraith: 1.1 }, // 꿈틀이 · 물에 잠긴 것
+  belly: { glutton: 1, bogdead: 0.92, broker: 1.08, gurma: 0.85, gulon: 0.78, molden: 0.8, nullmaw: 0.72, morbia: 1.25 }, // 뚱뚱이
+  roar: { gateyak: 1, hammerman: 0.95, ashgal: 0.78, rokk: 0.8, ferron: 0.72, ornel: 0.85, voidgiant: 0.68 }, // 거구 짐승 · 거인
+  snarl: { shadowwolf: 1.05, fenrza: 0.82 }, // 늑대
+  wail: { ashen: 1, lostreflection: 1.1, loopwraith: 0.95, paperwraith: 1.2, abyssshadow: 0.8, hunted: 0.9, lostname: 1, chaindead: 0.85, stillcitizen: 0.95, feastghost: 0.9, courtier: 0.88 }, // 망령 · 망자
+  shriek: { haggler: 1, cinderimp: 1.2, maskfiend: 1.05, mimic: 0.95, blankfiend: 0.9, marcion: 0.85, lilmir: 1.15, irene: 1.2, enochra: 0.95, memcollector: 0.9, blackservant: 1.1 }, // 사람 꼴 악귀
+  hiss: { whisperer: 1, formless: 0.9, nomel: 0.7, dominion: 0.85, formlessking: 0.62 }, // 속삭이는 것 · 형체 없는 것
+  warcry: { ironclad: 0.95, barkan: 0.8, shardknight: 1, headless: 0.9, clockknight: 1, fallenknight: 0.95, jailer: 1, chainfiend: 0.9, ironmask: 1.05, hornhunter: 1, palacegiant: 0.7, argon: 0.75, thanator: 0.78, dorkain: 0.8, crovel: 0.85 }, // 갑옷 전사
+  rattle: { bonewalker: 1, debtbones: 1.05, chainbones: 0.95, mirrorbones: 1.15, drownbones: 0.9, huntbones: 1, clockbones: 1.1, rotbones: 0.9, inkbones: 1.05, palacebones: 1, maskbones: 1.1, puppetsoldier: 0.55, manette: 0.42 }, // 해골 · 나무 인형
+};
+const MONSTER_VOICE: Record<string, [sfx.Voice, number]> = {};
+for (const [v, m] of Object.entries(VOICE_FAMILY)) for (const [k, p] of Object.entries(m)) MONSTER_VOICE[k] = [v as sfx.Voice, p];
+/** 61차: 맞을 때 몸 재질 (타격음) — 해골은 머리뼈 두드리는 소리, 갑옷은 쇳소리, 인형은 나무, 유리 몸은 유리, 유령은 연기 */
+const MONSTER_BODY: Record<string, sfx.Body> = {
+  puppetsoldier: 'wood', manette: 'wood',
+  glassspider: 'glass', shardknight: 'glass', lilmir: 'glass', mimic: 'glass', irene: 'glass',
+  ironclad: 'metal', barkan: 'metal', argon: 'metal', headless: 'metal', clockknight: 'metal', fallenknight: 'metal', jailer: 'metal', chainfiend: 'metal', ironmask: 'metal', dorkain: 'metal', thanator: 'metal', palacegiant: 'metal', merk: 'metal', ferron: 'metal', temrok: 'metal', tickbug: 'metal', crovel: 'metal',
+  varg: 'bones', rokk: 'yak', gulon: 'pret', morbia: 'pret', molden: 'pret', nullmaw: 'pret', voidgiant: 'yak', shadowwolf: 'yak', ornel: 'yak', fenrza: 'yak', rotworm: 'pret',
+};
 
 export class WorldScene {
   /** 46차: 다음에 여는 성소가 예배 중인지 · 비워 둘 내 자리 */
@@ -1254,6 +1275,22 @@ export class WorldScene {
   }
 
   private _glow?: Texture;
+  /** 61차: 위에서 내려오는 빛 기둥 (가운데가 밝고 양옆으로 사라짐 · 위쪽은 하늘로 흐려짐) */
+  private _beam?: Texture;
+  private beamTex() {
+    if (!this._beam) {
+      const c = document.createElement('canvas'); c.width = 32; c.height = 256;
+      const g = c.getContext('2d')!, img = g.createImageData(32, 256);
+      for (let y = 0; y < 256; y++) for (let x = 0; x < 32; x++) {
+        const u = Math.abs(x + 0.5 - 16) / 16, v = y / 255;
+        const a = Math.pow(Math.max(0, 1 - u), 2.2) * Math.min(1, v / 0.55) * (v > 0.96 ? (1 - v) / 0.04 * 0.5 + 0.5 : 1);
+        const k = (y * 32 + x) * 4; img.data[k] = 255; img.data[k + 1] = 236; img.data[k + 2] = 190; img.data[k + 3] = Math.round(a * 200);
+      }
+      g.putImageData(img, 0, 0);
+      this._beam = tex(c);
+    }
+    return this._beam;
+  }
   private glowTex() {
     if (!this._glow) this._glow = tex(glowCanvas());
     return this._glow;
@@ -2024,13 +2061,14 @@ export class WorldScene {
       const pool = this.walkers.filter((w) => !w.isPlayer && (w.kind === 'passer' || w.kind === 'soul') && w.down <= 0 && !w.bubble && Math.hypot(w.x - p.x, w.y - p.y) < 11 && Math.hypot(w.x - p.x, w.y - p.y) > 2.5);
       const w = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
       const [gx, gy] = w ? iso(w.x, w.y) : iso(p.x + 4 - Math.random() * 8, p.y + 4 - Math.random() * 8);
-      const c = new Container();
-      const len = Math.hypot(gx - pb.topX, gy - pb.topY), ang = Math.atan2(gy - pb.topY, gx - pb.topX) - Math.PI / 2;
-      const ray = new Sprite(this.glowTex()); ray.anchor.set(0.5, 0); ray.tint = 0xfff2c0; ray.blendMode = 'add';
-      ray.scale.set(0.9, len / 64); ray.rotation = ang; ray.position.set(pb.topX, pb.topY); ray.alpha = 0.55;
-      const core = new Sprite(this.glowTex()); core.anchor.set(0.5, 0); core.tint = 0xffffff; core.blendMode = 'add';
-      core.scale.set(0.28, len / 64); core.rotation = ang; core.position.set(pb.topX, pb.topY); core.alpha = 0.7;
-      const pool2 = new Sprite(this.glowTex()); pool2.anchor.set(0.5); pool2.tint = 0xfff0b0; pool2.blendMode = 'add'; pool2.scale.set(1.8, 0.8); pool2.position.set(gx, gy);
+      // 61차: 빛 기둥을 똑바로 위에서 내린다. 전에는 둥근 빛 그림(120칸)을 탑 꼭대기에서 수천 픽셀 길이로 늘여 비스듬히 그어
+      //   폭은 화면만 하고 길이는 목표의 두 배 가까이 되어, 가산 혼합으로 화면 전체가 몇 초 동안 하얗게 바랬다
+      const c = new Container(), H = 760, bt = this.beamTex();
+      const ray = new Sprite(bt); ray.anchor.set(0.5, 1); ray.tint = 0xfff2c0; ray.blendMode = 'add';
+      ray.scale.set(30 / bt.width, H / bt.height); ray.position.set(gx, gy - 4); ray.alpha = 0.42;
+      const core = new Sprite(bt); core.anchor.set(0.5, 1); core.tint = 0xffffff; core.blendMode = 'add';
+      core.scale.set(9 / bt.width, H / bt.height); core.position.set(gx, gy - 4); core.alpha = 0.6;
+      const pool2 = new Sprite(this.glowTex()); pool2.anchor.set(0.5); pool2.tint = 0xfff0b0; pool2.blendMode = 'add'; pool2.scale.set(0.55, 0.24); pool2.position.set(gx, gy); pool2.alpha = 0.7;
       c.addChild(ray, core, pool2);
       c.alpha = 0; c.zIndex = 1e6 - 30; c.eventMode = 'none';
       this.objects.addChild(c);
@@ -2131,7 +2169,7 @@ export class WorldScene {
     if (w.repair > 0) return;
     w.repair = 1.1 + Math.random() * 1.4;
     w.act = { anim: 'swing', t: 0 };
-    try { sfx.impact('blunt', sfx.spot(w.x - this.player.x, w.y - this.player.y), false, 'bones', 1.6, 0.4); } catch { /* 무시 */ }
+    try { sfx.impact('blunt', sfx.spot(w.x - this.player.x, w.y - this.player.y), false, 'metal', 1.5, 0.4); } catch { /* 무시 */ }
     const [x, y] = iso(w.x - 0.3, w.y - 0.55);
     for (let k = 0; k < 6; k++) { // 불똥
       const s = new Graphics().rect(-1, -1, 2, 2).fill(k % 2 ? 0xffe48a : 0xffffff);
@@ -6317,7 +6355,7 @@ export class WorldScene {
       back.zIndex = i + j + 0.5; front.zIndex = i + j + 2.6;
       this.objects.addChild(back, front);
       this.admElev = { e: { i, j, back, front }, t: 0, w: null, dinged: false, said: false, back: false };
-      sfx.impact('blunt', this.spotAt(i + 1, j + 0.7), true, 'bones', 0.4, 2.2);
+      sfx.impact('blunt', this.spotAt(i + 1, j + 0.7), true, 'metal', 0.4, 2.2);
       return;
     }
     const a = this.admElev, e = a.e;
@@ -6350,7 +6388,7 @@ export class WorldScene {
     back.zIndex = i + j + 0.5; front.zIndex = i + j + 2.6;
     this.objects.addChild(back, front);
     this.elev = { i, j, t: 0, back, front, boss: null, floor: h.floor, opened: false, closed: false };
-    sfx.impact('blunt', this.spotAt(i + 1, j + 0.7), true, 'bones', 0.5, 2.2);
+    sfx.impact('blunt', this.spotAt(i + 1, j + 0.7), true, 'metal', 0.5, 2.2);
     if (Math.hypot(this.player.x - (i + 1), this.player.y - (j + 1)) < 22) { this.shakeT = Math.max(this.shakeT, 0.6); this.shakeA = Math.max(this.shakeA, 3); this.hooks.notice(t().elevComing); }
   }
   private spotAt(x: number, y: number) {
@@ -7586,6 +7624,9 @@ export class WorldScene {
         if (fx >= b.i0 && fx <= b.i0 + b.w && fy >= b.j0 && fy <= b.j0 + b.d) hitB = true;
       }
       if (!hitB) continue;
+      // 61차: 상자(바닥 × 가장 높은 곳)만 보면 낮은 날개채 위 · 지붕 너머의 빈 하늘까지 건물로 잡혀, 그 뒤의 땅을 눌렀는데
+      //   건물 앞 밑동으로 돌아 내려갔다 (천국 구름 대성당 북쪽 잔디). 누른 그 픽셀에 건물 그림이 실제로 있을 때만 건물이다
+      if (!this.solidAt(v, wx - v.x, wy - v.y)) continue;
       const z = b.i0 + b.j0 + b.w + b.d;
       if (z > bz) { best = k; bz = z; }
     }
@@ -8133,8 +8174,14 @@ export class WorldScene {
     const hd = this.zone.hell?.deep, ti0 = Math.floor(x), tj0 = Math.floor(y);
     if (this.zone.hell && !this.zone.interior && this.prisonTap(ti0, tj0, hd)) return; // 59차 7층 감옥문 · 검은 바다
     const to: [number, number] | null = hd && !this.zone.interior && ti0 >= 0 && tj0 >= 0 && ti0 < this.zone.W && tj0 < this.zone.H && hd[tj0 * this.zone.W + ti0] ? [ti0, tj0] : this.nearestWalkable(ti0, tj0); // 50차: 지옥의 물은 누른 그 칸으로
-    if (!to) return;
-    if (this.walkTo(to[0], to[1]) && fx) this.rippleAt(to[0], to[1]);
+    if (to && this.walkTo(to[0], to[1])) { if (fx) this.rippleAt(to[0], to[1]); return; }
+    // 61차: 막힌 곳 · 닿을 수 없는 곳을 누르면 아무 일도 없거나 엉뚱한 쪽으로 돌았다 → 누른 곳에 가장 가까이 갈 수 있는 칸까지 (뒤로는 물러나지 않는다)
+    const p = this.player, from: [number, number] = p.path.length ? p.path[0] : [Math.floor(p.x), Math.floor(p.y)];
+    const path = pathToward(this.zone, from[0], from[1], x, y, undefined, 30);
+    if (!path) return;
+    p.path = p.path.length ? [p.path[0], ...path] : path;
+    const last = path[path.length - 1];
+    if (fx) this.rippleAt(last[0], last[1]);
   }
 
   // ───────────────────────── 59차 7층 사슬의 감옥해 ─────────────────────────
@@ -8293,7 +8340,7 @@ export class WorldScene {
       if (deep(i, j) || deep(from[0], from[1])) path = findPath(this.zone, from[0], from[1], i, j, (a, b) => walkable(this.zone, a, b) || deep(a, b));
       else if (!haz(i, j) && !haz(from[0], from[1])) path = findPath(this.zone, from[0], from[1], i, j, (a, b) => walkable(this.zone, a, b) && !haz(a, b));
     }
-    path ??= findPath(this.zone, from[0], from[1], i, j);
+    path ??= findPath(this.zone, from[0], from[1], i, j) ?? findPath(this.zone, from[0], from[1], i, j, undefined, 44); // 61차: 크게 돌아가야 하는 곳은 더 넓게
     if (!path) return false;
     p.path = p.path.length ? [p.path[0], ...path] : path;
     return true;
@@ -8907,7 +8954,7 @@ export class WorldScene {
     sp.renderable = false;
     const away = Math.sign((w.x - w.y) - (by.x - by.y)) || 1;
     const b = this.bodyOf(w);
-    const col = b === 'bones' ? 0xcfc2a2 : b === 'ash' ? 0x2e2824 : b === 'pret' ? 0x4e5a24 : 0x8a0e0a;
+    const col = b === 'bones' ? 0xcfc2a2 : b === 'ash' || b === 'metal' ? 0x2e2824 : b === 'pret' ? 0x4e5a24 : b === 'wood' ? 0x6a4a2a : b === 'glass' ? 0xcfe6f0 : b === 'ghost' ? 0xd8e0ff : 0x8a0e0a;
     this.splits.push({ c, top, bot, t: 0, vx: away * (10 + Math.random() * 8) * Math.sign(sp.scale.x || 1), spin: away * (1.4 + Math.random() * 0.8) * Math.sign(sp.scale.x || 1), tip: (Math.random() < 0.5 ? -1 : 1) * (1.1 + Math.random() * 0.3), cutX: lx, cutY: ly + cut, col, w });
     this.splat(w, 26);
     sfx.thud(this.spotOf(w));
@@ -8941,7 +8988,7 @@ export class WorldScene {
   private splat(to: Walker, n: number) {
     if (this.realm === 'heaven') return;
     const b = this.bodyOf(to);
-    const col = b === 'bones' ? 0xcfc2a2 : b === 'ash' ? 0x2e2824 : b === 'pret' ? 0x4e5a24 : b === 'monster' ? 0x3a4a1a : 0x7a120e;
+    const col = b === 'bones' ? 0xcfc2a2 : b === 'ash' || b === 'metal' ? 0x2e2824 : b === 'pret' ? 0x4e5a24 : b === 'wood' ? 0x6a4a2a : b === 'glass' ? 0xcfe6f0 : b === 'ghost' ? 0xd8e0ff : b === 'monster' ? 0x3a4a1a : 0x7a120e;
     const [x, y] = iso(to.x, to.y);
     for (let k = 0; k < n; k++) {
       const a = Math.random() * Math.PI * 2, d = 3 + Math.random() * 11;
@@ -9157,6 +9204,9 @@ export class WorldScene {
     if (w.kind === 'goat' || w.kind === 'dog') return 'yak';
     if (w.gdef) return w.gdef.body === 'warden1' ? 'ash' : w.gdef.body === 'warden2' ? 'pret' : 'suturer';
     if (w.mdef) {
+      const mb = MONSTER_BODY[w.mdef.key];
+      if (mb) return mb;
+      if (w.mdef.ghost) return 'ghost';
       const b = w.mdef.body;
       return b === 'yak' || b === 'ashgal' || b === 'glutton' || b === 'broker' ? 'yak' : b === 'pret' || b === 'serane' || b === 'gurma' || b === 'bloat' ? 'pret' : b === 'bones' || b === 'debtor' ? 'bones' : 'ash';
     }
@@ -10206,14 +10256,15 @@ export class WorldScene {
 
   /** 60차 후속(시험): 괴물 비명 — 칠 때 내지르고 맞을 때 지른다. 몹마다 간격을 두고, 한꺼번에 너무 많이 울지 않게 */
   private yell(w: Walker, mode: 'attack' | 'pain') {
-    const v = w.mdef ? MONSTER_VOICE[w.mdef.key] : undefined;
-    if (!v || w.isPlayer) return;
+    const vp = w.mdef ? MONSTER_VOICE[w.mdef.key] : undefined;
+    if (!vp || w.isPlayer) return;
+    const [v, vpitch] = vp;
     const now = performance.now();
     if (now - (w.yellAt ?? -1e9) < (mode === 'attack' ? 1600 : 650)) return;
     if (mode === 'attack' && Math.random() > 0.6) return;
     if (now - this.yellAll < 140) return;
     w.yellAt = now; this.yellAll = now;
-    try { sfx.scream(v, this.spotOf(w), mode, (w.voice ??= 0.85 + Math.random() * 0.3), w.size ?? 1); } catch { /* 무시 */ }
+    try { sfx.scream(v, this.spotOf(w), mode, vpitch * (w.voice ??= 0.85 + Math.random() * 0.3), w.size ?? 1); } catch { /* 무시 */ }
   }
   private yellAll = -1e9;
 
@@ -11589,16 +11640,34 @@ export class WorldScene {
     else if (this.behindTower) { ps.alpha = 1; ps.tint = 0xffffff; this.behindTower = false; }
   }
 
-  /** 건물 그림에서 그 자리에 실제로 벽이 있는가 (투명한 여백이면 가리지 않는 것) */
-  private opaqueAt(v: BView, x: number, y: number) {
+  /** 건물 그림의 불투명 지도 (처음 필요할 때 한 번 만든다) */
+  private alphaOf(v: BView) {
     if (!v.alpha && v.cv) {
-      const id = v.cv.getContext('2d')!.getImageData(0, 0, v.w, v.h).data;
-      const al = new Uint8Array(v.w * v.h);
-      for (let k = 0; k < al.length; k++) al[k] = id[k * 4 + 3] > 0 ? 1 : 0;
-      v.alpha = al;
+      try {
+        const id = v.cv.getContext('2d')!.getImageData(0, 0, v.w, v.h).data;
+        const al = new Uint8Array(v.w * v.h);
+        for (let k = 0; k < al.length; k++) al[k] = id[k * 4 + 3] > 24 ? 1 : 0;
+        v.alpha = al;
+      } catch { /* 읽을 수 없으면 상자 판정 그대로 */ }
       v.cv = undefined;
     }
-    const a = v.alpha;
+    return v.alpha;
+  }
+  /** 61차: 누른 자리에 건물 그림이 실제로 있는가 (손가락 굵기만큼 2픽셀 여유) */
+  private solidAt(v: BView, x: number, y: number) {
+    const a = this.alphaOf(v);
+    if (!a) return true;
+    const ix = Math.round(x), iy = Math.round(y);
+    for (const [dx, dy] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) {
+      const xx = ix + dx, yy = iy + dy;
+      if (xx < 0 || yy < 0 || xx >= v.w || yy >= v.h) continue;
+      if (a[yy * v.w + xx]) return true;
+    }
+    return false;
+  }
+  /** 건물 그림에서 그 자리에 실제로 벽이 있는가 (투명한 여백이면 가리지 않는 것) */
+  private opaqueAt(v: BView, x: number, y: number) {
+    const a = this.alphaOf(v);
     if (!a) return true;
     const ix = Math.round(x), iy = Math.round(y);
     for (const [dx, dy] of [[0, 0], [0, -10], [0, 10], [-6, 0], [6, 0]]) {
