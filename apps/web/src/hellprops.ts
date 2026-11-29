@@ -11,6 +11,8 @@ const hash = (a: number, b: number, c = 0) => { let h = (a * 374761393 + b * 668
 const BONE = '#e4dac2', BONE2 = '#c2b69a', BONE3 = '#8c8068', HOLE = '#140c0a';
 
 /** 2배 캔버스 도구: 좌표는 2배 점 단위. 다 그린 뒤 바깥 테두리를 한 점 두께로 어둡게 두른다 */
+/** 60차 후속: 색 밝기 곱하기 (#rrggbb × k) */
+const shade = (hex: string, k: number) => { const n = parseInt(hex.slice(1), 16), f = (v: number) => Math.max(0, Math.min(255, Math.round(v * k))).toString(16).padStart(2, '0'); return '#' + f(n >> 16) + f((n >> 8) & 255) + f(n & 255); };
 function pen(w1: number, h1: number) {
   const c = document.createElement('canvas');
   c.width = w1 * 2; c.height = h1 * 2;
@@ -792,8 +794,14 @@ function wallBlock(theme: Theme, v: number, o: number, r: (k: number) => number)
       for (let row = 0; row < H / 10; row++) for (let q = 0; q < n; q++) { const t = (q + (row % 2) * 0.5) / n; if (t > 1) continue; const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t - row * 10; p.R(x, y - 10, 1, 10, dark); }
     };
     face2(L0, B0, '#6a3028', '#3a1612'); face2(B0, R0, '#48201c', '#24100c');
-    p.poly([P(0, 0, H), P(1, 0, H), P(1, 1, H), P(0, 1, H)], '#4a3a34');
-    for (let q = 1; q < 4; q++) { strip(P(q / 4, 0, 0), P(q / 4, 1, 0), H, '#3a2c28'); }
+    // 60차 후속: 윗면 입체감 — 높은 칸일수록 밝은 윗면(위에서 내리는 빛) · 돌판 줄눈과 판마다 다른 밝기 · 앞 가장자리는 빛, 뒤 가장자리는 그늘
+    //   (전엔 모든 칸의 윗면이 같은 색이라, 높이가 다른 칸이 붙어 있어도 한 판으로 이어져 보였다)
+    const topCol = ['#3c2e29', '#4a3a34', '#5a463c', '#6a5244'][hc];
+    p.poly([P(0, 0, H), P(1, 0, H), P(1, 1, H), P(0, 1, H)], topCol);
+    for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { const k = 0.9 + r(90 + a * 2 + b) * 0.22; p.poly([P(a / 2 + 0.03, b / 2 + 0.03, H), P((a + 1) / 2 - 0.03, b / 2 + 0.03, H), P((a + 1) / 2 - 0.03, (b + 1) / 2 - 0.03, H), P(a / 2 + 0.03, (b + 1) / 2 - 0.03, H)], shade(topCol, k)); }
+    p.L(...P(0.5, 0, H), ...P(0.5, 1, H), 1, '#241a16'); p.L(...P(0, 0.5, H), ...P(1, 0.5, H), 1, '#241a16'); // 돌판 줄눈
+    p.L(...P(0, 0, H), ...P(1, 0, H), 1.4, '#1e1512'); p.L(...P(0, 0, H), ...P(0, 1, H), 1.4, '#1e1512'); // 뒤 가장자리 그늘
+    p.L(...P(0, 1, H), ...P(1, 1, H), 1.4, shade(topCol, 1.6)); p.L(...P(1, 1, H), ...P(1, 0, H), 1.4, shade(topCol, 1.35)); // 앞 가장자리 빛
     // 총안: 이웃 벽이 없는 가장자리마다 톱니
     const merl = (a: [number, number, number], b: [number, number, number]) => {
       for (let q = 0; q < 4; q++) {
@@ -807,8 +815,10 @@ function wallBlock(theme: Theme, v: number, o: number, r: (k: number) => number)
     if (!nW) merl([0, 0, 0], [0, 1, 0]);
     if (!nE) merl([1, 0, 0], [1, 1, 0]);
     if (!nS) merl([0, 1, 0], [1, 1, 0]);
-    if (tower) { const [tx, ty] = P(0.5, 0.5, H); p.L(tx, ty - 4, tx, ty - 40, 2, '#4a4642'); skull(p, tx, ty - 46, 1.3, 1); p.poly([[tx + 1, ty - 40], [tx + 22, ty - 34], [tx + 1, ty - 28]], '#8a1a14'); }
-    else if (r(5) < 0.25) { const [tx, ty] = P(0.5, 0.5, H); p.L(tx, ty - 2, tx, ty - 26, 2, '#5a5652'); if (r(6) < 0.6) skull(p, tx, ty - 31, 1.0, 1); }
+    // 60차 후속: 해골 장대가 너무 많았다 — 장대는 칸마다 따로 정한 v ≥ 3(열에 하나 남짓)에만. 망루는 늘 깃발, 해골은 그중 일부
+    const deco = v >= 3;
+    if (tower) { const [tx, ty] = P(0.5, 0.5, H); p.L(tx, ty - 4, tx, ty - 40, 2, '#4a4642'); if (deco) skull(p, tx, ty - 46, 1.3, 1); p.poly([[tx + 1, ty - 40], [tx + 22, ty - 34], [tx + 1, ty - 28]], '#8a1a14'); }
+    else if (deco) { const [tx, ty] = P(0.5, 0.5, H); p.L(tx, ty - 2, tx, ty - 26, 2, '#5a5652'); if (r(6) < 0.5) skull(p, tx, ty - 31, 1.0, 1); }
     for (let q = 0; q < 2; q++) if (r(20 + q) < 0.45) { const t = 0.1 + r(22 + q) * 0.8; const x = L0[0] + (B0[0] - L0[0]) * t, y = L0[1] + (B0[1] - L0[1]) * t; p.R(x, y - H + 2, 2, 16 + r(24 + q) * 50, '#6a0a08'); }
     p.finish([14, 6, 5], 0);
     return { canvas: p.c, ax: 0.5, ay: cy / (H1 * 2) };
