@@ -35,6 +35,34 @@ export function setSfxVolume(v: number) {
   if (master) master.gain.value = muted ? 0 : 0.55 * vol;
 }
 
+/** 61차 후속: 괴물 소리(비명 · 울음)만 따로 — 영혼 설정의 둘째 막대 */
+let monVol = (() => { try { const v = parseFloat(localStorage.getItem('heavensmanual.monvol') ?? ''); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.8; } catch { return 0.8; } })();
+let monBus: GainNode | null = null;
+export function monsterVolume() { return monVol; }
+export function setMonsterVolume(v: number) {
+  monVol = Math.max(0, Math.min(1, v));
+  try { localStorage.setItem('heavensmanual.monvol', String(monVol)); } catch { /* 그만 */ }
+  if (monBus) monBus.gain.value = monVol;
+}
+/** 괴물 목소리 길: 고음을 깎아 덜 찢어지고 무겁게 (3kHz 위 -9dB · 6.5kHz 위는 걷어 낸다) + 낮은 데를 조금 받친다 */
+function makeMonBus(c: BaseAudioContext, dest: AudioNode) {
+  const g = c.createGain(); g.gain.value = offline ? 1 : monVol;
+  const shelf = c.createBiquadFilter(); shelf.type = 'highshelf'; shelf.frequency.value = 3000; shelf.gain.value = -9;
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6500; lp.Q.value = 0.5;
+  const low = c.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 220; low.gain.value = 3;
+  g.connect(shelf).connect(lp).connect(low).connect(dest);
+  return g;
+}
+function outMon(s: Spot, gain: number) {
+  if (!monBus) monBus = makeMonBus(ctx!, master!);
+  const g = ctx!.createGain();
+  g.gain.value = gain * s.vol;
+  const p = ctx!.createStereoPanner();
+  p.pan.value = s.pan;
+  g.connect(p).connect(monBus);
+  return g;
+}
+
 /** 배경 소리도 같은 AudioContext를 쓴다 (효과음 끄기와는 따로) */
 export function audioContext(): AudioContext | null { return ctx; }
 export function noiseBuffer(): AudioBuffer | null { return noiseBuf; }
@@ -478,13 +506,14 @@ function throat(o: AudioNode, t: number, dur: number, type: OscillatorType, f: n
 /** 괴물 비명. mode: attack = 덤비며 내지름(길고 거칠게) · pain = 맞고 지르는 짧은 비명. size가 클수록 낮고 굵게 */
 export function scream(v: Voice, s: Spot, mode: 'attack' | 'pain', pitch = 1, size = 1) {
   if (!ready()) return;
-  const t = ctx!.currentTime + 0.01, atk = mode === 'attack', o = out(s, atk ? 1.25 : 1.1);
-  const p = pitch / Math.sqrt(Math.max(0.6, size));
+  const t = ctx!.currentTime + 0.01, atk = mode === 'attack', o = outMon(s, atk ? 1.25 : 1.1);
+  const p = pitch / Math.sqrt(Math.max(0.6, size)) * 0.88; // 61차 후속: 모두 조금씩 낮게 (시험해 보니 너무 높고 가볍다)
   if (v === 'shriek') {
     // 사람 같기도 한 날카로운 비명: 위로 찢어졌다 꺾여 내려앉는다
     const dur = atk ? 0.62 : 0.34;
-    throat(o, t, dur, 'sawtooth', 560 * p, atk ? [[0, 0.9], [0.25, 1.75], [0.7, 1.5], [1, 0.8]] : [[0, 1.3], [0.2, 1.9], [1, 0.9]], [[1100 * p, 4], [2600 * p, 6]], 0.5, [9, 30]);
-    noise(o, t, dur * 0.9, 'highpass', 3200, 2400, 0.7, 0.12, 0.02);
+    throat(o, t, dur, 'sawtooth', 380 * p, atk ? [[0, 0.9], [0.25, 1.6], [0.7, 1.4], [1, 0.78]] : [[0, 1.25], [0.2, 1.7], [1, 0.85]], [[760 * p, 4], [1650 * p, 5]], 0.55, [8, 18]);
+    tone(o, t, dur * 0.8, 'sine', 120 * p, 80 * p, 0.22); // 61차 후속: 가슴의 울림을 받친다
+    noise(o, t, dur * 0.9, 'bandpass', 1900, 1300, 0.9, 0.08, 0.02);
   } else if (v === 'roar') {
     // 큰 짐승의 포효 · 맞으면 끊어지는 으르렁
     const dur = atk ? 0.85 : 0.42;
@@ -496,18 +525,21 @@ export function scream(v: Voice, s: Spot, mode: 'attack' | 'pain', pitch = 1, si
     const dur = atk ? 1.0 : 0.55;
     const echo = ctx!.createDelay(1); echo.delayTime.value = 0.19; const fb = ctx!.createGain(); fb.gain.value = 0.38; echo.connect(fb).connect(echo); const wet = ctx!.createGain(); wet.gain.value = 0.6; echo.connect(wet).connect(o);
     const bus = ctx!.createGain(); bus.connect(o); bus.connect(echo);
-    throat(bus, t, dur, 'triangle', 420 * p, atk ? [[0, 0.8], [0.35, 1.5], [0.8, 1.25], [1, 0.7]] : [[0, 1.45], [1, 0.75]], [[800 * p, 3], [1500 * p, 4]], 0.55, [6, 22], undefined, false, 0.08);
-    noise(bus, t, dur, 'bandpass', 1800, 900, 1.2, 0.08, 0.1);
+    throat(bus, t, dur, 'triangle', 250 * p, atk ? [[0, 0.8], [0.35, 1.4], [0.8, 1.2], [1, 0.68]] : [[0, 1.35], [1, 0.72]], [[520 * p, 3], [980 * p, 4]], 0.6, [5, 12], undefined, false, 0.08); // 61차 후속: 망령은 더 낮게 — 가늘게 우는 대신 바닥에서 끌어 올리듯
+    throat(bus, t, dur, 'sawtooth', 125 * p, atk ? [[0, 0.85], [0.4, 1.25], [1, 0.7]] : [[0, 1.2], [1, 0.72]], [[380 * p, 3], [700 * p, 4]], 0.22, [4, 4], undefined, false, 0.1);
+    noise(bus, t, dur, 'bandpass', 1000, 520, 1.2, 0.07, 0.1);
   } else if (v === 'screech') {
     // 벌레 · 거미: 딸깍이며 끊어지는 높은 찍찍거림
     const n = atk ? 6 : 4;
     for (let k = 0; k < n; k++) {
       const tk = t + k * (atk ? 0.075 : 0.06) + Math.random() * 0.012;
-      noise(o, tk, 0.05, 'bandpass', 5200 * p, 3600 * p, 5, 1.6, 0.002);
-      tone(o, tk, 0.045, 'square', (2700 + Math.random() * 500) * p, 1900 * p, 0.16);
-      tone(o, tk + 0.004, 0.035, 'sawtooth', (1500 + Math.random() * 300) * p, 900 * p, 0.12);
+      // 61차 후속: 재충은 훨씬 낮게 — 찍찍이 아니라 껍데기 큰 벌레가 '딱 · 딱' 턱을 부딪치며 그르렁
+      noise(o, tk, 0.06, 'bandpass', 1500 * p, 950 * p, 4, 1.3, 0.002);
+      tone(o, tk, 0.05, 'square', (720 + Math.random() * 160) * p, 420 * p, 0.12);
+      tone(o, tk + 0.004, 0.04, 'sawtooth', (380 + Math.random() * 90) * p, 220 * p, 0.14);
+      tone(o, tk, 0.05, 'sine', 140 * p, 90 * p, 0.3);
     }
-    if (atk) throat(o, t, 0.4, 'sawtooth', 1900 * p, [[0, 1], [0.5, 1.3], [1, 0.8]], [[3800 * p, 4], [2200 * p, 4]], 0.4, [40, 120]);
+    if (atk) throat(o, t, 0.46, 'sawtooth', 300 * p, [[0, 1], [0.5, 1.22], [1, 0.78]], [[820 * p, 4], [1400 * p, 4]], 0.42, [26, 40], [22, 0.6]);
   } else if (v === 'belly') {
     // 61차 뚱뚱이: 배 속에서 올라오는 굵은 '우어억' — 출렁이는 떨림(살이 흔들린다) + 아주 낮은 바닥 울림, 덤빌 땐 끝에 트림 같은 꺾임
     const dur = atk ? 0.8 : 0.36;
@@ -518,28 +550,28 @@ export function scream(v: Voice, s: Spot, mode: 'attack' | 'pain', pitch = 1, si
   } else if (v === 'rattle') {
     // 61차 해골 · 나무 인형: 목청이 없다 — 덤빌 땐 턱을 딱딱딱 부딪치며 뼛속으로 바람이 새고, 맞으면 턱이 몇 번 덜그럭
     const n = atk ? 9 : 4, gap = atk ? 0.052 : 0.06;
-    for (let k = 0; k < n; k++) knock(o, t + k * gap + Math.random() * 0.01, (1250 + (k % 2) * 260) * p, 0.65 * (1 - k / (n * 1.6)), 0.045);
-    if (atk) noise(o, t, n * gap + 0.15, 'bandpass', 950 * p, 650 * p, 2.2, 0.16, 0.08);
+    for (let k = 0; k < n; k++) knock(o, t + k * gap + Math.random() * 0.01, (880 + (k % 2) * 180) * p, 0.65 * (1 - k / (n * 1.6)), 0.05);
+    if (atk) noise(o, t, n * gap + 0.15, 'bandpass', 700 * p, 460 * p, 2.2, 0.16, 0.08);
   } else if (v === 'snarl') {
     // 61차 짐승: 으르렁 굴리다가 짧게 짖는다 · 맞으면 깨갱
     if (atk) {
       throat(o, t, 0.42, 'sawtooth', 150 * p, [[0, 0.9], [1, 1.05]], [[480 * p, 3], [900 * p, 4]], 0.55, [5, 4], [31, 0.85], true, 0.04);
       throat(o, t + 0.4, 0.2, 'sawtooth', 330 * p, [[0, 1.0], [0.3, 1.45], [1, 0.8]], [[760 * p, 5], [1500 * p, 6]], 0.7, [8, 10]);
-    } else throat(o, t, 0.3, 'sawtooth', 560 * p, [[0, 1.1], [0.25, 1.7], [1, 0.75]], [[1000 * p, 5], [2200 * p, 6]], 0.48, [12, 20]);
+    } else throat(o, t, 0.3, 'sawtooth', 400 * p, [[0, 1.1], [0.25, 1.55], [1, 0.75]], [[720 * p, 5], [1500 * p, 6]], 0.5, [10, 14]);
   } else if (v === 'warcry') {
     // 61차 갑옷 전사: 덤빌 땐 '하앗!' 하는 기합 · 맞으면 '윽' — 그때마다 갑옷이 쩔그럭
     if (atk) {
       throat(o, t, 0.5, 'sawtooth', 128 * p, [[0, 0.9], [0.2, 1.32], [0.6, 1.22], [1, 0.8]], [[720 * p, 4], [1180 * p, 5]], 1.0, [6, 4], undefined, true, 0.025);
-      noise(o, t, 0.16, 'highpass', 2600, 1800, 0.7, 0.1, 0.01);
+      noise(o, t, 0.16, 'bandpass', 1500, 1100, 0.8, 0.08, 0.01);
     } else throat(o, t, 0.2, 'sawtooth', 118 * p, [[0, 1.2], [1, 0.82]], [[520 * p, 4], [980 * p, 5]], 0.9, [5, 3], undefined, true, 0.012);
-    for (let k = 0; k < (atk ? 2 : 3); k++) clang(o, t + 0.02 + k * 0.055 + Math.random() * 0.02, (1700 + Math.random() * 500) * p, 0.12, 0.07);
+    for (let k = 0; k < (atk ? 2 : 3); k++) clang(o, t + 0.02 + k * 0.055 + Math.random() * 0.02, (1050 + Math.random() * 300) * p, 0.12, 0.07);
   } else if (v === 'hiss') {
     // 61차 속삭이는 것 · 형체 없는 것: 쉬이익 새는 바람 속에 알아들을 수 없는 속삭임 · 맞으면 날카롭게 '쉭'
     const dur = atk ? 0.9 : 0.32;
-    noise(o, t, dur, 'highpass', 3400, 5200, 0.8, atk ? 0.6 : 0.85, atk ? 0.12 : 0.01);
-    noise(o, t, dur, 'bandpass', 1500 * p, 2400 * p, 6, 0.32, 0.05);
+    noise(o, t, dur, 'bandpass', 1500, 2100, 0.9, atk ? 0.4 : 0.55, atk ? 0.12 : 0.01);
+    noise(o, t, dur, 'bandpass', 1000 * p, 1500 * p, 6, 0.34, 0.05);
     if (atk) for (let k = 0; k < 4; k++) noise(o, t + 0.1 + k * 0.17, 0.12, 'bandpass', (900 + Math.random() * 900) * p, (1400 + Math.random() * 600) * p, 9, 0.3, 0.03);
-    else throat(o, t, 0.22, 'sawtooth', 640 * p, [[0, 1.4], [1, 0.9]], [[1300 * p, 5], [2900 * p, 6]], 0.42, [14, 30]);
+    else throat(o, t, 0.22, 'sawtooth', 420 * p, [[0, 1.35], [1, 0.88]], [[900 * p, 5], [1800 * p, 6]], 0.42, [12, 18]);
   } else {
     // 늪 · 진흙: 목에 걸린 진흙이 꾸르륵 끓는 소리
     const dur = atk ? 0.7 : 0.38;
@@ -557,7 +589,8 @@ export async function renderScream(v: Voice, mode: 'attack' | 'pain', size = 1, 
   const comp = oc.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; master.connect(comp).connect(oc.destination);
   noiseBuf = oc.createBuffer(1, sr, sr); const d = noiseBuf.getChannelData(0); for (let k = 0; k < sr; k++) d[k] = Math.random() * 2 - 1;
   offline = true;
-  try { scream(v, { pan: 0, vol: 1 }, mode, pitch, size); } finally { offline = false; ({ ctx, master, noiseBuf } = keep); }
+  const keepBus = monBus; monBus = makeMonBus(oc, master);
+  try { scream(v, { pan: 0, vol: 1 }, mode, pitch, size); } finally { offline = false; ({ ctx, master, noiseBuf } = keep); monBus = keepBus; }
   return wavOf(await oc.startRendering());
 }
 /** 61차(시험 창구): 타격음 하나를 WAV로 — 몸 재질별 미리 듣기 */

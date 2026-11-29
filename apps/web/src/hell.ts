@@ -886,7 +886,14 @@ export function hellZone(floor: number): Zone {
   // 30차 대장간: 모루와 숯불 화로 옆에 선 대장장이 (지옥 장비 수리 · 템브라 강화)
   // 34차: 4층은 칼드렉 — 제 대장간(건물) 앞에 선다. 다른 대장장이는 없다
   // 43차 5층: 인형술사 마리는 제 공방 앞에 선다
-  if (T === 'prison') { const at = freeSpot(3, VR - 3); if (at) vendors.push({ i: at[0], j: at[1], kind: 'clavis' }); } // 59차 7층 열쇠 노인 클라비스
+  if (T === 'prison') { // 59차 7층 열쇠 노인 클라비스 · 61차 후속: 제 앞에 열쇠 · 자물쇠 노점을 편다
+    const clear = (i: number, j: number) => [[-1, -1], [0, -1], [-1, -2], [0, -2]].every(([a, b]) => !taken(i + a, j + b) && inV(i + a, j + b, 1)); // 노점은 클라비스 바로 뒤 (열쇠 널판을 등지고 선다 — 앞에 두면 널판에 가려진다)
+    const at = freeSpot(3, VR - 3, clear) ?? freeSpot(3, VR - 3);
+    if (at) {
+      vendors.push({ i: at[0], j: at[1], kind: 'clavis' });
+      if (clear(at[0], at[1])) buildings.push({ i0: at[0] - 1, j0: at[1] - 1, w: 2, d: 1, h: 26, cat: 'generic', hk: 'stall', vend: 'clavis', color: '#2a2420' });
+    }
+  }
   if (RF) vendors.push({ i: RF.i + 1, j: RF.j + 2, kind: 'reflection' }); // 59차 6층 거울 속 인간 (큰 거울 앞)
   // 60차: 루카의 사육장 · 템포의 낡은 우체국 (건물 앞에 선다)
   if (KN) {

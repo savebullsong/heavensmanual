@@ -3,7 +3,7 @@
 import './canvasfix.ts'; // 29차: 맨 먼저 — 2D 캔버스를 메모리 쪽에
 import { Application } from 'pixi.js';
 import './style.css';
-import { WorldScene, BOSS_BACK_S, type WorldHooks, type Stance, type RemoteInfo } from './world.ts';
+import { WorldScene, BOSS_BACK_S, type WorldHooks, type Stance, type RemoteInfo, setGfxCompat, gfxCompat, gfxSelfTest, fireflyFloor, gkPatrolFloor } from './world.ts';
 import { ShopRoom, type ShopTarget } from './shoproom.ts';
 import { Dialog } from './dialog.ts';
 import { openLookPanel, lookPanelInsets } from './lookpanel.ts';
@@ -228,6 +228,7 @@ const BUB_KEY = 'heavensmanual.bubbles'; // 50차: 머리 위 말풍선 보기 (
 const HEAL_KEY = 'heavensmanual.autoheal', HEALPCT_KEY = 'heavensmanual.autohealpct', PING_KEY = 'heavensmanual.shopping', KEYS_KEY = 'heavensmanual.keys';
 const lsGet = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* 그만 */ } };
+const COMPAT_KEY = 'heavensmanual.compat'; // 61차 후속: 빛 효과 단순하게 (on · off · 없으면 기기 시험 결과)
 const autoHealOn = () => lsGet(HEAL_KEY) === '1';
 const autoHealPct = () => Math.max(10, Math.min(80, Number(lsGet(HEALPCT_KEY) ?? 30) || 30));
 type KeyAct = 'interact' | 'attack' | 'heal' | 'pick';
@@ -312,6 +313,10 @@ function worldOk(it: ItemDef | null | undefined): boolean {
 function worldOf(it: ItemDef): 'heaven' | 'hell' | 'real' { return it.heaven ? 'heaven' : it.hell ? 'hell' : 'real'; }
 /** 45차: 노을과 지옥 정벌 중인가 */
 function crusading() { return !!state.crusade && inHell(); }
+/** 61차 후속: 정벌 10분이 지나면 경비병이 적대 · 현실 한 시간에 한 번 */
+const CRUSADE_GUARD_MS = 10 * 60 * 1000, CRUSADE_GAP_MS = 60 * 60 * 1000;
+/** 노을의 칼: 예전(4 + 30 + 힘 ~ +4 + 무기 공격력의 절반)의 4분의 1 */
+function noeulDmg(): [number, number] { const g = gear(), st = stats(); const base = 4 + 10 * 3 + st.str; const lo = Math.max(3, Math.round(base / 4)); return [lo, lo + Math.max(1, Math.round((4 + g.atk * 0.5) / 4))]; }
 function vaultOf(w: 'real' | 'hell'): Stash | null {
   const v = state.vault?.[w];
   return v && (Object.values(v.bag).some((n) => n > 0) || v.ammo > 0) ? v : null;
@@ -413,6 +418,7 @@ function openCage() {
           if (have < cost) { toast(hell ? L.hwNoMoney : L.noMoney); return; }
           if (hell) hellState().notes -= cost; else state.wallet = (state.wallet ?? 0) - cost;
           ecoLog('spend', 'cage', cost, hell);
+          shopSpend(cost, hell);
           state.cageExtra = { ...(state.cageExtra ?? {}), [w]: (state.cageExtra?.[w] ?? 0) + CAGE_STEP };
           save(state); renderHud();
           toast(L.cageExpanded.replace('{m}', String(cageCap(w))), 'good');
@@ -511,6 +517,7 @@ async function parrotFee(sel: { r: { key: string; it: ItemDef; n: number; ammo?:
     else {
       if (hell) hellState().notes -= fee; else state.wallet = (state.wallet ?? 0) - fee;
       ecoLog('spend', 'fee', fee, hell);
+      shopSpend(fee, hell); // 61차 후속 캐시백 (앵무새 수수료도 가게 매상)
       const v = state.vault![w]!;
       for (const { r, n } of sel) {
         if (r.ammo) { const k = Math.min(v.ammo, n * 12); state.ammo = (state.ammo ?? 0) + k; v.ammo -= k; ammoGear(); }
@@ -532,6 +539,8 @@ async function parrotFee(sel: { r: { key: string; it: ItemDef; n: number; ammo?:
 
 async function boot() {
   await app.init({ resizeTo: window, background: '#14110f', antialias: false, autoDensity: true, resolution: Math.min(DOT3 ? 3 : 2, window.devicePixelRatio || 1) }); // 31차: 도트 3배 시험 중에는 3배 화면까지
+  // 61차 후속: 빛 효과 단순하게 — 영혼 설정에서 고른 값, 고르지 않았으면 이 기기 그래픽 시험 결과(슬림젯 등에서 화면이 하얗게 번쩍이던 것)
+  { const pref = lsGet(COMPAT_KEY); setGfxCompat(pref === 'on' ? true : pref === 'off' ? false : gfxSelfTest(app) || /slimjet/i.test(navigator.userAgent)); }
   // 느린 기기: 처음 몇 초 평균이 40fps 아래면 화면 밀도를 1로 낮춘다 (한 번만, 고해상도 휴대폰의 버벅임 줄이기)
   {
     let acc = 0, n = 0, skip = 360; // 불러오는 동안(처음 몇 초)은 세지 않는다
@@ -578,7 +587,7 @@ async function boot() {
   setInterval(() => { snapPos(); state.played = (state.played ?? 0) + 4; state.seen = Date.now(); if (scene === 'world' && !document.hidden) ecoDay().t += 4; save(state); }, 4000);
   addEventListener('pagehide', () => { world?.payWorkSoFar(); snapPos(); save(state); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { world?.payWorkSoFar(); save(state); if (net.account()) void net.pushSave(state); } }); // 48차: 일하다 앱을 나가도 번 돈은 지갑에
-  if (import.meta.env.DEV || location.search.includes('debug')) (window as unknown as { __hm: unknown }).__hm = { scream: (v: sfx.Voice, m: 'attack' | 'pain') => { sfx.unlockAudio(); sfx.scream(v, sfx.spot(0, 0), m); }, hitWav: async (k: sfx.HitKind, body: sfx.Body, pitch = 1, size = 1) => { const b = await sfx.renderImpact(k, body, pitch, size); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let q = 0; q < a.length; q += 0x8000) str += String.fromCharCode(...a.subarray(q, q + 0x8000)); return btoa(str); }, screamWav: async (v: sfx.Voice, m: 'attack' | 'pain', size = 1, pitch = 1) => { const b = await sfx.renderScream(v, m, size, pitch); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let k = 0; k < a.length; k += 0x8000) str += String.fromCharCode(...a.subarray(k, k + 0x8000)); return btoa(str); }, crusade: (f: number) => startCrusade(f), mollo: () => talkToMollo(), yard: () => openMolloYard(), nameless: () => talkToNameless(), regal: () => talkToRegal(), star: () => talkToStarCounter(), guild: (tb: 'mine' | 'rank') => openGuild(tb), emb: () => openEmblemEditor({ create: true, emblem: randEmblem() }), rec: (k: 'd' | 'fb' | 'fl', w?: string) => addRecord(k, w), tame: () => useTameScroll(), luka: () => talkToLuka(), tempo: () => talkToTempo(), firefly: () => talkToFirefly(), post: () => postTalk(), rebirth: (f: 'hell') => rebirthFrom(f), st: () => state, bankOpen: (n: string) => openBank(n), hbank: () => openHellBank(), hbankAsk: () => hbankProtest(), goatRoom: openGoatRoom, letter: openLetter, atone: openAtone, shop: () => shop, world: () => world, state, hell: enterHell, deed: recordDeed, interior: enterInterior, raid: setRaidForce, pashar: () => talkToPashar(), bulda: () => talkToBulda(), border: (w: 'zero' | 'stillborn') => enterBorder(w), hellDeath: () => showHellDeath(), gearBag: () => { bagTab = 'gear'; renderBag(); }, mask: () => talkToMaskGirl(), gear: () => gear(), rooms: () => (world?.zone.buildings ?? []).map((b, k) => [k, roomKindOf(b), canEnter(b)]), leave: () => leaveInterior(), store: (k: 'tools' | 'antique', n: string) => openStore(k, n), terrace: () => enterTerrace(), officer: () => talkToOfficer(), pasharTalk: () => talkToPashar(), cage: () => openCage(), parrot: () => talkToParrot(), hstore: (k: Exclude<HellVendor, 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter'>) => openHellStore(k), smith: () => openSmith(), soul: () => renderSoul(), give: (k: string) => { addToBag(itemByKey(k)); save(state); }, regear: () => world?.setGear(gear()), eco: () => openEcoStats(), perf: (v: boolean) => setPerf(v), xchTalk: () => talkToChanger(), shopIn: () => enterShop(true), ferum: () => talkToFerum(), parrotFeed: (n: number) => { state.parrotFed = n; save(state); }, wearW: (n: number) => { for (let i = 0; i < n; i++) wear('weapon'); }, setDura: (k: string, n: number) => { (state.dura ??= {})[k] = n; save(state); }, duraMax: (k: string) => duraMax(itemByKey(k)), ysalon: () => talkToSalon(), besk: () => talkToBesk(), grandpa: (h: boolean) => talkToGrandpa(h), mari: () => talkToMari(), marion: (k: string) => useMarionette(k), bare: () => bareTrial(), svc: (k?: Sanct) => { svcForce = true; if (k) void svcGo(k); }, svcEnd: () => { if (svc) svc.end = Date.now(); }, home: () => flyHome(), ywTalk: () => talkToYellowWing(), sanct: () => sanctAngelTalk('test'), oremet: () => oremetCome(), oremetSlots: (d: string) => oremetSlots(d), plane: () => { const el = planeWindow(t().flightLine[0], t().flightTower); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(() => el.remove(), 7000); }, ferris: (m: 'lover' | 'friend' | 'family') => ferrisDate(m), planner: () => openFurnPlanner(), furnStore: (n: string) => openFurnStore(n), scrawl: () => scrawlAsk(), tele: () => openTelescope({ L: t(), zones: ALL_ZONES, start: homeZone(), load: loadZone, peek: (id) => net.peekZone(id) }), parcel: () => parcelFindTalk(), lifebook: () => { dlg.open({ name: 'x', exit: true }); return lifebookPeekTalk(); }, prof: (p: Parameters<typeof profileCard>[0]) => profileCard(p), loadDemo: (p: number) => { void loadingShow(t().zones['seoul-yeoksam']).then(() => loadingProgress(p)); }, lifePick: () => chooseLife('system2', lifeLine({ soul: { rank: 5, exp: 0 }, realm: 'hell', hell: { floor: 3 } as typeof state.hell }), lifeLine(state)) }; // 개발용 확인 창구
+  if (import.meta.env.DEV || location.search.includes('debug')) (window as unknown as { __hm: unknown }).__hm = { scream: (v: sfx.Voice, m: 'attack' | 'pain') => { sfx.unlockAudio(); sfx.scream(v, sfx.spot(0, 0), m); }, hitWav: async (k: sfx.HitKind, body: sfx.Body, pitch = 1, size = 1) => { const b = await sfx.renderImpact(k, body, pitch, size); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let q = 0; q < a.length; q += 0x8000) str += String.fromCharCode(...a.subarray(q, q + 0x8000)); return btoa(str); }, screamWav: async (v: sfx.Voice, m: 'attack' | 'pain', size = 1, pitch = 1) => { const b = await sfx.renderScream(v, m, size, pitch); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let k = 0; k < a.length; k += 0x8000) str += String.fromCharCode(...a.subarray(k, k + 0x8000)); return btoa(str); }, crusade: (f: number) => startCrusade(f), gfx: () => gfxCompat(), mollo: () => talkToMollo(), yard: () => openMolloYard(), nameless: () => talkToNameless(), regal: () => talkToRegal(), star: () => talkToStarCounter(), guild: (tb: 'mine' | 'rank') => openGuild(tb), emb: () => openEmblemEditor({ create: true, emblem: randEmblem() }), rec: (k: 'd' | 'fb' | 'fl', w?: string) => addRecord(k, w), tame: () => useTameScroll(), luka: () => talkToLuka(), tempo: () => talkToTempo(), firefly: () => talkToFirefly(), post: () => postTalk(), rebirth: (f: 'hell') => rebirthFrom(f), st: () => state, bankOpen: (n: string) => openBank(n), hbank: () => openHellBank(), hbankAsk: () => hbankProtest(), goatRoom: openGoatRoom, letter: openLetter, atone: openAtone, shop: () => shop, world: () => world, state, hell: enterHell, deed: recordDeed, interior: enterInterior, raid: setRaidForce, pashar: () => talkToPashar(), bulda: () => talkToBulda(), border: (w: 'zero' | 'stillborn') => enterBorder(w), hellDeath: () => showHellDeath(), gearBag: () => { bagTab = 'gear'; renderBag(); }, mask: () => talkToMaskGirl(), gear: () => gear(), rooms: () => (world?.zone.buildings ?? []).map((b, k) => [k, roomKindOf(b), canEnter(b)]), leave: () => leaveInterior(), store: (k: 'tools' | 'antique', n: string) => openStore(k, n), terrace: () => enterTerrace(), officer: () => talkToOfficer(), pasharTalk: () => talkToPashar(), cage: () => openCage(), parrot: () => talkToParrot(), hstore: (k: Exclude<HellVendor, 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter'>) => openHellStore(k), smith: () => openSmith(), soul: () => renderSoul(), give: (k: string) => { addToBag(itemByKey(k)); save(state); }, regear: () => world?.setGear(gear()), eco: () => openEcoStats(), perf: (v: boolean) => setPerf(v), xchTalk: () => talkToChanger(), shopIn: () => enterShop(true), ferum: () => talkToFerum(), parrotFeed: (n: number) => { state.parrotFed = n; save(state); }, wearW: (n: number) => { for (let i = 0; i < n; i++) wear('weapon'); }, setDura: (k: string, n: number) => { (state.dura ??= {})[k] = n; save(state); }, duraMax: (k: string) => duraMax(itemByKey(k)), ysalon: () => talkToSalon(), besk: () => talkToBesk(), grandpa: (h: boolean) => talkToGrandpa(h), mari: () => talkToMari(), marion: (k: string) => useMarionette(k), bare: () => bareTrial(), svc: (k?: Sanct) => { svcForce = true; if (k) void svcGo(k); }, svcEnd: () => { if (svc) svc.end = Date.now(); }, home: () => flyHome(), ywTalk: () => talkToYellowWing(), sanct: () => sanctAngelTalk('test'), oremet: () => oremetCome(), oremetSlots: (d: string) => oremetSlots(d), plane: () => { const el = planeWindow(t().flightLine[0], t().flightTower); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(() => el.remove(), 7000); }, ferris: (m: 'lover' | 'friend' | 'family') => ferrisDate(m), planner: () => openFurnPlanner(), furnStore: (n: string) => openFurnStore(n), scrawl: () => scrawlAsk(), tele: () => openTelescope({ L: t(), zones: ALL_ZONES, start: homeZone(), load: loadZone, peek: (id) => net.peekZone(id) }), parcel: () => parcelFindTalk(), lifebook: () => { dlg.open({ name: 'x', exit: true }); return lifebookPeekTalk(); }, prof: (p: Parameters<typeof profileCard>[0]) => profileCard(p), loadDemo: (p: number) => { void loadingShow(t().zones['seoul-yeoksam']).then(() => loadingProgress(p)); }, lifePick: () => chooseLife('system2', lifeLine({ soul: { rank: 5, exp: 0 }, realm: 'hell', hell: { floor: 3 } as typeof state.hell }), lifeLine(state)) }; // 개발용 확인 창구
   if (perfOn()) setPerf(true); // 34차: 관리자가 켜 둔 성능 표시
 }
 
@@ -846,7 +855,7 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   w.setInvisible(invisible()); // 관리자 투명은 층을 옮겨도 그대로
   // 45차 지옥 정벌: 노을이 곁에 서고, 쉬어도 체력이 차지 않는다
   w.setNoRegen(!!state.crusade);
-  if (state.crusade) { const g = gear(); const st = stats(); const base = 4 + 10 * 3 + st.str; w.summonNoeul(maxHp(), [base, base + 4 + Math.round(g.atk * 0.5)]); }
+  if (state.crusade) { w.summonNoeul(maxHp(), noeulDmg(), state.crusade.nhp ?? maxHp()); w.setCrusade(state.crusade.at + CRUSADE_GUARD_MS); } // 61차 후속: 노을의 체력 = 내 체력 · 칼은 예전의 4분의 1 (힘 · 무기를 따라 자란다)
   if (zh.exit === 'ford' && (h.fed ?? 0) >= GURMA_FULL && !h.cleared.includes(f)) w.gurmaSleep(); // 배불러 잠든 구르마
   w.start();
   if (pendingEater) { pendingEater = false; setTimeout(() => world?.sendEater(), 1500); } // 황혼의 가게에서 훔치다 걸렸다
@@ -1328,6 +1337,8 @@ const hooks: WorldHooks = {
     updateHud();
   },
   crusadeTalk() { void crusadeTalk(); },
+  crusadeForced(why) { void crusadeForced(why); },
+  noeulHp(hp) { if (state.crusade) state.crusade.nhp = hp; },
   lostItem(key) { // 45차: 쓰러져 떨군 물건을 아무도 줍지 않으면 제 세계의 보관 우리로 — 되찾을 땐 원가의 절반
     const it = itemByKey(key);
     if (!it || it.heaven) return;
@@ -1716,6 +1727,7 @@ function openRoom(z: Zone, chaser: { monster: boolean; hp: number } | null, work
   app.stage.addChild(w.root);
   w.setLook(bodyLook());
   w.setGear(gear());
+  if (crusading() && state.crusade) { w.setNoRegen(true); w.setCrusade(state.crusade.at + CRUSADE_GUARD_MS); } // 61차 후속: 은행 안에서도 정벌 중
   w.setStats(stats(), soulRank());
   w.placeNear(z.spawn.i, z.spawn.j, state.hp ?? maxHp());
   w.setStance(stance);
@@ -2613,6 +2625,7 @@ async function talkToGrete() {
   const gun = itemByKey('gkrifle'), shells = itemByKey('gkshells');
   const owned = () => (state.bag?.gkrifle ?? 0) > 0 || Object.values(state.equip ?? {}).includes('gkrifle');
   dlg.open({ name: L.greteName, portrait: 'grete' });
+  if (!state.phone?.grete) { (state.phone ??= {}).grete = true; save(state); } // 61차 후속: 휴대전화 목록에 그레테
   await dlg.say(one(L.greteGreet));
   let story = Math.floor(Math.random() * L.greteStory.length);
   for (;;) {
@@ -3111,11 +3124,12 @@ async function talkToRegal() {
   await dlg.say(pick(L.regalGreet));
   let lore = 0;
   for (;;) {
-    const c = await dlg.choose([L.regalFound.replace('{p}', priceText(GUILD_COST, true)), L.regalEmblem.replace('{p}', priceText(EMBLEM_COST, true)), L.regalRank, L.regalMine, L.regalStoryQ, L.regalBye]);
-    if (c === 5 || c < 0) break;
-    if (c === 4) { await dlg.say(L.regalStory[lore++ % L.regalStory.length]); continue; }
+    // 61차 후속: 길드 순위는 없앴다 — 세우기 · 문장 · 내 길드 · 이야기
+    const c = await dlg.choose([L.regalFound.replace('{p}', priceText(GUILD_COST, true)), L.regalEmblem.replace('{p}', priceText(EMBLEM_COST, true)), L.regalMine, L.regalStoryQ, L.regalBye]);
+    if (c === 4 || c < 0) break;
+    if (c === 3) { await dlg.say(L.regalStory[lore++ % L.regalStory.length]); continue; }
     if (!net.account()) { await dlg.say(L.regalNoLogin); continue; }
-    if (c === 2 || c === 3) { await dlg.say(c === 2 ? L.regalRankLine : L.regalMineLine); endTalk(); void openGuild(c === 2 ? 'rank' : 'mine'); return; }
+    if (c === 2) { await dlg.say(L.regalMineLine); endTalk(); void openGuild('mine'); return; }
     const mine = await net.guildMine();
     if (!mine) { await dlg.say(L.guildErr.net); continue; }
     if (c === 0) {
@@ -3137,7 +3151,22 @@ async function talkToRegal() {
   await dlg.say(pick(L.regalFarewell));
   endTalk();
 }
-/** 길드 창: 내 길드(구성원 · 신청 · 공지) · 길드 순위(찾기 · 가입 신청) — 어디서나 연다 */
+/**
+ * 61차 후속: 길드원 접속 여부 (서버에 접속 기록이 없어서 지금은 흉내 — 나는 늘 접속 중, 남은 15분마다 바뀌는 이름별 주사위:
+ * 저녁 · 밤엔 더 많이, 새벽엔 적게, 길드장은 조금 더 자주). 서버 접속 기록이 생기면 이 함수만 바꾼다
+ */
+function guildOnline(x: { username: string; role: net.GuildRole; me: boolean }): { on: boolean; ago: number; where: string } {
+  if (x.me) return { on: true, ago: 0, where: '' };
+  const slot = Math.floor(Date.now() / (15 * 60_000));
+  let h = 2166136261; for (const ch of x.username + ':' + slot) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const hr = new Date().getHours(), base = hr >= 18 || hr < 1 ? 0.55 : hr >= 9 && hr < 18 ? 0.32 : 0.12;
+  const on = (h % 1000) / 1000 < base + (x.role === 'leader' ? 0.15 : x.role === 'officer' ? 0.08 : 0);
+  const L = t();
+  const places = [...L.guildWhere];
+  return { on, ago: on ? 0 : 6 + ((h >>> 10) % 600) * (1 + ((h >>> 20) % 3)), where: on ? places[(h >>> 8) % places.length] : '' };
+}
+function guildAgo(min: number) { const L = t(); return min < 60 ? L.guildAgoM.replace('{n}', String(min)) : min < 1440 ? L.guildAgoH.replace('{n}', String(Math.floor(min / 60))) : L.guildAgoD.replace('{n}', String(Math.floor(min / 1440))); }
+/** 길드 창: 내 길드(구성원 · 신청 · 공지) · 길드 찾기(가입 신청) — 어디서나 연다 */
 let guildTab: 'mine' | 'rank' = 'mine';
 let guildDraw = 0;
 async function openGuild(tab: 'mine' | 'rank' = guildTab) {
@@ -3173,14 +3202,14 @@ async function openGuild(tab: 'mine' | 'rank' = guildTab) {
       if (!m.guild) {
         note(L.guildNone, 'bag-empty');
         if (m.applied?.length) note(L.guildAppliedN.replace('{n}', String(m.applied.length)));
-        const b = document.createElement('button'); b.className = 'primary repair-all'; b.textContent = L.guildFind; b.onclick = () => { guildTab = 'rank'; void draw(); }; list.appendChild(b);
-        return;
+        return; // 61차 후속: '길드 찾기'는 위 탭 하나로 (같은 단추를 두 번 두지 않는다)
       }
       const g = m.guild, role = m.role ?? 'member', boss = role !== 'member', members = m.members ?? [];
       const card = document.createElement('div'); card.className = 'guild-card';
       const info = document.createElement('div'); info.className = 'gc-info';
       const nm = document.createElement('b'); nm.textContent = g.name;
-      const sub = document.createElement('span'); sub.textContent = `${L.guildRole[role]} · ${L.guildMembers.replace('{n}', String(members.length)).replace('{m}', String(GUILD_MAX))} · ${L.guildPower.replace('{n}', String(members.reduce((a, x) => a + (x.rank || 1), 0)))}`;
+      const onl = members.filter((x) => guildOnline(x).on).length;
+      const sub = document.createElement('span'); sub.textContent = `${L.guildRole[role]} · ${L.guildMembers.replace('{n}', String(members.length)).replace('{m}', String(GUILD_MAX))} · ${L.guildOnlineN.replace('{n}', String(onl))}`;
       info.append(nm, sub);
       card.append(drawEmblem(g.emblem, 64), info);
       list.appendChild(card);
@@ -3207,11 +3236,17 @@ async function openGuild(tab: 'mine' | 'rank' = guildTab) {
         }
       }
       note(L.guildMemberList, 'guild-sec');
-      for (const x of members) {
-        const row = document.createElement('div'); row.className = 'guild-row' + (x.me ? ' me' : '');
-        const tx = document.createElement('span'); tx.className = 'gr-name'; tx.textContent = `${x.name} · ${L.rank} ${x.rank}`;
+      // 61차 후속: 길드원 접속 여부 — 접속 중인 사람이 위로 (초록 점 · 아니면 마지막 접속)
+      const ordered = members.map((x) => ({ x, o: guildOnline(x) })).sort((a, b) => Number(b.o.on) - Number(a.o.on) || (a.x.role === 'leader' ? -1 : b.x.role === 'leader' ? 1 : 0) || a.o.ago - b.o.ago);
+      for (const { x, o } of ordered) {
+        const row = document.createElement('div'); row.className = 'guild-row' + (x.me ? ' me' : '') + (o.on ? ' on' : ' off');
+        const dot = document.createElement('i'); dot.className = 'gr-dot' + (o.on ? ' on' : ''); dot.title = o.on ? L.guildOnline : L.guildOffline;
+        const tx = document.createElement('span'); tx.className = 'gr-name';
+        const tb = document.createElement('b'); tb.textContent = x.name;
+        const ts = document.createElement('small'); ts.textContent = `${L.rank} ${x.rank} · ${o.on ? (o.where ? L.guildOnlineAt.replace('{w}', o.where) : L.guildOnline) : guildAgo(o.ago)}`;
+        tx.append(tb, ts);
         const tag = document.createElement('em'); tag.className = `gr-role r-${x.role}`; tag.textContent = L.guildRole[x.role];
-        row.append(tx, tag);
+        row.append(dot, tx, tag);
         if (!x.me && role === 'leader') {
           const up = document.createElement('button'); up.className = 'g-mini'; up.textContent = x.role === 'officer' ? L.guildMakeMember : L.guildMakeOfficer;
           up.onclick = () => act(() => net.guildRole(x.username, x.role === 'officer' ? 'member' : 'officer'), L.guildDone);
@@ -3245,12 +3280,12 @@ async function openGuild(tab: 'mine' | 'rank' = guildTab) {
     const inGuild = !!m?.guild, applied = new Set(m?.applied ?? []);
     rows.forEach((r, k) => {
       const row = document.createElement('div'); row.className = 'guild-row rank' + (m?.guild?.id === r.id ? ' me' : '');
-      const no = document.createElement('i'); no.className = 'gr-no'; no.textContent = String(k + 1);
+      void k; // 61차 후속: 순위(번호 · 전투력)는 보이지 않는다 — 찾아서 가입하는 목록
       const tx = document.createElement('span'); tx.className = 'gr-name';
       const b = document.createElement('b'); b.textContent = r.name;
-      const s = document.createElement('small'); s.textContent = `${L.guildMembers.replace('{n}', String(r.members)).replace('{m}', String(GUILD_MAX))} · ${L.guildPower.replace('{n}', String(r.power))} · ${L.guildLeaderOf.replace('{name}', r.leader ?? '')}`;
+      const s = document.createElement('small'); s.textContent = `${L.guildMembers.replace('{n}', String(r.members)).replace('{m}', String(GUILD_MAX))} · ${L.guildLeaderOf.replace('{name}', r.leader ?? '')}`;
       tx.append(b, s);
-      row.append(no, drawEmblem(r.emblem, 32), tx);
+      row.append(drawEmblem(r.emblem, 32), tx);
       if (m?.guild?.id === r.id) { const tg = document.createElement('em'); tg.className = 'gr-role r-leader'; tg.textContent = L.guildIn; row.appendChild(tg); }
       else if (!inGuild) {
         const ap = applied.has(r.id), full = r.members >= GUILD_MAX;
@@ -3975,6 +4010,7 @@ async function talkToHwang() {
     if (!hell && Object.values(state.equip ?? {}).some((k) => { const it = k ? itemByKey(k) : null; return !!it && !it.hell && duraOf(k!) < duraMax(it) * 0.4; })) await dlg.say(L.hwangRepairHint);
   }
   talkedThisVisit = true;
+  if (!heaven) await cashbackTalk(hell); // 61차 후속: 우리 수수료 · 칸 늘리기로 쌓인 캐시백도 다음에 말을 걸면
   // 물건 고르기 → (소비품은 수량) → 사고 나면 한마디 뒤 다시 목록. '나가기'나 빈 곳을 누르면 말없이 끝
   let tab: ShopTab = 'goods';
   for (;;) {
@@ -4024,12 +4060,39 @@ async function talkToHwang() {
     if (hell) hellState().notes -= it.price * n;
     else state.wallet = (state.wallet ?? 0) - it.price * n;
     ecoLog('spend', 'shop', it.price * n, hell);
+    shopSpend(it.price * n, hell); // 61차 후속 캐시백
     for (let k = 0; k < n; k++) addToBag(it);
     save(state);
     renderHud();
     await dlg.say(n > 1 ? L.boughtN.replace('{item}', name).replace('{n}', String(n)) : L.bought.replace('{item}', name));
+    if (!heaven) await cashbackTalk(hell);
   }
   endTalk();
+}
+
+/** 61차 후속 캐시백: 현실 우주새는 ₩10,000,000(=밧 250,000)마다, 지옥 유황새는 1,000,000노전마다 2%를 은행 계좌로 */
+const CB_REAL = 10_000_000 / 40, CB_HELL = 1_000_000, CB_RATE = 0.02;
+function shopSpend(n: number, hell: boolean) {
+  if (realm() === 'heaven' || n <= 0) return;
+  const cb = (state.cb ??= { real: 0, hell: 0 });
+  const T = hell ? CB_HELL : CB_REAL;
+  if (hell) cb.hell += n; else cb.real += n;
+  while ((hell ? cb.hell : cb.real) >= T) {
+    const back = Math.round(T * CB_RATE);
+    if (hell) { cb.hell -= T; hellState().bank = (hellState().bank ?? 0) + back; cb.owedHell = (cb.owedHell ?? 0) + back; }
+    else { cb.real -= T; state.bank = (state.bank ?? 0) + back; cb.owedReal = (cb.owedReal ?? 0) + back; }
+    ecoLog('earn', 'cashback', back, hell);
+  }
+}
+/** 돌려준 돈이 있으면 가게 주인이 한마디 (미스 황 / 황혼) */
+async function cashbackTalk(hell: boolean) {
+  const cb = state.cb, L = t();
+  const owed = hell ? cb?.owedHell : cb?.owedReal;
+  if (!cb || !owed) return;
+  if (hell) delete cb.owedHell; else delete cb.owedReal;
+  save(state);
+  for (const line of hell ? L.cashHell : L.cashReal) await dlg.say(line);
+  toast(L.cashToast.replace('{p}', priceText(owed, hell)), 'good');
 }
 
 /** 유황새의 대부업자 베스크: 22차 — 최대 1000닢, 갚을 땐 두 배. 빚이 남으면 미납귀가 따라다닌다 */
@@ -5381,6 +5444,7 @@ let bagTab: 'use' | 'gear' | 'phone' = 'use';
 type DollSel = Slot | 'ammo';
 let dollSel: DollSel | null = null;
 let gearPick: string | null = null; // 61차 장비창: 고른 여분 장비
+let gearDropMode = false; // 61차 후속: 🗑을 켜면 여분 장비를 눌러 버린다 (끄면 누르면 바로 장착)
 const isGearItem = (it: ItemDef) => it.cat === 'weapon' || it.cat === 'armor' || !!it.wreck; // 35차: 박살난 무기도 장비 칸에 (낄 수는 없다)
 /** 하나를 먹거나 감는다 (가방 · 빠른 칸 공통) */
 /** 38차: 먹고 쓰는 것은 한 번 쓰면 잠깐(1초) 뒤에 다시 — 마구 삼켜 버티지 못하게, 비싼 회복약이 값을 하게 */
@@ -5398,7 +5462,7 @@ function useItem(k: string): boolean | 'wait' {
   const bag = state.bag ?? {};
   const it = itemByKey(k);
   if (!it?.heal || !(bag[k] > 0)) return false;
-  if (crusading()) { toast(t().crusadeNoHeal); return false; } // 45차: 정벌 중엔 지옥·천국 회복품 모두 못 쓴다
+  if (crusading()) { toast(it.hell ? t().crusadeNoFoodHell : it.heaven ? t().crusadeNoFoodHeaven : t().crusadeNoHeal); return false; } // 45차: 정벌 중엔 지옥·천국 회복품 모두 못 쓴다 · 61차 후속: 천국의 존재는 지옥 음식을 못 먹고, 천국 음식도 지옥에선 못 먹는다
   if (!worldOk(it)) { toast(t().otherWorldItem); return false; }
   if (itemCooling()) return 'wait';
   const cd = itemCd(it);
@@ -5471,6 +5535,58 @@ async function readDiary(k: string) {
   enterShop(false);
 }
 let bagDrop: string | null = null; // 버리기를 묻고 있는 물건
+let bagSort = false; // 61차 후속: 소비품 순서 바꾸는 중
+/**
+ * 61차 후속 장비창 — 사용자가 준 예시(equipment-window.svg)를 그대로 따른다: 짙은 청록 판 · 점무늬 · 동심원과 십자 눈금,
+ * 남성은 강철빛 · 여성은 청동빛 칸 테두리(모서리 꺾쇠), 몸 위 제자리에 칸, 양옆에 부위 이름과 이끄는 선.
+ * 좌표는 예시의 몸 기준(가운데 x=0, 머리 꼭대기 y≈-8 · 발 y≈512). 망토 · 목걸이 · 화살 칸은 같은 모양으로 더했다
+ */
+/** 사용자 예시 2(equipment-square-slots.svg): 모든 칸은 54×54 정사각형 — 왼쪽 위 모서리 자리 */
+const EQ_RECT: Record<DollSel, [number, number, number, number]> = {
+  head: [-27, -10, 27, 44], ear: [38, 7, 92, 61], neck: [-92, 46, -38, 100], back: [40, 90, 94, 144],
+  body: [-27, 102, 27, 156], offhand: [65, 165, 119, 219], hands: [-132, 218, -78, 272],
+  weapon: [-140, 282, -86, 336], ring: [89, 242, 143, 296], legs: [-27, 228, 27, 282],
+  shins: [-15, 382, 39, 436], feet: [-25, 464, 29, 518], ammo: [-140, 342, -86, 396],
+};
+/** 이름표 글자 자리(왼쪽 -1 · 오른쪽 1, 높이)와 이끄는 선 (예시 그대로, 망토 · 목걸이 · 화살은 같은 꼴로 더함) */
+const EQ_LABEL: Record<DollSel, [number, number, string]> = {
+  head: [-1, 17, 'M-175 12 H-167 L-150 17 H-27'], neck: [-1, 73, 'M-175 68 H-167 L-150 73 H-92'], body: [-1, 125, 'M-175 120 H-167 L-150 129 H-27'],
+  hands: [-1, 241, 'M-175 236 H-167 L-150 245 H-132'], weapon: [-1, 321, 'M-175 316 H-167 L-150 309 H-140'], ammo: [-1, 372, 'M-175 367 H-167 L-150 369 H-140'], feet: [-1, 500, 'M-175 495 H-167 L-150 491 H-25'],
+  ear: [1, 38, 'M175 33 H167 L150 34 H92'], back: [1, 122, 'M175 117 H167 L150 117 H94'], offhand: [1, 184, 'M175 179 H167 L150 192 H119'],
+  ring: [1, 269, 'M175 264 H167 L150 269 H143'], legs: [1, 326, 'M175 321 H148 L116 307 H79 L45 273 H27'], shins: [1, 414, 'M175 409 H167 L150 409 H39'],
+};
+const EQ_BOX = { wide: [-246, -28, 492, 556], compact: [-150, -16, 302, 540] } as const;
+function figureSvg(sex: 'm' | 'f', compact: boolean, names: Record<string, string>) {
+  const f = sex === 'f';
+  const half = f
+    ? 'M0 61 L13 59 Q12 76 19 80 Q26 83 40 85 Q53 86 59 102 Q72 116 76 139 Q81 153 84 169 Q92 177 98 199 L109 231 Q118 238 119 246 L126 266 Q127 271 124 271 L116 258 L120 275 Q120 279 117 277 L110 263 L112 278 Q111 281 108 277 L103 262 L104 273 Q103 277 101 272 L97 255 Q94 252 94 246 L90 236 Q80 219 72 199 L65 181 Q56 170 53 154 L46 133 Q43 153 36 169 Q29 183 34 198 Q46 215 50 236 Q54 259 51 282 Q50 303 43 328 L40 353 Q39 363 41 375 Q46 393 42 416 L34 464 Q32 476 35 484 L45 497 Q52 505 46 508 L22 509 Q16 508 16 501 L19 482 L17 461 Q12 428 13 407 L17 372 Q13 359 16 342 Q12 313 7 284 L0 261'
+    : 'M0 61 L13 59 Q12 76 19 80 Q34 80 50 82 Q65 81 70 102 Q72 116 76 139 Q81 153 84 169 Q92 177 98 199 L109 231 Q118 238 119 246 L126 266 Q127 271 124 271 L116 258 L120 275 Q120 279 117 277 L110 263 L112 278 Q111 281 108 277 L103 262 L104 273 Q103 277 101 272 L97 255 Q94 252 94 246 L90 236 Q80 219 72 199 L65 181 Q56 170 53 154 L46 133 Q49 153 42 175 Q39 191 40 199 Q47 218 46 237 Q54 259 51 282 Q50 303 43 328 L40 353 Q39 363 41 375 Q46 393 42 416 L34 464 Q32 476 35 484 L45 497 Q52 505 46 508 L22 509 Q16 508 16 501 L19 482 L17 461 Q12 428 13 407 L17 372 Q13 359 16 342 Q12 313 7 284 L0 261';
+  const muscle = 'M67 119 Q66 145 75 161 M87 188 Q90 204 100 226 M44 276 Q41 305 34 324 M27 365 Q36 370 36 382 M30 400 Q25 425 24 448';
+  const side = (sc: number) => `<g transform="scale(${sc} 1)"><path d="${half} L0 61Z" fill="#293a38"/><path d="${half}" fill="none" stroke="#9caea0" stroke-width="1.55"/><path d="${muscle}" fill="none" stroke="#63766c" stroke-width="1"/></g>`;
+  const hair = f ? '<path d="M-24 20 Q-30 -7 0 -8 Q28 -6 26 25 Q23 60 41 80 Q25 78 15 67 L12 79 Q2 65 -6 62 L-22 74 Q-17 60 -28 65 Q-21 48 -24 20Z" fill="#615346" stroke="#9b9785" stroke-width="1.2"/>' : '';
+  const head = '<path d="M-23 22 Q-25 -5 0 -5 Q26 -4 24 24 L22 40 Q23 50 15 57 L5 66 Q0 69 -6 65 L-18 54 Q-23 49 -23 40Z" fill="#34433d" stroke="#bcc3ad" stroke-width="1.3"/><path d="M-13 48 L-6 50 M6 50 L13 48 M-3 60 Q0 61 4 59" fill="none" stroke="#9ba795" stroke-width="0.8"/>';
+  const fc = f ? '#e0bd8a' : '#b3cfc0';
+  const frame = (r: [number, number, number, number]) => {
+    const [x0, y0] = r;
+    return `<g transform="translate(${x0} ${y0})"><rect width="54" height="54" fill="#162223" stroke="${fc}" stroke-width="1.35"/><rect x="3" y="3" width="48" height="48" fill="#20302e" stroke="#506055" stroke-width="0.64"/><path d="M1 9V1H9 M45 53H53V45" fill="none" stroke="${fc}" stroke-width="2"/></g>`;
+  };
+  const slots = Object.keys(EQ_RECT) as DollSel[];
+  const labels = compact ? '' : slots.map((sl) => {
+    const [sd, ly, path] = EQ_LABEL[sl];
+    return `<path d="${path}" fill="none" stroke="#687b6d" stroke-width="0.8"/><text x="${sd * 182}" y="${ly}" font-size="15" fill="#d4d9cc" text-anchor="${sd < 0 ? 'end' : 'start'}">${escHtml(names[sl] ?? '')}</text>`;
+  }).join('') + `<path d="M24 45 H30 L38 38" fill="none" stroke="${fc}" stroke-width=".95"/>`;
+  const ticks = compact ? '' : [-22, 44, 110, 176, 242, 308, 374, 440].map((y) => `<path d="M-218 ${y} h4 M218 ${y} h-4" stroke="#5b665d" stroke-width="0.8"/>`).join('');
+  const [vx, vy, vw, vh] = compact ? EQ_BOX.compact : EQ_BOX.wide;
+  return `<svg class="eq-body eq-${sex}" viewBox="${vx} ${vy} ${vw} ${vh}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" font-family="'Noto Sans CJK KR','Malgun Gothic',sans-serif">
+    <defs><radialGradient id="eqPanel"><stop stop-color="#20302f"/><stop offset=".78" stop-color="#141f20"/><stop offset="1" stop-color="#10191b"/></radialGradient>
+    <pattern id="eqDots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".68" fill="#778c82" opacity=".32"/></pattern></defs>
+    <rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="url(#eqPanel)"/><rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="url(#eqDots)"/>
+    <g stroke-linejoin="round" stroke-linecap="round">
+      <circle cx="0" cy="195" r="92" stroke="#536458" opacity=".22" fill="none"/><circle cx="0" cy="195" r="99" stroke="#536458" opacity=".22" fill="none"/><circle cx="0" cy="195" r="188" stroke="#536458" opacity=".22" fill="none"/>
+      <path d="M0 -27 V522 M-177 195 H177" fill="none" stroke="#34443f" stroke-width="0.8"/>${ticks}
+      ${side(1)}${side(-1)}${hair}${head}${labels}${slots.map((sl) => frame(EQ_RECT[sl])).join('')}
+    </g></svg>`;
+}
 /** 61차 장비창: 빈 칸에 흐리게 보이는 부위 그림 */
 function slotGlyph(sl: DollSel): string {
   const P: Record<string, string> = {
@@ -5491,7 +5607,9 @@ function slotGlyph(sl: DollSel): string {
   return `<svg class="glyph" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${P[sl] ?? ''}</g></svg>`;
 }
 function renderBag() {
-  document.querySelector('.bag-panel')?.remove();
+  const prevBag = document.querySelector('.bag-panel') as HTMLElement | null;
+  const prevW = prevBag ? prevBag.getBoundingClientRect().width : 0; // 61차 후속: 장비 탭으로 넘어가면 이 폭에서 왼쪽으로 늘어난다
+  prevBag?.remove();
   const L = t();
   const el = document.createElement('div');
   el.className = 'bag-panel shop-menu';
@@ -5503,7 +5621,7 @@ function renderBag() {
     const b = document.createElement('button');
     b.textContent = label;
     b.className = bagTab === k ? 'on' : '';
-    b.onclick = () => { bagTab = k; bagDrop = null; renderBag(); };
+    b.onclick = () => { bagTab = k; bagDrop = null; bagSort = false; renderBag(); };
     tabs.appendChild(b);
   }
   const close = document.createElement('button');
@@ -5517,8 +5635,7 @@ function renderBag() {
     el.append(head, phonePanel());
     if (fresh) { phoneUnread = 0; for (const x of state.phone?.texts ?? []) x.seen = true; save(state); renderHud(); }
     document.body.appendChild(el);
-    const hb = document.getElementById('hud')?.getBoundingClientRect().bottom ?? 56;
-    el.style.top = `${Math.round(hb + 6)}px`; el.style.maxHeight = `calc(100vh - ${Math.round(hb + 20)}px)`;
+    bagPlace(el, prevW);
     return;
   }
   // 47차: 짐 무게 (들 수 있는 만큼 · 넘으면 붉게)
@@ -5565,6 +5682,18 @@ function renderBag() {
   // 20차: 장비 탭에서는 끼고 있는 것은 위 몸 그림에만 (같은 것을 두 번 보이지 않게) — 남는 것만 목록에
   const worn = (k: string) => Object.values(state.equip ?? {}).filter((x) => x === k).length;
   const keys = Object.keys(bag).filter((k) => bag[k] > 0 && itemByKey(k) && isGearItem(itemByKey(k)) === (bagTab === 'gear') && (bagTab !== 'gear' || bag[k] - worn(k) > 0));
+  if (bagTab === 'use') { const ord = state.useOrder ?? [], at = (k: string) => { const i = ord.indexOf(k); return i < 0 ? 1e6 + keys.indexOf(k) : i; }; keys.sort((a, b) => at(a) - at(b)); } // 61차 후속: 내가 정한 순서
+  // 61차 후속: 소비품 순서 바꾸기 — 단추를 누르면 줄마다 손잡이(끌기)와 ▲▼
+  if (bagTab === 'use' && keys.length > 1) {
+    const tools = document.createElement('div'); tools.className = 'bag-tools';
+    const sb = document.createElement('button'); sb.className = 'bag-sort' + (bagSort ? ' on' : '');
+    sb.textContent = bagSort ? L.bagSortDone : L.bagSort;
+    sb.onclick = () => { bagSort = !bagSort; bagDrop = null; renderBag(); };
+    tools.appendChild(sb);
+    if (bagSort) { const hint = document.createElement('small'); hint.textContent = L.bagSortHint; tools.appendChild(hint); }
+    list.appendChild(tools);
+  }
+  const saveOrder = () => { state.useOrder = [...list.querySelectorAll<HTMLElement>('.bag-row[data-k]')].map((r) => r.dataset.k!); save(state); renderQuick(); };
   // 48차: 칸에 걸리지 않은 화살·탄약은 가방(장비) 목록에 — 누르면 건다, 🗑로 한 묶음씩 버린다
   const spare = bagTab === 'gear' ? ammoKinds().filter((it) => !ammoLoaded(it)) : [];
   if (!keys.length && !spare.length) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = bagTab === 'gear' ? L.bagEmptyGear : L.bagEmpty; list.appendChild(p); }
@@ -5592,6 +5721,7 @@ function renderBag() {
   }
   for (const k of bagTab === 'gear' ? [] : keys) {
     const it = itemByKey(k);
+    if (bagSort && bagTab === 'use') { list.appendChild(sortRow(k, it, bag[k], list, saveOrder)); continue; }
     const slot = slotOf(k);
     const on = bagTab !== 'gear' && !!slot && state.equip?.[slot] === k; // 장비 탭의 목록은 끼지 않은 여분뿐
     const quick = state.quick === k;
@@ -5622,6 +5752,7 @@ function renderBag() {
     if (label) { const tag = document.createElement('span'); tag.className = 'act'; tag.textContent = label; row.appendChild(tag); row.classList.add('has-act'); }
     const wrap = document.createElement('div');
     wrap.className = 'bag-row' + (quick ? ' quick' : '');
+    wrap.dataset.k = k;
     wrap.appendChild(row);
     const side = document.createElement('div');
     side.className = 'bag-side';
@@ -5679,20 +5810,23 @@ function renderBag() {
     ph.querySelector('b')!.textContent = L.eqTitle;
     ph.querySelector('.atk')!.textContent = `${L.eqAtk} ${g0.atk}`;
     ph.querySelector('.def')!.textContent = `${L.eqDef} ${g0.def}${g0.dr ? ` (−${g0.dr})` : ''}`;
+    // 61차 후속: 캐릭터 그림 대신 다듬은 남 · 여 실루엣 — 그 몸 위의 제자리에 부위 칸 (픽셀이 낮은 그림은 쓰지 않는다)
     const stage = document.createElement('div'); stage.className = 'eq-stage';
-    const colL = document.createElement('div'); colL.className = 'eq-col';
-    const colR = document.createElement('div'); colR.className = 'eq-col';
-    const fig = document.createElement('div'); fig.className = 'eq-fig';
-    const pc = world && scene === 'world' ? world.portrait() : null;
-    if (pc) { pc.className = 'eq-me'; fig.appendChild(pc); } else fig.insertAdjacentHTML('beforeend', dollSvg(bodyLook().sex === 'f' ? 'f' : 'm'));
-    fig.insertAdjacentHTML('afterbegin', '<i class="eq-halo"></i><i class="eq-ped"></i>');
-    const pick = (k: DollSel) => { dollSel = dollSel === k ? null : k; gearPick = null; bagDrop = null; renderBag(); };
+    const compact = window.innerHeight < 520 || window.innerWidth < 720;
+    const [bx, by, bw, bh] = compact ? EQ_BOX.compact : EQ_BOX.wide;
+    const fig = document.createElement('div'); fig.className = 'eq-fig' + (compact ? ' compact' : '');
+    fig.style.setProperty('--ar', String(bw / bh)); // 그림과 칸 단추가 같은 비율의 상자를 쓰도록 (높이를 줄이면 너비도 함께)
+    fig.innerHTML = figureSvg(bodyLook().sex === 'f' ? 'f' : 'm', compact, L.slotNames as Record<string, string>);
+    const pick = (k: DollSel) => { dollSel = dollSel === k ? null : k; bagDrop = null; renderBag(); };
     const am = pouch();
     const loadable = am.some((x) => x.it.note === 'arrows' || x.it.note === 'ammo' || x.it.note === 'rifleammo');
     const slotTile = (sl: DollSel) => {
       const b = document.createElement('button');
       const it = sl === 'ammo' ? am[0]?.it ?? null : equip[sl] ? itemByKey(equip[sl]!) : null;
-      b.className = `eq-slot es-${sl}` + (it ? ' on ' + worldTone(it) : '') + (dollSel === sl && it ? ' sel' : '') + (sl === 'ammo' && am.some((x) => x.need && x.n <= 0) ? ' dry' : '') + (sl === 'ammo' && state.unloaded && loadable ? ' unloaded' : '');
+      const [x0, y0, x1, y1] = EQ_RECT[sl];
+      b.className = `eq-slot es-${sl}` + (it ? ' on ' + worldTone(it) : ' empty') + (dollSel === sl && it ? ' sel' : '') + (sl === 'ammo' && am.some((x) => x.need && x.n <= 0) ? ' dry' : '') + (sl === 'ammo' && state.unloaded && loadable ? ' unloaded' : '');
+      b.style.left = `${((x0 - bx) / bw) * 100}%`; b.style.top = `${((y0 - by) / bh) * 100}%`;
+      b.style.width = `${((x1 - x0) / bw) * 100}%`; b.style.height = `${((y1 - y0) / bh) * 100}%`;
       b.title = sl === 'ammo' ? (am[0]?.text ? L.fuelSlot : L.ammoSlot) : L.slotNames[sl];
       if (it) {
         const ic = iconFor(it); ic.className = 'icon'; b.appendChild(ic);
@@ -5700,16 +5834,12 @@ function renderBag() {
         if (sl === 'ammo') { const c = document.createElement('i'); c.className = 'cnt'; c.textContent = am[0].text ? '' : String(am[0].n); b.appendChild(c); }
         else { const dm = duraMax(it), dn = duraOf(it.key); const bar = document.createElement('i'); bar.className = 'dura' + (dn <= 0 ? ' broken' : dn <= dm * 0.2 ? ' low' : ''); bar.style.setProperty('--d', `${Math.max(0, Math.round((dn / dm) * 100))}%`); b.appendChild(bar); }
         b.onclick = () => pick(sl);
-      } else { b.insertAdjacentHTML('beforeend', slotGlyph(sl)); const lb = document.createElement('small'); lb.textContent = sl === 'ammo' ? L.ammoSlot : L.slotNames[sl]; b.appendChild(lb); b.classList.add('empty'); b.disabled = true; }
+      } else { b.disabled = true; if (compact) { const lb = document.createElement('small'); lb.textContent = sl === 'ammo' ? L.ammoSlot : L.slotNames[sl]; b.appendChild(lb); } }
       return b;
     };
-    for (const sl of ['head', 'body', 'hands', 'legs', 'shins'] as Slot[]) colL.appendChild(slotTile(sl));
-    for (const sl of ['weapon', 'offhand', 'back', 'feet'] as DollSel[]) colR.appendChild(slotTile(sl));
-    colR.appendChild(slotTile('ammo'));
-    stage.append(colL, fig, colR);
+    for (const sl of Object.keys(EQ_RECT) as DollSel[]) fig.appendChild(slotTile(sl));
+    stage.append(fig);
     pane.append(ph, stage);
-    const accs = (['ring', 'neck', 'ear'] as Slot[]).filter((sl) => !!equip[sl]);
-    if (accs.length) { const ar = document.createElement('div'); ar.className = 'eq-acc'; for (const sl of accs) ar.appendChild(slotTile(sl)); pane.appendChild(ar); }
     // 고른 칸의 자세한 효과 (칸에 보이는 그림은 되풀이하지 않는다) · 벗기 · 화살 바꾸기
     const det = document.createElement('div'); det.className = 'eq-info';
     const selIt = dollSel === 'ammo' ? am[0]?.it : dollSel ? (equip[dollSel] ? itemByKey(equip[dollSel]!) : null) : null;
@@ -5733,92 +5863,137 @@ function renderBag() {
       if (acts.childElementCount) det.appendChild(acts);
     } else { const p0 = document.createElement('small'); p0.textContent = L.eqPick; det.appendChild(p0); }
     pane.appendChild(det);
-    // ── 오른쪽: 여분 장비 (네모 칸) ──
-    const inv = document.createElement('div'); inv.className = 'eq-inv';
+    // ── 오른쪽: 여분 장비 (네모 칸) — 누르면 바로 장착 (버리기는 🗑을 켠 뒤 누른다) ──
+    const inv = document.createElement('div'); inv.className = 'eq-inv' + (gearDropMode ? ' dropping' : '');
     const ih = document.createElement('div'); ih.className = 'eq-head';
-    ih.innerHTML = '<b></b><span></span>';
+    ih.innerHTML = '<b></b><span class="wt"></span><button class="eq-trash" aria-pressed="false">🗑</button>';
     ih.querySelector('b')!.textContent = L.invTitle;
-    { const e = loadEffect(); const sp = ih.querySelector('span')!; sp.textContent = L.bagWeight.replace('{n}', String(loadNow())).replace('{m}', String(loadCap())); sp.className = e.crawl ? 'crawl' : e.r > 1 ? 'over' : ''; }
+    { const e = loadEffect(); const sp = ih.querySelector('.wt')!; sp.textContent = L.bagWeight.replace('{n}', String(loadNow())).replace('{m}', String(loadCap())); sp.className = 'wt' + (e.crawl ? ' crawl' : e.r > 1 ? ' over' : ''); }
+    { const tb = ih.querySelector('.eq-trash') as HTMLButtonElement; tb.title = L.dropItem; tb.classList.toggle('on', gearDropMode); tb.setAttribute('aria-pressed', String(gearDropMode)); tb.onclick = () => { gearDropMode = !gearDropMode; gearPick = null; bagDrop = null; renderBag(); }; }
     const grid = document.createElement('div'); grid.className = 'eq-grid';
     const tiles: { k: string; it: ItemDef; n: number; ammo?: boolean }[] = [
       ...keys.map((k) => ({ k, it: itemByKey(k), n: bag[k] - worn(k) })),
       ...spare.map((it) => ({ k: it.key, it, n: ammoHave(it), ammo: true })),
     ];
+    const redraw2 = () => { renderBag(); renderHud(); renderQuick(); renderAmmo(); };
+    /** 여분 장비 하나를 바로 낀다 (화살 · 탄약은 칸에 건다) */
+    const wearNow = (x: { k: string; it: ItemDef; n: number; ammo?: boolean }) => {
+      const { k, it } = x;
+      if (!worldOk(it)) { toast(L.otherWorldItem); return; }
+      if (x.ammo) {
+        const w = state.equip?.weapon ? itemByKey(state.equip.weapon) : null;
+        const fits = it.note === 'arrows' ? w?.note === 'needsArrows' : it.note === 'rifleammo' ? w?.note === 'needsRifle' : w?.note === 'needsAmmo';
+        if (!fits) { toast(it.note === 'arrows' ? L.ammoNeedBow : L.ammoNeedGun); return; }
+        if (it.note === 'arrows' && state.arrowKey !== k) addArrows(k, 0);
+        state.unloaded = false; world?.setGear(gear()); save(state); redraw2(); return;
+      }
+      if (it.use === 'wear') { wearClothes(k); redraw2(); return; }
+      const sl = slotOf(k);
+      if (!sl) return;
+      state.equip = state.equip ?? {};
+      if (sl === 'offhand' && noShieldWith(state.equip.weapon)) { toast(L.shieldNo); return; }
+      if (sl === 'weapon' && state.equip.offhand && noShieldWith(k)) { delete state.equip.offhand; toast(L.shieldOff); }
+      state.equip[sl] = k; dollSel = sl;
+      world?.setGear(gear()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); net.nudge();
+      save(state); redraw2();
+    };
     for (const x of tiles) {
       const b = document.createElement('button');
       b.className = 'eq-tile ' + worldTone(x.it) + (gearPick === x.k ? ' sel' : '') + (!worldOk(x.it) ? ' foreign' : '');
-      b.title = x.it.name[lang()];
+      b.title = [x.it.name[lang()] + ((x.it.enh ?? 0) > 0 ? ` +${x.it.enh}` : ''), effectText(x.it, lang()), x.ammo ? '' : weightText(x.it)].filter(Boolean).join('\n');
       const ic = iconFor(x.it); ic.className = 'icon'; b.appendChild(ic);
       if ((x.it.enh ?? 0) > 0) { const e = document.createElement('i'); e.className = 'enh'; e.textContent = `+${x.it.enh}`; b.appendChild(e); }
       if (x.n > 1) { const c = document.createElement('i'); c.className = 'cnt'; c.textContent = x.n > 999 ? `${Math.floor(x.n / 1000)}k` : String(x.n); b.appendChild(c); }
-      b.onclick = () => { gearPick = gearPick === x.k ? null : x.k; dollSel = null; bagDrop = null; renderBag(); };
+      b.onclick = () => {
+        if (gearDropMode) { gearPick = x.k; bagDrop = x.k; renderBag(); return; }
+        wearNow(x);
+      };
       grid.appendChild(b);
     }
     for (let k = tiles.length; k < Math.max(12, Math.ceil(tiles.length / 4) * 4); k++) { const e = document.createElement('i'); e.className = 'eq-tile blank'; grid.appendChild(e); }
     inv.append(ih, grid);
-    // 고른 여분 장비: 이름 · 효과 · 끼기 · 버리기
-    const pk = gearPick ? tiles.find((x) => x.k === gearPick) : null;
+    // 버리기 모드에서 고른 것: 하나 · 모두 · 그만 (화살 · 탄약은 한 묶음씩)
+    const pk = gearDropMode && gearPick ? tiles.find((x) => x.k === gearPick) : null;
     if (pk) {
       const card = document.createElement('div'); card.className = 'eq-card ' + worldTone(pk.it);
-      const nm = document.createElement('b'); nm.textContent = pk.it.name[lang()] + ((pk.it.enh ?? 0) > 0 ? ` +${pk.it.enh}` : ''); card.appendChild(nm);
-      const sl = slotOf(pk.k);
-      const tag = document.createElement('small'); tag.textContent = [!worldOk(pk.it) ? L.otherWorldTag : '', pk.ammo ? L.ammoSlot : sl ? L.slotNames[sl] : '', pk.ammo ? L.ammoUnits.replace('{n}', String(pk.n)) : `×${pk.n}`].filter(Boolean).join(' · '); card.appendChild(tag);
-      const ef = document.createElement('span'); ef.textContent = [effectText(pk.it, lang()), pk.ammo ? L.weightTag.replace('{n}', String(Math.round(pk.n * ammoUnitW(pk.it) * 10) / 10)) : weightText(pk.it)].filter(Boolean).join(' · '); card.appendChild(ef);
-      const acts = document.createElement('div'); acts.className = 'eq-acts';
-      const redraw2 = () => { renderBag(); renderHud(); renderQuick(); renderAmmo(); };
-      if (pk.ammo) {
-        const w = state.equip?.weapon ? itemByKey(state.equip.weapon) : null;
-        const fits = pk.it.note === 'arrows' ? w?.note === 'needsArrows' : pk.it.note === 'rifleammo' ? w?.note === 'needsRifle' : w?.note === 'needsAmmo';
-        const eb = document.createElement('button'); eb.className = 'primary'; eb.textContent = L.equip;
-        eb.onclick = () => { if (!worldOk(pk.it)) { toast(L.otherWorldItem); return; } if (!fits) { toast(pk.it.note === 'arrows' ? L.ammoNeedBow : L.ammoNeedGun); return; } if (pk.it.note === 'arrows' && state.arrowKey !== pk.it.key) addArrows(pk.it.key, 0); state.unloaded = false; gearPick = null; world?.setGear(gear()); save(state); redraw2(); };
-        const db = document.createElement('button'); db.textContent = `🗑 ${L.dropItem}`;
-        db.onclick = () => { const n0 = Math.min(pk.n, ammoBundle(pk.it)); ammoTake(pk.it, n0); ammoGear(); save(state); toast(L.dropped.replace('{item}', pk.it.name[lang()]).replace('{n}', '1')); redraw2(); };
-        acts.append(eb, db);
-      } else {
-        const eb = document.createElement('button'); eb.className = 'primary';
-        eb.textContent = pk.it.use === 'wear' ? L.wearIt : L.equip;
-        eb.onclick = () => {
-          const k = pk.k, it = pk.it;
-          if (it.use === 'wear') { wearClothes(k); gearPick = null; redraw2(); return; }
-          if (!worldOk(it)) { toast(L.otherWorldItem); return; }
-          if (!sl) return;
-          state.equip = state.equip ?? {};
-          if (sl === 'offhand' && noShieldWith(state.equip.weapon)) { toast(L.shieldNo); return; }
-          if (sl === 'weapon' && state.equip.offhand && noShieldWith(k)) { delete state.equip.offhand; toast(L.shieldOff); }
-          state.equip[sl] = k; gearPick = null;
-          world?.setGear(gear()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); net.nudge();
-          save(state); redraw2();
-        };
-        const db = document.createElement('button'); db.textContent = `🗑 ${L.dropItem}`;
-        db.onclick = () => { bagDrop = bagDrop === pk.k ? null : pk.k; renderBag(); };
-        acts.append(eb, db);
-      }
-      card.appendChild(acts);
-      if (bagDrop === pk.k && !pk.ammo) {
-        const ask = document.createElement('div'); ask.className = 'bag-ask';
-        const sp = document.createElement('span'); sp.textContent = withItem(L.dropAsk, pk.it.name[lang()]); ask.appendChild(sp);
-        const drop = (n: number) => {
-          bag[pk.k] = Math.max(0, bag[pk.k] - n);
-          bagDrop = null; gearPick = null; save(state);
-          if (world && scene === 'world') world.dropDiscard(pk.k, n);
-          toast(L.dropped.replace('{item}', pk.it.name[lang()]).replace('{n}', String(n)));
-          renderBag(); renderHud();
-        };
-        const b1 = document.createElement('button'); b1.textContent = L.dropOne; b1.onclick = () => drop(1); ask.appendChild(b1);
-        if (pk.n > 1) { const ba = document.createElement('button'); ba.textContent = L.dropAll.replace('{n}', String(pk.n)); ba.onclick = () => drop(pk.n); ask.appendChild(ba); }
-        const bc = document.createElement('button'); bc.textContent = L.dropCancel; bc.onclick = () => { bagDrop = null; renderBag(); }; ask.appendChild(bc);
-        card.appendChild(ask);
-      }
+      const ask = document.createElement('div'); ask.className = 'bag-ask';
+      const sp = document.createElement('span'); sp.textContent = withItem(L.dropAsk, pk.it.name[lang()]); ask.appendChild(sp);
+      const drop = (n: number) => {
+        if (pk.ammo) { const n0 = Math.min(pk.n, ammoBundle(pk.it)); ammoTake(pk.it, n0); ammoGear(); }
+        else { bag[pk.k] = Math.max(0, bag[pk.k] - n); if (world && scene === 'world') world.dropDiscard(pk.k, n); }
+        bagDrop = null; gearPick = null; save(state);
+        toast(L.dropped.replace('{item}', pk.it.name[lang()]).replace('{n}', String(pk.ammo ? 1 : n)));
+        redraw2();
+      };
+      const b1 = document.createElement('button'); b1.textContent = L.dropOne; b1.onclick = () => drop(1); ask.appendChild(b1);
+      if (!pk.ammo && pk.n > 1) { const ba = document.createElement('button'); ba.textContent = L.dropAll.replace('{n}', String(pk.n)); ba.onclick = () => drop(pk.n); ask.appendChild(ba); }
+      const bc = document.createElement('button'); bc.textContent = L.dropCancel; bc.onclick = () => { bagDrop = null; gearPick = null; renderBag(); }; ask.appendChild(bc);
+      card.appendChild(ask);
       inv.appendChild(card);
     } else if (!tiles.length) { const p0 = document.createElement('p'); p0.className = 'bag-empty'; p0.textContent = L.bagEmptyGear; inv.appendChild(p0); }
     wrap.append(pane, inv);
     el.append(head, info, wrap);
   } else el.append(head, info, list);
   document.body.appendChild(el);
-  // HUD가 두 줄로 접히는 좁은 화면에서도 가방이 HUD를 덮지 않도록
+  bagPlace(el, prevW);
+}
+/** 61차 후속: 순서 바꾸기 줄 — 왼쪽 손잡이를 끌어 옮기거나 ▲▼ (누르는 대로 바로 저장) */
+function sortRow(k: string, it: ItemDef, n: number, list: HTMLElement, saveOrder: () => void): HTMLElement {
+  const L = t();
+  const wrap = document.createElement('div'); wrap.className = 'bag-row sorting'; wrap.dataset.k = k;
+  const grip = document.createElement('button'); grip.className = 'b-grip'; grip.title = L.bagSortDrag; grip.textContent = '≡';
+  const row = itemRow(it, `×${n}`, () => { /* 순서 바꾸는 동안은 쓰지 않는다 */ });
+  const side = document.createElement('div'); side.className = 'bag-side';
+  const move = (d: -1 | 1) => {
+    const sib = (d < 0 ? wrap.previousElementSibling : wrap.nextElementSibling) as HTMLElement | null;
+    if (!sib?.dataset.k) return;
+    if (d < 0) sib.before(wrap); else sib.after(wrap);
+    wrap.classList.remove('moved'); void wrap.offsetWidth; wrap.classList.add('moved');
+    saveOrder();
+  };
+  const up = document.createElement('button'); up.className = 'b-up'; up.textContent = '▲'; up.title = L.bagSortUp; up.onclick = () => move(-1);
+  const dn = document.createElement('button'); dn.className = 'b-dn'; dn.textContent = '▼'; dn.title = L.bagSortDown; dn.onclick = () => move(1);
+  side.append(up, dn);
+  wrap.append(grip, row, side);
+  // 끌기: 손잡이를 누른 채 위아래로 — 손가락 · 마우스 같이
+  grip.onpointerdown = (ev) => {
+    ev.preventDefault();
+    grip.setPointerCapture(ev.pointerId);
+    wrap.classList.add('dragging');
+    const onMove = (e: PointerEvent) => {
+      const rows = [...list.querySelectorAll<HTMLElement>('.bag-row[data-k]')].filter((r) => r !== wrap);
+      for (const r of rows) {
+        const b = r.getBoundingClientRect();
+        if (e.clientY < b.top + b.height / 2) { if (r.previousElementSibling !== wrap) r.before(wrap); return; }
+      }
+      const last = rows[rows.length - 1]; if (last && last.nextElementSibling !== wrap) last.after(wrap);
+    };
+    const onUp = () => { grip.removeEventListener('pointermove', onMove); wrap.classList.remove('dragging'); saveOrder(); };
+    grip.addEventListener('pointermove', onMove);
+    grip.addEventListener('pointerup', onUp, { once: true });
+    grip.addEventListener('pointercancel', onUp, { once: true });
+  };
+  return wrap;
+}
+/**
+ * 61차 후속: 소지품창은 크기가 늘 같다 (내용이 적어도 줄지 않는다) — 장비 탭만 오른쪽 끝을 붙인 채 왼쪽으로 넓어진다.
+ * HUD가 두 줄로 접히는 좁은 화면에서도 HUD를 덮지 않게 그 아래에서 시작
+ */
+function bagPlace(el: HTMLElement, prevW: number) {
   const hudBottom = document.getElementById('hud')?.getBoundingClientRect().bottom ?? 56;
   el.style.top = `${Math.round(hudBottom + 6)}px`;
-  el.style.maxHeight = `calc(100vh - ${Math.round(hudBottom + 20)}px)`;
+  el.style.height = `min(600px, calc(100vh - ${Math.round(hudBottom + 20)}px))`;
+  el.style.maxHeight = 'none';
+  if (!prevW || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const target = el.getBoundingClientRect().width;
+  if (Math.abs(target - prevW) < 4) return;
+  el.style.width = `${prevW}px`;
+  void el.offsetWidth;
+  el.classList.add('bag-grow');
+  el.style.width = `${target}px`;
+  const done = () => { el.classList.remove('bag-grow'); el.style.width = ''; };
+  el.addEventListener('transitionend', done, { once: true });
+  setTimeout(done, 450);
 }
 
 /**
@@ -6014,6 +6189,9 @@ function toast(text: string, kind: '' | 'good' | 'evil' = '') {
   text = wonify(text); // 32차: 서울이면 원화로
   let area = document.querySelector('.toasts');
   if (!area) { area = document.createElement('div'); area.className = 'toasts'; document.body.appendChild(area); }
+  // 61차 후속: 같은 알림이 떠 있으면 또 쌓지 않는다 (화살이 없다 × 5 같은 것) — 떠 있는 것을 조금 더 머물게만
+  const same = [...area.children].find((x) => x.textContent === text && !x.classList.contains('out')) as HTMLElement | undefined;
+  if (same) { same.classList.remove('bump'); void same.offsetWidth; same.classList.add('bump'); return; }
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
   el.textContent = text;
@@ -6431,6 +6609,8 @@ async function talkToNoeul() {
     if (c === 1) { dlg.close(); busy = false; openHeavenArmory(); return; }
     if (c === 2) { await heavenDirections('noeul'); continue; } // 53차: 길 묻기 (지붕 빌딩 · 성소 · 우주센터 · 쓰레기장)
     if (c !== 0) break;
+    const gap = (state.crusadeLast ?? 0) + CRUSADE_GAP_MS - Date.now();
+    if (gap > 0 && !location.search.includes('crusadeFree')) { await dlg.say(pick(L.crusadeExcuse)); toast(L.crusadeExcuseWhen.replace('{m}', String(Math.max(1, Math.ceil(gap / 60000))))); continue; } // 61차 후속: 현실 한 시간에 한 번 — 그 사이엔 노을이 핑계를 댄다
     await dlg.say(L.crusadeOffer);
     const c2 = await dlg.choose([L.crusadeJoin, L.crusadeRulesBtn, L.crusadeLater]);
     if (c2 === 1) { for (const line of L.crusadeRules) await dlg.say(line); continue; }
@@ -6514,6 +6694,7 @@ function openHeavenArmory() {
 async function startCrusade(floor: number) {
   const h = hellState();
   state.crusade = { floor, at: Date.now(), got: {}, kills: 0, snap: JSON.parse(JSON.stringify(h)), exp0: (state.soul?.exp ?? 0), rank0: state.soul?.rank ?? 1 };
+  state.crusadeLast = Date.now();
   h.notes = 0;
   state.hp = maxHp();
   save(state);
@@ -6531,6 +6712,20 @@ async function crusadeFall() {
   await sleepMs(1400);
   await endCrusade('fall');
 }
+/** 61차 후속: 노을이 나를 데리고 강제로 돌아간다 — 쓰러지기 직전 · 염소대왕 · 사도에게 밀려서 */
+let crusadeForcing = false;
+async function crusadeForced(why: 'hurt' | 'gk' | 'apostle') {
+  if (!state.crusade || crusadeForcing) return;
+  crusadeForcing = true;
+  try {
+    if (dlg.isOpen) dlg.close();
+    busy = false;
+    closeMenus();
+    document.querySelector('.bag-panel')?.remove();
+    document.querySelector('.store-panel')?.remove();
+    await endCrusade(why);
+  } finally { crusadeForcing = false; }
+}
 /** 정벌 중 노을에게 말을 걸면: 돌아가자 / 계속 */
 async function crusadeTalk() {
   if (busy || dlg.isOpen || !state.crusade) return;
@@ -6543,12 +6738,13 @@ async function crusadeTalk() {
   dropped() || endTalk();
 }
 /** 정벌을 마친다: 얻은 지옥 물건은 유황새 우리로 · 번 노전은 지옥 은행으로 · 지옥 진행은 떠나기 전 그대로 */
-async function endCrusade(why: 'recall' | 'fall') {
+async function endCrusade(why: 'recall' | 'fall' | 'hurt' | 'gk' | 'apostle') {
   const cr = state.crusade;
   if (!cr) return;
   const L = t();
   const h = hellState();
-  const earned = Math.floor(h.notes);
+  const snap0 = cr.snap as typeof h;
+  const earned = Math.max(0, Math.floor(h.notes + (h.bank ?? 0) - (snap0.bank ?? 0))); // 61차 후속: 정벌 중 지옥 은행에 미리 맡긴 노전도 함께 (전에는 맡긴 만큼 사라졌다)
   const sent: string[] = [];
   const v = ((state.vault ??= {}).hell ??= { bag: {}, ammo: 0 });
   for (const [k, n] of Object.entries(state.bag ?? {})) {
@@ -6560,13 +6756,14 @@ async function endCrusade(why: 'recall' | 'fall') {
   }
   for (const [slot, k] of Object.entries(state.equip ?? {})) if (k && itemByKey(k)?.hell) delete state.equip![slot as Slot];
   const snap = cr.snap as typeof h;
-  state.hell = { ...snap, bank: (snap.bank ?? 0) + earned };
+  state.hell = { ...snap, bank: (snap.bank ?? 0) + earned, ...(h.feeFree ? { feeFree: h.feeFree } : {}) };
   const exp = (state.soul?.rank ?? 1) === cr.rank0 ? Math.max(0, (state.soul?.exp ?? 0) - cr.exp0) : -1;
   delete state.crusade;
   state.hp = maxHp();
   save(state);
-  const fx = worldFade('heaven', why === 'fall');
+  const fx = worldFade('heaven', why !== 'recall');
   await fx.covered;
+  dropInterior(); // 61차 후속: 지옥 은행 안에서 끌려 나와도 바깥 거리까지 함께 정리
   if (world) { world.destroy(); world = null; net.leaveZone(); }
   setRealm('heaven');
   save(state);
@@ -6574,7 +6771,7 @@ async function endCrusade(why: 'recall' | 'fall') {
   fx.done();
   dlg.open({ name: L.noeulName, portrait: 'noeul', exit: true });
   busy = true;
-  await dlg.say(why === 'fall' ? L.crusadeFellLine : L.crusadeBackLine);
+  await dlg.say(why === 'fall' ? L.crusadeFellLine : why === 'hurt' ? L.crusadeHurtBack : why === 'gk' ? L.crusadeGkBack : why === 'apostle' ? L.crusadeApostleBack : L.crusadeBackLine);
   const parts = [L.crusadeSumKills.replace('{n}', String(cr.kills))];
   if (exp >= 0) parts.push(L.crusadeSumExp.replace('{n}', String(exp)));
   if (earned > 0) parts.push(L.crusadeSumNotes.replace('{n}', earned.toLocaleString('en-US')));
@@ -8043,10 +8240,11 @@ function renderSettings() {
       <div class="set-row"><span class="lbl l-sfx"></span><div class="seg s-sfx"></div></div>
       <div class="set-row"><span class="lbl l-bgmvol"></span><input type="range" class="vol r-bgm" min="0" max="100" step="5"><b class="vol-n v-bgm"></b></div>
       <div class="set-row"><span class="lbl l-sfxvol"></span><input type="range" class="vol r-sfx" min="0" max="100" step="5"><b class="vol-n v-sfx"></b></div>
+      <div class="set-row"><span class="lbl l-monvol"></span><input type="range" class="vol r-mon" min="0" max="100" step="5"><b class="vol-n v-mon"></b></div>
     </section>
     <section class="set-sec"><h4 class="h-fight"></h4><div class="set-row"><span class="lbl l-counter"></span><div class="seg s-counter"></div></div><p class="note n-counter"></p>
       <div class="set-row"><span class="lbl l-heal"></span><div class="seg s-heal"></div></div><div class="set-row"><span class="lbl l-healpct"></span><div class="seg s-healpct"></div></div><p class="note n-heal"></p></section>
-    <section class="set-sec"><h4 class="h-screen"></h4><div class="set-row"><span class="lbl l-zoom"></span><div class="seg s-zoom"></div></div><div class="set-row"><span class="lbl l-ping"></span><div class="seg s-ping"></div></div><div class="set-row"><span class="lbl l-pad"></span><div class="seg s-pad"></div></div><div class="set-row"><span class="lbl l-bub"></span><div class="seg s-bub"></div></div><div class="set-row"><span class="lbl l-promo"></span><div class="seg s-promo"></div></div><div class="set-row"><span class="lbl l-low"></span><div class="seg s-low"></div></div></section>
+    <section class="set-sec"><h4 class="h-screen"></h4><div class="set-row"><span class="lbl l-zoom"></span><div class="seg s-zoom"></div></div><div class="set-row"><span class="lbl l-ping"></span><div class="seg s-ping"></div></div><div class="set-row"><span class="lbl l-pad"></span><div class="seg s-pad"></div></div><div class="set-row"><span class="lbl l-bub"></span><div class="seg s-bub"></div></div><div class="set-row"><span class="lbl l-promo"></span><div class="seg s-promo"></div></div><div class="set-row"><span class="lbl l-low"></span><div class="seg s-low"></div></div><div class="set-row"><span class="lbl l-glow"></span><div class="seg s-glow"></div></div><p class="note n-glow"></p></section>
     ${matchMedia('(pointer: coarse)').matches ? '' : '<section class="set-sec set-keys"><h4 class="h-keys"></h4><div class="keys"></div><p class="note n-keys"></p></section>'}
     <section class="set-sec"><h4 class="h-lang"></h4><div class="seg s-lang wide"></div></section>
     <section class="set-sec set-acc"><h4 class="h-acc"></h4><div class="acc"></div></section>
@@ -8077,15 +8275,17 @@ function renderSettings() {
   // 43차: 음악·효과음 크기 (끄기와 따로 — 끄면 크기와 상관없이 조용하다)
   el.querySelector('.l-bgmvol')!.textContent = L.setBgmVol;
   el.querySelector('.l-sfxvol')!.textContent = L.setSfxVol;
+  el.querySelector('.l-monvol')!.textContent = L.setMonVol; // 61차 후속: 괴물 소리만 따로
   const slider = (cls: string, num: string, get: () => number, put: (v: number) => void) => {
     const r = el.querySelector(cls) as HTMLInputElement, n = el.querySelector(num) as HTMLElement;
     const show = () => { n.textContent = `${Math.round(get() * 100)}%`; };
     r.value = String(Math.round(get() * 100)); show();
     r.oninput = () => { unlockAudio(); put(Number(r.value) / 100); show(); };
-    r.onchange = () => { if (cls === '.r-sfx') chime(); }; // 놓으면 그 크기로 한 번 들려 준다
+    r.onchange = () => { if (cls === '.r-sfx') chime(); if (cls === '.r-mon') sfx.scream(Math.random() < 0.5 ? 'roar' : 'belly', sfx.spot(0, 0), 'pain'); }; // 놓으면 그 크기로 한 번 들려 준다
   };
   slider('.r-bgm', '.v-bgm', bgmVolume, setBgmVolume);
   slider('.r-sfx', '.v-sfx', sfx.sfxVolume, sfx.setSfxVolume);
+  slider('.r-mon', '.v-mon', sfx.monsterVolume, sfx.setMonsterVolume);
   // 19차: 자동 반격 — 나를 친 자에게 곧바로 맞선다 (가만히 서 있거나 걷는 중일 때)
   el.querySelector('.h-fight')!.textContent = L.setFight;
   el.querySelector('.l-counter')!.textContent = L.setCounter;
@@ -8109,6 +8309,7 @@ function renderSettings() {
   const zooms = ['auto', '1', '1.2', '1.4', '1.6', '1.9']; // 61차: 2.4배 → 1.4배
   seg(el.querySelector('.s-zoom')!, zooms, [L.zoomAuto, '1×', '1.2×', '1.4×', '1.6×', '1.9×'], () => lsGet('heavensmanual.zoom') ?? 'auto', (v) => { lsSet('heavensmanual.zoom', v); world?.setZoomPref(v); street?.setZoomPref(v); shop?.setZoomPref(v); });
   el.querySelector('.l-low')!.textContent = L.lowLabel;
+  el.querySelector('.l-glow')!.textContent = L.setGlow; el.querySelector('.n-glow')!.textContent = L.setGlowNote;
   // 47차 홍보: 켜면 내 소개 글이 말풍선으로 내 머리 위에 뜬다 (다른 사람도 본다 · 누르면 내 프로필)
   (el.querySelector('.l-promo') as HTMLElement).textContent = L.promoLabel;
   seg(el.querySelector('.s-promo')!, ['on', 'off'], L.onOff, () => (promoOn() ? 'on' : 'off'), (v) => {
@@ -8119,6 +8320,7 @@ function renderSettings() {
   seg(el.querySelector('.s-bub')!, ['on', 'off'], L.onOff, () => (lsGet(BUB_KEY) === '0' ? 'off' : 'on'), (v) => { lsSet(BUB_KEY, v === 'on' ? '1' : '0'); world?.setBubbles(v === 'on'); });
   seg(el.querySelector('.s-pad')!, ['on', 'off'], L.onOff, () => (lsGet(PAD_KEY) === '0' ? 'off' : 'on'), (v) => { lsSet(PAD_KEY, v === 'on' ? '1' : '0'); applyPad(); });
   seg(el.querySelector('.s-ping')!, ['on', 'off'], L.onOff, () => (lsGet(PING_KEY) === '0' ? 'off' : 'on'), (v) => { lsSet(PING_KEY, v === 'on' ? '1' : '0'); world?.setShopPing(v === 'on'); });
+  seg(el.querySelector('.s-glow')!, ['normal', 'simple'], L.glowOpts, () => (gfxCompat() ? 'simple' : 'normal'), (v) => { lsSet(COMPAT_KEY, v === 'simple' ? 'on' : 'off'); setGfxCompat(v === 'simple'); if (v === 'normal') toast(L.glowNext); });
   seg(el.querySelector('.s-low')!, ['on', 'off'], L.onOff, () => (world?.low ? 'on' : 'off'), (v) => { if (!world) return; world.setLowBuildings(v === 'on'); street?.setLowBuildings(v === 'on'); });
   // 38차: PC 키 지정 (손가락 기기에서는 보이지 않는다)
   const keysBox = el.querySelector('.set-keys .keys');
@@ -8417,8 +8619,9 @@ function updateHud() {
   if (el) el.innerHTML = border ? '' : `${inHell() ? '' : `<span class="lbl">${seoul ? t().seoulLbl : t().bkk}</span> `}${(seoul ? seoulClock() : bangkokClock()).label}`;
   const w = hud.querySelector('.wallet');
   if (w) (w as HTMLElement).hidden = border;
+  hud.querySelector('.hud-money')?.classList.toggle('bare', inHell() && !border); // 61차 후속: 노전은 바탕 없이 동전과 숫자만
   if (w && !border) w.innerHTML = inHell()
-    ? `<span class="lbl">${t().notesLabel}</span> <i class="obol-ic"></i>${Math.floor(hellState().notes).toLocaleString('en-US')}${(state.debt ?? 0) > 0 ? ` <span class="debt">${t().debtHud.replace('{n}', String(Math.ceil(state.debt ?? 0)))}</span>` : ''}`
+    ? `<i class="obol-ic" title="${t().notesLabel}"></i>${Math.floor(hellState().notes).toLocaleString('en-US')}${(state.debt ?? 0) > 0 ? ` <span class="debt">${t().debtHud.replace('{n}', String(Math.ceil(state.debt ?? 0)))}</span>` : ''}`
     : `<span class="lbl">${t().wallet}</span> ${moneyText(Math.floor(state.wallet ?? 0))}`;
   // 33차: 들고 다니는 돈이 많으면 은행 단추가 깜빡인다 (죽으면 길에 흩어진다)
   hud.querySelector('.to-bank')?.classList.toggle('urge', (state.wallet ?? 0) >= 1000);
@@ -8788,11 +8991,25 @@ function targetAct() {
 }
 document.body.appendChild(stanceBox);
 stanceBox.hidden = true;
-(stanceBox.querySelector('.st-hand') as HTMLButtonElement).onclick = () => { // 61차: 다시 누르면 전투 모드 (사람을 눌러도 말을 걸지 않는다)
-  const to: Stance = stance === 'talk' ? 'hostile' : 'talk';
-  setStance(to);
-  toast(to === 'talk' ? t().talkMode : t().battleMode);
+(stanceBox.querySelector('.st-hand') as HTMLButtonElement).onclick = () => { // 61차 후속: 누르면 전투모드 고정 · 다시 누르면 풀린다 (싸우는 동안은 저절로 전투모드)
+  battleFixed = !battleFixed;
+  applyStance();
+  toast(battleFixed ? t().battleFixedOn : world?.fighting ? t().battleFixedOffFight : t().talkMode);
 };
+/** 61차 후속: 상호작용 단추의 세 가지 — 상호작용 · 전투모드(싸우는 동안 저절로) · 전투모드 고정(단추를 눌러 둠). PK가 켜지면 모두 공격 */
+let battleFixed = false;
+function applyStance() {
+  const fight = !!world && scene === 'world' && world.fighting;
+  const eff: Stance = pkOn ? 'all' : battleFixed || fight ? 'hostile' : 'talk';
+  if (eff !== stance) setStance(eff);
+  const hb = stanceBox.querySelector('.st-hand') as HTMLElement;
+  hb.classList.toggle('battle', eff !== 'talk');
+  hb.classList.toggle('fixed', battleFixed);
+  const sm = hb.querySelector('small') as HTMLElement;
+  const want = eff === 'talk' ? t().stance.talk : battleFixed ? `🔒${t().battleModeLabel}` : t().battleModeLabel;
+  if (sm.textContent !== want) sm.textContent = want;
+  hb.title = eff === 'talk' ? t().stance.talk : t().battleModeTitle;
+}
 // 건물 낮추기 (1층만 보이게) — 도심에서 길이 가려 움직이기 힘들 때
 (stanceBox.querySelector('.st-pick') as HTMLButtonElement).onclick = () => pickAct();
 // 45차 후속: 누른 단추에 초점이 남으면 키보드를 쓸 때 네모 테가 생기고, 스페이스·엔터가 그 단추를 다시 누른다 → 누르고 나면 초점을 놓는다
@@ -8833,14 +9050,14 @@ function atkAct() {
 /** 61차 PK 단추: 켜면 누르는 누구든 공격 (끄면 전투 모드로) */
 function togglePk() {
   if (!world || scene !== 'world') return;
-  setStance(pkOn ? 'hostile' : 'all');
+  pkOn = !pkOn;
+  applyStance();
   toast(pkOn ? t().pkOn : t().pkOff, pkOn ? 'evil' : undefined);
 }
 function setStance(s: Stance) {
   stance = s;
   world?.setStance(s);
   stanceBox.dataset.mode = s;
-  pkOn = s === 'all';
   const pk = hud.querySelector('.to-pk') as HTMLElement | null;
   if (pk) { pk.classList.toggle('on', pkOn); pk.setAttribute('aria-pressed', String(pkOn)); }
   document.body.classList.toggle('pk-on', pkOn);
@@ -8856,6 +9073,7 @@ lockChip.innerHTML = `<span class="lc-ic">${'<svg viewBox="0 0 24 24" width="13"
 document.body.appendChild(lockChip);
 (lockChip.querySelector('.lc-x') as HTMLButtonElement).onclick = (e) => { e.stopPropagation(); world?.clearLock(); syncFightUi(); };
 function syncFightUi() {
+  applyStance();
   const on = !!world && scene === 'world' && !stanceBox.hidden;
   const info = on ? world!.lockInfo() : null;
   const fight = on && !!world!.fighting;
@@ -8865,6 +9083,9 @@ function syncFightUi() {
   if (sm && sm.textContent !== want) sm.textContent = want;
   lockChip.hidden = !info;
   if (info) {
+    // 61차 후속: 대상 창은 영격창(메달 · 체력) 바로 아래 — PK 단추보다 아래로
+    const sr = hud.querySelector('.hud-stat')?.getBoundingClientRect(), pr = hud.querySelector('.to-pk')?.getBoundingClientRect();
+    if (sr && sr.width) { const top = Math.round(Math.max(sr.bottom, pr && pr.height ? pr.bottom : 0) + 6), left = Math.round(sr.left + 4); if (lockChip.style.top !== `${top}px`) lockChip.style.top = `${top}px`; if (lockChip.style.left !== `${left}px`) lockChip.style.left = `${left}px`; lockChip.classList.add('under-stat'); }
     const b = lockChip.querySelector('b')!;
     if (b.textContent !== info.name) b.textContent = info.name;
     (lockChip.querySelector('.lc-hp > i') as HTMLElement).style.width = `${Math.round(info.hp * 100)}%`;
@@ -8964,7 +9185,7 @@ function padKnob(x: number, y: number) { (movePad.firstElementChild as HTMLEleme
     if (busy || dlg.isOpen) return;
     if (act === 'pick') { pickAct(); return; }
     if (act === 'attack') { atkAct(); return; } // 61차: 공격 = 가까운 적 (다시 누르면 멈춤)
-    if (stance !== 'talk') { setStance('talk'); return; }
+    if (battleFixed) { battleFixed = false; applyStance(); return; } // 61차 후속: F1 = 전투모드 고정 풀기 · 풀려 있으면 곁의 사람과 상호작용
     world.interactKey();
   }, true);
 }
@@ -9209,14 +9430,13 @@ setInterval(() => {
   if (scene !== 'world' || document.hidden || (r !== 'real' && r !== 'hell' && r !== 'heaven')) return;
   if (r === 'real' && !net.account() && !state.called) {
     if (busy || dlg.isOpen) return;
-    state.streetSecs = (state.streetSecs ?? 0) + 1;
-    if (state.streetSecs >= CALL_AFTER) { state.called = true; state.contactSecs = 0; save(state); phoneCall('first'); }
+    state.streetSecs = (state.streetSecs ?? 0) + 1; // 61차 후속: 첫 전화도 접속 10분 뒤의 한 번(sessionRing)으로 합쳤다
     return;
   }
   state.contactSecs = (state.contactSecs ?? 0) + 1;
   if (state.contactSecs < CONTACT_EVERY || !contactOk()) return; // 한가해질 때까지 미룬다
   state.contactSecs = 0; save(state);
-  if (r === 'heaven') void ywDropIn(); else if (r === 'hell' && state.hell && Math.random() < 0.35) npcCall('goatking'); else phoneCall(r === 'hell' ? 'hell' : 'real'); // 52차: 지옥에선 가끔 염소대왕이
+  if (r === 'heaven') void ywDropIn(); // 61차 후속: 현실 · 지옥의 정기 전화는 그만 — 전화는 접속 10분 뒤 한 번만 (아래 sessionRing)
 }, 1000);
 function phoneCall(kind: 'first' | 'real' | 'hell' = 'first') {
   const L = t();
@@ -9263,7 +9483,7 @@ function phoneCall(kind: 'first' | 'real' | 'hell' = 'first') {
 }
 
 // ───────────────────────── 52차 휴대전화: 천국 · 현실 · 지옥 모두 휴대전화가 있다 ─────────────────────────
-type PhoneWho = 'ujusae' | 'goatking' | 'noeul' | 'yellowwing' | 'yunae';
+type PhoneWho = 'ujusae' | 'goatking' | 'noeul' | 'yellowwing' | 'yunae' | 'grete';
 let phoneUnread = 0;
 /** 목록: 처음엔 우주새 상점 하나 — 지옥에 다녀오면 염소대왕, 천국에 다녀오면 노을 · 황색날개, 유내를 만난 뒤에는 유내 */
 function phoneContacts(): PhoneWho[] {
@@ -9271,9 +9491,16 @@ function phoneContacts(): PhoneWho[] {
   if (state.hell) c.push('goatking');
   if (state.heaven) c.push('noeul', 'yellowwing');
   if (state.phone?.yunae) c.push('yunae');
+  if (state.phone?.grete) c.push('grete'); // 61차 후속: 염소대왕의 몸종 (지옥에서만 닿는다)
   return c;
 }
 function phoneName(who: PhoneWho) { const L = t(); return who === 'ujusae' && inHell() ? L.phoneWho.yuhwang : L.phoneWho[who]; }
+/** 61차 후속: 전화 속 말의 빈칸 — {ff} 반딧불이가 떠 있는 층 · {gk} 염소대왕이 도는 층 · {n}/{name} 염소대왕의 층 이름 */
+function phoneFill(line: string) {
+  const ff = fireflyFloor(), gk = gkPatrolFloor();
+  return line.replace(/\{ff\}/g, String(ff)).replace(/\{ffname\}/g, floorDef(ff).name[lang()]).replace(/\{gk\}/g, String(gk)).replace(/\{n\}/g, String(gk)).replace(/\{name\}/g, floorDef(gk).name[lang()]);
+}
+const phoneFace = (who: PhoneWho) => who === 'goatking' ? 'goat-king' : who === 'yellowwing' ? 'yellow-wing' : who === 'noeul' ? 'noeul' : who === 'grete' ? 'grete' : inHell() ? 'hwanghon' : 'miss-hwang';
 /** 전화 화면 한 장 (이름 · 한 줄 · 끊기) */
 function phoneScreen(name: string, text: string, wait = 0): Promise<void> {
   return new Promise((res) => {
@@ -9299,7 +9526,7 @@ async function phoneCallOut(who: PhoneWho) {
   const L = t(), r = realm(), name = phoneName(who);
   document.querySelector('.bag-panel')?.remove();
   if (who === 'yunae') { await phoneScreen(name, L.phoneNoNumber, 1500); return; }
-  const here = who === 'ujusae' || (who === 'goatking' ? r === 'hell' : r === 'heaven');
+  const here = who === 'ujusae' || (who === 'goatking' || who === 'grete' ? r === 'hell' : r === 'heaven');
   if (!here) { await phoneScreen(name, L.phoneNoSignal, 1500); return; }
   if ((who === 'noeul' || who === 'yellowwing') && world?.nearKind(who, 12)) { toast(L.phoneBeside.replace('{n}', name)); return; }
   const ph = (state.phone ??= {});
@@ -9310,10 +9537,10 @@ async function phoneCallOut(who: PhoneWho) {
   if (who === 'noeul') { await phoneScreen(name, L.phoneNoeulNo, 2600); world?.noeulCome(); return; } // 받지 않는다 — 그런데 곁으로 내려앉는다
   busy = true;
   await ringFor();
-  const face = who === 'goatking' ? 'goat-king' : who === 'yellowwing' ? 'yellow-wing' : inHell() ? 'hwanghon' : 'miss-hwang';
-  dlg.open({ name, portrait: face });
+  dlg.open({ name, portrait: phoneFace(who) });
   if (who === 'ujusae') { await dlg.say(pick(inHell() ? L.phoneShopHell : L.phoneShop)); await dlg.say(L.phoneHungUp); }
-  else if (who === 'goatking') { await dlg.say(pick(L.phoneGoat)); if (Math.random() < 0.5) await dlg.say(pick(L.phoneGoat)); await dlg.say(L.phoneHungUp); }
+  else if (who === 'goatking') { await dlg.say(pick(L.phoneGoat)); await dlg.say(phoneFill(pick(L.phoneGkPatrol))); await dlg.say(L.phoneHungUp); } // 61차 후속: 어느 층을 도는지 말해 준다
+  else if (who === 'grete') { await dlg.say(phoneFill(pick(L.phoneGreteOut))); await dlg.say(L.phoneHungUp); }
   else { await dlg.say(pick(L.phoneYw)); }
   dlg.close(); busy = false;
   if (who === 'yellowwing') world?.ywCome(); // 곧 갈게요 — 곁으로 날아온다
@@ -9345,7 +9572,7 @@ function npcCall(who: 'goatking') {
  */
 function npcRing() {
   const L = t(), r = realm();
-  const cs = phoneContacts().filter((c) => c !== 'yunae' && (c === 'ujusae' || (c === 'goatking' ? r === 'hell' : r === 'heaven')));
+  const cs = phoneContacts().filter((c) => c !== 'yunae' && (c === 'ujusae' || (c === 'goatking' || c === 'grete' ? r === 'hell' : r === 'heaven')));
   if (!cs.length) return;
   const who = pick(cs);
   const name = phoneName(who);
@@ -9362,25 +9589,32 @@ function npcRing() {
   const gone = setTimeout(() => el.remove(), 25000); // 한참 안 받으면 끊긴다
   ans.onclick = async () => {
     clearTimeout(gone); el.remove(); busy = true;
-    const face = who === 'goatking' ? 'goat-king' : who === 'yellowwing' ? 'yellow-wing' : who === 'noeul' ? 'noeul' : inHell() ? 'hwanghon' : 'miss-hwang';
-    dlg.open({ name, portrait: face });
-    await dlg.say(pick(pool));
-    if (Math.random() < 0.35) await dlg.say(pick(pool));
+    dlg.open({ name, portrait: phoneFace(who) });
+    const a = pick(pool);
+    await dlg.say(phoneFill(a));
+    if (who === 'goatking') await dlg.say(phoneFill(pick(L.phoneGkPatrol))); // 61차 후속: 순찰 중인 층
+    else if (Math.random() < 0.35) { const b = pick(pool.filter((x) => x !== a)); if (b) await dlg.say(phoneFill(b)); }
     await dlg.say(L.phoneHungUp);
     dlg.close(); busy = false;
   };
   dec.onclick = () => { clearTimeout(gone); el.remove(); };
   document.body.appendChild(el);
 }
+/**
+ * 61차 후속: 전화는 접속(이 창을 연 때) 뒤 10분 — 거리에서 보낸 시간으로 — 딱 한 번, 연락처 가운데 아무나.
+ * 아직 가입하지 않았고 미스 황의 첫 전화를 받은 적이 없으면 그 한 번은 미스 황의 첫 전화
+ */
+const SESSION_RING_S = params.has('call') ? 20 : 600;
+let sessionRingS = 0, sessionRung = false;
 setInterval(() => {
-  if (scene !== 'world' || document.hidden || busy || dlg.isOpen || !contactOk()) return;
-  const ph = (state.phone ??= {});
-  if (!ph.nextText) { ph.nextText = Date.now() + (params.has('call') ? 30e3 : 40 * 60e3); save(state); return; }
-  if (Date.now() < ph.nextText) return;
-  ph.nextText = Date.now() + (params.has('call') ? 60e3 : (40 + Math.random() * 40) * 60e3);
-  save(state);
+  if (sessionRung || scene !== 'world' || document.hidden) return;
+  const r = realm();
+  if (r !== 'real' && r !== 'hell' && r !== 'heaven') return;
+  if (++sessionRingS < SESSION_RING_S || busy || dlg.isOpen || !contactOk()) return;
+  sessionRung = true;
+  if (r === 'real' && !net.account() && !state.called) { state.called = true; save(state); phoneCall('first'); return; }
   npcRing();
-}, 5000);
+}, 1000);
 // 가입한 사람: 받은 문자 수 (1분마다)
 setInterval(async () => { if (!net.account() || document.hidden) return; const n = await net.msgUnread(); if (n !== phoneUnread) { phoneUnread = n; renderHud(); } }, 60000);
 const phoneTime = (at: number) => { const d = new Date(at), now = Date.now(); return now - at < 864e5 ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : `${d.getMonth() + 1}/${d.getDate()}`; };

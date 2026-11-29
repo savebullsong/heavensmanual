@@ -13,7 +13,7 @@ import { drawSanctum, drawMarbleShop, SANCT_TOP, drawPalaceGate, drawShipCenter 
 import { wingTexture, cloudTexture, heavenVignette, cloudStairTexture, heavenTowerTexture, terraceSkyTexture, hellPortalTexture, bedTexture, BED_ANCHOR, sleepBedTexture, SLEEP_ANCHOR, batWingTexture, hornTexture, devilTailTexture, succWingTexture, spadeTailTexture, SPADE_ANCHOR, demonArmTexture, ARM_PIVOT } from './heavengfx.ts';
 import { hellDecor } from './hellprops.ts';
 import { smithyChimney, puppetEyes } from './hellbuild.ts';
-import { Application, BlurFilter, ColorMatrixFilter, Container, Graphics, Matrix, Rectangle, Sprite, Text, Texture, TilingSprite } from 'pixi.js';
+import { Application, BlurFilter, ColorMatrixFilter, Container, Graphics, Matrix, Rectangle, RenderTexture, Sprite, Text, Texture, TilingSprite } from 'pixi.js';
 import { type Look } from './character.ts';
 import { beastHand } from './passgfx.ts';
 import { DOT_VENDORS, hellVendorLook, GOAT_KING_WALK, type DotVendor } from './sprites.ts';
@@ -129,6 +129,37 @@ import { decorOf } from './decor.ts';
 import { canEnter, drawRoom, drawFurn, clerkLook, grandpaLook, roomKind as roomKindOf, plaqueArt, doorPlaqueArt, deptName, HPAL } from './interior.ts';
 import { carHit, isDanger, DANGER_SPEED, critChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, statDamage, maxHp as maxHpFor, newStats, type DeedKey, type Stats } from '../../../packages/shared/src/rules.ts';
 
+/** 61차 후속: 빛 효과 단순하게 (슬림젯 등 일부 브라우저에서 가산 혼합 · 화면 필터가 화면을 하얗게 번쩍이게 할 때) */
+let GFX_COMPAT = false;
+export function setGfxCompat(v: boolean) { GFX_COMPAT = v; }
+export function gfxCompat() { return GFX_COMPAT; }
+/**
+ * 61차 후속: 처음 한 번, 이 기기 그래픽이 '빛'을 제대로 그리는지 작은 그림으로 시험한다.
+ * (1) 가산 혼합 빛의 가장자리(아주 옅은 곳)가 옅게 나오는가 (2) 색 보정 필터를 거친 그림이 하얗게 날아가지 않는가.
+ * 어긋나면 true — 빛 효과를 단순하게 쓴다
+ */
+export function gfxSelfTest(app: Application): boolean {
+  try {
+    const N = 32, rt = RenderTexture.create({ width: N, height: N, resolution: 1 });
+    const box = new Container();
+    box.addChild(new Graphics().rect(0, 0, N, N).fill(0x000000));
+    const g = new Sprite(Texture.from(glowCanvas())); g.blendMode = 'add'; g.width = N; g.height = N; box.addChild(g);
+    app.renderer.render({ container: box, target: rt, clear: true });
+    const a = app.renderer.extract.pixels(rt).pixels;
+    const at = (x: number, y: number) => a[(y * N + x) * 4];
+    const edge = at(2, 16), mid = at(16, 16);
+    // 필터 + 가산 혼합: 회색 판 위에 작은 빛 하나 → 평균이 하얗게 날아가면 어긋난 것
+    const box2 = new Container(); box2.addChild(new Graphics().rect(0, 0, N, N).fill(0x404040));
+    const g2 = new Sprite(g.texture); g2.blendMode = 'add'; g2.width = 8; g2.height = 8; g2.position.set(12, 12); box2.addChild(g2);
+    const cm = new ColorMatrixFilter(); cm.brightness(1.12, false); box2.filters = [cm];
+    const rt2 = RenderTexture.create({ width: N, height: N, resolution: 1 });
+    app.renderer.render({ container: box2, target: rt2, clear: true });
+    const b = app.renderer.extract.pixels(rt2).pixels;
+    let sum = 0; for (let k = 0; k < N * N; k++) sum += b[k * 4]; const avg = sum / (N * N);
+    rt.destroy(true); rt2.destroy(true); box.destroy({ children: true }); box2.destroy({ children: true });
+    return edge > 110 || mid < 60 || avg > 170;
+  } catch { return false; }
+}
 function tex(c: HTMLCanvasElement): Texture {
   const tx = Texture.from(c);
   tx.source.scaleMode = 'nearest';
@@ -511,6 +542,10 @@ export interface WorldHooks {
   lostItem(key: string): void;
   /** 45차: 정벌 중 노을에게 말을 걸었다 */
   crusadeTalk(): void;
+  /** 61차 후속: 정벌 강제 귀환 — hurt = 노을이 쓰러지기 전에 · gk = 염소대왕과 맞닥뜨림 · apostle = 사도(오르멧)와 맞닥뜨림 */
+  crusadeForced?(why: 'hurt' | 'gk' | 'apostle'): void;
+  /** 61차 후속: 노을의 남은 체력 (장면을 다시 열어도 그대로 — 차지 않는다) */
+  noeulHp?(hp: number): void;
   /** 지옥 마을 장사꾼과 거래 */
   vendor(kind: HellVendor): void;
   /** 2층 구르마에게 먹이를 준다: 준 개수와 누적을 돌려준다 */
@@ -616,6 +651,13 @@ export const FIREFLY_SLOT_MS = 90 * 60_000;
 const B60_NAMES = ['junkyard', 'library', 'flaghall', 'demontemple', 'lordstatue', 'dragonbones', 'edgeseat', 'sealstair'];
 /** 60차 3단계: 무형귀가 빌리는 몸들 (1~12층의 괴물) */
 const FORMLESS_BODIES = ['shadowwolf', 'hornhunter', 'headless', 'chainfiend', 'jailer', 'shardknight', 'mimic', 'maskfiend', 'whisperer', 'loopwraith', 'clockknight', 'blackservant', 'fallenknight', 'paperwraith', 'blankfiend', 'ironmask', 'dominion', 'memcollector'];
+/** 61차 후속: 염소대왕이 도는 층 — 40분마다 1~13층 중 한 층 (휴대전화로 물으면 알려 준다 · 그 층엔 거의 꼭 나타난다) */
+export const GK_SLOT_MS = 40 * 60_000;
+export function gkPatrolFloor(now = Date.now()) {
+  const s = Math.floor(now / GK_SLOT_MS);
+  let h = (s * 2246822519 + 7) >>> 0; h = ((h ^ (h >>> 13)) * 3266489917) >>> 0;
+  return 1 + (h % 13);
+}
 export function fireflyFloor(now = Date.now()) {
   const s = Math.floor(now / FIREFLY_SLOT_MS);
   let h = (s * 2654435761) >>> 0; h = ((h ^ (h >>> 15)) * 2246822519) >>> 0;
@@ -868,6 +910,13 @@ export class WorldScene {
       this.update(dt, Math.min(0.05, tk.deltaMS / 1000));
     } catch (e) { this.tickError(e); }
   };
+  /** 61차 후속: 빛 효과 단순하게 — 가산 혼합(빛 · 불씨 · 번쩍임)을 보통 혼합으로 바꾸고 조금 흐리게 */
+  private compatT = 0;
+  private compatSweep() {
+    const fix = (o: Container) => { if (o.blendMode === 'add') { o.blendMode = 'normal'; o.alpha *= 0.45; } };
+    for (const layer of [this.objects, this.lights]) for (const o of layer.children) { fix(o); for (const c of o.children) fix(c); }
+    if (this.camera.filters) this.camera.filters = null;
+  }
   private errSeen = new Set<string>();
   private tickError(e: unknown) {
     const msg = String((e as Error)?.stack ?? e).split('\n').slice(0, 3).join(' | ').slice(0, 300);
@@ -2079,14 +2128,15 @@ export class WorldScene {
       // 61차: 빛 기둥을 똑바로 위에서 내린다. 전에는 둥근 빛 그림(120칸)을 탑 꼭대기에서 수천 픽셀 길이로 늘여 비스듬히 그어
       //   폭은 화면만 하고 길이는 목표의 두 배 가까이 되어, 가산 혼합으로 화면 전체가 몇 초 동안 하얗게 바랬다
       const c = new Container(), H = 760, bt = this.beamTex();
-      const ray = new Sprite(bt); ray.anchor.set(0.5, 1); ray.tint = 0xfff2c0; ray.blendMode = 'add';
-      ray.scale.set(30 / bt.width, H / bt.height); ray.position.set(gx, gy - 4); ray.alpha = 0.42;
-      const core = new Sprite(bt); core.anchor.set(0.5, 1); core.tint = 0xffffff; core.blendMode = 'add';
-      core.scale.set(9 / bt.width, H / bt.height); core.position.set(gx, gy - 4); core.alpha = 0.6;
-      const pool2 = new Sprite(this.glowTex()); pool2.anchor.set(0.5); pool2.tint = 0xfff0b0; pool2.blendMode = 'add'; pool2.scale.set(0.55, 0.24); pool2.position.set(gx, gy); pool2.alpha = 0.7;
+      // 61차 후속: 슬림젯에서 빛이 내릴 때 화면 전체가 하얘지던 것 — 색 보정 필터가 걸린 카메라 밖(빛 층)에, 가산 혼합 없이 그린다
+      const ray = new Sprite(bt); ray.anchor.set(0.5, 1); ray.tint = 0xfff2c0;
+      ray.scale.set(30 / bt.width, H / bt.height); ray.position.set(gx, gy - 4); ray.alpha = 0.38;
+      const core = new Sprite(bt); core.anchor.set(0.5, 1); core.tint = 0xffffff;
+      core.scale.set(9 / bt.width, H / bt.height); core.position.set(gx, gy - 4); core.alpha = 0.55;
+      const pool2 = new Sprite(this.glowTex()); pool2.anchor.set(0.5); pool2.tint = 0xfff0b0; pool2.scale.set(0.55, 0.24); pool2.position.set(gx, gy); pool2.alpha = 0.6;
       c.addChild(ray, core, pool2);
-      c.alpha = 0; c.zIndex = 1e6 - 30; c.eventMode = 'none';
-      this.objects.addChild(c);
+      c.alpha = 0; c.eventMode = 'none';
+      this.lights.addChild(c);
       this.palaceBeam = { c, t: 0, w, y0: w ? w.y : 0 };
       if (w) { w.path = []; w.wait = 99; }
       if (Math.hypot(gx - iso(p.x, p.y)[0], gy - iso(p.x, p.y)[1]) < 500) sfx.chime();
@@ -4187,7 +4237,7 @@ export class WorldScene {
     cm.saturate(-0.28, false);
     const dusk = new ColorMatrixFilter();
     dusk.tint(0xe8c8c0, true);
-    this.camera.filters = [cm, dusk];
+    this.camera.filters = GFX_COMPAT ? null : [cm, dusk];
     const fog: Sprite[] = [];
     for (let k = 0; k < 9; k++) {
       const c = new Sprite(cloudTexture());
@@ -4279,7 +4329,7 @@ export class WorldScene {
     cm.saturate(terrace ? -0.05 : gen ? 0.05 : -0.22, true);
     const warm = new ColorMatrixFilter();
     warm.matrix = [1.04, 0, 0, 0, 0.03, 0, 1.02, 0, 0, 0.025, 0, 0, 0.94, 0, 0.0, 0, 0, 0, 1, 0];
-    this.camera.filters = terrace ? [cm] : [cm, warm];
+    this.camera.filters = GFX_COMPAT ? null : terrace ? [cm] : [cm, warm]; // 61차 후속: 빛 효과 단순하게면 화면 필터 없이
     this.heavenSky = new Container();
     this.root.addChildAt(this.heavenSky, this.root.children.indexOf(this.camera) + 1);
     // 화면 가장자리를 감싸는 흰 구름 안개 (가운데는 맑게) — 테라스는 하늘이 보이게 안개 없이
@@ -5388,7 +5438,7 @@ export class WorldScene {
     if (!this.bossDown) this.spawnBoss();
     else if (this.bossBackT === 0) { this.bossBackT = -1; this.spawnBoss(); } // 49차: 없는 동안 이미 돌아와 있다
     if (FIELD_BOSS[h.floor]) this.spawnFieldBosses(); // 31차: 하루 한 번 나오는 필드 보스
-    if (Math.random() < (h.floor <= 2 ? 0.4 : 0.3)) this.gkVisitT = 30 + Math.random() * 210; // 48차: 염소대왕이 가끔 이 층을 거닌다 (1~4분 뒤)
+    if (gkPatrolFloor() === h.floor ? Math.random() < 0.85 : Math.random() < 0.08) this.gkVisitT = 30 + Math.random() * 210; // 48차: 염소대왕이 가끔 이 층을 거닌다 (1~4분 뒤) · 61차 후속: 도는 층이 정해져 있다 (그 밖의 층엔 드물게)
     // (환생관 파샤르는 1층 불탄 도시 골목 끝 '지옥 로비' 안 상담 책상으로 옮겼다)
     this.featureG.zIndex = 0;
     this.objects.addChild(this.featureG);
@@ -5557,13 +5607,13 @@ export class WorldScene {
   }
   /** 43차 마리의 마리오네트를 부른다: 위에서 실이 내려와 곁에 선다 — 지옥 들판에서만, 한 번에 하나 */
   /** 45차 지옥 정벌: 노을이 곁에서 함께 싸운다 (마리오네트와 같은 틀 — 내가 노리는 괴물부터, 할 일이 없으면 내 곁) */
-  summonNoeul(hp: number, dmg: [number, number]) {
+  summonNoeul(hp: number, dmg: [number, number], hpNow = hp) {
     if (!this.zone.hell || this.walkers.some((x) => x.noeulAlly)) return;
     const p = this.player;
     const spot = randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 2, ['walk', 'lot', 'park', 'soi', 'cross']) ?? [Math.floor(p.x), Math.floor(p.y)];
     const w = this.makeWalker(NOEUL_LOOK, spot[0], spot[1], 'marionette', 'sword');
     w.noeulAlly = true;
-    w.maxHp = w.hp = hp;
+    w.maxHp = hp; w.hp = Math.max(1, Math.min(hp, hpNow));
     w.speed = 1.3;
     w.home = [spot[0], spot[1]];
     w.marion = { left: 1e9, dmg };
@@ -5579,6 +5629,64 @@ export class WorldScene {
   setLoad(speed: number, regen: number, crawl: boolean) { this.load = { speed, regen, crawl }; }
   private noRegen = false;
   setNoRegen(v: boolean) { this.noRegen = v; }
+  // ───────── 61차 후속: 지옥 정벌의 규칙 ─────────
+  /** 정벌 중: guardsAt(이 시각이 지나면 경비병이 적대) · hostile · out(노을이 돌아가는 중) · clash(염소대왕 · 사도와의 맞닥뜨림) */
+  private crusade: { guardsAt: number; hostile: boolean; out: boolean; clash: { foe: Walker; t: number; why: 'gk' | 'apostle' } | null } | null = null;
+  setCrusade(guardsAt: number | null) { this.crusade = guardsAt === null ? null : { guardsAt, hostile: Date.now() >= guardsAt, out: false, clash: null }; }
+  /** 노을이 나를 데리고 천국으로 (한 번만) */
+  private noeulRetreat(why: 'hurt' | 'gk' | 'apostle') {
+    const cr = this.crusade;
+    if (!cr || cr.out) return;
+    cr.out = true;
+    const n = this.walkers.find((x) => x.noeulAlly);
+    const L = t();
+    if (n) { n.target = null; n.path = []; const ln = why === 'hurt' ? L.crusadeNoeulRetreat : why === 'gk' ? L.crusadeGkLose : L.crusadeApostleLose; this.bubble(n, ln[Math.floor(Math.random() * ln.length)]); }
+    this.player.target = null;
+    setTimeout(() => { if (!this.root.destroyed) this.hooks.crusadeForced?.(why); }, 1600);
+  }
+  /** 매 장면: 10분이 지나면 경비병 적대 · 염소대왕(거니는) · 사도 오르멧이 가까이 오면 노을이 맞선다(지고 돌아간다) */
+  private updateCrusade(dt: number) {
+    const cr = this.crusade;
+    if (!cr || cr.out || this.dead) return;
+    const L = t(), p = this.player;
+    if (!cr.hostile && Date.now() >= cr.guardsAt) {
+      cr.hostile = true;
+      this.hooks.notice(L.crusadeGuardsTurn);
+      const n = this.walkers.find((x) => x.noeulAlly);
+      if (n) this.bubble(n, L.crusadeGuardsNoeul[Math.floor(Math.random() * L.crusadeGuardsNoeul.length)]);
+    }
+    const n = this.walkers.find((x) => x.noeulAlly && x.down <= 0);
+    if (!n) return;
+    if (!cr.clash) {
+      const foe = this.walkers.find((w) => (w.kind === 'gkwalk' || w.kind === 'goatking' || w.kind === 'oremet') && w.down <= 0 && w.sprite.visible && Math.hypot(w.x - p.x, w.y - p.y) < 7);
+      if (!foe) return;
+      const why = foe.kind === 'oremet' ? 'apostle' : 'gk';
+      cr.clash = { foe, t: 0, why };
+      n.target = null; n.path = [];
+      const ln = why === 'gk' ? L.crusadeGkMeet : L.crusadeApostleMeet;
+      this.bubble(n, ln[Math.floor(Math.random() * ln.length)]);
+      this.hooks.notice(why === 'gk' ? L.crusadeGkNotice : L.crusadeApostleNotice);
+      return;
+    }
+    const c = cr.clash, f = c.foe;
+    c.t += dt;
+    if (f.sprite.destroyed) { cr.clash = null; return; }
+    // 노을이 칼을 뽑고 덤빈다 → 몇 번 엇갈린다 → 크게 맞고 밀려난다
+    const d = Math.hypot(f.x - n.x, f.y - n.y);
+    n.dir = dirFromTile(f.x - n.x, f.y - n.y, n.dir);
+    if (d > 1.6 && c.t < 2.4) this.stepToward(n, f, Math.min(d - 1.4, dt * 4));
+    if (c.t > 0.8 && c.t < 2.6 && !n.act) { n.act = { anim: n.cs?.attack ?? 'swing', t: 0 }; sfx.swing('blade', this.spotOf(n)); if (Math.random() < 0.5) sfx.impact('blade', this.spotOf(f), false, 'metal', 0.8, 1.4); }
+    if (c.t > 2.6 && !n.flashT) {
+      n.flashT = 0.12; n.hp = Math.max(1, Math.round(n.maxHp * 0.08));
+      const dx = n.x - f.x, dy = n.y - f.y, L2 = Math.hypot(dx, dy) || 1;
+      n.kb = { dx: (dx / L2) * 1.6, dy: (dy / L2) * 1.6, t: 0.3 };
+      sfx.impact('blunt', this.spotOf(n), true, 'flesh', 1, 1.6);
+      this.shakeT = Math.max(this.shakeT, 0.35); this.shakeA = Math.max(this.shakeA, 6);
+      f.dir = dirFromTile(n.x - f.x, n.y - f.y, f.dir);
+      if (!f.act) f.act = { anim: f.cs?.attack ?? 'swing', t: 0 };
+    }
+    if (c.t > 3.2) this.noeulRetreat(c.why);
+  }
   summonMarionette(hp: number, dmg: [number, number], cols: Record<number, string>, secs: number, kind = 0): boolean {
     if (!this.zone.hell || this.zone.interior || this.dead) return false;
     if (this.walkers.some((x) => x.kind === 'marionette' && x.down <= 0 && !x.petKey)) return false;
@@ -6045,6 +6153,11 @@ export class WorldScene {
       w.dir = dirFromTile(p.x - w.x, p.y - w.y, w.dir);
       if (w.warnT <= 0 && this.time - this.guardHostAt < 3 && !this.dead) w.target = p;
       return;
+    }
+    // 61차 후속: 정벌이 10분을 넘기면 경비병이 천국의 존재를 몰아낸다 (마을에서도)
+    if (this.crusade?.hostile && !this.dead && w.down <= 0) {
+      if (w.target !== p && Math.hypot(p.x - w.x, p.y - w.y) < 14) { w.target = p; w.repathT = 0; const sh = L.crusadeGuardShout; if (Math.random() < 0.7) this.bubble(w, sh[Math.floor(Math.random() * sh.length)]); }
+      if (w.target === p) return;
     }
     // 사람에 대한 적대는 마지막 싸움 뒤 3초면 풀린다
     if (w.target === p && (this.time - this.guardHostAt > 3 || this.dead)) {
@@ -7762,6 +7875,7 @@ export class WorldScene {
     };
     for (const c of this.coins) if (!c.claimed) take(c);
     for (const l of this.loots) take(l);
+    for (const a of this.arrowsDown) take(a); // 61차 후속: 땅에 박힌 화살도 줍기로 (팔 닿는 데 것은 한꺼번에)
     if (got) return 'got';
     const b = best as { x: number; y: number } | null;
     if (b) { this.cancelActs(); if (this.walkTo(Math.floor(b.x), Math.floor(b.y))) { this.rippleAt(Math.floor(b.x), Math.floor(b.y)); return 'walk'; } }
@@ -8223,7 +8337,10 @@ export class WorldScene {
       if (this.walkTo(near[0], near[1])) { this.gateWant = g; this.rippleAt(near[0], near[1]); }
       return true;
     }
-    if (floorDef(h.floor).theme === 'prison' && hd && i >= 0 && j >= 0 && i < this.zone.W && j < this.zone.H && hd[j * this.zone.W + i]) {
+    // 61차 후속: 몸을 던질지는 검은 바다 한가운데(물가에서 세 칸 넘게)를 눌렀을 때만 묻는다 — 가장자리를 누르면 그냥 그쪽으로 걷는다
+    const W0 = this.zone.W, H0 = this.zone.H;
+    const deep = (ci: number, cj: number) => { for (let dj = -3; dj <= 3; dj++) for (let di = -3; di <= 3; di++) { const a = ci + di, b = cj + dj; if (a < 0 || b < 0 || a >= W0 || b >= H0) continue; if (!hd![b * W0 + a]) return false; } return true; };
+    if (floorDef(h.floor).theme === 'prison' && hd && i >= 0 && j >= 0 && i < W0 && j < H0 && hd[j * W0 + i] && deep(i, j)) {
       this.asking = true;
       this.cancelActs();
       void this.hooks.seaAsk().then((ok) => {
@@ -8323,6 +8440,7 @@ export class WorldScene {
       return;
     }
     const b = this.zone.buildings[k];
+    if (this.crusade && b.cat !== 'hbank') { this.hooks.notice(t().crusadeNoTalk); return; } // 61차 후속: 정벌 중엔 은행과 유황새(황혼)만
     if (b.cat === 'loan' || b.cat === 'hbank' || b.cat === 'atone') { this.goEnter(k); return; } // 지옥 마을: 베스크 대부소 · 지옥 은행 · 속죄의 회당
     if (b.cat === 'rebirth') { this.cancelActs(); this.hooks.hellAct('up'); return; } // 1층 골목 끝: 지옥 로비 (통행·손들 장면은 main)
     const opts: { label: string; act: () => void }[] = [];
@@ -8389,6 +8507,8 @@ export class WorldScene {
     this.pending = null;
     const L = t();
     const w = pd.w;
+    // 61차 후속: 정벌 중엔 대부분과 말을 나눌 수 없다 (노을 · 지옥 은행 창구만 — 황혼은 유황새 문으로)
+    if (this.crusade && pd.kind === 'talk' && !w.noeulAlly && !(w.kind === 'clerk' && this.zone.interior?.kind === 'hbank')) { this.hooks.notice(L.crusadeNoTalk); return; }
     if (pd.kind === 'look') { const s0 = this.lookLine(w); if (s0) { this.hooks.say(this.npcName(w), s0); return; } } // 53차: 살펴보기는 인물 · 하는 일마다 제 문장
     if (w.kind === 'pashar') { this.hooks.hellAct('pashar'); return; }
     if (w.kind === 'clerk') { this.hooks.clerk(); return; }
@@ -9279,6 +9399,8 @@ export class WorldScene {
       to.path = [];
       if (Math.random() < 0.6) this.bubble(to, t().help);
     } else if (!to.target && to.preach === undefined && !to.taxi) { to.target = from; if (from.isPlayer && to.gang === 'mafia') this.rallyMafia(to); }
+    if (to.noeulAlly) this.hooks.noeulHp?.(Math.max(1, Math.round(to.hp)));
+    if (to.noeulAlly && to.hp <= to.maxHp * 0.15) { to.hp = Math.max(1, to.hp); this.noeulRetreat('hurt'); return; } // 61차 후속: 노을은 쓰러지기 전에 나를 데리고 돌아간다 (다시 일어나 싸우지 않는다)
     if (to.hp <= 0) this.knockDown(to, from);
   }
 
@@ -9395,7 +9517,7 @@ export class WorldScene {
       // 59차 현실의 드랍 전용 물건 (가게에서 팔지 않는다): 거리의 적이 아주 드물게 — 마피아 · 해결사는 두 배, 인장 반지 · 방탄조끼가 잘 나온다
       if (this.realm === 'real' && w.kind === 'thug' && !w.stiffBoss) { const big = w.gang === 'mafia' || w.gang === 'enforcer'; if (Math.random() < REAL_RARE_RATE * (big ? 2 : 1)) this.dropLoot(w.x - 0.3, w.y + 0.4, rollRealRare(big), 300); }
     }
-    if (w.noeulAlly) { w.down = 12; w.target = null; const fl = t().crusadeNoeulDown; this.bubble(w, fl[Math.floor(Math.random() * fl.length)]); return; } // 45차: 노을은 무릎 꿇었다가 다시 선다
+    if (w.noeulAlly) { w.hp = 1; w.down = 0; w.target = null; this.noeulRetreat('hurt'); return; } // 61차 후속: 쓰러져 다시 일어나던 것 — 이제는 데리고 돌아간다 // 45차: 노을은 무릎 꿇었다가 다시 선다
     if (w.kind === 'suturer') { w.down = 4; return; }
     // 경비병: 쓰러뜨려도 보상·카르마·영격 없음. 잠시 뒤 자리로 돌아온다
     if (w.gdef) { w.down = 25; w.warnT = 0; if (by.isPlayer) this.float(w, t().guardNoReward, '#c9c0b0'); return; }
@@ -10789,7 +10911,7 @@ export class WorldScene {
         }
         w.wings.scale.set(wk * (w.dir === 'e' || w.dir === 'w' ? 0.55 : 1) * open, wk * (0.88 + 0.12 * Math.min(1.2, open)) * (1 + Math.sin(this.time * (moving ? 6 : 2.2) + w.home[1]) * 0.07 * open));
       }
-      if (w.flashT && w.flashT > 0) { w.flashT -= dt; w.sprite.tint = 0xffffff; if (w.sprite.blendMode !== 'add') w.sprite.blendMode = 'add'; }
+      if (w.flashT && w.flashT > 0) { w.flashT -= dt; w.sprite.tint = GFX_COMPAT ? 0xffe0d0 : 0xffffff; if (!GFX_COMPAT && w.sprite.blendMode !== 'add') w.sprite.blendMode = 'add'; }
       else { if (w.sprite.blendMode !== 'normal') w.sprite.blendMode = 'normal'; if (w.hurtT > 0) { w.hurtT -= dt; w.sprite.tint = 0xff7a6a; } else w.sprite.tint = w.baseTint ?? 0xffffff; }
       if (w.kb) {
         const k = Math.min(1, dt / w.kb.t);
@@ -10876,7 +10998,7 @@ export class WorldScene {
     if (this.zone.hell && !this.zone.interior) this.updateHazard(dt, p); else if (this.wadeSink || this.hzKind) { this.wadeSink = 0; this.hzKind = 0; this.wadeRing?.destroy(); this.wadeRing = null; }
     if (!this.dead && !this.hzKind && (resting || this.combatT > OUT_OF_COMBAT_S) && p.hp < p.maxHp) {
       const before = Math.floor(p.hp);
-      if (!this.noRegen) p.hp = Math.min(p.maxHp, p.hp + ((resting ? restRegenPerMinute(p.maxHp, this.stats.fai) : regenPerMinute(p.maxHp, this.stats.fai)) / 60) * dt * this.load.regen * (this.camp && !resting ? 2.6 : 1) * (resting && (this.zone.interior?.kind === 'condo' || this.zone.interior?.kind === 'myhome') ? HOME_REST : 1)); // 47차: 무거우면 회복이 더디다 · 52차 깔고 쉬면 빨리 · 56차 내 집(콘도 · 아파트)이 가장 빠르다
+      if (!this.noRegen || !!this.zone.interior || this.inRest(p.x, p.y)) p.hp = Math.min(p.maxHp, p.hp + ((resting ? restRegenPerMinute(p.maxHp, this.stats.fai) : regenPerMinute(p.maxHp, this.stats.fai)) / 60) * dt * this.load.regen * (this.camp && !resting ? 2.6 : 1) * (resting && (this.zone.interior?.kind === 'condo' || this.zone.interior?.kind === 'myhome') ? HOME_REST : 1)); // 47차: 무거우면 회복이 더디다 · 52차 깔고 쉬면 빨리 · 56차 내 집(콘도 · 아파트)이 가장 빠르다
       if (Math.floor(p.hp) !== before) this.hooks.hp(p.hp, p.maxHp);
     }
     if (this.criminalT > 0) this.criminalT -= dt;
@@ -10920,29 +11042,7 @@ export class WorldScene {
     const inside = !!this.working?.on || (!!this.shipGo && this.shipGo.phase !== 'walk'); // 26차: 우주선에 오르면 표시도 함께 사라진다
     this.arrow.visible = !this.dead && !inside;
     this.ring.visible = !inside;
-    // 34차 사거리 표시: 쏘는 무기를 들었을 때만. 평소엔 옅게, 겨눈 대상이 있으면 진하게 — 대상이 테 안이면 금빛, 밖이면 붉게
-    {
-      const g0 = this.gear, show = (!!g0.ranged || !!g0.reach) && !g0.dry && !inside && !this.dead && !this.zone.interior?.rest && this.realm !== 'heaven';
-      this.reachRing.visible = show;
-      if (show) {
-        const reach = g0.flame ? FLAME : g0.ranged ? g0.range ?? RANGED : g0.reach ?? MELEE;
-        const tg = p.target && p.target.down <= 0 ? p.target : null;
-        const inR = tg ? Math.hypot(tg.x - p.x, tg.y - p.y) <= reach + 0.2 : true;
-        const c2 = tg ? (inR ? 0xf2c84a : 0xe0463a) : 0xe8dcc0, a2 = tg ? 0.55 : 0.2;
-        const rx = reach * 32 * Math.SQRT2, ry = reach * 16 * Math.SQRT2;
-        const r = this.reachRing.clear();
-        // 점선 테 (바닥에 그린 분필 선처럼) + 안쪽 아주 옅은 채움
-        r.ellipse(0, 0, rx, ry).fill({ color: c2, alpha: a2 * 0.12 });
-        const n = Math.max(24, Math.round(reach * 9));
-        for (let k = 0; k < n; k++) {
-          const a0 = (k / n) * Math.PI * 2 + this.time * 0.15, a1 = a0 + (Math.PI * 2) / n * 0.55;
-          r.moveTo(Math.cos(a0) * rx, Math.sin(a0) * ry).lineTo(Math.cos(a1) * rx, Math.sin(a1) * ry);
-        }
-        r.stroke({ color: c2, width: 1.5, alpha: a2 * 1.6 });
-        this.reachRing.position.set(px, py);
-        this.reachRing.zIndex = 1e6 - 8; // 건물에 가리지 않게 화면 위에 (옅게)
-      }
-    }
+    this.reachRing.visible = false; // 61차 후속: 쏘는 무기의 사거리 테는 걷어 냈다 (화면이 어지럽다)
     if (this.auraTex) {
       applyFrame(this.aura, this.auraTex.get(p.dir)?.[Math.floor(this.time * 9) % 4], bk(p));
       this.aura.position.set(px, py);
@@ -11022,6 +11122,8 @@ export class WorldScene {
     if (this.riding) this.seeThrough(-1e6, -1e6, -1e6); else this.seeThrough(px, py, p.x + p.y); // 46차: 놀이기구 위에선 건물을 비추지 않는다
     this.updateGhosts(p.x, p.y, dt);
     this.refreshNight(nf);
+    if (GFX_COMPAT && (this.compatT -= dt) <= 0) { this.compatT = 0.5; this.compatSweep(); }
+    if (this.crusade) this.updateCrusade(dt); // 61차 후속: 정벌의 규칙
     this.streamT -= dt;
     if (this.streamT <= 0 || this.streamMore) { this.streamT = 0.12; this.stream(false); } // 22차: 남은 일이 있으면 다음 프레임에 조금 더
     if (this.netRole !== 'guest') this.updateRaid(dt);

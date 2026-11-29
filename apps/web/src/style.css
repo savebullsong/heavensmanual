@@ -137,6 +137,21 @@ button.primary:hover { background: #e0b437; }
 
 /* 가방 */
 .bag-panel { position: fixed; z-index: 18; right: 12px; top: 66px; width: min(380px, calc(100vw - 24px)); max-height: calc(100vh - 90px); }
+/* 61차 후속: 소지품창 크기 고정 — 장비 탭만 왼쪽으로 넓어진다 (오른쪽 끝은 그대로) */
+.bag-panel.bag-grow { transition: width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); overflow: hidden; }
+.bag-panel .eq-wrap { flex: 1 1 auto; }
+.bag-tools { display: flex; align-items: center; gap: 8px; padding: 2px 2px 6px; }
+.bag-tools .bag-sort { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
+.bag-tools .bag-sort.on { color: #1a120c; background: linear-gradient(#f2d27a, #c9a23e); border-color: #8a6a2a; font-weight: 800; }
+.bag-tools small { font-size: 11px; color: #a89878; }
+.bag-row.sorting { align-items: center; }
+.bag-row.sorting .b-grip { flex: none; width: 30px; align-self: stretch; padding: 0; font-size: 18px; line-height: 1; color: #c9a23e; cursor: grab; touch-action: none; background: rgba(0, 0, 0, 0.25); border: 1px dashed #6a4c2a; border-radius: 5px; }
+.bag-row.sorting .b-up, .bag-row.sorting .b-dn { width: 30px; padding: 2px 0; font-size: 11px; }
+.bag-row.sorting .bag-side { flex-direction: column; gap: 2px; }
+.bag-row.dragging { opacity: 0.85; outline: 1px solid #ffe08a; border-radius: 5px; background: rgba(90, 64, 30, 0.35); }
+.bag-row.dragging .b-grip { cursor: grabbing; }
+.bag-row.moved { animation: bag-moved 0.35s ease-out; }
+@keyframes bag-moved { from { background: rgba(242, 210, 122, 0.28); } to { background: transparent; } }
 .bag-panel .menu-head { align-items: center; padding: 8px 10px; }
 .bag-panel .menu-head b { color: #e0b437; }
 .bag-info { padding: 6px 12px 0; font-size: 12px; color: #b8a888; }
@@ -319,7 +334,11 @@ button.primary { background: linear-gradient(#f2d27a, #c9a23e); color: #1a120c; 
 
 #hud .work-stop { margin-left: 6px; padding: 3px 9px; font-size: 12px; border-radius: 12px; border: 1px solid #e0b437; background: rgba(40, 28, 12, 0.85); color: #f2d27a; pointer-events: auto; }
 
-.obol-ic { display: inline-block; width: 10px; height: 10px; margin-right: 3px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f0c878, #9a6a2a 70%); box-shadow: inset 0 0 0 1px #5a3a14; vertical-align: -1px; }
+.obol-ic { display: inline-block; width: 13px; height: 13px; margin-right: 3px; vertical-align: -2px; background: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"%3E%3Cdefs%3E%3CradialGradient id="r" cx="34%25" cy="28%25" r="78%25"%3E%3Cstop offset="0" stop-color="%23ffe7a6"/%3E%3Cstop offset=".38" stop-color="%23d49a3c"/%3E%3Cstop offset=".75" stop-color="%237a4414"/%3E%3Cstop offset="1" stop-color="%233a1c06"/%3E%3C/radialGradient%3E%3CradialGradient id="f" cx="40%25" cy="35%25" r="75%25"%3E%3Cstop offset="0" stop-color="%237a2a10"/%3E%3Cstop offset=".6" stop-color="%233a1006"/%3E%3Cstop offset="1" stop-color="%231a0602"/%3E%3C/radialGradient%3E%3ClinearGradient id="g" x1="0" y1="0" x2="0" y2="1"%3E%3Cstop offset="0" stop-color="%23fff0b8"/%3E%3Cstop offset=".55" stop-color="%23e8b04a"/%3E%3Cstop offset="1" stop-color="%239a5a18"/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx="16" cy="16.6" r="15" fill="%231a0a02" opacity=".55"/%3E%3Ccircle cx="16" cy="16" r="15" fill="url%28%23r%29" stroke="%232a1404" stroke-width=".8"/%3E%3Ccircle cx="16" cy="16" r="13.3" fill="none" stroke="%235a2e0c" stroke-width="1.6" stroke-dasharray="1.1 1.2"/%3E%3Ccircle cx="16" cy="16" r="11.2" fill="url%28%23f%29" stroke="%23f2c86a" stroke-width=".7" stroke-opacity=".7"/%3E%3Ccircle cx="16" cy="16" r="11.2" fill="none" stroke="%23ff6a2a" stroke-width=".5" stroke-opacity=".35"/%3E%3Cg transform="translate%2816 16.4%29 scale%281.18%29 translate%28-16 -16.4%29"%3E%3Cpath d="M11.4 12.6c-3.2-2.6-5.4.6-3.4 2.6 1.4 1.4 3.4.2 2.6-1.2M20.6 12.6c3.2-2.6 5.4.6 3.4 2.6-1.4 1.4-3.4.2-2.6-1.2" fill="none" stroke="url%28%23g%29" stroke-width="1.7" stroke-linecap="round"/%3E%3Cpath d="M16 11.2c-3 0-4.8 2-4.8 4.6 0 1.8 1 3 2.2 3.6l.4 2.4h4.4l.4-2.4c1.2-.6 2.2-1.8 2.2-3.6 0-2.6-1.8-4.6-4.8-4.6z" fill="url%28%23g%29" stroke="%235a2a08" stroke-width=".5"/%3E%3Cellipse cx="14" cy="15.8" rx="1.2" ry="1.4" fill="%232a0802"/%3E%3Cellipse cx="18" cy="15.8" rx="1.2" ry="1.4" fill="%232a0802"/%3E%3Ccircle cx="14" cy="15.9" r=".45" fill="%23ff5a1a"/%3E%3Ccircle cx="18" cy="15.9" r=".45" fill="%23ff5a1a"/%3E%3Cpath d="M15.4 18.4h1.2l-.6 1z" fill="%233a1004"/%3E%3Cpath d="M14.6 20.9v.9M16 20.9v.9M17.4 20.9v.9" stroke="%235a2a08" stroke-width=".5"/%3E%3C/g%3E%3Cpath d="M6 10.5A11.5 11.5 0 0 1 14 4.6" fill="none" stroke="%23fff6d0" stroke-width="1.3" stroke-linecap="round" opacity=".7"/%3E%3C/svg%3E%0A') center / contain no-repeat; filter: drop-shadow(0 0 1.5px rgba(255, 96, 32, 0.55)); } /* 61차 후속: 지옥 동전 — 숫양 뿔 해골을 새긴 놋 동전 */
+/* 61차 후속: 지옥에서는 화폐 칸의 바탕을 걷어 낸다 — 동전과 숫자만 */
+.hud-money.bare { background: none; border-color: transparent; box-shadow: none; padding-left: 4px; padding-right: 4px; }
+.hud-money.bare .wallet { font-size: 16px; text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, 0.85); }
+.hud-money.bare .obol-ic { width: 20px; height: 20px; margin-right: 5px; vertical-align: -4px; }
 #hud .debt { color: #ff8a6a; font-size: 11px; margin-left: 4px; }
 .bank-panel .obol-ex { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(224, 180, 55, 0.35); }
 
@@ -917,6 +936,10 @@ body:has(.bag-panel) .load-chip { display: none; }
 .guild-row .gr-name b { font-size: 14px; color: #f2e6c8; font-weight: normal; }
 .guild-row .gr-name small { font-size: 11px; color: #a89878; }
 .guild-row .gr-no { width: 20px; text-align: center; font-style: normal; color: #c9a23e; font-variant-numeric: tabular-nums; }
+/* 61차 후속: 길드원 접속 여부 */
+.guild-row .gr-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #4a4038; box-shadow: inset 0 1px 1px rgba(0,0,0,0.5); }
+.guild-row .gr-dot.on { background: radial-gradient(circle at 35% 30%, #c8ffb0, #4ccf5a 55%, #1e7a2e); box-shadow: 0 0 5px rgba(90, 230, 110, 0.65); }
+.guild-row.off .gr-name b { color: #b8aa8c; }
 .guild-row .gr-role { font-style: normal; font-size: 11px; padding: 1px 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.3); color: #b8a888; }
 .guild-row .gr-role.r-leader { color: #1a120c; background: #e0b437; }
 .guild-row .gr-role.r-officer { color: #f2e6c8; background: #6a3a4a; }
@@ -1025,6 +1048,10 @@ canvas.emblem { flex: 0 0 auto; image-rendering: auto; filter: drop-shadow(0 2px
 .stance button svg { flex: 0 0 auto; }
 .quick-slot { right: calc(max(14px, env(safe-area-inset-right)) + 162px) !important; bottom: max(16px, env(safe-area-inset-bottom)); width: 54px; height: 54px; border-radius: 12px; background: linear-gradient(180deg, rgba(40, 28, 18, 0.9), rgba(16, 11, 8, 0.9)); border: 2px solid #8a6a3a; box-shadow: inset 0 1px 0 rgba(255, 220, 150, 0.14), 0 4px 10px rgba(0, 0, 0, 0.5); }
 .ammo-chip { right: calc(max(14px, env(safe-area-inset-right)) + 162px); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 62px); }
+/* 61차 후속: 화살 표시창 — 아이콘 · 숫자를 더 작게, 폭은 숫자만큼 (오른쪽으로 삐져나오던 것) */
+.ammo-chip { width: auto; min-width: 0; height: 22px; padding: 0 7px 0 3px; gap: 3px; border-width: 1.5px; border-radius: 11px; justify-content: flex-start; white-space: nowrap; }
+.ammo-chip .icon { width: 15px; height: 15px; flex: none; }
+.ammo-chip b { font-size: 11px; line-height: 1; font-variant-numeric: tabular-nums; }
 
 /* 위쪽 가운데: 고정 대상 (이름 · 남은 체력) */
 .lock-chip { position: fixed; z-index: 14; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 70px); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 9px; max-width: 60vw;
@@ -1037,6 +1064,7 @@ canvas.emblem { flex: 0 0 auto; image-rendering: auto; filter: drop-shadow(0 2px
 .lock-chip.fight { border-color: #ff5a3a; box-shadow: 0 0 10px rgba(255, 80, 50, 0.45), 0 3px 10px rgba(0, 0, 0, 0.5); }
 .lock-chip .lc-x { width: 20px; height: 20px; padding: 0; border-radius: 50%; font-size: 10px; line-height: 1; background: rgba(255, 255, 255, 0.06); border: 1px solid #5a3a2a; color: #c8b0a0; }
 body.passing .lock-chip { visibility: hidden !important; }
+.lock-chip.under-stat { transform: none; max-width: min(300px, 46vw); } /* 61차 후속: 영격창 밑 (자리는 스크립트가 잡는다) */
 
 /* 휴대폰 세로: 가로로 돌려 달라는 안내 */
 .rotate-tip { display: none; }
@@ -1111,7 +1139,7 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-si
 @media (max-width: 760px) { #hud .live { white-space: normal; text-wrap: balance; } }
 /* 가로 휴대폰(낮은 화면): 장비창 · 가방은 화면을 거의 다 쓰는 창으로 */
 @media (max-height: 470px) {
-  .bag-panel.gear-mode { top: 6px !important; left: max(6px, env(safe-area-inset-left)); right: max(6px, env(safe-area-inset-right)); width: auto; max-height: calc(100vh - 12px) !important; z-index: 30; }
+  .bag-panel.gear-mode { top: 6px !important; right: max(6px, env(safe-area-inset-right)); width: calc(100vw - max(6px, env(safe-area-inset-left)) - max(6px, env(safe-area-inset-right))); height: calc(100vh - 12px) !important; max-height: none !important; z-index: 30; } /* 61차 후속: 오른쪽 끝을 붙인 채 넓어진다 */
   .bag-panel.gear-mode .eq-wrap { padding: 6px 8px 8px; gap: 8px; }
   .bag-panel.gear-mode .eq-stage { --slot: 40px; gap: 6px; }
   .bag-panel.gear-mode .eq-grid { --slot: 44px; }
@@ -1119,3 +1147,47 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-si
   .bag-panel.gear-mode .eq-info { margin-top: 5px; min-height: 26px; padding: 4px 6px; }
 }
 #hud .attrib { left: 50%; right: auto; transform: translateX(-50%); bottom: max(4px, env(safe-area-inset-bottom)); opacity: 0.7; } /* 61차: 오른쪽 아래 공격 단추와 겹치지 않게 */
+/* 61차 후속 장비창: 예시(청록 판 · 실루엣 · 꺾쇠 칸)를 따르는 그림 위에 투명한 칸 단추를 얹는다 */
+.eq-pane { background: linear-gradient(180deg, #16221f, #0e1615); border-color: #4e5a52; }
+.eq-pane .eq-head { border-bottom-color: rgba(167, 197, 180, 0.22); }
+.eq-pane .eq-head b { color: #e6e4d6; font-family: 'Noto Serif CJK KR', Batang, Georgia, serif; letter-spacing: 0.08em; }
+.eq-pane .eq-sum i { color: #d4d9cc; }
+.eq-stage { display: flex; justify-content: center; align-items: flex-start; }
+.eq-fig { position: relative; width: 100%; max-width: 100%; height: auto; min-height: 0; max-height: min(60vh, 520px); background: none; box-shadow: none; overflow: visible; border-radius: 6px; display: block; }
+.eq-fig .eq-body { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 6px; }
+.eq-fig .eq-slot { position: absolute; padding: 0; margin: 0; min-width: 0; min-height: 0; border: 0; border-radius: 3px; background: transparent; box-shadow: none; color: transparent; cursor: default; display: flex; align-items: center; justify-content: center; overflow: visible; }
+.eq-fig .eq-slot::before { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 30px); height: max(100%, 30px); transform: translate(-50%, -50%); } /* 작은 칸도 손가락으로 누르기 쉽게 */
+.eq-fig .eq-slot.on { cursor: pointer; background: radial-gradient(circle at 50% 45%, rgba(167, 197, 180, 0.22), rgba(26, 41, 42, 0.35) 70%); box-shadow: inset 0 0 0 1px rgba(209, 223, 205, 0.55), 0 0 10px rgba(167, 197, 180, 0.25); }
+.eq-f .eq-slot.on, .eq-fig:has(.eq-f) .eq-slot.on { background: radial-gradient(circle at 50% 45%, rgba(211, 180, 135, 0.24), rgba(26, 41, 42, 0.35) 70%); box-shadow: inset 0 0 0 1px rgba(234, 210, 167, 0.6), 0 0 10px rgba(211, 180, 135, 0.28); }
+.eq-fig .eq-slot.sel { box-shadow: inset 0 0 0 1.5px #ffe8a8, 0 0 14px rgba(255, 220, 140, 0.55); }
+.eq-fig .eq-slot .icon { width: min(88%, 3.2em); height: auto; aspect-ratio: 1; max-height: 88%; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7)); }
+.eq-fig .eq-slot.es-weapon .icon { width: 92%; max-height: 60%; }
+.eq-fig .eq-slot .enh { left: 2px; top: 1px; font-size: 10px; }
+.eq-fig .eq-slot .cnt { right: 2px; bottom: 1px; font-size: 10px; color: #fff2d8; }
+.eq-fig .eq-slot .dura { left: 12%; right: 12%; bottom: 3px; height: 2px; }
+.eq-fig .eq-slot small { position: static; font-size: 8px; line-height: 1; color: rgba(212, 217, 204, 0.55); white-space: nowrap; pointer-events: none; }
+.eq-fig .eq-slot.dry { box-shadow: inset 0 0 0 1px #c8402a; }
+.eq-info { background: rgba(10, 18, 18, 0.6); border-color: rgba(167, 197, 180, 0.2); }
+.eq-info b { color: #e6e4d6; }
+.eq-head .eq-trash { margin-left: 6px; padding: 2px 7px; font-size: 13px; line-height: 1.2; border-radius: 6px; background: rgba(0, 0, 0, 0.25); border: 1px solid #5e4426; }
+.eq-head .eq-trash.on { background: rgba(120, 30, 20, 0.6); border-color: #c8503a; box-shadow: 0 0 8px rgba(200, 80, 58, 0.5); }
+.eq-inv.dropping .eq-tile:not(.blank) { border-color: #a0503a; }
+.eq-head .wt { margin-left: auto; }
+@media (max-height: 470px) { .bag-panel.gear-mode .eq-fig { max-height: calc(100vh - 120px); } }
+.eq-fig { --fhmax: min(calc(100vh - 230px), 540px); width: min(100%, calc(var(--fhmax) * var(--ar, 0.85))); aspect-ratio: var(--ar, 0.85); height: auto; max-height: none; margin: 0 auto; }
+@media (max-height: 470px) { .bag-panel.gear-mode .eq-fig { --fhmax: calc(100vh - 130px); max-height: none; } }
+/* 예시 2: 칸은 그림 속 정사각형 — 단추는 그 안쪽(48×48)에 아이템 그림을 */
+.eq-fig .eq-slot { border-radius: 0; }
+.eq-fig .eq-slot.on { background: radial-gradient(circle at 50% 42%, rgba(179, 207, 192, 0.18), transparent 70%); box-shadow: inset 0 0 0 1px rgba(209, 223, 205, 0.5), 0 0 10px rgba(179, 207, 192, 0.22); }
+.eq-fig:has(.eq-f) .eq-slot.on { background: radial-gradient(circle at 50% 42%, rgba(224, 189, 138, 0.2), transparent 70%); box-shadow: inset 0 0 0 1px rgba(234, 210, 167, 0.55), 0 0 10px rgba(224, 189, 138, 0.25); }
+.eq-fig .eq-slot .icon { width: 80%; max-height: 80%; }
+.eq-fig .eq-slot.es-weapon .icon { width: 80%; max-height: 80%; }
+.eq-fig .eq-slot small { font-size: 8px; color: rgba(212, 217, 204, 0.6); }
+/* 61차 후속: 상호작용 단추 — 싸우는 동안 '전투모드'(붉은 테), 고정하면 자물쇠와 진한 붉은빛 */
+.stance .st-hand.battle { border-color: #d0603a; color: #ffd8c8; box-shadow: 0 0 0 1px #1a100a, 0 0 10px rgba(220, 90, 50, 0.45), inset 0 -5px 9px rgba(0, 0, 0, 0.55); }
+.stance .st-hand.battle small { color: #ffc8b0; }
+.stance .st-hand.fixed { background: radial-gradient(circle at 50% 30%, #7a2a18, #2a0c06 70%); border-color: #ff7a4a; }
+
+/* 61차 후속: 같은 알림이 다시 오면 쌓지 않고 한 번 튕긴다 */
+.toast.bump { animation: toast-bump 0.3s ease-out; }
+@keyframes toast-bump { 40% { transform: scale(1.06); } }

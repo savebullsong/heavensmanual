@@ -13,7 +13,11 @@ export interface Save {
   /** 45차: 지금 세계가 아닌 쪽의 지갑 (현실 · 천국) */
   wallets?: { real?: number; heaven?: number };
   /** 45차: 노을과 지옥 정벌 중 (천국에서 떠나 고른 층에서 싸운다 · 한 번 쓰러지면 끝) */
-  crusade?: { floor: number; at: number; got: Record<string, number>; kills: number; /** 떠나기 전 지옥 진행 (돌아오면 되돌린다) */ snap: unknown; exp0: number; rank0: number };
+  /** 61차 후속 캐시백: 우주새(현실) · 유황새(지옥)에서 쓴 돈 누적 (현실은 밧 단위) · 아직 말하지 않은 돌려준 돈 */
+  cb?: { real: number; hell: number; owedReal?: number; owedHell?: number };
+  /** 61차 후속: 마지막으로 정벌을 떠난 시각 (현실 시간 한 시간에 한 번) */
+  crusadeLast?: number;
+  crusade?: { floor: number; at: number; got: Record<string, number>; kills: number; /** 떠나기 전 지옥 진행 (돌아오면 되돌린다) */ snap: unknown; exp0: number; rank0: number; /** 61차 후속: 노을의 남은 체력 */ nhp?: number };
   /** 은행 통장: 죽어도 남는다 (영혼이 아니라 계정·기기에 붙음) */
   bank?: number;
   /** 50차: 이자를 마지막으로 셈한 달 ('2026-11') · 한 달 투자 상품 (만기 시각 ms) */
@@ -25,6 +29,8 @@ export interface Save {
   pos?: { w: 'real' | 'ghost' | 'hell' | 'heaven' | 'border'; z: string; i: number; j: number; f?: number; k?: number; work?: boolean };
   /** 빠른 칸에 끼운 소비품 (누르면 바로 먹기) */
   quick?: string;
+  /** 61차 후속: 소비품 탭의 순서 (내가 정한 대로 · 없는 것은 뒤에) */
+  useOrder?: string[];
   ammo?: number;
   /** 화살 (활) */
   arrows?: number;
@@ -83,7 +89,7 @@ export interface Save {
   /** 52차 먹이 주기: 그날 준 횟수 (선행은 하루 세 번까지) */
   feedDay?: string; feedN?: number;
   /** 52차 휴대전화: 오늘 전화를 받아 준 사람 · 인물들이 보낸 문자 · 다음 문자가 올 때 · 유내를 만났나 */
-  phone?: { day?: string; answered?: Record<string, number>; texts?: { from: string; body: string; at: number; seen?: boolean }[]; nextText?: number; yunae?: boolean };
+  phone?: { day?: string; answered?: Record<string, number>; texts?: { from: string; body: string; at: number; seen?: boolean }[]; nextText?: number; yunae?: boolean; /** 61차 후속: 그레테를 만나면 전화번호가 생긴다 */ grete?: boolean };
   /** 19차 지옥면죄부: 앞으로 짓는 악행에서 지워 줄 남은 점수 (한 장 = 30, 최대 10장 = 300) */
   absolve?: number;
   /** 33차: 염소대왕의 방 환전상 — 이번 지옥길(gk = 상담 번호)에 바꾼 이승 돈과 그때 통장 */

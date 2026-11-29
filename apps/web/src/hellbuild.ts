@@ -712,11 +712,83 @@ function stallArms(b: Building, cv: Cv) {
   { const x = B[0], y = B[1]; R(x - 3, y - 20, 5, 13, '#5a3a22'); for (let k = 0; k < 3; k++) R(x - 2 + k * 1.5, y - 23, 1, 4, k === 1 ? '#c8281e' : '#e8e0d0'); } // 화살통
 }
 
+/** 61차 후속: 클라비스의 열쇠 노점 — 쇠테 두른 낮은 궤짝 진열대(자물쇠 · 열쇠 꾸러미 · 작은 금고) + 뒤에 세운 검은 널판(못에 건 열쇠 수십 개 · 사슬에 꿴 자물쇠) + 꼭대기의 큰 열쇠 간판 · 녹슨 등잔 */
+function stallKeys(b: Building, cv: Cv) {
+  const { g, P, R, line, poly } = cv;
+  const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d;
+  const IRON = ['#4a4e56', '#33363c', '#24262b'] as const, BRASS = '#c9a23e', BRASS_D = '#8a6a1e', BRASS_L = '#ecd27a', RUST = '#7a3a1e';
+  const key = (x: number, y: number, len: number, c: string, rot = 0) => {
+    // 고리(동그란 머리) · 대 · 이빨 둘 — rot: 0 아래로 늘어뜨림 · 1 눕힘
+    x = Math.round(x); y = Math.round(y);
+    const dk = shade(c, 0.6), lt = shade(c, 1.35);
+    if (!rot) {
+      g.strokeStyle = c; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y + 2, 2.2, 0, Math.PI * 2); g.stroke();
+      R(x, y + 4, 1, len, c); R(x + 1, y + 4, 1, len, dk);
+      R(x + 1, y + 3 + len - 2, 2, 1, c); R(x + 1, y + 3 + len, 3, 1, c); R(x - 1, y + 1, 1, 1, lt);
+    } else {
+      g.strokeStyle = c; g.lineWidth = 1.6; g.beginPath(); g.arc(x - len / 2 - 2, y, 2.2, 0, Math.PI * 2); g.stroke();
+      R(x - len / 2, y, len, 1, c); R(x - len / 2, y + 1, len, 1, dk);
+      R(x + len / 2 - 3, y + 1, 1, 2, c); R(x + len / 2 - 1, y + 1, 1, 3, c); R(x - len / 2 - 3, y - 1, 1, 1, lt);
+    }
+  };
+  const padlock = (x: number, y: number, c: string, open = false) => {
+    x = Math.round(x); y = Math.round(y);
+    g.strokeStyle = '#8a8e96'; g.lineWidth = 1.4; g.beginPath(); open ? g.arc(x + 1, y - 5, 2.4, Math.PI, Math.PI * 1.9) : g.arc(x, y - 5, 2.4, Math.PI, 0); g.stroke();
+    R(x - 3, y - 5, 6, 5, c); R(x - 3, y - 5, 6, 1, shade(c, 1.4)); R(x + 2, y - 4, 1, 4, shade(c, 0.6)); R(x - 1, y - 3, 1, 2, '#141210');
+  };
+  // ① 뒤에 세운 검은 널판 (못에 건 열쇠) — 긴 쪽 뒤 가장자리를 따라
+  const bz0 = 10, bz1 = 46;
+  poly([P(i0 + 0.05, j0 + 0.05, bz0), P(i1 - 0.05, j0 + 0.05, bz0), P(i1 - 0.05, j0 + 0.05, bz1), P(i0 + 0.05, j0 + 0.05, bz1)], '#241c18');
+  poly([P(i1 - 0.05, j0 + 0.05, bz0), P(i1 - 0.05, j0 + 0.2, bz0), P(i1 - 0.05, j0 + 0.2, bz1), P(i1 - 0.05, j0 + 0.05, bz1)], '#161210');
+  poly([P(i0 + 0.05, j0 + 0.05, bz1), P(i1 - 0.05, j0 + 0.05, bz1), P(i1 - 0.05, j0 + 0.2, bz1), P(i0 + 0.05, j0 + 0.2, bz1)], '#3a2e26');
+  for (const z of [bz0 + 1, bz1 - 2]) line(P(i0 + 0.05, j0 + 0.2, z), P(i1 - 0.05, j0 + 0.2, z), 1.2, IRON[0]); // 쇠띠
+  for (const [x, y] of [P(i0 + 0.08, j0 + 0.2, 0), P(i1 - 0.08, j0 + 0.2, 0)]) { R(x - 1, y - bz1 - 6, 3, bz1 + 6, IRON[1]); R(x - 1, y - bz1 - 6, 1, bz1 + 6, IRON[0]); } // 쇠기둥
+  const cols = Math.max(5, Math.round(w * 4.5));
+  for (let r = 0; r < 3; r++) for (let k = 0; k < cols; k++) {
+    const u = (k + 0.5) / cols, z = bz1 - 5 - r * 11;
+    const [x, y] = P(i0 + 0.15 + u * (w - 0.3), j0 + 0.2, z);
+    R(x, y - 1, 1, 1, '#8a8680'); // 못
+    const h0 = hash(k, r, i0 + j0), c = h0 < 0.45 ? BRASS : h0 < 0.75 ? '#9aa0a8' : h0 < 0.9 ? RUST : '#e8e0cc'; // 놋 · 쇠 · 녹 · 뼈 열쇠
+    key(x, y, 4 + Math.floor(hash(k, r + 5, j0) * 4), c);
+  }
+  // 널판을 가로지른 사슬 + 꿴 자물쇠
+  { const a = P(i0 + 0.12, j0 + 0.2, bz0 + 6), c = P(i1 - 0.12, j0 + 0.2, bz0 + 6);
+    for (let k = 0; k <= 14; k++) { const t = k / 14, x = a[0] + (c[0] - a[0]) * t, y = a[1] + (c[1] - a[1]) * t + Math.sin(t * Math.PI) * 5; g.strokeStyle = k % 2 ? '#6a6e76' : '#8a8e96'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, 1.6, 1, k % 2 ? 0 : Math.PI / 2, 0, Math.PI * 2); g.stroke(); }
+    for (const t of [0.25, 0.55, 0.8]) { const x = a[0] + (c[0] - a[0]) * t, y = a[1] + (c[1] - a[1]) * t + Math.sin(t * Math.PI) * 5 + 7; padlock(x, y, t === 0.55 ? BRASS : '#5a5e66'); } }
+  // ② 쇠테 두른 궤짝 진열대 (앞)
+  boxOn(cv, i0 + 0.05, j0 + 0.3, i1 - 0.05, j1 - 0.05, 0, 13, '#5a4430', '#4a3624', '#33261a');
+  for (const z of [2, 11]) { poly([P(i0 + 0.05, j1 - 0.05, z), P(i1 - 0.05, j1 - 0.05, z), P(i1 - 0.05, j1 - 0.05, z + 1.4), P(i0 + 0.05, j1 - 0.05, z + 1.4)], IRON[0]); poly([P(i1 - 0.05, j0 + 0.3, z), P(i1 - 0.05, j1 - 0.05, z), P(i1 - 0.05, j1 - 0.05, z + 1.4), P(i1 - 0.05, j0 + 0.3, z + 1.4)], IRON[1]); }
+  for (let k = 0; k <= w * 2; k++) { const [x, y] = P(i0 + 0.1 + k * ((w - 0.2) / (w * 2)), j1 - 0.05, 7); R(x, y - 5, 1, 1, '#a8acb4'); R(x, y + 3, 1, 1, '#a8acb4'); } // 징
+  { const [x, y] = P(i0 + w / 2, j1 - 0.05, 7); R(x - 2, y - 2, 4, 4, BRASS_D); R(x - 1, y - 1, 2, 2, '#141210'); R(x - 2, y - 2, 4, 1, BRASS_L); } // 궤짝 앞 열쇠 구멍
+  // 진열대 위: 큰 자물쇠 · 열쇠 꾸러미(고리에 여럿) · 작은 금고 · 눕힌 열쇠
+  const top = 13;
+  for (let k = 0; k < Math.round(w * 5); k++) {
+    const u = hash(k, 11, i0), v = hash(k, 12, j0);
+    const [x, y] = P(i0 + 0.25 + u * (w - 0.5), j0 + 0.45 + v * (d - 0.65), top);
+    const t2 = k % 5;
+    if (t2 === 0) padlock(x, y, BRASS, k % 2 === 1);
+    else if (t2 === 1) { g.strokeStyle = '#8a8e96'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(x, y - 3, 3.5, 2, 0, 0, Math.PI * 2); g.stroke(); for (let q = 0; q < 4; q++) key(x - 3 + q * 2, y - 2, 3 + (q % 2), q % 2 ? BRASS : '#9aa0a8'); } // 열쇠 꾸러미
+    else if (t2 === 2) { R(x - 4, y - 7, 8, 7, IRON[1]); R(x - 4, y - 7, 8, 1, IRON[0]); R(x + 3, y - 6, 1, 6, IRON[2]); g.strokeStyle = '#a8acb4'; g.lineWidth = 1; g.beginPath(); g.arc(x - 0.5, y - 3.5, 1.8, 0, Math.PI * 2); g.stroke(); R(x - 1, y - 4, 1, 1, BRASS_L); } // 작은 금고 (다이얼)
+    else if (t2 === 3) key(x, y - 1, 7, BRASS, 1);
+    else padlock(x, y, '#6a4a2a');
+  }
+  // ③ 꼭대기 간판: 큰 열쇠 (놋, 금빛 테두리) — 사슬 둘로 매달았다
+  { const [x, y] = P(i0 + w / 2, j0 + 0.2, bz1 + 12);
+    line([x - 9, y - 6], [x - 9, y + 2], 1, '#6a6e76'); line([x + 9, y - 6], [x + 9, y + 2], 1, '#6a6e76');
+    g.strokeStyle = BRASS_D; g.lineWidth = 3.4; g.beginPath(); g.arc(x - 9, y + 5, 4, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = BRASS; g.lineWidth = 2; g.beginPath(); g.arc(x - 9, y + 5, 4, 0, Math.PI * 2); g.stroke();
+    R(x - 5, y + 4, 16, 3, BRASS); R(x - 5, y + 6, 16, 1, BRASS_D); R(x - 5, y + 4, 16, 1, BRASS_L);
+    R(x + 6, y + 7, 2, 4, BRASS); R(x + 9, y + 7, 2, 3, BRASS); R(x + 11, y + 7, 1, 2, BRASS_D); }
+  // 녹슨 등잔 (널판 오른쪽 기둥에 걸었다) — 쇠창살 안 흐린 불
+  { const [x, y] = P(i1 - 0.08, j0 + 0.2, bz1 - 4); line([x, y], [x + 5, y], 1, IRON[0]); R(x + 3, y + 1, 5, 7, IRON[2]); R(x + 4, y + 2, 3, 5, '#e89a3a'); R(x + 5, y + 3, 1, 2, '#ffe0a0'); R(x + 3, y + 1, 5, 1, IRON[0]); for (const dx of [3, 5, 7]) R(x + dx, y + 2, 1, 5, IRON[1]); }
+}
+
 function stall(b: Building, theme: Theme) {
   // 31차: 장사꾼이 정해진 좌판은 그 장사의 모양으로
-  if (b.vend === 'water' || b.vend === 'trader' || b.vend === 'junk' || b.vend === 'medic' || b.vend === 'arms') {
-    const cv = canvasFor(b, b.h + 26, 16);
-    if (b.vend === 'water') stallWater(b, cv);
+  if (b.vend === 'water' || b.vend === 'trader' || b.vend === 'junk' || b.vend === 'medic' || b.vend === 'arms' || b.vend === 'clavis') {
+    const cv = canvasFor(b, b.h + (b.vend === 'clavis' ? 46 : 26), 16);
+    if (b.vend === 'clavis') stallKeys(b, cv); // 61차 후속: 열쇠 · 자물쇠 노점
+    else if (b.vend === 'water') stallWater(b, cv);
     else if (b.vend === 'trader') stallTrader(b, cv);
     else if (b.vend === 'junk') stallCart(b, cv);
     else if (b.vend === 'medic') stallCloth(b, cv);
