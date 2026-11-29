@@ -569,7 +569,7 @@ async function boot() {
   setInterval(() => { snapPos(); state.played = (state.played ?? 0) + 4; state.seen = Date.now(); if (scene === 'world' && !document.hidden) ecoDay().t += 4; save(state); }, 4000);
   addEventListener('pagehide', () => { world?.payWorkSoFar(); snapPos(); save(state); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { world?.payWorkSoFar(); save(state); if (net.account()) void net.pushSave(state); } }); // 48차: 일하다 앱을 나가도 번 돈은 지갑에
-  if (import.meta.env.DEV || location.search.includes('debug')) (window as unknown as { __hm: unknown }).__hm = { tame: () => useTameScroll(), luka: () => talkToLuka(), tempo: () => talkToTempo(), firefly: () => talkToFirefly(), post: () => postTalk(), rebirth: (f: 'hell') => rebirthFrom(f), st: () => state, bankOpen: (n: string) => openBank(n), hbank: () => openHellBank(), hbankAsk: () => hbankProtest(), goatRoom: openGoatRoom, letter: openLetter, atone: openAtone, shop: () => shop, world: () => world, state, hell: enterHell, deed: recordDeed, interior: enterInterior, raid: setRaidForce, pashar: () => talkToPashar(), bulda: () => talkToBulda(), border: (w: 'zero' | 'stillborn') => enterBorder(w), hellDeath: () => showHellDeath(), gearBag: () => { bagTab = 'gear'; renderBag(); }, mask: () => talkToMaskGirl(), gear: () => gear(), rooms: () => (world?.zone.buildings ?? []).map((b, k) => [k, roomKindOf(b), canEnter(b)]), leave: () => leaveInterior(), store: (k: 'tools' | 'antique', n: string) => openStore(k, n), terrace: () => enterTerrace(), officer: () => talkToOfficer(), pasharTalk: () => talkToPashar(), cage: () => openCage(), parrot: () => talkToParrot(), hstore: (k: Exclude<HellVendor, 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly'>) => openHellStore(k), smith: () => openSmith(), soul: () => renderSoul(), give: (k: string) => { addToBag(itemByKey(k)); save(state); }, regear: () => world?.setGear(gear()), eco: () => openEcoStats(), perf: (v: boolean) => setPerf(v), xchTalk: () => talkToChanger(), shopIn: () => enterShop(true), ferum: () => talkToFerum(), parrotFeed: (n: number) => { state.parrotFed = n; save(state); }, wearW: (n: number) => { for (let i = 0; i < n; i++) wear('weapon'); }, setDura: (k: string, n: number) => { (state.dura ??= {})[k] = n; save(state); }, duraMax: (k: string) => duraMax(itemByKey(k)), ysalon: () => talkToSalon(), besk: () => talkToBesk(), grandpa: (h: boolean) => talkToGrandpa(h), mari: () => talkToMari(), marion: (k: string) => useMarionette(k), bare: () => bareTrial(), svc: (k?: Sanct) => { svcForce = true; if (k) void svcGo(k); }, svcEnd: () => { if (svc) svc.end = Date.now(); }, home: () => flyHome(), ywTalk: () => talkToYellowWing(), sanct: () => sanctAngelTalk('test'), oremet: () => oremetCome(), oremetSlots: (d: string) => oremetSlots(d), plane: () => { const el = planeWindow(t().flightLine[0], t().flightTower); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(() => el.remove(), 7000); }, ferris: (m: 'lover' | 'friend' | 'family') => ferrisDate(m), planner: () => openFurnPlanner(), furnStore: (n: string) => openFurnStore(n), scrawl: () => scrawlAsk(), tele: () => openTelescope({ L: t(), zones: ALL_ZONES, start: homeZone(), load: loadZone, peek: (id) => net.peekZone(id) }), parcel: () => parcelFindTalk(), lifebook: () => { dlg.open({ name: 'x', exit: true }); return lifebookPeekTalk(); }, prof: (p: Parameters<typeof profileCard>[0]) => profileCard(p), loadDemo: (p: number) => { void loadingShow(t().zones['seoul-yeoksam']).then(() => loadingProgress(p)); }, lifePick: () => chooseLife('system2', lifeLine({ soul: { rank: 5, exp: 0 }, realm: 'hell', hell: { floor: 3 } as typeof state.hell }), lifeLine(state)) }; // 개발용 확인 창구
+  if (import.meta.env.DEV || location.search.includes('debug')) (window as unknown as { __hm: unknown }).__hm = { mollo: () => talkToMollo(), yard: () => openMolloYard(), nameless: () => talkToNameless(), regal: () => talkToRegal(), star: () => talkToStarCounter(), guild: (tb: 'mine' | 'rank') => openGuild(tb), emb: () => openEmblemEditor({ create: true, emblem: randEmblem() }), rec: (k: 'd' | 'fb' | 'fl', w?: string) => addRecord(k, w), tame: () => useTameScroll(), luka: () => talkToLuka(), tempo: () => talkToTempo(), firefly: () => talkToFirefly(), post: () => postTalk(), rebirth: (f: 'hell') => rebirthFrom(f), st: () => state, bankOpen: (n: string) => openBank(n), hbank: () => openHellBank(), hbankAsk: () => hbankProtest(), goatRoom: openGoatRoom, letter: openLetter, atone: openAtone, shop: () => shop, world: () => world, state, hell: enterHell, deed: recordDeed, interior: enterInterior, raid: setRaidForce, pashar: () => talkToPashar(), bulda: () => talkToBulda(), border: (w: 'zero' | 'stillborn') => enterBorder(w), hellDeath: () => showHellDeath(), gearBag: () => { bagTab = 'gear'; renderBag(); }, mask: () => talkToMaskGirl(), gear: () => gear(), rooms: () => (world?.zone.buildings ?? []).map((b, k) => [k, roomKindOf(b), canEnter(b)]), leave: () => leaveInterior(), store: (k: 'tools' | 'antique', n: string) => openStore(k, n), terrace: () => enterTerrace(), officer: () => talkToOfficer(), pasharTalk: () => talkToPashar(), cage: () => openCage(), parrot: () => talkToParrot(), hstore: (k: Exclude<HellVendor, 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter'>) => openHellStore(k), smith: () => openSmith(), soul: () => renderSoul(), give: (k: string) => { addToBag(itemByKey(k)); save(state); }, regear: () => world?.setGear(gear()), eco: () => openEcoStats(), perf: (v: boolean) => setPerf(v), xchTalk: () => talkToChanger(), shopIn: () => enterShop(true), ferum: () => talkToFerum(), parrotFeed: (n: number) => { state.parrotFed = n; save(state); }, wearW: (n: number) => { for (let i = 0; i < n; i++) wear('weapon'); }, setDura: (k: string, n: number) => { (state.dura ??= {})[k] = n; save(state); }, duraMax: (k: string) => duraMax(itemByKey(k)), ysalon: () => talkToSalon(), besk: () => talkToBesk(), grandpa: (h: boolean) => talkToGrandpa(h), mari: () => talkToMari(), marion: (k: string) => useMarionette(k), bare: () => bareTrial(), svc: (k?: Sanct) => { svcForce = true; if (k) void svcGo(k); }, svcEnd: () => { if (svc) svc.end = Date.now(); }, home: () => flyHome(), ywTalk: () => talkToYellowWing(), sanct: () => sanctAngelTalk('test'), oremet: () => oremetCome(), oremetSlots: (d: string) => oremetSlots(d), plane: () => { const el = planeWindow(t().flightLine[0], t().flightTower); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(() => el.remove(), 7000); }, ferris: (m: 'lover' | 'friend' | 'family') => ferrisDate(m), planner: () => openFurnPlanner(), furnStore: (n: string) => openFurnStore(n), scrawl: () => scrawlAsk(), tele: () => openTelescope({ L: t(), zones: ALL_ZONES, start: homeZone(), load: loadZone, peek: (id) => net.peekZone(id) }), parcel: () => parcelFindTalk(), lifebook: () => { dlg.open({ name: 'x', exit: true }); return lifebookPeekTalk(); }, prof: (p: Parameters<typeof profileCard>[0]) => profileCard(p), loadDemo: (p: number) => { void loadingShow(t().zones['seoul-yeoksam']).then(() => loadingProgress(p)); }, lifePick: () => chooseLife('system2', lifeLine({ soul: { rank: 5, exp: 0 }, realm: 'hell', hell: { floor: 3 } as typeof state.hell }), lifeLine(state)) }; // 개발용 확인 창구
   if (perfOn()) setPerf(true); // 34차: 관리자가 켜 둔 성능 표시
 }
 
@@ -1099,6 +1099,7 @@ const hooks: WorldHooks = {
   fbossDown(key, mine) {
     const fb = (state.fb ??= {});
     fb[key] = { due: Date.now() + (FB_REAL[key]?.every ?? 0), day: today(), dead: true };
+    if (mine) addRecord('fb', key); // 60차 3단계: 무명의 기록관이 적는다
     save(state);
     if (mine) toast(t().fbDownToast.replace('{name}', (t().fbName as Record<string, string>)[key] ?? key), 'good'); // 31차: 내가 거든 때만 알린다
   },
@@ -1294,6 +1295,7 @@ const hooks: WorldHooks = {
     const first = !h.cleared.includes(floor);
     if (first) h.cleared.push(floor);
     (h.bossBack ??= {})[floor] = Date.now() + BOSS_BACK_S * 1000; // 49차
+    if (killer === 'me') addRecord('fl', String(floor)); // 60차 3단계
     save(state);
     // 44차: 그 층의 모두가 보는 큰 글 (몹을 나눠 보는 영혼들은 모두 같은 순간에) · 위층 길에 빛이 켜진다
     const L = t();
@@ -1351,6 +1353,10 @@ const hooks: WorldHooks = {
     if (kind === 'luka') { void talkToLuka(); return; } // 60차: 8층 짐승 사육사
     if (kind === 'tempo') { void talkToTempo(); return; } // 60차: 9층 시간 우체부
     if (kind === 'firefly') { void talkToFirefly(); return; } // 60차: 떠도는 반딧불이
+    if (kind === 'mollo') { void talkToMollo(); return; } // 60차 3단계: 10층 고물 수집가
+    if (kind === 'nameless') { void talkToNameless(); return; } // 11층 무명의 기록관
+    if (kind === 'regal') { void talkToRegal(); return; } // 12층 깃발 제작자
+    if (kind === 'starcounter') { void talkToStarCounter(); return; } // 13층 별을 세는 자
     if (kind === 'puppeteer') { void talkToMari(); return; } // 43차: 5층 인형술사 마리
     if (kind === 'smith' && inHell() && hellState().floor === 4) void talkToFerum(); // 34차: 4층은 칼드렉
     else if (kind === 'smith') openSmith();
@@ -2434,7 +2440,7 @@ function hellAct(kind: 'up' | 'down' | 'pashar' | 'talus') {
   if (kind === 'pashar') return; // 파샤르는 지옥 로비 안 상담 책상에 있다
   if (state.crusade && (kind === 'up' || kind === 'down')) { toast(L.crusadeStayFloor); return; } // 45차: 정벌은 고른 층에서만
   if (kind === 'up') { passUp(); return; }
-  if (h.floor + 1 > OPEN_FLOORS) { toast(L.hellDeeper); return; }
+  if (h.floor + 1 > OPEN_FLOORS) { toast(h.floor === 13 ? L.hell14Sealed : L.hellDeeper); return; } // 60차 3단계: 13층 아래는 봉인된 계단
   // 25차: 계단은 가 본 층까지만. 더 깊은 곳은 악업을 쌓고 쓰러져야 떨어진다
   if (h.floor + 1 > (h.deepest ?? h.floor)) { toast(L.hellNoStair); return; }
   enterHell(h.floor + 1, 'down');
@@ -2809,6 +2815,500 @@ async function talkToTempo() {
     await dlg.say(L.tempoSent.replace('{a}', cashText(tp.pending, false)));
   }
   await dlg.say(pick(L.tempoFarewell));
+  endTalk();
+}
+// ───────────────────────── 60차 3단계 10~13층: 몰로 · 무명의 기록관 · 레갈 · 별을 세는 자 ─────────────────────────
+/** 11층 무명의 기록관이 적는 한 줄 (생을 건너도 남는다): 싸우다 죽음 · 필드 보스 · 층주 */
+function addRecord(k: 'd' | 'fb' | 'fl', w?: string) {
+  const r = (state.records ??= { d: 0, fb: 0, fl: 0, claimed: 0, log: [] });
+  r[k] += 1;
+  r.log.unshift(w ? { k, at: Date.now(), w } : { k, at: Date.now() });
+  if (r.log.length > 24) r.log.length = 24;
+}
+const RECORD_STEP = 12;
+const recordTotal = () => { const r = state.records; return r ? r.d + r.fb + r.fl : 0; };
+const recordClaimable = () => Math.max(0, Math.floor(recordTotal() / RECORD_STEP) - (state.records?.claimed ?? 0));
+function recordLine(e: { k: 'd' | 'fb' | 'fl'; w?: string }) {
+  const L = t();
+  if (e.k === 'd') return L.recD.replace('{where}', e.w && e.w.startsWith('h') ? L.recHell.replace('{f}', e.w.slice(1)) : L.recReal);
+  if (e.k === 'fb') return L.recFb.replace('{name}', (L.fbName as Record<string, string>)[e.w ?? ''] ?? '?');
+  const f = Number(e.w) || 1;
+  return L.recFl.replace('{f}', String(f)).replace('{name}', MONSTERS[floorDef(f).boss]?.name[lang()] ?? '?');
+}
+
+/** 10층 몰로: 쓸모없는 장비를 뜯어 템브라 가루로 (열두 줌이면 파편 하나) — 새것보다 낡고 부서진 것을 좋아한다 */
+const POWDER_PER_SHARD = 12;
+function molloYield(it: ItemDef): [number, number] {
+  const base = it.wreck ? itemByKey(it.key.slice(6)) : it;
+  const p = base?.price ?? it.price;
+  const tier = p < 1000 ? 0 : p < 10_000 ? 1 : p < 60_000 ? 2 : p < 200_000 ? 3 : p < 500_000 ? 4 : 5;
+  let lo = 1 + Math.floor(tier / 2), hi = 2 + tier;
+  if (base?.hell) { lo += 1; hi += 1; }
+  const enh = base?.enh ?? 0;
+  lo += enh; hi += enh;
+  if (!it.wreck && duraOf(it.key) < duraMax(it) * 0.5) hi += 1; // 닳은 것일수록 좋아한다
+  if (it.wreck) { lo *= 2; hi *= 2; } // 부서진 것은 두 배
+  return [lo, hi];
+}
+function molloList() {
+  return Object.keys(state.bag ?? {}).filter((k) => sellFree(k) > 0).map((k) => itemByKey(k)).filter((it) => it && isGearItem(it) && !isAmmo(it) && it.note !== 'fuel' && !it.heaven && !it.cross && it.store !== 'star');
+}
+function openMolloYard() {
+  closeMenus();
+  document.querySelector('.store-panel')?.remove();
+  const L = t();
+  const el = document.createElement('div');
+  el.className = 'store-panel shop-menu mollo-panel';
+  el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><p class="store-line"></p><div class="menu-list"></div>`;
+  el.querySelector('.menu-head b')!.textContent = L.molloYard;
+  const line = el.querySelector('.store-line')!;
+  line.textContent = pick(L.molloYardHello);
+  (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => el.remove();
+  const list = el.querySelector('.menu-list')!;
+  const draw = () => {
+    list.innerHTML = '';
+    const pw = state.bag?.tpowder ?? 0, can = Math.floor(pw / POWDER_PER_SHARD);
+    const have = document.createElement('p'); have.className = 'cage-note'; have.textContent = L.molloPowderHave.replace('{n}', String(pw)).replace('{m}', String(POWDER_PER_SHARD));
+    const fuse = document.createElement('button'); fuse.className = 'primary repair-all';
+    fuse.textContent = L.molloFuse.replace('{n}', String(can)); fuse.disabled = can < 1;
+    fuse.onclick = () => {
+      const n = Math.floor((state.bag?.tpowder ?? 0) / POWDER_PER_SHARD);
+      if (n < 1 || !bagTake('tpowder', n * POWDER_PER_SHARD)) return;
+      const sh = itemByKey('tshard');
+      for (let q = 0; q < n; q++) addToBag(sh);
+      line.textContent = L.molloFused.replace('{n}', String(n));
+      sfx.chime(); save(state); renderQuick(); draw();
+    };
+    list.append(have, fuse);
+    const items = molloList();
+    if (!items.length) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = L.molloNothing; list.appendChild(p); return; }
+    for (const it of items) {
+      const [lo, hi] = molloYield(it);
+      const row = itemRow(it, `${L.molloGets.replace('{a}', String(lo)).replace('{b}', String(hi))} · ×${sellFree(it.key)}`, async () => {
+        if (sellFree(it.key) < 1) return;
+        if (!(await confirmBox(withItem(L.molloAskBreak, it.name[lang()]), L.molloGo))) return;
+        if (sellFree(it.key) < 1) return;
+        const fresh = !it.wreck && duraOf(it.key) >= duraMax(it) && !(it.enh ?? 0);
+        sellTake(it.key, 1);
+        if ((state.bag?.[it.key] ?? 0) <= 0) { delete state.bag![it.key]; if (state.dura) delete state.dura[it.key]; }
+        const n = lo + Math.floor(Math.random() * (hi - lo + 1));
+        state.bag!.tpowder = (state.bag!.tpowder ?? 0) + n;
+        line.textContent = `${pick(it.wreck ? L.molloWreckLine : fresh ? L.molloNewLine : L.molloOldLine)} ${L.molloGot.replace('{item}', it.name[lang()]).replace('{n}', String(n))}`;
+        sfx.thud(sfx.spot(0, 0));
+        save(state); renderQuick(); world?.setGear(gear());
+        draw();
+      });
+      list.appendChild(row);
+    }
+  };
+  draw();
+  panelAt(el);
+}
+async function talkToMollo() {
+  if (busy) return;
+  busy = true;
+  shop.lock(true);
+  const L = t();
+  dlg.open({ name: L.molloName, portrait: 'mollo' });
+  await dlg.say(pick(L.molloGreet));
+  let lore = 0;
+  for (;;) {
+    const c = await dlg.choose([L.molloBreak, L.molloHowQ, L.molloStoryQ, L.molloBye]);
+    if (c === 3 || c < 0) break;
+    if (c === 0) { await dlg.say(pick(L.molloPitch)); endTalk(); openMolloYard(); return; }
+    if (c === 1) { for (const ln of L.molloHow) await dlg.say(ln.replace('{m}', String(POWDER_PER_SHARD))); continue; }
+    await dlg.say(L.molloStory[lore++ % L.molloStory.length]);
+  }
+  await dlg.say(pick(L.molloFarewell));
+  endTalk();
+}
+
+/** 11층 무명의 기록관: 싸우다 죽은 일 · 필드 보스 · 층주를 쓰러뜨린 일을 적는다 — 열둘마다 무작위 보상 둘 */
+const NAMELESS_GIFTS: [string, number][] = [['notes', 28], ['tshard', 20], ['tpowder', 18], ['tamescroll', 8], ['lockbox', 8], ['inkbread', 8], ['hbandage', 6], ['tembra', 2]];
+async function talkToNameless() {
+  if (busy) return;
+  busy = true;
+  shop.lock(true);
+  const L = t(), h = hellState();
+  dlg.open({ name: L.namelessName, portrait: 'nameless' });
+  await dlg.say(pick(L.namelessGreet));
+  let lore = 0;
+  for (;;) {
+    const can = recordClaimable();
+    const c = await dlg.choose([L.namelessRead, can ? `${L.namelessClaim} (${can})` : L.namelessClaim, L.namelessAskQ, L.namelessBye]);
+    if (c === 3 || c < 0) break;
+    if (c === 2) { await dlg.say(L.namelessLore[lore++ % L.namelessLore.length]); continue; }
+    const r = state.records ?? { d: 0, fb: 0, fl: 0, claimed: 0, log: [] };
+    const left = RECORD_STEP - (recordTotal() % RECORD_STEP);
+    if (c === 0) {
+      if (!recordTotal()) { await dlg.say(L.namelessEmpty); continue; }
+      await dlg.say(L.namelessCount.replace('{d}', String(r.d)).replace('{fb}', String(r.fb)).replace('{fl}', String(r.fl)).replace('{n}', String(recordTotal())));
+      if (r.log.length) await dlg.say(L.namelessLast.replace('{lines}', r.log.slice(0, 3).map(recordLine).join(' / ')));
+      await dlg.say(can ? L.namelessReady.replace('{n}', String(can)) : L.namelessNext.replace('{n}', String(left)));
+      continue;
+    }
+    if (!can) { await dlg.say(L.namelessNone.replace('{n}', String(left))); continue; }
+    (state.records ??= r).claimed += 1;
+    const got: string[] = [];
+    for (let k = 0; k < 2; k++) {
+      let w = NAMELESS_GIFTS.reduce((a, [, x]) => a + x, 0) * Math.random(), g = NAMELESS_GIFTS[0][0];
+      for (const [kk, x] of NAMELESS_GIFTS) { if ((w -= x) <= 0) { g = kk; break; } }
+      if (g === 'notes') { const n = 3000 + Math.floor(Math.random() * 6000); h.notes += n; ecoLog('earn', 'drop', n, true); got.push(priceText(n, true)); continue; }
+      const it = itemByKey(g), n = g === 'tpowder' ? 6 : 1;
+      for (let q = 0; q < n; q++) addToBag(it);
+      got.push(n > 1 ? `${it.name[lang()]} ×${n}` : it.name[lang()]);
+    }
+    save(state); renderHud(); renderQuick();
+    sfx.chime();
+    await dlg.say(L.namelessGive.replace('{a}', got.join(' · ')));
+  }
+  await dlg.say(pick(L.namelessFarewell));
+  endTalk();
+}
+
+// ── 12층 레갈: 지옥 길드를 세우고 문장을 새긴다 (가입 · 관리 · 순위는 어느 층에서나) ──
+const GUILD_COST = 50_000, EMBLEM_COST = 10_000, GUILD_MAX = 30;
+const EMB_COLS = ['#8a1a1a', '#141016', '#e8e0cc', '#c9a23e', '#6a6460', '#4a2a6a', '#3a6a2a', '#1e2a5a', '#a84a1a', '#a82a5a'];
+const EMB_SHAPES = 6, EMB_CHARGES = 12;
+const randEmblem = (): net.Emblem => { const f = Math.floor(Math.random() * EMB_COLS.length); let k = Math.floor(Math.random() * EMB_COLS.length); if (k === f) k = (k + 3) % EMB_COLS.length; return { s: Math.floor(Math.random() * EMB_SHAPES), f, c: Math.floor(Math.random() * EMB_CHARGES), k }; };
+function embShapePath(g: CanvasRenderingContext2D, s: number) {
+  g.beginPath();
+  if (s === 0) { g.moveTo(4, 3); g.lineTo(28, 3); g.lineTo(28, 15); g.quadraticCurveTo(28, 25, 16, 30); g.quadraticCurveTo(4, 25, 4, 15); g.closePath(); }
+  else if (s === 1) { g.moveTo(5, 3); g.lineTo(27, 3); g.lineTo(27, 18); g.arc(16, 18, 11, 0, Math.PI); g.closePath(); }
+  else if (s === 2) { g.moveTo(16, 2); g.quadraticCurveTo(28, 4, 27, 12); g.lineTo(16, 31); g.lineTo(5, 12); g.quadraticCurveTo(4, 4, 16, 2); g.closePath(); }
+  else if (s === 3) { g.moveTo(6, 2); g.lineTo(26, 2); g.lineTo(26, 30); g.lineTo(16, 24); g.lineTo(6, 30); g.closePath(); }
+  else if (s === 4) { g.moveTo(16, 1.5); g.lineTo(29, 16); g.lineTo(16, 30.5); g.lineTo(3, 16); g.closePath(); }
+  else g.arc(16, 16, 14, 0, Math.PI * 2);
+}
+function embCharge(g: CanvasRenderingContext2D, c: number, col: string) {
+  g.fillStyle = col; g.strokeStyle = col;
+  const P = (pts: number[][]) => { g.beginPath(); pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };
+  const E = (x: number, y: number, rx: number, ry: number) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
+  const cut = (f: () => void) => { g.globalCompositeOperation = 'destination-out'; f(); g.globalCompositeOperation = 'source-over'; };
+  switch (c) {
+    case 0: E(16, 13, 6.4, 6); g.fillRect(12.4, 16, 7.2, 5); cut(() => { E(13.6, 13, 1.8, 2); E(18.4, 13, 1.8, 2); P([[16, 15.4], [17, 17.4], [15, 17.4]]); for (const x of [13.8, 16, 18.2]) g.fillRect(x - 0.4, 19, 0.8, 2.2); }); break; // 해골
+    case 1: g.lineWidth = 2.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(13, 21); g.quadraticCurveTo(6, 16, 8, 6); g.stroke(); g.beginPath(); g.moveTo(19, 21); g.quadraticCurveTo(26, 16, 24, 6); g.stroke(); E(16, 21, 4.4, 3); break; // 두 뿔
+    case 2: P([[8, 21], [8, 10], [12, 15], [16, 8], [20, 15], [24, 10], [24, 21]]); g.fillRect(8, 21, 16, 3); cut(() => { E(12, 22.5, 1, 1); E(16, 22.5, 1, 1); E(20, 22.5, 1, 1); }); break; // 왕관
+    case 3: P([[16, 4], [17.6, 7.5], [17.6, 19], [14.4, 19], [14.4, 7.5]]); g.fillRect(10.5, 19, 11, 2.2); g.fillRect(15, 21, 2, 4.4); E(16, 26.4, 1.9, 1.9); break; // 칼
+    case 4: g.beginPath(); g.moveTo(16, 4); g.bezierCurveTo(23, 11, 25, 17, 21, 23); g.quadraticCurveTo(16, 28, 11, 23); g.bezierCurveTo(7, 18, 10, 13, 13, 11); g.quadraticCurveTo(13, 15, 15, 16); g.quadraticCurveTo(13, 9, 16, 4); g.fill(); cut(() => { g.beginPath(); g.moveTo(16, 14); g.quadraticCurveTo(20, 19, 17.5, 23); g.quadraticCurveTo(14, 24, 14, 20.5); g.quadraticCurveTo(15, 18, 16, 14); g.fill(); }); break; // 불꽃
+    case 5: g.beginPath(); g.moveTo(5, 16); g.quadraticCurveTo(16, 6, 27, 16); g.quadraticCurveTo(16, 26, 5, 16); g.fill(); cut(() => E(16, 16, 4.4, 4.4)); E(16, 16, 2.4, 3.8); cut(() => E(16, 16, 0.7, 2.6)); break; // 눈
+    case 6: E(16, 16, 10, 10); cut(() => E(20.5, 13.5, 8.6, 8.6)); break; // 그믐달
+    case 7: { const pts: number[][] = []; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, r = k % 2 ? 4 : 10.5; pts.push([16 + Math.cos(a) * r, 16.5 + Math.sin(a) * r]); } P(pts); break; } // 별
+    case 8: E(16, 8.5, 4.6, 4.6); cut(() => E(16, 8.5, 2.2, 2.2)); g.fillRect(14.8, 12.5, 2.4, 15); g.fillRect(17, 21, 4, 2.2); g.fillRect(17, 25, 3, 2.2); break; // 열쇠
+    case 9: g.fillRect(10, 11, 12, 15); for (const x of [10, 14.6, 19.2]) g.fillRect(x, 7, 2.8, 4); g.fillRect(8.6, 25, 14.8, 2.6); cut(() => { g.beginPath(); g.moveTo(14, 26); g.lineTo(14, 20.5); g.arc(16, 20.5, 2, Math.PI, 0); g.lineTo(18, 26); g.fill(); g.fillRect(15.2, 14, 1.6, 2.6); }); break; // 탑
+    case 10: for (let k = 0; k < 5; k++) { g.save(); g.translate(9 + k * 1.2, 22 - k * 0.4); g.rotate(-0.25 - k * 0.32); g.beginPath(); g.ellipse(0, -6.5 - k * 0.6, 2.4, 7.5 + k * 0.6, 0, 0, Math.PI * 2); g.fill(); g.restore(); } E(10, 22, 3.4, 3.4); break; // 날개
+    default: P([[9, 7], [23, 7], [21, 14], [17.4, 17], [17.4, 22], [21, 25], [21, 27], [11, 27], [11, 25], [14.6, 22], [14.6, 17], [11, 14]]); cut(() => P([[11.4, 9], [20.6, 9], [19.6, 12], [12.4, 12]])); break; // 잔
+  }
+}
+/** 길드 문장 (방패 모양 · 바탕색 · 그림 · 그림색) — 가장자리 빛과 그림자로 도드라지게 */
+function drawEmblem(e: net.Emblem | null | undefined, px: number) {
+  const c = document.createElement('canvas');
+  const r = Math.min(3, Math.max(1, Math.round(window.devicePixelRatio || 1)));
+  c.width = c.height = px * r; c.style.width = c.style.height = `${px}px`; c.className = 'emblem';
+  const g = c.getContext('2d'); if (!g) return c;
+  g.scale((px * r) / 32, (px * r) / 32);
+  const em = e ?? { s: 0, f: 1, c: 0, k: 3 };
+  const fc = EMB_COLS[em.f] ?? EMB_COLS[0], kc = EMB_COLS[em.k] ?? EMB_COLS[3];
+  // 그림자
+  g.save(); g.translate(0.9, 1.2); embShapePath(g, em.s); g.fillStyle = 'rgba(0,0,0,0.45)'; g.fill(); g.restore();
+  g.save(); embShapePath(g, em.s); g.clip();
+  g.fillStyle = fc; g.fillRect(0, 0, 32, 32);
+  const sh = g.createLinearGradient(0, 0, 32, 32); sh.addColorStop(0, 'rgba(255,255,255,0.32)'); sh.addColorStop(0.45, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.42)');
+  g.fillStyle = sh; g.fillRect(0, 0, 32, 32);
+  // 그림: 따로 그려 그림자 → 본색 → 위쪽 빛
+  const off = document.createElement('canvas'); off.width = off.height = 32 * 4;
+  const og = off.getContext('2d')!; og.scale(4, 4);
+  const one = (col: string) => { og.clearRect(0, 0, 32, 32); embCharge(og, em.c, col); return off; };
+  g.globalAlpha = 0.55; g.drawImage(one('#000000'), 0.9, 1.1, 32, 32); g.globalAlpha = 1;
+  g.drawImage(one(kc), 0, 0, 32, 32);
+  og.globalCompositeOperation = 'source-atop'; const hl = og.createLinearGradient(0, 4, 0, 28); hl.addColorStop(0, 'rgba(255,255,255,0.45)'); hl.addColorStop(0.5, 'rgba(255,255,255,0)'); hl.addColorStop(1, 'rgba(0,0,0,0.35)'); og.fillStyle = hl; og.fillRect(0, 0, 32, 32); og.globalCompositeOperation = 'source-over';
+  g.drawImage(off, 0, 0, 32, 32);
+  g.restore();
+  embShapePath(g, em.s); g.lineWidth = 1.6; g.strokeStyle = '#1a120c'; g.stroke();
+  g.save(); embShapePath(g, em.s); g.clip(); embShapePath(g, em.s); g.lineWidth = 1.4; g.strokeStyle = 'rgba(232,200,120,0.55)'; g.stroke(); g.restore();
+  return c;
+}
+function guildErrText(r: string) { const L = t(); return (L.guildErr as Record<string, string>)[r] ?? L.guildErr.bad; }
+/** 레갈의 문장 새기기 창 (create = 길드를 세우며 · 아니면 문장만 바꾼다) */
+function openEmblemEditor(o: { create: boolean; emblem: net.Emblem; name?: string }) {
+  document.querySelector('.emb-overlay')?.remove();
+  const L = t();
+  const e: net.Emblem = { ...o.emblem };
+  const wrap = document.createElement('div'); wrap.className = 'qty-overlay emb-overlay';
+  const box = document.createElement('div'); box.className = 'shop-menu qty-panel emb-panel';
+  box.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><div class="emb-body"><div class="emb-prev"></div><div class="emb-picks"></div></div><input class="emb-name" maxlength="16" autocomplete="off"><p class="emb-cost"></p><p class="emb-err"></p><div class="confirm-row"><button class="emb-rand"></button><button class="q-go emb-go"></button></div>`;
+  const q = <T extends Element>(s: string) => box.querySelector(s) as T;
+  q<HTMLElement>('.menu-head b').textContent = o.create ? L.embTitleNew : L.embTitleEdit.replace('{g}', o.name ?? '');
+  const nameIn = q<HTMLInputElement>('.emb-name'), err = q<HTMLElement>('.emb-err'), go = q<HTMLButtonElement>('.emb-go');
+  nameIn.placeholder = L.guildNamePh; nameIn.hidden = !o.create;
+  const cost = o.create ? GUILD_COST : EMBLEM_COST;
+  q<HTMLElement>('.emb-cost').textContent = L.embCost.replace('{p}', priceText(cost, true)).replace('{have}', priceText(Math.floor(hellState().notes), true));
+  go.textContent = o.create ? L.embCreateGo : L.embSaveGo;
+  q<HTMLButtonElement>('.emb-rand').textContent = L.embRand;
+  const close = () => wrap.remove();
+  q<HTMLButtonElement>('.menu-close').onclick = close;
+  wrap.onclick = (ev) => { if (ev.target === wrap) close(); };
+  const rows: [keyof net.Emblem, number, string, (n: number) => string | null][] = [
+    ['s', EMB_SHAPES, L.embShape, (n) => L.embShapes[n] ?? ''],
+    ['f', EMB_COLS.length, L.embField, () => null],
+    ['c', EMB_CHARGES, L.embCharge, (n) => L.embCharges[n] ?? ''],
+    ['k', EMB_COLS.length, L.embChargeCol, () => null],
+  ];
+  const draw = () => {
+    const pv = q<HTMLElement>('.emb-prev'); pv.innerHTML = ''; pv.appendChild(drawEmblem(e, 96));
+    const pk = q<HTMLElement>('.emb-picks'); pk.innerHTML = '';
+    for (const [key, n, label, name] of rows) {
+      const row = document.createElement('div'); row.className = 'emb-row';
+      const lb = document.createElement('span'); lb.className = 'emb-lbl'; lb.textContent = label;
+      const prev = document.createElement('button'); prev.textContent = '‹'; prev.onclick = () => { e[key] = (e[key] + n - 1) % n; draw(); };
+      const val = document.createElement('span'); val.className = 'emb-val';
+      const nm = name(e[key]);
+      if (nm === null) { const sw = document.createElement('i'); sw.className = 'emb-sw'; sw.style.background = EMB_COLS[e[key]]; val.append(sw, document.createTextNode(L.embColors[e[key]] ?? '')); } else val.textContent = nm;
+      const next = document.createElement('button'); next.textContent = '›'; next.onclick = () => { e[key] = (e[key] + 1) % n; draw(); };
+      row.append(lb, prev, val, next); pk.appendChild(row);
+    }
+  };
+  q<HTMLButtonElement>('.emb-rand').onclick = () => { Object.assign(e, randEmblem()); draw(); };
+  go.onclick = async () => {
+    err.textContent = '';
+    const h = hellState();
+    if (h.notes < cost) { err.textContent = L.regalPoor; return; }
+    const nm = nameIn.value.trim();
+    if (o.create && (nm.length < 2 || nm.length > 16)) { err.textContent = L.guildErr.name; return; }
+    go.disabled = true;
+    const r = o.create ? await net.guildCreate(nm, e) : await net.guildEmblem(e);
+    go.disabled = false;
+    if (r !== 'ok') { err.textContent = guildErrText(r); return; }
+    h.notes -= cost;
+    ecoLog('spend', 'service', cost, true);
+    save(state); renderHud();
+    close();
+    sfx.chime();
+    toast(o.create ? L.guildMade.replace('{g}', nm) : L.embSaved, 'good');
+    void openGuild('mine');
+  };
+  draw();
+  wrap.appendChild(box);
+  document.body.appendChild(wrap);
+  if (o.create) setTimeout(() => nameIn.focus(), 60);
+}
+async function talkToRegal() {
+  if (busy) return;
+  busy = true;
+  shop.lock(true);
+  const L = t(), h = hellState();
+  dlg.open({ name: L.regalName, portrait: 'regal' });
+  await dlg.say(pick(L.regalGreet));
+  let lore = 0;
+  for (;;) {
+    const c = await dlg.choose([L.regalFound.replace('{p}', priceText(GUILD_COST, true)), L.regalEmblem.replace('{p}', priceText(EMBLEM_COST, true)), L.regalRank, L.regalMine, L.regalStoryQ, L.regalBye]);
+    if (c === 5 || c < 0) break;
+    if (c === 4) { await dlg.say(L.regalStory[lore++ % L.regalStory.length]); continue; }
+    if (!net.account()) { await dlg.say(L.regalNoLogin); continue; }
+    if (c === 2 || c === 3) { await dlg.say(c === 2 ? L.regalRankLine : L.regalMineLine); endTalk(); void openGuild(c === 2 ? 'rank' : 'mine'); return; }
+    const mine = await net.guildMine();
+    if (!mine) { await dlg.say(L.guildErr.net); continue; }
+    if (c === 0) {
+      if (mine.guild) { await dlg.say(L.regalHasGuild.replace('{g}', mine.guild.name)); continue; }
+      await dlg.say(L.regalFoundPitch);
+      if (h.notes < GUILD_COST) { await dlg.say(L.regalPoor); continue; }
+      endTalk();
+      openEmblemEditor({ create: true, emblem: randEmblem() });
+      return;
+    }
+    if (!mine.guild) { await dlg.say(L.regalNoGuild); continue; }
+    if (mine.role !== 'leader') { await dlg.say(L.regalNotLeader); continue; }
+    await dlg.say(L.regalEmblemPitch);
+    if (h.notes < EMBLEM_COST) { await dlg.say(L.regalPoor); continue; }
+    endTalk();
+    openEmblemEditor({ create: false, emblem: mine.guild.emblem, name: mine.guild.name });
+    return;
+  }
+  await dlg.say(pick(L.regalFarewell));
+  endTalk();
+}
+/** 길드 창: 내 길드(구성원 · 신청 · 공지) · 길드 순위(찾기 · 가입 신청) — 어디서나 연다 */
+let guildTab: 'mine' | 'rank' = 'mine';
+let guildDraw = 0;
+async function openGuild(tab: 'mine' | 'rank' = guildTab) {
+  guildTab = tab;
+  closeMenus();
+  document.querySelector('.store-panel')?.remove();
+  const L = t();
+  const el = document.createElement('div');
+  el.className = 'store-panel shop-menu guild-panel';
+  el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><div class="menu-tabs store-tabs"></div><div class="menu-list"></div>`;
+  el.querySelector('.menu-head b')!.textContent = L.guildTitle;
+  (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => el.remove();
+  const list = el.querySelector('.menu-list') as HTMLElement;
+  const tabs = el.querySelector('.store-tabs')!;
+  const bMine = document.createElement('button'), bRank = document.createElement('button');
+  bMine.textContent = L.guildTabMine; bRank.textContent = L.guildTabRank;
+  bMine.onclick = () => { guildTab = 'mine'; void draw(); }; bRank.onclick = () => { guildTab = 'rank'; void draw(); };
+  tabs.append(bMine, bRank);
+  let query = '';
+  const note = (txt: string, cls = 'cage-note') => { const p = document.createElement('p'); p.className = cls; p.textContent = txt; list.appendChild(p); return p; };
+  const act = async (f: () => Promise<string>, done?: string) => { const r = await f(); if (r === 'ok') { if (done) toast(done, 'good'); } else toast(guildErrText(r)); void draw(); };
+  const draw = async () => {
+    const my = ++guildDraw;
+    bMine.classList.toggle('on', guildTab === 'mine'); bRank.classList.toggle('on', guildTab === 'rank');
+    list.innerHTML = '';
+    if (!net.account()) { note(L.guildLogin, 'bag-empty'); return; }
+    note(L.guildLoading, 'bag-empty');
+    if (guildTab === 'mine') {
+      const m = await net.guildMine();
+      if (my !== guildDraw) return;
+      list.innerHTML = '';
+      if (!m) { note(L.guildErr.net, 'bag-empty'); return; }
+      if (!m.guild) {
+        note(L.guildNone, 'bag-empty');
+        if (m.applied?.length) note(L.guildAppliedN.replace('{n}', String(m.applied.length)));
+        const b = document.createElement('button'); b.className = 'primary repair-all'; b.textContent = L.guildFind; b.onclick = () => { guildTab = 'rank'; void draw(); }; list.appendChild(b);
+        return;
+      }
+      const g = m.guild, role = m.role ?? 'member', boss = role !== 'member', members = m.members ?? [];
+      const card = document.createElement('div'); card.className = 'guild-card';
+      const info = document.createElement('div'); info.className = 'gc-info';
+      const nm = document.createElement('b'); nm.textContent = g.name;
+      const sub = document.createElement('span'); sub.textContent = `${L.guildRole[role]} · ${L.guildMembers.replace('{n}', String(members.length)).replace('{m}', String(GUILD_MAX))} · ${L.guildPower.replace('{n}', String(members.reduce((a, x) => a + (x.rank || 1), 0)))}`;
+      info.append(nm, sub);
+      card.append(drawEmblem(g.emblem, 64), info);
+      list.appendChild(card);
+      const nt = note(g.notice || L.guildNoNotice, 'guild-notice');
+      if (boss) {
+        const eb = document.createElement('button'); eb.className = 'g-mini'; eb.textContent = L.guildNoticeEdit;
+        eb.onclick = () => {
+          const ta = document.createElement('textarea'); ta.className = 'guild-notice-in'; ta.maxLength = 140; ta.rows = 2; ta.value = g.notice; ta.placeholder = L.guildNoticePh;
+          const sv = document.createElement('button'); sv.className = 'g-mini primary'; sv.textContent = L.guildNoticeSave;
+          sv.onclick = () => act(() => net.guildNotice(ta.value), L.guildDone);
+          nt.replaceWith(ta); eb.replaceWith(sv); ta.focus();
+        };
+        list.appendChild(eb);
+      }
+      const reqs = m.requests ?? [];
+      if (boss && reqs.length) {
+        note(L.guildReqs.replace('{n}', String(reqs.length)), 'guild-sec');
+        for (const r of reqs) {
+          const row = document.createElement('div'); row.className = 'guild-row';
+          const tx = document.createElement('span'); tx.className = 'gr-name'; tx.textContent = `${r.name} · ${L.rank} ${r.rank}`;
+          const ok = document.createElement('button'); ok.className = 'g-mini primary'; ok.textContent = L.guildAccept; ok.onclick = () => act(() => net.guildDecide(r.username, true), L.guildDone);
+          const no = document.createElement('button'); no.className = 'g-mini'; no.textContent = L.guildReject; no.onclick = () => act(() => net.guildDecide(r.username, false));
+          row.append(tx, ok, no); list.appendChild(row);
+        }
+      }
+      note(L.guildMemberList, 'guild-sec');
+      for (const x of members) {
+        const row = document.createElement('div'); row.className = 'guild-row' + (x.me ? ' me' : '');
+        const tx = document.createElement('span'); tx.className = 'gr-name'; tx.textContent = `${x.name} · ${L.rank} ${x.rank}`;
+        const tag = document.createElement('em'); tag.className = `gr-role r-${x.role}`; tag.textContent = L.guildRole[x.role];
+        row.append(tx, tag);
+        if (!x.me && role === 'leader') {
+          const up = document.createElement('button'); up.className = 'g-mini'; up.textContent = x.role === 'officer' ? L.guildMakeMember : L.guildMakeOfficer;
+          up.onclick = () => act(() => net.guildRole(x.username, x.role === 'officer' ? 'member' : 'officer'), L.guildDone);
+          const hand = document.createElement('button'); hand.className = 'g-mini'; hand.textContent = L.guildHandOver;
+          hand.onclick = async () => { if (await confirmBox(L.guildHandAsk.replace('{name}', x.name), L.guildHandOver)) void act(() => net.guildRole(x.username, 'leader'), L.guildDone); };
+          row.append(up, hand);
+        }
+        if (!x.me && (role === 'leader' || (role === 'officer' && x.role === 'member'))) {
+          const kick = document.createElement('button'); kick.className = 'g-mini danger'; kick.textContent = L.guildKick;
+          kick.onclick = async () => { if (await confirmBox(L.guildKickAsk.replace('{name}', x.name), L.guildKick)) void act(() => net.guildKick(x.username), L.guildDone); };
+          row.appendChild(kick);
+        }
+        list.appendChild(row);
+      }
+      const lv = document.createElement('button'); lv.className = 'guild-leave'; lv.textContent = L.guildLeave;
+      lv.onclick = async () => { if (await confirmBox(role === 'leader' && members.length > 1 ? L.guildLeaveLeader : role === 'leader' ? L.guildLeaveLast : L.guildLeaveAsk, L.guildLeave)) void act(() => net.guildLeave(), L.guildLeft); };
+      list.appendChild(lv);
+      return;
+    }
+    const [rows, m] = await Promise.all([net.guildList(query), net.guildMine()]);
+    if (my !== guildDraw) return;
+    list.innerHTML = '';
+    const sr = document.createElement('div'); sr.className = 'guild-search';
+    const si = document.createElement('input'); si.placeholder = L.guildSearchPh; si.value = query; si.maxLength = 16;
+    const sb = document.createElement('button'); sb.textContent = L.guildSearch;
+    const go = () => { query = si.value.trim(); void draw(); };
+    sb.onclick = go; si.onkeydown = (ev) => { if (ev.key === 'Enter') go(); };
+    sr.append(si, sb); list.appendChild(sr);
+    if (!rows) { note(L.guildErr.net, 'bag-empty'); return; }
+    if (!rows.length) { note(query ? L.guildNoHit : L.guildEmpty, 'bag-empty'); return; }
+    const inGuild = !!m?.guild, applied = new Set(m?.applied ?? []);
+    rows.forEach((r, k) => {
+      const row = document.createElement('div'); row.className = 'guild-row rank' + (m?.guild?.id === r.id ? ' me' : '');
+      const no = document.createElement('i'); no.className = 'gr-no'; no.textContent = String(k + 1);
+      const tx = document.createElement('span'); tx.className = 'gr-name';
+      const b = document.createElement('b'); b.textContent = r.name;
+      const s = document.createElement('small'); s.textContent = `${L.guildMembers.replace('{n}', String(r.members)).replace('{m}', String(GUILD_MAX))} · ${L.guildPower.replace('{n}', String(r.power))} · ${L.guildLeaderOf.replace('{name}', r.leader ?? '')}`;
+      tx.append(b, s);
+      row.append(no, drawEmblem(r.emblem, 32), tx);
+      if (m?.guild?.id === r.id) { const tg = document.createElement('em'); tg.className = 'gr-role r-leader'; tg.textContent = L.guildIn; row.appendChild(tg); }
+      else if (!inGuild) {
+        const ap = applied.has(r.id), full = r.members >= GUILD_MAX;
+        const bt = document.createElement('button'); bt.className = 'g-mini' + (ap ? '' : ' primary'); bt.textContent = ap ? L.guildCancel : full ? L.guildFull : L.guildApply; bt.disabled = !ap && full;
+        bt.onclick = () => act(() => (ap ? net.guildCancel(r.id) : net.guildApply(r.id)), ap ? undefined : L.guildApplied);
+        row.appendChild(bt);
+      }
+      list.appendChild(row);
+    });
+  };
+  panelAt(el);
+  await draw();
+}
+
+/** 13층 별을 세는 자: 돈은 받지 않는다 — 필드 보스의 귀한 전리품을 건네면 칭호를 · 칭호가 쌓이면 장식을 준다 */
+const STAR_TROPHY: Record<string, string> = { ashhide: 'rokk', gulonstone: 'gulon', redseal: 'merk', heartstone: 'ferron', manettethread: 'manette', twinshard: 'irene', sunkgreaves: 'varg', blackantler: 'ornel', stilledhand: 'temrok', rotcore: 'molden', blankcloak: 'nomel', crownlessshield: 'argon', abysscore: 'nullmaw' };
+const STAR_GIFTS: [string, number][] = [['starmote', 4], ['starcloak', 8], ['starveil', 12]];
+async function talkToStarCounter() {
+  if (busy) return;
+  busy = true;
+  shop.lock(true);
+  const L = t();
+  const first = !state.titles;
+  const titles = (state.titles ??= []);
+  if (first) save(state);
+  dlg.open({ name: L.starName, portrait: 'starcounter' });
+  await dlg.say(first ? L.starFirst : pick(L.starGreet));
+  let lore = 0;
+  for (;;) {
+    const c = await dlg.choose([L.starGiveQ, L.starGiftQ, L.starTitlesQ, L.starStoryQ, L.starBye]);
+    if (c === 4 || c < 0) break;
+    if (c === 3) { await dlg.say(L.starLore[lore++ % L.starLore.length]); continue; }
+    if (c === 2) {
+      if (!titles.length) { await dlg.say(L.starTitlesNone); continue; }
+      await dlg.say(L.starTitlesHave.replace('{n}', String(titles.length)).replace('{list}', titles.map((k) => (L.starTitles as Record<string, string>)[k] ?? k).join(' · ')));
+      await dlg.say(L.starTitlesHow);
+      continue;
+    }
+    if (c === 1) {
+      const got = (state.starGot ??= []);
+      const next = STAR_GIFTS.find(([k]) => !got.includes(k));
+      if (!next) { await dlg.say(L.starGiftAll); continue; }
+      if (titles.length < next[1]) { await dlg.say(L.starGiftWait.replace('{n}', String(next[1] - titles.length))); continue; }
+      const it = itemByKey(next[0]);
+      addToBag(it); got.push(next[0]);
+      save(state); renderQuick(); sfx.chime();
+      await dlg.say(L.starGiftGive.replace('{item}', it.name[lang()]));
+      continue;
+    }
+    const have = Object.keys(STAR_TROPHY).filter((k) => sellFree(k) > 0);
+    if (!have.length) { await dlg.say(L.starNoTrophy); continue; }
+    await dlg.say(L.starWhich);
+    const k2 = await dlg.choose([...have.map((k) => itemByKey(k).name[lang()] + (titles.includes(STAR_TROPHY[k]) ? ` · ${L.starCounted}` : '')), L.starBack]);
+    if (k2 < 0 || k2 >= have.length) continue;
+    const key = have[k2], fb = STAR_TROPHY[key];
+    const boss = (L.fbName as Record<string, string>)[fb] ?? fb;
+    if (titles.includes(fb)) { await dlg.say(L.starAlready.replace('{boss}', boss)); continue; }
+    await dlg.say(L.starAskGive.replace('{boss}', boss));
+    const ok = await dlg.choose([L.starGive, L.starKeep]);
+    if (ok !== 0 || sellFree(key) < 1) continue;
+    sellTake(key, 1);
+    if ((state.bag?.[key] ?? 0) <= 0) delete state.bag![key];
+    titles.push(fb);
+    save(state); renderQuick(); world?.setGear(gear());
+    sfx.chime();
+    await dlg.say(L.starTook.replace('{boss}', boss).replace('{title}', (L.starTitles as Record<string, string>)[fb] ?? fb));
+  }
+  await dlg.say(pick(L.starFarewell));
   endTalk();
 }
 /** 59차 7층 감옥문: 열쇠가 있으면 쓸지 묻는다 (쓰면 자물쇠가 먹고 건너간다) */
@@ -5449,6 +5949,7 @@ function toast(text: string, kind: '' | 'good' | 'evil' = '') {
 function showDeath(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet') {
   if (state.crusade && inHell()) { void crusadeFall(); return; } // 45차: 정벌 중엔 한 번 쓰러지면 끝 — 노을과 천국으로
   if (cause === 'hell' || cause === 'suicide' || cause === 'oremet' || inHell()) { showHellDeath(cause === 'suicide' ? true : cause === 'oremet' ? 'oremet' : false); return; }
+  if (cause === 'beaten') addRecord('d', 'r'); // 60차 3단계: 싸우다 죽은 기록 (이승)
   const L = t();
   closeMenus();
   document.querySelector('.bag-panel')?.remove();
@@ -6812,6 +7313,7 @@ function showHellDeath(suicide: boolean | 'oremet' = false) {
   closeMenus();
   document.querySelector('.bag-panel')?.remove();
   const h = hellState();
+  if (!suicide) addRecord('d', 'h' + h.floor); // 60차 3단계: 싸우다 죽은 기록 (지옥)
   const sink = sinkTo();
   const deeper = sink > h.floor ? sink : 0;
   // 45차: 지옥에서 여러 번 쓰러지면 악업이 씻긴다 — 한 층에서 열 번이면 위층에서 깨어난다 (1층은 씻기지 않는다: 환생하려면 층주를 쓰러뜨려야 한다)
@@ -7178,7 +7680,7 @@ function atoneRise(f: number) {
 })();
 
 /** 22차: 지옥 휴게소 장사꾼 — 종류마다 한 명. 호텔 지배인·서큐버스는 대화로 */
-function openHellStore(kind: Exclude<HellVendor, 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly'>) {
+function openHellStore(kind: Exclude<HellVendor, 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter'>) {
   if (kind === 'hotel') { talkToHotel(); return; }
   if (kind === 'succubus') { talkToSuccubus(); return; }
   closeMenus();
@@ -7653,7 +8155,7 @@ function renderAccountSettings(box: Element) {
     <div class="set-field f-name"><label><span class="lbl"></span><div class="inline"><input class="name" maxlength="12" autocomplete="nickname" spellcheck="false"><button class="name-go"></button></div></label><small class="hint"></small><small class="f-err"></small></div>
     <div class="set-field f-mail"><label><span class="lbl"></span><span class="chip"></span><div class="inline"><input class="mail" type="email" inputmode="email" maxlength="120" autocomplete="email" autocapitalize="none" spellcheck="false"><button class="mail-go"></button></div></label><small class="hint"></small><small class="f-err"></small></div>
     <details class="set-field f-pw"><summary></summary><div class="pw-box"><input class="pw-old" type="password" autocomplete="current-password" maxlength="72"><input class="pw-new" type="password" autocomplete="new-password" maxlength="72"><small class="f-err"></small><div class="row"><button class="pw-go"></button></div></div></details>
-    <div class="set-field f-prof"><span class="lbl"></span><input class="ptitle" maxlength="20"><textarea class="intro" maxlength="140" rows="2"></textarea><input class="contact" maxlength="80"><input class="plink" maxlength="200" inputmode="url" autocapitalize="none" spellcheck="false"><div class="pick-row p-theme"></div><div class="pick-row p-frame"></div><div class="row"><button class="pview"></button><button class="logout"></button><button class="save primary"></button></div></div>`;
+    <div class="set-field f-prof"><span class="lbl"></span><input class="ptitle" maxlength="20"><div class="pick-row p-earned" hidden></div><textarea class="intro" maxlength="140" rows="2"></textarea><input class="contact" maxlength="80"><input class="plink" maxlength="200" inputmode="url" autocapitalize="none" spellcheck="false"><div class="pick-row p-theme"></div><div class="pick-row p-frame"></div><div class="row"><button class="pview"></button><button class="logout"></button><button class="save primary"></button></div></div>`;
   const q = <T extends Element>(s: string) => box.querySelector(s) as T;
   const lbls = box.querySelectorAll('.lbl');
   lbls[0].textContent = L.setId; lbls[1].textContent = L.setName; lbls[2].textContent = L.setEmail; lbls[3].textContent = L.profileTitle;
@@ -7675,6 +8177,9 @@ function renderAccountSettings(box: Element) {
   // 47차 프로필 꾸미기: 칭호 · 링크 · 색 · 테두리 · 미리 보기
   const ptitle = q<HTMLInputElement>('.ptitle'), plink = q<HTMLInputElement>('.plink');
   ptitle.placeholder = L.profTitlePh; plink.placeholder = L.profLinkPh;
+  // 60차 3단계: 별을 세는 자에게 받은 칭호를 눌러 칭호 칸에 넣는다
+  { const er = q<HTMLElement>('.p-earned'), ts = (state.titles ?? []).map((k) => (L.starTitles as Record<string, string>)[k]).filter(Boolean);
+    if (ts.length) { er.hidden = false; const lb = document.createElement('span'); lb.className = 'pe-lbl'; lb.textContent = L.profEarned; er.appendChild(lb); for (const tt of ts) { const b = document.createElement('button'); b.className = 'pick'; b.textContent = tt; b.onclick = () => { ptitle.value = tt.slice(0, 20); }; er.appendChild(b); } } }
   let pTheme = 'gold', pFrame = 'plain';
   const picks = (sel: string, keys: string[], names: string[], get: () => string, set: (v: string) => void) => {
     const row = q<HTMLElement>(sel); row.innerHTML = '';
@@ -7757,6 +8262,7 @@ function hellAreaText(key: string, floor: number): { name: string; sub: string }
   const L = t();
   const [kind, v] = key.split(':');
   const vn = (L.villageNames as Record<number, string[]>)[floor] ?? [];
+  if (kind === 'v' && floor >= 10) return { name: L.stairRoom.replace('{f}', String(floor)), sub: Number(v) === 0 ? L.stairRoomUp : L.stairRoomDown }; // 60차 3단계: 10~13층은 마을 대신 층계 대기소
   if (kind === 'v') { const n = Number(v); return { name: (n === 0 ? L.villageMain : L.villageSecond).replace('{f}', String(floor)), sub: vn[n] ?? '' }; }
   if (kind === 's') return v === 'mine' ? { name: L.mineYard, sub: L.mineYardSub } : { name: L.stairRoom.replace('{f}', String(floor)), sub: v === 'stairUp' ? L.stairRoomUp : L.stairRoomDown };
   const r = Number(v);
@@ -7921,6 +8427,8 @@ function renderSoul() {
     row.querySelector('em')!.textContent = L.absolveVal.replace('{n}', fmtKarma(state.absolve ?? 0));
     kd.appendChild(row);
   }
+  // 60차 3단계: 지옥 길드 (어디서나 가입 · 관리 · 순위 — 세우고 문장을 새기는 건 12층 레갈만)
+  if (net.account()) { const gb = document.createElement('button'); gb.className = 'soul-guild'; gb.textContent = L.guildBtn; gb.onclick = () => { el.remove(); void openGuild('mine'); }; el.appendChild(gb); }
   document.body.appendChild(el);
   const hudBottom = document.getElementById('hud')?.getBoundingClientRect().bottom ?? 56;
   el.style.top = `${Math.round(hudBottom + 6)}px`;
@@ -8349,11 +8857,12 @@ function profileCard(p: { username: string; name: string; rank: number; intro: s
   document.querySelector('.prof-card')?.remove();
   const el = document.createElement('div');
   el.className = `prof-card th-${PROF_THEMES.includes(p.theme) ? p.theme : 'gold'} fr-${PROF_FRAMES.includes(p.frame) ? p.frame : 'plain'}`;
-  el.innerHTML = `<div class="pc-in"><button class="menu-close">✕</button><div class="pc-orn"></div><p class="pc-title"></p><h3 class="pc-name"></h3><p class="pc-rank"></p><p class="pc-intro"></p><p class="pc-contact"></p><a class="pc-link primary" target="_blank" rel="noopener noreferrer nofollow"></a></div>`;
+  el.innerHTML = `<div class="pc-in"><button class="menu-close">✕</button><div class="pc-orn"></div><p class="pc-title"></p><h3 class="pc-name"></h3><p class="pc-rank"></p><p class="pc-guild" hidden></p><p class="pc-intro"></p><p class="pc-contact"></p><a class="pc-link primary" target="_blank" rel="noopener noreferrer nofollow"></a></div>`;
   const q = <T extends Element>(s: string) => el.querySelector(s) as T;
   q<HTMLElement>('.pc-title').textContent = p.title; q<HTMLElement>('.pc-title').hidden = !p.title;
   q<HTMLElement>('.pc-name').textContent = p.name;
   q<HTMLElement>('.pc-rank').textContent = `${L.rank} ${p.rank}`;
+  void net.guildOf(p.username).then((g) => { const pg = el.querySelector('.pc-guild') as HTMLElement | null; if (!g || !pg) return; pg.innerHTML = ''; const sp = document.createElement('span'); sp.textContent = `${g.name} · ${L.guildRole[g.role]}`; pg.append(drawEmblem(g.emblem, 20), sp); pg.hidden = false; }); // 60차 3단계 길드
   q<HTMLElement>('.pc-intro').textContent = p.intro || L.noIntro;
   q<HTMLElement>('.pc-contact').textContent = p.contact; q<HTMLElement>('.pc-contact').hidden = !p.contact;
   const a = q<HTMLAnchorElement>('.pc-link');

@@ -214,7 +214,7 @@ export function hellDecor(kind: string, theme: Theme, v: number, o = 0): HPic {
     // 끓는 가마솥: 장작불 위 쇠솥, 넘칠 듯 끓는 것 (1층 녹은 쇠 · 2층 담즙 · 3층 피), 밖으로 뻗은 뼈 손
     const p = pen(64, 60);
     const cx = 64, cy = 74;
-    const fill: Record<Theme, [string, string, string]> = { ash: ['#ff7a1a', '#ffc24a', '#b8320e'], swamp: ['#6a8a2a', '#a8c24a', '#3a4a16'], market: ['#9a0e0a', '#d8261a', '#5a0606'], forge: ['#ff9a2a', '#fff0a8', '#c8420e'], mask: ['#c8c0e0', '#f4f0ff', '#6a5a8a'], mirror: ['#a8b0bc', '#eef2f8', '#5a606c'], prison: ['#1a2a30', '#3a5a5e', '#0a1014'], forest: ['#2a3a1e', '#4a6a2a', '#10180a'], clock: ['#6a7a8a', '#a8c0d8', '#2a3440'] };
+    const fill: Record<Theme, [string, string, string]> = { ash: ['#ff7a1a', '#ffc24a', '#b8320e'], swamp: ['#6a8a2a', '#a8c24a', '#3a4a16'], market: ['#9a0e0a', '#d8261a', '#5a0606'], forge: ['#ff9a2a', '#fff0a8', '#c8420e'], mask: ['#c8c0e0', '#f4f0ff', '#6a5a8a'], mirror: ['#a8b0bc', '#eef2f8', '#5a606c'], prison: ['#1a2a30', '#3a5a5e', '#0a1014'], forest: ['#2a3a1e', '#4a6a2a', '#10180a'], clock: ['#6a7a8a', '#a8c0d8', '#2a3440'], rot: ['#5a6a2a', '#a8b84a', '#2a3014'], archive: ['#141018', '#3a3448', '#06040a'], palace: ['#6a0e14', '#b8201e', '#3a0608'], abyss: ['#3a1a6a', '#8a5aff', '#14082a'] };
     const [m, mh, md] = fill[theme];
     p.E(cx, 112, 46, 8, '#120a08');
     for (const [a, b] of [[-30, 26], [26, -28]]) p.L(cx + a, 110, cx + b, 100, 5, '#3a2416');
@@ -353,7 +353,7 @@ export function hellDecor(kind: string, theme: Theme, v: number, o = 0): HPic {
     const K = 1.4;
     const p = pen(68, 84);
     const cx = 68, by = 146, rx = 40 * K, ry = 13 * K, top = by - 84 * K;
-    const F: Record<Theme, [string, string, string]> = { ash: ['#6a1a2e', '#4a1020', '#c8384e'], swamp: ['#4a2a5a', '#30183e', '#9a5ac8'], market: ['#8a1432', '#5e0a20', '#e83a5e'], forge: ['#5a1a1a', '#3a0e10', '#d84a2a'], mask: ['#5a4a7e', '#3a2e56', '#b8a2ea'], mirror: ['#4a5a7a', '#2e3a56', '#a8c0ea'], prison: ['#2a3a3a', '#1a2626', '#6aa0a0'], forest: ['#3a4a2a', '#24301a', '#8aaa5a'], clock: ['#5a4a3a', '#3a3026', '#d8b048'] };
+    const F: Record<Theme, [string, string, string]> = { ash: ['#6a1a2e', '#4a1020', '#c8384e'], swamp: ['#4a2a5a', '#30183e', '#9a5ac8'], market: ['#8a1432', '#5e0a20', '#e83a5e'], forge: ['#5a1a1a', '#3a0e10', '#d84a2a'], mask: ['#5a4a7e', '#3a2e56', '#b8a2ea'], mirror: ['#4a5a7a', '#2e3a56', '#a8c0ea'], prison: ['#2a3a3a', '#1a2626', '#6aa0a0'], forest: ['#3a4a2a', '#24301a', '#8aaa5a'], clock: ['#5a4a3a', '#3a3026', '#d8b048'], rot: ['#4a3a4a', '#2e2430', '#a87aa8'], archive: ['#5a4a3a', '#3a3026', '#e8dcc0'], palace: ['#5a1a2a', '#3a0e1a', '#d8b048'], abyss: ['#2a2040', '#160e28', '#9a7aff'] };
     const [f1, f2, f3] = F[theme];
     p.E(cx, by + 5, rx + 10, ry + 5, '#120a0c');
     const N = 10;
@@ -593,8 +593,8 @@ function wallBlock(theme: Theme, v: number, o: number, r: (k: number) => number)
   const mask = o & 15, hc = (o >> 4) & 3;
   const nN = !!(mask & 1), nE = !!(mask & 2), nS = !!(mask & 4), nW = !!(mask & 8);
   const tower = theme === 'market' && hc === 3;
-  const H = theme === 'ash' ? [56, 80, 104, 128][hc] : theme === 'swamp' ? [48, 70, 92, 114][hc] : theme === 'forge' ? [70, 96, 122, 148][hc] : theme === 'mask' ? 104 : theme === 'mirror' ? [96, 112, 128, 144][hc] : theme === 'forest' ? [120, 150, 180, 210][hc] : theme === 'clock' ? [92, 108, 124, 150][hc] : tower ? 150 : 100;
-  const W1 = theme === 'ash' || theme === 'forge' || theme === 'swamp' || theme === 'forest' ? 92 : 68, H1 = Math.round((H + 140) / 2); // 둔덕은 칸보다 넓다
+  const H = theme === 'ash' ? [56, 80, 104, 128][hc] : theme === 'swamp' ? [48, 70, 92, 114][hc] : theme === 'forge' ? [70, 96, 122, 148][hc] : theme === 'mask' ? 104 : theme === 'mirror' ? [96, 112, 128, 144][hc] : theme === 'forest' ? [120, 150, 180, 210][hc] : theme === 'clock' ? [92, 108, 124, 150][hc] : theme === 'rot' ? [92, 108, 124, 140][hc] : theme === 'archive' ? [120, 140, 160, 184][hc] : theme === 'palace' ? [110, 128, 148, 172][hc] : theme === 'abyss' ? [80, 112, 144, 176][hc] : tower ? 150 : 100;
+  const W1 = theme === 'ash' || theme === 'forge' || theme === 'swamp' || theme === 'forest' || theme === 'abyss' ? 92 : 68, H1 = Math.round((H + 140) / 2); // 둔덕은 칸보다 넓다
   const p = pen(W1, H1);
   const cx = W1, cy = H1 * 2 - 44;
   const P = (u: number, w: number, z: number): [number, number] => [cx + (u - w) * 64, cy - 32 + (u + w) * 32 - z];
@@ -664,6 +664,102 @@ function wallBlock(theme: Theme, v: number, o: number, r: (k: number) => number)
     }
     if (r(11) < 0.3) { const t = 0.2 + r(12) * 0.6, x = B0[0] + (R0[0] - B0[0]) * t, y = B0[1] + (R0[1] - B0[1]) * t; p.R(x, y - H + 8, 2, 20 + r(13) * 30, '#3a5a5a'); } // 푸른 녹물
     p.finish([14, 14, 16], 0);
+    return { canvas: p.c, ax: 0.5, ay: cy / (H1 * 2) };
+  }
+  if (theme === 'rot') {
+    // 60차 3단계 10층 썩은 연회장 벽: 곰팡이 번진 누런 회벽 · 썩어 처진 금박 몰딩 · 가끔 걸린 썩은 태피스트리와 흘러내린 진물
+    face(L0, B0, 0, H, '#5a5232'); face(B0, R0, 0, H, '#3e3a22');
+    face(L0, B0, 0, 12, '#1e1a0c'); face(B0, R0, 0, 12, '#141208');
+    for (const [a, b, d] of [[L0, B0, '#4a4428'], [B0, R0, '#2e2a18']] as const) { strip(a, b, H * 0.42, d, 2); strip(a, b, H * 0.42 + 3, '#8a7a3a'); }
+    for (let q = 0; q < 9; q++) { // 곰팡이 꽃
+      const side = q % 2, a = side ? B0 : L0, b = side ? R0 : B0, t = 0.08 + r(20 + q) * 0.84, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t - 14 - r(30 + q) * (H - 30);
+      const rr = 3 + r(40 + q) * 6; p.E(x, y, rr, rr * 0.8, side ? '#3a4a1a' : '#4a5a1e'); p.E(x - 1, y - 1, rr * 0.5, rr * 0.4, '#7a8a2a'); p.R(x, y - 1, 1, 1, '#d8d070');
+    }
+    const k = 0.05;
+    p.poly([[P(-k, -k, H)[0], P(-k, -k, H)[1]], [P(1 + k, -k, H)[0], P(1 + k, -k, H)[1]], [P(1 + k, 1 + k, H)[0], P(1 + k, 1 + k, H)[1]], [P(-k, 1 + k, H)[0], P(-k, 1 + k, H)[1]]], '#6a5a2a');
+    face(P(-k, 1 + k, 0), P(1 + k, 1 + k, 0), H - 7, H, '#8a7a3a'); face(P(1 + k, 1 + k, 0), P(1 + k, -k, 0), H - 7, H, '#5a4a22');
+    for (let q = 0; q < 4; q++) { const t = 0.15 + r(50 + q) * 0.7, x = L0[0] + (B0[0] - L0[0]) * t, y = L0[1] + (B0[1] - L0[1]) * t - H + 7; p.L(x, y, x + (r(60 + q) - 0.5) * 4, y + 6 + r(70 + q) * 10, 2, '#8a7a3a', 1); } // 처진 금박
+    if (!nS && r(3) < 0.35) { // 썩은 태피스트리
+      const [mx, my] = P(0.5, 1, 0), top = my - H + 14;
+      p.poly([[mx - 16, top], [mx + 16, top], [mx + 14, top + H * 0.5], [mx + 6, top + H * 0.44], [mx - 2, top + H * 0.56], [mx - 14, top + H * 0.48]], '#5a2a1e');
+      p.R(mx - 16, top, 32, 3, '#8a7a3a'); p.E(mx, top + H * 0.22, 7, 8, '#3a4a1a'); p.E(mx + 5, top + H * 0.34, 4, 4, '#2a1a10');
+    }
+    for (let q = 0; q < 2; q++) if (r(10 + q) < 0.5) { const t = 0.15 + r(12 + q) * 0.7, x = B0[0] + (R0[0] - B0[0]) * t, y = B0[1] + (R0[1] - B0[1]) * t; p.R(x, y - H + 8, 2, 18 + r(14 + q) * 40, '#2a2a0e'); }
+    p.finish([16, 14, 6], 0);
+    return { canvas: p.c, ax: 0.5, ay: cy / (H1 * 2) };
+  }
+  if (theme === 'archive') {
+    // 60차 3단계 11층 서고의 책장벽: 검은 나무 틀 · 칸마다 빽빽이 꽂힌 책등(색도 높이도 제각각) · 삐져나온 종이 · 위는 조각 갓
+    face(L0, B0, 0, H, '#2a1e14'); face(B0, R0, 0, H, '#1c140c');
+    const COLS = ['#5a2a1a', '#2a3a5a', '#4a4a2a', '#6a1a2a', '#3a2a4a', '#5a4a2a', '#2a4a3a', '#7a6a4a', '#1e1e24'];
+    const shelves = (a: [number, number], b: [number, number], dim: number) => {
+      const rows = Math.floor((H - 14) / 22);
+      for (let row = 0; row < rows; row++) {
+        const z0 = 8 + row * 22;
+        strip(a, b, z0, '#1a120a', 3);
+        let t = 0.04;
+        while (t < 0.95) {
+          const bw = 0.03 + r(Math.floor(t * 97) + row * 31 + dim * 7) * 0.035, hh = 13 + r(Math.floor(t * 53) + row * 17 + dim) * 6;
+          if (r(Math.floor(t * 71) + row * 13 + dim * 3) < 0.1) { t += bw; continue; } // 빈 칸
+          const col = COLS[Math.floor(r(Math.floor(t * 89) + row * 23 + dim * 11) * COLS.length)];
+          const A = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] as [number, number], B = [a[0] + (b[0] - a[0]) * (t + bw), a[1] + (b[1] - a[1]) * (t + bw)] as [number, number];
+          p.poly([[A[0], A[1] - z0 - 2], [B[0], B[1] - z0 - 2], [B[0], B[1] - z0 - 2 - hh], [A[0], A[1] - z0 - 2 - hh]], dim ? col : col);
+          if (dim) p.poly([[A[0], A[1] - z0 - 2], [B[0], B[1] - z0 - 2], [B[0], B[1] - z0 - 2 - hh], [A[0], A[1] - z0 - 2 - hh]], 'rgba(0,0,0,0.35)');
+          p.R(A[0] + 1, A[1] - z0 - 8 - hh * 0.4, 1, 2, '#c8a040');
+          t += bw + 0.006;
+        }
+      }
+    };
+    shelves(L0, B0, 0); shelves(B0, R0, 1);
+    for (const t of [0, 0.5, 1]) { const x = L0[0] + (B0[0] - L0[0]) * t, y = L0[1] + (B0[1] - L0[1]) * t; p.L(x, y, x, y - H, 4, '#1a120a'); }
+    { const x = R0[0], y = R0[1]; p.L(x, y, x, y - H, 4, '#120c06'); }
+    const k = 0.05;
+    p.poly([[P(-k, -k, H)[0], P(-k, -k, H)[1]], [P(1 + k, -k, H)[0], P(1 + k, -k, H)[1]], [P(1 + k, 1 + k, H)[0], P(1 + k, 1 + k, H)[1]], [P(-k, 1 + k, H)[0], P(-k, 1 + k, H)[1]]], '#3a2a1a');
+    face(P(-k, 1 + k, 0), P(1 + k, 1 + k, 0), H - 8, H, '#4a3622'); face(P(1 + k, 1 + k, 0), P(1 + k, -k, 0), H - 8, H, '#2a1e12');
+    for (let q = 0; q < 3; q++) if (r(80 + q) < 0.55) { const t = 0.1 + r(90 + q) * 0.8, x = L0[0] + (B0[0] - L0[0]) * t, y = L0[1] + (B0[1] - L0[1]) * t - 12 - r(100 + q) * (H - 40); p.poly([[x, y], [x + 7, y + 2], [x + 6, y + 9], [x - 1, y + 7]], '#e8e0cc'); p.R(x + 1, y + 4, 4, 1, '#5a5448'); } // 삐져나온 종이
+    p.finish([10, 8, 6], 0);
+    return { canvas: p.c, ax: 0.5, ay: cy / (H1 * 2) };
+  }
+  if (theme === 'palace') {
+    // 60차 3단계 12층 황궁의 무너진 주랑벽: 흰 대리석 · 금 띠 · 칸마다 붙인 기둥 · 금 간 결 · 가끔 찢긴 망국의 깃발
+    face(L0, B0, 0, H, '#c8c2b6'); face(B0, R0, 0, H, '#9a948a');
+    face(L0, B0, 0, 14, '#5a544a'); face(B0, R0, 0, 14, '#3e3a32');
+    for (const [a, b, gc] of [[L0, B0, '#c8a040'], [B0, R0, '#8a7030']] as const) { strip(a, b, 14, gc, 2); strip(a, b, H - 18, gc, 2); }
+    for (const t of [0.04, 0.5, 0.96]) { // 붙인 기둥
+      const x = L0[0] + (B0[0] - L0[0]) * t, y = L0[1] + (B0[1] - L0[1]) * t;
+      p.R(x - 4, y - H + 10, 8, H - 22, '#e0dace'); p.R(x + 2, y - H + 10, 2, H - 22, '#a8a296'); p.R(x - 6, y - H + 8, 12, 5, '#c8a040'); p.R(x - 6, y - 16, 12, 4, '#8a8478');
+    }
+    for (let q = 0; q < 4; q++) { const side = q % 2, a = side ? B0 : L0, b = side ? R0 : B0, t = 0.1 + r(20 + q) * 0.8; let x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t - 20 - r(30 + q) * (H - 50); for (let m = 0; m < 6; m++) { const nx = x + (r(40 + q * 6 + m) - 0.5) * 8, ny = y + 3 + r(50 + q * 6 + m) * 5; p.L(x, y, nx, ny, 1, side ? '#5a544a' : '#7a746a'); x = nx; y = ny; } }
+    const k = 0.06;
+    p.poly([[P(-k, -k, H)[0], P(-k, -k, H)[1]], [P(1 + k, -k, H)[0], P(1 + k, -k, H)[1]], [P(1 + k, 1 + k, H)[0], P(1 + k, 1 + k, H)[1]], [P(-k, 1 + k, H)[0], P(-k, 1 + k, H)[1]]], '#d8d2c6');
+    face(P(-k, 1 + k, 0), P(1 + k, 1 + k, 0), H - 8, H, '#b0aa9e'); face(P(1 + k, 1 + k, 0), P(1 + k, -k, 0), H - 8, H, '#86807a');
+    if (r(5) < 0.25) { const [x, y] = P(0.7, 0.3, H); p.poly([[x - 12, y], [x + 10, y + 2], [x + 4, y + 8], [x - 8, y + 7]], '#4a4640'); } // 무너진 갓돌
+    if (!nS && r(3) < 0.3) { // 찢긴 깃발
+      const [mx, my] = P(0.5, 1, 0), top = my - H + 22, col = ['#4a2a6a', '#8a1a1a', '#1e2a5a', '#2a4a2a'][Math.floor(r(4) * 4)];
+      p.L(mx - 14, top, mx + 14, top, 2, '#5a4a2a');
+      p.poly([[mx - 12, top + 1], [mx + 12, top + 1], [mx + 11, top + H * 0.42], [mx + 4, top + H * 0.34], [mx - 3, top + H * 0.46], [mx - 11, top + H * 0.38]], col);
+      p.E(mx, top + H * 0.16, 5, 5, '#c8a040'); p.E(mx, top + H * 0.16, 3, 3, col);
+    }
+    p.finish([26, 22, 18], 0);
+    return { canvas: p.c, ax: 0.5, ay: cy / (H1 * 2) };
+  }
+  if (theme === 'abyss') {
+    // 60차 3단계 13층 심연의 바위: 부서진 대륙 조각 — 검은 현무암 기둥 몇 개가 비스듬히 솟고, 틈마다 보랏빛 결정 · 위로 떨어져 나온 돌조각이 떠 있다
+    p.E(cx, cy + 6, 84, 24, 'rgba(4,2,10,0.75)');
+    face(L0, B0, 0, H * 0.5, '#14121a'); face(B0, R0, 0, H * 0.5, '#0c0a10');
+    for (let q = 0; q < 5; q++) {
+      const u = 0.12 + r(30 + q) * 0.76, w = 0.12 + r(40 + q) * 0.76, [bx, by] = P(u, w, 0), hh = H * (0.6 + r(50 + q) * 0.45), wd = 10 + r(60 + q) * 9, lean = (r(70 + q) - 0.5) * 12;
+      p.poly([[bx - wd, by], [bx + wd * 0.2, by + 3], [bx + wd, by - 2], [bx + wd * 0.7 + lean, by - hh], [bx + lean * 0.6, by - hh - 9], [bx - wd * 0.8 + lean, by - hh + 4]], q % 2 ? '#1e1c26' : '#26222e');
+      p.poly([[bx + wd * 0.2, by + 3], [bx + wd, by - 2], [bx + wd * 0.7 + lean, by - hh], [bx + lean * 0.6 + 2, by - hh - 6]], q % 2 ? '#121018' : '#18141e');
+      p.L(bx - wd * 0.6, by - 4, bx - wd * 0.5 + lean, by - hh + 6, 1.2, '#3a344a');
+      if (r(80 + q) < 0.6) { const y = by - hh * (0.25 + r(90 + q) * 0.5); p.poly([[bx - 3, y], [bx, y - 9], [bx + 3, y], [bx, y + 4]], '#7a4aff'); p.R(bx - 1, y - 5, 1, 3, '#d8c8ff'); }
+    }
+    for (let q = 0; q < 4; q++) { // 떠 있는 돌조각
+      const x = cx - 40 + r(110 + q) * 80, y = cy - H - 14 - r(120 + q) * 40, ww = 4 + r(130 + q) * 7;
+      p.poly([[x - ww, y], [x, y - ww * 0.6], [x + ww, y], [x + ww * 0.2, y + ww * 0.8]], '#2a2634'); p.R(x - ww * 0.5, y - 1, Math.max(1, ww * 0.8), 1, '#4a4060');
+    }
+    for (let q = 0; q < 6; q++) p.R(cx - 50 + r(150 + q) * 100, cy - H * 0.2 - r(160 + q) * H * 0.9, 1, 1, r(170 + q) < 0.4 ? '#ffffff' : '#a8b0ff');
+    p.finish([4, 2, 10], 0);
     return { canvas: p.c, ax: 0.5, ay: cy / (H1 * 2) };
   }
   if (theme === 'mask') {
@@ -918,6 +1014,10 @@ function hellTree(theme: Theme, v: number, o: number, r: (k: number) => number):
   if (theme === 'prison') return chainTree(r);
   if (theme === 'forest') return huntTree(r, v);
   if (theme === 'clock') return frozenTree(r);
+  if (theme === 'rot') return moldTree(r);
+  if (theme === 'archive') return pageTree(r);
+  if (theme === 'palace') return gildTree(r);
+  if (theme === 'abyss') return starTree(r);
   return emberTree(r);
 }
 /** 59차 6층: 은빛으로 굳은 죽은 나무 — 가지 끝마다 잎 대신 날카로운 거울 조각이 매달려 빛난다 */
@@ -1001,6 +1101,72 @@ function frozenTree(r: (k: number) => number): HPic {
     const c = LEAF[k % LEAF.length]; p.E(x, y, 2.6, 1.4, c); p.R(x - 1, y - 1, 1, 1, '#e8dcc0');
   }
   p.finish([14, 14, 16]);
+  return { canvas: p.c, ax: 0.5, ay: 200 / 208 };
+}
+/** 60차 3단계 10층: 곰팡이에 먹힌 나무 — 물러진 줄기에 선반버섯이 층층이 · 가지 끝엔 포자 덩이가 부풀었다 */
+function moldTree(r: (k: number) => number): HPic {
+  const p = pen(60, 104);
+  const bx = 60, by = 200, bark = '#3a3420', hi = '#5a5232';
+  p.E(bx, by + 2, 32, 7, '#1e1a0c'); p.E(bx - 6, by, 16, 3, '#3a4a1a');
+  const tx = bx + (r(1) - 0.5) * 16, ty = 104;
+  for (const sd of [-1, 1]) p.L(bx, by - 6, bx + sd * (16 + r(sd + 5) * 10), by + 1, 7, bark, 3);
+  p.L(bx, by - 2, tx, ty, 16, bark, 9); p.L(bx - 5, by - 4, tx - 4, ty, 3, hi, 1.5);
+  const tips: [number, number][] = [];
+  for (let k = 0; k < 5; k++) { const y0 = ty + 6 + k * 8, d = k % 2 ? 1 : -1, x1 = tx + d * (14 + r(k + 3) * 22), y1 = y0 - 18 - r(k + 9) * 26; p.L(tx, y0, x1, y1 + 8, 5, bark, 3); p.L(x1, y1 + 8, x1 + d * 4, y1 + 16, 3, bark, 2); tips.push([x1, y1]); }
+  for (let k = 0; k < 6; k++) { const y = by - 20 - k * 13, d = k % 2 ? 1 : -1, x = bx + (tx - bx) * ((by - y) / (by - ty)) + d * 6; p.E(x + d * 6, y, 9, 3.2, '#8a7a4a'); p.E(x + d * 6, y - 1, 7, 2, '#b8a870'); p.R(x + d * 6 - 3, y + 2, 6, 1, '#4a3e22'); } // 선반버섯
+  for (const [x, y] of tips) { p.E(x, y, 9, 8, '#4a5a1e'); p.E(x - 2, y - 2, 6, 5, '#6a7a2a'); p.R(x - 3, y - 4, 2, 2, '#c8d070'); p.R(x + 3, y, 1, 1, '#d8d070'); }
+  p.finish([14, 12, 6]);
+  return { canvas: p.c, ax: 0.5, ay: 200 / 208 };
+}
+/** 60차 3단계 11층: 종이 나무 — 마른 검은 줄기에 잎 대신 쪽지가 매달렸다 (이름 칸은 모두 비었다) */
+function pageTree(r: (k: number) => number): HPic {
+  const p = pen(60, 104);
+  const bx = 60, by = 200, bark = '#2a2420', hi = '#4a423a';
+  p.E(bx, by + 2, 30, 6, '#1a1814');
+  const tx = bx + (r(1) - 0.5) * 14, ty = 100;
+  for (const sd of [-1, 1]) p.L(bx, by - 6, bx + sd * (16 + r(sd + 5) * 8), by + 1, 6, bark, 3);
+  p.L(bx, by - 2, tx, ty, 13, bark, 6); p.L(bx - 4, by - 4, tx - 3, ty, 2.4, hi, 1.2);
+  const tips: [number, number][] = [];
+  for (let k = 0; k < 7; k++) { const y0 = ty + 4 + k * 7, d = k % 2 ? 1 : -1, x1 = tx + d * (14 + r(k + 3) * 26), y1 = y0 - 22 - r(k + 9) * 30; p.L(tx, y0, x1, y1, 4, bark, 1.5); tips.push([x1, y1]); }
+  p.L(tx, ty, tx + (r(2) - 0.5) * 10, 30, 5, bark, 1.5); tips.push([tx, 30]);
+  for (let k = 0; k < 30; k++) {
+    const [x0, y0] = tips[k % tips.length], x = x0 + (r(k + 40) - 0.5) * 26, y = y0 + 4 + r(k + 80) * 26;
+    p.L(x0 + (x - x0) * 0.3, y0 + (y - y0) * 0.3, x, y - 3, 1, '#3a342c');
+    const tw = 5 + r(k + 120) * 3, th = 7 + r(k + 160) * 3, sk = (r(k + 200) - 0.5) * 3;
+    p.poly([[x - tw / 2, y - 3], [x + tw / 2, y - 3 + sk], [x + tw / 2, y + th + sk], [x - tw / 2, y + th]], k % 4 === 0 ? '#c0b498' : '#e8e0cc');
+    p.R(x - tw / 2 + 1, y + 1, tw - 2, 1, '#6a6458'); p.R(x - tw / 2 + 1, y + 4, tw - 3, 1, '#9a9484');
+  }
+  p.finish([12, 10, 8]);
+  return { canvas: p.c, ax: 0.5, ay: 200 / 208 };
+}
+/** 60차 3단계 12층: 금칠이 벗겨진 정원수 — 둥글게 다듬던 가지가 말라 버렸고 금박만 남아 번들거린다 · 화분은 대리석 */
+function gildTree(r: (k: number) => number): HPic {
+  const p = pen(60, 104);
+  const bx = 60, by = 200;
+  p.E(bx, by + 2, 26, 6, '#3a3630');
+  p.poly([[bx - 20, by - 2], [bx + 20, by - 2], [bx + 16, by - 26], [bx - 16, by - 26]], '#c8c2b6'); p.poly([[bx + 4, by - 2], [bx + 20, by - 2], [bx + 16, by - 26], [bx + 2, by - 26]], '#9a948a');
+  p.R(bx - 18, by - 30, 36, 5, '#c8a040'); p.R(bx - 18, by - 10, 36, 2, '#8a7030');
+  const tx = bx + (r(1) - 0.5) * 8, ty = 90, bark = '#4a3a22';
+  p.L(bx, by - 28, tx, ty + 20, 8, bark, 5); p.L(bx - 3, by - 30, tx - 3, ty + 20, 2, '#6a5432', 1);
+  const cxr = tx, cyr = ty - 4;
+  for (let k = 0; k < 18; k++) { const a = r(k + 10) * Math.PI * 2, d = 14 + r(k + 30) * 22, x = cxr + Math.cos(a) * d, y = cyr + Math.sin(a) * d * 0.85; p.L(cxr, cyr + 12, x, y, 2, bark, 1); p.R(x - 1, y - 1, 3, 2, k % 3 ? '#c8a040' : '#f2d27a'); }
+  for (let k = 0; k < 8; k++) { const a = r(k + 60) * Math.PI * 2, d = 10 + r(k + 70) * 18; p.E(cxr + Math.cos(a) * d, cyr + Math.sin(a) * d * 0.85, 3, 2, '#5a5a2a'); } // 남은 마른 잎
+  p.finish([20, 16, 10]);
+  return { canvas: p.c, ax: 0.5, ay: 200 / 208 };
+}
+/** 60차 3단계 13층: 별을 매단 검은 결정 나무 — 줄기는 흑요석 · 가지 끝마다 떨어지다 걸린 작은 별 */
+function starTree(r: (k: number) => number): HPic {
+  const p = pen(60, 104);
+  const bx = 60, by = 200, bark = '#16141c', hi = '#3a3448';
+  p.E(bx, by + 2, 30, 6, '#06040c');
+  const tx = bx + (r(1) - 0.5) * 14, ty = 100;
+  p.poly([[bx - 8, by], [bx + 8, by], [tx + 4, ty], [tx - 4, ty]], bark); p.L(bx - 5, by - 4, tx - 2, ty, 2, hi, 1);
+  const tips: [number, number][] = [];
+  for (let k = 0; k < 6; k++) { const y0 = ty + 6 + k * 9, d = k % 2 ? 1 : -1, x1 = tx + d * (16 + r(k + 3) * 22), y1 = y0 - 20 - r(k + 9) * 26; p.poly([[tx, y0 - 2], [tx, y0 + 3], [x1, y1 + 1], [x1 + d * 2, y1 - 1]], bark); tips.push([x1, y1]); }
+  p.poly([[tx - 3, ty], [tx + 3, ty], [tx + 1, 28], [tx - 1, 28]], bark); tips.push([tx, 28]);
+  for (const [x, y] of tips) { p.E(x, y, 4, 4, '#2a1a5a'); p.R(x - 3, y, 7, 1, '#c8c0ff'); p.R(x, y - 3, 1, 7, '#c8c0ff'); p.R(x, y, 1, 1, '#ffffff'); }
+  for (let k = 0; k < 10; k++) { const [x0, y0] = tips[k % tips.length]; p.R(x0 + (r(k + 40) - 0.5) * 24, y0 + 6 + r(k + 60) * 40, 1, 1, '#9a8aff'); } // 떨어지는 별빛
+  p.finish([4, 2, 10]);
   return { canvas: p.c, ax: 0.5, ay: 200 / 208 };
 }
 function emberTree(r: (k: number) => number): HPic {
@@ -1167,7 +1333,7 @@ function thornTree(r: (k: number) => number): HPic {
 /** 바위 무더기: 1층 현무암(틈의 용암 빛) · 2층 이끼 낀 바위 · 3층 붉은 사암과 핏자국 */
 function rock(theme: Theme, r: (k: number) => number): HPic {
   const p = pen(52, 40);
-  const pal: Record<Theme, [string, string, string]> = { ash: ['#2e2a28', '#4a4440', '#161210'], swamp: ['#3a3e30', '#565c46', '#1e2018'], market: ['#5a2a22', '#7e4234', '#2e1410'], forge: ['#262222', '#3e3836', '#0e0c0c'], mask: ['#8a8680', '#b8b2a8', '#3a3634'], mirror: ['#6a7484', '#a8b4c4', '#2a2e38'], prison: ['#2e3234', '#4a5052', '#101214'], forest: ['#3a3a30', '#5a5a48', '#16160e'], clock: ['#6a6660', '#9a948a', '#2a2824'] };
+  const pal: Record<Theme, [string, string, string]> = { ash: ['#2e2a28', '#4a4440', '#161210'], swamp: ['#3a3e30', '#565c46', '#1e2018'], market: ['#5a2a22', '#7e4234', '#2e1410'], forge: ['#262222', '#3e3836', '#0e0c0c'], mask: ['#8a8680', '#b8b2a8', '#3a3634'], mirror: ['#6a7484', '#a8b4c4', '#2a2e38'], prison: ['#2e3234', '#4a5052', '#101214'], forest: ['#3a3a30', '#5a5a48', '#16160e'], clock: ['#6a6660', '#9a948a', '#2a2824'], rot: ['#5a5446', '#7a7460', '#2a2820'], archive: ['#4a4038', '#6a5e50', '#1e1a16'], palace: ['#6a6460', '#948c86', '#2a2624'], abyss: ['#1a1622', '#2e2838', '#06040a'] };
   const [base, lit, dark] = pal[theme];
   p.E(52, 70, 46, 9, '#0e0a08');
   const n = 2 + Math.floor(r(1) * 2);

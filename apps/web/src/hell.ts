@@ -20,9 +20,9 @@ export function floorCurve(f: number) {
     dmg: 1 + d * 0.16,
   };
 }
-export const OPEN_FLOORS = 9; // 지금 열린 층 (43차: 5층 가면의 도시까지 · 59차: 6층 거울 미궁 · 7층 사슬의 감옥해 · 8~13층은 하나씩 업데이트)
+export const OPEN_FLOORS = 13; // 지금 열린 층 (43차: 5층 가면의 도시까지 · 59차: 6층 거울 미궁 · 7층 사슬의 감옥해 · 8~13층은 하나씩 업데이트)
 
-export type Theme = 'ash' | 'swamp' | 'market' | 'forge' | 'mask' | 'mirror' | 'prison' | 'forest' | 'clock'; // 60차: 8층 검은 사냥숲 · 9층 멈춘 시간의 도시 // 59차: 6층 거울 미궁 · 7층 사슬의 감옥해 // 24차: 4층 용광로 · 43차: 5층 가면의 도시
+export type Theme = 'ash' | 'swamp' | 'market' | 'forge' | 'mask' | 'mirror' | 'prison' | 'forest' | 'clock' | 'rot' | 'archive' | 'palace' | 'abyss'; // 60차 3단계: 10층 부패의 궁정 · 11층 무명의 서고 · 12층 왕관 없는 황궁 · 13층 심연의 옥좌 // 60차: 8층 검은 사냥숲 · 9층 멈춘 시간의 도시 // 59차: 6층 거울 미궁 · 7층 사슬의 감옥해 // 24차: 4층 용광로 · 43차: 5층 가면의 도시
 export interface FloorDef { floor: number; theme: Theme; name: Record<Lang, string>; sin: Record<Lang, string>; monsters: string[]; boss: string; guard?: string; /** 고문 장면의 고문자 (그 층의 큰 괴물이 몽둥이를 든다) */ torturer: string }
 export const FLOORS: FloorDef[] = [
   { floor: 1, theme: 'ash', name: { ko: '재의 문턱', th: 'ธรณีแห่งเถ้าถ่าน', en: 'Threshold of Ash' }, sin: { ko: '경미한 잘못, 책임 회피', th: 'ความผิดเล็กน้อย การหนีความรับผิดชอบ', en: 'Petty wrongs, evading responsibility' }, monsters: ['ashbug', 'ashen', 'gateyak', 'bonewalker'], boss: 'ashgal', guard: 'ashwarden', torturer: 'gateyak' }, // 26차 설정집: 재충 · 회색 망령 · 뼈지기 (+ 걷는 해골은 우리 것)
@@ -40,6 +40,14 @@ export const FLOORS: FloorDef[] = [
   { floor: 8, theme: 'forest', name: { ko: '검은 사냥숲', th: 'ป่าล่าสัตว์สีดำ', en: 'Black Hunting Forest' }, sin: { ko: '재미로 생명을 사냥한 죄', th: 'ล่าชีวิตเพื่อความสนุก', en: 'Hunting lives for sport' }, monsters: ['shadowwolf', 'hornhunter', 'headless', 'huntbones', 'hunted'], boss: 'fenrza', guard: 'huntward', torturer: 'hornhunter' },
   // 60차 9층 멈춘 시간의 도시: 남의 시간을 빼앗은 죄 — 모든 시계가 멈춘 돌 도시, 허공에 멈춘 낙엽. 초침충(떼) · 반복망령 · 시계기사 · 시계 해골 (+ 멈춘 시민)
   { floor: 9, theme: 'clock', name: { ko: '멈춘 시간의 도시', th: 'เมืองแห่งเวลาที่หยุดนิ่ง', en: 'City of Stopped Time' }, sin: { ko: '남의 시간을 빼앗은 죄', th: 'ขโมยเวลาของผู้อื่น', en: "Stealing other people's time" }, monsters: ['tickbug', 'loopwraith', 'clockknight', 'clockbones', 'stillcitizen'], boss: 'crovel', guard: 'clockward', torturer: 'clockknight' },
+  // 60차 3단계 10층 부패의 궁정: 남의 피로 차린 연회 — 썩은 권력 · 곰팡이 핀 대리석 궁정, 끝나지 않는 연회 탁자. 마을 없이 층계 대기소만 · 장사꾼은 이 층까지(악마들)
+  { floor: 10, theme: 'rot', name: { ko: '부패의 궁정', th: 'ราชสำนักแห่งความเน่าเปื่อย', en: 'Court of Rot' }, sin: { ko: '남의 몫으로 연회를 차리며 썩어 간 권력의 죄', th: 'อำนาจที่เน่าเฟะจากการจัดงานเลี้ยงด้วยส่วนของผู้อื่น', en: 'Power that rotted feasting on what belonged to others' }, monsters: ['rotworm', 'blackservant', 'fallenknight', 'rotbones', 'feastghost'], boss: 'morbia', torturer: 'blackservant' },
+  // 11층 무명의 서고: 남의 이름과 기록을 지워 없앤 죄 — 끝없는 서가 · 잉크 웅덩이. 종이망령 · 백지귀 · 기억수집가 (+ 이름 잃은 자)
+  { floor: 11, theme: 'archive', name: { ko: '무명의 서고', th: 'หอสมุดไร้นาม', en: 'Archive of the Nameless' }, sin: { ko: '남의 이름과 기록을 지워 존재를 없앤 죄', th: 'ลบชื่อและบันทึกของผู้อื่นจนไม่เหลือตัวตน', en: "Erasing others' names and records until they never existed" }, monsters: ['paperwraith', 'blankfiend', 'memcollector', 'inkbones', 'lostname'], boss: 'enochra', torturer: 'blankfiend' },
+  // 12층 왕관 없는 황궁: 남을 짓밟아 군림한 죄 — 무너진 황궁 · 악마 신전. 철면병 · 지배귀 · 황궁거인 (+ 몰락한 신하)
+  { floor: 12, theme: 'palace', name: { ko: '왕관 없는 황궁', th: 'พระราชวังไร้มงกุฎ', en: 'Crownless Palace' }, sin: { ko: '남을 짓밟고 군림한 죄', th: 'เหยียบย่ำผู้อื่นเพื่อขึ้นครองอำนาจ', en: 'Ruling by trampling others' }, monsters: ['ironmask', 'dominion', 'palacegiant', 'palacebones', 'courtier'], boss: 'thanator', torturer: 'ironmask' },
+  // 13층 심연의 옥좌: 광범위한 생명과 문명의 의도적인 절멸 — 빛도 하늘도 없는 심연 · 떠 있는 대륙 파편 · 거대한 용뼈. 무형귀 · 공허거인 · 심연의 그림자
+  { floor: 13, theme: 'abyss', name: { ko: '심연의 옥좌', th: 'บัลลังก์แห่งห้วงลึก', en: 'Throne of the Abyss' }, sin: { ko: '광범위한 생명과 문명의 의도적인 절멸', th: 'จงใจทำลายล้างชีวิตและอารยธรรมอย่างกว้างขวาง', en: 'Deliberate annihilation of life and civilisation' }, monsters: ['formless', 'voidgiant', 'abyssshadow'], boss: 'formlessking', torturer: 'voidgiant' },
 ];
 /**
  * 25차: 아직 열지 않은 5~13층 계획 (지옥 설정집). 악업 띠 — 1~4층 개인의 죄 · 5~8층 남을 고의로 망가뜨린 죄 · 9~12층 오래 이어진 학대와 조직적 착취 · 13층 절멸.
@@ -60,6 +68,8 @@ export const HELL_PLAN: { floor: number; name: string; monsters: string[]; boss:
     land: '빛도 하늘도 없는 무한한 심연. 부서진 대륙의 파편들이 공중에 떠 있고, 중심에 거대한 검은 옥좌',
     trial: '자신이 파괴한 생명의 무게를 온전히 받아들이고, 처음으로 타인의 생존을 위해 자신을 희생할 것',
   },
+  // 60차 3단계: 14층은 아직 닫혀 있다 — 13층 검은 옥좌 아래 봉인된 층계(sealstair)가 내려가는 길 · 올라오는 길은 13층 아래층 계단 자리
+  { floor: 14, name: '봉인된 층계 아래 (준비 중)', monsters: [], boss: '?', land: '13층 부서진 대륙 끝에서 떨어진 별들이 닿는 곳이라고들 한다 — 올라가는 길은 13층 아래층 계단, 내려가는 길은 아직 이름이 없다' },
 ];
 export const floorDef = (f: number) => FLOORS[Math.max(1, Math.min(FLOORS.length, f)) - 1];
 
@@ -160,7 +170,7 @@ export const GUARDS: Record<string, GuardDef> = {
  *  1층 잿빛 망자(곡괭이) · 불씨 망자(머리가 타오르는 숯 몸, 낙인 쇠) · 걷는 해골 · 문지기 야크 / 층주 아쉬갈(숯 바위 거인, 성문 빗장)
  *  2층 프렛(국자) · 늪 망자(불어 터진 시체, 쇠갈고리 장대) · 탐식귀(두꺼비 거구, 몽둥이) / 층주 구르마(산 같은 배, 맨손)
  *  3층 흥정꾼(웃는 가면 상인, 고기 칼) · 빚쟁이 해골(멍에·족쇄, 빚 갈고리) · 살점 거간꾼(뚱뚱한 금붙이 상인, 고기 칼) / 층주 세라네 */
-export type MonsterBody = 'ash' | 'pret' | 'yak' | 'bones' | 'serane' | 'ashgal' | 'gurma' | 'cinder' | 'bloat' | 'glutton' | 'hawker' | 'debtor' | 'broker' | 'forgeknight' | 'maskfiend' | 'whisperer' | 'puppet' | 'marcion' | 'manette' | 'rokkb' | 'gulonb' | 'merkb' | 'ferronb' | 'mimic' | 'shardknight' | 'lilmir' | 'iren' | 'chainfiend' | 'drowned' | 'jailer' | 'dorkain' | 'glassspider' | 'varg' | 'shadowwolf' | 'hornhunter' | 'headless' | 'fenrza' | 'ornel' | 'tickbug' | 'loopwraith' | 'clockknight' | 'crovel' | 'temrok'; // 60차 8·9층 · 59차 6·7층 · 48차: 필드 보스 전용 몸 · 43차: 5층 가면의 도시
+export type MonsterBody = 'ash' | 'pret' | 'yak' | 'bones' | 'serane' | 'ashgal' | 'gurma' | 'cinder' | 'bloat' | 'glutton' | 'hawker' | 'debtor' | 'broker' | 'forgeknight' | 'maskfiend' | 'whisperer' | 'puppet' | 'marcion' | 'manette' | 'rokkb' | 'gulonb' | 'merkb' | 'ferronb' | 'mimic' | 'shardknight' | 'lilmir' | 'iren' | 'chainfiend' | 'drowned' | 'jailer' | 'dorkain' | 'glassspider' | 'varg' | 'shadowwolf' | 'hornhunter' | 'headless' | 'fenrza' | 'ornel' | 'tickbug' | 'loopwraith' | 'clockknight' | 'crovel' | 'temrok' | 'rotworm' | 'blackservant' | 'fallenknight' | 'morbia' | 'paperwraith' | 'blankfiend' | 'memcollector' | 'enochra' | 'ironmask' | 'dominion' | 'palacegiant' | 'thanator' | 'voidgiant' | 'formlessking'; // 60차 8·9층 · 59차 6·7층 · 48차: 필드 보스 전용 몸 · 43차: 5층 가면의 도시
 export interface MonsterDef {
   key: string; body: MonsterBody; name: Record<Lang, string>;
   skin: string; cloth: string; glow: string; // 살·옷·빛나는 곳 색
@@ -239,6 +249,32 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   M('clockbones', 'bones', '시계 해골', 'โครงกระดูกนาฬิกา', 'Clockwork bones', '#d8ccb0', '#3a3024', '#d8b048', 760, [24, 34], 1.2, 7, 0.88, 1, [15, 26], { weapon: 'hook', cols: { 10: '#d8ccb0' } }),
   M('stillcitizen', 'debtor', '멈춘 시민', 'พลเมืองที่หยุดนิ่ง', 'Stilled citizen', '#a8a8b0', '#4a4e5a', '#c8d0e0', 1200, [18, 26], 0.6, 6, 1.0, 1, [22, 34], { weapon: null, meek: true, cols: { 10: '#c8c8d0', 14: '#8a8a90' } }),
   M('crovel', 'crovel', '크로벨', 'โครเวล', 'Crovel', '#d8ccc4', '#2a1a34', '#d8b048', 10800, [46, 62], 0.9, 9, 1.3, 1.55, [960, 1180], { boss: true, weapon: 'sealstaff', title: { ko: '멈춘 시간의 영주', th: 'เจ้าแห่งเวลาที่หยุดนิ่ง', en: 'Lord of Stopped Time' }, cols: { 2: '#a8a8ac', 3: '#2a1a34', 4: '#1a1420', 5: '#100c14', 12: '#d8b048', 14: '#c8a860', 15: '#1a1614', 9: '#c8e0ff', 7: '#d8a850', 6: '#8a3a3a' } }),
+  // 60차 3단계 10층 부패의 궁정
+  M('rotworm', 'rotworm', '부패충', 'หนอนเน่า', 'Rot grub', '#c8b88a', '#3a4a2a', '#a8c84a', 840, [26, 36], 1.35, 8, 0.78, 1.05, [32, 50], { weapon: null, swarm: 3, cols: { 9: '#c8b88a', 7: '#3a4a2a', 3: '#8a7a50', 15: '#1a1410', 10: '#c8c0a0', 6: '#ff3a2a', 12: '#a8c84a' } }),
+  M('blackservant', 'blackservant', '검은 시종', 'คนรับใช้สีดำ', 'Black servant', '#d8d0c8', '#141216', '#ece8e2', 1700, [34, 48], 1.05, 8, 1.05, 1.06, [46, 68], { weapon: 'knife', cols: { 1: '#d8d0c8', 3: '#141216', 4: '#1a181c', 5: '#0e0c0e', 9: '#ece8e2', 10: '#f4f2ee', 14: '#c8ccd4', 15: '#2a1a1e', 7: '#5a6a2a', 2: '#0e0c10' } }),
+  M('fallenknight', 'fallenknight', '타락기사', 'อัศวินตกต่ำ', 'Fallen knight', '#6a6458', '#4a1a1e', '#a8883a', 2500, [42, 60], 0.85, 8, 1.25, 1.12, [54, 80], { weapon: 'arming', cols: { 14: '#6a6458', 12: '#a8883a', 7: '#6a8a3a', 3: '#4a1a1e', 4: '#2a2420', 15: '#141210', 5: '#2a2420' } }),
+  M('rotbones', 'bones', '부패한 해골', 'โครงกระดูกเน่า', 'Rotting bones', '#b8ac8a', '#3a4a2a', '#a8c84a', 820, [26, 36], 1.2, 7, 0.88, 1, [16, 28], { weapon: 'hook', cols: { 10: '#b8ac8a' } }),
+  M('feastghost', 'debtor', '굶은 연회객', 'แขกงานเลี้ยงผู้หิวโหย', 'Starved guest', '#a89a88', '#4a2a3a', '#d8c8a0', 1250, [20, 28], 0.6, 6, 1.0, 1, [24, 36], { weapon: null, meek: true, cols: { 10: '#d8ccb8', 14: '#8a7a6a' } }),
+  M('morbia', 'morbia', '모르비아', 'มอร์เบีย', 'Morbia', '#c8b8a8', '#6a5a6a', '#8aa04a', 11800, [48, 64], 0.9, 9, 1.3, 1.6, [1060, 1300], { boss: true, weapon: 'sickle', title: { ko: '부패의 여왕', th: 'ราชินีแห่งความเน่าเปื่อย', en: 'Queen of Rot' }, cols: { 1: '#c8b8a8', 9: '#6a5a6a', 3: '#3a1a2a', 7: '#8aa04a', 12: '#c8a070', 13: '#3a2a1a', 2: '#1a1418', 8: '#6a1a2a', 5: '#2a1a1a', 6: '#4a2a1a' } }),
+  // 11층 무명의 서고
+  M('paperwraith', 'paperwraith', '종이망령', 'วิญญาณกระดาษ', 'Paper wraith', '#e8e0cc', '#c8b890', '#a8d8ff', 1650, [32, 46], 0.95, 8, 1.0, 1.06, [48, 70], { weapon: null, ghost: true, cols: { 1: '#e8e0cc', 9: '#e8e0cc', 3: '#c8b890', 15: '#141018', 4: '#5a5040', 6: '#a8d8ff', 10: '#e8e0cc' } }),
+  M('blankfiend', 'blankfiend', '백지귀', 'ปีศาจหน้ากระดาษ', 'Blank fiend', '#e8e6e0', '#f4f2ec', '#2a2826', 2100, [40, 56], 1.0, 8, 1.15, 1.1, [54, 78], { weapon: null, cols: { 1: '#e8e6e0', 9: '#f4f2ec', 4: '#a8a49a', 15: '#2a2826', 3: '#d8d4cc', 5: '#e8e6e0' } }),
+  M('memcollector', 'memcollector', '기억수집가', 'นักสะสมความทรงจำ', 'Memory collector', '#b89a80', '#3a3a4a', '#a8e8ff', 1900, [36, 52], 0.9, 9, 1.1, 1.05, [52, 76], { weapon: 'hook', cols: { 1: '#b89a80', 3: '#3a3a4a', 4: '#2a2a34', 5: '#1a1a20', 13: '#5a4a30', 9: '#c8e0f0', 12: '#a8e8ff', 14: '#a8884a', 6: '#4ab0d0', 2: '#2a2018' } }),
+  M('inkbones', 'bones', '잉크 해골', 'โครงกระดูกหมึก', 'Ink-stained bones', '#c8c0b0', '#141018', '#4a6aa8', 860, [27, 38], 1.2, 7, 0.88, 1, [17, 29], { weapon: 'hook', cols: { 10: '#c8c0b0' } }),
+  M('lostname', 'ash', '이름 잃은 자', 'ผู้ที่ลืมชื่อตัวเอง', 'One who lost a name', '#a8a49a', '#5a5a5a', '#e8e4d8', 1300, [20, 28], 0.6, 6, 1.0, 1, [25, 38], { weapon: null, meek: true, cols: { 6: '#e8e4d8' } }),
+  M('enochra', 'enochra', '에노크라', 'เอโนครา', 'Enochra', '#d8ccc0', '#141218', '#c9a23e', 12800, [50, 66], 0.9, 9, 1.3, 1.62, [1150, 1400], { boss: true, weapon: 'ledger', title: { ko: '서고의 여주인', th: 'นายหญิงแห่งหอสมุด', en: 'Mistress of the Archive' }, cols: { 1: '#d8ccc0', 3: '#141218', 4: '#0e0c12', 9: '#e8dcc0', 10: '#f4f0e8', 12: '#c9a23e', 13: '#4a2a1a', 14: '#8a8a90', 15: '#0a0a10', 2: '#e8e4dc', 6: '#3a6a8a', 5: '#141018' } }),
+  // 12층 왕관 없는 황궁
+  M('ironmask', 'ironmask', '철면병', 'ทหารหน้ากากเหล็ก', 'Iron-mask soldier', '#6a6a70', '#7a1a1a', '#c9a23e', 2000, [40, 56], 1.0, 9, 1.15, 1.06, [56, 80], { weapon: 'spear', cols: { 3: '#7a1a1a', 4: '#2a2228', 5: '#1a1418', 14: '#6a6a70', 12: '#c9a23e', 7: '#d8d0c0', 15: '#0a0a0c' } }),
+  M('dominion', 'dominion', '지배귀', 'ปีศาจผู้ปกครอง', 'Dominion fiend', '#8a6a7a', '#3a1a4a', '#ff4a6a', 2300, [44, 60], 0.9, 9, 1.2, 1.08, [60, 86], { weapon: 'sealstaff', cols: { 1: '#8a6a7a', 3: '#3a1a4a', 4: '#2a1438', 12: '#d8b048', 10: '#2a2420', 14: '#6a6a70', 6: '#ff4a6a', 2: '#1a1018', 5: '#1a1018', 9: '#d8b048' } }),
+  M('palacegiant', 'palacegiant', '황궁거인', 'ยักษ์แห่งพระราชวัง', 'Palace giant', '#5a5a62', '#5a1a2a', '#ff8a3a', 3200, [52, 72], 0.75, 8, 1.4, 1.5, [72, 104], { weapon: 'maul', cols: { 14: '#5a5a62', 12: '#c9a23e', 3: '#5a1a2a', 4: '#2a2228', 15: '#141214', 9: '#8a8a90', 6: '#ff8a3a' } }),
+  M('palacebones', 'bones', '황궁 해골', 'โครงกระดูกในวัง', 'Palace bones', '#d8ccb0', '#5a1a2a', '#c9a23e', 900, [28, 40], 1.2, 7, 0.88, 1, [18, 30], { weapon: 'hook', cols: { 10: '#d8ccb0' } }),
+  M('courtier', 'debtor', '몰락한 신하', 'ขุนนางผู้ตกยาก', 'Fallen courtier', '#a8988a', '#3a2a4a', '#d8c070', 1350, [20, 28], 0.6, 6, 1.0, 1, [26, 40], { weapon: null, meek: true, cols: { 10: '#d8c8a8', 14: '#a8904a' } }),
+  M('thanator', 'thanator', '타나토르', 'ธานาทอร์', 'Thanator', '#e8e0cc', '#2a2a30', '#ff3a2a', 14000, [54, 72], 0.9, 9, 1.35, 1.65, [1260, 1520], { boss: true, weapon: 'greatsword', title: { ko: '죽음의 황제', th: 'จักรพรรดิแห่งความตาย', en: 'Emperor of Death' }, cols: { 14: '#2a2a30', 12: '#c9a23e', 3: '#6a0e14', 4: '#1a1418', 10: '#e8e0cc', 6: '#ff3a2a', 7: '#ff4a6a', 15: '#0a0a0c' } }),
+  // 13층 심연의 옥좌 — 무형귀는 다른 괴물의 몸을 빌려 모습이 바뀌고 · 심연의 그림자는 마주친 사람의 모습을 흡수한다 (world)
+  M('formless', 'whisperer', '무형귀', 'ปีศาจไร้รูป', 'Formless fiend', '#1a1424', '#0e0a14', '#9a6aff', 2400, [46, 62], 1.0, 9, 1.2, 1.08, [64, 92], { weapon: null }),
+  M('voidgiant', 'voidgiant', '공허거인', 'ยักษ์แห่งความว่างเปล่า', 'Void giant', '#0a080e', '#0a080e', '#8a4aff', 3600, [56, 76], 0.72, 8, 1.45, 1.55, [78, 112], { weapon: null, cols: { 1: '#0a080e', 15: '#0a080e', 12: '#8a4aff', 3: '#000000', 9: '#f4f0ff', 14: '#2a2434' } }),
+  M('abyssshadow', 'ash', '심연의 그림자', 'เงาแห่งห้วงลึก', 'Abyss shadow', '#141020', '#0a0810', '#c8a8ff', 2600, [48, 66], 1.05, 9, 1.2, 1, [68, 96], { weapon: null }),
+  M('formlessking', 'formlessking', '무형왕', 'ราชาไร้รูป', 'The Formless King', '#141020', '#141020', '#9a6aff', 16000, [58, 78], 0.95, 10, 1.35, 1.7, [1450, 1760], { boss: true, weapon: 'saber', title: { ko: '심연의 지배자', th: 'ผู้ปกครองห้วงลึก', en: 'Ruler of the Abyss' }, cols: { 3: '#141020', 4: '#0a0810', 14: '#5a5a68', 12: '#9a6aff', 15: '#06040a', 6: '#c8a8ff', 9: '#3a3050', 1: '#06040a' } }),
   // 31차 필드 보스 (사용자 설정집 「지옥 13층 · 필드보스 설정집」): 층주와 다른 희귀 개체 — 하루 한 번, 날마다 다른 자리에. 몸은 있는 것을 빌려 색과 크기로 (전용 모습은 나중에)
   M('rokk', 'rokkb', '로크', 'ร็อก', 'Rokk', '#6e6862', '#3a3430', '#ff8a3a', 6400, [24, 36], 0.95, 8, 1.2, 1.5, [700, 900], { weapon: null, title: { ko: '재등짐승', th: 'สัตว์หลังเถ้า', en: 'Ashback' }, cols: { 2: '#4a4440', 13: '#5a5450', 14: '#7a5a3a', 15: '#1a1614' } }), // 48차: 전용 몸 (굽은 등의 돌덩이 · 엄니)
   M('gulon', 'gulonb', '굴론', 'กูลอน', 'Gulon', '#4e5a3a', '#7a8452', '#d8f04a', 7000, [26, 38], 0.9, 8, 1.15, 1.85, [760, 960], { weapon: null, title: { ko: '빈배의 포식자', th: 'ผู้กลืนกินท้องกลวง', en: 'Hollow Maw' }, cols: { 11: '#e8e0c0', 13: '#3a3020' } }), // 48차: 전용 몸 (빈 항아리 두꺼비)
@@ -284,8 +320,8 @@ function vnoise(x: number, y: number, seed: number) {
 }
 const cache = new Map<number, Zone>();
 /** 위층 통행세와 속죄의 회당 목표 (노전). 층주를 피해 지나가는 값은 아주 비싸다 */
-export const TOLL: Record<number, number> = { 1: 10000, 2: 20000, 3: 30000, 4: 40000, 5: 50000, 6: 60000, 7: 70000, 8: 80000, 9: 90000 };
-export const ATONE_GOAL: Record<number, number> = { 1: 11000, 2: 21000, 3: 31000, 4: 41000, 5: 51000, 6: 61000, 7: 71000, 8: 81000, 9: 91000 };
+export const TOLL: Record<number, number> = { 1: 10000, 2: 20000, 3: 30000, 4: 40000, 5: 50000, 6: 60000, 7: 70000, 8: 80000, 9: 90000, 10: 100000, 11: 110000, 12: 120000, 13: 130000, 14: 140000 }; // 60차 3단계: 14층 자리를 미리
+export const ATONE_GOAL: Record<number, number> = { 1: 11000, 2: 21000, 3: 31000, 4: 41000, 5: 51000, 6: 61000, 7: 71000, 8: 81000, 9: 91000, 10: 101000, 11: 111000, 12: 121000, 13: 131000, 14: 141000 };
 /**
  * 4층부터: 마을의 결계(보호)가 주기적으로 걷힌다. 그동안 괴물이 마을로 몰려들고, 경비병은 휴전 협약대로 움직이지 않는다.
  * 모두에게 같은 시각에 일어나도록 실제 시계로 정한다 (층마다 어긋나게). 매 15분 중 2분.
@@ -329,7 +365,7 @@ export function hellZone(floor: number): Zone {
   const disc = (ci: number, cj: number, rad: number, t: TileType) => { for (let j = cj - rad; j <= cj + rad; j++) for (let i = ci - rad; i <= ci + rad; i++) if ((i - ci) ** 2 + (j - cj) ** 2 <= rad * rad + 1) set(i, j, t); };
   // 바깥: 지나갈 수 없는 경계 (네 칸 바위 + 층마다 다른 해자: 1층 용암 두 칸 · 2층 늪 두 칸)
   // 3층(피의 시장)은 바깥이 벽이 아니라 끝없는 피의 용암 바다 (경계 여덟 칸이 모두 피의 용암)
-  const MK = T === 'market' || T === 'forge' || T === 'prison'; // 4층 용광로도 바깥이 끝없는 쇳물 바다 · 나루터 · 59차 7층 검은 바다
+  const MK = T === 'market' || T === 'forge' || T === 'prison' || T === 'abyss'; // 60차 3단계 13층: 바깥은 끝없는 심연 // 4층 용광로도 바깥이 끝없는 쇳물 바다 · 나루터 · 59차 7층 검은 바다
   const SEA = MK;
   const EDGE = SEA ? 0 : 4, MOAT = SEA ? 8 : 2;
   const edgeD = (i: number, j: number) => Math.min(i, j, W - 1 - i, H - 1 - j);
@@ -356,7 +392,8 @@ export function hellZone(floor: number): Zone {
   const DC = { i: Math.round((DI + W * 0.86) / 2), j: Math.round((LJ + DJ) / 2) }; // 깊은 들판 한가운데 (길이 닿는 곳)
   const MC = { i: Math.round(W * 0.17), j: Math.round((LJ + MJ) / 2) }; // 광산 작업장
   // 깊은 층(4층부터)은 마을이 둘: 깊은 들판 북쪽 끝, 층주의 터 벽 앞에 작은 둘째 마을 — 쓰러지면 가까운 마을에서 일어나니, 일부러 쓰러져 건너오는 영혼들도 있다
-  const OP = floor >= 4 && T !== 'prison' ? { i: Math.round(W * 0.74), j: LJ + 9 } : null; // 59차 7층: 둘째 마을 없음 (감옥섬에 갇혀 바다에 뛰어들면 늘 클라비스의 마을에서 깬다)
+  const NOV = floor >= 10; // 60차 3단계: 10~13층은 마을이 없다 — 층계 대기소만 (옛 마을 자리는 10층 악마 장터 · 11층 서고 · 12층 회관 · 13층 검은 옥좌)
+  const OP = floor >= 4 && T !== 'prison' && !NOV ? { i: Math.round(W * 0.74), j: LJ + 9 } : null; // 59차 7층: 둘째 마을 없음 (감옥섬에 갇혀 바다에 뛰어들면 늘 클라비스의 마을에서 깬다)
   const OR = 5;
   // 층계 대기소 (오기 전 · 온 뒤 — 영혼끼리 싸울 수 없는 보호구역): 위층 길 앞 · 아래층 계단 머리
   const SU = T === 'ash' ? { i: U.i, j: CITY + 2 } : T === 'swamp' ? { i: U.i, j: U.j + 6 } : { i: U.i, j: U.j + 3 };
@@ -368,7 +405,11 @@ export function hellZone(floor: number): Zone {
   // 60차 8층: 마을 동쪽 문 바깥, 검은 나무와 철창으로 지은 루카의 사육장 · 9층: 마을 서쪽 문 바깥, 시계가 모두 다른 시간을 가리키는 템포의 낡은 우체국
   const KN = T === 'forest' ? { i: C.i + VR + 6, j: C.j + 3 } : null;
   const TP = T === 'clock' ? { i: C.i - VR - 8, j: C.j + 3 } : null;
-  const keep = [{ ...C, r: VR + 5 }, { ...B, r: 7 }, { ...U, r: 5 }, { ...D, r: 5 }, ...(TL ? [{ ...TL, r: 5 }] : []), { ...DC, r: 4 }, ...(MINE ? [{ ...MC, r: 7 }] : []), ...(OP ? [{ ...OP, r: OR + 4 }] : []), { ...SU, r: 4 }, { ...SD, r: 4 }, ...(PS ? [{ ...PS, r: 4 }] : []), ...(RF ? [{ ...RF, r: 4 }] : []), ...(KN ? [{ ...KN, r: 5 }] : []), ...(TP ? [{ ...TP, r: 5 }] : [])];
+  // 60차 3단계: 12층 악마 신전(마을 자리 서북쪽 · 사도 석상이 늘어선 길) · 13층 별을 세는 자(서쪽 끝 낭떠러지) · 13층 거대한 용뼈(남서쪽 들판)
+  const TPL = T === 'palace' ? { i: C.i - 24, j: Math.max(LJ + 10, C.j - 26) } : null;
+  const SC = T === 'abyss' ? { i: Math.round(W * 0.1), j: Math.round(H * 0.56) } : null;
+  const DB = T === 'abyss' ? { i: Math.round(W * 0.34), j: Math.round(H * 0.84) } : null;
+  const keep = [{ ...C, r: VR + 5 }, { ...B, r: 7 }, { ...U, r: 5 }, { ...D, r: 5 }, ...(TL ? [{ ...TL, r: 5 }] : []), { ...DC, r: 4 }, ...(MINE ? [{ ...MC, r: 7 }] : []), ...(OP ? [{ ...OP, r: OR + 4 }] : []), { ...SU, r: 4 }, { ...SD, r: 4 }, ...(PS ? [{ ...PS, r: 4 }] : []), ...(RF ? [{ ...RF, r: 4 }] : []), ...(KN ? [{ ...KN, r: 5 }] : []), ...(TP ? [{ ...TP, r: 5 }] : []), ...(TPL ? [{ i: TPL.i, j: TPL.j + 6, r: 13 }] : []), ...(SC ? [{ ...SC, r: 5 }] : []), ...(DB ? [{ ...DB, r: 9 }] : [])];
   const free = (i: number, j: number, m = 0) => keep.every((k) => Math.hypot(i - k.i, j - k.j) > k.r + m) && !(CITY && j < CITY + 4);
   // 지형
   if (T === 'ash') {
@@ -418,6 +459,29 @@ export function hellZone(floor: number): Zone {
     for (let j = 6; j < H - 4; j += 10) for (let i = 4; i < W - 4; i++) { set(i, j, 'walk'); set(i, j + 1, 'walk'); }
     for (let i = 11; i < W - 4; i += 10) for (let j = 4; j < H - 4; j++) if (at(i, j) === TI.lot) set(i, j, 'soi');
     for (let n = 0; n < 180; n++) { const i = 4 + Math.floor(r() * (W - 8)), j = 4 + Math.floor(r() * (H - 8)); if (at(i, j) === TI.lot && free(i, j)) set(i, j, 'park'); }
+  } else if (T === 'rot') {
+    // 60차 3단계 10층 부패의 궁정: 12칸마다 대리석 회랑 · 그 사이 썩은 정원과 연회장 뜰
+    for (let i = 6; i < W - 4; i += 12) for (let j = 4; j < H - 4; j++) { set(i, j, 'walk'); set(i + 1, j, 'walk'); }
+    for (let j = 6; j < H - 4; j += 12) for (let i = 4; i < W - 4; i++) { set(i, j, 'walk'); set(i, j + 1, 'walk'); }
+    for (let j = 4; j < H - 4; j++) for (let i = 4; i < W - 4; i++) if (at(i, j) === TI.lot && free(i, j) && vnoise(i * 0.08, j * 0.08, floor * 5) > 0.55) set(i, j, 'park');
+  } else if (T === 'archive') {
+    // 11층 무명의 서고: 8칸마다 서가 사이 통로 (서가 벽이 미로처럼 가른다) · 종이가 쌓인 바닥
+    for (let i = 6; i < W - 4; i += 8) for (let j = 4; j < H - 4; j++) set(i, j, 'soi');
+    for (let j = 6; j < H - 4; j += 8) for (let i = 4; i < W - 4; i++) set(i, j, 'soi');
+    for (let n = 0; n < 200; n++) { const i = 4 + Math.floor(r() * (W - 8)), j = 4 + Math.floor(r() * (H - 8)); if (at(i, j) === TI.lot && free(i, j)) set(i, j, 'park'); }
+  } else if (T === 'palace') {
+    // 12층 왕관 없는 황궁: 14칸마다 넓은 붉은 길(옛 행진로) · 사이는 무너진 안뜰
+    for (let i = 6; i < W - 4; i += 14) for (let j = 4; j < H - 4; j++) for (let k = 0; k < 3; k++) set(i + k, j, 'walk');
+    for (let j = 6; j < H - 4; j += 14) for (let i = 4; i < W - 4; i++) for (let k = 0; k < 3; k++) set(i, j + k, 'walk');
+    for (let n = 0; n < 160; n++) { const i = 4 + Math.floor(r() * (W - 8)), j = 4 + Math.floor(r() * (H - 8)); if (at(i, j) === TI.lot && free(i, j)) set(i, j, 'park'); }
+  } else if (T === 'abyss') {
+    // 13층 심연의 옥좌: 떠 있는 대륙 파편 사이로 심연의 틈이 구불구불 (길만 다리로 건넌다)
+    for (let j = 4; j < H - 4; j++) for (let i = 4; i < W - 4; i++) {
+      if (!free(i, j, 2)) continue;
+      const v = vnoise(i * 0.045, j * 0.045, floor * 11);
+      if (Math.abs(v - 0.5) < 0.035) set(i, j, 'water');
+      else if (vnoise(i * 0.11, j * 0.11, floor * 13) > 0.66) set(i, j, 'park');
+    }
   } else if (T === 'mask') {
     // 43차 5층 가면의 도시: 9칸마다 좁은 골목이 반듯하게 · 사이사이 시든 정원 (피도 용암도 없는 고요한 도시)
     for (let i = 6; i < W - 4; i += 9) for (let j = 4; j < H - 4; j++) { set(i, j, 'soi'); set(i + 1, j, 'soi'); }
@@ -465,17 +529,17 @@ export function hellZone(floor: number): Zone {
   // 구불구불 이어져 들판을 골짜기로 나눈다. 길만 고개(틈)로 지나간다 → 미로처럼, 빠져나가기 어렵게
   const ridge = new Set<number>();
   {
-    const nR = Math.round((T === 'ash' ? 7 : T === 'swamp' ? 6 : T === 'mirror' ? 16 : T === 'prison' ? 3 : T === 'forest' ? 8 : 5) * S); // 59차: 6층은 거울 벽이 촘촘한 미로
+    const nR = Math.round((T === 'ash' ? 7 : T === 'swamp' ? 6 : T === 'mirror' ? 16 : T === 'archive' ? 14 : T === 'prison' ? 3 : T === 'forest' ? 8 : T === 'abyss' ? 3 : 5) * S); // 59차: 6층은 거울 벽이 촘촘한 미로
     for (let n = 0, tries = 0; n < nR && tries < 80; tries++) {
       let i = 10 + r() * (W - 20), j = 10 + r() * (H - 20);
       if (!free(Math.round(i), Math.round(j), 6)) continue;
       let a = r() * Math.PI * 2;
-      const len = Math.round((T === 'mirror' ? 10 + r() * 14 : 28 + r() * 30) * S);
+      const len = Math.round((T === 'mirror' || T === 'archive' ? 10 + r() * 14 : 28 + r() * 30) * S);
       for (let k = 0; k < len; k++) {
         a += (r() - 0.5) * 0.5;
         i += Math.cos(a); j += Math.sin(a);
         if (i < 6 || j < 6 || i > W - 7 || j > H - 7) break;
-        const wid = T === 'swamp' || T === 'prison' ? 1.6 : T === 'mirror' ? 0.8 : 1.2 + (k % 9 < 3 ? 0.6 : 0);
+        const wid = T === 'swamp' || T === 'prison' ? 1.6 : T === 'mirror' || T === 'archive' ? 0.8 : 1.2 + (k % 9 < 3 ? 0.6 : 0);
         for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
           if (Math.hypot(di, dj) > wid) continue;
           const ii = Math.round(i + di), jj = Math.round(j + dj);
@@ -530,6 +594,9 @@ export function hellZone(floor: number): Zone {
   if (RF) road(gateFor(RF), { i: RF.i + 1, j: RF.j + 2 });
   if (KN) road(gateFor(KN), { i: KN.i - 1, j: KN.j + 3 });
   if (TP) road(gateFor(TP), { i: TP.i + 1, j: TP.j + 3 });
+  if (TPL) road(gateFor(TPL), { i: TPL.i, j: TPL.j + 17 });
+  if (SC) road(gateFor(SC), { i: SC.i + 2, j: SC.j + 1 });
+  if (DB) road(gateFor(DB), { i: DB.i, j: DB.j - 5 });
   disc(B.i, B.j, 6, 'walk'); disc(D.i, D.j - 2, 2, 'walk');
   if (MK) for (let j = 3; j < U.j; j++) { set(U.i, j, j < U.j - 1 ? 'cross' : 'walk'); freeCross.add(j * W + U.i); } // 나루터 부두 (널빤지)
   // 59차 7층 둑길: 마을에서 층주의 터까지 열린 길 양옆을 검은 바다로 판다 (길에서 들판으로 내려설 수 없다 — 들판은 감옥문 너머)
@@ -582,7 +649,7 @@ export function hellZone(floor: number): Zone {
     return Math.min(0.9, R0) - dd;
   };
   const vital: { i: number; j: number; r: number }[] = [{ i: C.i, j: C.j, r: VR + 7 }, { i: B.i, j: B.j, r: 9 }, { i: U.i, j: U.j, r: 6 }, { i: D.i, j: D.j, r: 6 }, ...(TL ? [{ i: TL.i, j: TL.j, r: 7 }] : []),
-    { ...DC, r: 9 }, ...(MINE ? [{ ...MC, r: 10 }] : []), ...(OP ? [{ ...OP, r: OR + 6 }] : []), { ...SD, r: 5 }, ...(PS ? [{ ...PS, r: 5 }] : []), ...(RF ? [{ ...RF, r: 5 }] : []), ...(KN ? [{ ...KN, r: 6 }] : []), ...(TP ? [{ ...TP, r: 6 }] : [])];
+    { ...DC, r: 9 }, ...(MINE ? [{ ...MC, r: 10 }] : []), ...(OP ? [{ ...OP, r: OR + 6 }] : []), { ...SD, r: 5 }, ...(PS ? [{ ...PS, r: 5 }] : []), ...(RF ? [{ ...RF, r: 5 }] : []), ...(KN ? [{ ...KN, r: 6 }] : []), ...(TP ? [{ ...TP, r: 6 }] : []), ...(TPL ? [{ i: TPL.i, j: TPL.j + 6, r: 14 }] : []), ...(SC ? [{ ...SC, r: 6 }] : []), ...(DB ? [{ ...DB, r: 10 }] : [])];
   const byRoad = (i: number, j: number, rad: number) => { for (let b2 = -rad; b2 <= rad; b2++) for (let a2 = -rad; a2 <= rad; a2++) if (roadTiles.has((j + b2) * W + i + a2)) return true; return false; };
   const landHold = (i: number, j: number) =>
     vital.some((v) => Math.hypot(i - v.i, j - v.j) <= v.r + (hash2(i, j) < 0.5 ? 0 : 1)) ||
@@ -632,11 +699,21 @@ export function hellZone(floor: number): Zone {
       [4, 4, 2, 1, 28, 'generic', 'butcher'], [-4, 7, 2, 1, 24, 'generic', 'stall'], [7, -2, 1, 2, 24, 'generic', 'stall'], [-9, 2, 1, 2, 24, 'generic', 'stall'], [-4, -3, 3, 3, 130, 'generic', 'idol']],
     clock: [[-1, -9, 2, 2, 58, 'ujusae', undefined, 'left'], [5, -9, 3, 3, 60, 'hbank', undefined, 'left'], [-9, -9, 3, 3, 60, 'atone', undefined, 'left'],
       [4, 4, 2, 1, 28, 'generic', 'butcher'], [-4, 7, 2, 1, 24, 'generic', 'stall'], [7, -2, 1, 2, 24, 'generic', 'stall'], [-9, 2, 1, 2, 24, 'generic', 'stall'], [-4, -3, 3, 3, 170, 'generic', 'idol']],
+    // 60차 3단계 (마을 없음 — 유황새는 위층 길 계단 대기소에 · 속죄의 제단은 아래층 계단 대기소에): 10층 악마 장터와 몰로의 고물상 · 11층 거대한 서고 · 12층 레갈의 깃발 회관 · 13층 검은 옥좌
+    rot: [[4, 4, 2, 1, 28, 'generic', 'butcher'], [-4, 7, 2, 1, 24, 'generic', 'stall'], [7, -2, 1, 2, 24, 'generic', 'stall'], [-9, 2, 1, 2, 24, 'generic', 'stall'], [5, -8, 1, 2, 24, 'generic', 'stall'], [-4, -3, 3, 3, 110, 'generic', 'idol'], [-10, -9, 4, 3, 64, 'generic', 'junkyard']],
+    archive: [[-3, -4, 7, 5, 150, 'generic', 'library']],
+    palace: [[-2, -3, 5, 4, 112, 'generic', 'flaghall']],
+    abyss: [[-2, -2, 4, 4, 210, 'generic', 'idol']],
   };
   let shop: Building | null = null;
   for (const [di, dj, w, d, h, cat, hk, sign] of LAYOUT[T]) {
     const b = BL(di, dj, w, d, h, cat, hk, sign);
     if (cat === 'ujusae') shop = b;
+  }
+  if (NOV) { // 60차 3단계: 유황새는 위층 길 계단 대기소 동쪽에 · 속죄의 제단은 아래층 계단 대기소 서쪽에
+    shop = { i0: SU.i + 2, j0: SU.j - 1, w: 2, d: 2, h: 58, cat: 'ujusae', sign: 'left', color: '#3a2a2a' };
+    buildings.push(shop);
+    buildings.push({ i0: SD.i - 6, j0: SD.j - 1, w: 3, d: 3, h: 64, cat: 'atone', sign: 'right', color: '#3a2a2a' });
   }
   const door = { i: shop!.i0 + 1, j: shop!.j0 + shop!.d };
   // 44차: 마을 밖 건물 — 4층 광산 작업장(칼드렉의 대장간 · 갱도 입구) · 5층 숨은 인형 공방 · 5층 마을 바깥 인형 조형물
@@ -677,6 +754,18 @@ export function hellZone(floor: number): Zone {
   }
   // 44차: 층계 대기소 바닥(돌 광장) · 광산 작업장 마당 · 숨은 공방 앞 · 둘째 마을 바닥
   disc(SU.i, SU.j, 3, 'walk'); disc(SD.i, SD.j, 3, 'walk');
+  if (NOV) { disc(SU.i + 3, SU.j + 1, 2, 'walk'); disc(SD.i - 3, SD.j, 2, 'walk'); }
+  // 60차 3단계 12층 악마 신전: 신전(북쪽) · 앞에 지옥의 주인 석상 · 남쪽으로 사도 석상 열둘이 늘어선 길
+  if (TPL) {
+    for (let j = TPL.j - 1; j <= TPL.j + 17; j++) for (let i = TPL.i - 5; i <= TPL.i + 5; i++) set(i, j, Math.abs(i - TPL.i) <= 1 ? 'walk' : 'lot');
+    buildings.push({ i0: TPL.i - 4, j0: TPL.j - 8, w: 9, d: 7, h: 190, cat: 'generic', color: '#1a1014', hk: 'demontemple' });
+    buildings.push({ i0: TPL.i - 1, j0: TPL.j + 1, w: 3, d: 3, h: 240, cat: 'generic', color: '#1a1014', hk: 'lordstatue' });
+    for (let k = 0; k < 12; k++) { const side = k % 2 ? 1 : -1, row = Math.floor(k / 2); buildings.push({ i0: TPL.i + side * 3 - (side < 0 ? 0 : 0), j0: TPL.j + 6 + row * 2, w: 1, d: 1, h: 96, cat: 'generic', color: '#1a1014', hk: 'apostle', n: k }); }
+  }
+  // 13층: 심연의 끝에 앉은 별을 세는 자의 자리 · 들판의 거대한 용뼈 · 14층으로 내려가는 봉인된 계단
+  if (SC) { disc(SC.i + 1, SC.j, 3, 'soi'); buildings.push({ i0: SC.i - 2, j0: SC.j - 2, w: 2, d: 2, h: 34, cat: 'generic', color: '#0e0c14', hk: 'edgeseat' }); }
+  if (DB) buildings.push({ i0: DB.i - 6, j0: DB.j - 2, w: 12, d: 5, h: 170, cat: 'generic', color: '#0e0c14', hk: 'dragonbones' });
+  if (floor >= OPEN_FLOORS) buildings.push({ i0: D.i + 3, j0: D.j - 1, w: 2, d: 2, h: 120, cat: 'generic', color: '#0e0c14', hk: 'sealstair' });
   if (MINE) { disc(MC.i, MC.j + 2, 4, 'soi'); disc(MC.i - 4, MC.j - 2, 2, 'soi'); }
   if (PS) disc(PS.i + 1, PS.j + 3, 2, 'soi');
   if (OP) for (let j = OP.j - OR; j <= OP.j + OR; j++) for (let i = OP.i - OR; i <= OP.i + OR; i++) set(i, j, Math.abs(i - OP.i) <= 1 || Math.abs(j - OP.j) <= 1 ? 'walk' : 'lot');
@@ -700,6 +789,10 @@ export function hellZone(floor: number): Zone {
     prison: [['cellblock', 8], ['prison', 3], ['bonepile', 2]], // 59차 7층: 돌로 지은 감방 동 · 쇠 감옥
     forest: [['hunthut', 7], ['prison', 2], ['bonepile', 3]], // 60차 8층: 검은 통나무 사냥꾼 오두막 (처마에 가죽 · 뿔)
     clock: [['clockhouse', 10], ['prison', 1], ['bonepile', 1]], // 60차 9층: 멈춘 큰 시계를 단 좁고 높은 돌집
+    rot: [['rothall', 8], ['carcass', 2], ['bonepile', 2]], // 60차 3단계 10층: 곰팡이가 뒤덮은 연회장 정자
+    archive: [['bookstack', 12], ['bonepile', 1]], // 11층: 무너질 듯 쌓인 책 더미 탑
+    palace: [['palaceruin', 9], ['prison', 2], ['bonepile', 1]], // 12층: 기둥만 남은 황궁 회랑
+    abyss: [['abyssshard', 8], ['bonepile', 1]], // 13층: 공중에 뜬 검은 바위 조각
   };
   const sizeOf = (k: HellBuildKind): [number, number, number] => {
     const a = r() < 0.5;
@@ -712,6 +805,10 @@ export function hellZone(floor: number): Zone {
     if (k === 'mirrorhall') return [3 + Math.floor(r() * 2), 3 + Math.floor(r() * 2), 64 + Math.floor(r() * 40)];
     if (k === 'hunthut') return [3 + Math.floor(r() * 2), 3, 44 + Math.floor(r() * 20)];
     if (k === 'clockhouse') return [3, 3, 96 + Math.floor(r() * 60)];
+    if (k === 'rothall') return [3 + Math.floor(r() * 2), 3 + Math.floor(r() * 2), 60 + Math.floor(r() * 30)];
+    if (k === 'bookstack') return [2 + Math.floor(r() * 2), 2 + Math.floor(r() * 2), 90 + Math.floor(r() * 80)];
+    if (k === 'palaceruin') return a ? [4 + Math.floor(r() * 2), 2, 80 + Math.floor(r() * 40)] : [2, 4 + Math.floor(r() * 2), 80 + Math.floor(r() * 40)];
+    if (k === 'abyssshard') return [2 + Math.floor(r() * 2), 2 + Math.floor(r() * 2), 70 + Math.floor(r() * 60)];
     if (k === 'cellblock') return a ? [4 + Math.floor(r() * 2), 2 + Math.floor(r() * 2), 46 + Math.floor(r() * 20)] : [2 + Math.floor(r() * 2), 4 + Math.floor(r() * 2), 46 + Math.floor(r() * 20)];
     if (k === 'bonehouse') return [2 + Math.floor(r() * 2), 2 + Math.floor(r() * 2), 26 + Math.floor(r() * 8)];
     return [2 + Math.floor(r() * 2), 2 + Math.floor(r() * 2), 28 + Math.floor(r() * 6)];
@@ -740,7 +837,7 @@ export function hellZone(floor: number): Zone {
     const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !inV(i + a, j + b));
     if (edge) ring.push([i, j]);
   }
-  for (const [i, j] of ring) {
+  for (const [i, j] of NOV ? [] : ring) {
     if (gates.some((g) => (g.i === C.i ? Math.abs(i - g.i - 0.5) <= 1.5 && Math.abs(j - g.j) <= 3 : Math.abs(j - g.j - 0.5) <= 1.5 && Math.abs(i - g.i) <= 3))) { set(i, j, 'walk'); continue; }
     if (buildings.some((b) => i >= b.i0 && i < b.i0 + b.w && j >= b.j0 && j < b.j0 + b.d)) continue;
     const oi = !inV(i + 1, j) || !inV(i - 1, j), oj = !inV(i, j + 1) || !inV(i, j - 1);
@@ -760,14 +857,14 @@ export function hellZone(floor: number): Zone {
   }
   // 마을 불빛: 1층 광장 모닥불 · 2층 도깨비불 장대 · 3층 붉은 등롱
   const vLight: Prop['kind'] = T === 'ash' ? 'lamp' : 'lantern';
-  props.push({ i: C.i + 2, j: C.j + 1, kind: T === 'ash' ? 'bonfire' : 'lantern' });
-  for (const g of gates) props.push(g.i === C.i ? { i: g.i + 2, j: g.j + (g.j < C.j ? 2 : -2), kind: vLight } : { i: g.i + (g.i < C.i ? 2 : -2), j: g.j + 2, kind: vLight });
+  if (!NOV || T === 'rot') props.push({ i: C.i + 2, j: C.j + 1, kind: T === 'ash' ? 'bonfire' : 'lantern' });
+  for (const g of NOV ? [] : gates) props.push(g.i === C.i ? { i: g.i + 2, j: g.j + (g.j < C.j ? 2 : -2), kind: vLight } : { i: g.i + (g.i < C.i ? 2 : -2), j: g.j + 2, kind: vLight });
   const taken = (i: number, j: number) => buildings.some((b) => i >= b.i0 - 1 && i <= b.i0 + b.w && j >= b.j0 - 1 && j <= b.j0 + b.d) || props.some((p) => Math.abs(p.i - i) + Math.abs(p.j - j) < 2) || vendors.some((v) => v.i === i && v.j === j);
   // 지저분한 시장: 마을 안 곳곳에 쓰레기·궤짝·자루 더미 (깊을수록 더)
   const vin: [number, number][] = [];
   for (let j = C.j - VR; j <= C.j + VR; j++) for (let i = C.i - VR; i <= C.i + VR; i++) if (inV(i, j, 2) && !taken(i, j) && Math.abs(i - door.i) + Math.abs(j - door.j) > 2 && (i - C.i) * (j - C.j) !== 0) vin.push([i, j]);
   const pickV = () => vin.splice(Math.floor(r() * vin.length), 1)[0];
-  for (let k = 0; k < (T === 'ash' ? 7 : T === 'swamp' ? 8 : 9) && vin.length; k++) { const [i, j] = pickV(); if (!taken(i, j)) props.push({ i, j, kind: 'junk' }); }
+  for (let k = 0; k < (T === 'ash' ? 7 : T === 'swamp' ? 8 : NOV && T !== 'rot' ? 0 : 9) && vin.length; k++) { const [i, j] = pickV(); if (!taken(i, j)) props.push({ i, j, kind: 'junk' }); }
   if (T === 'market') for (const [di, dj] of [[3, 3], [-4, 2]]) props.push({ i: C.i + di, j: C.j + dj, kind: 'skulls' }); // 광장의 해골 더미 (촛불)
   // 22차: 좌판 없이 자리 편 장사꾼 · 지옥호텔(바깥 공터에 매트리스만, 지배인 하나) · 서큐버스 (층마다 하나)
   // 마을이 좁은 층(2·3층)도 자리가 나도록: 처음엔 넉넉한 조건, 안 되면 조금씩 느슨하게
@@ -781,7 +878,7 @@ export function hellZone(floor: number): Zone {
       }
     return null;
   };
-  for (const kind of ['butcher', ...STALL_KINDS] as HellVendor[]) {
+  for (const kind of (NOV && T !== 'rot' ? [] : ['butcher', ...STALL_KINDS]) as HellVendor[]) { // 60차 3단계: 장사꾼은 10층(악마 장터)까지
     if (vendors.some((v) => v.kind === kind)) continue;
     const at = freeSpot(3, VR - 3);
     if (at) vendors.push({ i: at[0], j: at[1], kind });
@@ -802,10 +899,16 @@ export function hellZone(floor: number): Zone {
     for (let j = TP.j - 3; j < TP.j; j++) for (let i = TP.i - 1; i < TP.i + 2; i++) set(i, j, 'block');
     vendors.push({ i: TP.i, j: TP.j + 1, kind: 'tempo' });
   }
+  // 60차 3단계: 10층 몰로(고물상 앞) · 11층 무명의 기록관(서고 문 앞) · 12층 레갈(깃발 회관 앞) · 13층 별을 세는 자(심연의 끝)
+  { const jy = buildings.find((b) => b.hk === 'junkyard'); if (jy) vendors.push({ i: jy.i0 + 2, j: jy.j0 + jy.d, kind: 'mollo' }); }
+  { const lb = buildings.find((b) => b.hk === 'library'); if (lb) vendors.push({ i: lb.i0 + Math.floor(lb.w / 2), j: lb.j0 + lb.d + 1, kind: 'nameless' }); }
+  { const fh = buildings.find((b) => b.hk === 'flaghall'); if (fh) vendors.push({ i: fh.i0 + Math.floor(fh.w / 2), j: fh.j0 + fh.d + 1, kind: 'regal' }); }
+  if (SC) vendors.push({ i: SC.i + 1, j: SC.j + 1, kind: 'starcounter' });
   const pshop = buildings.find((b) => b.hk === 'puppetshop');
   if (pshop) vendors.push({ i: pshop.i0 + 1, j: pshop.j0 + pshop.d, kind: 'puppeteer' });
   const smithy = buildings.find((b) => b.hk === 'smithy');
-  if (smithy) { vendors.push({ i: smithy.i0 + 1, j: smithy.j0 + smithy.d, kind: 'smith' }); props.push({ i: smithy.i0 + smithy.w, j: smithy.j0 + smithy.d, kind: 'anvil' }); }
+  if (NOV && T !== 'rot') { /* 60차 3단계: 11~13층엔 대장장이도 없다 */ }
+  else if (smithy) { vendors.push({ i: smithy.i0 + 1, j: smithy.j0 + smithy.d, kind: 'smith' }); props.push({ i: smithy.i0 + smithy.w, j: smithy.j0 + smithy.d, kind: 'anvil' }); }
   else {
     // 33차: 대장장이 등 뒤(한 칸 뒤 대각)에 대장간 — 벽돌 화덕·풀무·연장 걸이·담금질 통 (자리가 없으면 모루만)
     const at = freeSpot(3, VR - 2, (i, j) => inV(i + 1, j, 1) && !taken(i + 1, j) && inV(i - 1, j - 1, 1) && !taken(i - 1, j - 1)) ?? freeSpot(3, VR - 2, (i, j) => inV(i + 1, j, 1) && !taken(i + 1, j));
@@ -818,7 +921,7 @@ export function hellZone(floor: number): Zone {
   // 지옥호텔: 매트리스 셋이 한 줄 (사이를 한 칸씩 띄워 밟고 지나갈 수 있다)
   // 좁으면 두 장, 그래도 안 되면 세로로
   let hotel: { at: [number, number]; cells: [number, number][] } | null = null;
-  for (const cells of [[[0, 0], [2, 0], [4, 0]], [[0, 0], [0, 2], [0, 4]], [[0, 0], [2, 0]], [[0, 0], [0, 2]]] as [number, number][][]) {
+  for (const cells of (NOV ? [] : [[[0, 0], [2, 0], [4, 0]], [[0, 0], [0, 2], [0, 4]], [[0, 0], [2, 0]], [[0, 0], [0, 2]]]) as [number, number][][]) {
     const at = freeSpot(3, VR - 1, (i, j) => cells.every(([a, b]) => inV(i + a, j + b, 1) && !taken(i + a, j + b)) && !taken(i - 1, j + 1));
     if (at) { hotel = { at, cells }; break; }
   }
@@ -827,7 +930,7 @@ export function hellZone(floor: number): Zone {
     vendors.push({ i: hotel.at[0] - 1, j: hotel.at[1] + 1, kind: 'hotel' });
   }
   // 46차: 서큐버스는 좌판 없이 작은 천막 앞에 선다 (천막은 한 칸 뒤 대각)
-  const sucAt = freeSpot(3, VR - 3, (i, j) => inV(i - 1, j - 1, 1) && !taken(i - 1, j - 1) && !taken(i - 1, j) && !taken(i, j - 1)) ?? freeSpot(3, VR - 3);
+  const sucAt = NOV ? null : freeSpot(3, VR - 3, (i, j) => inV(i - 1, j - 1, 1) && !taken(i - 1, j - 1) && !taken(i - 1, j) && !taken(i, j - 1)) ?? freeSpot(3, VR - 3);
   if (sucAt) {
     vendors.push({ i: sucAt[0], j: sucAt[1], kind: 'succubus' });
     if (inV(sucAt[0] - 1, sucAt[1] - 1, 1) && !taken(sucAt[0] - 1, sucAt[1] - 1)) props.push({ i: sucAt[0] - 1, j: sucAt[1] - 1, kind: 'tent' });
@@ -845,7 +948,7 @@ export function hellZone(floor: number): Zone {
       souls.push({ i, j, pose: 'sit', d: Math.abs(ai) > Math.abs(aj) ? (ai > 0 ? 0 : 3) : aj > 0 ? 1 : 2, pray: true });
     }
   }
-  const nSoul = souls.length + (T === 'ash' ? 10 : T === 'swamp' ? 12 : 9);
+  const nSoul = souls.length + (T === 'ash' ? 10 : T === 'swamp' ? 12 : NOV ? 0 : 9);
   for (let k = 0, t = 0; souls.length < nSoul && t < 400; t++) {
     const near = k++ % 3 === 0;
     const a = r() * Math.PI * 2, rr = near ? 2.2 + r() * 1.5 : 3 + r() * (VR - 4);
@@ -879,7 +982,7 @@ export function hellZone(floor: number): Zone {
     }
   };
   // 지옥의 나무: 1층 숯 나무·뼈나무 · 2층 부푼 썩은 나무·손 덤불 · 3층 가시 나무·피 묻은 뼈나무
-  scatterO('htree', Math.round((T === 'swamp' ? 70 : T === 'ash' ? 56 : T === 'forest' ? 260 : T === 'clock' ? 30 : 58) * A), (k) => (k % 10 < (T === 'swamp' ? 6 : 7) ? 0 : 1), T === 'forest' ? 2 : 3); // 60차 8층: 빽빽한 검은 숲
+  scatterO('htree', Math.round((T === 'swamp' ? 70 : T === 'ash' ? 56 : T === 'forest' ? 260 : T === 'clock' ? 30 : T === 'archive' ? 24 : T === 'abyss' ? 26 : T === 'palace' ? 34 : 58) * A), (k) => (k % 10 < (T === 'swamp' ? 6 : 7) ? 0 : 1), T === 'forest' ? 2 : 3); // 60차 8층: 빽빽한 검은 숲
   scatter('tree', Math.round((T === 'swamp' ? 60 : T === 'ash' ? 26 : 6) * A)); // 잎 없는 검은 나무 (예전 것)
   scatterO('rock', Math.round((T === 'ash' ? 60 : T === 'swamp' ? 36 : 46) * A), () => 0, 3);
   scatterO('crack', Math.round((T === 'ash' ? 60 : T === 'market' ? 56 : 40) * A), () => 0, 4);
@@ -1020,7 +1123,7 @@ export function hellZone(floor: number): Zone {
   // 44차 구역 표 (칸마다): 0 들판 · 1 깊은 들판 · 2 층주의 터 · 3 광산
   const region = new Uint8Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) region[j * W + i] = j <= LJ + 1 ? 2 : i >= DI && j < DJ ? 1 : MINE && i <= MI && j < MJ ? 3 : 0;
-  const villages = [{ i: C.i, j: C.j, r: VR }, ...(OP ? [{ i: OP.i, j: OP.j, r: OR }] : [])];
+  const villages = NOV ? [{ i: SU.i, j: SU.j, r: 4 }, { i: SD.i, j: SD.j, r: 4 }] : [{ i: C.i, j: C.j, r: VR }, ...(OP ? [{ i: OP.i, j: OP.j, r: OR }] : [])]; // 60차 3단계: 쓰러지면 가까운 계단 대기소에서
   const safes: { i: number; j: number; r: number; kind: 'stairUp' | 'stairDown' | 'mine' }[] = [{ ...SU, r: 4, kind: 'stairUp' }, { ...SD, r: 4, kind: 'stairDown' }, ...(MINE ? [{ ...MC, r: 5, kind: 'mine' as const }] : [])];
   // 50차 위험한 길: 화염길 · 용암길(식은 껍질 사이로 달아오른 금) · 가시밭길 — 들판을 구불구불 가로지른다. 걸을 수 있지만 걸을수록 다친다
   const hazard = new Uint8Array(W * H);
@@ -1050,7 +1153,7 @@ export function hellZone(floor: number): Zone {
   let dark: Uint8Array | undefined;
   if (floor >= 8) {
     dark = new Uint8Array(W * H);
-    const far = (i: number, j: number) => Math.hypot(i - C.i, j - C.j) > VR + 12 && (villages ?? []).every((v) => Math.hypot(i - v.i, j - v.j) > v.r + 8) && (safes ?? []).every((q) => Math.hypot(i - q.i, j - q.j) > q.r + 6) && [SU, SD, U, D, B, ...(KN ? [KN] : []), ...(TP ? [TP] : [])].every((q) => Math.hypot(i - q.i, j - q.j) > 9);
+    const far = (i: number, j: number) => Math.hypot(i - C.i, j - C.j) > VR + 12 && (villages ?? []).every((v) => Math.hypot(i - v.i, j - v.j) > v.r + 8) && (safes ?? []).every((q) => Math.hypot(i - q.i, j - q.j) > q.r + 6) && [SU, SD, U, D, B, ...(KN ? [KN] : []), ...(TP ? [TP] : []), ...(TPL ? [TPL] : []), ...(SC ? [SC] : []), ...(DB ? [DB] : [])].every((q) => Math.hypot(i - q.i, j - q.j) > (q === TPL ? 14 : 9)); // 60차 3단계: 신전 · 심연 끝 · 용뼈는 어둠에 묻지 않는다
     const n = Math.round(10 * A / 2.9);
     for (let k = 0, t = 0; k < n && t < n * 60; t++) {
       const ci = 8 + Math.floor(r() * (W - 16)), cj = Math.max(LJ + 4, 8) + Math.floor(r() * (H - Math.max(LJ + 4, 8) - 8));
@@ -1066,7 +1169,7 @@ export function hellZone(floor: number): Zone {
   }
   const z = finalize({
     id: `hell-${floor}`, W, H, tiles, buildings, props, lanes: [], door, spawn: door,
-    hell: { floor, rest: { i: C.i, j: C.j, r: VR }, up: U, down: D, boss: B, talus: TL ?? undefined, spawns, exit, shape, souls, vendors, posts, region, villages, safes, hazard, ...(pgates.length ? { gates: pgates } : {}), ...(giant ? { giant } : {}), ...(dark ? { dark } : {}) },
+    hell: { floor, rest: NOV ? { i: SU.i, j: SU.j, r: 4 } : { i: C.i, j: C.j, r: VR }, up: U, down: D, boss: B, talus: TL ?? undefined, spawns, exit, shape, souls, vendors, posts, region, villages, safes, hazard, ...(pgates.length ? { gates: pgates } : {}), ...(giant ? { giant } : {}), ...(dark ? { dark } : {}) },
   });
   // 50차 물에 들어가기: 뭍에서 몇 칸째인지 (물가 1칸은 다치며 건너고, 그 너머는 죽음 — 지옥인들이 가까운 마을로 가려고 일부러 뛰어든다)
   {

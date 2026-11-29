@@ -2,6 +2,7 @@
 // 1층 재의 문턱 — 화산재: 지붕·처마·창턱 위에 쌓인 잿빛 재, 벽을 뒤덮은 재 가루, 밑동의 재 더미, 그을음으로 바랜 색
 // 2층 굶주림의 늪 — 녹색 이끼와 진흙: 무릎까지 찬 진흙 띠와 튄 자국, 밑동과 그늘진 틈의 이끼 덩어리, 위에서 흘러내린 물때
 // 3층 피의 시장 — 핏빛과 홍등: 붉게 물든 벽, 처마에서 흘러내린 핏자국과 튄 피, 처마 끝에 매단 붉은 종이 등롱
+// 10층 부패의 궁정 — 곰팡이 꽃과 진물 · 11층 무명의 서고 — 종이빛과 쪽지 · 12층 왕관 없는 황궁 — 대리석과 벗겨진 금칠 · 13층 심연 — 보랏빛 결과 별 부스러기
 // 그림은 건드리지 않고 새 캔버스에 (같은 그림을 여러 번 칠하지 않게)
 
 function rng(seed: number) {
@@ -93,6 +94,35 @@ export function weatherHell(src: HTMLCanvasElement, floor: number, seed: number,
       if (upOpen <= 1) mix(o, [168, 166, 160], upOpen === 0 ? 0.45 : 0.25);
       const n = blobNoise(x, y, 9, seed + 41);
       if (n > 0.74) mix(o, [70, 110, 100], Math.min(0.45, (n - 0.74) * 2.2));
+    } else if (floor === 10) {
+      // 60차 3단계 부패의 궁정: 누렇게 썩은 빛 · 덩어리로 번진 곰팡이 꽃 · 밑동의 검은 진물
+      mix(o, [lum * 0.96 + 6, lum * 0.94 + 6, lum * 0.66], 0.42);
+      const n = blobNoise(x, y, 6, seed + 43);
+      if (n > 0.62) mix(o, n > 0.78 ? [122, 138, 50] : [70, 86, 30], Math.min(0.7, (n - 0.62) * 2.6));
+      if (n > 0.8 && hash(x, y, seed + 7) < 0.25) mix(o, [216, 208, 112], 0.7);
+      if (toBase < 6) mix(o, [26, 22, 10], 0.6 - toBase * 0.08);
+    } else if (floor === 11) {
+      // 60차 3단계 무명의 서고: 바랜 종이빛 · 벽에 붙은 쪽지들(작은 네모 덩이) · 먹물 얼룩
+      mix(o, [lum * 1.0 + 8, lum * 0.97 + 6, lum * 0.88], 0.38);
+      if (upOpen <= 1) mix(o, [200, 190, 166], upOpen === 0 ? 0.4 : 0.2);
+      const cx = Math.floor(x / 6), cy = Math.floor(y / 8);
+      if (hash(cx, cy, seed + 47) < 0.035 && x % 6 && y % 8) mix(o, [230, 222, 200], 0.75);
+      const n = blobNoise(x, y, 8, seed + 49);
+      if (n > 0.76) mix(o, [24, 22, 36], Math.min(0.6, (n - 0.76) * 2.6));
+    } else if (floor === 12) {
+      // 60차 3단계 왕관 없는 황궁: 빛바랜 대리석빛 · 위가 트인 면에 벗겨진 금칠 · 밑동의 검붉은 그을음
+      mix(o, [lum * 1.02 + 10, lum + 8, lum * 0.96 + 4], 0.4);
+      if (upOpen === 0) mix(o, [200, 160, 64], 0.55);
+      const n = blobNoise(x, y, 9, seed + 53);
+      if (n > 0.72) mix(o, [92, 84, 74], Math.min(0.4, (n - 0.72) * 2));
+      if (toBase < 5) mix(o, [42, 14, 18], 0.5 - toBase * 0.08);
+    } else if (floor === 13) {
+      // 60차 3단계 심연의 옥좌: 빛을 먹은 듯 어둡고 푸르스름 · 덩어리로 보랏빛 결 · 드문드문 별 부스러기
+      mix(o, [lum * 0.5, lum * 0.46, lum * 0.66], 0.6);
+      const n = blobNoise(x, y, 7, seed + 59);
+      if (n > 0.74) mix(o, [90, 50, 200], Math.min(0.5, (n - 0.74) * 2.4));
+      if (hash(x, y, seed + 61) < 0.004) mix(o, [220, 224, 255], 0.9);
+      if (toBase < 6) mix(o, [6, 4, 12], 0.6 - toBase * 0.08);
     } else {
       // 핏빛: 벽 전체를 붉게 물들인다
       mix(o, [Math.min(255, D[o] * 1.05 + 12), D[o + 1] * 0.72, D[o + 2] * 0.68], 0.5);
@@ -110,7 +140,7 @@ export function weatherHell(src: HTMLCanvasElement, floor: number, seed: number,
       if (top[x] < 0) continue;
       let y = top[x] + 2 + Math.floor(r() * Math.max(1, (bot[x] - top[x]) * 0.5));
       const len = 5 + Math.floor(r() * (floor === 3 ? 22 : 16));
-      const col: [number, number, number] = floor === 3 ? [120 + Math.floor(r() * 30), 8, 6] : floor === 5 ? [28, 24, 34] : floor === 6 ? [228, 236, 248] : floor === 7 ? [92, 52, 28] : floor === 8 ? [18, 26, 12] : floor === 9 ? [62, 96, 88] : [30, 44, 26]; // 43차: 5층은 먹물 자국
+      const col: [number, number, number] = floor === 3 ? [120 + Math.floor(r() * 30), 8, 6] : floor === 5 ? [28, 24, 34] : floor === 6 ? [228, 236, 248] : floor === 7 ? [92, 52, 28] : floor === 8 ? [18, 26, 12] : floor === 9 ? [62, 96, 88] : floor === 10 ? [150, 130, 50] : floor === 11 ? [20, 18, 34] : floor === 12 ? [180, 140, 56] : floor === 13 ? [110, 70, 230] : [30, 44, 26]; // 43차: 5층은 먹물 자국
       for (let s = 0; s < len && y < bot[x] - 1; s++, y++) {
         if (!A(x, y)) break;
         const o = (y * W + x) * 4;

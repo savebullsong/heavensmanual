@@ -2,6 +2,8 @@
 // 1층(재의 문턱): 그을음과 재 더미, 그을린 차양 끝, 문 옆 쇠사슬 등불 — 아직은 멀쩡한 편
 // 2층(굶주림의 늪): 무릎까지 찬 진흙 자국과 흘러내린 물때, 이끼, 판자로 막은 위층 창, 지붕 구멍, 기댄 갈대 다발
 // 3층(피의 시장): 금 간 회벽, 붉은 봉랍 낙인, 판자를 엇대어 막은 진열창, 처마와 차양에 매단 붉은 종이 등롱, 핏자국
+// 10층(부패의 궁정): 곰팡이 꽃 · 썩은 금박 · 얼룩진 식탁보 · 잡동사니 자루 · 파리 떼 / 11층(무명의 서고): 이름 칸이 빈 벽보 · 먹물 · 책 더미 · 깃펜
+// 12층(왕관 없는 황궁): 벗겨진 금칠 · 망한 나라의 깃발 · 비스듬한 왕관 간판 · 바랜 융단 / 13층(심연의 옥좌): 보랏빛 금 · 떠오른 돌조각 · 별빛 · 보랏빛 등롱
 import { TW, TH } from './gfx.ts';
 import type { Building } from './zone.ts';
 import { drawCosmicBird, COSMIC_TOP } from './ujusae.ts';
@@ -87,6 +89,30 @@ export function drawYuhwang(b: Building, floor: number): { canvas: HTMLCanvasEle
     qL(i0, i1, 0, 18, '#06090c', 0.6); qR(j0, j1, 0, 18, '#04070a', 0.6);
     qL(i0, i1, 17, 19, '#c8c8c0', 0.5); qR(j0, j1, 17, 19, '#a8a8a0', 0.5);
     for (let k = 0; k < 14; k++) { const onL = k % 2 === 0, t = r(), len = 10 + r() * 30, z0 = TOP - 4 - r() * 30; const [x0, y0] = onL ? P(i0 + 0.05 + t * (w - 0.1), j1, z0) : P(i1, j0 + 0.05 + t * (d - 0.1), z0); dot(x0, y0, 1, len, '#6a3a1e', 0.55); }
+  } else if (floor === 10) {
+    // 60차 3단계 10층 부패의 궁정: 금박이 썩어 내린 누런 얼룩 · 벽을 타고 번진 곰팡이 꽃 · 밑동에 고인 검은 진물
+    qL(i0, i1, 0, TOP, '#5a5a1a', 0.26); qR(j0, j1, 0, TOP, '#4a4a14', 0.26);
+    qL(i0, i1, 0, 9, '#1a1408', 0.62); qR(j0, j1, 0, 9, '#140e06', 0.62);
+    for (let k = 0; k < 26; k++) { const onL = r() < 0.55, t = r(), z = 6 + r() * (TOP - 14); const [x0, y0] = onL ? P(i0 + t * w, j1, z) : P(i1, j0 + t * d, z); const rr = 1.5 + r() * 3.5; g.globalAlpha = 0.7; g.fillStyle = r() < 0.6 ? '#6a8a2a' : '#a8a03a'; g.beginPath(); g.ellipse(x0, y0, rr, rr * 0.8, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#d8d070'; g.fillRect(Math.round(x0), Math.round(y0 - rr * 0.4), 1, 1); g.globalAlpha = 1; }
+    for (let k = 0; k < 12; k++) { const onL = k % 2 === 0, t = r(), len = 6 + r() * 20, z0 = TOP - 6 - r() * 30; const [x0, y0] = onL ? P(i0 + 0.05 + t * (w - 0.1), j1, z0) : P(i1, j0 + 0.05 + t * (d - 0.1), z0); dot(x0, y0, 1, len, '#c8a83a', 0.4); }
+  } else if (floor === 11) {
+    // 60차 3단계 11층 무명의 서고: 벽을 덮은 벽보와 쪽지(이름 칸이 비었다) · 흘러내린 먹물 · 누렇게 바랜 종이빛
+    qL(i0, i1, 0, TOP, '#d8ccb0', 0.2); qR(j0, j1, 0, TOP, '#b8ac90', 0.2);
+    for (let k = 0; k < 16; k++) { const onL = k % 2 === 0, t = 0.04 + r() * 0.8, z = 6 + r() * (TOP - 24), ww = 0.12 + r() * 0.14, hh = 7 + r() * 9; const col = r() < 0.5 ? '#e8e0cc' : '#d0c4a4'; if (onL) { qL(i0 + t * w, i0 + t * w + ww, z, z + hh, col, 0.88); qL(i0 + t * w + 0.02, i0 + t * w + ww - 0.02, z + hh - 3, z + hh - 2, '#3a3428', 0.6); } else { qR(j0 + t * d, j0 + t * d + ww, z, z + hh, col, 0.84); qR(j0 + t * d + 0.02, j0 + t * d + ww - 0.02, z + hh - 3, z + hh - 2, '#3a3428', 0.6); } }
+    for (let k = 0; k < 10; k++) { const onL = k % 2 === 0, t = r(), len = 10 + r() * 26, z0 = TOP - 4 - r() * 20; const [x0, y0] = onL ? P(i0 + 0.05 + t * (w - 0.1), j1, z0) : P(i1, j0 + 0.05 + t * (d - 0.1), z0); dot(x0, y0, 1, len, '#141220', 0.6); dot(x0, y0 + len, 2, 2, '#141220', 0.6); }
+  } else if (floor === 12) {
+    // 60차 3단계 12층 왕관 없는 황궁: 벗겨진 금칠 띠 · 갈라진 대리석 결 · 처마 밑 검붉은 그을음
+    qL(i0, i1, 0, TOP, '#d8d0c0', 0.22); qR(j0, j1, 0, TOP, '#b8b0a0', 0.22);
+    qL(i0, i1, TOP - 10, TOP - 6, '#c8a040', 0.75); qR(j0, j1, TOP - 10, TOP - 6, '#a88830', 0.75);
+    qL(i0, i1, 0, 5, '#c8a040', 0.6); qR(j0, j1, 0, 5, '#a88830', 0.6);
+    for (let k = 0; k < 8; k++) { const onL = k < 4, t = 0.08 + r() * 0.84, z = 10 + r() * (TOP - 26); let p: Pt = onL ? P(i0 + t * w, j1, z) : P(i1, j0 + t * d, z); for (let s2 = 0; s2 < 7; s2++) { const q: Pt = [p[0] + (r() - 0.5) * 7, p[1] + 1 + r() * 4]; line(p, q, '#6a6258', 1, 0.7); p = q; } }
+    for (let k = 0; k < 14; k++) { const onL = r() < 0.5, t = r(), z = TOP - 10 + r() * 3; const [x0, y0] = onL ? P(i0 + t * w, j1, z) : P(i1, j0 + t * d, z); dot(x0, y0, 2, 1, '#5a3a14', 0.8); }
+    for (let k = 0; k < 6; k++) qL(i0 + 0.1 + k * 0.03, i1 - 0.1 - k * 0.03, TOP - 20 + k * 2, TOP - 18 + k * 2, '#2a0a0a', 0.12);
+  } else if (floor === 13) {
+    // 60차 3단계 13층 심연의 옥좌: 빛을 먹은 듯 검게 꺼진 벽 · 보랏빛이 새는 금 · 벽에 박힌 작은 별 부스러기
+    qL(i0, i1, 0, TOP, '#0a0814', 0.5); qR(j0, j1, 0, TOP, '#06040e', 0.55);
+    for (let k = 0; k < 9; k++) { const onL = k < 5, t = 0.08 + r() * 0.84, z = 6 + r() * (TOP - 20); let p: Pt = onL ? P(i0 + t * w, j1, z) : P(i1, j0 + t * d, z); for (let s2 = 0; s2 < 8; s2++) { const q: Pt = [p[0] + (r() - 0.5) * 6, p[1] + 2 + r() * 4]; line(p, q, s2 % 3 === 0 ? '#c8a8ff' : '#7a4aff', 1, 0.9); p = q; } }
+    for (let k = 0; k < 22; k++) { const onL = r() < 0.5, t = r(), z = 4 + r() * (TOP - 8); const [x0, y0] = onL ? P(i0 + t * w, j1, z) : P(i1, j0 + t * d, z); dot(x0, y0, 1, 1, r() < 0.3 ? '#ffffff' : '#b8c0ff', 0.85); }
   } else if (floor >= 4) {
     // 29차 4층 비명의 용광로: 쇳가루 그을음 띠 + 벽 틈으로 새는 쇳물빛 실금
     qL(i0, i1, 0, 12, '#1a1210', 0.7); qR(j0, j1, 0, 12, '#140e0c', 0.7);
@@ -116,12 +142,12 @@ export function drawYuhwang(b: Building, floor: number): { canvas: HTMLCanvasEle
     }
   }
   // 층이 깊을수록 전체가 어둡고 칙칙하다
-  g.fillStyle = floor === 1 ? 'rgba(30,20,16,0.12)' : floor === 2 ? 'rgba(20,26,10,0.22)' : floor === 5 ? 'rgba(24,20,30,0.14)' : floor === 6 ? 'rgba(30,36,50,0.12)' : floor === 7 ? 'rgba(6,10,14,0.3)' : floor === 8 ? 'rgba(6,12,4,0.34)' : floor === 9 ? 'rgba(30,30,34,0.16)' : floor >= 4 ? 'rgba(34,14,6,0.3)' : 'rgba(40,8,6,0.28)';
+  g.fillStyle = floor === 1 ? 'rgba(30,20,16,0.12)' : floor === 2 ? 'rgba(20,26,10,0.22)' : floor === 5 ? 'rgba(24,20,30,0.14)' : floor === 6 ? 'rgba(30,36,50,0.12)' : floor === 7 ? 'rgba(6,10,14,0.3)' : floor === 8 ? 'rgba(6,12,4,0.34)' : floor === 9 ? 'rgba(30,30,34,0.16)' : floor === 10 ? 'rgba(20,20,4,0.3)' : floor === 11 ? 'rgba(30,26,18,0.14)' : floor === 12 ? 'rgba(24,10,14,0.2)' : floor === 13 ? 'rgba(6,4,14,0.42)' : floor >= 4 ? 'rgba(34,14,6,0.3)' : 'rgba(40,8,6,0.28)';
   g.fillRect(0, 0, W, H);
   g.restore();
   // 빛바랜 색: 층이 깊을수록 색이 빠지고 그 층의 빛(재·늪·피)으로 물든다
   {
-    const [sat, tr, tg, tb, dim] = floor === 1 ? [0.5, 1.05, 0.95, 0.88, 0.86] : floor === 2 ? [0.35, 0.92, 1.0, 0.72, 0.74] : floor === 5 ? [0.25, 1.02, 1.0, 1.02, 0.95] : floor === 6 ? [0.3, 0.95, 1.0, 1.08, 0.92] : floor === 7 ? [0.25, 0.9, 0.98, 1.0, 0.7] : floor === 8 ? [0.3, 0.9, 1.0, 0.78, 0.66] : floor === 9 ? [0.16, 1.0, 1.0, 1.03, 0.88] : floor >= 4 ? [0.3, 1.1, 0.86, 0.72, 0.68] : [0.4, 1.12, 0.78, 0.7, 0.72];
+    const [sat, tr, tg, tb, dim] = floor === 1 ? [0.5, 1.05, 0.95, 0.88, 0.86] : floor === 2 ? [0.35, 0.92, 1.0, 0.72, 0.74] : floor === 5 ? [0.25, 1.02, 1.0, 1.02, 0.95] : floor === 6 ? [0.3, 0.95, 1.0, 1.08, 0.92] : floor === 7 ? [0.25, 0.9, 0.98, 1.0, 0.7] : floor === 8 ? [0.3, 0.9, 1.0, 0.78, 0.66] : floor === 9 ? [0.16, 1.0, 1.0, 1.03, 0.88] : floor === 10 ? [0.3, 1.0, 1.02, 0.7, 0.7] : floor === 11 ? [0.2, 1.04, 1.0, 0.9, 0.9] : floor === 12 ? [0.32, 1.06, 0.94, 0.92, 0.8] : floor === 13 ? [0.22, 0.9, 0.86, 1.14, 0.56] : floor >= 4 ? [0.3, 1.1, 0.86, 0.72, 0.68] : [0.4, 1.12, 0.78, 0.7, 0.72];
     const im = g.getImageData(0, 0, W, H), D = im.data;
     for (let k = 0; k < D.length; k += 4) {
       if (!D[k + 3]) continue;
@@ -206,6 +232,30 @@ export function drawYuhwang(b: Building, floor: number): { canvas: HTMLCanvasEle
     for (const x of [i0 + 0.22, i0 + 0.38, i0 + 0.54, i0 + 0.7]) { const [a0, b0] = P(x, j1 + 0.04, 14), [a1, b1] = P(x, j1 + 0.04, 44); line([a0, b0], [a1, b1], '#2a2e32', 2, 1); }
     { const [kx, ky] = P(i0 + w / 2 + 0.3, j1 + 0.06, 18); dot(kx - 3, ky - 3, 6, 6, '#7a6a3a'); dot(kx - 2, ky - 6, 4, 3, '#4a4e54'); dot(kx, ky - 1, 1, 2, '#141210'); }
     g.globalAlpha = 0.5; g.fillStyle = '#0a1014'; { const [x0, y0] = P(i0 + 1.2, j1 + 0.4, 0); g.beginPath(); g.ellipse(x0, y0, 16, 5, 0, 0, Math.PI * 2); g.fill(); } g.globalAlpha = 1;
+  } else if (floor === 10) {
+    // 60차 3단계 10층: 처마에 걸친 얼룩진 연회 식탁보 · 문 옆에 터질 듯한 잡동사니 자루 · 위에서 맴도는 파리 떼 · 녹아 흘러내린 초
+    { const pts: Pt[] = []; for (let k = 0; k <= 10; k++) pts.push(P(i0 + 0.05 + k * 0.19, j1 + 0.16, TOP - 4)); for (let k = 10; k >= 0; k--) { const [x, y] = P(i0 + 0.05 + k * 0.19, j1 + 0.16, TOP - 4); pts.push([x, y + 7 + (k % 2) * 4]); } poly(pts, '#c8b890', 0.92); for (let k = 0; k < 7; k++) { const [x0, y0] = P(i0 + 0.2 + k * 0.25, j1 + 0.16, TOP - 8); dot(x0, y0, 3, 2, r() < 0.5 ? '#6a2a1a' : '#5a6a2a', 0.8); } }
+    { const [sx, sy] = P(i1 + 0.32, j1 + 0.3, 0); g.fillStyle = '#5a4a2a'; g.beginPath(); g.ellipse(sx, sy - 9, 9, 10, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#7a6a3a'; g.beginPath(); g.ellipse(sx - 2, sy - 12, 5, 5, 0, 0, Math.PI * 2); g.fill(); dot(sx - 2, sy - 20, 4, 3, '#3a2e1a'); line([sx + 3, sy - 14], [sx + 9, sy - 20], '#8a8a90', 1.5); dot(sx + 8, sy - 22, 3, 3, '#8a8a90'); }
+    for (let k = 0; k < 14; k++) { const [x0, y0] = P(i0 + 0.3 + r() * 1.4, j1 + 0.3 + r() * 0.3, 20 + r() * 26); dot(x0, y0, 1, 1, '#0a0806'); }
+    { const [cx, cy] = P(i0 + w / 2 + 0.72, j1 + 0.12, 40); dot(cx - 1, cy - 6, 3, 9, '#e8dcb0'); dot(cx - 2, cy + 2, 5, 2, '#d8cca0'); dot(cx, cy - 9, 1, 3, '#ffb04a'); dot(cx, cy - 10, 1, 1, '#fff0a0'); dot(cx + 1, cy - 2, 1, 5, '#e8dcb0'); }
+  } else if (floor === 11) {
+    // 60차 3단계 11층: 문 옆에 쌓인 책 더미 · 처마에서 나부끼는 종이 쪽지 · 간판 대신 꽂힌 큰 깃펜
+    { const [bx, by] = P(i0 + 0.3, j1 + 0.3, 0); for (let k = 0; k < 6; k++) { const col = ['#5a2a1a', '#2a3a5a', '#4a4a2a', '#6a1a2a', '#2a2a2a', '#5a4a2a'][k]; dot(bx - 7 + (k % 2), by - 3 - k * 3, 14 - (k % 3), 3, col); dot(bx - 6 + (k % 2), by - 3 - k * 3, 12 - (k % 3), 1, '#e8e0cc', 0.6); } }
+    for (let k = 0; k < 9; k++) { const [x0, y0] = P(i0 + 0.1 + k * 0.22, j1 + 0.14, TOP - 4); const hh = 4 + Math.floor(r() * 6); dot(x0, y0, 1, 2, '#3a3428'); poly([[x0 - 2, y0 + 2], [x0 + 3, y0 + 2], [x0 + 3 + (k % 2), y0 + 2 + hh], [x0 - 2 + (k % 2), y0 + 2 + hh]], '#efe8d6', 0.95); }
+    { const [qx, qy] = P(i0 + w / 2 + 0.72, j1 + 0.08, 52); line([qx, qy + 8], [qx + 8, qy - 16], '#e8e0cc', 3); line([qx + 2, qy + 2], [qx + 10, qy - 14], '#c8c0ac', 1); dot(qx - 1, qy + 7, 2, 3, '#141220'); }
+  } else if (floor === 12) {
+    // 60차 3단계 12층: 처마에서 늘어진 찢긴 깃발 셋(망한 나라들) · 문 위에 비스듬히 걸린 금 왕관 간판 · 문 앞 바랜 붉은 융단
+    const flag = (x: number, col: string, k: number) => { const [fx, fy] = P(x, j1 + 0.1, TOP - 4); poly([[fx - 3, fy], [fx + 4, fy], [fx + 4, fy + 14 + k], [fx + 1, fy + 10 + k], [fx - 3, fy + 15 + k]], col); dot(fx - 1, fy + 3, 3, 3, '#c8a040'); line([fx - 4, fy], [fx + 5, fy], '#5a4a2a', 1.5); };
+    flag(i0 + 0.3, '#4a2a6a', 2); flag(i0 + 1.0, '#8a1a1a', 0); flag(i0 + 1.7, '#1e2a5a', 4);
+    { const [cx, cy] = P(i0 + w / 2, j1 + 0.06, G + 6); g.save(); g.translate(cx, cy); g.rotate(-0.22); g.fillStyle = '#c8a040'; g.beginPath(); g.moveTo(-8, 4); g.lineTo(-8, -3); g.lineTo(-4, 1); g.lineTo(0, -6); g.lineTo(4, 1); g.lineTo(8, -3); g.lineTo(8, 4); g.closePath(); g.fill(); g.fillStyle = '#f2d27a'; g.fillRect(-8, 3, 16, 2); g.fillStyle = '#a82030'; g.fillRect(-1, 0, 2, 2); g.restore(); }
+    g.globalAlpha = 0.85; poly([P(i0 + w / 2 - 0.25, j1 + 0.02, 0), P(i0 + w / 2 + 0.25, j1 + 0.02, 0), P(i0 + w / 2 + 0.3, j1 + 0.9, 0), P(i0 + w / 2 - 0.2, j1 + 0.9, 0)], '#6a1a22'); g.globalAlpha = 1;
+    { const [x0, y0] = P(i0 + w / 2 - 0.2, j1 + 0.5, 0); dot(x0, y0, 8, 1, '#c8a040', 0.7); }
+  } else if (floor === 13) {
+    // 60차 3단계 13층: 지붕 모서리가 부서져 떠오른 돌조각들 · 그 주위의 별빛 · 문 옆 보랏빛 등롱 · 발밑으로 흘러내리는 어둠
+    for (let k = 0; k < 7; k++) { const [x0, y0] = P(i0 + r() * w, j1 - r() * d * 0.4, TOP + 30 + r() * 22); const ww = 3 + r() * 5; poly([[x0 - ww, y0], [x0, y0 - ww * 0.6], [x0 + ww, y0], [x0 + ww * 0.3, y0 + ww * 0.7]], '#2a2438'); dot(x0 - ww * 0.6, y0 - 1, Math.max(1, ww - 1), 1, '#5a4a7a'); }
+    for (let k = 0; k < 16; k++) { const [x0, y0] = P(i0 + r() * w, j0 + r() * d, TOP + 10 + r() * 50); dot(x0, y0, 1, 1, r() < 0.4 ? '#ffffff' : '#a8b0ff', 0.9); }
+    { const [lx, ly] = P(i0 + w / 2 + 0.72, j1 + 0.12, 46); for (let k = 0; k < 4; k++) dot(lx, ly - 10 + k * 2.5, 1, 2, '#2a2438'); g.globalAlpha = 0.35; g.fillStyle = '#7a4aff'; g.beginPath(); g.ellipse(lx + 0.5, ly + 4, 9, 8, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; dot(lx - 2, ly, 5, 7, '#1a1426'); dot(lx - 1, ly + 1, 3, 5, '#9a6aff'); dot(lx, ly + 2, 1, 2, '#e8d8ff'); }
+    g.globalAlpha = 0.55; g.fillStyle = '#04020a'; { const [x0, y0] = P(i0 + 1.0, j1 + 0.45, 0); g.beginPath(); g.ellipse(x0, y0, 22, 6, 0, 0, Math.PI * 2); g.fill(); } g.globalAlpha = 1;
   } else if (floor >= 4) {
     // 29차 4층: 문 옆에 식어 가는 쇳물 찌꺼기 더미 · 처마에 늘어진 쇠사슬 · 진열창 위 쇠판
     for (const [x, y] of [[i0 + 0.35, j1 + 0.25], [i1 + 0.22, j0 + 0.5]] as const) {

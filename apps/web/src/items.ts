@@ -24,7 +24,7 @@ export interface ItemDef {
   /** 54차 짐꾼 가방 · 리어카: 가지고 있으면 무게 한도가 는다 (리어카는 걸음이 조금 느려진다) */
   carry?: number; slow?: number;
   name: Record<Lang, string>;
-  store?: 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly'; // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
+  store?: 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star'; // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
   now?: boolean; // 가게에서 바로 먹는다 (가방에 넣지 않음)
   hell?: boolean; // 지옥의 우주새(황혼)에서만, 노전으로 판다
   /** 45차 천국의 물건: 천국(과 노을과의 지옥 정벌)에서만 쓴다 · 현실·지옥에서 팔리지 않는다 · 환생하면 사라진다 */
@@ -271,6 +271,30 @@ export const ITEMS: ItemDef[] = [
   { key: 'gearmail', cat: 'armor', price: 480_000, def: 17, hell: true, floor: 9, store: 'drop', sprite: 'hauberk', icon: 'hauberk', tint: '#a8904a', name: { ko: '톱니 사슬갑옷', th: 'เสื้อเกราะโซ่ฟันเฟือง', en: 'Gear hauberk' } },
   { key: 'stoppedwatch', cat: 'armor', price: 180_000, def: 3, wear: 'neck', hell: true, floor: 9, store: 'drop', icon: 'amulet', tint: '#c9a23e', name: { ko: '멈춘 회중시계', th: 'นาฬิกาพกที่หยุดเดิน', en: 'Stopped pocket watch' } },
   { key: 'frozenbread', cat: 'goods', price: 90, heal: 1200, hell: true, floor: 9, store: 'drop', icon: 'cake', name: { ko: '굳은 시간의 빵', th: 'ขนมปังเวลาหยุดนิ่ง', en: 'Stilled-time bread' } },
+  // 60차 3단계 10~13층 고유 물건: 어디서도 팔지 않는다 — 그 층 괴물이 아주 드물게 · 12층 필드 보스 귀걸이 · 13층 필드 보스 반지 (매우매우 드물게)
+  { key: 'stalecake', cat: 'goods', price: 100, heal: 1300, hell: true, floor: 10, store: 'drop', icon: 'cake', name: { ko: '날짜 지난 연회 케이크', th: 'เค้กงานเลี้ยงหมดอายุ', en: 'Expired banquet cake' } },
+  { key: 'feastcleaver', cat: 'weapon', price: 560_000, atk: 18, hell: true, floor: 10, store: 'drop', sprite: 'cleaver', icon: 'hatchet', wtint: '#5a4a2a#c8b060', name: { ko: '연회장 고기 식칼', th: 'มีดสับเนื้องานเลี้ยง', en: 'Banquet carving cleaver' } },
+  { key: 'butlercoat', cat: 'armor', price: 520_000, def: 18, hell: true, floor: 10, store: 'drop', sprite: 'trench', icon: 'trench', tint: '#14120e', name: { ko: '검은 시종의 연미복', th: 'เสื้อหางยาวของคนรับใช้ดำ', en: "Black servant's tailcoat" } },
+  { key: 'moldring', cat: 'armor', price: 200_000, def: 3, wear: 'ring', hell: true, floor: 10, store: 'drop', icon: 'ring', tint: '#8aa04a', name: { ko: '곰팡이 핀 결혼반지', th: 'แหวนแต่งงานขึ้นรา', en: 'Mouldy wedding ring' } },
+  { key: 'inkbread', cat: 'goods', price: 110, heal: 1400, hell: true, floor: 11, store: 'drop', icon: 'cake', name: { ko: '잉크 스민 빵', th: 'ขนมปังชุ่มหมึก', en: 'Ink-soaked bread' } },
+  { key: 'quillspear', cat: 'weapon', price: 600_000, atk: 19, hell: true, floor: 11, store: 'drop', sprite: 'spear', icon: 'spear', reach: 2.2, wtint: '#1a1a24#e8e0cc', name: { ko: '깃펜 창', th: 'หอกปากกาขนนก', en: 'Quill spear' } },
+  { key: 'parchmentrobe', cat: 'armor', price: 560_000, def: 18, hell: true, floor: 11, store: 'drop', sprite: 'trench', icon: 'trench', tint: '#d8ccb0', name: { ko: '양피지 겉옷', th: 'เสื้อคลุมหนังแกะเขียนหนังสือ', en: 'Parchment robe' } },
+  { key: 'erasedtag', cat: 'armor', price: 220_000, def: 3, wear: 'neck', hell: true, floor: 11, store: 'drop', icon: 'amulet', tint: '#f4f0e6', name: { ko: '이름이 지워진 명찰', th: 'ป้ายชื่อที่ถูกลบชื่อ', en: 'Name tag, name erased' } },
+  { key: 'royalcrumb', cat: 'goods', price: 120, heal: 1500, hell: true, floor: 12, store: 'drop', icon: 'cake', name: { ko: '왕의 식탁 부스러기', th: 'เศษอาหารจากโต๊ะของกษัตริย์', en: "Crumbs from the king's table" } },
+  { key: 'usurperblade', cat: 'weapon', price: 680_000, atk: 20, two: true, hell: true, floor: 12, store: 'drop', sprite: 'greatsword', icon: 'greatsword', wtint: '#c8a040#2a1a1a', name: { ko: '찬탈자의 대검', th: 'ดาบใหญ่ของผู้ชิงบัลลังก์', en: "Usurper's greatsword" } },
+  { key: 'gildedplate', cat: 'armor', price: 620_000, def: 19, hell: true, floor: 12, store: 'drop', sprite: 'platecoat', icon: 'platecoat', tint: '#a8883a', name: { ko: '벗겨진 도금 흉갑', th: 'เกราะอกชุบทองที่ลอก', en: 'Peeling gilt breastplate' } },
+  { key: 'nationseal', cat: 'armor', price: 240_000, def: 3, wear: 'ring', hell: true, floor: 12, store: 'drop', icon: 'ring', tint: '#a82030', name: { ko: '없는 나라의 인장 반지', th: 'แหวนตราของประเทศที่ไม่มีอยู่', en: 'Signet of a nation that is gone' } },
+  { key: 'starcrust', cat: 'goods', price: 130, heal: 1600, hell: true, floor: 13, store: 'drop', icon: 'cake', name: { ko: '식은 별 껍질', th: 'เปลือกดาวที่เย็นแล้ว', en: 'Cooled star crust' } },
+  { key: 'voidsaber', cat: 'weapon', price: 760_000, atk: 22, hell: true, floor: 13, store: 'drop', sprite: 'saber', icon: 'saber', wtint: '#0e0c14#7a4aff', name: { ko: '빛을 먹는 군도', th: 'ดาบโค้งกินแสง', en: 'Light-eating saber' } },
+  { key: 'abyssmail', cat: 'armor', price: 700_000, def: 20, hell: true, floor: 13, store: 'drop', sprite: 'hauberk', icon: 'hauberk', tint: '#1a1626', name: { ko: '심연 사슬갑옷', th: 'เสื้อเกราะโซ่ห้วงลึก', en: 'Abyss hauberk' } },
+  { key: 'fallenstar', cat: 'armor', price: 260_000, def: 4, wear: 'neck', hell: true, floor: 13, store: 'drop', icon: 'amulet', tint: '#c8d0ff', name: { ko: '떨어진 별 조각', th: 'เศษดาวที่ร่วงหล่น', en: 'Shard of a fallen star' } },
+  { key: 'thronetear', cat: 'armor', price: 900_000, def: 5, wear: 'ear', hell: true, store: 'drop', icon: 'earring', tint: '#c8a040', name: { ko: '빈 왕좌의 귀걸이', th: 'ต่างหูแห่งบัลลังก์ว่าง', en: 'Earring of the Empty Throne' } },
+  { key: 'starlessring', cat: 'armor', price: 1_200_000, def: 6, wear: 'ring', hell: true, store: 'drop', icon: 'ring', tint: '#3a2a6a', name: { ko: '별 없는 반지', th: 'แหวนไร้ดาว', en: 'Starless ring' } },
+  // 60차 3단계 10층 몰로가 장비를 뜯어 주는 가루 (열두 줌이면 템브라 파편 하나) · 13층 별을 세는 자의 장식 (돈으로는 못 산다)
+  { key: 'tpowder', cat: 'goods', price: 100, hell: true, store: 'drop', icon: 'tpowder', name: { ko: '템브라 가루', th: 'ผงเท็มบรา', en: 'Tembra dust' } },
+  { key: 'starmote', cat: 'armor', price: 1, def: 2, wear: 'ear', hell: true, cross: true, store: 'star', icon: 'earring', tint: '#e8f0ff', name: { ko: '별 부스러기 귀걸이', th: 'ต่างหูเศษดาว', en: 'Stardust earring' } },
+  { key: 'starcloak', cat: 'armor', price: 1, def: 2, wear: 'back', hell: true, cross: true, store: 'star', icon: 'cape', tint: '#141a3a', cape: { regen: 0.3 }, name: { ko: '별밤 망토', th: 'ผ้าคลุมคืนดาว', en: 'Starry-night cloak' } },
+  { key: 'starveil', cat: 'armor', price: 1, def: 3, wear: 'neck', hell: true, cross: true, store: 'star', icon: 'amulet', tint: '#b8c8ff', name: { ko: '은하 목도리', th: 'ผ้าพันคอทางช้างเผือก', en: 'Milky Way scarf' } },
   // 60차 떠도는 반딧불이의 등롱 (어둠 속을 비춘다 · 8층부터 칠흑 같은 곳이 있다) · 8층 루카의 길들이기 주문서
   { key: 'fflantern', cat: 'goods', price: 24_000, hell: true, store: 'firefly', icon: 'lantern', name: { ko: '반딧불이 등롱', th: 'โคมหิ่งห้อย', en: 'Firefly lantern' } },
   { key: 'tamescroll', cat: 'goods', price: 2_400, hell: true, store: 'luka', use: 'tame', icon: 'scroll', name: { ko: '길들이기 주문서', th: 'ม้วนคาถาฝึกสัตว์', en: 'Taming scroll' } },
@@ -763,6 +787,15 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       P([[16, 4], [24, 18], [22, 26], [16, 29], [10, 26], [8, 18]], '#5a6a80'); P([[16, 7], [22, 18], [20, 25], [16, 27], [12, 25], [10, 18]], '#c8d8f0');
       P([[13, 13], [15, 11], [14, 20], [12, 19]], '#ffffff'); E(18, 21, 2, 2.4, '#e8f0ff');
       break;
+    case 'tpowder': // 60차 3단계 템브라 가루 (몰로가 뜯은 장비에서 나온 분홍빛 가루 한 줌)
+      E(16, 23, 11, 5, '#3a1a2a'); E(16, 21, 9, 5.5, '#8a2a5a'); E(16, 19, 6, 4, '#c84a8a'); E(15, 17, 3, 2, '#ff8ac8');
+      for (const [x, y] of [[8, 14], [24, 12], [12, 9], [21, 7], [26, 18]]) R(x, y, 1.6, 1.6, '#ffd0ea');
+      break;
+    case 'earring': // 60차 3단계 귀걸이 (tint = 늘어진 알 빛)
+      g.lineWidth = 2; g.strokeStyle = '#c9a23e'; g.beginPath(); g.ellipse(16, 8, 4, 4, 0, Math.PI * 0.9, Math.PI * 2.1); g.stroke();
+      Ln(16, 12, 16, 16, 1.4, '#c9a23e');
+      P([[16, 15], [22, 22], [16, 30], [10, 22]], '#2a2030'); P([[16, 16.5], [20.5, 22], [16, 28.5], [11.5, 22]], tint ?? '#e8f0ff'); P([[16, 17], [19, 22], [16, 21]], '#ffffff');
+      break;
     case 'tshard':
       P([[16, 4], [23, 14], [18, 28], [10, 20], [11, 10]], '#3a1a2a'); P([[16, 6], [21, 14], [17, 25], [12, 19], [13, 11]], '#8a2a5a');
       Ln(16, 7, 17, 24, 1, '#ff8ac8'); R(14, 12, 2, 2, '#ffd0ea');
@@ -1212,13 +1245,17 @@ export const FLOOR_LOOT: Record<number, [string, number][]> = {
   7: [['tearbread', 8], ['lockbox', 3], ['jailcoat', 0.35], ['wardenflail', 0.3], ['drownlocket', 0.25]], // 59차 7층: 고유 물건은 아주 드물게 (팔지 않는다)
   8: [['rootstew', 8], ['blackantler', 2], ['wolfcloak', 0.35], ['headlessplate', 0.3], ['fenrzafang', 0.22]], // 60차 8층: 사냥꾼의 뿔창 하나만 가게에서 · 나머지는 아주 드물게
   9: [['frozenbread', 8], ['stilledhand', 2], ['gearmail', 0.3], ['pendulumaxe', 0.28], ['stoppedwatch', 0.22]], // 60차 9층: 모두 드랍으로만
+  10: [['stalecake', 8], ['rotcore', 1.2], ['butlercoat', 0.28], ['feastcleaver', 0.26], ['moldring', 0.2]], // 60차 3단계 10~13층: 모두 드랍으로만 (아주 드물게)
+  11: [['inkbread', 8], ['parchmentrobe', 0.27], ['quillspear', 0.25], ['erasedtag', 0.2]],
+  12: [['royalcrumb', 8], ['gildedplate', 0.26], ['usurperblade', 0.24], ['nationseal', 0.18]],
+  13: [['starcrust', 8], ['abysscore', 0.8], ['abyssmail', 0.24], ['voidsaber', 0.22], ['fallenstar', 0.16]],
 };
 /** 25차: 깊을수록 무기·방어구가 잘 나온다 (층마다 장비 무게 +35%) */
 const gearW = (k: string, w: number, f: number) => { const it = ITEMS.find((x) => x.key === k); return it && (it.atk || it.def) ? w * (1 + 0.35 * (f - 1)) : w; };
 /** 31차: 그 층에서 파는 층 장비도 그 층 괴물이 가끔 떨어뜨린다 · 다른 층 전용 장비(예전 공통이던 흑철 검 등)는 그 층에서만 */
 const saleLoot = (f: number): [string, number][] => ITEMS.filter((x) => x.hell && x.sale?.includes(f) && (x.cat === 'weapon' || x.cat === 'armor')).map((x) => [x.key, 2]);
 const commonFor = (f: number) => COMMON_LOOT.filter(([k]) => { const it = ITEMS.find((x) => x.key === k); return !it?.sale || it.sale.includes(f); });
-export const HELL_LOOT: Record<number, [string, number][]> = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((f) => [f, [...FLOOR_LOOT[f], ...saleLoot(f), ...commonFor(f)].map(([k, w]) => [k, gearW(k, w, f)] as [string, number])]));
+export const HELL_LOOT: Record<number, [string, number][]> = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((f) => [f, [...FLOOR_LOOT[f], ...saleLoot(f), ...commonFor(f)].map(([k, w]) => [k, gearW(k, w, f)] as [string, number])]));
 export function rollLoot(floor: number, rnd = Math.random, over?: Record<string, number>): string {
   let t = HELL_LOOT[floor] ?? COMMON_LOOT;
   // 50차: 관리자가 고친 무게 (0이면 빼고, 없던 물건은 더한다)

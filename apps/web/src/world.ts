@@ -18,7 +18,7 @@ import { type Look } from './character.ts';
 import { beastHand } from './passgfx.ts';
 import { DOT_VENDORS, hellVendorLook, GOAT_KING_WALK, type DotVendor } from './sprites.ts';
 import { dropCfg, fbShardRate } from './gamecfg.ts';
-import { GRETE_LOOK, CLAVIS_LOOK, FIREFLY_LOOK, LUKA_LOOK, TEMPO_LOOK, OREMET_LOOK, DOG_LOOKS, GOAT_LOOK, MISS_HWANG, TALUS_LOOK, MASKGIRL_LOOK, YELLOW_WING_LOOK, KALDREK_LOOK, OBOLO_LOOK, NOEUL_LOOK, MARI_LOOK, yunaeLook, PONCHO_DEMON, REAPER_LOOK, charSet, frameOf, artDensity, mirrorFrameOf, applyFrame, dirFromTile, turnedDir, DIRS, auraFor, makeAuraSprite, ANIM_FPS, IMPACT, TWO, type CharSet, type Dir, type Anim, type Frame, BODY_K } from './sprites.ts';
+import { GRETE_LOOK, CLAVIS_LOOK, FIREFLY_LOOK, LUKA_LOOK, TEMPO_LOOK, MOLLO_LOOK, DEMON_MERCHANT_LOOKS, NAMELESS_LOOK, REGAL_LOOK, STARCOUNTER_LOOK, OREMET_LOOK, DOG_LOOKS, GOAT_LOOK, MISS_HWANG, TALUS_LOOK, MASKGIRL_LOOK, YELLOW_WING_LOOK, KALDREK_LOOK, OBOLO_LOOK, NOEUL_LOOK, MARI_LOOK, yunaeLook, PONCHO_DEMON, REAPER_LOOK, charSet, frameOf, artDensity, mirrorFrameOf, applyFrame, dirFromTile, turnedDir, DIRS, auraFor, makeAuraSprite, ANIM_FPS, IMPACT, TWO, type CharSet, type Dir, type Anim, type Frame, BODY_K } from './sprites.ts';
 import { type Zone, type Building, type Lane, type Prop, type HellVendor, type HellInfo, type Furn, findPath, walkable, randomWalkTileNear, tileAt, groundAt, TYPES } from './zone.ts';
 import { iso, TW, TH, drawBuilding, drawGroundChunk, buildingHeight } from './gfx.ts';
 import { beyondOf } from './beyond.ts';
@@ -135,7 +135,7 @@ function tex(c: HTMLCanvasElement): Texture {
   return tx;
 }
 
-export type NpcKind = 'passer' | 'thug' | 'suturer' | 'monster' | 'pashar' | 'clerk' | 'angel' | 'yellowwing' | 'officer' | 'guard' | 'talus' | 'soul' | 'vendor' | 'fighter' | 'elder' | 'sleeper' | 'goat' | 'maskgirl' | 'yunae' | 'goatking' | 'changer' | 'noeul' | 'mari' | 'marionette' | 'caged' | 'dog' | 'gkwalk' | 'oremet' | 'grete' | 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly'; // 60차 루카 · 템포 · 반딧불이 // 55차 오르멧 · 59차 그레테 · 열쇠공 · 거울 속 인간
+export type NpcKind = 'passer' | 'thug' | 'suturer' | 'monster' | 'pashar' | 'clerk' | 'angel' | 'yellowwing' | 'officer' | 'guard' | 'talus' | 'soul' | 'vendor' | 'fighter' | 'elder' | 'sleeper' | 'goat' | 'maskgirl' | 'yunae' | 'goatking' | 'changer' | 'noeul' | 'mari' | 'marionette' | 'caged' | 'dog' | 'gkwalk' | 'oremet' | 'grete' | 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter'; // 60차 루카 · 템포 · 반딧불이 · 3단계 몰로 · 무명의 기록관 · 레갈 · 별을 세는 자 // 55차 오르멧 · 59차 그레테 · 열쇠공 · 거울 속 인간
 export type Realm = 'real' | 'ghost' | 'hell' | 'heaven' | 'border'; // 24차: border = 경계의 해변 (귀신 대신)
 export type Stance = 'talk' | 'hostile' | 'all';
 /** name = 아이디(프로필·신고에 쓰는 열쇠), nick = 게임 속 이름(보이는 이름) */
@@ -306,6 +306,8 @@ interface Walker {
   marion?: { left: number; dmg: [number, number]; said?: number; kind?: number; skillT?: number };
   /** 60차 루카의 주문서로 길들인 짐승 (괴물 열쇠 · 이름) — 마리오네트 틀로 곁에서 싸운다 */
   petKey?: string; petName?: string;
+  /** 60차 3단계 무형귀: 다음 모습 바꾸기까지 (초) */
+  morphT?: number;
   /** 60차 반딧불이: 꽁무니 등불 */
   ffGlow?: Sprite; // 43차 마리오네트: 남은 초 · 한 대 피해 · 54차 종류(1 병정 돌격 · 2 무희 회전 베기 · 3 기사 막기)와 기술 대기
   burnT?: number; burnDps?: number; burnAcc?: number; // 44차 불화살: 타오르는 남은 시간 · 초당 피해
@@ -549,8 +551,8 @@ export const FB: Record<string, FbDef> = {
   temrok: { hp: 15500, dmg: [42, 58], size: 1.5, passive: false, patterns: ['ring', 'slam'], every: 5, loot: [['stilledhand', 0.45]], shards: 4, deed: 'fbossHell', col: 0xf2d27a },
   molden: { hp: 17000, dmg: [44, 60], size: 2.1, passive: false, patterns: ['rain', 'pillars'], every: 5, loot: [['rotcore', 0.45]], shards: 5, deed: 'fbossHell', col: 0xe0c84a },
   nomel: { hp: 18500, dmg: [46, 62], size: 2.0, passive: false, patterns: ['rain', 'pull'], every: 4.8, loot: [['blankcloak', 0.2]], shards: 5, deed: 'fbossHell', col: 0xf4f0e6 },
-  argon: { hp: 21000, dmg: [50, 66], size: 2.2, passive: false, patterns: ['charge', 'summon'], every: 4.8, loot: [['crownlessshield', 0.2]], shards: 6, deed: 'fbossHell', col: 0xc8a040 },
-  nullmaw: { hp: 26000, dmg: [56, 74], size: 2.3, passive: false, patterns: ['pull', 'ring'], every: 4.5, loot: [['abysscore', 0.45]], shards: 8, deed: 'fbossHell', col: 0x7a4aff },
+  argon: { hp: 21000, dmg: [50, 66], size: 2.2, passive: false, patterns: ['charge', 'summon'], every: 4.8, loot: [['crownlessshield', 0.2], ['thronetear', 0.008]], shards: 6, deed: 'fbossHell', col: 0xc8a040 },
+  nullmaw: { hp: 26000, dmg: [56, 74], size: 2.3, passive: false, patterns: ['pull', 'ring'], every: 4.5, loot: [['abysscore', 0.45], ['starlessring', 0.006]], shards: 8, deed: 'fbossHell', col: 0x7a4aff },
   manette: { hp: 9600, dmg: [34, 48], size: 2.0, passive: false, patterns: ['pull', 'slam', 'ring'], every: 5.5, loot: [['manettethread', 0.45], ['porcelainmask', 0.3]], shards: 3, deed: 'fbossHell', col: 0xf2eee6 }, // 43차 5층 실의 어미: 실로 끌어당기고 내리찍는다
 };
 
@@ -603,6 +605,10 @@ const MAFIA_LOOKS: Look[] = [
 const hellDmgMul = (f: number) => 1 + 0.15 * (Math.min(f, 5) - 1) + 0.25 * Math.max(0, f - 5);
 /** 60차 떠도는 반딧불이: 90분마다 1~9층 중 한 층 — 5칸씩 걸음을 옮기고 0~3칸을 흔들어, 바로 앞 차례와 같은 층은 나오지 않는다 */
 export const FIREFLY_SLOT_MS = 90 * 60_000;
+/** 60차 3단계: 이름과 한 줄 설명이 뜨는 10~13층의 건물 */
+const B60_NAMES = ['junkyard', 'library', 'flaghall', 'demontemple', 'lordstatue', 'dragonbones', 'edgeseat', 'sealstair'];
+/** 60차 3단계: 무형귀가 빌리는 몸들 (1~12층의 괴물) */
+const FORMLESS_BODIES = ['shadowwolf', 'hornhunter', 'headless', 'chainfiend', 'jailer', 'shardknight', 'mimic', 'maskfiend', 'whisperer', 'loopwraith', 'clockknight', 'blackservant', 'fallenknight', 'paperwraith', 'blankfiend', 'ironmask', 'dominion', 'memcollector'];
 export function fireflyFloor(now = Date.now()) {
   const s = Math.floor(now / FIREFLY_SLOT_MS);
   let h = (s * 2654435761) >>> 0; h = ((h ^ (h >>> 15)) * 2246822519) >>> 0;
@@ -1366,8 +1372,10 @@ export class WorldScene {
   /** 건물 간판 이름 */
   private nameOf(b: Building) {
     const L = t();
-    if (b.hk === 'idol') { const f = this.zone.hell?.floor ?? 1; return f === 1 ? L.idolAsh : f === 2 ? L.idolMaw : f === 4 ? L.idolAnvil : f === 5 ? L.idolMask : f === 6 ? L.idolMirror : f === 7 ? L.idolLock : f === 8 ? L.idolHunt : f === 9 ? L.idolClock : L.idolScale; } // 34차: 4층 거대한 모루가 '피의 저울'로 나오던 것
+    if (b.hk === 'idol') { const f = this.zone.hell?.floor ?? 1; return f === 1 ? L.idolAsh : f === 2 ? L.idolMaw : f === 4 ? L.idolAnvil : f === 5 ? L.idolMask : f === 6 ? L.idolMirror : f === 7 ? L.idolLock : f === 8 ? L.idolHunt : f === 9 ? L.idolClock : f === 10 ? L.idolRot : f === 13 ? L.idolAbyss : L.idolScale; } // 34차: 4층 거대한 모루가 '피의 저울'로 나오던 것
     if (b.hk === 'smithy') return L.ferumSmithy;
+    if (b.hk === 'apostle') return L.apostles[b.n ?? 0]?.[0] ?? ''; // 60차 3단계 12층 악마 신전
+    if (b.hk && (B60_NAMES as string[]).includes(b.hk)) return (L.bld60 as Record<string, string[]>)[b.hk]?.[0] ?? '';
     if (b.hk === 'mineshaft') return L.mineName;
     if (b.hk === 'puppetidol') return L.puppetIdol;
     return b.cat === 'ujusae' ? '' : b.cat === 'loan' ? L.beskHouse : b.cat === 'hbank' ? L.hbankName : b.cat === 'atone' ? L.atoneName : b.cat === 'rebirth' ? L.rebirthName : buildingName(b, lang());
@@ -1375,8 +1383,10 @@ export class WorldScene {
   /** 건물 이름 아래 한 줄 */
   private subOf(b: Building) {
     const L = t();
-    if (b.hk === 'idol') { const f = this.zone.hell?.floor ?? 1; return f === 1 ? L.idolAshSub : f === 2 ? L.idolMawSub : f === 4 ? L.idolAnvilSub : f === 5 ? L.idolMaskSub : f === 6 ? L.idolMirrorSub : f === 7 ? L.idolLockSub : f === 8 ? L.idolHuntSub : f === 9 ? L.idolClockSub : L.idolScaleSub; }
+    if (b.hk === 'idol') { const f = this.zone.hell?.floor ?? 1; return f === 1 ? L.idolAshSub : f === 2 ? L.idolMawSub : f === 4 ? L.idolAnvilSub : f === 5 ? L.idolMaskSub : f === 6 ? L.idolMirrorSub : f === 7 ? L.idolLockSub : f === 8 ? L.idolHuntSub : f === 9 ? L.idolClockSub : f === 10 ? L.idolRotSub : f === 13 ? L.idolAbyssSub : L.idolScaleSub; }
     if (b.hk === 'smithy') return L.ferumSmithySub;
+    if (b.hk === 'apostle') return L.apostles[b.n ?? 0]?.[1] ?? '';
+    if (b.hk && (B60_NAMES as string[]).includes(b.hk)) return (L.bld60 as Record<string, string[]>)[b.hk]?.[1] ?? '';
     if (b.hk === 'mineshaft') return L.mineSub;
     if (b.hk === 'puppetidol') return L.puppetIdolSub;
     return b.cat === 'loan' ? L.beskHouseSub : b.cat === 'hbank' ? L.hbankSub : b.cat === 'atone' ? L.atoneSub : b.cat === 'rebirth' ? L.rebirthSub : buildingSub(b, lang());
@@ -3521,6 +3531,16 @@ export class WorldScene {
     }
     // ④ 볼프람
     if (this.wolf) this.updateWolfram(dt);
+    // ⑤ 60차 3단계 13층 무형귀: 가끔 다른 몸으로 흘러내리듯 바뀐다
+    for (const w of this.walkers) {
+      if (w.mdef?.key !== 'formless' || w.down > 0 || w.morphT === undefined) continue;
+      if ((w.morphT -= dt) > 0) continue;
+      w.morphT = 12 + Math.random() * 14;
+      const { look, weapon } = this.formlessShape();
+      this.burst(w.x, w.y, 0x6a4aaa, 14);
+      this.dress(w, look, weapon, []);
+      if (!w.bubble && Math.random() < 0.4) { const c = t().formlessMorph; this.bubble(w, c[Math.floor(Math.random() * c.length)]); }
+    }
   }
   private spawnFirefly() {
     const h = this.zone.hell!;
@@ -5376,6 +5396,14 @@ export class WorldScene {
         this.walkers.push(w);
         continue;
       }
+      if (v.kind === 'mollo' || v.kind === 'nameless' || v.kind === 'regal' || v.kind === 'starcounter') { // 60차 3단계 10~13층의 이들 (전용 3D 몸 · 제 자리에 선다)
+        const look = v.kind === 'mollo' ? MOLLO_LOOK : v.kind === 'nameless' ? NAMELESS_LOOK : v.kind === 'regal' ? REGAL_LOOK : STARCOUNTER_LOOK;
+        const w = this.makeWalker(look, v.i, v.j, v.kind);
+        w.dir = v.kind === 'starcounter' ? 'nw' : 'sw'; w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 99999; w.home = [v.i, v.j];
+        if (v.kind === 'mollo') w.size = 1.08;
+        this.walkers.push(w);
+        continue;
+      }
       if (v.kind === 'luka' || v.kind === 'tempo') { // 60차 8층 사육사 루카 · 9층 우체부 템포 (전용 3D 몸 · 제 건물 앞에 선다)
         const w = this.makeWalker(v.kind === 'luka' ? LUKA_LOOK : TEMPO_LOOK, v.i, v.j, v.kind);
         w.dir = 'sw'; w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 99999; w.home = [v.i, v.j];
@@ -5396,15 +5424,16 @@ export class WorldScene {
       const look: Look = dv ? hellVendorLook(dv, sk, v.kind === 'smith' ? 'm' : sex(v.kind === 'trader' ? 0.7 : v.kind === 'butcher' || v.kind === 'arms' || v.kind === 'hotel' ? 0.6 : 0.5)) : v.kind === 'succubus' ? SUCCUBUS_LOOK[h.floor] ?? SUCCUBUS_LOOK[1] : MARI_LOOK; // 48차: 차림은 sprites.ts (관리자 그림 칸과 함께)
       const weapon = v.kind === 'butcher' ? 'knife' : v.kind === 'arms' ? 'bow' : v.kind === 'smith' ? 'hammer' : null;
       const ferum = v.kind === 'smith' && h.floor === 4;
-      const w = this.makeWalker(ferum ? KALDREK_LOOK : look, v.i, v.j, 'vendor', ferum ? null : weapon);
-      if (dv && !ferum) this.dotArt(w, `sprite-vendor-${dv}` as PortraitSlot); // 48차: 관리자가 올린 장사꾼 도트 (서 있을 때)
+      const demon = h.floor >= 10; // 60차 3단계 10층: 장사꾼은 모두 악마 (같은 족속이라 괴물들이 건드리지 않는다)
+      const w = this.makeWalker(ferum ? KALDREK_LOOK : demon ? DEMON_MERCHANT_LOOKS[R(DEMON_MERCHANT_LOOKS.length)] : look, v.i, v.j, 'vendor', ferum || demon ? null : weapon);
+      if (dv && !ferum && !demon) this.dotArt(w, `sprite-vendor-${dv}` as PortraitSlot); // 48차: 관리자가 올린 장사꾼 도트 (서 있을 때)
       w.vend = v.kind; w.dir = 'sw'; w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 400;
       if (ferum) {
         // 34차 칼드렉 → 43차: 팔 넷 · 뿔 · 망치와 집게를 모두 몸에 함께 구운 전용 3D 몸 (서 있으면 가끔 망치질)
         w.size = 1.12; w.maxHp = w.hp = 99999;
         w.ferum = { arms: [] };
       } else if (v.kind === 'succubus') this.dressSuccubus(w, h.floor);
-      else if (hasVendorGear(v.kind)) { const under = new Sprite(), over = new Sprite(); this.objects.addChild(under, over); w.pack = { under, over, vend: v.kind }; } // 31차: 장사마다 알아볼 차림
+      else if (hasVendorGear(v.kind) && !demon) { const under = new Sprite(), over = new Sprite(); this.objects.addChild(under, over); w.pack = { under, over, vend: v.kind }; } // 31차: 장사마다 알아볼 차림
       this.walkers.push(w);
     }
     // 환생하려고 들판으로 나가 괴물과 싸우는 영혼들 (1층 6 · 2층 4 · 3층 3): 다치면 마을로 돌아와 쉰다
@@ -6404,9 +6433,22 @@ export class WorldScene {
   private monsterLook(m: MonsterDef): Look {
     return { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: m.body, cols: { 1: m.skin, 3: m.cloth, 4: m.cloth, 5: '#1a1410', 6: m.glow, 9: m.cloth, 10: m.skin, 12: m.glow, 13: '#4a3422', 14: m.boss ? '#c9a23e' : '#7e7468', 15: '#140e0c', ...(m.cols ?? {}) } };
   }
+  private npcLook60(w: Walker) { const L = t(); return w.kind === 'mollo' ? L.molloLook : w.kind === 'nameless' ? L.namelessLook : w.kind === 'regal' ? L.regalLook : L.starLook; }
+  /** 60차 3단계 13층 무형귀: 정해진 형태가 없다 — 나타날 때마다(그리고 가끔 싸우는 중에도) 다른 괴물의 몸을 빌린다. 먹빛 몸에 보랏빛 눈 */
+  private formlessShape(): { look: Look; weapon: string | null } {
+    const src = MONSTERS[FORMLESS_BODIES[Math.floor(Math.random() * FORMLESS_BODIES.length)]];
+    const base = this.monsterLook(src);
+    const cols: Record<number, string> = {};
+    for (let k = 1; k <= 15; k++) cols[k] = k === 6 || k === 12 ? '#9a6aff' : ['#16121e', '#1e1828', '#120e18', '#241c30'][k % 4];
+    return { look: { ...base, cols }, weapon: src.weapon === undefined ? null : src.weapon ?? null };
+  }
   private makeMonster(m: MonsterDef, i: number, j: number): Walker {
-    const look = this.monsterLook(m);
-    const w = this.makeWalker(look, i, j, 'monster', m.weapon === undefined ? null : m.weapon ?? null);
+    let look = this.monsterLook(m), weapon: string | null = m.weapon === undefined ? null : m.weapon ?? null, armor: string[] | undefined;
+    if (m.key === 'formless') ({ look, weapon } = this.formlessShape());
+    if (m.key === 'abyssshadow') { look = { ...this.player.look }; weapon = this.gear.weapon; armor = this.gear.armor; } // 60차 3단계: 심연의 그림자 — 마주친 사람의 모습과 무기를 흡수한다
+    const w = this.makeWalker(look, i, j, 'monster', weapon, armor);
+    if (m.key === 'abyssshadow') { w.baseTint = 0x3a2a5a; w.sprite.alpha = 0.88; }
+    if (m.key === 'formless') { w.sprite.alpha = 0.9; w.morphT = 10 + Math.random() * 12; }
     const f = this.zone.hell?.floor ?? 1;
     w.mdef = m;
     w.size = m.scale;
@@ -8282,6 +8324,7 @@ export class WorldScene {
     if (w.kind === 'changer') { w.path = []; if (pd.kind === 'look') this.hooks.say(L.xchName, L.xchSub); else this.hooks.changer(); return; }
     if (w.kind === 'grete') { w.path = []; w.wait = Math.max(w.wait, 10); w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (pd.kind === 'look') this.hooks.say(L.greteName, L.greteLook); else this.hooks.grete(); return; } // 59차
     if (w.kind === 'clavis') { w.path = []; w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (pd.kind === 'look') this.hooks.say(L.clavisName, L.clavisLook); else this.hooks.clavis(); return; }
+    if (w.kind === 'mollo' || w.kind === 'nameless' || w.kind === 'regal' || w.kind === 'starcounter') { w.path = []; w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (pd.kind === 'look') this.hooks.say(this.npcName(w), this.npcLook60(w)); else this.hooks.vendor(w.kind); return; } // 60차 3단계
     if (w.kind === 'luka' || w.kind === 'tempo' || w.kind === 'firefly') { w.path = []; w.wait = Math.max(w.wait, 6); w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const L6 = t(); if (pd.kind === 'look') this.hooks.say(w.kind === 'luka' ? L6.lukaName : w.kind === 'tempo' ? L6.tempoName : L6.fireflyName, w.kind === 'luka' ? L6.lukaLook : w.kind === 'tempo' ? L6.tempoLook : L6.fireflyLook); else if (w.kind === 'luka') this.hooks.luka(); else if (w.kind === 'tempo') this.hooks.tempo(); else this.hooks.firefly(); return; } // 60차
     if (w.kind === 'reflection' && !w.target) { w.path = []; if (pd.kind === 'look') this.hooks.say(L.reflName, L.reflLook); else this.hooks.reflection(); return; }
     if (w.bankGuard) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const ls = Math.random() < 0.65 ? t().bankGuardTips : t().bankGuardLines; this.hooks.say(L.bankGuard, pd.kind === 'look' ? L.bankGuardLook : ls[Math.floor(Math.random() * ls.length)]); return; } // 49차 은행 경비원 · 52차 이용 팁
@@ -8549,6 +8592,10 @@ export class WorldScene {
     if (w.kind === 'reflection') return L.reflName;
     if (w.kind === 'luka') return L.lukaName;
     if (w.kind === 'tempo') return L.tempoName;
+    if (w.kind === 'mollo') return L.molloName;
+    if (w.kind === 'nameless') return L.namelessName;
+    if (w.kind === 'regal') return L.regalName;
+    if (w.kind === 'starcounter') return L.starName;
     if (w.kind === 'firefly') return L.fireflyName;
     if (w.kind === 'marionette' && w.petName) return L.petName.replace('{m}', w.petName);
     if (w.kind === 'clerk') return this.zone.interior?.kind === 'loan' ? L.besk : this.zone.interior?.kind === 'rebirth' ? L.pashar : this.zone.interior?.kind === 'terrace' ? L.officer : this.zone.interior?.name ?? '';
@@ -8609,6 +8656,10 @@ export class WorldScene {
     if (w.kind === 'reflection') return L.reflSub;
     if (w.kind === 'luka') return L.lukaSub;
     if (w.kind === 'tempo') return L.tempoSub;
+    if (w.kind === 'mollo') return L.molloSub;
+    if (w.kind === 'nameless') return L.namelessSub;
+    if (w.kind === 'regal') return L.regalSub;
+    if (w.kind === 'starcounter') return L.starSub;
     if (w.kind === 'firefly') return L.fireflySub;
     if (w.kind === 'marionette' && w.petName) return L.petSub.replace('{s}', String(Math.ceil((w.marion?.left ?? 0) / 60)));
     if (w.kind === 'clerk') return this.zone.interior?.kind === 'terrace' ? L.officerSub : this.zone.interior?.kind === 'hpalace' ? '' : L.clerkSub[(this.zone.interior?.kind ?? 'shop') as keyof typeof L.clerkSub] ?? '';
@@ -8769,6 +8820,7 @@ export class WorldScene {
     if (w.kind === 'remote' && (this.safeAt(w.x, w.y) || this.safeAt(this.player.x, this.player.y))) { this.hooks.say('', t().pvpSafe); return; }
     if (w.kind === 'talus') { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); this.bubble(w, t().talusNoFight); return; } // 총구 앞에서는 손을 들 수 없다
     if (w.kind === 'changer') { const n = t().xchIdle; this.bubble(w, n[Math.floor(Math.random() * n.length)]); return; } // 33차: 환전상은 싸우지 않는다
+    if (w.kind === 'mollo' || w.kind === 'nameless' || w.kind === 'regal' || w.kind === 'starcounter') { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const L6 = t(), n = w.kind === 'mollo' ? L6.molloNoFight : w.kind === 'nameless' ? L6.namelessNoFight : w.kind === 'regal' ? L6.regalNoFight : L6.starNoFight; this.bubble(w, n[Math.floor(Math.random() * n.length)]); return; } // 60차 3단계
     if (w.kind === 'luka' || w.kind === 'tempo' || w.kind === 'firefly' || (w.kind === 'marionette' && w.petName)) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const L6 = t(), n = w.kind === 'luka' ? L6.lukaNoFight : w.kind === 'tempo' ? L6.tempoNoFight : w.kind === 'firefly' ? L6.fireflyNoFight : L6.petNoFight; this.bubble(w, n[Math.floor(Math.random() * n.length)]); return; } // 60차
     if (w.kind === 'grete' || w.kind === 'clavis' || (w.kind === 'reflection' && !w.target)) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const n = w.kind === 'grete' ? t().greteNoFight : w.kind === 'clavis' ? t().clavisNoFight : t().reflNoFight; this.bubble(w, n[Math.floor(Math.random() * n.length)]); return; } // 59차: 싸우지 않는다 (거울 속 인간은 말을 걸어 결투를 청한다)
     if (w.kind === 'goatking' || w.kind === 'gkwalk') { w.path = []; w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const n = t().gkNoFight; this.bubble(w, n[Math.floor(Math.random() * n.length)]); return; } // 31차: 염소대왕은 싸우지 않는다 (뿔은 그냥 달려 있다)
@@ -8946,7 +8998,7 @@ export class WorldScene {
   }
   private hit(from: Walker, to: Walker, dmg: number, crit = false, kind?: sfx.HitKind) {
     if (to.emerging) to.emerging = false;
-    if (to.kind === 'maskgirl' || to.kind === 'yunae' || to.kind === 'goatking' || to.kind === 'gkwalk' || to.kind === 'changer' || to.kind === 'grete' || to.kind === 'clavis' || to.kind === 'luka' || to.kind === 'tempo' || to.kind === 'firefly' || (to.kind === 'reflection' && !to.target)) return;
+    if (to.kind === 'maskgirl' || to.kind === 'yunae' || to.kind === 'goatking' || to.kind === 'gkwalk' || to.kind === 'changer' || to.kind === 'grete' || to.kind === 'clavis' || to.kind === 'luka' || to.kind === 'tempo' || to.kind === 'firefly' || to.kind === 'mollo' || to.kind === 'nameless' || to.kind === 'regal' || to.kind === 'starcounter' || (to.kind === 'reflection' && !to.target)) return;
     if (to.fb && !from.isPlayer && from.kind !== 'remote' && from.kind !== 'fighter' && from.kind !== 'marionette') return; // 31차: 필드 보스는 영혼(과 부른 켈베로스)에게만 맞는다 — 경비병·탈루스가 몰래 잡던 것 // 25차: 소녀는 맞지 않는다 · 28차: 유내도
     if (to.down > 0 || this.dead) return;
     if ((to.isPlayer && from.spar) || (to.spar && from.isPlayer)) dmg = Math.min(dmg, Math.max(1, Math.floor(to.hp - to.maxHp * 0.25))); // 54차 대련: 쓰러지기 전에 멈춘다
@@ -9594,8 +9646,8 @@ export class WorldScene {
     // 발목을 덮는 물빛 (물에 들어가 있는 동안)
     if (this.wadeSink > 0.5 && !this.dead) {
       if (!this.wadeRing) {
-        const col = th === 'swamp' ? 0x24302a : th === 'mask' ? 0x14121a : th === 'mirror' ? 0xa8b0bc : th === 'prison' ? 0x06080c : th === 'forest' ? 0x0a0e08 : th === 'clock' ? 0x4a525c : th === 'forge' ? 0xff9a2a : th === 'market' ? 0xb8140e : 0xff6a1a;
-        const g = new Graphics(); g.ellipse(0, 0, 15, 6).fill({ color: col, alpha: 0.92 }); g.ellipse(0, -1, 11, 4).stroke({ color: th === 'swamp' || th === 'mask' || th === 'prison' || th === 'forest' ? 0x6a7a70 : th === 'mirror' || th === 'clock' ? 0xeef2f8 : 0xffe08a, width: 1.2, alpha: 0.8 });
+        const col = th === 'swamp' ? 0x24302a : th === 'mask' ? 0x14121a : th === 'mirror' ? 0xa8b0bc : th === 'prison' ? 0x06080c : th === 'forest' ? 0x0a0e08 : th === 'clock' ? 0x4a525c : th === 'rot' ? 0x3a3214 : th === 'archive' ? 0x0c0c1e : th === 'palace' ? 0x242a32 : th === 'abyss' ? 0x06040e : th === 'forge' ? 0xff9a2a : th === 'market' ? 0xb8140e : 0xff6a1a;
+        const g = new Graphics(); g.ellipse(0, 0, 15, 6).fill({ color: col, alpha: 0.92 }); g.ellipse(0, -1, 11, 4).stroke({ color: th === 'swamp' || th === 'mask' || th === 'prison' || th === 'forest' ? 0x6a7a70 : th === 'mirror' || th === 'clock' || th === 'palace' ? 0xeef2f8 : th === 'rot' ? 0x8a8a3a : th === 'archive' ? 0x4a4a7a : th === 'abyss' ? 0x9a6aff : 0xffe08a, width: 1.2, alpha: 0.8 });
         g.eventMode = 'none'; this.objects.addChild(g); this.wadeRing = g;
       }
       const [sx, sy] = iso(p.x, p.y);
@@ -10868,6 +10920,7 @@ export class WorldScene {
     if (w.kind === 'gkwalk') { this.thinkGkWalk(w, moving, dt); return; }
     if (w.kind === 'changer') { this.thinkChanger(w, dt); return; }
     if (w.kind === 'grete') { this.thinkGrete(w, moving, dt); return; } // 59차
+    if (w.kind === 'mollo' || w.kind === 'nameless' || w.kind === 'regal' || w.kind === 'starcounter') { w.target = null; if (Math.hypot(this.player.x - w.x, this.player.y - w.y) < 5) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (!w.bubble && Math.random() < dt * (w.kind === 'starcounter' ? 0.02 : 0.04)) { const L6 = t(), c = w.kind === 'mollo' ? L6.molloIdle : w.kind === 'nameless' ? L6.namelessIdle : w.kind === 'regal' ? L6.regalIdle : L6.starIdle; this.bubble(w, c[Math.floor(Math.random() * c.length)]); } return; } // 60차 3단계
     if (w.kind === 'luka' || w.kind === 'tempo') { w.target = null; if (Math.hypot(this.player.x - w.x, this.player.y - w.y) < 5) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (!w.bubble && Math.random() < dt * 0.04) { const c = w.kind === 'luka' ? t().lukaIdle : t().tempoIdle; this.bubble(w, c[Math.floor(Math.random() * c.length)]); } return; } // 60차
     if (w.kind === 'firefly') { this.thinkFirefly(w, moving, dt); return; } // 60차
     if (w.kind === 'clavis') { w.target = null; if (Math.hypot(this.player.x - w.x, this.player.y - w.y) < 5) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (!w.bubble && Math.random() < dt * 0.04) { const c = t().clavisIdle; this.bubble(w, c[Math.floor(Math.random() * c.length)]); } return; }

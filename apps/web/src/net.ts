@@ -143,6 +143,41 @@ export interface LifeLine { nick: string | null; realm: string | null; good: num
 export async function lifebookPeek(): Promise<LifeLine[] | null> {
   try { const { data, error } = await sb.rpc('hm_lifebook_peek', { p_token: account()?.token ?? '' }); return error ? null : (data ?? []); } catch { return null; }
 }
+
+// ───────── 60차 3단계: 지옥 길드 (레갈이 세우고 문장을 새긴다. 가입·관리는 어느 층에서나) ─────────
+/** 문장: s 방패 모양 · f 바탕색 · c 그림 · k 그림색 */
+export interface Emblem { s: number; f: number; c: number; k: number }
+export type GuildRole = 'leader' | 'officer' | 'member';
+export interface GuildMember { username: string; name: string; rank: number; role: GuildRole; me: boolean }
+export interface GuildMine {
+  guild: { id: number; name: string; emblem: Emblem; notice: string; at: string } | null;
+  role?: GuildRole; members?: GuildMember[]; requests?: { username: string; name: string; rank: number }[]; applied?: number[];
+}
+export interface GuildRow { id: number; name: string; emblem: Emblem; members: number; power: number; leader: string }
+type GuildRes = 'ok' | 'login' | 'name' | 'bad' | 'already' | 'taken' | 'leader' | 'nope' | 'full' | 'many' | 'net';
+async function guildCall(fn: string, args: Record<string, unknown>): Promise<GuildRes> {
+  const a = account(); if (!a) return 'login';
+  try { const { data, error } = await sb.rpc(fn, { p_token: a.token, ...args }); if (error) return 'net'; return data?.ok ? 'ok' : (data?.error ?? 'bad'); } catch { return 'net'; }
+}
+export const guildCreate = (name: string, emblem: Emblem) => guildCall('hm_guild_create', { p_name: name, p_emblem: emblem });
+export const guildEmblem = (emblem: Emblem) => guildCall('hm_guild_emblem', { p_emblem: emblem });
+export const guildApply = (id: number) => guildCall('hm_guild_apply', { p_guild: id });
+export const guildCancel = (id: number) => guildCall('hm_guild_cancel', { p_guild: id });
+export const guildDecide = (username: string, ok: boolean) => guildCall('hm_guild_decide', { p_username: username, p_ok: ok });
+export const guildKick = (username: string) => guildCall('hm_guild_kick', { p_username: username });
+export const guildRole = (username: string, role: GuildRole) => guildCall('hm_guild_role', { p_username: username, p_role: role });
+export const guildLeave = () => guildCall('hm_guild_leave', {});
+export const guildNotice = (text: string) => guildCall('hm_guild_notice', { p_text: text });
+export async function guildMine(): Promise<GuildMine | null> {
+  const a = account(); if (!a) return null;
+  try { const { data, error } = await sb.rpc('hm_guild_mine', { p_token: a.token }); return error || data?.error ? null : data; } catch { return null; }
+}
+export async function guildList(q = ''): Promise<GuildRow[] | null> {
+  try { const { data, error } = await sb.rpc('hm_guild_list', { p_q: q }); return error ? null : (data ?? []); } catch { return null; }
+}
+export async function guildOf(username: string): Promise<{ name: string; emblem: Emblem; role: GuildRole } | null> {
+  try { const { data, error } = await sb.rpc('hm_guild_of', { p_username: username }); return error ? null : (data ?? null); } catch { return null; }
+}
 /** 망원경: 다른 구역(현실 거리)에 지금 있는 사람들 — 그 구역 실시간 방을 잠깐 엿본다 (나를 알리지 않고 듣기만) */
 export async function peekZone(zoneId: string, ms = 2600): Promise<{ id: string; info: RemoteInfo; pos: NetPos }[]> {
   if (LOOP) return [];

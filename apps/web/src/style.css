@@ -950,3 +950,45 @@ body:has(.bag-panel) .load-chip { display: none; }
 
 /* 59차: 이름 없는 곳에서는 장소 칸을 숨긴다 */
 #hud .hud-left .where:empty, #hud .hud-left .where:not(:has(small)):has(> b:empty) { display: none; }
+
+/* 60차 3단계: 지옥 길드 · 문장 · 몰로의 고물 더미 · 받은 칭호 */
+.soul-guild { display: block; width: calc(100% - 20px); margin: 6px 10px 10px; padding: 9px; background: linear-gradient(180deg, #3a2430, #24161e); border-color: #6a3a4a; color: #f0d8a8; }
+.guild-panel { width: min(420px, calc(100vw - 24px)); }
+.guild-panel .menu-list { padding: 4px 8px 10px; }
+.guild-card { display: flex; gap: 12px; align-items: center; margin: 6px 2px 8px; padding: 10px; border-radius: 6px; background: linear-gradient(180deg, rgba(58, 36, 48, 0.8), rgba(28, 18, 22, 0.8)); border: 1px solid #5a3a44; }
+.guild-card .gc-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.guild-card .gc-info b { font-size: 17px; color: #f2d27a; overflow-wrap: anywhere; }
+.guild-card .gc-info span { font-size: 12px; color: #c8b8a0; }
+.guild-notice { margin: 2px 4px 6px; padding: 8px 10px; font-size: 13px; color: #e8dcc0; background: rgba(0, 0, 0, 0.25); border-left: 2px solid #c9a23e; white-space: pre-wrap; overflow-wrap: anywhere; }
+.guild-notice-in { width: 100%; box-sizing: border-box; margin: 2px 0 6px; font: inherit; font-size: 13px; }
+.guild-sec { margin: 10px 2px 4px; font-size: 12px; color: #c9a86a; letter-spacing: 0.04em; }
+.guild-row { display: flex; align-items: center; gap: 6px; padding: 6px 8px; margin: 2px 0; border-radius: 4px; background: rgba(42, 31, 24, 0.7); }
+.guild-row.me { background: rgba(70, 48, 30, 0.85); }
+.guild-row .gr-name { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13px; overflow-wrap: anywhere; }
+.guild-row .gr-name b { font-size: 14px; color: #f2e6c8; font-weight: normal; }
+.guild-row .gr-name small { font-size: 11px; color: #a89878; }
+.guild-row .gr-no { width: 20px; text-align: center; font-style: normal; color: #c9a23e; font-variant-numeric: tabular-nums; }
+.guild-row .gr-role { font-style: normal; font-size: 11px; padding: 1px 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.3); color: #b8a888; }
+.guild-row .gr-role.r-leader { color: #1a120c; background: #e0b437; }
+.guild-row .gr-role.r-officer { color: #f2e6c8; background: #6a3a4a; }
+.g-mini { padding: 4px 8px; font-size: 12px; }
+.g-mini.danger { color: #ffb0a0; border-color: #7a2a2a; }
+.guild-leave { display: block; width: 100%; margin-top: 12px; padding: 8px; color: #e8a090; border-color: #5a2a2a; }
+.guild-search { display: flex; gap: 6px; margin: 4px 0 8px; }
+.guild-search input { flex: 1; min-width: 0; }
+canvas.emblem { flex: 0 0 auto; image-rendering: auto; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5)); }
+.emb-panel { width: min(400px, 100%); }
+.emb-body { display: flex; gap: 14px; align-items: center; margin: 8px 4px 10px; }
+.emb-prev { flex: 0 0 auto; padding: 8px; border-radius: 8px; background: radial-gradient(circle at 50% 40%, #3a2a24, #140e0c); }
+.emb-picks { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.emb-row { display: grid; grid-template-columns: 52px 28px minmax(0, 1fr) 28px; align-items: center; gap: 4px; font-size: 13px; }
+.emb-row button { padding: 2px 0; }
+.emb-lbl { color: #c9a86a; font-size: 12px; }
+.emb-val { display: flex; align-items: center; justify-content: center; gap: 5px; color: #f2e6c8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.emb-sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; border: 1px solid #000; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.emb-name { width: 100%; box-sizing: border-box; margin: 0 0 6px; }
+.emb-cost { margin: 2px 2px; font-size: 12px; color: #c8b8a0; }
+.emb-err { min-height: 1.2em; margin: 2px; font-size: 12px; color: #ff9a8a; }
+.prof-card .pc-guild { display: flex; align-items: center; justify-content: center; gap: 6px; margin: -6px 0 10px; font-size: 12px; opacity: 0.9; }
+.f-prof .p-earned .pe-lbl { font-size: 11px; opacity: 0.7; align-self: center; margin-right: 2px; }
+.mollo-panel .cage-note { margin-top: 8px; }

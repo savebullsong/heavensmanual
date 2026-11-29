@@ -3,7 +3,7 @@
 사용법: python3 bakeanimal.py '{"animal":"dog","scale":2}' <출력폴더>
 출력: b-dg-dog-u.png/json (개) · b-gt-goat-u.png/json (염소). 게임은 사람 몸과 똑같이 읽는다 (sprites.ts MON16).
 구역: 털 3 · 배·가슴의 밝은 털 9 · 얼룩 12 · 코·발바닥·발굽 15 · 눈 6 · 뿔 13 · 혀·입속 1 · 긴 털(염소 수염·치마털) 4"""
-import sys, os, json, math, time
+import sys, os, json, math, time, random
 import bpy, addon_utils
 import numpy as np
 from mathutils import Vector, Matrix, Quaternion
@@ -72,6 +72,7 @@ SIZES = {
     'crab': dict(H=.3, BL=.56, SPAN=.66, LEG=.42, FRONT=.16),
     'tick': dict(H=.2, BL=.5, SPAN=.5, LEG=.36, FRONT=.1),     # 60차 9층 초침충
     'bell': dict(H=.5, BL=.6, SPAN=.74, LEG=.5, FRONT=.12),   # 60차 9층 필드 보스 템록
+    'rot': dict(H=.2, BL=.74, SPAN=.5, LEG=.3, FRONT=.1),     # 60차 3단계 10층 부패충
 }
 K = SIZES[ANIMAL]
 CRAB = ANIMAL == 'crab'
@@ -285,7 +286,37 @@ def build_bell():
     P = Part('tb.legs')
     leg8(P, [iron, iron], .045)
     ob = finish(P); bind(ob, arm, leg_w(), subsurf=0)
-{'spider': build_spider, 'crab': build_crab, 'tick': build_tick, 'bell': build_bell}[ANIMAL]()
+def build_rot():
+    """60차 3단계 10층 부패충: 연회장 음식을 파먹다 불어난 구더기 딱정벌레 — 누렇게 부푼 마디진 배(검푸른 썩은 반점 · 터진 곳의 즙),
+    작은 검은 머리에 집게 턱 둘, 짧고 가시 돋친 다리 여덟. 구역: 배 9 · 반점 7 · 등껍질 3 · 다리 15 · 턱 10 · 눈 6 · 즙 12"""
+    belly, spot, shell, legm, jaw, eye, ooze = rm('gown', .5, .35), rm('apron', .85, .1), rm('top', .45, .4), rm('dark', .5, .3), rm('bandage', .45, .35), rm('eye', .2, .7), rm('crest', .3, .6)
+    H, BL = K['H'], K['BL']
+    yb, yf = BL * .5, -BL * .5
+    P = Part('rw.body')
+    rnd = random.Random(10)
+    segs_ = [(yb * .95, .1, .1), (yb * .62, .15, .13), (yb * .28, .17, .14), (-yb * .05, .16, .13), (yf * .3, .12, .1)]
+    for k, (y, rx, rz) in enumerate(segs_):
+        c = V((0, y, H * 1.15 + rz * .3))
+        blob(P, c, (rx, rx * .9, rz), belly, None, segs=16, rings=10)
+        blob(P, c + V((0, 0, rz * .55)), (rx * .8, rx * .55, rz * .5), shell, None, segs=12, rings=6)   # 등의 얇은 껍질 판
+        for q in range(3):
+            a = rnd.uniform(0, math.tau)
+            blob(P, c + V((math.cos(a) * rx * .9, math.sin(a) * rx * .6, rnd.uniform(-.2, .6) * rz)), (.025, .025, .02), spot, None, segs=6, rings=4)
+    blob(P, V((.1, yb * .3, H * 1.0)), (.03, .03, .02), ooze, None, segs=6, rings=4)   # 터진 곳의 즙
+    hc = V((0, yf * .75, H * 1.05))
+    blob(P, hc, (.07, .07, .06), legm, None, segs=12, rings=8)   # 작은 검은 머리
+    for sx in (1, -1):
+        blob(P, hc + V((sx * .04, -.05, .02)), (.014, .01, .012), eye, None, segs=6, rings=4)
+        a0 = hc + V((sx * .03, -.06, -.02)); a1 = a0 + V((sx * .05, -.08, -.01)); a2 = a1 + V((-sx * .04, -.04, 0))
+        limb(P, a0, a1, [(0, .016, .014), (1, .01, .009)], jaw, None, segs=5)
+        limb(P, a1, a2, [(0, .01, .009), (1, .002, .002)], jaw, None, segs=4)
+    ob = finish(P); bind(ob, arm, body_w, subsurf=0)
+    P = Part('rw.legs')
+    leg8(P, [legm, legm], .018, spike=legm)
+    ob = finish(P); bind(ob, arm, leg_w(), subsurf=0)
+
+
+{'spider': build_spider, 'crab': build_crab, 'tick': build_tick, 'bell': build_bell, 'rot': build_rot}[ANIMAL]()
 
 # ───────── 자세 ─────────
 REST = {n: arm.data.bones[n].matrix_local.to_3x3().inverted() for n in BONES}
@@ -397,7 +428,7 @@ def pack(key, items):
     Image.fromarray(img, 'LA').save(f'{OUT}/{key}.png', optimize=True)
     json.dump(meta, open(f'{OUT}/{key}.json', 'w'), separators=(',', ':'))
 
-key = {'spider': 'b-sp-glassspider-u', 'crab': 'b-vg-varg-u', 'tick': 'b-tk-tickbug-u', 'bell': 'b-tb-temrok-u'}[ANIMAL]
+key = {'spider': 'b-sp-glassspider-u', 'crab': 'b-vg-varg-u', 'tick': 'b-tk-tickbug-u', 'bell': 'b-tb-temrok-u', 'rot': 'b-rw-rotworm-u'}[ANIMAL]
 only = job.get('only')
 jobs = [(f'{an}-{dn}-{i}', P, dd) for dn, dd in DIRS.items() for an, lst in ANIMS.items() for i, P in enumerate(lst) if not only or f'{an}-{dn}-{i}' in only]
 t0 = time.time()
