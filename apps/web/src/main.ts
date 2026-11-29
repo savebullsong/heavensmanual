@@ -7710,7 +7710,7 @@ function openHellStore(kind: Exclude<HellVendor, 'clavis' | 'reflection' | 'luka
       kind === 'butcher' ? of('hmeat')
       : kind === 'water' ? [...of('hwater').filter(([x]) => !x.bloodFloor || x.bloodFloor === h.floor)]
       : kind === 'medic' ? of('hmed')
-      : kind === 'arms' ? of('harms')
+      : kind === 'arms' ? [[itemByKey('hashbow'), itemByKey('hashbow').price] as [ItemDef, number], ...of('harms')] // 60차 후속: 초보 활도 무기 노점에
       : kind === 'puppeteer' ? of('puppet')
       : kind === 'trader' ? odd.map((x): [ItemDef, number] => [x, Math.max(1, Math.round(x.price * 1.3))])
       : [...of('hjunk'), ...used.map((x): [ItemDef, number] => [x, Math.max(1, Math.round(x.price * 0.7))])];

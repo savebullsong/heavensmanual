@@ -186,6 +186,8 @@ export const ITEMS: ItemDef[] = [
   { key: 'hdagger', cat: 'weapon', price: 30, atk: 5, hell: true, sprite: 'dagger', name: { ko: '녹슨 망자의 단검', th: 'มีดสั้นสนิมของผู้ตาย', en: 'Rusted dead man’s dagger' } },
   { key: 'hhammer', cat: 'weapon', price: 70, atk: 6, hell: true, sprite: 'hammer', name: { ko: '뼈 망치', th: 'ค้อนกระดูก', en: 'Bone hammer' } },
   { key: 'hspear', cat: 'weapon', price: 110, atk: 6, hell: true, sprite: 'spear', reach: 2.1, name: { ko: '쇠사슬 창', th: 'หอกโซ่', en: 'Chain spear' } },
+  // 60차 후속: 지옥 초보 활 — 뼈활(2,000닢)이 비싸 처음엔 고를 수 없던 것. 황혼의 가게 · 지옥 무기 노점 (사거리는 다른 활과 같다)
+  { key: 'hashbow', cat: 'weapon', price: 120, atk: 1, ranged: true, note: 'needsArrows', hell: true, sprite: 'bow', icon: 'bow', tint: '#7a6e62', name: { ko: '잿나무 활', th: 'ธนูไม้เถ้า', en: 'Ashwood bow' } },
   // 35차 지옥 채찍·장창: 멀리서부터 때리는 근접 무기
   { key: 'hwhip', cat: 'weapon', price: 1500, atk: 7, hell: true, sprite: 'whip', reach: 2.4, sale: [2, 3, 4], name: { ko: '가시 채찍', th: 'แส้หนาม', en: 'Thorn whip' } },
   { key: 'hlance', cat: 'weapon', price: 7500, atk: 9, hell: true, sprite: 'spear', reach: 2.2, sale: [3, 4], name: { ko: '흑철 장창', th: 'หอกยาวเหล็กดำ', en: 'Black-iron lance' } },

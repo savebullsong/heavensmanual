@@ -333,11 +333,12 @@ const ROT: Record<string, Draw> = {
     line(g, [[-10, 8], [-4, 8]], 1.6, '#2a2224'); // 방아쇠
   },
   bow: (g, st, it) => {
-    const bamboo = it.key === 'trainbow', wood = bamboo ? '#c8aa62' : st.hell ? (it.key === 'hbonebow' ? '#d8ccb0' : '#4a2a22') : '#8a5a30'; // 59차: 대나무 활
+    const bamboo = it.key === 'trainbow', ash = it.key === 'hashbow', wood = bamboo ? '#c8aa62' : ash ? '#7a6e62' : st.hell ? (it.key === 'hbonebow' ? '#d8ccb0' : '#4a2a22') : '#8a5a30'; // 59차: 대나무 활 · 60차 후속: 잿나무 활
     g.beginPath(); g.moveTo(-58, 6); g.quadraticCurveTo(-30, -22, 0, -14); g.quadraticCurveTo(30, -22, 58, 6); g.strokeStyle = shade(wood, -0.45); g.lineWidth = 5.6; g.stroke(); g.strokeStyle = wood; g.lineWidth = 3.8; g.stroke(); g.strokeStyle = shade(wood, 0.45); g.lineWidth = 1; g.stroke();
     line(g, [[-58, 6], [58, 6]], 0.9, '#efe8d6');
     g.beginPath(); g.roundRect(-6, -17, 12, 6, 2); g.fillStyle = st.hell ? '#2a1c1a' : '#3a2418'; g.fill();
     for (const x of [-58, 58]) ball(g, x, 6, 1.8, st.fit);
+    if (ash) { for (const [x, y, r] of [[-46, -3, 3], [-30, -12, 2.4], [-12, -15, 2], [16, -15, 2.6], [34, -11, 2.2], [48, -2, 2.8]]) { g.beginPath(); g.ellipse(x, y, r, r * 0.7, 0, 0, Math.PI * 2); g.fillStyle = '#2a2220'; g.fill(); } g.beginPath(); g.ellipse(-30, -13, 0.9, 0.7, 0, 0, Math.PI * 2); g.fillStyle = '#ff7a2a'; g.fill(); for (let k = -5; k <= 5; k += 2.5) line(g, [[k, -18], [k + 1.6, -10]], 1.1, '#5a4a3e'); } // 그을린 자국 · 남은 불씨 하나 · 손잡이에 감은 넝마
     if (bamboo) for (const [x, y] of [[-40, -7], [-22, -14], [22, -14], [40, -7]]) { g.beginPath(); g.ellipse(x, y, 1.2, 3.2, x < 0 ? -0.6 : 0.6, 0, Math.PI * 2); g.fillStyle = shade(wood, -0.35); g.fill(); } // 대나무 마디
     // 걸어 둔 화살 한 대
     line(g, [[-2, 14], [52, -10]], 1.3, '#9a7a4a'); poly(g, [[52, -12], [58, -12.6], [53, -8]], '#c9ced6'); poly(g, [[-2, 14], [-6, 10], [2, 12]], '#c8382a');
