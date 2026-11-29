@@ -19,7 +19,7 @@ import { beastHand } from './passgfx.ts';
 import { DOT_VENDORS, hellVendorLook, GOAT_KING_WALK, type DotVendor } from './sprites.ts';
 import { dropCfg, fbShardRate } from './gamecfg.ts';
 import { GRETE_LOOK, CLAVIS_LOOK, FIREFLY_LOOK, LUKA_LOOK, TEMPO_LOOK, MOLLO_LOOK, DEMON_MERCHANT_LOOKS, NAMELESS_LOOK, REGAL_LOOK, STARCOUNTER_LOOK, OREMET_LOOK, DOG_LOOKS, GOAT_LOOK, MISS_HWANG, TALUS_LOOK, MASKGIRL_LOOK, YELLOW_WING_LOOK, KALDREK_LOOK, OBOLO_LOOK, NOEUL_LOOK, MARI_LOOK, yunaeLook, PONCHO_DEMON, REAPER_LOOK, charSet, frameOf, artDensity, mirrorFrameOf, applyFrame, dirFromTile, turnedDir, DIRS, auraFor, makeAuraSprite, ANIM_FPS, IMPACT, TWO, type CharSet, type Dir, type Anim, type Frame, BODY_K } from './sprites.ts';
-import { type Zone, type Building, type Lane, type Prop, type HellVendor, type HellInfo, type Furn, findPath, pathToward, walkable, randomWalkTileNear, tileAt, groundAt, TYPES } from './zone.ts';
+import { type Zone, type Building, type Lane, type Prop, type HellVendor, type HellInfo, type Furn, findPath, pathStraight, walkable, randomWalkTileNear, tileAt, groundAt, TYPES } from './zone.ts';
 import { iso, TW, TH, drawBuilding, drawGroundChunk, buildingHeight } from './gfx.ts';
 import { beyondOf } from './beyond.ts';
 import { drawBuildingKit, drawGroundKit, buildingTop, upperFloors, carSprite, propSprite, CAR_MODELS, CHUNK, kitOk, PPX } from './street.ts';
@@ -220,6 +220,7 @@ interface Walker {
   patrolK?: number; // 순찰로에서 다음에 갈 곳
   warnT?: number; // 경비병: 경고하고 기다리는 시간
   pdmg?: number; // 괴물: 내가 준 피해 (경비병이 마무리하면 이만큼 나눠 받는다)
+  closeT?: number; // 61차: 싸우며 곧장 다가서는 중 (길 없이 움직여도 걷는 모습으로 — 미끄러지던 것)
   slowT?: number; // 진흙 파문: 느려진 남은 시간
   shotT?: number; // 탈루스: 다시 쏠 수 있을 때까지
   sealT?: number; // 붉은 봉인 낙인: 남은 시간
@@ -444,6 +445,8 @@ export interface WorldHooks {
   store(kind: StoreKind, name: string, cuisine?: string): void;
   /** 걸어서 자리를 뜨면 가게·은행 창을 닫는다 */
   away(): void;
+  /** 61차: 장면 갱신 중 난 오류 (게임은 멈추지 않고 이어 간다) — 관리자 화면에 알린다 */
+  tickError?(msg: string): void;
   person(id: string, info: RemoteInfo, x: number, y: number, attack: () => void): void;
   /** 누른 건물·가까이 온 가게의 이름을 화면 위쪽에 잠깐 보여 준다 */
   place(name: string, sub: string): void;
@@ -855,12 +858,24 @@ export class WorldScene {
   private workTick = 0;
   private pending: { kind: 'talk' | 'look'; w: Walker } | null = null;
   private tick = (tk: { deltaMS: number }) => {
-    let dt = Math.min(0.05, tk.deltaMS / 1000);
-    if (this.passage) { this.updatePassage(dt); return; } // 42차: 죽은 뒤 — 세상이 멈춘다
-    // 히트스톱: 맞는 순간 세상이 아주 잠깐 멈칫한다
-    if (this.hitStop > 0) { this.hitStop -= dt; dt *= 0.04; }
-    this.update(dt, Math.min(0.05, tk.deltaMS / 1000));
+    // 61차: 한 장면에서 오류가 하나라도 나면 Pixi는 다음 장면을 부르지 않아 게임이 통째로 멈췄다 (지옥 정벌 중 멈춤) —
+    //   오류는 잡아서 알리고(관리자는 화면에 첫 줄) 다음 장면은 그대로 이어 간다
+    try {
+      let dt = Math.min(0.05, tk.deltaMS / 1000);
+      if (this.passage) { this.updatePassage(dt); return; } // 42차: 죽은 뒤 — 세상이 멈춘다
+      // 히트스톱: 맞는 순간 세상이 아주 잠깐 멈칫한다
+      if (this.hitStop > 0) { this.hitStop -= dt; dt *= 0.04; }
+      this.update(dt, Math.min(0.05, tk.deltaMS / 1000));
+    } catch (e) { this.tickError(e); }
   };
+  private errSeen = new Set<string>();
+  private tickError(e: unknown) {
+    const msg = String((e as Error)?.stack ?? e).split('\n').slice(0, 3).join(' | ').slice(0, 300);
+    if (this.errSeen.has(msg) || this.errSeen.size > 20) return;
+    this.errSeen.add(msg);
+    console.error('[world]', e);
+    try { this.hooks.tickError?.(msg); } catch { /* 무시 */ }
+  }
 
   readonly realm: Realm;
   private bossDown: boolean;
@@ -7595,10 +7610,14 @@ export class WorldScene {
     const list = this.walkers.filter((w) => !w.isPlayer && w.down <= 0 && !w.noeulAlly && w.kind !== 'marionette' && this.canHitFoe(w) && Math.hypot(w.x - p.x, w.y - p.y) < 9)
       .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
     if (!list.length) return false;
-    const k0 = p.target ? list.indexOf(p.target) : -1;
+    // 61차: 대상 단추 = 대상 바꾸기 (고정). 싸우는 중이면 새 대상과 싸우고, 아니면 정해 두기만 한다
+    const cur = this.lockOk(this.lock) ? this.lock : p.target;
+    const k0 = cur ? list.indexOf(cur) : -1;
     const w = list[(k0 + 1) % list.length];
     this.showLabel({ kind: 'w', w }, 1.6);
-    this.attack(w);
+    this.mark = { w, t: 0 };
+    if (this.fighting) this.attack(w);
+    else this.lock = w;
     return true;
   }
   private coinAt(gx: number, gy: number): Coin | null {
@@ -7872,22 +7891,23 @@ export class WorldScene {
     }
     if (kb !== null && this.zone.buildings[kb].hk === 'chaingiant') { this.hooks.say(L.giantName, L.giantLook); return; } // 59차 7층 바다 끝의 거인
     if (kb !== null) {
+      // 61차: 건물을 눌러도 기본은 그 쪽으로 곧게 걷기 — 입구(문 둘레)를 누른 때만 문 앞까지 간다
       const b = this.zone.buildings[kb];
-      const { wx } = this.toWorld(gx, gy);
+      const { wx, wy } = this.toWorld(gx, gy);
       const isShop = b.cat === 'ujusae';
       const loan = b.cat === 'loan';
       if (isShop) this.hooks.place(t().shopLabel, '');
       else if (interactive(b) || loan) { const n = this.nameOf(b); if (n) this.hooks.place(n, this.subOf(b)); }
-      this.cancelActs();
-      let spot = this.baseSpot(b, wx);
       const door = isShop ? [this.zone.door.i, this.zone.door.j] as [number, number] : interactive(b) || loan ? this.frontCached(kb) : null;
-      if (door && (!spot || Math.hypot(spot[0] - door[0], spot[1] - door[1]) <= 3)) spot = door;
-      if (spot && this.walkTo(spot[0], spot[1])) { this.rippleAt(spot[0], spot[1]); return; }
+      if (door && this.nearDoor(door, wx, wy)) {
+        this.cancelActs();
+        if (this.walkTo(door[0], door[1])) { this.rippleAt(door[0], door[1]); return; }
+      }
     }
     // 52차: 하늘의 탑을 누르면 섬 가장자리의 현관으로
-    if (this.palaceBgAt(gx, gy)) {
+    if (this.palaceBgAt(gx, gy)) { // 61차: 이름만 띄우고, 걷기는 누른 쪽으로 곧게
       const hm = heavenMeta(), k = hm?.palace;
-      if (k !== undefined) { const b = this.zone.buildings[k]; const n = this.nameOf(b); if (n) this.hooks.place(n, this.subOf(b)); const f = this.frontCached(k); this.cancelActs(); if (f && this.walkTo(f[0], f[1])) { this.rippleAt(f[0], f[1]); return; } }
+      if (k !== undefined) { const b = this.zone.buildings[k]; const n = this.nameOf(b); if (n) this.hooks.place(n, this.subOf(b)); }
     }
     // 5) 땅 (지나가는 길의 사람·건물은 신경 쓰지 않는다) — 24차: 활이면 표적을 쥔 채 무빙샷
     this.groundMove(gx, gy);
@@ -8173,11 +8193,15 @@ export class WorldScene {
     }
     const hd = this.zone.hell?.deep, ti0 = Math.floor(x), tj0 = Math.floor(y);
     if (this.zone.hell && !this.zone.interior && this.prisonTap(ti0, tj0, hd)) return; // 59차 7층 감옥문 · 검은 바다
-    const to: [number, number] | null = hd && !this.zone.interior && ti0 >= 0 && tj0 >= 0 && ti0 < this.zone.W && tj0 < this.zone.H && hd[tj0 * this.zone.W + ti0] ? [ti0, tj0] : this.nearestWalkable(ti0, tj0); // 50차: 지옥의 물은 누른 그 칸으로
-    if (to && this.walkTo(to[0], to[1])) { if (fx) this.rippleAt(to[0], to[1]); return; }
-    // 61차: 막힌 곳 · 닿을 수 없는 곳을 누르면 아무 일도 없거나 엉뚱한 쪽으로 돌았다 → 누른 곳에 가장 가까이 갈 수 있는 칸까지 (뒤로는 물러나지 않는다)
+    const water = !!hd && !this.zone.interior && ti0 >= 0 && tj0 >= 0 && ti0 < this.zone.W && tj0 < this.zone.H && !!hd[tj0 * this.zone.W + ti0];
+    if (water || this.edgeWant) { // 50차: 지옥의 물은 누른 그 칸으로 · 지도 끝(다음 구역)은 그 끝 칸으로
+      const to = water ? [ti0, tj0] as [number, number] : this.nearestWalkable(ti0, tj0);
+      if (to && this.walkTo(to[0], to[1]) && fx) this.rippleAt(to[0], to[1]);
+      return;
+    }
+    // 61차 클릭 이동 공식: 누른 쪽으로 곧게 (작은 것은 살짝 돌고, 건물 · 벽 앞에서는 멈춘다 — 뒤로 크게 돌아 엉뚱한 쪽으로 가지 않는다)
     const p = this.player, from: [number, number] = p.path.length ? p.path[0] : [Math.floor(p.x), Math.floor(p.y)];
-    const path = pathToward(this.zone, from[0], from[1], x, y, undefined, 30);
+    const path = pathStraight(this.zone, from[0], from[1], x, y);
     if (!path) return;
     p.path = p.path.length ? [p.path[0], ...path] : path;
     const last = path[path.length - 1];
@@ -8247,6 +8271,11 @@ export class WorldScene {
     return null;
   }
 
+  /** 61차: 누른 자리가 그 건물 입구 둘레인가 — 문 앞 칸의 화면 자리에서 좌우 40 · 위로 문 높이(80) · 아래로 반 칸 */
+  private nearDoor(door: [number, number], wx: number, wy: number) {
+    const [dx, dy] = iso(door[0] + 0.5, door[1] + 0.5);
+    return Math.abs(wx - dx) < 40 && wy > dy - 84 && wy < dy + 14;
+  }
   /** 건물 앞쪽(화면에 보이는 두 면) 밑동의 보도 중 손가락 가로 위치에 가장 가까운 칸 */
   private baseSpot(b: Building, wx: number): [number, number] | null {
     const i1 = b.i0 + b.w, j1 = b.j0 + b.d;
@@ -8906,7 +8935,61 @@ export class WorldScene {
     this.quickUsed = false;
     this.mark = { w, t: 0 };
     this.player.target = w;
+    this.lock = w; // 61차: 싸우는 상대 = 고정 대상 (멈춰도 남는다)
     this.player.atkT = Math.min(this.player.atkT, 0.2);
+  }
+  // ───────── 61차 공격 단추 · 대상 고정 ─────────
+  /** 고정 대상: 대상 단추(또는 직접 누른 적)로 정한다. 공격을 멈춰도 쓰러지거나 대상을 다시 바꾸기 전까지 남는다 */
+  private lock: Walker | null = null;
+  private stopAt = -1e9;
+  private lockOk(w: Walker | null): w is Walker {
+    return !!w && !w.sprite.destroyed && w.down <= 0 && this.walkers.includes(w) && Math.hypot(w.x - this.player.x, w.y - this.player.y) < 16;
+  }
+  /** 멈추고 달아나는 중 (자동 반격이 다시 붙잡지 않게): 공격을 멈춘 뒤 3초 · 또는 걷고 있는 동안 싸우는 상대가 없을 때 */
+  private fleeing() {
+    if (this.time - this.stopAt < 3) return true;
+    return !this.player.target && this.time - this.stopAt < 12 && (this.player.path.length > 0 || this.keyDir.on);
+  }
+  /** 공격 단추: 싸우는 중이면 멈추고, 아니면 고정 대상(없으면 가장 가까운 적)과 쓰러질 때까지 싸운다 */
+  attackNearest(): 'start' | 'stop' | 'none' | 'fail' {
+    const p = this.player;
+    if (this.dead || this.realm === 'ghost') return 'none';
+    if (p.target && p.target.down <= 0) { p.target = null; this.kite = false; this.stopAt = this.time; return 'stop'; }
+    let w: Walker | null = this.lockOk(this.lock) && this.canHitFoe(this.lock) ? this.lock : null;
+    if (!w) {
+      const list = this.foeList(9);
+      w = list[0] ?? null;
+    }
+    if (!w) return 'none';
+    this.stopAt = -1e9;
+    this.showLabel({ kind: 'w', w }, 1.6);
+    this.attack(w);
+    return p.target === w ? 'start' : 'fail'; // fail = 화살이 없거나 싸울 수 없는 상대 (그쪽에서 이미 알렸다)
+  }
+  /** 내 둘레 r칸 안의 적 (가까운 순) */
+  private foeList(r: number) {
+    const p = this.player;
+    return this.walkers.filter((w) => !w.isPlayer && w.down <= 0 && !w.noeulAlly && w.kind !== 'marionette' && this.canHitFoe(w) && Math.hypot(w.x - p.x, w.y - p.y) < r)
+      .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
+  }
+  /** 고정 대상 알림 (화면 위에 작게): 이름 · 남은 체력 · 지금 싸우는 중인지 */
+  lockInfo(): { name: string; hp: number; fight: boolean } | null {
+    if (!this.lockOk(this.lock)) { this.lock = null; return null; }
+    const w = this.lock;
+    return { name: this.npcName(w), hp: Math.max(0, Math.min(1, w.hp / (w.maxHp || 1))), fight: this.player.target === w };
+  }
+  clearLock() { this.lock = null; }
+  get fighting() { const tg = this.player?.target; return !!tg && tg.down <= 0; }
+  /** 61차 장비창: 지금 내 모습 (앞모습으로 서 있기) */
+  portrait(): HTMLCanvasElement | null {
+    const cs = this.player?.cs;
+    if (!cs) return null;
+    const f = frameOf(cs, 'idle', 's', 0) ?? frameOf(cs, 'idle', 'se', 0);
+    if (!f) return null;
+    const fr = f.tex.frame, src = f.tex.source.resource as CanvasImageSource;
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(fr.width)); c.height = Math.max(1, Math.round(fr.height));
+    try { c.getContext('2d')!.drawImage(src, fr.x, fr.y, fr.width, fr.height, 0, 0, fr.width, fr.height); } catch { return null; }
+    return c;
   }
   private tapCombo = 0;
   private quickUsed = false;
@@ -9169,7 +9252,7 @@ export class WorldScene {
       if (from.gdef && to.hp <= 1) { this.evict(from); return; }
       if (to.hp <= 0) { this.die('beaten'); return; }
       // 19차 자동 반격: 싸우는 상대가 없으면 나를 친 자에게 곧바로 맞선다 (말 걸러 가던 길·가게 가던 길은 멈춘다)
-      if (this.autoCounter && !to.target && !from.isPlayer && !from.gdef && from.down <= 0 && this.realm !== 'heaven' && this.realm !== 'ghost' && !this.zone.interior?.rest) this.attack(from);
+      if (this.autoCounter && !to.target && !from.isPlayer && !from.gdef && from.down <= 0 && this.realm !== 'heaven' && this.realm !== 'ghost' && !this.zone.interior?.rest && !this.fleeing()) this.attack(from); // 61차: 멈추고 달아나는 중엔 다시 붙잡지 않는다
       return;
     }
     // 처음 맞은 사람: 누가 먼저 걸었는지 기록. 죄 없는 행인을 먼저 치면 악행, 선공 표시
@@ -9232,7 +9315,7 @@ export class WorldScene {
     if (from.isPlayer || to.isPlayer) this.splat(to, crit ? 5 : heavy ? 4 : 2);
     const dx = to.x - from.x, dy = to.y - from.y, d = Math.hypot(dx, dy) || 1;
     // 42차: 맞아서 밀려나는 것은 치명타 때만 (보통 타격은 움찔만 한다)
-    if (crit) { const push = (heavy ? 0.5 : 0.42) * (to.kind === 'suturer' && !to.monster ? 0.5 : 1); to.kb = { dx: (dx / d) * push, dy: (dy / d) * push, t: 0.12 }; }
+    if (crit && mine) { const push = (heavy ? 0.5 : 0.42) * (to.kind === 'suturer' && !to.monster ? 0.5 : 1); to.kb = { dx: (dx / d) * push, dy: (dy / d) * push, t: 0.12 }; } // 61차: 남의 싸움 치명타는 밀려나지 않는다 (움찔 · 번쩍만)
     const [ax, ay] = iso(from.x, from.y), [bx, by] = iso(to.x, to.y);
     const sx = ax + (bx - ax) * 0.7, sy = ay + (by - ay) * 0.7 - 24;
     const n = crit ? 11 : 7;
@@ -10240,6 +10323,7 @@ export class WorldScene {
     if (!walkable(this.zone, Math.floor(nx), Math.floor(ny))) return;
     w.x = nx; w.y = ny;
     w.dir = dirFromTile(dx, dy, w.dir, !!w.cs?.eight);
+    w.closeT = 0.12;
   }
 
   /** 공격 동작을 시작하고, 무기가 닿는 장면에서 피해를 준다 */
@@ -10583,7 +10667,10 @@ export class WorldScene {
         }
       } else if (!(w.isPlayer && this.dead)) this.fight(w, dt);
       if (w.sprite.destroyed) continue;
-      const moving = w.mirror ? w.mirror.mv : w.down <= 0 && !(w.isPlayer && this.dead) && this.stepWalker(w, dt);
+      const stepped = w.mirror ? w.mirror.mv : w.down <= 0 && !(w.isPlayer && this.dead) && this.stepWalker(w, dt);
+      // 61차: 곧장 다가서는 몹 · 경비병도 걷는 모습 (무빙샷을 쫓을 때 미끄러지던 것)
+      const moving = stepped || (!!w.closeT && w.closeT > 0 && w.down <= 0 && !w.act);
+      if (w.closeT) w.closeT = Math.max(0, w.closeT - dt);
       // 42차: 주요 인물의 고유 동작 (서 있을 때 가끔 한 번 — 장부에 적기 · 등불 들기 · 안경 고쳐 쓰기 · 랩 한 소절)
       if (!w.isPlayer && !moving && !w.act && w.down <= 0 && w.cs?.counts.gest) { w.gestT = (w.gestT ?? 3 + Math.random() * 5) - dt; if (w.gestT <= 0) { w.act = { anim: 'gest', t: 0 }; w.gestT = 7 + Math.random() * 9; } }
       if (!w.isPlayer && w.down <= 0 && !w.mirror) this.think(w, moving, dt, nf);

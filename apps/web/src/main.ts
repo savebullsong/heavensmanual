@@ -172,6 +172,15 @@ document.documentElement.lang = lang();
 
 const ui = document.getElementById('ui')!;
 const hud = document.getElementById('hud')!;
+// 61차: 처리되지 않은 오류 — 관리자 화면에 첫 줄 (휴대폰에서 '멈춤'을 볼 때 원인을 알 수 있게)
+{ let n = 0; const show = (m: string) => { if (n++ < 6 && net.account()?.admin) setTimeout(() => toast(`⚠ ${m.slice(0, 140)}`, 'evil'), 0); };
+  addEventListener('error', (e) => show(String(e.message || e.error)));
+  addEventListener('unhandledrejection', (e) => show(String((e.reason as Error)?.message ?? e.reason))); }
+// 61차: 화면(UI) 크기는 고정 — 손가락 두 개로 벌려도 확대되지 않는다 (캐릭터 · 배경 배율은 영혼 설정의 '시야'에서만)
+for (const ev of ['gesturestart', 'gesturechange'] as const) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+try { if (localStorage.getItem('heavensmanual.zoom') === '2.4') localStorage.setItem('heavensmanual.zoom', '1.9'); } catch { /* 61차: 2.4배는 없앴다 */ }
+// 61차: 휴대폰은 가로 화면으로 — 세로로 들면 돌려 달라는 안내 (게임을 시작한 뒤에만)
+{ const rt = document.createElement('div'); rt.className = 'rotate-tip'; rt.innerHTML = '<div class="rt-box"><i class="rt-phone"></i><b></b><small></small></div>'; document.body.appendChild(rt); const fill = () => { rt.querySelector('b')!.textContent = t().rotateTip; rt.querySelector('small')!.textContent = t().rotateSub; }; fill(); addEventListener('resize', fill); const tryLock = () => { try { const so = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }; if (matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches && so?.lock) void so.lock('landscape').catch(() => undefined); } catch { /* 무시 */ } }; addEventListener('pointerdown', tryLock, { once: true }); }
 const app = new Application();
 const dlg = new Dialog(document.body);
 startGameCfg(); // 50차: 관리자가 고친 드랍 · 금리를 서버에서
@@ -569,7 +578,7 @@ async function boot() {
   setInterval(() => { snapPos(); state.played = (state.played ?? 0) + 4; state.seen = Date.now(); if (scene === 'world' && !document.hidden) ecoDay().t += 4; save(state); }, 4000);
   addEventListener('pagehide', () => { world?.payWorkSoFar(); snapPos(); save(state); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { world?.payWorkSoFar(); save(state); if (net.account()) void net.pushSave(state); } }); // 48차: 일하다 앱을 나가도 번 돈은 지갑에
-  if (import.meta.env.DEV || location.search.includes('debug')) (window as unknown as { __hm: unknown }).__hm = { scream: (v: sfx.Voice, m: 'attack' | 'pain') => { sfx.unlockAudio(); sfx.scream(v, sfx.spot(0, 0), m); }, hitWav: async (k: sfx.HitKind, body: sfx.Body, pitch = 1, size = 1) => { const b = await sfx.renderImpact(k, body, pitch, size); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let q = 0; q < a.length; q += 0x8000) str += String.fromCharCode(...a.subarray(q, q + 0x8000)); return btoa(str); }, screamWav: async (v: sfx.Voice, m: 'attack' | 'pain', size = 1, pitch = 1) => { const b = await sfx.renderScream(v, m, size, pitch); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let k = 0; k < a.length; k += 0x8000) str += String.fromCharCode(...a.subarray(k, k + 0x8000)); return btoa(str); }, mollo: () => talkToMollo(), yard: () => openMolloYard(), nameless: () => talkToNameless(), regal: () => talkToRegal(), star: () => talkToStarCounter(), guild: (tb: 'mine' | 'rank') => openGuild(tb), emb: () => openEmblemEditor({ create: true, emblem: randEmblem() }), rec: (k: 'd' | 'fb' | 'fl', w?: string) => addRecord(k, w), tame: () => useTameScroll(), luka: () => talkToLuka(), tempo: () => talkToTempo(), firefly: () => talkToFirefly(), post: () => postTalk(), rebirth: (f: 'hell') => rebirthFrom(f), st: () => state, bankOpen: (n: string) => openBank(n), hbank: () => openHellBank(), hbankAsk: () => hbankProtest(), goatRoom: openGoatRoom, letter: openLetter, atone: openAtone, shop: () => shop, world: () => world, state, hell: enterHell, deed: recordDeed, interior: enterInterior, raid: setRaidForce, pashar: () => talkToPashar(), bulda: () => talkToBulda(), border: (w: 'zero' | 'stillborn') => enterBorder(w), hellDeath: () => showHellDeath(), gearBag: () => { bagTab = 'gear'; renderBag(); }, mask: () => talkToMaskGirl(), gear: () => gear(), rooms: () => (world?.zone.buildings ?? []).map((b, k) => [k, roomKindOf(b), canEnter(b)]), leave: () => leaveInterior(), store: (k: 'tools' | 'antique', n: string) => openStore(k, n), terrace: () => enterTerrace(), officer: () => talkToOfficer(), pasharTalk: () => talkToPashar(), cage: () => openCage(), parrot: () => talkToParrot(), hstore: (k: Exclude<HellVendor, 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter'>) => openHellStore(k), smith: () => openSmith(), soul: () => renderSoul(), give: (k: string) => { addToBag(itemByKey(k)); save(state); }, regear: () => world?.setGear(gear()), eco: () => openEcoStats(), perf: (v: boolean) => setPerf(v), xchTalk: () => talkToChanger(), shopIn: () => enterShop(true), ferum: () => talkToFerum(), parrotFeed: (n: number) => { state.parrotFed = n; save(state); }, wearW: (n: number) => { for (let i = 0; i < n; i++) wear('weapon'); }, setDura: (k: string, n: number) => { (state.dura ??= {})[k] = n; save(state); }, duraMax: (k: string) => duraMax(itemByKey(k)), ysalon: () => talkToSalon(), besk: () => talkToBesk(), grandpa: (h: boolean) => talkToGrandpa(h), mari: () => talkToMari(), marion: (k: string) => useMarionette(k), bare: () => bareTrial(), svc: (k?: Sanct) => { svcForce = true; if (k) void svcGo(k); }, svcEnd: () => { if (svc) svc.end = Date.now(); }, home: () => flyHome(), ywTalk: () => talkToYellowWing(), sanct: () => sanctAngelTalk('test'), oremet: () => oremetCome(), oremetSlots: (d: string) => oremetSlots(d), plane: () => { const el = planeWindow(t().flightLine[0], t().flightTower); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(() => el.remove(), 7000); }, ferris: (m: 'lover' | 'friend' | 'family') => ferrisDate(m), planner: () => openFurnPlanner(), furnStore: (n: string) => openFurnStore(n), scrawl: () => scrawlAsk(), tele: () => openTelescope({ L: t(), zones: ALL_ZONES, start: homeZone(), load: loadZone, peek: (id) => net.peekZone(id) }), parcel: () => parcelFindTalk(), lifebook: () => { dlg.open({ name: 'x', exit: true }); return lifebookPeekTalk(); }, prof: (p: Parameters<typeof profileCard>[0]) => profileCard(p), loadDemo: (p: number) => { void loadingShow(t().zones['seoul-yeoksam']).then(() => loadingProgress(p)); }, lifePick: () => chooseLife('system2', lifeLine({ soul: { rank: 5, exp: 0 }, realm: 'hell', hell: { floor: 3 } as typeof state.hell }), lifeLine(state)) }; // 개발용 확인 창구
+  if (import.meta.env.DEV || location.search.includes('debug')) (window as unknown as { __hm: unknown }).__hm = { scream: (v: sfx.Voice, m: 'attack' | 'pain') => { sfx.unlockAudio(); sfx.scream(v, sfx.spot(0, 0), m); }, hitWav: async (k: sfx.HitKind, body: sfx.Body, pitch = 1, size = 1) => { const b = await sfx.renderImpact(k, body, pitch, size); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let q = 0; q < a.length; q += 0x8000) str += String.fromCharCode(...a.subarray(q, q + 0x8000)); return btoa(str); }, screamWav: async (v: sfx.Voice, m: 'attack' | 'pain', size = 1, pitch = 1) => { const b = await sfx.renderScream(v, m, size, pitch); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let k = 0; k < a.length; k += 0x8000) str += String.fromCharCode(...a.subarray(k, k + 0x8000)); return btoa(str); }, crusade: (f: number) => startCrusade(f), mollo: () => talkToMollo(), yard: () => openMolloYard(), nameless: () => talkToNameless(), regal: () => talkToRegal(), star: () => talkToStarCounter(), guild: (tb: 'mine' | 'rank') => openGuild(tb), emb: () => openEmblemEditor({ create: true, emblem: randEmblem() }), rec: (k: 'd' | 'fb' | 'fl', w?: string) => addRecord(k, w), tame: () => useTameScroll(), luka: () => talkToLuka(), tempo: () => talkToTempo(), firefly: () => talkToFirefly(), post: () => postTalk(), rebirth: (f: 'hell') => rebirthFrom(f), st: () => state, bankOpen: (n: string) => openBank(n), hbank: () => openHellBank(), hbankAsk: () => hbankProtest(), goatRoom: openGoatRoom, letter: openLetter, atone: openAtone, shop: () => shop, world: () => world, state, hell: enterHell, deed: recordDeed, interior: enterInterior, raid: setRaidForce, pashar: () => talkToPashar(), bulda: () => talkToBulda(), border: (w: 'zero' | 'stillborn') => enterBorder(w), hellDeath: () => showHellDeath(), gearBag: () => { bagTab = 'gear'; renderBag(); }, mask: () => talkToMaskGirl(), gear: () => gear(), rooms: () => (world?.zone.buildings ?? []).map((b, k) => [k, roomKindOf(b), canEnter(b)]), leave: () => leaveInterior(), store: (k: 'tools' | 'antique', n: string) => openStore(k, n), terrace: () => enterTerrace(), officer: () => talkToOfficer(), pasharTalk: () => talkToPashar(), cage: () => openCage(), parrot: () => talkToParrot(), hstore: (k: Exclude<HellVendor, 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter'>) => openHellStore(k), smith: () => openSmith(), soul: () => renderSoul(), give: (k: string) => { addToBag(itemByKey(k)); save(state); }, regear: () => world?.setGear(gear()), eco: () => openEcoStats(), perf: (v: boolean) => setPerf(v), xchTalk: () => talkToChanger(), shopIn: () => enterShop(true), ferum: () => talkToFerum(), parrotFeed: (n: number) => { state.parrotFed = n; save(state); }, wearW: (n: number) => { for (let i = 0; i < n; i++) wear('weapon'); }, setDura: (k: string, n: number) => { (state.dura ??= {})[k] = n; save(state); }, duraMax: (k: string) => duraMax(itemByKey(k)), ysalon: () => talkToSalon(), besk: () => talkToBesk(), grandpa: (h: boolean) => talkToGrandpa(h), mari: () => talkToMari(), marion: (k: string) => useMarionette(k), bare: () => bareTrial(), svc: (k?: Sanct) => { svcForce = true; if (k) void svcGo(k); }, svcEnd: () => { if (svc) svc.end = Date.now(); }, home: () => flyHome(), ywTalk: () => talkToYellowWing(), sanct: () => sanctAngelTalk('test'), oremet: () => oremetCome(), oremetSlots: (d: string) => oremetSlots(d), plane: () => { const el = planeWindow(t().flightLine[0], t().flightTower); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(() => el.remove(), 7000); }, ferris: (m: 'lover' | 'friend' | 'family') => ferrisDate(m), planner: () => openFurnPlanner(), furnStore: (n: string) => openFurnStore(n), scrawl: () => scrawlAsk(), tele: () => openTelescope({ L: t(), zones: ALL_ZONES, start: homeZone(), load: loadZone, peek: (id) => net.peekZone(id) }), parcel: () => parcelFindTalk(), lifebook: () => { dlg.open({ name: 'x', exit: true }); return lifebookPeekTalk(); }, prof: (p: Parameters<typeof profileCard>[0]) => profileCard(p), loadDemo: (p: number) => { void loadingShow(t().zones['seoul-yeoksam']).then(() => loadingProgress(p)); }, lifePick: () => chooseLife('system2', lifeLine({ soul: { rank: 5, exp: 0 }, realm: 'hell', hell: { floor: 3 } as typeof state.hell }), lifeLine(state)) }; // 개발용 확인 창구
   if (perfOn()) setPerf(true); // 34차: 관리자가 켜 둔 성능 표시
 }
 
@@ -1096,6 +1105,7 @@ const hooks: WorldHooks = {
     fb[key] = { ...(fb[key] ?? {}), alive: { zone: world?.zone.id ?? '', i, j, hp }, day: today(), dead: false };
     save(state);
   },
+  tickError(msg) { if (net.account()?.admin) toast(`⚠ ${msg.slice(0, 140)}`, 'evil'); }, // 61차: 관리자에게만 오류 첫 줄
   fbossDown(key, mine) {
     const fb = (state.fb ??= {});
     fb[key] = { due: Date.now() + (FB_REAL[key]?.every ?? 0), day: today(), dead: true };
@@ -5370,6 +5380,7 @@ let bagTab: 'use' | 'gear' | 'phone' = 'use';
 /** 25차: 장비 몸 그림에서 눌러 둔 칸 (자세한 효과를 아래에 보인다) */
 type DollSel = Slot | 'ammo';
 let dollSel: DollSel | null = null;
+let gearPick: string | null = null; // 61차 장비창: 고른 여분 장비
 const isGearItem = (it: ItemDef) => it.cat === 'weapon' || it.cat === 'armor' || !!it.wreck; // 35차: 박살난 무기도 장비 칸에 (낄 수는 없다)
 /** 하나를 먹거나 감는다 (가방 · 빠른 칸 공통) */
 /** 38차: 먹고 쓰는 것은 한 번 쓰면 잠깐(1초) 뒤에 다시 — 마구 삼켜 버티지 못하게, 비싼 회복약이 값을 하게 */
@@ -5460,6 +5471,25 @@ async function readDiary(k: string) {
   enterShop(false);
 }
 let bagDrop: string | null = null; // 버리기를 묻고 있는 물건
+/** 61차 장비창: 빈 칸에 흐리게 보이는 부위 그림 */
+function slotGlyph(sl: DollSel): string {
+  const P: Record<string, string> = {
+    weapon: '<path d="M6 26 22 10l2-6-6 2L2 22z" /><path d="M4 20l8 8M3 27l3 3" />',
+    offhand: '<path d="M16 3 5 7v8c0 7 5 12 11 14 6-2 11-7 11-14V7z" />',
+    head: '<path d="M6 19c0-7 4-13 10-13s10 6 10 13v4H6z" /><path d="M10 17h12" />',
+    body: '<path d="M9 5l-5 4 3 6 2-1v13h14V14l2 1 3-6-5-4-4 3h-6z" />',
+    hands: '<path d="M10 28V14l-2-6 3-1 2 6V5h3v8V4h3v9V6h3v10l2-4 3 1-4 10v5z" />',
+    legs: '<path d="M9 4h14l1 24h-5l-3-15-3 15H8z" />',
+    shins: '<path d="M11 4h10v16l3 7H8l3-7z" />',
+    feet: '<path d="M10 5h7v14l9 4v5H6v-5l4-4z" />',
+    back: '<path d="M10 4h12l5 24-11-4-11 4z" />',
+    ammo: '<path d="M6 26 24 8M9 29 27 11M3 23 21 5" /><path d="M21 5h5v5M24 8h5v5" />',
+    ring: '<circle cx="16" cy="19" r="8" /><path d="M13 6l3-3 3 3-3 3z" />',
+    neck: '<path d="M6 5c0 10 4 16 10 16S26 15 26 5" /><circle cx="16" cy="25" r="3.5" />',
+    ear: '<path d="M16 4v6" /><circle cx="16" cy="16" r="5" /><path d="M16 21v7" />',
+  };
+  return `<svg class="glyph" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${P[sl] ?? ''}</g></svg>`;
+}
 function renderBag() {
   document.querySelector('.bag-panel')?.remove();
   const L = t();
@@ -5492,7 +5522,7 @@ function renderBag() {
     return;
   }
   // 47차: 짐 무게 (들 수 있는 만큼 · 넘으면 붉게)
-  { const e = loadEffect(); const wl = document.createElement('p'); wl.className = 'bag-weight' + (e.crawl ? ' crawl' : e.r > 1 ? ' over' : ''); wl.textContent = L.bagWeight.replace('{n}', String(loadNow())).replace('{m}', String(loadCap())) + (e.crawl ? ` · ${L.loadCrawlShort}` : e.r > 1 ? ` · ${L.loadHeavyShort}` : ''); head.after(wl); setTimeout(() => el.querySelector('.menu-head')?.after(wl), 0); }
+  if (bagTab !== 'gear') { const e = loadEffect(); const wl = document.createElement('p'); wl.className = 'bag-weight' + (e.crawl ? ' crawl' : e.r > 1 ? ' over' : ''); wl.textContent = L.bagWeight.replace('{n}', String(loadNow())).replace('{m}', String(loadCap())) + (e.crawl ? ` · ${L.loadCrawlShort}` : e.r > 1 ? ` · ${L.loadHeavyShort}` : ''); head.after(wl); setTimeout(() => el.querySelector('.menu-head')?.after(wl), 0); }
   const info = document.createElement('div');
   info.className = 'bag-info';
   info.hidden = true; // 23차: 화살·탄약은 장비 몸 그림의 칸과 공격 버튼 위에만 (같은 것을 두 번 보이지 않게)
@@ -5539,7 +5569,7 @@ function renderBag() {
   const spare = bagTab === 'gear' ? ammoKinds().filter((it) => !ammoLoaded(it)) : [];
   if (!keys.length && !spare.length) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = bagTab === 'gear' ? L.bagEmptyGear : L.bagEmpty; list.appendChild(p); }
   const redraw = () => { renderBag(); renderHud(); renderQuick(); };
-  for (const it of spare) {
+  for (const it of bagTab === 'gear' ? [] : spare) {
     const n = ammoHave(it);
     const w = state.equip?.weapon ? itemByKey(state.equip.weapon) : null;
     const fits = it.note === 'arrows' ? w?.note === 'needsArrows' : it.note === 'rifleammo' ? w?.note === 'needsRifle' : w?.note === 'needsAmmo';
@@ -5560,7 +5590,7 @@ function renderBag() {
     side.appendChild(del); wrap.appendChild(side);
     list.appendChild(wrap);
   }
-  for (const k of keys) {
+  for (const k of bagTab === 'gear' ? [] : keys) {
     const it = itemByKey(k);
     const slot = slotOf(k);
     const on = bagTab !== 'gear' && !!slot && state.equip?.[slot] === k; // 장비 탭의 목록은 끼지 않은 여분뿐
@@ -5636,105 +5666,153 @@ function renderBag() {
       list.appendChild(ask);
     }
   }
-  // 20차: 장비 탭 — 위에 몸 그림(부위마다 끼고 있는 것), 아래로 넘겨 보는 목록
+  // 61차 장비창 (리니지 M 참고): 왼쪽 = 내 모습을 가운데 크게 세우고 양옆에 부위 칸 · 오른쪽 = 여분 장비를 네모 칸으로
   if (bagTab === 'gear') {
-    const doll = document.createElement('div');
-    doll.className = 'bag-doll';
-    doll.innerHTML = dollSvg(bodyLook().sex === 'f' ? 'f' : 'm');
+    el.classList.add('gear-mode');
     const equip = state.equip ?? {};
-    // 25차: 칸을 누르면 아래에 그 물건의 자세한 효과 · 벗는 것은 ✕를 정확히 눌렀을 때만. 공격력·방어력은 칸에 늘 보인다
-    const pick = (k: DollSel) => { dollSel = dollSel === k ? null : k; renderBag(); };
-    const offBtn = (act: () => void, title: string) => {
-      const x = document.createElement('button');
-      x.className = 'off'; x.textContent = '✕'; x.title = title; x.setAttribute('aria-label', title);
-      x.onclick = (e) => { e.stopPropagation(); dollSel = null; act(); };
-      return x;
-    };
-    const statOf = (it: ItemDef) => {
-      const parts = [it.atk ? L.atkShort.replace('{n}', String(it.atk)) : '', it.def ? L.defShort.replace('{n}', String(it.def)) : '', it.cat === 'weapon' && (it.enh ?? 0) >= 3 ? L.hasteShort.replace('{n}', String(Math.round((1 - enhHaste(it.enh)) * 100))) : ''].filter(Boolean);
-      if (!parts.length) return null;
-      const b = document.createElement('b'); b.className = 'stat'; b.textContent = parts.join(' '); return b;
-    };
-    const unwear = (sl: Slot) => {
-      if (!state.equip?.[sl]) return;
-      delete state.equip[sl];
-      world?.setGear(gear());
-      if (scene === 'shop') shop.setLook(bodyLook(), gear());
-      net.nudge();
-      save(state);
-      renderBag(); renderHud(); renderAmmo();
-    };
-    // 50차: 등 칸은 늘 · 장신구(반지·목걸이·귀걸이)는 끼었을 때만 한 줄로
-    const accs = (['ring', 'neck', 'ear'] as Slot[]).filter((sl) => !!equip[sl]);
-    const accRow = accs.length ? document.createElement('div') : null;
-    if (accRow) accRow.className = 'doll-acc';
-    for (const sl of ['weapon', 'offhand', 'head', 'body', 'hands', 'legs', 'shins', 'feet', 'back', ...accs] as Slot[]) {
-      const cell = document.createElement('div');
-      const k = equip[sl];
-      const it = k ? itemByKey(k) : null;
-      cell.className = `doll-slot ds-${sl}` + (it ? ' on ' + worldTone(it) : '') + (it && dollSel === sl ? ' sel' : '');
-      const lb = document.createElement('small');
-      lb.textContent = L.slotNames[sl];
-      cell.appendChild(lb);
-      if (it) {
-        const ic = iconFor(it); ic.className = 'icon';
-        const tx = document.createElement('div'); tx.className = 'ds-text';
-        const nm = document.createElement('span'); nm.textContent = it.name[lang()];
-        tx.appendChild(nm);
-        const st = statOf(it); if (st) tx.appendChild(st);
-        // 30차 내구도: 칸 아래 가는 막대 (닳으면 주황 · 망가지면 빨강)
-        const dm = duraMax(it), dn = duraOf(it.key);
-        const bar = document.createElement('i'); bar.className = 'dura' + (dn <= 0 ? ' broken' : dn <= dm * 0.2 ? ' low' : '');
-        bar.style.setProperty('--d', `${Math.max(0, Math.round((dn / dm) * 100))}%`);
-        cell.append(ic, tx, offBtn(() => unwear(sl), L.unequip), bar);
-        cell.tabIndex = 0; cell.setAttribute('role', 'button');
-        cell.onclick = () => pick(sl);
-      } else { const nm = document.createElement('span'); nm.className = 'empty'; nm.textContent = '—'; cell.appendChild(nm); }
-      (accRow && accs.includes(sl) ? accRow : doll).appendChild(cell);
-    }
-    if (accRow) doll.appendChild(accRow);
-    // 23차: 화살·탄약 칸 — 활이면 화살, 총이면 탄약, 둘 다 아니면 가진 것 · 25차: ✕로 빼 두고 '끼우기'로 다시 (빼 두면 쏘지 않는다)
+    const wrap = document.createElement('div'); wrap.className = 'eq-wrap';
+    // ── 왼쪽: 장비 정보 ──
+    const pane = document.createElement('div'); pane.className = 'eq-pane';
+    const g0 = gear();
+    const ph = document.createElement('div'); ph.className = 'eq-head';
+    ph.innerHTML = `<b></b><span class="eq-sum"><i class="atk"></i><i class="def"></i></span>`;
+    ph.querySelector('b')!.textContent = L.eqTitle;
+    ph.querySelector('.atk')!.textContent = `${L.eqAtk} ${g0.atk}`;
+    ph.querySelector('.def')!.textContent = `${L.eqDef} ${g0.def}${g0.dr ? ` (−${g0.dr})` : ''}`;
+    const stage = document.createElement('div'); stage.className = 'eq-stage';
+    const colL = document.createElement('div'); colL.className = 'eq-col';
+    const colR = document.createElement('div'); colR.className = 'eq-col';
+    const fig = document.createElement('div'); fig.className = 'eq-fig';
+    const pc = world && scene === 'world' ? world.portrait() : null;
+    if (pc) { pc.className = 'eq-me'; fig.appendChild(pc); } else fig.insertAdjacentHTML('beforeend', dollSvg(bodyLook().sex === 'f' ? 'f' : 'm'));
+    fig.insertAdjacentHTML('afterbegin', '<i class="eq-halo"></i><i class="eq-ped"></i>');
+    const pick = (k: DollSel) => { dollSel = dollSel === k ? null : k; gearPick = null; bagDrop = null; renderBag(); };
     const am = pouch();
-    const ac = document.createElement('div');
     const loadable = am.some((x) => x.it.note === 'arrows' || x.it.note === 'ammo' || x.it.note === 'rifleammo');
-    ac.className = 'doll-slot ds-ammo' + (am.length ? ' on' : '') + (am.some((x) => x.need && x.n <= 0) ? ' dry' : '') + (state.unloaded && loadable ? ' unloaded' : '') + (dollSel === 'ammo' && am.length ? ' sel' : '');
-    const al = document.createElement('small');
-    al.textContent = am[0]?.text ? L.fuelSlot : L.ammoSlot;
-    ac.appendChild(al);
-    if (am.length) {
-      for (const x of am) { const ic = iconFor(x.it); ic.className = 'icon'; const nm = document.createElement('span'); nm.textContent = x.text ?? (x.it.note === 'arrows' ? `${arrowShort(x.it)} ×${x.n}` : x.label); ac.append(ic, nm); } // 44차: 화살은 어떤 화살인지
-      const at = am[0].it.atk; if (at && am[0].it.note === 'arrows') { const b = document.createElement('b'); b.className = 'stat'; b.textContent = L.atkShort.replace('{n}', String(at)); ac.appendChild(b); }
-      if (loadable && !state.unloaded) ac.appendChild(offBtn(() => { state.unloaded = true; world?.setGear(gear()); save(state); renderBag(); renderAmmo(); toast(L.unloadedToast); }, L.unload));
-      if (loadable && state.unloaded) { const rl = document.createElement('button'); rl.className = 'reload'; rl.textContent = L.reload; rl.onclick = (e) => { e.stopPropagation(); state.unloaded = false; world?.setGear(gear()); save(state); renderBag(); renderAmmo(); }; ac.appendChild(rl); }
-      ac.tabIndex = 0; ac.setAttribute('role', 'button');
-      ac.onclick = () => pick('ammo');
-    } else { const nm = document.createElement('span'); nm.className = 'empty'; nm.textContent = '—'; ac.appendChild(nm); }
-    doll.appendChild(ac);
-    // 고른 칸의 자세한 효과 (칸에 이미 보이는 이름·공격력·방어력은 되풀이하지 않는다). 고른 칸이 없으면 끼고 있는 것의 합
-    const det = document.createElement('div');
-    det.className = 'doll-info';
+    const slotTile = (sl: DollSel) => {
+      const b = document.createElement('button');
+      const it = sl === 'ammo' ? am[0]?.it ?? null : equip[sl] ? itemByKey(equip[sl]!) : null;
+      b.className = `eq-slot es-${sl}` + (it ? ' on ' + worldTone(it) : '') + (dollSel === sl && it ? ' sel' : '') + (sl === 'ammo' && am.some((x) => x.need && x.n <= 0) ? ' dry' : '') + (sl === 'ammo' && state.unloaded && loadable ? ' unloaded' : '');
+      b.title = sl === 'ammo' ? (am[0]?.text ? L.fuelSlot : L.ammoSlot) : L.slotNames[sl];
+      if (it) {
+        const ic = iconFor(it); ic.className = 'icon'; b.appendChild(ic);
+        if ((it.enh ?? 0) > 0) { const e = document.createElement('i'); e.className = 'enh'; e.textContent = `+${it.enh}`; b.appendChild(e); }
+        if (sl === 'ammo') { const c = document.createElement('i'); c.className = 'cnt'; c.textContent = am[0].text ? '' : String(am[0].n); b.appendChild(c); }
+        else { const dm = duraMax(it), dn = duraOf(it.key); const bar = document.createElement('i'); bar.className = 'dura' + (dn <= 0 ? ' broken' : dn <= dm * 0.2 ? ' low' : ''); bar.style.setProperty('--d', `${Math.max(0, Math.round((dn / dm) * 100))}%`); b.appendChild(bar); }
+        b.onclick = () => pick(sl);
+      } else { b.insertAdjacentHTML('beforeend', slotGlyph(sl)); const lb = document.createElement('small'); lb.textContent = sl === 'ammo' ? L.ammoSlot : L.slotNames[sl]; b.appendChild(lb); b.classList.add('empty'); b.disabled = true; }
+      return b;
+    };
+    for (const sl of ['head', 'body', 'hands', 'legs', 'shins'] as Slot[]) colL.appendChild(slotTile(sl));
+    for (const sl of ['weapon', 'offhand', 'back', 'feet'] as DollSel[]) colR.appendChild(slotTile(sl));
+    colR.appendChild(slotTile('ammo'));
+    stage.append(colL, fig, colR);
+    pane.append(ph, stage);
+    const accs = (['ring', 'neck', 'ear'] as Slot[]).filter((sl) => !!equip[sl]);
+    if (accs.length) { const ar = document.createElement('div'); ar.className = 'eq-acc'; for (const sl of accs) ar.appendChild(slotTile(sl)); pane.appendChild(ar); }
+    // 고른 칸의 자세한 효과 (칸에 보이는 그림은 되풀이하지 않는다) · 벗기 · 화살 바꾸기
+    const det = document.createElement('div'); det.className = 'eq-info';
     const selIt = dollSel === 'ammo' ? am[0]?.it : dollSel ? (equip[dollSel] ? itemByKey(equip[dollSel]!) : null) : null;
     if (selIt) {
+      const nm = document.createElement('b'); nm.textContent = selIt.name[lang()] + ((selIt.enh ?? 0) > 0 ? ` +${selIt.enh}` : ''); det.appendChild(nm);
+      const st = [selIt.atk ? L.atkShort.replace('{n}', String(selIt.atk)) : '', selIt.def ? L.defShort.replace('{n}', String(selIt.def)) : '', selIt.cat === 'weapon' && (selIt.enh ?? 0) >= 3 ? L.hasteShort.replace('{n}', String(Math.round((1 - enhHaste(selIt.enh)) * 100))) : ''].filter(Boolean).join(' ');
       const more = effectText(selIt, lang(), true);
       const du = isGearItem(selIt) && dollSel !== 'ammo' && selIt.note !== 'fuel' ? L.duraShort.replace('{n}', String(duraOf(selIt.key))).replace('{m}', String(duraMax(selIt))) : '';
-      det.textContent = [du, more, selIt.note === 'arrows' || selIt.note === 'ammo' || selIt.note === 'rifleammo' || selIt.note === 'fuel' ? '' : weightText(selIt)].filter(Boolean).join(' · ') || L.dollNoMore;
-      // 44차: 화살통의 다른 화살로 바꿔 걸기 (이 세계에서 쓸 수 있는 것만)
-      if (dollSel === 'ammo' && selIt.note === 'arrows') {
-        const others = Object.entries(state.quiver ?? {}).filter(([k, n]) => n > 0 && worldOk(itemByKey(k)));
-        if (others.length) {
-          const row = document.createElement('div'); row.className = 'quiver-row';
-          const lb = document.createElement('small'); lb.textContent = L.quiverSwitch; row.appendChild(lb);
-          for (const [k, n] of others) { const b = document.createElement('button'); const ic = iconFor(itemByKey(k)); ic.className = 'icon'; b.append(ic, document.createTextNode(`${arrowShort(itemByKey(k))} ×${n}`)); b.onclick = (e) => { e.stopPropagation(); switchArrows(k); }; row.appendChild(b); }
-          det.appendChild(row);
-        }
+      const p0 = document.createElement('span'); p0.textContent = [st, du, more, selIt.note === 'arrows' || selIt.note === 'ammo' || selIt.note === 'rifleammo' || selIt.note === 'fuel' ? '' : weightText(selIt)].filter(Boolean).join(' · ') || L.dollNoMore; det.appendChild(p0);
+      const acts = document.createElement('div'); acts.className = 'eq-acts';
+      if (dollSel === 'ammo') {
+        if (loadable && !state.unloaded) { const x = document.createElement('button'); x.textContent = L.unload; x.onclick = () => { state.unloaded = true; world?.setGear(gear()); save(state); renderBag(); renderAmmo(); toast(L.unloadedToast); }; acts.appendChild(x); }
+        if (loadable && state.unloaded) { const x = document.createElement('button'); x.className = 'primary'; x.textContent = L.reload; x.onclick = () => { state.unloaded = false; world?.setGear(gear()); save(state); renderBag(); renderAmmo(); }; acts.appendChild(x); }
+        if (selIt.note === 'arrows') for (const [k, n] of Object.entries(state.quiver ?? {}).filter(([k2, n2]) => n2 > 0 && k2 !== selIt.key && worldOk(itemByKey(k2)))) { const x = document.createElement('button'); const ic = iconFor(itemByKey(k)); ic.className = 'icon'; x.append(ic, document.createTextNode(`${arrowShort(itemByKey(k))} ×${n}`)); x.onclick = () => switchArrows(k); acts.appendChild(x); }
+      } else if (dollSel) {
+        const sl = dollSel;
+        const x = document.createElement('button'); x.textContent = `✕ ${L.unequip}`;
+        x.onclick = () => { if (!state.equip?.[sl]) return; delete state.equip[sl]; dollSel = null; world?.setGear(gear()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); net.nudge(); save(state); renderBag(); renderHud(); renderAmmo(); };
+        acts.appendChild(x);
       }
-    } else {
-      const g = gear();
-      det.textContent = L.dollTotal.replace('{a}', String(g.atk)).replace('{d}', String(g.def)) + (g.dr ? ' · ' + L.dollDr.replace('{n}', String(g.dr)) : '');
+      if (acts.childElementCount) det.appendChild(acts);
+    } else { const p0 = document.createElement('small'); p0.textContent = L.eqPick; det.appendChild(p0); }
+    pane.appendChild(det);
+    // ── 오른쪽: 여분 장비 (네모 칸) ──
+    const inv = document.createElement('div'); inv.className = 'eq-inv';
+    const ih = document.createElement('div'); ih.className = 'eq-head';
+    ih.innerHTML = '<b></b><span></span>';
+    ih.querySelector('b')!.textContent = L.invTitle;
+    { const e = loadEffect(); const sp = ih.querySelector('span')!; sp.textContent = L.bagWeight.replace('{n}', String(loadNow())).replace('{m}', String(loadCap())); sp.className = e.crawl ? 'crawl' : e.r > 1 ? 'over' : ''; }
+    const grid = document.createElement('div'); grid.className = 'eq-grid';
+    const tiles: { k: string; it: ItemDef; n: number; ammo?: boolean }[] = [
+      ...keys.map((k) => ({ k, it: itemByKey(k), n: bag[k] - worn(k) })),
+      ...spare.map((it) => ({ k: it.key, it, n: ammoHave(it), ammo: true })),
+    ];
+    for (const x of tiles) {
+      const b = document.createElement('button');
+      b.className = 'eq-tile ' + worldTone(x.it) + (gearPick === x.k ? ' sel' : '') + (!worldOk(x.it) ? ' foreign' : '');
+      b.title = x.it.name[lang()];
+      const ic = iconFor(x.it); ic.className = 'icon'; b.appendChild(ic);
+      if ((x.it.enh ?? 0) > 0) { const e = document.createElement('i'); e.className = 'enh'; e.textContent = `+${x.it.enh}`; b.appendChild(e); }
+      if (x.n > 1) { const c = document.createElement('i'); c.className = 'cnt'; c.textContent = x.n > 999 ? `${Math.floor(x.n / 1000)}k` : String(x.n); b.appendChild(c); }
+      b.onclick = () => { gearPick = gearPick === x.k ? null : x.k; dollSel = null; bagDrop = null; renderBag(); };
+      grid.appendChild(b);
     }
-    doll.appendChild(det);
-    doll.appendChild(ac);
-    el.append(head, info, doll, list);
+    for (let k = tiles.length; k < Math.max(12, Math.ceil(tiles.length / 4) * 4); k++) { const e = document.createElement('i'); e.className = 'eq-tile blank'; grid.appendChild(e); }
+    inv.append(ih, grid);
+    // 고른 여분 장비: 이름 · 효과 · 끼기 · 버리기
+    const pk = gearPick ? tiles.find((x) => x.k === gearPick) : null;
+    if (pk) {
+      const card = document.createElement('div'); card.className = 'eq-card ' + worldTone(pk.it);
+      const nm = document.createElement('b'); nm.textContent = pk.it.name[lang()] + ((pk.it.enh ?? 0) > 0 ? ` +${pk.it.enh}` : ''); card.appendChild(nm);
+      const sl = slotOf(pk.k);
+      const tag = document.createElement('small'); tag.textContent = [!worldOk(pk.it) ? L.otherWorldTag : '', pk.ammo ? L.ammoSlot : sl ? L.slotNames[sl] : '', pk.ammo ? L.ammoUnits.replace('{n}', String(pk.n)) : `×${pk.n}`].filter(Boolean).join(' · '); card.appendChild(tag);
+      const ef = document.createElement('span'); ef.textContent = [effectText(pk.it, lang()), pk.ammo ? L.weightTag.replace('{n}', String(Math.round(pk.n * ammoUnitW(pk.it) * 10) / 10)) : weightText(pk.it)].filter(Boolean).join(' · '); card.appendChild(ef);
+      const acts = document.createElement('div'); acts.className = 'eq-acts';
+      const redraw2 = () => { renderBag(); renderHud(); renderQuick(); renderAmmo(); };
+      if (pk.ammo) {
+        const w = state.equip?.weapon ? itemByKey(state.equip.weapon) : null;
+        const fits = pk.it.note === 'arrows' ? w?.note === 'needsArrows' : pk.it.note === 'rifleammo' ? w?.note === 'needsRifle' : w?.note === 'needsAmmo';
+        const eb = document.createElement('button'); eb.className = 'primary'; eb.textContent = L.equip;
+        eb.onclick = () => { if (!worldOk(pk.it)) { toast(L.otherWorldItem); return; } if (!fits) { toast(pk.it.note === 'arrows' ? L.ammoNeedBow : L.ammoNeedGun); return; } if (pk.it.note === 'arrows' && state.arrowKey !== pk.it.key) addArrows(pk.it.key, 0); state.unloaded = false; gearPick = null; world?.setGear(gear()); save(state); redraw2(); };
+        const db = document.createElement('button'); db.textContent = `🗑 ${L.dropItem}`;
+        db.onclick = () => { const n0 = Math.min(pk.n, ammoBundle(pk.it)); ammoTake(pk.it, n0); ammoGear(); save(state); toast(L.dropped.replace('{item}', pk.it.name[lang()]).replace('{n}', '1')); redraw2(); };
+        acts.append(eb, db);
+      } else {
+        const eb = document.createElement('button'); eb.className = 'primary';
+        eb.textContent = pk.it.use === 'wear' ? L.wearIt : L.equip;
+        eb.onclick = () => {
+          const k = pk.k, it = pk.it;
+          if (it.use === 'wear') { wearClothes(k); gearPick = null; redraw2(); return; }
+          if (!worldOk(it)) { toast(L.otherWorldItem); return; }
+          if (!sl) return;
+          state.equip = state.equip ?? {};
+          if (sl === 'offhand' && noShieldWith(state.equip.weapon)) { toast(L.shieldNo); return; }
+          if (sl === 'weapon' && state.equip.offhand && noShieldWith(k)) { delete state.equip.offhand; toast(L.shieldOff); }
+          state.equip[sl] = k; gearPick = null;
+          world?.setGear(gear()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); net.nudge();
+          save(state); redraw2();
+        };
+        const db = document.createElement('button'); db.textContent = `🗑 ${L.dropItem}`;
+        db.onclick = () => { bagDrop = bagDrop === pk.k ? null : pk.k; renderBag(); };
+        acts.append(eb, db);
+      }
+      card.appendChild(acts);
+      if (bagDrop === pk.k && !pk.ammo) {
+        const ask = document.createElement('div'); ask.className = 'bag-ask';
+        const sp = document.createElement('span'); sp.textContent = withItem(L.dropAsk, pk.it.name[lang()]); ask.appendChild(sp);
+        const drop = (n: number) => {
+          bag[pk.k] = Math.max(0, bag[pk.k] - n);
+          bagDrop = null; gearPick = null; save(state);
+          if (world && scene === 'world') world.dropDiscard(pk.k, n);
+          toast(L.dropped.replace('{item}', pk.it.name[lang()]).replace('{n}', String(n)));
+          renderBag(); renderHud();
+        };
+        const b1 = document.createElement('button'); b1.textContent = L.dropOne; b1.onclick = () => drop(1); ask.appendChild(b1);
+        if (pk.n > 1) { const ba = document.createElement('button'); ba.textContent = L.dropAll.replace('{n}', String(pk.n)); ba.onclick = () => drop(pk.n); ask.appendChild(ba); }
+        const bc = document.createElement('button'); bc.textContent = L.dropCancel; bc.onclick = () => { bagDrop = null; renderBag(); }; ask.appendChild(bc);
+        card.appendChild(ask);
+      }
+      inv.appendChild(card);
+    } else if (!tiles.length) { const p0 = document.createElement('p'); p0.className = 'bag-empty'; p0.textContent = L.bagEmptyGear; inv.appendChild(p0); }
+    wrap.append(pane, inv);
+    el.append(head, info, wrap);
   } else el.append(head, info, list);
   document.body.appendChild(el);
   // HUD가 두 줄로 접히는 좁은 화면에서도 가방이 HUD를 덮지 않도록
@@ -7905,21 +7983,27 @@ function renderHud() {
   const live = !net.account() && realm() !== 'border' ? `<button class="live">${L.live}</button>` : '';
   const narrow = matchMedia('(max-width: 640px)').matches;
   hudNarrow = narrow;
+  // 61차: 상단창을 셋으로 — 왼쪽 상태(영격 · PK · 체력 · 장소 · 시각) · 가운데 화폐(큰 액수 자리를 미리 잡아 체력칸이 흔들리지 않게) · 오른쪽 메뉴
+  const pkShow = scene === 'world' && (realm() === 'real' || realm() === 'hell');
+  document.body.classList.add('playing');
   hud.innerHTML = `
-    <div class="hud-left${workLine ? ' working' : ''}"><div class="where" data-zone="${escHtml(place)}"><b>${escHtml(place)}</b></div>${scene === 'shop' && realm() === 'ghost' ? `<span class="hint">${L.hintGhost}</span>` : ''}<span class="work">${wonify(workLine)}</span>${workLine && world?.isWorkingInside ? `<button class="work-stop">${L.workStop}</button>` : ''}</div>
-    <div class="hud-tools">${live}<div class="hud-right">
-      <span class="hpbox" title="${L.hpLabel}"><span class="clock"></span><i class="hpbar"><i></i></i><b class="hp-over" hidden></b></span>
-      <span class="wallet"></span>
-      <button class="to-soul">${narrow ? L.rankShort : L.rank} <b class="rk">${state.soul?.rank ?? 1}</b></button>
-      <button class="to-bag">${L.bag}</button>
-      <button class="to-set" aria-label="${L.settings}" title="${L.settings}">${SET_SVG}${narrow ? '' : `<span>${L.settings}</span>`}</button>
-    </div></div>
+    <div class="hud-stat">
+      <button class="to-soul medal" title="${L.rank}"><b class="rk">${state.soul?.rank ?? 1}</b><small>${L.rankShort}</small></button>
+      ${pkShow ? `<button class="to-pk${pkOn ? ' on' : ''}" title="${L.pkTitle}" aria-pressed="${pkOn}">${PK_SVG}<small>PK</small></button>` : ''}
+      <div class="hs-body">
+        <span class="hpbox" title="${L.hpLabel}"><i class="hpbar"><i></i><span class="hp-num"></span></i><b class="hp-over" hidden></b></span>
+        <div class="hud-left${workLine ? ' working' : ''}"><div class="where" data-zone="${escHtml(place)}"><b>${escHtml(place)}</b></div><span class="clock"></span>${scene === 'shop' && realm() === 'ghost' ? `<span class="hint">${L.hintGhost}</span>` : ''}<span class="work">${wonify(workLine)}</span>${workLine && world?.isWorkingInside ? `<button class="work-stop">${L.workStop}</button>` : ''}</div>
+      </div>
+    </div>
+    <div class="hud-money"><span class="wallet"></span></div>
+    <div class="hud-menu">${live}<button class="to-bag" title="${L.bag}">${BAG_SVG}<small>${L.bag}</small></button><button class="to-set" aria-label="${L.settings}" title="${L.settings}">${SET_SVG.replace('width="16" height="16"', 'width="20" height="20"')}<small>${L.setShort}</small></button></div>
     ${scene === 'world' && world?.zone.attribution ? '<a class="attrib" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>' : ''}`;
   (hud.querySelector('.to-bag') as HTMLButtonElement).onclick = toggleBag;
   hud.querySelector('.to-bag')?.classList.toggle('ph-new', phoneUnread > 0 || (state.phone?.texts ?? []).some((x) => !x.seen)); // 52차: 새 문자
-  // 56차: 가까운 은행 안내 단추는 없앴다 (은행 길은 미스 황에게 묻는다)
   (hud.querySelector('.to-set') as HTMLButtonElement).onclick = toggleSettings;
   (hud.querySelector('.to-soul') as HTMLButtonElement).onclick = toggleSoul;
+  const pkb = hud.querySelector('.to-pk') as HTMLButtonElement | null;
+  if (pkb) pkb.onclick = () => togglePk();
   hud.querySelector('.work-stop')?.addEventListener('click', () => { world?.stopWorkInside(); leaveInterior(); });
   const lb = hud.querySelector('.live') as HTMLButtonElement | null;
   if (lb) lb.onclick = () => openSignup('signup');
@@ -8022,8 +8106,8 @@ function renderSettings() {
   el.querySelector('.l-bub')!.textContent = L.setBubbles; // 50차
   // 39차 시야: 자동(휴대폰 1.6배 · 태블릿 1.3배 · PC 1배) 또는 직접
   el.querySelector('.l-zoom')!.textContent = L.setZoom;
-  const zooms = ['auto', '1', '1.2', '1.6', '1.9', '2.4'];
-  seg(el.querySelector('.s-zoom')!, zooms, [L.zoomAuto, '1×', '1.2×', '1.6×', '1.9×', '2.4×'], () => lsGet('heavensmanual.zoom') ?? 'auto', (v) => { lsSet('heavensmanual.zoom', v); world?.setZoomPref(v); street?.setZoomPref(v); shop?.setZoomPref(v); });
+  const zooms = ['auto', '1', '1.2', '1.4', '1.6', '1.9']; // 61차: 2.4배 → 1.4배
+  seg(el.querySelector('.s-zoom')!, zooms, [L.zoomAuto, '1×', '1.2×', '1.4×', '1.6×', '1.9×'], () => lsGet('heavensmanual.zoom') ?? 'auto', (v) => { lsSet('heavensmanual.zoom', v); world?.setZoomPref(v); street?.setZoomPref(v); shop?.setZoomPref(v); });
   el.querySelector('.l-low')!.textContent = L.lowLabel;
   // 47차 홍보: 켜면 내 소개 글이 말풍선으로 내 머리 위에 뜬다 (다른 사람도 본다 · 누르면 내 프로필)
   (el.querySelector('.l-promo') as HTMLElement).textContent = L.promoLabel;
@@ -8282,6 +8366,10 @@ function placeName() {
 }
 
 let hudNarrow = false;
+/** 61차: PK(모두 공격) 단추 — 영격 곁. 켜면 누르는 누구든 공격한다 (예전 '모두 공격' 태세) */
+let pkOn = false;
+const BAG_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 8V6.5a4 4 0 0 1 8 0V8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4.5 8.5h15l-1.2 11.2a1.5 1.5 0 0 1-1.5 1.3H7.2a1.5 1.5 0 0 1-1.5-1.3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12.5h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const PK_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3.2c-4.3 0-7.4 3-7.4 6.9 0 2.4 1.2 4.2 2.9 5.2v2.6c0 .8.6 1.3 1.3 1.3h.9v-1.7h1.4v1.7h1.8v-1.7h1.4v1.7h.9c.8 0 1.3-.6 1.3-1.3v-2.6c1.8-1 2.9-2.8 2.9-5.2 0-3.9-3.1-6.9-7.4-6.9z" fill="currentColor"/><circle cx="9.2" cy="10.6" r="1.9" fill="#1a0c0a"/><circle cx="14.8" cy="10.6" r="1.9" fill="#1a0c0a"/><path d="M12 12.6l-1 2h2z" fill="#1a0c0a"/></svg>';
 // 영혼 설정 단추: 빛살 두른 고리
 const SET_SVG = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="3.1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 1.8v2.6M10 15.6v2.6M1.8 10h2.6M15.6 10h2.6M4.2 4.2l1.9 1.9M13.9 13.9l1.9 1.9M4.2 15.8l1.9-1.9M13.9 6.1l1.9-1.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 /** 33차: 은행 단추 그림 (기둥 넷 · 박공 지붕) */
@@ -8315,6 +8403,8 @@ function updateHpBar(hp: number, max: number) {
   const r = Math.max(0, Math.min(1, hp / max));
   bar.style.width = `${r * 100}%`;
   bar.parentElement!.classList.toggle('danger', isDanger(hp, max));
+  const num = hud.querySelector('.hp-num') as HTMLElement | null; // 61차: 체력 숫자 (막대 안)
+  if (num) num.textContent = `${Math.max(0, Math.ceil(hp)).toLocaleString('en-US')} / ${Math.round(max).toLocaleString('en-US')}`;
 }
 
 function updateHud() {
@@ -8685,17 +8775,24 @@ stanceBox.className = 'stance';
 // 38차: '1층으로 줄이기'는 영혼 설정으로 옮기고 그 자리는 줍기 단추. 손 단추는 돋보기 + '상호작용'
 const PICK_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2.5v9m-3.5-3.5L12 11.5 15.5 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 12.5h16l-1.6 8H5.6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="16.3" r="1.6" fill="currentColor"/></svg>';
 const LENS_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M14.5 14.5 20 20" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
-stanceBox.innerHTML = `<button class="st-pick" aria-label="pick up">${PICK_SVG}<small></small></button><button class="st-hand" aria-label="interact">${LENS_SVG}<small></small></button><button class="st-sword" aria-label="attack stance"><span class="sw">⚔</span><small></small></button>`;
+// 61차: 리니지 M처럼 오른쪽 아래 둥근 묶음 — 큰 공격 단추(가까운 적 · 다시 누르면 멈춤)와 그 둘레의 대상 · 상호작용 · 줍기 (늘 모두 보인다)
+const SWORD_SVG = '<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M6 4l11.5 11.5-2 2L4 6V4z" fill="currentColor"/><path d="M26 4L14.5 15.5l2 2L28 6V4z" fill="currentColor" opacity=".85"/><path d="M9.5 19.5l3 3-4 4-1.4-1.6-1.6 1.6-1.4-1.4 1.6-1.6L4.1 22z" fill="currentColor"/><path d="M22.5 19.5l-3 3 4 4 1.4-1.6 1.6 1.6 1.4-1.4-1.6-1.6 1.6-1.5z" fill="currentColor" opacity=".85"/><path d="M11 18.5l2.5 2.5M21 18.5L18.5 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+stanceBox.innerHTML = `<button class="st-pick" aria-label="pick up">${PICK_SVG}<small></small></button><button class="st-hand" aria-label="interact">${LENS_SVG}<small></small></button><button class="st-sword" aria-label="attack">${SWORD_SVG}<small></small></button>`;
 // 45차: 대상 바꾸기 — 칼 태세에서만 보인다. 누를 때마다 내 둘레의 적을 가까운 순으로 돌아가며 노린다 (PC는 Tab)
 const TARGET_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 { const b = document.createElement('button'); b.className = 'st-target'; b.setAttribute('aria-label', 'next target'); b.innerHTML = `${TARGET_SVG}<small></small>`; stanceBox.insertBefore(b, stanceBox.querySelector('.st-sword')); b.onclick = () => targetAct(); }
 function targetAct() {
   if (!world || scene !== 'world' || busy || dlg.isOpen) return;
   if (!world.cycleTarget()) toast(t().targetNone);
+  syncFightUi();
 }
 document.body.appendChild(stanceBox);
 stanceBox.hidden = true;
-(stanceBox.querySelector('.st-hand') as HTMLButtonElement).onclick = () => setStance('talk');
+(stanceBox.querySelector('.st-hand') as HTMLButtonElement).onclick = () => { // 61차: 다시 누르면 전투 모드 (사람을 눌러도 말을 걸지 않는다)
+  const to: Stance = stance === 'talk' ? 'hostile' : 'talk';
+  setStance(to);
+  toast(to === 'talk' ? t().talkMode : t().battleMode);
+};
 // 건물 낮추기 (1층만 보이게) — 도심에서 길이 가려 움직이기 힘들 때
 (stanceBox.querySelector('.st-pick') as HTMLButtonElement).onclick = () => pickAct();
 // 45차 후속: 누른 단추에 초점이 남으면 키보드를 쓸 때 네모 테가 생기고, 스페이스·엔터가 그 단추를 다시 누른다 → 누르고 나면 초점을 놓는다
@@ -8724,15 +8821,58 @@ function autoHealCheck(hp: number, max: number) {
   if (useItem(k) === true) { renderQuick(); if (document.querySelector('.bag-panel')) renderBag(); }
 }
 setInterval(() => { if (state.hp !== undefined) autoHealCheck(state.hp, maxHp()); }, 400);
-(stanceBox.querySelector('.st-sword') as HTMLButtonElement).onclick = () => setStance(stance === 'hostile' ? 'all' : 'hostile');
+(stanceBox.querySelector('.st-sword') as HTMLButtonElement).onclick = () => atkAct();
+/** 61차 공격 단추: 싸우는 중이면 멈추고(무빙샷 중 달아나기), 아니면 고정 대상 · 가장 가까운 적과 쓰러질 때까지 */
+function atkAct() {
+  if (!world || scene !== 'world' || busy || dlg.isOpen) return;
+  const r = world.attackNearest();
+  if (r === 'none') toast(t().targetNone);
+  else if (r === 'stop') toast(t().atkStopped);
+  syncFightUi();
+}
+/** 61차 PK 단추: 켜면 누르는 누구든 공격 (끄면 전투 모드로) */
+function togglePk() {
+  if (!world || scene !== 'world') return;
+  setStance(pkOn ? 'hostile' : 'all');
+  toast(pkOn ? t().pkOn : t().pkOff, pkOn ? 'evil' : undefined);
+}
 function setStance(s: Stance) {
   stance = s;
   world?.setStance(s);
   stanceBox.dataset.mode = s;
-  stanceBox.querySelector('.st-sword small')!.textContent = s === 'talk' ? '' : t().stance[s];
-  (stanceBox.querySelector('.st-sword') as HTMLElement).title = t().stance[s === 'talk' ? 'hostile' : s];
+  pkOn = s === 'all';
+  const pk = hud.querySelector('.to-pk') as HTMLElement | null;
+  if (pk) { pk.classList.toggle('on', pkOn); pk.setAttribute('aria-pressed', String(pkOn)); }
+  document.body.classList.toggle('pk-on', pkOn);
+  (stanceBox.querySelector('.st-sword') as HTMLElement).title = t().atkTitle;
   (stanceBox.querySelector('.st-hand') as HTMLElement).title = t().stance.talk;
+  syncFightUi();
 }
+/** 공격 단추의 글자(공격 · 멈춤)와 위쪽 고정 대상 알림 */
+const lockChip = document.createElement('div');
+lockChip.className = 'lock-chip';
+lockChip.hidden = true;
+lockChip.innerHTML = `<span class="lc-ic">${'<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>'}</span><b></b><i class="lc-hp"><i></i></i><button class="lc-x" aria-label="release">✕</button>`;
+document.body.appendChild(lockChip);
+(lockChip.querySelector('.lc-x') as HTMLButtonElement).onclick = (e) => { e.stopPropagation(); world?.clearLock(); syncFightUi(); };
+function syncFightUi() {
+  const on = !!world && scene === 'world' && !stanceBox.hidden;
+  const info = on ? world!.lockInfo() : null;
+  const fight = on && !!world!.fighting;
+  stanceBox.classList.toggle('fighting', fight);
+  const sm = stanceBox.querySelector('.st-sword small') as HTMLElement | null;
+  const want = fight ? t().atkStopBtn : t().atkBtn;
+  if (sm && sm.textContent !== want) sm.textContent = want;
+  lockChip.hidden = !info;
+  if (info) {
+    const b = lockChip.querySelector('b')!;
+    if (b.textContent !== info.name) b.textContent = info.name;
+    (lockChip.querySelector('.lc-hp > i') as HTMLElement).style.width = `${Math.round(info.hp * 100)}%`;
+    lockChip.classList.toggle('fight', info.fight);
+    (lockChip.querySelector('.lc-x') as HTMLElement).title = t().lockClear;
+  }
+}
+setInterval(syncFightUi, 200);
 function showStance(on: boolean) {
   stanceBox.hidden = !on;
   // 36차: 바뀐 조작을 한 번만 알려 준다 (손가락이면 길게 누르기, PC면 W·A·S·D)
@@ -8745,6 +8885,7 @@ function showStance(on: boolean) {
   (stanceBox.querySelector('.st-pick small') as HTMLElement).textContent = t().pickLabel;
   (stanceBox.querySelector('.st-hand small') as HTMLElement).textContent = t().stance.talk;
   (stanceBox.querySelector('.st-target small') as HTMLElement).textContent = t().targetLabel;
+  document.body.classList.toggle('fight-ui', on);
   (stanceBox.querySelector('.st-target') as HTMLElement).title = t().targetTitle;
   setStance(stance);
 }
@@ -8813,7 +8954,7 @@ function padKnob(x: number, y: number) { (movePad.firstElementChild as HTMLEleme
   window.addEventListener('keydown', (e) => {
     if (keyCapture) { e.preventDefault(); e.stopPropagation(); keyCapture(e.code); return; }
     if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.code === 'Tab' && scene === 'world' && world && !stanceBox.hidden) { e.preventDefault(); if (stance === 'talk') setStance('hostile'); targetAct(); return; } // 45차: Tab = 대상 바꾸기
+    if (e.code === 'Tab' && scene === 'world' && world && !stanceBox.hidden) { e.preventDefault(); targetAct(); return; } // 45차: Tab = 대상 바꾸기 (61차: 태세는 그대로)
     const km = keyMap();
     const act = KEY_ACTS.find((a) => km[a] === e.code);
     if (!act) return;
@@ -8822,7 +8963,7 @@ function padKnob(x: number, y: number) { (movePad.firstElementChild as HTMLEleme
     if (act === 'heal') { healAct(); return; }
     if (busy || dlg.isOpen) return;
     if (act === 'pick') { pickAct(); return; }
-    if (act === 'attack') { setStance(stance === 'talk' ? 'hostile' : 'talk'); return; }
+    if (act === 'attack') { atkAct(); return; } // 61차: 공격 = 가까운 적 (다시 누르면 멈춤)
     if (stance !== 'talk') { setStance('talk'); return; }
     world.interactKey();
   }, true);

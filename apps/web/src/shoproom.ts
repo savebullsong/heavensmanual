@@ -143,7 +143,7 @@ export class ShopRoom {
   private labelT = 0;
   private insets = { right: 0, bottom: 0 };
   private locked = false;
-  private tick = (tk: { deltaMS: number }) => this.update(Math.min(0.05, tk.deltaMS / 1000));
+  private tick = (tk: { deltaMS: number }) => { try { this.update(Math.min(0.05, tk.deltaMS / 1000)); } catch (e) { console.error('[shop]', e); } }; // 61차: 오류 하나로 화면이 멈추지 않게
 
   /** 대상(미스 황·앵무새·문)을 눌러 도착했을 때 */
   onArrive: (t: ShopTarget) => void = () => {};
