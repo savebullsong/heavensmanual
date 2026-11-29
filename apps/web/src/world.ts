@@ -146,6 +146,8 @@ export interface NetPos { x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; h?: 
 interface Walker {
   /** 60차 3단계 후속: 나아가기 시작한 자리 · 거기서 못 벗어난 시간 (서 있는 이가 길목을 막아 제자리걸음하는 것 풀기) */
   stepAt?: [number, number]; stuckT?: number; stuckN?: number;
+  /** 60차 후속: 마지막으로 비명을 지른 때(ms) */
+  yellAt?: number;
   art?: Texture; // 관리자가 손본 도트 (서 있을 때 남서·남동쪽을 볼 때만 — 남동은 좌우를 뒤집는다)
   x: number; y: number; // 연속 격자 좌표 (타일 중심 = i + 0.5)
   path: [number, number][];
@@ -717,6 +719,9 @@ function pingIcon(g: Graphics, kind: string) {
 }
 const ZOO_KINDS = new Set(['giraffe', 'elephant', 'lion', 'zebra', 'flamingo', 'panda']);
 const GHOSTLESS = new Set<string>(['palace', 'attraction', 'sanct', 'hbank', 'atone', 'rebirth', 'loan', 'terrace', 'goatroom']);
+/** 60차 후속(시험): 비명을 지르는 몹 — 1층 재충(찍찍) · 회색 망령(곡소리) · 뼈지기(포효) / 2층 늪충 · 진흙거인(꾸르륵) · 탐식귀(포효) / 3층 가면도적(비명) / 4층 불씨귀(비명) / 6층 유리거미(찍찍) */
+const MONSTER_VOICE: Record<string, sfx.Voice> = { ashbug: 'screech', ashen: 'wail', gateyak: 'roar', mudworm: 'gurgle', bogdead: 'gurgle', glutton: 'roar', haggler: 'shriek', cinderimp: 'shriek', glassspider: 'screech' };
+
 export class WorldScene {
   /** 46차: 다음에 여는 성소가 예배 중인지 · 비워 둘 내 자리 */
   static svcNext: { on: boolean; seat: [number, number] | null } | null = null;
@@ -9053,6 +9058,7 @@ export class WorldScene {
     if (from.isPlayer && this.zone.hell && (to.gdef || (to.kind === 'remote' && this.nearRest(to.x, to.y, 6)))) this.guardAlarm(to.gdef ? to : null);
     if (kind) sfx.impact(kind, this.spotOf(to), crit, this.bodyOf(to), (to.voice ??= 0.85 + Math.random() * 0.3), to.size ?? (to.gang === 'mafia' ? 1.1 : 1));
     this.impactFx(from, to, crit, kind);
+    if (kind && to.mdef && dmg > 0) this.yell(to, 'pain'); // 60차 후속: 맞으면 비명
     // 45차: 현실의 싸움은 말이 많다 — 시민·범죄자가 나와 주먹을 주고받는 동안 가끔 한마디 (사람마다 몇 초에 한 번)
     if (this.realm === 'real' && dmg > 0 && (from.isPlayer || to.isPlayer)) { const o = from.isPlayer ? to : from; if (o.kind === 'passer' || o.kind === 'thug') this.fightBark(o, from === o); }
     // 41차: 방장 몹의 거울 — 체력은 방장 기기가 계산한다. 나는 '때렸다'만 알린다 (먼저 때린 행인이면 악행은 내 몫)
@@ -10195,7 +10201,21 @@ export class WorldScene {
     w.pend = { to: tg, dmg, at: (IMPACT[anim] ?? 1) / ANIM_FPS[anim], crit };
     if (w.mdef && !w.isPlayer) { const [fx, fy] = iso(w.x, w.y), [tx, ty] = iso(tg.x, tg.y), d = Math.hypot(tx - fx, ty - fy) || 1, hit = w.pend.at; w.lunge = { t: 0, dur: hit + 0.34, hit, ux: (tx - fx) / d, uy: (ty - fy) / d }; }
     sfx.swing(this.kindOf(w), this.spotOf(w));
+    if (w.mdef && !w.isPlayer) this.yell(w, 'attack'); // 60차 후속: 덤비며 내지른다
   }
+
+  /** 60차 후속(시험): 괴물 비명 — 칠 때 내지르고 맞을 때 지른다. 몹마다 간격을 두고, 한꺼번에 너무 많이 울지 않게 */
+  private yell(w: Walker, mode: 'attack' | 'pain') {
+    const v = w.mdef ? MONSTER_VOICE[w.mdef.key] : undefined;
+    if (!v || w.isPlayer) return;
+    const now = performance.now();
+    if (now - (w.yellAt ?? -1e9) < (mode === 'attack' ? 1600 : 650)) return;
+    if (mode === 'attack' && Math.random() > 0.6) return;
+    if (now - this.yellAll < 140) return;
+    w.yellAt = now; this.yellAll = now;
+    try { sfx.scream(v, this.spotOf(w), mode, (w.voice ??= 0.85 + Math.random() * 0.3), w.size ?? 1); } catch { /* 무시 */ }
+  }
+  private yellAll = -1e9;
 
   /** 효과음: 무기 종류와 내 캐릭터에서 본 위치 */
   private kindOf(w: Walker) {

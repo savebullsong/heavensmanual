@@ -106,7 +106,8 @@ function tone(dest: AudioNode, t: number, dur: number, type: OscillatorType, f0:
   o.connect(g).connect(dest);
   o.start(t); o.stop(t + dur + 0.02);
 }
-const ready = () => !!ctx && ctx.state === 'running' && !muted;
+let offline = false; // 60차 후속: 소리 미리 듣기 파일을 뽑을 때
+const ready = () => offline || (!!ctx && ctx.state === 'running' && !muted);
 const jit = (x: number, r = 0.08) => x * (1 - r + Math.random() * r * 2);
 
 /** 휘두르는 바람 소리 (맨손은 짧고 가볍게, 둔기는 낮고 굵게, 칼은 높고 날카롭게) */
@@ -389,4 +390,87 @@ export function waves(dur = 6) {
     noise(o, s, 2.4, 'lowpass', 600, 1800, 0.6, 0.45, 1.0);
     noise(o, s + 1.1, 1.8, 'bandpass', 2400, 900, 0.8, 0.18, 0.5);
   }
+}
+
+// ───────── 60차 후속: 괴물 비명 (시험) — 칠 때(attack) 내지르는 소리 · 맞을 때(pain) 지르는 비명 ─────────
+// 녹음 파일 없이 합성: 톱니파 → 일그러뜨림 → 모음 공명 두 개 → 떨림, 숨소리는 거른 잡음
+export type Voice = 'shriek' | 'roar' | 'wail' | 'screech' | 'gurgle';
+let distCurve: Float32Array<ArrayBuffer> | null = null;
+function dist(amount: number) {
+  if (!distCurve) { const n = 1024; distCurve = new Float32Array(n); for (let k = 0; k < n; k++) { const x = (k / (n - 1)) * 2 - 1; distCurve[k] = ((1 + amount) * x) / (1 + amount * Math.abs(x)); } }
+  const w = ctx!.createWaveShaper(); w.curve = distCurve; w.oversample = '2x'; return w;
+}
+/** 높이 곡선(초, 배수) 따라 우는 목 하나 */
+function throat(o: AudioNode, t: number, dur: number, type: OscillatorType, f: number, path: [number, number][], formants: [number, number][], peak: number, vib: [number, number], am?: [number, number], crunch = true, attack = 0.03) {
+  const src = ctx!.createOscillator(); src.type = type;
+  src.frequency.setValueAtTime(f * path[0][1], t);
+  for (const [at, k] of path.slice(1)) src.frequency.linearRampToValueAtTime(f * k, t + at * dur);
+  const lfo = ctx!.createOscillator(); lfo.frequency.value = vib[0] * (0.9 + Math.random() * 0.2); const lg = ctx!.createGain(); lg.gain.value = vib[1]; lfo.connect(lg).connect(src.frequency);
+  const g = ctx!.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + attack); g.gain.setValueAtTime(peak, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  let head: AudioNode = src;
+  if (crunch) { const d = dist(14); src.connect(d); head = d; }
+  const sum = ctx!.createGain(); sum.gain.value = 1;
+  for (const [ff, q] of formants) { const bp = ctx!.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = ff; bp.Q.value = q; head.connect(bp).connect(sum); }
+  if (am) { const tr = ctx!.createOscillator(); tr.frequency.value = am[0]; const tg = ctx!.createGain(); tg.gain.value = am[1] * peak; tr.connect(tg).connect(g.gain); tr.start(t); tr.stop(t + dur + 0.05); }
+  sum.connect(g).connect(o);
+  src.start(t); src.stop(t + dur + 0.05); lfo.start(t); lfo.stop(t + dur + 0.05);
+}
+/** 괴물 비명. mode: attack = 덤비며 내지름(길고 거칠게) · pain = 맞고 지르는 짧은 비명. size가 클수록 낮고 굵게 */
+export function scream(v: Voice, s: Spot, mode: 'attack' | 'pain', pitch = 1, size = 1) {
+  if (!ready()) return;
+  const t = ctx!.currentTime + 0.01, atk = mode === 'attack', o = out(s, atk ? 1.25 : 1.1);
+  const p = pitch / Math.sqrt(Math.max(0.6, size));
+  if (v === 'shriek') {
+    // 사람 같기도 한 날카로운 비명: 위로 찢어졌다 꺾여 내려앉는다
+    const dur = atk ? 0.62 : 0.34;
+    throat(o, t, dur, 'sawtooth', 560 * p, atk ? [[0, 0.9], [0.25, 1.75], [0.7, 1.5], [1, 0.8]] : [[0, 1.3], [0.2, 1.9], [1, 0.9]], [[1100 * p, 4], [2600 * p, 6]], 0.5, [9, 30]);
+    noise(o, t, dur * 0.9, 'highpass', 3200, 2400, 0.7, 0.12, 0.02);
+  } else if (v === 'roar') {
+    // 큰 짐승의 포효 · 맞으면 끊어지는 으르렁
+    const dur = atk ? 0.85 : 0.42;
+    throat(o, t, dur, 'sawtooth', 92 * p, atk ? [[0, 0.8], [0.3, 1.45], [0.75, 1.2], [1, 0.7]] : [[0, 1.4], [1, 0.75]], [[520 * p, 3], [980 * p, 5]], 0.75, [5, 6], [27, 0.55], true, 0.06);
+    noise(o, t, dur, 'lowpass', 900, 260, 0.8, 0.28, 0.05);
+    tone(o, t, dur * 0.8, 'sine', 64 * p, 40 * p, 0.45);
+  } else if (v === 'wail') {
+    // 망령의 곡소리: 가늘고 길게 떨리며 메아리친다
+    const dur = atk ? 1.0 : 0.55;
+    const echo = ctx!.createDelay(1); echo.delayTime.value = 0.19; const fb = ctx!.createGain(); fb.gain.value = 0.38; echo.connect(fb).connect(echo); const wet = ctx!.createGain(); wet.gain.value = 0.6; echo.connect(wet).connect(o);
+    const bus = ctx!.createGain(); bus.connect(o); bus.connect(echo);
+    throat(bus, t, dur, 'triangle', 420 * p, atk ? [[0, 0.8], [0.35, 1.5], [0.8, 1.25], [1, 0.7]] : [[0, 1.45], [1, 0.75]], [[800 * p, 3], [1500 * p, 4]], 0.55, [6, 22], undefined, false, 0.08);
+    noise(bus, t, dur, 'bandpass', 1800, 900, 1.2, 0.08, 0.1);
+  } else if (v === 'screech') {
+    // 벌레 · 거미: 딸깍이며 끊어지는 높은 찍찍거림
+    const n = atk ? 6 : 4;
+    for (let k = 0; k < n; k++) {
+      const tk = t + k * (atk ? 0.075 : 0.06) + Math.random() * 0.012;
+      noise(o, tk, 0.05, 'bandpass', 5200 * p, 3600 * p, 5, 1.6, 0.002);
+      tone(o, tk, 0.045, 'square', (2700 + Math.random() * 500) * p, 1900 * p, 0.16);
+      tone(o, tk + 0.004, 0.035, 'sawtooth', (1500 + Math.random() * 300) * p, 900 * p, 0.12);
+    }
+    if (atk) throat(o, t, 0.4, 'sawtooth', 1900 * p, [[0, 1], [0.5, 1.3], [1, 0.8]], [[3800 * p, 4], [2200 * p, 4]], 0.4, [40, 120]);
+  } else {
+    // 늪 · 진흙: 목에 걸린 진흙이 꾸르륵 끓는 소리
+    const dur = atk ? 0.7 : 0.38;
+    throat(o, t, dur, 'sawtooth', 150 * p, atk ? [[0, 0.9], [0.4, 1.3], [1, 0.6]] : [[0, 1.2], [1, 0.6]], [[420 * p, 4], [760 * p, 5]], 0.55, [4, 8], [13, 0.8], true, 0.04);
+    for (let k = 0; k < (atk ? 7 : 4); k++) tone(o, t + Math.random() * dur, 0.05, 'sine', (380 + Math.random() * 520) * p, 160, 0.22);
+  }
+}
+
+/** 60차 후속(시험 창구): 비명 하나를 소리 파일(16비트 WAV)로 뽑는다 — 게임과 같은 합성 그대로 */
+export async function renderScream(v: Voice, mode: 'attack' | 'pain', size = 1): Promise<Blob> {
+  const sr = 44100, oc = new OfflineAudioContext(2, Math.round(sr * 1.6), sr);
+  const keep = { ctx, master, noiseBuf };
+  ctx = oc as unknown as AudioContext;
+  master = oc.createGain(); master.gain.value = 0.55;
+  const comp = oc.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; master.connect(comp).connect(oc.destination);
+  noiseBuf = oc.createBuffer(1, sr, sr); const d = noiseBuf.getChannelData(0); for (let k = 0; k < sr; k++) d[k] = Math.random() * 2 - 1;
+  offline = true;
+  try { scream(v, { pan: 0, vol: 1 }, mode, 1, size); } finally { offline = false; ({ ctx, master, noiseBuf } = keep); }
+  const buf = await oc.startRendering();
+  const L = buf.getChannelData(0), R = buf.getChannelData(1), n = buf.length, out = new DataView(new ArrayBuffer(44 + n * 4));
+  const w = (o: number, str: string) => { for (let k = 0; k < str.length; k++) out.setUint8(o + k, str.charCodeAt(k)); };
+  w(0, 'RIFF'); out.setUint32(4, 36 + n * 4, true); w(8, 'WAVE'); w(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 2, true); out.setUint32(24, sr, true); out.setUint32(28, sr * 4, true); out.setUint16(32, 4, true); out.setUint16(34, 16, true); w(36, 'data'); out.setUint32(40, n * 4, true);
+  for (let k = 0; k < n; k++) { out.setInt16(44 + k * 4, Math.max(-1, Math.min(1, L[k])) * 32767, true); out.setInt16(46 + k * 4, Math.max(-1, Math.min(1, R[k])) * 32767, true); }
+  return new Blob([out.buffer], { type: 'audio/wav' });
 }
