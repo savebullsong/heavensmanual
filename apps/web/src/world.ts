@@ -144,6 +144,8 @@ const bk = (w: { size?: number }) => (w.size ?? 1) * BODY_K;
 /** 42차: t = 가는 곳(길의 끝), v = 걷는 빠르기 — 위치를 0.2초마다 보내지 않고 목적지만 보낸다 (받는 쪽이 길을 찾아 걷게 한다) */
 export interface NetPos { x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number }
 interface Walker {
+  /** 60차 3단계 후속: 나아가기 시작한 자리 · 거기서 못 벗어난 시간 (서 있는 이가 길목을 막아 제자리걸음하는 것 풀기) */
+  stepAt?: [number, number]; stuckT?: number; stuckN?: number;
   art?: Texture; // 관리자가 손본 도트 (서 있을 때 남서·남동쪽을 볼 때만 — 남동은 좌우를 뒤집는다)
   x: number; y: number; // 연속 격자 좌표 (타일 중심 = i + 0.5)
   path: [number, number][];
@@ -6006,7 +6008,11 @@ export class WorldScene {
     const pts = this.patrolOf(w.post ?? 0);
     const k = (w.patrolK ?? 0) % pts.length;
     w.patrolK = k + 1;
-    const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), pts[k][0], pts[k][1]);
+    // 60차 3단계 후속: 순찰 자리에 노점 · 앉은 영혼이 서 있으면 바로 옆 빈칸으로 (그 칸에 들어가려다 제자리걸음하던 것)
+    let [gi, gj] = pts[k];
+    const taken = (i: number, j: number) => this.walkers.some((o) => o !== w && !o.isPlayer && this.anchored(o) && Math.floor(o.x) === i && Math.floor(o.y) === j);
+    if (taken(gi, gj)) { const alt = ([[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]] as const).map(([a, b]) => [gi + a, gj + b] as [number, number]).find(([i, j]) => walkable(this.zone, i, j) && !taken(i, j)); if (!alt) return; [gi, gj] = alt; }
+    const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), gi, gj);
     if (path) w.path = path;
   }
 
@@ -10361,6 +10367,27 @@ export class WorldScene {
       if (moved < step * 0.15) { w.blockT = (w.blockT ?? 0) + dt; if (w.blockT > 0.6) { w.path = []; w.blockT = 0; } return moved > 1e-4; } // 정면으로 막혀 오래 서 있으면 멈춘다
       w.blockT = 0;
       return true;
+    }
+    // 60차 3단계 후속: 노점 · 앉은 영혼처럼 밀리지 않는 이가 길목 칸에 서 있으면, 걸어도 몸 겹침 밀어내기에 되밀려 제자리걸음이 된다.
+    // 한동안 나아가지 못하면 그 칸들을 피해 길을 다시 찾고, 가려던 칸이 막혀 있으면 거기서 멈춘다
+    const at = w.stepAt;
+    if (!at || Math.hypot(w.x - at[0], w.y - at[1]) > Math.max(0.05, speed * 0.24)) { if (at) w.stuckN = 0; w.stepAt = [w.x, w.y]; w.stuckT = 0; } else w.stuckT = (w.stuckT ?? 0) + dt; // 0.8초 동안 걸을 거리의 3할도 못 갔으면 막힌 것
+    if ((w.stuckT ?? 0) > 0.8) {
+      w.stuckT = 0; w.stepAt = undefined; w.stuckN = (w.stuckN ?? 0) + 1;
+      const blocked = new Set<number>();
+      for (const o of this.walkers) if (o !== w && !o.isPlayer && this.anchored(o) && this.solidOf(o) && Math.abs(o.x - w.x) < 6 && Math.abs(o.y - w.y) < 6) blocked.add(Math.floor(o.x) * 4096 + Math.floor(o.y));
+      // 걷는 둘이 한 칸을 맞서 지나가려다 서로 밀어 둘 다 멈춘 때: 곁의 걷는 이가 선 칸도 피한다
+      for (const o of this.walkers) if (o !== w && !o.isPlayer && this.solidOf(o) && Math.hypot(o.x - w.x, o.y - w.y) < 1.2) blocked.add(Math.floor(o.x) * 4096 + Math.floor(o.y));
+      blocked.delete(Math.floor(w.x) * 4096 + Math.floor(w.y));
+      const [fi, fj] = w.path[w.path.length - 1];
+      if (w.stuckN < 2 && blocked.size && !blocked.has(fi * 4096 + fj)) {
+        const np = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), fi, fj, (i, j) => walkable(this.zone, i, j) && !blocked.has(i * 4096 + j));
+        if (np && np.length) { w.path = np; return true; }
+      }
+      // 길을 바꿔도 안 되면 그 자리에 선다 — 다음 생각에서 다른 곳으로 간다 (영영 제자리걸음하지 않게)
+      w.path = []; w.stuckN = 0;
+      if (!w.target) w.wait = Math.max(w.wait, 0.6 + Math.random());
+      return false;
     }
     if (dist <= step) { w.x = tx; w.y = ty; w.path.shift(); } else { w.x += (dx / dist) * step; w.y += (dy / dist) * step; }
     return true;
