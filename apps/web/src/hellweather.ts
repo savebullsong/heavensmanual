@@ -81,6 +81,18 @@ export function weatherHell(src: HTMLCanvasElement, floor: number, seed: number,
       else if (toBase < sea + 2) mix(o, [200, 200, 190], 0.5);
       const n = blobNoise(x, y, 7, seed + 31);
       if (n > 0.7) mix(o, [96, 54, 28], Math.min(0.6, (n - 0.7) * 2.4));
+    } else if (floor === 8) {
+      // 60차 검은 사냥숲: 축축하게 젖어 검푸른 벽 — 위가 트인 면에 검은 이끼, 밑동엔 진흙이 튀었다
+      mix(o, [lum * 0.7, lum * 0.8, lum * 0.62], 0.5);
+      const n = blobNoise(x, y, 7, seed + 37);
+      if (upOpen <= 1 || n > 0.64) mix(o, n > 0.78 ? [46, 66, 28] : [26, 40, 18], Math.min(0.7, 0.35 + Math.max(0, n - 0.64) * 2));
+      if (toBase < 6) mix(o, [30, 24, 16], 0.55 - toBase * 0.07);
+    } else if (floor === 9) {
+      // 60차 멈춘 시간의 도시: 오래 쌓인 먼지에 색이 바랬다 — 위가 트인 면엔 회색 먼지, 군데군데 푸른 녹(놋쇠 장식에서 흘렀다)
+      mix(o, [lum + 10, lum + 10, lum + 14], 0.5);
+      if (upOpen <= 1) mix(o, [168, 166, 160], upOpen === 0 ? 0.45 : 0.25);
+      const n = blobNoise(x, y, 9, seed + 41);
+      if (n > 0.74) mix(o, [70, 110, 100], Math.min(0.45, (n - 0.74) * 2.2));
     } else {
       // 핏빛: 벽 전체를 붉게 물들인다
       mix(o, [Math.min(255, D[o] * 1.05 + 12), D[o + 1] * 0.72, D[o + 2] * 0.68], 0.5);
@@ -98,7 +110,7 @@ export function weatherHell(src: HTMLCanvasElement, floor: number, seed: number,
       if (top[x] < 0) continue;
       let y = top[x] + 2 + Math.floor(r() * Math.max(1, (bot[x] - top[x]) * 0.5));
       const len = 5 + Math.floor(r() * (floor === 3 ? 22 : 16));
-      const col: [number, number, number] = floor === 3 ? [120 + Math.floor(r() * 30), 8, 6] : floor === 5 ? [28, 24, 34] : floor === 6 ? [228, 236, 248] : floor === 7 ? [92, 52, 28] : [30, 44, 26]; // 43차: 5층은 먹물 자국
+      const col: [number, number, number] = floor === 3 ? [120 + Math.floor(r() * 30), 8, 6] : floor === 5 ? [28, 24, 34] : floor === 6 ? [228, 236, 248] : floor === 7 ? [92, 52, 28] : floor === 8 ? [18, 26, 12] : floor === 9 ? [62, 96, 88] : [30, 44, 26]; // 43차: 5층은 먹물 자국
       for (let s = 0; s < len && y < bot[x] - 1; s++, y++) {
         if (!A(x, y)) break;
         const o = (y * W + x) * 4;

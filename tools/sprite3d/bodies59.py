@@ -31,7 +31,7 @@ def _chain(P, p0, p1, m, link=.03, r=.007):
 # ─────────────────────────── 그레테: 염소대왕의 몸종 (젊은 마녀) ───────────────────────────
 def grete(self, g):
     """그레테: 젊은 마녀 같은 몸종. 챙 넓고 끝이 꺾인 검은 고깔모자(자줏빛 띠 · 은 버클), 허리까지 내려오는 검붉은 곱슬머리,
-    목까지 채운 검은 드레스(바닥까지) 위에 흰 하녀 앞치마 · 흰 깃과 소맷부리, 왼쪽 발목엔 끊긴 사슬이 달린 쇠고랑.
+    목까지 채운 검은 드레스(바닥까지) 위에 흰 하녀 앞치마 · 흰 깃과 소맷부리, 두 발목엔 사슬로 이은 쇠 족쇄 (왼발에서 끊긴 긴 사슬이 땅에 끌린다).
     구역: 드레스 3 · 치마 4 · 신 5 · 앞치마 7 · 깃·소맷부리 9 · 모자 15 · 모자 띠 12 · 쇠 14 · 머리 2"""
     s, V = self.s, self.V
     dress = rmat('top', .8, .12); skirt = rmat('bottom', .8, .12); apron = rmat('apron', .7, .15); lace = rmat('gown', .7, .15)
@@ -41,7 +41,8 @@ def grete(self, g):
     self.torso(g, dress, dress, hem=0)
     self.head(g)
     self.arms(g, dress, 1.92, cuff=True, wide=.92); self.hands(g)
-    table = [(1.0, .125, .1), (.82, .16, .125), (.56, .195, .15), (.3, .222, .168), (.07, .24, .182)]
+    # 60차: 치마는 종아리까지 — 발목의 족쇄와 사슬이 보이게
+    table = [(1.0, .125, .1), (.82, .16, .125), (.56, .195, .15), (.42, .21, .16), (.3, .22, .166)]
     _skirt(self, g, table, skirt)
     # 앞치마: 가슴받이 + 허리에서 무릎 아래까지 (앞쪽 둘레만 덮는 천)
     from dreambodies import arcloft, _interp, gown_w
@@ -68,11 +69,39 @@ def grete(self, g):
     for sx in (1, -1):
         blob(P, V(sx * .05, -.09, 1.43), (.05 * s, .02 * s, .03 * s), lace, None, segs=8, rings=5)
     ob = finish(P); bind(ob, self.arm, lambda co: {'neck': smooth(co.z, 1.44 * s, 1.5 * s), 'spine': 1 - smooth(co.z, 1.44 * s, 1.5 * s)}); self.add(g, ob)
-    # 왼쪽 발목의 쇠고랑과 끊긴 사슬 세 마디
-    P = Part(g + '.shackle')
-    ank = self.bones['shin.L'][1]
-    _ring(P, ank + Vector((0, 0, .03 * s)), .05 * s, iron, n=12, tube=.009)
-    _chain(P, ank + Vector((.04 * s, -.02 * s, .02 * s)), ank + Vector((.1 * s, -.07 * s, -.02 * s)), iron, link=.025 * s, r=.007 * s)
+    # 60차: 두 발목의 쇠 족쇄와 그 사이를 잇는 사슬 (걸을 때 두 발을 따라 늘어졌다 당겨진다) + 왼발에서 뒤로 끌리는 긴 사슬 — 염소대왕이 묶어 둔 몸종
+    aL, aR = self.bones['shin.L'][1], self.bones['shin.R'][1]
+    for side, ank in (('L', aL), ('R', aR)):
+        P = Part(g + '.shackle' + side)
+        c = ank + Vector((0, 0, .035 * s))
+        _ring(P, c, .066 * s, iron, n=14, tube=.02)
+        _ring(P, c + Vector((0, 0, .03 * s)), .064 * s, iron, n=14, tube=.016)
+        blob(P, c + Vector((0, -.07 * s, .012 * s)), (.024 * s, .014 * s, .03 * s), iron, None, segs=6, rings=4)   # 자물통
+        ob = finish(P); bind(ob, self.arm, rigid('shin.' + side), subsurf=0); self.add(g, ob)
+    P = Part(g + '.hobble')
+    pL, pR = aL + Vector((0, -.02 * s, .02 * s)), aR + Vector((0, -.02 * s, .02 * s))
+    n = 9
+    pts = []
+    for k in range(n + 1):
+        t = k / n
+        q = pL.lerp(pR, t)
+        q.z -= .04 * s * 4 * t * (1 - t)
+        q.y -= .07 * s * 4 * t * (1 - t)
+        pts.append(q)
+    for q0, q1 in zip(pts, pts[1:]):
+        _chain(P, q0, q1, iron, link=.034 * s, r=.016 * s)
+    ob = finish(P)
+    xl, xr = pL.x, pR.x
+    def hob_w(co, xl=xl, xr=xr):
+        t = min(1.0, max(0.0, (co.x - xl) / (xr - xl))) if abs(xr - xl) > 1e-6 else .5
+        return {'shin.L': 1 - t, 'shin.R': t}
+    bind(ob, self.arm, hob_w, subsurf=0); self.add(g, ob)
+    # 뒤로 땅에 끌리는 긴 사슬 (끝은 끊겼다)
+    P = Part(g + '.tether')
+    p0 = aL + Vector((0, .03 * s, .01 * s))
+    trail = [p0, p0 + Vector((.02 * s, .1 * s, -.05 * s)), p0 + Vector((.05 * s, .22 * s, -.07 * s)), p0 + Vector((.03 * s, .36 * s, -.075 * s)), p0 + Vector((.07 * s, .48 * s, -.075 * s))]
+    for q0, q1 in zip(trail, trail[1:]):
+        _chain(P, q0, q1, iron, link=.036 * s, r=.015 * s)
     ob = finish(P); bind(ob, self.arm, rigid('shin.L'), subsurf=0); self.add(g, ob)
     # 머리: 허리까지 오는 곱슬 (긴 머리 틀 + 굵은 웨이브 다발)
     _long_hair(self, g, hm, 1.0, front=True, width=1.06)

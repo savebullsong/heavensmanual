@@ -90,6 +90,8 @@ def quad_bones(k):
 SIZES = {
     'dog': dict(L=.5, H=.4, W=.072, N=.15, HD=.2, T=.15),
     'goat': dict(L=.6, H=.48, W=.095, N=.17, HD=.22, T=.1),
+    'wolf': dict(L=.66, H=.5, W=.085, N=.18, HD=.24, T=.26),   # 60차 8층 그림자늑대
+    'stag': dict(L=.74, H=.66, W=.1, N=.3, HD=.26, T=.08),   # 60차 8층 필드 보스 오르넬
 }
 K = SIZES[ANIMAL]
 BONES = quad_bones(K)
@@ -112,8 +114,8 @@ def leg(P, s, front, fur, dark, thick):
     limb(P, t0 + V((0, 0, .04)), t1, [(0, th * 1.3, th * 1.6), (.45, th * 1.1, th * 1.25), (1, th * .72, th * .8)], fur, None, segs=10)
     limb(P, s0, s1, [(0, th * .7, th * .76), (.6, th * .56, th * .6), (1, th * .52, th * .56)], fur, None, segs=8)
     blob(P, s0, (th * .62, th * .66, th * .62), fur, None, segs=8, rings=6)   # 무릎 · 발목 이음
-    blob(P, (p0 + p1) / 2 + V((0, 0, .004)), (th * .55, th * .85, th * .42), dark if ANIMAL == 'goat' else fur, None, segs=10, rings=6)
-    if ANIMAL == 'dog':   # 발가락 끝 · 발톱은 어둡게
+    blob(P, (p0 + p1) / 2 + V((0, 0, .004)), (th * .55, th * .85, th * .42), dark if ANIMAL in ('goat', 'stag') else fur, None, segs=10, rings=6)
+    if ANIMAL in ('dog', 'wolf'):   # 발가락 끝 · 발톱은 어둡게
         blob(P, p1 + V((0, .006, .006)), (th * .5, th * .3, th * .22), dark, None, segs=8, rings=5)
     return w
 
@@ -225,7 +227,113 @@ def build_goat():
     limb(P, t0, t1 + V((0, -.02, .05)), [(0, .022, .026), (1, .01, .012)], fur, None, segs=8)
     ob = finish(P); bind(ob, arm, rigid('tail'), subsurf=1)
 
-{'dog': build_dog, 'goat': build_goat}[ANIMAL]()
+
+def build_wolf():
+    """60차 8층 그림자늑대: 개보다 한참 큰 검은 늑대 — 털끝이 연기처럼 흩어지고(등줄기의 삐죽한 털 뭉치), 눈은 서늘한 흰빛,
+    길게 찢어진 주둥이 · 드러난 이빨 · 처진 꼬리. 구역: 털 3 · 배 9 · 연기 털 끝 12 · 코·발톱 15 · 눈 6 · 이빨 10 · 입속 1"""
+    fur, belly, smoke, dark, eye, tooth, mouth = rm('top', .9, .05), rm('gown', .9, .05), rm('crest', .9, .05), rm('dark', .4, .3), rm('eye', .1, .8), rm('bandage', .5, .2), rm('skin', .5, .2)
+    H, L = K['H'], K['L']
+    yb, yf = L * .5, -L * .5
+    P = Part('wolf.body')
+    limb(P, V((0, yb + .06, H * 1.0)), V((0, yf - .06, H * 1.05)), [(0, .065, .075), (.12, .09, .1), (.38, .078, .095), (.62, .092, .125), (.82, .1, .14), (1, .07, .1)], fur, None, segs=14)
+    limb(P, V((0, yb - .06, H * .92)), V((0, yf + .02, H * .9)), [(0, .035, .035), (.5, .05, .065), (1, .055, .08)], belly, None, segs=10)
+    ob = finish(P); bind(ob, arm, body_w, subsurf=1)
+    P = Part('wolf.smoke')   # 등줄기와 목덜미의 삐죽한 털 뭉치 (끝이 연기처럼 옅다)
+    rnd = __import__('random').Random(83)
+    for k in range(16):
+        y = yb - k * (L + .1) / 15
+        h0 = V((rnd.uniform(-.03, .03), y, H * (1.12 + (.05 if k > 9 else 0))))
+        limb(P, h0, h0 + V((rnd.uniform(-.04, .04), .05, .07 + rnd.uniform(0, .04))), [(0, .03, .02), (1, .004, .004)], smoke if k % 2 else fur, None, segs=5)
+    ob = finish(P); bind(ob, arm, body_w, subsurf=0)
+    P = Part('wolf.head')
+    n0, n1 = bv('neck', 0), bv('neck', 1)
+    limb(P, n0 + V((0, .03, -.02)), n1, [(0, .08, .1), (1, .06, .068)], fur, None, segs=10)
+    hc = bv('head', 0) + V((0, -.02, .005))
+    blob(P, hc, (.085, .09, .075), fur, None, segs=14, rings=10)
+    sn0, sn1 = hc + V((0, -.05, -.02)), hc + V((0, -.19, -.045))
+    limb(P, sn0, sn1, [(0, .05, .045), (.7, .034, .03), (1, .026, .022)], fur, None, segs=10)
+    blob(P, sn1 + V((0, -.004, .006)), (.018, .012, .013), dark, None, segs=8, rings=5)
+    limb(P, sn0 + V((0, .0, -.03)), sn1 + V((0, .015, -.03)), [(0, .022, .012), (1, .015, .008)], fur, None, segs=8)   # 벌린 아래턱
+    blob(P, (sn0 + sn1) / 2 + V((0, 0, -.022)), (.02, .05, .008), mouth, None, segs=8, rings=5)
+    for k in range(4):   # 드러난 송곳니
+        q = sn0 + (sn1 - sn0) * (.45 + k * .14)
+        for sx in (1, -1):
+            limb(P, q + V((sx * .018, 0, -.012)), q + V((sx * .018, 0, -.03)), [(0, .005, .005), (1, .001, .001)], tooth, None, segs=4)
+    for sx in (1, -1):
+        blob(P, hc + V((sx * .042, -.062, .028)), (.014, .009, .01), eye, None, segs=8, rings=5)
+        e0 = hc + V((sx * .042, .016, .055)); e1 = e0 + V((sx * .02, .02, .085))
+        limb(P, e0, e1, [(0, .03, .012), (.6, .02, .008), (1, .004, .003)], fur, None, segs=6)
+    ob = finish(P)
+    hw = lambda co: {'head': 1.0} if co.y < n1.y + .03 else {'neck': .6, 'head': .4}
+    bind(ob, arm, hw, subsurf=1)
+    for s in ('L', 'R'):
+        for front in (True, False):
+            P = Part(f'wolf.leg.{front}.{s}')
+            w = leg(P, s, front, fur, dark, .046)
+            ob = finish(P); bind(ob, arm, w, subsurf=1)
+    P = Part('wolf.tail')   # 처진 굵은 꼬리 (끝이 연기)
+    t0, t1 = bv('tail', 0), bv('tail', 1)
+    mid = (t0 + t1) / 2 + V((0, .0, -.05))
+    limb(P, t0, mid, [(0, .03, .034), (1, .04, .04)], fur, None, segs=8)
+    limb(P, mid, t1 + V((0, .02, -.1)), [(0, .04, .04), (.6, .032, .03), (1, .006, .006)], smoke, None, segs=8)
+    ob = finish(P); bind(ob, arm, rigid('tail'), subsurf=1)
+
+
+def build_stag():
+    """60차 8층 필드 보스 오르넬, 검은 뿌리사슴: 거대한 검은 사슴 — 뿔 대신 하늘로 갈라져 뻗은 검은 나뭇가지(끝이 가늘게 갈라짐),
+    네 다리마다 땅으로 늘어진 뿌리, 목덜미의 이끼 갈기, 빛 없는 호박색 눈. 구역: 털 3 · 배 4 · 가지 13 · 뿌리 15 · 이끼 12 · 눈 6 · 발굽 15"""
+    fur, under, branch, root, moss, eye, dark = rm('top', .85, .08), rm('bottom', .9, .05), rm('wood', .8, .1), rm('dark', .8, .1), rm('crest', .95, .05), rm('eye', .1, .8), rm('dark', .4, .3)
+    H, L = K['H'], K['L']
+    yb, yf = L * .5, -L * .5
+    rnd = __import__('random').Random(84)
+    P = Part('stag.body')
+    limb(P, V((0, yb + .07, H * .98)), V((0, yf - .07, H * 1.04)), [(0, .08, .09), (.12, .11, .12), (.4, .115, .13), (.65, .12, .15), (.85, .12, .15), (1, .08, .1)], fur, None, segs=14)
+    limb(P, V((0, yb - .05, H * .88)), V((0, yf + .05, H * .86)), [(0, .05, .04), (.5, .08, .06), (1, .07, .055)], under, None, segs=10)
+    ob = finish(P); bind(ob, arm, body_w, subsurf=1)
+    P = Part('stag.head')
+    n0, n1 = bv('neck', 0), bv('neck', 1)
+    limb(P, n0 + V((0, .03, -.02)), n1, [(0, .085, .11), (1, .055, .065)], fur, None, segs=10)
+    for k in range(9):   # 목덜미 이끼 갈기
+        q = n0 + (n1 - n0) * (k / 9) + V((0, .05, .03))
+        limb(P, q, q + V((rnd.uniform(-.02, .02), .05, .03)), [(0, .025, .02), (1, .004, .004)], moss, None, segs=5)
+    hc = bv('head', 0) + V((0, -.02, .0))
+    blob(P, hc, (.065, .085, .07), fur, None, segs=14, rings=10)
+    sn0, sn1 = hc + V((0, -.06, -.02)), hc + V((0, -.18, -.08))
+    limb(P, sn0, sn1, [(0, .048, .05), (.7, .036, .036), (1, .03, .028)], fur, None, segs=10)
+    blob(P, sn1 + V((0, -.006, .006)), (.02, .012, .014), dark, None, segs=8, rings=5)
+    for sx in (1, -1):
+        blob(P, hc + V((sx * .04, -.045, .02)), (.012, .008, .01), eye, None, segs=8, rings=5)
+        e0 = hc + V((sx * .05, .02, .03)); e1 = e0 + V((sx * .09, .03, .02))
+        limb(P, e0, e1, [(0, .014, .026), (.6, .012, .02), (1, .004, .006)], fur, None, segs=6)
+        # 가지 뿔: 줄기에서 계속 갈라지는 검은 가지 (재귀)
+        def branchy(p, d, r, depth):
+            q = p + d
+            limb(P, p, q, [(0, r, r), (1, r * .7, r * .7)], branch, None, segs=6)
+            if depth == 0: return
+            for t in (-1, 1):
+                nd = V((d.x + t * .05 + sx * .03, d.y + t * .04, d.z * .9)) * .78
+                branchy(q, nd, r * .7, depth - 1)
+        branchy(hc + V((sx * .03, .01, .06)), V((sx * .07, .02, .16)), .022, 3)
+    ob = finish(P)
+    hw = lambda co: {'head': 1.0} if co.y < n1.y + .03 else {'neck': .6, 'head': .4}
+    bind(ob, arm, hw, subsurf=0)
+    for s in ('L', 'R'):
+        for front in (True, False):
+            P = Part(f'stag.leg.{front}.{s}')
+            w = leg(P, s, front, fur, dark, .05)
+            pre = 'f' if front else 'b'
+            p1 = bv(f'{pre}paw.{s}', 1)
+            for k in range(4):   # 발굽 둘레로 늘어진 뿌리
+                a = k / 4 * math.tau + .4
+                q0 = bv(f'{pre}shin.{s}', 1) + V((math.cos(a) * .03, math.sin(a) * .03, .04))
+                limb(P, q0, p1 + V((math.cos(a) * .09, math.sin(a) * .09, -.01)), [(0, .012, .012), (1, .003, .003)], root, None, segs=5)
+            ob = finish(P); bind(ob, arm, w, subsurf=0)
+    P = Part('stag.tail')
+    t0, t1 = bv('tail', 0), bv('tail', 1)
+    limb(P, t0, t1 + V((0, .0, .03)), [(0, .03, .03), (1, .014, .014)], fur, None, segs=8)
+    ob = finish(P); bind(ob, arm, rigid('tail'), subsurf=1)
+
+{'dog': build_dog, 'goat': build_goat, 'wolf': build_wolf, 'stag': build_stag}[ANIMAL]()
 
 # ───────── 자세 ─────────
 REST = {n: arm.data.bones[n].matrix_local.to_3x3().inverted() for n in BONES}
@@ -248,7 +356,7 @@ def pose(P, dirdeg):
         low = min(low, z)
     arm.location = (0, 0, -low); bpy.context.view_layer.update()
 
-GOAT = ANIMAL == 'goat'
+GOAT = ANIMAL in ('goat', 'stag')   # 60차: 오르넬도 들이받는다
 def legs(ph, amp=1.0):
     """종종걸음(대각선 다리가 함께): ph 0~1. 앞다리는 들 때 무릎(앞발목)이 뒤로, 뒷다리는 발목이 앞으로 접힌다"""
     out = {}
@@ -338,7 +446,7 @@ def pack(key, items):
     Image.fromarray(img, 'LA').save(f'{OUT}/{key}.png', optimize=True)
     json.dump(meta, open(f'{OUT}/{key}.json', 'w'), separators=(',', ':'))
 
-key = {'dog': 'b-dg-dog-u', 'goat': 'b-gt-goat-u'}[ANIMAL]
+key = {'dog': 'b-dg-dog-u', 'goat': 'b-gt-goat-u', 'wolf': 'b-wf-shadowwolf-u', 'stag': 'b-st-ornel-u'}[ANIMAL]
 only = job.get('only')
 jobs = [(f'{an}-{dn}-{i}', P, dd) for dn, dd in DIRS.items() for an, lst in ANIMS.items() for i, P in enumerate(lst) if not only or f'{an}-{dn}-{i}' in only]
 t0 = time.time()

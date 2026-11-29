@@ -70,6 +70,10 @@ export interface Save {
   twinHid?: { key: string; n: number; told?: boolean }; twinLock?: number; twinLockDay?: string; // 54차 쌍둥이 장난
   callDeclined?: number; // 54차 미스 황 · 황혼 전화를 거절한 횟수
   repairDue?: number; repairDone?: boolean; hutWater?: boolean; // 54차 수리 천사
+  /** 60차 루카의 주문서로 길들인 짐승 (괴물 열쇠 · 떠나는 때) — 지옥 안에서 구역을 옮겨도 따라온다 */
+  pet?: { key: string; until: number };
+  /** 60차 9층 템포의 소포: 다음 생의 나에게 하루 한 번 노잣돈 (pending = 부쳤지만 아직 다음 생이 오지 않음 · box = 다음 생 우체국에 도착) */
+  tempo?: { pending: number; box: number; day?: string };
   hstrike?: { n: number; last?: boolean; prison?: number; prisonAt?: number; scrawled?: string; exiled?: boolean; ywAway?: number; ywTell?: boolean };
   hmealAt?: number;
   /** 52차 먹이 주기: 그날 준 횟수 (선행은 하루 세 번까지) */

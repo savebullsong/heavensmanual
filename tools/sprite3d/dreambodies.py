@@ -857,3 +857,5 @@ from bodies55 import NEW55   # 55차: 오르멧
 NEW.update(NEW55)
 from bodies59 import NEW59   # 59차: 그레테 · 지옥 6·7층 사람꼴 몸
 NEW.update(NEW59)
+from bodies60 import NEW60   # 60차: 지옥 8·9층 · 반딧불이 · 루카 · 템포
+NEW.update(NEW60)

@@ -70,6 +70,8 @@ rm = body.rmat
 SIZES = {
     'spider': dict(H=.27, BL=.62, SPAN=.62, LEG=.45, FRONT=.14),
     'crab': dict(H=.3, BL=.56, SPAN=.66, LEG=.42, FRONT=.16),
+    'tick': dict(H=.2, BL=.5, SPAN=.5, LEG=.36, FRONT=.1),     # 60차 9층 초침충
+    'bell': dict(H=.5, BL=.6, SPAN=.74, LEG=.5, FRONT=.12),   # 60차 9층 필드 보스 템록
 }
 K = SIZES[ANIMAL]
 CRAB = ANIMAL == 'crab'
@@ -206,7 +208,84 @@ def build_crab():
         for k in range(3):
             blob(P, ce + (pt - ce) * (.2 + k * .15) + V((0, 0, .06)), (.016, .016, .012), barn, None, segs=6, rings=4)
         ob = finish(P); bind(ob, arm, autow({n: (bv(n, 0), bv(n, 1)) for n in (f'claw.{s}', f'pincer.{s}')}, [f'claw.{s}', f'pincer.{s}'], power=8), subsurf=0)
-{'spider': build_spider, 'crab': build_crab}[ANIMAL]()
+
+def build_tick():
+    """60차 9층 초침충: 놋쇠 딱정벌레 — 등딱지가 회중시계 뚜껑(가운데 시계판 · 숫자 눈금 · 멈춘 바늘), 다리는 끝이 뾰족한 시계바늘,
+    머리엔 태엽 감는 꼭지 같은 더듬이 둘. 구역: 놋쇠 14 · 시계판 9 · 눈금·바늘 15 · 톱니 12 · 다리 13 · 눈 6"""
+    brass, face, dark, gear, legm, eye = rm('metal', .35, .75, .85), rm('gown', .6, .15), rm('dark', .5, .3), rm('crest', .35, .75, .85), rm('wood', .4, .6, .8), rm('eye', .2, .6)
+    H, BL = K['H'], K['BL']
+    yb, yf = BL * .5, -BL * .5
+    P = Part('tk.body')
+    blob(P, V((0, yb * .3, H * 1.25)), (.19, .23, .1), brass, None, segs=18, rings=10)   # 시계 뚜껑 등딱지
+    c = V((0, yb * .3, H * 1.25 + .095))
+    limb(P, c + V((0, 0, -.006)), c + V((0, 0, .006)), [(0, .13, .15), (1, .13, .15)], face, None, segs=20, caps=(True, True))
+    for k in range(12):
+        a = k / 12 * math.tau
+        blob(P, c + V((math.cos(a) * .11, math.sin(a) * .125, .008)), (.008, .008, .004), dark, None, segs=4, rings=3)
+    limb(P, c + V((0, 0, .01)), c + V((.0, -.1, .012)), [(0, .008, .006), (1, .003, .003)], dark, None, segs=3)
+    limb(P, c + V((0, 0, .01)), c + V((.07, .03, .012)), [(0, .008, .006), (1, .003, .003)], dark, None, segs=3)
+    blob(P, V((0, yf * .4, H * 1.1)), (.1, .1, .07), brass, None, segs=14, rings=8)   # 머리가슴
+    for sx in (1, -1):
+        blob(P, V((sx * .05, yf * .4 - .08, H * 1.15)), (.02, .015, .018), eye, None, segs=6, rings=4)
+        a0 = V((sx * .03, yf * .4 - .06, H * 1.2)); a1 = a0 + V((sx * .05, -.1, .1))
+        limb(P, a0, a1, [(0, .008, .008), (1, .006, .006)], brass, None, segs=4)
+        limb(P, a1 + V((0, 0, -.012)), a1 + V((0, 0, .012)), [(0, .02, .02), (1, .02, .02)], gear, None, segs=10, caps=(True, True))
+    ob = finish(P); bind(ob, arm, body_w, subsurf=0)
+    P = Part('tk.legs')   # 시계바늘 다리 (납작하고 끝이 뾰족)
+    for s_ in 'LR':
+        for i in range(4):
+            a0, a1 = bv(f'l{i}a.{s_}', 0), bv(f'l{i}a.{s_}', 1)
+            b1 = bv(f'l{i}b.{s_}', 1)
+            limb(P, a0, a1, [(0, .022, .01), (1, .018, .008)], legm, None, segs=6)
+            blob(P, a1, (.018, .018, .018), gear, None, segs=6, rings=4)
+            limb(P, a1, b1, [(0, .02, .008), (.6, .028, .008), (1, .002, .002)], legm, None, segs=6)
+    ob = finish(P); bind(ob, arm, leg_w(), subsurf=0)
+
+
+def build_bell():
+    """60차 9층 필드 보스 템록, 열세 번째 종: 시계탑에서 떨어져 나온 거대한 청동 종이 여덟 개의 쇠 다리 틀에 매달려 걷는다 —
+    종 위의 지붕 틀과 톱니 뭉치, 종 아래로 흔들리는 시계추, 종 몸통의 금(열세 번째 줄), 틀 꼭대기의 녹슨 문자판.
+    구역: 청동 종 14 · 녹청 12 · 쇠 틀·다리 13 · 톱니 9 · 금 15 · 시계추 10 · 문자판 4"""
+    bronze, verd, iron, gear, crack, pend, dial = rm('metal', .4, .7, .85), rm('crest', .8, .1), rm('wood', .5, .5, .8), rm('gown', .35, .7, .85), rm('dark', .6, .2), rm('bandage', .4, .6, .85), rm('bottom', .7, .15)
+    H, BL = K['H'], K['BL']
+    P = Part('tb.frame')
+    top = V((0, 0, H * 1.9))
+    for k in range(6):   # 지붕 틀 (여섯 살)
+        a = k / 6 * math.tau
+        limb(P, V((math.cos(a) * .3, math.sin(a) * .3, H * 1.15)), top, [(0, .026, .026), (1, .018, .018)], iron, None, segs=5)
+    limb(P, V((0, 0, H * 1.15 - .01)), V((0, 0, H * 1.15 + .01)), [(0, .33, .33), (1, .33, .33)], iron, None, segs=18, caps=(True, True))   # 테 받침
+    limb(P, top, top + V((0, 0, .06)), [(0, .04, .04), (1, .03, .03)], iron, None, segs=8)
+    for k in range(3):   # 꼭대기 톱니 뭉치
+        c = top + V(((k - 1) * .06, .0, .04 + (k % 2) * .03))
+        limb(P, c + V((0, -.01, 0)), c + V((0, .01, 0)), [(0, .05, .05), (1, .05, .05)], gear, None, segs=12, caps=(True, True))
+    dc = top + V((0, -.06, .15))   # 녹슨 문자판
+    limb(P, dc + V((0, .008, 0)), dc + V((0, -.008, 0)), [(0, .09, .09), (1, .09, .09)], dial, None, segs=16, caps=(True, True))
+    for k in range(13):
+        a = k / 13 * math.tau
+        blob(P, dc + V((math.cos(a) * .072, -.01, math.sin(a) * .072)), (.006, .004, .008), crack, None, segs=4, rings=3)
+    ob = finish(P); bind(ob, arm, body_w, subsurf=0)
+    P = Part('tb.bell')   # 매달린 종: 위가 둥글고 아래가 벌어진 입
+    bc = V((0, 0, H * 1.12))
+    rings = [(bc + V((0, 0, .06)), .16), (bc + V((0, 0, -.04)), .24), (bc + V((0, 0, -.2)), .28), (bc + V((0, 0, -.36)), .31), (bc + V((0, 0, -.44)), .39), (bc + V((0, 0, -.47)), .4)]
+    rig.loft(P, [(c, V((0, -1, 0)), V((1, 0, 0)), r, r) for c, r in rings], bronze, None, segs=24, caps=(True, False))
+    for k in range(10):   # 녹청 얼룩
+        a = k / 10 * math.tau + .3
+        z = -.1 - (k % 3) * .09
+        rr = .25 + (k % 3) * .035
+        blob(P, bc + V((math.cos(a) * rr, math.sin(a) * rr, z)), (.04, .04, .05), verd, None, segs=6, rings=4)
+    pts = [bc + V((.0, -.25, -.05)), bc + V((.03, -.28, -.17)), bc + V((-.01, -.31, -.3)), bc + V((.02, -.39, -.44))]   # 종 몸통의 금
+    for a, b in zip(pts, pts[1:]):
+        limb(P, a, b, [(0, .008, .008), (1, .008, .008)], crack, None, segs=3)
+    ob = finish(P); bind(ob, arm, body_w, subsurf=0)
+    P = Part('tb.pendulum')   # 종 아래로 흔들리는 시계추
+    p0 = bc + V((0, 0, -.1))
+    limb(P, p0, p0 + V((0, 0, -.36)), [(0, .014, .014), (1, .014, .014)], pend, None, segs=4)
+    limb(P, p0 + V((0, -.012, -.4)), p0 + V((0, .012, -.4)), [(0, .09, .09), (1, .09, .09)], pend, None, segs=16, caps=(True, True))
+    ob = finish(P); bind(ob, arm, lambda co: {'hips': 1.0}, subsurf=0)
+    P = Part('tb.legs')
+    leg8(P, [iron, iron], .045)
+    ob = finish(P); bind(ob, arm, leg_w(), subsurf=0)
+{'spider': build_spider, 'crab': build_crab, 'tick': build_tick, 'bell': build_bell}[ANIMAL]()
 
 # ───────── 자세 ─────────
 REST = {n: arm.data.bones[n].matrix_local.to_3x3().inverted() for n in BONES}
@@ -318,7 +397,7 @@ def pack(key, items):
     Image.fromarray(img, 'LA').save(f'{OUT}/{key}.png', optimize=True)
     json.dump(meta, open(f'{OUT}/{key}.json', 'w'), separators=(',', ':'))
 
-key = {'spider': 'b-sp-glassspider-u', 'crab': 'b-vg-varg-u'}[ANIMAL]
+key = {'spider': 'b-sp-glassspider-u', 'crab': 'b-vg-varg-u', 'tick': 'b-tk-tickbug-u', 'bell': 'b-tb-temrok-u'}[ANIMAL]
 only = job.get('only')
 jobs = [(f'{an}-{dn}-{i}', P, dd) for dn, dd in DIRS.items() for an, lst in ANIMS.items() for i, P in enumerate(lst) if not only or f'{an}-{dn}-{i}' in only]
 t0 = time.time()

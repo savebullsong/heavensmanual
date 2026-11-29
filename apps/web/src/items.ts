@@ -24,7 +24,7 @@ export interface ItemDef {
   /** 54차 짐꾼 가방 · 리어카: 가지고 있으면 무게 한도가 는다 (리어카는 걸음이 조금 느려진다) */
   carry?: number; slow?: number;
   name: Record<Lang, string>;
-  store?: 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis'; // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
+  store?: 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly'; // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
   now?: boolean; // 가게에서 바로 먹는다 (가방에 넣지 않음)
   hell?: boolean; // 지옥의 우주새(황혼)에서만, 노전으로 판다
   /** 45차 천국의 물건: 천국(과 노을과의 지옥 정벌)에서만 쓴다 · 현실·지옥에서 팔리지 않는다 · 환생하면 사라진다 */
@@ -38,7 +38,7 @@ export interface ItemDef {
   /** 30차: 가방에서 '읽기' — diary = 가장 가까운 우주새로 (현실은 그 도시의 우주새 · 지옥은 그 층의 유황새) */
   /** 56차 옷 가게의 옷: 입으면 윗옷(구역 3) · 바지(구역 4) 색이 바뀐다 (방어력 없음 · 벗은 옷은 소지품으로) */
   clothes?: { part: 'top' | 'bottom'; col: string };
-  use?: 'diary' | 'marionette' | 'wear'; // 43차: 마리오네트 — 줄을 당기면 3분 동안 곁에서 함께 싸운다 (한 번에 하나)
+  use?: 'diary' | 'marionette' | 'wear' | 'tame'; // 60차 tame: 길들이기 주문서 // 43차: 마리오네트 — 줄을 당기면 3분 동안 곁에서 함께 싸운다 (한 번에 하나)
   /** 30차 템브라 강화: '+n' 단계와 바탕 물건 (강화한 것은 'hsword+4' 같은 열쇠로 따로 쌓인다) */
   enh?: number; base?: string;
   dr?: number; // 피해 감소 (17차: 방어력은 회피만 올린다. 피해를 줄이는 건 이 값이 있는 물건뿐)
@@ -260,6 +260,20 @@ export const ITEMS: ItemDef[] = [
   { key: 'wardenflail', cat: 'weapon', price: 380_000, atk: 15, two: true, hell: true, floor: 7, store: 'drop', sprite: 'maul', icon: 'maul', wtint: '#2a2e32#7ad0d0', name: { ko: '간수장의 사슬 철퇴', th: 'กระบองโซ่ของหัวหน้าผู้คุม', en: "Head warden's chain flail" } },
   { key: 'jailcoat', cat: 'armor', price: 420_000, def: 16, hell: true, floor: 7, store: 'drop', sprite: 'trench', icon: 'trench', tint: '#1e2226', name: { ko: '검은 간수의 외투', th: 'เสื้อคลุมผู้คุมดำ', en: "Black jailer's coat" } },
   { key: 'tearbread', cat: 'goods', price: 70, heal: 1000, hell: true, floor: 7, store: 'drop', icon: 'cake', name: { ko: '눈물에 절인 빵', th: 'ขนมปังแช่น้ำตา', en: 'Tear-soaked bread' } },
+  // 60차 8층 검은 사냥숲: 그 층 가게(사냥꾼의 창 하나만) · 나머지는 그 층 괴물이 아주 드물게
+  { key: 'hunterspear', cat: 'weapon', price: 300_000, atk: 14, hell: true, sale: [8], sprite: 'spear', icon: 'spear', reach: 2.2, wtint: '#2a2218#c8bca0', name: { ko: '사냥꾼의 뿔창', th: 'หอกเขาของนักล่า', en: "Hunter's antler spear" } },
+  { key: 'wolfcloak', cat: 'armor', price: 260_000, def: 6, wear: 'back', hell: true, floor: 8, store: 'drop', icon: 'cape', tint: '#1a1a20', cape: { quiet: 0.35 }, name: { ko: '그림자 늑대 가죽', th: 'หนังหมาป่าเงา', en: 'Shadow-wolf pelt' } },
+  { key: 'headlessplate', cat: 'armor', price: 460_000, def: 17, hell: true, floor: 8, store: 'drop', sprite: 'platecoat', icon: 'platecoat', tint: '#2a2a2e', name: { ko: '목 없는 기사의 흉갑', th: 'เกราะอกอัศวินไร้หัว', en: "Headless knight's breastplate" } },
+  { key: 'rootstew', cat: 'goods', price: 80, heal: 1100, hell: true, floor: 8, store: 'drop', icon: 'cake', name: { ko: '검은 뿌리 스튜', th: 'สตูว์รากดำ', en: 'Black-root stew' } },
+  { key: 'fenrzafang', cat: 'armor', price: 150_000, def: 3, wear: 'neck', hell: true, floor: 8, store: 'drop', icon: 'amulet', tint: '#e8e0d0', name: { ko: '펜르자의 송곳니', th: 'เขี้ยวของเฟนร์ซา', en: "Fenrza's fang" } },
+  // 60차 9층 멈춘 시간의 도시: 어디서도 팔지 않는다 — 그 층 괴물만
+  { key: 'pendulumaxe', cat: 'weapon', price: 520_000, atk: 17, two: true, hell: true, floor: 9, store: 'drop', sprite: 'fireaxe', icon: 'fireaxe', wtint: '#6a6a70#c9a23e', name: { ko: '추시계 도끼', th: 'ขวานลูกตุ้มนาฬิกา', en: 'Pendulum axe' } },
+  { key: 'gearmail', cat: 'armor', price: 480_000, def: 17, hell: true, floor: 9, store: 'drop', sprite: 'hauberk', icon: 'hauberk', tint: '#a8904a', name: { ko: '톱니 사슬갑옷', th: 'เสื้อเกราะโซ่ฟันเฟือง', en: 'Gear hauberk' } },
+  { key: 'stoppedwatch', cat: 'armor', price: 180_000, def: 3, wear: 'neck', hell: true, floor: 9, store: 'drop', icon: 'amulet', tint: '#c9a23e', name: { ko: '멈춘 회중시계', th: 'นาฬิกาพกที่หยุดเดิน', en: 'Stopped pocket watch' } },
+  { key: 'frozenbread', cat: 'goods', price: 90, heal: 1200, hell: true, floor: 9, store: 'drop', icon: 'cake', name: { ko: '굳은 시간의 빵', th: 'ขนมปังเวลาหยุดนิ่ง', en: 'Stilled-time bread' } },
+  // 60차 떠도는 반딧불이의 등롱 (어둠 속을 비춘다 · 8층부터 칠흑 같은 곳이 있다) · 8층 루카의 길들이기 주문서
+  { key: 'fflantern', cat: 'goods', price: 24_000, hell: true, store: 'firefly', icon: 'lantern', name: { ko: '반딧불이 등롱', th: 'โคมหิ่งห้อย', en: 'Firefly lantern' } },
+  { key: 'tamescroll', cat: 'goods', price: 2_400, hell: true, store: 'luka', use: 'tame', icon: 'scroll', name: { ko: '길들이기 주문서', th: 'ม้วนคาถาฝึกสัตว์', en: 'Taming scroll' } },
   { key: 'drownlocket', cat: 'armor', price: 110_000, def: 2, wear: 'neck', hell: true, floor: 7, store: 'drop', icon: 'amulet', tint: '#5a8a8a', name: { ko: '익사자의 로켓', th: 'ล็อกเก็ตของผู้จมน้ำ', en: "Drowned man's locket" } },
   // 59차 현실의 드랍 전용: 가게에서 팔지 않는다 · 거리의 적이 아주 드물게 떨군다
   { key: 'goldchain', cat: 'armor', price: 3_500, def: 1, wear: 'neck', store: 'drop', icon: 'amulet', tint: '#e0b437', name: { ko: '끊어진 금목걸이', th: 'สร้อยทองขาด', en: 'Snapped gold chain' } },
@@ -728,6 +742,18 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       E(9, 10, 6.5, 6.5, '#4a4440'); E(9, 10, 4.4, 4.4, '#8a8278'); E(9, 10, 2.2, 2.2, '#1a1614');
       Ln(13, 14, 26, 27, 3.4, '#8a8278'); Ln(13, 14, 26, 27, 1, '#c8c0b0'); R(20, 22, 4, 3, '#8a8278'); R(23, 25, 4, 3, '#8a8278');
       break;
+    case 'lantern': // 60차 반딧불이 등롱 (마디진 껍질 틀 안에 연둣빛)
+      Ln(16, 2, 16, 7, 1.4, '#6a5a3a'); E(16, 3, 3, 2, 'rgba(0,0,0,0)');
+      R(10, 7, 12, 3, '#3a3020'); R(9, 25, 14, 3, '#3a3020');
+      E(16, 17, 7, 8, '#2a2418'); E(16, 17, 5.6, 6.6, '#a8e04a'); E(16, 16, 3.4, 4.2, '#e8ff9a'); E(15, 15, 1.4, 1.8, '#ffffff');
+      for (const x of [10, 16, 22]) Ln(x, 9, x, 25, 1.2, '#3a3020');
+      break;
+    case 'scroll': // 60차 길들이기 주문서 (말린 가죽 두루마리 · 짐승 발톱 도장)
+      R(7, 8, 18, 16, '#c8b48a'); R(7, 8, 18, 2, '#e0cea4');
+      E(7, 16, 3, 8, '#8a7450'); E(25, 16, 3, 8, '#8a7450'); E(25, 16, 1.4, 6, '#5a4a30');
+      for (let k = 0; k < 4; k++) R(10, 12 + k * 3, 10 - (k % 2) * 3, 1, '#5a4a30');
+      for (let k = 0; k < 3; k++) Ln(14 + k * 3, 17, 13 + k * 3.5, 22, 1.4, '#8a2a24');
+      break;
     case 'lockbox': // 59차 잠긴 쇠상자
       R(4, 11, 24, 16, '#2a2622'); R(5, 12, 22, 14, '#5a5048'); R(4, 9, 24, 4, '#3a3430'); R(5, 10, 22, 2, '#7a7068');
       for (const x of [7, 24]) R(x, 9, 2, 18, '#2a2622');
@@ -1162,7 +1188,6 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
   g.putImageData(im, 0, 0);
   return c;
 }
-
 /** 먹을 수 있는 지옥 물건 (2층 층주 구르마가 받아먹는다). 붕대는 먹지 않는다 */
 export const HELL_FOOD = ['lethe', 'ashcake', 'bloodfruit', 'bulgogichips', 'hjerky', 'hskewer', 'hstew'];
 /** 지옥 괴물이 드물게 떨어뜨리는 물건: 층이 깊을수록 좋은 것이 섞인다 [물건, 무게] */
@@ -1185,13 +1210,15 @@ export const FLOOR_LOOT: Record<number, [string, number][]> = {
   5: [['maskcandy', 18], ['porcelainmask', 4], ['bareface', 1.4]], // 43차 5층 가면의 도시
   6: [['mirrortear', 16], ['shardmail', 1.2], ['twinring', 0.8], ['mirrorrapier', 0.8]], // 59차 6층 거울 미궁
   7: [['tearbread', 8], ['lockbox', 3], ['jailcoat', 0.35], ['wardenflail', 0.3], ['drownlocket', 0.25]], // 59차 7층: 고유 물건은 아주 드물게 (팔지 않는다)
+  8: [['rootstew', 8], ['blackantler', 2], ['wolfcloak', 0.35], ['headlessplate', 0.3], ['fenrzafang', 0.22]], // 60차 8층: 사냥꾼의 뿔창 하나만 가게에서 · 나머지는 아주 드물게
+  9: [['frozenbread', 8], ['stilledhand', 2], ['gearmail', 0.3], ['pendulumaxe', 0.28], ['stoppedwatch', 0.22]], // 60차 9층: 모두 드랍으로만
 };
 /** 25차: 깊을수록 무기·방어구가 잘 나온다 (층마다 장비 무게 +35%) */
 const gearW = (k: string, w: number, f: number) => { const it = ITEMS.find((x) => x.key === k); return it && (it.atk || it.def) ? w * (1 + 0.35 * (f - 1)) : w; };
 /** 31차: 그 층에서 파는 층 장비도 그 층 괴물이 가끔 떨어뜨린다 · 다른 층 전용 장비(예전 공통이던 흑철 검 등)는 그 층에서만 */
 const saleLoot = (f: number): [string, number][] => ITEMS.filter((x) => x.hell && x.sale?.includes(f) && (x.cat === 'weapon' || x.cat === 'armor')).map((x) => [x.key, 2]);
 const commonFor = (f: number) => COMMON_LOOT.filter(([k]) => { const it = ITEMS.find((x) => x.key === k); return !it?.sale || it.sale.includes(f); });
-export const HELL_LOOT: Record<number, [string, number][]> = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((f) => [f, [...FLOOR_LOOT[f], ...saleLoot(f), ...commonFor(f)].map(([k, w]) => [k, gearW(k, w, f)] as [string, number])]));
+export const HELL_LOOT: Record<number, [string, number][]> = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((f) => [f, [...FLOOR_LOOT[f], ...saleLoot(f), ...commonFor(f)].map(([k, w]) => [k, gearW(k, w, f)] as [string, number])]));
 export function rollLoot(floor: number, rnd = Math.random, over?: Record<string, number>): string {
   let t = HELL_LOOT[floor] ?? COMMON_LOOT;
   // 50차: 관리자가 고친 무게 (0이면 빼고, 없던 물건은 더한다)
