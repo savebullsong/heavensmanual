@@ -2967,7 +2967,7 @@ async function talkToNameless() {
 }
 
 // ── 12층 레갈: 지옥 길드를 세우고 문장을 새긴다 (가입 · 관리 · 순위는 어느 층에서나) ──
-const GUILD_COST = 50_000, EMBLEM_COST = 10_000, GUILD_MAX = 30;
+const GUILD_COST = 50_000, EMBLEM_COST = 10_000, GUILD_MAX = 12; // 60차 3단계 후속: 12명 (나중에 공대로 쓴다)
 const EMB_COLS = ['#8a1a1a', '#141016', '#e8e0cc', '#c9a23e', '#6a6460', '#4a2a6a', '#3a6a2a', '#1e2a5a', '#a84a1a', '#a82a5a'];
 const EMB_SHAPES = 6, EMB_CHARGES = 12;
 const randEmblem = (): net.Emblem => { const f = Math.floor(Math.random() * EMB_COLS.length); let k = Math.floor(Math.random() * EMB_COLS.length); if (k === f) k = (k + 3) % EMB_COLS.length; return { s: Math.floor(Math.random() * EMB_SHAPES), f, c: Math.floor(Math.random() * EMB_CHARGES), k }; };
