@@ -163,8 +163,11 @@ export function applyDeed(d: Deeds, key: DeedKey, opt: { floor?: number; share?:
  */
 export const HP_PER_VIT = 20;
 export const HP_PER_RANK = 8;
-export function maxHp(vit: number, rank = 1): number {
-  return 1000 + vit * HP_PER_VIT + Math.max(0, rank - 1) * HP_PER_RANK;
+/** 62차: 타고난 체력 — 몸마다 901~999에서 하나 (세상은 공평하지 않다). 정해지지 않았으면 예전처럼 1000 */
+export const HP_BORN_MIN = 901, HP_BORN_MAX = 999;
+export function rollBornHp(rand: () => number = Math.random): number { return HP_BORN_MIN + Math.floor(rand() * (HP_BORN_MAX - HP_BORN_MIN + 1)); }
+export function maxHp(vit: number, rank = 1, born = 1000): number {
+  return born + vit * HP_PER_VIT + Math.max(0, rank - 1) * HP_PER_RANK;
 }
 /** 체력이 25% 이하로 떨어지면 위험 상태 */
 export const DANGER_RATIO = 0.25;

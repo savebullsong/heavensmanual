@@ -28,13 +28,15 @@ import { buildingName, hasBank, nameSeoulBanks, bankName, tagLandmarks, designat
 import { LANDMARKS } from './landmarks.ts';
 import { bangkokClock, seoulClock } from './clock.ts';
 import { unlockAudio, isMuted, setMuted, plunge, chime } from './sfx.ts';
+import { playOpening } from './opening.ts';
 import { hellPassage, heavenPassage, borderPassage, type Passage } from './passage.ts';
 import { artUrl } from './art.ts';
 import { openScrawl } from './scrawl.ts';
 import { openTelescope } from './telescope.ts';
 import * as sfx from './sfx.ts';
 import { bgmMode, setBgmMode, setIndoor, bgmVolume, setBgmVolume, type BgmMode } from './bgm.ts';
-import { applyDeed, karmaPoints, fmtKarma, armorClass, addSoulExp, judge, evilRatio, HELL_START, prayerAnswerChance, restRegenPerMinute, isDanger, DEED_TABLE, newStats, soulExpToNext, maxHp as maxHpFor, enhOdds, fmtOdds, resurrectionChance, RESURRECTION_COOLDOWN_H, POINTS_PER_RANK, STAT_KEYS, STAT_MAX, type DeedKey, type StatKey } from '../../../packages/shared/src/rules.ts';
+import * as bgm from './bgm.ts';
+import { applyDeed, karmaPoints, fmtKarma, armorClass, addSoulExp, judge, evilRatio, HELL_START, prayerAnswerChance, restRegenPerMinute, isDanger, DEED_TABLE, newStats, soulExpToNext, maxHp as maxHpFor, rollBornHp, enhOdds, fmtOdds, resurrectionChance, RESURRECTION_COOLDOWN_H, POINTS_PER_RANK, STAT_KEYS, STAT_MAX, type DeedKey, type StatKey } from '../../../packages/shared/src/rules.ts';
 
 const state = load();
 
@@ -70,7 +72,9 @@ if (!state.debtReset44) { if ((state.debt ?? 0) > 0) setTimeout(() => toast(t().
 save(state);
 const stats = () => (state.soul!.stats ??= newStats());
 const soulRank = () => state.soul?.rank ?? 1;
-const maxHp = () => maxHpFor(stats().vit, soulRank()); // 55차: 생명력 > 영격
+/** 62차: 몸마다 타고난 체력 901~999 — 예전 저장은 처음 한 번 뽑는다 */
+const bornHp = () => (state.bornHp ??= rollBornHp());
+const maxHp = () => maxHpFor(stats().vit, soulRank(), bornHp()); // 55차: 생명력 > 영격
 
 /** 45차: 세계를 건널 때 지갑을 바꿔 낀다 — 천국 돈은 천국에만, 현실 돈은 현실에만 (관리자 시찰로 오가도 섞이지 않게) */
 type RealmName = 'real' | 'ghost' | 'hell' | 'heaven' | 'border';
@@ -107,7 +111,8 @@ function newLife(kind?: Arrival) {
   state.ammo = 0;
   state.arrows = 0;
   delete state.quiver;
-  state.hp = maxHpFor(state.soul?.stats?.vit ?? 1, state.soul?.rank ?? 1);
+  state.bornHp = rollBornHp(); // 62차: 새 몸은 새 체력을 타고난다
+  state.hp = maxHpFor(state.soul?.stats?.vit ?? 1, state.soul?.rank ?? 1, state.bornHp);
   state.deeds = { good: 0, evil: 0 };
   state.visits = 0;
 }
@@ -180,7 +185,7 @@ const hud = document.getElementById('hud')!;
 for (const ev of ['gesturestart', 'gesturechange'] as const) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 try { if (localStorage.getItem('heavensmanual.zoom') === '2.4') localStorage.setItem('heavensmanual.zoom', '1.9'); } catch { /* 61차: 2.4배는 없앴다 */ }
 // 61차: 휴대폰은 가로 화면으로 — 세로로 들면 돌려 달라는 안내 (게임을 시작한 뒤에만)
-{ const rt = document.createElement('div'); rt.className = 'rotate-tip'; rt.innerHTML = '<div class="rt-box"><i class="rt-phone"></i><b></b><small></small></div>'; document.body.appendChild(rt); const fill = () => { rt.querySelector('b')!.textContent = t().rotateTip; rt.querySelector('small')!.textContent = t().rotateSub; }; fill(); addEventListener('resize', fill); const tryLock = () => { try { const so = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }; if (matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches && so?.lock) void so.lock('landscape').catch(() => undefined); } catch { /* 무시 */ } }; addEventListener('pointerdown', tryLock, { once: true }); }
+{ const tryLock = () => { try { const so = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }; if (matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches && so?.lock) void so.lock('landscape').catch(() => undefined); } catch { /* 무시 */ } }; addEventListener('pointerdown', tryLock, { once: true }); } // 62차: '가로로 돌려 주세요' 안내는 없앴다 — 어느 방향으로 들어도 바로 시작
 const app = new Application();
 const dlg = new Dialog(document.body);
 startGameCfg(); // 50차: 관리자가 고친 드랍 · 금리를 서버에서
@@ -582,6 +587,7 @@ async function boot() {
   else if (realm() === 'border') enterBorder('resume');
   else if (pos && (state.look || realm() !== 'real')) resumeAt(pos);
   else if (realm() === 'ghost' || realm() === 'heaven') enterWorld(realm() === 'heaven' ? 'door' : undefined);
+  else if ((firstTime && !state.openingSeen) || params.has('opening')) void runOpening(); // 62차: 처음 온 사람은 오프닝 (?opening 이면 언제든 다시)
   else { enterShop(false); if (firstTime) setTimeout(() => { if (scene === 'shop' && !busy && !dlg.isOpen) void talkToHwang(); }, 1200); } // 48차: 처음 온 사람도 말이 걸린 채로
   setInterval(updateHud, 1000);
   setInterval(() => { snapPos(); state.played = (state.played ?? 0) + 4; state.seen = Date.now(); if (scene === 'world' && !document.hidden) ecoDay().t += 4; save(state); }, 4000);
@@ -607,6 +613,39 @@ async function resumeAt(pos: NonNullable<typeof state.pos>) {
   if (!world || world.zone.id !== pos.z) return;
   if (pos.k !== undefined && world.zone.buildings[pos.k] && realm() === 'real') {
     enterInterior(pos.k, { i: pos.i, j: pos.j }, null, !!pos.work);
+  }
+}
+/**
+ * 62차 오프닝: 비 오는 밤의 문 → (누르면) 종 · 음악 · 빛 → 주인공이 문에서 미스 황 앞까지 → '어서오세요. 또 오셨네요.' '기억은 나요?'
+ * → 깃털 속에 Heaven's Manual이 떠올랐다 흩어지면 그때부터 조작. 주인공은 늘 그렇듯 무작위로 뽑힌 몸.
+ */
+let openingArrive: (() => void) | null = null;
+let openingGreeted = false;
+async function runOpening() {
+  const L = t();
+  busy = true;
+  bgm.preloadMusic();
+  if (realm() !== 'real') { enterShop(false); busy = false; return; }
+  enterShop(true, false); // 문 앞에 서 있기만
+  shop.lock(false);
+  try {
+    await playOpening({
+      gate: L.openGate,
+      skip: L.openSkip,
+      onOpen: () => { unlockAudio(); if (params.has('opening')) bgm.forceMusicOnce(); sfx.doorBell(); },
+      walk: () => new Promise<void>((res) => { openingArrive = res; shop.goTo('hwang'); }),
+      talk: async () => { shop.lock(true); dlg.open({ name: L.clerk, portrait: 'miss-hwang' }); await dlg.say(L.openLine1); await dlg.say(L.openLine2); dlg.close(); },
+      skipNow: () => { if (dlg.isOpen) dlg.close(); openingArrive = null; shop.lock(true); },
+    });
+  } finally {
+    openingArrive = null;
+    shop.lock(false);
+    busy = false;
+    openingGreeted = true; // 처음 말을 걸면 인사는 건너뛰고 몸에 대한 한마디부터
+    talkedThisVisit = false;
+    state.openingSeen = true;
+    save(state);
+    renderHud();
   }
 }
 /** 우주새 안도 쉬는 곳: 머문 시간만큼 체력이 찬다 (나올 때 계산) */
@@ -647,7 +686,7 @@ setInterval(() => {
   updateHpBar(state.hp ?? maxHp(), maxHp());
 }, 1000);
 
-function enterShop(fromStreet: boolean) {
+function enterShop(fromStreet: boolean, walk = true) {
   scene = 'shop';
   navChip(null); // 30차: 다른 곳으로 가면 길 안내는 끝
   workLine = '';
@@ -659,13 +698,13 @@ function enterShop(fromStreet: boolean) {
   world?.stop();
   if (world) world.root.visible = false;
   { const r = realm(); shop.setRealm(r === 'border' ? 'real' : r); } // 48차: 천국 = 황색날개의 가게
-  { const L = t(); shop.setMutter(inHell() ? L.hwanghonMutter : realm() === 'heaven' ? L.ywMutter : L.hwangMutter, () => dlg.isOpen || !!document.querySelector('.store-panel, .shop-menu')); } // 50차: 혼잣말
+  { const L = t(); shop.setMutter(inHell() ? L.hwanghonMutter : realm() === 'heaven' ? L.ywMutter : L.hwangMutter, () => dlg.isOpen || document.body.classList.contains('opening') || !!document.querySelector('.store-panel, .shop-menu')); } // 50차: 혼잣말 · 62차: 오프닝 중엔 조용히
   shop.setLabels(shopLabels());
   shop.setGoat(realm() === 'real' && Math.random() < 0.16); // 24차: 가끔 가게 안에 염소 (안에서는 들이받지 않는다)
   if (inHell()) preloadPortrait('hwanghon');
   shop.setLook(bodyLook(), gear()); // 입은 방어구 그대로 (맨몸이면 환자복 같은 처음 옷이 드러난다)
   refreshCage(); // 29차: 우리 안에 맡긴 물건
-  shop.enter(fromStreet);
+  shop.enter(fromStreet, walk);
   shop.start();
   renderHud();
   showStance(false);
@@ -3819,6 +3858,7 @@ function recordDeed(key: DeedKey, opt: { floor?: number; share?: number } = {}) 
 
 // ───────────────────────── 상점 안 ─────────────────────────
 function onShopArrive(target: ShopTarget) {
+  if (openingArrive) { const r = openingArrive; openingArrive = null; r(); return; } // 62차: 오프닝 — 미스 황 앞에 닿았다
   if (busy) return;
   if (realm() === 'ghost' && target !== 'door') { ghostParrot(); return; }
   if (target === 'hwang') talkToHwang();
@@ -4000,7 +4040,7 @@ async function talkToHwang() {
       await dlg.say(L.hwGreet);
     }
     else if (!state.look || state.freshLife) {
-      await dlg.say(L.greetFirst);
+      if (!openingGreeted) await dlg.say(L.greetFirst); // 62차: 오프닝에서 이미 인사했다
       await dlg.say(L.react[state.arrival!.kind]);
     } else await dlg.say(L.greetUsual);
     // 이 세계의 우주새에 봉인해 둔 물건
@@ -8691,6 +8731,7 @@ function renderSoul() {
   ac.innerHTML = '<b></b><em></em>';
   ac.querySelector('b')!.textContent = L.defenseRow;
   ac.querySelector('em')!.textContent = L.defenseVal.replace('{d}', String(g.def)).replace('{ac}', String(armorClass(g.def, s.agi)));
+  { const bh = document.createElement('div'); bh.className = 'stat-row soft born-hp'; bh.innerHTML = '<b></b><em></em>'; bh.querySelector('b')!.textContent = L.bornHpRow; bh.querySelector('em')!.textContent = String(bornHp()); bh.title = L.bornHpTip; kd.appendChild(bh); } // 62차: 타고난 체력
   kd.appendChild(ac);
   // 선행·악행: 이번 생(심판은 이것으로) · 모든 생에 걸친 영혼의 기록
   // 29차: 이번 생은 선악 저울 그래프 — 이번 생 전체의 누적량만 센다 (선행 1000 · 악행 1001이면 바늘이 악 쪽으로 살짝 → 지옥)

@@ -1,6 +1,6 @@
 // node --experimental-strip-types 로 rules.ts 를 직접 불러와 확인한다
 import assert from 'node:assert/strict';
-import { judge, hellDepth, hellNeed, evilRatio, addSoulExp, soulExpToNext, applyDeed, carHit, maxHp, isDanger, resurrectionChance, critChance, armorClass, agiDodge, statDamage, enhOdds, fmtOdds } from './rules.ts';
+import { judge, hellDepth, hellNeed, evilRatio, addSoulExp, soulExpToNext, applyDeed, carHit, maxHp, rollBornHp, isDanger, resurrectionChance, critChance, armorClass, agiDodge, statDamage, enhOdds, fmtOdds } from './rules.ts';
 
 assert.deepEqual(judge({ good: 0, evil: 0 }), { world: 'border' });
 assert.deepEqual(judge({ good: 5, evil: 5 }), { world: 'border' });
@@ -50,6 +50,11 @@ assert.equal(critChance(99), 30);
 // 55차: 체력은 생명력 > 영격
 assert.equal(maxHp(10, 1), 1200);
 assert.equal(maxHp(10, 11), 1280);
+// 62차: 타고난 체력 901~999
+assert.equal(maxHp(10, 1, 937), 1137);
+for (let k = 0; k < 500; k++) { const b = rollBornHp(); assert.ok(b >= 901 && b <= 999 && Number.isInteger(b)); }
+assert.equal(rollBornHp(() => 0), 901);
+assert.equal(rollBornHp(() => 0.999999), 999);
 assert.ok(maxHp(12, 10) - maxHp(10, 10) > maxHp(10, 11) - maxHp(10, 10)); // 생명력 2점(영격 하나의 몫) > 영격 하나
 // 55차 회피: 방어력 ÷ 3 · 민첩은 15마다 1, 최대 4
 assert.equal(armorClass(35, 5), 21);

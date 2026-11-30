@@ -352,6 +352,21 @@ export function chime() {
   noise(o, t, 1.6, 'highpass', 3000, 6000, 0.6, 0.12, 0.2);
 }
 
+/** 62차 오프닝: 가게 문에 매단 작은 놋쇠 종 — 문이 밀리며 두세 번 흔들린다 (둥근 종소리, 고음은 낮게) + 나무 문 경첩 */
+export function doorBell() {
+  if (!ready()) return;
+  const t = ctx!.currentTime, o = out({ pan: 0.15, vol: 0.9 }, 1);
+  noise(o, t, 0.5, 'bandpass', 380, 260, 3, 0.18, 0.12); // 경첩이 끄응
+  tone(o, t, 0.5, 'sawtooth', 96, 82, 0.05);
+  const strike = (at: number, g: number) => {
+    for (const [f, a, d] of [[987.8, 1, 2.2], [1479, 0.45, 1.5], [2217, 0.18, 0.9], [2637, 0.08, 0.6]] as const) {
+      tone(o, t + at, d, 'sine', f, f * 1.0015, 0.2 * a * g);
+      tone(o, t + at, d * 0.9, 'sine', f * 1.004, f * 1.005, 0.08 * a * g); // 맥놀이
+    }
+  };
+  strike(0.12, 1); strike(0.42, 0.62); strike(0.78, 0.34);
+}
+
 /** 영격이 오를 때: 낮은 울림 위로 솟는 금빛 화음 (종 두 겹 + 반짝임) */
 export function rankUp() {
   if (!ready()) return;

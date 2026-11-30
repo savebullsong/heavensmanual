@@ -8,15 +8,14 @@ import { bangkokClock } from './clock.ts';
 export type BgmMode = 'music' | 'nature' | 'off';
 export const MUSIC = { url: 'audio/dreamlike-realm.mp3', title: 'Dreamlike Realm' };
 const KEY = 'heavensmanual.bgm';
-const installed = () => matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
 
 let mode: BgmMode = (() => {
   try {
     const v = localStorage.getItem(KEY);
     if (v === 'music' || v === 'nature' || v === 'off') return v;
   } catch { /* 없음 */ }
-  // 처음: 설치한 기기는 음악, 브라우저는 파일 없는 자연음
-  return installed() ? 'music' : 'nature';
+  // 62차: 처음은 어디서나 음악 (오프닝이 음악과 함께 열린다)
+  return 'music';
 })();
 let indoor = false;
 /** 43차: 배경 소리 음량 (0~1, 영혼 설정의 막대) */
@@ -30,6 +29,11 @@ export function setBgmVolume(v: number) {
 }
 
 export function bgmMode() { return mode; }
+/** 62차 오프닝: 음악 파일을 미리 받아 둔다 (누르기 전이라도 받기는 된다 — 누르는 순간 바로 울리게) */
+let preBlob: Promise<Blob> | null = null;
+export function preloadMusic() { preBlob ??= fetch(MUSIC.url).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); }); preBlob.catch(() => { preBlob = null; }); }
+/** 62차 오프닝 다시 보기(?opening): 저장된 설정은 건드리지 않고 이번에만 음악 */
+export function forceMusicOnce() { if (mode !== 'music') { mode = 'music'; void apply(); } }
 export function setBgmMode(m: BgmMode) {
   mode = m;
   try { localStorage.setItem(KEY, m); } catch { /* 그만 */ }
@@ -58,7 +62,7 @@ function loadMusic(c: AudioContext) {
   if (musicLoading) return musicLoading;
   musicLoading = (async () => {
     // 통째로 한 번 받아 기기에 남긴다 (조각 요청이 없어 서비스 워커가 그대로 보관)
-    const blob = await fetch(MUSIC.url).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); });
+    const blob = await (preBlob ?? fetch(MUSIC.url).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); }));
     const el = new Audio();
     el.src = URL.createObjectURL(blob);
     el.loop = true;

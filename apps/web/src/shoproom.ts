@@ -410,12 +410,12 @@ export class ShopRoom {
   }
 
   /** 상점에 들어온다 (처음이면 방 가운데, 거리에서 왔으면 문 앞) */
-  enter(fromStreet: boolean) {
+  enter(fromStreet: boolean, walk = true) {
     const [i, j] = fromStreet ? DOOR_TILE : START_FIRST;
     this.px = i + 0.5;
     this.py = j + 0.5;
     this.dir = 'se';
-    this.path = fromStreet ? roomPath(i, j, START_BACK[0], START_BACK[1]) ?? [] : [];
+    this.path = fromStreet && walk ? roomPath(i, j, START_BACK[0], START_BACK[1]) ?? [] : []; // 62차: 오프닝은 문 앞에 세워 두기만
     this.pending = null;
     this.refreshBackground();
     this.update(0);

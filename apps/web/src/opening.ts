@@ -1,0 +1,112 @@
+// 62차 오프닝: 처음 온 사람에게 — 비 오는 밤, 불빛이 새는 우주새의 문.
+// 누르면(문을 열면) 종이 울리고 음악이 시작되고, 빛이 문틈에서 번져 가게 안이 드러난다.
+// 주인공이 문에서 미스 황에게 걸어가 두 마디를 듣고 나면, 깃털이 내리는 가운데 Heaven's Manual이 떠올랐다가 흩어진다.
+// 그 뒤에야 조작이 된다. 화면 방향(세로 · 가로)에 따라 로고 줄바꿈과 크기가 달라진다.
+// 그림은 모두 HTML · CSS · SVG (Pixi 장면 위에 얹는 막) — 게임 쪽은 걸음과 대사만 맡는다.
+
+export interface OpeningScript {
+  /** 문 앞 안내 한 줄 (기기 말) */
+  gate: string;
+  /** 건너뛰기 단추 글 */
+  skip: string;
+  /** 누르는 순간: 소리 열기 · 음악 · 문 종 */
+  onOpen(): void;
+  /** 문에서 미스 황 앞까지 걷는다 (도착하면 끝) */
+  walk(): Promise<void>;
+  /** 미스 황의 두 마디 (대화창) */
+  talk(): Promise<void>;
+  /** 건너뛰기를 눌렀을 때 게임 쪽 정리 (대화창 닫기 · 걷던 자리 맞추기) */
+  skipNow(): void;
+}
+
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const TITLE = "Heaven's Manual";
+
+/** 깃털 하나 (길쭉한 깃 · 가운데 깃대) */
+const FEATHER = '<svg viewBox="0 0 20 60" aria-hidden="true"><path d="M10 2C4 14 3 30 6 44c1 5 3 10 4 14 1-4 3-9 4-14 3-14 2-30-4-42z" fill="rgba(255,250,238,.92)"/><path d="M10 4v54" stroke="rgba(200,180,140,.7)" stroke-width=".8"/><path d="M10 18l-4 3M10 26l-5 4M10 34l-4 3M10 22l4 3M10 30l5 4M10 38l4 3" stroke="rgba(210,196,170,.5)" stroke-width=".6"/></svg>';
+/** 머리 위 고리 (그어지듯 나타난다) */
+const HALO = '<svg class="op-halo" viewBox="0 0 220 44" aria-hidden="true"><defs><linearGradient id="opHaloG" x1="0" x2="1"><stop offset="0" stop-color="#b8862e" stop-opacity="0"/><stop offset=".2" stop-color="#f6dc96"/><stop offset=".5" stop-color="#fff6d8"/><stop offset=".8" stop-color="#f6dc96"/><stop offset="1" stop-color="#b8862e" stop-opacity="0"/></linearGradient></defs><ellipse cx="110" cy="22" rx="96" ry="13" fill="none" stroke="url(#opHaloG)" stroke-width="2.2" pathLength="100"/></svg>';
+
+export async function playOpening(sc: OpeningScript): Promise<void> {
+  document.body.classList.add('opening');
+  const root = document.createElement('div');
+  root.className = 'op-root';
+  // ① 문 앞 (비 · 문 · 문틈의 빛 · 작은 종)
+  const rain = Array.from({ length: 46 }, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;animation-duration:${(0.55 + Math.random() * 0.5).toFixed(2)}s;animation-delay:-${(Math.random() * 2).toFixed(2)}s;opacity:${(0.18 + Math.random() * 0.3).toFixed(2)}"></i>`).join('');
+  root.innerHTML = `
+    <div class="op-gate">
+      <div class="op-rain">${rain}</div>
+      <div class="op-street"></div>
+      <div class="op-door"><i class="op-frame"></i><i class="op-leaf"></i><i class="op-under"></i><i class="op-bell"></i><i class="op-burst"></i></div>
+      <button class="op-tap"></button>
+    </div>
+    <div class="op-bars"><i></i><i></i></div>
+    <div class="op-veil"></div>
+    <div class="op-logo" aria-label="${TITLE}" hidden>
+      ${HALO}
+      <h1 class="op-title"></h1>
+      <i class="op-rule"></i>
+    </div>
+    <div class="op-feathers" hidden></div>`;
+  document.body.appendChild(root);
+  // 건너뛰기는 대화창(z 20)보다 위에 있어야 해서 막 밖에 따로 둔다
+  const skipBtn = document.createElement('button'); skipBtn.className = 'op-skip'; skipBtn.hidden = true; skipBtn.textContent = sc.skip;
+  document.body.appendChild(skipBtn);
+  const $ = <T extends HTMLElement>(q: string) => root.querySelector(q) as T;
+  const tapBtn = $<HTMLButtonElement>('.op-tap');
+  tapBtn.textContent = sc.gate;
+  // 제목: 글자마다 따로 (줄은 단어 단위 — 세로 화면에서 두 줄)
+  const title = $<HTMLElement>('.op-title');
+  let k = 0;
+  for (const word of TITLE.split(' ')) {
+    const w = document.createElement('span'); w.className = 'op-word';
+    for (const ch of word) { const c = document.createElement('span'); c.className = 'op-ch'; c.textContent = ch; c.style.setProperty('--k', String(k++)); w.appendChild(c); }
+    title.appendChild(w);
+  }
+  // 깃털: 화면 곳곳에서 천천히 흔들리며 내려온다
+  const fe = $<HTMLElement>('.op-feathers');
+  for (let q = 0; q < 16; q++) {
+    const f = document.createElement('i');
+    f.innerHTML = FEATHER;
+    f.style.left = `${(4 + Math.random() * 92).toFixed(1)}%`;
+    f.style.setProperty('--d', `${(7 + Math.random() * 6).toFixed(1)}s`);
+    f.style.setProperty('--dl', `${(Math.random() * 4).toFixed(2)}s`);
+    f.style.setProperty('--s', (0.5 + Math.random() * 0.7).toFixed(2));
+    f.style.setProperty('--sw', `${(18 + Math.random() * 40).toFixed(0)}px`);
+    fe.appendChild(f);
+  }
+  for (let q = 0; q < 22; q++) { const m = document.createElement('b'); m.style.left = `${(Math.random() * 100).toFixed(1)}%`; m.style.setProperty('--d', `${(6 + Math.random() * 6).toFixed(1)}s`); m.style.setProperty('--dl', `${(Math.random() * 5).toFixed(2)}s`); fe.appendChild(m); } // 위로 떠오르는 빛 먼지
+
+  let skipped = false;
+  const finish = () => {
+    document.body.classList.remove('opening');
+    document.body.classList.add('opening-out');
+    root.classList.add('op-end');
+    skipBtn.remove();
+    setTimeout(() => { root.remove(); document.body.classList.remove('opening-out'); }, 1100);
+  };
+  const skip = new Promise<void>((res) => { skipBtn.onclick = () => { skipped = true; sc.skipNow(); res(); }; });
+  const race = <T>(p: Promise<T>) => Promise.race([p, skip]);
+
+  // ── 누를 때까지 (소리는 사람이 눌러야 열린다) ──
+  // onOpen은 누르는 그 순간(손가락 이벤트 안)에 불러야 휴대폰이 소리를 열어 준다
+  await new Promise<void>((res) => { root.querySelector('.op-gate')!.addEventListener('pointerdown', () => { sc.onOpen(); res(); }, { once: true }); });
+  root.classList.add('op-open'); // 종이 흔들리고, 문틈 빛이 번진다
+  await wait(1350);
+  root.classList.add('op-reveal'); // 문 그림이 걷히고 가게 안이 드러난다 (위아래 검은 띠는 남는다)
+  skipBtn.hidden = false;
+  await race(wait(700));
+  if (!skipped) await race(sc.walk());
+  if (!skipped) await race(wait(250));
+  if (!skipped) await race(sc.talk());
+  if (skipped) { finish(); return; }
+  // ── 로고 ──
+  root.classList.add('op-dim');
+  $<HTMLElement>('.op-logo').hidden = false;
+  fe.hidden = false;
+  await wait(60);
+  root.classList.add('op-logo-in');
+  await race(wait(5600));
+  if (!skipped) { root.classList.add('op-logo-out'); await race(wait(1900)); }
+  finish();
+}
