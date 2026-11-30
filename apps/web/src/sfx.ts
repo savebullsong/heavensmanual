@@ -352,19 +352,38 @@ export function chime() {
   noise(o, t, 1.6, 'highpass', 3000, 6000, 0.6, 0.12, 0.2);
 }
 
-/** 62차 오프닝: 가게 문에 매단 작은 놋쇠 종 — 문이 밀리며 두세 번 흔들린다 (둥근 종소리, 고음은 낮게) + 나무 문 경첩 */
-export function doorBell() {
+/**
+ * 64차 오프닝 도어벨: 가게 문 위에 매단 작은 놋쇠 종이 "딸랑딸랑" — 맑고 가볍게.
+ * 작은 종 둘(조금 다른 높이)을 추가 번갈아 치며 점점 약해진다. 한 번 칠 때마다 쇳소리 '틱' + 종의 부분음(맥놀이 조금).
+ * echo=true면 로고가 떠오를 때 멀리서 다시 들리는 그 종소리 (작고, 길게 번진다)
+ */
+export function doorBell(echo = false) {
   if (!ready()) return;
-  const t = ctx!.currentTime, o = out({ pan: 0.15, vol: 0.9 }, 1);
-  noise(o, t, 0.5, 'bandpass', 380, 260, 3, 0.18, 0.12); // 경첩이 끄응
-  tone(o, t, 0.5, 'sawtooth', 96, 82, 0.05);
-  const strike = (at: number, g: number) => {
-    for (const [f, a, d] of [[987.8, 1, 2.2], [1479, 0.45, 1.5], [2217, 0.18, 0.9], [2637, 0.08, 0.6]] as const) {
-      tone(o, t + at, d, 'sine', f, f * 1.0015, 0.2 * a * g);
-      tone(o, t + at, d * 0.9, 'sine', f * 1.004, f * 1.005, 0.08 * a * g); // 맥놀이
+  const c = ctx!, t = c.currentTime + 0.02;
+  const o = out({ pan: echo ? -0.1 : 0.22, vol: echo ? 0.32 : 0.95 }, 1);
+  // 멀리서 들리는 종: 짧은 메아리 둘
+  const bus = c.createGain(); bus.connect(o);
+  if (echo) for (const [dl, g] of [[0.23, 0.42], [0.51, 0.2]] as const) { const d = c.createDelay(1); d.delayTime.value = dl; const dg = c.createGain(); dg.gain.value = g; bus.connect(d).connect(dg).connect(o); }
+  const bells = [2093, 2349]; // 도 · 레 (7옥타브) — 작은 종 둘
+  const ring = (at: number, which: number, amp: number) => {
+    const f = bells[which] * (1 + (Math.random() - 0.5) * 0.004);
+    // 작은 종의 부분음 (1 · 2.32 · 4.25배) — 높을수록 빨리 사라진다
+    for (const [r, a, d] of [[1, 1, 1.5], [2.32, 0.34, 0.55], [4.25, 0.08, 0.2]] as const) {
+      tone(bus, t + at, d * (echo ? 1.6 : 1), 'sine', f * r, f * r * 1.0008, 0.16 * a * amp);
+      tone(bus, t + at, d * 0.8 * (echo ? 1.6 : 1), 'sine', f * r * 1.0035, f * r * 1.004, 0.05 * a * amp); // 맥놀이
     }
+    noise(bus, t + at, 0.025, 'highpass', 5200, 6800, 0.7, 0.035 * amp, 0.001); // 추가 부딪는 '틱'
   };
-  strike(0.12, 1); strike(0.42, 0.62); strike(0.78, 0.34);
+  const hits = echo ? [[0, 0, 0.8], [0.13, 1, 0.55], [0.3, 0, 0.3]] : [[0, 0, 1], [0.085, 1, 0.82], [0.16, 0, 0.74], [0.235, 1, 0.6], [0.34, 0, 0.5], [0.47, 1, 0.36], [0.64, 0, 0.24], [0.86, 1, 0.14], [1.12, 0, 0.07]];
+  for (const [at, w, a] of hits) ring(at, w, a);
+}
+/** 64차: 레일 위로 미닫이 문이 굴러가는 소리 (나무 문 · 쇠 바퀴, 낮고 부드럽게) */
+export function doorSlide() {
+  if (!ready()) return;
+  const t = ctx!.currentTime + 0.02, o = out({ pan: -0.15, vol: 0.7 }, 1);
+  noise(o, t, 1.3, 'lowpass', 520, 300, 0.8, 0.22, 0.25);
+  noise(o, t, 1.2, 'bandpass', 1800, 1200, 4, 0.04, 0.3); // 바퀴가 레일을 긁는 가는 소리
+  tone(o, t + 1.15, 0.18, 'sine', 140, 90, 0.18); // 끝에 닿는 '툭'
 }
 
 /** 영격이 오를 때: 낮은 울림 위로 솟는 금빛 화음 (종 두 겹 + 반짝임) */
@@ -606,6 +625,18 @@ export async function renderScream(v: Voice, mode: 'attack' | 'pain', size = 1, 
   offline = true;
   const keepBus = monBus; monBus = makeMonBus(oc, master);
   try { scream(v, { pan: 0, vol: 1 }, mode, pitch, size); } finally { offline = false; ({ ctx, master, noiseBuf } = keep); monBus = keepBus; }
+  return wavOf(await oc.startRendering());
+}
+/** 64차(시험 창구): 도어벨 · 미닫이 소리를 WAV로 */
+export async function renderDoor(echo = false): Promise<Blob> {
+  const sr = 44100, oc = new OfflineAudioContext(2, Math.round(sr * 2.6), sr);
+  const keep = { ctx, master, noiseBuf };
+  ctx = oc as unknown as AudioContext;
+  master = oc.createGain(); master.gain.value = 0.55;
+  const comp = oc.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; master.connect(comp).connect(oc.destination);
+  noiseBuf = oc.createBuffer(1, sr, sr); const d = noiseBuf.getChannelData(0); for (let k = 0; k < sr; k++) d[k] = Math.random() * 2 - 1;
+  offline = true;
+  try { doorBell(echo); if (!echo) doorSlide(); } finally { offline = false; ({ ctx, master, noiseBuf } = keep); }
   return wavOf(await oc.startRendering());
 }
 /** 61차(시험 창구): 타격음 하나를 WAV로 — 몸 재질별 미리 듣기 */

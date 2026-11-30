@@ -1196,15 +1196,31 @@ body.opening-out #hud, body.opening-out .stance, body.opening-out .quick-slot, b
 .op-street { position: absolute; left: 0; right: 0; bottom: 0; height: 22vh; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(40, 26, 14, 0.55) 30%, #0a0706 100%); }
 .op-street::after { content: ''; position: absolute; left: 50%; top: 0; width: min(40vw, 46vh); height: 70%; transform: translateX(-50%); background: radial-gradient(ellipse 50% 40% at 50% 0%, rgba(255, 190, 110, 0.28), rgba(255, 170, 80, 0) 70%); filter: blur(2px); animation: op-flick 3.4s ease-in-out infinite; } /* 젖은 바닥에 비친 가게 불빛 */
 @keyframes op-flick { 0%, 100% { opacity: 0.92; } 40% { opacity: 1; } 55% { opacity: 0.72; } 62% { opacity: 0.98; } }
-/* 63차: 도트 가게 앞 (96×128 칸을 그대로 키움) · 미닫이 문 */
-.op-door { position: absolute; left: 50%; bottom: calc(4vh + 64px); height: min(64vh, 118vw); aspect-ratio: 96 / 128; transform: translateX(-50%); }
-.op-door canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
-.op-front { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-mask-image: radial-gradient(ellipse 72% 66% at 50% 46%, #000 72%, transparent 100%); mask-image: radial-gradient(ellipse 72% 66% at 50% 46%, #000 72%, transparent 100%); } /* 가장자리는 밤 속으로 */
-.op-way { position: absolute; overflow: hidden; }
-.op-inside { position: absolute; inset: 0; background: radial-gradient(ellipse 90% 70% at 50% 62%, #fff6e0, #ffd690 45%, #e8953e 100%); }
-.op-leaf { position: absolute; inset: 0; width: 100%; height: 100%; transition: transform 1.15s cubic-bezier(0.55, 0.05, 0.25, 1); }
-.op-lamp { position: absolute; width: 34%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(255, 214, 120, 0.55), rgba(255, 190, 90, 0.18) 45%, rgba(255, 170, 70, 0) 70%); mix-blend-mode: screen; animation: op-flick 3.1s ease-in-out infinite; pointer-events: none; z-index: 1; }
-.op-burst { position: absolute; background: radial-gradient(ellipse 60% 60% at 50% 55%, #fffaf0, #ffe2a8 40%, rgba(255, 200, 120, 0) 72%); opacity: 0; transform: scale(1); z-index: 2; }
+/* 64차: 문만 — 레일에 매달린 미닫이 문 · 도어벨 · 문틈 불빛 */
+.op-door { position: absolute; left: 50%; bottom: calc(4vh + 70px); height: min(56vh, 70vw); aspect-ratio: 0.52; transform: translateX(-50%); }
+.op-glow { position: absolute; inset: -30% -60%; background: radial-gradient(ellipse 45% 50% at 58% 55%, rgba(255, 180, 90, 0.16), rgba(255, 160, 70, 0) 70%); animation: op-flick 3.4s ease-in-out infinite; pointer-events: none; } /* 문 둘레 벽에 번진 빛 */
+.op-way { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 70% at 50% 58%, #fff6e2, #ffd690 45%, #e8953e 100%); box-shadow: 0 0 0 6px #1a110b, 0 0 0 7px #3a2818; } /* 문 구멍 = 안쪽 불빛 · 둘레 문틀 */
+.op-rail { position: absolute; top: -5.5%; left: -104%; right: -8%; height: 3.2%; border-radius: 2px; background: linear-gradient(180deg, #6a6e76 0%, #3a3d44 45%, #1e2024 100%); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.7); }
+.op-rail::before, .op-rail::after { content: ''; position: absolute; top: 15%; width: 2.6%; height: 70%; border-radius: 50%; background: #8a8e96; } /* 레일 볼트 */
+.op-rail::before { left: 2%; } .op-rail::after { right: 3%; }
+.op-slide { position: absolute; inset: -1.5% -2.5% 0; transition: transform 1.45s cubic-bezier(0.45, 0.05, 0.2, 1); border-radius: 2px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0) 12%, rgba(0, 0, 0, 0) 88%, rgba(0, 0, 0, 0.3)), repeating-linear-gradient(90deg, #2c1c12 0, #2c1c12 3px, #34221a 3px, #34221a 7px, #2a1a11 7px, #2a1a11 9px), #2c1c12;
+  box-shadow: inset 0 0 0 2px #1a0f08, inset 0 0 0 4px #4a3020, 2px 0 0 rgba(255, 205, 130, 0.75), 4px 0 16px rgba(255, 185, 100, 0.55), 0 6px 14px rgba(0, 0, 0, 0.6); } /* 오른쪽 문틈으로 빛이 샌다 */
+.op-glass { position: absolute; left: 14%; right: 14%; top: 9%; height: 52%; border-radius: 2px; box-shadow: inset 0 0 0 2px #140c07, inset 0 0 14px rgba(120, 60, 10, 0.6);
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 2px, rgba(0, 0, 0, 0.04) 2px 4px), radial-gradient(ellipse 70% 60% at 50% 70%, #ffdca0, #e8a858 55%, #a8642a 100%); animation: op-flick 3.4s ease-in-out infinite; } /* 젖빛 유리 — 안쪽 불빛 */
+.op-glass::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #1e130b; box-shadow: 0 0 0 1px rgba(255, 200, 130, 0.15); } /* 유리 가운데 살 */
+.op-kick { position: absolute; left: 14%; right: 14%; top: 66%; bottom: 7%; border-radius: 2px; box-shadow: inset 0 0 0 2px #140c07, inset 0 0 0 3px #3e2818; background: linear-gradient(180deg, #2e1e14, #241710); }
+.op-pull { position: absolute; right: 5%; top: 40%; width: 5%; height: 20%; border-radius: 3px; background: linear-gradient(90deg, #6a4c14, #e8c060 45%, #8a6418); box-shadow: inset 0 0 0 1px #3a2808, 0 1px 2px rgba(0, 0, 0, 0.7); } /* 놋쇠 손잡이 */
+.op-wheel { position: absolute; top: -5%; width: 9%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #9a9ea6 0 25%, #4a4d54 30%, #2a2c30 100%); box-shadow: 0 0 0 1px #15161a; }
+.op-wheel.w1 { left: 12%; } .op-wheel.w2 { right: 12%; }
+.op-under { position: absolute; left: 0; right: -2%; bottom: -1px; height: 3px; background: #ffd690; box-shadow: 0 0 10px 3px rgba(255, 190, 100, 0.75), 0 0 34px 10px rgba(255, 170, 80, 0.32); animation: op-flick 3.4s ease-in-out infinite; }
+/* 도어벨: 문틀 오른쪽 위 굽은 쇠 팔에 매달린 작은 놋쇠 종 */
+.op-arm { position: absolute; right: -16%; top: -9%; width: 16%; height: 9%; border-top: 2px solid #2a2c30; border-right: 2px solid #2a2c30; border-top-right-radius: 70%; }
+.op-bell { position: absolute; right: -23%; top: -0.5%; width: 13%; aspect-ratio: 0.9; transform-origin: 50% -30%; }
+.op-bell::before { content: ''; position: absolute; left: 50%; top: -30%; width: 1px; height: 32%; background: #6a5030; } /* 끈 */
+.op-bell::after { content: ''; position: absolute; inset: 0; border-radius: 48% 48% 14% 14% / 62% 62% 14% 14%; background: radial-gradient(circle at 34% 28%, #fff4c8 0, #f0cc6a 22%, #c99a34 52%, #6a4a12 100%); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.65), 0 0 10px rgba(255, 210, 120, 0.35); }
+.op-clap { position: absolute; left: 50%; bottom: -14%; width: 26%; aspect-ratio: 1; margin-left: -13%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f6dc96, #8a6418); z-index: 1; }
+.op-burst { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 60% at 50% 55%, #fffaf0, #ffe2a8 40%, rgba(255, 200, 120, 0) 72%); opacity: 0; transform: scale(1); z-index: 2; }
 .op-tap { position: absolute; left: 50%; bottom: calc(3vh + 30px); transform: translateX(-50%); padding: 8px 26px; background: none; border: 0; color: #ead6aa; font-size: 15px; letter-spacing: 0.32em; text-indent: 0.32em; font-family: 'Noto Serif KR', 'Noto Serif Thai', 'Palatino Linotype', Georgia, serif; animation: op-breathe 2.8s ease-in-out infinite; white-space: nowrap; pointer-events: none; }
 @keyframes op-breathe { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.95; } }
 /* 63차: 문 아래 언어 */
@@ -1212,8 +1228,12 @@ body.opening-out #hud, body.opening-out .stance, body.opening-out .quick-slot, b
 .op-langs button { padding: 5px 12px; border: 0; border-radius: 13px; background: none; color: rgba(234, 214, 170, 0.55); font-size: 12px; letter-spacing: 0.04em; cursor: pointer; }
 .op-langs button.on { color: #1a120c; background: linear-gradient(#f2d27a, #c9a23e); font-weight: 700; }
 .op-root.op-open .op-tap, .op-root.op-open .op-langs { animation: none; opacity: 0; transition: opacity 0.4s; pointer-events: none; }
-.op-root.op-open .op-leaf { transform: translateX(-102%); } /* 옆으로 밀려 들어간다 */
-.op-root.op-open .op-burst { animation: op-burst 1.6s ease-in 0.75s forwards; }
+.op-root.op-open .op-slide { transform: translateX(-100%); } /* 레일을 따라 옆으로 밀린다 */
+.op-root.op-open .op-bell { animation: op-bell 1.6s ease-out; }
+.op-root.op-open .op-clap { animation: op-clap 1.6s ease-out; }
+@keyframes op-bell { 0% { transform: rotate(0); } 10% { transform: rotate(26deg); } 24% { transform: rotate(-20deg); } 38% { transform: rotate(14deg); } 52% { transform: rotate(-9deg); } 68% { transform: rotate(5deg); } 84% { transform: rotate(-2deg); } 100% { transform: rotate(0); } }
+@keyframes op-clap { 0% { transform: translateX(0); } 12% { transform: translateX(-60%); } 26% { transform: translateX(55%); } 40% { transform: translateX(-40%); } 56% { transform: translateX(28%); } 72% { transform: translateX(-12%); } 100% { transform: translateX(0); } }
+.op-root.op-open .op-burst { animation: op-burst 1.5s ease-in 0.9s forwards; }
 @keyframes op-burst { 0% { opacity: 0; transform: scale(1); } 40% { opacity: 1; transform: scale(1.5); } 100% { opacity: 1; transform: scale(12); } }
 /* 위아래 검은 띠 (영화처럼) */
 .op-bars i { position: absolute; left: 0; right: 0; height: 9vh; background: #000; transition: transform 1s cubic-bezier(0.3, 0.7, 0.2, 1); }
@@ -1252,6 +1272,7 @@ body.opening-out #hud, body.opening-out .stance, body.opening-out .quick-slot, b
   .op-rule { margin-top: 14px; }
   .op-root.op-logo-in .op-rule { width: 62vw; }
   .op-bars i { height: 7vh; }
+  .op-door { height: min(48vh, 104vw); }
 }
 /* 깃털 · 빛 먼지 */
 .op-feathers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 2s ease; }
