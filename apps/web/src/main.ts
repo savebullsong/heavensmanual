@@ -613,8 +613,11 @@ async function boot() {
   // 71차: '오프닝을 본 사람만'이라는 조건 때문에, 오프닝이 생기기 전부터 하던 사람(대부분)에겐 뜨지 않았다 — 오프닝이 도는 때만 빼고 늘 ·
   //   앱을 내려 두었다가 3분 넘게 지나 다시 열어도 · 로고가 떠 있는 동안 캐릭터는 다치지 않는다
   if (!openingOn && (params.has('logo') || !navigator.webdriver)) logoAfterLoad();
+  // 74차: PC는 창 전환 · 탭 전환으로 돌아온 것이라 로고를 다시 띄우지 않는다 (새로 열 때만).
+  //   휴대폰 · 설치 앱은 홈으로 나갔다가 아이콘으로 다시 여는 것도 '숨었다 다시 보임'이라 3분 넘게 숨어 있었으면 띄운다
+  const reopenLogo = matchMedia('(pointer: coarse)').matches || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
   let hiddenAt = 0;
-  document.addEventListener('visibilitychange', () => {
+  if (reopenLogo) document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
     if (hiddenAt && Date.now() - hiddenAt > 3 * 60_000 && !openingOn && !navigator.webdriver) logoAfterLoad();
     hiddenAt = 0;
@@ -5746,17 +5749,19 @@ function renderBag() {
   head.className = 'menu-head';
   const tabs = document.createElement('div');
   tabs.className = 'menu-tabs';
-  for (const [k, label] of [['use', L.bagUse], ['gear', L.bagGear], ['phone', L.phoneTab]] as const) {
+  // 74차: 장비 · 소비 · 휴대전화 — 창의 자리와 크기는 셋 다 같고, 장비를 고르면 마네킹 서랍만 왼쪽으로 열린다
+  const shut = (then: () => void) => { const dr = el.querySelector('.eq-drawer.open'); if (!dr || matchMedia('(prefers-reduced-motion: reduce)').matches) { then(); return; } dr.classList.remove('open', 'still'); setTimeout(then, 240); };
+  for (const [k, label] of [['gear', L.bagGear], ['use', L.bagUse], ['phone', L.phoneTab]] as const) {
     const b = document.createElement('button');
     b.textContent = label;
     b.className = bagTab === k ? 'on' : '';
-    b.onclick = () => { bagTab = k; bagDrop = null; bagSort = false; renderBag(); };
+    b.onclick = () => { if (bagTab === k) return; shut(() => { bagTab = k; bagDrop = null; bagSort = false; renderBag(); }); };
     tabs.appendChild(b);
   }
   const close = document.createElement('button');
   close.className = 'menu-close';
   close.textContent = '✕';
-  close.onclick = () => el.remove();
+  close.onclick = () => shut(() => el.remove());
   head.append(tabs, close);
   // 52차: 세 번째 칸 — 휴대전화 (전화 · 문자)
   if (bagTab === 'phone') {
@@ -5927,10 +5932,10 @@ function renderBag() {
     }
   }
   // 61차 장비창 (리니지 M 참고): 왼쪽 = 내 모습을 가운데 크게 세우고 양옆에 부위 칸 · 오른쪽 = 여분 장비를 네모 칸으로
+  let drawerFit: (() => void) | null = null;
   if (bagTab === 'gear') {
-    el.classList.add('gear-mode');
+    el.classList.add('gear-tab');
     const equip = state.equip ?? {};
-    const wrap = document.createElement('div'); wrap.className = 'eq-wrap';
     // ── 왼쪽: 장비 정보 ──
     const pane = document.createElement('div'); pane.className = 'eq-pane';
     const g0 = gear();
@@ -6058,12 +6063,32 @@ function renderBag() {
       card.appendChild(ask);
       inv.appendChild(card);
     } else if (!tiles.length) { const p0 = document.createElement('p'); p0.className = 'bag-empty'; p0.textContent = L.bagEmptyGear; inv.appendChild(p0); }
-    if (window.innerHeight <= 470) inv.appendChild(det); // 73차: 가로 휴대폰은 몸 그림 칸이 좁아 고른 장비의 설명을 오른쪽(여분 장비) 아래에
-    wrap.append(pane, inv);
-    el.append(head, info, wrap);
+    inv.appendChild(det); // 74차: 고른 장비의 설명은 창 안 (여분 장비 아래)
+    const body = document.createElement('div'); body.className = 'eq-body'; body.appendChild(inv);
+    el.append(head, info, body);
+    // ── 74차: 마네킹 서랍 — 창의 왼쪽 가장자리 뒤에서 미끄러져 나온다 (나무 틀 · 놋쇠 손잡이) ──
+    const drawer = document.createElement('div'); drawer.className = 'eq-drawer';
+    const din = document.createElement('div'); din.className = 'eq-drawer-in';
+    const knob = document.createElement('i'); knob.className = 'eq-knob';
+    din.append(pane, knob); drawer.appendChild(din); el.appendChild(drawer);
+    const again = !!prevBag?.querySelector('.eq-drawer');
+    drawerFit = () => {
+      const r = el.getBoundingClientRect(), phone = window.innerHeight <= 470;
+      const top = phone ? 6 : r.top; // 가로 휴대폰은 위로 화면 끝까지 (마네킹을 크게)
+      drawer.style.top = `${Math.round(top - r.top - el.clientTop)}px`; drawer.style.height = `${Math.round(r.bottom - top)}px`; // 창 테두리 밖에 붙인다
+      const ar = bw / bh;
+      fig.style.setProperty('--fhmax', '120px');
+      const sh = stage.clientHeight; // 서랍 높이에서 머리글을 뺀 자리
+      const room = r.left - 12 - 44; // 화면 왼쪽 끝을 넘지 않게
+      fig.style.setProperty('--fhmax', `${Math.max(120, Math.floor(Math.min(sh - 2, room / ar)))}px`);
+      if (selIt) body.scrollTop = body.scrollHeight; // 고른 장비의 설명 · 빼기가 창 밖으로 밀려 있으면 보이게
+      if (again || matchMedia('(prefers-reduced-motion: reduce)').matches) drawer.classList.add('open', 'still');
+      else requestAnimationFrame(() => requestAnimationFrame(() => drawer.classList.add('open')));
+    };
   } else el.append(head, info, list);
   document.body.appendChild(el);
   bagPlace(el, prevW);
+  drawerFit?.();
 }
 /** 61차 후속: 순서 바꾸기 줄 — 왼쪽 손잡이를 끌어 옮기거나 ▲▼ (누르는 대로 바로 저장) */
 function sortRow(k: string, it: ItemDef, n: number, list: HTMLElement, saveOrder: () => void): HTMLElement {
