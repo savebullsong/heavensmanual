@@ -63,6 +63,9 @@ const params = new URLSearchParams(location.search);
 const forced = params.get('form') as Arrival | null;
 if (params.has('newlife') || (forced && ARRIVALS.includes(forced))) newLife(forced && ARRIVALS.includes(forced) ? forced : undefined);
 if (!state.look && !state.arrival) newLife();
+// 63차: 지역(과 돈 단위)을 아직 고르지 않았으면 — 태국어면 방콕(바트), 그 밖의 말이면 서울(원)
+const defaultRegion = () => (lang() === 'th' ? 'bkk' : 'seoul');
+if (!state.look && !state.region) state.region = defaultRegion();
 state.soul ??= { rank: 1, exp: 0 };
 state.soul.stats ??= newStats();
 migrateDura();
@@ -632,6 +635,9 @@ async function runOpening() {
     await playOpening({
       gate: L.openGate,
       skip: L.openSkip,
+      lang: lang(),
+      langs: [{ id: 'ko', label: '한국어' }, { id: 'en', label: 'English' }, { id: 'th', label: 'ไทย' }],
+      setLang: (id) => { changeLang(id as Lang); if (!state.look) { state.region = defaultRegion(); save(state); renderHud(); } return { gate: t().openGate, skip: t().openSkip }; },
       onOpen: () => { unlockAudio(); if (params.has('opening')) bgm.forceMusicOnce(); sfx.doorBell(); },
       walk: () => new Promise<void>((res) => { openingArrive = res; shop.goTo('hwang'); }),
       talk: async () => { shop.lock(true); dlg.open({ name: L.clerk, portrait: 'miss-hwang' }); await dlg.say(L.openLine1); await dlg.say(L.openLine2); dlg.close(); },
@@ -4949,10 +4955,10 @@ async function goOut() {
   start.outfit = arrival.look.outfit ?? 'casual';
   const { look, region } = await chooseBody(L.bodyTitle, L.bodyConfirm, start, {
     outfits,
-    regions: [
+    regions: ([
       { id: 'bkk', label: L.regions.bkk, ready: true },
       { id: 'seoul', label: L.regions.seoul, ready: true }, // 24차: 서울 강남 열림
-    ],
+    ]).sort((a, b) => Number(b.id === (state.region ?? defaultRegion())) - Number(a.id === (state.region ?? defaultRegion()))), // 63차: 정해 둔(말에 따른) 지역이 먼저
   });
   state.look = look;
   state.region = region ?? 'bkk';
