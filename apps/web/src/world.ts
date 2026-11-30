@@ -8406,6 +8406,7 @@ export class WorldScene {
     if (w.isPlayer || w.down > 0 || w.kind === 'remote' || w.invader || w.kind === 'oremet') return false;
     if (w.kind === 'clerk') return true;
     if (w.mdef && w.mdef.key !== 'gurma') return false;
+    if (w.mdef?.key === 'gurma') return !!(w.beg || w.asleep) && w.target !== this.player; // 80차: 먹을 것을 조르거나 잠든 구르마는 누르면 먹이 주기
     if (w.kind === 'thug' || w.kind === 'goat' || w.kind === 'dog' || w.kind === 'suturer') return false;
     return !this.isFoe(w);
   }
@@ -8666,7 +8667,8 @@ export class WorldScene {
       if (this.realm === 'heaven' && !w.weak && !w.invader && (force || this.stance === 'all')) { this.hooks.heavenAct('assault'); return; }
       const fighting = this.realm !== 'heaven' && (w.target === this.player || this.player.target === w) && (hostile || this.combatT < OUT_OF_COMBAT_S); // 56차: 나와 싸우는 상대는 상호작용 태세여도 바로 친다 (정보 창 없음)
       // 80차: 적은 언제나 누르면 친다 · PK를 켜면 누구든 (칠 수 없는 이는 attack이 한마디로 막는다)
-      if (force || fighting || (hostile && w.kind !== 'caged') || this.stance === 'all') { this.attack(w); return; }
+      const feed = w.mdef?.key === 'gurma' && this.talkable(w);
+      if (force || fighting || (hostile && w.kind !== 'caged' && !feed) || this.stance === 'all') { this.attack(w); return; }
       this.showLabel({ kind: 'w', w }, 2.5);
       if (this.talkable(w)) {
         // 80차: 말을 걸 수 있는 이 — 머리 위에 작은 말풍선. 곁이면 바로 말을 걸고, 멀면 터치는 말풍선만 (다른 곳을 누르면 사라진다) · 마우스는 곁으로 걸어가 말을 건다
@@ -9232,6 +9234,7 @@ export class WorldScene {
       if (w.tail?.kind === 'accubus') { face(); w.tail.t = Math.max(w.tail.t, 20); this.hooks.accubus(this.npcName(w)); return; }
       if (w.tail) { face(); const lines = this.player.look?.sex === 'f' ? L.admireToF : L.admireToM; this.hooks.say(this.npcName(w), lines[Math.floor(Math.random() * lines.length)]); return; }
     }
+    if (w.kind === 'caged' && pd.kind === 'talk' && this.hooks.hasHeavenFood()) { this.feedCaged(w); return; } // 80차: 메뉴가 없어져서 — 먹을 것이 있으면 말 걸기가 곧 먹이 주기
     if (w.kind === 'caged') { this.hooks.say(this.npcName(w), pd.kind === 'look' ? this.npcSub(w) : (w.cage?.kind === 'sinner' ? t().zooSinnerCalls : t().zooDemonCalls)[Math.floor(Math.random() * 4)]); return; }
     if (w.twin && pd.kind === 'talk') { for (const x of this.walkers) if (x.twin) { x.path = []; x.wait = 6; x.dir = dirFromTile(this.player.x - x.x, this.player.y - x.y, x.dir); } this.hooks.twinsTalk(); return; } // 46차 쌍둥이
     if (w.kind === 'noeul' && pd.kind === 'talk') { w.path = []; w.wait = 8; w.watchT = 40; w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); this.hooks.heavenAct('noeul'); return; }
