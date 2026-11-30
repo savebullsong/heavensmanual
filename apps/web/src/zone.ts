@@ -15,6 +15,7 @@ export type Category =
   | 'hdept' | 'hprison' // 53차: 지붕 빌딩의 국 방 · 지하 감옥 (방 안의 방)
   | 'estate' // 35차 사서 들어가 사는 집: 방콕 아속의 콘도 · 서울 역삼의 아파트
   | 'shipctr' | 'post' // 52차 천국 우주센터(안으로 들어가면 환생 로비) · 우체국(현실 · 천국 — 기원 편지의 답장)
+  | 'dtemple' // 69차 지옥 12층: 지옥 군주의 신전 (안으로 들어간다)
   | 'sanct' | 'cottage' | 'hhome' | 'airport'; // 46차 천국: 성소(교회 · 불당 · 모스크) · 구름 위의 오두막 · 47차 오두막 안
 
 export interface Building {

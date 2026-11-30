@@ -31,6 +31,8 @@ export interface Save {
   quick?: string;
   /** 62차: 오프닝을 본 적이 있다 (처음 온 사람에게 한 번) */
   openingSeen?: boolean;
+  /** 69차: 12층 신전 길 안내를 한 번 보였다 */
+  templeTold?: boolean;
   /** 62차: 이번 몸의 타고난 체력 (901~999, 새 생마다 다시 뽑는다) */
   bornHp?: number;
   /** 61차 후속: 소비품 탭의 순서 (내가 정한 대로 · 없는 것은 뒤에) */

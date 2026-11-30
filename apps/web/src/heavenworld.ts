@@ -102,7 +102,7 @@ export function heavenZone(): Zone {
   // 53차 하늘 전망 놀이공원: 섬 북쪽 가장자리를 따라 — 북동쪽 끝에 아시아티크만 한 대관람차(바퀴 너머가 하늘) · 북서쪽에 허공으로 나갔다가 돌아와 땅속 굴로 들어가는 롤러코스터 ·
   //   가장자리 산책길(망원경 · 하늘을 보는 벤치 · 유리 전망대). 타는 기능은 없다 — 보고 감상하는 곳
   buildings.push({ i0: 116, j0: 7, w: 14, d: 6, h: 500, cat: 'attraction', att: 'ferris', color: '#ffffff', pois: [P('attraction', '하늘 대관람차', 'ชิงช้าสวรรค์ฟ้า', 'Sky Ferris Wheel')] });
-  buildings.push({ i0: 105, j0: 16, w: 6, d: 6, h: 90, cat: 'attraction', att: 'carousel', color: '#ffffff', pois: [P('attraction', '날개 회전목마', 'ม้าหมุนปีก', 'Winged Carousel')] });
+  buildings.push({ i0: 105, j0: 16, w: 6, d: 6, h: 220, cat: 'attraction', att: 'carousel', color: '#ffffff', pois: [P('attraction', '날개 회전목마', 'ม้าหมุนปีก', 'Winged Carousel')] });
   buildings.push({ i0: 58, j0: 1, w: 30, d: 15, h: 300, cat: 'attraction', att: 'coaster', color: '#ffffff', pois: [P('attraction', '구름 롤러코스터', 'รถไฟเหาะเมฆ', 'Cloud Coaster')] });
   buildings.push({ i0: 84, j0: 18, w: 7, d: 6, h: 96, cat: 'shop', sign: 'left', color: '#2a2440', pois: [P('amusement_arcade', '스타라이트 오락실', 'อาเขตสตาร์ไลท์', 'Starlight Arcade')] });
   // 휴양지 호텔 (큰길 북쪽)
@@ -500,6 +500,117 @@ export function drawHeavenPalace(b: Building) {
   }
   return { canvas: f.c, x: f.x, y: f.y };
 }
+/**
+ * 69차 날개 회전목마: 둥근 나무 단(금 테 · 거울 판 장식) · 가운데 거울 기둥 · 붉은 · 흰 줄무늬 원뿔 지붕과 물결 휘장 · 휘장의 전구 ·
+ * 꼭대기 금빛 날개 장식 · 금줄 꼬인 기둥에 꽂힌 목마 여덟(오르내린 높이가 저마다 다르다 — 앞발을 든 질주 자세, 작은 날개 · 안장 · 갈기 · 꼬리)
+ */
+function drawCarousel(f: ReturnType<typeof frame>, b: Building) {
+  const { g, Q, poly } = f;
+  const cx = b.i0 + b.w / 2, cy = b.j0 + b.d / 2;
+  const P = (a: number, r: number, z: number) => Q(cx + Math.cos(a) * r, cy + Math.sin(a) * r, z);
+  const vis = (a: number) => Math.cos(a) + Math.sin(a) > -0.05; // 바깥을 향한 면이 보이는가 (보는 쪽은 i+j)
+  const N = 48;
+  const ring = (r: number, z: number) => Array.from({ length: N }, (_, k) => P((k / N) * Math.PI * 2, r, z));
+  const lerp = (c1: number[], c2: number[], t: number) => `rgb(${c1.map((v, k) => Math.round(v + (c2[k] - v) * t)).join(',')})`;
+  const shadeOf = (a: number) => 0.5 + 0.5 * Math.sin(a + Math.PI / 4); // 오른쪽 앞이 밝다
+  const band = (r: number, z0: number, z1: number, col: (a: number, k: number) => string, step = N) => {
+    const order = Array.from({ length: step }, (_, k) => k).sort((p2, q2) => Math.sin(((p2 + 0.5) / step) * Math.PI * 2 + Math.PI / 4) - Math.sin(((q2 + 0.5) / step) * Math.PI * 2 + Math.PI / 4));
+    for (const k of order) {
+      const a0 = (k / step) * Math.PI * 2, a1 = ((k + 1) / step) * Math.PI * 2, am = (a0 + a1) / 2;
+      if (!vis(am)) continue;
+      poly([P(a0, r, z0), P(a1, r, z0), P(a1, r, z1), P(a0, r, z1)], col(am, k));
+    }
+  };
+  // 그림자
+  poly(ring(3.0, 0), 'rgba(120,110,140,0.22)');
+  // ① 둥근 단: 옆 띠(금 테 · 거울 판) · 윗면(크림빛 나무 · 동심원)
+  const R0 = 2.7;
+  band(R0, 0, 11, (a) => lerp([200, 176, 120], [250, 236, 200], shadeOf(a)));
+  for (let k = 0; k < 16; k++) { const a = ((k + 0.5) / 16) * Math.PI * 2; if (!vis(a)) continue; const p0 = P(a - 0.11, R0 + 0.01, 3), p1 = P(a + 0.11, R0 + 0.01, 3), p2 = P(a + 0.11, R0 + 0.01, 8), p3 = P(a - 0.11, R0 + 0.01, 8); poly([p0, p1, p2, p3], k % 2 ? '#dff0f8' : '#f8e0ea'); }
+  g.strokeStyle = '#c9a23e'; g.lineWidth = 1.6; g.beginPath(); ring(R0, 11).forEach((p, k) => (k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.stroke();
+  poly(ring(R0, 11), '#f4ead8');
+  for (const rr of [2.2, 1.6]) { g.strokeStyle = 'rgba(184,150,90,0.55)'; g.lineWidth = 1; g.beginPath(); ring(rr, 11).forEach((p, k) => (k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.stroke(); }
+  for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2, p0 = P(a, 0.6, 11), p1 = P(a, R0, 11); g.strokeStyle = 'rgba(184,150,90,0.3)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke(); }
+  // ② 목마 여덟 — 뒤쪽 먼저 (가운데 기둥 뒤), 앞쪽은 기둥 다음
+  const COLS = [{ body: '#fbf8f2', mane: '#f2d27a', saddle: '#e2566a' }, { body: '#f8d8e2', mane: '#a89ae6', saddle: '#c9a23e' }, { body: '#dcecf8', mane: '#f2d27a', saddle: '#6a8ad8' }, { body: '#f6e8cc', mane: '#e2566a', saddle: '#5aa88a' }];
+  const horses = Array.from({ length: 8 }, (_, k) => { const a = ((k + 0.5) / 8) * Math.PI * 2; return { k, a, z: 36 + Math.sin(k * 1.7) * 9, d: Math.cos(a) + Math.sin(a) }; });
+  const pole = (a: number, z0: number, z1: number) => {
+    const [x0, y0] = P(a, 1.95, z0), [, y1] = P(a, 1.95, z1);
+    g.fillStyle = '#b8902e'; g.fillRect(Math.round(x0) - 1.5, Math.round(y1), 3, Math.round(y0 - y1));
+    g.fillStyle = '#fff2c0'; for (let y = y1; y < y0; y += 5) g.fillRect(Math.round(x0) - 1.5, Math.round(y), 3, 2);
+  };
+  const horse = (h2: { k: number; a: number; z: number }) => {
+    const c = COLS[h2.k % 4];
+    const tx = -Math.sin(h2.a), ty = Math.cos(h2.a); // 돌아가는 쪽 (시계 반대)
+    const face = (tx - ty) >= 0 ? 1 : -1; // 화면에서 머리가 향하는 쪽
+    const [x, y] = P(h2.a, 1.95, h2.z);
+    const S = 1.45, X = (dx: number) => x + dx * face * S, Y = (dy: number) => y + dy * S;
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    // 꼬리
+    g.strokeStyle = c.mane; g.lineWidth = 3 * S; g.beginPath(); g.moveTo(X(-8), Y(-1)); g.quadraticCurveTo(X(-15), Y(-2), X(-14), Y(8)); g.stroke();
+    // 뒷다리 (뻗음)
+    g.strokeStyle = c.body; g.lineWidth = 2.6 * S;
+    g.beginPath(); g.moveTo(X(-6), Y(2)); g.lineTo(X(-10), Y(9)); g.lineTo(X(-12), Y(12)); g.stroke();
+    g.beginPath(); g.moveTo(X(-4), Y(3)); g.lineTo(X(-6), Y(10)); g.lineTo(X(-5), Y(13)); g.stroke();
+    // 앞다리 (들어 올림)
+    g.beginPath(); g.moveTo(X(6), Y(2)); g.lineTo(X(10), Y(6)); g.lineTo(X(8), Y(9)); g.stroke();
+    g.beginPath(); g.moveTo(X(4), Y(3)); g.lineTo(X(9), Y(3)); g.lineTo(X(11), Y(6)); g.stroke();
+    g.fillStyle = '#c9a23e'; for (const [hx, hy] of [[-12, 12], [-5, 13], [8, 9], [11, 6]]) { g.beginPath(); g.arc(X(hx), Y(hy), 1.3, 0, Math.PI * 2); g.fill(); } // 금빛 발굽
+    // 몸통
+    g.fillStyle = c.body; g.beginPath(); g.ellipse(x, Y(0), 9.5 * S, 5 * S, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(120,100,80,0.55)'; g.lineWidth = 0.8; g.stroke();
+    // 목 · 머리
+    g.fillStyle = c.body; g.beginPath(); g.moveTo(X(5), Y(-3)); g.lineTo(X(9), Y(-12)); g.lineTo(X(14), Y(-13)); g.lineTo(X(16), Y(-9)); g.lineTo(X(12), Y(-8)); g.lineTo(X(9), Y(1)); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(X(10), Y(-13)); g.lineTo(X(11), Y(-17)); g.lineTo(X(12), Y(-13)); g.closePath(); g.fill(); // 귀
+    g.fillStyle = '#3a2a2a'; g.fillRect(X(12.5) - 0.7, Y(-11.5), 1.4, 1.4); // 눈
+    // 갈기
+    g.strokeStyle = c.mane; g.lineWidth = 2.2 * S; g.beginPath(); g.moveTo(X(5), Y(-4)); g.lineTo(X(7), Y(-8)); g.lineTo(X(8), Y(-11)); g.lineTo(X(10), Y(-14)); g.stroke();
+    // 굴레 · 고삐
+    g.strokeStyle = '#c9a23e'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(X(13), Y(-12)); g.lineTo(X(14), Y(-9)); g.lineTo(X(6), Y(-3)); g.stroke();
+    // 안장 · 등자
+    g.fillStyle = c.saddle; g.beginPath(); g.ellipse(X(-1), Y(-4.2), 4.5 * S, 2 * S, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#c9a23e'; g.fillRect(X(-1) - 0.6, Y(-3), 1.2, 6); g.fillRect(X(-1) - 1.4, Y(3), 2.8, 1.2);
+    // 작은 날개 (깃 셋)
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#e8d6a0'; g.lineWidth = 0.7;
+    for (let q = 0; q < 3; q++) { g.beginPath(); g.moveTo(X(-2), Y(-4)); g.quadraticCurveTo(X(-6 - q * 2), Y(-12 - q * 2), X(-10 - q * 2.5), Y(-9 - q * 3.5)); g.quadraticCurveTo(X(-6 - q), Y(-6 - q), X(-2), Y(-4)); g.fill(); g.stroke(); }
+  };
+  for (const h2 of horses.filter((h3) => h3.d < 0).sort((p2, q2) => p2.d - q2.d)) { pole(h2.a, 11, 104); horse(h2); }
+  // ③ 가운데 기둥: 거울 판 · 금 띠
+  const RC = 0.6;
+  band(RC, 11, 104, (a, k) => (k % 2 ? lerp([196, 214, 226], [246, 250, 252], shadeOf(a)) : lerp([176, 140, 60], [242, 210, 122], shadeOf(a))), 16);
+  band(RC + 0.02, 11, 16, (a) => lerp([168, 132, 52], [242, 210, 122], shadeOf(a)), 16);
+  band(RC + 0.02, 98, 104, (a) => lerp([168, 132, 52], [242, 210, 122], shadeOf(a)), 16);
+  for (const h2 of horses.filter((h3) => h3.d >= 0).sort((p2, q2) => p2.d - q2.d)) { pole(h2.a, 11, 104); horse(h2); }
+  // ④ 지붕: 원뿔 줄무늬 (뒤에서 앞으로) · 물결 휘장 · 전구 · 꼭대기 날개
+  const RR = 2.75, ZR = 114, ZT = 198, apex = Q(cx, cy, ZT);
+  const segs = 24;
+  const order = Array.from({ length: segs }, (_, k) => k).sort((p2, q2) => Math.sin(((p2 + 0.5) / segs) * Math.PI * 2 + Math.PI / 4) - Math.sin(((q2 + 0.5) / segs) * Math.PI * 2 + Math.PI / 4));
+  for (const k of order) {
+    const a0 = (k / segs) * Math.PI * 2, a1 = ((k + 1) / segs) * Math.PI * 2, sh = shadeOf((a0 + a1) / 2);
+    poly([P(a0, RR, ZR), P(a1, RR, ZR), apex], k % 2 ? lerp([196, 70, 86], [240, 104, 120], sh) : lerp([220, 210, 196], [255, 252, 246], sh));
+  }
+  band(RR, 100, ZR, (a, k) => (k % 2 ? lerp([196, 70, 86], [240, 104, 120], shadeOf(a)) : lerp([220, 210, 196], [255, 252, 246], shadeOf(a))), segs);
+  for (let k = 0; k < segs; k++) { // 물결 끝단
+    const am = ((k + 0.5) / segs) * Math.PI * 2; if (!vis(am)) continue;
+    const [mx, my] = P(am, RR, 100); g.fillStyle = k % 2 ? '#e2566a' : '#fbf6ee'; g.beginPath(); g.ellipse(mx, my, 6.5, 4, 0, 0, Math.PI); g.fill();
+  }
+  for (const zz of [100, ZR]) { g.strokeStyle = '#d9b44a'; g.lineWidth = 1.4; g.beginPath(); let first = true; for (let k = 0; k <= N; k++) { const a = (k / N) * Math.PI * 2; if (!vis(a)) { first = true; continue; } const [px, py] = P(a, RR, zz); if (first) { g.moveTo(px, py); first = false; } else g.lineTo(px, py); } g.stroke(); }
+  for (let k = 0; k < segs; k++) { // 전구
+    const a = (k / segs) * Math.PI * 2; if (!vis(a)) continue;
+    const [lx, ly] = P(a, RR + 0.02, 107);
+    const glow = g.createRadialGradient(lx, ly, 0, lx, ly, 6); glow.addColorStop(0, 'rgba(255,240,190,0.85)'); glow.addColorStop(1, 'rgba(255,240,190,0)');
+    g.fillStyle = glow; g.beginPath(); g.arc(lx, ly, 6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fffbe8'; g.beginPath(); g.arc(lx, ly, 1.5, 0, Math.PI * 2); g.fill();
+  }
+  // 꼭대기: 금 구슬 · 작은 금빛 날개 한 쌍 · 깃발
+  const [ax, ay] = apex;
+  g.fillStyle = '#c9a23e'; g.fillRect(ax - 1, ay - 10, 2, 10);
+  g.fillStyle = '#f2d27a'; g.beginPath(); g.arc(ax, ay - 11, 3.2, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#fff2c0'; g.beginPath(); g.arc(ax - 1, ay - 12, 1.2, 0, Math.PI * 2); g.fill();
+  for (const sd of [-1, 1]) for (let q = 0; q < 3; q++) { g.fillStyle = q ? '#f2d27a' : '#fff2c0'; g.beginPath(); g.moveTo(ax + sd * 2, ay - 11); g.quadraticCurveTo(ax + sd * (8 + q * 3), ay - 18 - q * 3, ax + sd * (13 + q * 2), ay - 14 - q * 4); g.quadraticCurveTo(ax + sd * (8 + q), ay - 12 - q, ax + sd * 2, ay - 11); g.fill(); }
+  g.strokeStyle = '#c9a23e'; g.lineWidth = 1; g.beginPath(); g.moveTo(ax, ay - 14); g.lineTo(ax, ay - 26); g.stroke();
+  g.fillStyle = '#e2566a'; g.beginPath(); g.moveTo(ax, ay - 26); g.lineTo(ax + 9, ay - 23.5); g.lineTo(ax, ay - 21); g.closePath(); g.fill();
+}
 /** 놀이공원 탈것: 대관람차 · 회전목마 · 롤러코스터 */
 /** 46차: 동물원 우리 (울타리 i a..a+5 · j b..b+6) — 동물은 우리 안을 천천히 걸어 다닌다 */
 export const ZOO_PENS: [number, number, string][] = [[96, 92, 'giraffe'], [104, 92, 'elephant'], [114, 92, 'lion'], [96, 102, 'zebra'], [104, 102, 'flamingo'], [114, 102, 'panda']];
@@ -546,24 +657,7 @@ export function drawAttraction(b: Building & { att?: string }) {
     leg(1);
     void Rt;
   } else if (b.att === 'carousel') {
-    box(cx - 2.8, cy - 2.8, cx + 2.8, cy + 2.8, 0, 8, '#f6e8d0', '#e8d4b4', '#d8c09a');
-    const [tx, ty] = Q(cx, cy, 70);
-    // 줄무늬 천막 지붕
-    for (let k = 0; k < 12; k++) {
-      const a0 = (k / 12) * Math.PI * 2, a1 = ((k + 1) / 12) * Math.PI * 2;
-      g.fillStyle = k % 2 ? '#f6f2ea' : '#e85a6a';
-      g.beginPath(); g.moveTo(tx, ty - 34); g.lineTo(tx + Math.cos(a0) * 92, ty + Math.sin(a0) * 40); g.lineTo(tx + Math.cos(a1) * 92, ty + Math.sin(a1) * 40); g.closePath(); g.fill();
-    }
-    g.fillStyle = '#c9a23e'; g.fillRect(Math.round(tx) - 2, Math.round(ty) - 48, 4, 16);
-    // 기둥과 날개 단 목마
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * Math.PI * 2, x = tx + Math.cos(a) * 70, y = ty + Math.sin(a) * 30 + 40;
-      if (Math.sin(a) < -0.2) continue;
-      line([x, ty + Math.sin(a) * 30 + 6], [x, y + 18], '#d9b44a', 2);
-      g.fillStyle = '#fbfaf6'; g.fillRect(Math.round(x) - 7, Math.round(y), 14, 7);
-      g.fillStyle = '#fbfaf6'; g.fillRect(Math.round(x) + 5, Math.round(y) - 5, 4, 7);
-      g.fillStyle = '#f2d27a'; g.fillRect(Math.round(x) - 4, Math.round(y) - 3, 6, 3);
-    }
+    drawCarousel(f, b);
   } else if (b.att === 'coaster') {
     // 53차 구름 롤러코스터: 승강장 → 높은 언덕 → 섬 가장자리 너머 허공으로 떨어져 → 공중 고리 → 나선 → 다시 섬 위로 낙타 등 → 땅속 굴로 들어간다.
     //   땅 위 구간은 흰 격자 기둥이 받치고, 허공 구간의 기둥은 아래 구름 속으로 사라진다. 레일 두 줄 · 침목 · 앞에서 뒤로(먼 것부터) 그린다

@@ -68,6 +68,43 @@ const BELL = `<svg class="op-bellset" viewBox="0 0 100 186" aria-hidden="true"><
 /** 머리 위 고리 (그어지듯 나타난다) */
 const HALO = '<svg class="op-halo" viewBox="0 0 220 44" aria-hidden="true"><defs><linearGradient id="opHaloG" x1="0" x2="1"><stop offset="0" stop-color="#b8862e" stop-opacity="0"/><stop offset=".2" stop-color="#f6dc96"/><stop offset=".5" stop-color="#fff6d8"/><stop offset=".8" stop-color="#f6dc96"/><stop offset="1" stop-color="#b8862e" stop-opacity="0"/></linearGradient></defs><ellipse cx="110" cy="22" rx="96" ry="13" fill="none" stroke="url(#opHaloG)" stroke-width="2.2" pathLength="100"/></svg>';
 
+/** 제목: 글자마다 따로 (줄은 단어 단위 — 세로 화면에서 두 줄) */
+function buildTitle(title: HTMLElement) {
+  let k = 0;
+  for (const word of TITLE_SHOW.split(' ')) {
+    const w = document.createElement('span'); w.className = 'op-word';
+    for (const ch of word) { const c = document.createElement('span'); c.className = 'op-ch'; c.textContent = ch; c.style.setProperty('--k', String(k++)); w.appendChild(c); }
+    title.appendChild(w);
+  }
+}
+/**
+ * 68차 깃털: 흰 깃털과 노란 깃털이 섞여, 좌우로 흔들리며(진자처럼) 기울고, 이따금 뒤집히며 내려온다.
+ * 뒤쪽(로고 뒤) 작은 깃털은 멀고 느리게, 앞쪽(로고 앞) 큰 깃털 몇 장은 가깝고 빠르며 흐릿하다.
+ */
+function fillFeathers(back: HTMLElement, front: HTMLElement, scale = 1) {
+  const portrait = innerHeight > innerWidth;
+  const addFeather = (box: HTMLElement, near: boolean, q: number) => {
+    const f = document.createElement('i');
+    const s = near ? 1.35 + Math.random() * 0.5 : 0.5 + Math.random() * 0.75;
+    const far = !near && s < 0.75;
+    const d = near ? 6.5 + Math.random() * 2.5 : far ? 13 + Math.random() * 4 : 9 + Math.random() * 4;
+    f.className = (near ? 'near' : far ? 'far' : '') + (Math.random() < 0.16 ? ' spin' : '');
+    f.innerHTML = `<span>${featherSvg(q % 9 < 5 ? 'white' : 'gold', Math.random() < 0.35)}</span>`;
+    f.style.left = `${(3 + Math.random() * 90).toFixed(1)}%`;
+    f.style.setProperty('--s', s.toFixed(2));
+    f.style.setProperty('--d', `${d.toFixed(1)}s`);
+    f.style.setProperty('--dl', `${(near ? 0.8 + Math.random() * 5 : Math.random() * d * 0.75).toFixed(2)}s`);
+    f.style.setProperty('--sd', `${(1.6 + Math.random() * 1.6).toFixed(2)}s`); // 한 번 흔들리는 데 걸리는 시간
+    f.style.setProperty('--td', `${(2.6 + Math.random() * 2.8).toFixed(2)}s`); // 뒤집히는 시간 (한 바퀴 도는 깃털은 그 두 배)
+    f.style.setProperty('--sw', `${(portrait ? 14 : 22) + Math.random() * (portrait ? 26 : 44)}px`); // 흔들림 폭
+    f.style.setProperty('--r0', `${(-40 + Math.random() * 80).toFixed(0)}deg`); // 기본 기울기
+    box.appendChild(f);
+  };
+  for (let q = 0; q < Math.round((portrait ? 13 : 16) * scale); q++) addFeather(back, false, q);
+  for (let q = 0; q < Math.round(4 * scale); q++) addFeather(front, true, q * 2 + 1);
+  for (let q = 0; q < 22; q++) { const m = document.createElement('b'); m.style.left = `${(Math.random() * 100).toFixed(1)}%`; m.style.setProperty('--d', `${(6 + Math.random() * 6).toFixed(1)}s`); m.style.setProperty('--dl', `${(Math.random() * 5).toFixed(2)}s`); back.appendChild(m); } // 위로 떠오르는 빛 먼지
+}
+
 export async function playOpening(sc: OpeningScript): Promise<void> {
   document.body.classList.add('opening');
   const root = document.createElement('div');
@@ -113,38 +150,9 @@ export async function playOpening(sc: OpeningScript): Promise<void> {
     for (const ev of ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'mousedown']) box.addEventListener(ev, (e) => e.stopPropagation());
     const draw = () => { box.innerHTML = ''; for (const l of sc.langs) { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.label; b.className = l.id === cur ? 'on' : ''; b.onclick = () => { if (cur === l.id) return; cur = l.id; const tx = sc.setLang(l.id); tapBtn.textContent = tx.gate; skipText = tx.skip; hint.textContent = tx.tap; draw(); }; box.appendChild(b); } };
     draw(); }
-  // 제목: 글자마다 따로 (줄은 단어 단위 — 세로 화면에서 두 줄)
-  const title = $<HTMLElement>('.op-title');
-  let k = 0;
-  for (const word of TITLE_SHOW.split(' ')) {
-    const w = document.createElement('span'); w.className = 'op-word';
-    for (const ch of word) { const c = document.createElement('span'); c.className = 'op-ch'; c.textContent = ch; c.style.setProperty('--k', String(k++)); w.appendChild(c); }
-    title.appendChild(w);
-  }
-  // 68차 깃털: 흰 깃털과 노란 깃털이 섞여, 좌우로 흔들리며(진자처럼) 기울고, 이따금 뒤집히며 내려온다.
-  // 뒤쪽(로고 뒤) 작은 깃털은 멀고 느리게, 앞쪽(로고 앞) 큰 깃털 몇 장은 가깝고 빠르며 흐릿하다.
   const back = $<HTMLElement>('.op-back'), front = $<HTMLElement>('.op-front');
-  const portrait = innerHeight > innerWidth;
-  const addFeather = (box: HTMLElement, near: boolean, q: number) => {
-    const f = document.createElement('i');
-    const s = near ? 1.35 + Math.random() * 0.5 : 0.5 + Math.random() * 0.75;
-    const far = !near && s < 0.75;
-    const d = near ? 6.5 + Math.random() * 2.5 : far ? 13 + Math.random() * 4 : 9 + Math.random() * 4;
-    f.className = (near ? 'near' : far ? 'far' : '') + (Math.random() < 0.16 ? ' spin' : '');
-    f.innerHTML = `<span>${featherSvg(q % 9 < 5 ? 'white' : 'gold', Math.random() < 0.35)}</span>`;
-    f.style.left = `${(3 + Math.random() * 90).toFixed(1)}%`;
-    f.style.setProperty('--s', s.toFixed(2));
-    f.style.setProperty('--d', `${d.toFixed(1)}s`);
-    f.style.setProperty('--dl', `${(near ? 0.8 + Math.random() * 5 : Math.random() * d * 0.75).toFixed(2)}s`);
-    f.style.setProperty('--sd', `${(1.6 + Math.random() * 1.6).toFixed(2)}s`); // 한 번 흔들리는 데 걸리는 시간
-    f.style.setProperty('--td', `${(2.6 + Math.random() * 2.8).toFixed(2)}s`); // 뒤집히는 시간 (한 바퀴 도는 깃털은 그 두 배)
-    f.style.setProperty('--sw', `${(portrait ? 14 : 22) + Math.random() * (portrait ? 26 : 44)}px`); // 흔들림 폭
-    f.style.setProperty('--r0', `${(-40 + Math.random() * 80).toFixed(0)}deg`); // 기본 기울기
-    box.appendChild(f);
-  };
-  for (let q = 0; q < (portrait ? 13 : 16); q++) addFeather(back, false, q);
-  for (let q = 0; q < 4; q++) addFeather(front, true, q * 2 + 1);
-  for (let q = 0; q < 22; q++) { const m = document.createElement('b'); m.style.left = `${(Math.random() * 100).toFixed(1)}%`; m.style.setProperty('--d', `${(6 + Math.random() * 6).toFixed(1)}s`); m.style.setProperty('--dl', `${(Math.random() * 5).toFixed(2)}s`); back.appendChild(m); } // 위로 떠오르는 빛 먼지
+  fillFeathers(back, front);
+  buildTitle($<HTMLElement>('.op-title'));
 
   let skipped = false;
   const finish = () => {
@@ -198,4 +206,34 @@ export async function playOpening(sc: OpeningScript): Promise<void> {
   root.classList.add('op-logo-out');
   await wait(1900);
   finish();
+}
+
+/**
+ * 69차: 다시 들어온 사람에게 — 어느 화면에서든 오프닝의 로고와 깃털이 잠깐 떠올랐다가 저절로 걷힌다.
+ * 누르면 곧바로(빨리) 걷힌다. 누른 손가락은 게임으로 넘어가지 않는다. 소리는 없다 (손가락 전에는 소리를 낼 수 없다)
+ */
+export function playLogo(): Promise<void> {
+  return new Promise((done) => {
+    const root = document.createElement('div');
+    root.className = 'op-root op-solo';
+    root.innerHTML = `<div class="op-veil"></div><div class="op-feathers op-back"></div><div class="op-logo" aria-label="${TITLE}">${HALO.replace('opHaloG', 'opHaloG2').replace('url(#opHaloG)', 'url(#opHaloG2)')}<h1 class="op-title"></h1><i class="op-rule"></i></div><div class="op-feathers op-front"></div>`;
+    buildTitle(root.querySelector('.op-title') as HTMLElement);
+    fillFeathers(root.querySelector('.op-back') as HTMLElement, root.querySelector('.op-front') as HTMLElement, 0.75);
+    document.body.appendChild(root);
+    let gone = false;
+    const end = (fast: boolean) => {
+      if (gone) return;
+      gone = true;
+      root.classList.add(fast ? 'op-fast-out' : 'op-logo-out');
+      root.style.pointerEvents = 'none';
+      setTimeout(() => { root.remove(); done(); }, fast ? 650 : 2000);
+    };
+    // 손가락이 닿는 순간 걷는다 (그 누름은 막을 넘지 않는다)
+    root.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); end(true); });
+    root.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); });
+    const key = (e: KeyboardEvent) => { if (!gone && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) { e.preventDefault(); end(true); } };
+    addEventListener('keydown', key, { once: true });
+    requestAnimationFrame(() => { root.classList.add('op-dim'); requestAnimationFrame(() => root.classList.add('op-logo-in')); });
+    setTimeout(() => end(false), 5200); // 글자가 다 떠오르고 빛이 한 번 훑고 지나간 뒤
+  });
 }

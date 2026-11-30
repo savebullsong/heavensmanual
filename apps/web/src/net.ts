@@ -349,6 +349,18 @@ export function sendMobHit(id: number, dmg: number, crit: boolean, kind: string)
 export function sendMobStrike(to: string, id: number, dmg: number, crit: boolean, kind: string) { bsend('mx', { h: myId(), to, id, dmg, crit, kind }); }
 export function sendMobKill(id: number, by: string) { bsend('mk', { h: myId(), id, by }); }
 export function sendMobEvent(ev: Record<string, unknown>) { bsend('mv', { ...ev, h: myId() }); }
+/** 69차 손님 → 방장: 이 나눔 더미를 줍겠다 */
+export function sendLootTake(id: number) { bsend('lq', { from: myId(), to: curHost, id }); }
+// ───────── 69차: 파티(세 명까지) · 거래 — 같은 구역 사람끼리 (같은 실시간 방) ─────────
+export interface SocialHooks {
+  party(p: Record<string, unknown>): void;
+  trade(p: Record<string, unknown>): void;
+  lootReq(from: string, id: number): void;
+}
+let social: SocialHooks | null = null;
+export function setSocial(h: SocialHooks) { social = h; }
+export function sendParty(p: Record<string, unknown>) { bsend('pt', { ...p, from: myId() }); }
+export function sendTrade(p: Record<string, unknown>) { bsend('tr', { ...p, from: myId() }); }
 
 /** 시험용 (?loopnet): 같은 브라우저의 탭끼리 BroadcastChannel로 서로 보이고 싸운다 (서버 없이 PvP 확인) */
 function loopChannel(name: string, key: string) {
@@ -414,6 +426,9 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
   ch.on('broadcast', { event: 'mh' }, ({ payload }) => { if (payload?.to === id && isHost() && payload.from) mob?.hit(String(payload.from), num(payload.id, 0, 1e9), num(payload.dmg, 0, 400), !!payload.crit, String(payload.kind ?? 'fist')); });
   ch.on('broadcast', { event: 'mx' }, ({ payload }) => { if (payload?.to === id && payload.h === curHost) mob?.strike(num(payload.id, 0, 1e9), num(payload.dmg, 0, 400), !!payload.crit, String(payload.kind ?? 'fist')); });
   ch.on('broadcast', { event: 'mk' }, ({ payload }) => { if (payload?.h && payload.h === curHost) mob?.kill(num(payload.id, 0, 1e9), String(payload.by ?? '')); });
+  ch.on('broadcast', { event: 'lq' }, ({ payload }) => { if (payload?.to === id && isHost() && payload.from) social?.lootReq(String(payload.from), num(payload.id, 0, 1e15)); });
+  ch.on('broadcast', { event: 'pt' }, ({ payload }) => { if (payload?.from && payload.from !== id && typeof payload === 'object') social?.party(payload as Record<string, unknown>); });
+  ch.on('broadcast', { event: 'tr' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id) social?.trade(payload as Record<string, unknown>); });
   ch.on('broadcast', { event: 'mv' }, ({ payload }) => { if (payload?.h && payload.h === curHost && !isHost() && typeof payload === 'object') mob?.event?.(payload.h, payload as Record<string, unknown>); });
   let lastPos = '';
   lastTrack = 0;

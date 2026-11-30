@@ -10,6 +10,7 @@ import { drawShore, drawShoreFurn, BULDA_LOOK } from './border.ts';
 import { menuFor, itemByKey } from './items.ts';
 import { furnishShowroom, furnishPlaced, getPlace } from './home.ts';
 import { lang } from './i18n.ts';
+import { drawHellBuild } from './hellbuild.ts';
 export { BESK_LOOK };
 
 const TI = Object.fromEntries(TYPES.map((t, k) => [t, k])) as Record<(typeof TYPES)[number], number>;
@@ -27,6 +28,7 @@ export function canEnter(b: Building) {
   if (b.cat === 'condo' && (adminVisit || ownerVisit)) return true;
   if (b.cat === 'home' || b.cat === 'estate') return true; // 24차 내 집 · 35차 사는 집
   if (b.cat === 'palace') return true; // 46차 천국 본청
+  if (b.cat === 'dtemple') return true; // 69차 12층 지옥 군주의 신전
   if (isMall(b)) return true; // 52차 실내 몰
   if (!p || b.cat === 'ujusae') return false;
   // 간판이 없어도 들어갈 수 있는 곳: 종교시설·병원·은행
@@ -92,6 +94,7 @@ export function roomKind(b: Building): string {
   if (b.cat === 'hdept' || b.cat === 'hprison') return b.cat; // 53차 지붕 빌딩의 국 방 · 지하 감옥
   if (b.cat === 'hhome') return 'hhome'; // 47차 구름 위 내 오두막 안 (천국 가구 · 침대에서 자기)
   if (b.cat === 'airport') return 'airport'; // 47차 공항 (표 사기 · 출입국 심사대)
+  if (b.cat === 'dtemple') return 'dtemple'; // 69차
   if (b.cat === 'hbank' || b.cat === 'atone' || b.cat === 'rebirth' || b.cat === 'terrace' || b.cat === 'home' || b.cat === 'goatroom') return b.cat; // 31차 goatroom = 지옥 142층 염소대왕의 방 // 지옥 은행 · 속죄의 회당 · 지옥 로비 · 천국 환생의 테라스
   const k = kindOf(b);
   if (k === 'place_of_worship' || b.cat === 'worship') {
@@ -132,9 +135,11 @@ const SIZE: Record<string, [number, number]> = {
    hhome: [20, 13], airport: [22, 14],
   temple: [13, 11], church: [13, 11], mosque: [12, 11], gurdwara: [12, 11], bank: [14, 11], clinic: [12, 10], pharmacy: [9, 8],
   mart: [11, 9], food: [12, 10], cafe: [10, 9], bar: [10, 9], salon: [9, 8], ysalon: [10, 9], massage: [10, 9], laundry: [9, 8], lobby: [11, 9], shop: [9, 8], loan: [10, 8],
+  dtemple: [17, 24], // 69차 지옥 군주의 신전 (긴 회랑)
   hbank: [10, 8], atone: [11, 10], myhome: [20, 13], furnshop: [12, 10], hardware: [12, 10], arcade: [13, 10], rebirth: [31, 17], terrace: [23, 16], home: [11, 9], gym: [13, 11], dojo: [13, 11], condo: [20, 13], dept: [26, 20], goatroom: [17, 17],
 };
 const LOOKS: Record<string, { floor: string; wall: string; trim: string }> = {
+  dtemple: { floor: 'obsidian', wall: '#221a20', trim: '#8a1a14' }, // 69차 흑요석 바닥
   hchurch: { floor: 'marble', wall: '#f6f2ea', trim: '#c9a23e' }, htemple: { floor: 'temple', wall: '#faf2e2', trim: '#c9a23e' }, hmosque: { floor: 'prayer', wall: '#f8f6f0', trim: '#2a8a80' }, // 46차 천국 성소
   cloudisle: { floor: 'cloud', wall: '#f6f2ea', trim: '#c9a23e' }, // 46차 구름 위 오두막
   hpalace: { floor: 'marble', wall: '#fbf8f0', trim: '#c9a23e' }, // 46차 천국 본청
@@ -432,6 +437,19 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(3, 13, 2, 1, 12, 'cbench'); F(W - 6, 13, 2, 1, 12, 'cbench');
       // 둥글게 깎은 모서리 (구름 위의 단이라 반듯한 네모가 아니게)
       for (const [ii, jj] of [[W - 2, 1], [W - 3, 1], [W - 2, 2], [1, H - 2], [2, H - 2], [1, H - 3], [W - 2, H - 2], [W - 3, H - 2], [W - 2, H - 3], [W - 4, H - 2], [W - 2, H - 4]]) tiles[jj * W + ii] = TI.void;
+      break;
+    }
+    case 'dtemple': {
+      // 69차 12층 지옥 군주의 신전 안: 문에서 안쪽 끝까지 붉은 융단 · 양쪽 벽을 따라 열두 사도상(바깥 길의 상과 같은 모습) ·
+      //   안쪽 끝 높은 단 위 지옥 군주의 상(얼굴 없는 돌) · 그 앞 봉헌함 · 화로 넷 · 기둥 줄. 문 옆에 두건 쓴 신전지기
+      F(mid - 1, 1, 3, 3, 210, 'dlord');
+      F(mid - 3, 2, 1, 1, 24, 'gkbrazier'); F(mid + 3, 2, 1, 1, 24, 'gkbrazier', 1);
+      F(mid, 5, 1, 1, 16, 'offerbox');
+      for (let n = 0; n < 12; n++) { const side = n % 2 ? 1 : -1, row = Math.floor(n / 2); F(side < 0 ? 2 : W - 3, 6 + row * 3, 1, 1, 96, 'dapost', n); }
+      for (const jj of [7, 13, 19]) { F(4, jj, 1, 1, 200, 'gkpillar', jj % 4); F(W - 5, jj, 1, 1, 200, 'gkpillar', (jj + 1) % 4); }
+      F(mid - 1, 6, 3, y1 - 6, 1, 'rug', 0); // 검붉은 융단
+      F(x1 - 1, y1 - 3, 1, 1, 24, 'gkbrazier'); F(1 + 1, y1 - 3, 1, 1, 24, 'gkbrazier', 1);
+      clerk = { i: mid + 3, j: y1 - 1 }; counter = { i: mid + 2, j: y1 - 1 };
       break;
     }
     case 'goatroom': {
@@ -1305,6 +1323,8 @@ export function drawRoom(z: Zone, night: boolean): { canvas: HTMLCanvasElement; 
 export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas: HTMLCanvasElement; x: number; y: number } {
   if (f.kind === 'boat' || f.kind === 'netpole' || f.kind === 'drift' || f.kind === 'flot') return drawShoreFurn(f);
   if (f.kind === 'shuttle') { const e = document.createElement('canvas'); e.width = e.height = 1; return { canvas: e, x: 0, y: 0 }; } // 우주선은 장면이 따로 세운다 (떠오를 수 있게)
+  // 69차 신전 안의 사도상 · 군주상: 바깥 길에 선 상과 같은 그림 (같은 등각 좌표계라 그대로 놓인다)
+  if (f.kind === 'dapost' || f.kind === 'dlord') return drawHellBuild({ i0: f.i, j0: f.j, w: f.w, d: f.d, h: f.h, cat: 'generic', color: '#1a1014', n: f.v } as unknown as Building, f.kind === 'dapost' ? 'apostle' : 'lordstatue', 'palace');
   if (f.kind === 'cardtable') {
     // 구름 대리석 작은 탁자 위에 펼친 카드 (천사 둘의 노름 — 판돈은 없다)
     const [x, y] = [(f.i - f.j) * (TW / 2), (f.i + f.j + 1) * (TH / 2)];
@@ -2879,6 +2899,7 @@ export function clerkLook(kind: string, seed: number): Look {
   if (kind === 'rebirth') return PASHAR_LOOK;
   if (kind === 'hbank') return { sex: 'm', build: 0, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: '#9a948c', 10: '#9a948c', 2: '#2a2622', 3: '#1e1c1c', 4: '#1a1818', 9: '#1e1c1c', 5: '#0e0c0c' } }; // 잿빛 피부의 은행원
   if (kind === 'ysalon') return YSALON_LOOK; // 40차: 유내 미용실의 지금 원장 — 단발 파마 머리, 검은 가운
+  if (kind === 'dtemple') return { sex: 'm', build: 2, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'raincoat', cols: { 1: '#6a5a5a', 10: '#6a5a5a', 8: '#1a0e10', 3: '#140c0e', 4: '#140c0e', 5: '#0a0608' } }; // 69차 두건 쓴 신전지기
   if (kind === 'atone') return { sex: 'f', build: 0, skin: 0, hair: 3, hairColor: 0, top: 0, bottom: 0, outfit: 'raincoat', cols: { 1: '#d8c8b8', 10: '#d8c8b8', 8: '#4a1a16', 3: '#2a1210', 4: '#2a1210', 5: '#1a0e0c' } }; // 붉은 두건의 속죄 수녀
   const [top, bottom] = STAFF[kind] ?? STAFF.shop;
   const sex = seed % 2 ? 'f' : 'm';

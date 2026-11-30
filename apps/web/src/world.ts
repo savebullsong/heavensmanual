@@ -127,7 +127,7 @@ function loadBuildingArt() {
 import { streetProp, type PropPic } from './propgfx.ts';
 import { decorOf } from './decor.ts';
 import { canEnter, drawRoom, drawFurn, clerkLook, grandpaLook, roomKind as roomKindOf, plaqueArt, doorPlaqueArt, deptName, HPAL } from './interior.ts';
-import { carHit, isDanger, DANGER_SPEED, critChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, statDamage, maxHp as maxHpFor, newStats, type DeedKey, type Stats } from '../../../packages/shared/src/rules.ts';
+import { carHit, isDanger, DANGER_SPEED, critChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats } from '../../../packages/shared/src/rules.ts';
 
 /** 61차 후속: 빛 효과 단순하게 (슬림젯 등 일부 브라우저에서 가산 혼합 · 화면 필터가 화면을 하얗게 번쩍이게 할 때) */
 let GFX_COMPAT = false;
@@ -251,6 +251,9 @@ interface Walker {
   patrolK?: number; // 순찰로에서 다음에 갈 곳
   warnT?: number; // 경비병: 경고하고 기다리는 시간
   pdmg?: number; // 괴물: 내가 준 피해 (경비병이 마무리하면 이만큼 나눠 받는다)
+  dmgBy?: Map<string, number>; // 69차: 괴물 · 필드 보스가 받은 피해를 누가 얼마나 (사람 아이디 · 'npc') — 쓰러지면 이만큼 나눈다
+  rd?: boolean; // 69차: 손님 화면의 거울 — 습격 괴물
+  reinf?: number; // 69차: 결계가 다시 선 뒤 몰려온 증원 경비병 (온 지 몇 초)
   closeT?: number; // 61차: 싸우며 곧장 다가서는 중 (길 없이 움직여도 걷는 모습으로 — 미끄러지던 것)
   slowT?: number; // 진흙 파문: 느려진 남은 시간
   shotT?: number; // 탈루스: 다시 쏠 수 있을 때까지
@@ -377,7 +380,9 @@ interface Car {
   /** 19차: 내가 길을 막고 있는 시간 → 경적, 그다음엔 창문을 내리고 욕 */
   blockT?: number;
 }
-interface Coin { x: number; y: number; amount: number; sprite: Graphics; fromVictim: boolean; life: number; notes?: boolean; claimed?: boolean; sid?: number; taking?: boolean }
+interface Coin { x: number; y: number; amount: number; sprite: Graphics; fromVictim: boolean; life: number; notes?: boolean; claimed?: boolean; sid?: number; taking?: boolean; pid?: number; owner?: string; until?: number; tag?: Text; takeT?: number }
+/** 69차 나눔 더미: 쓰러진 괴물 둘레에 기여한 사람마다 떨어지는 몫 (o = 주인 아이디 · c 돈 / i 물건 · n 노전이면 1) */
+interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?: number; i?: string }
 interface BView { parts: Sprite[]; base: Texture; x: number; y: number; w: number; h: number; top: number; lx: number; ly: number; alpha?: Uint8Array; cv?: HTMLCanvasElement; b: Building; ghost?: { parts: Sprite[]; base: Texture; a: number; used: number } }
 interface Floater { obj: Container; t: number; vy: number }
 type LabelRef = { kind: 'shop' } | { kind: 'b'; k: number } | { kind: 'w'; w: Walker } | null;
@@ -392,6 +397,8 @@ export interface MobOut {
   kill(id: number, by: string): void;
   /** 52차: 방장 → 손님 — 몹의 말풍선 · 필드 보스 예고(땅의 붉은 표식) · 소매치기 */
   event?(ev: Record<string, unknown>): void;
+  /** 69차 손님 → 방장: 이 나눔 더미를 줍겠다 */
+  lootTake?(id: number): void;
 }
 
 /** main.ts 가 받는 일들 */
@@ -538,6 +545,9 @@ export interface WorldHooks {
   clerk(): void;
   /** 지옥: 괴물이 떨어뜨린 물건을 주웠다 */
   loot(key: string, n?: number): void;
+  /** 69차: 땅에서 주운 돈 · 괴물이 떨군 물건 (파티면 나눈다 · 주사위) — 없으면 money/notes/loot 로 */
+  pickCash?(amount: number, notes: boolean): void;
+  pickLoot?(key: string, n: number): void;
   /** 45차: 쓰러져 떨군 물건을 아무도 줍지 않았다 — 보관 우리로 (되찾을 땐 비싼 수수료) */
   lostItem(key: string): void;
   /** 45차: 정벌 중 노을에게 말을 걸었다 */
@@ -4024,6 +4034,11 @@ export class WorldScene {
     if (this.netRole !== 'guest' || host !== this.netHost) return;
     const id = Number(ev.id) || 0;
     const m = this.mirrors.get(id);
+    // 69차 나눔: 방장이 떨군 더미 · 누가 주웠다 · 내 몫의 경험치 · 결계 방어 보상
+    if (ev.e === 'lp' && Array.isArray(ev.l)) { const l = (ev.l as Record<string, unknown>[]).map((q) => ({ id: Number(q.id), x: Number(q.x) / 100, y: Number(q.y) / 100, o: String(q.o ?? ''), c: q.c ? Math.max(0, Math.min(1e7, Number(q.c))) : undefined, n: Number(q.n) ? 1 : 0, i: typeof q.i === 'string' ? q.i : undefined })).filter((q) => Number.isFinite(q.id) && Number.isFinite(q.x) && (q.c || (q.i && ITEMS.some((it) => it.key === q.i)))); this.placePiles(l, Math.max(30, Math.min(900, Number(ev.life) || 180))); return; }
+    if (ev.e === 'lt') { this.lootTaken(Number(ev.id), String(ev.by ?? '')); return; }
+    if (ev.e === 'lx' && ev.to === this.myNetId && !this.dead) { const sv = Math.max(0.01, Math.min(1, Number(ev.s) || 1)), k = String(ev.k ?? ''); if (k === 'hellMonster') this.hooks.deed('hellMonster', { floor: Math.max(1, Math.min(200, Number(ev.m) || 1)), ...(sv < 0.995 ? { share: sv } : {}) }); else if (k && k in DEED_TABLE) this.hooks.deed(k as DeedKey); if (ev.fb) this.hooks.fbossDown(String(ev.fb), true); return; }
+    if (ev.e === 'lr' && ev.to === this.myNetId && !this.dead) { this.raidReward(Math.max(0, Math.min(1e6, Number(ev.c) || 0)), Math.max(1, Math.min(200, Number(ev.m) || 1)), Math.max(0.01, Math.min(1, Number(ev.s) || 1))); return; }
     if (ev.e === 'say' && m && typeof ev.s === 'string') { if (this.showBubbles) { m.bubble?.destroy(); m.bubble = new Text({ text: ev.s.slice(0, 120), style: { fontFamily: 'system-ui, sans-serif', fontSize: 12, fontWeight: '700', fill: '#fff6d8', stroke: { color: '#1a1410', width: 3 } } }); m.bubble.anchor.set(0.5, 1); m.bubble.zIndex = 1e6 - 2; this.objects.addChild(m.bubble); m.bubbleT = Math.min(4.2, 1.6 + Math.max(0, ev.s.length - 12) * 0.07); } return; }
     if (ev.e === 'pick' && ev.to === this.myNetId) {
       // 56차: 내 화면에 그 소매치기가 곁(2.5칸 안)에 보일 때만 — 아무도 없는데 돈만 사라지던 것 (방장 화면과 자리가 어긋난 경우)
@@ -4084,16 +4099,18 @@ export class WorldScene {
     const def = FB[w.fb!];
     const key = w.fb!;
     w.down = 3;
-    // 41차: 손님이 쓰러뜨린 필드 보스의 돈·물건은 손님 기기에 떨어진다 (방장 바닥에는 없다)
-    const remote = by.kind === 'remote' && this.netRole === 'host';
-    if (def.cash && !remote) this.dropCoin(w.x, w.y, rand(def.cash[0], def.cash[1]), false);
-    let n = 0;
-    if (!remote) for (const [k, ch] of def.loot) if (Math.random() < ch) this.dropLoot(w.x + (n++ % 3) * 0.5 - 0.5, w.y + 0.4, k, 900);
-    if (!remote) for (let s2 = 0; s2 < (def.shards ?? 0); s2++) if (Math.random() < fbShardRate()) this.dropLoot(w.x - 0.6 + s2 * 0.5, w.y - 0.3, 'tshard', 900); // 50차: 파편 하나하나 60%
-    const mine = by.isPlayer || (w.pdmg ?? 0) > 0;
-    if (mine) this.hooks.deed(def.deed);
     this.float(w, t().fbDown, '#ffd45a');
-    this.hooks.fbossDown(key, mine);
+    // 69차: 거울(손님 화면)이면 나눔은 방장이 보낸다 · 방장 · 혼자면 여기서 기여도대로 — 돈은 기여한 몫만큼(경비병 · 영혼 몫은 빠진다),
+    //   물건은 비싼 것부터 기여 1위 · 2위 · 3위 … 저마다 3초 동안 먼저 주울 권리
+    if (w.mirror) { this.hooks.fbossDown(key, false); return; } // 다시 나올 때를 적어 둔다 (내 몫이면 방장이 'lx'로 알려 준다)
+    const sh = this.sharesOf(w, by);
+    if (!sh.some((q) => q.id === this.meId())) this.hooks.fbossDown(key, false);
+    if (!sh.length) return;
+    for (const s2 of sh) this.grantXp(s2, def.deed, 0, key);
+    const items: string[] = [];
+    for (const [k, ch] of def.loot) if (Math.random() < ch) items.push(k);
+    for (let s2 = 0; s2 < (def.shards ?? 0); s2++) if (Math.random() < fbShardRate()) items.push('tshard'); // 50차: 파편 하나하나 60%
+    this.dealLoot(w, sh, def.cash ? rand(def.cash[0], def.cash[1]) : 0, false, items, 900);
     // w.fb는 그대로 둔다: 쓰러진 시간이 끝나면 그냥 사라져야 한다 (지우면 보통 괴물·불량배로 다시 태어난다)
   }
   /** 28차: 스무 살 무렵의 유내는 대문 앞에 서 있었다 — 34차부터는 미용실에서 일한다 (대문을 열면 그곳). 남은 유내만 치운다 */
@@ -5896,7 +5913,7 @@ export class WorldScene {
   }
 
   // ───────── 떨어진 물건 (지옥 괴물이 드물게) ─────────
-  private loots: { x: number; y: number; key: string; sprite: Container; life: number; n?: number; discard?: boolean; claimer?: Walker; hold?: boolean; gone?: boolean; death?: boolean; sid?: number; taking?: boolean; past?: boolean }[] = [];
+  private loots: { x: number; y: number; key: string; sprite: Container; life: number; n?: number; discard?: boolean; claimer?: Walker; hold?: boolean; gone?: boolean; death?: boolean; sid?: number; taking?: boolean; past?: boolean; pid?: number; owner?: string; until?: number; tag?: Text; takeT?: number }[] = [];
   dropLoot(x: number, y: number, key: string, life = 180) {
     const it = ITEMS.find((q) => q.key === key);
     if (!it) return;
@@ -5956,12 +5973,19 @@ export class WorldScene {
       const dp = Math.hypot(l.x - p.x, l.y - p.y);
       if (l.hold && dp > 1.6) l.hold = false; // 44차: 방금 버린 물건은 한 번 멀어졌다 와야 다시 줍는다
       const close = !this.dead && !l.hold && dp < 1.0;
+      if (l.pid !== undefined) { // 69차 나눔 더미 (물건)
+        this.freePile(l);
+        if (close && !l.taking && (l.owner === this.meId() || l.until === undefined)) { l.taking = true; l.takeT = this.time; this.lootTake(l.pid); }
+        else if (l.taking && this.time - (l.takeT ?? 0) > 1.5) l.taking = false;
+        if (l.life <= 0) { l.tag?.destroy(); l.sprite.destroy({ children: true }); this.loots.splice(k, 1); }
+        continue;
+      }
       if (close && l.sid) { // 54차: 나눈 물건은 서버가 먼저 준 사람에게만
         if (!l.taking) { l.taking = true; const sid = l.sid; void this.hooks.dropTake?.(sid).then((r) => { const k2 = this.loots.indexOf(l); if (r?.ok) { this.hooks.loot(l.key, l.n ?? 1); const it = ITEMS.find((q) => q.key === l.key); if (it) this.float(this.player, `+ ${it.name[lang()]}${(l.n ?? 1) > 1 ? ` ×${l.n}` : ''}`, '#ffd27a'); } else this.float(this.player, t().dropTaken, '#c8c0b0'); if (k2 >= 0) { l.sprite.destroy({ children: true }); this.loots.splice(k2, 1); } }); }
         continue;
       }
       if (close && l.past) this.hooks.pastFound?.(l.key); // 54차
-      if (close) { this.hooks.loot(l.key, l.n ?? 1); const it = ITEMS.find((q) => q.key === l.key); if (it) this.float(p, `+ ${it.name[lang()]}${(l.n ?? 1) > 1 ? ` ×${l.n}` : ''}`, '#ffd27a'); }
+      if (close) this.creditLoot(l.key, l.n ?? 1, !l.discard && !l.death && !l.past); // 69차: 괴물이 떨군 물건이면 파티 주사위
       // 53차: 천국 쓰레기장 둘레에 버리면 쓰레기장 천사가 곧 한숨을 쉬며 주워 간다
       const hd = this.zone.heavenGen ? heavenMeta()?.dump : undefined;
       if (hd && l.discard && !l.claimer && !l.gone && l.life < 135 && l.x > hd.i0 - 8 && l.x < hd.i1 + 8 && l.y > hd.j0 - 8 && l.y < hd.j1 + 8) {
@@ -6087,6 +6111,7 @@ export class WorldScene {
           const d = Math.max(1, Math.round((w.burnDps ?? 2) * 0.5));
           w.hp = Math.max(0, w.hp - d); w.barT = 5;
           if (w.mdef) w.pdmg = (w.pdmg ?? 0) + d;
+          if (w.mdef || w.fb) this.noteDmg(w, this.meId(), d); // 69차
           if (w.hp <= 0) { w.burnT = 0; this.knockDown(w, this.player); continue; }
         }
       }
@@ -6270,32 +6295,88 @@ export class WorldScene {
   }
 
   /** 남쪽 끝 돌계단: 마을 쪽 계단 머리에서 맵 가장자리 너머 어둠으로 내려간다 (양옆 돌난간·횃불) */
+  /**
+   * 69차: 아래층 계단은 땅을 파고 내려가는 큰 구덩이 — 계단 머리(횃불 둘)에서부터 디딤돌이 한 칸에 한 단씩 깊어지고,
+   * 계단 몸통의 오른쪽 옆면은 구덩이 바닥까지 이어진 돌 기둥으로 보인다. 구덩이의 뒤 벽(북쪽) · 왼쪽 벽은 켜켜이 쌓인 지층이
+   * 아래로 갈수록 어두워지고, 바닥 깊은 곳에서 붉은 불빛이 희미하게 올라온다. 오른쪽 가장자리의 바위턱이 계단 아래를 가린다.
+   * 바다로 둘린 층(3 · 4 · 7 · 13층)은 바위 대신 다듬은 돌을 쌓은 우물 같은 둘레
+   */
+  private static STAIR_STEP = 10;
+  private stairDrop(x: number, y: number): number {
+    const h = this.zone.hell;
+    if (!h || this.zone.interior) return 0;
+    const D = h.down;
+    if (Math.abs(x - (D.i + 0.5)) > 1.7 || y < D.j + 1) return 0;
+    return (y - (D.j + 1)) * WorldScene.STAIR_STEP;
+  }
   private drawStairsDown(g: Graphics, h: NonNullable<Zone['hell']>) {
-    const D = h.down, H = this.zone.H;
-    const sea = floorDef(h.floor).theme === 'market' || floorDef(h.floor).theme === 'forge';
-    const stone = sea ? [0x4a2a24, 0x3a201c, 0x2a1612] : floorDef(h.floor).theme === 'swamp' ? [0x4a4c40, 0x3a3c32, 0x2a2c24] : [0x5a5652, 0x48443f, 0x34302c];
-    const rows = H + 5 - D.j;
-    for (let n = 0; n < rows; n++) {
-      const j = D.j + n, drop = n < 2 ? 0 : (n - 1) * 5 + (j >= H ? (j - H + 1) * 6 : 0);
-      const a = j >= H ? Math.max(0, 1 - (j - H + 1) * 0.28) : 1;
-      const p1 = iso(D.i - 1.5, j), p2 = iso(D.i + 1.5, j), p3 = iso(D.i + 1.5, j + 1), p4 = iso(D.i - 1.5, j + 1);
-      // 디딤판 윗면 + 앞 턱
-      g.poly([p1[0], p1[1] + drop, p2[0], p2[1] + drop, p3[0], p3[1] + drop, p4[0], p4[1] + drop]).fill({ color: n % 2 ? stone[0] : stone[1], alpha: a });
-      if (n >= 1) g.poly([p4[0], p4[1] + drop, p3[0], p3[1] + drop, p3[0], p3[1] + drop + 5, p4[0], p4[1] + drop + 5]).fill({ color: stone[2], alpha: a });
-      g.moveTo(p4[0], p4[1] + drop).lineTo(p3[0], p3[1] + drop).stroke({ color: 0x14100c, width: 1, alpha: a * 0.8 });
-      // 양옆 난간 (돌 기둥과 가로 돌)
-      if (n >= 1) for (const side of [-1.5, 1.5]) {
-        const [x, y] = iso(D.i + side + (side > 0 ? 0 : 0), j + 0.5);
-        g.rect(x - 2, y + drop - 12, 4, 12).fill({ color: stone[1], alpha: a }).rect(x - 2, y + drop - 12, 4, 2).fill({ color: stone[0], alpha: a });
+    const D = h.down, H = this.zone.H, th = floorDef(h.floor).theme;
+    const sea = th === 'market' || th === 'forge' || th === 'prison' || th === 'abyss';
+    const pal = th === 'market' ? [0x5a3028, 0x42221c, 0x2a1612] : th === 'forge' ? [0x5a4a3e, 0x3e3028, 0x281c16] : th === 'prison' || th === 'abyss' ? [0x4a4a56, 0x34343e, 0x202028] : th === 'swamp' ? [0x5a5c4e, 0x44463a, 0x2c2e26] : [0x625c56, 0x4a4540, 0x34302c];
+    const hs = (a: number, b: number) => { let x = (a * 374761393 + b * 668265263 + h.floor * 97) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
+    const mix = (c: number, k: number) => { const t2 = Math.max(0, Math.min(1, k)); const r = ((c >> 16) & 255) * (1 - t2) + 5 * t2, gg = ((c >> 8) & 255) * (1 - t2) + 3 * t2, b = (c & 255) * (1 - t2) + 3 * t2; return (Math.round(r) << 16) | (Math.round(gg) << 8) | Math.round(b); };
+    const STEP = WorldScene.STAIR_STEP, top = D.j + 1, bot = H + 5, R = 4.3;
+    const DEPTH = (bot - top) * STEP + 90;
+    const P = (i: number, j: number, dz = 0): [number, number] => { const [x, y] = iso(i, j); return [x, y + dz]; };
+    // 둘레(땅 높이): 뒤(북) 가장자리 서 → 동, 오른쪽(동) 가장자리 북 → 남, 왼쪽(서) 가장자리 남 → 북
+    const north: [number, number][] = [], east: [number, number][] = [], west: [number, number][] = [];
+    for (let k = 0; k <= 17; k++) { const i = D.i + 0.5 - R + (k / 17) * 2 * R, mid = Math.abs(i - D.i - 0.5) < 1.6; north.push([i, top + (mid ? 0 : (hs(k, 1) - 0.5) * 0.5 + 0.1)]); }
+    for (let j = top; j <= bot; j += 0.5) east.push([D.i + 0.5 + R + (hs(Math.round(j * 2), 2) - 0.5) * 0.6, j]);
+    for (let j = bot; j >= top; j -= 0.5) west.push([D.i + 0.5 - R + (hs(Math.round(j * 2), 3) - 0.5) * 0.6, j]);
+    // ① 구덩이 입: 칠흑
+    const mouth = [...north, ...east, ...west].flatMap(([i, j]) => P(i, j));
+    g.poly(mouth).fill({ color: 0x060303 });
+    // ② 뒤 벽 · 왼쪽 벽: 지층 띠 (아래로 갈수록 어둡게)
+    const BANDS = 7;
+    const wall = (pts: [number, number][], shade: number) => {
+      for (let n = 0; n + 1 < pts.length; n++) {
+        const [ai, aj] = pts[n], [bi, bj] = pts[n + 1];
+        for (let k = 0; k < BANDS; k++) {
+          const z0 = (k / BANDS) * DEPTH * 0.62, z1 = ((k + 1) / BANDS) * DEPTH * 0.62;
+          const base = k % 2 ? pal[1] : pal[0];
+          const col = mix(base, 0.18 + shade + (k / BANDS) * 0.9 + (hs(n, k + 10) - 0.5) * 0.12);
+          g.poly([...P(ai, aj, z0), ...P(bi, bj, z0), ...P(bi, bj, z1), ...P(ai, aj, z1)]).fill({ color: col });
+        }
+        // 벽에 박힌 돌 · 금
+        if (hs(n, 40) < 0.5) { const [x, y] = P((ai + bi) / 2, (aj + bj) / 2, 8 + hs(n, 41) * 30); g.ellipse(x, y, 3 + hs(n, 42) * 3, 2).fill({ color: mix(pal[0], 0.1) }); }
       }
+    };
+    wall(north, 0);
+    wall(west.slice().reverse(), 0.12);
+    // ③ 바닥 깊은 곳의 붉은 기운
+    { const [x, y] = P(D.i + 0.5, (top + bot) / 2, DEPTH * 0.55); for (let k = 0; k < 4; k++) g.ellipse(x, y, 70 - k * 14, 26 - k * 5).fill({ color: 0xb8300e, alpha: 0.06 + k * 0.025 }); }
+    // ④ 계단: 한 칸에 한 단씩 내려가는 디딤돌 · 앞 턱 · 오른쪽 옆면(바닥까지 이어진 돌 몸통)
+    const i0 = D.i - 1, i1 = D.i + 2;
+    for (let j = D.j - 1; j < bot; j++) {
+      const z = Math.max(0, (j - top) * STEP), dk = Math.min(1, z / (DEPTH * 0.5));
+      const a = j >= H + 3 ? Math.max(0, 1 - (j - H - 2) * 0.4) : 1;
+      if (a <= 0) break;
+      const z2 = Math.max(0, (j + 1 - top) * STEP);
+      if (j >= top) g.poly([...P(i1, j, z), ...P(i1, j + 1, z2), ...P(i1, j + 1, z2 + DEPTH * 0.6), ...P(i1, j, z + DEPTH * 0.6)]).fill({ color: mix(pal[2], 0.25 + dk * 0.7), alpha: a }); // 옆면
+      g.poly([...P(i0, j, z), ...P(i1, j, z), ...P(i1, j + 1, z), ...P(i0, j + 1, z)]).fill({ color: mix(j % 2 ? pal[0] : pal[1], dk * 0.85), alpha: a }); // 디딤판
+      if (z2 > z) g.poly([...P(i0, j + 1, z), ...P(i1, j + 1, z), ...P(i1, j + 1, z2), ...P(i0, j + 1, z2)]).fill({ color: mix(pal[2], 0.1 + dk * 0.85), alpha: a }); // 앞 턱
+      const [lx, ly] = P(i0, j + 1, z), [rx, ry] = P(i1, j + 1, z);
+      g.moveTo(lx, ly).lineTo(rx, ry).stroke({ color: 0x120c0a, width: 1, alpha: a * 0.7 });
+      // 난간 기둥 (양쪽)
+      if (j >= D.j && j % 2 === 0) for (const si of [i0, i1]) { const [x, y] = P(si, j + 0.5, z); g.rect(x - 2, y - 13, 4, 13).fill({ color: mix(pal[1], dk * 0.8), alpha: a }).rect(x - 2, y - 13, 4, 2).fill({ color: mix(pal[0], dk * 0.6), alpha: a }); }
     }
-    // 아래쪽 어둠: 계단이 사라지는 곳
-    const [ex, ey] = iso(D.i, H + 3);
-    for (let k = 0; k < 5; k++) g.ellipse(ex, ey + 30, 120 - k * 18, 54 - k * 8).fill({ color: 0x050202, alpha: 0.22 });
-    g.ellipse(ex, ey + 34, 30, 12).fill({ color: 0xc23a18, alpha: 0.16 });
+    // ⑤ 오른쪽 가장자리 바위턱 (계단 아래쪽을 가린다) · 뒤 가장자리의 바위 · 바다 층은 다듬은 돌 둘레
+    const lip = (i: number, j: number, k: number) => {
+      const [x, y] = P(i, j);
+      if (sea) { const w2 = 9 + hs(k, 5) * 4; g.poly([x - w2, y - 1, x, y - 6, x + w2, y - 1, x, y + 4]).fill({ color: pal[0] }); g.poly([x - w2, y - 1, x, y + 4, x, y + 9, x - w2, y + 4]).fill({ color: pal[1] }); g.poly([x, y + 4, x + w2, y - 1, x + w2, y + 4, x, y + 9]).fill({ color: pal[2] }); return; }
+      const rr = 5 + hs(k, 6) * 7, hh = 4 + hs(k, 7) * 8;
+      g.poly([x - rr, y + 2, x - rr * 0.6, y - hh, x + rr * 0.3, y - hh * 1.1, x + rr, y + 1, x + rr * 0.4, y + 5, x - rr * 0.5, y + 5]).fill({ color: mix(pal[1], 0.05) });
+      g.poly([x - rr * 0.6, y - hh, x + rr * 0.3, y - hh * 1.1, x + rr * 0.1, y - hh * 0.4, x - rr * 0.4, y - hh * 0.5]).fill({ color: pal[0] });
+    };
+    east.forEach(([i, j], k) => { if (j < H + 3) lip(i, j, k); });
+    north.forEach(([i, j], k) => { if (Math.abs(i - D.i - 0.5) > 1.8) lip(i, j - 0.15, k + 50); });
+    west.forEach(([i, j], k) => { if (j < H + 3 && k % 2) lip(i, j, k + 90); });
+    // 아래쪽 어둠: 지도 끝 너머로 구덩이가 사라지는 곳
+    const [ex, ey] = P(D.i + 0.5, H + 4);
+    for (let k = 0; k < 5; k++) g.ellipse(ex, ey + 20, 140 - k * 20, 60 - k * 9).fill({ color: 0x050202, alpha: 0.2 });
     // 계단 머리의 횃불 둘
     for (const side of [-2.1, 2.1]) {
-      const [x, y] = iso(D.i + side, D.j - 0.2);
+      const [x, y] = iso(D.i + 0.5 + side, D.j - 0.2);
       g.rect(x - 1.5, y - 26, 3, 26).fill(0x2a1c14);
       g.ellipse(x, y - 30, 3.5, 5).fill(0xff8a2a).ellipse(x, y - 31, 1.8, 3).fill(0xffd26a);
     }
@@ -6691,12 +6772,24 @@ export class WorldScene {
     if (first && key.startsWith('r:0')) return;
     this.hooks.hellArea(key, h.floor);
   }
-  /** 4층부터의 습격: 결계가 걷힌 동안 (raidState 가 정한다) */
+  /**
+   * 4층부터의 습격 → 69차: 4~9층(마을이 있는 층)만, 한 시간에 한 번 3분. 결계가 걷히면 괴물 떼(수십 마리)가 세 물결로 마을에 몰려들고
+   * 경비병은 휴전 협약대로 지켜보기만 한다. 결계가 다시 서면 증원 경비병들이 몰려와 남은 괴물을 쓸어 내고 돌아간다.
+   * 습격 괴물에게 피해를 준 사람(열둘까지)은 기여한 만큼 노전과 경험치를 받는다 (괴물이 떨군 것은 따로 — 기여도 나눔)
+   */
   private raid = false;
+  private raidOn = false; // 이번 습격을 내 기기(방장 · 혼자)가 굴리는 중
   private raidT = 0;
+  private raidWaves: number[] = [];
+  private raidDmg = new Map<string, number>();
+  private raidCloseT = -1;
   private updateRaid(dt: number) {
     const h = this.zone.hell;
     if (!h || this.zone.interior) return;
+    const run = this.netRole !== 'guest';
+    // 물결: 결계가 걷힌 뒤 0 · 25 · 50초에 마을 둘레에서
+    if (run && this.raid && this.raidWaves.length) { this.raidWaves[0] -= dt; if (this.raidWaves[0] <= 0) { this.raidWaves.shift(); this.raidWave(); } }
+    if (run && this.raidCloseT >= 0) { this.raidCloseT += dt; this.checkRaidClose(); }
     this.raidT -= dt;
     if (this.raidT > 0) return;
     this.raidT = 1;
@@ -6706,23 +6799,91 @@ export class WorldScene {
     const L = t();
     this.hooks.notice(on ? L.raidStart : L.raidEnd);
     if (on) {
-      // 마을 둘레에서 괴물 떼가 몰려든다 (그 층 괴물 여섯)
-      const def = floorDef(h.floor), r = h.rest;
-      for (let k = 0; k < 6; k++) {
-        const a = (k / 6) * Math.PI * 2 + Math.random() * 0.5, d = r.r + 5 + Math.random() * 3;
+      for (const g of this.walkers) if (g.gdef && !g.reinf) { g.target = null; g.path = []; this.bubble(g, L.raidGuard); }
+      if (!run) return;
+      this.raidOn = true; this.raidDmg.clear(); this.raidCloseT = -1;
+      this.raidWaves = [0, 25, 25];
+      return;
+    }
+    // 결계가 다시 섰다: 증원 경비병 (손님 화면에도 따로 세워 둔다 — 실제로 쓰러뜨리는 것은 방장 기기)
+    this.raidWaves = [];
+    const gk = floorDef(h.floor).guard, r = h.rest;
+    if (gk && GUARDS[gk]) {
+      const n = 6 + Math.min(4, Math.floor(h.floor / 2));
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2, d = r.r + 1;
         const spot = randomWalkTileNear(this.zone, Math.round(r.i + Math.cos(a) * d), Math.round(r.j + Math.sin(a) * d), 3, ['walk', 'lot', 'park', 'soi', 'cross']);
         if (!spot) continue;
-        const m = this.makeMonster(MONSTERS[def.monsters[k % def.monsters.length]], spot[0], spot[1]);
-        m.raider = true;
-        m.home = [r.i, r.j];
-        if (!this.dead && !this.invisible) { m.target = this.player; m.firstBy = m; }
-        this.walkers.push(m);
+        const g = this.makeGuard(GUARDS[gk], k % 2);
+        g.x = spot[0] + 0.5; g.y = spot[1] + 0.5; g.reinf = 0; g.speed *= 1.25; g.sprite.alpha = 0;
+        this.walkers.push(g);
+        if (k === 0) this.bubble(g, L.raidReinf[Math.floor(Math.random() * L.raidReinf.length)]);
       }
-      for (const g of this.walkers) if (g.gdef) { g.target = null; g.path = []; this.bubble(g, L.raidGuard); }
-    } else {
-      // 결계가 다시 서면 마을 안에 남은 습격 괴물은 재가 되어 흩어진다
-      for (const m of this.walkers.slice()) if (m.raider && m.down <= 0 && this.inRest(m.x, m.y)) this.removeWalker(m);
     }
+    if (run) this.raidCloseT = 0;
+  }
+  private raidWave() {
+    const h = this.zone.hell!, def = floorDef(h.floor), r = h.rest;
+    const n = 9 + Math.floor(h.floor / 2);
+    const bodies = this.bodies();
+    for (let k = 0; k < n; k++) {
+      const a = Math.random() * Math.PI * 2, d = r.r + 6 + Math.random() * 5;
+      const spot = randomWalkTileNear(this.zone, Math.round(r.i + Math.cos(a) * d), Math.round(r.j + Math.sin(a) * d), 4, ['walk', 'lot', 'park', 'soi', 'cross']);
+      if (!spot) continue;
+      const m = this.makeMonster(MONSTERS[def.monsters[k % def.monsters.length]], spot[0], spot[1]);
+      m.raider = true;
+      m.home = [r.i, r.j];
+      const b = bodies.filter((x) => !x.isPlayer || !this.invisible)[k % Math.max(1, bodies.length)];
+      if (b && (!b.isPlayer || !this.dead)) { m.target = b; m.firstBy = m; }
+      this.walkers.push(m);
+    }
+  }
+  /** 증원 경비병이 남은 습격 괴물을 다 잡았으면(또는 90초) — 기여한 사람에게 보상, 경비병은 돌아간다 */
+  private checkRaidClose() {
+    const left = this.walkers.some((m) => m.raider && m.down <= 0);
+    if (left && this.raidCloseT < 90) return;
+    this.raidCloseT = -1;
+    this.raidOn = false;
+    for (const m of this.walkers.slice()) if (m.raider && m.down <= 0) this.removeWalker(m); // 90초가 지나도 남은 것은 재가 되어 흩어진다
+    const f = this.zone.hell?.floor ?? 4;
+    let total = 0; for (const v of this.raidDmg.values()) total += v;
+    if (total <= 0) return;
+    const pool = f * 600; // 4층 2,400닢 · 9층 5,400닢 (떨군 노전은 따로)
+    const list = [...this.raidDmg.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12);
+    for (const [id, d] of list) {
+      const share = d / total, cash = Math.max(50, Math.round(pool * share));
+      if (id === this.meId()) this.raidReward(cash, f * 4, share);
+      else if (this.netRole === 'host') this.mobOut?.event?.({ e: 'lr', to: id, c: cash, m: f * 4, s: share });
+    }
+    this.raidDmg.clear();
+  }
+  private raidReward(cash: number, mult: number, share: number) {
+    if (this.dead) return;
+    this.hooks.notes(cash);
+    this.hooks.deed('hellMonster', { floor: mult, ...(share < 0.995 ? { share } : {}) });
+    this.hooks.notice(t().raidReward.replace('{n}', String(cash)).replace('{p}', String(Math.max(1, Math.round(share * 100)))));
+  }
+  /** 증원 경비병: 습격 괴물(손님 화면에선 표시된 거울)을 찾아 잡고, 없으면 마을 밖으로 걸어가며 사라진다 */
+  private thinkReinf(w: Walker, moving: boolean, dt: number) {
+    w.reinf = (w.reinf ?? 0) + dt;
+    if (w.reinf < 1) { w.sprite.alpha = Math.min(1, w.reinf); }
+    if (w.target && (w.target.down > 0 || !this.walkers.includes(w.target))) w.target = null;
+    if (!w.target && Math.random() < dt * 6) {
+      let best: Walker | null = null, bd = 34;
+      for (const m of this.walkers) {
+        if (!m.mdef || m.fb || m.mdef.boss || m.down > 0 || !(m.raider || m.rd)) continue;
+        const d = Math.hypot(m.x - w.x, m.y - w.y);
+        if (d < bd) { bd = d; best = m; }
+      }
+      if (best) { w.target = best; w.repathT = 0; w.leaveT = undefined; }
+    }
+    if (w.target) return;
+    if (w.reinf < 6 && !moving) { w.wait -= dt; return; }
+    // 할 일이 끝났다: 마을 밖으로 몇 걸음 걸어가며 흐려진다
+    w.leaveT = (w.leaveT ?? 0) + dt;
+    if (!moving && w.leaveT < 0.2) { const r = this.zone.hell!.rest, a = Math.atan2(w.y - r.j, w.x - r.i), sp = randomWalkTileNear(this.zone, Math.round(w.x + Math.cos(a) * 8), Math.round(w.y + Math.sin(a) * 8), 3, ['walk', 'lot', 'park', 'soi', 'cross']); if (sp) { const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), sp[0], sp[1]); if (path) w.path = path; } }
+    w.sprite.alpha = Math.max(0, 1 - Math.max(0, w.leaveT - 2) / 2);
+    if (w.leaveT > 4) this.removeWalker(w);
   }
 
   /**
@@ -7234,7 +7395,7 @@ export class WorldScene {
     return JSON.stringify([w.kind, w.look, w.weapon, w.armor, w.size ?? 1, w.maxHp, w.mdef?.key ?? '', w.fb ?? '', w.gang ?? '', w.weak ?? '', w.tour ?? '', w.monster ? 1 : 0, w.civ ?? '']);
   }
   private descOf(w: Walker) {
-    return { i: w.nid, k: w.kind, l: w.look, w: w.weapon, ar: w.armor, s: w.size ?? 1, hp: w.maxHp, m: w.mdef?.key, fb: w.fb, g: w.gang, wk: w.weak, t: w.tour, c: w.civ, mo: w.monster ? 1 : 0, x: Math.round(w.x * 100), y: Math.round(w.y * 100), sp: w.speed };
+    return { i: w.nid, k: w.kind, l: w.look, w: w.weapon, ar: w.armor, s: w.size ?? 1, hp: w.maxHp, m: w.mdef?.key, fb: w.fb, g: w.gang, wk: w.weak, t: w.tour, c: w.civ, mo: w.monster ? 1 : 0, x: Math.round(w.x * 100), y: Math.round(w.y * 100), sp: w.speed, ...(w.raider ? { rd: 1 } : {}) };
   }
   /** 방장: 0.2초마다 손님 둘레 40칸 안의 몹을 나눠 준다 (새로 나왔거나 생김새가 바뀐 것은 생김새도) */
   private hostTick(dt: number) {
@@ -7290,7 +7451,7 @@ export class WorldScene {
   mobDesc(host: string, l: unknown[]) {
     if (this.netRole !== 'guest' || host !== this.netHost) return;
     for (const raw of l) {
-      const d = raw as { i: number; k: string; l: Look; w: string | null; ar: string[]; s: number; hp: number; m?: string; fb?: string; g?: Walker['gang']; wk?: Walker['weak']; t?: Walker['tour']; c?: Civ; mo?: number; x: number; y: number; sp?: number };
+      const d = raw as { i: number; k: string; l: Look; w: string | null; ar: string[]; s: number; hp: number; m?: string; fb?: string; g?: Walker['gang']; wk?: Walker['weak']; t?: Walker['tour']; c?: Civ; mo?: number; x: number; y: number; sp?: number; rd?: number };
       if (!d || typeof d.i !== 'number' || !d.l || typeof d.x !== 'number') continue;
       const x = d.x / 100, y = d.y / 100;
       const old = this.mirrors.get(d.i);
@@ -7309,6 +7470,7 @@ export class WorldScene {
       w.gang = d.g; w.weak = d.wk; w.tour = d.t; w.civ = d.c && d.c in CIV ? d.c : undefined; w.fb = d.fb; w.size = d.s; w.maxHp = w.hp = d.hp; w.monster = !!d.mo;
       if (d.sp) w.speed = d.sp;
       w.nid = d.i;
+      w.rd = !!d.rd;
       w.mirror = { tx: x, ty: y, d: w.dir, seen: this.time, an: -1, mv: false };
       this.walkers.push(w);
       this.mirrors.set(d.i, w);
@@ -7359,6 +7521,130 @@ export class WorldScene {
     if (w.mdef?.boss && this.zone.hell) this.bossBackT = BOSS_BACK_S; // 49차: 층주는 얼마 뒤 엘리베이터를 타고 다시 온다
     if (w.mdef?.boss && this.zone.hell && !this.bossDown) { const r = this.walkers.find((x) => x.kind === 'remote' && x.rid === by); this.bossDown = true; this.drawFeatures(); this.bossFallFx(w); this.hooks.bossDown(this.zone.hell.floor, r?.rinfo?.nick || r?.rinfo?.name || ''); }
     if (w.fb) this.float(w, t().fbDown, '#ffd45a');
+  }
+
+
+  // ───────────────────────── 69차: 기여도 나눔 · 나눔 더미 (3초 먼저 주울 권리) ─────────────────────────
+  // 괴물 · 필드 보스가 받은 피해를 사람마다(아이디) · 그 밖(경비병 · 싸우는 영혼 · 탈루스 = 'npc')으로 적어 두었다가,
+  // 쓰러지면 방장(혼자면 내 기기)이 나눈다. 기여한 사람 열둘까지 — 돈은 저마다의 몫만큼 한 무더기씩(NPC 몫은 아무도 받지 않는다),
+  // 물건은 비싼 것부터 기여 1위 · 2위 · 3위 … 저마다 3초 동안은 주인만 주울 수 있고, 그 뒤엔 누구나.
+  // 같은 구역 사람들 화면에 똑같이 떨어진다 (방장 → 'lp'), 줍기는 방장이 먼저 온 사람에게 준다 (손님 → 'lq' → 방장 → 'lt')
+  meId() { return this.myNetId || 'me'; }
+  private contribKey(from: Walker): string {
+    if (from.isPlayer || from.kind === 'marionette' || from.noeulAlly) return this.meId(); // 내 인형 · 길들인 짐승 · 노을은 내 몫
+    if (from.kind === 'remote' && from.rid) return from.rid;
+    return 'npc';
+  }
+  private noteDmg(to: Walker, who: string, amt: number) {
+    if (amt <= 0 || to.mirror) return;
+    const m = (to.dmgBy ??= new Map());
+    m.set(who, (m.get(who) ?? 0) + amt);
+    if (to.raider && who !== 'npc' && this.raidOn) this.raidDmg.set(who, (this.raidDmg.get(who) ?? 0) + amt);
+  }
+  /** 기여한 사람들 (많이 준 순서 · 열둘까지) — f = 전체 피해(경비병 몫 포함) 가운데 그 사람의 몫 */
+  private sharesOf(w: Walker, by: Walker): { id: string; f: number }[] {
+    const m = w.dmgBy;
+    let total = 0;
+    if (m) for (const v of m.values()) total += v;
+    if (!m || total <= 0) { const k = this.contribKey(by); return k === 'npc' ? [] : [{ id: k, f: 1 }]; }
+    return [...m.entries()].filter(([k]) => k !== 'npc').sort((a, b) => b[1] - a[1]).slice(0, 12).map(([id, d]) => ({ id, f: d / total }));
+  }
+  /** 경험치 · 카르마: 내 몫이면 바로, 손님 몫이면 그 사람 기기로 */
+  private grantXp(s2: { id: string; f: number }, key: DeedKey, mult: number, fb?: string) {
+    const share = s2.f < 0.995 ? Math.max(0.01, s2.f) : undefined;
+    if (s2.id === this.meId()) {
+      if (this.dead) return;
+      if (key === 'hellMonster') this.hooks.deed('hellMonster', { floor: mult, ...(share !== undefined ? { share } : {}) });
+      else this.hooks.deed(key);
+      if (fb) this.hooks.fbossDown(fb, true);
+      return;
+    }
+    if (this.netRole === 'host') this.mobOut?.event?.({ e: 'lx', to: s2.id, k: key, m: mult, s: s2.f, fb: fb ?? '' });
+  }
+  private pileSeq = Math.floor(Math.random() * 1e6) * 1000;
+  /** 나눔: 돈은 기여한 사람마다 한 무더기 (몹 둘레에 둥글게) · 물건은 비싼 순서로 기여 순위대로 */
+  private dealLoot(w: Walker, sh: { id: string; f: number }[], cash: number, notes: boolean, items: string[], life: number) {
+    const piles: PileSpec[] = [];
+    sh.forEach((s2, k) => {
+      const c = Math.round(cash * s2.f);
+      if (c <= 0) return;
+      const a = (k / Math.max(1, sh.length)) * Math.PI * 2 + 0.5, r = sh.length > 1 ? 0.5 + (k % 3) * 0.18 : 0;
+      piles.push({ id: ++this.pileSeq, x: w.x + Math.cos(a) * r, y: w.y + Math.sin(a) * r * 0.8, o: s2.id, c, n: notes ? 1 : 0 });
+    });
+    const price = (k: string) => ITEMS.find((q) => q.key === k)?.price ?? 0;
+    items.sort((a, b) => price(b) - price(a)).forEach((key, k) => piles.push({ id: ++this.pileSeq, x: w.x + (k % 3) * 0.55 - 0.5, y: w.y + 0.45 + Math.floor(k / 3) * 0.45, o: sh[k % sh.length].id, i: key }));
+    if (!piles.length) return;
+    this.placePiles(piles, life);
+    if (this.netRole === 'host') this.mobOut?.event?.({ e: 'lp', life, l: piles.map((q) => ({ ...q, x: Math.round(q.x * 100), y: Math.round(q.y * 100) })) });
+  }
+  private ownerName(id: string) { const r = this.walkers.find((x) => x.rid === id); return r?.rinfo?.nick || r?.rinfo?.name || ''; }
+  private placePiles(list: PileSpec[], life: number) {
+    const me = this.meId();
+    for (const q of list) {
+      let obj: { sprite: Container; pid?: number; owner?: string; until?: number; tag?: Text } | undefined;
+      if (q.c) { this.dropCoin(q.x, q.y, q.c, false, !!q.n); obj = this.coins[this.coins.length - 1]; }
+      else if (q.i) { const n0 = this.loots.length; this.dropLoot(q.x, q.y, q.i, life); obj = this.loots[n0]; }
+      if (!obj) continue;
+      obj.pid = q.id; obj.owner = q.o; obj.until = this.time + 3;
+      if (q.o !== me) {
+        obj.sprite.alpha = 0.55; // 남의 몫: 3초 동안 흐리게 · 주인 이름
+        const nm = this.ownerName(q.o);
+        if (nm) { const tx = new Text({ text: nm, style: { fontFamily: 'system-ui, sans-serif', fontSize: 9, fontWeight: '700', fill: '#e8dcc0', stroke: { color: '#14100c', width: 3 } } }); tx.anchor.set(0.5, 1); tx.position.set(obj.sprite.x, obj.sprite.y - 10); tx.zIndex = 1e6 - 5; this.objects.addChild(tx); obj.tag = tx; }
+      }
+    }
+  }
+  /** 우선권이 끝난 더미는 이름표를 걷고 또렷하게 */
+  private freePile(o: { sprite: Container; until?: number; tag?: Text }) {
+    if (o.until === undefined || this.time < o.until) return;
+    o.until = undefined;
+    o.sprite.alpha = 1;
+    o.tag?.destroy(); o.tag = undefined;
+  }
+  private lootTake(pid: number) {
+    if (this.netRole === 'guest') { this.mobOut?.lootTake?.(pid); return; }
+    this.lootResolve(pid, this.meId());
+  }
+  /** 방장: 손님이 줍겠다고 했다 — 아직 있고, 주인이거나 3초가 지났으면 그 사람 것 */
+  lootReq(from: string, pid: number) {
+    if (this.netRole !== 'host') return;
+    const o = this.coins.find((x) => x.pid === pid) ?? this.loots.find((x) => x.pid === pid);
+    if (!o) return;
+    if (o.owner !== from && o.until !== undefined && this.time < o.until) return;
+    this.lootResolve(pid, from);
+  }
+  private lootResolve(pid: number, by: string) {
+    if (this.netRole === 'host') this.mobOut?.event?.({ e: 'lt', id: pid, by });
+    this.lootTaken(pid, by);
+  }
+  private lootTaken(pid: number, by: string) {
+    const me = this.meId();
+    const k = this.coins.findIndex((x) => x.pid === pid);
+    if (k >= 0) {
+      const c = this.coins[k];
+      if (by === me) this.creditCash(c.amount, !!c.notes, false);
+      c.tag?.destroy(); c.sprite.destroy(); this.coins.splice(k, 1);
+      return;
+    }
+    const j = this.loots.findIndex((x) => x.pid === pid);
+    if (j >= 0) {
+      const l = this.loots[j];
+      if (by === me) this.creditLoot(l.key, l.n ?? 1, true);
+      l.tag?.destroy(); l.sprite.destroy({ children: true }); this.loots.splice(j, 1);
+    }
+  }
+  /** 주운 돈: 파티면 main.ts 가 똑같이 나눈다 */
+  private creditCash(amount: number, notes: boolean, fromVictim: boolean) {
+    const p = this.player;
+    if (this.hooks.pickCash) this.hooks.pickCash(amount, notes);
+    else if (notes) this.hooks.notes(amount); else this.hooks.money(amount);
+    this.float(p, notes ? t().notesGain.replace('{n}', String(amount)) : `+${moneyText(amount)}`, notes ? '#f2a07a' : '#f2d27a');
+    if (fromVictim) this.hooks.deed('rob');
+  }
+  /** 주운 물건: 파티면 main.ts 가 주사위로 임자를 정한다 */
+  private creditLoot(key: string, n: number, kill: boolean) {
+    const it = ITEMS.find((q) => q.key === key);
+    if (kill && this.hooks.pickLoot) this.hooks.pickLoot(key, n); else this.hooks.loot(key, n);
+    if (it) this.float(this.player, `+ ${it.name[lang()]}${n > 1 ? ` ×${n}` : ''}`, '#ffd27a');
   }
 
   upsertRemote(id: string, info: RemoteInfo | null, pos: NetPos | null) {
@@ -7459,6 +7745,9 @@ export class WorldScene {
     if (cash > 0 && v) this.dropCoin(v.x, v.y, cash, !wasCriminal && this.struckFirst.has(victimId));
   }
   myNetId = '';
+  /** 69차: 그 사람이 지금 이 구역에 보이는가 · 화면 속 이름 (파티 나눔 · 거래) */
+  hasRemote(id: string) { return this.walkers.some((w) => w.rid === id && w.kind === 'remote' && !w.lingerT); }
+  remoteName(id: string) { return this.ownerName(id); }
   private lastHitBy: string | null = null;
   removeRemote(id: string) {
     const k = this.walkers.findIndex((w) => w.rid === id);
@@ -8234,6 +8523,8 @@ export class WorldScene {
   flyTo(i: number, j: number) { const at = this.nearestWalkable(i, j + 1) ?? [i, j]; this.cancelActs(); this.player.path = []; this.player.x = at[0] + 0.5; this.player.y = at[1] + 0.5; this.clearGuide(false); }
   /** 53차: 건물이 아닌 곳(쓰레기장 · 동물원 정문 · 광장)에 길 표시 */
   guideAt(label: string, i: number, j: number) { this.markGuide(label, [i + 0.5, j + 0.5], 70, [i, j]); }
+  /** 69차: 건물 하나로 길 안내 (이름 · 문 앞) */
+  guideToBuilding(k: number) { const b = this.zone.buildings[k]; if (b) this.markGuide(this.nameOf(b), [b.i0 + b.w / 2, b.j0 + b.d / 2], b.h + 18, this.frontOf(b)); }
   /** 21차: 황색날개가 알려 준 구름 계단 (루엔에게 가는 길). 계단이 없는 구역이면 false */
   guideStair(): boolean {
     const st = this.heavenStair;
@@ -9350,6 +9641,7 @@ export class WorldScene {
       if (to.isPlayer) dmg = Math.min(dmg, Math.max(0, to.hp - 1)); // 경비병은 죽이지 않는다: 체력 1까지 제압
     }
     if (from.isPlayer && to.mdef) to.pdmg = (to.pdmg ?? 0) + Math.min(dmg, Math.max(0, to.hp));
+    if (to.mdef || to.fb) this.noteDmg(to, this.contribKey(from), Math.min(dmg, Math.max(0, to.hp))); // 69차 기여도
     if (to.asleep) { to.asleep = false; to.act = null; this.bubble(to, t().gurmaNoFood); }
     to.hp -= dmg;
     to.hurtT = 0.18;
@@ -9529,34 +9821,25 @@ export class WorldScene {
       if (w.deathStyle === 'split' && this.zone.hell) this.splitDeath(w, by); // 45차 → 46차 후속: 지옥 괴물은 가끔(넷에 하나쯤) 피를 뿜으며 두 동강 난다
       const f = this.zone.hell?.floor ?? 1;
       const mult = f * (w.mdef.boss ? 6 : w.elite ? 2 : 1); // 44차: 사나운 괴물은 두 배
-      let share = 1;
       w.down = 5;
-      if (by.isPlayer || by.kind === 'marionette') this.hooks.deed('hellMonster', { floor: mult }); // 43차: 마리오네트가 잡은 것은 줄을 당긴 내 몫
-      else if (by.gdef || by.kind === 'talus' || by.kind === 'fighter') {
-        // 내가 싸우던 괴물을 경비병(또는 탈루스)이 마무리: 내가 준 피해만큼(25~80%) 영격과 노전을 나눠 받는다
-        const pd = w.pdmg ?? 0;
-        share = pd > 0 ? Math.max(0.25, Math.min(0.8, pd / w.maxHp)) : 0;
-        if (share > 0 && !this.dead) this.hooks.deed('hellMonster', { floor: mult, share });
-        // 경비병이 잡은 만큼 곧바로 다시 채운다 (몸이 빨리 사라지고 바깥 들판에 새 괴물)
-        if (!w.mdef.boss) w.down = 1.2;
-        this.guardKills++;
-      }
+      if (by.gdef || by.kind === 'talus' || by.kind === 'fighter') { if (!w.mdef.boss) w.down = 1.2; this.guardKills++; } // 경비병이 잡은 만큼 곧바로 다시 채운다
       if (w.mdef.boss) { this.bossDown = true; this.bossBackT = BOSS_BACK_S; this.drawFeatures(); this.bossFallFx(w); this.hooks.bossDown(f, by.isPlayer || by.kind === 'marionette' ? 'me' : by.kind === 'remote' ? by.rinfo?.nick || by.rinfo?.name || '' : ''); }
-      // 드물게 노전 말고 물건도 떨어진다 (층주는 둘)
-      if (remoteKill) return; // 41차: 손님이 잡은 괴물의 노전·물건은 손님 기기에 떨어진다
+      if (w.leader) { this.hooks.notice(t().packLeaderDown.replace('{n}', w.mdef.name[lang()])); for (const o of this.walkers) if (o.packLead === w) { o.packLead = undefined; if (o.down <= 0 && !o.target) o.speed *= 1.15; } }
+      // 69차 기여도 나눔: 거울(손님 화면)이면 방장이 정해서 보낸다. 방장 · 혼자면 여기서 — 경험치 · 노전은 저마다 준 피해만큼
+      //   (경비병 · 싸우는 영혼 몫은 아무에게도 가지 않는다), 물건은 비싼 것부터 기여 1위 · 2위 · 3위 …, 저마다 3초 동안 먼저 주울 권리
+      if (w.mirror) return;
+      const sh = this.sharesOf(w, by);
+      if (!sh.length) return;
+      for (const s2 of sh) this.grantXp(s2, 'hellMonster', mult);
       const dc = dropCfg(f); // 50차: 관리자가 층마다 고친 드랍
-      if (share > 0 || by.isPlayer || by.kind === 'marionette') for (let n = w.mdef.boss ? 2 : Math.random() < (w.elite ? dc.elite : dc.item) ? 1 : 0; n > 0; n--) this.dropLoot(w.x + (n - 1) * 0.6, w.y + 0.3, rollLoot(f, Math.random, dc.items));
-      // 30차 템브라 파편: 지옥 어디서나 아주 드물게 (보통 2.5% · 층주 40%)
-      if ((share > 0 || by.isPlayer) && Math.random() < (w.mdef.boss ? dc.shardBoss : dc.shard)) this.dropLoot(w.x - 0.4, w.y + 0.5, 'tshard', 300); // 50차: 더 드물게 (기본 1.2% · 층주 25%)
-      // 22차: 지옥 괴물의 노전도 폭을 넓혀 무작위로 (최소는 그대로, 최대는 약 1.8배)
-      const nr = dc.cash[w.mdef.key] ?? [w.mdef.notes[0], Math.round(w.mdef.notes[1] * 1.8)]; // 50차: 괴물마다 고친 노전 폭
-      if (share > 0) this.dropCoin(w.x, w.y, Math.max(1, Math.round(rand(nr[0], Math.max(nr[0], nr[1])) * (w.mdef.boss ? 1 : f) * share * (w.elite ? 2.2 : 1) * (w.leader ? 4 : 1) * dc.cashMul)), false, true);
-      if (w.leader && (share > 0 || by.isPlayer)) { // 54차 무리 우두머리의 작은 보물: 물건 둘 · 가끔 템브라 파편
-        for (let n = 0; n < 2; n++) this.dropLoot(w.x + n * 0.6 - 0.3, w.y + 0.5, rollLoot(f, Math.random, dc.items));
-        if (Math.random() < 0.25) this.dropLoot(w.x + 0.2, w.y - 0.4, 'tshard');
-        this.hooks.notice(t().packLeaderDown.replace('{n}', w.mdef.name[lang()]));
-        for (const o of this.walkers) if (o.packLead === w) { o.packLead = undefined; if (o.down <= 0 && !o.target) o.speed *= 1.15; }
-      }
+      const items: string[] = [];
+      for (let n = w.mdef.boss ? 2 : Math.random() < (w.elite ? dc.elite : dc.item) ? 1 : 0; n > 0; n--) items.push(rollLoot(f, Math.random, dc.items));
+      if (Math.random() < (w.mdef.boss ? dc.shardBoss : dc.shard)) items.push('tshard'); // 30차 템브라 파편 (50차: 기본 1.2% · 층주 25%)
+      if (w.leader) { for (let n = 0; n < 2; n++) items.push(rollLoot(f, Math.random, dc.items)); if (Math.random() < 0.25) items.push('tshard'); } // 54차 무리 우두머리의 작은 보물
+      // 22차: 지옥 괴물의 노전도 폭을 넓혀 무작위로 (최소는 그대로, 최대는 약 1.8배) · 50차: 괴물마다 고친 노전 폭
+      const nr = dc.cash[w.mdef.key] ?? [w.mdef.notes[0], Math.round(w.mdef.notes[1] * 1.8)];
+      const cash = Math.max(1, Math.round(rand(nr[0], Math.max(nr[0], nr[1])) * (w.mdef.boss ? 1 : f) * (w.elite ? 2.2 : 1) * (w.leader ? 4 : 1) * dc.cashMul));
+      this.dealLoot(w, sh, cash, true, items, w.mdef.boss ? 300 : 180);
       return;
     }
     if (w.weak === 'shade') { w.down = 2.5; return; } // 그림자는 흩어질 뿐 남기는 게 없다
@@ -10778,6 +11061,7 @@ export class WorldScene {
             if (w.kind === 'dog') { this.removeWalker(w); if (!this.walkers.some((x) => x.kind === 'dog' && x.down <= 0)) this.dogT = 120 + Math.random() * 120; continue; }
             if (w.reviveUp) { w.reviveUp = false; w.hp = Math.round(w.maxHp * 0.55); w.act = null; w.riseT = 0.4; w.sprite.rotation = 0; w.target = this.dead ? null : this.player; w.repathT = 0; continue; } // 실에 끌려 일어선다
             if (w.mdef) { if (w.mdef.boss || w.raider || w.invader || w.kid || !this.zone.hell) this.removeWalker(w); else this.spawnMonster(w); continue; }
+            if (w.gdef && w.reinf !== undefined) { this.removeWalker(w); continue; } // 69차: 증원 경비병은 쓰러지면 돌아오지 않는다
             if (w.gdef) { const g = this.makeGuard(w.gdef, w.post ?? 0); this.removeWalker(w); this.walkers.push(g); continue; }
             if (w.kind === 'fighter') { this.reviveFighter(w); continue; }
             if (w.noeulAlly) { w.hp = Math.round(w.maxHp * 0.4); w.act = null; w.riseT = 0.5; w.sprite.rotation = 0; const ul = t().crusadeNoeulUp; this.bubble(w, ul[Math.floor(Math.random() * ul.length)]); continue; } // 45차
@@ -10828,7 +11112,7 @@ export class WorldScene {
       } else if (w.sprite.rotation && w.down <= 0 && !(w.isPlayer && this.load.crawl && !w.act && !this.dead)) w.sprite.rotation = 0;
       const hov = w.drift ? 14 + Math.sin(this.time * 2.1 + w.home[0]) * 3 : 0; // 55차: 땅에서 한 뼘 떠서 둥둥
       if (w.hshadow) { w.hshadow.position.set(sx, sy); w.hshadow.zIndex = w.x + w.y - 0.2; w.hshadow.alpha = w.sprite.alpha * (0.85 - Math.sin(this.time * 2.1 + w.home[0]) * 0.1); w.hshadow.scale.set(1 - Math.sin(this.time * 2.1 + w.home[0]) * 0.06); }
-      w.sprite.position.set(sx + sway + lx, sy + ly - fy - hov - (w.kind === 'goatking' ? GK_LIFT : 0) + (w.isPlayer ? this.wadeSink : 0)); // 32차: 염소대왕은 흑요석 단 위 · 50차: 물에 들어가면 잠긴다
+      w.sprite.position.set(sx + sway + lx, sy + ly - fy - hov - (w.kind === 'goatking' ? GK_LIFT : 0) + (w.isPlayer ? this.wadeSink : 0) + this.stairDrop(w.x, w.y)); // 69차: 구덩이 계단을 내려가면 몸도 내려간다 // 32차: 염소대왕은 흑요석 단 위 · 50차: 물에 들어가면 잠긴다
       // 45차: 기술 있는 층주(1층 아쉬갈)는 불길을 두른다 — 성을 내면 더 크고 붉게, 둘레로 불티가 오른다
       if (w.mdef?.boss && BOSS_SK[w.mdef.key] && this.zone.hell) {
         if (!w.bossGlow) { const g = new Sprite(this.glowTex()); g.anchor.set(0.5); g.blendMode = 'add'; g.eventMode = 'none'; this.objects.addChild(g); w.bossGlow = g; }
@@ -10972,17 +11256,19 @@ export class WorldScene {
       const c = this.coins[k];
       c.life -= dt;
       const close = !this.dead && !c.claimed && Math.hypot(c.x - p.x, c.y - p.y) < 0.8;
+      if (c.pid !== undefined) { // 69차 나눔 더미: 주인이면 바로, 남의 것이면 3초 뒤 — 방장이 먼저 온 사람에게 준다
+        this.freePile(c);
+        if (close && !c.taking && (c.owner === this.meId() || c.until === undefined)) { c.taking = true; c.takeT = this.time; this.lootTake(c.pid); }
+        else if (c.taking && this.time - (c.takeT ?? 0) > 1.5) c.taking = false;
+        if (c.life <= 0) { c.tag?.destroy(); c.sprite.destroy(); this.coins.splice(k, 1); }
+        continue;
+      }
       if (close && c.sid) { // 54차: 나눈 노전
         if (!c.taking) { c.taking = true; void this.hooks.dropTake?.(c.sid).then((r) => { const k2 = this.coins.indexOf(c); if (r?.ok) { this.hooks.notes(c.amount); this.float(this.player, t().notesGain.replace('{n}', String(c.amount)), '#f2a07a'); } else this.float(this.player, t().dropTaken, '#c8c0b0'); if (k2 >= 0) { c.sprite.destroy(); this.coins.splice(k2, 1); } }); }
         continue;
       }
       if (close || c.life <= 0) {
-        if (close && c.notes) { this.hooks.notes(c.amount); this.float(p, t().notesGain.replace('{n}', String(c.amount)), '#f2a07a'); }
-        else if (close) {
-          this.hooks.money(c.amount);
-          this.float(p, `+${moneyText(c.amount)}`, '#f2d27a'); // 32차: 서울이면 원화
-          if (c.fromVictim) this.hooks.deed('rob');
-        }
+        if (close) this.creditCash(c.amount, !!c.notes, c.fromVictim); // 32차: 서울이면 원화 · 69차: 파티면 나눈다
         c.sprite.destroy();
         this.coins.splice(k, 1);
       }
@@ -11126,7 +11412,7 @@ export class WorldScene {
     if (this.crusade) this.updateCrusade(dt); // 61차 후속: 정벌의 규칙
     this.streamT -= dt;
     if (this.streamT <= 0 || this.streamMore) { this.streamT = 0.12; this.stream(false); } // 22차: 남은 일이 있으면 다음 프레임에 조금 더
-    if (this.netRole !== 'guest') this.updateRaid(dt);
+    this.updateRaid(dt); // 69차: 손님도 알림 · 증원 경비병은 보인다 (괴물을 부르고 보상을 정하는 것은 방장)
     this.updateGoatFx(dt); // 33차
     this.updateChimney(dt); // 34차
     this.updateFires(dt); // 46차
@@ -11179,6 +11465,7 @@ export class WorldScene {
     if (w.fb && this.thinkFieldBoss(w, moving, dt)) return;
     if (!w.bubble && !w.target && w.down <= 0) this.mutter(w, dt); // 50차: 혼잣말
     if (w.kind === 'oremet') { this.thinkOremet(w, dt); return; } // 55차
+    if (w.kind === 'guard' && w.reinf !== undefined) { this.thinkReinf(w, moving, dt); return; } // 69차 증원 경비병
     if (w.kind === 'guard') { this.thinkGuard(w, moving, dt); return; }
     if (w.kind === 'talus') { this.thinkTalus(w, dt); return; }
     if (w.kind === 'maskgirl') { this.thinkMaskGirl(w, moving, dt); return; }

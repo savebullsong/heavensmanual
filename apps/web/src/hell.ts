@@ -324,15 +324,16 @@ export const TOLL: Record<number, number> = { 1: 10000, 2: 20000, 3: 30000, 4: 4
 export const ATONE_GOAL: Record<number, number> = { 1: 11000, 2: 21000, 3: 31000, 4: 41000, 5: 51000, 6: 61000, 7: 71000, 8: 81000, 9: 91000, 10: 101000, 11: 111000, 12: 121000, 13: 131000, 14: 141000 };
 /**
  * 4층부터: 마을의 결계(보호)가 주기적으로 걷힌다. 그동안 괴물이 마을로 몰려들고, 경비병은 휴전 협약대로 움직이지 않는다.
- * 모두에게 같은 시각에 일어나도록 실제 시계로 정한다 (층마다 어긋나게). 매 15분 중 2분.
+ * 모두에게 같은 시각에 일어나도록 실제 시계로 정한다 (층마다 어긋나게).
+ * 69차: 마을이 있는 층(4~9층)만 · 한 시간에 한 번 3분 (10~13층은 마을이 없으니 결계도 없다)
  */
-export const RAID = { from: 4, every: 15 * 60, length: 2 * 60 };
+export const RAID = { from: 4, to: 9, every: 60 * 60, length: 3 * 60 };
 /** 시험용: true/false 로 강제 (null = 시계대로) */
 export let raidForce: boolean | null = null;
 export const setRaidForce = (v: boolean | null) => { raidForce = v; };
 export function raidState(floor: number, nowMs = Date.now()): { on: boolean; left: number } {
   if (raidForce !== null) return { on: raidForce, left: raidForce ? RAID.length : RAID.every };
-  if (floor < RAID.from) return { on: false, left: Infinity };
+  if (floor < RAID.from || floor > RAID.to) return { on: false, left: Infinity };
   const t = (Math.floor(nowMs / 1000) + floor * 211) % RAID.every;
   const start = RAID.every - RAID.length;
   return t >= start ? { on: true, left: RAID.every - t } : { on: false, left: start - t };
@@ -758,7 +759,7 @@ export function hellZone(floor: number): Zone {
   // 60차 3단계 12층 악마 신전: 신전(북쪽) · 앞에 지옥의 주인 석상 · 남쪽으로 사도 석상 열둘이 늘어선 길
   if (TPL) {
     for (let j = TPL.j - 1; j <= TPL.j + 17; j++) for (let i = TPL.i - 5; i <= TPL.i + 5; i++) set(i, j, Math.abs(i - TPL.i) <= 1 ? 'walk' : 'lot');
-    buildings.push({ i0: TPL.i - 4, j0: TPL.j - 8, w: 9, d: 7, h: 190, cat: 'generic', color: '#1a1014', hk: 'demontemple' });
+    buildings.push({ i0: TPL.i - 4, j0: TPL.j - 8, w: 9, d: 7, h: 190, cat: 'dtemple', color: '#1a1014', hk: 'demontemple' }); // 69차: 붉은 문으로 들어간다
     buildings.push({ i0: TPL.i - 1, j0: TPL.j + 1, w: 3, d: 3, h: 240, cat: 'generic', color: '#1a1014', hk: 'lordstatue' });
     for (let k = 0; k < 12; k++) { const side = k % 2 ? 1 : -1, row = Math.floor(k / 2); buildings.push({ i0: TPL.i + side * 3 - (side < 0 ? 0 : 0), j0: TPL.j + 6 + row * 2, w: 1, d: 1, h: 96, cat: 'generic', color: '#1a1014', hk: 'apostle', n: k }); }
   }
@@ -1156,22 +1157,36 @@ export function hellZone(floor: number): Zone {
       }
     }
   }
-  // 60차 칠흑 구역 (8층부터): 들판 군데군데 빛이 하나도 없는 곳 — 반딧불이 등롱이 있어야 발밑이 보인다
+  // 69차 아래층 계단: 남쪽 끝 돌계단이 땅을 파고 내려가 큰 구덩이를 이룬다 — 계단(가운데 세 칸)만 걸을 수 있고 둘레(양옆 네 칸)는 구덩이.
+  //   뒤늦게 깔린 길 · 소품이 덮지 않게 마지막에 다시 새긴다 (그림은 world.drawStairsDown)
+  for (let j = D.j - 1; j < H; j++) for (let di = -5; di <= 5; di++) {
+    const ii = D.i + di;
+    if (Math.abs(di) <= 1) set(ii, j, 'walk');
+    else if (j > D.j && Math.abs(di) <= 4) set(ii, j, 'block');
+    else if (j <= D.j && Math.abs(di) <= 2) set(ii, j, 'walk');
+  }
+  for (let n = props.length - 1; n >= 0; n--) { const q = props[n]; if (q.j > D.j - 1 && Math.abs(q.i - D.i) <= 5) props.splice(n, 1); }
+  for (let n = buildings.length - 1; n >= 0; n--) { const q = buildings[n]; if (q.j0 + q.d > D.j && q.i0 <= D.i + 5 && q.i0 + q.w >= D.i - 5 && q.j0 < H) buildings.splice(n, 1); }
+  // 60차 칠흑 구역 → 69차: 7층부터, 들판 군데군데 작은 얼룩이 아니라 한 층에 한 구역을 넓게 — 반딧불이 등롱이 있어야 발밑이 보인다.
+  //   마을 · 층계 대기소 · 층주 · 계단 · 이름난 곳에서 가장 먼 쪽을 중심으로, 지도 너비의 약 4분의 1 반지름 (가장자리는 울퉁불퉁)
   let dark: Uint8Array | undefined;
-  if (floor >= 8) {
+  if (floor >= 7) {
     dark = new Uint8Array(W * H);
-    const far = (i: number, j: number) => Math.hypot(i - C.i, j - C.j) > VR + 12 && (villages ?? []).every((v) => Math.hypot(i - v.i, j - v.j) > v.r + 8) && (safes ?? []).every((q) => Math.hypot(i - q.i, j - q.j) > q.r + 6) && [SU, SD, U, D, B, ...(KN ? [KN] : []), ...(TP ? [TP] : []), ...(TPL ? [TPL] : []), ...(SC ? [SC] : []), ...(DB ? [DB] : [])].every((q) => Math.hypot(i - q.i, j - q.j) > (q === TPL ? 14 : 9)); // 60차 3단계: 신전 · 심연 끝 · 용뼈는 어둠에 묻지 않는다
-    const n = Math.round(10 * A / 2.9);
-    for (let k = 0, t = 0; k < n && t < n * 60; t++) {
-      const ci = 8 + Math.floor(r() * (W - 16)), cj = Math.max(LJ + 4, 8) + Math.floor(r() * (H - Math.max(LJ + 4, 8) - 8));
-      if (!far(ci, cj)) continue;
-      k++;
-      const rad = 5 + r() * 5, sd = Math.floor(r() * 1000);
-      for (let j = Math.floor(cj - rad - 3); j <= cj + rad + 3; j++) for (let i = Math.floor(ci - rad - 3); i <= ci + rad + 3; i++) {
-        if (i < 2 || j < 2 || i >= W - 2 || j >= H - 2 || !far(i, j)) continue;
-        const d = Math.hypot(i - ci, j - cj) / rad + (vnoise(i * 0.35, j * 0.35, sd) - 0.5) * 0.7;
-        if (d < 1) dark[j * W + i] = 1;
-      }
+    const keepOut = [SU, SD, U, D, B, ...(KN ? [KN] : []), ...(TP ? [TP] : []), ...(TPL ? [TPL] : []), ...(SC ? [SC] : []), ...(DB ? [DB] : [])];
+    const far = (i: number, j: number) => Math.hypot(i - C.i, j - C.j) > VR + 10 && (villages ?? []).every((v) => Math.hypot(i - v.i, j - v.j) > v.r + 7) && (safes ?? []).every((q) => Math.hypot(i - q.i, j - q.j) > q.r + 5) && keepOut.every((q) => Math.hypot(i - q.i, j - q.j) > (q === TPL ? 14 : 8)); // 60차 3단계: 신전 · 심연 끝 · 용뼈는 어둠에 묻지 않는다
+    // 중심: 지도 안쪽 격자점 가운데 '지켜야 할 곳들'에서 가장 먼 점 (같은 층이면 늘 같은 자리)
+    const anchors = [{ i: C.i, j: C.j }, ...keepOut, ...(villages ?? [])];
+    let ci = W / 2, cj = H / 2, best = -1;
+    for (let gj = 0.2; gj <= 0.8; gj += 0.05) for (let gi = 0.2; gi <= 0.8; gi += 0.05) {
+      const i = Math.round(W * gi), j = Math.round(Math.max(LJ + 6, H * gj));
+      const d = Math.min(...anchors.map((a) => Math.hypot(i - a.i, j - a.j))) + r() * 3;
+      if (d > best) { best = d; ci = i; cj = j; }
+    }
+    const rad = Math.round(W * (0.22 + r() * 0.05)), sd = Math.floor(r() * 1000), stretch = 0.75 + r() * 0.5;
+    for (let j = Math.max(2, Math.floor(cj - rad * 1.4)); j <= Math.min(H - 3, cj + rad * 1.4); j++) for (let i = Math.max(2, Math.floor(ci - rad * 1.4)); i <= Math.min(W - 3, ci + rad * 1.4); i++) {
+      if (!far(i, j)) continue;
+      const d = Math.hypot((i - ci) * stretch, (j - cj) / stretch) / rad + (vnoise(i * 0.12, j * 0.12, sd) - 0.5) * 0.55 + (vnoise(i * 0.4, j * 0.4, sd + 7) - 0.5) * 0.18;
+      if (d < 1) dark[j * W + i] = 1;
     }
   }
   const z = finalize({

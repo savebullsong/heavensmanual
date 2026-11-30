@@ -1302,3 +1302,55 @@ body.opening-out #hud, body.opening-out .stance, body.opening-out .quick-slot, b
 .op-feathers b { position: absolute; bottom: -4vh; width: 3px; height: 3px; border-radius: 50%; background: #fff3cf; box-shadow: 0 0 6px 2px rgba(255, 226, 160, 0.6); opacity: 0; animation: op-rise var(--d) ease-in var(--dl) infinite; }
 @keyframes op-rise { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 0.9; } 100% { transform: translateY(-80vh); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .op-rain i, .op-feathers i, .op-feathers b { animation: none; display: none; } }
+
+/* 69차 설정 맨 아래 '앱 설치' 서랍 */
+.set-panel .app-box .note { margin: 0 0 8px; }
+.set-panel .app-now { margin: 0 0 6px; color: #f2e2b8; font-weight: 700; }
+.set-panel .app-inst { display: block; width: 100%; margin: 4px 0 10px; padding: 9px 12px; border-radius: 8px; border: 1px solid #8a6a2a; background: linear-gradient(#f2d27a, #c9a23e); color: #1a120c; font-weight: 800; }
+.set-panel .app-how { margin: 6px 0 8px; padding: 8px 10px; border-radius: 8px; background: rgba(255, 240, 210, 0.05); border: 1px solid #3a2a1c; }
+.set-panel .app-how.main { background: rgba(242, 210, 122, 0.08); border-color: #6a5228; }
+.set-panel .app-how > b { display: block; font-size: 12px; color: #e8cf8a; margin-bottom: 4px; }
+.set-panel .app-how ol { margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.55; color: #e6dccb; }
+.set-panel .app-more > summary { cursor: pointer; font-size: 12px; color: #b8a888; padding: 4px 0; }
+.set-panel .app-more .app-how { opacity: 0.85; }
+
+/* 69차: 다시 들어왔을 때 — 로고와 깃털만 잠깐 (어느 화면 위든) */
+.op-root.op-solo { z-index: 60; }
+.op-root.op-solo .op-veil { background: radial-gradient(ellipse 70% 62% at 50% 46%, rgba(10, 8, 14, 0.28), rgba(4, 3, 6, 0.74)); transition: opacity 1s ease; }
+.op-root.op-solo.op-fast-out { opacity: 0; transition: opacity 0.6s ease; }
+
+/* 69차 파티 · 거래 */
+.soc-ask { position: fixed; z-index: 70; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 86px); transform: translateX(-50%); min-width: 240px; max-width: 86vw; padding: 12px 14px 10px; background: rgba(20, 14, 10, 0.97); border: 2px solid #8a6a3a; border-radius: 8px; box-shadow: inset 0 0 0 2px #24190f, 0 8px 24px rgba(0, 0, 0, 0.55); color: #f2e6c8; font-size: 14px; text-align: center; }
+.soc-ask p { margin: 0 0 10px; line-height: 1.45; }
+.soc-ask .row { display: flex; gap: 8px; justify-content: center; }
+.soc-ask button { min-width: 88px; padding: 8px 12px; border-radius: 6px; border: 1px solid #6a5228; background: #2a1e14; color: #f2e6c8; font-weight: 700; }
+.soc-ask button.primary { background: linear-gradient(#f2d27a, #c9a23e); color: #1a120c; border-color: #8a6a2a; }
+.party-chip { position: fixed; z-index: 14; right: max(8px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 74px); display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; min-width: 96px; background: rgba(14, 10, 8, 0.82); border: 1px solid #6a5228; border-radius: 8px; color: #f2e6c8; font-size: 12px; pointer-events: auto; }
+body.opening .party-chip { opacity: 0; pointer-events: none; }
+.party-chip b { color: #e8cf8a; font-size: 11px; letter-spacing: 0.04em; }
+.party-chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+.party-chip span.lead::before { content: '★ '; color: #f2d27a; }
+.party-chip span.away { opacity: 0.45; }
+.party-chip button { margin-top: 3px; padding: 2px 6px; font-size: 11px; border-radius: 4px; border: 1px solid #5a4220; background: #24190f; color: #d8c8a8; }
+.trade-panel { position: fixed; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 94vw); max-height: 86vh; overflow: auto; padding: 10px 12px 12px; background: rgba(20, 14, 10, 0.98); border: 2px solid #8a6a3a; border-radius: 8px; box-shadow: inset 0 0 0 2px #24190f, 0 10px 30px rgba(0, 0, 0, 0.6); color: #f2e6c8; font-size: 13px; }
+.trade-panel .tp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.trade-panel .tp-head b { font-size: 15px; color: #f2d27a; }
+.trade-panel .tp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.trade-panel .tp-col { min-height: 96px; padding: 6px 8px; border: 1px solid #4a3620; border-radius: 6px; background: rgba(255, 240, 210, 0.04); }
+.trade-panel .tp-col.locked { border-color: #c9a23e; box-shadow: inset 0 0 0 1px rgba(242, 210, 122, 0.35); }
+.trade-panel h5 { margin: 0 0 6px; font-size: 12px; color: #e8cf8a; }
+.trade-panel .tp-list i { color: #8a7a62; font-style: normal; }
+.trade-panel .tp-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 3px 0; border-bottom: 1px dashed #3a2a1c; }
+.trade-panel .tp-item.money { color: #f2d27a; font-weight: 700; }
+.trade-panel .tp-item button { width: 22px; height: 22px; padding: 0; border-radius: 4px; border: 1px solid #5a4220; background: #2a1e14; color: #f2e6c8; }
+.trade-panel .tp-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.trade-panel .tp-add label { min-width: 52px; color: #c8b89a; font-size: 12px; }
+.trade-panel select, .trade-panel input { padding: 5px 6px; border-radius: 5px; border: 1px solid #5a4220; background: #1a120c; color: #f2e6c8; font-size: 13px; }
+.trade-panel select { flex: 1 1 160px; min-width: 0; }
+.trade-panel .tp-qty { width: 64px; }
+.trade-panel .tp-money { width: 130px; }
+.trade-panel .tp-add button, .trade-panel .tp-row button { padding: 6px 12px; border-radius: 6px; border: 1px solid #6a5228; background: #2a1e14; color: #f2e6c8; font-weight: 700; }
+.trade-panel button.primary { background: linear-gradient(#f2d27a, #c9a23e); color: #1a120c; border-color: #8a6a2a; }
+.trade-panel button:disabled { opacity: 0.5; }
+.trade-panel .tp-row { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.trade-panel .tp-state { flex: 1; margin: 0; color: #c8b89a; font-size: 12px; }
