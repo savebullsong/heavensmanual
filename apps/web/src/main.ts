@@ -23,7 +23,7 @@ import { interiorZone, roomKind as roomKindOf, canEnter, voidZone, drawFurn, set
 import { heavenZone, HEAVEN_ID, heavenPriceMul, heavenMeta, TAXI_STOPS } from './heavenworld.ts';
 import { designateHomes, HOME_PRICE, FURN, furnByKey, hutFixed, HUT_W, HUT_H, furnRects, placeFits, migratePlace, setPlace, type FurnDef, type Place, type PRect } from './home.ts';
 import { borderZone } from './border.ts';
-import { TWO, DOT3, setDot3 } from './sprites.ts';
+import { TWO, DOT3 } from './sprites.ts';
 import { buildingName, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy } from './names.ts';
 import { LANDMARKS } from './landmarks.ts';
 import { bangkokClock, seoulClock } from './clock.ts';
@@ -181,11 +181,13 @@ const COSTUME_OUTFITS = new Set(['raincoat', 'patient', 'parrot', 'apron']);
 const bodyLook = (): Look => {
   const b = state.look ?? state.arrival!.look, eq = state.equip;
   const tp = eq?.top ? itemByKey(eq.top)?.clothes : undefined, bt = eq?.legs ? itemByKey(eq.legs)?.clothes : undefined;
-  if (!tp && !bt) return b;
+  const sk = !!eq?.legs && itemByKey(eq.legs)?.sprite === 'skirt'; // 79차 식탁보 치마: 치마 밑은 검은 스타킹
+  if (!tp && !bt && !sk) return b;
   const look: Look = { ...b, cols: { ...(b.cols ?? {}) } };
   if (look.outfit && COSTUME_OUTFITS.has(look.outfit)) look.outfit = 'casual';
   if (tp) (look.cols as Record<number, string>)[3] = tp.col;
   if (bt) (look.cols as Record<number, string>)[4] = bt.col;
+  if (sk) (look.cols as Record<number, string>)[4] = '#2a2026';
   return look;
 };
 // 76차: 예전에 입던 옷 가게 옷(state.worn)은 소지품으로 돌려 상의 · 하의 칸에 낀다
@@ -1463,15 +1465,18 @@ const hooks: WorldHooks = {
   },
   // 69차: 땅에서 주운 돈 — 같은 구역에 파티원이 있으면 똑같이 나눈다 (나눌 사람이 없으면 다 내 것)
   shielded: () => logoShield, // 71차: 로고가 떠 있는 동안 무적
-  pickCash(n, notes) {
-    if (splitCash(n)) { ecoLog('earn', 'drop', n, notes); updateHud(); return; }
+  shareOn: () => net.shareOn(), // 79차 나눔 검증
+  sharePut: (rows) => { void net.sharePut('pile', rows); },
+  shareTake: (sid) => net.shareTake(sid),
+  pickCash(n, notes, src) {
+    if (splitCash(n, src)) { ecoLog('earn', 'drop', n, notes); updateHud(); return; }
     if (notes) hellState().notes += n; else state.wallet = (state.wallet ?? 0) + n;
     ecoLog('earn', 'drop', n, notes);
     updateHud();
   },
   // 69차: 괴물이 떨군 물건 — 파티원이 곁에 있으면 주사위로 임자를 정한다
-  pickLoot(key, n) {
-    if (rollLoot(key, n)) { updateHud(); return; }
+  pickLoot(key, n, src) {
+    if (rollLoot(key, n, src)) { updateHud(); return; }
     hooks.loot(key, n);
   },
   crusadeTalk() { void crusadeTalk(); },
@@ -4143,6 +4148,39 @@ async function shopChat(hell: boolean, heaven: boolean) {
     }
   }
 }
+/** 79차 로컬 날짜 열쇠 (하루 한 번짜리) */
+const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/**
+ * 79차: 우주새(미스 황) · 유황새(황혼)의 첫 마디 — 늘 하던 말 묶음에 때(아침 · 저녁 · 밤) · 다친 몸 · 도시 · 오랜만 · 지옥 층(그 층에서만 파는 물건 귀띔) ·
+ * 노전 주머니 사정을 섞어 고른다. 방금 한 말은 다시 고르지 않는다
+ */
+function shopHello(hell: boolean): string {
+  const L = t(), pool: string[] = [];
+  const add = (lines: readonly string[] | undefined, w = 1) => { if (lines) for (let k = 0; k < w; k++) pool.push(...lines); };
+  const hpR = (state.hp ?? maxHp()) / Math.max(1, maxHp());
+  const seen = (state.shopSeenAt ??= {}), side = hell ? 'hell' : 'real';
+  const away = seen[side] ? Date.now() - seen[side]! : 0;
+  if (hell) {
+    const h = hellState(), fl = L.hwHelloFloor[h.floor - 1];
+    add(L.hwHello);
+    if (fl) add([fl], 5); // 그 층의 물건 귀띔은 자주
+    if (hpR < 0.35) add(L.hwHelloHurt, 4);
+    if (h.notes < 50) add(L.hwHelloPoor, 3); else if (h.notes >= 200_000) add(L.hwHelloRich, 3);
+    if (away > 3 * 864e5) add(L.hwHelloAway, 5);
+  } else {
+    const hr = new Date().getHours();
+    add(L.hwangHello);
+    if (hr >= 5 && hr < 11) add(L.hwangHelloMorning, 3); else if (hr >= 21 || hr < 5) add(L.hwangHelloNight, 3); else if (hr >= 17) add(L.hwangHelloEvening, 3);
+    if (hpR < 0.35) add(L.hwangHelloHurt, 4);
+    add(state.region === 'seoul' ? L.hwangHelloSeoul : L.hwangHelloBkk, 2);
+    if (away > 3 * 864e5) add(L.hwangHelloAway, 5);
+  }
+  const cand = pool.filter((x) => x !== state.lastHello);
+  const from = cand.length ? cand : pool;
+  const line = from[Math.floor(Math.random() * from.length)] ?? (hell ? L.hwGreet : L.greetUsual);
+  state.lastHello = line; seen[side] = Date.now(); save(state);
+  return line;
+}
 async function talkToHwang() {
   busy = true;
   shop.lock(true);
@@ -4163,13 +4201,13 @@ async function talkToHwang() {
   } else if (!talkedThisVisit) {
     if (hell) {
       // 53차: 세 가게 주인이 닮았다는 암시는 모두 지웠다 (서로를 묻는 말도 하지 않는다)
-      if (!hellState().met) { hellState().met = true; save(state); await dlg.say(L.hwFirst); }
-      await dlg.say(L.hwGreet);
+      if (!hellState().met) { hellState().met = true; save(state); await dlg.say(L.hwFirst); await dlg.say(L.hwGreet); }
+      else await dlg.say(shopHello(true)); // 79차: 매번 다른 첫 마디
     }
     else if (!state.look || state.freshLife) {
       if (!openingGreeted) await dlg.say(L.greetFirst); // 62차: 오프닝에서 이미 인사했다
       await dlg.say(L.react[state.arrival!.kind]);
-    } else await dlg.say(L.greetUsual);
+    } else await dlg.say(shopHello(false)); // 79차: 매번 다른 첫 마디
     // 이 세계의 우주새에 봉인해 둔 물건
     // 29차: 맡긴 물건(죽거나 다시 태어날 때 봉인된 것 포함)은 데스크 앞 보관 우리에 — 꺼낼 때는 앵무새가 수수료를 받는다
     if (vaultOf(hell ? 'hell' : 'real')) await dlg.say(hell ? L.cageHintHw : L.cageHintHwang);
@@ -4215,8 +4253,9 @@ async function talkToHwang() {
       continue;
     }
     if (money() < it.price) { await dlg.say(heaven ? L.ywShopNoMoney : hell ? L.hwNoMoney : L.noMoney); continue; }
+    if (it.one && (state.bag?.[it.key] ?? 0) >= 1) { await dlg.say(t().oneOnly.replace('{item}', name)); continue; } // 79차
     // 회복하는 물건은 몇 개 살지 고른다
-    const most = Math.min((it.cat === 'weapon' || it.cat === 'armor') && !isAmmo(it) ? 9 : 99, Math.floor(money() / it.price));
+    const most = it.one ? 1 : Math.min((it.cat === 'weapon' || it.cat === 'armor') && !isAmmo(it) ? 9 : 99, Math.floor(money() / it.price));
     const n = needsConfirm(it) ? await askQty(it, it.price, most, 'buy') : 1; // 29차: 장비도 한 번 더 (누르자마자 돈이 사라지지 않게)
     if (n <= 0) continue;
     if (n === 1) {
@@ -5117,6 +5156,7 @@ function chooseBody(title: string, confirm: string, initial: Look, extra: { outf
 // ───────────────────────── 가방 · 장착 ─────────────────────────
 // 장착 칸은 물건 종류에서 정한다 (목록을 따로 두면 새 무기가 빠진다 — 흑철 대검이 끼워지지 않던 까닭)
 const ARMOR_SLOT: Record<string, Slot> = { helmet: 'head', mask: 'head', greathelm: 'head', hornhelm: 'head', skullhelm: 'head', maskhelm: 'head', // 44차 투구 넷
+  crown: 'head', feathercap: 'head', skirt: 'legs', wristwatch: 'hands', // 79차 유황새 층 특별 물건 (손목 시계는 너무 작아 몸에 그리지 않는다)
   jacket: 'body', vest: 'body', trench: 'body', firesuit: 'body', combatcoat: 'body', hauberk: 'body', platecoat: 'body', gloves: 'hands', workpants: 'legs', shinguard: 'shins', boots: 'feet', shield: 'offhand' };
 /** 50차: 몸에 그리지 않는 칸 (등 · 장신구) */
 const HIDDEN_SLOTS = new Set<string>(['back', 'ring', 'ring2', 'neck', 'ear', 'top']); // 76차: 상의는 그림 대신 몸 색으로 (bodyLook)
@@ -5138,6 +5178,7 @@ const ARMOR_W: Partial<Record<Slot, number>> = { head: 2.5, top: 0.6, body: 7, h
 function itemWeight(it: ItemDef | undefined): number {
   if (!it) return 0;
   if (it.note === 'fuel') return 0;
+  if (it.kg !== undefined) return it.kg; // 79차: 무게를 따로 정한 물건 (깃털 모자는 0 · 강화하면 쓰고 있을 때 가방이 가벼워진다)
   if (isAmmo(it)) return Math.round(ammoBundle(it) * ammoUnitW(it) * 100) / 100; // 48차: 한 묶음 무게
   if (/^(diary|tshard|tembra|redseal|manettethread|parrotfeed)$/.test(it.key)) return 0.02; // 48차: 일기장·템브라 조각처럼 가벼운 것은 거의 무게가 없다
   if (it.clothes) return it.clothes.part === 'top' ? (it.def ? 1.2 : 0.4) : 0.7; // 76차: 옷 (방검 · 사슬 속옷은 조금 더 무겁다)
@@ -5155,6 +5196,11 @@ function itemWeight(it: ItemDef | undefined): number {
   if (slot === 'offhand' && /riot/.test(it.key)) w = 9;
   return Math.round(w * heavy * 10) / 10;
 }
+/** 79차 깃털 모자: 쓰고 있으면 강화 단계마다 가방 무게가 준다 (여럿 들고 다녀도 쓰고 있는 하나만) */
+function featherRelief() {
+  const k = state.equip?.head, it = k ? itemByKey(k) : null;
+  return it?.enhW && it.enh && worldOk(it) && !broken(k!) ? it.enhW * it.enh : 0;
+}
 function loadCap() {
   const st = stats();
   return Math.round((50 + st.str * 3 + st.vit * 1.5 + (state.soul?.rank ?? 1) * 0.5 + carryBonus().carry) * 10) / 10; // 48차: 기본 30 → 50 (장비 한 벌에 소비품 여러 가지를 들어도 눕지 않게)
@@ -5169,7 +5215,8 @@ function loadNow() {
   let w = 0;
   for (const [k, n] of Object.entries(state.bag ?? {})) if (n > 0 && !isAmmo(itemByKey(k))) w += itemWeight(itemByKey(k)) * n;
   w += ammoWeight(); // 48차: 화살·탄약 낱개 무게
-  return Math.round(w * 10) / 10;
+  w += featherRelief(); // 79차 깃털 모자
+  return Math.max(0, Math.round(w * 10) / 10);
 }
 /** 무게 비율 → 걷는 빠르기 · 회복 배수 · 기어감 */
 function loadEffect() {
@@ -5199,6 +5246,7 @@ function addToBag(it: ItemDef) {
   // 45차: 천국에서 손에 넣은 물건은 천국의 것 ('hv:키') — 현실로 가져가 쓰거나 팔 수 없다
   if (realm() === 'heaven' && !it.heaven && !it.cross && it.use !== 'diary') it = itemByKey(`hv:${it.key}`); // 관리자도 같다 (천국 돈·물건이 현실로 새던 일)
   state.bag = state.bag ?? {};
+  if (it.one && (state.bag[it.key] ?? 0) >= 1) return; // 79차: 하나만 지닐 수 있는 물건
   state.bag[it.key] = (state.bag[it.key] ?? 0) + 1;
 }
 
@@ -5568,6 +5616,8 @@ function gear() {
   const ranged = !!w?.ranged && shots > 0 && !(state.unloaded && w.note !== 'fuel'); // 25차: 화살·탄약을 빼 두면 쏘지 않는다
   const def = Object.entries(eq).reduce((s, [slot, k]) => (slot === 'weapon' || !k || broken(k) ? s : s + (itemByKey(k)?.def ?? 0)), 0);
   const dr = Object.entries(eq).reduce((s, [, k]) => (!k ? s : s + (itemByKey(k)?.dr ?? 0)), 0);
+  const aHaste = Object.entries(eq).reduce((s, [slot, k]) => (slot === 'weapon' || !k || broken(k) ? s : s + (itemByKey(k)?.haste ?? 0)), 0); // 79차 멈춘 손목 시계
+  const hs = (w?.enh ? enhHaste(w.enh) : 1) * (1 - Math.min(0.3, aHaste));
   // 40차: 천 색이 있는 겉옷은 '그림#색'으로 (같은 그림을 물건마다 다른 색으로 입힌다)
   const armor = Object.entries(eq).filter(([slot, k]) => slot !== 'weapon' && !HIDDEN_SLOTS.has(slot) && k && itemByKey(k) && !itemByKey(k).clothes).map(([, k]) => { const it = itemByKey(k as string), sp = it.sprite ?? (k as string); return it.tint ? `${sp}${it.tint}${it.metal ?? ''}` : sp; });
   if (w?.wtint && !wBroken) armor.push(`wtint${w.wtint}`); // 45차: 무기의 쇠 빛 (천국 무기는 흰 금빛) — 방어구 목록에 실어 남의 기기에도 같은 빛으로
@@ -5575,7 +5625,7 @@ function gear() {
   const arrowIt = w?.note === 'needsArrows' ? itemByKey(state.arrowKey ?? (inHell() ? 'harrows' : 'arrows')) : null;
   const arrowAtk = arrowIt ? arrowIt.atk ?? 3 : 0;
   const cp = eq.back && !broken(eq.back) ? itemByKey(eq.back)?.cape : undefined; // 50차 등 칸의 특수 기능
-  return { hazard: cp?.hazard, quiet: cp?.quiet, arrowFx: ranged && arrowIt ? arrowIt.arrowFx : undefined, atk: wBroken ? 0 : w?.ranged ? (ranged ? (w.atk ?? 0) + arrowAtk : 1) : w?.atk ?? 0, def, dr, ranged: ranged && !wBroken, dry: !!w?.ranged && !wBroken && !ranged, flame: w?.note === 'fuel', range: w?.range, rate: w?.rate ?? (w?.ranged && w.note !== 'fuel' ? 1.75 : undefined), /* 48차: 활·총은 가장 느린 무기 — 양손 무기(1.6배)보다도 느리게 */ haste: w?.enh ? enhHaste(w.enh) : undefined, reach: !wBroken && !w?.ranged ? w?.reach : undefined, weapon: w ? w.sprite ?? w.key : null, armor };
+  return { hazard: cp?.hazard, quiet: cp?.quiet, arrowFx: ranged && arrowIt ? arrowIt.arrowFx : undefined, atk: wBroken ? 0 : w?.ranged ? (ranged ? (w.atk ?? 0) + arrowAtk : 1) : w?.atk ?? 0, def, dr, ranged: ranged && !wBroken, dry: !!w?.ranged && !wBroken && !ranged, flame: w?.note === 'fuel', range: w?.range, rate: w?.rate ?? (w?.ranged && w.note !== 'fuel' ? 1.75 : undefined), /* 48차: 활·총은 가장 느린 무기 — 양손 무기(1.6배)보다도 느리게 */ haste: hs < 1 ? hs : undefined, reach: !wBroken && !w?.ranged ? w?.reach : undefined, weapon: w ? w.sprite ?? w.key : null, armor };
 }
 /** 실시간으로 남에게 보이는 나 */
 function myInfo(): RemoteInfo {
@@ -5618,11 +5668,13 @@ function useItem(k: string): boolean | 'wait' {
   if (crusading()) { toast(it.hell ? t().crusadeNoFoodHell : it.heaven ? t().crusadeNoFoodHeaven : t().crusadeNoHeal); return false; } // 45차: 정벌 중엔 지옥·천국 회복품 모두 못 쓴다 · 61차 후속: 천국의 존재는 지옥 음식을 못 먹고, 천국 음식도 지옥에선 못 먹는다
   if (!worldOk(it)) { toast(t().otherWorldItem); return false; }
   if (itemCooling()) return 'wait';
+  if (it.use === 'letter' && state.letterDay === dayKey()) { toast(t().letterToday); return false; } // 79차: 심연은 하루에 한 통만 받는다
   const cd = itemCd(it);
   useReadyAt = performance.now() + cd;
   quickBtn.style.setProperty('--cd', `${cd / 1000}s`);
   quickBtn.classList.remove('cd'); void quickBtn.offsetWidth; quickBtn.classList.add('cd');
   bag[k] -= 1;
+  if (it.use === 'letter') { state.letterDay = dayKey(); toast(t().letterUsed, 'good'); sfx.chime(); }
   if (world && scene === 'world') world.heal(it.heal);
   else state.hp = Math.min(maxHp(), (state.hp ?? maxHp()) + it.heal);
   save(state);
@@ -8627,7 +8679,7 @@ function renderSettings() {
       <div class="set-row"><span class="lbl l-monvol"></span><input type="range" class="vol r-mon" min="0" max="100" step="5"><b class="vol-n v-mon"></b></div>
     </section>
     ${matchMedia('(pointer: coarse)').matches ? '' : '<section class="set-sec set-keys"><h4 class="h-keys"></h4><div class="keys"></div><p class="note n-keys"></p></section>'}
-    ${net.account()?.admin ? `<section class="set-sec set-admin"><h4 class="h-admin"></h4><div class="set-row"><span class="lbl l-inv"></span><div class="seg s-inv"></div></div><div class="set-row"><span class="lbl l-tp"></span><select class="tp-select"></select></div><div class="set-row"><span class="lbl l-dot3"></span><div class="seg s-dot3"></div></div><div class="set-row"><span class="lbl l-tools"></span><div class="tp-more"><button class="ad-eco"></button><button class="ad-perf"></button></div></div>${state.adminTrip && state.adminTrip !== realm() ? '<div class="set-row"><span class="lbl"></span><button class="tp-back"></button></div>' : ''}<p class="note n-admin"></p></section>` : ''}
+    ${net.account()?.admin ? `<section class="set-sec set-admin"><h4 class="h-admin"></h4><div class="set-row"><span class="lbl l-inv"></span><div class="seg s-inv"></div></div><div class="set-row"><span class="lbl l-tp"></span><select class="tp-select"></select></div><div class="set-row"><span class="lbl l-tools"></span><div class="tp-more"><button class="ad-eco"></button><button class="ad-perf"></button></div></div>${state.adminTrip && state.adminTrip !== realm() ? '<div class="set-row"><span class="lbl"></span><button class="tp-back"></button></div>' : ''}<p class="note n-admin"></p></section>` : ''}
     <section class="set-sec set-app"><h4 class="h-app"></h4><div class="app-box"></div></section>`;
   el.querySelector('.menu-head b')!.textContent = L.settings;
   (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => el.remove();
@@ -8756,9 +8808,7 @@ function renderSettings() {
     const back = el.querySelector<HTMLButtonElement>('.tp-back');
     if (back) { back.textContent = L.adminBack.replace('{w}', state.adminTrip === 'heaven' ? L.tripHeaven : state.adminTrip === 'ghost' ? L.tripGhost : state.adminTrip === 'hell' ? L.tripHell : L.tripReal); back.onclick = () => adminTeleport('back'); }
     // 25차: 도시 이동 (현실의 우주새 문 앞으로)
-    // 31차: 도트 3배 시험 (주인공·미스 황·황색날개 — 3배로 구운 층이 있는 사람만). 켜고 끄면 다시 연다
-    el.querySelector('.l-dot3')!.textContent = L.adminDot3;
-    seg(el.querySelector('.s-dot3')!, ['off', 'on'], L.adminOpts, () => (DOT3 ? 'on' : 'off'), (v) => { setDot3(v === 'on'); snapPos(); save(state); location.reload(); });
+    // 79차: 도트 3배 시험 설정은 없앴다 (2배 그림 하나로)
     // 50차: 순간이동은 드롭다운 하나로 — 현실 · 천국 · 지옥 · 그 밖 (고르면 바로 간다)
     el.querySelector('.l-tp')!.textContent = L.adminTpAll;
     const sel = el.querySelector('.tp-select') as HTMLSelectElement;
@@ -9065,7 +9115,7 @@ initSocial({
   cur: () => inHell()
     ? { label: t().notesLabel, get: () => hellState().notes, add: (n) => { hellState().notes = Math.max(0, hellState().notes + n); updateHud(); }, fmt: (n) => priceText(n, true) }
     : { label: t().wallet, get: () => state.wallet ?? 0, add: (n) => { state.wallet = Math.max(0, (state.wallet ?? 0) + n); updateHud(); }, fmt: (n) => moneyText(n) },
-  bag: () => { const eq = new Set(Object.values(state.equip ?? {})); return Object.entries(state.bag ?? {}).filter(([k, n]) => n > 0 && !(eq.has(k) && n <= 1)).map(([k, n]) => ({ key: k, n: eq.has(k) ? n - 1 : n, name: itemByKey(k)?.name[lang()] ?? k })).filter((x) => x.n > 0 && !!itemByKey(x.key)); },
+  bag: () => { const eq = new Set(Object.values(state.equip ?? {})); return Object.entries(state.bag ?? {}).filter(([k, n]) => n > 0 && !(eq.has(k) && n <= 1) && !itemByKey(k)?.one).map(([k, n]) => ({ key: k, n: eq.has(k) ? n - 1 : n, name: itemByKey(k)?.name[lang()] ?? k })).filter((x) => x.n > 0 && !!itemByKey(x.key)); },
   verify: async (peer, sig, give) => { save(state); await net.pushSave(state, true); return net.tradeCheck(peer, sig, give); }, // 78차 서버 검증
   give: (key, n) => { const it = itemByKey(key); if (!it) return; for (let k = 0; k < n; k++) addToBag(it); if (document.querySelector('.bag-panel')) renderBag(); renderQuick(); },
   take: (key, n) => { const b = state.bag ?? {}; if ((b[key] ?? 0) < n) return false; b[key] -= n; if (b[key] <= 0) delete b[key]; if (document.querySelector('.bag-panel')) renderBag(); renderQuick(); return true; },
@@ -9127,17 +9177,17 @@ function renderSoul() {
   ac.className = 'stat-row soft';
   ac.innerHTML = '<b></b><em></em>';
   ac.querySelector('b')!.textContent = L.defenseRow;
-  { const ad = agiDodge(s.agi) * 3; ac.querySelector('em')!.textContent = L.defenseVal2.replace('{d}', String(g.def + ad)).replace('{g}', String(g.def)).replace('{a}', String(ad)).replace('{ac}', String(armorClass(g.def, s.agi))); } // 78차: 민첩이 올린 회피도 방어력으로 셈 (회피 등급 1 = 방어력 3)
+  ac.querySelector('em')!.textContent = String(g.def + agiDodge(s.agi) * 3); // 79차: 수치만 (장비 방어력 + 민첩이 올린 회피를 방어력으로 셈 · 회피 등급 1 = 방어력 3) // 78차: 민첩이 올린 회피도 방어력으로 셈 (회피 등급 1 = 방어력 3)
   // 78차: 공격력(힘 · 민첩 포함)을 방어 위에, 치명타율을 아래에
   let atRow: HTMLElement | null = null;
   { const wpn = state.equip?.weapon ? itemByKey(state.equip.weapon) : null, two = !g.ranged && !!wpn?.two, sd = statDamage(s, g.ranged), wd = 6 + g.atk * 3;
     const at = document.createElement('div'); at.className = 'stat-row soft'; at.innerHTML = '<b></b><em></em>';
     at.querySelector('b')!.textContent = L.attackRow;
-    at.querySelector('em')!.textContent = L.attackVal.replace('{n}', String(Math.round((wd + sd) * (two ? 1.35 : 1)))).replace('{w}', String(wd)).replace('{st}', L.statNames[g.ranged ? 'agi' : 'str']).replace('{s}', String(sd)) + (two ? ` · ${L.attackTwo}` : '');
+    at.querySelector('em')!.textContent = String(Math.round(((wd - 6) + sd) * (two ? 1.35 : 1) / 3)); // 79차: 무기 공격력과 같은 단위로 수치만 (한 대 피해 ≈ 6 + 공격력 × 3)
     atRow = at; }
   const cr = document.createElement('div'); cr.className = 'stat-row soft'; cr.innerHTML = '<b></b><em></em>';
   cr.querySelector('b')!.textContent = L.critRow;
-  cr.querySelector('em')!.textContent = L.critVal.replace('{p}', String(Math.round(critChance(s.fai, s.agi) * 10) / 10)).replace('{f}', L.statNames.fai).replace('{a}', L.statNames.agi);
+  cr.querySelector('em')!.textContent = `${Math.round(critChance(s.fai, s.agi) * 10) / 10}%`; // 79차: 수치만
   { const bh = document.createElement('div'); bh.className = 'stat-row soft born-hp'; bh.innerHTML = '<b></b><em></em>'; bh.querySelector('b')!.textContent = L.bornHpRow; bh.querySelector('em')!.textContent = String(bornHp()); bh.title = L.bornHpTip; kd.appendChild(bh); } // 62차: 타고난 체력
   if (atRow) kd.appendChild(atRow); kd.appendChild(ac); kd.appendChild(cr); // 타고난 체력 · 공격 · 방어 · 치명타
   // 선행·악행: 이번 생(심판은 이것으로) · 모든 생에 걸친 영혼의 기록

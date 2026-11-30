@@ -122,11 +122,13 @@ function onParty(p: Record<string, unknown>) {
       return;
     case 'cash': {
       if (p.to !== me || !party || p.pid !== party.id) return;
-      const n = Math.max(0, Math.min(1e7, Math.floor(Number(p.amt) || 0)));
-      if (!n) return;
-      const c = ctx.cur();
-      c.add(n); ctx.save();
-      ctx.toast(fill(L.partyCashIn, { name: ctx.nameOf(from) || name, n: c.fmt(n) }), 'good');
+      const n0 = Math.max(0, Math.min(1e7, Math.floor(Number(p.amt) || 0)));
+      if (!n0) return;
+      const who = ctx.nameOf(from) || name;
+      const credit = (n: number) => { if (!ctx || n <= 0) return; const c = ctx.cur(); c.add(n); ctx.save(); ctx.toast(fill(L.partyCashIn, { name: who, n: c.fmt(n) }), 'good'); };
+      // 79차: 서버에 적힌 몫이면 서버가 적은 만큼만 (한 번) · 서버가 없거나 닿지 않으면 보낸 대로
+      if (p.srv && typeof p.sid === 'string') void net.shareTake(p.sid).then((g) => credit(g.r === 'ok' ? Math.floor(g.cash) : g.r === 'off' || g.r === 'net' ? n0 : 0));
+      else credit(n0);
       return;
     }
     case 'roll': {
@@ -137,20 +139,29 @@ function onParty(p: Record<string, unknown>) {
       const list = rolls.map((r) => `${String(r.name).slice(0, 24)} ${Math.max(1, Math.min(100, Number(r.v) || 1))}`).join(' · ');
       const wname = rolls.find((r) => r.id === win)?.name ?? '';
       ctx.toast(fill(win === me ? L.partyRollWin : L.partyRoll, { list, name: wname, item: ctx.itemName(key) + (n > 1 ? ` ×${n}` : '') }), win === me ? 'good' : '');
-      if (win === me) { ctx.give(key, n); ctx.save(); }
+      if (win === me && from !== me) {
+        // 79차: 서버에 적힌 몫이면 서버가 적은 물건으로 (한 번)
+        if (p.srv && typeof p.sid === 'string') void net.shareTake(p.sid).then((g) => { if (!ctx) return; if (g.r === 'ok' && g.item) { ctx.give(g.item, g.n); ctx.save(); } else if (g.r === 'off' || g.r === 'net') { ctx.give(key, n); ctx.save(); } });
+        else { ctx.give(key, n); ctx.save(); }
+      } else if (win === me) { ctx.give(key, n); ctx.save(); }
       return;
     }
   }
 }
 /** 주운 돈: 곁(같은 구역)에 있는 파티원과 똑같이 나눈다 — 나눴으면 true (내 몫은 이미 넣었다) */
-export function splitCash(amount: number): boolean {
+export function splitCash(amount: number, src?: string): boolean {
   if (!ctx || !party) return false;
   const me = ctx.me();
   const others = party.members.filter((m) => m.id !== me && ctx!.present(m.id));
   if (!others.length) return false;
   const each = Math.floor(amount / (others.length + 1));
   if (each <= 0) return false;
-  for (const m of others) net.sendParty({ k: 'cash', to: m.id, pid: party.id, amt: each, name: ctx.myName() });
+  // 79차: 서버가 확인한 더미에서 나온 돈이면 나눠 줄 몫도 서버에 적고 보낸다 (받는 쪽은 적힌 만큼만)
+  const pid = party.id, myName = ctx.myName();
+  const sids = others.map(() => `q${Date.now().toString(36)}${Math.floor(Math.random() * 1e9).toString(36)}`);
+  void (src && net.shareOn() ? net.sharePut('party', others.map((m, k) => ({ sid: sids[k], src, cash: each }))) : Promise.resolve('off' as const)).then((r) => {
+    others.forEach((m, k) => net.sendParty({ k: 'cash', to: m.id, pid, amt: each, name: myName, ...(r === 'ok' ? { sid: sids[k], srv: 1 } : {}) }));
+  });
   const mine = amount - each * others.length;
   const c = ctx.cur();
   c.add(mine); ctx.save();
@@ -158,7 +169,7 @@ export function splitCash(amount: number): boolean {
   return true;
 }
 /** 주운 물건: 곁에 파티원이 있으면 주사위 — 정했으면 true (내가 이겼으면 이미 넣었다) */
-export function rollLoot(key: string, n: number): boolean {
+export function rollLoot(key: string, n: number, src?: string): boolean {
   if (!ctx || !party) return false;
   const me = ctx.me();
   const here = party.members.filter((m) => m.id === me || ctx!.present(m.id));
@@ -166,7 +177,9 @@ export function rollLoot(key: string, n: number): boolean {
   const rolls = here.map((m) => ({ id: m.id, name: m.id === me ? ctx!.myName() : m.name, v: 1 + Math.floor(Math.random() * 100) }));
   let win = rolls[0];
   for (const r of rolls) if (r.v > win.v) win = r;
-  net.sendParty({ k: 'roll', pid: party.id, item: key, n, rolls, win: win.id });
+  // 79차: 서버가 확인한 더미의 물건을 남이 이겼으면 그 몫을 서버에 적고 알린다
+  const pid = party.id, sid = `r${Date.now().toString(36)}${Math.floor(Math.random() * 1e9).toString(36)}`;
+  void (win.id !== me && src && net.shareOn() ? net.sharePut('party', [{ sid, src, item: key, n }]) : Promise.resolve('off' as const)).then((r) => net.sendParty({ k: 'roll', pid, item: key, n, rolls, win: win.id, ...(r === 'ok' ? { sid, srv: 1 } : {}) }));
   onParty({ k: 'roll', pid: party.id, item: key, n, rolls, win: win.id, from: me });
   return true;
 }

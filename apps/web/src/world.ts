@@ -400,9 +400,9 @@ interface Car {
   /** 19차: 내가 길을 막고 있는 시간 → 경적, 그다음엔 창문을 내리고 욕 */
   blockT?: number;
 }
-interface Coin { x: number; y: number; amount: number; sprite: Graphics; fromVictim: boolean; life: number; notes?: boolean; claimed?: boolean; sid?: number; taking?: boolean; pid?: number; owner?: string; until?: number; tag?: Text; takeT?: number }
+interface Coin { x: number; y: number; amount: number; sprite: Graphics; fromVictim: boolean; life: number; notes?: boolean; claimed?: boolean; sid?: number; taking?: boolean; pid?: number; owner?: string; until?: number; tag?: Text; takeT?: number; srv?: boolean }
 /** 69차 나눔 더미: 쓰러진 괴물 둘레에 기여한 사람마다 떨어지는 몫 (o = 주인 아이디 · c 돈 / i 물건 · n 노전이면 1) */
-interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?: number; i?: string }
+interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?: number; i?: string; /** 79차: 방장이 서버에 적어 둔 더미 (주운 사람은 서버에 적힌 만큼 한 번만 받는다) */ s?: 1 }
 interface BView { parts: Sprite[]; base: Texture; x: number; y: number; w: number; h: number; top: number; lx: number; ly: number; alpha?: Uint8Array; cv?: HTMLCanvasElement; b: Building; ghost?: { parts: Sprite[]; base: Texture; a: number; used: number } }
 interface Floater { obj: Container; t: number; vy: number }
 type LabelRef = { kind: 'shop' } | { kind: 'b'; k: number } | { kind: 'w'; w: Walker } | null;
@@ -568,10 +568,14 @@ export interface WorldHooks {
   /** 지옥: 괴물이 떨어뜨린 물건을 주웠다 */
   loot(key: string, n?: number): void;
   /** 69차: 땅에서 주운 돈 · 괴물이 떨군 물건 (파티면 나눈다 · 주사위) — 없으면 money/notes/loot 로 */
-  pickCash?(amount: number, notes: boolean): void;
+  pickCash?(amount: number, notes: boolean, src?: string): void;
   /** 71차: 지금 다치지 않는 때인가 (다시 들어올 때 로고가 떠 있는 동안) */
   shielded?(): boolean;
-  pickLoot?(key: string, n: number): void;
+  pickLoot?(key: string, n: number, src?: string): void;
+  /** 79차 나눔 검증: 로그인했고 서버가 받는가 · 더미를 서버에 적기 · 서버에 적힌 더미 받기 */
+  shareOn?(): boolean;
+  sharePut?(rows: { sid: string; cash?: number; notes?: boolean; item?: string; n?: number }[]): void;
+  shareTake?(sid: string): Promise<{ r: 'ok'; cash: number; notes: boolean; item: string | null; n: number } | { r: 'off' | 'none' | 'taken' | 'net' }>;
   /** 45차: 쓰러져 떨군 물건을 아무도 줍지 않았다 — 보관 우리로 (되찾을 땐 비싼 수수료) */
   lostItem(key: string): void;
   /** 45차: 정벌 중 노을에게 말을 걸었다 */
@@ -4103,7 +4107,7 @@ export class WorldScene {
     const id = Number(ev.id) || 0;
     const m = this.mirrors.get(id);
     // 69차 나눔: 방장이 떨군 더미 · 누가 주웠다 · 내 몫의 경험치 · 결계 방어 보상
-    if (ev.e === 'lp' && Array.isArray(ev.l)) { const l = (ev.l as Record<string, unknown>[]).map((q) => ({ id: Number(q.id), x: Number(q.x) / 100, y: Number(q.y) / 100, o: String(q.o ?? ''), c: q.c ? Math.max(0, Math.min(1e7, Number(q.c))) : undefined, n: Number(q.n) ? 1 : 0, i: typeof q.i === 'string' ? q.i : undefined })).filter((q) => Number.isFinite(q.id) && Number.isFinite(q.x) && (q.c || (q.i && ITEMS.some((it) => it.key === q.i)))); this.placePiles(l, Math.max(30, Math.min(900, Number(ev.life) || 180))); return; }
+    if (ev.e === 'lp' && Array.isArray(ev.l)) { const l = (ev.l as Record<string, unknown>[]).map((q) => ({ id: Number(q.id), x: Number(q.x) / 100, y: Number(q.y) / 100, o: String(q.o ?? ''), c: q.c ? Math.max(0, Math.min(1e7, Number(q.c))) : undefined, n: Number(q.n) ? 1 : 0, i: typeof q.i === 'string' ? q.i : undefined, ...(q.s ? { s: 1 as const } : {}) })).filter((q) => Number.isFinite(q.id) && Number.isFinite(q.x) && (q.c || (q.i && ITEMS.some((it) => it.key === q.i)))); this.placePiles(l, Math.max(30, Math.min(900, Number(ev.life) || 180))); return; }
     if (ev.e === 'lt') { this.lootTaken(Number(ev.id), String(ev.by ?? '')); return; }
     if (ev.e === 'lx' && ev.to === this.myNetId && !this.dead) { const sv = Math.max(0.01, Math.min(1, Number(ev.s) || 1)), k = String(ev.k ?? ''); if (k === 'hellMonster') this.hooks.deed('hellMonster', { floor: Math.max(1, Math.min(200, Number(ev.m) || 1)), ...(sv < 0.995 ? { share: sv } : {}) }); else if (k && k in DEED_TABLE) this.hooks.deed(k as DeedKey); if (ev.fb) this.hooks.fbossDown(String(ev.fb), true); return; }
     if (ev.e === 'lr' && ev.to === this.myNetId && !this.dead) { this.raidReward(Math.max(0, Math.min(1e6, Number(ev.c) || 0)), Math.max(1, Math.min(200, Number(ev.m) || 1)), Math.max(0.01, Math.min(1, Number(ev.s) || 1))); return; }
@@ -5985,7 +5989,7 @@ export class WorldScene {
   }
 
   // ───────── 떨어진 물건 (지옥 괴물이 드물게) ─────────
-  private loots: { x: number; y: number; key: string; sprite: Container; life: number; n?: number; discard?: boolean; claimer?: Walker; hold?: boolean; gone?: boolean; death?: boolean; sid?: number; taking?: boolean; past?: boolean; pid?: number; owner?: string; until?: number; tag?: Text; takeT?: number }[] = [];
+  private loots: { x: number; y: number; key: string; sprite: Container; life: number; n?: number; discard?: boolean; claimer?: Walker; hold?: boolean; gone?: boolean; death?: boolean; sid?: number; taking?: boolean; past?: boolean; pid?: number; owner?: string; until?: number; tag?: Text; takeT?: number; srv?: boolean }[] = [];
   dropLoot(x: number, y: number, key: string, life = 180) {
     const it = ITEMS.find((q) => q.key === key);
     if (!it) return;
@@ -7665,6 +7669,8 @@ export class WorldScene {
     const price = (k: string) => ITEMS.find((q) => q.key === k)?.price ?? 0;
     items.sort((a, b) => price(b) - price(a)).forEach((key, k) => piles.push({ id: ++this.pileSeq, x: w.x + (k % 3) * 0.55 - 0.5, y: w.y + 0.45 + Math.floor(k / 3) * 0.45, o: sh[k % sh.length].id, i: key }));
     if (!piles.length) return;
+    // 79차: 다른 사람이 있는 판(방장)이면 더미를 서버에 적어 둔다 — 줍는 사람은 서버에 적힌 만큼 한 번만 받는다
+    if (this.netRole === 'host' && this.hooks.shareOn?.()) { for (const q of piles) q.s = 1; this.hooks.sharePut?.(piles.map((q) => ({ sid: `p${q.id}`, ...(q.c ? { cash: q.c, notes: !!q.n } : {}), ...(q.i ? { item: q.i, n: 1 } : {}) }))); }
     this.placePiles(piles, life);
     if (this.netRole === 'host') this.mobOut?.event?.({ e: 'lp', life, l: piles.map((q) => ({ ...q, x: Math.round(q.x * 100), y: Math.round(q.y * 100) })) });
   }
@@ -7676,7 +7682,7 @@ export class WorldScene {
       if (q.c) { this.dropCoin(q.x, q.y, q.c, false, !!q.n); obj = this.coins[this.coins.length - 1]; }
       else if (q.i) { const n0 = this.loots.length; this.dropLoot(q.x, q.y, q.i, life); obj = this.loots[n0]; }
       if (!obj) continue;
-      obj.pid = q.id; obj.owner = q.o; obj.until = this.time + 3;
+      obj.pid = q.id; obj.owner = q.o; obj.until = this.time + 3; if (q.s) (obj as { srv?: boolean }).srv = true;
       if (q.o !== me) {
         obj.sprite.alpha = 0.55; // 남의 몫: 3초 동안 흐리게 · 주인 이름
         const nm = this.ownerName(q.o);
@@ -7712,29 +7718,42 @@ export class WorldScene {
     const k = this.coins.findIndex((x) => x.pid === pid);
     if (k >= 0) {
       const c = this.coins[k];
-      if (by === me) this.creditCash(c.amount, !!c.notes, false);
+      if (by === me) { if (c.srv && this.hooks.shareTake) this.takeShared(pid, { cash: c.amount, notes: !!c.notes }); else this.creditCash(c.amount, !!c.notes, false); }
       c.tag?.destroy(); c.sprite.destroy(); this.coins.splice(k, 1);
       return;
     }
     const j = this.loots.findIndex((x) => x.pid === pid);
     if (j >= 0) {
       const l = this.loots[j];
-      if (by === me) this.creditLoot(l.key, l.n ?? 1, true);
+      if (by === me) { if (l.srv && this.hooks.shareTake) this.takeShared(pid, { item: l.key, n: l.n ?? 1 }); else this.creditLoot(l.key, l.n ?? 1, true); }
       l.tag?.destroy(); l.sprite.destroy({ children: true }); this.loots.splice(j, 1);
     }
   }
+  /** 79차: 서버에 적힌 더미 받기 — 적힌 만큼만, 한 번만. 서버가 아직 없거나 닿지 않으면 화면의 더미대로 (적히기 전이면 한 번 더 기다려 본다) */
+  private takeShared(pid: number, local: { cash?: number; notes?: boolean; item?: string; n?: number }, again = true) {
+    const sid = `p${pid}`;
+    void this.hooks.shareTake!(sid).then((res) => {
+      // 장면을 이미 떠났으면 글씨 없이 몫만 넣는다
+      const cash = (c: number, nt: boolean, src?: string) => { if (this.destroyed) { if (this.hooks.pickCash) this.hooks.pickCash(c, nt, src); else if (nt) this.hooks.notes(c); else this.hooks.money(c); } else this.creditCash(c, nt, false, src); };
+      const loot = (k: string, n: number, src?: string) => { if (this.destroyed) { if (this.hooks.pickLoot) this.hooks.pickLoot(k, n, src); else this.hooks.loot(k, n); } else this.creditLoot(k, n, true, src); };
+      if (res.r === 'ok') { if (res.cash > 0) cash(res.cash, res.notes, sid); if (res.item && ITEMS.some((q) => q.key === res.item)) loot(res.item, res.n, sid); return; }
+      if (res.r === 'none' && again) { setTimeout(() => this.takeShared(pid, local, false), 2000); return; }
+      if (res.r === 'off' || res.r === 'net') { if (local.cash) cash(local.cash, !!local.notes); if (local.item) loot(local.item, local.n ?? 1); }
+      // none · taken: 서버에 없는 더미이거나 이미 누가 받았다 — 받지 않는다
+    });
+  }
   /** 주운 돈: 파티면 main.ts 가 똑같이 나눈다 */
-  private creditCash(amount: number, notes: boolean, fromVictim: boolean) {
+  private creditCash(amount: number, notes: boolean, fromVictim: boolean, src?: string) {
     const p = this.player;
-    if (this.hooks.pickCash) this.hooks.pickCash(amount, notes);
+    if (this.hooks.pickCash) this.hooks.pickCash(amount, notes, src);
     else if (notes) this.hooks.notes(amount); else this.hooks.money(amount);
     this.float(p, notes ? t().notesGain.replace('{n}', String(amount)) : `+${moneyText(amount)}`, notes ? '#f2a07a' : '#f2d27a');
     if (fromVictim) this.hooks.deed('rob');
   }
   /** 주운 물건: 파티면 main.ts 가 주사위로 임자를 정한다 */
-  private creditLoot(key: string, n: number, kill: boolean) {
+  private creditLoot(key: string, n: number, kill: boolean, src?: string) {
     const it = ITEMS.find((q) => q.key === key);
-    if (kill && this.hooks.pickLoot) this.hooks.pickLoot(key, n); else this.hooks.loot(key, n);
+    if (kill && this.hooks.pickLoot) this.hooks.pickLoot(key, n, src); else this.hooks.loot(key, n);
     if (it) this.float(this.player, `+ ${it.name[lang()]}${n > 1 ? ` ×${n}` : ''}`, '#ffd27a');
   }
 
@@ -7976,7 +7995,10 @@ export class WorldScene {
   }
 
   /** 다른 세계·다른 층으로 옮겨 가면 이 장면은 버린다 */
+  /** 79차: 떠난 장면 (늦게 온 서버 답을 버린다) */
+  destroyed = false;
   destroy() {
+    this.destroyed = true;
     for (const l of this.loots) if (l.death) this.hooks.lostItem(l.key); // 45차: 떨군 채 떠나면 그 물건은 보관 우리로
     this.loots = [];
     if (this.guide) this.hooks.nav(null); // 30차: 구역을 떠나면 길 안내 칩도 끈다

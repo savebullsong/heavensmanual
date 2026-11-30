@@ -173,6 +173,30 @@ export async function tradeCheck(peer: string, sig: string, give: { items: { key
   const a = account(); if (!a) return 'ok';
   try { const { data, error } = await sb.rpc('hm_trade_check', { p_token: a.token, p_peer: peer, p_sig: sig, p_give: give }); if (error) return 'ok'; return data?.ok ? 'ok' : (data?.error ?? 'bad'); } catch { return 'ok'; }
 }
+/** 79차 나눔 · 파티 검증: 방장이 나눈 더미와 파티원에게 보낸 몫을 서버에 적고, 받는 쪽은 서버에 적힌 만큼만 한 번 받는다.
+ *  로그인하지 않았거나 서버에 아직 함수가 없으면 'off' — 그때는 예전처럼 기기끼리 */
+let shareOff = false;
+const missingFn = (m?: string) => /function|does not exist|404|schema cache/i.test(m ?? '');
+export const shareOn = () => !!account() && !shareOff;
+export type ShareRow = { sid: string; cash?: number; notes?: boolean; item?: string; n?: number; src?: string };
+export async function sharePut(kind: 'pile' | 'party', rows: ShareRow[]): Promise<'ok' | 'off' | 'over' | 'nosrc' | 'busy' | 'bad' | 'net'> {
+  const a = account(); if (!a || shareOff || !rows.length) return 'off';
+  try {
+    const { data, error } = await sb.rpc('hm_share_put', { p_token: a.token, p_kind: kind, p_rows: rows });
+    if (error) { if (missingFn(error.message)) shareOff = true; return shareOff ? 'off' : 'net'; }
+    return data?.ok ? 'ok' : (data?.error ?? 'net');
+  } catch { return 'net'; }
+}
+export type ShareGot = { r: 'ok'; cash: number; notes: boolean; item: string | null; n: number } | { r: 'off' | 'none' | 'taken' | 'net' };
+export async function shareTake(sid: string): Promise<ShareGot> {
+  const a = account(); if (!a || shareOff) return { r: 'off' };
+  try {
+    const { data, error } = await sb.rpc('hm_share_take', { p_token: a.token, p_sid: sid });
+    if (error) { if (missingFn(error.message)) shareOff = true; return { r: shareOff ? 'off' : 'net' }; }
+    if (data?.ok) return { r: 'ok', cash: Math.max(0, Number(data.cash) || 0), notes: !!data.notes, item: typeof data.item === 'string' ? data.item : null, n: Math.max(1, Number(data.n) || 1) };
+    return { r: data?.error === 'taken' ? 'taken' : data?.error === 'none' ? 'none' : 'net' };
+  } catch { return { r: 'net' }; }
+}
 export const guildCreate = (name: string, emblem: Emblem) => guildCall('hm_guild_create', { p_name: name, p_emblem: emblem });
 export const guildEmblem = (emblem: Emblem) => guildCall('hm_guild_emblem', { p_emblem: emblem });
 export const guildApply = (id: number) => guildCall('hm_guild_apply', { p_guild: id });

@@ -38,7 +38,7 @@ export interface ItemDef {
   /** 30차: 가방에서 '읽기' — diary = 가장 가까운 우주새로 (현실은 그 도시의 우주새 · 지옥은 그 층의 유황새) */
   /** 56차 옷 가게의 옷: 입으면 윗옷(구역 3) · 바지(구역 4) 색이 바뀐다 (방어력 없음 · 벗은 옷은 소지품으로) */
   clothes?: { part: 'top' | 'bottom'; col: string };
-  use?: 'diary' | 'marionette' | 'wear' | 'tame'; // 60차 tame: 길들이기 주문서 // 43차: 마리오네트 — 줄을 당기면 3분 동안 곁에서 함께 싸운다 (한 번에 하나)
+  use?: 'diary' | 'marionette' | 'wear' | 'tame' | 'letter'; // 79차 letter: 심연으로 보내는 편지 (체력 전부 · 하루 한 번) // 60차 tame: 길들이기 주문서 // 43차: 마리오네트 — 줄을 당기면 3분 동안 곁에서 함께 싸운다 (한 번에 하나)
   /** 30차 템브라 강화: '+n' 단계와 바탕 물건 (강화한 것은 'hsword+4' 같은 열쇠로 따로 쌓인다) */
   enh?: number; base?: string;
   dr?: number; // 피해 감소 (17차: 방어력은 회피만 올린다. 피해를 줄이는 건 이 값이 있는 물건뿐)
@@ -57,6 +57,16 @@ export interface ItemDef {
   /** 50차 등 칸의 특수 기능: regen 싸우지 않을 때 체력이 더 빨리 · swift 걸음이 빠르다 · hazard 불길·용암·가시 피해가 줄어든다 · quiet 괴물이 늦게 알아챈다 (값은 비율) */
   cape?: { regen?: number; swift?: number; hazard?: number; quiet?: number };
   bloodFloor?: number; // 22차: 물장수가 파는 '그 층 괴물의 피' (그 층에서만 판다)
+  /** 79차: 끼면 공격 간격이 이만큼 짧아진다 (0.02 = 공격 속도 2% ↑) */
+  haste?: number;
+  /** 79차: 강화 한 단계마다 방어력 대신 이만큼 쓰고 있을 때 가방 무게가 준다 (깃털 모자 −5) */
+  enhW?: number;
+  /** 79차: 하나만 지닐 수 있다 (사지도 · 받지도 · 거래하지도 못한다) */
+  one?: boolean;
+  /** 79차: 유황새 그 층 가게에서만 (괴물은 떨어뜨리지 않는다) */
+  shopOnly?: boolean;
+  /** 79차: 무게를 따로 정한 물건 */
+  kg?: number;
 }
 
 export const ITEMS: ItemDef[] = [
@@ -268,6 +278,13 @@ export const ITEMS: ItemDef[] = [
   { key: 'tearbread', cat: 'goods', price: 70, heal: 1000, hell: true, floor: 7, store: 'drop', icon: 'cake', name: { ko: '눈물에 절인 빵', th: 'ขนมปังแช่น้ำตา', en: 'Tear-soaked bread' } },
   // 60차 8층 검은 사냥숲: 그 층 가게(사냥꾼의 창 하나만) · 나머지는 그 층 괴물이 아주 드물게
   { key: 'hunterspear', cat: 'weapon', price: 300_000, atk: 14, hell: true, sale: [8], sprite: 'spear', icon: 'spear', reach: 2.2, wtint: '#2a2218#c8bca0', name: { ko: '사냥꾼의 뿔창', th: 'หอกเขาของนักล่า', en: "Hunter's antler spear" } },
+  // 79차 유황새 층 특별 물건: 층마다 그 층 유황새에서만 파는 것 하나씩 (괴물은 떨어뜨리지 않는다 · 14층은 나중에)
+  { key: 'h7chaintee', cat: 'armor', price: 1800, def: 1, kg: 0.4, hell: true, sale: [7], shopOnly: true, clothes: { part: 'top', col: '#3e4248' }, icon: 'chaintee', tint: '#3e4248', name: { ko: '사슬 티셔츠', th: 'เสื้อยืดลายโซ่', en: 'Chain-link tee' } },
+  { key: 'h9watch', cat: 'armor', price: 150_000, def: 1, haste: 0.02, kg: 0.1, hell: true, sale: [9], shopOnly: true, sprite: 'wristwatch', icon: 'wristwatch', name: { ko: '멈춘 손목 시계', th: 'นาฬิกาข้อมือที่หยุดเดิน', en: 'Stopped wristwatch' } },
+  { key: 'h10skirt', cat: 'armor', price: 30_000, def: 1, kg: 0.8, hell: true, sale: [10], shopOnly: true, sprite: 'skirt', icon: 'tableskirt', tint: '#e6dcc4', metal: '#9a2a30', name: { ko: '식탁보 치마', th: 'กระโปรงผ้าปูโต๊ะ', en: 'Tablecloth skirt' } },
+  { key: 'h11feathercap', cat: 'armor', price: 120_000, def: 0, enhW: -5, kg: 0, hell: true, sale: [11], shopOnly: true, sprite: 'feathercap', icon: 'feathercap', tint: '#2a2a36', metal: '#e8e4d8', name: { ko: '깃털 모자', th: 'หมวกขนนก', en: 'Feathered cap' } },
+  { key: 'h12crown', cat: 'armor', price: 1_800_000, def: 7, kg: 1.5, hell: true, sale: [12], shopOnly: true, sprite: 'crown', icon: 'crown', tint: '#6a0c1c', name: { ko: '잃어버린 왕관', th: 'มงกุฎที่สาบสูญ', en: 'Lost crown' } },
+  { key: 'h13letter', cat: 'goods', price: 150_000, heal: 99_999, use: 'letter', one: true, kg: 0.02, hell: true, sale: [13], shopOnly: true, icon: 'abyssletter', name: { ko: '심연으로 보내는 편지', th: 'จดหมายถึงห้วงลึก', en: 'Letter to the Abyss' } },
   { key: 'wolfcloak', cat: 'armor', price: 260_000, def: 6, wear: 'back', hell: true, floor: 8, store: 'drop', icon: 'cape', tint: '#1a1a20', cape: { quiet: 0.35 }, name: { ko: '그림자 늑대 가죽', th: 'หนังหมาป่าเงา', en: 'Shadow-wolf pelt' } },
   { key: 'headlessplate', cat: 'armor', price: 460_000, def: 17, hell: true, floor: 8, store: 'drop', sprite: 'platecoat', icon: 'platecoat', tint: '#2a2a2e', name: { ko: '목 없는 기사의 흉갑', th: 'เกราะอกอัศวินไร้หัว', en: "Headless knight's breastplate" } },
   { key: 'rootstew', cat: 'goods', price: 80, heal: 1100, hell: true, floor: 8, store: 'drop', icon: 'cake', name: { ko: '검은 뿌리 스튜', th: 'สตูว์รากดำ', en: 'Black-root stew' } },
@@ -535,7 +552,8 @@ const EFFECT: Record<Lang, { heal: string[]; atkN: string; defN: string; rope: s
 export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
   const E = EFFECT[l];
   const parts: string[] = [];
-  if (it.heal) parts.push(E.heal[it.heal <= 30 ? 0 : it.heal <= 80 ? 1 : it.heal <= 160 ? 2 : 3]);
+  if (it.use === 'letter') parts.push(({ ko: '체력이 모두 찬다 · 하루에 한 번', th: 'ฟื้นพลังจนเต็ม · วันละครั้ง', en: 'Restores all HP · once a day' } as Record<Lang, string>)[l]); // 79차
+  else if (it.heal) parts.push(E.heal[it.heal <= 30 ? 0 : it.heal <= 80 ? 1 : it.heal <= 160 ? 2 : 3]);
   if (it.atk && !skipStats) parts.push(E.atkN.replace('{n}', String(it.atk)));
   if (it.def && !skipStats) parts.push(E.defN.replace('{n}', String(it.def)));
   if (it.two) parts.push(E.two);
@@ -556,6 +574,11 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
   if (it.clothes) parts.push(({ ko: it.clothes.part === 'top' ? '입으면 윗옷이 바뀐다' : '입으면 바지가 바뀐다', th: it.clothes.part === 'top' ? 'ใส่แล้วเปลี่ยนเสื้อ' : 'ใส่แล้วเปลี่ยนกางเกง', en: it.clothes.part === 'top' ? 'Changes your top when worn' : 'Changes your trousers when worn' } as Record<Lang, string>)[l]);
   if (it.carry) parts.push(({ ko: '가지고 있으면 무게 한도 +{n}', th: 'มีติดตัวแล้วรับน้ำหนักได้ +{n}', en: 'Carry limit +{n} while you have it' } as Record<Lang, string>)[l].replace('{n}', String(it.carry))); // 54차
   if (it.slow) parts.push(({ ko: '걸음이 {n}% 느려진다', th: 'เดินช้าลง {n}%', en: 'Walk {n}% slower' } as Record<Lang, string>)[l].replace('{n}', String(Math.round(it.slow * 100))));
+  if (it.haste) parts.push(({ ko: '공격 속도 +{n}%', th: 'ความเร็วโจมตี +{n}%', en: 'Attack speed +{n}%' } as Record<Lang, string>)[l].replace('{n}', String(Math.round(it.haste * 100)))); // 79차
+  if (it.enhW) parts.push((it.enh ? ({ ko: '쓰고 있으면 가방 무게 −{n}', th: 'สวมอยู่แล้วกระเป๋าเบาลง −{n}', en: 'While worn, bag weight −{n}' } as Record<Lang, string>)[l].replace('{n}', String(-it.enhW * it.enh)) : ({ ko: '무게 0 · 강화할 때마다 쓰고 있으면 가방 무게 −{n}', th: 'น้ำหนัก 0 · ตีบวกแต่ละขั้น สวมแล้วกระเป๋าเบาลง −{n}', en: 'Weightless · each upgrade lightens your bag by {n} while worn' } as Record<Lang, string>)[l].replace('{n}', String(-it.enhW))));
+  if (it.sprite === 'skirt') parts.push(({ ko: '입으면 치마가 보인다 (긴 겉옷을 걸치면 가려진다)', th: 'ใส่แล้วเห็นกระโปรง (เสื้อคลุมยาวจะบังไว้)', en: 'Shows as a skirt (hidden under long coats)' } as Record<Lang, string>)[l]);
+  if (it.one) parts.push(({ ko: '하나만 지닐 수 있다', th: 'พกได้เพียงชิ้นเดียว', en: 'You can carry only one' } as Record<Lang, string>)[l]);
+  if (it.shopOnly && it.sale?.length === 1) parts.push(({ ko: '지옥 {n}층 유황새에서만', th: 'ขายเฉพาะนกกำมะถันชั้น {n}', en: 'Only at the Hell F{n} Sulphur Bird' } as Record<Lang, string>)[l].replace('{n}', String(it.sale[0])));
   if (it.floor) parts.push(({ ko: '지옥 {n}층 고유', th: 'เฉพาะนรกชั้น {n}', en: 'Hell F{n} only' } as Record<Lang, string>)[l].replace('{n}', String(it.floor)));
   return parts.join(' · ');
 }
@@ -627,7 +650,7 @@ export function itemByKey(k: string): ItemDef {
   if (!b) return undefined as unknown as ItemDef;
   const n = +m[2];
   const nm = (l: Lang) => `+${n} ${b.name[l]}`;
-  const d: ItemDef = { ...b, key: k, base: b.key, enh: n, icon: b.icon ?? b.key, sprite: b.sprite ?? b.key, atk: b.cat === 'weapon' ? (b.atk ?? 0) + n : b.atk, def: b.cat === 'armor' ? (b.def ?? 0) + n : b.def, name: { ko: nm('ko'), th: nm('th'), en: nm('en') } };
+  const d: ItemDef = { ...b, key: k, base: b.key, enh: n, icon: b.icon ?? b.key, sprite: b.sprite ?? b.key, atk: b.cat === 'weapon' ? (b.atk ?? 0) + n : b.atk, def: b.cat === 'armor' && !b.enhW ? (b.def ?? 0) + n : b.def, name: { ko: nm('ko'), th: nm('th'), en: nm('en') } };
   derived.set(k, d);
   return d;
 }
@@ -1234,6 +1257,66 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       R(6, 27, 7, 2, D); R(19, 27, 7, 2, D);
       break;
     }
+    // 79차 유황새 층 특별 물건
+    case 'chaintee': { // 7층 사슬 티셔츠: 먹빛 티셔츠에 사슬 고리 무늬
+      const C = tint ?? '#3e4248', D = shade(C, -0.35), H = shade(C, 0.45);
+      P([[9, 5], [13, 4], [19, 4], [23, 5], [30, 11], [26, 16], [23, 13], [23, 28], [9, 28], [9, 13], [6, 16], [2, 11]], C);
+      P([[23, 5], [30, 11], [26, 16], [23, 13]], D); R(9, 13, 1, 15, D); R(22, 13, 1, 15, D);
+      E(16, 5, 3.6, 2.2, shade(C, -0.55));
+      for (let y = 9; y < 25; y += 4) for (let x = (y / 4) % 2 ? 11 : 13; x < 21; x += 4) { R(x, y, 3, 1, H); R(x, y + 2, 3, 1, H); R(x, y + 1, 1, 1, H); R(x + 2, y + 1, 1, 1, H); }
+      R(9, 26, 14, 2, D);
+      break;
+    }
+    case 'wristwatch': { // 9층 멈춘 손목 시계: 가죽 줄 · 금빛 테 · 금 간 유리 · 멈춘 바늘
+      R(13, 1, 6, 9, '#3a2a1e'); R(13, 22, 6, 9, '#3a2a1e'); R(14, 2, 1, 7, '#5a4430'); R(14, 23, 1, 7, '#5a4430');
+      for (let y = 3; y < 9; y += 2) R(15, y, 2, 1, '#241a12');
+      R(14, 25, 4, 1, '#b89a5a');
+      E(16, 16, 8, 8, '#8a7448'); E(16, 16, 7, 7, '#c8a868'); E(16, 16, 5.6, 5.6, '#efe6d0');
+      R(16, 11, 1, 2, '#3a3028'); R(20, 16, 2, 1, '#3a3028'); R(16, 20, 1, 2, '#3a3028'); R(11, 16, 2, 1, '#3a3028');
+      Ln(16, 16, 16, 12, 1, '#1a1410'); Ln(16, 16, 19, 18, 1, '#1a1410');
+      R(24, 15, 2, 3, '#c8a868');
+      Ln(12, 13, 20, 20, 1, '#b8ad98');
+      break;
+    }
+    case 'tableskirt': { // 10층 식탁보 치마: 바둑판 줄무늬 · 허리 매듭 · 레이스 단 · 포도주 얼룩
+      const C = tint ?? '#e6dcc4', K = '#9a2a30';
+      P([[11, 4], [21, 4], [28, 26], [4, 26]], C);
+      P([[19, 4], [21, 4], [28, 26], [24, 26]], '#c8bca4');
+      for (const x of [6, 11, 16, 21, 26]) Ln(Math.round(16 + (x - 16) * 0.35), 5, x, 25, 1, K);
+      for (const y of [10, 16, 22]) { const hw = Math.round(5 + (y - 4) * 0.5); R(16 - hw, y, hw * 2, 1, K); }
+      R(10, 3, 12, 3, '#3a2a24'); R(20, 5, 2, 6, '#3a2a24');
+      for (let x = 4; x < 28; x += 3) E(x + 1, 27, 1.6, 1.6, '#f4ecd8');
+      E(13, 19, 2, 1.4, '#6a2a2a');
+      break;
+    }
+    case 'feathercap': { // 11층 깃털 모자: 먹빛 베레 · 검은 띠 · 오른쪽에 꽂은 흰 깃
+      const C = tint ?? '#2a2a36', F = '#ece8dc';
+      E(15, 20, 12, 6, C); E(13, 18, 8, 3.4, shade(C, 0.3)); R(4, 22, 23, 3, shade(C, -0.45)); R(14, 13, 3, 2, shade(C, -0.2));
+      Ln(21, 21, 24, 12, 3, F); Ln(24, 12, 27, 5, 3, F); Ln(27, 5, 29, 2, 2, F);
+      Ln(21, 21, 24, 12, 1, '#2a2622'); Ln(24, 12, 28, 3, 1, '#2a2622');
+      R(26, 8, 2, 1, '#c8c2b4'); R(23, 15, 2, 1, '#c8c2b4');
+      break;
+    }
+    case 'crown': { // 12층 잃어버린 왕관: 금관 · 붉은 천 · 보석 · 끝 하나가 꺾였다
+      const Gd = '#e8b830', GD = '#a87818', GH = '#fff0a0';
+      E(16, 17, 9, 5, tint ?? '#6a0c1c');
+      P([[6, 24], [26, 24], [27, 12], [22, 18], [19, 8], [16, 16], [13, 8], [10, 18], [5, 12]], Gd);
+      P([[19, 8], [16, 16], [22, 18]], GD); P([[27, 12], [22, 18], [26, 24]], GD);
+      R(5, 22, 23, 4, GD); R(5, 22, 23, 1, GH);
+      E(16, 23.5, 2, 1.6, '#c01830'); E(10, 23.5, 1.4, 1.2, '#2050c0'); E(22, 23.5, 1.4, 1.2, '#c01830');
+      for (const [x, y] of [[5, 11], [13, 7], [19, 7]] as const) E(x + 0.5, y + 0.5, 1.6, 1.6, GH);
+      Ln(27, 12, 30, 14, 1, GD); R(29, 14, 2, 2, GH);
+      break;
+    }
+    case 'abyssletter': { // 13층 심연으로 보내는 편지: 봉투 · 보랏빛 봉랍 · 모서리부터 어둠에 먹힌다
+      P([[3, 9], [29, 9], [29, 25], [3, 25]], '#e4dcc8'); P([[3, 9], [16, 19], [29, 9]], '#cfc6b0');
+      Ln(3, 25, 13, 17, 1, '#b8ad98'); Ln(29, 25, 19, 17, 1, '#b8ad98');
+      E(16, 18, 3.4, 3.4, '#3a1a6a'); E(16, 18, 2.2, 2.2, '#7a4aff'); R(15, 17, 2, 2, '#c8b0ff');
+      R(3, 9, 26, 1, '#f4ecdc');
+      P([[21, 25], [29, 25], [29, 19]], '#1a1024');
+      for (const [x, y] of [[25, 5], [27, 3], [6, 28], [24, 28]] as const) R(x, y, 1, 1, '#7a4aff');
+      break;
+    }
     case 'boots':
       P([[6, 6], [16, 6], [17, 19], [28, 21], [29, 27], [5, 27]], '#5a3a22'); R(5, 27, 25, 3, '#1c1410');
       E(25, 23, 4, 3, '#7c8492'); R(7, 6, 9, 2, '#3a2416');
@@ -1285,7 +1368,7 @@ export const FLOOR_LOOT: Record<number, [string, number][]> = {
 /** 25차: 깊을수록 무기·방어구가 잘 나온다 (층마다 장비 무게 +35%) */
 const gearW = (k: string, w: number, f: number) => { const it = ITEMS.find((x) => x.key === k); return it && (it.atk || it.def) ? w * (1 + 0.35 * (f - 1)) : w; };
 /** 31차: 그 층에서 파는 층 장비도 그 층 괴물이 가끔 떨어뜨린다 · 다른 층 전용 장비(예전 공통이던 흑철 검 등)는 그 층에서만 */
-const saleLoot = (f: number): [string, number][] => ITEMS.filter((x) => x.hell && x.sale?.includes(f) && (x.cat === 'weapon' || x.cat === 'armor')).map((x) => [x.key, 2]);
+const saleLoot = (f: number): [string, number][] => ITEMS.filter((x) => x.hell && x.sale?.includes(f) && !x.shopOnly && (x.cat === 'weapon' || x.cat === 'armor')).map((x) => [x.key, 2]);
 const commonFor = (f: number) => COMMON_LOOT.filter(([k]) => { const it = ITEMS.find((x) => x.key === k); return !it?.sale || it.sale.includes(f); });
 export const HELL_LOOT: Record<number, [string, number][]> = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((f) => [f, [...FLOOR_LOOT[f], ...saleLoot(f), ...commonFor(f)].map(([k, w]) => [k, gearW(k, w, f)] as [string, number])]));
 export function rollLoot(floor: number, rnd = Math.random, over?: Record<string, number>): string {

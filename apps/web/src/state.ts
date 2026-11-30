@@ -41,6 +41,10 @@ export interface Save {
   gearOrder?: string[];
   wornOrder?: string[];
   /** 78차 장비 활용: 기능 순서 · 즐겨찾기 (즐겨찾기는 소비품 빠른 칸 위에 단추로) */
+  /** 79차: 심연으로 보내는 편지를 쓴 날 (로컬 날짜) · 우주새·유황새 주인이 방금 한 첫 마디 · 가게에 마지막으로 들른 때 */
+  letterDay?: string;
+  lastHello?: string;
+  shopSeenAt?: { real?: number; hell?: number };
   gearFnOrder?: string[];
   gearFnFav?: string[];
   /** 78차: 지옥에서 신앙이 마지막으로 붙들어 준 때 */

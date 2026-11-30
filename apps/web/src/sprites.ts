@@ -26,7 +26,8 @@ export const pxReady: Promise<number> = fetch('./sprites/scale.json').then((r) =
  * 31차 도트 3배 시험: 켜져 있고(설정 · 주소 ?dot3) 한 사람의 모든 층이 sprites3x/에 3배로 구워져 있으면 그 사람만 3배 그림으로.
  * 층 하나라도 없으면 그 사람은 원래(2배) 그대로 — 밀도가 다른 층은 섞지 않는다
  */
-export const DOT3: boolean = (() => { try { return localStorage.getItem('hm.dot3') === '1' || location.search.includes('dot3'); } catch { return false; } })();
+/** 79차: 3배 시험은 없앴다 — 늘 2배 그림 (예전에 켜 둔 기기의 표시도 지운다) */
+export const DOT3: boolean = (() => { try { localStorage.removeItem('hm.dot3'); } catch { /* 무시 */ } return false; })();
 let set3: Set<string> = new Set();
 const set3Ready: Promise<unknown> = DOT3 ? fetch('./sprites3x/index.json').then((r) => (r.ok ? r.json() : [])).then((a: string[]) => (set3 = new Set(a))).catch(() => null) : Promise.resolve();
 /** 32차: 관리자 도트가 게임 속 크기(lw×lh)의 몇 배 밀도인가 — 1·2·3배 (구운 그림이 바뀌어 한두 점 달라져도 맞춘다). 0 = 맞는 배수 없음 */
@@ -149,12 +150,12 @@ export const TWO = new Set(['sledge', 'fireaxe', 'greatsword', 'maul', 'boltcutt
 /** 16차 괴물 몸: 차림 → [굽기 키, 자세] (무기를 들면 m) */
 const MON16: Record<string, [string, string, Mode]> = { ashgal: ['h', 'ashgal', 'm'], gurma: ['u', 'gurma', 'u'], cinder: ['n', 'cinder', 'm'], bloat: ['l', 'bloat', 'm'], glutton: ['e', 'glutton', 'm'], hawker: ['v', 'hawker', 'm'], debtor: ['d', 'debtor', 'm'], broker: ['k', 'besk', 'm'], forgeknight: ['z', 'forgeknight', 'm'], maskfiend: ['gm', 'maskfiend', 'm'], whisperer: ['ws', 'whisperer', 'u'], puppet: ['ip', 'puppet', 'm'], marcion: ['mc', 'marcion', 'm'], oremet: ['om', 'oremet', 'm'], dog: ['dg', 'dog', 'u'], goat: ['gt', 'goat', 'u'], manette: ['mn', 'manette', 'u'], rokkb: ['rk', 'rokkb', 'u'], gulonb: ['gn', 'gulonb', 'u'], merkb: ['mq', 'merkb', 'u'], ferronb: ['fr', 'ferronb', 'u'], mimic: ['mm', 'mimic', 'u'], shardknight: ['sk', 'shardknight', 'm'], lilmir: ['lm', 'lilmir', 'm'], iren: ['ir', 'iren', 'm'], chainfiend: ['cf', 'chainfiend', 'm'], drowned: ['dw', 'drowned', 'u'], jailer: ['jl', 'jailer', 'm'], dorkain: ['dk', 'dorkain', 'm'], glassspider: ['sp', 'glassspider', 'u'], varg: ['vg', 'varg', 'u'], shadowwolf: ['wf', 'shadowwolf', 'u'], hornhunter: ['hh', 'hornhunter', 'm'], headless: ['hl', 'headless', 'm'], fenrza: ['fz', 'fenrza', 'm'], ornel: ['st', 'ornel', 'u'], tickbug: ['tk', 'tickbug', 'u'], loopwraith: ['lw', 'loopwraith', 'u'], clockknight: ['ck', 'clockknight', 'm'], crovel: ['cr', 'crovel', 'm'], temrok: ['tb', 'temrok', 'u'], rotworm: ['rw', 'rotworm', 'u'], blackservant: ['bs', 'blackservant', 'm'], fallenknight: ['fk', 'fallenknight', 'm'], morbia: ['mo', 'morbia', 'm'], paperwraith: ['pw', 'paperwraith', 'u'], blankfiend: ['bf', 'blankfiend', 'u'], memcollector: ['me', 'memcollector', 'm'], enochra: ['en', 'enochra', 'm'], ironmask: ['im', 'ironmask', 'm'], dominion: ['dm', 'dominion', 'm'], palacegiant: ['pg', 'palacegiant', 'm'], thanator: ['tn', 'thanator', 'm'], voidgiant: ['vd', 'voidgiant', 'u'], formlessking: ['fl', 'formlessking', 'm'] }; // 60차 3단계 10~13층 // 60차: 8층 검은 사냥숲 · 9층 멈춘 시간의 도시 // 59차: 6층 거울 미궁 · 7층 사슬의 감옥해 // 24차: 4층 층주 바르칸 · 25차 철갑마
 /** 방어구 겉모습: 그리는 순서와 색 (구역 3 = 본색, 구역 5 = 신발) */
-const ARMOR_ORDER = ['workpants', 'shinguard', 'boots', 'jacket', 'vest', 'trench', 'firesuit', 'combatcoat', 'hauberk', 'platecoat', 'gloves', 'shield']; // 40차: 긴 겉옷은 바지·신 위에, 장갑 아래에
-const ARMOR_COLOR: Record<string, string> = { greathelm: '#c83a1e', hornhelm: '#d8ccb0', skullhelm: '#d8ccb0', maskhelm: '#f2eee6', cap: '#2a3a5a', visor: '#f2f0ea', ngob: '#c8a868', mask: '#262322', helmet: '#b0302a', jacket: '#4a5236', vest: '#3a3f46', gloves: '#d8cfb4', workpants: '#4a4536', shinguard: '#2b2f36', boots: '#3a2a1a', shield: '#7a4a2a', trench: '#8a6a44', firesuit: '#b8954a', combatcoat: '#4e5638', hauberk: '#5a1a16', platecoat: '#3a2a5a' };
+const ARMOR_ORDER = ['workpants', 'skirt', 'shinguard', 'boots', 'jacket', 'vest', 'trench', 'firesuit', 'combatcoat', 'hauberk', 'platecoat', 'gloves', 'shield']; // 40차: 긴 겉옷은 바지·신 위에, 장갑 아래에
+const ARMOR_COLOR: Record<string, string> = { crown: '#6a0c1c', feathercap: '#2a2a36#e8e4d8', skirt: '#e6dcc4#9a2a30', greathelm: '#c83a1e', hornhelm: '#d8ccb0', skullhelm: '#d8ccb0', maskhelm: '#f2eee6', cap: '#2a3a5a', visor: '#f2f0ea', ngob: '#c8a868', mask: '#262322', helmet: '#b0302a', jacket: '#4a5236', vest: '#3a3f46', gloves: '#d8cfb4', workpants: '#4a4536', shinguard: '#2b2f36', boots: '#3a2a1a', shield: '#7a4a2a', trench: '#8a6a44', firesuit: '#b8954a', combatcoat: '#4e5638', hauberk: '#5a1a16', platecoat: '#3a2a5a' };
 const LONG_COATS = new Set(['trench', 'firesuit', 'combatcoat', 'hauberk', 'platecoat']);
 /** 44차 멋있는 투구 넷 (통투구 · 뿔투구 · 해골 투구 · 5층 도자기 얼굴 투구) — 머리카락 위, 보통 체형 하나로 */
-const HELMS = ['greathelm', 'hornhelm', 'skullhelm', 'maskhelm'];
-const PER_BUILD = new Set(['jacket', 'vest', 'workpants', 'trench', 'firesuit', 'combatcoat', 'hauberk', 'platecoat']);
+const HELMS = ['greathelm', 'hornhelm', 'skullhelm', 'maskhelm', 'crown', 'feathercap']; // 79차: 12층 잃어버린 왕관 · 11층 깃털 모자
+const PER_BUILD = new Set(['jacket', 'vest', 'workpants', 'skirt', 'trench', 'firesuit', 'combatcoat', 'hauberk', 'platecoat']);
 const COSTUMES = new Set(['raincoat', 'patient', 'parrot', 'robber']); // 강도: 복면이 머리를 덮는다
 /** 맨손 몸(u: 주먹질 장면)까지 구운 차림. 강도는 늘 무기를 들어 무기 자세(m) 몸만 있다 */
 const COSTUME_BARE = new Set(['raincoat', 'patient', 'parrot']);
@@ -331,6 +332,7 @@ function layerKeys0(look: Look, weapon: string | null, armorIn: string[] = []): 
     for (const piece of [...ARMOR_ORDER, 'mask', 'helmet', ...HELMS, 'cap', 'visor', 'ngob']) { // 25차: 검은 마스크 (헬멧 자리) · 43차 시민 모자 (서울 야구모자·아주머니 선캡 · 방콕 농 모자)
       if (!armor.includes(piece)) continue;
       if (piece === 'mask' && o === 'parrot') continue;
+      if (piece === 'skirt' && (costume || armor.some((p) => LONG_COATS.has(p)))) continue; // 79차: 긴 겉옷 · 한 벌 옷 밑에서는 치마가 보이지 않는다
       if ((piece === 'cap' || piece === 'visor' || piece === 'ngob') && (costume || armor.includes('helmet') || armor.includes('mask') || HELMS.some((h) => armor.includes(h)))) continue; // 43차: 모자는 맨머리에만
       if ((piece === 'helmet' || HELMS.includes(piece)) && costume && o !== 'patient') continue; // 우비 모자·앵무새 머리 위에는 헬멧을 씌우지 않는다
       if (piece === 'shield' && (mode === 'g' || (!!w && TWO.has(w)))) continue; // 20차: 권총·활·양손 무기와는 방패를 들지 않는다

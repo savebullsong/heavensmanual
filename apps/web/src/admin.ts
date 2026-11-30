@@ -66,23 +66,23 @@ const NAMES: Record<PortraitSlot, { name: string; where: string }> = {
   'sprite-vendor-hotel': { name: '지옥 지옥호텔 지배인', where: '지옥 휴식 마을 좌판 앞 · 붉은 조끼 · 서 있는 모습 (왼쪽 아래를 봄 · 오른쪽 아래는 좌우 뒤집기 · 장사 차림까지 그려 넣기)' },
   'sprite-vendor-smith': { name: '지옥 대장장이', where: '지옥 휴식 마을 좌판 앞 · 그을린 가죽 앞치마 · 망치 (4층은 칼드렉 전용 몸) · 서 있는 모습 (왼쪽 아래를 봄 · 오른쪽 아래는 좌우 뒤집기 · 장사 차림까지 그려 넣기)' },
   'sprite-talus': { name: '탈루스', where: '지옥 2층 들판 · 산탄총을 든 채 서 있는 모습 (왼쪽 아래를 봄 · 오른쪽 아래는 좌우 뒤집기 · 총을 쏠 때는 구운 그림)' },
-  'bld-ujusae': { name: '우주새 건물 · 낮', where: '현실·천국의 우주새 · 바닥 2×2칸' },
+  'bld-ujusae': { name: '우주새 건물 · 낮', where: '현실·천국의 우주새 · 땅 타일 2×2장 위' },
   'bld-ujusae-night': { name: '우주새 건물 · 밤', where: '창에 불이 켜진 밤 모습 (비워 두면 낮 그림을 밤에도 씀)' },
-  'bld-ujusae-heaven': { name: '우주새 건물 · 천국', where: '천국의 우주새 (늘 낮) · 바닥 2×2칸 · 비워 두면 볕에 바랜 흰·금빛 기본 그림' },
-  'bld-loan': { name: '베스크 대부소', where: '지옥 3층 피의 시장 마을 · 바닥 3×2칸' },
-  'bld-hell-1': { name: '유황새 · 지옥 1층', where: '재의 문턱 마을 (그을음·재 더미) · 바닥 2×2칸' },
-  'bld-hell-2': { name: '유황새 · 지옥 2층', where: '굶주림의 늪 마을 (진흙·이끼·판자 창) · 바닥 2×2칸' },
-  'bld-hell-3': { name: '유황새 · 지옥 3층', where: '피의 시장 마을 (금 간 벽·봉랍·붉은 등롱) · 바닥 2×2칸' },
-  'bld-hell-4': { name: '유황새 · 지옥 4층', where: '비명의 용광로 마을 (그을음·쇳물빛 실금·쇠사슬·찌꺼기 더미) · 바닥 2×2칸' },
-  'bld-hell-5': { name: '유황새 · 지옥 5층', where: '가면의 도시 마을 (분칠한 흰 벽·벽에 걸린 가면·흰 종이 등불) · 바닥 2×2칸' },
-  'bld-hell-6': { name: '유황새 · 지옥 6층', where: '거울 미궁 마을 (은박 거울 벽·수은 웅덩이·유리 조각) · 바닥 2×2칸' },
-  'bld-hell-7': { name: '유황새 · 지옥 7층', where: '사슬의 감옥해 마을 (젖은 검은 돌·녹물·쇠창살·사슬) · 바닥 2×2칸' },
-  'bld-hell-8': { name: '유황새 · 지옥 8층', where: '검은 사냥숲 마을 (젖은 검은 벽·검은 이끼·처마의 짐승 가죽·사슴뿔·빛버섯 그루터기) · 바닥 2×2칸' },
-  'bld-hell-9': { name: '유황새 · 지옥 9층', where: '멈춘 시간의 도시 마을 (먼지 앉은 벽·놋쇠 푸른 녹·처마 밑 멈춘 벽시계·떠오르다 멈춘 먼지) · 바닥 2×2칸' },
-  'bld-hell-10': { name: '유황새 · 지옥 10층', where: '부패의 궁정 · 위층 길 계단 대기소 (곰팡이 꽃·썩은 금박·얼룩진 연회 식탁보·잡동사니 자루·파리 떼·녹은 초) · 바닥 2×2칸' },
-  'bld-hell-11': { name: '유황새 · 지옥 11층', where: '무명의 서고 · 위층 길 계단 대기소 (이름 칸이 빈 벽보·흘러내린 먹물·책 더미·처마의 종이 쪽지·큰 깃펜) · 바닥 2×2칸' },
-  'bld-hell-12': { name: '유황새 · 지옥 12층', where: '왕관 없는 황궁 · 위층 길 계단 대기소 (벗겨진 금칠·갈라진 대리석·망한 나라의 깃발 셋·비스듬한 왕관 간판·바랜 붉은 융단) · 바닥 2×2칸' },
-  'bld-hell-13': { name: '유황새 · 지옥 13층', where: '심연의 옥좌 · 위층 길 계단 대기소 (빛을 먹은 검은 벽·보랏빛 금·떠오른 돌조각·별 부스러기·보랏빛 등롱) · 바닥 2×2칸' },
+  'bld-ujusae-heaven': { name: '우주새 건물 · 천국', where: '천국의 우주새 (늘 낮) · 땅 타일 2×2장 위 · 비워 두면 볕에 바랜 흰·금빛 기본 그림' },
+  'bld-loan': { name: '베스크 대부소', where: '지옥 3층 피의 시장 마을 · 땅 타일 3×2장 위' },
+  'bld-hell-1': { name: '유황새 · 지옥 1층', where: '재의 문턱 마을 (그을음·재 더미) · 땅 타일 2×2장 위' },
+  'bld-hell-2': { name: '유황새 · 지옥 2층', where: '굶주림의 늪 마을 (진흙·이끼·판자 창) · 땅 타일 2×2장 위' },
+  'bld-hell-3': { name: '유황새 · 지옥 3층', where: '피의 시장 마을 (금 간 벽·봉랍·붉은 등롱) · 땅 타일 2×2장 위' },
+  'bld-hell-4': { name: '유황새 · 지옥 4층', where: '비명의 용광로 마을 (그을음·쇳물빛 실금·쇠사슬·찌꺼기 더미) · 땅 타일 2×2장 위' },
+  'bld-hell-5': { name: '유황새 · 지옥 5층', where: '가면의 도시 마을 (분칠한 흰 벽·벽에 걸린 가면·흰 종이 등불) · 땅 타일 2×2장 위' },
+  'bld-hell-6': { name: '유황새 · 지옥 6층', where: '거울 미궁 마을 (은박 거울 벽·수은 웅덩이·유리 조각) · 땅 타일 2×2장 위' },
+  'bld-hell-7': { name: '유황새 · 지옥 7층', where: '사슬의 감옥해 마을 (젖은 검은 돌·녹물·쇠창살·사슬) · 땅 타일 2×2장 위' },
+  'bld-hell-8': { name: '유황새 · 지옥 8층', where: '검은 사냥숲 마을 (젖은 검은 벽·검은 이끼·처마의 짐승 가죽·사슴뿔·빛버섯 그루터기) · 땅 타일 2×2장 위' },
+  'bld-hell-9': { name: '유황새 · 지옥 9층', where: '멈춘 시간의 도시 마을 (먼지 앉은 벽·놋쇠 푸른 녹·처마 밑 멈춘 벽시계·떠오르다 멈춘 먼지) · 땅 타일 2×2장 위' },
+  'bld-hell-10': { name: '유황새 · 지옥 10층', where: '부패의 궁정 (곰팡이 꽃·썩은 금박·얼룩진 연회 식탁보·잡동사니 자루·파리 떼·녹은 초) · 땅 타일 2×2장 위' },
+  'bld-hell-11': { name: '유황새 · 지옥 11층', where: '무명의 서고 (이름 칸이 빈 벽보·흘러내린 먹물·책 더미·처마의 종이 쪽지·큰 깃펜) · 땅 타일 2×2장 위' },
+  'bld-hell-12': { name: '유황새 · 지옥 12층', where: '왕관 없는 황궁 (벗겨진 금칠·갈라진 대리석·망한 나라의 깃발 셋·비스듬한 왕관 간판·바랜 붉은 융단) · 땅 타일 2×2장 위' },
+  'bld-hell-13': { name: '유황새 · 지옥 13층', where: '심연의 옥좌 (빛을 먹은 검은 벽·보랏빛 금·떠오른 돌조각·별 부스러기·보랏빛 등롱) · 땅 타일 2×2장 위' },
   'load-w1': { name: '가로 그림 1', where: 'PC · 태블릿 · 가로로 든 휴대폰 — 꼭 1920×1080 px' },
   'load-w2': { name: '가로 그림 2', where: 'PC · 태블릿 · 가로로 든 휴대폰 — 꼭 1920×1080 px' },
   'load-w3': { name: '가로 그림 3', where: 'PC · 태블릿 · 가로로 든 휴대폰 — 꼭 1920×1080 px' },
@@ -98,7 +98,7 @@ type Tab = 'portraits' | 'sprites' | 'loading' | 'chars' | 'lines' | 'letters' |
 const isSprite = (s: PortraitSlot) => (SPRITE_SLOTS as readonly string[]).includes(s);
 
 /** 도트 칸의 지금 기본 그림 (게임이 구운 그림 그대로) */
-interface DotSpec { canvas: HTMLCanvasElement; w: number; h: number; foot?: [number, number]; /** 48차: 3배 그림도 받는다 (구운 사람이 아닌 염소대왕) */ allow3?: boolean; /** 32차: 3배 밑그림을 구울 사람 */ who?: { look: import('./character.ts').Look; weapon: string | null } }
+interface DotSpec { canvas: HTMLCanvasElement; w: number; h: number; /** 79차 건물: 그림 왼쪽 위의 땅 좌표 · 밑면 칸 수 · 벽 높이(있으면) — 안내선을 그린다 */ bld?: { x: number; y: number; w: number; d: number; walls?: number[] }; foot?: [number, number]; /** 48차: 3배 그림도 받는다 (구운 사람이 아닌 염소대왕) */ allow3?: boolean; /** 32차: 3배 밑그림을 구울 사람 */ who?: { look: import('./character.ts').Look; weapon: string | null } }
 const dotSpecs = new Map<PortraitSlot, Promise<DotSpec | null>>();
 function dotSpec(slot: PortraitSlot): Promise<DotSpec | null> {
   let p = dotSpecs.get(slot);
@@ -109,7 +109,7 @@ function dotSpec(slot: PortraitSlot): Promise<DotSpec | null> {
       if (slot === 'bld-ujusae' || slot === 'bld-ujusae-night' || slot === 'bld-ujusae-heaven' || slot === 'bld-loan' || slot.startsWith('bld-hell-')) {
         const b = { i0: 0, j0: 0, w: slot === 'bld-loan' ? 3 : 2, d: 2, h: 60, cat: slot === 'bld-loan' ? 'loan' : 'ujusae', color: '#000000' } as Building;
         const d = slot === 'bld-loan' ? drawLoanHouse(b) : slot.startsWith('bld-hell-') ? drawYuhwang(b, Number(slot.slice(9))) : slot === 'bld-ujusae-heaven' ? drawCosmicBirdHeaven(b) : drawCosmicBird(b, slot === 'bld-ujusae-night');
-        return { canvas: d.canvas, w: d.canvas.width, h: d.canvas.height };
+        return { canvas: d.canvas, w: d.canvas.width, h: d.canvas.height, bld: { x: d.x, y: d.y, w: b.w, d: b.d, walls: slot === 'bld-loan' ? undefined : [60, 94] } };
       }
       if (slot === 'sprite-miss-hwang' || slot === 'sprite-hwanghon' || slot === 'sprite-besk' || slot === 'sprite-talus' || slot === 'sprite-bulda' || slot === 'sprite-maskgirl' || slot.startsWith('sprite-yunae-') || slot.startsWith('sprite-vendor-')) {
         const vk = slot.startsWith('sprite-vendor-') ? (slot.slice(14) as DotVendor) : null;
@@ -527,6 +527,8 @@ function dotCard(slot: PortraitSlot) {
   const down = h('button', '', '지금 그림 (1배)');
   const down2 = h('button', '', '2배 밑그림');
   const down3 = h('button', '', '3배 밑그림');
+  const guideBtn = h('button', '', '안내선 내려받기 (2배)');
+  const guide1 = h('button', '', '안내선 1배');
   const reset = h('button', '', '구운 그림으로');
   const save = h('button', 'primary', '저장');
   const cancel = h('button', '', '취소');
@@ -593,6 +595,7 @@ function dotCard(slot: PortraitSlot) {
     actions.innerHTML = '';
     actions.append(pick, down, down2);
     if (spec.who || spec.allow3) actions.append(down3);
+    if (bld && spec.bld) actions.append(guideBtn, guide1); // 79차
     if (u) actions.append(reset);
     if (bld && u && current) {
       const sn = snapOf(current);
@@ -622,6 +625,44 @@ function dotCard(slot: PortraitSlot) {
     g.drawImage(spec.canvas, 0, 0, c.width, c.height);
     save2(c);
   };
+  // 79차 안내선: 게임과 같은 식 (화면 x = (i − j)·32, y = (i + j)·16 − z)으로 밑면 마름모 · 둘레 땅 타일 · 세로 모서리 · 벽 높이 · 바닥선을 투명 PNG에.
+  // 그리는 그림 맨 아래 레이어로 깔고, 올리기 전에 숨긴다. 가로 2 : 세로 1 · 세로선은 수직 · 원근 없음
+  const guideOf = (k: number) => {
+    if (!spec?.bld) return null;
+    const B = spec.bld, W = spec.w, H = spec.h;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d')!;
+    const img = g.createImageData(W, H), D = img.data;
+    const put = (x: number, y: number, rgba: [number, number, number, number]) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const o = (y * W + x) * 4; D[o] = rgba[0]; D[o + 1] = rgba[1]; D[o + 2] = rgba[2]; D[o + 3] = rgba[3]; };
+    // 픽셀 가운데가 칸 안에 들면 칠하는 규칙 (게임의 다각형 채우기와 같다) → 둘레만 남긴다
+    const outline = (i0: number, j0: number, w: number, d: number, z: number, rgba: [number, number, number, number]) => {
+      const inside = (x: number, y: number) => { const sx = x + 0.5 + B.x, sy = y + 0.5 + B.y + z; const i = (sx / 32 + sy / 16) / 2, j = (sy / 16 - sx / 32) / 2; return i >= i0 && i < i0 + w && j >= j0 && j < j0 + d; };
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (inside(x, y) && (!inside(x + 1, y) || !inside(x - 1, y) || !inside(x, y + 1) || !inside(x, y - 1))) put(x, y, rgba);
+    };
+    for (let i = -2; i < B.w + 2; i++) for (let j = -2; j < B.d + 2; j++) if (i < 0 || j < 0 || i >= B.w || j >= B.d) outline(i, j, 1, 1, 0, [150, 150, 150, 110]);
+    for (let i = 0; i < B.w; i++) for (let j = 0; j < B.d; j++) outline(i, j, 1, 1, 0, [255, 120, 120, 120]);
+    outline(0, 0, B.w, B.d, 0, [255, 40, 40, 255]);
+    const P = (i: number, j: number) => [Math.round((i - j) * 32 - B.x), Math.round((i + j) * 16 - B.y)];
+    const top = B.walls?.[B.walls.length - 1] ?? 0;
+    for (const z of B.walls ?? []) outline(0, 0, B.w, B.d, z, z === top ? [80, 200, 255, 255] : [80, 200, 255, 140]);
+    if (top) {
+      const [lx, ly] = P(0, B.d), [fx, fy] = P(B.w, B.d), [rx, ry] = P(B.w, 0), [bx, by] = P(0, 0);
+      for (let y = ly - top; y <= ly; y++) put(lx, y, [80, 200, 255, 255]);
+      for (let y = fy - top - 1; y < fy; y++) { put(fx - 1, y, [80, 200, 255, 255]); put(fx, y, [80, 200, 255, 255]); }
+      for (let y = ry - top; y <= ry; y++) put(rx - 1, y, [80, 200, 255, 255]);
+      for (let y = by - top; y < by; y++) if (y % 4 < 2) put(bx - 1, y, [80, 200, 255, 120]);
+    }
+    const [, fy0] = P(B.w, B.d);
+    for (let x = 0; x < W; x++) if (x % 4 < 2) put(x, fy0 - 1, [255, 214, 90, 200]); // 바닥선 (앞 꼭짓점이 닿는 줄)
+    g.putImageData(img, 0, 0);
+    if (k === 1) return c;
+    const c2 = document.createElement('canvas'); c2.width = W * k; c2.height = H * k;
+    const g2 = c2.getContext('2d')!; g2.imageSmoothingEnabled = false; g2.drawImage(c, 0, 0, c2.width, c2.height);
+    return c2;
+  };
+  const saveGuide = (k: number) => { const c = guideOf(k); if (!c) return; c.toBlob((b) => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${slot}-안내선-${c.width}x${c.height}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png'); };
+  guideBtn.onclick = () => saveGuide(2);
+  guide1.onclick = () => saveGuide(1);
   down2.onclick = () => {
     if (!spec) return;
     const c = document.createElement('canvas');

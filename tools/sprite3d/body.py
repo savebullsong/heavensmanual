@@ -10,7 +10,7 @@ HAIRS = ['short', 'swept', 'bob', 'long', 'ponytail', 'buzz']
 OUTFITS = ['casual', 'apron', 'raincoat', 'patient', 'parrot']
 MELEE = ['pipe', 'hammer', 'knife', 'shovel', 'bat', 'hatchet', 'dagger', 'sword', 'needle', 'arming', 'umbrella', 'sickle', 'crowbar', 'wrench', 'machete', 'metalbat', 'saber', 'rapier', 'katana', 'whip']   # 35차 채찍 · 20차: arming = 한손검 · 26차 현실 무기
 TWO = ['sledge', 'fireaxe', 'greatsword', 'maul', 'boltcutter', 'spear']   # 35차 장창   # 16차 양손 무기 (heavy 동작) · 26차 볼트 커터
-ARMOR = ['helmet', 'cap', 'visor', 'ngob', 'greathelm', 'hornhelm', 'skullhelm', 'maskhelm', 'jacket', 'vest', 'gloves', 'workpants', 'shinguard', 'boots', 'shield', 'mask', 'trench', 'firesuit', 'combatcoat', 'hauberk', 'platecoat']   # 40차: 긴 겉옷(무릎까지 덮는 큰 갑옷)   # 25차: 검은 마스크 (헬멧 자리)   # 20차: 왼팔의 둥근 방패
+ARMOR = ['helmet', 'cap', 'visor', 'ngob', 'greathelm', 'hornhelm', 'skullhelm', 'maskhelm', 'crown', 'feathercap', 'skirt', 'jacket', 'vest', 'gloves', 'workpants', 'shinguard', 'boots', 'shield', 'mask', 'trench', 'firesuit', 'combatcoat', 'hauberk', 'platecoat']   # 40차: 긴 겉옷(무릎까지 덮는 큰 갑옷)   # 25차: 검은 마스크 (헬멧 자리)   # 20차: 왼팔의 둥근 방패
 WEAPONS = MELEE + ['pistol']
 RANGED_G = ['pistol', 'shotgun', 'bow', 'flamer', 'rifle']   # 25차: 화염방사기   # 쏘는 자세(g)로 드는 것
 
@@ -1280,6 +1280,78 @@ class Doll:
                 for k, dz in ((-1, .16), (0, .2), (1, .16)):
                     limb(P, hc + Vector((k * .04 * s, .02 * s, .13 * s)), hc + Vector((k * .055 * s, .05 * s, dz * s + .05 * s)), [(0, .012 * s, .03 * s), (1, .002 * s, .004 * s)], metal, None, segs=5)
             ob = finish(P); self.scale_head(ob); bind(ob, self.arm, lambda co: {'head': 1.0}, subsurf=0); self.add(g, ob)
+            return
+        if piece in ('crown', 'feathercap'):   # 79차: 12층 잃어버린 왕관 · 11층 깃털 모자 (머리카락 위)
+            P = Part(g)
+            hc = V(0, -.005, 1.615)
+            up, fw = Vector((0, -1, 0)), Vector((1, 0, 0))
+            gold = rmat('crest', .32, .55, .85, tag='armor')
+            if piece == 'crown':
+                # 금관: 정수리 아래를 두른 두툼한 띠 · 위로 솟은 뾰족한 끝 일곱(하나는 부러져 바깥으로 꺾였다) · 끝마다 작은 구슬 · 띠의 붉은 보석 · 띠 안으로 살짝 보이는 진홍 천
+                z0, z1 = .07 * s, .118 * s
+                loft(P, [(hc + Vector((0, .006 * s, z0)), up, fw, .113 * s, .124 * s), (hc + Vector((0, .006 * s, z1)), up, fw, .104 * s, .115 * s)], gold, None, segs=24, caps=(False, False))
+                limb(P, hc + Vector((0, .006 * s, z0 - .004 * s)), hc + Vector((0, .006 * s, z0 + .008 * s)), [(0, .118 * s, .129 * s), (1, .118 * s, .129 * s)], gold, None, segs=24, caps=(False, False))   # 아래 테
+                blob(P, hc + Vector((0, .01 * s, z1)), (.09 * s, .1 * s, .03 * s), main, None, segs=14, rings=8, cut=lambda co: co.z < hc.z + z1 - .004 * s)   # 진홍 천
+                for k in range(7):
+                    a = -math.pi / 2 + (k - 3) * .62
+                    bx, by = math.cos(a) * .106 * s, math.sin(a) * .117 * s
+                    tall = (.085 if k % 2 == 0 else .06) * s
+                    base = hc + Vector((bx, by + .006 * s, z1 - .006 * s))
+                    tip = base + Vector((bx * .1, by * .1, tall))
+                    if k == 5: tip = base + Vector((bx * .75, by * .75, tall * .3))   # 부러져 바깥으로 꺾인 끝
+                    limb(P, base, tip, [(0, .028 * s, .016 * s), (1, .005 * s, .004 * s)], gold, None, segs=6)
+                    blob(P, tip, (.013 * s,) * 3, gold, None, segs=7, rings=5)
+                for a, r in ((-math.pi / 2, .017), (-math.pi / 2 - .9, .012), (-math.pi / 2 + .9, .012), (0, .012), (math.pi, .012)):
+                    blob(P, hc + Vector((math.cos(a) * .117 * s, math.sin(a) * .128 * s + .006 * s, (z0 + z1) / 2)), (r * s, r * .8 * s, r * s), main, None, segs=8, rings=6)   # 보석
+            else:
+                # 깃털 모자: 머리를 눌러 덮는 먹빛 납작 모자(베레) · 검은 띠 · 왼쪽 띠에 꽂은 크고 흰 깃 하나가 위로 솟았다가 뒤로 늘어진다 (깃대는 검다)
+                pale = rmat('metal', .55, .2, tag='armor')
+                blob(P, hc + Vector((0, .02 * s, .085 * s)), (.14 * s, .148 * s, .064 * s), main, None, segs=20, rings=10, cut=lambda co: co.z < hc.z + .05 * s)
+                limb(P, hc + Vector((0, .006 * s, .045 * s)), hc + Vector((0, .006 * s, .072 * s)), [(0, .117 * s, .128 * s), (1, .12 * s, .131 * s)], dark, None, segs=20, caps=(False, False))   # 띠
+                blob(P, hc + Vector((-.01 * s, .03 * s, .152 * s)), (.016 * s, .016 * s, .012 * s), dark, None, segs=8, rings=5)   # 꼭지
+                pts = [hc + Vector((x * s, y * s, z * s)) for x, y, z in ((.112, -.01, .07), (.135, .03, .15), (.15, .09, .22), (.15, .16, .26), (.14, .23, .26), (.125, .29, .22), (.11, .33, .16))]
+                for n in range(len(pts) - 1):
+                    t = n / (len(pts) - 2)
+                    w0 = (.022 + math.sin(t * math.pi) * .03) * s
+                    limb(P, pts[n], pts[n + 1], [(0, w0, .016 * s), (1, w0 * .95, .015 * s)], pale, None, segs=8)   # 깃판 (어느 쪽에서 봐도 보이게 도톰하게)
+                    limb(P, pts[n], pts[n + 1], [(0, .005 * s, .017 * s), (1, .004 * s, .016 * s)], dark, None, segs=4)   # 깃대
+                for n in (2, 4):   # 깃 끝의 갈라진 결
+                    limb(P, pts[n], pts[n] + Vector((.03 * s, .01 * s, -.03 * s)), [(0, .008 * s, .006 * s), (1, .002 * s, .002 * s)], pale, None, segs=4)
+            ob = finish(P); self.scale_head(ob); bind(ob, self.arm, lambda co: {'head': 1.0}, subsurf=0); self.add(g, ob)
+            return
+        if piece == 'skirt':   # 79차 10층 식탁보 치마: 연회상 식탁보를 허리에 둘러 묶은 종 모양 치마 — 바둑판 줄무늬 · 레이스 단 · 얼룩
+            s_, bw = s, self.bw
+            def skirt_w(co):
+                h = (1 - smooth(co.z, .5 * s_, 1.0 * s_)) * .58
+                wl = smooth(co.x, -.07 * s_, .07 * s_)
+                return {'hips': 1 - h, 'thigh.L': h * wl, 'thigh.R': h * (1 - wl)}
+            hem = .5
+            def rad(z):
+                t = 1.07 - z
+                return .165 + t * .2, .125 + t * .13
+            zs = [1.07, 1.0, .92, .84, .76, .68, .6, .54, hem]
+            ring = lambda z, out=0.0: (V(0, .005, z), Vector((0, -1, 0)), Vector((1, 0, 0)), rad(z)[0] * s * bw + .022 + out, rad(z)[1] * s + .026 + out)
+            P = Part(g)
+            loft(P, [ring(z) for z in zs], main, None, segs=24, caps=(False, False))
+            check = rmat('metal', .7, .15, tag='armor')
+            for z in (.98, .86, .74, .62):   # 가로 줄
+                loft(P, [ring(z - .012, .003), ring(z + .012, .003)], check, None, segs=24, caps=(False, False))
+            for k in range(12):   # 세로 줄 (바둑판)
+                a = k * math.pi / 6
+                p0 = V(0, .005, 1.05) + Vector((math.sin(a) * (rad(1.05)[0] * s * bw + .026), -math.cos(a) * (rad(1.05)[1] * s + .03), 0))
+                p1 = V(0, .005, hem + .02) + Vector((math.sin(a) * (rad(hem + .02)[0] * s * bw + .026), -math.cos(a) * (rad(hem + .02)[1] * s + .03), 0))
+                limb(P, p0, p1, [(0, .009 * s, .004 * s), (1, .012 * s, .004 * s)], check, None, segs=4)
+            for k in range(20):   # 레이스 단: 둥근 물결
+                a = k * math.pi / 10
+                c = V(0, .005, hem - .012) + Vector((math.sin(a) * (rad(hem)[0] * s * bw + .026), -math.cos(a) * (rad(hem)[1] * s + .03), 0))
+                blob(P, c, (.022 * s, .022 * s, .026 * s), main, None, segs=7, rings=5)
+            for (a, z, r) in ((-.4, .8, .03), (.9, .66, .024), (-1.9, .9, .02), (2.6, .72, .026)):   # 얼룩 (포도주 · 기름)
+                c = V(0, .005, z) + Vector((math.sin(a) * (rad(z)[0] * s * bw + .024), -math.cos(a) * (rad(z)[1] * s + .028), 0))
+                blob(P, c, (r * s, r * .5 * s, r * .8 * s), dark, None, segs=8, rings=5)
+            self.ring_band(P, 1.07, dark, lambda z: (rad(z)[0] - .002, rad(z)[1] - .002), h=.04, out=.006)   # 묶은 허리
+            blob(P, V(-.09 * bw, -.12 * bw, 1.05), (.035 * s, .02 * s, .03 * s), dark, None, segs=8, rings=5)   # 매듭
+            limb(P, V(-.09 * bw, -.13 * bw, 1.04), V(-.11 * bw, -.15 * bw, .9), [(0, .02 * s, .006 * s), (1, .016 * s, .005 * s)], dark, None, segs=4)   # 늘어진 끈
+            ob = finish(P); bind(ob, self.arm, skirt_w); self.add(g, ob)
             return
         if piece in ('cap', 'visor', 'ngob'):   # 43차: 서울·방콕 시민을 가르는 모자 — 야구 모자 · 선캡 · 응옵(밀짚 삿갓)
             P = Part(g)
