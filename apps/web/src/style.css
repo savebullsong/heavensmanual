@@ -1183,6 +1183,11 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-si
 .stance .st-hand.battle { border-color: #d0603a; color: #ffd8c8; box-shadow: 0 0 0 1px #1a100a, 0 0 10px rgba(220, 90, 50, 0.45), inset 0 -5px 9px rgba(0, 0, 0, 0.55); }
 .stance .st-hand.battle small { color: #ffc8b0; }
 .stance .st-hand.fixed { background: radial-gradient(circle at 50% 30%, #7a2a18, #2a0c06 70%); border-color: #ff7a4a; }
+/* 80차: 상호작용 단추 → 살펴보기 (돋보기를 들면 금빛으로 빛난다) */
+.stance .st-hand.on { background: radial-gradient(circle at 50% 30%, #6a5418, #241a06 70%); border-color: #ffe08a; color: #fff6d8; box-shadow: 0 0 0 1px #1a100a, 0 0 16px rgba(255, 224, 138, 0.75), inset 0 -5px 9px rgba(0, 0, 0, 0.5); animation: insp-pulse 1.4s ease-in-out infinite; }
+@keyframes insp-pulse { 50% { box-shadow: 0 0 0 1px #1a100a, 0 0 22px rgba(255, 224, 138, 0.95), inset 0 -5px 9px rgba(0, 0, 0, 0.5); } }
+/* 80차: 둥근 단추의 글자는 원 안에서만 (넘치면 글씨를 줄인다 — main fitLabels) */
+.stance button small { max-width: calc(100% - 8px); overflow: hidden; text-overflow: clip; }
 
 /* 61차 후속: 같은 알림이 다시 오면 쌓지 않고 한 번 튕긴다 */
 .toast.bump { animation: toast-bump 0.3s ease-out; }

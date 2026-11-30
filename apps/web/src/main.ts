@@ -7,9 +7,9 @@ import { WorldScene, BOSS_BACK_S, type WorldHooks, type Stance, type RemoteInfo,
 import { ShopRoom, type ShopTarget } from './shoproom.ts';
 import { Dialog } from './dialog.ts';
 import { openLookPanel, lookPanelInsets } from './lookpanel.ts';
-import { ITEMS, STORES, menuFor, itemByKey, iconFor, itemIcon, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, HELL_FOOD, type ItemDef, type ItemCat } from './items.ts';
+import { ITEMS, STORES, menuFor, itemByKey, iconFor, itemIcon, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, HELL_FOOD, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
 import * as net from './net.ts';
-import { startGameCfg, bankRates } from './gamecfg.ts';
+import { startGameCfg, bankRates, dropCfg } from './gamecfg.ts';
 import { preloadPortrait, portraitUrl, type PortraitSlot } from './portraits.ts';
 import { loadingShow, loadingProgress, loadingHide, loadingDrop, preloadLoadingArt } from './loading.ts';
 import { sukhumvitTestZone, decodeZone, walkable, tileAt, type Zone, type Building, type InteriorInfo } from './zone.ts';
@@ -1389,6 +1389,9 @@ const hooks: WorldHooks = {
     void talkToGrete();
   },
   reflEnd(win) { reflEnd(win); },
+  reflPotions: () => reflPotions(),
+  friendly: (rid, info) => isFriendly(rid, info),
+  inspectDone: () => (stanceBox.querySelector('.st-hand') as HTMLElement).classList.remove('on'),
   gateAsk() { return gateAsk(); },
   seaAsk() { return seaAsk(); },
   clavis() {
@@ -2880,19 +2883,33 @@ async function talkToReflection() {
   if (c !== 0) { endTalk(); return; }
   const dd = daily();
   if (dd.refl) { await dlg.say(L.reflDone); endTalk(); return; }
-  await dlg.say(L.reflStart);
+  if (world?.reflFar?.()) { await dlg.say(L.reflFar); endTalk(); return; } // 80차: 거울 앞에서만 (멀리서 말을 걸면 마을까지 걸어 나오던 것)
+  await dlg.say(L.reflStartCopy);
   endTalk();
-  if (world?.startReflDuel()) { dd.refl = true; save(state); }
+  if (world?.startReflDuel() === true) { dd.refl = true; save(state); }
+}
+/** 80차: 거울 속 인간이 똑같이 들고 나올 회복 물약 — [키, 회복량, 개수] (하루 한 번 편지는 오늘 아직 안 썼으면) */
+function reflPotions(): [string, number, number][] {
+  const out: [string, number, number][] = [];
+  for (const [k, n] of Object.entries(state.bag ?? {})) {
+    const it = itemByKey(k);
+    if (!it || !(n > 0) || !it.heal || (it.use && it.use !== 'letter') || !worldOk(it)) continue;
+    if (it.use === 'letter' && state.letterDay === dayKey()) continue;
+    out.push([k, it.heal, it.one ? 1 : n]);
+  }
+  return out;
 }
 function reflEnd(win: boolean) {
   const L = t();
   if (!win) return;
   const h = hellState();
-  const n = 2400 + Math.floor(Math.random() * 2600);
+  // 80차: 노전 1,000닢 안팎 · 템브라 파편은 주지 않는다 · 물건은 그 층 괴물과 같은 확률 · 같은 목록에서
+  const n = 800 + Math.floor(Math.random() * 401);
   h.notes += n;
   ecoLog('earn', 'drop', n, true);
   toast(L.reflReward.replace('{n}', n.toLocaleString()), 'good');
-  if (Math.random() < 0.3) { const k = Math.random() < 0.6 ? 'mirrortear' : Math.random() < 0.7 ? 'tshard' : 'twinring'; const it = itemByKey(k); addToBag(it); setTimeout(() => toast(L.reflRewardItem.replace('{item}', it.name[lang()]), 'good'), 1600); }
+  const dc = dropCfg(h.floor);
+  if (Math.random() < dc.item) { let k = rollHellLoot(h.floor, Math.random, dc.items); if (k === 'tshard') k = rollHellLoot(h.floor, Math.random, dc.items); const it = itemByKey(k); if (it && k !== 'tshard') { addToBag(it); setTimeout(() => toast(L.reflRewardItem.replace('{item}', it.name[lang()]), 'good'), 1600); } }
   gainSoulExp(3);
   save(state); renderHud(); renderQuick();
 }
@@ -3303,7 +3320,7 @@ async function talkToRegal() {
     if (c === 3) { await dlg.say(L.regalStory[lore++ % L.regalStory.length]); continue; }
     if (!net.account()) { await dlg.say(L.regalNoLogin); continue; }
     if (c === 2) { await dlg.say(L.regalMineLine); endTalk(); void openGuild('mine'); return; }
-    const mine = await net.guildMine();
+    const mine = await net.guildMine(); myGid = mine?.guild?.id ?? undefined;
     if (!mine) { await dlg.say(L.guildErr.net); continue; }
     if (c === 0) {
       if (mine.guild) { await dlg.say(L.regalHasGuild.replace('{g}', mine.guild.name)); continue; }
@@ -3375,7 +3392,7 @@ async function openGuild(tab: 'mine' | 'rank' = guildTab) {
     if (!net.account()) { note(L.guildLogin, 'bag-empty'); return; }
     note(L.guildLoading, 'bag-empty');
     if (guildTab === 'mine') {
-      const m = await net.guildMine();
+      const m = await net.guildMine(); myGid = m?.guild?.id ?? undefined;
       if (m?.now) guildClock = m.now - Date.now();
       if (my !== guildDraw) return;
       list.innerHTML = '';
@@ -3447,7 +3464,7 @@ async function openGuild(tab: 'mine' | 'rank' = guildTab) {
       list.appendChild(lv);
       return;
     }
-    const [rows, m] = await Promise.all([net.guildList(query), net.guildMine()]);
+    const [rows, m] = await Promise.all([net.guildList(query), net.guildMine()]); myGid = m?.guild?.id ?? undefined;
     if (my !== guildDraw) return;
     list.innerHTML = '';
     const sr = document.createElement('div'); sr.className = 'guild-search';
@@ -5638,10 +5655,19 @@ function gear() {
   return { hazard: cp?.hazard, quiet: cp?.quiet, arrowFx: ranged && arrowIt ? arrowIt.arrowFx : undefined, atk: wBroken ? 0 : w?.ranged ? (ranged ? (w.atk ?? 0) + arrowAtk : 1) : w?.atk ?? 0, def, dr, ranged: ranged && !wBroken, dry: !!w?.ranged && !wBroken && !ranged, flame: w?.note === 'fuel', range: w?.range, rate: w?.rate ?? (w?.ranged && w.note !== 'fuel' ? 1.75 : undefined), /* 48차: 활·총은 가장 느린 무기 — 양손 무기(1.6배)보다도 느리게 */ haste: hs < 1 ? hs : undefined, reach: !wBroken && !w?.ranged ? w?.reach : undefined, weapon: w ? w.sprite ?? w.key : null, armor };
 }
 /** 실시간으로 남에게 보이는 나 */
+/** 80차: 내 길드 번호 (PK에서 같은 길드를 치지 않게 · 남에게도 알린다) — 로그인 뒤 한 번, 길드 창을 열 때마다 새로 */
+let myGid: number | undefined;
+function refreshMyGuild() { if (!net.account()) { myGid = undefined; return; } void net.guildMine().then((m) => { myGid = m?.guild?.id ?? undefined; }).catch(() => undefined); }
+setTimeout(refreshMyGuild, 4000);
+/** 80차: 같은 파티 · 같은 길드 사람인가 */
+function isFriendly(rid: string, info?: RemoteInfo): boolean {
+  if (partyNow()?.members.some((m) => m.id === rid)) return true;
+  return myGid !== undefined && info?.gid === myGid;
+}
 function myInfo(): RemoteInfo {
   const g = gear();
   const acc = net.account();
-  return { name: acc?.username ?? '', nick: acc?.name, look: bodyLook(), weapon: g.weapon, armor: g.armor, lv: soulRank(), mhp: maxHp(), atk: g.atk, member: !!acc, hidden: invisible() || undefined, promo: acc && promoOn() && myIntro ? myIntro.slice(0, 60) : undefined };
+  return { name: acc?.username ?? '', nick: acc?.name, look: bodyLook(), weapon: g.weapon, armor: g.armor, lv: soulRank(), mhp: maxHp(), atk: g.atk, member: !!acc, gid: myGid, hidden: invisible() || undefined, promo: acc && promoOn() && myIntro ? myIntro.slice(0, 60) : undefined };
 }
 
 function toggleBag() {
@@ -8633,6 +8659,7 @@ function renderHud() {
     <div class="hud-menu">${live}<button class="to-bag" title="${L.bag}">${BAG_SVG}<small>${L.bag}</small></button>${gearFns().length && scene === 'world' ? `<button class="to-fn" title="${L.fnMenu}">${FN_SVG}<small>${L.fnMenu}</small></button>` : ''}<button class="to-set" aria-label="${L.settings}" title="${L.settings}">${SET_SVG.replace('width="16" height="16"', 'width="20" height="20"')}<small>${L.setShort}</small></button></div>
     ${scene === 'world' && world?.zone.attribution ? '<a class="attrib" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>' : ''}`;
   (hud.querySelector('.to-bag') as HTMLButtonElement).onclick = toggleBag;
+  requestAnimationFrame(() => { const wb = hud.querySelector('.where b') as HTMLElement | null; fitLabel(wb, (wb?.parentElement?.clientWidth ?? 160) - 1, 9.5); }); // 80차: 긴 층 이름(영어 · 태국어)은 글씨를 조금 줄여 다 보이게
   hud.querySelector('.to-bag')?.classList.toggle('ph-new', phoneUnread > 0 || (state.phone?.texts ?? []).some((x) => !x.seen)); // 52차: 새 문자
   (hud.querySelector('.to-set') as HTMLButtonElement).onclick = toggleSettings;
   const fnb = hud.querySelector('.to-fn') as HTMLButtonElement | null; // 78차 장비 활용
@@ -9509,24 +9536,35 @@ function targetAct() {
 }
 document.body.appendChild(stanceBox);
 stanceBox.hidden = true;
-(stanceBox.querySelector('.st-hand') as HTMLButtonElement).onclick = () => { // 61차 후속: 누르면 전투모드 고정 · 다시 누르면 풀린다 (싸우는 동안은 저절로 전투모드)
-  battleFixed = !battleFixed;
-  applyStance();
-  toast(battleFixed ? t().battleFixedOn : world?.fighting ? t().battleFixedOffFight : t().talkMode);
-};
-/** 61차 후속: 상호작용 단추의 세 가지 — 상호작용 · 전투모드(싸우는 동안 저절로) · 전투모드 고정(단추를 눌러 둠). PK가 켜지면 모두 공격 */
-let battleFixed = false;
+(stanceBox.querySelector('.st-hand') as HTMLButtonElement).onclick = () => inspectToggle();
+/** 80차: 상호작용(전투모드) 단추 → 살펴보기 — 누르면 돋보기를 들고, 다음에 누르는 사람 · 괴물 · 건물 · 땅을 살펴본다 (한 번 보면 내려놓는다) */
+function inspectToggle(force?: boolean) {
+  if (!world || scene !== 'world') return;
+  const on = force ?? !world.inspecting;
+  world.setInspect(on);
+  (stanceBox.querySelector('.st-hand') as HTMLElement).classList.toggle('on', on);
+  if (on) toast(t().inspectHint);
+}
+/** 80차: 둥근 단추 · 작은 칩의 글자가 테 밖으로 나가지 않게 — 넘치면 글씨를 반 점씩 줄인다 (말마다 길이가 다르다) */
+function fitLabel(el: HTMLElement | null, maxPx: number, minPx = 6.5) {
+  if (!el || !el.isConnected) return;
+  el.style.fontSize = '';
+  let f = parseFloat(getComputedStyle(el).fontSize) || 10;
+  for (let n = 0; n < 12 && el.scrollWidth > maxPx && f > minPx; n++) { f -= 0.5; el.style.fontSize = `${f}px`; }
+}
+function fitStanceLabels() {
+  for (const b of stanceBox.querySelectorAll('button')) { const sm = b.querySelector('small') as HTMLElement | null; if (sm?.textContent) fitLabel(sm, (b as HTMLElement).clientWidth - 10); }
+}
+/** 80차: 전투모드를 없앴다 — 적은 언제나 누르면 치고, 사람은 누르면 말을 건다. PK를 켜면 누구든 친다 (같은 파티 · 길드는 빼고) */
 function applyStance() {
-  const fight = !!world && scene === 'world' && world.fighting;
-  const eff: Stance = pkOn ? 'all' : battleFixed || fight ? 'hostile' : 'talk';
+  const eff: Stance = pkOn ? 'all' : 'talk';
   if (eff !== stance) setStance(eff);
   const hb = stanceBox.querySelector('.st-hand') as HTMLElement;
-  hb.classList.toggle('battle', eff !== 'talk');
-  hb.classList.toggle('fixed', battleFixed);
+  hb.classList.toggle('on', !!world?.inspecting);
   const sm = hb.querySelector('small') as HTMLElement;
-  const want = eff === 'talk' ? t().stance.talk : battleFixed ? `🔒${t().battleModeLabel}` : t().battleModeLabel;
-  if (sm.textContent !== want) sm.textContent = want;
-  hb.title = eff === 'talk' ? t().stance.talk : t().battleModeTitle;
+  const want = t().inspectBtn;
+  if (sm.textContent !== want) { sm.textContent = want; fitStanceLabels(); }
+  hb.title = t().inspectTitle;
 }
 // 건물 낮추기 (1층만 보이게) — 도심에서 길이 가려 움직이기 힘들 때
 (stanceBox.querySelector('.st-pick') as HTMLButtonElement).onclick = () => pickAct();
@@ -9580,7 +9618,6 @@ function setStance(s: Stance) {
   if (pk) { pk.classList.toggle('on', pkOn); pk.setAttribute('aria-pressed', String(pkOn)); }
   document.body.classList.toggle('pk-on', pkOn);
   (stanceBox.querySelector('.st-sword') as HTMLElement).title = t().atkTitle;
-  (stanceBox.querySelector('.st-hand') as HTMLElement).title = t().stance.talk;
   syncFightUi();
 }
 /** 공격 단추의 글자(공격 · 멈춤)와 위쪽 고정 대상 알림 */
@@ -9598,7 +9635,7 @@ function syncFightUi() {
   stanceBox.classList.toggle('fighting', fight);
   const sm = stanceBox.querySelector('.st-sword small') as HTMLElement | null;
   const want = fight ? t().atkStopBtn : t().atkBtn;
-  if (sm && sm.textContent !== want) sm.textContent = want;
+  if (sm && sm.textContent !== want) { sm.textContent = want; fitStanceLabels(); }
   lockChip.hidden = !info;
   if (info) {
     // 61차 후속: 대상 창은 영격창(메달 · 체력) 바로 아래 — PK 단추보다 아래로
@@ -9622,11 +9659,12 @@ function showStance(on: boolean) {
   }
   (stanceBox.querySelector('.st-pick') as HTMLElement).title = t().pickLabel;
   (stanceBox.querySelector('.st-pick small') as HTMLElement).textContent = t().pickLabel;
-  (stanceBox.querySelector('.st-hand small') as HTMLElement).textContent = t().stance.talk;
+  (stanceBox.querySelector('.st-hand small') as HTMLElement).textContent = t().inspectBtn;
   (stanceBox.querySelector('.st-target small') as HTMLElement).textContent = t().targetLabel;
   document.body.classList.toggle('fight-ui', on);
   (stanceBox.querySelector('.st-target') as HTMLElement).title = t().targetTitle;
   setStance(stance);
+  requestAnimationFrame(fitStanceLabels); // 80차: 말을 바꾸면 글자 폭을 다시 맞춘다
 }
 
 // ───────────────────────── 48차 휴대폰 이동 패드: 왼쪽 아래 동그라미를 끌면 그쪽으로 계속 걷는다 ─────────────────────────
@@ -9703,7 +9741,7 @@ function padKnob(x: number, y: number) { (movePad.firstElementChild as HTMLEleme
     if (busy || dlg.isOpen) return;
     if (act === 'pick') { pickAct(); return; }
     if (act === 'attack') { atkAct(); return; } // 61차: 공격 = 가까운 적 (다시 누르면 멈춤)
-    if (battleFixed) { battleFixed = false; applyStance(); return; } // 61차 후속: F1 = 전투모드 고정 풀기 · 풀려 있으면 곁의 사람과 상호작용
+    if (world?.inspecting) { inspectToggle(false); return; } // 80차: F1 = 돋보기를 들었으면 내려놓기 · 아니면 곁의 사람과 상호작용
     world.interactKey();
   }, true);
 }

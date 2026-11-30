@@ -24,10 +24,11 @@ cam_d = bpy.data.cameras.new('cam'); cam_d.type = 'ORTHO'
 cam = bpy.data.objects.new('cam', cam_d); col.objects.link(cam); sc.camera = cam
 ROT = Matrix.Rotation(math.radians(45), 3, 'Z') @ Matrix.Rotation(math.radians(60), 3, 'X')
 UP = ROT @ Vector((0, 1, 0)); FWD = ROT @ Vector((0, 0, -1)); RIGHT = ROT @ Vector((1, 0, 0))
+RM = [MPP]   # 80차: 그리는 해상도 (앵무새만 2배로 굽는다 — 세계 크기는 그대로)
 def frame(W, H, ax, ay):
     sc.render.resolution_x = W * SS; sc.render.resolution_y = H * SS
-    cam_d.ortho_scale = max(W, H) * MPP
-    off = UP * ((ay - H / 2) * MPP) - RIGHT * ((ax - W / 2) * MPP)
+    cam_d.ortho_scale = max(W, H) * RM[0]
+    off = UP * ((ay - H / 2) * RM[0]) - RIGHT * ((ax - W / 2) * RM[0])
     cam.matrix_world = Matrix.Translation(off - FWD * 60) @ ROT.to_4x4()
 def G(i, j, zpx=0.0): return Vector((i * T, -j * T, zpx / ZP))
 
@@ -320,29 +321,82 @@ def counter():
 
 PERCH = (8.35, 2.45, 24 + 9)
 def parrot(crest_up):
-    white = mat('pw', '#ece9e0', .85); yellow = mat('py', '#e8c23a', .7); beak = mat('pb', '#2a2522', .4); foot = mat('pf', '#7a6a5e', .7); eye = mat('pe', '#151210', .2)
+    """80차: 유황앵무를 다시 — 알 모양 몸 · 깃 겹친 날개 · 노란 속깃 꼬리 · 굽은 갈고리 부리 · 흰 눈테 · 뺨의 옅은 노랑 · 앞으로 휘는 볏 · 횃대를 쥔 발가락(앞 둘 · 뒤 둘)"""
+    white = mat('pw', '#f1eee6', .82); cream = mat('pc', '#e8e1cf', .85); shade = mat('ps', '#d6d0c2', .9)
+    yellow = mat('py', '#f0c632', .65); ylight = mat('pyl', '#f6dc6a', .7); cheek = mat('pk', '#efe0a2', .85)
+    beak = mat('pb', '#2c2826', .35); beak2 = mat('pb2', '#4a4442', .4); foot = mat('pf', '#867b80', .7)
+    eye = mat('pe', '#120e0c', .15); ring = mat('pr', '#e4ecf4', .5)
     p = G(*PERCH)
-    face = Vector((-.7, -.7, 0)).normalized()   # 손님 쪽 (j 증가 = 화면 왼쪽 아래)
-    face = Vector((0, -1, 0))
     face = (G(0, 1, 0) - G(0, 0, 0)).normalized() * .6 + (G(-1, 0, 0) - G(0, 0, 0)).normalized() * .4
     face.normalize()
-    body = ball(p + Vector((0, 0, .17)), .1, white, (1, 1, 1.45))
-    head = p + Vector((0, 0, .33)) + face * .03
-    ball(head, .075, white)
-    ball(head + face * .07 + Vector((0, 0, -.015)), .03, beak, (1, 1, 1.2))
-    for s in (-1, 1):
-        side = Vector((-face.y, face.x, 0)) * s
-        ball(head + face * .04 + side * .055 + Vector((0, 0, .01)), .012, eye)
-        ball(p + Vector((0, 0, .02)) + side * .035, .02, foot)
-    rod(p + Vector((0, 0, .1)) - face * .06, p + Vector((0, 0, -.08)) - face * .16, .04, white)   # 꼬리
-    for k in range(6):
-        a = -.5 + k * .2
-        base = head + Vector((0, 0, .05)) - face * (.01 * k)
+    up = Vector((0, 0, 1)); side = Vector((-face.y, face.x, 0))
+    def ell(c, r, m, sc, zdir):
+        o = ball(c, r, m, sc); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = zdir.normalized().to_track_quat('Z', 'Y'); return o
+    def taper(pts, r0, r1, m):
+        n = len(pts) - 1
+        for k in range(n):
+            ra = r0 + (r1 - r0) * k / n; rb = r0 + (r1 - r0) * (k + 1) / n
+            rod(pts[k], pts[k + 1], (ra + rb) / 2, m, 10); ball(pts[k + 1], rb, m)
+        ball(pts[0], r0, m)
+    lean = (up * .92 - face * .25).normalized()   # 몸은 살짝 앞으로 기울었다
+    core = p + up * .17
+    ell(core, .1, white, (1, .92, 1.5), lean)                       # 몸통 (알 모양)
+    ell(core + face * .035 - up * .02, .085, cream, (1, .9, 1.25), lean)   # 가슴 · 배 (조금 노르스름)
+    # 날개: 어깨에서 꼬리 쪽으로 내려가는 겹깃 (가장 바깥 깃은 조금 그늘)
+    for sd in (-1, 1):
+        sv = side * sd
+        sh = core + up * .07 + sv * .07 - face * .02
+        tip = core - up * .14 + sv * .055 - face * .1
+        ell((sh + tip) / 2, .06, white, (.5, 1, 1.75), (sh - tip))
+        for k in range(3):
+            q = .35 + k * .22
+            c = sh + (tip - sh) * q + sv * .012 - face * .01
+            ell(c, .03, shade if k == 2 else white, (.45, .9, 1.9), (sh - tip))
+    # 꼬리: 흰 겉깃 + 노란 속깃
+    t0 = core - up * .1 - face * .07
+    t1 = t0 - up * .12 - face * .08
+    taper([t0, (t0 + t1) / 2, t1], .038, .02, white)
+    taper([t0 - up * .01 + face * .012, t1 - up * .005 + face * .01], .024, .014, ylight)
+    # 머리
+    head = p + up * .335 + face * .035
+    ball(head, .076, white)
+    ball(head - up * .03 + face * .01, .065, white)               # 목
+    for sd in (-1, 1):
+        sv = side * sd
+        ell(head + face * .012 + sv * .05 - up * .02, .026, cheek, (.6, 1, 1), sv)   # 뺨의 옅은 노랑
+        er = head + face * .035 + sv * .052 + up * .01
+        ell(er, .019, ring, (.5, 1, 1), sv)                       # 흰 눈테
+        ball(er + sv * .008 + face * .002, .011, eye)
+    # 부리: 위 부리는 굵게 나와 아래로 휘는 갈고리, 아래 부리는 짧고 둥글게
+    b0 = head + face * .062 + up * .005
+    taper([b0, b0 + face * .03 - up * .006, b0 + face * .046 - up * .03, b0 + face * .04 - up * .052], .03, .006, beak)
+    ball(b0 + face * .018 - up * .03, .019, beak2, (1, 1, .8))
+    # 볏: 일곱 깃 — 세우면 부채처럼 펼쳐져(앞쪽 깃은 짧게 앞으로, 뒤쪽 깃은 길게 위로) 끝이 앞으로 말리고, 내리면 뒤로 누워 끝만 살짝 들린다
+    for k in range(7):
+        q = k / 6                                   # 0 = 이마 쪽 · 1 = 뒤통수 쪽
+        a = (k % 3 - 1) * .5
+        base = head + up * (.05 + .012 * math.sin(q * math.pi)) + face * (.03 - .055 * q) + side * a * .022
+        lat = side * a * .05
         if crest_up:
-            tip = base + Vector((0, 0, .16 - abs(a) * .05)) - face * (.02 + k * .015) + Vector((-face.y, face.x, 0)) * a * .1
+            th = math.radians(-28 + 70 * q)
+            d = (up * math.cos(th) - face * math.sin(th)).normalized()
+            L = .1 + .08 * math.sin(q * math.pi * .9)
+            curl = face * (.03 + .03 * (1 - q))
+            pts = [base, base + d * L * .4 + lat * .4, base + d * L * .8 + lat * .8 + curl * .4, base + d * L + lat + curl]
         else:
-            tip = base - face * (.12 + k * .012) + Vector((0, 0, .03)) + Vector((-face.y, face.x, 0)) * a * .06
-        rod(base, tip, .014, yellow, 6)
+            L = .09 + .05 * q
+            pts = [base, base - face * L * .45 + up * .012 + lat * .4, base - face * L * .85 + up * .025 + lat * .8, base - face * L + up * (.05 + .03 * q) + lat]
+        taper(pts, .013, .004, yellow if k % 2 == 0 else ylight)
+    # 발: 횃대를 감싸 쥔 발가락 (앞 둘 · 뒤 둘)
+    for sd in (-1, 1):
+        sv = side * sd
+        ankle = p + up * .045 + sv * .032
+        ball(ankle, .016, foot)
+        for f, (dz, ff) in enumerate(((.0, 1), (.0, 1), (.0, -1), (.0, -1))):
+            spread = sv * (.012 if f % 2 else -.004)
+            t_mid = ankle + face * .028 * ff - up * .02 + spread
+            t_end = t_mid + face * .012 * ff - up * .022
+            taper([ankle, t_mid, t_end], .009, .005, foot)
 
 def lamp():
     cord = mat('cord', '#14100c', .8); shade = mat('shade', '#7a5432', .6); trim = mat('ltrim', '#9a7048', .5, .3); bulb = mat('bulb', '#fff0c0', .2, emit=8)
@@ -413,13 +467,19 @@ else:
     c_objs = new_objs(counter)
     save('shop-counter', render(f'{TMP}/counter.png'), 272, 110)
     for o in c_objs: o.hide_render = True
+sc.cycles.samples = 128
 for up in (False, True):
     objs = new_objs(lambda: parrot(up))
     pc = G(*PERCH)
     bpy.context.view_layer.update()
     for o in objs: o.matrix_world = Matrix.Translation(pc) @ Matrix.Scale(1.7, 4) @ Matrix.Translation(-pc) @ o.matrix_world
-    save(f'shop-parrot-{int(up)}', render(f'{TMP}/parrot{int(up)}.png'), 272, 110)
+    # 80차: 2배로 굽는다 (게임은 반으로 줄여 그린다 — 깃 · 눈테 · 부리 갈고리가 보이게). 자리는 1배 단위로 적는다
+    RM[0] = MPP / 2
+    save(f'shop-parrot-{int(up)}', render(f'{TMP}/parrot{int(up)}.png', 1152, 800, 544, 220), 544, 220)
+    RM[0] = MPP
+    meta[f'shop-parrot-{int(up)}'] = [v / 2 for v in meta[f'shop-parrot-{int(up)}']]
     for o in objs: bpy.data.objects.remove(o, do_unlink=True)
+sc.cycles.samples = 64
 objs = new_objs(lamp)
 frame(32, 128, 16, 120); sc.render.filepath = f'{TMP}/lamp.png'; bpy.ops.render.render(write_still=True)
 save('shop-lamp', color_decode(f'{TMP}/lamp.png'), 16, 120)

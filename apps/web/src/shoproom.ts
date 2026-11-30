@@ -683,7 +683,7 @@ export class ShopRoom {
       const pp = this.kit.parrot[ci];
       const ct = this.customParrot?.[ci];
       this.parrot.texture = ct ?? pp.tex;
-      this.parrot.scale.set(ct && ct.width >= pp.w * 2 ? 0.5 : 1);
+      this.parrot.scale.set((ct ?? pp.tex).width >= pp.w * 1.9 ? 0.5 : 1); // 80차: 구운 앵무새도 2배로 (반으로 줄여 그린다)
       this.parrot.position.set(pp.x, pp.y);
     } else this.parrot.texture = this.customParrot?.[ci] ?? this.parrotTex[ci];
     if (this.hellOn) {
