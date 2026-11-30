@@ -10,7 +10,7 @@ import { openLookPanel, lookPanelInsets } from './lookpanel.ts';
 import { ITEMS, STORES, menuFor, itemByKey, iconFor, itemIcon, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, HELL_FOOD, type ItemDef, type ItemCat } from './items.ts';
 import * as net from './net.ts';
 import { startGameCfg, bankRates } from './gamecfg.ts';
-import { preloadPortrait, type PortraitSlot } from './portraits.ts';
+import { preloadPortrait, portraitUrl, type PortraitSlot } from './portraits.ts';
 import { loadingShow, loadingProgress, loadingHide, loadingDrop, preloadLoadingArt } from './loading.ts';
 import { sukhumvitTestZone, decodeZone, walkable, tileAt, type Zone, type Building, type InteriorInfo } from './zone.ts';
 import { streetReady } from './street.ts';
@@ -5738,13 +5738,196 @@ function slotGlyph(sl: DollSel): string {
   };
   return `<svg class="glyph" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${P[sl] ?? ''}</g></svg>`;
 }
+/** 75차: 소지품을 네모 칸으로 (리니지 M 참고) — 한 번 누르면 고르고 정보는 창 아래에, 두 번 누르면 소비품은 쓰고 장비는 낀다(낀 칸이면 뺀다).
+ *  고른 뒤 🗑을 누르면 버리기 (하나 · 모두 · 그만). 장비 탭은 위에 '착용 중' 칸, 아래에 여분 장비. 마네킹은 없앴다 */
+let bagSel: string | null = null;
+let bagAsk = false;
+let bagTap = { id: '', t: 0 };
+const WORN_ORDER: DollSel[] = ['weapon', 'offhand', 'ammo', 'head', 'body', 'back', 'hands', 'legs', 'shins', 'feet', 'neck', 'ear', 'ring'];
+type BagCell = { id: string; k: string; it: ItemDef; n: number; ammo?: boolean; slot?: DollSel };
+/** 소비 탭의 물건 하나를 쓴다 (예전 목록 줄을 누를 때와 같다) */
+function useFromBag(k: string, el: HTMLElement) {
+  const L = t(), it = itemByKey(k), slot = slotOf(k);
+  const on = !!slot && state.equip?.[slot] === k;
+  const redraw = () => { renderBag(); renderHud(); renderQuick(); };
+  if (it.use === 'diary') { el.remove(); void readDiary(k); return; }
+  if (it.use === 'marionette') { useMarionette(k); redraw(); return; }
+  if (it.use === 'tame') { el.remove(); void useTameScroll(); return; }
+  if (it.use === 'wear') { wearClothes(k); redraw(); return; }
+  if (!on && !worldOk(it)) { toast(L.otherWorldItem); return; }
+  if (k === 'tembra' || k === 'tshard') { el.remove(); openSmith(L.tembraUseTitle, L.tembraUseLine, 'enh', true); return; }
+  if (it.heal) { if (useItem(k) === 'wait') { toast(L.useWait); return; } }
+  else if (slot) {
+    state.equip = state.equip ?? {};
+    if (!on && slot === 'offhand' && noShieldWith(state.equip.weapon)) { toast(L.shieldNo); return; }
+    if (!on && slot === 'weapon' && state.equip.offhand && noShieldWith(k)) { delete state.equip.offhand; toast(L.shieldOff); }
+    if (on) delete state.equip[slot]; else state.equip[slot] = k;
+    world?.setGear(gear()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); net.nudge();
+  } else return;
+  save(state);
+  redraw();
+}
+function bagGrid(el: HTMLElement, info: HTMLElement) {
+  const L = t(), bag = state.bag ?? {}, equip = state.equip ?? {}, gearTab = bagTab === 'gear';
+  const worn = (k: string) => Object.values(state.equip ?? {}).filter((x) => x === k).length;
+  const redraw = () => { renderBag(); renderHud(); renderQuick(); renderAmmo(); };
+  const cells = new Map<string, BagCell>();
+  const am = pouch();
+  const loadable = am.some((x) => x.it.note === 'arrows' || x.it.note === 'ammo' || x.it.note === 'rifleammo');
+  // ── 위 줄: 무게 · (소비) 순서 바꾸기 · 🗑 ──
+  const bar = document.createElement('div'); bar.className = 'bg-bar';
+  { const e = loadEffect(); const wt = document.createElement('span'); wt.className = 'bg-wt' + (e.crawl ? ' crawl' : e.r > 1 ? ' over' : ''); wt.textContent = L.bagWeight.replace('{n}', String(loadNow())).replace('{m}', String(loadCap())) + (e.crawl ? ` · ${L.loadCrawlShort}` : e.r > 1 ? ` · ${L.loadHeavyShort}` : ''); bar.appendChild(wt); }
+  const keys = Object.keys(bag).filter((k) => bag[k] > 0 && itemByKey(k) && isGearItem(itemByKey(k)) === gearTab && (!gearTab || bag[k] - worn(k) > 0));
+  if (!gearTab) { const ord = state.useOrder ?? [], at = (k: string) => { const i = ord.indexOf(k); return i < 0 ? 1e6 + keys.indexOf(k) : i; }; keys.sort((a, b) => at(a) - at(b)); }
+  if (!gearTab && keys.length > 1) { const sb = document.createElement('button'); sb.className = 'bg-sort'; sb.textContent = L.bagSort; sb.onclick = () => { bagSort = true; bagSel = null; bagAsk = false; renderBag(); }; bar.appendChild(sb); }
+  const trash = document.createElement('button'); trash.className = 'bg-trash' + (bagAsk ? ' on' : ''); trash.title = L.dropItem; trash.textContent = '🗑';
+  bar.appendChild(trash);
+  const body = document.createElement('div'); body.className = 'bg-body';
+  if (!info.hidden) body.appendChild(info); // 캠프 · 켈베로스 단추
+  const foot = document.createElement('div'); foot.className = 'bg-info';
+  const sec = (title: string) => { const h = document.createElement('div'); h.className = 'bg-sec'; h.textContent = title; body.appendChild(h); };
+  const actLabel = (c: BagCell): string => {
+    if (c.slot) return c.slot === 'ammo' ? (loadable ? (state.unloaded ? L.reload : L.unload) : '') : L.unequip;
+    if (gearTab) return c.it.use === 'wear' ? L.wearIt : L.equip;
+    const it = c.it, slot = slotOf(c.k), on = !!slot && state.equip?.[slot] === c.k;
+    return c.k === 'tembra' || c.k === 'tshard' ? L.use : it.use === 'marionette' ? L.pullString : it.use === 'tame' ? L.tameUse : it.use === 'wear' ? L.wearIt : it.use ? L.readBook : it.heal ? (it.key === 'bandage' || it.key === 'hbandage' ? L.use : L.eat) : slot ? (on ? L.unequip : L.equip) : '';
+  };
+  /** 두 번 눌렀을 때 */
+  const act = (c: BagCell) => {
+    if (c.slot === 'ammo') { if (!loadable) return; state.unloaded = !state.unloaded; world?.setGear(gear()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); save(state); redraw(); toast(state.unloaded ? L.unloadedToast : L.reloadedToast); return; }
+    if (c.slot) { delete state.equip![c.slot]; bagSel = null; world?.setGear(gear()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); net.nudge(); save(state); redraw(); return; }
+    if (!gearTab) { useFromBag(c.k, el); return; }
+    const it = c.it;
+    if (!worldOk(it)) { toast(L.otherWorldItem); return; }
+    if (c.ammo) {
+      const w = state.equip?.weapon ? itemByKey(state.equip.weapon) : null;
+      const fits = it.note === 'arrows' ? w?.note === 'needsArrows' : it.note === 'rifleammo' ? w?.note === 'needsRifle' : w?.note === 'needsAmmo';
+      if (!fits) { toast(it.note === 'arrows' ? L.ammoNeedBow : L.ammoNeedGun); return; }
+      if (it.note === 'arrows' && state.arrowKey !== c.k) addArrows(c.k, 0);
+      state.unloaded = false; bagSel = 'w:ammo'; world?.setGear(gear()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); save(state); redraw(); return;
+    }
+    if (it.use === 'wear') { wearClothes(c.k); redraw(); return; }
+    const sl = slotOf(c.k);
+    if (!sl) return;
+    state.equip = state.equip ?? {};
+    if (sl === 'offhand' && noShieldWith(state.equip.weapon)) { toast(L.shieldNo); return; }
+    if (sl === 'weapon' && state.equip.offhand && noShieldWith(c.k)) { delete state.equip.offhand; toast(L.shieldOff); }
+    state.equip[sl] = c.k; bagSel = 'w:' + sl;
+    world?.setGear(gear()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); net.nudge();
+    save(state); redraw();
+  };
+  const select = (c: BagCell) => {
+    const now = performance.now();
+    if (bagTap.id === c.id && now - bagTap.t < 420) { bagTap = { id: '', t: 0 }; bagAsk = false; act(c); return; }
+    bagTap = { id: c.id, t: now };
+    if (bagSel === c.id) return;
+    bagSel = c.id; bagAsk = false; trash.classList.remove('on');
+    for (const x of el.querySelectorAll('.bg-tile.sel')) x.classList.remove('sel');
+    el.querySelector(`.bg-tile[data-id="${CSS.escape(c.id)}"]`)?.classList.add('sel');
+    paint();
+  };
+  const tile = (c: BagCell) => {
+    cells.set(c.id, c);
+    const b = document.createElement('button');
+    b.className = 'bg-tile ' + worldTone(c.it) + (bagSel === c.id ? ' sel' : '') + (!worldOk(c.it) ? ' foreign' : '') + (c.slot === 'ammo' && am.some((x) => x.need && x.n <= 0) ? ' dry' : '') + (c.slot === 'ammo' && state.unloaded && loadable ? ' unloaded' : '');
+    b.dataset.id = c.id;
+    b.title = c.it.name[lang()];
+    const ic = iconFor(c.it); ic.className = 'icon'; b.appendChild(ic);
+    if ((c.it.enh ?? 0) > 0) { const e = document.createElement('i'); e.className = 'enh'; e.textContent = `+${c.it.enh}`; b.appendChild(e); }
+    if (c.n > 1) { const n = document.createElement('i'); n.className = 'cnt'; n.textContent = c.n > 9999 ? `${Math.floor(c.n / 1000)}k` : String(c.n); b.appendChild(n); }
+    if (!gearTab && state.quick === c.k) { const q = document.createElement('i'); q.className = 'qk'; q.textContent = '★'; b.appendChild(q); }
+    if (c.slot && c.slot !== 'ammo') { const dm = duraMax(c.it), dn = duraOf(c.it.key); const bar2 = document.createElement('i'); bar2.className = 'dura' + (dn <= 0 ? ' broken' : dn <= dm * 0.2 ? ' low' : ''); bar2.style.setProperty('--d', `${Math.max(0, Math.round((dn / Math.max(1, dm)) * 100))}%`); b.appendChild(bar2); }
+    b.onclick = () => select(c);
+    return b;
+  };
+  const blanks = (g: HTMLElement, n: number, cols: number, min: number) => { for (let k = n; k < Math.max(min, Math.ceil(n / cols) * cols); k++) { const e = document.createElement('i'); e.className = 'bg-tile blank'; g.appendChild(e); } };
+  // ── 장비 탭 위: 착용 중 ──
+  if (gearTab) {
+    sec(L.bagWornTitle);
+    const g = document.createElement('div'); g.className = 'bg-grid worn';
+    for (const sl of WORN_ORDER) {
+      const it = sl === 'ammo' ? am[0]?.it ?? null : equip[sl] ? itemByKey(equip[sl]!) : null;
+      if (!it) { const e = document.createElement('i'); e.className = 'bg-tile empty'; e.innerHTML = slotGlyph(sl) + '<small></small>'; e.querySelector('small')!.textContent = sl === 'ammo' ? L.ammoSlot : L.slotNames[sl]; g.appendChild(e); continue; }
+      g.appendChild(tile({ id: 'w:' + sl, k: it.key, it, n: sl === 'ammo' ? (am[0].text ? 0 : am[0].n) : 1, slot: sl }));
+    }
+    body.appendChild(g);
+    sec(L.invTitle);
+  }
+  // ── 가진 것 ──
+  const list: BagCell[] = keys.map((k) => ({ id: 'i:' + k, k, it: itemByKey(k), n: bag[k] - (gearTab ? worn(k) : 0) }));
+  if (gearTab) for (const it of ammoKinds().filter((x) => !ammoLoaded(x))) list.push({ id: 'a:' + it.key, k: it.key, it, n: ammoHave(it), ammo: true });
+  const g2 = document.createElement('div'); g2.className = 'bg-grid';
+  for (const c of list) g2.appendChild(tile(c));
+  blanks(g2, list.length, 6, gearTab ? 12 : 18);
+  body.appendChild(g2);
+  if (!list.length) { const p = document.createElement('p'); p.className = 'bag-empty bg-empty'; p.textContent = gearTab ? L.bagEmptyGear : L.bagEmpty; body.appendChild(p); }
+  // ── 창 아래: 고른 물건의 정보 / 버리기 ──
+  const dropN = (c: BagCell, n: number) => {
+    if (c.ammo || c.slot === 'ammo') { const n0 = Math.min(ammoHave(c.it), ammoBundle(c.it)); ammoTake(c.it, n0); ammoGear(); }
+    else {
+      bag[c.k] = Math.max(0, bag[c.k] - n);
+      for (const sl of Object.keys(state.equip ?? {}) as Slot[]) if (state.equip![sl] === c.k && worn(c.k) > bag[c.k]) { delete state.equip![sl]; world?.setGear(gear()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); net.nudge(); } // 75차: 가게 안에서 버려도 손에서 사라지게
+      if (bag[c.k] <= 0 && state.quick === c.k) state.quick = undefined;
+      if (world && scene === 'world') world.dropDiscard(c.k, n); // 44차: 버린 물건은 발치에 떨어진다
+    }
+    bagSel = null; bagAsk = false; save(state);
+    toast(L.dropped.replace('{item}', c.it.name[lang()]).replace('{n}', String(c.ammo || c.slot === 'ammo' ? 1 : n)));
+    redraw();
+  };
+  const paint = () => {
+    foot.innerHTML = '';
+    const c = bagSel ? cells.get(bagSel) ?? null : null;
+    if (!c) { bagSel = null; bagAsk = false; trash.classList.remove('on'); const h = document.createElement('small'); h.className = 'hint'; h.textContent = L.bagPickHint; foot.appendChild(h); return; }
+    if (bagAsk) {
+      const ask = document.createElement('div'); ask.className = 'bag-ask';
+      const sp = document.createElement('span'); sp.textContent = withItem(L.dropAsk, c.it.name[lang()]); ask.appendChild(sp);
+      const most = c.ammo || c.slot ? 1 : c.n;
+      const b1 = document.createElement('button'); b1.textContent = L.dropOne; b1.onclick = () => dropN(c, 1); ask.appendChild(b1);
+      if (most > 1) { const ba = document.createElement('button'); ba.textContent = L.dropAll.replace('{n}', String(most)); ba.onclick = () => dropN(c, most); ask.appendChild(ba); }
+      const bc = document.createElement('button'); bc.textContent = L.dropCancel; bc.onclick = () => { bagAsk = false; trash.classList.remove('on'); paint(); }; ask.appendChild(bc);
+      foot.appendChild(ask);
+      return;
+    }
+    const nm = document.createElement('b'); nm.textContent = c.it.name[lang()] + ((c.it.enh ?? 0) > 0 ? ` +${c.it.enh}` : '') + (c.n > 1 ? ` ×${c.n}` : '') + (c.slot ? ` · ${L.equipped}` : ''); foot.appendChild(nm);
+    const ds = document.createElement('span');
+    ds.textContent = (!worldOk(c.it) ? L.otherWorldTag + ' · ' : '') + (isGearLike(c.it) || c.ammo || c.slot === 'ammo' ? gearDesc(c.it, c.ammo || c.slot === 'ammo' ? ammoHave(c.it) * ammoUnitW(c.it) : itemWeight(c.it)) : [effectText(c.it, lang()), weightText(c.it)].filter(Boolean).join(' · '));
+    foot.appendChild(ds);
+    const row = document.createElement('div'); row.className = 'acts';
+    const al = actLabel(c);
+    if (al) { const h = document.createElement('small'); h.className = 'hint'; h.textContent = L.bagDbl.replace('{act}', al); row.appendChild(h); }
+    if (!gearTab && c.it.heal) { // 빠른 칸 (화면 오른쪽 아래, 누르면 바로 먹기)
+      const quick = state.quick === c.k;
+      const q = document.createElement('button'); q.className = 'bg-qk' + (quick ? ' on' : ''); q.textContent = (quick ? '★ ' : '☆ ') + (quick ? L.quickOff : L.quickOn);
+      q.onclick = () => { state.quick = quick ? undefined : c.k; save(state); redraw(); toast(quick ? L.quickOffDone : L.quickOnDone.replace('{item}', c.it.name[lang()])); };
+      row.appendChild(q);
+    }
+    if (c.slot === 'ammo' && c.it.note === 'arrows') for (const [k2] of Object.entries(state.quiver ?? {}).filter(([k3, n3]) => n3 > 0 && k3 !== c.it.key && worldOk(itemByKey(k3)))) { // 다른 화살로 바꿔 걸기
+      const x = document.createElement('button'); const ic = iconFor(itemByKey(k2)); ic.className = 'icon'; x.append(ic, document.createTextNode(itemByKey(k2).name[lang()]));
+      x.onclick = () => { addArrows(k2, 0); state.unloaded = false; world?.setGear(gear()); save(state); redraw(); };
+      row.appendChild(x);
+    }
+    if (row.childElementCount) foot.appendChild(row);
+  };
+  trash.onclick = () => {
+    const c = bagSel ? cells.get(bagSel) : null;
+    if (!c) { toast(L.dropPickFirst); return; }
+    bagAsk = !bagAsk; trash.classList.toggle('on', bagAsk); paint();
+  };
+  paint();
+  el.classList.add('grid-bag');
+  el.append(bar, body, foot);
+}
+/** 소비 탭에서 순서를 바꾸는 중 (그때만 예전 줄 목록) */
+function bagSortMode() { return bagTab === 'use' && bagSort; }
 function renderBag() {
   const prevBag = document.querySelector('.bag-panel') as HTMLElement | null;
   const prevW = prevBag ? prevBag.getBoundingClientRect().width : 0; // 61차 후속: 장비 탭으로 넘어가면 이 폭에서 왼쪽으로 늘어난다
+  const prevTab = prevBag?.dataset.tab, prevScroll = (prevBag?.querySelector('.bg-body') as HTMLElement | null)?.scrollTop ?? 0; // 75차: 다시 그려도 보던 자리 그대로
   prevBag?.remove();
   const L = t();
   const el = document.createElement('div');
   el.className = 'bag-panel shop-menu';
+  el.dataset.tab = bagTab;
   const head = document.createElement('div');
   head.className = 'menu-head';
   const tabs = document.createElement('div');
@@ -5755,7 +5938,7 @@ function renderBag() {
     const b = document.createElement('button');
     b.textContent = label;
     b.className = bagTab === k ? 'on' : '';
-    b.onclick = () => { if (bagTab === k) return; shut(() => { bagTab = k; bagDrop = null; bagSort = false; renderBag(); }); };
+    b.onclick = () => { if (bagTab === k) return; shut(() => { bagTab = k; bagDrop = null; bagSort = false; bagSel = null; bagAsk = false; renderBag(); }); };
     tabs.appendChild(b);
   }
   const close = document.createElement('button');
@@ -5773,7 +5956,7 @@ function renderBag() {
     return;
   }
   // 47차: 짐 무게 (들 수 있는 만큼 · 넘으면 붉게)
-  if (bagTab !== 'gear') { const e = loadEffect(); const wl = document.createElement('p'); wl.className = 'bag-weight' + (e.crawl ? ' crawl' : e.r > 1 ? ' over' : ''); wl.textContent = L.bagWeight.replace('{n}', String(loadNow())).replace('{m}', String(loadCap())) + (e.crawl ? ` · ${L.loadCrawlShort}` : e.r > 1 ? ` · ${L.loadHeavyShort}` : ''); head.after(wl); setTimeout(() => el.querySelector('.menu-head')?.after(wl), 0); }
+  if (bagSortMode()) { const e = loadEffect(); const wl = document.createElement('p'); wl.className = 'bag-weight' + (e.crawl ? ' crawl' : e.r > 1 ? ' over' : ''); wl.textContent = L.bagWeight.replace('{n}', String(loadNow())).replace('{m}', String(loadCap())) + (e.crawl ? ` · ${L.loadCrawlShort}` : e.r > 1 ? ` · ${L.loadHeavyShort}` : ''); head.after(wl); setTimeout(() => el.querySelector('.menu-head')?.after(wl), 0); }
   const info = document.createElement('div');
   info.className = 'bag-info';
   info.hidden = true; // 23차: 화살·탄약은 장비 몸 그림의 칸과 공격 버튼 위에만 (같은 것을 두 번 보이지 않게)
@@ -5809,6 +5992,15 @@ function renderBag() {
     };
     info.hidden = false;
     info.appendChild(kb);
+  }
+  // 75차: 네모 칸 소지품 (소비 탭의 '순서 바꾸기' 중일 때만 예전 줄 목록)
+  if (!bagSortMode()) {
+    el.append(head);
+    bagGrid(el, info);
+    document.body.appendChild(el);
+    bagPlace(el, prevW);
+    if (prevTab === bagTab) { const bd = el.querySelector('.bg-body') as HTMLElement | null; if (bd) bd.scrollTop = prevScroll; }
+    return;
   }
   const list = document.createElement('div');
   list.className = 'menu-list';
@@ -5931,164 +6123,9 @@ function renderBag() {
       list.appendChild(ask);
     }
   }
-  // 61차 장비창 (리니지 M 참고): 왼쪽 = 내 모습을 가운데 크게 세우고 양옆에 부위 칸 · 오른쪽 = 여분 장비를 네모 칸으로
-  let drawerFit: (() => void) | null = null;
-  if (bagTab === 'gear') {
-    el.classList.add('gear-tab');
-    const equip = state.equip ?? {};
-    // ── 왼쪽: 장비 정보 ──
-    const pane = document.createElement('div'); pane.className = 'eq-pane';
-    const g0 = gear();
-    const ph = document.createElement('div'); ph.className = 'eq-head';
-    ph.innerHTML = `<b></b><span class="eq-sum"><i class="atk"></i><i class="def"></i></span>`;
-    ph.querySelector('b')!.textContent = L.eqTitle;
-    ph.querySelector('.atk')!.textContent = `${L.eqAtk} ${g0.atk}`;
-    ph.querySelector('.def')!.textContent = `${L.eqDef} ${g0.def}${g0.dr ? ` (−${g0.dr})` : ''}`;
-    // 61차 후속: 캐릭터 그림 대신 다듬은 남 · 여 실루엣 — 그 몸 위의 제자리에 부위 칸 (픽셀이 낮은 그림은 쓰지 않는다)
-    const stage = document.createElement('div'); stage.className = 'eq-stage';
-    const compact = window.innerHeight < 520 || window.innerWidth < 720;
-    const [bx, by, bw, bh] = compact ? EQ_BOX.compact : EQ_BOX.wide;
-    const fig = document.createElement('div'); fig.className = 'eq-fig' + (compact ? ' compact' : '');
-    fig.style.setProperty('--ar', String(bw / bh)); // 그림과 칸 단추가 같은 비율의 상자를 쓰도록 (높이를 줄이면 너비도 함께)
-    fig.innerHTML = figureSvg(bodyLook().sex === 'f' ? 'f' : 'm', compact, L.slotNames as Record<string, string>);
-    const pick = (k: DollSel) => { dollSel = dollSel === k ? null : k; bagDrop = null; renderBag(); };
-    const am = pouch();
-    const loadable = am.some((x) => x.it.note === 'arrows' || x.it.note === 'ammo' || x.it.note === 'rifleammo');
-    const slotTile = (sl: DollSel) => {
-      const b = document.createElement('button');
-      const it = sl === 'ammo' ? am[0]?.it ?? null : equip[sl] ? itemByKey(equip[sl]!) : null;
-      const [x0, y0, x1, y1] = EQ_RECT[sl];
-      b.className = `eq-slot es-${sl}` + (it ? ' on ' + worldTone(it) : ' empty') + (dollSel === sl && it ? ' sel' : '') + (sl === 'ammo' && am.some((x) => x.need && x.n <= 0) ? ' dry' : '') + (sl === 'ammo' && state.unloaded && loadable ? ' unloaded' : '');
-      b.style.left = `${((x0 - bx) / bw) * 100}%`; b.style.top = `${((y0 - by) / bh) * 100}%`;
-      b.style.width = `${((x1 - x0) / bw) * 100}%`; b.style.height = `${((y1 - y0) / bh) * 100}%`;
-      b.title = sl === 'ammo' ? (am[0]?.text ? L.fuelSlot : L.ammoSlot) : L.slotNames[sl];
-      if (it) {
-        const ic = iconFor(it); ic.className = 'icon'; b.appendChild(ic);
-        if ((it.enh ?? 0) > 0) { const e = document.createElement('i'); e.className = 'enh'; e.textContent = `+${it.enh}`; b.appendChild(e); }
-        if (sl === 'ammo') { const c = document.createElement('i'); c.className = 'cnt'; c.textContent = am[0].text ? '' : String(am[0].n); b.appendChild(c); }
-        else { const dm = duraMax(it), dn = duraOf(it.key); const bar = document.createElement('i'); bar.className = 'dura' + (dn <= 0 ? ' broken' : dn <= dm * 0.2 ? ' low' : ''); bar.style.setProperty('--d', `${Math.max(0, Math.round((dn / dm) * 100))}%`); b.appendChild(bar); }
-        b.onclick = () => pick(sl);
-      } else { b.disabled = true; if (compact) { const lb = document.createElement('small'); lb.textContent = sl === 'ammo' ? L.ammoSlot : L.slotNames[sl]; b.appendChild(lb); } }
-      return b;
-    };
-    for (const sl of Object.keys(EQ_RECT) as DollSel[]) fig.appendChild(slotTile(sl));
-    stage.append(fig);
-    pane.append(ph, stage);
-    // 고른 칸의 자세한 효과 (칸에 보이는 그림은 되풀이하지 않는다) · 벗기 · 화살 바꾸기
-    const det = document.createElement('div'); det.className = 'eq-info';
-    const selIt = dollSel === 'ammo' ? am[0]?.it : dollSel ? (equip[dollSel] ? itemByKey(equip[dollSel]!) : null) : null;
-    if (selIt) {
-      const nm = document.createElement('b'); nm.textContent = selIt.name[lang()] + ((selIt.enh ?? 0) > 0 ? ` +${selIt.enh}` : ''); det.appendChild(nm);
-      // 61차 후속(3): 공격력 · 방어력 · 무게 셋만 (화살 · 탄약의 무게는 가진 만큼)
-      const p0 = document.createElement('span'); p0.textContent = gearDesc(selIt, dollSel === 'ammo' ? ammoHave(selIt) * ammoUnitW(selIt) : itemWeight(selIt)); det.appendChild(p0);
-      const acts = document.createElement('div'); acts.className = 'eq-acts';
-      if (dollSel === 'ammo') {
-        if (loadable && !state.unloaded) { const x = document.createElement('button'); x.textContent = L.unload; x.onclick = () => { state.unloaded = true; world?.setGear(gear()); save(state); renderBag(); renderAmmo(); toast(L.unloadedToast); }; acts.appendChild(x); }
-        if (loadable && state.unloaded) { const x = document.createElement('button'); x.className = 'primary'; x.textContent = L.reload; x.onclick = () => { state.unloaded = false; world?.setGear(gear()); save(state); renderBag(); renderAmmo(); }; acts.appendChild(x); }
-        if (selIt.note === 'arrows') for (const [k] of Object.entries(state.quiver ?? {}).filter(([k2, n2]) => n2 > 0 && k2 !== selIt.key && worldOk(itemByKey(k2)))) { const x = document.createElement('button'); const ic = iconFor(itemByKey(k)); ic.className = 'icon'; x.append(ic, document.createTextNode(arrowShort(itemByKey(k)))); x.onclick = () => switchArrows(k); acts.appendChild(x); } // 61차 후속(3): 몇 대인지는 빼고 이름만
-      } else if (dollSel) {
-        const sl = dollSel;
-        const x = document.createElement('button'); x.textContent = `✕ ${L.unequip}`;
-        x.onclick = () => { if (!state.equip?.[sl]) return; delete state.equip[sl]; dollSel = null; world?.setGear(gear()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); net.nudge(); save(state); renderBag(); renderHud(); renderAmmo(); };
-        acts.appendChild(x);
-      }
-      if (acts.childElementCount) det.appendChild(acts);
-    } else { const p0 = document.createElement('small'); p0.textContent = L.eqPick; det.appendChild(p0); }
-    pane.appendChild(det);
-    // ── 오른쪽: 여분 장비 (네모 칸) — 누르면 바로 장착 (버리기는 🗑을 켠 뒤 누른다) ──
-    const inv = document.createElement('div'); inv.className = 'eq-inv' + (gearDropMode ? ' dropping' : '');
-    const ih = document.createElement('div'); ih.className = 'eq-head';
-    ih.innerHTML = '<b></b><span class="wt"></span><button class="eq-trash" aria-pressed="false">🗑</button>';
-    ih.querySelector('b')!.textContent = L.invTitle;
-    { const e = loadEffect(); const sp = ih.querySelector('.wt')!; sp.textContent = L.bagWeight.replace('{n}', String(loadNow())).replace('{m}', String(loadCap())); sp.className = 'wt' + (e.crawl ? ' crawl' : e.r > 1 ? ' over' : ''); }
-    { const tb = ih.querySelector('.eq-trash') as HTMLButtonElement; tb.title = L.dropItem; tb.classList.toggle('on', gearDropMode); tb.setAttribute('aria-pressed', String(gearDropMode)); tb.onclick = () => { gearDropMode = !gearDropMode; gearPick = null; bagDrop = null; renderBag(); }; }
-    const grid = document.createElement('div'); grid.className = 'eq-grid';
-    const tiles: { k: string; it: ItemDef; n: number; ammo?: boolean }[] = [
-      ...keys.map((k) => ({ k, it: itemByKey(k), n: bag[k] - worn(k) })),
-      ...spare.map((it) => ({ k: it.key, it, n: ammoHave(it), ammo: true })),
-    ];
-    const redraw2 = () => { renderBag(); renderHud(); renderQuick(); renderAmmo(); };
-    /** 여분 장비 하나를 바로 낀다 (화살 · 탄약은 칸에 건다) */
-    const wearNow = (x: { k: string; it: ItemDef; n: number; ammo?: boolean }) => {
-      const { k, it } = x;
-      if (!worldOk(it)) { toast(L.otherWorldItem); return; }
-      if (x.ammo) {
-        const w = state.equip?.weapon ? itemByKey(state.equip.weapon) : null;
-        const fits = it.note === 'arrows' ? w?.note === 'needsArrows' : it.note === 'rifleammo' ? w?.note === 'needsRifle' : w?.note === 'needsAmmo';
-        if (!fits) { toast(it.note === 'arrows' ? L.ammoNeedBow : L.ammoNeedGun); return; }
-        if (it.note === 'arrows' && state.arrowKey !== k) addArrows(k, 0);
-        state.unloaded = false; world?.setGear(gear()); save(state); redraw2(); return;
-      }
-      if (it.use === 'wear') { wearClothes(k); redraw2(); return; }
-      const sl = slotOf(k);
-      if (!sl) return;
-      state.equip = state.equip ?? {};
-      if (sl === 'offhand' && noShieldWith(state.equip.weapon)) { toast(L.shieldNo); return; }
-      if (sl === 'weapon' && state.equip.offhand && noShieldWith(k)) { delete state.equip.offhand; toast(L.shieldOff); }
-      state.equip[sl] = k; dollSel = sl;
-      world?.setGear(gear()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); net.nudge();
-      save(state); redraw2();
-    };
-    for (const x of tiles) {
-      const b = document.createElement('button');
-      b.className = 'eq-tile ' + worldTone(x.it) + (gearPick === x.k ? ' sel' : '') + (!worldOk(x.it) ? ' foreign' : '');
-      b.title = [x.it.name[lang()] + ((x.it.enh ?? 0) > 0 ? ` +${x.it.enh}` : ''), gearDesc(x.it, x.ammo ? x.n * ammoUnitW(x.it) : itemWeight(x.it))].join('\n');
-      const ic = iconFor(x.it); ic.className = 'icon'; b.appendChild(ic);
-      if ((x.it.enh ?? 0) > 0) { const e = document.createElement('i'); e.className = 'enh'; e.textContent = `+${x.it.enh}`; b.appendChild(e); }
-      if (x.n > 1) { const c = document.createElement('i'); c.className = 'cnt'; c.textContent = x.n > 999 ? `${Math.floor(x.n / 1000)}k` : String(x.n); b.appendChild(c); }
-      b.onclick = () => {
-        if (gearDropMode) { gearPick = x.k; bagDrop = x.k; renderBag(); return; }
-        wearNow(x);
-      };
-      grid.appendChild(b);
-    }
-    for (let k = tiles.length; k < Math.max(12, Math.ceil(tiles.length / 4) * 4); k++) { const e = document.createElement('i'); e.className = 'eq-tile blank'; grid.appendChild(e); }
-    inv.append(ih, grid);
-    // 버리기 모드에서 고른 것: 하나 · 모두 · 그만 (화살 · 탄약은 한 묶음씩)
-    const pk = gearDropMode && gearPick ? tiles.find((x) => x.k === gearPick) : null;
-    if (pk) {
-      const card = document.createElement('div'); card.className = 'eq-card ' + worldTone(pk.it);
-      const ask = document.createElement('div'); ask.className = 'bag-ask';
-      const sp = document.createElement('span'); sp.textContent = withItem(L.dropAsk, pk.it.name[lang()]); ask.appendChild(sp);
-      const drop = (n: number) => {
-        if (pk.ammo) { const n0 = Math.min(pk.n, ammoBundle(pk.it)); ammoTake(pk.it, n0); ammoGear(); }
-        else { bag[pk.k] = Math.max(0, bag[pk.k] - n); if (world && scene === 'world') world.dropDiscard(pk.k, n); }
-        bagDrop = null; gearPick = null; save(state);
-        toast(L.dropped.replace('{item}', pk.it.name[lang()]).replace('{n}', String(pk.ammo ? 1 : n)));
-        redraw2();
-      };
-      const b1 = document.createElement('button'); b1.textContent = L.dropOne; b1.onclick = () => drop(1); ask.appendChild(b1);
-      if (!pk.ammo && pk.n > 1) { const ba = document.createElement('button'); ba.textContent = L.dropAll.replace('{n}', String(pk.n)); ba.onclick = () => drop(pk.n); ask.appendChild(ba); }
-      const bc = document.createElement('button'); bc.textContent = L.dropCancel; bc.onclick = () => { bagDrop = null; gearPick = null; renderBag(); }; ask.appendChild(bc);
-      card.appendChild(ask);
-      inv.appendChild(card);
-    } else if (!tiles.length) { const p0 = document.createElement('p'); p0.className = 'bag-empty'; p0.textContent = L.bagEmptyGear; inv.appendChild(p0); }
-    inv.appendChild(det); // 74차: 고른 장비의 설명은 창 안 (여분 장비 아래)
-    const body = document.createElement('div'); body.className = 'eq-body'; body.appendChild(inv);
-    el.append(head, info, body);
-    // ── 74차: 마네킹 서랍 — 창의 왼쪽 가장자리 뒤에서 미끄러져 나온다 (나무 틀 · 놋쇠 손잡이) ──
-    const drawer = document.createElement('div'); drawer.className = 'eq-drawer';
-    const din = document.createElement('div'); din.className = 'eq-drawer-in';
-    const knob = document.createElement('i'); knob.className = 'eq-knob';
-    din.append(pane, knob); drawer.appendChild(din); el.appendChild(drawer);
-    const again = !!prevBag?.querySelector('.eq-drawer');
-    drawerFit = () => {
-      const r = el.getBoundingClientRect(), phone = window.innerHeight <= 470;
-      const top = phone ? 6 : r.top; // 가로 휴대폰은 위로 화면 끝까지 (마네킹을 크게)
-      drawer.style.top = `${Math.round(top - r.top - el.clientTop)}px`; drawer.style.height = `${Math.round(r.bottom - top)}px`; // 창 테두리 밖에 붙인다
-      const ar = bw / bh;
-      fig.style.setProperty('--fhmax', '120px');
-      const sh = stage.clientHeight; // 서랍 높이에서 머리글을 뺀 자리
-      const room = r.left - 12 - 44; // 화면 왼쪽 끝을 넘지 않게
-      fig.style.setProperty('--fhmax', `${Math.max(120, Math.floor(Math.min(sh - 2, room / ar)))}px`);
-      if (selIt) body.scrollTop = body.scrollHeight; // 고른 장비의 설명 · 빼기가 창 밖으로 밀려 있으면 보이게
-      if (again || matchMedia('(prefers-reduced-motion: reduce)').matches) drawer.classList.add('open', 'still');
-      else requestAnimationFrame(() => requestAnimationFrame(() => drawer.classList.add('open')));
-    };
-  } else el.append(head, info, list);
+  el.append(head, info, list);
   document.body.appendChild(el);
   bagPlace(el, prevW);
-  drawerFit?.();
 }
 /** 61차 후속: 순서 바꾸기 줄 — 왼쪽 손잡이를 끌어 옮기거나 ▲▼ (누르는 대로 바로 저장) */
 function sortRow(k: string, it: ItemDef, n: number, list: HTMLElement, saveOrder: () => void): HTMLElement {
@@ -9841,6 +9878,11 @@ const phoneTime = (at: number) => { const d = new Date(at), now = Date.now(); re
  * 전화 탭 = 전화번호 목록(누르면 건다) · 문자 탭 = 지난 문자 말풍선(받은 것은 왼쪽 · 보낸 것은 오른쪽), 맨 아래 말풍선 단추를 누르면 쓰기 창
  */
 let phoneTab: 'call' | 'text' = 'call';
+/** 75차: 연락처 사진으로 쓸 초상 칸 · 확대(%) · 얼굴 자리(가로 %, 세로 %) */
+const PHONE_FACE: Record<string, [PortraitSlot, number, number, number]> = {
+  ujusae: ['miss-hwang', 330, 48, 13], yuhwang: ['hwanghon', 330, 50, 13], goatking: ['goat-king', 300, 58, 7],
+  noeul: ['noeul', 300, 50, 11], yellowwing: ['yellow-wing', 340, 50, 13], yunae: ['yunae', 300, 50, 11], grete: ['grete', 300, 50, 11],
+};
 function phonePanel(): HTMLElement {
   const L = t(), r = realm();
   const wrap = document.createElement('div');
@@ -9874,6 +9916,9 @@ function phonePanel(): HTMLElement {
         const here = who === 'ujusae' || who === 'yunae' || (who === 'goatking' ? r === 'hell' : r === 'heaven');
         row.innerHTML = '<i class="sp-av"></i><span class="sp-cn"><b></b><small></small></span><i class="sp-dial"></i>';
         const av = row.querySelector('.sp-av') as HTMLElement; av.textContent = initial(nm); av.style.background = AV[who === 'ujusae' && inHell() ? 'yuhwang' : who] ?? '#6a6a7a';
+        // 75차: 연락처 사진 — 그 인물의 초상에서 얼굴만 (그림이 없으면 첫 글자 그대로)
+        { const slot = PHONE_FACE[who === 'ujusae' && inHell() ? 'yuhwang' : who];
+          if (slot) void portraitUrl(slot[0]).then((u) => { if (!u) return; av.textContent = ''; av.classList.add('photo'); av.style.background = `#2a2a30 url("${u}") ${slot[2]}% ${slot[3]}% / ${slot[1]}% auto no-repeat`; }); }
         row.querySelector('b')!.textContent = nm;
         row.querySelector('small')!.textContent = who === 'ujusae' ? L.phoneAnywhere : who === 'yunae' ? '' : here ? L.phoneHere : who === 'goatking' ? L.phoneOnlyHell : L.phoneOnlyHeaven;
         (row.querySelector('.sp-dial') as HTMLElement).innerHTML = ICO_CALL;
