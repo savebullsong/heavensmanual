@@ -1465,6 +1465,9 @@ export const more16 = {
     stiffBossSub: "일당을 떼먹었다",
     stiffBossSub2: "일당을 떼먹었다 · 손에 든 것이 예사롭지 않다",
     promoLabel: "홍보 말풍선",
+    promoNote: "켜 두면 위 소개 글이 내 캐릭터 위 말풍선으로 뜨고, 그 말풍선을 누른 사람은 내 프로필을 본다. 가입한 영혼만 쓸 수 있다.",
+    statAtk: "공격력 {n}",
+    statDef: "방어력 {n}",
     promoNeedMember: "이 세상에서 살기로 결정한 영혼만 홍보할 수 있다",
     promoNoIntro: "내 영혼 > 프로필에 소개 글을 먼저 적으세요",
     profTitlePh: "칭호 (예: 수쿰빗의 늑대)",
@@ -3474,6 +3477,9 @@ export const more16 = {
     stiffBossSub: "โกงค่าแรง",
     stiffBossSub2: "โกงค่าแรง · ของในมือดูไม่ธรรมดา",
     promoLabel: "บับเบิลแนะนำตัว",
+    promoNote: "เมื่อเปิด ข้อความแนะนำตัวด้านบนจะลอยเป็นบอลลูนเหนือตัวละคร คนที่แตะจะเห็นโปรไฟล์ของคุณ ใช้ได้เฉพาะวิญญาณที่สมัครแล้ว",
+    statAtk: "พลังโจมตี {n}",
+    statDef: "พลังป้องกัน {n}",
     promoNeedMember: "ต้องตัดสินใจอยู่ในโลกนี้ก่อนจึงจะโปรโมตได้",
     promoNoIntro: "เขียนคำแนะนำตัวในโปรไฟล์ก่อน",
     profTitlePh: "ฉายา (เช่น หมาป่าแห่งสุขุมวิท)",
@@ -3500,7 +3506,7 @@ export const more16 = {
     landed: ["ถึงโซลแล้ว อากาศเย็น", "ถึงกรุงเทพฯ แล้ว ร้อนจนหายใจไม่ออก"],
     // 47차 끝
     // 48차 (자동)
-    weightTag: "หนัก {n}",
+    weightTag: "น้ำหนัก {n}",
     ywShopOpen: "เปิดร้านให้หน่อย",
     ywShopGreet: ["เชิญค่ะ ที่นั่งไม่มี แต่ของดีทุกชิ้น", "สวรรค์ก็มีร้านค่ะ ทุกคนยังมีอะไรสักอย่างที่อยากได้", "เลือกดูได้เลยค่ะ ไม่มีดาบนะ ที่นี่ไม่ต้องใช้", "มาแล้วเหรอคะ มานาเพิ่งลงมาเมื่อเช้านี้เอง"],
     ywShopNoMoney: "ขาดไปนิดค่ะ ไปธนาคารเบิกได้เลย ที่นี่ไม่มีใครนับหรอก",
@@ -5483,6 +5489,9 @@ export const more16 = {
     stiffBossSub: "Kept your wages",
     stiffBossSub2: "Kept your wages · what he holds looks serious",
     promoLabel: "Promo bubble",
+    promoNote: "When on, your intro above floats as a speech bubble over your character, and anyone who taps it sees your profile. Members only.",
+    statAtk: "Attack {n}",
+    statDef: "Defense {n}",
     promoNeedMember: "Only souls who decided to live here can promote",
     promoNoIntro: "Write an intro in your profile first",
     profTitlePh: "Title (e.g. Wolf of Sukhumvit)",
@@ -5509,7 +5518,7 @@ export const more16 = {
     landed: ["Landed in Seoul. The air is cold.", "Landed in Bangkok. The heat steals your breath."],
     // 47차 끝
     // 48차 (자동)
-    weightTag: "wt {n}",
+    weightTag: "Weight {n}",
     ywShopOpen: "Open your shop for me",
     ywShopGreet: ["Welcome. There's nowhere to sit, but everything here is good.", "Heaven has shops too. Everyone still wants something.", "Have a look. No blades — you won't need them here.", "You came. The manna only fell this morning."],
     ywShopNoMoney: "A little short. The bank will give you more. Nobody counts here.",
