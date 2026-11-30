@@ -10,7 +10,7 @@ import { drownedCanvas, monkLook, shoreF, shoreLine, shoreSkyCanvas, drawShoreCh
 import { animalFrames } from './zooart.ts';
 import { drawHeavenGround, drawHeavenPalace, drawAttraction, heavenMeta , ZOO_PENS, PALACE_TOP, palaceHalf, PALACE_BG, HCART_KINDS, TAXI_STOPS } from './heavenworld.ts';
 import { drawSanctum, drawMarbleShop, SANCT_TOP, drawPalaceGate, drawShipCenter } from './heavensanct.ts';
-import { wingTexture, cloudTexture, heavenVignette, cloudStairTexture, heavenTowerTexture, terraceSkyTexture, hellPortalTexture, bedTexture, BED_ANCHOR, sleepBedTexture, SLEEP_ANCHOR, batWingTexture, hornTexture, devilTailTexture, succWingTexture, spadeTailTexture, SPADE_ANCHOR, demonArmTexture, ARM_PIVOT } from './heavengfx.ts';
+import { wingTexture, cloudTexture, cloudStairTexture, heavenTowerTexture, terraceSkyTexture, hellPortalTexture, bedTexture, BED_ANCHOR, sleepBedTexture, SLEEP_ANCHOR, batWingTexture, hornTexture, devilTailTexture, succWingTexture, spadeTailTexture, SPADE_ANCHOR, demonArmTexture, ARM_PIVOT } from './heavengfx.ts';
 import { hellDecor } from './hellprops.ts';
 import { smithyChimney, puppetEyes } from './hellbuild.ts';
 import { Application, BlurFilter, ColorMatrixFilter, Container, Graphics, Matrix, Rectangle, RenderTexture, Sprite, Text, Texture, TilingSprite } from 'pixi.js';
@@ -4345,26 +4345,22 @@ export class WorldScene {
     const cm = new ColorMatrixFilter();
     const gen = !!this.zone.heavenGen; // 35차: 구름섬은 바닥부터 희다 — 덜 밝게, 덜 바래게
     cm.brightness(terrace ? 1.0 : gen ? 1.0 : 1.12, false); // 테라스는 흰 대리석·구름이라 덜 밝게 (흰빛에 묻히지 않게)
-    cm.saturate(terrace ? -0.05 : gen ? 0.05 : -0.22, true);
+    cm.saturate(terrace ? -0.05 : gen ? 0.08 : -0.22, true);
+    if (!terrace) cm.contrast(0.08, true); // 72차: 맑게 — 뿌연 막 대신 또렷하게
     const warm = new ColorMatrixFilter();
-    warm.matrix = [1.04, 0, 0, 0, 0.03, 0, 1.02, 0, 0, 0.025, 0, 0, 0.94, 0, 0.0, 0, 0, 0, 1, 0];
+    warm.matrix = [1.03, 0, 0, 0, 0, 0, 1.01, 0, 0, 0, 0, 0, 0.97, 0, 0, 0, 0, 0, 1, 0]; // 72차: 어두운 곳을 들어 올리던 더하기 값(+0.03)을 빼서 스모그처럼 뿌옇던 것을 걷었다
     this.camera.filters = GFX_COMPAT ? null : terrace ? [cm] : [cm, warm]; // 61차 후속: 빛 효과 단순하게면 화면 필터 없이
     this.heavenSky = new Container();
     this.root.addChildAt(this.heavenSky, this.root.children.indexOf(this.camera) + 1);
-    // 화면 가장자리를 감싸는 흰 구름 안개 (가운데는 맑게) — 테라스는 하늘이 보이게 안개 없이
-    if (!terrace) {
-      const vg = new Sprite(heavenVignette());
-      vg.width = this.app.screen.width; vg.height = this.app.screen.height;
-      (vg as Sprite & { vig?: boolean }).vig = true;
-      this.heavenSky.addChild(vg);
-    }
+    // 72차: 화면 가장자리의 흰 안개(비네트)는 없앴다 — 넓은 가로 화면에서 땅 전체를 뿌옇게 덮어 스모그처럼 보였다.
+    // 떠가는 구름도 화면 맨 위 띠에만 몇 점, 옅게 (아래쪽 구름은 땅 위에 깔린 안개로 보였다)
     const ct = cloudTexture();
-    for (let k = 0; k < (terrace ? 6 : 10); k++) {
+    for (let k = 0; k < (terrace ? 6 : 4); k++) {
       const c = new Sprite(ct);
       c.anchor.set(0.5);
-      c.scale.set(1.2 + Math.random() * 1.4);
-      c.alpha = terrace ? 0.3 + Math.random() * 0.2 : 0.45 + Math.random() * 0.25;
-      c.position.set(Math.random() * this.app.screen.width, (k % 2 ? 0.05 : 0.95) * this.app.screen.height + (Math.random() - 0.5) * 80);
+      c.scale.set(terrace ? 1.2 + Math.random() * 1.4 : 0.8 + Math.random() * 0.6);
+      c.alpha = terrace ? 0.3 + Math.random() * 0.2 : 0.22 + Math.random() * 0.12;
+      c.position.set(Math.random() * this.app.screen.width, terrace ? (k % 2 ? 0.05 : 0.95) * this.app.screen.height + (Math.random() - 0.5) * 80 : -10 + Math.random() * 40);
       (c as Sprite & { vx?: number }).vx = 6 + Math.random() * 10;
       this.heavenSky.addChild(c);
     }

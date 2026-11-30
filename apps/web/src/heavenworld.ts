@@ -241,9 +241,9 @@ export function drawHeavenGround(z: Zone, i0: number, j0: number, chunk: number)
     pth.moveTo(a[0], a[1]); pth.lineTo(b[0], b[1]); pth.lineTo(cc[0], cc[1]); pth.lineTo(d[0], d[1]); pth.closePath();
   }
   const SKIN: Record<string, { base: string; lite: string; dark: string; amt: number }> = {
-    park: { base: '#dcebc8', lite: '#f2f8e6', dark: '#bcd6a2', amt: 0.55 },
+    park: { base: '#d8eac2', lite: '#eef7e0', dark: '#bcd6a2', amt: 0.42 },
     walk: { base: '#f5f2ea', lite: '#ffffff', dark: '#e2dccf', amt: 0.6 },
-    lot: { base: '#f1e3c2', lite: '#faf1dc', dark: '#e0cc9e', amt: 0.55 },
+    lot: { base: '#f2e8cf', lite: '#fbf5e6', dark: '#e6d8b4', amt: 0.32 }, // 72차: 주황 얼룩이 스모그처럼 보여 옅게
     water: { base: '#7fd6ea', lite: '#b4ecf6', dark: '#62c2dc', amt: 0.5 },
   };
   const M = 4, STEP = 3;
@@ -256,7 +256,7 @@ export function drawHeavenGround(z: Zone, i0: number, j0: number, chunk: number)
     for (let j = Math.floor((j0 - M) / STEP) * STEP; j < j1 + M; j += STEP) for (let i = Math.floor((i0 - M) / STEP) * STEP; i < i1 + M; i += STEP) {
       const k = h2(i, j, t.length);
       const [x, y] = S(i + h2(i, j, 3) * STEP, j + h2(i, j, 4) * STEP);
-      const rad = 46 + h2(i, j, 5) * 70;
+      const rad = 28 + h2(i, j, 5) * 34; // 72차: 큰 번짐(46~116)이 흐릿한 연무처럼 보여 작게
       const gr = g.createRadialGradient(x, y, 0, x, y, rad);
       const col = k < 0.5 ? sk.lite : sk.dark;
       gr.addColorStop(0, col);
@@ -281,7 +281,8 @@ export function drawHeavenGround(z: Zone, i0: number, j0: number, chunk: number)
           g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + 14 * (r() - 0.3), y + 6 * r(), x + 30 * r(), y - 4 + 8 * r(), x + 44 * (r() - 0.1), y + 10 * (r() - 0.5)); g.stroke();
         }
       } else if (t === 'lot') {
-        for (let q = 0; q < 3; q++) { const [x, y] = S(i + r(), j + r()); g.fillStyle = r() < 0.5 ? 'rgba(255,250,236,0.8)' : 'rgba(196,168,112,0.35)'; g.fillRect(Math.round(x), Math.round(y), 1, 1); }
+        for (let q = 0; q < 6; q++) { const [x, y] = S(i + r(), j + r()); g.fillStyle = r() < 0.45 ? '#fffdf6' : r() < 0.7 ? '#d8c69a' : '#c8b07a'; g.fillRect(Math.round(x), Math.round(y), 1, 1); } // 72차: 또렷한 모래알
+        if (h2(i, j, 12) < 0.08) { const [x, y] = S(i + r(), j + r()); g.fillStyle = '#e8dcc0'; g.fillRect(Math.round(x) - 1, Math.round(y), 3, 2); g.fillStyle = '#fffaf0'; g.fillRect(Math.round(x) - 1, Math.round(y), 2, 1); } // 조약돌
       } else if (t === 'water') {
         for (let q = 0; q < 2; q++) { const [x, y] = S(i + r(), j + r()); g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(Math.round(x), Math.round(y), 5, 1); }
       }
