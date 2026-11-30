@@ -3,7 +3,8 @@
 // 주인공이 문에서 미스 황에게 걸어가 두 마디를 듣고 나면, 깃털이 내리는 가운데 Heaven's Manual이 떠올랐다가 흩어진다.
 // 그 뒤에야 조작이 된다. 화면 방향(세로 · 가로)에 따라 로고 줄바꿈과 크기가 달라진다.
 // 그림은 모두 HTML · CSS · SVG (Pixi 장면 위에 얹는 막) — 게임 쪽은 걸음과 대사만 맡는다.
-// 65차: 문만 보인다 — 한가운데 여닫이 문(미는 손잡이 · 젖빛 유리로 불빛이 샌다)과 문 위에 걸린 새 모양 도어벨. 문이 안으로 밀리며 종이 딸랑인다.
+// 66차: 문만 보인다 — 화면 한가운데 여닫이 문(세로 놋쇠 손잡이 · 젖빛 유리로 불빛이 샌다), 문 오른쪽 위 모서리에 작은 새 장식과 그 아래 종.
+// 문이 안으로 밀리며 종이 딸랑인다. '문을 연다'는 문 바로 아래, 언어는 화면 맨 아래 가운데.
 // 도어벨은 주인공이 기억하는 조각 — 로고가 떠오를 때 멀리서 한 번 더 울린다.
 
 export interface OpeningScript {
@@ -72,12 +73,12 @@ export async function playOpening(sc: OpeningScript): Promise<void> {
       <div class="op-street"></div>
       <div class="op-door">
         <i class="op-glow"></i><i class="op-way"></i>
-        <i class="op-leaf"><i class="op-glass"></i><i class="op-push"><b></b><b></b></i><i class="op-kick"></i></i>
+        <i class="op-leaf"><i class="op-glass"></i><i class="op-kick"></i><i class="op-pull"></i></i>
         <i class="op-under"></i>
         ${BELL}
         <i class="op-burst"></i>
+        <button class="op-tap"></button>
       </div>
-      <button class="op-tap"></button>
       <div class="op-langs"></div>
     </div>
     <div class="op-bars"><i></i><i></i></div>
