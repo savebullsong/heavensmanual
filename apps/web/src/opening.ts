@@ -7,6 +7,10 @@
 // 67차: 도어벨은 문짝에 붙어 있다 — 문이 안으로 열리면 같이 돌아가며(원근으로 작아지고 옮겨 가며) 그 안에서 흔들린다.
 // 문이 안으로 밀리며 종이 딸랑인다. '문을 연다'는 문 바로 아래, 언어는 화면 맨 아래 가운데.
 // 도어벨은 주인공이 기억하는 조각 — 로고가 떠오를 때 멀리서 한 번 더 울린다.
+// 68차: 로고는 대소문자 그대로 'Heaven’s Manual' (Cormorant Garamond 600, 글자 몇 개만 담은 작은 글꼴).
+// 흰 깃털 · 노란 깃털이 섞여 내린다 (앞쪽 큰 깃털은 흐릿하게 — 깊이감). 로고는 화면을 한 번 더 눌러야 사라지고, 그때 게임이 시작된다.
+
+import { featherSvg } from './feather.ts';
 
 export interface OpeningScript {
   /** 문 앞 안내 한 줄 (기기 말) */
@@ -16,7 +20,9 @@ export interface OpeningScript {
   /** 63차: 문 아래 언어 고르기 — 지금 말 · 고를 수 있는 말(이름은 그 나라 말로) · 고르면 글을 다시 받는다 */
   lang: string;
   langs: { id: string; label: string }[];
-  setLang(id: string): { gate: string; skip: string };
+  setLang(id: string): { gate: string; skip: string; tap: string };
+  /** 68차: 로고 아래 '눌러서 시작' 한 줄 */
+  tap: string;
   /** 누르는 순간: 소리 열기 · 음악 · 문 종 */
   onOpen(): void;
   /** 64차: 로고가 떠오를 때 — 멀리서 다시 들리는 그 종소리 (기억의 조각) */
@@ -31,9 +37,9 @@ export interface OpeningScript {
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const TITLE = "Heaven's Manual";
+/** 화면에 보이는 글자 (곧은 따옴표 대신 활자 아포스트로피) */
+const TITLE_SHOW = 'Heaven’s Manual';
 
-/** 깃털 하나 (길쭉한 깃 · 가운데 깃대) */
-const FEATHER = '<svg viewBox="0 0 20 60" aria-hidden="true"><path d="M10 2C4 14 3 30 6 44c1 5 3 10 4 14 1-4 3-9 4-14 3-14 2-30-4-42z" fill="rgba(255,250,238,.92)"/><path d="M10 4v54" stroke="rgba(200,180,140,.7)" stroke-width=".8"/><path d="M10 18l-4 3M10 26l-5 4M10 34l-4 3M10 22l4 3M10 30l5 4M10 38l4 3" stroke="rgba(210,196,170,.5)" stroke-width=".6"/></svg>';
 /**
  * 65차 도어벨: 문 위 벽에 붙은 새(비둘기) 모양 장식 — 흙빛 나무 결, 흰 배 — 아래로 늘어진 금빛 사슬 끝에 놋쇠 종 하나.
  * 문이 안으로 밀리면 문짝 위끝이 종을 건드려 사슬째 흔들린다
@@ -83,12 +89,14 @@ export async function playOpening(sc: OpeningScript): Promise<void> {
     </div>
     <div class="op-bars"><i></i><i></i></div>
     <div class="op-veil"></div>
+    <div class="op-feathers op-back" hidden></div>
     <div class="op-logo" aria-label="${TITLE}" hidden>
       ${HALO}
       <h1 class="op-title"></h1>
       <i class="op-rule"></i>
     </div>
-    <div class="op-feathers" hidden></div>`;
+    <div class="op-feathers op-front" hidden></div>
+    <p class="op-hint" hidden></p>`;
   document.body.appendChild(root);
   // 건너뛰기는 대화창(z 20)보다 위에 있어야 해서 막 밖에 따로 둔다
   let skipText = sc.skip;
@@ -97,33 +105,46 @@ export async function playOpening(sc: OpeningScript): Promise<void> {
   const $ = <T extends HTMLElement>(q: string) => root.querySelector(q) as T;
   const tapBtn = $<HTMLButtonElement>('.op-tap');
   tapBtn.textContent = sc.gate;
+  const hint = $<HTMLElement>('.op-hint');
+  hint.textContent = sc.tap;
   // 63차: 문 아래 언어 고르기 (누르면 말만 바뀌고 문은 열리지 않는다)
   // 65차: 언어 줄 전체가 문 열기를 막는다 (단추 사이 틈을 눌러도 입장되던 것) · 단추는 손가락에 맞게 크게
   { const box = $<HTMLElement>('.op-langs'); let cur = sc.lang;
     for (const ev of ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'mousedown']) box.addEventListener(ev, (e) => e.stopPropagation());
-    const draw = () => { box.innerHTML = ''; for (const l of sc.langs) { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.label; b.className = l.id === cur ? 'on' : ''; b.onclick = () => { if (cur === l.id) return; cur = l.id; const tx = sc.setLang(l.id); tapBtn.textContent = tx.gate; skipText = tx.skip; draw(); }; box.appendChild(b); } };
+    const draw = () => { box.innerHTML = ''; for (const l of sc.langs) { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.label; b.className = l.id === cur ? 'on' : ''; b.onclick = () => { if (cur === l.id) return; cur = l.id; const tx = sc.setLang(l.id); tapBtn.textContent = tx.gate; skipText = tx.skip; hint.textContent = tx.tap; draw(); }; box.appendChild(b); } };
     draw(); }
   // 제목: 글자마다 따로 (줄은 단어 단위 — 세로 화면에서 두 줄)
   const title = $<HTMLElement>('.op-title');
   let k = 0;
-  for (const word of TITLE.split(' ')) {
+  for (const word of TITLE_SHOW.split(' ')) {
     const w = document.createElement('span'); w.className = 'op-word';
     for (const ch of word) { const c = document.createElement('span'); c.className = 'op-ch'; c.textContent = ch; c.style.setProperty('--k', String(k++)); w.appendChild(c); }
     title.appendChild(w);
   }
-  // 깃털: 화면 곳곳에서 천천히 흔들리며 내려온다
-  const fe = $<HTMLElement>('.op-feathers');
-  for (let q = 0; q < 16; q++) {
+  // 68차 깃털: 흰 깃털과 노란 깃털이 섞여, 좌우로 흔들리며(진자처럼) 기울고, 이따금 뒤집히며 내려온다.
+  // 뒤쪽(로고 뒤) 작은 깃털은 멀고 느리게, 앞쪽(로고 앞) 큰 깃털 몇 장은 가깝고 빠르며 흐릿하다.
+  const back = $<HTMLElement>('.op-back'), front = $<HTMLElement>('.op-front');
+  const portrait = innerHeight > innerWidth;
+  const addFeather = (box: HTMLElement, near: boolean, q: number) => {
     const f = document.createElement('i');
-    f.innerHTML = FEATHER;
-    f.style.left = `${(4 + Math.random() * 92).toFixed(1)}%`;
-    f.style.setProperty('--d', `${(7 + Math.random() * 6).toFixed(1)}s`);
-    f.style.setProperty('--dl', `${(Math.random() * 4).toFixed(2)}s`);
-    f.style.setProperty('--s', (0.5 + Math.random() * 0.7).toFixed(2));
-    f.style.setProperty('--sw', `${(18 + Math.random() * 40).toFixed(0)}px`);
-    fe.appendChild(f);
-  }
-  for (let q = 0; q < 22; q++) { const m = document.createElement('b'); m.style.left = `${(Math.random() * 100).toFixed(1)}%`; m.style.setProperty('--d', `${(6 + Math.random() * 6).toFixed(1)}s`); m.style.setProperty('--dl', `${(Math.random() * 5).toFixed(2)}s`); fe.appendChild(m); } // 위로 떠오르는 빛 먼지
+    const s = near ? 1.35 + Math.random() * 0.5 : 0.5 + Math.random() * 0.75;
+    const far = !near && s < 0.75;
+    const d = near ? 6.5 + Math.random() * 2.5 : far ? 13 + Math.random() * 4 : 9 + Math.random() * 4;
+    f.className = (near ? 'near' : far ? 'far' : '') + (Math.random() < 0.16 ? ' spin' : '');
+    f.innerHTML = `<span>${featherSvg(q % 9 < 5 ? 'white' : 'gold', Math.random() < 0.35)}</span>`;
+    f.style.left = `${(3 + Math.random() * 90).toFixed(1)}%`;
+    f.style.setProperty('--s', s.toFixed(2));
+    f.style.setProperty('--d', `${d.toFixed(1)}s`);
+    f.style.setProperty('--dl', `${(near ? 0.8 + Math.random() * 5 : Math.random() * d * 0.75).toFixed(2)}s`);
+    f.style.setProperty('--sd', `${(1.6 + Math.random() * 1.6).toFixed(2)}s`); // 한 번 흔들리는 데 걸리는 시간
+    f.style.setProperty('--td', `${(2.6 + Math.random() * 2.8).toFixed(2)}s`); // 뒤집히는 시간 (한 바퀴 도는 깃털은 그 두 배)
+    f.style.setProperty('--sw', `${(portrait ? 14 : 22) + Math.random() * (portrait ? 26 : 44)}px`); // 흔들림 폭
+    f.style.setProperty('--r0', `${(-40 + Math.random() * 80).toFixed(0)}deg`); // 기본 기울기
+    box.appendChild(f);
+  };
+  for (let q = 0; q < (portrait ? 13 : 16); q++) addFeather(back, false, q);
+  for (let q = 0; q < 4; q++) addFeather(front, true, q * 2 + 1);
+  for (let q = 0; q < 22; q++) { const m = document.createElement('b'); m.style.left = `${(Math.random() * 100).toFixed(1)}%`; m.style.setProperty('--d', `${(6 + Math.random() * 6).toFixed(1)}s`); m.style.setProperty('--dl', `${(Math.random() * 5).toFixed(2)}s`); back.appendChild(m); } // 위로 떠오르는 빛 먼지
 
   let skipped = false;
   const finish = () => {
@@ -153,14 +174,28 @@ export async function playOpening(sc: OpeningScript): Promise<void> {
   if (!skipped) await race(wait(250));
   if (!skipped) await race(sc.talk());
   if (skipped) { finish(); return; }
-  // ── 로고 ──
+  // ── 로고 ── (68차: 한 번 더 눌러야 사라진다)
+  skipBtn.hidden = true; // 로고 때는 화면 어디를 눌러도 넘어가니 건너뛰기 단추는 접는다 (같은 일을 하는 것을 둘 보이지 않기)
   root.classList.add('op-dim');
   $<HTMLElement>('.op-logo').hidden = false;
-  fe.hidden = false;
+  back.hidden = false; front.hidden = false; hint.hidden = false;
   await wait(60);
   root.classList.add('op-logo-in');
-  setTimeout(() => { if (!skipped) sc.onEcho?.(); }, 1200);
-  await race(wait(5600));
-  if (!skipped) { root.classList.add('op-logo-out'); await race(wait(1900)); }
+  setTimeout(() => sc.onEcho?.(), 1200);
+  await wait(3000); // 대사를 넘기던 손가락이 로고까지 넘겨 버리지 않게 — 글자가 다 떠오를 때까지는 받지 않는다
+  root.classList.add('op-ready'); // 잠시 뒤 '눌러서 시작' 한 줄이 숨 쉬듯 나타난다
+  await new Promise<void>((res) => {
+    // 받을 준비가 된 뒤에 새로 누른 손가락만 센다 (그 전에 누르고 있던 손을 뗀 것은 넘기지 않는다)
+    let armed = false;
+    const down = () => { armed = true; };
+    const up = () => { if (armed) done(); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); done(); } };
+    const done = () => { root.removeEventListener('pointerdown', down); root.removeEventListener('click', up); removeEventListener('keydown', key); res(); };
+    root.addEventListener('pointerdown', down);
+    root.addEventListener('click', up);
+    addEventListener('keydown', key);
+  });
+  root.classList.add('op-logo-out');
+  await wait(1900);
   finish();
 }

@@ -635,9 +635,10 @@ async function runOpening() {
     await playOpening({
       gate: L.openGate,
       skip: L.openSkip,
+      tap: L.openTap,
       lang: lang(),
       langs: [{ id: 'ko', label: '한국어' }, { id: 'en', label: 'English' }, { id: 'th', label: 'ไทย' }],
-      setLang: (id) => { changeLang(id as Lang); if (!state.look) { state.region = defaultRegion(); save(state); renderHud(); } return { gate: t().openGate, skip: t().openSkip }; },
+      setLang: (id) => { changeLang(id as Lang); if (!state.look) { state.region = defaultRegion(); save(state); renderHud(); } return { gate: t().openGate, skip: t().openSkip, tap: t().openTap }; },
       onOpen: () => { unlockAudio(); if (params.has('opening')) bgm.forceMusicOnce(); sfx.doorBell(); sfx.doorSlide(); },
       onEcho: () => sfx.doorBell(true), // 64차: 기억 속에서 한 번 더
       walk: () => new Promise<void>((res) => { openingArrive = res; shop.goTo('hwang'); }),
