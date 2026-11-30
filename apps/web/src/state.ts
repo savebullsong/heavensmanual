@@ -40,6 +40,11 @@ export interface Save {
   /** 76차: 장비 탭 여분 칸의 순서 (칸 id) · 착용 중 칸의 순서 (부위) — 꾹 눌러 끌어 옮긴다 */
   gearOrder?: string[];
   wornOrder?: string[];
+  /** 78차 장비 활용: 기능 순서 · 즐겨찾기 (즐겨찾기는 소비품 빠른 칸 위에 단추로) */
+  gearFnOrder?: string[];
+  gearFnFav?: string[];
+  /** 78차: 지옥에서 신앙이 마지막으로 붙들어 준 때 */
+  hellSaveAt?: number;
   ammo?: number;
   /** 화살 (활) */
   arrows?: number;

@@ -387,7 +387,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'ironblade', cat: 'weapon', price: 32_000, atk: 10, two: true, hell: true, floor: 4, store: 'drop', sprite: 'greatsword', icon: 'greatsword', name: { ko: '철갑마의 대검', th: 'ดาบใหญ่ของอัศวินเกราะเหล็ก', en: "Ironclad's greatsword" } }, // 25차: 철갑마가 드물게 떨어뜨린다
   // 22차 지옥 휴게소: 물장수 · 약장수 · 무기상(원거리)
   { key: 'hmurky', cat: 'goods', price: 2, heal: 40, hell: true, store: 'hwater', icon: 'water', name: { ko: '탁한 물', th: 'น้ำขุ่น', en: 'Murky water' } },
-  { key: 'hboiled', cat: 'goods', price: 6, heal: 120, hell: true, store: 'hwater', icon: 'water', name: { ko: '끓인 강물', th: 'น้ำแม่น้ำต้มสุก', en: 'Boiled river water' } },
+  { key: 'hboiled', cat: 'goods', price: 6, heal: 130, hell: true, store: 'hwater', icon: 'water', name: { ko: '끓인 강물', th: 'น้ำแม่น้ำต้มสุก', en: 'Boiled river water' } }, // 78차: 같은 값이면 같은 회복 (망각의 물 · 재떡과 맞춤)
   { key: 'hsalve', cat: 'goods', price: 12, heal: 180, hell: true, store: 'hmed', icon: 'bandage', name: { ko: '유황 연고', th: 'ขี้ผึ้งกำมะถัน', en: 'Sulfur salve' } },
   { key: 'hstitch', cat: 'goods', price: 28, heal: 360, hell: true, store: 'hmed', icon: 'bandage', name: { ko: '망자의 실 꿰매기', th: 'ด้ายเย็บของผู้ตาย', en: 'Dead man’s stitches' } },
   { key: 'hbitter', cat: 'goods', price: 60, heal: 700, hell: true, store: 'hmed', icon: 'painkiller', name: { ko: '쓴 약 한 병', th: 'ยาขมหนึ่งขวด', en: 'Vial of bitter cure' } },
@@ -401,7 +401,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'sealarrows', cat: 'weapon', price: 150, qty: 100, atk: 3, note: 'arrows', arrowFx: 'slow', hell: true, store: 'harms', icon: 'arrows', tint: '#c8281e', name: { ko: '봉랍 화살 100대', th: 'ลูกธนูตราครั่ง 100 ดอก', en: 'Waxseal arrows ×100' } },
   { key: 'leecharrows', cat: 'weapon', price: 225, qty: 100, atk: 3, note: 'arrows', arrowFx: 'drain', hell: true, store: 'harms', icon: 'arrows', tint: '#6a8a3a', name: { ko: '거머리 화살 100대', th: 'ลูกธนูปลิง 100 ดอก', en: 'Leech arrows ×100' } },
   { key: 'hshot', cat: 'weapon', price: 150, note: 'ammo', hell: true, store: 'harms', icon: 'ammo', name: { ko: '유황 탄환 12발', th: 'กระสุนกำมะถัน 12 นัด', en: 'Sulfur shot ×12' } },
-  { key: 'hjerky', cat: 'goods', price: 3, heal: 50, hell: true, store: 'hmeat', icon: 'chips', name: { ko: '말린 고기', th: 'เนื้อแห้ง', en: 'Dried meat' } },
+  { key: 'hjerky', cat: 'goods', price: 3, heal: 60, hell: true, store: 'hmeat', icon: 'chips', name: { ko: '말린 고기', th: 'เนื้อแห้ง', en: 'Dried meat' } }, // 78차: 같은 값이면 같은 회복 (망각의 물 · 재떡과 맞춤)
   { key: 'hskewer', cat: 'goods', price: 5, heal: 100, hell: true, store: 'hmeat', icon: 'ricebox', name: { ko: '고기 꼬치', th: 'เนื้อเสียบไม้', en: 'Meat skewer' } },
   { key: 'hstew', cat: 'goods', price: 10, heal: 220, hell: true, store: 'hmeat', icon: 'noodle', name: { ko: '뼈국', th: 'ซุปกระดูก', en: 'Bone broth' } },
   // 17차: 마을 장사꾼만 파는 무기 (유황새와 겹치지 않는다) — 고깃간 고기 칼 · 넝마장수의 주워 온 것들
@@ -552,7 +552,7 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
     if (C.swift) parts.push(({ ko: '걸음이 {n}% 빨라진다', th: 'เดินเร็วขึ้น {n}%', en: 'Walk {n}% faster' } as Record<Lang, string>)[l].replace('{n}', pc(C.swift)));
     if (C.hazard) parts.push(({ ko: '불길·용암·가시밭에서 덜 다친다 ({n}% 줄어듦)', th: 'บาดเจ็บน้อยลงบนทางไฟ ลาวา หนาม ({n}%)', en: 'Fire, lava and thorn roads hurt {n}% less' } as Record<Lang, string>)[l].replace('{n}', pc(C.hazard)));
     if (C.quiet) parts.push(({ ko: '괴물이 {n}% 늦게 알아챈다', th: 'สัตว์ประหลาดสังเกตเห็นช้าลง {n}%', en: 'Monsters notice you {n}% later' } as Record<Lang, string>)[l].replace('{n}', pc(C.quiet)));
-    parts.push(({ ko: '몸에는 보이지 않는다', th: 'ไม่แสดงบนตัว', en: 'Not shown on your body' } as Record<Lang, string>)[l]); }
+  } // 78차: '몸에는 보이지 않는다'는 뺐다
   if (it.clothes) parts.push(({ ko: it.clothes.part === 'top' ? '입으면 윗옷이 바뀐다' : '입으면 바지가 바뀐다', th: it.clothes.part === 'top' ? 'ใส่แล้วเปลี่ยนเสื้อ' : 'ใส่แล้วเปลี่ยนกางเกง', en: it.clothes.part === 'top' ? 'Changes your top when worn' : 'Changes your trousers when worn' } as Record<Lang, string>)[l]);
   if (it.carry) parts.push(({ ko: '가지고 있으면 무게 한도 +{n}', th: 'มีติดตัวแล้วรับน้ำหนักได้ +{n}', en: 'Carry limit +{n} while you have it' } as Record<Lang, string>)[l].replace('{n}', String(it.carry))); // 54차
   if (it.slow) parts.push(({ ko: '걸음이 {n}% 느려진다', th: 'เดินช้าลง {n}%', en: 'Walk {n}% slower' } as Record<Lang, string>)[l].replace('{n}', String(Math.round(it.slow * 100))));

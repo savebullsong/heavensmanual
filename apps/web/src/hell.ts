@@ -12,12 +12,14 @@ import type { Lang } from './i18n.ts';
  */
 export function floorCurve(f: number) {
   const d = Math.max(0, f - 5);
+  // 78차 실전 점검: 층에 맞는 가게 장비(+강화)와 영격으로 혼자 싸울 때 '내가 한 마리를 잡는 시간' 대 '한 마리가 나를 쓰러뜨리는 시간'이
+  // 6층 15배 · 7층 7배 · 8층 3배 · 9층 2.5배 · 10층 2배 · 11층 1.4배 · 12층 1배 · 13층 0.4배(파티 전제)가 되도록 낮췄다 (예전엔 8층부터 1 아래, 13층 0.03 — 혼자는 커녕 셋이서도 못 버텼다)
   return {
-    hit: 3 + f + Math.round(d * 2.6), // 괴물의 명중 보너스(d20에 더함): 5층 8 · 6층 12 · 8층 19 · 10층 26 · 13층 37
-    bossHit: 9 + Math.round(d * 2.6),
-    graze: Math.min(0.5, d * 0.07), // 빗나가도 남는 피해 몫: 6층 7% · 10층 35% · 13층 50%
-    hp: 1 + d * 0.22, // 같은 몸이라도 깊을수록 단단하게 (이미 있는 층마다 +25% 위에 더)
-    dmg: 1 + d * 0.16,
+    hit: 3 + f + Math.round(d * 1.2), // 괴물의 명중 보너스(d20에 더함): 5층 8 · 6층 10 · 8층 15 · 10층 19 · 13층 26 (예전 × 2.6)
+    bossHit: 9 + Math.round(d * 1.6),
+    graze: Math.min(0.3, d * 0.045), // 빗나가도 남는 피해 몫: 6층 4.5% · 10층 22% · 13층 30% (예전 최대 50%)
+    hp: 1 + d * 0.02, // 예전 × 0.22
+    dmg: 1 + d * 0.04, // 예전 × 0.16
   };
 }
 export const OPEN_FLOORS = 13; // 지금 열린 층 (43차: 5층 가면의 도시까지 · 59차: 6층 거울 미궁 · 7층 사슬의 감옥해 · 8~13층은 하나씩 업데이트)
@@ -799,7 +801,7 @@ export function hellZone(floor: number): Zone {
     const a = r() < 0.5;
     if (k === 'carcass') return a ? [4, 2, 50 + Math.floor(r() * 14)] : [2, 4, 50 + Math.floor(r() * 14)];
     if (k === 'bonepile') return r() < 0.3 ? [3, 3, 40] : [2, 2, 28 + Math.floor(r() * 8)];
-    if (k === 'guts') return r() < 0.3 ? [3, 3, 22] : [2, 2, 16 + Math.floor(r() * 6)];
+    if (k === 'guts') return r() < 0.3 ? [3, 3, 34] : [2, 2, 24 + Math.floor(r() * 7)]; // 78차: 갈비가 덮인 더미라 조금 높다
     if (k === 'prison') return [2 + Math.floor(r() * 3), 2 + Math.floor(r() * 2), 38 + Math.floor(r() * 10)];
     if (k === 'burnt') return [3 + Math.floor(r() * 2), 3 + Math.floor(r() * 2), 40 + Math.floor(r() * 30)];
     if (k === 'maskhouse') return [3 + Math.floor(r() * 2), 3 + Math.floor(r() * 2), 56 + Math.floor(r() * 34)];

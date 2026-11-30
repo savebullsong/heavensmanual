@@ -1509,3 +1509,28 @@ button.bg-tile.w-hell { border-color: #a0402a; } button.bg-tile.w-heaven { borde
 .bg-ghost .icon { width: 62%; height: 62%; image-rendering: pixelated; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)); }
 /* 76차: 망토 · 담요 같은 등 칸의 특수 기능 한 줄 */
 .bg-info .fx { color: #9fd0a0; font-size: 11.5px; }
+/* 78차 장비 활용: HUD 단추 · 기능 목록 창 · 즐겨찾기 단추 · 화살 표시는 소지품 아래 */
+#hud .hud-menu > button.to-fn.on { color: #ffd98a; }
+#hud .hud-menu > button.to-fn.on svg { filter: drop-shadow(0 0 5px rgba(255, 190, 90, 0.8)) drop-shadow(0 1px 1.5px #000); }
+.fn-panel { position: fixed; z-index: 18; right: 12px; top: 66px; width: min(340px, calc(100vw - 24px)); max-height: calc(100vh - 90px); background: linear-gradient(180deg, #1a120c, #120c08); }
+.fn-panel .menu-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; }
+.fn-panel .menu-head b { color: #e0b437; font-size: 14px; }
+.fn-list { display: flex; flex-direction: column; gap: 6px; padding: 4px 10px 6px; overflow-y: auto; }
+.fn-row { display: flex; align-items: stretch; gap: 5px; }
+.fn-row .fn-go { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; padding: 6px 10px; text-align: left; font-size: 13px; border-radius: 8px; border: 1px solid #6a4c2a; background: radial-gradient(circle at 20% 30%, #3a2a1c, #1a120c 80%); color: #f2e6cc; }
+.fn-row .fn-go .icon { width: 30px; height: 30px; image-rendering: pixelated; flex: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)); }
+.fn-row.on .fn-go { border-color: #e0b437; box-shadow: 0 0 10px rgba(255, 200, 90, 0.35) inset; }
+.fn-row .fn-fav, .fn-row .fn-mv { flex: none; width: 34px; padding: 0; border-radius: 8px; border: 1px solid #5a4024; background: #1d140c; color: #c9a23e; font-size: 16px; }
+.fn-row .fn-fav.on { color: #ffd24a; border-color: #c9a23e; }
+.fn-row .fn-mv { width: 26px; font-size: 11px; color: #a89070; } .fn-row .fn-mv:disabled { opacity: 0.3; }
+.fn-hint { margin: 2px 10px 10px; font-size: 11px; color: #9a8a70; line-height: 1.45; }
+.fn-quick { position: fixed; z-index: 15; right: 196px; bottom: 86px; display: flex; flex-direction: column-reverse; gap: 8px; }
+.fn-quick .fn-q { position: relative; width: 52px; height: 52px; padding: 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, rgba(70, 50, 28, 0.85), rgba(20, 15, 11, 0.75)); border: 2px solid rgba(201, 162, 62, 0.75); display: flex; align-items: center; justify-content: center; backdrop-filter: blur(2px); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5); }
+.fn-quick .fn-q .icon { width: 34px; height: 34px; image-rendering: pixelated; }
+.fn-quick .fn-q small { position: absolute; right: -2px; bottom: -2px; font-size: 13px; text-shadow: 0 1px 2px #000; }
+.fn-quick .fn-q.on { border-color: #ffd98a; box-shadow: 0 0 12px rgba(255, 200, 90, 0.6); }
+.ammo-chip { right: auto; bottom: auto; transform: translateX(-50%); }
+
+.fn-quick { right: calc(max(14px, env(safe-area-inset-right)) + 162px); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 64px); }
+.fn-quick .fn-q { width: 54px; height: 54px; border-radius: 12px; }
+body.passing .fn-quick, body.opening .fn-quick { visibility: hidden !important; }

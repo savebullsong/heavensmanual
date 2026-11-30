@@ -46,7 +46,10 @@ assert.ok(isDanger(h.hp, M));
 assert.deepEqual(carHit(250, M), { hp: 0, dead: true });
 assert.equal(resurrectionChance(0), 2);
 assert.equal(resurrectionChance(99), 25);
-assert.equal(critChance(99), 30);
+assert.equal(Math.round(critChance(99) * 10) / 10, 30.7); // 78차: 신앙이 가장 크게 · 민첩 조금 · 최대 40
+assert.equal(Math.round(critChance(99, 99) * 100) / 100, 35.65);
+assert.ok(critChance(99, 0) - critChance(0, 0) > critChance(0, 99) - critChance(0, 0)); // 신앙 > 민첩
+assert.equal(critChance(500, 500), 40);
 // 55차: 체력은 생명력 > 영격
 assert.equal(maxHp(10, 1), 1200);
 assert.equal(maxHp(10, 11), 1280);
@@ -59,8 +62,8 @@ assert.ok(maxHp(12, 10) - maxHp(10, 10) > maxHp(10, 11) - maxHp(10, 10)); // 생
 // 55차 회피: 방어력 ÷ 3 · 민첩은 15마다 1, 최대 4
 assert.equal(armorClass(35, 5), 21);
 assert.equal(armorClass(35, 60), 25);
-assert.equal(agiDodge(99), 4);
-assert.ok(armorClass(35, 99) - armorClass(35, 5) <= 4); // 민첩 캐릭터도 근접보다 4 넘게 높지 않다
+assert.equal(agiDodge(99), 6); // 78차: 최대 6 (민첩 90)
+assert.ok(armorClass(35, 99) - armorClass(35, 5) <= 6);
 // 원거리는 민첩, 근접은 힘
 assert.equal(statDamage({ str: 10, agi: 1 }, false), 13);
 assert.equal(statDamage({ str: 1, agi: 10 }, true), 18);

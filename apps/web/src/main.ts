@@ -37,7 +37,7 @@ import { openTelescope } from './telescope.ts';
 import * as sfx from './sfx.ts';
 import { bgmMode, setBgmMode, setIndoor, bgmVolume, setBgmVolume, type BgmMode } from './bgm.ts';
 import * as bgm from './bgm.ts';
-import { applyDeed, karmaPoints, fmtKarma, armorClass, addSoulExp, judge, evilRatio, HELL_START, prayerAnswerChance, restRegenPerMinute, isDanger, DEED_TABLE, newStats, soulExpToNext, maxHp as maxHpFor, rollBornHp, enhOdds, fmtOdds, resurrectionChance, RESURRECTION_COOLDOWN_H, POINTS_PER_RANK, STAT_KEYS, STAT_MAX, type DeedKey, type StatKey } from '../../../packages/shared/src/rules.ts';
+import { faithDropMul, hellSaveChance, HELL_SAVE_COOLDOWN_MIN, critChance, agiDodge, statDamage, applyDeed, karmaPoints, fmtKarma, armorClass, addSoulExp, judge, evilRatio, HELL_START, prayerAnswerChance, restRegenPerMinute, isDanger, DEED_TABLE, newStats, soulExpToNext, maxHp as maxHpFor, rollBornHp, enhOdds, fmtOdds, resurrectionChance, RESURRECTION_COOLDOWN_H, POINTS_PER_RANK, STAT_KEYS, STAT_MAX, type DeedKey, type StatKey } from '../../../packages/shared/src/rules.ts';
 
 const state = load();
 
@@ -818,7 +818,7 @@ async function enterWorld(at: 'door' | [number, number] = 'door', zoneId?: strin
   world.root.visible = true;
   world.setLook(bodyLook());
   world.setGear(gear());
-  world.setStats(stats(), soulRank());
+  world.setStats(stats(), soulRank(), bornHp());
   if (at === 'door') world.placeAtDoor(state.hp ?? maxHp());
   else world.placeNear(at[0], at[1], state.hp ?? maxHp());
   world.setStance(stance);
@@ -864,7 +864,7 @@ async function crossEdge(dir: 'w' | 'e', x: number, y: number) {
     world.crimeT = crime;
     world.setLook(bodyLook());
     world.setGear(gear());
-    world.setStats(stats(), soulRank());
+    world.setStats(stats(), soulRank(), bornHp());
     world.placeNear(ni, nj, state.hp ?? maxHp());
     world.setStance(stance);
     world.setInvisible(invisible());
@@ -955,7 +955,7 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   w.root.visible = true;
   w.setLook(bodyLook());
   w.setGear(gear());
-  w.setStats(stats(), soulRank());
+  w.setStats(stats(), soulRank(), bornHp());
   const zh = zone.hell!;
   const hp = state.hp ?? maxHp();
   if (how === 'shop') w.placeAtDoor(hp);
@@ -1279,7 +1279,7 @@ const hooks: WorldHooks = {
     return state.pk.n;
   },
   eaterKill() {
-    if (Math.random() > 0.8) return null;
+    if (Math.random() > 0.8 * faithDropMul(stats().fai)) return null; // 78차: 신앙이 높으면 덜 떨군다
     const eq = state.equip ?? {};
     const worn = Object.entries(eq).filter(([, k]) => !!k && !!itemByKey(k as string) && !itemByKey(k as string).hell && !itemByKey(k as string).heaven) as [Slot, string][];
     if (!worn.length) return null;
@@ -1296,6 +1296,12 @@ const hooks: WorldHooks = {
     const d = state.deeds ?? { good: 0, evil: 0 };
     if (!(d.good > d.evil)) return false;
     return Math.random() * 100 < Math.min(60, 15 + stats().fai * 0.6);
+  },
+  hellSave() { // 78차: 지옥에서 죽을 고비 — 신앙 × 0.03% (99 → 약 3%), 30분에 한 번
+    if (Date.now() - (state.hellSaveAt ?? 0) < HELL_SAVE_COOLDOWN_MIN * 60e3) return false;
+    if (Math.random() * 100 >= hellSaveChance(stats().fai)) return false;
+    state.hellSaveAt = Date.now(); save(state);
+    return true;
   },
   pkResurrect() {
     const d = state.deeds ?? { good: 0, evil: 0 };
@@ -1861,7 +1867,7 @@ function openRoom(z: Zone, chaser: { monster: boolean; hp: number } | null, work
   w.setLook(bodyLook());
   w.setGear(gear());
   if (crusading() && state.crusade) { w.setNoRegen(true); w.setCrusade(state.crusade.at + CRUSADE_GUARD_MS); } // 61차 후속: 은행 안에서도 정벌 중
-  w.setStats(stats(), soulRank());
+  w.setStats(stats(), soulRank(), bornHp());
   w.placeNear(z.spawn.i, z.spawn.j, state.hp ?? maxHp());
   w.setStance(stance);
   w.setAutoCounter(autoCounter());
@@ -1928,7 +1934,7 @@ function leaveInterior(force = false) {
   world.root.visible = true;
   world.setLook(bodyLook());
   world.setGear(gear());
-  world.setStats(stats(), soulRank());
+  world.setStats(stats(), soulRank(), bornHp());
   world.placeNear(info.from.out.i, info.from.out.j, state.hp ?? maxHp());
   world.setStance(stance);
   world.setAutoCounter(autoCounter());
@@ -2589,7 +2595,7 @@ async function sanctAngelTalk(place: string) {
         state.soul = { ...state.soul!, stats: newStats() };
         state.statResetTrip = trip;
         state.hp = Math.min(state.hp ?? maxHp(), maxHp());
-        world?.setStats(stats(), soulRank());
+        world?.setStats(stats(), soulRank(), bornHp());
         world?.setGear(gear());
         save(state);
         updateHud();
@@ -3201,7 +3207,7 @@ function drawEmblem(e: net.Emblem | null | undefined, px: number) {
   g.save(); embShapePath(g, em.s); g.clip(); embShapePath(g, em.s); g.lineWidth = 1.4; g.strokeStyle = 'rgba(232,200,120,0.55)'; g.stroke(); g.restore();
   return c;
 }
-function guildErrText(r: string) { const L = t(); return (L.guildErr as Record<string, string>)[r] ?? L.guildErr.bad; }
+function guildErrText(r: string) { const L = t(); if (r === 'money') return L.regalPoor; return (L.guildErr as Record<string, string>)[r] ?? L.guildErr.bad; } // 78차: 서버가 저장본의 노전이 모자라다 하면
 /** 레갈의 문장 새기기 창 (create = 길드를 세우며 · 아니면 문장만 바꾼다) */
 function openEmblemEditor(o: { create: boolean; emblem: net.Emblem; name?: string }) {
   document.querySelector('.emb-overlay')?.remove();
@@ -3249,10 +3255,12 @@ function openEmblemEditor(o: { create: boolean; emblem: net.Emblem; name?: strin
     const nm = nameIn.value.trim();
     if (o.create && (nm.length < 2 || nm.length > 16)) { err.textContent = L.guildErr.name; return; }
     go.disabled = true;
+    save(state); await net.pushSave(state, true); // 78차: 서버가 저장본에서 값을 빼므로 지금 노전을 먼저 올린다
     const r = o.create ? await net.guildCreate(nm, e) : await net.guildEmblem(e);
     go.disabled = false;
     if (r !== 'ok') { err.textContent = guildErrText(r); return; }
-    h.notes -= cost;
+    if (net.guildPaid !== undefined) h.notes = net.guildPaid; else h.notes -= cost; // 78차 서버 검증 (옛 서버면 기기에서)
+    void net.pushSave(state, true);
     ecoLog('spend', 'service', cost, true);
     save(state); renderHud();
     close();
@@ -3305,8 +3313,15 @@ async function talkToRegal() {
  * 61차 후속: 길드원 접속 여부 (서버에 접속 기록이 없어서 지금은 흉내 — 나는 늘 접속 중, 남은 15분마다 바뀌는 이름별 주사위:
  * 저녁 · 밤엔 더 많이, 새벽엔 적게, 길드장은 조금 더 자주). 서버 접속 기록이 생기면 이 함수만 바꾼다
  */
-function guildOnline(x: { username: string; role: net.GuildRole; me: boolean }): { on: boolean; ago: number; where: string } {
+let guildClock = 0; // 78차: 서버 시각 − 내 시각 (접속 기록을 서버 시계로 잰다)
+function guildOnline(x: { username: string; role: net.GuildRole; me: boolean; seen?: number | null; where?: string }): { on: boolean; ago: number; where: string } {
   if (x.me) return { on: true, ago: 0, where: '' };
+  // 78차: 서버 접속 기록이 오면 그것으로 — 3분 안이면 접속 중 (1분마다 기록한다)
+  if (x.seen !== undefined) {
+    if (!x.seen) return { on: false, ago: 99999, where: '' };
+    const ago = Math.max(0, Math.round((Date.now() + guildClock - x.seen) / 60_000));
+    return { on: ago < 3, ago, where: ago < 3 ? x.where ?? '' : '' };
+  }
   const slot = Math.floor(Date.now() / (15 * 60_000));
   let h = 2166136261; for (const ch of x.username + ':' + slot) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
   const hr = new Date().getHours(), base = hr >= 18 || hr < 1 ? 0.55 : hr >= 9 && hr < 18 ? 0.32 : 0.12;
@@ -3346,6 +3361,7 @@ async function openGuild(tab: 'mine' | 'rank' = guildTab) {
     note(L.guildLoading, 'bag-empty');
     if (guildTab === 'mine') {
       const m = await net.guildMine();
+      if (m?.now) guildClock = m.now - Date.now();
       if (my !== guildDraw) return;
       list.innerHTML = '';
       if (!m) { note(L.guildErr.net, 'bag-empty'); return; }
@@ -3790,7 +3806,7 @@ async function enterBorder(why: 'zero' | 'stillborn' | 'resume', quiet = false) 
   app.stage.addChild(world.root);
   world.setLook(bodyLook());
   world.setGear(gear());
-  world.setStats(stats(), soulRank());
+  world.setStats(stats(), soulRank(), bornHp());
   world.placeNear(z.spawn.i, z.spawn.j, maxHp());
   world.setStance('talk');
   world.start();
@@ -5787,6 +5803,74 @@ function useFromBag(k: string, el: HTMLElement) {
   save(state);
   redraw();
 }
+// ───────────────────────── 78차 장비 활용 ─────────────────────────
+// 특수 기능이 있는 장비를 끼면 HUD 소지품 오른쪽에 '장비 활용'. 누르면 기능 목록 (순서 바꾸기 · 즐겨찾기).
+// 즐겨찾기한 기능은 화면 오른쪽 아래, 소비품 빠른 칸 위에 단추로 (없으면 단추도 없다). 지금 기능: 등 칸 덮고 쉬기 — 앞으로 늘어난다
+type GearFn = { id: string; it: ItemDef; label: string; on: boolean; run: () => void };
+function gearFns(): GearFn[] {
+  const L = t(), out: GearFn[] = [];
+  const bk = state.equip?.back, bi = bk ? itemByKey(bk) : null;
+  if (bk && bi && worldOk(bi) && !broken(bk)) out.push({ id: 'camp', it: bi, label: world?.camping ? L.campUp : L.campBtn.replace('{item}', bi.name[lang()]), on: !!world?.camping, run: () => campToggle(bk, document.querySelector('.bag-panel') ?? document.createElement('i')) });
+  const ord = state.gearFnOrder ?? [];
+  const at = (f: GearFn, k: number) => { const i = ord.indexOf(f.id); return i < 0 ? 1e6 + k : i; };
+  return out.map((f, k) => [f, at(f, k)] as const).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+}
+function toggleFnMenu() {
+  const old = document.querySelector('.fn-panel');
+  if (old) { old.remove(); return; }
+  closeMenus(); document.querySelector('.bag-panel')?.remove(); document.querySelector('.set-panel')?.remove();
+  renderFnMenu();
+}
+function renderFnMenu() {
+  const L = t(), fns = gearFns();
+  document.querySelector('.fn-panel')?.remove();
+  if (!fns.length) return;
+  const el = document.createElement('div'); el.className = 'fn-panel shop-menu';
+  const head = document.createElement('div'); head.className = 'menu-head';
+  const ttl = document.createElement('b'); ttl.textContent = L.fnMenu;
+  const x = document.createElement('button'); x.className = 'menu-close'; x.textContent = '✕'; x.onclick = () => el.remove();
+  head.append(ttl, x);
+  const list = document.createElement('div'); list.className = 'fn-list';
+  const fav = new Set(state.gearFnFav ?? []);
+  const move = (id: string, d: number) => { const ids = gearFns().map((f) => f.id); const i = ids.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]]; state.gearFnOrder = ids; save(state); renderFnMenu(); renderFnQuick(); };
+  fns.forEach((f, k) => {
+    const row = document.createElement('div'); row.className = 'fn-row' + (f.on ? ' on' : '');
+    const go = document.createElement('button'); go.className = 'fn-go';
+    const ic = iconFor(f.it); ic.className = 'icon';
+    const lb = document.createElement('span'); lb.textContent = f.label;
+    go.append(ic, lb); go.onclick = () => { f.run(); el.remove(); renderHud(); };
+    const st = document.createElement('button'); st.className = 'fn-fav' + (fav.has(f.id) ? ' on' : ''); st.title = L.fnFav; st.textContent = fav.has(f.id) ? '★' : '☆';
+    st.onclick = () => { const s2 = new Set(state.gearFnFav ?? []); if (s2.has(f.id)) s2.delete(f.id); else s2.add(f.id); state.gearFnFav = [...s2]; save(state); renderFnMenu(); renderFnQuick(); };
+    row.append(go, st);
+    if (fns.length > 1) { const up = document.createElement('button'); up.className = 'fn-mv'; up.textContent = '▲'; up.disabled = k === 0; up.onclick = () => move(f.id, -1); const dn = document.createElement('button'); dn.className = 'fn-mv'; dn.textContent = '▼'; dn.disabled = k === fns.length - 1; dn.onclick = () => move(f.id, 1); row.append(up, dn); }
+    list.appendChild(row);
+  });
+  const hint = document.createElement('p'); hint.className = 'fn-hint'; hint.textContent = fns.length > 1 ? L.fnHintMany : L.fnHint;
+  el.append(head, list, hint);
+  document.body.appendChild(el);
+  bagPlace(el, 0);
+  el.style.height = 'auto';
+}
+/** 즐겨찾기한 장비 기능: 소비품 빠른 칸 위에 단추로 (즐겨찾기가 없으면 아무것도 없다) */
+const fnQuick = document.createElement('div');
+fnQuick.className = 'fn-quick';
+fnQuick.hidden = true;
+document.body.appendChild(fnQuick);
+function renderFnQuick() {
+  const fav = new Set(state.gearFnFav ?? []);
+  const fns = scene === 'world' ? gearFns().filter((f) => fav.has(f.id)) : [];
+  fnQuick.hidden = !fns.length;
+  fnQuick.innerHTML = '';
+  for (const f of fns) {
+    const b = document.createElement('button'); b.className = 'fn-q' + (f.on ? ' on' : ''); b.title = f.label;
+    const ic = iconFor(f.it); ic.className = 'icon'; b.appendChild(ic);
+    const tag = document.createElement('small'); tag.textContent = f.on ? '◼' : '🧺'; b.appendChild(tag);
+    b.onclick = () => { if (busy || dlg.isOpen) return; f.run(); renderHud(); };
+    fnQuick.appendChild(b);
+  }
+  placeFnQuick();
+}
+function placeFnQuick() { /* 자리는 CSS — 소비품 빠른 칸 바로 위 (예전 화살 표시 자리) */ }
 /** 52차: 등 칸(망토 · 외투 · 판초 · 담요)을 들판에 깔고 앉아 쉬기 / 일어나기 (76차: 장비 탭에서도) */
 function campToggle(bk: string, el: HTMLElement) {
   const L = t(), bi = itemByKey(bk);
@@ -6346,6 +6430,14 @@ ammoChip.hidden = true;
 document.body.appendChild(ammoChip);
 ammoChip.onclick = () => { if (busy || dlg.isOpen) return; bagTab = 'gear'; bagDrop = null; closeMenus(); renderBag(); };
 let ammoShown = '';
+/** 78차: 화살 · 탄약 표시는 HUD 소지품 단추 바로 아래 (원거리 무기를 들었을 때만) */
+function placeAmmo() {
+  const r = (document.querySelector('#hud .to-bag') as HTMLElement | null)?.getBoundingClientRect();
+  if (!r || r.width < 1 || ammoChip.hidden) return;
+  ammoChip.style.left = `${Math.round(r.left + r.width / 2)}px`;
+  ammoChip.style.top = `${Math.round(r.bottom + 4)}px`;
+}
+window.addEventListener('resize', () => requestAnimationFrame(placeAmmo));
 function renderAmmo() {
   const x = pouch().find((p) => p.need);
   const on = !!x && scene === 'world' && realm() !== 'ghost';
@@ -6364,6 +6456,7 @@ function renderAmmo() {
   ammoChip.classList.toggle('low', x.n > 0 && x.n <= (x.text ? 30 : 5));
   ammoChip.classList.toggle('off', !!state.unloaded && !x.text); // 25차: 빼 둔 화살·탄약
   ammoChip.title = x.label;
+  placeAmmo();
 }
 /** 빠른 칸: 가방에서 별표한 소비품 하나. 누르면 바로 먹는다 (다 떨어지면 빈 칸) */
 const quickBtn = document.createElement('button');
@@ -6450,7 +6543,7 @@ function rankUpShow(rank: number) {
   const L = t();
   sfx.rankUp();
   world?.rankUpFx();
-  world?.setStats(stats(), rank); // 55차: 영격이 오르면 최대 체력도 조금
+  world?.setStats(stats(), rank, bornHp()); // 55차: 영격이 오르면 최대 체력도 조금
   if (world && scene === 'world') state.hp = maxHp();
   document.querySelector('.rankup')?.remove();
   const el = document.createElement('div');
@@ -7890,7 +7983,7 @@ function showHellDeath(suicide: boolean | 'oremet' = false) {
   ecoLog('spend', 'death', dropped, true);
   // 운이 없으면 장비 하나: 끼고 있던 것 중 하나 (없으면 가방의 장비 중 하나)
   let lost: string | null = null;
-  if (Math.random() < 0.35) {
+  if (Math.random() < 0.35 * faithDropMul(stats().fai)) { // 78차: 신앙이 높으면 덜 떨군다 (신앙 99 → 14%)
     const worn = Object.entries(state.equip ?? {}).filter(([, k]) => !!k) as [Slot, string][];
     const bagGear = Object.keys(state.bag ?? {}).filter((k) => (state.bag![k] ?? 0) > 0 && isGearItem(itemByKey(k)) && !itemByKey(k).wreck);
     if (worn.length) { const [slot, k] = worn[Math.floor(Math.random() * worn.length)]; lost = k; delete state.equip![slot]; }
@@ -8475,11 +8568,15 @@ function renderHud() {
       </div>
     </div>
     <div class="hud-money"><span class="wallet"></span></div>
-    <div class="hud-menu">${live}<button class="to-bag" title="${L.bag}">${BAG_SVG}<small>${L.bag}</small></button><button class="to-set" aria-label="${L.settings}" title="${L.settings}">${SET_SVG.replace('width="16" height="16"', 'width="20" height="20"')}<small>${L.setShort}</small></button></div>
+    <div class="hud-menu">${live}<button class="to-bag" title="${L.bag}">${BAG_SVG}<small>${L.bag}</small></button>${gearFns().length && scene === 'world' ? `<button class="to-fn" title="${L.fnMenu}">${FN_SVG}<small>${L.fnMenu}</small></button>` : ''}<button class="to-set" aria-label="${L.settings}" title="${L.settings}">${SET_SVG.replace('width="16" height="16"', 'width="20" height="20"')}<small>${L.setShort}</small></button></div>
     ${scene === 'world' && world?.zone.attribution ? '<a class="attrib" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>' : ''}`;
   (hud.querySelector('.to-bag') as HTMLButtonElement).onclick = toggleBag;
   hud.querySelector('.to-bag')?.classList.toggle('ph-new', phoneUnread > 0 || (state.phone?.texts ?? []).some((x) => !x.seen)); // 52차: 새 문자
   (hud.querySelector('.to-set') as HTMLButtonElement).onclick = toggleSettings;
+  const fnb = hud.querySelector('.to-fn') as HTMLButtonElement | null; // 78차 장비 활용
+  if (fnb) { fnb.onclick = toggleFnMenu; fnb.classList.toggle('on', !!world?.camping); }
+  if (!fnb) document.querySelector('.fn-panel')?.remove();
+  renderFnQuick(); requestAnimationFrame(placeAmmo);
   (hud.querySelector('.to-soul') as HTMLButtonElement).onclick = toggleSoul;
   const pkb = hud.querySelector('.to-pk') as HTMLButtonElement | null;
   if (pkb) pkb.onclick = () => togglePk();
@@ -8891,6 +8988,8 @@ let hudNarrow = false;
 let pkOn = false;
 const BAG_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 8V6.5a4 4 0 0 1 8 0V8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4.5 8.5h15l-1.2 11.2a1.5 1.5 0 0 1-1.5 1.3H7.2a1.5 1.5 0 0 1-1.5-1.3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12.5h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const PK_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3.2c-4.3 0-7.4 3-7.4 6.9 0 2.4 1.2 4.2 2.9 5.2v2.6c0 .8.6 1.3 1.3 1.3h.9v-1.7h1.4v1.7h1.8v-1.7h1.4v1.7h.9c.8 0 1.3-.6 1.3-1.3v-2.6c1.8-1 2.9-2.8 2.9-5.2 0-3.9-3.1-6.9-7.4-6.9z" fill="currentColor"/><circle cx="9.2" cy="10.6" r="1.9" fill="#1a0c0a"/><circle cx="14.8" cy="10.6" r="1.9" fill="#1a0c0a"/><path d="M12 12.6l-1 2h2z" fill="#1a0c0a"/></svg>';
+// 78차 장비 활용 단추: 손바닥 위의 작은 별 (끼고 있는 장비의 쓰는 기능)
+const FN_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4.5 14.5c2.2-.4 3.9.3 5.2 1.6h3.9c.9 0 1.5.6 1.5 1.3s-.6 1.3-1.5 1.3H10m5-1.1 3.6-2.3c.8-.5 1.7-.3 2.1.4.4.6.2 1.4-.4 1.9l-5.2 4c-.8.6-1.8.9-2.8.9H4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 2.8l1.1 2.6 2.7.3-2 1.9.6 2.7-2.4-1.4-2.4 1.4.6-2.7-2-1.9 2.7-.3z" fill="currentColor"/></svg>';
 // 영혼 설정 단추: 빛살 두른 고리
 const SET_SVG = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="3.1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 1.8v2.6M10 15.6v2.6M1.8 10h2.6M15.6 10h2.6M4.2 4.2l1.9 1.9M13.9 13.9l1.9 1.9M4.2 15.8l1.9-1.9M13.9 6.1l1.9-1.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 /** 33차: 은행 단추 그림 (기둥 넷 · 박공 지붕) */
@@ -8928,7 +9027,9 @@ function updateHpBar(hp: number, max: number) {
   if (num) num.textContent = `${Math.max(0, Math.ceil(hp)).toLocaleString('en-US')} / ${Math.round(max).toLocaleString('en-US')}`;
 }
 
+let campShown = false;
 function updateHud() {
+  { const cp = !!world?.camping; if (cp !== campShown) { campShown = cp; hud.querySelector('.to-fn')?.classList.toggle('on', cp); renderFnQuick(); if (document.querySelector('.fn-panel')) renderFnMenu(); } } // 78차: 덮고 쉬다 일어나면 단추도
   // 좁은 화면에서는 '방콕'·'지갑' 글자를 빼고 숫자만 (CSS가 .lbl을 숨김)
   const el = hud.querySelector('.clock');
   const border = realm() === 'border'; // 24차: 경계에는 시계도 돈도 없다
@@ -8965,6 +9066,7 @@ initSocial({
     ? { label: t().notesLabel, get: () => hellState().notes, add: (n) => { hellState().notes = Math.max(0, hellState().notes + n); updateHud(); }, fmt: (n) => priceText(n, true) }
     : { label: t().wallet, get: () => state.wallet ?? 0, add: (n) => { state.wallet = Math.max(0, (state.wallet ?? 0) + n); updateHud(); }, fmt: (n) => moneyText(n) },
   bag: () => { const eq = new Set(Object.values(state.equip ?? {})); return Object.entries(state.bag ?? {}).filter(([k, n]) => n > 0 && !(eq.has(k) && n <= 1)).map(([k, n]) => ({ key: k, n: eq.has(k) ? n - 1 : n, name: itemByKey(k)?.name[lang()] ?? k })).filter((x) => x.n > 0 && !!itemByKey(x.key)); },
+  verify: async (peer, sig, give) => { save(state); await net.pushSave(state, true); return net.tradeCheck(peer, sig, give); }, // 78차 서버 검증
   give: (key, n) => { const it = itemByKey(key); if (!it) return; for (let k = 0; k < n; k++) addToBag(it); if (document.querySelector('.bag-panel')) renderBag(); renderQuick(); },
   take: (key, n) => { const b = state.bag ?? {}; if ((b[key] ?? 0) < n) return false; b[key] -= n; if (b[key] <= 0) delete b[key]; if (document.querySelector('.bag-panel')) renderBag(); renderQuick(); return true; },
   has: (key, n) => { const eq = new Set(Object.values(state.equip ?? {})); return ((state.bag ?? {})[key] ?? 0) - (eq.has(key) ? 1 : 0) >= n; },
@@ -9025,9 +9127,19 @@ function renderSoul() {
   ac.className = 'stat-row soft';
   ac.innerHTML = '<b></b><em></em>';
   ac.querySelector('b')!.textContent = L.defenseRow;
-  ac.querySelector('em')!.textContent = L.defenseVal.replace('{d}', String(g.def)).replace('{ac}', String(armorClass(g.def, s.agi)));
+  { const ad = agiDodge(s.agi) * 3; ac.querySelector('em')!.textContent = L.defenseVal2.replace('{d}', String(g.def + ad)).replace('{g}', String(g.def)).replace('{a}', String(ad)).replace('{ac}', String(armorClass(g.def, s.agi))); } // 78차: 민첩이 올린 회피도 방어력으로 셈 (회피 등급 1 = 방어력 3)
+  // 78차: 공격력(힘 · 민첩 포함)을 방어 위에, 치명타율을 아래에
+  let atRow: HTMLElement | null = null;
+  { const wpn = state.equip?.weapon ? itemByKey(state.equip.weapon) : null, two = !g.ranged && !!wpn?.two, sd = statDamage(s, g.ranged), wd = 6 + g.atk * 3;
+    const at = document.createElement('div'); at.className = 'stat-row soft'; at.innerHTML = '<b></b><em></em>';
+    at.querySelector('b')!.textContent = L.attackRow;
+    at.querySelector('em')!.textContent = L.attackVal.replace('{n}', String(Math.round((wd + sd) * (two ? 1.35 : 1)))).replace('{w}', String(wd)).replace('{st}', L.statNames[g.ranged ? 'agi' : 'str']).replace('{s}', String(sd)) + (two ? ` · ${L.attackTwo}` : '');
+    atRow = at; }
+  const cr = document.createElement('div'); cr.className = 'stat-row soft'; cr.innerHTML = '<b></b><em></em>';
+  cr.querySelector('b')!.textContent = L.critRow;
+  cr.querySelector('em')!.textContent = L.critVal.replace('{p}', String(Math.round(critChance(s.fai, s.agi) * 10) / 10)).replace('{f}', L.statNames.fai).replace('{a}', L.statNames.agi);
   { const bh = document.createElement('div'); bh.className = 'stat-row soft born-hp'; bh.innerHTML = '<b></b><em></em>'; bh.querySelector('b')!.textContent = L.bornHpRow; bh.querySelector('em')!.textContent = String(bornHp()); bh.title = L.bornHpTip; kd.appendChild(bh); } // 62차: 타고난 체력
-  kd.appendChild(ac);
+  if (atRow) kd.appendChild(atRow); kd.appendChild(ac); kd.appendChild(cr); // 타고난 체력 · 공격 · 방어 · 치명타
   // 선행·악행: 이번 생(심판은 이것으로) · 모든 생에 걸친 영혼의 기록
   // 29차: 이번 생은 선악 저울 그래프 — 이번 생 전체의 누적량만 센다 (선행 1000 · 악행 1001이면 바늘이 악 쪽으로 살짝 → 지옥)
   const life = state.deeds ?? { good: 0, evil: 0 }, all = state.deedsAll ?? life;
@@ -9077,7 +9189,7 @@ function addStat(k: StatKey) {
   const s = stats();
   s[k] += 1;
   save(state);
-  world?.setStats(s, soulRank());
+  world?.setStats(s, soulRank(), bornHp());
   renderSoul();
   updateHud();
 }
@@ -10085,6 +10197,9 @@ function phonePanel(): HTMLElement {
 
 // ───────────────────────── 서버 저장 (회원) ─────────────────────────
 setInterval(() => { if (net.account()) net.pushSave(state); }, 20000);
+// 78차: 접속 기록 (길드원 목록의 '접속 중 · n분 전') — 화면이 보일 때만 1분마다, 자리는 HUD의 지금 장소
+const seenBeat = () => { if (net.account() && document.visibilityState === 'visible') void net.seen(hud.querySelector('.where b')?.textContent ?? ''); };
+setInterval(seenBeat, 60_000); setTimeout(seenBeat, 5000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && net.account()) net.pushSave(state); });
 if (net.account()) net.loadServer().then((r) => { if (!r) renderHud(); else net.nudge(); });
 // 40차: 로그인해서 계정의 삶을 불러왔으면, 어느 계정의 어떤 삶인지 한 번 알려 준다

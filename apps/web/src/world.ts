@@ -141,7 +141,7 @@ import { streetProp, type PropPic } from './propgfx.ts';
 import { snapToGround } from './bldsnap.ts';
 import { decorOf } from './decor.ts';
 import { canEnter, drawRoom, drawFurn, clerkLook, grandpaLook, roomKind as roomKindOf, plaqueArt, doorPlaqueArt, deptName, HPAL } from './interior.ts';
-import { carHit, isDanger, DANGER_SPEED, critChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats } from '../../../packages/shared/src/rules.ts';
+import { carHit, isDanger, DANGER_SPEED, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats } from '../../../packages/shared/src/rules.ts';
 
 /** 61차 후속: 빛 효과 단순하게 (슬림젯 등 일부 브라우저에서 가산 혼합 · 화면 필터가 화면을 하얗게 번쩍이게 할 때) */
 let GFX_COMPAT = false;
@@ -289,6 +289,8 @@ interface Walker {
   raider?: boolean; // 4층부터의 습격 때 마을로 몰려든 괴물
   /** 76차: 길이 있는데 몇 초째 제자리면 (끼어서 못 움직임) — 길을 버리고 다시, 세 번 거듭되면 곁의 빈 칸으로 */
   stuck?: { x: number; y: number; t: number; n: number };
+  /** 78차: 위험 지형에서 쌓인 피해 · 그것으로 쓰러졌다 (금방 다시) */
+  hzAcc?: number; hzDead?: boolean;
   kid?: boolean; // 26차: 떼의 곁가지 (재충) — 쓰러지거나 멀어지면 다시 나지 않는다
   /** 45차: 층주가 불러낸 졸개 · 층주가 성을 냈다 */
   summoned?: boolean; raged?: boolean;
@@ -428,6 +430,8 @@ export interface WorldHooks {
   /** 55차 선한 현실인: 사람에게 맞아 위험해질 때 신앙의 가호(잠시 막힘) · 쓰러질 때 부활 */
   faithWard?(): boolean;
   pkResurrect?(): boolean;
+  /** 78차: 지옥에서 신앙이 죽을 고비를 붙든다 (아주 드물게) */
+  hellSave?(): boolean;
   money(n: number): void;
   /** 35차 소매치기가 지갑에서 빼 간다 — 실제로 빠진 돈 */
   stolen(n: number): number;
@@ -674,7 +678,7 @@ const MAFIA_LOOKS: Look[] = [
   { sex: 'f', build: 1, skin: 2, hair: 3, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: '#1e1a24', 4: '#14161a', 5: '#0e0c0c', 10: '#f2f0ea', 12: '#c9a23e', 14: '#d9b44a', 15: '#08080a' } },
   { sex: 'm', build: 1, skin: 1, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: '#f0ece4', 4: '#14161a', 5: '#0e0c0c', 10: '#f2f0ea', 12: '#a8202a', 14: '#d9b44a', 15: '#08080a' } },
 ];
-const hellDmgMul = (f: number) => 1 + 0.15 * (Math.min(f, 5) - 1) + 0.25 * Math.max(0, f - 5);
+const hellDmgMul = (f: number) => 1 + 0.15 * (Math.min(f, 5) - 1) + 0.09 * Math.max(0, f - 5); // 78차: 6층부터 층마다 +25% → +9%
 /** 60차 떠도는 반딧불이: 90분마다 1~9층 중 한 층 — 5칸씩 걸음을 옮기고 0~3칸을 흔들어, 바로 앞 차례와 같은 층은 나오지 않는다 */
 export const FIREFLY_SLOT_MS = 90 * 60_000;
 /** 60차 3단계: 이름과 한 줄 설명이 뜨는 10~13층의 건물 */
@@ -2481,28 +2485,71 @@ export class WorldScene {
   /** 48차: 연락이 와도 되는 한가한 때 — 싸움 · 쓰러짐 · 타는 중 · 날아가는 몸이 없을 때 */
   get calm() { const p = this.player; return !this.dead && p.down <= 0 && !p.target && !p.act && this.attackersOnMe() === 0 && !this.riding && !this.walkers.some((w) => w.target === p && w.down <= 0); }
   /** 48차: 한 시간에 한 번 황색날개가 날아와 곁에 내린다 (따라다니던 중이면 그 자리에서) */
-  /** 52차 등 칸 쉬기: 망토 · 판초 · 담요를 땅에 깔고 앉는다 — 피가 더 빨리 찬다 (움직이거나 싸움이 붙으면 일어난다) */
-  private camp: { g: Graphics } | null = null;
+  /** 52차 등 칸 쉬기 → 78차: 앉아서 망토 · 판초 · 담요를 머리까지 뒤집어쓴다 — 캐릭터는 담요에 가려 보이지 않고(갑옷을 벗은 듯 보이던 것),
+   *  담요가 숨 쉬듯 들썩이고 김이 피어오른다 (몸을 데우는 중). 피가 더 빨리 찬다 (움직이거나 싸움이 붙으면 일어난다) */
+  private camp: { c: Container; body: Graphics; glow: Graphics; puffs: { g: Graphics; t: number; x: number }[]; t: number; puffT: number } | null = null;
   campStart(color: number): 'ok' | 'fight' | 'here' {
     if (this.zone.interior || this.dead || this.riding || this.seat) return 'here';
     if (this.combatT < OUT_OF_COMBAT_S || this.hzKind) return 'fight';
     const p = this.player;
-    const g = new Graphics();
-    const c2 = (color & 0xfefefe) >> 1;
-    g.poly([-30, 2, 0, -13, 30, 2, 0, 17]).fill(color).stroke({ color: c2, width: 1.5 });
-    g.poly([-22, 2, 0, -9, 22, 2, 0, 13]).stroke({ color: 0xffffff, width: 1, alpha: 0.25 });
-    for (let k = -2; k <= 2; k++) g.moveTo(-26 + (k + 2) * 2, 2 + k * 3).lineTo(-24 + (k + 2) * 2, 4 + k * 3).stroke({ color: c2, width: 1 });
+    p.path = []; p.target = null;
+    const c = new Container(); c.eventMode = 'none';
+    const shade = (k: number) => { const r = (color >> 16) & 255, g0 = (color >> 8) & 255, b = color & 255, f = (v: number) => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))); return (f(r) << 16) | (f(g0) << 8) | f(b); };
+    const D = shade(-0.42), DD = shade(-0.6), H = shade(0.22), HH = shade(0.4);
+    // 따뜻한 기운: 발밑의 옅은 등불빛
+    const glow = new Graphics().ellipse(0, 2, 30, 11).fill({ color: 0xffa040, alpha: 0.16 }).ellipse(0, 2, 19, 7).fill({ color: 0xffc070, alpha: 0.14 });
+    // 바닥에 퍼진 자락 (그늘)
+    const body = new Graphics();
+    body.ellipse(0, 3, 27, 9).fill({ color: 0x000000, alpha: 0.32 });
+    body.poly([-25, 2, -21, -6, 21, -6, 25, 2, 14, 8, -14, 8]).fill(D);
+    // 둥근 더미: 앉은 사람 위로 내려온 담요 — 왼쪽은 밝고 오른쪽은 그늘
+    body.moveTo(-23, 2).bezierCurveTo(-24, -14, -16, -28, -9, -33).bezierCurveTo(-8, -43, -4, -48, 1, -48).bezierCurveTo(7, -48, 11, -43, 10, -34)
+      .bezierCurveTo(17, -28, 24, -15, 23, 2).bezierCurveTo(14, 7, -14, 7, -23, 2).fill(color);
+    body.moveTo(3, -47).bezierCurveTo(9, -45, 11, -41, 10, -34).bezierCurveTo(17, -28, 24, -15, 23, 2).bezierCurveTo(18, 5, 12, 6, 7, 6).bezierCurveTo(12, -8, 11, -26, 3, -47).fill({ color: D, alpha: 0.75 });
+    body.moveTo(-20, -2).bezierCurveTo(-20, -15, -13, -26, -7, -31).bezierCurveTo(-9, -22, -13, -12, -14, 0).fill({ color: H, alpha: 0.55 });
+    body.moveTo(-5, -45).bezierCurveTo(-3, -47, 1, -47, 3, -46).bezierCurveTo(0, -43, -3, -41, -5, -45).fill({ color: HH, alpha: 0.5 });
+    // 접힌 주름
+    for (const [x0, y0, x1, y1, cx, cy] of [[-9, -31, -14, 1, -15, -14], [-2, -36, -4, 5, -6, -15], [6, -33, 8, 5, 10, -14], [12, -26, 17, 2, 17, -12]] as const) body.moveTo(x0, y0).quadraticCurveTo(cx, cy, x1, y1).stroke({ color: DD, width: 1.2, alpha: 0.55 });
+    // 모포 가장자리 줄무늬 · 술
+    body.moveTo(-22, -3).bezierCurveTo(-12, 2, 12, 2, 22, -3).stroke({ color: HH, width: 1.6, alpha: 0.6 });
+    body.moveTo(-23, 1).bezierCurveTo(-12, 6, 12, 6, 23, 1).stroke({ color: DD, width: 1.2, alpha: 0.7 });
+    for (let k = -20; k <= 20; k += 4) body.moveTo(k, 4 - Math.abs(k) * 0.08).lineTo(k + 0.6, 7 - Math.abs(k) * 0.08).stroke({ color: D, width: 1, alpha: 0.8 });
+    // 담요 틈으로 보이는 어둠 (얼굴 자리)
+    body.ellipse(-1, -37, 3.4, 2.4).fill({ color: 0x120c08, alpha: 0.8 });
+    c.addChild(glow, body);
     const [x, y] = iso(p.x, p.y);
-    g.position.set(x, y + 2); g.zIndex = p.x + p.y - 0.6; g.eventMode = 'none';
-    this.objects.addChild(g);
-    this.camp = { g };
-    this.seatPlayer({ i: Math.floor(p.x), j: Math.floor(p.y), pose: 'sit', dir: p.dir });
+    c.position.set(x, y + 2); c.zIndex = p.x + p.y + 0.02;
+    this.objects.addChild(c);
+    this.camp = { c, body, glow, puffs: [], t: 0, puffT: 0.4 };
+    p.sprite.visible = false;
     return 'ok';
+  }
+  /** 숨 쉬듯 들썩임 · 피어오르는 김 · 일렁이는 온기 */
+  private updateCamp(dt: number) {
+    const cp = this.camp; if (!cp) return;
+    cp.t += dt;
+    this.player.sprite.visible = false;
+    cp.body.scale.set(1 + Math.sin(cp.t * 1.6) * 0.012, 1 + Math.sin(cp.t * 1.6 + 0.4) * 0.025);
+    cp.glow.alpha = 0.75 + Math.sin(cp.t * 2.3) * 0.25;
+    cp.puffT -= dt;
+    if (cp.puffT <= 0 && cp.puffs.length < 6) {
+      cp.puffT = 0.55 + Math.random() * 0.5;
+      const g = new Graphics().circle(0, 0, 3 + Math.random() * 2).fill({ color: 0xfff4e6, alpha: 0.5 });
+      const px = -6 + Math.random() * 10; g.position.set(px, -42); cp.c.addChild(g);
+      cp.puffs.push({ g, t: 0, x: px });
+    }
+    for (const q of cp.puffs.slice()) {
+      q.t += dt;
+      const k = q.t / 2.2;
+      q.g.position.set(q.x + Math.sin(q.t * 2.4 + q.x) * 3, -42 - q.t * 14);
+      q.g.scale.set(1 + k * 1.6); q.g.alpha = Math.max(0, 0.55 * (1 - k));
+      if (k >= 1) { q.g.destroy(); cp.puffs.splice(cp.puffs.indexOf(q), 1); }
+    }
   }
   campStop() {
     if (!this.camp) return;
-    this.camp.g.destroy(); this.camp = null;
-    this.seatPlayer(null);
+    this.camp.c.destroy({ children: true }); this.camp = null;
+    if (!this.working?.on && !this.dead) this.player.sprite.visible = true;
   }
   get camping() { return !!this.camp; }
   /** 52차: 기원에 답이 달린 시설 — 제단(없으면 직원) 곁에 촛불 하나 */
@@ -3778,7 +3825,7 @@ export class WorldScene {
     const spot = at ?? randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 2, ['walk', 'lot', 'park', 'soi', 'cross']) ?? [Math.floor(p.x), Math.floor(p.y)];
     const w = this.makeWalker(this.monsterLook(m), spot[0], spot[1], 'marionette', m.weapon === undefined ? null : m.weapon ?? null);
     w.size = m.scale;
-    w.maxHp = Math.round(m.hp * (1 + 0.25 * (f - 1)) * floorCurve(f).hp);
+    w.maxHp = Math.round(m.hp * (1 + 0.25 * Math.min(f - 1, 7) + 0.05 * Math.max(0, f - 8)) * floorCurve(f).hp); // 78차: 괴물과 같은 곡선
     w.hp = Math.max(1, Math.round(w.maxHp * Math.max(0.35, hpFrac)));
     w.speed = Math.max(0.9, m.speed);
     const mul = hellDmgMul(f) * floorCurve(f).dmg;
@@ -6218,7 +6265,7 @@ export class WorldScene {
     if (!w.target && Math.random() < dt * 5) {
       let best: Walker | null = null, bd = 15;
       for (const m of this.walkers) {
-        if (!m.mdef || m.fb || m.mirror || m.down > 0 || !this.nearRest(m.x, m.y, 6)) continue; // 31차: 필드 보스는 경비병이 건드리지 않는다 (영혼들이 잡는 것)
+        if (!m.mdef || m.fb || m.mirror || m.down > 0 || !(this.nearRest(m.x, m.y, 6) || (m.target === p && this.nearRest(m.x, m.y, 12)))) continue; // 78차: 나를 노리는 괴물이면 울타리 밖 12칸까지 도우러 온다 // 31차: 필드 보스는 경비병이 건드리지 않는다 (영혼들이 잡는 것)
         const d = Math.hypot(m.x - w.x, m.y - w.y);
         if (d < bd) { bd = d; best = m; }
       }
@@ -6740,7 +6787,7 @@ export class WorldScene {
     // 44차: 깊은 들판 · 층주의 터의 괴물은 사납다 (체력 1.9배 · 피해 1.5배 · 노전과 영격 두 배쯤)
     if (this.zone.hell && !m.boss && this.regionAt(i, j) % 3 !== 0) w.elite = true;
     if (w.elite) w.size = (w.size ?? 1) * 1.08;
-    w.maxHp = w.hp = Math.round(m.hp * (1 + 0.25 * (f - 1) * (m.boss ? 0 : 1)) * (w.elite ? 1.9 : 1) * floorCurve(f).hp); // 46차: 6층부터 곡선을 더 얹는다 // 26차: 무기 공격력 폭을 좁힌 만큼 층마다 덜 단단하게 (0.35 → 0.25)
+    w.maxHp = w.hp = Math.round(m.hp * (1 + (0.25 * Math.min(f - 1, 7) + 0.05 * Math.max(0, f - 8)) * (m.boss ? 0 : 1)) * (w.elite ? 1.9 : 1) * floorCurve(f).hp); // 78차: 9층부터는 층마다 +25% → +5% (깊은 층 괴물은 제 몸이 이미 크다) // 46차: 6층부터 곡선을 더 얹는다 // 26차: 무기 공격력 폭을 좁힌 만큼 층마다 덜 단단하게 (0.35 → 0.25)
     w.speed = m.speed;
     w.voice = 0.8 + Math.random() * 0.3;
     if (m.ghost) w.sprite.alpha = 0.72; // 회색 망령: 반쯤 비친다
@@ -6832,11 +6879,20 @@ export class WorldScene {
     }
     // 결계가 다시 섰다: 증원 경비병 (손님 화면에도 따로 세워 둔다 — 실제로 쓰러뜨리는 것은 방장 기기)
     this.raidWaves = [];
+    // 78차: 결계가 걷힌 동안 마을로 들어온 들판 괴물도 습격 괴물로 친다 (다시 선 결계 안에 갇혀 서 있다가 '끝났는데 한 마리 남은' 것)
+    for (const m of this.walkers) if (m.mdef && !m.mdef.boss && !m.fb && !m.mirror && m.down <= 0 && this.nearRest(m.x, m.y, 2)) { m.raider = true; m.home = [h.rest.i, h.rest.j]; }
     for (const m of this.walkers) if (m.raider && m.target && (m.target.isPlayer || m.target.kind === 'remote') && this.inRest(m.target.x, m.target.y)) { m.target = null; m.path = []; } // 76차
+    const left0 = this.walkers.filter((m) => m.raider && m.down <= 0).length;
+    this.callReinf(Math.max(6 + Math.min(4, Math.floor(h.floor / 2)), Math.min(16, Math.ceil(left0 / 3)))); // 76차: 남은 괴물이 많으면 더 많이 온다
+    if (run) this.raidCloseT = 0;
+  }
+  /** 증원 경비병 n명 (마을 둘레에서 걸어 들어온다) */
+  private reinfAgainAt = 0;
+  private callReinf(n: number) {
+    const h = this.zone.hell; if (!h) return;
+    const L = t();
     const gk = floorDef(h.floor).guard, r = h.rest;
     if (gk && GUARDS[gk]) {
-      const left = this.walkers.filter((m) => m.raider && m.down <= 0).length;
-      const n = Math.max(6 + Math.min(4, Math.floor(h.floor / 2)), Math.min(16, Math.ceil(left / 3))); // 76차: 남은 괴물이 많으면 더 많이 온다
       for (let k = 0; k < n; k++) {
         const a = (k / n) * Math.PI * 2, d = r.r + 1;
         const spot = randomWalkTileNear(this.zone, Math.round(r.i + Math.cos(a) * d), Math.round(r.j + Math.sin(a) * d), 3, ['walk', 'lot', 'park', 'soi', 'cross']);
@@ -6847,7 +6903,6 @@ export class WorldScene {
         if (k === 0) this.bubble(g, L.raidReinf[Math.floor(Math.random() * L.raidReinf.length)]);
       }
     }
-    if (run) this.raidCloseT = 0;
   }
   private raidWave() {
     const h = this.zone.hell!, def = floorDef(h.floor), r = h.rest;
@@ -6867,12 +6922,18 @@ export class WorldScene {
   }
   /** 증원 경비병이 남은 습격 괴물을 다 잡았으면(또는 90초) — 기여한 사람에게 보상, 경비병은 돌아간다 */
   private checkRaidClose() {
+    // 78차: 마을 안(울타리 둘레 2칸까지)의 괴물이 모두 사라져야 끝난다 — 습격 괴물이든 따라 들어온 들판 괴물이든
+    const inVillage = (m: Walker) => !!m.mdef && !m.mdef.boss && !m.fb && !m.mirror && m.down <= 0 && this.nearRest(m.x, m.y, 2);
+    for (const m of this.walkers) if (inVillage(m) && !m.raider) { m.raider = true; m.home = [this.zone.hell!.rest.i, this.zone.hell!.rest.j]; }
     const left = this.walkers.some((m) => m.raider && m.down <= 0);
     const guards = this.walkers.some((g) => g.gdef && g.reinf !== undefined && g.down <= 0 && g.leaveT === undefined);
-    if (left && (this.raidCloseT < 90 || (guards && this.raidCloseT < 240))) return; // 76차: 증원 경비병이 싸우는 동안은 끝내지 않는다 (90초에 잘려 괴물이 재로 사라지던 것)
+    if (left && !guards && this.raidCloseT >= 20 && this.raidCloseT < 300 && (this.reinfAgainAt ?? 0) < this.raidCloseT) { this.reinfAgainAt = this.raidCloseT + 30; this.callReinf(4); } // 경비병이 다 쓰러지거나 돌아갔는데 남았으면 더 부른다
+    if (left && this.raidCloseT < 300) return; // 76차: 90초에 잘려 괴물이 재로 사라지던 것 · 78차: 마을이 빌 때까지 (5분이 지나도 남은 것은 재가 된다)
     this.raidCloseT = -1;
     this.raidOn = false;
-    for (const m of this.walkers.slice()) if (m.raider && m.down <= 0) this.removeWalker(m); // 90초가 지나도 남은 것은 재가 되어 흩어진다
+    this.reinfAgainAt = 0;
+    for (const m of this.walkers.slice()) if (m.raider && m.down <= 0) this.removeWalker(m); // 5분이 지나도 남은 것은 재가 되어 흩어진다
+    this.hooks.notice(t().raidOver);
     const f = this.zone.hell?.floor ?? 4;
     let total = 0; for (const v of this.raidDmg.values()) total += v;
     if (total <= 0) return;
@@ -7032,11 +7093,13 @@ export class WorldScene {
     if (changed && this.player) this.dress(this.player, this.player.look, g.weapon, g.armor);
   }
   /** 영혼의 스탯: 생명력 → 최대 체력, 힘 → 피해, 민첩 → 피하기, 신앙 → 치명타·회복 */
-  setStats(s: Stats, rank = this.rank) {
+  private born = 1000;
+  setStats(s: Stats, rank = this.rank, born = this.born) {
     this.stats = s;
     this.rank = rank;
+    this.born = born;
     const p = this.player;
-    const max = maxHpFor(s.vit, rank); // 55차: 생명력 > 영격
+    const max = maxHpFor(s.vit, rank, born); // 55차: 생명력 > 영격 · 78차: 타고난 체력까지 (빠져 있어 최대 체력이 main과 달라 체력이 오르내리며 찼다)
     if (p.maxHp !== max) { p.hp = Math.round((p.hp / p.maxHp) * max); p.maxHp = max; this.hooks.hp(p.hp, p.maxHp); }
   }
   setStance(s: Stance) {
@@ -9606,6 +9669,12 @@ export class WorldScene {
     if (to.fb && !from.isPlayer && from.kind !== 'remote' && from.kind !== 'fighter' && from.kind !== 'marionette') return; // 31차: 필드 보스는 영혼(과 부른 켈베로스)에게만 맞는다 — 경비병·탈루스가 몰래 잡던 것 // 25차: 소녀는 맞지 않는다 · 28차: 유내도
     if (to.down > 0 || this.dead) return;
     if (to.isPlayer && this.hooks.shielded?.()) return;
+    if (to.isPlayer && from !== to && this.wardUntil > this.time) { this.float(to, t().faithWardBlock, '#f2e6a8'); return; } // 78차: 신앙의 가호 동안은 괴물에게도
+    if (to.isPlayer && this.zone.hell && from !== to && (from.mdef || from.fb || from.gdef) && dmg > 0 && Math.random() * 100 < hellShieldChance(this.stats.fai)) { // 78차 지옥의 신앙: 아주 드물게 빛의 막이 한 대를 막는다
+      this.wardUntil = this.time + 1.2; this.float(to, t().hellShield, '#f2e6a8'); sfx.chime();
+      const [bx, by] = iso(to.x, to.y); for (let n = 0; n < 14; n++) { const a2 = Math.random() * Math.PI * 2; this.sparks.push({ x: bx + Math.cos(a2) * 12, y: by - 30 + Math.sin(a2) * 16, vx: Math.cos(a2) * 26, vy: Math.sin(a2) * 14, t: 0.6, col: 0xfff0b0 }); }
+      return;
+    }
     if (from.reinf !== undefined && to.raider) dmg = Math.max(dmg, Math.round(to.maxHp * (0.16 + Math.random() * 0.08))); // 76차: 증원 경비병은 남은 습격 괴물을 쓸어 낸다 (예전엔 한 마리에 스무 대 넘게 걸려 끝나기 전에 시간이 다 갔다) // 71차: 로고가 떠 있는 동안 무적
     if ((to.isPlayer && from.spar) || (to.spar && from.isPlayer)) dmg = Math.min(dmg, Math.max(1, Math.floor(to.hp - to.maxHp * 0.25))); // 54차 대련: 쓰러지기 전에 멈춘다
     if (from.isPlayer && to !== from) { // 54차: 노을 연계 — 방금 누굴 쳤나 · '지금!' 뒤의 한 대
@@ -10295,11 +10364,40 @@ export class WorldScene {
     }
   }
 
+  /** 78차: 화염길 · 용암길 · 가시밭은 싸우는 영혼 · 경비병 · 괴물도 태운다 (예전엔 다치지 않는 것처럼 보였다).
+   *  그것으로 쓰러지면 금방 다시 (괴물은 1초 · 경비병 · 싸우는 영혼도 곧). 층주 · 필드 보스는 빼고 (용암으로 꾀어 잡는 것을 막는다) */
+  private npcHzT = 0;
+  private updateNpcHazard(dt: number) {
+    const h = this.zone.hell; if (!h?.hazard) return;
+    this.npcHzT += dt;
+    if (this.npcHzT < 0.25) return;
+    const st = this.npcHzT; this.npcHzT = 0;
+    const ZW = this.zone.W;
+    for (const w of this.walkers.slice()) {
+      if (w.isPlayer || w.mirror || w.rid || w.down > 0 || w.fly || w.drift || (w.hover ?? 0) > 0.5) continue;
+      if (!(w.mdef || w.gdef || w.kind === 'fighter') || w.mdef?.boss || w.fb) continue;
+      const i = Math.floor(w.x), j = Math.floor(w.y);
+      if (i < 0 || j < 0 || i >= ZW || j >= this.zone.H) continue;
+      const kind = h.hazard[j * ZW + i] ?? 0;
+      if (kind < 1 || kind > 3) { w.hzAcc = 0; continue; }
+      const rate = kind === 2 ? 0.035 : kind === 1 ? 0.028 : 0.018; // 내 몸과 같은 몫 (1초에 최대 체력의)
+      w.hzAcc = (w.hzAcc ?? 0) + w.maxHp * rate * st;
+      if ((kind === 1 || kind === 2) && Math.random() < 0.5) { const [sx, sy] = iso(w.x, w.y); this.sparks.push({ x: sx + (Math.random() - 0.5) * 14, y: sy - Math.random() * 6, vx: (Math.random() - 0.5) * 20, vy: -30 - Math.random() * 40, t: 0.4 + Math.random() * 0.3, col: kind === 2 ? 0xff7a2a : 0xffb04a }); }
+      const chunk = Math.max(1, Math.round(w.maxHp * 0.04));
+      if (w.hzAcc < chunk) continue;
+      const n = Math.floor(w.hzAcc); w.hzAcc -= n;
+      w.hp -= n; w.hurtT = 0.12;
+      if (Math.hypot(w.x - this.player.x, w.y - this.player.y) < 14) this.float(w, `-${n}`, kind === 3 ? '#e8dcc0' : '#ff8a4a');
+      if (w.hp <= 0) { w.hp = 0; this.knockDown(w, w); w.down = Math.min(w.down, 1); w.hzDead = true; }
+    }
+  }
   /** 50차: 지옥의 사도 오르멧에게 베인다 (은행원에게 손을 댄 값 · 씻김에 들지 않는다) */
   slain() { if (!this.dead) { this.shakeT = Math.max(this.shakeT, 0.5); this.shakeA = Math.max(this.shakeA, 6); this.die('oremet'); } }
   private die(cause: 'car' | 'beaten' | 'suicide' | 'oremet') {
+    if (this.camp) this.campStop(); // 78차: 모포를 덮은 채 쓰러지면 모포부터 걷는다 (몸이 안 보이는 채 남지 않게)
     // 55차 선한 현실인: 사람에게 쓰러질 때 부활 (24시간에 한 번, 신앙이 높을수록)
     if (!this.dead && cause === 'beaten' && this.realm === 'real' && !this.zone.interior && this.lastHitBy && this.combatT < 3 && this.hooks.pkResurrect?.()) { this.faithRise(); return; }
+    if (!this.dead && cause === 'beaten' && this.zone.hell && this.hooks.hellSave?.()) { this.faithRise(t().hellSaved); return; } // 78차 지옥에서도 아주 드물게 (30분에 한 번)
     sfx.thud(sfx.spot(0, 0));
     if (!this.dead && this.realm === 'real' && this.time - this.eaterHitAt < 3) { const k = this.hooks.eaterKill?.(); if (k) this.dropOnDeath(0, k); } // 55차: 대식자에게 쓰러지면 장비 하나를 떨군다
     if (cause === 'beaten' && this.lastHitBy && this.combatT < 3) this.hooks.pvpDown(this.lastHitBy, Math.floor(this.hooks.cash()), this.criminalT > 0);
@@ -10318,7 +10416,7 @@ export class WorldScene {
   }
 
   /** 55차: 빛 속에서 다시 일어선다 (체력 30% · 10초 동안 사람의 공격이 닿지 않는다) */
-  private faithRise() {
+  private faithRise(line?: string) {
     const p = this.player;
     p.hp = Math.max(1, Math.round(p.maxHp * 0.3));
     p.path = []; p.target = null; p.pend = null;
@@ -10329,7 +10427,7 @@ export class WorldScene {
     for (const w of this.walkers) if (w.target === p && w.kind === 'remote') w.target = null;
     const [bx, by] = iso(p.x, p.y);
     for (let n = 0; n < 26; n++) { const a = Math.random() * Math.PI * 2, v = 30 + Math.random() * 60; this.sparks.push({ x: bx + Math.cos(a) * 10, y: by - 30 - Math.random() * 40, vx: Math.cos(a) * v * 0.4, vy: -40 - Math.random() * 60, t: 0.9, col: 0xfff0b0 }); }
-    this.float(p, t().faithRise, '#fff0b0');
+    this.float(p, line ?? t().faithRise, '#fff0b0');
     sfx.chime();
   }
   /** 55차: 실내에서 칠 수 있는 상대 — 이벤트로 나온 이들만 (쫓아 들어온 대식자 · 강도 · 대련 상대 · 괴물 · 나를 노리는 이) */
@@ -10718,7 +10816,7 @@ export class WorldScene {
       return;
     }
     // 경비병: 마을 둘레(울타리 밖 10칸)를 넘어서까지 쫓지 않는다
-    if (w.gdef && w.reinf === undefined && !this.nearRest(tg.x, tg.y, 10)) { // 76차: 증원 경비병은 남은 습격 괴물을 끝까지 쫓는다
+    if (w.gdef && w.reinf === undefined && !this.nearRest(tg.x, tg.y, tg.mdef && tg.target === this.player ? 15 : 10)) { // 78차: 나와 싸우는 괴물은 울타리 밖 15칸까지 쫓는다 (예전 10칸에서 돌아가 '안 도와주고 그냥 간다') // 76차: 증원 경비병은 남은 습격 괴물을 끝까지 쫓는다
       w.target = null; w.path = [];
       if (tg.isPlayer) this.guardHostAt = -99;
       return;
@@ -10754,7 +10852,7 @@ export class WorldScene {
       if (ranged && this.gear.weapon === 'bow' && !this.zone.interior && Math.random() < 0.35) { const tx = tg.x, ty = tg.y; setTimeout(() => this.dropArrow(tx + (Math.random() - 0.5) * 1.4, ty + (Math.random() - 0.5) * 1.4), 380); } // 54차: 쏜 화살 셋에 하나꼴은 땅에 박혀 다시 줍는다
       // 근접은 힘, 원거리(권총·활)는 민첩이 공격력에 더해진다
       let dmg = Math.round((rand(4, 8) + this.gear.atk * 3 + statDamage(this.stats, ranged)) * (two ? 1.35 : 1)); // 55차: 근접 힘 × 1.3 · 원거리 민첩 × 1.8
-      const crit = Math.random() * 100 < critChance(this.stats.fai);
+      const crit = Math.random() * 100 < critChance(this.stats.fai, this.stats.agi); // 78차: 신앙이 가장 크게 · 민첩 조금
       if (crit) dmg *= CRIT_MULTIPLIER;
       this.startAttack(w, tg, dmg, crit);
     } else {
@@ -11350,7 +11448,9 @@ export class WorldScene {
     // 체력: 싸움이 끝나고 잠시 지나면 찬다. 휴식처(지옥 마을·우주새 앞·쉬는 시설 안)에서는 바로, 아주 빠르게
     this.combatT += dt;
     if (this.camp && this.combatT < 0.5) this.campStop(); // 52차: 싸움이 붙으면 일어난다
+    if (this.camp) this.updateCamp(dt); // 78차
     const resting = this.restAt(p.x, p.y);
+    if (this.zone.hell && !this.zone.interior) this.updateNpcHazard(dt); // 78차
     if (this.zone.hell && !this.zone.interior) this.updateHazard(dt, p); else if (this.wadeSink || this.hzKind) { this.wadeSink = 0; this.hzKind = 0; this.wadeRing?.destroy(); this.wadeRing = null; }
     if (!this.dead && !this.hzKind && (resting || this.combatT > OUT_OF_COMBAT_S) && p.hp < p.maxHp) {
       const before = Math.floor(p.hp);

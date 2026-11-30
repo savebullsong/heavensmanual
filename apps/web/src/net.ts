@@ -148,16 +148,30 @@ export async function lifebookPeek(): Promise<LifeLine[] | null> {
 /** 문장: s 방패 모양 · f 바탕색 · c 그림 · k 그림색 */
 export interface Emblem { s: number; f: number; c: number; k: number }
 export type GuildRole = 'leader' | 'officer' | 'member';
-export interface GuildMember { username: string; name: string; rank: number; role: GuildRole; me: boolean }
+export interface GuildMember { username: string; name: string; rank: number; role: GuildRole; me: boolean; /** 78차 서버 접속 기록 (ms) · 마지막 자리 */ seen?: number | null; where?: string }
 export interface GuildMine {
   guild: { id: number; name: string; emblem: Emblem; notice: string; at: string } | null;
-  role?: GuildRole; members?: GuildMember[]; requests?: { username: string; name: string; rank: number }[]; applied?: number[];
+  role?: GuildRole; members?: GuildMember[]; requests?: { username: string; name: string; rank: number }[]; applied?: number[]; /** 78차 서버 시각 (ms) */ now?: number;
 }
 export interface GuildRow { id: number; name: string; emblem: Emblem; members: number; power: number; leader: string }
-type GuildRes = 'ok' | 'login' | 'name' | 'bad' | 'already' | 'taken' | 'leader' | 'nope' | 'full' | 'many' | 'net';
+type GuildRes = 'ok' | 'login' | 'name' | 'bad' | 'already' | 'taken' | 'leader' | 'nope' | 'full' | 'many' | 'net' | 'money';
+/** 78차: 서버가 생성비 · 문장비를 저장본에서 뺐으면 남은 노전 (아직 옛 서버면 undefined — 그때는 기기에서 뺀다) */
+export let guildPaid: number | undefined;
 async function guildCall(fn: string, args: Record<string, unknown>): Promise<GuildRes> {
   const a = account(); if (!a) return 'login';
-  try { const { data, error } = await sb.rpc(fn, { p_token: a.token, ...args }); if (error) return 'net'; return data?.ok ? 'ok' : (data?.error ?? 'bad'); } catch { return 'net'; }
+  guildPaid = undefined;
+  try { const { data, error } = await sb.rpc(fn, { p_token: a.token, ...args }); if (error) return 'net'; if (data?.ok && typeof data.notes === 'number') guildPaid = data.notes; return data?.ok ? 'ok' : (data?.error ?? 'bad'); } catch { return 'net'; }
+}
+/** 78차 접속 기록: 게임이 켜져 있는 동안 1분마다 (서버에 아직 없으면 조용히 넘어간다) */
+let seenOff = false;
+export async function seen(where: string) {
+  const a = account(); if (!a || seenOff) return;
+  try { const { error } = await sb.rpc('hm_seen', { p_token: a.token, p_where: where.slice(0, 40) }); if (error && /function|does not exist|404/i.test(error.message ?? '')) seenOff = true; } catch { /* 무시 */ }
+}
+/** 78차 거래 검증: 내놓는 것이 서버 저장본에 있는지 (로그인한 사람만 · 서버에 아직 없으면 통과) */
+export async function tradeCheck(peer: string, sig: string, give: { items: { key: string; n: number }[]; money: number }): Promise<'ok' | 'money' | 'item' | 'busy' | 'bad'> {
+  const a = account(); if (!a) return 'ok';
+  try { const { data, error } = await sb.rpc('hm_trade_check', { p_token: a.token, p_peer: peer, p_sig: sig, p_give: give }); if (error) return 'ok'; return data?.ok ? 'ok' : (data?.error ?? 'bad'); } catch { return 'ok'; }
 }
 export const guildCreate = (name: string, emblem: Emblem) => guildCall('hm_guild_create', { p_name: name, p_emblem: emblem });
 export const guildEmblem = (emblem: Emblem) => guildCall('hm_guild_emblem', { p_emblem: emblem });

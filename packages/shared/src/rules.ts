@@ -200,10 +200,21 @@ export const RESURRECTION_COOLDOWN_H = 24;
 /** 부활하면 최대 체력의 30%로 일어난다 */
 export const RESURRECTION_HP = 0.3;
 
-/** 신앙 → 치명타 확률(%) = 1 + 신앙 × 0.3, 최대 30. 치명타는 피해 2배 */
-export function critChance(fai: number): number {
-  return Math.min(30, 1 + fai * 0.3);
+/** 신앙 → 치명타 확률(%) = 1 + 신앙 × 0.3, 최대 30. 치명타는 피해 2배
+ *  78차(스탯 99 기준 맞춤): 신앙이 가장 크게(× 0.3) · 민첩이 조금(× 0.05). 신앙 99 = 30.7% · 신앙 99 + 민첩 99 = 35.65%, 최대 40 */
+export const CRIT_MAX = 40;
+export function critChance(fai: number, agi = 0): number {
+  return Math.min(CRIT_MAX, 1 + Math.max(0, fai) * 0.3 + Math.max(0, agi) * 0.05);
 }
+/** 78차: 신앙이 높으면 죽을 때 물건을 덜 떨군다 — 떨굴 확률에 곱하는 값 (신앙 0 = 1 · 신앙 99 = 0.4, 아래는 0.4) */
+export function faithDropMul(fai: number): number {
+  return Math.max(0.4, 1 - Math.max(0, fai) / 165);
+}
+/** 78차 지옥에서의 신앙 (아주 드물게): 맞을 때 빛의 막이 한 대를 막는다(%) = 신앙 × 0.02 (99 → 약 2%) ·
+ *  죽을 고비에 붙들어 준다(%) = 신앙 × 0.03 (99 → 약 3%, 30분에 한 번) */
+export function hellShieldChance(fai: number): number { return Math.max(0, fai) * 0.02; }
+export function hellSaveChance(fai: number): number { return Math.max(0, fai) * 0.03; }
+export const HELL_SAVE_COOLDOWN_MIN = 30;
 export const CRIT_MULTIPLIER = 2;
 
 /** 민첩 → 회피율(%) = 민첩 × 0.4, 최대 40 */
@@ -217,8 +228,8 @@ export function armorClass(def: number, agi: number): number {
   // 55차: 그 뒤로 2~5층이 너무 버거웠다 — 방어력 ÷ 3. 민첩은 원거리 공격이 주인 스탯이라 회피는 곁들임 (15마다 1, 최대 +4)
   return 10 + Math.floor(Math.max(0, def) / 3) + agiDodge(agi);
 }
-/** 55차: 민첩이 주는 회피 등급 — 15마다 1, 최대 4 (민첩 60에서 끝). 방어구와 겹쳐도 근접보다 조금 높은 정도로 */
-export const AGI_DODGE_MAX = 4;
+/** 55차: 민첩이 주는 회피 등급 — 15마다 1. 78차(스탯 99 기준): 최대 4 → 6 (민첩 90에서 끝, 방어력으로 치면 +18) */
+export const AGI_DODGE_MAX = 6;
 export function agiDodge(agi: number): number {
   return Math.min(AGI_DODGE_MAX, Math.floor(Math.max(0, agi) / 15));
 }

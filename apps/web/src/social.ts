@@ -27,9 +27,11 @@ export interface SocialCtx {
   toast(s: string, tone?: 'good' | 'evil' | ''): void;
   L(): SocialText;
   save(): void;
+  /** 78차 서버 검증: 내놓는 것이 서버 저장본에 있는가 (로그인한 사람만) */
+  verify(peer: string, sig: string, give: Offer): Promise<string>;
 }
 interface Party { id: string; leader: string; members: { id: string; name: string }[] }
-type Offer = { items: { key: string; n: number }[]; money: number };
+export type Offer = { items: { key: string; n: number }[]; money: number };
 
 let ctx: SocialCtx | null = null;
 let party: Party | null = null;
@@ -185,7 +187,7 @@ function renderChip() {
 export function refreshParty() { if (party) renderChip(); }
 
 // ───────── 거래 ─────────
-let trade: { with: string; name: string; mine: Offer; theirs: Offer; myLock: boolean; theirLock: string | null; el: HTMLElement } | null = null;
+let trade: { with: string; name: string; mine: Offer; theirs: Offer; myLock: boolean; theirLock: string | null; el: HTMLElement; verifying?: boolean } | null = null;
 const sigOf = (a: Offer, b: Offer) => JSON.stringify([a, b]);
 const cleanOffer = (o: unknown): Offer | null => {
   const r = o as Offer | undefined;
@@ -216,9 +218,14 @@ function onTrade(p: Record<string, unknown>) {
   if (p.k === 'commit') { // 상대가 먼저 확인했다: 내 쪽을 맞춰 보고 바꾼 뒤 알린다
     if (!trade.myLock || p.sig !== sigOf(trade.theirs, trade.mine)) { net.sendTrade({ k: 'fail', to: from }); return; }
     if (!canPay(trade.mine)) { net.sendTrade({ k: 'fail', to: from }); endTrade(L.tradeLack); return; }
-    swap(trade.mine, trade.theirs);
-    net.sendTrade({ k: 'ack', to: from, sig: p.sig });
-    endTrade(L.tradeDone, 'good');
+    const t0 = trade, sig = String(p.sig);
+    void ctx.verify(from, sig, t0.mine).then((v) => { // 78차: 서버 저장본과 맞춰 본 뒤에
+      if (trade !== t0) return;
+      if (v !== 'ok') { net.sendTrade({ k: 'fail', to: from }); endTrade(L.tradeLack); return; }
+      swap(t0.mine, t0.theirs);
+      net.sendTrade({ k: 'ack', to: from, sig });
+      endTrade(L.tradeDone, 'good');
+    });
     return;
   }
   if (p.k === 'ack') { if (trade.myLock) { swap(trade.mine, trade.theirs); endTrade(L.tradeDone, 'good'); } return; }
@@ -243,7 +250,15 @@ function maybeCommit() {
   if (trade.theirLock !== sigOf(trade.theirs, trade.mine)) return;
   if (ctx!.me() > trade.with) return; // 상대가 먼저 한다
   if (!canPay(trade.mine)) { net.sendTrade({ k: 'cancel', to: trade.with }); endTrade(ctx!.L().tradeLack); return; }
-  net.sendTrade({ k: 'commit', to: trade.with, sig: sigOf(trade.mine, trade.theirs) });
+  const t0 = trade, sig = sigOf(trade.mine, trade.theirs);
+  if (t0.verifying) return;
+  t0.verifying = true;
+  void ctx!.verify(t0.with, sig, t0.mine).then((v) => { // 78차: 서버 저장본과 맞춰 본 뒤에 넘긴다
+    t0.verifying = false;
+    if (trade !== t0) return;
+    if (v !== 'ok') { net.sendTrade({ k: 'cancel', to: t0.with }); endTrade(ctx!.L().tradeLack); return; }
+    net.sendTrade({ k: 'commit', to: t0.with, sig });
+  });
 }
 function endTrade(msg: string, tone: 'good' | '' = '') {
   trade?.el.remove();
