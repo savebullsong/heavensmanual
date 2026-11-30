@@ -111,6 +111,19 @@ function npcArt(slot: PortraitSlot) {
 }
 /** 관리자가 갈아 끼운 고유 건물 도트 그림 (우주새 낮·밤, 베스크 대부소). 한 번만 받아 둔다 */
 const BLD_ART: Record<string, HTMLCanvasElement> = {};
+/** 76차: 올린 건물 그림을 기본 그림의 땅 줄에 붙인 것 (그림마다 한 번만 잰다) */
+const BLD_SNAP = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+function snappedArt(art: HTMLCanvasElement, ref: HTMLCanvasElement, k: number): HTMLCanvasElement {
+  const got = BLD_SNAP.get(art);
+  if (got) return got;
+  let small = art;
+  if (k === 2) { small = document.createElement('canvas'); small.width = ref.width; small.height = ref.height; const g = small.getContext('2d')!; g.imageSmoothingEnabled = false; g.drawImage(art, 0, 0, ref.width, ref.height); }
+  const { dy } = snapToGround(small, ref);
+  let out = art;
+  if (dy) { out = document.createElement('canvas'); out.width = art.width; out.height = art.height; const g = out.getContext('2d')!; g.imageSmoothingEnabled = false; g.drawImage(art, 0, dy * k); }
+  BLD_SNAP.set(art, out);
+  return out;
+}
 let bldArtLoad: Promise<boolean> | null = null;
 function loadBuildingArt() {
   bldArtLoad ??= Promise.all((['bld-ujusae', 'bld-ujusae-night', 'bld-ujusae-heaven', 'bld-loan', 'bld-hell-1', 'bld-hell-2', 'bld-hell-3', 'bld-hell-4', 'bld-hell-5', 'bld-hell-6', 'bld-hell-7', 'bld-hell-8', 'bld-hell-9', 'bld-hell-10', 'bld-hell-11', 'bld-hell-12', 'bld-hell-13'] as const).map(async (slot) => {
@@ -125,6 +138,7 @@ function loadBuildingArt() {
   return bldArtLoad;
 }
 import { streetProp, type PropPic } from './propgfx.ts';
+import { snapToGround } from './bldsnap.ts';
 import { decorOf } from './decor.ts';
 import { canEnter, drawRoom, drawFurn, clerkLook, grandpaLook, roomKind as roomKindOf, plaqueArt, doorPlaqueArt, deptName, HPAL } from './interior.ts';
 import { carHit, isDanger, DANGER_SPEED, critChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats } from '../../../packages/shared/src/rules.ts';
@@ -1557,8 +1571,9 @@ export class WorldScene {
     // 17차: 지옥 건물마다 층의 흔적 (1층 화산재 · 2층 이끼와 진흙 · 3층 핏빛과 홍등). 유황새는 따로 그린다, 환생 로비는 홀로 멀쩡하다
     if (hf && b.cat !== 'ujusae' && b.cat !== 'rebirth') d = { ...d, canvas: weatherHell(d.canvas, hf, b.i0 * 31 + b.j0 * 17, { lanterns: !['carcass', 'bonepile', 'guts', 'idol', 'smithy'].includes(b.hk ?? '') }) };
     // 관리자가 갈아 끼운 그림 (같은 크기 또는 2배)
-    const art = b.cat === 'ujusae' && hf ? BLD_ART[`bld-hell-${hf}`] : b.cat === 'ujusae' && this.realm === 'heaven' ? BLD_ART['bld-ujusae-heaven'] : b.cat === 'ujusae' ? (this.night === 1 ? BLD_ART['bld-ujusae-night'] ?? BLD_ART['bld-ujusae'] : BLD_ART['bld-ujusae']) : b.cat === 'loan' ? BLD_ART['bld-loan'] : undefined;
-    const k = art ? (art.width === d.canvas.width * 2 && art.height === d.canvas.height * 2 ? 2 : art.width === d.canvas.width && art.height === d.canvas.height ? 1 : 0) : 0;
+    const art0 = b.cat === 'ujusae' && hf ? BLD_ART[`bld-hell-${hf}`] : b.cat === 'ujusae' && this.realm === 'heaven' ? BLD_ART['bld-ujusae-heaven'] : b.cat === 'ujusae' ? (this.night === 1 ? BLD_ART['bld-ujusae-night'] ?? BLD_ART['bld-ujusae'] : BLD_ART['bld-ujusae']) : b.cat === 'loan' ? BLD_ART['bld-loan'] : undefined;
+    const k = art0 ? (art0.width === d.canvas.width * 2 && art0.height === d.canvas.height * 2 ? 2 : art0.width === d.canvas.width && art0.height === d.canvas.height ? 1 : 0) : 0;
+    const art = art0 && k ? snappedArt(art0, d.canvas, k) : art0; // 76차: 아래쪽 투명 줄 때문에 떠 보이던 것 — 기본 그림의 땅 줄에 붙인다
     if (art && k === 2) { const c1 = document.createElement('canvas'); c1.width = d.canvas.width; c1.height = d.canvas.height; const g1 = c1.getContext('2d')!; g1.imageSmoothingEnabled = false; g1.drawImage(art, 0, 0, c1.width, c1.height); d = { ...d, canvas: c1 }; }
     else if (art && k === 1) d = { ...d, canvas: art };
     const base = tex(art && k ? art : d.canvas);

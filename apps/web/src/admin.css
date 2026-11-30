@@ -80,3 +80,8 @@ header button { grid-column: 2; grid-row: 1; }
 .frame.wide { aspect-ratio: 16 / 9; }
 .frame.tall { aspect-ratio: 9 / 16; max-height: 420px; margin-left: auto; margin-right: auto; }
 .frame.wide img, .frame.tall img { object-position: center; }
+/* 76차: 보상 물건 표 — 뽑힐 비중 · 떨어진 것 중 % · 한 마리당 % */
+.drop-table.loot td:nth-child(3) { width: auto; }
+.drop-table.loot td:nth-child(5) { width: 90px; }
+.drop-table .pct { font-variant-numeric: tabular-nums; color: #e0c48a; }
+.drops .hint { margin: 2px 0 6px; font-size: 12px; color: #a8987a; line-height: 1.5; }

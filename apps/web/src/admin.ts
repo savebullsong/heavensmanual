@@ -12,6 +12,7 @@ import { dialogBook } from './dialogbook.ts';
 import { FLOORS, MONSTERS, OPEN_FLOORS } from './hell.ts';
 import { HELL_LOOT, ITEMS } from './items.ts';
 import { DROP_DEFAULT, BANK_DEFAULT } from './cfgdefaults.ts';
+import { groundRow, snapToGround } from './bldsnap.ts';
 import type { Lang } from './i18n.ts';
 
 const NAMES: Record<PortraitSlot, { name: string; where: string }> = {
@@ -218,7 +219,7 @@ async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : l
     h('p', 'sub', tab === 'loading'
       ? '거리 구역을 옮길 때(수쿰빗 · 강남) 잠깐 덮는 그림입니다. 올린 그림 가운데 한 장이 무작위로 나오고, 그 위에 온도계처럼 차오르는 막대와 그 끝을 나는 우주새는 늘 같습니다. 가로 그림은 꼭 1920×1080, 세로 그림은 꼭 1080×1920 px (크기가 다르면 받지 않습니다). 세로 그림이 없으면 휴대폰에서도 가로 그림을 화면에 맞춰 가운데를 보여 줍니다. 아래쪽 5분의 1은 막대가 덮으니 중요한 것은 위쪽에 두세요.'
       : tab === 'drops'
-      ? '지옥 층마다 물건 · 템브라 파편이 떨어질 확률, 괴물마다 떨어뜨리는 노전, 보상 물건(무게가 클수록 자주)을 고칩니다. 비워 두면 기본값. 저장하면 10분 안에 모든 접속자에게 적용됩니다. 아래에서 현실 은행 금리도 한 달에 한 번 바꿉니다.'
+      ? '지옥 층마다 물건 · 템브라 파편이 떨어질 확률, 괴물마다 떨어뜨리는 노전, 보상 물건(뽑힐 비중이 클수록 자주)을 고칩니다. 비워 두면 기본값. 저장하면 10분 안에 모든 접속자에게 적용됩니다. 아래에서 현실 은행 금리도 한 달에 한 번 바꿉니다.'
       : tab === 'letters'
       ? '현실·천국의 종교시설과 지옥 속죄의 회당에서 영혼들이 쓴 편지입니다. 답을 적으면 그 사람의 \'보낸 편지\' 아래에 조용히 보일 뿐, 게임은 답이 온다고 알리지 않습니다. 참고용으로 읽고 지워도 됩니다.'
       : tab === 'lines'
@@ -321,7 +322,7 @@ function adminChars() {
   return card;
 }
 
-/** 50차 드랍 · 금리 설정: 층마다 확률 · 괴물별 노전 · 보상 물건 무게, 현실 은행 금리 */
+/** 50차 드랍 · 금리 설정: 층마다 확률 · 괴물별 노전 · 보상 물건 뽑힐 비중(76차: '무게'에서 이름 바꿈 — 짐 무게와 헷갈림), 현실 은행 금리 */
 function adminDrops() {
   type FD = { item?: number; elite?: number; shard?: number; shardBoss?: number; cashMul?: number; cash?: Record<string, [number, number]>; items?: Record<string, number> };
   const card = h('section', 'card drops');
@@ -360,31 +361,41 @@ function adminDrops() {
         mt.append(tr); mIns.push([k, a, b]);
       }
       det.append(h('h4', '', '괴물마다 떨어뜨리는 노전 (층 배수 전)'), mt);
-      // 보상 물건 무게
+      // 보상 물건: 뽑힐 비중 (76차: '무게' → '뽑힐 비중', 떨어진 것 중 % · 한 마리당 %를 함께)
       const base = new Map(HELL_LOOT[f] ?? []);
       const cur = new Map<string, number>(base);
       for (const [k, w] of Object.entries(fd.items ?? {})) { if (!(w > 0)) cur.delete(k); else cur.set(k, w); }
-      const it = h('table', 'drop-table');
+      const it = h('table', 'drop-table loot');
+      const fmt = (v: number) => (v >= 1 ? v.toFixed(1) : v >= 0.1 ? v.toFixed(2) : v.toFixed(3)) + '%';
+      const rate = () => (iItem.value.trim() === '' ? DROP_DEFAULT.item : Math.max(0, Number(iItem.value) || 0) / 100);
+      const shares: [string, HTMLElement, HTMLElement][] = [];
+      const relabel = () => {
+        const total = [...cur.values()].reduce((x, y) => x + y, 0) || 1, r = rate();
+        for (const [k, a, b] of shares) { const w = cur.get(k) ?? 0; a.textContent = fmt((w / total) * 100); b.textContent = fmt((w / total) * r * 100); }
+      };
       const drawItems = () => {
-        it.innerHTML = '<tr><th>보상 물건</th><th>기본 무게</th><th>무게</th><th></th></tr>';
-        const total = [...cur.values()].reduce((x, y) => x + y, 0) || 1;
+        shares.length = 0;
+        it.innerHTML = '<tr><th>보상 물건</th><th>떨어진 것 중</th><th>한 마리당</th><th>기본 비중</th><th>뽑힐 비중</th><th></th></tr>';
         for (const [k, w] of [...cur.entries()].sort((x, y) => y[1] - x[1])) {
           const tr = h('tr'); const inp = numIn(+w.toFixed(2), String(base.get(k) ?? '-'), '0.1'); inp.dataset.k = k;
-          inp.oninput = () => { cur.set(k, Math.max(0, Number(inp.value) || 0)); };
+          inp.oninput = () => { cur.set(k, Math.max(0, Number(inp.value) || 0)); relabel(); };
           const del = h('button', 'danger', '빼기'); del.onclick = () => { cur.delete(k); drawItems(); };
           const td = (x: Node | string) => { const t2 = h('td'); t2.append(x); return t2; };
-          tr.append(td(`${ko(k)} (${((w / total) * 100).toFixed(1)}%)`), td(base.has(k) ? String(+base.get(k)!.toFixed(2)) : '새로'), td(inp), td(del));
+          const a = h('span', 'pct'), b = h('span', 'pct'); shares.push([k, a, b]);
+          tr.append(td(ko(k)), td(a), td(b), td(base.has(k) ? String(+base.get(k)!.toFixed(2)) : '새로'), td(inp), td(del));
           it.append(tr);
         }
         const tr = h('tr'); const sel = h('select') as HTMLSelectElement;
         for (const x of ITEMS.filter((y) => y.hell && !cur.has(y.key))) { const o = h('option', '', `${x.name.ko} · ${x.key}`) as HTMLOptionElement; o.value = x.key; sel.append(o); }
-        const w0 = numIn(2, '무게', '0.1'); const add = h('button', 'primary', '더하기');
+        const w0 = numIn(2, '뽑힐 비중', '0.1'); const add = h('button', 'primary', '더하기');
         add.onclick = () => { if (sel.value) { cur.set(sel.value, Math.max(0.1, Number(w0.value) || 1)); drawItems(); } };
         const td = (x: Node | string) => { const t2 = h('td'); t2.append(x); return t2; };
-        tr.append(td(sel), td(''), td(w0), td(add)); it.append(tr);
+        tr.append(td(sel), td(''), td(''), td(''), td(w0), td(add)); it.append(tr);
+        relabel();
       };
+      iItem.addEventListener('input', relabel);
       drawItems();
-      det.append(h('h4', '', '보상 물건 (괴물이 물건을 떨어뜨릴 때 이 무게대로 뽑는다)'), it);
+      det.append(h('h4', '', '보상 물건 — 물건이 떨어질 때(위의 물건 확률) 뽑힐 비중대로 하나를 고른다'), h('p', 'hint', '뽑힐 비중은 퍼센트가 아니라 서로의 비율입니다 (비중 2는 비중 1보다 두 배 자주). 한 마리당 = 물건 확률 × 떨어진 것 중 %. 깊은 층일수록 장비의 기본 비중이 저절로 커집니다 (층마다 +35%).' + (f === 7 ? ' 감옥문 열쇠는 이 표와 따로 떨어집니다 (한 마리당 8% · 사나운 것 · 우두머리 18% · 층주는 늘 2개).' : '')), it);
       card.append(det);
       readers.push(() => {
         const o: FD = {};
@@ -523,6 +534,22 @@ function dotCard(slot: PortraitSlot) {
   let spec: DotSpec | null = null;
   let pending: Blob | null = null;
   let current: HTMLCanvasElement | null = null;
+  const bld = slot.startsWith('bld-');
+  let groundY = -1;
+  const fixBtn = h('button', 'primary', '바닥에 맞춰 다시 올리기');
+  /** 76차: 올린 건물 그림이 바닥선에서 몇 px 떠 있나 (게임 크기 기준) — 그리고 맞춘 그림 (원래 밀도 그대로) */
+  const snapOf = (c: HTMLCanvasElement) => {
+    if (!spec) return { dy: 0, canvas: c };
+    const k = Math.max(1, Math.round(c.width / spec.w));
+    let small = c;
+    if (k > 1) { small = document.createElement('canvas'); small.width = spec.w; small.height = spec.h; const g = small.getContext('2d')!; g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, spec.w, spec.h); }
+    const { dy } = snapToGround(small, spec.canvas);
+    if (!dy) return { dy: 0, canvas: c };
+    const out = document.createElement('canvas'); out.width = c.width; out.height = c.height;
+    const g = out.getContext('2d')!; g.imageSmoothingEnabled = false; g.drawImage(c, 0, dy * k);
+    return { dy, canvas: out };
+  };
+  const toPng = (c: HTMLCanvasElement) => new Promise<Blob | null>((res) => c.toBlob(res, 'image/png'));
 
   const paint = (src: CanvasImageSource, w: number, h0: number) => {
     const Z = Math.max(2, Math.min(8, Math.floor(200 / Math.max(w, h0))));
@@ -531,6 +558,13 @@ function dotCard(slot: PortraitSlot) {
     g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, view.width, view.height);
     g.drawImage(src, 0, 0, w * Z, h0 * Z);
+    if (bld && spec && groundY >= 0) {
+      // 76차 바닥선: 기본 그림이 땅에 닿는 줄 — 올린 그림의 가장 아래 줄이 여기에 와야 떠 보이지 않는다 (아니면 게임이 맞춰 붙인다)
+      const m = w / spec.w, y = (groundY + 1) * m * Z - 0.5;
+      g.save(); g.setLineDash([6, 4]); g.strokeStyle = 'rgba(255,214,90,0.95)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(0, y); g.lineTo(view.width, y); g.stroke(); g.restore();
+      g.font = 'bold 11px sans-serif'; g.fillStyle = 'rgba(255,214,90,0.95)'; g.textAlign = 'right'; g.fillText('바닥선', view.width - 4, y - 4);
+    }
     if (spec?.foot) {
       // 발 기준점 (게임에서 바닥에 닿는 점)
       const m = Math.abs(w - spec.w * 3) <= 3 ? 3 : Math.abs(w - spec.w * 2) <= 2 ? 2 : 1;
@@ -551,6 +585,7 @@ function dotCard(slot: PortraitSlot) {
     spec = await dotSpec(slot);
     if (!spec) { size.textContent = '구운 그림을 읽지 못했습니다.'; return; }
     size.innerHTML = `필요한 크기 <b>${spec.w}×${spec.h}px</b> · 2배 <b>${spec.w * 2}×${spec.h * 2}px</b>${spec.who || spec.allow3 ? ` · 3배 <b>${spec.w * 3}×${spec.h * 3}px</b>` : ''} · 배경 투명 PNG<br><span class="hint2">2배·3배로 그리면 게임 속 크기는 같고, 휴대폰·고해상도 화면에서 그만큼 섬세하게 보입니다${spec.who || spec.allow3 ? ' (도트 3배 시험을 켜면 3배 그림만 보입니다)' : ''}</span>${spec.foot ? `<br>발 기준점: 왼쪽에서 ${spec.foot[0]}px, 위에서 ${spec.foot[1]}px (2배면 ${spec.foot[0] * 2}, ${spec.foot[1] * 2}${spec.who || spec.allow3 ? ` · 3배면 ${spec.foot[0] * 3 + 1}, ${spec.foot[1] * 3 + 1}` : ''}) · 빨간 십자` : '<br>그림의 왼쪽 위가 지금 그림과 같은 자리에 놓입니다'}`;
+    if (bld) { groundY = groundRow(spec.canvas); size.innerHTML += '<br>노란 점선 = 바닥선 (건물이 땅에 닿는 줄). 그림의 가장 아래 줄이 바닥선보다 위에 있으면 게임이 바닥선까지 내려 붙입니다'; }
     const u = overrides[slot];
     current = u ? await asCanvas(u).catch(() => spec!.canvas) : spec.canvas;
     paint(current, current.width, current.height);
@@ -559,6 +594,14 @@ function dotCard(slot: PortraitSlot) {
     actions.append(pick, down, down2);
     if (spec.who || spec.allow3) actions.append(down3);
     if (u) actions.append(reset);
+    if (bld && u && current) {
+      const sn = snapOf(current);
+      if (sn.dy) {
+        status.textContent = `바꾼 그림을 쓰는 중 · 바닥선에서 ${Math.abs(sn.dy)}px ${sn.dy > 0 ? '떠' : '내려가'} 있어 게임이 맞춰 붙이는 중`;
+        fixBtn.onclick = async () => { const b = await toPng(sn.canvas); if (!b) return; pending = b; paint(sn.canvas, sn.canvas.width, sn.canvas.height); status.textContent = `바닥선에 맞춘 미리보기 · ${Math.abs(sn.dy)}px ${sn.dy > 0 ? '내림' : '올림'} — 저장하면 올린 그림 자체가 고쳐집니다`; actions.innerHTML = ''; actions.append(save, cancel); };
+        actions.append(fixBtn);
+      }
+    }
   };
   const save2 = (c: HTMLCanvasElement) => c.toBlob((b) => {
     if (!b) return;
@@ -622,8 +665,10 @@ function dotCard(slot: PortraitSlot) {
       return;
     }
     pending = f.type === "image/png" ? f : new Blob([f], { type: "image/png" });
+    let note = '';
+    if (bld) { const sn = snapOf(c); if (sn.dy) { const b = await toPng(sn.canvas); if (b) { pending = b; c = sn.canvas; note = ` · 바닥선에 맞춰 ${Math.abs(sn.dy)}px ${sn.dy > 0 ? '내렸습니다' : '올렸습니다'}`; } } } // 76차
     paint(c, c.width, c.height);
-    status.textContent = `미리보기 · ${c.width}×${c.height}px · 크기 맞음${k > 1 ? ` (${k}배)` : ''}`;
+    status.textContent = `미리보기 · ${c.width}×${c.height}px · 크기 맞음${k > 1 ? ` (${k}배)` : ''}${note}`;
     actions.innerHTML = '';
     actions.append(save, cancel);
   };

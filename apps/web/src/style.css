@@ -1507,3 +1507,5 @@ button.bg-tile.w-hell { border-color: #a0402a; } button.bg-tile.w-heaven { borde
 .bg-ghost { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; border-radius: 6px; border: 1px solid #ffe08a; display: flex; align-items: center; justify-content: center;
   background: radial-gradient(circle at 50% 38%, #5a4024, #1d140c 74%); box-shadow: 0 10px 22px rgba(0, 0, 0, 0.65), 0 0 14px rgba(255, 210, 110, 0.45); }
 .bg-ghost .icon { width: 62%; height: 62%; image-rendering: pixelated; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)); }
+/* 76차: 망토 · 담요 같은 등 칸의 특수 기능 한 줄 */
+.bg-info .fx { color: #9fd0a0; font-size: 11.5px; }

@@ -5787,6 +5787,15 @@ function useFromBag(k: string, el: HTMLElement) {
   save(state);
   redraw();
 }
+/** 52차: 등 칸(망토 · 외투 · 판초 · 담요)을 들판에 깔고 앉아 쉬기 / 일어나기 (76차: 장비 탭에서도) */
+function campToggle(bk: string, el: HTMLElement) {
+  const L = t(), bi = itemByKey(bk);
+  if (!world || scene !== 'world') { toast(L.campHere); return; }
+  if (world.camping) { world.campStop(); el.remove(); return; }
+  const r = world.campStart(campColor(bk));
+  if (r === 'ok') { el.remove(); toast(L.campOn.replace('{item}', bi.name[lang()]), 'good'); }
+  else toast(r === 'fight' ? L.campFight : L.campHere);
+}
 function bagGrid(el: HTMLElement, info: HTMLElement) {
   const L = t(), bag = state.bag ?? {}, equip = state.equip ?? {}, gearTab = bagTab === 'gear';
   const worn = (k: string) => Object.values(state.equip ?? {}).filter((x) => x === k).length;
@@ -5977,9 +5986,14 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
     const ds = document.createElement('span');
     ds.textContent = (!worldOk(c.it) ? L.otherWorldTag + ' · ' : '') + (isGearLike(c.it) || c.it.clothes || c.ammo || c.slot === 'ammo' ? gearDesc(c.it, c.ammo || c.slot === 'ammo' ? ammoHave(c.it) * ammoUnitW(c.it) : itemWeight(c.it)) : [effectText(c.it, lang()), weightText(c.it)].filter(Boolean).join(' · '));
     foot.appendChild(ds);
+    if (c.it.cape) { const fx = document.createElement('span'); fx.className = 'fx'; fx.textContent = effectText(c.it, lang(), true); foot.appendChild(fx); } // 76차: 등 칸의 특수 기능 (걸음 · 늦게 알아챔 · 회복 · 불길) — 안 보여 효과가 없는 줄 알았다
     const row = document.createElement('div'); row.className = 'acts';
     const al = actLabel(c);
     if (al) { const h = document.createElement('small'); h.className = 'hint'; h.textContent = L.bagDbl.replace('{act}', al); row.appendChild(h); }
+    if (gearTab && c.slot === 'back' && worldOk(c.it) && !broken(c.k)) { // 76차: 걸친 망토 · 담요를 고르면 바로 깔고 쉬기
+      const cb = document.createElement('button'); cb.className = 'bg-camp'; cb.textContent = world?.camping ? L.campUp : L.campBtn.replace('{item}', c.it.name[lang()]);
+      cb.onclick = () => campToggle(c.k, el); row.appendChild(cb);
+    }
     if (!gearTab && c.it.heal) { // 빠른 칸 (화면 오른쪽 아래, 누르면 바로 먹기)
       const quick = state.quick === c.k;
       const q = document.createElement('button'); q.className = 'bg-qk' + (quick ? ' on' : ''); q.textContent = (quick ? '★ ' : '☆ ') + (quick ? L.quickOff : L.quickOn);
@@ -6051,13 +6065,7 @@ function renderBag() {
       const cb = document.createElement('button');
       cb.className = 'bag-kerberos bag-camp';
       cb.textContent = world?.camping ? L.campUp : L.campBtn.replace('{item}', bi.name[lang()]);
-      cb.onclick = () => {
-        if (!world || scene !== 'world') return;
-        if (world.camping) { world.campStop(); el.remove(); return; }
-        const r = world.campStart(campColor(bk!));
-        if (r === 'ok') { el.remove(); toast(L.campOn.replace('{item}', bi.name[lang()]), 'good'); }
-        else toast(r === 'fight' ? L.campFight : L.campHere);
-      };
+      cb.onclick = () => campToggle(bk!, el);
       info.hidden = false;
       info.appendChild(cb);
     } }
