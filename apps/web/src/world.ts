@@ -547,6 +547,8 @@ export interface WorldHooks {
   loot(key: string, n?: number): void;
   /** 69차: 땅에서 주운 돈 · 괴물이 떨군 물건 (파티면 나눈다 · 주사위) — 없으면 money/notes/loot 로 */
   pickCash?(amount: number, notes: boolean): void;
+  /** 71차: 지금 다치지 않는 때인가 (다시 들어올 때 로고가 떠 있는 동안) */
+  shielded?(): boolean;
   pickLoot?(key: string, n: number): void;
   /** 45차: 쓰러져 떨군 물건을 아무도 줍지 않았다 — 보관 우리로 (되찾을 땐 비싼 수수료) */
   lostItem(key: string): void;
@@ -7495,7 +7497,7 @@ export class WorldScene {
   }
   /** 손님: 방장의 몹이 나를 쳤다 (회피·방어구는 내 기기가 계산한다) */
   mobStrikeIn(id: number, dmg: number, crit: boolean, kind: string) {
-    if (this.netRole !== 'guest') return;
+    if (this.netRole !== 'guest' || this.hooks.shielded?.()) return; // 71차: 로고 동안 무적
     const p = this.player;
     if (this.dead || this.safeAt(p.x, p.y)) return;
     const k = (['fist', 'blunt', 'blade', 'gun'].includes(kind) ? kind : 'fist') as sfx.HitKind;
@@ -7704,6 +7706,7 @@ export class WorldScene {
   /** 다른 사람이 나를 때렸다 */
   pvpHit(fromId: string, dmg: number, crit: boolean, kind: string, lv = 0, atk = 0) {
     const p = this.player;
+    if (this.hooks.shielded?.()) return; // 71차
     if (this.dead || this.safeAt(p.x, p.y)) return;
     if (this.zone.interior && this.realm !== 'heaven') return; // 55차: 건물 안은 싸울 수 없다
     if (this.wardUntil > this.time) { this.float(p, t().faithWardBlock, '#f2e6a8'); return; } // 55차 신앙의 가호
@@ -9555,6 +9558,7 @@ export class WorldScene {
     if (to.kind === 'maskgirl' || to.kind === 'yunae' || to.kind === 'goatking' || to.kind === 'gkwalk' || to.kind === 'changer' || to.kind === 'grete' || to.kind === 'clavis' || to.kind === 'luka' || to.kind === 'tempo' || to.kind === 'firefly' || to.kind === 'mollo' || to.kind === 'nameless' || to.kind === 'regal' || to.kind === 'starcounter' || (to.kind === 'reflection' && !to.target)) return;
     if (to.fb && !from.isPlayer && from.kind !== 'remote' && from.kind !== 'fighter' && from.kind !== 'marionette') return; // 31차: 필드 보스는 영혼(과 부른 켈베로스)에게만 맞는다 — 경비병·탈루스가 몰래 잡던 것 // 25차: 소녀는 맞지 않는다 · 28차: 유내도
     if (to.down > 0 || this.dead) return;
+    if (to.isPlayer && this.hooks.shielded?.()) return; // 71차: 로고가 떠 있는 동안 무적
     if ((to.isPlayer && from.spar) || (to.spar && from.isPlayer)) dmg = Math.min(dmg, Math.max(1, Math.floor(to.hp - to.maxHp * 0.25))); // 54차 대련: 쓰러지기 전에 멈춘다
     if (from.isPlayer && to !== from) { // 54차: 노을 연계 — 방금 누굴 쳤나 · '지금!' 뒤의 한 대
       this.lastMyHit = { to, at: this.time };
@@ -10211,7 +10215,7 @@ export class WorldScene {
       const a = i + Math.floor(Math.random() * 15) - 7, b = j + Math.floor(Math.random() * 15) - 7, v = a >= 0 && b >= 0 && a < ZW && b < this.zone.H ? h.hazard?.[b * ZW + a] ?? 0 : 0;
       if (v === 1 || v === 2) { const [sx, sy] = iso(a + Math.random(), b + Math.random()); for (let n = 0; n < 3; n++) this.sparks.push({ x: sx, y: sy, vx: (Math.random() - 0.5) * 24, vy: -70 - Math.random() * 50, t: 0.35 + Math.random() * 0.25, col: Math.random() < 0.5 ? 0xffb02a : v === 2 && th === 'market' ? 0xff3a2a : 0xff6a1a }); }
     }
-    if (!kind) { this.drownT = 0; this.hzAcc = 0; return; }
+    if (!kind || this.hooks.shielded?.()) { this.drownT = 0; this.hzAcc = 0; return; } // 71차: 로고 동안 무적
     const L = t();
     if (!this.hzSaid.has(kind)) {
       this.hzSaid.add(kind);

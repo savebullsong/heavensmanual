@@ -676,8 +676,6 @@ export function drawAttraction(b: Building & { att?: string }) {
     const isl = (i: number, j: number) => { const W0 = 216, H0 = 124, ccx = W0 / 2, ccy = H0 / 2; return ((i - ccx) / (ccx - 3)) ** 2 + ((j - ccy) / (ccy - 3)) ** 2 < 0.97; };
     // 승강장 (흰 지붕 · 금 테) · 굴 입구(땅속으로)
     box(i0 + 14.6, j0 + 12.4, i0 + 21.6, j0 + 14.2, 0, 10, '#ece6da', '#ddd6c8', '#cfc8b8');
-    for (const pi of [15, 18, 21]) box(pi, j0 + 12.5, pi + 0.25, j0 + 12.75, 10, 40, '#fbf8f0', '#ece6da', '#d8d0c0');
-    box(i0 + 14.4, j0 + 12.2, i0 + 21.8, j0 + 14.4, 40, 46, '#fbf8f0', '#d9b04a', '#b8902e');
     // 레일 그리기: 마디마다 깊이(i+j) 순서로 · 받침 기둥 · 침목 · 레일 둘
     type Seg = { a: [number, number, number]; c: [number, number, number]; d: number };
     const segs: Seg[] = [];
@@ -687,24 +685,47 @@ export function drawAttraction(b: Building & { att?: string }) {
       const [ai, aj, az] = sg.a, [ci, cj, cz] = sg.c;
       if (az < 0 && cz < 0) continue; // 땅속
       const k0 = Math.round((ai + aj) * 3);
-      // 받침: 땅 위는 흰 격자 기둥, 허공은 구름 속으로 흐려지는 은빛 기둥
-      if (k0 % 3 === 0 && az > 20) {
-        const top = Q(ai, aj, az - 3), on = isl(ai, aj);
-        if (on) { const foot = Q(ai, aj, 0); line(foot, top, '#ece6da', 3); line([foot[0] + 3, foot[1]], [top[0] + 3, top[1]], '#d8d0c0', 1.5); for (let z = 20; z < az - 10; z += 26) { const p = Q(ai, aj, z), q2 = Q(ai, aj, z + 13); line([p[0], p[1]], [q2[0] + 3, q2[1]], '#e2dccf', 1); } }
-        else { const foot = Q(ai, aj, -120); const gr = g.createLinearGradient(0, top[1], 0, foot[1]); gr.addColorStop(0, 'rgba(220,226,236,0.95)'); gr.addColorStop(1, 'rgba(220,226,236,0)'); g.strokeStyle = gr; g.lineWidth = 3; g.beginPath(); g.moveTo(top[0], top[1]); g.lineTo(foot[0], foot[1]); g.stroke(); }
-      }
-      // 레일 (좌우로 0.13칸 벌린 두 줄) · 침목
+      // 71차: 받침은 두 다리 + X자 버팀 (땅 위 흰 격자) · 허공은 두 은빛 다리가 구름 속으로 흐려진다
       const di = ci - ai, dj = cj - aj, L0 = Math.hypot(di, dj) || 1, ni = -dj / L0 * 0.13, nj = di / L0 * 0.13;
+      if (k0 % 3 === 0 && az > 20) {
+        const on = isl(ai, aj), la: [number, number] = [ai + ni * 1.5, aj + nj * 1.5], lb: [number, number] = [ai - ni * 1.5, aj - nj * 1.5];
+        if (on) {
+          for (const [li, lj] of [la, lb]) { const foot = Q(li, lj, 0), top = Q(li, lj, az - 4); line(foot, top, '#e8e2d4', 3); line([foot[0] + 1, foot[1]], [top[0] + 1, top[1]], '#fbf8f0', 1); }
+          for (let z = 16, n = 0; z < az - 14; z += 22, n++) { const A = Q(la[0], la[1], z), B = Q(lb[0], lb[1], z + 22 > az - 4 ? az - 4 : z + 22), A2 = Q(la[0], la[1], z + 22 > az - 4 ? az - 4 : z + 22), B2 = Q(lb[0], lb[1], z); line(A, B, '#d8d0c0', 1); line(B2, A2, '#d8d0c0', 1); line(A, B2, '#cfc8b8', 1.5); }
+          const f1 = Q(la[0], la[1], 0), f2 = Q(lb[0], lb[1], 0); g.fillStyle = '#d0c8b6'; g.fillRect(Math.round(f1[0]) - 3, Math.round(f1[1]) - 1, 6, 3); g.fillRect(Math.round(f2[0]) - 3, Math.round(f2[1]) - 1, 6, 3);
+        } else {
+          for (const [li, lj] of [la, lb]) { const top = Q(li, lj, az - 4), foot = Q(li, lj, -120); const gr = g.createLinearGradient(0, top[1], 0, foot[1]); gr.addColorStop(0, 'rgba(226,232,242,0.95)'); gr.addColorStop(1, 'rgba(226,232,242,0)'); g.strokeStyle = gr; g.lineWidth = 3; g.beginPath(); g.moveTo(top[0], top[1]); g.lineTo(foot[0], foot[1]); g.stroke(); }
+          for (let z = az - 26, n = 0; z > az - 100 && n < 3; z -= 24, n++) { const A = Q(la[0], la[1], z), B = Q(lb[0], lb[1], z + 20); g.strokeStyle = `rgba(214,220,232,${0.8 - n * 0.25})`; g.lineWidth = 1; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke(); }
+        }
+      }
+      // 레일 바탕 (흰 판 · 가까운 쪽 아래로 두께) · 침목 · 금빛 레일 둘
       const za = Math.max(az, 0), zc = Math.max(cz, 0);
       const r1a = Q(ai + ni, aj + nj, za), r1c = Q(ci + ni, cj + nj, zc), r2a = Q(ai - ni, aj - nj, za), r2c = Q(ci - ni, cj - nj, zc);
+      const [na, nc] = ni + nj > 0 ? [r1a, r1c] : [r2a, r2c];
+      poly([na, nc, [nc[0], nc[1] + 5], [na[0], na[1] + 5]], '#c4b894');
+      poly([r1a, r1c, r2c, r2a], '#f4efe4');
       g.strokeStyle = '#8a7a5a'; g.lineWidth = 2; g.beginPath(); g.moveTo(r1a[0], r1a[1]); g.lineTo(r2a[0], r2a[1]); g.stroke();
-      line([(r1a[0] + r2a[0]) / 2, (r1a[1] + r2a[1]) / 2 + 3], [(r1c[0] + r2c[0]) / 2, (r1c[1] + r2c[1]) / 2 + 3], '#c9b98e', 3);
-      line(r1a, r1c, '#d9b04a', 2.6); line(r2a, r2c, '#f2d27a', 2.6);
+      line(r1a, r1c, '#c89a34', 3); line(r2a, r2c, '#f2d27a', 3);
+      line([r1a[0], r1a[1] - 1], [r1c[0], r1c[1] - 1], '#fff2c0', 1);
     }
+    // 71차: 승강장 지붕은 레일 다음에 (열차가 지붕 밑으로 들어간다) — 기둥 · 금 처마띠 · 작은 깃발
+    for (const pi of [15, 18, 21]) for (const pj of [j0 + 12.5, j0 + 13.9]) box(i0 + pi - 0.1, pj, i0 + pi + 0.15, pj + 0.25, 10, 40, '#fbf8f0', '#ece6da', '#d8d0c0');
+    box(i0 + 14.4, j0 + 12.2, i0 + 21.8, j0 + 14.4, 40, 46, '#fbf8f0', '#d9b04a', '#b8902e');
+    box(i0 + 14.3, j0 + 12.1, i0 + 21.9, j0 + 14.5, 46, 48, '#ffffff', '#e8c86a', '#c8a040');
+    for (let k = 0; k < 8; k++) { const [x, y] = Q(i0 + 14.6 + k, j0 + 14.5, 48); g.fillStyle = '#e8e2d4'; g.fillRect(Math.round(x), Math.round(y) - 14, 1, 14); g.fillStyle = k % 2 ? '#e83a4a' : '#8ac8f2'; g.beginPath(); g.moveTo(x + 1, y - 14); g.lineTo(x + 8, y - 11); g.lineTo(x + 1, y - 8); g.fill(); }
     // 굴 입구: 땅에 묻힌 돌 아치 · 안은 어둡다 (레일이 그 속으로 사라진다)
     { const tc = Q(i0 + 27.9, j0 + 6.5, 0); /* 굴은 동쪽 끝 — 가게 지붕 뒤에 가리지 않는 자리 */ g.fillStyle = '#7a7266'; g.beginPath(); g.ellipse(tc[0], tc[1] - 8, 22, 22, 0, Math.PI, 0); g.lineTo(tc[0] + 22, tc[1] + 4); g.lineTo(tc[0] - 22, tc[1] + 4); g.fill(); g.fillStyle = '#1e1a16'; g.beginPath(); g.ellipse(tc[0], tc[1] - 6, 15, 15, 0, Math.PI, 0); g.lineTo(tc[0] + 15, tc[1] + 4); g.lineTo(tc[0] - 15, tc[1] + 4); g.fill(); g.fillStyle = '#a8a094'; for (let k = 0; k < 7; k++) { const a = Math.PI + (k / 6) * Math.PI; g.fillRect(Math.round(tc[0] + Math.cos(a) * 19) - 3, Math.round(tc[1] - 8 + Math.sin(a) * 19) - 2, 6, 4); } }
-    // 열차: 높은 언덕 꼭대기에 막 걸린 빨간 칸 다섯
-    for (let k = 0; k < 5; k++) { const p = P3[38 + k * 2]; if (!p) break; const [x, y] = Q(p[0], p[1], p[2] + 2); g.fillStyle = '#e83a4a'; g.beginPath(); g.roundRect(Math.round(x) - 8, Math.round(y) - 9, 16, 9, 3); g.fill(); g.fillStyle = '#ffd8a8'; g.fillRect(Math.round(x) - 5, Math.round(y) - 13, 3, 4); g.fillRect(Math.round(x) + 1, Math.round(y) - 13, 3, 4); g.fillStyle = '#ffffff'; g.fillRect(Math.round(x) - 7, Math.round(y) - 8, 14, 2); }
+    // 열차: 높은 언덕 꼭대기에 막 걸린 빨간 칸 다섯 — 칸은 레일 기울기를 따라 눕고, 탄 사람들은 두 팔을 든다
+    for (let k = 4; k >= 0; k--) {
+      const p = P3[38 + k * 2], q = P3[39 + k * 2]; if (!p || !q) continue;
+      const a = Q(p[0], p[1], p[2] + 3), c2 = Q(q[0], q[1], q[2] + 3), L1 = Math.hypot(c2[0] - a[0], c2[1] - a[1]) || 1, dx = (c2[0] - a[0]) / L1, dy = (c2[1] - a[1]) / L1;
+      const A: [number, number] = [a[0] - dx * 8, a[1] - dy * 8], B: [number, number] = [a[0] + dx * 8, a[1] + dy * 8];
+      poly([A, B, [B[0], B[1] - 10], [A[0], A[1] - 10]], '#c82a3a');
+      poly([A, B, [B[0], B[1] - 4], [A[0], A[1] - 4]], '#9a1a2a');
+      line([A[0], A[1] - 10], [B[0], B[1] - 10], '#ffffff', 2);
+      if (k === 4) poly([B, [B[0] + dx * 4, B[1] + dy * 4 - 3], [B[0], B[1] - 10]], '#e0b850');
+      for (const t of [-3.5, 3.5]) { const hx = a[0] + dx * t, hy = a[1] + dy * t - 14; g.fillStyle = '#ffd8a8'; g.fillRect(Math.round(hx) - 2, Math.round(hy), 4, 4); g.fillStyle = k % 2 ? '#5a3a24' : '#e8c86a'; g.fillRect(Math.round(hx) - 2, Math.round(hy) - 1, 4, 2); line([hx - 2, hy + 3], [hx - 4, hy - 5], '#ffd8a8', 1.2); line([hx + 2, hy + 3], [hx + 4, hy - 5], '#ffd8a8', 1.2); }
+    }
   }
   return { canvas: f.c, x: f.x, y: f.y };
 }

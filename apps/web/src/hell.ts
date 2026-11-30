@@ -869,12 +869,21 @@ export function hellZone(floor: number): Zone {
   if (T === 'market') for (const [di, dj] of [[3, 3], [-4, 2]]) props.push({ i: C.i + di, j: C.j + dj, kind: 'skulls' }); // 광장의 해골 더미 (촛불)
   // 22차: 좌판 없이 자리 편 장사꾼 · 지옥호텔(바깥 공터에 매트리스만, 지배인 하나) · 서큐버스 (층마다 하나)
   // 마을이 좁은 층(2·3층)도 자리가 나도록: 처음엔 넉넉한 조건, 안 되면 조금씩 느슨하게
+  // 71차: 화면에서 건물 · 조형물 뒤에 가려지는 칸 — 건물보다 안쪽(뒤)이고, 가로로 겹치고, 머리가 건물 윗선보다 아래에 오면 가려진다
+  const hidden = (i: number, j: number) => buildings.some((b) => {
+    const i1 = b.i0 + b.w, j1 = b.j0 + b.d;
+    if (!(i < i1 && j < j1) || (i >= b.i0 && j >= b.j0)) return false; // 앞에 있거나 건물 안
+    const x = i - j; if (x <= b.i0 - j1 + 0.3 || x >= i1 - b.j0 - 0.3) return false; // 가로로 안 겹친다
+    const hh = b.h + (b.hk === 'idol' ? 64 : 0); // 조형물은 받침 높이보다 위로 솟는다 (시계탑 꼭대기 · 모루 틀 · 거울 왕관)
+    return i + j + 1 - 56 / 16 > b.i0 + b.j0 - hh / 16 + Math.abs(x - (b.i0 - b.j0));
+  });
   const freeSpot = (minD: number, maxD: number, ok: (i: number, j: number) => boolean = () => true): [number, number] | null => {
-    for (const [m, gap, dd] of [[2, 3, 4], [1, 2, 3], [1, 2, 2]] as const)
+    for (const [m, gap, dd, see] of [[2, 3, 4, 1], [1, 2, 3, 1], [1, 2, 2, 1], [1, 2, 2, 0]] as const)
       for (let t = 0; t < 600; t++) {
         const a = r() * Math.PI * 2, rr = Math.max(1.5, minD - (m === 1 ? 1 : 0)) + r() * (maxD + (m === 1 ? 1 : 0) - minD);
         const i = Math.round(C.i + Math.cos(a) * rr), j = Math.round(C.j + Math.sin(a) * rr);
         if (!inV(i, j, m) || taken(i, j) || Math.abs(i - door.i) + Math.abs(j - door.j) < dd || vendors.some((v) => Math.abs(v.i - i) + Math.abs(v.j - j) < gap) || !ok(i, j)) continue;
+        if (see && hidden(i, j)) continue;
         return [i, j];
       }
     return null;
@@ -938,7 +947,7 @@ export function hellZone(floor: number): Zone {
     vendors.push({ i: hotel.at[0] - 1, j: hotel.at[1] + 1, kind: 'hotel' });
   }
   // 46차: 서큐버스는 좌판 없이 작은 천막 앞에 선다 (천막은 한 칸 뒤 대각)
-  const sucAt = NOV ? null : freeSpot(3, VR - 3, (i, j) => inV(i - 1, j - 1, 1) && !taken(i - 1, j - 1) && !taken(i - 1, j) && !taken(i, j - 1)) ?? freeSpot(3, VR - 3);
+  const sucAt = NOV ? null : freeSpot(3, VR - 3, (i, j) => inV(i - 1, j - 1, 1) && !taken(i - 1, j - 1) && !taken(i - 1, j) && !taken(i, j - 1) && !hidden(i - 1, j - 1)) ?? freeSpot(3, VR - 3); // 71차: 천막까지 가려지지 않는 자리
   if (sucAt) {
     vendors.push({ i: sucAt[0], j: sucAt[1], kind: 'succubus' });
     if (inV(sucAt[0] - 1, sucAt[1] - 1, 1) && !taken(sucAt[0] - 1, sucAt[1] - 1)) props.push({ i: sucAt[0] - 1, j: sucAt[1] - 1, kind: 'tent' });

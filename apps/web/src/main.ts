@@ -610,11 +610,15 @@ async function boot() {
   else if ((firstTime && !state.openingSeen) || params.has('opening')) void runOpening(); // 62차: 처음 온 사람은 오프닝 (?opening 이면 언제든 다시)
   else { enterShop(false); if (firstTime) setTimeout(() => { if (scene === 'shop' && !busy && !dlg.isOpen) void talkToHwang(); }, 1200); } // 48차: 처음 온 사람도 말이 걸린 채로
   // 69차: 다시 들어온 사람에게는 어느 화면이든 오프닝의 로고와 깃털이 잠깐 — 구역을 불러오는 그림(.zl)이 걷힌 뒤에 (자동 시험 창에선 ?logo 일 때만)
-  if (!openingOn && state.openingSeen && (params.has('logo') || !navigator.webdriver)) {
-    const t0 = Date.now();
-    const wait = () => { if (document.querySelector('.zl:not(.done)') && Date.now() - t0 < 9000) { setTimeout(wait, 200); return; } setTimeout(() => void playLogo(), 250); };
-    setTimeout(wait, 400);
-  }
+  // 71차: '오프닝을 본 사람만'이라는 조건 때문에, 오프닝이 생기기 전부터 하던 사람(대부분)에겐 뜨지 않았다 — 오프닝이 도는 때만 빼고 늘 ·
+  //   앱을 내려 두었다가 3분 넘게 지나 다시 열어도 · 로고가 떠 있는 동안 캐릭터는 다치지 않는다
+  if (!openingOn && (params.has('logo') || !navigator.webdriver)) logoAfterLoad();
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 3 * 60_000 && !openingOn && !navigator.webdriver) logoAfterLoad();
+    hiddenAt = 0;
+  });
   setInterval(updateHud, 1000);
   setInterval(refreshParty, 3000); // 69차: 파티원이 곁(같은 구역)에 있는지
   setInterval(() => { snapPos(); state.played = (state.played ?? 0) + 4; state.seen = Date.now(); if (scene === 'world' && !document.hidden) ecoDay().t += 4; save(state); }, 4000);
@@ -649,6 +653,16 @@ async function resumeAt(pos: NonNullable<typeof state.pos>) {
 let openingArrive: (() => void) | null = null;
 let openingGreeted = false;
 let openingOn = false;
+/** 71차: 로고가 떠 있는 동안은 무적 (world 가 hooks.shielded 로 묻는다) */
+let logoShield = false;
+function logoAfterLoad() {
+  if (document.querySelector('.op-root')) return;
+  logoShield = true;
+  const t0 = Date.now();
+  const go = () => { void playLogo().finally(() => { setTimeout(() => { logoShield = false; }, 400); }); };
+  const wait = () => { if (document.querySelector('.zl:not(.done)') && Date.now() - t0 < 9000) { setTimeout(wait, 200); return; } setTimeout(go, 250); };
+  setTimeout(wait, 400);
+}
 async function runOpening() {
   openingOn = true;
   const L = t();
@@ -1416,6 +1430,7 @@ const hooks: WorldHooks = {
     updateHud();
   },
   // 69차: 땅에서 주운 돈 — 같은 구역에 파티원이 있으면 똑같이 나눈다 (나눌 사람이 없으면 다 내 것)
+  shielded: () => logoShield, // 71차: 로고가 떠 있는 동안 무적
   pickCash(n, notes) {
     if (splitCash(n)) { ecoLog('earn', 'drop', n, notes); updateHud(); return; }
     if (notes) hellState().notes += n; else state.wallet = (state.wallet ?? 0) + n;
