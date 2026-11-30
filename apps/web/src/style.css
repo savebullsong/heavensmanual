@@ -1210,7 +1210,7 @@ body.opening-out #hud, body.opening-out .stance, body.opening-out .quick-slot, b
 .op-pull { position: absolute; right: 5%; top: 40%; width: 5%; height: 20%; border-radius: 3px; background: linear-gradient(90deg, #6a4c14, #e8c060 45%, #8a6418); box-shadow: inset 0 0 0 1px #3a2808, 0 1px 2px rgba(0, 0, 0, 0.7); } /* 세로 놋쇠 손잡이 */
 .op-under { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: #ffd690; box-shadow: 0 0 10px 3px rgba(255, 190, 100, 0.75), 0 0 34px 10px rgba(255, 170, 80, 0.32); animation: op-flick 3.4s ease-in-out infinite; }
 /* 도어벨: 문 오른쪽 위 모서리에서 — 작은 새 장식, 그 아래 사슬과 종 */
-.op-bellset { position: absolute; left: 66%; top: -8%; width: 30%; overflow: visible; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.75)); z-index: 3; pointer-events: none; }
+.op-bellset { position: absolute; left: 60%; top: 3%; width: 30%; overflow: visible; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.75)); z-index: 3; pointer-events: none; } /* 67차: 문짝 안 — 문과 함께 돈다 */
 .op-bellset .op-swing { transform-box: view-box; transform-origin: 50px 80px; }
 .op-bellset .op-bird { transform-box: view-box; transform-origin: 50px 70px; }
 .op-burst { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 60% at 50% 55%, #fffaf0, #ffe2a8 40%, rgba(255, 200, 120, 0) 72%); opacity: 0; transform: scale(1); z-index: 2; }
