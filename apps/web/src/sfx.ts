@@ -364,7 +364,7 @@ export function doorBell(echo = false) {
   // 멀리서 들리는 종: 짧은 메아리 둘
   const bus = c.createGain(); bus.connect(o);
   if (echo) for (const [dl, g] of [[0.23, 0.42], [0.51, 0.2]] as const) { const d = c.createDelay(1); d.delayTime.value = dl; const dg = c.createGain(); dg.gain.value = g; bus.connect(d).connect(dg).connect(o); }
-  const bells = [2093, 2349]; // 도 · 레 (7옥타브) — 작은 종 둘
+  const bells = [2093, 2104]; // 65차: 사슬 끝의 놋쇠 종 하나 — 칠 때마다 아주 조금 다르게 운다
   const ring = (at: number, which: number, amp: number) => {
     const f = bells[which] * (1 + (Math.random() - 0.5) * 0.004);
     // 작은 종의 부분음 (1 · 2.32 · 4.25배) — 높을수록 빨리 사라진다
@@ -377,13 +377,18 @@ export function doorBell(echo = false) {
   const hits = echo ? [[0, 0, 0.8], [0.13, 1, 0.55], [0.3, 0, 0.3]] : [[0, 0, 1], [0.085, 1, 0.82], [0.16, 0, 0.74], [0.235, 1, 0.6], [0.34, 0, 0.5], [0.47, 1, 0.36], [0.64, 0, 0.24], [0.86, 1, 0.14], [1.12, 0, 0.07]];
   for (const [at, w, a] of hits) ring(at, w, a);
 }
-/** 64차: 레일 위로 미닫이 문이 굴러가는 소리 (나무 문 · 쇠 바퀴, 낮고 부드럽게) */
+/** 65차: 여닫이 문이 안으로 밀리는 소리 — 경첩이 낮게 끼익, 문이 공기를 밀어내는 숨 */
 export function doorSlide() {
   if (!ready()) return;
-  const t = ctx!.currentTime + 0.02, o = out({ pan: -0.15, vol: 0.7 }, 1);
-  noise(o, t, 1.3, 'lowpass', 520, 300, 0.8, 0.22, 0.25);
-  noise(o, t, 1.2, 'bandpass', 1800, 1200, 4, 0.04, 0.3); // 바퀴가 레일을 긁는 가는 소리
-  tone(o, t + 1.15, 0.18, 'sine', 140, 90, 0.18); // 끝에 닿는 '툭'
+  const c = ctx!, t = c.currentTime + 0.02, o = out({ pan: -0.1, vol: 0.6 }, 1);
+  // 경첩: 톱니파가 흔들리며 조금 올라갔다 내려온다 (좁은 대역으로 나무 울림)
+  const osc = c.createOscillator(); osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(118, t); osc.frequency.linearRampToValueAtTime(152, t + 0.28); osc.frequency.linearRampToValueAtTime(126, t + 0.62);
+  const lfo = c.createOscillator(); lfo.frequency.value = 23; const lg = c.createGain(); lg.gain.value = 9; lfo.connect(lg).connect(osc.frequency);
+  const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 3.5;
+  const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07, t + 0.08); g.gain.setValueAtTime(0.07, t + 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+  osc.connect(bp).connect(g).connect(o); osc.start(t); lfo.start(t); osc.stop(t + 0.75); lfo.stop(t + 0.75);
+  noise(o, t + 0.1, 0.9, 'lowpass', 700, 260, 0.7, 0.12, 0.3); // 문이 밀어내는 공기
 }
 
 /** 영격이 오를 때: 낮은 울림 위로 솟는 금빛 화음 (종 두 겹 + 반짝임) */

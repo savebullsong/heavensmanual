@@ -3,7 +3,7 @@
 // 주인공이 문에서 미스 황에게 걸어가 두 마디를 듣고 나면, 깃털이 내리는 가운데 Heaven's Manual이 떠올랐다가 흩어진다.
 // 그 뒤에야 조작이 된다. 화면 방향(세로 · 가로)에 따라 로고 줄바꿈과 크기가 달라진다.
 // 그림은 모두 HTML · CSS · SVG (Pixi 장면 위에 얹는 막) — 게임 쪽은 걸음과 대사만 맡는다.
-// 64차: 문만 보인다 — 레일에 매달린 미닫이 문(젖빛 유리로 불빛이 샌다)과 문 위의 작은 놋쇠 도어벨. 문이 밀리며 종이 딸랑인다.
+// 65차: 문만 보인다 — 한가운데 여닫이 문(미는 손잡이 · 젖빛 유리로 불빛이 샌다)과 문 위에 걸린 새 모양 도어벨. 문이 안으로 밀리며 종이 딸랑인다.
 // 도어벨은 주인공이 기억하는 조각 — 로고가 떠오를 때 멀리서 한 번 더 울린다.
 
 export interface OpeningScript {
@@ -32,6 +32,31 @@ const TITLE = "Heaven's Manual";
 
 /** 깃털 하나 (길쭉한 깃 · 가운데 깃대) */
 const FEATHER = '<svg viewBox="0 0 20 60" aria-hidden="true"><path d="M10 2C4 14 3 30 6 44c1 5 3 10 4 14 1-4 3-9 4-14 3-14 2-30-4-42z" fill="rgba(255,250,238,.92)"/><path d="M10 4v54" stroke="rgba(200,180,140,.7)" stroke-width=".8"/><path d="M10 18l-4 3M10 26l-5 4M10 34l-4 3M10 22l4 3M10 30l5 4M10 38l4 3" stroke="rgba(210,196,170,.5)" stroke-width=".6"/></svg>';
+/**
+ * 65차 도어벨: 문 위 벽에 붙은 새(비둘기) 모양 장식 — 흙빛 나무 결, 흰 배 — 아래로 늘어진 금빛 사슬 끝에 놋쇠 종 하나.
+ * 문이 안으로 밀리면 문짝 위끝이 종을 건드려 사슬째 흔들린다
+ */
+const BELL = `<svg class="op-bellset" viewBox="0 0 100 186" aria-hidden="true"><defs>
+  <pattern id="opGrain" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#4a2c22"/><circle cx="1.5" cy="2" r=".6" fill="#6a4434"/><circle cx="4.5" cy="4.6" r=".5" fill="#3a2018"/><circle cx="4" cy="1" r=".35" fill="#7a5040"/></pattern>
+  <linearGradient id="opBrass" x1="0" x2="1"><stop offset="0" stop-color="#6a4a12"/><stop offset=".3" stop-color="#e8c66a"/><stop offset=".45" stop-color="#fff2c0"/><stop offset=".65" stop-color="#c99a34"/><stop offset="1" stop-color="#5a3c0e"/></linearGradient>
+  <radialGradient id="opBellIn" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#f6d27a"/><stop offset="1" stop-color="#8a6418"/></radialGradient></defs>
+  <g class="op-bird">
+    <path d="M40 58C34 44 30 32 26 20c5 2 9 6 12 10 1-6 3-11 6-16 3 6 5 12 6 18 2-4 4-7 7-10 1 12-3 26-9 38z" fill="url(#opGrain)" stroke="#2a160e" stroke-width=".6"/>
+    <path d="M48 60c4-16 10-34 20-52 3 4 4 8 4 13 3-3 6-4 10-4-1 5-3 9-6 13 4-1 8-1 11 0-3 6-8 10-13 13 4 0 7 1 10 3-8 8-20 14-32 18z" fill="url(#opGrain)" stroke="#2a160e" stroke-width=".6"/>
+    <path d="M4 63c3-4 8-6 14-6 12-6 30-5 44 2 10 2 20 2 32-2-2 7-6 13-13 17-8-1-14-2-20-1-12 6-30 6-42-2-5-1-9-3-13-5l-3-1z" fill="url(#opGrain)" stroke="#2a160e" stroke-width=".6"/>
+    <path d="M22 69c12 6 26 6 38 1-9-4-26-5-38-1z" fill="#efe8dc"/>
+    <circle cx="13" cy="61" r="1.3" fill="#f4efe6"/>
+    <path d="M2 62l3-1-1 2z" fill="#2a160e"/>
+  </g>
+  <g class="op-swing">
+    <circle cx="50" cy="80" r="2.4" fill="none" stroke="#d8ae4a" stroke-width="1.2"/>
+    <path d="M50 83v47" stroke="#c99a34" stroke-width="1.4" stroke-dasharray="2.2 1.4"/>
+    <path d="M50 83v47" stroke="#f6dc96" stroke-width=".6" stroke-dasharray="1 2.6"/>
+    <circle cx="50" cy="133" r="2.2" fill="#d8ae4a"/>
+    <path d="M36 153c0-12 6-18 14-18s14 6 14 18l2 18H34z" fill="url(#opBrass)" stroke="#5a3c0e" stroke-width=".6"/>
+    <ellipse cx="50" cy="171" rx="16" ry="4" fill="url(#opBellIn)" stroke="#6a4a12" stroke-width=".6"/>
+    <path d="M42 143c1-3 3-5 5-6" stroke="#fff6d8" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>
+  </g></svg>`;
 /** 머리 위 고리 (그어지듯 나타난다) */
 const HALO = '<svg class="op-halo" viewBox="0 0 220 44" aria-hidden="true"><defs><linearGradient id="opHaloG" x1="0" x2="1"><stop offset="0" stop-color="#b8862e" stop-opacity="0"/><stop offset=".2" stop-color="#f6dc96"/><stop offset=".5" stop-color="#fff6d8"/><stop offset=".8" stop-color="#f6dc96"/><stop offset="1" stop-color="#b8862e" stop-opacity="0"/></linearGradient></defs><ellipse cx="110" cy="22" rx="96" ry="13" fill="none" stroke="url(#opHaloG)" stroke-width="2.2" pathLength="100"/></svg>';
 
@@ -46,10 +71,10 @@ export async function playOpening(sc: OpeningScript): Promise<void> {
       <div class="op-rain">${rain}</div>
       <div class="op-street"></div>
       <div class="op-door">
-        <i class="op-glow"></i><i class="op-rail"></i><i class="op-way"></i>
-        <i class="op-slide"><i class="op-glass"></i><i class="op-kick"></i><i class="op-pull"></i><i class="op-wheel w1"></i><i class="op-wheel w2"></i></i>
+        <i class="op-glow"></i><i class="op-way"></i>
+        <i class="op-leaf"><i class="op-glass"></i><i class="op-push"><b></b><b></b></i><i class="op-kick"></i></i>
         <i class="op-under"></i>
-        <i class="op-arm"></i><i class="op-bell"><i class="op-clap"></i></i>
+        ${BELL}
         <i class="op-burst"></i>
       </div>
       <button class="op-tap"></button>
@@ -72,8 +97,10 @@ export async function playOpening(sc: OpeningScript): Promise<void> {
   const tapBtn = $<HTMLButtonElement>('.op-tap');
   tapBtn.textContent = sc.gate;
   // 63차: 문 아래 언어 고르기 (누르면 말만 바뀌고 문은 열리지 않는다)
+  // 65차: 언어 줄 전체가 문 열기를 막는다 (단추 사이 틈을 눌러도 입장되던 것) · 단추는 손가락에 맞게 크게
   { const box = $<HTMLElement>('.op-langs'); let cur = sc.lang;
-    const draw = () => { box.innerHTML = ''; for (const l of sc.langs) { const b = document.createElement('button'); b.textContent = l.label; b.className = l.id === cur ? 'on' : ''; b.onpointerdown = (e) => e.stopPropagation(); b.onclick = (e) => { e.stopPropagation(); cur = l.id; const tx = sc.setLang(l.id); tapBtn.textContent = tx.gate; skipText = tx.skip; draw(); }; box.appendChild(b); } };
+    for (const ev of ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'mousedown']) box.addEventListener(ev, (e) => e.stopPropagation());
+    const draw = () => { box.innerHTML = ''; for (const l of sc.langs) { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.label; b.className = l.id === cur ? 'on' : ''; b.onclick = () => { if (cur === l.id) return; cur = l.id; const tx = sc.setLang(l.id); tapBtn.textContent = tx.gate; skipText = tx.skip; draw(); }; box.appendChild(b); } };
     draw(); }
   // 제목: 글자마다 따로 (줄은 단어 단위 — 세로 화면에서 두 줄)
   const title = $<HTMLElement>('.op-title');
@@ -110,7 +137,11 @@ export async function playOpening(sc: OpeningScript): Promise<void> {
 
   // ── 누를 때까지 (소리는 사람이 눌러야 열린다) ──
   // onOpen은 누르는 그 순간(손가락 이벤트 안)에 불러야 휴대폰이 소리를 열어 준다
-  await new Promise<void>((res) => { root.querySelector('.op-gate')!.addEventListener('pointerdown', () => { sc.onOpen(); res(); }, { once: true }); });
+  await new Promise<void>((res) => {
+    const gate = root.querySelector('.op-gate')!;
+    const go = (e: Event) => { if ((e.target as Element | null)?.closest?.('.op-langs')) return; gate.removeEventListener('click', go); sc.onOpen(); res(); };
+    gate.addEventListener('click', go); // 손을 뗄 때(click) — 언어 줄을 누른 것은 문이 아니다
+  });
   root.classList.add('op-open'); // 종이 흔들리고, 문틈 빛이 번진다
   await wait(1950); // 문짝이 옆으로 밀려 들어가고, 안쪽 빛이 번진다
   root.classList.add('op-reveal'); // 문 그림이 걷히고 가게 안이 드러난다 (위아래 검은 띠는 남는다)
