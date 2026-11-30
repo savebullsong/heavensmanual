@@ -273,6 +273,8 @@ interface Walker {
   /** 31차: 마스크 소녀의 짐 — 몸 뒤(under)·앞(over)에 겹치는 화염방사기와 바구니 */
   pack?: { under: Sprite; over: Sprite; vend?: HellVendor };
   raider?: boolean; // 4층부터의 습격 때 마을로 몰려든 괴물
+  /** 76차: 길이 있는데 몇 초째 제자리면 (끼어서 못 움직임) — 길을 버리고 다시, 세 번 거듭되면 곁의 빈 칸으로 */
+  stuck?: { x: number; y: number; t: number; n: number };
   kid?: boolean; // 26차: 떼의 곁가지 (재충) — 쓰러지거나 멀어지면 다시 나지 않는다
   /** 45차: 층주가 불러낸 졸개 · 층주가 성을 냈다 */
   summoned?: boolean; raged?: boolean;
@@ -796,7 +798,7 @@ const MONSTER_VOICE: Record<string, [sfx.Voice, number]> = {};
 for (const [v, m] of Object.entries(VOICE_FAMILY)) for (const [k, p] of Object.entries(m)) MONSTER_VOICE[k] = [v as sfx.Voice, p];
 /** 61차: 맞을 때 몸 재질 (타격음) — 해골은 머리뼈 두드리는 소리, 갑옷은 쇳소리, 인형은 나무, 유리 몸은 유리, 유령은 연기 */
 const MONSTER_BODY: Record<string, sfx.Body> = {
-  puppetsoldier: 'wood', manette: 'wood',
+  puppetsoldier: 'wood', manette: 'wood', mirrorbones: 'dullbone', // 76차: 거울 해골은 탁하게 (너무 맑고 청아했다)
   glassspider: 'glass', shardknight: 'glass', lilmir: 'glass', mimic: 'glass', irene: 'glass',
   ironclad: 'metal', barkan: 'metal', argon: 'metal', headless: 'metal', clockknight: 'metal', fallenknight: 'metal', jailer: 'metal', chainfiend: 'metal', ironmask: 'metal', dorkain: 'metal', thanator: 'metal', palacegiant: 'metal', merk: 'metal', ferron: 'metal', temrok: 'metal', tickbug: 'metal', crovel: 'metal',
   varg: 'bones', rokk: 'yak', gulon: 'pret', morbia: 'pret', molden: 'pret', nullmaw: 'pret', voidgiant: 'yak', shadowwolf: 'yak', ornel: 'yak', fenrza: 'yak', rotworm: 'pret',
@@ -6815,9 +6817,11 @@ export class WorldScene {
     }
     // 결계가 다시 섰다: 증원 경비병 (손님 화면에도 따로 세워 둔다 — 실제로 쓰러뜨리는 것은 방장 기기)
     this.raidWaves = [];
+    for (const m of this.walkers) if (m.raider && m.target && (m.target.isPlayer || m.target.kind === 'remote') && this.inRest(m.target.x, m.target.y)) { m.target = null; m.path = []; } // 76차
     const gk = floorDef(h.floor).guard, r = h.rest;
     if (gk && GUARDS[gk]) {
-      const n = 6 + Math.min(4, Math.floor(h.floor / 2));
+      const left = this.walkers.filter((m) => m.raider && m.down <= 0).length;
+      const n = Math.max(6 + Math.min(4, Math.floor(h.floor / 2)), Math.min(16, Math.ceil(left / 3))); // 76차: 남은 괴물이 많으면 더 많이 온다
       for (let k = 0; k < n; k++) {
         const a = (k / n) * Math.PI * 2, d = r.r + 1;
         const spot = randomWalkTileNear(this.zone, Math.round(r.i + Math.cos(a) * d), Math.round(r.j + Math.sin(a) * d), 3, ['walk', 'lot', 'park', 'soi', 'cross']);
@@ -6849,7 +6853,8 @@ export class WorldScene {
   /** 증원 경비병이 남은 습격 괴물을 다 잡았으면(또는 90초) — 기여한 사람에게 보상, 경비병은 돌아간다 */
   private checkRaidClose() {
     const left = this.walkers.some((m) => m.raider && m.down <= 0);
-    if (left && this.raidCloseT < 90) return;
+    const guards = this.walkers.some((g) => g.gdef && g.reinf !== undefined && g.down <= 0 && g.leaveT === undefined);
+    if (left && (this.raidCloseT < 90 || (guards && this.raidCloseT < 240))) return; // 76차: 증원 경비병이 싸우는 동안은 끝내지 않는다 (90초에 잘려 괴물이 재로 사라지던 것)
     this.raidCloseT = -1;
     this.raidOn = false;
     for (const m of this.walkers.slice()) if (m.raider && m.down <= 0) this.removeWalker(m); // 90초가 지나도 남은 것은 재가 되어 흩어진다
@@ -6877,7 +6882,7 @@ export class WorldScene {
     if (w.reinf < 1) { w.sprite.alpha = Math.min(1, w.reinf); }
     if (w.target && (w.target.down > 0 || !this.walkers.includes(w.target))) w.target = null;
     if (!w.target && Math.random() < dt * 6) {
-      let best: Walker | null = null, bd = 34;
+      let best: Walker | null = null, bd = 70; // 76차: 34칸 → 70칸 (멀리 있는 습격 괴물을 두고 돌아가던 것)
       for (const m of this.walkers) {
         if (!m.mdef || m.fb || m.mdef.boss || m.down > 0 || !(m.raider || m.rd)) continue;
         const d = Math.hypot(m.x - w.x, m.y - w.y);
@@ -9585,7 +9590,8 @@ export class WorldScene {
     if (to.kind === 'maskgirl' || to.kind === 'yunae' || to.kind === 'goatking' || to.kind === 'gkwalk' || to.kind === 'changer' || to.kind === 'grete' || to.kind === 'clavis' || to.kind === 'luka' || to.kind === 'tempo' || to.kind === 'firefly' || to.kind === 'mollo' || to.kind === 'nameless' || to.kind === 'regal' || to.kind === 'starcounter' || (to.kind === 'reflection' && !to.target)) return;
     if (to.fb && !from.isPlayer && from.kind !== 'remote' && from.kind !== 'fighter' && from.kind !== 'marionette') return; // 31차: 필드 보스는 영혼(과 부른 켈베로스)에게만 맞는다 — 경비병·탈루스가 몰래 잡던 것 // 25차: 소녀는 맞지 않는다 · 28차: 유내도
     if (to.down > 0 || this.dead) return;
-    if (to.isPlayer && this.hooks.shielded?.()) return; // 71차: 로고가 떠 있는 동안 무적
+    if (to.isPlayer && this.hooks.shielded?.()) return;
+    if (from.reinf !== undefined && to.raider) dmg = Math.max(dmg, Math.round(to.maxHp * (0.16 + Math.random() * 0.08))); // 76차: 증원 경비병은 남은 습격 괴물을 쓸어 낸다 (예전엔 한 마리에 스무 대 넘게 걸려 끝나기 전에 시간이 다 갔다) // 71차: 로고가 떠 있는 동안 무적
     if ((to.isPlayer && from.spar) || (to.spar && from.isPlayer)) dmg = Math.min(dmg, Math.max(1, Math.floor(to.hp - to.maxHp * 0.25))); // 54차 대련: 쓰러지기 전에 멈춘다
     if (from.isPlayer && to !== from) { // 54차: 노을 연계 — 방금 누굴 쳤나 · '지금!' 뒤의 한 대
       this.lastMyHit = { to, at: this.time };
@@ -9722,6 +9728,8 @@ export class WorldScene {
       to.path = [];
       if (Math.random() < 0.6) this.bubble(to, t().help);
     } else if (!to.target && to.preach === undefined && !to.taxi) { to.target = from; if (from.isPlayer && to.gang === 'mafia') this.rallyMafia(to); }
+    // 76차: 괴물은 노리던 상대가 멀리 있거나 쓰러졌으면, 지금 자기를 친 자에게 돌아선다 (증원 경비병에게 맞기만 하던 것)
+    else if (to.mdef && !to.mdef.boss && to.target && to.target !== from && from.down <= 0 && (to.target.down > 0 || Math.hypot(to.target.x - to.x, to.target.y - to.y) > 2.4)) { to.target = from; to.path = []; to.repathT = 0; }
     if (to.noeulAlly) this.hooks.noeulHp?.(Math.max(1, Math.round(to.hp)));
     if (to.noeulAlly && to.hp <= to.maxHp * 0.15) { to.hp = Math.max(1, to.hp); this.noeulRetreat('hurt'); return; } // 61차 후속: 노을은 쓰러지기 전에 나를 데리고 돌아간다 (다시 일어나 싸우지 않는다)
     if (to.hp <= 0) this.knockDown(to, from);
@@ -9866,6 +9874,7 @@ export class WorldScene {
       const items: string[] = [];
       for (let n = w.mdef.boss ? 2 : Math.random() < (w.elite ? dc.elite : dc.item) ? 1 : 0; n > 0; n--) items.push(rollLoot(f, Math.random, dc.items));
       if (Math.random() < (w.mdef.boss ? dc.shardBoss : dc.shard)) items.push('tshard'); // 30차 템브라 파편 (50차: 기본 1.2% · 층주 25%)
+      if (f === 7) { if (w.mdef.boss) items.push('prisonkey', 'prisonkey'); else if (Math.random() < (w.elite || w.leader ? 0.18 : 0.08)) items.push('prisonkey'); } // 76차: 7층 감옥섬 괴물은 가끔 감옥문 열쇠를 (열둘에 하나쯤 · 사나운 것 · 우두머리는 더 자주 · 층주는 둘)
       if (w.leader) { for (let n = 0; n < 2; n++) items.push(rollLoot(f, Math.random, dc.items)); if (Math.random() < 0.25) items.push('tshard'); } // 54차 무리 우두머리의 작은 보물
       // 22차: 지옥 괴물의 노전도 폭을 넓혀 무작위로 (최소는 그대로, 최대는 약 1.8배) · 50차: 괴물마다 고친 노전 폭
       const nr = dc.cash[w.mdef.key] ?? [w.mdef.notes[0], Math.round(w.mdef.notes[1] * 1.8)];
@@ -10686,14 +10695,15 @@ export class WorldScene {
     // 27차: 맞선 행인도 자리에서 12칸 넘게는 쫓지 않는다
     if (w.kind === 'passer' && (Math.hypot(w.x - w.home[0], w.y - w.home[1]) > 12 || (tg.isPlayer && this.invisible))) { w.target = null; w.path = []; return; }
     // 괴물: 영혼이 휴식 공간에 들어가면 포기, 층주는 자리에서 10칸 넘게 쫓지 않는다
-    if (w.mdef && !w.invader && (this.inRest(tg.x, tg.y) || Math.hypot(w.x - w.home[0], w.y - w.home[1]) > (w.mdef.boss ? 10 : 18))) {
+    // 76차: 습격 괴물은 예외 — 결계가 다시 선 뒤 마을 안에 갇혀 서 있기만 하고, 증원 경비병이 쳐도 맞서지 못했다
+    if (w.mdef && !w.invader && !(w.raider && !tg.isPlayer && tg.kind !== 'remote') && (this.inRest(tg.x, tg.y) || Math.hypot(w.x - w.home[0], w.y - w.home[1]) > (w.mdef.boss ? 10 : 18))) {
       w.target = null;
       const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), w.home[0], w.home[1]);
       w.path = path ?? [];
       return;
     }
     // 경비병: 마을 둘레(울타리 밖 10칸)를 넘어서까지 쫓지 않는다
-    if (w.gdef && !this.nearRest(tg.x, tg.y, 10)) {
+    if (w.gdef && w.reinf === undefined && !this.nearRest(tg.x, tg.y, 10)) { // 76차: 증원 경비병은 남은 습격 괴물을 끝까지 쫓는다
       w.target = null; w.path = [];
       if (tg.isPlayer) this.guardHostAt = -99;
       return;
@@ -10872,7 +10882,7 @@ export class WorldScene {
         if (walkable(this.zone, Math.floor(nx), Math.floor(w.y))) w.x = nx; else if (walkable(this.zone, Math.floor(w.x), Math.floor(ny))) w.y = ny;
         return;
       }
-      if (w.mdef && this.inRest(nx, ny)) return;
+      if (w.mdef && !w.raider && this.inRest(nx, ny)) return; // 76차: 습격 괴물은 결계가 다시 서도 마을 안에 남아 싸운다
       w.x = nx; w.y = ny;
     };
     for (const a of solid) {
@@ -10895,6 +10905,9 @@ export class WorldScene {
           }
           const fa = this.anchored(a), fb = this.anchored(b);
           if (fa && fb) continue;
+          // 76차: 길을 걷는 중이면 편 · 중립끼리는 서로 지나간다 (서로 노리는 사이만 막힌다) — 6층 은거울지기가 노점 사이에 끼어 못 움직이던 것.
+          // 멈춰 서면 다시 밀어 겹치지 않게
+          if ((a.path.length || b.path.length) && a.target !== b && b.target !== a) continue;
           // 걷는 쪽보다 서 있는 쪽이 더 비켜선다 (스타크래프트식 밀어내기)
           let wa = fa ? 0 : a.path.length ? 0.35 : 0.65, wb = fb ? 0 : b.path.length ? 0.35 : 0.65;
           const sum = wa + wb || 1; wa /= sum; wb /= sum;
@@ -10950,7 +10963,7 @@ export class WorldScene {
     if (!(w.isPlayer && this.kite && w.act && w.target)) w.dir = dirFromTile(ax / look - w.x, ay / look - w.y, w.dir); // 무빙샷: 쏘는 동안은 표적을 본다
     const speed = this.moveSpeed(w);
     // 괴물은 휴식 공간에 들어오지 못한다
-    if (w.mdef && this.inRest(tx, ty)) { w.path = []; return false; }
+    if (w.mdef && !w.raider && this.inRest(tx, ty)) { w.path = []; return false; }
     const step = speed * dt;
     if (w.isPlayer && !this.dead) { // 59차: 나를 노리는 적은 뚫고 지나갈 수 없다
       const [bx, by] = dist <= step ? this.blockStep(w, tx, ty) : this.blockStep(w, w.x + (dx / dist) * step, w.y + (dy / dist) * step);
@@ -11108,6 +11121,17 @@ export class WorldScene {
       // 61차: 곧장 다가서는 몹 · 경비병도 걷는 모습 (무빙샷을 쫓을 때 미끄러지던 것)
       const moving = stepped || (!!w.closeT && w.closeT > 0 && w.down <= 0 && !w.act);
       if (w.closeT) w.closeT = Math.max(0, w.closeT - dt);
+      if (!w.isPlayer && !w.mirror && !w.rid && w.speed > 0 && !w.fly && !w.drift && w.down <= 0 && w.path.length && !w.target && !w.act) { // 76차: 끼어서 못 움직이는 이 (6층 은거울지기)
+        const st = (w.stuck ??= { x: w.x, y: w.y, t: 0, n: 0 });
+        st.t += dt;
+        if (st.t > 2.5) {
+          if (Math.hypot(w.x - st.x, w.y - st.y) < 0.12) {
+            w.path = []; w.wait = 0.4 + Math.random() * 0.8; st.n++;
+            if (st.n >= 3) { const sp = randomWalkTileNear(this.zone, Math.floor(w.x), Math.floor(w.y), 2, ['walk', 'lot', 'park', 'soi', 'cross']); if (sp) { w.x = sp[0] + 0.5; w.y = sp[1] + 0.5; } st.n = 0; }
+          } else st.n = 0;
+          st.x = w.x; st.y = w.y; st.t = 0;
+        }
+      }
       // 42차: 주요 인물의 고유 동작 (서 있을 때 가끔 한 번 — 장부에 적기 · 등불 들기 · 안경 고쳐 쓰기 · 랩 한 소절)
       if (!w.isPlayer && !moving && !w.act && w.down <= 0 && w.cs?.counts.gest) { w.gestT = (w.gestT ?? 3 + Math.random() * 5) - dt; if (w.gestT <= 0) { w.act = { anim: 'gest', t: 0 }; w.gestT = 7 + Math.random() * 9; } }
       if (!w.isPlayer && w.down <= 0 && !w.mirror) this.think(w, moving, dt, nf);
@@ -11231,7 +11255,7 @@ export class WorldScene {
       if (w.kb) {
         const k = Math.min(1, dt / w.kb.t);
         const nx = w.x + w.kb.dx * k, ny = w.y + w.kb.dy * k;
-        if (walkable(this.zone, Math.floor(nx), Math.floor(ny)) && !(w.mdef && this.inRest(nx, ny))) { w.x = nx; w.y = ny; }
+        if (walkable(this.zone, Math.floor(nx), Math.floor(ny)) && !(w.mdef && !w.raider && this.inRest(nx, ny))) { w.x = nx; w.y = ny; }
         w.kb.dx *= 1 - k; w.kb.dy *= 1 - k; w.kb.t -= dt;
         if (w.kb.t <= 0) w.kb = undefined;
       }

@@ -175,8 +175,31 @@ function ammoLoaded(it: ItemDef): boolean {
   return w?.note === 'needsAmmo';
 }
 function ammoWeight() { let w = 0; for (const it of ammoKinds()) w += ammoHave(it) * ammoUnitW(it); return w; }
-/** 지금 보이는 몸: 이번 생의 몸이 정해지기 전에는 처음 모습 */
-const bodyLook = (): Look => state.look ?? state.arrival!.look;
+/** 지금 보이는 몸: 이번 생의 몸이 정해지기 전에는 처음 모습.
+ *  76차: 상의 · 하의 칸에 낀 옷이 있으면 그 색으로 덧입는다 (빼면 원래 차림으로 돌아온다). 우비 · 환자복 같은 처음 옷은 벗고 평상복 */
+const COSTUME_OUTFITS = new Set(['raincoat', 'patient', 'parrot', 'apron']);
+const bodyLook = (): Look => {
+  const b = state.look ?? state.arrival!.look, eq = state.equip;
+  const tp = eq?.top ? itemByKey(eq.top)?.clothes : undefined, bt = eq?.legs ? itemByKey(eq.legs)?.clothes : undefined;
+  if (!tp && !bt) return b;
+  const look: Look = { ...b, cols: { ...(b.cols ?? {}) } };
+  if (look.outfit && COSTUME_OUTFITS.has(look.outfit)) look.outfit = 'casual';
+  if (tp) (look.cols as Record<number, string>)[3] = tp.col;
+  if (bt) (look.cols as Record<number, string>)[4] = bt.col;
+  return look;
+};
+// 76차: 예전에 입던 옷 가게 옷(state.worn)은 소지품으로 돌려 상의 · 하의 칸에 낀다
+if (state.worn) {
+  const eq = (state.equip ??= {}), bag = (state.bag ??= {});
+  for (const [part, k] of Object.entries(state.worn)) {
+    if (!k || !itemByKey(k)) continue;
+    bag[k] = (bag[k] ?? 0) + 1;
+    const sl = part === 'top' ? 'top' : 'legs';
+    if (!eq[sl]) eq[sl] = k;
+  }
+  delete state.worn;
+  save(state);
+}
 document.documentElement.lang = lang();
 
 const ui = document.getElementById('ui')!;
@@ -5080,30 +5103,11 @@ function chooseBody(title: string, confirm: string, initial: Look, extra: { outf
 const ARMOR_SLOT: Record<string, Slot> = { helmet: 'head', mask: 'head', greathelm: 'head', hornhelm: 'head', skullhelm: 'head', maskhelm: 'head', // 44차 투구 넷
   jacket: 'body', vest: 'body', trench: 'body', firesuit: 'body', combatcoat: 'body', hauberk: 'body', platecoat: 'body', gloves: 'hands', workpants: 'legs', shinguard: 'shins', boots: 'feet', shield: 'offhand' };
 /** 50차: 몸에 그리지 않는 칸 (등 · 장신구) */
-const HIDDEN_SLOTS = new Set<string>(['back', 'ring', 'neck', 'ear']);
-/** 56차: 옷 입기 — 윗옷(구역 3)이나 바지(구역 4) 색을 바꾼다. 처음 옷(우비 · 환자복 같은 차림)은 벗고 평상복이 된다. 벗은 옷은 소지품으로 */
-const COSTUME_OUTFITS = new Set(['raincoat', 'patient', 'parrot', 'apron']);
-function wearClothes(k: string) {
-  const it = itemByKey(k), c = it?.clothes;
-  if (!c || !(state.bag?.[k] ?? 0)) return;
-  const cur = bodyLook();
-  const look: Look = { ...cur, cols: { ...(cur.cols ?? {}) } };
-  if (look.outfit && COSTUME_OUTFITS.has(look.outfit)) look.outfit = 'casual';
-  (look.cols as Record<number, string>)[c.part === 'top' ? 3 : 4] = c.col;
-  const worn = (state.worn ??= {});
-  const prev = worn[c.part];
-  state.bag![k] -= 1; if (state.bag![k] <= 0) delete state.bag![k];
-  if (prev && itemByKey(prev)) state.bag![prev] = (state.bag![prev] ?? 0) + 1;
-  worn[c.part] = k;
-  state.look = look;
-  save(state);
-  world?.setLook(look);
-  shop?.setLook(look, gear());
-  toast(withItem(t().wornToast, it!.name[lang()]), 'good');
-}
+const HIDDEN_SLOTS = new Set<string>(['back', 'ring', 'ring2', 'neck', 'ear', 'top']); // 76차: 상의는 그림 대신 몸 색으로 (bodyLook)
 function slotOf(k: string): Slot | undefined {
   const it = itemByKey(k);
   if (!it || it.note === 'ammo' || it.note === 'arrows' || it.note === 'rifleammo') return undefined;
+  if (it.clothes) return it.clothes.part === 'top' ? 'top' : 'legs'; // 76차: 옷은 상의 · 하의 칸
   if (it.wear) return it.wear;
   if (it.cat === 'weapon') return 'weapon';
   if (it.cat === 'armor') return ARMOR_SLOT[it.sprite ?? it.key];
@@ -5114,12 +5118,13 @@ function slotOf(k: string): Slot | undefined {
 // 들 수 있는 무게 = 50 + 힘 × 3 + 생명력 × 1.5 + 영격 × 0.5 (힘이 첫째, 생명력 둘째, 영격 셋째). 48차에 기본 30 → 50.
 // 처음 영혼(힘 4 · 생명력 4 · 영격 6)이면 71 — 장비를 다 차고(26~35) 소비품 한 가지 50개(15)까지는 든다.
 // 넘으면 점점 느려지고 회복이 더뎌진다(1.5배까지). 그 너머는 기어가고 체력이 차지 않는다
-const ARMOR_W: Partial<Record<Slot, number>> = { head: 2.5, body: 7, hands: 1, legs: 3, shins: 1.5, feet: 2, offhand: 5, back: 1.5, ring: 0.02, neck: 0.05, ear: 0.02 };
+const ARMOR_W: Partial<Record<Slot, number>> = { head: 2.5, top: 0.6, body: 7, hands: 1, legs: 3, shins: 1.5, feet: 2, offhand: 5, back: 1.5, ring: 0.02, ring2: 0.02, neck: 0.05, ear: 0.02 };
 function itemWeight(it: ItemDef | undefined): number {
   if (!it) return 0;
   if (it.note === 'fuel') return 0;
   if (isAmmo(it)) return Math.round(ammoBundle(it) * ammoUnitW(it) * 100) / 100; // 48차: 한 묶음 무게
   if (/^(diary|tshard|tembra|redseal|manettethread|parrotfeed)$/.test(it.key)) return 0.02; // 48차: 일기장·템브라 조각처럼 가벼운 것은 거의 무게가 없다
+  if (it.clothes) return it.clothes.part === 'top' ? (it.def ? 1.2 : 0.4) : 0.7; // 76차: 옷 (방검 · 사슬 속옷은 조금 더 무겁다)
   if (it.cat === 'goods') return it.heal ? 0.15 : it.use ? 0.2 : 0.3; // 48차: 먹고 바르는 것은 조금 더 가볍게
   const heavy = it.price >= (it.hell ? 20_000 : 100_000) ? 1.4 : it.price >= (it.hell ? 3_000 : 10_000) ? 1.15 : 1;
   if (it.cat === 'weapon') {
@@ -5548,7 +5553,7 @@ function gear() {
   const def = Object.entries(eq).reduce((s, [slot, k]) => (slot === 'weapon' || !k || broken(k) ? s : s + (itemByKey(k)?.def ?? 0)), 0);
   const dr = Object.entries(eq).reduce((s, [, k]) => (!k ? s : s + (itemByKey(k)?.dr ?? 0)), 0);
   // 40차: 천 색이 있는 겉옷은 '그림#색'으로 (같은 그림을 물건마다 다른 색으로 입힌다)
-  const armor = Object.entries(eq).filter(([slot, k]) => slot !== 'weapon' && !HIDDEN_SLOTS.has(slot) && k && itemByKey(k)).map(([, k]) => { const it = itemByKey(k as string), sp = it.sprite ?? (k as string); return it.tint ? `${sp}${it.tint}${it.metal ?? ''}` : sp; });
+  const armor = Object.entries(eq).filter(([slot, k]) => slot !== 'weapon' && !HIDDEN_SLOTS.has(slot) && k && itemByKey(k) && !itemByKey(k).clothes).map(([, k]) => { const it = itemByKey(k as string), sp = it.sprite ?? (k as string); return it.tint ? `${sp}${it.tint}${it.metal ?? ''}` : sp; });
   if (w?.wtint && !wBroken) armor.push(`wtint${w.wtint}`); // 45차: 무기의 쇠 빛 (천국 무기는 흰 금빛) — 방어구 목록에 실어 남의 기기에도 같은 빛으로
   // 24차: 활과 화살이 공격력을 반씩 나눈다 (활 < 근접 < 총)
   const arrowIt = w?.note === 'needsArrows' ? itemByKey(state.arrowKey ?? (inHell() ? 'harrows' : 'arrows')) : null;
@@ -5577,7 +5582,7 @@ type DollSel = Slot | 'ammo';
 let dollSel: DollSel | null = null;
 let gearPick: string | null = null; // 61차 장비창: 고른 여분 장비
 let gearDropMode = false; // 61차 후속: 🗑을 켜면 여분 장비를 눌러 버린다 (끄면 누르면 바로 장착)
-const isGearItem = (it: ItemDef) => it.cat === 'weapon' || it.cat === 'armor' || !!it.wreck; // 35차: 박살난 무기도 장비 칸에 (낄 수는 없다)
+const isGearItem = (it: ItemDef) => it.cat === 'weapon' || it.cat === 'armor' || !!it.wreck || !!it.clothes; // 76차: 옷 가게 옷도 장비 (상의 · 하의) // 35차: 박살난 무기도 장비 칸에 (낄 수는 없다)
 /** 하나를 먹거나 감는다 (가방 · 빠른 칸 공통) */
 /** 38차: 먹고 쓰는 것은 한 번 쓰면 잠깐(1초) 뒤에 다시 — 마구 삼켜 버티지 못하게, 비싼 회복약이 값을 하게 */
 const USE_CD_MS = 1000;
@@ -5674,14 +5679,14 @@ let bagSort = false; // 61차 후속: 소비품 순서 바꾸는 중
  * 좌표는 예시의 몸 기준(가운데 x=0, 머리 꼭대기 y≈-8 · 발 y≈512). 망토 · 목걸이 · 화살 칸은 같은 모양으로 더했다
  */
 /** 사용자 예시 2(equipment-square-slots.svg): 모든 칸은 54×54 정사각형 — 왼쪽 위 모서리 자리 */
-const EQ_RECT: Record<DollSel, [number, number, number, number]> = {
+const EQ_RECT: Partial<Record<DollSel, [number, number, number, number]>> = {
   head: [-27, -10, 27, 44], ear: [38, 7, 92, 61], neck: [-92, 46, -38, 100], back: [40, 90, 94, 144],
   body: [-27, 102, 27, 156], offhand: [65, 165, 119, 219], hands: [-132, 218, -78, 272],
   weapon: [-140, 282, -86, 336], ring: [89, 242, 143, 296], legs: [-27, 228, 27, 282],
   shins: [-15, 382, 39, 436], feet: [-25, 464, 29, 518], ammo: [-140, 342, -86, 396],
 };
 /** 이름표 글자 자리(왼쪽 -1 · 오른쪽 1, 높이)와 이끄는 선 (예시 그대로, 망토 · 목걸이 · 화살은 같은 꼴로 더함) */
-const EQ_LABEL: Record<DollSel, [number, number, string]> = {
+const EQ_LABEL: Partial<Record<DollSel, [number, number, string]>> = {
   head: [-1, 17, 'M-175 12 H-167 L-150 17 H-27'], neck: [-1, 73, 'M-175 68 H-167 L-150 73 H-92'], body: [-1, 125, 'M-175 120 H-167 L-150 129 H-27'],
   hands: [-1, 241, 'M-175 236 H-167 L-150 245 H-132'], weapon: [-1, 321, 'M-175 316 H-167 L-150 309 H-140'], ammo: [-1, 372, 'M-175 367 H-167 L-150 369 H-140'], feet: [-1, 500, 'M-175 495 H-167 L-150 491 H-25'],
   ear: [1, 38, 'M175 33 H167 L150 34 H92'], back: [1, 122, 'M175 117 H167 L150 117 H94'], offhand: [1, 184, 'M175 179 H167 L150 192 H119'],
@@ -5704,7 +5709,7 @@ function figureSvg(sex: 'm' | 'f', compact: boolean, names: Record<string, strin
   };
   const slots = Object.keys(EQ_RECT) as DollSel[];
   const labels = compact ? '' : slots.map((sl) => {
-    const [sd, ly, path] = EQ_LABEL[sl];
+    const [sd, ly, path] = EQ_LABEL[sl]!;
     return `<path d="${path}" fill="none" stroke="#687b6d" stroke-width="0.8"/><text x="${sd * 182}" y="${ly}" font-size="15" fill="#d4d9cc" text-anchor="${sd < 0 ? 'end' : 'start'}">${escHtml(names[sl] ?? '')}</text>`;
   }).join('') + `<path d="M24 45 H30 L38 38" fill="none" stroke="${fc}" stroke-width=".95"/>`;
   const ticks = compact ? '' : [-22, 44, 110, 176, 242, 308, 374, 440].map((y) => `<path d="M-218 ${y} h4 M218 ${y} h-4" stroke="#5b665d" stroke-width="0.8"/>`).join('');
@@ -5716,7 +5721,7 @@ function figureSvg(sex: 'm' | 'f', compact: boolean, names: Record<string, strin
     <g stroke-linejoin="round" stroke-linecap="round">
       <circle cx="0" cy="195" r="92" stroke="#536458" opacity=".22" fill="none"/><circle cx="0" cy="195" r="99" stroke="#536458" opacity=".22" fill="none"/><circle cx="0" cy="195" r="188" stroke="#536458" opacity=".22" fill="none"/>
       <path d="M0 -27 V522 M-177 195 H177" fill="none" stroke="#34443f" stroke-width="0.8"/>${ticks}
-      ${side(1)}${side(-1)}${hair}${head}${labels}${slots.map((sl) => frame(EQ_RECT[sl])).join('')}
+      ${side(1)}${side(-1)}${hair}${head}${labels}${slots.map((sl) => frame(EQ_RECT[sl]!)).join('')}
     </g></svg>`;
 }
 /** 61차 장비창: 빈 칸에 흐리게 보이는 부위 그림 */
@@ -5733,36 +5738,51 @@ function slotGlyph(sl: DollSel): string {
     back: '<path d="M10 4h12l5 24-11-4-11 4z" />',
     ammo: '<path d="M6 26 24 8M9 29 27 11M3 23 21 5" /><path d="M21 5h5v5M24 8h5v5" />',
     ring: '<circle cx="16" cy="19" r="8" /><path d="M13 6l3-3 3 3-3 3z" />',
+    ring2: '<circle cx="16" cy="19" r="8" /><path d="M13 6l3-3 3 3-3 3z" />',
+    top: '<path d="M10 5l-6 4 3 6 3-1v13h12V14l3 1 3-6-6-4c-1 2-3 3-6 3s-5-1-6-3z" />',
     neck: '<path d="M6 5c0 10 4 16 10 16S26 15 26 5" /><circle cx="16" cy="25" r="3.5" />',
     ear: '<path d="M16 4v6" /><circle cx="16" cy="16" r="5" /><path d="M16 21v7" />',
   };
   return `<svg class="glyph" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${P[sl] ?? ''}</g></svg>`;
 }
 /** 75차: 소지품을 네모 칸으로 (리니지 M 참고) — 한 번 누르면 고르고 정보는 창 아래에, 두 번 누르면 소비품은 쓰고 장비는 낀다(낀 칸이면 뺀다).
- *  고른 뒤 🗑을 누르면 버리기 (하나 · 모두 · 그만). 장비 탭은 위에 '착용 중' 칸, 아래에 여분 장비. 마네킹은 없앴다 */
+ *  고른 뒤 🗑을 누르면 버리기 (하나 · 모두 · 그만). 장비 탭은 위에 '착용 중' 칸, 아래에 여분 장비. 마네킹은 없앴다
+ *  76차: 고른 칸을 다시 누르면 고르기 해제 · 착용 중은 낀 것만(빈 부위는 숨김) 여분 칸과 같은 크기 · 꾹 눌러 끌면 자리 바꾸기(착용 중 칸끼리도),
+ *  여분 → 착용 중으로 끌면 끼우고 착용 중 → 여분으로 끌면 뺀다 */
 let bagSel: string | null = null;
 let bagAsk = false;
 let bagTap = { id: '', t: 0 };
-const WORN_ORDER: DollSel[] = ['weapon', 'offhand', 'ammo', 'head', 'body', 'back', 'hands', 'legs', 'shins', 'feet', 'neck', 'ear', 'ring'];
+let bagEatClick = 0; // 끌어 옮긴 직후의 click 은 '누름'으로 치지 않는다
+const WORN_ORDER: DollSel[] = ['weapon', 'offhand', 'ammo', 'head', 'top', 'body', 'back', 'hands', 'legs', 'shins', 'feet', 'neck', 'ear', 'ring', 'ring2'];
 type BagCell = { id: string; k: string; it: ItemDef; n: number; ammo?: boolean; slot?: DollSel };
+/** 76차: 몸에 걸친 것이 바뀌면 — 옷(상의 · 하의)은 몸 색까지 */
+function wearRefresh() { world?.setGear(gear()); world?.setLook(bodyLook()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); net.nudge(); }
+/** 76차: 장비 하나를 끼운다 (반지는 빈 반지 칸부터 · 둘 다 차 있으면 첫째 칸을 바꾼다) — 끼운 칸, 못 끼우면 null */
+function equipItem(k: string): Slot | null {
+  const L = t(), sl0 = slotOf(k);
+  if (!sl0) return null;
+  const eq = (state.equip ??= {});
+  const sl: Slot = sl0 === 'ring' ? (!eq.ring ? 'ring' : !eq.ring2 ? 'ring2' : 'ring') : sl0;
+  if (sl === 'offhand' && noShieldWith(eq.weapon)) { toast(L.shieldNo); return null; }
+  if (sl === 'weapon' && eq.offhand && noShieldWith(k)) { delete eq.offhand; toast(L.shieldOff); }
+  eq[sl] = k;
+  wearRefresh();
+  return sl;
+}
 /** 소비 탭의 물건 하나를 쓴다 (예전 목록 줄을 누를 때와 같다) */
 function useFromBag(k: string, el: HTMLElement) {
   const L = t(), it = itemByKey(k), slot = slotOf(k);
-  const on = !!slot && state.equip?.[slot] === k;
+  const on = !!slot && Object.values(state.equip ?? {}).includes(k);
   const redraw = () => { renderBag(); renderHud(); renderQuick(); };
   if (it.use === 'diary') { el.remove(); void readDiary(k); return; }
   if (it.use === 'marionette') { useMarionette(k); redraw(); return; }
   if (it.use === 'tame') { el.remove(); void useTameScroll(); return; }
-  if (it.use === 'wear') { wearClothes(k); redraw(); return; }
   if (!on && !worldOk(it)) { toast(L.otherWorldItem); return; }
   if (k === 'tembra' || k === 'tshard') { el.remove(); openSmith(L.tembraUseTitle, L.tembraUseLine, 'enh', true); return; }
   if (it.heal) { if (useItem(k) === 'wait') { toast(L.useWait); return; } }
   else if (slot) {
-    state.equip = state.equip ?? {};
-    if (!on && slot === 'offhand' && noShieldWith(state.equip.weapon)) { toast(L.shieldNo); return; }
-    if (!on && slot === 'weapon' && state.equip.offhand && noShieldWith(k)) { delete state.equip.offhand; toast(L.shieldOff); }
-    if (on) delete state.equip[slot]; else state.equip[slot] = k;
-    world?.setGear(gear()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); net.nudge();
+    if (on) { for (const sl of Object.keys(state.equip ?? {}) as Slot[]) if (state.equip![sl] === k) delete state.equip![sl]; wearRefresh(); }
+    else if (!equipItem(k)) return;
   } else return;
   save(state);
   redraw();
@@ -5774,12 +5794,13 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
   const cells = new Map<string, BagCell>();
   const am = pouch();
   const loadable = am.some((x) => x.it.note === 'arrows' || x.it.note === 'ammo' || x.it.note === 'rifleammo');
-  // ── 위 줄: 무게 · (소비) 순서 바꾸기 · 🗑 ──
+  /** 정해 둔 순서대로 (없는 것은 원래 순서로 뒤에) */
+  const byOrder = <T,>(xs: T[], id: (x: T) => string, ord: string[] | undefined) => { const o = ord ?? []; const at = (x: T, k: number) => { const i = o.indexOf(id(x)); return i < 0 ? 1e6 + k : i; }; return xs.map((x, k) => [x, at(x, k)] as const).sort((a, b) => a[1] - b[1]).map((p) => p[0]); };
+  // ── 위 줄: 무게 · 🗑 ──
   const bar = document.createElement('div'); bar.className = 'bg-bar';
   { const e = loadEffect(); const wt = document.createElement('span'); wt.className = 'bg-wt' + (e.crawl ? ' crawl' : e.r > 1 ? ' over' : ''); wt.textContent = L.bagWeight.replace('{n}', String(loadNow())).replace('{m}', String(loadCap())) + (e.crawl ? ` · ${L.loadCrawlShort}` : e.r > 1 ? ` · ${L.loadHeavyShort}` : ''); bar.appendChild(wt); }
-  const keys = Object.keys(bag).filter((k) => bag[k] > 0 && itemByKey(k) && isGearItem(itemByKey(k)) === gearTab && (!gearTab || bag[k] - worn(k) > 0));
-  if (!gearTab) { const ord = state.useOrder ?? [], at = (k: string) => { const i = ord.indexOf(k); return i < 0 ? 1e6 + keys.indexOf(k) : i; }; keys.sort((a, b) => at(a) - at(b)); }
-  if (!gearTab && keys.length > 1) { const sb = document.createElement('button'); sb.className = 'bg-sort'; sb.textContent = L.bagSort; sb.onclick = () => { bagSort = true; bagSel = null; bagAsk = false; renderBag(); }; bar.appendChild(sb); }
+  let keys = Object.keys(bag).filter((k) => bag[k] > 0 && itemByKey(k) && isGearItem(itemByKey(k)) === gearTab && (!gearTab || bag[k] - worn(k) > 0));
+  if (!gearTab) keys = byOrder(keys, (k) => k, state.useOrder);
   const trash = document.createElement('button'); trash.className = 'bg-trash' + (bagAsk ? ' on' : ''); trash.title = L.dropItem; trash.textContent = '🗑';
   bar.appendChild(trash);
   const body = document.createElement('div'); body.className = 'bg-body';
@@ -5788,14 +5809,14 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
   const sec = (title: string) => { const h = document.createElement('div'); h.className = 'bg-sec'; h.textContent = title; body.appendChild(h); };
   const actLabel = (c: BagCell): string => {
     if (c.slot) return c.slot === 'ammo' ? (loadable ? (state.unloaded ? L.reload : L.unload) : '') : L.unequip;
-    if (gearTab) return c.it.use === 'wear' ? L.wearIt : L.equip;
-    const it = c.it, slot = slotOf(c.k), on = !!slot && state.equip?.[slot] === c.k;
-    return c.k === 'tembra' || c.k === 'tshard' ? L.use : it.use === 'marionette' ? L.pullString : it.use === 'tame' ? L.tameUse : it.use === 'wear' ? L.wearIt : it.use ? L.readBook : it.heal ? (it.key === 'bandage' || it.key === 'hbandage' ? L.use : L.eat) : slot ? (on ? L.unequip : L.equip) : '';
+    if (gearTab) return c.it.clothes ? L.wearIt : L.equip;
+    const it = c.it, slot = slotOf(c.k), on = !!slot && Object.values(state.equip ?? {}).includes(c.k);
+    return c.k === 'tembra' || c.k === 'tshard' ? L.use : it.use === 'marionette' ? L.pullString : it.use === 'tame' ? L.tameUse : it.use ? L.readBook : it.heal ? (it.key === 'bandage' || it.key === 'hbandage' ? L.use : L.eat) : slot ? (on ? L.unequip : L.equip) : '';
   };
   /** 두 번 눌렀을 때 */
   const act = (c: BagCell) => {
-    if (c.slot === 'ammo') { if (!loadable) return; state.unloaded = !state.unloaded; world?.setGear(gear()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); save(state); redraw(); toast(state.unloaded ? L.unloadedToast : L.reloadedToast); return; }
-    if (c.slot) { delete state.equip![c.slot]; bagSel = null; world?.setGear(gear()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); net.nudge(); save(state); redraw(); return; }
+    if (c.slot === 'ammo') { if (!loadable) return; state.unloaded = !state.unloaded; wearRefresh(); save(state); redraw(); toast(state.unloaded ? L.unloadedToast : L.reloadedToast); return; }
+    if (c.slot) { delete state.equip![c.slot]; bagSel = null; wearRefresh(); save(state); redraw(); return; }
     if (!gearTab) { useFromBag(c.k, el); return; }
     const it = c.it;
     if (!worldOk(it)) { toast(L.otherWorldItem); return; }
@@ -5804,28 +5825,81 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
       const fits = it.note === 'arrows' ? w?.note === 'needsArrows' : it.note === 'rifleammo' ? w?.note === 'needsRifle' : w?.note === 'needsAmmo';
       if (!fits) { toast(it.note === 'arrows' ? L.ammoNeedBow : L.ammoNeedGun); return; }
       if (it.note === 'arrows' && state.arrowKey !== c.k) addArrows(c.k, 0);
-      state.unloaded = false; bagSel = 'w:ammo'; world?.setGear(gear()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); save(state); redraw(); return;
+      state.unloaded = false; bagSel = 'w:ammo'; wearRefresh(); save(state); redraw(); return;
     }
-    if (it.use === 'wear') { wearClothes(c.k); redraw(); return; }
-    const sl = slotOf(c.k);
+    const sl = equipItem(c.k);
     if (!sl) return;
-    state.equip = state.equip ?? {};
-    if (sl === 'offhand' && noShieldWith(state.equip.weapon)) { toast(L.shieldNo); return; }
-    if (sl === 'weapon' && state.equip.offhand && noShieldWith(c.k)) { delete state.equip.offhand; toast(L.shieldOff); }
-    state.equip[sl] = c.k; bagSel = 'w:' + sl;
-    world?.setGear(gear()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); net.nudge();
+    bagSel = 'w:' + sl;
     save(state); redraw();
   };
+  const mark = () => { for (const x of el.querySelectorAll('.bg-tile.sel')) x.classList.remove('sel'); if (bagSel) el.querySelector(`.bg-tile[data-id="${CSS.escape(bagSel)}"]`)?.classList.add('sel'); };
   const select = (c: BagCell) => {
     const now = performance.now();
-    if (bagTap.id === c.id && now - bagTap.t < 420) { bagTap = { id: '', t: 0 }; bagAsk = false; act(c); return; }
+    if (bagTap.id === c.id && now - bagTap.t < 420) { bagTap = { id: '', t: 0 }; bagAsk = false; bagSel = c.id; act(c); return; }
     bagTap = { id: c.id, t: now };
-    if (bagSel === c.id) return;
-    bagSel = c.id; bagAsk = false; trash.classList.remove('on');
-    for (const x of el.querySelectorAll('.bg-tile.sel')) x.classList.remove('sel');
-    el.querySelector(`.bg-tile[data-id="${CSS.escape(c.id)}"]`)?.classList.add('sel');
-    paint();
+    bagAsk = false; trash.classList.remove('on');
+    bagSel = bagSel === c.id ? null : c.id; // 76차: 고른 칸을 다시 누르면 해제
+    mark(); paint();
   };
+  // ── 76차: 꾹 눌러 끌어 자리 바꾸기 ──
+  type Drag = { c: BagCell; src: HTMLElement; x0: number; y0: number; pid: number; on: boolean; timer: number; ghost: HTMLElement | null; over: HTMLElement | null; dx: number; dy: number };
+  let drag: Drag | null = null;
+  const gridOf = (e: Element | null) => (e?.closest('.bg-grid') as HTMLElement | null);
+  const lift = () => {
+    if (!drag) return;
+    const d = drag; d.on = true;
+    const r = d.src.getBoundingClientRect();
+    const gh = document.createElement('div'); gh.className = 'bg-ghost ' + worldTone(d.c.it);
+    const cv = d.src.querySelector('canvas'); if (cv) { const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height; c2.getContext('2d')!.drawImage(cv, 0, 0); c2.className = 'icon'; gh.appendChild(c2); }
+    gh.style.width = `${r.width}px`; gh.style.height = `${r.height}px`;
+    d.dx = d.x0 - r.left; d.dy = d.y0 - r.top;
+    gh.style.transform = `translate(${r.left}px, ${r.top}px) scale(1.12)`;
+    document.body.appendChild(gh); d.ghost = gh;
+    d.src.classList.add('lifted'); el.classList.add('dragging');
+    try { navigator.vibrate?.(12); } catch { /* 진동 없음 */ }
+  };
+  const endDrag = () => {
+    if (!drag) return;
+    clearTimeout(drag.timer); drag.ghost?.remove(); drag.src.classList.remove('lifted'); drag.over?.classList.remove('drop-at'); el.classList.remove('dragging');
+    drag = null;
+    window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onCancel);
+  };
+  const onMove = (e: PointerEvent) => {
+    const d = drag; if (!d || e.pointerId !== d.pid) return;
+    if (!d.on) { if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 7) { if (e.pointerType === 'mouse') lift(); else { endDrag(); return; } } else return; } // 손가락은 꾹 누르기 전에 움직이면 스크롤
+    e.preventDefault();
+    d.ghost && (d.ghost.style.transform = `translate(${e.clientX - d.dx}px, ${e.clientY - d.dy}px) scale(1.12)`);
+    const hit = (document.elementFromPoint(e.clientX, e.clientY) as Element | null)?.closest('.bg-tile, .bg-grid') as HTMLElement | null;
+    const tgt = hit && el.contains(hit) && hit !== d.src ? hit : null;
+    if (tgt !== d.over) { d.over?.classList.remove('drop-at'); d.over = tgt; tgt?.classList.add('drop-at'); }
+    // 끄는 동안 창 위 · 아래 가장자리에 닿으면 저절로 스크롤
+    const br = body.getBoundingClientRect();
+    if (e.clientY < br.top + 24) body.scrollTop -= 8; else if (e.clientY > br.bottom - 24) body.scrollTop += 8;
+  };
+  const onUp = (e: PointerEvent) => {
+    const d = drag; if (!d || e.pointerId !== d.pid) return;
+    if (!d.on) { endDrag(); return; }
+    bagEatClick = performance.now() + 400;
+    const over = d.over, c = d.c, from = gridOf(d.src), to = over ? (over.classList.contains('bg-grid') ? over : gridOf(over)) : null;
+    endDrag();
+    if (!over || !from || !to) return;
+    if (from !== to) { // 여분 ↔ 착용 중: 끼우기 · 빼기
+      if (to.classList.contains('worn') ? !c.slot && !c.ammo : !!c.slot && c.slot !== 'ammo') { bagTap = { id: '', t: 0 }; act(c); }
+      return;
+    }
+    const ids = [...from.querySelectorAll<HTMLElement>('.bg-tile[data-id]')].map((x) => x.dataset.id!);
+    const si = ids.indexOf(c.id); if (si < 0) return;
+    ids.splice(si, 1);
+    const ti = over.dataset.id ? ids.indexOf(over.dataset.id) : -1;
+    if (ti < 0) ids.push(c.id); else ids.splice(si <= ti ? ti + 1 : ti, 0, c.id);
+    if (from.classList.contains('worn')) state.wornOrder = ids.map((x) => x.slice(2));
+    else if (gearTab) state.gearOrder = ids;
+    else state.useOrder = ids.map((x) => x.slice(2));
+    save(state); redraw(); renderQuick();
+  };
+  const onCancel = (e: PointerEvent) => { if (drag && e.pointerId === drag.pid) endDrag(); };
+  // 손가락으로 끄는 중에는 창이 같이 스크롤되지 않게
+  el.addEventListener('touchmove', (e) => { if (drag?.on && e.cancelable) e.preventDefault(); }, { passive: false });
   const tile = (c: BagCell) => {
     cells.set(c.id, c);
     const b = document.createElement('button');
@@ -5836,26 +5910,35 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
     if ((c.it.enh ?? 0) > 0) { const e = document.createElement('i'); e.className = 'enh'; e.textContent = `+${c.it.enh}`; b.appendChild(e); }
     if (c.n > 1) { const n = document.createElement('i'); n.className = 'cnt'; n.textContent = c.n > 9999 ? `${Math.floor(c.n / 1000)}k` : String(c.n); b.appendChild(n); }
     if (!gearTab && state.quick === c.k) { const q = document.createElement('i'); q.className = 'qk'; q.textContent = '★'; b.appendChild(q); }
-    if (c.slot && c.slot !== 'ammo') { const dm = duraMax(c.it), dn = duraOf(c.it.key); const bar2 = document.createElement('i'); bar2.className = 'dura' + (dn <= 0 ? ' broken' : dn <= dm * 0.2 ? ' low' : ''); bar2.style.setProperty('--d', `${Math.max(0, Math.round((dn / Math.max(1, dm)) * 100))}%`); b.appendChild(bar2); }
-    b.onclick = () => select(c);
+    if (c.slot && c.slot !== 'ammo' && !(c.it.clothes && !c.it.def)) { const dm = duraMax(c.it), dn = duraOf(c.it.key); const bar2 = document.createElement('i'); bar2.className = 'dura' + (dn <= 0 ? ' broken' : dn <= dm * 0.2 ? ' low' : ''); bar2.style.setProperty('--d', `${Math.max(0, Math.round((dn / Math.max(1, dm)) * 100))}%`); b.appendChild(bar2); }
+    b.onclick = () => { if (performance.now() < bagEatClick) return; select(c); };
+    b.oncontextmenu = (e) => e.preventDefault();
+    b.addEventListener('pointerdown', (e) => {
+      if (e.button > 0 || drag) return;
+      drag = { c, src: b, x0: e.clientX, y0: e.clientY, pid: e.pointerId, on: false, timer: 0, ghost: null, over: null, dx: 0, dy: 0 };
+      if (e.pointerType !== 'mouse') drag.timer = window.setTimeout(lift, 380);
+      window.addEventListener('pointermove', onMove, { passive: false }); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onCancel);
+    });
     return b;
   };
   const blanks = (g: HTMLElement, n: number, cols: number, min: number) => { for (let k = n; k < Math.max(min, Math.ceil(n / cols) * cols); k++) { const e = document.createElement('i'); e.className = 'bg-tile blank'; g.appendChild(e); } };
-  // ── 장비 탭 위: 착용 중 ──
+  // ── 장비 탭 위: 착용 중 (낀 것만) ──
   if (gearTab) {
     sec(L.bagWornTitle);
     const g = document.createElement('div'); g.className = 'bg-grid worn';
+    const on: BagCell[] = [];
     for (const sl of WORN_ORDER) {
       const it = sl === 'ammo' ? am[0]?.it ?? null : equip[sl] ? itemByKey(equip[sl]!) : null;
-      if (!it) { const e = document.createElement('i'); e.className = 'bg-tile empty'; e.innerHTML = slotGlyph(sl) + '<small></small>'; e.querySelector('small')!.textContent = sl === 'ammo' ? L.ammoSlot : L.slotNames[sl]; g.appendChild(e); continue; }
-      g.appendChild(tile({ id: 'w:' + sl, k: it.key, it, n: sl === 'ammo' ? (am[0].text ? 0 : am[0].n) : 1, slot: sl }));
+      if (it) on.push({ id: 'w:' + sl, k: it.key, it, n: sl === 'ammo' ? (am[0].text ? 0 : am[0].n) : 1, slot: sl });
     }
+    for (const c of byOrder(on, (x) => x.slot!, state.wornOrder)) g.appendChild(tile(c));
+    if (!on.length) { const p = document.createElement('p'); p.className = 'bg-none'; p.textContent = L.bagWornNone; g.appendChild(p); }
     body.appendChild(g);
     sec(L.invTitle);
   }
   // ── 가진 것 ──
-  const list: BagCell[] = keys.map((k) => ({ id: 'i:' + k, k, it: itemByKey(k), n: bag[k] - (gearTab ? worn(k) : 0) }));
-  if (gearTab) for (const it of ammoKinds().filter((x) => !ammoLoaded(x))) list.push({ id: 'a:' + it.key, k: it.key, it, n: ammoHave(it), ammo: true });
+  let list: BagCell[] = keys.map((k) => ({ id: 'i:' + k, k, it: itemByKey(k), n: bag[k] - (gearTab ? worn(k) : 0) }));
+  if (gearTab) { for (const it of ammoKinds().filter((x) => !ammoLoaded(x))) list.push({ id: 'a:' + it.key, k: it.key, it, n: ammoHave(it), ammo: true }); list = byOrder(list, (x) => x.id, state.gearOrder); }
   const g2 = document.createElement('div'); g2.className = 'bg-grid';
   for (const c of list) g2.appendChild(tile(c));
   blanks(g2, list.length, 6, gearTab ? 12 : 18);
@@ -5866,7 +5949,9 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
     if (c.ammo || c.slot === 'ammo') { const n0 = Math.min(ammoHave(c.it), ammoBundle(c.it)); ammoTake(c.it, n0); ammoGear(); }
     else {
       bag[c.k] = Math.max(0, bag[c.k] - n);
-      for (const sl of Object.keys(state.equip ?? {}) as Slot[]) if (state.equip![sl] === c.k && worn(c.k) > bag[c.k]) { delete state.equip![sl]; world?.setGear(gear()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); net.nudge(); } // 75차: 가게 안에서 버려도 손에서 사라지게
+      let off = false;
+      for (const sl of Object.keys(state.equip ?? {}) as Slot[]) if (state.equip![sl] === c.k && worn(c.k) > bag[c.k]) { delete state.equip![sl]; off = true; }
+      if (off) wearRefresh(); // 75차: 가게 안에서 버려도 손에서 사라지게
       if (bag[c.k] <= 0 && state.quick === c.k) state.quick = undefined;
       if (world && scene === 'world') world.dropDiscard(c.k, n); // 44차: 버린 물건은 발치에 떨어진다
     }
@@ -5890,7 +5975,7 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
     }
     const nm = document.createElement('b'); nm.textContent = c.it.name[lang()] + ((c.it.enh ?? 0) > 0 ? ` +${c.it.enh}` : '') + (c.n > 1 ? ` ×${c.n}` : '') + (c.slot ? ` · ${L.equipped}` : ''); foot.appendChild(nm);
     const ds = document.createElement('span');
-    ds.textContent = (!worldOk(c.it) ? L.otherWorldTag + ' · ' : '') + (isGearLike(c.it) || c.ammo || c.slot === 'ammo' ? gearDesc(c.it, c.ammo || c.slot === 'ammo' ? ammoHave(c.it) * ammoUnitW(c.it) : itemWeight(c.it)) : [effectText(c.it, lang()), weightText(c.it)].filter(Boolean).join(' · '));
+    ds.textContent = (!worldOk(c.it) ? L.otherWorldTag + ' · ' : '') + (isGearLike(c.it) || c.it.clothes || c.ammo || c.slot === 'ammo' ? gearDesc(c.it, c.ammo || c.slot === 'ammo' ? ammoHave(c.it) * ammoUnitW(c.it) : itemWeight(c.it)) : [effectText(c.it, lang()), weightText(c.it)].filter(Boolean).join(' · '));
     foot.appendChild(ds);
     const row = document.createElement('div'); row.className = 'acts';
     const al = actLabel(c);
@@ -6052,14 +6137,13 @@ function renderBag() {
     const on = bagTab !== 'gear' && !!slot && state.equip?.[slot] === k; // 장비 탭의 목록은 끼지 않은 여분뿐
     const quick = state.quick === k;
     const tem = k === 'tembra' || k === 'tshard'; // 45차: 템브라 · 파편은 가방에서 바로 '쓰기' (강화 창이 열린다)
-    const label = tem ? L.use : it.use === 'marionette' ? L.pullString : it.use === 'tame' ? L.tameUse : it.use === 'wear' ? L.wearIt : it.use ? L.readBook : it.heal ? (it.key === 'bandage' || it.key === 'hbandage' ? L.use : L.eat) : slot ? (on ? L.unequip : L.equip) : '';
+    const label = tem ? L.use : it.use === 'marionette' ? L.pullString : it.use === 'tame' ? L.tameUse : it.use ? L.readBook : it.heal ? (it.key === 'bandage' || it.key === 'hbandage' ? L.use : L.eat) : slot ? (on ? L.unequip : L.equip) : '';
     const foreign = !worldOk(it);
     const row = itemRow(it, `${foreign ? L.otherWorldTag + ' · ' : ''}${slot ? L.slotNames[slot] + ' · ' : it.wreck ? L.wreckTag + ' · ' : ''}×${bag[k] - (bagTab === 'gear' ? worn(k) : 0)}${on ? ' · ' + L.equipped : ''}`, () => {
       if (bagDrop) { bagDrop = null; renderBag(); return; }
       if (it.use === 'diary') { el.remove(); void readDiary(k); return; }
       if (it.use === 'marionette') { useMarionette(k); redraw(); return; } // 43차
       if (it.use === 'tame') { el.remove(); void useTameScroll(); return; } // 60차 길들이기 주문서
-      if (it.use === 'wear') { wearClothes(k); redraw(); return; } // 56차 옷 입기
       if (!on && !worldOk(it)) { toast(L.otherWorldItem); return; } // 38차
       if (tem) { el.remove(); openSmith(L.tembraUseTitle, L.tembraUseLine, 'enh', true); return; } // 45차: 산 템브라를 쓸 곳을 못 찾던 것
       if (it.heal) { if (useItem(k) === 'wait') { toast(L.useWait); return; } }
@@ -7803,7 +7887,7 @@ function showHellDeath(suicide: boolean | 'oremet' = false) {
     const bagGear = Object.keys(state.bag ?? {}).filter((k) => (state.bag![k] ?? 0) > 0 && isGearItem(itemByKey(k)) && !itemByKey(k).wreck);
     if (worn.length) { const [slot, k] = worn[Math.floor(Math.random() * worn.length)]; lost = k; delete state.equip![slot]; }
     else if (bagGear.length) lost = bagGear[Math.floor(Math.random() * bagGear.length)];
-    if (lost) { state.bag![lost] = Math.max(0, (state.bag![lost] ?? 1) - 1); world?.setGear(gear()); net.nudge(); }
+    if (lost) { state.bag![lost] = Math.max(0, (state.bag![lost] ?? 1) - 1); wearRefresh(); } // 76차: 옷을 잃으면 몸 색도
   }
   // 45차: 지옥에서 쓰러져도 몸과 가방의 물건은 그대로 — 떨군 것만 바닥에 남고, 아무도 줍지 않으면 유황새 우리로 (되찾을 땐 원가의 절반)
   if (world && !world.zone.interior) world.dropOnDeath(dropped, lost);
@@ -9913,14 +9997,13 @@ function phonePanel(): HTMLElement {
       for (const who of phoneContacts()) {
         const nm = phoneName(who);
         const row = document.createElement('button'); row.className = 'sp-contact';
-        const here = who === 'ujusae' || who === 'yunae' || (who === 'goatking' ? r === 'hell' : r === 'heaven');
-        row.innerHTML = '<i class="sp-av"></i><span class="sp-cn"><b></b><small></small></span><i class="sp-dial"></i>';
+        // 76차: 받을지 말지는 거는 사람이 모른다 — '어디서나 · 천국에서만' 같은 줄은 없앴다
+        row.innerHTML = '<i class="sp-av"></i><span class="sp-cn"><b></b></span><i class="sp-dial"></i>';
         const av = row.querySelector('.sp-av') as HTMLElement; av.textContent = initial(nm); av.style.background = AV[who === 'ujusae' && inHell() ? 'yuhwang' : who] ?? '#6a6a7a';
         // 75차: 연락처 사진 — 그 인물의 초상에서 얼굴만 (그림이 없으면 첫 글자 그대로)
         { const slot = PHONE_FACE[who === 'ujusae' && inHell() ? 'yuhwang' : who];
           if (slot) void portraitUrl(slot[0]).then((u) => { if (!u) return; av.textContent = ''; av.classList.add('photo'); av.style.background = `#2a2a30 url("${u}") ${slot[2]}% ${slot[3]}% / ${slot[1]}% auto no-repeat`; }); }
         row.querySelector('b')!.textContent = nm;
-        row.querySelector('small')!.textContent = who === 'ujusae' ? L.phoneAnywhere : who === 'yunae' ? '' : here ? L.phoneHere : who === 'goatking' ? L.phoneOnlyHell : L.phoneOnlyHeaven;
         (row.querySelector('.sp-dial') as HTMLElement).innerHTML = ICO_CALL;
         row.onclick = () => void phoneCallOut(who);
         screen.appendChild(row);

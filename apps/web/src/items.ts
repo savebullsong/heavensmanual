@@ -61,17 +61,19 @@ export interface ItemDef {
 
 export const ITEMS: ItemDef[] = [
   // 56차 현실 옷 가게: 티셔츠 · 셔츠 · 바지 (입으면 몸에 보인다 · 방어력 없음)
-  { key: 'tee_white', cat: 'goods', price: 199, use: 'wear', clothes: { part: 'top', col: '#eeeae2' }, store: 'clothes', name: { ko: '흰 면 티셔츠', th: 'เสื้อยืดคอตตอนสีขาว', en: 'White cotton T-shirt' } },
-  { key: 'tee_black', cat: 'goods', price: 199, use: 'wear', clothes: { part: 'top', col: '#1e1e22' }, store: 'clothes', name: { ko: '검은 면 티셔츠', th: 'เสื้อยืดคอตตอนสีดำ', en: 'Black cotton T-shirt' } },
-  { key: 'tee_red', cat: 'goods', price: 249, use: 'wear', clothes: { part: 'top', col: '#b82a2a' }, store: 'clothes', name: { ko: '빨간 티셔츠', th: 'เสื้อยืดสีแดง', en: 'Red T-shirt' } },
-  { key: 'tee_navy', cat: 'goods', price: 249, use: 'wear', clothes: { part: 'top', col: '#26345a' }, store: 'clothes', name: { ko: '남색 티셔츠', th: 'เสื้อยืดสีกรมท่า', en: 'Navy T-shirt' } },
-  { key: 'tee_mustard', cat: 'goods', price: 290, use: 'wear', clothes: { part: 'top', col: '#c89a2a' }, store: 'clothes', name: { ko: '겨자색 티셔츠', th: 'เสื้อยืดสีมัสตาร์ด', en: 'Mustard T-shirt' } },
-  { key: 'tee_mint', cat: 'goods', price: 290, use: 'wear', clothes: { part: 'top', col: '#8ad0b8' }, store: 'clothes', name: { ko: '민트 티셔츠', th: 'เสื้อยืดสีมิ้นต์', en: 'Mint T-shirt' } },
-  { key: 'aloha', cat: 'goods', price: 590, use: 'wear', clothes: { part: 'top', col: '#2a8a7a' }, store: 'clothes', name: { ko: '꽃무늬 셔츠', th: 'เสื้อเชิ้ตลายดอก', en: 'Floral shirt' } },
-  { key: 'jeans', cat: 'goods', price: 890, use: 'wear', clothes: { part: 'bottom', col: '#36507a' }, store: 'clothes', name: { ko: '청바지', th: 'กางเกงยีนส์', en: 'Jeans' } },
-  { key: 'slacks', cat: 'goods', price: 990, use: 'wear', clothes: { part: 'bottom', col: '#1c1c20' }, store: 'clothes', name: { ko: '검은 슬랙스', th: 'กางเกงสแล็กสีดำ', en: 'Black slacks' } },
-  { key: 'chinos', cat: 'goods', price: 790, use: 'wear', clothes: { part: 'bottom', col: '#b8a07a' }, store: 'clothes', name: { ko: '베이지 면바지', th: 'กางเกงชิโน่สีเบจ', en: 'Beige chinos' } },
-  { key: 'cargo', cat: 'goods', price: 690, use: 'wear', clothes: { part: 'bottom', col: '#5a5a3a' }, store: 'clothes', name: { ko: '카키 카고 바지', th: 'กางเกงคาร์โก้สีกากี', en: 'Khaki cargo pants' } },
+  { key: 'tee_white', cat: 'goods', price: 199, clothes: { part: 'top', col: '#eeeae2' }, icon: 'tee', tint: '#eeeae2', store: 'clothes', name: { ko: '흰 면 티셔츠', th: 'เสื้อยืดคอตตอนสีขาว', en: 'White cotton T-shirt' } },
+  { key: 'tee_black', cat: 'goods', price: 199, clothes: { part: 'top', col: '#1e1e22' }, icon: 'tee', tint: '#1e1e22', store: 'clothes', name: { ko: '검은 면 티셔츠', th: 'เสื้อยืดคอตตอนสีดำ', en: 'Black cotton T-shirt' } },
+  { key: 'tee_red', cat: 'goods', price: 249, clothes: { part: 'top', col: '#b82a2a' }, icon: 'tee', tint: '#b82a2a', store: 'clothes', name: { ko: '빨간 티셔츠', th: 'เสื้อยืดสีแดง', en: 'Red T-shirt' } },
+  { key: 'tee_navy', cat: 'goods', price: 249, clothes: { part: 'top', col: '#26345a' }, icon: 'tee', tint: '#26345a', store: 'clothes', name: { ko: '남색 티셔츠', th: 'เสื้อยืดสีกรมท่า', en: 'Navy T-shirt' } },
+  { key: 'tee_mustard', cat: 'goods', price: 290, clothes: { part: 'top', col: '#c89a2a' }, icon: 'tee', tint: '#c89a2a', store: 'clothes', name: { ko: '겨자색 티셔츠', th: 'เสื้อยืดสีมัสตาร์ด', en: 'Mustard T-shirt' } },
+  { key: 'tee_mint', cat: 'goods', price: 290, clothes: { part: 'top', col: '#8ad0b8' }, icon: 'tee', tint: '#8ad0b8', store: 'clothes', name: { ko: '민트 티셔츠', th: 'เสื้อยืดสีมิ้นต์', en: 'Mint T-shirt' } },
+  { key: 'aloha', cat: 'goods', price: 590, clothes: { part: 'top', col: '#2a8a7a' }, icon: 'shirt', tint: '#2a8a7a', store: 'clothes', name: { ko: '꽃무늬 셔츠', th: 'เสื้อเชิ้ตลายดอก', en: 'Floral shirt' } },
+  // 76차 상의 칸: 옷 가게 옷은 모두 상의 · 하의 칸에 낀다. 방어력이 조금 있는 상의 (리니지의 티셔츠 칸처럼 갑옷 밑에 입는다)
+  { key: 'stabshirt', cat: 'armor', price: 6900, def: 2, store: 'dept', clothes: { part: 'top', col: '#2e3036' }, icon: 'tee', tint: '#2e3036', name: { ko: '방검 이너 셔츠', th: 'เสื้อชั้นในกันแทง', en: 'Stab-proof undershirt' } },
+  { key: 'jeans', cat: 'goods', price: 890, clothes: { part: 'bottom', col: '#36507a' }, icon: 'trousers', tint: '#36507a', store: 'clothes', name: { ko: '청바지', th: 'กางเกงยีนส์', en: 'Jeans' } },
+  { key: 'slacks', cat: 'goods', price: 990, clothes: { part: 'bottom', col: '#1c1c20' }, icon: 'trousers', tint: '#1c1c20', store: 'clothes', name: { ko: '검은 슬랙스', th: 'กางเกงสแล็กสีดำ', en: 'Black slacks' } },
+  { key: 'chinos', cat: 'goods', price: 790, clothes: { part: 'bottom', col: '#b8a07a' }, icon: 'trousers', tint: '#b8a07a', store: 'clothes', name: { ko: '베이지 면바지', th: 'กางเกงชิโน่สีเบจ', en: 'Beige chinos' } },
+  { key: 'cargo', cat: 'goods', price: 690, clothes: { part: 'bottom', col: '#5a5a3a' }, icon: 'trousers', tint: '#5a5a3a', store: 'clothes', name: { ko: '카키 카고 바지', th: 'กางเกงคาร์โก้สีกากี', en: 'Khaki cargo pants' } },
 
   // 소비품
   { key: 'chips', cat: 'goods', price: 30, heal: 25, name: { ko: '감자칩', th: 'มันฝรั่งทอด', en: 'Potato chips' } },
@@ -198,6 +200,8 @@ export const ITEMS: ItemDef[] = [
   { key: 'hshield', cat: 'armor', price: 6000, def: 5, hell: true, sprite: 'shield', icon: 'shield', name: { ko: '쇠테 망자 방패', th: 'โล่ขอบเหล็กของผู้ตาย', en: "Dead man's iron-rim shield" } },
   { key: 'hhelm', cat: 'armor', price: 45, def: 3, hell: true, sprite: 'hornhelm', icon: 'hornhelm', tint: '#d8ccb0', name: { ko: '그을린 투구', th: 'หมวกเกราะไหม้เกรียม', en: 'Scorched helm' } },
   { key: 'hvest', cat: 'armor', price: 1500, def: 6, sale: [1, 2], hell: true, sprite: 'vest', icon: 'vest', name: { ko: '망자의 가죽 조끼', th: 'เสื้อหนังของผู้ตาย', en: 'Dead man’s leather vest' } },
+  { key: 'hjeoksam', cat: 'armor', price: 60, def: 1, hell: true, clothes: { part: 'top', col: '#8e8064' }, icon: 'shirt', tint: '#8e8064', name: { ko: '망자의 삼베 적삼', th: 'เสื้อป่านของผู้ตาย', en: 'Dead man’s hemp shirt' } }, // 76차 상의 (모든 층)
+  { key: 'hchainshirt', cat: 'armor', price: 2600, def: 3, hell: true, sale: [4, 5, 6, 7, 8], clothes: { part: 'top', col: '#5e6066' }, icon: 'tee', tint: '#5e6066', name: { ko: '녹슨 사슬 속셔츠', th: 'เสื้อในโซ่สนิม', en: 'Rusted chain undershirt' } },
   { key: 'hgloves', cat: 'armor', price: 20, def: 1, hell: true, sprite: 'gloves', icon: 'gloves', name: { ko: '사슬 장갑', th: 'ถุงมือโซ่', en: 'Chain gloves' } },
   { key: 'hpants', cat: 'armor', price: 40, def: 2, hell: true, sprite: 'workpants', icon: 'workpants', name: { ko: '꿰맨 망자 바지', th: 'กางเกงปะของผู้ตาย', en: 'Stitched dead-man trousers' } }, // 31차: 지옥에도 바지 (모든 층)
   { key: 'hshin', cat: 'armor', price: 35, def: 2, hell: true, sprite: 'shinguard', icon: 'shinguard', name: { ko: '뼈 정강이받이', th: 'สนับแข้งกระดูก', en: 'Bone greaves' } },
@@ -315,6 +319,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'featherbalm', cat: 'goods', price: 150, heal: 220, heaven: true, store: 'yw', icon: 'bandage', tint: '#f6f0dc', name: { ko: '깃털 연고', th: 'ขี้ผึ้งขนนก', en: 'Feather balm' } },
   { key: 'lifefruit', cat: 'goods', price: 300, heal: 420, heaven: true, store: 'yw', icon: 'donut', name: { ko: '생명나무 열매', th: 'ผลจากต้นไม้แห่งชีวิต', en: 'Fruit of the tree of life' } },
   { key: 'hvrobe', cat: 'armor', price: 1200, def: 2, heaven: true, store: 'yw', sprite: 'trench', icon: 'trench', tint: '#f4f0e6', name: { ko: '흰 세마포 겉옷', th: 'เสื้อคลุมป่านขาว', en: 'White linen robe' } },
+  { key: 'hvjeoksam', cat: 'armor', price: 500, def: 1, heaven: true, store: 'yw', clothes: { part: 'top', col: '#f1ede2' }, icon: 'shirt', tint: '#f1ede2', name: { ko: '흰 모시 적삼', th: 'เสื้อป่านรามีสีขาว', en: 'White ramie shirt' } }, // 76차 상의
   // 50차 등 칸: 방어력 0~2 · 특수 기능 하나 · 몸에 그리지 않는다
   { key: 'porterbag', cat: 'goods', price: 1800, store: 'tools', carry: 20, icon: 'porterbag', name: { ko: '짐꾼 가방', th: 'เป้คนแบกของ', en: "Porter's pack" } }, // 54차 무게 한도 +20
   { key: 'handcart', cat: 'goods', price: 6800, store: 'tools', carry: 60, slow: 0.1, icon: 'handcart', name: { ko: '리어카', th: 'รถเข็นของ', en: 'Handcart' } }, // 54차 무게 한도 +60 · 걸음 −10%
@@ -1202,6 +1207,31 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       g.globalCompositeOperation = 'source-over';
       E(10, 16.5, 3.4, 2.3, '#efe6d2'); E(22, 16.5, 3.4, 2.3, '#efe6d2');
       R(10, 16, 2, 2, '#1a1418'); R(21, 16, 2, 2, '#1a1418');
+      break;
+    }
+    // 76차 상의 · 하의 칸의 옷 (천 색 = tint): 티셔츠 · 깃 셔츠 · 바지
+    case 'tee': {
+      const C = tint ?? '#d8d4ca', D = shade(C, -0.3), H = shade(C, 0.18);
+      P([[9, 5], [13, 4], [19, 4], [23, 5], [30, 11], [26, 16], [23, 13], [23, 28], [9, 28], [9, 13], [6, 16], [2, 11]], C);
+      P([[23, 5], [30, 11], [26, 16], [23, 13]], D); R(9, 13, 1, 15, D); R(22, 13, 1, 15, D);
+      E(16, 5, 3.6, 2.2, shade(C, -0.5)); R(13, 4, 6, 1, H);
+      R(9, 26, 14, 2, D); R(11, 8, 3, 12, H);
+      break;
+    }
+    case 'shirt': {
+      const C = tint ?? '#c8c0b0', D = shade(C, -0.3), H = shade(C, 0.22);
+      P([[9, 5], [13, 4], [19, 4], [23, 5], [30, 12], [27, 17], [23, 14], [23, 28], [9, 28], [9, 14], [5, 17], [2, 12]], C);
+      P([[23, 5], [30, 12], [27, 17], [23, 14]], D); R(9, 14, 1, 14, D);
+      P([[13, 4], [16, 9], [11, 9]], H); P([[19, 4], [21, 9], [16, 9]], H);
+      R(16, 9, 1, 19, D); for (let y = 12; y < 27; y += 4) R(17, y, 1, 1, shade(C, 0.5));
+      for (const [x, y] of [[12, 13], [20, 17], [12, 22], [19, 24], [26, 12]] as const) { R(x, y, 2, 2, H); R(x + 1, y + 1, 1, 1, shade(C, 0.45)); }
+      break;
+    }
+    case 'trousers': {
+      const C = tint ?? '#3a4a6a', D = shade(C, -0.32), H = shade(C, 0.2);
+      P([[8, 3], [24, 3], [26, 29], [19, 29], [16, 12], [13, 29], [6, 29]], C);
+      R(8, 3, 16, 3, D); R(15, 4, 2, 6, D); R(10, 9, 1, 18, H); R(21, 9, 1, 18, D);
+      R(6, 27, 7, 2, D); R(19, 27, 7, 2, D);
       break;
     }
     case 'boots':

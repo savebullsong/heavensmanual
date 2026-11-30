@@ -4,7 +4,7 @@
 
 export type HitKind = 'fist' | 'blunt' | 'blade' | 'gun';
 /** 맞는 쪽의 몸: 같은 무기라도 대상마다 소리가 다르다 */
-export type Body = 'flesh' | 'thug' | 'suturer' | 'monster' | 'player' | 'ash' | 'pret' | 'yak' | 'bones' | 'metal' | 'wood' | 'glass' | 'ghost'; // 61차: 갑옷 · 나무 인형 · 유리 · 유령
+export type Body = 'flesh' | 'thug' | 'suturer' | 'monster' | 'player' | 'ash' | 'pret' | 'yak' | 'bones' | 'metal' | 'wood' | 'glass' | 'ghost' | 'dullbone'; // 76차: 거울 해골 (탁한 뼈) // 61차: 갑옷 · 나무 인형 · 유리 · 유령
 
 const BLADES = new Set(['knife', 'dagger', 'sword', 'arming', 'hatchet', 'needle', 'pickaxe', 'cleaver', 'hook', 'skewer', 'boathook', 'fireaxe', 'greatsword', 'sickle', 'machete', 'saber', 'rapier', 'katana', 'boltcutter']);
 export function hitKind(weapon: string | null | undefined, ranged = false): HitKind {
@@ -263,6 +263,13 @@ export function impact(kind: HitKind, s: Spot, crit = false, body: Body = 'flesh
     knock(o, t + 0.045, 1150 * pitch, 0.85, 0.08);
     noise(o, t + 0.045, 0.02, 'bandpass', 3200 * pitch, 2600 * pitch, 7, 0.5, 0.001);
     rattle(o, t + 0.07, 7, 0.32, 2400 * pitch, 0.5);
+  } else if (body === 'dullbone') {
+    // 76차 거울 해골: 맑게 울리던 '똑' 대신 — 수은에 절어 무거워진 뼈를 둔기로 친 듯 탁한 '퍽', 금 간 은박이 바스러지는 마른 '사각', 울림은 남기지 않는다
+    tone(o, t, 0.1, 'sine', 130 * pitch, 58, 0.85);
+    knock(o, t, 360 * pitch, 0.95, 0.05);
+    noise(o, t, 0.05, 'bandpass', 1050 * pitch, 700 * pitch, 1.3, 0.75, 0.001);
+    noise(o, t + 0.006, 0.09, 'lowpass', 1600, 500, 0.7, 0.4, 0.002);
+    for (let k = 0; k < 4; k++) noise(o, t + 0.03 + Math.random() * 0.11, 0.018, 'bandpass', (1700 + Math.random() * 900) * pitch, 1200 * pitch, 2.2, 0.16 + Math.random() * 0.1, 0.001);
   } else if (body === 'wood') {
     // 나무 인형: 마른 통나무를 치는 낮은 '통' + 관절이 삐걱
     knock(o, t, 430 * pitch, 1.0, 0.11);

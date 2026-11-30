@@ -1428,7 +1428,6 @@ body.opening .party-chip { opacity: 0; pointer-events: none; }
 .bg-sec { display: flex; align-items: center; gap: 8px; margin: 6px 1px 5px; font-size: 11.5px; font-weight: 700; color: #c9a86a; letter-spacing: 0.04em; }
 .bg-sec::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(201, 162, 62, 0.35), transparent); }
 .bg-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
-.bg-grid.worn { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .bg-tile { position: relative; aspect-ratio: 1; width: 100%; min-width: 0; padding: 0; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #6a5a48;
   background: linear-gradient(160deg, #2a1e14, #110b07); border: 1px solid #4a3622; box-shadow: inset 0 1px 0 rgba(255, 220, 150, 0.06), inset 0 -3px 6px rgba(0, 0, 0, 0.5); -webkit-tap-highlight-color: transparent; }
 button.bg-tile { cursor: pointer; border-color: #7a5a32; background: radial-gradient(circle at 50% 38%, #44311d, #170f0a 72%); }
@@ -1460,7 +1459,7 @@ button.bg-tile.w-hell { border-color: #a0402a; } button.bg-tile.w-heaven { borde
   .bg-bar { padding: 4px 8px 4px; } .bg-wt { font-size: 11px; }
   .bg-body { padding: 3px 8px 6px; }
   .bg-sec { margin: 4px 1px 4px; font-size: 10.5px; }
-  .bg-grid { gap: 4px; } .bg-grid.worn { gap: 3px; }
+  .bg-grid { gap: 4px; }
   .bg-info { min-height: 48px; margin: 0 8px 8px; padding: 5px 8px; font-size: 11px; }
   .bg-info b { font-size: 12px; } .bg-info .hint { font-size: 10px; }
 }
@@ -1483,7 +1482,6 @@ button.bg-tile.w-hell { border-color: #a0402a; } button.bg-tile.w-heaven { borde
 }
 @media (max-height: 520px) { .bag-panel .sp-dial { flex-basis: 26px; height: 26px; } .bag-panel .sp-tabs { height: 38px; border-radius: 0 0 17px 17px; } }
 /* 75차: 가로 휴대폰에서는 '착용 중' 칸을 납작하게 — 여분 장비 첫 줄까지 한눈에 */
-@media (max-height: 520px) { .bg-grid.worn .bg-tile { aspect-ratio: 1.3; } .bg-grid.worn .bg-tile .icon { width: 58%; height: 72%; object-fit: contain; } .bg-grid.worn .bg-tile.empty .glyph { width: 34%; height: 40%; } }
 /* 75차: 휴대폰은 소지품 창 높이에 꼭 맞게 (창 밖으로 넘치지 않게) */
 .bag-panel .sp-wrap { flex: 1 1 auto; min-height: 0; }
 .bag-panel .sp-phone { height: 100%; max-height: 600px; }
@@ -1491,5 +1489,21 @@ button.bg-tile.w-hell { border-color: #a0402a; } button.bg-tile.w-heaven { borde
 @media (max-height: 520px) {
   .bg-info { min-height: 34px; gap: 1px; }
   .bg-sec { margin: 3px 1px 3px; }
-  .bg-grid.worn .bg-tile { aspect-ratio: 1.4; }
 }
+/* 76차: 소지품 · 설정 단추는 네모 배경 없이 그림과 글자만 (게임 화면 위에서도 읽히게 그림자만 남긴다) */
+#hud .hud-menu > button:not(.live) { background: none; border: none; box-shadow: none; border-radius: 8px; color: #f2e6cc; text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, 0.85); }
+#hud .hud-menu > button:not(.live) svg { filter: drop-shadow(0 1px 1.5px #000) drop-shadow(0 0 4px rgba(0, 0, 0, 0.7)); }
+#hud .hud-menu > button:not(.live) small { font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; }
+#hud .hud-menu > button:not(.live):hover { color: #ffe39a; }
+#hud .hud-menu > button:not(.live):focus-visible { outline: 1px solid rgba(224, 180, 55, 0.6); }
+/* 76차: 착용 중은 낀 것만 — 여분 칸과 같은 크기 · 꾹 눌러 끌어 자리 바꾸기 */
+.bg-grid .bg-none { grid-column: 1 / -1; margin: 2px 2px 4px; font-size: 11.5px; color: #8a7a62; }
+.bg-grid.worn { padding: 4px; margin: 0 -4px; border-radius: 8px; background: rgba(224, 180, 55, 0.05); box-shadow: inset 0 0 0 1px rgba(224, 180, 55, 0.12); }
+.bg-tile { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.bg-tile.lifted { opacity: 0.28; transform: scale(0.94); }
+.bg-tile.drop-at { border-color: #ffe08a !important; box-shadow: 0 0 0 1px #ffe08a, inset 0 0 14px rgba(255, 210, 110, 0.35); }
+.bg-grid.drop-at { box-shadow: inset 0 0 0 2px rgba(255, 224, 138, 0.7); }
+.bag-panel.dragging .bg-tile { transition: transform 0.12s; }
+.bg-ghost { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; border-radius: 6px; border: 1px solid #ffe08a; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 38%, #5a4024, #1d140c 74%); box-shadow: 0 10px 22px rgba(0, 0, 0, 0.65), 0 0 14px rgba(255, 210, 110, 0.45); }
+.bg-ghost .icon { width: 62%; height: 62%; image-rendering: pixelated; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)); }

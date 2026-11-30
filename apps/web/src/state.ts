@@ -37,6 +37,9 @@ export interface Save {
   bornHp?: number;
   /** 61차 후속: 소비품 탭의 순서 (내가 정한 대로 · 없는 것은 뒤에) */
   useOrder?: string[];
+  /** 76차: 장비 탭 여분 칸의 순서 (칸 id) · 착용 중 칸의 순서 (부위) — 꾹 눌러 끌어 옮긴다 */
+  gearOrder?: string[];
+  wornOrder?: string[];
   ammo?: number;
   /** 화살 (활) */
   arrows?: number;
@@ -172,7 +175,7 @@ export interface Save {
   pk?: { day: string; n: number; ids: string[] }; resAt?: number;
   /** 55차 상점 '대화하기': '당신은 누구예요?'를 물은 횟수 (세계마다 답이 이어진다) */
   chatWho?: Partial<Record<'real' | 'hell' | 'heaven', number>>;
-  /** 56차 입고 있는 옷 가게 옷 (윗옷 · 바지) */
+  /** 56차 입고 있는 옷 가게 옷 (윗옷 · 바지) — 76차부터는 상의 · 하의 칸에 끼운다 (예전 저장만 옮긴다) */
   worn?: Partial<Record<'top' | 'bottom', string>>;
   /** 30차 내구도: 쓰고 있는 장비(열쇠)마다 남은 내구도 — 없으면 새것 */
   dura?: Record<string, number>;
@@ -200,7 +203,7 @@ export interface Save {
   daily?: { d: string; pray: number; read: number; donate: number; /** 45차: 오늘 운동한 분 (헬스장 · 도장) */ train?: number; /** 54차 도장 대련에서 이겼다 */ sparWon?: boolean; /** 59차 6층 거울 속 인간과 오늘 싸웠다 */ refl?: boolean };
 }
 export interface Stash { bag: Record<string, number>; ammo: number; /** 45차: 쓰러져 떨군 채 우리로 온 것 (되찾을 때 원가의 절반) */ lost?: Record<string, number> }
-export type Slot = 'weapon' | 'offhand' | 'head' | 'body' | 'hands' | 'legs' | 'shins' | 'feet' | 'back' | 'ring' | 'neck' | 'ear'; // 50차: 등(망토·외투·판초·담요) · 장신구 셋 (몸에 그리지 않는다)
+export type Slot = 'weapon' | 'offhand' | 'head' | 'top' | 'body' | 'hands' | 'legs' | 'shins' | 'feet' | 'back' | 'ring' | 'ring2' | 'neck' | 'ear'; // 76차: 상의 · 반지 두 개 // 50차: 등(망토·외투·판초·담요) · 장신구 셋 (몸에 그리지 않는다)
 // v2: 작은 캐릭터와 '처음 모습' 시나리오로 바뀌어 예전 저장은 새로 시작한다
 const KEY = 'heavensmanual.save.v2';
 
