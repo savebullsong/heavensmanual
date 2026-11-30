@@ -8,7 +8,7 @@ REG = {'void': 0, 'skin': 1, 'hair': 2, 'top': 3, 'bottom': 4, 'shoe': 5, 'eye':
        'gown': 9, 'bandage': 10, 'parrot': 11, 'crest': 12, 'wood': 13, 'metal': 14, 'dark': 15}
 HAIRS = ['short', 'swept', 'bob', 'long', 'ponytail', 'buzz']
 OUTFITS = ['casual', 'apron', 'raincoat', 'patient', 'parrot']
-MELEE = ['pipe', 'hammer', 'knife', 'shovel', 'bat', 'hatchet', 'dagger', 'sword', 'needle', 'arming', 'umbrella', 'sickle', 'crowbar', 'wrench', 'machete', 'metalbat', 'saber', 'rapier', 'katana', 'whip']   # 35차 채찍 · 20차: arming = 한손검 · 26차 현실 무기
+MELEE = ['pipe', 'hammer', 'knife', 'shovel', 'bat', 'hatchet', 'dagger', 'sword', 'needle', 'arming', 'umbrella', 'sickle', 'crowbar', 'wrench', 'machete', 'metalbat', 'saber', 'rapier', 'katana', 'whip', 'chainwhip']   # 80차 쇠사슬 채찍 · 35차 채찍 · 20차: arming = 한손검 · 26차 현실 무기
 TWO = ['sledge', 'fireaxe', 'greatsword', 'maul', 'boltcutter', 'spear']   # 35차 장창   # 16차 양손 무기 (heavy 동작) · 26차 볼트 커터
 ARMOR = ['helmet', 'cap', 'visor', 'ngob', 'greathelm', 'hornhelm', 'skullhelm', 'maskhelm', 'crown', 'feathercap', 'skirt', 'jacket', 'vest', 'gloves', 'workpants', 'shinguard', 'boots', 'shield', 'mask', 'trench', 'firesuit', 'combatcoat', 'hauberk', 'platecoat']   # 40차: 긴 겉옷(무릎까지 덮는 큰 갑옷)   # 25차: 검은 마스크 (헬멧 자리)   # 20차: 왼팔의 둥근 방패
 WEAPONS = MELEE + ['pistol']
@@ -1834,6 +1834,25 @@ class Doll:
                 r0, r1 = .016 * (1 - k / n) + .003, .016 * (1 - (k + 1) / n) + .003
                 limb(P, a, b, [(0, r0, r0), (1, r1, r1)], leather, None, segs=5)
             blob(P, pts[-1], (.008, .008, .02), rmat('bandage', .7, .2), None, segs=5, rings=3)   # 끝 술
+        elif name == 'chainwhip':   # 80차 7층 감옥섬의 쇠사슬 채찍: 쇠띠 감은 손잡이 · 엇갈려 꿴 굵은 고리 사슬이 앞으로 뻗었다 아래로 늘어지고 · 끝에 가시 박힌 쇠추
+            limb(P, grip - d * .09, grip + d * .13, [(0, .02, .02), (.8, .018, .018), (1, .024, .024)], dark, None, segs=8)
+            for t in (-.05, .03, .11):
+                limb(P, grip + d * t, grip + d * (t + .02), [(0, .023, .023), (1, .023, .023)], metal, None, segs=8)   # 손잡이 쇠띠
+            blob(P, grip - d * .1, (.026, .026, .026), metal, None, segs=8, rings=5)
+            pts = [grip + d * .14]
+            dv = d.copy()
+            for k in range(11):
+                dv = (dv - up * .14 + side * .04).normalized()
+                pts.append(pts[-1] + dv * .085)
+            for k, (a, b) in enumerate(zip(pts, pts[1:])):
+                m0, m1 = a + (b - a) * .08, a + (b - a) * .92
+                w0 = .021 - k * .0006
+                flat = [(0, w0 * .42, w0 * 1.05), (.5, w0 * .48, w0 * 1.25), (1, w0 * .42, w0 * 1.05)]
+                limb(P, m0, m1, flat if k % 2 else [(t, y, x) for t, x, y in flat], metal, None, segs=6)   # 고리 (번갈아 눕고 선다)
+            tip = pts[-1] + dv * .035
+            blob(P, tip, (.04, .04, .04), metal, None, segs=10, rings=7)   # 쇠추
+            for v in (up, -up, side, -side, dv, -dv * .2 + up * .7):
+                limb(P, tip + v * .033, tip + v * .07, [(0, .012, .012), (1, .002, .002)], dark, None, segs=4)   # 가시
         elif name == 'spear':   # 장창: 사람 키를 넘는 나무 자루, 잎 모양 쇠 창날, 붉은 술
             red = rmat('crest', .45, .4)
             limb(P, grip - d * .55, grip + d * 1.2, [(0, .017, .017), (1, .015, .015)], wood, None, segs=8)
@@ -1856,7 +1875,7 @@ class Doll:
                 blob(P, grip + d * t + side * (.055 if k % 2 else -.055), (.02, .015, .028), metal, None, segs=6, rings=4)
         ob = finish(P)
         # 16차: 작은 현실 무기는 화면에서 잘 보이게 키운다 (손 쥔 자리를 기준으로)
-        k = {'knife': 1.45, 'dagger': 1.45, 'hammer': 1.45, 'hatchet': 1.45, 'pipe': 1.15, 'bat': 1.15, 'sword': 1.15, 'arming': 1.2, 'sickle': 1.45, 'wrench': 1.4, 'crowbar': 1.2, 'machete': 1.25, 'metalbat': 1.15, 'umbrella': 1.15, 'saber': 1.15, 'rapier': 1.1, 'katana': 1.1, 'spear': 1.4, 'whip': 1.3}.get(name, 1.0)
+        k = {'knife': 1.45, 'dagger': 1.45, 'hammer': 1.45, 'hatchet': 1.45, 'pipe': 1.15, 'bat': 1.15, 'sword': 1.15, 'arming': 1.2, 'sickle': 1.45, 'wrench': 1.4, 'crowbar': 1.2, 'machete': 1.25, 'metalbat': 1.15, 'umbrella': 1.15, 'saber': 1.15, 'rapier': 1.1, 'katana': 1.1, 'spear': 1.4, 'whip': 1.3, 'chainwhip': 1.3}.get(name, 1.0)
         if k != 1.0:
             for v in ob.data.vertices: v.co = grip + (v.co - grip) * k
         bind(ob, self.arm, rigid('hand.R'), subsurf=0)

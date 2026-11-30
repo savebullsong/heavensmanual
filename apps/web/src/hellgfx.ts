@@ -37,6 +37,23 @@ function noiseTex() {
 const TYPE_IDX: TileType[] = ['void', 'lot', 'park', 'water', 'walk', 'soi', 'road', 'median', 'cross', 'block', 'hill'];
 /** 땅의 종류 (칸 종류를 그림 종류로): 0 바닥 · 1 마른 모래/이끼 · 2 물(용암·늪·핏물) · 3 돌길·널빤지 · 4 골목 흙길 · 5 다리 · 6 바위 바닥 */
 const CLASS_OF: Record<TileType, number> = { void: 6, lot: 0, park: 1, water: 2, walk: 3, soi: 4, road: 4, median: 4, cross: 5, block: 6, hill: 6 };
+/**
+ * 80차: 관리자가 그림을 갈아 끼우는 건물(유황새 상점 · 대부업자 집)의 발밑은 바위 바닥(거의 검은 땅) 대신 보통 바닥으로.
+ * 땅은 칸 경계를 잡음으로 흔들어 섞기 때문에 바위 바닥이 칸 밖으로 반 칸쯤 삐져나온다. 기본 그림은 그 위를 넉넉히 덮었지만,
+ * 칸에 딱 맞춰 그린 새 그림은 둘레로 검은 땅이 드러나 그림에 없는 그림자처럼 보였다
+ */
+const FLAT = new WeakMap<Zone, Uint8Array>();
+function flatMask(z: Zone): Uint8Array {
+  let m = FLAT.get(z);
+  if (m) return m;
+  m = new Uint8Array(z.W * z.H);
+  for (const b of z.buildings) {
+    if (b.cat !== 'ujusae' && b.cat !== 'loan') continue;
+    for (let j = Math.max(0, b.j0); j < Math.min(z.H, b.j0 + b.d); j++) for (let i = Math.max(0, b.i0); i < Math.min(z.W, b.i0 + b.w); i++) m[j * z.W + i] = 1;
+  }
+  FLAT.set(z, m);
+  return m;
+}
 
 /** 바닥 한 덩어리를 그리는 일: 한 번에 다 그리면 휴대폰에서 0.2초 넘게 멈춘다 → 줄 단위로 나눠 프레임마다 몇 ms씩 */
 export interface GroundJob { canvas: HTMLCanvasElement; x: number; y: number; done: boolean; step(ms: number): boolean }
@@ -62,7 +79,8 @@ export function hellGroundJob(z: Zone, theme: Theme, i0: number, j0: number): Gr
   const tiles = z.tiles, ZW = z.W, ZH = z.H;
   const bm = z.beyond?.m;
   const hz = z.hell?.hazard; // 50차 위험한 길: 7 화염길 · 8 용암길 · 9 가시밭길
-  const cls = (i: number, j: number) => { const ii = bm !== undefined ? mirror(ZW, bm, i) : i < 0 ? 0 : i >= ZW ? ZW - 1 : i, jj = bm !== undefined ? mirror(ZH, bm, j) : j < 0 ? 0 : j >= ZH ? ZH - 1 : j; const hk = hz ? hz[jj * ZW + ii] : 0; return hk ? 6 + hk : CLASS_OF[TYPE_IDX[tiles[jj * ZW + ii]] ?? 'lot']; }; // 32차: 지도 밖은 거울
+  const fm = flatMask(z);
+  const cls = (i: number, j: number) => { const ii = bm !== undefined ? mirror(ZW, bm, i) : i < 0 ? 0 : i >= ZW ? ZW - 1 : i, jj = bm !== undefined ? mirror(ZH, bm, j) : j < 0 ? 0 : j >= ZH ? ZH - 1 : j; const q = jj * ZW + ii, hk = hz ? hz[q] : 0; return hk ? 6 + hk : fm[q] ? 0 : CLASS_OF[TYPE_IDX[tiles[q]] ?? 'lot']; }; // 32차: 지도 밖은 거울
   const sc = new Float32Array(10);
   let r = 0, gg = 0, b = 0;
   const set = (h: string) => { const v = hexc(h); r = v[0]; gg = v[1]; b = v[2]; };

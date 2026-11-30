@@ -202,6 +202,16 @@ if (state.worn) {
   delete state.worn;
   save(state);
 }
+// 80차: 79차 미리보기에만 있던 7층 사슬 티셔츠(h7chaintee)는 없앴다 — 가진 사람은 같은 상의 칸의 녹슨 사슬 속셔츠로 바꿔 준다
+{
+  const gone = (k: string | undefined) => !!k && /^h7chaintee(\+\d+)?$/.test(k), to = (k: string) => k.replace('h7chaintee', 'hchainshirt');
+  if (Object.keys(state.bag ?? {}).some(gone) || Object.values(state.equip ?? {}).some(gone)) {
+    const bag = (state.bag ??= {});
+    for (const k of Object.keys(bag).filter(gone)) { const n = bag[k]; delete bag[k]; if (n > 0) bag[to(k)] = (bag[to(k)] ?? 0) + n; if (state.dura) delete state.dura[k]; }
+    for (const [slot, k] of Object.entries(state.equip ?? {})) if (gone(k)) { state.equip![slot as Slot] = to(k!); if (!bag[to(k!)]) bag[to(k!)] = 1; }
+    save(state);
+  }
+}
 document.documentElement.lang = lang();
 
 const ui = document.getElementById('ui')!;

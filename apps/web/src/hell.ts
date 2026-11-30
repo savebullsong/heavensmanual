@@ -22,6 +22,12 @@ export function floorCurve(f: number) {
     dmg: 1 + d * 0.04, // 예전 × 0.16
   };
 }
+/**
+ * 80차 난이도 B안: 9층부터의 기사급 괴물(그 층의 주력 — 떼 · 해골 · 먼저 덤비지 않는 망자 · 층주는 빼고)은 피해 × 0.7.
+ * 회피 기반 싸움이라 한 마리와 1:1을 할 때 잘 키운 사람은 이기고, 약한 사람은 물약을 태워야 겨우 한 마리를 잡는 선에 맞췄다
+ */
+export const KNIGHT_CLASS = new Set(['loopwraith', 'clockknight', 'blackservant', 'fallenknight', 'paperwraith', 'blankfiend', 'memcollector', 'ironmask', 'dominion', 'palacegiant', 'formless', 'voidgiant', 'abyssshadow']);
+export const knightMul = (key: string, f: number) => (f >= 9 && KNIGHT_CLASS.has(key) ? 0.7 : 1);
 export const OPEN_FLOORS = 13; // 지금 열린 층 (43차: 5층 가면의 도시까지 · 59차: 6층 거울 미궁 · 7층 사슬의 감옥해 · 8~13층은 하나씩 업데이트)
 
 export type Theme = 'ash' | 'swamp' | 'market' | 'forge' | 'mask' | 'mirror' | 'prison' | 'forest' | 'clock' | 'rot' | 'archive' | 'palace' | 'abyss'; // 60차 3단계: 10층 부패의 궁정 · 11층 무명의 서고 · 12층 왕관 없는 황궁 · 13층 심연의 옥좌 // 60차: 8층 검은 사냥숲 · 9층 멈춘 시간의 도시 // 59차: 6층 거울 미궁 · 7층 사슬의 감옥해 // 24차: 4층 용광로 · 43차: 5층 가면의 도시

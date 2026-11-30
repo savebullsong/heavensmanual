@@ -308,6 +308,28 @@ const ROT: Record<string, Draw> = {
     g.strokeStyle = st.hell ? '#3a1a16' : '#4a2a18'; g.lineWidth = 3.6; g.stroke(); g.strokeStyle = st.hell ? '#6a2a20' : '#7a4a2a'; g.lineWidth = 1.2; g.stroke();
     if (st.hell) for (let k = 0; k < 9; k++) { const q = k / 9, x = -30 + q * 84, y = Math.sin(q * 6) * 8; poly(g, [[x, y - 2], [x + 2, y - 5], [x + 3, y - 1]], '#d8ccb0'); }
   },
+  chainwhip: (g, st) => { // 80차 7층 족쇄 채찍: 쇠띠 감은 손잡이 · 물결치는 굵은 고리 사슬(납작한 고리 · 세운 고리 번갈아) · 가시 박힌 쇠추
+    grip(g, st, -60, -38, 7.5);
+    for (const x of [-56, -47, -40]) { g.beginPath(); g.roundRect(x - 1.4, -4.6, 2.8, 9.2, 1); g.fillStyle = metalX(g, x - 1.4, x + 1.4, '#6a6266'); g.fill(); }
+    ball(g, -62, 0, 4, '#5a5256');
+    const iron = '#7a6e66', rust = '#8a4a2a';
+    const P = (q: number): [number, number] => [-36 + q * 76, Math.sin(q * 5.2 + 0.3) * 8 * (0.5 + q * 0.6)];
+    const N = 10;
+    for (let k = 0; k < N; k++) {
+      const [x, y] = P(k / N), [x2, y2] = P((k + 1) / N), ang = Math.atan2(y2 - y, x2 - x);
+      g.save(); g.translate((x + x2) / 2, (y + y2) / 2); g.rotate(ang);
+      g.beginPath();
+      if (k % 2) g.ellipse(0, 0, 5.6, 2, 0, 0, Math.PI * 2); // 세운 고리 (옆에서 본 납작한 막대)
+      else g.ellipse(0, 0, 5.4, 3.8, 0, 0, Math.PI * 2); // 눕힌 고리 (구멍이 보인다)
+      g.strokeStyle = k % 3 === 2 ? rust : iron; g.lineWidth = 3; g.stroke();
+      g.strokeStyle = shade(iron, 0.55); g.lineWidth = 0.7; g.beginPath(); g.ellipse(-0.7, -0.7, k % 2 ? 4.4 : 4.2, k % 2 ? 1.1 : 2.6, 0, Math.PI * 1.05, Math.PI * 1.75); g.stroke();
+      g.restore();
+    }
+    const [tx, ty] = P(1);
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 + 0.3; poly(g, [[tx + Math.cos(a - 0.34) * 6, ty + Math.sin(a - 0.34) * 6], [tx + Math.cos(a) * 12.5, ty + Math.sin(a) * 12.5], [tx + Math.cos(a + 0.34) * 6, ty + Math.sin(a + 0.34) * 6]], k < 3 ? '#4a4246' : '#2e282a'); }
+    ball(g, tx, ty, 7.6, '#5e5458');
+    if (st.edge) { g.fillStyle = st.edge; g.globalAlpha = 0.55; g.beginPath(); g.arc(tx + 1.5, ty + 1.8, 1.6, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
+  },
   rifle: (g, st, it) => {
     const furn = it.key === 'milrifle' || it.key === 'sorifle' ? '#4a5038' : it.key === 'amrifle' ? '#2a2c30' : '#6a4228';
     poly(g, [[-60, 4], [-56, -5], [-24, -4], [-14, -4], [-12, 6], [-24, 8], [-40, 6], [-58, 10]], metal(g, -5, 10, furn)); // 개머리
