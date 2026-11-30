@@ -307,6 +307,8 @@ interface Walker {
   cart?: (typeof HCART_KINDS)[number];
   job?: string; // 53차: 살펴보기에 쓰는 하는 일 (mut이 없는 이: 몰 손님 · 치안 천사 · 간수 …) // 52차 후속: 천국 수레 천사 (만나 빵 · 솜구름 사탕 · 생명 과일)
   patrol?: [number, number, number, number];
+  /** 73차: 카운터 뒤 한 줄(i0~i1, j)을 오가는 점원 · 제자리(hi) */
+  shuffle?: { i0: number; i1: number; j: number; hi: number };
   still?: 'sit' | 'lie' | 'lotus'; // 마을의 지친 영혼: 앉아 있거나 누워 있다 · 24차 가부좌 (경계의 완성자·카드 치는 천사)
   vend?: HellVendor | 'street' | 'massage' | 'bar' | 'heaven'; // 마을 장사꾼 · 19차 현실: 손수레 노점 · 마사지 호객 · 바 호객 · 21차 천국: 먹을 것을 파는 천사
   /** 19차: 호객원이 서 있는 가게 (건물 번호) */
@@ -5169,6 +5171,14 @@ export class WorldScene {
       w.wait = 1e9;
       this.walkers.push(w);
       this.clerkW = w;
+      // 73차: 가게 점원은 카운터 뒤 한 줄을 천천히 오간다 (카운터 밖으로는 나오지 않는다)
+      if (!this.grandpa && ['mart', 'pharmacy', 'food', 'cafe', 'bar', 'clinic', 'post', 'massage', 'lobby'].includes(info.kind)) {
+        const cj = info.clerk.j, behind = (i: number) => walkable(this.zone, i, cj) && !walkable(this.zone, i, cj + 1);
+        let a = info.clerk.i, b = info.clerk.i;
+        while (a - 1 >= info.clerk.i - 3 && behind(a - 1)) a--;
+        while (b + 1 <= info.clerk.i + 3 && behind(b + 1)) b++;
+        if (b > a) { w.shuffle = { i0: a, i1: b, j: cj, hi: info.clerk.i }; w.wait = 1 + Math.random() * 2; w.speed = 0.6; }
+      }
       if (info.kind === 'loan') this.dotArt(w, 'sprite-besk'); // 관리자가 손본 베스크 도트
       if (info.kind === 'home' && !this.grandpa) {
         this.dotArt(w, info.age === 0 ? 'sprite-yunae-teen' : info.age === 1 ? 'sprite-yunae-20s' : 'sprite-yunae-30s'); // 28차: 시절별 유내 도트
@@ -9062,6 +9072,27 @@ export class WorldScene {
   }
 
   /** 직원 앞(카운터 앞 칸)으로 가서 말을 건다 */
+  /** 73차: 카운터 뒤 점원 — 선반을 정리하는 시늉(뒤를 봄) · 가게를 둘러봄 · 몇 걸음 옮김. 손님이 카운터 앞에 오거나 말을 걸러 오면 제자리로 와서 손님을 본다 */
+  private thinkShuffle(w: Walker, moving: boolean, dt: number) {
+    const s = w.shuffle!, p = this.player, c = this.zone.interior?.counter;
+    const row = (ti: number): [number, number][] => { const out: [number, number][] = [], si = Math.floor(w.x), d = ti > si ? 1 : -1; for (let i = si + d; d > 0 ? i <= ti : i >= ti; i += d) out.push([i, s.j]); return out; };
+    const cust = (c && Math.hypot(p.x - (c.i + 0.5), p.y - (c.j + 0.5)) < 0.9) || (this.pending?.kind === 'talk' && this.pending.w === w); // 카운터 칸에 서거나 말을 걸러 오면
+    if (cust) {
+      if (Math.floor(w.x) !== s.hi) { if (!w.path.length) w.path = row(s.hi); w.speed = 1.2; }
+      else if (!moving) { w.path = []; w.dir = dirFromTile(p.x - w.x, p.y - w.y, w.dir); w.speed = 0.6; }
+      return;
+    }
+    if (moving) return;
+    w.speed = 0.6;
+    if ((w.wait -= dt) > 0) return;
+    w.wait = 1.8 + Math.random() * 3.2;
+    const r = Math.random();
+    if (r < 0.25) { w.dir = dirFromTile(0, -1, w.dir); return; } // 뒤 선반 정리
+    if (r < 0.37) { w.dir = 'sw'; return; }
+    const here = Math.floor(w.x), opts: number[] = [];
+    for (let i = s.i0; i <= s.i1; i++) if (i !== here) opts.push(i);
+    if (opts.length) w.path = row(opts[Math.floor(Math.random() * opts.length)]);
+  }
   approachClerk() {
     const info = this.zone.interior;
     const w = this.clerkW;
@@ -11553,6 +11584,7 @@ export class WorldScene {
       return;
     }
     if (w.spar) { this.checkSpar(w); return; } // 54차 대련 중인 관장
+    if (w.shuffle && w.down <= 0) { this.thinkShuffle(w, moving, dt); return; } // 73차
     if (w.kind === 'pashar' || w.kind === 'clerk') return;
     // 지옥 괴물: 휴식 공간 밖의 영혼을 보면 곧장 덤빈다. 층주는 자기 자리를 크게 벗어나지 않는다
     if (w.mdef?.key === 'gurma' && (w.asleep || (w.beg = !w.target && this.hooks.hasFood()))) {

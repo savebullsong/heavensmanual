@@ -105,6 +105,15 @@ export class ShopRoom {
   private cs: CharSet | null = null;
   private dressId = 0;
   private hwang: Sprite;
+  /** 73차: 카운터 뒤를 오가는 주인 (미스 황 · 황혼 · 황색날개) — 손님이 다가오거나 대화 중이면 제자리로 */
+  private kx = HWANG.x;
+  private ky = HWANG.y;
+  private kTo: [number, number] | null = null;
+  private kWait = 5;
+  private kDir: Dir = 'sw';
+  private kAnim = 0;
+  private keeperCS: CharSet | null = null;
+  private keeperArt: { tx: Texture; sx: number; ax: number; ay: number } | null = null;
   private parrot: Sprite;
   private parrotTex: Texture[];
   /** 유황새의 앵무새: 사람만큼 커져 가게 안을 걸어 다닌다 */
@@ -325,6 +334,7 @@ export class ShopRoom {
     const look = kind === 'hell' ? HWANGHON : kind === 'heaven' ? YELLOW_WING_LOOK : MISS_HWANG;
     Promise.all([charSet(look, null, [], true), kind === 'heaven' ? Promise.resolve(null) : portraitUrl(kind === 'hell' ? 'sprite-hwanghon' : 'sprite-miss-hwang')]).then(async ([cs, u]) => {
       if (id !== this.keeperId) return;
+      this.keeperCS = cs; this.keeperArt = null;
       const f = frameOf(cs, 'idle', 'sw', 0);
       applyFrame(this.hwang, f, BODY_K);
       if (!u || !f) return;
@@ -338,6 +348,7 @@ export class ShopRoom {
       this.hwang.texture = tx;
       if (k) { this.hwang.scale.set(BODY_K / k); this.hwang.anchor.set(f.ax, f.ay); }
       else { this.hwang.scale.set((lh / tx.height) * BODY_K); this.hwang.anchor.set(0.5, 1); }
+      this.keeperArt = { tx, sx: this.hwang.scale.x, ax: this.hwang.anchor.x, ay: this.hwang.anchor.y }; // 73차: 서서 이쪽을 볼 때만 손본 그림, 걸을 때는 구운 걸음 그림
     });
   }
 
@@ -526,7 +537,7 @@ export class ShopRoom {
     this.label.visible = false;
   }
   private labelAnchor(t: ShopTarget): [number, number] {
-    if (t === 'hwang') { const [x, y] = iso(HWANG.x, HWANG.y); return [x, y - 48]; }
+    if (t === 'hwang') { const [x, y] = iso(this.kx, this.ky); return [x, y - 48]; }
     if (t === 'goat') { const [x, y] = iso(GOAT_SPOT[0], GOAT_SPOT[1]); return [x, y - 34]; }
     if (t === 'cage') { const [x, y] = iso((CAGE.x0 + CAGE.x1) / 2, (CAGE.y0 + CAGE.y1) / 2); return [x, y - CAGE.h - 12]; }
     if (t === 'parrot' && this.hellOn) { const [x, y] = iso(this.bx, this.by); return [x, y - 64]; }
@@ -570,6 +581,36 @@ export class ShopRoom {
     this.birdShadow.zIndex = this.bx + this.by - 0.3;
   }
 
+  /** 73차: 주인은 카운터 뒤 선반 앞을 천천히 오간다 — 서서 선반을 정리하는 시늉 · 가게 안을 둘러보기.
+   *  말을 걸러 오거나(누름) 카운터 앞에 서거나 대화 중이면 제자리(가운데)로 돌아와 손님을 본다 */
+  private updateKeeper(dt: number) {
+    const atDesk = Math.hypot(this.px - (TALK_TILE[0] + 0.5), this.py - (TALK_TILE[1] + 0.5)) < 1.6;
+    const home = this.locked || this.pending === 'hwang' || atDesk;
+    if (home) this.kTo = Math.hypot(this.kx - HWANG.x, this.ky - HWANG.y) > 0.04 ? [HWANG.x, HWANG.y] : null;
+    else if (!this.kTo && (this.kWait -= dt) <= 0) {
+      this.kWait = 2 + Math.random() * 3.5;
+      const r = Math.random();
+      if (r < 0.25) this.kDir = dirFromTile(0, -1, this.kDir); // 뒤 선반을 정리한다
+      else if (r < 0.35) this.kDir = 'sw';
+      else { const tx = 2.4 + Math.random() * 4.8; if (Math.abs(tx - this.kx) > 0.6) this.kTo = [tx, 1.42 + Math.random() * 0.26]; }
+    }
+    let moving = false;
+    if (this.kTo) {
+      const [tx, ty] = this.kTo, dx = tx - this.kx, dy = ty - this.ky, d = Math.hypot(dx, dy), sp = (home ? 1.8 : 0.8) * dt;
+      if (d <= sp) { this.kx = tx; this.ky = ty; this.kTo = null; this.kWait = Math.max(this.kWait, 1.5); }
+      else { this.kx += (dx / d) * sp; this.ky += (dy / d) * sp; this.kDir = dirFromTile(dx, dy, this.kDir); moving = true; }
+    }
+    if (home && !moving) this.kDir = 'sw'; // 제자리에서는 앞(손님 쪽)을 본다
+    this.kAnim = moving ? this.kAnim + dt * (home ? 11 : 6) : 0;
+    const cs = this.keeperCS, art = this.keeperArt;
+    if (!moving && art && this.kDir === 'sw') { this.hwang.texture = art.tx; this.hwang.scale.set(art.sx); this.hwang.anchor.set(art.ax, art.ay); }
+    else if (cs) applyFrame(this.hwang, frameOf(cs, moving ? 'walk' : 'idle', this.kDir, moving ? Math.floor(this.kAnim) % (cs.counts.walk ?? 8) : 0), BODY_K);
+    const [x, y] = iso(this.kx, this.ky);
+    this.hwang.position.set(Math.round(x), Math.round(y));
+    this.hwang.zIndex = this.kx + this.ky;
+    if (this.kWings) { this.kWings.position.set(Math.round(x), Math.round(y) - 27 * BODY_K); this.kWings.zIndex = this.kx + this.ky + (/n/.test(this.kDir) ? 0.002 : -0.002); } // 등을 보이면 날개가 앞에
+  }
+
   /** 50차 혼잣말: 미스 황 · 황혼 · 황색날개가 대화가 없을 때 가끔 혼자 중얼거린다 */
   private mutterLines: string[] = [];
   private mutterBusy: () => boolean = () => false;
@@ -579,6 +620,7 @@ export class ShopRoom {
   setMutter(lines: string[], busy: () => boolean) { this.mutterLines = lines; this.mutterBusy = busy; this.mutterT = 7 + Math.random() * 6; }
   private updateMutter(dt: number) {
     if (this.mutterText) {
+      this.mutterText.position.set(this.hwang.x, this.hwang.y - this.hwang.height - 6);
       this.mutterLeft -= dt;
       this.mutterText.alpha = Math.min(1, this.mutterLeft * 2);
       if (this.mutterLeft <= 0 || this.mutterBusy()) { this.mutterText.destroy(); this.mutterText = null; }
@@ -597,6 +639,7 @@ export class ShopRoom {
   }
   private update(dt: number) {
     this.time += dt;
+    this.updateKeeper(dt);
     this.updateMutter(dt);
     // 걷기
     let moving = false;

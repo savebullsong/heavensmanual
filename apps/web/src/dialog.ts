@@ -56,9 +56,13 @@ export class Dialog {
     this.el.append(this.portraitBox, this.panelEl, box);
     host.appendChild(this.el);
     // 화면 어디를 눌러도 다음 줄로 (버튼과 상품 창은 제외)
+    // 73차: 글상자 안에서 손가락으로 긴 말을 넘겨 읽은 것은 '다음'으로 치지 않는다
+    let downY = 0, downScroll = 0;
+    this.el.addEventListener('pointerdown', (e) => { downY = e.clientY; downScroll = this.textEl.scrollTop; });
     this.el.addEventListener('pointerup', (e) => {
       const tgt = e.target as HTMLElement;
       if (tgt.closest('button, .dlg-panel')) return;
+      if (tgt.closest('.dlg-text') && (Math.abs(e.clientY - downY) > 8 || this.textEl.scrollTop !== downScroll)) return;
       this.advance?.();
     });
     window.addEventListener('resize', () => this.fitPortrait());
@@ -138,9 +142,11 @@ export class Dialog {
           resolve();
         };
       };
+      this.textEl.scrollTop = 0;
       this.typing = setInterval(() => {
         n += 1;
         this.textEl.textContent = g.slice(0, n).join('');
+        if (this.textEl.scrollHeight > this.textEl.clientHeight) this.textEl.scrollTop = this.textEl.scrollHeight; // 73차: 글상자가 작으면 치는 줄을 따라 내려간다
         if (n >= g.length) finish();
       }, 26);
       this.advance = finish;
@@ -192,6 +198,8 @@ export class Dialog {
     this.sideEl.hidden = !content;
     if (content) this.sideEl.appendChild(content);
   }
+  /** 73차: 가게에서 물건을 고르는 동안은 (사고 난 뒤 한마디처럼 상품 창이 잠깐 닫혀도) 가로 휴대폰의 '왼쪽 대화 · 오른쪽 상품' 배치를 유지한다 */
+  setSplit(on: boolean) { this.el.classList.toggle('split', on); }
   /** 상품 목록처럼 대화와 함께 띄우는 창 */
   setPanel(content: HTMLElement | null) {
     if (!content) this.setSide(null);
@@ -226,6 +234,7 @@ export class Dialog {
     this.stopLine();
     this.el.hidden = true;
     this.speakerKey = '';
+    this.setSplit(false);
     this.setPanel(null);
     this.choicesEl.innerHTML = '';
     this.textEl.textContent = '';
