@@ -23,7 +23,7 @@ import { interiorZone, roomKind as roomKindOf, canEnter, voidZone, drawFurn, set
 import { heavenZone, HEAVEN_ID, heavenPriceMul, heavenMeta, TAXI_STOPS } from './heavenworld.ts';
 import { designateHomes, HOME_PRICE, FURN, furnByKey, hutFixed, HUT_W, HUT_H, furnRects, placeFits, migratePlace, setPlace, type FurnDef, type Place, type PRect } from './home.ts';
 import { borderZone } from './border.ts';
-import { TWO } from './sprites.ts';
+import { TWO, DOT3 } from './sprites.ts';
 import { buildingName, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy } from './names.ts';
 import { LANDMARKS } from './landmarks.ts';
 import { bangkokClock, seoulClock } from './clock.ts';
@@ -598,7 +598,7 @@ async function parrotFee(sel: { r: { key: string; it: ItemDef; n: number; ammo?:
 }
 
 async function boot() {
-  await app.init({ resizeTo: window, background: '#14110f', antialias: false, autoDensity: true, resolution: Math.min(2, window.devicePixelRatio || 1) }); // 31차: 도트 3배 시험 중에는 3배 화면까지
+  await app.init({ resizeTo: window, background: '#14110f', antialias: false, autoDensity: true, resolution: Math.min(DOT3 ? 3 : 2, window.devicePixelRatio || 1) }); // 31차: 도트 3배 시험 중에는 3배 화면까지
   // 61차 후속: 빛 효과 단순하게 — 영혼 설정에서 고른 값, 고르지 않았으면 이 기기 그래픽 시험 결과(슬림젯 등에서 화면이 하얗게 번쩍이던 것)
   { const pref = lsGet(COMPAT_KEY); setGfxCompat(pref === 'on' ? true : pref === 'off' ? false : gfxSelfTest(app) || /slimjet/i.test(navigator.userAgent)); }
   // 느린 기기: 처음 몇 초 평균이 40fps 아래면 화면 밀도를 1로 낮춘다 (한 번만, 고해상도 휴대폰의 버벅임 줄이기)
@@ -8673,7 +8673,7 @@ function renderHud() {
   document.body.classList.add('playing');
   hud.innerHTML = `
     <div class="hud-stat">
-      <button class="to-soul medal" title="${L.rank}"><b class="rk">${state.soul?.rank ?? 1}</b><small>${L.rankShort}</small></button>
+      <button class="to-soul medal${freePoints() > 0 ? ' has-pts' : ''}" title="${L.rank}"><b class="rk">${state.soul?.rank ?? 1}</b><small>${L.rankShort}</small></button>
       ${pkShow ? `<button class="to-pk${pkOn ? ' on' : ''}" title="${L.pkTitle}" aria-pressed="${pkOn}">${PK_SVG}<small>PK</small></button>` : ''}
       <div class="hs-body">
         <span class="hpbox" title="${L.hpLabel}"><i class="hpbar"><i></i><span class="hp-num"></span></i><b class="hp-over" hidden></b></span>
@@ -9141,6 +9141,7 @@ function updateHpBar(hp: number, max: number) {
 
 let campShown = false;
 function updateHud() {
+  hud.querySelector('.to-soul')?.classList.toggle('has-pts', freePoints() > 0); // 82차: 찍지 않은 포인트가 남아 있으면 영격 메달에 점
   { const cp = !!world?.camping; if (cp !== campShown) { campShown = cp; hud.querySelector('.to-fn')?.classList.toggle('on', cp); renderFnQuick(); if (document.querySelector('.fn-panel')) renderFnMenu(); } } // 78차: 덮고 쉬다 일어나면 단추도
   // 좁은 화면에서는 '방콕'·'지갑' 글자를 빼고 숫자만 (CSS가 .lbl을 숨김)
   const el = hud.querySelector('.clock');
@@ -9192,10 +9193,19 @@ boot();
 // ───────────────────────── 영혼 창 (영격을 누르면): 스탯 · 프로필 ─────────────────────────
 function toggleSoul() {
   const old = document.querySelector('.soul-panel');
+  soulDraft = {}; // 82차: 확정하지 않고 닫았다 열면 고른 것은 사라진다 (포인트는 그대로 남는다)
   if (old) { old.remove(); return; }
   closeMenus();
   document.querySelector('.bag-panel')?.remove();
   renderSoul();
+}
+/** 82차: 스탯은 고르고(+ · −) 확정을 눌러야 오른다 — 고르는 중인 몫 */
+let soulDraft: Partial<Record<StatKey, number>> = {};
+const draftSum = () => STAT_KEYS.reduce((a, k) => a + (soulDraft[k] ?? 0), 0);
+/** 아직 찍지 않은 포인트 (영격에서 저절로 셈 — 레벨업하고 안 찍어도 그대로 남는다) */
+function freePoints() {
+  const soul = state.soul;
+  return soul ? Math.max(0, (soul.rank - 1) * POINTS_PER_RANK - spentPoints()) : 0;
 }
 function spentPoints() {
   const s = stats();
@@ -9205,33 +9215,45 @@ function renderSoul() {
   document.querySelector('.soul-panel')?.remove();
   const L = t();
   const soul = state.soul!;
-  const s = stats();
-  const left = Math.max(0, (soul.rank - 1) * POINTS_PER_RANK - spentPoints());
+  const s0 = stats();
+  const free = freePoints();
+  for (const k of STAT_KEYS) soulDraft[k] = Math.max(0, Math.min(soulDraft[k] ?? 0, STAT_MAX - s0[k])); // 영격이 바뀌거나 다른 곳에서 올랐어도 넘치지 않게
+  while (draftSum() > free) { const k = STAT_KEYS.filter((q) => (soulDraft[q] ?? 0) > 0).pop(); if (!k) break; soulDraft[k]! -= 1; }
+  const picked = draftSum(), left = free - picked;
+  const s = { ...s0 }; for (const k of STAT_KEYS) s[k] += soulDraft[k] ?? 0; // 아래 공격력 · 방어력 · 치명타도 고른 대로 미리 보인다
   const el = document.createElement('div');
   el.className = 'soul-panel shop-menu';
   const need = soulExpToNext(soul.rank);
   el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div>
     <div class="soul-exp"><span></span><i class="xpbar"><i style="width:${Math.min(100, (soul.exp / need) * 100)}%"></i></i></div>
-    <div class="soul-points"></div><div class="soul-stats"></div><div class="soul-karma"></div>`;
+    <div class="soul-points"></div><div class="soul-stats"></div><div class="soul-commit" hidden><button class="sc-undo"></button><button class="sc-ok"></button></div><div class="soul-karma"></div>`;
   el.querySelector('.menu-head b')!.textContent = `${L.soulTitle} · ${L.rank} ${soul.rank}`;
   el.querySelector('.soul-exp span')!.textContent = L.soulExp;
-  el.querySelector('.soul-points')!.textContent = left ? L.points.replace('{n}', String(left)) : '';
-  (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => el.remove();
+  el.querySelector('.soul-points')!.textContent = free ? L.points.replace('{n}', String(left)) : '';
+  (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => { soulDraft = {}; el.remove(); };
   const list = el.querySelector('.soul-stats')!;
+  const bump = (k: StatKey, d: number) => { soulDraft[k] = Math.max(0, (soulDraft[k] ?? 0) + d); renderSoul(); };
   for (const k of STAT_KEYS) {
     const row = document.createElement('div');
-    row.className = 'stat-row';
-    row.innerHTML = `<b></b><em></em>`;
+    const add = soulDraft[k] ?? 0;
+    row.className = `stat-row${add ? ' drafted' : ''}`;
+    row.innerHTML = `<b></b><em></em><span class="st-adj"></span>`;
     row.querySelector('b')!.textContent = L.statNames[k];
-    row.querySelector('em')!.textContent = String(s[k]);
-    if (left > 0 && s[k] < STAT_MAX) {
-      const plus = document.createElement('button');
-      plus.textContent = '+';
-      plus.onclick = () => addStat(k);
-      row.appendChild(plus);
+    row.querySelector('em')!.innerHTML = add ? `${s0[k]}<i>+${add}</i>` : String(s0[k]);
+    if (free > 0) { // 찍을 포인트가 있을 때만 − · + (없으면 칸을 비운다)
+      const adj = row.querySelector('.st-adj')!;
+      const minus = document.createElement('button'); minus.textContent = '−'; minus.className = 'st-minus'; minus.disabled = add <= 0; minus.onclick = () => bump(k, -1);
+      const plus = document.createElement('button'); plus.textContent = '+'; plus.disabled = left <= 0 || s[k] >= STAT_MAX; plus.onclick = () => bump(k, 1);
+      adj.append(minus, plus);
     }
     list.appendChild(row);
   }
+  const cm = el.querySelector('.soul-commit') as HTMLElement;
+  cm.hidden = picked <= 0;
+  (cm.querySelector('.sc-undo') as HTMLButtonElement).textContent = L.statUndo;
+  (cm.querySelector('.sc-ok') as HTMLButtonElement).textContent = L.statConfirm.replace('{n}', String(picked));
+  (cm.querySelector('.sc-undo') as HTMLButtonElement).onclick = () => { soulDraft = {}; renderSoul(); };
+  (cm.querySelector('.sc-ok') as HTMLButtonElement).onclick = () => commitStats();
   // 방어: 방어구 방어력 합과 회피 등급(맞히려면 넘어야 하는 수)
   const g = gear();
   const kd = el.querySelector('.soul-karma')!;
@@ -9297,11 +9319,17 @@ function renderSoul() {
   el.style.top = `${Math.round(hudBottom + 6)}px`;
   el.style.maxHeight = `calc(100vh - ${Math.round(hudBottom + 20)}px)`;
 }
-function addStat(k: StatKey) {
-  const s = stats();
-  s[k] += 1;
+/** 82차: 고른 스탯을 한꺼번에 올린다 (확정) */
+function commitStats() {
+  const s = stats(), free = freePoints();
+  let used = 0;
+  for (const k of STAT_KEYS) { const n = Math.max(0, Math.min(soulDraft[k] ?? 0, STAT_MAX - s[k], free - used)); s[k] += n; used += n; }
+  soulDraft = {};
+  if (!used) { renderSoul(); return; }
   save(state);
   world?.setStats(s, soulRank(), bornHp());
+  sfx.chime();
+  toast(t().statDone.replace('{n}', String(used)), 'good');
   renderSoul();
   updateHud();
 }

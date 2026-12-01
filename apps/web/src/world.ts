@@ -387,7 +387,7 @@ interface Walker {
   reflBack?: boolean; // 80차: 결투가 끝난 거울 속 인간이 걸어서 거울로 돌아가는 중
   tempUntil?: number; // 80차: 소란 때 몰려온 경비병 (이 때가 지나면 돌아간다)
   repathN?: number; // 80차: 막혀서 길을 다시 찾은 횟수 (한 목적지에 두 번까지)
-  ace?: boolean; shooter?: boolean; // 80차 싸우는 영혼: 갑옷 입은 고수 · 활이나 총을 쓰는 영혼
+  ace?: boolean; shooter?: boolean; // 80차 싸우는 영혼: 베테랑 영혼(82차 이름) · 활이나 총을 쓰는 영혼
   /** 80차 습격: 마을 사람이 피신하기 전 자리 [x, y, 방향, 빠르기, 기다림] · 피신 중 · 돌아가는 중 · 천막에 숨음 */
   vhome?: [number, number, Dir, number, number]; vflee?: boolean; vback?: boolean; vhide?: boolean;
   /** 81차 치안 천사(싸우는): 내려오는 데 남은 시간(초) · −99 = 하늘로 돌아가는 중 */
@@ -8549,7 +8549,7 @@ export class WorldScene {
   }
   /** 36차: 말을 걸 수 있는 사람 (적·쓰러진 이·다른 유저·차는 아니다) */
   private talkable(w: Walker) {
-    if (w.isPlayer || w.down > 0 || w.kind === 'remote' || w.invader || w.kind === 'oremet') return false;
+    if (w.isPlayer || w.down > 0 || w.kind === 'remote' || w.invader || w.kind === 'oremet' || w.hguard || w.gunEater || w.newClerk) return false; // 81차: 싸우러 온 치안 천사 · 총을 든 대식자 · 계산대로 가는 중인 새 직원은 말을 걸 수 없다
     if (w.kind === 'clerk') return true;
     if (w.mdef && w.mdef.key !== 'gurma') return false;
     if (w.mdef?.key === 'gurma') return !!(w.beg || w.asleep) && w.target !== this.player; // 80차: 먹을 것을 조르거나 잠든 구르마는 누르면 먹이 주기
@@ -12828,7 +12828,9 @@ export class WorldScene {
         .poly([-2, 3.5, 2.5, 3.5, -2.5, 7]).fill({ color: 0xfff6d8, alpha: a })
         .circle(-3.4, -1.3, 0.85).circle(0, -1.3, 0.85).circle(3.4, -1.3, 0.85).fill({ color: 0x140e0a, alpha: a + 0.15 });
       this.talkIcon.scale.set(this.touchTap ? 1.15 : 0.95);
-      this.talkIcon.position.set(Math.round(x), Math.round(y - (who.kind === 'goatking' ? GK_FACE + 30 : Math.max(58 * BODY_K, 44 * bk(who) + 14)) + Math.sin(this.time * 4)));
+      // 82차: 머리 위(이름표 자리)가 아니라 머리 오른쪽 옆에 — 이름표와 겹치지 않게. 꼬리는 왼쪽 아래(머리 쪽)를 가리킨다
+      const k = bk(who), gk = who.kind === 'goatking';
+      this.talkIcon.position.set(Math.round(x + (gk ? 46 : 13 * k + 7)), Math.round(y - (gk ? GK_FACE : 40 * k) + Math.sin(this.time * 4)));
     }
   }
 

@@ -2,7 +2,7 @@
 import './canvasfix.ts'; // 29차: 맨 먼저 — 2D 캔버스를 메모리 쪽에
 import './admin.css';
 import { PORTRAIT_SLOTS, SPRITE_SLOTS, DEFAULT_PORTRAITS, LOAD_SLOTS, LOAD_SIZE, type PortraitSlot } from './portraits.ts';
-import { charSet, frameOf, artDensity, MISS_HWANG, HWANGHON, BESK_LOOK, TALUS_LOOK, MASKGIRL_LOOK, yunaeLook, PX, hellVendorLook, VENDOR_WEAPON, type DotVendor } from './sprites.ts';
+import { charSet, charSet3, frameOf, artDensity, MISS_HWANG, HWANGHON, BESK_LOOK, TALUS_LOOK, MASKGIRL_LOOK, yunaeLook, PX, hellVendorLook, VENDOR_WEAPON, type DotVendor } from './sprites.ts';
 import { BULDA_LOOK } from './border.ts';
 import { drawCosmicBird, drawCosmicBirdHeaven } from './ujusae.ts';
 import { drawYuhwang } from './yuhwang.ts';
@@ -680,7 +680,13 @@ function dotCard(slot: PortraitSlot) {
     const g = c.getContext('2d')!;
     g.imageSmoothingEnabled = false;
     if (!spec.who) { g.drawImage(spec.canvas, 0, 0, c.width, c.height); save2(c); return; } // 48차 염소대왕: 지금 그림을 1.5배로 (2배 → 3배)
-    g.drawImage(spec.canvas, 0, 0, c.width, c.height); // 81차: 3배로 구운 그림(sprites3x)은 지웠다 — 지금 그림을 픽셀째 세 배로
+    const cs3 = await charSet3(spec.who.look, spec.who.weapon).catch(() => null);
+    const f3 = cs3 ? frameOf(cs3, 'idle', 'sw', 0) : undefined;
+    if (f3 && spec.foot) {
+      const fr = f3.tex.frame;
+      const fx = Math.round(f3.ax * f3.w), fy = Math.round(f3.ay * f3.h);
+      g.drawImage(f3.tex.source.resource as HTMLCanvasElement, fr.x, fr.y, fr.width, fr.height, spec.foot[0] * 3 + 1 - fx, spec.foot[1] * 3 + 1 - fy, fr.width, fr.height);
+    } else g.drawImage(spec.canvas, 0, 0, c.width, c.height);
     save2(c);
   };
   pick.onclick = () => file.click();

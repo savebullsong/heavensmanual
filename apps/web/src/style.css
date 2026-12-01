@@ -230,6 +230,19 @@ button.primary:hover { background: #e0b437; }
 .stat-row span { color: #a8987c; font-size: 12px; }
 .stat-row em { font-style: normal; color: #e0b437; font-variant-numeric: tabular-nums; min-width: 1.6em; text-align: right; }
 .stat-row button { padding: 0 9px; font-size: 15px; line-height: 22px; }
+/* 82차: 스탯은 고르고 확정 — 고른 몫은 초록으로 · − · + 한 묶음 · 아래 되돌리기 / 확정 */
+.stat-row .st-adj { display: flex; gap: 4px; }
+.stat-row .st-adj:empty { display: none; }
+.stat-row .st-adj button { min-width: 30px; }
+.stat-row .st-adj button:disabled { opacity: 0.32; cursor: default; }
+.stat-row.drafted { border-color: #6a8a4a; background: rgba(40, 52, 30, 0.8); }
+.stat-row em i { font-style: normal; color: #9fe08a; margin-left: 3px; }
+.soul-commit { display: flex; gap: 8px; padding: 2px 10px 8px; }
+.soul-commit[hidden] { display: none; }
+.soul-commit button { flex: 1; padding: 7px 0; font-size: 14px; }
+.soul-commit .sc-ok { background: linear-gradient(#6a8a3a, #3e5a22); border-color: #a8c870; color: #f4ffe4; font-weight: 700; }
+#hud .medal.has-pts::after { content: ''; position: absolute; top: 2px; right: 2px; width: 11px; height: 11px; border-radius: 50%; background: #9fe08a; border: 2px solid #1a2a10; box-shadow: 0 0 6px rgba(159, 224, 138, 0.8); animation: ptsdot 1.6s ease-in-out infinite; }
+@keyframes ptsdot { 50% { transform: scale(0.8); opacity: 0.75; } }
 /* 29차: 이번 생의 선악 저울 — 왼쪽 선 · 오른쪽 악, 가운데 선을 넘어 기우는 쪽으로 간다 */
 .karma-life { padding: 7px 8px 8px; background: rgba(42, 31, 24, 0.75); border: 1px solid #4f3a28; border-radius: 4px; }
 .karma-life > b { display: block; color: #eadfc8; font-size: 14px; margin-bottom: 6px; }
