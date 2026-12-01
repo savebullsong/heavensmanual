@@ -44,3 +44,4 @@ begin
   delete from players where id = p.id;
   return json_build_object('ok', true);
 end $function$;
+grant execute on function public.hm_account_delete(text, text) to anon, authenticated; -- 웹사이트(익명)에서 부른다
