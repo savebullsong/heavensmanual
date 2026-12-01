@@ -55,9 +55,15 @@ for sex in 'mf':
 # 57차: 한 번 끊겨도 잃는 게 한 벌뿐이게 — job을 세트 하나씩 쪼갠다 (tag#n)
 _split = []
 for j in jobs:
+    if 'chain' in j: _split.append(j); continue
     for n, st in enumerate(j['sets']):
         _split.append({**j, 'sets': [st], 'tag': f"{j['tag']}#{n}", 'parent': j['tag']})
 jobs = _split
+# 85차: 괴물 · NPC 몸(지옥 · 천국 · 주요 인물 · 동물)과 행인 옷(서울 계절옷 · 강도 · 마피아 · 수영복 · 아이) 3배 —
+#   2배를 구웠던 job들(bake_all.py · 셸 스크립트)을 그림 하나(키)마다 차례 사슬로 묶었다 (덧붙이는 job은 바탕 다음에, 같은 기계에서)
+N85 = os.path.join(HERE, 'bake3x-n85.json')
+if os.path.exists(N85):
+    for c in json.load(open(N85)): jobs.append({'tag': c['tag'], 'parent': c['tag'], 'chain': c['chain'], 'sets': [s for j in c['chain'] for s in j.get('sets', [{}])]})
 done = set(open(DONE).read().split()) if os.path.exists(DONE) else set()
 def reindex():
     names = sorted({f[:-5] for f in os.listdir(OUT) if f.endswith('.json') and f != 'index.json'})
@@ -73,13 +79,18 @@ if '--dry' in sys.argv: sys.exit(0)
 t0 = time.time()
 for j in jobs:
     if j['tag'] not in mine: continue
-    job = {k: v for k, v in j.items() if k != 'parent'}
     t1 = time.time()
     print(f'== {j["tag"]} ({len(j["sets"])} sets) {time.strftime("%H:%M:%S")}', flush=True)
-    r = subprocess.run([*(['nice', '-n', '15'] if OF == 1 else []), sys.executable, os.path.join(HERE, 'bake.py'), json.dumps(job), OUT], capture_output=True, text=True, cwd=HERE)
-    for line in r.stdout.splitlines():
-        if line.startswith('[bake]'): print(line, flush=True)
-    if r.returncode: print('FAIL', r.stderr[-1500:], flush=True); continue
+    steps = j['chain'] if 'chain' in j else [{k: v for k, v in j.items() if k != 'parent'}]
+    ok = True
+    for job in steps:
+        script = job.get('_script', 'bake.py')
+        job = {k: v for k, v in job.items() if k != '_script'}
+        r = subprocess.run([*(['nice', '-n', '15'] if OF == 1 else []), sys.executable, os.path.join(HERE, script), json.dumps(job), OUT], capture_output=True, text=True, cwd=HERE)
+        for line in r.stdout.splitlines():
+            if line.startswith('[bake]') or line.startswith('[bakeanimal]') or line.startswith('[bakearach]'): print(line, flush=True)
+        if r.returncode: print('FAIL', r.stderr[-1500:], flush=True); ok = False; break
+    if not ok: continue
     open(DONE_OUT, 'a').write(j['tag'] + '\n')
     print(f'   {time.time() - t1:.0f}s · index {reindex()}', flush=True)
 print(f'3X53 ALL DONE {time.time() - t0:.0f}s', flush=True)
