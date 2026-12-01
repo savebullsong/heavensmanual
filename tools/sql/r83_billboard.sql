@@ -155,7 +155,8 @@ declare nid bigint;
 begin
   if not hm_secret_ok(p_secret) then return jsonb_build_object('error', 'denied'); end if;
   if p_kind not in ('text', 'img') or length(coalesce(p_body, '')) > 60 then return jsonb_build_object('error', 'bad'); end if;
-  if p_kind = 'img' and (p_img is null or length(p_img) > 160000 or p_img !~ '^data:image/(png|jpeg|webp);base64,') then return jsonb_build_object('error', 'img'); end if;
+  if p_kind = 'img' and p_id is null and (p_img is null or length(p_img) > 160000 or p_img !~ '^data:image/(png|jpeg|webp);base64,') then return jsonb_build_object('error', 'img'); end if;
+  if p_img is not null and (length(p_img) > 160000 or p_img !~ '^data:image/(png|jpeg|webp);base64,') then return jsonb_build_object('error', 'img'); end if; -- 고칠 때(켜고 끄기)는 그림 없이 와도 그대로 둔다
   if p_color is not null and p_color !~ '^#[0-9a-fA-F]{6}$' then return jsonb_build_object('error', 'bad'); end if;
   if p_id is null then
     insert into ads(owner, kind, body, img, color, sort, status) values (null, p_kind, btrim(coalesce(p_body, '')), case when p_kind = 'img' then p_img end, p_color, coalesce(p_sort, 0), case when coalesce(p_on, true) then 'admin' else 'off' end) returning id into nid;
