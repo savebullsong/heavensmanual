@@ -430,6 +430,10 @@ let social: SocialHooks | null = null;
 export function setSocial(h: SocialHooks) { social = h; }
 export function sendParty(p: Record<string, unknown>) { bsend('pt', { ...p, from: myId() }); }
 export function sendTrade(p: Record<string, unknown>) { bsend('tr', { ...p, from: myId() }); }
+// ───────── 91차 채팅: 같은 구역(같은 실시간 방) 사람끼리 · 말풍선 + 아래 작은 줄 ─────────
+let chatHook: ((from: string, text: string) => void) | null = null;
+export function setChatHook(f: (from: string, text: string) => void) { chatHook = f; }
+export function sendChat(text: string) { bsend('ch', { from: myId(), t: text.slice(0, 120) }); }
 
 /** 시험용 (?loopnet): 같은 브라우저의 탭끼리 BroadcastChannel로 서로 보이고 싸운다 (서버 없이 PvP 확인) */
 function loopChannel(name: string, key: string) {
@@ -498,6 +502,7 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
   ch.on('broadcast', { event: 'lq' }, ({ payload }) => { if (payload?.to === id && isHost() && payload.from) social?.lootReq(String(payload.from), num(payload.id, 0, 1e15)); });
   ch.on('broadcast', { event: 'pt' }, ({ payload }) => { if (payload?.from && payload.from !== id && typeof payload === 'object') social?.party(payload as Record<string, unknown>); });
   ch.on('broadcast', { event: 'tr' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id) social?.trade(payload as Record<string, unknown>); });
+  ch.on('broadcast', { event: 'ch' }, ({ payload }) => { if (payload?.from && payload.from !== id && typeof payload.t === 'string') chatHook?.(String(payload.from), payload.t.slice(0, 120)); }); // 91차 채팅
   ch.on('broadcast', { event: 'mv' }, ({ payload }) => { if (payload?.h && payload.h === curHost && !isHost() && typeof payload === 'object') mob?.event?.(payload.h, payload as Record<string, unknown>); });
   let lastPos = '';
   lastTrack = 0;

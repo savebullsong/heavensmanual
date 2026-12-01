@@ -25,6 +25,8 @@ export interface SocialCtx {
   has(key: string, n: number): boolean;
   itemName(key: string): string;
   toast(s: string, tone?: 'good' | 'evil' | ''): void;
+  /** 91차: 자주 뜨는 파티 소식(나눔 · 주사위 · 들고 남)은 화면 아래 작은 줄로 — 알림으로 화면을 덮지 않게 */
+  feed(s: string, tone?: 'good' | 'evil' | ''): void;
   L(): SocialText;
   save(): void;
   /** 78차 서버 검증: 내놓는 것이 서버 저장본에 있는가 (로그인한 사람만) */
@@ -98,7 +100,7 @@ function onParty(p: Record<string, unknown>) {
       if (party.members.length >= 3) { ctx.toast(L.partyFull); return; }
       if (!party.members.some((m) => m.id === from)) party.members.push({ id: from, name });
       broadcastRoster(); renderChip();
-      ctx.toast(fill(L.partyJoined, { name }), 'good');
+      ctx.feed(fill(L.partyJoined, { name }), 'good');
       return;
     case 'roster': {
       const r = p.party as Party | undefined;
@@ -108,7 +110,7 @@ function onParty(p: Record<string, unknown>) {
         const fresh = party?.id !== r.id;
         party = { id: r.id, leader: String(r.leader), members: r.members.slice(0, 3).map((m) => ({ id: String(m.id), name: String(m.name ?? '').slice(0, 24) })) };
         renderChip();
-        if (fresh) ctx.toast(L.partyYouJoined, 'good');
+        if (fresh) ctx.feed(L.partyYouJoined, 'good');
       } else if (party?.id === r.id) { party = null; renderChip(); }
       return;
     }
@@ -116,7 +118,7 @@ function onParty(p: Record<string, unknown>) {
       if (!party || p.pid !== party.id) return;
       party.members = party.members.filter((m) => m.id !== from);
       if (party.leader === from) party.leader = party.members[0]?.id ?? '';
-      ctx.toast(fill(L.partyLeft, { name: ctx.nameOf(from) || name }));
+      ctx.feed(fill(L.partyLeft, { name: ctx.nameOf(from) || name }));
       if (party.members.length <= 1) { party = null; ctx.toast(L.partyGone); }
       renderChip();
       return;
@@ -125,7 +127,7 @@ function onParty(p: Record<string, unknown>) {
       const n0 = Math.max(0, Math.min(1e7, Math.floor(Number(p.amt) || 0)));
       if (!n0) return;
       const who = ctx.nameOf(from) || name;
-      const credit = (n: number) => { if (!ctx || n <= 0) return; const c = ctx.cur(); c.add(n); ctx.save(); ctx.toast(fill(L.partyCashIn, { name: who, n: c.fmt(n) }), 'good'); };
+      const credit = (n: number) => { if (!ctx || n <= 0) return; const c = ctx.cur(); c.add(n); ctx.save(); ctx.feed(fill(L.partyCashIn, { name: who, n: c.fmt(n) }), 'good'); };
       // 79차: 서버에 적힌 몫이면 서버가 적은 만큼만 (한 번) · 서버가 없거나 닿지 않으면 보낸 대로
       if (p.srv && typeof p.sid === 'string') void net.shareTake(p.sid).then((g) => credit(g.r === 'ok' ? Math.floor(g.cash) : g.r === 'off' || g.r === 'net' ? n0 : 0));
       else credit(n0);
@@ -138,7 +140,7 @@ function onParty(p: Record<string, unknown>) {
       if (!ctx.itemName(key)) return;
       const list = rolls.map((r) => `${String(r.name).slice(0, 24)} ${Math.max(1, Math.min(100, Number(r.v) || 1))}`).join(' · ');
       const wname = rolls.find((r) => r.id === win)?.name ?? '';
-      ctx.toast(fill(win === me ? L.partyRollWin : L.partyRoll, { list, name: wname, item: ctx.itemName(key) + (n > 1 ? ` ×${n}` : '') }), win === me ? 'good' : '');
+      ctx.feed(fill(win === me ? L.partyRollWin : L.partyRoll, { list, name: wname, item: ctx.itemName(key) + (n > 1 ? ` ×${n}` : '') }), win === me ? 'good' : '');
       if (win === me && from !== me) {
         // 79차: 서버에 적힌 몫이면 서버가 적은 물건으로 (한 번)
         if (p.srv && typeof p.sid === 'string') void net.shareTake(p.sid).then((g) => { if (!ctx) return; if (g.r === 'ok' && g.item) { ctx.give(g.item, g.n); ctx.save(); } else if (g.r === 'off' || g.r === 'net') { ctx.give(key, n); ctx.save(); } });
@@ -165,7 +167,7 @@ export function splitCash(amount: number, src?: string): boolean {
   const mine = amount - each * others.length;
   const c = ctx.cur();
   c.add(mine); ctx.save();
-  ctx.toast(fill(ctx.L().partyCashOut, { n: c.fmt(amount), k: others.length, m: c.fmt(mine) }), 'good');
+  ctx.feed(fill(ctx.L().partyCashOut, { n: c.fmt(amount), k: others.length, m: c.fmt(mine) }), 'good');
   return true;
 }
 /** 주운 물건: 곁에 파티원이 있으면 주사위 — 정했으면 true (내가 이겼으면 이미 넣었다) */

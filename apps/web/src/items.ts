@@ -227,7 +227,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'hgarlic', cat: 'goods', price: 14, heal: 55, hell: true, store: 'peddler', name: { ko: '마늘 한 통', th: 'กระเทียมหนึ่งหัว', en: 'Garlic bulb' } },
   { key: 'honion', cat: 'goods', price: 11, heal: 45, hell: true, store: 'peddler', name: { ko: '양파', th: 'หัวหอม', en: 'Onion' } },
   { key: 'hbandage', cat: 'goods', price: 8, heal: 150, hell: true, icon: 'bandage', name: { ko: '검은 붕대', th: 'ผ้าพันแผลสีดำ', en: 'Black bandage' } },
-  // 30차 템브라 → 88차 에틸라: 지옥 땅에 고운 가루로 흩어진 물질. 파편(괴물이 아주 드물게) · 원석(칼드렉이 하루 하나 · 층주와 필드 보스가 드물게) ·
+  // 30차 템브라 → 88차 에틸라: 지옥 땅에 고운 가루로 흩어진 물질. 파편(괴물이 아주 드물게) · 원석(칼드렉이 하루 열 개 · 91차 · 층주와 필드 보스가 드물게) ·
   //   미정제 파우더(몰로가 장비를 뜯어 그램으로) → 대장장이가 정제(원석 1 · 파편 13 · 미정제 100g) → 순수한 에틸라 파우더를 장비에 뿌린다 (+n · 죽어도 영혼에 묶여 돌아온다)
   //   열쇠는 옛 저장과 맞추려고 그대로 둔다: tshard = 에틸라 파편 · tembra = 에틸라 원석 · tpowder = 미정제 에틸라 파우더(그램)
   { key: 'tshard', cat: 'goods', price: 1200, // 44차: 팔 때 480닢 (열세 개면 6,240)
@@ -356,7 +356,7 @@ export const ITEMS: ItemDef[] = [
   // 50차 등 칸: 방어력 0~2 · 특수 기능 하나 · 몸에 그리지 않는다
   { key: 'porterbag', cat: 'goods', price: 1800, store: 'tools', carry: 20, icon: 'porterbag', name: { ko: '짐꾼 가방', th: 'เป้คนแบกของ', en: "Porter's pack" } }, // 54차 무게 한도 +20
   { key: 'handcart', cat: 'goods', price: 6800, store: 'tools', carry: 60, slow: 0.1, icon: 'handcart', name: { ko: '리어카', th: 'รถเข็นของ', en: 'Handcart' } }, // 54차 무게 한도 +60 · 걸음 −10%
-  { key: 'hporterbag', cat: 'goods', price: 90, hell: true, store: 'hjunk', carry: 20, icon: 'porterbag', tint: '#5a3a2a', name: { ko: '넝마 짐 보따리', th: 'ห่อผ้าขี้ริ้วแบกของ', en: 'Rag bundle pack' } }, // 54차 지옥 넝마장수
+  { key: 'hporterbag', cat: 'goods', price: 8000, hell: true, store: 'hjunk', carry: 10, icon: 'porterbag', tint: '#5a3a2a', name: { ko: '넝마 짐 보따리', th: 'ห่อผ้าขี้ริ้วแบกของ', en: 'Rag bundle pack' } }, // 54차 지옥 넝마장수 · 91차: 90닢에 +20은 사기템 → 8,000닢 · +10
   { key: 'blanket', cat: 'armor', price: 390, def: 0, wear: 'back', store: 'tools', icon: 'blanket', tint: '#8a5a4a', cape: { regen: 0.25 }, name: { ko: '낡은 모포', th: 'ผ้าห่มเก่า', en: 'Old wool blanket' } },
   { key: 'poncho', cat: 'armor', price: 650, def: 1, wear: 'back', store: 'tools', icon: 'cape', tint: '#3c6a8a', cape: { swift: 0.05 }, name: { ko: '비옷 판초', th: 'เสื้อปอนโช่กันฝน', en: 'Rain poncho' } },
   { key: 'wrapcoat', cat: 'armor', price: 4200, def: 2, wear: 'back', store: 'dept', icon: 'cape', tint: '#2a2c34', cape: { quiet: 0.2 }, name: { ko: '어깨에 걸친 외투', th: 'เสื้อคลุมพาดไหล่', en: 'Shoulder-draped overcoat' } },

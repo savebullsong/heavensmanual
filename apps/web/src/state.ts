@@ -127,6 +127,7 @@ export interface Save {
   /** 43차: 앵무새에게 마지막으로 먹이를 준 때 (30분 동안 비싼 물건 수수료 2% 덜) */
   parrotAt?: number;
   ferumDay?: number;
+  ferumN?: number; // 91차: 그날 칼드렉에게 산 원석 수 (하루 열 개)
   ferumMet?: boolean;
   /** 34차 보관 우리: 늘린 칸 수 (기본 칸 + 늘린 칸) */
   cageExtra?: Partial<Record<'real' | 'hell', number>>;

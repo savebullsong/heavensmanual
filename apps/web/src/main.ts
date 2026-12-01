@@ -818,6 +818,7 @@ setInterval(() => {
 
 function enterShop(fromStreet: boolean, walk = true) {
   scene = 'shop';
+  closeChat(); chatKey.hidden = true; // 91차
   navChip(null); // 30차: 다른 곳으로 가면 길 안내는 끝
   workLine = '';
   shopSince = performance.now();
@@ -5450,6 +5451,13 @@ function fmtWeight(w: number) { return w < 0.1 ? '≈0' : w < 1 ? String(Math.ro
 /** 61차 후속(3): 장비(무기 · 방어구 · 장신구 · 화살 · 탄약)의 설명은 어디서나 공격력 · 방어력 · 무게 셋만 */
 function isGearLike(it: ItemDef) { return isGearItem(it) || it.note === 'arrows' || it.note === 'ammo' || it.note === 'rifleammo' || it.note === 'fuel'; }
 function gearDesc(it: ItemDef, w = itemWeight(it)) { const L = t(); return [L.statAtk.replace('{n}', String(it.atk ?? 0)), L.statDef.replace('{n}', String(it.def ?? 0)), L.weightTag.replace('{n}', fmtWeight(w))].join(' · '); }
+/** 91차: 고르는 목록에서 지금 입고 있는 장비에 작은 '착용' 표 */
+function markWorn(row: HTMLElement, key: string) {
+  if (!Object.values(state.equip ?? {}).includes(key)) return;
+  const tag = document.createElement('i'); tag.className = 'worn-tag'; tag.textContent = t().wornTag;
+  row.querySelector('.name')?.appendChild(tag);
+}
+const wornFirst = (a: ItemDef, b: ItemDef) => { const w = new Set(Object.values(state.equip ?? {})); return (w.has(b.key) ? 1 : 0) - (w.has(a.key) ? 1 : 0); };
 function itemRow(it: ItemDef, right: string, onClick: () => void, dim = false) {
   const b = document.createElement('button');
   b.className = 'menu-item ' + worldTone(it) + (dim ? ' dim' : '');
@@ -5808,7 +5816,7 @@ function repairables(hell: boolean) {
 }
 function repairList(list: Element, hell: boolean, redraw: () => void) {
   const L = t();
-  const items = repairables(hell);
+  const items = repairables(hell).sort(wornFirst); // 91차: 입은 것 먼저 · '착용' 표
   const p0 = document.createElement('p'); p0.className = 'cage-note'; p0.textContent = hell ? L.smithLine : L.repairLine; list.appendChild(p0);
   if (!items.length) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = L.repairNothing; list.appendChild(p); return; }
   // 33차: 한 번에 전부 고치기 (값은 하나씩 고칠 때와 같다)
@@ -5857,6 +5865,7 @@ function repairList(list: Element, hell: boolean, redraw: () => void) {
       toast(have >= cost ? withItem(L.repaired, it.name[lang()]) : withItem(L.repairedSome, it.name[lang()]).replace('{n}', String(a.n)).replace('{p}', priceText(a.cost, hell)), 'good');
       redraw();
     }, repairAfford(it, Math.floor(hell ? hellState().notes : state.wallet ?? 0)).n <= 0);
+    markWorn(row, it.key);
     list.appendChild(row);
   }
 }
@@ -5873,6 +5882,8 @@ function enhSay(text: string, tone: 'good' | 'evil' | 'info') { enhMsg = { text,
 // ───────────────────────── 88차 에틸라 정제 (대장장이) · 뿌리기 (소지품) ─────────────────────────
 /** 정제 한 번에 드는 재료: 원석 하나 · 파편 열세 개 · 미정제 파우더 100g */
 const ETH_SHARDS = 13, ETH_GRAMS = 100;
+/** 91차 정제 수수료 (하나에) */
+const ETH_FEE = 2000;
 type EthSrc = 'ore' | 'shard' | 'powder';
 const ethCan = (src: EthSrc) => { const b = state.bag ?? {}; return src === 'ore' ? (b.tembra ?? 0) : src === 'shard' ? Math.floor((b.tshard ?? 0) / ETH_SHARDS) : Math.floor((b.tpowder ?? 0) / ETH_GRAMS); };
 let ethSrc: EthSrc | null = null, ethBusy = false;
@@ -5900,11 +5911,12 @@ function refineList(list: Element, redraw: () => void) {
   if (!ethSrc || ethCan(ethSrc) < 1) ethSrc = srcs.map(([k]) => k).find((k) => ethCan(k) > 0) ?? null;
   let n = 1;
   const btns: HTMLButtonElement[] = [];
+  const fee = (k: number) => (k * ETH_FEE).toLocaleString('en-US');
   const paint = () => {
-    const max = ethSrc ? ethCan(ethSrc) : 0;
+    const max = ethSrc ? Math.min(ethCan(ethSrc), Math.floor(hellState().notes / ETH_FEE)) : 0; // 91차: 수수료를 낼 수 있는 만큼만
     n = Math.max(max ? 1 : 0, Math.min(n, max));
     nEl.textContent = String(n);
-    go.textContent = L.refGo.replace('{n}', String(n));
+    go.textContent = L.refGo.replace('{n}', String(n)).replace('{p}', fee(Math.max(1, n)));
     go.disabled = ethBusy || n < 1;
     (box.querySelector('.eth-max') as HTMLButtonElement).textContent = L.refMax.replace('{n}', String(max));
     btns.forEach((b, i) => { b.classList.toggle('on', srcs[i][0] === ethSrc); b.disabled = ethBusy || ethCan(srcs[i][0]) < 1; });
@@ -5922,16 +5934,18 @@ function refineList(list: Element, redraw: () => void) {
   (box.querySelector('.eth-p') as HTMLButtonElement).onclick = () => { if (!ethBusy) { n += 1; paint(); } };
   (box.querySelector('.eth-max') as HTMLButtonElement).onclick = () => { if (!ethBusy && ethSrc) { n = ethCan(ethSrc); paint(); } };
   if (!ethSrc) step.textContent = L.refNone;
+  else if (hellState().notes < ETH_FEE) step.textContent = L.refPoor.replace('{p}', fee(1));
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   go.onclick = async () => {
     if (ethBusy || !ethSrc || n < 1) return;
-    const src = ethSrc, total = Math.min(n, ethCan(src));
-    if (total < 1) return;
+    const src = ethSrc, total = Math.min(n, ethCan(src), Math.floor(hellState().notes / ETH_FEE));
+    if (total < 1) { if (hellState().notes < ETH_FEE) { step.textContent = L.refPoor.replace('{p}', fee(1)); } return; }
     ethBusy = true; paint();
     let made = 0;
     for (let q = 0; q < total; q++) {
-      if (ethCan(src) < 1) break;
-      // 재료를 먼저 거둔다 (창을 닫아도 이번 한 개는 끝까지 만든다)
+      if (ethCan(src) < 1 || hellState().notes < ETH_FEE) break;
+      // 재료와 수수료를 먼저 거둔다 (창을 닫아도 이번 한 개는 끝까지 만든다)
+      hellState().notes -= ETH_FEE; ecoLog('spend', 'enhance', ETH_FEE, true); updateHud();
       if (src === 'ore') bagTake('tembra', 1); else if (src === 'shard') bagTake('tshard', ETH_SHARDS); else bagTake('tpowder', ETH_GRAMS);
       save(state);
       const live = () => box.isConnected;
@@ -6005,7 +6019,7 @@ function openEthylaUse() {
     line.textContent = L.ethUseLine.replace('{n}', String(have));
     if (enhMsg) { const r = document.createElement('p'); r.className = `enh-result ${enhMsg.tone}`; r.textContent = enhMsg.text; list.appendChild(r); }
     const ks = new Set<string>([...Object.values(state.equip ?? {}).filter(Boolean) as string[], ...Object.keys(state.bag ?? {}).filter((k) => (state.bag?.[k] ?? 0) > 0)]);
-    const items = [...ks].map((k) => itemByKey(k)).filter((it) => it && it.hell && isGearItem(it) && it.note !== 'arrows' && !it.wreck && it.note !== 'fuel'); // 44차: 화살 묶음은 안 된다 · 55차: 단계 한계 없음
+    const items = [...ks].map((k) => itemByKey(k)).filter((it) => it && it.hell && isGearItem(it) && it.note !== 'arrows' && !it.wreck && it.note !== 'fuel').sort(wornFirst); // 44차: 화살 묶음은 안 된다 · 55차: 단계 한계 없음 · 91차: 입은 것 먼저
     if (!items.length) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = L.enhNothing; list.appendChild(p); }
     for (const it of items) {
       const next = (it.enh ?? 0) + 1;
@@ -6039,6 +6053,7 @@ function openEthylaUse() {
         save(state); world?.setGear(gear()); renderQuick();
         if (el.isConnected) draw();
       }, (state.bag?.epure ?? 0) < 1);
+      markWorn(row, it.key);
       list.appendChild(row);
     }
     const p0 = document.createElement('p'); p0.className = 'cage-note'; p0.textContent = L.enhRule; list.appendChild(p0);
@@ -7015,6 +7030,7 @@ function renderQuick() {
   const k = state.quick;
   const n = k ? state.bag?.[k] ?? 0 : 0;
   quickBtn.hidden = !k || scene !== 'world';
+  requestAnimationFrame(placeChatKey); // 91차: 채팅 단추는 빠른 칸 왼쪽
   if (!k) return;
   const it = itemByKey(k);
   quickBtn.innerHTML = '';
@@ -7026,6 +7042,114 @@ function renderQuick() {
   quickBtn.classList.toggle('empty', n <= 0);
   quickBtn.title = `${it.name[lang()]} ×${n}`;
 }
+
+// ───────────────────────── 91차 채팅 · 아래 작은 소식 줄 ─────────────────────────
+/** 화면 왼쪽 아래의 작은 줄: 채팅 · 파티 소식(나눔 · 주사위). 투명한 바탕 · 작은 글씨 · 금방 사라진다 (알림처럼 화면을 덮지 않는다) */
+const feedBox = document.createElement('div');
+feedBox.className = 'feed';
+document.body.appendChild(feedBox);
+function feed(text: string, kind: 'chat' | 'party' = 'party', tone: '' | 'good' | 'evil' = '', who?: string) {
+  text = wonify(text);
+  const last = feedBox.lastElementChild as HTMLElement | null;
+  if (!who && last && !last.classList.contains('out') && last.textContent === text) return; // 같은 소식이 바로 위에 있으면 또 쌓지 않는다
+  const el = document.createElement('div');
+  el.className = `feed-line ${kind} ${tone}`;
+  if (who) { const b = document.createElement('b'); b.textContent = who; el.append(b, document.createTextNode(text)); } else el.textContent = text;
+  feedBox.appendChild(el);
+  while (feedBox.children.length > 6) feedBox.firstElementChild?.remove();
+  const stay = kind === 'chat' ? 9000 : 3400;
+  setTimeout(() => el.classList.add('out'), stay);
+  setTimeout(() => el.remove(), stay + 700);
+}
+/** 모바일: 빠른 칸 왼쪽의 아주 흐린 키보드 단추 · PC: Enter */
+const chatKey = document.createElement('button');
+chatKey.className = 'chat-key';
+chatKey.type = 'button';
+chatKey.hidden = true;
+chatKey.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.2"/><path d="M6 9.5h.01M9 9.5h.01M12 9.5h.01M15 9.5h.01M18 9.5h.01M6 12.5h.01M9 12.5h.01M12 12.5h.01M15 12.5h.01M18 12.5h.01M8 15.2h8"/></svg>';
+document.body.appendChild(chatKey);
+const coarse = () => matchMedia('(pointer: coarse)').matches;
+function placeChatKey() {
+  chatKey.hidden = scene !== 'world' || !coarse();
+  chatKey.title = chatKey.ariaLabel = t().chatKey;
+  if (chatKey.hidden) return;
+  const q = quickBtn.hidden ? null : quickBtn.getBoundingClientRect();
+  const box = (document.querySelector('.stance') as HTMLElement | null)?.getBoundingClientRect();
+  const size = 40;
+  if (q && q.width > 0) {
+    chatKey.style.right = `${Math.round(window.innerWidth - q.left + 8)}px`;
+    chatKey.style.bottom = `${Math.round(window.innerHeight - q.bottom + (q.height - size) / 2)}px`;
+  } else if (box && box.width > 0) {
+    chatKey.style.right = `${Math.round(window.innerWidth - box.left + 10)}px`;
+    chatKey.style.bottom = '';
+  }
+}
+window.addEventListener('resize', () => requestAnimationFrame(placeChatKey));
+let chatTimes: number[] = [];
+function chatClean(raw: string) {
+  const s = raw.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, '').replace(/\s+/g, ' ').trim(); // 제어 문자 · 보이지 않는 방향 문자 빼기
+  return [...s].slice(0, 80).join('');
+}
+function closeChat() {
+  const bar = document.querySelector('.chat-bar') as HTMLElement | null;
+  if (!bar) return;
+  (bar.querySelector('input') as HTMLInputElement | null)?.blur();
+  bar.remove();
+  window.visualViewport?.removeEventListener('resize', chatViewport);
+  window.visualViewport?.removeEventListener('scroll', chatViewport);
+}
+/** 휴대폰 글자판이 올라오면 입력줄을 그 위로 */
+function chatViewport() {
+  const bar = document.querySelector('.chat-bar') as HTMLElement | null, vv = window.visualViewport;
+  if (!bar || !vv) return;
+  const hidden = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
+  bar.style.bottom = `${Math.round(hidden + 12)}px`;
+}
+function openChat() {
+  if (scene !== 'world' || !world) return;
+  if (document.querySelector('.chat-bar')) { (document.querySelector('.chat-bar input') as HTMLInputElement | null)?.focus(); return; }
+  const L = t();
+  const bar = document.createElement('form');
+  bar.className = 'chat-bar';
+  bar.innerHTML = '<input type="text" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120"><button type="submit" class="chat-send" aria-label=""><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6l-.1 6.5L15 12 3.3 13.9z"/></svg></button>';
+  const inp = bar.querySelector('input') as HTMLInputElement, send = bar.querySelector('.chat-send') as HTMLButtonElement;
+  inp.placeholder = coarse() ? L.chatPh : L.chatPhPc;
+  send.ariaLabel = send.title = L.chatSend;
+  send.onpointerdown = (e) => e.preventDefault(); // 보내기를 눌러도 입력칸이 포커스를 잃지 않게 (휴대폰 글자판이 내려갔다 올라오지 않게)
+  bar.onsubmit = (e) => {
+    e.preventDefault();
+    const text = chatClean(inp.value);
+    if (!text) { closeChat(); return; }
+    const now = Date.now();
+    chatTimes = chatTimes.filter((x) => now - x < 20000);
+    if ((chatTimes.length && now - chatTimes[chatTimes.length - 1] < 1200) || chatTimes.length >= 6) { feed(L.chatSlow, 'party', 'evil'); return; } // 도배 막기: 1.2초에 하나 · 20초에 여섯
+    chatTimes.push(now);
+    inp.value = '';
+    world?.chatSay('me', text);
+    feed(text, 'chat', '', `${net.account()?.name || net.account()?.username || L.guestName} `);
+    net.sendChat(text);
+    if (!coarse()) closeChat(); // PC: 보내면 닫는다 (다시 Enter) · 휴대폰: 이어서 말할 수 있게 열어 둔다
+  };
+  inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); closeChat(); } };
+  inp.onblur = () => setTimeout(() => { if (!inp.value.trim() && document.activeElement !== inp && !bar.matches(':hover')) closeChat(); }, 160);
+  document.body.appendChild(bar);
+  window.visualViewport?.addEventListener('resize', chatViewport);
+  window.visualViewport?.addEventListener('scroll', chatViewport);
+  chatViewport();
+  inp.focus();
+}
+chatKey.onclick = (e) => { e.stopPropagation(); openChat(); };
+const chatHeard = new Map<string, number[]>();
+net.setChatHook((from, raw) => {
+  const text = chatClean(raw);
+  if (!text || !world) return;
+  const now = Date.now(), hs = (chatHeard.get(from) ?? []).filter((x) => now - x < 20000); // 받는 쪽도 도배를 거른다 (고친 기기에서 쏟아 보내도)
+  if ((hs.length && now - hs[hs.length - 1] < 800) || hs.length >= 8) return;
+  hs.push(now); chatHeard.set(from, hs);
+  if (!world.hasRemote(from)) return; // 이 구역에 보이는 사람의 말만
+  world.chatSay(from, text);
+  feed(text, 'chat', '', `${world.remoteName(from) || t().guestName} `);
+});
 
 // ───────────────────────── 대상 메뉴 · 일반 NPC 대화 · 알림 ─────────────────────────
 function closeMenus() {
@@ -9263,6 +9387,7 @@ function openSmith(title?: string, hello?: string, start?: 'repair' | 'refine') 
  * 고치고 두드리는 것(수리 · 템브라 강화)은 여느 대장간과 같고, 완성된 템브라를 하루에 하나만 판다 — 44,444닢 (44차)
  */
 const FERUM_TEMBRA = 44444; // 44차: 템브라가 너무 쌌다 (4,444 → 44,444)
+const FERUM_ORE_DAY = 10; // 91차: 원석은 하루 열 개까지
 async function talkToFerum() {
   if (busy || dlg.isOpen) return;
   const L = t();
@@ -9274,15 +9399,19 @@ async function talkToFerum() {
   await dlg.say(first ? L.ferumFirst : pick(L.ferumAgain));
   for (;;) {
     const day = Math.floor(Date.now() / 86400000);
-    const sold = state.ferumDay === day;
-    const c = await dlg.choose([L.ferumFix, sold ? L.ferumTemSold : L.ferumTemBuy.replace('{p}', FERUM_TEMBRA.toLocaleString('en-US')), L.ferumAsk, L.ferumLeave], sold ? [1] : []);
+    const left = FERUM_ORE_DAY - (state.ferumDay === day ? state.ferumN ?? 1 : 0); // 91차: 하루 열 개 (예전 기록은 하나 판 날로 친다)
+    const sold = left <= 0;
+    const c = await dlg.choose([L.ferumFix, sold ? L.ferumTemSold : L.ferumTemBuy.replace('{p}', FERUM_TEMBRA.toLocaleString('en-US')).replace('{n}', String(left)), L.ferumAsk, L.ferumLeave], sold ? [1] : []);
     if (c === 0) { endTalk(); openSmith(L.ferumSmithy, pick(L.ferumHello)); return; }
     if (c === 1) {
       if (h.notes < FERUM_TEMBRA) { await dlg.say(L.ferumPoor.replace('{p}', FERUM_TEMBRA.toLocaleString('en-US'))); continue; }
-      h.notes -= FERUM_TEMBRA;
-      ecoLog('spend', 'shop', FERUM_TEMBRA, true);
-      addToBag(itemByKey('tembra'));
-      state.ferumDay = day;
+      const k = await askQty(itemByKey('tembra'), FERUM_TEMBRA, Math.min(left, Math.floor(h.notes / FERUM_TEMBRA)), 'buy');
+      if (k < 1 || h.notes < FERUM_TEMBRA * k) continue;
+      h.notes -= FERUM_TEMBRA * k;
+      ecoLog('spend', 'shop', FERUM_TEMBRA * k, true);
+      for (let q = 0; q < k; q++) addToBag(itemByKey('tembra'));
+      if (state.ferumDay !== day) { state.ferumDay = day; state.ferumN = 0; }
+      state.ferumN = (state.ferumN ?? 0) + k;
       save(state); renderHud(); renderQuick();
       sfx.chime();
       await dlg.say(L.ferumSold);
@@ -9917,6 +10046,7 @@ initSocial({
   has: (key, n) => { const eq = new Set(Object.values(state.equip ?? {})); return ((state.bag ?? {})[key] ?? 0) - (eq.has(key) ? 1 : 0) >= n; },
   itemName: (key) => itemByKey(key)?.name[lang()] ?? '',
   toast: (s, tone) => toast(s, tone ?? ''),
+  feed: (s, tone) => feed(s, 'party', tone ?? ''),
   L: () => t(),
   save: () => save(state),
 });
@@ -10516,6 +10646,7 @@ function padKnob(x: number, y: number) { (movePad.firstElementChild as HTMLEleme
   window.addEventListener('keydown', (e) => {
     if (keyCapture) { e.preventDefault(); e.stopPropagation(); keyCapture(e.code); return; }
     if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((e.code === 'Enter' || e.code === 'NumpadEnter') && scene === 'world' && world && !dlg.isOpen && !document.querySelector('.qty-overlay')) { e.preventDefault(); openChat(); return; } // 91차: Enter = 채팅
     if (e.code === 'Tab' && scene === 'world' && world && !stanceBox.hidden) { e.preventDefault(); targetAct(); return; } // 45차: Tab = 대상 바꾸기 (61차: 태세는 그대로)
     const km = keyMap();
     const act = KEY_ACTS.find((a) => km[a] === e.code);
