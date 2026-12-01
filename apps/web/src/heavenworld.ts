@@ -75,7 +75,9 @@ export function heavenZone(): Zone {
   const pools: [number, number, number, number][] = [[134, 64, 145, 72], [150, 66, 162, 76], [134, 80, 146, 90], [152, 84, 162, 94], [134, 40, 146, 48], [150, 36, 162, 46]];
   for (const [a, b, c, d] of pools) { rect(a - 2, b - 2, c + 2, d + 2, 'lot'); rect(a, b, c, d, 'water'); }
   // 동쪽 끝 우주선 기지 — 52차: 발사대 옆 '천국 우주센터' 건물로 들어가야 환생 로비(테라스)가 나온다
-  rect(182, 42, 206, 76, 'lot'); rect(168, 56, 184, 61, 'walk'); rect(184, 57, 196, 60, 'walk');
+  rect(198, 41, 207, 50, 'lot'); rect(168, 56, 184, 61, 'walk'); rect(184, 57, 196, 60, 'walk'); // 90차: 우주센터 둘레는 잔디, 우주선 둘레만 모래 (발사대)
+  rect(81, 17, 83, 24, 'walk'); // 90차: 오락실 문(오른쪽) · 영화관 사이 길
+  rect(20, 67, 23, 69, 'walk'); rect(20, 77, 23, 79, 'walk'); // 90차: 큰길에서 목욕탕 · 화장실 문(오른쪽 면)까지 짧은 대리석 길
   // 건물
   const buildings: B[] = [];
   // 우주새: 도착하는 문 (서쪽 끝)
@@ -104,7 +106,8 @@ export function heavenZone(): Zone {
   buildings.push({ i0: 116, j0: 7, w: 14, d: 6, h: 500, cat: 'attraction', att: 'ferris', color: '#ffffff', pois: [P('attraction', '하늘 대관람차', 'ชิงช้าสวรรค์ฟ้า', 'Sky Ferris Wheel')] });
   buildings.push({ i0: 105, j0: 16, w: 6, d: 6, h: 220, cat: 'attraction', att: 'carousel', color: '#ffffff', pois: [P('attraction', '날개 회전목마', 'ม้าหมุนปีก', 'Winged Carousel')] });
   buildings.push({ i0: 58, j0: 1, w: 30, d: 15, h: 300, cat: 'attraction', att: 'coaster', color: '#ffffff', pois: [P('attraction', '구름 롤러코스터', 'รถไฟเหาะเมฆ', 'Cloud Coaster')] });
-  buildings.push({ i0: 84, j0: 18, w: 7, d: 6, h: 96, cat: 'shop', sign: 'left', color: '#2a2440', pois: [P('amusement_arcade', '스타라이트 오락실', 'อาเขตสตาร์ไลท์', 'Starlight Arcade')] });
+  buildings.push({ i0: 74, j0: 18, w: 7, d: 6, h: 96, cat: 'shop', sign: 'right', color: '#2a2440', pois: [P('amusement_arcade', '스타라이트 오락실', 'อาเขตสตาร์ไลท์', 'Starlight Arcade')] }) // 90차: 왼쪽으로 옮기고 문은 오른쪽(영화관 쪽 길)
+  ;buildings.push({ i0: 84, j0: 18, w: 7, d: 6, h: 120, cat: 'shop', sign: 'left', color: '#3a2440', pois: [P('cinema', '천국 시네마', 'โรงภาพยนตร์สวรรค์', 'Heaven Cinema')], mon: { face: 'R', a: 19.3, len: 3.4, z0: 52 } }); // 90차: 오락실 자리에 영화관 · 2층 광고판은 오른쪽(광장 쪽)으로;
   // 휴양지 호텔 (큰길 북쪽)
   buildings.push({ i0: 134, j0: 50, w: 12, d: 6, h: 260, cat: 'hotel', sign: 'left', color: '#fbf6ea', pois: [P('hotel', '그랜드 헤븐 호텔', 'แกรนด์เฮเว่นโฮเต็ล', 'Grand Heaven Hotel')] });
   buildings.push({ i0: 150, j0: 50, w: 8, d: 6, h: 120, cat: 'shop', sign: 'left', color: '#eef6f4', pois: [P('bar', '풀사이드 바', 'พูลไซด์บาร์', 'Poolside Bar')] });
@@ -121,6 +124,13 @@ export function heavenZone(): Zone {
   const post = buildings.length;
   buildings.push({ i0: 76, j0: 80, w: 7, d: 7, h: 110, cat: 'post' as Building['cat'], att: 'heaven', sign: 'left', color: '#ffffff', pois: [P('post_office', '구름 우체국', 'ไปรษณีย์เมฆ', 'Cloud Post Office')] });
   // 소품
+  // 90차 광고: 우주새 곁 광고판 빌딩(신청 창구) · 동물원 앞 커다란 광고판(건물 없이 기둥 위) · 우주센터 왼쪽 서점(2층 광고판)
+  buildings.push({ i0: 17, j0: 42, w: 6, d: 6, h: 300, cat: 'billboard', color: '#f6f0e2', bb: 'L', sign: 'left', pois: [P('advertising', '광고판 빌딩', 'ตึกป้ายโฆษณา', 'Billboard Tower')] } as B);
+  buildings.push({ i0: 113, j0: 84, w: 6, d: 1, h: 12, cat: 'adstand', color: '#c9a23e', mon: { face: 'L', a: 113.4, len: 5.2, z0: 30 } });
+  buildings.push({ i0: 175, j0: 47, w: 7, d: 7, h: 110, cat: 'shop', sign: 'left', color: '#f4ecdc', pois: [P('books', '구름 서점', 'ร้านหนังสือเมฆ', 'Cloud Books')], mon: { face: 'L', a: 177, len: 3, z0: 56 } });
+  // 90차 대중목욕탕 · 큰 공중화장실 (서쪽 큰길 아래)
+  buildings.push({ i0: 9, j0: 64, w: 11, d: 9, h: 130, cat: 'hbath', sign: 'right', color: '#f4ecdc', pois: [P('public_bath', '구름 대중목욕탕', 'โรงอาบน้ำเมฆ', 'Cloud Bathhouse')] });
+  buildings.push({ i0: 12, j0: 75, w: 8, d: 6, h: 90, cat: 'hwc', sign: 'right', color: '#f6f4ee', pois: [P('toilets', '구름 공중화장실', 'ห้องน้ำสาธารณะเมฆ', 'Cloud Restrooms')] });
   const props: Prop[] = [];
   const prop = (i: number, j: number, kind: string, o = 0) => { if (tiles[j * W + i] !== TI.water && tiles[j * W + i] !== TI.void) props.push({ i, j, kind: kind as Prop['kind'], o }); };
   // 수영장 가의 썬베드와 파라솔
@@ -164,21 +174,24 @@ export function heavenZone(): Zone {
   for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; prop(Math.round(110 + Math.cos(a) * 6.5), Math.round(52 + Math.sin(a) * 6.5), 'flowerbed', k); }
   prop(100, 28, 'balloons'); prop(118, 28, 'balloons');
   // 가장자리 산책길: 하늘과 맞닿은 칸(바로 위가 빈 하늘)마다 번갈아 망원경 · 하늘을 보는 벤치 — 유리 전망대는 가장자리 너머로 튀어나온다
-  { let n = 0; for (let i = 90; i <= 150; i++) for (let j = 4; j <= 14; j++) { if (tiles[j * W + i] === TI.void || tiles[(j - 1) * W + i] !== TI.void) continue; if (i >= PALACE_GATE.i0 - 1 && i <= PALACE_GATE.i0 + PALACE_GATE.w) continue; if (i >= 116 && i < 130 && j < 13) continue; if (i % 5 === 0) { prop(i, j, n % 2 ? 'skybench' : 'telescope'); n++; } break; } }
-  for (const [i, j, o] of [[110, 3, 0], [140, 6, 1]] as const) props.push({ i, j, kind: 'skydeck' as Prop['kind'], o }); // 유리 전망대는 빈 하늘 위에 // 52차 후속: 장사꾼 없던 납작한 아이스크림 수레는 걷고, 천사가 끄는 솜구름 사탕 수레가 그 자리를 맡는다
+  // 90차 전망대: 대관람차 오른쪽 섬 끝 한 곳 — 넓은 유리 난간 · 망원경 셋 · 하늘을 보는 벤치 (다른 곳 망원경 · 유리 바닥은 없앰)
+  { const edge: [number, number][] = [];
+    for (let i = 132; i <= 150; i++) for (let j = 1; j <= 16; j++) { if (tiles[j * W + i] === TI.void || tiles[(j - 1) * W + i] !== TI.void) continue; edge.push([i, j]); break; }
+    for (const [i, j] of edge) props.push({ i, j, kind: 'glassrail' as Prop['kind'], o: 0 });
+    edge.forEach(([i, j], k) => { const m = k % 6; if (m === 1 && k < 17) prop(i, j + 1, 'telescope'); else if (m === 4) prop(i, j + 1, 'skybench'); }); }
   // 52차 후속: 길 아무 데나 흩어져 있던 손수레(장사꾼도 없이 들판 길에 덩그러니)를 걷어 내고, 사람이 모이는 다섯 자리에만 천사가 끄는 흰 수레를 둔다
   //   o = 종류 × 2 + 방향 (종류 0 만나 빵 · 1 솜구름 사탕 · 2 생명 과일 / 방향 0 = 길과 나란히 i)
   for (const st of TAXI_STOPS) prop(st.i + 1, st.j - 1, 'taxistand'); // 53차 택시 천사 정류장 표지
   for (const [i, j, kind, ax] of [[91, 57, 0, 0], [131, 57, 2, 0], [104, 87, 1, 0], [58, 89, 0, 0], [110, 30, 1, 1]] as const) prop(i, j, 'hcart', kind * 2 + ax);
   for (let i = 8; i < W - 8; i += 6) { if ((i > 88 && i < 130) || i > 180) continue; prop(i, 55, 'tree'); prop(i + 3, 62, 'tree'); }
   // 우주선 기지: 발사대 (계단 대신) · 52차 우주센터 건물(문은 큰길 쪽) · 발사 지원탑 · 연료 탱크 · 레이더 · 유도등
-  const ship = { i: 201, j: 51 };
+  const ship = { i: 203, j: 45 }; // 90차: 깃발 곁으로
   const ctr = buildings.length;
   buildings.push({ i0: 186, j0: 47, w: 9, d: 8, h: 150, cat: 'shipctr' as Building['cat'], sign: 'left', color: '#ffffff', pois: [P('shipctr', '천국 우주센터', 'ศูนย์อวกาศสวรรค์', 'Heaven Space Center')] });
   const base = { i: 190, j: 55 };
   for (let a2 = -1; a2 <= 1; a2++) for (let b2 = -1; b2 <= 1; b2++) prop(ship.i + a2, ship.j + b2, 'fblock'); // 우주선 밑은 지나가지 못한다
-  prop(203, 63, 'fueltank'); prop(204, 67, 'fueltank', 1); prop(200, 64, 'fueltank'); prop(184, 66, 'radar'); prop(188, 70, 'radar');
-  for (let k = 0; k < 6; k++) { prop(192 + k * 2, 73, 'padlight'); prop(185, 62 + k * 2, 'padlight'); }
+  prop(200, 48, 'fueltank'); prop(206, 48, 'fueltank', 1); prop(199, 43, 'fueltank'); prop(184, 66, 'radar'); prop(188, 70, 'radar');
+  for (let k = 0; k < 5; k++) { prop(199 + k * 2, 50, 'padlight'); prop(198, 41 + k * 2, 'padlight'); }
   for (const [i, j] of [[183, 44], [183, 74], [205, 44]]) prop(i, j, 'flag', i + j);
   const door = { i: 17, j: 55 };
   // 성소 앞길의 나무 · 분수
@@ -220,7 +233,7 @@ export function drawHeavenGround(z: Zone, i0: number, j0: number, chunk: number)
   const minX = (i0 - j1) * (TW / 2), minY = (i0 + j0) * (TH / 2);
   const c = document.createElement('canvas');
   c.width = (i1 - i0 + j1 - j0) * (TW / 2) + 2;
-  c.height = (i1 - i0 + j1 - j0) * (TH / 2) + 30;
+  c.height = (i1 - i0 + j1 - j0) * (TH / 2) + 118; // 90차: 섬 앞쪽 구름 절벽이 아래로 내려갈 자리
   const g = c.getContext('2d')!;
   const S = (x: number, y: number): [number, number] => { const [a, b] = iso(x, y); return [a - minX, b - minY]; };
   const r = rnd(11 + i0 * 131 + j0 * 977);
@@ -322,6 +335,48 @@ export function drawHeavenGround(z: Zone, i0: number, j0: number, chunk: number)
         g.fillStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.ellipse(x + rx * 0.5, y - 3, rx * 0.45, ry * 0.55, 0, 0, Math.PI * 2); g.fill();
       }
     }
+  }
+  // 90차 섬 앞쪽 가장자리의 두께: 구름 절벽이 아래로 (예전엔 가장자리가 납작해 섬이 호수처럼 보였다)
+  //   깊이는 꼭짓점마다 정해 이웃 칸과 이어지게 · 빛 받는 앞왼쪽 면은 밝게, 앞오른쪽 면은 그늘지게 · 아랫자락은 둥근 구름 덩이로 맺고 그 아래만 하늘로 흐려진다
+  { const hh = (i: number, j: number, s2: number) => { const v = Math.sin(i * 12.9898 + j * 78.233 + s2 * 37.7) * 43758.5453; return v - Math.floor(v); };
+    const dep = (vi: number, vj: number) => 54 + hh(vi, vj, 1) * 30;
+    const TONE: Record<'L' | 'R', [string, string, string, string]> = { L: ['#fbfcff', '#e3e8f5', '#c7d0e8', '#aebbdc'], R: ['#e6eaf6', '#c9d1e8', '#aab5d6', '#94a2cc'] };
+    const faces: [[number, number], [number, number], number, number, 'L' | 'R'][] = [];
+    for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
+      if (at(i, j) === 'void') continue;
+      if (at(i, j + 1) === 'void') faces.push([S(i, j + 1), S(i + 1, j + 1), dep(i, j + 1), dep(i + 1, j + 1), 'L']);
+      if (at(i + 1, j) === 'void') faces.push([S(i + 1, j), S(i + 1, j + 1), dep(i + 1, j), dep(i + 1, j + 1), 'R']);
+    }
+    // 절벽은 빈 하늘 칸 위에만 — 가장자리가 들쭉날쭉한 곳에서 아래 이웃 땅(다른 덩어리 포함)을 덮지 않게 빈 칸 마름모들로 오려 낸다
+    g.save(); g.beginPath();
+    for (let b2 = j0 - 1; b2 < j1 + 8; b2++) for (let a2 = i0 - 1; a2 < i1 + 8; a2++) {
+      if (at(a2, b2) !== 'void') continue;
+      const p0 = S(a2, b2), p1 = S(a2 + 1, b2), p2 = S(a2 + 1, b2 + 1), p3 = S(a2, b2 + 1);
+      g.moveTo(p0[0], p0[1] - 0.5); g.lineTo(p1[0] + 0.5, p1[1]); g.lineTo(p2[0], p2[1] + 0.5); g.lineTo(p3[0] - 0.5, p3[1]); g.closePath();
+    }
+    g.clip();
+    for (const [a, b, d0, d1, side] of faces) {
+      const T = TONE[side], top = Math.min(a[1], b[1]), bot = Math.max(a[1] + d0, b[1] + d1);
+      const gr = g.createLinearGradient(0, top, 0, bot);
+      gr.addColorStop(0, T[0]); gr.addColorStop(0.18, T[1]); gr.addColorStop(0.7, T[2]); gr.addColorStop(1, T[3]);
+      g.fillStyle = gr; g.beginPath(); g.moveTo(a[0], a[1] - 1); g.lineTo(b[0], b[1] - 1); g.lineTo(b[0], b[1] + d1); g.lineTo(a[0], a[1] + d0); g.closePath(); g.fill();
+      // 결: 옅은 가로 줄 둘 (구름이 켜켜이 쌓인 층)
+      for (const u of [0.34, 0.62]) { g.strokeStyle = side === 'L' ? 'rgba(150,164,204,0.28)' : 'rgba(120,136,186,0.32)'; g.lineWidth = 1; g.beginPath(); g.moveTo(a[0], a[1] + d0 * u); g.lineTo(b[0], b[1] + d1 * u); g.stroke(); }
+    }
+    // 아랫자락: 둥근 구름 덩이 (아랫쪽이 그늘) → 그 아래 하늘로 흐려지는 꼬리
+    for (const [a, b, d0, d1, side] of faces) for (let q = 0; q < 2; q++) {
+      const u = 0.25 + q * 0.5, x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u + d0 + (d1 - d0) * u;
+      const rx = 15 + hh(Math.round(x), Math.round(y), 3) * 7, ry = 8 + hh(Math.round(y), Math.round(x), 5) * 4;
+      const pg = g.createLinearGradient(0, y - ry, 0, y + ry);
+      pg.addColorStop(0, side === 'L' ? '#c4cde6' : '#a9b4d6'); pg.addColorStop(1, side === 'L' ? '#9fadd4' : '#8e9cc8');
+      g.fillStyle = pg; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill();
+      const fg = g.createLinearGradient(0, y + ry * 0.4, 0, y + ry + 12);
+      fg.addColorStop(0, 'rgba(160,174,214,0.45)'); fg.addColorStop(1, 'rgba(190,204,236,0)');
+      g.fillStyle = fg; g.beginPath(); g.ellipse(x, y + ry * 0.6, rx * 0.9, ry * 0.4 + 10, 0, 0, Math.PI); g.fill();
+    }
+    g.restore();
+    // 위 모서리: 섬 땅과 절벽이 만나는 곳의 밝은 선 (모서리가 또렷해야 두께로 읽힌다)
+    for (const [a, b] of faces) { g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
   }
   // 섬 가장자리: 아래로 흘러내리는 구름 덩이 (앞쪽 두 면)
   for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
@@ -669,6 +724,8 @@ export function drawAttraction(b: Building & { att?: string }) {
       [i0 + 15.5, j0 + 1.2, 175], [i0 + 17, j0 + 1.6, 230], [i0 + 16, j0 + 2.0, 200], [i0 + 15.2, j0 + 2.4, 140], [i0 + 17.5, j0 + 2.8, 92],
       [i0 + 21, j0 + 2.2, 120], [i0 + 24, j0 + 3.2, 160], [i0 + 26.5, j0 + 5.5, 140], [i0 + 25, j0 + 8, 105], [i0 + 22, j0 + 7.4, 85], [i0 + 23, j0 + 5.2, 70], [i0 + 26, j0 + 7, 60],
       [i0 + 27, j0 + 10, 110], [i0 + 28.6, j0 + 11, 70], [i0 + 29, j0 + 8.6, 30], [i0 + 28.2, j0 + 6.8, 6], [i0 + 27.6, j0 + 6.2, -18],
+      // 90차: 굴 속을 지나 승강장 동쪽 굴에서 다시 나와 승강장으로 (끊겨 있던 끝과 처음을 잇는다)
+      [i0 + 28.4, j0 + 9.4, -24], [i0 + 26.8, j0 + 12.8, -16], [i0 + 24.6, j0 + 13.1, -2], [i0 + 22.8, j0 + 13, 6], [i0 + 21, j0 + 13, 8],
     ];
     const cr = (p0: number, p1: number, p2: number, p3: number, t: number) => 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
     const P3: [number, number, number][] = [];
@@ -682,6 +739,8 @@ export function drawAttraction(b: Building & { att?: string }) {
     const segs: Seg[] = [];
     for (let k = 0; k + 1 < P3.length; k++) segs.push({ a: P3[k], c: P3[k + 1], d: (P3[k][0] + P3[k][1] + P3[k + 1][0] + P3[k + 1][1]) / 2 });
     segs.sort((x, y) => x.d - y.d);
+    // 90차: 승강장 동쪽 굴 (열차가 땅속에서 다시 나오는 곳) — 레일보다 먼저 그려 레일이 그 어둠에서 나온다
+    { const tc = Q(i0 + 24.9, j0 + 13.1, 0); g.fillStyle = '#7a7266'; g.beginPath(); g.ellipse(tc[0], tc[1] - 8, 20, 20, 0, Math.PI, 0); g.lineTo(tc[0] + 20, tc[1] + 4); g.lineTo(tc[0] - 20, tc[1] + 4); g.fill(); g.fillStyle = '#1e1a16'; g.beginPath(); g.ellipse(tc[0], tc[1] - 6, 13, 13, 0, Math.PI, 0); g.lineTo(tc[0] + 13, tc[1] + 4); g.lineTo(tc[0] - 13, tc[1] + 4); g.fill(); g.fillStyle = '#a8a094'; for (let k = 0; k < 7; k++) { const a = Math.PI + (k / 6) * Math.PI; g.fillRect(Math.round(tc[0] + Math.cos(a) * 17) - 3, Math.round(tc[1] - 8 + Math.sin(a) * 17) - 2, 6, 4); } }
     for (const sg of segs) {
       const [ai, aj, az] = sg.a, [ci, cj, cz] = sg.c;
       if (az < 0 && cz < 0) continue; // 땅속
@@ -733,11 +792,11 @@ export function drawAttraction(b: Building & { att?: string }) {
 
 // ───────────────────────── 소품 ─────────────────────────
 /** 53차 천국 택시 천사 정류장: 시작 지점 · 천국의 지붕 빌딩 앞 · 종교시설 구역 · 쓰레기장 (서로 오간다) */
-export const TAXI_STOPS: { key: 'start' | 'palace' | 'sanct' | 'dump'; i: number; j: number }[] = [{ key: 'start', i: 22, j: 57 }, { key: 'palace', i: 103, j: 12 }, { key: 'sanct', i: 44, j: 89 }, { key: 'dump', i: 178, j: 99 }];
+export const TAXI_STOPS: { key: 'start' | 'palace' | 'sanct' | 'dump' | 'zoo' | 'shipctr'; i: number; j: number }[] = [{ key: 'start', i: 22, j: 57 }, { key: 'palace', i: 103, j: 12 }, { key: 'sanct', i: 44, j: 89 }, { key: 'zoo', i: 106, j: 87 }, { key: 'shipctr', i: 178, j: 59 }, { key: 'dump', i: 178, j: 99 }]; // 90차: 동물원 · 우주센터 앞
 /** 52차 후속: 천국 수레 종류 (prop o >> 1) */
 export const HCART_KINDS = ['manna', 'cotton', 'fruit'] as const;
 const HCART_GOODS = ['manna', 'cotton', 'lifefruit'] as const;
-export const HEAVEN_PROPS = new Set(['sunbed', 'parasol', 'giraffe', 'elephant', 'lion', 'zebra', 'flamingo', 'panda', 'fountain', 'balloons', 'icecream', 'junkpile', 'chicken', 'zoobar', 'zoogate', 'bagpile', 'jewelpile', 'appliance', 'fblock', 'angelstatue', 'flowerbed', 'gantry', 'fueltank', 'radar', 'padlight', 'flag', 'garbagetruck', 'grabber', 'litter', 'hcafe', 'hcart', 'taxistand', 'telescope', 'skybench', 'skydeck', 'swimmer']);
+export const HEAVEN_PROPS = new Set(['glassrail', 'sunbed', 'parasol', 'giraffe', 'elephant', 'lion', 'zebra', 'flamingo', 'panda', 'fountain', 'balloons', 'icecream', 'junkpile', 'chicken', 'zoobar', 'zoogate', 'bagpile', 'jewelpile', 'appliance', 'fblock', 'angelstatue', 'flowerbed', 'gantry', 'fueltank', 'radar', 'padlight', 'flag', 'garbagetruck', 'grabber', 'litter', 'hcafe', 'hcart', 'taxistand', 'telescope', 'skybench', 'skydeck', 'swimmer']);
 function pic(w: number, h: number, ax: number, ay: number, draw: (R: (x: number, y: number, w: number, h: number, c: string) => void, g: CanvasRenderingContext2D) => void): PropPic {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
@@ -937,12 +996,16 @@ export function heavenProp(kind: string, v: number, o = 0): PropPic {
       g.fillText(({ ko: '천국 동물원', th: 'สวนสัตว์สวรรค์', en: 'HEAVEN ZOO' } as Record<string, string>)[lang()] ?? 'HEAVEN ZOO', mx, sy + sh / 2 + 1);
       pillar(1.5);
     });
-    case 'fountain': return pic(176, 150, 88, 112, (_R, g) => {
+    case 'fountain': return pic(176, 176, 88, 112, (_R, g) => { // 90차: 아래가 잘려 납작해 보이던 것 — 그림판을 늘리고 받침단을 둔다
       // 51차 천국의 분수: 팔각 대리석 수반(금 테 · 조각한 판) · 잔물결 · 가장자리 네 물줄기 · 두 단 물그릇에서 흘러내리는 물막 · 금빛 연꽃 꼭지에서 솟는 물기둥
       const cx = 88, cy = 104, RX = 74, RY = 36, H = 14;
       const oct = (rx: number, ry: number, y: number): [number, number][] => Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * Math.PI * 2 + Math.PI / 8; return [cx + Math.cos(a) * rx, y + Math.sin(a) * ry]; });
       const P = (pts: [number, number][], col: string | CanvasGradient, line?: string) => { g.beginPath(); pts.forEach(([x, y], n) => (n ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fillStyle = col; g.fill(); if (line) { g.strokeStyle = line; g.lineWidth = 1; g.stroke(); } };
-      E(g, cx + 4, cy + H + 6, RX + 8, RY + 6, 'rgba(120,130,160,0.16)');
+      E(g, cx + 4, cy + H + 10, RX + 12, RY + 8, 'rgba(120,130,160,0.2)');
+      // 90차 받침단: 수반보다 조금 넓은 낮은 팔각 단 (앞 면만 — 그늘진 옆면으로 두께)
+      { const st0 = oct(RX + 7, RY + 4, cy + H - 2), st1 = oct(RX + 7, RY + 4, cy + H + 5);
+        for (let k = 0; k < 8; k++) { const a = st0[k], b2 = st0[(k + 1) % 8], c2 = st1[(k + 1) % 8], d2 = st1[k]; if (Math.max(a[1], b2[1]) < cy + H - 4) continue; const sh = 0.74 + 0.16 * Math.cos(((k + 0.5) / 8) * Math.PI * 2 + Math.PI / 8 - Math.PI * 0.75); P([a, b2, c2, d2], `rgb(${Math.round(232 * sh)},${Math.round(226 * sh)},${Math.round(214 * sh)})`, 'rgba(140,130,110,0.35)'); }
+        P(st0, '#ece6da'); }
       // 수반 바깥벽 (앞쪽 다섯 면) — 면마다 조각한 판과 금 띠
       const top = oct(RX, RY, cy), bot = oct(RX, RY, cy + H);
       for (let k = 0; k < 8; k++) {
@@ -1316,12 +1379,29 @@ export function heavenProp(kind: string, v: number, o = 0): PropPic {
       g.fillStyle = '#2a2a2e'; g.fillRect(-14, -3, 4, 6); g.restore();
     });
     // 53차 하늘을 보는 벤치: 흰 대리석 받침 · 나무 앉음판 · 등받이 (뒤쪽 — 북쪽 하늘을 본다)
-    case 'skybench': return pic(64, 40, 32, 30, (_R, g) => {
-      E(g, 32, 30, 26, 6, 'rgba(0,0,0,0.12)');
-      g.fillStyle = '#c8b08a'; g.beginPath(); g.moveTo(8, 14); g.lineTo(44, 2); g.lineTo(46, 8); g.lineTo(10, 20); g.closePath(); g.fill();
-      g.fillStyle = '#d9c29a'; g.beginPath(); g.moveTo(10, 22); g.lineTo(46, 10); g.lineTo(56, 15); g.lineTo(20, 27); g.closePath(); g.fill();
-      g.fillStyle = '#b89a72'; g.beginPath(); g.moveTo(20, 27); g.lineTo(56, 15); g.lineTo(56, 17); g.lineTo(20, 29); g.closePath(); g.fill();
-      for (const [x, y] of [[14, 24], [48, 13]]) { g.fillStyle = '#f4f0e8'; g.fillRect(x, y, 5, 9); g.fillStyle = '#d8d0c0'; g.fillRect(x + 3, y, 2, 9); }
+    case 'skybench': return pic(84, 50, 42, 34, (_R, g) => {
+      // 90차: 하늘(북쪽 섬 끝)을 바라보도록 — 등받이가 이쪽(앞), 앉음판은 그 너머 · 섬 끝을 따라 i 방향으로 길게
+      const P = (i: number, j: number, z = 0): [number, number] => [42 + (i - j) * 32, 34 + (i + j) * 16 - z];
+      const pl = (pts: [number, number][], col: string) => { g.fillStyle = col; g.beginPath(); pts.forEach(([x, y], n) => (n ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };
+      E(g, 42, 36, 34, 7, 'rgba(0,0,0,0.12)');
+      for (const a of [-0.85, 0.85]) { pl([P(a - 0.08, -0.25, 0), P(a + 0.08, -0.25, 0), P(a + 0.08, -0.25, 8), P(a - 0.08, -0.25, 8)], '#ece6da'); pl([P(a + 0.08, -0.25, 0), P(a + 0.08, 0.15, 0), P(a + 0.08, 0.15, 8), P(a + 0.08, -0.25, 8)], '#d8d0c0'); }
+      pl([P(-1, -0.35, 8), P(1, -0.35, 8), P(1, 0.15, 8), P(-1, 0.15, 8)], '#d9c29a'); // 앉음판
+      pl([P(-1, 0.15, 8), P(1, 0.15, 8), P(1, 0.15, 6.5), P(-1, 0.15, 6.5)], '#b89a72');
+      pl([P(-1, 0.18, 7), P(1, 0.18, 7), P(1, 0.3, 20), P(-1, 0.3, 20)], '#c8b08a'); // 등받이 (뒷면이 보인다)
+      pl([P(-1, 0.3, 20), P(1, 0.3, 20), P(1, 0.3, 18.5), P(-1, 0.3, 18.5)], '#e8d4ae');
+      for (const a of [-0.7, 0, 0.7]) pl([P(a - 0.04, 0.2, 8), P(a + 0.04, 0.2, 8), P(a + 0.04, 0.3, 19), P(a - 0.04, 0.3, 19)], '#a8865e');
+    });
+    // 90차 넓은 유리 난간 (전망대 섬 끝 한 칸씩): 칸의 북쪽 변을 따라 맑은 유리판 · 금 손잡이 · 금 기둥
+    case 'glassrail': return pic(72, 60, 36, 44, (_R, g) => {
+      const P = (i: number, j: number, z = 0): [number, number] => [36 + (i - j) * 32, 44 + (i + j) * 16 - z];
+      const pl = (pts: [number, number][], col: string, a = 1) => { g.globalAlpha = a; g.fillStyle = col; g.beginPath(); pts.forEach(([x, y], n) => (n ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); g.globalAlpha = 1; };
+      const y = -0.46;
+      pl([P(-0.5, y, 1), P(0.5, y, 1), P(0.5, y, 20), P(-0.5, y, 20)], '#dff2fc', 0.32);
+      pl([P(-0.45, y, 3), P(-0.15, y, 3), P(0.05, y, 18), P(-0.25, y, 18)], '#ffffff', 0.25);
+      pl([P(-0.5, y, 0), P(0.5, y, 0), P(0.5, y, 2), P(-0.5, y, 2)], '#c9a23e');
+      pl([P(-0.5, y, 20), P(0.5, y, 20), P(0.5, y, 22.5), P(-0.5, y, 22.5)], '#e8c86a');
+      pl([P(-0.5, y - 0.06, 22.5), P(0.5, y - 0.06, 22.5), P(0.5, y, 22.5), P(-0.5, y, 22.5)], '#f6e2a0');
+      for (const a of [-0.5, 0.5]) pl([P(a - 0.03, y, 0), P(a + 0.03, y, 0), P(a + 0.03, y, 22), P(a - 0.03, y, 22)], '#b8902e');
     });
     // 53차 유리 전망대: 섬 가장자리 너머 빈 하늘 위로 튀어나온 유리 바닥 · 금빛 난간 (위에 서지는 못한다 — 보는 곳)
     case 'skydeck': return pic(120, 70, 60, 40, (_R, g) => {

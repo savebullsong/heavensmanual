@@ -245,12 +245,13 @@ function mosque(b: Building, f: F) {
 /** 흰 대리석 벽 · 금 처마돌림띠 · 벽기둥과 금 기둥머리 · 따뜻하게 빛나는 둥근 창 · 정면 금 간판 */
 export function drawMarbleShop(b: Building, name: string) {
   const H = b.h;
-  const f = frame(b, H + 30);
+  const f = frame(b, H + (b.cat === 'hbath' ? 96 : 30));
   const { box } = f;
   const T = tools(f);
   const { g, Q, poly, onX, onY } = T;
   const x0 = b.i0, y0 = b.j0, x1 = b.i0 + b.w, y1 = b.j0 + b.d;
   const tone = b.color ?? '#fbf9f4';
+  const R = b.sign === 'right'; // 90차: 문이 오른쪽 면(+i)에 난 가게 (스타라이트 오락실 · 목욕탕 · 화장실)
   box(x0, y0, x1, y1, 0, 6, '#ece6da', '#ddd5c6', '#cdc4b2');
   box(x0 + 0.15, y0 + 0.15, x1 - 0.15, y1 - 0.15, 6, H, tone, mix(tone, '#d8d0c0', 0.25), mix(tone, '#b8ae9a', 0.35));
   // 대리석 결
@@ -261,8 +262,8 @@ export function drawMarbleShop(b: Building, name: string) {
   const floors = Math.max(1, Math.floor((H - 20) / 38));
   for (let fl = 0; fl < floors; fl++) {
     const z0 = 14 + fl * 38, z1 = z0 + (fl === 0 ? 28 : 24);
-    for (let x = x0 + 0.7; x < x1 - 0.8; x += 1.4) if (!(fl === 0 && Math.abs(x + 0.35 - (x0 + x1) / 2) < 1.2)) T.glass(T.archY(x, x + 0.7, y1 - 0.15, z0, z1, false), '#fff6d8', '#f0d28a');
-    for (let y = y0 + 0.7; y < y1 - 0.8; y += 1.4) T.glass(T.archX(x1 - 0.15, y, y + 0.7, z0, z1, false), '#f8e8b8', '#dcc07a', '#c9a23e');
+    for (let x = x0 + 0.7; x < x1 - 0.8; x += 1.4) if (!(fl === 0 && !R && Math.abs(x + 0.35 - (x0 + x1) / 2) < 1.2)) T.glass(T.archY(x, x + 0.7, y1 - 0.15, z0, z1, false), '#fff6d8', '#f0d28a');
+    for (let y = y0 + 0.7; y < y1 - 0.8; y += 1.4) if (!(fl === 0 && R && Math.abs(y + 0.35 - (y0 + y1) / 2) < 1.2)) T.glass(T.archX(x1 - 0.15, y, y + 0.7, z0, z1, false), '#f8e8b8', '#dcc07a', '#c9a23e');
   }
   for (let x = x0 + 0.35; x < x1; x += 1.4) { poly([onY(x - 0.08, y1 - 0.14, 6), onY(x + 0.08, y1 - 0.14, 6), onY(x + 0.08, y1 - 0.14, H - 8), onY(x - 0.08, y1 - 0.14, H - 8)], 'rgba(255,255,255,0.7)'); poly([onY(x - 0.13, y1 - 0.13, H - 12), onY(x + 0.13, y1 - 0.13, H - 12), onY(x + 0.13, y1 - 0.13, H - 7), onY(x - 0.13, y1 - 0.13, H - 7)], '#e8c45a'); }
   // 처마돌림띠 (금) · 난간
@@ -272,13 +273,14 @@ export function drawMarbleShop(b: Building, name: string) {
   if (b.w >= 6) { const rcx = (x0 + x1) / 2, rcy = (y0 + y1) / 2; T.cyl(rcx, rcy, 0.9, H + 7, H + 16, '#fbf8f2', '#d8d0c0', '#f2eee6'); T.dome(rcx, rcy, H + 16, H + 30, (t) => 0.95 * Math.sqrt(Math.max(0, 1 - t * t)), '#fff6d8', '#d9b44a'); }
   for (let x = x0 + 0.2; x < x1; x += 0.35) { const a = Q(x, y1, H + 7), c = Q(x, y1, H + 15); T.stroke([a, c], '#f6f2ea', 1.6); }
   T.stroke([Q(x0, y1, H + 15), Q(x1, y1, H + 15), Q(x1, y0, H + 15)], '#e8c45a', 2);
-  // 정문: 금테 유리문 + 위의 금 간판(이름)
-  const cx = (x0 + x1) / 2;
-  T.glass([onY(cx - 0.75, y1 - 0.14, 6), onY(cx + 0.75, y1 - 0.14, 6), onY(cx + 0.75, y1 - 0.14, 34), onY(cx - 0.75, y1 - 0.14, 34)], '#e8f2f8', '#a8c4d4', '#d9b44a');
-  T.stroke([onY(cx, y1 - 0.14, 6), onY(cx, y1 - 0.14, 34)], '#d9b44a', 1);
-  const [sx0, sy0] = onY(cx - 1.9, y1 - 0.12, 46), [sx1, sy1] = onY(cx + 1.9, y1 - 0.12, 46);
-  poly([onY(cx - 1.9, y1 - 0.12, 38), onY(cx + 1.9, y1 - 0.12, 38), onY(cx + 1.9, y1 - 0.12, 50), onY(cx - 1.9, y1 - 0.12, 50)], '#e8c45a');
-  poly([onY(cx - 1.8, y1 - 0.11, 39.5), onY(cx + 1.8, y1 - 0.11, 39.5), onY(cx + 1.8, y1 - 0.11, 48.5), onY(cx - 1.8, y1 - 0.11, 48.5)], '#fffaf0');
+  // 정문: 금테 유리문 + 위의 금 간판(이름). 90차: 오른쪽 면 문도 같은 모양 — 면 위의 점을 고르는 함수만 바꾼다
+  const cx = R ? (y0 + y1) / 2 : (x0 + x1) / 2;
+  const on = (u: number, dz: number, z: number) => (R ? onX(x1 - dz, 2 * cx - u, z) : onY(u, y1 - dz, z)); // R: u가 커질수록 화면 오른쪽(= y가 작아짐)
+  T.glass([on(cx - 0.75, 0.14, 6), on(cx + 0.75, 0.14, 6), on(cx + 0.75, 0.14, 34), on(cx - 0.75, 0.14, 34)], '#e8f2f8', '#a8c4d4', '#d9b44a');
+  T.stroke([on(cx, 0.14, 6), on(cx, 0.14, 34)], '#d9b44a', 1);
+  const [sx0, sy0] = on(cx - 1.9, 0.12, 46), [sx1, sy1] = on(cx + 1.9, 0.12, 46);
+  poly([on(cx - 1.9, 0.12, 38), on(cx + 1.9, 0.12, 38), on(cx + 1.9, 0.12, 50), on(cx - 1.9, 0.12, 50)], '#e8c45a');
+  poly([on(cx - 1.8, 0.11, 39.5), on(cx + 1.8, 0.11, 39.5), on(cx + 1.8, 0.11, 48.5), on(cx - 1.8, 0.11, 48.5)], '#fffaf0');
   g.save();
   const ang = Math.atan2(sy1 - sy0, sx1 - sx0);
   g.translate((sx0 + sx1) / 2, (sy0 + sy1) / 2 + 0.5); g.transform(1, Math.tan(ang), 0, 1, 0, 0);
@@ -287,8 +289,16 @@ export function drawMarbleShop(b: Building, name: string) {
   let label = name; while (label.length > 1 && g.measureText(label).width > w) label = label.slice(0, -1);
   g.fillText(label, 0, 0);
   g.restore();
+  // 90차 목욕탕: 지붕 뒤 대리석 굴뚝 · 김 (금 테)
+  if (b.cat === 'hbath') {
+    const hx = x0 + 1.4, hy = y0 + 1.4;
+    box(hx - 0.5, hy - 0.5, hx + 0.5, hy + 0.5, H + 7, H + 46, '#fbf8f2', '#e4ddd0', '#d2c9b8');
+    box(hx - 0.6, hy - 0.6, hx + 0.6, hy + 0.6, H + 46, H + 50, '#f6dc8a', '#e0bc5a', '#c49c3e');
+    const [px, py] = Q(hx, hy, H + 52);
+    for (let k = 0; k < 5; k++) { g.fillStyle = `rgba(255,255,255,${0.5 - k * 0.08})`; g.beginPath(); g.arc(px + k * 3 - 2, py - 6 - k * 7, 4 + k * 1.6, 0, Math.PI * 2); g.fill(); }
+  }
   // 정문 양옆 금 화분 (흰 꽃)
-  for (const x of [cx - 1.25, cx + 1.25]) { const [px, py] = onY(x, y1 + 0.25, 0); g.fillStyle = '#d9b44a'; g.fillRect(Math.round(px) - 3, Math.round(py) - 7, 6, 7); g.fillStyle = '#ffffff'; for (const [dx, dy] of [[-3, -9], [0, -11], [3, -9], [-1, -13], [2, -13]]) { g.beginPath(); g.arc(px + dx, py + dy, 2, 0, Math.PI * 2); g.fill(); } }
+  for (const x of [cx - 1.25, cx + 1.25]) { const [px, py] = on(x, -0.25, 0); g.fillStyle = '#d9b44a'; g.fillRect(Math.round(px) - 3, Math.round(py) - 7, 6, 7); g.fillStyle = '#ffffff'; for (const [dx, dy] of [[-3, -9], [0, -11], [3, -9], [-1, -13], [2, -13]]) { g.beginPath(); g.arc(px + dx, py + dy, 2, 0, Math.PI * 2); g.fill(); } }
   return { canvas: f.c, x: f.x, y: f.y };
 }
 function mix(a: string, b: string, t: number) {

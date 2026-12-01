@@ -17,7 +17,7 @@ export type Category =
   | 'shipctr' | 'post' // 52차 천국 우주센터(안으로 들어가면 환생 로비) · 우체국(현실 · 천국 — 기원 편지의 답장)
   | 'dtemple' // 69차 지옥 12층: 지옥 군주의 신전 (안으로 들어간다)
   | 'billboard' // 83차 광고판 빌딩 (1층 광고 창구 · 거리 쪽 면의 전광판)
-  | 'sanct' | 'cottage' | 'hhome' | 'airport'; // 46차 천국: 성소(교회 · 불당 · 모스크) · 구름 위의 오두막 · 47차 오두막 안
+  | 'sanct' | 'cottage' | 'hhome' | 'airport' | 'hbath' | 'hwc' | 'adstand'; // 46차 천국: 성소(교회 · 불당 · 모스크) · 구름 위의 오두막 · 47차 오두막 안
 
 export interface Building {
   /** 31차: 지옥 좌판에 자리 잡은 장사꾼 (좌판 모양이 장사마다 다르다) */
@@ -35,6 +35,8 @@ export interface Building {
   forest?: 1; // 구역 끝 빌딩 숲
   /** 60차 3단계: 12층 악마 신전 사도 석상 번호 (0~11) */
   n?: number;
+  /** 90차: 이 건물에 거는 광고 화면 (천국 · 지옥 등 손으로 정한 자리) — face L(+j) · R(+i), a 면을 따라 시작 칸, len 폭, z0 아래 높이(px) */
+  mon?: { face: 'L' | 'R'; a: number; len: number; z0?: number };
 }
 /** 지옥: 초가집 · 감옥 · 뼈집 · 대형 짐승 시체 · 뼈 무더기 · 내장 더미 */
 export type HellBuildKind = 'thatch' | 'prison' | 'bonehouse' | 'carcass' | 'bonepile' | 'guts' | 'butcher' | 'stall' | 'burnt' | 'idol' | 'smithy' | 'maskhouse' | 'puppetshop' | 'mineshaft' | 'puppetidol' | 'mirrorhall' | 'cellblock' | 'chaingiant' | 'hunthut' | 'clockhouse' | 'kennel' | 'oldpost' | 'junkyard' | 'library' | 'flaghall' | 'demontemple' | 'apostle' | 'lordstatue' | 'dragonbones' | 'edgeseat' | 'rothall' | 'bookstack' | 'palaceruin' | 'abyssshard' | 'sealstair'; // 34차 smithy = 4층 칼드렉의 대장간 · 43차 5층: 안과 밖이 다른 집 · 인형술사 마리의 공방

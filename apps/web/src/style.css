@@ -268,6 +268,7 @@ button.primary:hover { background: #e0b437; }
 .cab-panel .menu-item .icon { width: 32px; height: 32px; border-radius: 7px; }
 .cab-panel .menu-item.short .price { color: #e0866a; }
 .cab-panel .cab-wait { margin: 14px 12px; font-size: 13px; color: #b8a888; animation: dlg-blink 1.2s steps(2) infinite; }
+.cab-panel .cab-rumor { margin: 0 12px 6px; padding: 7px 10px; border-left: 2px solid #b8902e; font-size: 12.5px; line-height: 1.5; color: #e8dcc0; font-style: italic; background: rgba(184, 144, 46, 0.08); } /* 90차 기사의 소문 */
 .cab-panel .cab-note { margin: 6px 12px 12px; font-size: 12px; line-height: 1.5; color: #c8a888; }
 
 /* 가입 · 로그인 · 환영 */
@@ -409,7 +410,9 @@ button.primary { background: linear-gradient(#f2d27a, #c9a23e); color: #1a120c; 
 .set-panel .about-mail:hover { text-decoration: underline; }
 .set-panel .about-copy { margin-left: auto; padding: 3px 10px; font-size: 12px; }
 .set-panel .about-ver { margin: 8px 0 0; font-size: 11px; color: #8a7a62; }
-.set-panel .about-diag { margin: 8px 0 0; padding: 6px 8px; max-height: 160px; overflow: auto; font: 10px/1.45 ui-monospace, Menlo, monospace; color: #c8b890; background: rgba(0, 0, 0, 0.35); border-radius: 6px; white-space: pre-wrap; word-break: break-all; }
+.set-panel .about-diag-h { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 11.5px; color: #c8b890; }
+.set-panel .about-diag-h button { margin-left: auto; padding: 2px 9px; font-size: 11px; }
+.set-panel .about-diag { margin: 4px 0 0; padding: 6px 8px; max-height: 160px; overflow: auto; font: 10px/1.45 ui-monospace, Menlo, monospace; color: #c8b890; background: rgba(0, 0, 0, 0.35); border-radius: 6px; white-space: pre-wrap; word-break: break-all; }
 .set-panel .set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0; }
 .set-panel .set-row input.vol { flex: 1; min-width: 90px; max-width: 220px; accent-color: #e0b437; }
 .set-panel .set-row .vol-n { min-width: 3.2em; text-align: right; font-size: 12px; color: #d8ccb0; font-weight: normal; font-variant-numeric: tabular-nums; }
@@ -1644,3 +1647,12 @@ body.passing .fn-quick, body.opening .fn-quick { visibility: hidden !important; 
 @keyframes mv-flicker { 0%, 100% { opacity: 0.6; } 20% { opacity: 1; } 45% { opacity: 0.75; } 70% { opacity: 0.95; } }
 .sleep-cover.movie .mv-t { position: relative; display: block; margin: 0 0 18px; text-align: center; font-family: 'Noto Serif KR', 'Noto Serif Thai', Georgia, serif; font-size: clamp(22px, 4vw, 34px); letter-spacing: 0.12em; color: #f6e2b0; text-shadow: 0 0 18px rgba(255, 210, 140, 0.45); opacity: 0; transition: opacity 1.2s ease; }
 .sleep-cover.movie .mv-t.on { opacity: 1; }
+
+/* 90차 전망대 망원경: 동그란 렌즈 · 아래 한 줄 · 누르면 닫힘 */
+.scope-view { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: rgba(4, 6, 12, 0.88); animation: scope-in 0.5s ease-out; cursor: pointer; }
+.scope-view canvas { width: min(78vw, 360px); height: min(78vw, 360px); border-radius: 50%; box-shadow: 0 0 0 6px #1a1c22, 0 0 0 9px #c9a23e, 0 10px 40px rgba(0, 0, 0, 0.6); }
+.scope-view p { max-width: min(86vw, 440px); margin: 0; font-size: 14px; line-height: 1.6; color: #efe6d0; text-align: center; }
+.scope-view .scope-close { font-size: 11.5px; color: #8a8270; }
+.scope-view .scope-down { padding: 8px 16px; border: 1px solid rgba(201, 162, 62, 0.7); border-radius: 999px; background: rgba(201, 162, 62, 0.12); color: #f0dca0; font: inherit; font-size: 13px; cursor: pointer; }
+.scope-view .scope-down:hover { background: rgba(201, 162, 62, 0.24); }
+@keyframes scope-in { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }

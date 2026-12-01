@@ -1924,17 +1924,86 @@ function furnIcon(f: FurnDef, info?: InteriorInfo) {
   return c;
 }
 /** 19차: 천국의 구름 계단 → 환생의 테라스. 거리의 건물이 아니라 구름 위에 따로 떠 있는 단 (환생관 루엔은 여기에만 있다) */
-function enterTerrace() {
+function enterTerrace(out?: { i: number; j: number }, noFx = false) {
   if (!world || world.zone.interior || busy || realm() !== 'heaven') return;
   const st = world.heavenStair;
   if (!st) return;
   const b: Building = { i0: st.i, j0: st.j, w: 1, d: 1, h: 0, cat: 'terrace', color: '#ffffff' };
+  const go = () => { openRoom(interiorZone(b, -4, out ?? { i: st.i, j: st.j + 1 }, t().terraceName), null, false); toast(t().terraceArrive); }; // 90차: 승강기로 왔으면 나갈 때 지붕 빌딩 앞으로
+  if (noFx) { go(); return; }
   const fx = loadFx(t().terraceName);
-  fx.covered.then(() => {
-    openRoom(interiorZone(b, -4, { i: st.i, j: st.j + 1 }, t().terraceName), null, false);
-    toast(t().terraceArrive);
-    fx.done();
-  });
+  fx.covered.then(() => { go(); fx.done(); });
+}
+/** 90차 천국의 지붕 빌딩 승강기: 맨 위 '환생 로비'로 (환생 신청은 환생국 — 담당자가 승강기를 타라고 알려 준다) */
+async function palaceLift() {
+  if (busy || dlg.isOpen || !world || world.zone.interior?.kind !== 'hpalace') return;
+  busy = true;
+  const L = t();
+  dlg.open({ name: L.liftName, monologue: true, exit: true });
+  await dlg.say(L.liftLine);
+  const c = dlg.cancelled ? -1 : await dlg.choose([L.liftRebirth, L.liftStay]);
+  dlg.close();
+  if (c !== 0) { busy = false; return; }
+  const fx = loadFx(L.liftRide);
+  await fx.covered;
+  busy = false;
+  const out = palaceFrom ? { ...palaceFrom.out } : undefined;
+  if (world?.zone.interior?.kind === 'hpalace') leaveInterior(true);
+  if (world && !world.zone.interior) enterTerrace(out, true);
+  fx.done();
+}
+/** 90차 전망대 망원경: 동그란 렌즈 속 풍경 하나 (지구의 밤 · 구름 밑 지옥 · 혜성 · 다른 별로 가는 우주선 · 달 뒤편) */
+async function telescopeView() {
+  if (busy || dlg.isOpen || document.querySelector('.scope-view')) return;
+  const L = t(), kinds = ['earth', 'hell', 'comet', 'ship', 'moon'] as const, k = kinds[Math.floor(Math.random() * kinds.length)];
+  const el = document.createElement('div'); el.className = 'scope-view';
+  const cv = document.createElement('canvas'); cv.width = cv.height = 360;
+  const cap = document.createElement('p'); cap.textContent = (L.scopeViews as Record<string, string>)[k];
+  const hint = document.createElement('span'); hint.className = 'scope-close'; hint.textContent = L.scopeClose;
+  const down = document.createElement('button'); down.type = 'button'; down.className = 'scope-down'; down.textContent = L.scopeDown; // 90차: 54차의 '살아 있는 세상 내려다보기'는 이 단추로
+  el.append(cv, cap, down, hint); document.body.appendChild(el);
+  const g = cv.getContext('2d')!;
+  let t0 = performance.now(), raf = 0;
+  const stars = Array.from({ length: 120 }, () => [Math.random() * 360, Math.random() * 360, Math.random()] as const);
+  const draw = (now: number) => {
+    const tt = (now - t0) / 1000;
+    g.save(); g.clearRect(0, 0, 360, 360); g.beginPath(); g.arc(180, 180, 176, 0, Math.PI * 2); g.clip();
+    g.fillStyle = k === 'hell' ? '#1a0806' : '#04060e'; g.fillRect(0, 0, 360, 360);
+    for (const [x, y, b2] of stars) { g.globalAlpha = 0.3 + 0.7 * Math.abs(Math.sin(tt * (0.5 + b2) + x)); g.fillStyle = '#ffffff'; g.fillRect((x + tt * 2) % 360, y, b2 > 0.8 ? 2 : 1, b2 > 0.8 ? 2 : 1); }
+    g.globalAlpha = 1;
+    if (k === 'earth') {
+      const gr = g.createRadialGradient(150, 150, 20, 180, 200, 150); gr.addColorStop(0, '#5aa8e8'); gr.addColorStop(0.7, '#1a4a8a'); gr.addColorStop(1, '#0a1a3a');
+      g.fillStyle = gr; g.beginPath(); g.arc(190, 220, 150, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(0,0,10,0.55)'; g.beginPath(); g.arc(250, 260, 150, 0, Math.PI * 2); g.fill(); // 밤인 쪽
+      for (let n = 0; n < 70; n++) { const a = n * 2.39, r = 20 + (n * 37) % 110; const x = 230 + Math.cos(a) * r * 0.8, y = 250 + Math.sin(a) * r * 0.6; g.fillStyle = `rgba(255,${200 + (n % 40)},120,${0.5 + 0.5 * Math.sin(tt * 2 + n)})`; g.fillRect(x, y, 2, 2); }
+      g.strokeStyle = 'rgba(160,210,255,0.5)'; g.lineWidth = 4; g.beginPath(); g.arc(190, 220, 152, Math.PI * 1.05, Math.PI * 1.75); g.stroke();
+    } else if (k === 'hell') {
+      for (let n = 0; n < 6; n++) { const gr = g.createRadialGradient(80 + n * 45, 250 + Math.sin(tt + n) * 10, 0, 80 + n * 45, 250, 90); gr.addColorStop(0, 'rgba(255,90,30,0.55)'); gr.addColorStop(1, 'rgba(255,60,20,0)'); g.fillStyle = gr; g.fillRect(0, 120, 360, 240); }
+      g.fillStyle = 'rgba(240,244,250,0.85)'; for (let n = 0; n < 9; n++) { g.beginPath(); g.ellipse((n * 47 + tt * 6) % 420 - 30, 90 + (n % 3) * 18, 50, 16, 0, 0, Math.PI * 2); g.fill(); }
+    } else if (k === 'comet') {
+      const x = 330 - ((tt * 40) % 420), y = 60 + ((tt * 40) % 420) * 0.55;
+      const gr = g.createLinearGradient(x, y, x + 140, y - 76); gr.addColorStop(0, 'rgba(220,240,255,0.95)'); gr.addColorStop(1, 'rgba(120,180,255,0)');
+      g.strokeStyle = gr; g.lineWidth = 6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 140, y - 76); g.stroke(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, 5, 0, Math.PI * 2); g.fill();
+    } else if (k === 'ship') {
+      const x = 60 + ((tt * 18) % 260), y = 240 - ((tt * 18) % 260) * 0.5;
+      g.fillStyle = '#f4f2ea'; g.beginPath(); g.moveTo(x + 14, y - 7); g.lineTo(x - 10, y + 5); g.lineTo(x - 6, y - 4); g.closePath(); g.fill();
+      const fl = g.createRadialGradient(x - 12, y + 6, 0, x - 12, y + 6, 14); fl.addColorStop(0, 'rgba(255,220,120,0.9)'); fl.addColorStop(1, 'rgba(255,140,60,0)'); g.fillStyle = fl; g.fillRect(x - 28, y - 8, 30, 30);
+      g.fillStyle = '#c8a050'; g.beginPath(); g.arc(300, 80, 22, 0, Math.PI * 2); g.fill();
+    } else {
+      const gr = g.createRadialGradient(150, 160, 10, 180, 180, 140); gr.addColorStop(0, '#e8e4dc'); gr.addColorStop(1, '#8a867e');
+      g.fillStyle = gr; g.beginPath(); g.arc(180, 190, 140, 0, Math.PI * 2); g.fill();
+      for (let n = 0; n < 22; n++) { const x = 70 + (n * 53) % 220, y = 90 + (n * 37) % 200, r = 4 + (n % 5) * 3; g.fillStyle = 'rgba(90,86,80,0.35)'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+    }
+    g.restore();
+    const vg = g.createRadialGradient(180, 180, 120, 180, 180, 180); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.85)'); g.fillStyle = vg; g.beginPath(); g.arc(180, 180, 178, 0, Math.PI * 2); g.fill();
+    raf = requestAnimationFrame(draw);
+  };
+  raf = requestAnimationFrame(draw);
+  sfx.chime();
+  let goDown = false;
+  await new Promise<void>((res) => { el.onclick = () => res(); down.onclick = (e) => { e.stopPropagation(); goDown = true; res(); }; setTimeout(() => res(), 20000); });
+  cancelAnimationFrame(raf); el.remove();
+  if (goDown && world && !world.zone.interior) openTelescope({ L: t(), zones: ALL_ZONES, start: homeZone(), load: loadZone, peek: (id) => net.peekZone(id) });
 }
 function openRoom(z: Zone, chaser: { monster: boolean; hp: number } | null, work: boolean, quiet = false) {
   if (!world || world.zone.interior) return;
@@ -5709,7 +5778,8 @@ function duraAlert(it: ItemDef, now: number, max: number, spare = false) {
  * 3,000닢까지는 값의 3할, 그 위로는 8푼만 더 (맨얼굴 38,000닢: 11,400 → 3,700닢 · 쇳물 판금 32,000닢: 3,220닢). 현실은 예전대로 3할
  */
 function repairFull(it: ItemDef) {
-  return (2 / 3) * (it.hell ? 0.3 * Math.min(it.price, 3000) + 0.08 * Math.max(0, it.price - 3000) : it.price * 0.3); // 50차: 방어가 덜 막아 더 자주 닳으니 수리비는 3분의 2로
+  const e = it.enh ?? 0, em = 1 + 0.35 * e + 0.05 * e * e; // 90차: 강화가 높을수록 수리비가 가파르게 (+3 약 2.5배 · +7 약 5.9배 · +10 9.5배)
+  return em * (2 / 3) * (it.hell ? 0.3 * Math.min(it.price, 3000) + 0.08 * Math.max(0, it.price - 3000) : it.price * 0.3); // 50차: 방어가 덜 막아 더 자주 닳으니 수리비는 3분의 2로
 }
 /** 내구 n칸을 고치는 값 (지옥 적어도 2닢 · 현실 ฿20) */
 function repairPts(it: ItemDef, n: number) {
@@ -7120,12 +7190,14 @@ function showDeath(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet') {
 }
 
 // ───────────────────────── 천국 (3단계) ─────────────────────────
-function heavenAct(what: 'officer' | 'yellowwing' | 'shop' | 'assault' | 'subdued' | 'terrace' | 'taxi' | 'ceremony' | 'noeul') {
+function heavenAct(what: 'officer' | 'yellowwing' | 'shop' | 'assault' | 'subdued' | 'terrace' | 'taxi' | 'ceremony' | 'noeul' | 'lift' | 'scope') {
   if (what === 'assault') { heavenAssault(); return; } // 81차: 싸움 중에 오는 알림 — 대화 중이어도 받는다
   if (what === 'subdued') { void heavenSubdued(); return; }
   if (busy || dlg.isOpen) return;
   if (what === 'noeul') void talkToNoeul();
   else if (what === 'terrace') enterTerrace();
+  else if (what === 'lift') void palaceLift(); // 90차 지붕 빌딩 승강기 → 환생 로비
+  else if (what === 'scope') void telescopeView(); // 90차 전망대 망원경
   else if (what === 'taxi') talkToTaxi();
   else if (what === 'ceremony') talkToPreacher();
   else if (what === 'officer') talkToOfficer();
@@ -7812,7 +7884,8 @@ async function deptTalk(dept: number) {
   if (busy || dlg.isOpen) return;
   busy = true;
   const L = t();
-  dlg.open({ name: deptName(dept), exit: true });
+  dlg.open({ name: dept === 9 ? L.deptTitles.reb : deptName(dept), exit: true });
+  if (dept === 9) { await dlg.say(pick(L.rebGuide)); endTalk(); return; } // 90차 환생 담당자: 승강기를 타고 맨 위 환생 로비로 가라고
   const c = await dlg.choose(dept === 0 ? [L.deptAsk, L.lifebookAsk, L.deptBye] : [L.deptAsk, L.deptBye]);
   if (c === 0 && !dlg.cancelled) await dlg.say((L.deptWhere as Record<string, string>)[String(dept)] ?? '');
   if (dept === 0 && c === 1 && !dlg.cancelled) await lifebookPeekTalk(); // 54차 생명책 엿보기
@@ -8118,9 +8191,10 @@ function cabFare(city: City, dist: number) {
   return Math.max(5, Math.round(f / 5) * 5);
 }
 /** 지금 자리에서 종류마다 가장 가까운 곳 (이미 곁에 있는 곳은 뺀다) */
-async function cabDests(city: City): Promise<CabDest[]> {
-  if (!world) return [];
-  const z0 = world.zone, o0 = z0.origin ?? { i: 0, j: 0 }, p = world.playerTile();
+async function cabDests(city: City, fromAirport = false): Promise<CabDest[]> {
+  const base = world?.zone.interior && street ? street : world; // 90차: 공항 안에서 부르면 바깥 승강장 자리에서 잰다
+  if (!base) return [];
+  const z0 = base.zone, o0 = z0.origin ?? { i: 0, j: 0 }, p = base.playerTile();
   const gx = p.i + o0.i, gy = p.j + o0.j;
   const best = new Map<CabKind, CabDest>();
   const zones = await Promise.all(CITY_IDS[city].map((id) => loadZone(id).catch(() => null)));
@@ -8136,7 +8210,7 @@ async function cabDests(city: City): Promise<CabDest[]> {
     z.buildings.forEach((b, k) => { const kind = cabKindOf(b); if (!kind) return; const f = buildingFront(z, b); if (f) consider(kind, z, k, f[0], f[1]); }); // 문 앞에 걸어 닿을 수 없는 건물은 빼고
   }
   const out = CAB_ORDER.filter((k) => k !== 'airport' && best.has(k)).map((k) => best.get(k)!);
-  out.push({ kind: 'airport', zone: '', k: -1, dist: 0, fare: CAB_FARE[city] });
+  if (!fromAirport) out.push({ kind: 'airport', zone: '', k: -1, dist: 0, fare: CAB_FARE[city] });
   return out;
 }
 /** 행선지 그림: 종류마다 작은 표지 */
@@ -8166,15 +8240,23 @@ function cabIcon(kind: CabKind) {
   return c;
 }
 /** 택시 행선지 창 (고르면 그 행선지, 닫으면 null) */
-function openCabMenu(city: City, from: 'rank' | 'street'): Promise<CabDest | null> {
+/** 90차 택시 기사의 소문: 행선지를 고르는 동안 한 줄 (도시 이야기 · 필드 보스 · 광고판) */
+function cabRumor(city: City): string {
+  const L = t(), pool = [...L.cabRumor[city], ...L.cabRumorAny];
+  const fb = Object.entries(state.fb ?? {}).find(([k, v]) => FB_REAL[k] && v.alive && !v.dead);
+  if (fb && Math.random() < 0.5) { const nm = (L.fbName as Record<string, string>)[fb[0]] ?? fb[0]; return L.cabRumorBoss.replace('{name}이(가)', nm + iGa(nm)).replace('{name}', nm).replace('{zone}', L.zones[fb[1].alive!.zone] ?? ''); }
+  return pick(pool);
+}
+function openCabMenu(city: City, from: 'rank' | 'street' | 'airport'): Promise<CabDest | null> {
   closeMenus();
   document.querySelector('.store-panel')?.remove();
   const L = t();
   const el = document.createElement('div');
   el.className = 'store-panel shop-menu cab-panel';
-  el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><p class="store-line"></p><div class="menu-list"></div><p class="cab-note"></p>`;
+  el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><p class="store-line"></p><p class="cab-rumor"></p><div class="menu-list"></div><p class="cab-note"></p>`;
   el.querySelector('.menu-head b')!.textContent = L.cabDriver;
-  el.querySelector('.store-line')!.textContent = pick(from === 'street' ? L.cabWhereStreet : L.cabWhere);
+  el.querySelector('.store-line')!.textContent = pick(from === 'street' ? L.cabWhereStreet : from === 'airport' ? L.cabBackAsk : L.cabWhere);
+  el.querySelector('.cab-rumor')!.textContent = cabRumor(city);
   const list = el.querySelector('.menu-list')!, note = el.querySelector('.cab-note') as HTMLElement;
   list.innerHTML = `<p class="cab-wait">${L.cabFinding}</p>`;
   document.body.appendChild(el);
@@ -8185,7 +8267,7 @@ function openCabMenu(city: City, from: 'rank' | 'street'): Promise<CabDest | nul
     // 다른 창이 이 창을 걷어 내도 (closeMenus 등) 기다림이 남지 않게
     const mo = new MutationObserver(() => { if (!el.isConnected) { mo.disconnect(); finish(null); } });
     mo.observe(document.body, { childList: true });
-    void cabDests(city).then((ds) => {
+    void cabDests(city, from === 'airport').then((ds) => {
       if (done) return;
       list.innerHTML = '';
       const wallet = state.wallet ?? 0;
@@ -8208,11 +8290,12 @@ function openCabMenu(city: City, from: 'rank' | 'street'): Promise<CabDest | nul
   });
 }
 /** 승강장 기사 · 불러 세운 택시: 행선지를 고르면 로딩 → 그 건물 앞 (공항은 출국장 안) */
-async function cabTalk(from: 'rank' | 'street' = 'rank') {
-  if (!world || busy || dlg.isOpen || world.zone.interior || realm() !== 'real') { if (from === 'street') world?.cabRelease(false); return; }
+async function cabTalk(from: 'rank' | 'street' | 'airport' = 'rank') {
+  const inAir = from === 'airport';
+  if (!world || busy || dlg.isOpen || (inAir ? world.zone.interior?.kind !== 'airport' : !!world.zone.interior) || realm() !== 'real') { if (from === 'street') world?.cabRelease(false); return; }
   const city = hereCity();
   const d = await openCabMenu(city, from);
-  if (!d || !world || world.zone.interior || busy || dlg.isOpen) { world?.cabRelease(false); return; }
+  if (!d || !world || (inAir ? world.zone.interior?.kind !== 'airport' : !!world.zone.interior) || busy || dlg.isOpen) { world?.cabRelease(false); return; }
   await cabRide(d, city);
 }
 async function cabRide(d: CabDest, city: City) {
@@ -8235,11 +8318,15 @@ async function cabRide(d: CabDest, city: City) {
     }
     const label = L.cabKinds[d.kind];
     const shown = loadingShow(L.cabRideTo.replace('{place}', label));
-    if (d.zone === w0.zone.id) {
+    // 90차: 공항 안에서 탔으면 덮개 아래에서 먼저 바깥(승강장 구역)으로
+    if (w0.zone.interior?.kind === 'airport') { await shown; leaveInterior(true); }
+    const ws = world;
+    if (!ws) { loadingDrop(); return; }
+    if (d.zone === ws.zone.id) {
       await shown;
-      w0.cabRelease(true);
-      const f = w0.frontTile(d.k);
-      if (f) w0.placeNear(f[0], f[1], state.hp ?? maxHp());
+      ws.cabRelease(true);
+      const f = ws.frontTile(d.k);
+      if (f) ws.placeNear(f[0], f[1], state.hp ?? maxHp());
       snapPos(); save(state);
       for (let k = 0; k < 2; k++) await new Promise<void>((r) => requestAnimationFrame(() => r()));
       await loadingHide();
@@ -8247,10 +8334,10 @@ async function cabRide(d: CabDest, city: City) {
       const next = await loadZone(d.zone);
       loadingProgress(0.5);
       await shown;
-      if (world !== w0) { loadingDrop(); return; }
+      if (world !== ws) { loadingDrop(); return; }
       loadingProgress(0.62);
-      w0.cabRelease(true);
-      const want = w0.realm;
+      ws.cabRelease(true);
+      const want = ws.realm;
       await swapZone(next, (w) => w.frontTile(d.k) ?? [next.door.i, next.door.j]);
       if (want !== 'ghost' && world) joinNet(world);
     }
@@ -8265,24 +8352,8 @@ async function cabRide(d: CabDest, city: City) {
 }
 /** 87차: 공항 입구 안에서 기다리는 기사 (말을 걸거나 출구로 걸어가면) — 88차: 돈이 모자라면 일단 태우고, 시내에 내리자마자 요금을 내라며 덤빈다 (도망치거나 싸운다) */
 async function cabBack() {
-  if (!world || busy || dlg.isOpen || world.zone.interior?.kind !== 'airport') return;
-  const L = t(), fare = CAB_FARE[hereCity()];
-  busy = true;
-  dlg.open({ name: L.cabDriver, exit: true });
-  await dlg.say(`${pick(L.cabBackAsk)} ${L.cabBackFare.replace('{p}', moneyText(fare))}`);
-  const c = await dlg.choose([L.cabBackGo, L.cabNo]);
-  if (c !== 0 || dlg.cancelled) { endTalk(); return; }
-  const unpaid = (state.wallet ?? 0) < fare;
-  if (unpaid) await dlg.say(L.cabFree); // 88차: 돈이 없으면 '일단 타세요' — 내리자마자 요금을 내라며 덤빈다
-  else { state.wallet = (state.wallet ?? 0) - fare; ecoLog('spend', 'travel', fare); save(state); renderHud(); }
-  endTalk();
-  busy = true;
-  const fx = loadFx(L.cabRideCity);
-  await fx.covered;
-  busy = false;
-  if (world?.zone.interior?.kind === 'airport') leaveInterior(true);
-  fx.done();
-  if (unpaid && world && !world.zone.interior) { const w0 = world; setTimeout(() => { if (world === w0) w0.spawnAngryCab(pick(L.cabDemand)); }, 900); }
+  // 90차: 공항에서 나올 때도 시내 행선지를 고른다 (승강장 · 길 택시와 같은 목록, 공항만 빠진다)
+  await cabTalk('airport');
 }
 /** 87차 항공사 카운터: 가게처럼 행선지 목록에서 표를 산다 (지금 도시에서 떠나는 편만) */
 function openTickets() {
@@ -9567,7 +9638,15 @@ function renderAbout(box: Element) {
   if (net.account()?.admin) {
     let a: string[] = [];
     try { a = JSON.parse(localStorage.getItem('hm.stuckLog') ?? '[]') as string[]; } catch { a = []; }
-    if (a.length) { const pre = document.createElement('pre'); pre.className = 'about-diag'; pre.textContent = a.slice().reverse().join('\n'); box.append(pre); }
+    if (a.length) {
+      // 90차: 무엇인지 모르는 목록이 스크롤되던 것 — 제목과 지우기 단추
+      const head = document.createElement('p'); head.className = 'about-diag-h';
+      const tt = document.createElement('span'); tt.textContent = L.diagTitle;
+      const clr = document.createElement('button'); clr.type = 'button'; clr.textContent = L.diagClear;
+      const pre = document.createElement('pre'); pre.className = 'about-diag'; pre.textContent = a.slice().reverse().join('\n');
+      clr.onclick = () => { localStorage.removeItem('hm.stuckLog'); head.remove(); pre.remove(); };
+      head.append(tt, clr); box.append(head, pre);
+    }
   }
 }
 const CONTACT_MAIL = 'abyss@heavensmanual.com';
@@ -9784,7 +9863,9 @@ function updateHpBar(hp: number, max: number) {
   const bar = hud.querySelector('.hpbar > i') as HTMLElement | null;
   if (!bar) return;
   const r = Math.max(0, Math.min(1, hp / max));
-  bar.style.width = `${r * 100}%`;
+  // 90차: 정보 줄을 다시 그리면 새 막대가 100%에서 실제 값으로 줄어드는 움직임이 보였다 (망토를 낄 때 등 '피가 다 찼다가 줄어드는' 것) — 처음 한 번은 움직임 없이
+  if (!bar.dataset.on) { bar.style.transition = 'none'; bar.style.width = `${r * 100}%`; void bar.offsetWidth; bar.style.transition = ''; bar.dataset.on = '1'; }
+  else bar.style.width = `${r * 100}%`;
   bar.parentElement!.classList.toggle('danger', isDanger(hp, max));
   const num = hud.querySelector('.hp-num') as HTMLElement | null; // 61차: 체력 숫자 (막대 안)
   if (num) num.textContent = `${Math.max(0, Math.ceil(hp)).toLocaleString('en-US')} / ${Math.round(max).toLocaleString('en-US')}`;
@@ -10446,7 +10527,13 @@ function padKnob(x: number, y: number) { (movePad.firstElementChild as HTMLEleme
     if (act === 'pick') { pickAct(); return; }
     if (act === 'attack') { atkAct(); return; } // 61차: 공격 = 가까운 적 (다시 누르면 멈춤)
     if (act === 'target') { targetAct(); return; } // 45차의 Tab과 같다
-    if (act === 'gearfn') { if (gearFns().length) toggleFnMenu(); else toast(t().fnNone); return; } // 89차 G: 장비 활용 (특수 기능 장비가 없으면 알림만)
+    if (act === 'gearfn') { // 89차 G: 장비 활용 · 90차: 즐겨찾기한 장비 활용을 바로 실행 (즐겨찾기가 없으면 창을 연다)
+      const fns = gearFns();
+      if (!fns.length) { toast(t().fnNone); return; }
+      const fav = new Set(state.gearFnFav ?? []), f = fns.find((x) => fav.has(x.id));
+      if (f && scene === 'world' && !busy && !dlg.isOpen) { f.run(); renderHud(); } else toggleFnMenu();
+      return;
+    }
     inspectToggle(); // 살펴보기: 돋보기를 들고 · 다시 누르면 내려놓는다
   }, true);
 }

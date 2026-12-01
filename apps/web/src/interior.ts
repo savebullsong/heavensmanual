@@ -33,6 +33,7 @@ export function canEnter(b: Building) {
   if (b.cat === 'palace') return true; // 46차 천국 본청
   if (b.cat === 'dtemple') return true; // 69차 12층 지옥 군주의 신전
   if (b.cat === 'billboard') return true; // 83차 광고판 빌딩 1층 광고 창구
+  if (b.cat === 'shipctr' || b.cat === 'hbath' || b.cat === 'hwc') return true; // 90차
   if (isMall(b)) return true; // 52차 실내 몰
   if (!p || b.cat === 'ujusae') return false;
   // 간판이 없어도 들어갈 수 있는 곳: 종교시설·병원·은행
@@ -100,6 +101,9 @@ export function roomKind(b: Building): string {
   if (b.cat === 'airport') return 'airport'; // 47차 공항 (표 사기 · 출입국 심사대)
   if (b.cat === 'dtemple') return 'dtemple'; // 69차
   if (b.cat === 'billboard') return 'adhall'; // 83차 광고 창구
+  if (b.cat === 'shipctr') return 'spacectr'; // 90차 천국 우주센터: 천사들이 일하는 관제실 (환생 로비는 지붕 빌딩 승강기로)
+  if (b.cat === 'hbath') return 'hbath'; // 90차 천국 대중목욕탕
+  if (b.cat === 'hwc') return 'hwcbig'; // 90차 천국 큰 공중화장실
   if (b.cat === 'hbank' || b.cat === 'atone' || b.cat === 'rebirth' || b.cat === 'terrace' || b.cat === 'home' || b.cat === 'goatroom') return b.cat; // 31차 goatroom = 지옥 142층 염소대왕의 방 // 지옥 은행 · 속죄의 회당 · 지옥 로비 · 천국 환생의 테라스
   const k = kindOf(b);
   if (k === 'place_of_worship' || b.cat === 'worship') {
@@ -125,6 +129,7 @@ export function roomKind(b: Building): string {
   if (k === 'furniture') return 'furnshop'; // 35차 가구점
   if (k === 'hardware' || k === 'doityourself') return 'hardware'; // 38차 철물점 (수리)
   if (k === 'amusement_arcade') return 'arcade'; // 35차 천국 오락실
+  if (k === 'books') return 'books'; // 90차 서점
   if (hasBank(b)) return 'bank';
   return 'shop';
 }
@@ -133,7 +138,7 @@ export function roomKind(b: Building): string {
 export const REST_ROOMS = new Set(['condo', 'hhome', 'hpalace', 'hdept', 'hprison', 'hchurch', 'htemple', 'hmosque', 'cloudisle', 'home', 'myhome', 'temple', 'church', 'mosque', 'gurdwara', 'bank', 'clinic', 'pharmacy', 'hbank', 'atone', 'rebirth', 'terrace', 'goatroom']);
 
 /** 84차: 천국 거리의 가게 · 은행 · 병원 실내는 흰 대리석 · 상아빛 벽 · 금빛 띠 (오락실 · 바는 제 색) */
-const HEAVEN_RETONE = new Set(['bank', 'mart', 'food', 'cafe', 'pharmacy', 'salon', 'shop', 'massage', 'gym', 'dept', 'hardware', 'furnshop', 'lobby', 'laundry', 'clinic']);
+const HEAVEN_RETONE = new Set(['bank', 'mart', 'food', 'cafe', 'pharmacy', 'salon', 'shop', 'massage', 'gym', 'dept', 'hardware', 'furnshop', 'lobby', 'laundry', 'clinic', 'books']); // 90차: 천국 서점도
 const SIZE: Record<string, [number, number]> = {
   hchurch: [19, 16], htemple: [19, 16], hmosque: [19, 16], cloudisle: [20, 15], // 46차
   post: [12, 9], // 52차 우체국
@@ -145,6 +150,7 @@ const SIZE: Record<string, [number, number]> = {
   temple: [13, 11], church: [13, 11], mosque: [12, 11], gurdwara: [12, 11], bank: [14, 11], clinic: [12, 10], pharmacy: [9, 8],
   mart: [11, 9], food: [12, 10], cafe: [10, 9], bar: [10, 9], salon: [9, 8], ysalon: [10, 9], massage: [10, 9], laundry: [9, 8], lobby: [11, 9], shop: [9, 8], loan: [14, 10],
   adhall: [12, 10], // 83차 광고 창구
+  spacectr: [18, 13], books: [12, 10], hbath: [20, 15], hwcbig: [14, 10], // 90차 우주센터 관제실 · 서점 · 대중목욕탕 · 큰 화장실
   dtemple: [17, 24], // 69차 지옥 군주의 신전 (긴 회랑)
   hbank: [16, 12], atone: [15, 13], myhome: [20, 13], furnshop: [12, 10], hardware: [12, 10], arcade: [13, 10], rebirth: [31, 17], terrace: [23, 16], home: [11, 9], gym: [13, 11], dojo: [13, 11], condo: [20, 13], dept: [26, 20], goatroom: [17, 17],
 };
@@ -152,6 +158,8 @@ const LOOKS: Record<string, { floor: string; wall: string; trim: string }> = {
   dtemple: { floor: 'obsidian', wall: '#221a20', trim: '#8a1a14' }, // 69차 흑요석 바닥
   adhall: { floor: 'marble', wall: '#262a32', trim: '#d8b24a' }, // 83차 광고 창구 (짙은 벽 · 금빛 띠)
   cinema: { floor: 'dark', wall: '#2a1a1e', trim: '#b8902e' }, // 89차 영화관 (짙은 자줏빛 벽 · 금빛 띠)
+  spacectr: { floor: 'pale', wall: '#eef1f6', trim: '#3a6ab0' }, books: { floor: 'wood', wall: '#efe4d0', trim: '#7a4a24' }, // 90차
+  hbath: { floor: 'pale', wall: '#f4ecdc', trim: '#c9a23e' }, hwcbig: { floor: 'marble', wall: '#f6f6f2', trim: '#c9a23e' }, // 90차 목욕탕 (나무 벽 · 흰 타일) · 화장실 (대리석)
   hchurch: { floor: 'marble', wall: '#f6f2ea', trim: '#c9a23e' }, htemple: { floor: 'temple', wall: '#faf2e2', trim: '#c9a23e' }, hmosque: { floor: 'prayer', wall: '#f8f6f0', trim: '#2a8a80' }, // 46차 천국 성소
   cloudisle: { floor: 'cloud', wall: '#f6f2ea', trim: '#c9a23e' }, // 46차 구름 위 오두막
   hpalace: { floor: 'marble', wall: '#fbf8f0', trim: '#c9a23e' }, // 46차 천국 본청
@@ -288,6 +296,45 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(1, y1, 1, 1, 30, 'plant'); F(x1, y1, 1, 1, 30, 'plant');
       break;
     }
+    case 'spacectr':
+      // 90차 천국 우주센터 관제실: 뒤 벽 가득 관제 화면(행성 · 궤도 · 파편 무리) · 좌우 관제 책상 두 줄(앉은 천사) · 가운데 떠 있는 행성 홀로그램 ·
+      //   왼쪽 벽 별자리 지도 · 앞 안내 창구(천사) · 화분 — 일하는 곳이라 손님 의자는 없다
+      F(2, 1, W - 4, 1, 92, 'skyscreen');
+      for (const r of [4, 7]) { F(2, r, 5, 1, 20, 'console', r); F(W - 7, r, 5, 1, 20, 'console', r + 1); }
+      for (const r of [5, 8]) for (const a of [3, 5, W - 6, W - 4]) seats.push([a, r]);
+      F(mid - 1, 5, 2, 2, 34, 'holoplanet');
+      F(1, 3, 1, 6, 64, 'starchart');
+      F(mid - 2, 10, 4, 1, 26, 'counter', 4); clerk = { i: mid, j: 9 }; counter = { i: mid, j: 11 };
+      F(1, y1, 1, 1, 30, 'plant'); F(x1, y1, 1, 1, 30, 'plant'); F(x1, 3, 1, 1, 30, 'plant');
+      break;
+    case 'books':
+      // 90차 서점: 뒤 벽 · 왼쪽 벽 가득 책장 · 가운데 평대 둘(쌓인 새 책) · 오른쪽 앞 계산대 · 창가 독서 의자 · 화분
+      F(1, 1, W - 2, 1, 72, 'bookwall');
+      F(1, 3, 1, 5, 72, 'bookwall', 1);
+      F(3, 4, 2, 2, 20, 'booktable'); F(7, 4, 2, 2, 20, 'booktable', 1);
+      F(x1 - 2, 7, 3, 1, 26, 'counter', 4); clerk = { i: x1 - 1, j: 6 }; counter = { i: x1 - 1, j: 8 };
+      F(3, 7, 3, 1, 12, 'bench'); seats.push([3, 7], [4, 7]);
+      F(x1, 3, 1, 1, 30, 'plant'); F(1, y1, 1, 1, 30, 'plant');
+      break;
+    case 'hbath':
+      // 90차 천국 대중목욕탕: 뒤 벽 구름산 벽화 · 그 앞 커다란 온탕(김이 오르고, 영혼들이 몸을 담그고 있다) · 왼쪽 벽 씻는 자리(낮은 의자 · 수도꼭지 · 거울) ·
+      //   오른쪽 벽 신발장 겸 옷장 · 앞 카운터(지킴이 천사) · 탕 가장자리 걸터앉은 자리
+      F(1, 1, W - 2, 1, 70, 'bathmural');
+      F(3, 2, W - 6, 6, 6, 'hotpool');
+      F(1, 9, 1, 4, 44, 'washrow', 1);
+      F(x1, 8, 1, 5, 58, 'lockers');
+      F(mid - 1, y1, 3, 1, 26, 'counter', 4); clerk = { i: mid, j: y1 - 1 }; counter = { i: mid, j: y1 - 2 };
+      for (const a of [4, 7, 10, 13]) seats.push([a, 8]);
+      F(x1, y1, 1, 1, 30, 'plant'); F(2, y1, 1, 1, 30, 'plant');
+      break;
+    case 'hwcbig':
+      // 90차 천국 큰 공중화장실: 뒤 벽 칸막이 칸 여섯(금 손잡이) · 왼쪽 벽 세면대 줄(긴 거울) · 오른쪽 손 말리는 곳 · 화분 · 관리 천사
+      F(1, 1, W - 2, 2, 62, 'stalls');
+      F(1, 4, 1, 4, 44, 'sinkrow', 1);
+      F(x1, 4, 1, 1, 40, 'handdryer');
+      clerk = { i: mid + 2, j: 6 }; counter = { i: mid + 2, j: 7 };
+      F(x1, y1, 1, 1, 30, 'plant'); F(x1, 6, 1, 1, 30, 'plant');
+      break;
     case 'adhall':
       // 83차 광고 창구: 뒤 벽 가득 LED 영상벽 · 그 앞 창구(직원) · 왼쪽 벽 광고 견본 액자 · 번호표 · 기다리는 의자 · 화분
       F(2, 1, 8, 1, 72, 'adwall');
@@ -1511,6 +1558,10 @@ export function drawRoom(z: Zone, night: boolean): { canvas: HTMLCanvasElement; 
   if (k === 'hdept') drawDeptWalls(g, P, poly, info, W, H, night);
   if (k === 'airport') drawAirportWalls(g, P, poly, W, H, night, z.city !== 'seoul');
   if (k === 'cinema') drawCinemaWalls(g, P, poly, W, H);
+  if (k === 'books' || k === 'hbath' || k === 'hwcbig' || k === 'spacectr') { // 90차 새 방: 불빛 둘 이상 (벽등)
+    const L: [boolean, number, number][] = k === 'books' ? [[false, 3, 84], [false, W - 3.5, 84], [true, H - 2.4, 84]] : k === 'hbath' ? [[true, 3.6, 66], [true, H - 1.8, 66], [false, W - 2.4, 84]] : k === 'hwcbig' ? [[true, 2.6, 66], [true, 8.6, 66], [false, W / 2, 80]] : [[true, H - 2.2, 72], [true, 2.2, 72]];
+    for (const [onLeft, c, z] of L) { const [x, y] = onLeft ? P(1, c, z) : P(c, 1, z); wallSconce(g, x, y, k === 'spacectr'); }
+  }
   if (k === 'hprison') drawPrisonWalls(g, P, poly, W, H, night);
   // ── 25차: 벽에 사는 흔적 — 시계 · 달력 · 액자 · 포스터 · 홍등 · 족자 · 벽보 ──
   const clock = (x: number, z: number) => {
@@ -1579,6 +1630,12 @@ export function drawRoom(z: Zone, night: boolean): { canvas: HTMLCanvasElement; 
 }
 
 /** 가구 하나 (바닥 사각형 i·j·w·d, 높이 h) */
+/** 90차 집 TV 화면 자리 [y0, y2, z0, z1] (화면 면은 x = i + 0.32, +i 쪽을 본다) — 그림과 광고 화면이 같이 쓴다 */
+export function tvScreen(f: Furn): [number, number, number, number] {
+  const big = f.v === 2, j1 = f.j + f.d;
+  const [y0, y2] = big ? [f.j - 0.15, j1 + 0.15] : [f.j + 0.22, j1 - 0.22];
+  return [y0, y2, 12, 12 + Math.round((y2 - y0) * 18)]; // 90차: 16:9에 가까운 큰 화면 (가로로 길쭉한 띠처럼 보이던 것)
+}
 export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas: HTMLCanvasElement; x: number; y: number } {
   if (f.kind === 'boat' || f.kind === 'netpole' || f.kind === 'drift' || f.kind === 'flot') return drawShoreFurn(f);
   if (f.kind === 'shuttle') { const e = document.createElement('canvas'); e.width = e.height = 1; return { canvas: e, x: 0, y: 0 }; } // 우주선은 장면이 따로 세운다 (떠오를 수 있게)
@@ -1599,7 +1656,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
   }
   const { i, j, w, d, h } = f;
   const i1 = i + w, j1 = j + d;
-  const extra = f.kind === 'potpalm' ? 26 : f.kind === 'lounger' ? 8 : f.kind === 'hut' || f.kind === 'hut2' ? 44 : f.kind === 'hcross' ? 30 : f.kind === 'lampstand' ? 12 : f.kind === 'kbed' ? 34 : f.kind === 'drawers' ? 16 : f.kind === 'flattv' ? 14 : f.kind === 'homesofa' ? 14 : f.kind === 'vbed' ? 24 : f.kind === 'plamp' ? 30 : f.kind === 'salonchair' && f.v === 9 ? 30 : f.kind === 'ivstand' || f.kind === 'hooddryer' ? 16 : f.kind === 'gkbrazier' ? 40 : f.kind === 'gkdesk' ? 20 : f.kind === 'xchdesk' ? 30 : f.kind === 'altar' ? 64 : f.kind === 'skyelev' ? 24 : f.kind === 'pwall' ? 12 : f.kind === 'rhscreens' ? 10 : f.kind === 'cellbars' || f.kind === 'glasswall' ? 6 : f.kind === 'hsign' ? 40 : f.kind === 'sinks' ? 40 : f.kind === 'rgate' ? 46 : f.kind === 'cpillar' ? 30 : f.kind === 'checkin' ? 40 : f.kind === 'ethurn' ? 14 : f.kind === 'gasrange' ? 36 : f.kind === 'cscreen' ? 12 : f.kind === 'cposters' ? 6 : f.kind === 'popcorn' ? 18 : f.kind === 'cseats' ? 4 : f.kind === 'ethshelf' ? 10 : f.kind === 'taxisign' ? 14 : f.kind === 'yakstatue' ? 30 : f.kind === 'hanokgate' ? 30 : f.kind === 'orchid' ? 16 : f.kind === 'immig' ? 32 : f.kind === 'salonchair' || f.kind === 'candle' || f.kind === 'fan' || f.kind === 'lamp' || f.kind === 'cooler' ? 18 : 14;
+  const extra = f.kind === 'flattv' ? 52 : f.kind === 'potpalm' ? 26 : f.kind === 'lounger' ? 8 : f.kind === 'hut' || f.kind === 'hut2' ? 44 : f.kind === 'hcross' ? 30 : f.kind === 'lampstand' ? 12 : f.kind === 'kbed' ? 34 : f.kind === 'drawers' ? 16 : f.kind === 'flattv' ? 14 : f.kind === 'homesofa' ? 14 : f.kind === 'vbed' ? 24 : f.kind === 'plamp' ? 30 : f.kind === 'salonchair' && f.v === 9 ? 30 : f.kind === 'ivstand' || f.kind === 'hooddryer' ? 16 : f.kind === 'gkbrazier' ? 40 : f.kind === 'gkdesk' ? 20 : f.kind === 'xchdesk' ? 30 : f.kind === 'altar' ? 64 : f.kind === 'skyelev' ? 24 : f.kind === 'pwall' ? 12 : f.kind === 'rhscreens' ? 10 : f.kind === 'cellbars' || f.kind === 'glasswall' ? 6 : f.kind === 'hsign' ? 40 : f.kind === 'sinks' ? 40 : f.kind === 'rgate' ? 46 : f.kind === 'cpillar' ? 30 : f.kind === 'checkin' ? 40 : f.kind === 'ethurn' ? 14 : f.kind === 'gasrange' ? 36 : f.kind === 'cscreen' ? 12 : f.kind === 'cposters' ? 6 : f.kind === 'popcorn' ? 18 : f.kind === 'cseats' ? 4 : f.kind === 'ethshelf' ? 10 : f.kind === 'taxisign' ? 14 : f.kind === 'yakstatue' ? 30 : f.kind === 'hanokgate' ? 30 : f.kind === 'orchid' ? 16 : f.kind === 'immig' ? 32 : f.kind === 'salonchair' || f.kind === 'candle' || f.kind === 'fan' || f.kind === 'lamp' || f.kind === 'cooler' ? 18 : 14;
   const minX = (i - j1) * (TW / 2) - 4, maxX = (i1 - j) * (TW / 2) + 4;
   const minY = (i + j) * (TH / 2) - h - extra, maxY = (i1 + j1) * (TH / 2) + 4;
   const { c, g, P, poly } = painter(minX, minY, maxX - minX, maxY - minY);
@@ -1669,6 +1726,196 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
         g.fillStyle = 'rgba(255,190,90,0.28)'; g.beginPath(); g.ellipse(lx, ly, 5, 2.5, 0, 0, Math.PI * 2); g.fill();
         g.fillStyle = '#ffd07a'; g.fillRect(Math.round(lx) - 1, Math.round(ly) - 1, 2, 2);
       }
+      break;
+    }
+    case 'skyscreen': {
+      // 90차 우주센터 관제 화면: 짙은 우주 · 푸른 행성(고리) · 궤도선 · 붉은 파편 무리 · 아래 글줄 — 뒤 벽 가득
+      const y = j1 - 0.6, z0 = 18, z1 = h - 6, zz = (q: number) => z0 + (z1 - z0) * q, x0 = i + 0.4, x2 = i1 - 0.4, X = (q: number) => x0 + (x2 - x0) * q;
+      poly([P(i, y, 0), P(i1, y, 0), P(i1, y, h), P(i, y, h)], '#dfe4ec');
+      poly([P(x0 - 0.15, y + 0.005, z0 - 3), P(x2 + 0.15, y + 0.005, z0 - 3), P(x2 + 0.15, y + 0.005, z1 + 3), P(x0 - 0.15, y + 0.005, z1 + 3)], '#1a1e28');
+      const bands = ['#050816', '#0a1030', '#101a44', '#0c1436'];
+      for (let k = 0; k < bands.length; k++) poly([P(x0, y + 0.01, zz(1 - (k + 1) / bands.length)), P(x2, y + 0.01, zz(1 - (k + 1) / bands.length)), P(x2, y + 0.01, zz(1 - k / bands.length)), P(x0, y + 0.01, zz(1 - k / bands.length))], bands[k]);
+      let seed = 9091; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+      for (let k = 0; k < 46; k++) { const [sx, sy] = P(X(rnd()), y + 0.02, zz(0.1 + rnd() * 0.88)); g.fillStyle = rnd() < 0.2 ? '#bcd8ff' : '#ffffff'; g.globalAlpha = 0.5 + rnd() * 0.5; g.fillRect(Math.round(sx), Math.round(sy), 1, 1); }
+      g.globalAlpha = 1;
+      // 궤도선 · 행성
+      const [cx, cy] = P(X(0.34), y + 0.02, zz(0.52));
+      g.strokeStyle = 'rgba(120,200,255,0.55)'; g.lineWidth = 1;
+      for (const r of [22, 34, 48]) { g.beginPath(); g.ellipse(cx, cy, r, r * 0.42, -0.42, 0, Math.PI * 2); g.stroke(); }
+      const pg = g.createRadialGradient(cx - 4, cy - 4, 1, cx, cy, 12); pg.addColorStop(0, '#9ad8ff'); pg.addColorStop(0.6, '#2a7ac8'); pg.addColorStop(1, '#123a6a');
+      g.fillStyle = pg; g.beginPath(); g.arc(cx, cy, 12, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#e8d8a8'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(cx, cy, 19, 5, -0.42, 0.15, Math.PI - 0.15); g.stroke();
+      // 탐사선 · 파편 무리 (붉은 점) · 표적 고리
+      const [px, py] = P(X(0.6), y + 0.02, zz(0.7)); g.fillStyle = '#f2d27a'; g.fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 3);
+      for (let k = 0; k < 14; k++) { const [dx, dy] = P(X(0.72 + rnd() * 0.16), y + 0.02, zz(0.3 + rnd() * 0.3)); g.fillStyle = '#ff5a4a'; g.fillRect(Math.round(dx), Math.round(dy), 2, 2); }
+      { const [tx, ty] = P(X(0.8), y + 0.02, zz(0.45)); g.strokeStyle = '#ff8a6a'; g.lineWidth = 1; g.beginPath(); g.arc(tx, ty, 9, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.moveTo(tx - 13, ty); g.lineTo(tx - 6, ty); g.moveTo(tx + 6, ty); g.lineTo(tx + 13, ty); g.stroke(); }
+      // 아래 글줄 (자료)
+      for (let k = 0; k < 3; k++) poly([P(X(0.04), y + 0.02, zz(0.06 + k * 0.05)), P(X(0.04 + 0.12 + k * 0.05), y + 0.02, zz(0.06 + k * 0.05)), P(X(0.04 + 0.12 + k * 0.05), y + 0.02, zz(0.06 + k * 0.05) + 1.5), P(X(0.04), y + 0.02, zz(0.06 + k * 0.05) + 1.5)], '#7ad8ff', 0.7);
+      box(i - 0.05, j + 0.1, i1 + 0.05, y + 0.2, h - 6, h, '#f2f4f8', '#d8dde6', '#b8c0cc');
+      poly([P(x0, j1 + 0.05, 0), P(x2, j1 + 0.05, 0), P(x2 - 0.5, j1 + 2, 0), P(x0 + 0.5, j1 + 2, 0)], '#7ab8ff', night ? 0.12 : 0.06);
+      break;
+    }
+    case 'console': {
+      // 90차 관제 책상: 흰 책상 · 비스듬한 화면 셋(파랑 · 초록 선) · 자판 · 작은 불빛
+      B3(i + 0.05, j + 0.1, i1 - 0.05, j1 - 0.05, 0, 12, '#e8ecf2');
+      poly([P(i + 0.1, j1 - 0.05, 3), P(i1 - 0.1, j1 - 0.05, 3), P(i1 - 0.1, j1 - 0.05, 10), P(i + 0.1, j1 - 0.05, 10)], '#c8d0dc');
+      const n = Math.max(2, Math.round(w * 0.6)), sw = (w - 0.4) / n;
+      for (let k = 0; k < n; k++) {
+        const a = i + 0.2 + k * sw, b2 = a + sw - 0.12;
+        box(a, j + 0.15, b2, j + 0.35, 12, h, '#2a3040', '#1a1e28', '#12151c');
+        const scr = ['#0e2a4a', '#0e3a2a', '#2a1a3a'][(k + (f.v ?? 0)) % 3];
+        poly([P(a + 0.05, j + 0.36, 13.5), P(b2 - 0.05, j + 0.36, 13.5), P(b2 - 0.05, j + 0.36, h - 1.5), P(a + 0.05, j + 0.36, h - 1.5)], night ? mixHex(scr, '#ffffff', 0.1) : scr);
+        for (let q = 0; q < 3; q++) poly([P(a + 0.1, j + 0.37, 15 + q * 1.6), P(a + 0.1 + (b2 - a - 0.2) * (0.4 + ((k + q) % 3) * 0.2), j + 0.37, 15 + q * 1.6), P(a + 0.1 + (b2 - a - 0.2) * (0.4 + ((k + q) % 3) * 0.2), j + 0.37, 15.8 + q * 1.6), P(a + 0.1, j + 0.37, 15.8 + q * 1.6)], q === 1 ? '#7ae8a8' : '#7ac8ff', 0.85);
+        box(a + 0.05, j + 0.5, b2 - 0.05, j + 0.75, 12, 12.8, '#3a404c', '#2a2f38', '#20242c'); // 자판
+      }
+      { const [lx, ly] = P(i1 - 0.2, j1 - 0.1, 11); g.fillStyle = '#5ae87a'; g.fillRect(Math.round(lx), Math.round(ly), 1, 1); }
+      break;
+    }
+    case 'holoplanet': {
+      // 90차 가운데 행성 홀로그램: 흰 받침 · 푸른 빛기둥 · 떠 있는 반투명 행성 · 도는 고리
+      B3(i + 0.4, j + 0.4, i1 - 0.4, j1 - 0.4, 0, 8, '#eef1f6');
+      box(i + 0.55, j + 0.55, i1 - 0.55, j1 - 0.55, 8, 10, '#7ac8ff', '#5aa8e8', '#4a8ac8');
+      const [cx, cy] = P((i + i1) / 2, (j + j1) / 2, 24);
+      const beam = g.createLinearGradient(cx, cy + 14, cx, cy - 10); beam.addColorStop(0, 'rgba(122,200,255,0.4)'); beam.addColorStop(1, 'rgba(122,200,255,0)');
+      g.fillStyle = beam; g.beginPath(); g.moveTo(cx - 8, cy + 14); g.lineTo(cx + 8, cy + 14); g.lineTo(cx + 12, cy - 10); g.lineTo(cx - 12, cy - 10); g.closePath(); g.fill();
+      const pg = g.createRadialGradient(cx - 3, cy - 3, 1, cx, cy, 9); pg.addColorStop(0, 'rgba(200,240,255,0.9)'); pg.addColorStop(0.7, 'rgba(90,170,240,0.6)'); pg.addColorStop(1, 'rgba(60,120,200,0.25)');
+      g.fillStyle = pg; g.beginPath(); g.arc(cx, cy, 9, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(242,210,122,0.85)'; g.lineWidth = 1; g.beginPath(); g.ellipse(cx, cy, 15, 4, -0.3, 0, Math.PI * 2); g.stroke();
+      break;
+    }
+    case 'starchart': {
+      // 90차 왼쪽 벽 별자리 지도 (+i 쪽을 본다): 금 테 · 짙은 남색 · 별 · 잇는 선
+      const x = i + 0.14, y0 = j + 0.2, y2 = j1 - 0.2, z0 = 20, z1 = h - 2;
+      poly([P(x, y0, z0), P(x, y2, z0), P(x, y2, z1), P(x, y0, z1)], '#c9a23e');
+      poly([P(x + 0.01, y0 + 0.08, z0 + 2), P(x + 0.01, y2 - 0.08, z0 + 2), P(x + 0.01, y2 - 0.08, z1 - 2), P(x + 0.01, y0 + 0.08, z1 - 2)], '#0e1636');
+      const st: [number, number][] = [[0.1, 0.8], [0.25, 0.62], [0.42, 0.7], [0.55, 0.45], [0.7, 0.55], [0.86, 0.3], [0.3, 0.25], [0.6, 0.15]];
+      g.strokeStyle = 'rgba(180,210,255,0.5)'; g.lineWidth = 1; g.beginPath();
+      st.slice(0, 6).forEach(([a, b2], k) => { const [sx, sy] = P(x + 0.02, y0 + (y2 - y0) * a, z0 + (z1 - z0) * b2); if (k) g.lineTo(sx, sy); else g.moveTo(sx, sy); }); g.stroke();
+      for (const [a, b2] of st) { const [sx, sy] = P(x + 0.02, y0 + (y2 - y0) * a, z0 + (z1 - z0) * b2); g.fillStyle = '#ffffff'; g.fillRect(Math.round(sx) - 1, Math.round(sy), 3, 1); g.fillRect(Math.round(sx), Math.round(sy) - 1, 1, 3); }
+      break;
+    }
+    case 'bookwall': {
+      // 90차 서점 책장: 나무 틀 · 선반 칸마다 색 다른 책등(높이 · 두께가 조금씩) — 뒤 벽(v 0)은 +j로, 왼쪽 벽(v 1)은 +i로 본다
+      const side = f.v === 1;
+      const along0 = side ? j + 0.1 : i + 0.1, along1 = side ? j1 - 0.1 : i1 - 0.1;
+      const plane = side ? i + 0.5 : j1 - 0.5;
+      const Q3 = (a: number, z: number) => (side ? P(plane, a, z) : P(a, plane, z));
+      const quad = (a0: number, a1: number, z0: number, z1: number, col: string, al?: number) => poly([Q3(a0, z0), Q3(a1, z0), Q3(a1, z1), Q3(a0, z1)], col, al);
+      if (side) box(i + 0.05, j + 0.05, plane, j1 - 0.05, 0, h, '#8a5a32', '#6a4024', '#7a4a2a'); else box(i + 0.05, j + 0.05, i1 - 0.05, plane, 0, h, '#8a5a32', '#6a4024', '#7a4a2a');
+      const cols = ['#a8323a', '#2a5a8a', '#3a7a4a', '#d8a83a', '#6a3a7a', '#e8e0cc', '#1e3a5a', '#c8602a', '#4a4a52'];
+      let seed = (i * 37 + j * 91 + (f.v ?? 0)) | 0; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+      for (let z = 4; z < h - 8; z += 13) {
+        quad(along0, along1, z - 1, z, '#5a3a20');
+        let a = along0 + 0.04;
+        while (a < along1 - 0.06) { const tw = 0.07 + rnd() * 0.07, th = 8 + rnd() * 3.5; quad(a, Math.min(along1 - 0.04, a + tw), z, z + th, cols[Math.floor(rnd() * cols.length)]); if (rnd() < 0.25) quad(a, Math.min(along1 - 0.04, a + tw), z + th * 0.7, z + th * 0.7 + 0.8, '#f2d27a', 0.8); a += tw + 0.01; if (rnd() < 0.06) a += 0.15; }
+      }
+      break;
+    }
+    case 'booktable': {
+      // 90차 평대: 나무 탁자 위 새 책 더미 · 세워 둔 추천 책 한 권
+      B3(i + 0.1, j + 0.1, i1 - 0.1, j1 - 0.1, 0, 14, '#9a6a3a');
+      const cov = ['#f2e8d0', '#2a5a8a', '#a8323a', '#3a7a4a', '#e8c04a', '#6a3a7a'];
+      for (let k = 0; k < 6; k++) { const a = i + 0.2 + (k % 3) * 0.55, b2 = j + 0.25 + Math.floor(k / 3) * 0.75, n = 2 + ((k + (f.v ?? 0)) % 3); for (let q = 0; q < n; q++) box(a, b2, a + 0.42, b2 + 0.55, 14 + q * 2, 16 + q * 2, cov[(k + q) % cov.length], mixHex(cov[(k + q) % cov.length], '#000000', 0.2), '#f2f0e8'); }
+      box(i1 - 0.55, j + 0.3, i1 - 0.35, j + 0.95, 14, 26, '#e8c04a', '#c8a02a', '#f2f0e8');
+      break;
+    }
+    case 'bathmural': {
+      // 90차 목욕탕 뒤 벽 벽화: 흰 타일 위에 하늘 · 구름산 · 금빛 해 (옛 목욕탕 벽화를 천국식으로)
+      const y = j1 - 0.6, z0 = 14, z1 = h - 4, zz = (q: number) => z0 + (z1 - z0) * q, X = (q: number) => i + 0.3 + (i1 - i - 0.6) * q;
+      poly([P(i, y, 0), P(i1, y, 0), P(i1, y, h), P(i, y, h)], '#f2f2ee');
+      for (let z = 4; z < h; z += 5) poly([P(i, y + 0.004, z), P(i1, y + 0.004, z), P(i1, y + 0.004, z + 0.5), P(i, y + 0.004, z + 0.5)], '#d8dcdc', 0.8);
+      const sky = ['#bfe4f6', '#9ad0f0', '#7ab8e8'];
+      for (let k = 0; k < sky.length; k++) poly([P(X(0), y + 0.01, zz(1 - (k + 1) / 3)), P(X(1), y + 0.01, zz(1 - (k + 1) / 3)), P(X(1), y + 0.01, zz(1 - k / 3)), P(X(0), y + 0.01, zz(1 - k / 3))], sky[2 - k]);
+      poly([P(X(0.18), y + 0.02, zz(0)), P(X(0.5), y + 0.02, zz(0.78)), P(X(0.82), y + 0.02, zz(0))], '#f8fbff');
+      poly([P(X(0.4), y + 0.025, zz(0.56)), P(X(0.5), y + 0.025, zz(0.78)), P(X(0.6), y + 0.025, zz(0.56)), P(X(0.55), y + 0.025, zz(0.6)), P(X(0.5), y + 0.025, zz(0.54)), P(X(0.45), y + 0.025, zz(0.6))], '#e8eef6');
+      for (const [q, r] of [[0.08, 0.2], [0.92, 0.25], [0.3, 0.12], [0.7, 0.1]] as const) { const [cx, cy] = P(X(q), y + 0.03, zz(r)); g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(cx, cy, 14, 5, 0, 0, Math.PI * 2); g.fill(); }
+      { const [sx, sy] = P(X(0.84), y + 0.03, zz(0.82)); g.fillStyle = '#f6d27a'; g.beginPath(); g.arc(sx, sy, 6, 0, Math.PI * 2); g.fill(); }
+      break;
+    }
+    case 'hotpool': {
+      // 90차 큰 온탕: 나무 테두리 · 맑은 물(빛 무늬) · 몸 담근 영혼들(머리 · 어깨, 머리에 얹은 수건) · 오르는 김
+      box(i, j, i1, j1, 0, h, '#c9a87a', '#a8865a', '#8a6a44');
+      poly([P(i + 0.3, j + 0.3, h - 0.5), P(i1 - 0.3, j + 0.3, h - 0.5), P(i1 - 0.3, j1 - 0.3, h - 0.5), P(i + 0.3, j1 - 0.3, h - 0.5)], night ? '#5ab0c8' : '#7ad0e0');
+      let seed = 4242; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+      for (let k = 0; k < 18; k++) { const [wx, wy] = P(i + 0.6 + rnd() * (w - 1.2), j + 0.6 + rnd() * (d - 1.2), h - 0.4); g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 1; g.beginPath(); g.ellipse(wx, wy, 4 + rnd() * 3, 1.3, 0, 0, Math.PI * 2); g.stroke(); }
+      const skins = ['#f2d2b0', '#e0b088', '#c88a60', '#8a5a3a', '#f6dcc4'], hairs = ['#2a1c14', '#5a3a20', '#1a1a1a', '#a8a8a8', '#8a5a2a'];
+      const spots: [number, number][] = [[0.12, 0.25], [0.3, 0.58], [0.47, 0.28], [0.6, 0.72], [0.76, 0.34], [0.9, 0.66], [0.2, 0.84], [0.44, 0.88], [0.35, 0.16], [0.68, 0.12], [0.84, 0.86], [0.56, 0.48]]; // 90차: 머리가 점처럼 작던 것 — 사람 크기에 맞게 키우고 수를 늘린다
+      spots.forEach(([a, b2], k) => {
+        const [hx, hy] = P(i + 0.4 + (w - 0.8) * a, j + 0.4 + (d - 0.8) * b2, h - 0.4);
+        const sk = skins[k % skins.length];
+        g.fillStyle = 'rgba(40,110,140,0.22)'; g.beginPath(); g.ellipse(hx, hy + 2.5, 12, 3.4, 0, 0, Math.PI * 2); g.fill(); // 물속 몸 그림자
+        g.fillStyle = sk; g.beginPath(); g.ellipse(hx, hy + 0.5, 9, 3.6, 0, Math.PI, Math.PI * 2); g.fill(); // 어깨 (물 위로 조금)
+        g.fillStyle = 'rgba(160,226,238,0.7)'; g.beginPath(); g.ellipse(hx, hy + 1.2, 11, 2.2, 0, 0, Math.PI * 2); g.fill(); // 물 고리
+        g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 1; g.beginPath(); g.ellipse(hx, hy + 1.2, 11, 2.2, 0, 0, Math.PI); g.stroke();
+        g.fillStyle = sk; g.beginPath(); g.arc(hx, hy - 5, 5, 0, Math.PI * 2); g.fill(); // 머리
+        g.fillStyle = 'rgba(0,0,0,0.12)'; g.beginPath(); g.arc(hx + 1.6, hy - 4.4, 4.2, -0.4, Math.PI * 0.6); g.fill(); // 얼굴 그늘
+        g.fillStyle = hairs[k % hairs.length]; g.beginPath(); g.arc(hx, hy - 6.6, 5.1, Math.PI * 1.02, Math.PI * 1.98); g.fill();
+        g.fillStyle = '#e88a7a'; g.globalAlpha = 0.45; g.fillRect(Math.round(hx) - 3, Math.round(hy) - 4, 2, 1); g.fillRect(Math.round(hx) + 1, Math.round(hy) - 4, 2, 1); g.globalAlpha = 1; // 발그레한 볼
+        if (k % 3 === 0) { g.fillStyle = '#ffffff'; g.fillRect(Math.round(hx) - 4, Math.round(hy) - 13, 8, 3); g.fillStyle = '#e4e4e4'; g.fillRect(Math.round(hx) - 4, Math.round(hy) - 11, 8, 1); } // 머리 위 수건
+      });
+      for (let k = 0; k < 7; k++) { const [sx, sy] = P(i + 0.8 + rnd() * (w - 1.6), j + 0.8 + rnd() * (d - 1.6), h + 8 + rnd() * 10); const sg = g.createRadialGradient(sx, sy, 0, sx, sy, 12); sg.addColorStop(0, 'rgba(255,255,255,0.35)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sg; g.fillRect(sx - 12, sy - 12, 24, 24); }
+      break;
+    }
+    case 'washrow': {
+      // 90차 씻는 자리 (왼쪽 벽, +i 쪽을 본다): 칸마다 거울 · 수도꼭지 · 낮은 나무 의자 · 노란 바가지
+      const x = i + 0.12, n = Math.max(2, Math.round(d)), sd = (d - 0.2) / n;
+      for (let k = 0; k < n; k++) {
+        const y0 = j + 0.1 + k * sd, y2 = y0 + sd - 0.15;
+        poly([P(x, y0 + 0.1, 24), P(x, y2 - 0.1, 24), P(x, y2 - 0.1, h - 4), P(x, y0 + 0.1, h - 4)], '#c8d8e0');
+        poly([P(x + 0.01, y0 + 0.15, 25), P(x + 0.01, (y0 + y2) / 2, 25), P(x + 0.01, y0 + 0.3, h - 6), P(x + 0.01, y0 + 0.15, h - 6)], '#ffffff', 0.35);
+        box(x, (y0 + y2) / 2 - 0.08, x + 0.22, (y0 + y2) / 2 + 0.08, 16, 18, '#e8e8e8', '#c8c8c8', '#a8a8a8'); // 꼭지
+        B3(i + 0.6, y0 + 0.25, i + 0.95, y2 - 0.25, 0, 5, '#c89a62'); // 낮은 의자
+        box(i + 0.25, y0 + 0.3, i + 0.5, y0 + 0.55, 0, 3, '#f2d24a', '#e0b82a', '#c89a1a'); // 바가지
+      }
+      break;
+    }
+    case 'lockers': {
+      // 90차 옷장 (나무 문 칸칸 · 금 번호표)
+      B3(i + 0.1, j + 0.05, i1 - 0.1, j1 - 0.05, 0, h, '#b8875a');
+      const rows = 4, cols = Math.max(2, Math.round(d * 1.4)), cd = (d - 0.2) / cols, zh = (h - 4) / rows;
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const y0 = j + 0.12 + c * cd, y2 = y0 + cd - 0.06, z0 = 2 + r * zh, z1 = z0 + zh - 1;
+        poly([P(i1 - 0.09, y0, z0), P(i1 - 0.09, y2, z0), P(i1 - 0.09, y2, z1), P(i1 - 0.09, y0, z1)], (r + c) % 2 ? '#a8784c' : '#9a6c42');
+        const [nx, ny] = P(i1 - 0.08, (y0 + y2) / 2, z1 - 3); g.fillStyle = '#e8c04a'; g.fillRect(Math.round(nx) - 1, Math.round(ny), 3, 2);
+      }
+      break;
+    }
+    case 'stalls': {
+      // 90차 칸막이 화장실 줄: 흰 벽 · 칸 사이 대리석 칸막이 · 문(금 손잡이 · 비었음 초록 / 사용 중 빨강) · 하나는 열려 변기가 보인다
+      poly([P(i, j + 0.1, 0), P(i1, j + 0.1, 0), P(i1, j + 0.1, h), P(i, j + 0.1, h)], '#f4f2ec');
+      const n = Math.max(3, Math.round(w / 2)), sw = w / n, open = 1 + ((f.v ?? 0) % Math.max(1, n - 1));
+      for (let k = 0; k <= n; k++) box(i + k * sw - 0.04, j + 0.1, i + k * sw + 0.04, j1, 0, h - 4, '#e8e2d6', '#d8d0c0', '#c8bea8');
+      for (let k = 0; k < n; k++) {
+        const a = i + k * sw + 0.08, b2 = a + sw - 0.16;
+        if (k === open) {
+          box(a + sw * 0.25, j + 0.25, b2 - sw * 0.25, j + 0.85, 0, 9, '#ffffff', '#e8e8e8', '#d0d0d0'); // 변기
+          poly([P(a, j1, 2), P(a + 0.12, j1 + 0.5, 2), P(a + 0.12, j1 + 0.5, h - 8), P(a, j1, h - 8)], '#f8f6f0'); // 열린 문
+        } else {
+          poly([P(a, j1, 2), P(b2, j1, 2), P(b2, j1, h - 8), P(a, j1, h - 8)], '#fbf8f0');
+          const [hx, hy] = P(b2 - 0.15, j1 + 0.01, (h - 6) / 2); g.fillStyle = '#c9a23e'; g.fillRect(Math.round(hx), Math.round(hy), 2, 3);
+          const [lx, ly] = P(b2 - 0.15, j1 + 0.01, (h - 6) / 2 + 6); g.fillStyle = k % 3 === 0 ? '#d8402a' : '#3aa85a'; g.fillRect(Math.round(lx), Math.round(ly), 2, 2);
+        }
+      }
+      box(i, j + 0.1, i1, j1 + 0.05, h - 4, h - 2, '#c9a23e', '#b8902e', '#9a7a22');
+      break;
+    }
+    case 'sinkrow': {
+      // 90차 세면대 줄 (왼쪽 벽, +i 쪽을 본다): 대리석 상판 · 둥근 세면기 · 금 수도꼭지 · 긴 거울(반사 줄)
+      const x = i + 0.12;
+      poly([P(x, j + 0.1, 24), P(x, j1 - 0.1, 24), P(x, j1 - 0.1, h - 2), P(x, j + 0.1, h - 2)], '#c9a23e');
+      poly([P(x + 0.01, j + 0.18, 25.5), P(x + 0.01, j1 - 0.18, 25.5), P(x + 0.01, j1 - 0.18, h - 3.5), P(x + 0.01, j + 0.18, h - 3.5)], '#d8e8f0');
+      for (const q of [0.15, 0.55]) poly([P(x + 0.02, j + 0.2 + (d - 0.4) * q, 26), P(x + 0.02, j + 0.2 + (d - 0.4) * (q + 0.12), 26), P(x + 0.02, j + 0.2 + (d - 0.4) * (q + 0.3), h - 4), P(x + 0.02, j + 0.2 + (d - 0.4) * (q + 0.18), h - 4)], '#ffffff', 0.4);
+      box(i + 0.1, j + 0.05, i + 0.9, j1 - 0.05, 14, 18, '#f6f4ee', '#e2ddd2', '#d0c8b8');
+      B3(i + 0.15, j + 0.1, i + 0.85, j1 - 0.1, 0, 14, '#ece6da');
+      const n = Math.max(2, Math.round(d)), sd = (d - 0.2) / n;
+      for (let k = 0; k < n; k++) { const cy2 = j + 0.1 + sd * (k + 0.5); const [bx, by] = P(i + 0.52, cy2, 18); g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(bx, by, 7, 3, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#d8e4ea'; g.beginPath(); g.ellipse(bx, by + 0.5, 5, 2, 0, 0, Math.PI * 2); g.fill(); box(i + 0.15, cy2 - 0.05, i + 0.3, cy2 + 0.05, 18, 22, '#e8c04a', '#c8a02a', '#a8821a'); }
+      break;
+    }
+    case 'handdryer': {
+      // 90차 손 닦는 곳: 금 받침 위 흰 수건 바구니
+      B3(i + 0.25, j + 0.25, i1 - 0.25, j1 - 0.25, 0, 22, '#f2ede2');
+      box(i + 0.2, j + 0.2, i1 - 0.2, j1 - 0.2, 22, 24, '#c9a23e', '#b8902e', '#9a7a22');
+      for (let k = 0; k < 4; k++) box(i + 0.28 + (k % 2) * 0.22, j + 0.3 + Math.floor(k / 2) * 0.2, i + 0.46 + (k % 2) * 0.22, j + 0.46 + Math.floor(k / 2) * 0.2, 24, 28, '#ffffff', '#ecebe6', '#d8d6ce');
       break;
     }
     case 'cposters': {
@@ -3100,7 +3347,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       // 벽걸이처럼 얇은 TV: 낮은 원목 받침장 위, 화면은 +i 쪽(소파 쪽)을 본다. v=2는 85인치 (화면이 받침장보다 넓다)
       const big = f.v === 2;
       B3(i + 0.1, j + 0.15, i1 - 0.35, j1 - 0.15, 0, 9, big ? '#2a2420' : '#8a6a4a');
-      const y0 = big ? j + 0.05 : j + 0.45, y2 = big ? j1 - 0.05 : j1 - 0.45, z0 = 12, z1 = big ? h + 6 : h;
+      const [y0, y2, z0, z1] = tvScreen(f); // 90차: 화면을 크게 (광고가 나오는 화면 — 세상이 같은 자리에 붙인다)
       B3(i + 0.2, (y0 + y2) / 2 - 0.08, i + 0.3, (y0 + y2) / 2 + 0.08, 9, z0 + 2, '#1a1a1c');
       poly([P(i + 0.32, y0, z0), P(i + 0.32, y2, z0), P(i + 0.32, y2, z1), P(i + 0.32, y0, z1)], '#121214');
       poly([P(i + 0.33, y0 + 0.04, z0 + 1.5), P(i + 0.33, y2 - 0.04, z0 + 1.5), P(i + 0.33, y2 - 0.04, z1 - 1.5), P(i + 0.33, y0 + 0.04, z1 - 1.5)], night ? '#4a7ab8' : '#1e2a3a');

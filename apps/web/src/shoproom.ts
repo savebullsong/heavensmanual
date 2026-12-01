@@ -1,9 +1,11 @@
 // 우주새 상점 안 — 거리와 같은 축척의 등각 방. 첫 장면이고, 미스 황을 눌러 말을 건다
-import { Application, Assets, ColorMatrixFilter, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
+import { Application, Assets, ColorMatrixFilter, Container, Graphics, Matrix, Sprite, Text, Texture } from 'pixi.js';
 import { portraitUrl } from './portraits.ts';
 import { parrotPixels, type Look } from './character.ts';
 import { toCanvas } from './raster.ts';
 import { iso } from './gfx.ts';
+import { adAt, adImage, renderAd, ensureAds, AD_W, AD_H } from './billboard.ts';
+import { t } from './i18n.ts';
 import { MISS_HWANG, HWANGHON, YELLOW_WING_LOOK, GOAT_LOOK, charSet, frameOf, applyFrame, BODY_K, artDensity, dirFromTile, turnedDir, auraFor, makeAuraSprite, type CharSet, type Dir, type Frame } from './sprites.ts';
 import { RW, RD, COUNTER, ROOM_BOUNDS, PARROT_PERCH, CAGE, drawCage, drawRoomBackground, drawCounterPieces, drawLamp, nightFactor } from './shopgfx.ts';
 import { bangkokClock } from './clock.ts';
@@ -47,6 +49,9 @@ function tex(c: HTMLCanvasElement): Texture {
 }
 
 /** 걸을 수 없는 칸: 카운터와 그 뒤, 창 아래 의자, 화분, 우산꽂이 */
+/** 90차: 등을 올린 높이(px) · 유황새 TV 자리 [왼쪽 벽 j0, j1, 아래 높이 z0] */
+const LAMP_UP = 40;
+const TV_SPOT: [number, number, number] = [5.73, 7.23, 21];
 let hellRoom = false; // 유황새: 바닥에 선 큰 앵무새와 대부업자 베스크 자리도 막는다
 function blocked(i: number, j: number) {
   if (i < 0 || j < 0 || i >= RW || j >= RD) return true;
@@ -149,6 +154,15 @@ export class ShopRoom {
   private customParrot: [Texture, Texture] | null = null;
   private counterSprites: Sprite[] = [];
   private lampSprites: Sprite[] = [];
+  /** 90차: 등불이 바닥에 번진 자리 (방을 고즈넉하게) · 등불 아래 떠도는 먼지 */
+  private pools = new Container();
+  private motes = new Graphics();
+  private moteP: [number, number, number, number][] = [];
+  /** 90차 유황새: 입구 왼쪽 벽 액자 자리를 작은 TV로 — 광고가 나온다 (현실 우주새에는 없다) */
+  private tv = new Container();
+  private tvCv: HTMLCanvasElement | null = null;
+  private tvTex: Texture | null = null;
+  private tvKey = '';
   private clock = new Graphics();
   private pending: ShopTarget | null = null;
   private label = new Container();
@@ -196,7 +210,7 @@ export class ShopRoom {
   constructor(private app: Application, look: Look, ghost: boolean, private labels: ShopLabels) {
     this.objects.sortableChildren = true;
     this.bg.zIndex = -1;
-    this.camera.addChild(this.bg, this.objects, this.topLayer);
+    this.camera.addChild(this.bg, this.pools, this.tv, this.objects, this.topLayer); // 90차: 바닥에 번지는 등불 · 유황새 벽걸이 TV
     this.root.addChild(this.camera, this.overlay);
     this.overlay.eventMode = 'none';
     this.refreshBackground();
@@ -243,17 +257,21 @@ export class ShopRoom {
       const lamp = new Sprite(tex(drawLamp()));
       lamp.anchor.set(0.5, 1);
       const [lx, ly] = iso(gx2, gy2);
-      lamp.position.set(lx, ly - 50);
+      lamp.position.set(lx, ly - 50 - LAMP_UP);
       this.topLayer.addChild(lamp);
       this.lampSprites.push(lamp);
       const glow = gx2 === 2.4 ? this.glow : new Sprite(this.glow.texture);
       glow.anchor.set(0.5);
-      glow.position.set(lx, ly - 52);
+      glow.position.set(lx, ly - 52 - LAMP_UP);
+      // 90차: 등 아래 바닥에 번지는 따뜻한 빛 웅덩이
+      const pool = new Sprite(this.glow.texture); pool.anchor.set(0.5); pool.position.set(lx, ly + 6); pool.scale.set(0.95, 0.42); pool.blendMode = 'add'; pool.alpha = 0.5; pool.eventMode = 'none'; this.pools.addChild(pool);
+      for (let q = 0; q < 7; q++) this.moteP.push([lx + (Math.random() - 0.5) * 60, ly - 40 - LAMP_UP + Math.random() * 70, Math.random() * 6.28, 0.3 + Math.random() * 0.5]);
       glow.blendMode = 'add';
       glow.eventMode = 'none';
       this.topLayer.addChild(glow);
       this.glows.push(glow);
     }
+    this.topLayer.addChild(this.motes);
     // 플레이어
     this.player = new Sprite();
     this.player.visible = false;
@@ -301,8 +319,8 @@ export class ShopRoom {
       const [lx, ly] = iso(gx, gy);
       lamp.texture = k.lamp.tex;
       lamp.anchor.set(0, 0);
-      lamp.position.set(lx + k.lamp.x, ly + k.lamp.y);
-      const cord = new Graphics().moveTo(lx, ly + k.lamp.y).lineTo(lx, ly + k.lamp.y - 90).stroke({ color: 0x14100c, width: 1, alpha: 0.85 });
+      lamp.position.set(lx + k.lamp.x, ly + k.lamp.y - LAMP_UP); // 90차: 너무 낮게 내려와 있던 등을 천장 가까이로
+      const cord = new Graphics().moveTo(lx, ly + k.lamp.y - LAMP_UP).lineTo(lx, ly + k.lamp.y - 90).stroke({ color: 0x14100c, width: 1, alpha: 0.85 });
       this.topLayer.addChildAt(cord, 0);
     }
     this.topLayer.addChildAt(this.clock, 0);
@@ -390,6 +408,8 @@ export class ShopRoom {
     this.hellOn = hellRoom = r === 'hell';
     if (wasHell !== this.hellOn) this.redrawCage();
     this.parrot.visible = !this.hellOn;
+    this.tv.visible = this.hellOn;
+    if (this.hellOn) this.buildTv();
     this.bird.visible = this.birdShadow.visible = this.hellOn;
     if (this.hellOn && !this.birdCS) charSet(BIRD_LOOK).then((cs) => { this.birdCS = cs; });
     if (r === 'real') { this.camera.filters = []; this.setGhost(false); return; }
@@ -399,6 +419,40 @@ export class ShopRoom {
     else cm.matrix = [0.95, 0.25, 0.05, 0, 0.04, 0.1, 0.42, 0.04, 0, 0, 0.06, 0.12, 0.3, 0, 0.01, 0, 0, 0, 1, 0];
     this.camera.filters = [cm];
     this.setGhost(r === 'ghost');
+  }
+
+  /** 90차 유황새 벽걸이 TV: 왼쪽 벽(입구 쪽) 액자 자리 — 검은 테 · 광고 · 둘레 빛 (현실 전광판보다 훨씬 작다) */
+  private buildTv() {
+    if (this.tvCv) return;
+    this.tvCv = document.createElement('canvas'); this.tvCv.width = 192; this.tvCv.height = 114;
+    this.tvTex = Texture.from(this.tvCv);
+    const [y0, y2, z0] = TV_SPOT, len = y2 - y0, hpx = (len * Math.hypot(32, 16) * 114) / 192;
+    const [ox, oy] = iso(0.06, y2), ux = len * 32, uy = -len * 16;
+    const glow = new Graphics().ellipse(ox + ux / 2, oy + uy / 2 - z0 - hpx / 2, ux * 0.8, hpx * 0.9).fill({ color: 0xff8a4a, alpha: 0.12 });
+    const sp = new Sprite(this.tvTex);
+    sp.setFromMatrix(new Matrix(ux / 192, uy / 192, 0, hpx / 114, ox, oy - z0 - hpx));
+    this.tv.addChild(glow, sp);
+    this.tvKey = '';
+    this.updateTv();
+  }
+  private updateTv() {
+    const cv = this.tvCv; if (!cv || !this.tvTex) return;
+    const a = adAt(), im = a.item?.kind === 'img' ? adImage(a.item.id) : null;
+    const key = a.key + (im === 'wait' ? '~' : '');
+    if (key === this.tvKey) return;
+    this.tvKey = key;
+    const L = t();
+    const show = a.item?.kind === 'img' && !(im && im !== 'wait') ? { def: 0 } : a;
+    const ad = renderAd(show, { bbDef: L.bbDef as unknown as string[][], bbTag: L.bbTag }, im && im !== 'wait' ? im : null);
+    const g = cv.getContext('2d')!, B = 7;
+    g.fillStyle = '#0a0806'; g.fillRect(0, 0, cv.width, cv.height);
+    g.fillStyle = '#3a2a1a'; g.fillRect(0, 0, cv.width, 2); g.fillRect(0, 0, 2, cv.height);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(ad, 0, 0, AD_W, AD_H, B, B, cv.width - B * 2, cv.height - B * 2);
+    g.globalAlpha = 0.12; g.fillStyle = '#000'; for (let y = B; y < cv.height - B; y += 2) g.fillRect(B, y, cv.width - B * 2, 1); g.globalAlpha = 1;
+    g.fillStyle = '#e83a2a'; g.fillRect(cv.width - B - 3, cv.height - 4, 2, 2);
+    this.tvTex.source.update();
+    ensureAds();
   }
 
   setGhost(on: boolean) {
@@ -727,7 +781,12 @@ export class ShopRoom {
     // 밤에는 방이 조금 어둡고 등불이 밝다
     const { h, m } = bangkokClock();
     const nf = nightFactor(h, m);
-    for (const gl of this.glows) gl.alpha = 0.45 + nf * 0.35 + Math.sin(this.time * 3) * 0.03;
+    for (const gl of this.glows) gl.alpha = 0.4 + nf * 0.3 + Math.sin(this.time * 3) * 0.03;
+    for (const pl of this.pools.children) pl.alpha = 0.32 + nf * 0.3 + Math.sin(this.time * 2.2) * 0.02;
+    // 90차: 등불 속을 천천히 떠도는 먼지
+    this.motes.clear();
+    for (const m of this.moteP) { m[2] += 0.016 * m[3]; const x = m[0] + Math.sin(m[2]) * 9, y = m[1] + Math.cos(m[2] * 0.7) * 6; this.motes.rect(Math.round(x), Math.round(y), 1, 1).fill({ color: 0xffe8b8, alpha: 0.25 + 0.25 * Math.sin(m[2] * 2) ** 2 }); }
+    if (this.hellOn) this.updateTv();
     this.overlay.clear().rect(0, 0, this.app.screen.width, this.app.screen.height).fill({ color: 0x0b0a18, alpha: 0.18 * nf });
     if (m !== this.bgMinute) this.refreshBackground();
   }

@@ -13,15 +13,31 @@ import { AD_W, AD_H } from './adguide.ts';
 export interface BBScreen { ox: number; oy: number; ux: number; uy: number; vx: number; vy: number }
 
 /** 광고판 빌딩 그림 (face: 전광판이 붙는 면 — L = +j 면 · R = +i 면) */
+/** 90차: 건물 없이 기둥 위에 선 커다란 광고판(천국 동물원 앞) — 받침 · 금빛 기둥 둘 · 화면 뒤판 · 금 관 (화면은 세상이 따로 붙인다) */
+export function drawAdStand(b: Building): { canvas: HTMLCanvasElement; x: number; y: number } {
+  const m = b.mon ?? { face: 'L' as const, a: b.i0, len: b.w, z0: 30 };
+  const hpx = (m.len * Math.hypot(32, 16) * 132) / 224, z0 = m.z0 ?? 30, zt = z0 + hpx; // 거리 전광판과 같은 비율 (그림 224×132)
+  const f = frame(b, zt + 20);
+  const { box } = f;
+  const j1 = b.j0 + b.d, a0 = m.a, a1 = m.a + m.len;
+  for (const px of [a0 + 0.45, a1 - 0.45]) {
+    box(px - 0.28, b.j0 + 0.15, px + 0.28, j1 - 0.05, 0, 7, '#f4efe4', '#e6dece', '#d4cab6'); // 대리석 받침
+    box(px - 0.08, j1 - 0.42, px + 0.08, j1 - 0.26, 7, zt, '#e8c86a', '#c9a23e', '#a8862e'); // 금 기둥
+  }
+  box(a0 - 0.06, j1 - 0.26, a1 + 0.06, j1 - 0.04, z0 - 5, zt + 5, '#2a2c34', '#1a1c22', '#121418'); // 화면 뒤판 (두께)
+  box(a0 - 0.12, j1 - 0.3, a1 + 0.12, j1 + 0.02, zt + 5, zt + 10, '#f6e2a0', '#d9b04a', '#b8902e'); // 금 관
+  return { canvas: f.c, x: f.x, y: f.y };
+}
 export function drawBillboardTower(b: Building, face: 'L' | 'R', night: boolean, desk: string): { canvas: HTMLCanvasElement; x: number; y: number; screen: BBScreen } {
   const f = frame(b, BB_TOP + 16);
   const { g, Q, box, poly } = f;
   const i0 = b.i0, j0 = b.j0, i1 = b.i0 + b.w, j1 = b.j0 + b.d;
   const line = (a: [number, number], c: [number, number], col: string, w = 1) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(c[0], c[1]); g.stroke(); };
   const GF = 36, s = 0.75; // 1층 높이 · 타워가 물러난 폭
+  const lite = /^#f/i.test(b.color ?? ''); // 90차 천국: 진주빛 유리 · 금 띠 (현실은 어두운 유리)
   const crown = BB_TOP - 26;
   // ── 1층: 유리 로비 ──
-  box(i0, j0, i1, j1, 0, GF, '#3a3f48', '#2e333b', '#262a31');
+  box(i0, j0, i1, j1, 0, GF, lite ? '#efe6d2' : '#3a3f48', lite ? '#f6f0e2' : '#2e333b', lite ? '#e6dcc6' : '#262a31');
   const glass = night ? '#f2d9a0' : '#7d95a8', glassD = night ? '#d8b878' : '#5f7486';
   const storeL = (x0: number, x1: number) => poly([Q(x0, j1, 3), Q(x1, j1, 3), Q(x1, j1, GF - 9), Q(x0, j1, GF - 9)], glass, night ? 0.85 : 0.9);
   const storeR = (y0: number, y1: number) => poly([Q(i1, y0, 3), Q(i1, y1, 3), Q(i1, y1, GF - 9), Q(i1, y0, GF - 9)], glassD, night ? 0.85 : 0.9);
@@ -53,9 +69,9 @@ export function drawBillboardTower(b: Building, face: 'L' | 'R', night: boolean,
   }
   // ── 타워: 어두운 유리 커튼월 ──
   const ti0 = i0 + s, tj0 = j0 + s, ti1 = i1 - s, tj1 = j1 - s;
-  box(ti0, tj0, ti1, tj1, GF, crown, '#2a2f37', night ? '#1b2029' : '#2b3542', night ? '#151920' : '#222a35');
+  box(ti0, tj0, ti1, tj1, GF, crown, lite ? '#f4efe4' : '#2a2f37', lite ? (night ? '#c8c2d8' : '#eef2f6') : night ? '#1b2029' : '#2b3542', lite ? (night ? '#b4aec8' : '#dfe6ee') : night ? '#151920' : '#222a35');
   // 층 줄 · 세로 멀리언
-  for (let z = GF + 14; z < crown; z += 14) { line(Q(ti0, tj1, z), Q(ti1, tj1, z), 'rgba(10,12,16,0.7)', 1); line(Q(ti1, tj0, z), Q(ti1, tj1, z), 'rgba(8,10,14,0.7)', 1); }
+  for (let z = GF + 14; z < crown; z += 14) { line(Q(ti0, tj1, z), Q(ti1, tj1, z), lite ? 'rgba(200,160,80,0.55)' : 'rgba(10,12,16,0.7)', 1); line(Q(ti1, tj0, z), Q(ti1, tj1, z), lite ? 'rgba(190,150,70,0.5)' : 'rgba(8,10,14,0.7)', 1); }
   for (let x = ti0 + 0.5; x < ti1; x += 0.5) line(Q(x, tj1, GF), Q(x, tj1, crown), 'rgba(140,170,200,0.12)', 1);
   for (let y = tj0 + 0.5; y < tj1; y += 0.5) line(Q(ti1, y, GF), Q(ti1, y, crown), 'rgba(140,170,200,0.08)', 1);
   if (!night) { poly([Q(ti0 + 0.6, tj1, GF + 6), Q(ti0 + 1.6, tj1, GF + 6), Q(ti0 + 0.8, tj1, crown - 8), Q(ti0 - 0.2 + 0.6, tj1, crown - 8)], '#bcd4ea', 0.08); }
@@ -67,7 +83,7 @@ export function drawBillboardTower(b: Building, face: 'L' | 'R', night: boolean,
     }
   }
   // 왕관 띠 · 옥상 · 항공 장애등
-  box(ti0 - 0.1, tj0 - 0.1, ti1 + 0.1, tj1 + 0.1, crown, crown + 12, '#3a404a', '#4a525e', '#3a414c');
+  box(ti0 - 0.1, tj0 - 0.1, ti1 + 0.1, tj1 + 0.1, crown, crown + 12, lite ? '#e8c878' : '#3a404a', lite ? '#f2d58a' : '#4a525e', lite ? '#d8b462' : '#3a414c');
   line(Q(ti0 - 0.1, tj1 + 0.1, crown + 6), Q(ti1 + 0.1, tj1 + 0.1, crown + 6), night ? '#7ad8f0' : '#9aa8b8', 1.5);
   line(Q(ti1 + 0.1, tj0 - 0.1, crown + 6), Q(ti1 + 0.1, tj1 + 0.1, crown + 6), night ? '#5ab8d0' : '#7a8898', 1.5);
   const mast = Q((ti0 + ti1) / 2, (tj0 + tj1) / 2, crown + 12), mastTop = Q((ti0 + ti1) / 2, (tj0 + tj1) / 2, BB_TOP + 6);
