@@ -179,7 +179,43 @@ GEST = {
                    upper_arm__R=[('X', -52), ('Y', -10)], forearm__R=[('X', -36)], hand__R=[('X', 24 * ((k + 1) % 2))], head=[('Z', 8 * ((k % 3) - 1))])
                 for k in range(6)],
 }
-EXTRA = {'stab': STAB, 'heavy': HEAVY, 'sit': [sit()], 'lotus': [lotus()], 'idle2': [idle2()], 'walk2': [walk2(f / 8) for f in range(8)]}
+# ── 83차: 무에타이 — 오른발 돌려차기 (가드 · 무릎 접어 올림 · 골반을 돌리며 정강이로 후림(맞힘) · 끝까지 · 다시 접음 · 가드) ──
+#   축 발(왼발)은 살짝 굽혀 버티고, 차는 쪽 팔(오른팔)은 아래 뒤로 뿌려 균형을, 왼팔은 얼굴을 막는다. 고개는 늘 상대를 본다
+_GUARD = dict(upper_arm__L=[('X', -48), ('Y', 14)], forearm__L=[('X', -112)], upper_arm__R=[('X', -40), ('Y', -6)], forearm__R=[('X', -118)])
+KICK = [
+    _st(spine=[('X', -6), ('Z', -8)], **_GUARD),
+    _st(spine=[('X', 4), ('Z', 10)], hips=[('Z', 14)], head=[('Z', -8)], thigh__L=[('X', -8)], shin__L=[('X', 14)], foot__L=[('X', -4)],
+        thigh__R=[('X', -78)], shin__R=[('X', 98)], foot__R=[('X', 24)], **_GUARD),
+    _st(spine=[('X', 12), ('Y', -14), ('Z', 22)], hips=[('Z', 36)], head=[('X', -6), ('Z', -24)], thigh__L=[('X', -6)], shin__L=[('X', 12)], foot__L=[('X', -4)],
+        thigh__R=[('X', -80), ('Y', 44)], shin__R=[('X', 8)], foot__R=[('X', 34)],
+        upper_arm__L=[('X', -54), ('Y', 16)], forearm__L=[('X', -112)], upper_arm__R=[('X', 28), ('Y', 30)], forearm__R=[('X', -26)]),
+    _st(spine=[('X', 10), ('Y', -10), ('Z', 30)], hips=[('Z', 44)], head=[('X', -4), ('Z', -30)], thigh__L=[('X', -6)], shin__L=[('X', 12)], foot__L=[('X', -4)],
+        thigh__R=[('X', -62), ('Y', 38)], shin__R=[('X', 26)], foot__R=[('X', 30)],
+        upper_arm__L=[('X', -54), ('Y', 16)], forearm__L=[('X', -112)], upper_arm__R=[('X', 34), ('Y', 26)], forearm__R=[('X', -30)]),
+    _st(spine=[('X', 2), ('Z', 10)], hips=[('Z', 14)], head=[('Z', -8)], thigh__L=[('X', -8)], shin__L=[('X', 14)],
+        thigh__R=[('X', -62), ('Y', 10)], shin__R=[('X', 100)], foot__R=[('X', 22)], **_GUARD),
+    _st(spine=[('X', -6), ('Z', -6)], **_GUARD),
+]
+
+# 83차 주식 아저씨: 두 팔을 머리 위로 들어 표지판을 받친다 (서기 · 걷기 모두 — 표지판은 게임이 손 위에 그린다)
+def armsup(P, t=0.0):
+    b = 3 * math.sin(2 * math.pi * t)
+    P = {k: list(v) for k, v in P.items()}
+    P['upper_arm.L'] = [('X', -160 + b), ('Y', 8)]; P['forearm.L'] = [('X', -22)]; P['hand.L'] = [('X', -10)]
+    P['upper_arm.R'] = [('X', -160 - b), ('Y', -8)]; P['forearm.R'] = [('X', -22)]; P['hand.R'] = [('X', -10)]
+    P['head'] = list(P.get('head', [])) + [('X', -4)]
+    return P
+
+GEST.update({
+    # 83차 무에타이: 와이크루 — 두 손을 가슴에 모아 합장했다가 이마까지 올리고 고개 숙여 절한다
+    'waikru': [_g(upper_arm__L=[('X', -a), ('Y', 16)], upper_arm__R=[('X', -a), ('Y', -16)], forearm__L=[('X', -c)], forearm__R=[('X', -c)], head=[('X', h)], spine=[('X', sp)])
+               for a, c, h, sp in ((18, 70, 0, 0), (30, 118, 4, 2), (52, 132, -6, 0), (58, 136, 18, 12), (40, 126, 10, 6), (18, 70, 0, 0))],
+    # 83차 주식 아저씨: 표지판을 든 채 위아래로 흔들며 외친다
+    'pump': [armsup(_g(head=[('X', -8 + 4 * (k % 2))], spine=[('X', -2 * (k % 2))]), 0) | {'upper_arm.L': [('X', -146 - 18 * (k % 2)), ('Y', 8)], 'upper_arm.R': [('X', -146 - 18 * (k % 2)), ('Y', -8)]}
+             for k in range(6)],
+})
+
+EXTRA = {'stab': STAB, 'heavy': HEAVY, 'sit': [sit()], 'lotus': [lotus()], 'idle2': [idle2()], 'walk2': [walk2(f / 8) for f in range(8)], 'kick': KICK}
 
 def anims(mode):
     A = {'idle': [idle(mode)], 'walk': [walk(f / 8, mode) for f in range(8)], 'hit': hit(mode), 'fall': fall(mode)}

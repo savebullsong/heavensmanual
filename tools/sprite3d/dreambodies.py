@@ -862,3 +862,5 @@ NEW.update(NEW60)
 
 from bodies60c import NEW60C
 NEW.update(NEW60C)
+from bodies83 import NEW83   # 83차: 무에타이 수련자(남 · 여) · 주식 아저씨
+NEW.update(NEW83)

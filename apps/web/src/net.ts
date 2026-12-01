@@ -93,6 +93,39 @@ export async function msgRead() {
   try { await sb.rpc('hm_msg_read', { p_token: a.token }); } catch { /* 무시 */ }
 }
 
+// ───────── 83차 광고판: 시간표 · 그림 · 입찰 · 내 광고 · 돌려받기 (서버에 함수가 없으면 null → 기본 배너만) ─────────
+export interface AdItem { id: number; slot?: number; kind: 'text' | 'img'; body: string; color: string | null }
+export interface AdBoard { now: number; base: number; step: number; cap: number; full: boolean; min: number; paid: AdItem[]; admin: AdItem[] }
+export async function adNow(): Promise<AdBoard | null> {
+  try { const { data, error } = await sb.rpc('hm_ad_now'); return error || !data ? null : (data as AdBoard); } catch { return null; }
+}
+export async function adImg(id: number): Promise<string | null> {
+  try { const { data, error } = await sb.rpc('hm_ad_img', { p_id: id }); return error || typeof data !== 'string' ? null : data; } catch { return null; }
+}
+export type AdBidRes = { ok: true; id: number; slot: number; wallet: number; ends: number } | { ok: false; error: 'login' | 'bad' | 'img' | 'many' | 'wait' | 'low' | 'realm' | 'money' | 'net' | 'off'; min?: number };
+export async function adBid(kind: 'text' | 'img', body: string, img: string | null, color: string | null, amount: number): Promise<AdBidRes> {
+  const a = account(); if (!a) return { ok: false, error: 'login' };
+  try {
+    const { data, error } = await sb.rpc('hm_ad_bid', { p_token: a.token, p_kind: kind, p_body: body, p_img: img, p_color: color, p_amount: amount });
+    if (error) return { ok: false, error: /function|does not exist|404|schema cache/i.test(error.message ?? '') ? 'off' : 'net' };
+    return data as AdBidRes;
+  } catch { return { ok: false, error: 'net' }; }
+}
+export interface MyAd { id: number; kind: 'text' | 'img'; body: string; amount: number; slot: number | null; status: 'live' | 'out' | 'done' | 'gone'; at: number; ends: number; refund: number }
+export async function adMine(): Promise<MyAd[] | null> {
+  const a = account(); if (!a) return [];
+  try { const { data, error } = await sb.rpc('hm_ad_mine', { p_token: a.token }); return error ? null : (data ?? []); } catch { return null; }
+}
+let adGone = false; // 서버에 아직 함수가 없으면 더 묻지 않는다
+export async function adClaim(): Promise<number> {
+  const a = account(); if (!a || adGone) return 0;
+  try {
+    const { data, error } = await sb.rpc('hm_ad_claim', { p_token: a.token });
+    if (error && /function|does not exist|404|schema cache/i.test(error.message ?? '')) adGone = true;
+    return error || !data?.ok ? 0 : Number(data.amount) || 0;
+  } catch { return 0; }
+}
+
 // ───────── 54차: 지하 감옥 낙서 · 소포 · 떨군 물건 나누기 · 버린 돈 총액 · 생명책 · 망원경 ─────────
 /** 낙서 한 획: 색 번호 · 굵기 · 점들(0~1000 정수, x y 번갈아) */
 export interface Stroke { c: number; w: number; p: number[] }

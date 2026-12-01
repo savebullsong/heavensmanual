@@ -29,6 +29,7 @@ export function canEnter(b: Building) {
   if (b.cat === 'home' || b.cat === 'estate') return true; // 24차 내 집 · 35차 사는 집
   if (b.cat === 'palace') return true; // 46차 천국 본청
   if (b.cat === 'dtemple') return true; // 69차 12층 지옥 군주의 신전
+  if (b.cat === 'billboard') return true; // 83차 광고판 빌딩 1층 광고 창구
   if (isMall(b)) return true; // 52차 실내 몰
   if (!p || b.cat === 'ujusae') return false;
   // 간판이 없어도 들어갈 수 있는 곳: 종교시설·병원·은행
@@ -95,6 +96,7 @@ export function roomKind(b: Building): string {
   if (b.cat === 'hhome') return 'hhome'; // 47차 구름 위 내 오두막 안 (천국 가구 · 침대에서 자기)
   if (b.cat === 'airport') return 'airport'; // 47차 공항 (표 사기 · 출입국 심사대)
   if (b.cat === 'dtemple') return 'dtemple'; // 69차
+  if (b.cat === 'billboard') return 'adhall'; // 83차 광고 창구
   if (b.cat === 'hbank' || b.cat === 'atone' || b.cat === 'rebirth' || b.cat === 'terrace' || b.cat === 'home' || b.cat === 'goatroom') return b.cat; // 31차 goatroom = 지옥 142층 염소대왕의 방 // 지옥 은행 · 속죄의 회당 · 지옥 로비 · 천국 환생의 테라스
   const k = kindOf(b);
   if (k === 'place_of_worship' || b.cat === 'worship') {
@@ -135,11 +137,13 @@ const SIZE: Record<string, [number, number]> = {
    hhome: [20, 13], airport: [22, 14],
   temple: [13, 11], church: [13, 11], mosque: [12, 11], gurdwara: [12, 11], bank: [14, 11], clinic: [12, 10], pharmacy: [9, 8],
   mart: [11, 9], food: [12, 10], cafe: [10, 9], bar: [10, 9], salon: [9, 8], ysalon: [10, 9], massage: [10, 9], laundry: [9, 8], lobby: [11, 9], shop: [9, 8], loan: [10, 8],
+  adhall: [12, 10], // 83차 광고 창구
   dtemple: [17, 24], // 69차 지옥 군주의 신전 (긴 회랑)
   hbank: [10, 8], atone: [11, 10], myhome: [20, 13], furnshop: [12, 10], hardware: [12, 10], arcade: [13, 10], rebirth: [31, 17], terrace: [23, 16], home: [11, 9], gym: [13, 11], dojo: [13, 11], condo: [20, 13], dept: [26, 20], goatroom: [17, 17],
 };
 const LOOKS: Record<string, { floor: string; wall: string; trim: string }> = {
   dtemple: { floor: 'obsidian', wall: '#221a20', trim: '#8a1a14' }, // 69차 흑요석 바닥
+  adhall: { floor: 'marble', wall: '#262a32', trim: '#d8b24a' }, // 83차 광고 창구 (짙은 벽 · 금빛 띠)
   hchurch: { floor: 'marble', wall: '#f6f2ea', trim: '#c9a23e' }, htemple: { floor: 'temple', wall: '#faf2e2', trim: '#c9a23e' }, hmosque: { floor: 'prayer', wall: '#f8f6f0', trim: '#2a8a80' }, // 46차 천국 성소
   cloudisle: { floor: 'cloud', wall: '#f6f2ea', trim: '#c9a23e' }, // 46차 구름 위 오두막
   hpalace: { floor: 'marble', wall: '#fbf8f0', trim: '#c9a23e' }, // 46차 천국 본청
@@ -261,6 +265,15 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       clerk = { i: 12, j: 11 }; counter = { i: 12, j: 12 }; void fl;
       break;
     }
+    case 'adhall':
+      // 83차 광고 창구: 뒤 벽 가득 LED 영상벽 · 그 앞 창구(직원) · 왼쪽 벽 광고 견본 액자 · 번호표 · 기다리는 의자 · 화분
+      F(2, 1, 8, 1, 72, 'adwall');
+      F(3, 3, 5, 1, 26, 'counter', 4); clerk = { i: 5, j: 2 }; counter = { i: 5, j: 4 };
+      F(1, 4, 1, 3, 52, 'adframe');
+      F(9, 3, 1, 1, 30, 'qticket');
+      F(7, 6, 3, 1, 12, 'cbench'); F(7, 8, 3, 1, 12, 'cbench'); seats.push([8, 6], [8, 8]);
+      F(1, 1, 1, 1, 30, 'plant'); F(x1, 1, 1, 1, 30, 'plant'); F(1, y1, 1, 1, 30, 'plant');
+      break;
     case 'post':
       // 52차 우체국: 창구(직원) · 벽 가득 사서함 · 소포 선반 · 빨간 우체통(천국은 금빛) · 기다리는 의자
       F(2, 2, W - 5, 1, 26, 'counter', 4); clerk = { i: mid, j: 1 }; counter = { i: mid, j: 3 };
@@ -366,6 +379,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       for (let jj = 4; jj < y1 - 1; jj += 2) { F(2, jj, mid - 3, 1, 14, 'pew'); F(mid + 2, jj, W - mid - 4, 1, 14, 'pew'); seats.push([3, jj + 1]); }
       break;
     case 'mosque':
+      F(mid - 1, 0, 3, 1, 80, 'mihrab'); // 83차: 앞벽 미흐랍
       F(mid + 2, 1, 1, 2, 30, 'minbar'); clerk = { i: mid - 3, j: 2 }; counter = { i: mid - 3, j: 4 };
       for (let jj = 4; jj < y1; jj += 2) seats.push([mid - 1 + (jj % 3), jj]);
       break;
@@ -601,15 +615,19 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
     bank: [[1, y1, 1, 1, 18, 'umbrella'], [x1, 1, 1, 1, 34, 'cooler'], [2, 5, 4, 3, 1, 'rug', 3]],
     clinic: [[x1, 1, 1, 1, 22, 'tv'], [x1, y1 - 1, 1, 1, 34, 'cooler'], [1, y1, 1, 1, 10, 'bin']],
     temple: [[mid - 1, y1, 1, 1, 1, 'shoes'], [mid + 1, y1, 1, 1, 1, 'shoes', 1], [1, y1 - 1, 1, 1, 34, 'fan']],
-    mosque: [[mid - 1, y1, 1, 1, 1, 'shoes'], [mid + 1, y1, 1, 1, 1, 'shoes', 1]],
-    gurdwara: [[mid - 1, y1, 1, 1, 1, 'shoes', 1], [mid + 1, y1, 1, 1, 1, 'shoes']],
+    // 83차 보강: 모스크 — 미흐랍 · 청록 띠 기둥 넷 · 금 촛대 · 화분 / 구르드와라 — 가운데 융단 길 · 흰 기둥 · 촛대 · 화분 · 선풍기
+    mosque: [[mid - 1, y1, 1, 1, 1, 'shoes'], [mid + 1, y1, 1, 1, 1, 'shoes', 1], [1, 1, 1, 1, 34, 'lampstand', 2], [x1, 1, 1, 1, 34, 'lampstand', 2], [1, 4, 1, 1, 96, 'pillar', 2], [x1, 4, 1, 1, 96, 'pillar', 2], [1, 7, 1, 1, 96, 'pillar', 2], [x1, 7, 1, 1, 96, 'pillar', 2], [x1, y1, 1, 1, 30, 'plant']],
+    gurdwara: [[mid - 1, y1, 1, 1, 1, 'shoes', 1], [mid + 1, y1, 1, 1, 1, 'shoes'], [mid - 1, 3, 3, Math.max(1, y1 - 4), 1, 'rug', 0], [mid - 3, 1, 1, 1, 34, 'lampstand'], [mid + 2, 1, 1, 1, 22, 'candle'], [1, 3, 1, 1, 96, 'pillar'], [x1, 3, 1, 1, 96, 'pillar'], [1, 1, 1, 1, 30, 'plant'], [x1, 1, 1, 1, 30, 'plant'], [1, y1 - 1, 1, 1, 34, 'fan']],
+    // 83차 보강: 교회 — 제단 곁 촛대 둘 · 화분 / 도장 — 거울 · 물통 냉장고 · 신발 · 대기 벤치
+    church: [[mid - 3, 1, 1, 1, 34, 'lampstand'], [mid + 2, 1, 1, 1, 34, 'lampstand'], [1, 1, 1, 1, 30, 'plant'], [x1, y1, 1, 1, 30, 'plant']],
+    dojo: [[x1, 5, 1, 1, 50, 'mirror'], [x1, 7, 1, 1, 34, 'cooler'], [mid - 1, y1, 1, 1, 1, 'shoes'], [mid + 1, y1, 1, 1, 1, 'shoes', 1], [1, y1, 3, 1, 12, 'bench'], [1, y1 - 2, 1, 1, 34, 'fan']],
     salon: [[x1, 1, 1, 1, 18, 'towels'], [x1, y1, 1, 1, 10, 'bin'], [1, y1 - 2, 1, 1, 34, 'fan']],
     massage: [[x1, 1, 1, 1, 18, 'towels'], [1, 1, 1, 1, 42, 'lamp'], [x1, 4, 1, 1, 34, 'fan'], [mid - 1, y1, 1, 1, 1, 'shoes'], [mid + 1, y1, 1, 1, 1, 'shoes', 1]],
     laundry: [[1, y1, 1, 1, 14, 'baskets'], [x1, 1, 1, 1, 10, 'bin'], [x1, y1, 1, 1, 34, 'fan']],
     lobby: [[x1, 1, 1, 1, 18, 'umbrella'], [1, y1, 1, 1, 42, 'lamp'], [3, 4, W - 6, 2, 1, 'rug', 0], [x1, y1, 1, 1, 22, 'tv']],
     loan: [[1, y1, 1, 1, 10, 'bin']],
     gym: [[1, y1, 1, 1, 34, 'cooler'], [x1, y1, 1, 1, 10, 'bin']],
-    dept: [[1, y1, 1, 1, 18, 'umbrella'], [x1, y1, 1, 1, 10, 'bin'], [mid - 2, 7, 4, 3, 1, 'rug', 3]],
+    dept: [[1, y1, 1, 1, 18, 'umbrella'], [x1, y1, 1, 1, 10, 'bin'], [mid - 2, 7, 4, 3, 1, 'rug', 3], [mid - 7, y1 - 1, 3, 1, 12, 'bench'], [mid + 5, y1 - 1, 3, 1, 12, 'bench'], [mid - 4, y1 - 2, 1, 1, 40, 'plant', 5], [mid + 3, y1 - 2, 1, 1, 40, 'plant', 6], [x1, 6, 1, 1, 22, 'tv']], // 83차 보강: 앞쪽 쉬는 벤치 · 화분 · 안내 화면
     home: [[mid - 1, y1, 1, 1, 1, 'shoes']],
     shop: [[1, y1, 1, 1, 10, 'bin'], [x1, 1, 1, 1, 20, 'crates']],
   };
@@ -2200,6 +2218,38 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
     }
     case 'offerbox': box(i + 0.25, j + 0.25, i1 - 0.25, j1 - 0.25, 0, h, '#5a3a22', '#4a2e1a', '#3a2414'); faceL(i + 0.35, i1 - 0.35, h - 6, h - 4, '#c9a23e'); { const [sx, sy] = P(i + 0.5, j + 0.5, h); g.fillStyle = '#0c0806'; g.fillRect(Math.round(sx) - 3, Math.round(sy) - 1, 6, 2); } break;
     case 'minbar': B3(i, j, i1, j1, 0, h, '#8a6a3a'); for (let n = 1; n < 4; n++) B3(i, j + (n - 1) * d / 4, i1, j + (n * d) / 4, 0, (h * n) / 4, '#a07a4a'); break;
+    case 'adwall': {
+      // 83차 LED 영상벽: 검은 틀에 네 칸 — 칸마다 다른 광고(바탕 · 굵은 띠 · 글자 줄 · 둥근 표). 밤엔 더 밝게
+      const y = j1 - 0.62, n = 4, cw = (w - 0.24) / n;
+      B3(i, j + 0.1, i1, y, 0, 6, '#1a1c20');
+      poly([P(i, y, 6), P(i1, y, 6), P(i1, y, h), P(i, y, h)], '#0b0c0f');
+      box(i, j + 0.1, i1, y, h, h + 2, '#30343b', '#1e2025', '#17191d');
+      const pal = [['#2a1e6a', '#e83a8a'], ['#06566e', '#3ae8c8'], ['#6e3a08', '#f2c83a'], ['#24163a', '#b84ae8']];
+      for (let k = 0; k < n; k++) {
+        const x0 = i + 0.12 + k * cw + 0.03, xa = x0 + cw - 0.06, z0 = 11, z1 = h - 5, zz = (q: number) => z0 + (z1 - z0) * q;
+        const [bg, hi] = pal[k];
+        poly([P(x0, y + 0.01, z0), P(xa, y + 0.01, z0), P(xa, y + 0.01, z1), P(x0, y + 0.01, z1)], night ? mixHex(bg, '#ffffff', 0.12) : bg);
+        poly([P(x0 + 0.12, y + 0.02, zz(0.56)), P(xa - 0.12, y + 0.02, zz(0.56)), P(xa - 0.12, y + 0.02, zz(0.72)), P(x0 + 0.12, y + 0.02, zz(0.72))], hi);
+        poly([P(x0 + 0.12, y + 0.02, zz(0.4)), P(xa - 0.3, y + 0.02, zz(0.4)), P(xa - 0.3, y + 0.02, zz(0.45)), P(x0 + 0.12, y + 0.02, zz(0.45))], 'rgba(255,255,255,0.75)');
+        poly([P(x0 + 0.12, y + 0.02, zz(0.28)), P(xa - 0.6, y + 0.02, zz(0.28)), P(xa - 0.6, y + 0.02, zz(0.33)), P(x0 + 0.12, y + 0.02, zz(0.33))], 'rgba(255,255,255,0.5)');
+        const [cx, cy] = P(xa - 0.32, y + 0.02, zz(0.2)); g.fillStyle = hi; g.beginPath(); g.arc(cx, cy, 3.2, 0, Math.PI * 2); g.fill();
+      }
+      for (let k = 1; k < n; k++) { const x = i + 0.12 + k * cw; poly([P(x - 0.02, y + 0.015, 10), P(x + 0.02, y + 0.015, 10), P(x + 0.02, y + 0.015, h - 4), P(x - 0.02, y + 0.015, h - 4)], '#050607'); }
+      if (night) poly([P(i + 0.2, j1 + 0.1, 0), P(i1 - 0.2, j1 + 0.1, 0), P(i1 - 0.2, j1 + 1.4, 0), P(i + 0.2, j1 + 1.4, 0)], 'rgba(160,120,255,0.10)');
+      break;
+    }
+    case 'adframe': {
+      // 83차 광고 견본 액자 둘 (왼쪽 벽, +i 쪽을 본다): 금빛 테 · 안에 견본 광고
+      const x = i + 0.14, n = 2, ph = (d - 0.4) / n;
+      for (let k = 0; k < n; k++) {
+        const y0 = j + 0.2 + k * ph + 0.06, ya = y0 + ph - 0.12, z0 = h - 30, z1 = h - 6;
+        poly([P(x, y0, z0), P(x, ya, z0), P(x, ya, z1), P(x, y0, z1)], '#c9a23e');
+        poly([P(x + 0.01, y0 + 0.06, z0 + 2), P(x + 0.01, ya - 0.06, z0 + 2), P(x + 0.01, ya - 0.06, z1 - 2), P(x + 0.01, y0 + 0.06, z1 - 2)], k ? '#f2c53a' : '#1a2a4a');
+        poly([P(x + 0.02, y0 + 0.2, z0 + 11), P(x + 0.02, ya - 0.2, z0 + 11), P(x + 0.02, ya - 0.2, z0 + 15), P(x + 0.02, y0 + 0.2, z0 + 15)], k ? '#17120a' : '#f2d27a');
+        poly([P(x + 0.02, y0 + 0.3, z0 + 6), P(x + 0.02, ya - 0.4, z0 + 6), P(x + 0.02, ya - 0.4, z0 + 8), P(x + 0.02, y0 + 0.3, z0 + 8)], k ? 'rgba(23,18,10,0.6)' : 'rgba(255,255,255,0.6)');
+      }
+      break;
+    }
     case 'qticket': {
       // 49차 번호표 기계: 흰 기둥 몸 · 붉은 숫자 창 · 종이 나오는 틈 · 위의 파란 손잡이 띠
       B3(i + 0.3, j + 0.3, i1 - 0.3, j1 - 0.3, 0, h, '#e8eaec');
@@ -2866,7 +2916,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
 
 /** 방의 직원 모습: 업종마다 옷 색 (은행 남색 · 의원 흰색 · 사원 주황 · 술집 검정 …), 얼굴·머리는 건물마다 다르게 */
 import { SKIN_COLORS, HAIR_COLORS, type Look } from './character.ts';
-const STAFF: Record<string, [string, string]> = {
+const STAFF: Record<string, [string, string]> = { adhall: ['#1c2638', '#262a32'], /* 83차 광고 창구: 남색 재킷 */
   bank: ['#24344e', '#1e2430'], clinic: ['#eef2f0', '#c8d4d8'], pharmacy: ['#eef2f0', '#3a4a5a'], temple: ['#e0862a', '#c9701e'],
   church: ['#2a2a2e', '#2a2a2e'], mosque: ['#e8e4da', '#e8e4da'], gurdwara: ['#e8a23a', '#2a3a6a'], mart: ['#2a6aa8', '#2a2a30'],
   food: ['#e8e2d6', '#3a2a22'], cafe: ['#4a3022', '#2a2a30'], bar: ['#1e1c22', '#1e1c22'], salon: ['#c96a8a', '#2a2a30'],

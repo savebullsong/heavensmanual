@@ -85,3 +85,13 @@ header button { grid-column: 2; grid-row: 1; }
 .drop-table.loot td:nth-child(5) { width: 90px; }
 .drop-table .pct { font-variant-numeric: tabular-nums; color: #e0c48a; }
 .drops .hint { margin: 2px 0 6px; font-size: 12px; color: #a8987a; line-height: 1.5; }
+
+/* 83차 광고판 */
+.card.ads .ad-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.card.ads .ad-form input:not([type]), .card.ads .ad-form input[type="text"] { flex: 1 1 260px; padding: 8px 10px; }
+.card.ads .ad-form .ad-prev { flex-basis: 100%; max-width: 320px; aspect-ratio: 16 / 9; border-radius: 6px; border: 3px solid #0d0f13; background: #05070a; }
+.card.ads .ad-list { display: grid; gap: 8px; margin: 6px 0 16px; }
+.card.ads .ad-item { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px; border-radius: 8px; background: rgba(127,127,127,0.08); }
+.card.ads .ad-item.off { opacity: 0.5; }
+.card.ads .ad-item span { flex: 1 1 240px; font-size: 13px; }
+.card.ads .ad-thumb { width: 160px; height: 90px; border-radius: 4px; background: #05070a; }

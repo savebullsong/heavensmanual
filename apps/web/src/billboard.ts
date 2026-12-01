@@ -1,0 +1,248 @@
+// 83차 광고판 빌딩 — 강남 테헤란로 · 수쿰빗 아속
+// 1층은 유리 로비(광고 창구), 그 위로 어두운 유리 타워가 서고, 거리 쪽 면에 16:9 LED 전광판이 붙는다.
+// 전광판은 15초마다 바뀐다: 한 시간 240칸 — 짝수 칸 120개는 게임 돈 광고(한 광고가 한 칸), 홀수 칸과 빈 짝수 칸은 관리자 광고 → 그것도 없으면 기본 배너
+import type { Building } from './zone.ts';
+import { frame } from './heavenworld.ts';
+import * as net from './net.ts';
+import type { AdBoard, AdItem } from './net.ts';
+
+export const BB_TOP = 300;
+/** 전광판 한 장의 픽셀 (16:9 — 입찰 그림도 이 크기로 맞춘다) */
+export const AD_W = 320, AD_H = 180;
+/** 캔버스 안의 전광판 평행사변형: 왼쪽 위 꼭짓점 · 가로(전체) · 세로(전체) */
+export interface BBScreen { ox: number; oy: number; ux: number; uy: number; vx: number; vy: number }
+
+/** 광고판 빌딩 그림 (face: 전광판이 붙는 면 — L = +j 면 · R = +i 면) */
+export function drawBillboardTower(b: Building, face: 'L' | 'R', night: boolean, desk: string): { canvas: HTMLCanvasElement; x: number; y: number; screen: BBScreen } {
+  const f = frame(b, BB_TOP + 16);
+  const { g, Q, box, poly } = f;
+  const i0 = b.i0, j0 = b.j0, i1 = b.i0 + b.w, j1 = b.j0 + b.d;
+  const line = (a: [number, number], c: [number, number], col: string, w = 1) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(c[0], c[1]); g.stroke(); };
+  const GF = 36, s = 0.75; // 1층 높이 · 타워가 물러난 폭
+  const crown = BB_TOP - 26;
+  // ── 1층: 유리 로비 ──
+  box(i0, j0, i1, j1, 0, GF, '#3a3f48', '#2e333b', '#262a31');
+  const glass = night ? '#f2d9a0' : '#7d95a8', glassD = night ? '#d8b878' : '#5f7486';
+  const storeL = (x0: number, x1: number) => poly([Q(x0, j1, 3), Q(x1, j1, 3), Q(x1, j1, GF - 9), Q(x0, j1, GF - 9)], glass, night ? 0.85 : 0.9);
+  const storeR = (y0: number, y1: number) => poly([Q(i1, y0, 3), Q(i1, y1, 3), Q(i1, y1, GF - 9), Q(i1, y0, GF - 9)], glassD, night ? 0.85 : 0.9);
+  storeL(i0 + 0.3, i1 - 0.3); storeR(j0 + 0.3, j1 - 0.3);
+  // 유리 문살 · 반사
+  for (let x = i0 + 0.3; x <= i1 - 0.3 + 1e-6; x += (b.w - 0.6) / 6) line(Q(x, j1, 3), Q(x, j1, GF - 9), '#1c2026', 1.2);
+  for (let y = j0 + 0.3; y <= j1 - 0.3 + 1e-6; y += (b.d - 0.6) / 6) line(Q(i1, y, 3), Q(i1, y, GF - 9), '#181b20', 1.2);
+  if (!night) { poly([Q(i0 + 1, j1, 6), Q(i0 + 2.2, j1, 6), Q(i0 + 1.6, j1, GF - 10), Q(i0 + 0.4, j1, GF - 10)], '#ffffff', 0.18); poly([Q(i1, j0 + 1.2, 6), Q(i1, j0 + 2, 6), Q(i1, j0 + 2.6, GF - 10), Q(i1, j0 + 1.8, GF - 10)], '#ffffff', 0.12); }
+  // 문 (전광판이 붙는 면 가운데) · 그 위 간판 띠
+  if (face === 'L') {
+    const m = (i0 + i1) / 2;
+    poly([Q(m - 0.9, j1, 0), Q(m + 0.9, j1, 0), Q(m + 0.9, j1, 22), Q(m - 0.9, j1, 22)], night ? '#ffe8b8' : '#1e252c');
+    line(Q(m, j1, 0), Q(m, j1, 22), '#0c0f12', 1.2);
+    poly([Q(i0 + 0.2, j1, GF - 8), Q(i1 - 0.2, j1, GF - 8), Q(i1 - 0.2, j1, GF - 1), Q(i0 + 0.2, j1, GF - 1)], '#14171c');
+  } else {
+    const m = (j0 + j1) / 2;
+    poly([Q(i1, m - 0.9, 0), Q(i1, m + 0.9, 0), Q(i1, m + 0.9, 22), Q(i1, m - 0.9, 22)], night ? '#ffe8b8' : '#1e252c');
+    line(Q(i1, m, 0), Q(i1, m, 22), '#0c0f12', 1.2);
+    poly([Q(i1, j0 + 0.2, GF - 8), Q(i1, j1 - 0.2, GF - 8), Q(i1, j1 - 0.2, GF - 1), Q(i1, j0 + 0.2, GF - 1)], '#14171c');
+  }
+  // 간판 글씨 (면을 따라 기울여 쓴다)
+  {
+    const a = face === 'L' ? Q(i0 + 0.5, j1, GF - 4.5) : Q(i1, j1 - 0.5, GF - 4.5), c = face === 'L' ? Q(i1 - 0.5, j1, GF - 4.5) : Q(i1, j0 + 0.5, GF - 4.5);
+    const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+    g.save(); g.translate(a[0], a[1]); g.rotate(Math.atan2(c[1] - a[1], c[0] - a[0]));
+    g.font = `800 6px system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans Thai', sans-serif`; g.textBaseline = 'middle';
+    g.fillStyle = '#f2d27a'; g.fillText(desk, 4, 0, len - 8);
+    g.restore();
+  }
+  // ── 타워: 어두운 유리 커튼월 ──
+  const ti0 = i0 + s, tj0 = j0 + s, ti1 = i1 - s, tj1 = j1 - s;
+  box(ti0, tj0, ti1, tj1, GF, crown, '#2a2f37', night ? '#1b2029' : '#2b3542', night ? '#151920' : '#222a35');
+  // 층 줄 · 세로 멀리언
+  for (let z = GF + 14; z < crown; z += 14) { line(Q(ti0, tj1, z), Q(ti1, tj1, z), 'rgba(10,12,16,0.7)', 1); line(Q(ti1, tj0, z), Q(ti1, tj1, z), 'rgba(8,10,14,0.7)', 1); }
+  for (let x = ti0 + 0.5; x < ti1; x += 0.5) line(Q(x, tj1, GF), Q(x, tj1, crown), 'rgba(140,170,200,0.12)', 1);
+  for (let y = tj0 + 0.5; y < tj1; y += 0.5) line(Q(ti1, y, GF), Q(ti1, y, crown), 'rgba(140,170,200,0.08)', 1);
+  if (!night) { poly([Q(ti0 + 0.6, tj1, GF + 6), Q(ti0 + 1.6, tj1, GF + 6), Q(ti0 + 0.8, tj1, crown - 8), Q(ti0 - 0.2 + 0.6, tj1, crown - 8)], '#bcd4ea', 0.08); }
+  else { // 밤: 띄엄띄엄 불 켜진 창
+    let seed = (b.i0 * 131 + b.j0 * 71) | 0; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    for (let z = GF + 3; z < crown - 10; z += 14) {
+      for (let x = ti0 + 0.05; x < ti1 - 0.4; x += 0.5) if (rnd() < 0.3) poly([Q(x, tj1, z), Q(x + 0.42, tj1, z), Q(x + 0.42, tj1, z + 9), Q(x, tj1, z + 9)], rnd() < 0.5 ? '#f2d9a0' : '#cfe2f2', 0.75);
+      for (let y = tj0 + 0.05; y < tj1 - 0.4; y += 0.5) if (rnd() < 0.3) poly([Q(ti1, y, z), Q(ti1, y + 0.42, z), Q(ti1, y + 0.42, z + 9), Q(ti1, y, z + 9)], '#e8cf96', 0.6);
+    }
+  }
+  // 왕관 띠 · 옥상 · 항공 장애등
+  box(ti0 - 0.1, tj0 - 0.1, ti1 + 0.1, tj1 + 0.1, crown, crown + 12, '#3a404a', '#4a525e', '#3a414c');
+  line(Q(ti0 - 0.1, tj1 + 0.1, crown + 6), Q(ti1 + 0.1, tj1 + 0.1, crown + 6), night ? '#7ad8f0' : '#9aa8b8', 1.5);
+  line(Q(ti1 + 0.1, tj0 - 0.1, crown + 6), Q(ti1 + 0.1, tj1 + 0.1, crown + 6), night ? '#5ab8d0' : '#7a8898', 1.5);
+  const mast = Q((ti0 + ti1) / 2, (tj0 + tj1) / 2, crown + 12), mastTop = Q((ti0 + ti1) / 2, (tj0 + tj1) / 2, BB_TOP + 6);
+  line(mast, mastTop, '#2a2e34', 2);
+  g.fillStyle = '#e82a1e'; g.beginPath(); g.arc(mastTop[0], mastTop[1], 2.2, 0, Math.PI * 2); g.fill();
+  if (night) { g.globalAlpha = 0.35; g.beginPath(); g.arc(mastTop[0], mastTop[1], 6, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
+  // ── 전광판: 거리 쪽 면에 한 뼘 띄워 — 테두리 · 받침 쇠대 ──
+  const m = 0.45, zs0 = GF + 16;
+  const A = face === 'L' ? Q(i0 + m, j1 + 0.12, 0) : Q(i1 + 0.12, j1 - m, 0), Bp = face === 'L' ? Q(i1 - m, j1 + 0.12, 0) : Q(i1 + 0.12, j0 + m, 0);
+  const ux = Bp[0] - A[0], uy = Bp[1] - A[1], len = Math.hypot(ux, uy);
+  const H = Math.round((len * AD_H) / AD_W);
+  const zs1 = Math.min(crown - 8, zs0 + H);
+  const Hh = zs1 - zs0;
+  const P3 = (t: number, z: number): [number, number] => [A[0] + ux * t, A[1] + uy * t - z];
+  // 받침 쇠대 (화면 뒤 → 타워로)
+  for (const t of [0.12, 0.5, 0.88]) for (const z of [zs0 + 8, zs1 - 8]) { const p = P3(t, z), q = face === 'L' ? Q(i0 + m + (b.w - 2 * m) * t, tj1, z) : Q(ti1, j1 - m - (b.d - 2 * m) * t, z); line(p, q, '#15181c', 2); }
+  // 테두리 (짙은 쇠틀 · 위아래 은빛 선)
+  const bz = 5, bt = bz / len;
+  poly([P3(-bt, zs0 - bz), P3(1 + bt, zs0 - bz), P3(1 + bt, zs1 + bz), P3(-bt, zs1 + bz)], '#0d0f13');
+  line(P3(-bt, zs1 + bz), P3(1 + bt, zs1 + bz), '#5a636e', 1.2);
+  line(P3(-bt, zs0 - bz), P3(1 + bt, zs0 - bz), '#3a414a', 1.2);
+  // 아래 명판
+  poly([P3(0.42, zs0 - bz - 1), P3(0.58, zs0 - bz - 1), P3(0.58, zs0 - bz - 7), P3(0.42, zs0 - bz - 7)], '#1a1d22');
+  // 빈 화면 (광고가 오기 전)
+  poly([P3(0, zs0), P3(1, zs0), P3(1, zs1), P3(0, zs1)], '#05070a');
+  const tl = P3(0, zs1);
+  return { canvas: f.c, x: f.x, y: f.y, screen: { ox: tl[0], oy: tl[1], ux, uy, vx: 0, vy: Hh } };
+}
+
+/** 광고 한 장을 전광판 평행사변형에 붙인다 (LED 알갱이 · 유리 반사까지) */
+export function paintScreen(cv: HTMLCanvasElement, s: BBScreen, src: CanvasImageSource) {
+  const g = cv.getContext('2d')!;
+  g.save();
+  g.setTransform(s.ux / AD_W, s.uy / AD_W, s.vx / AD_H, s.vy / AD_H, s.ox, s.oy);
+  g.imageSmoothingEnabled = true;
+  g.drawImage(src, 0, 0, AD_W, AD_H);
+  g.globalAlpha = 0.16; g.fillStyle = '#000000';
+  for (let y = 2; y < AD_H; y += 3) g.fillRect(0, y, AD_W, 1);
+  for (let x = 2; x < AD_W; x += 3) g.fillRect(x, 0, 1, AD_H);
+  const gr = g.createLinearGradient(0, 0, AD_W, AD_H);
+  gr.addColorStop(0, 'rgba(255,255,255,0.10)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.02)'); gr.addColorStop(0.36, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(0, 0, AD_W, AD_H);
+  g.restore();
+}
+
+// ───────── 광고 시간표 · 그림 ─────────
+let board: AdBoard | null = null, off = 0, fetchedAt = -1e9, inflight = false, failed = 0;
+/** 시간표를 1분마다 새로 받는다 (전광판이 보이는 구역에서만 부른다) */
+export function ensureAds() {
+  const now = performance.now();
+  if (inflight || now - fetchedAt < (failed ? Math.min(300000, 60000 * failed) : 60000)) return;
+  inflight = true;
+  void net.adNow().then((bd) => {
+    inflight = false; fetchedAt = performance.now();
+    if (bd) { board = bd; off = bd.now - Date.now(); failed = 0; } else failed++;
+  });
+}
+export function adBoardNow() { return board; }
+/** 지금 이 순간의 광고 (모두가 같은 순간에 같은 광고를 본다 — 서버 시각 기준) */
+export function adAt(nowMs = Date.now() + off): { key: string; item?: AdItem; def?: number } {
+  const turn = Math.floor(nowMs / 15000), slot = turn % 240;
+  if (slot % 2 === 0) { const p = board?.paid.find((x) => x.slot === slot / 2); if (p) return { key: `p${p.id}`, item: p }; }
+  const ad = board?.admin ?? [];
+  if (ad.length) { const a = ad[Math.floor(turn / 2) % ad.length]; return { key: `a${a.id}`, item: a }; }
+  const k = Math.floor(turn / 2) % DEFAULTS;
+  return { key: `d${k}`, def: k };
+}
+export function adLeft(nowMs = Date.now() + off) { return 15 - ((nowMs / 1000) % 15); }
+
+const imgs = new Map<number, HTMLImageElement | 'wait' | 'none'>();
+/** 그림 광고의 그림 (처음엔 'wait' → 받으면 다시 그린다) */
+export function adImage(id: number): HTMLImageElement | null | 'wait' {
+  const v = imgs.get(id);
+  if (v === 'none') return null;
+  if (v === 'wait') return 'wait';
+  if (v) return v;
+  imgs.set(id, 'wait');
+  if (imgs.size > 40) { const first = imgs.keys().next().value; if (first !== undefined && first !== id) imgs.delete(first); }
+  void net.adImg(id).then((src) => {
+    if (!src) { imgs.set(id, 'none'); return; }
+    const im = new Image(); im.onload = () => imgs.set(id, im); im.onerror = () => imgs.set(id, 'none'); im.src = src;
+  });
+  return 'wait';
+}
+
+const DEFAULTS = 3;
+const FONT = `system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans Thai', sans-serif`;
+/** 배경 색에 맞는 글자 색 (밝은 바탕엔 검정) */
+function inkOn(hex: string) { const n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? '#14161a' : '#ffffff'; }
+/** 글자를 칸에 맞춰 두 줄까지 (긴 낱말은 줄여 쓴다) */
+function fitText(g: CanvasRenderingContext2D, text: string, maxW: number, maxH: number, weight = 900): { lines: string[]; px: number } {
+  const words = text.split(/\s+/).filter(Boolean);
+  let best: { lines: string[]; px: number } = { lines: [text], px: 10 };
+  for (let px = 64; px >= 12; px -= 2) {
+    g.font = `${weight} ${px}px ${FONT}`;
+    if (g.measureText(text).width <= maxW && px * 1.15 <= maxH) return { lines: [text], px };
+    if (words.length > 1 && px * 2.3 <= maxH) {
+      let bi = 1, bw = 1e9;
+      for (let k = 1; k < words.length; k++) { const a = words.slice(0, k).join(' '), c = words.slice(k).join(' '); const w = Math.max(g.measureText(a).width, g.measureText(c).width); if (w < bw) { bw = w; bi = k; } }
+      if (bw <= maxW) return { lines: [words.slice(0, bi).join(' '), words.slice(bi).join(' ')], px };
+    }
+    best = { lines: [text], px };
+  }
+  return best;
+}
+/** 광고 한 장을 그린다 (글자 광고 · 그림 광고 · 기본 배너) — 늘 불투명하게 */
+export function renderAd(a: { item?: AdItem; def?: number }, L: { bbDef: string[][]; bbTag: string }, img: HTMLImageElement | null): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = AD_W; c.height = AD_H;
+  const g = c.getContext('2d')!;
+  if (a.item && a.item.kind === 'img' && img) {
+    const k = Math.max(AD_W / img.width, AD_H / img.height), w = img.width * k, h = img.height * k;
+    g.fillStyle = '#000'; g.fillRect(0, 0, AD_W, AD_H);
+    g.drawImage(img, (AD_W - w) / 2, (AD_H - h) / 2, w, h);
+    return c;
+  }
+  if (a.item) {
+    const bg = a.item.color ?? '#101820', ink = inkOn(bg);
+    const gr = g.createLinearGradient(0, 0, 0, AD_H); gr.addColorStop(0, bg); gr.addColorStop(1, mix(bg, '#000000', 0.28));
+    g.fillStyle = gr; g.fillRect(0, 0, AD_W, AD_H);
+    g.globalAlpha = 0.08; g.fillStyle = ink; g.beginPath(); g.arc(AD_W * 0.86, AD_H * 0.1, 90, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+    const { lines, px } = fitText(g, a.item.body || ' ', AD_W - 40, AD_H - 50);
+    g.font = `900 ${px}px ${FONT}`; g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const lh = px * 1.15, y0 = AD_H / 2 - ((lines.length - 1) * lh) / 2;
+    lines.forEach((ln, n) => g.fillText(ln, AD_W / 2, y0 + n * lh));
+    g.font = `800 10px ${FONT}`; g.textAlign = 'right'; g.globalAlpha = 0.6; g.fillText(L.bbTag, AD_W - 10, AD_H - 10); g.globalAlpha = 1;
+    return c;
+  }
+  // 기본 배너 셋: 0 게임 이름 · 1 이 자리에 광고를 · 2 정기 광고 문의
+  const k = a.def ?? 0;
+  const [l1, l2] = L.bbDef[k] ?? ['', ''];
+  if (k === 0) {
+    const gr = g.createLinearGradient(0, 0, AD_W, AD_H); gr.addColorStop(0, '#0b1030'); gr.addColorStop(0.55, '#1c1648'); gr.addColorStop(1, '#3a1830');
+    g.fillStyle = gr; g.fillRect(0, 0, AD_W, AD_H);
+    let seed = 83; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let n = 0; n < 70; n++) { g.globalAlpha = 0.3 + r() * 0.7; g.fillStyle = r() < 0.2 ? '#ffe6a8' : '#ffffff'; g.fillRect(Math.floor(r() * AD_W), Math.floor(r() * AD_H), 1, 1); }
+    g.globalAlpha = 1;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `46px 'HM Logo', Georgia, serif`; g.fillStyle = '#f2d27a'; g.shadowColor = 'rgba(242,210,122,0.55)'; g.shadowBlur = 14;
+    g.fillText('Heaven’s Manual', AD_W / 2, AD_H / 2 - 12, AD_W - 30);
+    g.shadowBlur = 0; g.font = `700 13px ${FONT}`; g.fillStyle = '#e8e2f6'; g.fillText(l2, AD_W / 2, AD_H / 2 + 32, AD_W - 30);
+  } else {
+    const gr = g.createLinearGradient(0, 0, 0, AD_H); gr.addColorStop(0, k === 1 ? '#f2c53a' : '#1a2a3a'); gr.addColorStop(1, k === 1 ? '#e8952a' : '#0e1620');
+    g.fillStyle = gr; g.fillRect(0, 0, AD_W, AD_H);
+    const ink = k === 1 ? '#17120a' : '#f4f1ea';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = ink;
+    const t1 = fitText(g, l1, AD_W - 36, 80);
+    g.font = `900 ${t1.px}px ${FONT}`;
+    const lh = t1.px * 1.12, y0 = AD_H / 2 - 18 - ((t1.lines.length - 1) * lh) / 2;
+    t1.lines.forEach((ln, n) => g.fillText(ln, AD_W / 2, y0 + n * lh));
+    g.font = `700 14px ${FONT}`; g.globalAlpha = 0.85; g.fillText(l2, AD_W / 2, AD_H - 34, AD_W - 30); g.globalAlpha = 1;
+    g.strokeStyle = ink; g.globalAlpha = 0.35; g.lineWidth = 2; g.strokeRect(8, 8, AD_W - 16, AD_H - 16); g.globalAlpha = 1;
+  }
+  return c;
+}
+function mix(a: string, b: string, t: number) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = (s: number) => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
+  return `#${((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, '0')}`;
+}
+
+/** 올린 그림을 전광판 크기(320×180)로 — 가운데를 꽉 채워 자르고, 150KB 안으로 줄인다 */
+export async function fitAdImage(file: File): Promise<string | null> {
+  const url = URL.createObjectURL(file);
+  try {
+    const im = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const c = document.createElement('canvas'); c.width = AD_W; c.height = AD_H;
+    const g = c.getContext('2d')!;
+    const k = Math.max(AD_W / im.width, AD_H / im.height), w = im.width * k, h = im.height * k;
+    g.fillStyle = '#000'; g.fillRect(0, 0, AD_W, AD_H);
+    g.imageSmoothingEnabled = k < 1; // 작은 도트 그림은 키울 때 또렷하게
+    g.drawImage(im, (AD_W - w) / 2, (AD_H - h) / 2, w, h);
+    for (const [type, q] of [['image/png', 1], ['image/webp', 0.92], ['image/jpeg', 0.9], ['image/jpeg', 0.75], ['image/jpeg', 0.6]] as const) {
+      const d = c.toDataURL(type, q);
+      if (d.startsWith(`data:${type}`) && d.length <= 150000) return d;
+    }
+    return null;
+  } catch { return null; } finally { URL.revokeObjectURL(url); }
+}

@@ -94,7 +94,7 @@ const NAMES: Record<PortraitSlot, { name: string; where: string }> = {
 };
 const isLoad = (s: PortraitSlot) => (LOAD_SLOTS as readonly string[]).includes(s);
 
-type Tab = 'portraits' | 'sprites' | 'loading' | 'chars' | 'lines' | 'letters' | 'drops';
+type Tab = 'portraits' | 'sprites' | 'loading' | 'chars' | 'lines' | 'letters' | 'drops' | 'ads'; // 83차 광고판
 const isSprite = (s: PortraitSlot) => (SPRITE_SLOTS as readonly string[]).includes(s);
 
 /** 도트 칸의 지금 기본 그림 (게임이 구운 그림 그대로) */
@@ -205,12 +205,12 @@ async function loadOverrides() {
   }
 }
 
-async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : location.hash === '#loading' ? 'loading' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : 'portraits') {
+async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : location.hash === '#loading' ? 'loading' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : location.hash === '#ads' ? 'ads' : 'portraits') {
   await loadOverrides();
   root.innerHTML = '';
   const head = h('header');
   const tabs = h('nav', 'tabs');
-  for (const [k, label] of [['portraits', '인물 그림 (대화창)'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지'], ['drops', '드랍 · 금리']] as [Tab, string][]) {
+  for (const [k, label] of [['portraits', '인물 그림 (대화창)'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지'], ['drops', '드랍 · 금리'], ['ads', '광고판']] as [Tab, string][]) {
     const b = h('button', k === tab ? 'tab on' : 'tab', label);
     b.onclick = () => { history.replaceState(null, '', `#${k}`); showSlots(k); };
     tabs.append(b);
@@ -220,6 +220,8 @@ async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : l
       ? '거리 구역을 옮길 때(수쿰빗 · 강남) 잠깐 덮는 그림입니다. 올린 그림 가운데 한 장이 무작위로 나오고, 그 위에 온도계처럼 차오르는 막대와 그 끝을 나는 우주새는 늘 같습니다. 가로 그림은 꼭 1920×1080, 세로 그림은 꼭 1080×1920 px (크기가 다르면 받지 않습니다). 세로 그림이 없으면 휴대폰에서도 가로 그림을 화면에 맞춰 가운데를 보여 줍니다. 아래쪽 5분의 1은 막대가 덮으니 중요한 것은 위쪽에 두세요.'
       : tab === 'drops'
       ? '지옥 층마다 물건 · 템브라 파편이 떨어질 확률, 괴물마다 떨어뜨리는 노전, 보상 물건(뽑힐 비중이 클수록 자주)을 고칩니다. 비워 두면 기본값. 저장하면 10분 안에 모든 접속자에게 적용됩니다. 아래에서 현실 은행 금리도 한 달에 한 번 바꿉니다.'
+      : tab === 'ads'
+      ? '강남 테헤란로 · 수쿰빗 아속의 광고판 빌딩 전광판입니다. 한 시간은 15초 칸 240개 — 짝수 칸 120개는 게임 돈으로 입찰한 광고(한 광고가 하루 동안 한 시간에 한 번), 홀수 칸과 비어 있는 짝수 칸은 여기서 넣은 관리자 광고가 차례로 나갑니다. 관리자 광고가 없으면 기본 배너가 나갑니다. 문제 있는 유료 광고는 내리면 남은 시간만큼 그 사람 은행으로 돌려주고 쪽지를 보냅니다.'
       : tab === 'letters'
       ? '현실·천국의 종교시설과 지옥 속죄의 회당에서 영혼들이 쓴 편지입니다. 답을 적으면 그 사람의 \'보낸 편지\' 아래에 조용히 보일 뿐, 게임은 답이 온다고 알리지 않습니다. 참고용으로 읽고 지워도 됩니다.'
       : tab === 'lines'
@@ -236,6 +238,7 @@ async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : l
   if (tab === 'chars') { root.appendChild(adminChars()); return; }
   if (tab === 'letters') { root.appendChild(adminLetters()); return; }
   if (tab === 'drops') { root.appendChild(adminDrops()); return; }
+  if (tab === 'ads') { root.appendChild(adminAds()); return; }
   if (tab === 'lines') { root.appendChild(linesCard()); return; }
   const grid = h('div', tab === 'sprites' ? 'grid dots' : tab === 'loading' ? 'grid loads' : 'grid');
   for (const slot of PORTRAIT_SLOTS) {
@@ -438,6 +441,93 @@ function adminDrops() {
     };
     const row2 = h('div', 'actions'); row2.append(saveB, st2); card.append(row2);
   })();
+  return card;
+}
+
+/** 83차 광고판: 관리자 광고 넣기 · 고치기 · 켜고 끄기 · 지우기 / 지금 나가는 유료 광고 보기 · 내리기 */
+function adminAds() {
+  const card = h('section', 'card ads');
+  const stat = h('p', 'status');
+  const W = 320, H = 180;
+  // 새 관리자 광고
+  const form = h('div', 'ad-form');
+  const kind = h('select'); for (const [v, l] of [['text', '글자 광고'], ['img', '그림 광고 (320×180)']]) { const o = h('option', '', l); o.value = v; kind.append(o); }
+  const body = h('input'); body.maxLength = 60; body.placeholder = '광고 문구 (60자까지) — 그림 광고면 메모';
+  const color = h('input'); color.type = 'color'; color.value = '#101820';
+  const sort = h('input'); sort.type = 'number'; sort.value = '0'; sort.style.width = '70px'; sort.title = '순서 (작을수록 먼저)';
+  const file = h('input'); file.type = 'file'; file.accept = 'image/png,image/jpeg,image/webp,image/gif';
+  const prev = h('canvas'); prev.width = W; prev.height = H; prev.className = 'ad-prev';
+  const add = h('button', 'primary', '관리자 광고 넣기');
+  let img: string | null = null;
+  const fit = async (f: File) => {
+    const url = URL.createObjectURL(f);
+    try {
+      const im = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!;
+      const k = Math.max(W / im.width, H / im.height); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.imageSmoothingEnabled = k < 1; g.drawImage(im, (W - im.width * k) / 2, (H - im.height * k) / 2, im.width * k, im.height * k);
+      for (const [t, q] of [['image/png', 1], ['image/webp', 0.92], ['image/jpeg', 0.88], ['image/jpeg', 0.7]] as const) { const d = c.toDataURL(t, q); if (d.startsWith(`data:${t}`) && d.length <= 150000) return d; }
+      return null;
+    } finally { URL.revokeObjectURL(url); }
+  };
+  const draw = () => {
+    const g = prev.getContext('2d')!;
+    if (kind.value === 'img') { g.fillStyle = '#111'; g.fillRect(0, 0, W, H); if (img) { const im = new Image(); im.onload = () => g.drawImage(im, 0, 0, W, H); im.src = img; } return; }
+    g.fillStyle = color.value; g.fillRect(0, 0, W, H);
+    const n = parseInt(color.value.slice(1), 16), lum = ((n >> 16) & 255) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114;
+    g.fillStyle = lum > 150 ? '#14161a' : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    let px = 40; g.font = `900 ${px}px system-ui, sans-serif`; while (px > 12 && g.measureText(body.value).width > W - 40) { px -= 2; g.font = `900 ${px}px system-ui, sans-serif`; }
+    g.fillText(body.value || '미리 보기', W / 2, H / 2);
+  };
+  kind.onchange = () => { file.hidden = kind.value !== 'img'; color.hidden = kind.value === 'img'; draw(); };
+  body.oninput = draw; color.oninput = draw;
+  file.onchange = async () => { const f = file.files?.[0]; if (!f) return; img = await fit(f); if (!img) stat.textContent = '그림이 너무 무겁습니다. 더 단순한 그림으로.'; draw(); };
+  file.hidden = true;
+  form.append(kind, body, color, sort, file, add, prev);
+  const call = async (b: unknown) => { const r = await fetch('api/ads', { method: 'POST', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: JSON.stringify(b) }); if (r.status === 401) { showLogin('다시 로그인해 주세요.'); throw new Error('denied'); } return r.json().catch(() => ({})); };
+  add.onclick = async () => {
+    if (kind.value === 'text' && !body.value.trim()) { body.focus(); return; }
+    if (kind.value === 'img' && !img) { stat.textContent = '그림을 골라 주세요.'; return; }
+    add.disabled = true;
+    const j = await call({ op: 'put', kind: kind.value, body: body.value.trim(), img: kind.value === 'img' ? img : null, color: kind.value === 'text' ? color.value : null, sort: Number(sort.value) || 0, on: true });
+    add.disabled = false;
+    stat.textContent = j.ok ? '넣었습니다. 1분 안에 전광판에 나옵니다.' : j.error === 'nodb' || /db 4/.test(j.error ?? '') ? '서버에 광고판 기능이 아직 없습니다 (DB 적용 필요).' : `실패: ${j.error ?? '알 수 없음'}`;
+    if (j.ok) { body.value = ''; img = null; file.value = ''; draw(); void load(); }
+  };
+  const mine = h('div', 'ad-list'), paid = h('div', 'ad-list');
+  card.append(form, stat, h('h2', '', '관리자 광고'), mine, h('h2', '', '지금 나가는 유료 광고'), paid);
+  const thumb = (a: { kind: string; body: string; color?: string | null; img?: string | null }) => {
+    const c = h('canvas'); c.width = 160; c.height = 90; c.className = 'ad-thumb'; const g = c.getContext('2d')!;
+    if (a.kind === 'img' && a.img) { const im = new Image(); im.onload = () => g.drawImage(im, 0, 0, 160, 90); im.src = a.img; }
+    else { g.fillStyle = a.color ?? '#101820'; g.fillRect(0, 0, 160, 90); g.fillStyle = '#fff'; g.font = '800 14px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(a.body.slice(0, 16), 80, 45, 150); }
+    return c;
+  };
+  const load = async () => {
+    mine.innerHTML = ''; paid.innerHTML = '';
+    let j: { admin?: { id: number; kind: string; body: string; color: string | null; sort: number; on: boolean; img: string | null }[]; paid?: { id: number; kind: string; body: string; slot: number; amount: number; who: string | null; at: string; ends: string; img: string | null }[]; error?: string };
+    try { const r = await fetch('api/ads', { headers: { 'x-admin-key': key } }); if (r.status === 401) { showLogin('다시 로그인해 주세요.'); return; } j = await r.json(); } catch { stat.textContent = '불러오지 못했습니다.'; return; }
+    if (j.error) { stat.textContent = j.error === 'nodb' || /db 4/.test(j.error) ? '서버에 광고판 기능이 아직 없습니다 (DB 적용 필요). 지금은 기본 배너만 나갑니다.' : `불러오지 못했습니다: ${j.error}`; return; }
+    if (!j.admin?.length) mine.append(h('p', 'muted', '아직 없습니다 — 기본 배너(게임 이름 · 이 자리에 광고를 · 정기 광고 문의)가 나갑니다.'));
+    for (const a of j.admin ?? []) {
+      const row = h('div', 'ad-item' + (a.on ? '' : ' off'));
+      const tog = h('button', '', a.on ? '끄기' : '켜기');
+      tog.onclick = async () => { await call({ op: 'put', id: a.id, kind: a.kind, body: a.body, img: null, color: a.color, sort: a.sort, on: !a.on }); void load(); };
+      const del = h('button', 'danger', '지우기');
+      del.onclick = async () => { if (!confirm('이 관리자 광고를 지울까요?')) return; await call({ op: 'del', id: a.id }); void load(); };
+      row.append(thumb(a), h('span', '', `#${a.id} · 순서 ${a.sort} · ${a.kind === 'img' ? '그림' : '글자'}${a.body ? ' · ' + a.body : ''}`), tog, del);
+      mine.append(row);
+    }
+    if (!j.paid?.length) paid.append(h('p', 'muted', '지금 나가는 유료 광고가 없습니다.'));
+    for (const a of j.paid ?? []) {
+      const row = h('div', 'ad-item');
+      const del = h('button', 'danger', '내리기 (남은 몫 돌려줌)');
+      del.onclick = async () => { if (!confirm(`#${a.id} 광고를 내릴까요? 남은 시간만큼 ${a.who ?? '광고주'}에게 돌려줍니다.`)) return; const r = await call({ op: 'del', id: a.id }); stat.textContent = r.ok ? `내렸습니다 · 돌려준 돈 ${Number(r.refund ?? 0).toLocaleString()}밧` : '실패'; void load(); };
+      const at = Math.round(a.slot * 30);
+      row.append(thumb(a), h('span', '', `${a.slot + 1}번 자리 (매시 ${Math.floor(at / 60)}분 ${String(at % 60).padStart(2, '0')}초) · ${a.who ?? '?'} · 하루 ${Number(a.amount).toLocaleString()}밧 (₩${(Number(a.amount) * 40).toLocaleString()}) · ${new Date(a.ends).toLocaleString('ko-KR')}까지${a.body ? ' · ' + a.body : ''}`), del);
+      paid.append(row);
+    }
+  };
+  draw();
+  void load();
   return card;
 }
 

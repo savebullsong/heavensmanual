@@ -8,6 +8,7 @@ import { drawDalHouse } from './dalgfx.ts';
 import { snowGround, snowBuilding } from './snow.ts';
 import { drownedCanvas, monkLook, shoreF, shoreLine, shoreSkyCanvas, drawShoreChunk, capeRocks, drawCapeRock } from './border.ts';
 import { animalFrames } from './zooart.ts';
+import { drawBillboardTower, paintScreen, ensureAds, adAt, adImage, renderAd, BB_TOP, type BBScreen } from './billboard.ts';
 import { drawHeavenGround, drawHeavenPalace, drawAttraction, heavenMeta , ZOO_PENS, PALACE_TOP, palaceHalf, PALACE_BG, HCART_KINDS, TAXI_STOPS } from './heavenworld.ts';
 import { drawSanctum, drawMarbleShop, SANCT_TOP, drawPalaceGate, drawShipCenter } from './heavensanct.ts';
 import { wingTexture, cloudTexture, cloudStairTexture, heavenTowerTexture, terraceSkyTexture, hellPortalTexture, bedTexture, BED_ANCHOR, sleepBedTexture, SLEEP_ANCHOR, batWingTexture, hornTexture, devilTailTexture, succWingTexture, spadeTailTexture, SPADE_ANCHOR, demonArmTexture, ARM_PIVOT } from './heavengfx.ts';
@@ -180,7 +181,7 @@ function tex(c: HTMLCanvasElement): Texture {
   return tx;
 }
 
-export type NpcKind = 'passer' | 'thug' | 'suturer' | 'monster' | 'pashar' | 'clerk' | 'angel' | 'yellowwing' | 'officer' | 'guard' | 'talus' | 'soul' | 'vendor' | 'fighter' | 'elder' | 'sleeper' | 'goat' | 'maskgirl' | 'yunae' | 'goatking' | 'changer' | 'noeul' | 'mari' | 'marionette' | 'caged' | 'dog' | 'gkwalk' | 'oremet' | 'grete' | 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter'; // 60차 루카 · 템포 · 반딧불이 · 3단계 몰로 · 무명의 기록관 · 레갈 · 별을 세는 자 // 55차 오르멧 · 59차 그레테 · 열쇠공 · 거울 속 인간
+export type NpcKind = 'passer' | 'thug' | 'suturer' | 'monster' | 'pashar' | 'clerk' | 'angel' | 'yellowwing' | 'officer' | 'guard' | 'talus' | 'soul' | 'vendor' | 'fighter' | 'elder' | 'sleeper' | 'goat' | 'maskgirl' | 'yunae' | 'goatking' | 'changer' | 'noeul' | 'mari' | 'marionette' | 'caged' | 'dog' | 'gkwalk' | 'oremet' | 'grete' | 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter' | 'muay' | 'stockman'; // 83차 수쿰빗 무에타이 고수 · 강남 주식 아저씨 // 60차 루카 · 템포 · 반딧불이 · 3단계 몰로 · 무명의 기록관 · 레갈 · 별을 세는 자 // 55차 오르멧 · 59차 그레테 · 열쇠공 · 거울 속 인간
 export type Realm = 'real' | 'ghost' | 'hell' | 'heaven' | 'border'; // 24차: border = 경계의 해변 (귀신 대신)
 export type Stance = 'talk' | 'hostile' | 'all';
 /** name = 아이디(프로필·신고에 쓰는 열쇠), nick = 게임 속 이름(보이는 이름) */
@@ -396,6 +397,10 @@ interface Walker {
   pkHurt?: boolean; // 81차: PK로 처음 맞은 이름 있는 이 (체력을 한 번 맞춘다)
   /** 81차 현실 가게: 총을 든 대식자 (가게에서 손을 든 자를 끝까지 쏜다) · 쓰러진 점원 대신 올 새 직원까지 남은 초 */
   gunEater?: boolean; newClerk?: boolean;
+  /** 83차 무에타이: 'm' 수쿰빗의 고수(현실) · 'f' 8층 무에타이 영혼(지옥 싸우는 영혼) */
+  muay?: 'm' | 'f';
+  /** 83차 주식 아저씨의 팻말 (앞 · 뒤 그림) */
+  sign?: Sprite;
   maskPhase?: number; maskT?: number; maskSummons?: number; // 54차 마르시온 가면
   leader?: boolean; packLead?: Walker; // 54차 깊은 들판의 무리 우두머리 · 그를 따르는 무리
   netActRef?: unknown; netActN?: number;
@@ -415,7 +420,7 @@ interface Car {
 interface Coin { x: number; y: number; amount: number; sprite: Graphics; fromVictim: boolean; life: number; notes?: boolean; claimed?: boolean; sid?: number; taking?: boolean; pid?: number; owner?: string; until?: number; tag?: Text; takeT?: number; srv?: boolean; /** 80차: 경비병이 잡은 습격 괴물의 더미 — 아무나 줍고, 이 때까지 아무도 안 주우면 마을 사람이 가져간다 */ npcAt?: number; npcBy?: Walker }
 /** 69차 나눔 더미: 쓰러진 괴물 둘레에 기여한 사람마다 떨어지는 몫 (o = 주인 아이디 · c 돈 / i 물건 · n 노전이면 1) */
 interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?: number; i?: string; /** 79차: 방장이 서버에 적어 둔 더미 (주운 사람은 서버에 적힌 만큼 한 번만 받는다) */ s?: 1; /** 80차: 주인 없는 더미 (아무나 바로) */ f?: 1 }
-interface BView { parts: Sprite[]; base: Texture; x: number; y: number; w: number; h: number; top: number; lx: number; ly: number; alpha?: Uint8Array; cv?: HTMLCanvasElement; b: Building; ghost?: { parts: Sprite[]; base: Texture; a: number; used: number } }
+interface BView { parts: Sprite[]; base: Texture; x: number; y: number; w: number; h: number; top: number; lx: number; ly: number; alpha?: Uint8Array; cv?: HTMLCanvasElement; b: Building; ghost?: { parts: Sprite[]; base: Texture; a: number; used: number }; /** 83차 광고판 전광판 (지금 붙은 광고 열쇠) */ bb?: { s: BBScreen; key: string } }
 interface Floater { obj: Container; t: number; vy: number }
 type LabelRef = { kind: 'shop' } | { kind: 'b'; k: number } | { kind: 'w'; w: Walker } | null;
 
@@ -690,10 +695,17 @@ export const SEOUL_WAGE = 10320 / 40 / WAGE_PER_HOUR;
 const ATK_INTERVAL = 0.62; // 6차: 더 빠르게
 const HGUARD_MAX = 6; // 81차: 한꺼번에 내려오는 싸우는 치안 천사의 최대 수
 /** 81차: PK를 켜면 칠 수 있게 된 이름 있는 이들 (맞서지 않고 움찔 · 쓰러지면 1분 뒤 그 자리에서 일어난다) */
-const NAMED_PK = new Set<string>(['changer', 'clavis', 'luka', 'tempo', 'firefly', 'mollo', 'nameless', 'regal', 'starcounter', 'maskgirl', 'yunae']);
+const NAMED_PK = new Set<string>(['changer', 'clavis', 'luka', 'tempo', 'firefly', 'mollo', 'nameless', 'regal', 'starcounter', 'maskgirl', 'yunae', 'stockman']); // 83차 주식 아저씨
 /** 81차: 쓰러진 현실 가게 점원 — 가게(방 종류 · 건물 번호 · 이름)마다 새 직원이 오는 시각 (방을 나갔다 와도 이어진다) */
 const CLERK_OUT = new Map<string, number>();
 const GUN_EATER_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'suturer' };
+/** 83차 수쿰빗의 무에타이 고수 (몽콘 · 쁘라찌앗 · 붉은 트렁크) · 8층 무에타이 영혼 (검정 · 금빛) · 강남 주식 아저씨 (흰 트레이닝복 · 마스크 · 백발) */
+const MUAY_LOOK: Look = { sex: 'm', build: 1, skin: 2, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'muaythai', cols: { 1: '#b98258', 2: '#1c1612', 3: '#b98258', 4: '#a8262a', 9: '#f2e6c0', 10: '#efe9dc', 12: '#c8302e', 13: '#e2c45a' } };
+const MUAYF_LOOK: Look = { sex: 'f', build: 1, skin: 1, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'muaythaif', cols: { 1: '#d6ad8a', 2: '#16121a', 3: '#1d1c26', 4: '#1d1c26', 9: '#d8b24a', 10: '#eceef4', 12: '#d8b24a', 13: '#eceef4' } };
+const STOCK_LOOK: Look = { sex: 'm', build: 1, skin: 1, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'stockman', cols: { 1: '#d8b08c', 2: '#cfcbc2', 3: '#ecebe6', 4: '#24408a', 5: '#7a7670', 9: '#f4f4f0', 10: '#d6d6cf' } };
+/** 83차: 고수가 사는 곳 (아속 사거리 · 광고판 건물 앞 인도) · 주식 아저씨가 외치는 곳 (테헤란로 강남역 쪽 인도) */
+const MUAY_HOME: Record<string, [number, number]> = { 'bkk-asok': [111, 99] };
+const STOCK_HOME: Record<string, [number, number]> = { 'seoul-gangnam': [196, 278] };
 /** 55차: 층마다 더해지는 괴물 피해 — 1~5층은 한 층에 15%씩(예전 25%), 6층부터는 25%씩. 괴물 자체가 층마다 세지므로 두 번 얹히지 않게 */
 /** 56차: 콘도 · 아파트 안의 회복은 다른 쉼터의 세 배 (어떤 쉼보다 빠르다 — 약 50초면 다 찬다) */
 const HOME_REST = 3;
@@ -827,7 +839,7 @@ function pingIcon(g: Graphics, kind: string) {
   }
 }
 const ZOO_KINDS = new Set(['giraffe', 'elephant', 'lion', 'zebra', 'flamingo', 'panda']);
-const GHOSTLESS = new Set<string>(['palace', 'attraction', 'sanct', 'hbank', 'atone', 'rebirth', 'loan', 'terrace', 'goatroom']);
+const GHOSTLESS = new Set<string>(['palace', 'attraction', 'sanct', 'hbank', 'atone', 'rebirth', 'loan', 'terrace', 'goatroom', 'billboard']); // 83차 광고판 빌딩은 늘 제 높이
 /** 60차 후속(시험): 비명을 지르는 몹 — 1층 재충(찍찍) · 회색 망령(곡소리) · 뼈지기(포효) / 2층 늪충 · 진흙거인(꾸르륵) · 탐식귀(포효) / 3층 가면도적(비명) / 4층 불씨귀(비명) / 6층 유리거미(찍찍) */
 /** 61차: 지옥 괴물의 목소리 — 비슷한 몸끼리 한 목소리를 나눠 쓰고, 높낮이(뒤의 수)만 다르다 (덩치가 크면 저절로 더 낮아진다) */
 const VOICE_FAMILY: Record<sfx.Voice, Record<string, number>> = {
@@ -1074,6 +1086,7 @@ export class WorldScene {
       this.setupAirportStop(); // 47차 공항 가는 정류장
       if (this.realm === 'real' && this.zone.home) this.placeYunae();
       if (this.realm === 'real' && this.zone.city !== 'seoul') this.spawnFieldBosses(); // 31차: 수쿰빗 필드 보스
+      if (this.realm === 'real') { this.setupMuay(); this.setupStock(); } // 83차 아속의 무에타이 고수 · 강남의 주식 아저씨
     }
     if (this.zone.interior?.kind === 'home' && (this.zone.interior.age ?? 3) < 3) {
       // 37차 회상: 바랜 사진처럼 누렇고 조금 어둡게
@@ -1550,6 +1563,7 @@ export class WorldScene {
     if (b.hk === 'smithy') return L.ferumSmithy;
     if (b.hk === 'apostle') return L.apostles[b.n ?? 0]?.[0] ?? ''; // 60차 3단계 12층 악마 신전
     if (b.hk && (B60_NAMES as string[]).includes(b.hk)) return (L.bld60 as Record<string, string[]>)[b.hk]?.[0] ?? '';
+    if (b.cat === 'billboard') return L.bbName; // 83차
     if (b.hk === 'mineshaft') return L.mineName;
     if (b.hk === 'puppetidol') return L.puppetIdol;
     return b.cat === 'ujusae' ? '' : b.cat === 'loan' ? L.beskHouse : b.cat === 'hbank' ? L.hbankName : b.cat === 'atone' ? L.atoneName : b.cat === 'rebirth' ? L.rebirthName : buildingName(b, lang());
@@ -1561,6 +1575,7 @@ export class WorldScene {
     if (b.hk === 'smithy') return L.ferumSmithySub;
     if (b.hk === 'apostle') return L.apostles[b.n ?? 0]?.[1] ?? '';
     if (b.hk && (B60_NAMES as string[]).includes(b.hk)) return (L.bld60 as Record<string, string[]>)[b.hk]?.[1] ?? '';
+    if (b.cat === 'billboard') return L.bbSub; // 83차
     if (b.hk === 'mineshaft') return L.mineSub;
     if (b.hk === 'puppetidol') return L.puppetIdolSub;
     return b.cat === 'loan' ? L.beskHouseSub : b.cat === 'hbank' ? L.hbankSub : b.cat === 'atone' ? L.atoneSub : b.cat === 'rebirth' ? L.rebirthSub : buildingSub(b, lang());
@@ -1599,9 +1614,10 @@ export class WorldScene {
     const dal = this.zone.city === 'seoul' && (b.hut || b.cat === 'home');
     const snowy = this.season() === 'winter';
     const lmk = (b as { lmk?: LandmarkBuild }).lmk; // 47차 명소 건물
-    let d = lmk && this.realm === 'real' ? landmarkBuildingCanvas(b, lmk, this.night === 1) : dal ? drawDalHouse(b, this.night === 1, b.cat === 'home', !!b.yunae, snowy) : b.cat === 'palace' ? drawPalaceGate(b, this.nameOf(b) ?? '') : b.cat === 'shipctr' ? drawShipCenter(b, this.nameOf(b) ?? '') : b.cat === 'post' && this.realm === 'heaven' ? drawMarbleShop(b, this.nameOf(b) ?? '') : b.cat === 'attraction' ? drawAttraction(b) : b.cat === 'sanct' ? drawSanctum(b) : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel') && !this.zone.interior ? drawMarbleShop(b, this.nameOf(b)) : b.cat === 'ujusae' ? (hf ? drawYuhwang(b, hf) : this.realm === 'heaven' ? drawCosmicBirdHeaven(b) : drawCosmicBird(b, this.night === 1)) : b.cat === 'hbank' ? drawHellBank(b, hf || 1) : b.cat === 'atone' ? drawAtone(b, hf || 1) : b.cat === 'rebirth' ? drawRebirthGate(b) : b.cat === 'loan' ? drawLoanHouse(b) : hellTheme ? drawHellStructure(b, hellTheme, true) : kitOk ? drawBuildingKit(b, this.nameOf(b), this.night === 1, this.low) : drawBuilding(b, this.nameOf(b), this.night === 1);
+    const bbd = b.cat === 'billboard' ? drawBillboardTower(b, (b as { bb?: 'L' | 'R' }).bb ?? 'L', this.night === 1, t().bbDesk) : null; // 83차 광고판 빌딩
+    let d = bbd ? { canvas: bbd.canvas, x: bbd.x, y: bbd.y } : lmk && this.realm === 'real' ? landmarkBuildingCanvas(b, lmk, this.night === 1) : dal ? drawDalHouse(b, this.night === 1, b.cat === 'home', !!b.yunae, snowy) : b.cat === 'palace' ? drawPalaceGate(b, this.nameOf(b) ?? '') : b.cat === 'shipctr' ? drawShipCenter(b, this.nameOf(b) ?? '') : b.cat === 'post' && this.realm === 'heaven' ? drawMarbleShop(b, this.nameOf(b) ?? '') : b.cat === 'attraction' ? drawAttraction(b) : b.cat === 'sanct' ? drawSanctum(b) : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel') && !this.zone.interior ? drawMarbleShop(b, this.nameOf(b)) : b.cat === 'ujusae' ? (hf ? drawYuhwang(b, hf) : this.realm === 'heaven' ? drawCosmicBirdHeaven(b) : drawCosmicBird(b, this.night === 1)) : b.cat === 'hbank' ? drawHellBank(b, hf || 1) : b.cat === 'atone' ? drawAtone(b, hf || 1) : b.cat === 'rebirth' ? drawRebirthGate(b) : b.cat === 'loan' ? drawLoanHouse(b) : hellTheme ? drawHellStructure(b, hellTheme, true) : kitOk ? drawBuildingKit(b, this.nameOf(b), this.night === 1, this.low) : drawBuilding(b, this.nameOf(b), this.night === 1);
     // 44차 서울 겨울: 옥상 · 처마 · 창턱에 쌓인 눈 (달동네는 더 수북이)
-    if (snowy && b.cat !== 'palace' && !b.yunae) d = { ...d, canvas: snowBuilding(d.canvas, b.i0 * 31 + b.j0 * 17, dal || this.dalSnow(b.i0, b.j0), !dal && kitOk && b.cat !== 'ujusae' && b.cat !== 'loan' && b.cat !== 'attraction' ? { ox: d.x, oy: d.y, b, z: buildingTop(b, this.low) - PPX } : undefined) };
+    if (snowy && b.cat !== 'palace' && !b.yunae && !bbd) d = { ...d, canvas: snowBuilding(d.canvas, b.i0 * 31 + b.j0 * 17, dal || this.dalSnow(b.i0, b.j0), !dal && kitOk && b.cat !== 'ujusae' && b.cat !== 'loan' && b.cat !== 'attraction' ? { ox: d.x, oy: d.y, b, z: buildingTop(b, this.low) - PPX } : undefined) };
     // 17차: 지옥 건물마다 층의 흔적 (1층 화산재 · 2층 이끼와 진흙 · 3층 핏빛과 홍등). 유황새는 따로 그린다, 환생 로비는 홀로 멀쩡하다
     if (hf && b.cat !== 'ujusae' && b.cat !== 'rebirth') d = { ...d, canvas: weatherHell(d.canvas, hf, b.i0 * 31 + b.j0 * 17, { lanterns: !['carcass', 'bonepile', 'guts', 'idol', 'smithy'].includes(b.hk ?? '') }) };
     // 관리자가 갈아 끼운 그림 (같은 크기 또는 2배)
@@ -1613,10 +1629,32 @@ export class WorldScene {
     const base = tex(art && k ? art : d.canvas);
     const W = d.canvas.width, H = d.canvas.height;
     const parts = this.strips(base, d.x, d.y, b.i0, b.j0, b.w, b.d, -0.2, k === 2 ? 2 : 1);
-    const top = lmk && this.realm === 'real' ? landmarkTop(b.h, lmk) + 40 : dal ? 34 + 16 + Math.min(b.w, b.d) * 3 : b.cat === 'palace' ? b.h + 40 : b.cat === 'shipctr' ? b.h + 70 : b.cat === 'post' && this.realm === 'heaven' ? b.h + 30 : b.cat === 'attraction' ? b.h + 30 : b.cat === 'sanct' ? (SANCT_TOP[(b as { att?: string }).att ?? 'church'] ?? 260) + 20 : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel') ? b.h + 30 : b.cat === 'ujusae' ? COSMIC_TOP : b.cat === 'loan' ? LOAN_TOP : b.cat === 'hbank' ? b.h + 6 : b.cat === 'atone' ? b.h + 46 : b.cat === 'rebirth' ? b.h + 4 : hellTheme ? b.h : kitOk ? buildingTop(b, this.low) : buildingHeight(b.h);
+    const top = bbd ? BB_TOP + 24 : lmk && this.realm === 'real' ? landmarkTop(b.h, lmk) + 40 : dal ? 34 + 16 + Math.min(b.w, b.d) * 3 : b.cat === 'palace' ? b.h + 40 : b.cat === 'shipctr' ? b.h + 70 : b.cat === 'post' && this.realm === 'heaven' ? b.h + 30 : b.cat === 'attraction' ? b.h + 30 : b.cat === 'sanct' ? (SANCT_TOP[(b as { att?: string }).att ?? 'church'] ?? 260) + 20 : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel') ? b.h + 30 : b.cat === 'ujusae' ? COSMIC_TOP : b.cat === 'loan' ? LOAN_TOP : b.cat === 'hbank' ? b.h + 6 : b.cat === 'atone' ? b.h + 46 : b.cat === 'rebirth' ? b.h + 4 : hellTheme ? b.h : kitOk ? buildingTop(b, this.low) : buildingHeight(b.h);
     const [lx] = iso(b.i0 + b.w / 2, b.j0 + b.d / 2);
     // 22차: 벽이 있는 자리(투명 여백 판정)는 처음 필요할 때 만든다 — 건물을 세울 때마다 픽셀 전체를 읽던 비용을 뺐다
-    return { parts, base, x: d.x, y: d.y, w: W, h: H, top, lx, ly: (b.i0 + b.j0) * (TH / 2) - top + 4, cv: d.canvas, b };
+    return { parts, base, x: d.x, y: d.y, w: W, h: H, top, lx, ly: (b.i0 + b.j0) * (TH / 2) - top + 4, cv: d.canvas, b, ...(bbd ? { bb: { s: bbd.screen, key: '' } } : {}) };
+  }
+  /** 83차 광고판: 15초마다 전광판의 광고를 바꿔 붙인다 (그림 광고는 그림이 오면 다시) */
+  private bbT = 0;
+  private updateBillboards(dt: number) {
+    this.bbT -= dt;
+    if (this.bbT > 0) return;
+    this.bbT = 0.4;
+    let any = false;
+    for (const v of this.bViews.values()) {
+      if (!v.bb || !v.cv) continue;
+      any = true;
+      const a = adAt();
+      const im = a.item?.kind === 'img' ? adImage(a.item.id) : null;
+      const key = a.key + (im === 'wait' ? '~' : im === null && a.item?.kind === 'img' ? '!' : '');
+      if (key === v.bb.key) continue;
+      v.bb.key = key;
+      const L = t();
+      const show = a.item?.kind === 'img' && !(im && im !== 'wait') ? { def: 0 } : a; // 그림이 오기 전 · 못 받으면 기본 배너
+      paintScreen(v.cv, v.bb.s, renderAd(show, { bbDef: L.bbDef as unknown as string[][], bbTag: L.bbTag }, im && im !== 'wait' ? im : null));
+      v.base.source.update();
+    }
+    if (any) ensureAds();
   }
 
   private dropBuilding(v: BView) {
@@ -1720,7 +1758,7 @@ export class WorldScene {
     w.weapon = weapon;
     w.armor = armor;
     const id = (w.dressId = ++this.dressSeq);
-    charSet(look, weapon, armor, !!w.isPlayer).then((cs) => {
+    charSet(look, weapon, armor, !!w.isPlayer || w.kind === 'muay' || w.kind === 'stockman').then((cs) => { // 83차: 이름 있는 거리 사람은 바로 보이게
       if (w.dressId !== id || w.sprite.destroyed) return;
       w.cs = cs;
       if (w.isPlayer) {
@@ -4543,7 +4581,7 @@ export class WorldScene {
     w.bubble?.destroy();
     w.bossGlow?.destroy(); w.leadRing?.destroy(); w.hshadow?.destroy(); w.ffGlow?.destroy();
     w.wings?.destroy();
-    w.horns?.destroy();
+    w.horns?.destroy(); w.sign?.destroy();
     w.ferum?.arms.forEach((a) => a.destroy());
     w.devTail?.destroy();
     w.pack?.under.destroy(); w.pack?.over.destroy();
@@ -5688,6 +5726,14 @@ export class WorldScene {
       w.wait = Math.random() * 4;
       this.walkers.push(w);
     }
+    if (h.floor === 8) { // 83차 8층 무에타이 영혼: 검은 사냥숲의 괴물과 맨몸으로 싸운다 (발차기 · 와이크루)
+      const g = this.villageGate(1);
+      const w = this.makeWalker(MUAYF_LOOK, g[0], g[1], 'fighter');
+      w.muay = 'f'; w.maxHp = w.hp = Math.round((900 + h.floor * 250) * 2.2); w.speed = 1.2;
+      w.home = [h.rest.i, h.rest.j]; w.wait = 1 + Math.random() * 2;
+      w.baseTint = 0xd6e4ff; w.sprite.alpha = 0.92;
+      this.walkers.push(w);
+    }
   }
   /** 마을 문 바깥 한 칸 (k번째 문) */
   private villageGate(k: number): [number, number] {
@@ -5715,7 +5761,7 @@ export class WorldScene {
         const d = Math.hypot(m.x - w.x, m.y - w.y);
         if (d < bd) { bd = d; best = m; }
       }
-      if (best) { w.target = best; w.repathT = 0; if (!best.target || best.target === w) { best.target = w; best.firstBy ??= best; } if (Math.random() < 0.3) this.bubble(w, t().fighterShout[Math.floor(Math.random() * t().fighterShout.length)]); return; }
+      if (best) { w.target = best; w.repathT = 0; if (!best.target || best.target === w) { best.target = w; best.firstBy ??= best; } if (Math.random() < (w.muay ? 0.45 : 0.3)) { const fs = w.muay ? t().muayFShout : t().fighterShout; this.bubble(w, fs[Math.floor(Math.random() * fs.length)]); } return; } // 83차 무에타이 영혼
     }
     if (moving) return;
     w.wait -= dt;
@@ -6254,6 +6300,113 @@ export class WorldScene {
     sfx.gunshot(this.spotOf(s2));
   }
   /** 총을 든 대식자: 소란이 식거나(2분 · 우주새 문턱) 내가 쓰러질 때까지 쏜다. 그다음엔 걸어 나가 사라진다 */
+  /** 83차 아속의 무에타이 고수 (현실 경비병): 이 구역에 한 사람 */
+  private setupMuay() {
+    const h = MUAY_HOME[this.zone.id];
+    if (!h || this.zone.interior || this.realm !== 'real' || this.walkers.some((x) => x.kind === 'muay')) return;
+    const sp = randomWalkTileNear(this.zone, h[0], h[1], 4, ['walk', 'cross']) ?? h;
+    const w = this.makeWalker(MUAY_LOOK, sp[0], sp[1], 'muay');
+    w.muay = 'm'; w.home = [h[0], h[1]]; w.maxHp = w.hp = 9000; w.speed = 1.35; w.wait = 1 + Math.random() * 3; w.size = 1.02;
+    this.walkers.push(w);
+  }
+  /** 83차 무에타이 고수: 아속 둘레 인도를 돌다 거리의 적(불량배 · 대식자 · 덤비는 들개)을 보면 먼저 덤빈다 — 사람을 노리는 자부터.
+   *  노리던 이는 그를 놓고 고수에게 돌아선다. 쉬면 체력이 차고, 집에서 26칸 넘게는 쫓지 않는다 */
+  private thinkMuay(w: Walker, moving: boolean, dt: number) {
+    const L = t(), one = (a: string[]) => a[Math.floor(Math.random() * a.length)];
+    if (w.target) {
+      const tg = w.target, far = Math.hypot(w.x - w.home[0], w.y - w.home[1]) > 26;
+      if (tg.down > 0 || tg.sprite.destroyed || far) {
+        if (tg.down > 0 && !tg.isPlayer && !w.bubble && Math.random() < 0.6) this.bubble(w, one(L.muayWin));
+        w.target = null; w.path = []; w.wait = 1.2 + Math.random() * 2;
+        if (tg.down > 0 && !tg.isPlayer && w.cs?.counts.gest && Math.random() < 0.5) w.act = { anim: 'gest', t: 0 }; // 이기면 가끔 와이크루
+      }
+      return;
+    }
+    if (w.hp < w.maxHp) w.hp = Math.min(w.maxHp, w.hp + w.maxHp * 0.04 * dt);
+    if (Math.random() < dt * 3) {
+      let best: Walker | null = null, bs = -1;
+      for (const o of this.walkers) {
+        if (o === w || o.down > 0 || o.isPlayer || o.gunEater || o.mirror || o.sprite.destroyed) continue; // 방장의 거울 몹은 그 기기가 싸운다
+        if (!((o.kind === 'thug' && !o.weak) || o.kind === 'suturer' || (o.kind === 'dog' && !!o.target))) continue;
+        const d = Math.hypot(o.x - w.x, o.y - w.y);
+        if (d > 9 || Math.hypot(o.x - w.home[0], o.y - w.home[1]) > 24) continue;
+        const sc = (o.target && (o.target.isPlayer || o.target.kind === 'passer') ? 10 : 0) + (10 - d);
+        if (sc > bs) { bs = sc; best = o; }
+      }
+      if (best) {
+        w.target = best; w.repathT = 0; w.path = [];
+        best.target = w; best.firstBy ??= w; best.path = [];
+        if (!w.bubble) this.bubble(w, one(L.muayShout));
+        return;
+      }
+    }
+    if (!w.bubble && Math.random() < dt * 0.03 && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 10) this.bubble(w, one(L.muayIdle));
+    if (moving) return;
+    w.wait -= dt;
+    if (w.wait > 0) return;
+    w.wait = 4 + Math.random() * 7;
+    const sp = randomWalkTileNear(this.zone, w.home[0] + Math.round((Math.random() - 0.5) * 36), w.home[1] + Math.round((Math.random() - 0.5) * 24), 4, ['walk', 'cross']);
+    if (sp) { const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), sp[0], sp[1]); if (path) w.path = path.slice(0, 40); }
+  }
+  /** 83차 강남의 주식 아저씨: 팻말을 머리 위로 들고 테헤란로 인도를 오가며 외친다 (맞서지 않는다 — PK를 켠 나만 칠 수 있다) */
+  private setupStock() {
+    const h = STOCK_HOME[this.zone.id];
+    if (!h || this.zone.interior || this.realm !== 'real' || this.walkers.some((x) => x.kind === 'stockman')) return;
+    const sp = randomWalkTileNear(this.zone, h[0], h[1], 4, ['walk']) ?? h;
+    const w = this.makeWalker(STOCK_LOOK, sp[0], sp[1], 'stockman');
+    w.home = [h[0], h[1]]; w.maxHp = w.hp = 800; w.speed = 0.6; w.wait = 2;
+    const sg = new Sprite(this.signTex(false)); sg.anchor.set(0.5, 1); sg.eventMode = 'none'; this.objects.addChild(sg); w.sign = sg;
+    this.walkers.push(w);
+  }
+  private thinkStock(w: Walker, moving: boolean, dt: number) {
+    w.target = null;
+    const d = Math.hypot(this.player.x - w.x, this.player.y - w.y);
+    if (!w.bubble && Math.random() < dt * (d < 12 ? 0.17 : 0.04)) { const ls = t().stockShout; this.bubble(w, ls[Math.floor(Math.random() * ls.length)]); }
+    if (d < 2.6 && !moving) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir);
+    if (moving) return;
+    w.wait -= dt;
+    if (w.wait > 0) return;
+    w.wait = 5 + Math.random() * 9;
+    const sp = randomWalkTileNear(this.zone, w.home[0] + Math.round((Math.random() - 0.5) * 80), Math.random() < 0.78 ? w.home[1] : w.home[1] + 16, 3, ['walk']);
+    if (sp) { const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), sp[0], sp[1]); if (path) w.path = path.slice(0, 50); }
+  }
+  /** 83차 주식 아저씨의 팻말: 골판지에 매직으로 쓴 글씨 (앞) · 골판지 뒷면 (뒤). 기기 언어로 */
+  private signTexs: Texture[] | null = null;
+  private signTex(back: boolean): Texture {
+    if (!this.signTexs) {
+      const [l1, l2] = t().stockSign as unknown as [string, string];
+      const mk = (b: boolean) => {
+        const S = 4, W = 60, H = 30, c = document.createElement('canvas');
+        c.width = W * S; c.height = H * S;
+        const g = c.getContext('2d')!;
+        g.scale(S, S);
+        // 손으로 뜯은 듯 살짝 고르지 않은 골판지 모서리
+        g.beginPath(); g.moveTo(1.2, 1.6); g.lineTo(W - 1.6, 0.8); g.lineTo(W - 0.8, H - 1.4); g.lineTo(0.8, H - 0.9); g.closePath();
+        const gr = g.createLinearGradient(0, 0, 0, H);
+        gr.addColorStop(0, b ? '#b48c58' : '#e2c792'); gr.addColorStop(1, b ? '#9a7646' : '#cfae78');
+        g.fillStyle = gr; g.fill();
+        g.lineWidth = 0.8; g.strokeStyle = b ? '#6e5230' : '#8c6a3c'; g.stroke();
+        g.globalAlpha = 0.18; g.fillStyle = '#6e5230';
+        for (let y = 3; y < H - 2; y += 2.2) g.fillRect(2, y, W - 4, 0.35); // 골판지 결
+        g.globalAlpha = 1;
+        if (b) { g.fillStyle = '#6e5230'; g.globalAlpha = 0.5; g.fillRect(W / 2 - 9, H / 2 - 0.6, 18, 1.2); g.globalAlpha = 1; } // 테이프 자국
+        else {
+          const fit = (txt: string, px: number, maxW: number) => { g.font = `900 ${px}px system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans Thai', sans-serif`; const m = g.measureText(txt).width; if (m > maxW) g.font = `900 ${(px * maxW) / m}px system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans Thai', sans-serif`; };
+          g.save(); g.translate(W / 2, H / 2); g.rotate(-0.035);
+          g.textAlign = 'center'; g.textBaseline = 'middle';
+          fit(l1, 12.5, W - 7); g.fillStyle = '#16120e'; g.fillText(l1, 0, -5);
+          fit(l2, 8.4, W - 10); g.fillStyle = '#b0201a'; g.fillText(l2, 0.6, 7.4);
+          g.strokeStyle = '#b0201a'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(-W / 2 + 7, 12); g.lineTo(W / 2 - 8, 11.5); g.stroke(); // 밑줄
+          g.restore();
+        }
+        const tx = Texture.from(c); tx.source.scaleMode = 'linear';
+        return tx;
+      };
+      this.signTexs = [mk(false), mk(true)];
+    }
+    return this.signTexs[back ? 1 : 0];
+  }
+
   private thinkGunEater(w: Walker, dt: number) {
     const p = this.player, d = Math.hypot(p.x - w.x, p.y - w.y);
     w.farT = d > 18 ? (w.farT ?? 0) + dt : 0;
@@ -8544,7 +8697,7 @@ export class WorldScene {
     if (!w.mdef && w.kind !== 'oremet') opts.push({ label: L.act.talk, act: () => this.approach(w, 'talk') });
     opts.push({ label: L.act.look, act: () => this.approach(w, 'look') });
     if (w.kind === 'caged' && this.hooks.hasHeavenFood()) opts.push({ label: L.feedBtn, act: () => this.feedCaged(w) }); // 52차 먹이 주기
-    if (w.kind === 'passer' || w.kind === 'angel' || w.kind === 'yellowwing' || w.kind === 'noeul' || w.kind === 'officer' || w.kind === 'soul' || w.kind === 'vendor' || w.kind === 'fighter') opts.push({ label: L.act.force, danger: true, act: () => this.attack(w) });
+    if (w.kind === 'passer' || w.kind === 'angel' || w.kind === 'yellowwing' || w.kind === 'noeul' || w.kind === 'officer' || w.kind === 'soul' || w.kind === 'vendor' || w.kind === 'fighter' || w.kind === 'muay') opts.push({ label: L.act.force, danger: true, act: () => this.attack(w) });
     this.hooks.menu(this.npcName(w), this.npcSub(w), opts, sx * this.zoom + this.camera.x, (sy - 44 * BODY_K) * this.zoom + this.camera.y);
   }
   /** 36차: 말을 걸 수 있는 사람 (적·쓰러진 이·다른 유저·차는 아니다) */
@@ -9428,6 +9581,12 @@ export class WorldScene {
       w.wait = 2; w.path = [];
       return;
     }
+    if (w.muay || w.kind === 'stockman') { // 83차 무에타이 고수 · 무에타이 영혼 · 주식 아저씨
+      if (!w.target) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); w.path = []; w.wait = Math.max(w.wait, 3); }
+      const pool = w.kind === 'stockman' ? L.stockTalk : w.muay === 'm' ? L.muayTalk : L.muayFTalk;
+      this.hooks.say(this.npcName(w), pd.kind === 'look' ? this.npcSub(w) : pool[Math.floor(Math.random() * pool.length)]);
+      return;
+    }
     if (w.kind === 'soul' || w.kind === 'fighter') {
       if (!w.still) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir);
       const f = this.zone.hell?.floor ?? 0;
@@ -9548,6 +9707,8 @@ export class WorldScene {
     if (w.vend === 'heaven') return M.hvendor;
     if (w.kind === 'sleeper') return M.sleeper;
     if (w.kind === 'changer') return M.changer;
+    if (w.muay) return w.muay === 'm' ? L.muayLook : L.muayFLook; // 83차
+    if (w.kind === 'stockman') return L.stockLook;
     if (w.kind === 'fighter') return w.ace ? one(L.lookFighterAce) : w.shooter ? one(L.lookFighterShooter) : one(L.lookFighter); // 80차
     if (w.kind === 'soul' && this.zone.hell && !w.still) return one(L.lookHellSoul);
     if ((w.kind === 'passer' || w.kind === 'soul') && this.realm === 'heaven' && !w.mdef) return one(L.lookHeavenSoul);
@@ -9758,6 +9919,8 @@ export class WorldScene {
     if (w.civ) return L.civ[w.civ].name;
     if (w.noeulAlly) return L.noeulName; // 45차
     if (w.kind === 'marionette') return L.marionetteName;
+    if (w.muay) return w.muay === 'm' ? L.muayName : L.muayFName; // 83차
+    if (w.kind === 'stockman') return L.stockName;
     if (w.kind === 'fighter') return w.ace ? L.fighterAce : w.shooter ? (w.weapon === 'bow' ? L.fighterBow : L.fighterGun) : L.soulFighter; // 80차
     if (w.weak === 'drunk') return L.drunk;
     if (w.weak === 'shade') return L.shade;
@@ -9822,6 +9985,8 @@ export class WorldScene {
     if (w.civ) return CIV[w.civ].dmg >= 1.6 ? L.civStrong : L.npcSub.passer; // 42차: 건드리면 크게 맞서는 시민
     if (w.noeulAlly) return L.crusadeNoeulSub;
     if (w.kind === 'marionette') return L.marionetteSub.replace('{s}', String(Math.ceil(w.marion?.left ?? 0)));
+    if (w.muay) return w.muay === 'm' ? L.muaySub : L.muayFSub; // 83차
+    if (w.kind === 'stockman') return L.stockSub;
     if (w.kind === 'fighter') return L.soulFighterSub;
     if (w.weak === 'drunk') return L.drunkSub;
     if (w.weak === 'shade') return L.shadeSub;
@@ -10206,6 +10371,10 @@ export class WorldScene {
     if (to.fb && !from.isPlayer && from.kind !== 'remote' && from.kind !== 'fighter' && from.kind !== 'marionette') return; // 31차: 필드 보스는 영혼(과 부른 켈베로스)에게만 맞는다 — 경비병·탈루스가 몰래 잡던 것 // 25차: 소녀는 맞지 않는다 · 28차: 유내도
     if (to.down > 0 || this.dead) return;
     if (to.isPlayer && this.hooks.shielded?.()) return;
+    if (to.isPlayer && from.muay === 'm' && from !== to) { // 83차: 고수는 사람을 죽이지 않는다 — 한 줌 남기고 멈춘다
+      dmg = Math.min(dmg, Math.max(0, Math.floor(to.hp) - 1));
+      if (dmg <= 0) { from.target = null; from.path = []; from.wait = 5; const ms = t().muayStop; this.bubble(from, ms[Math.floor(Math.random() * ms.length)]); if (from.cs?.counts.gest) from.act = { anim: 'gest', t: 0 }; return; }
+    }
     if (to.isPlayer && from !== to && this.wardUntil > this.time) { this.float(to, t().faithWardBlock, '#f2e6a8'); return; } // 78차: 신앙의 가호 동안은 괴물에게도
     if (to.isPlayer && this.zone.hell && from !== to && (from.mdef || from.fb || from.gdef) && dmg > 0 && Math.random() * 100 < hellShieldChance(this.stats.fai)) { // 78차 지옥의 신앙: 아주 드물게 빛의 막이 한 대를 막는다
       this.wardUntil = this.time + 1.2; this.float(to, t().hellShield, '#f2e6a8'); sfx.chime();
@@ -10353,7 +10522,7 @@ export class WorldScene {
     // 처음 맞은 사람: 누가 먼저 걸었는지 기록. 죄 없는 행인을 먼저 치면 악행, 선공 표시
     if (!to.firstBy) {
       to.firstBy = from;
-      if (from.isPlayer && to.kind === 'passer') {
+      if (from.isPlayer && (to.kind === 'passer' || to.kind === 'muay')) { // 83차: 거리를 지키는 고수를 먼저 쳐도
         this.hooks.deed('firstStrike');
         this.markCrime();
       }
@@ -11422,9 +11591,9 @@ export class WorldScene {
       if (crit) dmg *= CRIT_MULTIPLIER;
       this.startAttack(w, tg, dmg, crit);
     } else {
-      w.atkT = w.hguard ? 0.85 : w.gunEater ? 0.22 : w.spar?.rate ? w.spar.rate : w.noeulAlly ? 0.48 : w.kind === 'goat' ? 1.05 : w.kind === 'dog' ? 0.75 : w.gdef ? w.gdef.atk : w.mdef ? w.mdef.atk : w.kind === 'suturer' ? (w.monster ? 0.68 : 0.8) : w.weak ? 1.25 : w.weapon === 'pistol' ? 1.4 : w.gang ? 0.8 : 0.9;
+      w.atkT = w.muay ? (w.muay === 'm' ? 0.55 : 0.62) : w.hguard ? 0.85 : w.gunEater ? 0.22 : w.spar?.rate ? w.spar.rate : w.noeulAlly ? 0.48 : w.kind === 'goat' ? 1.05 : w.kind === 'dog' ? 0.75 : w.gdef ? w.gdef.atk : w.mdef ? w.mdef.atk : w.kind === 'suturer' ? (w.monster ? 0.68 : 0.8) : w.weak ? 1.25 : w.weapon === 'pistol' ? 1.4 : w.gang ? 0.8 : 0.9;
       const f = this.zone.hell?.floor ?? 1;
-      const base = w.hguard ? (tg.isPlayer ? tg.maxHp * (0.09 + Math.random() * 0.04) : rand(60, 90)) : w.gunEater ? (tg.isPlayer ? tg.maxHp * (0.07 + Math.random() * 0.04) : rand(40, 60)) : w.spar ? rand(w.spar.dmg[0], w.spar.dmg[1]) : w.fb && FB[w.fb] ? rand(FB[w.fb].dmg[0], FB[w.fb].dmg[1]) * FB_HIT : w.kind === 'goat' ? rand(10, 19) : w.kind === 'dog' ? rand(4, 9) * (this.night === 1 ? 1.25 : 1) : w.kind === 'angel' ? rand(30, 52) : w.gdef ? (tg.isPlayer ? Math.max(rand(w.gdef.dmg[0], w.gdef.dmg[1]) * 0.6, tg.maxHp * 0.12) : rand(w.gdef.dmg[0], w.gdef.dmg[1])) * (tg.sealT && tg.sealT > 0 ? 1.5 : 1) : w.mdef ? rand(w.mdef.dmg[0], w.mdef.dmg[1]) * (w.mdef.boss ? BOSS_HIT * (1 + 0.15 * (f - 1)) : hellDmgMul(f)) * (w.sealT && w.sealT > 0 ? 0.5 : 1) * (w.elite ? 1.5 : 1) * floorCurve(f).dmg * knightMul(w.mdef.key, f) : w.kind === 'suturer' ? (w.pkDmg ? rand(Math.round(w.pkDmg * 0.8), Math.round(w.pkDmg * 1.2)) : rand(10, 18) * (w.monster ? 1.6 : 1)) : w.marion ? rand(w.marion.dmg[0], w.marion.dmg[1]) : w.kind === 'fighter' ? rand(20, 34) * (1 + 0.3 * (f - 1)) * (w.ace ? 1.6 : w.shooter ? 0.9 : 1) : w.weak ? rand(1, 4) : w.stiffBoss ? (w.stiffBoss === 2 ? rand(26, 42) : rand(6, 12)) + (w.weapon ? 3 : 0) : w.kind === 'passer' ? (w.gunman ? rand(14, 22) : rand(3, 7) + (w.weapon ? 3 : 0)) * (1 + 0.9 * (w.ptier ?? 0)) * (w.civ ? CIV[w.civ].dmg : 1) : w.gang === 'mafia' ? rand(10, 17) + (w.weapon ? 4 : 0) : w.gang === 'robber' ? rand(6, 12) + (w.weapon ? 3 : 0) : w.gang === 'enforcer' ? rand(13, 21) + (w.weapon ? 4 : 0) : w.gang === 'boxer' ? rand(11, 19) : w.gang === 'pickpocket' ? rand(3, 6) + (w.weapon ? 3 : 0) : w.gang === 'collector' ? rand(8, 14) + (w.weapon ? 3 : 0) : rand(3, 7) + (w.weapon ? 2 : 0);
+      const base = w.muay === 'm' ? (tg.isPlayer ? tg.maxHp * (0.05 + Math.random() * 0.03) : rand(45, 75)) : w.muay === 'f' ? rand(20, 34) * (1 + 0.3 * (f - 1)) * 1.9 : w.hguard ? (tg.isPlayer ? tg.maxHp * (0.09 + Math.random() * 0.04) : rand(60, 90)) : w.gunEater ? (tg.isPlayer ? tg.maxHp * (0.07 + Math.random() * 0.04) : rand(40, 60)) : w.spar ? rand(w.spar.dmg[0], w.spar.dmg[1]) : w.fb && FB[w.fb] ? rand(FB[w.fb].dmg[0], FB[w.fb].dmg[1]) * FB_HIT : w.kind === 'goat' ? rand(10, 19) : w.kind === 'dog' ? rand(4, 9) * (this.night === 1 ? 1.25 : 1) : w.kind === 'angel' ? rand(30, 52) : w.gdef ? (tg.isPlayer ? Math.max(rand(w.gdef.dmg[0], w.gdef.dmg[1]) * 0.6, tg.maxHp * 0.12) : rand(w.gdef.dmg[0], w.gdef.dmg[1])) * (tg.sealT && tg.sealT > 0 ? 1.5 : 1) : w.mdef ? rand(w.mdef.dmg[0], w.mdef.dmg[1]) * (w.mdef.boss ? BOSS_HIT * (1 + 0.15 * (f - 1)) : hellDmgMul(f)) * (w.sealT && w.sealT > 0 ? 0.5 : 1) * (w.elite ? 1.5 : 1) * floorCurve(f).dmg * knightMul(w.mdef.key, f) : w.kind === 'suturer' ? (w.pkDmg ? rand(Math.round(w.pkDmg * 0.8), Math.round(w.pkDmg * 1.2)) : rand(10, 18) * (w.monster ? 1.6 : 1)) : w.marion ? rand(w.marion.dmg[0], w.marion.dmg[1]) : w.kind === 'fighter' ? rand(20, 34) * (1 + 0.3 * (f - 1)) * (w.ace ? 1.6 : w.shooter ? 0.9 : 1) : w.weak ? rand(1, 4) : w.stiffBoss ? (w.stiffBoss === 2 ? rand(26, 42) : rand(6, 12)) + (w.weapon ? 3 : 0) : w.kind === 'passer' ? (w.gunman ? rand(14, 22) : rand(3, 7) + (w.weapon ? 3 : 0)) * (1 + 0.9 * (w.ptier ?? 0)) * (w.civ ? CIV[w.civ].dmg : 1) : w.gang === 'mafia' ? rand(10, 17) + (w.weapon ? 4 : 0) : w.gang === 'robber' ? rand(6, 12) + (w.weapon ? 3 : 0) : w.gang === 'enforcer' ? rand(13, 21) + (w.weapon ? 4 : 0) : w.gang === 'boxer' ? rand(11, 19) : w.gang === 'pickpocket' ? rand(3, 6) + (w.weapon ? 3 : 0) : w.gang === 'collector' ? rand(8, 14) + (w.weapon ? 3 : 0) : rand(3, 7) + (w.weapon ? 2 : 0);
       if (w.maskPhase === 1) w.atkT *= 0.7; // 54차 마르시온 웃는 가면: 빠르게
       const rcrit = !!w.spar?.refl && Math.random() * 100 < (w.spar.crit ?? 0); // 80차 거울 속 인간: 나와 같은 치명
       const dmg = Math.max(1, Math.round(base * (w.maskPhase === 2 ? 1.5 : 1) * (rcrit ? CRIT_MULTIPLIER : 1)) - (tg.isPlayer && !w.hguard && !w.gunEater ? this.gear.dr ?? 0 : 0)); // 우는 가면: 무겁게 · 81차: 치안 천사의 빛 · 총을 든 대식자의 총알은 갑옷을 지난다
@@ -11454,7 +11623,7 @@ export class WorldScene {
 
   /** 공격 동작을 시작하고, 무기가 닿는 장면에서 피해를 준다 */
   private startAttack(w: Walker, tg: Walker, dmg: number, crit = false) {
-    const anim: Anim = w.cs?.attack ?? 'punch';
+    const anim: Anim = w.muay && w.cs?.counts.kick && Math.random() < 0.45 ? 'kick' : w.cs?.attack ?? 'punch'; // 83차 무에타이: 둘에 하나꼴 발차기
     // 29차: 맨손 주먹은 오른손 · 왼손 번갈아 (방패를 든 손은 빼고)
     const alt = anim === 'punch' && !(w.isPlayer && this.gear.armor.includes('shield')) ? (w.punchAlt = !w.punchAlt) : false;
     w.act = { anim, t: 0, alt };
@@ -11922,6 +12091,16 @@ export class WorldScene {
         }
       }
       if (w.horns) { w.horns.visible = w.down <= 0 && w.sprite.visible; w.horns.position.set(sx, sy - 47 * bk(w)); w.horns.zIndex = w.x + w.y + 0.003; }
+      if (w.sign) { // 83차 주식 아저씨의 팻말: 머리 위 두 손에 — 등지면 뒷면이 몸 뒤로. 외칠 때(팔 흔들기) 들썩인다
+        const k = bk(w), backSide = w.dir === 'n' || w.dir === 'ne' || w.dir === 'nw';
+        const tx = this.signTex(backSide); if (w.sign.texture !== tx) w.sign.texture = tx;
+        const pump = w.act?.anim === 'gest' ? Math.abs(Math.sin(w.act.t * 9)) * 2.6 : 0, bob = moving ? (Math.floor(w.anim) % 2) * 0.8 : 0;
+        w.sign.visible = w.down <= 0 && w.sprite.visible;
+        w.sign.alpha = w.sprite.alpha;
+        w.sign.scale.set(0.25 * k);
+        w.sign.position.set(sx + (w.dir === 'se' || w.dir === 'e' ? 1.2 : w.dir === 'sw' || w.dir === 'w' ? -1.2 : 0) * k, w.sprite.position.y - (44.5 - bob + pump) * k);
+        w.sign.zIndex = w.x + w.y + (backSide ? -0.004 : 0.004);
+      }
       if (w.ferum) { // 34차: 어깨 뒤 두 팔 — 오른쪽은 망치를 내리치고, 왼쪽은 집게를 든 채 살짝 흔들린다
         const k = bk(w), strike = Math.max(0, Math.sin(this.time * 2.6));
         w.ferum.arms.forEach((a, n) => {
@@ -11971,7 +12150,7 @@ export class WorldScene {
       if (w.barT > 0) w.barT -= dt;
       if (w.bubble) {
         w.bubbleT -= dt;
-        w.bubble.position.set(sx, sy - (w.kind === 'goatking' ? GK_FACE : 46));
+        w.bubble.position.set(sx, sy - (w.kind === 'goatking' ? GK_FACE : w.sign ? 80 : 46)); // 83차: 주식 아저씨는 팻말 위로
         if (w.bubbleT <= 0) { w.bubble.destroy(); w.bubble = undefined; }
       }
     }
@@ -12173,6 +12352,7 @@ export class WorldScene {
     }
     if (this.riding) this.seeThrough(-1e6, -1e6, -1e6); else this.seeThrough(px, py, p.x + p.y); // 46차: 놀이기구 위에선 건물을 비추지 않는다
     this.updateGhosts(p.x, p.y, dt);
+    this.updateBillboards(dt); // 83차
     this.refreshNight(nf);
     if (GFX_COMPAT && (this.compatT -= dt) <= 0) { this.compatT = 0.5; this.compatSweep(); }
     if (this.crusade) this.updateCrusade(dt); // 61차 후속: 정벌의 규칙
@@ -12234,6 +12414,8 @@ export class WorldScene {
     if (w.kind === 'oremet') { this.thinkOremet(w, dt); return; } // 55차
     if (w.hguard) { this.thinkHGuard(w, dt); return; } // 81차 싸우는 치안 천사
     if (w.gunEater) { this.thinkGunEater(w, dt); return; } // 81차 총을 든 대식자
+    if (w.kind === 'muay') { this.thinkMuay(w, moving, dt); return; } // 83차
+    if (w.kind === 'stockman') { this.thinkStock(w, moving, dt); return; } // 83차
     if (w.kind === 'guard' && w.reinf !== undefined) { this.thinkReinf(w, moving, dt); return; } // 69차 증원 경비병
     if (w.kind === 'guard') { this.thinkGuard(w, moving, dt); return; }
     if (w.kind === 'talus') { this.thinkTalus(w, dt); return; }
@@ -12846,7 +13028,7 @@ export class WorldScene {
       const w = f.w;
       text = w.kind === 'remote' ? w.rinfo?.nick || w.rinfo?.name || '' : this.npcName(w);
       const [sx, sy] = iso(w.x, w.y);
-      x = sx; y = sy - (w.barT > 0 ? 54 : 48);
+      x = sx; y = sy - (w.sign ? 80 : w.barT > 0 ? 54 : 48); // 83차: 팻말 위로
     } else {
       let k = f.kind === 'b' ? f.k : -1;
       if (f.kind === 'shop') for (const kk of this.bViews.keys()) if (kk >= 0 && this.zone.buildings[kk].cat === 'ujusae') k = kk;

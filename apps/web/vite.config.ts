@@ -38,6 +38,8 @@ const page = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 export default defineConfig({
   plugins: process.env.SINGLE ? [viteSingleFile()] : [],
   base: './', // 도메인 루트와 하위 경로 어디서든 돌아가게
+  // 83차: 설정 'Heaven's Manual 정보'에 보일 판 번호 (Vercel이 주는 커밋 앞 7자리 · 만든 날)
+  define: { __BUILD__: JSON.stringify(`${(process.env.VERCEL_GIT_COMMIT_SHA ?? 'local').slice(0, 7)} · ${new Date().toISOString().slice(0, 10)}`) },
   server: { fs: { allow: ['..', '../..'] } }, // packages/shared 규칙 코드를 함께 쓴다
   build: {
     target: 'es2022',
