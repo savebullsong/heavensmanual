@@ -23,7 +23,7 @@ import { interiorZone, roomKind as roomKindOf, canEnter, voidZone, drawFurn, set
 import { heavenZone, HEAVEN_ID, heavenPriceMul, heavenMeta, TAXI_STOPS } from './heavenworld.ts';
 import { designateHomes, HOME_PRICE, FURN, furnByKey, hutFixed, HUT_W, HUT_H, furnRects, placeFits, migratePlace, setPlace, type FurnDef, type Place, type PRect } from './home.ts';
 import { borderZone } from './border.ts';
-import { TWO, DOT3 } from './sprites.ts';
+import { TWO } from './sprites.ts';
 import { buildingName, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy } from './names.ts';
 import { LANDMARKS } from './landmarks.ts';
 import { bangkokClock, seoulClock } from './clock.ts';
@@ -598,7 +598,7 @@ async function parrotFee(sel: { r: { key: string; it: ItemDef; n: number; ammo?:
 }
 
 async function boot() {
-  await app.init({ resizeTo: window, background: '#14110f', antialias: false, autoDensity: true, resolution: Math.min(DOT3 ? 3 : 2, window.devicePixelRatio || 1) }); // 31차: 도트 3배 시험 중에는 3배 화면까지
+  await app.init({ resizeTo: window, background: '#14110f', antialias: false, autoDensity: true, resolution: Math.min(2, window.devicePixelRatio || 1) }); // 31차: 도트 3배 시험 중에는 3배 화면까지
   // 61차 후속: 빛 효과 단순하게 — 영혼 설정에서 고른 값, 고르지 않았으면 이 기기 그래픽 시험 결과(슬림젯 등에서 화면이 하얗게 번쩍이던 것)
   { const pref = lsGet(COMPAT_KEY); setGfxCompat(pref === 'on' ? true : pref === 'off' ? false : gfxSelfTest(app) || /slimjet/i.test(navigator.userAgent)); }
   // 느린 기기: 처음 몇 초 평균이 40fps 아래면 화면 밀도를 1로 낮춘다 (한 번만, 고해상도 휴대폰의 버벅임 줄이기)
@@ -1402,8 +1402,8 @@ const hooks: WorldHooks = {
   firefly() { void talkToFirefly(); },
   petNow() { const p = state.pet; return p && p.until > Date.now() ? p : null; },
   petGone() { delete state.pet; save(state); },
-  reflection() {
-    void talkToReflection();
+  reflection(force) {
+    void talkToReflection(!!force);
   },
   beginnerBat() {
     // 32차: 처음 한 번은 누구에게나 반드시 (주워 들면 끝) — 그 뒤로는 보통 확률 (world)
@@ -1942,6 +1942,7 @@ function leaveInterior(force = false) {
   const inner = world;
   const info = inner.zone.interior!;
   const ch = inner.chaserLeft();
+  const gunLeft = inner.shopHeatLeft(); // 81차: 가게에서 손을 들었다면 총을 든 대식자가 따라 나온다
   const crime = inner.crimeT;
   closeMenus();
   document.querySelector('.store-panel')?.remove();
@@ -1961,6 +1962,7 @@ function leaveInterior(force = false) {
   renderHud();
   joinNet(world);
   if (ch) world.releaseChaser(ch);
+  if (gunLeft > 0) world.gunEaterChase(gunLeft);
 }
 
 /** 방이 열려 있으면 버리고 거리를 되돌린다 (죽음·환생·지옥으로 갈 때) */
@@ -2871,16 +2873,19 @@ async function talkToClavis() {
   endTalk();
 }
 /** 59차 6층 거울 속 인간: 하루 한 번, 지금의 나와 똑같은 것과 싸운다 (이기면 노전 · 가끔 물건 · 영혼 경험) */
-async function talkToReflection() {
+async function talkToReflection(force = false) {
   if (busy) return;
   busy = true;
   shop.lock(true);
   const L = t();
   const one = (a: string[]) => a[Math.floor(Math.random() * a.length)];
   dlg.open({ name: L.reflName });
-  await dlg.say(one(L.reflGreet));
-  const c = await dlg.choose([L.reflDuel, L.reflBye]);
-  if (c !== 0) { endTalk(); return; }
+  if (force) await dlg.say(one(L.reflPk)); // 81차: PK로 거울을 쳤다 — 인사도 고르기도 없이
+  else {
+    await dlg.say(one(L.reflGreet));
+    const c = await dlg.choose([L.reflDuel, L.reflBye]);
+    if (c !== 0) { endTalk(); return; }
+  }
   const dd = daily();
   if (dd.refl) { await dlg.say(L.reflDone); endTalk(); return; }
   if (world?.reflFar?.()) { await dlg.say(L.reflFar); endTalk(); return; } // 80차: 거울 앞에서만 (멀리서 말을 걸면 마을까지 걸어 나오던 것)
@@ -6749,7 +6754,9 @@ function showDeath(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet') {
 }
 
 // ───────────────────────── 천국 (3단계) ─────────────────────────
-function heavenAct(what: 'officer' | 'yellowwing' | 'shop' | 'assault' | 'terrace' | 'taxi' | 'ceremony' | 'noeul') {
+function heavenAct(what: 'officer' | 'yellowwing' | 'shop' | 'assault' | 'subdued' | 'terrace' | 'taxi' | 'ceremony' | 'noeul') {
+  if (what === 'assault') { heavenAssault(); return; } // 81차: 싸움 중에 오는 알림 — 대화 중이어도 받는다
+  if (what === 'subdued') { void heavenSubdued(); return; }
   if (busy || dlg.isOpen) return;
   if (what === 'noeul') void talkToNoeul();
   else if (what === 'terrace') enterTerrace();
@@ -6758,7 +6765,6 @@ function heavenAct(what: 'officer' | 'yellowwing' | 'shop' | 'assault' | 'terrac
   else if (what === 'officer') talkToOfficer();
   else if (what === 'yellowwing') talkToYellowWing();
   else if (what === 'shop') enterShop(true); // 48차: 천국에서도 문이 열린다 — 황색날개의 가게
-  else heavenAssault();
 }
 /**
  * 천국의 환생관 루엔 (구름 계단 위 환생의 테라스): 19차 — 천국에서 환생하는 혜택은 없다.
@@ -7289,7 +7295,7 @@ function svcTick() {
 window.setInterval(svcTick, 1000);
 // 47차 무게: 짐이 바뀌면 곧 반영 (1초마다 셈 — 가볍다)
 { const chip = document.createElement('button'); chip.className = 'load-chip'; chip.hidden = true; chip.addEventListener('click', () => toggleBag()); document.body.appendChild(chip); } // 48차: 누르면 가방 — 버리거나 맡길 것을 바로 고른다
-window.setInterval(() => { if (world?.zone.hell) world.setLantern((state.bag?.fflantern ?? 0) > 0); applyLoad(); applyPromo(); if (world?.zone.interior?.kind === 'hpalace') world.setPalaceTicket(state.hticket ?? null); if (realm() === 'heaven' && world) { world.setYwAway(ywAwayNow()); prisonTick(); } }, 1000); // 53차: 황색날개 징벌 · 감옥 // 47차: 무게 · 홍보 말풍선 (새 장면에도 곧 붙는다)
+window.setInterval(() => { if (world?.zone.hell) world.setLantern((state.bag?.fflantern ?? 0) > 0); applyLoad(); applyPromo(); if (world?.zone.interior?.kind === 'hpalace') world.setPalaceTicket(state.hticket ?? null); if (realm() === 'heaven' && world) { world.setYwAway(ywAwayNow()); prisonTick(); wantedTick(); } }, 1000); // 53차: 황색날개 징벌 · 감옥 // 47차: 무게 · 홍보 말풍선 (새 장면에도 곧 붙는다)
 const SANCT_ROOMS = ['hchurch', 'htemple', 'hmosque'];
 async function svcEscort() {
   if (!world || svcGoing) return;
@@ -7912,22 +7918,41 @@ async function talkToTaxi() {
  */
 const hstrike = () => (state.hstrike ??= { n: 0 });
 const ywAwayNow = () => (state.hstrike?.ywAway ?? 0) > Date.now();
-async function heavenAssault() {
-  if (busy || !world) return;
-  const L = t(), hs = hstrike(), w = world;
+/** 81차: 천국에서 누군가에게 손이 닿았다 — 치안 천사가 내려와 실제로 싸운다 (몇 번째인지만 센다. 그다음은 제압된 뒤에) */
+function heavenAssault() {
+  if (!world || realm() !== 'heaven') return;
+  const hs = hstrike();
   recordDeed('angelAssault');
-  const n = Math.min(3, hs.n + 1);
-  hs.n = n; save(state);
+  hs.n = Math.min(3, hs.n + 1);
+  hs.wanted = Date.now() + 15 * 60_000; // 15분 안에는 달아나도(건물 · 다시 접속) 다시 내려온다
+  save(state);
+  world.heavenGuards(hs.n);
+}
+/** 81차: 쫓기는 중(15분)에 천국 거리로 돌아왔다 — 치안 천사가 다시 내려온다 (건물에 숨었다 나오거나 다시 접속해도) */
+function wantedTick() {
+  const hs = state.hstrike;
+  if (!world || scene !== 'world' || !hs?.wanted || busy || dlg.isOpen || world.zone.interior || world.isDead) return;
+  if (hs.wanted < Date.now()) { hs.wanted = undefined; save(state); return; }
+  if (!world.guardsOn) world.heavenGuards(hs.n || 1);
+}
+/** 81차: 치안 천사에게 체력 1까지 제압당했다 — 첫째 · 둘째는 경고, 셋째는 감옥 (마지막 기회를 쓴 뒤면 빛에 탄다) */
+async function heavenSubdued() {
+  const w = world;
+  if (!w) return;
+  const L = t(), hs = hstrike(), n = Math.max(1, Math.min(3, hs.n));
+  hs.wanted = undefined; save(state);
+  for (let k = 0; k < 40 && (busy || dlg.isOpen); k++) await new Promise((r) => setTimeout(r, 250)); // 다른 대화가 열려 있으면 끝나기를 기다린다
   busy = true;
-  await w.heavenStrike(w.strikeTarget, n); w.strikeTarget = null;
+  closeMenus();
   dlg.open({ name: L.deptTitles.guard });
-  for (const line of L.strikeWarn[n - 1]) await dlg.say(line);
+  for (const line of L.hsubdue[n - 1]) await dlg.say(line);
   dlg.close();
   busy = false;
-  if (n < 3) { void w.guardsLeave(); return; }
+  if (n < 3 && !hs.last) { state.hp = 1; save(state); w.heavenRelease(); return; }
   hs.n = 0;
   if (hs.last) { hs.last = false; save(state); await burnToHell(); return; }
   hs.prison = Date.now() + 3600_000; hs.prisonAt = Date.now(); save(state);
+  w.heavenRelease();
   await toPrison();
 }
 function prisonZone() {
@@ -8644,7 +8669,7 @@ function renderHud() {
   const narrow = matchMedia('(max-width: 640px)').matches;
   hudNarrow = narrow;
   // 61차: 상단창을 셋으로 — 왼쪽 상태(영격 · PK · 체력 · 장소 · 시각) · 가운데 화폐(큰 액수 자리를 미리 잡아 체력칸이 흔들리지 않게) · 오른쪽 메뉴
-  const pkShow = scene === 'world' && (realm() === 'real' || realm() === 'hell');
+  const pkShow = scene === 'world' && (realm() === 'real' || realm() === 'hell' || realm() === 'heaven'); // 81차: 천국에서도 (치면 치안 천사가 내려온다)
   document.body.classList.add('playing');
   hud.innerHTML = `
     <div class="hud-stat">
@@ -9608,7 +9633,7 @@ function togglePk() {
   if (!world || scene !== 'world') return;
   pkOn = !pkOn;
   applyStance();
-  toast(pkOn ? t().pkOn : t().pkOff, pkOn ? 'evil' : undefined);
+  toast(pkOn ? (realm() === 'heaven' ? t().pkOnHeaven : t().pkOn) : t().pkOff, pkOn ? 'evil' : undefined); // 81차: 천국에서 켜면 치안 천사를 일러 준다
 }
 function setStance(s: Stance) {
   stance = s;

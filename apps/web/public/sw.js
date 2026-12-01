@@ -2,10 +2,10 @@
 const CACHE = 'hm-v47';
 // 음악은 한 번 받으면 업데이트와 상관없이 계속 기기에 둔다 (곡을 바꾸면 파일 이름을 바꾼다)
 const AUDIO = 'hm-audio-1';
-// 42차: 그림(sprites · sprites3x · zones)은 앱 버전과 떼어 놓은 캐시에 — '?v=지문'이 같은 그림은 배포해도 다시 받지 않는다.
+// 42차: 그림(sprites · zones)은 앱 버전과 떼어 놓은 캐시에 — '?v=지문'이 같은 그림은 배포해도 다시 받지 않는다.
 // 새 버전이 들어설 때 지문표(art-manifest.json)에 없는 옛 그림만 지운다
 const ART = 'hm-art-1';
-const ART_RE = /\/(sprites|sprites3x|zones)\//;
+const ART_RE = /\/(sprites|zones)\//;
 self.addEventListener('install', (e) => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   const ks = await caches.keys();
@@ -15,7 +15,7 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
     if (man) {
       const c = await caches.open(ART);
       for (const req of await c.keys()) {
-        const u = new URL(req.url), m = /\/((?:sprites|sprites3x|zones)\/[^/?]+)$/.exec(u.pathname);
+        const u = new URL(req.url), m = /\/((?:sprites|zones)\/[^/?]+)$/.exec(u.pathname);
         if (!m || man[m[1]] !== u.searchParams.get('v')) await c.delete(req);
       }
     }

@@ -102,7 +102,7 @@ export interface Save {
   records?: { d: number; fb: number; fl: number; claimed: number; log: { k: 'd' | 'fb' | 'fl'; at: number; w?: string }[] };
   /** 60차 3단계 13층 별을 세는 자에게 받은 칭호 (필드 보스 열쇠) · 받은 장식 */
   titles?: string[]; starGot?: string[];
-  hstrike?: { n: number; last?: boolean; prison?: number; prisonAt?: number; scrawled?: string; exiled?: boolean; ywAway?: number; ywTell?: boolean };
+  hstrike?: { n: number; last?: boolean; wanted?: number; prison?: number; prisonAt?: number; scrawled?: string; exiled?: boolean; ywAway?: number; ywTell?: boolean };
   hmealAt?: number;
   /** 52차 먹이 주기: 그날 준 횟수 (선행은 하루 세 번까지) */
   feedDay?: string; feedN?: number;

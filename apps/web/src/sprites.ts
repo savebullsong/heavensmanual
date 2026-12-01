@@ -22,30 +22,11 @@ export interface Frame { tex: Texture; ax: number; ay: number; w: number; h: num
 /** 구운 인물 그림의 픽셀 밀도 (sprites/scale.json · 없으면 1) */
 export let PX = 1;
 export const pxReady: Promise<number> = fetch('./sprites/scale.json').then((r) => (r.ok ? r.json() : { px: 1 })).then((j: { px?: number }) => (PX = Math.max(1, Math.min(4, j.px ?? 1)))).catch(() => 1);
-/**
- * 31차 도트 3배 시험: 켜져 있고(설정 · 주소 ?dot3) 한 사람의 모든 층이 sprites3x/에 3배로 구워져 있으면 그 사람만 3배 그림으로.
- * 층 하나라도 없으면 그 사람은 원래(2배) 그대로 — 밀도가 다른 층은 섞지 않는다
- */
-/** 79차: 3배 시험은 없앴다 — 늘 2배 그림 (예전에 켜 둔 기기의 표시도 지운다) */
-export const DOT3: boolean = (() => { try { localStorage.removeItem('hm.dot3'); } catch { /* 무시 */ } return false; })();
-let set3: Set<string> = new Set();
-const set3Ready: Promise<unknown> = DOT3 ? fetch('./sprites3x/index.json').then((r) => (r.ok ? r.json() : [])).then((a: string[]) => (set3 = new Set(a))).catch(() => null) : Promise.resolve();
 /** 32차: 관리자 도트가 게임 속 크기(lw×lh)의 몇 배 밀도인가 — 1·2·3배 (구운 그림이 바뀌어 한두 점 달라져도 맞춘다). 0 = 맞는 배수 없음 */
 export function artDensity(tx: { width: number; height: number }, lw: number, lh: number): 0 | 1 | 2 | 3 {
   for (const k of [1, 2, 3] as const) if (Math.abs(tx.width - lw * k) <= k && Math.abs(tx.height - lh * k) <= k) return k;
   return 0;
 }
-/** 32차: 관리자 페이지의 '3배 밑그림' — 3배로 구운 층이 다 있으면 그 사람을 3배로 합친다 (없으면 null) */
-export async function charSet3(look: Look, weapon: string | null = null): Promise<CharSet | null> {
-  await pxReady;
-  const have: string[] = await fetch('./sprites3x/index.json').then((r) => (r.ok ? r.json() : [])).catch(() => []);
-  const keys = layerKeys(look, weapon, []);
-  const all = [keys.base, keys.hair, keys.weapon].filter((k): k is string => !!k);
-  if (!all.every((k) => have.includes(k))) return null;
-  const cs = await build(look, keys, 3, true);
-  return cs.frames.size ? cs : null;
-}
-export function setDot3(on: boolean) { try { if (on) localStorage.setItem('hm.dot3', '1'); else localStorage.removeItem('hm.dot3'); } catch { /* 무시 */ } }
 export interface CharSet {
   /** 31차: 이 묶음의 픽셀 밀도 (3배 시험이면 3) */
   px?: number;
@@ -353,9 +334,8 @@ export function charSet(look: Look, weapon: string | null = null, armor: string[
   const id = JSON.stringify([keys, look.skin, look.hairColor, look.top, look.bottom, look.outfit ?? 'casual', look.cols ?? null]);
   let p = sets.get(id);
   if (p) { sets.delete(id); sets.set(id, p); return p; }
-  p = Promise.all([pxReady, set3Ready]).then(async () => {
-    const all = [keys.base, keys.hair, keys.weapon, ...keys.armor.map((a) => a.key)].filter((k): k is string => !!k);
-    const cs = await build(look, keys, DOT3 && all.every((k) => set3.has(k)) ? 3 : PX, prio);
+  p = pxReady.then(async () => {
+    const cs = await build(look, keys, PX, prio); // 81차: 3배 시험 그림(sprites3x)은 지웠다 — 늘 구운 2배 그림
     // 괴물 몸을 아직 굽지 않았으면 실밥 터진 대식자 몸에 색만 입혀 쓴다
     if (!cs.frames.size && ['ash', 'pret', 'yak', 'ashgal', 'gurma', 'cinder', 'bloat', 'glutton', 'hawker', 'debtor', 'broker', 'forgeknight'].includes(look.outfit ?? '')) return build({ ...look, outfit: 'stitched' }, layerKeys({ ...look, outfit: 'stitched' }, 'needle'));
     return cs;
@@ -373,7 +353,7 @@ async function build(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, pri
   return r;
 }
 async function build0(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, prio = false): Promise<CharSet> {
-  const dir = P === 3 && P !== PX ? 'sprites3x' : 'sprites';
+  const dir = 'sprites';
   const [base, hair, weap, ...arms] = await Promise.all([loadLayer(keys.base, dir), keys.hair ? loadLayer(keys.hair, dir) : null, keys.weapon ? loadLayer(keys.weapon, dir) : null, ...keys.armor.map((a) => loadLayer(a.key, dir))]);
   const pal = palette(look);
   // 40차: 긴 겉옷을 입으면 속 윗옷(어깨·목둘레로 살짝 비치는 곳)도 겉옷 색으로 — 반팔 티 색이 어깨에 점처럼 남던 것
@@ -499,7 +479,7 @@ async function build0(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, pr
   g.putImageData(img, 0, 0);
   const src = Texture.from(canvas).source;
   // 2배 그림을 보통 화면(픽셀 밀도 1)에서 반으로 줄이면 '가장 가까운 점'만 골라 깨진다 → 네 점을 섞어 줄인다
-  src.scaleMode = Math.min(DOT3 ? 3 : 2, window.devicePixelRatio || 1) >= P ? 'nearest' : 'linear';
+  src.scaleMode = Math.min(2, window.devicePixelRatio || 1) >= P ? 'nearest' : 'linear';
   const frames = new Map<string, Frame>();
   const counts: CharSet['counts'] = {};
   for (const b of boxes) {
