@@ -60,7 +60,7 @@ const SUCC_WING: Record<number, [number, number, number, number]> = {
   3: [0x5a0e18, 0x1e0e0e, 0x6a1018, 0xd0201e],
   4: [0x3a2418, 0x1a120c, 0x4a2a1a, 0xd86a1a],
 };
-const SEOUL_CARS = ['sedan-white', 'sedan-white', 'sedan-black', 'sedan-silver', 'sedan-silver', 'sedan-blue', 'sedan-red', 'pickup', 'moto', 'bus'];
+const SEOUL_CARS = ['sedan-white', 'sedan-white', 'sedan-black', 'sedan-silver', 'sedan-silver', 'sedan-blue', 'sedan-red', 'taxi-seoul', 'taxi-seoul', 'suv-black', 'suv-white', 'hatch-yellow', 'van-white', 'pickup', 'moto', 'bus-blue']; // 88차: 서울 택시(주황) · SUV · 해치백 · 승합차 · 파란 시내버스
 /** 22차: 거리 사람 모습 묶음 (구역을 옮겨도 이어 쓴다) */
 const LOOK_POOL = new Map<string, Look[]>();
 /** 22차: 스트리밍 작업 시간 기록 (?debug 에서 window.__perf 로 본다) */
@@ -342,6 +342,12 @@ interface Walker {
   taxi?: boolean;
   /** 87차 현실 택시 기사: 거리 끝 승강장(city) · 공항 안 승강장(back) */
   cab?: 'city' | 'back';
+  /** 88차 속죄의 회당 사제 (부활 원 곁 — 에틸라 샤워) */
+  priest?: boolean;
+  /** 88차 지옥 마을의 에틸라 전도사 · 가루를 타 먹는 영혼 */
+  ethPreach?: boolean; ethEat?: boolean;
+  /** 88차: 요금을 못 받은 공항 택시 기사 (쫓은 시간 · 멀어진 시간 · 떠날 때) */
+  cabAngry?: { t: number; far: number; leave?: number };
   taxiStop?: number; // 53차: 천국 택시 천사의 정류장 번호 (TAXI_STOPS)
   /** 19차: 외국인 관광객 (밝은 피부·검은 피부·동아시아) — 지갑이 두둑하다 */
   tour?: 'w' | 'b' | 'a';
@@ -627,8 +633,14 @@ export interface WorldHooks {
   karmaPct(): number;
   fed(who: 'animal' | 'sinner' | 'monster'): boolean;
 }
-export interface Gear { /** 50차 등 칸: 위험 지형 피해를 줄이는 비율 · 괴물이 알아채는 거리를 줄이는 비율 */ hazard?: number; quiet?: number; /** 44차 시위에 건 화살의 효과 */ arrowFx?: 'pierce' | 'fire' | 'slow' | 'drain'; atk: number; def: number; dr?: number; /** 42차: 강화 3단계마다 공격 간격이 짧아진다 (0.98 · 0.96 …) */ haste?: number; ranged: boolean; /** 31차: 쏘는 무기인데 화살·탄약·연료가 없다 (휘둘러 치지 않는다) */ dry?: boolean; flame?: boolean; range?: number; rate?: number; /** 35차: 채찍·창 — 근접인데 이만큼 떨어져서 때린다 */ reach?: number; weapon: string | null; armor: string[] }
+export interface Gear { /** 88차: 불붙은 근접 무기 (노을의 냄비) — 맞은 상대가 탄다 */ burn?: boolean; /** 50차 등 칸: 위험 지형 피해를 줄이는 비율 · 괴물이 알아채는 거리를 줄이는 비율 */ hazard?: number; quiet?: number; /** 44차 시위에 건 화살의 효과 */ arrowFx?: 'pierce' | 'fire' | 'slow' | 'drain'; atk: number; def: number; dr?: number; /** 42차: 강화 3단계마다 공격 간격이 짧아진다 (0.98 · 0.96 …) */ haste?: number; ranged: boolean; /** 31차: 쏘는 무기인데 화살·탄약·연료가 없다 (휘둘러 치지 않는다) */ dry?: boolean; flame?: boolean; range?: number; rate?: number; /** 35차: 채찍·창 — 근접인데 이만큼 떨어져서 때린다 */ reach?: number; weapon: string | null; armor: string[] }
 
+/** 87차 택시 기사 차림 (서울: 남색 점퍼 · 방콕: 하늘색 셔츠) */
+function cabLook(seoul: boolean): Look {
+  return seoul
+    ? { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 2, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#3a4a62', 4: '#2a2a30', 5: '#1a1a1a', 9: '#3a4a62' } }
+    : { sex: 'm', build: 1, skin: 1, hair: 1, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#8ab8dc', 4: '#2a2c34', 5: '#1a1a1a', 9: '#8ab8dc' } };
+}
 // ───────────────────────── 31차 필드 보스 ─────────────────────────
 type FbPattern = 'charge' | 'ring' | 'pull' | 'leap' | 'coins' | 'slam' | 'pillars' | 'summon' | 'rain'; // 45차 summon = 졸개를 불러낸다 · rain = 하늘에서 불붙은 재가 쏟아진다
 interface FbDef { hp: number; dmg: [number, number]; size: number; passive: boolean; patterns: FbPattern[]; every: number; cash?: [number, number]; loot: [string, number][]; shards?: number; deed: DeedKey; col: number }
@@ -688,7 +700,7 @@ const ROBBER_COUNT = 3;
 const MAFIA_COUNT = 2;
 const DRUNK_COUNT = 5; // 현실: 비틀거리며 시비 거는 취객 (약한 적)
 const ANGEL_COUNT = 5;
-const MAX_CARS = 30; // 22차: 70 → 30 (차가 너무 많고 겹쳤다)
+const MAX_CARS = 20; // 22차: 70 → 30 (차가 너무 많고 겹쳤다) · 88차: 30 → 20 (지금의 3분의 2)
 export const PLAYER_MAX_HP = 1000;
 /** 방콕 최저임금 하루 ฿400 (8시간) */
 export const WAGE_PER_HOUR = 400 / 8;
@@ -4260,6 +4272,7 @@ export class WorldScene {
     const items: string[] = [];
     for (const [k, ch] of def.loot) if (Math.random() < ch) items.push(k);
     for (let s2 = 0; s2 < (def.shards ?? 0); s2++) if (Math.random() < fbShardRate()) items.push('tshard'); // 50차: 파편 하나하나 60%
+    if (Math.random() < 0.05) items.push('tembra'); // 88차: 필드 보스는 낮은 확률로 에틸라 원석도
     this.dealLoot(w, sh, def.cash ? rand(def.cash[0], def.cash[1]) : 0, false, items, 900);
     // w.fb는 그대로 둔다: 쓰러진 시간이 끝나면 그냥 사라져야 한다 (지우면 보통 괴물·불량배로 다시 태어난다)
   }
@@ -5003,6 +5016,34 @@ export class WorldScene {
       : { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 2, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#3a4a62', 4: '#2a2a30', 5: '#1a1a1a', 9: '#3a4a62' } } as Look, 14, H - 3, 'sw', '', L.cabDriver);
     if (dw) { dw.cab = 'back'; dw.mut = undefined; }
   }
+  /** 88차: 공항에서 돈 없이 탄 택시 기사 — 시내에 내리자마자 요금을 내라며 덤빈다 (멀리 도망치거나 오래 버티면 포기한다) */
+  spawnAngryCab(line: string) {
+    const p = this.player, seoul = this.zone.city === 'seoul';
+    const c = randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 2, ['walk', 'soi', 'cross', 'lot', 'road', 'park']) ?? [Math.floor(p.x), Math.floor(p.y)];
+    const w = this.makeWalker(cabLook(seoul), c[0], c[1], 'thug', 'crowbar');
+    w.maxHp = w.hp = 260; w.target = p; w.cabAngry = { t: 0, far: 0 }; w.title = t().cabDriver;
+    w.speed = Math.min(w.speed, p.speed * 0.82); // 배 나온 택시 기사 — 달아나면 따라잡지 못한다 (도주할 수 있게)
+    w.dir = dirFromTile(p.x - w.x, p.y - w.y, 'sw');
+    this.walkers.push(w);
+    this.bubble(w, line);
+  }
+  private updateAngryCab(dt: number) {
+    const p = this.player, L = t();
+    for (const w of [...this.walkers]) {
+      const c = w.cabAngry;
+      if (!c || w.sprite.destroyed) continue;
+      if (c.leave !== undefined) { if (this.time > c.leave) this.removeWalker(w); continue; }
+      if (w.down > 0) { c.leave = this.time + 12; continue; } // 쓰러지면 일어나 제 갈 길로
+      c.t += dt;
+      c.far = Math.hypot(w.x - p.x, w.y - p.y) > 9 ? c.far + dt : 0;
+      if (c.far > 2.5 || c.t > 45 || this.dead) {
+        c.leave = this.time + 7; w.target = null; w.path = [];
+        const to = randomWalkTileNear(this.zone, Math.floor(w.x), Math.floor(w.y), 12, ['walk', 'soi', 'cross', 'road']);
+        if (to) w.path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), to[0], to[1]) ?? [];
+        this.bubble(w, L.cabGiveUp[Math.floor(Math.random() * L.cabGiveUp.length)]);
+      }
+    }
+  }
   // ───── 87차 택시 승강장: 구역 양 끝마다 빈 택시 셋 · 기사 하나 (말을 걸면 공항으로) ─────
   /** 차가 다니지 않는 찻길(세로 길 · 차로 밖) → 골목 → 빈터 순으로, 구역 끝에서 18칸 안에 택시 셋(한 대에 두 칸)이 나란히 설 자리를 고른다 */
   private taxiRank(side: 'w' | 'e'): { cells: [number, number][]; vert: boolean; drv: [number, number]; dirIn: 1 | -1 } | null {
@@ -5049,7 +5090,7 @@ export class WorldScene {
       if (!r) return;
       for (let k = 0; k < 3; k++) {
         const [a, b] = r.cells[k * 2], [c, f] = r.cells[k * 2 + 1];
-        const model = seoul ? 'sedan-white' : (k + n) % 3 === 2 ? 'taxi-green' : 'taxi-pink';
+        const model = seoul ? 'taxi-seoul' : (k + n) % 3 === 2 ? 'taxi-green' : 'taxi-pink'; // 88차: 서울 승강장엔 주황 서울 택시
         // 차는 길 따라 바깥(구역 끝)을 보고 선다 — 가로 줄은 차로 그림 그대로, 세로 줄은 좌우를 뒤집어 j 방향으로
         const ct = carSprite(model, r.vert ? 1 : (r.dirIn > 0 ? -1 : 1));
         if (!ct) continue;
@@ -5068,10 +5109,7 @@ export class WorldScene {
         }
       }
       const [di, dj] = r.drv;
-      const look: Look = seoul
-        ? { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 2, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#3a4a62', 4: '#2a2a30', 5: '#1a1a1a', 9: '#3a4a62' } }
-        : { sex: 'm', build: 1, skin: 1, hair: 1, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#8ab8dc', 4: '#2a2c34', 5: '#1a1a1a', 9: '#8ab8dc' } }; // 방콕 택시 기사의 하늘색 셔츠
-      const dw = this.makeWalker(look, di, dj, 'soul');
+      const dw = this.makeWalker(cabLook(seoul), di, dj, 'soul');
       const [fx, fy] = r.cells[0];
       dw.dir = dirFromTile(fx - di, fy - dj, 'sw'); dw.wait = 1e9; dw.speed = 0; dw.maxHp = dw.hp = 99999;
       dw.cab = 'city'; dw.title = L.cabDriver;
@@ -5575,6 +5613,20 @@ export class WorldScene {
     }
     // 84차 지옥 은행: 양옆 창구의 잿빛 직원 둘 · 창구 앞에 선 영혼 · 융단 위 줄 선 영혼
     if (info.kind === 'airport') this.setupAirport(info);
+    // 88차 속죄의 회당: 부활 원 곁의 사제 (층마다 남 · 여가 번갈아) — 쓰러진 영혼이 깨어나면 에틸라 가루를 뿌린다
+    if (info.kind === 'atone') {
+      const mid = Math.floor(this.zone.W / 2), L = t(), f = info.hellFloor ?? 1, fem = f % 2 === 1;
+      const look: Look = fem
+        ? { sex: 'f', build: 1, skin: 0, hair: 3, hairColor: 0, top: 0, bottom: 0, outfit: 'priestf', cols: { 1: '#dcc2ac', 3: '#2a2226', 4: '#1e1a1c', 5: '#140e0c', 9: '#5a1a1e', 10: '#ece6dc', 12: '#b89a6a', 13: '#6a4a30', 15: '#18141a' } }
+        : { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'priest', cols: { 1: '#d4b496', 2: '#2a2420', 3: '#2a2226', 4: '#1e1a1c', 5: '#140e0c', 9: '#5a1a1e', 12: '#b89a6a', 13: '#6a4a30' } };
+      const pi = mid + 3, pj = 6;
+      if (walkable(this.zone, pi, pj)) {
+        const pr = this.makeWalker(look, pi, pj, 'soul');
+        pr.dir = dirFromTile(mid - pi, 0.5, 'sw'); pr.wait = 1e9; pr.speed = 0; pr.maxHp = pr.hp = 99999;
+        pr.priest = true; pr.mut = 'apriest'; pr.title = fem ? L.atonePriestF : L.atonePriestM;
+        this.walkers.push(pr);
+      }
+    }
     if (info.kind === 'hbank') {
       const mid = Math.floor(this.zone.W / 2), L = t();
       const stand = (w: Walker, d: Dir) => { w.dir = d; w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 99999; this.walkers.push(w); return w; };
@@ -5770,6 +5822,18 @@ export class WorldScene {
       if (so.pray) w.pray = true;
       w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 400;
       this.walkers.push(w);
+    }
+    // 88차 에틸라 전도사: 마을마다 하나 — 마을 안을 오가며 '에틸라 가루 한 숟갈!'을 외치고, 말을 걸면 권한다 (곁에 앉아 가루를 타 먹는 영혼도 가끔)
+    for (const [n, v] of (h.villages ?? [h.rest]).entries()) {
+      const sp = this.nearestWalkable(v.i + 2 - n, v.j + 3);
+      if (!sp) continue;
+      const look = randomSoulLook();
+      const ew = this.makeWalker({ ...look, cols: { ...(look.cols ?? {}), 3: '#c8c0b0', 9: '#c8c0b0' } }, sp[0], sp[1], 'soul');
+      ew.ethPreach = true; ew.home = [v.i, v.j]; ew.maxHp = ew.hp = 400; ew.speed = 0.7; ew.wait = 2 + Math.random() * 3;
+      ew.mut = 'aeth'; ew.title = t().ethPreacher;
+      this.walkers.push(ew);
+      const ep = this.nearestWalkable(v.i - 3, v.j + 2);
+      if (ep && Math.random() < 0.7) { const eat = this.makeWalker(randomSoulLook(), ep[0], ep[1], 'soul'); eat.still = 'sit'; eat.dir = 'se'; eat.wait = 1e9; eat.speed = 0; eat.maxHp = eat.hp = 400; eat.mut = 'aethEat'; eat.title = t().ethEater; eat.ethEat = true; this.walkers.push(eat); }
     }
     this.ffCheckT = 0.5; // 60차: 반딧불이가 이 층에 와 있을 때면 마을에 띄운다
     this.petDue = this.hooks.petNow() ? 0.8 : -1; // 60차: 길들인 짐승은 따라온다
@@ -6462,6 +6526,19 @@ export class WorldScene {
     w.wait = 4 + Math.random() * 7;
     const sp = randomWalkTileNear(this.zone, w.home[0] + Math.round((Math.random() - 0.5) * 36), w.home[1] + Math.round((Math.random() - 0.5) * 24), 4, ['walk', 'cross']);
     if (sp) { const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), sp[0], sp[1]); if (path) w.path = path.slice(0, 40); }
+  }
+  /** 88차 에틸라 전도사: 마을 안(가운데에서 6칸)을 천천히 오가며 외친다 — 가까이 오면 더 자주, 곁에서는 나를 본다 */
+  private thinkEthPreach(w: Walker, moving: boolean, dt: number) {
+    w.target = null;
+    const d = Math.hypot(this.player.x - w.x, this.player.y - w.y);
+    if (!w.bubble && Math.random() < dt * (d < 8 ? 0.12 : 0.03)) { const ls = t().ethShout; this.bubble(w, ls[Math.floor(Math.random() * ls.length)]); }
+    if (d < 2.6 && !moving) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); return; }
+    if (moving) return;
+    w.wait -= dt;
+    if (w.wait > 0) return;
+    w.wait = 3 + Math.random() * 6;
+    const to = this.nearestWalkable(w.home[0] + Math.round((Math.random() - 0.5) * 12), w.home[1] + Math.round((Math.random() - 0.5) * 12));
+    if (to && Math.hypot(to[0] - w.home[0], to[1] - w.home[1]) < 7) { const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), to[0], to[1]); if (path) w.path = path.slice(0, 16); }
   }
   /** 83차 강남의 주식 아저씨: 팻말을 머리 위로 들고 테헤란로 인도를 오가며 외친다 (맞서지 않는다 — PK를 켠 나만 칠 수 있다) */
   private setupStock() {
@@ -7348,6 +7425,37 @@ export class WorldScene {
     return h.region[j * this.zone.W + i];
   }
   /** 44차: 쓰러진 자리에서 가장 가까운 마을 (일부러 쓰러져 건너가는 영혼들) */
+  /** 88차: 지금 자리에서 가장 가까운 속죄의 회당 (건물 번호 · 문 앞 칸) — 쓰러지면 여기서 깨어난다 */
+  nearestAtone(): { k: number; spot: [number, number] } | null {
+    const p = this.player;
+    let best: { k: number; spot: [number, number] } | null = null, bd = Infinity;
+    this.zone.buildings.forEach((b, k) => { if (b.cat !== 'atone') return; const sp = this.frontOf(b); if (!sp) return; const d = Math.hypot(sp[0] + 0.5 - p.x, sp[1] + 0.5 - p.y); if (d < bd) { bd = d; best = { k, spot: sp }; } });
+    return best;
+  }
+  /** 88차 에틸라 샤워: 회당 가운데 부활 원 위에서 깨어난다 — 곁의 사제가 가루를 뿌리며 한마디 */
+  atoneRevive(line: string) {
+    if (this.zone.interior?.kind !== 'atone') return;
+    const p = this.player, mid = Math.floor(this.zone.W / 2);
+    p.x = mid + 0.5; p.y = 6.5; p.path = []; p.target = null; p.dir = 'se';
+    this.ethylaDust(p, 90, 2.6);
+    const pr = this.walkers.find((w) => w.priest);
+    if (pr) {
+      // 사제는 깨어난 사람 바로 옆에 서서 (원 가장자리) 가루를 뿌린다
+      pr.x = p.x + 1.9; pr.y = p.y - 0.3; pr.path = [];
+      pr.dir = dirFromTile(p.x - pr.x, p.y - pr.y, pr.dir);
+      // 방을 막 열었으면 사제 그림이 아직 없다 — 그림이 생길 때까지 기다렸다가 뿌리고 말한다 (그림 없는 이는 말하지 않는다)
+      const t0 = performance.now();
+      const go = () => {
+        if (pr.sprite.destroyed || this.zone.interior?.kind !== 'atone') return;
+        if (!pr.cs && performance.now() - t0 < 5000) { setTimeout(go, 150); return; }
+        pr.dir = dirFromTile(p.x - pr.x, p.y - pr.y, pr.dir);
+        if (pr.cs?.counts.gest) pr.act = { anim: 'gest', t: 0 };
+        this.ethylaDust(p, 50, 1.6);
+        setTimeout(() => { if (!pr.sprite.destroyed) this.bubble(pr, line); }, 700);
+      };
+      setTimeout(go, 400);
+    }
+  }
   nearestVillage(): { i: number; j: number; k: number } {
     const h = this.zone.hell!;
     const vs = h.villages ?? [h.rest];
@@ -7515,7 +7623,7 @@ export class WorldScene {
   private setupBeyondLife() {
     if (!this.zone.beyond || this.realm !== 'real' || this.zone.interior) return;
     const bl: NonNullable<typeof this.beyondLife> = { cars: [], peds: [], t: 0, cs: null };
-    for (let n = 0; n < 7; n++) { const s = new Sprite(); s.visible = false; s.eventMode = 'none'; this.objects.addChild(s); bl.cars.push({ s, x: 0, j: 0, dir: 1, v: 4, end: 0, on: false }); }
+    for (let n = 0; n < 5; n++) { const s = new Sprite(); s.visible = false; s.eventMode = 'none'; this.objects.addChild(s); bl.cars.push({ s, x: 0, j: 0, dir: 1, v: 4, end: 0, on: false }); }
     for (let n = 0; n < 10; n++) { const s = new Sprite(); s.visible = false; s.eventMode = 'none'; s.tint = 0x14141a; s.alpha = 0.55; this.objects.addChild(s); bl.peds.push({ s, x: 0, y: 0, dx: 0, dy: 0, t: 0, on: false, ph: Math.random() * 4 }); }
     void charSet({ sex: 'm', build: 1, skin: 0, hair: 1, hairColor: 0, top: 0, bottom: 0, outfit: 'casual' }).then((cs) => { bl.cs = cs; });
     this.beyondLife = bl;
@@ -7537,7 +7645,7 @@ export class WorldScene {
         const l = lanes[Math.floor(Math.random() * lanes.length)];
         if (l) {
           const a = Math.max(l.i0, r.i0 - 3), b = Math.min(l.i1, r.i1 + 3);
-          const ms = (z.city === 'seoul' ? SEOUL_CARS : CAR_MODELS).filter((m) => m !== 'bus'); // 56차: 지도 밖 차로에는 버스를 보내지 않는다 (차도 폭을 알 수 없다)
+          const ms = (z.city === 'seoul' ? SEOUL_CARS : CAR_MODELS).filter((m) => !m.startsWith('bus')); // 56차: 지도 밖 차로에는 버스를 보내지 않는다 (차도 폭을 알 수 없다)
           const ct = carSprite(ms[Math.floor(Math.random() * ms.length)], l.dir);
           if (ct && b - a > 6) {
             c.s.texture = ct.tex; c.s.anchor.set(ct.ax, ct.ay);
@@ -7636,10 +7744,12 @@ export class WorldScene {
   private spawnCars() {
     const lanes = this.carLanes().sort((a, b) => b.i1 - b.i0 - (a.i1 - a.i0));
     for (const lane of lanes) {
-      const n = Math.max(1, Math.floor((lane.i1 - lane.i0) / 70));
+      // 88차: 지금의 3분의 2 — 차로마다 예전 대수의 2/3 (끝수는 그만큼의 확률로 한 대 더)
+      const want = Math.max(1, Math.floor((lane.i1 - lane.i0) / 70)) * (2 / 3);
+      const n = Math.floor(want) + (Math.random() < want % 1 ? 1 : 0);
       for (let k = 0; k < n && this.cars.length < MAX_CARS; k++) {
         let models = this.zone.city === 'seoul' ? SEOUL_CARS : CAR_MODELS; // 24차: 서울엔 툭툭·분홍 택시가 없다
-        if (!this.laneWide(lane)) models = models.filter((m) => m !== 'bus'); // 56차: 버스는 위아래가 모두 차도인 넓은 길의 안쪽 차로에만 (좁은 길에서 차체가 인도로 넘어오던 것)
+        if (!this.laneWide(lane)) models = models.filter((m) => !m.startsWith('bus')); // 56차: 버스는 위아래가 모두 차도인 넓은 길의 안쪽 차로에만 (좁은 길에서 차체가 인도로 넘어오던 것)
         const ct = carSprite(models[Math.floor(Math.random() * models.length)], lane.dir);
         if (!ct) continue;
         const sprite = new Sprite(ct.tex);
@@ -8520,6 +8630,57 @@ export class WorldScene {
     r.sprite.destroy();
     this.walkers.splice(k, 1);
   }
+  // ───── 88차 에틸라: 뿌린 가루가 몸 둘레로 반짝이며 내려앉고, 붙으면 몸에서 빛이 번진다 · 속죄의 회당 에틸라 샤워 ─────
+  private ethG = new Graphics();
+  private ethMotes: { w: Walker; dx: number; h: number; v: number; ph: number; t: number; col: number }[] = [];
+  private ethGlow: { w: Walker; t: number } | null = null;
+  /** 가루가 머리 위에서 몸 둘레로 내려앉는다 (n알 · 길이 dur초) */
+  ethylaDust(w: Walker = this.player, n = 46, dur = 1.6) {
+    if (!this.ethG.parent) { this.ethG.blendMode = 'add'; this.ethG.eventMode = 'none'; this.objects.addChild(this.ethG); }
+    const cols = [0xe8fbff, 0xb8e6ec, 0xc4b4ec, 0xffffff, 0x9adcd8];
+    for (let k = 0; k < n; k++) this.ethMotes.push({ w, dx: (Math.random() - 0.5) * 34, h: 62 + Math.random() * 30, v: 26 + Math.random() * 30, ph: Math.random() * 6.3, t: -Math.random() * dur * 0.6, col: cols[k % cols.length] });
+  }
+  /** 붙었다: 몸에서 신기루 같은 빛이 번진다 */
+  ethylaGlow(w: Walker = this.player) {
+    if (!this.ethG.parent) { this.ethG.blendMode = 'add'; this.ethG.eventMode = 'none'; this.objects.addChild(this.ethG); }
+    this.ethGlow = { w, t: 0 };
+  }
+  private drawEthyla(dt: number) {
+    const g = this.ethG;
+    if (!this.ethMotes.length && !this.ethGlow) { if (g.parent) g.clear(); return; }
+    g.clear();
+    let z = 0;
+    for (let k = this.ethMotes.length - 1; k >= 0; k--) {
+      const m = this.ethMotes[k];
+      m.t += dt;
+      if (m.t < 0) continue;
+      m.h -= m.v * dt;
+      if (m.h <= 2 || m.w.sprite.destroyed) { this.ethMotes.splice(k, 1); continue; }
+      const [x, y] = iso(m.w.x, m.w.y);
+      z = Math.max(z, m.w.x + m.w.y);
+      const tw = 0.45 + 0.55 * Math.abs(Math.sin(m.ph + m.t * 9));
+      const px = Math.round(x + m.dx + Math.sin(m.ph + m.t * 2.6) * 3), py = Math.round(y - m.h);
+      const al = Math.min(1, m.h / 14) * tw;
+      g.rect(px, py, 1, 1).fill({ color: m.col, alpha: al });
+      if (tw > 0.85) { g.rect(px - 1, py, 3, 1).fill({ color: m.col, alpha: al * 0.6 }); g.rect(px, py - 1, 1, 3).fill({ color: m.col, alpha: al * 0.6 }); }
+    }
+    const gl = this.ethGlow;
+    if (gl) {
+      gl.t += dt;
+      const T = 1.5;
+      if (gl.t >= T || gl.w.sprite.destroyed) this.ethGlow = null;
+      else {
+        const [x, y] = iso(gl.w.x, gl.w.y);
+        z = Math.max(z, gl.w.x + gl.w.y);
+        const q = gl.t / T, a = Math.min(1, q * 8) * (1 - q) ** 1.4;
+        for (const [rw, rh, col, al] of [[26, 70, 0x9adcd8, 0.14], [18, 62, 0xc4b4ec, 0.16], [10, 56, 0xe8fbff, 0.24]] as const) g.ellipse(x, y - 34, rw * (0.9 + q * 0.3), rh * 0.55 * (0.9 + q * 0.2)).fill({ color: col, alpha: al * a });
+        const r = 8 + q * 30;
+        g.ellipse(x, y, r, r / 2).stroke({ color: 0xb8e6ec, width: 2, alpha: a * 0.8 });
+      }
+    }
+    g.zIndex = z + 0.06;
+  }
+
   /** 영격이 올랐다: 발밑에서 금빛 기둥이 솟고 빛 알갱이가 떠오른다 (체력도 가득) */
   private lvT = 0;
   private lvMotes: { a: number; r: number; y: number; v: number }[] = [];
@@ -10051,6 +10212,7 @@ export class WorldScene {
     if (w.title) return w.title; // 52차: 지붕 빌딩 천사들은 하는 일로 (건물 이름이 이름표로 뜨던 것)
     const L = t();
     if (w.kind === 'clerk' && this.zone.interior?.kind === 'shore') return L.bulda;
+    if (w.kind === 'clerk' && this.zone.interior?.kind === 'atone') return L.atoneHigh; // 88차: '속죄의 회당'이 이름표로 뜨던 것 → 대사제
     if (w.kind === 'clerk' && this.grandpa) return L.grandpaName;
     if (w.kind === 'clerk' && this.zone.interior?.kind === 'home') return L.yunae;
     if (w.kind === 'yunae') return L.yunae;
@@ -10574,6 +10736,11 @@ export class WorldScene {
       else if (fx === 'slow') to.slowT = Math.max(to.slowT ?? 0, 2.5);
       else if (fx === 'drain') { const g = Math.max(1, Math.round(dmg * 0.2)); from.hp = Math.min(from.maxHp, from.hp + g); this.float(from, `+${g}`, '#8ae07a'); }
     }
+    // 88차 불붙은 냄비: 근접으로 맞힌 상대에게 불이 옮겨 붙는다 (3초 · 0.5초마다 · 내 몫)
+    if (from.isPlayer && to !== from && this.gear.burn && !this.gear.ranged && dmg > 0 && !to.mirror && to.kind !== 'remote') {
+      to.burnT = 3; to.burnDps = Math.max(2, dmg * 0.3);
+      const [bx, by] = iso(to.x, to.y); for (let n = 0; n < 6; n++) this.sparks.push({ x: bx + (Math.random() - 0.5) * 12, y: by - 26, vx: (Math.random() - 0.5) * 50, vy: -60 - Math.random() * 60, t: 0.3 + Math.random() * 0.2, col: n % 2 ? 0xffb43a : 0xff6a1a });
+    }
     // 43차 마리오네트: 곁(3칸 안)에 있으면 괴물이 나를 칠 때 셋 중 하나쯤은 대신 맞는다
     if (to.isPlayer && (from.mdef || from.fb) && dmg > 0) {
       const mr = this.walkers.find((x) => x.kind === 'marionette' && x.down <= 0);
@@ -10863,7 +11030,8 @@ export class WorldScene {
       const dc = dropCfg(f); // 50차: 관리자가 층마다 고친 드랍
       const items: string[] = [];
       for (let n = w.mdef.boss ? 2 : Math.random() < (w.elite ? dc.elite : dc.item) ? 1 : 0; n > 0; n--) items.push(rollLoot(f, Math.random, dc.items));
-      if (Math.random() < (w.mdef.boss ? dc.shardBoss : dc.shard)) items.push('tshard'); // 30차 템브라 파편 (50차: 기본 1.2% · 층주 25%)
+      if (Math.random() < (w.mdef.boss ? dc.shardBoss : dc.shard)) items.push('tshard'); // 30차 에틸라 파편 (50차: 기본 1.2% · 층주 25%)
+      if (w.mdef.boss && Math.random() < 0.06) items.push('tembra'); // 88차: 층주는 낮은 확률로 에틸라 원석도
       if (f === 7) { if (w.mdef.boss) items.push('prisonkey', 'prisonkey'); else if (Math.random() < (w.elite || w.leader ? 0.18 : 0.08)) items.push('prisonkey'); } // 76차: 7층 감옥섬 괴물은 가끔 감옥문 열쇠를 (열둘에 하나쯤 · 사나운 것 · 우두머리는 더 자주 · 층주는 둘)
       if (w.leader) { for (let n = 0; n < 2; n++) items.push(rollLoot(f, Math.random, dc.items)); if (Math.random() < 0.25) items.push('tshard'); } // 54차 무리 우두머리의 작은 보물
       // 22차: 지옥 괴물의 노전도 폭을 넓혀 무작위로 (최소는 그대로, 최대는 약 1.8배) · 50차: 괴물마다 고친 노전 폭
@@ -12508,7 +12676,7 @@ export class WorldScene {
     this.checkBed(); // 47차 침대
     if (this.zone.interior?.kind === 'hpalace' || this.zone.interior?.kind === 'hprison' || (this.zone.interior?.kind === 'hdept' && this.zone.interior.dept === 6)) this.updatePalace(dt); // 52차 번호판 · 번호표 · 창구 · 53차 구내식당 배식
     if (this.zone.interior?.kind === 'mall') this.updateMall(); // 52차 몰 가게 앞 · 에스컬레이터
-    this.checkImmig(); // 47차 공항
+    this.checkImmig(); this.updateAngryCab(dt); // 47차 공항 · 88차 화난 택시 기사
     this.updateRide(dt); // 46차 놀이기구
     if (this.stiffMark) this.updateStiffMark(); // 47차 떼먹은 사장의 칼 표시
     if (this.myPromo || this.promos.size || this.walkers.some((w) => w.rinfo?.promo)) this.updatePromos(); // 47차 홍보 말풍선
@@ -12614,6 +12782,8 @@ export class WorldScene {
     if (w.kind === 'marionette') { this.thinkMarionette(w, moving, dt); return; }
     if (w.taxi) return;
     if (w.preach !== undefined) { this.thinkPreacher(w, dt); return; }
+    if (w.ethPreach) { this.thinkEthPreach(w, moving, dt); return; } // 88차
+    if (w.ethEat) { if (!w.bubble && Math.random() < dt * 0.025 && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 9) { const ls = t().ethEatShout; this.bubble(w, ls[Math.floor(Math.random() * ls.length)]); } return; }
     if (w.kind === 'sleeper') return;
     if (w.kind === 'goat') { this.thinkGoat(w, moving, dt); return; }
     if (w.kind === 'dog') { this.thinkDog(w, moving, dt); return; }
@@ -13086,6 +13256,7 @@ export class WorldScene {
       if (f.t > f.T + 0.12) { f.g.destroy(); this.flyArrows.splice(k, 1); }
     }
     this.drawRankUp(dt);
+    this.drawEthyla(dt); // 88차
     this.drawHands(dt);
     this.cullStatic(dt);
     const g = this.sparkG;

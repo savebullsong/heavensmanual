@@ -215,6 +215,25 @@ GEST.update({
              for k in range(6)],
 })
 
+# ── 88차: 속죄의 회당 사람들 · 3층 흡혈귀 ──
+def crouch():
+    """쭈그려 앉아 두 팔을 무릎에 걸치고 고개를 푹 숙여 바닥만 본다 (발은 땅에 붙어 있다)"""
+    return {'thigh.L': [('X', -120), ('Z', -10)], 'shin.L': [('X', 136)], 'foot.L': [('X', -14)],
+            'thigh.R': [('X', -120), ('Z', 10)], 'shin.R': [('X', 136)], 'foot.R': [('X', -14)],
+            'hips': [], 'spine': [('X', 30)], 'neck': [('X', 14)], 'head': [('X', 34)],
+            'upper_arm.L': [('X', -34), ('Y', 10)], 'forearm.L': [('X', -58)], 'hand.L': [('X', 24)],
+            'upper_arm.R': [('X', -30), ('Y', -10)], 'forearm.R': [('X', -62)], 'hand.R': [('X', 24)]}
+GEST.update({
+    # 사제: 허리 주머니에서 가루를 집어 머리 위로 들어 손끝으로 흩뿌린다 (에틸라 샤워)
+    'sprinkle': [_g(upper_arm__R=[('X', -a), ('Y', -b)], forearm__R=[('X', -c)], hand__R=[('X', d)], head=[('X', -a * 0.06)], spine=[('X', -2)])
+                 for a, b, c, d in ((14, 10, 36, 0), (30, 14, 70, 10), (96, 18, 40, -10), (132, 14, 22, -34), (124, 16, 30, 28), (60, 12, 50, 0))],
+    # 대사제: 오른손을 천천히 들어 축복한다 (고개를 살짝 숙였다 든다)
+    'bless': [_g(upper_arm__R=[('X', -a), ('Y', -12)], forearm__R=[('X', -b)], hand__R=[('X', -20)], head=[('X', 6 - a * .06)], spine=[('X', 4)])
+              for a, b in ((14, 30), (40, 70), (70, 96), (76, 100), (60, 84), (20, 36))],
+    # 흡혈귀: 늘 같은 자세 (움직이지 않는다)
+    'crouch': [crouch() for _ in range(2)],
+})
+
 EXTRA = {'stab': STAB, 'heavy': HEAVY, 'sit': [sit()], 'lotus': [lotus()], 'idle2': [idle2()], 'walk2': [walk2(f / 8) for f in range(8)], 'kick': KICK}
 
 def anims(mode):

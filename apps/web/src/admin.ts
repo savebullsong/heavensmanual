@@ -14,6 +14,8 @@ import { HELL_LOOT, ITEMS } from './items.ts';
 import { DROP_DEFAULT, BANK_DEFAULT } from './cfgdefaults.ts';
 import { groundRow, snapToGround } from './bldsnap.ts';
 import type { Lang } from './i18n.ts';
+import { DEFAULTS, DOC_TITLE, CONTACT_DEFAULT, EFFECTIVE_DEFAULT, type LegalCfg, type LegalDoc, type Company } from './legaltext.ts';
+import type { PageLang } from './abouttext.ts';
 
 const NAMES: Record<PortraitSlot, { name: string; where: string }> = {
   'miss-hwang': { name: '미스 황', where: '현실 · 우주새 점원' },
@@ -24,7 +26,7 @@ const NAMES: Record<PortraitSlot, { name: string; where: string }> = {
   pashar: { name: '파샤르', where: '지옥 1층 · 환생관' },
   'goat-king': { name: '염소대왕', where: '지옥 142층 · 떨어진 자들의 상담자 (지옥에 오면 맨 먼저 만난다)' },
   changer: { name: '환전상 오볼로', where: '지옥 142층 염소대왕의 방 · 이승 돈을 노전으로 바꿔 주는 붉은 악마 (꼬리 · 날개 · 로브)' },
-  ferum: { name: '대장장이 칼드렉', where: '지옥 4층 · 팔이 넷인 검게 그을린 거대한 악마, 붉은 불꽃이 솟는 낡은 대장간 (완성 템브라 하루 한 개)' },
+  ferum: { name: '대장장이 칼드렉', where: '지옥 4층 · 팔이 넷인 검게 그을린 거대한 악마, 붉은 불꽃이 솟는 낡은 대장간 (에틸라 원석 하루 한 개 · 에틸라 정제)' },
   succubus: { name: '서큐버스', where: '지옥 휴게소 · 층마다 한 명 (모습은 층마다 달라도 대화창 그림은 이 한 장으로)' },
   accubus: { name: '아큐버스', where: '천국 1층 · 천국의 토착 생물 — 사람에게 먼저 다가와 호감을 드러낸다' },
   besk: { name: '베스크', where: '지옥 3층 · 베스크 대부소의 대부업자' },
@@ -38,7 +40,7 @@ const NAMES: Record<PortraitSlot, { name: string; where: string }> = {
   luka: { name: '루카', where: '지옥 8층 검은 사냥숲 · 사육장 앞의 짐승 사육사 (닳은 가죽옷 · 얼굴의 발톱 흉터 · 길들이기 주문서, 60차)' },
   tempo: { name: '템포', where: '지옥 9층 멈춘 시간의 도시 · 낡은 우체국 앞의 늙지 않는 소년 우체부 (다음 생으로 노잣돈 소포, 60차)' },
   firefly: { name: '반딧불이', where: '지옥 1~9층을 90분마다 떠도는 사람 키 반딧불이 · 중죄인 프로그램 등롱장이 (반딧불이 등롱, 60차)' },
-  mollo: { name: '몰로', where: '지옥 10층 부패의 궁정 고물 더미 · 큰 자루를 멘 뚱뚱한 곰팡이 악마 (장비를 뜯어 템브라 가루로, 60차 3단계)' },
+  mollo: { name: '몰로', where: '지옥 10층 부패의 궁정 고물 더미 · 큰 자루를 멘 뚱뚱한 곰팡이 악마 (장비를 뜯어 미정제 에틸라 파우더로 · g 단위, 주사위)' },
   nameless: { name: '무명의 기록관', where: '지옥 11층 무명의 서고 큰 도서관 · 얼굴 없는 낡은 종이 몸 (죽음·처치 기록 · 열둘마다 보상, 60차 3단계)' },
   regal: { name: '레갈', where: '지옥 12층 왕관 없는 황궁 · 망한 나라 깃발 회관의 초라한 노인, 자칭 황제 (길드를 세우고 문장을 새긴다, 60차 3단계)' },
   starcounter: { name: '별을 세는 자', where: '지옥 13층 심연 끝 부서진 대륙의 가장자리 · 검은 천을 두른 작은 노인, 얼굴 속엔 별빛만 (전리품 → 칭호·장식, 60차 3단계)' },
@@ -94,7 +96,7 @@ const NAMES: Record<PortraitSlot, { name: string; where: string }> = {
 };
 const isLoad = (s: PortraitSlot) => (LOAD_SLOTS as readonly string[]).includes(s);
 
-type Tab = 'portraits' | 'sprites' | 'loading' | 'chars' | 'lines' | 'letters' | 'drops' | 'ads'; // 83차 광고판
+type Tab = 'portraits' | 'sprites' | 'loading' | 'chars' | 'lines' | 'letters' | 'drops' | 'ads' | 'legal'; // 83차 광고판 · 88차 약관
 const isSprite = (s: PortraitSlot) => (SPRITE_SLOTS as readonly string[]).includes(s);
 
 /** 도트 칸의 지금 기본 그림 (게임이 구운 그림 그대로) */
@@ -205,12 +207,12 @@ async function loadOverrides() {
   }
 }
 
-async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : location.hash === '#loading' ? 'loading' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : location.hash === '#ads' ? 'ads' : 'portraits') {
+async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : location.hash === '#loading' ? 'loading' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : location.hash === '#ads' ? 'ads' : location.hash === '#legal' ? 'legal' : 'portraits') {
   await loadOverrides();
   root.innerHTML = '';
   const head = h('header');
   const tabs = h('nav', 'tabs');
-  for (const [k, label] of [['portraits', '인물 그림 (대화창)'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지'], ['drops', '드랍 · 금리'], ['ads', '광고판']] as [Tab, string][]) {
+  for (const [k, label] of [['portraits', '인물 그림 (대화창)'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지'], ['drops', '드랍 · 금리'], ['ads', '광고판'], ['legal', '약관 · 회사 정보']] as [Tab, string][]) {
     const b = h('button', k === tab ? 'tab on' : 'tab', label);
     b.onclick = () => { history.replaceState(null, '', `#${k}`); showSlots(k); };
     tabs.append(b);
@@ -219,7 +221,9 @@ async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : l
     h('p', 'sub', tab === 'loading'
       ? '거리 구역을 옮길 때(수쿰빗 · 강남) 잠깐 덮는 그림입니다. 올린 그림 가운데 한 장이 무작위로 나오고, 그 위에 온도계처럼 차오르는 막대와 그 끝을 나는 우주새는 늘 같습니다. 가로 그림은 꼭 1920×1080, 세로 그림은 꼭 1080×1920 px (크기가 다르면 받지 않습니다). 세로 그림이 없으면 휴대폰에서도 가로 그림을 화면에 맞춰 가운데를 보여 줍니다. 아래쪽 5분의 1은 막대가 덮으니 중요한 것은 위쪽에 두세요.'
       : tab === 'drops'
-      ? '지옥 층마다 물건 · 템브라 파편이 떨어질 확률, 괴물마다 떨어뜨리는 노전, 보상 물건(뽑힐 비중이 클수록 자주)을 고칩니다. 비워 두면 기본값. 저장하면 10분 안에 모든 접속자에게 적용됩니다. 아래에서 현실 은행 금리도 한 달에 한 번 바꿉니다.'
+      ? '지옥 층마다 물건 · 에틸라 파편이 떨어질 확률, 괴물마다 떨어뜨리는 노전, 보상 물건(뽑힐 비중이 클수록 자주)을 고칩니다. 비워 두면 기본값. 저장하면 10분 안에 모든 접속자에게 적용됩니다. 아래에서 현실 은행 금리도 한 달에 한 번 바꿉니다.'
+      : tab === 'legal'
+      ? '게임 설정 \'Heaven\'s Manual 정보\'의 이용약관 · 개인정보처리방침 페이지(/terms · /privacy)에 들어가는 회사 정보와 글입니다. 회사 정보는 두 문서에 함께 쓰입니다. 글 칸을 비워 두면 기본 글이 나가고, 기본 글 속 {company} 같은 칸은 위 회사 정보로 채워집니다. 저장하면 바로 반영됩니다. 법률 전문가에게 한 번 확인받는 것을 권합니다.'
       : tab === 'ads'
       ? '강남 테헤란로 · 수쿰빗 아속의 광고판 빌딩 전광판입니다. 한 시간은 15초 칸 240개 — 짝수 칸 120개는 게임 돈으로 입찰한 광고(한 광고가 하루 동안 한 시간에 한 번), 홀수 칸과 비어 있는 짝수 칸은 여기서 넣은 관리자 광고가 차례로 나갑니다. 관리자 광고가 없으면 기본 배너가 나갑니다. 문제 있는 유료 광고는 내리면 남은 시간만큼 그 사람 은행으로 돌려주고 쪽지를 보냅니다.'
       : tab === 'letters'
@@ -239,6 +243,7 @@ async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : l
   if (tab === 'letters') { root.appendChild(adminLetters()); return; }
   if (tab === 'drops') { root.appendChild(adminDrops()); return; }
   if (tab === 'ads') { root.appendChild(adminAds()); return; }
+  if (tab === 'legal') { root.appendChild(adminLegal()); return; }
   if (tab === 'lines') { root.appendChild(linesCard()); return; }
   const grid = h('div', tab === 'sprites' ? 'grid dots' : tab === 'loading' ? 'grid loads' : 'grid');
   for (const slot of PORTRAIT_SLOTS) {
@@ -348,7 +353,7 @@ function adminDrops() {
       det.append(h('summary', '', `${f}층 · ${FLOORS[f - 1]?.name.ko ?? ''}`));
       const grid = h('div', 'drop-grid');
       const iItem = numIn(pct(fd.item), `${DROP_DEFAULT.item * 100}`), iElite = numIn(pct(fd.elite), `${DROP_DEFAULT.elite * 100}`), iShard = numIn(pct(fd.shard), `${DROP_DEFAULT.shard * 100}`), iShardB = numIn(pct(fd.shardBoss), `${DROP_DEFAULT.shardBoss * 100}`), iMul = numIn(fd.cashMul, `${DROP_DEFAULT.cashMul}`, '0.05');
-      for (const [lab, el] of [['물건 확률 %', iItem], ['사나운 괴물 물건 %', iElite], ['템브라 파편 %', iShard], ['층주 파편 %', iShardB], ['노전 배수', iMul]] as [string, HTMLElement][]) { const l = h('label', ''); l.append(h('span', '', lab), el); grid.append(l); }
+      for (const [lab, el] of [['물건 확률 %', iItem], ['사나운 괴물 물건 %', iElite], ['에틸라 파편 %', iShard], ['층주 파편 %', iShardB], ['노전 배수', iMul]] as [string, HTMLElement][]) { const l = h('label', ''); l.append(h('span', '', lab), el); grid.append(l); }
       det.append(grid);
       // 괴물별 노전
       const mons = [...(FLOORS[f - 1]?.monsters ?? []), FLOORS[f - 1]?.boss].filter(Boolean) as string[];
@@ -440,6 +445,83 @@ function adminDrops() {
       saveB.disabled = true; const j = await put('bank', data); st2.textContent = j.ok ? `저장했습니다 (${month}).` : '저장하지 못했습니다.'; saveB.disabled = false;
     };
     const row2 = h('div', 'actions'); row2.append(saveB, st2); card.append(row2);
+  })();
+  return card;
+}
+
+/** 88차 약관 · 회사 정보: 회사 정보(두 문서 공통) · 시행일 · 이용약관 · 개인정보처리방침 (한국어 · 태국어 · 영어). 비우면 기본 글 */
+function adminLegal() {
+  const card = h('section', 'card drops legal');
+  const stat = h('p', 'status', '불러오는 중…');
+  card.append(stat);
+  const LANG3: [PageLang, string][] = [['ko', '한국어'], ['th', 'ไทย'], ['en', 'English']];
+  const get = async () => { const r = await fetch('api/config?key=legal', { headers: { 'x-admin-key': key } }); if (r.status === 401) { showLogin('다시 로그인해 주세요.'); throw new Error('denied'); } return ((await r.json()) ?? {}) as LegalCfg; };
+  void (async () => {
+    let cfg: LegalCfg = {};
+    try { cfg = await get(); } catch { stat.textContent = '불러오지 못했습니다.'; return; }
+    stat.remove();
+    const c = cfg.company ?? {};
+    // ① 회사 정보 (공통)
+    const grid = h('div', 'drop-grid legal-co');
+    const field = (lab: string, v: string | undefined, ph: string, wide = false) => {
+      const l = h('label', wide ? 'wide' : ''); const i = h('input') as HTMLInputElement; i.value = v ?? ''; i.placeholder = ph;
+      l.append(h('span', '', lab), i); grid.append(l); return i;
+    };
+    const iName = field('상호 (회사 이름)', c.name, '비우면 \'Heaven’s Manual 운영자\'');
+    const iCeo = field('대표자', c.ceo, '예: 홍길동');
+    const iReg = field('사업자(법인) 등록번호', c.regNo, '예: 0105566000000');
+    const iMail = field('문의 메일', c.email, CONTACT_DEFAULT);
+    const iPhone = field('전화 (선택)', c.phone, '비우면 표시하지 않음');
+    const iOff = field('개인정보 보호책임자', c.officer, '비우면 대표자');
+    const iAddr = field('주소', c.address, '사업장 주소 (한 줄)', true);
+    const lawL = h('label', ''); const iLaw = h('select') as HTMLSelectElement;
+    for (const [v, t] of [['TH', '태국 법'], ['KR', '대한민국 법']]) { const o = h('option', '', t) as HTMLOptionElement; o.value = v; iLaw.append(o); }
+    iLaw.value = c.law === 'KR' ? 'KR' : 'TH';
+    lawL.append(h('span', '', '준거법'), iLaw); grid.append(lawL);
+    const effL = h('label', ''); const iEff = h('input') as HTMLInputElement; iEff.type = 'date'; iEff.value = cfg.effective ?? EFFECTIVE_DEFAULT;
+    effL.append(h('span', '', '시행일'), iEff); grid.append(effL);
+    card.append(h('h4', '', '회사 정보 — 이용약관 · 개인정보처리방침에 함께 쓰입니다'), grid);
+    // ② 문서 글 (언어마다)
+    const areas: Record<LegalDoc, Partial<Record<PageLang, HTMLTextAreaElement>>> = { terms: {}, privacy: {} };
+    for (const doc of ['terms', 'privacy'] as LegalDoc[]) {
+      const det = h('details', 'floor') as HTMLDetailsElement;
+      det.append(h('summary', '', `${DOC_TITLE[doc].ko} — 글 고치기 (비우면 기본 글)`));
+      for (const [lg, name] of LANG3) {
+        const box = h('div', 'legal-doc');
+        const ta = h('textarea') as HTMLTextAreaElement;
+        ta.rows = 14; ta.value = cfg[doc]?.[lg] ?? ''; ta.placeholder = `${name} — 비어 있으면 기본 글이 나갑니다. \'기본 글 넣기\'로 불러와 고칠 수 있습니다.`;
+        const fill = h('button', '', '기본 글 넣기');
+        fill.onclick = () => { if (ta.value.trim() && !confirm('지금 적은 글을 기본 글로 바꿀까요?')) return; ta.value = DEFAULTS[doc][lg]; };
+        const clear = h('button', '', '비우기 (기본 글 쓰기)');
+        clear.onclick = () => { ta.value = ''; };
+        const view = h('a', '', '페이지 보기') as HTMLAnchorElement; view.href = `./${doc}?lang=${lg}`; view.target = '_blank'; view.rel = 'noopener';
+        const bar = h('div', 'actions'); bar.append(h('b', '', name), fill, clear, view);
+        box.append(bar, ta); det.append(box);
+        areas[doc][lg] = ta;
+      }
+      card.append(det);
+    }
+    card.append(h('p', 'hint', "글 형식: '## ' 로 시작하는 줄은 제목, '- ' 로 시작하는 줄은 항목, 빈 줄은 문단 나눔. {company} {ceo} {regNo} {address} {email} {phone} {officer} {law} {effective} 칸은 위 회사 정보로 바뀝니다. HTML은 글자 그대로 보입니다."));
+    const save = h('button', 'primary', '저장'); const st = h('span', 'muted', '');
+    save.onclick = async () => {
+      const company: Company = { law: iLaw.value === 'KR' ? 'KR' : 'TH' };
+      const put = (k: keyof Company, i: HTMLInputElement) => { const v = i.value.trim().slice(0, 300); if (v) (company as Record<string, string>)[k] = v; };
+      put('name', iName); put('ceo', iCeo); put('regNo', iReg); put('email', iMail); put('phone', iPhone); put('officer', iOff); put('address', iAddr);
+      const data: LegalCfg = { company, effective: /^\d{4}-\d{2}-\d{2}$/.test(iEff.value) ? iEff.value : EFFECTIVE_DEFAULT, terms: {}, privacy: {} };
+      for (const doc of ['terms', 'privacy'] as LegalDoc[]) for (const [lg] of LANG3) {
+        const v = areas[doc][lg]?.value.trim() ?? '';
+        // 기본 글을 그대로 넣어 둔 것은 저장하지 않는다 (기본 글이 나중에 고쳐지면 그것을 따라가게)
+        if (v && v !== DEFAULTS[doc][lg].trim()) data[doc]![lg] = v.slice(0, 40000);
+      }
+      save.disabled = true; st.textContent = '저장하는 중…';
+      try {
+        const r = await fetch('api/config', { method: 'POST', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: JSON.stringify({ key: 'legal', data }) });
+        const j = await r.json().catch(() => ({})) as { ok?: boolean; error?: string };
+        st.textContent = j.ok ? '저장했습니다. 페이지에 바로 반영됩니다.' : j.error === 'bad' ? '저장하지 못했습니다 — 데이터베이스에 약관 칸이 아직 열리지 않았습니다 (DB 적용 필요).' : j.error === 'big' ? '글이 너무 깁니다.' : '저장하지 못했습니다.';
+      } catch { st.textContent = '저장하지 못했습니다.'; }
+      save.disabled = false;
+    };
+    const row = h('div', 'actions'); row.append(save, st); card.append(row);
   })();
   return card;
 }

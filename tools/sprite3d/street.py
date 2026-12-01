@@ -430,30 +430,143 @@ def car_body(Lc, Wc, Hb, body, cab_from, cab_to, cab_h, glass, roofm=None, taxi_
         box(-Lc / 2 - .02, wy - .14, .52, -Lc / 2 + .02, wy + .14, .62, red, bevel=0)
     if taxi_sign: box(-.2, -.25, Hb + cab_h, .2, .25, Hb + cab_h + .14, taxi_sign)
 
+def prism(profile, y0, y1, m, bevel=.05, seg=3, name='p'):
+    """옆모습(x, z) 다각형을 너비(y0~y1)로 밀어 낸 몸통 — 모서리를 둥글게 깎는다 (88차 차 다시 만들기)"""
+    me = bpy.data.meshes.new(name); bm = bmesh.new()
+    a = [bm.verts.new((x, y0, z)) for x, z in profile]; b = [bm.verts.new((x, y1, z)) for x, z in profile]
+    n = len(profile)
+    bm.faces.new(a[::-1]); bm.faces.new(b)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((a[i], a[j], b[j], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me); bm.free(); me.materials.append(m)
+    o = bpy.data.objects.new(name, me); col.objects.link(o)
+    if bevel:
+        bv = o.modifiers.new('bv', 'BEVEL'); bv.width = bevel; bv.segments = seg; bv.limit_method = 'ANGLE'; bv.angle_limit = math.radians(25)
+    return o
+
+def wheels(xs, Wc, r=.31, w=.22, rim_col='#b8bcc2'):
+    tire, rim, hub, well = paint('tire', '#141414', .9, 0), paint('rim', rim_col, .25, .85), paint('hub', '#5a5e64', .4, .6), paint('well', '#0c0c0e', 1, 0)
+    for wx in xs:
+        for side in (-1, 1):
+            y = side * (Wc / 2 - .08)
+            cyl(Vector((wx, side * (Wc / 2 + .004), r + .02)), 'Y', .012, r + .07, well, seg=20)   # 바퀴집 그늘
+            cyl(Vector((wx, y, r)), 'Y', w, r, tire, seg=20)
+            cyl(Vector((wx, y + side * (w / 2 + .002), r)), 'Y', .02, r * .62, rim, seg=16)
+            cyl(Vector((wx, y + side * (w / 2 + .012), r)), 'Y', .01, r * .22, hub, seg=10)
+
+def car88(Lc, Wc, body, low, cab, roofm=None, glass=None, hood_z=.82, bumper='#2a2c30', sign=None, mirrors=True, plate=True, seams=None, xs=None, wr=.31, rim='#b8bcc2', chrome=True, roof_rails=False):
+    """88차 승용차: 아래 몸통(옆모습) · 유리 실내 · 지붕판 · 기둥 · 범퍼 · 등 · 번호판 · 거울 · 문틈 · 바퀴집.
+    low: 아래 몸통 옆모습 [(x, z)…] · cab: 유리 실내 옆모습 (안쪽으로 조금 들인다)"""
+    glass = glass or paint('glass', '#24303c', .05, .2)
+    dark, bump, hl, tl, white, chr_ = paint('dk', '#16181b', .7, 0), paint('bump', bumper, .55, .2), paint('hl', '#fff6dc', .15, 0, 2.2), paint('tl', '#d82a26', .3, 0, 1.2), paint('plate', '#f2f0e8', .6, 0), paint('chr', '#c8ccd2', .2, .9)
+    hw = Wc / 2
+    prism(low, -hw, hw, body, .07, 3, 'low')
+    cw = hw - .09
+    prism(cab, -cw, cw, glass, .05, 2, 'cab')
+    # 지붕판: 유리 실내 맨 위를 차체 색으로 덮는다
+    top = max(z for _, z in cab); xs_top = [x for x, z in cab if z >= top - .06]
+    rx0, rx1 = min(xs_top), max(xs_top)
+    prism([(rx0 - .02, top - .04), (rx1 + .02, top - .04), (rx1 - .02, top + .03), (rx0 + .02, top + .03)], -cw - .015, cw + .015, roofm or body, .03, 2, 'roof')
+    # 기둥 (B · C): 옆 유리 위에 차체 색 띠
+    base = min(z for _, z in cab)
+    bx = (rx0 + rx1) / 2 - .05
+    for side in (-1, 1):
+        y0, y1 = (side * cw - .012, side * cw + .012) if side > 0 else (side * cw - .012, side * cw + .012)
+        box(bx - .05, y0, base, bx + .05, y1, top, roofm or body, bevel=0)
+        # 창 아래 크롬 띠
+        if chrome: box(min(x for x, _ in cab) + .1, side * (hw + .004) - .006, base - .015, max(x for x, _ in cab) - .1, side * (hw + .004) + .006, base + .005, chr_, bevel=0)
+    # 범퍼 · 그릴 · 등
+    xf, xr = Lc / 2, -Lc / 2
+    box(xf - .06, -hw + .03, .2, xf + .06, hw - .03, .42, bump, bevel=.03)
+    box(xr - .06, -hw + .03, .2, xr + .06, hw - .03, .42, bump, bevel=.03)
+    box(xf - .01, -.36, .46, xf + .03, .36, .6, dark, bevel=.01)                     # 그릴
+    for side in (-1, 1):
+        y = side * (hw - .2)
+        box(xf - .02, y - .17, .5, xf + .035, y + .17, .62, hl, bevel=.01)             # 앞등
+        box(xr - .035, y - .2, .52, xr + .02, y + .2, .64, tl, bevel=.01)              # 뒷등
+    if plate:
+        box(xf + .055, -.17, .26, xf + .075, .17, .37, white, bevel=0); box(xf + .07, -.12, .3, xf + .08, .12, .33, dark, bevel=0)
+        box(xr - .075, -.17, .44, xr - .055, .17, .55, white, bevel=0); box(xr - .08, -.12, .48, xr - .07, .12, .51, dark, bevel=0)
+    # 문틈 · 손잡이 · 옆 거울
+    for side in (-1, 1):
+        y = side * (hw + .003)
+        for sx in (seams or []):
+            box(sx - .008, y - .004, .32, sx + .008, y + .004, hood_z - .04, dark, bevel=0)
+            box(sx - .2, y - .01, hood_z - .16, sx - .1, y + .01, hood_z - .12, chr_, bevel=0)
+        box(.25 - Lc / 2 + .2, side * (hw + .002) - .004, .3, Lc / 2 - .25, side * (hw + .002) + .004, .34, dark, bevel=0)   # 문턱
+        if mirrors:
+            fx = max(x for x, _ in cab) - .2
+            box(fx - .12, side * hw, base + .02, fx + .02, side * (hw + .14), base + .13, body, bevel=.02)
+    if sign: box(-.2, -.26, top + .03, .2, .26, top + .2, sign, bevel=.02)
+    if roof_rails:
+        for side in (-1, 1): box(rx0 + .05, side * (cw - .1) - .03, top + .03, rx1 - .05, side * (cw - .1) + .03, top + .09, dark, bevel=.01)
+    wheels(xs or (Lc / 2 - .72, -Lc / 2 + .72), Wc, wr, rim_col=rim)
+
 def vehicle(model):
-    glass = paint('glass', '#2c3a48', .05, .1)
+    glass = paint('glass', '#24303c', .05, .2)
     if model.startswith('sedan') or model.startswith('taxi'):
-        col_ = {'sedan-white': '#e9e7e2', 'sedan-black': '#202327', 'sedan-silver': '#a9adb2', 'sedan-red': '#a8302c', 'sedan-blue': '#2f4f7a',
-                'taxi-pink': '#e0569c', 'taxi-green': '#7fbf3f'}[model]
-        body = paint('body', col_)
-        top = paint('top', '#e8d23a') if model == 'taxi-green' else None
-        sign = paint('sign', '#f4ecc8', .4, 0, .6) if model.startswith('taxi') else None
-        car_body(3.5, 1.5, .82, body, .95, 2.75, .5, glass, top, sign)
+        col_ = {'sedan-white': '#ecebe6', 'sedan-black': '#1c1f24', 'sedan-silver': '#aeb2b8', 'sedan-red': '#a82a28', 'sedan-blue': '#2c4c7c',
+                'taxi-pink': '#e0569c', 'taxi-green': '#6ab43a', 'taxi-seoul': '#e8823a'}[model]
+        body = paint('body', col_, .3, .45)
+        roofm = paint('top', '#ecd23a', .3, .4) if model == 'taxi-green' else None
+        sign = paint('sign', '#f8f2d4', .4, 0, .8) if model.startswith('taxi') else None
+        low = [(-1.78, .24), (1.8, .24), (1.82, .62), (1.6, .76), (.95, .84), (-1.2, .86), (-1.74, .82), (-1.82, .66)]
+        cab = [(-1.18, .84), (.92, .84), (.32, 1.33), (-.66, 1.33)]
+        car88(3.6, 1.56, body, low, cab, roofm, glass, seams=[-.18, .62], sign=sign)
+        if model == 'taxi-green':  # 초록 · 노랑 두 색 택시: 창 아래 노란 띠
+            y = paint('top', '#ecd23a', .3, .4)
+            for side in (-1, 1): box(-1.7, side * .785 - .004, .7, 1.65, side * .785 + .004, .8, y, bevel=0)
+    elif model.startswith('hatch'):
+        col_ = {'hatch-yellow': '#e8c22a', 'hatch-white': '#efeee8', 'hatch-mint': '#8ad0b8'}[model]
+        body = paint('body', col_, .3, .45)
+        low = [(-1.55, .24), (1.6, .24), (1.62, .6), (1.4, .74), (.85, .82), (-1.5, .86), (-1.58, .7)]
+        cab = [(-1.5, .84), (.82, .84), (.22, 1.36), (-1.36, 1.38)]
+        car88(3.2, 1.5, body, low, cab, None, glass, seams=[-.1], xs=(1.6 - .66, -1.6 + .66), wr=.29)
+    elif model.startswith('suv'):
+        col_ = {'suv-black': '#22252a', 'suv-white': '#ecebe6', 'suv-grey': '#6a6e74'}[model]
+        body = paint('body', col_, .3, .45)
+        low = [(-1.92, .3), (1.94, .3), (1.96, .74), (1.74, .96), (1.05, 1.02), (-1.88, 1.04), (-1.96, .82)]
+        cab = [(-1.86, 1.0), (1.02, 1.0), (.55, 1.62), (-1.76, 1.64)]
+        car88(3.9, 1.66, body, low, cab, None, glass, hood_z=1.0, seams=[-.5, .45], xs=(1.95 - .78, -1.95 + .78), wr=.37, roof_rails=True, rim='#8a8e96')
+        for side in (-1, 1): box(-1.7, side * .835 - .01, .28, 1.7, side * .835 + .01, .4, paint('dk', '#16181b', .7, 0), bevel=0)   # 바퀴 사이 검은 덧판
+    elif model.startswith('van'):
+        body = paint('body', '#eeede8', .35, .3)
+        low = [(-2.1, .28), (2.1, .28), (2.12, .7), (1.9, .92), (-2.1, .96)]
+        cab = [(-2.08, .94), (1.85, .94), (1.35, 1.95), (-2.06, 1.96)]
+        car88(4.2, 1.7, body, low, cab, None, glass, hood_z=.95, seams=[.9], xs=(2.1 - .8, -2.1 + .8), wr=.34, chrome=False)
+        # 짐칸 옆면: 유리 대신 차체 (뒤 2/3) + 파란 띠
+        for side in (-1, 1):
+            box(-2.04, side * .762 - .015, .95, .55, side * .762 + .015, 1.93, body, bevel=0)
+            box(-2.04, side * .855 - .006, .62, 1.9, side * .855 + .006, .7, paint('st', '#2a64b8', .4, .2), bevel=0)
     elif model == 'pickup':
-        body = paint('body', '#c9c6be')
-        car_body(3.8, 1.55, .85, body, 1.55, 2.85, .55, glass)
-        box(-1.9, -.75, .85, -.25, -.7, 1.1, body); box(-1.9, .7, .85, -.25, .75, 1.1, body); box(-1.9, -.75, .85, -1.85, .75, 1.1, body)
+        body = paint('body', '#c9c6be', .3, .45)
+        low = [(-2.0, .3), (1.95, .3), (1.98, .72), (1.76, .9), (1.05, .96), (-.35, .98), (-.35, .9), (-2.0, .9)]
+        cab = [(-.4, .96), (1.02, .96), (.55, 1.52), (-.36, 1.54)]
+        car88(3.95, 1.62, body, low, cab, None, glass, hood_z=.96, seams=[.45], xs=(1.95 - .74, -2.0 + .78), wr=.34, rim='#9aa0a8')
+        dark = paint('dk', '#2a2c30', .8, 0)
+        box(-1.98, -.74, .9, -.45, .74, .94, dark, bevel=0)                                    # 짐칸 바닥
+        for side in (-1, 1): box(-2.0, side * .81 - .04, .9, -.38, side * .81 + .04, 1.18, body, bevel=.02)   # 짐칸 벽
+        box(-2.02, -.81, .9, -1.96, .81, 1.18, body, bevel=.02)                                # 뒷문
+        box(-.46, -.8, .9, -.4, .8, 1.18, body, bevel=.02)
     elif model == 'tuktuk':
-        body = paint('body', '#2b62b0'); trim = paint('trim', '#e8c43a', .4, .3); seat = paint('seat', '#7a2a26', .7, 0); dark = paint('dk', '#1d1f22', .6, 0)
-        tire = paint('tire', '#151515', .9, 0)
-        box(-1.0, -.65, .3, .75, .65, .62, body, bevel=.05)
-        box(.75, -.3, .3, 1.35, .3, .75, body, bevel=.06)
-        box(-.95, -.55, .62, -.25, .55, .95, seat)
-        for x in (-.98, .62):
-            for y in (-.62, .62): box(x - .03, y - .03, .62, x + .03, y + .03, 1.75, dark, bevel=0)
-        box(-1.1, -.72, 1.72, .82, .72, 1.85, body, bevel=.04); box(-1.1, -.73, 1.68, .82, .73, 1.72, trim, bevel=0)
-        box(.6, -.6, .95, .66, .6, 1.68, glass, bevel=0)
-        for (x, y) in ((-.7, -.62), (-.7, .62), (1.15, 0)): cyl(Vector((x, y, .25)), 'Y', .14, .25, tire)
+        body = paint('body', '#2b62b0', .35, .4); trim = paint('trim', '#e8c43a', .35, .5); seat = paint('seat', '#8a2a26', .7, 0); dark = paint('dk', '#1d1f22', .6, 0)
+        chr_ = paint('chr', '#c8ccd2', .2, .9); tire = paint('tire', '#151515', .9, 0); hl = paint('hl', '#fff6dc', .15, 0, 2.2); roof = paint('roof', '#1c3e7a', .5, .1)
+        vest = paint('vest', '#3a5a9a', .8, 0); skin = paint('skin', '#b88462', .6, 0)
+        prism([(-1.05, .3), (.75, .3), (.8, .55), (.7, .64), (-1.05, .64)], -.66, .66, body, .05, 2, 'tb')
+        prism([(.7, .3), (1.38, .3), (1.42, .5), (1.2, .78), (.7, .78)], -.32, .32, body, .05, 2, 'tf')
+        for side in (-1, 1): box(-1.0, side * .665 - .006, .5, .72, side * .665 + .006, .56, chr_, bevel=0)
+        box(-.98, -.56, .64, -.3, .56, .82, seat); box(-1.0, -.56, .82, -.9, .56, 1.12, seat)
+        for x in (-1.0, .64):
+            for y in (-.63, .63): box(x - .025, y - .025, .62, x + .025, y + .025, 1.74, chr_, bevel=0)
+        prism([(-1.14, 1.72), (.86, 1.72), (.8, 1.86), (-1.08, 1.88)], -.74, .74, roof, .05, 2, 'troof')
+        box(-1.15, -.75, 1.66, .87, .75, 1.73, trim, bevel=0)
+        box(.6, -.6, .95, .66, .6, 1.66, glass, bevel=0)
+        box(1.38, -.1, .52, 1.43, .1, .62, hl, bevel=0)
+        box(.95, -.34, 1.0, 1.02, .34, 1.04, dark, bevel=0)                    # 핸들
+        box(.45, -.18, .64, .85, .18, 1.25, vest, bevel=.06); sphere(Vector((.66, 0, 1.4)), .12, skin)   # 기사
+        for (x, y) in ((-.7, -.64), (-.7, .64), (1.18, 0)): cyl(Vector((x, y, .25)), 'Y', .14, .25, tire); cyl(Vector((x, y + (.08 if y >= 0 else -.08), .25)), 'Y', .02, .14, chr_)
     elif model == 'moto':
         # 오토바이 택시: 바퀴 두 개, 가는 차체, 주황 조끼 기사
         body = paint('body', '#a12a2a'); dark = paint('dk', '#1d1f22', .6, 0); tire = paint('tire', '#151515', .9, 0); chrome = paint('chr', '#b8bcc2', .25, .9)
@@ -477,20 +590,28 @@ def vehicle(model):
             box(.15, y - .06, .3, .27, y + .06, .76, pants, bevel=.03)      # 정강이
             box(-.05, y * 1.4 - .045, 1.12, .56, y * 1.4 + .045, 1.2, vest, bevel=.02)   # 팔
             sphere(Vector((.56, y * 2.2, .98)), .045, skin)
-    elif model == 'bus':
-        body = paint('body', '#d8d2c2'); stripe = paint('st', '#b8342c', .4, .2)
-        box(-3.6, -.95, .35, 3.6, .95, 2.6, body, bevel=.08)
-        box(-3.62, -.97, .9, 3.62, .97, 1.15, stripe, bevel=0)
-        for x in range(7):
-            box(-3.2 + x * .95, -.98, 1.4, -2.5 + x * .95, .98, 2.25, glass, bevel=0)
-        box(3.55, -.85, 1.2, 3.63, .85, 2.35, glass, bevel=0)
-        tire = paint('tire', '#151515', .9, 0)
-        for x in (-2.4, 2.4):
-            for y in (-.9, .9): cyl(Vector((x, y, .42)), 'Y', .25, .42, tire)
+    elif model.startswith('bus'):
+        blue = model == 'bus-blue'
+        body = paint('body', '#2a6ad0' if blue else '#e2dccc', .35, .3); stripe = paint('st', '#f2f0ea' if blue else '#b8342c', .4, .2)
+        dark = paint('dk', '#16181b', .7, 0); dest = paint('dest', '#ffb43a', .3, 0, 1.6); hl = paint('hl', '#fff6dc', .15, 0, 2.2); tl = paint('tl', '#d82a26', .3, 0, 1.2)
+        prism([(-3.6, .34), (3.6, .34), (3.66, .9), (3.62, 2.5), (3.5, 2.62), (-3.56, 2.62), (-3.62, 2.5)], -.96, .96, body, .09, 3, 'bus')
+        box(-3.64, -.975, .78, 3.64, .975, 1.02, stripe, bevel=0)
+        for x in range(6):
+            box(-3.15 + x * 1.02, -.985, 1.36, -2.3 + x * 1.02, .985, 2.3, glass, bevel=0)
+        box(3.58, -.86, 1.12, 3.67, .86, 2.36, glass, bevel=0)            # 앞 유리
+        box(3.6, -.7, 2.38, 3.68, .7, 2.56, dest, bevel=0)                  # 행선지 판
+        box(-3.67, -.6, 1.6, -3.6, .6, 2.3, glass, bevel=0)                 # 뒤 유리
+        for side in (-1, 1):
+            box(2.6, side * .985 - .01, .4, 3.2, side * .985 + .01, 2.3, dark, bevel=0)   # 앞문
+            box(-.3, side * .985 - .01, .4, .3, side * .985 + .01, 2.3, dark, bevel=0)    # 가운데 문
+            box(3.62, side * .62 - .14, .5, 3.68, side * .62 + .14, .66, hl, bevel=0)
+            box(-3.68, side * .7 - .12, .6, -3.62, side * .7 + .12, .9, tl, bevel=0)
+        box(-1.2, -.4, 2.62, .6, .4, 2.78, dark, bevel=.02)                 # 지붕 냉방기
+        wheels((2.35, -2.35), 1.9, .44, .3, rim_col='#9aa0a8')
 
 def bake_cars():
     engine('cycles', 24)
-    models = ['sedan-white', 'sedan-black', 'sedan-silver', 'sedan-red', 'sedan-blue', 'taxi-pink', 'taxi-green', 'pickup', 'tuktuk', 'moto', 'bus']
+    models = ['sedan-white', 'sedan-black', 'sedan-silver', 'sedan-red', 'sedan-blue', 'taxi-pink', 'taxi-green', 'taxi-seoul', 'hatch-yellow', 'hatch-white', 'hatch-mint', 'suv-black', 'suv-white', 'van-white', 'pickup', 'tuktuk', 'moto', 'bus', 'bus-blue']  # 88차: 차를 다시 만들고 (해치백 · SUV · 승합차 · 서울 택시 · 파란 버스) 더했다
     items = []
     for mdl in models:
         for d, ang in (('se', 0), ('nw', 180)):

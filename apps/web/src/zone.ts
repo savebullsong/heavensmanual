@@ -98,6 +98,7 @@ export interface InteriorInfo {
   dept?: number; // 53차 천국의 지붕 빌딩의 국 방 (hdept): 몇 번 국
   doors?: { i: number; j: number; dept: number }[]; // 53차 지붕 빌딩 복도 왼쪽 벽의 문 (i, j = 문 앞에 서는 칸)
   wallI?: number; // 53차: 뒤(j=1) 벽이 어디까지 서는지 (빈 하늘 위로 벽이 떠 있지 않게)
+  hellFloor?: number; // 88차: 지옥 몇 층의 방인지 (속죄의 회당 사제가 층마다 남 · 여 번갈아)
 }
 export interface HellInfo {
   floor: number;

@@ -95,3 +95,12 @@ header button { grid-column: 2; grid-row: 1; }
 .card.ads .ad-item.off { opacity: 0.5; }
 .card.ads .ad-item span { flex: 1 1 240px; font-size: 13px; }
 .card.ads .ad-thumb { width: 160px; height: 90px; border-radius: 4px; background: #05070a; }
+
+/* 88차 약관 · 회사 정보 */
+.card.legal { max-width: 860px; margin: 14px auto; }
+.legal-co label.wide { grid-column: 1 / -1; }
+.legal-doc { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 14px; }
+.legal-doc .actions { align-items: center; margin: 0 !important; }
+.legal-doc .actions b { font-size: 13px; min-width: 64px; }
+.legal-doc .actions a { color: #f2d27a; font-size: 12px; }
+.legal-doc textarea { width: 100%; box-sizing: border-box; min-height: 220px; padding: 8px 10px; background: #120d09; color: #eadfc8; border: 1px solid #4a3424; border-radius: 6px; font: 13px/1.6 system-ui, sans-serif; resize: vertical; }

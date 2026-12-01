@@ -308,6 +308,17 @@ const ROT: Record<string, Draw> = {
     g.strokeStyle = st.hell ? '#3a1a16' : '#4a2a18'; g.lineWidth = 3.6; g.stroke(); g.strokeStyle = st.hell ? '#6a2a20' : '#7a4a2a'; g.lineWidth = 1.2; g.stroke();
     if (st.hell) for (let k = 0; k < 9; k++) { const q = k / 9, x = -30 + q * 84, y = Math.sin(q * 6) * 8; poly(g, [[x, y - 2], [x + 2, y - 5], [x + 3, y - 1]], '#d8ccb0'); }
   },
+  pot: (g, st) => { // 88차 노을의 '천국으로 가는 빠른 냄비': 금테 손잡이 · 흰 법랑 냄비 · 안에서 솟는 불꽃
+    grip(g, st, -58, -8, 6.5);
+    pommel(g, st, -60, 3.6);
+    g.beginPath(); g.ellipse(26, 6, 30, 14, 0, 0, Math.PI); g.fillStyle = metal(g, -8, 20, '#e8e2d6'); g.fill(); // 몸통 (아래 반)
+    g.beginPath(); g.ellipse(26, 0, 30, 10, 0, 0, Math.PI * 2); g.fillStyle = metalX(g, -4, 56, st.fit); g.fill(); // 테
+    g.beginPath(); g.ellipse(26, 0, 26, 8, 0, 0, Math.PI * 2); g.fillStyle = '#3a1a10'; g.fill(); // 안
+    for (const [x, h, w, c] of [[14, 26, 7, '#ff8a2a'], [26, 36, 9, '#ffb43a'], [38, 24, 7, '#ff6a1a'], [21, 18, 5, '#ffe08a'], [32, 20, 5, '#ffe08a']] as const) {
+      g.beginPath(); g.moveTo(x - w, 0); g.quadraticCurveTo(x - w * 0.6, -h * 0.55, x, -h); g.quadraticCurveTo(x + w * 0.6, -h * 0.55, x + w, 0); g.closePath(); g.fillStyle = c; g.fill();
+    }
+    g.beginPath(); g.ellipse(26, 0, 26, 8, 0, 0, Math.PI); g.fillStyle = 'rgba(255,170,60,0.45)'; g.fill();
+  },
   chainwhip: (g, st) => { // 80차 7층 족쇄 채찍: 쇠띠 감은 손잡이 · 물결치는 굵은 고리 사슬(납작한 고리 · 세운 고리 번갈아) · 가시 박힌 쇠추
     grip(g, st, -60, -38, 7.5);
     for (const x of [-56, -47, -40]) { g.beginPath(); g.roundRect(x - 1.4, -4.6, 2.8, 9.2, 1); g.fillStyle = metalX(g, x - 1.4, x + 1.4, '#6a6266'); g.fill(); }

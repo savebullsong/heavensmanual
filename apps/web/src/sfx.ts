@@ -429,6 +429,31 @@ export function shatter() {
   tone(o, t + 0.01, 0.35, 'sawtooth', 220, 70, 0.25);
   for (let k = 0; k < 6; k++) { const dt = 0.09 + k * 0.06 + Math.random() * 0.04; tone(o, t + dt, 0.12, 'triangle', jit(3200 - k * 260, 0.15), 2400 - k * 200, 0.1 * (1 - k / 7)); noise(o, t + dt, 0.04, 'bandpass', jit(4200), 3000, 5, 0.25 * (1 - k / 7), 0.001); }
 }
+/** 88차 에틸라 정제: 모루 위를 망치로 두드리는 소리 — 맞는 순간의 쇳소리 '깡' + 모루가 남기는 어긋난 울림 (k번째일수록 조금 낮게) */
+export function anvil(k = 0) {
+  if (!ready()) return;
+  const t = ctx!.currentTime, o = out({ pan: 0.05 * (k % 2 ? 1 : -1), vol: 0.85 }, 1);
+  const f = jit(1180 - (k % 3) * 70, 0.03);
+  noise(o, t, 0.05, 'bandpass', jit(3600), 2600, 3, 0.7, 0.0008);
+  [1, 2.76, 5.4, 8.93].forEach((m, q) => tone(o, t, 0.55 - q * 0.1, q % 2 ? 'triangle' : 'sine', f * m, f * m * 0.998, 0.16 / (q + 1)));
+  tone(o, t, 0.12, 'sine', 160, 70, 0.35);
+}
+/** 88차 에틸라 정제: 불순물이 타며 걷히는 소리 — 쉬익 하는 바람 · 타닥이는 작은 불티 */
+export function sift() {
+  if (!ready()) return;
+  const t = ctx!.currentTime, o = out({ pan: 0, vol: 0.8 }, 1);
+  noise(o, t, 0.9, 'bandpass', 900, 3600, 0.9, 0.32, 0.18);
+  noise(o, t + 0.1, 0.7, 'highpass', 2600, 6400, 0.7, 0.18, 0.2);
+  for (let k = 0; k < 9; k++) { const dt = 0.06 + Math.random() * 0.8; noise(o, t + dt, 0.018, 'bandpass', jit(5200, 0.3), 3800, 6, 0.28 * Math.random() + 0.08, 0.0008); }
+}
+/** 88차 에틸라 가루를 뿌릴 때: 내려앉는 작은 빛 알갱이 소리 (높고 맑게 흩어진다) · 붙으면(ok) 아래에서 위로 맑게 차오른다 */
+export function sparkle(ok?: boolean) {
+  if (!ready()) return;
+  const t = ctx!.currentTime, o = out({ pan: 0, vol: 0.75 }, 1);
+  for (let k = 0; k < 12; k++) { const dt = k * 0.055 + Math.random() * 0.04; const f = jit([2093, 2349, 2637, 3136, 3520][k % 5], 0.02); tone(o, t + dt, 0.35, 'sine', f, f, 0.05 + 0.04 * Math.random()); }
+  noise(o, t, 0.8, 'highpass', 5200, 8000, 0.6, 0.06, 0.15);
+  if (ok) [784, 988, 1175, 1568].forEach((f, k) => tone(o, t + 0.75 + k * 0.09, 1.1, 'sine', f, f * 1.003, 0.16));
+}
 /** 35차: 무기가 갈라지기 시작할 때 — 짧게 삐걱이는 금속음 */
 export function crack() {
   if (!ready()) return;

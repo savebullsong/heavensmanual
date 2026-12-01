@@ -114,6 +114,10 @@ export interface Save {
   xch?: { gk: number; base: number; used: number };
   /** 33차: 대장간 틀에 끼워 둔 템브라 파편 수 (13이면 템브라 하나) */
   tasm?: number;
+  /** 88차: 템브라 → 에틸라 옮김 끝 (틀의 파편을 돌려주고 가루를 그램으로) */
+  ethMig?: number;
+  /** 88차: 처음 온 손님이 미스 황과 말을 나눴다 (그 전에는 가게 밖으로 못 나간다) */
+  hwangFirstDone?: boolean;
   /** 34차 관리자 경제 통계: 날짜별(YYYY-MM-DD) 들어온 돈·나간 돈 (현실 e·s, 지옥 he·hs, 갈래별) · 논 시간(초) — 최근 14일 */
   eco?: Record<string, { e: Record<string, number>; s: Record<string, number>; he: Record<string, number>; hs: Record<string, number>; t: number }>;
   /** 34차 앵무새 먹이: 준 횟수 (108·144번째에 짧은 장면, 144 다음은 다시 1부터) · 34차 칼드렉의 완성 템브라: 마지막으로 산 날 */

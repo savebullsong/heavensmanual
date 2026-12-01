@@ -1,6 +1,6 @@
 /**
  * 50차 관리자가 고치는 게임 설정 — 서버(game_config)에서 읽어 오고, 없거나 못 읽으면 기본값.
- * drops: 층마다 물건이 떨어질 확률 · 템브라 파편 확률 · 노전 배수 · 괴물별 노전 폭 · 보상 물건 무게(0이면 뺌, 없던 것은 더함)
+ * drops: 층마다 물건이 떨어질 확률 · 에틸라 파편 확률 · 노전 배수 · 괴물별 노전 폭 · 보상 물건 무게(0이면 뺌, 없던 것은 더함)
  * bank : 현실 은행 연 금리(태국 · 한국, %) — 한 달에 한 번 관리자가 바꾼다
  */
 import { fetchConfig } from './net.ts';
@@ -8,8 +8,8 @@ import { fetchConfig } from './net.ts';
 export interface FloorDrop {
   /** 보통 괴물이 물건을 떨어뜨릴 확률 (0~1) */ item?: number;
   /** 사나운 괴물 */ elite?: number;
-  /** 템브라 파편 (보통 괴물) */ shard?: number;
-  /** 템브라 파편 (층주) */ shardBoss?: number;
+  /** 에틸라 파편 (보통 괴물) */ shard?: number;
+  /** 에틸라 파편 (층주) */ shardBoss?: number;
   /** 노전 배수 */ cashMul?: number;
   /** 괴물 키마다 노전 폭 [최소, 최대] (층 배수 · 사나움 배수는 그 위에 곱한다) */ cash?: Record<string, [number, number]>;
   /** 보상 물건 무게: 물건 키 → 무게 (0이면 빼고, 목록에 없던 것은 더한다) */ items?: Record<string, number>;

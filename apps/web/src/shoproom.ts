@@ -25,6 +25,10 @@ async function loadPixel(u: string): Promise<Texture | null> {
 const HWANG = { x: 4.6, y: 1.55 };
 const TALK_TILE: [number, number] = [4, 3];
 const GOAT_SPOT: [number, number] = [4.5, 6.2]; // 24차: 가게 안 염소가 서는 자리 (문 가까운 바닥)
+/** 88차: 지옥 3층 유황새의 흡혈귀 — 카운터 끝 화분 곁 구석에 늘 쭈그려 앉아 바닥만 본다 (그 칸은 앵무새도 비켜 간다) */
+const VAMP_SPOT: [number, number] = [7.55, 3.62];
+const VAMP_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'vampire', cols: { 1: '#e6dcd6', 2: '#141216', 3: '#16141a', 4: '#18161c', 5: '#0e0c10', 9: '#7a1018', 10: '#efeae2', 12: '#9a1420', 15: '#0c0a0e' } };
+let vampRoom = false;
 const DOOR_TILE: [number, number] = [1, 7]; // 남서쪽(앞 왼쪽) 벽의 문 안쪽 매트 — 바깥 우주새의 문과 같은 쪽
 const START_FIRST: [number, number] = [4, 5];
 const START_BACK: [number, number] = [2, 6];
@@ -48,6 +52,7 @@ function blocked(i: number, j: number) {
   if (i < 0 || j < 0 || i >= RW || j >= RD) return true;
   if (j <= 2) return true;
   if (hellRoom && i === 1 && j === 3) return true;
+  if (vampRoom && i === 7 && j === 3) return true; // 88차 흡혈귀 자리
   if (i === 0 && (j === 4 || j === 5 || j === 7)) return true;
   if (i === 8 && j === 3) return true; // 35차: 화분은 카운터 끝 앞
   if ((j === 5 || j === 6) && (i === 6 || i === 7 || i === 8)) return true; // 35차: 보관 우리는 카운터에서 떨어진 앞 오른쪽 바닥 (6~8, 5~6)
@@ -79,7 +84,7 @@ function roomPath(si: number, sj: number, ti: number, tj: number): [number, numb
   return path;
 }
 
-export type ShopTarget = 'hwang' | 'parrot' | 'door' | 'goat' | 'cage';
+export type ShopTarget = 'hwang' | 'parrot' | 'door' | 'goat' | 'cage' | 'vampire';
 
 export interface ShopLabels {
   hwang: string;
@@ -87,6 +92,7 @@ export interface ShopLabels {
   door: string;
   goat: string;
   cage: string;
+  vampire: string;
 }
 
 export class ShopRoom {
@@ -160,6 +166,7 @@ export class ShopRoom {
   /** 20차: 앵무새를 눌렀다 (대화) */
   onParrot?: () => void;
   onGoat?: () => void;
+  onVampire?: () => void;
   private cage = new Sprite();
   private cageItems: HTMLCanvasElement[] = [];
   /** 24차: 가끔 가게 안에 들어와 있는 염소 (안에서는 얌전하다) */
@@ -173,6 +180,18 @@ export class ShopRoom {
     g.position.set(x, y); g.zIndex = GOAT_SPOT[0] + GOAT_SPOT[1];
     this.objects.addChild(g);
     this.goat = g;
+  }
+  private vamp: Sprite | null = null;
+  setVampire(on: boolean) {
+    vampRoom = on;
+    if (!on) { this.vamp?.destroy(); this.vamp = null; return; }
+    if (this.vamp) return;
+    const v = new Sprite();
+    void charSet(VAMP_LOOK, null, [], true).then((cs) => { if (!v.destroyed) applyFrame(v, frameOf(cs, cs.counts.gest ? 'gest' : 'sit', 'sw', 0), BODY_K); });
+    const [x, y] = iso(VAMP_SPOT[0], VAMP_SPOT[1]);
+    v.position.set(Math.round(x), Math.round(y)); v.zIndex = VAMP_SPOT[0] + VAMP_SPOT[1];
+    this.objects.addChild(v);
+    this.vamp = v;
   }
   constructor(private app: Application, look: Look, ghost: boolean, private labels: ShopLabels) {
     this.objects.sortableChildren = true;
@@ -481,6 +500,7 @@ export class ShopRoom {
       if (inSprite(this.bird, 4)) return 'parrot';
     } else if (inSprite(this.parrot, 6)) return 'parrot';
     if (this.goat && inSprite(this.goat, 4)) return 'goat';
+    if (this.vamp && inSprite(this.vamp, 2)) return 'vampire';
     if (inSprite(this.hwang)) return 'hwang';
     if (inSprite(this.cage)) return 'cage';
     // 남서쪽 앞 벽(j = RD)의 문: 화면 좌표를 그 벽 위의 (i, 높이)로 바꿔 본다
@@ -505,6 +525,7 @@ export class ShopRoom {
     if (t) {
       this.showLabel(t, 2.2);
       if (t === 'goat') { this.onGoat?.(); return; }
+      if (t === 'vampire') { this.onVampire?.(); return; } // 88차: 일어나지도 고개를 들지도 않는다
       if (t === 'parrot') {
         this.crestT = 0.8;
         this.onParrot?.();
@@ -539,6 +560,7 @@ export class ShopRoom {
   private labelAnchor(t: ShopTarget): [number, number] {
     if (t === 'hwang') { const [x, y] = iso(this.kx, this.ky); return [x, y - 48]; }
     if (t === 'goat') { const [x, y] = iso(GOAT_SPOT[0], GOAT_SPOT[1]); return [x, y - 34]; }
+    if (t === 'vampire') { const [x, y] = iso(VAMP_SPOT[0], VAMP_SPOT[1]); return [x, y - 30]; }
     if (t === 'cage') { const [x, y] = iso((CAGE.x0 + CAGE.x1) / 2, (CAGE.y0 + CAGE.y1) / 2); return [x, y - CAGE.h - 12]; }
     if (t === 'parrot' && this.hellOn) { const [x, y] = iso(this.bx, this.by); return [x, y - 64]; }
     if (t === 'parrot') { const [x, y] = iso(PARROT_PERCH.x, PARROT_PERCH.y); return [x + 1, y - PARROT_PERCH.z - 20]; }

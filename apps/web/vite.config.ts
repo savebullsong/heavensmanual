@@ -36,7 +36,17 @@ const page = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 }
 
 export default defineConfig({
-  plugins: process.env.SINGLE ? [viteSingleFile()] : [],
+  // 88차: 소개 · 약관 페이지 — 배포(Vercel cleanUrls)처럼 개발 서버에서도 /about · /terms · /privacy 로 열리게
+  plugins: process.env.SINGLE ? [viteSingleFile()] : [{
+    name: 'hm-clean-urls',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const m = /^\/(about|terms|privacy)(\?.*)?$/.exec(req.url ?? '');
+        if (m) req.url = `/${m[1]}.html${m[2] ?? ''}`;
+        next();
+      });
+    },
+  }],
   base: './', // 도메인 루트와 하위 경로 어디서든 돌아가게
   // 83차: 설정 'Heaven's Manual 정보'에 보일 판 번호 (Vercel이 주는 커밋 앞 7자리 · 만든 날)
   define: { __BUILD__: JSON.stringify(`${(process.env.VERCEL_GIT_COMMIT_SHA ?? 'local').slice(0, 7)} · ${new Date().toISOString().slice(0, 10)}`) },
@@ -45,6 +55,6 @@ export default defineConfig({
     target: 'es2022',
     chunkSizeWarningLimit: 2000,
     // 게임(index)과 관리자 페이지(admin) 두 쪽
-    rollupOptions: process.env.SINGLE ? {} : { input: { main: page('./index.html'), admin: page('./admin.html') } },
+    rollupOptions: process.env.SINGLE ? {} : { input: { main: page('./index.html'), admin: page('./admin.html'), about: page('./about.html'), terms: page('./terms.html'), privacy: page('./privacy.html') } },
   },
 });

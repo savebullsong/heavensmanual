@@ -864,3 +864,5 @@ from bodies60c import NEW60C
 NEW.update(NEW60C)
 from bodies83 import NEW83   # 83차: 무에타이 수련자(남 · 여) · 주식 아저씨
 NEW.update(NEW83)
+from bodies88 import NEW88   # 88차: 속죄의 회당 대사제 · 사제 · 여사제 · 3층 흡혈귀
+NEW.update(NEW88)

@@ -3,9 +3,7 @@
 import { createClient, type RealtimeChannel } from '@supabase/supabase-js';
 import type { RemoteInfo, NetPos } from './world.ts';
 
-const URL = 'https://jrqthrgahbrscmzyfknu.supabase.co';
-// 공개용 키 (브라우저에 드러나도 되는 키. 표 접근은 막혀 있고 함수만 부를 수 있다)
-const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpycXRocmdhaGJyc2Ntenlma251Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0MzY3NDQsImV4cCI6MjExMTAxMjc0NH0.QOQaiMJXKp20JurcIQa8G0R2K8Q6bnPCNVlfJ6lhIk4';
+import { SB_URL as URL, SB_ANON as KEY } from './sbpublic.ts';
 const sb = createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 
 const ACC = 'heavensmanual.account';

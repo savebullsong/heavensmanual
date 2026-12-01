@@ -689,7 +689,8 @@ function sub(a: Atlas, key: string) {
   }
   return hit;
 }
-export const CAR_MODELS = ['taxi-pink', 'taxi-pink', 'taxi-green', 'sedan-white', 'sedan-black', 'sedan-silver', 'sedan-red', 'sedan-blue', 'pickup', 'tuktuk', 'moto', 'moto', 'bus'];
+// 88차: 차를 다시 만들었다 (둥근 몸통 · 지붕 · 기둥 · 범퍼 · 등 · 번호판 · 바퀴집) + 해치백 · SUV · 승합차
+export const CAR_MODELS = ['taxi-pink', 'taxi-pink', 'taxi-green', 'sedan-white', 'sedan-black', 'sedan-silver', 'sedan-red', 'sedan-blue', 'hatch-white', 'hatch-mint', 'suv-white', 'pickup', 'pickup', 'tuktuk', 'moto', 'moto', 'bus'];
 /** 차 그림: dir = +1 (i 증가, 화면 오른쪽 아래) → se, -1 → nw. 기준점 = 차 바닥 가운데 */
 export function carSprite(model: string, dir: 1 | -1) {
   return sub(cars, `${model}-${dir > 0 ? 'se' : 'nw'}`);

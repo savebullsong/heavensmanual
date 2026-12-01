@@ -24,7 +24,7 @@ export interface ItemDef {
   /** 54차 짐꾼 가방 · 리어카: 가지고 있으면 무게 한도가 는다 (리어카는 걸음이 조금 느려진다) */
   carry?: number; slow?: number;
   name: Record<Lang, string>;
-  store?: 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star'; // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
+  store?: 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star' | 'peddler'; // 88차 peddler: 3층 잡상인만 (마늘 · 양파) // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
   now?: boolean; // 가게에서 바로 먹는다 (가방에 넣지 않음)
   hell?: boolean; // 지옥의 우주새(황혼)에서만, 노전으로 판다
   /** 45차 천국의 물건: 천국(과 노을과의 지옥 정벌)에서만 쓴다 · 현실·지옥에서 팔리지 않는다 · 환생하면 사라진다 */
@@ -38,7 +38,11 @@ export interface ItemDef {
   /** 30차: 가방에서 '읽기' — diary = 가장 가까운 우주새로 (현실은 그 도시의 우주새 · 지옥은 그 층의 유황새) */
   /** 56차 옷 가게의 옷: 입으면 윗옷(구역 3) · 바지(구역 4) 색이 바뀐다 (방어력 없음 · 벗은 옷은 소지품으로) */
   clothes?: { part: 'top' | 'bottom'; col: string };
-  use?: 'diary' | 'marionette' | 'wear' | 'tame' | 'letter'; // 79차 letter: 심연으로 보내는 편지 (체력 전부 · 하루 한 번) // 60차 tame: 길들이기 주문서 // 43차: 마리오네트 — 줄을 당기면 3분 동안 곁에서 함께 싸운다 (한 번에 하나)
+  use?: 'diary' | 'marionette' | 'wear' | 'tame' | 'letter' | 'ethyla'; // 88차 ethyla: 순수한 에틸라 파우더 — 장비를 골라 뿌린다
+  /** 88차: 근접 무기에 불이 붙어 있다 — 맞은 상대가 3초 동안 탄다 (노을의 냄비) */
+  burn?: boolean;
+  /** 88차: 세는 단위 (g = 그램 — 미정제 에틸라 파우더) */
+  unit?: 'g'; // 79차 letter: 심연으로 보내는 편지 (체력 전부 · 하루 한 번) // 60차 tame: 길들이기 주문서 // 43차: 마리오네트 — 줄을 당기면 3분 동안 곁에서 함께 싸운다 (한 번에 하나)
   /** 30차 템브라 강화: '+n' 단계와 바탕 물건 (강화한 것은 'hsword+4' 같은 열쇠로 따로 쌓인다) */
   enh?: number; base?: string;
   dr?: number; // 피해 감소 (17차: 방어력은 회피만 올린다. 피해를 줄이는 건 이 값이 있는 물건뿐)
@@ -219,12 +223,18 @@ export const ITEMS: ItemDef[] = [
   { key: 'hboots', cat: 'armor', price: 60, def: 3, hell: true, sprite: 'boots', icon: 'boots', name: { ko: '숯 장화', th: 'รองเท้าถ่าน', en: 'Charcoal boots' } },
   { key: 'lethe', cat: 'goods', price: 3, heal: 60, hell: true, icon: 'water', name: { ko: '망각의 물', th: 'น้ำแห่งการลืมเลือน', en: 'Water of oblivion' } },
   { key: 'ashcake', cat: 'goods', price: 6, heal: 130, hell: true, icon: 'cake', name: { ko: '재떡', th: 'ขนมเถ้า', en: 'Ash cake' } },
+  // 88차 3층 잡상인이 파는 마늘 · 양파 (같은 층 유황새 구석에 흡혈귀가 산다 — 효과는 그냥 먹을 것)
+  { key: 'hgarlic', cat: 'goods', price: 14, heal: 55, hell: true, store: 'peddler', name: { ko: '마늘 한 통', th: 'กระเทียมหนึ่งหัว', en: 'Garlic bulb' } },
+  { key: 'honion', cat: 'goods', price: 11, heal: 45, hell: true, store: 'peddler', name: { ko: '양파', th: 'หัวหอม', en: 'Onion' } },
   { key: 'hbandage', cat: 'goods', price: 8, heal: 150, hell: true, icon: 'bandage', name: { ko: '검은 붕대', th: 'ผ้าพันแผลสีดำ', en: 'Black bandage' } },
-  // 30차 템브라: 지옥 어디서나 아주 드물게 떨어지는 파편 — 열세 개를 모으면 템브라가 된다 (지옥 대장간에서 지옥 장비 강화)
-  { key: 'tshard', cat: 'goods', price: 1200, // 44차: 팔 때 480닢 (열세 개면 6,240 — 조립한 템브라가 더 값지다)
-    hell: true, store: 'drop', name: { ko: '템브라 파편', th: 'เศษเท็มบรา', en: 'Tembra Shard' } },
+  // 30차 템브라 → 88차 에틸라: 지옥 땅에 고운 가루로 흩어진 물질. 파편(괴물이 아주 드물게) · 원석(칼드렉이 하루 하나 · 층주와 필드 보스가 드물게) ·
+  //   미정제 파우더(몰로가 장비를 뜯어 그램으로) → 대장장이가 정제(원석 1 · 파편 13 · 미정제 100g) → 순수한 에틸라 파우더를 장비에 뿌린다 (+n · 죽어도 영혼에 묶여 돌아온다)
+  //   열쇠는 옛 저장과 맞추려고 그대로 둔다: tshard = 에틸라 파편 · tembra = 에틸라 원석 · tpowder = 미정제 에틸라 파우더(그램)
+  { key: 'tshard', cat: 'goods', price: 1200, // 44차: 팔 때 480닢 (열세 개면 6,240)
+    hell: true, store: 'drop', name: { ko: '에틸라 파편', th: 'เศษเอทิลา', en: 'Ethyla shard' } },
   { key: 'tembra', cat: 'goods', price: 25000, // 44차: 칼드렉이 44,444닢에 팔고, 팔 때는 10,000닢
-    hell: true, store: 'drop', name: { ko: '템브라', th: 'เท็มบรา', en: 'Tembra' } },
+    hell: true, store: 'drop', name: { ko: '에틸라 원석', th: 'แร่เอทิลา', en: 'Ethyla ore' } },
+  { key: 'epure', cat: 'goods', price: 30000, hell: true, store: 'drop', use: 'ethyla', name: { ko: '순수한 에틸라 파우더', th: 'ผงเอทิลาบริสุทธิ์', en: 'Pure Ethyla powder' } },
   // 31차 필드 보스의 희귀 전리품 (설정집) — 지금은 귀한 재료로 비싸게 팔 수 있다 (제작은 나중에 대장간에서)
   { key: 'ashhide', cat: 'goods', price: 900, hell: true, store: 'drop', name: { ko: '재등의 가죽', th: 'หนังหลังเถ้า', en: 'Ashback hide' } },
   // 43차 5층 가면의 도시: 고유 물건 (그 층 괴물만) · 레이피어 '맨얼굴' (5층 무기상도 판다) · 필드 보스 마네트의 실
@@ -235,6 +245,8 @@ export const ITEMS: ItemDef[] = [
   { key: 'waxknighthelm', cat: 'armor', price: 5500, def: 6, hell: true, sale: [3], sprite: 'greathelm', icon: 'greathelm', tint: '#8a1a1a', metal: '#34302e', name: { ko: '봉랍 기사 투구', th: 'หมวกอัศวินตราครั่ง', en: 'Waxseal knight helm' } },
   { key: 'maskhelm', cat: 'armor', price: 16_000, def: 8, hell: true, floor: 5, sale: [5], sprite: 'maskhelm', icon: 'maskhelm', tint: '#f2eee6', name: { ko: '도자기 얼굴 투구', th: 'หมวกหน้ากระเบื้อง', en: 'Porcelain-face helm' } },
   // 45차 천국의 장비: 노을의 무기고 (천국 돈) — 천국과 노을과의 지옥 정벌에서만 든다. 흰 금빛 쇠
+  // 88차 노을: 천국으로 가는 빠른 냄비 — 공격력 5 · 불타는 냄비 (맞은 상대에게 불이 옮겨 붙어 3초 동안 탄다)
+  { key: 'hvpot', cat: 'weapon', price: 3500, atk: 5, burn: true, heaven: true, store: 'heaven', sprite: 'pot', wtint: '#e8e2d6#c9a23e', name: { ko: '천국으로 가는 빠른 냄비', th: 'หม้อทางลัดสู่สวรรค์', en: 'Quick Pot to Heaven' } },
   { key: 'hvdagger', cat: 'weapon', price: 2000, atk: 7, heaven: true, store: 'heaven', sprite: 'dagger', icon: 'dagger', tint: '#f0e2b0', wtint: '#f4ecd2#d8b050', name: { ko: '순례자의 단검', th: 'มีดสั้นผู้แสวงบุญ', en: "Pilgrim's dagger" } },
   { key: 'hvsword', cat: 'weapon', price: 8000, atk: 10, heaven: true, store: 'heaven', sprite: 'sword', icon: 'sword', tint: '#f0e2b0', wtint: '#f4ecd2#d8b050', name: { ko: '새벽빛 장검', th: 'ดาบแสงรุ่งอรุณ', en: 'Dawnlight sword' } },
   { key: 'hvspear', cat: 'weapon', price: 12000, atk: 11, reach: 2.1, heaven: true, store: 'heaven', sprite: 'spear', icon: 'spear', tint: '#f0e2b0', wtint: '#f4ecd2#d8b050', name: { ko: '파수천사의 창', th: 'หอกทูตผู้เฝ้ายาม', en: "Sentinel's spear" } },
@@ -315,7 +327,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'thronetear', cat: 'armor', price: 900_000, def: 5, wear: 'ear', hell: true, store: 'drop', icon: 'earring', tint: '#c8a040', name: { ko: '빈 왕좌의 귀걸이', th: 'ต่างหูแห่งบัลลังก์ว่าง', en: 'Earring of the Empty Throne' } },
   { key: 'starlessring', cat: 'armor', price: 1_200_000, def: 6, wear: 'ring', hell: true, store: 'drop', icon: 'ring', tint: '#3a2a6a', name: { ko: '별 없는 반지', th: 'แหวนไร้ดาว', en: 'Starless ring' } },
   // 60차 3단계 10층 몰로가 장비를 뜯어 주는 가루 (열두 줌이면 템브라 파편 하나) · 13층 별을 세는 자의 장식 (돈으로는 못 산다)
-  { key: 'tpowder', cat: 'goods', price: 100, hell: true, store: 'drop', icon: 'tpowder', name: { ko: '템브라 가루', th: 'ผงเท็มบรา', en: 'Tembra dust' } },
+  { key: 'tpowder', cat: 'goods', price: 150, hell: true, store: 'drop', icon: 'tpowder', unit: 'g', name: { ko: '미정제 에틸라 파우더', th: 'ผงเอทิลาดิบ', en: 'Unrefined Ethyla powder' } }, // 88차: 1그램이 하나 (100g = 순수한 가루 하나 = 파편 열세 개 값)
   { key: 'starmote', cat: 'armor', price: 1, def: 2, wear: 'ear', hell: true, cross: true, store: 'star', icon: 'earring', tint: '#e8f0ff', name: { ko: '별 부스러기 귀걸이', th: 'ต่างหูเศษดาว', en: 'Stardust earring' } },
   { key: 'starcloak', cat: 'armor', price: 1, def: 2, wear: 'back', hell: true, cross: true, store: 'star', icon: 'cape', tint: '#141a3a', cape: { regen: 0.3 }, name: { ko: '별밤 망토', th: 'ผ้าคลุมคืนดาว', en: 'Starry-night cloak' } },
   { key: 'starveil', cat: 'armor', price: 1, def: 3, wear: 'neck', hell: true, cross: true, store: 'star', icon: 'amulet', tint: '#b8c8ff', name: { ko: '은하 목도리', th: 'ผ้าพันคอทางช้างเผือก', en: 'Milky Way scarf' } },
@@ -329,9 +341,12 @@ export const ITEMS: ItemDef[] = [
   { key: 'signetring', cat: 'armor', price: 12_000, def: 1, wear: 'ring', store: 'drop', steal: 0.01, icon: 'ring', tint: '#d8b048', name: { ko: '두목의 인장 반지', th: 'แหวนตราของหัวหน้าแก๊ง', en: "Boss's signet ring" } },
   { key: 'kevlar', cat: 'armor', price: 9_000, def: 6, store: 'drop', sprite: 'vest', icon: 'vest', tint: '#22262a', name: { ko: '낡은 방탄조끼', th: 'เสื้อเกราะกันกระสุนเก่า', en: 'Worn bulletproof vest' } },
   { key: 'goldbat', cat: 'weapon', price: 5_000, atk: 7, store: 'drop', sprite: 'bat', icon: 'bat', wtint: '#e0b437#8a6a1a', name: { ko: '금칠한 야구방망이', th: 'ไม้เบสบอลพ่นทอง', en: 'Gold-painted bat' } },
-  { key: 'lottobundle', cat: 'goods', price: 80, store: 'drop', icon: 'diary', name: { ko: '꽝 복권 다발', th: 'ลอตเตอรี่ไม่ถูกรางวัลปึกหนึ่ง', en: 'Bundle of losing lottery tickets' } },
+  { key: 'lottobundle', cat: 'goods', price: 80, store: 'drop', name: { ko: '꽝 복권 다발', th: 'ลอตเตอรี่ไม่ถูกรางวัลปึกหนึ่ง', en: 'Bundle of losing lottery tickets' } },
   // 48차 황색날개의 가게 (천국 돈 · 천국에서만 쓰고 입는다) — 칼은 팔지 않는다. 먹을 것 · 바를 것 · 흰 옷
   { key: 'manna', cat: 'goods', price: 40, heal: 90, heaven: true, store: 'yw', icon: 'croissant', name: { ko: '만나', th: 'มานา', en: 'Manna' } },
+  // 88차 천국의 에틸라 상품: 지옥 땅의 가루를 걸러 담았다는 비싼 물 · 사탕 (영혼이 단단해진다고들 믿는다 — 효과는 그냥 마실 것 · 먹을 것)
+  { key: 'ethwater', cat: 'goods', price: 900, heal: 130, heaven: true, store: 'yw', name: { ko: '에틸라 생수', th: 'น้ำแร่เอทิลา', en: 'Ethyla spring water' } },
+  { key: 'ethcandy', cat: 'goods', price: 420, heal: 70, heaven: true, store: 'yw', name: { ko: '에틸라 사탕', th: 'ลูกอมเอทิลา', en: 'Ethyla drop' } },
   { key: 'milkhoney', cat: 'goods', price: 30, heal: 60, heaven: true, store: 'yw', icon: 'lassi', name: { ko: '젖과 꿀', th: 'นมกับน้ำผึ้ง', en: 'Milk and honey' } },
   { key: 'cloudcake', cat: 'goods', price: 90, heal: 140, heaven: true, store: 'yw', icon: 'cake', name: { ko: '구름 케이크', th: 'เค้กก้อนเมฆ', en: 'Cloud cake' } },
   { key: 'featherbalm', cat: 'goods', price: 150, heal: 220, heaven: true, store: 'yw', icon: 'bandage', tint: '#f6f0dc', name: { ko: '깃털 연고', th: 'ขี้ผึ้งขนนก', en: 'Feather balm' } },
@@ -354,9 +369,9 @@ export const ITEMS: ItemDef[] = [
   { key: 'bareface', cat: 'weapon', price: 38_000, atk: 11, hell: true, floor: 5, sale: [5], sprite: 'rapier', icon: 'rapier', name: { ko: '맨얼굴', th: 'ใบหน้าเปลือย', en: 'Bare Face' } },
   { key: 'manettethread', cat: 'goods', price: 1100, hell: true, store: 'drop', name: { ko: '마네트의 실', th: 'ด้ายของมาเนตต์', en: "Manette's thread" } },
   // 43차 5층 인형술사 마리의 마리오네트: 줄을 당기면 곁에서 3분 동안 함께 싸운다 (한 번에 하나 · 지옥에서만)
-  { key: 'marionette1', cat: 'goods', price: 600, hell: true, store: 'puppet', use: 'marionette', icon: 'doll', name: { ko: '나무 병정 마리오네트', th: 'หุ่นเชิดทหารไม้', en: 'Wooden soldier marionette' } },
-  { key: 'marionette2', cat: 'goods', price: 1800, hell: true, store: 'puppet', use: 'marionette', icon: 'doll', name: { ko: '가면 무희 마리오네트', th: 'หุ่นเชิดนางรำสวมหน้ากาก', en: 'Masked dancer marionette' } },
-  { key: 'marionette3', cat: 'goods', price: 4800, hell: true, store: 'puppet', use: 'marionette', icon: 'doll', name: { ko: '검은 실 기사 마리오네트', th: 'หุ่นเชิดอัศวินด้ายดำ', en: 'Black-thread knight marionette' } },
+  { key: 'marionette1', cat: 'goods', price: 600, hell: true, store: 'puppet', use: 'marionette', name: { ko: '나무 병정 마리오네트', th: 'หุ่นเชิดทหารไม้', en: 'Wooden soldier marionette' } },
+  { key: 'marionette2', cat: 'goods', price: 1800, hell: true, store: 'puppet', use: 'marionette', name: { ko: '가면 무희 마리오네트', th: 'หุ่นเชิดนางรำสวมหน้ากาก', en: 'Masked dancer marionette' } },
+  { key: 'marionette3', cat: 'goods', price: 4800, hell: true, store: 'puppet', use: 'marionette', name: { ko: '검은 실 기사 마리오네트', th: 'หุ่นเชิดอัศวินด้ายดำ', en: 'Black-thread knight marionette' } },
   { key: 'gulonstone', cat: 'goods', price: 1000, hell: true, store: 'drop', name: { ko: '굴론의 위석', th: 'นิ่วในกระเพาะกูลอน', en: "Gulon's gastrolith" } },
   { key: 'redseal', cat: 'goods', price: 1100, hell: true, store: 'drop', name: { ko: '붉은 봉랍', th: 'ครั่งแดง', en: 'Red sealing wax' } },
   { key: 'heartstone', cat: 'goods', price: 1300, hell: true, store: 'drop', name: { ko: '페론의 심장석', th: 'หินหัวใจเฟอร์รอน', en: "Ferron's heartstone" } },
@@ -445,12 +460,12 @@ export const ITEMS: ItemDef[] = [
   ] as [string, number, number, string, string, string][]).map(([key, price, heal, ko, th, en]): ItemDef => ({ key, cat: 'goods', price, heal, store: 'food', now: true, name: { ko, th, en } })),
   // 32차: 서울(강남) 가게 — 분식집 · 밥집 · 중국집 · 고깃집 · 치킨집 · 편의점 (값은 원화를 바트로: ₩40 = ฿1)
   ...([
-    ['gimbap', 88, '김밥', 'คิมบับ', 'Gimbap', 'sushi'], ['ramyeon', 113, '라면', 'รามยอน', 'Ramyeon', 'ramen'], ['jjajang', 175, '짜장면', 'จาจังมยอน', 'Jjajangmyeon', 'pasta'],
-    ['gukbap', 250, '돼지국밥', 'ข้าวต้มซุปหมู', 'Pork rice soup', 'kimchistew'], ['samgyeop', 400, '삼겹살', 'ซัมกยอบซัล', 'Samgyeopsal', 'steak'], ['naengmyeon', 275, '냉면', 'บะหมี่เย็น', 'Cold noodles', 'pho'],
-    ['jjamppong', 200, '짬뽕', 'จัมปง', 'Jjamppong', 'tomyum'], ['sundae', 125, '순대', 'ซุนแด', 'Sundae', 'friedchicken'],
+    ['gimbap', 88, '김밥', 'คิมบับ', 'Gimbap', 'gimbap'], ['ramyeon', 113, '라면', 'รามยอน', 'Ramyeon', 'ramyeon'], ['jjajang', 175, '짜장면', 'จาจังมยอน', 'Jjajangmyeon', 'jjajang'], // 88차: 저마다 제 그림
+    ['gukbap', 250, '돼지국밥', 'ข้าวต้มซุปหมู', 'Pork rice soup', 'gukbap'], ['samgyeop', 400, '삼겹살', 'ซัมกยอบซัล', 'Samgyeopsal', 'samgyeop'], ['naengmyeon', 275, '냉면', 'บะหมี่เย็น', 'Cold noodles', 'naengmyeon'],
+    ['jjamppong', 200, '짬뽕', 'จัมปง', 'Jjamppong', 'jjamppong'], ['sundae', 125, '순대', 'ซุนแด', 'Sundae', 'sundae'],
   ] as [string, number, string, string, string, string][]).map(([key, price, ko, th, en, icon]): ItemDef => ({ key, cat: 'goods', price, heal: 1, store: 'food', now: true, icon, name: { ko, th, en } })),
-  { key: 'samgak', cat: 'goods', price: 38, heal: 1, store: 'mart', icon: 'sushi', name: { ko: '삼각김밥', th: 'ข้าวปั้นสามเหลี่ยม', en: 'Triangle gimbap' } },
-  { key: 'bananamilk', cat: 'goods', price: 43, heal: 1, store: 'mart', icon: 'thaitea', name: { ko: '바나나우유', th: 'นมกล้วย', en: 'Banana milk' } },
+  { key: 'samgak', cat: 'goods', price: 38, heal: 1, store: 'mart', name: { ko: '삼각김밥', th: 'ข้าวปั้นสามเหลี่ยม', en: 'Triangle gimbap' } },
+  { key: 'bananamilk', cat: 'goods', price: 43, heal: 1, store: 'mart', name: { ko: '바나나우유', th: 'นมกล้วย', en: 'Banana milk' } },
   ...([
     ['croissant', 90, 60, '크루아상', 'ครัวซองต์', 'Croissant'], ['donut', 45, 45, '도넛', 'โดนัท', 'Donut'],
     ['icecream', 80, 50, '아이스크림', 'ไอศกรีม', 'Ice cream'], ['bubbletea', 60, 40, '버블티', 'ชานมไข่มุก', 'Bubble tea'],
@@ -656,12 +671,163 @@ export function itemByKey(k: string): ItemDef {
   derived.set(k, d);
   return d;
 }
+// ───────────────────────── 88차: 같은 바탕 그림을 쓰는 물건 구별 ─────────────────────────
+// 같은 틀(조끼 · 바지 · 빵 · 물병 · 단검 …)을 쓰는 물건마다 재질 색(밝기는 그대로 두고 빛깔만 바꾼다)과 작은 표식 하나를 더한다.
+// rc: 바꿀 빛깔 · s: 세기(0~1) · hue: 이 빛깔 범위의 화소만 바꾼다 [가운데 각도, 폭] · mark: 표식 · mc: 표식 색
+type Mark = 'studs' | 'speckle' | 'drip' | 'crack' | 'seal' | 'gem' | 'star' | 'frost' | 'tuft' | 'stitch' | 'band' | 'chip' | 'glow' | 'steam';
+interface Variant { rc?: string; s?: number; hue?: [number, number]; mark?: Mark; mc?: string }
+const VARIANT: Record<string, Variant> = {
+  // 현실 장비 — 급이 오를수록 다른 재질
+  goldbat: { rc: '#d9a836', s: 0.9, mark: 'star', mc: '#fff2b0' },
+  gladius: { rc: '#c8a068', s: 0.5, mark: 'gem', mc: '#c83a2a' },
+  nihonto: { rc: '#b89a70', s: 0.55, mark: 'speckle', mc: '#5a4a30' },
+  meisterblade: { rc: '#a8c4e8', s: 0.35, mark: 'glow', mc: '#9ad0ff' },
+  zweihander: { rc: '#c8ccd6', s: 0.45, mark: 'gem', mc: '#2a6ac8' },
+  tachelmet: { rc: '#5a6a44', s: 0.85, mark: 'band', mc: '#26281e' },
+  ballhelmet: { rc: '#34383e', s: 0.9, mark: 'studs', mc: '#c8ccd2' },
+  riotshield: { rc: '#a8c8e0', s: 0.75, mark: 'band', mc: '#eef4fa' },
+  vest3a: { rc: '#26365a', s: 0.85, mark: 'stitch', mc: '#8aa4c8' },
+  vest4: { rc: '#4a5a36', s: 0.85, mark: 'band', mc: '#d4ccbc' },
+  kevlar: { rc: '#7a6a48', s: 0.85, mark: 'speckle', mc: '#3a3022' },
+  tacgloves: { rc: '#363a36', s: 0.85, mark: 'studs', mc: '#9a9e9a' },
+  tacpants: { rc: '#4a5a36', s: 0.85, mark: 'stitch', mc: '#262c1e' },
+  tacboots: { rc: '#7a6444', s: 0.8, mark: 'band', mc: '#2a241a' },
+  // 지옥 장비
+  molarmace: { rc: '#e4dcc4', s: 0.7, mark: 'studs', mc: '#fbf6ea' },
+  crownlessshield: { rc: '#3a3a46', s: 0.95, mark: 'crack', mc: '#c8c0b0' },
+  ashshell: { rc: '#b0aca4', s: 0.95, mark: 'speckle', mc: '#24201c' },
+  sealvest: { rc: '#6a4a2a', s: 0.6, mark: 'seal', mc: '#a8201a' },
+  bloodvest: { rc: '#7a1a1a', s: 0.85, mark: 'drip', mc: '#d02a2c' },
+  gulongloves: { rc: '#8aa84a', s: 0.9, mark: 'speckle', mc: '#e4f4aa' },
+  forgegloves: { rc: '#46464c', s: 0.75, mark: 'crack', mc: '#ff8a2a' },
+  ashpants: { rc: '#b0aca4', s: 0.95, mark: 'speckle', mc: '#24201c' },
+  bogpants: { rc: '#4e6a2a', s: 0.95, mark: 'drip', mc: '#1e2a10' },
+  waxpants: { rc: '#7a2a22', s: 0.65, mark: 'seal', mc: '#d0342c' },
+  slagpants: { rc: '#3a3634', s: 0.85, mark: 'crack', mc: '#ff7a1a' },
+  sunkgreaves: { rc: '#2e5a62', s: 0.95, mark: 'drip', mc: '#9ad0d0' },
+  bogboots: { rc: '#4e6a2a', s: 0.95, mark: 'drip', mc: '#1e2a10' },
+  mossboots: { rc: '#5a7a3a', s: 0.65, mark: 'tuft', mc: '#8ac04a' },
+  porcelainmask: { rc: '#efe8dc', s: 0.9, mark: 'crack', mc: '#7a7064' },
+  sealmask: { rc: '#8a1a14', s: 0.85, mark: 'seal', mc: '#d8b040' },
+  ashhidecoat: { rc: '#7a746c', s: 0.85, mark: 'speckle', mc: '#36322e' },
+  threadmail: { rc: '#e8e0d2', s: 0.8, mark: 'stitch', mc: '#5a5048' },
+  heartblade: { rc: '#6a2a1a', s: 0.5, mark: 'glow', mc: '#ff7a2a' },
+  abyssblade: { rc: '#2a1a3e', s: 0.7, mark: 'glow', mc: '#8a5aff' },
+  usurperblade: { rc: '#c8a040', s: 0.6, mark: 'gem', mc: '#c8202a' },
+  ironblade: { rc: '#5a5e66', s: 0.7, mark: 'studs', mc: '#a8aeb6' },
+  mirrorrapier: { rc: '#e8eef8', s: 0.6, mark: 'star', mc: '#ffffff' },
+  hunterspear: { rc: '#6a5436', s: 0.5, mark: 'band', mc: '#d8ccb0' },
+  quillspear: { rc: '#22222e', s: 0.6, mark: 'star', mc: '#f4ecd8' },
+  mitepincer: { rc: '#8a7a6a', s: 0.6, mark: 'chip' },
+  wormfang: { rc: '#dcd4b4', s: 0.6, mark: 'drip', mc: '#6a7a3a' },
+  imphorn: { rc: '#6a2a1a', s: 0.7, mark: 'glow', mc: '#ff6a2a' },
+  wraithclaw: { rc: '#c8d0e4', s: 0.55, mark: 'glow', mc: '#a8c8ff' },
+  pactsting: { rc: '#4a2a4a', s: 0.65, mark: 'drip', mc: '#a83aa8' },
+  chainhook: { rc: '#d8d0bc', s: 0.75, mark: 'glow', mc: '#c8d8ff' },
+  scalecleaver: { rc: '#a89060', s: 0.55, mark: 'band', mc: '#ecdca4' },
+  // 지옥의 물 — 병은 두고 물빛만
+  lethe: { rc: '#eef2f6', s: 1, hue: [205, 40], mark: 'star', mc: '#ffffff' },
+  bogroot: { rc: '#5a6a2a', s: 1, hue: [205, 40], mark: 'speckle', mc: '#2a3a12' },
+  hmurky: { rc: '#7a6a4a', s: 1, hue: [205, 40], mark: 'speckle', mc: '#4a3a22' },
+  hboiled: { rc: '#c8704a', s: 0.9, hue: [205, 40], mark: 'steam', mc: '#f4f0e8' },
+  // 지옥의 빵 열 가지
+  ashcake: { rc: '#9a9690', s: 0.95, mark: 'speckle', mc: '#1c1a18' },
+  tearbread: { rc: '#a8c8f0', s: 0.95, mark: 'drip', mc: '#2a6ad0' },
+  rootstew: { rc: '#6a3a1a', s: 0.95, mark: 'tuft', mc: '#c8a060' },
+  frozenbread: { rc: '#c8e8ff', s: 1, mark: 'frost', mc: '#ffffff' },
+  stalecake: { rc: '#f0b8c8', s: 0.85, mark: 'speckle', mc: '#5aa03a' },
+  inkbread: { rc: '#1a1a2a', s: 0.95, mark: 'drip', mc: '#4a4ad0' },
+  royalcrumb: { rc: '#f0c040', s: 0.95, mark: 'gem', mc: '#d0203a' },
+  starcrust: { rc: '#1e2a6a', s: 0.95, mark: 'star', mc: '#fff0a0' },
+  cinderbread: { rc: '#3a3430', s: 0.95, mark: 'crack', mc: '#ff7a2a' },
+  slagbread: { rc: '#7a7a86', s: 0.95, mark: 'studs', mc: '#ffa050' },
+  // 지옥 약 · 단것
+  hsalve: { rc: '#e8c838', s: 0.95, mark: 'band', mc: '#7a5a10' },
+  hstitch: { rc: '#d8ccc4', s: 0.8, mark: 'stitch', mc: '#2a1414' },
+  maskcandy: { rc: '#e8c8d8', s: 0.75, mark: 'star', mc: '#ffffff' },
+  bloodfruit: { rc: '#8a1a2a', s: 0.9, mark: 'drip', mc: '#d0283a' },
+  lanternwine: { rc: '#c84a2a', s: 0.8, mark: 'glow', mc: '#ffb060' },
+};
+/** 표식이 늘 같은 자리에 같은 모양으로 (물건 열쇠로 정해지는 난수) */
+function seeded(key: string) { let h = 2166136261; for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
+function hexRgb(h: string): [number, number, number] { const n = parseInt(h.slice(1, 7), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function rgbHsl(r: number, g: number, b: number): [number, number, number] {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+  if (mx === mn) return [0, 0, l];
+  const d = mx - mn, s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+  const h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+function hslRgb(h: number, s: number, l: number): [number, number, number] {
+  const f = (n: number) => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+  return [f(0), f(8), f(4)];
+}
+function applyVariant(c: HTMLCanvasElement, v: Variant, key: string, hd: boolean, phase: 'color' | 'mark') {
+  const g = c.getContext('2d')!;
+  const W = c.width, K = W / 32;
+  if (phase === 'color' && v.rc) {
+    const im = g.getImageData(0, 0, W, W), d = im.data;
+    const [th, ts, tl] = rgbHsl(...hexRgb(v.rc));
+    const st = v.s ?? 0.8;
+    for (let p = 0; p < d.length; p += 4) {
+      if (d[p + 3] < 8) continue;
+      const r = d[p], gg = d[p + 1], b = d[p + 2];
+      if (r + gg + b < 60 && r === gg && gg === b) continue; // 외곽선(거의 검정)은 그대로
+      const [h, sat, l] = rgbHsl(r, gg, b);
+      if (v.hue) { const dh = Math.abs(((h - v.hue[0] + 540) % 360) - 180); if (sat < 0.15 || dh > v.hue[1]) continue; }
+      // 밝기는 원래 그림을 따르되 바꿀 빛깔의 밝기 쪽으로 조금 당긴다 (그늘 · 빛이 살아 있게)
+      const nl = Math.max(0, Math.min(1, l * 0.7 + tl * 0.3 + (l - 0.5) * 0.25));
+      const [nr, ng, nb] = hslRgb(th, ts, nl);
+      d[p] = Math.round(r + (nr - r) * st); d[p + 1] = Math.round(gg + (ng - gg) * st); d[p + 2] = Math.round(b + (nb - b) * st);
+    }
+    g.putImageData(im, 0, 0);
+  }
+  if (phase === 'color' || !v.mark) return;
+  const rnd = seeded(key);
+  const mc = v.mc ?? '#ffffff';
+  g.save();
+  g.scale(K, K);
+  const atop = () => { g.globalCompositeOperation = 'source-atop'; };
+  const over = () => { g.globalCompositeOperation = 'source-over'; };
+  g.fillStyle = mc; g.strokeStyle = mc;
+  switch (v.mark) {
+    case 'studs': atop(); for (let k = 0; k < 5; k++) { const x = 9 + k * 3.6, y = 23 - k * 3.6; g.fillRect(x, y, 1.6, 1.6); } break;
+    case 'speckle': atop(); for (let k = 0; k < 16; k++) g.fillRect(Math.floor(4 + rnd() * 24), Math.floor(5 + rnd() * 23), 1, 1); break;
+    case 'drip': atop(); for (let k = 0; k < 3; k++) { const x = 9 + k * 6 + Math.floor(rnd() * 3), h = 6 + Math.floor(rnd() * 9); g.fillRect(x, 4, 1.4, h); g.fillRect(x - 0.3, 4 + h, 2, 1.6); } break;
+    case 'crack': {
+      atop(); g.lineWidth = 1.1; g.shadowColor = mc; g.shadowBlur = 2 * K;
+      g.beginPath(); g.moveTo(8, 9); g.lineTo(13, 14); g.lineTo(11, 18); g.lineTo(17, 22); g.lineTo(15, 27); g.moveTo(20, 8); g.lineTo(22, 13); g.lineTo(26, 15); g.stroke();
+      break;
+    }
+    case 'seal': { over(); g.beginPath(); g.arc(24, 24, 4, 0, Math.PI * 2); g.fill(); g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.arc(24.6, 24.6, 2.4, 0, Math.PI * 2); g.fill(); g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillRect(22, 22, 1.4, 1.2); break; }
+    case 'gem': { atop(); g.beginPath(); g.moveTo(16, 12); g.lineTo(19, 16); g.lineTo(16, 20); g.lineTo(13, 16); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(15, 13.5, 1.2, 1.4); break; }
+    case 'star': { over(); g.shadowColor = mc; g.shadowBlur = 2 * K; g.beginPath(); g.moveTo(26, 22); g.lineTo(26.8, 25.2); g.lineTo(30, 26); g.lineTo(26.8, 26.8); g.lineTo(26, 30); g.lineTo(25.2, 26.8); g.lineTo(22, 26); g.lineTo(25.2, 25.2); g.closePath(); g.fill(); break; }
+    case 'frost': atop(); for (let k = 0; k < 12; k++) g.fillRect(Math.floor(5 + rnd() * 22), Math.floor(4 + rnd() * 9), 1, 1); g.globalAlpha = 0.35; g.fillRect(0, 0, 32, 9); break;
+    case 'tuft': atop(); for (const x of [7, 12, 18, 24]) { g.fillRect(x, 22, 1, 6); g.fillRect(x + 1, 24, 1, 4); g.fillRect(x - 1, 25, 1, 3); } break;
+    case 'stitch': atop(); for (let y = 6; y < 28; y += 3) g.fillRect(15.5, y, 1, 1.6); for (let y = 8; y < 26; y += 3) g.fillRect(9, y, 1, 1.4); break;
+    case 'band': atop(); g.fillRect(0, 15, 32, 2.6); g.globalAlpha = 0.5; g.fillStyle = '#000'; g.fillRect(0, 17.6, 32, 0.8); break;
+    case 'chip': g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(24, 2); g.lineTo(31, 2); g.lineTo(31, 10); g.lineTo(27, 7); g.closePath(); g.fill(); g.beginPath(); g.moveTo(2, 22); g.lineTo(5, 25); g.lineTo(2, 28); g.closePath(); g.fill(); break;
+    case 'glow': {
+      const cp = document.createElement('canvas'); cp.width = cp.height = W; cp.getContext('2d')!.drawImage(c, 0, 0);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalCompositeOperation = 'destination-over'; g.shadowColor = mc; g.shadowBlur = (hd ? 5 : 2.5) * K;
+      g.drawImage(cp, 0, 0); g.drawImage(cp, 0, 0);
+      break;
+    }
+    case 'steam': over(); g.globalAlpha = 0.9; for (const x of [6, 26]) for (let y = 1; y < 9; y++) g.fillRect(x + (y % 3 === 0 ? 1 : y % 3 === 1 ? 0 : -1), y, 1, 1); break;
+  }
+  g.restore();
+}
+
 export function iconFor(it: ItemDef): HTMLCanvasElement {
   const key = it.icon ?? it.sprite ?? it.key;
   // 45차 후속: 무기는 고급 그림(96×96, 부드럽게 줄여 보인다). 화살 · 탄약 묶음은 예전 점 그림
   const hd = it.cat === 'weapon' && it.note !== 'arrows' && it.note !== 'ammo' && it.note !== 'rifleammo' ? weaponArt(key, it) ?? (it.sprite ? weaponArt(it.sprite, it) : null) : null;
   const c = hd ?? itemIcon(key, it.tint);
   const K = c.width / 32; // 아래 장식은 32칸 좌표로 그린다
+  const vk = it.base ?? it.key, vr = VARIANT[vk];
+  if (vr) applyVariant(c, vr, vk, !!hd, 'color'); // 빛깔은 지옥 물들임 전에, 표식은 맨 나중에 (또렷하게)
   if (it.heaven) { // 45차 천국의 물건: 위쪽에 작은 빛 고리와 반짝임 (현실·지옥 물건과 한눈에 갈리게)
     const g0 = c.getContext('2d')!;
     g0.save(); g0.scale(K, K);
@@ -693,14 +859,16 @@ export function iconFor(it: ItemDef): HTMLCanvasElement {
     g0.restore();
   }
   // 45차 후속: 그림 왼쪽 위의 '+N'은 뺐다 — 이름에 이미 '+N'이 붙어 있다 (같은 것을 두 번 보이지 않게)
-  if (!it.hell || hd) return c; // 고급 무기 그림은 지옥 물건도 제 색(검은 쇠 · 달아오른 날)으로 그린다
-  const g = c.getContext('2d')!;
-  g.globalCompositeOperation = 'source-atop';
-  g.fillStyle = 'rgba(70,8,4,0.42)';
-  g.fillRect(0, 0, 32, 32);
-  g.fillStyle = 'rgba(255,90,30,0.18)';
-  g.fillRect(0, 22, 32, 10);
-  g.globalCompositeOperation = 'source-over';
+  if (it.hell && !hd) { // 고급 무기 그림은 지옥 물건도 제 색(검은 쇠 · 달아오른 날)으로 그린다
+    const g = c.getContext('2d')!;
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = 'rgba(70,8,4,0.32)'; // 88차: 0.42 → 0.32 (같은 틀 물건들의 재질 색이 묻히지 않게)
+    g.fillRect(0, 0, 32, 32);
+    g.fillStyle = 'rgba(255,90,30,0.16)';
+    g.fillRect(0, 22, 32, 10);
+    g.globalCompositeOperation = 'source-over';
+  }
+  if (vr) applyVariant(c, vr, vk, !!hd, 'mark');
   return c;
 }
 
@@ -742,16 +910,106 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
   };
 
   switch (key) {
+    // ── 88차: 같은 그림을 빌려 쓰던 물건들에 제 그림 (모든 물건이 한눈에 다르게) ──
+    case 'jjajang': // 짜장면: 흰 그릇 · 노란 면 · 검은 춘장 · 오이채
+      E(16, 20, 13, 7, '#efe9dc'); E(16, 19, 10, 5, '#f2d88a');
+      for (let k = 0; k < 5; k++) R(9 + k * 3, 16, 1, 5, '#fbf0c0');
+      E(17, 18, 7, 3.5, '#2e1e12'); E(17, 17.5, 5, 2.2, '#4a3020'); R(14, 17, 1, 1, '#7a5432'); R(19, 18, 1, 1, '#7a5432');
+      R(12, 15, 4, 1, '#7ac05a'); R(18, 14, 4, 1, '#5aa04a'); R(16, 15, 2, 1, '#8ad06a');
+      break;
+    case 'jjamppong': // 짬뽕: 검은 그릇 · 새빨간 국물 · 홍합 · 오징어 고리
+      E(16, 20, 13, 7, '#2a2422'); E(16, 19, 10, 5, '#b82418'); E(16, 18.5, 8, 3.5, '#d83a22');
+      for (const [x, y] of [[11, 18], [21, 19]] as const) { E(x, y, 2.6, 1.6, '#1a1a22'); E(x, y, 1.3, 0.8, '#e8a05a'); }
+      R(15, 16, 3, 1, '#f4f0e6'); R(15, 18, 3, 1, '#f4f0e6'); R(15, 16, 1, 3, '#f4f0e6'); R(17, 16, 1, 3, '#f4f0e6');
+      R(13, 21, 1, 1, '#6a0c0c'); R(19, 16, 1, 1, '#6a0c0c'); R(18, 21, 2, 1, '#5aa04a');
+      break;
+    case 'ramyeon': // 라면: 손잡이 달린 노란 양은 냄비 · 빨간 국물 · 꼬불 면 · 달걀
+      R(2, 15, 4, 2, '#a8781e'); R(26, 15, 4, 2, '#a8781e');
+      P([[5, 13], [27, 13], [25, 27], [7, 27]], '#d9a83a'); R(8, 16, 1, 9, '#f0cc6a'); R(23, 15, 2, 11, '#b8862e');
+      R(10, 21, 2, 1, '#b8862e'); R(18, 24, 3, 1, '#b8862e');
+      E(16, 14, 10, 2.6, '#c83a1e'); for (let k = 0; k < 5; k++) R(9 + k * 3, 13 + (k % 2), 2, 1, '#f6e6a0');
+      E(19, 13.6, 2.2, 1.2, '#fbfaf4'); E(19, 13.6, 1, 0.6, '#f2b22a'); R(5, 12, 22, 1, '#f0cc6a');
+      break;
+    case 'gukbap': // 돼지국밥: 검은 뚝배기 · 뽀얀 국물 · 돼지고기 · 파 · 김
+      E(16, 22, 12, 6, '#2a201c'); R(4, 14, 24, 8, '#2a201c'); R(4, 14, 24, 1, '#4a3a32');
+      E(16, 14, 12, 4, '#3a2c26'); E(16, 14, 10, 3, '#efe6d4');
+      R(10, 13, 4, 2, '#d8b0a0'); R(17, 14, 4, 2, '#d8b0a0'); R(14, 12, 2, 1, '#5aa04a'); R(21, 13, 2, 1, '#5aa04a'); R(12, 15, 1, 1, '#5aa04a');
+      R(12, 6, 1, 4, '#e8e4dc'); R(19, 5, 1, 4, '#e8e4dc'); R(13, 5, 1, 1, '#e8e4dc'); R(20, 4, 1, 1, '#e8e4dc');
+      break;
+    case 'naengmyeon': // 냉면: 스테인리스 그릇 · 맑은 육수 · 메밀면 · 삶은 달걀 반 · 얼음
+      E(16, 20, 13, 7, '#8a929a'); E(16, 19, 11, 5.5, '#dde3e8'); E(16, 19, 9, 4.5, '#c4d6d0');
+      for (let k = 0; k < 6; k++) R(9 + k * 2, 17 + (k % 2), 1, 4, '#6a4a3a');
+      E(16, 16, 3, 2, '#fbfaf4'); E(16, 16, 1.4, 1, '#f2c22a');
+      R(11, 15, 3, 1, '#6ab04a'); R(20, 16, 3, 1, '#f4ecc8'); R(21, 19, 2, 2, '#f4fafd'); R(10, 20, 2, 2, '#f4fafd');
+      break;
+    case 'samgyeop': // 삼겹살: 둥근 불판 · 비계 층이 진 세 줄 · 상추 · 마늘
+      E(16, 20, 14, 8, '#26262a'); E(16, 19, 12, 6, '#3a3a40');
+      for (let y = 15; y < 24; y += 2) R(6, y, 20, 1, '#4a4a52');
+      for (let k = 0; k < 3; k++) { const x = 8 + k * 5; P([[x, 14], [x + 4, 14], [x + 3, 24], [x - 1, 24]], '#e8a08a'); R(x + 1, 14, 1, 10, '#fbeee4'); R(x, 18, 4, 1, '#8a4a2a'); R(x, 21, 3, 1, '#8a4a2a'); }
+      E(25, 16, 4, 3, '#5aa04a'); E(25, 16, 2, 1.5, '#8ad06a'); E(24, 22, 1.6, 1.1, '#f4f0e0');
+      break;
+    case 'sundae': // 순대: 흰 접시 · 검붉은 순대 토막 · 간 · 소금
+      E(16, 20, 14, 8, '#efe9dc'); E(16, 19, 11, 6, '#f8f4ea');
+      for (const [x, y] of [[10, 18], [15, 16], [20, 18], [15, 21]] as const) { E(x, y, 3.2, 2.6, '#3a2026'); E(x, y, 2.2, 1.7, '#5a3a42'); R(x - 1, y, 1, 1, '#c8b8a8'); R(x + 1, y - 1, 1, 1, '#8a6a6a'); }
+      R(22, 21, 4, 2, '#6a2a22'); E(8, 22, 2, 1.5, '#d8d0c4'); R(8, 21, 1, 1, '#fbfaf8');
+      break;
+    case 'gimbap': // 김밥: 접시 위 동그란 토막 넷 (김 · 밥 · 단무지 · 당근 · 시금치 · 햄)
+      E(16, 21, 14, 7, '#efe9dc');
+      for (let k = 0; k < 4; k++) { const x = 8 + k * 5.4, y = 18 - (k % 2); E(x, y, 2.9, 2.9, '#1c2a1c'); E(x, y, 2.1, 2.1, '#f6f2ea'); R(Math.round(x) - 1, y - 1, 1, 1, '#f2c22a'); R(Math.round(x), y - 1, 1, 1, '#e8743a'); R(Math.round(x) - 1, y, 1, 1, '#5aa04a'); R(Math.round(x), y, 1, 1, '#c8403a'); }
+      break;
+    case 'samgak': // 삼각김밥: 흰 세모 · 아래 김 · 가운데 빨간 뜯는 띠
+      P([[16, 4], [29, 27], [3, 27]], '#f6f2ea'); R(9, 20, 14, 7, '#1c2a1c'); R(6, 25, 20, 2, '#1c2a1c');
+      R(15, 7, 2, 20, '#d8352a'); R(15, 7, 2, 1, '#f08a6a'); R(10, 12, 1, 6, '#ffffff');
+      break;
+    case 'bananamilk': // 바나나우유: 박공 지붕 모양 노란 우유갑 · 바나나 그림
+      P([[9, 9], [16, 3], [23, 9]], '#e0c462'); R(15, 2, 2, 2, '#c8ac50');
+      R(9, 9, 14, 20, '#f6e08a'); R(9, 9, 3, 20, '#fbeeb0'); R(20, 9, 3, 20, '#d8c060');
+      R(10, 12, 12, 3, '#5a8ac8'); R(10, 12, 12, 1, '#8ab0e0');
+      P([[11, 21], [14, 24], [19, 24], [22, 19], [19, 22], [14, 22]], '#f2c22a'); R(21, 18, 1, 2, '#6a4a1a'); R(13, 22, 4, 1, '#fbe07a');
+      break;
+    case 'lottobundle': // 꽝 복권 다발: 부채처럼 겹친 복권 석 장 · 가운데 고무줄 · 빨간 ×
+      P([[4, 12], [24, 8], [26, 16], [6, 20]], '#e8dcc0'); P([[6, 15], [27, 12], [28, 20], [7, 23]], '#f0d8e2'); P([[5, 18], [27, 17], [27, 26], [5, 27]], '#f6f2e6');
+      for (let i = 0; i < 5; i++) { R(8 + i * 3, 20, 1, 1, '#8a7a6a'); R(8 + i * 3, 23, 1, 1, '#8a7a6a'); }
+      Ln(19, 19, 23, 24, 1, '#c8302a'); Ln(19, 24, 23, 19, 1, '#c8302a');
+      P([[12, 9], [15, 8], [15, 27], [12, 27]], '#b8742a'); R(12, 13, 3, 1, '#d8944a');
+      break;
+    case 'twinshard': // 쌍생자의 파편: 거울처럼 마주 선 두 수정 조각 · 금실 하나로 이어짐
+      P([[7, 27], [10, 5], [14, 25]], '#c4bcec'); P([[10, 5], [14, 25], [12, 27]], '#8a80c8'); R(9, 10, 1, 11, '#f4f2ff');
+      P([[25, 27], [22, 5], [18, 25]], '#c4bcec'); P([[22, 5], [18, 25], [20, 27]], '#8a80c8'); R(22, 10, 1, 11, '#f4f2ff');
+      R(13, 15, 6, 1, '#e8c860'); R(15, 14, 2, 3, '#fff4c8');
+      break;
+    case 'blackantler': // 검은 뿔: 갈래진 검은 사슴뿔 · 밑동 고리
+      Ln(8, 28, 14, 14, 3, '#1c1a1e'); Ln(14, 14, 12, 3, 2, '#1c1a1e'); Ln(14, 15, 23, 7, 2, '#1c1a1e'); Ln(18, 11, 27, 12, 2, '#1c1a1e'); Ln(12, 9, 6, 5, 2, '#1c1a1e');
+      Ln(9, 26, 13, 16, 1, '#4e4a54'); Ln(15, 14, 21, 9, 1, '#4e4a54'); E(8, 27, 3.4, 2.2, '#3a3236'); R(6, 26, 2, 1, '#5a5058');
+      break;
+    case 'stilledhand': // 정지된 초침: 금빛 초침 · 검은 균형추 · 빨간 끝 · 서리 낀 자국
+      Ln(5, 27, 25, 6, 2, '#c8b07a'); Ln(6, 26, 25, 6, 1, '#f4e6c0'); E(10, 22, 3.2, 3.2, '#2e2626'); E(10, 22, 1.5, 1.5, '#d8b860');
+      P([[23, 6], [28, 3], [26, 9]], '#c8302a'); R(4, 27, 3, 2, '#c8b07a');
+      for (const [x, y] of [[17, 13], [20, 11], [15, 17]] as const) R(x, y, 1, 1, '#e4f2ff');
+      break;
+    case 'rotcore': // 부식의 핵: 썩어 들어가는 누런 구슬 · 검푸른 반점 · 떠도는 포자
+      E(16, 17, 9, 9, '#4e4220'); E(15, 16, 7.5, 7.5, '#7a6a2a'); E(13, 13, 3, 2.4, '#a8984a');
+      E(19, 20, 2.2, 1.6, '#2e3a16'); E(11, 19, 1.6, 1.6, '#2e3a16'); E(18, 12, 1.2, 1, '#2e3a16'); R(17, 25, 1, 4, '#5a6a22');
+      for (const [x, y] of [[5, 8], [26, 9], [27, 22], [4, 22], [23, 4]] as const) R(x, y, 1, 1, '#b8d070');
+      break;
+    case 'abysscore': // 심연의 핵: 빛을 삼키는 검은 구슬 · 보랏빛 테 · 가운데 작은 별
+      E(16, 16, 10.5, 10.5, '#4a2a8a'); E(16, 16, 9, 9, '#0e0a18'); E(16, 16, 5.5, 5.5, '#1e1430'); E(16, 16, 2.2, 2.2, '#9a6aff'); R(16, 13, 1, 7, '#c8a8ff'); R(13, 16, 7, 1, '#c8a8ff');
+      E(12, 11, 2.2, 1.2, '#3e3260');
+      for (const [x, y] of [[3, 6], [28, 26], [27, 4], [4, 27]] as const) R(x, y, 1, 1, '#9a6aff');
+      break;
     case 'cola':
       R(10, 5, 12, 2, '#b9b9b4'); R(9, 7, 14, 21, '#8e1f1c'); R(9, 7, 3, 21, '#b8322c'); R(20, 7, 3, 21, '#5e1412');
       R(9, 13, 14, 6, '#2a1210'); R(12, 15, 8, 2, '#d8d2c4'); R(10, 27, 12, 2, '#9a9a94'); R(13, 4, 6, 1, '#d6d6d0');
       break;
-    case 'chips':
-      P([[8, 6], [24, 6], [25, 27], [7, 27]], '#d99a2b');
+    case 'chips': case 'bulgogichips': { // 88차: 불고기맛은 검붉은 봉지에 양념 고기 · 깨
+      const bb = key === 'bulgogichips';
+      P([[8, 6], [24, 6], [25, 27], [7, 27]], bb ? '#7a241a' : '#d99a2b');
       for (let x = 8; x < 25; x += 2) { R(x, 4, 1, 3, '#c9c4b4'); R(x, 27, 1, 3, '#c9c4b4'); }
-      R(8, 5, 17, 2, '#e8e2d0'); R(7, 26, 18, 2, '#e8e2d0'); R(9, 8, 3, 18, '#f2c25a');
-      E(16, 18, 5, 4, '#f6dd8a'); E(16, 18, 3, 2, '#e9c463'); R(10, 10, 12, 3, '#8a2e1e');
+      R(8, 5, 17, 2, '#e8e2d0'); R(7, 26, 18, 2, '#e8e2d0'); R(9, 8, 3, 18, bb ? '#9a3424' : '#f2c25a');
+      if (bb) { E(16, 19, 6, 3.5, '#5a2e1a'); R(12, 18, 8, 1, '#8a4a2a'); R(13, 20, 6, 1, '#3e1e10'); R(14, 17, 1, 1, '#f4ecd0'); R(19, 20, 1, 1, '#f4ecd0'); R(12, 20, 1, 1, '#f4ecd0'); R(18, 15, 3, 1, '#5aa04a'); R(10, 10, 12, 3, '#f2c22a'); }
+      else { E(16, 18, 5, 4, '#f6dd8a'); E(16, 18, 3, 2, '#e9c463'); R(10, 10, 12, 3, '#8a2e1e'); }
       break;
+    }
     case 'choco':
       P([[5, 20], [20, 5], [27, 12], [12, 27]], '#4a2a18');
       for (let k = 0; k < 3; k++) for (let m = 0; m < 2; m++) Ln(9 + k * 5 + m * 3, 21 - k * 5 + m * 3, 11 + k * 5 + m * 3, 19 - k * 5 + m * 3, 1, '#6e4128');
@@ -765,13 +1023,24 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       P([[5, 9], [14, 5], [26, 7], [28, 18], [22, 27], [9, 26], [4, 18]], '#5a5450'); P([[8, 11], [15, 8], [24, 10], [25, 18], [20, 24], [10, 23], [7, 17]], '#7a7268');
       for (let k = 0; k < 6; k++) R(9 + k * 3, 12 + (k % 3) * 3, 2, 2, '#3a3430'); R(14, 15, 5, 3, '#ff8a3a');
       break;
-    case 'doll': // 43차 마리오네트: 십자 손잡이에 실로 매달린 작은 목각 인형 (흰 얼굴 · 빨간 옷)
+    case 'doll': case 'marionette1': case 'marionette2': case 'marionette3': { // 43차 마리오네트: 십자 손잡이에 실로 매달린 작은 목각 인형 — 88차: 셋을 저마다 (병정 · 가면 무희 · 검은 실 기사)
+      const m = key === 'marionette1' ? 1 : key === 'marionette2' ? 2 : key === 'marionette3' ? 3 : 0;
+      const coat = m === 1 ? '#2a4a8a' : m === 2 ? '#d8508a' : m === 3 ? '#2a2a34' : '#a82a3a';
+      const limb = m === 3 ? '#4a4a56' : m === 2 ? '#e8c8b0' : '#b88a5a';
       R(7, 4, 18, 2, '#5a3a22'); R(15, 2, 2, 7, '#5a3a22');
-      for (const x of [8, 16, 24]) R(x, 6, 1, 7, '#e8e2d6');
-      E(16, 15, 4, 4, '#f2eee6'); R(14, 14, 1, 1, '#141014'); R(17, 14, 1, 1, '#141014'); R(13, 16, 1, 1, '#e88a8a'); R(18, 16, 1, 1, '#e88a8a');
-      R(13, 19, 7, 7, '#a82a3a'); R(9, 13, 4, 2, '#b88a5a'); R(20, 13, 4, 2, '#b88a5a'); R(9, 13, 2, 8, '#b88a5a'); R(22, 13, 2, 8, '#b88a5a');
-      R(14, 26, 2, 4, '#b88a5a'); R(18, 26, 2, 4, '#b88a5a');
+      for (const x of [8, 16, 24]) R(x, 6, 1, 7, m === 3 ? '#4a4a58' : '#e8e2d6');
+      E(16, 15, 4, 4, m === 3 ? '#9aa2ac' : '#f2eee6');
+      if (m === 3) { R(13, 14, 7, 1, '#1a1a22'); R(16, 11, 1, 3, '#c8ccd4'); } // 기사: 투구 눈구멍 · 깃
+      else { R(14, 14, 1, 1, '#141014'); R(17, 14, 1, 1, '#141014'); R(13, 16, 1, 1, '#e88a8a'); R(18, 16, 1, 1, '#e88a8a'); }
+      if (m === 2) { R(12, 13, 9, 2, '#1a1418'); R(14, 13, 1, 1, '#f2eee6'); R(18, 13, 1, 1, '#f2eee6'); } // 무희: 검은 눈가면
+      if (m === 1) { R(13, 9, 7, 3, '#c8302a'); R(13, 9, 7, 1, '#e8c060'); } // 병정: 빨간 모자 · 금테
+      R(13, 19, 7, 7, coat); R(9, 13, 4, 2, limb); R(20, 13, 4, 2, limb); R(9, 13, 2, 8, limb); R(22, 13, 2, 8, limb);
+      if (m === 1) { R(15, 20, 1, 5, '#e8c060'); R(17, 20, 1, 5, '#e8c060'); } // 병정: 금단추 두 줄
+      if (m === 2) P([[11, 25], [22, 25], [24, 29], [9, 29]], '#f08ab0'); // 무희: 펼친 치마
+      if (m === 3) { R(12, 19, 9, 2, '#6a6e78'); R(16, 21, 1, 5, '#c8ccd4'); } // 기사: 어깨 갑 · 가슴 선
+      R(14, 26, 2, 4, limb); R(18, 26, 2, 4, limb);
       break;
+    }
     case 'manettethread': // 43차 마네트의 실: 검은 실타래와 끝에 매달린 도자기 조각
       E(14, 15, 8, 7, '#1a1418'); for (let k = 0; k < 5; k++) R(7 + k * 3, 10 + (k % 2) * 3, 1, 10, '#3a3440');
       Ln(20, 18, 27, 26, 1, '#1a1418'); E(27, 27, 3, 3, '#f2eee6'); R(26, 26, 1, 1, '#141014');
@@ -819,22 +1088,34 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       P([[16, 4], [24, 18], [22, 26], [16, 29], [10, 26], [8, 18]], '#5a6a80'); P([[16, 7], [22, 18], [20, 25], [16, 27], [12, 25], [10, 18]], '#c8d8f0');
       P([[13, 13], [15, 11], [14, 20], [12, 19]], '#ffffff'); E(18, 21, 2, 2.4, '#e8f0ff');
       break;
-    case 'tpowder': // 60차 3단계 템브라 가루 (몰로가 뜯은 장비에서 나온 분홍빛 가루 한 줌)
-      E(16, 23, 11, 5, '#3a1a2a'); E(16, 21, 9, 5.5, '#8a2a5a'); E(16, 19, 6, 4, '#c84a8a'); E(15, 17, 3, 2, '#ff8ac8');
-      for (const [x, y] of [[8, 14], [24, 12], [12, 9], [21, 7], [26, 18]]) R(x, y, 1.6, 1.6, '#ffd0ea');
+    case 'tpowder': // 88차 미정제 에틸라 파우더: 잿빛이 섞인 탁한 가루 무더기 · 군데군데 푸른 알갱이와 검은 찌꺼기
+      E(16, 24, 12, 4.5, '#1e1c1a'); E(16, 22, 10.5, 5.5, '#4e4a46'); E(16, 20, 8, 5, '#6e6862'); E(15, 18, 5, 3.4, '#8a847c'); E(14, 16.5, 2.4, 1.6, '#a8a29a');
+      for (const [x, y] of [[11, 21], [19, 19], [15, 23], [21, 22], [13, 18]]) R(x, y, 1.4, 1.4, '#6ab8b8');
+      for (const [x, y] of [[17, 21], [12, 23], [20, 24]]) R(x, y, 1.4, 1.4, '#2a2420');
+      for (const [x, y] of [[7, 13], [25, 12], [22, 7]]) R(x, y, 1.2, 1.2, '#9ad8d4');
       break;
     case 'earring': // 60차 3단계 귀걸이 (tint = 늘어진 알 빛)
       g.lineWidth = 2; g.strokeStyle = '#c9a23e'; g.beginPath(); g.ellipse(16, 8, 4, 4, 0, Math.PI * 0.9, Math.PI * 2.1); g.stroke();
       Ln(16, 12, 16, 16, 1.4, '#c9a23e');
       P([[16, 15], [22, 22], [16, 30], [10, 22]], '#2a2030'); P([[16, 16.5], [20.5, 22], [16, 28.5], [11.5, 22]], tint ?? '#e8f0ff'); P([[16, 17], [19, 22], [16, 21]], '#ffffff');
       break;
-    case 'tshard':
-      P([[16, 4], [23, 14], [18, 28], [10, 20], [11, 10]], '#3a1a2a'); P([[16, 6], [21, 14], [17, 25], [12, 19], [13, 11]], '#8a2a5a');
-      Ln(16, 7, 17, 24, 1, '#ff8ac8'); R(14, 12, 2, 2, '#ffd0ea');
+    case 'tshard': // 88차 에틸라 파편: 깨진 결정 조각 — 푸른 몸에 보랏빛 날, 신기루 같은 흰 빛 한 줄
+      P([[15, 3], [24, 13], [19, 29], [9, 21], [10, 9]], '#18222c'); P([[15, 5.5], [22, 13], [18, 26.5], [11, 20], [12, 10]], '#3e7a8a');
+      P([[15, 5.5], [22, 13], [16.5, 15]], '#7ac8d0'); P([[11, 20], [16.5, 15], [18, 26.5]], '#7a6aac');
+      Ln(15.5, 7, 17, 24, 1, '#c8f4f4'); R(13, 11, 2, 2, '#f4feff'); R(20, 16, 1.2, 1.2, '#e8d8ff');
       break;
-    case 'tembra':
-      P([[16, 2], [27, 12], [22, 29], [10, 29], [5, 12]], '#2a1020'); P([[16, 4], [25, 12], [21, 27], [11, 27], [7, 12]], '#a02a6a');
-      P([[16, 7], [21, 13], [16, 24], [11, 13]], '#ff6ab0'); Ln(16, 7, 16, 24, 1, '#ffd0ea'); R(13, 11, 2, 2, '#fff0f8');
+    case 'tembra': // 88차 에틸라 원석: 용암이 식은 자리의 거친 검은 돌 · 오팔처럼 비치는 결과 박힌 알갱이
+      P([[6, 15], [11, 6], [21, 4], [28, 12], [27, 24], [19, 30], [8, 27]], '#141210'); P([[8, 15], [12, 8], [21, 6], [26, 12], [25, 23], [18, 28], [9, 25]], '#3a3430');
+      P([[12, 8], [21, 6], [19, 12], [13, 13]], '#4e4640'); P([[9, 25], [18, 28], [17, 22]], '#2a2420');
+      Ln(11, 16, 17, 13, 1.6, '#5ab8b4'); Ln(17, 13, 23, 18, 1.4, '#8a78d0'); Ln(14, 21, 20, 24, 1.2, '#7ad8d0');
+      E(18, 18, 2.6, 2.2, '#9ae0dc'); E(18, 18, 1.4, 1.1, '#e8fbff'); R(11, 12, 1.4, 1.4, '#c8b0f0'); R(22, 10, 1.2, 1.2, '#e8fbff');
+      break;
+    case 'epure': // 88차 순수한 에틸라 파우더: 코르크로 막은 작은 유리병 · 진주빛 가루(위는 푸르고 아래는 보랏빛) · 둘레에 반짝임
+      R(13, 3, 6, 4, '#7a5a3a'); R(13, 3, 6, 1.2, '#a07a4e'); R(12, 7, 8, 2, '#c8d8dc');
+      P([[12, 9], [20, 9], [25, 17], [25, 27], [22, 30], [10, 30], [7, 27], [7, 17]], '#5a7a84'); P([[12.6, 10], [19.4, 10], [24, 17.4], [24, 26.6], [21.4, 29], [10.6, 29], [8, 26.6], [8, 17.4]], '#dff2f4');
+      P([[8, 19], [24, 19], [24, 26.6], [21.4, 29], [10.6, 29], [8, 26.6]], '#b8e6ec'); P([[8, 24], [24, 24], [24, 26.6], [21.4, 29], [10.6, 29], [8, 26.6]], '#c4b4ec');
+      E(13, 21, 2, 1.2, '#ffffff'); R(10, 12, 1.4, 6, '#ffffff'); R(18, 26, 1.2, 1.2, '#f4ecff');
+      for (const [x, y, r] of [[4, 8, 1.4], [27, 6, 1.2], [28, 21, 1], [3, 20, 1]] as const) { R(x - r, y, r * 2 + 1, 1, '#e8fbff'); R(x, y - r, 1, r * 2 + 1, '#e8fbff'); }
       break;
     case 'diary':
       R(7, 5, 18, 23, '#5a2a24'); R(8, 6, 16, 21, '#7a3a30'); R(7, 5, 3, 23, '#3a1a16'); R(24, 7, 2, 20, '#e8dcc4');
@@ -1153,6 +1434,29 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
     case 'coffee': case 'thaitea':
       P([[9, 7], [23, 7], [21, 28], [11, 28]], key === 'coffee' ? '#7a4a2a' : '#e8873a'); R(8, 5, 16, 3, '#f4f0e6'); R(15, 1, 2, 5, '#c94a3a');
       R(11, 18, 10, 4, '#f4f0e6');
+      break;
+    case 'ethwater': // 88차 에틸라 생수: 각진 유리병 · 금빛 뚜껑 · 물 속에 떠도는 진주빛 알갱이 · 하늘색 띠 상표
+      R(13, 3, 6, 4, '#c9a23e'); R(13, 3, 6, 1, '#f0d878'); R(12, 7, 8, 2, '#d8e8ec');
+      P([[11, 9], [21, 9], [23, 12], [23, 28], [21, 30], [11, 30], [9, 28], [9, 12]], '#7a98a4'); P([[11.6, 10], [20.4, 10], [22, 12.6], [22, 27.6], [20.4, 29], [11.6, 29], [10, 27.6], [10, 12.6]], '#d6eef2');
+      R(10, 17, 12, 6, '#9ad0e0'); R(10, 17, 12, 1, '#ffffff'); R(13, 19, 6, 2, '#ffffff');
+      for (const [x, y] of [[13, 13], [18, 25], [15, 27], [20, 14]]) R(x, y, 1, 1, '#c4b4ec');
+      R(11, 11, 1, 6, '#ffffff');
+      break;
+    case 'ethcandy': // 88차 에틸라 사탕: 양 끝을 비튼 반투명 포장 · 안의 진주빛 알사탕
+      P([[4, 12], [10, 15], [10, 18], [4, 21]], '#d8e8f0'); P([[28, 12], [22, 15], [22, 18], [28, 21]], '#d8e8f0');
+      E(16, 16.5, 7, 6, '#9ac8d4'); E(16, 16.5, 6, 5, '#e4f6f8'); E(14, 14.5, 2.4, 1.6, '#ffffff'); E(18, 18.5, 2.2, 1.8, '#c4b4ec');
+      break;
+    case 'hgarlic': // 88차 마늘 한 통: 희고 통통한 쪽이 모인 덩이 · 보랏빛 줄 · 말린 뿌리와 꼭지
+      E(16, 20, 10, 8, '#8a8478'); E(16, 19, 9.2, 7.4, '#efeae0'); E(11.5, 19.5, 3.4, 6, '#f8f4ec'); E(20.5, 19.5, 3.4, 6, '#e4ded2');
+      Ln(13, 13, 14, 26, 1, '#c8bcd8'); Ln(19, 13, 18, 26, 1, '#c8bcd8'); Ln(16, 12, 16, 27, 1, '#d8d0c4');
+      P([[14, 12], [18, 12], [17, 6], [15, 6]], '#d8d0b8'); R(15, 4, 2, 3, '#b8ae94');
+      for (const x of [12, 14, 16, 18, 20]) R(x, 27, 1, 2, '#a89c84');
+      break;
+    case 'honion': // 88차 양파: 붉은 갈색 겉껍질 · 결 · 위로 뻗은 마른 꼭지 · 아래 잔뿌리
+      E(16, 19, 10, 9.5, '#5a2a1a'); E(16, 18.5, 9.2, 8.8, '#a8502a'); E(13, 16, 4, 5, '#c8703a'); E(12, 15, 1.6, 2, '#e8a070');
+      Ln(16, 10, 16, 27, 1, '#7a3a20'); Ln(11, 12, 10, 25, 1, '#8a4224'); Ln(21, 12, 22, 25, 1, '#8a4224');
+      P([[14.5, 10], [17.5, 10], [17, 4], [15, 4]], '#c8a060'); R(15.5, 3, 1, 2, '#8a6a3a');
+      for (const x of [13, 15, 17, 19]) Ln(x, 27, x + (x < 16 ? -1 : 1), 30, 1, '#c8b890');
       break;
     case 'cake':
       P([[4, 20], [16, 12], [28, 20], [16, 26]], '#f4e6d0'); P([[4, 20], [16, 26], [16, 29], [4, 23]], '#d9a87a'); P([[16, 26], [28, 20], [28, 23], [16, 29]], '#c9905a');
