@@ -11790,7 +11790,9 @@ export class WorldScene {
       if (toward > 0) { mx -= ux * toward; my -= uy * toward; }
     }
     const fx = w.x + mx, fy = w.y + my;
-    return walkable(this.zone, Math.floor(fx), Math.floor(fy)) ? [fx, fy] : [w.x, w.y];
+    // 86차: 지금 선 칸이 막힌 칸이면(밀려 들어갔거나 발밑에 물건이 놓였다) 걸음을 막지 않는다 — 예전엔 그 칸을 영영 못 벗어났다
+    const here = walkable(this.zone, Math.floor(w.x), Math.floor(w.y));
+    return walkable(this.zone, Math.floor(fx), Math.floor(fy)) || (!here && w.isPlayer) ? [fx, fy] : [w.x, w.y];
   }
   /** 걷는 빠르기 (칸/초) — 59차: 곧장 다가설 때(closeIn)도 같은 빠르기를 쓰게 따로 뺐다 */
   private moveSpeed(w: Walker) {

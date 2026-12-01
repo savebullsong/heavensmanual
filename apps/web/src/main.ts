@@ -122,23 +122,39 @@ function newLife(kind?: Arrival) {
   state.visits = 0;
 }
 /**
- * 44차 화살통: 시위에 건 화살(state.arrows · arrowKey) 말고 다른 종류는 화살통(state.quiver)에. 새로 산 화살이 시위에 걸리고,
- * 걸려 있던 것은 화살통으로 들어간다. 장비 칸(화살)을 누르면 바꿔 걸 수 있다
+ * 44차 화살통: 시위에 건 화살(state.arrows · arrowKey) 말고 다른 종류는 화살통(state.quiver)에. 장비 칸(화살)을 누르면 바꿔 걸 수 있다.
+ * 86차: 새로 산(주운) 화살은 화살통으로 — 시위에 건 화살은 그대로 둔다. 시위가 비었거나(이 세계에서 못 쓰는 화살 포함) 같은 화살이면 시위에.
+ *   nock = 시위에 바꿔 걸기 (장비 칸에서 고를 때 · 다 쏘아 다음 화살을 걸 때)
  */
-function addArrows(k: string, n: number) {
+function addArrows(k: string, n: number, nock = false) {
   const cur = state.arrowKey;
+  if (!nock && cur && cur !== k && (state.arrows ?? 0) > 0 && worldOk(itemByKey(cur))) { (state.quiver ??= {})[k] = (state.quiver[k] ?? 0) + n; return; }
   if (cur && cur !== k && (state.arrows ?? 0) > 0) { (state.quiver ??= {})[cur] = (state.quiver[cur] ?? 0) + (state.arrows ?? 0); state.arrows = 0; }
   if (cur !== k && state.quiver?.[k]) { state.arrows = (state.arrows ?? 0) + state.quiver[k]; delete state.quiver[k]; }
   state.arrowKey = k;
   state.arrows = (state.arrows ?? 0) + n;
 }
+/** 86차: 화살 이름에서 묶음 수를 뺀다 ('흑요석 화살 100대' → '흑요석 화살') — 시위에 건다는 말에는 묶음 수가 어색하다 */
+const arrowName = (k: string) => itemByKey(k).name[lang()].replace(/\s*(?:×\s*\d+|\d+\s*(?:대|ดอก))$/u, '');
 function switchArrows(k: string) {
   const n = state.quiver?.[k] ?? 0;
   if (n <= 0) return;
-  addArrows(k, 0);
+  addArrows(k, 0, true);
   world?.setGear(gear()); save(state); renderBag(); renderAmmo();
-  const nm = itemByKey(k).name[lang()];
+  const nm = arrowName(k);
   toast(t().arrowSwitched.replace('{item}을(를)', nm + eulReul(nm)).replace('{item}', nm));
+}
+/** 86차: 시위의 화살을 다 쏘면 화살통에 남은 화살(이 세계에서 쓸 수 있는 것 · 가장 많은 것)을 저절로 건다. 걸었으면 true */
+function nockNext(silent = false): boolean {
+  if ((state.arrows ?? 0) > 0) return true;
+  const next = Object.entries(state.quiver ?? {}).filter(([k, n]) => n > 0 && worldOk(itemByKey(k))).sort((a, b) => b[1] - a[1])[0];
+  if (!next) return false;
+  addArrows(next[0], 0, true);
+  if (silent) return true;
+  const nm = arrowName(next[0]);
+  toast(t().arrowSwitched.replace('{item}을(를)', nm + eulReul(nm)).replace('{item}', nm));
+  queueMicrotask(() => { world?.setGear(gear()); renderAmmo(); if (document.querySelector('.bag-panel')) renderBag(); });
+  return true;
 }
 // ───────────────────────── 48차 화살·탄약: 가방에 보이고 · 팔리고 · 무게가 있다 ─────────────────────────
 const isAmmo = (it: ItemDef | null | undefined) => !!it && (it.note === 'arrows' || it.note === 'ammo' || it.note === 'rifleammo');
@@ -1422,8 +1438,9 @@ const hooks: WorldHooks = {
       return true;
     }
     if (wi?.note === 'needsArrows') {
-      if ((state.arrows ?? 0) <= 0) { toast(t().noArrows); return false; }
+      if ((state.arrows ?? 0) <= 0 && !nockNext()) { toast(t().noArrows); return false; }
       state.arrows = (state.arrows ?? 0) - 1;
+      if (state.arrows <= 0) nockNext(); // 86차: 마지막 한 발을 쏘면 화살통의 다음 화살을 곧바로 건다
       renderAmmo();
       return true;
     }
@@ -5429,7 +5446,7 @@ function addToBag(it: ItemDef) {
   if (it.note === 'ammo' || it.note === 'arrows' || it.note === 'rifleammo') { delete state.unloaded; ammoGear(); } // 새로 사면 다시 끼운다
   if (it.note === 'rifleammo') { state.rifle = (state.rifle ?? 0) + 10; return; }
   if (it.note === 'ammo') { state.ammo = (state.ammo ?? 0) + 12; return; } // 22차: 지옥 유황 탄환·흑요석 화살도 같은 주머니로
-  if (it.note === 'arrows') { addArrows(it.key, it.qty ?? 20); return; } // 48차: 100대 묶음 // 24차: 마지막에 산 화살이 시위에 걸린다 (화살 종류마다 공격력이 다르다)
+  if (it.note === 'arrows') { addArrows(it.key, it.qty ?? 20); return; } // 48차: 100대 묶음 · 86차: 시위에 건 화살이 있으면 화살통으로 (예전엔 산 화살이 시위의 화살을 밀어냈다)
   // 45차: 천국에서 손에 넣은 물건은 천국의 것 ('hv:키') — 현실로 가져가 쓰거나 팔 수 없다
   if (realm() === 'heaven' && !it.heaven && !it.cross && it.use !== 'diary') it = itemByKey(`hv:${it.key}`); // 관리자도 같다 (천국 돈·물건이 현실로 새던 일)
   state.bag = state.bag ?? {};
@@ -5799,6 +5816,7 @@ function gear() {
   const w = eq.weapon ? itemByKey(eq.weapon) : null;
   const wBroken = !!w && broken(w.key); // 30차: 내구도가 바닥난 무기는 맨손 셈 (몸에는 그대로 든다)
   // 쏘는 무기: 권총은 탄약, 활은 화살이 있어야 멀리서 쏜다 (없으면 휘둘러 치는 셈)
+  if (w?.note === 'needsArrows' && !((state.arrows ?? 0) > 0) && !state.unloaded) nockNext(true); // 86차: 시위가 비었으면 화살통의 화살을 건다 (활을 들 때 · 세계를 건널 때)
   const shots = w?.note === 'needsAmmo' ? state.ammo ?? 0 : w?.note === 'needsArrows' ? state.arrows ?? 0 : w?.note === 'needsRifle' ? state.rifle ?? 0 : w?.note === 'fuel' ? fuelLeft() : 0; // 22차: 지옥의 뼈활·화승총도 · 25차 화염방사기는 오늘 남은 연료
   const ranged = !!w?.ranged && shots > 0 && !(state.unloaded && w.note !== 'fuel'); // 25차: 화살·탄약을 빼 두면 쏘지 않는다
   const def = Object.entries(eq).reduce((s, [slot, k]) => (slot === 'weapon' || !k || broken(k) ? s : s + (itemByKey(k)?.def ?? 0)), 0);
@@ -6165,7 +6183,7 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
       const w = state.equip?.weapon ? itemByKey(state.equip.weapon) : null;
       const fits = it.note === 'arrows' ? w?.note === 'needsArrows' : it.note === 'rifleammo' ? w?.note === 'needsRifle' : w?.note === 'needsAmmo';
       if (!fits) { toast(it.note === 'arrows' ? L.ammoNeedBow : L.ammoNeedGun); return; }
-      if (it.note === 'arrows' && state.arrowKey !== c.k) addArrows(c.k, 0);
+      if (it.note === 'arrows' && state.arrowKey !== c.k) addArrows(c.k, 0, true);
       state.unloaded = false; bagSel = 'w:ammo'; wearRefresh(); save(state); redraw(); return;
     }
     const sl = equipItem(c.k);
@@ -6334,7 +6352,7 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
     }
     if (c.slot === 'ammo' && c.it.note === 'arrows') for (const [k2] of Object.entries(state.quiver ?? {}).filter(([k3, n3]) => n3 > 0 && k3 !== c.it.key && worldOk(itemByKey(k3)))) { // 다른 화살로 바꿔 걸기
       const x = document.createElement('button'); const ic = iconFor(itemByKey(k2)); ic.className = 'icon'; x.append(ic, document.createTextNode(itemByKey(k2).name[lang()]));
-      x.onclick = () => { addArrows(k2, 0); state.unloaded = false; world?.setGear(gear()); save(state); redraw(); };
+      x.onclick = () => { addArrows(k2, 0, true); state.unloaded = false; world?.setGear(gear()); save(state); redraw(); };
       row.appendChild(x);
     }
     if (row.childElementCount) foot.appendChild(row);
@@ -6456,7 +6474,7 @@ function renderBag() {
     const row = itemRow(it, `${!worldOk(it) ? L.otherWorldTag + ' · ' : ''}${L.ammoSlot}`, () => { // 61차 후속(3): 몇 대인지는 칸 그림 · 화살 표시창에만
       if (!worldOk(it)) { toast(L.otherWorldItem); return; }
       if (!fits) { toast(it.note === 'arrows' ? L.ammoNeedBow : L.ammoNeedGun); return; }
-      if (it.note === 'arrows' && state.arrowKey !== it.key) addArrows(it.key, 0);
+      if (it.note === 'arrows' && state.arrowKey !== it.key) addArrows(it.key, 0, true);
       state.unloaded = false;
       world?.setGear(gear()); save(state); renderBag(); renderAmmo(); renderHud();
     });
