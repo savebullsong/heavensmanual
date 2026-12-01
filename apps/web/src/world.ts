@@ -1758,7 +1758,7 @@ export class WorldScene {
     w.weapon = weapon;
     w.armor = armor;
     const id = (w.dressId = ++this.dressSeq);
-    charSet(look, weapon, armor, !!w.isPlayer || w.kind === 'muay' || w.kind === 'stockman').then((cs) => { // 83차: 이름 있는 거리 사람은 바로 보이게
+    charSet(look, weapon, armor, !!w.isPlayer || w.kind === 'muay' || w.kind === 'stockman' || w.kind === 'clerk').then((cs) => { // 83차: 이름 있는 거리 사람은 바로 보이게 · 84차: 창구 직원도 들어가자마자 보이게
       if (w.dressId !== id || w.sprite.destroyed) return;
       w.cs = cs;
       if (w.isPlayer) {
@@ -5469,6 +5469,17 @@ export class WorldScene {
       const w = this.makeWalker(this.npcLook('passer'), i, j, 'passer');
       w.wait = 6 + Math.random() * 20;
       this.walkers.push(w);
+    }
+    // 84차 지옥 은행: 양옆 창구의 잿빛 직원 둘 · 창구 앞에 선 영혼 · 융단 위 줄 선 영혼
+    if (info.kind === 'hbank') {
+      const mid = Math.floor(this.zone.W / 2), L = t();
+      const stand = (w: Walker, d: Dir) => { w.dir = d; w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 99999; this.walkers.push(w); return w; };
+      for (const [k, di] of [[1, -4], [2, 4]] as const) {
+        const ti = mid + di, base = clerkLook('hbank', info.from.b + k * 7);
+        if (walkable(this.zone, ti, 2)) { const tw = stand(this.makeWalker({ ...base, sex: k === 1 ? 'f' : 'm', hair: k === 1 ? 3 : 0 }, ti, 2, 'soul'), 'sw'); tw.mut = 'hteller'; tw.title = L.bankTeller; }
+        if (walkable(this.zone, ti, 4) && (info.from.b + k) % 3 !== 0) { const cw = stand(this.makeWalker(randomSoulLook(), ti, 4, 'soul'), 'ne'); cw.mut = 'hcust'; cw.title = L.bankCustomer; }
+      }
+      if (walkable(this.zone, mid, 6)) { const qw = stand(this.makeWalker(randomSoulLook(), mid, 6, 'soul'), 'ne'); qw.mut = 'hcust'; qw.title = L.bankCustomer; }
     }
     // 49차: 은행 문 안쪽의 경비원 (남색 제복 · 모자) — 서서 문을 지킨다
     if (info.kind === 'bank' && info.from.b >= 0) {
