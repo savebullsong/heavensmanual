@@ -5,7 +5,7 @@
  */
 import './about.css';
 import { pageLang, LANG_NAMES, type PageLang } from './abouttext.ts';
-import { ABOUT } from './abouttext.ts';
+import { ABOUT, wireGameLink, fromGameParam } from './abouttext.ts';
 import { startSky } from './heavensky.ts';
 import { legalText, DOC_TITLE, COMPANY_LABELS, fmtDate, CONTACT_DEFAULT, EFFECTIVE_DEFAULT, type LegalCfg, type LegalDoc } from './legaltext.ts';
 import { SB_URL, SB_ANON } from './sbpublic.ts';
@@ -72,12 +72,13 @@ function render() {
   // 아래 링크
   const foot = document.querySelector('.lg-foot') as HTMLElement;
   foot.innerHTML = '';
-  const back = el('a', 'ab-btn', A.back); back.href = './'; foot.appendChild(back);
-  // 게임에서 새 탭으로 열었으면 이 탭을 닫는다 (못 닫으면 게임 첫 화면으로)
-  if (new URLSearchParams(location.search).get('from') === 'game') back.onclick = (e) => { e.preventDefault(); window.close(); setTimeout(() => { location.href = './'; }, 250); };
+  const back = el('a', 'ab-btn'); foot.appendChild(back);
+  const note = el('p', 'ab-close-note'); note.hidden = true; foot.appendChild(note);
+  wireGameLink(back, A, fromGameParam(), note);
   const other: LegalDoc = doc === 'terms' ? 'privacy' : 'terms';
   const o = el('a', '', DOC_TITLE[other][lang]); o.href = `./${other}${q}`; foot.appendChild(o);
   const ab = el('a', '', `Heaven’s Manual ${A.sub}`); ab.href = `./about${q}`; foot.appendChild(ab);
+  const lv = el('a', '', A.leave); lv.href = `./leave${q}`; foot.appendChild(lv);
   foot.appendChild(el('p', 'ab-copy', `© ${new Date().getFullYear()} Heaven’s Manual`));
   // 언어
   const nav = document.querySelector('.ab-langs') as HTMLElement; nav.innerHTML = '';

@@ -9,6 +9,7 @@ import { drawYuhwang } from './yuhwang.ts';
 import { drawLoanHouse } from './loanhouse.ts';
 import type { Building } from './zone.ts';
 import { dialogBook } from './dialogbook.ts';
+import { AD_W, AD_H, AD_SAFE_W, AD_SAFE_H, drawAdGuide } from './adguide.ts';
 import { FLOORS, MONSTERS, OPEN_FLOORS } from './hell.ts';
 import { HELL_LOOT, ITEMS } from './items.ts';
 import { DROP_DEFAULT, BANK_DEFAULT } from './cfgdefaults.ts';
@@ -530,10 +531,10 @@ function adminLegal() {
 function adminAds() {
   const card = h('section', 'card ads');
   const stat = h('p', 'status');
-  const W = 320, H = 180;
+  const W = AD_W, H = AD_H;
   // 새 관리자 광고
   const form = h('div', 'ad-form');
-  const kind = h('select'); for (const [v, l] of [['text', '글자 광고'], ['img', '그림 광고 (320×180)']]) { const o = h('option', '', l); o.value = v; kind.append(o); }
+  const kind = h('select'); for (const [v, l] of [['text', '글자 광고'], ['img', `그림 광고 (${AD_W}×${AD_H} px)`]]) { const o = h('option', '', l); o.value = v; kind.append(o); }
   const body = h('input'); body.maxLength = 60; body.placeholder = '광고 문구 (60자까지) — 그림 광고면 메모';
   const color = h('input'); color.type = 'color'; color.value = '#101820';
   const sort = h('input'); sort.type = 'number'; sort.value = '0'; sort.style.width = '70px'; sort.title = '순서 (작을수록 먼저)';
@@ -564,7 +565,11 @@ function adminAds() {
   body.oninput = draw; color.oninput = draw;
   file.onchange = async () => { const f = file.files?.[0]; if (!f) return; img = await fit(f); if (!img) stat.textContent = '그림이 너무 무겁습니다. 더 단순한 그림으로.'; draw(); };
   file.hidden = true;
-  form.append(kind, body, color, sort, file, add, prev);
+  // 89차: 그림 크기 안내 — 권장 크기 · 안전 영역 · 안내 그림 받기
+  const guide = h('p', 'ad-guide', `권장 ${AD_W}×${AD_H} px (가로 16 : 세로 9) · PNG/JPG/WEBP · 150KB 안. 다른 비율은 가운데를 맞춰 잘립니다. 글씨 · 로고는 가운데 ${AD_SAFE_W}×${AD_SAFE_H} 점선 안에.`);
+  const gdl = h('button', '', '안내 그림 받기 (PNG)');
+  gdl.onclick = () => { const c = document.createElement('canvas'); c.width = AD_W; c.height = AD_H; drawAdGuide(c.getContext('2d')!, `글씨는 점선 안 · ${AD_SAFE_W}×${AD_SAFE_H}`); const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = `heavensmanual-ad-${AD_W}x${AD_H}.png`; document.body.appendChild(a); a.click(); a.remove(); };
+  form.append(kind, body, color, sort, file, add, prev, guide, gdl);
   const call = async (b: unknown) => { const r = await fetch('api/ads', { method: 'POST', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: JSON.stringify(b) }); if (r.status === 401) { showLogin('다시 로그인해 주세요.'); throw new Error('denied'); } return r.json().catch(() => ({})); };
   add.onclick = async () => {
     if (kind.value === 'text' && !body.value.trim()) { body.focus(); return; }

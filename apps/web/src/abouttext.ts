@@ -1,6 +1,6 @@
 /** 88차 'Heaven’s Manual 소개' 페이지 글 (사용자 원문을 다듬은 것) — 한 줄씩 천천히 나타난다. 빈 문자열은 문단 사이 쉼 */
 export type PageLang = 'ko' | 'th' | 'en';
-export const ABOUT: Record<PageLang, { sub: string; lines: string[]; sign: string; back: string; mail: string; terms: string; privacy: string; skip: string }> = {
+export const ABOUT: Record<PageLang, { sub: string; lines: string[]; sign: string; back: string; play: string; closeHint: string; mail: string; terms: string; privacy: string; leave: string; skip: string }> = {
   ko: {
     sub: '소개',
     lines: [
@@ -32,7 +32,7 @@ export const ABOUT: Record<PageLang, { sub: string; lines: string[]; sign: strin
       '더 나은 방향에 대한 생각이 있으시다면, 그 또한 언제든 편지로 들려주세요.',
     ],
     sign: '여러분의 무사한 환생을 기원합니다.',
-    back: '게임으로 돌아가기', mail: '문의', terms: '이용약관', privacy: '개인정보처리방침', skip: '건너뛰기',
+    back: '게임으로 돌아가기', play: '게임 시작하기', closeHint: '이 탭을 닫으면 하던 게임으로 돌아갑니다.', mail: '문의', terms: '이용약관', privacy: '개인정보처리방침', leave: '서비스 탈퇴', skip: '건너뛰기',
   },
   th: {
     sub: 'แนะนำ',
@@ -65,7 +65,7 @@ export const ABOUT: Record<PageLang, { sub: string; lines: string[]; sign: strin
       'หากมีความคิดเห็นเพื่อให้เราพัฒนาไปในทางที่ดีขึ้น ก็เขียนจดหมายมาบอกได้ทุกเมื่อ',
     ],
     sign: 'ขอให้การเกิดใหม่ของท่านปลอดภัย',
-    back: 'กลับไปที่เกม', mail: 'ติดต่อ', terms: 'ข้อกำหนดการใช้งาน', privacy: 'นโยบายความเป็นส่วนตัว', skip: 'ข้าม',
+    back: 'กลับไปที่เกม', play: 'เข้าสู่เกม', closeHint: 'ปิดแท็บนี้เพื่อกลับไปเล่นเกมต่อ', mail: 'ติดต่อ', terms: 'ข้อกำหนดการใช้งาน', privacy: 'นโยบายความเป็นส่วนตัว', leave: 'ยกเลิกบัญชี', skip: 'ข้าม',
   },
   en: {
     sub: 'About',
@@ -98,7 +98,7 @@ export const ABOUT: Record<PageLang, { sub: string; lines: string[]; sign: strin
       'If you have thoughts on how we could grow in a better direction, tell us by letter any time.',
     ],
     sign: 'We wish you a safe rebirth.',
-    back: 'Back to the game', mail: 'Contact', terms: 'Terms of Service', privacy: 'Privacy Policy', skip: 'Skip',
+    back: 'Back to the game', play: 'Play the game', closeHint: 'Close this tab to return to your game.', mail: 'Contact', terms: 'Terms of Service', privacy: 'Privacy Policy', leave: 'Delete account', skip: 'Skip',
   },
 };
 const isLang = (s: unknown): s is PageLang => s === 'ko' || s === 'th' || s === 'en';
@@ -112,3 +112,21 @@ export function pageLang(): PageLang {
   return 'en';
 }
 export const LANG_NAMES: [PageLang, string][] = [['ko', '한국어'], ['en', 'English'], ['th', 'ไทย']];
+
+/**
+ * 89차 '게임으로 돌아가기' — 게임에서 새 탭으로 연 페이지면 이 탭을 닫는다. 닫히지 않는 곳(설치한 앱이 연 브라우저 창 등)이면
+ * 다른 게임 화면을 새로 열지 않고 '이 탭을 닫으면 돌아간다'고만 알린다 (그 창은 설치한 앱과 기록을 따로 두는 곳이라 처음 온 사람처럼 시작되던 것).
+ * 웹사이트에 먼저 온 사람에게는 '게임 시작하기'.
+ */
+export function wireGameLink(a: HTMLAnchorElement, A: (typeof ABOUT)[PageLang], fromGame: boolean, note: HTMLElement | null) {
+  a.textContent = fromGame ? A.back : A.play;
+  a.href = './';
+  a.onclick = fromGame ? (e) => {
+    if (a.dataset.tried) return; // 두 번째 누르면 그냥 게임 첫 화면으로
+    e.preventDefault();
+    a.dataset.tried = '1';
+    window.close();
+    setTimeout(() => { if (note) { note.textContent = A.closeHint; note.hidden = false; } }, 350);
+  } : null;
+}
+export const fromGameParam = () => new URLSearchParams(location.search).get('from') === 'game';

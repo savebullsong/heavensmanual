@@ -8,7 +8,8 @@ import { drawDalHouse } from './dalgfx.ts';
 import { snowGround, snowBuilding } from './snow.ts';
 import { drownedCanvas, monkLook, shoreF, shoreLine, shoreSkyCanvas, drawShoreChunk, capeRocks, drawCapeRock } from './border.ts';
 import { animalFrames } from './zooart.ts';
-import { drawBillboardTower, paintScreen, ensureAds, adAt, adImage, renderAd, BB_TOP, type BBScreen } from './billboard.ts';
+import { drawBillboardTower, paintScreen, ensureAds, adAt, adImage, renderAd, BB_TOP, AD_W, AD_H, type BBScreen } from './billboard.ts';
+import { planMonitors, type MonSpec } from './streetads.ts';
 import { drawHeavenGround, drawHeavenPalace, drawAttraction, heavenMeta , ZOO_PENS, PALACE_TOP, palaceHalf, PALACE_BG, HCART_KINDS, TAXI_STOPS } from './heavenworld.ts';
 import { drawSanctum, drawMarbleShop, SANCT_TOP, drawPalaceGate, drawShipCenter } from './heavensanct.ts';
 import { wingTexture, cloudTexture, cloudStairTexture, heavenTowerTexture, terraceSkyTexture, hellPortalTexture, bedTexture, BED_ANCHOR, sleepBedTexture, SLEEP_ANCHOR, batWingTexture, hornTexture, devilTailTexture, succWingTexture, spadeTailTexture, SPADE_ANCHOR, demonArmTexture, ARM_PIVOT } from './heavengfx.ts';
@@ -20,10 +21,10 @@ import { beastHand } from './passgfx.ts';
 import { DOT_VENDORS, hellVendorLook, GOAT_KING_WALK, type DotVendor } from './sprites.ts';
 import { dropCfg, fbShardRate } from './gamecfg.ts';
 import { GRETE_LOOK, CLAVIS_LOOK, FIREFLY_LOOK, LUKA_LOOK, TEMPO_LOOK, MOLLO_LOOK, DEMON_MERCHANT_LOOKS, NAMELESS_LOOK, REGAL_LOOK, STARCOUNTER_LOOK, OREMET_LOOK, DOG_LOOKS, GOAT_LOOK, MISS_HWANG, TALUS_LOOK, MASKGIRL_LOOK, YELLOW_WING_LOOK, KALDREK_LOOK, OBOLO_LOOK, NOEUL_LOOK, MARI_LOOK, yunaeLook, PONCHO_DEMON, REAPER_LOOK, charSet, frameOf, artDensity, mirrorFrameOf, applyFrame, dirFromTile, turnedDir, DIRS, auraFor, makeAuraSprite, ANIM_FPS, IMPACT, TWO, type CharSet, type Dir, type Anim, type Frame, BODY_K } from './sprites.ts';
-import { type Zone, type Building, type Lane, type Prop, type HellVendor, type HellInfo, type Furn, findPath, pathStraight, walkable, randomWalkTileNear, tileAt, groundAt, TYPES } from './zone.ts';
+import { type Zone, type Building, type Lane, type Prop, type HellVendor, type HellInfo, type Furn, findPath, pathStraight, walkable, randomWalkTileNear, tileAt, groundAt, TYPES, buildingFront } from './zone.ts';
 import { iso, TW, TH, drawBuilding, drawGroundChunk, buildingHeight } from './gfx.ts';
 import { beyondOf } from './beyond.ts';
-import { drawBuildingKit, drawGroundKit, buildingTop, upperFloors, carSprite, propSprite, CAR_MODELS, CHUNK, kitOk, PPX } from './street.ts';
+import { drawBuildingKit, drawGroundKit, buildingTop, upperFloors, carSprite, propSprite, CAR_MODELS, CHUNK, kitOk, PPX, GPX } from './street.ts';
 import { t, lang } from './i18n.ts';
 import { bangkokClock, nightFactor } from './clock.ts';
 import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cuisineOf, storeOf, kindOf as bKindOf, mainPoi, type StoreKind } from './names.ts';
@@ -426,11 +427,15 @@ interface Car {
   blockT?: number;
   /** 87차: 그려지는 줄 (차로를 갈아탈 때 한 줄씩 부드럽게 옮겨 간다) */
   vy?: number;
+  /** 89차 시내 택시: 차 모델 · 택시인가 · 멈춰 선 남은 시간 · 내가 불러 세운 차 */
+  model?: string; cab?: boolean; stopT?: number; hail?: boolean;
 }
 interface Coin { x: number; y: number; amount: number; sprite: Graphics; fromVictim: boolean; life: number; notes?: boolean; claimed?: boolean; sid?: number; taking?: boolean; pid?: number; owner?: string; until?: number; tag?: Text; takeT?: number; srv?: boolean; /** 80차: 경비병이 잡은 습격 괴물의 더미 — 아무나 줍고, 이 때까지 아무도 안 주우면 마을 사람이 가져간다 */ npcAt?: number; npcBy?: Walker }
 /** 69차 나눔 더미: 쓰러진 괴물 둘레에 기여한 사람마다 떨어지는 몫 (o = 주인 아이디 · c 돈 / i 물건 · n 노전이면 1) */
 interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?: number; i?: string; /** 79차: 방장이 서버에 적어 둔 더미 (주운 사람은 서버에 적힌 만큼 한 번만 받는다) */ s?: 1; /** 80차: 주인 없는 더미 (아무나 바로) */ f?: 1 }
-interface BView { parts: Sprite[]; base: Texture; x: number; y: number; w: number; h: number; top: number; lx: number; ly: number; alpha?: Uint8Array; cv?: HTMLCanvasElement; b: Building; ghost?: { parts: Sprite[]; base: Texture; a: number; used: number }; /** 83차 광고판 전광판 (지금 붙은 광고 열쇠) */ bb?: { s: BBScreen; key: string } }
+interface BView { parts: Sprite[]; base: Texture; x: number; y: number; w: number; h: number; top: number; lx: number; ly: number; alpha?: Uint8Array; cv?: HTMLCanvasElement; b: Building; ghost?: { parts: Sprite[]; base: Texture; a: number; used: number }; /** 83차 광고판 전광판 (지금 붙은 광고 열쇠) */ bb?: { s: BBScreen; key: string }; /** 89차 거리 전광판 (면을 따라 자른 조각) */ mon?: Sprite[] }
+/** 89차 거리 전광판 그림 한 장 (테 포함) — 실제로 보이는 폭(약 110px)의 두 배 */
+const MON_CW = 224, MON_CH = 132, MON_BZ = 7;
 interface Floater { obj: Container; t: number; vy: number }
 type LabelRef = { kind: 'shop' } | { kind: 'b'; k: number } | { kind: 'w'; w: Walker } | null;
 
@@ -452,6 +457,8 @@ export interface MobOut {
 export interface WorldHooks {
   /** 87차: 택시 기사에게 말을 걸었다 — 거리 끝에서는 공항으로, 공항 안에서는 시내로 */
   cab?(where: 'city' | 'back'): void;
+  /** 89차: 길에서 불러 세운 택시 곁에 닿았다 (행선지 고르기) */
+  cabHail?(): void;
   /** 87차: 누른 쪽으로 걷지 못하고 서 있었다 — 그때 형편 한 줄 (관리자 정보 서랍에 남긴다) */
   stuck?(line: string): void;
   /** 55차 현실 PK: 오늘 해친 사람 수 (처음 친 사람이면 하나 더한다) */
@@ -1653,7 +1660,65 @@ export class WorldScene {
     const top = bbd ? BB_TOP + 24 : lmk && this.realm === 'real' ? landmarkTop(b.h, lmk) + 40 : dal ? 34 + 16 + Math.min(b.w, b.d) * 3 : b.cat === 'palace' ? b.h + 40 : b.cat === 'shipctr' ? b.h + 70 : b.cat === 'post' && this.realm === 'heaven' ? b.h + 30 : b.cat === 'attraction' ? b.h + 30 : b.cat === 'sanct' ? (SANCT_TOP[(b as { att?: string }).att ?? 'church'] ?? 260) + 20 : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel') ? b.h + 30 : b.cat === 'ujusae' ? COSMIC_TOP : b.cat === 'loan' ? LOAN_TOP : b.cat === 'hbank' ? b.h + 26 + 16 + 18 + 40 : b.cat === 'atone' ? b.h + 46 : b.cat === 'rebirth' ? b.h + 4 : hellTheme ? b.h : kitOk ? buildingTop(b, this.low) : buildingHeight(b.h);
     const [lx] = iso(b.i0 + b.w / 2, b.j0 + b.d / 2);
     // 22차: 벽이 있는 자리(투명 여백 판정)는 처음 필요할 때 만든다 — 건물을 세울 때마다 픽셀 전체를 읽던 비용을 뺐다
-    return { parts, base, x: d.x, y: d.y, w: W, h: H, top, lx, ly: (b.i0 + b.j0) * (TH / 2) - top + 4, cv: d.canvas, b, ...(bbd ? { bb: { s: bbd.screen, key: '' } } : {}) };
+    const mon = this.monitorFor(b);
+    return { parts, base, x: d.x, y: d.y, w: W, h: H, top, lx, ly: (b.i0 + b.j0) * (TH / 2) - top + 4, cv: d.canvas, b, ...(bbd ? { bb: { s: bbd.screen, key: '' } } : {}), ...(mon ? { mon } : {}) };
+  }
+  // ───────── 89차 거리 전광판: 두 도시 모든 구역, 대로를 마주 보는 상가 건물 2층 높이 ─────────
+  // 화면 그림은 한 장(모두 같은 순간 같은 광고)을 같이 쓰고, 건물 띠처럼 면을 따라 조각내어 앞뒤 순서를 준다 (지나가는 사람 · 앞 건물과 겹쳐도 바르게)
+  private monPlan: Map<Building, MonSpec> | null = null;
+  private monCv: HTMLCanvasElement | null = null;
+  private monTex: Texture | null = null;
+  private monKey = '';
+  private monitorFor(b: Building): Sprite[] | null {
+    if (this.realm !== 'real' || this.zone.interior || this.zone.hell || this.zone.heavenGen || !/^(bkk|seoul)-/.test(this.zone.id)) return null;
+    this.monPlan ??= planMonitors(this.zone);
+    const sp = this.monPlan.get(b);
+    if (!sp) return null;
+    if (!this.monCv) {
+      this.monCv = document.createElement('canvas'); this.monCv.width = MON_CW; this.monCv.height = MON_CH;
+      this.monTex = Texture.from(this.monCv);
+      this.monKey = '';
+      this.paintMonitor(); // 첫 그림 (바로 위 갱신 고리에서 광고로 바뀐다)
+    }
+    const src = this.monTex!.source;
+    const edge = Math.hypot(TW / 2, TH / 2);
+    const hpx = (sp.len * edge * MON_CH) / MON_CW; // 화면 높이 (px) — 면 길이에 맞춘 16:9
+    const z0 = GPX + 6, zTop = z0 + hpx; // 1층 처마 바로 위 (낮은 건물로 그릴 때는 옥상 난간에 걸쳐 선다)
+    const i1 = b.i0 + b.w, j1 = b.j0 + b.d;
+    // 왼쪽 위 꼭짓점 · 가로 방향 (L 면은 오른쪽 아래로, R 면은 오른쪽 위로 읽힌다)
+    const [ox, oy] = sp.face === 'L' ? iso(sp.a, j1) : iso(i1, sp.a + sp.len);
+    const ux = sp.len * (TW / 2), uy = sp.face === 'L' ? sp.len * (TH / 2) : -sp.len * (TH / 2);
+    const N = Math.ceil(sp.len), out: Sprite[] = [];
+    for (let k = 0; k < N; k++) {
+      const f0 = k / N, fw = MON_CW / N;
+      const s = new Sprite(new Texture({ source: src, frame: new Rectangle(Math.round(f0 * MON_CW), 0, Math.round(fw), MON_CH) }));
+      s.setFromMatrix(new Matrix(ux / N / Math.round(fw), uy / N / Math.round(fw), 0, hpx / MON_CH, ox + ux * f0, oy + uy * f0 - zTop));
+      // 이 조각이 덮는 칸 가운데 가장 앞쪽(큰 i+j)보다 아주 조금 위 — 같은 건물의 벽 띠(-0.2)보다 앞, 그 앞을 지나는 것보다 뒤
+      s.zIndex = (sp.face === 'L' ? sp.a + (k + 1) * (sp.len / N) + j1 : i1 + sp.a + sp.len - k * (sp.len / N)) - 0.19;
+      s.eventMode = 'none';
+      this.objects.addChild(s);
+      out.push(s);
+    }
+    return out;
+  }
+  /** 화면 한 장: 검은 테 · 광고 · LED 격자 · 유리 반사 */
+  private paintMonitor(ad?: HTMLCanvasElement | null) {
+    const cv = this.monCv; if (!cv) return;
+    const g = cv.getContext('2d')!;
+    const B = MON_BZ, iw = MON_CW - B * 2, ih = MON_CH - B * 2;
+    g.clearRect(0, 0, MON_CW, MON_CH);
+    g.fillStyle = '#07090c'; g.fillRect(0, 0, MON_CW, MON_CH);
+    g.fillStyle = '#2a3039'; g.fillRect(0, 0, MON_CW, 2); g.fillRect(0, 0, 2, MON_CH);
+    g.fillStyle = '#14181e'; g.fillRect(2, MON_CH - 3, MON_CW - 2, 3);
+    if (ad) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(ad, 0, 0, AD_W, AD_H, B, B, iw, ih); }
+    else { g.fillStyle = '#0d1a26'; g.fillRect(B, B, iw, ih); }
+    g.globalAlpha = 0.14; g.fillStyle = '#000';
+    for (let y = B + 1; y < B + ih; y += 2) g.fillRect(B, y, iw, 1);
+    g.globalAlpha = 1;
+    const gr = g.createLinearGradient(B, B, B + iw, B + ih);
+    gr.addColorStop(0, 'rgba(255,255,255,0.13)'); gr.addColorStop(0.32, 'rgba(255,255,255,0.03)'); gr.addColorStop(0.33, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(B, B, iw, ih);
+    g.fillStyle = '#3ee07a'; g.fillRect(MON_CW - B - 3, MON_CH - 4, 2, 2); // 켜짐 불빛
   }
   /** 83차 광고판: 15초마다 전광판의 광고를 바꿔 붙인다 (그림 광고는 그림이 오면 다시) */
   private bbT = 0;
@@ -1675,11 +1740,26 @@ export class WorldScene {
       paintScreen(v.cv, v.bb.s, renderAd(show, { bbDef: L.bbDef as unknown as string[][], bbTag: L.bbTag }, im && im !== 'wait' ? im : null));
       v.base.source.update();
     }
+    // 89차 거리 전광판: 그림 한 장만 고친다
+    if (this.monCv && this.monTex && !this.monTex.destroyed) {
+      any = true;
+      const a = adAt();
+      const im = a.item?.kind === 'img' ? adImage(a.item.id) : null;
+      const key = a.key + (im === 'wait' ? '~' : im === null && a.item?.kind === 'img' ? '!' : '');
+      if (key !== this.monKey) {
+        this.monKey = key;
+        const L = t();
+        const show = a.item?.kind === 'img' && !(im && im !== 'wait') ? { def: 0 } : a;
+        this.paintMonitor(renderAd(show, { bbDef: L.bbDef as unknown as string[][], bbTag: L.bbTag }, im && im !== 'wait' ? im : null));
+        this.monTex.source.update();
+      }
+    }
     if (any) ensureAds();
   }
 
   private dropBuilding(v: BView) {
     for (const s of v.parts) s.destroy({ texture: true });
+    for (const s of v.mon ?? []) s.destroy({ texture: true }); // 89차: 조각 틀만 버리고 함께 쓰는 화면 그림은 남긴다
     v.base.destroy(true);
     this.dropGhost(v);
   }
@@ -7750,7 +7830,8 @@ export class WorldScene {
       for (let k = 0; k < n && this.cars.length < MAX_CARS; k++) {
         let models = this.zone.city === 'seoul' ? SEOUL_CARS : CAR_MODELS; // 24차: 서울엔 툭툭·분홍 택시가 없다
         if (!this.laneWide(lane)) models = models.filter((m) => !m.startsWith('bus')); // 56차: 버스는 위아래가 모두 차도인 넓은 길의 안쪽 차로에만 (좁은 길에서 차체가 인도로 넘어오던 것)
-        const ct = carSprite(models[Math.floor(Math.random() * models.length)], lane.dir);
+        const model = models[Math.floor(Math.random() * models.length)];
+        const ct = carSprite(model, lane.dir);
         if (!ct) continue;
         const sprite = new Sprite(ct.tex);
         sprite.anchor.set(ct.ax, ct.ay);
@@ -7758,9 +7839,61 @@ export class WorldScene {
         const max = 4.5 + Math.random() * 2.5;
         // 같은 차로에서는 고르게 띄워 놓는다 (처음부터 겹치지 않게)
         const x = lane.i0 + ((k + 0.2 + Math.random() * 0.6) / n) * (lane.i1 - lane.i0);
-        this.cars.push({ lane, x, speed: max, max, sprite, ax: ct.ax, ay: ct.ay, honked: false, bubbleT: 0 });
+        this.cars.push({ lane, x, speed: max, max, sprite, ax: ct.ax, ay: ct.ay, honked: false, bubbleT: 0, model, cab: model.startsWith('taxi') });
       }
     }
+    // 89차 시내 택시: 구역마다 적어도 넷 (모자라면 승용차 몇 대를 택시로)
+    if (this.realm === 'real' && !this.zone.interior) {
+      const want = 4 - this.cars.filter((c) => c.cab).length;
+      const pool = this.cars.filter((c) => !c.cab && (c.model ?? '').startsWith('sedan')).sort(() => Math.random() - 0.5);
+      for (let k = 0; k < want && k < pool.length; k++) {
+        const c = pool[k], model = this.zone.city === 'seoul' ? 'taxi-seoul' : k % 3 === 2 ? 'taxi-green' : 'taxi-pink', ct = carSprite(model, c.lane.dir);
+        if (!ct) continue;
+        c.sprite.texture = ct.tex; c.sprite.anchor.set(ct.ax, ct.ay); c.ax = ct.ax; c.ay = ct.ay; c.model = model; c.cab = true;
+      }
+    }
+  }
+  // ───────── 89차 시내 택시: 넓은 길에선 가끔 멈춰 손님을 기다리고, 누르면 선다 · 곁에 가면 행선지를 묻는다 ─────────
+  private cabWant: Car | null = null;
+  private cabAsked = false;
+  private wideLane = new Map<Lane, boolean>();
+  /** 누른 자리의 택시 (몸통 가운데쯤을 눌러야 — 곁을 지나가는 사람을 누르려던 것과 헷갈리지 않게) */
+  private cabAt(gx: number, gy: number): Car | null {
+    let best: Car | null = null, bz = -1e9;
+    for (const c of this.cars) {
+      if (!c.cab || !c.sprite.visible) continue;
+      const b = c.sprite.getBounds(), mx = (b.maxX - b.minX) * 0.14, my = (b.maxY - b.minY) * 0.12;
+      if (gx >= b.minX + mx && gx <= b.maxX - mx && gy >= b.minY + my && gy <= b.maxY - my && c.x + (c.vy ?? 0) > bz) { best = c; bz = c.x + (c.vy ?? 0); }
+    }
+    return best;
+  }
+  private hailCab(c: Car) {
+    const L = t();
+    if (this.fighting) { this.bubble(this.player, L.cabNoFight); return; }
+    if (this.cabWant && this.cabWant !== c) this.cabRelease(false);
+    c.hail = true; c.stopT = 30; this.cabWant = c; this.cabAsked = false;
+    this.carBubble(c, L.cabHailOk[Math.floor(Math.random() * L.cabHailOk.length)]);
+    sfx.horn(this.spotOf({ x: c.x, y: c.lane.j + 0.5 } as Walker));
+    this.cancelActs();
+    // 차 옆 인도(없으면 차 바로 옆 칸)까지 걸어간다
+    const ci = Math.floor(c.x), cj = c.lane.j;
+    const spots: [number, number][] = [[ci, cj + 1], [ci, cj - 1], [ci + 1, cj + 1], [ci - 1, cj + 1], [ci + 1, cj - 1], [ci - 1, cj - 1], [ci, cj + 2], [ci, cj - 2]];
+    spots.sort((a, b) => Math.hypot(a[0] - this.player.x, a[1] - this.player.y) - Math.hypot(b[0] - this.player.x, b[1] - this.player.y));
+    for (const [a, b] of spots) if (walkable(this.zone, a, b) && this.walkTo(a, b)) { this.rippleAt(a, b); return; }
+  }
+  /** 행선지를 고르지 않았거나 타고 떠났으면 차를 보낸다 */
+  cabRelease(rode: boolean) {
+    const c = this.cabWant;
+    this.cabWant = null; this.cabAsked = false;
+    if (!c) return;
+    c.hail = false; c.stopT = 0;
+    if (!rode && c.sprite.visible) { const L = t(); this.carBubble(c, L.cabBye[Math.floor(Math.random() * L.cabBye.length)]); }
+  }
+  /** 89차: 건물 앞 칸 (택시가 내려 주는 자리) */
+  frontTile(k: number): [number, number] | null {
+    if (k < 0) return [this.zone.door.i, this.zone.door.j];
+    const f = this.frontCached(k);
+    return f ? [f[0], f[1]] : null;
   }
 
   // ───────────────────────── 바깥에서 부르는 것 ─────────────────────────
@@ -8783,6 +8916,7 @@ export class WorldScene {
   /** 지옥에 떨어지거나 층을 옮길 때: 이 자리(휴식처·계단)에서 일어선다 */
   placeNear(i: number, j: number, hp?: number) {
     const p = this.player;
+    this.doorMute = undefined; // 89차: 옮겨진 자리에서는 잠깐 출입 아이콘을 띄우지 않는다
     const to = this.nearestWalkable(Math.floor(i), Math.floor(j)) ?? [Math.floor(i), Math.floor(j)];
     p.x = to[0] + 0.5;
     p.y = to[1] + 0.5;
@@ -8817,6 +8951,7 @@ export class WorldScene {
     this.stop();
     this.root.parent?.removeChild(this.root);
     this.root.destroy({ children: true });
+    this.monTex?.destroy(true); this.monTex = null; this.monCv = null; // 89차 거리 전광판 그림
   }
 
   start() {
@@ -9005,7 +9140,7 @@ export class WorldScene {
   private onDoorIcon(gx: number, gy: number) {
     if (!this.door.visible || this.doorFor === null) return false;
     const { wx, wy } = this.toWorld(gx, gy);
-    return Math.hypot(wx - this.doorAt.x, wy - this.doorAt.y) < 20;
+    return Math.hypot(wx - this.doorAt.x, wy - this.doorAt.y) < 15; // 89차: 20 → 15 (그린 동그라미 12 + 손가락 여유) — 아이콘 뒤 땅을 누른 것까지 문으로 받던 것
   }
 
   /** 36차: 곁에 선 사람에게 하는 일 메뉴 (살펴보기 · 말 걸기 · 강제 공격) — 같은 사람을 곁에서 한 번 더 눌렀을 때 */
@@ -9023,6 +9158,7 @@ export class WorldScene {
   }
   /** 36차: 말을 걸 수 있는 사람 (적·쓰러진 이·다른 유저·차는 아니다) */
   private talkable(w: Walker) {
+    if (this.fighting) return false; // 89차: 싸우는 동안에는 누구에게도 말을 걸지 않는다 (말풍선도 뜨지 않는다)
     if (w.isPlayer || w.down > 0 || w.kind === 'remote' || w.invader || w.kind === 'oremet' || w.hguard || w.gunEater || w.newClerk) return false; // 81차: 싸우러 온 치안 천사 · 총을 든 대식자 · 계산대로 가는 중인 새 직원은 말을 걸 수 없다
     if (w.kind === 'clerk') return true;
     if (w.mdef && w.mdef.key !== 'gurma') return false;
@@ -9248,6 +9384,8 @@ export class WorldScene {
     // 36차 조작: ✋ 손 태세 — 사람을 누르면 이름이 뜨고 곁으로 걸어간다. 가까이 가면 머리 위에 말풍선이 뜨고, 그걸 눌러야 말을 건다
     //   (곁에 선 채 같은 사람을 한 번 더 누르면 살펴보기·강제 공격 메뉴). ⚔ 칼 태세 — 적은 누르면 공격, 중립은 누르면 그 곁으로 걷기만.
     //   고문하던 괴물은 칼 태세에서 몸을 정확히 눌렀을 때만 고문을 멈추고 덤빈다
+    // 89차 시내 택시: 지나가거나 서 있는 택시를 누르면 선다 (사람을 누른 것이 먼저)
+    if (this.realm === 'real' && !this.zone.interior && !this.inspecting) { const c = this.cabAt(gx, gy); if (c && !this.walkerAt(gx, gy)) { this.hailCab(c); return; } }
     const sword = this.stance !== 'talk';
     // 80차 살펴보기: 돋보기를 든 채 누른 것을 살펴본다 (한 번 보면 돋보기를 내려놓는다)
     if (this.inspecting) { this.inspecting = false; this.hooks.inspectDone?.(); this.inspectAt(gx, gy); return; }
@@ -9289,6 +9427,14 @@ export class WorldScene {
       // 80차: 적은 언제나 누르면 친다 · PK를 켜면 누구든 (칠 수 없는 이는 attack이 한마디로 막는다)
       const feed = w.mdef?.key === 'gurma' && this.talkable(w);
       if (force || fighting || (hostile && w.kind !== 'caged' && !feed) || this.stance === 'all') { this.attack(w); return; }
+      // 89차: 싸우는 중에는 말을 걸지 않는다 — 적을 누르려다 곁의 경비병 · 사람이 손가락에 걸리면, 그 자리의 적을 치거나 이름만 보이고 그대로 싸운다
+      //   (멈추면 다시 말을 걸 수 있다 · 살펴보기는 돋보기로 언제든)
+      if (this.fighting) {
+        const foe = this.walkerAt(gx, gy, true);
+        if (foe && foe !== w && foe.down <= 0 && this.isFoe(foe)) { this.attack(foe); return; }
+        this.showLabel({ kind: 'w', w }, 1.6);
+        return;
+      }
       this.showLabel({ kind: 'w', w }, 2.5);
       // 87차: 걷는 중에 오가는 행인 · 영혼을 누른 것은 그쪽 땅을 누른 것 — 예전엔 그 사람에게 말을 걸러 가서 걸음이 멈췄다
       //   (사람이 많은 곳을 눌러 가다 보면 지나가던 사람이 손가락 밑에 걸린다). 말은 머리 위 말풍선을 누르면 건다
@@ -10437,20 +10583,7 @@ export class WorldScene {
   }
 
   /** 간판 면 앞 (사람이 설 수 있는 칸) */
-  private frontOf(b: Building): [number, number] | null {
-    const near = (spot: [number, number]) => [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1], [1, 1]].map(([a, c]) => [spot[0] + a, spot[1] + c] as [number, number]).find(([a, c]) => walkable(this.zone, a, c)) ?? null;
-    if (b.sign) return near(b.sign === 'right' ? [b.i0 + b.w, b.j0 + Math.floor(b.d / 2)] : [b.i0 + Math.floor(b.w / 2), b.j0 + b.d]);
-    // 간판 없는 건물(사원 경내 등): 앞쪽 두 면 → 뒤쪽 두 면 순서로 걸을 수 있는 둘레 칸
-    const ring: [number, number][] = [];
-    for (let i = b.i0; i < b.i0 + b.w; i++) ring.push([i, b.j0 + b.d]);
-    for (let j = b.j0; j < b.j0 + b.d; j++) ring.push([b.i0 + b.w, j]);
-    for (let i = b.i0; i < b.i0 + b.w; i++) ring.push([i, b.j0 - 1]);
-    for (let j = b.j0; j < b.j0 + b.d; j++) ring.push([b.i0 - 1, j]);
-    const mid = (a: [number, number]) => Math.abs(a[0] - (b.i0 + b.w / 2)) + Math.abs(a[1] - (b.j0 + b.d / 2));
-    const front = ring.slice(0, b.w + b.d).filter(([a, c]) => walkable(this.zone, a, c)).sort((x, y) => mid(x) - mid(y));
-    if (front.length) return front[0];
-    return ring.find(([a, c]) => walkable(this.zone, a, c)) ?? null;
-  }
+  private frontOf(b: Building): [number, number] | null { return buildingFront(this.zone, b); } // 89차: 택시 행선지도 같은 자리를 쓰게 zone.ts로
 
   /** 공격 시작 (행인은 강제 공격) */
   private attack(w: Walker) {
@@ -12989,7 +13122,15 @@ export class WorldScene {
         if (ahead > 0.9 && ahead < 2.6) { blocked = true; if (w.isPlayer) byMe = true; }
         if (w.isPlayer && !this.dead && this.realm !== 'ghost' && ahead > -0.3 && ahead <= 0.9 && c.speed > 2.5 && this.carCool <= 0) this.carHitsPlayer(c);
       }
-      c.speed = blocked || carBlocked ? Math.max(0, c.speed - 14 * dt) : Math.min(c.max, c.speed + 3 * dt);
+      // 89차 택시: 멈춰 선 시간 (넓은 길에서 손님 기다리기 · 불러 세움)
+      if ((c.stopT ?? 0) > 0) { c.stopT! -= dt; if (c.stopT! <= 0 && c.hail) this.cabRelease(false); }
+      else if (c.cab && !c.hail && c.sprite.visible && this.realm === 'real' && Math.random() < dt * 0.025) {
+        let wide = this.wideLane.get(c.lane);
+        if (wide === undefined) { wide = this.laneWide(c.lane); this.wideLane.set(c.lane, wide); }
+        if (wide && this.cars.filter((o) => (o.stopT ?? 0) > 0).length < 2) c.stopT = 6 + Math.random() * 9;
+      }
+      const halt = (c.stopT ?? 0) > 0;
+      c.speed = blocked || carBlocked || halt ? Math.max(0, c.speed - (halt ? 9 : 14) * dt) : Math.min(c.max, c.speed + 3 * dt);
       if (blocked && !c.honked && c.sprite.visible) { c.honked = true; this.carBubble(c, t().honk); if (byMe) sfx.horn(this.spotOf({ x: c.x, y: cy } as Walker)); }
       if (!blocked) c.honked = false;
       // 19차: 내가 차 앞을 막고 서 있으면 — 길게 경적, 그다음엔 운전사가 창문을 내리고 욕을 퍼붓는다
@@ -13023,6 +13164,16 @@ export class WorldScene {
         c.bubble.position.set(sx, sy - 52);
         c.bubble.zIndex = 99999;
         if (c.bubbleT <= 0) { c.bubble.destroy(); c.bubble = undefined; }
+      }
+    }
+    // 89차: 불러 세운 택시 곁에 닿으면 행선지를 묻는다 · 멀어지면 떠난다
+    const cw = this.cabWant;
+    if (cw) {
+      if (!this.cars.includes(cw) || !cw.hail) { this.cabWant = null; this.cabAsked = false; }
+      else {
+        const d = Math.hypot(cw.x - p.x, (cw.vy ?? cw.lane.j + 0.5) - p.y);
+        if (!this.cabAsked && d < 2.6 && cw.speed < 0.5 && !this.dead) { this.cabAsked = true; p.path = []; p.dir = dirFromTile(cw.x - p.x, (cw.vy ?? cw.lane.j) - p.y, p.dir); this.hooks.cabHail?.(); }
+        else if (d > 16 || this.fighting) this.cabRelease(false);
       }
     }
   }
@@ -13078,7 +13229,7 @@ export class WorldScene {
   private tapMiss = 0;
   private tapCheck(gx: number, gy: number, had: string) {
     const p = this.player, now = p.path.length ? p.path[p.path.length - 1].join() : '';
-    const acted = (now && now !== had) || !!this.pending || !!p.target || this.dead || !!this.seat || !!this.working || !!this.inspecting || !!document.querySelector('.store-panel,.shop-menu,.dlg:not([hidden])');
+    const acted = (now && now !== had) || !!this.pending || !!p.target || this.wantShop || !!this.storeWant || !!this.edgeWant || this.dead || !!this.seat || !!this.working || !!this.inspecting || !!document.querySelector('.store-panel,.shop-menu,.dlg:not([hidden])');
     if (acted) { this.tapMiss = 0; return; }
     if (++this.tapMiss < 2) return;
     this.tapMiss = 0;
@@ -13317,11 +13468,18 @@ export class WorldScene {
 
   /** 문 앞에 멈춰 서면 그 가게 위에 출입 아이콘. 사람에게 말 걸러 가는 중이면 그 사람 머리 위에 말풍선 */
   private doorPlaced: number | null = null;
+  /**
+   * 89차: 막 나온 문 앞(가게 · 건물에서 나오거나 · 깨어나거나 · 자리를 옮긴 곳)에서는 그 자리를 1.6칸 벗어날 때까지 출입 아이콘을 띄우지 않는다 —
+   * 나오자마자 떠 있는 아이콘(문 위 높이 떠서 뒤쪽 땅을 가린다)을 누르게 되어, 걸어가려던 손가락이 다시 가게로 들어가던 일 (지옥 3 · 7 · 9층 유황새 앞 기록)
+   */
+  private doorMute: [number, number] | null | undefined = undefined;
   private updateDoor(p: Walker) {
     // 59차: 걷는 중에도 가게 문 곁을 지나면 누를 문 아이콘이 뜬다 (이름 알림은 멈췄을 때만 — 지나가며 줄줄이 뜨지 않게)
     const moving = p.path.length > 0;
     let found: number | null = null, fd = moving ? 2.8 : 2.3;
-    if (!this.dead && !this.working && !p.target) {
+    if (this.doorMute === undefined) this.doorMute = [p.x, p.y];
+    else if (this.doorMute && Math.hypot(p.x - this.doorMute[0], p.y - this.doorMute[1]) > 1.6) this.doorMute = null;
+    if (!this.dead && !this.working && !p.target && !this.doorMute) {
       const di = this.zone.door;
       const dd = Math.hypot(di.i + 0.5 - p.x, di.j + 0.5 - p.y);
       if (dd < fd && !this.zone.interior && this.zone.shop !== false) { fd = dd; found = -1; }
@@ -13463,7 +13621,7 @@ export class WorldScene {
     const now = new Set<Container>();
     for (const v of this.bViews.values()) {
       if (v.x > x1 || v.x + v.w < x0 || v.y > y1 || v.y + v.h < y0) continue;
-      if (v.parts.some((s) => hit(s, s.width, s.height, 0, 0) && this.opaqueAt(v, px - v.x, py - 26 - v.y))) for (const s of v.parts) now.add(s);
+      if (v.parts.some((s) => hit(s, s.width, s.height, 0, 0) && this.opaqueAt(v, px - v.x, py - 26 - v.y))) for (const s of [...v.parts, ...(v.mon ?? [])]) now.add(s);
     }
     // 내 둘레의 길을 가리는 앞쪽 건물도 비친다 (도심에서 길을 눌러 움직일 수 있게)
     const X0 = px - 130, X1 = px + 130, Y0 = py - 120, Y1 = py + 90;
@@ -13472,7 +13630,7 @@ export class WorldScene {
       if (!v.parts.some((s) => s.zIndex > depth + 1)) continue;
       if (v.b.cat === 'attraction') continue; // 53차: 놀이기구(바퀴 · 레일)는 길을 가리지 않는다 — 대관람차가 곁에만 가도 통째로 비치던 것
       // 건물 바닥 앞 모서리가 내 발보다 화면 아래쪽(가까운 쪽)이고, 지붕이 내 둘레를 덮을 때만
-      if (v.parts.some((s) => s.zIndex > depth + 1 && s.x < X1 && s.x + s.width > X0 && s.y < Y1 && s.y + s.height > Y0 && this.opaqueAt(v, Math.min(Math.max(px, s.x + 2), s.x + s.width - 2) - v.x, py - 30 - v.y))) for (const s of v.parts) now.add(s);
+      if (v.parts.some((s) => s.zIndex > depth + 1 && s.x < X1 && s.x + s.width > X0 && s.y < Y1 && s.y + s.height > Y0 && this.opaqueAt(v, Math.min(Math.max(px, s.x + 2), s.x + s.width - 2) - v.x, py - 30 - v.y))) for (const s of [...v.parts, ...(v.mon ?? [])]) now.add(s);
     }
     for (const t of this.tall) if (t.z > depth && t.x0 < x1 && t.x1 > x0 && t.y0 < y1 && t.y1 > y0) now.add(t.o);
     const behind = false; // 52차: 탑은 섬 너머의 배경이라 그 뒤를 걸을 일이 없다 (탑 위를 걷는 것처럼 보이던 옅은 그림자 없앰)
@@ -13493,7 +13651,7 @@ export class WorldScene {
         for (let k = 0; k < al.length; k++) al[k] = id[k * 4 + 3] > 24 ? 1 : 0;
         v.alpha = al;
       } catch { /* 읽을 수 없으면 상자 판정 그대로 */ }
-      v.cv = undefined;
+      if (!v.bb) v.cv = undefined; // 89차: 광고판 빌딩은 전광판을 다시 칠해야 한다 (예전엔 한 번 눌리거나 비친 뒤 광고가 멈췄다)
     }
     return v.alpha;
   }

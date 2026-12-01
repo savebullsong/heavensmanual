@@ -487,3 +487,19 @@ export function findPath(z: Zone, si: number, sj: number, ti: number, tj: number
   }
   return null;
 }
+
+/** 건물 앞 걸을 수 있는 칸 (간판 면 가운데 → 없으면 앞쪽 두 면 → 뒤쪽) — 가게 출입 · 89차 택시가 내려 주는 자리 */
+export function buildingFront(z: Zone, b: Building): [number, number] | null {
+  const near = (spot: [number, number]) => [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1], [1, 1]].map(([a, c]) => [spot[0] + a, spot[1] + c] as [number, number]).find(([a, c]) => walkable(z, a, c)) ?? null;
+  if (b.sign) return near(b.sign === 'right' ? [b.i0 + b.w, b.j0 + Math.floor(b.d / 2)] : [b.i0 + Math.floor(b.w / 2), b.j0 + b.d]);
+  // 간판 없는 건물(사원 경내 등): 앞쪽 두 면 → 뒤쪽 두 면 순서로 걸을 수 있는 둘레 칸
+  const ring: [number, number][] = [];
+  for (let i = b.i0; i < b.i0 + b.w; i++) ring.push([i, b.j0 + b.d]);
+  for (let j = b.j0; j < b.j0 + b.d; j++) ring.push([b.i0 + b.w, j]);
+  for (let i = b.i0; i < b.i0 + b.w; i++) ring.push([i, b.j0 - 1]);
+  for (let j = b.j0; j < b.j0 + b.d; j++) ring.push([b.i0 - 1, j]);
+  const mid = (a: [number, number]) => Math.abs(a[0] - (b.i0 + b.w / 2)) + Math.abs(a[1] - (b.j0 + b.d / 2));
+  const front = ring.slice(0, b.w + b.d).filter(([a, c]) => walkable(z, a, c)).sort((x, y) => mid(x) - mid(y));
+  if (front.length) return front[0];
+  return ring.find(([a, c]) => walkable(z, a, c)) ?? null;
+}

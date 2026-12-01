@@ -90,6 +90,7 @@ header button { grid-column: 2; grid-row: 1; }
 .card.ads .ad-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 .card.ads .ad-form input:not([type]), .card.ads .ad-form input[type="text"] { flex: 1 1 260px; padding: 8px 10px; }
 .card.ads .ad-form .ad-prev { flex-basis: 100%; max-width: 320px; aspect-ratio: 16 / 9; border-radius: 6px; border: 3px solid #0d0f13; background: #05070a; }
+.card.ads .ad-form .ad-guide { flex-basis: 100%; margin: 0; font-size: 12.5px; line-height: 1.55; color: #6a5a3a; } /* 89차 */
 .card.ads .ad-list { display: grid; gap: 8px; margin: 6px 0 16px; }
 .card.ads .ad-item { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px; border-radius: 8px; background: rgba(127,127,127,0.08); }
 .card.ads .ad-item.off { opacity: 0.5; }

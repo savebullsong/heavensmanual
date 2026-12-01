@@ -9,11 +9,11 @@ import { Dialog } from './dialog.ts';
 import { openLookPanel, lookPanelInsets } from './lookpanel.ts';
 import { ITEMS, STORES, menuFor, itemByKey, iconFor, itemIcon, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, HELL_FOOD, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
 import * as net from './net.ts';
-import { renderAd, fitAdImage, AD_W, AD_H } from './billboard.ts';
+import { renderAd, fitAdImage, AD_W, AD_H, drawAdGuide } from './billboard.ts';
 import { startGameCfg, bankRates, dropCfg } from './gamecfg.ts';
 import { preloadPortrait, portraitUrl, type PortraitSlot } from './portraits.ts';
 import { loadingShow, loadingProgress, loadingHide, loadingDrop, preloadLoadingArt } from './loading.ts';
-import { sukhumvitTestZone, decodeZone, walkable, tileAt, type Zone, type Building, type InteriorInfo } from './zone.ts';
+import { sukhumvitTestZone, decodeZone, walkable, tileAt, buildingFront, type Zone, type Building, type InteriorInfo } from './zone.ts';
 import { streetReady } from './street.ts';
 import { ARRIVALS, rollArrival, arrivalLook, type Arrival, type Look, type Outfit } from './character.ts';
 import { t, lang, setLang, LANGS, type Lang } from './i18n.ts';
@@ -323,16 +323,17 @@ async function keepAwake() {
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void keepAwake(); });
 addEventListener('pointerdown', () => { if (!wakeLock) void keepAwake(); }, { passive: true }); // 몇몇 브라우저는 손을 댄 뒤에만 허락한다
-const HEAL_KEY = 'heavensmanual.autoheal', HEALPCT_KEY = 'heavensmanual.autohealpct', PING_KEY = 'heavensmanual.shopping', KEYS_KEY = 'heavensmanual.keys';
+const HEAL_KEY = 'heavensmanual.autoheal', HEALPCT_KEY = 'heavensmanual.autohealpct', PING_KEY = 'heavensmanual.shopping', KEYS_KEY = 'heavensmanual.keys2'; // 89차: 새 기본 키 — 예전에 바꿔 둔 F1~F4는 버리고 모두 새 기본으로
 const lsGet = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* 그만 */ } };
 const COMPAT_KEY = 'heavensmanual.compat'; // 61차 후속: 빛 효과 단순하게 (on · off · 없으면 기기 시험 결과)
 const autoHealOn = () => lsGet(HEAL_KEY) === '1';
 const autoHealPct = () => Math.max(10, Math.min(80, Number(lsGet(HEALPCT_KEY) ?? 30) || 30));
-type KeyAct = 'interact' | 'attack' | 'heal' | 'pick';
-const KEY_ACTS: KeyAct[] = ['interact', 'attack', 'heal', 'pick'];
-const KEY_DEFAULT: Record<KeyAct, string> = { interact: 'F1', attack: 'F2', heal: 'F3', pick: 'F4' };
-const keyMap = (): Record<KeyAct, string> => { try { return { ...KEY_DEFAULT, ...(JSON.parse(lsGet(KEYS_KEY) ?? '{}') as Partial<Record<KeyAct, string>>) }; } catch { return { ...KEY_DEFAULT }; } };
+// 89차 PC 기본 키: Q 줍기 · E 공격 대상 변경 · R 가까운 적 공격 · F 소비 단축키 · T 살펴보기 ('상호작용'은 없앴다 — 사람은 눌러서 말을 건다)
+type KeyAct = 'pick' | 'target' | 'attack' | 'heal' | 'inspect' | 'gearfn';
+const KEY_ACTS: KeyAct[] = ['pick', 'target', 'attack', 'heal', 'inspect', 'gearfn'];
+const KEY_DEFAULT: Record<KeyAct, string> = { pick: 'KeyQ', target: 'KeyE', attack: 'KeyR', heal: 'KeyF', inspect: 'KeyT', gearfn: 'KeyG' }; // G 장비 활용
+const keyMap = (): Record<KeyAct, string> => { try { const m = JSON.parse(lsGet(KEYS_KEY) ?? '{}') as Partial<Record<KeyAct, string>>; const out = { ...KEY_DEFAULT }; for (const a of KEY_ACTS) if (typeof m[a] === 'string') out[a] = m[a]!; return out; } catch { return { ...KEY_DEFAULT }; } };
 const keyName = (code: string) => code.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Num ');
 const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 let keyCapture: ((code: string) => void) | null = null;
@@ -720,7 +721,7 @@ function snapPos() {
 async function resumeAt(pos: NonNullable<typeof state.pos>) {
   await enterWorld([pos.i, pos.j], pos.z);
   if (!world || world.zone.id !== pos.z) return;
-  if (pos.k !== undefined && world.zone.buildings[pos.k] && realm() === 'real') {
+  if (pos.k !== undefined && world.zone.buildings[pos.k] && realm() === 'real' && canEnter(world.zone.buildings[pos.k])) { // 89차: 건물이 바뀌었으면(옛 광고판 빌딩 등) 그 앞 거리에서
     enterInterior(pos.k, { i: pos.i, j: pos.j }, null, !!pos.work);
   }
 }
@@ -756,7 +757,10 @@ async function runOpening() {
       tap: L.openTap,
       lang: lang(),
       langs: [{ id: 'ko', label: '한국어' }, { id: 'en', label: 'English' }, { id: 'th', label: 'ไทย' }],
-      setLang: (id) => { changeLang(id as Lang); if (!state.look) { state.region = defaultRegion(); save(state); renderHud(); } return { gate: t().openGate, skip: t().openSkip, tap: t().openTap }; },
+      setLang: (id) => { changeLang(id as Lang); if (!state.look) { state.region = defaultRegion(); save(state); renderHud(); } return { gate: t().openGate, skip: t().openSkip, tap: t().openTap, login: t().openLogin }; },
+      // 89차: 다른 기기(설치한 앱 · 다른 브라우저)에서 살던 영혼 — 오프닝 없이 '이미 살고 있어요' 창으로
+      login: net.account() ? undefined : L.openLogin,
+      onLogin: () => { setTimeout(() => openSignup('login'), 300); },
       onOpen: () => { unlockAudio(); if (params.has('opening')) bgm.forceMusicOnce(); sfx.doorBell(); sfx.doorSlide(); },
       onEcho: () => sfx.doorBell(true), // 64차: 기억 속에서 한 번 더
       walk: () => new Promise<void>((res) => { openingArrive = res; shop.goTo('hwang'); }),
@@ -888,6 +892,36 @@ async function enterWorld(at: 'door' | [number, number] = 'door', zoneId?: strin
   joinNet(world);
 }
 
+/** 89차: 같은 세계의 다른 구역으로 세계를 바꿔 세운다 (구역 끝 건너기 · 택시) — 로딩 덮개가 덮인 뒤에 부른다. 걷히는 것까지 */
+async function swapZone(next: Zone, at: (w: WorldScene) => [number, number]) {
+  if (!world) return;
+  const want = world.realm, crime = world.crimeT;
+  closeMenus();
+  world.destroy();
+  net.leaveZone();
+  world = new WorldScene(app, next, bodyLook(), () => enterShop(true), hooks, state.hp ?? maxHp(), { realm: want });
+  app.stage.addChild(world.root);
+  world.crimeT = crime;
+  world.setLook(bodyLook());
+  world.setGear(gear());
+  world.setStats(stats(), soulRank(), bornHp());
+  const [ni, nj] = at(world);
+  world.placeNear(ni, nj, state.hp ?? maxHp());
+  world.setStance(stance);
+  world.setInvisible(invisible());
+  world.setAutoCounter(autoCounter());
+  world.start();
+  renderHud();
+  if (want === 'heaven') world.setYwFollow(ywShouldFollow());
+  loadingProgress(0.86);
+  for (let k = 0; k < 3; k++) await new Promise<void>((r) => requestAnimationFrame(() => r())); // 첫 땅 조각들이 덮개 아래에서 그려지게
+  await loadingHide();
+  showPlace(t().zones[next.id] ?? next.id, '');
+  snapPos();
+  save(state);
+  for (const nb of [next.edges?.w, next.edges?.e]) if (nb) loadZone(nb);
+}
+
 /** 19차: 구역 끝으로 걸어 나가면 이웃 구역으로 (같은 거리의 다음 토막). 좌표는 전체 지도 기준으로 맞춘다 */
 let crossing = false;
 let edgeNoteAt = -1e9;
@@ -913,30 +947,8 @@ async function crossEdge(dir: 'w' | 'e', x: number, y: number) {
     let ni = Math.floor(x) + o0.i - o1.i;
     const nj = Math.floor(y) + o0.j - o1.j;
     if (next.edges) ni = Math.max(next.edges.i0, Math.min(next.edges.i1 - 1, ni));
-    const want = world.realm, crime = world.crimeT;
-    closeMenus();
-    world.destroy();
-    net.leaveZone();
-    world = new WorldScene(app, next, bodyLook(), () => enterShop(true), hooks, state.hp ?? maxHp(), { realm: want });
-    app.stage.addChild(world.root);
-    world.crimeT = crime;
-    world.setLook(bodyLook());
-    world.setGear(gear());
-    world.setStats(stats(), soulRank(), bornHp());
-    world.placeNear(ni, nj, state.hp ?? maxHp());
-    world.setStance(stance);
-    world.setInvisible(invisible());
-    world.setAutoCounter(autoCounter());
-    world.start();
-    renderHud();
-    if (want === 'heaven') world.setYwFollow(ywShouldFollow());
-    loadingProgress(0.86);
-    for (let k = 0; k < 3; k++) await new Promise<void>((r) => requestAnimationFrame(() => r())); // 첫 땅 조각들이 덮개 아래에서 그려지게
-    await loadingHide();
-    showPlace(t().zones[id] ?? id, '');
-    snapPos();
-    save(state);
-    for (const nb of [next.edges?.w, next.edges?.e]) if (nb) loadZone(nb);
+    const want = world.realm;
+    await swapZone(next, () => [ni, nj]);
     if (want !== 'ghost' && world) joinNet(world);
   } catch (e) {
     loadingDrop();
@@ -1375,7 +1387,8 @@ const hooks: WorldHooks = {
   dumpGoldAsk() { void net.counterGet('discard').then((n) => { if (n !== null && world?.zone.heavenGen) world.setDumpGold(n); }); }, // 54차 금빛 더미
   heavenTaxi(stop) { void heavenTaxi(stop); }, // 53차 천국 택시 천사
   mallSpot(kind) { void mallSpot(kind); }, // 52차 실내 몰
-  cab(where) { void (where === 'back' ? cabBack() : cabTalk()); }, // 87차 택시 기사
+  cab(where) { void (where === 'back' ? cabBack() : cabTalk('rank')); }, // 87차 택시 기사 · 89차 시내 어디든
+  cabHail() { void cabTalk('street'); }, // 89차 길에서 불러 세운 택시
   immig() { void immigration(); },
   promo(username) { promoTap(username); },
   bed(room) { void bedAsk(room); },
@@ -2315,14 +2328,16 @@ async function adTalk() {
   if (c === 2) { // 정기 게재: 운영자 메일
     await dlg.say(L.adRegular);
     const k = await dlg.choose([L.adMailWrite, L.aboutCopy, L.adOptBye]);
-    if (!dlg.cancelled && k === 0) { const a = document.createElement('a'); a.href = `mailto:${CONTACT_MAIL}?subject=${encodeURIComponent(L.adMailSubject)}`; a.click(); }
+    if (!dlg.cancelled && k === 0) { location.href = `mailto:${CONTACT_MAIL}?subject=${encodeURIComponent(L.adMailSubject)}`; toast(CONTACT_MAIL); } // 89차: 떼어 낸 <a>.click()은 설치 앱에서 아무 일도 없었다
     if (!dlg.cancelled && k === 1) { try { await navigator.clipboard.writeText(CONTACT_MAIL); toast(L.aboutCopied, 'good'); } catch { toast(CONTACT_MAIL); } }
     endTalk();
     return;
   }
   if (!net.account()) { await dlg.say(L.adLogin); endTalk(); return; }
   if (c === 1) { endTalk(); void openMyAds(); return; }
-  const bd = await net.adNow();
+  // 89차: 서버에 묻는 동안 '확인 중' 한마디 (예전엔 누른 뒤 아무 말 없이 기다려 반응이 없는 줄 알았다) · 8초 넘으면 그만
+  void dlg.say(L.adChecking);
+  const bd = await Promise.race([net.adNow(), new Promise<null>((r) => setTimeout(() => r(null), 8000))]);
   if (!bd) { await dlg.say(L.adOff); endTalk(); return; }
   endTalk();
   openAdPanel(bd);
@@ -2376,7 +2391,7 @@ function openAdPanel(bd: net.AdBoard) {
     const body = input.value.trim();
     const c2 = renderAd({ item: { id: 0, kind, body: kind === 'text' ? body || L.adTextPh : '', color } }, { bbDef: L.bbDef as unknown as string[][], bbTag: L.bbTag }, kind === 'img' ? imgEl : null);
     g.clearRect(0, 0, AD_W, AD_H); g.drawImage(c2, 0, 0);
-    if (kind === 'img' && !imgEl) { g.fillStyle = '#16181c'; g.fillRect(0, 0, AD_W, AD_H); g.fillStyle = '#8a909a'; g.font = '700 14px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(`${AD_W} × ${AD_H}`, AD_W / 2, AD_H / 2); }
+    if (kind === 'img' && !imgEl) drawAdGuide(g, L.adSafe); // 89차: 크기와 글씨 안전 영역(점선)을 보여 준다
     q2<HTMLElement>('.ad-amt').textContent = cash(amount);
     q2<HTMLElement>('.ad-sub').textContent = `${L.adMinNote.replace('{min}', cash(min))} · ${L.adWallet.replace('{w}', cash(state.wallet ?? 0))}`;
     (q2<HTMLButtonElement>('.ad-minus')).disabled = amount <= min;
@@ -2731,6 +2746,9 @@ function clerkTalk() {
       world?.setLook(bodyLook());
       toast(L.haircut, 'good');
     } });
+  } else if (info.kind === 'cinema') {
+    // 89차 영화관: 표를 사서 한 편 본다 — 불이 꺼지고 화면 빛 속에 짧은 장면 두 줄, 끝나면 마음이(체력이) 조금 풀린다
+    opts.push({ label: L.movieBtn.replace('{p}', moneyText(MOVIE_PRICE)), act: () => { if (pay(MOVIE_PRICE)) void movieScene(); } });
   } else if (info.kind === 'bar') {
     opts.push({ label: L.drinkBtn, act: () => { if (pay(80)) { world?.heal(60); toast(L.drank); } } });
     // 88차 천국의 바: 지옥 가루를 띄운 칵테일 '에틸라-52' (아주 비싸다 — 체력을 가득 채우고 몸에 잠깐 신기루 빛)
@@ -2749,6 +2767,31 @@ function clerkTalk() {
 }
 
 const ETH52_PRICE = 2600; // 88차: 천국 바의 칵테일 '에틸라-52' (보통 술의 서른 배 넘게)
+const MOVIE_PRICE = 250; // 89차 영화표 (방콕 ฿250 · 서울 ₩10,000)
+/** 89차 영화 한 편: 불이 꺼지고 화면 빛이 일렁이며 제목 · 장면 두 줄 → 체력 35% 회복 (누르면 빨리 넘긴다) */
+async function movieScene() {
+  busy = true;
+  const L = t(), mv = pick(L.movies as { t: string; l: string[] }[]);
+  const el = document.createElement('div');
+  el.className = 'sleep-cover movie';
+  el.innerHTML = '<b class="mv-t"></b><p></p>';
+  const tt = el.querySelector('.mv-t') as HTMLElement, p = el.querySelector('p')!;
+  document.body.appendChild(el);
+  let skip: (() => void) | null = null;
+  el.onclick = () => skip?.();
+  const wait = (ms: number) => new Promise<void>((r) => { const tm = setTimeout(r, ms); skip = () => { clearTimeout(tm); r(); }; });
+  requestAnimationFrame(() => el.classList.add('show'));
+  await wait(700);
+  tt.textContent = mv.t; tt.classList.add('on');
+  await wait(2400);
+  for (const line of mv.l) { p.classList.remove('on'); await new Promise((r) => setTimeout(r, 380)); p.textContent = line; p.classList.add('on'); await wait(Math.min(5200, 2000 + [...line].length * 50)); }
+  world?.heal(Math.round(maxHp() * 0.35));
+  el.classList.remove('show');
+  setTimeout(() => el.remove(), 900);
+  busy = false;
+  const last = mv.t.charCodeAt(mv.t.length - 1), batchim = last >= 0xac00 && last <= 0xd7a3 && (last - 0xac00) % 28 > 0;
+  toast(L.movieDone.replace('{t}', mv.t).replace('을(를)', batchim ? '을' : '를'), 'good');
+}
 // ───────────────────────── 40차: 유내 미용실 (서울 달동네) ─────────────────────────
 // 회상 속 그 미용실과 같은 자리 · 같은 의자. 간판도 그대로인데, 지금 가위를 든 원장은 유내를 모른다
 const YS_CUT = 400, YS_DYE = 1200; // ₩16,000 · ₩48,000
@@ -4462,7 +4505,12 @@ async function talkToHwang() {
     } else await dlg.say(shopHello(false)); // 79차: 매번 다른 첫 마디
     // 이 세계의 우주새에 봉인해 둔 물건
     // 29차: 맡긴 물건(죽거나 다시 태어날 때 봉인된 것 포함)은 데스크 앞 보관 우리에 — 꺼낼 때는 앵무새가 수수료를 받는다
-    if (vaultOf(hell ? 'hell' : 'real')) await dlg.say(hell ? L.cageHintHw : L.cageHintHwang);
+    // 89차: 우리에 맡긴 물건 알림은 처음 한 번은 꼭, 그 뒤로는 열 번에 한 번만 (말을 걸 때마다 들으면 지겹다)
+    if (vaultOf(hell ? 'hell' : 'real')) {
+      const seen = state.cageHintSeen ??= {};
+      const key = hell ? 'hell' : 'real';
+      if (!seen[key] || Math.random() < 0.1) { await dlg.say(hell ? L.cageHintHw : L.cageHintHwang); seen[key] = 1; save(state); }
+    }
     // 38차: 끼고 있는 무기·방어구가 많이 닳았으면 철물점을 일러 준다 (현실만)
     if (!hell && Object.values(state.equip ?? {}).some((k) => { const it = k ? itemByKey(k) : null; return !!it && !it.hell && duraOf(k!) < duraMax(it) * 0.4; })) await dlg.say(L.hwangRepairHint);
   }
@@ -8046,25 +8094,174 @@ function openAirport(city: City, out: { i: number; j: number }) {
   const b = { i0: out.i, j0: out.j, w: 1, d: 1, h: 0, cat: 'airport', att: city, color: '#ffffff', pois: [{ t: 'airport', n: name }] } as unknown as Building;
   openRoom(interiorZone(b, -8, out, name), null, false);
 }
-/** 87차: 승강장 택시 기사 — 묻고, 요금을 말하고, 내면 공항 출국장 안으로 */
-async function cabTalk() {
-  if (!world || busy || dlg.isOpen || world.zone.interior || realm() !== 'real') return;
-  const L = t(), city = hereCity(), fare = CAB_FARE[city];
+// ───────────────────────── 89차 시내 택시 ─────────────────────────
+// 승강장 기사(거리 양 끝)든 길에서 불러 세운 택시든 같은 행선지 목록: 그 도시 모든 구역의 중요한 곳 (종류마다 가장 가까운 하나) + 공항.
+// 요금은 거리대로 (공항은 정액). 돈이 모자라도 태워 주지만, 내리자마자 기사가 요금을 내라며 덤빈다
+type CabKind = 'ujusae' | 'home' | 'bank' | 'adhall' | 'temple' | 'church' | 'mosque' | 'gurdwara' | 'hardware' | 'dept' | 'clinic' | 'cinema' | 'post' | 'airport';
+const CAB_ORDER: CabKind[] = ['ujusae', 'home', 'bank', 'adhall', 'temple', 'church', 'mosque', 'gurdwara', 'hardware', 'dept', 'clinic', 'cinema', 'post', 'airport'];
+type CabDest = { kind: CabKind; zone: string; k: number; dist: number; fare: number };
+const CITY_IDS: Record<City, string[]> = { bkk: ZONE_IDS, seoul: SEOUL_IDS };
+/** 건물 → 택시 행선지 종류 (들어갈 수 있는 곳만) */
+function cabKindOf(b: Building): CabKind | null {
+  if (b.cat === 'billboard') return 'adhall';
+  if (b.cat === 'post') return 'post';
+  if ((b as Building & { pois?: { t: string }[] }).pois?.[0]?.t === 'ownedhome') return 'home';
+  if (!canEnter(b)) return null;
+  const r = roomKindOf(b);
+  if (r === 'bank' || r === 'temple' || r === 'church' || r === 'mosque' || r === 'gurdwara' || r === 'hardware' || r === 'clinic' || r === 'cinema') return r;
+  if (r === 'dept' || r === 'mall') return 'dept';
+  return null;
+}
+/** 거리 요금 (바트 셈 — 서울은 원으로 보인다): 기본 요금 + 칸마다 · 5 단위 */
+function cabFare(city: City, dist: number) {
+  const f = city === 'seoul' ? 110 + dist * 0.5 : 50 + dist * 0.35;
+  return Math.max(5, Math.round(f / 5) * 5);
+}
+/** 지금 자리에서 종류마다 가장 가까운 곳 (이미 곁에 있는 곳은 뺀다) */
+async function cabDests(city: City): Promise<CabDest[]> {
+  if (!world) return [];
+  const z0 = world.zone, o0 = z0.origin ?? { i: 0, j: 0 }, p = world.playerTile();
+  const gx = p.i + o0.i, gy = p.j + o0.j;
+  const best = new Map<CabKind, CabDest>();
+  const zones = await Promise.all(CITY_IDS[city].map((id) => loadZone(id).catch(() => null)));
+  const consider = (kind: CabKind, zone: Zone, k: number, i: number, j: number) => {
+    const o = zone.origin ?? { i: 0, j: 0 }, dist = Math.hypot(i + o.i - gx, j + o.j - gy);
+    if (dist < 9) return; // 이미 곁이다
+    const cur = best.get(kind);
+    if (!cur || dist < cur.dist) best.set(kind, { kind, zone: zone.id, k, dist, fare: cabFare(city, dist) });
+  };
+  for (const z of zones) {
+    if (!z || !CITY_IDS[city].includes(z.id)) continue;
+    if (z.id === homeZone()) consider('ujusae', z, -1, z.door.i, z.door.j);
+    z.buildings.forEach((b, k) => { const kind = cabKindOf(b); if (!kind) return; const f = buildingFront(z, b); if (f) consider(kind, z, k, f[0], f[1]); }); // 문 앞에 걸어 닿을 수 없는 건물은 빼고
+  }
+  const out = CAB_ORDER.filter((k) => k !== 'airport' && best.has(k)).map((k) => best.get(k)!);
+  out.push({ kind: 'airport', zone: '', k: -1, dist: 0, fare: CAB_FARE[city] });
+  return out;
+}
+/** 행선지 그림: 종류마다 작은 표지 */
+function cabIcon(kind: CabKind) {
+  const c = document.createElement('canvas'); c.width = c.height = 32; c.className = 'icon';
+  const g = c.getContext('2d')!;
+  const COL: Record<CabKind, string> = { ujusae: '#3a6a9a', home: '#8a5a3a', bank: '#2f7a5a', adhall: '#2a2f3a', temple: '#c8902e', church: '#6a4a8a', mosque: '#2a7a6a', gurdwara: '#d87a2a', hardware: '#7a6a4a', dept: '#a83a5a', clinic: '#c83a3a', cinema: '#5a1a2a', post: '#d8a82a', airport: '#2f6fb0' };
+  g.fillStyle = COL[kind]; g.beginPath(); g.roundRect(3, 3, 26, 26, 6); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.9)'; g.fillStyle = '#fff'; g.lineWidth = 2; g.lineJoin = 'round'; g.lineCap = 'round';
+  const P = (pts: number[], fill = false) => { g.beginPath(); g.moveTo(pts[0], pts[1]); for (let k = 2; k < pts.length; k += 2) g.lineTo(pts[k], pts[k + 1]); if (fill) g.fill(); else g.stroke(); };
+  switch (kind) {
+    case 'ujusae': P([9, 16, 16, 10, 23, 16]); P([11, 15, 11, 23, 21, 23, 21, 15]); g.beginPath(); g.arc(16, 18, 2, 0, 7); g.fill(); break;
+    case 'home': P([8, 16, 16, 9, 24, 16]); P([10, 15, 10, 24, 22, 24, 22, 15]); P([15, 24, 15, 19, 18, 19, 18, 24]); break;
+    case 'bank': P([8, 13, 16, 8, 24, 13], true); for (const x of [10, 14.5, 19, 23]) P([x - 0.5, 14, x - 0.5, 22]); P([8, 24, 24, 24]); break;
+    case 'adhall': g.strokeRect(7, 9, 18, 11); P([16, 20, 16, 25]); P([12, 25, 20, 25]); g.fillRect(10, 12, 8, 2); g.fillRect(10, 16, 12, 1.5); break;
+    case 'temple': P([16, 6, 16, 9]); P([9, 15, 16, 9, 23, 15], true); g.fillRect(11, 15, 10, 8); P([8, 24, 24, 24]); break;
+    case 'church': P([16, 6, 16, 12]); P([13, 8.5, 19, 8.5]); P([10, 16, 16, 12, 22, 16]); P([11, 16, 11, 24, 21, 24, 21, 16]); break;
+    case 'mosque': g.beginPath(); g.arc(16, 17, 6, Math.PI, 0); g.fill(); g.fillRect(10, 17, 12, 7); P([16, 7, 16, 11]); P([24, 10, 24, 24]); break;
+    case 'gurdwara': g.beginPath(); g.arc(16, 15, 5, Math.PI, 0); g.fill(); g.fillRect(9, 15, 14, 9); P([16, 6, 16, 10]); break;
+    case 'hardware': P([9, 23, 19, 13]); P([17, 9, 23, 15]); P([19, 8, 24, 13]); break;
+    case 'dept': P([10, 12, 22, 12, 23, 24, 9, 24, 10, 12]); P([13, 12, 13, 10]); g.beginPath(); g.arc(16, 11, 3, Math.PI, 0); g.stroke(); break;
+    case 'clinic': g.fillRect(14, 8, 4, 16); g.fillRect(8, 14, 16, 4); break;
+    case 'cinema': g.strokeRect(8, 11, 16, 12); for (const x of [10, 15, 20]) g.fillRect(x, 8, 3, 2); P([14, 14, 14, 20, 19, 17], true); break;
+    case 'post': g.strokeRect(8, 11, 16, 11); P([8, 11, 16, 17, 24, 11]); break;
+    case 'airport': P([7, 18, 25, 13]); P([14, 16, 11, 9]); P([17, 15, 21, 22]); P([22, 14, 25, 10]); break;
+  }
+  return c;
+}
+/** 택시 행선지 창 (고르면 그 행선지, 닫으면 null) */
+function openCabMenu(city: City, from: 'rank' | 'street'): Promise<CabDest | null> {
+  closeMenus();
+  document.querySelector('.store-panel')?.remove();
+  const L = t();
+  const el = document.createElement('div');
+  el.className = 'store-panel shop-menu cab-panel';
+  el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><p class="store-line"></p><div class="menu-list"></div><p class="cab-note"></p>`;
+  el.querySelector('.menu-head b')!.textContent = L.cabDriver;
+  el.querySelector('.store-line')!.textContent = pick(from === 'street' ? L.cabWhereStreet : L.cabWhere);
+  const list = el.querySelector('.menu-list')!, note = el.querySelector('.cab-note') as HTMLElement;
+  list.innerHTML = `<p class="cab-wait">${L.cabFinding}</p>`;
+  document.body.appendChild(el);
+  return new Promise((res) => {
+    let done = false;
+    const finish = (d: CabDest | null) => { if (done) return; done = true; el.remove(); res(d); };
+    (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => finish(null);
+    // 다른 창이 이 창을 걷어 내도 (closeMenus 등) 기다림이 남지 않게
+    const mo = new MutationObserver(() => { if (!el.isConnected) { mo.disconnect(); finish(null); } });
+    mo.observe(document.body, { childList: true });
+    void cabDests(city).then((ds) => {
+      if (done) return;
+      list.innerHTML = '';
+      const wallet = state.wallet ?? 0;
+      for (const d of ds) {
+        const row = document.createElement('button');
+        row.className = 'menu-item' + (wallet < d.fare ? ' short' : '');
+        row.appendChild(cabIcon(d.kind));
+        const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = L.cabKinds[d.kind];
+        // 같은 구역이면 거리만, 다른 구역이면 구역 이름도 (한 칸 = 3 m)
+        const m = d.dist * 3, far = m >= 950 ? `${(m / 1000).toFixed(1)} km` : `${Math.max(50, Math.round(m / 50) * 50)} m`;
+        const ef = document.createElement('span'); ef.className = 'effect'; ef.textContent = d.kind === 'airport' ? L.airportOf[city] : d.zone === world?.zone.id ? far : `${L.zones[d.zone] ?? d.zone} · ${far}`;
+        const pr = document.createElement('span'); pr.className = 'price'; pr.textContent = moneyText(d.fare);
+        row.append(nm, ef, pr);
+        row.onclick = () => finish(d);
+        list.appendChild(row);
+      }
+      note.textContent = ds.some((d) => wallet < d.fare) ? L.cabShortNote : '';
+      note.hidden = !note.textContent;
+    });
+  });
+}
+/** 승강장 기사 · 불러 세운 택시: 행선지를 고르면 로딩 → 그 건물 앞 (공항은 출국장 안) */
+async function cabTalk(from: 'rank' | 'street' = 'rank') {
+  if (!world || busy || dlg.isOpen || world.zone.interior || realm() !== 'real') { if (from === 'street') world?.cabRelease(false); return; }
+  const city = hereCity();
+  const d = await openCabMenu(city, from);
+  if (!d || !world || world.zone.interior || busy || dlg.isOpen) { world?.cabRelease(false); return; }
+  await cabRide(d, city);
+}
+async function cabRide(d: CabDest, city: City) {
+  if (!world) return;
+  const L = t(), unpaid = (state.wallet ?? 0) < d.fare;
+  if (!unpaid) { state.wallet = (state.wallet ?? 0) - d.fare; ecoLog('spend', 'travel', d.fare); save(state); renderHud(); }
   busy = true;
-  dlg.open({ name: L.cabDriver, exit: true });
-  await dlg.say(`${pick(L.cabAsk)} ${L.cabFare.replace('{p}', moneyText(fare))}`);
-  const c = await dlg.choose([L.cabGo, L.cabNo]);
-  if (c !== 0 || dlg.cancelled) { endTalk(); return; }
-  if ((state.wallet ?? 0) < fare) { await dlg.say(L.cabShort); endTalk(); return; }
-  state.wallet = (state.wallet ?? 0) - fare; ecoLog('spend', 'travel', fare); save(state); renderHud();
-  endTalk();
-  busy = true;
-  const out = world.playerTile();
-  const fx = loadFx(L.cabRideAir);
-  await fx.covered;
-  busy = false;
-  if (world && !world.zone.interior) { openAirport(city, out); await world?.dressed(); toast(L.airportHint); }
-  fx.done();
+  const w0 = world;
+  const angry = () => { const w1 = world; if (unpaid && w1) setTimeout(() => { if (world === w1) w1.spawnAngryCab(pick(d.kind === 'airport' ? L.cabDemand : L.cabDemandCity)); }, 900); };
+  try {
+    if (d.kind === 'airport') {
+      const out = w0.playerTile();
+      const fx = loadFx(L.cabRideAir);
+      await fx.covered;
+      w0.cabRelease(true);
+      if (world === w0 && !w0.zone.interior) { openAirport(city, out); await world?.dressed(); toast(L.airportHint); }
+      fx.done();
+      angry();
+      return;
+    }
+    const label = L.cabKinds[d.kind];
+    const shown = loadingShow(L.cabRideTo.replace('{place}', label));
+    if (d.zone === w0.zone.id) {
+      await shown;
+      w0.cabRelease(true);
+      const f = w0.frontTile(d.k);
+      if (f) w0.placeNear(f[0], f[1], state.hp ?? maxHp());
+      snapPos(); save(state);
+      for (let k = 0; k < 2; k++) await new Promise<void>((r) => requestAnimationFrame(() => r()));
+      await loadingHide();
+    } else {
+      const next = await loadZone(d.zone);
+      loadingProgress(0.5);
+      await shown;
+      if (world !== w0) { loadingDrop(); return; }
+      loadingProgress(0.62);
+      w0.cabRelease(true);
+      const want = w0.realm;
+      await swapZone(next, (w) => w.frontTile(d.k) ?? [next.door.i, next.door.j]);
+      if (want !== 'ghost' && world) joinNet(world);
+    }
+    if (unpaid) angry();
+    else toast(L.cabArrived.replace('{place}', label), 'good');
+  } catch (e) {
+    loadingDrop();
+    console.warn('cab', e);
+  } finally {
+    busy = false;
+  }
 }
 /** 87차: 공항 입구 안에서 기다리는 기사 (말을 걸거나 출구로 걸어가면) — 88차: 돈이 모자라면 일단 태우고, 시내에 내리자마자 요금을 내라며 덤빈다 (도망치거나 싸운다) */
 async function cabBack() {
@@ -10071,7 +10268,7 @@ function applyStance() {
   const sm = hb.querySelector('small') as HTMLElement;
   const want = t().inspectBtn;
   if (sm.textContent !== want) { sm.textContent = want; fitStanceLabels(); }
-  hb.title = t().inspectTitle;
+  hb.title = t().inspectTitle.replace('{k}', keyName(keyMap().inspect));
 }
 // 건물 낮추기 (1층만 보이게) — 도심에서 길이 가려 움직이기 힘들 때
 (stanceBox.querySelector('.st-pick') as HTMLButtonElement).onclick = () => pickAct();
@@ -10124,7 +10321,7 @@ function setStance(s: Stance) {
   const pk = hud.querySelector('.to-pk') as HTMLElement | null;
   if (pk) { pk.classList.toggle('on', pkOn); pk.setAttribute('aria-pressed', String(pkOn)); }
   document.body.classList.toggle('pk-on', pkOn);
-  (stanceBox.querySelector('.st-sword') as HTMLElement).title = t().atkTitle;
+  (stanceBox.querySelector('.st-sword') as HTMLElement).title = t().atkTitle.replace('{k}', keyName(keyMap().attack));
   syncFightUi();
 }
 /** 공격 단추의 글자(공격 · 멈춤)와 위쪽 고정 대상 알림 */
@@ -10169,7 +10366,7 @@ function showStance(on: boolean) {
   (stanceBox.querySelector('.st-hand small') as HTMLElement).textContent = t().inspectBtn;
   (stanceBox.querySelector('.st-target small') as HTMLElement).textContent = t().targetLabel;
   document.body.classList.toggle('fight-ui', on);
-  (stanceBox.querySelector('.st-target') as HTMLElement).title = t().targetTitle;
+  (stanceBox.querySelector('.st-target') as HTMLElement).title = t().targetTitle.replace('{k}', keyName(keyMap().target)); // 89차: 지정한 키 (Tab도 그대로 된다)
   setStance(stance);
   requestAnimationFrame(fitStanceLabels); // 80차: 말을 바꾸면 글자 폭을 다시 맞춘다
 }
@@ -10234,7 +10431,7 @@ function padKnob(x: number, y: number) { (movePad.firstElementChild as HTMLEleme
   });
   window.addEventListener('keyup', (e) => { if (held.delete(e.code)) push(); });
   window.addEventListener('blur', () => { if (held.size) { held.clear(); push(); } });
-  // 38차 PC 키 (영혼 설정에서 바꾼다): F1 상호작용 · F2 공격 태세 · F3 회복품 · F4 줍기
+  // 38차 PC 키 (영혼 설정에서 바꾼다) — 89차: Q 줍기 · E 공격 대상 변경 · R 가까운 적 공격 · F 소비 단축키 · T 살펴보기
   window.addEventListener('keydown', (e) => {
     if (keyCapture) { e.preventDefault(); e.stopPropagation(); keyCapture(e.code); return; }
     if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -10242,14 +10439,15 @@ function padKnob(x: number, y: number) { (movePad.firstElementChild as HTMLEleme
     const km = keyMap();
     const act = KEY_ACTS.find((a) => km[a] === e.code);
     if (!act) return;
-    e.preventDefault(); // F1 도움말 · F3 찾기 같은 브라우저 기본 동작을 막는다
     if (scene !== 'world' || !world || stanceBox.hidden) return;
+    e.preventDefault(); // 브라우저 기본 동작(F 키를 지정했을 때 찾기 등)을 막는다
     if (act === 'heal') { healAct(); return; }
     if (busy || dlg.isOpen) return;
     if (act === 'pick') { pickAct(); return; }
     if (act === 'attack') { atkAct(); return; } // 61차: 공격 = 가까운 적 (다시 누르면 멈춤)
-    if (world?.inspecting) { inspectToggle(false); return; } // 80차: F1 = 돋보기를 들었으면 내려놓기 · 아니면 곁의 사람과 상호작용
-    world.interactKey();
+    if (act === 'target') { targetAct(); return; } // 45차의 Tab과 같다
+    if (act === 'gearfn') { if (gearFns().length) toggleFnMenu(); else toast(t().fnNone); return; } // 89차 G: 장비 활용 (특수 기능 장비가 없으면 알림만)
+    inspectToggle(); // 살펴보기: 돋보기를 들고 · 다시 누르면 내려놓는다
   }, true);
 }
 
@@ -10348,6 +10546,7 @@ function openSignup(tab: 'signup' | 'login' | 'forgot') {
     tab = tb;
     el.dataset.tab = tb;
     q<HTMLElement>('h2').textContent = tb === 'signup' ? L.signupTitle : tb === 'forgot' ? L.forgot : L.loginTab;
+    q<HTMLElement>('h2').hidden = tb === 'login'; // 89차: 로그인은 위 탭 이름과 같은 제목이 두 번 보였다
     q<HTMLElement>('.sub').textContent = tb === 'signup' ? L.signupSub : tb === 'forgot' ? L.forgotSub : '';
     q<HTMLButtonElement>('.go').textContent = tb === 'signup' ? L.signup : tb === 'forgot' ? L.forgotBtn : L.login;
     q<HTMLElement>('.err').textContent = '';

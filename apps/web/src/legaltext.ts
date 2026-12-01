@@ -277,8 +277,8 @@ These terms take effect on {effective}.`,
 - 서비스 개선을 위한 통계 (개인을 알아볼 수 없는 형태)
 
 ## 3. 보관 기간과 파기
-- 탈퇴(계정 삭제)하면 개인정보를 지체 없이 파기합니다.
-- 다만 부정 이용 방지를 위해 아이디와 제재 기록은 탈퇴 뒤 1년까지 보관할 수 있으며, 법령이 정한 보관 의무가 있으면 그 기간 동안 보관합니다.
+- 탈퇴하면 계정과 게임 기록, 쪽지 · 편지 · 광고 등 이용자의 정보를 바로 모두 파기합니다.
+- 법령이 정한 보관 의무가 있는 정보가 생기면 그 기간 동안만 따로 보관합니다.
 
 ## 4. 제3자 제공
 회사는 이용자의 동의 없이 개인정보를 제3자에게 제공하지 않습니다. 법령에 근거가 있거나 수사기관이 법에 정한 절차에 따라 요청한 경우는 예외입니다.
@@ -292,7 +292,8 @@ These terms take effect on {effective}.`,
 
 ## 6. 이용자의 권리
 - 언제든 자신의 개인정보를 열람 · 정정 · 삭제하거나 처리 정지, 동의 철회를 요청할 수 있습니다.
-- 이름 · 이메일 · 프로필은 게임 설정의 '내 영혼'에서 직접 고칠 수 있습니다. 탈퇴(계정 삭제)와 그 밖의 요청은 {email}로 보내 주시면 본인 확인 뒤 지체 없이 처리합니다.
+- 이름 · 이메일 · 프로필은 게임 설정의 '내 영혼'에서 직접 고칠 수 있습니다.
+- 탈퇴는 웹사이트의 '서비스 탈퇴'(heavensmanual.com/leave)에서 아이디와 비밀번호를 넣으면 바로 처리됩니다. 그 밖의 요청은 {email}로 보내 주시면 본인 확인 뒤 지체 없이 처리합니다.
 - 미성년자는 부모 등 법정대리인의 동의를 받아 이용해야 하며, 만 14세 미만 아동의 정보가 동의 없이 수집된 것을 알게 되면 바로 삭제합니다.
 
 ## 7. 쿠키와 기기 저장소
@@ -328,8 +329,8 @@ These terms take effect on {effective}.`,
 - สถิติเพื่อพัฒนาบริการ (ในรูปแบบที่ไม่สามารถระบุตัวบุคคลได้)
 
 ## 3. ระยะเวลาการเก็บรักษาและการทำลาย
-- เมื่อลบบัญชี บริษัทจะทำลายข้อมูลส่วนบุคคลโดยไม่ชักช้า
-- ทั้งนี้ เพื่อป้องกันการใช้งานโดยมิชอบ บริษัทอาจเก็บไอดีและประวัติการลงโทษไว้ไม่เกิน 1 ปีหลังลบบัญชี และหากกฎหมายกำหนดให้เก็บรักษา จะเก็บไว้ตามระยะเวลานั้น
+- เมื่อยกเลิกบัญชี บริษัทจะทำลายบัญชี บันทึกเกม ข้อความ จดหมาย โฆษณา และข้อมูลอื่นของผู้ใช้ทั้งหมดทันที
+- หากมีข้อมูลที่กฎหมายกำหนดให้เก็บรักษา จะเก็บแยกไว้เฉพาะในระยะเวลานั้น
 
 ## 4. การเปิดเผยแก่บุคคลภายนอก
 บริษัทไม่เปิดเผยข้อมูลส่วนบุคคลแก่บุคคลภายนอกโดยไม่ได้รับความยินยอม เว้นแต่มีกฎหมายรองรับ หรือหน่วยงานผู้มีอำนาจร้องขอตามขั้นตอนที่กฎหมายกำหนด
@@ -343,7 +344,8 @@ These terms take effect on {effective}.`,
 
 ## 6. สิทธิของผู้ใช้
 - ผู้ใช้สามารถขอเข้าถึง แก้ไข ลบ ระงับการประมวลผล หรือถอนความยินยอมเกี่ยวกับข้อมูลส่วนบุคคลของตนได้ทุกเมื่อ
-- ชื่อ อีเมล และโปรไฟล์ แก้ไขได้เองที่ 'วิญญาณของฉัน' ในการตั้งค่าเกม ส่วนการลบบัญชีและคำขออื่น ๆ โปรดส่งมาที่ {email} บริษัทจะดำเนินการโดยไม่ชักช้าหลังยืนยันตัวตน
+- ชื่อ อีเมล และโปรไฟล์ แก้ไขได้เองที่ 'วิญญาณของฉัน' ในการตั้งค่าเกม
+- ยกเลิกบัญชีได้ทันทีที่ 'ยกเลิกบัญชี' บนเว็บไซต์ (heavensmanual.com/leave) โดยใส่ไอดีและรหัสผ่าน คำขออื่น ๆ โปรดส่งมาที่ {email} บริษัทจะดำเนินการโดยไม่ชักช้าหลังยืนยันตัวตน
 - ผู้เยาว์ต้องได้รับความยินยอมจากผู้ปกครองหรือผู้แทนโดยชอบธรรมก่อนใช้บริการ หากพบว่ามีการเก็บข้อมูลของเด็กโดยไม่ได้รับความยินยอม บริษัทจะลบทันที
 
 ## 7. คุกกี้และพื้นที่จัดเก็บในอุปกรณ์
@@ -379,8 +381,8 @@ The Company does not collect national ID numbers, payment information or sensiti
 - For statistics to improve the Service (in a form that does not identify you)
 
 ## 3. How long we keep it
-- When your account is deleted, your personal data is destroyed without delay.
-- To prevent abuse, the Company may keep your ID and any sanction records for up to 1 year after deletion, and keeps data longer only where a law requires it.
+- When you delete your account, your account, game records, messages, letters, ads and other data are destroyed at once.
+- If a law requires certain data to be kept, it is kept separately and only for that period.
 
 ## 4. Sharing with third parties
 The Company does not share personal data with third parties without your consent, except where a law requires it or an authority requests it through legal procedures.
@@ -394,7 +396,8 @@ Data is sent over encrypted connections whenever you use the Service, and is kep
 
 ## 6. Your rights
 - You may ask at any time to access, correct or delete your personal data, to stop its processing or to withdraw consent.
-- You can edit your name, email and profile yourself in "My soul" in the game settings. To delete your account or make any other request, write to {email}; we will act on it without delay after confirming it is you.
+- You can edit your name, email and profile yourself in "My soul" in the game settings.
+- You can delete your account at once on the website's "Delete account" page (heavensmanual.com/leave) by entering your ID and password. For any other request, write to {email}; we will act on it without delay after confirming it is you.
 - Minors must have the consent of a parent or legal guardian to use the Service. If we learn that a child’s data was collected without consent, we delete it at once.
 
 ## 7. Cookies and device storage

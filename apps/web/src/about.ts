@@ -5,7 +5,7 @@
  * → 글이 한 줄씩, 글자마다 빛에서 먹빛으로 천천히 적힌다. 건너뛰기를 누르면 바로 다 보인다.
  */
 import './about.css';
-import { ABOUT, pageLang, LANG_NAMES, type PageLang } from './abouttext.ts';
+import { ABOUT, pageLang, LANG_NAMES, wireGameLink, type PageLang } from './abouttext.ts';
 import { startSky } from './heavensky.ts';
 import { featherSvg } from './feather.ts';
 
@@ -41,10 +41,12 @@ document.body.innerHTML = `
       <div class="ab-sign"><svg viewBox="0 0 120 24" aria-hidden="true"><ellipse cx="60" cy="12" rx="50" ry="7" fill="none" stroke="#c9a04a" stroke-width="1.4"/></svg><p></p></div>
       <footer class="ab-foot">
         <a class="ab-btn ab-back-game" href="./"></a>
+        <p class="ab-close-note" hidden></p>
         <div class="ab-links">
           <a class="ab-mail" href="mailto:abyss@heavensmanual.com"><span class="k"></span> abyss@heavensmanual.com</a>
           <a class="ab-terms" href="./terms"></a>
           <a class="ab-privacy" href="./privacy"></a>
+          <a class="ab-leave" href="./leave"></a>
         </div>
         <p class="ab-copy">© ${new Date().getFullYear()} Heaven’s Manual</p>
       </footer>
@@ -92,11 +94,12 @@ function render(reveal: boolean) {
     box.appendChild(p);
   }
   $('.ab-sign p').textContent = A.sign;
-  const back = $<HTMLAnchorElement>('.ab-back-game'); back.textContent = A.back;
+  wireGameLink($<HTMLAnchorElement>('.ab-back-game'), A, fromGame, $('.ab-close-note'));
   $('.ab-mail .k').textContent = A.mail;
   const q = `?lang=${lang}${fromGame ? '&from=game' : ''}`;
   const terms = $<HTMLAnchorElement>('.ab-terms'); terms.textContent = A.terms; terms.href = `./terms${q}`;
   const priv = $<HTMLAnchorElement>('.ab-privacy'); priv.textContent = A.privacy; priv.href = `./privacy${q}`;
+  const lv = $<HTMLAnchorElement>('.ab-leave'); lv.textContent = A.leave; lv.href = `./leave${q}`;
   $('.ab-skip').textContent = A.skip;
   // 언어 고르기
   const nav = $('.ab-langs'); nav.innerHTML = '';
@@ -114,13 +117,6 @@ function render(reveal: boolean) {
   }
 }
 
-// 게임에서 새 탭으로 열었으면 '돌아가기'는 이 탭을 닫는다 (못 닫으면 게임 첫 화면으로)
-$<HTMLAnchorElement>('.ab-back-game').addEventListener('click', (e) => {
-  if (!fromGame) return;
-  e.preventDefault();
-  window.close();
-  setTimeout(() => { location.href = './'; }, 250);
-});
 
 // ── 어둠 조각 ──
 interface Shard { pts: [number, number][]; cx: number; cy: number; d: number; delay: number; dx: number; dy: number; rot: number }

@@ -7,8 +7,8 @@ import * as net from './net.ts';
 import type { AdBoard, AdItem } from './net.ts';
 
 export const BB_TOP = 300;
-/** 전광판 한 장의 픽셀 (16:9 — 입찰 그림도 이 크기로 맞춘다) */
-export const AD_W = 320, AD_H = 180;
+export { AD_W, AD_H, AD_SAFE_W, AD_SAFE_H, drawAdGuide } from './adguide.ts';
+import { AD_W, AD_H } from './adguide.ts';
 /** 캔버스 안의 전광판 평행사변형: 왼쪽 위 꼭짓점 · 가로(전체) · 세로(전체) */
 export interface BBScreen { ox: number; oy: number; ux: number; uy: number; vx: number; vy: number }
 

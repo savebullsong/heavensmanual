@@ -20,7 +20,10 @@ export interface OpeningScript {
   /** 63차: 문 아래 언어 고르기 — 지금 말 · 고를 수 있는 말(이름은 그 나라 말로) · 고르면 글을 다시 받는다 */
   lang: string;
   langs: { id: string; label: string }[];
-  setLang(id: string): { gate: string; skip: string; tap: string };
+  setLang(id: string): { gate: string; skip: string; tap: string; login?: string };
+  /** 89차: 문 아래 '이미 살고 있어요' — 다른 기기에서 살던 영혼은 오프닝 없이 바로 들어가기 창으로 */
+  login?: string;
+  onLogin?(): void;
   /** 68차: 로고 아래 '눌러서 시작' 한 줄 */
   tap: string;
   /** 누르는 순간: 소리 열기 · 음악 · 문 종 */
@@ -123,6 +126,7 @@ export async function playOpening(sc: OpeningScript): Promise<void> {
         <button class="op-tap"></button>
       </div>
       <div class="op-langs"></div>
+      <button class="op-login" type="button" hidden></button>
     </div>
     <div class="op-bars"><i></i><i></i></div>
     <div class="op-veil"></div>
@@ -148,8 +152,14 @@ export async function playOpening(sc: OpeningScript): Promise<void> {
   // 65차: 언어 줄 전체가 문 열기를 막는다 (단추 사이 틈을 눌러도 입장되던 것) · 단추는 손가락에 맞게 크게
   { const box = $<HTMLElement>('.op-langs'); let cur = sc.lang;
     for (const ev of ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'mousedown']) box.addEventListener(ev, (e) => e.stopPropagation());
-    const draw = () => { box.innerHTML = ''; for (const l of sc.langs) { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.label; b.className = l.id === cur ? 'on' : ''; b.onclick = () => { if (cur === l.id) return; cur = l.id; const tx = sc.setLang(l.id); tapBtn.textContent = tx.gate; skipText = tx.skip; hint.textContent = tx.tap; draw(); }; box.appendChild(b); } };
+    const draw = () => { box.innerHTML = ''; for (const l of sc.langs) { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.label; b.className = l.id === cur ? 'on' : ''; b.onclick = () => { if (cur === l.id) return; cur = l.id; const tx = sc.setLang(l.id); tapBtn.textContent = tx.gate; skipText = tx.skip; hint.textContent = tx.tap; if (tx.login) loginBtn.textContent = tx.login; draw(); }; box.appendChild(b); } };
     draw(); }
+  const loginBtn = $<HTMLButtonElement>('.op-login');
+  let loginNow = false;
+  if (sc.login && sc.onLogin) {
+    loginBtn.textContent = sc.login; loginBtn.hidden = false;
+    for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown']) loginBtn.addEventListener(ev, (e) => e.stopPropagation());
+  }
   const back = $<HTMLElement>('.op-back'), front = $<HTMLElement>('.op-front');
   fillFeathers(back, front);
   buildTitle($<HTMLElement>('.op-title'));
@@ -169,9 +179,15 @@ export async function playOpening(sc: OpeningScript): Promise<void> {
   // onOpen은 누르는 그 순간(손가락 이벤트 안)에 불러야 휴대폰이 소리를 열어 준다
   await new Promise<void>((res) => {
     const gate = root.querySelector('.op-gate')!;
-    const go = (e: Event) => { if ((e.target as Element | null)?.closest?.('.op-langs')) return; gate.removeEventListener('click', go); sc.onOpen(); res(); };
+    const go = (e: Event) => {
+      const tg = e.target as Element | null;
+      if (tg?.closest?.('.op-langs')) return;
+      if (tg?.closest?.('.op-login')) { loginNow = true; gate.removeEventListener('click', go); res(); return; } // 89차: 문을 열지 않고 들어가기 창으로
+      gate.removeEventListener('click', go); sc.onOpen(); res();
+    };
     gate.addEventListener('click', go); // 손을 뗄 때(click) — 언어 줄을 누른 것은 문이 아니다
   });
+  if (loginNow) { skipped = true; sc.skipNow(); finish(); sc.onLogin?.(); return; }
   root.classList.add('op-open'); // 종이 흔들리고, 문틈 빛이 번진다
   await wait(1950); // 문짝이 옆으로 밀려 들어가고, 안쪽 빛이 번진다
   root.classList.add('op-reveal'); // 문 그림이 걷히고 가게 안이 드러난다 (위아래 검은 띠는 남는다)

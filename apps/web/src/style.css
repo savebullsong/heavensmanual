@@ -264,6 +264,11 @@ button.primary:hover { background: #e0b437; }
 .soul-account input { padding: 7px 8px; background: #1c140e; border: 1px solid #5a4424; border-radius: 4px; color: #eadfc8; font: inherit; font-size: 13px; }
 .soul-account .row, .signup .row, .phone .row { display: flex; gap: 8px; justify-content: flex-end; }
 .store-line { margin: 4px 12px 2px; font-size: 13px; color: #d8ccb0; }
+/* 89차 시내 택시 행선지 */
+.cab-panel .menu-item .icon { width: 32px; height: 32px; border-radius: 7px; }
+.cab-panel .menu-item.short .price { color: #e0866a; }
+.cab-panel .cab-wait { margin: 14px 12px; font-size: 13px; color: #b8a888; animation: dlg-blink 1.2s steps(2) infinite; }
+.cab-panel .cab-note { margin: 6px 12px 12px; font-size: 12px; line-height: 1.5; color: #c8a888; }
 
 /* 가입 · 로그인 · 환영 */
 .signup { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; background: rgba(6, 4, 3, 0.7); }
@@ -1288,7 +1293,11 @@ body.opening-out #hud, body.opening-out .stance, body.opening-out .quick-slot, b
 .op-langs { position: absolute; left: 50%; bottom: max(10px, 2.4vh); transform: translateX(-50%); display: flex; gap: 2px; padding: 4px; border-radius: 22px; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(234, 214, 170, 0.14); }
 .op-langs button { white-space: nowrap; flex: none; min-height: 36px; padding: 6px 16px; border: 0; border-radius: 18px; background: none; color: rgba(234, 214, 170, 0.6); font-size: 13px; letter-spacing: 0.04em; cursor: pointer; touch-action: manipulation; }
 .op-langs button.on { color: #1a120c; background: linear-gradient(#f2d27a, #c9a23e); font-weight: 700; }
-.op-root.op-open .op-tap, .op-root.op-open .op-langs { animation: none; opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+.op-root.op-open .op-tap, .op-root.op-open .op-langs, .op-root.op-open .op-login { animation: none; opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+/* 89차: 문 오른쪽 아래 '이미 살고 있어요' — 다른 기기에서 살던 영혼은 문을 열지 않고 들어가기 창으로 */
+.op-login { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, 2.6vh); padding: 7px 13px; border-radius: 16px; background: rgba(0, 0, 0, 0.38); border: 1px solid rgba(234, 214, 170, 0.22); color: rgba(234, 214, 170, 0.82); font-size: 12.5px; letter-spacing: 0.04em; }
+.op-login:hover { color: #f6e2b0; border-color: rgba(246, 226, 176, 0.5); }
+@media (max-width: 560px) { .op-login { bottom: calc(max(10px, 2.4vh) + 52px); right: 50%; transform: translateX(50%); } }
 .op-root.op-open .op-leaf { transform: rotateY(72deg); } /* 안쪽으로 밀려 열린다 */
 .op-root.op-open .op-swing { animation: op-swing 2.2s ease-out 0.15s; }
 .op-root.op-open .op-bird { animation: op-bird 0.9s ease-out 0.15s; }
@@ -1599,6 +1608,9 @@ body.passing .fn-quick, body.opening .fn-quick { visibility: hidden !important; 
 
 /* 83차 광고 창구: 광고 내기 · 내 광고 */
 .store-panel.ad-panel { width: min(400px, calc(100vw - 24px)); }
+.ad-panel > :not(.menu-head) { margin-left: 14px !important; margin-right: 14px !important; flex-shrink: 0; box-sizing: border-box; } /* 89차: 안쪽 여백 · 줄지 않게 (글이 창 가장자리에 붙고 아래가 잘리던 것) */
+.ad-panel > :last-child { margin-bottom: 14px !important; }
+.ad-panel .ad-prev, .ad-panel .ad-go { width: calc(100% - 28px) !important; }
 .ad-panel .ad-state { margin: 6px 0 8px; font-weight: 800; color: #f2d27a; font-size: 13px; }
 .ad-panel .ad-kind { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
 .ad-panel .ad-kind button { padding: 8px 0; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); color: inherit; font-weight: 700; }
@@ -1625,3 +1637,10 @@ body.passing .fn-quick, body.opening .fn-quick { visibility: hidden !important; 
 .ad-panel .ad-row small { opacity: 0.75; }
 .ad-panel .ad-row.live small { color: #9be8a8; opacity: 1; }
 .ad-panel .ad-row.out small, .ad-panel .ad-row.gone small { color: #ffc27a; opacity: 1; }
+
+/* 89차 영화관: 불이 꺼지고 화면 빛이 일렁인다 */
+.sleep-cover.movie { flex-direction: column; background: radial-gradient(ellipse at 50% 30%, rgba(90, 70, 120, 0.55), rgba(6, 4, 8, 0.97) 62%); }
+.sleep-cover.movie::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 28%, rgba(255, 210, 150, 0.16), transparent 55%); animation: mv-flicker 1.7s steps(6) infinite; pointer-events: none; }
+@keyframes mv-flicker { 0%, 100% { opacity: 0.6; } 20% { opacity: 1; } 45% { opacity: 0.75; } 70% { opacity: 0.95; } }
+.sleep-cover.movie .mv-t { position: relative; display: block; margin: 0 0 18px; text-align: center; font-family: 'Noto Serif KR', 'Noto Serif Thai', Georgia, serif; font-size: clamp(22px, 4vw, 34px); letter-spacing: 0.12em; color: #f6e2b0; text-shadow: 0 0 18px rgba(255, 210, 140, 0.45); opacity: 0; transition: opacity 1.2s ease; }
+.sleep-cover.movie .mv-t.on { opacity: 1; }
