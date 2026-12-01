@@ -1,6 +1,7 @@
 // 44차: 서울 겨울 눈 — 도심 바닥 · 지붕 · 처마에 쌓인 눈 (주인공의 동네 달동네는 더 많이)
 import { iso, TW, TH } from './gfx.ts';
 import { groundAt, type Zone, type Building } from './zone.ts';
+import { softCorners } from './street.ts';
 
 const hash = (a: number, b: number, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 1274126177) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
@@ -13,9 +14,15 @@ export function snowGround(c: HTMLCanvasElement, ox: number, oy: number, z: Zone
   L.width = c.width; L.height = c.height;
   const g = L.getContext('2d')!;
   const blobs: [number, number, number, string][] = [];
+  // 87차: 수북한 눈도 땅 그림과 같은 비스듬한 모서리를 따른다 — 예전엔 칸 마름모를 통째로 덮어, 땅 그림이 다듬어 둔 계단 경계가 눈 위에 다시 들쭉날쭉 드러났다
+  const covOf = (i: number, j: number) => { let c = COVER[groundAt(z, i, j)] ?? 0; if (c > 0 && heavy(i, j)) c = Math.min(0.96, c + 0.32); return c; };
+  const cut: [number, number][][] = [], add: [number, number][][] = [];
+  const P = (a: number, b: number): [number, number] => { const [qx, qy] = iso(a, b); return [qx - ox, qy - oy]; };
   for (let j = j0; j < j0 + n; j++) for (let i = i0; i < i0 + n; i++) {
     const t = groundAt(z, i, j);
     let cov = COVER[t] ?? 0;
+    const thick = cov > 0 && covOf(i, j) >= 0.7;
+    for (const { tri, from } of softCorners(z, i, j)) { const other = covOf(from[0], from[1]) >= 0.7; if (thick && !other) cut.push(tri.map(([a, b]) => P(a, b))); else if (!thick && other) add.push(tri.map(([a, b]) => P(a, b))); }
     if (cov <= 0) continue;
     if (heavy(i, j)) cov = Math.min(0.96, cov + 0.32);
     const [ax, ay] = iso(i, j);
@@ -34,6 +41,10 @@ export function snowGround(c: HTMLCanvasElement, ox: number, oy: number, z: Zone
       blobs.push([x + (h1 - 0.5) * TW * 0.6, y + TH / 2 + (h2 - 0.5) * TH * 0.5, rx, wet ? 'rgba(206,212,220,0.6)' : '#f0f4f8']);
     }
   }
+  // 87차: 이웃 땅이 덮은 모서리 반쪽은 눈을 걷어 내고, 수북한 땅이 덮은 이웃 모서리 반쪽에는 눈을 덮는다
+  const tri = (pts: [number, number][]) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); g.lineTo(pts[1][0], pts[1][1]); g.lineTo(pts[2][0], pts[2][1]); g.closePath(); g.fill(); g.stroke(); };
+  g.save(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = g.strokeStyle = '#000'; g.lineWidth = 2.2; for (const t of cut) tri(t); g.restore(); // 마름모를 1점 넓게 칠한 것까지 걷는다
+  g.fillStyle = g.strokeStyle = '#eef2f6'; g.lineWidth = 1.2; for (const t of add) tri(t);
   // 눈 자리는 동그라미 하나가 아니라 비스듬히 이어진 덩이 셋 — 쓸어 낸 눈이 길 따라 길게 남은 모양
   for (const [x, y, rx, col] of blobs) {
     g.fillStyle = col;

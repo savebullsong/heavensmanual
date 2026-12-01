@@ -545,6 +545,30 @@ function paintDecal(g: CanvasRenderingContext2D, t: string, gi: number, gj: numb
   }
 }
 
+// 19차: 계단처럼 꺾이는 경계(풀밭·물·공터·보도·골목)는 모서리 반쪽을 이웃 땅 그림으로 덮어 비스듬한 선으로 · 연못 위 보도는 나무 다리
+const SOFT: Record<string, number> = { water: 0, lot: 1, block: 1, park: 2, walk: 3, soi: 3, road: 4, median: 5 }; // 38차: 비스듬한 대로의 가장자리도 (강남대로 · 아속 몬뜨리)
+export function isBridge(z: Zone, i: number, j: number) { return groundAt(z, i, j) === 'walk' && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => groundAt(z, i + a, j + b) === 'water').length >= 2; }
+/** 87차: 이 칸에서 이웃 땅 그림이 덮는 모서리 반쪽들 (땅 그림과 눈 덮개가 같은 비스듬한 선을 쓰게 따로 뺐다) — tri는 칸 좌표 세 점 */
+export function softCorners(z: Zone, i: number, j: number): { X: string; tri: [number, number][]; from: [number, number] }[] {
+  const t = groundAt(z, i, j), pt = SOFT[t];
+  if (pt === undefined || isBridge(z, i, j)) return [];
+  const N = (a: number, b: number) => groundAt(z, i + a, j + b);
+  const corners: [[number, number], [number, number], [number, number], [number, number], [number, number], [number, number][]][] = [
+    [[-1, 0], [0, -1], [-1, -1], [1, 0], [0, 1], [[i, j], [i + 1, j], [i, j + 1]]],
+    [[1, 0], [0, -1], [1, -1], [-1, 0], [0, 1], [[i + 1, j], [i + 1, j + 1], [i, j]]],
+    [[1, 0], [0, 1], [1, 1], [-1, 0], [0, -1], [[i + 1, j + 1], [i, j + 1], [i + 1, j]]],
+    [[-1, 0], [0, 1], [-1, 1], [1, 0], [0, -1], [[i, j + 1], [i, j], [i + 1, j + 1]]],
+  ];
+  const out: { X: string; tri: [number, number][]; from: [number, number] }[] = [];
+  for (const [n1, n2, dg, o1, o2, tri] of corners) {
+    const X = N(n1[0], n1[1]);
+    if (X === t || X !== N(n2[0], n2[1]) || X !== N(dg[0], dg[1]) || N(o1[0], o1[1]) === X || N(o2[0], o2[1]) === X) continue;
+    const px = SOFT[X];
+    if (px === undefined || px <= pt || isBridge(z, i + n1[0], j + n1[1])) continue;
+    out.push({ X, tri, from: [i + n1[0], j + n1[1]] });
+  }
+  return out;
+}
 export function drawGroundKit(z: Zone, i0: number, j0: number, clip?: { i0: number; i1: number; j0: number; j1: number } | null, heaven = false): { canvas: HTMLCanvasElement; x: number; y: number } | null {
   const i1 = z.beyond ? i0 + CHUNK : Math.min(z.W, i0 + CHUNK), j1 = z.beyond ? j0 + CHUNK : Math.min(z.H, j0 + CHUNK); // 32차: 지도 밖까지
   let any = false;
@@ -557,9 +581,7 @@ export function drawGroundKit(z: Zone, i0: number, j0: number, clip?: { i0: numb
   const g = c.getContext('2d')!;
   g.imageSmoothingEnabled = false;
   const S = (x: number, y: number): [number, number] => { const [a, b] = iso(x, y); return [a - minX, b - minY]; };
-  // 19차: 계단처럼 꺾이는 경계(풀밭·물·공터·보도·골목)는 모서리 반쪽을 이웃 땅 그림으로 덮어 비스듬한 선으로 · 연못 위 보도는 나무 다리
-  const SOFT: Record<string, number> = { water: 0, lot: 1, block: 1, park: 2, walk: 3, soi: 3, road: 4, median: 5 }; // 38차: 비스듬한 대로의 가장자리도 (강남대로 · 아속 몬뜨리)
-  const bridge = (i: number, j: number) => groundAt(z, i, j) === 'walk' && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => groundAt(z, i + a, j + b) === 'water').length >= 2;
+  const bridge = (i: number, j: number) => isBridge(z, i, j);
   for (let j = j0; j < j1; j++)
     for (let i = i0; i < i1; i++) {
       const t = groundAt(z, i, j);
@@ -576,21 +598,9 @@ export function drawGroundKit(z: Zone, i0: number, j0: number, clip?: { i0: numb
         for (let k = 1; k < 4; k++) { const a = S(i + k / 4, j), b = S(i + k / 4, j + 1); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
         continue;
       }
-      const pt = SOFT[t];
-      if (pt !== undefined) {
-        const N = (a: number, b: number) => groundAt(z, i + a, j + b);
-        const corners: [[number, number], [number, number], [number, number], [number, number], [number, number], [number, number][]][] = [
-          [[-1, 0], [0, -1], [-1, -1], [1, 0], [0, 1], [[i, j], [i + 1, j], [i, j + 1]]],
-          [[1, 0], [0, -1], [1, -1], [-1, 0], [0, 1], [[i + 1, j], [i + 1, j + 1], [i, j]]],
-          [[1, 0], [0, 1], [1, 1], [-1, 0], [0, -1], [[i + 1, j + 1], [i, j + 1], [i + 1, j]]],
-          [[-1, 0], [0, 1], [-1, 1], [1, 0], [0, -1], [[i, j + 1], [i, j], [i + 1, j + 1]]],
-        ];
-        for (const [n1, n2, dg, o1, o2, tri] of corners) {
-          const X = N(n1[0], n1[1]);
-          if (X === t || X !== N(n2[0], n2[1]) || X !== N(dg[0], dg[1]) || N(o1[0], o1[1]) === X || N(o2[0], o2[1]) === X) continue;
-          const px = SOFT[X];
-          if (px === undefined || px <= pt || bridge(i + n1[0], j + n1[1])) continue;
-          const mx = ground.meta[`${GROUND_KEY[X] ?? 'lot'}-${hash(i + n1[0], j + n1[1]) % 4}`];
+      {
+        for (const { X, tri, from } of softCorners(z, i, j)) {
+          const mx = ground.meta[`${GROUND_KEY[X] ?? 'lot'}-${hash(from[0], from[1]) % 4}`];
           if (!mx) continue;
           g.save();
           g.beginPath();

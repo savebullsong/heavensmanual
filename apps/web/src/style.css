@@ -397,6 +397,7 @@ button.primary { background: linear-gradient(#f2d27a, #c9a23e); color: #1a120c; 
 .set-panel .about-mail:hover { text-decoration: underline; }
 .set-panel .about-copy { margin-left: auto; padding: 3px 10px; font-size: 12px; }
 .set-panel .about-ver { margin: 8px 0 0; font-size: 11px; color: #8a7a62; }
+.set-panel .about-diag { margin: 8px 0 0; padding: 6px 8px; max-height: 160px; overflow: auto; font: 10px/1.45 ui-monospace, Menlo, monospace; color: #c8b890; background: rgba(0, 0, 0, 0.35); border-radius: 6px; white-space: pre-wrap; word-break: break-all; }
 .set-panel .set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0; }
 .set-panel .set-row input.vol { flex: 1; min-width: 90px; max-width: 220px; accent-color: #e0b437; }
 .set-panel .set-row .vol-n { min-width: 3.2em; text-align: right; font-size: 12px; color: #d8ccb0; font-weight: normal; font-variant-numeric: tabular-nums; }
@@ -1317,7 +1318,7 @@ body.opening-out #hud, body.opening-out .stance, body.opening-out .quick-slot, b
 .op-root.op-logo-in .op-feathers { opacity: 1; }
 .op-root.op-logo-out .op-feathers { opacity: 0; transition-duration: 2.4s; }
 .op-feathers i { position: absolute; top: 0; width: calc(32px * var(--s)); animation: op-fall var(--d) linear var(--dl) infinite backwards; will-change: transform; }
-@keyframes op-fall { from { transform: translateY(-26vh); } to { transform: translateY(116vh); } }
+@keyframes op-fall { from { transform: translateY(calc(-100% - 8vh)); } to { transform: translateY(116vh); } } /* 87차: 출발은 깃털 제 키만큼 더 위에서 — 기다리는 동안(지연 · 숨은 화면) 화면 위 끝에 멈춰 걸려 보이던 것 */
 .op-feathers i > span { display: block; perspective: 240px; animation: op-sway var(--sd) var(--dl) infinite alternate; }
 @keyframes op-sway {
   0% { transform: translate(calc(var(--sw) * -1), 0) rotate(calc(var(--r0) + 26deg)); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
