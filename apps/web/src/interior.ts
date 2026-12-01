@@ -254,6 +254,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(13, 7, 4, 1, 40, 'swing'); F(2, 8, 4, 1, 36, 'washline');
       for (const [ii, jj, v] of [[8, 2, 0], [10, 3, 1], [1, 11, 2], [17, 10, 3], [7, 11, 1], [12, 12, 0]] as const) F(ii, jj, 1, 1, 4, 'flowerbed', v);
       F(10, 11, 2, 1, 12, 'cbench');
+      F(7, 5, 1, 1, 46, 'lampstand'); F(12, 5, 1, 1, 46, 'lampstand'); F(12, 11, 1, 1, 46, 'lampstand'); // 85차: 두 집 앞과 벤치 곁 금 촛대 (밤에도 섬이 밝게)
       // 둥근 섬: 네 귀퉁이를 깎는다
       for (const [ii, jj] of [[1, 1], [W - 2, 1], [W - 3, 1], [W - 2, 2], [1, H - 2], [2, H - 2], [1, H - 3], [W - 2, H - 2], [W - 3, H - 2], [W - 2, H - 3], [W - 4, H - 2], [W - 2, H - 4]]) tiles[jj * W + ii] = TI.void;
       break;
@@ -316,6 +317,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
         // 화장실: 뒤 벽을 따라 문 달린 칸 다섯(칸막이 · 문 · 발밑 틈) · 왼쪽 벽에 거울 달린 세면대 · 청소 수레
         for (let k = 0; k < 5; k++) F(2 + k, 1, 1, 2, 58, 'wcstall', k === 4 ? 10 + (k % 3) : k % 3);
         F(1, 4, 1, 3, 30, 'hsinks'); F(9, 1, 1, 1, 26, 'mopcart'); F(x1, y1, 1, 1, 30, 'plant');
+        F(1, 7, 1, 1, 34, 'towelrack'); F(x1, 1, 1, 1, 44, 'potpalm'); // 85차: 수건걸이 · 큰 화분 (벽등은 drawRoom)
         clerk = { i: 8, j: 4 }; counter = { i: 7, j: 5 };
       } else if (dv === 6) {
         // 구내식당: 배식대(뒤) · 가운데 통로를 두고 식탁 네 줄 (의자는 식탁을 본다)
@@ -326,6 +328,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
         // 천사 휴게실: 왼쪽 벽 소파 둘 · 낮은 탁자 · 물통 · 화분 · 뒤 벽 큰 창(하늘)
         F(1, 2, 1, 3, 14, 'sofa'); F(1, 6, 1, 2, 14, 'sofa'); F(3, 3, 1, 1, 16, 'table', 2); F(3, 6, 1, 1, 16, 'table', 5);
         F(x1, 1, 1, 1, 40, 'cooler'); F(x1, 4, 1, 1, 30, 'plant'); F(7, 1, 1, 1, 30, 'plant');
+        F(1, 1, 1, 1, 40, 'lamp'); F(1, 5, 1, 1, 40, 'lamp'); F(8, 1, 2, 1, 50, 'shelf', 3); F(2, 2, 3, 6, 1, 'rug', 1); F(x1, y1, 1, 1, 44, 'potpalm'); // 85차: 스탠드 둘 · 책장 · 깔개 · 큰 화분 (뒤 벽 큰 하늘 창은 drawRoom)
         clerk = { i: 9, j: 3 }; counter = { i: 9, j: 4 };
       } else {
         // 사무국 · 징벌국 · 신앙국 · 통행국 · 청원국 · 환생국 · 현실지옥국: 뒤 벽에 그 국의 물건 · 책상 둘 · 창구 · 앞 의자
@@ -341,6 +344,10 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
         clerk = { i: 6, j: 3 }; counter = { i: 6, j: 5 };
         F(2, 7, 3, 1, 12, 'cbench'); F(9, 7, 3, 1, 12, 'cbench'); seats.push([3, 7], [10, 7]);
         F(1, y1, 1, 1, 30, 'plant'); F(x1, y1, 1, 1, 30, 'plant');
+        // 85차: 기다리는 홀을 여는 대리석 기둥 둘 · 뒤 모서리 금 촛대 둘 · 문에서 창구까지 금실 깔개 · 번호표 기계
+        F(1, 6, 1, 1, 110, 'pillar'); F(x1, 6, 1, 1, 110, 'pillar');
+        F(1, 3, 1, 1, 40, 'lampstand'); F(x1, 3, 1, 1, 40, 'lampstand');
+        F(6, 5, 3, y1 - 5, 1, 'rug', 9); F(x1, y1 - 1, 1, 1, 30, 'qticket');
       }
       break;
     }
@@ -352,6 +359,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(4, 1, 1, 1, 14, 'bucket');
       F(3, 1, 1, 1, 70, 'scrawl'); // 54차: 내 칸 뒷벽의 낙서 (곁에 서면 낙서하기 · 보기)
       F(11, 7, 2, 1, 22, 'cdesk'); F(x1, 7, 1, 1, 30, 'keyrack');
+      F(1, y1, 1, 1, 40, 'lampstand'); F(x1, y1, 1, 1, 40, 'lampstand'); F(5, 7, 1, 1, 26, 'mopcart'); // 85차: 복도 앞 모서리 촛대 둘 · 청소 수레 (칸마다 높은 창과 빛줄기 · 왼쪽 벽 율법 석판은 drawRoom)
       clerk = { i: 12, j: 8 }; counter = { i: 3, j: 4 };
       break;
     }
@@ -737,6 +745,84 @@ function homeShell(W: number, H: number, F: (i: number, j: number, w: number, d:
  * 53차 지붕 빌딩 복도의 왼쪽 벽(i = 1 면): 대리석 허리판 · 금빛 띠 · 문 열 개(튀어나온 문틀 · 쑥 들어간 문짝 · 금 손잡이) · 문 사이 벽등.
  * 문 옆의 작은 명판은 world가 3배 해상도로 벽에 붙인다 (마우스를 대면 국 이름)
  */
+/** 85차 벽등: 받침 · 등 · 번지는 빛 (cold = 감옥의 찬 은빛) */
+function wallSconce(g: CanvasRenderingContext2D, x: number, y: number, cold = false) {
+  const glow = cold ? '220,236,255' : '255,230,160';
+  const gr = g.createRadialGradient(x, y - 4, 1, x, y - 4, 22); gr.addColorStop(0, `rgba(${glow},0.45)`); gr.addColorStop(1, `rgba(${glow},0)`);
+  g.fillStyle = gr; g.fillRect(x - 22, y - 26, 44, 44);
+  const X = Math.round(x), Y = Math.round(y);
+  g.fillStyle = cold ? '#8a9096' : '#9a7a2e'; g.fillRect(X - 3, Y, 6, 2); g.fillRect(X - 1, Y - 3, 2, 4);
+  g.fillStyle = cold ? '#eef6ff' : '#f6eed6'; g.fillRect(X - 2, Y - 9, 4, 6); g.fillStyle = cold ? '#ffffff' : '#fff6d8'; g.fillRect(X - 1, Y - 8, 2, 4);
+  g.fillStyle = cold ? '#a8aeb4' : '#c9a23e'; g.fillRect(X - 3, Y - 10, 6, 1);
+}
+/** 85차 지하 감옥의 벽: 칸마다 높은 쇠창살 창 · 비스듬히 내려오는 빛줄기 · 왼쪽 벽(복도) 율법 석판 · 찬 빛 벽등 */
+function drawPrisonWalls(g: CanvasRenderingContext2D, P: (x: number, y: number, z: number) => Pt, poly: (pts: Pt[], col: string, a?: number) => void, W: number, H: number, night: boolean) {
+  const onL = (y0: number, y2: number, z0: number, z1: number, col: string, a = 1) => poly([P(1, y0, z0), P(1, y2, z0), P(1, y2, z1), P(1, y0, z1)], col, a);
+  const onR = (x0: number, x2: number, z0: number, z1: number, col: string, a = 1) => poly([P(x0, 1, z0), P(x2, 1, z0), P(x2, 1, z1), P(x0, 1, z1)], col, a);
+  // 큰 돌 쌓기 결 (두 벽)
+  for (let z = 14; z < 96; z += 14) { onL(1, H - 1, z, z + 1, '#c2beb6'); onR(1, W - 1, z, z + 1, '#c6c2ba'); }
+  for (let z = 0, r = 0; z < 96; z += 14, r++) { for (let y = 1.6 + (r % 2) * 0.7; y < H - 1; y += 1.4) onL(y, y + 0.03, z + 1, z + 14, '#c2beb6'); for (let x = 1.6 + (r % 2) * 0.7; x < W - 1; x += 1.4) onR(x, x + 0.03, z + 1, z + 14, '#c6c2ba'); }
+  onL(1, H - 1, 0, 6, '#b8b4ac'); onR(1, W - 1, 0, 6, '#bcb8b0'); // 굽돌
+  // 칸마다 높은 창 (하늘 한 조각 · 창살 넷) · 빛줄기
+  for (const c of [1.95, 8.4, 13.4]) {
+    onR(c - 0.5, c + 0.5, 66, 84, '#8a867e'); onR(c - 0.42, c + 0.42, 68, 82, night ? '#25324c' : '#cfe6f6');
+    for (let q = 1; q < 4; q++) onR(c - 0.42 + q * 0.21, c - 0.42 + q * 0.21 + 0.04, 68, 82, '#9aa0a6');
+    onR(c - 0.55, c + 0.55, 64, 66, '#a8a49c');
+    if (!night) poly([P(c - 0.4, 1.02, 68), P(c + 0.4, 1.02, 68), P(c + 0.95, 3.6, 0), P(c + 0.15, 3.6, 0)], '#fff2c0', 0.22);
+  }
+  // 율법 석판 (복도 쪽 왼쪽 벽): 둥근 머리 흰 돌 · 금 글줄 · 아래 받침
+  const y0 = 6.5, y2 = 8.7, zb = 26, zt = 76;
+  const head: Pt[] = [P(1, y0, zb), P(1, y2, zb)]; for (let n = 0; n <= 12; n++) { const a = (n / 12) * Math.PI; head.push(P(1, (y0 + y2) / 2 + Math.cos(a) * (y2 - y0) / 2, zt + Math.sin(a) * 10)); }
+  poly(head, '#9a968e'); poly(head.map(([x, y]) => [x + 1, y + 1] as Pt), '#ece8e0');
+  for (let n = 0; n < 7; n++) { const z = zt - 4 - n * 6.4; onL(y0 + 0.25, y0 + 0.25 + (n % 3 === 2 ? 1.1 : 1.65), z, z - 1.6, '#c9a23e'); }
+  onL(y0 - 0.15, y2 + 0.15, zb - 4, zb, '#a8a49c');
+  // 찬 빛 벽등 (은빛 받침 · 흰 불) — 왼쪽 벽 둘
+  for (const c of [3, 9.7]) { const [x, y] = P(1, c, 60); wallSconce(g, x, y, true); }
+}
+/** 85차 국 방의 벽: 대리석 허리판 · 금줄 · 아치 하늘 창(뒤 벽 · 왼쪽 벽) · 금 벽등(불빛 둘 이상) · 국 문장 메달 */
+const DEPT_HUE: Record<number, string> = { 0: '#4a7ac9', 1: '#b83a2a', 2: '#e0b84e', 3: '#3a9a7a', 4: '#8a6ac9', 5: '#7ab8d8', 6: '#d8903a', 8: '#7aa86a', 9: '#e88aa8', 10: '#5a4a3a' };
+function drawDeptWalls(g: CanvasRenderingContext2D, P: (x: number, y: number, z: number) => Pt, poly: (pts: Pt[], col: string, a?: number) => void, info: InteriorInfo, W: number, H: number, night: boolean) {
+  const dv = info.dept ?? 0, GOLD = '#c9a23e', GL = '#f2dc98';
+  const onL = (y0: number, y2: number, z0: number, z1: number, col: string, a = 1) => poly([P(1, y0, z0), P(1, y2, z0), P(1, y2, z1), P(1, y0, z1)], col, a);
+  const onR = (x0: number, x2: number, z0: number, z1: number, col: string, a = 1) => poly([P(x0, 1, z0), P(x2, 1, z0), P(x2, 1, z1), P(x0, 1, z1)], col, a);
+  // 허리판 · 금줄 (두 벽)
+  onL(1, H - 1, 6, 34, '#efe9dd'); onR(1, W - 1, 6, 34, '#f2ede2');
+  for (let y = 2; y < H - 1; y += 1.5) onL(y, y + 0.03, 8, 32, '#d8d0c0');
+  for (let x = 2; x < W - 1; x += 1.5) onR(x, x + 0.03, 8, 32, '#ddd5c6');
+  onL(1, H - 1, 34, 36, GOLD); onR(1, W - 1, 34, 36, GOLD); onL(1, H - 1, 36, 37, GL); onR(1, W - 1, 36, 37, GL);
+  onL(1, H - 1, 92, 94, GOLD); onR(1, W - 1, 92, 94, GOLD); // 위 몰딩
+  const sky = night ? '#1e2c4a' : '#9fd0f2', cloud = night ? '#2c3a5a' : '#ffffff';
+  // 아치 창: 금 테 · 하늘 · 구름 한 점 · 창살
+  const arch = (onLeft: boolean, c: number, half: number, z0: number, z1: number) => {
+    const at = (u: number, z: number): Pt => onLeft ? P(1, c + u, z) : P(c + u, 1, z);
+    const shape = (hw: number, zb: number, zt: number): Pt[] => { const pts: Pt[] = [at(-hw, zb), at(hw, zb)]; for (let n = 0; n <= 12; n++) { const a = (n / 12) * Math.PI; pts.push(at(Math.cos(a) * hw, zt + Math.sin(a) * hw * 16)); } return pts; };
+    poly(shape(half + 0.08, z0 - 2, z1), mixHex(GOLD, '#000000', 0.2));
+    poly(shape(half + 0.03, z0 - 1, z1), GOLD);
+    poly(shape(half - 0.04, z0, z1), sky);
+    if (!night) { const [cx, cy] = at(-half * 0.3, z0 + (z1 - z0) * 0.55); g.fillStyle = cloud; g.beginPath(); g.ellipse(cx, cy, 5, 2.2, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(cx + 5, cy + 1.5, 4, 1.8, 0, 0, Math.PI * 2); g.fill(); }
+    poly([at(-0.02, z0), at(0.02, z0), at(0.02, z1 + half * 16), at(-0.02, z1 + half * 16)], GL);
+    poly([at(-half + 0.04, (z0 + z1) / 2), at(half - 0.04, (z0 + z1) / 2), at(half - 0.04, (z0 + z1) / 2 + 1), at(-half + 0.04, (z0 + z1) / 2 + 1)], GL);
+    poly([at(-half - 0.1, z0 - 4), at(half + 0.1, z0 - 4), at(half + 0.1, z0 - 1), at(-half - 0.1, z0 - 1)], mixHex(GL, '#ffffff', 0.3)); // 창턱
+  };
+  // 금 벽등: 받침 · 등 · 번지는 빛
+  const sconce = (onLeft: boolean, c: number, z: number) => { const [x, y] = onLeft ? P(1, c, z) : P(c, 1, z); wallSconce(g, x, y); };
+  const L = H - 2, nL = Math.max(2, Math.round((L - 1) / 3));
+  if (dv !== 5) for (let q = 0; q < nL; q++) { const c = 1.5 + ((L - 1) * (q + 0.5)) / nL; arch(true, c, 0.42, 46, 76); }
+  for (let q = 0; q <= nL; q++) { const c = 1.5 + ((L - 1) * q) / nL; if (c > 1.6 && c < H - 1.6) sconce(true, c, 62); }
+  if (dv === 8) arch(false, 4.4, 1.7, 44, 70); // 휴게실: 뒤 벽 큰 하늘 창
+  else if (dv === 6) for (const c of [4.5, 7.5, 10.5]) arch(false, c, 0.55, 48, 74); // 식당: 배식대 위 창 셋
+  else if (dv !== 5) {
+    for (const c of [5.8, 11]) arch(false, c, 0.5, 48, 76);
+    // 국 문장: 금 고리 · 국 빛깔 · 흰 날개 한 쌍 · 가운데 별
+    const [cx, cy] = P(8.4, 1, 72), hue = DEPT_HUE[dv] ?? GOLD;
+    const disc = (r: number, col: string) => { g.fillStyle = col; g.beginPath(); g.ellipse(cx, cy, r, r * 1.08, 0, 0, Math.PI * 2); g.fill(); };
+    disc(12, mixHex(GOLD, '#000000', 0.25)); disc(11, GOLD); disc(8.6, hue); disc(5, mixHex(hue, '#ffffff', 0.35));
+    g.fillStyle = '#ffffff'; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(cx + sd * 2, cy - 1); g.quadraticCurveTo(cx + sd * 13, cy - 9, cx + sd * 17, cy - 3); g.quadraticCurveTo(cx + sd * 11, cy - 2, cx + sd * 13, cy + 2); g.quadraticCurveTo(cx + sd * 8, cy + 1, cx + sd * 2, cy + 2); g.fill(); }
+    g.fillStyle = GL; g.fillRect(Math.round(cx) - 1, Math.round(cy) - 3, 2, 6); g.fillRect(Math.round(cx) - 3, Math.round(cy) - 1, 6, 2);
+  }
+  if (dv !== 6) for (const c of dv === 8 ? [7.6, W - 2.6] : dv === 5 ? [W - 3.2, W - 1.6] : [3.8, 9.9]) sconce(false, c, 64);
+  else for (const c of [3, 6, 9, 12]) sconce(false, c, 64);
+}
 function drawPalaceCorridor(g: CanvasRenderingContext2D, P: (x: number, y: number, z: number) => Pt, poly: (pts: Pt[], col: string, a?: number) => void, info: InteriorInfo, H: number) {
   const onL = (y0: number, y2: number, z0: number, z1: number, col: string, a = 1) => poly([P(1, y0, z0), P(1, y2, z0), P(1, y2, z1), P(1, y0, z1)], col, a);
   // 허리판 · 금줄
@@ -1153,9 +1239,11 @@ export function drawRoom(z: Zone, night: boolean): { canvas: HTMLCanvasElement; 
     };
     for (const y of [3.6, 6.6, 9.6]) if (y < H - 2) round(true, y, 56);
     round(false, W - 3, 62);
+    for (const y of [5.1, 8.1]) { const [x, yy] = P(1, y, 60); wallSconce(g, x, yy); } // 85차: 창 사이 금 벽등 둘
+    { const [x, yy] = P(W - 5, 1, 64); wallSconce(g, x, yy); }
   }
   for (let y = 3; y < H - 2; y += 3) {
-    if (k === 'hpalace' || k === 'hprison' || k === 'hhome') break; // 53차: 지붕 빌딩 왼쪽 벽은 문 열 개 · 감옥은 창이 없다
+    if (k === 'hpalace' || k === 'hprison' || k === 'hhome' || k === 'hdept') break; // 85차: 국 방은 아치 하늘 창(아래) · 53차: 지붕 빌딩 왼쪽 벽은 문 열 개 · 감옥은 창이 없다
     if (k === 'church') { winL(y, y + 1, 34, 86, night ? '#3a2a5a' : '#c94a6a'); winL(y + 0.3, y + 0.7, 40, 80, night ? '#2a3a6a' : '#4a8ac9'); }
     else if (k === 'mosque') { winL(y, y + 1, 30, 76); poly([P(1, y, 76), P(1, y + 1, 76), P(1, y + 0.5, 88)], mixHex(info.trim, '#000000', 0.3)); }
     else if (k === 'bank' && y < 5.5) continue; // 49차: 금고문 자리
@@ -1299,6 +1387,8 @@ export function drawRoom(z: Zone, night: boolean): { canvas: HTMLCanvasElement; 
     winL(2, 3, 0, 64, '#8a8a84'); winL(4, 5, 0, 64, '#8a8a84'); // 승강기 문
     onR(3, W - 3, 60, 66, '#c9a23e');
   }
+  if (k === 'hdept') drawDeptWalls(g, P, poly, info, W, H, night);
+  if (k === 'hprison') drawPrisonWalls(g, P, poly, W, H, night);
   // ── 25차: 벽에 사는 흔적 — 시계 · 달력 · 액자 · 포스터 · 홍등 · 족자 · 벽보 ──
   const clock = (x: number, z: number) => {
     const [cx, cy] = P(x, 1, z);
@@ -2590,7 +2680,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
     // ── 25차: 방마다 더한 살림 ──
     case 'rug': {
       // 깔개: 테두리 · 안쪽 무늬 띠 (가구 밑에 깔린다)
-      const RC = [['#8a2a2a', '#c9a23e', '#a8483a'], ['#b84a5a', '#f2e0c8', '#3a7a5a'], ['#6a5a2a', '#d8c89a', '#8a7a3a'], ['#2a4a7a', '#c8b88a', '#3a5a8a']][(f.v ?? 0) % 4];
+      const RC = f.v === 9 ? ['#b8902e', '#fbf6ea', '#3a5a9a'] : [['#8a2a2a', '#c9a23e', '#a8483a'], ['#b84a5a', '#f2e0c8', '#3a7a5a'], ['#6a5a2a', '#d8c89a', '#8a7a3a'], ['#2a4a7a', '#c8b88a', '#3a5a8a']][(f.v ?? 0) % 4]; // 85차 v9: 천국 국 방 (금 테 · 상아 띠 · 짙은 하늘빛)
       poly([P(i + 0.08, j + 0.08, 0.5), P(i1 - 0.08, j + 0.08, 0.5), P(i1 - 0.08, j1 - 0.08, 0.5), P(i + 0.08, j1 - 0.08, 0.5)], RC[0]);
       poly([P(i + 0.2, j + 0.2, 0.6), P(i1 - 0.2, j + 0.2, 0.6), P(i1 - 0.2, j1 - 0.2, 0.6), P(i + 0.2, j1 - 0.2, 0.6)], RC[1]);
       poly([P(i + 0.3, j + 0.3, 0.7), P(i1 - 0.3, j + 0.3, 0.7), P(i1 - 0.3, j1 - 0.3, 0.7), P(i + 0.3, j1 - 0.3, 0.7)], RC[2]);

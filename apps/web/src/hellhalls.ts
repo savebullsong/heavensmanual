@@ -59,74 +59,108 @@ function stoneWall(floor: number, seed: number, Hw: number) {
   };
 }
 
-/** 지옥 은행 */
+/** 지옥 은행 — 84·85차: 안(원형 금고문 · 쇠창살 창구 · 영혼의 저울)에 맞춘 바깥.
+ *  검게 다듬은 판석 벽(층 돌빛이 살짝) · 금빛 기둥머리의 기둥 · 이빨 처마 · 다락의 큰 노전 문장 · 지붕 위 금 저울 상 ·
+ *  금 테 아치 안 쇠문 두 짝(금 징 · 붉은 틈 빛) · 문 위 금고 바퀴 · 붉은 깃발 · 키 큰 청동 화로 · 오른쪽 면 쇠창살 아치 창 */
 export function drawHellBank(b: Building, floor: number) {
-  const Hw = b.h;
-  const k = cv(b, Hw + 22);
+  const Hw = b.h + 26, ATT = 16, TOP = Hw + ATT;
+  const LAN = 18, k = cv(b, TOP + LAN + 46);
   const { g, P, poly, R, line, qL, qR, walls, finish, i0, j0, i1, j1, w, d } = k;
   const seed = i0 * 31 + j0 * 17;
-  walls(Hw, stoneWall(floor, seed, Hw));
-  // 아래 굽돌 (두껍게)
-  qL(i0, i1, 0, 6, shade(STONE[floor], 0.55)); qR(j0, j1, 0, 6, shade(STONE[floor], 0.42));
-  // 모서리 기둥 둘 (앞면 양 끝)
-  for (const x of [i0 + 0.08, i1 - 0.22]) { qL(x, x + 0.14, 0, Hw, shade(STONE[floor], 1.15)); qL(x + 0.1, x + 0.14, 0, Hw, shade(STONE[floor], 0.7)); }
-  // 17차 새 문: 두꺼운 돌 아치 문틀(쐐기돌) 안에 쇠띠를 두른 두 짝 나무문. 가운데 틈으로 등불 빛이 새고,
-  // 문짝마다 큰 쇠고리, 아치 안쪽 위에는 반쯤 올린 쇠살문의 이빨이 걸려 있다
+  const st = STONE[floor] ?? STONE[1];
+  const mix = (a: string, c: string, t: number) => { const x = parseInt(a.slice(1), 16), y = parseInt(c.slice(1), 16); const ch = (s2: number) => Math.round(((x >> s2) & 255) * (1 - t) + ((y >> s2) & 255) * t); return `#${((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, '0')}`; };
+  const slab = mix(st, '#1c1618', 0.62), GOLD = '#c9a23e', GOLDD = '#8a6a2a', GOLDL = '#f2d27a';
+  const fire = floor === 2 ? ['#5ab04a', '#c8f08a'] : floor === 3 ? ['#e8281e', '#ffb04a'] : floor >= 10 ? ['#8a4ae8', '#e0c8ff'] : ['#ff6a2a', '#ffd27a'];
+  // 벽: 큰 판석 (가는 이음 · 드문 금빛 결)
+  walls(Hw, (face, u, z) => {
+    const row = Math.floor(z / 12), off = (row % 2) * 10, sl = Math.floor((u + off) / 20);
+    if (z % 12 === 0 || (u + off) % 20 === 0) return '#0e0b0a';
+    if (hash(u, z, seed + 7) < 0.004) return GOLDD;
+    return shade(slab, (face ? 0.68 : 1) * (0.9 + hash(sl, row, seed + face) * 0.22));
+  });
+  // 굽돌 (금 띠)
+  qL(i0, i1, 0, 9, shade(slab, 0.6)); qR(j0, j1, 0, 9, shade(slab, 0.45));
+  qL(i0, i1, 8, 9.5, GOLDD); qR(j0, j1, 8, 9.5, '#6a521e');
+  // 기둥: 앞면 넷 · 오른쪽 면 셋 (금빛 머리 · 받침)
   const m = i0 + w / 2;
-  const stoneL = shade(STONE[floor], 1.5), stoneD = shade(STONE[floor], 0.55);
-  const arch = (half: number, z0: number, rise: number, dd: number): Pt[] => {
-    const pts: Pt[] = [];
-    for (let a = 0; a <= 14; a++) { const t = a / 14; pts.push(P(m - half + t * half * 2, j1 + dd, z0 + Math.sin(t * Math.PI) * rise)); }
-    return pts;
-  };
-  // 문틀: 바깥 돌 테 (벽에서 살짝 튀어나온다) → 그늘 → 어두운 문 구멍
-  poly([P(m + 0.72, j1 + 0.07, 0), P(m - 0.72, j1 + 0.07, 0), ...arch(0.72, 34, 13, 0.07)], '#100c0a'); // 문틀 그림자 테
-  poly([P(m + 0.66, j1 + 0.06, 0), P(m - 0.66, j1 + 0.06, 0), ...arch(0.66, 33, 12, 0.06)], stoneL);
-  for (let t = 0; t < 8; t++) { const z = 4 + t * 4; qL(m - 0.66, m - 0.5, z, z + 1, stoneD, 1, 0.06); qL(m + 0.5, m + 0.66, z, z + 1, stoneD, 1, 0.06); } // 돌 이음매
-  for (let a = 1; a < 7; a++) { const t = a / 7; line(P(m - 0.66 + t * 1.32, j1 + 0.065, 33 + Math.sin(t * Math.PI) * 12), P(m - 0.5 + t * 1.0, j1 + 0.065, 31 + Math.sin(t * Math.PI) * 10), 1, stoneD); } // 아치 돌 이음
-  poly([P(m + 0.5, j1 + 0.04, 0), P(m - 0.5, j1 + 0.04, 0), ...arch(0.5, 31, 10, 0.04)], '#0c0806');
-  // 쐐기돌 (아치 꼭대기)
-  { const [kx, ky] = P(m, j1 + 0.07, 42); poly([[kx - 4, ky - 1], [kx + 4, ky - 1], [kx + 3, ky + 6], [kx - 3, ky + 6]], shade(STONE[floor], 1.35)); R(kx - 1, ky + 1, 2, 3, '#c9a23e'); }
-  // 두 짝 나무문 (판자 결 · 쇠띠 · 징)
-  const wood = floor === 2 ? '#3a3424' : floor === 3 ? '#4a1e16' : '#3a2a1e';
-  for (const [a0, a1] of [[m - 0.46, m - 0.02], [m + 0.02, m + 0.46]] as [number, number][]) {
-    poly([P(a1, j1 + 0.03, 0), P(a0, j1 + 0.03, 0), ...arch(0.46, 29, 9, 0.03).filter(([x]) => { const [xa] = P(a0, j1 + 0.03, 0), [xb] = P(a1, j1 + 0.03, 0); return x >= Math.min(xa, xb) - 0.5 && x <= Math.max(xa, xb) + 0.5; })], wood);
-    for (let t = 1; t < 4; t++) { const x = a0 + ((a1 - a0) * t) / 4; qL(x, x + 0.012, 0, 28, shade(wood, 0.6), 1, 0.03); }
-    for (const z of [6, 17, 26]) { qL(a0, a1, z, z + 2, '#2a2826', 1, 0.035); for (let t = 0; t < 4; t++) { const [sx, sy] = P(a0 + 0.05 + t * ((a1 - a0 - 0.1) / 3), j1 + 0.04, z + 1); R(sx, sy - 1, 1, 1, '#9a968e'); } }
+  const pilL = (a: number) => { qL(a, a + 0.17, 9, Hw - 9, shade(slab, 1.25), 1, 0.05); qL(a, a + 0.035, 9, Hw - 9, shade(slab, 1.6), 1, 0.05); qL(a + 0.13, a + 0.17, 9, Hw - 9, shade(slab, 0.7), 1, 0.05); qL(a - 0.03, a + 0.2, Hw - 13, Hw - 9, GOLD, 1, 0.06); qL(a - 0.02, a + 0.19, 9, 12, GOLDD, 1, 0.06); };
+  const pilR = (a: number) => { qR(a, a + 0.17, 9, Hw - 9, shade(slab, 0.92), 1, 0.05); qR(a + 0.13, a + 0.17, 9, Hw - 9, shade(slab, 0.6), 1, 0.05); qR(a - 0.03, a + 0.2, Hw - 13, Hw - 9, '#a8822e', 1, 0.06); qR(a - 0.02, a + 0.19, 9, 12, '#6a521e', 1, 0.06); };
+  for (const a of [i0 + 0.08, m - 0.78, m + 0.61, i1 - 0.25]) pilL(a);
+  for (let t = 0; t < 3; t++) pilR(j0 + 0.08 + t * ((d - 0.33) / 2));
+  // 처마: 짙은 띠 · 금 선 · 이빨
+  qL(i0, i1, Hw - 9, Hw, shade(slab, 0.75), 1, 0.04); qR(j0, j1, Hw - 9, Hw, shade(slab, 0.55), 1, 0.04);
+  qL(i0, i1, Hw - 2, Hw - 1, GOLD, 1, 0.05); qR(j0, j1, Hw - 2, Hw - 1, GOLDD, 1, 0.05);
+  for (let x = i0 + 0.05; x < i1 - 0.05; x += 0.14) qL(x, x + 0.07, Hw - 7, Hw - 4, '#0e0b0a', 1, 0.05);
+  for (let y = j0 + 0.05; y < j1 - 0.05; y += 0.14) qR(y, y + 0.07, Hw - 7, Hw - 4, '#0a0808', 1, 0.05);
+  // 다락 (조금 들여서) · 위 금 선
+  const s2 = 0.12;
+  poly([P(i0 + s2, j1 - s2, Hw), P(i1 - s2, j1 - s2, Hw), P(i1 - s2, j1 - s2, TOP), P(i0 + s2, j1 - s2, TOP)], shade(slab, 0.95));
+  poly([P(i1 - s2, j0 + s2, Hw), P(i1 - s2, j1 - s2, Hw), P(i1 - s2, j1 - s2, TOP), P(i1 - s2, j0 + s2, TOP)], shade(slab, 0.62));
+  poly([P(i0 + s2, j0 + s2, TOP), P(i1 - s2, j0 + s2, TOP), P(i1 - s2, j1 - s2, TOP), P(i0 + s2, j1 - s2, TOP)], shade(slab, 0.45));
+  poly([P(i0 + s2, j1 - s2, TOP - 2), P(i1 - s2, j1 - s2, TOP - 2), P(i1 - s2, j1 - s2, TOP), P(i0 + s2, j1 - s2, TOP)], GOLD);
+  poly([P(i1 - s2, j0 + s2, TOP - 2), P(i1 - s2, j1 - s2, TOP - 2), P(i1 - s2, j1 - s2, TOP), P(i1 - s2, j0 + s2, TOP)], GOLDD);
+  for (const [x, y] of [[i0 + s2, j1 - s2], [i1 - s2, j1 - s2], [i1 - s2, j0 + s2]] as const) { const [fx, fy] = P(x, y, TOP); R(fx - 1, fy - 6, 3, 6, GOLDD); R(fx - 2, fy - 8, 5, 3, GOLD); R(fx - 1, fy - 9, 2, 1, GOLDL); } // 모서리 금 꼭지
+  // 다락의 큰 노전 문장 (금 테 · 붉은 고리 · 네모 구멍)
+  const T = 35.8;
+  const ring = (cx: number, zc: number, r: number, dd: number): Pt[] => { const pts: Pt[] = []; for (let a = 0; a < 28; a++) { const t = (a / 28) * Math.PI * 2; pts.push(P(cx + (Math.cos(t) * r) / T, j1 - s2 + dd, zc + Math.sin(t) * r)); } return pts; };
+  { const zc = Hw + ATT / 2; poly(ring(m, zc, 8.5, 0.02), '#0e0b0a'); poly(ring(m, zc, 7.5, 0.03), GOLD); poly(ring(m, zc, 5.6, 0.035), fire[0]); poly(ring(m, zc, 4.4, 0.04), GOLDL); poly([P(m - 0.05, j1 - s2 + 0.05, zc - 1.6), P(m + 0.05, j1 - s2 + 0.05, zc - 1.6), P(m + 0.05, j1 - s2 + 0.05, zc + 1.6), P(m - 0.05, j1 - s2 + 0.05, zc + 1.6)], '#1a0e08'); }
+  // 지붕 판석 이음 (넓은 검은 지붕이 비어 보이지 않게)
+  for (let x = i0 + s2 + 0.5; x < i1 - s2; x += 0.5) line(P(x, j0 + s2, TOP), P(x, j1 - s2, TOP), 1, shade(slab, 0.36));
+  for (let y = j0 + s2 + 0.5; y < j1 - s2; y += 0.5) line(P(i0 + s2, y, TOP), P(i1 - s2, y, TOP), 1, shade(slab, 0.36));
+  // 가운데 채광 탑: 금고의 붉은 빛이 가는 틈으로 새어 나온다 · 금 테 · 그 위에 저울 상
+  { const a0 = i0 + 0.95, a1 = i1 - 0.95, b0 = j0 + 0.95, b1 = j1 - 0.95, z0 = TOP, z1 = TOP + LAN;
+    poly([P(a0, b1, z0), P(a1, b1, z0), P(a1, b1, z1), P(a0, b1, z1)], shade(slab, 1.3)); poly([P(a0, b1, z0), P(a1, b1, z0), P(a1, b1, z0 + 2), P(a0, b1, z0 + 2)], GOLDD);
+    poly([P(a1, b0, z0), P(a1, b1, z0), P(a1, b1, z1), P(a1, b0, z1)], shade(slab, 0.85)); poly([P(a1, b0, z0), P(a1, b1, z0), P(a1, b1, z0 + 2), P(a1, b0, z0 + 2)], '#6a521e');
+    for (let t = 0; t < 3; t++) { const u = (t + 0.5) / 3, x = a0 + (a1 - a0) * u, y = b0 + (b1 - b0) * u;
+      poly([P(x - 0.05, b1 + 0.01, z0 + 3), P(x + 0.05, b1 + 0.01, z0 + 3), P(x + 0.05, b1 + 0.01, z1 - 3), P(x - 0.05, b1 + 0.01, z1 - 3)], fire[0], 0.9);
+      poly([P(a1 + 0.01, y - 0.05, z0 + 3), P(a1 + 0.01, y + 0.05, z0 + 3), P(a1 + 0.01, y + 0.05, z1 - 3), P(a1 + 0.01, y - 0.05, z1 - 3)], shade(fire[0], 0.7), 0.9); }
+    poly([P(a0 - 0.05, b0 - 0.05, z1), P(a1 + 0.05, b0 - 0.05, z1), P(a1 + 0.05, b1 + 0.05, z1), P(a0 - 0.05, b1 + 0.05, z1)], shade(slab, 0.7));
+    poly([P(a0 - 0.05, b1 + 0.05, z1 - 2), P(a1 + 0.05, b1 + 0.05, z1 - 2), P(a1 + 0.05, b1 + 0.05, z1), P(a0 - 0.05, b1 + 0.05, z1)], GOLD);
+    poly([P(a1 + 0.05, b0 - 0.05, z1 - 2), P(a1 + 0.05, b1 + 0.05, z1 - 2), P(a1 + 0.05, b1 + 0.05, z1), P(a1 + 0.05, b0 - 0.05, z1)], GOLDD); }
+  // 지붕 위 금 저울 상 (영혼의 무게)
+  { const [cx, cy] = P(i0 + w / 2, j0 + d / 2, TOP + LAN);
+    R(cx - 4, cy - 3, 9, 3, shade(slab, 0.7)); R(cx - 3, cy - 5, 7, 2, GOLDD);
+    R(cx - 1, cy - 30, 2, 25, GOLD); R(cx, cy - 30, 1, 25, GOLDL);
+    line([cx - 15, cy - 26], [cx + 15, cy - 30], 2, GOLD); R(cx - 2, cy - 33, 4, 3, GOLDL);
+    for (const [px, py] of [[cx - 15, cy - 26], [cx + 15, cy - 30]] as const) { line([px, py], [px - 4, py + 10], 1, GOLDD); line([px, py], [px + 4, py + 10], 1, GOLDD); R(px - 5, py + 10, 11, 2, GOLD); R(px - 4, py + 12, 9, 1, GOLDD); }
+    R(cx - 16, cy - 18, 3, 2, '#e8c86a'); R(cx + 14, cy - 22, 2, 2, '#d8604a'); }
+  // 문: 금 테 아치 · 쇠문 두 짝(금 징) · 붉은 틈 빛 · 문 위 금고 바퀴
+  const arch = (half: number, z0: number, rise: number, dd: number): Pt[] => { const pts: Pt[] = []; for (let a = 0; a <= 14; a++) { const t = a / 14; pts.push(P(m - half + t * half * 2, j1 + dd, z0 + Math.sin(t * Math.PI) * rise)); } return pts; };
+  poly([P(m + 0.6, j1 + 0.07, 9), P(m - 0.6, j1 + 0.07, 9), ...arch(0.6, 40, 13, 0.07)], '#0c0908');
+  poly([P(m + 0.55, j1 + 0.075, 9), P(m - 0.55, j1 + 0.075, 9), ...arch(0.55, 39, 12, 0.075)], GOLDD);
+  poly([P(m + 0.5, j1 + 0.08, 9), P(m - 0.5, j1 + 0.08, 9), ...arch(0.5, 38, 11, 0.08)], GOLD);
+  poly([P(m + 0.44, j1 + 0.085, 9), P(m - 0.44, j1 + 0.085, 9), ...arch(0.44, 37, 10, 0.085)], '#0a0706');
+  for (const [a0, a1] of [[m - 0.42, m - 0.02], [m + 0.02, m + 0.42]] as [number, number][]) {
+    qL(a0, a1, 9, 36, '#2e2a28', 1, 0.09); qL(a0 + 0.03, a1 - 0.03, 12, 33, '#3c3634', 1, 0.095);
+    for (const z of [14, 22, 30]) for (let t = 0; t < 3; t++) { const [sx, sy] = P(a0 + 0.08 + t * ((a1 - a0 - 0.16) / 2), j1 + 0.1, z); R(sx, sy - 1, 2, 2, GOLD); }
   }
-  qL(m - 0.02, m + 0.02, 0, 30, '#ffb04a', 0.9, 0.03); // 가운데 틈의 빛
-  for (const x of [m - 0.16, m + 0.16]) { const [rx, ry] = P(x, j1 + 0.05, 15); g.strokeStyle = '#b08a3a'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(rx, ry + 2, 2.2, 2.8, 0, 0, Math.PI * 2); g.stroke(); R(rx - 1, ry - 2, 2, 2, '#5a4a2a'); } // 쇠고리
-  // 반쯤 올린 쇠살문의 이빨
-  for (let t = 0; t < 9; t++) { const x = m - 0.42 + t * 0.105; qL(x, x + 0.025, 29 + Math.sin((t / 8) * Math.PI) * 6, 34 + Math.sin((t / 8) * Math.PI) * 8, '#3a3836', 1, 0.045); }
-  // 문 양옆 돌화로 (층마다 불빛이 다르다)
-  for (const x of [m - 0.78, m + 0.68]) {
-    poly([P(x, j1 + 0.25, 10), P(x + 0.12, j1 + 0.25, 10), P(x + 0.12, j1 + 0.25, 0), P(x, j1 + 0.25, 0)], stoneD);
-    const [fx, fy] = P(x + 0.06, j1 + 0.25, 10);
-    R(fx - 3, fy - 2, 7, 2, shade(STONE[floor], 0.9));
-    R(fx - 2, fy - 5, 5, 3, floor === 2 ? '#8ad06a' : floor === 3 ? '#ff4a2a' : '#ff9a3a'); R(fx - 1, fy - 7, 3, 2, floor === 2 ? '#c8f08a' : '#ffd27a');
+  qL(m - 0.02, m + 0.02, 9, 36, fire[0], 1, 0.1); qL(m - 0.01, m + 0.01, 12, 33, fire[1], 1, 0.1);
+  { const [vx, vy] = P(m, j1 + 0.09, 44); g.strokeStyle = GOLD; g.lineWidth = 1.4; g.beginPath(); g.ellipse(vx, vy, 5, 4.4, 0, 0, Math.PI * 2); g.stroke(); for (let t = 0; t < 6; t++) { const a = (t / 6) * Math.PI * 2 + 0.3; line([vx, vy], [vx + Math.cos(a) * 5, vy + Math.sin(a) * 4.4], 1, GOLDD); } R(vx - 1, vy - 1, 2, 2, GOLDL); }
+  // 계단 셋 (문 앞으로)
+  for (let s3 = 0; s3 < 3; s3++) { const y0 = j1 + 0.12 + s3 * 0.14, zz = 9 - s3 * 3; poly([P(m - 0.62 - s3 * 0.06, y0, zz), P(m + 0.62 + s3 * 0.06, y0, zz), P(m + 0.62 + s3 * 0.06, y0 + 0.14, zz), P(m - 0.62 - s3 * 0.06, y0 + 0.14, zz)], shade(slab, 1.1 - s3 * 0.1)); poly([P(m - 0.62 - s3 * 0.06, y0 + 0.14, zz), P(m + 0.62 + s3 * 0.06, y0 + 0.14, zz), P(m + 0.62 + s3 * 0.06, y0 + 0.14, zz - 3), P(m - 0.62 - s3 * 0.06, y0 + 0.14, zz - 3)], shade(slab, 0.62)); }
+  // 붉은 깃발 둘 (금 노전 무늬)
+  for (const a of [i0 + 0.34, i1 - 0.62]) {
+    qL(a, a + 0.26, Hw - 30, Hw - 12, '#8a1a16', 1, 0.07); qL(a, a + 0.26, Hw - 13, Hw - 12, GOLD, 1, 0.075);
+    poly([P(a, j1 + 0.07, Hw - 30), P(a + 0.13, j1 + 0.07, Hw - 35), P(a + 0.26, j1 + 0.07, Hw - 30)], '#8a1a16');
+    const [ex, ey] = P(a + 0.13, j1 + 0.08, Hw - 21); R(ex - 2, ey - 2, 5, 5, GOLD); R(ex - 1, ey - 1, 3, 3, '#3a0e0a'); R(ex, ey, 1, 1, GOLDL);
   }
-  // 문 위 큰 노전 문장 (가운데 네모 구멍)
-  { const [ex, ey] = P(m, j1 + 0.01, Hw - 10);
-    g.fillStyle = '#8a6a2a'; g.beginPath(); g.ellipse(ex, ey, 9, 7, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#d9a83a'; g.beginPath(); g.ellipse(ex, ey - 0.5, 7.5, 5.8, 0, 0, Math.PI * 2); g.fill();
-    R(ex - 2, ey - 2, 4, 3, '#2a1a0c'); R(ex - 6, ey - 4, 2, 1, '#f2d27a'); }
-  // 창살 창: 앞면 양옆 · 오른쪽 면 둘
-  const barWin = (face: 'L' | 'R', a: number) => {
-    const q = face === 'L' ? qL : qR;
-    q(a, a + 0.36, 26, 38, '#14100c'); q(a + 0.03, a + 0.33, 27, 37, floor === 3 ? '#5a2010' : '#e8a24a', 0.8);
-    for (let t = 0; t <= 3; t++) q(a + t * 0.11, a + t * 0.11 + 0.03, 26, 38, '#6a6660');
+  // 키 큰 청동 화로 (문 양옆)
+  for (const x of [m - 0.82, m + 0.72]) {
+    const [bx, by] = P(x + 0.05, j1 + 0.32, 0);
+    R(bx - 1, by - 22, 2, 22, '#4a3220'); R(bx - 3, by - 2, 7, 2, '#3a2618');
+    R(bx - 5, by - 25, 11, 3, '#8a6a2a'); R(bx - 4, by - 23, 9, 2, '#5a3a1a');
+    R(bx - 3, by - 30, 7, 5, fire[0]); R(bx - 2, by - 34, 5, 4, fire[0]); R(bx - 1, by - 37, 3, 4, fire[1]); R(bx - 2, by - 28, 2, 2, fire[1]);
+  }
+  // 오른쪽 면: 쇠창살 아치 창 둘 (따뜻한 빛)
+  const winR = (a: number) => {
+    const pts: Pt[] = [P(i1 + 0.02, a, 26), P(i1 + 0.02, a + 0.38, 26), P(i1 + 0.02, a + 0.38, 46)]; for (let t = 1; t < 8; t++) { const q = t / 8; pts.push(P(i1 + 0.02, a + 0.38 - q * 0.38, 46 + Math.sin(q * Math.PI) * 5)); } pts.push(P(i1 + 0.02, a, 46));
+    poly(pts, '#100c0a'); poly(pts.map(([x, y]) => [x, y + 1] as Pt), floor === 3 ? '#8a3018' : '#d8903a', 0.95);
+    for (let t = 0; t <= 3; t++) qR(a + t * 0.12, a + t * 0.12 + 0.03, 26, 50, '#3a3634', 1, 0.03);
+    qR(a - 0.03, a + 0.41, 25, 26.5, GOLDD, 1, 0.03);
   };
-  barWin('L', i0 + 0.35); barWin('L', i1 - 0.7);
-  for (let t = 0; t < Math.max(1, Math.floor(d)); t++) barWin('R', j0 + 0.3 + t * (d / Math.max(1, Math.floor(d))));
-  // 평평한 지붕 + 톱니 난간
-  poly([P(i0, j0, Hw), P(i1, j0, Hw), P(i1, j1, Hw), P(i0, j1, Hw)], shade(STONE[floor], 0.5));
-  for (let t = 0; t < w * 4; t += 2) qL(i0 + t / 4, i0 + (t + 1) / 4, Hw, Hw + 6, shade(STONE[floor], 0.9));
-  for (let t = 0; t < d * 4; t += 2) qR(j1 - (t + 1) / 4, j1 - t / 4, Hw, Hw + 6, shade(STONE[floor], 0.65));
-  // 문 옆 등불
-  { const [lx, ly] = P(i1 - 0.35, j1 + 0.05, 30); R(lx - 1, ly, 2, 6, '#2a1a10'); R(lx - 2, ly - 5, 5, 5, '#2a2018'); R(lx - 1, ly - 4, 3, 3, '#ffb04a'); }
-  // 깊은 층: 금 간 벽과 기운 간판 대신 덧댄 판자
-  if (floor >= 2) for (let t = 0; t < 3; t++) { const [sx, sy] = P(i0 + 0.2 + hash(t, 1, seed) * (w - 0.4), j1, 10 + hash(t, 2, seed) * (Hw - 20)); let p: Pt = [sx, sy]; for (let s2 = 0; s2 < 5; s2++) { const q2: Pt = [p[0] + (hash(t, s2, seed) - 0.5) * 5, p[1] + 3]; line(p, q2, 1, '#0c0806'); p = q2; } }
-  if (floor === 3) { qL(i0 + 0.3, i0 + 1.1, 44, 48, '#4a3424'); qL(i0 + 0.2, i0 + 1.0, 40, 44, '#3a2818'); }
+  for (let t = 0; t < 2; t++) winR(j0 + 0.45 + t * (d - 1.3) / 1);
+  // 깊은 층: 판석에 금 (지옥답게 조금 상했다)
+  if (floor >= 3) for (let t = 0; t < 3; t++) { const [sx, sy] = P(i0 + 0.3 + hash(t, 1, seed) * (w - 0.6), j1, 14 + hash(t, 2, seed) * (Hw - 30)); let p: Pt = [sx, sy]; for (let s4 = 0; s4 < 5; s4++) { const q: Pt = [p[0] + (hash(t, s4, seed) - 0.5) * 6, p[1] + 3]; line(p, q, 1, '#0a0806'); p = q; } }
   return finish();
 }
 

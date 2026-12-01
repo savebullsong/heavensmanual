@@ -427,10 +427,7 @@ async function build0(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, pr
     x += w; rowH = Math.max(rowH, h);
   }
   const AH = Math.max(1, y + rowH);
-  const canvas = document.createElement('canvas');
-  canvas.width = AW; canvas.height = AH;
-  const g = canvas.getContext('2d')!;
-  const img = g.createImageData(AW, AH);
+  const img = new ImageData(AW, AH);
   const d = img.data;
   const masks: CharSet['masks'] = new Map();
   // 22차: 장면을 합치는 일을 한 프레임에 몰지 않는다 — 4ms마다 한 번 쉬어 가며 (새 사람이 나타날 때 끊기지 않게)
@@ -500,8 +497,12 @@ async function build0(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, pr
       masks.set(m[1] as Dir, { w, h, ox: b.x0, oy: b.y0, solid });
     }
   }
-  g.putImageData(img, 0, 0);
-  const src = Texture.from(canvas).source;
+  // 85차: 다 합친 그림은 캔버스로 들고 있지 않고 ImageBitmap 하나로 (괴물까지 3배가 되며 한 벌 7~15MB —
+  // 캔버스 메모리 한도가 있는 아이폰 사파리에서 사람이 많은 곳의 그림이 비지 않게). 못 만들면 예전처럼 캔버스
+  let res: ImageBitmap | HTMLCanvasElement | null = null;
+  if (typeof createImageBitmap === 'function') { try { res = await createImageBitmap(img, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { res = null; } }
+  if (!res) { const canvas = document.createElement('canvas'); canvas.width = AW; canvas.height = AH; canvas.getContext('2d')!.putImageData(img, 0, 0); res = canvas; }
+  const src = Texture.from(res, true).source;
   // 2배 그림을 보통 화면(픽셀 밀도 1)에서 반으로 줄이면 '가장 가까운 점'만 골라 깨진다 → 네 점을 섞어 줄인다
   src.scaleMode = Math.min(DOT3 ? 3 : 2, window.devicePixelRatio || 1) >= P ? 'nearest' : 'linear';
   const frames = new Map<string, Frame>();
