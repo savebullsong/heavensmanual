@@ -7,7 +7,7 @@ import { WorldScene, BOSS_BACK_S, type WorldHooks, type Stance, type RemoteInfo,
 import { ShopRoom, type ShopTarget } from './shoproom.ts';
 import { Dialog } from './dialog.ts';
 import { openLookPanel, lookPanelInsets } from './lookpanel.ts';
-import { ITEMS, STORES, menuFor, itemByKey, iconFor, itemIcon, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, HELL_FOOD, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
+import { ITEMS, STORES, menuFor, itemByKey, iconFor, itemIcon, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, HELL_FOOD, isGurmaFood, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
 import * as net from './net.ts';
 import { renderAd, fitAdImage, AD_W, AD_H, drawAdGuide } from './billboard.ts';
 import { startGameCfg, bankRates, dropCfg } from './gamecfg.ts';
@@ -1534,6 +1534,7 @@ const hooks: WorldHooks = {
     requestAnimationFrame(() => el.classList.add('show'));
     setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 900); }, 5200);
     sfx.chime();
+    if (inHell() && hellState().floor === floor) setTimeout(() => world?.openUpGate(), 900); // 93차: 거대한 문이 열린다
   },
   notes(n) {
     hellState().notes += n;
@@ -1559,14 +1560,17 @@ const hooks: WorldHooks = {
   crusadeTalk() { void crusadeTalk(); },
   crusadeForced(why) { void crusadeForced(why); },
   noeulHp(hp) { if (state.crusade) state.crusade.nhp = hp; },
-  lostItem(key) { // 45차: 쓰러져 떨군 물건을 아무도 줍지 않으면 제 세계의 보관 우리로 — 되찾을 땐 원가의 절반
+  gateOpen() { const h = hellState(); return h.cleared.includes(h.floor); }, // 93차: 층주를 쓰러뜨렸거나 쓰러지는 걸 본 영혼에게 위층 문이 열려 있다
+  staffGuard(name) { void staffGuardTalk(name); },
+  staffDuel(won) { void staffDuelEnd(won); },
+  lostItem(key, n = 1) { // 45차: 쓰러져 떨군 물건을 아무도 줍지 않으면 제 세계의 보관 우리로 — 되찾을 땐 원가의 절반 (93차: 묶음째)
     const it = itemByKey(key);
     if (!it || it.heaven) return;
     const w: 'real' | 'hell' = it.hell ? 'hell' : 'real';
-    if (w === 'hell') { const h = (state.hlost ??= {}); h[key] = (h[key] ?? 0) + 1; save(state); return; } // 55차: 지옥에서 떨군 것은 황혼이 거둬 둔다
+    if (w === 'hell') { const h = (state.hlost ??= {}); h[key] = (h[key] ?? 0) + n; save(state); return; } // 55차: 지옥에서 떨군 것은 황혼이 거둬 둔다
     const v = ((state.vault ??= {})[w] ??= { bag: {}, ammo: 0 });
-    v.bag[key] = (v.bag[key] ?? 0) + 1;
-    (v.lost ??= {})[key] = (v.lost[key] ?? 0) + 1;
+    v.bag[key] = (v.bag[key] ?? 0) + n;
+    (v.lost ??= {})[key] = (v.lost[key] ?? 0) + n;
     save(state);
   },
   loot(key, n = 1) {
@@ -1585,7 +1589,7 @@ const hooks: WorldHooks = {
     hellAreaLabel = a ? `${a.name}` : null;
     const where = hud.querySelector('.hud-left .where') as HTMLElement | null;
     if (where) where.dataset.zone = placeName();
-    if (a) showPlace(a.name, a.sub);
+    if (a) showPlace(placeName(), a.sub); // 93차: 구역 이름에도 몇 층 · 어떤 층인지 ('7층 마을 · 사슬의 감옥해')
     else if (where && !where.classList.contains('is-place')) { where.innerHTML = ''; const b = document.createElement('b'); b.textContent = placeName(); where.append(b); }
   },
   vendor(kind) {
@@ -1618,7 +1622,9 @@ const hooks: WorldHooks = {
     const h = hellState();
     const bag = state.bag ?? {};
     let gave = 0;
-    for (const k of HELL_FOOD) {
+    // 93차: 지옥 음식부터, 그다음 싼 것부터 (비싼 드랍 빵을 먼저 먹어 치우지 않게)
+    const keys = Object.keys(bag).filter((k) => (bag[k] ?? 0) > 0 && isGurmaFood(k)).sort((a, b) => (HELL_FOOD.includes(a) ? 0 : 1) - (HELL_FOOD.includes(b) ? 0 : 1) || (itemByKey(a).price ?? 0) - (itemByKey(b).price ?? 0));
+    for (const k of keys) {
       while ((bag[k] ?? 0) > 0 && (h.fed ?? 0) + gave < GURMA_FULL) { bag[k]--; gave++; }
     }
     h.fed = (h.fed ?? 0) + gave;
@@ -1632,7 +1638,7 @@ const hooks: WorldHooks = {
   fed(who) { return feedWith(who); },
   hasFood() {
     const bag = state.bag ?? {};
-    return HELL_FOOD.some((k) => (bag[k] ?? 0) > 0);
+    return Object.keys(bag).some((k) => (bag[k] ?? 0) > 0 && isGurmaFood(k));
   },
   debt: () => state.debt ?? 0,
   debtEat(n) {
@@ -2980,6 +2986,8 @@ function hellAct(kind: 'up' | 'down' | 'pashar' | 'talus') {
   if (kind === 'pashar') return; // 파샤르는 지옥 로비 안 상담 책상에 있다
   if (state.crusade && (kind === 'up' || kind === 'down')) { toast(L.crusadeStayFloor); return; } // 45차: 정벌은 고른 층에서만
   if (kind === 'up') { passUp(); return; }
+  // 93차: 남쪽 끝 계단은 아래층에서 '올라오는' 계단 — 내려가는 것은 직원 전용 문 앞 경비병에게 말을 걸어서만 (계단 문이 열리는 게 아니다)
+  if (world?.zone.hell?.staff) { toast(L.sgUseGuard); return; }
   if (h.floor + 1 > OPEN_FLOORS) { toast(h.floor === 13 ? L.hell14Sealed : L.hellDeeper); return; } // 60차 3단계: 13층 아래는 봉인된 계단
   // 25차: 계단은 가 본 층까지만. 더 깊은 곳은 악업을 쌓고 쓰러져야 떨어진다
   if (h.floor + 1 > (h.deepest ?? h.floor)) { toast(L.hellNoStair); return; }
@@ -2996,6 +3004,95 @@ async function moveAsk(text: string): Promise<boolean> {
 const sleepMs = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
+ * 93차 층계 대기소 경비병 — 내려가는 길은 계단 문이 아니라 '직원 전용 통로'. 경비병이 무작위로 묻고, 답에 따라
+ * 공짜로 보내 주거나(free) · 1,000닢을 받거나(toll) · 붙자고 하거나(fight) · 그냥 쫓아낸다(no)
+ */
+const STAFF_TOLL = 1000;
+async function staffGuardTalk(name: string) {
+  if (!inHell() || busy || dlg.isOpen) return;
+  const L = t(), h = hellState(), f = h.floor, to = f + 1;
+  busy = true;
+  const end = () => { dlg.close(); busy = false; };
+  dlg.open({ name });
+  await dlg.say(pick(L.sgHello));
+  const c0 = await dlg.choose([L.sgDownBtn.replace('{n}', String(to)), L.sgBye]);
+  if (c0 !== 0 || dlg.cancelled) { end(); return; }
+  if (state.crusade) { await dlg.say(L.crusadeStayFloor); end(); return; }
+  if (to > OPEN_FLOORS) { await dlg.say(L.sgSealed); end(); return; }
+  if (to > (h.deepest ?? f)) { await dlg.say(L.sgNever); end(); return; }
+  type Out = 'free' | 'toll' | 'fight' | 'no';
+  const toll = async (): Promise<Out> => {
+    await dlg.say(L.sgTollQ);
+    const c = await dlg.choose(L.sgTollA);
+    if (c !== 0 || dlg.cancelled) { await dlg.say(pick(L.sgRefuse)); return 'no'; }
+    if (h.notes < STAFF_TOLL) { await dlg.say(L.sgPoor); return 'no'; }
+    h.notes -= STAFF_TOLL; ecoLog('spend', 'fee', STAFF_TOLL, true); save(state); renderHud();
+    return 'free';
+  };
+  const fight = async (): Promise<Out> => {
+    await dlg.say(L.sgFightQ);
+    const c = await dlg.choose(L.sgFightA);
+    if (c === 0) return 'fight';
+    if (c === 2) { if (Math.random() < 0.5) { await dlg.say(L.sgKneelYes); return 'free'; } await dlg.say(L.sgKneelNo); return toll(); }
+    await dlg.say(pick(L.sgRefuse)); return 'no';
+  };
+  let out: Out = 'no';
+  const scene = pick(['why', 'why', 'toll', 'fight', 'free', 'food', 'riddle'] as const);
+  if (scene === 'why') {
+    await dlg.say(L.sgWhyQ);
+    const c = await dlg.choose(L.sgWhyA);
+    if (c < 0 || dlg.cancelled) { end(); return; }
+    await dlg.say(L.sgWhyR[c]);
+    out = c === 0 || (c === 4 && Math.random() < 0.6) ? 'free' : c === 1 || c === 2 ? await (async () => { const cc = await dlg.choose(L.sgTollA); if (cc !== 0) { await dlg.say(pick(L.sgRefuse)); return 'no' as Out; } if (h.notes < STAFF_TOLL) { await dlg.say(L.sgPoor); return 'no' as Out; } h.notes -= STAFF_TOLL; ecoLog('spend', 'fee', STAFF_TOLL, true); save(state); renderHud(); return 'free' as Out; })() : await fight();
+  } else if (scene === 'toll') out = await toll();
+  else if (scene === 'fight') out = await fight();
+  else if (scene === 'free') {
+    await dlg.say(L.sgFreeQ);
+    const c = await dlg.choose(L.sgFreeA);
+    if (c < 0 || dlg.cancelled) { end(); return; }
+    await dlg.say(L.sgFreeR[c]);
+    out = c === 2 ? 'no' : 'free';
+  } else if (scene === 'food') {
+    await dlg.say(L.sgFoodQ);
+    const c = await dlg.choose(L.sgFoodA);
+    const bag = state.bag ?? {};
+    const food = Object.keys(bag).filter((k) => (bag[k] ?? 0) > 0 && isGurmaFood(k)).sort((a, b) => (itemByKey(a).price ?? 0) - (itemByKey(b).price ?? 0))[0];
+    if (c === 0 && food) { bag[food]--; if (!bag[food]) delete bag[food]; save(state); renderQuick(); await dlg.say(withItem(L.sgFoodYes, itemByKey(food).name[lang()])); out = 'free'; }
+    else { await dlg.say(L.sgFoodNo); out = await toll(); }
+  } else {
+    await dlg.say(L.sgRiddleQ);
+    const c = await dlg.choose(L.sgRiddleA);
+    if (c < 0 || dlg.cancelled) { end(); return; }
+    await dlg.say(L.sgRiddleR); out = 'free';
+  }
+  if (out === 'fight') { await dlg.say(L.sgDuelStart); end(); world?.staffDuel(); return; }
+  if (out !== 'free' || dlg.cancelled) { end(); return; }
+  await dlg.say(L.sgOpen);
+  end();
+  staffGoDown(to);
+}
+/** 직원 전용 통로로 아래층에 — 녹슨 사다리 (위층 문 앞 마당에서 깬다) */
+function staffGoDown(to: number) {
+  if (!inHell() || hellState().floor !== to - 1) return;
+  sfx.doorSlide();
+  toast(t().sgGoBtn);
+  setTimeout(() => { if (inHell() && hellState().floor === to - 1 && !busy) enterHell(to, 'down'); }, 500);
+}
+/** 결투가 끝났다: 이기면 경비병이 약속대로 문을 연다 (갈지 묻는다) · 지면 쫓겨난다 */
+async function staffDuelEnd(won: boolean) {
+  const L = t(), f = hellState().floor;
+  if (!won) { toast(L.sgDuelLose); return; }
+  if (busy || dlg.isOpen) return;
+  busy = true;
+  const gk = floorDef(f).guard, gd = gk ? GUARDS[gk] : null;
+  dlg.open({ name: gd ? gd.name[lang()] : L.sgTitle });
+  await dlg.say(L.sgDuelWin);
+  const c = await dlg.choose([L.sgGoBtn, L.sgBye]);
+  dlg.close(); busy = false;
+  if (c === 0 && !dlg.cancelled) staffGoDown(f + 1);
+}
+
+/**
  * 위층으로: 층주를 쓰러뜨렸거나(누구든 함께) · 통행세를 냈거나 · 2층은 구르마를 배불렸으면 지나간다.
  * 아니면 들머리 문지기가 통행세를 받는다 (층주를 피해 가는 값은 아주 비싸다: 1층 1만 · 2층 2만 · 3층 3만).
  * 1층은 불탄 도시 골목 끝 지옥 로비, 2층은 늪 여울을 걸어서, 3층은 나룻배로
@@ -3010,7 +3107,23 @@ async function passUp() {
     enterHell(f - 1, 'up');
   };
   // 43차 5층 상승 시련: 가면을 벗고, 자기가 어떤 사람인지 사실대로 말해야 위로 간다 (한 번 통과하면 그 영혼은 다시 묻지 않는다)
-  if (f === 5 && !h.bared && !(await bareTrial())) return;
+  // 93차: 거대한 문 — 층주가 쓰러져야 열린다. 닫힌 문을 넘으려 하면 문지기가 막아선다 (보호구역이어도)
+  if (exit === 'gate') {
+    if (!h.cleared.includes(f)) { toast(L.gateShutToast); world?.gateBreach(); return; }
+    if (f === 5 && !h.bared && !(await bareTrial())) return; // 43차 5층 맨얼굴의 시련 (가면 문 앞에서)
+    if (!(await moveAsk(L.moveUp.replace('{n}', String(f - 1))))) return;
+    toast(L.gateGo); enterHell(f - 1, 'up');
+    return;
+  }
+  // 93차: 7층 감옥섬의 배도 층주가 쓰러져야 뜬다 (통행세 없음) — 위로 가는 길은 층주를 쓰러뜨리거나 열 번 쓰러져 씻기는 것뿐. 2층 먹이 · 3층 뇌물만 예외
+  if (f >= 4 && !h.cleared.includes(f)) {
+    busy = true;
+    const gd = def.guard ? GUARDS[def.guard] : null;
+    dlg.open({ name: gd ? gd.name[lang()] : L.ferryGuard });
+    await dlg.say(L.ferryNeedBoss);
+    dlg.close(); busy = false;
+    return;
+  }
   // 45차: 1층 — 환생의 길은 층주를 쓰러뜨린 자에게만 열린다 (통행세도 속죄 헌금도 받지 않는다)
   if (f === 1 && !h.cleared.includes(1)) {
     busy = true;
@@ -3026,6 +3139,14 @@ async function passUp() {
     if (!(await moveAsk(exit === 'alley' ? L.moveLobby : L.moveUp.replace('{n}', String(f - 1))))) return; // 88차: 먼저 묻는다
     if (exit === 'ferry' && h.cleared.includes(f)) toast(L.ferryFree);
     go();
+    return;
+  }
+  if (f !== 3) { // 93차: 통행세(뇌물)는 3층(초보 구역)에서만 — 2층은 구르마를 배불리거나 층주를 쓰러뜨려야
+    busy = true;
+    const gd = def.guard ? GUARDS[def.guard] : null;
+    dlg.open({ name: gd ? gd.name[lang()] : L.ferryGuard });
+    await dlg.say(L.fordNeedGurma);
+    dlg.close(); busy = false;
     return;
   }
   busy = true;
@@ -8907,33 +9028,40 @@ function showHellDeath(suicide: boolean | 'oremet' = false) {
   h.notes -= dropped;
   ecoLog('spend', 'death', dropped, true);
   // 운이 없으면 장비 하나: 끼고 있던 것 중 하나 (없으면 가방의 장비 중 하나)
-  let lost: string | null = null, held: string | null = null;
+  let lost: string | null = null, held: string | null = null, lostN = 1;
   if (Math.random() < 0.35 * faithDropMul(stats().fai)) { // 78차: 신앙이 높으면 덜 떨군다 (신앙 99 → 14%)
     const worn = Object.entries(state.equip ?? {}).filter(([, k]) => !!k) as [Slot, string][];
     const bagGear = Object.keys(state.bag ?? {}).filter((k) => (state.bag![k] ?? 0) > 0 && isGearItem(itemByKey(k)) && !itemByKey(k).wreck);
+    // 93차: 소비 물건이 떨어질 때는 한 묶음에서 여러 개 (값싼 것은 3~6할 · 최대 20개) — 파편처럼 비싼 것(1,000닢 이상)은 한 개만
+    const goods = Object.keys(state.bag ?? {}).filter((k) => (state.bag![k] ?? 0) > 0 && !!itemByKey(k) && itemByKey(k).cat === 'goods' && !itemByKey(k).one && !itemByKey(k).use);
     let lostSlot: Slot | null = null;
-    if (worn.length) { const [slot, k] = worn[Math.floor(Math.random() * worn.length)]; lost = k; lostSlot = slot; }
+    if (goods.length && (Math.random() < 0.4 || (!worn.length && !bagGear.length))) {
+      lost = goods[Math.floor(Math.random() * goods.length)];
+      const have = state.bag![lost] ?? 1, it = itemByKey(lost);
+      lostN = (it.price ?? 0) >= 1000 ? 1 : Math.max(1, Math.min(20, have, Math.ceil(have * (0.3 + Math.random() * 0.3))));
+    } else if (worn.length) { const [slot, k] = worn[Math.floor(Math.random() * worn.length)]; lost = k; lostSlot = slot; }
     else if (bagGear.length) lost = bagGear[Math.floor(Math.random() * bagGear.length)];
     // 88차: 에틸라를 입힌 장비는 영혼에 묶여 함께 돌아올 수 있다 (단계가 높을수록)
     if (lost && Math.random() < ethylaHold(itemByKey(lost).enh)) { held = lost; lost = null; }
     if (lost && lostSlot) delete state.equip![lostSlot];
-    if (lost) { state.bag![lost] = Math.max(0, (state.bag![lost] ?? 1) - 1); wearRefresh(); } // 76차: 옷을 잃으면 몸 색도
+    if (lost) { state.bag![lost] = Math.max(0, (state.bag![lost] ?? 1) - lostN); if (!state.bag![lost]) delete state.bag![lost]; wearRefresh(); } // 76차: 옷을 잃으면 몸 색도
   }
   // 45차: 지옥에서 쓰러져도 몸과 가방의 물건은 그대로 — 떨군 것만 바닥에 남고, 아무도 줍지 않으면 유황새 우리로 (되찾을 땐 원가의 절반)
-  if (world && !world.zone.interior) world.dropOnDeath(dropped, lost);
-  else if (lost) hooks.lostItem(lost);
+  if (world && !world.zone.interior) world.dropOnDeath(dropped, lost, lostN);
+  else if (lost) hooks.lostItem(lost, lostN);
   state.hp = maxHp();
   save(state);
   const el = document.createElement('div');
   el.className = 'death hell';
-  el.innerHTML = `<div class="death-box"><h1></h1><p class="cause"></p><p class="money"></p><button class="primary"></button></div>`;
+  el.innerHTML = `<div class="death-box"><h1></h1><p class="mono"></p><p class="cause"></p><p class="money"></p><button class="primary"></button></div>`;
+  el.querySelector('.mono')!.textContent = suicide ? '' : pick(L.hellDeathMono); // 93차: 쓰러질 때 한 줄 (블랙 코미디 · 복제되어 깨어나는 영혼)
   el.querySelector('h1')!.textContent = L.hellPlace.replace('{n}', String(h.floor)).replace('{name}', floorDef(h.floor).name[lang()]);
   el.querySelector('.cause')!.textContent = suicide && !deeper ? `${L.hellSuicide} ${L.hellSuicideNote}` : deeper ? L.hellSink.replace('{n}', String(deeper)) : rise ? L.hellWashed.replace('{n}', String(rise)) : h.floor === 1 ? `${L.hellDeath} ${L.hellNoWash1}` : `${L.hellDeath} ${L.hellWashCount.replace('{k}', String(deathsHere)).replaceAll('{m}', String(DEATHS_TO_RISE))}`;
   if (rise) el.classList.add('washed');
   if (suicide && !deeper) { const c = el.querySelector('.cause')!; c.textContent = ''; const b = document.createElement('b'); b.className = 'suicide'; b.textContent = suicide === 'oremet' ? L.oremetDeath : L.hellSuicide; c.append(b, document.createElement('br'), suicide === 'oremet' ? L.oremetDeathNote : L.hellSuicideNote); }
   el.querySelector('.money')!.textContent = [
     dropped > 0 ? (deeper || rise ? L.hellDeathDropLeft.replace('{f}', String(h.floor)) : L.hellDeathDrop).replace('{n}', dropped.toLocaleString('en-US')) : '', // 45차: 층을 떠나면 '10분 안에 주울 수 있다'는 맞지 않는다
-    lost ? L.hellDeathItem2.replace('{item}', itemByKey(lost).name[lang()]) : '',
+    lost ? L.hellDeathItem2.replace('{item}', itemByKey(lost).name[lang()] + (lostN > 1 ? ` ×${lostN}` : '')) : '',
     held ? withItem(L.ethHold, itemByKey(held).name[lang()]) : '',
     (h.bank ?? 0) > 0 ? L.hellDeathBank.replace('{n}', Math.floor(h.bank ?? 0).toLocaleString('en-US')) : '',
   ].filter(Boolean).join(' ');
@@ -9206,6 +9334,8 @@ function openAtone() {
   document.querySelector('.store-panel')?.remove();
   const L = t();
   const h = hellState(), f = h.floor, goal = ATONE_GOAL[f] ?? 11000;
+  // 93차: 헌금이 차서 위로 가는 길은 3층(초보 구역)에만 — 1층은 층주가 있어야 하고, 다른 층은 층주를 쓰러뜨리거나 열 번 쓰러져 씻기는 것뿐 (헌금은 선행으로만 쌓인다)
+  const deedOnly = f !== 1 && f !== 3;
   h.atone ??= {};
   const el = document.createElement('div');
   el.className = 'store-panel shop-menu bank-panel atone-panel';
@@ -9214,7 +9344,7 @@ function openAtone() {
   el.querySelector('.menu-head b')!.textContent = L.atoneTitle;
   (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => el.remove();
   const give = (n: number) => {
-    n = Math.min(n, Math.floor(h.notes), goal - (h.atone![f] ?? 0));
+    n = Math.min(n, Math.floor(h.notes), deedOnly ? Infinity : goal - (h.atone![f] ?? 0));
     if (n <= 0) { toast(L.hwNoMoney); return; }
     const before = Math.floor((h.atone![f] ?? 0) / 1000);
     h.notes -= n;
@@ -9228,6 +9358,14 @@ function openAtone() {
   };
   const draw = () => {
     const a = h.atone![f] ?? 0;
+    if (deedOnly) {
+      el.querySelector('.store-line')!.textContent = L.atoneDeedOnly;
+      (el.querySelector('.xpbar') as HTMLElement).style.display = 'none';
+      const q = el.querySelector('.bank-quick')!, act = el.querySelector('.bank-act')!;
+      q.innerHTML = ''; act.innerHTML = '';
+      for (const n of [100, 1000, 10000]) { const b = document.createElement('button'); b.textContent = L.atoneBtn.replace('{n}', n.toLocaleString('en-US')); b.onclick = () => give(n); q.appendChild(b); }
+      return;
+    }
     el.querySelector('.store-line')!.textContent = L.atoneLine.replace('{a}', a.toLocaleString('en-US')).replace('{g}', goal.toLocaleString('en-US'));
     (el.querySelector('.xpbar > i') as HTMLElement).style.width = `${Math.min(100, (a / goal) * 100)}%`;
     const q = el.querySelector('.bank-quick')!, act = el.querySelector('.bank-act')!;
@@ -9969,7 +10107,12 @@ function placeName() {
   const r = realm();
   if (scene === 'shop') return r === 'hell' ? L.hellShop : r === 'heaven' ? L.ywShopName : L.shopLabel;
   if (world?.zone.interior) return world.zone.interior.name;
-  if (r === 'hell') { const f = hellState().floor; return hellAreaLabel ?? L.hellPlace.replace('{n}', String(f)).replace('{name}', floorDef(f).name[lang()]); }
+  if (r === 'hell') {
+    const f = hellState().floor, fn = floorDef(f).name[lang()];
+    // 93차: 마을 · 대기소 · 들판 이름 뒤에 어느 층인지도 — '7층 마을 · 사슬의 감옥해' (층 번호가 없는 이름이면 앞에 붙인다)
+    if (hellAreaLabel) return `${/\d/.test(hellAreaLabel) ? hellAreaLabel : L.floorTag.replace('{n}', String(f)) + ' ' + hellAreaLabel} · ${fn}`;
+    return L.hellPlace.replace('{n}', String(f)).replace('{name}', fn);
+  }
   const z = L.zones[world?.zone.id ?? ''] ?? '';
   return r === 'ghost' ? L.ghostPlace.replace('{zone}', z) : r === 'heaven' ? L.heavenPlace.replace('{zone}', z) : z;
 }

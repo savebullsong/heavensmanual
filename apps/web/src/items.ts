@@ -1635,6 +1635,13 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
 }
 /** 먹을 수 있는 지옥 물건 (2층 층주 구르마가 받아먹는다). 붕대는 먹지 않는다 */
 export const HELL_FOOD = ['lethe', 'ashcake', 'bloodfruit', 'bulgogichips', 'hjerky', 'hskewer', 'hstew'];
+/** 93차: 구르마는 먹을 수 있는 것이면 다 받아먹는다 (예전엔 위 일곱 가지만 — 마늘 · 양파 · 괴물이 떨군 빵 · 현실 음식은 안 먹어 '줘도 안 먹는' 일이 생겼다). 약 · 붕대 · 편지는 빼고 */
+const NOT_FOOD = new Set(['bandage', 'hbandage', 'plaster', 'painkiller', 'firstaid', 'saline', 'featherbalm', 'h13letter']);
+export function isGurmaFood(k: string): boolean {
+  if (HELL_FOOD.includes(k)) return true;
+  const it = ITEMS.find((x) => x.key === k);
+  return !!it && it.cat === 'goods' && (it.heal ?? 0) > 0 && !it.use && !NOT_FOOD.has(k) && it.icon !== 'bandage';
+}
 /** 지옥 괴물이 드물게 떨어뜨리는 물건: 층이 깊을수록 좋은 것이 섞인다 [물건, 무게] */
 /** 20차: 모든 층의 괴물이 떨어뜨리는 공통 물건 */
 /** 59차 현실의 드랍 전용 물건 (가게에서 팔지 않는다): 거리의 적을 쓰러뜨리면 아주 드물게 — 마피아는 인장 반지 · 방탄조끼가 잘 나온다 */

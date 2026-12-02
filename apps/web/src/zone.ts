@@ -8,6 +8,7 @@ export type Category =
   | 'convenience' | 'pharmacy' | 'clinic' | 'restaurant' | 'bar' | 'cafe' | 'bank' | 'worship' | 'school'
   | 'hotel' | 'laundry' | 'shop' | 'office' | 'condo' | 'ujusae' | 'loan' | 'generic'
   | 'hbank' | 'atone' | 'rebirth' // 지옥: 지옥 은행 · 속죄의 회당 · (1층 불탄 도시 골목 끝) 환생 로비 입구
+  | 'upgate' | 'staffdoor' // 93차 지옥: 위층으로 가는 거대한 문(층마다 모양이 다르다) · 아래층 계단 대기소의 직원 전용 문
   | 'terrace' // 천국: 구름 계단 위 환생의 테라스 (환생관 루엔)
   | 'goatroom' // 31차 지옥 142층: 염소대왕의 방 (떨어진 자가 맨 먼저 오는 곳)
   | 'home' // 24차 서울 달동네 골목 끝의 내 집 (유내)
@@ -112,7 +113,9 @@ export interface HellInfo {
   talus?: { i: number; j: number }; // 2층 들판의 노름꾼 탈루스의 자리
   spawns: [number, number][]; // 괴물이 나오는 자리
   /** 위층으로 가는 길의 모양: 1층 불탄 도시의 골목(끝에 환생 로비) · 2층 늪을 걸어 건너는 여울 · 3층 나루터 */
-  exit: 'alley' | 'ford' | 'ferry';
+  exit: 'alley' | 'ford' | 'ferry' | 'gate'; // 93차 gate: 층주가 쓰러지면 열리는 거대한 문 (4 · 5 · 6 · 8~13층)
+  /** 93차: 아래층 계단 대기소의 경비병 자리 (말을 걸면 직원 전용 통로로 내려 보내 준다 — 공짜 · 돈 · 싸움) · 그 곁의 직원 전용 문 */
+  staff?: { i: number; j: number; door: { i: number; j: number } };
   /** 마을 모양: 1층 둥근 성벽(가장 크다) · 2층 늪 위 널빤지 섬 · 3층 비좁은 네모 */
   shape: 'round' | 'blob' | 'square';
   /** 마을에 앉거나 누운 영혼들 (환생을 기다리며 지친 사람들) */

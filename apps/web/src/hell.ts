@@ -382,14 +382,30 @@ export function hellZone(floor: number): Zone {
   const border = () => { for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const d = edgeD(i, j); if (d < EDGE) set(i, j, 'block'); else if (d < EDGE + MOAT + (SEA ? Math.floor(hash2(i, j) * 2) : 0) && !(CITY && j < CITY && j >= EDGE && i >= EDGE && i < W - EDGE)) set(i, j, 'water'); } };
   border();
   // 자리: 마을 C · 위층 길 U(이 칸에 닿으면 올라간다) · 층주 B · 아래층 계단 D(남쪽 끝 계단 머리)
-  const VR = T === 'ash' ? 15 : T === 'swamp' ? 11 : 11; // 49차: 3~5층 마을 8 → 11 (가게 사이가 비좁았다)
+  const VR = T === 'ash' ? 15 : T === 'swamp' ? 14 : 11; // 93차: 2층 늪 마을이 너무 작았다 (11 → 14) // 49차: 3~5층 마을 8 → 11 (가게 사이가 비좁았다)
   const shape: 'round' | 'blob' | 'square' = T === 'ash' ? 'round' : T === 'swamp' ? 'blob' : 'square';
-  const C = T === 'ash' ? { i: 84, j: 100 } : T === 'swamp' ? { i: sc(58), j: sc(62) } : { i: sc(54), j: sc(60) };
-  const exit: 'alley' | 'ford' | 'ferry' = T === 'ash' ? 'alley' : T === 'swamp' ? 'ford' : 'ferry';
-  const U = T === 'ash' ? { i: 64, j: 8 } : T === 'swamp' ? { i: sc(40), j: 2 } : { i: sc(61), j: sc(10) };
-  const B = T === 'ash' ? { i: 65, j: 26 } : T === 'swamp' ? { i: sc(40), j: sc(23) } : { i: sc(47), j: sc(19) };
-  const D = { i: Math.round(W * 0.68), j: H - EDGE - (SEA ? 9 : 4) };
-  const posts: [number, number][] = T === 'ash' ? [[62, 16], [67, 16]] : T === 'swamp' ? [[sc(38), sc(15)], [sc(43), sc(15)]] : [[U.i - 1, U.j], [U.i + 2, U.j]];
+  // 93차: 층마다 층주 · 위층 문 · 마을 · 아래층 계단 자리를 다르게 (예전엔 3~13층이 모두 같은 자리라 단순했다) — [i, j]는 지도 넓이에 대한 비율
+  const LAY: Record<number, { U: [number, number]; B: [number, number]; C: [number, number]; D: number }> = {
+    3: { U: [0.59, 0.1], B: [0.45, 0.18], C: [0.52, 0.58], D: 0.68 },
+    4: { U: [0.28, 0.1], B: [0.44, 0.21], C: [0.52, 0.6], D: 0.4 },
+    5: { U: [0.8, 0.12], B: [0.62, 0.2], C: [0.44, 0.56], D: 0.24 },
+    6: { U: [0.5, 0.08], B: [0.3, 0.17], C: [0.54, 0.6], D: 0.78 },
+    7: { U: [0.7, 0.1], B: [0.52, 0.21], C: [0.4, 0.6], D: 0.62 },
+    8: { U: [0.24, 0.12], B: [0.4, 0.24], C: [0.5, 0.58], D: 0.74 },
+    9: { U: [0.68, 0.09], B: [0.84, 0.2], C: [0.44, 0.62], D: 0.3 },
+    10: { U: [0.4, 0.1], B: [0.22, 0.2], C: [0.5, 0.56], D: 0.8 },
+    11: { U: [0.78, 0.1], B: [0.58, 0.23], C: [0.42, 0.58], D: 0.5 },
+    12: { U: [0.32, 0.09], B: [0.52, 0.19], C: [0.54, 0.62], D: 0.26 },
+    13: { U: [0.58, 0.12], B: [0.36, 0.22], C: [0.5, 0.55], D: 0.68 },
+  };
+  const LY = LAY[floor];
+  const C = T === 'ash' ? { i: 84, j: 100 } : T === 'swamp' ? { i: sc(58), j: sc(62) } : LY ? { i: Math.round(W * LY.C[0]), j: Math.round(H * LY.C[1]) } : { i: sc(54), j: sc(60) };
+  // 93차: 위층으로 — 1층 골목 끝 로비 · 2층 늪 여울 · 3층(초보 구역 · 뇌물) · 7층(감옥섬)은 나룻배 · 나머지는 층주가 쓰러지면 열리는 거대한 문
+  const exit: 'alley' | 'ford' | 'ferry' | 'gate' = T === 'ash' ? 'alley' : T === 'swamp' ? 'ford' : T === 'market' || T === 'prison' ? 'ferry' : 'gate';
+  const U = T === 'ash' ? { i: 64, j: 8 } : T === 'swamp' ? { i: sc(40), j: 2 } : LY ? { i: Math.round(W * LY.U[0]), j: Math.round(H * LY.U[1]) } : { i: sc(61), j: sc(10) };
+  const B = T === 'ash' ? { i: 65, j: 26 } : T === 'swamp' ? { i: sc(40), j: sc(23) } : LY ? { i: Math.round(W * LY.B[0]), j: Math.round(H * LY.B[1]) } : { i: sc(47), j: sc(19) };
+  const D = { i: Math.round(W * (LY?.D ?? 0.68)), j: H - EDGE - (SEA ? 9 : 4) };
+  const posts: [number, number][] = T === 'ash' ? [[62, 16], [67, 16]] : T === 'swamp' ? [[sc(38), sc(15)], [sc(43), sc(15)]] : exit === 'gate' ? [[U.i - 3, U.j + 1], [U.i + 3, U.j + 1]] : [[U.i - 1, U.j], [U.i + 2, U.j]];
   // 2층(굶주림의 늪): 마을과 내려가는 계단 사이 들판의 노름꾼 탈루스 자리
   const TL = T === 'swamp' ? { i: sc(76), j: sc(80) } : null;
   // ── 44차 구역: 들판(마을 · 필드 보스) / 깊은 들판(동쪽 · 센 괴물만) / 층주의 터(북쪽 · 층주와 위층 길) / 4층 광산(서쪽 · 칼드렉) ──
@@ -405,7 +421,7 @@ export function hellZone(floor: number): Zone {
   const OP = floor >= 4 && T !== 'prison' && !NOV ? { i: Math.round(W * 0.74), j: LJ + 9 } : null; // 59차 7층: 둘째 마을 없음 (감옥섬에 갇혀 바다에 뛰어들면 늘 클라비스의 마을에서 깬다)
   const OR = 5;
   // 층계 대기소 (오기 전 · 온 뒤 — 영혼끼리 싸울 수 없는 보호구역): 위층 길 앞 · 아래층 계단 머리
-  const SU = T === 'ash' ? { i: U.i, j: CITY + 2 } : T === 'swamp' ? { i: U.i, j: U.j + 6 } : { i: U.i, j: U.j + 3 };
+  const SU = T === 'ash' ? { i: U.i, j: CITY + 2 } : T === 'swamp' ? { i: U.i, j: U.j + 6 } : exit === 'gate' ? { i: U.i, j: U.j + 4 } : { i: U.i, j: U.j + 3 };
   const SD = { i: D.i, j: D.j - 3 };
   // 5층 인형술사 마리의 공방은 마을이 아니라 들판 서쪽 구석 골목에 숨어 있다 (비밀 인물은 숨어 있거나 들판을 돈다)
   const PS = T === 'mask' ? { i: Math.round(W * 0.2), j: LJ + 12 } : null;
@@ -594,7 +610,7 @@ export function hellZone(floor: number): Zone {
   const gates = [{ i: C.i, j: C.j - VR - 1 }, { i: C.i - VR - 1, j: C.j }, { i: C.i + VR + 1, j: C.j }, { i: C.i, j: C.j + VR + 1 }];
   const gateFor = (t: { i: number; j: number }) => gates.reduce((a, g) => (Math.hypot(g.i - t.i, g.j - t.j) < Math.hypot(a.i - t.i, a.j - t.j) ? g : a));
   const approach = T === 'ash' ? { i: U.i, j: CITY + 5 } : T === 'swamp' ? { i: B.i, j: B.j + 3 } : U;
-  road(gateFor(B), B, true); road(B, approach, true); road(gateFor(D), { i: D.i, j: D.j - 1 }); // 59차 7층: 마을 ↔ 층주 ↔ 위층 길은 열린 다리
+  road(gateFor(B), B, T !== 'prison'); road(B, approach, true); road(gateFor(D), { i: D.i, j: D.j - 1 }, T === 'prison'); // 59차 7층 → 93차: 아래층에서 올라와 마을까지는 열린 다리(가는 길 괴물을 잡으며) · 마을에서 층주까지는 감옥문(열쇠)
   // 44차: 깊은 들판으로 (고개 둘: 마을 동쪽 문에서 · 아래층 계단 쪽에서) · 광산으로 · 둘째 마을에서 층주의 터로 (일부러 쓰러져 건너온 영혼들의 길)
   road(gateFor(DC), DC); road({ i: D.i + 2, j: D.j - 6 }, { i: DC.i, j: DJ - 6 });
   if (MINE) road(gateFor(MC), MC);
@@ -607,9 +623,9 @@ export function hellZone(floor: number): Zone {
   if (SC) road(gateFor(SC), { i: SC.i + 2, j: SC.j + 1 });
   if (DB) road(gateFor(DB), { i: DB.i, j: DB.j - 5 });
   disc(B.i, B.j, 6, 'walk'); disc(D.i, D.j - 2, 2, 'walk');
-  if (MK) for (let j = 3; j < U.j; j++) { set(U.i, j, j < U.j - 1 ? 'cross' : 'walk'); freeCross.add(j * W + U.i); } // 나루터 부두 (널빤지)
+  if (MK && exit === 'ferry') for (let j = 3; j < U.j; j++) { set(U.i, j, j < U.j - 1 ? 'cross' : 'walk'); freeCross.add(j * W + U.i); } // 나루터 부두 (널빤지) · 93차: 문으로 오르는 층은 부두 없이
   // 59차 7층 둑길: 마을에서 층주의 터까지 열린 길 양옆을 검은 바다로 판다 (길에서 들판으로 내려설 수 없다 — 들판은 감옥문 너머)
-  if (T === 'prison') for (const k of freeRoad) {
+  if (T === 'prison' && false) for (const k of freeRoad) { // 93차: 둑길 없이 — 아래층에서 올라온 길은 섬 들판을 지나며 괴물을 만난다
     const i = k % W, j = (k - i) / W;
     if (j <= LJ + 2 || Math.max(Math.abs(i - C.i), Math.abs(j - C.j)) <= VR + 4) continue;
     for (let b2 = -3; b2 <= 3; b2++) for (let a2 = -3; a2 <= 3; a2++) {
@@ -637,9 +653,10 @@ export function hellZone(floor: number): Zone {
     for (let j = C.j - VR - 5; j <= C.j + VR + 5; j++) for (let i = C.i - VR - 5; i <= C.i + VR + 5; i++) if (!inV(i, j, -1) && inV(i, j, -4)) set(i, j, 'water');
     for (const k of freeRoad) { const i = k % W, j = (k - i) / W; if (!inV(i, j, -1) && inV(i, j, -4)) { tiles[k] = TI.cross; freeCross.add(k); } }
   }
-  for (const g of gates) for (let k = -3; k <= 3; k++) {
+  for (const g of gates) for (let k = T === 'swamp' ? -5 : -3; k <= (T === 'swamp' ? 5 : 3); k++) { // 93차: 2층은 문길을 늪 해자 너머까지 길게
     const i = g.i === C.i ? g.i : g.i + (g.i < C.i ? -k : k), j = g.i === C.i ? g.j + (g.j < C.j ? -k : k) : g.j;
-    for (const o of [0, 1]) { const ii = g.i === C.i ? i + o : i, jj = g.i === C.i ? j : j + o; if (!inV(ii, jj)) { set(ii, jj, at(ii, jj) === TI.water ? 'cross' : 'walk'); if (T === 'prison' && g === gateFor(B) && at(ii, jj) === TI.cross) freeCross.add(jj * W + ii); } }
+    // 93차: 2층 문은 네 칸 너비
+    for (const o of T === 'swamp' ? [-1, 0, 1, 2] : [0, 1]) { const ii = g.i === C.i ? i + o : i, jj = g.i === C.i ? j : j + o; if (!inV(ii, jj)) { set(ii, jj, at(ii, jj) === TI.water ? 'cross' : 'walk'); if (T === 'prison' && g === gateFor(D) && at(ii, jj) === TI.cross) freeCross.add(jj * W + ii); } }
   }
   // 마을 안 바닥: 1층 재 위의 돌 광장 · 2층 늪 위 널빤지 · 3층 붉은 타일 광장과 자갈길
   for (let j = C.j - VR - 3; j <= C.j + VR + 3; j++) for (let i = C.i - VR - 3; i <= C.i + VR + 3; i++) {
@@ -720,11 +737,43 @@ export function hellZone(floor: number): Zone {
     if (cat === 'ujusae') shop = b;
   }
   if (NOV) { // 60차 3단계: 유황새는 위층 길 계단 대기소 동쪽에 · 속죄의 제단은 아래층 계단 대기소 서쪽에
-    shop = { i0: SU.i + 2, j0: SU.j - 1, w: 2, d: 2, h: 58, cat: 'ujusae', sign: 'left', color: '#3a2a2a' };
+    // 93차: 10~13층 유황새가 모두 층주의 터(위층 대기소 곁)에 있던 것 — 10층 악마 장터 곁 · 11층 아래층 대기소 곁 · 12층 깃발 회관 곁 · 13층만 위층 대기소 (가장 깊은 곳은 끝까지 가야 산다)
+    const want: Record<number, [number, number]> = { 10: [C.i + 7, C.j + 4], 11: [SD.i + 4, SD.j - 2], 12: [C.i + 6, C.j + 3], 13: [SU.i + 6, SU.j + 2] }; // 13층: 위층 문을 가리지 않게 대기소 동쪽
+    const [ti, tj] = want[floor] ?? [SU.i + 2, SU.j - 1];
+    const okAt = (i0: number, j0: number) => {
+      for (let j = j0 - 1; j <= j0 + 3; j++) for (let i = i0 - 1; i <= i0 + 2; i++) { const t2 = at(i, j); if (t2 === TI.block || t2 === TI.water || t2 < 0) return false; }
+      return !buildings.some((b) => i0 - 1 < b.i0 + b.w && i0 + 3 > b.i0 && j0 - 1 < b.j0 + b.d && j0 + 3 > b.j0);
+    };
+    let best: [number, number] = [SU.i + 2, SU.j - 1], bd = Infinity;
+    for (let j0 = tj - 6; j0 <= tj + 6; j0++) for (let i0 = ti - 6; i0 <= ti + 6; i0++) { if (!okAt(i0, j0)) continue; const d = Math.hypot(i0 - ti, j0 - tj); if (d < bd) { bd = d; best = [i0, j0]; } }
+    shop = { i0: best[0], j0: best[1], w: 2, d: 2, h: 58, cat: 'ujusae', sign: 'left', color: '#3a2a2a' };
+    for (let j = best[1]; j <= best[1] + 3; j++) for (let i = best[0] - 1; i <= best[0] + 2; i++) if (at(i, j) === TI.park || at(i, j) === TI.lot) set(i, j, j >= best[1] + 2 ? 'walk' : 'lot');
     buildings.push(shop);
     buildings.push({ i0: SD.i - 6, j0: SD.j - 1, w: 3, d: 3, h: 64, cat: 'atone', sign: 'right', color: '#3a2a2a' });
   }
   const door = { i: shop!.i0 + 1, j: shop!.j0 + shop!.d };
+  // 93차: 위층으로 가는 거대한 문 — 위층 길(U) 바로 뒤에 선다 (U는 문턱 칸). 층주가 쓰러지면 열린다 (그림은 층마다: 4층 용암 디딤돌 · 5층 가면 · 6층 거울 · 8층 숲 · 9층 태엽 · 10층 성벽 · 11층 책장 · 12층 해골 · 13층 우주빛 계단)
+  if (exit === 'gate') {
+    buildings.push({ i0: U.i - 3, j0: U.j - 3, w: 7, d: 3, h: T === 'abyss' ? 150 : T === 'forest' ? 150 : 176, cat: 'upgate', color: '#1a1414' });
+    for (let j = U.j; j <= U.j + 2; j++) for (let i = U.i - 2; i <= U.i + 2; i++) if (at(i, j) !== TI.water) set(i, j, 'walk'); // 문 앞 마당
+  }
+  // 93차: 아래층 계단 대기소 — 직원 전용 문과 그 앞을 지키는 경비병 (내려가려면 경비병에게 말을 건다)
+  let staff: { i: number; j: number; door: { i: number; j: number } } | undefined;
+  {
+    const okS = (i0: number, j0: number) => {
+      for (let j = j0 - 1; j <= j0 + 3; j++) for (let i = i0 - 1; i <= i0 + 2; i++) { const t2 = at(i, j); if (t2 === TI.block || t2 === TI.water || t2 < 0) return false; }
+      return !buildings.some((b) => i0 - 1 < b.i0 + b.w && i0 + 3 > b.i0 && j0 - 1 < b.j0 + b.d && j0 + 3 > b.j0) && Math.abs(i0 + 1 - D.i) + Math.abs(j0 + 2 - D.j) > 2;
+    };
+    let best: [number, number] | null = null, bd = Infinity;
+    for (let j0 = SD.j - 6; j0 <= SD.j + 1; j0++) for (let i0 = SD.i + 1; i0 <= SD.i + 8; i0++) { if (!okS(i0, j0)) continue; const d = Math.hypot(i0 - (SD.i + 3), j0 - (SD.j - 3)); if (d < bd) { bd = d; best = [i0, j0]; } }
+    if (!best) for (let j0 = SD.j - 6; j0 <= SD.j + 1; j0++) for (let i0 = SD.i - 8; i0 <= SD.i - 2; i0++) { if (!okS(i0, j0)) continue; const d = Math.hypot(i0 - (SD.i - 4), j0 - (SD.j - 3)); if (d < bd) { bd = d; best = [i0, j0]; } }
+    if (best) {
+      buildings.push({ i0: best[0], j0: best[1], w: 2, d: 2, h: 62, cat: 'staffdoor', color: '#2a2422' });
+      const dr = { i: best[0] + 1, j: best[1] + 2 };
+      set(dr.i, dr.j, 'walk'); set(dr.i - 1, dr.j, 'walk'); set(dr.i, dr.j + 1, 'walk');
+      staff = { i: dr.i - 1, j: dr.j + 1, door: dr };
+    }
+  }
   // 44차: 마을 밖 건물 — 4층 광산 작업장(칼드렉의 대장간 · 갱도 입구) · 5층 숨은 인형 공방 · 5층 마을 바깥 인형 조형물
   if (MINE) {
     buildings.push({ i0: MC.i - 1, j0: MC.j - 1, w: 2, d: 2, h: 54, cat: 'generic', color: '#3a2a2a', hk: 'smithy' });
@@ -851,6 +900,20 @@ export function hellZone(floor: number): Zone {
     if (buildings.some((b) => i >= b.i0 && i < b.i0 + b.w && j >= b.j0 && j < b.j0 + b.d)) continue;
     const oi = !inV(i + 1, j) || !inV(i - 1, j), oj = !inV(i, j + 1) || !inV(i, j - 1);
     props.push({ i, j, kind: 'fence', o: oi && oj ? 2 : oi ? 1 : 0 });
+  }
+  // 93차: 큰 건물(회당 · 은행 · 대부소)과 울타리 사이 골목이 막다른 길이던 것 (3층 회당 왼쪽 골목) — 건물 옆 울타리를 터서 밖으로 나가게
+  for (const b of buildings) {
+    if (b.cat !== 'atone' && b.cat !== 'hbank' && b.cat !== 'loan') continue;
+    for (let n = props.length - 1; n >= 0; n--) {
+      const q = props[n];
+      if (q.kind !== 'fence') continue;
+      const west = q.i >= b.i0 - 2 && q.i < b.i0 && q.j >= b.j0 && q.j < b.j0 + b.d;
+      const north = q.j >= b.j0 - 2 && q.j < b.j0 && q.i >= b.i0 && q.i < b.i0 + b.w;
+      if (!west && !north) continue;
+      props.splice(n, 1);
+      const oi = west ? q.i - 1 : q.i, oj = north ? q.j - 1 : q.j;
+      for (const [ii, jj] of [[q.i, q.j], [oi, oj], [west ? oi - 1 : oi, north ? oj - 1 : oj]] as [number, number][]) { const tt = at(ii, jj); if (tt === TI.lot || tt === TI.park || tt === TI.block) set(ii, jj, 'soi'); }
+    }
   }
   // 19차: 출입문 앞(간판 면)은 울타리를 비우고 땅으로 — 문 앞이 울타리 너머에 갇혀 못 들어가던 일 (2층 속죄의 회당)
   for (const b of buildings) {
@@ -1207,37 +1270,51 @@ export function hellZone(floor: number): Zone {
     }
   }
   // 92차 유황새 곁 광고판: 두 기둥 위 네모난 판 (2층 높이) — 판은 북동–남서(j)로 놓여 남동쪽에서 보인다. 맨 끝에 붙여 다른 건물 번호는 그대로
+  // 93차: 자리를 층마다 다르게 — diag 가게 왼쪽 대각선 끝선 · in 마을 안 어딘가 · out 마을 밖 · far 먼 곳(아래층 대기소 쪽)에 하나 더.
+  //   돌길 · 다리 위에는 세우지 않는다 (길을 좁히던 것) · 1층은 하나만 · 2층(작은 늪 마을)은 마을 밖
   if (shop) {
     const sp = shop;
+    const AD_PLAN: Record<number, ('diag' | 'in' | 'out' | 'far')[]> = { 1: ['diag'], 2: ['out'], 3: ['diag', 'far'], 4: ['in'], 5: ['diag'], 6: ['out', 'far'], 7: ['in'], 8: ['diag', 'far'], 9: ['out'], 10: ['diag'], 11: ['far'], 12: ['diag', 'far'], 13: ['out'] };
+    const hold: [number, number][] = [];
     const free = (i0: number, j0: number) => {
       for (let j = j0 - 1; j <= j0 + 3; j++) for (let i = i0 - 1; i <= i0 + 1; i++) { const t2 = at(i, j); if (t2 === TI.block || t2 === TI.water || t2 < 0) return false; }
+      for (let j = j0; j < j0 + 3; j++) { const t2 = at(i0, j); if (t2 === TI.walk || t2 === TI.road || t2 === TI.cross) return false; } // 길을 좁히지 않게
       if (props.some((p) => p.i >= i0 - 1 && p.i <= i0 + 1 && p.j >= j0 - 1 && p.j <= j0 + 3)) return false;
       if (Math.abs(i0 - door.i) + Math.abs(j0 + 1 - door.j) < 3) return false; // 가게 문 앞은 비운다
+      if (Math.hypot(i0 - SU.i, j0 + 1 - SU.j) < 5 || Math.hypot(i0 - SD.i, j0 + 1 - SD.j) < 5 || Math.hypot(i0 - U.i, j0 + 1 - U.j) < 6 || Math.hypot(i0 - D.i, j0 + 1 - D.j) < 5) return false;
+      if (hold.some(([a2, b2]) => Math.hypot(a2 - i0, b2 - j0) < 8)) return false;
       return !buildings.some((b) => i0 - 1 < b.i0 + b.w && i0 + 2 > b.i0 && j0 - 1 < b.j0 + b.d && j0 + 4 > b.j0);
     };
-    // 가게 둘레에서 빈 자리를 고른다: 가게 앞(화면 아래)을 가리지 않고, 가게 옆(동·서쪽 길가)에 2~5칸 떨어진 곳을 먼저
-    const scx = sp.i0 + sp.w / 2, scy = sp.j0 + sp.d / 2;
-    let pick: [number, number] | null = null, bestS = Infinity;
-    for (let j0 = sp.j0 - 8; j0 <= sp.j0 + 6; j0++) for (let i0 = sp.i0 - 7; i0 <= sp.i0 + sp.w + 7; i0++) {
-      if (!free(i0, j0)) continue;
-      const ax = i0 + 0.5, ay = j0 + 1.5;
-      const d = Math.hypot(ax - scx, ay - scy);
-      const side = (ax - ay) - (scx - scy), depth = (ax + ay) - (scx + scy); // 화면 가로 · 앞뒤
-      let sc = Math.abs(d - 3.6) * 2;
-      if (depth > 0.5 && Math.abs(side) < 5) sc += 30; // 가게 앞을 가린다
-      if (depth < -4) sc += 8; // 가게 뒤로 너무 숨는다
-      if (side < 0) sc += 1.5; // 오른쪽(동쪽)을 조금 더 좋아한다
-      if (sc < bestS) { bestS = sc; pick = [i0, j0]; }
-    }
-    if (pick) {
+    const pickBy = (box: [number, number, number, number], score: (i0: number, j0: number) => number): [number, number] | null => {
+      let pick: [number, number] | null = null, best = Infinity;
+      for (let j0 = box[2]; j0 <= box[3]; j0++) for (let i0 = box[0]; i0 <= box[1]; i0++) { if (!free(i0, j0)) continue; const sc = score(i0, j0); if (sc < best) { best = sc; pick = [i0, j0]; } }
+      return pick;
+    };
+    const gD = gateFor(D), rr = rng(floor * 131 + 7);
+    const tryOne = (how: 'diag' | 'in' | 'out' | 'far') => {
+      const pick = how === 'diag'
+        // 가게 서쪽 모서리 줄(i0)을 따라 남서쪽으로 — 화면에선 가게 왼쪽, 가게와 같은 대각선 끝선에 맞춘다
+        ? pickBy([sp.i0 - 5, sp.i0 + 1, sp.j0 - 1, sp.j0 + sp.d + 10], (i0, j0) => Math.abs(i0 - (sp.i0 - 1)) * 3 + Math.abs(j0 - (sp.j0 + sp.d + 2)) + (j0 < sp.j0 + sp.d ? 6 : 0))
+        : how === 'in'
+          ? pickBy([C.i - VR + 2, C.i + VR - 3, C.j - VR + 2, C.j + VR - 4], (i0, j0) => -Math.hypot(i0 - sp.i0, j0 - sp.j0) + rr() * 4 + (inV(i0, j0, 2) && inV(i0, j0 + 2, 2) ? 0 : 99))
+          : how === 'out'
+            ? pickBy([C.i - VR - 10, C.i + VR + 10, C.j - VR - 10, C.j + VR + 10], (i0, j0) => { const dv = Math.hypot(i0 - C.i, j0 + 1 - C.j); return (dv < VR + 3 || dv > VR + 9 ? 99 : 0) + Math.hypot(i0 - gD.i, j0 - gD.j) * 0.4 + rr() * 2; })
+            : pickBy([SD.i - 12, SD.i + 12, SD.j - 14, SD.j - 2], (i0, j0) => Math.hypot(i0 - (SD.i - 5), j0 - (SD.j - 8)) + rr() * 2);
+      if (!pick) return false;
       const [i0, j0] = pick;
+      hold.push(pick);
       buildings.push({ i0, j0, w: 1, d: 3, h: 100, cat: 'adstand', color: '#2a2422', mon: { face: 'R', a: j0 + 0.25, len: 2.5, z0: 38 } });
       for (let j = j0; j < j0 + 3; j++) set(i0, j, 'block');
-    }
+      return true;
+    };
+    const plan = AD_PLAN[floor] ?? ['diag'];
+    // 첫째 자리는 꼭 하나 (그 방법으로 자리가 없으면 다른 방법으로) · 둘째(먼 곳)는 자리가 있을 때만
+    if (!tryOne(plan[0])) for (const alt of ['diag', 'out', 'in', 'far'] as const) if (alt !== plan[0] && tryOne(alt)) break;
+    for (const how of plan.slice(1)) tryOne(how);
   }
   const z = finalize({
     id: `hell-${floor}`, W, H, tiles, buildings, props, lanes: [], door, spawn: door,
-    hell: { floor, rest: NOV ? { i: SU.i, j: SU.j, r: 4 } : { i: C.i, j: C.j, r: VR }, up: U, down: D, boss: B, talus: TL ?? undefined, spawns, exit, shape, souls, vendors, posts, region, villages, safes, hazard, ...(pgates.length ? { gates: pgates } : {}), ...(giant ? { giant } : {}), ...(dark ? { dark } : {}) },
+    hell: { floor, rest: NOV ? { i: SU.i, j: SU.j, r: 4 } : { i: C.i, j: C.j, r: VR }, up: U, down: D, boss: B, talus: TL ?? undefined, spawns, exit, ...(staff ? { staff } : {}), shape, souls, vendors, posts, region, villages, safes, hazard, ...(pgates.length ? { gates: pgates } : {}), ...(giant ? { giant } : {}), ...(dark ? { dark } : {}) },
   });
   // 50차 물에 들어가기: 뭍에서 몇 칸째인지 (물가 1칸은 다치며 건너고, 그 너머는 죽음 — 지옥인들이 가까운 마을로 가려고 일부러 뛰어든다)
   {

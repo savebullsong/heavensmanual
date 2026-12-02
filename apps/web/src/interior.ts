@@ -521,11 +521,11 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(mid, 3, 1, 1, 16, 'offerbox');
       F(2, 1, 4, 1, 34, 'labconsole'); F(W - 6, 1, 4, 1, 34, 'labconsole', 1);
       F(2, 4, W - 4, 1, 1, 'podpipes'); // 바닥 배관 (밟고 지나간다)
-      F(mid - 1, 5, 2, 2, 86, 'podshell'); // 부활하는 칸 (뒤 껍데기 · 유리 앞문은 장면이 그린다)
-      for (const [pi, v] of [[2, 0], [5, 1], [W - 7, 2], [W - 4, 3]] as const) F(pi, 5, 2, 2, 86, 'clonepod', v);
+      // 93차: 가운데 칸을 없애 좌우 대칭 — 남은 네 칸이 모두 부활 칸 (무작위로 한 칸에서 깨어난다 · 유리 앞문은 장면이 그린다)
+      for (const [pi, v] of [[2, 0], [5, 2], [W - 7, 3], [W - 4, 0]] as const) F(pi, 5, 2, 2, 86, 'podshell', v);
       for (const jj of [9, 10]) { F(1, jj, 1, 1, 64, 'ethtank', jj); F(x1, jj, 1, 1, 64, 'ethtank', jj + 1); }
       F(1, 12, 1, 1, 30, 'ethurn'); F(x1, 12, 1, 1, 30, 'ethurn', 1);
-      F(mid + 1, 7, 1, 1, 1, 'ethcircle'); // 나오는 자리의 둥근 표 — 부활 칸 문(정면) 바로 앞 (밟고 선다)
+      F(mid - 1, 8, 3, 5, 1, 'cosmictile'); // 93차 샤워존: 가운데 통로 — 우주 빛깔 타일 (깨어난 영혼이 걸어와 서면 두 사제가 가루를 뿌린다)
       for (const jj of [11, 12]) { F(3, jj, mid - 5, 1, 12, 'pew'); F(mid + 3, jj, W - mid - 6, 1, 12, 'pew'); seats.push([4, jj], [W - 5, jj]); }
       break;
     case 'rebirth': {
@@ -747,7 +747,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
     lobby: [[x1, 1, 1, 1, 18, 'umbrella'], [1, y1, 1, 1, 42, 'lamp'], [3, 4, W - 6, 2, 1, 'rug', 0], [x1, y1, 1, 1, 22, 'tv']],
     loan: [[1, y1, 1, 1, 10, 'bin']],
     // 84차 보강: 속죄의 회당 — 가운데 붉은 융단 · 금 촛대 · 청동 화로 / 지옥 로비 — 출발 안내판 · 번호표 · 물 · 화분 / 천국 성소 — 융단 길 · 화분 · 기도 깔개
-    atone: [[mid - 1, 9, 3, y1 - 9, 1, 'rug', 0], [1, y1 - 1, 1, 1, 28, 'gkbrazier'], [x1, y1 - 1, 1, 1, 28, 'gkbrazier', 1]], // 92차: 촛대 · 화로는 앞쪽으로, 뒤는 관제 책상
+    atone: [[1, y1 - 1, 1, 1, 28, 'gkbrazier'], [x1, y1 - 1, 1, 1, 28, 'gkbrazier', 1]], // 92차: 촛대 · 화로는 앞쪽으로, 뒤는 관제 책상 · 93차: 융단 자리는 샤워존
     rebirth: [[6, 9, 1, 1, 110, 'pillar'], [12, 9, 1, 1, 110, 'pillar'], [18, 9, 1, 1, 110, 'pillar'], [1, 10, 6, 3, 1, 'rug', 3], [13, 11, 9, 3, 1, 'rug', 3], [x1, 11, 1, 1, 22, 'tv'], [1, 4, 1, 1, 30, 'qticket'], [1, 8, 1, 1, 34, 'cooler'], [x1, 13, 1, 1, 30, 'plant'], [12, y1, 1, 1, 30, 'plant']],
     hchurch: [[mid - 1, 5, 3, y1 - 5, 1, 'rug', 0], [2, 2, 1, 1, 30, 'plant'], [x1 - 1, 2, 1, 1, 30, 'plant'], [2, y1, 1, 1, 30, 'plant'], [x1 - 1, y1, 1, 1, 30, 'plant']],
     hmosque: [[3, 6, W - 6, 1, 1, 'rug', 3], [3, 8, W - 6, 1, 1, 'rug', 3], [3, 10, W - 6, 1, 1, 'rug', 3], [3, 12, W - 6, 1, 1, 'rug', 3], [2, 1, 1, 1, 30, 'plant'], [x1 - 1, 1, 1, 1, 30, 'plant'], [2, y1, 1, 1, 30, 'plant'], [x1 - 1, y1, 1, 1, 30, 'plant']],
@@ -3072,7 +3072,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       g.fillStyle = gl; g.beginPath(); back.forEach((q, n) => (n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.fill();
       // 안쪽 세로 빛줄
       for (let a = Math.PI; a < (7 * Math.PI) / 4; a += 0.35) { const [x0, y0] = C(a, 10, r * 0.98), [, y1] = C(a, top - 4, r * 0.98); g.fillStyle = 'rgba(230,255,255,0.18)'; g.fillRect(Math.round(x0), Math.round(y1), 1, Math.round(y0 - y1)); }
-      if (!shell) {
+      {
         // 안에서 만들어지는 몸 (김 서린 유리 너머 흐릿한 모습 · 칸마다 다르다: 0 거의 다 된 몸 · 1 빈 칸 · 2 반쯤 · 3 빛 덩어리)
         const [bx, by] = C(0, 8, 0);
         if (f.v === 0 || f.v === 2) {
@@ -3084,6 +3084,8 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
         } else if (f.v === 3) {
           const og = g.createRadialGradient(bx, by - 30, 1, bx, by - 30, 14); og.addColorStop(0, 'rgba(255,250,230,0.9)'); og.addColorStop(1, 'rgba(200,240,240,0)'); g.fillStyle = og; g.fillRect(bx - 14, by - 44, 28, 28);
         }
+      }
+      if (!shell) {
         // 앞 유리 (김 서림 · 반사)
         const front = [...arc(7, -Math.PI / 4, (3 * Math.PI) / 4), ...arc(top, (3 * Math.PI) / 4, -Math.PI / 4)];
         g.fillStyle = 'rgba(210,236,240,0.34)'; g.beginPath(); front.forEach((q, n) => (n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.fill();
@@ -3101,6 +3103,29 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       { const [tx2, ty2] = C(0, top + 8, 0); g.fillStyle = '#5a5e64'; g.fillRect(Math.round(tx2) - 4, Math.round(ty2) - 24, 8, 24); g.fillStyle = '#7a8086'; g.fillRect(Math.round(tx2) - 4, Math.round(ty2) - 24, 2, 24); g.fillStyle = '#3a3c40'; g.fillRect(Math.round(tx2) - 5, Math.round(ty2) - 14, 10, 3); }
       // 받침 앞의 진주빛 줄 (켜져 있다)
       { const ln = arc(6.5, -Math.PI / 4, (3 * Math.PI) / 4, r + 0.08); g.strokeStyle = shell ? 'rgba(240,220,150,0.9)' : 'rgba(170,240,240,0.8)'; g.lineWidth = 1.5; g.beginPath(); ln.forEach((q, n) => (n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.stroke(); }
+      break;
+    }
+    case 'cosmictile': { // 93차 샤워존: 우주 빛깔 타일 — 짙은 남보라 바탕 · 성운 · 별 · 은빛 줄눈 · 금 테두리
+      const zone: Pt[] = [P(i, j, 0), P(i + w, j, 0), P(i + w, j + d, 0), P(i, j + d, 0)];
+      g.save(); g.beginPath(); zone.forEach((q, n) => (n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.clip();
+      const xs = zone.map((q) => q[0]), ys = zone.map((q) => q[1]);
+      const X0 = Math.min(...xs), X1 = Math.max(...xs), Y0 = Math.min(...ys), Y1 = Math.max(...ys);
+      const bg = g.createLinearGradient(X0, Y0, X1, Y1); bg.addColorStop(0, '#120c2e'); bg.addColorStop(0.5, '#1c1444'); bg.addColorStop(1, '#0c1430'); g.fillStyle = bg; g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+      let sd = 4101 + i * 31 + j; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+      for (const [cx2, cy2, rr, col] of [[0.3, 0.35, 0.5, '120,70,200'], [0.72, 0.62, 0.45, '40,150,190'], [0.5, 0.15, 0.3, '200,90,160']] as const) {
+        const x = X0 + (X1 - X0) * cx2, y = Y0 + (Y1 - Y0) * cy2, R2 = (X1 - X0) * rr;
+        const ng = g.createRadialGradient(x, y, 1, x, y, R2); ng.addColorStop(0, `rgba(${col},0.5)`); ng.addColorStop(1, `rgba(${col},0)`); g.fillStyle = ng; g.fillRect(x - R2, y - R2, R2 * 2, R2 * 2);
+      }
+      for (let q = 0; q < 70; q++) { const x = X0 + r() * (X1 - X0), y = Y0 + r() * (Y1 - Y0), big = r() < 0.12; g.fillStyle = big ? '#ffffff' : r() < 0.5 ? 'rgba(230,240,255,0.8)' : 'rgba(200,190,255,0.6)'; g.fillRect(Math.round(x), Math.round(y), big ? 2 : 1, 1); if (big) { g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(Math.round(x) - 1, Math.round(y), 4, 1); g.fillRect(Math.round(x) + 0.5, Math.round(y) - 1, 1, 3); } }
+      g.restore();
+      // 줄눈 (타일 경계: 은빛 가는 줄)
+      g.strokeStyle = 'rgba(190,180,255,0.32)'; g.lineWidth = 1;
+      for (let a = 1; a < w; a++) { const p0 = P(i + a, j, 0), p1 = P(i + a, j + d, 0); g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke(); }
+      for (let b2 = 1; b2 < d; b2++) { const p0 = P(i, j + b2, 0), p1 = P(i + w, j + b2, 0); g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke(); }
+      // 금 테두리 (두 겹)
+      g.strokeStyle = '#c9a23e'; g.lineWidth = 1.6; g.beginPath(); zone.forEach((q, n) => (n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.stroke();
+      const inner: Pt[] = [P(i + 0.12, j + 0.12, 0), P(i + w - 0.12, j + 0.12, 0), P(i + w - 0.12, j + d - 0.12, 0), P(i + 0.12, j + d - 0.12, 0)];
+      g.strokeStyle = 'rgba(232,212,140,0.55)'; g.lineWidth = 0.8; g.beginPath(); inner.forEach((q, n) => (n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.stroke();
       break;
     }
     case 'ethtank': { // 92차 에틸라 탱크: 쇠 받침 위 둥근 유리 통 · 반쯤 찬 진주빛 가루 · 떠오르는 알갱이 · 쇠 띠 · 위의 관

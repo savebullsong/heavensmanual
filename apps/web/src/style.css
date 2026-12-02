@@ -215,7 +215,8 @@ button.primary:hover { background: #e0b437; }
 .death.hell.show { background: rgba(30, 4, 2, 0.72); }
 .death.hell .death-box { border-color: #a8341c; background: rgba(28, 10, 6, 0.95); }
 .death.hell h1 { color: #f08a4b; font-size: 20px; }
-.death .money:empty, .death .closed:empty { display: none; }
+.death .money:empty, .death .closed:empty, .death .mono:empty { display: none; }
+.death.hell .mono { margin: 0 0 12px; color: #e8d8c4; font-style: italic; font-size: 15px; opacity: 0.92; } /* 93차: 쓰러질 때 혼잣말 */
 
 /* 영혼 창 · 거리 가게 */
 .soul-panel, .store-panel { position: fixed; z-index: 18; right: 12px; top: 66px; width: min(380px, calc(100vw - 24px)); max-height: calc(100vh - 90px); overflow-y: auto; }
