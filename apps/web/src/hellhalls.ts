@@ -166,45 +166,81 @@ export function drawHellBank(b: Building, floor: number) {
 
 /** 속죄의 회당 */
 export function drawAtone(b: Building, floor: number) {
+  // 92차: 종교 시설답게 — 계단 위 뾰족 아치 정문 · 그 위 붉은 장미창 · 모서리 첨탑 · 앞면 스테인드글라스 · 용마루의 높은 종탑과 첨탑
   const Hw = b.h;
   const rise = 26;
-  const k = cv(b, Hw + rise + 26);
+  const k = cv(b, Hw + rise + 110);
   const { g, P, poly, R, line, qL, qR, walls, finish, i0, j0, i1, j1, w, d } = k;
   const seed = i0 * 41 + j0 * 23;
+  const ST = STONE[floor] ?? STONE[1];
+  const glow = floor === 2 ? ['#7aa86a', '#c8e0a0'] : floor === 3 ? ['#c83a2a', '#ffb068'] : ['#b8362a', '#ffc46a'];
   walls(Hw, stoneWall(floor, seed + 5, Hw));
-  qL(i0, i1, 0, 5, shade(STONE[floor], 0.5)); qR(j0, j1, 0, 5, shade(STONE[floor], 0.4));
-  // 버팀 기둥 (오른쪽 면)
-  for (let t = 0; t <= d; t++) { const y = j0 + t * (d / Math.max(1, d)); qR(Math.max(j0, y - 0.08), Math.min(j1, y + 0.08), 0, Hw - 6, shade(STONE[floor], 0.85), 1, 0.06); }
-  // 뾰족 아치 문 (앞면 가운데): 안에서 새는 창백한 빛
+  qL(i0, i1, 0, 6, shade(ST, 0.5)); qR(j0, j1, 0, 6, shade(ST, 0.4));
+  // 버팀 기둥 (두 면 · 위로 갈수록 가늘다)
+  for (let t = 0; t <= d; t++) { const y = j0 + t * (d / Math.max(1, d)); qR(Math.max(j0, y - 0.1), Math.min(j1, y + 0.1), 0, Hw - 4, shade(ST, 0.85), 1, 0.08); qR(Math.max(j0, y - 0.06), Math.min(j1, y + 0.06), Hw - 4, Hw + 10, shade(ST, 0.95), 1, 0.08); }
+  for (const x of [i0 + 0.12, i1 - 0.12]) { qL(x - 0.1, x + 0.1, 0, Hw - 4, shade(ST, 1.0), 1, 0.08); }
   const m = i0 + w / 2;
-  const door: Pt[] = [];
-  for (let a = 0; a <= 16; a++) { const t = a / 16; const x = m - 0.42 + t * 0.84; const z = t < 0.5 ? 30 + Math.sin(t * Math.PI) * 14 : 30 + Math.sin(t * Math.PI) * 14; door.push(P(x, j1, Math.min(44, z + (0.5 - Math.abs(t - 0.5)) * 10))); }
-  poly([P(m + 0.42, j1, 0), P(m - 0.42, j1, 0), ...door], '#14100c');
-  const inner = door.map(([x, y], n) => [x + (n < 8 ? 1.5 : -1.5), y + 2] as Pt);
-  poly([P(m + 0.34, j1, 0), P(m - 0.34, j1, 0), ...inner], floor === 3 ? '#c8a898' : '#e8e0cc');
-  qL(m - 0.06, m + 0.06, 0, 38, '#3a2a20'); // 문 가운데 기둥
-  // 금 간 후광 (문 위 둥근 고리, 한쪽이 깨져 있다)
-  { const [hx, hy] = P(m, j1 + 0.01, Hw - 4);
-    g.strokeStyle = '#c9a23e'; g.lineWidth = 2; g.beginPath(); g.ellipse(hx, hy, 9, 6, 0, 0.5, Math.PI * 2 - 0.2); g.stroke();
-    g.strokeStyle = '#0c0806'; g.lineWidth = 1; g.beginPath(); g.moveTo(hx + 7, hy - 5); g.lineTo(hx + 4, hy - 1); g.lineTo(hx + 6, hy + 2); g.stroke(); }
-  // 좁고 긴 창 (오른쪽 면)
-  for (let t = 0; t < d; t++) { const y = j0 + 0.35 + t; qR(y, y + 0.3, 20, 48, '#14100c'); qR(y + 0.04, y + 0.26, 22, 46, floor === 2 ? '#6a8a6a' : '#b8b0d8', 0.7); }
-  // 박공 지붕 (i 방향 용마루) + 종탑
+  // 앞면 스테인드글라스 (문 양옆 좁고 긴 뾰족 창 · 안에서 붉은 빛)
+  const lancet = (x: number, z0: number, z1: number) => {
+    const pts: Pt[] = [P(x - 0.16, j1 + 0.01, z0), P(x + 0.16, j1 + 0.01, z0), P(x + 0.16, j1 + 0.01, z1 - 8), P(x, j1 + 0.01, z1), P(x - 0.16, j1 + 0.01, z1 - 8)];
+    poly(pts, '#14100c');
+    const inner: Pt[] = [P(x - 0.11, j1 + 0.02, z0 + 2), P(x + 0.11, j1 + 0.02, z0 + 2), P(x + 0.11, j1 + 0.02, z1 - 9), P(x, j1 + 0.02, z1 - 3), P(x - 0.11, j1 + 0.02, z1 - 9)];
+    poly(inner, glow[0]);
+    for (let zz = z0 + 6; zz < z1 - 8; zz += 7) poly([P(x - 0.11, j1 + 0.03, zz), P(x, j1 + 0.03, zz), P(x, j1 + 0.03, zz + 3), P(x - 0.11, j1 + 0.03, zz + 3)], glow[1], 0.8);
+    line(P(x, j1 + 0.03, z0 + 2), P(x, j1 + 0.03, z1 - 4), 1, '#2a1a12');
+  };
+  for (const x of [i0 + 0.55, i1 - 0.55]) lancet(x, 20, 52);
+  // 정문: 두 단 계단 · 깊은 뾰족 아치(겹 아치) · 안에서 새는 빛 · 철 경첩 문
+  for (let t = 0; t < 2; t++) poly([P(m - 0.75 + t * 0.1, j1 + 0.5 - t * 0.22, 3 * (t + 1)), P(m + 0.75 - t * 0.1, j1 + 0.5 - t * 0.22, 3 * (t + 1)), P(m + 0.75 - t * 0.1, j1 - 0.02, 3 * (t + 1)), P(m - 0.75 + t * 0.1, j1 - 0.02, 3 * (t + 1))], shade(ST, 1.15 - t * 0.1));
+  for (let t = 0; t < 2; t++) poly([P(m - 0.75 + t * 0.1, j1 + 0.5 - t * 0.22, 3 * t), P(m + 0.75 - t * 0.1, j1 + 0.5 - t * 0.22, 3 * t), P(m + 0.75 - t * 0.1, j1 + 0.5 - t * 0.22, 3 * (t + 1)), P(m - 0.75 + t * 0.1, j1 + 0.5 - t * 0.22, 3 * (t + 1))], shade(ST, 0.7));
+  const archPts = (hw: number, z0: number, zt: number, dd: number): Pt[] => { const pts: Pt[] = [P(m + hw, j1 + dd, z0), P(m - hw, j1 + dd, z0)]; for (let a = 0; a <= 16; a++) { const t = a / 16, x = m - hw + t * 2 * hw; const zz = zt - 14 + 14 * (1 - Math.pow(Math.abs(t - 0.5) * 2, 1.6)); pts.push(P(x, j1 + dd, Math.min(zt, zz + 0 * t))); } return pts; };
+  poly(archPts(0.62, 6, 50, 0.02), shade(ST, 1.2));
+  poly(archPts(0.5, 6, 46, 0.03), '#14100c');
+  poly(archPts(0.4, 6, 42, 0.04), floor === 3 ? '#c8a898' : '#e8dcc0');
+  poly(archPts(0.36, 6, 40, 0.05), '#3a2418');
+  for (const zz of [14, 30]) for (const s2 of [-1, 1]) qL(m + s2 * 0.3 - 0.06, m + s2 * 0.3 + 0.06, zz, zz + 2, '#8a7a6a', 1, 0.06);
+  qL(m - 0.02, m + 0.02, 6, 40, '#1a0e0a', 1, 0.06);
+  // 문 위 장미창 (붉은 · 금 조각 유리, 바큇살)
+  { const [rx, ry] = P(m, j1 + 0.03, Hw - 6);
+    g.fillStyle = shade(ST, 1.25); g.beginPath(); g.ellipse(rx, ry, 11.5, 9.5, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#14100c'; g.beginPath(); g.ellipse(rx, ry, 9.5, 7.8, 0, 0, Math.PI * 2); g.fill();
+    for (let q = 0; q < 8; q++) { const a0 = (q / 8) * Math.PI * 2, a1 = ((q + 1) / 8) * Math.PI * 2; g.fillStyle = q % 2 ? glow[0] : glow[1]; g.beginPath(); g.moveTo(rx, ry); g.ellipse(rx, ry, 8, 6.4, 0, a0, a1); g.closePath(); g.fill(); }
+    g.strokeStyle = '#2a1a12'; g.lineWidth = 1; for (let q = 0; q < 8; q++) { const a = (q / 8) * Math.PI * 2; g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx + Math.cos(a) * 8, ry + Math.sin(a) * 6.4); g.stroke(); }
+    g.fillStyle = '#f2d27a'; g.beginPath(); g.ellipse(rx, ry, 2.4, 2, 0, 0, Math.PI * 2); g.fill();
+    const gl = g.createRadialGradient(rx, ry, 2, rx, ry, 22); gl.addColorStop(0, 'rgba(255,170,90,0.35)'); gl.addColorStop(1, 'rgba(255,170,90,0)'); g.fillStyle = gl; g.fillRect(rx - 22, ry - 22, 44, 44); }
+  // 오른쪽 면: 좁고 긴 스테인드글라스
+  for (let t = 0; t < d; t++) { const y = j0 + 0.35 + t; qR(y, y + 0.3, 18, 50, '#14100c'); qR(y + 0.04, y + 0.26, 20, 48, glow[0], 0.95); for (let zz = 24; zz < 46; zz += 7) qR(y + 0.04, y + 0.15, zz, zz + 3, glow[1], 0.8); }
+  // 박공 지붕 (i 방향 용마루)
   const jm = (j0 + j1) / 2, ov = 0.12, rz = Hw + rise;
   const roofC = floor === 2 ? '#2e3624' : floor === 3 ? '#3a1a14' : '#2a2624';
   poly([P(i0 - ov, j0 - ov, Hw), P(i1 + ov, j0 - ov, Hw), P(i1 + ov, jm, rz), P(i0 - ov, jm, rz)], shade(roofC, 0.8));
-  poly([P(i1, j0, Hw), P(i1, j1, Hw), P(i1, jm, rz - 2)], shade(STONE[floor], 0.6));
+  poly([P(i1, j0, Hw), P(i1, j1, Hw), P(i1, jm, rz - 2)], shade(ST, 0.6));
   poly([P(i0 - ov, jm, rz), P(i1 + ov, jm, rz), P(i1 + ov, j1 + ov, Hw - 2), P(i0 - ov, j1 + ov, Hw - 2)], roofC);
   for (let t = 1; t < w * 3; t++) { const x = i0 - ov + t / 3; line(P(x, jm, rz), P(x, j1 + ov, Hw - 2), 1, shade(roofC, 0.7)); }
-  // 깊은 층: 지붕 구멍
-  if (floor >= 2) for (let t = 0; t < floor - 1; t++) { const [hx, hy] = P(i0 + 0.5 + t * 0.9, jm + 0.4, rz - 10); g.fillStyle = '#0a0806'; g.beginPath(); g.ellipse(hx, hy, 4, 2.5, 0.4, 0, Math.PI * 2); g.fill(); }
-  // 종탑: 용마루 끝 작은 아치와 종
-  { const [bx, by] = P(i0 + 0.3, jm, rz); R(bx - 6, by - 18, 12, 18, shade(STONE[floor], 0.9)); R(bx - 4, by - 15, 8, 11, '#0c0806'); R(bx - 2, by - 13, 5, 6, '#8a6a2a'); R(bx - 3, by - 8, 7, 2, '#a8823a'); R(bx - 7, by - 20, 14, 3, shade(STONE[floor], 0.7)); }
+  if (floor >= 2) for (let t = 0; t < floor - 1 && t < 3; t++) { const [hx, hy] = P(i0 + 0.5 + t * 0.9, jm + 0.4, rz - 10); g.fillStyle = '#0a0806'; g.beginPath(); g.ellipse(hx, hy, 4, 2.5, 0.4, 0, Math.PI * 2); g.fill(); }
+  // 앞 모서리 작은 첨탑 둘
+  for (const [x, y] of [[i0 + 0.05, j1 + 0.05], [i1 + 0.05, j1 + 0.05]] as const) { const [sx, sy] = P(x, y, Hw + 6); poly([[sx - 3, sy], [sx + 3, sy], [sx, sy - 18]], shade(ST, 1.1)); poly([[sx, sy], [sx + 3, sy], [sx, sy - 18]], shade(ST, 0.75)); R(sx - 1, sy - 21, 2, 3, '#c9a23e'); }
+  // 종탑: 용마루 뒤쪽 끝에 서는 네모 탑 → 종 · 뾰족 첨탑 · 금 꼭지
+  { const tx = i0 + 0.75, ty = jm, tw = 0.42, z0 = rz - 8, z1 = rz + 30;
+    const TL = (a: number, bb: number, za: number, zb: number, col: string) => poly([P(a, ty + tw, za), P(bb, ty + tw, za), P(bb, ty + tw, zb), P(a, ty + tw, zb)], col);
+    const TR = (a: number, bb: number, za: number, zb: number, col: string) => poly([P(tx + tw, a, za), P(tx + tw, bb, za), P(tx + tw, bb, zb), P(tx + tw, a, zb)], col);
+    TL(tx - tw, tx + tw, z0, z1, shade(ST, 1.0)); TR(ty - tw, ty + tw, z0, z1, shade(ST, 0.72));
+    // 종 칸 (아치 구멍 · 안의 종)
+    TL(tx - 0.24, tx + 0.24, z1 - 22, z1 - 6, '#0c0806');
+    { const [bx, by] = P(tx, ty + tw + 0.01, z1 - 10); g.fillStyle = '#8a6a2a'; g.beginPath(); g.moveTo(bx - 4, by + 3); g.quadraticCurveTo(bx - 4, by - 6, bx, by - 6); g.quadraticCurveTo(bx + 4, by - 6, bx + 4, by + 3); g.closePath(); g.fill(); R(bx - 5, by + 3, 10, 2, '#a8823a'); R(bx - 1, by + 5, 2, 2, '#5a4218'); }
+    TR(ty - 0.2, ty + 0.2, z1 - 22, z1 - 6, '#0c0806');
+    TL(tx - tw - 0.04, tx + tw + 0.04, z1, z1 + 3, shade(ST, 1.2)); TR(ty - tw - 0.04, ty + tw + 0.04, z1, z1 + 3, shade(ST, 0.85));
+    // 첨탑 (네 면 피라미드)
+    const apex = P(tx, ty, z1 + 52);
+    poly([P(tx - tw, ty + tw, z1 + 3), P(tx + tw, ty + tw, z1 + 3), apex], shade(roofC, 1.15));
+    poly([P(tx + tw, ty + tw, z1 + 3), P(tx + tw, ty - tw, z1 + 3), apex], shade(roofC, 0.8));
+    line(P(tx, ty + tw, z1 + 3), apex, 1, shade(roofC, 1.4));
+    const [ax, ay] = apex; R(ax - 0.5, ay - 9, 1.5, 9, '#c9a23e'); R(ax - 3, ay - 7, 7, 1.5, '#c9a23e'); g.fillStyle = '#f2d27a'; g.beginPath(); g.arc(ax + 0.3, ay - 10, 1.6, 0, Math.PI * 2); g.fill();
+  }
   // 문 앞: 무릎 꿇는 돌 둘, 촛불, 늘어진 사슬
-  for (const x of [m - 0.7, m + 0.45]) { poly([P(x, j1 + 0.15, 3), P(x + 0.25, j1 + 0.15, 3), P(x + 0.25, j1 + 0.4, 0), P(x, j1 + 0.4, 0)], shade(STONE[floor], 0.7)); }
-  for (let t = 0; t < 5; t++) { const [x, y] = P(i0 + 0.15 + t * 0.12, j1 + 0.15, 0); R(x, y - 5, 1, 5, '#efe6d0'); R(x, y - 7, 1, 2, '#ffc04a'); }
-  for (const x of [i0 + 0.12, i1 - 0.15]) { const [sx, sy] = P(x, j1 + 0.02, Hw - 8); for (let t = 0; t < 7; t++) R(sx + (t % 2), sy + t * 3, 2, 2, '#5a5650'); }
-  void R;
+  for (const x of [m - 1.05, m + 0.8]) { poly([P(x, j1 + 0.3, 3), P(x + 0.25, j1 + 0.3, 3), P(x + 0.25, j1 + 0.55, 0), P(x, j1 + 0.55, 0)], shade(ST, 0.7)); }
+  for (let t = 0; t < 5; t++) { const [x, y] = P(i0 + 0.15 + t * 0.12, j1 + 0.25, 0); R(x, y - 5, 1, 5, '#efe6d0'); R(x, y - 7, 1, 2, '#ffc04a'); }
+  for (const x of [i0 + 0.12, i1 - 0.15]) { const [sx, sy] = P(x, j1 + 0.1, Hw - 8); for (let t = 0; t < 7; t++) R(sx + (t % 2), sy + t * 3, 2, 2, '#5a5650'); }
   return finish();
 }
 

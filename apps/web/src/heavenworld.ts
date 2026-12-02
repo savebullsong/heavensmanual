@@ -76,7 +76,6 @@ export function heavenZone(): Zone {
   for (const [a, b, c, d] of pools) { rect(a - 2, b - 2, c + 2, d + 2, 'lot'); rect(a, b, c, d, 'water'); }
   // 동쪽 끝 우주선 기지 — 52차: 발사대 옆 '천국 우주센터' 건물로 들어가야 환생 로비(테라스)가 나온다
   rect(198, 41, 207, 50, 'lot'); rect(168, 56, 184, 61, 'walk'); rect(184, 57, 196, 60, 'walk'); // 90차: 우주센터 둘레는 잔디, 우주선 둘레만 모래 (발사대)
-  rect(81, 17, 83, 24, 'walk'); // 90차: 오락실 문(오른쪽) · 영화관 사이 길
   rect(20, 67, 23, 69, 'walk'); rect(20, 77, 23, 79, 'walk'); // 90차: 큰길에서 목욕탕 · 화장실 문(오른쪽 면)까지 짧은 대리석 길
   // 건물
   const buildings: B[] = [];
@@ -106,8 +105,10 @@ export function heavenZone(): Zone {
   buildings.push({ i0: 116, j0: 7, w: 14, d: 6, h: 500, cat: 'attraction', att: 'ferris', color: '#ffffff', pois: [P('attraction', '하늘 대관람차', 'ชิงช้าสวรรค์ฟ้า', 'Sky Ferris Wheel')] });
   buildings.push({ i0: 105, j0: 16, w: 6, d: 6, h: 220, cat: 'attraction', att: 'carousel', color: '#ffffff', pois: [P('attraction', '날개 회전목마', 'ม้าหมุนปีก', 'Winged Carousel')] });
   buildings.push({ i0: 58, j0: 1, w: 30, d: 15, h: 300, cat: 'attraction', att: 'coaster', color: '#ffffff', pois: [P('attraction', '구름 롤러코스터', 'รถไฟเหาะเมฆ', 'Cloud Coaster')] });
-  buildings.push({ i0: 74, j0: 18, w: 7, d: 6, h: 96, cat: 'shop', sign: 'right', color: '#2a2440', pois: [P('amusement_arcade', '스타라이트 오락실', 'อาเขตสตาร์ไลท์', 'Starlight Arcade')] }) // 90차: 왼쪽으로 옮기고 문은 오른쪽(영화관 쪽 길)
-  ;buildings.push({ i0: 84, j0: 18, w: 7, d: 6, h: 120, cat: 'shop', sign: 'left', color: '#3a2440', pois: [P('cinema', '천국 시네마', 'โรงภาพยนตร์สวรรค์', 'Heaven Cinema')], mon: { face: 'R', a: 19.3, len: 3.4, z0: 52 } }); // 90차: 오락실 자리에 영화관 · 2층 광고판은 오른쪽(광장 쪽)으로;
+  // 92차: 영화관을 남서쪽으로 — 롤러코스터 앞을 넓게 비운다. 둘 다 잔디 끝(i = 92)에 맞춰 문은 남동쪽(광장 쪽) 1층 · 영화관 광고판은 그 문 위 2층
+  //   스타라이트 오락실은 영화관의 남서쪽 (건물 번호는 그대로 — 자리만 옮긴다)
+  buildings.push({ i0: 85, j0: 30, w: 7, d: 6, h: 96, cat: 'shop', sign: 'right', color: '#2a2440', pois: [P('amusement_arcade', '스타라이트 오락실', 'อาเขตสตาร์ไลท์', 'Starlight Arcade')] })
+  ;buildings.push({ i0: 85, j0: 21, w: 7, d: 6, h: 124, cat: 'shop', sign: 'right', color: '#3a2440', pois: [P('cinema', '천국 시네마', 'โรงภาพยนตร์สวรรค์', 'Heaven Cinema')], mon: { face: 'R', a: 22.3, len: 3.4, z0: 54 } });
   // 휴양지 호텔 (큰길 북쪽)
   buildings.push({ i0: 134, j0: 50, w: 12, d: 6, h: 260, cat: 'hotel', sign: 'left', color: '#fbf6ea', pois: [P('hotel', '그랜드 헤븐 호텔', 'แกรนด์เฮเว่นโฮเต็ล', 'Grand Heaven Hotel')] });
   buildings.push({ i0: 150, j0: 50, w: 8, d: 6, h: 120, cat: 'shop', sign: 'left', color: '#eef6f4', pois: [P('bar', '풀사이드 바', 'พูลไซด์บาร์', 'Poolside Bar')] });
@@ -182,7 +183,7 @@ export function heavenZone(): Zone {
   // 52차 후속: 길 아무 데나 흩어져 있던 손수레(장사꾼도 없이 들판 길에 덩그러니)를 걷어 내고, 사람이 모이는 다섯 자리에만 천사가 끄는 흰 수레를 둔다
   //   o = 종류 × 2 + 방향 (종류 0 만나 빵 · 1 솜구름 사탕 · 2 생명 과일 / 방향 0 = 길과 나란히 i)
   for (const st of TAXI_STOPS) prop(st.i + 1, st.j - 1, 'taxistand'); // 53차 택시 천사 정류장 표지
-  for (const [i, j, kind, ax] of [[91, 57, 0, 0], [131, 57, 2, 0], [104, 87, 1, 0], [58, 89, 0, 0], [110, 30, 1, 1]] as const) prop(i, j, 'hcart', kind * 2 + ax);
+  for (const [i, j, kind, ax] of [[91, 57, 0, 0], [131, 57, 2, 0], [104, 87, 1, 0], [58, 89, 0, 0], [102, 19, 1, 1]] as const) prop(i, j, 'hcart', kind * 2 + ax); // 92차: 다섯째 수레는 회전목마 왼쪽으로 (그 자리엔 바이킹)
   for (let i = 8; i < W - 8; i += 6) { if ((i > 88 && i < 130) || i > 180) continue; prop(i, 55, 'tree'); prop(i + 3, 62, 'tree'); }
   // 우주선 기지: 발사대 (계단 대신) · 52차 우주센터 건물(문은 큰길 쪽) · 발사 지원탑 · 연료 탱크 · 레이더 · 유도등
   const ship = { i: 203, j: 45 }; // 90차: 깃발 곁으로
@@ -215,6 +216,10 @@ export function heavenZone(): Zone {
       prop(i, j, kind, Math.floor(rr() * 97)); claim(i, j, kind === 'appliance' && rr() < 0.4 ? 1 : 0);
     }
   }
+  // 92차 바이킹: 회전목마 맞은편(큰길 건너) — 흰 배가 금빛 A자 다리 사이에서 흔들린다 (타는 기능은 없다 · 맨 끝에 붙여 다른 건물 번호는 그대로)
+  { const vk = { i0: 105, j0: 29, w: 7, d: 5 };
+    for (let k = props.length - 1; k >= 0; k--) { const q = props[k]; if (q.i >= vk.i0 - 1 && q.i <= vk.i0 + vk.w && q.j >= vk.j0 - 1 && q.j <= vk.j0 + vk.d) props.splice(k, 1); }
+    buildings.push({ ...vk, h: 170, cat: 'attraction', att: 'viking', color: '#ffffff', pois: [P('attraction', '구름 바이킹', 'ไวกิ้งเมฆ', 'Cloud Viking')] } as B); }
   // 47차 닭 한 마리 (광장 서쪽에서 돌아다닌다)
   const chicken = { i: 88, j: 64 };
   meta = { sancts, palace, base, ship, ctr, post, pools, cages, dump, chicken };
@@ -444,8 +449,8 @@ export function drawHeavenPalace(b: Building) {
     box(cx - a, cy - a, cx + a, cy + a, z0, z1, '#fbf9f4', '#ece6da', '#dcd4c6');
     for (const face of [0, 1] as const) facePoly(face, a, [[0, z1 - 2.5], [2 * a, z1 - 2.5], [2 * a, z1], [0, z1]], face ? '#c9a23e' : '#e0b84e', 0.01);
   }
-  // 두 면의 큰 계단 (땅에서 기단 위까지)
-  for (const face of [0, 1] as const) {
+  // 두 면의 큰 계단 (땅에서 기단 위까지) — 92차: 오른쪽 면(+i)은 계단 없이 (그쪽엔 문이 없다)
+  for (const face of [0] as const) {
     const a0 = R0, w = 4.2;
     for (let k = 0; k < 11; k++) {
       const z0 = k * 4, z1 = z0 + 4, out = 1.6 - k * 0.15, u0 = a0 - w / 2, u1 = a0 + w / 2;
@@ -503,20 +508,21 @@ export function drawHeavenPalace(b: Building) {
       }
     }
   });
-  // ── 정문: 두 면 가운데 거대한 금빛 아치 (첫 단) ──
+  // ── 92차: 정문은 왼쪽 앞면의 현관(drawPalaceGate) 하나뿐 — 예전엔 탑 두 면에도 거대한 금빛 아치 문을 그려, 현관 옆 오른쪽 면에 문이 하나 더 있는 것처럼 보였다.
+  //   오른쪽 면은 높이 띄운 큰 아치 창(창살 · 스테인드글라스 빛)으로 바꾼다 — 땅에 닿지 않아 문으로 읽히지 않는다
   {
-    const T0 = tiers[0], a = T0.a;
-    for (const face of [0, 1] as const) {
-      const w = 3.2, u0 = a - w / 2, z0 = T0.z0, z1 = T0.z0 + 118;
-      const outer: [number, number][] = [[u0 - 0.35, z0], [u0 + w + 0.35, z0], [u0 + w + 0.35, z1 - 40]];
-      for (let q = 0; q <= 12; q++) { const th = (q / 12) * Math.PI; outer.push([a + (w / 2 + 0.35) * Math.cos(th), z1 - 40 + Math.sin(th) * 52]); }
-      outer.push([u0 - 0.35, z1 - 40]);
-      facePoly(face, a, outer, face ? '#b8922e' : '#e0b84e', 0.08);
-      const inner = outer.map(([u, z]) => [a + (u - a) * 0.82, z0 + (z - z0) * 0.9] as [number, number]);
-      facePoly(face, a, inner, '#fff2c4', 0.1);
-      facePoly(face, a, inner.map(([u, z]) => [a + (u - a) * 0.6, z0 + (z - z0) * 0.8] as [number, number]), '#fffbe8', 0.11);
-      for (const s of [-1, 1]) { const u = a + s * (w / 2 + 0.9); facePoly(face, a, [[u - 0.25, z0], [u + 0.25, z0], [u + 0.25, z1 + 4], [u - 0.25, z1 + 4]], face ? '#e4dccc' : '#fffdf8', 0.12); facePoly(face, a, [[u - 0.35, z1 + 4], [u + 0.35, z1 + 4], [u + 0.35, z1 + 10], [u - 0.35, z1 + 10]], '#e0b84e', 0.13); }
-    }
+    const T0 = tiers[0], a = T0.a, face = 1 as const;
+    const w = 2.6, u0 = a - w / 2, z0 = T0.z0 + 34, z1 = T0.z0 + 118;
+    const outer: [number, number][] = [[u0 - 0.25, z0], [u0 + w + 0.25, z0], [u0 + w + 0.25, z1 - 34]];
+    for (let q = 0; q <= 12; q++) { const th = (q / 12) * Math.PI; outer.push([a + (w / 2 + 0.25) * Math.cos(th), z1 - 34 + Math.sin(th) * 40]); }
+    outer.push([u0 - 0.25, z1 - 34]);
+    facePoly(face, a, outer, '#b8922e', 0.08);
+    const inner = outer.map(([u, z]) => [a + (u - a) * 0.84, z0 + 3 + (z - z0 - 3) * 0.92] as [number, number]);
+    facePoly(face, a, inner, '#e8eef6', 0.1);
+    facePoly(face, a, inner.map(([u, z]) => [a + (u - a) * 0.55, z0 + 6 + (z - z0 - 6) * 0.82] as [number, number]), '#fff6d8', 0.11, 0.8);
+    for (const du of [-0.45, 0, 0.45]) facePoly(face, a, [[a + du - 0.04, z0 + 3], [a + du + 0.04, z0 + 3], [a + du + 0.04, z1 - 2], [a + du - 0.04, z1 - 2]], '#c9a23e', 0.12);
+    for (const zz of [z0 + 24, z0 + 48]) facePoly(face, a, [[u0 + 0.2, zz], [u0 + w - 0.2, zz], [u0 + w - 0.2, zz + 1.5], [u0 + 0.2, zz + 1.5]], '#c9a23e', 0.12);
+    facePoly(face, a, [[u0 - 0.5, z0 - 4], [u0 + w + 0.5, z0 - 4], [u0 + w + 0.5, z0], [u0 - 0.5, z0]], '#e8c45a', 0.13); // 창턱
   }
   // ── 구름 띠: 몇 겹이 탑을 감싼다 ──
   const cloudBand = (z: number, a: number, k: number) => {
@@ -675,7 +681,58 @@ export function drawAttraction(b: Building & { att?: string }) {
   const { g, Q, box, poly } = f;
   const cx = b.i0 + b.w / 2, cy = b.j0 + b.d / 2;
   const line = (a: [number, number], c2: [number, number], col: string, w = 2) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(c2[0], c2[1]); g.stroke(); };
-  if (b.att === 'ferris') {
+  if (b.att === 'viking') {
+    // 92차 바이킹: 흰 대리석 승강장 · 금빛 A자 다리 두 쌍(뒤 · 앞) · 굴대 · 팔 · 흔들리다 기운 흰 배(하늘빛 띠 · 금 테 · 뱃머리 천사 · 갑판의 영혼들)
+    const pz = b.h - 34, ang = 0.3, L = 36; // 굴대 높이 · 기운 각 · 한 칸 길이(px)
+    box(b.i0 + 0.8, b.j0 + 0.9, b.i0 + b.w - 0.8, b.j0 + b.d - 0.9, 0, 5, '#fbf8f0', '#ece6da', '#d8d0c0');
+    box(cx - 0.9, b.j0 + b.d - 0.9, cx + 0.9, b.j0 + b.d - 0.2, 0, 3, '#fbf8f0', '#e6dfcf', '#d0c8b6');
+    const legs = (jj: number, back: boolean) => {
+      const top = Q(cx, jj, pz);
+      for (const di of [-2.5, 2.5]) { const foot = Q(cx + di, jj, 5); line(foot, top, back ? '#b8963e' : '#d9b44a', 4.5); line(foot, top, back ? '#a8862e' : '#fff0b8', 1.2); }
+      const [ax, ay] = Q(cx - 1.25, jj, pz * 0.48), [bx2, by2] = Q(cx + 1.25, jj, pz * 0.48); line([ax, ay], [bx2, by2], back ? '#b8963e' : '#d9b44a', 3);
+    };
+    const jm = cy, jb = jm - 0.62, jf = jm + 0.62, jL0 = b.j0 + 0.55, jL1 = b.j0 + b.d - 0.55;
+    legs(jL0, true);
+    // 굴대 뒤쪽 절반: 뒤 다리 꼭대기 → 가운데 (배보다 먼저 그려 배 뒤에 숨는다)
+    { const a = Q(cx, jL0, pz), c2 = Q(cx, jm, pz); line(a, c2, '#a8862e', 5); line(a, c2, '#e8c45a', 1.4); g.fillStyle = '#c9a23e'; g.beginPath(); g.arc(a[0], a[1], 3.2, 0, Math.PI * 2); g.fill(); }
+    const P2 = (u: number, h: number, jj: number): [number, number] => { const dx = u * L, dz = h - pz; const rx = dx * Math.cos(ang) - dz * Math.sin(ang), rz = dx * Math.sin(ang) + dz * Math.cos(ang); return Q(cx + rx / L, jj, pz + rz); };
+    const N = 18, topH = (u: number) => 48 + Math.pow(Math.abs(u) / 3.1, 2.6) * 30, botH = (u: number) => 12 + Math.pow(Math.abs(u) / 2.6, 2) * 12;
+    const us = Array.from({ length: N + 1 }, (_, k) => -3.1 + (6.2 * k) / N), ub = Array.from({ length: N + 1 }, (_, k) => -2.6 + (5.2 * k) / N);
+    const side = (jj: number) => [...us.map((u) => P2(u, topH(u), jj)), ...ub.slice().reverse().map((u) => P2(u, botH(u), jj))];
+    // 팔: 굴대 → 배
+    const hubB = Q(cx, jb, pz), hubF = Q(cx, jf, pz);
+    for (const u of [-1.8, 1.8]) { line(hubB, P2(u, 44, jb), '#b8963e', 3); }
+    poly(side(jb), '#d6cebe'); // 배 뒷면 (그늘)
+    // 갑판 안쪽 (짙은 나무) · 좌석 줄 · 영혼들
+    poly([...us.map((u) => P2(u, topH(u) - 3, jb)), ...us.slice().reverse().map((u) => P2(u, topH(u) - 3, jf))], '#6a4a32');
+    for (let k = 0; k < 7; k++) {
+      const u = -2.4 + k * 0.8;
+      for (const jj of [jm - 0.25, jm + 0.25]) {
+        const [sx, sy] = P2(u, topH(u) - 1, jj); g.fillStyle = '#b83a3a'; g.fillRect(Math.round(sx) - 4, Math.round(sy) - 1, 8, 3);
+        const [hx, hy] = P2(u, topH(u) + 6, jj); g.fillStyle = (k + (jj > jm ? 1 : 0)) % 3 === 0 ? '#f2dcc4' : (k % 3 === 1 ? '#c89a78' : '#e8c8a8'); g.beginPath(); g.arc(hx, hy, 2.8, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#3a2a1a'; g.beginPath(); g.arc(hx, hy - 1.2, 2.8, Math.PI, Math.PI * 2); g.fill();
+      }
+    }
+    // 배 앞면: 흰 몸 · 하늘빛 띠 · 금 테 · 짙은 금 윤곽 · 아래쪽 그늘
+    const front = side(jf);
+    const fg = g.createLinearGradient(0, Math.min(...front.map((p) => p[1])), 0, Math.max(...front.map((p) => p[1])));
+    fg.addColorStop(0, '#ffffff'); fg.addColorStop(0.7, '#f4f0e8'); fg.addColorStop(1, '#d8d2c6');
+    g.fillStyle = fg; g.beginPath(); front.forEach((p, k) => (k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill();
+    const band = (h0: number, h1: number, col: string) => poly([...ub.map((u) => P2(u, botH(u) + h0, jf + 0.01)), ...ub.slice().reverse().map((u) => P2(u, botH(u) + h1, jf + 0.01))], col);
+    band(16, 23, '#7ab8e8'); band(23, 25, '#f2d27a');
+    g.strokeStyle = '#9a7a30'; g.lineWidth = 1.5; g.beginPath(); front.forEach((p, k) => (k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.stroke();
+    g.strokeStyle = '#e8c45a'; g.lineWidth = 2.5; g.beginPath(); us.forEach((u, k) => { const p = P2(u, topH(u), jf + 0.02); k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }); g.stroke();
+    // 뱃머리 천사 (날개 편 작은 금상)
+    const [fx, fy] = P2(3.25, topH(3.1) + 4, jm + 0.2);
+    g.fillStyle = '#f2d27a'; g.beginPath(); g.ellipse(fx - 6, fy - 4, 6, 3, -0.6, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(fx + 5, fy - 6, 6, 3, 0.6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff6d8'; g.beginPath(); g.arc(fx, fy - 7, 3.4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#e8c45a'; g.fillRect(Math.round(fx) - 2, Math.round(fy) - 4, 4, 8);
+    // 팔 (앞) · 굴대 · 앞 다리
+    for (const u of [-1.8, 1.8]) line(hubF, P2(u, 44, jf), '#d9b44a', 3);
+    { const c2 = Q(cx, jm, pz), a = Q(cx, jL1, pz); line(c2, a, '#c9a23e', 5); line(c2, a, '#fff0b8', 1.4); } // 굴대 앞쪽 절반 → 앞 다리 꼭대기
+    legs(jL1, false);
+    g.fillStyle = '#fff2c0'; g.beginPath(); g.arc(hubF[0], hubF[1], 3.5, 0, Math.PI * 2); g.fill();
+  } else if (b.att === 'ferris') {
     // 53차 하늘 대관람차 (아시아티크만 하게): 바퀴는 i 방향 세로 면 — 앞뒤 두 테 · 살 · 매달린 칸 스물넷 · 양쪽 A자 다리 · 금빛 축 · 테의 전구 · 아래 승강장
     const hubZ = 270, R = 220, Rt = R / 32, cj0 = cy, gap = 0.42;
     const W3 = (t: number, jj: number, r = R): [number, number] => Q(cx + Math.cos(t) * (r / 32), jj, hubZ + Math.sin(t) * r);

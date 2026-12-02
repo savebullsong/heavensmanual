@@ -581,7 +581,22 @@ function adminAds() {
     if (j.ok) { body.value = ''; img = null; file.value = ''; draw(); void load(); }
   };
   const mine = h('div', 'ad-list'), paid = h('div', 'ad-list');
-  card.append(form, stat, h('h2', '', '관리자 광고'), mine, h('h2', '', '지금 나가는 유료 광고'), paid);
+  // 92차 기본 배너 켜고 끄기 (기본은 켜짐): 지옥 '회개하라' · '천국으로 오세요' · 방콕 · 서울 · 천국 공익 배너
+  const house = h('div', 'ad-house');
+  const hbox = h('input'); hbox.type = 'checkbox'; hbox.checked = true; hbox.id = 'ad-house-on';
+  const hlab = h('label', '', ' 기본 배너 켜기 — 관리자 광고도 유료 광고도 없는 칸에, 곳마다 다른 공익 · 홍보 배너(지옥: 회개하라 · 천국으로 오세요 / 방콕: 세계 1위 여행지 / 서울: I SEOUL YOU / 천국: 쓰레기 · 고성방가)를 \'이 자리에 광고를\'과 번갈아 냅니다. 끄면 게임 이름 · 이 자리에 광고를 · 정기 광고 문의만 나갑니다.'); hlab.setAttribute('for', 'ad-house-on');
+  const hstat = h('small', 'muted');
+  house.append(hbox, hlab, hstat);
+  void (async () => { try { const r = await fetch('api/config?key=ads', { headers: { 'x-admin-key': key } }); const j = await r.json(); if (j && typeof j === 'object' && j.house === false) hbox.checked = false; } catch { /* 읽지 못하면 켜짐으로 둔다 */ } })();
+  hbox.onchange = async () => {
+    hstat.textContent = ' 저장 중…';
+    try {
+      const r = await fetch('api/config', { method: 'POST', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: JSON.stringify({ key: 'ads', data: { house: hbox.checked } }) });
+      const j = await r.json();
+      hstat.textContent = j.ok ? ' 저장했습니다 (10분 안에 게임에 반영).' : j.error === 'bad' ? ' 서버에 아직 이 설정 칸이 없습니다 (DB 적용 필요).' : ` 저장하지 못했습니다 (${j.error ?? r.status}).`;
+    } catch { hstat.textContent = ' 저장하지 못했습니다 (네트워크).'; }
+  };
+  card.append(house, form, stat, h('h2', '', '관리자 광고'), mine, h('h2', '', '지금 나가는 유료 광고'), paid);
   const thumb = (a: { kind: string; body: string; color?: string | null; img?: string | null }) => {
     const c = h('canvas'); c.width = 160; c.height = 90; c.className = 'ad-thumb'; const g = c.getContext('2d')!;
     if (a.kind === 'img' && a.img) { const im = new Image(); im.onload = () => g.drawImage(im, 0, 0, 160, 90); im.src = a.img; }
@@ -593,7 +608,7 @@ function adminAds() {
     let j: { admin?: { id: number; kind: string; body: string; color: string | null; sort: number; on: boolean; img: string | null }[]; paid?: { id: number; kind: string; body: string; slot: number; amount: number; who: string | null; at: string; ends: string; img: string | null }[]; error?: string };
     try { const r = await fetch('api/ads', { headers: { 'x-admin-key': key } }); if (r.status === 401) { showLogin('다시 로그인해 주세요.'); return; } j = await r.json(); } catch { stat.textContent = '불러오지 못했습니다.'; return; }
     if (j.error) { stat.textContent = j.error === 'nodb' || /db 4/.test(j.error) ? '서버에 광고판 기능이 아직 없습니다 (DB 적용 필요). 지금은 기본 배너만 나갑니다.' : `불러오지 못했습니다: ${j.error}`; return; }
-    if (!j.admin?.length) mine.append(h('p', 'muted', '아직 없습니다 — 기본 배너(게임 이름 · 이 자리에 광고를 · 정기 광고 문의)가 나갑니다.'));
+    if (!j.admin?.length) mine.append(h('p', 'muted', '아직 없습니다 — 기본 배너(이 자리에 광고를 · 곳마다 다른 공익/홍보 배너 · 게임 이름)가 나갑니다.'));
     for (const a of j.admin ?? []) {
       const row = h('div', 'ad-item' + (a.on ? '' : ' off'));
       const tog = h('button', '', a.on ? '끄기' : '켜기');

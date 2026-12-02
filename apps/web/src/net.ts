@@ -42,7 +42,7 @@ export async function ecoSum(days: number): Promise<{ e: Record<string, number>;
 }
 
 /** 50차 게임 설정 (관리자가 고친 층별 드랍 · 금리). 못 읽으면 null */
-export async function fetchConfig(key: 'drops' | 'bank'): Promise<Record<string, unknown> | null> {
+export async function fetchConfig(key: 'drops' | 'bank' | 'ads'): Promise<Record<string, unknown> | null> {
   try { const { data, error } = await sb.rpc('hm_config_get', { p_key: key }); return error ? null : (data as Record<string, unknown>) ?? null; } catch { return null; }
 }
 
@@ -100,11 +100,11 @@ export async function adNow(): Promise<AdBoard | null> {
 export async function adImg(id: number): Promise<string | null> {
   try { const { data, error } = await sb.rpc('hm_ad_img', { p_id: id }); return error || typeof data !== 'string' ? null : data; } catch { return null; }
 }
-export type AdBidRes = { ok: true; id: number; slot: number; wallet: number; ends: number } | { ok: false; error: 'login' | 'bad' | 'img' | 'many' | 'wait' | 'low' | 'realm' | 'money' | 'net' | 'off'; min?: number };
-export async function adBid(kind: 'text' | 'img', body: string, img: string | null, color: string | null, amount: number): Promise<AdBidRes> {
+export type AdBidRes = { ok: true; id: number; slot: number; wallet: number; bank?: number; ends: number } | { ok: false; error: 'login' | 'bad' | 'img' | 'many' | 'wait' | 'low' | 'realm' | 'money' | 'net' | 'off'; min?: number };
+export async function adBid(kind: 'text' | 'img', body: string, img: string | null, color: string | null, amount: number, src?: 'bank'): Promise<AdBidRes> {
   const a = account(); if (!a) return { ok: false, error: 'login' };
   try {
-    const { data, error } = await sb.rpc('hm_ad_bid', { p_token: a.token, p_kind: kind, p_body: body, p_img: img, p_color: color, p_amount: amount });
+    const { data, error } = await sb.rpc('hm_ad_bid', { p_token: a.token, p_kind: kind, p_body: body, p_img: img, p_color: color, p_amount: amount, ...(src ? { p_src: src } : {}) }); // 92차: 천국은 지상 은행(p_src 'bank')
     if (error) return { ok: false, error: /function|does not exist|404|schema cache/i.test(error.message ?? '') ? 'off' : 'net' };
     return data as AdBidRes;
   } catch { return { ok: false, error: 'net' }; }

@@ -1206,6 +1206,35 @@ export function hellZone(floor: number): Zone {
       if (d < 1) dark[j * W + i] = 1;
     }
   }
+  // 92차 유황새 곁 광고판: 두 기둥 위 네모난 판 (2층 높이) — 판은 북동–남서(j)로 놓여 남동쪽에서 보인다. 맨 끝에 붙여 다른 건물 번호는 그대로
+  if (shop) {
+    const sp = shop;
+    const free = (i0: number, j0: number) => {
+      for (let j = j0 - 1; j <= j0 + 3; j++) for (let i = i0 - 1; i <= i0 + 1; i++) { const t2 = at(i, j); if (t2 === TI.block || t2 === TI.water || t2 < 0) return false; }
+      if (props.some((p) => p.i >= i0 - 1 && p.i <= i0 + 1 && p.j >= j0 - 1 && p.j <= j0 + 3)) return false;
+      if (Math.abs(i0 - door.i) + Math.abs(j0 + 1 - door.j) < 3) return false; // 가게 문 앞은 비운다
+      return !buildings.some((b) => i0 - 1 < b.i0 + b.w && i0 + 2 > b.i0 && j0 - 1 < b.j0 + b.d && j0 + 4 > b.j0);
+    };
+    // 가게 둘레에서 빈 자리를 고른다: 가게 앞(화면 아래)을 가리지 않고, 가게 옆(동·서쪽 길가)에 2~5칸 떨어진 곳을 먼저
+    const scx = sp.i0 + sp.w / 2, scy = sp.j0 + sp.d / 2;
+    let pick: [number, number] | null = null, bestS = Infinity;
+    for (let j0 = sp.j0 - 8; j0 <= sp.j0 + 6; j0++) for (let i0 = sp.i0 - 7; i0 <= sp.i0 + sp.w + 7; i0++) {
+      if (!free(i0, j0)) continue;
+      const ax = i0 + 0.5, ay = j0 + 1.5;
+      const d = Math.hypot(ax - scx, ay - scy);
+      const side = (ax - ay) - (scx - scy), depth = (ax + ay) - (scx + scy); // 화면 가로 · 앞뒤
+      let sc = Math.abs(d - 3.6) * 2;
+      if (depth > 0.5 && Math.abs(side) < 5) sc += 30; // 가게 앞을 가린다
+      if (depth < -4) sc += 8; // 가게 뒤로 너무 숨는다
+      if (side < 0) sc += 1.5; // 오른쪽(동쪽)을 조금 더 좋아한다
+      if (sc < bestS) { bestS = sc; pick = [i0, j0]; }
+    }
+    if (pick) {
+      const [i0, j0] = pick;
+      buildings.push({ i0, j0, w: 1, d: 3, h: 100, cat: 'adstand', color: '#2a2422', mon: { face: 'R', a: j0 + 0.25, len: 2.5, z0: 38 } });
+      for (let j = j0; j < j0 + 3; j++) set(i0, j, 'block');
+    }
+  }
   const z = finalize({
     id: `hell-${floor}`, W, H, tiles, buildings, props, lanes: [], door, spawn: door,
     hell: { floor, rest: NOV ? { i: SU.i, j: SU.j, r: 4 } : { i: C.i, j: C.j, r: VR }, up: U, down: D, boss: B, talus: TL ?? undefined, spawns, exit, shape, souls, vendors, posts, region, villages, safes, hazard, ...(pgates.length ? { gates: pgates } : {}), ...(giant ? { giant } : {}), ...(dark ? { dark } : {}) },

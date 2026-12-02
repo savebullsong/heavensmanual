@@ -22,6 +22,9 @@ export { DROP_DEFAULT, BANK_DEFAULT };
 
 let drops: DropCfg = {};
 let bank: BankCfg = {};
+/** 92차 광고판 기본 배너(지옥 · 천국 · 방콕 · 서울 공익/홍보 배너) — 관리자가 끌 수 있다. 기본은 켜짐 */
+let ads: { house?: boolean } = {};
+export function houseAdsOn() { return ads.house !== false; }
 
 export function dropCfg(f: number) {
   const c = drops.floors?.[String(f)] ?? {};
@@ -37,9 +40,10 @@ function num(v: unknown, d: number) { return typeof v === 'number' && Number.isF
 
 /** 처음 한 번, 그 뒤 10분마다 다시 읽는다 */
 export async function loadGameCfg() {
-  const [d, b] = await Promise.all([fetchConfig('drops'), fetchConfig('bank')]);
+  const [d, b, a] = await Promise.all([fetchConfig('drops'), fetchConfig('bank'), fetchConfig('ads')]);
   if (d && typeof d === 'object') drops = d as DropCfg;
   if (b && typeof b === 'object') bank = b as BankCfg;
+  if (a && typeof a === 'object') ads = a as { house?: boolean };
 }
 export function startGameCfg() {
   void loadGameCfg();

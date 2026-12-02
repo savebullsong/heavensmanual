@@ -4,7 +4,6 @@ import { portraitUrl } from './portraits.ts';
 import { parrotPixels, type Look } from './character.ts';
 import { toCanvas } from './raster.ts';
 import { iso } from './gfx.ts';
-import { adAt, adImage, renderAd, ensureAds, AD_W, AD_H } from './billboard.ts';
 import { t } from './i18n.ts';
 import { MISS_HWANG, HWANGHON, YELLOW_WING_LOOK, GOAT_LOOK, charSet, frameOf, applyFrame, BODY_K, artDensity, dirFromTile, turnedDir, auraFor, makeAuraSprite, type CharSet, type Dir, type Frame } from './sprites.ts';
 import { RW, RD, COUNTER, ROOM_BOUNDS, PARROT_PERCH, CAGE, drawCage, drawRoomBackground, drawCounterPieces, drawLamp, nightFactor } from './shopgfx.ts';
@@ -158,11 +157,10 @@ export class ShopRoom {
   private pools = new Container();
   private motes = new Graphics();
   private moteP: [number, number, number, number][] = [];
-  /** 90차 유황새: 입구 왼쪽 벽 액자 자리를 작은 TV로 — 광고가 나온다 (현실 우주새에는 없다) */
+  /** 92차 유황새 입구 왼쪽 벽 액자 (90차에 TV로 바꿨다가 되돌림) */
   private tv = new Container();
   private tvCv: HTMLCanvasElement | null = null;
   private tvTex: Texture | null = null;
-  private tvKey = '';
   private clock = new Graphics();
   private pending: ShopTarget | null = null;
   private label = new Container();
@@ -421,39 +419,62 @@ export class ShopRoom {
     this.setGhost(r === 'ghost');
   }
 
-  /** 90차 유황새 벽걸이 TV: 왼쪽 벽(입구 쪽) 액자 자리 — 검은 테 · 광고 · 둘레 빛 (현실 전광판보다 훨씬 작다) */
+  /** 92차 유황새: 입구 왼쪽 벽은 다시 액자 — TV는 글씨가 안 보일 만큼 작았다. 그림 속엔 여자 둘이 희미하게 (빛바랜 초상) */
   private buildTv() {
     if (this.tvCv) return;
-    this.tvCv = document.createElement('canvas'); this.tvCv.width = 192; this.tvCv.height = 114;
+    const W = 192, H = 114;
+    this.tvCv = document.createElement('canvas'); this.tvCv.width = W; this.tvCv.height = H;
+    const g = this.tvCv.getContext('2d')!;
+    // 액자 틀: 짙은 나무 · 금빛 안쪽 선 · 모서리 장식
+    g.fillStyle = '#24140c'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#4a2c18'; g.fillRect(3, 3, W - 6, H - 6);
+    g.fillStyle = '#2a170c'; g.fillRect(8, 8, W - 16, H - 16);
+    g.fillStyle = '#9a7434'; g.fillRect(10, 10, W - 20, 1); g.fillRect(10, H - 11, W - 20, 1); g.fillRect(10, 10, 1, H - 20); g.fillRect(W - 11, 10, 1, H - 20);
+    for (const [cx, cy] of [[6, 6], [W - 6, 6], [6, H - 6], [W - 6, H - 6]]) { g.fillStyle = '#b8903e'; g.beginPath(); g.arc(cx, cy, 3, 0, Math.PI * 2); g.fill(); }
+    // 화폭: 어두운 갈색 바탕 · 가운데가 조금 밝은 번짐
+    const x0 = 12, y0 = 12, w = W - 24, h = H - 24;
+    const bg = g.createRadialGradient(x0 + w * 0.5, y0 + h * 0.45, 4, x0 + w * 0.5, y0 + h * 0.5, w * 0.62);
+    bg.addColorStop(0, '#5a4636'); bg.addColorStop(0.6, '#33261c'); bg.addColorStop(1, '#1a120c');
+    g.fillStyle = bg; g.fillRect(x0, y0, w, h);
+    // 두 여자 (빛바랜 초상): 왼쪽은 긴 머리 · 오른쪽은 올림머리, 어깨를 맞대고 이쪽을 본다 — 얼굴은 흐릿하게
+    const woman = (cx: number, top: number, s: number, hair: string, dress: string, bun: boolean) => {
+      g.save(); g.globalAlpha = 0.55;
+      // 옷 (어깨 · 가슴)
+      g.fillStyle = dress; g.beginPath(); g.moveTo(cx - 22 * s, y0 + h); g.quadraticCurveTo(cx - 20 * s, top + 40 * s, cx, top + 36 * s); g.quadraticCurveTo(cx + 20 * s, top + 40 * s, cx + 22 * s, y0 + h); g.closePath(); g.fill();
+      // 목
+      g.fillStyle = '#c8a88a'; g.fillRect(cx - 3 * s, top + 26 * s, 6 * s, 11 * s);
+      // 머리카락 뒤 (긴 머리)
+      g.fillStyle = hair;
+      if (!bun) { g.beginPath(); g.ellipse(cx, top + 22 * s, 13 * s, 22 * s, 0, 0, Math.PI * 2); g.fill(); }
+      // 얼굴
+      g.fillStyle = '#d8b898'; g.beginPath(); g.ellipse(cx, top + 16 * s, 9 * s, 12 * s, 0, 0, Math.PI * 2); g.fill();
+      // 앞머리 · 올림머리
+      g.fillStyle = hair; g.beginPath(); g.ellipse(cx, top + 8 * s, 10 * s, 7 * s, 0, Math.PI, Math.PI * 2); g.fill();
+      if (bun) { g.beginPath(); g.arc(cx + 2 * s, top - 1 * s, 6 * s, 0, Math.PI * 2); g.fill(); }
+      // 눈 · 입 (아주 흐릿하게)
+      g.globalAlpha = 0.35; g.fillStyle = '#2a1a12'; g.fillRect(cx - 5 * s, top + 15 * s, 3 * s, 1.4 * s); g.fillRect(cx + 2 * s, top + 15 * s, 3 * s, 1.4 * s);
+      g.fillStyle = '#7a3a30'; g.fillRect(cx - 2 * s, top + 22 * s, 4 * s, 1.2 * s);
+      g.restore();
+    };
+    woman(x0 + w * 0.36, y0 + 6, 1.5, '#2a1a12', '#5a2a2a', false);
+    woman(x0 + w * 0.65, y0 + 11, 1.38, '#4a3020', '#2a3a3a', true);
+    // 희미하게: 바탕색 엷은 막 · 위에서 내려오는 어둠 · 갈라진 칠 · 니스 반사
+    g.globalAlpha = 0.28; g.fillStyle = '#33261c'; g.fillRect(x0, y0, w, h); g.globalAlpha = 1;
+    const vg = g.createLinearGradient(0, y0, 0, y0 + h); vg.addColorStop(0, 'rgba(10,6,4,0.45)'); vg.addColorStop(0.5, 'rgba(10,6,4,0)'); vg.addColorStop(1, 'rgba(10,6,4,0.35)');
+    g.fillStyle = vg; g.fillRect(x0, y0, w, h);
+    let sd = 7; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    g.strokeStyle = 'rgba(20,12,8,0.35)'; g.lineWidth = 0.6;
+    for (let k = 0; k < 14; k++) { const ax = x0 + r() * w, ay = y0 + r() * h; g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax + (r() - 0.5) * 18, ay + (r() - 0.5) * 10); g.stroke(); }
+    const sh = g.createLinearGradient(x0, y0, x0 + w, y0 + h); sh.addColorStop(0, 'rgba(255,230,190,0.10)'); sh.addColorStop(0.3, 'rgba(255,230,190,0)'); sh.addColorStop(1, 'rgba(255,230,190,0)');
+    g.fillStyle = sh; g.fillRect(x0, y0, w, h);
     this.tvTex = Texture.from(this.tvCv);
-    const [y0, y2, z0] = TV_SPOT, len = y2 - y0, hpx = (len * Math.hypot(32, 16) * 114) / 192;
+    const [y0w, y2, z0] = TV_SPOT, len = y2 - y0w, hpx = (len * Math.hypot(32, 16) * H) / W;
     const [ox, oy] = iso(0.06, y2), ux = len * 32, uy = -len * 16;
-    const glow = new Graphics().ellipse(ox + ux / 2, oy + uy / 2 - z0 - hpx / 2, ux * 0.8, hpx * 0.9).fill({ color: 0xff8a4a, alpha: 0.12 });
     const sp = new Sprite(this.tvTex);
-    sp.setFromMatrix(new Matrix(ux / 192, uy / 192, 0, hpx / 114, ox, oy - z0 - hpx));
-    this.tv.addChild(glow, sp);
-    this.tvKey = '';
-    this.updateTv();
+    sp.setFromMatrix(new Matrix(ux / W, uy / W, 0, hpx / H, ox, oy - z0 - hpx));
+    this.tv.addChild(sp);
   }
-  private updateTv() {
-    const cv = this.tvCv; if (!cv || !this.tvTex) return;
-    const a = adAt(), im = a.item?.kind === 'img' ? adImage(a.item.id) : null;
-    const key = a.key + (im === 'wait' ? '~' : '');
-    if (key === this.tvKey) return;
-    this.tvKey = key;
-    const L = t();
-    const show = a.item?.kind === 'img' && !(im && im !== 'wait') ? { def: 0 } : a;
-    const ad = renderAd(show, { bbDef: L.bbDef as unknown as string[][], bbTag: L.bbTag }, im && im !== 'wait' ? im : null);
-    const g = cv.getContext('2d')!, B = 7;
-    g.fillStyle = '#0a0806'; g.fillRect(0, 0, cv.width, cv.height);
-    g.fillStyle = '#3a2a1a'; g.fillRect(0, 0, cv.width, 2); g.fillRect(0, 0, 2, cv.height);
-    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    g.drawImage(ad, 0, 0, AD_W, AD_H, B, B, cv.width - B * 2, cv.height - B * 2);
-    g.globalAlpha = 0.12; g.fillStyle = '#000'; for (let y = B; y < cv.height - B; y += 2) g.fillRect(B, y, cv.width - B * 2, 1); g.globalAlpha = 1;
-    g.fillStyle = '#e83a2a'; g.fillRect(cv.width - B - 3, cv.height - 4, 2, 2);
-    this.tvTex.source.update();
-    ensureAds();
-  }
+  private updateTv() { /* 92차: 액자는 바뀌지 않는다 */ }
 
   setGhost(on: boolean) {
     this.ghost = on;

@@ -1943,8 +1943,14 @@ async function palaceLift() {
   dlg.open({ name: L.liftName, monologue: true, exit: true });
   await dlg.say(L.liftLine);
   const c = dlg.cancelled ? -1 : await dlg.choose([L.liftRebirth, L.liftStay]);
+  if (c !== 0) { dlg.close(); busy = false; return; }
+  // 92차: 승강기 안 — 열두 단추 · 묻는 승강기 · 천사의 대답과 나의 대답 (천사가 내 입을 막는다)
+  for (const [who, line] of L.liftTale as unknown as [string, string][]) {
+    if (dlg.cancelled) break;
+    dlg.open({ name: who === 'e' ? L.liftVoice : who === 'a' ? L.liftAngel : who === 'm' ? L.liftMe : L.liftName, monologue: who === 'n', exit: true });
+    await dlg.say(line);
+  }
   dlg.close();
-  if (c !== 0) { busy = false; return; }
   const fx = loadFx(L.liftRide);
   await fx.covered;
   busy = false;
@@ -2388,6 +2394,8 @@ void refreshLetters();
 setInterval(() => { if (!document.hidden) void refreshLetters(); }, 300000);
 /** 52차 우체국 창구: 기원 편지의 답장을 찾는다 (지옥엔 우체국이 없다 — 죄인은 답장을 받을 자격이 없다) */
 // ───────── 83차 광고 창구: 게임 돈 입찰 · 내 광고 · 정기 게재 문의 ─────────
+/** 92차: 광고 하루 값의 바닥 (서버 hm_ad_bid의 10,000과 같다) */
+const AD_MIN = 10000;
 async function adTalk() {
   const L = t();
   busy = true;
@@ -2405,6 +2413,11 @@ async function adTalk() {
   }
   if (!net.account()) { await dlg.say(L.adLogin); endTalk(); return; }
   if (c === 1) { endTalk(); void openMyAds(); return; }
+  // 92차: 천국 돈으로는 광고를 낼 수 없다 — 천국의 창구는 지상의 은행 계좌와 이어져 있다 (이승에 남긴 은행 돈에서 빠진다)
+  if (realm() === 'heaven') {
+    await dlg.say(L.adHeavenLink.replace('{b}', cashText(Math.floor(state.bank ?? 0), false)));
+    if ((state.bank ?? 0) < AD_MIN) { await dlg.say(L.adHeavenPoor); await dlg.say(L.adHeavenReborn); endTalk(); return; }
+  }
   // 89차: 서버에 묻는 동안 '확인 중' 한마디 (예전엔 누른 뒤 아무 말 없이 기다려 반응이 없는 줄 알았다) · 8초 넘으면 그만
   void dlg.say(L.adChecking);
   const bd = await Promise.race([net.adNow(), new Promise<null>((r) => setTimeout(() => r(null), 8000))]);
@@ -2415,6 +2428,8 @@ async function adTalk() {
 /** 83차 광고 내기 창: 글자/그림 · 바탕색 · 미리 보기(전광판 그대로) · 하루 값(최소부터 한 단계씩) */
 function openAdPanel(bd: net.AdBoard) {
   const L = t();
+  const heavenAd = realm() === 'heaven'; // 92차: 천국은 지상 은행 돈으로만
+  const adPurse = () => Math.floor(heavenAd ? state.bank ?? 0 : state.wallet ?? 0);
   const seoul = world?.zone.city === 'seoul';
   const cash = (n: number) => cashText(n, seoul);
   closeMenus();
@@ -2463,7 +2478,7 @@ function openAdPanel(bd: net.AdBoard) {
     g.clearRect(0, 0, AD_W, AD_H); g.drawImage(c2, 0, 0);
     if (kind === 'img' && !imgEl) drawAdGuide(g, L.adSafe); // 89차: 크기와 글씨 안전 영역(점선)을 보여 준다
     q2<HTMLElement>('.ad-amt').textContent = cash(amount);
-    q2<HTMLElement>('.ad-sub').textContent = `${L.adMinNote.replace('{min}', cash(min))} · ${L.adWallet.replace('{w}', cash(state.wallet ?? 0))}`;
+    q2<HTMLElement>('.ad-sub').textContent = `${L.adMinNote.replace('{min}', cash(min))} · ${(heavenAd ? L.adBankHave : L.adWallet).replace('{w}', cash(adPurse()))}`;
     (q2<HTMLButtonElement>('.ad-minus')).disabled = amount <= min;
     go.disabled = kind === 'text' ? !body : !img;
   };
@@ -2481,12 +2496,12 @@ function openAdPanel(bd: net.AdBoard) {
   };
   go.onclick = async () => {
     err.textContent = '';
-    if ((state.wallet ?? 0) < amount) { err.textContent = L.adErrMoney; return; }
+    if (adPurse() < amount) { err.textContent = heavenAd ? L.adHeavenPoor : L.adErrMoney; return; }
     go.disabled = true;
-    save(state); await net.pushSave(state, true); // 서버가 저장본의 지갑에서 뺀다 — 지금 지갑을 먼저 올린다
-    const r = await net.adBid(kind, kind === 'text' ? input.value.trim() : input.value.trim().slice(0, 40), kind === 'img' ? img : null, kind === 'text' ? color : null, amount);
+    save(state); await net.pushSave(state, true); // 서버가 저장본의 지갑(천국이면 지상 은행)에서 뺀다 — 지금 것을 먼저 올린다
+    const r = await net.adBid(kind, kind === 'text' ? input.value.trim() : input.value.trim().slice(0, 40), kind === 'img' ? img : null, kind === 'text' ? color : null, amount, heavenAd ? 'bank' : undefined);
     if (r.ok) {
-      state.wallet = r.wallet;
+      if (heavenAd) state.bank = r.bank ?? Math.max(0, (state.bank ?? 0) - amount); else state.wallet = r.wallet;
       ecoLog('spend', 'service', amount);
       save(state); void net.pushSave(state, true); updateHud();
       const at = r.slot * 30;
@@ -2496,7 +2511,7 @@ function openAdPanel(bd: net.AdBoard) {
       return;
     }
     if (r.error === 'low' && r.min) { min = r.min; amount = Math.max(amount, r.min); }
-    err.textContent = r.error === 'money' ? L.adErrMoney : r.error === 'low' ? L.adErrLow.replace('{min}', cash(min)) : r.error === 'many' ? L.adErrMany : r.error === 'wait' ? L.adErrWait : r.error === 'realm' ? L.adErrRealm : r.error === 'img' || r.error === 'bad' ? L.adErrBad : r.error === 'off' ? L.adOff : r.error === 'login' ? L.adLogin : L.adErrNet;
+    err.textContent = r.error === 'money' ? (heavenAd ? L.adHeavenPoor : L.adErrMoney) : r.error === 'low' ? L.adErrLow.replace('{min}', cash(min)) : r.error === 'many' ? L.adErrMany : r.error === 'wait' ? L.adErrWait : r.error === 'realm' ? L.adErrRealm : r.error === 'img' || r.error === 'bad' ? L.adErrBad : r.error === 'off' ? L.adOff : r.error === 'login' ? L.adLogin : L.adErrNet;
     draw();
   };
   draw();
@@ -8310,6 +8325,11 @@ function cabKindOf(b: Building): CabKind | null {
   return null;
 }
 /** 거리 요금 (바트 셈 — 서울은 원으로 보인다): 기본 요금 + 칸마다 · 5 단위 */
+/** 92차 공항에서 시내로: 공항 가는 값(CAB_FARE)을 기본요금으로 깔고, 시내 거리만큼 더한다 (공항 건물이 시내 안에 있어 가까운 곳이 너무 쌌다) */
+function cabFareAir(city: City, dist: number) {
+  const f = CAB_FARE[city] + dist * (city === 'seoul' ? 0.5 : 0.35);
+  return Math.round(f / 5) * 5;
+}
 function cabFare(city: City, dist: number) {
   const f = city === 'seoul' ? 110 + dist * 0.5 : 50 + dist * 0.35;
   return Math.max(5, Math.round(f / 5) * 5);
@@ -8326,7 +8346,7 @@ async function cabDests(city: City, fromAirport = false): Promise<CabDest[]> {
     const o = zone.origin ?? { i: 0, j: 0 }, dist = Math.hypot(i + o.i - gx, j + o.j - gy);
     if (dist < 9) return; // 이미 곁이다
     const cur = best.get(kind);
-    if (!cur || dist < cur.dist) best.set(kind, { kind, zone: zone.id, k, dist, fare: cabFare(city, dist) });
+    if (!cur || dist < cur.dist) best.set(kind, { kind, zone: zone.id, k, dist, fare: fromAirport ? cabFareAir(city, dist) : cabFare(city, dist) });
   };
   for (const z of zones) {
     if (!z || !CITY_IDS[city].includes(z.id)) continue;
