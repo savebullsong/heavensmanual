@@ -10456,7 +10456,7 @@ export class WorldScene {
     if (b.cat === 'loan' || b.cat === 'hbank' || b.cat === 'atone') { this.goEnter(k); return; } // 지옥 마을: 베스크 대부소 · 지옥 은행 · 속죄의 회당
     if (b.cat === 'rebirth') { this.cancelActs(); this.hooks.hellAct('up'); return; } // 1층 골목 끝: 지옥 로비 (통행·손들 장면은 main)
     if (b.cat === 'upgate') { this.cancelActs(); this.hooks.hellAct('up'); return; } // 93차: 위층으로 가는 거대한 문 (열렸으면 오르고, 닫혔으면 문지기가 막는다)
-    if (b.cat === 'staffdoor') { const g = this.walkers.find((w) => w.staffGuard && w.down <= 0); if (g) this.approach(g, 'talk'); return; } // 93차: 직원 전용 문 — 앞의 경비병에게
+    if (b.cat === 'staffdoor') { if (this.invisible) { this.cancelActs(); this.hooks.hellAct('down'); return; } const g = this.walkers.find((w) => w.staffGuard && w.down <= 0); if (g) this.approach(g, 'talk'); return; } // 93차: 직원 전용 문 — 앞의 경비병에게 (94차 후속: 관리자 투명은 바로 지나간다)
     const opts: { label: string; act: () => void }[] = [];
     if (canEnter(b) && this.realm === 'real') opts.push({ label: L.goInside, act: () => this.goEnter(k) });
     else {

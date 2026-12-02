@@ -338,6 +338,8 @@ const keyName = (code: string) => code.replace(/^Key/, '').replace(/^Digit/, '')
 const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 let keyCapture: ((code: string) => void) | null = null;
 const invisible = () => !!net.account()?.admin && localStorage.getItem(INVIS_KEY) === '1';
+/** 94차 후속: 관리자 투명 상태는 모든 문을 지나간다 (지옥 위층 문 · 여울 · 나룻배 · 직원 통로 · 감옥문 · 천국 감옥 · 공항 심사대 …) — 점검용 */
+const adminPass = () => invisible();
 /** 노자돈 환율: ฿10 = 노전 1닢 */
 // 33차 노자돈 환전: 업(묵을 층 ÷ 13)만큼만, 값은 양쪽 다 형편없이 — 이승 돈은 저승에선 종이, 노전은 이승에선 쇳조각
 const XCH_CASH_PER_OBOL = 1000; // 이승 돈 ฿1,000 = 1닢
@@ -2066,7 +2068,7 @@ const restSeen = new Set<string>();
 function leaveInterior(force = false) {
   if (!world?.zone.interior || !street) return;
   if (!force && world.zone.interior.kind === 'cloudisle') { void flyBack(); return; } // 46차: 구름 위 섬은 황색날개가 안고 내려간다
-  if (!force && world.zone.interior.kind === 'hhome' && state.twinLock) { // 54차 쌍둥이 장난: 밖에서 문을 잠갔다 — 두 번 더 밀면 열어 준다
+  if (!force && world.zone.interior.kind === 'hhome' && state.twinLock && !adminPass()) { // 54차 쌍둥이 장난: 밖에서 문을 잠갔다 — 두 번 더 밀면 열어 준다
     if (busy || dlg.isOpen) { world.stayInside(); return; }
     state.twinLock -= 1; save(state);
     const locked = state.twinLock > 0;
@@ -2085,8 +2087,8 @@ function leaveInterior(force = false) {
   if (!force && world.zone.interior.kind === 'hhome') { if (busy) { world.stayInside(); return; } void roomSwap(isleZone, { i: 4, j: 6 }); return; } // 47차: 오두막을 나서면 섬의 문 앞
   if (!force && world.zone.interior.kind === 'hdept') { if (busy) { world.stayInside(); return; } void roomSwap(palaceZone, deptBack ?? undefined); return; } // 53차: 국 방을 나서면 지붕 빌딩 복도의 그 문 앞
   if (!force && world.zone.interior.kind === 'airport') { world.stayInside(); if (!busy && !dlg.isOpen) void cabBack(); return; } // 87차: 공항 출구 = 입구 안에서 기다리는 택시
-  if (!force && world.zone.interior.kind === 'hprison') { toast(t().prisonLocked); world.stayInside(); return; } // 53차: 감옥 문은 잠겨 있다
-  if (!force && world.zone.interior.kind === 'terrace' && state.hstrike?.exiled) { toast(t().exiledStay); world.stayInside(); return; } // 53차: 쫓겨난 영혼은 내려가거나 빌거나
+  if (!force && world.zone.interior.kind === 'hprison' && !adminPass()) { toast(t().prisonLocked); world.stayInside(); return; } // 53차: 감옥 문은 잠겨 있다
+  if (!force && world.zone.interior.kind === 'terrace' && state.hstrike?.exiled && !adminPass()) { toast(t().exiledStay); world.stayInside(); return; } // 53차: 쫓겨난 영혼은 내려가거나 빌거나
   if (!force && svc) { toast(t().svcStay); world.stayInside(); return; } // 46차 예배 중
   // 31차: 염소대왕의 방은 나가는 매트로 그냥 나가지 않는다 — 상담 전이면 염소대왕이 부르고, 끝났으면 아래로 떨어진다
   if (!force && world.zone.interior.kind === 'goatroom') { if (gkPending) world.gkBlock(); else leaveGoatRoom(); return; } // 42차: 이야기 전에는 못 나간다
@@ -2998,6 +3000,12 @@ function hellAct(kind: 'up' | 'down' | 'pashar' | 'talus') {
   if (kind === 'pashar') return; // 파샤르는 지옥 로비 안 상담 책상에 있다
   if (state.crusade && (kind === 'up' || kind === 'down')) { toast(L.crusadeStayFloor); return; } // 45차: 정벌은 고른 층에서만
   if (kind === 'up') { passUp(); return; }
+  if (adminPass()) { // 94차 후속: 관리자 투명 — 경비병 · 가 본 층 제한 없이 내려간다 (13층 아래는 아직 없다)
+    if (h.floor + 1 > OPEN_FLOORS) { toast(L.hell14Sealed); return; }
+    const to2 = h.floor + 1;
+    void moveAsk(L.moveDown.replace('{n}', String(to2))).then((ok) => { if (ok && inHell() && hellState().floor === to2 - 1 && !busy) { toast(L.adminDoor); enterHell(to2, 'down'); } });
+    return;
+  }
   // 93차: 남쪽 끝 계단은 아래층에서 '올라오는' 계단 — 내려가는 것은 직원 전용 문 앞 경비병에게 말을 걸어서만 (계단 문이 열리는 게 아니다)
   if (world?.zone.hell?.staff) { toast(L.sgUseGuard); return; }
   if (h.floor + 1 > OPEN_FLOORS) { toast(h.floor === 13 ? L.hell14Sealed : L.hellDeeper); return; } // 60차 3단계: 13층 아래는 봉인된 계단
@@ -3119,6 +3127,14 @@ async function passUp() {
     if (exit === 'ford') { busy = true; await world?.climbUp(); busy = false; } // 94차: 늪 너머 언덕의 널계단을 오른다
     enterHell(f - 1, 'up');
   };
+  if (adminPass()) { // 94차 후속: 관리자 투명 — 층주 · 통행세 · 구르마 · 시련 없이 그대로 오른다
+    if (!(await moveAsk(exit === 'alley' ? L.moveLobby : L.moveUp.replace('{n}', String(f - 1))))) return;
+    toast(L.adminDoor);
+    if (exit === 'alley') { rebirthGate(); return; }
+    if (exit === 'gate' || exit === 'ford') { busy = true; await world?.climbUp(); busy = false; }
+    enterHell(f - 1, 'up');
+    return;
+  }
   // 43차 5층 상승 시련: 가면을 벗고, 자기가 어떤 사람인지 사실대로 말해야 위로 간다 (한 번 통과하면 그 영혼은 다시 묻지 않는다)
   // 93차: 거대한 문 — 층주가 쓰러져야 열린다. 닫힌 문을 넘으려 하면 문지기가 막아선다 (보호구역이어도)
   if (exit === 'gate') {
@@ -4043,6 +4059,7 @@ async function talkToStarCounter() {
 /** 59차 7층 감옥문: 열쇠가 있으면 쓸지 묻는다 (쓰면 자물쇠가 먹고 건너간다) */
 async function gateAsk(): Promise<boolean> {
   if (busy || dlg.isOpen) return false;
+  if (adminPass()) { toast(t().adminDoor); return true; } // 94차 후속: 관리자 투명 — 열쇠 없이
   const L = t(), n = state.bag?.prisonkey ?? 0;
   busy = true;
   dlg.open({ name: '', monologue: true });
@@ -5632,7 +5649,7 @@ function itemRow(it: ItemDef, right: string, onClick: () => void, dim = false) {
 /** 문으로 나간다. 이번 생의 몸이 아직 없으면 스스로 묻고, 모습·성별·지역을 다시 고른다 */
 async function goOut() {
   // 88차: 처음 온 손님은 미스 황과 말하기 전에는 나갈 수 없다
-  if (!state.look && !state.hwangFirstDone && realm() === 'real' && !busy) {
+  if (!state.look && !state.hwangFirstDone && realm() === 'real' && !busy && !adminPass()) {
     busy = true; shop.lock(true);
     dlg.open({ name: t().clerk, portrait: 'miss-hwang' });
     await dlg.say(pick(t().hwangWait));
@@ -8704,7 +8721,8 @@ function ticketIcon(to: City) {
 async function immigration() {
   const L = t();
   if (busy || dlg.isOpen || !world) return;
-  const to = state.ticket; // 87차: 산 표의 행선지로 (도시가 늘어도 그대로)
+  let to = state.ticket; // 87차: 산 표의 행선지로 (도시가 늘어도 그대로)
+  if ((!to || to === state.region) && adminPass()) to = state.region === 'seoul' ? 'bkk' : 'seoul'; // 94차 후속: 관리자 투명 — 표 없이 다른 도시로
   if (!to || to === state.region) { toast(L.immigNoTicket); return; }
   document.querySelector('.store-panel')?.remove(); // 항공권 목록을 연 채로 심사대에 닿아도 창은 두고 간다
   busy = true;
