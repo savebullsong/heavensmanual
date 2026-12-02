@@ -285,193 +285,124 @@ export function drawRebirthGate(b: Building) {
 }
 
 /**
- * 93차 위층으로 가는 거대한 문 (층주가 쓰러지면 열린다). 너비 7 · 깊이 3칸, 앞면(남쪽 · j1) 가운데가 문턱 칸.
- * 4층 용광로 쇠문(열리면 용암 위로 거대한 디딤돌이 솟는다) · 5층 거대한 가면(입이 열린다) · 6층 거대한 거울(속에 계단) ·
- * 8층 검은 숲(나무가 갈라져 오솔길) · 9층 태엽 문 · 10층 성벽 문 · 11층 거대한 책장 · 12층 거대한 해골(턱이 열린다) · 13층 우주빛 계단
+ * 93차 위층으로 가는 문 → 94차: 건물이 아니라 산을 타고 오르는 계단의 첫 단에 선 문 (너비 3 · 깊이 1칸, 계단 첫 줄).
+ * 양옆 바위 문설주와 그 사이를 막은 층마다의 문짝만 그린다 — 그 뒤 계단과 산은 hellvista가 그린다 (문 너머로 계단이 위층 빛 속까지 보인다).
+ * 4층 쇠사슬과 쇳물 도랑(열리면 사슬이 끊기고 도랑 위로 디딤돌) · 5층 웃는 얼굴과 우는 얼굴 두 쪽의 가면 문 · 6층 거울 · 8층 가시 덤불(열리면 양옆으로 휜다) ·
+ * 9층 맞물린 톱니 · 10층 내리닫이 쇠창살 · 11층 책장(열리면 안으로 돈다) · 12층 해골 얼굴(턱이 떨어진다) · 13층 보랏빛 소용돌이(열리면 별가루만)
  */
 export function drawUpGate(b: Building, floor: number, open: boolean) {
   const TH9: Record<number, string> = { 4: 'forge', 5: 'mask', 6: 'mirror', 8: 'forest', 9: 'clock', 10: 'rot', 11: 'archive', 12: 'palace', 13: 'abyss' };
   const th = TH9[floor] ?? 'rot';
-  const Hw = th === 'abyss' ? 20 : b.h;
-  const k = cv(b, b.h + 130, 16);
-  const { g, P, poly, R, line, qL, qR, finish, i0, j0, i1, j1, w, d } = k;
-  const m = i0 + w / 2, seed = i0 * 31 + j0 * 7 + floor;
-  const rnd = (() => { let s = seed * 9301 + 49297; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
-  const path = (pts: Pt[]) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); g.closePath(); };
-  // 앞면의 열린 자리: 뾰족하지 않은 둥근 아치 (hw 반너비 · zt 꼭대기)
-  const arch = (hw: number, zt: number, dd = 0.02, z0 = 0): Pt[] => { const pts: Pt[] = [P(m + hw, j1 + dd, z0), P(m - hw, j1 + dd, z0)]; const zs = zt - hw * 30; for (let a = 0; a <= 18; a++) { const t = Math.PI - (a / 18) * Math.PI; pts.push(P(m + Math.cos(t) * hw, j1 + dd, zs + Math.sin(t) * hw * 30)); } return pts; };
-  // 열린 문 속: 뒤로 오르는 계단과 위에서 내려오는 빛 (그 모양 안에서만)
-  const stairsIn = (clip: Pt[], light: string, step: string, riser: string) => {
-    g.save(); path(clip); g.clip();
-    const [cx0, cy0] = P(m, j1, 0);
-    g.fillStyle = '#0a0808'; g.fillRect(cx0 - 140, cy0 - 260, 280, 270);
-    const N = 11;
-    for (let s = N - 1; s >= 0; s--) {
-      const y0 = j1 - 0.05 - s * 0.27, y1 = y0 - 0.27, z = s * 9;
-      poly([P(m - 1.3, y0, z), P(m + 1.3, y0, z), P(m + 1.3, y0, z + 9), P(m - 1.3, y0, z + 9)], shade(riser, 0.55 + s * 0.04));
-      poly([P(m - 1.3, y1, z + 9), P(m + 1.3, y1, z + 9), P(m + 1.3, y0, z + 9), P(m - 1.3, y0, z + 9)], shade(step, 0.6 + s * 0.05));
+  const JH = th === 'forest' ? 120 : 150, FH = 116;
+  const k = cv(b, JH + 70, 24);
+  const { g, P, poly, R, line, finish, i0, j1 } = k;
+  const i1 = i0 + b.w, m = i0 + b.w / 2, y = j1 - 0.04;
+  const seed = i0 * 31 + j1 * 7 + floor;
+  const rnd = (() => { let s2 = seed * 9301 + 49297; return () => ((s2 = (s2 * 16807) % 2147483647) / 2147483647); })();
+  const front = (xa: number, xb: number, za: number, zb: number, col: string, yy = y) => poly([P(xa, yy, za), P(xb, yy, za), P(xb, yy, zb), P(xa, yy, zb)], col);
+  const box = (xa: number, xb: number, depth: number, h: number, col: string) => {
+    front(xa, xb, 0, h, col);
+    poly([P(xb, y - depth, 0), P(xb, y, 0), P(xb, y, h), P(xb, y - depth, h)], shade(col, 0.64));
+    poly([P(xa, y - depth, h), P(xb, y - depth, h), P(xb, y, h), P(xa, y, h)], shade(col, 1.24));
+  };
+  const glow = (x: number, yy: number, r: number, col: string) => { const gl = g.createRadialGradient(x, yy, 1, x, yy, r); gl.addColorStop(0, col); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(x - r, yy - r, r * 2, r * 2); };
+  const JW = 0.42; // 문설주 너비
+  const L0 = i0 - 0.1, L1 = L0 + JW, R1 = i1 + 0.1, R0 = R1 - JW; // 왼 · 오른 문설주
+  const jambs = (col: string, cap?: (x: number) => void) => {
+    for (const [a, c] of [[L0, L1], [R0, R1]] as const) {
+      box(a, c, 0.45, JH, col);
+      for (let z = 12; z < JH; z += 14 + Math.floor(rnd() * 8)) line(P(a, y, z), P(c, y, z + (rnd() - 0.5) * 3), 1, shade(col, 0.7)); // 돌 결
+      cap?.((a + c) / 2);
     }
-    const [lx, ly] = P(m, j0 + 0.3, 110);
-    const lg = g.createRadialGradient(lx, ly, 4, lx, ly, 120); lg.addColorStop(0, light); lg.addColorStop(0.45, light.replace(/[\d.]+\)$/, '0.35)')); lg.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = lg; g.fillRect(lx - 140, ly - 140, 280, 280);
-    g.restore();
   };
-  // 문틀 둘레로 번지는 빛 (열렸을 때)
-  const spill = (col: string, z = 50) => { const [x, y] = P(m, j1 + 0.6, z); const gl = g.createRadialGradient(x, y, 6, x, y, 90); gl.addColorStop(0, col); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(x - 90, y - 90, 180, 180); };
-  // 돌 덩어리 벽 (앞 · 옆면) — 색 · 벽돌 줄
-  const block = (base: string, hgt: number, rows = 9) => {
-    poly([P(i0, j1, 0), P(i1, j1, 0), P(i1, j1, hgt), P(i0, j1, hgt)], base);
-    poly([P(i1, j0, 0), P(i1, j1, 0), P(i1, j1, hgt), P(i1, j0, hgt)], shade(base, 0.66));
-    poly([P(i0, j0, hgt), P(i1, j0, hgt), P(i1, j1, hgt), P(i0, j1, hgt)], shade(base, 1.22));
-    for (let z = rows; z < hgt; z += rows) { line(P(i0, j1, z), P(i1, j1, z), 1, shade(base, 0.72)); line(P(i1, j0, z), P(i1, j1, z), 1, shade(base, 0.5)); }
-    for (let z = 0; z < hgt; z += rows) { const off = (z / rows) % 2 ? 0.5 : 0; for (let x = i0 + off; x < i1; x += 1) line(P(x, j1, z), P(x, j1, Math.min(hgt, z + rows)), 1, shade(base, 0.78)); }
-  };
-  const OPEN_LIGHT = 'rgba(255,236,190,0.95)';
-
   if (th === 'forge') {
-    // 4층: 현무암 성벽 + 쇳물 도랑 · 리벳 박힌 붉은 쇠문. 열리면 문 너머 용암 위로 거대한 디딤돌이 계단처럼 하늘로
-    const base = '#2c2624';
-    if (open) for (let s = 0; s < 6; s++) { // 디딤돌 (벽 뒤에서 위로 · 뒤쪽일수록 높고 작다)
-      const y = j0 - 0.4 - s * 0.55, z = Hw * 0.55 + s * 22, hw2 = 1.1 - s * 0.08, x = m + (s % 2 ? 0.5 : -0.4);
-      poly([P(x - hw2, y - 0.4, z), P(x + hw2, y - 0.4, z), P(x + hw2, y + 0.4, z), P(x - hw2, y + 0.4, z)], '#3a3230');
-      poly([P(x - hw2, y + 0.4, z), P(x + hw2, y + 0.4, z), P(x + hw2, y + 0.4, z - 10), P(x - hw2, y + 0.4, z - 10)], '#1e1a18');
-      const [gx, gy] = P(x, y + 0.4, z - 12); const gl = g.createRadialGradient(gx, gy, 2, gx, gy, 26); gl.addColorStop(0, 'rgba(255,120,40,0.75)'); gl.addColorStop(1, 'rgba(255,80,20,0)'); g.fillStyle = gl; g.fillRect(gx - 26, gy - 26, 52, 52);
-    }
-    block(base, Hw, 11);
-    for (let t = 0; t < 26; t++) { const x = i0 + rnd() * w, z = rnd() * Hw; R(P(x, j1, z)[0], P(x, j1, z)[1], 2, 1, '#ff6a1a', 0.55); } // 금 사이 쇳물
-    qL(i0, i1, 0, 8, '#ff5a10', 0.85, 0.05); // 발치 쇳물 도랑
-    const op = arch(1.15, 118);
-    if (open) { stairsIn(op, 'rgba(255,170,90,0.95)', '#4a3a34', '#2a201c'); spill('rgba(255,140,60,0.45)'); for (const s2 of [-1, 1]) poly([P(m + s2 * 1.15, j1 + 0.05, 0), P(m + s2 * 1.6, j1 + 0.9, 0), P(m + s2 * 1.6, j1 + 0.9, 96), P(m + s2 * 1.15, j1 + 0.05, 104)], '#5a2a1c'); }
-    else { poly(op, '#5a2418'); for (let x = m - 1.0; x <= m + 1.0; x += 0.25) for (let z = 10; z < 108; z += 14) R(P(x, j1 + 0.03, z)[0] - 1, P(x, j1 + 0.03, z)[1] - 1, 2, 2, '#c87a4a'); line(P(m, j1 + 0.03, 0), P(m, j1 + 0.03, 112), 2, '#ff7a2a'); }
-    poly(arch(1.4, 128, 0.04), shade(base, 1.3), 0.0);
-    for (const s2 of [-1, 1]) { qL(m + s2 * 1.15 - 0.12, m + s2 * 1.15 + 0.12, 0, 112, '#4a3e3a', 1, 0.06); }
-    for (const x of [i0 + 0.6, i1 - 0.6]) { const [fx, fy] = P(x, j1 + 0.1, Hw - 18); const gl = g.createRadialGradient(fx, fy, 2, fx, fy, 20); gl.addColorStop(0, 'rgba(255,150,60,0.9)'); gl.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = gl; g.fillRect(fx - 20, fy - 20, 40, 40); R(fx - 2, fy - 4, 4, 6, '#ffd27a'); }
+    // 4층: 현무암 문설주 위 화로 · 사이엔 쇳물 도랑과 굵은 쇠사슬 셋(자물쇠). 열리면 사슬이 끊겨 늘어지고 도랑 위로 디딤돌 셋이 솟는다
+    const tr: Pt[] = [P(L1, y - 0.9, 1), P(R0, y - 0.9, 1), P(R0, y - 0.08, 1), P(L1, y - 0.08, 1)];
+    poly(tr, '#ff6a14'); poly([P(L1 + 0.1, y - 0.75, 1), P(R0 - 0.1, y - 0.75, 1), P(R0 - 0.1, y - 0.25, 1), P(L1 + 0.1, y - 0.25, 1)], '#ffc24a');
+    for (let t2 = 0; t2 < 10; t2++) { const [x, yy] = P(L1 + rnd() * (R0 - L1), y - 0.2 - rnd() * 0.6, 1); R(x, yy, 3, 1, '#3a1a0a', 0.8); }
+    if (open) for (const x of [m - 0.75, m, m + 0.75]) { const sy = y - 0.5; poly([P(x - 0.26, sy - 0.3, 10), P(x + 0.26, sy - 0.3, 10), P(x + 0.26, sy + 0.3, 10), P(x - 0.26, sy + 0.3, 10)], '#4a3a34'); poly([P(x - 0.26, sy + 0.3, 1), P(x + 0.26, sy + 0.3, 1), P(x + 0.26, sy + 0.3, 10), P(x - 0.26, sy + 0.3, 10)], '#241c18'); line(P(x - 0.26, sy + 0.3, 10), P(x + 0.26, sy + 0.3, 10), 1, '#ff9a4a'); }
+    jambs('#2c2422', (x) => { const [bx, by] = P(x, y - 0.22, JH); g.fillStyle = '#1a1412'; g.beginPath(); g.ellipse(bx, by, 14, 6, 0, 0, Math.PI * 2); g.fill(); glow(bx, by - 8, 26, 'rgba(255,150,60,0.9)'); R(bx - 4, by - 12, 8, 8, '#ffd27a'); });
+    for (const [a, c] of [[L0, L1], [R0, R1]] as const) for (let t2 = 0; t2 < 6; t2++) { const [x, yy] = P(a + rnd() * (c - a), y, 10 + rnd() * (JH - 20)); R(x, yy, 1, 6 + rnd() * 10, '#ff7a24', 0.9); }
+    const [gx, gy] = P(m, y - 0.5, 4); glow(gx, gy, 70, 'rgba(255,120,40,0.45)');
+    if (!open) {
+      for (const z of [34, 66, 98]) { const a = P(L1, y, z), c = P(R0, y, z); const sag = 10; g.strokeStyle = '#1e1c1e'; g.lineWidth = 6; g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo((a[0] + c[0]) / 2, (a[1] + c[1]) / 2 + sag, c[0], c[1]); g.stroke(); g.strokeStyle = '#6a6460'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(a[0], a[1] - 1); g.quadraticCurveTo((a[0] + c[0]) / 2, (a[1] + c[1]) / 2 + sag - 1, c[0], c[1] - 1); g.stroke(); g.setLineDash([]); }
+      const [lx, ly] = P(m, y + 0.02, 62); g.fillStyle = '#3a3230'; g.fillRect(lx - 9, ly - 6, 18, 16); g.strokeStyle = '#6a6460'; g.lineWidth = 3; g.beginPath(); g.arc(lx, ly - 7, 6, Math.PI, 0); g.stroke(); R(lx - 1, ly, 2, 5, '#0a0808');
+    } else for (const [x0, dir] of [[L1, 1], [R0, -1]] as const) for (const z of [34, 66, 98]) { const a = P(x0, y, z); g.strokeStyle = '#1e1c1e'; g.lineWidth = 5; g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(a[0] + dir * 6, a[1] + 16, a[0] + dir * 3, a[1] + 30); g.stroke(); }
   } else if (th === 'mask') {
-    // 5층: 회벽 위 작은 가면들 · 가운데 거대한 사기 가면 — 입이 문. 닫히면 입술이 붙어 있고, 열리면 입이 크게 벌어진다
-    const base = '#5e5054';
-    block(base, Hw, 12);
-    for (let t = 0; t < 14; t++) { const x = i0 + 0.4 + rnd() * (w - 0.8); if (Math.abs(x - m) < 2.2) continue; const z = 30 + rnd() * (Hw - 50); const [mx, my] = P(x, j1 + 0.02, z); g.fillStyle = rnd() < 0.5 ? '#e8e0d6' : '#c8b8b0'; g.beginPath(); g.ellipse(mx, my, 5, 7, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#1a1416'; g.fillRect(mx - 3, my - 2, 2, 2); g.fillRect(mx + 1, my - 2, 2, 2); }
-    const [fx, fy] = P(m, j1 + 0.04, Hw * 0.58);
-    g.fillStyle = '#efe8e0'; g.beginPath(); g.ellipse(fx, fy, 58, 74, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = 'rgba(180,160,170,0.35)'; g.beginPath(); g.ellipse(fx + 18, fy + 6, 38, 64, 0, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#c9a23e'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(fx, fy, 58, 74, 0, 0, Math.PI * 2); g.stroke();
-    for (const s2 of [-1, 1]) { g.fillStyle = '#120c10'; g.beginPath(); g.ellipse(fx + s2 * 22, fy - 22, 11, 7, s2 * -0.25, 0, Math.PI * 2); g.fill(); g.fillStyle = 'rgba(230,120,140,0.35)'; g.beginPath(); g.ellipse(fx + s2 * 30, fy + 6, 10, 6, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#3a2a2e'; g.lineWidth = 1; g.beginPath(); g.moveTo(fx + s2 * 12, fy - 34); g.quadraticCurveTo(fx + s2 * 22, fy - 40, fx + s2 * 34, fy - 32); g.stroke(); }
-    // 눈물 자국 (금빛)
-    g.strokeStyle = 'rgba(201,162,62,0.8)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(fx - 22, fy - 14); g.lineTo(fx - 24, fy + 10); g.stroke();
-    // 입 = 문 (아래는 땅에 닿는다)
-    const mouth: Pt[] = []; for (let a = 0; a <= 24; a++) { const t = (a / 24) * Math.PI * 2; mouth.push([fx + Math.cos(t) * 30, fy + 44 + Math.sin(t) * (open ? 34 : 4)]); }
-    if (open) {
-      const mo: Pt[] = [P(m - 0.95, j1 + 0.02, 0), P(m + 0.95, j1 + 0.02, 0), ...mouth.filter((q) => q[1] < fy + 44).sort((a, b) => b[0] - a[0])];
-      stairsIn(mo, OPEN_LIGHT, '#6a5a5e', '#3a3034'); spill('rgba(255,230,200,0.35)', 40);
-      g.strokeStyle = '#8a2a3a'; g.lineWidth = 3; g.beginPath(); mouth.forEach((q, n) => (n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.stroke();
-    } else { g.fillStyle = '#8a2a3a'; g.beginPath(); mouth.forEach((q, n) => (n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.fill(); g.strokeStyle = '#3a1018'; g.lineWidth = 1; g.beginPath(); g.moveTo(fx - 30, fy + 44); g.lineTo(fx + 30, fy + 44); g.stroke(); qL(m - 0.95, m + 0.95, 0, 26, '#4a3c40', 1, 0.03); }
+    // 5층: 흰 돌 문설주(작은 가면들) · 사이를 막은 거대한 가면 — 왼쪽 반은 웃고 오른쪽 반은 운다. 열리면 두 쪽이 문설주 뒤로 미끄러져 들어간다
+    jambs('#9c948e', (x) => { const [cx, cy] = P(x, y + 0.02, JH - 20); g.fillStyle = '#efe8e0'; g.beginPath(); g.ellipse(cx, cy, 7, 9, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#1a1416'; g.fillRect(cx - 4, cy - 3, 3, 2); g.fillRect(cx + 1, cy - 3, 3, 2); g.strokeStyle = '#c9a23e'; g.lineWidth = 1.5; g.stroke(); });
+    const half = (xa: number, xb: number, smile: boolean) => {
+      front(xa, xb, 0, FH, '#e8e0d6');
+      const xm = smile ? xb : xa, [ex, ey] = P(smile ? xb - 0.45 : xa + 0.45, y, FH * 0.62);
+      g.fillStyle = '#120c10'; g.beginPath(); g.ellipse(ex, ey, 10, 6, smile ? -0.2 : 0.2, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#8a2a3a'; g.lineWidth = 3; g.beginPath(); const [mx0, my0] = P(smile ? xa + 0.2 : xa + 0.15, y, FH * 0.3), [mx1, my1] = P(smile ? xb : xb - 0.2, y, FH * 0.3); g.moveTo(mx0, my0); g.quadraticCurveTo((mx0 + mx1) / 2, (my0 + my1) / 2 + (smile ? 12 : -10), mx1, my1); g.stroke();
+      if (!smile) { g.strokeStyle = 'rgba(201,162,62,0.9)'; g.lineWidth = 2; g.beginPath(); g.moveTo(ex, ey + 6); g.lineTo(ex - 2, ey + 34); g.stroke(); }
+      g.fillStyle = 'rgba(230,120,140,0.35)'; const [cx, cy] = P(smile ? xb - 0.55 : xa + 0.55, y, FH * 0.45); g.beginPath(); g.ellipse(cx, cy, 9, 5, 0, 0, Math.PI * 2); g.fill();
+      line(P(xa, y, FH), P(xb, y, FH), 2, '#c9a23e'); void xm;
+    };
+    if (!open) { half(L1, m, true); half(m, R0, false); line(P(m, y + 0.01, 0), P(m, y + 0.01, FH), 1, '#5a4a4e'); }
+    else { front(L1, L1 + 0.12, 0, FH, '#d8d0c6'); front(R0 - 0.12, R0, 0, FH, '#d8d0c6'); }
   } else if (th === 'mirror') {
-    // 6층: 은빛 테의 거대한 거울 — 닫히면 금 간 거울 면 (희미한 내 모습), 열리면 거울 속에 계단이 비친다
-    const base = '#5a6270';
-    block(base, Hw * 0.42, 10);
-    const fr: Pt[] = arch(1.9, Hw - 6, 0.03);
-    poly(fr, '#c8d0da'); poly(arch(1.75, Hw - 12, 0.04), '#8a94a2');
-    const face = arch(1.55, Hw - 18, 0.05);
-    if (open) { stairsIn(face, 'rgba(230,240,255,0.95)', '#b8c2d0', '#7a8494'); g.save(); path(face); g.clip(); g.fillStyle = 'rgba(210,225,245,0.18)'; g.fillRect(0, 0, k.c.width, k.c.height); g.restore(); spill('rgba(220,235,255,0.4)', 60); }
-    else {
-      g.save(); path(face); g.clip();
-      const [ax, ay] = P(m - 1.5, j1, Hw); const [bx, by] = P(m + 1.5, j1, 0); const sg = g.createLinearGradient(ax, ay, bx, by); sg.addColorStop(0, '#e8eef6'); sg.addColorStop(0.5, '#a8b4c4'); sg.addColorStop(1, '#d8e0ea'); g.fillStyle = sg; g.fillRect(0, 0, k.c.width, k.c.height);
-      const [cx, cy] = P(m + 0.2, j1, 70); g.strokeStyle = 'rgba(40,46,56,0.7)'; g.lineWidth = 1; for (let t = 0; t < 9; t++) { const a = rnd() * Math.PI * 2, L = 20 + rnd() * 60; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * L, cy + Math.sin(a) * L); g.stroke(); }
-      g.fillStyle = 'rgba(60,64,80,0.35)'; g.beginPath(); g.ellipse(cx - 6, cy + 30, 7, 20, 0, 0, Math.PI * 2); g.fill();
-      g.restore();
-    }
-    for (const s2 of [-1, 1]) { const [ox, oy] = P(m + s2 * 1.9, j1 + 0.05, Hw - 30); g.fillStyle = '#e8eef4'; g.beginPath(); g.arc(ox, oy, 5, 0, Math.PI * 2); g.fill(); }
-    const [tx, ty] = P(m, j1 + 0.05, Hw + 4); g.fillStyle = '#d8e0e8'; g.beginPath(); g.moveTo(tx - 16, ty + 6); g.quadraticCurveTo(tx, ty - 16, tx + 16, ty + 6); g.closePath(); g.fill();
+    // 6층: 은빛 문설주 · 사이에 금 간 거대한 거울. 열리면 거울 면이 사라지고 테만 남아 계단이 그대로 보인다 (가장자리에 은빛 일렁임)
+    jambs('#8a94a2', (x) => { const [cx, cy] = P(x, y + 0.02, JH + 4); g.fillStyle = '#e8eef4'; g.beginPath(); g.arc(cx, cy, 6, 0, Math.PI * 2); g.fill(); });
+    front(L1, R0, FH, FH + 8, '#c8d0da');
+    if (!open) {
+      const face: Pt[] = [P(L1, y, 0), P(R0, y, 0), P(R0, y, FH), P(L1, y, FH)];
+      const [ax, ay] = face[3], [bx, by] = face[1]; const sg = g.createLinearGradient(ax, ay, bx, by); sg.addColorStop(0, '#eef2f8'); sg.addColorStop(0.5, '#a8b4c4'); sg.addColorStop(1, '#dae2ec');
+      g.fillStyle = sg; g.beginPath(); face.forEach((q, n) => (n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.fill();
+      const [cx, cy] = P(m + 0.2, y, 64); g.strokeStyle = 'rgba(40,46,56,0.7)'; g.lineWidth = 1; for (let t2 = 0; t2 < 8; t2++) { const a = rnd() * Math.PI * 2, Ln = 14 + rnd() * 40; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * Ln, cy + Math.sin(a) * Ln); g.stroke(); }
+      g.fillStyle = 'rgba(60,64,80,0.35)'; g.beginPath(); g.ellipse(cx - 8, cy + 22, 6, 18, 0, 0, Math.PI * 2); g.fill();
+    } else for (let t2 = 0; t2 < 26; t2++) { const s2 = rnd() < 0.5 ? L1 + rnd() * 0.15 : R0 - rnd() * 0.15; const [x, yy] = P(s2, y, rnd() * FH); R(x, yy, 1, 2, 'rgba(230,240,255,0.9)'); }
   } else if (th === 'forest') {
-    // 8층: 빽빽한 검은 나무 벽 — 닫히면 줄기와 가시가 엉켜 막고, 열리면 나무가 양옆으로 휘며 오솔길이 난다
-    const trunk = (x: number, y: number, h2: number, lean: number) => { const [bx, by] = P(x, y, 0), [tx, ty] = P(x + lean, y, h2); g.strokeStyle = '#141410'; g.lineWidth = 7; g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(bx + lean * 18, by - h2 * 0.5, tx, ty); g.stroke(); g.strokeStyle = '#26261c'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx - 2, by); g.quadraticCurveTo(bx - 2 + lean * 18, by - h2 * 0.5, tx - 2, ty); g.stroke(); g.fillStyle = '#1c2616'; for (let q = 0; q < 6; q++) { g.beginPath(); g.ellipse(tx + (rnd() - 0.5) * 30, ty + (rnd() - 0.2) * 20, 14 + rnd() * 10, 9 + rnd() * 6, 0, 0, Math.PI * 2); g.fill(); } };
-    for (let y = j0 + 0.3; y < j1; y += 0.7) for (let x = i0 + 0.3; x < i1; x += 0.6) { if (open && Math.abs(x - m) < 1.1) continue; trunk(x + (rnd() - 0.5) * 0.3, y, Hw * (0.7 + rnd() * 0.35), open ? (x < m ? -0.4 : 0.4) * (1 - Math.abs(x - m) / 4) : (rnd() - 0.5) * 0.3); }
-    if (open) { const lane: Pt[] = [P(m - 0.9, j1 + 0.4, 0), P(m + 0.9, j1 + 0.4, 0), P(m + 0.4, j0, 0), P(m - 0.4, j0, 0)]; poly(lane, '#5a5040'); const [lx, ly] = P(m, j0, 40); const gl = g.createRadialGradient(lx, ly, 2, lx, ly, 60); gl.addColorStop(0, 'rgba(220,230,200,0.85)'); gl.addColorStop(1, 'rgba(200,220,180,0)'); g.fillStyle = gl; g.fillRect(lx - 60, ly - 60, 120, 120); }
-    else for (let t = 0; t < 40; t++) { const x = m + (rnd() - 0.5) * 2.4, z = 6 + rnd() * 90; const [sx, sy] = P(x, j1 + 0.2, z); g.strokeStyle = '#2a2a1c'; g.lineWidth = 1; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + (rnd() - 0.5) * 30, sy + (rnd() - 0.5) * 16); g.stroke(); }
-    for (let y = j0 + 0.6; y < j1; y += 1.1) for (const x of [i0 + 0.2, i1 - 0.4]) trunk(x, y + 0.5, Hw * 1.05, (x < m ? -1 : 1) * 0.15);
+    // 8층: 검은 나무 둥치들이 문설주 · 사이는 엉킨 가시 덤불. 열리면 덤불이 양옆으로 휘어 오솔길이 난다
+    const trunk = (x: number, h2: number, lean: number, w2 = 6) => { const [bx, by] = P(x, y - 0.2, 0), [tx, ty] = P(x + lean, y - 0.2, h2); g.strokeStyle = '#141410'; g.lineWidth = w2; g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(bx + lean * 18, by - h2 * 0.5, tx, ty); g.stroke(); g.strokeStyle = '#2a2a1e'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx - 2, by); g.quadraticCurveTo(bx - 2 + lean * 18, by - h2 * 0.5, tx - 2, ty); g.stroke(); g.fillStyle = '#1c2616'; for (let q = 0; q < 5; q++) { g.beginPath(); g.ellipse(tx + (rnd() - 0.5) * 26, ty + (rnd() - 0.2) * 16, 12 + rnd() * 8, 8 + rnd() * 5, 0, 0, Math.PI * 2); g.fill(); } };
+    for (const x of [L0 + 0.1, L1, R0, R1 - 0.1]) trunk(x, JH * (0.9 + rnd() * 0.2), (x < m ? -1 : 1) * 0.12, 8);
+    if (!open) { for (let t2 = 0; t2 < 9; t2++) trunk(L1 + 0.2 + rnd() * (R0 - L1 - 0.4), 60 + rnd() * 50, (rnd() - 0.5) * 0.4, 5); for (let t2 = 0; t2 < 50; t2++) { const [sx, sy] = P(L1 + rnd() * (R0 - L1), y, 6 + rnd() * 90); g.strokeStyle = '#2a2a1c'; g.lineWidth = 1; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + (rnd() - 0.5) * 26, sy + (rnd() - 0.5) * 14); g.stroke(); } }
+    else for (const sd of [-1, 1]) for (let t2 = 0; t2 < 3; t2++) trunk(sd < 0 ? L1 + 0.1 : R0 - 0.1, 70 + rnd() * 40, sd * (0.5 + rnd() * 0.3), 5);
   } else if (th === 'clock') {
-    // 9층: 돌벽에 박힌 거대한 태엽 문 — 둥근 시계판과 맞물린 톱니. 열리면 톱니가 양옆으로 굴러 벌어지고 계단이 보인다
-    const base = '#4e483e';
-    block(base, Hw, 10);
-    const gear = (cx: number, cy: number, r: number, teeth: number, col: string) => { g.fillStyle = col; g.beginPath(); for (let q = 0; q < teeth * 2; q++) { const a = (q / (teeth * 2)) * Math.PI * 2, rr = q % 2 ? r : r * 1.14; q ? g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.86) : g.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.86); } g.closePath(); g.fill(); g.fillStyle = shade(col, 0.6); g.beginPath(); g.ellipse(cx, cy, r * 0.3, r * 0.26, 0, 0, Math.PI * 2); g.fill(); };
-    const op = arch(1.25, 120);
-    if (open) { stairsIn(op, 'rgba(240,226,190,0.95)', '#6a6458', '#3a3630'); spill('rgba(240,220,170,0.4)'); for (const s2 of [-1, 1]) { const [gx, gy] = P(m + s2 * 1.9, j1 + 0.1, 60); gear(gx, gy, 30, 12, '#a8823a'); } }
-    else {
-      poly(op, '#3a342c');
-      const [cx, cy] = P(m, j1 + 0.05, 64); gear(cx - 22, cy + 6, 34, 14, '#a8823a'); gear(cx + 24, cy - 4, 26, 11, '#8a6a2e');
-      g.fillStyle = '#ece2c8'; g.beginPath(); g.ellipse(cx, cy - 30, 26, 22, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#2a2420'; g.lineWidth = 1.5; g.stroke();
-      for (let q = 0; q < 12; q++) { const a = (q / 12) * Math.PI * 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * 20, cy - 30 + Math.sin(a) * 17); g.lineTo(cx + Math.cos(a) * 24, cy - 30 + Math.sin(a) * 20); g.stroke(); }
-      g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy - 30); g.lineTo(cx - 2, cy - 46); g.moveTo(cx, cy - 30); g.lineTo(cx + 11, cy - 26); g.stroke();
-    }
-    for (const s2 of [-1, 1]) qL(m + s2 * 1.25 - 0.1, m + s2 * 1.25 + 0.1, 0, 118, '#a8823a', 1, 0.06);
-    const [kx, ky] = P(i1 - 0.8, j1 + 0.05, Hw - 30); g.fillStyle = '#ece2c8'; g.beginPath(); g.arc(kx, ky, 9, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#2a2420'; g.stroke();
+    // 9층: 놋쇠 띠 두른 돌 문설주 · 사이를 맞물린 톱니 둘이 막는다. 열리면 톱니가 문설주 쪽으로 굴러 반쯤 숨는다
+    jambs('#5a5244', (x) => { for (const z of [30, 90, JH - 6]) front(x - 0.24, x + 0.24, z, z + 5, '#a8823a', y + 0.01); });
+    const gear = (cx: number, cy: number, r: number, teeth: number, col: string) => { g.fillStyle = col; g.beginPath(); for (let q = 0; q < teeth * 2; q++) { const a = (q / (teeth * 2)) * Math.PI * 2, rr = q % 2 ? r : r * 1.14; if (q) g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.88); else g.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.88); } g.closePath(); g.fill(); g.fillStyle = shade(col, 0.6); g.beginPath(); g.ellipse(cx, cy, r * 0.3, r * 0.26, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = shade(col, 0.5); g.lineWidth = 1.5; for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * r * 0.85, cy + Math.sin(a) * r * 0.75); g.stroke(); } };
+    if (!open) { const [ax, ay] = P(m - 0.55, y + 0.02, 58), [bx, by] = P(m + 0.6, y + 0.02, 70); gear(ax, ay, 38, 14, '#a8823a'); gear(bx, by, 30, 11, '#8a6a2e'); const [cx, cy] = P(m, y + 0.03, FH - 8); g.fillStyle = '#ece2c8'; g.beginPath(); g.ellipse(cx, cy, 16, 13, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#2a2420'; g.lineWidth = 1.5; g.stroke(); g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx - 1, cy - 10); g.moveTo(cx, cy); g.lineTo(cx + 7, cy - 2); g.stroke(); }
+    else { const [ax, ay] = P(L1 - 0.1, y + 0.03, 60), [bx, by] = P(R0 + 0.1, y + 0.03, 66); gear(ax, ay, 34, 13, '#a8823a'); gear(bx, by, 30, 11, '#8a6a2e'); }
   } else if (th === 'rot') {
-    // 10층: 곰팡이 핀 성벽 · 양옆 둥근 탑과 총안 · 썩은 깃발 · 거대한 나무 성문(쇠띠). 열리면 성문이 들려 올라가 계단이 보인다
-    const base = '#4a4232';
-    block(base, Hw * 0.82, 11);
-    for (let x = i0; x < i1; x += 0.5) if (Math.round((x - i0) * 2) % 2 === 0) { poly([P(x, j1, Hw * 0.82), P(x + 0.3, j1, Hw * 0.82), P(x + 0.3, j1, Hw * 0.82 + 12), P(x, j1, Hw * 0.82 + 12)], shade(base, 1.1)); }
-    for (let t = 0; t < 30; t++) { const x = i0 + rnd() * w, z = rnd() * Hw * 0.8; const [sx, sy] = P(x, j1 + 0.01, z); g.fillStyle = 'rgba(90,120,60,0.5)'; g.beginPath(); g.ellipse(sx, sy, 4 + rnd() * 6, 2 + rnd() * 3, 0, 0, Math.PI * 2); g.fill(); }
-    for (const x of [i0 + 0.7, i1 - 0.7]) { qL(x - 0.6, x + 0.6, 0, Hw, shade(base, 1.05), 1, 0.12); qL(x - 0.6, x + 0.6, Hw, Hw + 10, shade(base, 1.2), 1, 0.12); const [bx2, by2] = P(x, j1 + 0.15, Hw - 20); R(bx2 - 1, by2 - 30, 2, 30, '#2a2018'); poly([[bx2 + 1, by2 - 30], [bx2 + 16, by2 - 26], [bx2 + 12, by2 - 14], [bx2 + 1, by2 - 12]], '#5a2a20'); }
-    const op = arch(1.2, 116);
-    if (open) { stairsIn(op, OPEN_LIGHT, '#5a5242', '#2e2a20'); spill('rgba(255,230,180,0.35)'); qL(m - 1.2, m + 1.2, 104, 118, '#3a2a1a', 1, 0.06); for (let x = m - 1.1; x <= m + 1.1; x += 0.22) line(P(x, j1 + 0.07, 104), P(x, j1 + 0.07, 92), 2, '#2a2a2e'); }
-    else { poly(op, '#3a2a1a'); for (let x = m - 1.1; x <= m + 1.1; x += 0.36) line(P(x, j1 + 0.04, 0), P(x, j1 + 0.04, 110), 1, '#22180e'); for (const z of [24, 60, 92]) qL(m - 1.2, m + 1.2, z, z + 4, '#2a2a2e', 1, 0.05); for (const z of [24, 60, 92]) for (let x = m - 1.1; x <= m + 1.1; x += 0.3) R(P(x, j1 + 0.06, z + 2)[0], P(x, j1 + 0.06, z + 2)[1] - 1, 2, 2, '#6a6a70'); }
+    // 10층: 곰팡이 핀 성벽 문설주(총안) · 돌 가로보 · 내리닫이 쇠창살. 열리면 창살이 가로보 밑까지 들려 올라간다
+    jambs('#4e4434', (x) => { for (const dx of [-0.16, 0.08]) front(x + dx, x + dx + 0.1, JH, JH + 12, '#5e5444', y + 0.01); });
+    front(L1, R0, FH, FH + 16, '#4a4032'); front(L1, R0, FH + 16, FH + 19, '#5e5444');
+    for (let t2 = 0; t2 < 16; t2++) { const [sx, sy] = P(L0 + rnd() * (R1 - L0), y + 0.02, rnd() * JH); g.fillStyle = 'rgba(90,120,60,0.55)'; g.beginPath(); g.ellipse(sx, sy, 3 + rnd() * 5, 2 + rnd() * 2, 0, 0, Math.PI * 2); g.fill(); }
+    const bottom = open ? FH - 22 : 0;
+    for (let x = L1 + 0.12; x < R0; x += 0.24) line(P(x, y, bottom), P(x, y, FH), 2, '#2a2a2e');
+    for (let z = bottom + 18; z < FH; z += 24) line(P(L1, y, z), P(R0, y, z), 2, '#3a3a40');
+    if (!open) for (let x = L1 + 0.12; x < R0; x += 0.24) { const [px, py] = P(x, y, 0); g.fillStyle = '#4a4a50'; g.beginPath(); g.moveTo(px - 2, py - 4); g.lineTo(px + 2, py - 4); g.lineTo(px, py + 2); g.closePath(); g.fill(); }
   } else if (th === 'archive') {
-    // 11층: 천장까지 닿는 거대한 책장 — 닫히면 빽빽한 책, 열리면 가운데 두 칸이 문처럼 안으로 돌아 들어가 통로와 계단
-    const wood = '#3e2c1e';
-    block(wood, Hw, 200);
-    const cols = ['#6a2a24', '#2a3a5a', '#4a5a2a', '#7a6a3a', '#3a2a4a', '#5a4a3a', '#2a4a4a'];
-    for (let z = 6; z < Hw - 8; z += 22) {
-      qL(i0, i1, z, z + 3, shade(wood, 1.3), 1, 0.02); qL(i1 - 0.0001, i1, z, z + 3, wood);
-      for (let x = i0 + 0.12; x < i1 - 0.12; x += 0.09 + rnd() * 0.05) { if (open && Math.abs(x - m) < 1.0 && z < 116) continue; const hb = 12 + rnd() * 6; qL(x, x + 0.07, z + 3, z + 3 + hb, cols[Math.floor(rnd() * cols.length)], 1, 0.03); }
-    }
-    for (let x = i0; x <= i1 + 0.01; x += 1) qL(x - 0.05, x + 0.05, 0, Hw, shade(wood, 0.8), 1, 0.04);
-    if (open) { const op: Pt[] = [P(m - 1.0, j1 + 0.05, 0), P(m + 1.0, j1 + 0.05, 0), P(m + 1.0, j1 + 0.05, 116), P(m - 1.0, j1 + 0.05, 116)]; stairsIn(op, 'rgba(255,240,200,0.95)', '#5a4a38', '#2a2018'); spill('rgba(255,236,190,0.4)'); for (const s2 of [-1, 1]) poly([P(m + s2 * 1.0, j1 + 0.05, 0), P(m + s2 * 1.0, j1 + 0.05, 116), P(m + s2 * 0.75, j1 - 0.6, 116), P(m + s2 * 0.75, j1 - 0.6, 0)], shade(wood, 0.7)); }
-    const [lx, ly] = P(m, j1 + 0.05, Hw - 4); g.fillStyle = '#c9a23e'; g.fillRect(lx - 22, ly - 6, 44, 8); g.fillStyle = '#1a1208'; g.fillRect(lx - 18, ly - 4, 36, 4);
+    // 11층: 천장 없는 하늘로 솟은 책장 두 짝이 문설주 · 사이에 책이 빽빽한 책장 문. 열리면 책장 문이 안쪽으로 돌아 비스듬히 선다
+    const wood = '#3e2c1e', cols = ['#6a2a24', '#2a3a5a', '#4a5a2a', '#7a6a3a', '#3a2a4a', '#5a4a3a', '#2a4a4a'];
+    const shelf = (xa: number, xb: number, h2: number) => { front(xa, xb, 0, h2, wood); for (let z = 6; z < h2 - 6; z += 20) { front(xa, xb, z, z + 3, shade(wood, 1.3), y + 0.01); for (let x = xa + 0.05; x < xb - 0.05; x += 0.08 + rnd() * 0.04) front(x, x + 0.06, z + 3, z + 3 + 11 + rnd() * 5, cols[Math.floor(rnd() * cols.length)], y + 0.015); } };
+    jambs(wood); shelf(L0 + 0.04, L1 - 0.04, JH - 6); shelf(R0 + 0.04, R1 - 0.04, JH - 6);
+    if (!open) shelf(L1, R0, FH);
+    else { const a = P(L1, y, 0), b2 = P(L1 + 0.35, y - 0.8, 0), c = P(L1 + 0.35, y - 0.8, FH), d2 = P(L1, y, FH); poly([a, b2, c, d2], shade(wood, 0.8)); for (let z = 8; z < FH; z += 20) line(P(L1, y, z), P(L1 + 0.35, y - 0.8, z), 2, '#6a2a24'); }
+    const [lx, ly] = P(m, y + 0.03, JH - 2); g.fillStyle = '#c9a23e'; g.fillRect(lx - 18, ly - 5, 36, 7); g.fillStyle = '#1a1208'; g.fillRect(lx - 14, ly - 3, 28, 3);
   } else if (th === 'palace') {
-    // 12층: 무너진 황궁 벽에 박힌 거대한 해골 — 붉게 타는 눈구멍. 닫히면 이를 앙다물고, 열리면 턱이 내려가 목구멍 속으로 계단
-    const base = '#3a3236';
-    block(base, Hw * 0.55, 12);
-    const [sx, sy] = P(m, j1 + 0.06, Hw * 0.62);
-    g.fillStyle = '#d8ccb0'; g.beginPath(); g.ellipse(sx, sy - 6, 66, 62, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = 'rgba(120,100,80,0.35)'; g.beginPath(); g.ellipse(sx + 20, sy, 44, 56, 0, 0, Math.PI * 2); g.fill();
-    for (const s2 of [-1, 1]) { g.fillStyle = '#120a0a'; g.beginPath(); g.ellipse(sx + s2 * 24, sy - 14, 16, 14, 0, 0, Math.PI * 2); g.fill(); const gl = g.createRadialGradient(sx + s2 * 24, sy - 14, 1, sx + s2 * 24, sy - 14, 12); gl.addColorStop(0, 'rgba(255,60,30,0.9)'); gl.addColorStop(1, 'rgba(255,30,10,0)'); g.fillStyle = gl; g.fillRect(sx + s2 * 24 - 12, sy - 26, 24, 24); }
-    g.fillStyle = '#120a0a'; g.beginPath(); g.moveTo(sx, sy + 2); g.lineTo(sx - 6, sy + 14); g.lineTo(sx + 6, sy + 14); g.closePath(); g.fill();
-    for (let t = 0; t < 7; t++) { const a = rnd() * 6.28; g.strokeStyle = 'rgba(60,50,40,0.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(sx + Math.cos(a) * 30, sy - 40 + Math.sin(a) * 10); g.lineTo(sx + Math.cos(a) * 50, sy - 40 + Math.sin(a) * 20); g.stroke(); }
-    const upper = sy + 22;
+    // 12층: 척추뼈를 쌓은 문설주 · 위에는 붉게 타는 눈구멍의 거대한 해골이 문 위를 덮는다. 닫히면 이를 앙다물고, 열리면 아래턱이 떨어져 입이 문이 된다
+    for (const [a, c] of [[L0, L1], [R0, R1]] as const) for (let z = 0; z < JH - 30; z += 13) { const [cx, cy] = P((a + c) / 2, y, z + 6); g.fillStyle = '#d8ccb0'; g.beginPath(); g.ellipse(cx, cy, 10, 6, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#7a6a50'; g.lineWidth = 1; g.stroke(); }
+    const [sx, sy] = P(m, y + 0.03, FH + 18);
+    g.fillStyle = '#d8ccb0'; g.beginPath(); g.ellipse(sx, sy, 62, 46, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(120,100,80,0.35)'; g.beginPath(); g.ellipse(sx + 18, sy + 4, 40, 38, 0, 0, Math.PI * 2); g.fill();
+    for (const s2 of [-1, 1]) { g.fillStyle = '#120a0a'; g.beginPath(); g.ellipse(sx + s2 * 22, sy - 4, 14, 12, 0, 0, Math.PI * 2); g.fill(); glow(sx + s2 * 22, sy - 4, 14, 'rgba(255,60,30,0.9)'); }
+    g.fillStyle = '#120a0a'; g.beginPath(); g.moveTo(sx, sy + 10); g.lineTo(sx - 5, sy + 20); g.lineTo(sx + 5, sy + 20); g.closePath(); g.fill();
+    const upper = sy + 26;
+    g.fillStyle = '#d8ccb0'; g.fillRect(sx - 46, upper - 6, 92, 8);
     for (let x = -40; x <= 40; x += 10) { g.fillStyle = '#e8dcc0'; g.fillRect(sx + x - 4, upper, 8, 12); g.strokeStyle = '#7a6a50'; g.strokeRect(sx + x - 4, upper, 8, 12); }
-    if (open) {
-      const [bx, by] = P(m, j1 + 0.06, 0);
-      const throat: Pt[] = [[sx - 44, upper + 12], [sx + 44, upper + 12], [bx + 40, by], [bx - 40, by]];
-      stairsIn(throat, 'rgba(255,120,80,0.9)', '#4a3a36', '#2a1e1c'); spill('rgba(255,90,60,0.35)', 20);
-      g.fillStyle = '#d8ccb0'; g.fillRect(bx - 52, by - 10, 104, 10); for (let x = -40; x <= 40; x += 10) { g.fillStyle = '#e8dcc0'; g.fillRect(bx + x - 4, by - 22, 8, 12); }
-    } else {
-      g.fillStyle = '#d8ccb0'; g.beginPath(); g.moveTo(sx - 50, upper + 12); g.lineTo(sx + 50, upper + 12); g.lineTo(sx + 40, upper + 40); g.lineTo(sx - 40, upper + 40); g.closePath(); g.fill();
-      for (let x = -40; x <= 40; x += 10) { g.fillStyle = '#e8dcc0'; g.fillRect(sx + x - 4, upper + 12, 8, 11); g.strokeStyle = '#7a6a50'; g.strokeRect(sx + x - 4, upper + 12, 8, 11); }
-      const [bx, by] = P(m, j1 + 0.06, 0); poly([[sx - 40, upper + 40], [sx + 40, upper + 40], [bx + 34, by], [bx - 34, by]], '#3a3236');
-    }
-    for (const s2 of [-1, 1]) for (let t = 0; t < 3; t++) { const [cx, cy] = P(m + s2 * (2.2 + t * 0.6), j1 + 0.03, 18 + t * 30); g.fillStyle = '#c8bca0'; g.beginPath(); g.ellipse(cx, cy, 8, 7, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#1a1010'; g.fillRect(cx - 4, cy - 2, 3, 3); g.fillRect(cx + 1, cy - 2, 3, 3); }
+    const [bx, by] = P(m, y + 0.03, 0);
+    if (!open) { g.fillStyle = '#c8bca0'; g.beginPath(); g.moveTo(sx - 46, upper + 12); g.lineTo(sx + 46, upper + 12); g.lineTo(bx + 40, by); g.lineTo(bx - 40, by); g.closePath(); g.fill(); for (let x = -40; x <= 40; x += 10) { g.fillStyle = '#e8dcc0'; g.fillRect(sx + x - 4, upper + 12, 8, 11); g.strokeStyle = '#7a6a50'; g.strokeRect(sx + x - 4, upper + 12, 8, 11); } g.strokeStyle = 'rgba(90,70,50,0.5)'; for (let t2 = 0; t2 < 6; t2++) { g.beginPath(); g.moveTo(bx - 30 + t2 * 12, by - 4); g.lineTo(sx - 30 + t2 * 12, upper + 26); g.stroke(); } }
+    else { g.fillStyle = '#c8bca0'; g.fillRect(bx - 48, by - 10, 96, 10); for (let x = -40; x <= 40; x += 10) { g.fillStyle = '#e8dcc0'; g.fillRect(bx + x - 4, by - 22, 8, 12); } glow(bx, upper + 20, 60, 'rgba(255,90,60,0.35)'); }
   } else {
-    // 13층: 떠 있는 검은 돌 제단 — 닫히면 별가루만 맴돌고, 열리면 우주빛 계단이 하늘로 솟는다
-    poly([P(i0 + 0.5, j0 + 0.3, Hw), P(i1 - 0.5, j0 + 0.3, Hw), P(i1 - 0.5, j1, Hw), P(i0 + 0.5, j1, Hw)], '#1c1830');
-    poly([P(i0 + 0.5, j1, 0), P(i1 - 0.5, j1, 0), P(i1 - 0.5, j1, Hw), P(i0 + 0.5, j1, Hw)], '#100c1c');
-    poly([P(i1 - 0.5, j0 + 0.3, 0), P(i1 - 0.5, j1, 0), P(i1 - 0.5, j1, Hw), P(i1 - 0.5, j0 + 0.3, Hw)], '#0a0814');
-    const star = (x: number, y: number, a: number) => { g.fillStyle = `rgba(230,235,255,${a})`; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
-    if (open) {
-      for (let s = 0; s < 16; s++) {
-        const y = j1 - 0.2 - s * 0.16, z = Hw + s * 12, hw2 = 1.1 - s * 0.03, x = m + Math.sin(s * 0.5) * 0.3;
-        const top: Pt[] = [P(x - hw2, y - 0.16, z), P(x + hw2, y - 0.16, z), P(x + hw2, y, z), P(x - hw2, y, z)];
-        const front: Pt[] = [P(x - hw2, y, z - 12), P(x + hw2, y, z - 12), P(x + hw2, y, z), P(x - hw2, y, z)];
-        const gr = g.createLinearGradient(top[0][0], top[0][1], top[1][0], top[1][1]); gr.addColorStop(0, '#3a2a8a'); gr.addColorStop(0.5, '#6a3ab0'); gr.addColorStop(1, '#2a6a9a');
-        g.fillStyle = gr; path(front); g.fill(); poly(top, '#b8a8ff', 0.85);
-        for (let q = 0; q < 5; q++) star(front[0][0] + rnd() * (front[1][0] - front[0][0]), front[2][1] + rnd() * 10, 0.4 + rnd() * 0.6);
-      }
-      const [lx, ly] = P(m, j0, Hw + 200); const gl = g.createRadialGradient(lx, ly, 4, lx, ly, 110); gl.addColorStop(0, 'rgba(230,220,255,0.9)'); gl.addColorStop(1, 'rgba(120,90,220,0)'); g.fillStyle = gl; g.fillRect(lx - 110, ly - 110, 220, 220);
-    }
-    for (let q = 0; q < 70; q++) { const [x, y] = P(m + (rnd() - 0.5) * 5, j1 - rnd() * 2, Hw + rnd() * (open ? 60 : 30)); star(x, y, open ? 0.9 : 0.5); }
+    // 13층: 떠 있는 검은 오벨리스크 둘 · 사이를 막은 보랏빛 소용돌이. 열리면 소용돌이가 흩어져 별가루만 남는다
+    for (const [a, c] of [[L0, L1], [R0, R1]] as const) { const h2 = JH - 10; poly([P(a, y, 14), P(c, y, 14), P((a + c) / 2 + 0.05, y, h2 + 18), P((a + c) / 2 - 0.05, y, h2 + 18)], '#14101e'); line(P(a + 0.05, y, 16), P((a + c) / 2 - 0.03, y, h2 + 14), 1, '#6a5aa8'); const [ex, ey] = P((a + c) / 2, y, h2 - 10); glow(ex, ey, 14, 'rgba(160,130,255,0.8)'); }
+    const star = (x: number, yy: number, a: number) => R(x, yy, 1, 1, `rgba(230,235,255,${a})`);
+    if (!open) { const [cx, cy] = P(m, y + 0.02, FH * 0.55); for (let r2 = 54; r2 > 4; r2 -= 7) { g.strokeStyle = `rgba(${120 + r2},${70 + r2},255,${0.25 + (54 - r2) / 80})`; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, cy, r2, r2 * 1.12, (54 - r2) * 0.09, 0.3, Math.PI * 1.7); g.stroke(); } glow(cx, cy, 40, 'rgba(200,170,255,0.8)'); }
+    for (let q = 0; q < (open ? 70 : 40); q++) { const [x, yy] = P(L1 + rnd() * (R0 - L1), y - rnd() * 0.6, 8 + rnd() * (open ? 140 : FH)); star(x, yy, 0.4 + rnd() * 0.6); }
   }
-  // 문 앞 문턱 돌 (모든 층)
-  if (th !== 'abyss' && th !== 'forest') poly([P(m - 1.3, j1 + 0.5, 2), P(m + 1.3, j1 + 0.5, 2), P(m + 1.3, j1, 2), P(m - 1.3, j1, 2)], open ? '#8a8070' : '#4a4440');
-  void qR; void d;
   return finish(true);
 }
 

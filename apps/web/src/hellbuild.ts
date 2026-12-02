@@ -2880,7 +2880,7 @@ function abyssShard(b: Building) {
   const Lx = -0.42, Ly = 0.5, Lz = 0.76;
   const col = (f: F) => {
     const dot = Math.max(0, f.n[0] * Lx + f.n[1] * Ly + f.n[2] * Lz), lum = Math.round((0.16 + dot * 0.84) * 5) / 5, up = Math.round(Math.max(0, -f.n[2]) * 3) / 3;
-    const r = 16 + lum * 74 + up * 66, gg = 12 + lum * 62 + up * 12, bb = 26 + lum * 104 + up * 150;
+    const r = 30 + lum * 104 + up * 70, gg = 18 + lum * 78 + up * 20, bb = 48 + lum * 150 + up * 120; // 94차: 더 밝고 맑은 보랏빛 (어둠 속에서 눈에 띄게)
     const hx = (x: number) => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0');
     return `#${hx(r)}${hx(gg)}${hx(bb)}`;
   };
@@ -2908,6 +2908,8 @@ function abyssShard(b: Building) {
     line(s0, mid, 2, '#5a2ac0'); line(mid, c, 2, '#5a2ac0'); line(s0, mid, 1, '#d8c8ff'); line(mid, c, 1, '#c0a8ff');
   }
   { const [x, y] = pp(tip0); R(x - 1, y - 2, 2, 3, '#c8b0ff'); R(x, y + 2, 1, 3, '#8a5aff'); R(x, y + 7, 1, 2, '#6a3ad0'); }
+  // 94차: 결정 속 심장 — 허리 안쪽에서 숨 쉬는 흰 빛 (바깥 번짐은 world가 더한다)
+  { const [x, y] = P(ci, cj, zB); poly([[x, y - 9], [x - 4, y], [x, y + 7], [x + 4, y]], '#cfc0ff'); poly([[x, y - 6], [x - 2, y], [x, y + 4], [x + 2, y]], '#f4efff'); for (let k = 0; k < 6; k++) R(x + (hr(k, 40) - 0.5) * 26, y + (hr(k, 41) - 0.5) * 40, 1, 1, '#f4efff'); }
   for (const f of frags) if (f.dep > 0) frag(f);
   orbit(true);
   finish();

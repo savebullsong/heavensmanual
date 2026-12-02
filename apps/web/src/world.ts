@@ -32,6 +32,7 @@ import * as sfx from './sfx.ts';
 import { MONSTERS, GUARDS, floorDef, GURMA_FULL, fordWob, type MonsterDef, type GuardDef, raidState, FIELD_BOSS, floorCurve, knightMul } from './hell.ts';
 import { rollLoot, ITEMS, iconFor, moneyText, REAL_RARE_RATE, rollRealRare } from './items.ts';
 import { drawHellBank, drawAtone, drawRebirthGate, drawUpGate, drawStaffDoor } from './hellhalls.ts';
+import { vistaParts, VISTA_UP_SS, type VistaPart } from './hellvista.ts';
 import { SKIN_COLORS, HAIR_COLORS, HAIR_STYLES } from './character.ts';
 import { weatherHell } from './hellweather.ts';
 import { drawHellGround, hellGroundJob, type GroundJob, drawHellStructure, hellTint, hellProp, liquidInside, bloodLavaTile } from './hellgfx.ts';
@@ -175,6 +176,19 @@ export function gfxSelfTest(app: Application): boolean {
     rt.destroy(true); rt2.destroy(true); box.destroy({ children: true }); box2.destroy({ children: true });
     return edge > 110 || mid < 60 || avg > 170;
   } catch { return false; }
+}
+/** 94차 층 끝 지형 그림: 같은 층을 오가는 동안(건물 안에 들어갔다 나와도) 다시 그리지 않는다 — 다른 층에 가면 옛 그림을 버린다 */
+const VISTA_CACHE = new Map<string, { parts: VistaPart[]; tex: Texture[] }>();
+function vistaCached(floor: number, kind: string, build: () => VistaPart[]) {
+  const key = `${floor}:${kind}`;
+  let v = VISTA_CACHE.get(key);
+  if (!v) {
+    for (const [k, old] of [...VISTA_CACHE]) if (!k.startsWith(`${floor}:`)) { VISTA_CACHE.delete(k); setTimeout(() => old.tex.forEach((t2) => t2.destroy(true)), 4000); }
+    const parts = build();
+    v = { parts, tex: parts.map((q) => tex(q.canvas)) };
+    VISTA_CACHE.set(key, v);
+  }
+  return v;
 }
 function tex(c: HTMLCanvasElement): Texture {
   const tx = Texture.from(c);
@@ -356,6 +370,9 @@ interface Walker {
   duel?: boolean; // 93차: 내려가려고 경비병과 붙는 중
   warnGate?: boolean; // 93차: 닫힌 위층 문을 넘으려는 이를 막아선 문지기
   flock?: boolean; // 93차: 위층 문이 열려 우르르 올라가는 영혼
+  /** 94차: 정해진 길을 걷는다 (위층 계단을 오르는 나 · 영혼) — 막힌 칸도 지나고, fade 거리 동안 흐려지며, 끝나면 done */
+  climb?: { pts: [number, number][]; k: number; speed: number; fade: number; done?: () => void; gone?: number };
+  napEnd?: number; // 94차: 배부른 구르마가 깨는 때
   /** 21차 천국: 나를 따라오는 이성(구애) · 요리사(음식 권함) — 얼마쯤 따라오다 떠난다 */
   tail?: { kind: 'admire' | 'chef' | 'accubus'; t: number; cool: number; rep: number; stay?: boolean };
   /** 21차 천국: 종교시설 앞에서 행사에 오라고 외치는 천사 (건물 번호) */
@@ -495,6 +512,8 @@ export interface WorldHooks {
   /** 35차 소매치기가 지갑에서 빼 간다 — 실제로 빠진 돈 */
   stolen(n: number): number;
   deed(key: DeedKey, opt?: { floor?: number; share?: number }): void;
+  /** 94차: 지옥에서 영혼(사람)을 쓰러뜨렸다 — 그 수만큼 죽음으로 쌓은 씻김이 지워진다 */
+  hellKill?(): void;
   hp(hp: number, max: number): void;
   died(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet'): void; // 50차 suicide = 지옥의 물 · 위험한 길에서 스스로 (씻김 횟수에 들지 않는다)
   menu(title: string, sub: string, options: { label: string; danger?: boolean; act: () => void }[], x: number, y: number): void;
@@ -657,7 +676,9 @@ export interface WorldHooks {
   /** 지옥 마을 장사꾼과 거래 */
   vendor(kind: HellVendor): void;
   /** 2층 구르마에게 먹이를 준다: 준 개수와 누적을 돌려준다 */
-  feedGurma(): { gave: number; total: number; full: boolean };
+  feedGurma(): { gave: number; total: number; full: boolean; nap?: number };
+  /** 94차: 잠든 구르마가 깼다 (다시 굶주린다 — 먹인 수를 처음부터) */
+  gurmaWake?(): void;
   /** 가방에 먹을 것이 있는가 (구르마가 덤비지 않고 조른다) */
   hasFood(): boolean;
   /** 52차: 천국 음식을 갖고 있나 · 먹이를 줬다 (동물 · 우리 안의 인간 · 괴물) — 하나 줄이고 true */
@@ -793,6 +814,8 @@ export function fireflyFloor(now = Date.now()) {
 /** 고문 장면 (26차: 층마다 다른 고문) */
 type Torture = {
   tor: Sprite; vic: Sprite; tcs: CharSet | null; vcs: CharSet | null; x: number; y: number; tx: number; ty: number; t: number; next: number; t0: number; hitT: number; struck: boolean; lying: boolean; tdir: Dir; vdir: Dir; spark: Graphics; free?: boolean;
+  /** 94차: 풀려난 괴물 — 그 몸 그림이 다 불러와질 때까지 고문자 그림을 그대로 둔다 (예전엔 먼저 지워 잠깐 사라졌다 나타났다) */
+  freed?: Walker; freedT?: number;
   style: 'beat' | 'burn' | 'dunk' | 'whip' | 'furnace' | 'strings'; fx: Graphics; mask?: Graphics; sink: number; flare: number; splats: number;
   parts: { x: number; y: number; vx: number; vy: number; t: number; c: number; r: number; ring?: boolean; smoke?: boolean }[];
 };
@@ -4003,14 +4026,20 @@ export class WorldScene {
     if (!d || i < 0 || j < 0 || i >= W || j >= this.zone.H) return false;
     return d[j * W + i] === 1;
   }
-  /** 이 점의 어둠 (0 보인다 ~ 1 칠흑): 칠흑 칸이면 내 둘레 빛(등롱이 있으면 넓게)만큼 걷힌다 */
+  /** 이 점의 어둠 (0 보인다 ~ 1 칠흑): 칠흑 칸이면 내 둘레 빛(등롱이 있으면 넓게)만큼 걷힌다
+   *  94차: 등롱 빛은 칠흑에 들어서면 천천히 넓어지고(lampR), 가장자리는 길게 번진다 — 산 순간 구역 전체가 환해지는 것처럼 보이지 않게 */
+  private lampR = 0.9;
   private darkA(x: number, y: number) {
     if (!this.darkTile(Math.floor(x), Math.floor(y))) return 0;
-    const p = this.player, r0 = this.lantern ? 3.3 : 0.9, soft = this.lantern ? 1.8 : 1.1;
+    const p = this.player, r0 = this.lampR, soft = this.lantern ? 2.4 : 1.1;
     return Math.max(0, Math.min(1, (Math.hypot(x - p.x, y - p.y) - r0) / soft));
   }
+  /** 94차: 칸마다 어둠이 천천히 걷히고(약 1초) 천천히 되돌아온다(약 2초) — 바닥 · 기둥 따로 */
+  private darkCurG: Float32Array | null = null;
+  private darkCurV: Float32Array | null = null;
   private updateHell60(dt: number) {
     const h = this.zone.hell!;
+    this.shardGlows.forEach((gl, k) => { if (!gl.destroyed) gl.alpha = 0.32 + 0.16 * Math.sin(this.time * 1.7 + k * 1.3); });
     // ① 칠흑: 칸마다 바닥 마름모부터 사람 키 넘게 검은 기둥 (줄(i+j)마다 그래픽 하나 — 앞줄의 것이 뒷줄을 가린다)
     this.darkOn = !!h.dark && !this.zone.interior;
     if (this.darkOn) {
@@ -4019,12 +4048,21 @@ export class WorldScene {
       const used = new Set<number>();
       // 바닥 마름모는 땅 위 거리로, 그 위로 솟은 기둥은 화면 위 거리로 걷는다 — 내 앞(아래쪽) 칸의 기둥이 내 몸과 빛을 가리지 않게
       const pl = this.player, [lx0, ly0] = iso(pl.x, pl.y), lcx = lx0, lcy = ly0 - 30;
-      const r0 = this.lantern ? 3.3 : 0.9, soft = this.lantern ? 1.8 : 1.1;
+      const inDark = this.darkTile(Math.floor(pl.x), Math.floor(pl.y));
+      // 등롱: 칠흑 속에서 2초쯤 걸려 빛이 자란다 (나오면 줄어든다) · 불꽃처럼 조금 흔들린다
+      const lampWant = this.lantern ? (inDark ? 2.3 : 1.2) : 0.9;
+      this.lampR += (lampWant - this.lampR) * Math.min(1, dt * (lampWant > this.lampR ? 0.8 : 1.6));
+      const r0 = this.lampR + (this.lantern ? Math.sin(this.time * 7.3) * 0.06 + Math.sin(this.time * 2.1) * 0.05 : 0), soft = this.lantern ? 2.4 : 1.1;
+      const NW = this.zone.W * this.zone.H;
+      if (!this.darkCurG || this.darkCurG.length !== NW) { this.darkCurG = new Float32Array(NW).fill(1); this.darkCurV = new Float32Array(NW).fill(1); }
+      const curG = this.darkCurG, curV = this.darkCurV!;
+      const ease = (cur: number, want: number) => cur + (want - cur) * Math.min(1, dt * (want < cur ? 1.15 : 0.55));
       const scr = (x0: number, x1: number, y0: number, y1: number) => { const dx = lcx < x0 ? x0 - lcx : lcx > x1 ? lcx - x1 : 0, dy = lcy < y0 ? y0 - lcy : lcy > y1 ? lcy - y1 : 0; return Math.max(0, Math.min(1, (Math.hypot(dx / 45, dy / 22.6) - r0) / soft)); };
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         if (!this.darkTile(i, j)) continue;
         const [nx, ny] = iso(i, j), [ex, ey] = iso(i + 1, j), [sx, sy] = iso(i + 1, j + 1), [wx, wy] = iso(i, j + 1);
-        const aG = this.darkA(i + 0.5, j + 0.5), aV = scr(wx, ex, ny - H, ey);
+        const k0 = j * this.zone.W + i;
+        const aG = curG[k0] = ease(curG[k0], this.darkA(i + 0.5, j + 0.5)), aV = curV[k0] = ease(curV[k0], scr(wx, ex, ny - H, ey));
         if (aG <= 0.02 && aV <= 0.02) continue;
         const r = i + j;
         let g = this.darkRows.get(r);
@@ -4037,7 +4075,7 @@ export class WorldScene {
         if (aV > 0.02) for (const [z0, z1, k] of [[0, 34, 0.92], [34, 62, 0.7], [62, 84, 0.45], [84, H, 0.22]] as const) g.poly([wx, wy - z0, nx, ny - z0, ex, ey - z0, ex, ey - z1, nx, ny - z1, wx, wy - z1]).fill({ color: 0x050308, alpha: aV * k * ek });
       }
       for (const [r, g] of this.darkRows) if (!used.has(r)) { g.clear(); g.visible = false; }
-      for (const q of this.darkProps) if (!q.s.destroyed) q.s.renderable = this.darkA(q.i + 0.5, q.j + 0.5) < 0.6;
+      for (const q of this.darkProps) if (!q.s.destroyed) q.s.renderable = curG[q.j * this.zone.W + q.i] < 0.6;
       if (!this.lantern && !this.darkWarned && this.darkTile(Math.floor(this.player.x), Math.floor(this.player.y))) { this.darkWarned = true; this.hooks.notice(t().darkNoLamp); }
       // 등롱의 빛: 칠흑 가까이에서만 내 손에 연둣빛
       const p = this.player, near = this.lantern && (this.darkTile(Math.floor(p.x), Math.floor(p.y)) || this.darkTile(Math.floor(p.x) + 2, Math.floor(p.y)) || this.darkTile(Math.floor(p.x), Math.floor(p.y) + 2) || this.darkTile(Math.floor(p.x) - 2, Math.floor(p.y)) || this.darkTile(Math.floor(p.x), Math.floor(p.y) - 2));
@@ -6070,6 +6108,13 @@ export class WorldScene {
     this.featureG.zIndex = 0;
     this.objects.addChild(this.featureG);
     this.drawFeatures();
+    this.buildVistas();
+    // 94차 조형물 점검: 13층 심연 조각의 결정이 어둠 속에서 숨 쉬듯 빛난다
+    for (const b of this.zone.buildings) if (b.hk === 'abyssshard') {
+      const gl = new Sprite(this.glowTex()); gl.anchor.set(0.5); gl.blendMode = 'add'; gl.eventMode = 'none'; gl.tint = 0x9a6aff;
+      const [x, y] = iso(b.i0 + b.w / 2, b.j0 + b.d / 2); gl.position.set(x, y - b.h * 0.66); gl.zIndex = b.i0 + b.w + b.j0 + b.d; gl.scale.set(1.6 + Math.min(b.w, b.d) * 0.5);
+      this.objects.addChild(gl); this.shardGlows.push(gl);
+    }
     if (floorDef(h.floor).theme === 'market' || floorDef(h.floor).theme === 'forge') {
       const st = Texture.from(bloodLavaTile(floorDef(h.floor).theme === 'forge')); st.source.scaleMode = 'nearest';
       const M = 2400, x0 = -this.zone.H * (TW / 2) - M, x1 = this.zone.W * (TW / 2) + M, y1 = (this.zone.W + this.zone.H) * (TH / 2) + M;
@@ -6580,10 +6625,11 @@ export class WorldScene {
     w.x = i + 0.5; w.y = j + 0.5; w.path = []; w.target = null; w.hp = w.maxHp; w.act = null; w.pend = null;
   }
   /** 구르마가 배불러 드러눕는다: 이번에는 싸우지 않고 여울을 막지 않는다 */
-  gurmaSleep(w?: Walker) {
+  gurmaSleep(w?: Walker, napMs = 180_000) {
     const g = w ?? this.walkers.find((x) => x.mdef?.key === 'gurma');
     if (!g) return;
     g.asleep = true; g.target = null; g.path = []; g.beg = false;
+    g.napEnd = this.time + napMs / 1000; // 94차: 잠깐 잔다 — 깨면 다시 굶주려 여울을 막는다
     g.act = { anim: 'fall', t: 0 };
     g.down = 0;
     this.bubble(g, t().gurmaFull);
@@ -7223,7 +7269,7 @@ export class WorldScene {
     g.clear();
     if (h.exit === 'ferry') this.drawFerry(g, h);
     else if (h.exit === 'ford') this.drawFord(g, h);
-    this.drawStairsDown(g, h);
+    if (!h.vista?.down) this.drawStairsDown(g, h); // 94차: 낭떠러지 지형이 계단을 그린다
     g.zIndex = 0.5;
     if (this.bossDown && !this.litPath) this.makeLitPath(false);
   }
@@ -7302,6 +7348,67 @@ export class WorldScene {
    * 아래로 갈수록 어두워지고, 바닥 깊은 곳에서 붉은 불빛이 희미하게 올라온다. 오른쪽 가장자리의 바위턱이 계단 아래를 가린다.
    * 바다로 둘린 층(3 · 4 · 7 · 13층)은 바위 대신 다듬은 돌을 쌓은 우물 같은 둘레
    */
+  // ───────── 94차 층 끝 지형: 위층 길 뒤로 솟은 산(계단이 산을 타고 오른다) · 아래층 계단 앞의 낭떠러지 ─────────
+  private vistaUp: NonNullable<HellInfo['vista']>['up'] | null = null;
+  private vistaLook = 0;
+  private shardGlows: Sprite[] = [];
+  private buildVistas() {
+    const h = this.zone.hell;
+    if (!h?.vista || this.zone.interior) return;
+    const th = floorDef(h.floor).theme;
+    const above = floorDef(Math.max(1, h.floor - 1)).theme, below = floorDef(Math.min(13, h.floor + 1)).theme;
+    for (const plan of [h.vista.up, h.vista.down]) {
+      if (!plan) continue;
+      if (plan.kind === 'up') this.vistaUp = plan;
+      const v = vistaCached(h.floor, plan.kind, () => vistaParts(plan, h.floor, th, this.zone.H, above, below));
+      v.parts.forEach((q, n) => {
+        const tx = v.tex[n];
+        if (q.z !== null || !q.keys) {
+          const sp = new Sprite(tx); sp.position.set(q.x, q.y); sp.scale.set(1 / q.scale); sp.zIndex = q.z ?? -0.6; sp.eventMode = 'none';
+          this.objects.addChild(sp);
+          return;
+        }
+        // 띠마다 앞뒤 순서 (계단 오른쪽 바위가 계단 위의 사람을 가린다)
+        const W2 = tx.source.width, H2 = tx.source.height, SW = 32 * q.scale;
+        for (let k = 0; k < q.keys.length; k++) {
+          if (q.keys[k] < -1e8) continue;
+          const cx = k * SW, w2 = Math.min(SW, W2 - cx);
+          if (w2 <= 0) break;
+          const sp = new Sprite(new Texture({ source: tx.source, frame: new Rectangle(cx, 0, w2, H2) }));
+          sp.position.set(q.x + cx / q.scale, q.y); sp.scale.set(1 / q.scale); sp.zIndex = q.keys[k]; sp.eventMode = 'none';
+          this.objects.addChild(sp);
+        }
+      });
+    }
+  }
+  /** 94차: 계단 오르기 한 걸음 — 남은 거리가 fade 안이면 흐려지고, 다 가면 done (영혼은 사라진다) */
+  private stepClimb(w: Walker, dt: number): boolean {
+    const c = w.climb!;
+    const pt = c.pts[c.k];
+    if (!pt) { const done = c.done; w.climb = undefined; if (w.isPlayer) { w.sprite.alpha = 0; w.path = []; } else this.removeWalker(w); done?.(); return false; }
+    const dx = pt[0] - w.x, dy = pt[1] - w.y, dist = Math.hypot(dx, dy), step = c.speed * dt;
+    w.dir = dirFromTile(dx, dy, w.dir);
+    if (dist <= step) { w.x = pt[0]; w.y = pt[1]; c.k++; } else { w.x += (dx / dist) * step; w.y += (dy / dist) * step; }
+    let left = Math.max(0, dist - step);
+    for (let q = c.k + 1; q < c.pts.length; q++) left += Math.hypot(c.pts[q][0] - c.pts[q - 1][0], c.pts[q][1] - c.pts[q - 1][1]);
+    if (c.fade > 0) w.sprite.alpha = Math.max(0, Math.min(1, left / c.fade));
+    return true;
+  }
+  /** 94차: 위층 계단을 오른다 — 계단 세 줄 가운데로 다가가 여섯 단쯤 오르며 위층 빛 속으로 흐려진다 */
+  climbUp(): Promise<void> {
+    const v = this.vistaUp, p = this.player;
+    if (!v?.stair || this.zone.interior || this.dead) return Promise.resolve();
+    const x = v.ci + 0.5 + Math.max(-0.5, Math.min(0.5, (p.x - (v.ci + 0.5)) * 0.5));
+    p.path = []; p.target = null; this.kite = false;
+    return new Promise((res) => { p.climb = { pts: [[x, v.at + 1.5], [x, v.at - 4]], k: 0, speed: 2.3, fade: 2.4, done: res }; setTimeout(() => { if (p.climb) { p.climb = undefined; res(); } }, 6000); });
+  }
+  /** 94차: 위층 계단에 올라선 사람은 단 높이만큼 떠오른다 (계단 세 줄 안 · 산이 시작되는 줄부터) */
+  private stairRise(x: number, y: number): number {
+    const v = this.vistaUp;
+    if (!v?.stair || this.zone.interior) return 0;
+    if (Math.abs(x - (v.ci + 0.5)) > 1.7 || y >= v.at + 1) return 0;
+    return (v.at + 1 - y) * VISTA_UP_SS;
+  }
   private static STAIR_STEP = 10;
   private stairDrop(x: number, y: number): number {
     const h = this.zone.hell;
@@ -9145,6 +9252,7 @@ export class WorldScene {
     if (!wasCriminal && !this.recentAttacker(victimId)) this.pkKill(v, victimId); // 55차: 함께 친 사람 모두에게
     if (byId !== this.myNetId) return;
     if (this.player.target === v) this.player.target = null;
+    if (this.realm === 'hell' && this.zone.hell) this.hooks.hellKill?.(); // 94차
     if (wasCriminal) this.hooks.deed('criminalUserDown');
     else if (this.recentAttacker(victimId) && !this.struckFirst.has(victimId)) this.hooks.deed('counterWin');
     else this.hooks.deed('murder');
@@ -9396,7 +9504,6 @@ export class WorldScene {
   /** 고문하던 괴물을 풀어 진짜 괴물로 (누르기 · 92차 R 키 가까운 적) */
   private freeTorture(q: Torture): Walker {
     q.free = true;
-    q.tor.destroy();
     const f = this.zone.hell!.floor;
     const tm = { ...MONSTERS[floorDef(f).torturer], weapon: 'club' };
     const m = this.makeMonster(tm, Math.floor(q.tx), Math.floor(q.ty));
@@ -9404,6 +9511,7 @@ export class WorldScene {
     m.home = [Math.floor(q.tx), Math.floor(q.ty)];
     this.walkers.push(m);
     m.untilHit = true; // 48차: 칼 태세로 누르기만 해서는 눈치채지 않는다 — 내가 먼저 때리면 그때 반격
+    q.freed = m; q.freedT = 0;
     return m;
   }
 
@@ -10522,7 +10630,7 @@ export class WorldScene {
       if (!r0.gave) { this.hooks.say(w.mdef.name[lang()], L.gurmaNoFood); return; }
       this.bubble(w, L.gurmaMunch[Math.floor(Math.random() * L.gurmaMunch.length)]);
       this.float(w, L.gurmaFed.replace('{n}', String(r0.total)).replace('{m}', String(GURMA_FULL)), '#e8f06a');
-      if (r0.full) this.gurmaSleep(w);
+      if (r0.full) this.gurmaSleep(w, r0.nap);
       return;
     }
     if (w.kind === 'elder') {
@@ -11724,6 +11832,13 @@ export class WorldScene {
       const spot = () => sfx.spot((q.x - q.y - (p.x - p.y)) * (TW / 2), (q.x + q.y - (p.x + p.y)) * (TH / 2));
       if (q.style !== 'beat') { this.tortureFx(q, dt, sx, sy); }
       if (q.free) { // 고문하던 괴물이 싸우러 나섰다: 망자만 남는다
+        // 94차: 새 몸이 그려질 때까지 (최대 4초) 고문자 그림이 자리를 지킨다 — 새 몸이 움직이면 그 자리로 따라간다
+        if (!q.tor.destroyed) {
+          const m = q.freed;
+          q.freedT = (q.freedT ?? 0) + dt;
+          if (!m || m.cs || m.sprite.destroyed || q.freedT > 4) q.tor.destroy();
+          else { const [mx, my] = iso(m.x, m.y); q.tor.position.set(mx, my); q.tor.zIndex = m.x + m.y; if (q.tcs) applyFrame(q.tor, frameOf(q.tcs, 'idle', m.dir, 0), 1.12 * BODY_K); }
+        }
         if (q.style === 'dunk' || q.style === 'furnace') q.sink = Math.max(0, q.sink - dt * 0.8);
         if (q.vcs) applyFrame(q.vic, q.lying ? frameOf(q.vcs, 'fall', q.vdir, (q.vcs.counts.fall ?? 1) - 1) : frameOf(q.vcs, 'idle', q.vdir, 0), BODY_K);
         if (q.style === 'dunk' || q.style === 'furnace') q.vic.y = sy - 8 + q.sink * 46;
@@ -12749,6 +12864,7 @@ export class WorldScene {
     return speed;
   }
   private stepWalker(w: Walker, dt: number) {
+    if (w.climb) return this.stepClimb(w, dt);
     if (!w.path.length) return false;
     const [ti, tj] = w.path[0];
     const tx = ti + 0.5, ty = tj + 0.5;
@@ -13000,7 +13116,7 @@ export class WorldScene {
       } else if (w.sprite.rotation && w.down <= 0 && !(w.isPlayer && this.load.crawl && !w.act && !this.dead)) w.sprite.rotation = 0;
       const hov = w.drift ? 14 + Math.sin(this.time * 2.1 + w.home[0]) * 3 : 0; // 55차: 땅에서 한 뼘 떠서 둥둥
       if (w.hshadow) { w.hshadow.position.set(sx, sy); w.hshadow.zIndex = w.x + w.y - 0.2; w.hshadow.alpha = w.sprite.alpha * (0.85 - Math.sin(this.time * 2.1 + w.home[0]) * 0.1); w.hshadow.scale.set(1 - Math.sin(this.time * 2.1 + w.home[0]) * 0.06); }
-      w.sprite.position.set(sx + sway + lx, sy + ly - fy - hov - (w.kind === 'goatking' ? GK_LIFT : 0) + (w.isPlayer ? this.wadeSink : 0) + this.stairDrop(w.x, w.y)); // 69차: 구덩이 계단을 내려가면 몸도 내려간다 // 32차: 염소대왕은 흑요석 단 위 · 50차: 물에 들어가면 잠긴다
+      w.sprite.position.set(sx + sway + lx, sy + ly - fy - hov - (w.kind === 'goatking' ? GK_LIFT : 0) + (w.isPlayer ? this.wadeSink : 0) + this.stairDrop(w.x, w.y) - this.stairRise(w.x, w.y)); // 69차: 구덩이 계단을 내려가면 몸도 내려간다 // 32차: 염소대왕은 흑요석 단 위 · 50차: 물에 들어가면 잠긴다
       // 45차: 기술 있는 층주(1층 아쉬갈)는 불길을 두른다 — 성을 내면 더 크고 붉게, 둘레로 불티가 오른다
       if (w.mdef?.boss && BOSS_SK[w.mdef.key] && this.zone.hell) {
         if (!w.bossGlow) { const g = new Sprite(this.glowTex()); g.anchor.set(0.5); g.blendMode = 'add'; g.eventMode = 'none'; this.objects.addChild(g); w.bossGlow = g; }
@@ -13223,11 +13339,12 @@ export class WorldScene {
     const [px, py] = iso(p.x, p.y);
     const col = this.criminalT > 0 ? 0xe0463a : 0xe0b437;
     this.ring.clear().ellipse(0, 0, 12, 5).stroke({ color: col, width: 2, alpha: 0.95 }).ellipse(0, 0, 15, 6.5).stroke({ color: col, width: 1, alpha: 0.35 });
-    this.ring.position.set(px, py);
+    this.ring.position.set(px, py + this.stairDrop(p.x, p.y) - this.stairRise(p.x, p.y)); // 94차: 계단을 오르내리면 발밑 고리도 함께
     this.ring.zIndex = p.x + p.y - 0.01;
+    this.ring.alpha = p.climb ? p.sprite.alpha : 1;
     const bob = Math.sin(this.time * 4) * 1.5;
     this.arrow.clear().poly([-4, 0, 4, 0, 0, 5]).fill(col).stroke({ color: 0x140e0a, width: 1 });
-    this.arrow.position.set(px, py - (this.combatT < 6 || isDanger(p.hp, p.maxHp) ? 60 : 52) * bk(p) + bob);
+    this.arrow.position.set(px, py - (this.combatT < 6 || isDanger(p.hp, p.maxHp) ? 60 : 52) * bk(p) + bob + this.stairDrop(p.x, p.y) - this.stairRise(p.x, p.y)); this.arrow.alpha = p.climb ? p.sprite.alpha : 1;
     this.arrow.zIndex = 1e6 - 5;
     const inside = !!this.working?.on || (!!this.shipGo && this.shipGo.phase !== 'walk'); // 26차: 우주선에 오르면 표시도 함께 사라진다
     this.arrow.visible = !this.dead && !inside;
@@ -13278,6 +13395,14 @@ export class WorldScene {
       if (yMax > yMin) { const lo = py - (yMax - vh / 2 - 20 - lift) / zz, hi = py - (yMin - vh / 2 - 20 - lift) / zz; cpy = Math.max(lo, Math.min(hi, cpy)); } else cpy = py;
     }
     // 39차 시야: 휴대폰은 가까이(1.6배) · 태블릿 1.3배 · PC 1배 (영혼 설정에서 바꾼다)
+    // 94차: 위층 길 · 아래층 계단 가까이 서면 시선이 산 위로 · 낭떠러지 아래로 기운다 (층을 오르내리는 길이 화면에 가득)
+    if (this.zone.hell?.vista && !this.zone.interior) {
+      const hv = this.zone.hell, du = Math.hypot(p.x - hv.up.i - 0.5, p.y - hv.up.j), dd = Math.hypot(p.x - hv.down.i - 0.5, p.y - hv.down.j);
+      const sm = (t2: number) => { const u = Math.max(0, Math.min(1, t2)); return u * u * (3 - 2 * u); };
+      const want = du < 14 ? 120 * sm((14 - du) / 8) : dd < 12 ? -90 * sm((12 - dd) / 7) : 0;
+      this.vistaLook += (want - this.vistaLook) * Math.min(1, realDt * 2.2);
+      lift += this.vistaLook;
+    }
     const zw = this.wantZoom();
     if (zw !== this.zoom) { this.zoom = zw; this.camera.scale.set(zw); this.lights.scale.set(zw); this.talkLayer.scale.set(zw); this.cullT = 0; }
     const z = this.zoom;
@@ -13427,7 +13552,13 @@ export class WorldScene {
     if (w.dumpAngel) { if (!w.bubble && Math.random() < dt * 0.09 && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 10) this.bubble(w, this.dumpLine()); return; } // 47차: 한숨 쉬며 혼잣말
     if (w.flock) { // 93차: 열린 위층 문으로 몰려가 사라지는 영혼
       const h = this.zone.hell;
-      if (!h || Math.hypot(w.x - h.up.i - 0.5, w.y - h.up.j - 0.5) < 1.2 || (!moving && !w.path.length)) { w.leaveT = (w.leaveT ?? 0) + dt; w.sprite.alpha = Math.max(0, 1 - w.leaveT / 0.8); if (w.leaveT > 0.85) this.removeWalker(w); }
+      const v = this.vistaUp;
+      if (h && v?.stair && !w.climb && Math.hypot(w.x - h.up.i - 0.5, w.y - h.up.j - 0.5) < 1.6) { // 94차: 문을 지나 계단을 타고 산 위 빛 속으로
+        const x = v.ci + 0.5 + (Math.random() - 0.5) * 1.6;
+        w.path = []; w.climb = { pts: [[x, v.at + 1.2], [x + (Math.random() - 0.5) * 0.6, v.at - 7]], k: 0, speed: w.speed * 1.1, fade: 3.2 };
+        return;
+      }
+      if (!h || (!v?.stair && Math.hypot(w.x - h.up.i - 0.5, w.y - h.up.j - 0.5) < 1.2) || (!moving && !w.path.length && !w.climb)) { w.leaveT = (w.leaveT ?? 0) + dt; w.sprite.alpha = Math.max(0, 1 - w.leaveT / 0.8); if (w.leaveT > 0.85) this.removeWalker(w); }
       return;
     }
     if (w.hostAngel !== undefined) { this.thinkHostAngel(w, moving, dt); return; } // 92차
@@ -13486,6 +13617,12 @@ export class WorldScene {
     // 지옥 괴물: 휴식 공간 밖의 영혼을 보면 곧장 덤빈다. 층주는 자기 자리를 크게 벗어나지 않는다
     // 93차: 먹을 것을 든 영혼이 오면 (8초 안에 맞지 않았다면) 싸움을 멈추고 조른다 — 예전엔 한 번 덤빈 구르마는 계속 덤벼 먹이를 줄 수 없었다
     if (w.mdef?.key === 'gurma' && !w.asleep && w.target === p && this.hooks.hasFood() && performance.now() - (w.pHitAt ?? -1e9) > 8000) { w.target = null; w.path = []; w.act = null; }
+    if (w.mdef?.key === 'gurma' && w.asleep && w.napEnd !== undefined && this.time > w.napEnd) { // 94차: 낮잠이 끝났다
+      w.asleep = false; w.napEnd = undefined; w.act = null; w.down = 0;
+      this.bubble(w, t().gurmaWake);
+      if (this.bossDown && !this.hooks.gateOpen?.()) { this.bossDown = false; if (this.litPath) { this.litPath.g.destroy(); this.litPath = null; } this.drawFeatures(); }
+      this.hooks.gurmaWake?.();
+    }
     if (w.mdef?.key === 'gurma' && (w.asleep || (w.beg = !w.target && this.hooks.hasFood()))) {
       if (w.asleep) { w.path = []; w.target = null; return; }
       const d = Math.hypot(p.x - w.x, p.y - w.y);

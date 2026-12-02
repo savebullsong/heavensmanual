@@ -1,6 +1,6 @@
 // 지옥 (2단계): 1~3층. 층마다 새 지도·일반 괴물·층주 1명. 휴식 공간 = 울타리 마을 안 황혼의 유황새.
 // 지도는 층 번호로 정해진 씨앗에서 만든다 (모두에게 같은 지도).
-import { TYPES, finalize, type Zone, type Building, type HellBuildKind, type Prop, type TileType , type HellVendor} from './zone.ts';
+import { TYPES, finalize, type Zone, type Building, type HellBuildKind, type Prop, type TileType , type HellVendor, type VistaPlan } from './zone.ts';
 import type { Lang } from './i18n.ts';
 
 /**
@@ -214,7 +214,7 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   M('mudworm', 'serane', '늪충', 'หนอนบึง', 'Mud worm', '#4a5a32', '#2a3018', '#c8e05a', 300, [10, 17], 1.05, 6, 0.95, 0.72, [5, 11], { weapon: null }),
   M('glutton', 'glutton', '탐식귀', 'ผีตะกละ', 'Glutton', '#5f7a4a', '#c9b27a', '#e0b437', 640, [16, 25], 0.85, 5, 1.15, 1.1, [12, 22], { weapon: 'club', cols: { 4: '#3a2a1a' } }),
   M('bogdead', 'bloat', '진흙거인', 'ยักษ์โคลน', 'Mud giant', '#5a4a32', '#3a2e1c', '#a8c05a', 980, [18, 28], 0.6, 5, 1.3, 1.5, [14, 26], { weapon: 'boathook', cols: { 4: '#2e2416', 10: '#6a5a3a' } }),
-  M('gurma', 'gurma', '구르마', 'กูร์มา', 'Gurma', '#8a8a6a', '#4a3a26', '#e8f06a', 3200, [26, 36], 0.85, 9, 1.05, 1.45, [240, 300], { boss: true, weapon: null, title: { ko: '굶주림의 군주', th: 'เจ้าแห่งความหิว', en: 'Lord of Hunger' } }),
+  M('gurma', 'gurma', '구르마', 'กูร์มา', 'Gurma', '#8a8a6a', '#4a3a26', '#e8f06a', 6400, [52, 72], 0.85, 9, 1.05, 1.45, [240, 300], /* 94차: 두 배로 세게 */ { boss: true, weapon: null, title: { ko: '굶주림의 군주', th: 'เจ้าแห่งความหิว', en: 'Lord of Hunger' } }),
   // 3층 피의 시장 (26차 설정집): 계약충 — 물건에 숨어드는 기생 악마 · 피상인 — 거짓 거래로 영혼을 속인다 · 가면도적 — 남의 모습으로 둔갑한다 · 빚쟁이 해골(우리 것)
   M('pactworm', 'serane', '계약충', 'หนอนสัญญา', 'Pact worm', '#c8b48a', '#6a1a14', '#e0b437', 340, [12, 19], 1.25, 7, 0.85, 0.55, [6, 12], { weapon: null, cols: { 9: '#8a2a1e' } }),
   M('haggler', 'hawker', '가면도적', 'โจรหน้ากาก', 'Masked thief', '#6a5a52', '#1a1414', '#c8281e', 380, [13, 20], 1.25, 6, 0.9, 1, [7, 14], { weapon: 'cleaver', cols: { 10: '#efe8dc', 14: '#c9a23e', 4: '#120e0e' } }),
@@ -347,7 +347,9 @@ export function raidState(floor: number, nowMs = Date.now()): { on: boolean; lef
   return t >= start ? { on: true, left: RAID.every - t } : { on: false, left: start - t };
 }
 /** 2층 층주 구르마가 배불러 잠드는 먹이 수 */
-export const GURMA_FULL = 100;
+export const GURMA_FULL = 1000; // 94차: 100 → 1000 (100 · 200개씩 여러 번 먹여 쌓는다)
+/** 94차: 배부른 구르마가 자는 시간 — 이 동안만 여울을 건널 수 있다 */
+export const GURMA_NAP_MS = 180_000;
 
 /**
  * 층 지도. 층마다 모양이 다르다:
@@ -754,7 +756,8 @@ export function hellZone(floor: number): Zone {
   const door = { i: shop!.i0 + 1, j: shop!.j0 + shop!.d };
   // 93차: 위층으로 가는 거대한 문 — 위층 길(U) 바로 뒤에 선다 (U는 문턱 칸). 층주가 쓰러지면 열린다 (그림은 층마다: 4층 용암 디딤돌 · 5층 가면 · 6층 거울 · 8층 숲 · 9층 태엽 · 10층 성벽 · 11층 책장 · 12층 해골 · 13층 우주빛 계단)
   if (exit === 'gate') {
-    buildings.push({ i0: U.i - 3, j0: U.j - 3, w: 7, d: 3, h: T === 'abyss' ? 150 : T === 'forest' ? 150 : 176, cat: 'upgate', color: '#1a1414' });
+    // 94차: 건물 대신 산을 타고 오르는 계단 — 문은 계단 첫 줄(세 칸 너비)에 선 문짝 · 바위 문설주만 (그 뒤로 계단이 산 위로 이어 보인다)
+    buildings.push({ i0: U.i - 1, j0: U.j - 1, w: 3, d: 1, h: 150, cat: 'upgate', color: '#1a1414' });
     for (let j = U.j; j <= U.j + 2; j++) for (let i = U.i - 2; i <= U.i + 2; i++) if (at(i, j) !== TI.water) set(i, j, 'walk'); // 문 앞 마당
   }
   // 93차: 아래층 계단 대기소 — 직원 전용 문과 그 앞을 지키는 경비병 (내려가려면 경비병에게 말을 건다)
@@ -896,7 +899,12 @@ export function hellZone(floor: number): Zone {
     if (edge) ring.push([i, j]);
   }
   for (const [i, j] of NOV ? [] : ring) {
-    if (gates.some((g) => (g.i === C.i ? Math.abs(i - g.i - 0.5) <= 1.5 && Math.abs(j - g.j) <= 3 : Math.abs(j - g.j - 0.5) <= 1.5 && Math.abs(i - g.i) <= 3))) { set(i, j, 'walk'); continue; }
+    // 94차: 2층 늪 마을은 둘레가 울퉁불퉁해 서쪽 둘레가 문 자리(VR+1)보다 훨씬 안쪽이었다 — 문 줄 위의 울타리가 비스듬히 남아 네 칸 문길 중 한 칸만 지나갔다.
+    //   문 쪽 반 바퀴의 둘레라면 문 줄 위 울타리는 모두 튼다 (둥근 · 네모 마을은 예전과 같다)
+    const lane = (g: { i: number; j: number }) => g.i === C.i
+      ? Math.abs(i - g.i - 0.5) <= 1.5 && (shape === 'blob' ? Math.sign(j - C.j) === Math.sign(g.j - C.j) && Math.abs(j - C.j) >= VR * 0.4 : Math.abs(j - g.j) <= 3)
+      : Math.abs(j - g.j - 0.5) <= 1.5 && (shape === 'blob' ? Math.sign(i - C.i) === Math.sign(g.i - C.i) && Math.abs(i - C.i) >= VR * 0.4 : Math.abs(i - g.i) <= 3);
+    if (gates.some(lane)) { set(i, j, 'walk'); continue; }
     if (buildings.some((b) => i >= b.i0 && i < b.i0 + b.w && j >= b.j0 && j < b.j0 + b.d)) continue;
     const oi = !inV(i + 1, j) || !inV(i - 1, j), oj = !inV(i, j + 1) || !inV(i, j - 1);
     props.push({ i, j, kind: 'fence', o: oi && oj ? 2 : oi ? 1 : 0 });
@@ -1247,6 +1255,42 @@ export function hellZone(floor: number): Zone {
   }
   for (let n = props.length - 1; n >= 0; n--) { const q = props[n]; if (q.j > D.j - 1 && Math.abs(q.i - D.i) <= 5) props.splice(n, 1); }
   for (let n = buildings.length - 1; n >= 0; n--) { const q = buildings[n]; if (q.j0 + q.d > D.j && q.i0 <= D.i + 5 && q.i0 + q.w >= D.i - 5 && q.j0 < H) buildings.splice(n, 1); }
+  // 94차 층 끝 지형: 위층 길 뒤로는 층의 성질을 닮은 산이 시야 끝까지 솟고(계단이 산을 타고 오른다), 아래층 계단 앞으로는 땅이 낭떠러지로 꺼져 내려간다.
+  //   산과 낭떠러지 칸은 걸을 수 없다 (그림은 hellvista.ts). 1층은 산 대신 이면세계의 도심 · 2층은 늪 너머 언덕 · 3 · 7층은 바다 건너 절벽
+  const wobble = (ci: number, rx: number, near: number, seed: number, max: number) => {
+    const wob: number[] = new Array(rx * 2 + 1).fill(0);
+    for (const side of [-1, 1]) {
+      let prev = 0;
+      for (let c = 1; c <= rx; c++) {
+        const want = c <= near ? 0 : Math.max(0, Math.min(max, Math.round((vnoise((ci + side * c) * 0.13, seed, seed) - 0.3) * (max + 1.5))));
+        prev = Math.max(prev - 1, Math.min(prev + 1, want)); // 이웃 줄과 한 칸 넘게 어긋나지 않게 (뒤에 선 사람이 앞 줄 산에 가려지는 일이 없게)
+        wob[rx + side * c] = prev;
+      }
+    }
+    return wob;
+  };
+  const vistaUp: VistaPlan = exit === 'alley'
+    ? { kind: 'up', ci: U.i, at: EDGE - 1, rx: 44, rows: 26, stair: false, city: true, wob: wobble(U.i, 44, 5, floor * 17 + 3, 2) }
+    : { kind: 'up', ci: U.i, at: exit === 'ferry' ? 0 : U.j - 1, rx: 30, rows: 28, stair: true, wob: wobble(U.i, 30, 3, floor * 17 + 3, 3) };
+  if (exit === 'ferry') { // 나루터 층: 부두와 배가 지나는 물길만 남기고 양옆 절벽이 부두 끝까지 내려온다 (피오르 — 물길 끝에서 계단이 산을 오른다)
+    for (let c = -vistaUp.rx; c <= vistaUp.rx; c++) if (c <= -4 || c >= 5) vistaUp.wob[c + vistaUp.rx] = Math.min(vistaUp.wob[c + vistaUp.rx], -(U.j - 4) + Math.min(3, Math.max(0, Math.abs(c) - 8) >> 2));
+  }
+  const downAt = D.j + 1;
+  const vistaDown: VistaPlan = { kind: 'down', ci: D.i, at: downAt, rx: 24, rows: H - downAt + 16, stair: true, wob: wobble(D.i, 24, 3, floor * 23 + 9, 2) };
+  const inUp = (i: number, j: number) => { const c = i - vistaUp.ci; return Math.abs(c) <= vistaUp.rx && j <= vistaUp.at - vistaUp.wob[c + vistaUp.rx]; };
+  const inDown = (i: number, j: number) => { const c = i - vistaDown.ci; return Math.abs(c) <= vistaDown.rx && j >= vistaDown.at + vistaDown.wob[c + vistaDown.rx]; };
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    if (inUp(i, j)) set(i, j, 'block');
+    else if (inDown(i, j) && Math.abs(i - D.i) > 1) set(i, j, 'block'); // 계단 세 줄만 걷는다
+  }
+  for (let n = props.length - 1; n >= 0; n--) { const q = props[n]; if (inUp(q.i, q.j) || (inDown(q.i, q.j) && Math.abs(q.i - D.i) > 1) || (q.kind === 'crag' && Math.abs(q.i - U.i) <= 7 && q.j <= U.j + 8)) props.splice(n, 1); } // 계단 앞을 가리던 바위 뿔도 치운다
+  for (let n = buildings.length - 1; n >= 0; n--) {
+    const q = buildings[n]; if (q.cat === 'upgate' || q.cat === 'rebirth') continue;
+    let hit = false;
+    for (let j = q.j0; j < q.j0 + q.d && !hit; j++) for (let i = q.i0; i < q.i0 + q.w && !hit; i++) if (inUp(i, j) || inDown(i, j)) hit = true;
+    if (hit) buildings.splice(n, 1);
+  }
+  for (let n = spawns.length - 1; n >= 0; n--) { const [i, j] = spawns[n]; if (inUp(i, j) || inDown(i, j)) spawns.splice(n, 1); }
   // 60차 칠흑 구역 → 69차: 7층부터, 들판 군데군데 작은 얼룩이 아니라 한 층에 한 구역을 넓게 — 반딧불이 등롱이 있어야 발밑이 보인다.
   //   마을 · 층계 대기소 · 층주 · 계단 · 이름난 곳에서 가장 먼 쪽을 중심으로, 지도 너비의 약 4분의 1 반지름 (가장자리는 울퉁불퉁)
   let dark: Uint8Array | undefined;
@@ -1314,7 +1358,7 @@ export function hellZone(floor: number): Zone {
   }
   const z = finalize({
     id: `hell-${floor}`, W, H, tiles, buildings, props, lanes: [], door, spawn: door,
-    hell: { floor, rest: NOV ? { i: SU.i, j: SU.j, r: 4 } : { i: C.i, j: C.j, r: VR }, up: U, down: D, boss: B, talus: TL ?? undefined, spawns, exit, ...(staff ? { staff } : {}), shape, souls, vendors, posts, region, villages, safes, hazard, ...(pgates.length ? { gates: pgates } : {}), ...(giant ? { giant } : {}), ...(dark ? { dark } : {}) },
+    hell: { floor, rest: NOV ? { i: SU.i, j: SU.j, r: 4 } : { i: C.i, j: C.j, r: VR }, up: U, down: D, boss: B, talus: TL ?? undefined, spawns, exit, ...(staff ? { staff } : {}), shape, souls, vendors, posts, region, villages, safes, hazard, ...(pgates.length ? { gates: pgates } : {}), ...(giant ? { giant } : {}), ...(dark ? { dark } : {}), vista: { up: vistaUp, down: vistaDown } },
   });
   // 50차 물에 들어가기: 뭍에서 몇 칸째인지 (물가 1칸은 다치며 건너고, 그 너머는 죽음 — 지옥인들이 가까운 마을로 가려고 일부러 뛰어든다)
   {

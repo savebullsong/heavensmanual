@@ -1637,6 +1637,32 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
 export const HELL_FOOD = ['lethe', 'ashcake', 'bloodfruit', 'bulgogichips', 'hjerky', 'hskewer', 'hstew'];
 /** 93차: 구르마는 먹을 수 있는 것이면 다 받아먹는다 (예전엔 위 일곱 가지만 — 마늘 · 양파 · 괴물이 떨군 빵 · 현실 음식은 안 먹어 '줘도 안 먹는' 일이 생겼다). 약 · 붕대 · 편지는 빼고 */
 const NOT_FOOD = new Set(['bandage', 'hbandage', 'plaster', 'painkiller', 'firstaid', 'saline', 'featherbalm', 'h13letter']);
+/** 94차 방어구 재질: 천 · 가죽 · 사슬 · 판금 — 무게가 확연히 다르다 (장신구는 null) */
+export type ArmorMat = 'cloth' | 'leather' | 'chain' | 'plate';
+const MAT_KEY: Record<string, ArmorMat> = {
+  // 천: 옷 · 가운 · 외투 · 망토 · 장갑 · 치마 · 모자
+  stabshirt: 'cloth', trenchcoat: 'cloth', labcoat: 'cloth', raincoatlong: 'cloth', hjeoksam: 'cloth', hpants: 'cloth', workpants: 'cloth', gloves: 'cloth', blankcloak: 'cloth', butlercoat: 'cloth', parchmentrobe: 'cloth', jailcoat: 'cloth', threadmail: 'cloth',
+  h10skirt: 'cloth', h11feathercap: 'cloth', hvrobe: 'cloth', hvjeoksam: 'cloth', blanket: 'cloth', poncho: 'cloth', wrapcoat: 'cloth', hshroud: 'cloth', hfeather: 'cloth', hvshawl: 'cloth', hvgloves: 'cloth', hvsandals: 'cloth', starcloak: 'cloth', blackmask: 'cloth', tacpants: 'cloth',
+  // 가죽: 가죽옷 · 조끼 · 장화 · 짐승 가죽 · 뼈와 도자기 가면처럼 가벼운 굳은 것
+  jacket: 'leather', leathercoat: 'leather', hvest: 'leather', ashhidecoat: 'leather', sealvest: 'leather', bloodvest: 'leather', ashshell: 'leather', ashpants: 'leather', bogpants: 'leather', bogboots: 'leather', waxpants: 'leather', slagpants: 'leather', mossboots: 'leather', hboots: 'leather', boots: 'leather', tacboots: 'leather', tacgloves: 'leather',
+  hpelt: 'leather', wolfcloak: 'leather', gulongloves: 'leather', kevlar: 'leather', vest: 'leather', vest3a: 'leather', firecoat: 'leather', hshin: 'leather', shinguard: 'leather', helmet: 'leather', tachelmet: 'leather', ashmask: 'leather', boghornhelm: 'leather', porcelainmask: 'leather', sealmask: 'leather', shield: 'leather',
+  // 사슬: 사슬 옷 · 방탄복 · 쇠 얼굴 투구
+  hchainshirt: 'chain', hgloves: 'chain', ashhauberk: 'chain', boghauberk: 'chain', shardmail: 'chain', gearmail: 'chain', abyssmail: 'chain', combatcoat: 'chain', armorsuit: 'chain', ballhelmet: 'chain', maskhelm: 'chain',
+  // 판금: 판금 갑옷 · 쇠 투구 · 쇠 방패 · 쇠 장갑과 각반
+  hvplate: 'plate', sealplate: 'plate', slagplate: 'plate', thornplate: 'plate', headlessplate: 'plate', gildedplate: 'plate', waxknighthelm: 'plate', ironhelm: 'plate', glasshelm: 'plate', hvhelm: 'plate', hhelm: 'plate', forgegloves: 'plate', sunkgreaves: 'plate', vest4: 'plate',
+  hshield: 'plate', hvshield: 'plate', crownlessshield: 'plate', riotshield: 'plate', h12crown: 'plate',
+};
+export function armorMat(it: ItemDef | undefined): ArmorMat | null {
+  if (!it || it.cat !== 'armor') return null;
+  if (MAT_KEY[it.key]) return MAT_KEY[it.key];
+  if (it.wear === 'ring' || it.wear === 'neck' || it.wear === 'ear') return null;
+  const sp = it.sprite ?? it.key;
+  if (/plate|greathelm/.test(sp)) return 'plate';
+  if (/hauberk|combatcoat/.test(sp)) return 'chain';
+  if (/trench|skirt|feathercap/.test(sp)) return 'cloth';
+  if (it.clothes) return 'cloth';
+  return 'leather';
+}
 export function isGurmaFood(k: string): boolean {
   if (HELL_FOOD.includes(k)) return true;
   const it = ITEMS.find((x) => x.key === k);

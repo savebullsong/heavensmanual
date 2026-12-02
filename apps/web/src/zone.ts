@@ -103,6 +103,10 @@ export interface InteriorInfo {
   wallI?: number; // 53차: 뒤(j=1) 벽이 어디까지 서는지 (빈 하늘 위로 벽이 떠 있지 않게)
   hellFloor?: number; // 88차: 지옥 몇 층의 방인지 (속죄의 회당 사제가 층마다 남 · 여 번갈아)
 }
+/** 94차 층 끝 지형: 위층으로 오르는 산(up) · 아래층으로 내려가는 낭떠러지(down) — 시야 끝까지 이어 보이지만 걸어 들어갈 수 없다.
+ *  ci = 계단 가운데 줄(i) · at = up이면 산이 시작되는 줄(이 줄과 그 뒤 j가 산), down이면 낭떠러지 가장자리 줄 · rx = 옆으로 퍼진 칸 · rows = 깊이(줄)
+ *  wob[i - (ci - rx)] = 가장자리 들쭉날쭉 (up은 뒤로 · down은 앞으로 물러난 칸 수) */
+export interface VistaPlan { kind: 'up' | 'down'; ci: number; at: number; rx: number; rows: number; stair: boolean; city?: boolean; wob: number[] }
 export interface HellInfo {
   floor: number;
   rest: { i: number; j: number; r: number }; // 휴식 마을 (울타리 안 ±r칸 정사각형: 유황새, 싸움 불가·괴물 못 들어옴)
@@ -116,6 +120,8 @@ export interface HellInfo {
   exit: 'alley' | 'ford' | 'ferry' | 'gate'; // 93차 gate: 층주가 쓰러지면 열리는 거대한 문 (4 · 5 · 6 · 8~13층)
   /** 93차: 아래층 계단 대기소의 경비병 자리 (말을 걸면 직원 전용 통로로 내려 보내 준다 — 공짜 · 돈 · 싸움) · 그 곁의 직원 전용 문 */
   staff?: { i: number; j: number; door: { i: number; j: number } };
+  /** 94차 층 끝 지형 (위 · 아래) */
+  vista?: { up?: VistaPlan; down?: VistaPlan };
   /** 마을 모양: 1층 둥근 성벽(가장 크다) · 2층 늪 위 널빤지 섬 · 3층 비좁은 네모 */
   shape: 'round' | 'blob' | 'square';
   /** 마을에 앉거나 누운 영혼들 (환생을 기다리며 지친 사람들) */
