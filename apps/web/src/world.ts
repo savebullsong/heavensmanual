@@ -184,6 +184,19 @@ function tex(c: HTMLCanvasElement): Texture {
 
 export type NpcKind = 'passer' | 'thug' | 'suturer' | 'monster' | 'pashar' | 'clerk' | 'angel' | 'yellowwing' | 'officer' | 'guard' | 'talus' | 'soul' | 'vendor' | 'fighter' | 'elder' | 'sleeper' | 'goat' | 'maskgirl' | 'yunae' | 'goatking' | 'changer' | 'noeul' | 'mari' | 'marionette' | 'caged' | 'dog' | 'gkwalk' | 'oremet' | 'grete' | 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter' | 'muay' | 'stockman'; // 83차 수쿰빗 무에타이 고수 · 강남 주식 아저씨 // 60차 루카 · 템포 · 반딧불이 · 3단계 몰로 · 무명의 기록관 · 레갈 · 별을 세는 자 // 55차 오르멧 · 59차 그레테 · 열쇠공 · 거울 속 인간
 export type Realm = 'real' | 'ghost' | 'hell' | 'heaven' | 'border'; // 24차: border = 경계의 해변 (귀신 대신)
+/**
+ * 92차 천국 침공: 지옥 결계처럼 실제 시계로 — 한 시간에 한 번, 매시 정각부터 3분 동안 지옥문이 열린다 (모두에게 같은 시각).
+ * 한국 · 태국은 UTC와 정각 단위로 어긋나므로 어디서나 'xx시 00분'. 1분 전에 문이 들썩인다고 알린다.
+ */
+export const INVADE = { every: 60 * 60, length: 3 * 60, off: 60 * 60 - 3 * 60, warn: 60 };
+let invadeForce: boolean | null = null;
+export const setInvadeForce = (v: boolean | null) => { invadeForce = v; };
+export function invadeState(nowMs = Date.now()): { on: boolean; left: number } {
+  if (invadeForce !== null) return { on: invadeForce, left: invadeForce ? INVADE.length : INVADE.every };
+  const t = (Math.floor(nowMs / 1000) + INVADE.off) % INVADE.every;
+  const start = INVADE.every - INVADE.length;
+  return t >= start ? { on: true, left: INVADE.every - t } : { on: false, left: start - t };
+}
 export type Stance = 'talk' | 'hostile' | 'all';
 /** name = 아이디(프로필·신고에 쓰는 열쇠), nick = 게임 속 이름(보이는 이름) */
 export interface RemoteInfo { name: string; nick?: string; look: Look; weapon: string | null; armor: string[]; member: boolean; hidden?: boolean; /** 55차: 영격 · 최대 체력 · 공격력 (PK 대식자의 힘) */ lv?: number; mhp?: number; atk?: number; /** 47차 홍보 말풍선 (소개 글) */ promo?: string; /** 80차 길드 번호 (같은 길드는 PK로 칠 수 없다) */ gid?: number }
@@ -336,6 +349,7 @@ interface Walker {
   shopK?: number;
   /** 20차: 천국을 침공한 악마 (지옥문에서 나왔다) */
   invader?: boolean;
+  hostAngel?: number; // 92차: 지옥문이 닫힌 뒤 하늘에서 내려온 천사 (온 지 몇 초)
   /** 21차 천국: 나를 따라오는 이성(구애) · 요리사(음식 권함) — 얼마쯤 따라오다 떠난다 */
   tail?: { kind: 'admire' | 'chef' | 'accubus'; t: number; cool: number; rep: number; stay?: boolean };
   /** 21차 천국: 종교시설 앞에서 행사에 오라고 외치는 천사 (건물 번호) */
@@ -3166,26 +3180,31 @@ export class WorldScene {
   private invadeT = 0;
   private setupPortal() {
     const e = this.zone.edges;
-    if (!e) return;
+    if (!e && !this.zone.heavenGen) return; // 92차: 새 천국 섬(heavenGen)에는 edges가 없어 문이 아예 안 섰다 — 섬 남서쪽 구석에 세운다
     // 대로 동쪽 끝, 구름과 맞닿은 가장자리
     let at: [number, number] | null = null;
     // 21차: 문(240×330px)이 건물에 가리지 않는 빈 자리 — 문 앞쪽(화면 아래) 띠에 건물이 없는 칸을 고른다.
     // 대로 가운데의 구역 끝 표지와는 떨어지고(남북 6칸 이상), 구름 가장자리에 가까울수록 좋다
     const blocked = (i: number, j: number) => !this.heavenOut(i, j) && !walkable(this.zone, i, j) && !['water', 'void'].includes(tileAt(this.zone, i, j));
     let best = 1e9;
-    for (let di = 4; di < 46; di++)
-      for (let dj = -32; dj <= 32; dj++) {
-        if (Math.abs(dj) < 6) continue;
-        const i = e.i1 - di, j = e.c + dj;
+    const cands: [number, number, number][] = []; // [i, j, 덤 점수]
+    if (e) { for (let di = 4; di < 46; di++) for (let dj = -32; dj <= 32; dj++) if (Math.abs(dj) >= 6) cands.push([e.i1 - di, e.c + dj, di * 0.6 + Math.abs(Math.abs(dj) - 12) * 0.4]); }
+    else { // 남서쪽 구석의 잔디밭: 둘레 5×5가 모두 걸을 수 있는 땅(악마가 쏟아질 자리) · 구석(34, H−22)에 가까울수록
+      const ci = 34, cj = this.zone.H - 22, open5 = (i: number, j: number) => { for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (!walkable(this.zone, i + a, j + b)) return false; return true; };
+      for (let i = 26; i <= 64; i++) for (let j = this.zone.H - 40; j <= this.zone.H - 8; j++) if (open5(i, j)) cands.push([i, j, Math.hypot(i - ci, j - cj) * 0.5]);
+    }
+    for (const [i, j, extra] of cands) {
+      {
         if (this.heavenOut(i, j) || !walkable(this.zone, i, j) || !walkable(this.zone, i - 1, j) || !walkable(this.zone, i, j + 1) || !walkable(this.zone, i - 1, j + 1)) continue;
         let n = 0;
         const d0 = i - j, s0 = i + j;
         for (let s = s0 + 1; s <= s0 + 14; s++) for (let d = d0 - 5; d <= d0 + 5; d++) { if ((s + d) & 1) continue; if (blocked((s + d) / 2, (s - d) / 2)) n++; }
         // 문 뒤(위로 솟은 부분)에 붙은 높은 건물도 조금 덜어 본다
         for (let s = s0 - 3; s <= s0; s++) for (let d = d0 - 2; d <= d0 + 2; d++) { if ((s + d) & 1) continue; if (blocked((s + d) / 2, (s - d) / 2)) n += 0.3; }
-        const score = n * 100 + di * 0.6 + Math.abs(Math.abs(dj) - 12) * 0.4;
+        const score = n * 100 + extra;
         if (score < best) { best = score; at = [i, j]; }
       }
+    }
     if (!at) return;
     const spr = new Sprite(hellPortalTexture(0));
     spr.anchor.set(0.5, 0.96);
@@ -3195,21 +3214,95 @@ export class WorldScene {
     this.objects.addChild(spr);
     this.addTall(spr, x - 120, y - 317, x + 120, y + 13); // 뒤로 들어가면 옅어진다
     this.portal = { i: at[0], j: at[1], spr, f: 0, t: 0 };
-    this.invadeT = 45 + Math.random() * 45; // 첫 침공은 금방
+    // 92차: 문 위 이름표 · 문지기 천사 둘 (문 앞을 천천히 돈다 — 멀리 있어도 내 곁으로 옮겨지지 않게 patrol)
+    const L = t();
+    const tag = new Text({ text: L.hellGateTag, style: { fontFamily: 'system-ui, sans-serif', fontSize: 14, fontWeight: '800', fill: '#ffd2b8', stroke: { color: '#3a0e0a', width: 4, join: 'round' } } });
+    tag.anchor.set(0.5, 1); tag.position.set(Math.round(x), Math.round(y) - 322); tag.zIndex = 1e7 - 1;
+    this.objects.addChild(tag);
+    for (const [di, dj, dir] of [[-3, 2, 'ne'], [3, 2, 'nw']] as [number, number, Dir][]) {
+      const sp = randomWalkTileNear(this.zone, at[0] + di, at[1] + dj, 3, ['walk', 'cross', 'lot', 'park', 'soi']);
+      if (!sp) continue;
+      const a = this.makeWalker(this.npcLook('angel'), sp[0], sp[1], 'angel', 'sword');
+      a.dir = dir; a.title = L.gateTitle; a.mut = 'hgate'; a.speed = 0.6; a.wait = 2 + Math.random() * 3;
+      a.patrol = [at[0] - 5, at[1] - 3, at[0] + 5, at[1] + 4];
+      this.walkers.push(a);
+    }
+    this.invading = invadeState().on; this.invWarned = false;
+    if (this.invading) { this.invWaves = [0, 25, 25]; this.hooks.notice(L.invasion); } // 열려 있는 동안 들어왔다
   }
+  private invading = false;
+  private invWarned = false;
+  private invWaves: number[] = [];
+  private invCloseT = -1;
   private updatePortal(dt: number) {
     const pt = this.portal!;
     pt.t += dt;
-    const f = Math.floor(pt.t * 6) % 3;
+    const open = this.invading || this.invWaves.length > 0;
+    const f = Math.floor(pt.t * (open ? 6 : 1.5)) % 3; // 닫혀 있을 땐 느리게 숨 쉬듯
     if (f !== pt.f) { pt.f = f; pt.spr.texture = hellPortalTexture(f); }
+    pt.spr.tint = open ? 0xffffff : 0x76687e; // 닫혀 있을 땐 어둡게 식어 있다
+    pt.spr.scale.set(open ? 1 + Math.sin(pt.t * 4) * 0.02 : 1);
+    // 물결: 열린 뒤 0 · 25 · 50초
+    if (this.invWaves.length) { this.invWaves[0] -= dt; if (this.invWaves[0] <= 0) { this.invWaves.shift(); this.invade(); } }
+    if (this.invCloseT >= 0) { this.invCloseT += dt; this.checkInvadeClose(); }
     this.invadeT -= dt;
-    if (this.invadeT <= 0) { this.invadeT = 240 + Math.random() * 240; this.invade(); }
+    if (this.invadeT > 0) return;
+    this.invadeT = 1;
+    const st = invadeState(), L = t();
+    if (!st.on && st.left <= INVADE.warn && st.left > INVADE.warn - 3 && !this.invWarned) { this.invWarned = true; this.hooks.notice(L.invasionSoon); sfx.thud(this.spotOf({ x: pt.i, y: pt.j } as Walker)); }
+    if (st.on === this.invading) return;
+    this.invading = st.on;
+    if (st.on) { this.invWarned = false; this.invCloseT = -1; this.invWaves = [0, 25, 25]; this.hooks.notice(L.invasion); return; }
+    // 문이 닫혔다: 하늘에서 천사들이 내려와 남은 악마를 몰아낸다
+    this.invWaves = [];
+    const left = this.walkers.filter((w) => w.invader && w.down <= 0).length;
+    this.hooks.notice(L.invasionShut);
+    if (left) this.callHost(Math.max(4, Math.min(12, Math.ceil(left / 2))));
+    this.invCloseT = 0;
+  }
+  /** 92차: 하늘의 군대 — 문 둘레에 내려와 악마를 찾아 친다 */
+  private callHost(n: number) {
+    const pt = this.portal; if (!pt) return;
+    const L = t();
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2, d = 5;
+      const spot = randomWalkTileNear(this.zone, Math.round(pt.i + Math.cos(a) * d), Math.round(pt.j + Math.sin(a) * d), 3, ['walk', 'cross', 'lot', 'park', 'soi']);
+      if (!spot) continue;
+      const w = this.makeWalker(this.npcLook('angel'), spot[0], spot[1], 'angel', 'sword');
+      w.hostAngel = 0; w.speed = 1.4; w.sprite.alpha = 0; w.maxHp = w.hp = 2400;
+      this.walkers.push(w);
+      if (k === 0) this.bubble(w, L.hostCry[Math.floor(Math.random() * L.hostCry.length)]);
+    }
+  }
+  /** 남은 악마가 없거나 4분이 지나면 끝 — 남은 것은 문 속으로 빨려 들어간다 */
+  private checkInvadeClose() {
+    const left = this.walkers.some((w) => w.invader && w.down <= 0);
+    if (left && this.invCloseT < 240) { if (this.invCloseT > 30 && !this.walkers.some((w) => w.hostAngel !== undefined && w.down <= 0 && w.leaveT === undefined) && Math.floor(this.invCloseT) % 30 === 0) this.callHost(4); return; }
+    this.invCloseT = -1;
+    for (const w of this.walkers.slice()) if (w.invader) this.removeWalker(w);
+    this.hooks.notice(t().invasionOver);
+  }
+  /** 하늘의 군대 천사: 악마를 찾아 치고, 없으면 흐려지며 하늘로 */
+  private thinkHostAngel(w: Walker, moving: boolean, dt: number) {
+    w.hostAngel = (w.hostAngel ?? 0) + dt;
+    if (w.hostAngel < 1 && w.leaveT === undefined) w.sprite.alpha = Math.min(1, w.hostAngel);
+    if (w.target && (w.target.down > 0 || !this.walkers.includes(w.target))) w.target = null;
+    if (!w.target && Math.random() < dt * 6) {
+      let best: Walker | null = null, bd = 70;
+      for (const o of this.walkers) if (o.invader && o.down <= 0) { const d = Math.hypot(o.x - w.x, o.y - w.y); if (d < bd) { bd = d; best = o; } }
+      if (best) { w.target = best; w.repathT = 0; w.leaveT = undefined; }
+    }
+    if (w.target) return;
+    if (w.hostAngel < 4 && !moving) return;
+    w.leaveT = (w.leaveT ?? 0) + dt;
+    w.sprite.alpha = Math.max(0, 1 - w.leaveT / 1.6);
+    if (w.leaveT > 1.7) this.removeWalker(w);
   }
   /** 악마들이 지옥문을 넘어온다 (모든 층의 괴물 가운데서 아무렇게나, 층주는 빼고) */
   private invade() {
     const pt = this.portal!;
     const pool = Object.values(MONSTERS).filter((m) => !m.boss && m.key !== 'gurma' && m.key !== 'talus');
-    const n = 4 + Math.floor(Math.random() * 4);
+    const n = 5 + Math.floor(Math.random() * 4); // 92차: 한 물결 5~8 (물결 셋)
     for (let k = 0; k < n; k++) {
       const m = pool[Math.floor(Math.random() * pool.length)];
       const spot = randomWalkTileNear(this.zone, pt.i, pt.j, 3, ['walk', 'cross', 'lot', 'park', 'soi', 'road']) ?? [pt.i, pt.j];
@@ -3219,7 +3312,6 @@ export class WorldScene {
       this.walkers.push(w);
     }
     sfx.thud(this.spotOf({ x: pt.i, y: pt.j } as Walker));
-    this.hooks.notice(t().invasion);
     // 가까운 천사들이 지옥문 쪽으로
     for (const a of this.walkers) if (a.kind === 'angel' && a.down <= 0 && Math.random() < 0.5) this.bubble(a, t().angelCry[Math.floor(Math.random() * t().angelCry.length)]);
   }
@@ -13168,6 +13260,7 @@ export class WorldScene {
     if (w.tail && this.realm === 'heaven' && this.thinkTail(w, moving, dt)) return;
     if (w.kind === 'yellowwing' && this.ywFollow) { this.thinkYellowWing(w, moving, dt); return; }
     if (w.dumpAngel) { if (!w.bubble && Math.random() < dt * 0.09 && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 10) this.bubble(w, this.dumpLine()); return; } // 47차: 한숨 쉬며 혼잣말
+    if (w.hostAngel !== undefined) { this.thinkHostAngel(w, moving, dt); return; } // 92차
     if (w.kind === 'angel' && this.realm === 'heaven' && this.thinkAngel(w, moving, dt)) return;
     if (w.invader) {
       // 천국의 악마: 가까운 천사부터 (나를 친 자에게는 맞선다)
@@ -13177,7 +13270,9 @@ export class WorldScene {
         for (const o of this.walkers) if (o.kind === 'angel' && !o.taxi && o.preach === undefined && o.down <= 0) { const d = Math.hypot(o.x - w.x, o.y - w.y); if (d < bd) { bd = d; best = o; } }
         w.target = best;
       }
-      if (Math.hypot(w.x - p.x, w.y - p.y) > 60) this.removeWalker(w);
+      // 92차: 침공 중에는 멀리 있어도 남는다 (문 둘레를 지킨다) — 끝난 뒤 멀리 남은 것만 지운다
+      if (!w.target && !moving && w.down <= 0 && Math.random() < dt * 0.4) { const sp = randomWalkTileNear(this.zone, w.home[0], w.home[1], 6, ['walk', 'cross', 'lot', 'park', 'soi']); if (sp) { const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), sp[0], sp[1]); if (path) w.path = path; } }
+      if (!this.invading && this.invCloseT < 0 && Math.hypot(w.x - p.x, w.y - p.y) > 60) this.removeWalker(w);
       return;
     }
     // 59차: 실내(주민센터처럼 긴 방)와 순찰하는 이는 멀어도 내 곁으로 옮겨 오지 않는다 — 승강기 치안 천사가 민원실에 나타나던 것

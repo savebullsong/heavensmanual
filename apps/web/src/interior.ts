@@ -905,38 +905,70 @@ function drawAirportWalls(g: CanvasRenderingContext2D, P: (x: number, y: number,
 /** 85차 벽등: 받침 · 등 · 번지는 빛 (cold = 감옥의 찬 은빛) */
 /** 92차 속죄의 회당 제단 위 그림: 천국이 보이는 창 — 구름 위로 금빛 빛줄기 · 멀리 지붕 빌딩 · 날아가는 천사들 · 금 액자 · 그림등 */
 function drawHeavenPainting(g: CanvasRenderingContext2D, P: (x: number, y: number, z: number) => Pt, poly: (pts: Pt[], col: string, a?: number) => void, xa: number, xb: number, z0: number, z1: number, night: boolean) {
-  const CW = 220, CH = 132;
+  // 92차(사진 참고): 구름 띠를 몇 겹 뚫고 솟은 '천국의 지붕 빌딩' — 흰 세로 결 · 금 장식 · 아래 구름 들판의 작은 집들 · 앞의 뭉게구름
+  const CW = 200, CH = 176;
   const c = document.createElement('canvas'); c.width = CW; c.height = CH;
   const q = c.getContext('2d')!;
-  const sky = q.createLinearGradient(0, 0, 0, CH); sky.addColorStop(0, '#9ec8ec'); sky.addColorStop(0.55, '#e8f0f4'); sky.addColorStop(0.8, '#fff2d0'); sky.addColorStop(1, '#f6dca0');
+  let sd = 9203; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const circ = (x: number, y: number, rr: number) => { q.beginPath(); q.arc(x, y, Math.max(0.5, rr), 0, Math.PI * 2); q.fill(); };
+  // 하늘: 위는 짙은 파랑 → 지평선 쪽 맑은 하늘색
+  const sky = q.createLinearGradient(0, 0, 0, CH);
+  sky.addColorStop(0, '#2c78d2'); sky.addColorStop(0.42, '#55a2e8'); sky.addColorStop(0.76, '#86cfee'); sky.addColorStop(1, '#a6e3ee');
   q.fillStyle = sky; q.fillRect(0, 0, CW, CH);
-  // 빛줄기 (위 가운데에서 부채꼴)
-  q.save(); q.globalAlpha = 0.28; q.fillStyle = '#fffbe8';
-  for (let k = 0; k < 9; k++) { const a = -Math.PI / 2 + (k - 4) * 0.16; q.beginPath(); q.moveTo(CW / 2, -10); q.lineTo(CW / 2 + Math.cos(a - 0.04) * 220, -10 - Math.sin(a - 0.04) * -220); q.lineTo(CW / 2 + Math.cos(a + 0.04) * 220, -10 - Math.sin(a + 0.04) * -220); q.closePath(); q.fill(); }
-  q.restore();
-  const sun = q.createRadialGradient(CW / 2, 6, 2, CW / 2, 6, 60); sun.addColorStop(0, 'rgba(255,250,220,0.95)'); sun.addColorStop(1, 'rgba(255,250,220,0)'); q.fillStyle = sun; q.fillRect(0, 0, CW, 70);
-  // 멀리 지붕 빌딩 (흰 탑 · 금 띠 · 위는 빛에 잠긴다)
-  { const tx = CW * 0.66, tw = 26;
-    const tg = q.createLinearGradient(0, 10, 0, CH * 0.72); tg.addColorStop(0, 'rgba(255,255,255,0.2)'); tg.addColorStop(1, '#f4efe2');
-    q.fillStyle = tg; q.fillRect(tx - tw / 2, 10, tw, CH * 0.72 - 10);
-    q.fillStyle = 'rgba(214,180,90,0.7)'; for (let y = 30; y < CH * 0.7; y += 14) q.fillRect(tx - tw / 2, y, tw, 1.5);
-    q.fillStyle = 'rgba(190,176,150,0.55)'; for (let y = 34; y < CH * 0.68; y += 14) for (let x = tx - tw / 2 + 4; x < tx + tw / 2 - 3; x += 6) q.fillRect(x, y, 2, 6); }
-  // 구름 바다 (뒤 → 앞, 점점 밝게)
-  let sd = 4242; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
-  const cloudRow = (y: number, col: string, n: number, rr: number) => { q.fillStyle = col; for (let k = 0; k < n; k++) { const x = (k / (n - 1)) * (CW + 40) - 20 + (r() - 0.5) * 16; q.beginPath(); q.arc(x, y + (r() - 0.5) * 6, rr * (0.7 + r() * 0.6), 0, Math.PI * 2); q.fill(); } q.fillRect(0, y, CW, CH - y); };
-  cloudRow(CH * 0.66, '#f6eedc', 12, 16); cloudRow(CH * 0.76, '#fbf6ea', 10, 18); cloudRow(CH * 0.88, '#ffffff', 9, 20);
-  // 천사들 (작은 날개 편 모습 · 셋)
-  for (const [x, y, s2] of [[CW * 0.26, CH * 0.3, 1], [CW * 0.36, CH * 0.22, 0.7], [CW * 0.82, CH * 0.36, 0.8]] as const) {
-    q.fillStyle = 'rgba(255,255,255,0.95)';
-    q.beginPath(); q.ellipse(x - 6 * s2, y - 2 * s2, 7 * s2, 3 * s2, -0.5, 0, Math.PI * 2); q.fill();
-    q.beginPath(); q.ellipse(x + 6 * s2, y - 2 * s2, 7 * s2, 3 * s2, 0.5, 0, Math.PI * 2); q.fill();
-    q.fillStyle = '#f2e6c8'; q.fillRect(x - 1.5 * s2, y - 2 * s2, 3 * s2, 7 * s2);
-    q.fillStyle = '#f2d27a'; q.beginPath(); q.arc(x, y - 4 * s2, 1.8 * s2, 0, Math.PI * 2); q.fill();
-  }
-  // 왼쪽 아래 구름 위 계단 (오르는 길)
-  q.fillStyle = 'rgba(255,255,255,0.9)'; for (let k = 0; k < 6; k++) q.fillRect(14 + k * 9, CH * 0.86 - k * 6, 16, 3);
-  // 유화 결 (가는 붓 자국)
-  q.globalAlpha = 0.08; q.fillStyle = '#6a5a3a'; for (let k = 0; k < 160; k++) q.fillRect(Math.floor(r() * CW), Math.floor(r() * CH), 3, 1); q.globalAlpha = 1;
+  // 먼 하늘 새털구름
+  q.fillStyle = 'rgba(255,255,255,0.32)';
+  for (let k = 0; k < 16; k++) { q.beginPath(); q.ellipse(r() * CW, CH * (0.12 + r() * 0.6), 6 + r() * 18, 0.9 + r() * 1.6, -0.08, 0, Math.PI * 2); q.fill(); }
+  // 뭉게구름 덩이: 그늘(연보라) → 몸(흰) → 볕(따뜻한 흰) 순서로 겹쳐 한 덩이처럼
+  const mass = (pts: [number, number, number][], shade = '#c4c0e6', body = '#f6f4fc', lit = 'rgba(255,247,226,0.95)') => {
+    q.fillStyle = shade; for (const [x, y, rr] of pts) circ(x + rr * 0.16, y + rr * 0.24, rr);
+    q.fillStyle = body; for (const [x, y, rr] of pts) circ(x, y, rr * 0.9);
+    q.fillStyle = lit; for (const [x, y, rr] of pts) circ(x - rr * 0.26, y - rr * 0.3, rr * 0.52);
+  };
+  const band = (x0: number, x1: number, y: number, rr: number, flat = true) => {
+    const pts: [number, number, number][] = [];
+    for (let x = x0; x < x1; x += rr * (0.7 + r() * 0.5)) { const e = Math.min(1, (x - x0) / (rr * 3), (x1 - x) / (rr * 3)); pts.push([x, y - r() * rr * 0.5, rr * (0.45 + r() * 0.55) * (0.4 + 0.6 * e)]); }
+    if (flat) { q.fillStyle = 'rgba(178,172,222,0.85)'; q.beginPath(); q.ellipse((x0 + x1) / 2, y + rr * 0.45, (x1 - x0) / 2, rr * 0.42, 0, 0, Math.PI * 2); q.fill(); }
+    mass(pts);
+    q.fillStyle = 'rgba(255,255,255,0.35)'; q.beginPath(); q.ellipse(x1 - rr, y + rr * 0.2, rr * 3, rr * 0.5, 0, 0, Math.PI * 2); q.fill(); // 끝자락 안개
+  };
+  // 탑: 아래가 넓고 위로 좁아지며 화면 위로 사라진다
+  const tcx = CW * 0.62, by = CH * 0.8, ty = -8, bw = CW * 0.5, tw = CW * 0.1;
+  const X = (u: number, y: number) => { const t = (by - y) / (by - ty); return tcx + (u * (bw + (tw - bw) * t)) / 2; };
+  { const tg = q.createLinearGradient(tcx - bw / 2, 0, tcx + bw / 2, 0);
+    tg.addColorStop(0, '#d8d4e6'); tg.addColorStop(0.22, '#fbfaf7'); tg.addColorStop(0.55, '#f2eff2'); tg.addColorStop(1, '#cfcbe0');
+    q.fillStyle = tg; q.beginPath(); q.moveTo(X(-1, by), by); q.lineTo(X(1, by), by); q.lineTo(X(1, ty), ty); q.lineTo(X(-1, ty), ty); q.closePath(); q.fill();
+    const N = 18; // 세로 결(기둥 홈)
+    for (let k = 1; k < N; k++) { const u = -1 + (2 * k) / N; q.strokeStyle = k % 2 ? 'rgba(190,186,210,0.6)' : 'rgba(255,255,255,0.75)'; q.lineWidth = k % 2 ? 0.8 : 0.6; q.beginPath(); q.moveTo(X(u, by), by); q.lineTo(X(u, ty), ty); q.stroke(); }
+    // 작은 창 (홈 사이 · 위로 갈수록 촘촘)
+    for (let k = 0; k < N; k++) { const u = -1 + (2 * k + 1) / N; if (k === 4 || k === 9 || k === 14) continue;
+      for (let y = by - 6; y > 2; y -= 3.2 + ((y / by) * 2.2)) { q.fillStyle = 'rgba(132,142,178,0.55)'; q.fillRect(X(u, y) - 0.5, y, 1, 1.8); } }
+    // 금 기둥 · 장식
+    for (const k of [4, 9, 14]) { const u = -1 + (2 * k + 1) / N;
+      q.strokeStyle = 'rgba(214,172,80,0.95)'; q.lineWidth = 1; q.beginPath(); q.moveTo(X(u, by), by); q.lineTo(X(u, ty), ty); q.stroke();
+      for (let y = by - 10; y > 4; y -= 17) { const x = X(u, y); q.fillStyle = '#e2b850'; q.beginPath(); q.moveTo(x, y - 3); q.lineTo(x + 2, y); q.lineTo(x, y + 3); q.lineTo(x - 2, y); q.closePath(); q.fill(); q.fillStyle = '#fff0b8'; q.fillRect(x - 0.5, y - 0.5, 1, 1); } }
+    // 위쪽은 빛에 잠긴다
+    const glow = q.createLinearGradient(0, 0, 0, CH * 0.35); glow.addColorStop(0, 'rgba(255,255,255,0.55)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
+    q.fillStyle = glow; q.beginPath(); q.moveTo(X(-1, CH * 0.35), CH * 0.35); q.lineTo(X(1, CH * 0.35), CH * 0.35); q.lineTo(X(1, ty), ty); q.lineTo(X(-1, ty), ty); q.closePath(); q.fill(); }
+  // 탑을 감싸는 구름 띠 (위 → 아래)
+  band(CW * 0.34, CW * 1.04, CH * 0.1, 7);
+  band(CW * 0.18, CW * 1.04, CH * 0.3, 8);
+  band(-CW * 0.04, CW * 0.98, CH * 0.5, 10);
+  // 탑 밑 구름 들판 · 작은 집들 · 나무
+  { const pl = q.createLinearGradient(0, by - 6, 0, CH); pl.addColorStop(0, '#f6f3fa'); pl.addColorStop(1, '#dcd8ee');
+    q.fillStyle = pl; q.fillRect(0, by - 2, CW, CH - by + 2);
+    for (let k = 0; k < 9; k++) { const x = CW * (0.2 + k * 0.085) + (r() - 0.5) * 4, y = by - 1 + (r() - 0.5) * 1.5;
+      q.fillStyle = '#fbf8f0'; q.fillRect(x - 3, y - 3, 6, 3); q.fillStyle = '#d6aa6a'; q.beginPath(); q.moveTo(x - 3.6, y - 3); q.lineTo(x, y - 5.2); q.lineTo(x + 3.6, y - 3); q.closePath(); q.fill();
+      q.fillStyle = '#6aa882'; circ(x + 5, y - 1.4, 1.2); }
+    const mist = q.createLinearGradient(0, by - 14, 0, by + 4); mist.addColorStop(0, 'rgba(255,255,255,0)'); mist.addColorStop(1, 'rgba(255,255,255,0.75)');
+    q.fillStyle = mist; q.fillRect(tcx - bw * 0.7, by - 14, bw * 1.4, 18); }
+  // 앞의 큰 뭉게구름 (왼쪽 아래 · 오른쪽 아래 · 아래 가장자리)
+  { const L: [number, number, number][] = []; for (let k = 0; k < 16; k++) L.push([CW * (0.02 + r() * 0.3), CH * (0.66 + r() * 0.32), 9 + r() * 12]); mass(L);
+    const R: [number, number, number][] = []; for (let k = 0; k < 14; k++) R.push([CW * (0.74 + r() * 0.3), CH * (0.72 + r() * 0.28), 8 + r() * 11]); mass(R);
+    const B: [number, number, number][] = []; for (let x = 0; x < CW; x += 9) B.push([x, CH * 0.98 + r() * 4, 8 + r() * 6]); mass(B); }
+  // 그림 결: 붓 자국 · 가장자리 그늘 · 바니시
+  q.globalAlpha = 0.07; q.fillStyle = '#4a3a2a'; for (let k = 0; k < 220; k++) q.fillRect(Math.floor(r() * CW), Math.floor(r() * CH), 3, 1); q.globalAlpha = 1;
+  const vg = q.createRadialGradient(CW / 2, CH / 2, CH * 0.35, CW / 2, CH / 2, CH * 0.8); vg.addColorStop(0, 'rgba(40,30,20,0)'); vg.addColorStop(1, night ? 'rgba(40,30,20,0.45)' : 'rgba(40,30,20,0.28)');
+  q.fillStyle = vg; q.fillRect(0, 0, CW, CH);
   // 벽 위에 붙이기: 액자 → 그림
   const fr = 0.18, fz = 6;
   poly([P(xa - fr, 1, z0 - fz), P(xb + fr, 1, z0 - fz), P(xb + fr, 1, z1 + fz), P(xa - fr, 1, z1 + fz)], '#3a2810');
@@ -945,8 +977,8 @@ function drawHeavenPainting(g: CanvasRenderingContext2D, P: (x: number, y: numbe
   const [ox, oy] = P(xa, 1, z1), [ux, uy] = P(xb, 1, z1), [vx, vy] = P(xa, 1, z0);
   g.save(); g.setTransform((ux - ox) / CW, (uy - oy) / CW, (vx - ox) / CH, (vy - oy) / CH, ox, oy); g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0); g.restore();
   // 그림등 (액자 위 금 갓) · 그림을 비추는 따뜻한 빛
-  const [lx, ly] = P((xa + xb) / 2, 1, z1 + fz + 4);
-  g.fillStyle = '#c9a23e'; g.fillRect(Math.round(lx) - 14, Math.round(ly), 28, 3); g.fillStyle = '#8a6a2a'; g.fillRect(Math.round(lx) - 1, Math.round(ly) - 4, 2, 4);
+  const mx = (xa + xb) / 2; // 그림등은 천장 관과 부딪혀 빼고, 아래 촛불 빛이 그림을 비춘다
+  const [lx, ly] = P(mx, 1, z0 + 30);
   const lg = g.createRadialGradient(lx, ly + 22, 4, lx, ly + 22, 70); lg.addColorStop(0, night ? 'rgba(255,236,190,0.3)' : 'rgba(255,236,190,0.18)'); lg.addColorStop(1, 'rgba(255,236,190,0)');
   g.fillStyle = lg; g.fillRect(lx - 70, ly - 48, 140, 140);
 }
@@ -1361,7 +1393,7 @@ export function drawRoom(z: Zone, night: boolean): { canvas: HTMLCanvasElement; 
   if (z.interior!.kind === 'home' && z.interior!.age === 0) return drawPlayground(z, night); // 34차 10대 유내의 놀이터
   if (z.interior!.kind === 'voidroom') return drawVoidRoom(z); // 34차 우주 위 유리 바닥의 방
   const info = z.interior!;
-  WALL = info.kind === 'goatroom' ? 270 : 100; // 32차: 거인의 방은 벽이 높다
+  WALL = info.kind === 'goatroom' ? 270 : info.kind === 'atone' ? 132 : 100; // 32차: 거인의 방은 벽이 높다 · 92차: 속죄의 회당은 제단화가 걸리게 높게
   const W = z.W, H = z.H;
   const minX = (0 - H) * (TW / 2) - 8, maxX = W * (TW / 2) + 8;
   const minY = -WALL - 20, maxY = (W + H) * (TH / 2) + 8;
@@ -1586,7 +1618,7 @@ export function drawRoom(z: Zone, night: boolean): { canvas: HTMLCanvasElement; 
     onR(1, W - 1, WALL - 14, WALL - 8, '#6a6e74'); onR(1, W - 1, WALL - 9, WALL - 8, '#8a9096');
     poly([P(1, 1, WALL - 14), P(1, H - 1, WALL - 14), P(1, H - 1, WALL - 8), P(1, 1, WALL - 8)], '#5e6268');
     for (let x = 2; x < W - 1; x += 3) onR(x, x + 0.2, WALL - 15, WALL - 7, '#3a3c40');
-    drawHeavenPainting(g, P, poly, mid - 2.3, mid + 3.3, 36, 94, night);
+    drawHeavenPainting(g, P, poly, mid - 0.9, mid + 1.9, 30, WALL - 26, night); // 제단(3칸) 위 세로로 긴 제단화
   } else if (k === 'goatroom') {
     // 32차 염소대왕의 방 (높은 벽): 금빛 글자를 수놓은 긴 붉은 깃발 · 벽을 타고 내려오는 쇠사슬
     const hz = 2.3; // 깃발 길이 (벽이 높다)
