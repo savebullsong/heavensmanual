@@ -533,16 +533,111 @@ export function hellDecor(kind: string, theme: Theme, v: number, o = 0): HPic {
     p.E(cx - w * 0.15, mid - ry * 0.1, w * 0.85, ry * 0.9, '#9aa4b4');
     p.E(cx - w * 0.3, mid - ry * 0.3, w * 0.45, ry * 0.5, '#c8d2e0');
     p.L(cx - w * 0.55, mid - ry * 0.2, cx - w * 0.1, mid - ry * 0.75, 3, '#eef4ff'); p.L(cx - w * 0.35, mid + ry * 0.15, cx + w * 0.05, mid - ry * 0.4, 2, '#e0e8f4');
-    // 거울 속 흐릿한 사람 그림자
-    if (big || (v + o) % 3 === 0) { const sh = big ? 1 : 0.6; p.E(cx + 4, mid - ry * 0.35, 7 * sh, 8 * sh, 'rgba(40,46,60,0.75)'); p.poly([[cx + 4 - 12 * sh, mid + ry * 0.55], [cx + 4 + 12 * sh, mid + ry * 0.55], [cx + 4 + 9 * sh, mid - ry * 0.2], [cx + 4 - 9 * sh, mid - ry * 0.2]], 'rgba(40,46,60,0.7)'); }
-    // 금: 한 점에서 갈라진 선
-    if (big || (v + o) % 2 === 0) { const ox = cx + (r(3) - 0.5) * w * 0.8, oy = mid + (r(4) - 0.5) * ry * 0.8; for (let q = 0; q < (big ? 7 : 4); q++) { const a = r(10 + q) * Math.PI * 2, l = (0.35 + r(20 + q) * 0.6) * w; p.L(ox, oy, ox + Math.cos(a) * l, oy + Math.sin(a) * l * 1.4, 1, '#f8fbff'); p.L(ox + 1, oy + 1, ox + Math.cos(a) * l + 1, oy + Math.sin(a) * l * 1.4 + 1, 1, '#3a4250'); } }
+    // 95차: 거울 속 사람 그림자는 지웠다 (그냥 거울) · 금은 테 가장자리에서 안으로 뻗은 가는 금 두세 줄 (한 점에서 사방으로 뻗어 벌레처럼 보이던 것)
+    p.E(cx + w * 0.42, mid + ry * 0.4, w * 0.3, ry * 0.32, 'rgba(70,80,98,0.35)'); // 아래쪽이 조금 어둡게 비친 땅
+    if (big || (v + o) % 2 === 0) {
+      const a0 = (r(3) < 0.5 ? -0.6 : 2.4) + r(4) * 0.5, ox = cx + Math.cos(a0) * w * 0.94, oy = mid + Math.sin(a0) * ry * 0.94;
+      for (let q = 0; q < (big ? 3 : 2); q++) {
+        let x = ox, y = oy; const dir = a0 + Math.PI + (r(10 + q) - 0.5) * 1.1, n = 4 + Math.floor(r(20 + q) * 3);
+        for (let s2 = 0; s2 < n; s2++) { const l = (0.1 + r(30 + q * 7 + s2) * 0.12) * w, dd = dir + (r(50 + q * 7 + s2) - 0.5) * 0.9; const nx = x + Math.cos(dd) * l, ny = y + Math.sin(dd) * l * 1.3; p.L(x + 1, y + 1, nx + 1, ny + 1, 1, '#4a5262'); p.L(x, y, nx, ny, 1, '#f4f8ff'); x = nx; y = ny; }
+      }
+    }
     if (big) { // 금테 장식: 꼭대기 왕관 꼴 · 양옆 소용돌이
       p.poly([[cx - 22, top + 12], [cx - 12, top - 4], [cx, top + 6], [cx + 12, top - 4], [cx + 22, top + 12]], '#d8b860'); p.E(cx, top + 2, 4, 4, '#ff4a6a');
       for (const sx of [-1, 1]) { p.E(cx + sx * (w + 10), mid, 6, 10, '#a88a3a'); p.E(cx + sx * (w + 10), mid, 3, 6, '#d8b860'); }
     }
     p.finish([16, 18, 24]);
     out = { canvas: p.c, ax: 0.5, ay: base / (Ht * 2), glow: big ? [0, -h / 4] : undefined, glowTint: 0xc8e0ff };
+  } else if (kind === 'clocksculpt') {
+    // 95차 9층 멈춘 시간의 도시: 시계 조형물 여덟 가지 (v) — 괘종시계 · 멈춘 모래시계 · 해시계 · 녹아내린 시계 · 반쯤 묻힌 회중시계 · 혼천의 · 쌍종 자명종 · 뻐꾸기 시계탑
+    const kindN = v % 8, p = pen(72, 120), cx = 72, base = 234, g = p.g;
+    const GD = '#a8823a', GDL = '#e8c870', GDD = '#6a4e22', WD = '#3a2416', WDL = '#5a3a22', WDD = '#22140c', FACE = '#ece2c8';
+    p.E(cx, base, 44, 10, 'rgba(10,8,6,0.55)');
+    const dial = (x: number, y: number, rr: number, hrs = r(1), mins = r(2), ry = rr) => {
+      p.E(x, y, rr + 3, ry + 3, GDD); p.E(x, y, rr + 1.5, ry + 1.5, GD); p.E(x, y, rr, ry, FACE); p.E(x - rr * 0.25, y - ry * 0.25, rr * 0.55, ry * 0.55, '#f6f0e0');
+      for (let q = 0; q < 12; q++) { const a = (q / 12) * Math.PI * 2; p.R(x + Math.sin(a) * rr * 0.8, y - Math.cos(a) * ry * 0.8, q % 3 ? 1 : 2, q % 3 ? 1 : 2, '#2a2018'); }
+      const ah = hrs * Math.PI * 2, am = mins * Math.PI * 2;
+      p.L(x, y, x + Math.sin(ah) * rr * 0.5, y - Math.cos(ah) * ry * 0.5, Math.max(2, rr * 0.12), '#1a1410'); p.L(x, y, x + Math.sin(am) * rr * 0.75, y - Math.cos(am) * ry * 0.75, Math.max(1, rr * 0.07), '#1a1410'); p.E(x, y, 2, 2, '#8a2a24');
+    };
+    if (kindN === 0) { // 괘종시계: 받침 · 몸통(진자 창) · 머리(시계판 · 둥근 지붕 · 꼭지)
+      const w2 = 22, top = base - 190;
+      p.R(cx - w2 - 4, base - 16, w2 * 2 + 8, 14, WDD); p.R(cx - w2 - 4, base - 16, w2 * 2 + 8, 3, WDL);
+      p.R(cx - w2, base - 130, w2 * 2, 116, WD); p.R(cx - w2, base - 130, 5, 116, WDL); p.R(cx + w2 - 6, base - 130, 6, 116, WDD);
+      p.R(cx - 12, base - 116, 24, 84, '#140c08'); p.R(cx - 11, base - 115, 22, 2, '#6a4a2e');
+      const sw = (r(3) - 0.5) * 0.4; p.L(cx, base - 112, cx + Math.sin(sw) * 54, base - 112 + Math.cos(sw) * 54, 2, GD); p.E(cx + Math.sin(sw) * 58, base - 112 + Math.cos(sw) * 58, 9, 9, GD); p.E(cx - 2 + Math.sin(sw) * 58, base - 114 + Math.cos(sw) * 58, 4, 4, GDL);
+      p.R(cx - 12, base - 116, 24, 84, 'rgba(200,220,240,0.12)'); p.L(cx - 8, base - 110, cx - 2, base - 40, 1, 'rgba(230,240,255,0.45)');
+      p.R(cx - w2 - 4, base - 178, w2 * 2 + 8, 50, WD); p.R(cx - w2 - 4, base - 178, w2 * 2 + 8, 3, WDL); p.R(cx + w2 - 2, base - 178, 6, 50, WDD);
+      dial(cx, base - 154, 18);
+      g.fillStyle = WD; g.beginPath(); g.moveTo(cx - w2 - 6, base - 178); g.quadraticCurveTo(cx, top - 14, cx + w2 + 6, base - 178); g.closePath(); g.fill();
+      for (const sx of [-1, 0, 1]) { p.R(cx + sx * (w2 + 2) - 2, base - 186 - (sx ? 0 : 14), 4, 8, GD); p.E(cx + sx * (w2 + 2), base - 188 - (sx ? 0 : 14), 3, 3, GDL); }
+    } else if (kindN === 1) { // 멈춘 모래시계: 위아래 나무판 · 기둥 셋 · 유리 · 떨어지다 허공에 멈춘 모래
+      const tY = base - 170, bY = base - 10, nY = (tY + bY) / 2;
+      p.E(cx, bY, 46, 14, WDD); p.E(cx, bY - 6, 46, 14, WD); p.E(cx, bY - 8, 42, 11, WDL);
+      g.fillStyle = 'rgba(190,210,230,0.55)'; g.beginPath(); g.moveTo(cx - 36, tY + 8); g.quadraticCurveTo(cx - 34, nY - 20, cx - 4, nY); g.quadraticCurveTo(cx - 34, nY + 20, cx - 36, bY - 10); g.lineTo(cx + 36, bY - 10); g.quadraticCurveTo(cx + 34, nY + 20, cx + 4, nY); g.quadraticCurveTo(cx + 34, nY - 20, cx + 36, tY + 8); g.closePath(); g.fill();
+      g.fillStyle = '#c8a060'; g.beginPath(); g.moveTo(cx - 30, tY + 34); g.quadraticCurveTo(cx - 26, nY - 16, cx - 3, nY - 1); g.lineTo(cx + 3, nY - 1); g.quadraticCurveTo(cx + 26, nY - 16, cx + 30, tY + 34); g.quadraticCurveTo(cx, tY + 40, cx - 30, tY + 34); g.fill();
+      g.fillStyle = '#b88a4a'; g.beginPath(); g.moveTo(cx - 34, bY - 12); g.quadraticCurveTo(cx, bY - 44, cx + 34, bY - 12); g.closePath(); g.fill();
+      for (let q = 0; q < 9; q++) p.R(cx - 1 + (q % 2), nY + 4 + q * 5, 2, 2, '#d8b070'); // 허공에 멈춘 모래 알갱이
+      p.L(cx - 22, tY + 16, cx - 12, nY - 16, 2, 'rgba(255,255,255,0.6)'); p.L(cx - 22, bY - 22, cx - 14, nY + 18, 2, 'rgba(255,255,255,0.45)');
+      for (const x of [cx - 40, cx + 40, cx + 2]) { p.R(x - 3, tY, 6, bY - tY - 6, x === cx + 2 ? WDD : WD); p.R(x - 3, tY, 2, bY - tY - 6, WDL); for (let y = tY + 20; y < bY - 10; y += 30) p.E(x, y, 5, 3, GD); }
+      p.E(cx, tY, 46, 14, WD); p.E(cx, tY - 4, 46, 14, WDL); p.E(cx, tY - 6, 40, 10, '#6a4a2e'); p.E(cx, tY - 8, 6, 3, GD);
+    } else if (kindN === 2) { // 해시계: 돌 기둥 · 둥근 판 · 놋쇠 바늘 (그림자는 엉뚱한 시각을 가리킨다)
+      p.R(cx - 26, base - 14, 52, 12, '#4a4640'); p.R(cx - 26, base - 14, 52, 3, '#6a665e');
+      p.R(cx - 14, base - 74, 28, 62, '#5a564e'); p.R(cx - 14, base - 74, 6, 62, '#7a766c'); p.R(cx + 8, base - 74, 6, 62, '#3a3832');
+      for (let y = base - 66; y < base - 18; y += 12) p.R(cx - 14, y, 28, 1, '#46423c');
+      p.E(cx, base - 80, 50, 20, '#3a3832'); p.E(cx, base - 84, 50, 20, '#6a665e'); p.E(cx, base - 86, 44, 17, '#8a857a');
+      for (let q = 0; q < 12; q++) { const a = (q / 12) * Math.PI * 2; p.L(cx + Math.cos(a) * 32, base - 86 + Math.sin(a) * 12, cx + Math.cos(a) * 40, base - 86 + Math.sin(a) * 15, 1.5, '#3a3832'); }
+      p.L(cx, base - 86, cx + 34, base - 80, 3, 'rgba(20,16,12,0.55)'); // 그림자
+      p.poly([[cx - 2, base - 86], [cx + 2, base - 86], [cx + 2, base - 124], [cx - 18, base - 88]], GD); p.poly([[cx, base - 86], [cx + 2, base - 86], [cx + 2, base - 124]], GDD);
+    } else if (kindN === 3) { // 녹아내린 시계: 죽은 나무 그루터기와 가지 · 늘어진 시계판
+      p.L(cx + 6, base - 4, cx + 2, base - 90, 18, '#2a2018', 12); p.L(cx + 3, base - 60, cx + 34, base - 110, 6, '#2a2018', 3); p.L(cx + 2, base - 88, cx - 26, base - 120, 5, '#2a2018', 2);
+      p.L(cx + 1, base - 4, cx - 2, base - 88, 4, '#4a3a2a');
+      g.fillStyle = GDD; g.beginPath(); g.moveTo(cx - 34, base - 104); g.quadraticCurveTo(cx - 2, base - 126, cx + 30, base - 108); g.quadraticCurveTo(cx + 38, base - 92, cx + 22, base - 72); g.quadraticCurveTo(cx + 18, base - 54, cx + 12, base - 46); g.quadraticCurveTo(cx + 4, base - 58, cx + 2, base - 80); g.quadraticCurveTo(cx - 20, base - 84, cx - 34, base - 104); g.fill();
+      g.fillStyle = FACE; g.beginPath(); g.moveTo(cx - 30, base - 104); g.quadraticCurveTo(cx - 2, base - 122, cx + 27, base - 106); g.quadraticCurveTo(cx + 33, base - 92, cx + 19, base - 74); g.quadraticCurveTo(cx + 15, base - 58, cx + 12, base - 52); g.quadraticCurveTo(cx + 7, base - 62, cx + 5, base - 82); g.quadraticCurveTo(cx - 18, base - 88, cx - 30, base - 104); g.fill();
+      for (let q = 0; q < 8; q++) p.R(cx - 20 + q * 6, base - 110 + Math.sin(q * 0.7) * 5 + q * 1.4, 1, 2, '#2a2018');
+      p.L(cx - 2, base - 100, cx - 14, base - 106, 2, '#1a1410'); p.L(cx - 2, base - 100, cx + 16, base - 92, 1, '#1a1410'); p.E(cx - 2, base - 100, 2, 2, '#8a2a24');
+      p.E(cx + 12, base - 48, 2, 3, FACE); // 흘러내린 끝
+    } else if (kindN === 4) { // 반쯤 묻힌 회중시계: 비스듬히 박힌 거대한 시계 · 꼭지와 고리 · 땅 위로 늘어진 사슬
+      p.E(cx, base - 6, 60, 14, '#3a342c');
+      const tx = cx - 4, ty = base - 60;
+      g.save(); g.beginPath(); g.rect(0, 0, 200, base - 10); g.clip();
+      g.fillStyle = GDD; g.beginPath(); g.ellipse(tx + 4, ty + 2, 52, 50, -0.25, 0, Math.PI * 2); g.fill();
+      g.fillStyle = GD; g.beginPath(); g.ellipse(tx, ty, 50, 48, -0.25, 0, Math.PI * 2); g.fill();
+      g.fillStyle = FACE; g.beginPath(); g.ellipse(tx, ty, 42, 40, -0.25, 0, Math.PI * 2); g.fill();
+      for (let q = 0; q < 12; q++) { const a = (q / 12) * Math.PI * 2 - 0.25; p.R(tx + Math.sin(a) * 34, ty - Math.cos(a) * 32, 2, 2, '#2a2018'); }
+      p.L(tx, ty, tx - 14, ty - 20, 3, '#1a1410'); p.L(tx, ty, tx + 26, ty - 8, 2, '#1a1410'); p.E(tx, ty, 3, 3, '#8a2a24');
+      p.L(tx - 30, ty - 10, tx - 4, ty - 36, 2, 'rgba(255,255,255,0.55)');
+      g.restore();
+      p.E(cx, base - 8, 58, 9, '#4a4238'); p.E(cx - 10, base - 10, 30, 4, '#5a5246'); // 덮은 흙
+      const kx = tx + 16, ky = ty - 50; p.R(kx - 6, ky - 2, 12, 10, GD); p.R(kx - 4, ky - 6, 8, 5, GDL); g.strokeStyle = GD; g.lineWidth = 4; g.beginPath(); g.ellipse(kx, ky - 14, 10, 9, 0.2, 0, Math.PI * 2); g.stroke();
+      let lx = kx + 8, ly = ky - 12; for (let q = 0; q < 12; q++) { const nx = lx + 6, ny = ly + 9 - q * 0.2; p.E(nx, Math.min(ny, base - 4), 3, 2, q % 2 ? GD : GDD); lx = nx; ly = Math.min(ny, base - 4); }
+    } else if (kindN === 5) { // 혼천의: 돌 기둥 위 놋쇠 고리 셋 · 가운데 축과 작은 구슬
+      p.R(cx - 18, base - 14, 36, 12, '#4a4640'); p.R(cx - 8, base - 92, 16, 80, '#5a564e'); p.R(cx - 8, base - 92, 4, 80, '#7a766c'); p.E(cx, base - 94, 16, 6, '#6a665e');
+      const oy = base - 150;
+      g.lineWidth = 4; for (const [rx2, ry2, rot, col] of [[48, 48, 0, GDD], [48, 16, -0.4, GD], [16, 48, 0.3, GD], [48, 24, 0.6, GDL]] as const) { g.strokeStyle = col; g.beginPath(); g.ellipse(cx, oy, rx2, ry2, rot, 0, Math.PI * 2); g.stroke(); }
+      p.L(cx - 30, oy + 40, cx + 30, oy - 40, 3, GDD); p.E(cx, oy, 9, 9, '#3a5a8a'); p.E(cx - 2, oy - 2, 4, 4, '#8ab0e0');
+      p.L(cx, base - 94, cx, oy + 48, 4, GDD);
+    } else if (kindN === 6) { // 쌍종 자명종: 기울어진 둥근 몸 · 위 두 종과 망치 · 다리 둘 · 시계판
+      const ox = cx, oy = base - 70, tilt = (r(4) - 0.5) * 0.3;
+      for (const sx of [-1, 1]) p.L(ox + sx * 22, oy + 34, ox + sx * 30, base - 4, 5, GDD);
+      g.save(); g.translate(ox, oy); g.rotate(tilt);
+      for (const sx of [-1, 1]) { g.fillStyle = GDD; g.beginPath(); g.ellipse(sx * 26, -50, 18, 16, 0, Math.PI, Math.PI * 2); g.fill(); g.fillStyle = GD; g.beginPath(); g.ellipse(sx * 26, -51, 16, 14, 0, Math.PI, Math.PI * 2); g.fill(); g.fillStyle = GDL; g.fillRect(sx * 26 - 8, -60, 4, 3); }
+      g.fillStyle = GDD; g.fillRect(-2, -70, 4, 22); g.fillRect(-8, -72, 16, 4);
+      g.fillStyle = '#5a1a14'; g.beginPath(); g.arc(0, 0, 46, 0, Math.PI * 2); g.fill(); g.fillStyle = '#8a2a1e'; g.beginPath(); g.arc(-3, -3, 42, 0, Math.PI * 2); g.fill();
+      g.restore();
+      dial(ox + Math.sin(tilt) * 2, oy, 34, r(5), r(6));
+    } else { // 뻐꾸기 시계탑: 나무 기둥 위 작은 집 · 시계판 · 반쯤 나온 뻐꾸기 · 솔방울 추 둘
+      p.R(cx - 5, base - 120, 10, 118, WDD); p.R(cx - 5, base - 120, 3, 118, WD);
+      const hy = base - 200;
+      p.R(cx - 36, hy, 72, 70, WD); p.R(cx - 36, hy, 72, 3, WDL); p.R(cx + 30, hy, 6, 70, WDD);
+      g.fillStyle = '#2a1a10'; g.beginPath(); g.moveTo(cx - 46, hy + 2); g.lineTo(cx, hy - 34); g.lineTo(cx + 46, hy + 2); g.closePath(); g.fill();
+      g.fillStyle = '#4a2e1c'; g.beginPath(); g.moveTo(cx - 40, hy); g.lineTo(cx, hy - 30); g.lineTo(cx + 40, hy); g.closePath(); g.fill();
+      for (let q = 0; q < 7; q++) p.L(cx - 38 + q * 12, hy - 2 + Math.abs(q - 3) * -0, cx - 38 + q * 12 + 4, hy + 6, 2, '#6a4a2e');
+      p.R(cx - 8, hy - 22, 16, 14, '#140c08'); p.E(cx - 2, hy - 15, 7, 5, '#c8b070'); p.poly([[cx + 4, hy - 16], [cx + 12, hy - 14], [cx + 4, hy - 12]], '#d89a3a'); p.R(cx - 4, hy - 17, 2, 2, '#1a1410');
+      dial(cx, hy + 34, 20);
+      for (const sx of [-1, 1]) { p.L(cx + sx * 18, hy + 70, cx + sx * 18, hy + 70 + 30 + (sx > 0 ? 12 : 0), 1, GDD); p.E(cx + sx * 18, hy + 112 + (sx > 0 ? 12 : 0), 6, 11, '#4a3020'); for (let y = 0; y < 3; y++) p.R(cx + sx * 18 - 4, hy + 105 + y * 6 + (sx > 0 ? 12 : 0), 8, 1, '#2a1a10'); }
+    }
+    p.finish([12, 10, 8]);
+    out = { canvas: p.c, ax: 0.5, ay: base / 240 };
   } else if (kind === 'streetclock') {
     // 60차 9층 가로시계: 쇠기둥 위 둥근 시계 두 면 (o = 시각 · 앞면 · 뒷면이 서로 다르다). 바늘은 움직이지 않는다
     const p = pen(34, 96);
@@ -613,7 +708,7 @@ function wallBlock(theme: Theme, v: number, o: number, r: (k: number) => number)
     const band = (a: [number, number], b: [number, number], t0: number, t1: number, col: string) => { const A = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0] as [number, number], B = [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1] as [number, number]; p.poly([[A[0], A[1] - 12], [B[0], B[1] - 12], [B[0], B[1] - H + 10], [A[0], A[1] - H + 10]], col); };
     band(L0, B0, 0.18 + r(2) * 0.2, 0.3 + r(2) * 0.2, '#b8c2d2'); band(L0, B0, 0.56 + r(3) * 0.2, 0.6 + r(3) * 0.2, '#c8d2e2');
     band(B0, R0, 0.3 + r(4) * 0.3, 0.38 + r(4) * 0.3, '#8a94a4');
-    if (r(5) < 0.3) { const [sx, sy] = P(0.5, 1, 0); p.E(sx, sy - H * 0.62, 7, 8, 'rgba(36,40,52,0.7)'); p.poly([[sx - 12, sy - 14], [sx + 12, sy - 14], [sx + 9, sy - H * 0.52], [sx - 9, sy - H * 0.52]], 'rgba(36,40,52,0.65)'); }
+    // 95차: 거울 벽 속 흐릿한 사람 그림자는 지웠다
     for (const t of [0, 0.5, 1]) { const x = L0[0] + (B0[0] - L0[0]) * t, y = L0[1] + (B0[1] - L0[1]) * t; p.L(x, y, x, y - H, 3, '#1c1e24'); }
     { const x = R0[0], y = R0[1]; p.L(x, y, x, y - H, 3, '#121418'); }
     const k = 0.05;
@@ -648,24 +743,58 @@ function wallBlock(theme: Theme, v: number, o: number, r: (k: number) => number)
     return { canvas: p.c, ax: 0.5, ay: cy / (H1 * 2) };
   }
   if (theme === 'clock') {
-    // 60차 9층 멈춘 도시의 벽: 잿빛 벽돌 · 아래 돌 띠 · 놋쇠 갓 · 가끔 벽에 박힌 시계판 (바늘이 저마다 다른 시각에 멈춰 있다)
-    face(L0, B0, 0, H, '#5a5852'); face(B0, R0, 0, H, '#3e3c38');
-    face(L0, B0, 0, 16, '#2a2a2c'); face(B0, R0, 0, 16, '#1c1c1e');
-    const brick = (a: [number, number], b: [number, number], dark: string) => { for (let z = 24; z < H - 6; z += 9) strip(a, b, z, dark); for (let row = 0; row < (H - 24) / 9; row++) for (let q = 0; q < 6; q++) { const t = (q + (row % 2) * 0.5) / 6; if (t > 1) continue; const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t - 24 - row * 9; p.R(x, y - 9, 1, 9, dark); } };
-    brick(L0, B0, '#46443e'); brick(B0, R0, '#2e2c28');
+    // 9층 멈춘 도시의 벽 → 95차: 시계태엽 벽 — 아래 돌 띠 · 리벳 박은 검은 쇠판 · 놋쇠 테와 기둥 · 면마다 움푹한 태엽 칸(맞물린 톱니 · 탈진 바퀴 · 진자 · 가끔 시계판) · 놋쇠 갓
+    const GD = '#a8823a', GDL = '#e0c070', GDD = '#5e4620';
+    face(L0, B0, 0, H, '#3a332a'); face(B0, R0, 0, H, '#26211b');
+    face(L0, B0, 0, 16, '#2a2622'); face(B0, R0, 0, 16, '#1a1714');
+    const g = p.g;
+    const onFace = (o2: [number, number], dir: number, draw: () => void) => { g.save(); g.setTransform(1, dir * 0.5, 0, 1, o2[0], o2[1]); draw(); g.restore(); };
+    const gearAt = (cx: number, cz: number, r: number, teeth: number, rot: number, col: string, dark: boolean) => {
+      const path = (ox: number, oz: number) => { g.beginPath(); for (let q = 0; q < teeth * 4; q++) { const a = rot + (q / (teeth * 4)) * Math.PI * 2, rr = q % 4 < 2 ? r * 1.15 : r; const x = cx + ox + Math.cos(a) * rr, z = cz + oz + Math.sin(a) * rr; if (q) g.lineTo(x, -z); else g.moveTo(x, -z); } g.closePath(); };
+      path(2, -2); g.fillStyle = 'rgba(0,0,0,0.55)'; g.fill();
+      path(0, 0); g.fillStyle = dark ? shade(col, 0.66) : col; g.fill();
+      g.fillStyle = dark ? '#1a140c' : '#2a2014'; g.beginPath(); g.arc(cx, -cz, r * 0.7, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = dark ? shade(col, 0.66) : col; g.lineWidth = Math.max(2, r * 0.2); for (let q = 0; q < 4; q++) { const a = rot + q * Math.PI / 2; g.beginPath(); g.moveTo(cx, -cz); g.lineTo(cx + Math.cos(a) * r * 0.7, -(cz + Math.sin(a) * r * 0.7)); g.stroke(); }
+      g.fillStyle = dark ? GD : GDL; g.beginPath(); g.arc(cx, -cz, Math.max(2, r * 0.22), 0, Math.PI * 2); g.fill();
+      if (!dark) { g.fillStyle = 'rgba(255,240,200,0.5)'; g.fillRect(Math.round(cx - r * 0.9), Math.round(-cz - r * 0.6), 2, 2); }
+    };
+    const decorate = (o2: [number, number], dir: number, dark: boolean, seedK: number) => onFace(o2, dir, () => {
+      const W2 = 64, kind = Math.floor(r(seedK) * 4);
+      // 놋쇠 테: 아래 띠 · 위 띠 · 양끝 기둥 · 리벳
+      g.fillStyle = dark ? GDD : GD; g.fillRect(0, -19, W2, 3); g.fillRect(0, -(H - 8), W2, 3); g.fillRect(0, -(H - 8), 3, H - 24); g.fillRect(W2 - 3, -(H - 8), 3, H - 24);
+      g.fillStyle = dark ? '#3a2c16' : GDL; for (let x = 6; x < W2 - 3; x += 8) { g.fillRect(x, -18, 1, 1); g.fillRect(x, -(H - 7), 1, 1); }
+      // 움푹한 태엽 칸
+      const x0 = 8, x1 = W2 - 8, z0 = 26, z1 = H - 16;
+      g.fillStyle = dark ? '#0c0906' : '#120d08'; g.fillRect(x0, -z1, x1 - x0, z1 - z0);
+      g.fillStyle = dark ? '#2a2016' : '#4a3a22'; g.fillRect(x0, -z1, x1 - x0, 2); g.fillRect(x0, -z1, 2, z1 - z0); // 칸의 안쪽 그늘 턱
+      g.save(); g.beginPath(); g.rect(x0, -z1, x1 - x0, z1 - z0); g.clip();
+      const mz = (z0 + z1) / 2, hh = z1 - z0;
+      if (kind === 0) { gearAt(26, mz + hh * 0.12, Math.min(15, hh * 0.3), 12, r(seedK + 1), GD, dark); gearAt(44, mz - hh * 0.16, Math.min(9, hh * 0.18), 8, r(seedK + 2), '#8a6a2e', dark); gearAt(18, mz - hh * 0.3, 6, 6, 0.3, GDL, dark); }
+      else if (kind === 1) { // 시계판 + 아래 톱니
+        const cz = z1 - 16; g.fillStyle = dark ? GDD : GD; g.beginPath(); g.arc(32, -cz, 13, 0, Math.PI * 2); g.fill(); g.fillStyle = dark ? '#8a8270' : '#e8e0c8'; g.beginPath(); g.arc(32, -cz, 11, 0, Math.PI * 2); g.fill();
+        for (let q = 0; q < 12; q++) { const a = q * Math.PI / 6; g.fillStyle = '#2a2018'; g.fillRect(Math.round(32 + Math.cos(a) * 9), Math.round(-cz + Math.sin(a) * 9), 1, 1); }
+        const ah = r(seedK + 3) * Math.PI * 2, am = r(seedK + 4) * Math.PI * 2; g.strokeStyle = '#1a1410'; g.lineWidth = 2; g.beginPath(); g.moveTo(32, -cz); g.lineTo(32 + Math.sin(ah) * 5, -cz - Math.cos(ah) * 5); g.stroke(); g.lineWidth = 1; g.beginPath(); g.moveTo(32, -cz); g.lineTo(32 + Math.sin(am) * 8, -cz - Math.cos(am) * 8); g.stroke();
+        if (hh > 50) { gearAt(22, z0 + 12, 9, 9, r(seedK + 5), '#8a6a2e', dark); gearAt(40, z0 + 16, 7, 7, r(seedK + 6), GD, dark); }
+      } else if (kind === 2) { // 진자와 탈진 바퀴
+        const pz = z1 - 6; gearAt(32, pz - 6, 8, 15, r(seedK + 7), GD, dark);
+        const sw = (r(seedK + 8) - 0.5) * 0.5, L2 = hh - 26; g.strokeStyle = dark ? GDD : '#c9a24a'; g.lineWidth = 2; g.beginPath(); g.moveTo(32, -(pz - 6)); g.lineTo(32 + Math.sin(sw) * L2, -(pz - 6 - Math.cos(sw) * L2)); g.stroke();
+        g.fillStyle = dark ? GDD : GD; g.beginPath(); g.arc(32 + Math.sin(sw) * L2, -(pz - 6 - Math.cos(sw) * L2), 6, 0, Math.PI * 2); g.fill(); g.fillStyle = dark ? '#4a3a1c' : GDL; g.beginPath(); g.arc(30 + Math.sin(sw) * L2, -(pz - 8 - Math.cos(sw) * L2), 2, 0, Math.PI * 2); g.fill();
+      } else { // 세로 축에 겹겹이 꽂힌 톱니
+        g.fillStyle = dark ? '#3a2c16' : '#6a5226'; g.fillRect(31, -z1, 3, hh);
+        for (let q = 0; q < Math.floor(hh / 22); q++) gearAt(32, z0 + 11 + q * 22, 8 + (q % 2) * 4, 8 + (q % 2) * 3, r(seedK + 10 + q), q % 2 ? GD : '#8a6a2e', dark);
+        gearAt(14, z0 + 22, 6, 6, 0.2, GD, dark); gearAt(50, z1 - 18, 6, 6, 0.6, GD, dark);
+      }
+      g.restore();
+    });
+    if (!nS) decorate(L0, 1, false, 20); else face(L0, B0, 16, 19, GDD);
+    if (!nE) decorate(B0, -1, true, 40); else face(B0, R0, 16, 19, '#3a2c16');
+    // 놋쇠 갓 (윗면 · 처마)
     const k = 0.05;
-    p.poly([[P(-k, -k, H)[0], P(-k, -k, H)[1]], [P(1 + k, -k, H)[0], P(1 + k, -k, H)[1]], [P(1 + k, 1 + k, H)[0], P(1 + k, 1 + k, H)[1]], [P(-k, 1 + k, H)[0], P(-k, 1 + k, H)[1]]], '#6a5a3a');
+    p.poly([[P(-k, -k, H)[0], P(-k, -k, H)[1]], [P(1 + k, -k, H)[0], P(1 + k, -k, H)[1]], [P(1 + k, 1 + k, H)[0], P(1 + k, 1 + k, H)[1]], [P(-k, 1 + k, H)[0], P(-k, 1 + k, H)[1]]], '#5e4c2a');
     face(P(-k, 1 + k, 0), P(1 + k, 1 + k, 0), H - 6, H, '#8a7240'); face(P(1 + k, 1 + k, 0), P(1 + k, -k, 0), H - 6, H, '#5a4a2a');
-    if (!nS && r(3) < 0.4) { // 벽시계
-      const [mx, my] = P(0.5, 1, 0), yy = my - H * 0.6;
-      p.E(mx, yy, 15, 17, '#8a7240'); p.E(mx, yy, 13, 15, '#e8e2d0'); p.E(mx - 2, yy - 2, 9, 10, '#f4f0e4');
-      for (let q = 0; q < 12; q++) { const a = (q / 12) * Math.PI * 2; p.R(mx + Math.sin(a) * 10.5, yy - Math.cos(a) * 12, 1, 1, '#2a2a2c'); }
-      const ah = r(4) * Math.PI * 2, am = r(5) * Math.PI * 2;
-      p.L(mx, yy, mx + Math.sin(ah) * 6, yy - Math.cos(ah) * 7, 2, '#1a1a1c'); p.L(mx, yy, mx + Math.sin(am) * 9, yy - Math.cos(am) * 11, 1, '#1a1a1c'); p.R(mx - 1, yy - 1, 2, 2, '#8a2a24');
-      if (r(6) < 0.5) p.L(mx - 8, yy - 10, mx + 4, yy + 8, 1, '#5a5650'); // 금 간 유리
-    }
+    if (r(13) < 0.35) { const [tx, ty] = P(0.5, 0.5, H); for (let q = 0; q < 2; q++) { const rr = 5 + q * 3; p.E(tx + (q ? 8 : -6), ty - 3 - q * 2, rr, rr * 0.5, q ? '#8a6a2e' : GD); p.E(tx + (q ? 8 : -6), ty - 3 - q * 2, rr * 0.35, rr * 0.18, '#3a2c16'); } } // 갓 위에 눕혀 둔 톱니
     if (r(11) < 0.3) { const t = 0.2 + r(12) * 0.6, x = B0[0] + (R0[0] - B0[0]) * t, y = B0[1] + (R0[1] - B0[1]) * t; p.R(x, y - H + 8, 2, 20 + r(13) * 30, '#3a5a5a'); } // 푸른 녹물
-    p.finish([14, 14, 16], 0);
+    p.finish([14, 12, 10], 0);
     return { canvas: p.c, ax: 0.5, ay: cy / (H1 * 2) };
   }
   if (theme === 'rot') {
@@ -972,38 +1101,78 @@ function crag(theme: Theme, v: number, o: number, r: (k: number) => number): HPi
 }
 
 /** 마을 울타리 한 칸: 1층 그을린 뾰족 말뚝(가끔 해골), 2층 갈대 울(뼈 부적), 3층 낮은 돌담 */
+/** 95차: 둥근 · 팔각 · 마름모 · 톱니 마을 둘레를 따라 놓인 매끈한 담 한 토막 (o = 65536 + 끝점 넷 + 기둥 표시) — 낮은 돌담 · 덮개돌 · 문 쪽 끝 돌기둥 */
+function curveFence(theme: Theme, v: number, o: number): HPic {
+  let q = o - 65536; const flags = q % 4; q = Math.floor(q / 4);
+  const d = (n: number) => (n - 24) * 0.05; const by = d(q % 49); q = Math.floor(q / 49); const bx = d(q % 49); q = Math.floor(q / 49); const ay = d(q % 49); q = Math.floor(q / 49); const ax = d(q % 49);
+  const p = pen(150, 130), ox = 150, oy = 160;
+  const S = (x: number, y: number): [number, number] => [ox + (x - y) * 64, oy + (x + y) * 32];
+  const H = 30;
+  const STONE2: Partial<Record<Theme, [string, string, string]>> = { forge: ['#3e3432', '#241c1a', '#5e504a'], mask: ['#8a827a', '#5a524c', '#b0a89e'], mirror: ['#6a707c', '#3a3e48', '#a8b0bc'], forest: ['#3a3a2c', '#1e1e14', '#5a5a44'], clock: ['#5a5244', '#2e2820', '#8a7a5a'] };
+  const [base, dark, cap] = STONE2[theme] ?? ['#4a3c36', '#2a201c', '#6e5e56'];
+  // 두께 있는 담 (0.09칸 반두께): 카메라 쪽 옆면 → 덮개돌 윗면. 옆면 밝기는 +j(왼쪽 앞)를 볼수록 밝고 +i(오른쪽 앞)를 볼수록 어둡다
+  const L2 = Math.hypot(bx - ax, by - ay) || 1, T = 0.09;
+  let ni = -(by - ay) / L2, nj = (bx - ax) / L2; if (ni + nj < 0) { ni = -ni; nj = -nj; }
+  const kf = 0.64 + 0.36 * (nj * nj);
+  const F0 = S(ax + ni * T, ay + nj * T), F1 = S(bx + ni * T, by + nj * T), K0 = S(ax - ni * T, ay - nj * T), K1 = S(bx - ni * T, by - nj * T);
+  const up = (q2: [number, number], z: number): [number, number] => [q2[0], q2[1] - z];
+  p.poly([F0, F1, up(F1, H), up(F0, H)], shade2(base, kf));
+  const steps = Math.max(2, Math.round(L2 / 0.22));
+  for (let k = 1; k < steps; k++) { const t = k / steps, x = F0[0] + (F1[0] - F0[0]) * t, y = F0[1] + (F1[1] - F0[1]) * t; p.R(x, y - H, 1, H, shade2(base, kf * 0.72)); } // 돌 이음
+  for (const z of [11, 21]) for (let k = 0; k <= 40; k++) { const t = k / 40; p.R(F0[0] + (F1[0] - F0[0]) * t, F0[1] + (F1[1] - F0[1]) * t - z, 1, 1, dark); }
+  for (let k = 0; k < 6; k++) { const t = hash(k, v, 3), x = F0[0] + (F1[0] - F0[0]) * t, y = F0[1] + (F1[1] - F0[1]) * t; p.R(x, y - 4 - hash(v, k, 5) * 20, 2, 2, shade2(base, kf * 1.18)); } // 돌결
+  p.poly([up(F0, H), up(F1, H), up(K1, H), up(K0, H)], shade2(cap, 0.92));
+  p.poly([up(F0, H + 5), up(F1, H + 5), up(K1, H + 5), up(K0, H + 5)], cap);
+  p.poly([up(F0, H), up(F1, H), up(F1, H + 5), up(F0, H + 5)], shade2(cap, kf * 0.85));
+  const [x0, y0] = S(ax, ay), [x1, y1] = S(bx, by);
+  const post = (x: number, y: number) => { p.R(x - 10, y - H - 18, 20, H + 18, shade2(base, 1.08)); p.R(x - 10, y - H - 18, 7, H + 18, shade2(base, 1.25)); p.R(x - 12, y - H - 22, 24, 6, cap); p.R(x + 4, y - H - 18, 6, H + 18, shade2(base, 0.8)); };
+  if (flags & 1) post(x0, y0); if (flags & 2) post(x1, y1);
+  p.finish();
+  return { canvas: p.c, ax: 0.5, ay: oy / 260 };
+}
+const shade2 = (hex: string, k: number) => { const n = parseInt(hex.slice(1), 16); const f = (c: number) => Math.max(0, Math.min(255, Math.round(c * k))).toString(16).padStart(2, '0'); return `#${f(n >> 16)}${f((n >> 8) & 255)}${f(n & 255)}`; };
+
 function villageFence(theme: Theme, v: number, o: number, r: (k: number) => number): HPic {
+  if (o >= 65536) return curveFence(theme, v, o);
+  // o: 0 = i 방향 곧은 담 · 1 = j 방향 · 2 = 기둥만(예전) · 95차 16+방향표(1 +i · 2 -i · 4 +j · 8 -j) = 이웃 울타리 쪽으로만 반 칸씩 뻗고 가운데 기둥
   const p = pen(68, 72);
   const ox = 68, oy = 108; // 칸 가운데 바닥 (2배)
-  const dir = o === 1 ? -1 : 1;
-  const along = (t: number): [number, number] => [ox + dir * t * 128 - dir * 64, oy - 32 + t * 64];
+  const along = (axis: number, t: number): [number, number] => { const dir = axis === 1 ? -1 : 1; return [ox + dir * t * 128 - dir * 64, oy - 32 + t * 64]; };
+  const m = o >= 16 ? o - 16 : 0;
+  const back: [number, number, number][] = [], front: [number, number, number][] = [];
+  if (o === 0) back.push([0, 0, 1]); else if (o === 1) back.push([1, 0, 1]);
+  if (m & 2) back.push([0, 0, 0.5]); if (m & 8) back.push([1, 0, 0.5]); if (m & 1) front.push([0, 0.5, 1]); if (m & 4) front.push([1, 0.5, 1]);
+  const post = o === 2 || o >= 16;
+  const segT = (sg: [number, number, number], n: number, f: (t: number, k: number, axis: number) => void) => { const [axis, t0, t1] = sg, cnt = Math.max(1, Math.round(n * (t1 - t0))); for (let k = 0; k < cnt; k++) f(t0 + (k + 0.5) / cnt * (t1 - t0), k + Math.round(t0 * n), axis); };
   if (theme === 'ash') {
-    const stake = (x: number, y: number, h: number, k: number) => {
+    const stake = (x: number, y: number, h: number, k: number, d2: number) => {
       p.poly([[x - 4, y], [x + 4, y], [x + 4, y - h], [x, y - h - 10], [x - 4, y - h]], '#2a1e18');
       p.R(x - 4, y - h, 2, h, '#4a3a2e');
       p.R(x - 1, y - h - 8, 2, 4, '#c84a1a');
-      if ((v + k) % 7 === 0) skull(p, x, y - h - 14, 0.9, dir);
+      if ((v + k) % 7 === 0) skull(p, x, y - h - 14, 0.9, d2);
     };
-    if (o === 2) { stake(ox, oy, 70, 0); p.finish(); return { canvas: p.c, ax: 0.5, ay: oy / 144 }; }
-    for (const ry of [24, 44]) for (let t = 0; t <= 1; t += 1 / 64) { const [x, y] = along(t); p.R(x - 1, y - ry, 2, 3, '#5a4636'); }
-    for (let k = 0; k < 8; k++) { const [x, y] = along((k + 0.5) / 8); stake(x, y + 1, 50 + ((v + k) % 3) * 6 + r(k) * 4, k); }
+    const run = (sg: [number, number, number]) => { const [axis, t0, t1] = sg; for (const ry of [24, 44]) for (let t = t0; t <= t1; t += 1 / 64) { const [x, y] = along(axis, t); p.R(x - 1, y - ry, 2, 3, '#5a4636'); } segT(sg, 8, (t, k, ax) => { const [x, y] = along(ax, t); stake(x, y + 1, 50 + ((v + k) % 3) * 6 + r(k) * 4, k, ax === 1 ? -1 : 1); }); };
+    back.forEach(run); if (post) stake(ox, oy, 70, 0, 1); front.forEach(run);
   } else if (theme === 'swamp') {
-    if (o === 2) { p.L(ox, oy, ox, oy - 74, 6, '#3a3220'); skull(p, ox, oy - 80, 1, 1); p.finish(); return { canvas: p.c, ax: 0.5, ay: oy / 144 }; }
-    for (let k = 0; k < 22; k++) { const [x, y] = along((k + 0.5) / 22); const h = 40 + r(k) * 22; p.R(x - 2, y - h, 4, h, k % 3 ? '#6a6238' : '#7e7646'); p.R(x - 2, y - h, 1, h, '#948a56'); p.R(x - 1, y - h - 6, 2, 7, '#8a8a4a'); }
-    for (const ry of [16, 32]) for (let t = 0; t <= 1; t += 1 / 64) { const [x, y] = along(t); p.R(x - 1, y - ry, 2, 3, '#3a2e18'); }
-    if (v % 2 === 0) { const [x, y] = along(0.5); p.L(x, y - 30, x, y - 22, 1, '#2a2414'); bone(p, x - 5, y - 18, x + 5, y - 20, 2); p.R(x - 1, y - 16, 2, 6, '#6a1a12'); }
+    const run = (sg: [number, number, number]) => { const [axis, t0, t1] = sg; segT(sg, 22, (t, k, ax) => { const [x, y] = along(ax, t); const h = 40 + r(k) * 22; p.R(x - 2, y - h, 4, h, k % 3 ? '#6a6238' : '#7e7646'); p.R(x - 2, y - h, 1, h, '#948a56'); p.R(x - 1, y - h - 6, 2, 7, '#8a8a4a'); }); for (const ry of [16, 32]) for (let t = t0; t <= t1; t += 1 / 64) { const [x, y] = along(axis, t); p.R(x - 1, y - ry, 2, 3, '#3a2e18'); } };
+    back.forEach(run);
+    if (post) { p.L(ox, oy, ox, oy - 74, 6, '#3a3220'); skull(p, ox, oy - 80, 1, 1); }
+    front.forEach(run);
+    if (o < 2 && v % 2 === 0) { const [x, y] = along(o, 0.5); p.L(x, y - 30, x, y - 22, 1, '#2a2414'); bone(p, x - 5, y - 18, x + 5, y - 20, 2); p.R(x - 1, y - 16, 2, 6, '#6a1a12'); }
   } else {
-    // 낮은 돌담: 돌 줄 둘 + 덮개돌
+    // 낮은 돌담: 돌 줄 둘 + 덮개돌 · 꺾이는 곳 · 끝은 돌기둥
     const H = 30;
-    if (o === 2) { p.R(ox - 12, oy - H - 18, 24, H + 18, '#5a4a44'); p.R(ox - 12, oy - H - 18, 8, H + 18, '#6e5c54'); p.R(ox - 14, oy - H - 22, 28, 6, '#7a6a60'); p.finish(); return { canvas: p.c, ax: 0.5, ay: oy / 144 }; }
-    for (let t = 0; t <= 1; t += 1 / 128) {
-      const [x, y] = along(t);
-      p.R(x, y - H, 1, H, '#4a3c36');
+    const run = (sg: [number, number, number]) => { const [axis, t0, t1] = sg; for (let t = t0; t <= t1; t += 1 / 128) {
+      const [x, y] = along(axis, t);
+      p.R(x, y - H, 1, H, axis === 1 ? '#40342f' : '#4a3c36');
       const k = Math.floor(t * 128);
       if (k % 14 === 0) p.R(x, y - H, 1, H, '#2a201c');
-      p.R(x, y - 15 - ((Math.floor(k / 14) % 2) * 0), 1, 1, '#2a201c');
+      p.R(x, y - 15, 1, 1, '#2a201c');
       p.R(x, y - H - 6, 1, 6, '#6e5e56');
-    }
+    } };
+    back.forEach(run);
+    if (post) { p.R(ox - 12, oy - H - 18, 24, H + 18, '#5a4a44'); p.R(ox - 12, oy - H - 18, 8, H + 18, '#6e5c54'); p.R(ox - 14, oy - H - 22, 28, 6, '#7a6a60'); }
+    front.forEach(run);
   }
   p.finish();
   return { canvas: p.c, ax: 0.5, ay: oy / 144 };

@@ -44,7 +44,7 @@ export type HellBuildKind = 'thatch' | 'prison' | 'bonehouse' | 'carcass' | 'bon
 /** fence o: 0 = i 방향, 1 = j 방향, 2 = 모서리 기둥 */
 export interface Prop { i: number; j: number; kind: 'tree' | 'lamp' | 'pillar' | 'cart' | 'fence' | 'pole' | 'spirit' | 'moto' | 'plant' | 'bin' | 'stools' | 'pushcart' | HellDecorKind | 'sunbed' | 'parasol' | 'giraffe' | 'elephant' | 'lion' | 'zebra' | 'flamingo' | 'panda' | 'fountain' | 'balloons' | 'icecream' | 'zoobar' | 'zoogate' | 'hcafe' | 'hcart' | 'swimmer' | 'ktree' | 'klamp' | 'kbusstop' | 'kmetro' | 'kplanter' | 'kbench' | 'kbollard'; o?: number }
 /** 지옥 소품: 경계 바위·성벽, 뼈, 해골 더미, 꼬챙이, 가마솥, 철창, 마을 불빛, 고문 장면(움직임) */
-export type HellDecorKind = 'wall' | 'crag' | 'bones' | 'skulls' | 'stake' | 'cauldron' | 'cage' | 'lantern' | 'bonfire' | 'torture' | 'htree' | 'rock' | 'crack' | 'dicetable' | 'campfire' | 'junk' | 'reeds' | 'mattress' | 'anvil' | 'forge' | 'maskpost' | 'tent' | 'mirrorpost' | 'pgate' | 'bigmirror' | 'streetclock'; // 46차: 서큐버스의 작은 천막 // 43차: 가면을 줄줄이 건 나무 기둥 (5층)
+export type HellDecorKind = 'wall' | 'crag' | 'bones' | 'skulls' | 'stake' | 'cauldron' | 'cage' | 'lantern' | 'bonfire' | 'torture' | 'htree' | 'rock' | 'crack' | 'dicetable' | 'campfire' | 'junk' | 'reeds' | 'mattress' | 'anvil' | 'forge' | 'maskpost' | 'tent' | 'mirrorpost' | 'pgate' | 'bigmirror' | 'streetclock' | 'clocksculpt'; // 95차: 9층 시계 조형물 // 46차: 서큐버스의 작은 천막 // 43차: 가면을 줄줄이 건 나무 기둥 (5층)
 /** 차가 달리는 구간: j 행의 i0~i1, dir = +1 이면 +i 방향 */
 export interface Lane { j: number; i0: number; i1: number; dir: 1 | -1 }
 export interface Zone {
@@ -106,7 +106,7 @@ export interface InteriorInfo {
 /** 94차 층 끝 지형: 위층으로 오르는 산(up) · 아래층으로 내려가는 낭떠러지(down) — 시야 끝까지 이어 보이지만 걸어 들어갈 수 없다.
  *  ci = 계단 가운데 줄(i) · at = up이면 산이 시작되는 줄(이 줄과 그 뒤 j가 산), down이면 낭떠러지 가장자리 줄 · rx = 옆으로 퍼진 칸 · rows = 깊이(줄)
  *  wob[i - (ci - rx)] = 가장자리 들쭉날쭉 (up은 뒤로 · down은 앞으로 물러난 칸 수) */
-export interface VistaPlan { kind: 'up' | 'down'; ci: number; at: number; rx: number; rows: number; stair: boolean; city?: boolean; wob: number[] }
+export interface VistaPlan { kind: 'up' | 'down'; ci: number; at: number; rx: number; rows: number; stair: boolean; city?: boolean; /** 95차: 나루터 층 — 먼 기슭까지 바다 줄 수 */ sea?: number; wob: number[] }
 export interface HellInfo {
   floor: number;
   rest: { i: number; j: number; r: number }; // 휴식 마을 (울타리 안 ±r칸 정사각형: 유황새, 싸움 불가·괴물 못 들어옴)

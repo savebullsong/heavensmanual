@@ -1429,13 +1429,9 @@ function mirrorIdol(b: Building) {
   poly(oval(0.2, -0.02, -0.38, RZ * 0.42), '#dfe8f4');
   // 앞 다리 둘 (쇠, 틀 옆구리에서 받침으로 벌어진다)
   for (const sx of [-1, 1]) { const a = M(sx * RX * 0.86, -RZ * 0.55, 0.02), [bx, by] = P(ci + hv[0] * sx * 1.0 + n[0] * 0.25, cj + hv[1] * sx * 1.0 + n[1] * 0.25, 20); line(a, [bx, by], 4, '#22252c'); line([a[0] - 1, a[1]], [bx - 1, by], 1, '#4a505c'); R(bx - 3, by - 2, 6, 3, '#1a1c22'); }
-  // 깨진 구멍: 들쭉날쭉한 검은 틈, 금 간 줄, 그 속에서 무언가 본다
-  const hc = M(0.14, -RZ * 0.12, -0.02), hx = hc[0], hy = hc[1];
-  g.fillStyle = '#06060a'; g.beginPath();
-  for (let k = 0; k < 11; k++) { const a = (k / 11) * Math.PI * 2, rr = (k % 2 ? 6 : 12) + hash(k, 3, i0) * 5; g.lineTo(hx + Math.cos(a) * rr, hy + Math.sin(a) * rr * 1.3); }
-  g.closePath(); g.fill();
-  for (let k = 0; k < 9; k++) { const a = hash(k, 9, i0) * Math.PI * 2, l = 12 + hash(k, 10, i0) * 16; line([hx + Math.cos(a) * 9, hy + Math.sin(a) * 11], [hx + Math.cos(a) * (9 + l), hy + Math.sin(a) * (11 + l * 1.2)], 1, '#eef4ff'); }
-  R(hx - 3, hy - 2, 2, 2, '#ff4a6a'); R(hx + 2, hy - 1, 2, 2, '#ff4a6a');
+  // 95차: 깨진 구멍 속 붉은 눈(사람 · 괴물이 들어 있는 것처럼 보이던 것)을 지웠다 — 그냥 큰 거울: 비스듬한 빛 띠 두 줄 · 테 가장자리에서 들어온 가는 금 한 줄
+  { const a = M(-RX * 0.55, RZ * 0.55, -0.015), b2 = M(-RX * 0.05, -RZ * 0.6, -0.015); line(a, b2, 3, '#eef4fc'); const c = M(-RX * 0.2, RZ * 0.7, -0.015), d2 = M(RX * 0.15, -RZ * 0.25, -0.015); line(c, d2, 1, '#e4ecf8'); }
+  { let [x, y] = M(RX * 0.84, -RZ * 0.3, -0.015); for (let k = 0; k < 5; k++) { const nx = x - 5 - hash(k, 4, i0) * 6, ny = y + (hash(k, 5, i0) - 0.4) * 9; line([x + 1, y + 1], [nx + 1, ny + 1], 1, '#4a5262'); line([x, y], [nx, ny], 1, '#f6f9ff'); x = nx; y = ny; } }
   // 꼭대기 왕관 (틀 위에 얹힌 입체)
   { const c = M(0, RZ * 1.06, 0); poly([[c[0] - 13, c[1] + 2], [c[0] - 9, c[1] - 10], [c[0] - 4, c[1] - 2], [c[0], c[1] - 13], [c[0] + 4, c[1] - 2], [c[0] + 9, c[1] - 10], [c[0] + 13, c[1] + 2]], '#d8b860'); poly([[c[0] + 4, c[1] - 2], [c[0] + 9, c[1] - 10], [c[0] + 13, c[1] + 2], [c[0] + 4, c[1] + 2]], '#a8883a'); R(c[0] - 1, c[1] - 7, 2, 2, '#a82a3a'); R(c[0] - 13, c[1] + 1, 26, 2, '#8a6a2a'); }
   // 받침 둘레의 조각 더미 (빛나는 점)
@@ -1507,8 +1503,7 @@ function mirrorHall(b: Building) {
     if (hash(k, Math.floor(z / 9), seed) < 0.05) return '#3a404c'; // 금 간 판
     return shade(face === 0 ? '#8a94a4' : '#626c7c', 0.9 + (z / Hw) * 0.18);
   });
-  // 판 하나쯤은 내 그림자가 비친다
-  { const [sx, sy] = P(i0 + w * (0.3 + hash(2, 2, seed) * 0.4), j1, 8); R(sx - 3, sy - Hw * 0.62, 6, 7, '#2a3040'); R(sx - 5, sy - Hw * 0.62 + 7, 10, Hw * 0.42, '#2a3040'); }
+  // 95차: 판에 비치던 사람 그림자는 지웠다 (그냥 거울)
   const zr = Hw, zt = Hw + 18;
   poly([P(i0 - 0.15, j1 + 0.15, zr), P(i1 + 0.15, j1 + 0.15, zr), P((i0 + i1) / 2, (j0 + j1) / 2, zt)], '#2a3448');
   poly([P(i1 + 0.15, j1 + 0.15, zr), P(i1 + 0.15, j0 - 0.15, zr), P((i0 + i1) / 2, (j0 + j1) / 2, zt)], '#1a2030');

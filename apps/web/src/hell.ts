@@ -178,7 +178,7 @@ export const GUARDS: Record<string, GuardDef> = {
  *  1층 잿빛 망자(곡괭이) · 불씨 망자(머리가 타오르는 숯 몸, 낙인 쇠) · 걷는 해골 · 문지기 야크 / 층주 아쉬갈(숯 바위 거인, 성문 빗장)
  *  2층 프렛(국자) · 늪 망자(불어 터진 시체, 쇠갈고리 장대) · 탐식귀(두꺼비 거구, 몽둥이) / 층주 구르마(산 같은 배, 맨손)
  *  3층 흥정꾼(웃는 가면 상인, 고기 칼) · 빚쟁이 해골(멍에·족쇄, 빚 갈고리) · 살점 거간꾼(뚱뚱한 금붙이 상인, 고기 칼) / 층주 세라네 */
-export type MonsterBody = 'ash' | 'pret' | 'yak' | 'bones' | 'serane' | 'ashgal' | 'gurma' | 'cinder' | 'bloat' | 'glutton' | 'hawker' | 'debtor' | 'broker' | 'forgeknight' | 'maskfiend' | 'whisperer' | 'puppet' | 'marcion' | 'manette' | 'rokkb' | 'gulonb' | 'merkb' | 'ferronb' | 'mimic' | 'shardknight' | 'lilmir' | 'iren' | 'chainfiend' | 'drowned' | 'jailer' | 'dorkain' | 'glassspider' | 'varg' | 'shadowwolf' | 'hornhunter' | 'headless' | 'fenrza' | 'ornel' | 'tickbug' | 'loopwraith' | 'clockknight' | 'crovel' | 'temrok' | 'rotworm' | 'blackservant' | 'fallenknight' | 'morbia' | 'paperwraith' | 'blankfiend' | 'memcollector' | 'enochra' | 'ironmask' | 'dominion' | 'palacegiant' | 'thanator' | 'voidgiant' | 'formlessking'; // 60차 8·9층 · 59차 6·7층 · 48차: 필드 보스 전용 몸 · 43차: 5층 가면의 도시
+export type MonsterBody = 'ash' | 'pret' | 'yak' | 'bones' | 'serane' | 'ashgal' | 'gurma' | 'cinder' | 'bloat' | 'glutton' | 'hawker' | 'debtor' | 'broker' | 'forgeknight' | 'maskfiend' | 'whisperer' | 'puppet' | 'marcion' | 'manette' | 'rokkb' | 'gulonb' | 'merkb' | 'ferronb' | 'mimic' | 'shardknight' | 'lilmir' | 'iren' | 'chainfiend' | 'drowned' | 'jailer' | 'dorkain' | 'glassspider' | 'varg' | 'shadowwolf' | 'hornhunter' | 'headless' | 'fenrza' | 'ornel' | 'tickbug' | 'loopwraith' | 'clockknight' | 'crovel' | 'temrok' | 'rotworm' | 'blackservant' | 'fallenknight' | 'morbia' | 'paperwraith' | 'blankfiend' | 'memcollector' | 'enochra' | 'ironmask' | 'dominion' | 'palacegiant' | 'thanator' | 'voidgiant' | 'formlessking' | 'molden'; // 95차 몰덴 전용 몸 // 60차 8·9층 · 59차 6·7층 · 48차: 필드 보스 전용 몸 · 43차: 5층 가면의 도시
 export interface MonsterDef {
   key: string; body: MonsterBody; name: Record<Lang, string>;
   skin: string; cloth: string; glow: string; // 살·옷·빛나는 곳 색
@@ -301,7 +301,7 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   M('varg', 'varg', '바르그', 'วาร์ก', 'Varg', '#3a4a4a', '#2a3434', '#7ad0d0', 12500, [38, 54], 0.8, 8, 1.2, 1.5, [1250, 1550], { weapon: null, title: { ko: '침몰한 감옥', th: 'คุกที่จมลง', en: 'Sunken Prison' }, cols: { 3: '#26302e', 4: '#1a2220', 10: '#b8b098', 14: '#4a4e54', 13: '#5a321c', 6: '#7ad0d0', 15: '#101010', 12: '#7ad0d0' } }), // 59차: 전용 몸 (등에 감옥을 진 게)
   M('ornel', 'ornel', '오르넬', 'ออร์เนล', 'Ornel', '#2a241e', '#1a1612', '#d89a3a', 14000, [40, 56], 1.05, 9, 1.05, 1.45, [1400, 1700], { weapon: null, title: { ko: '검은 뿌리사슴', th: 'กวางรากดำ', en: 'Black Root Stag' }, cols: { 3: '#2a241e', 4: '#1a1612', 13: '#14100c', 15: '#0a0806', 12: '#3a4a2a', 6: '#d89a3a' } }), // 60차: 전용 몸 (가지 뿔 사슴)
   M('temrok', 'temrok', '템록', 'เท็มร็อก', 'Temrok', '#8a6a3a', '#3a3430', '#f2d27a', 15500, [42, 58], 0.85, 8, 1.2, 1.5, [1550, 1900], { weapon: null, title: { ko: '열세 번째 종', th: 'ระฆังที่สิบสาม', en: 'Thirteenth Bell' }, cols: { 14: '#8a6a3a', 12: '#4a8a7a', 13: '#3a3430', 9: '#c9a23e', 15: '#140e0a', 10: '#a8904a', 4: '#d8ccb0' } }), // 60차: 전용 몸 (걷는 종)
-  M('molden', 'gurma', '몰덴', 'โมลเดน', 'Molden', '#6a5a2a', '#2a2410', '#e0c84a', 17000, [44, 60], 0.85, 8, 1.15, 2.1, [1700, 2100], { weapon: null, title: { ko: '금빛 부식수', th: 'ไม้ผุทองคำ', en: 'Gilded Rot' } }),
+  M('molden', 'molden', '몰덴', 'โมลเดน', 'Molden', '#6a5a2a', '#2a2410', '#e0c84a', 17000, [44, 60], 0.85, 8, 1.15, 1.75, [1700, 2100], { weapon: null, title: { ko: '금빛 부식수', th: 'ไม้ผุทองคำ', en: 'Gilded Rot' }, cols: { 1: '#2e2416', 13: '#33271a', 15: '#140f08', 7: '#4e5e22', 14: '#e0b84a', 12: '#ffe07a', 9: '#7a5a1e', 4: '#3a2a10', 6: '#ffe07a' } }), // 95차: 전용 몸 (구르마 몸을 빌리던 것 — 뿌리 다리 · 금 식기 박힌 썩은 고목 · 고개 숙인 꽃봉오리 머리). 몸이 커진 만큼 크기 2.1 → 1.75
   M('nomel', 'whisperer', '노멜', 'โนเมล', 'Nomel', '#e8e2d4', '#2a2420', '#f4f0e6', 18500, [46, 62], 0.95, 9, 1.05, 2.0, [1850, 2300], { weapon: null, title: { ko: '이름을 먹는 책', th: 'หนังสือกินชื่อ', en: 'Name-Eating Book' } }),
   M('argon', 'forgeknight', '아르곤', 'อาร์กอน', 'Argon', '#4a4a50', '#2a1a1a', '#c8a040', 21000, [50, 66], 0.9, 8, 1.2, 2.2, [2100, 2600], { weapon: 'greatsword', title: { ko: '빈 왕좌의 전차', th: 'รถศึกบัลลังก์ว่าง', en: 'Chariot of the Empty Throne' } }),
   M('nullmaw', 'bloat', '널', 'นัลล์', 'Null', '#0e0c12', '#06060a', '#7a4aff', 26000, [56, 74], 0.8, 10, 1.25, 2.3, [2600, 3200], { weapon: null, title: { ko: '별을 삼킨 것', th: 'ผู้กลืนดวงดาว', en: 'Starless Maw' } }),
@@ -422,6 +422,26 @@ export function hellZone(floor: number): Zone {
   const NOV = floor >= 10; // 60차 3단계: 10~13층은 마을이 없다 — 층계 대기소만 (옛 마을 자리는 10층 악마 장터 · 11층 서고 · 12층 회관 · 13층 검은 옥좌)
   const OP = floor >= 4 && T !== 'prison' && !NOV ? { i: Math.round(W * 0.74), j: LJ + 9 } : null; // 59차 7층: 둘째 마을 없음 (감옥섬에 갇혀 바다에 뛰어들면 늘 클라비스의 마을에서 깬다)
   const OR = 5;
+  // 95차: 작은 마을(둘째 마을) 울타리 — 네모 대신 층마다 다른 모양 (4층 둥근 · 5층 팔각 · 6층 마름모 · 8층 숲속 빈터처럼 울퉁불퉁 · 9층 톱니바퀴)
+  const opShape: 'round' | 'octagon' | 'diamond' | 'blob' | 'gear' = floor === 5 ? 'octagon' : floor === 6 ? 'diamond' : floor === 8 ? 'blob' : floor === 9 ? 'gear' : 'round';
+  /** 95차: 작은 마을 울타리의 실제 둘레 (각도 → 반지름) — 칸 계단이 아니라 이 선을 따라 담을 그린다 */
+  const opR = (a: number) => {
+    const c = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a));
+    if (opShape === 'octagon') return Math.min(OR / Math.max(c, sn), (OR * 1.5) / (c + sn)) + 0.15;
+    if (opShape === 'diamond') return (OR + 1) / (c + sn) + 0.1;
+    if (opShape === 'blob') return OR - 0.2 + 0.55 * Math.sin(a * 3 + floor) + 0.3 * Math.sin(a * 5 + 1.7) + 0.2;
+    if (opShape === 'gear') return OR - 0.1 + 0.3 * Math.tanh(4 * (Math.cos(a * 8) - 0.2)) + 0.25;
+    return OR + 0.3;
+  };
+  const inOP = (i: number, j: number, m = 0) => {
+    if (!OP) return false;
+    const di = i - OP.i, dj = j - OP.j, d = Math.hypot(di, dj), a = Math.atan2(dj, di);
+    if (opShape === 'octagon') return Math.max(Math.abs(di), Math.abs(dj)) <= OR - m && Math.abs(di) + Math.abs(dj) <= OR * 1.5 - m;
+    if (opShape === 'diamond') return Math.abs(di) + Math.abs(dj) <= OR + 1 - m;
+    if (opShape === 'blob') return d <= OR - 0.2 + 0.55 * Math.sin(a * 3 + floor) + 0.3 * Math.sin(a * 5 + 1.7) - m;
+    if (opShape === 'gear') return d <= OR - 0.1 + (Math.cos(a * 8) > 0.2 ? 0.45 : -0.35) - m;
+    return d <= OR - m + 0.3;
+  };
   // 층계 대기소 (오기 전 · 온 뒤 — 영혼끼리 싸울 수 없는 보호구역): 위층 길 앞 · 아래층 계단 머리
   const SU = T === 'ash' ? { i: U.i, j: CITY + 2 } : T === 'swamp' ? { i: U.i, j: U.j + 6 } : exit === 'gate' ? { i: U.i, j: U.j + 4 } : { i: U.i, j: U.j + 3 };
   const SD = { i: D.i, j: D.j - 3 };
@@ -771,7 +791,7 @@ export function hellZone(floor: number): Zone {
     for (let j0 = SD.j - 6; j0 <= SD.j + 1; j0++) for (let i0 = SD.i + 1; i0 <= SD.i + 8; i0++) { if (!okS(i0, j0)) continue; const d = Math.hypot(i0 - (SD.i + 3), j0 - (SD.j - 3)); if (d < bd) { bd = d; best = [i0, j0]; } }
     if (!best) for (let j0 = SD.j - 6; j0 <= SD.j + 1; j0++) for (let i0 = SD.i - 8; i0 <= SD.i - 2; i0++) { if (!okS(i0, j0)) continue; const d = Math.hypot(i0 - (SD.i - 4), j0 - (SD.j - 3)); if (d < bd) { bd = d; best = [i0, j0]; } }
     if (best) {
-      buildings.push({ i0: best[0], j0: best[1], w: 2, d: 2, h: 62, cat: 'staffdoor', color: '#2a2422' });
+      buildings.push({ i0: best[0], j0: best[1], w: 2, d: 2, h: 82, cat: 'staffdoor', color: '#2a2422' }); // 95차: 62 → 82 (팻말 자리)
       const dr = { i: best[0] + 1, j: best[1] + 2 };
       set(dr.i, dr.j, 'walk'); set(dr.i - 1, dr.j, 'walk'); set(dr.i, dr.j + 1, 'walk');
       staff = { i: dr.i - 1, j: dr.j + 1, door: dr };
@@ -798,7 +818,7 @@ export function hellZone(floor: number): Zone {
   }
   // 1층 북쪽: 불탄 도시 — 그을린 건물 껍데기가 늘어선 띠, 가운데 골목 끝에 환생 로비 (멀쩡한 현대식 문, 흰 빛)
   if (T === 'ash') {
-    buildings.push({ i0: U.i - 2, j0: EDGE, w: 5, d: 3, h: 96, cat: 'rebirth', sign: 'left', color: '#2a2a2e' });
+    buildings.push({ i0: U.i - 2, j0: EDGE, w: 5, d: 3, h: 104, cat: 'rebirth', sign: 'left', color: '#2a2a2e' }); // 95차: 잿빛 폐허 빌딩 (96 → 104)
     // 골목 양옆: 그을린 건물 껍데기가 바짝 붙어 좁은 골목을 만든다
     buildings.push({ i0: U.i - 6, j0: EDGE + 3, w: 4, d: CITY + 3 - EDGE - 3, h: 88, cat: 'generic', color: '#1e1a18', hk: 'burnt' });
     buildings.push({ i0: U.i + 3, j0: EDGE + 3, w: 4, d: CITY + 3 - EDGE - 3, h: 104, cat: 'generic', color: '#1e1a18', hk: 'burnt' });
@@ -829,7 +849,7 @@ export function hellZone(floor: number): Zone {
   if (floor >= OPEN_FLOORS) buildings.push({ i0: D.i + 3, j0: D.j - 1, w: 2, d: 2, h: 120, cat: 'generic', color: '#0e0c14', hk: 'sealstair' });
   if (MINE) { disc(MC.i, MC.j + 2, 4, 'soi'); disc(MC.i - 4, MC.j - 2, 2, 'soi'); }
   if (PS) disc(PS.i + 1, PS.j + 3, 2, 'soi');
-  if (OP) for (let j = OP.j - OR; j <= OP.j + OR; j++) for (let i = OP.i - OR; i <= OP.i + OR; i++) set(i, j, Math.abs(i - OP.i) <= 1 || Math.abs(j - OP.j) <= 1 ? 'walk' : 'lot');
+  if (OP) for (let j = OP.j - OR - 2; j <= OP.j + OR + 2; j++) for (let i = OP.i - OR - 2; i <= OP.i + OR + 2; i++) if (inOP(i, j) || ((Math.abs(i - OP.i) <= 1 || Math.abs(j - OP.j) <= 1) && Math.max(Math.abs(i - OP.i), Math.abs(j - OP.j)) <= OR + 1)) set(i, j, Math.abs(i - OP.i) <= 1 || Math.abs(j - OP.j) <= 1 ? 'walk' : 'lot'); // 95차: 마을 모양대로 (문길은 울타리 밖 한 칸까지)
   for (const b of buildings) for (let j = b.j0; j < b.j0 + b.d; j++) for (let i = b.i0; i < b.i0 + b.w; i++) set(i, j, 'block');
   const occupied = (i0: number, j0: number, w: number, d: number) => {
     for (let j = j0 - 1; j <= j0 + d; j++) for (let i = i0 - 1; i <= i0 + w; i++) {
@@ -1057,15 +1077,22 @@ export function hellZone(floor: number): Zone {
   // 44차: 층계 대기소 네 귀퉁이 등불 · 둘째 마을(울타리 · 모닥불 · 약장수 · 물장수 · 지친 영혼) · 광산 작업장(바위 · 화톳불)
   for (const q of [SU, SD]) for (const [a, b2] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) if ([TI.lot, TI.park, TI.walk, TI.soi].includes(at(q.i + a, q.j + b2)) && !buildings.some((o) => q.i + a >= o.i0 - 1 && q.i + a <= o.i0 + o.w && q.j + b2 >= o.j0 - 1 && q.j + b2 <= o.j0 + o.d)) props.push({ i: q.i + a, j: q.j + b2, kind: 'lantern' });
   if (OP) {
-    for (let j = OP.j - OR; j <= OP.j + OR; j++) for (let i = OP.i - OR; i <= OP.i + OR; i++) {
-      const edgeI = Math.abs(i - OP.i) === OR, edgeJ = Math.abs(j - OP.j) === OR;
-      if (!edgeI && !edgeJ) continue;
-      if ((edgeJ && Math.abs(i - OP.i) <= 1) || (edgeI && Math.abs(j - OP.j) <= 1)) continue; // 네 문
-      props.push({ i, j, kind: 'fence', o: edgeI && edgeJ ? 2 : edgeI ? 1 : 0 });
+    for (let j = OP.j - OR - 2; j <= OP.j + OR + 2; j++) for (let i = OP.i - OR - 2; i <= OP.i + OR + 2; i++) {
+      if (!inOP(i, j) || [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a2, c2]) => inOP(i + a2, j + c2))) continue; // 모양의 둘레 칸만
+      if (Math.abs(i - OP.i) <= 1 || Math.abs(j - OP.j) <= 1) continue; // 네 문
+      if (at(i, j) === TI.block || at(i, j) === TI.water || at(i, j) < 0) continue;
+      // 95차: 둥근 둘레를 따라 매끈한 담 한 토막 (칸 가운데에서 본 두 끝 · 문 쪽 끝엔 기둥) — o = 65536 + 끝점 넷(0.05칸 단위) + 기둥 표시
+      const a0 = Math.atan2(j - OP.j, i - OP.i), rr = opR(a0), dA = 0.64 / rr;
+      const Q = (a2: number): [number, number] => [OP.i + 0.5 + Math.cos(a2) * opR(a2), OP.j + 0.5 + Math.sin(a2) * opR(a2)];
+      const gate = (a2: number) => { const [x, y] = Q(a2); return Math.abs(Math.floor(x) - OP.i) <= 1 || Math.abs(Math.floor(y) - OP.j) <= 1; };
+      const [ax, ay] = Q(a0 - dA), [bx, by] = Q(a0 + dA);
+      const qz = (v2: number) => Math.max(0, Math.min(48, Math.round((v2 - 0) / 0.05) + 24));
+      const flags = (gate(a0 - dA * 2.2) ? 1 : 0) | (gate(a0 + dA * 2.2) ? 2 : 0);
+      props.push({ i, j, kind: 'fence', o: 65536 + ((((qz(ax - i - 0.5) * 49 + qz(ay - j - 0.5)) * 49 + qz(bx - i - 0.5)) * 49 + qz(by - j - 0.5)) * 4 + flags) });
     }
     props.push({ i: OP.i + 2, j: OP.j + 2, kind: 'bonfire' });
     vendors.push({ i: OP.i - 2, j: OP.j - 2, kind: 'medic' }, { i: OP.i + 3, j: OP.j - 2, kind: 'water' });
-    for (const [a, b2, pose] of [[-3, 2, 'sit'], [2, 4, 'lie'], [4, 1, 'sit']] as [number, number, 'sit' | 'lie'][]) souls.push({ i: OP.i + a, j: OP.j + b2, pose, d: Math.floor(r() * 4) });
+    for (const [a, b2, pose] of [[-3, 2, 'sit'], [2, 3, 'lie'], [3, 1, 'sit']] as [number, number, 'sit' | 'lie'][]) souls.push({ i: OP.i + a, j: OP.j + b2, pose, d: Math.floor(r() * 4) }); // 95차: 어느 모양 울타리든 안쪽
   }
   if (MINE) for (const [a, b2, k] of [[3, -2, 'rock'], [-3, 3, 'rock'], [4, 4, 'bonfire'], [-6, 1, 'rock'], [-2, -4, 'rock']] as [number, number, Prop['kind']][]) { const i = MC.i + a, j = MC.j + b2; if (at(i, j) !== TI.block && at(i, j) !== TI.water) props.push({ i, j, kind: k }); }
   const empty = (i: number, j: number) => (at(i, j) === TI.lot || at(i, j) === TI.park) && free(i, j) && !buildings.some((b) => i >= b.i0 - 1 && i <= b.i0 + b.w && j >= b.j0 - 1 && j <= b.j0 + b.d) && !props.some((p) => Math.abs(p.i - i) + Math.abs(p.j - j) < 2);
@@ -1103,6 +1130,7 @@ export function hellZone(floor: number): Zone {
   if (T === 'mask') place('maskpost', Math.round(22 * S), 2, undefined, (k) => k % 3, 5); // 43차: 길가마다 가면을 줄줄이 건 기둥
   if (T === 'mirror') place('mirrorpost', Math.round(30 * S), 2, undefined, (k) => k % 3, 5); // 59차: 길가마다 선 사람 키만 한 거울
   if (T === 'clock') place('streetclock', Math.round(28 * S), 2, undefined, (k) => k % 4, 6); // 60차: 길가의 멈춘 가로 시계 (바늘이 다 다르다)
+  if (T === 'clock') place('clocksculpt', Math.round(22 * S), 3, undefined, (k) => k, 9); // 95차: 시계 조형물 여덟 가지 (괘종 · 모래시계 · 해시계 · 녹은 시계 · 묻힌 회중시계 · 혼천의 · 자명종 · 뻐꾸기 시계탑)
   if (RF) { disc(RF.i + 1, RF.j + 2, 2, 'soi'); props.push({ i: RF.i + 1, j: RF.j, kind: 'bigmirror' }); }
   place('torture', Math.round(4 * S), 3, (i, j) => empty(i + 1, j) && empty(i - 1, j), (k) => k % 2, 22);
   place('cauldron', Math.round(3 * S), 4, undefined, undefined, 22);
@@ -1219,7 +1247,7 @@ export function hellZone(floor: number): Zone {
   // 44차 구역 표 (칸마다): 0 들판 · 1 깊은 들판 · 2 층주의 터 · 3 광산
   const region = new Uint8Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) region[j * W + i] = j <= LJ + 1 ? 2 : i >= DI && j < DJ ? 1 : MINE && i <= MI && j < MJ ? 3 : 0;
-  const villages = NOV ? [{ i: SU.i, j: SU.j, r: 4 }, { i: SD.i, j: SD.j, r: 4 }] : [{ i: C.i, j: C.j, r: VR }, ...(OP ? [{ i: OP.i, j: OP.j, r: OR }] : [])]; // 60차 3단계: 쓰러지면 가까운 계단 대기소에서
+  const villages = NOV ? [{ i: SU.i, j: SU.j, r: 4 }, { i: SD.i, j: SD.j, r: 4 }] : [{ i: C.i, j: C.j, r: VR }, ...(OP ? [{ i: OP.i, j: OP.j, r: opShape === 'diamond' ? OR + 1 : OR }] : [])]; // 95차: 마름모 마을은 끝 칸까지 보호 // 60차 3단계: 쓰러지면 가까운 계단 대기소에서
   const safes: { i: number; j: number; r: number; kind: 'stairUp' | 'stairDown' | 'mine' }[] = [{ ...SU, r: 4, kind: 'stairUp' }, { ...SD, r: 4, kind: 'stairDown' }, ...(MINE ? [{ ...MC, r: 5, kind: 'mine' as const }] : [])];
   // 50차 위험한 길: 화염길 · 용암길(식은 껍질 사이로 달아오른 금) · 가시밭길 — 들판을 구불구불 가로지른다. 걸을 수 있지만 걸을수록 다친다
   const hazard = new Uint8Array(W * H);
@@ -1271,10 +1299,9 @@ export function hellZone(floor: number): Zone {
   };
   const vistaUp: VistaPlan = exit === 'alley'
     ? { kind: 'up', ci: U.i, at: EDGE - 1, rx: 44, rows: 26, stair: false, city: true, wob: wobble(U.i, 44, 5, floor * 17 + 3, 2) }
-    : { kind: 'up', ci: U.i, at: exit === 'ferry' ? 0 : U.j - 1, rx: 30, rows: 28, stair: true, wob: wobble(U.i, 30, 3, floor * 17 + 3, 3) };
-  if (exit === 'ferry') { // 나루터 층: 부두와 배가 지나는 물길만 남기고 양옆 절벽이 부두 끝까지 내려온다 (피오르 — 물길 끝에서 계단이 산을 오른다)
-    for (let c = -vistaUp.rx; c <= vistaUp.rx; c++) if (c <= -4 || c >= 5) vistaUp.wob[c + vistaUp.rx] = Math.min(vistaUp.wob[c + vistaUp.rx], -(U.j - 4) + Math.min(3, Math.max(0, Math.abs(c) - 8) >> 2));
-  }
+    : exit === 'ferry' // 95차 나루터 층: 지도 끝 너머로 바다가 열두 줄 펼쳐지고 그 너머 먼 기슭에서 계단이 산을 오른다 (예전엔 부두 바로 뒤에 산이 솟아 부두가 절벽에 걸쳐 보였다)
+      ? { kind: 'up', ci: U.i, at: -1, rx: 30, rows: 30, stair: true, sea: 12, wob: new Array(61).fill(0) }
+      : { kind: 'up', ci: U.i, at: U.j - 1, rx: 30, rows: 28, stair: true, wob: wobble(U.i, 30, 3, floor * 17 + 3, 3) };
   const downAt = D.j + 1;
   const vistaDown: VistaPlan = { kind: 'down', ci: D.i, at: downAt, rx: 24, rows: H - downAt + 16, stair: true, wob: wobble(D.i, 24, 3, floor * 23 + 9, 2) };
   const inUp = (i: number, j: number) => { const c = i - vistaUp.ci; return Math.abs(c) <= vistaUp.rx && j <= vistaUp.at - vistaUp.wob[c + vistaUp.rx]; };
@@ -1291,6 +1318,13 @@ export function hellZone(floor: number): Zone {
     if (hit) buildings.splice(n, 1);
   }
   for (let n = spawns.length - 1; n >= 0; n--) { const [i, j] = spawns[n]; if (inUp(i, j) || inDown(i, j)) spawns.splice(n, 1); }
+  // 95차: 8층 — 위층 계단 둘레가 숲으로 무성하게 (문 앞 마당과 길은 비워 둔다)
+  if (T === 'forest') for (let j = U.j - 2; j <= U.j + 7; j++) for (let i = U.i - 10; i <= U.i + 10; i++) {
+    if (Math.abs(i - U.i) <= 2 || inUp(i, j) || hash2(i * 7 + floor, j * 13) > 0.5 - Math.abs(i - U.i) * 0.015) continue;
+    const t2 = at(i, j); if (t2 !== TI.park || Math.hypot(i - SU.i, j - SU.j) < 6) continue; // 들판 흙에만 (층계 대기소 바닥은 비운다)
+    if (props.some((q) => Math.abs(q.i - i) <= 1 && Math.abs(q.j - j) <= 1) || buildings.some((q) => i >= q.i0 - 1 && i <= q.i0 + q.w && j >= q.j0 - 1 && j <= q.j0 + q.d)) continue;
+    props.push({ i, j, kind: 'htree' });
+  }
   // 60차 칠흑 구역 → 69차: 7층부터, 들판 군데군데 작은 얼룩이 아니라 한 층에 한 구역을 넓게 — 반딧불이 등롱이 있어야 발밑이 보인다.
   //   마을 · 층계 대기소 · 층주 · 계단 · 이름난 곳에서 가장 먼 쪽을 중심으로, 지도 너비의 약 4분의 1 반지름 (가장자리는 울퉁불퉁)
   let dark: Uint8Array | undefined;
@@ -1355,6 +1389,27 @@ export function hellZone(floor: number): Zone {
     // 첫째 자리는 꼭 하나 (그 방법으로 자리가 없으면 다른 방법으로) · 둘째(먼 곳)는 자리가 있을 때만
     if (!tryOne(plan[0])) for (const alt of ['diag', 'out', 'in', 'far'] as const) if (alt !== plan[0] && tryOne(alt)) break;
     for (const how of plan.slice(1)) tryOne(how);
+  }
+  // 95차: 울타리를 이어 그린다 — 둥근 · 팔각 · 울퉁불퉁한 울타리는 대각선 계단이라 기둥만 점점이 남아 끊겨 보였다.
+  //   대각선으로만 맞닿은 두 칸 사이를 바깥쪽 한 칸으로 메우고, 칸마다 이웃 울타리 쪽으로만 담을 뻗는다 (o: 0 = i 방향 곧은 담 · 1 = j 방향 · 16+방향표 = 꺾임 · 끝 · 갈림)
+  {
+    const fk = (i: number, j: number) => j * W + i;
+    const F = new Set<number>(), SM = new Set<number>(); for (const q of props) if (q.kind === 'fence') { F.add(fk(q.i, q.j)); if ((q.o ?? 0) >= 65536) SM.add(fk(q.i, q.j)); }
+    const free2 = (i: number, j: number) => { const t2 = at(i, j); return (t2 === TI.lot || t2 === TI.park) && !props.some((q) => q.i === i && q.j === j) && !buildings.some((q) => i >= q.i0 && i < q.i0 + q.w && j >= q.j0 && j < q.j0 + q.d); };
+    const ins = (i: number, j: number) => (OP && Math.hypot(i - OP.i, j - OP.j) < OR + 3 ? inOP(i, j) : inV(i, j));
+    for (const q of props.filter((x) => x.kind === 'fence' && (x.o ?? 0) < 65536)) for (const [a2, b2] of [[1, 1], [1, -1]]) {
+      const ni = q.i + a2, nj = q.j + b2;
+      if (!F.has(fk(ni, nj)) || F.has(fk(ni, q.j)) || F.has(fk(q.i, nj)) || SM.has(fk(ni, nj))) continue;
+      const cands: [number, number][] = [[ni, q.j], [q.i, nj]];
+      cands.sort((x, y) => Number(ins(x[0], x[1])) - Number(ins(y[0], y[1]))); // 바깥 칸 먼저
+      const c = cands.find(([i, j]) => free2(i, j));
+      if (!c) continue;
+      props.push({ i: c[0], j: c[1], kind: 'fence', o: 0 }); F.add(fk(c[0], c[1]));
+    }
+    for (const q of props) if (q.kind === 'fence' && (q.o ?? 0) < 65536) {
+      const m = (F.has(fk(q.i + 1, q.j)) ? 1 : 0) | (F.has(fk(q.i - 1, q.j)) ? 2 : 0) | (F.has(fk(q.i, q.j + 1)) ? 4 : 0) | (F.has(fk(q.i, q.j - 1)) ? 8 : 0);
+      q.o = m === 3 ? 0 : m === 12 ? 1 : 16 + m;
+    }
   }
   const z = finalize({
     id: `hell-${floor}`, W, H, tiles, buildings, props, lanes: [], door, spawn: door,

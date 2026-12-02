@@ -866,3 +866,5 @@ from bodies83 import NEW83   # 83차: 무에타이 수련자(남 · 여) · 주�
 NEW.update(NEW83)
 from bodies88 import NEW88   # 88차: 속죄의 회당 대사제 · 사제 · 여사제 · 3층 흡혈귀
 NEW.update(NEW88)
+from bodies95 import NEW95   # 95차: 10층 필드 보스 몰덴 (금빛 부식수) — 예전엔 구르마의 몸을 빌렸다
+NEW.update(NEW95)

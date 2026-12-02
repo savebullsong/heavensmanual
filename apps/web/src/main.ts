@@ -365,6 +365,8 @@ function goodCash(): number {
 const seoulCash = () => (state.nextLife?.region ?? state.region) === 'seoul';
 const inHell = () => realm() === 'hell';
 const hellState = () => (state.hell ??= { floor: 1, cleared: [], notes: 0 });
+/** 95차: 이 층의 층주가 지금 쓰러져 있나 (쓰러뜨린 · 쓰러지는 걸 본 뒤 엘리베이터로 돌아오기 전까지). 위층 문 · 길 안내 · 나룻배는 이때만 열린다 */
+const bossDownNow = (f: number) => (hellState().bossBack?.[f] ?? 0) > Date.now();
 
 // ───────────────────────── 세계마다 봉인되는 물건 ─────────────────────────
 /** 지금 가방(장착 포함)을 그 세계의 우주새에 봉인한다 */
@@ -1021,7 +1023,7 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   if (world && world.zone !== zone) { world.destroy(); world = null; net.leaveZone(); }
   if (how === 'fall') state.hp = maxHp();
   if (!world) {
-    world = new WorldScene(app, zone, bodyLook(), () => enterShop(true), hooks, state.hp ?? maxHp(), { realm: 'hell', bossDown: h.cleared.includes(f), bossIn: h.cleared.includes(f) ? Math.max(0, ((h.bossBack?.[f] ?? 0) - Date.now()) / 1000) : undefined }); // 49차: 쓰러진 층주는 30분 뒤 엘리베이터로 돌아온다
+    world = new WorldScene(app, zone, bodyLook(), () => enterShop(true), hooks, state.hp ?? maxHp(), { realm: 'hell', bossDown: bossDownNow(f), bossIn: bossDownNow(f) ? Math.max(0, ((h.bossBack?.[f] ?? 0) - Date.now()) / 1000) : undefined }); // 49차: 쓰러진 층주는 30분 뒤 엘리베이터로 돌아온다 (95차: 돌아와 있으면 문 · 길 안내도 닫힌다)
     app.stage.addChild(world.root);
   }
   const w = world;
@@ -1043,7 +1045,7 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   w.setNoRegen(!!state.crusade);
   if (state.crusade) { w.summonNoeul(maxHp(), noeulDmg(), state.crusade.nhp ?? maxHp()); w.setCrusade(state.crusade.at + CRUSADE_GUARD_MS); } // 61차 후속: 노을의 체력 = 내 체력 · 칼은 예전의 4분의 1 (힘 · 무기를 따라 자란다)
   // 94차: 배불러 잠든 구르마는 잠깐만 잔다 (낮잠이 끝났으면 다시 굶주린다 — 먹인 수를 처음부터)
-  if (zh.exit === 'ford' && !h.cleared.includes(f)) { if ((h.gurmaNap ?? 0) > Date.now()) w.gurmaSleep(undefined, h.gurmaNap! - Date.now()); else if (h.gurmaNap || (h.fed ?? 0) >= GURMA_FULL) { h.fed = 0; delete h.gurmaNap; save(state); } }
+  if (zh.exit === 'ford' && !bossDownNow(f)) { if ((h.gurmaNap ?? 0) > Date.now()) w.gurmaSleep(undefined, h.gurmaNap! - Date.now()); else if (h.gurmaNap || (h.fed ?? 0) >= GURMA_FULL) { h.fed = 0; delete h.gurmaNap; save(state); } }
   w.start();
   if (pendingEater) { pendingEater = false; setTimeout(() => world?.sendEater(), 1500); } // 황혼의 가게에서 훔치다 걸렸다
   renderHud();
@@ -1563,7 +1565,7 @@ const hooks: WorldHooks = {
   crusadeTalk() { void crusadeTalk(); },
   crusadeForced(why) { void crusadeForced(why); },
   noeulHp(hp) { if (state.crusade) state.crusade.nhp = hp; },
-  gateOpen() { const h = hellState(); return h.cleared.includes(h.floor); }, // 93차: 층주를 쓰러뜨렸거나 쓰러지는 걸 본 영혼에게 위층 문이 열려 있다
+  gateOpen() { return bossDownNow(hellState().floor); }, // 93차: 층주를 쓰러뜨렸거나 쓰러지는 걸 본 영혼에게 위층 문이 열려 있다 — 95차: 층주가 엘리베이터로 돌아오기 전까지만
   staffGuard(name) { void staffGuardTalk(name); },
   staffDuel(won) { void staffDuelEnd(won); },
   lostItem(key, n = 1) { // 45차: 쓰러져 떨군 물건을 아무도 줍지 않으면 제 세계의 보관 우리로 — 되찾을 땐 원가의 절반 (93차: 묶음째)
@@ -1646,6 +1648,7 @@ const hooks: WorldHooks = {
     toast(t().hellKillWash.replace('{left}', String(washLeft(f))), 'evil');
   },
   gurmaWake() { const h = hellState(); h.fed = 0; delete h.gurmaNap; save(state); toast(t().gurmaWokeToast); },
+  bossBack(floor) { const h = hellState(); if ((h.bossBack?.[floor] ?? 0) > Date.now()) { h.bossBack![floor] = Date.now(); save(state); } }, // 95차: 화면의 엘리베이터와 저장된 시각을 맞춘다
   beskDebt() { return state.debt ?? 0; },
   karmaPct() { const d = state.deeds ?? { good: 0, evil: 0 }; const tot = d.good + d.evil; return tot > 0 ? (d.evil / tot) * 100 : 0; },
   hasHeavenFood() { return realm() === 'heaven' && !!heavenFoodKey(); },
@@ -3009,8 +3012,7 @@ function hellAct(kind: 'up' | 'down' | 'pashar' | 'talus') {
   // 93차: 남쪽 끝 계단은 아래층에서 '올라오는' 계단 — 내려가는 것은 직원 전용 문 앞 경비병에게 말을 걸어서만 (계단 문이 열리는 게 아니다)
   if (world?.zone.hell?.staff) { toast(L.sgUseGuard); return; }
   if (h.floor + 1 > OPEN_FLOORS) { toast(h.floor === 13 ? L.hell14Sealed : L.hellDeeper); return; } // 60차 3단계: 13층 아래는 봉인된 계단
-  // 25차: 계단은 가 본 층까지만. 더 깊은 곳은 악업을 쌓고 쓰러져야 떨어진다
-  if (h.floor + 1 > (h.deepest ?? h.floor)) { toast(L.hellNoStair); return; }
+  // 95차: 가 본 적 없는 층으로도 내려갈 수 있다 (25차 '가 본 층까지만' 제한을 풀었다)
   const to = h.floor + 1;
   void moveAsk(L.moveDown.replace('{n}', String(to))).then((ok) => { if (ok && inHell() && hellState().floor === to - 1 && !busy) enterHell(to, 'down'); }); // 88차: 먼저 묻는다
 }
@@ -3039,7 +3041,7 @@ async function staffGuardTalk(name: string) {
   if (c0 !== 0 || dlg.cancelled) { end(); return; }
   if (state.crusade) { await dlg.say(L.crusadeStayFloor); end(); return; }
   if (to > OPEN_FLOORS) { await dlg.say(L.sgSealed); end(); return; }
-  if (to > (h.deepest ?? f)) { await dlg.say(L.sgNever); end(); return; }
+  // 95차: 가 본 적 없는 층으로도 보내 준다 (예전엔 '가 본 적도 없는 곳'이라며 쫓아냈다)
   type Out = 'free' | 'toll' | 'fight' | 'no';
   const toll = async (): Promise<Out> => {
     await dlg.say(L.sgTollQ);
@@ -3138,7 +3140,7 @@ async function passUp() {
   // 43차 5층 상승 시련: 가면을 벗고, 자기가 어떤 사람인지 사실대로 말해야 위로 간다 (한 번 통과하면 그 영혼은 다시 묻지 않는다)
   // 93차: 거대한 문 — 층주가 쓰러져야 열린다. 닫힌 문을 넘으려 하면 문지기가 막아선다 (보호구역이어도)
   if (exit === 'gate') {
-    if (!h.cleared.includes(f)) { toast(L.gateShutToast); world?.gateBreach(); return; }
+    if (!bossDownNow(f)) { toast(L.gateShutToast); world?.gateBreach(); return; }
     if (f === 5 && !h.bared && !(await bareTrial())) return; // 43차 5층 맨얼굴의 시련 (가면 문 앞에서)
     if (!(await moveAsk(L.moveUp.replace('{n}', String(f - 1))))) return;
     toast(L.gateGo);
@@ -3147,7 +3149,7 @@ async function passUp() {
     return;
   }
   // 93차: 7층 감옥섬의 배도 층주가 쓰러져야 뜬다 (통행세 없음) — 위로 가는 길은 층주를 쓰러뜨리거나 열 번 쓰러져 씻기는 것뿐. 2층 먹이 · 3층 뇌물만 예외
-  if (f >= 4 && !h.cleared.includes(f)) {
+  if (f >= 4 && !bossDownNow(f)) {
     busy = true;
     const gd = def.guard ? GUARDS[def.guard] : null;
     dlg.open({ name: gd ? gd.name[lang()] : L.ferryGuard });
@@ -3156,7 +3158,7 @@ async function passUp() {
     return;
   }
   // 45차: 1층 — 환생의 길은 층주를 쓰러뜨린 자에게만 열린다 (통행세도 속죄 헌금도 받지 않는다)
-  if (f === 1 && !h.cleared.includes(1)) {
+  if (f === 1 && !bossDownNow(1)) {
     busy = true;
     const gd = def.guard ? GUARDS[def.guard] : null;
     dlg.open({ name: gd ? gd.name[lang()] : L.ferryGuard });
@@ -3166,9 +3168,9 @@ async function passUp() {
     busy = false;
     return;
   }
-  if (h.cleared.includes(f) || (h.paid ?? []).includes(f) || (exit === 'ford' && (h.gurmaNap ?? 0) > Date.now())) { // 94차: 구르마가 자는 동안만
+  if (bossDownNow(f) || (h.paid ?? []).includes(f) || (exit === 'ford' && (h.gurmaNap ?? 0) > Date.now())) { // 94차: 구르마가 자는 동안만
     if (!(await moveAsk(exit === 'alley' ? L.moveLobby : L.moveUp.replace('{n}', String(f - 1))))) return; // 88차: 먼저 묻는다
-    if (exit === 'ferry' && h.cleared.includes(f)) toast(L.ferryFree);
+    if (exit === 'ferry' && bossDownNow(f)) toast(L.ferryFree);
     go();
     return;
   }
@@ -10198,12 +10200,31 @@ addEventListener('resize', () => { if (!hud.hidden && matchMedia('(max-width: 64
 
 /** 누른 건물·가까이 온 가게 이름: 위쪽 지역 이름 자리에 잠깐 바꿔 보여 준다 (팝업 없음) */
 let placeTimer = 0;
+/** 95차: 곳 설명(층의 죄 · '사나운 괴물만 나온다…' 같은 것)은 체력 막대 밑이 아니라 화면 아래에 잠깐 — 체력 막대 밑은 좁아 잘렸다 */
+let capTimer = 0;
+function placeCaption(text: string) {
+  text = text.trim();
+  if (!text) return;
+  let area = document.querySelector('.toasts');
+  if (!area) { area = document.createElement('div'); area.className = 'toasts'; document.body.appendChild(area); }
+  let el = area.querySelector('.place-cap') as HTMLElement | null;
+  if (el?.textContent === text && !el.classList.contains('out')) return;
+  el?.remove();
+  el = document.createElement('div');
+  el.className = 'toast place-cap';
+  el.textContent = text;
+  area.prepend(el);
+  clearTimeout(capTimer);
+  const stay = Math.min(6000, 2800 + Math.max(0, [...text].length - 20) * 60);
+  const me = el;
+  capTimer = window.setTimeout(() => { me.classList.add('out'); setTimeout(() => me.remove(), 600); }, stay);
+}
 function showPlace(name: string, sub: string) {
   const el = hud.querySelector('.hud-left .where') as HTMLElement | null;
   if (!el) return;
-  el.innerHTML = `<b></b>${sub ? '<small></small>' : ''}`;
+  el.innerHTML = '<b></b>';
   (el.querySelector('b') as HTMLElement).textContent = name;
-  if (sub) (el.querySelector('small') as HTMLElement).textContent = sub;
+  if (sub) placeCaption(sub);
   el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash', 'is-place');
   clearTimeout(placeTimer);
   placeTimer = window.setTimeout(() => {

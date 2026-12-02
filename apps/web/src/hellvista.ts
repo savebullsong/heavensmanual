@@ -47,6 +47,11 @@ const PAL: Record<Theme, Pal> = {
   palace: { rock: [62, 54, 58], top: [80, 72, 76], haze: [24, 14, 18], deep: [6, 4, 6], step: [184, 174, 164], riser: [112, 102, 98], crack: [206, 166, 64], light: [255, 232, 204], low: [206, 64, 44], deco: 'ruins' },
   abyss: { rock: [30, 26, 44], top: [44, 38, 68], haze: [10, 8, 18], deep: [2, 2, 6], step: [92, 62, 176], riser: [52, 32, 104], crack: [146, 116, 255], light: [232, 222, 255], low: [124, 94, 236], deco: 'stars' },
 };
+/** 95차 나루터 층 바다 빛 (지도 안 바다와 이어지게) */
+const SEA_PAL: Partial<Record<Theme, { base: RGB; hi: RGB; spark?: RGB; patch?: RGB; rim?: RGB }>> = {
+  market: { base: [66, 6, 8], hi: [150, 40, 30], spark: [255, 140, 90], patch: [161, 35, 28], rim: [161, 79, 67] },
+  prison: { base: [14, 14, 18], hi: [44, 46, 54], spark: [255, 90, 60] },
+};
 const PAPER: RGB[] = [[214, 202, 174], [186, 170, 140], [236, 226, 204], [142, 120, 92], [200, 186, 156], [112, 90, 66]];
 
 export interface VistaPart { canvas: HTMLCanvasElement; x: number; y: number; scale: number; z: number | null; keys?: number[] }
@@ -65,9 +70,13 @@ export function vistaParts(plan: VistaPlan, floor: number, theme: Theme, mapH: n
   const off = (i: number) => plan.wob[i - ci + rx] ?? 0;
   const edgeJ = (i: number) => (up ? at - off(i) : at + off(i));
   const depthOf = (i: number, j: number) => (up ? edgeJ(i) - j : j - edgeJ(i));
-  const inChan = (i: number) => plan.stair && Math.abs(i - ci) <= 1;
+  // 95차 나루터 층(3 · 7층): 지도 끝에서 먼 기슭까지 바다가 먼저 펼쳐진다 (양옆은 점점 다가오는 피오르 기슭) — 계단은 먼 기슭에서 산을 오른다
+  const SEA = plan.sea ?? 0;
+  const shoreD = (i: number) => { if (!SEA) return 0; const ac2 = Math.abs(i - ci); return ac2 <= 6 ? SEA : Math.max(3, Math.round(SEA - (ac2 - 6) * 0.75 + (vnoise(i * 0.3, 1, seed + 2) - 0.5) * 2)); };
+  const isSea = (i: number, j: number) => SEA > 0 && Math.abs(i - ci) <= rx && depthOf(i, j) >= 0 && depthOf(i, j) < shoreD(i);
+  const inChan = (i: number, j?: number) => plan.stair && Math.abs(i - ci) <= 1 && (j === undefined || !isSea(i, j));
   // 계단 면 높이 (연속 좌표 y)
-  const stairZ = (y: number) => up ? (at + 1 - y) * VISTA_UP_SS : (y <= mapH ? -(y - at) * DOWN_IN : -(mapH - at) * DOWN_IN - (y - mapH) * DOWN_OUT);
+  const stairZ = (y: number) => up ? (at - SEA + 1 - y) * VISTA_UP_SS : (y <= mapH ? -(y - at) * DOWN_IN : -(mapH - at) * DOWN_IN - (y - mapH) * DOWN_OUT);
   const taperOf = (i: number) => { const e = Math.abs(i - ci) / rx; return e < 0.6 ? 1 : 1 - smooth((e - 0.6) / 0.4); };
   // ── 높이 ──
   const cityH = (i: number, d: number) => {
@@ -83,9 +92,11 @@ export function vistaParts(plan: VistaPlan, floor: number, theme: Theme, mapH: n
   /** 높이 = 매끈한 몫(이웃과 꼭짓점을 나눠 비탈이 된다) + 층층 단(단이 바뀌는 곳이 벼랑) */
   const hParts = (i: number, j: number): [number, number] | null => {
     if (Math.abs(i - ci) > rx) return null;
-    const d = depthOf(i, j);
-    if (d < 0 || d >= rows) return null;
-    if (inChan(i)) return [stairZ(j), 0];
+    const d0 = depthOf(i, j);
+    if (d0 < 0 || d0 >= rows) return null;
+    const d = SEA ? Math.max(0, d0 - shoreD(i)) : d0; // 바다 뒤 기슭부터 잰 깊이
+    if (isSea(i, j)) return [-2, 0];
+    if (inChan(i, j)) return [stairZ(j), 0];
     if (up && city) return [cityH(i, d), 0];
     const n1 = fbm(i * 0.12, j * 0.12, seed), n2 = vnoise(i * 0.37, j * 0.37, seed + 5);
     const tp = taperOf(i);
@@ -95,7 +106,7 @@ export function vistaParts(plan: VistaPlan, floor: number, theme: Theme, mapH: n
     const tq = Math.floor(fbm(i * 0.05, j * 0.11, seed + 19) * 1.6 + d * 0.17); // 몇째 단인가 (뒤로 갈수록 단이 오른다)
     const fade = plan.stair ? smooth((ac - 3) / 4) : 1; // 계단 곁은 단 없이 매끈하게
     if (up) {
-      let sm = 150 + n2 * 40 + d * (34 + n1 * 18) + ridge * d * 16 + Math.max(0, fbm(i * 0.05 + 3, j * 0.05, seed + 11) - 0.42) * d * 60;
+      let sm = (SEA ? 96 : 150) + n2 * 40 + d * (34 + n1 * 18) + ridge * d * 16 + Math.max(0, fbm(i * 0.05 + 3, j * 0.05, seed + 11) - 0.42) * d * 60;
       let tr = tq * 36 * fade;
       sm *= 0.1 + 0.9 * tp; tr *= 0.1 + 0.9 * tp;
       if (plan.stair && ac <= 12) { // 계단은 얕게 판 골짜기 — 뒤로 가도 깊이 묻히지 않아 끝까지 보인다 (멀어질수록 산이 다시 솟는다)
@@ -139,7 +150,7 @@ export function vistaParts(plan: VistaPlan, floor: number, theme: Theme, mapH: n
     const h = Hc(i, j);
     let r: number[];
     if (Number.isNaN(h)) r = [NaN, NaN, NaN, NaN];
-    else if (inChan(i) || city) r = [h, h, h, h];
+    else if (inChan(i, j) || city || isSea(i, j)) r = [h, h, h, h];
     else {
       const lip = !up && depthOf(i, j) === 0;
       const own = TR[idx(i, j)];
@@ -147,7 +158,7 @@ export function vistaParts(plan: VistaPlan, floor: number, theme: Theme, mapH: n
         let sum = 0, n = 0;
         for (const [a, b] of [[vi - 1, vj - 1], [vi, vj - 1], [vi - 1, vj], [vi, vj]]) {
           const k = idx(a, b);
-          if (k < 0 || Number.isNaN(SM[k]) || inChan(a)) continue;
+          if (k < 0 || Number.isNaN(SM[k]) || inChan(a, b)) continue;
           if (!up && (depthOf(a, b) === 0) !== lip) continue; // 낭떠러지 가장자리는 벼랑으로 남긴다
           sum += SM[k]; n++;
         }
@@ -167,7 +178,7 @@ export function vistaParts(plan: VistaPlan, floor: number, theme: Theme, mapH: n
   };
   /** 오른(동)면 아래 끝: u=0 남쪽 꼭짓점 · u=1 북쪽 꼭짓점 */
   const eastBottom = (i: number, j: number, cz: number[]): [number, number] => {
-    if (up && plan.stair && !inChan(i) && inChan(i + 1)) { const z = stairZ(j + 1); return [z, z]; } // 계단 왼쪽 난간 바위: 그 칸 가장 낮은 단까지 (위 단들이 덮는다)
+    if (up && plan.stair && !inChan(i, j) && inChan(i + 1, j)) { const z = stairZ(j + 1); return [z, z]; } // 계단 왼쪽 난간 바위: 그 칸 가장 낮은 단까지 (위 단들이 덮는다)
     if (!Number.isNaN(Hc(i + 1, j))) { const nc = corners(i + 1, j); return [nc[3], nc[0]]; }
     if (ground(i + 1, j)) return [0, 0];
     if (up) return [cz[2], cz[1]];
@@ -186,7 +197,7 @@ export function vistaParts(plan: VistaPlan, floor: number, theme: Theme, mapH: n
       x0 = Math.min(x0, (i - j - 1) * HW); x1 = Math.max(x1, (i - j + 1) * HW);
       const cz = corners(i, j), sb = southBottom(i, j, cz), eb = eastBottom(i, j, cz);
       const lo = Math.min(h, ...cz, ...sb, ...eb, below(i, j, i, j + 1), 0), hi = Math.max(h, ...cz);
-      const extra = up && !plan.city ? 48 : up ? 40 : 34; // 나무 · 탑 꼭대기 · 기둥이 위로 솟는 몫
+      const extra = up && !plan.city ? (pal.deco === 'trees' ? 64 : 48) : up ? 40 : 34; // 나무 · 탑 꼭대기 · 기둥이 위로 솟는 몫 (95차: 8층 숲은 더 높다)
       y0 = Math.min(y0, (i + j) * HH - hi - extra); y1 = Math.max(y1, (i + j + 2) * HH - lo + 2);
     }
     if (glowTop) y0 -= 220;
@@ -218,7 +229,8 @@ export function vistaParts(plan: VistaPlan, floor: number, theme: Theme, mapH: n
       const hz = up ? Math.min(0.8, Math.pow(dk, 1.15) * 0.82 + Math.max(0, h - 320) * 0.00028) : Math.min(0.93, Math.pow(dk, 0.85) * 0.96);
       const fog: RGB = up ? pal.haze : pal.deep;
       const tint = (col: RGB, k: number) => css(mix(mul(col, k), fog, hz));
-      const chan = inChan(i);
+      const chan = inChan(i, j);
+      if (isSea(i, j)) { drawSeaCell(i, j, d, hz); continue; }
       if (city && !chan) { drawCityCell(i, j, h, below(i, j, i, j + 1), below(i, j, i + 1, j), d); continue; }
       if (chan) { drawStairCell(i, j, below(i, j, i, j + 1), below(i, j, i + 1, j), d, tint); continue; }
       const cz = corners(i, j), [zN, zE, zS, zW] = cz;
@@ -280,6 +292,28 @@ export function vistaParts(plan: VistaPlan, floor: number, theme: Theme, mapH: n
     parts.push({ canvas: c, x: x0, y: y0, scale, z, keys });
 
     // ── 칸 그리기 도우미 (이 그림의 P · g · glows를 쓴다) ──
+    function drawSeaCell(i: number, j: number, d: number, hz: number) {
+      // 바다 칸: 층마다의 바다 빛(3층 핏빛 · 7층 검은 물) · 물결 금 · 가끔 반짝임 — 멀수록 안개에 묻힌다. 계단 발치엔 나무 선착장
+      const sp = SEA_PAL[theme] ?? SEA_PAL.prison!;
+      const fogS: RGB = pal.haze, k2 = Math.min(0.9, hz * 1.05);
+      const T2 = (c: RGB, k = 1) => css(mix(mul(c, k), fogS, k2));
+      quad(P(i, j, -2), P(i + 1, j, -2), P(i + 1, j + 1, -2), P(i, j + 1, -2), T2(sp.base, 0.92 + hash(i, j, seed + 90) * 0.14));
+      if (sp.patch) { const N = scale < 1 ? 4 : 8; for (let sv = 0; sv < N; sv++) for (let su = 0; su < N; su++) { // 3층 핏빛 바다: 지도 안 바다처럼 밝은 핏덩이 무늬 · 가는 밝은 테두리
+        const n = fbm((i + (su + 0.5) / N) * 0.95, (j + (sv + 0.5) / N) * 0.95, seed + 97);
+        if (n < 0.535) continue;
+        const col = n > 0.56 ? sp.patch : sp.rim!;
+        quad(P(i + su / N, j + sv / N, -2), P(i + (su + 1) / N, j + sv / N, -2), P(i + (su + 1) / N, j + (sv + 1) / N, -2), P(i + su / N, j + (sv + 1) / N, -2), T2(col, 1));
+      } }
+      for (let q = 0; q < 3; q++) if (hash(i, j * 3 + q, seed + 91) < 0.55) { const u = hash(i, q, seed + 92 + j), v = hash(j, q, seed + 93 + i), [x, y] = P(i + u, j + v, -2), l = (5 + hash(q, i, j) * 9) * scale; g.strokeStyle = T2(sp.hi, 1); g.lineWidth = Math.max(1, scale); g.beginPath(); g.moveTo(x - l, y); g.quadraticCurveTo(x, y - 1.5 * scale, x + l, y); g.stroke(); }
+      if (sp.spark && hash(i, j, seed + 95) < 0.12) { const [x, y] = P(i + hash(j, 1, seed), j + hash(i, 2, seed), -2); g.fillStyle = css(sp.spark, 0.9 * (1 - hz)); g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(scale)), Math.max(1, Math.round(scale))); glows.push({ x: x / scale + x0, y: y / scale + y0, r: 8, c: sp.spark, a: 0.25 * (1 - hz) }); }
+      const sd = shoreD(i), dd = depthOf(i, j);
+      if (plan.stair && Math.abs(i - ci) <= 1 && dd >= sd - 2) { // 선착장: 널빤지 · 기둥
+        const z = 3; quad(P(i, j, z), P(i + 1, j, z), P(i + 1, j + 1, z), P(i, j + 1, z), T2([92, 64, 40], 1));
+        for (let q = 1; q < 4; q++) { const a2 = P(i, j + q / 4, z), b2 = P(i + 1, j + q / 4, z); g.strokeStyle = T2([40, 26, 16], 1); g.lineWidth = Math.max(1, scale); g.beginPath(); g.moveTo(a2[0], a2[1]); g.lineTo(b2[0], b2[1]); g.stroke(); }
+        if (Math.abs(i - ci) === 1 && dd === sd - 2) { const [x, y] = P(i + (i > ci ? 1 : 0), j + 1, z); g.fillStyle = T2([52, 34, 20], 1); g.fillRect(Math.round(x - scale), Math.round(y - 16 * scale), Math.max(2, Math.round(2 * scale)), Math.round(18 * scale)); }
+      }
+      void d;
+    }
     function drawStairCell(i: number, j: number, hs: number, he: number, d: number, tint: (col: RGB, k: number) => string) {
       const n = up ? 3 : (j < mapH ? 2 : 3);
       const yFront = j + 1, yBack = j;
@@ -407,10 +441,22 @@ export function vistaParts(plan: VistaPlan, floor: number, theme: Theme, mapH: n
         if (r(38) < 0.3) G(x, y, 10, [255, 200, 120], 0.25);
       }
       if (deco === 'cells' && fH > 24 && r(39) < 0.06) { const u = 0.3 + r(40) * 0.4, [x, y] = atF(u, fT(u)); g.strokeStyle = tint([86, 88, 92], 1); g.lineWidth = Math.max(1, scale); for (let q = 0; q < Math.min(8, fH / 5); q++) { g.beginPath(); g.ellipse(x, y + q * 5 * scale, 1.5 * scale, 2.4 * scale, 0, 0, Math.PI * 2); g.stroke(); } }
-      if (deco === 'trees' && r(41) < 0.66) { // 바늘잎 나무가 빽빽한 산 (윗면마다)
-        for (let q = 0; q < (r(42) < 0.5 ? 2 : 1); q++) {
-          const [x, y] = topP(0.2 + r(43 + q) * 0.6, 0.2 + r(45 + q) * 0.6), th2 = (14 + r(47 + q) * 16) * scale;
-          for (let s2 = 0; s2 < 3; s2++) { const yy = y - th2 * (s2 / 3), w2 = (7 - s2 * 1.8) * scale; g.fillStyle = tint([20, 32, 20], 1 + s2 * 0.08); g.beginPath(); g.moveTo(x - w2, yy); g.lineTo(x + w2, yy); g.lineTo(x, yy - th2 * 0.52); g.closePath(); g.fill(); g.fillStyle = tint([38, 56, 34], 1); g.beginPath(); g.moveTo(x - w2, yy); g.lineTo(x - w2 * 0.2, yy); g.lineTo(x, yy - th2 * 0.52); g.closePath(); g.fill(); }
+      if (deco === 'trees') { // 95차: 8층 — 산이 숲으로 빽빽하다 (칸마다 두세 그루 · 계단 곁은 크고 더 많이 · 바늘잎과 넓은잎 · 발치의 덤불)
+        const ac = Math.abs(i - ci), nearS = plan.stair && ac <= 5, n = nearS ? 3 + (r(42) < 0.6 ? 1 : 0) : 2 + (r(42) < 0.45 ? 1 : 0);
+        for (let q = 0; q < 4; q++) { const [x, y] = topP(r(80 + q), r(84 + q)); g.fillStyle = tint(q % 2 ? [22, 34, 18] : [30, 44, 24], 1); g.beginPath(); g.ellipse(x, y - 1.5 * scale, (4 + r(88 + q) * 4) * scale, (2 + r(92 + q) * 1.5) * scale, 0, 0, Math.PI * 2); g.fill(); } // 덤불
+        const trees: [number, number, number, boolean][] = [];
+        for (let q = 0; q < n; q++) { const u = 0.12 + r(43 + q) * 0.76, vv = 0.12 + r(47 + q) * 0.76; const [x, y] = topP(u, vv); trees.push([x, y, (16 + r(51 + q) * 20) * (nearS ? 1.3 : 1) * scale, r(55 + q) < (nearS ? 0.4 : 0.25)]); }
+        trees.sort((a2, b2) => a2[1] - b2[1]); // 뒤 → 앞
+        for (const [x, y, th2, broad] of trees) {
+          if (broad) { // 넓은잎 검은 나무: 굽은 줄기 · 겹친 둥근 잎 덩이 · 위쪽만 희미한 빛
+            g.strokeStyle = tint([34, 26, 18], 1); g.lineWidth = Math.max(1, 2 * scale); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x - 2 * scale, y - th2 * 0.4, x + 1 * scale, y - th2 * 0.62); g.stroke();
+            for (const [dx, dy, rr, k2] of [[-5, 0.62, 7, 0.9], [5, 0.66, 6.5, 0.85], [0, 0.82, 8, 1], [-2, 0.95, 5.5, 1.15]] as const) { g.fillStyle = tint([20, 30, 16], k2); g.beginPath(); g.ellipse(x + dx * scale, y - th2 * dy, rr * scale * (th2 / (24 * scale)), rr * 0.8 * scale * (th2 / (24 * scale)), 0, 0, Math.PI * 2); g.fill(); }
+            g.fillStyle = tint([46, 64, 36], 1); g.beginPath(); g.ellipse(x - 2 * scale, y - th2 * 0.98, 4 * scale, 2 * scale, 0, 0, Math.PI * 2); g.fill();
+          } else for (let s2 = 0; s2 < 4; s2++) { // 바늘잎: 네 겹 · 왼쪽에 빛
+            const yy = y - th2 * (s2 / 4) * 0.9, w2 = (8 - s2 * 1.6) * scale * (th2 / (24 * scale));
+            g.fillStyle = tint([18, 30, 18], 1 + s2 * 0.07); g.beginPath(); g.moveTo(x - w2, yy); g.lineTo(x + w2, yy); g.lineTo(x, yy - th2 * 0.46); g.closePath(); g.fill();
+            g.fillStyle = tint([36, 54, 32], 1); g.beginPath(); g.moveTo(x - w2, yy); g.lineTo(x - w2 * 0.15, yy); g.lineTo(x, yy - th2 * 0.46); g.closePath(); g.fill();
+          }
         }
       }
       if (deco === 'gears' && fH > 22 && r(50) < 0.09) { const [x, y] = onF(0.5, 0.5), rr = (5 + r(51) * 5) * scale; g.strokeStyle = tint([200, 160, 80], 1); g.lineWidth = Math.max(1, 1.5 * scale); g.beginPath(); for (let q = 0; q <= 24; q++) { const a = (q / 24) * Math.PI * 2, rad = q % 2 ? rr : rr * 1.25; const px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad * 0.8; if (q) g.lineTo(px, py); else g.moveTo(px, py); } g.stroke(); g.fillStyle = tint([120, 96, 50], 1); g.beginPath(); g.ellipse(x, y, rr * 0.3, rr * 0.25, 0, 0, Math.PI * 2); g.fill(); }

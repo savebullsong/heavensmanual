@@ -1,7 +1,7 @@
 // 지옥 마을의 공공 건물 (1배 점 그림)
 // · 지옥 은행: 두꺼운 돌 금고 건물, 돌 아치 문틀 속 쇠띠 두 짝 나무문(17차), 문 위의 큰 노전 문장, 창살 창, 문 옆 돌화로
 // · 속죄의 회당: 좁고 높은 돌 회당, 종탑 박공의 종, 금 간 후광 표시, 문 앞 촛불과 무릎 돌
-// · 환생 로비 입구(1층 불탄 도시 골목 끝): 폐허 사이에 홀로 멀쩡한 현대식 건물, 흰 빛이 새는 유리문
+// · 환생 로비 입구(1층 불탄 도시 골목 끝): 95차부터 잿빛 폐허 빌딩 — 깨진 유리문 틈으로 흰 빛이 아주 가늘게 샌다
 // 층마다 돌 색이 다르다 (1층 그을린 회색 · 2층 이끼 낀 녹회색 · 3층 붉은 갈색) — 깊을수록 금 가고 지저분하다
 import { TW, TH } from './gfx.ts';
 import type { Building } from './zone.ts';
@@ -245,43 +245,93 @@ export function drawAtone(b: Building, floor: number) {
   for (const x of [m - 1.05, m + 0.8]) { poly([P(x, j1 + 0.3, 3), P(x + 0.25, j1 + 0.3, 3), P(x + 0.25, j1 + 0.55, 0), P(x, j1 + 0.55, 0)], shade(ST, 0.7)); }
   for (let t = 0; t < 5; t++) { const [x, y] = P(i0 + 0.15 + t * 0.12, j1 + 0.25, 0); R(x, y - 5, 1, 5, '#efe6d0'); R(x, y - 7, 1, 2, '#ffc04a'); }
   for (const x of [i0 + 0.12, i1 - 0.15]) { const [sx, sy] = P(x, j1 + 0.1, Hw - 8); for (let t = 0; t < 7; t++) R(sx + (t % 2), sy + t * 3, 2, 2, '#5a5650'); }
-  return finish();
+  return mirrorIfRight(b, finish());
 }
 
-/** 환생 로비 입구: 불탄 도시에서 홀로 멀쩡한 현대식 건물 (밝은 콘크리트, 세로 유리창, 흰 빛의 유리문, 둥근 화살 표시) */
+/** 95차: 출입문이 오른쪽(+i) 면인 건물 — 왼쪽 면에 문을 그린 그림을 좌우로 뒤집는다 (10~13층 속죄의 회당: 그림의 문은 남서인데 들어가는 문은 남동이던 것).
+ *  가로세로가 같은 건물은 뒤집어도 바닥 마름모가 그대로 맞는다 (캔버스 가운데 = 건물 가운데) */
+function mirrorIfRight(b: Building, d: { canvas: HTMLCanvasElement; x: number; y: number }) {
+  if (b.sign !== 'right') return d;
+  const c = document.createElement('canvas'); c.width = d.canvas.width; c.height = d.canvas.height;
+  const g = c.getContext('2d')!; g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(d.canvas, 0, 0);
+  return { canvas: c, x: d.x, y: d.y };
+}
+
+/** 환생 로비 입구 → 95차: 잿빛 폐허 빌딩 (밖에서 보면 불탄 도시의 무너진 콘크리트 빌딩 하나 — 들어가면 환생 로비).
+ *  잿빛 콘크리트 · 층마다 튀어나온 바닥판 · 창마다 깊은 구멍(가끔 숯이 된 창틀 · 불씨) · 창 위로 번진 그을음 · 금 · 꺾여 삐져나온 철근 ·
+ *  들쭉날쭉 허물어진 윗단 너머로 남은 층 바닥과 안쪽 벽 · 반쯤 내려앉은 차양 · 출입구는 깨진 유리문 틈으로 차갑고 흰 빛이 아주 가늘게 샌다 (예전의 하얀 건물 · 둥근 화살 문양은 지웠다) */
 export function drawRebirthGate(b: Building) {
-  const Hw = b.h;
-  const k = cv(b, Hw + 10, 18);
-  const { g, P, poly, R, qL, qR, walls, finish, i0, j0, i1, j1, w, d } = k;
+  const Hw = b.h, PXW = TW / 2;
+  const k = cv(b, Hw + 30, 18);
+  const { g, P, poly, R, line, qL, finish, i0, j0, i1, j1, w, d } = k;
   const seed = i0 * 13 + j0 * 7;
-  walls(Hw, (face, u, z) => {
-    const panel = z % 24 === 0 || u % 24 === 0;
-    let c = panel ? (face ? '#8a8c90' : '#a8aab0') : face ? '#9a9ca2' : '#c4c6cc';
-    if (z < 14 && hash(u >> 2, z >> 2, seed) < 0.22) c = '#5a5856'; // 아래쪽 재와 그을음
-    return c;
-  });
-  // 세로 띠 유리창 (위층마다 흰 빛)
-  for (let t = 0; t < w * 2; t++) { const a = i0 + 0.2 + t * 0.5; if (Math.abs(a + 0.15 - (i0 + w / 2)) < 0.9) continue; qL(a, a + 0.3, 30, Hw - 8, '#20262e'); qL(a + 0.03, a + 0.27, 32, Hw - 10, '#d8e8f2', 0.85); }
-  for (let t = 0; t < d * 2; t++) { const a = j0 + 0.2 + t * 0.5; qR(a, a + 0.3, 30, Hw - 8, '#1a1e24'); qR(a + 0.03, a + 0.27, 32, Hw - 10, '#a8c0d0', 0.75); }
-  // 차양 (얇은 콘크리트 판이 앞으로 튀어나옴)
+  const CON = '#6c6762', FH2 = 24, BAY = 16;
+  const LW = Math.round(w * PXW), RW = Math.round(d * PXW);
+  const vn = (u: number, s2: number, sp: number) => { const a = Math.floor(u / sp), t = u / sp - a, m2 = t * t * (3 - 2 * t); return hash(a, s2, seed) * (1 - m2) + hash(a + 1, s2, seed) * m2; };
+  // 무너진 윗선: 왼쪽 앞면은 오른쪽 끝이 크게 무너졌고 · 오른쪽 면은 뒤로 갈수록 높다 (가운데 출입구 위는 성하다)
+  const topL = (u: number) => Math.round(Hw + 18 - Math.pow(vn(u, 1, 26), 1.5) * 40 - vn(u, 5, 7) * 8 - (u > LW * 0.72 ? (u - LW * 0.72) * 0.9 : 0));
+  const topR = (u: number) => Math.round(Hw - 6 - Math.pow(vn(u, 3, 22), 1.4) * 34 - vn(u, 9, 6) * 7 + u * 0.25);
+  const bay = (face: number, u: number, story: number) => { const W2 = face ? RW : LW; if (u < 5 || u > W2 - 6) return 0; if (face === 0 && story === 0 && Math.abs(u - LW / 2) < 26) return 0; const h = hash(Math.floor(u / BAY), story, seed + face * 5); return h < 0.1 ? 0 : h < 0.16 ? 2 : h < 0.4 ? 3 : 1; };
+  const px = (face: number, u: number, z: number, top: number) => {
+    const kf = face ? 0.64 : 1, story = Math.floor(z / FH2), zz = z % FH2, cell = u % BAY, kind = bay(face, u, story);
+    if (zz <= 1 && z > 2) return shade('#8e8880', kf * (0.92 + hash(u >> 2, story, seed + 9) * 0.12)); // 튀어나온 바닥판 끝
+    if (zz === 2 && z > 2) return shade(CON, kf * 0.45);
+    const inWin = kind && cell >= 4 && cell <= 11 && zz >= 7 && zz <= 18;
+    if (inWin) {
+      const jamb = face ? cell >= 10 : cell <= 5;
+      if (zz === 7) return shade('#8a847c', kf);
+      if (jamb) return shade('#3a3632', kf);
+      if (kind === 3 && (cell === 7 || cell === 8 || zz === 13)) return '#201a16';
+      if (kind === 2) return zz < 10 ? '#c8581a' : zz < 13 ? '#6a2410' : '#2a1610';
+      return '#0c0a09';
+    }
+    let f = 0.8 + hash(u >> 1, z >> 1, seed + face) * 0.26;
+    if (u % 32 === 0 || (z % FH2 === 12 && hash(u >> 4, story, seed + 2) < 0.4)) f *= 0.82; // 판 이음
+    const wt = story * FH2 + 18, dz = z - wt, below = bay(face, u, story);
+    if (below && dz > 0 && dz < 18 && cell >= 3 - (dz >> 2) && cell <= 12 + (dz >> 2)) f *= 0.32 + (dz / 18) * 0.6 + hash(u, z, seed) * 0.1; // 창 위 그을음
+    if (z > top - 4) f *= 0.55 + (top - z) * 0.08; // 무너진 윗선
+    { const st = hash(u >> 1, 7, seed + face * 3); if (st < 0.22 && z > top - 14 - st * 160) f *= 0.72 + st; } // 윗선에서 흘러내린 그을음 줄
+    if (hash(u >> 3, z >> 3, seed + 17) < 0.07) f *= 0.6; // 불에 탄 얼룩
+    if (z < 10 && hash(u >> 2, z >> 2, seed) < 0.4) return shade('#8a8680', 0.9 + hash(u, z, seed + 4) * 0.2); // 벽 밑 재
+    return shade(CON, kf * f);
+  };
+  // ① 안: 남은 층 바닥 (가장 낮게 남은 윗선 아래 층) · 뒤 두 벽의 안쪽 면
+  const slabZ = Math.floor(Math.min(...Array.from({ length: LW }, (_, u) => topL(u))) / FH2) * FH2 - FH2;
+  poly([P(i0, j0, slabZ), P(i1, j0, slabZ), P(i1, j1, slabZ), P(i0, j1, slabZ)], '#3a3632');
+  for (let q = 0; q < 22; q++) { const [x, y] = P(i0 + 0.3 + hash(q, 31, seed) * (w - 0.6), j0 + 0.3 + hash(q, 32, seed) * (d - 0.6), slabZ); g.fillStyle = q % 3 ? '#55504a' : '#6a655e'; g.beginPath(); g.ellipse(x, y, 3 + hash(q, 33, seed) * 7, 2 + hash(q, 34, seed) * 2.5, 0, 0, Math.PI * 2); g.fill(); if (q % 7 === 0) R(x, y - 1, 1, 1, '#ff7a2a'); }
+  const innerTop = (u: number, s2: number) => Math.round(Hw + 10 - Math.pow(vn(u, s2, 24), 1.3) * 34);
+  for (let u = 0; u < LW; u++) { const top = innerTop(u, 11); const [sx, sy] = P(i0 + u / PXW, j0, 0); for (let z = slabZ; z < top; z++) { const story = Math.floor(z / FH2), zz = z % FH2, cell = u % BAY; let c = shade('#3e3a36', 0.74 + hash(u >> 1, z >> 1, seed + 21) * 0.22); if (zz <= 2) c = zz === 2 ? '#1e1a18' : '#6a645c'; else if (hash(Math.floor(u / BAY), story, seed + 40) < 0.6 && cell >= 4 && cell <= 11 && zz >= 7 && zz <= 18) c = '#08070a'; if (z > top - 3) c = '#2a2624'; R(sx, sy - z - 1, 1, 1, c); } }
+  for (let u = 0; u < RW; u++) { const top = innerTop(u, 13); const [sx, sy] = P(i0, j0 + u / PXW, 0); for (let z = slabZ; z < top; z++) { const story = Math.floor(z / FH2), zz = z % FH2, cell = u % BAY; let c = shade('#302c29', 0.74 + hash(u >> 1, z >> 1, seed + 23) * 0.22); if (zz <= 2) c = zz === 2 ? '#181412' : '#56504a'; else if (hash(Math.floor(u / BAY), story, seed + 44) < 0.6 && cell >= 4 && cell <= 11 && zz >= 7 && zz <= 18) c = '#060508'; if (z > top - 3) c = '#221e1c'; R(sx, sy - z - 1, 1, 1, c); } }
+  // ② 앞 두 면 (점마다)
+  for (let u = 0; u < LW; u++) { const top = topL(u); const [sx, sy] = P(i0 + u / PXW, j1, 0); for (let z = 0; z < top; z++) R(sx, sy - z - 1, 1, 1, px(0, u, z, top)); }
+  for (let u = 0; u < RW; u++) { const top = topR(u); const [sx, sy] = P(i1, j1 - u / PXW, 0); for (let z = 0; z < top; z++) R(sx, sy - z - 1, 1, 1, px(1, u, z, top)); }
+  // 무너진 윗선의 두께 (벽 윗면) · 꺾여 삐져나온 철근
+  for (let u = 0; u < LW; u += 1) { const top = topL(u); const [sx, sy] = P(i0 + u / PXW, j1, top); R(sx, sy - 1, 1, 2, '#9a948c'); R(sx + 1, sy - 2, 1, 1, '#5a5650'); }
+  for (let u = 0; u < RW; u += 1) { const top = topR(u); const [sx, sy] = P(i1, j1 - u / PXW, top); R(sx, sy - 1, 1, 2, '#7a746c'); }
+  for (let q = 0; q < 14; q++) { const face = q % 3 === 0 ? 1 : 0, u = 4 + hash(q, 51, seed) * ((face ? RW : LW) - 8), top = face ? topR(u) : topL(u); const [sx, sy] = face ? P(i1, j1 - u / PXW, top) : P(i0 + u / PXW, j1, top); const l = 6 + hash(q, 52, seed) * 12, a = -Math.PI / 2 + (hash(q, 53, seed) - 0.5) * 1.2; line([sx, sy], [sx + Math.cos(a) * l, sy + Math.sin(a) * l], 1, hash(q, 54, seed) < 0.5 ? '#6a3a22' : '#4a2a1a'); }
+  // 금 (벽을 타고 내려가는 지그재그)
+  for (let q = 0; q < 6; q++) { const face = q % 2, W2 = face ? RW : LW, u0 = 8 + hash(q, 61, seed) * (W2 - 16); let u = u0, z = (face ? topR(u0) : topL(u0)) - 2; g.strokeStyle = 'rgba(20,16,14,0.85)'; g.lineWidth = 1; g.beginPath(); const at2 = (uu: number, zz: number) => face ? P(i1, j1 - uu / PXW, zz) : P(i0 + uu / PXW, j1, zz); let [x, y] = at2(u, z); g.moveTo(x, y); for (let s2 = 0; s2 < 8; s2++) { u += (hash(q, s2, seed + 70) - 0.5) * 8; z -= 5 + hash(s2, q, seed + 71) * 7; if (z < 12) break; [x, y] = at2(u, z); g.lineTo(x, y); } g.stroke(); }
+  // ③ 출입구: 콘크리트 문틀 · 깨진 유리문 두 짝(검게 그을림) · 틈으로 아주 가늘게 새는 차가운 흰 빛 · 반쯤 내려앉은 차양
   const m = i0 + w / 2;
-  poly([P(m - 1.3, j1, 30), P(m + 1.3, j1, 30), P(m + 1.3, j1 + 0.5, 30), P(m - 1.3, j1 + 0.5, 30)], '#dcdee2');
-  poly([P(m - 1.3, j1 + 0.5, 30), P(m + 1.3, j1 + 0.5, 30), P(m + 1.3, j1 + 0.5, 27), P(m - 1.3, j1 + 0.5, 27)], '#8a8c90');
-  // 유리문: 안에서 쏟아지는 흰 빛
-  qL(m - 0.9, m + 0.9, 0, 27, '#2a3038');
-  qL(m - 0.82, m + 0.82, 0, 25, '#f6f8fa');
-  for (const x of [m - 0.42, m, m + 0.42]) qL(x - 0.02, x + 0.02, 0, 25, '#9aa4ae');
-  // 바닥에 번진 빛
-  g.globalAlpha = 0.35; g.fillStyle = '#f2f6ff'; { const [x, y] = P(m, j1 + 0.6, 0); g.beginPath(); g.ellipse(x, y, 34, 10, 0, 0, Math.PI * 2); g.fill(); } g.globalAlpha = 1;
-  // 둥근 화살 표시 (돌고 돌아 다시 태어남) — 문 위 흰 원판
-  { const [sx, sy] = P(m, j1 + 0.01, Hw - 18);
-    g.fillStyle = '#f4f6f8'; g.beginPath(); g.ellipse(sx, sy, 10, 8, 0, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#3a4a5a'; g.lineWidth = 2; g.beginPath(); g.ellipse(sx, sy, 6, 4.6, 0, 0.6, Math.PI * 2 - 0.3); g.stroke();
-    R(sx + 4, sy - 5, 3, 2, '#3a4a5a'); R(sx + 5, sy - 3, 2, 2, '#3a4a5a'); }
-  // 옥상 가장자리
-  poly([P(i0, j0, Hw), P(i1, j0, Hw), P(i1, j1, Hw), P(i0, j1, Hw)], '#7a7c80');
-  qL(i0, i1, Hw, Hw + 4, '#d0d2d6'); qR(j0, j1, Hw, Hw + 4, '#9a9ca0');
-  return finish();
+  qL(m - 0.95, m + 0.95, 0, 34, '#2a2724', 1, 0.01);
+  qL(m - 0.85, m + 0.85, 0, 31, '#16130f', 1, 0.02);
+  for (const [a2, b2] of [[m - 0.8, m - 0.04], [m + 0.04, m + 0.8]] as const) {
+    qL(a2, b2, 0, 30, '#1e2226', 1, 0.03);
+    for (let q = 0; q < 5; q++) { const x = a2 + 0.05 + hash(q, 81, seed + a2 * 9) * (b2 - a2 - 0.1), z = 6 + hash(q, 82, seed + a2 * 9) * 22; const [cx, cy] = P(x, j1 + 0.04, z); line([cx, cy], [cx + (hash(q, 83, seed) - 0.5) * 10, cy + 4 + hash(q, 84, seed) * 6], 1, '#5a646c'); } // 깨진 유리 금
+    for (const x of [a2, b2]) qL(x - 0.02, x + 0.02, 0, 30, '#3a3632', 1, 0.035);
+  }
+  { const [ax, ay] = P(m - 0.04, j1 + 0.04, 0), [bx, by] = P(m + 0.04, j1 + 0.04, 29); const gr = g.createLinearGradient(ax, 0, bx, 0); g.fillStyle = '#e8f0ff'; g.fillRect(Math.round((ax + bx) / 2) - 1, Math.round(by), 2, Math.round(ay - by)); void gr;
+    const gl = g.createRadialGradient((ax + bx) / 2, ay - 14, 1, (ax + bx) / 2, ay - 14, 26); gl.addColorStop(0, 'rgba(226,236,255,0.55)'); gl.addColorStop(1, 'rgba(226,236,255,0)'); g.fillStyle = gl; g.fillRect((ax + bx) / 2 - 26, ay - 40, 52, 52); }
+  g.globalAlpha = 0.22; g.fillStyle = '#dfe8ff'; { const [x, y] = P(m + 0.1, j1 + 0.55, 0); g.beginPath(); g.ellipse(x, y, 18, 5, 0.46, 0, Math.PI * 2); g.fill(); } g.globalAlpha = 1;
+  // 차양: 왼쪽은 벽에 붙어 있고 오른쪽 끝이 꺾여 내려앉았다
+  poly([P(m - 1.2, j1, 37), P(m + 0.3, j1, 37), P(m + 0.3, j1 + 0.55, 36), P(m - 1.2, j1 + 0.55, 36)], '#8e8880');
+  poly([P(m - 1.2, j1 + 0.55, 36), P(m + 0.3, j1 + 0.55, 36), P(m + 0.3, j1 + 0.55, 33), P(m - 1.2, j1 + 0.55, 33)], '#4e4a46');
+  poly([P(m + 0.3, j1, 37), P(m + 1.25, j1 + 0.1, 22), P(m + 1.25, j1 + 0.65, 21), P(m + 0.3, j1 + 0.55, 36)], '#6e6a64');
+  poly([P(m + 0.3, j1 + 0.55, 36), P(m + 1.25, j1 + 0.65, 21), P(m + 1.25, j1 + 0.65, 18), P(m + 0.3, j1 + 0.55, 33)], '#3a3632');
+  for (let q = 0; q < 3; q++) { const [x, y] = P(m + 0.5 + q * 0.25, j1 + 0.6, 30 - q * 5); line([x, y], [x + 1, y + 7 + q * 2], 1, '#6a3a22'); } // 꺾인 차양 끝 철근
+  // 벽 밑 콘크리트 덩이 · 재
+  for (let q = 0; q < 12; q++) { const onL = q % 3 !== 0; const [x, y] = onL ? P(i0 + 0.2 + hash(q, 91, seed) * (w - 0.4), j1 + 0.15 + hash(q, 92, seed) * 0.35, 0) : P(i1 + 0.15 + hash(q, 93, seed) * 0.3, j0 + 0.2 + hash(q, 94, seed) * (d - 0.4), 0); if (onL && Math.abs(x - P(m, j1, 0)[0]) < 34) continue; const s2 = 2 + hash(q, 95, seed) * 4; poly([[x - s2, y], [x - s2 * 0.4, y - s2 * 0.9], [x + s2 * 0.8, y - s2 * 0.6], [x + s2, y]], q % 2 ? '#6a6660' : '#55514c'); }
+  return finish(true);
 }
 
 /**
@@ -343,16 +393,48 @@ export function drawUpGate(b: Building, floor: number, open: boolean) {
     if (!open) { half(L1, m, true); half(m, R0, false); line(P(m, y + 0.01, 0), P(m, y + 0.01, FH), 1, '#5a4a4e'); }
     else { front(L1, L1 + 0.12, 0, FH, '#d8d0c6'); front(R0 - 0.12, R0, 0, FH, '#d8d0c6'); }
   } else if (th === 'mirror') {
-    // 6층: 은빛 문설주 · 사이에 금 간 거대한 거울. 열리면 거울 면이 사라지고 테만 남아 계단이 그대로 보인다 (가장자리에 은빛 일렁임)
-    jambs('#8a94a2', (x) => { const [cx, cy] = P(x, y + 0.02, JH + 4); g.fillStyle = '#e8eef4'; g.beginPath(); g.arc(cx, cy, 6, 0, Math.PI * 2); g.fill(); });
-    front(L1, R0, FH, FH + 8, '#c8d0da');
-    if (!open) {
-      const face: Pt[] = [P(L1, y, 0), P(R0, y, 0), P(R0, y, FH), P(L1, y, FH)];
-      const [ax, ay] = face[3], [bx, by] = face[1]; const sg = g.createLinearGradient(ax, ay, bx, by); sg.addColorStop(0, '#eef2f8'); sg.addColorStop(0.5, '#a8b4c4'); sg.addColorStop(1, '#dae2ec');
-      g.fillStyle = sg; g.beginPath(); face.forEach((q, n) => (n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.fill();
-      const [cx, cy] = P(m + 0.2, y, 64); g.strokeStyle = 'rgba(40,46,56,0.7)'; g.lineWidth = 1; for (let t2 = 0; t2 < 8; t2++) { const a = rnd() * Math.PI * 2, Ln = 14 + rnd() * 40; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * Ln, cy + Math.sin(a) * Ln); g.stroke(); }
-      g.fillStyle = 'rgba(60,64,80,0.35)'; g.beginPath(); g.ellipse(cx - 8, cy + 22, 6, 18, 0, 0, Math.PI * 2); g.fill();
-    } else for (let t2 = 0; t2 < 26; t2++) { const s2 = rnd() < 0.5 ? L1 + rnd() * 0.15 : R0 - rnd() * 0.15; const [x, yy] = P(s2, y, rnd() * FH); R(x, yy, 1, 2, 'rgba(230,240,255,0.9)'); }
+    // 6층 → 95차: 금 간 거울 가운데의 길쭉한 그림자와 사방으로 뻗은 금이 '벽에 붙은 큰 모기'처럼 보이던 것을 다시 그렸다.
+    //   은빛 문설주 사이 두꺼운 은 테(빛 받는 윗변 · 그늘 진 아랫변 · 안쪽 경사) · 차가운 은빛 유리 · 비스듬한 빛 띠 두 줄 · 아래는 땅이 비쳐 어둡다 ·
+    //   테 꼭대기 반달 박공과 은 원판 · 금은 아래 귀퉁이에서 올라온 가는 금 한 줄뿐. 열리면 유리가 사라지고 테만 남아 계단이 그대로 보인다 (테 안쪽에 은빛 일렁임 · 발치에 유리 조각)
+    jambs('#8a94a2', (x) => { const [cx, cy] = P(x, y + 0.02, JH + 4); g.fillStyle = '#e8eef4'; g.beginPath(); g.arc(cx, cy, 6, 0, Math.PI * 2); g.fill(); g.fillStyle = '#9aa6b6'; g.beginPath(); g.arc(cx + 2, cy + 1, 3.5, 0, Math.PI * 2); g.fill(); });
+    const FW = (R0 - L1) * (TW / 2); // 테 가로 (벽면 따라 잰 가로 점)
+    const onFace = (draw: () => void) => { const [ox, oy] = P(L1, y, 0); g.save(); g.setTransform(1, 0.5, 0, 1, ox, oy); draw(); g.restore(); };
+    const T = 7, TOP = FH + 10; // 테 두께 · 테 윗변 높이
+    onFace(() => {
+      // 테 바깥 (그늘 → 몸 → 빛)
+      g.fillStyle = '#4a525e'; g.fillRect(0, -TOP - 2, FW, TOP + 2);
+      g.fillStyle = '#aeb8c6'; g.fillRect(1, -TOP - 1, FW - 2, TOP);
+      g.fillStyle = '#e4eaf2'; g.fillRect(1, -TOP - 1, FW - 2, 2); g.fillRect(1, -TOP - 1, 2, TOP);
+      g.fillStyle = '#6a7482'; g.fillRect(FW - 3, -TOP - 1, 2, TOP); g.fillRect(1, -3, FW - 2, 2);
+      // 테의 돋을새김 (작은 마름모가 줄지어)
+      for (let x = 10; x < FW - 8; x += 12) { g.fillStyle = '#d8e0ea'; g.fillRect(x, -TOP + 2, 2, 2); g.fillStyle = '#5a6472'; g.fillRect(x + 1, -TOP + 3, 1, 1); }
+      for (let z = 14; z < TOP - 8; z += 12) for (const x of [3, FW - 5]) { g.fillStyle = '#d8e0ea'; g.fillRect(x, -z, 2, 2); }
+      // 안쪽 경사 (유리 쪽으로 꺾인 면)
+      g.fillStyle = '#5e6876'; g.fillRect(T - 2, -TOP + T - 2, FW - 2 * T + 4, TOP - T);
+      if (!open) {
+        const gx0 = T, gx1 = FW - T, gz0 = 0, gz1 = TOP - T;
+        const gr = g.createLinearGradient(0, -gz1, 0, -gz0); gr.addColorStop(0, '#dfe7f1'); gr.addColorStop(0.45, '#a9b6c8'); gr.addColorStop(1, '#5c6878');
+        g.fillStyle = gr; g.fillRect(gx0, -gz1, gx1 - gx0, gz1 - gz0);
+        // 비스듬한 빛 띠 두 줄 (유리 안에서만)
+        g.save(); g.beginPath(); g.rect(gx0, -gz1, gx1 - gx0, gz1 - gz0); g.clip();
+        const band = (x: number, wd: number, a: number) => { g.fillStyle = `rgba(250,252,255,${a})`; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + wd, 0); g.lineTo(x + wd + gz1 * 0.55, -gz1); g.lineTo(x + gz1 * 0.55, -gz1); g.closePath(); g.fill(); };
+        band(gx0 - 10, 9, 0.5); band(gx0 + 6, 3, 0.4); band(gx0 + (gx1 - gx0) * 0.55, 5, 0.22);
+        // 위층 빛이 아련히 비친다
+        const lg = g.createRadialGradient((gx0 + gx1) / 2, -gz1 + 10, 2, (gx0 + gx1) / 2, -gz1 + 10, 40); lg.addColorStop(0, 'rgba(255,250,236,0.45)'); lg.addColorStop(1, 'rgba(255,250,236,0)'); g.fillStyle = lg; g.fillRect(gx0, -gz1, gx1 - gx0, 60);
+        // 금 한 줄: 아래 왼쪽 귀퉁이에서 올라간다
+        let cx = gx0 + 3, cz = 4; g.lineWidth = 1;
+        for (let k = 0; k < 7; k++) { const nx = cx + 3 + rnd() * 7, nz = cz + 6 + rnd() * 9; g.strokeStyle = 'rgba(40,46,58,0.8)'; g.beginPath(); g.moveTo(cx + 1, -cz + 1); g.lineTo(nx + 1, -nz + 1); g.stroke(); g.strokeStyle = '#f8fbff'; g.beginPath(); g.moveTo(cx, -cz); g.lineTo(nx, -nz); g.stroke(); if (k === 3) { g.beginPath(); g.moveTo(nx, -nz); g.lineTo(nx + 9, -nz + 2); g.stroke(); } cx = nx; cz = nz; }
+        g.restore();
+      } else {
+        for (let q = 0; q < 34; q++) { const side = rnd() < 0.5, x = side ? T + rnd() * 5 : FW - T - rnd() * 5, z = rnd() * (TOP - T); g.fillStyle = `rgba(230,240,255,${0.5 + rnd() * 0.5})`; g.fillRect(Math.round(x), Math.round(-z), 1, 2); }
+      }
+      // 꼭대기: 반달 박공과 은 원판
+      const mx = FW / 2;
+      g.fillStyle = '#4a525e'; g.beginPath(); g.moveTo(mx - 26, -TOP - 1); g.quadraticCurveTo(mx, -TOP - 30, mx + 26, -TOP - 1); g.closePath(); g.fill();
+      g.fillStyle = '#b8c2d0'; g.beginPath(); g.moveTo(mx - 23, -TOP - 2); g.quadraticCurveTo(mx, -TOP - 26, mx + 23, -TOP - 2); g.closePath(); g.fill();
+      g.fillStyle = '#eef3f8'; g.beginPath(); g.arc(mx, -TOP - 11, 6, 0, Math.PI * 2); g.fill(); g.fillStyle = '#8a96a6'; g.beginPath(); g.arc(mx + 1.5, -TOP - 10, 3.5, 0, Math.PI * 2); g.fill();
+    });
+    if (open) for (let q = 0; q < 10; q++) { const [x, yy] = P(L1 + 0.2 + rnd() * (R0 - L1 - 0.4), y + 0.15 + rnd() * 0.5, 0); g.fillStyle = q % 2 ? '#dfe8f4' : '#8a96a8'; g.beginPath(); g.moveTo(x, yy - 3); g.lineTo(x + 3, yy); g.lineTo(x - 2, yy + 1); g.closePath(); g.fill(); }
   } else if (th === 'forest') {
     // 8층: 검은 나무 둥치들이 문설주 · 사이는 엉킨 가시 덤불. 열리면 덤불이 양옆으로 휘어 오솔길이 난다
     const trunk = (x: number, h2: number, lean: number, w2 = 6) => { const [bx, by] = P(x, y - 0.2, 0), [tx, ty] = P(x + lean, y - 0.2, h2); g.strokeStyle = '#141410'; g.lineWidth = w2; g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(bx + lean * 18, by - h2 * 0.5, tx, ty); g.stroke(); g.strokeStyle = '#2a2a1e'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx - 2, by); g.quadraticCurveTo(bx - 2 + lean * 18, by - h2 * 0.5, tx - 2, ty); g.stroke(); g.fillStyle = '#1c2616'; for (let q = 0; q < 5; q++) { g.beginPath(); g.ellipse(tx + (rnd() - 0.5) * 26, ty + (rnd() - 0.2) * 16, 12 + rnd() * 8, 8 + rnd() * 5, 0, 0, Math.PI * 2); g.fill(); } };
@@ -360,11 +442,74 @@ export function drawUpGate(b: Building, floor: number, open: boolean) {
     if (!open) { for (let t2 = 0; t2 < 9; t2++) trunk(L1 + 0.2 + rnd() * (R0 - L1 - 0.4), 60 + rnd() * 50, (rnd() - 0.5) * 0.4, 5); for (let t2 = 0; t2 < 50; t2++) { const [sx, sy] = P(L1 + rnd() * (R0 - L1), y, 6 + rnd() * 90); g.strokeStyle = '#2a2a1c'; g.lineWidth = 1; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + (rnd() - 0.5) * 26, sy + (rnd() - 0.5) * 14); g.stroke(); } }
     else for (const sd of [-1, 1]) for (let t2 = 0; t2 < 3; t2++) trunk(sd < 0 ? L1 + 0.1 : R0 - 0.1, 70 + rnd() * 40, sd * (0.5 + rnd() * 0.3), 5);
   } else if (th === 'clock') {
-    // 9층: 놋쇠 띠 두른 돌 문설주 · 사이를 맞물린 톱니 둘이 막는다. 열리면 톱니가 문설주 쪽으로 굴러 반쯤 숨는다
-    jambs('#5a5244', (x) => { for (const z of [30, 90, JH - 6]) front(x - 0.24, x + 0.24, z, z + 5, '#a8823a', y + 0.01); });
-    const gear = (cx: number, cy: number, r: number, teeth: number, col: string) => { g.fillStyle = col; g.beginPath(); for (let q = 0; q < teeth * 2; q++) { const a = (q / (teeth * 2)) * Math.PI * 2, rr = q % 2 ? r : r * 1.14; if (q) g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.88); else g.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.88); } g.closePath(); g.fill(); g.fillStyle = shade(col, 0.6); g.beginPath(); g.ellipse(cx, cy, r * 0.3, r * 0.26, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = shade(col, 0.5); g.lineWidth = 1.5; for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * r * 0.85, cy + Math.sin(a) * r * 0.75); g.stroke(); } };
-    if (!open) { const [ax, ay] = P(m - 0.55, y + 0.02, 58), [bx, by] = P(m + 0.6, y + 0.02, 70); gear(ax, ay, 38, 14, '#a8823a'); gear(bx, by, 30, 11, '#8a6a2e'); const [cx, cy] = P(m, y + 0.03, FH - 8); g.fillStyle = '#ece2c8'; g.beginPath(); g.ellipse(cx, cy, 16, 13, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#2a2420'; g.lineWidth = 1.5; g.stroke(); g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx - 1, cy - 10); g.moveTo(cx, cy); g.lineTo(cx + 7, cy - 2); g.stroke(); }
-    else { const [ax, ay] = P(L1 - 0.1, y + 0.03, 60), [bx, by] = P(R0 + 0.1, y + 0.03, 66); gear(ax, ay, 34, 13, '#a8823a'); gear(bx, by, 30, 11, '#8a6a2e'); }
+    // 9층 → 95차: 태엽 장치 문 (사용자 참고 그림: 청동 문 두 짝 · 겹겹의 둥근 다이얼 · 맞물린 톱니 · 덩굴무늬 · 리벳 · 문틈으로 새는 금빛)
+    //   벽면을 따라 비스듬히 선다. 닫히면 문틈 한가운데를 큰 다이얼 자물쇠가 덮고 둘레 톱니가 맞물려 있다 · 열리면 두 짝이 안쪽으로 돌아 금빛이 쏟아진다
+    const BR = '#2c2216', BRL = '#5a4424', GD = '#a8823a', GDL = '#e8c870', GDD = '#6a4e22';
+    const mx = (L1 + R0) / 2, DW = (R0 - L1) * (TW / 2), DH = FH + 14, half = DW / 2;
+    const face = (draw: () => void) => { const [ox, oy] = P(mx, y + 0.01, 0); g.save(); g.setTransform(1, 0.5, 0, 1, ox, oy); draw(); g.restore(); };
+    const gearPath = (cx: number, cz: number, r: number, teeth: number, rot: number) => { g.beginPath(); for (let q = 0; q < teeth * 4; q++) { const a = rot + (q / (teeth * 4)) * Math.PI * 2, rr = (q % 4 < 2) ? r * 1.13 : r; const px = cx + Math.cos(a) * rr, pz = cz + Math.sin(a) * rr; if (q) g.lineTo(px, -pz); else g.moveTo(px, -pz); } g.closePath(); };
+    const gear = (cx: number, cz: number, r: number, teeth: number, rot: number, col: string) => {
+      gearPath(cx + 2, cz - 2, r, teeth, rot); g.fillStyle = 'rgba(10,6,2,0.6)'; g.fill(); // 그늘
+      gearPath(cx, cz, r, teeth, rot); g.fillStyle = col; g.fill(); g.strokeStyle = GDD; g.lineWidth = 1; g.stroke();
+      g.fillStyle = shade(col, 0.55); g.beginPath(); g.arc(cx, -cz, r * 0.72, 0, Math.PI * 2); g.fill();
+      for (let q = 0; q < 5; q++) { const a = rot + q * Math.PI * 2 / 5; g.strokeStyle = col; g.lineWidth = Math.max(1.5, r * 0.16); g.beginPath(); g.moveTo(cx, -cz); g.lineTo(cx + Math.cos(a) * r * 0.72, -(cz + Math.sin(a) * r * 0.72)); g.stroke(); }
+      g.fillStyle = GDL; g.beginPath(); g.arc(cx, -cz, r * 0.22, 0, Math.PI * 2); g.fill(); g.fillStyle = GDD; g.beginPath(); g.arc(cx + 0.5, -cz, r * 0.09, 0, Math.PI * 2); g.fill();
+    };
+    const scroll = (x: number, z: number, s2: number, dir: number) => { g.strokeStyle = GD; g.lineWidth = 1; g.beginPath(); for (let t = 0; t <= 1.001; t += 0.05) { const a = t * Math.PI * 2.4, rr = s2 * (1 - t * 0.7); const px = x + dir * Math.cos(a) * rr, pz = z + Math.sin(a) * rr; if (t) g.lineTo(px, -pz); else g.moveTo(px, -pz); } g.stroke(); };
+    const leaf = (x0: number, x1: number, side: number) => { // 문짝 한 장 (청동 · 테두리 · 판 두 칸 · 덩굴무늬 · 리벳)
+      const w2 = x1 - x0;
+      g.fillStyle = BR; g.fillRect(x0, -DH, w2, DH);
+      g.fillStyle = BRL; g.fillRect(x0, -DH, w2, 2); g.fillRect(side < 0 ? x0 : x1 - 2, -DH, 2, DH);
+      for (const [za, zb] of [[6, DH * 0.42], [DH * 0.46, DH - 6]]) { g.strokeStyle = GDD; g.lineWidth = 2; g.strokeRect(x0 + 4, -zb, w2 - 8, zb - za); g.strokeStyle = 'rgba(232,200,112,0.55)'; g.lineWidth = 1; g.strokeRect(x0 + 5, -zb + 1, w2 - 10, zb - za - 2); scroll(x0 + w2 / 2, (za + zb) / 2 + 4, Math.min(9, w2 * 0.22), side); scroll(x0 + w2 / 2, (za + zb) / 2 - 6, Math.min(6, w2 * 0.16), -side); }
+      for (let z = 5; z < DH - 3; z += 7) for (const x of [x0 + 2, x1 - 3]) { g.fillStyle = GD; g.fillRect(Math.round(x), Math.round(-z), 1, 1); }
+    };
+    if (!open) {
+      face(() => {
+        leaf(-half, 0, -1); leaf(0, half, 1);
+        // 문틈의 금빛
+        const sl = g.createLinearGradient(-3, 0, 3, 0); sl.addColorStop(0, 'rgba(255,214,120,0)'); sl.addColorStop(0.5, 'rgba(255,236,170,0.95)'); sl.addColorStop(1, 'rgba(255,214,120,0)');
+        g.fillStyle = sl; g.fillRect(-3, -DH, 6, DH);
+        // 둘레 톱니 (다이얼 뒤에서 맞물린다)
+        const DZ = DH * 0.54;
+        gear(-half * 0.55, DZ + 26, 13, 12, 0.2, '#8a6a2e'); gear(half * 0.6, DZ - 24, 15, 13, 0.5, '#8a6a2e'); gear(-half * 0.48, DZ - 30, 10, 10, 0.1, GD); gear(half * 0.5, DZ + 30, 9, 9, 0.3, GD);
+        // 큰 다이얼 자물쇠: 겹겹의 고리 · 눈금 · 가운데 축 · 양옆으로 뻗은 빗장 팔
+        for (const sx of [-1, 1]) { g.fillStyle = GDD; g.fillRect(Math.min(0, sx * (half - 6)), -(DZ + 3), Math.abs(half - 6), 6); g.fillStyle = GDL; g.fillRect(Math.min(0, sx * (half - 6)), -(DZ + 3), Math.abs(half - 6), 1); g.fillStyle = GD; g.beginPath(); g.arc(sx * (half - 7), -DZ, 4, 0, Math.PI * 2); g.fill(); }
+        const rings: [number, string][] = [[30, GDD], [28, GD], [25, '#3a2a14'], [22, GDL], [20, GD], [16, '#3a2a14'], [13, GD], [10, GDD], [7, GDL], [4, GDD]];
+        for (const [r, c] of rings) { g.fillStyle = c; g.beginPath(); g.arc(0, -DZ, r, 0, Math.PI * 2); g.fill(); }
+        for (let q = 0; q < 36; q++) { const a = q * Math.PI / 18, r0 = q % 3 ? 26 : 24; g.strokeStyle = '#1a1208'; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.cos(a) * r0, -DZ + Math.sin(a) * r0); g.lineTo(Math.cos(a) * 28, -DZ + Math.sin(a) * 28); g.stroke(); }
+        for (let q = 0; q < 8; q++) { const a = q * Math.PI / 4 + 0.2; g.fillStyle = '#1a1208'; g.fillRect(Math.round(Math.cos(a) * 18), Math.round(-DZ + Math.sin(a) * 18), 2, 2); }
+        g.strokeStyle = 'rgba(255,244,210,0.75)'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, -DZ, 27, Math.PI * 1.05, Math.PI * 1.45); g.stroke(); g.beginPath(); g.arc(0, -DZ, 19, Math.PI * 1.1, Math.PI * 1.4); g.stroke(); // 놋쇠 윤 (왼쪽 위 테에만)
+      });
+      const [lx, ly] = P(mx, y + 0.1, 0); glow(lx, ly, 46, 'rgba(255,200,110,0.4)'); // 문틈 빛이 바닥에
+    } else {
+      face(() => {
+        // 안쪽으로 돈 두 짝 (돌쩌귀에서 뒤로) — 사이로 금빛이 쏟아진다
+        const th2 = 1.2, cw = Math.cos(th2), sw = Math.sin(th2);
+        const lg = g.createLinearGradient(0, -DH, 0, 0); lg.addColorStop(0, 'rgba(255,226,150,0.85)'); lg.addColorStop(1, 'rgba(255,190,90,0.35)');
+        g.fillStyle = lg; g.fillRect(-half + 2, -DH, DW - 4, DH);
+        for (const sd of [-1, 1]) {
+          const hx = sd * half, fx = hx - sd * half * cw + half * sw, fdz = half * sw;
+          g.fillStyle = sd < 0 ? '#3a2c18' : '#241a0e';
+          g.beginPath(); g.moveTo(hx, 0); g.lineTo(fx, -fdz); g.lineTo(fx, -(DH + fdz)); g.lineTo(hx, -DH); g.closePath(); g.fill();
+          g.strokeStyle = GD; g.lineWidth = 1; g.beginPath(); g.moveTo(fx, -fdz); g.lineTo(fx, -(DH + fdz)); g.stroke();
+          for (let z = 12; z < DH; z += 22) { g.strokeStyle = GDD; g.beginPath(); g.moveTo(hx, -z); g.lineTo(fx, -(z + fdz)); g.stroke(); }
+        }
+        gear(-half - 2, 26, 11, 11, 0.4, '#8a6a2e'); gear(half + 2, DH - 30, 12, 12, 0.1, '#8a6a2e'); // 문틀 곁으로 비켜 선 톱니
+      });
+      const [gx, gy] = P(mx, y - 0.2, FH * 0.5); glow(gx, gy, 90, 'rgba(255,210,120,0.55)');
+    }
+    // 문 위 상인방: 청동 띠 · 작은 톱니 셋 · 가운데 시계판
+    face(() => {
+      g.fillStyle = '#1a140c'; g.fillRect(-half - 6, -(DH + 22), DW + 12, 24);
+      g.fillStyle = BRL; g.fillRect(-half - 6, -(DH + 22), DW + 12, 3); g.fillStyle = GD; g.fillRect(-half - 6, -(DH + 2), DW + 12, 2);
+      for (const [x, r, t2] of [[-half + 10, 7, 8], [half - 10, 7, 8]] as const) gear(x, DH + 11, r, t2, rnd(), GD);
+      g.fillStyle = GDD; g.beginPath(); g.arc(0, -(DH + 12), 12, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#ece2c8'; g.beginPath(); g.arc(0, -(DH + 12), 10, 0, Math.PI * 2); g.fill();
+      for (let q = 0; q < 12; q++) { const a = q * Math.PI / 6; g.fillStyle = '#2a2018'; g.fillRect(Math.round(Math.cos(a) * 8), Math.round(-(DH + 12) + Math.sin(a) * 8), 1, 1); }
+      g.strokeStyle = '#1a1410'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -(DH + 12)); g.lineTo(-1, -(DH + 19)); g.moveTo(0, -(DH + 12)); g.lineTo(5, -(DH + 11)); g.stroke(); // 멈춘 바늘
+    });
+    // 문설주: 청동 띠 두른 돌 + 꼭대기 작은 진자 시계
+    jambs('#4a4234', (x) => { for (const z of [28, 70, 112]) front(x - 0.24, x + 0.24, z, z + 4, GD, y + 0.01); const [cx, cy] = P(x, y + 0.02, JH + 8); g.fillStyle = GDD; g.beginPath(); g.arc(cx, cy, 8, 0, Math.PI * 2); g.fill(); g.fillStyle = '#ece2c8'; g.beginPath(); g.arc(cx, cy, 6, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#2a2018'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + 3, cy - 3); g.stroke(); });
   } else if (th === 'rot') {
     // 10층: 곰팡이 핀 성벽 문설주(총안) · 돌 가로보 · 내리닫이 쇠창살. 열리면 창살이 가로보 밑까지 들려 올라간다
     jambs('#4e4434', (x) => { for (const dx of [-0.16, 0.08]) front(x + dx, x + dx + 0.1, JH, JH + 12, '#5e5444', y + 0.01); });
@@ -383,19 +528,80 @@ export function drawUpGate(b: Building, floor: number, open: boolean) {
     else { const a = P(L1, y, 0), b2 = P(L1 + 0.35, y - 0.8, 0), c = P(L1 + 0.35, y - 0.8, FH), d2 = P(L1, y, FH); poly([a, b2, c, d2], shade(wood, 0.8)); for (let z = 8; z < FH; z += 20) line(P(L1, y, z), P(L1 + 0.35, y - 0.8, z), 2, '#6a2a24'); }
     const [lx, ly] = P(m, y + 0.03, JH - 2); g.fillStyle = '#c9a23e'; g.fillRect(lx - 18, ly - 5, 36, 7); g.fillStyle = '#1a1208'; g.fillRect(lx - 14, ly - 3, 28, 3);
   } else if (th === 'palace') {
-    // 12층: 척추뼈를 쌓은 문설주 · 위에는 붉게 타는 눈구멍의 거대한 해골이 문 위를 덮는다. 닫히면 이를 앙다물고, 열리면 아래턱이 떨어져 입이 문이 된다
-    for (const [a, c] of [[L0, L1], [R0, R1]] as const) for (let z = 0; z < JH - 30; z += 13) { const [cx, cy] = P((a + c) / 2, y, z + 6); g.fillStyle = '#d8ccb0'; g.beginPath(); g.ellipse(cx, cy, 10, 6, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#7a6a50'; g.lineWidth = 1; g.stroke(); }
-    const [sx, sy] = P(m, y + 0.03, FH + 18);
-    g.fillStyle = '#d8ccb0'; g.beginPath(); g.ellipse(sx, sy, 62, 46, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = 'rgba(120,100,80,0.35)'; g.beginPath(); g.ellipse(sx + 18, sy + 4, 40, 38, 0, 0, Math.PI * 2); g.fill();
-    for (const s2 of [-1, 1]) { g.fillStyle = '#120a0a'; g.beginPath(); g.ellipse(sx + s2 * 22, sy - 4, 14, 12, 0, 0, Math.PI * 2); g.fill(); glow(sx + s2 * 22, sy - 4, 14, 'rgba(255,60,30,0.9)'); }
-    g.fillStyle = '#120a0a'; g.beginPath(); g.moveTo(sx, sy + 10); g.lineTo(sx - 5, sy + 20); g.lineTo(sx + 5, sy + 20); g.closePath(); g.fill();
-    const upper = sy + 26;
-    g.fillStyle = '#d8ccb0'; g.fillRect(sx - 46, upper - 6, 92, 8);
-    for (let x = -40; x <= 40; x += 10) { g.fillStyle = '#e8dcc0'; g.fillRect(sx + x - 4, upper, 8, 12); g.strokeStyle = '#7a6a50'; g.strokeRect(sx + x - 4, upper, 8, 12); }
-    const [bx, by] = P(m, y + 0.03, 0);
-    if (!open) { g.fillStyle = '#c8bca0'; g.beginPath(); g.moveTo(sx - 46, upper + 12); g.lineTo(sx + 46, upper + 12); g.lineTo(bx + 40, by); g.lineTo(bx - 40, by); g.closePath(); g.fill(); for (let x = -40; x <= 40; x += 10) { g.fillStyle = '#e8dcc0'; g.fillRect(sx + x - 4, upper + 12, 8, 11); g.strokeStyle = '#7a6a50'; g.strokeRect(sx + x - 4, upper + 12, 8, 11); } g.strokeStyle = 'rgba(90,70,50,0.5)'; for (let t2 = 0; t2 < 6; t2++) { g.beginPath(); g.moveTo(bx - 30 + t2 * 12, by - 4); g.lineTo(sx - 30 + t2 * 12, upper + 26); g.stroke(); } }
-    else { g.fillStyle = '#c8bca0'; g.fillRect(bx - 48, by - 10, 96, 10); for (let x = -40; x <= 40; x += 10) { g.fillStyle = '#e8dcc0'; g.fillRect(bx + x - 4, by - 22, 8, 12); } glow(bx, upper + 20, 60, 'rgba(255,90,60,0.35)'); }
+    // 12층 → 95차: 정면으로 납작하던 해골을 벽면을 따라 비스듬히 선 입체로. 해골 · 척추뼈 문설주 모두 뒤(-j)로 두께가 있다 (오른쪽 옆면 · 윗면이 보인다).
+    //   큰 해골이 문 위를 덮고(붉게 타는 깊은 눈구멍 · 콧구멍 · 광대 · 윗니 한 줄), 닫히면 아래턱이 땅까지 내려와 이를 앙다문 문짝이 되고, 열리면 턱이 땅으로 꺼져 입이 문이 된다
+    const BONE = '#d8ccb0', BONEL = '#efe6cf', BONED = '#9c8e72', SIDE = '#7a6c54', SIDED = '#4e4434';
+    const mx = (L0 + R1) / 2;
+    const face = (draw: () => void) => { const [ox, oy] = P(mx, y + 0.02, 0); g.save(); g.setTransform(1, 0.5, 0, 1, ox, oy); draw(); g.restore(); };
+    // 뒤로 두께: 지역 좌표에서 (+k, -k)로 밀며 겹쳐 칠한다 (뒤 → 앞, 어두운 → 덜 어두운)
+    const extrude = (path: (dx: number, dz: number) => void, depth: number, front: string | CanvasGradient, side = SIDE, sideD = SIDED) => {
+      for (let k = depth; k >= 1; k--) { g.fillStyle = k > depth * 0.6 ? sideD : side; g.beginPath(); path(k, k); g.fill(); }
+      g.fillStyle = front; g.beginPath(); path(0, 0); g.fill();
+    };
+    const ell = (cx: number, cz: number, rx: number, rz: number) => (dx: number, dz: number) => g.ellipse(cx + dx, -(cz + dz), rx, rz, 0, 0, Math.PI * 2);
+    face(() => {
+      // 척추뼈 문설주 (양옆, 아래에서 위로 — 뼈마디 · 옆 돌기 · 마디 사이 연골)
+      const jx = (R1 - L0) / 2 * (TW / 2) - 9;
+      for (const sx of [-1, 1]) for (let z = 4, n = 0; z < JH - 36; z += 13, n++) {
+        const cx = sx * jx, wd = 11 - Math.min(3, n * 0.25);
+        extrude((dx, dz) => { g.ellipse(cx + dx - wd - 4, -(z + 6 + dz), 5, 3, 0, 0, Math.PI * 2); g.ellipse(cx + dx + wd + 4, -(z + 6 + dz), 5, 3, 0, 0, Math.PI * 2); }, 6, BONED);
+        extrude((dx, dz) => g.roundRect(cx - wd + dx, -(z + 11 + dz), wd * 2, 10, 4), 9, BONE);
+        g.fillStyle = BONEL; g.fillRect(Math.round(cx - wd + 2), Math.round(-(z + 10)), Math.round(wd * 2 - 6), 2);
+        g.fillStyle = '#5a4c3a'; g.fillRect(Math.round(cx - wd + 1), Math.round(-z - 1), Math.round(wd * 2 - 2), 2);
+      }
+      // 해골
+      const CZ = FH + 30;
+      const skullPath = (dx: number, dz: number) => {
+        g.ellipse(dx, -(CZ + 8 + dz), 56, 48, 0, Math.PI * 0.98, Math.PI * 2.02); // 머리뼈 둥근 윗부분
+        g.lineTo(54 + dx, -(CZ - 8 + dz)); g.quadraticCurveTo(60 + dx, -(CZ - 24 + dz), 46 + dx, -(CZ - 30 + dz)); // 오른 광대
+        g.quadraticCurveTo(38 + dx, -(CZ - 34 + dz), 36 + dx, -(CZ - 44 + dz)); g.lineTo(-36 + dx, -(CZ - 44 + dz)); // 위턱
+        g.quadraticCurveTo(-38 + dx, -(CZ - 34 + dz), -46 + dx, -(CZ - 30 + dz)); g.quadraticCurveTo(-60 + dx, -(CZ - 24 + dz), -54 + dx, -(CZ - 8 + dz)); g.closePath();
+      };
+      const fr = g.createRadialGradient(-18, -(CZ + 26), 6, 0, -CZ, 70); fr.addColorStop(0, BONEL); fr.addColorStop(0.55, BONE); fr.addColorStop(1, BONED);
+      extrude(skullPath, 16, fr);
+      // 관자 · 광대 아래 그늘, 정수리 봉합선과 금
+      g.fillStyle = 'rgba(90,72,50,0.35)'; g.beginPath(); g.ellipse(44, -(CZ + 2), 10, 18, -0.2, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(-46, -(CZ + 2), 8, 16, 0.2, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(110,88,60,0.4)'; g.beginPath(); g.ellipse(0, -(CZ - 30), 34, 8, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(96,78,56,0.8)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-6, -(CZ + 54)); for (let k = 0; k < 6; k++) g.lineTo(-6 + (k % 2 ? 4 : -3) + k * 3, -(CZ + 54 - k * 4)); g.stroke();
+      g.beginPath(); g.moveTo(30, -(CZ + 40)); g.lineTo(26, -(CZ + 30)); g.lineTo(31, -(CZ + 24)); g.lineTo(28, -(CZ + 16)); g.stroke();
+      // 눈구멍: 깊은 구멍(안쪽 벽이 아래 · 오른쪽에 보인다) · 안에서 붉게 타는 불
+      for (const sx of [-1, 1]) {
+        const ex = sx * 22, ez = CZ + 4;
+        g.fillStyle = '#5a4a38'; g.beginPath(); g.ellipse(ex, -ez, 16, 14, sx * 0.12, 0, Math.PI * 2); g.fill(); // 눈두덩 그늘 테
+        g.fillStyle = '#1a0c0a'; g.beginPath(); g.ellipse(ex, -ez, 14, 12.5, sx * 0.12, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#3a2418'; g.beginPath(); g.ellipse(ex + 3, -ez + 3, 10, 9, 0, 0, Math.PI); g.fill(); // 안쪽 아래 벽
+        g.fillStyle = '#0a0404'; g.beginPath(); g.ellipse(ex + 1, -ez - 1, 9, 8, 0, 0, Math.PI * 2); g.fill();
+        const fg = g.createRadialGradient(ex + 1, -ez, 0, ex + 1, -ez, 11); fg.addColorStop(0, 'rgba(255,214,120,1)'); fg.addColorStop(0.3, 'rgba(255,90,40,0.95)'); fg.addColorStop(1, 'rgba(120,10,6,0)'); g.fillStyle = fg; g.beginPath(); g.ellipse(ex + 1, -ez, 8, 7, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = BONEL; g.beginPath(); g.ellipse(ex - 2, -(ez + 13), 12, 2.5, 0, Math.PI, Math.PI * 2); g.fill(); // 눈썹뼈 빛
+      }
+      // 콧구멍 (뒤집힌 하트) · 안쪽 그늘
+      g.fillStyle = '#140808'; g.beginPath(); g.moveTo(0, -(CZ - 22)); g.quadraticCurveTo(-9, -(CZ - 14), -5, -(CZ - 4)); g.quadraticCurveTo(-2, -(CZ - 2), 0, -(CZ - 7)); g.quadraticCurveTo(2, -(CZ - 2), 5, -(CZ - 4)); g.quadraticCurveTo(9, -(CZ - 14), 0, -(CZ - 22)); g.fill();
+      g.fillStyle = BONED; g.fillRect(-1, -(CZ - 12), 2, 8);
+      // 윗니 한 줄 (이 하나하나 두께가 있다)
+      const tz = CZ - 44;
+      for (let x = -32; x <= 26; x += 8.4) extrude((dx, dz) => g.roundRect(x + dx, -(tz + dz), 7.4, 13, [0, 0, 3, 3]), 4, x < 0 ? BONEL : BONE, '#8a7c60', '#6a5c44');
+      // 아래턱
+      const JAW = tz - 2; // 윗니 끝 높이
+      if (!open) {
+        // 닫힘: 아래턱이 땅까지 — 앙다문 아랫니 · 턱뼈 몸 · 양 끝 턱 가지가 광대 아래로 올라간다
+        const jawPath = (dx: number, dz: number) => { g.moveTo(-40 + dx, -(JAW + dz)); g.lineTo(40 + dx, -(JAW + dz)); g.lineTo(42 + dx, -(JAW - 12 + dz)); g.lineTo(36 + dx, -(4 + dz)); g.lineTo(-36 + dx, -(4 + dz)); g.lineTo(-42 + dx, -(JAW - 12 + dz)); g.closePath(); };
+        const jg = g.createLinearGradient(-40, 0, 40, 0); jg.addColorStop(0, BONEL); jg.addColorStop(0.6, BONE); jg.addColorStop(1, BONED);
+        extrude(jawPath, 12, jg);
+        for (let x = -32; x <= 26; x += 8.4) extrude((dx, dz) => g.roundRect(x + 0.6 + dx, -(JAW - 1 + dz), 7, 12, [3, 3, 0, 0]), 3, BONE, '#8a7c60', '#6a5c44');
+        for (const sx of [-1, 1]) extrude((dx, dz) => { g.moveTo(sx * 40 + dx, -(JAW + dz)); g.lineTo(sx * 50 + dx, -(JAW + 26 + dz)); g.lineTo(sx * 44 + dx, -(JAW + 30 + dz)); g.lineTo(sx * 34 + dx, -(JAW + 4 + dz)); g.closePath(); }, 8, BONE);
+        g.strokeStyle = 'rgba(90,70,50,0.55)'; g.lineWidth = 1; for (let k = 0; k < 5; k++) { g.beginPath(); g.moveTo(-28 + k * 14, -8); g.lineTo(-26 + k * 14, -(JAW - 18)); g.stroke(); } // 턱뼈 결
+        g.fillStyle = 'rgba(255,70,40,0.6)'; g.fillRect(-36, -(JAW - 12) - 1, 72, 1); // 앙다문 이 틈으로 새는 붉은 빛
+      } else {
+        // 열림: 턱이 땅으로 꺼졌다 — 바닥에 아랫니만 · 입 안은 붉게 타오른다 (그 너머로 계단)
+        const mg = g.createLinearGradient(0, -JAW, 0, 0); mg.addColorStop(0, 'rgba(255,90,50,0.55)'); mg.addColorStop(1, 'rgba(255,90,50,0)');
+        g.fillStyle = mg; g.fillRect(-38, -JAW, 76, 18);
+        const lg2 = g.createLinearGradient(-40, 0, 40, 0); lg2.addColorStop(0, BONEL); lg2.addColorStop(1, BONED);
+        extrude((dx, dz) => g.rect(-40 + dx, -(8 + dz), 80, 8), 10, lg2);
+        for (let x = -32; x <= 26; x += 8.4) extrude((dx, dz) => g.roundRect(x + 0.6 + dx, -(18 + dz), 7, 11, [3, 3, 0, 0]), 3, BONE, '#8a7c60', '#6a5c44');
+      }
+    });
+    if (open) { const [gx, gy] = P(mx, y, FH - 30); glow(gx, gy, 70, 'rgba(255,90,60,0.35)'); }
+    for (const sx of [-1, 1]) { const [gx, gy] = P(mx + sx * 0.68, y + 0.02, FH + 34); glow(gx, gy, 26, 'rgba(255,70,30,0.55)'); } // 눈불이 벽에 번진다
   } else {
     // 13층: 떠 있는 검은 오벨리스크 둘 · 사이를 막은 보랏빛 소용돌이. 열리면 소용돌이가 흩어져 별가루만 남는다
     for (const [a, c] of [[L0, L1], [R0, R1]] as const) { const h2 = JH - 10; poly([P(a, y, 14), P(c, y, 14), P((a + c) / 2 + 0.05, y, h2 + 18), P((a + c) / 2 - 0.05, y, h2 + 18)], '#14101e'); line(P(a + 0.05, y, 16), P((a + c) / 2 - 0.03, y, h2 + 14), 1, '#6a5aa8'); const [ex, ey] = P((a + c) / 2, y, h2 - 10); glow(ex, ey, 14, 'rgba(160,130,255,0.8)'); }
@@ -425,9 +631,36 @@ export function drawStaffDoor(b: Building, floor: number, sign: string) {
   { const [hx, hy] = P(m + 0.26, j1 + 0.05, 20); R(hx - 1, hy - 3, 2, 6, '#c9a23e'); }
   // 노란 · 검은 줄무늬 문틀
   for (let z = 0; z < 46; z += 4) for (const x of [m - 0.5, m + 0.42]) qL(x, x + 0.08, z, z + 2, (z / 4) % 2 ? '#e8c43a' : '#1a1410', 1, 0.03);
-  // 팻말 (현재 언어)
-  { const [sx, sy] = P(m, j1 + 0.05, 54); g.fillStyle = '#e8c43a'; g.fillRect(Math.round(sx) - 22, Math.round(sy) - 8, 44, 11); g.fillStyle = '#1a1410'; g.fillRect(Math.round(sx) - 21, Math.round(sy) - 7, 42, 9);
-    g.fillStyle = '#e8c43a'; g.font = 'bold 7px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sign, Math.round(sx), Math.round(sy) - 2); }
+  // 팻말 (현재 언어) — 95차: 글자가 너무 작고 언어를 바꾸면 판 밖으로 튀어나오던 것.
+  //   벽면을 따라 비스듬히 붙인 쇠 팻말(벽 너비 안) · 글자는 판에 맞춰 크기를 고르고, 길면 낱말 사이에서 두 줄로 나눈다
+  { const [ox, oy] = P(i0 + 0.1, j1 + 0.05, 0);
+    const maxW = (w - 0.2) * (TW / 2) - 8; // 팻말 안쪽 너비 (가로 점)
+    const fontOf = (px: number) => `bold ${px}px system-ui, -apple-system, "Segoe UI", "Noto Sans KR", "Noto Sans Thai", sans-serif`;
+    const words = (() => { // 낱말 나누기 (띄어쓰기 없는 타이 글도 낱말 단위로)
+      const Seg = (Intl as unknown as { Segmenter?: new (l?: string, o?: { granularity: string }) => { segment(s: string): Iterable<{ segment: string; isWordLike?: boolean }> } }).Segmenter;
+      if (/\s/.test(sign.trim()) || !Seg) return sign.trim().split(/\s+/);
+      return [...new Seg(undefined, { granularity: 'word' }).segment(sign)].map((s) => s.segment).filter((s) => s.trim());
+    })();
+    const fit = (lines: string[], hi: number, lo: number) => { for (let px = hi; px >= lo; px--) { g.font = fontOf(px); if (lines.every((l) => g.measureText(l).width <= maxW)) return px; } return 0; };
+    let lines = [sign.trim()];
+    let px = fit(lines, 12, 9);
+    if (!px && words.length > 1) { // 두 줄: 두 줄의 길이가 가장 비슷한 자리에서 나눈다
+      let best = [sign], bw = Infinity; g.font = fontOf(10);
+      for (let k = 1; k < words.length; k++) { const sep = /\s/.test(sign) ? ' ' : ''; const a = words.slice(0, k).join(sep), b2 = words.slice(k).join(sep); const wd = Math.max(g.measureText(a).width, g.measureText(b2).width); if (wd < bw) { bw = wd; best = [a, b2]; } }
+      lines = best; px = fit(lines, 11, 7);
+    }
+    if (!px) px = fit(lines, 8, 6) || 6;
+    g.font = fontOf(px);
+    const lh = px + (lines.length > 1 ? 1 : 2), ph = lines.length * lh + 6, tw = Math.max(...lines.map((l) => g.measureText(l).width)), pw = Math.min(maxW + 6, tw + 12);
+    const lx0 = ((w - 0.2) * (TW / 2) - pw) / 2, ly0 = -(Hw - 2); // 문 위 벽 띠 (95차: 건물을 조금 높여 두 줄이 들어갈 자리를 냈다)
+    g.save(); g.setTransform(1, 0.5, 0, 1, ox, oy); // 벽면 기울기 그대로
+    g.fillStyle = '#14100c'; g.fillRect(Math.round(lx0) - 1, Math.round(ly0) - 1, Math.round(pw) + 2, Math.round(ph) + 2);
+    g.fillStyle = '#e8c43a'; g.fillRect(Math.round(lx0), Math.round(ly0), Math.round(pw), Math.round(ph));
+    g.fillStyle = '#1a1410'; g.fillRect(Math.round(lx0) + 2, Math.round(ly0) + 2, Math.round(pw) - 4, Math.round(ph) - 4);
+    for (const [rx, ry] of [[lx0 + 1, ly0 + 1], [lx0 + pw - 2, ly0 + 1], [lx0 + 1, ly0 + ph - 2], [lx0 + pw - 2, ly0 + ph - 2]]) { g.fillStyle = '#8a6a2a'; g.fillRect(Math.round(rx), Math.round(ry), 1, 1); } // 귀퉁이 못
+    g.fillStyle = '#f2cf44'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    lines.forEach((l, n) => g.fillText(l, Math.round(lx0 + pw / 2), Math.round(ly0 + 3 + lh * (n + 0.5))));
+    g.restore(); }
   // 문 위 작은 등 (붉은 빛)
   { const [lx, ly] = P(m, j1 + 0.08, 48); R(lx - 2, ly - 2, 4, 3, '#ff5a3a'); }
   return finish();

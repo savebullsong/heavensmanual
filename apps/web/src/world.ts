@@ -679,6 +679,8 @@ export interface WorldHooks {
   feedGurma(): { gave: number; total: number; full: boolean; nap?: number };
   /** 94차: 잠든 구르마가 깼다 (다시 굶주린다 — 먹인 수를 처음부터) */
   gurmaWake?(): void;
+  /** 95차: 층주가 엘리베이터로 돌아왔다 (위층 문이 다시 닫힌다) */
+  bossBack?(floor: number): void;
   /** 가방에 먹을 것이 있는가 (구르마가 덤비지 않고 조른다) */
   hasFood(): boolean;
   /** 52차: 천국 음식을 갖고 있나 · 먹이를 줬다 (동물 · 우리 안의 인간 · 괴물) — 하나 줄이고 true */
@@ -921,7 +923,7 @@ const GHOSTLESS = new Set<string>(['palace', 'attraction', 'sanct', 'hbank', 'at
 const VOICE_FAMILY: Record<sfx.Voice, Record<string, number>> = {
   screech: { ashbug: 1, glassspider: 0.9, tickbug: 1.15, merk: 0.6, temrok: 0.62, varg: 0.55 }, // 벌레 · 거미 · 게 · 금고 거미
   gurgle: { mudworm: 1, pactworm: 1.15, rotworm: 0.9, serane: 0.75, drownedwraith: 1.1 }, // 꿈틀이 · 물에 잠긴 것
-  belly: { glutton: 1, bogdead: 0.92, broker: 1.08, gurma: 0.85, gulon: 0.78, molden: 0.8, nullmaw: 0.72, morbia: 1.25 }, // 뚱뚱이
+  belly: { glutton: 1, bogdead: 0.92, broker: 1.08, gurma: 0.85, gulon: 0.78, nullmaw: 0.72, morbia: 1.25 }, // 뚱뚱이
   roar: { gateyak: 1, hammerman: 0.95, ashgal: 0.78, rokk: 0.8, ferron: 0.72, ornel: 0.85, voidgiant: 0.68 }, // 거구 짐승 · 거인
   snarl: { shadowwolf: 1.05, fenrza: 0.82 }, // 늑대
   wail: { ashen: 1, lostreflection: 1.1, loopwraith: 0.95, paperwraith: 1.2, abyssshadow: 0.8, hunted: 0.9, lostname: 1, chaindead: 0.85, stillcitizen: 0.95, feastghost: 0.9, courtier: 0.88 }, // 망령 · 망자
@@ -1377,7 +1379,7 @@ export class WorldScene {
     for (const p of this.zone.props) {
       const v = (p.i * 7 + p.j * 3) % 4;
       if (p.kind === 'torture') { this.addTorture(p.i, p.j, p.o ?? 0); continue; }
-      const decor = p.kind === 'fence' || p.kind === 'wall' || p.kind === 'crag' || p.kind === 'htree' || p.kind === 'rock' || p.kind === 'crack' || p.kind === 'dicetable' || p.kind === 'campfire' || p.kind === 'bones' || p.kind === 'skulls' || p.kind === 'stake' || p.kind === 'cauldron' || p.kind === 'cage' || p.kind === 'bonfire' || p.kind === 'junk' || p.kind === 'reeds' || p.kind === 'mattress' || p.kind === 'anvil' || p.kind === 'forge' || p.kind === 'maskpost' || p.kind === 'tent' || p.kind === 'mirrorpost' || p.kind === 'bigmirror' || p.kind === 'pgate' || p.kind === 'streetclock' || (p.kind === 'lantern' && theme !== 'ash');
+      const decor = p.kind === 'fence' || p.kind === 'wall' || p.kind === 'crag' || p.kind === 'htree' || p.kind === 'rock' || p.kind === 'crack' || p.kind === 'dicetable' || p.kind === 'campfire' || p.kind === 'bones' || p.kind === 'skulls' || p.kind === 'stake' || p.kind === 'cauldron' || p.kind === 'cage' || p.kind === 'bonfire' || p.kind === 'junk' || p.kind === 'reeds' || p.kind === 'mattress' || p.kind === 'anvil' || p.kind === 'forge' || p.kind === 'maskpost' || p.kind === 'tent' || p.kind === 'mirrorpost' || p.kind === 'bigmirror' || p.kind === 'pgate' || p.kind === 'streetclock' || p.kind === 'clocksculpt' || (p.kind === 'lantern' && theme !== 'ash');
       if (decor) {
         // 같은 그림이 되풀이되지 않게: 나무·바위·땅 자국은 24가지, 해골 더미·꼬챙이·철창·가마솥·뼈는 12가지
         let vv = Math.floor(((p.i * 73856093) ^ (p.j * 19349663)) >>> 0) % (p.kind === 'wall' ? 3 : p.kind === 'crag' ? 8 : p.kind === 'htree' || p.kind === 'rock' || p.kind === 'crack' ? 24 : p.kind === 'fence' ? 6 : 12);
@@ -7698,7 +7700,8 @@ export class WorldScene {
   /** 49차 지옥 엘리베이터: 관리자들이 타는 승강기 — 천장을 뚫지 않고 그 층에 '나타났다' 사라진다. 문이 열리면 층주가 걸어 나온다 */
   private bossByElevator() {
     const h = this.zone.hell;
-    if (!h || this.zone.interior || this.walkers.some((w) => w.mdef?.boss) || this.netRole === 'guest') return;
+    if (!h || this.zone.interior) return;
+    if (this.walkers.some((w) => w.mdef?.boss) || this.netRole === 'guest') { this.bossReturned(); return; } // 95차: 층주가 이미 있거나 남의 화면을 따르는 손님이면 문만 닫는다
     if (this.elev) return;
     const i = h.boss.i - 1, j = h.boss.j - 2;
     const back = new Graphics(), front = new Graphics();
@@ -7732,6 +7735,7 @@ export class WorldScene {
     if (e.boss?.cloak && t0 >= 2.0 && !e.boss.sprite.destroyed) {
       const h = this.zone.hell!, b = e.boss, m = b.mdef!;
       b.cloak = false;
+      this.bossReturned(); // 95차: 층주가 돌아오면 위층 문이 닫히고 길 안내 빛이 꺼진다
       b.path = findPath(this.zone, Math.floor(b.x), Math.floor(b.y), h.boss.i, h.boss.j) ?? [[e.i + 1, e.j + 1], [e.i + 1, e.j + 2], [h.boss.i, h.boss.j]];
       const near = Math.hypot(this.player.x - h.boss.i, this.player.y - h.boss.j) < 22;
       if (near) { const nm = m.name[lang()], c = nm.charCodeAt(nm.length - 1); this.hooks.notice(t().elevBoss.replace('{boss}이(가)', nm + (c >= 0xac00 && c <= 0xd7a3 ? ((c - 0xac00) % 28 ? '이' : '가') : '이(가)')).replace('{boss}', nm)); }
@@ -7786,7 +7790,9 @@ export class WorldScene {
     leaf(u0, mid - half * open); leaf(mid + half * open, u1);
     // 문 위 반달 층수 바늘
     const [dx, dy] = P(W * mid, D, H * 0.87);
-    front.arc(dx, dy, 13, Math.PI, 0).fill({ color: 0x1a1210 }).arc(dx, dy, 13, Math.PI, 0).stroke({ color: 0xc9a23e, width: 2 });
+    // 95차: arc 앞에 moveTo — 앞 도형을 채운 뒤 바로 arc를 그리면 Pixi가 (0,0)에서 시작해 지도 꼭대기까지 긴 '줄'이 생겼다
+    front.moveTo(dx - 13, dy).arc(dx, dy, 13, Math.PI, 0).closePath().fill({ color: 0x1a1210 });
+    front.moveTo(dx - 13, dy).arc(dx, dy, 13, Math.PI, 0).stroke({ color: 0xc9a23e, width: 2 });
     const ang = Math.PI + Math.min(1, tt / 1.3) * Math.PI * 0.86;
     front.moveTo(dx, dy).lineTo(dx + Math.cos(ang) * 11, dy + Math.sin(ang) * 11).stroke({ color: 0xff5a2a, width: 2 });
     front.circle(dx, dy, 2).fill({ color: 0xc9a23e });
@@ -7993,6 +7999,15 @@ export class WorldScene {
         setTimeout(go, 400);
       }, pd ? 750 : 0);
     }, pd ? 1700 : 300);
+  }
+  /** 95차: 층주가 엘리베이터로 돌아왔다 — 쓰러져 있는 동안만 열리던 위층 문 · 길 안내 빛 · 나룻배를 다시 닫는다 */
+  private bossReturned() {
+    if (!this.bossDown) return;
+    this.bossDown = false;
+    if (this.litPath) { this.litPath.g.destroy(); this.litPath = null; }
+    if (this.gateOpenV) { this.gateOpenV = false; this.clearBuildings(); sfx.thud(this.spotAt(this.zone.hell!.up.i + 0.5, this.zone.hell!.up.j)); }
+    this.drawFeatures();
+    this.hooks.bossBack?.(this.zone.hell!.floor);
   }
   // ───── 93차 위층으로 가는 거대한 문: 이 영혼이 층주가 쓰러지는 걸 봤으면(또는 쓰러뜨렸으면) 열려 있다 ─────
   private gateOpenV: boolean | null = null;
