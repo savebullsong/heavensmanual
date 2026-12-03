@@ -4348,19 +4348,24 @@ export class WorldScene {
   }
   /** 91차: 쫓기를 그만둔 괴물 — 제자리로 돌아가는 동안은 맞지 않고(회피) 몸을 추스른다.
    *  예전엔 돌아가는 등에 계속 맞거나(맞으면서 다른 곳으로 걸어감), 돌아갈 길이 없으면 그 자리에 서서 죽을 때까지 맞았다 */
-  private leash(w: Walker) {
+  //   97차: 회피는 사람(나 · 다른 영혼 · 그 편의 마리오네트) 앞에서만. 싸우는 영혼 · 경비병과 싸우다 놓친 괴물은 그냥 돌아간다 —
+  //   다친 싸우는 영혼이 마을로 쉬러 들어가면 쫓던 괴물이 '회피'로 맞지 않고 체력을 다 채워 돌아오기를 되풀이했다 (죽지 않는 재충)
+  private leash(w: Walker, evade = true) {
     w.target = null;
     const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), w.home[0], w.home[1]);
     if (!path) { w.home = [Math.floor(w.x), Math.floor(w.y)]; w.path = []; return; } // 돌아갈 길이 없으면 여기가 새 자리 (멈춰 서서 맞기만 하지 않게)
     w.path = path;
-    w.evadeT = Math.max(w.evadeT ?? 0, Math.min(10, 2 + path.length * 0.35));
+    if (evade) w.evadeT = Math.max(w.evadeT ?? 0, Math.min(10, 2 + path.length * 0.35));
   }
+  /** 97차: 사람 쪽인가 — 나 · 다른 영혼 · 마리오네트(노을 · 길들인 짐승). 괴물의 회피는 이쪽에만 */
+  private playerSide(x: Walker | null | undefined): boolean { return !!x && (x.isPlayer || x.kind === 'remote' || x.kind === 'marionette'); }
   /** 먼저 덤비지 않는 보스는 제자리 둘레를 거닌다. 맞으면 싸운다. 휴식처에는 따라 들어가지 않는다 */
   private thinkFieldBoss(w: Walker, moving: boolean, dt: number): boolean {
     const def = FB[w.fb!];
     const p = this.player;
-    if (w.target && (this.inRest(p.x, p.y) || Math.hypot(w.x - w.home[0], w.y - w.home[1]) > 18 || this.dead)) {
-      this.leash(w);
+    const tg = w.target; // 97차: 내가 마을에 있어도, 싸우는 영혼과 싸우던 보스까지 돌아가던 것 — 노리는 상대의 자리로 본다
+    if (tg && (this.inRest(tg.x, tg.y) || Math.hypot(w.x - w.home[0], w.y - w.home[1]) > 18 || (tg === p && this.dead))) {
+      this.leash(w, this.playerSide(tg));
       return true;
     }
     if (!def.passive || w.target) return false;
@@ -11413,7 +11418,7 @@ export class WorldScene {
     if (NAMED_PK.has(to.kind) && !(from.isPlayer && this.stance === 'all')) return; // 81차: 이름 있는 이들은 PK를 켠 나만 칠 수 있다 (괴물 · 경비병은 건드리지 않는다)
     if (to.fb && !from.isPlayer && from.kind !== 'remote' && from.kind !== 'fighter' && from.kind !== 'marionette') return; // 31차: 필드 보스는 영혼(과 부른 켈베로스)에게만 맞는다 — 경비병·탈루스가 몰래 잡던 것 // 25차: 소녀는 맞지 않는다 · 28차: 유내도
     if (to.down > 0 || this.dead) return;
-    if ((to.evadeT ?? 0) > 0 && (to.mdef || to.fb) && from !== to) { if (from.isPlayer && Math.random() < 0.6) this.float(to, t().evadeTxt, '#cfd8ea'); return; } // 91차: 자리로 돌아가는 괴물은 맞지 않는다
+    if ((to.evadeT ?? 0) > 0 && (to.mdef || to.fb) && from !== to && this.playerSide(from)) { if (from.isPlayer && Math.random() < 0.6) this.float(to, t().evadeTxt, '#cfd8ea'); return; } // 91차: 자리로 돌아가는 괴물은 맞지 않는다 · 97차: 사람의 손에만 (경비병 · 싸우는 영혼의 몽둥이는 닿는다)
     if (to.isPlayer && this.hooks.shielded?.()) return;
     if (to.isPlayer && from.muay === 'm' && from !== to) { // 83차: 고수는 사람을 죽이지 않는다 — 한 줌 남기고 멈춘다
       dmg = Math.min(dmg, Math.max(0, Math.floor(to.hp) - 1));
@@ -12645,7 +12650,7 @@ export class WorldScene {
     // 괴물: 영혼이 휴식 공간에 들어가면 포기, 층주는 자리에서 10칸 넘게 쫓지 않는다
     // 76차: 습격 괴물은 예외 — 결계가 다시 선 뒤 마을 안에 갇혀 서 있기만 하고, 증원 경비병이 쳐도 맞서지 못했다
     if (w.mdef && !w.invader && !(w.raider && !tg.isPlayer && tg.kind !== 'remote') && (this.inRest(tg.x, tg.y) || Math.hypot(w.x - w.home[0], w.y - w.home[1]) > (w.mdef.boss ? 10 : 18))) {
-      this.leash(w);
+      this.leash(w, this.playerSide(tg));
       return;
     }
     // 경비병: 마을 둘레(울타리 밖 10칸)를 넘어서까지 쫓지 않는다
@@ -13259,7 +13264,7 @@ export class WorldScene {
       if (w.barT > 0) w.barT -= dt;
       if (w.evadeT) { // 91차: 돌아가는 동안 몸을 추스르고, 자리에 닿으면(또는 시간이 다 되면) 다시 싸울 수 있다
         w.evadeT -= dt; w.hp = Math.min(w.maxHp, w.hp + w.maxHp * 0.12 * dt); w.sprite.alpha = 0.72 + Math.sin(this.time * 9) * 0.12;
-        if (w.evadeT <= 0 || (!w.path.length && Math.hypot(w.x - w.home[0], w.y - w.home[1]) < 2.5) || w.down > 0) { w.evadeT = 0; w.sprite.alpha = 1; }
+        if (w.evadeT <= 0 || (!w.path.length && Math.hypot(w.x - w.home[0], w.y - w.home[1]) < 2.5) || w.down > 0 || (w.target && !this.playerSide(w.target))) { w.evadeT = 0; w.sprite.alpha = 1; } // 97차: 돌아가다 경비병 · 싸우는 영혼과 맞붙으면 회피도 끝 (맞서 싸우면서 체력을 채우지 않게)
       }
       if (w.bubble) {
         w.bubbleT -= dt;
