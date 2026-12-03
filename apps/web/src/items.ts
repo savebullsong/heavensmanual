@@ -62,7 +62,7 @@ export interface ItemDef {
   wear?: 'back' | 'ring' | 'neck' | 'ear';
   /** 50차 등 칸의 특수 기능: regen 싸우지 않을 때 체력이 더 빨리 · swift 걸음이 빠르다 · hazard 불길·용암·가시 피해가 줄어든다 · quiet 괴물이 늦게 알아챈다 (값은 비율) */
   cape?: { regen?: number; swift?: number; hazard?: number; quiet?: number };
-  bloodFloor?: number; // 22차: 물장수가 파는 '그 층 괴물의 피' (그 층에서만 판다)
+  bloodFloor?: number; // 22차: 물장수가 파는 '그 층 악마의 피' (그 층에서만 판다)
   /** 79차: 끼면 공격 간격이 이만큼 짧아진다 (0.02 = 공격 속도 2% ↑) */
   haste?: number;
   /** 79차: 강화 한 단계마다 방어력 대신 이만큼 쓰고 있을 때 가방 무게가 준다 (깃털 모자 −5) */
@@ -599,12 +599,7 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
     drain: { ko: '거머리: 준 피해의 2할을 되찾는다', th: 'ปลิง: ดูดคืน 20% ของความเสียหาย', en: 'Leech: regain 20% of damage dealt' } } as Record<string, Record<Lang, string>>)[it.arrowFx][l]); // 44차
   if (it.steal) parts.push(E.steal.replace('{n}', String(Math.round(it.steal * 100))));
   if (it.cross) parts.push(E.cross);
-  if (it.cape) { const C = it.cape, pc = (n: number) => String(Math.round(n * 100));
-    if (C.regen) parts.push(({ ko: '싸우지 않을 때 체력이 {n}% 더 빨리 찬다', th: 'ฟื้นพลังเร็วขึ้น {n}% ตอนไม่ได้ต่อสู้', en: 'HP refills {n}% faster out of combat' } as Record<Lang, string>)[l].replace('{n}', pc(C.regen)));
-    if (C.swift) parts.push(({ ko: '걸음이 {n}% 빨라진다', th: 'เดินเร็วขึ้น {n}%', en: 'Walk {n}% faster' } as Record<Lang, string>)[l].replace('{n}', pc(C.swift)));
-    if (C.hazard) parts.push(({ ko: '불길·용암·가시밭에서 덜 다친다 ({n}% 줄어듦)', th: 'บาดเจ็บน้อยลงบนทางไฟ ลาวา หนาม ({n}%)', en: 'Fire, lava and thorn roads hurt {n}% less' } as Record<Lang, string>)[l].replace('{n}', pc(C.hazard)));
-    if (C.quiet) parts.push(({ ko: '괴물이 {n}% 늦게 알아챈다', th: 'สัตว์ประหลาดสังเกตเห็นช้าลง {n}%', en: 'Monsters notice you {n}% later' } as Record<Lang, string>)[l].replace('{n}', pc(C.quiet)));
-  } // 78차: '몸에는 보이지 않는다'는 뺐다
+  // 99차: 등 칸의 숨은 효과(회복 · 걸음 · 불길 · 눈치)는 적지 않는다 — 살펴보기 힌트(itemhints.ts)로만
   if (it.clothes) parts.push(({ ko: it.clothes.part === 'top' ? '입으면 윗옷이 바뀐다' : '입으면 바지가 바뀐다', th: it.clothes.part === 'top' ? 'ใส่แล้วเปลี่ยนเสื้อ' : 'ใส่แล้วเปลี่ยนกางเกง', en: it.clothes.part === 'top' ? 'Changes your top when worn' : 'Changes your trousers when worn' } as Record<Lang, string>)[l]);
   if (it.carry) parts.push(({ ko: '가지고 있으면 무게 한도 +{n}', th: 'มีติดตัวแล้วรับน้ำหนักได้ +{n}', en: 'Carry limit +{n} while you have it' } as Record<Lang, string>)[l].replace('{n}', String(it.carry))); // 54차
   if (it.slow) parts.push(({ ko: '걸음이 {n}% 느려진다', th: 'เดินช้าลง {n}%', en: 'Walk {n}% slower' } as Record<Lang, string>)[l].replace('{n}', String(Math.round(it.slow * 100))));

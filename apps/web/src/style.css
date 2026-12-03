@@ -1507,6 +1507,12 @@ body.opening .party-chip { opacity: 0; pointer-events: none; }
 .bg-wt.over { color: #ffb07a; } .bg-wt.crawl { color: #ff7a6a; }
 .bg-bar button { padding: 3px 9px; font-size: 12px; line-height: 1.3; border-radius: 6px; background: rgba(0, 0, 0, 0.3); border: 1px solid #5e4426; }
 .bg-bar .bg-trash { font-size: 13px; padding: 2px 8px; }
+/* 99차 가방 돋보기: 들면 물건 칸 위에서 돋보기 손 · 살펴본 힌트는 기울인 한두 마디 */
+.bg-bar .bg-lens { display: inline-flex; align-items: center; justify-content: center; padding: 3px 8px; color: #d8c8a4; }
+.bg-bar .bg-lens.on { color: #1a1208; background: linear-gradient(180deg, #f0cf6a, #c99a2e); border-color: #f3d98a; box-shadow: 0 0 10px rgba(240, 200, 90, 0.45); }
+.bag-panel.lens-on .bg-tile { cursor: zoom-in; }
+.bag-panel.lens-on .bg-grid .bg-tile:hover { outline: 1px dashed rgba(240, 207, 106, 0.75); outline-offset: -3px; }
+.bg-info .insp { display: block; margin-top: 3px; font-style: italic; color: #e6d7b0; line-height: 1.55; }
 .bg-bar .bg-trash.on { background: rgba(120, 30, 20, 0.7); border-color: #c8503a; box-shadow: 0 0 8px rgba(200, 80, 58, 0.5); }
 .bg-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 10px 8px; scrollbar-width: thin; scrollbar-color: #6a4c2a transparent; }
 .bg-body > .bag-info { margin: 4px 0 6px; padding: 0; }

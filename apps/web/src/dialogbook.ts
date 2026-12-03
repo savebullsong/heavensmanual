@@ -1,4 +1,4 @@
-// 42차: 관리자 '대화문 내려받기' — 게임 안의 말을 인물·몹별로 모아 글 파일 하나로.
+// 42차: 관리자 '대화문 내려받기' — 게임 안의 말을 인물·악마별로 모아 글 파일 하나로.
 // 내려받을 때마다 지금 판의 글귀(i18n)에서 새로 모으므로, 인물의 말이 바뀌면 파일도 저절로 바뀐다.
 import { dictFor, type Lang } from './i18n.ts';
 
@@ -35,7 +35,7 @@ const GROUPS: [string, RegExp][] = [
   ['대식자', /^(suturer|eater)/],
   ['현실의 검은 염소', /^goat/],
   ['필드 보스', /^fb/],
-  ['지옥 · 습격 · 괴물', /^(hell|raid|invasion|torture|boss)/],
+  ['지옥 · 습격 · 악마', /^(hell|raid|invasion|torture|boss)/],
   ['죽음 · 건너가는 길', /^(death|judge|pass|refuse|life|risingHeaven|fallingHell|karma)/],
 ];
 type V = string | V[] | { [k: string]: V };
@@ -63,7 +63,7 @@ export function dialogBook(langs: Lang[]): string {
   const out: string[] = [];
   const day = new Date().toISOString().slice(0, 10);
   out.push(`Heaven's Manual 대화문 · ${day} · ${langs.map((l) => NAME[l]).join(' / ')}`);
-  out.push('인물·몹별로 게임 안의 말을 모았습니다. 고칠 때는 [열쇠]는 그대로 두고 그 뒤의 글만 고쳐 주세요. {n} {item} 같은 괄호는 게임이 채우는 자리입니다.');
+  out.push('인물·악마별로 게임 안의 말을 모았습니다. 고칠 때는 [열쇠]는 그대로 두고 그 뒤의 글만 고쳐 주세요. {n} {item} 같은 괄호는 게임이 채우는 자리입니다.');
   out.push('');
   const section = (title: string, ks: string[]) => {
     if (!ks.length) return;

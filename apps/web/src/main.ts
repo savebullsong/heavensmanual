@@ -7,6 +7,7 @@ import { WorldScene, BOSS_BACK_S, type WorldHooks, type Stance, type RemoteInfo,
 import { ShopRoom, type ShopTarget } from './shoproom.ts';
 import { Dialog } from './dialog.ts';
 import { openLookPanel, lookPanelInsets, type WearOpt, type LookPick } from './lookpanel.ts';
+import { itemHint } from './itemhints.ts';
 import { NATIONS, nationById, nationName, isForeignIn, deviceNation, FOREIGN_WAGE, FOREIGN_INTEREST, VISA_FEE, VAT_RATE, type City as NatCity } from './nation.ts';
 import { ITEMS, STORES, menuFor, itemByKey, iconFor, itemIcon, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
 import * as net from './net.ts';
@@ -6560,6 +6561,8 @@ function slotGlyph(sl: DollSel): string {
  *  여분 → 착용 중으로 끌면 끼우고 착용 중 → 여분으로 끌면 뺀다 */
 let bagSel: string | null = null;
 let bagAsk = false;
+/** 99차 가방의 돋보기: 들고 물건을 누르면 그 물건의 힌트 (숨은 효과는 숫자 대신 짐작만) · 본 물건 */
+let bagLens = false, bagInsp: string | null = null;
 let bagTap = { id: '', t: 0 };
 let bagEatClick = 0; // 끌어 옮긴 직후의 click 은 '누름'으로 치지 않는다
 const WORN_ORDER: DollSel[] = ['weapon', 'offhand', 'ammo', 'head', 'top', 'body', 'back', 'hands', 'legs', 'shins', 'feet', 'neck', 'ear', 'ring', 'ring2'];
@@ -6689,7 +6692,13 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
   let keys = Object.keys(bag).filter((k) => bag[k] > 0 && itemByKey(k) && isGearItem(itemByKey(k)) === gearTab && (!gearTab || bag[k] - worn(k) > 0));
   if (!gearTab) keys = byOrder(keys, (k) => k, state.useOrder);
   const trash = document.createElement('button'); trash.className = 'bg-trash' + (bagAsk ? ' on' : ''); trash.title = L.dropItem; trash.textContent = '🗑';
-  bar.appendChild(trash);
+  // 99차: 돋보기 — 들고 물건을 누르면 살펴본다 (한 번 보면 내려놓는다). 거리의 살펴보기 단추로 들어도 같다
+  const lensOn = () => bagLens || !!world?.inspecting;
+  const lens = document.createElement('button'); lens.className = 'bg-lens' + (lensOn() ? ' on' : ''); lens.title = L.inspectBtn; lens.setAttribute('aria-label', L.inspectBtn);
+  lens.innerHTML = '<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="8.2" cy="8.2" r="5.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12.2 12.2 17.4 17.4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  lens.onclick = () => { const on = !lensOn(); bagLens = on; if (!on && world?.inspecting) inspectToggle(false); lens.classList.toggle('on', on); el.classList.toggle('lens-on', on); bagAsk = false; trash.classList.remove('on'); if (on) { bagSel = null; bagInsp = null; mark(); } paint(); };
+  el.classList.toggle('lens-on', lensOn());
+  bar.append(lens, trash);
   const body = document.createElement('div'); body.className = 'bg-body';
   if (!info.hidden) body.appendChild(info); // 캠프 · 켈베로스 단추
   const foot = document.createElement('div'); foot.className = 'bg-info';
@@ -6721,6 +6730,12 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
   };
   const mark = () => { for (const x of el.querySelectorAll('.bg-tile.sel')) x.classList.remove('sel'); if (bagSel) el.querySelector(`.bg-tile[data-id="${CSS.escape(bagSel)}"]`)?.classList.add('sel'); };
   const select = (c: BagCell) => {
+    if (lensOn()) { // 99차: 돋보기로 누르면 고르지 않고 살펴본다 — 한 번 보면 내려놓는다
+      bagLens = false; if (world?.inspecting) inspectToggle(false);
+      lens.classList.remove('on'); el.classList.remove('lens-on');
+      bagInsp = c.id; bagSel = null; bagAsk = false; bagTap = { id: '', t: 0 }; mark(); paint(); return;
+    }
+    bagInsp = null;
     const now = performance.now();
     if (bagTap.id === c.id && now - bagTap.t < 420) { bagTap = { id: '', t: 0 }; bagAsk = false; bagSel = c.id; act(c); return; }
     bagTap = { id: c.id, t: now };
@@ -6848,6 +6863,12 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
   };
   const paint = () => {
     foot.innerHTML = '';
+    if (bagInsp) { // 99차: 살펴본 물건 — 이름과 힌트 한두 마디
+      const ci = cells.get(bagInsp);
+      if (ci) { const nm = document.createElement('b'); nm.textContent = ci.it.name[lang()]; foot.appendChild(nm); const hs = document.createElement('span'); hs.className = 'insp'; hs.textContent = itemHint(ci.it, lang()); foot.appendChild(hs); return; }
+      bagInsp = null;
+    }
+    if (lensOn()) { const h = document.createElement('small'); h.className = 'hint'; h.textContent = L.lensPick; foot.appendChild(h); return; }
     const c = bagSel ? cells.get(bagSel) ?? null : null;
     if (!c) { bagSel = null; bagAsk = false; trash.classList.remove('on'); const h = document.createElement('small'); h.className = 'hint'; h.textContent = L.bagPickHint; foot.appendChild(h); return; }
     if (bagAsk) {
@@ -6864,7 +6885,7 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
     const ds = document.createElement('span');
     ds.textContent = (!worldOk(c.it) ? L.otherWorldTag + ' · ' : '') + (isGearLike(c.it) || c.it.clothes || c.ammo || c.slot === 'ammo' ? gearDesc(c.it, c.ammo || c.slot === 'ammo' ? ammoHave(c.it) * ammoUnitW(c.it) : itemWeight(c.it)) : [effectText(c.it, lang()), weightText(c.it)].filter(Boolean).join(' · '));
     foot.appendChild(ds);
-    if (c.it.cape) { const fx = document.createElement('span'); fx.className = 'fx'; fx.textContent = effectText(c.it, lang(), true); foot.appendChild(fx); } // 76차: 등 칸의 특수 기능 (걸음 · 늦게 알아챔 · 회복 · 불길) — 안 보여 효과가 없는 줄 알았다
+    // 99차: 등 칸의 특수 기능(76차에 적어 두던 것)은 지웠다 — 돋보기로 살펴보면 힌트만 보인다
     const row = document.createElement('div'); row.className = 'acts';
     const al = actLabel(c);
     if (al) { const h = document.createElement('small'); h.className = 'hint'; h.textContent = L.bagDbl.replace('{act}', al); row.appendChild(h); }
@@ -6915,7 +6936,7 @@ function renderBag() {
     const b = document.createElement('button');
     b.textContent = label;
     b.className = bagTab === k ? 'on' : '';
-    b.onclick = () => { if (bagTab === k) return; shut(() => { bagTab = k; bagDrop = null; bagSort = false; bagSel = null; bagAsk = false; renderBag(); }); };
+    b.onclick = () => { if (bagTab === k) return; shut(() => { bagTab = k; bagDrop = null; bagSort = false; bagSel = null; bagAsk = false; bagInsp = null; renderBag(); }); };
     tabs.appendChild(b);
   }
   const close = document.createElement('button');
@@ -9564,7 +9585,7 @@ function atoneRise(f: number) {
   fx.covered.then(() => { world?.placeNear(u.i, u.j + 1, state.hp ?? maxHp()); fx.done(); setTimeout(() => rebirthGate(), 900); });
 }
 
-/** 22차: 물장수가 파는 '그 층 괴물의 피' — 층마다 그 층 괴물 이름이 붙는다 (가방에서도 이름이 풀리게 처음에 한 번 등록) */
+/** 22차: 물장수가 파는 '그 층 악마의 피' — 층마다 그 층 괴물 이름이 붙는다 (가방에서도 이름이 풀리게 처음에 한 번 등록) */
 (function registerBloodItems() {
   for (const fd of FLOORS) for (const mk of fd.monsters) {
     const m = MONSTERS[mk];
@@ -10298,7 +10319,7 @@ addEventListener('resize', () => { if (!hud.hidden && matchMedia('(max-width: 64
 
 /** 누른 건물·가까이 온 가게 이름: 위쪽 지역 이름 자리에 잠깐 바꿔 보여 준다 (팝업 없음) */
 let placeTimer = 0;
-/** 95차: 곳 설명(층의 죄 · '사나운 괴물만 나온다…' 같은 것)은 체력 막대 밑이 아니라 화면 아래에 잠깐 — 체력 막대 밑은 좁아 잘렸다 */
+/** 95차: 곳 설명(층의 죄 · '사나운 악마만 나온다…' 같은 것)은 체력 막대 밑이 아니라 화면 아래에 잠깐 — 체력 막대 밑은 좁아 잘렸다 */
 let capTimer = 0;
 function placeCaption(text: string) {
   text = text.trim();
@@ -10814,6 +10835,8 @@ function inspectToggle(force?: boolean) {
   const on = force ?? !world.inspecting;
   world.setInspect(on);
   (stanceBox.querySelector('.st-hand') as HTMLElement).classList.toggle('on', on);
+  if (!on) bagLens = false;
+  { const bp = document.querySelector('.bag-panel'); if (bp) { bp.classList.toggle('lens-on', on || bagLens); bp.querySelector('.bg-lens')?.classList.toggle('on', on || bagLens); } } // 99차: 가방이 열려 있으면 돋보기 단추도 같이
   if (on) toast(t().inspectHint);
 }
 /** 80차: 둥근 단추 · 작은 칩의 글자가 테 밖으로 나가지 않게 — 넘치면 글씨를 반 점씩 줄인다 (말마다 길이가 다르다) */

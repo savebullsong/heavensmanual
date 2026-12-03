@@ -222,7 +222,7 @@ async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : l
     h('p', 'sub', tab === 'loading'
       ? '거리 구역을 옮길 때(수쿰빗 · 강남) 잠깐 덮는 그림입니다. 올린 그림 가운데 한 장이 무작위로 나오고, 그 위에 온도계처럼 차오르는 막대와 그 끝을 나는 우주새는 늘 같습니다. 가로 그림은 꼭 1920×1080, 세로 그림은 꼭 1080×1920 px (크기가 다르면 받지 않습니다). 세로 그림이 없으면 휴대폰에서도 가로 그림을 화면에 맞춰 가운데를 보여 줍니다. 아래쪽 5분의 1은 막대가 덮으니 중요한 것은 위쪽에 두세요.'
       : tab === 'drops'
-      ? '지옥 층마다 물건 · 에틸라 파편이 떨어질 확률, 괴물마다 떨어뜨리는 노전, 보상 물건(뽑힐 비중이 클수록 자주)을 고칩니다. 비워 두면 기본값. 저장하면 10분 안에 모든 접속자에게 적용됩니다. 아래에서 현실 은행 금리(한 달에 한 번)와 현실 ↔ 지옥 환전 비율도 바꿉니다.'
+      ? '지옥 층마다 물건 · 에틸라 파편이 떨어질 확률, 악마마다 떨어뜨리는 노전, 보상 물건(뽑힐 비중이 클수록 자주)을 고칩니다. 비워 두면 기본값. 저장하면 10분 안에 모든 접속자에게 적용됩니다. 아래에서 현실 은행 금리(한 달에 한 번)와 현실 ↔ 지옥 환전 비율도 바꿉니다.'
       : tab === 'legal'
       ? '게임 설정 \'Heaven\'s Manual 정보\'의 이용약관 · 개인정보처리방침 페이지(/terms · /privacy)에 들어가는 회사 정보와 글입니다. 회사 정보는 두 문서에 함께 쓰입니다. 글 칸을 비워 두면 기본 글이 나가고, 기본 글 속 {company} 같은 칸은 위 회사 정보로 채워집니다. 저장하면 바로 반영됩니다. 법률 전문가에게 한 번 확인받는 것을 권합니다.'
       : tab === 'ads'
@@ -230,9 +230,9 @@ async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : l
       : tab === 'letters'
       ? '현실·천국의 종교시설과 지옥 속죄의 회당에서 영혼들이 쓴 편지입니다. 답을 적으면 그 사람의 \'보낸 편지\' 아래에 조용히 보일 뿐, 게임은 답이 온다고 알리지 않습니다. 참고용으로 읽고 지워도 됩니다.'
       : tab === 'lines'
-      ? '게임 안의 말을 인물·몹별로 모은 글 파일입니다. 내려받을 때마다 지금 판의 글을 새로 모읍니다 (인물의 말이 바뀌면 파일도 바뀝니다). 고친 파일을 보내 주시면 그대로 반영합니다.'
+      ? '게임 안의 말을 인물·악마별로 모은 글 파일입니다. 내려받을 때마다 지금 판의 글을 새로 모읍니다 (인물의 말이 바뀌면 파일도 바뀝니다). 고친 파일을 보내 주시면 그대로 반영합니다.'
       : tab === 'chars'
-      ? '아이디를 넣으면 그 계정이 관리자 캐릭터가 됩니다. 게임 안 영혼 설정에서 투명해질 수 있습니다(몹이 알아보지 못하고 다른 사람에게 보이지 않음, 지도 확인용). 투명한 동안은 싸울 수 없고, 환생·죽음·돈은 다른 사람과 똑같은 절차를 따릅니다. 다음 접속(또는 새로고침)부터 적용됩니다.'
+      ? '아이디를 넣으면 그 계정이 관리자 캐릭터가 됩니다. 게임 안 영혼 설정에서 투명해질 수 있습니다(악마가 알아보지 못하고 다른 사람에게 보이지 않음, 지도 확인용). 투명한 동안은 싸울 수 없고, 환생·죽음·돈은 다른 사람과 똑같은 절차를 따릅니다. 다음 접속(또는 새로고침)부터 적용됩니다.'
       : tab === 'portraits'
       ? '대화할 때 크게 서는 그림입니다. 세로로 긴 상반신 그림(약 2:3)이 잘 어울립니다. 저장하면 1분 안에 게임에 반영됩니다.'
       : '게임 화면 속 작은 도트 그림입니다. 지금 그림을 내려받아 그 위에 손질한 뒤, 같은 크기의 투명 PNG로 올려 주세요. 크기가 1px이라도 다르면 받지 않습니다 (발 위치와 다른 그림과의 비율이 어긋나기 때문).'));
@@ -259,7 +259,7 @@ async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : l
 /** 42차: 대화문 내려받기 (언어 하나씩 또는 셋을 나란히) */
 function linesCard() {
   const card = h('section', 'card chars');
-  card.append(h('h2', '', '인물·몹별 대화문 내려받기'));
+  card.append(h('h2', '', '인물·악마별 대화문 내려받기'));
   const row = h('div', 'actions');
   const dev = (navigator.language || 'en').slice(0, 2);
   const order: [Lang[], string][] = [[['ko'], '한국어'], [['th'], 'ภาษาไทย'], [['en'], 'English'], [['ko', 'th', 'en'], '세 언어 나란히']];
@@ -355,12 +355,12 @@ function adminDrops() {
       det.append(h('summary', '', `${f}층 · ${FLOORS[f - 1]?.name.ko ?? ''}`));
       const grid = h('div', 'drop-grid');
       const iItem = numIn(pct(fd.item), `${DROP_DEFAULT.item * 100}`), iElite = numIn(pct(fd.elite), `${DROP_DEFAULT.elite * 100}`), iShard = numIn(pct(fd.shard), `${DROP_DEFAULT.shard * 100}`), iShardB = numIn(pct(fd.shardBoss), `${DROP_DEFAULT.shardBoss * 100}`), iMul = numIn(fd.cashMul, `${DROP_DEFAULT.cashMul}`, '0.05');
-      for (const [lab, el] of [['물건 확률 %', iItem], ['사나운 괴물 물건 %', iElite], ['에틸라 파편 %', iShard], ['층주 파편 %', iShardB], ['노전 배수', iMul]] as [string, HTMLElement][]) { const l = h('label', ''); l.append(h('span', '', lab), el); grid.append(l); }
+      for (const [lab, el] of [['물건 확률 %', iItem], ['사나운 악마 물건 %', iElite], ['에틸라 파편 %', iShard], ['층주 파편 %', iShardB], ['노전 배수', iMul]] as [string, HTMLElement][]) { const l = h('label', ''); l.append(h('span', '', lab), el); grid.append(l); }
       det.append(grid);
       // 괴물별 노전
       const mons = [...(FLOORS[f - 1]?.monsters ?? []), FLOORS[f - 1]?.boss].filter(Boolean) as string[];
       const mt = h('table', 'drop-table');
-      mt.innerHTML = '<tr><th>괴물</th><th>기본 노전</th><th>최소</th><th>최대</th></tr>';
+      mt.innerHTML = '<tr><th>악마</th><th>기본 노전</th><th>최소</th><th>최대</th></tr>';
       const mIns: [string, HTMLInputElement, HTMLInputElement][] = [];
       for (const k of mons) {
         const m = MONSTERS[k]; if (!m) continue;
@@ -370,7 +370,7 @@ function adminDrops() {
         tr.append(td(`${m.name.ko}${m.boss ? ' (층주)' : ''}`), td(m.boss ? `${m.notes[0]}~${Math.round(m.notes[1] * 1.8)} (층 배수 없음)` : `${m.notes[0]}~${Math.round(m.notes[1] * 1.8)} × ${f}`), td(a), td(b));
         mt.append(tr); mIns.push([k, a, b]);
       }
-      det.append(h('h4', '', '괴물마다 떨어뜨리는 노전 (층 배수 전)'), mt);
+      det.append(h('h4', '', '악마마다 떨어뜨리는 노전 (층 배수 전)'), mt);
       // 보상 물건: 뽑힐 비중 (76차: '무게' → '뽑힐 비중', 떨어진 것 중 % · 한 마리당 %를 함께)
       const base = new Map(HELL_LOOT[f] ?? []);
       const cur = new Map<string, number>(base);
