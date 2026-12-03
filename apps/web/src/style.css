@@ -1696,6 +1696,3 @@ body.passing .fn-quick, body.opening .fn-quick { visibility: hidden !important; 
 .chat-bar .chat-send { flex: none; width: 36px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 0; background: linear-gradient(180deg, #e8c46a, #b8902e); color: #2a1c0a; }
 .chat-bar .chat-send:active { filter: brightness(0.9); }
 body.opening .chat-key, body.opening .feed, body.opening-out .chat-key, body.passing .chat-key, body.passing .feed { opacity: 0 !important; pointer-events: none !important; }
-/* 101차: 들판에서 뿌리는 에틸라 — 켜지면 은은한 불씨 빛 */
-.cage-note.enh-field { color: #9c8f78; font-size: 12.5px; }
-.cage-note.enh-field.on { color: #f0c46a; text-shadow: 0 0 8px rgba(240, 150, 60, .35); }

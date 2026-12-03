@@ -6474,10 +6474,10 @@ function refineList(list: Element, redraw: () => void) {
   const p0 = document.createElement('p'); p0.className = 'cage-note'; p0.textContent = L.refAfter; list.appendChild(p0);
 }
 /** 88차 순수한 에틸라 파우더 뿌리기: 소지품에서 쓴다 — 지옥 장비를 고르면 가루가 몸 둘레로 반짝이며 내려앉고, 붙으면(+1) 몸에서 빛이 번진다. 안 붙으면 아무 일도 없다 */
-/** 101차: 마을 밖 들판(싸움터)에서 뿌리면 원래 확률 +1%p — 다만 높은 단계는 원래의 1.2배를 넘지 않게 (+10 이상이 몇 배로 쉬워지지 않도록) */
+/** 101차: 마을 밖 들판(싸움터)에서 뿌리면 원래 확률의 10분의 1만큼 더 (1% → 1.1% · 0.67% → 0.737%) — 따로 알리지 않는다 */
 function ethOdds(n: number): number {
   const p = enhOdds(n);
-  return world?.fieldHere() ? Math.min(1, p + 0.01, p * 1.2) : p;
+  return world?.fieldHere() ? Math.min(1, p * 1.1) : p;
 }
 function openEthylaUse() {
   closeMenus();
@@ -6534,7 +6534,6 @@ function openEthylaUse() {
       markWorn(row, it.key);
       list.appendChild(row);
     }
-    if (inHell()) { const pf = document.createElement('p'); const on = !!world?.fieldHere(); pf.className = `cage-note enh-field${on ? ' on' : ''}`; pf.textContent = on ? L.enhFieldOn : L.enhFieldOff; list.appendChild(pf); } // 101차
     const p0 = document.createElement('p'); p0.className = 'cage-note'; p0.textContent = L.enhRule; list.appendChild(p0);
   };
   enhMsg = null;
