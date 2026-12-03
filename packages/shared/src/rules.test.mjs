@@ -1,6 +1,6 @@
 // node --experimental-strip-types 로 rules.ts 를 직접 불러와 확인한다
 import assert from 'node:assert/strict';
-import { judge, hellDepth, hellNeed, evilRatio, addSoulExp, soulExpToNext, applyDeed, carHit, maxHp, rollBornHp, isDanger, resurrectionChance, critChance, armorClass, agiDodge, statDamage, enhOdds, fmtOdds } from './rules.ts';
+import { judge, hellDepth, hellNeed, evilRatio, addSoulExp, soulExpToNext, applyDeed, carHit, maxHp, rollBornHp, isDanger, resurrectionChance, critChance, armorClass, agiDodge, statDamage, enhOdds, fmtOdds, enhDmgMul } from './rules.ts';
 
 assert.deepEqual(judge({ good: 0, evil: 0 }), { world: 'border' });
 assert.deepEqual(judge({ good: 5, evil: 5 }), { world: 'border' });
@@ -59,9 +59,17 @@ for (let k = 0; k < 500; k++) { const b = rollBornHp(); assert.ok(b >= 901 && b 
 assert.equal(rollBornHp(() => 0), 901);
 assert.equal(rollBornHp(() => 0.999999), 999);
 assert.ok(maxHp(12, 10) - maxHp(10, 10) > maxHp(10, 11) - maxHp(10, 10)); // 생명력 2점(영격 하나의 몫) > 영격 하나
-// 55차 회피: 방어력 ÷ 3 · 민첩은 15마다 1, 최대 4
-assert.equal(armorClass(35, 5), 21);
-assert.equal(armorClass(35, 60), 25);
+// 55차 회피: 민첩은 15마다 1 · 101차: 방어력은 제곱근 × 1.6 (높을수록 덜 오른다)
+assert.equal(armorClass(35, 5), 20);
+assert.equal(armorClass(35, 60), 24);
+assert.equal(armorClass(0, 0), 10);
+assert.equal(armorClass(100, 0), 33);
+assert.equal(armorClass(18, 0), 16); // 30 언저리까진 예전(÷3)과 같다
+assert.ok(armorClass(64, 0) - armorClass(16, 0) < (64 - 16) / 3); // 예전(÷3)보다 덜 오른다
+// 101차 강화 한 대 배수
+assert.equal(enhDmgMul(0), 1);
+assert.ok(Math.abs(enhDmgMul(8) - 1.736) < 1e-9);
+assert.ok(enhDmgMul(12) > 2.2 && enhDmgMul(12) < 2.4);
 assert.equal(agiDodge(99), 6); // 78차: 최대 6 (민첩 90)
 assert.ok(armorClass(35, 99) - armorClass(35, 5) <= 6);
 // 원거리는 민첩, 근접은 힘

@@ -138,9 +138,18 @@ let offline = false; // 60차 후속: 소리 미리 듣기 파일을 뽑을 때
 const ready = () => offline || (!!ctx && ctx.state === 'running' && !muted);
 const jit = (x: number, r = 0.08) => x * (1 - r + Math.random() * r * 2);
 
+/** 101차: 악마가 여럿 몰려 칠 때 0.15초 안에 소리가 수십 개 겹치며 오디오 노드가 쌓여 버벅이던 것 — 겹치는 수에 한도를 둔다 (치명타 · 큰 소리는 한도를 넉넉히) */
+const recent: number[] = [];
+function slot(big = false): boolean {
+  const now = performance.now();
+  while (recent.length && now - recent[0] > 150) recent.shift();
+  if (recent.length >= (big ? 14 : 8)) return false;
+  recent.push(now);
+  return true;
+}
 /** 휘두르는 바람 소리 (맨손은 짧고 가볍게, 둔기는 낮고 굵게, 칼은 높고 날카롭게) */
 export function swing(kind: HitKind, s: Spot) {
-  if (!ready() || kind === 'gun') return;
+  if (!ready() || kind === 'gun' || !slot()) return;
   const t = ctx!.currentTime, o = out(s, 1);
   if (kind === 'fist') noise(o, t, 0.12, 'bandpass', jit(700), jit(1500), 1.2, 0.25, 0.03);
   else if (kind === 'blunt') noise(o, t, 0.22, 'bandpass', jit(350), jit(900), 1.6, 0.45, 0.08);
@@ -198,7 +207,7 @@ function creak(o: AudioNode, t: number, dur: number, f: number, peak: number) {
 
 /** 맞는 소리 = 무기 층 + 몸 층. 치명타는 한 겹 더 묵직하게. pitch = 사람마다 다른 높낮이 */
 export function impact(kind: HitKind, s: Spot, crit = false, body: Body = 'flesh', pitch = 1, size = 1) {
-  if (!ready()) return;
+  if (!ready() || !slot(crit || size > 1.3)) return;
   const t = ctx!.currentTime, o = out(s, crit ? 1.25 : 1);
   // 19차: 큰 몸일수록 둔탁하게 — 낮게 깔리는 쿵 소리와 먹먹한 울림을 더하고, 몸 소리 높이를 낮춘다
   if (size > 1.05) {

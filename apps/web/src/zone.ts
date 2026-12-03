@@ -377,6 +377,8 @@ export function randomWalkTileNear(z: Zone, i: number, j: number, r: number, pre
 
 const DIRS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
+/** 101차: 길 찾기 횟수 · 훑은 칸 (개발용 — 렉 원인 찾기) */
+export const pathStats = { n: 0, cells: 0, fail: 0 };
 /** 8방향 너비 우선 탐색 — 출발점과 목표를 감싼 상자 안에서만 찾는다 */
 /**
  * 61차: 누른 자리(fx, fy — 칸 단위 실수)에 가장 가까이 '갈 수 있는' 칸까지의 길.
@@ -384,6 +386,7 @@ const DIRS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, 
  * 지금 자리가 가장 가깝다면 null
  */
 export function pathToward(z: Zone, si: number, sj: number, fx: number, fy: number, ok?: (i: number, j: number) => boolean, M = 14): [number, number][] | null {
+  if (import.meta.env.DEV) pathStats.n++;
   const walkable = ok ? (_z: Zone, i: number, j: number) => ok(i, j) : walkableTile;
   const ti = Math.floor(fx), tj = Math.floor(fy);
   const x0 = Math.max(0, Math.min(si, ti) - M), y0 = Math.max(0, Math.min(sj, tj) - M);
@@ -399,6 +402,7 @@ export function pathToward(z: Zone, si: number, sj: number, fx: number, fy: numb
   let best = K(si, sj), bd = d2(si, sj) - 0.6; // 한 칸 남짓 더 가까워지지 않으면 움직이지 않는다
   while (head < tail) {
     const k = q[head++];
+    if (import.meta.env.DEV) pathStats.cells++;
     const a = (k % bw) + x0, b = Math.floor(k / bw) + y0;
     const d = d2(a, b);
     if (d < bd) { bd = d; best = k; }
@@ -424,6 +428,7 @@ export function pathToward(z: Zone, si: number, sj: number, fx: number, fy: numb
  * 가로등 · 화분 같은 작은 것은 살짝 돌아가고, 건물 · 벽처럼 크게 돌아야 하는 것 앞에서는 멈춘다 (뒤로 돌아 들어가지 않는다)
  */
 export function pathStraight(z: Zone, si: number, sj: number, fx: number, fy: number, ok?: (i: number, j: number) => boolean, M = 10): [number, number][] | null {
+  if (import.meta.env.DEV) pathStats.n++;
   const walkable = ok ? (_z: Zone, i: number, j: number) => ok(i, j) : walkableTile;
   const ti = Math.floor(fx), tj = Math.floor(fy);
   const x0 = Math.max(0, Math.min(si, ti) - M), y0 = Math.max(0, Math.min(sj, tj) - M);
@@ -437,6 +442,7 @@ export function pathStraight(z: Zone, si: number, sj: number, fx: number, fy: nu
   q[tail++] = K(si, sj); prev[K(si, sj)] = -1;
   while (head < tail) {
     const k = q[head++];
+    if (import.meta.env.DEV) pathStats.cells++;
     const a = (k % bw) + x0, b = Math.floor(k / bw) + y0;
     for (const [da, db] of DIRS) {
       const na = a + da, nb = b + db;
@@ -466,6 +472,7 @@ export function pathStraight(z: Zone, si: number, sj: number, fx: number, fy: nu
   return path;
 }
 export function findPath(z: Zone, si: number, sj: number, ti: number, tj: number, ok?: (i: number, j: number) => boolean, M = 14): [number, number][] | null {
+  if (import.meta.env.DEV) pathStats.n++;
   const walkable = ok ? (_z: Zone, i: number, j: number) => ok(i, j) : walkableTile; // 50차: 지옥의 물 · 위험한 길을 피하거나 건너는 길 찾기
   if (!walkable(z, ti, tj)) return null;
   // 61차: M = 둘레 여유 칸. 내 캐릭터는 못 찾으면 더 넓게 한 번 더 찾는다 (블록을 크게 돌아가야 하는 가게 문)
@@ -481,6 +488,7 @@ export function findPath(z: Zone, si: number, sj: number, ti: number, tj: number
   prev[K(si, sj)] = -1;
   while (head < tail) {
     const k = q[head++];
+    if (import.meta.env.DEV) pathStats.cells++;
     const a = (k % bw) + x0, b = Math.floor(k / bw) + y0;
     if (a === ti && b === tj) {
       const path: [number, number][] = [];

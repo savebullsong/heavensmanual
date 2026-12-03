@@ -356,6 +356,7 @@ export function charSet(look: Look, weapon: string | null = null, armor: string[
   const keys = layerKeys(look, weapon, armor);
   const id = JSON.stringify([keys, look.skin, look.hairColor, look.top, look.bottom, look.outfit ?? 'casual', look.cols ?? null]);
   let p = sets.get(id);
+  if (import.meta.env.DEV) { const st = ((globalThis as { __sets?: { hit: number; miss: number; size: number; keys: string[] } }).__sets ??= { hit: 0, miss: 0, size: 0, keys: [] }); if (p) st.hit++; else { st.miss++; st.keys.push((look.outfit ?? 'casual') + (weapon ? ':' + weapon : '')); } st.size = sets.size; }
   if (p) { sets.delete(id); sets.set(id, p); return p; }
   p = Promise.all([pxReady, set3Ready]).then(async () => {
     const all = [keys.base, keys.hair, keys.weapon, ...keys.armor.map((a) => a.key)].filter((k): k is string => !!k);
