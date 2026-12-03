@@ -6,6 +6,12 @@ export interface Save {
   look?: Look; // 이번 생의 몸 (문을 나서며 정한다)
   arrival?: { kind: Arrival; look: Look }; // 우주새에 처음 나타난 모습 (무작위)
   region?: string;
+  /** 98차 국적 (이번 생 — 환생할 때 다시 정한다). 모국 도시에서는 내국인, 그 밖에서는 외국인 */
+  nation?: string;
+  /** 98차 외국인이 그 도시에서 산 물건 값 (떠날 때 공항에서 부가세를 돌려받는다) — 도시 → 바트 셈 */
+  vat?: Record<string, number>;
+  /** 98차 국적을 처음 알린 적이 있다 (예전 저장) */
+  natNoticed?: boolean;
   visits: number;
   lang?: Lang;
   // 이번 생 (죽으면 사라진다)
@@ -166,7 +172,7 @@ export interface Save {
     washed?: number; washFrom?: number;
   };
   /** 26차: 환생 상담에서 미리 정한 다음 생 — 처음 모습의 운, 고른 몸, 도시, 선업으로 산 물건 */
-  nextLife?: { kind: import('./character.ts').Arrival; look: import('./character.ts').Look; region: string; bag: Record<string, number>; /** 37차 선업의 값 (바트 셈) */ cash?: number };
+  nextLife?: { kind: import('./character.ts').Arrival; look: import('./character.ts').Look; region: string; bag: Record<string, number>; /** 37차 선업의 값 (바트 셈) */ cash?: number; /** 98차 국적 · 처음 옷 (상의 · 하의 물건 키) */ nation?: string; wear?: { top?: string; legs?: string } };
   /** 26차: 방금 환생해 몸이 미리 정해진 채 우주새에 왔다 (나갈 때 '나는 누구였지.'만) */
   freshLife?: boolean;
   /** 27차: 저격총탄 */

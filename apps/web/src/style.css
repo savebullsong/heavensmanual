@@ -101,7 +101,13 @@ button.primary:hover { background: #e0b437; }
 .opt-value { text-align: center; display: flex; justify-content: center; }
 .opt-value.off { color: #8a7a62; font-size: 13px; }
 .swatch { display: inline-block; width: 28px; height: 18px; border: 1px solid #6b4f36; border-radius: 3px; }
-.look-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: auto; padding-top: 12px; }
+/* 98차: 처음 옷 줄은 빛 + 이름 · 국적이 이 도시에서 뜻하는 것 한 줄 */
+.opt-value.named { justify-content: center; align-items: center; gap: 7px; min-width: 0; }
+.opt-value.named .swatch { width: 16px; height: 14px; flex: none; }
+.opt-value .opt-name { font-size: 13px; color: #eadfc4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.look-note { margin: 2px 0 0; padding: 7px 9px; font-size: 12.5px; line-height: 1.55; color: #d6c49c; background: rgba(224, 180, 55, 0.06); border-left: 2px solid #8a6a3a; border-radius: 0 4px 4px 0; }
+.look-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: auto; padding-top: 12px; }
+.look-actions button { white-space: nowrap; } /* 98차: 단추 글자가 두 줄로 꺾이지 않게 (넘치면 단추째 다음 줄로) */
 
 @media (max-width: 759px) {
   .look-panel { left: 0; right: 0; top: auto; width: auto; height: 48vh; border-left: 0; border-top: 2px solid #8a6a3a; padding: 14px 12px; gap: 6px; }

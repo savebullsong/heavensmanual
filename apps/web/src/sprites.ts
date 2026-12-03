@@ -387,9 +387,10 @@ async function build0(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, pr
   type Lay = { L: Layer | null; pal: Uint8ClampedArray[] };
   const armorLay = (k: number): Lay => {
     const piece = keys.armor[k].piece, p2 = pal.slice();
-    const [col, metal] = (keys.armor[k].tint ?? ARMOR_COLOR[piece]).split(/(?=#)/); // 44차: '#본색#쇠빛'
+    const [col, metal, dark] = (keys.armor[k].tint ?? ARMOR_COLOR[piece]).split(/(?=#)/); // 44차: '#본색#쇠빛' · 98차: 세 번째 빛은 어두운 곳(허리 · 매듭 · 얼룩) — 처음 옷 치마는 무늬 없이 한 빛
     p2[3] = ramp(col); p2[5] = ramp(col);
     if (metal) p2[14] = ramp(metal);
+    if (dark) p2[15] = ramp(dark);
     return { L: arms[k], pal: p2 };
   };
   const order: Lay[] = [{ L: base, pal }];

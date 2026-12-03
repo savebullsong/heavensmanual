@@ -38,6 +38,8 @@ export interface ItemDef {
   /** 30차: 가방에서 '읽기' — diary = 가장 가까운 우주새로 (현실은 그 도시의 우주새 · 지옥은 그 층의 유황새) */
   /** 56차 옷 가게의 옷: 입으면 윗옷(구역 3) · 바지(구역 4) 색이 바뀐다 (방어력 없음 · 벗은 옷은 소지품으로) */
   clothes?: { part: 'top' | 'bottom'; col: string };
+  /** 98차 처음 옷 (새 생을 시작할 때 고르는 상의 · 하의) */
+  starter?: boolean;
   use?: 'diary' | 'marionette' | 'wear' | 'tame' | 'letter' | 'ethyla'; // 88차 ethyla: 순수한 에틸라 파우더 — 장비를 골라 뿌린다
   /** 88차: 근접 무기에 불이 붙어 있다 — 맞은 상대가 3초 동안 탄다 (노을의 냄비) */
   burn?: boolean;
@@ -88,6 +90,21 @@ export const ITEMS: ItemDef[] = [
   { key: 'slacks', cat: 'goods', price: 990, clothes: { part: 'bottom', col: '#1c1c20' }, icon: 'trousers', tint: '#1c1c20', store: 'clothes', name: { ko: '검은 슬랙스', th: 'กางเกงสแล็กสีดำ', en: 'Black slacks' } },
   { key: 'chinos', cat: 'goods', price: 790, clothes: { part: 'bottom', col: '#b8a07a' }, icon: 'trousers', tint: '#b8a07a', store: 'clothes', name: { ko: '베이지 면바지', th: 'กางเกงชิโน่สีเบจ', en: 'Beige chinos' } },
   { key: 'cargo', cat: 'goods', price: 690, clothes: { part: 'bottom', col: '#5a5a3a' }, icon: 'trousers', tint: '#5a5a3a', store: 'clothes', name: { ko: '카키 카고 바지', th: 'กางเกงคาร์โก้สีกากี', en: 'Khaki cargo pants' } },
+  // 98차 처음 옷: 새 생을 시작할 때(게임 시작 · 환생) 고르는 상의 · 하의 — 방어력 0 · 어디서도 팔지 않는다 · 되팔면 ฿10
+  { key: 'st_tee_gray', cat: 'goods', price: 25, starter: true, store: 'drop', clothes: { part: 'top', col: '#8a8a8f' }, icon: 'tee', tint: '#8a8a8f', name: { ko: '회색 티셔츠', th: 'เสื้อยืดสีเทา', en: 'Gray T-shirt' } },
+  { key: 'st_tee_cream', cat: 'goods', price: 25, starter: true, store: 'drop', clothes: { part: 'top', col: '#e4d6b8' }, icon: 'tee', tint: '#e4d6b8', name: { ko: '크림색 티셔츠', th: 'เสื้อยืดสีครีม', en: 'Cream T-shirt' } },
+  { key: 'st_tee_olive', cat: 'goods', price: 25, starter: true, store: 'drop', clothes: { part: 'top', col: '#5c6a3c' }, icon: 'tee', tint: '#5c6a3c', name: { ko: '올리브색 티셔츠', th: 'เสื้อยืดสีเขียวมะกอก', en: 'Olive T-shirt' } },
+  { key: 'st_shirt_white', cat: 'goods', price: 25, starter: true, store: 'drop', clothes: { part: 'top', col: '#f2f0ea' }, icon: 'oxford', tint: '#f2f0ea', name: { ko: '흰 셔츠', th: 'เสื้อเชิ้ตสีขาว', en: 'White shirt' } },
+  { key: 'st_shirt_sky', cat: 'goods', price: 25, starter: true, store: 'drop', clothes: { part: 'top', col: '#8eb2d6' }, icon: 'oxford', tint: '#8eb2d6', name: { ko: '하늘색 셔츠', th: 'เสื้อเชิ้ตสีฟ้า', en: 'Sky-blue shirt' } },
+  { key: 'st_blouse_rose', cat: 'goods', price: 25, starter: true, store: 'drop', clothes: { part: 'top', col: '#e2a6b4' }, icon: 'blouse', tint: '#e2a6b4', name: { ko: '분홍 블라우스', th: 'เสื้อเบลาส์สีชมพู', en: 'Pink blouse' } },
+  { key: 'st_jeans_light', cat: 'goods', price: 25, starter: true, store: 'drop', clothes: { part: 'bottom', col: '#6f8db6' }, icon: 'trousers', tint: '#6f8db6', name: { ko: '연청바지', th: 'กางเกงยีนส์สีอ่อน', en: 'Light-wash jeans' } },
+  { key: 'st_jeans_dark', cat: 'goods', price: 25, starter: true, store: 'drop', clothes: { part: 'bottom', col: '#24345a' }, icon: 'trousers', tint: '#24345a', name: { ko: '진청바지', th: 'กางเกงยีนส์สีเข้ม', en: 'Dark-wash jeans' } },
+  { key: 'st_slacks_gray', cat: 'goods', price: 25, starter: true, store: 'drop', clothes: { part: 'bottom', col: '#55565d' }, icon: 'trousers', tint: '#55565d', name: { ko: '회색 슬랙스', th: 'กางเกงสแล็กสีเทา', en: 'Gray slacks' } },
+  { key: 'st_pants_brown', cat: 'goods', price: 25, starter: true, store: 'drop', clothes: { part: 'bottom', col: '#6c4c32' }, icon: 'trousers', tint: '#6c4c32', name: { ko: '갈색 면바지', th: 'กางเกงผ้าฝ้ายสีน้ำตาล', en: 'Brown cotton trousers' } },
+  // 치마는 몸에 치마 층을 입힌다 (79차 식탁보 치마의 몸 그림을 무늬 없이 한 빛으로 — 본색#줄 빛#허리 · 매듭 빛)
+  { key: 'st_skirt_black', cat: 'armor', price: 25, def: 0, kg: 0.3, starter: true, store: 'drop', sprite: 'skirt', icon: 'skirt', tint: '#29272d', metal: '#29272d#1c1b1f', name: { ko: '검은 치마', th: 'กระโปรงสีดำ', en: 'Black skirt' } },
+  { key: 'st_skirt_navy', cat: 'armor', price: 25, def: 0, kg: 0.3, starter: true, store: 'drop', sprite: 'skirt', icon: 'skirt', tint: '#2b3a62', metal: '#2b3a62#1e2846', name: { ko: '남색 치마', th: 'กระโปรงสีกรมท่า', en: 'Navy skirt' } },
+  { key: 'st_skirt_denim', cat: 'armor', price: 25, def: 0, kg: 0.3, starter: true, store: 'drop', sprite: 'skirt', icon: 'skirt', tint: '#5874a0', metal: '#5874a0#3a5278', name: { ko: '청치마', th: 'กระโปรงยีนส์', en: 'Denim skirt' } },
 
   // 소비품
   { key: 'chips', cat: 'goods', price: 30, heal: 25, name: { ko: '감자칩', th: 'มันฝรั่งทอด', en: 'Potato chips' } },
@@ -1561,6 +1578,37 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       P([[8, 3], [24, 3], [26, 29], [19, 29], [16, 12], [13, 29], [6, 29]], C);
       R(8, 3, 16, 3, D); R(15, 4, 2, 6, D); R(10, 9, 1, 18, H); R(21, 9, 1, 18, D);
       R(6, 27, 7, 2, D); R(19, 27, 7, 2, D);
+      break;
+    }
+    // 98차 처음 옷: 무늬 없는 깃 셔츠 · 블라우스 · 한 빛 치마
+    case 'oxford': {
+      const C = tint ?? '#f0eee8', D = shade(C, -0.28), H = shade(C, 0.2);
+      P([[9, 5], [13, 4], [19, 4], [23, 5], [30, 12], [27, 17], [23, 14], [23, 28], [9, 28], [9, 14], [5, 17], [2, 12]], C);
+      P([[23, 5], [30, 12], [27, 17], [23, 14]], D); R(9, 14, 1, 14, D);
+      P([[13, 4], [16, 9], [11, 9]], H); P([[19, 4], [21, 9], [16, 9]], H);
+      R(16, 9, 1, 19, D); for (let y = 12; y < 27; y += 4) R(17, y, 1, 1, shade(C, -0.45));
+      R(11, 16, 4, 3, D); R(11, 16, 4, 1, shade(C, -0.4)); // 가슴 주머니
+      R(2, 11, 3, 1, D); R(27, 11, 3, 1, D); R(9, 26, 14, 2, D);
+      break;
+    }
+    case 'blouse': {
+      const C = tint ?? '#e2a6b4', D = shade(C, -0.3), H = shade(C, 0.25);
+      P([[10, 6], [13, 4], [19, 4], [22, 6], [27, 10], [29, 16], [25, 17], [22, 13], [23, 28], [9, 28], [10, 13], [7, 17], [3, 16], [5, 10]], C);
+      E(6.5, 13, 3.6, 3.4, C); E(25.5, 13, 3.6, 3.4, C); E(25.5, 14, 2.2, 2.2, D); // 부푼 소매
+      P([[22, 6], [27, 10], [29, 16], [25, 17], [22, 13]], D);
+      for (let x = 11; x <= 21; x += 2) E(x, 6, 1.4, 1.2, H); // 주름 깃
+      R(16, 8, 1, 18, D); for (let y = 10; y < 26; y += 4) R(15, y, 2, 1, H);
+      R(9, 24, 14, 1, D); for (let x = 9; x < 23; x += 2) R(x, 27, 1, 1, D); // 페플럼 주름
+      break;
+    }
+    case 'skirt': {
+      const C = tint ?? '#29272d', D = shade(C, -0.32), H = shade(C, 0.22);
+      P([[11, 6], [21, 6], [27, 27], [5, 27]], C);
+      P([[19, 6], [21, 6], [27, 27], [22, 27]], D);
+      for (const x of [9, 13, 17, 21]) Ln(Math.round(16 + (x - 16) * 0.45), 9, x, 26, 1, D); // 주름
+      Ln(12, 9, 8, 25, 1, H);
+      R(10, 4, 12, 3, shade(C, -0.45)); R(15, 4, 2, 3, shade(C, 0.35)); // 허리띠 · 단추
+      R(5, 26, 22, 2, D);
       break;
     }
     // 79차 유황새 층 특별 물건

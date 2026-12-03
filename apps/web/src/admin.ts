@@ -12,7 +12,7 @@ import { dialogBook } from './dialogbook.ts';
 import { AD_W, AD_H, AD_SAFE_W, AD_SAFE_H, drawAdGuide } from './adguide.ts';
 import { FLOORS, MONSTERS, OPEN_FLOORS } from './hell.ts';
 import { HELL_LOOT, ITEMS } from './items.ts';
-import { DROP_DEFAULT, BANK_DEFAULT } from './cfgdefaults.ts';
+import { DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT } from './cfgdefaults.ts';
 import { groundRow, snapToGround } from './bldsnap.ts';
 import type { Lang } from './i18n.ts';
 import { DEFAULTS, DOC_TITLE, CONTACT_DEFAULT, EFFECTIVE_DEFAULT, type LegalCfg, type LegalDoc, type Company } from './legaltext.ts';
@@ -213,7 +213,7 @@ async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : l
   root.innerHTML = '';
   const head = h('header');
   const tabs = h('nav', 'tabs');
-  for (const [k, label] of [['portraits', '인물 그림 (대화창)'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지'], ['drops', '드랍 · 금리'], ['ads', '광고판'], ['legal', '약관 · 회사 정보']] as [Tab, string][]) {
+  for (const [k, label] of [['portraits', '인물 그림 (대화창)'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지'], ['drops', '드랍 · 금리 · 환율'], ['ads', '광고판'], ['legal', '약관 · 회사 정보']] as [Tab, string][]) {
     const b = h('button', k === tab ? 'tab on' : 'tab', label);
     b.onclick = () => { history.replaceState(null, '', `#${k}`); showSlots(k); };
     tabs.append(b);
@@ -222,7 +222,7 @@ async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : l
     h('p', 'sub', tab === 'loading'
       ? '거리 구역을 옮길 때(수쿰빗 · 강남) 잠깐 덮는 그림입니다. 올린 그림 가운데 한 장이 무작위로 나오고, 그 위에 온도계처럼 차오르는 막대와 그 끝을 나는 우주새는 늘 같습니다. 가로 그림은 꼭 1920×1080, 세로 그림은 꼭 1080×1920 px (크기가 다르면 받지 않습니다). 세로 그림이 없으면 휴대폰에서도 가로 그림을 화면에 맞춰 가운데를 보여 줍니다. 아래쪽 5분의 1은 막대가 덮으니 중요한 것은 위쪽에 두세요.'
       : tab === 'drops'
-      ? '지옥 층마다 물건 · 에틸라 파편이 떨어질 확률, 괴물마다 떨어뜨리는 노전, 보상 물건(뽑힐 비중이 클수록 자주)을 고칩니다. 비워 두면 기본값. 저장하면 10분 안에 모든 접속자에게 적용됩니다. 아래에서 현실 은행 금리도 한 달에 한 번 바꿉니다.'
+      ? '지옥 층마다 물건 · 에틸라 파편이 떨어질 확률, 괴물마다 떨어뜨리는 노전, 보상 물건(뽑힐 비중이 클수록 자주)을 고칩니다. 비워 두면 기본값. 저장하면 10분 안에 모든 접속자에게 적용됩니다. 아래에서 현실 은행 금리(한 달에 한 번)와 현실 ↔ 지옥 환전 비율도 바꿉니다.'
       : tab === 'legal'
       ? '게임 설정 \'Heaven\'s Manual 정보\'의 이용약관 · 개인정보처리방침 페이지(/terms · /privacy)에 들어가는 회사 정보와 글입니다. 회사 정보는 두 문서에 함께 쓰입니다. 글 칸을 비워 두면 기본 글이 나가고, 기본 글 속 {company} 같은 칸은 위 회사 정보로 채워집니다. 저장하면 바로 반영됩니다. 법률 전문가에게 한 번 확인받는 것을 권합니다.'
       : tab === 'ads'
@@ -343,7 +343,8 @@ function adminDrops() {
   const get = async (ck: string) => { const r = await fetch(`api/config?key=${ck}`, { headers: { 'x-admin-key': key } }); if (r.status === 401) { showLogin('다시 로그인해 주세요.'); throw new Error('denied'); } return (await r.json()) ?? {}; };
   const put = async (ck: string, data: unknown) => { const r = await fetch('api/config', { method: 'POST', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: JSON.stringify({ key: ck, data }) }); return r.json().catch(() => ({})); };
   void (async () => {
-    let drops: { floors?: Record<string, FD>; fbShard?: number } = {}, bank: { th?: number; kr?: number; month?: string } = {};
+    type XC = { cashPerObol?: number; cashFeeRate?: number; cashFeeBase?: number; bahtPerObol?: number; obolFeeRate?: number; obolFeeBase?: number };
+    let drops: { floors?: Record<string, FD>; fbShard?: number } = {}, bank: { th?: number; kr?: number; month?: string; xch?: XC } = {};
     try { [drops, bank] = await Promise.all([get('drops'), get('bank')]); } catch { stat.textContent = '불러오지 못했습니다.'; return; }
     stat.remove();
     const readers: (() => void)[] = [];
@@ -443,9 +444,45 @@ function adminDrops() {
       const data: Record<string, unknown> = { month };
       if (iTh.value.trim() !== '') data.th = Math.max(0, Number(iTh.value) || 0);
       if (iKr.value.trim() !== '') data.kr = Math.max(0, Number(iKr.value) || 0);
-      saveB.disabled = true; const j = await put('bank', data); st2.textContent = j.ok ? `저장했습니다 (${month}).` : '저장하지 못했습니다.'; saveB.disabled = false;
+      if (bank.xch) data.xch = bank.xch; // 98차: 같은 'bank' 설정에 있는 환전 비율은 그대로 둔다
+      saveB.disabled = true; const j = await put('bank', data); if (j.ok) bank = data as typeof bank; st2.textContent = j.ok ? `저장했습니다 (${month}).` : '저장하지 못했습니다.'; saveB.disabled = false;
     };
     const row2 = h('div', 'actions'); row2.append(saveB, st2); card.append(row2);
+    // 98차 환전 비율 (현실 ↔ 지옥): 지옥에 갈 때 염소대왕의 방 환전상 오볼로 · 환생할 때 파샤르 · 할아버지. 업 한도(묵을 층 ÷ 13)는 그대로
+    const x0 = bank.xch ?? {}, D = XCH_DEFAULT;
+    const xg = h('div', 'drop-grid');
+    const iCash = numIn(x0.cashPerObol, String(D.cashPerObol), '1'), iCashFee = numIn(pct(x0.cashFeeRate), String(D.cashFeeRate * 100), '1'), iCashBase = numIn(x0.cashFeeBase, String(D.cashFeeBase), '10');
+    const iBaht = numIn(x0.bahtPerObol, String(D.bahtPerObol), '0.1'), iObolFee = numIn(pct(x0.obolFeeRate), String(D.obolFeeRate * 100), '1'), iObolBase = numIn(x0.obolFeeBase, String(D.obolFeeBase), '1');
+    const xRows: [string, HTMLElement][] = [
+      ['지옥 갈 때 · 1닢을 사는 데 드는 ฿', iCash], ['지옥 갈 때 · 수수료 %', iCashFee], ['지옥 갈 때 · 기본 수수료 ฿', iCashBase],
+      ['환생할 때 · 1닢이 바뀌는 ฿', iBaht], ['환생할 때 · 수수료 %', iObolFee], ['환생할 때 · 기본 수수료 (닢)', iObolBase],
+    ];
+    for (const [lab, el] of xRows) { const l = h('label', ''); l.append(h('span', '', lab), el); xg.append(l); }
+    const xPrev = h('p', 'hint', '');
+    const val = (i: HTMLInputElement, d: number, k = 1) => (i.value.trim() === '' ? d : Math.max(0, Number(i.value) || 0) / k);
+    const preview = () => {
+      const cp = Math.max(0.0001, val(iCash, D.cashPerObol)), cf = Math.min(0.95, val(iCashFee, D.cashFeeRate, 100)), cb = val(iCashBase, D.cashFeeBase);
+      const bp = Math.max(0.0001, val(iBaht, D.bahtPerObol)), of = Math.min(0.95, val(iObolFee, D.obolFeeRate, 100)), ob = val(iObolBase, D.obolFeeBase);
+      const a = 100_000, n = Math.floor((a - cb) / (1 + cf) / cp), o = 10_000, got = Math.floor(Math.max(0, (o - ob) / (1 + of)) * bp);
+      xPrev.textContent = `예) 통장 ฿${a.toLocaleString('en-US')}를 다 바꾸면 약 ${Math.max(0, n).toLocaleString('en-US')}닢 · 노전 ${o.toLocaleString('en-US')}닢을 다 바꾸면 약 ฿${got.toLocaleString('en-US')} (업 한도는 따로 — 묵을 층 ÷ 13만큼만 바꿀 수 있다). 비워 두면 기본값.`;
+    };
+    for (const [, el] of xRows) (el as HTMLInputElement).addEventListener('input', preview);
+    preview();
+    card.append(h('h4', '', '환전 비율 (현실 ↔ 지옥)'), h('p', 'hint', '지옥에 갈 때(염소대왕의 방 환전상 오볼로)와 환생할 때(파샤르 · 할아버지)의 값입니다. 현실 돈의 무게를 높이려면 지옥 갈 때 1닢 값을 낮추세요. 10분 안에 모든 접속자에게 적용됩니다.'), xg, xPrev);
+    const saveX = h('button', 'primary', '환율 저장'); const st3 = h('span', 'muted', '');
+    saveX.onclick = async () => {
+      const xc: XC = {};
+      if (iCash.value.trim() !== '') xc.cashPerObol = Math.max(0.0001, Number(iCash.value) || D.cashPerObol);
+      if (iCashFee.value.trim() !== '') xc.cashFeeRate = Math.min(0.95, Math.max(0, Number(iCashFee.value) || 0) / 100);
+      if (iCashBase.value.trim() !== '') xc.cashFeeBase = Math.max(0, Number(iCashBase.value) || 0);
+      if (iBaht.value.trim() !== '') xc.bahtPerObol = Math.max(0.0001, Number(iBaht.value) || D.bahtPerObol);
+      if (iObolFee.value.trim() !== '') xc.obolFeeRate = Math.min(0.95, Math.max(0, Number(iObolFee.value) || 0) / 100);
+      if (iObolBase.value.trim() !== '') xc.obolFeeBase = Math.max(0, Number(iObolBase.value) || 0);
+      const data = { ...bank, xch: xc };
+      saveX.disabled = true; st3.textContent = '저장하는 중…';
+      const j = await put('bank', data); if (j.ok) bank = data; st3.textContent = j.ok ? '저장했습니다. 10분 안에 적용됩니다.' : '저장하지 못했습니다.'; saveX.disabled = false;
+    };
+    const row3 = h('div', 'actions'); row3.append(saveX, st3); card.append(row3);
   })();
   return card;
 }
