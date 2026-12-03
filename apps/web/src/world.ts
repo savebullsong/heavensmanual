@@ -31,7 +31,7 @@ import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cui
 import * as sfx from './sfx.ts';
 import { MONSTERS, GUARDS, floorDef, GURMA_FULL, fordWob, type MonsterDef, type GuardDef, raidState, FIELD_BOSS, floorCurve, knightMul } from './hell.ts';
 import { rollLoot, ITEMS, iconFor, moneyText, REAL_RARE_RATE, rollRealRare } from './items.ts';
-import { drawHellBank, drawAtone, drawRebirthGate, drawUpGate, drawStaffDoor } from './hellhalls.ts';
+import { drawHellBank, drawAtone, drawRebirthGate, drawUpGate, drawStaffDoor, staffSignArt } from './hellhalls.ts';
 import { vistaParts, VISTA_UP_SS, type VistaPart } from './hellvista.ts';
 import { SKIN_COLORS, HAIR_COLORS, HAIR_STYLES } from './character.ts';
 import { weatherHell } from './hellweather.ts';
@@ -471,7 +471,7 @@ interface Car {
 interface Coin { x: number; y: number; amount: number; sprite: Graphics; fromVictim: boolean; life: number; notes?: boolean; claimed?: boolean; sid?: number; taking?: boolean; pid?: number; owner?: string; until?: number; tag?: Text; takeT?: number; srv?: boolean; /** 80차: 경비병이 잡은 습격 괴물의 더미 — 아무나 줍고, 이 때까지 아무도 안 주우면 마을 사람이 가져간다 */ npcAt?: number; npcBy?: Walker }
 /** 69차 나눔 더미: 쓰러진 괴물 둘레에 기여한 사람마다 떨어지는 몫 (o = 주인 아이디 · c 돈 / i 물건 · n 노전이면 1) */
 interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?: number; i?: string; /** 79차: 방장이 서버에 적어 둔 더미 (주운 사람은 서버에 적힌 만큼 한 번만 받는다) */ s?: 1; /** 80차: 주인 없는 더미 (아무나 바로) */ f?: 1 }
-interface BView { parts: Sprite[]; base: Texture; x: number; y: number; w: number; h: number; top: number; lx: number; ly: number; alpha?: Uint8Array; cv?: HTMLCanvasElement; b: Building; ghost?: { parts: Sprite[]; base: Texture; a: number; used: number }; /** 83차 광고판 전광판 (지금 붙은 광고 열쇠) */ bb?: { s: BBScreen; key: string }; /** 89차 거리 전광판 (면을 따라 자른 조각) */ mon?: Sprite[] }
+interface BView { parts: Sprite[]; base: Texture; x: number; y: number; w: number; h: number; top: number; lx: number; ly: number; alpha?: Uint8Array; cv?: HTMLCanvasElement; b: Building; ghost?: { parts: Sprite[]; base: Texture; a: number; used: number }; /** 83차 광고판 전광판 (지금 붙은 광고 열쇠) */ bb?: { s: BBScreen; key: string }; /** 89차 거리 전광판 (면을 따라 자른 조각) */ mon?: Sprite[]; /** 96차 직원 전용 팻말 그림 */ signTex?: Texture }
 /** 89차 거리 전광판 그림 한 장 (테 포함) — 실제로 보이는 폭(약 110px)의 두 배 */
 const MON_CW = 224, MON_CH = 132, MON_BZ = 7;
 interface Floater { obj: Container; t: number; vy: number }
@@ -1717,8 +1717,30 @@ export class WorldScene {
     const top = bbd ? BB_TOP + 24 : lmk && this.realm === 'real' ? landmarkTop(b.h, lmk) + 40 : dal ? 34 + 16 + Math.min(b.w, b.d) * 3 : b.cat === 'palace' ? b.h + 40 : b.cat === 'shipctr' ? b.h + 70 : b.cat === 'post' && this.realm === 'heaven' ? b.h + 30 : b.cat === 'attraction' ? b.h + 30 : b.cat === 'sanct' ? (SANCT_TOP[(b as { att?: string }).att ?? 'church'] ?? 260) + 20 : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel') ? b.h + 30 : b.cat === 'ujusae' ? COSMIC_TOP : b.cat === 'loan' ? LOAN_TOP : b.cat === 'hbank' ? b.h + 26 + 16 + 18 + 40 : b.cat === 'atone' ? b.h + 26 + 86 : b.cat === 'rebirth' ? b.h + 4 : hellTheme ? b.h : kitOk ? buildingTop(b, this.low) : buildingHeight(b.h);
     const [lx] = iso(b.i0 + b.w / 2, b.j0 + b.d / 2);
     // 22차: 벽이 있는 자리(투명 여백 판정)는 처음 필요할 때 만든다 — 건물을 세울 때마다 픽셀 전체를 읽던 비용을 뺐다
-    const mon = this.monitorFor(b);
-    return { parts, base, x: d.x, y: d.y, w: W, h: H, top, lx, ly: (b.i0 + b.j0) * (TH / 2) - top + 4, cv: d.canvas, b, ...(bbd ? { bb: { s: bbd.screen, key: '' } } : {}), ...(mon ? { mon } : {}) };
+    const mon0 = this.monitorFor(b), sign = b.cat === 'staffdoor' && !this.zone.interior ? this.signFor(b) : null;
+    const mon = mon0 || sign ? [...(mon0 ?? []), ...(sign?.parts ?? [])] : null;
+    return { parts, base, x: d.x, y: d.y, w: W, h: H, top, lx, ly: (b.i0 + b.j0) * (TH / 2) - top + 4, cv: d.canvas, b, ...(bbd ? { bb: { s: bbd.screen, key: '' } } : {}), ...(mon ? { mon } : {}), ...(sign ? { signTex: sign.tex } : {}) };
+  }
+  /** 96차: 직원 전용 팻말 — 화면 배율 × 기기 해상도만큼 큰 그림을 왼쪽 앞 벽면 기울기 그대로 붙인다 (건물 그림 해상도로 그린 글자가 늘어나 흐렸다).
+   *  반 칸씩 잘라 조각마다 앞뒤 순서를 준다 (앞을 지나는 사람에게 가려지게) */
+  private signFor(b: Building): { parts: Sprite[]; tex: Texture } {
+    const S = Math.min(4, Math.max(2, Math.ceil((this.app.renderer.resolution || 1) * Math.max(this.zoom, this.wantZoom()))));
+    const faceW = (b.w - 0.2) * (TW / 2);
+    const art = staffSignArt(t().staffDoorSign, faceW, S);
+    const j1 = b.j0 + b.d, a0 = b.i0 + 0.1 + (faceW - art.pw) / 2 / (TW / 2), lenI = art.pw / (TW / 2);
+    const [ox, oy] = iso(a0, j1 + 0.05), zTop = b.h - 2;
+    const tex = Texture.from(art.canvas); tex.source.scaleMode = 'linear';
+    const CW = art.canvas.width, CH = art.canvas.height, N = Math.max(1, Math.ceil(lenI / 0.5)), parts: Sprite[] = [];
+    for (let k = 0; k < N; k++) {
+      const x0 = Math.round((k / N) * CW), x1 = Math.round(((k + 1) / N) * CW);
+      const s = new Sprite(new Texture({ source: tex.source, frame: new Rectangle(x0, 0, x1 - x0, CH) }));
+      s.setFromMatrix(new Matrix(1 / S, 0.5 / S, 0, 1 / S, ox + x0 / S, oy - zTop + (0.5 * x0) / S));
+      s.zIndex = a0 + ((k + 1) / N) * lenI + j1 - 0.19;
+      s.eventMode = 'none';
+      this.objects.addChild(s);
+      parts.push(s);
+    }
+    return { parts, tex };
   }
   // ───────── 89차 거리 전광판: 두 도시 모든 구역, 대로를 마주 보는 상가 건물 2층 높이 ─────────
   // 화면 그림은 한 장(모두 같은 순간 같은 광고)을 같이 쓰고, 건물 띠처럼 면을 따라 조각내어 앞뒤 순서를 준다 (지나가는 사람 · 앞 건물과 겹쳐도 바르게)
@@ -1848,6 +1870,7 @@ export class WorldScene {
   private dropBuilding(v: BView) {
     for (const s of v.parts) s.destroy({ texture: true });
     for (const s of v.mon ?? []) s.destroy({ texture: true }); // 89차: 조각 틀만 버리고 함께 쓰는 화면 그림은 남긴다
+    v.signTex?.destroy(true); // 96차: 팻말 그림은 건물마다 따로라 함께 버린다
     v.base.destroy(true);
     this.dropGhost(v);
   }
@@ -13419,7 +13442,7 @@ export class WorldScene {
       lift += this.vistaLook;
     }
     const zw = this.wantZoom();
-    if (zw !== this.zoom) { this.zoom = zw; this.camera.scale.set(zw); this.lights.scale.set(zw); this.talkLayer.scale.set(zw); this.cullT = 0; }
+    if (zw !== this.zoom) { this.zoom = zw; this.camera.scale.set(zw); this.lights.scale.set(zw); this.talkLayer.scale.set(zw); this.cullT = 0; if (this.zone.buildings.some((q) => q.cat === 'staffdoor')) this.clearBuildings(); } // 96차: 팻말 해상도를 새 배율에 맞춘다
     const z = this.zoom;
     this.camera.position.set(Math.round(vw / 2 - cpx * z + shx), Math.round(vh / 2 - cpy * z + 20 + shy + lift));
     this.lights.position.copyFrom(this.camera.position);

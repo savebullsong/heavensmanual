@@ -631,37 +631,46 @@ export function drawStaffDoor(b: Building, floor: number, sign: string) {
   { const [hx, hy] = P(m + 0.26, j1 + 0.05, 20); R(hx - 1, hy - 3, 2, 6, '#c9a23e'); }
   // 노란 · 검은 줄무늬 문틀
   for (let z = 0; z < 46; z += 4) for (const x of [m - 0.5, m + 0.42]) qL(x, x + 0.08, z, z + 2, (z / 4) % 2 ? '#e8c43a' : '#1a1410', 1, 0.03);
-  // 팻말 (현재 언어) — 95차: 글자가 너무 작고 언어를 바꾸면 판 밖으로 튀어나오던 것.
-  //   벽면을 따라 비스듬히 붙인 쇠 팻말(벽 너비 안) · 글자는 판에 맞춰 크기를 고르고, 길면 낱말 사이에서 두 줄로 나눈다
-  { const [ox, oy] = P(i0 + 0.1, j1 + 0.05, 0);
-    const maxW = (w - 0.2) * (TW / 2) - 8; // 팻말 안쪽 너비 (가로 점)
-    const fontOf = (px: number) => `bold ${px}px system-ui, -apple-system, "Segoe UI", "Noto Sans KR", "Noto Sans Thai", sans-serif`;
-    const words = (() => { // 낱말 나누기 (띄어쓰기 없는 타이 글도 낱말 단위로)
-      const Seg = (Intl as unknown as { Segmenter?: new (l?: string, o?: { granularity: string }) => { segment(s: string): Iterable<{ segment: string; isWordLike?: boolean }> } }).Segmenter;
-      if (/\s/.test(sign.trim()) || !Seg) return sign.trim().split(/\s+/);
-      return [...new Seg(undefined, { granularity: 'word' }).segment(sign)].map((s) => s.segment).filter((s) => s.trim());
-    })();
-    const fit = (lines: string[], hi: number, lo: number) => { for (let px = hi; px >= lo; px--) { g.font = fontOf(px); if (lines.every((l) => g.measureText(l).width <= maxW)) return px; } return 0; };
-    let lines = [sign.trim()];
-    let px = fit(lines, 12, 9);
-    if (!px && words.length > 1) { // 두 줄: 두 줄의 길이가 가장 비슷한 자리에서 나눈다
-      let best = [sign], bw = Infinity; g.font = fontOf(10);
-      for (let k = 1; k < words.length; k++) { const sep = /\s/.test(sign) ? ' ' : ''; const a = words.slice(0, k).join(sep), b2 = words.slice(k).join(sep); const wd = Math.max(g.measureText(a).width, g.measureText(b2).width); if (wd < bw) { bw = wd; best = [a, b2]; } }
-      lines = best; px = fit(lines, 11, 7);
-    }
-    if (!px) px = fit(lines, 8, 6) || 6;
-    g.font = fontOf(px);
-    const lh = px + (lines.length > 1 ? 1 : 2), ph = lines.length * lh + 6, tw = Math.max(...lines.map((l) => g.measureText(l).width)), pw = Math.min(maxW + 6, tw + 12);
-    const lx0 = ((w - 0.2) * (TW / 2) - pw) / 2, ly0 = -(Hw - 2); // 문 위 벽 띠 (95차: 건물을 조금 높여 두 줄이 들어갈 자리를 냈다)
-    g.save(); g.setTransform(1, 0.5, 0, 1, ox, oy); // 벽면 기울기 그대로
-    g.fillStyle = '#14100c'; g.fillRect(Math.round(lx0) - 1, Math.round(ly0) - 1, Math.round(pw) + 2, Math.round(ph) + 2);
-    g.fillStyle = '#e8c43a'; g.fillRect(Math.round(lx0), Math.round(ly0), Math.round(pw), Math.round(ph));
-    g.fillStyle = '#1a1410'; g.fillRect(Math.round(lx0) + 2, Math.round(ly0) + 2, Math.round(pw) - 4, Math.round(ph) - 4);
-    for (const [rx, ry] of [[lx0 + 1, ly0 + 1], [lx0 + pw - 2, ly0 + 1], [lx0 + 1, ly0 + ph - 2], [lx0 + pw - 2, ly0 + ph - 2]]) { g.fillStyle = '#8a6a2a'; g.fillRect(Math.round(rx), Math.round(ry), 1, 1); } // 귀퉁이 못
-    g.fillStyle = '#f2cf44'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    lines.forEach((l, n) => g.fillText(l, Math.round(lx0 + pw / 2), Math.round(ly0 + 3 + lh * (n + 0.5))));
-    g.restore(); }
+  // 팻말은 96차부터 건물 그림에 넣지 않고 world가 고해상도로 따로 붙인다 (staffSignArt) — 건물 그림 해상도로 비스듬히 그린 글자가 화면 배율만큼 늘어나 흐렸다
+  void sign;
   // 문 위 작은 등 (붉은 빛)
   { const [lx, ly] = P(m, j1 + 0.08, 48); R(lx - 2, ly - 2, 4, 3, '#ff5a3a'); }
   return finish();
+}
+
+
+/** 96차: 직원 전용 팻말 — 화면 배율에 맞춘 고해상도(S배) 그림. 비스듬히 붙이는 건 world가 행렬로 한다.
+ *  판 안에 들어가게 글자 크기를 고르고(12→9), 넘치면 낱말 사이에서 두 줄로 나눈다. 돌려주는 pw · ph는 1배 단위 크기 */
+export function staffSignArt(sign: string, faceW: number, S: number): { canvas: HTMLCanvasElement; pw: number; ph: number } {
+  const maxW = faceW - 8;
+  const m = document.createElement('canvas').getContext('2d')!;
+  const fontOf = (px: number) => `700 ${px}px system-ui, -apple-system, "Segoe UI", "Noto Sans KR", "Noto Sans Thai", sans-serif`;
+  const text = sign.trim();
+  const words = (() => {
+    const Seg = (Intl as unknown as { Segmenter?: new (l?: string, o?: { granularity: string }) => { segment(s: string): Iterable<{ segment: string }> } }).Segmenter;
+    if (/\s/.test(text) || !Seg) return text.split(/\s+/);
+    return [...new Seg(undefined, { granularity: 'word' }).segment(text)].map((q) => q.segment).filter((q) => q.trim());
+  })();
+  const fit = (lines: string[], hi: number, lo: number) => { for (let px = hi; px >= lo; px -= 0.5) { m.font = fontOf(px); if (lines.every((l) => m.measureText(l).width <= maxW)) return px; } return 0; };
+  let lines = [text];
+  let px = fit(lines, 12, 9.5);
+  if (!px && words.length > 1) {
+    let best = [text], bw = Infinity; m.font = fontOf(10);
+    const sep = /\s/.test(text) ? ' ' : '';
+    for (let k = 1; k < words.length; k++) { const a = words.slice(0, k).join(sep), b2 = words.slice(k).join(sep); const wd = Math.max(m.measureText(a).width, m.measureText(b2).width); if (wd < bw) { bw = wd; best = [a, b2]; } }
+    lines = best; px = fit(lines, 11, 7.5);
+  }
+  if (!px) px = fit(lines, 8, 6) || 6;
+  m.font = fontOf(px);
+  const lh = px * (lines.length > 1 ? 1.12 : 1.2), tw = Math.max(...lines.map((l) => m.measureText(l).width));
+  const pw = Math.min(maxW + 6, Math.ceil(tw + 12)), ph = Math.ceil(lines.length * lh + 6);
+  const c = document.createElement('canvas'); c.width = Math.ceil(pw * S); c.height = Math.ceil(ph * S);
+  const g = c.getContext('2d')!; g.scale(S, S);
+  g.fillStyle = '#100c09'; g.fillRect(0, 0, pw, ph);
+  g.fillStyle = '#d9b43a'; g.fillRect(0.6, 0.6, pw - 1.2, ph - 1.2);
+  g.fillStyle = '#17120d'; g.fillRect(1.8, 1.8, pw - 3.6, ph - 3.6);
+  g.fillStyle = '#7a5e26'; for (const [x, y] of [[1.2, 1.2], [pw - 1.2, 1.2], [1.2, ph - 1.2], [pw - 1.2, ph - 1.2]]) { g.beginPath(); g.arc(x, y, 0.55, 0, Math.PI * 2); g.fill(); }
+  g.font = fontOf(px); g.textAlign = 'center'; g.textBaseline = 'middle';
+  lines.forEach((l, n) => { const y = 3 + lh * (n + 0.5) + px * 0.04; g.fillStyle = 'rgba(0,0,0,0.75)'; g.fillText(l, pw / 2 + 0.35, y + 0.45); g.fillStyle = '#f4d24a'; g.fillText(l, pw / 2, y); });
+  return { canvas: c, pw, ph };
 }
