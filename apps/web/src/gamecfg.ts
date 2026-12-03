@@ -16,10 +16,10 @@ export interface FloorDrop {
 }
 export interface DropCfg { floors?: Record<string, FloorDrop>; /** 필드 보스 파편 하나하나가 떨어질 확률 */ fbShard?: number }
 export interface XchCfg { cashPerObol?: number; cashFeeRate?: number; cashFeeBase?: number; bahtPerObol?: number; obolFeeRate?: number; obolFeeBase?: number }
-export interface BankCfg { /** 태국 연 금리 % */ th?: number; /** 한국 연 금리 % */ kr?: number; /** 적용한 달 (YYYY-MM) */ month?: string; /** 98차 환전 비율 (현실 ↔ 지옥) — 'bank' 설정에 함께 둔다 */ xch?: XchCfg }
+export interface BankCfg { /** 태국 연 금리 % */ th?: number; /** 한국 연 금리 % */ kr?: number; /** 적용한 달 (YYYY-MM) */ month?: string; /** 98차 환전 비율 (현실 ↔ 지옥, 바트 — 102차부터 쓰지 않는다) */ xch?: XchCfg; /** 102차 환전 (원화 기준) */ xchW?: XchW }
 
-import { DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT } from './cfgdefaults.ts';
-export { DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT };
+import { DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT, XCHW_DEFAULT, XCH_WON, type XchW } from './cfgdefaults.ts';
+export { DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT, XCHW_DEFAULT };
 
 let drops: DropCfg = {};
 let bank: BankCfg = {};
@@ -37,12 +37,25 @@ export function dropCfg(f: number) {
 }
 export function fbShardRate() { return num(drops.fbShard, DROP_DEFAULT.fbShard); }
 export function bankRates() { return { th: num(bank.th, BANK_DEFAULT.th), kr: num(bank.kr, BANK_DEFAULT.kr) }; }
-/** 98차 환전 비율 (관리자가 고친 값 · 없거나 이상하면 기본값) — 1닢 값은 0보다 커야 한다 */
-export function xchCfg() {
-  const x = bank.xch ?? {}, D = XCH_DEFAULT, pos = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : d);
+/** 102차 환전 (관리자가 원화로 적은 값 · 없거나 이상하면 기본값) */
+export function xchW() {
+  const x: XchW = bank.xchW ?? {}, D = XCHW_DEFAULT, pos = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : d);
   return {
-    cashPerObol: pos(x.cashPerObol, D.cashPerObol), cashFeeRate: Math.min(0.95, num(x.cashFeeRate, D.cashFeeRate)), cashFeeBase: num(x.cashFeeBase, D.cashFeeBase),
-    bahtPerObol: pos(x.bahtPerObol, D.bahtPerObol), obolFeeRate: Math.min(0.95, num(x.obolFeeRate, D.obolFeeRate)), obolFeeBase: num(x.obolFeeBase, D.obolFeeBase),
+    buyWon: pos(x.buyWon, D.buyWon), buyFeePct: Math.min(95, num(x.buyFeePct, D.buyFeePct)), buyFeeWon: num(x.buyFeeWon, D.buyFeeWon),
+    sellWon: pos(x.sellWon, D.sellWon), sellFeePct: Math.min(95, num(x.sellFeePct, D.sellFeePct)), sellFeeWon: num(x.sellFeeWon, D.sellFeeWon),
+    inMaxPct: Math.min(100, num(x.inMaxPct, D.inMaxPct)), evilZero: pos(x.evilZero, D.evilZero),
+    outPerPct: num(x.outPerPct, D.outPerPct), outMaxPct: Math.min(100, num(x.outMaxPct, D.outMaxPct)), climbWorth: num(x.climbWorth, D.climbWorth),
+    goodWonHeaven: num(x.goodWonHeaven, D.goodWonHeaven), goodWonOther: num(x.goodWonOther, D.goodWonOther),
+  };
+}
+/** 게임 속 셈(바트)으로 바꾼 환전 값 — 지전송금 · 밀수도 이 값을 쓴다 */
+export function xchCfg() {
+  const w = xchW(), R = XCH_WON;
+  return {
+    cashPerObol: w.buyWon / R, cashFeeRate: w.buyFeePct / 100, cashFeeBase: w.buyFeeWon / R,
+    bahtPerObol: w.sellWon / R, obolFeeRate: w.sellFeePct / 100, sellFeeBase: w.sellFeeWon / R,
+    inMax: w.inMaxPct / 100, evilZero: w.evilZero, outPer: w.outPerPct / 100, outMax: w.outMaxPct / 100, climbWorth: w.climbWorth,
+    goodHeaven: w.goodWonHeaven / R, goodOther: w.goodWonOther / R,
   };
 }
 function num(v: unknown, d: number) { return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : d; }

@@ -1,6 +1,9 @@
 // 101차 후속: 같은 브라우저에 게임 창이 둘 — 먼저 열린 창은 쉰다
 export const more101 = {
   ko: {
+    xchSinner: '네 악업은 {e}. 악업이 {z}을 넘긴 영혼에겐 한 닢도 못 바꿔 줘. 이승의 돈은 이승에 두고 왔어야지.',
+    xchOptSinner: '바꿀 수 없음 · 악업 {z} 이상',
+    lobbyXNoAtone: '여기서 아무 값도 치르지 않으셨군요. 쓰러져 보지도, 층을 올라와 보지도 않은 노전은 한 닢도 위로 못 갑니다. 지옥 은행에 그대로 둡니다.',
     takenTitle: '다른 곳에서 접속 중이에요',
     takenText: '이 계정으로 다른 기기나 창에서 게임을 열었어요. 진행이 엉키지 않게 이 화면은 저장을 멈췄습니다.',
     takenGo: '여기서 이어 하기',
@@ -10,6 +13,9 @@ export const more101 = {
     tabSleepGo: '이 창에서 이어 하기',
   },
   th: {
+    xchSinner: 'กรรมชั่วของเจ้า {e} วิญญาณที่กรรมชั่วถึง {z} ข้าแลกให้ไม่ได้สักโอบอล เงินโลกมนุษย์ควรทิ้งไว้ที่โลกมนุษย์',
+    xchOptSinner: 'แลกไม่ได้ · กรรมชั่ว {z} ขึ้นไป',
+    lobbyXNoAtone: 'ท่านยังไม่ได้ชดใช้อะไรที่นี่เลย โอบอลที่ไม่เคยล้มลงหรือขึ้นชั้นมา ขึ้นไปข้างบนไม่ได้สักเหรียญ เก็บไว้ในธนาคารนรกตามเดิม',
     takenTitle: 'มีการเข้าเล่นจากที่อื่น',
     takenText: 'บัญชีนี้ถูกเปิดเล่นจากอุปกรณ์หรือหน้าต่างอื่น หน้าจอนี้จึงหยุดบันทึกไว้ เพื่อไม่ให้ความคืบหน้าปนกัน',
     takenGo: 'เล่นต่อที่นี่',
@@ -19,6 +25,9 @@ export const more101 = {
     tabSleepGo: 'เล่นต่อในหน้าต่างนี้',
   },
   en: {
+    xchSinner: "Your evil deeds: {e}. A soul at {z} or more gets not a single obol from me. Living money should have stayed with the living.",
+    xchOptSinner: 'Can\'t exchange · evil {z} or more',
+    lobbyXNoAtone: "You've paid nothing here. Obols that never fell or climbed can't go up — not one. They stay in the hell bank.",
     takenTitle: 'Playing somewhere else',
     takenText: 'This account was opened on another device or window. To keep your progress from getting tangled, this screen has stopped saving.',
     takenGo: 'Continue here',

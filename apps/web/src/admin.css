@@ -108,3 +108,7 @@ header button { grid-column: 2; grid-row: 1; }
 .legal-doc .actions b { font-size: 13px; min-width: 64px; }
 .legal-doc .actions a { color: #f2d27a; font-size: 12px; }
 .legal-doc textarea { width: 100%; box-sizing: border-box; min-height: 220px; padding: 8px 10px; background: #120d09; color: #eadfc8; border: 1px solid #4a3424; border-radius: 6px; font: 13px/1.6 system-ui, sans-serif; resize: vertical; }
+/* 102차 환전 (원화 기준) */
+.xch-sub { margin: 14px 0 6px; font-size: 12.5px; font-weight: 700; color: #b9893a; letter-spacing: .01em; }
+.xch-prev { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: rgba(185, 137, 58, .08); border: 1px solid rgba(185, 137, 58, .25); }
+.xch-prev p { margin: 3px 0; line-height: 1.55; }

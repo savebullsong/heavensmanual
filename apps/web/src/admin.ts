@@ -12,7 +12,7 @@ import { dialogBook } from './dialogbook.ts';
 import { AD_W, AD_H, AD_SAFE_W, AD_SAFE_H, drawAdGuide } from './adguide.ts';
 import { FLOORS, MONSTERS, OPEN_FLOORS } from './hell.ts';
 import { HELL_LOOT, ITEMS } from './items.ts';
-import { DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT } from './cfgdefaults.ts';
+import { DROP_DEFAULT, BANK_DEFAULT, XCHW_DEFAULT, XCH_WON as WON } from './cfgdefaults.ts';
 import { groundRow, snapToGround } from './bldsnap.ts';
 import type { Lang } from './i18n.ts';
 import { DEFAULTS, DOC_TITLE, CONTACT_DEFAULT, EFFECTIVE_DEFAULT, type LegalCfg, type LegalDoc, type Company } from './legaltext.ts';
@@ -344,7 +344,8 @@ function adminDrops() {
   const put = async (ck: string, data: unknown) => { const r = await fetch('api/config', { method: 'POST', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: JSON.stringify({ key: ck, data }) }); return r.json().catch(() => ({})); };
   void (async () => {
     type XC = { cashPerObol?: number; cashFeeRate?: number; cashFeeBase?: number; bahtPerObol?: number; obolFeeRate?: number; obolFeeBase?: number };
-    let drops: { floors?: Record<string, FD>; fbShard?: number } = {}, bank: { th?: number; kr?: number; month?: string; xch?: XC } = {};
+    type XW = Partial<Record<keyof typeof XCHW_DEFAULT, number>>;
+    let drops: { floors?: Record<string, FD>; fbShard?: number } = {}, bank: { th?: number; kr?: number; month?: string; xch?: XC; xchW?: XW } = {};
     try { [drops, bank] = await Promise.all([get('drops'), get('bank')]); } catch { stat.textContent = '불러오지 못했습니다.'; return; }
     stat.remove();
     const readers: (() => void)[] = [];
@@ -445,46 +446,62 @@ function adminDrops() {
       if (iTh.value.trim() !== '') data.th = Math.max(0, Number(iTh.value) || 0);
       if (iKr.value.trim() !== '') data.kr = Math.max(0, Number(iKr.value) || 0);
       if (bank.xch) data.xch = bank.xch; // 98차: 같은 'bank' 설정에 있는 환전 비율은 그대로 둔다
+      if (bank.xchW) data.xchW = bank.xchW; // 102차 원화 환전도
       saveB.disabled = true; const j = await put('bank', data); if (j.ok) bank = data as typeof bank; st2.textContent = j.ok ? `저장했습니다 (${month}).` : '저장하지 못했습니다.'; saveB.disabled = false;
     };
     const row2 = h('div', 'actions'); row2.append(saveB, st2); card.append(row2);
-    // 98차 환전 비율 (현실 ↔ 지옥): 지옥에 갈 때 염소대왕의 방 환전상 오볼로 · 환생할 때 파샤르 · 할아버지. 업 한도(묵을 층 ÷ 13)는 그대로
-    // 100차: 두 방향을 같은 꼴로 — 둘 다 '1닢 = ₩얼마'(원화로 적는다). 지옥 갈 때는 1닢을 사는 값, 환생할 때는 1닢을 파는(바꿔 받는) 값. 저장은 예전처럼 바트(÷40)
-    const WON = 40; // items.ts WON_RATE와 같다 (₩40 = ฿1)
-    const x0 = bank.xch ?? {}, D = XCH_DEFAULT;
-    const w = (v: number | undefined) => (v === undefined ? undefined : +(v * WON).toFixed(2));
-    const xg = h('div', 'drop-grid');
-    const iCash = numIn(w(x0.cashPerObol), String(D.cashPerObol * WON), '100'), iCashFee = numIn(pct(x0.cashFeeRate), String(D.cashFeeRate * 100), '1'), iCashBase = numIn(w(x0.cashFeeBase), String(D.cashFeeBase * WON), '100');
-    const iBaht = numIn(w(x0.bahtPerObol), String(D.bahtPerObol * WON), '1'), iObolFee = numIn(pct(x0.obolFeeRate), String(D.obolFeeRate * 100), '1'), iObolBase = numIn(x0.obolFeeBase, String(D.obolFeeBase), '1');
-    const xRows: [string, HTMLElement][] = [
-      ['지옥 갈 때 (노전을 산다) · 1닢 = ₩', iCash], ['지옥 갈 때 · 수수료 %', iCashFee], ['지옥 갈 때 · 기본 수수료 ₩', iCashBase],
-      ['환생할 때 (노전을 판다) · 1닢 = ₩', iBaht], ['환생할 때 · 수수료 %', iObolFee], ['환생할 때 · 기본 수수료 (닢)', iObolBase],
-    ];
-    for (const [lab, el] of xRows) { const l = h('label', ''); l.append(h('span', '', lab), el); xg.append(l); }
-    const xPrev = h('p', 'hint', '');
-    const val = (i: HTMLInputElement, d: number, k = 1) => (i.value.trim() === '' ? d : Math.max(0, Number(i.value) || 0) / k);
-    const won = (b: number) => `₩${Math.round(b * WON).toLocaleString('en-US')}`, baht = (b: number) => `฿${Math.round(b).toLocaleString('en-US')}`;
-    const preview = () => {
-      const cp = Math.max(0.0001, val(iCash, D.cashPerObol, WON)), cf = Math.min(0.95, val(iCashFee, D.cashFeeRate, 100)), cb = val(iCashBase, D.cashFeeBase, WON);
-      const bp = Math.max(0.0001, val(iBaht, D.bahtPerObol, WON)), of = Math.min(0.95, val(iObolFee, D.obolFeeRate, 100)), ob = val(iObolBase, D.obolFeeBase);
-      const a = 100_000, n = Math.floor((a - cb) / (1 + cf) / cp), o = 10_000, got = Math.floor(Math.max(0, (o - ob) / (1 + of)) * bp);
-      const gap = cp / bp;
-      xPrev.textContent = `1닢: 살 때 ${won(cp)}(${baht(cp)}) · 팔 때 ${won(bp)}(${baht(bp)}) — 사는 값이 파는 값의 ${gap >= 10 ? Math.round(gap).toLocaleString('en-US') : gap.toFixed(1)}배. 예) 통장 ${won(a)}(${baht(a)})를 다 바꾸면 약 ${Math.max(0, n).toLocaleString('en-US')}닢 · 노전 ${o.toLocaleString('en-US')}닢을 다 바꾸면 약 ${won(got)}(${baht(got)}). 업 한도는 따로(묵을 층 ÷ 13만큼만). 비워 두면 기본값.`;
+    // 102차 환전 (현실 ↔ 지옥) — 모든 값을 원화로. 환생할 때 '1닢 = ₩' · 지옥 갈 때 '₩ = 1닢'. 저장은 'bank' 설정의 xchW (98차 바트 칸 xch는 더 쓰지 않는다)
+    const W0: XW = bank.xchW ?? {}, D = XCHW_DEFAULT;
+    const fld = (k: keyof typeof XCHW_DEFAULT, step: string) => numIn(W0[k], String(D[k]), step);
+    const F = {
+      sellWon: fld('sellWon', '1'), sellFeePct: fld('sellFeePct', '1'), sellFeeWon: fld('sellFeeWon', '100'),
+      buyWon: fld('buyWon', '10'), buyFeePct: fld('buyFeePct', '1'), buyFeeWon: fld('buyFeeWon', '100'),
+      inMaxPct: fld('inMaxPct', '0.5'), evilZero: fld('evilZero', '1'),
+      outPerPct: fld('outPerPct', '0.01'), outMaxPct: fld('outMaxPct', '0.5'), climbWorth: fld('climbWorth', '1'),
+      goodWonHeaven: fld('goodWonHeaven', '1000'), goodWonOther: fld('goodWonOther', '1000'),
     };
-    for (const [, el] of xRows) (el as HTMLInputElement).addEventListener('input', preview);
+    const group = (title: string, rows: [string, HTMLInputElement][]) => {
+      const g = h('div', 'drop-grid'); for (const [lab, el] of rows) { const l = h('label', ''); l.append(h('span', '', lab), el); g.append(l); }
+      return [h('h5', 'xch-sub', title), g];
+    };
+    const v = (k: keyof typeof XCHW_DEFAULT) => { const i = F[k]; return i.value.trim() === '' ? D[k] : Math.max(0, Number(i.value) || 0); };
+    const xPrev = h('div', 'hint xch-prev');
+    const W = (n: number) => `₩${Math.round(n).toLocaleString('en-US')}`, B = (won: number) => `฿${Math.round(won / WON).toLocaleString('en-US')}`, N = (n: number) => `${Math.floor(n).toLocaleString('en-US')}닢`;
+    const preview = () => {
+      const sw = Math.max(0.0001, v('sellWon')), sf = Math.min(95, v('sellFeePct')) / 100, sb = v('sellFeeWon');
+      const bw = Math.max(0.0001, v('buyWon')), bf = Math.min(95, v('buyFeePct')) / 100, bb = v('buyFeeWon');
+      const inMax = Math.min(100, v('inMaxPct')) / 100, zero = Math.max(1, v('evilZero')), per = v('outPerPct') / 100, outMax = Math.min(100, v('outMaxPct')) / 100, climb = v('climbWorth');
+      // 환생할 때: 노전 100,000닢 · 쓰러짐 40 · 올라간 층 3
+      const own = 100_000, died = 40, ups = 3, paid = died + ups * climb, share = Math.min(outMax, paid * per), n = Math.floor(own * share);
+      const gross = n * sw, fee = gross * sf + sb, net = Math.max(0, gross - fee);
+      // 지옥 갈 때: 통장 ₩10,000,000 · 악업 10
+      const bank0 = 10_000_000, evil = 10, ishare = Math.max(0, inMax * (1 - evil / zero)), cap = bank0 * ishare;
+      const k = Math.max(0, Math.floor(Math.min(cap, (bank0 - bb) / (1 + bf)) / bw)), cost = k * bw, kfee = cost * bf + bb;
+      // 한 바퀴 (한도 없이): ₩1,000,000 → 노전 → 원화
+      const loop = Math.max(0, ((1_000_000 - bb) / (1 + bf) / bw) * sw * (1 - sf) - sb);
+      const ppp = 120;
+      const lines = [
+        `환생할 때 — 노전 ${N(own)} · 쓰러짐 ${died}번 + 층주의 문으로 올라간 층 ${ups} × ${climb} = 치른 값 ${paid} → 몫 ${(share * 100).toFixed(1)}% = ${N(n)} → ${W(gross)} − 수수료 ${W(fee)} = 받는 돈 ${W(net)} (${B(net)})`,
+        `지옥 갈 때 — 통장 ${W(bank0)} · 악업 ${evil} → 몫 ${(ishare * 100).toFixed(1)}% = ${W(cap)}까지 → ${N(k)} (값 ${W(cost)} + 수수료 ${W(kfee)}, 통장에서)`,
+        `한 바퀴 — ${W(1_000_000)}을 노전으로 샀다가 다시 원화로 바꾸면 ${W(loop)} (${(loop / 10_000).toFixed(1)}%)만 남는다. 1닢의 지옥 물가 값어치는 약 ${W(ppp)} (같은 공격력 무기 값으로 견줌) — 살 때 ${(bw / ppp).toFixed(1)}배 · 팔 때 ${(sw / ppp).toFixed(2)}배`,
+        `현생 적응비 — 선업 100점이면 천국에서 ${W(100 * v('goodWonHeaven'))}(${B(100 * v('goodWonHeaven'))}) · 지옥 · 경계에서 ${W(100 * v('goodWonOther'))}`,
+      ];
+      xPrev.replaceChildren(...lines.map((t2) => h('p', '', t2)));
+    };
+    for (const el of Object.values(F)) el.addEventListener('input', preview);
     preview();
-    card.append(h('h4', '', '환전 비율 (현실 ↔ 지옥)'), h('p', 'hint', '두 칸 모두 \'1닢 = ₩얼마\'로 적습니다(원화 · 바트는 ÷40). 지옥에 갈 때(염소대왕의 방 환전상 오볼로)는 1닢을 사는 값, 환생할 때(파샤르 · 할아버지)는 1닢을 바꿔 받는 값입니다. 성소의 지전송금 · 천상은행 지옥송금도 \'지옥 갈 때\' 값을 씁니다. 10분 안에 모든 접속자에게 적용됩니다.'), xg, xPrev);
-    const saveX = h('button', 'primary', '환율 저장'); const st3 = h('span', 'muted', '');
+    card.append(h('h4', '', '환전 (현실 ↔ 지옥) · 원화 기준'),
+      h('p', 'hint', '모든 돈은 원화로 적습니다(바트는 ÷40으로 저절로). 비워 두면 기본값(흐린 숫자). 성소의 지전송금 · 천상은행 지옥송금도 \'지옥 갈 때\' 값을 씁니다. 저장하면 10분 안에 모든 접속자에게 적용됩니다.'),
+      ...group('환생할 때 (원화를 산다)', [['1닢 = ₩', F.sellWon], ['수수료 % (받을 돈에서)', F.sellFeePct], ['기본 수수료 ₩', F.sellFeeWon]]),
+      ...group('지옥 갈 때 (노전을 산다)', [['₩ = 1닢', F.buyWon], ['수수료 % (통장에서 더)', F.buyFeePct], ['기본 수수료 ₩', F.buyFeeWon]]),
+      ...group('한도 — 업에 따라', [['지옥 갈 때 · 통장의 최대 %', F.inMaxPct], ['지옥 갈 때 · 이 악업이면 0%', F.evilZero], ['환생할 때 · 치른 값 1마다 %', F.outPerPct], ['환생할 때 · 최대 %', F.outMaxPct], ['환생할 때 · 층당 치른 값', F.climbWorth]]),
+      ...group('현생 적응비 — 선업 1점마다', [['천국에서 환생 · ₩', F.goodWonHeaven], ['지옥 · 경계에서 환생 · ₩', F.goodWonOther]]),
+      xPrev);
+    const saveX = h('button', 'primary', '환전 저장'); const st3 = h('span', 'muted', '');
     saveX.onclick = async () => {
-      const xc: XC = {};
-      const wv = (i: HTMLInputElement, d: number) => Math.max(0.0001, (Number(i.value) || d * WON) / WON);
-      if (iCash.value.trim() !== '') xc.cashPerObol = wv(iCash, D.cashPerObol);
-      if (iCashFee.value.trim() !== '') xc.cashFeeRate = Math.min(0.95, Math.max(0, Number(iCashFee.value) || 0) / 100);
-      if (iCashBase.value.trim() !== '') xc.cashFeeBase = Math.max(0, Number(iCashBase.value) || 0) / WON;
-      if (iBaht.value.trim() !== '') xc.bahtPerObol = wv(iBaht, D.bahtPerObol);
-      if (iObolFee.value.trim() !== '') xc.obolFeeRate = Math.min(0.95, Math.max(0, Number(iObolFee.value) || 0) / 100);
-      if (iObolBase.value.trim() !== '') xc.obolFeeBase = Math.max(0, Number(iObolBase.value) || 0);
-      const data = { ...bank, xch: xc };
+      const xw: XW = {};
+      for (const [k, el] of Object.entries(F) as [keyof typeof XCHW_DEFAULT, HTMLInputElement][]) if (el.value.trim() !== '') xw[k] = Math.max(0, Number(el.value) || 0);
+      const data = { ...bank, xchW: xw };
       saveX.disabled = true; st3.textContent = '저장하는 중…';
       const j = await put('bank', data); if (j.ok) bank = data; st3.textContent = j.ok ? '저장했습니다. 10분 안에 적용됩니다.' : '저장하지 못했습니다.'; saveX.disabled = false;
     };

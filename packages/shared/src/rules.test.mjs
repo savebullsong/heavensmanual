@@ -1,6 +1,6 @@
 // node --experimental-strip-types 로 rules.ts 를 직접 불러와 확인한다
 import assert from 'node:assert/strict';
-import { judge, hellDepth, hellNeed, evilRatio, addSoulExp, soulExpToNext, applyDeed, carHit, maxHp, rollBornHp, isDanger, resurrectionChance, critChance, armorClass, agiDodge, statDamage, enhOdds, fmtOdds, enhDmgMul } from './rules.ts';
+import { hellEntryShare, atonedPoints, rebirthShare, judge, hellDepth, hellNeed, evilRatio, addSoulExp, soulExpToNext, applyDeed, carHit, maxHp, rollBornHp, isDanger, resurrectionChance, critChance, armorClass, agiDodge, statDamage, enhOdds, fmtOdds, enhDmgMul } from './rules.ts';
 
 assert.deepEqual(judge({ good: 0, evil: 0 }), { world: 'border' });
 assert.deepEqual(judge({ good: 5, evil: 5 }), { world: 'border' });
@@ -89,3 +89,18 @@ assert.equal(fmtOdds(0.5), '50');
 assert.equal(fmtOdds(1 / 30), '3.3');
 assert.equal(fmtOdds(1 / 30000), '0.0033');
 console.log('rules: all checks passed');
+
+// 102차 환전 몫
+const near = (a, b) => Math.abs(a - b) < 1e-9;
+assert.ok(near(hellEntryShare(0), 0.1));
+assert.ok(near(hellEntryShare(10), 0.09));
+assert.ok(near(hellEntryShare(50), 0.05));
+assert.equal(hellEntryShare(100), 0);
+assert.equal(hellEntryShare(250), 0);
+assert.ok(hellEntryShare(10.5) < hellEntryShare(10) && hellEntryShare(10.5) > hellEntryShare(11)); // 계단이 없다
+assert.equal(atonedPoints(40, 3), 70);
+assert.ok(near(rebirthShare(atonedPoints(40, 3)), 0.07));
+assert.ok(near(rebirthShare(100), 0.1));
+assert.ok(near(rebirthShare(500), 0.1));
+assert.equal(rebirthShare(0), 0);
+console.log('rules 102: ok');

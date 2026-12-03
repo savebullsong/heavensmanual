@@ -11,3 +11,22 @@ export const BANK_DEFAULT = { th: 1.0, kr: 3.0 };
  * 업 한도(묵을 층 ÷ 13)는 그대로
  */
 export const XCH_DEFAULT = { cashPerObol: 1000, cashFeeRate: 0.3, cashFeeBase: 500, bahtPerObol: 1, obolFeeRate: 0.3, obolFeeBase: 20 };
+
+/**
+ * 102차 환전 (원화 기준 · 관리자 '드랍 · 금리 · 환율'의 환전 칸) — 98차 XCH_DEFAULT(바트)를 대신한다
+ * 값: 지옥 갈 때 ₩buyWon = 1닢 (노전을 산다) · 환생할 때 1닢 = ₩sellWon (원화를 산다). 기본은 지옥 물가로 따진 1닢의 값어치(약 ₩120)보다
+ *     살 때 3배 넘게 비싸고 팔 때 3분의 1 — 한 바퀴(원 → 닢 → 원) 돌면 수수료까지 약 5%만 남는다 (세계를 건너는 돈은 늘 증발한다)
+ * 수수료: 바꾸는 돈의 %에 기본 ₩ 따로 (지옥 갈 때는 통장에서 더 빠지고, 환생할 때는 받을 돈에서 뗀다)
+ * 한도: 지옥 갈 때 이승 통장의 최대 inMaxPct%, 악업이 쌓일수록 줄어 악업 evilZero이면 0
+ *       환생할 때 가진 노전 × (지옥에서 치른 값 × outPerPct%), 최대 outMaxPct% — 치른 값 = 쓰러진 횟수 + 층주의 문으로 처음 올라간 층마다 10
+ * 현생 적응비: 선업 1점마다 천국에서 환생 ₩goodWonHeaven · 지옥 · 경계에서 ₩goodWonOther
+ */
+export const XCH_WON = 40; // items.ts WON_RATE와 같다 (₩40 = ฿1) — 게임 속 돈은 바트로 세고 원화는 보여 줄 때만
+export const XCHW_DEFAULT = {
+  buyWon: 400, buyFeePct: 30, buyFeeWon: 20000,
+  sellWon: 40, sellFeePct: 30, sellFeeWon: 2000,
+  inMaxPct: 10, evilZero: 100,
+  outPerPct: 0.1, outMaxPct: 10, climbWorth: 10,
+  goodWonHeaven: 10000, goodWonOther: 2000,
+};
+export type XchW = Partial<typeof XCHW_DEFAULT>;

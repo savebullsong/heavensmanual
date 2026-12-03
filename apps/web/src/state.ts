@@ -154,6 +154,8 @@ export interface Save {
     bankAt?: number; feeSeen?: number; oremetCut?: number; feeFree?: number; // 52차 보관료 면제 증서가 덮는 때까지
     /** 속죄의 회당에 층마다 바친 노전 (다 차면 위층으로) */
     atone?: Record<number, number>;
+    /** 102차 이번 지옥길에서 쓰러진 횟수(스스로 목숨을 끊은 것은 빼고) · 층주의 문으로 처음 올라간 층 — 환생 환전의 몫 */
+    died?: number; upFrom?: number[];
     /** 이번 지옥행에서 통행세를 낸 층 (다시 지나갈 때는 받지 않는다) */
     paid?: number[];
     /** 2층 층주 구르마에게 준 먹이 수 (100이면 잠든다) */

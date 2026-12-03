@@ -12,7 +12,7 @@ import { NATIONS, nationById, nationName, isForeignIn, deviceNation, FOREIGN_WAG
 import { ITEMS, STORES, menuFor, itemByKey, iconFor, itemIcon, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
 import * as net from './net.ts';
 import { renderAd, fitAdImage, AD_W, AD_H, drawAdGuide } from './billboard.ts';
-import { startGameCfg, bankRates, dropCfg, xchCfg } from './gamecfg.ts';
+import { startGameCfg, bankRates, dropCfg, xchCfg, xchW } from './gamecfg.ts';
 import { preloadPortrait, portraitUrl, type PortraitSlot } from './portraits.ts';
 import { loadingShow, loadingProgress, loadingHide, loadingDrop, preloadLoadingArt } from './loading.ts';
 import { sukhumvitTestZone, decodeZone, walkable, tileAt, buildingFront, designateMafia, type Zone, type Building, type InteriorInfo } from './zone.ts';
@@ -40,7 +40,7 @@ import { openTelescope } from './telescope.ts';
 import * as sfx from './sfx.ts';
 import { bgmMode, setBgmMode, setIndoor, bgmVolume, setBgmVolume, type BgmMode } from './bgm.ts';
 import * as bgm from './bgm.ts';
-import { enhDmgMul, faithDropMul, hellSaveChance, HELL_SAVE_COOLDOWN_MIN, critChance, agiDodge, statDamage, applyDeed, karmaPoints, fmtKarma, armorClass, addSoulExp, judge, evilRatio, HELL_START, prayerAnswerChance, restRegenPerMinute, isDanger, DEED_TABLE, newStats, soulExpToNext, maxHp as maxHpFor, rollBornHp, enhOdds, fmtOdds, resurrectionChance, RESURRECTION_COOLDOWN_H, POINTS_PER_RANK, STAT_KEYS, STAT_MAX, type DeedKey, type StatKey } from '../../../packages/shared/src/rules.ts';
+import { enhDmgMul, hellEntryShare, atonedPoints, rebirthShare, faithDropMul, hellSaveChance, HELL_SAVE_COOLDOWN_MIN, critChance, agiDodge, statDamage, applyDeed, karmaPoints, fmtKarma, armorClass, addSoulExp, judge, evilRatio, HELL_START, prayerAnswerChance, restRegenPerMinute, isDanger, DEED_TABLE, newStats, soulExpToNext, maxHp as maxHpFor, rollBornHp, enhOdds, fmtOdds, resurrectionChance, RESURRECTION_COOLDOWN_H, POINTS_PER_RANK, STAT_KEYS, STAT_MAX, type DeedKey, type StatKey } from '../../../packages/shared/src/rules.ts';
 
 const state = load();
 
@@ -378,21 +378,24 @@ const adminPass = () => invisible();
 /** 노자돈 환율: ฿10 = 노전 1닢 */
 // 33차 노자돈 환전: 업(묵을 층 ÷ 13)만큼만, 값은 양쪽 다 형편없이 — 이승 돈은 저승에선 종이, 노전은 이승에선 쇳조각
 // 98차: 환전 비율은 관리자가 정한다 (gamecfg xchCfg — 기본: ฿1,000 = 1닢 · 수수료 3할 + ฿500 / 1닢 = ฿1 · 수수료 3할 + 20닢)
-const xchShare = (floor: number) => Math.max(1, Math.min(13, floor)) / 13;
 /** 업으로 정해지는 층 (지옥에서 시작할 층 · 환생 때도 같은 기준) */
 function karmaFloor(): number {
   const j = judge(state.deeds ?? { good: 0, evil: 0 });
   return Math.max(HELL_START, j.world === 'hell' ? j.floor : HELL_START);
 }
 /**
- * 37차 선업의 값 (환생 상담 어디서든 · 다음 생 도시의 돈으로): 이승에서 선업을 올리는 데 드는 돈의 10분의 1.
- * 병원·학교 기부 ฿100 = 선업 0.2 → 선업 1 = ฿500 기부 → 선업 1마다 ฿50 (서울이면 ₩2,000)
+ * 102차 현생 적응비 (환생 상담 어디서든 · 다음 생 도시의 돈으로): 선업 1점마다 천국에서 환생하면 ₩10,000 (100점이면 ₩1,000,000),
+ * 지옥 · 경계에서 환생하면 ₩2,000 (예전 37차 '선업의 값' 그대로 — 지옥에 갈 만큼 악업이 무거웠다). 값은 관리자가 원화로 정한다
  */
-const GOOD_CASH_PER = 50;
 function goodCash(): number {
   const g = state.deeds?.good ?? 0;
-  return g < 0.1 ? 0 : Math.round(g * GOOD_CASH_PER);
+  const x = xchCfg(), per = realm() === 'heaven' ? x.goodHeaven : x.goodOther;
+  return g < 0.1 ? 0 : wonFloor(g * per);
 }
+/** 바트로 센 돈을 ₩1 단위로 내린다 (원화로 정한 값이 바트로 나뉘어 떨어지지 않을 때) */
+const wonFloor = (b: number) => Math.floor(b * 40 + 1e-6) / 40;
+/** 102차 지옥에서 치른 값 (환생 환전의 몫): 쓰러진 횟수 + 층주의 문으로 처음 올라간 층마다 10 */
+function atonedNow(): number { const h = hellState(); return atonedPoints(h.died ?? 0, (h.upFrom ?? []).length, xchCfg().climbWorth); }
 /** 서울 사람인가 (돈 표기) */
 const seoulCash = () => (state.nextLife?.region ?? state.region) === 'seoul';
 const inHell = () => realm() === 'hell';
@@ -740,7 +743,7 @@ async function boot() {
   addEventListener('pagehide', () => { world?.payWorkSoFar(); snapPos(); save(state); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { world?.payWorkSoFar(); save(state); if (net.account()) void net.pushSave(state); } }); // 48차: 일하다 앱을 나가도 번 돈은 지갑에
   // 88차: 확인 창구(__hm)는 개발 서버에서만 — 배포판에서 ?debug로 물건을 만들어 넣을 수 있던 것을 막는다 ('아이템을 만들거나 복제하는 기능은 없다'는 소개 글과 맞게)
-  if (import.meta.env.DEV) (window as unknown as { __hm: unknown }).__hm = { scream: (v: sfx.Voice, m: 'attack' | 'pain') => { sfx.unlockAudio(); sfx.scream(v, sfx.spot(0, 0), m); }, hitWav: async (k: sfx.HitKind, body: sfx.Body, pitch = 1, size = 1) => { const b = await sfx.renderImpact(k, body, pitch, size); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let q = 0; q < a.length; q += 0x8000) str += String.fromCharCode(...a.subarray(q, q + 0x8000)); return btoa(str); }, screamWav: async (v: sfx.Voice, m: 'attack' | 'pain', size = 1, pitch = 1) => { const b = await sfx.renderScream(v, m, size, pitch); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let k = 0; k < a.length; k += 0x8000) str += String.fromCharCode(...a.subarray(k, k + 0x8000)); return btoa(str); }, orient: () => ({ ...orient, type: screen.orientation?.type }), social: { party: partyInvite, trade: tradeInvite, me: () => net.myId(), now: () => partyNow() }, doorWav: async (echo = false) => { const b = await sfx.renderDoor(echo); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let q = 0; q < a.length; q += 0x8000) str += String.fromCharCode(...a.subarray(q, q + 0x8000)); return btoa(str); }, crusade: (f: number) => startCrusade(f), gfx: () => gfxCompat(), mollo: () => talkToMollo(), yard: () => openMolloYard(), nameless: () => talkToNameless(), regal: () => talkToRegal(), star: () => talkToStarCounter(), guild: (tb: 'mine' | 'rank') => openGuild(tb), emb: () => openEmblemEditor({ create: true, emblem: randEmblem() }), rec: (k: 'd' | 'fb' | 'fl', w?: string) => addRecord(k, w), tame: () => useTameScroll(), luka: () => talkToLuka(), tempo: () => talkToTempo(), firefly: () => talkToFirefly(), post: () => postTalk(), adTalk: () => adTalk(), adPanel: (b: net.AdBoard) => openAdPanel(b), rebirth: (f: 'hell') => rebirthFrom(f), st: () => state, bankOpen: (n: string) => openBank(n), hbank: () => openHellBank(), hbankAsk: () => hbankProtest(), goatRoom: openGoatRoom, letter: openLetter, atone: openAtone, shop: () => shop, world: () => world, state, hell: enterHell, deed: recordDeed, interior: enterInterior, raid: setRaidForce, invade: setInvadeForce, pashar: () => talkToPashar(), bulda: () => talkToBulda(), border: (w: 'zero' | 'stillborn') => enterBorder(w), hellDeath: () => showHellDeath(), gearBag: () => { bagTab = 'gear'; renderBag(); }, mask: () => talkToMaskGirl(), gear: () => gear(), rooms: () => (world?.zone.buildings ?? []).map((b, k) => [k, roomKindOf(b), canEnter(b)]), leave: () => leaveInterior(), store: (k: 'tools' | 'antique', n: string) => openStore(k, n), terrace: () => enterTerrace(), officer: () => talkToOfficer(), pasharTalk: () => talkToPashar(), cage: () => openCage(), parrot: () => talkToParrot(), hstore: (k: Exclude<HellVendor, 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter' | 'parlo'>) => openHellStore(k), parlo: () => talkToParlo(), audioState: () => sfx.audioContext()?.state, mafiaTalk: () => mafiaTalk(), remit: (v: net.RemitVia) => openRemit(v), claimRemits: () => claimRemits(), smugSell: (k: string) => sellPrice(itemByKey(k)), smith: () => openSmith(), smithRef: () => openSmith(undefined, undefined, 'refine'), ethUse: () => openEthylaUse(), angryCab: () => world?.spawnAngryCab(pick(t().cabDemand)), atoneRevive: () => reviveAtAtone(), atoneDeaths: () => atoneDeathTalk(), soul: () => renderSoul(), give: (k: string) => { addToBag(itemByKey(k)); save(state); }, regear: () => world?.setGear(gear()), eco: () => openEcoStats(), perf: (v: boolean) => setPerf(v), xchTalk: () => talkToChanger(), shopIn: () => enterShop(true), hwang: () => talkToHwang(), ferum: () => talkToFerum(), parrotFeed: (n: number) => { state.parrotFed = n; save(state); }, wearW: (n: number) => { for (let i = 0; i < n; i++) wear('weapon'); }, setDura: (k: string, n: number) => { (state.dura ??= {})[k] = n; save(state); }, duraMax: (k: string) => duraMax(itemByKey(k)), ysalon: () => talkToSalon(), besk: () => talkToBesk(), grandpa: (h: boolean) => talkToGrandpa(h), mari: () => talkToMari(), marion: (k: string) => useMarionette(k), bare: () => bareTrial(), svc: (k?: Sanct) => { svcForce = true; if (k) void svcGo(k); }, svcEnd: () => { if (svc) svc.end = Date.now(); }, home: () => flyHome(), dept: (d: number) => enterDept(d), airport: (c: City) => { if (world) openAirport(c, world.playerTile()); }, cab: () => cabTalk(), cabBack: () => cabBack(), tickets: () => openTickets(), immig: () => immigration(), prison: () => toPrison(), hut: () => roomSwap(hhomeZone), ywTalk: () => talkToYellowWing(), sanct: () => sanctAngelTalk('test'), oremet: () => oremetCome(), oremetSlots: (d: string) => oremetSlots(d), plane: () => { const el = planeWindow(t().flightLine[0], t().flightTower); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(() => el.remove(), 7000); }, ferris: (m: 'lover' | 'friend' | 'family') => ferrisDate(m), planner: () => openFurnPlanner(), furnStore: (n: string) => openFurnStore(n), scrawl: () => scrawlAsk(), tele: () => openTelescope({ L: t(), zones: ALL_ZONES, start: homeZone(), load: loadZone, peek: (id) => net.peekZone(id) }), parcel: () => parcelFindTalk(), lifebook: () => { dlg.open({ name: 'x', exit: true }); return lifebookPeekTalk(); }, prof: (p: Parameters<typeof profileCard>[0]) => profileCard(p), loadDemo: (p: number) => { void loadingShow(t().zones['seoul-yeoksam']).then(() => loadingProgress(p)); }, goOut: () => goOut(), nlPrep: () => { dlg.open({ name: 'x', exit: true }); return prepareNextLife({ name: 'x', portrait: 'luen', exit: true }, null); }, lifePick: () => chooseLife('system2', lifeLine({ soul: { rank: 5, exp: 0 }, realm: 'hell', hell: { floor: 3 } as typeof state.hell }), lifeLine(state)) }; // 개발용 확인 창구
+  if (import.meta.env.DEV) (window as unknown as { __hm: unknown }).__hm = { scream: (v: sfx.Voice, m: 'attack' | 'pain') => { sfx.unlockAudio(); sfx.scream(v, sfx.spot(0, 0), m); }, hitWav: async (k: sfx.HitKind, body: sfx.Body, pitch = 1, size = 1) => { const b = await sfx.renderImpact(k, body, pitch, size); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let q = 0; q < a.length; q += 0x8000) str += String.fromCharCode(...a.subarray(q, q + 0x8000)); return btoa(str); }, screamWav: async (v: sfx.Voice, m: 'attack' | 'pain', size = 1, pitch = 1) => { const b = await sfx.renderScream(v, m, size, pitch); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let k = 0; k < a.length; k += 0x8000) str += String.fromCharCode(...a.subarray(k, k + 0x8000)); return btoa(str); }, orient: () => ({ ...orient, type: screen.orientation?.type }), social: { party: partyInvite, trade: tradeInvite, me: () => net.myId(), now: () => partyNow() }, doorWav: async (echo = false) => { const b = await sfx.renderDoor(echo); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let q = 0; q < a.length; q += 0x8000) str += String.fromCharCode(...a.subarray(q, q + 0x8000)); return btoa(str); }, crusade: (f: number) => startCrusade(f), gfx: () => gfxCompat(), mollo: () => talkToMollo(), yard: () => openMolloYard(), nameless: () => talkToNameless(), regal: () => talkToRegal(), star: () => talkToStarCounter(), guild: (tb: 'mine' | 'rank') => openGuild(tb), emb: () => openEmblemEditor({ create: true, emblem: randEmblem() }), rec: (k: 'd' | 'fb' | 'fl', w?: string) => addRecord(k, w), tame: () => useTameScroll(), luka: () => talkToLuka(), tempo: () => talkToTempo(), firefly: () => talkToFirefly(), post: () => postTalk(), adTalk: () => adTalk(), adPanel: (b: net.AdBoard) => openAdPanel(b), rebirth: (f: 'hell') => rebirthFrom(f), st: () => state, bankOpen: (n: string) => openBank(n), hbank: () => openHellBank(), hbankAsk: () => hbankProtest(), goatRoom: openGoatRoom, letter: openLetter, atone: openAtone, shop: () => shop, world: () => world, state, hell: enterHell, deed: recordDeed, interior: enterInterior, raid: setRaidForce, invade: setInvadeForce, pashar: () => talkToPashar(), bulda: () => talkToBulda(), border: (w: 'zero' | 'stillborn') => enterBorder(w), hellDeath: () => showHellDeath(), gearBag: () => { bagTab = 'gear'; renderBag(); }, mask: () => talkToMaskGirl(), gear: () => gear(), rooms: () => (world?.zone.buildings ?? []).map((b, k) => [k, roomKindOf(b), canEnter(b)]), leave: () => leaveInterior(), store: (k: 'tools' | 'antique', n: string) => openStore(k, n), terrace: () => enterTerrace(), officer: () => talkToOfficer(), pasharTalk: () => talkToPashar(), cage: () => openCage(), parrot: () => talkToParrot(), hstore: (k: Exclude<HellVendor, 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter' | 'parlo'>) => openHellStore(k), parlo: () => talkToParlo(), adminGo: (to: Parameters<typeof adminTeleport>[0]) => adminTeleport(to), audioState: () => sfx.audioContext()?.state, mafiaTalk: () => mafiaTalk(), remit: (v: net.RemitVia) => openRemit(v), claimRemits: () => claimRemits(), smugSell: (k: string) => sellPrice(itemByKey(k)), smith: () => openSmith(), smithRef: () => openSmith(undefined, undefined, 'refine'), ethUse: () => openEthylaUse(), angryCab: () => world?.spawnAngryCab(pick(t().cabDemand)), atoneRevive: () => reviveAtAtone(), atoneDeaths: () => atoneDeathTalk(), soul: () => renderSoul(), give: (k: string) => { addToBag(itemByKey(k)); save(state); }, regear: () => world?.setGear(gear()), eco: () => openEcoStats(), perf: (v: boolean) => setPerf(v), xchTalk: () => talkToChanger(), shopIn: () => enterShop(true), hwang: () => talkToHwang(), ferum: () => talkToFerum(), parrotFeed: (n: number) => { state.parrotFed = n; save(state); }, wearW: (n: number) => { for (let i = 0; i < n; i++) wear('weapon'); }, setDura: (k: string, n: number) => { (state.dura ??= {})[k] = n; save(state); }, duraMax: (k: string) => duraMax(itemByKey(k)), ysalon: () => talkToSalon(), besk: () => talkToBesk(), grandpa: (h: boolean) => talkToGrandpa(h), mari: () => talkToMari(), marion: (k: string) => useMarionette(k), bare: () => bareTrial(), svc: (k?: Sanct) => { svcForce = true; if (k) void svcGo(k); }, svcEnd: () => { if (svc) svc.end = Date.now(); }, home: () => flyHome(), dept: (d: number) => enterDept(d), airport: (c: City) => { if (world) openAirport(c, world.playerTile()); }, cab: () => cabTalk(), cabBack: () => cabBack(), tickets: () => openTickets(), immig: () => immigration(), prison: () => toPrison(), hut: () => roomSwap(hhomeZone), ywTalk: () => talkToYellowWing(), sanct: () => sanctAngelTalk('test'), oremet: () => oremetCome(), oremetSlots: (d: string) => oremetSlots(d), plane: () => { const el = planeWindow(t().flightLine[0], t().flightTower); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(() => el.remove(), 7000); }, ferris: (m: 'lover' | 'friend' | 'family') => ferrisDate(m), planner: () => openFurnPlanner(), furnStore: (n: string) => openFurnStore(n), scrawl: () => scrawlAsk(), tele: () => openTelescope({ L: t(), zones: ALL_ZONES, start: homeZone(), load: loadZone, peek: (id) => net.peekZone(id) }), parcel: () => parcelFindTalk(), lifebook: () => { dlg.open({ name: 'x', exit: true }); return lifebookPeekTalk(); }, prof: (p: Parameters<typeof profileCard>[0]) => profileCard(p), loadDemo: (p: number) => { void loadingShow(t().zones['seoul-yeoksam']).then(() => loadingProgress(p)); }, goOut: () => goOut(), nlPrep: () => { dlg.open({ name: 'x', exit: true }); return prepareNextLife({ name: 'x', portrait: 'luen', exit: true }, null); }, lifePick: () => chooseLife('system2', lifeLine({ soul: { rank: 5, exp: 0 }, realm: 'hell', hell: { floor: 3 } as typeof state.hell }), lifeLine(state)) }; // 개발용 확인 창구
   if (perfOn()) setPerf(true); // 34차: 관리자가 켜 둔 성능 표시
 }
 
@@ -1041,6 +1044,8 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   workLine = ''; // 하던 일은 이 세계에 두고 간다 ('일하는 중'이 따라오지 않게)
   const f = Math.max(1, Math.min(OPEN_FLOORS, floor));
   const h = hellState();
+  // 102차: 층주의 문 · 나룻배로 처음 올라간 층 (환생 환전의 몫 — 한 층에 한 번만 센다)
+  if (how === 'up' && !state.crusade && h.floor === f + 1 && !(h.upFrom ?? []).includes(h.floor)) (h.upFrom ??= []).push(h.floor);
   setRealm('hell');
   h.floor = f;
   h.deepest = Math.max(h.deepest ?? 0, f, ...h.cleared); // 25차: 가 본 층은 다시 계단으로 내려갈 수 있다
@@ -4238,14 +4243,16 @@ async function talkToPashar() {
  */
 /** 44차: 환생 환전의 셈 (상담 중 '가져갈 돈' 미리 보기와 실제 환전이 같은 셈을 쓴다) */
 function xchPlan() {
-  const h = hellState();
+  const h = hellState(), x = xchCfg();
   const own = Math.floor(h.notes + (h.bank ?? 0));
-  const F = karmaFloor();
-  const share = xchShare(F);
-  const fee = (n: number) => Math.ceil(n * xchCfg().obolFeeRate) + xchCfg().obolFeeBase;
-  let max = Math.min(Math.floor(own * share), Math.floor((own - xchCfg().obolFeeBase) / (1 + xchCfg().obolFeeRate)));
-  while (max > 0 && max + fee(max) > own) max--;
-  return { own, F, share, fee, max: Math.max(0, max) };
+  const atoned = atonedNow();
+  const share = rebirthShare(atoned, x.outPer, x.outMax);
+  /** 102차: n닢을 팔면 — 값(1닢 = ₩sellWon)에서 수수료(%) + 기본 수수료(₩)를 뗀다. 모두 바트로 세고 ₩1 단위로 내린다 */
+  const gross = (n: number) => n * x.bahtPerObol;
+  const fee = (n: number) => wonFloor(gross(n) * x.obolFeeRate + x.sellFeeBase + 0.024);
+  const net = (n: number) => Math.max(0, wonFloor(gross(n) - fee(n)));
+  const max = Math.max(0, Math.floor(own * share));
+  return { own, atoned, share, gross, fee, net, max };
 }
 /** 44차 상담 중 '다음 생에 가져갈 돈은?': 선업의 값 + (지옥이면) 노전 환전 최대치 — 도시를 아직 안 정했으면 방콕·서울 돈 둘 다 */
 function carryText(hell: boolean): string {
@@ -4253,34 +4260,40 @@ function carryText(hell: boolean): string {
   const good = state.deeds?.good ?? 0;
   const g = goodCash();
   const x = hell ? xchPlan() : null;
-  const b = x ? Math.floor(x.max * xchCfg().bahtPerObol) : 0;
-  const parts = [g > 0 ? L.carryGood.replace('{g}', fmtKarma(good)).replace('{a}', cashText(g, false)) : L.carryGoodNone];
-  if (x) parts.push(x.max > 0 ? L.carryX.replace('{n}', x.max.toLocaleString('en-US')).replace('{b}', cashText(b, false)).replace('{f}', x.fee(x.max).toLocaleString('en-US')) : L.carryXNone);
+  const b = x ? x.net(x.max) : 0;
+  const sc = seoulCash();
+  const parts = [g > 0 ? L.carryGood.replace('{g}', fmtKarma(good)).replace('{a}', cashText(g, sc)) : L.carryGoodNone];
+  if (x) parts.push(b > 0 ? L.carryX.replace('{n}', x.max.toLocaleString('en-US')).replace('{b}', cashText(b, sc)).replace('{f}', cashText(x.fee(x.max), sc)) : L.carryXNone);
   const sum = g + b;
-  parts.push(sum > 0 ? L.carrySum.replace('{a}', cashText(sum, false)).replace('{w}', cashText(sum, true)) : L.carrySumNone);
+  // 102차: 둘 다 있을 때만 합계 (하나뿐이면 같은 금액을 두 번 적지 않는다 · 서울이면 대화가 원화로 바꿔 보여 줘 다른 도시 금액도 같은 꼴이 된다)
+  if (sum <= 0) parts.push(L.carrySumNone);
+  else if (g > 0 && b > 0) parts.push(L.carrySum.replace('{a}', cashText(sum, sc)));
   return parts.join(' ');
 }
-async function rebirthExchange(): Promise<{ n: number; fee: number } | null> {
-  const L = t();
-  const { own, F, share, fee, max } = xchPlan();
+async function rebirthExchange(): Promise<{ n: number; cash: number } | null> {
+  const L = t(), x = xchCfg(), w = xchW();
+  const { own, atoned, share, fee, net, max } = xchPlan();
+  const h = hellState();
   const sc = seoulCash();
-  await dlg.say(L.lobbyXRule.replace('{o}', own.toLocaleString('en-US')).replace(/\{f\}/g, String(F)).replace('{p}', (Math.floor(share * 1000) / 10).toFixed(1)).replace('{r}', cashText(xchCfg().bahtPerObol, sc)).replace('{c}', String(xchCfg().obolFeeBase)).replace('{q}', String(Math.round(xchCfg().obolFeeRate * 1000) / 10)));
+  const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
+  // 102차: 가진 노전 · 치른 값(쓰러짐 · 올라간 층) · 몫 · 값 · 수수료를 한 번에
+  await dlg.say(L.lobbyXRule.replace('{o}', own.toLocaleString('en-US')).replace('{d}', String(h.died ?? 0)).replace('{u}', String((h.upFrom ?? []).length)).replace('{s}', String(atoned)).replace('{per}', pct(x.outPer)).replace('{cap}', String(Math.round(x.outMax / Math.max(1e-9, x.outPer)))).replace('{max}', pct(x.outMax)).replace('{p}', pct(share)).replace('{r}', cashText(x.bahtPerObol, sc)).replace('{q}', String(w.sellFeePct)).replace('{c}', cashText(x.sellFeeBase, sc)));
   if (dlg.cancelled) return null;
-  if (max < 1) { await dlg.say(L.lobbyXPoor); return dlg.cancelled ? null : { n: 0, fee: 0 }; }
-  const opts = [...new Set([max, ...(max >= 4 ? [Math.ceil(max / 2)] : [])])];
-  const c = await dlg.choose([...opts.map((n) => L.lobbyXOpt.replace('{n}', n.toLocaleString('en-US')).replace('{a}', cashText(Math.floor(n * xchCfg().bahtPerObol), sc)).replace('{f}', fee(n).toLocaleString('en-US'))), L.lobbyXNone]);
+  if (max < 1 || net(max) <= 0) { await dlg.say(atoned <= 0 ? L.lobbyXNoAtone : L.lobbyXPoor); return dlg.cancelled ? null : { n: 0, cash: 0 }; }
+  const opts = [...new Set([max, ...(max >= 4 && net(Math.ceil(max / 2)) > 0 ? [Math.ceil(max / 2)] : [])])];
+  const c = await dlg.choose([...opts.map((n) => L.lobbyXOpt.replace('{n}', n.toLocaleString('en-US')).replace('{a}', cashText(net(n), sc)).replace('{f}', cashText(fee(n), sc))), L.lobbyXNone]);
   if (c < 0) return null;
-  if (c >= opts.length) return { n: 0, fee: 0 };
-  return { n: opts[c], fee: fee(opts[c]) };
+  if (c >= opts.length) return { n: 0, cash: 0 };
+  return { n: opts[c], cash: net(opts[c]) };
 }
 /** 고른 환전을 치르고 현실로 (노전은 손에 든 것부터, 모자라면 지옥 은행에서) */
-function payRebirthExchange(x: { n: number; fee: number }) {
+function payRebirthExchange(x: { n: number; cash: number }) {
   const h = hellState();
-  const total = x.n + x.fee;
+  const total = x.n;
   const fromHand = Math.min(total, Math.floor(h.notes));
   h.notes -= fromHand;
   h.bank = Math.max(0, (h.bank ?? 0) - (total - fromHand));
-  const cash = Math.floor(x.n * xchCfg().bahtPerObol);
+  const cash = x.cash; // 102차: 수수료는 받을 돈에서 이미 뗐다
   ecoLog('spend', 'exchange', total, true); ecoLog('earn', 'exchange', cash);
   rebirthFrom('hell', cash);
   if (x.n > 0) setTimeout(() => toast(t().lobbyCarry2.replace('{n}', x.n.toLocaleString('en-US')).replace('{a}', cashText(cash, seoulCash())), 'good'), 600);
@@ -4292,8 +4305,9 @@ async function talkToChanger() {
   busy = true;
   dlg.open({ name: L.xchName, portrait: 'changer', exit: true });
   await dlg.say(pick(L.xchGreet));
-  const F = inHell() ? hellState().floor : karmaFloor();
-  const share = xchShare(F);
+  // 102차: 이번 지옥길에 바꿀 수 있는 몫은 악업으로 — 통장의 최대 10%, 악업이 쌓일수록 줄어 100이면 0
+  const evil = state.deeds?.evil ?? 0;
+  const share = hellEntryShare(evil, xchCfg().inMax, xchCfg().evilZero);
   const gk = state.gk ?? 0;
   if (!state.xch || state.xch.gk !== gk) state.xch = { gk, base: Math.floor(state.bank ?? 0), used: 0 };
   const xs = state.xch;
@@ -4304,16 +4318,18 @@ async function talkToChanger() {
   const cap = Math.floor(xs.base * share) - xs.used;
   let n = Math.floor(Math.min(cap, (bank - xchCfg().cashFeeBase) / (1 + xchCfg().cashFeeRate)) / R);
   while (n > 0 && n * R + fee(n * R) > bank) n--;
-  await dlg.say(L.xchRule.replace('{b}', cashText(bank, sc)).replace(/\{f\}/g, String(F)).replace('{p}', (Math.floor(share * 1000) / 10).toFixed(1)).replace('{r}', cashText(R, sc)).replace('{c}', cashText(xchCfg().cashFeeBase, sc)).replace('{q}', String(Math.round(xchCfg().cashFeeRate * 1000) / 10)));
+  const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
+  if (share > 0) await dlg.say(L.xchRule.replace('{b}', cashText(bank, sc)).replace('{e}', fmtKarma(evil)).replace('{z}', String(xchCfg().evilZero)).replace('{m}', pct(xchCfg().inMax)).replace('{p}', pct(share)).replace('{r}', cashText(R, sc)).replace('{c}', cashText(xchCfg().cashFeeBase, sc)).replace('{q}', String(xchW().buyFeePct)));
   if (n < 1) {
     // 34차: 바꿀 수 없어도 선택지는 보인다 — 1닢을 바꾸려면 통장에 얼마가 있어야 하는지 (흐리게) · 물러난다
-    const used = xs.used > 0 && cap < R;
-    const need = Math.max(R + fee(R), Math.ceil((xs.used + R) / share));
-    await dlg.say(used ? L.xchUsedUp : L.xchPoor);
-    await dlg.choose([used ? L.xchOptUsed : L.xchOptNeed.replace('{a}', cashText(need, sc)), L.xchQuit], [0]);
+    const sinner = share <= 0; // 102차: 악업이 한도를 넘었다
+    const used = !sinner && xs.used > 0 && cap < R;
+    const need = sinner ? 0 : Math.max(R + fee(R), Math.ceil((xs.used + R) / share));
+    await dlg.say(sinner ? L.xchSinner.replace('{e}', fmtKarma(evil)).replace('{z}', String(xchCfg().evilZero)) : used ? L.xchUsedUp : L.xchPoor);
+    await dlg.choose([sinner ? L.xchOptSinner.replace('{z}', String(xchCfg().evilZero)) : used ? L.xchOptUsed : L.xchOptNeed.replace('{a}', cashText(need, sc)), L.xchQuit], [0]);
   } else {
     const opts = [...new Set([n, ...(n >= 4 ? [Math.ceil(n / 2)] : []), ...(n >= 2 ? [1] : [])])];
-    const c = await dlg.choose([...opts.map((k) => L.xchOpt.replace('{a}', cashText(k * R, sc)).replace('{n}', String(k)).replace('{f}', cashText(fee(k * R), sc))), L.xchQuit]);
+    const c = await dlg.choose([...opts.map((k) => L.xchOpt.replace('{a}', cashText(k * R, sc)).replace('{n}', k.toLocaleString('en-US')).replace('{f}', cashText(fee(k * R), sc))), L.xchQuit]);
     if (c >= 0 && c < opts.length) {
       const k = opts[c], a = Math.ceil(k * R), f = fee(a);
       state.bank = Math.max(0, (state.bank ?? 0) - a - f);
@@ -4322,7 +4338,7 @@ async function talkToChanger() {
       xs.used += a;
       save(state); renderHud();
       sfx.dice();
-      await dlg.say(L.xchDone.replace('{n}', String(k)).replace('{a}', cashText(a, sc)).replace('{f}', cashText(f, sc)));
+      await dlg.say(L.xchDone.replace('{n}', k.toLocaleString('en-US')).replace('{a}', cashText(a, sc)).replace('{f}', cashText(f, sc)));
     }
   }
   await dlg.say(pick(L.xchBye));
@@ -4341,6 +4357,7 @@ function rebirthFrom(from: 'hell' | 'ghost' | 'heaven' | 'border', carryBaht = 0
     const h = hellState();
     h.cleared = []; h.paid = []; h.fed = 0;
     delete h.deaths; delete h.washed; delete h.washFrom; // 45차
+    delete h.died; delete h.upFrom; // 102차
   } else seal('real'); // 26차: 천국·경계에서 들고 있던 것(관리자 시찰로 가져간 현실 물건 등)도 현실 우주새에 봉인 — 사라지지 않게
   setRealm('real');
   delete state.pos;
@@ -5627,7 +5644,7 @@ function fallToGoat(reason: 'chose' | 'returned') {
   const d = state.deeds ?? { good: 0, evil: 0 };
   const j = judge(d);
   const want = Math.max(HELL_START, j.world === 'hell' ? j.floor : HELL_START);
-  { const h0 = hellState(); delete h0.deaths; delete h0.washed; delete h0.washFrom; } // 45차: 새 지옥길은 씻김을 처음부터
+  { const h0 = hellState(); delete h0.deaths; delete h0.washed; delete h0.washFrom; delete h0.died; delete h0.upFrom; } // 45차: 새 지옥길은 씻김을 처음부터 · 102차 치른 값도
   seal('real');
   state.wallet = 0;
   state.played = Math.max(state.played ?? 0, RETURN_PLAYED);
@@ -7969,7 +7986,7 @@ async function talkToGrandpa(hell: boolean) {
   dlg.close();
   busy = false;
   if (!hell) { shipThenRebirth(() => heavenRebirth(0)); return; }
-  shipThenRebirth(() => payRebirthExchange(x ?? { n: 0, fee: 0 }));
+  shipThenRebirth(() => payRebirthExchange(x ?? { n: 0, cash: 0 }));
 }
 /** 33차: 천국에서 환생 — 선업의 값을 쥐고 태어난다 */
 function heavenRebirth(bonus: number) {
@@ -9432,6 +9449,7 @@ function showHellDeath(suicide: boolean | 'oremet' = false) {
   document.querySelector('.bag-panel')?.remove();
   const h = hellState();
   if (!suicide) addRecord('d', 'h' + h.floor); // 60차 3단계: 싸우다 죽은 기록 (지옥)
+  if (suicide !== true && !state.crusade) h.died = (h.died ?? 0) + 1; // 102차: 환생 환전의 몫 — 지옥에서 쓰러진 횟수 (스스로 목숨을 끊은 것 · 정벌은 빼고)
   const sink = sinkTo();
   const deeper = sink > h.floor ? sink : 0;
   // 45차: 지옥에서 여러 번 쓰러지면 악업이 씻긴다 — 한 층에서 열 번이면 위층에서 깨어난다 (1층은 씻기지 않는다: 환생하려면 층주를 쓰러뜨려야 한다)

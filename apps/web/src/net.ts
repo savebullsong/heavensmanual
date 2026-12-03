@@ -337,6 +337,7 @@ async function claim0(): Promise<{ save: unknown; at: string | null } | null> {
   const a = account();
   if (!a) return null;
   const r = await rpc<{ ok?: boolean; save?: unknown; at?: string | null; error?: Err }>('hm_claim', { p_token: a.token, p_client: CLIENT_ID });
+  if (!r || typeof r !== 'object') return null;
   if ('error' in r && r.error === 'session') { setAccount(null); return null; }
   if (!('ok' in r) || !r.ok) return null;
   return { save: r.save ?? null, at: r.at ?? null };
@@ -349,8 +350,9 @@ export async function pushSave(save: unknown, force = false) {
   const s = JSON.stringify(save);
   if (!force && s === lastSaved) return true;
   const r = await rpc<{ ok?: boolean; at?: string; error?: string }>('hm_save2', { p_token: a.token, p_save: save, p_client: CLIENT_ID });
-  if (r && 'error' in r && r.error === 'taken') { pushFrozen = true; takenHook?.(); return false; }
-  if (!r || !('ok' in r) || !r.ok) return false;
+  if (!r || typeof r !== 'object') return false;
+  if ('error' in r && r.error === 'taken') { pushFrozen = true; takenHook?.(); return false; }
+  if (!('ok' in r) || !r.ok) return false;
   lastSaved = s;
   if (r.at) markSynced(r.at);
   return true;

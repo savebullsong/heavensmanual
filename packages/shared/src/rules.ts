@@ -308,3 +308,22 @@ export function fmtOdds(p: number): string {
   if (v >= 10) return String(Math.round(v));
   return String(Number(v.toPrecision(2)));
 }
+
+/**
+ * 102차 세계를 건너는 환전의 몫 (값과 수수료는 관리자가 원화로 정한다)
+ * 지옥 갈 때: 이승 통장의 최대 10%, 악업이 쌓일수록 곧게 줄어 악업 100이면 0 (계단 없이 — 10점과 11점 사이에 절벽이 없다)
+ *   악업 0 → 10% · 10 → 9% · 30 → 7% · 50 → 5% · 99 → 0.1% · 100 이상 → 0
+ */
+export function hellEntryShare(evil: number, max = 0.1, zero = 100): number {
+  return Math.max(0, max * (1 - Math.max(0, evil) / Math.max(1, zero)));
+}
+/**
+ * 환생할 때: 지옥에서 치른 값만큼 — 치른 값 = 쓰러진 횟수(스스로 목숨을 끊은 것은 빼고) + 층주의 문으로 처음 올라간 층마다 climb(10)
+ *   치른 값 1마다 0.1%, 최대 10% (100에서 찬다) — 잘 싸워 층을 올라간 영혼도, 많이 쓰러진 영혼도 같은 길이로 셈한다
+ */
+export function atonedPoints(deaths: number, climbs: number, climb = 10): number {
+  return Math.max(0, Math.floor(deaths)) + Math.max(0, Math.floor(climbs)) * climb;
+}
+export function rebirthShare(atoned: number, per = 0.001, max = 0.1): number {
+  return Math.min(max, Math.max(0, atoned) * per);
+}
