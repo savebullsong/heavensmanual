@@ -664,6 +664,38 @@ const WRECK_NAME: Record<Lang, string> = { ko: '박살난 {item}', th: '{item} (
 const HV_NAME: Record<Lang, string> = { ko: '천국의 {item}', th: '{item} จากสวรรค์', en: 'Heavenly {item}' };
 /** 100차 밀수품 이름 */
 const SMUG_NAME: Record<Lang, string> = { ko: '밀수품 {item}', th: '{item} (ของเถื่อน)', en: 'Smuggled {item}' };
+/** 방어구 그림 → 끼는 칸 (105차: main에서 옮겨 와 관리자 드랍 표의 유형 묶음에도 쓴다) */
+export const ARMOR_SLOT: Record<string, 'head' | 'body' | 'hands' | 'legs' | 'shins' | 'feet' | 'offhand'> = { helmet: 'head', mask: 'head', greathelm: 'head', hornhelm: 'head', skullhelm: 'head', maskhelm: 'head', // 44차 투구 넷
+  crown: 'head', feathercap: 'head', skirt: 'legs', wristwatch: 'hands', // 79차 유황새 층 특별 물건 (손목 시계는 너무 작아 몸에 그리지 않는다)
+  jacket: 'body', vest: 'body', trench: 'body', firesuit: 'body', combatcoat: 'body', hauberk: 'body', platecoat: 'body', gloves: 'hands', workpants: 'legs', shinguard: 'shins', boots: 'feet', shield: 'offhand' };
+/**
+ * 105차 관리자 드랍 표의 유형 묶음 — 소모품 · 반지 · 귀걸이 · 목걸이 · 무기(한손검 → … → 총) · 화살·탄약 · 방어구(머리 → 발 · 방패 · 등) · 옷 · 쓰는 물건 · 재료·잡화
+ * [순서, 이름] — 같은 묶음 안에서는 값이 싼 것부터
+ */
+const WEAPON_GROUP: Record<string, [number, string]> = {
+  sword: [10, '한손검'], arming: [10, '한손검'], saber: [10, '한손검'], rapier: [10, '한손검'], cleaver: [10, '한손검'],
+  dagger: [11, '단검'], knife: [11, '단검'],
+  hammer: [12, '한손 둔기 · 갈고리'], bat: [12, '한손 둔기 · 갈고리'], femur: [12, '한손 둔기 · 갈고리'], pickaxe: [12, '한손 둔기 · 갈고리'], hook: [12, '한손 둔기 · 갈고리'],
+  greatsword: [13, '양손검'],
+  maul: [14, '양손 둔기 · 도끼'], sledge: [14, '양손 둔기 · 도끼'], fireaxe: [14, '양손 둔기 · 도끼'], boltcutter: [14, '양손 둔기 · 도끼'],
+  spear: [15, '창'], whip: [16, '채찍'], chainwhip: [16, '채찍'], bow: [17, '활'],
+};
+const ARMOR_GROUP: Record<string, [number, string]> = { head: [30, '투구 · 머리'], body: [31, '갑옷'], hands: [32, '장갑 · 손'], legs: [33, '다리'], shins: [34, '정강이'], feet: [35, '신발'], offhand: [36, '방패'] };
+export function itemGroup(it: ItemDef): [number, string] {
+  if (it.note === 'arrows' || it.note === 'ammo' || it.note === 'rifleammo' || it.key === 'gkshells') return [20, '화살 · 탄약'];
+  if (it.use && it.use !== 'ethyla') return [50, '쓰는 물건'];
+  if (it.heal) return [0, '소모품'];
+  if (it.wear === 'ring') return [1, '반지'];
+  if (it.wear === 'ear') return [2, '귀걸이'];
+  if (it.wear === 'neck') return [3, '목걸이'];
+  if (it.wear === 'back') return [37, '등 · 망토'];
+  if (it.clothes) return [40, '옷'];
+  if (it.cat === 'weapon') return WEAPON_GROUP[it.sprite ?? it.key] ?? (it.ranged ? [18, '총 · 화염방사기'] : [19, '다른 무기']);
+  if (it.cat === 'armor') return ARMOR_GROUP[ARMOR_SLOT[it.sprite ?? it.key] ?? ''] ?? [38, '다른 방어구'];
+  return [60, '재료 · 잡화'];
+}
+/** 105차: 유형 묶음 → 값 싼 것 → 이름 */
+export function byItemGroup(a: ItemDef, b: ItemDef) { const [ga] = itemGroup(a), [gb] = itemGroup(b); return ga - gb || a.price - b.price || a.name.ko.localeCompare(b.name.ko, 'ko'); }
 export function itemByKey(k: string): ItemDef {
   const hit = ITEMS.find((x) => x.key === k);
   if (hit) return hit;

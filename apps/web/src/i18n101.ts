@@ -43,6 +43,14 @@ export const more101 = {
     // 105차 팔기 · 맡기기 목록 끝: 끼고 있어서 빠진 물건
     wornSellNote: "착용 중인 물건 {n}가지는 벗어야 팔 수 있어요.",
     wornStoreNote: "착용 중인 물건 {n}가지는 벗어야 맡길 수 있어요.",
+    // 105차 버리기 대답
+    dropGo: "버리기",
+    dropN: "{n}개 버리기",
+    dropNG: "{n}g 버리기",
+    dropAllBtn: "다 버리기",
+    dropNo: "취소",
+    dropLess: "하나 덜",
+    dropMore: "하나 더",
   },
   th: {
     adminRandomLbl: 'วาร์ปสุ่ม',
@@ -87,6 +95,14 @@ export const more101 = {
     // 105차 팔기 · 맡기기 목록 끝: 끼고 있어서 빠진 물건
     wornSellNote: "ของที่สวมอยู่ {n} อย่าง ต้องถอดก่อนจึงจะขายได้",
     wornStoreNote: "ของที่สวมอยู่ {n} อย่าง ต้องถอดก่อนจึงจะฝากได้",
+    // 105차 버리기 대답
+    dropGo: "ทิ้ง",
+    dropN: "ทิ้ง {n} ชิ้น",
+    dropNG: "ทิ้ง {n} กรัม",
+    dropAllBtn: "ทิ้งทั้งหมด",
+    dropNo: "ยกเลิก",
+    dropLess: "ลดลง",
+    dropMore: "เพิ่มขึ้น",
   },
   en: {
     adminRandomLbl: 'Random teleport',
@@ -131,5 +147,13 @@ export const more101 = {
     // 105차 팔기 · 맡기기 목록 끝: 끼고 있어서 빠진 물건
     wornSellNote: "{n} item(s) you’re wearing — take them off to sell.",
     wornStoreNote: "{n} item(s) you’re wearing — take them off to store.",
+    // 105차 버리기 대답
+    dropGo: "Discard",
+    dropN: "Discard {n}",
+    dropNG: "Discard {n}g",
+    dropAllBtn: "Discard all",
+    dropNo: "Cancel",
+    dropLess: "Fewer",
+    dropMore: "More",
   },
 };

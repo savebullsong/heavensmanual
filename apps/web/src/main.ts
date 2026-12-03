@@ -9,7 +9,7 @@ import { Dialog } from './dialog.ts';
 import { openLookPanel, lookPanelInsets, type WearOpt, type LookPick } from './lookpanel.ts';
 import { itemHint } from './itemhints.ts';
 import { NATIONS, nationById, nationName, isForeignIn, deviceNation, FOREIGN_WAGE, FOREIGN_INTEREST, VISA_FEE, VAT_RATE, type City as NatCity } from './nation.ts';
-import { ITEMS, STORES, menuFor, itemByKey, iconFor, itemIcon, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
+import { ITEMS, ARMOR_SLOT, STORES, menuFor, itemByKey, iconFor, itemIcon, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
 import * as net from './net.ts';
 import { renderAd, fitAdImage, AD_W, AD_H, drawAdGuide } from './billboard.ts';
 import { startGameCfg, bankRates, dropCfg, xchCfg, xchW } from './gamecfg.ts';
@@ -3798,15 +3798,20 @@ function recordLine(e: { k: 'd' | 'fb' | 'fl'; w?: string }) {
 }
 
 /** 10층 몰로: 쓸모없는 장비를 뜯어 미정제 에틸라 파우더로 (그램) — 88차: 상점 값 44,400닢쯤이면 100g 안팎, 더 나올지 덜 나올지는 주사위.
- *  새것보다 낡고 부서진 것을 좋아한다 (닳은 것 +10% · 부서진 것 +25% · 에틸라를 입힌 것은 단계마다 +10%) */
-const MOLLO_PER_G = 444;
+ *  새것보다 낡고 부서진 것을 좋아한다 (닳은 것 +10% · 부서진 것 +25%)
+ *  105차: 에틸라를 입힌 장비는 거기 든 가루를 꽤 돌려준다 — 그 단계까지 평균으로 뿌린 횟수 × 60g (순수한 가루 한 번 = 미정제 100g의 6할).
+ *  예전엔 단계마다 +10%뿐이라 +7 검이 160g, +3 방패가 16g — 상점에 파는 게 나았다. 이제 +7 맨얼굴 약 1kg · +3 방패 약 190g.
+ *  돌려받는 몫이 넣은 것보다 늘 적어서(6할) 뿌리고 뜯기를 되풀이해 가루가 불어나지 않는다 */
+const MOLLO_PER_G = 444, MOLLO_ETH_G = 60;
+/** 105차: +n까지 평균으로 뿌린 순수한 가루 수 (무기 +7 15.5 · 방어구 +3 3 · +6 14.5) */
+function enhSpent(n: number, weapon: boolean) { let s = 0; for (let k = 1; k <= n; k++) s += 1 / enhOddsFor(k, weapon); return s; }
 function molloYield(it: ItemDef): [number, number] {
   const base = it.wreck ? itemByKey(it.key.slice(6)) : it;
   const p = base?.price ?? it.price;
   let mid = p / MOLLO_PER_G;
-  mid *= 1 + 0.1 * (base?.enh ?? 0);
   if (!it.wreck && duraOf(it.key) < duraMax(it) * 0.5) mid *= 1.1; // 닳은 것일수록 좋아한다
   if (it.wreck) mid *= 1.25;
+  mid += MOLLO_ETH_G * enhSpent(base?.enh ?? 0, (base ?? it).cat === 'weapon');
   return [Math.max(1, Math.floor(mid * 0.7)), Math.max(1, Math.ceil(mid * 1.3))];
 }
 /** 주사위 셋(3~18)을 굴려 lo~hi 사이 — 가운데가 잘 나온다 */
@@ -5327,8 +5332,14 @@ function dropped(): boolean {
   return true;
 }
 
-/** 되팔 때 값: 산 값의 4할 (적어도 1) · 100차: 강화한 장비는 조금 더 (enhSellMul) · 밀수품은 smugSell */
-const sellPrice = (it: ItemDef) => (it.smug ? smugSell(it) : isAmmo(it) ? Math.max(1, Math.floor(it.price * 0.4 * ammoSellLot(it) / ammoBundle(it))) : Math.max(1, Math.floor(it.price * 0.4 * enhSellMul(it.enh ?? 0))));
+/** 되팔 때 값: 산 값의 4할 (적어도 1) · 100차: 강화한 장비는 조금 더 (enhSellMul) · 105차: 지옥 장비는 강화 한 단계마다 +30,000닢 · 밀수품은 smugSell */
+const sellPrice = (it: ItemDef) => (it.smug ? smugSell(it) : isAmmo(it) ? Math.max(1, Math.floor(it.price * 0.4 * ammoSellLot(it) / ammoBundle(it))) : gearSellBase(it));
+/**
+ * 105차 강화한 지옥 장비의 웃돈: 단계마다 30,000닢 (순수한 에틸라 한 번 값) — +3 +90,000 · +7 +210,000
+ * 실제로 든 가루(+7 무기 평균 15.5번)에는 못 미치니 강화해서 되파는 돈벌이 고리는 없다. 현실 장비는 강화가 없어(35차) 웃돈도 없다
+ */
+const ENH_SELL_STEP = 30_000;
+function gearSellBase(it: ItemDef) { return Math.max(1, Math.floor(it.price * 0.4 * enhSellMul(it.enh ?? 0))) + (it.hell && !it.heaven ? ENH_SELL_STEP * Math.max(0, it.enh ?? 0) : 0); }
 /**
  * 100차 강화한 장비의 되팔 값 배수: 1 + 0.15n + 0.01n² (많아야 4배)
  * +1 1.16 · +3 1.54 · +6 2.26 · +9 3.16 · +12 4 — 에틸라에 든 값(+3 3병 · +6 14.5병 · +9 124.5병, 한 병 30,000닢)에는 한참 못 미친다
@@ -5343,7 +5354,7 @@ const SMUG_SELL_CUT = 5;
 function smugSell(it: ItemDef): number {
   const r = realm();
   if (r === 'heaven') return 1 / wonRate(); // 천국에선 한 푼 — ₩1 (바트로 보면 ฿1)
-  const base = Math.max(1, Math.floor(it.price * 0.4 * enhSellMul(it.enh ?? 0)));
+  const base = gearSellBase(it);
   const here = r === 'hell' ? 'hell' : 'real';
   if (it.smug === here) return base;
   const x = xchCfg();
@@ -6117,6 +6128,34 @@ function markWorn(row: HTMLElement, key: string) {
   row.querySelector('.name')?.appendChild(tag);
 }
 const wornFirst = (a: ItemDef, b: ItemDef) => { const w = new Set(Object.values(state.equip ?? {})); return (w.has(b.key) ? 1 : 0) - (w.has(a.key) ? 1 : 0); };
+/**
+ * 105차 버리기 대답: 하나면 '버리기 · 취소', 여럿이면 '▼ N개 버리기 ▲ · 다 버리기 · 취소'
+ * (예전 '하나 · 모두 · 그만' — 몇 개만 버리려면 여러 번 눌러야 했다). 그램으로 세는 가루는 10g씩, 누르고 있으면 빨리 오르내린다
+ */
+function dropAskButtons(ask: HTMLElement, total: number, unitG: boolean, onDrop: (n: number) => void, onCancel: () => void) {
+  const L = t();
+  const btn = (txt: string, cls: string, fn: () => void) => { const b = document.createElement('button'); b.textContent = txt; if (cls) b.className = cls; b.onclick = fn; return b; };
+  if (total <= 1) { ask.append(btn(L.dropGo, 'drop-go', () => onDrop(1)), btn(L.dropNo, '', onCancel)); return; }
+  const step = unitG ? 10 : 1;
+  let n = Math.min(total, step);
+  const wrap = document.createElement('div'); wrap.className = 'drop-step';
+  const go = btn('', 'drop-go', () => onDrop(n));
+  const label = () => { go.textContent = (unitG ? L.dropNG : L.dropN).replace('{n}', String(n)); dn.disabled = n <= 1; up.disabled = n >= total; };
+  const bump = (d: number) => { const v = Math.max(1, Math.min(total, n + d * step)); if (v === n) return false; n = v; label(); return true; };
+  const hold = (b: HTMLButtonElement, d: number) => {
+    let tm = 0, iv = 0;
+    const stop = () => { clearTimeout(tm); clearInterval(iv); };
+    b.onpointerdown = (e) => { e.preventDefault(); bump(d); tm = window.setTimeout(() => { iv = window.setInterval(() => { if (!bump(d)) stop(); }, 70); }, 380); };
+    b.onpointerup = b.onpointerleave = b.onpointercancel = stop;
+    b.onclick = (e) => { e.preventDefault(); if (e.detail === 0) bump(d); }; // 자판(엔터)으로 누를 때
+  };
+  const dn = btn('▼', 'drop-adj', () => {}), up = btn('▲', 'drop-adj', () => {});
+  dn.setAttribute('aria-label', L.dropLess); up.setAttribute('aria-label', L.dropMore);
+  hold(dn, -1); hold(up, 1);
+  wrap.append(dn, go, up);
+  label();
+  ask.append(wrap, btn(L.dropAllBtn, '', () => onDrop(total)), btn(L.dropNo, '', onCancel));
+}
 function itemRow(it: ItemDef, right: string, onClick: () => void, dim = false) {
   const b = document.createElement('button');
   b.className = 'menu-item ' + worldTone(it) + (dim ? ' dim' : '');
@@ -6268,9 +6307,7 @@ function chooseBody(title: string, confirm: string, initial: Look, extra: { outf
 
 // ───────────────────────── 가방 · 장착 ─────────────────────────
 // 장착 칸은 물건 종류에서 정한다 (목록을 따로 두면 새 무기가 빠진다 — 흑철 대검이 끼워지지 않던 까닭)
-const ARMOR_SLOT: Record<string, Slot> = { helmet: 'head', mask: 'head', greathelm: 'head', hornhelm: 'head', skullhelm: 'head', maskhelm: 'head', // 44차 투구 넷
-  crown: 'head', feathercap: 'head', skirt: 'legs', wristwatch: 'hands', // 79차 유황새 층 특별 물건 (손목 시계는 너무 작아 몸에 그리지 않는다)
-  jacket: 'body', vest: 'body', trench: 'body', firesuit: 'body', combatcoat: 'body', hauberk: 'body', platecoat: 'body', gloves: 'hands', workpants: 'legs', shinguard: 'shins', boots: 'feet', shield: 'offhand' };
+// 105차: ARMOR_SLOT(방어구 그림 → 칸)은 items.ts로 옮겼다 (관리자 드랍 표에서도 쓴다)
 /** 50차: 몸에 그리지 않는 칸 (등 · 장신구) */
 const HIDDEN_SLOTS = new Set<string>(['back', 'ring', 'ring2', 'neck', 'ear', 'top']); // 76차: 상의는 그림 대신 몸 색으로 (bodyLook)
 function slotOf(k: string): Slot | undefined {
@@ -7357,9 +7394,7 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
       const ask = document.createElement('div'); ask.className = 'bag-ask';
       const sp = document.createElement('span'); sp.textContent = withItem(L.dropAsk, c.it.name[lang()]); ask.appendChild(sp);
       const most = c.ammo || c.slot ? 1 : c.n;
-      const b1 = document.createElement('button'); b1.textContent = L.dropOne; b1.onclick = () => dropN(c, 1); ask.appendChild(b1);
-      if (most > 1) { const ba = document.createElement('button'); ba.textContent = L.dropAll.replace('{n}', String(most)); ba.onclick = () => dropN(c, most); ask.appendChild(ba); }
-      const bc = document.createElement('button'); bc.textContent = L.dropCancel; bc.onclick = () => { bagAsk = false; trash.classList.remove('on'); paint(); }; ask.appendChild(bc);
+      dropAskButtons(ask, most, c.it.unit === 'g', (n) => dropN(c, n), () => { bagAsk = false; trash.classList.remove('on'); paint(); }); // 105차
       foot.appendChild(ask);
       return;
     }
@@ -7573,7 +7608,7 @@ function renderBag() {
     side.appendChild(del);
     wrap.appendChild(side);
     list.appendChild(wrap);
-    // 버리기: 하나 · 모두 · 그만 (끼고 있던 것이면 벗고 버린다)
+    // 버리기: 하나면 버리기 · 취소, 여럿이면 N개 버리기(▼▲) · 다 버리기 · 취소 (끼고 있던 것이면 벗고 버린다)
     if (bagDrop === k) {
       const ask = document.createElement('div');
       ask.className = 'bag-ask';
@@ -7589,11 +7624,7 @@ function renderBag() {
         toast(L.dropped.replace('{item}', it.name[lang()]).replace('{n}', String(n)));
         redraw();
       };
-      const b1 = document.createElement('button'); b1.textContent = L.dropOne; b1.onclick = () => drop(1);
-      ask.appendChild(b1);
-      if (bag[k] > 1) { const ba = document.createElement('button'); ba.textContent = L.dropAll.replace('{n}', String(bag[k])); ba.onclick = () => drop(bag[k]); ask.appendChild(ba); }
-      const bc = document.createElement('button'); bc.textContent = L.dropCancel; bc.onclick = () => { bagDrop = null; renderBag(); };
-      ask.appendChild(bc);
+      dropAskButtons(ask, bag[k], it.unit === 'g', drop, () => { bagDrop = null; renderBag(); }); // 105차
       list.appendChild(ask);
     }
   }

@@ -11,7 +11,7 @@ import type { Building } from './zone.ts';
 import { dialogBook } from './dialogbook.ts';
 import { AD_W, AD_H, AD_SAFE_W, AD_SAFE_H, drawAdGuide } from './adguide.ts';
 import { FLOORS, MONSTERS, OPEN_FLOORS } from './hell.ts';
-import { HELL_LOOT, ITEMS } from './items.ts';
+import { HELL_LOOT, ITEMS, itemGroup, byItemGroup, type ItemDef } from './items.ts';
 import { DROP_DEFAULT, BANK_DEFAULT, XCHW_DEFAULT, XCH_WON as WON } from './cfgdefaults.ts';
 import { groundRow, snapToGround } from './bldsnap.ts';
 import type { Lang } from './i18n.ts';
@@ -339,6 +339,10 @@ function adminDrops() {
   const stat = h('p', 'status', '불러오는 중…');
   card.append(stat);
   const ko = (k: string) => ITEMS.find((x) => x.key === k)?.name.ko ?? k;
+  // 105차: 보상 물건은 유형(소모품 · 반지 · 귀걸이 · 한손검 …)으로 묶고, 묶음 안에서는 싼 것부터 — 더하기 목록도 같은 차례
+  const defOf = (k: string) => ITEMS.find((x) => x.key === k);
+  const byGroupKey = (a: string, b: string) => { const x = defOf(a), y = defOf(b); return x && y ? byItemGroup(x, y) : x ? -1 : y ? 1 : a.localeCompare(b); };
+  const won = (n: number) => `${n.toLocaleString('ko-KR')}닢`;
   const numIn = (v: number | undefined, ph: string, step = '0.1') => { const i = h('input') as HTMLInputElement; i.type = 'number'; i.step = step; i.min = '0'; i.placeholder = ph; if (v !== undefined) i.value = String(v); return i; };
   const pct = (v: number | undefined) => (v === undefined ? undefined : +(v * 100).toFixed(3));
   const get = async (ck: string) => { const r = await fetch(`api/config?key=${ck}`, { headers: { 'x-admin-key': key } }); if (r.status === 401) { showLogin('다시 로그인해 주세요.'); throw new Error('denied'); } return (await r.json()) ?? {}; };
@@ -388,17 +392,25 @@ function adminDrops() {
       const drawItems = () => {
         shares.length = 0;
         it.innerHTML = '<tr><th>보상 물건</th><th>떨어진 것 중</th><th>한 마리당</th><th>기본 비중</th><th>뽑힐 비중</th><th></th></tr>';
-        for (const [k, w] of [...cur.entries()].sort((x, y) => y[1] - x[1])) {
+        let lastG = '';
+        for (const [k, w] of [...cur.entries()].sort((x, y) => byGroupKey(x[0], y[0]))) {
+          const d0 = defOf(k), g0 = d0 ? itemGroup(d0)[1] : '기타';
+          if (g0 !== lastG) { lastG = g0; const gr = h('tr', 'group'); const th = h('th', '', g0); th.setAttribute('colspan', '6'); gr.append(th); it.append(gr); }
           const tr = h('tr'); const inp = numIn(+w.toFixed(2), String(base.get(k) ?? '-'), '0.1'); inp.dataset.k = k;
           inp.oninput = () => { cur.set(k, Math.max(0, Number(inp.value) || 0)); relabel(); };
           const del = h('button', 'danger', '빼기'); del.onclick = () => { cur.delete(k); drawItems(); };
           const td = (x: Node | string) => { const t2 = h('td'); t2.append(x); return t2; };
           const a = h('span', 'pct'), b = h('span', 'pct'); shares.push([k, a, b]);
-          tr.append(td(ko(k)), td(a), td(b), td(base.has(k) ? String(+base.get(k)!.toFixed(2)) : '새로'), td(inp), td(del));
+          tr.append(td(d0 ? `${ko(k)} · ${won(d0.price)}` : ko(k)), td(a), td(b), td(base.has(k) ? String(+base.get(k)!.toFixed(2)) : '새로'), td(inp), td(del));
           it.append(tr);
         }
         const tr = h('tr'); const sel = h('select') as HTMLSelectElement;
-        for (const x of ITEMS.filter((y) => y.hell && !cur.has(y.key))) { const o = h('option', '', `${x.name.ko} · ${x.key}`) as HTMLOptionElement; o.value = x.key; sel.append(o); }
+        { const groups = new Map<string, HTMLOptGroupElement>();
+          for (const x of ITEMS.filter((y) => y.hell && !cur.has(y.key)).sort(byItemGroup) as ItemDef[]) {
+            const gname = itemGroup(x)[1];
+            let og = groups.get(gname); if (!og) { og = h('optgroup') as HTMLOptGroupElement; og.label = gname; groups.set(gname, og); sel.append(og); }
+            const o = h('option', '', `${x.name.ko} · ${won(x.price)} · ${x.key}`) as HTMLOptionElement; o.value = x.key; og.append(o);
+          } }
         const w0 = numIn(2, '뽑힐 비중', '0.1'); const add = h('button', 'primary', '더하기');
         add.onclick = () => { if (sel.value) { cur.set(sel.value, Math.max(0.1, Number(w0.value) || 1)); drawItems(); } };
         const td = (x: Node | string) => { const t2 = h('td'); t2.append(x); return t2; };
