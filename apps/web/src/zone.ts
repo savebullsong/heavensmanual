@@ -33,6 +33,8 @@ export interface Building {
   estate?: 'bkk' | 'seoul'; // 35차: 사는 집 매물의 도시
   yunae?: boolean; // 40차: 서울 달동네의 '유내 미용실' (지금은 다른 사람이 한다)
   kr?: 1; // 57차: 서울 건물 (줄무늬 차양·쇠창살 없이 유리·석재 · 빌딩은 더 높게)
+  /** 100차: 도시마다 하나 — 간판 없는 범죄조직 사무실 (들어갈 수 있다 · 안에선 마피아가 덤비지 않는다 · 현실 물건 밀수 포장). 문은 +j 면 */
+  mafia?: boolean;
   forest?: 1; // 구역 끝 빌딩 숲
   /** 60차 3단계: 12층 악마 신전 사도 석상 번호 (0~11) */
   n?: number;
@@ -149,7 +151,7 @@ export interface HellInfo {
 }
 
 /** 22차: 지옥 마을 장사꾼 — 고깃간 · 물장수 · 넝마 · 약장수 · 장사꾼 · 무기상 · 지옥호텔 지배인 · 서큐버스 (층마다 한 명씩) */
-export type HellVendor = 'butcher' | 'water' | 'junk' | 'medic' | 'trader' | 'arms' | 'hotel' | 'succubus' | 'smith' | 'puppeteer' | 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter'; // 60차: 8층 루카 · 9층 템포 · 떠도는 반딧불이 · 59차: 7층 열쇠 노인 클라비스 · 6층 거울 속 인간 // 30차: 대장장이 · 43차: 5층 인형술사 마리
+export type HellVendor = 'parlo' | 'butcher' | 'water' | 'junk' | 'medic' | 'trader' | 'arms' | 'hotel' | 'succubus' | 'smith' | 'puppeteer' | 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter'; // 60차: 8층 루카 · 9층 템포 · 떠도는 반딧불이 · 59차: 7층 열쇠 노인 클라비스 · 6층 거울 속 인간 // 30차: 대장장이 · 43차: 5층 인형술사 마리
 
 export function tileAt(z: Zone, i: number, j: number): TileType {
   if (i < 0 || j < 0 || i >= z.W || j >= z.H) return 'void';
@@ -502,6 +504,7 @@ export function findPath(z: Zone, si: number, sj: number, ti: number, tj: number
 /** 건물 앞 걸을 수 있는 칸 (간판 면 가운데 → 없으면 앞쪽 두 면 → 뒤쪽) — 가게 출입 · 89차 택시가 내려 주는 자리 */
 export function buildingFront(z: Zone, b: Building): [number, number] | null {
   const near = (spot: [number, number]) => [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1], [1, 1]].map(([a, c]) => [spot[0] + a, spot[1] + c] as [number, number]).find(([a, c]) => walkable(z, a, c)) ?? null;
+  if (b.mafia) return near([b.i0 + Math.floor(b.w / 2), b.j0 + b.d]); // 100차 간판 없는 사무실: 골목 쪽 철문
   if (b.sign) return near(b.sign === 'right' ? [b.i0 + b.w, b.j0 + Math.floor(b.d / 2)] : [b.i0 + Math.floor(b.w / 2), b.j0 + b.d]);
   // 간판 없는 건물(사원 경내 등): 앞쪽 두 면 → 뒤쪽 두 면 순서로 걸을 수 있는 둘레 칸
   const ring: [number, number][] = [];
@@ -513,4 +516,13 @@ export function buildingFront(z: Zone, b: Building): [number, number] | null {
   const front = ring.slice(0, b.w + b.d).filter(([a, c]) => walkable(z, a, c)).sort((x, y) => mid(x) - mid(y));
   if (front.length) return front[0];
   return ring.find(([a, c]) => walkable(z, a, c)) ?? null;
+}
+
+/** 100차 도시마다 간판 없는 범죄조직 사무실 하나 (방콕 나나 북쪽 풀밭 뒷골목 · 서울 강남 우주새 뒷골목) — 바닥 사각형으로 찾는다. 성소 · 우체국 지정(designateWorship · designatePost)이 고르지 않는 건물 */
+const MAFIA_OFFICES: Record<string, [number, number, number, number]> = { 'bkk-nana': [111, 26, 4, 5], 'seoul-gangnam': [215, 247, 7, 7] };
+export function designateMafia(z: { id: string; buildings: Building[] }) {
+  const m = MAFIA_OFFICES[z.id];
+  if (!m) return;
+  const b = z.buildings.find((x) => x.i0 === m[0] && x.j0 === m[1] && x.w === m[2] && x.d === m[3]);
+  if (b && !b.sign) b.mafia = true;
 }

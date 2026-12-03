@@ -449,33 +449,39 @@ function adminDrops() {
     };
     const row2 = h('div', 'actions'); row2.append(saveB, st2); card.append(row2);
     // 98차 환전 비율 (현실 ↔ 지옥): 지옥에 갈 때 염소대왕의 방 환전상 오볼로 · 환생할 때 파샤르 · 할아버지. 업 한도(묵을 층 ÷ 13)는 그대로
+    // 100차: 두 방향을 같은 꼴로 — 둘 다 '1닢 = ₩얼마'(원화로 적는다). 지옥 갈 때는 1닢을 사는 값, 환생할 때는 1닢을 파는(바꿔 받는) 값. 저장은 예전처럼 바트(÷40)
+    const WON = 40; // items.ts WON_RATE와 같다 (₩40 = ฿1)
     const x0 = bank.xch ?? {}, D = XCH_DEFAULT;
+    const w = (v: number | undefined) => (v === undefined ? undefined : +(v * WON).toFixed(2));
     const xg = h('div', 'drop-grid');
-    const iCash = numIn(x0.cashPerObol, String(D.cashPerObol), '1'), iCashFee = numIn(pct(x0.cashFeeRate), String(D.cashFeeRate * 100), '1'), iCashBase = numIn(x0.cashFeeBase, String(D.cashFeeBase), '10');
-    const iBaht = numIn(x0.bahtPerObol, String(D.bahtPerObol), '0.1'), iObolFee = numIn(pct(x0.obolFeeRate), String(D.obolFeeRate * 100), '1'), iObolBase = numIn(x0.obolFeeBase, String(D.obolFeeBase), '1');
+    const iCash = numIn(w(x0.cashPerObol), String(D.cashPerObol * WON), '100'), iCashFee = numIn(pct(x0.cashFeeRate), String(D.cashFeeRate * 100), '1'), iCashBase = numIn(w(x0.cashFeeBase), String(D.cashFeeBase * WON), '100');
+    const iBaht = numIn(w(x0.bahtPerObol), String(D.bahtPerObol * WON), '1'), iObolFee = numIn(pct(x0.obolFeeRate), String(D.obolFeeRate * 100), '1'), iObolBase = numIn(x0.obolFeeBase, String(D.obolFeeBase), '1');
     const xRows: [string, HTMLElement][] = [
-      ['지옥 갈 때 · 1닢을 사는 데 드는 ฿', iCash], ['지옥 갈 때 · 수수료 %', iCashFee], ['지옥 갈 때 · 기본 수수료 ฿', iCashBase],
-      ['환생할 때 · 1닢이 바뀌는 ฿', iBaht], ['환생할 때 · 수수료 %', iObolFee], ['환생할 때 · 기본 수수료 (닢)', iObolBase],
+      ['지옥 갈 때 (노전을 산다) · 1닢 = ₩', iCash], ['지옥 갈 때 · 수수료 %', iCashFee], ['지옥 갈 때 · 기본 수수료 ₩', iCashBase],
+      ['환생할 때 (노전을 판다) · 1닢 = ₩', iBaht], ['환생할 때 · 수수료 %', iObolFee], ['환생할 때 · 기본 수수료 (닢)', iObolBase],
     ];
     for (const [lab, el] of xRows) { const l = h('label', ''); l.append(h('span', '', lab), el); xg.append(l); }
     const xPrev = h('p', 'hint', '');
     const val = (i: HTMLInputElement, d: number, k = 1) => (i.value.trim() === '' ? d : Math.max(0, Number(i.value) || 0) / k);
+    const won = (b: number) => `₩${Math.round(b * WON).toLocaleString('en-US')}`, baht = (b: number) => `฿${Math.round(b).toLocaleString('en-US')}`;
     const preview = () => {
-      const cp = Math.max(0.0001, val(iCash, D.cashPerObol)), cf = Math.min(0.95, val(iCashFee, D.cashFeeRate, 100)), cb = val(iCashBase, D.cashFeeBase);
-      const bp = Math.max(0.0001, val(iBaht, D.bahtPerObol)), of = Math.min(0.95, val(iObolFee, D.obolFeeRate, 100)), ob = val(iObolBase, D.obolFeeBase);
+      const cp = Math.max(0.0001, val(iCash, D.cashPerObol, WON)), cf = Math.min(0.95, val(iCashFee, D.cashFeeRate, 100)), cb = val(iCashBase, D.cashFeeBase, WON);
+      const bp = Math.max(0.0001, val(iBaht, D.bahtPerObol, WON)), of = Math.min(0.95, val(iObolFee, D.obolFeeRate, 100)), ob = val(iObolBase, D.obolFeeBase);
       const a = 100_000, n = Math.floor((a - cb) / (1 + cf) / cp), o = 10_000, got = Math.floor(Math.max(0, (o - ob) / (1 + of)) * bp);
-      xPrev.textContent = `예) 통장 ฿${a.toLocaleString('en-US')}를 다 바꾸면 약 ${Math.max(0, n).toLocaleString('en-US')}닢 · 노전 ${o.toLocaleString('en-US')}닢을 다 바꾸면 약 ฿${got.toLocaleString('en-US')} (업 한도는 따로 — 묵을 층 ÷ 13만큼만 바꿀 수 있다). 비워 두면 기본값.`;
+      const gap = cp / bp;
+      xPrev.textContent = `1닢: 살 때 ${won(cp)}(${baht(cp)}) · 팔 때 ${won(bp)}(${baht(bp)}) — 사는 값이 파는 값의 ${gap >= 10 ? Math.round(gap).toLocaleString('en-US') : gap.toFixed(1)}배. 예) 통장 ${won(a)}(${baht(a)})를 다 바꾸면 약 ${Math.max(0, n).toLocaleString('en-US')}닢 · 노전 ${o.toLocaleString('en-US')}닢을 다 바꾸면 약 ${won(got)}(${baht(got)}). 업 한도는 따로(묵을 층 ÷ 13만큼만). 비워 두면 기본값.`;
     };
     for (const [, el] of xRows) (el as HTMLInputElement).addEventListener('input', preview);
     preview();
-    card.append(h('h4', '', '환전 비율 (현실 ↔ 지옥)'), h('p', 'hint', '지옥에 갈 때(염소대왕의 방 환전상 오볼로)와 환생할 때(파샤르 · 할아버지)의 값입니다. 현실 돈의 무게를 높이려면 지옥 갈 때 1닢 값을 낮추세요. 10분 안에 모든 접속자에게 적용됩니다.'), xg, xPrev);
+    card.append(h('h4', '', '환전 비율 (현실 ↔ 지옥)'), h('p', 'hint', '두 칸 모두 \'1닢 = ₩얼마\'로 적습니다(원화 · 바트는 ÷40). 지옥에 갈 때(염소대왕의 방 환전상 오볼로)는 1닢을 사는 값, 환생할 때(파샤르 · 할아버지)는 1닢을 바꿔 받는 값입니다. 성소의 지전송금 · 천상은행 지옥송금도 \'지옥 갈 때\' 값을 씁니다. 10분 안에 모든 접속자에게 적용됩니다.'), xg, xPrev);
     const saveX = h('button', 'primary', '환율 저장'); const st3 = h('span', 'muted', '');
     saveX.onclick = async () => {
       const xc: XC = {};
-      if (iCash.value.trim() !== '') xc.cashPerObol = Math.max(0.0001, Number(iCash.value) || D.cashPerObol);
+      const wv = (i: HTMLInputElement, d: number) => Math.max(0.0001, (Number(i.value) || d * WON) / WON);
+      if (iCash.value.trim() !== '') xc.cashPerObol = wv(iCash, D.cashPerObol);
       if (iCashFee.value.trim() !== '') xc.cashFeeRate = Math.min(0.95, Math.max(0, Number(iCashFee.value) || 0) / 100);
-      if (iCashBase.value.trim() !== '') xc.cashFeeBase = Math.max(0, Number(iCashBase.value) || 0);
-      if (iBaht.value.trim() !== '') xc.bahtPerObol = Math.max(0.0001, Number(iBaht.value) || D.bahtPerObol);
+      if (iCashBase.value.trim() !== '') xc.cashFeeBase = Math.max(0, Number(iCashBase.value) || 0) / WON;
+      if (iBaht.value.trim() !== '') xc.bahtPerObol = wv(iBaht, D.bahtPerObol);
       if (iObolFee.value.trim() !== '') xc.obolFeeRate = Math.min(0.95, Math.max(0, Number(iObolFee.value) || 0) / 100);
       if (iObolBase.value.trim() !== '') xc.obolFeeBase = Math.max(0, Number(iObolBase.value) || 0);
       const data = { ...bank, xch: xc };

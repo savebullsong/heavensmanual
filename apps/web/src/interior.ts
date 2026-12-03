@@ -33,6 +33,7 @@ export function canEnter(b: Building) {
   if (b.cat === 'palace') return true; // 46차 천국 본청
   if (b.cat === 'dtemple') return true; // 69차 12층 지옥 군주의 신전
   if (b.cat === 'billboard') return true; // 83차 광고판 빌딩 1층 광고 창구
+  if (b.mafia) return true; // 100차 간판 없는 범죄조직 사무실
   if (b.cat === 'shipctr' || b.cat === 'hbath' || b.cat === 'hwc') return true; // 90차
   if (isMall(b)) return true; // 52차 실내 몰
   if (!p || b.cat === 'ujusae') return false;
@@ -101,6 +102,7 @@ export function roomKind(b: Building): string {
   if (b.cat === 'airport') return 'airport'; // 47차 공항 (표 사기 · 출입국 심사대)
   if (b.cat === 'dtemple') return 'dtemple'; // 69차
   if (b.cat === 'billboard') return 'adhall'; // 83차 광고 창구
+  if (b.mafia) return 'mafia'; // 100차 간판 없는 사무실
   if (b.cat === 'shipctr') return 'spacectr'; // 90차 천국 우주센터: 천사들이 일하는 관제실 (환생 로비는 지붕 빌딩 승강기로)
   if (b.cat === 'hbath') return 'hbath'; // 90차 천국 대중목욕탕
   if (b.cat === 'hwc') return 'hwcbig'; // 90차 천국 큰 공중화장실
@@ -135,7 +137,7 @@ export function roomKind(b: Building): string {
 }
 
 /** 쉬는 곳: 종교시설·은행·병원·약국 (싸움 불가 · 빠른 회복) */
-export const REST_ROOMS = new Set(['condo', 'hhome', 'hpalace', 'hdept', 'hprison', 'hchurch', 'htemple', 'hmosque', 'cloudisle', 'home', 'myhome', 'temple', 'church', 'mosque', 'gurdwara', 'bank', 'clinic', 'pharmacy', 'hbank', 'atone', 'rebirth', 'terrace', 'goatroom']);
+export const REST_ROOMS = new Set(['mafia', 'condo', 'hhome', 'hpalace', 'hdept', 'hprison', 'hchurch', 'htemple', 'hmosque', 'cloudisle', 'home', 'myhome', 'temple', 'church', 'mosque', 'gurdwara', 'bank', 'clinic', 'pharmacy', 'hbank', 'atone', 'rebirth', 'terrace', 'goatroom']);
 
 /** 84차: 천국 거리의 가게 · 은행 · 병원 실내는 흰 대리석 · 상아빛 벽 · 금빛 띠 (오락실 · 바는 제 색) */
 const HEAVEN_RETONE = new Set(['bank', 'mart', 'food', 'cafe', 'pharmacy', 'salon', 'shop', 'massage', 'gym', 'dept', 'hardware', 'furnshop', 'lobby', 'laundry', 'clinic', 'books']); // 90차: 천국 서점도
@@ -150,6 +152,7 @@ const SIZE: Record<string, [number, number]> = {
   temple: [13, 11], church: [13, 11], mosque: [12, 11], gurdwara: [12, 11], bank: [14, 11], clinic: [12, 10], pharmacy: [9, 8],
   mart: [11, 9], food: [12, 10], cafe: [10, 9], bar: [10, 9], salon: [9, 8], ysalon: [10, 9], massage: [10, 9], laundry: [9, 8], lobby: [11, 9], shop: [9, 8], loan: [14, 10],
   adhall: [12, 10], // 83차 광고 창구
+  mafia: [13, 10], // 100차 간판 없는 범죄조직 사무실
   spacectr: [18, 13], books: [12, 10], hbath: [20, 15], hwcbig: [14, 10], // 90차 우주센터 관제실 · 서점 · 대중목욕탕 · 큰 화장실
   dtemple: [17, 24], // 69차 지옥 군주의 신전 (긴 회랑)
   hbank: [16, 12], atone: [19, 16], myhome: [20, 13], furnshop: [12, 10], hardware: [12, 10], arcade: [13, 10], rebirth: [31, 17], terrace: [23, 16], home: [11, 9], gym: [13, 11], dojo: [13, 11], condo: [20, 13], dept: [26, 20], goatroom: [17, 17],
@@ -157,6 +160,7 @@ const SIZE: Record<string, [number, number]> = {
 const LOOKS: Record<string, { floor: string; wall: string; trim: string }> = {
   dtemple: { floor: 'obsidian', wall: '#221a20', trim: '#8a1a14' }, // 69차 흑요석 바닥
   adhall: { floor: 'marble', wall: '#262a32', trim: '#d8b24a' }, // 83차 광고 창구 (짙은 벽 · 금빛 띠)
+  mafia: { floor: 'dark', wall: '#2c2420', trim: '#8a6a2a' }, // 100차 간판 없는 사무실 (짙은 나무 벽 · 놋쇠 띠)
   cinema: { floor: 'dark', wall: '#2a1a1e', trim: '#b8902e' }, // 89차 영화관 (짙은 자줏빛 벽 · 금빛 띠)
   spacectr: { floor: 'pale', wall: '#eef1f6', trim: '#3a6ab0' }, books: { floor: 'wood', wall: '#efe4d0', trim: '#7a4a24' }, // 90차
   hbath: { floor: 'pale', wall: '#f4ecdc', trim: '#c9a23e' }, hwcbig: { floor: 'marble', wall: '#f6f6f2', trim: '#c9a23e' }, // 90차 목욕탕 (나무 벽 · 흰 타일) · 화장실 (대리석)
@@ -257,6 +261,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
     case 'temple':
       F(mid - 2, 1, 4, 2, 24, 'altar'); clerk = { i: mid + 3, j: 2 }; counter = { i: mid + 2, j: 4 };
       F(mid - 4, 2, 1, 1, 22, 'candle'); F(mid + 2, 1, 1, 1, 22, 'candle');
+      F(mid + 2, 6, 2, 2, 6, 'lotuspond'); // 100차 배웅의 등불: 등불을 띄우는 법당 안 작은 연못
       for (let jj = 4; jj < y1 - 1; jj += 2) for (const ii of [mid - 3, mid - 1]) seats.push([ii, jj]);
       break;
     case 'cloudisle': {
@@ -334,6 +339,17 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(x1, 4, 1, 1, 40, 'handdryer');
       clerk = { i: mid + 2, j: 6 }; counter = { i: mid + 2, j: 7 };
       F(x1, y1, 1, 1, 30, 'plant'); F(x1, 6, 1, 1, 30, 'plant');
+      break;
+    case 'mafia':
+      // 100차 간판 없는 범죄조직 사무실: 뒤 벽 앞 두목의 큰 책상(초록 갓 등 · 다이얼 전화 · 재떨이 · 돈다발) · 왼쪽 뒤 금고 ·
+      //   오른쪽 뒤 노끈으로 묶은 밀수 궤짝 더미 · 가운데 융단 · 왼쪽 벽 TV를 보는 밤색 가죽 소파와 낮은 탁자 · 오른쪽 탁자 · 화분 · 스탠드
+      F(mid - 2, 2, 5, 1, 26, 'bossdesk'); clerk = { i: mid, j: 1 }; counter = { i: mid, j: 3 };
+      F(1, 1, 1, 1, 40, 'safe');
+      F(x1 - 1, 1, 2, 1, 30, 'crates'); F(x1, 3, 1, 2, 24, 'crates', 1);
+      F(mid - 2, 4, 5, 3, 1, 'rug', 2);
+      F(1, 5, 1, 3, 24, 'flattv', 1); F(3, 5, 1, 3, 14, 'homesofa', 1); F(2, 6, 1, 1, 10, 'lowtable');
+      F(x1 - 1, 6, 1, 1, 16, 'table', 7); seats.push([x1, 6]);
+      F(1, y1, 1, 1, 30, 'plant'); F(x1, y1, 1, 1, 30, 'plant'); F(1, 2, 1, 1, 46, 'lamp');
       break;
     case 'adhall':
       // 83차 광고 창구: 뒤 벽 가득 LED 영상벽 · 그 앞 창구(직원) · 왼쪽 벽 광고 견본 액자 · 번호표 · 기다리는 의자 · 화분
@@ -1746,7 +1762,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
   }
   const { i, j, w, d, h } = f;
   const i1 = i + w, j1 = j + d;
-  const extra = f.kind === 'clonepod' || f.kind === 'podshell' ? 30 : f.kind === 'labconsole' ? 18 : f.kind === 'flattv' ? 52 : f.kind === 'potpalm' ? 26 : f.kind === 'lounger' ? 8 : f.kind === 'hut' || f.kind === 'hut2' ? 44 : f.kind === 'hcross' ? 30 : f.kind === 'lampstand' ? 12 : f.kind === 'kbed' ? 34 : f.kind === 'drawers' ? 16 : f.kind === 'flattv' ? 14 : f.kind === 'homesofa' ? 14 : f.kind === 'vbed' ? 24 : f.kind === 'plamp' ? 30 : f.kind === 'salonchair' && f.v === 9 ? 30 : f.kind === 'ivstand' || f.kind === 'hooddryer' ? 16 : f.kind === 'gkbrazier' ? 40 : f.kind === 'gkdesk' ? 20 : f.kind === 'xchdesk' ? 30 : f.kind === 'altar' ? 64 : f.kind === 'skyelev' ? 24 : f.kind === 'pwall' ? 12 : f.kind === 'rhscreens' ? 10 : f.kind === 'cellbars' || f.kind === 'glasswall' ? 6 : f.kind === 'hsign' ? 40 : f.kind === 'sinks' ? 40 : f.kind === 'rgate' ? 46 : f.kind === 'cpillar' ? 30 : f.kind === 'checkin' ? 40 : f.kind === 'ethurn' ? 14 : f.kind === 'gasrange' ? 36 : f.kind === 'cscreen' ? 12 : f.kind === 'cposters' ? 6 : f.kind === 'popcorn' ? 18 : f.kind === 'cseats' ? 4 : f.kind === 'ethshelf' ? 10 : f.kind === 'taxisign' ? 14 : f.kind === 'yakstatue' ? 30 : f.kind === 'hanokgate' ? 30 : f.kind === 'orchid' ? 16 : f.kind === 'immig' ? 32 : f.kind === 'salonchair' || f.kind === 'candle' || f.kind === 'fan' || f.kind === 'lamp' || f.kind === 'cooler' ? 18 : 14;
+  const extra = f.kind === 'bossdesk' ? 26 : f.kind === 'clonepod' || f.kind === 'podshell' ? 30 : f.kind === 'labconsole' ? 18 : f.kind === 'flattv' ? 52 : f.kind === 'potpalm' ? 26 : f.kind === 'lounger' ? 8 : f.kind === 'hut' || f.kind === 'hut2' ? 44 : f.kind === 'hcross' ? 30 : f.kind === 'lampstand' ? 12 : f.kind === 'kbed' ? 34 : f.kind === 'drawers' ? 16 : f.kind === 'flattv' ? 14 : f.kind === 'homesofa' ? 14 : f.kind === 'vbed' ? 24 : f.kind === 'plamp' ? 30 : f.kind === 'salonchair' && f.v === 9 ? 30 : f.kind === 'ivstand' || f.kind === 'hooddryer' ? 16 : f.kind === 'gkbrazier' ? 40 : f.kind === 'gkdesk' ? 20 : f.kind === 'xchdesk' ? 30 : f.kind === 'altar' ? 64 : f.kind === 'skyelev' ? 24 : f.kind === 'pwall' ? 12 : f.kind === 'rhscreens' ? 10 : f.kind === 'cellbars' || f.kind === 'glasswall' ? 6 : f.kind === 'hsign' ? 40 : f.kind === 'sinks' ? 40 : f.kind === 'rgate' ? 46 : f.kind === 'cpillar' ? 30 : f.kind === 'checkin' ? 40 : f.kind === 'ethurn' ? 14 : f.kind === 'gasrange' ? 36 : f.kind === 'cscreen' ? 12 : f.kind === 'cposters' ? 6 : f.kind === 'popcorn' ? 18 : f.kind === 'cseats' ? 4 : f.kind === 'ethshelf' ? 10 : f.kind === 'taxisign' ? 14 : f.kind === 'yakstatue' ? 30 : f.kind === 'hanokgate' ? 30 : f.kind === 'orchid' ? 16 : f.kind === 'immig' ? 32 : f.kind === 'salonchair' || f.kind === 'candle' || f.kind === 'fan' || f.kind === 'lamp' || f.kind === 'cooler' ? 18 : 14;
   const minX = (i - j1) * (TW / 2) - 4, maxX = (i1 - j) * (TW / 2) + 4;
   const minY = (i + j) * (TH / 2) - h - extra, maxY = (i1 + j1) * (TH / 2) + 4;
   const { c, g, P, poly } = painter(minX, minY, maxX - minX, maxY - minY);
@@ -2576,6 +2592,45 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
         faceL(i, i1, z - 1.5, z, '#1a0c0a');
       }
       for (const x of [i + w * 0.3, i + w * 0.72]) for (let z = 10; z < h - 8; z += 3) faceL(x, x + 0.04, z, z + 2, '#7a7670');
+      break;
+    }
+    case 'bossdesk': {
+      // 100차 간판 없는 사무실 두목의 책상: 짙은 호두나무 · 앞판 놋쇠 띠와 판넬 · 초록 가죽 상판 · 초록 갓 은행 등 · 검은 다이얼 전화 ·
+      //   유리 재떨이의 시가(가는 연기) · 띠를 두른 돈다발 · 서류철
+      box(i + 0.05, j + 0.08, i1 - 0.05, j1 - 0.08, 0, h - 2, '#4e2e1e', '#3a2014', '#2a160e');
+      box(i, j + 0.02, i1, j1 - 0.02, h - 2, h, '#5e3826', '#46281a', '#341c12');
+      faceL(i + 0.12, i1 - 0.12, h - 6, h - 5, '#b8902e'); faceL(i + 0.12, i1 - 0.12, 3, 4, '#8a6a22');
+      for (let x = i + 0.35; x < i1 - 0.5; x += 1.15) { faceL(x, x + 0.85, 7, h - 9, '#3e2216'); faceL(x + 0.05, x + 0.8, 8, h - 10, '#4a2a1a'); const [kx, ky] = P(x + 0.42, j1, h - 13); g.fillStyle = '#d8b44a'; g.fillRect(Math.round(kx), Math.round(ky), 2, 1); }
+      box(i + 0.35, j + 0.2, i1 - 0.35, j1 - 0.2, h, h + 0.6, '#2e4a34', '#22382a', '#1a2c20'); // 초록 가죽 상판
+      // 은행 등 (오른쪽): 놋쇠 기둥 · 초록 유리 갓 · 밤이면 아래로 노란 빛
+      { const [lx, ly] = P(i1 - 0.7, j + 0.45, h); g.fillStyle = '#b8902e'; g.fillRect(Math.round(lx) - 3, Math.round(ly) - 1, 6, 2); g.fillRect(Math.round(lx), Math.round(ly) - 14, 1, 13);
+        if (night) { g.fillStyle = 'rgba(255,220,140,0.28)'; g.beginPath(); g.ellipse(lx, ly - 2, 14, 5, 0, 0, Math.PI * 2); g.fill(); }
+        g.fillStyle = '#1e5a3a'; g.beginPath(); g.ellipse(lx, ly - 16, 7, 3, 0, Math.PI, 0); g.fill(); g.fillRect(Math.round(lx) - 7, Math.round(ly) - 16, 14, 2);
+        g.fillStyle = '#3a8a5a'; g.fillRect(Math.round(lx) - 5, Math.round(ly) - 18, 6, 1); if (night) { g.fillStyle = '#ffe9a8'; g.fillRect(Math.round(lx) - 5, Math.round(ly) - 14, 10, 1); } }
+      // 다이얼 전화 (왼쪽)
+      { const [px, py] = P(i + 0.75, j + 0.5, h + 0.6); g.fillStyle = '#141214'; g.beginPath(); g.ellipse(px, py - 2, 6, 3, 0, 0, Math.PI * 2); g.fill(); g.fillRect(Math.round(px) - 6, Math.round(py) - 3, 12, 3);
+        g.fillStyle = '#2a2628'; g.fillRect(Math.round(px) - 7, Math.round(py) - 7, 14, 3); g.fillStyle = '#e8e0cc'; g.beginPath(); g.arc(px, py - 2, 2, 0, Math.PI * 2); g.fill(); }
+      // 돈다발 셋 (띠)
+      for (let n = 0; n < 3; n++) { const [mx, my] = P(i + 1.5 + n * 0.2, j + 0.55 - n * 0.06, h + 0.6 + n * 2); g.fillStyle = '#6a8a5a'; g.fillRect(Math.round(mx) - 5, Math.round(my) - 3, 10, 3); g.fillStyle = '#8aa878'; g.fillRect(Math.round(mx) - 5, Math.round(my) - 3, 10, 1); g.fillStyle = '#f2ead6'; g.fillRect(Math.round(mx) - 1, Math.round(my) - 3, 2, 3); }
+      // 서류철
+      box(i + 2.3, j + 0.3, i + 2.9, j + 0.75, h + 0.6, h + 2, '#d8ccaa', '#c0b490', '#a89c78');
+      // 유리 재떨이와 시가 · 가는 연기
+      { const [ax, ay] = P(i1 - 1.5, j + 0.6, h + 0.6); g.fillStyle = 'rgba(200,220,230,0.55)'; g.beginPath(); g.ellipse(ax, ay - 1, 5, 2.2, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#5a3a22'; g.fillRect(Math.round(ax) - 1, Math.round(ay) - 3, 8, 2); g.fillStyle = '#e86a2a'; g.fillRect(Math.round(ax) + 7, Math.round(ay) - 3, 1, 2);
+        g.strokeStyle = 'rgba(220,220,224,0.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(ax + 7.5, ay - 4); g.bezierCurveTo(ax + 4, ay - 10, ax + 11, ay - 14, ax + 7, ay - 21); g.stroke(); }
+      break;
+    }
+    case 'lotuspond': {
+      // 100차 법당 안 작은 연못: 붉은 칠 나무 둘레 · 검푸른 물 · 연잎과 연꽃 · 물 위 등불을 띄우는 곳 (등불은 장면이 따로 띄운다)
+      const rim = '#7a2a22', rimTop = '#a8463a';
+      box(i + 0.05, j + 0.05, i1 - 0.05, j1 - 0.05, 0, h, rimTop, rim, mixHex(rim, '#000000', 0.25));
+      poly([P(i + 0.22, j + 0.22, h + 0.2), P(i1 - 0.22, j + 0.22, h + 0.2), P(i1 - 0.22, j1 - 0.22, h + 0.2), P(i + 0.22, j1 - 0.22, h + 0.2)], night ? '#0e1e2a' : '#1e3a4a');
+      poly([P(i + 0.3, j + 0.3, h + 0.3), P(i1 - 0.5, j + 0.3, h + 0.3), P(i1 - 0.5, j + 0.6, h + 0.3), P(i + 0.3, j + 0.6, h + 0.3)], night ? 'rgba(90,140,170,0.25)' : 'rgba(150,200,220,0.3)'); // 물빛
+      for (const [lx, ly, r0] of [[0.45, 0.55, 5], [1.3, 0.9, 4], [0.8, 1.45, 4.5], [1.55, 1.5, 3.5]] as const) {
+        if (i + lx > i1 - 0.2 || j + ly > j1 - 0.2) continue;
+        const [x, y] = P(i + lx, j + ly, h + 0.4); g.fillStyle = '#3a6a3a'; g.beginPath(); g.ellipse(x, y, r0, r0 * 0.5, 0, 0.3, Math.PI * 2 - 0.2); g.fill(); g.fillStyle = '#5a8a4a'; g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 1);
+      }
+      for (const [lx, ly] of [[0.6, 1.1], [1.45, 0.55]] as const) { const [x, y] = P(i + lx, j + ly, h + 0.4); g.fillStyle = '#f2b8c8'; g.beginPath(); g.ellipse(x, y - 3, 3, 2.4, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#e8869e'; g.fillRect(Math.round(x) - 1, Math.round(y) - 6, 2, 3); g.fillStyle = '#ffe6a0'; g.fillRect(Math.round(x), Math.round(y) - 3, 1, 1); }
       break;
     }
     case 'safe': {
@@ -3957,6 +4012,7 @@ export function clerkLook(kind: string, seed: number): Look {
   if (kind === 'shore') return BULDA_LOOK;
   if (kind === 'loan') return BESK_LOOK;
   if (kind === 'rebirth') return PASHAR_LOOK;
+  if (kind === 'mafia') return { sex: 'm', build: 2, skin: seed % 2, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: '#f0ece4', 4: '#1a1a1e', 5: '#0e0c0c', 10: '#2a2a2e', 12: '#7a1a1a', 14: '#d9b44a', 15: '#08080a' } }; // 100차 간판 없는 사무실의 두목 (흰 양복 · 검은 셔츠 · 금 넥타이핀)
   if (kind === 'hbank') return { sex: 'm', build: 0, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: '#9a948c', 10: '#9a948c', 2: '#2a2622', 3: '#1e1c1c', 4: '#1a1818', 9: '#1e1c1c', 5: '#0e0c0c' } }; // 잿빛 피부의 은행원
   if (kind === 'ysalon') return YSALON_LOOK; // 40차: 유내 미용실의 지금 원장 — 단발 파마 머리, 검은 가운
   if (kind === 'dtemple') return { sex: 'm', build: 2, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'raincoat', cols: { 1: '#6a5a5a', 10: '#6a5a5a', 8: '#1a0e10', 3: '#140c0e', 4: '#140c0e', 5: '#0a0608' } }; // 69차 두건 쓴 신전지기

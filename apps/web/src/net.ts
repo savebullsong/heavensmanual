@@ -154,6 +154,21 @@ export async function parcelClaim(id: number): Promise<{ item: string; qty: numb
   const a = account(); if (!a) return null;
   try { const { data, error } = await sb.rpc('hm_parcel_claim', { p_token: a.token, p_id: id }); return !error && data?.ok ? data : null; } catch { return null; }
 }
+// 100차 지전송금: 성소 · 천상은행 → 지옥에 있는 친구의 지옥 은행 (받는 쪽은 지옥 은행 창구에서 한꺼번에)
+export type RemitVia = 'church' | 'temple' | 'mosque' | 'heaven';
+export interface RemitIn { id: number; from: string; notes: number; via: RemitVia; note: string; at: string }
+export async function remitSend(to: string, notes: number, via: RemitVia, note: string): Promise<{ r: 'ok' | 'login' | 'nouser' | 'self' | 'nothell' | 'wait' | 'bad' | 'net'; name?: string }> {
+  const a = account(); if (!a) return { r: 'login' };
+  try { const { data, error } = await sb.rpc('hm_remit_send', { p_token: a.token, p_to: to, p_notes: Math.floor(notes), p_via: via, p_note: note }); if (error) return { r: 'net' }; return data?.ok ? { r: 'ok', name: data.name } : { r: data?.error ?? 'bad' }; } catch { return { r: 'net' }; }
+}
+export async function remitWaiting(): Promise<number> {
+  const a = account(); if (!a) return 0;
+  try { const { data, error } = await sb.rpc('hm_remit_box', { p_token: a.token }); return error || data?.error ? 0 : Number(data?.n ?? 0); } catch { return 0; }
+}
+export async function remitClaim(): Promise<RemitIn[] | null> {
+  const a = account(); if (!a) return null;
+  try { const { data, error } = await sb.rpc('hm_remit_claim', { p_token: a.token }); return !error && data?.ok ? (data.list as RemitIn[]) : null; } catch { return null; }
+}
 export interface SharedDrop { id: number; x: number; y: number; kind: 'item' | 'notes'; item: string; qty: number; owner: string; left: number }
 export async function dropPut(zone: string, x: number, y: number, kind: 'item' | 'notes', item: string, qty: number, life: number): Promise<number | null> {
   try { const { data, error } = await sb.rpc('hm_drop_put', { p_who: myId(), p_zone: zone, p_x: x, p_y: y, p_kind: kind, p_item: item, p_qty: qty, p_life: Math.round(life) }); return error ? null : (data ?? null); } catch { return null; }

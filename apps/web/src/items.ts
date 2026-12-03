@@ -45,6 +45,8 @@ export interface ItemDef {
   burn?: boolean;
   /** 88차: 세는 단위 (g = 그램 — 미정제 에틸라 파우더) */
   unit?: 'g'; // 79차 letter: 심연으로 보내는 편지 (체력 전부 · 하루 한 번) // 60차 tame: 길들이기 주문서 // 43차: 마리오네트 — 줄을 당기면 3분 동안 곁에서 함께 싸운다 (한 번에 하나)
+  /** 100차 밀수품: 어느 세계에서 왔나 ('sm:키' — 현실 · 지옥 어디서든 쓴다, 천국에선 못 쓴다) */
+  smug?: 'hell' | 'real';
   /** 30차 템브라 강화: '+n' 단계와 바탕 물건 (강화한 것은 'hsword+4' 같은 열쇠로 따로 쌓인다) */
   enh?: number; base?: string;
   dr?: number; // 피해 감소 (17차: 방어력은 회피만 올린다. 피해를 줄이는 건 이 값이 있는 물건뿐)
@@ -599,6 +601,7 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
     drain: { ko: '거머리: 준 피해의 2할을 되찾는다', th: 'ปลิง: ดูดคืน 20% ของความเสียหาย', en: 'Leech: regain 20% of damage dealt' } } as Record<string, Record<Lang, string>>)[it.arrowFx][l]); // 44차
   if (it.steal) parts.push(E.steal.replace('{n}', String(Math.round(it.steal * 100))));
   if (it.cross) parts.push(E.cross);
+  if (it.smug) parts.push(({ ko: '밀수품 · 현실과 지옥 어디서든 쓴다 · 세계를 건너도 남는다 · 천국에선 못 쓴다', th: 'ของเถื่อน · ใช้ได้ทั้งโลกจริงและนรก · ข้ามโลกก็ยังติดตัว · ใช้บนสวรรค์ไม่ได้', en: 'Contraband · usable in both the real world and Hell · stays with you across worlds · useless in Heaven' } as Record<Lang, string>)[l]);
   // 99차: 등 칸의 숨은 효과(회복 · 걸음 · 불길 · 눈치)는 적지 않는다 — 살펴보기 힌트(itemhints.ts)로만
   if (it.clothes) parts.push(({ ko: it.clothes.part === 'top' ? '입으면 윗옷이 바뀐다' : '입으면 바지가 바뀐다', th: it.clothes.part === 'top' ? 'ใส่แล้วเปลี่ยนเสื้อ' : 'ใส่แล้วเปลี่ยนกางเกง', en: it.clothes.part === 'top' ? 'Changes your top when worn' : 'Changes your trousers when worn' } as Record<Lang, string>)[l]);
   if (it.carry) parts.push(({ ko: '가지고 있으면 무게 한도 +{n}', th: 'มีติดตัวแล้วรับน้ำหนักได้ +{n}', en: 'Carry limit +{n} while you have it' } as Record<Lang, string>)[l].replace('{n}', String(it.carry))); // 54차
@@ -647,6 +650,8 @@ const derived = new Map<string, ItemDef>();
 const WRECK_NAME: Record<Lang, string> = { ko: '박살난 {item}', th: '{item} (แตกหัก)', en: 'Shattered {item}' };
 /** 45차: 천국에서 산 물건('hv:키') — 생김새·힘은 그대로, 천국의 것이 된다 */
 const HV_NAME: Record<Lang, string> = { ko: '천국의 {item}', th: '{item} จากสวรรค์', en: 'Heavenly {item}' };
+/** 100차 밀수품 이름 */
+const SMUG_NAME: Record<Lang, string> = { ko: '밀수품 {item}', th: '{item} (ของเถื่อน)', en: 'Smuggled {item}' };
 export function itemByKey(k: string): ItemDef {
   const hit = ITEMS.find((x) => x.key === k);
   if (hit) return hit;
@@ -658,6 +663,18 @@ export function itemByKey(k: string): ItemDef {
     if (!b) return undefined as unknown as ItemDef;
     const nm = (l: Lang) => WRECK_NAME[l].replace('{item}', b.name[l]);
     const d: ItemDef = { key: k, cat: 'goods', price: Math.max(1, Math.round(b.price * 0.15)), hell: b.hell, store: b.store === 'talus' ? 'talus' : undefined, icon: b.icon ?? b.sprite ?? b.base ?? b.key, wreck: true, name: { ko: nm('ko'), th: nm('th'), en: nm('en') } };
+    derived.set(k, d);
+    return d;
+  }
+  // 100차 밀수품('sm:키'): 파를로(지옥 1층) · 도시의 간판 없는 사무실이 밀수 포장한 물건 — 생김새 · 힘은 그대로, 현실과 지옥 어디서든 쓰고 판다.
+  //   세계를 건너도 몸에 남는다(봉인 · 새 생에도). 천국에서는 절대 쓰지 못하고 ₩1에 팔린다. 되팔 값은 main smugSell
+  if (k.startsWith('sm:')) {
+    const got = derived.get(k);
+    if (got) return got;
+    const b = itemByKey(k.slice(3));
+    if (!b || b.smug) return undefined as unknown as ItemDef;
+    const nm = (l: Lang) => SMUG_NAME[l].replace('{item}', b.name[l]);
+    const d: ItemDef = { ...b, key: k, base: b.base ?? b.key, smug: b.hell ? 'hell' : 'real', store: undefined, icon: b.icon ?? b.sprite ?? b.base ?? b.key, sprite: b.sprite ?? b.base ?? b.key, name: { ko: nm('ko'), th: nm('th'), en: nm('en') } };
     derived.set(k, d);
     return d;
   }
@@ -881,6 +898,17 @@ export function iconFor(it: ItemDef): HTMLCanvasElement {
     g.globalCompositeOperation = 'source-over';
   }
   if (vr) applyVariant(c, vr, vk, !!hd, 'mark');
+  if (it.smug) { // 100차 밀수품: 오른쪽 아래 귀퉁이에 노끈으로 묶은 갈색 포장지 꼬리표
+    const g0 = c.getContext('2d')!;
+    g0.save(); g0.scale(K, K);
+    g0.fillStyle = 'rgba(0,0,0,0.35)'; g0.fillRect(21, 22, 10, 9);
+    g0.fillStyle = '#a8804a'; g0.fillRect(20, 21, 10, 9);
+    g0.fillStyle = '#c49a5e'; g0.fillRect(20, 21, 10, 2);
+    g0.fillStyle = '#7a5a30'; g0.fillRect(20, 29, 10, 1);
+    g0.fillStyle = '#e8dcc0'; g0.fillRect(24, 21, 1, 9); g0.fillRect(20, 25, 10, 1); // 노끈 열십자
+    g0.fillStyle = '#5a1a14'; g0.fillRect(22, 27, 1, 1); g0.fillRect(27, 23, 1, 1); // 도장 자국
+    g0.restore();
+  }
   return c;
 }
 

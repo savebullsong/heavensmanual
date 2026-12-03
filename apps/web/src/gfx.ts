@@ -263,6 +263,18 @@ export function drawBuilding(b: Building, signText: string, night: boolean) {
       g.restore();
     }
   }
+  // 100차 간판 없는 사무실: 골목 쪽(+j 면) 가운데 검은 철문 하나 — 간판 · 유리 없이 들여다보는 구멍 · 우편 틈 · 문 위 알전구 · 모서리 감시 카메라
+  if (b.mafia) {
+    const cx = i0 + w / 2, A = (s: number, z: number) => P(cx + s, j1, z);
+    quad([A(-0.42, 50), A(0.42, 50), A(0.42, 0), A(-0.42, 0)], '#3a3a3e'); // 문틀
+    quad([A(-0.34, 46), A(0.34, 46), A(0.34, 0), A(-0.34, 0)], '#1c1d21');
+    for (const z of [10, 24, 38]) quad([A(-0.3, z + 1), A(0.3, z + 1), A(0.3, z), A(-0.3, z)], '#2a2b30'); // 철판 이음
+    quad([A(-0.12, 36), A(0.12, 36), A(0.12, 34), A(-0.12, 34)], '#0a0a0c'); // 들여다보는 구멍
+    quad([A(-0.16, 20), A(0.16, 20), A(0.16, 18.6), A(-0.16, 18.6)], '#5a5a60'); // 우편 틈
+    { const [kx, ky] = A(0.24, 24); g.fillStyle = '#8a8a90'; g.fillRect(Math.round(kx), Math.round(ky), 2, 2); }
+    { const [bx, by] = A(0, 56); g.fillStyle = night ? 'rgba(255,210,120,0.25)' : 'rgba(0,0,0,0)'; g.beginPath(); g.ellipse(bx, by + 6, 16, 8, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = night ? '#ffe6a0' : '#c8c0a0'; g.beginPath(); g.arc(bx, by, 2, 0, Math.PI * 2); g.fill(); g.fillStyle = '#2a2a2e'; g.fillRect(Math.round(bx) - 1, Math.round(by) - 5, 2, 3); }
+    { const [cx2, cy2] = P(i0 + w - 0.15, j1, 70); g.fillStyle = '#d8d8dc'; g.fillRect(Math.round(cx2) - 5, Math.round(cy2) - 3, 7, 4); g.fillStyle = '#2a2a2e'; g.fillRect(Math.round(cx2) - 6, Math.round(cy2) - 2, 1, 2); g.fillRect(Math.round(cx2) + 1, Math.round(cy2), 2, 4); if (night) { g.fillStyle = '#ff3a2a'; g.fillRect(Math.round(cx2) - 1, Math.round(cy2) - 2, 1, 1); } }
+  }
   // 외곽선
   g.strokeStyle = 'rgba(20,14,10,0.55)'; g.lineWidth = 1;
   g.beginPath();

@@ -259,7 +259,30 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
     g.fillText(text, 0, 0);
     g.restore();
   }
+  if (b.mafia) mafiaDoor(g, P, i0 + w / 2, j1, night); // 100차 간판 없는 사무실의 철문
   return { canvas: c, x: minX, y: topY };
+}
+/**
+ * 100차 간판 없는 사무실: +j 면 가운데 검은 철문 하나 — 간판 · 유리 없이 들여다보는 구멍 · 우편 틈 · 손잡이 · 문 위 알전구(밤이면 노란 빛) ·
+ * 처마 귀퉁이 감시 카메라(밤이면 붉은 점). 1층 유리 · 차양 위에 덮어 그린다 (문 둘레는 콘크리트 띠로 막아 가게처럼 보이지 않게)
+ */
+function mafiaDoor(g: CanvasRenderingContext2D, P: (x: number, y: number, z: number) => [number, number], cx: number, j1: number, night: boolean) {
+  const A = (s: number, z: number) => P(cx + s, j1, z);
+  const quad = (pts: [number, number][], fill: string) => { g.beginPath(); g.moveTo(...pts[0]); for (const p of pts.slice(1)) g.lineTo(...p); g.closePath(); g.fillStyle = fill; g.fill(); };
+  quad([A(-1.1, GPX - 4), A(1.1, GPX - 4), A(1.1, 0), A(-1.1, 0)], '#7a7670'); // 콘크리트 띠 (유리 · 차양을 가린다)
+  quad([A(-1.1, GPX - 4), A(1.1, GPX - 4), A(1.1, GPX - 7), A(-1.1, GPX - 7)], '#8e8a84');
+  for (let z = 8; z < GPX - 10; z += 9) quad([A(-1.1, z + 0.6), A(1.1, z + 0.6), A(1.1, z), A(-1.1, z)], '#6c6862');
+  quad([A(-0.46, 62), A(0.46, 62), A(0.46, 0), A(-0.46, 0)], '#34343a'); // 문틀
+  quad([A(-0.38, 58), A(0.38, 58), A(0.38, 0), A(-0.38, 0)], '#1a1b1f');
+  for (const z of [12, 28, 44]) quad([A(-0.34, z + 1), A(0.34, z + 1), A(0.34, z), A(-0.34, z)], '#2a2b31'); // 철판 이음
+  quad([A(-0.1, 46), A(0.1, 46), A(0.1, 43), A(-0.1, 43)], '#050506'); // 들여다보는 구멍
+  quad([A(-0.18, 24), A(0.18, 24), A(0.18, 22.5), A(-0.18, 22.5)], '#5a5a62'); // 우편 틈
+  { const [kx, ky] = A(0.27, 30); g.fillStyle = '#9a9aa2'; g.fillRect(kx, ky, 2, 3); }
+  { const [bx, by] = A(0, 70);
+    if (night) { const gr = g.createRadialGradient(bx, by + 8, 1, bx, by + 8, 26); gr.addColorStop(0, 'rgba(255,214,130,0.45)'); gr.addColorStop(1, 'rgba(255,214,130,0)'); g.fillStyle = gr; g.fillRect(bx - 26, by - 18, 52, 52); }
+    g.fillStyle = '#2a2a2e'; g.fillRect(bx - 1, by - 6, 2, 4);
+    g.fillStyle = night ? '#fff0b8' : '#d8d0b0'; g.beginPath(); g.arc(bx, by, 2.4, 0, Math.PI * 2); g.fill(); }
+  { const [cx2, cy2] = A(0.95, GPX - 12); g.fillStyle = '#dcdce0'; g.fillRect(cx2 - 6, cy2 - 3, 8, 4); g.fillStyle = '#2a2a2e'; g.fillRect(cx2 - 7, cy2 - 2, 1, 2); g.fillRect(cx2 + 1, cy2 + 1, 2, 4); if (night) { g.fillStyle = '#ff3a2a'; g.fillRect(cx2 - 2, cy2 - 2, 1, 1); } }
 }
 
 /** 업종별 간판 색 */

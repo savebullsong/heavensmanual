@@ -1004,6 +1004,7 @@ export function hellZone(floor: number): Zone {
     }
   }
   if (RF) vendors.push({ i: RF.i + 1, j: RF.j + 2, kind: 'reflection' }); // 59차 6층 거울 속 인간 (큰 거울 앞)
+  if (floor === 1) { const at = freeSpot(4, VR - 2); if (at) vendors.push({ i: at[0], j: at[1], kind: 'parlo' }); } // 100차 1층 마을 귀퉁이의 밀수업자 파를로 (지옥 물건을 다음 생으로)
   // 60차: 루카의 사육장 · 템포의 낡은 우체국 (건물 앞에 선다)
   if (KN) {
     buildings.push({ i0: KN.i - 1, j0: KN.j - 3, w: 4, d: 3, h: 60, cat: 'generic', color: '#1a1612', hk: 'kennel' });

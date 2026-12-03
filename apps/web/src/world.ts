@@ -788,6 +788,8 @@ const STOCK_HOME: Record<string, [number, number]> = { 'seoul-gangnam': [196, 27
 /** 56차: 콘도 · 아파트 안의 회복은 다른 쉼터의 세 배 (어떤 쉼보다 빠르다 — 약 50초면 다 찬다) */
 const HOME_REST = 3;
 /** 56차 마피아 여섯 벌: 검은 정장 남·녀 · 짙은 보라 정장 · 흰 정장(드물게) — 피부 두 가지, 넥타이 붉은색/금색 */
+/** 100차 지옥 1층 밀수업자 파를로 */
+const PARLO_LOOK: Look = { sex: 'm', build: 2, skin: 1, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: '#c89a74', 2: '#16100e', 3: '#e8e2d2', 4: '#34466a', 5: '#2a1e16', 9: '#e8e2d2', 10: '#c89a74' } };
 const MAFIA_LOOKS: Look[] = [
   { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: '#16181c', 4: '#14161a', 5: '#0e0c0c', 10: '#f2f0ea', 12: '#a8202a', 14: '#d9b44a', 15: '#08080a' } },
   { sex: 'm', build: 1, skin: 2, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: '#1e1a24', 4: '#14161a', 5: '#0e0c0c', 10: '#f2f0ea', 12: '#c9a23e', 14: '#d9b44a', 15: '#08080a' } },
@@ -1649,6 +1651,7 @@ export class WorldScene {
     if (b.hk === 'apostle') return L.apostles[b.n ?? 0]?.[0] ?? ''; // 60차 3단계 12층 악마 신전
     if (b.hk && (B60_NAMES as string[]).includes(b.hk)) return (L.bld60 as Record<string, string[]>)[b.hk]?.[0] ?? '';
     if (b.cat === 'billboard') return L.bbName; // 83차
+    if (b.mafia) return L.mafiaDoor; // 100차 간판 없는 사무실: 이름 대신 '간판 없는 철문'
     if (b.cat === 'upgate') return L.gateLabel; // 93차
     if (b.cat === 'staffdoor') return L.staffDoorSign;
     if (b.hk === 'mineshaft') return L.mineName;
@@ -1948,6 +1951,8 @@ export class WorldScene {
   private dotArt(w: Walker, slot: PortraitSlot) {
     void npcArt(slot).then((tx) => { if (tx && !w.sprite.destroyed) w.art = tx; });
   }
+  /** 100차: 다음에 만드는 사람 그림을 먼저 굽는다 (방 안 사람이 늦게 솟아나지 않게) */
+  private prioDress = false;
   private makeWalker(look: Look, i: number, j: number, kind: Walker['kind'], weapon: string | null = null, armor: string[] = []): Walker {
     // 39차: 서울 거리의 사람은 누구든 계절옷 (관광객 · 장사꾼 · 따라오는 이 · 맞서는 행인까지 — 반팔이 섞여 나오던 것)
     if (kind !== 'player' && kind !== 'remote' && kind !== 'clerk' && (look.outfit ?? 'casual') === 'casual' && this.season()) look = this.dressForSeason(look, kind === 'thug' ? 'thug' : 'passer');
@@ -1977,7 +1982,7 @@ export class WorldScene {
     w.weapon = weapon;
     w.armor = armor;
     const id = (w.dressId = ++this.dressSeq);
-    charSet(look, weapon, armor, !!w.isPlayer || w.kind === 'muay' || w.kind === 'stockman' || w.kind === 'clerk').then((cs) => { // 83차: 이름 있는 거리 사람은 바로 보이게 · 84차: 창구 직원도 들어가자마자 보이게
+    charSet(look, weapon, armor, !!w.isPlayer || w.kind === 'muay' || w.kind === 'stockman' || w.kind === 'clerk' || this.prioDress).then((cs) => { // 83차: 이름 있는 거리 사람은 바로 보이게 · 84차: 창구 직원도 들어가자마자 보이게
       if (w.dressId !== id || w.sprite.destroyed) return;
       w.cs = cs;
       if (w.isPlayer) {
@@ -5955,6 +5960,23 @@ export class WorldScene {
       seats.length = 0;
       this.dealLines();
     }
+    // 100차 간판 없는 범죄조직 사무실: 흰 양복의 두목(창구) · 조직원 셋 (안에선 손님 — 덤비지 않는다)
+    if (info.kind === 'mafia') {
+      const L = t(), seoul = this.zone.city === 'seoul', W = this.zone.W, H = this.zone.H, mid = Math.floor(W / 2);
+      const c = this.clerkW;
+      if (c) { c.mut = 'mafiaboss'; c.title = seoul ? L.mafiaBossKr : L.mafiaBossTh; }
+      const spots: [number, number, Dir, boolean][] = [[W - 4, 4, 'sw', false], [mid + 2, H - 3, 'nw', false], [W - 2, 6, 'nw', false]]; // 문 곁 · 궤짝 곁 · 탁자 곁에 선다
+      spots.forEach(([i, j, d, sit], k) => {
+        if (!walkable(this.zone, i, j)) return;
+        this.prioDress = true; // 방에 들어서자마자 보이게 (창구 직원처럼 먼저 굽는다)
+        const m = this.makeWalker({ ...MAFIA_LOOKS[(info.from.b + k * 2) % MAFIA_LOOKS.length] }, i, j, 'soul');
+        this.prioDress = false;
+        if (sit) { m.x = i + 0.5; m.y = j + 0.42; m.still = 'sit'; }
+        m.dir = d; m.wait = 1e9; m.speed = 0; m.maxHp = m.hp = 99999; m.mut = 'mafiaman'; m.title = L.mafiaManTitle;
+        this.walkers.push(m);
+      });
+      seats.length = 0;
+    }
     if (info.kind === 'shore') {
       // 24차 경계: 마른 모래 위에 가부좌한 완성자들 — 바다를 본다
       info.seats.forEach(([i, j], k) => {
@@ -6249,6 +6271,12 @@ export class WorldScene {
         const w = this.makeWalker(this.player.look, v.i, v.j, 'reflection', this.gear.weapon, this.gear.armor);
         w.dir = 'se'; w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 99999; w.home = [v.i, v.j];
         w.baseTint = 0x9ab8ff; w.sprite.alpha = 0.85;
+        this.walkers.push(w);
+        continue;
+      }
+      if (v.kind === 'parlo') { // 100차 1층 밀수업자 파를로: 덩치 큰 인간 영혼 — 검은 곱슬머리 · 크림색 폴로 셔츠 · 청바지 (마을 귀퉁이에 서서 손님을 본다)
+        const w = this.makeWalker(PARLO_LOOK, v.i, v.j, 'vendor');
+        w.vend = 'parlo'; w.dir = 'sw'; w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 99999;
         this.walkers.push(w);
         continue;
       }
@@ -9333,10 +9361,50 @@ export class WorldScene {
   private ethMotes: { w: Walker; dx: number; h: number; v: number; ph: number; t: number; col: number }[] = [];
   private ethGlow: { w: Walker; t: number } | null = null;
   /** 가루가 머리 위에서 몸 둘레로 내려앉는다 (n알 · 길이 dur초) */
-  ethylaDust(w: Walker = this.player, n = 46, dur = 1.6) {
+  ethylaDust(w: Walker = this.player, n = 46, dur = 1.6, palette?: number[]) {
     if (!this.ethG.parent) { this.ethG.blendMode = 'add'; this.ethG.eventMode = 'none'; this.objects.addChild(this.ethG); }
-    const cols = [0xe8fbff, 0xb8e6ec, 0xc4b4ec, 0xffffff, 0x9adcd8];
+    const cols = palette ?? [0xe8fbff, 0xb8e6ec, 0xc4b4ec, 0xffffff, 0x9adcd8];
     for (let k = 0; k < n; k++) this.ethMotes.push({ w, dx: (Math.random() - 0.5) * 34, h: 62 + Math.random() * 30, v: 26 + Math.random() * 30, ph: Math.random() * 6.3, t: -Math.random() * dur * 0.6, col: cols[k % cols.length] });
+  }
+  /** 100차 지전송금: 기도하면 촛불 빛 알갱이가 천천히 오른다 (교회 · 모스크) */
+  prayLight() { this.ethylaDust(this.player, 34, 2.4, [0xffe6a8, 0xffd27a, 0xfff4d8, 0xf2c060]); }
+  // ───────── 100차 배웅의 등불: 법당 안 연못에 연꽃 등불을 띄운다 (물 위를 천천히 떠가다 30초 뒤 사그라진다) ─────────
+  private lanterns: { x: number; y: number; tx: number; ty: number; t: number; ph: number; z: number; zs: number }[] = [];
+  private lanternG = new Graphics();
+  floatLantern(): boolean {
+    const f = this.zone.interior?.furn.find((q) => q.kind === 'lotuspond');
+    if (!f) return false;
+    if (!this.lanternG.parent) { this.lanternG.eventMode = 'none'; this.objects.addChild(this.lanternG); }
+    this.lanterns.push({ x: f.i + 0.3 + Math.random() * 0.3, y: f.j + f.d - 0.35, tx: f.i + f.w * (0.35 + Math.random() * 0.3), ty: f.j + f.d * (0.3 + Math.random() * 0.25), t: 0, ph: Math.random() * 6.3, z: f.h + 1, zs: f.i + f.w + f.j + f.d + 0.1 }); // zs: 연못 그림(칸 띠)보다 앞에
+    const p = this.player;
+    p.dir = dirFromTile(f.i + f.w / 2 - p.x, f.j + f.d / 2 - p.y, p.dir);
+    return true;
+  }
+  private drawLanterns(dt: number) {
+    const g = this.lanternG;
+    if (!this.lanterns.length) { if (g.parent) g.clear(); return; }
+    if (this.zone.interior?.kind !== 'temple') { this.lanterns = []; g.clear(); return; }
+    g.clear();
+    let zi = 0;
+    for (let k = this.lanterns.length - 1; k >= 0; k--) {
+      const l = this.lanterns[k];
+      l.t += dt;
+      const LIFE = 30;
+      if (l.t > LIFE) { this.lanterns.splice(k, 1); continue; }
+      const q = Math.min(1, l.t / 9), e = 1 - (1 - q) ** 2;
+      const x = l.x + (l.tx - l.x) * e + Math.sin(l.ph + l.t * 0.5) * 0.08, y = l.y + (l.ty - l.y) * e + Math.cos(l.ph + l.t * 0.4) * 0.06;
+      const [sx, sy0] = iso(x, y), sy = sy0 - l.z - Math.sin(l.t * 1.6 + l.ph) * 0.8;
+      const a = Math.min(1, l.t * 2) * Math.min(1, (LIFE - l.t) / 4);
+      const fl = 0.8 + 0.2 * Math.sin(l.t * 11 + l.ph) * Math.sin(l.t * 7.3);
+      zi = Math.max(zi, l.zs);
+      g.ellipse(sx, sy + 1, 9, 3).fill({ color: 0xffd27a, alpha: 0.16 * a * fl }); // 물에 비친 빛
+      g.ellipse(sx, sy, 6, 2.2).fill({ color: 0x5a8a4a, alpha: a }); // 연잎 받침
+      for (const [dx, h0, c] of [[-4, 3, 0xe8869e], [4, 3, 0xe8869e], [-2, 5, 0xf2b8c8], [2, 5, 0xf2b8c8], [0, 6, 0xfbd8e2]] as const) g.ellipse(sx + dx * 0.8, sy - h0 * 0.6, 2.2, h0 * 0.55).fill({ color: c, alpha: a });
+      g.rect(Math.round(sx) - 1, Math.round(sy) - 6, 2, 3).fill({ color: 0xfff4c8, alpha: a }); // 심지 불
+      g.circle(sx, sy - 6, 5 * fl).fill({ color: 0xffe0a0, alpha: 0.22 * a });
+      g.circle(sx, sy - 6, 2.2).fill({ color: 0xfff6d8, alpha: 0.9 * a * fl });
+    }
+    g.zIndex = zi + 0.07;
   }
   /** 붙었다: 몸에서 신기루 같은 빛이 번진다 */
   ethylaGlow(w: Walker = this.player) {
@@ -10605,7 +10673,7 @@ export class WorldScene {
     if (w.bankGuard) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const ls = Math.random() < 0.65 ? t().bankGuardTips : t().bankGuardLines; this.hooks.say(L.bankGuard, pd.kind === 'look' ? L.bankGuardLook : ls[Math.floor(Math.random() * ls.length)]); return; } // 49차 은행 경비원 · 52차 이용 팁
     if (w.kind === 'gkwalk') { w.path = []; w.wait = 12; w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (pd.kind === 'look') this.hooks.say(L.gkName, L.gkWalkLook); else this.hooks.goatKingWalk(); return; } // 48차: 층을 거니는 염소대왕
     if (w.dumpAngel) { if (pd.kind === 'talk') { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); this.hooks.discard(this.npcName(w)); return; } this.hooks.say(this.npcName(w), L.dumpLook); return; } // 47차 쓰레기장 천사 · 53차: 말을 걸면 버리기
-    if (w.mut && pd.kind === 'talk') { const pool = ({ ...(t().mutter as Record<string, string[]>), ...(t().mutter53 as Record<string, string[]>), ...(t().mutter54 as Record<string, string[]>), ...(t().mutter90 as Record<string, string[]>), ...(t().mutter92 as Record<string, string[]>), ...(t().mutter99 as Record<string, string[]>) })[w.mut] ?? []; if (pool.length) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); this.hooks.say(this.npcName(w), w.lines && !w.lines.length ? t().palaceBusy : this.lineOf(w, pool)); return; } } // 51차 · 52차 몫의 말
+    if (w.mut && pd.kind === 'talk') { const pool = ({ ...(t().mutter as Record<string, string[]>), ...(t().mutter53 as Record<string, string[]>), ...(t().mutter54 as Record<string, string[]>), ...(t().mutter90 as Record<string, string[]>), ...(t().mutter92 as Record<string, string[]>), ...(t().mutter99 as Record<string, string[]>), ...(t().mutter100 as Record<string, string[]>) })[w.mut] ?? []; if (pool.length) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); this.hooks.say(this.npcName(w), w.lines && !w.lines.length ? t().palaceBusy : this.lineOf(w, pool)); return; } } // 51차 · 52차 몫의 말
     if (w.kind === 'angel' || w.kind === 'officer' || w.kind === 'yellowwing' || w.kind === 'noeul') {
       if (pd.kind === 'look') { this.hooks.say(this.npcName(w), this.npcSub(w)); return; }
       this.hooks.say(this.npcName(w), L.angelLines[Math.floor(Math.random() * L.angelLines.length)]);
@@ -12335,7 +12403,7 @@ export class WorldScene {
   private mutter(w: Walker, dt: number) {
     const key = w.mut ? w.mut : w.vendMut ? w.vendMut : w.kind === 'vendor' ? (w.vend === 'succubus' || w.vend === 'massage' || w.vend === 'bar' || w.vend === 'street' || w.vend === 'heaven' ? '' : w.vend ?? '') : w.kind === 'soul' || w.kind === 'guard' || w.kind === 'angel' || w.kind === 'sleeper' || w.kind === 'elder' || w.kind === 'officer' || w.kind === 'pashar' || w.kind === 'clerk' ? w.kind : '';
     if (!key) return;
-    const M = { ...(t().mutter as Record<string, string[]>), ...(t().mutter53 as Record<string, string[]>), ...(t().mutter54 as Record<string, string[]>), ...(t().mutter90 as Record<string, string[]>), ...(t().mutter92 as Record<string, string[]>), ...(t().mutter99 as Record<string, string[]>) };
+    const M = { ...(t().mutter as Record<string, string[]>), ...(t().mutter53 as Record<string, string[]>), ...(t().mutter54 as Record<string, string[]>), ...(t().mutter90 as Record<string, string[]>), ...(t().mutter92 as Record<string, string[]>), ...(t().mutter99 as Record<string, string[]>), ...(t().mutter100 as Record<string, string[]>) };
     if (key === 'soul' && this.realm !== 'hell') return; // 92차: '여기가 몇 층이었지' 같은 지옥 영혼의 말은 지옥에서만
     const pool = M[w.mut ? w.mut : w.vendMut ? w.vendMut : w.kind === 'clerk' ? (this.zone.interior?.kind === 'atone' ? 'ahigh' : `clerk_${this.realm}`) : w.kind === 'guard' && this.zone.hell ? 'hguard' : key];
     if (!pool?.length) return;
@@ -12360,7 +12428,7 @@ export class WorldScene {
   private saidRecent: string[] = [];
   /** 52차: 같은 무리(mut)의 사람들이 혼잣말을 나눠 갖는다 — 두 사람이 같은 말을 하지 않게 (줄이 모자라면 몫 없는 이는 말이 없다) */
   private dealLines() {
-    const M = { ...(t().mutter as Record<string, string[]>), ...(t().mutter53 as Record<string, string[]>), ...(t().mutter54 as Record<string, string[]>), ...(t().mutter90 as Record<string, string[]>), ...(t().mutter92 as Record<string, string[]>), ...(t().mutter99 as Record<string, string[]>) };
+    const M = { ...(t().mutter as Record<string, string[]>), ...(t().mutter53 as Record<string, string[]>), ...(t().mutter54 as Record<string, string[]>), ...(t().mutter90 as Record<string, string[]>), ...(t().mutter92 as Record<string, string[]>), ...(t().mutter99 as Record<string, string[]>), ...(t().mutter100 as Record<string, string[]>) };
     const groups = new Map<string, Walker[]>();
     for (const w of this.walkers) if (w.mut) { const g = groups.get(w.mut) ?? []; g.push(w); groups.set(w.mut, g); }
     for (const [key, ws] of groups) {
@@ -14088,6 +14156,7 @@ export class WorldScene {
     }
     this.drawRankUp(dt);
     this.drawEthyla(dt); // 88차
+    this.drawLanterns(dt); // 100차 배웅의 등불
     this.drawHands(dt);
     this.cullStatic(dt);
     const g = this.sparkG;
