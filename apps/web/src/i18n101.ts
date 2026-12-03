@@ -1,6 +1,8 @@
 // 101차 후속: 같은 브라우저에 게임 창이 둘 — 먼저 열린 창은 쉰다
 export const more101 = {
   ko: {
+    adminRandomLbl: '무작위 순간이동',
+    adminRandomBtn: '이 구역 아무 곳으로',
     adminRandom: '무작위 — 이 구역 아무 곳',
     adminRandomAt: '무작위 순간이동 ({i}, {j})',
     xchSinner: '네 악업은 {e}. 악업이 {z}을 넘긴 영혼에겐 한 닢도 못 바꿔 줘. 이승의 돈은 이승에 두고 왔어야지.',
@@ -28,6 +30,8 @@ export const more101 = {
     tabSleepGo: '이 창에서 이어 하기',
   },
   th: {
+    adminRandomLbl: 'วาร์ปสุ่ม',
+    adminRandomBtn: 'ไปที่ไหนก็ได้ในเขตนี้',
     adminRandom: 'สุ่ม — ที่ไหนก็ได้ในเขตนี้',
     adminRandomAt: 'วาร์ปสุ่ม ({i}, {j})',
     xchSinner: 'กรรมชั่วของเจ้า {e} วิญญาณที่กรรมชั่วถึง {z} ข้าแลกให้ไม่ได้สักโอบอล เงินโลกมนุษย์ควรทิ้งไว้ที่โลกมนุษย์',
@@ -55,6 +59,8 @@ export const more101 = {
     tabSleepGo: 'เล่นต่อในหน้าต่างนี้',
   },
   en: {
+    adminRandomLbl: 'Random teleport',
+    adminRandomBtn: 'Anywhere in this zone',
     adminRandom: 'Random — anywhere in this zone',
     adminRandomAt: 'Random teleport ({i}, {j})',
     xchSinner: "Your evil deeds: {e}. A soul at {z} or more gets not a single obol from me. Living money should have stayed with the living.",

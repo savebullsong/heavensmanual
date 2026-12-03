@@ -805,7 +805,9 @@ export function hellZone(floor: number): Zone {
   {
     const okS = (i0: number, j0: number) => {
       for (let j = j0 - 1; j <= j0 + 3; j++) for (let i = i0 - 1; i <= i0 + 2; i++) { const t2 = at(i, j); if (t2 === TI.block || t2 === TI.water || t2 < 0) return false; }
-      return !buildings.some((b) => i0 - 1 < b.i0 + b.w && i0 + 3 > b.i0 && j0 - 1 < b.j0 + b.d && j0 + 3 > b.j0) && Math.abs(i0 + 1 - D.i) + Math.abs(j0 + 2 - D.j) > 2;
+      // 104차: 유황새 바로 뒤(화면에서 가게에 가려지는 자리)에는 세우지 않는다 — 11층 직원 전용 문이 유황새 뒤에 숨어 있던 것
+      const hid = !!shop && (Math.hypot(i0 - shop.i0, j0 - shop.j0) < 5 || ((i0 + j0) < (shop.i0 + shop.j0) && Math.abs((i0 - j0) - (shop.i0 - shop.j0)) < 6 && Math.hypot(i0 - shop.i0, j0 - shop.j0) < 8)); // 바로 곁도 피한다 (서로 가리지 않게)
+      return !hid && !buildings.some((b) => i0 - 1 < b.i0 + b.w && i0 + 3 > b.i0 && j0 - 1 < b.j0 + b.d && j0 + 3 > b.j0) && Math.abs(i0 + 1 - D.i) + Math.abs(j0 + 2 - D.j) > 2;
     };
     let best: [number, number] | null = null, bd = Infinity;
     for (let j0 = SD.j - 6; j0 <= SD.j + 1; j0++) for (let i0 = SD.i + 1; i0 <= SD.i + 8; i0++) { if (!okS(i0, j0)) continue; const d = Math.hypot(i0 - (SD.i + 3), j0 - (SD.j - 3)); if (d < bd) { bd = d; best = [i0, j0]; } }
@@ -1163,6 +1165,21 @@ export function hellZone(floor: number): Zone {
     const i = 5 + Math.floor(r() * (W - 10)), j = 5 + Math.floor(r() * (H - 10)), tt = at(i, j);
     if ((tt !== TI.lot && tt !== TI.park && tt !== TI.walk && tt !== TI.soi) || Math.hypot(i - C.i, j - C.j) < VR + 3 || props.some((p) => p.i === i && p.j === j)) continue;
     props.push({ i, j, kind: 'bones' }); k++;
+  }
+  // 104차 들판의 불: 큰 모닥불 · 불타는 나무 · 불타는 시체 (빛나는 가마솥 하나만 되풀이되던 것) — 따로 씨앗을 써서 다른 것의 자리는 그대로 둔다
+  {
+    const r2 = rng(floor * 9173 + 104), wet = T === 'swamp' || T === 'prison' ? 0.5 : 1;
+    const put = (kind: Prop['kind'], n: number, sep: number) => {
+      for (let k = 0, t = 0; k < n && t < n * 150; t++) {
+        const i = 6 + Math.floor(r2() * (W - 12)), j = 6 + Math.floor(r2() * (H - 12));
+        if (!empty(i, j) || Math.hypot(i - C.i, j - C.j) < VR + 6 || Math.hypot(i - SU.i, j - SU.j) < 8 || Math.hypot(i - SD.i, j - SD.j) < 8) continue;
+        if (props.some((q) => (q.kind === kind || q.kind === 'cauldron') && Math.hypot(q.i - i, q.j - j) < sep)) continue;
+        props.push({ i, j, kind }); k++;
+      }
+    };
+    put('pyre', Math.round(3 * S * wet), 16);
+    put('burntree', Math.round(4 * S * wet), 12);
+    put('burncorpse', Math.round(4 * S * wet), 10);
   }
   // 경계 장식 (17차): 해안 절벽과 산등성이에 바위 기둥 — 1층 현무암(틈에 용암) · 2층 안개 낀 바위산 · 3층 무너진 담
   const isBlk = (i: number, j: number) => at(i, j) === TI.block && !buildings.some((b) => i >= b.i0 && i < b.i0 + b.w && j >= b.j0 && j < b.j0 + b.d);

@@ -237,7 +237,7 @@ interface Walker {
   anim: number;
   act: { anim: Anim; t: number; alt?: boolean } | null; // 한 번 재생하는 동작 (공격·맞음·쓰러짐) · alt = 반대 손 주먹 (29차)
   punchAlt?: boolean; // 29차: 다음 주먹은 어느 손으로
-  pend: { to: Walker; dmg: number; at: number; crit?: boolean } | null; // 동작이 닿는 순간 들어갈 피해
+  pend: { to: Walker; dmg: number; at: number; crit?: boolean; splash?: number } | null; // 동작이 닿는 순간 들어갈 피해 · 104차 splash = 양손 근접의 곁 피해 바탕
   wait: number;
   isPlayer: boolean;
   kind: 'player' | NpcKind | 'remote';
@@ -852,6 +852,7 @@ export const BOSS_BACK_S = 30 * 60;
 const REACH_NPC = new Set(['spear', 'boathook', 'whip', 'hook', 'chainmace']);
 const RANGED = 5;
 const FLAME = 3.2; // 25차: 불길이 닿는 거리 (화염방사기 · 불씨귀)
+const FLAME_P = 5.2; // 104차: 내 화염방사기는 길게 곧은 줄로 — 줄 곁(0.8칸 안)의 적은 모두 탄다
 
 const rand = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1));
 /** 행인(중립)이 떨어뜨리는 돈 (1~300): 대개 불량배처럼 몇 바트, 아주 드물게 큰돈 */
@@ -1418,7 +1419,7 @@ export class WorldScene {
     for (const p of this.zone.props) {
       const v = (p.i * 7 + p.j * 3) % 4;
       if (p.kind === 'torture') { this.addTorture(p.i, p.j, p.o ?? 0); continue; }
-      const decor = p.kind === 'fence' || p.kind === 'wall' || p.kind === 'crag' || p.kind === 'htree' || p.kind === 'rock' || p.kind === 'crack' || p.kind === 'dicetable' || p.kind === 'campfire' || p.kind === 'bones' || p.kind === 'skulls' || p.kind === 'stake' || p.kind === 'cauldron' || p.kind === 'cage' || p.kind === 'bonfire' || p.kind === 'junk' || p.kind === 'reeds' || p.kind === 'mattress' || p.kind === 'anvil' || p.kind === 'forge' || p.kind === 'maskpost' || p.kind === 'tent' || p.kind === 'mirrorpost' || p.kind === 'bigmirror' || p.kind === 'pgate' || p.kind === 'streetclock' || p.kind === 'clocksculpt' || (p.kind === 'lantern' && theme !== 'ash');
+      const decor = p.kind === 'fence' || p.kind === 'wall' || p.kind === 'crag' || p.kind === 'htree' || p.kind === 'rock' || p.kind === 'crack' || p.kind === 'dicetable' || p.kind === 'campfire' || p.kind === 'bones' || p.kind === 'skulls' || p.kind === 'stake' || p.kind === 'cauldron' || p.kind === 'pyre' || p.kind === 'burntree' || p.kind === 'burncorpse' || p.kind === 'cage' || p.kind === 'bonfire' || p.kind === 'junk' || p.kind === 'reeds' || p.kind === 'mattress' || p.kind === 'anvil' || p.kind === 'forge' || p.kind === 'maskpost' || p.kind === 'tent' || p.kind === 'mirrorpost' || p.kind === 'bigmirror' || p.kind === 'pgate' || p.kind === 'streetclock' || p.kind === 'clocksculpt' || (p.kind === 'lantern' && theme !== 'ash');
       if (decor) {
         // 같은 그림이 되풀이되지 않게: 나무·바위·땅 자국은 24가지, 해골 더미·꼬챙이·철창·가마솥·뼈는 12가지
         let vv = Math.floor(((p.i * 73856093) ^ (p.j * 19349663)) >>> 0) % (p.kind === 'wall' ? 3 : p.kind === 'crag' ? 8 : p.kind === 'htree' || p.kind === 'rock' || p.kind === 'crack' ? 24 : p.kind === 'fence' ? 6 : 12);
@@ -1441,10 +1442,11 @@ export class WorldScene {
           this.addTall(s, x0, y0, x0 + w, y0 + h);
         }
         if (p.kind === 'bonfire' || p.kind === 'campfire' || p.kind === 'forge' || p.kind === 'anvil') this.addFire(x, y, p.kind, s.zIndex + 0.001); // 46차: 불꽃이 살아 움직인다
+        if (hp.fires) for (const [fx, fy, fk] of hp.fires) this.addFire(x + fx, y + fy, fk, s.zIndex + 0.001); // 104차 화로 · 불 그릇 · 들판의 모닥불 · 불타는 나무 · 시체
         if (hp.glow) {
           const glow = new Sprite(this.glowTex());
           glow.anchor.set(0.5);
-          glow.scale.set(p.kind === 'bonfire' ? 1.3 : p.kind === 'tent' ? 0.5 : p.kind === 'crag' ? 0.6 : p.kind === 'htree' ? 0.45 : 0.7);
+          glow.scale.set(p.kind === 'bonfire' || p.kind === 'pyre' ? 1.3 : p.kind === 'burntree' ? 1.0 : p.kind === 'tent' ? 0.5 : p.kind === 'crag' ? 0.6 : p.kind === 'htree' ? 0.45 : 0.7);
           glow.tint = hp.glowTint ?? 0xff7a32;
           glow.position.set(x + hp.glow[0], y + hp.glow[1]);
           glow.blendMode = 'add';
@@ -3960,7 +3962,9 @@ export class WorldScene {
   // ───── 46차: 모닥불 · 화톳불 · 대장간 화덕의 불꽃이 살아 움직인다 (불 혀 · 불티) ─────
   private liveFires: { g: Graphics; x: number; y: number; hw: number; base: number; top: number; n: number; seed: number; sparks: { x: number; y: number; vx: number; vy: number; life: number }[] }[] = [];
   private addFire(x: number, y: number, kind: string, z: number) {
-    const spec = kind === 'bonfire' ? { hw: 15, base: 7, top: 50, n: 9 } : kind === 'campfire' ? { hw: 5.5, base: 4, top: 16, n: 5 } : kind === 'anvil' ? { hw: 3.6, base: 5, top: 12, n: 4 } : { hw: 6.5, base: 40, top: 51, n: 6 };
+    // 104차 새 불: 들판의 큰 모닥불 · 화로 · 불 그릇 · 나뭇가지 끝 · 줄기 · 쓰러진 몸 위 (위치는 그림이 정한 불 자리 — 바탕 높이 0)
+    const more: Record<string, { hw: number; base: number; top: number; n: number }> = { pyre: { hw: 12, base: 0, top: 42, n: 8 }, brazier: { hw: 6, base: 0, top: 15, n: 5 }, bowl: { hw: 7.5, base: 0, top: 14, n: 5 }, branch: { hw: 3.2, base: 0, top: 12, n: 3 }, trunk: { hw: 4.5, base: 0, top: 15, n: 4 }, corpse: { hw: 4, base: 0, top: 10, n: 4 } };
+    const spec = more[kind] ? more[kind] : kind === 'bonfire' ? { hw: 15, base: 7, top: 50, n: 9 } : kind === 'campfire' ? { hw: 5.5, base: 4, top: 16, n: 5 } : kind === 'anvil' ? { hw: 3.6, base: 5, top: 12, n: 4 } : { hw: 6.5, base: 40, top: 51, n: 6 };
     if (kind === 'anvil') x += 11; // 모루 옆 숯불 화로
     const g = new Graphics(); g.blendMode = 'add'; g.zIndex = z; g.eventMode = 'none';
     this.objects.addChild(g);
@@ -12682,7 +12686,7 @@ export class WorldScene {
   }
   /** 101차: 세상 속 글씨(건물 이름표 · 이름 · 떠오르는 글자 · 길 표지)의 해상도 = 화면 밀도 × 확대 (확대한 만큼 흐려지던 것) */
   private textRes() { return Math.min(4, Math.max(1, Math.ceil((this.app.renderer.resolution || 1) * Math.max(1, this.zoom)))); }
-  private crisp<T extends Text>(tx: T): T { const r = this.textRes(); if (tx.resolution !== r) tx.resolution = r; return tx; }
+  private crisp<T extends Text>(tx: T): T { const r = this.textRes(); if (tx.resolution !== r) tx.resolution = r; tx.roundPixels = true; return tx; } // 104차: 화면 화소에 맞춰 선다 (반 화소에 걸려 흐려지던 것)
   /** 확대가 바뀌었거나 새로 생긴 글씨: 세상 층(두 겹까지)의 글씨를 지금 해상도로 */
   private crispT = 0;
   /** 101차: 글자 판(이름표 · 가게 알림)은 확대 배수를 '기기 화소 정수배'로 반올림한 크기로 그리고 자리도 화소에 맞춘다 — 반 화소에 걸치면 번져 보였다 */
@@ -12695,7 +12699,7 @@ export class WorldScene {
   }
   private crispAll() {
     const r = this.textRes();
-    const fix = (o: Container) => { if (o.label === 'px') return; if (o instanceof Text) { if (o.resolution !== r) o.resolution = r; return; } for (const c of o.children) if (c instanceof Text) { if (c.resolution !== r) c.resolution = r; } };
+    const fix = (o: Container) => { if (o.label === 'px') return; if (o instanceof Text) { if (o.resolution !== r) o.resolution = r; o.roundPixels = true; return; } for (const c of o.children) if (c instanceof Text) { if (c.resolution !== r) c.resolution = r; c.roundPixels = true; } }; // 104차 화소에 맞춰
     for (const o of this.objects.children) fix(o as Container);
   }
   /** 91차: 말풍선 글씨 — 어두운 막 위 층에, 지금 확대만큼 높은 해상도로 (확대해도 또렷하게) */
@@ -12717,13 +12721,14 @@ export class WorldScene {
   }
 
   private float(w: Walker, text: string, color: string) {
-    const tx = this.crisp(new Text({ text, style: { fontFamily: 'system-ui, sans-serif', fontSize: 12, fontWeight: '800', fill: color, stroke: { color: '#140e0a', width: 3 } } }));
+    // 104차: 읽을 틈이 있게 — 0.9초 → 1.7초 · 천천히 떠오르고 끝에서만 사라진다 · 글자 조금 크게
+    const tx = this.crisp(new Text({ text, style: { fontFamily: 'system-ui, sans-serif', fontSize: 13, fontWeight: '800', fill: color, stroke: { color: '#140e0a', width: 3 } } }));
     tx.anchor.set(0.5, 1);
     const [sx, sy] = iso(w.x, w.y);
-    tx.position.set(sx + (Math.random() * 10 - 5), sy - 44 * bk(w));
+    tx.position.set(Math.round(sx + (Math.random() * 10 - 5)), Math.round(sy - 44 * bk(w)));
     tx.zIndex = 1e6 - 3;
     this.objects.addChild(tx);
-    this.floaters.push({ obj: tx, t: 0.9, vy: -26 });
+    this.floaters.push({ obj: tx, t: 1.7, vy: -15 });
   }
 
   /** 휘두르는 순간의 짧은 빛 줄 */
@@ -12738,14 +12743,17 @@ export class WorldScene {
   /** 불길: 분사구에서 표적까지 불덩이가 부풀며 흘러가고, 끝은 그을음이 되어 떠오른다 */
   private flameJet(from: Walker, to: Walker) {
     if (!this.fireG.parent) { this.fireG.zIndex = 1e6 - 3; this.objects.addChild(this.fireG); }
-    const [ax, ay] = iso(from.x, from.y), [bx, by] = iso(to.x, to.y);
+    const [ax, ay] = iso(from.x, from.y);
+    // 104차: 내 화염방사기는 표적에서 멈추지 않고 끝까지 곧게 뻗는다
+    const tl = Math.hypot(to.x - from.x, to.y - from.y) || 1, far = from.isPlayer ? FLAME_P / tl : 1;
+    const [bx, by] = iso(from.x + (to.x - from.x) * far, from.y + (to.y - from.y) * far);
     const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1;
     const mx = ax + (dx / L) * 16, my = ay - 24 + (dy / L) * 6;
     // 불길은 표적을 지나 조금 더 뻗는다
     const tx = bx + (dx / L) * 10, ty = by - 20 + (dy / L) * 5;
     const big = from.isPlayer ? 1.15 : 0.85;
     this.jets.push({ x0: mx, y0: my, x1: tx, y1: ty, t: 0.28, w: big });
-    for (let k = 0; k < 34; k++) {
+    for (let k = 0; k < (from.isPlayer ? 46 : 34); k++) {
       const T = 0.3 + Math.random() * 0.22, go = T * 0.7;
       const nx = -(ty - my) / L, ny = (tx - mx) / L, sp = (Math.random() - 0.5) * 34;
       this.fires.push({ x: mx, y: my, vx: (tx - mx) / go + nx * sp, vy: (ty - my) / go + ny * sp * 0.6, t: T, T, d: k * 0.008, r: big * (0.6 + Math.random() * 0.6) });
@@ -12953,7 +12961,7 @@ export class WorldScene {
     const dist = Math.hypot(tg.x - w.x, tg.y - w.y);
     const flame = this.flames(w);
     const ranged = w.isPlayer ? this.gear.ranged : w.weapon === 'pistol' || flame || !!w.spar?.ranged || !!w.shooter;
-    const reach = flame ? FLAME : ranged ? (w.isPlayer ? this.gear.range ?? RANGED : RANGED) : w.isPlayer ? this.gear.reach ?? MELEE : w.spar?.reach ?? MELEE;
+    const reach = flame ? (w.isPlayer ? FLAME_P : FLAME) : ranged ? (w.isPlayer ? this.gear.range ?? RANGED : RANGED) : w.isPlayer ? this.gear.reach ?? MELEE : w.spar?.reach ?? MELEE;
     // 불량배는 자기 골목에서 너무 멀어지면 포기한다
     if (w.kind === 'thug' && Math.hypot(w.x - w.home[0], w.y - w.home[1]) > (this.gangZone() ? 22 : 14)) { w.target = null; w.path = []; return; }
     // 27차: 맞선 행인도 자리에서 12칸 넘게는 쫓지 않는다
@@ -12961,7 +12969,8 @@ export class WorldScene {
     // 괴물: 영혼이 휴식 공간에 들어가면 포기, 층주는 자리에서 10칸 넘게 쫓지 않는다
     // 76차: 습격 괴물은 예외 — 결계가 다시 선 뒤 마을 안에 갇혀 서 있기만 하고, 증원 경비병이 쳐도 맞서지 못했다
     // 101차: 자리에서 멀어졌어도 상대가 바로 앞(사거리 + 2.5칸 안)에서 맞서면 끝까지 싸운다 — 도망가는 상대만 놓고 돌아간다 (맞아도 반격 없이 걸어가던 것)
-    if (w.mdef && !w.invader && !w.insitor && !(w.raider && !tg.isPlayer && tg.kind !== 'remote') && (this.inRest(tg.x, tg.y) || (Math.hypot(w.x - w.home[0], w.y - w.home[1]) > (w.mdef.boss ? 10 : w.lurk ? 6 : 18) && dist > reach + 2.5))) {
+    // 104차: 마을 안이라도 바로 곁에서 때리는 경비병에게는 맞선다 — 돌아가는 길이 마을을 지나면 경비병에게 맞으면서도 그냥 걸어가던 것 (1층 우두머리 뼈지기)
+    if (w.mdef && !w.invader && !w.insitor && !(w.raider && !tg.isPlayer && tg.kind !== 'remote') && ((this.inRest(tg.x, tg.y) && !(tg.gdef && dist < reach + 1.5)) || (Math.hypot(w.x - w.home[0], w.y - w.home[1]) > (w.mdef.boss ? 10 : w.lurk ? 6 : 18) && dist > reach + 2.5))) {
       this.leash(w, this.playerSide(tg));
       return;
     }
@@ -13001,10 +13010,15 @@ export class WorldScene {
       if (ranged && !this.hooks.useAmmo()) { this.gear.ranged = false; this.gear.dry = true; w.target = null; w.path = []; this.kite = false; return; } // 31차: 다 쏘면 멈춘다 (예전엔 붙어서 활로 때렸다)
       if (ranged && this.gear.weapon === 'bow' && !this.zone.interior && Math.random() < 0.35) { const tx = tg.x, ty = tg.y; setTimeout(() => this.dropArrow(tx + (Math.random() - 0.5) * 1.4, ty + (Math.random() - 0.5) * 1.4), 380); } // 54차: 쏜 화살 셋에 하나꼴은 땅에 박혀 다시 줍는다
       // 근접은 힘, 원거리(권총·활)는 민첩이 공격력에 더해진다
-      let dmg = Math.round((rand(4, 8) + this.gear.atk * 3 + statDamage(this.stats, ranged)) * (two ? 1.35 : 1) * this.enhVs(tg)); // 55차: 근접 힘 × 1.3 · 원거리 민첩 × 1.8 · 101차: 강화 배수 (사람끼리는 그대로)
+      const raw = (rand(4, 8) + this.gear.atk * 3 + statDamage(this.stats, ranged)) * (two ? 1.35 : 1);
+      // 104차 보스급(층주 · 필드 보스 · 인시토르)에게: 화살 −30% · 창 · 채찍처럼 멀리서 치는 근접 −20% · 바로 붙어 치는 양손 근접 +10%
+      const bossy = !!(tg.mdef?.boss || tg.fb || tg.insitor), reachW = !ranged && (this.gear.reach ?? MELEE) > MELEE + 0.3;
+      const bossMul = !bossy ? 1 : ranged ? (this.gear.weapon === 'bow' ? 0.7 : 1) : reachW ? 0.8 : two ? 1.1 : 1;
+      let dmg = Math.round(raw * this.enhVs(tg) * bossMul); // 55차: 근접 힘 × 1.3 · 원거리 민첩 × 1.8 · 101차: 강화 배수 (사람끼리는 그대로)
       const crit = Math.random() * 100 < critChance(this.stats.fai, this.stats.agi); // 78차: 신앙이 가장 크게 · 민첩 조금
       if (crit) dmg *= CRIT_MULTIPLIER;
       this.startAttack(w, tg, dmg, crit);
+      if (two && w.pend) w.pend.splash = raw; // 104차 양손 근접(양손창 포함): 앞쪽 부채꼴의 다른 적에게도 10%
     } else {
       w.atkT = w.muay ? (w.muay === 'm' ? 0.55 : 0.62) : w.hguard ? 0.85 : w.gunEater ? 0.22 : w.spar?.rate ? w.spar.rate : w.noeulAlly ? 0.48 : w.kind === 'goat' ? 1.05 : w.kind === 'dog' ? 0.75 : w.gdef ? w.gdef.atk : w.mdef ? w.mdef.atk : w.kind === 'suturer' ? (w.monster ? 0.68 : 0.8) : w.weak ? 1.25 : w.weapon === 'pistol' ? 1.4 : w.gang ? 0.8 : 0.9;
       const f = this.zone.hell?.floor ?? 1;
@@ -13083,7 +13097,7 @@ export class WorldScene {
     // 49차 근거리 vs 원거리: 달아나며 쏘는 상대에게도 근접이 닿는다 — 움직이는 상대면 반 걸음 더 뻗고, 실제로 내딛는다
     const melee = !ranged && !flame;
     const moving = tg.path.length > 0 || tg.kind === 'remote';
-    const range = flame ? FLAME : ranged ? (w.isPlayer ? this.gear.range ?? RANGED : RANGED) : w.isPlayer ? this.gear.reach ?? MELEE : w.spar?.reach ?? MELEE;
+    const range = flame ? (w.isPlayer ? FLAME_P : FLAME) : ranged ? (w.isPlayer ? this.gear.range ?? RANGED : RANGED) : w.isPlayer ? this.gear.reach ?? MELEE : w.spar?.reach ?? MELEE;
     const d0 = Math.hypot(tg.x - w.x, tg.y - w.y);
     if (d0 > range + (w.isPlayer && this.kite ? 2 : melee && moving ? 1.15 : 0.6)) return;
     if (melee && d0 > range) this.stepToward(w, tg, Math.min(0.55, d0 - range + 0.15));
@@ -13093,8 +13107,36 @@ export class WorldScene {
     this.slowNext = bind;
     this.swing(w, tg, ranged, flame);
     this.hit(w, tg, pd.dmg, pd.crit, this.kindOf(w));
+    if (pd.splash && w.isPlayer && melee) this.splashHit(w, tg, pd.splash, range);
+    if (flame && w.isPlayer) this.flameLine(w, tg, pd.dmg); // 104차 화염방사기: 곧은 불줄 곁의 적 모두
     this.slowNext = 0;
     if (bind > 0 && tg.down <= 0 && tg.kind !== 'remote') tg.slowT = Math.max(tg.slowT ?? 0, bind * (tg.fb || tg.mdef?.boss ? 0.5 : 1));
+  }
+  /**
+   * 104차 양손 근접 무기의 곁 피해: 내 앞쪽(친 상대 쪽으로 좌우 60도) 사거리 + 0.8칸 안의 다른 적 셋까지, 무기 한 대의 10%
+   * (강화 배수는 그 상대에 맞게 · 사람끼리는 없다 · 쓰러진 것 · 남의 영혼 · 싸우지 않는 이는 빼고)
+   */
+  private splashHit(w: Walker, tg: Walker, raw: number, range: number) {
+    const fx = tg.x - w.x, fy = tg.y - w.y, fl = Math.hypot(fx, fy) || 1, ux = fx / fl, uy = fy / fl, R = range + 0.8;
+    const near: [Walker, number][] = [];
+    for (const o of this.walkers) {
+      if (o === tg || o.isPlayer || o.down > 0 || o.kind === 'remote' || !this.isFoe(o)) continue; // 손님 화면의 거울 악마도 (방장에게 보낸다)
+      const dx = o.x - w.x, dy = o.y - w.y, d = Math.hypot(dx, dy);
+      if (d > R || d < 0.05 || (dx * ux + dy * uy) / d < 0.5) continue;
+      near.push([o, d]);
+    }
+    near.sort((a, b) => a[1] - b[1]);
+    for (const [o] of near.slice(0, 3)) this.hit(w, o, Math.max(1, Math.round(raw * 0.1 * this.enhVs(o))), false, this.kindOf(w));
+  }
+  /** 104차 화염방사기: 나에서 표적 쪽으로 FLAME_P + 0.4칸 곧은 줄 — 줄에서 0.8칸 안의 다른 적도 같은 불에 덴다 (사람끼리 · 싸우지 않는 이는 빼고) */
+  private flameLine(w: Walker, tg: Walker, dmg: number) {
+    const fx = tg.x - w.x, fy = tg.y - w.y, fl = Math.hypot(fx, fy) || 1, ux = fx / fl, uy = fy / fl, Lmax = FLAME_P + 0.4;
+    for (const o of [...this.walkers]) {
+      if (o === tg || o.isPlayer || o.down > 0 || o.kind === 'remote' || !this.isFoe(o)) continue;
+      const dx = o.x - w.x, dy = o.y - w.y, along = dx * ux + dy * uy;
+      if (along < 0.2 || along > Lmax || Math.abs(dx * uy - dy * ux) > 0.8) continue;
+      this.hit(w, o, dmg, false, this.kindOf(w));
+    }
   }
   /** 49차: 창·채찍이 묶는 시간(초) — 채찍은 휘감아 더 오래, 창은 꿰어 잠깐. 그 밖의 무기는 0 */
   private slowNext = 0;
@@ -13671,7 +13713,7 @@ export class WorldScene {
       const f = this.floaters[k];
       f.t -= dt;
       f.obj.y += f.vy * dt;
-      f.obj.alpha = Math.min(1, f.t * 3);
+      f.obj.alpha = Math.min(1, f.t * 2.5);
       if (f.t <= 0) { f.obj.destroy(); this.floaters.splice(k, 1); }
     }
     // 체력 막대
@@ -14475,6 +14517,8 @@ export class WorldScene {
    * 나오자마자 떠 있는 아이콘(문 위 높이 떠서 뒤쪽 땅을 가린다)을 누르게 되어, 걸어가려던 손가락이 다시 가게로 들어가던 일 (지옥 3 · 7 · 9층 유황새 앞 기록)
    */
   private doorMute: [number, number] | null | undefined = undefined;
+  /** 104차: 이 자리에서 바로 출입 아이콘을 (관리자 순간이동처럼 일부러 문 앞에 온 때) */
+  doorReady() { this.doorMute = null; }
   private updateDoor(p: Walker) {
     // 59차: 걷는 중에도 가게 문 곁을 지나면 누를 문 아이콘이 뜬다 (이름 알림은 멈췄을 때만 — 지나가며 줄줄이 뜨지 않게)
     const moving = p.path.length > 0;

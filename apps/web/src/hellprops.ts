@@ -4,7 +4,7 @@
 // 마을: 층마다 다른 울타리(그을린 말뚝 · 갈대 · 돌담)와 불빛(모닥불 · 도깨비불 등 · 붉은 등롱)
 import type { Theme } from './hell.ts';
 
-export interface HPic { canvas: HTMLCanvasElement; ax: number; ay: number; glow?: [number, number]; glowTint?: number; flat?: boolean }
+export interface HPic { canvas: HTMLCanvasElement; ax: number; ay: number; glow?: [number, number]; glowTint?: number; flat?: boolean; /** 104차 살아 움직이는 불꽃 자리 (화면 점 · 발밑 기준) + 불꽃 종류 */ fires?: [number, number, string][] }
 type RGB = [number, number, number];
 const hash = (a: number, b: number, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
@@ -212,6 +212,79 @@ export function hellDecor(kind: string, theme: Theme, v: number, o = 0): HPic {
     bone(p, x - 18, base - 2, x - 6, base - 6, 2); jaw(p, x + 14, base - 2, 1);
     p.finish();
     out = { canvas: p.c, ax: 0.5, ay: 97 / 100 };
+  } else if (kind === 'cauldron' && v % 4 === 2) {
+    // 104차 쇠 화로: 세 발 받침 위 쇠창살 바구니 — 벌건 숯 사이로 갈비뼈 · 정강이뼈가 삐져나오고, 위로 불꽃이 핀다
+    const p = pen(40, 52);
+    const cx = 40, by = 98;
+    const coal = theme === 'swamp' ? ['#7a9a2a', '#c8e05a'] : theme === 'market' ? ['#a81a12', '#ff5a3a'] : ['#c8320e', '#ffb24a'];
+    p.E(cx, by + 2, 26, 6, '#120a08');
+    for (const [a, b2] of [[-22, -9], [22, 9], [0, 0]] as [number, number][]) p.L(cx + a, by - (a === 0 ? 6 : 0), cx + b2, by - 44, 3, '#2a2624'); // 세 발
+    p.E(cx, by - 46, 22, 7, '#1a1614'); // 바구니 바닥
+    for (let k = 0; k < 9; k++) { const x = cx - 20 + k * 5; p.R(x, by - 66, 2, 22, k % 2 ? '#3a3632' : '#4e4842'); } // 창살
+    p.R(cx - 22, by - 68, 44, 3, '#5a544c'); p.R(cx - 22, by - 48, 44, 3, '#3a3632');
+    for (let k = 0; k < 22; k++) p.E(cx - 17 + r(k) * 34, by - 62 + r(k + 30) * 12, 2.4 + r(k + 60) * 1.6, 1.8, k % 3 ? coal[0] : coal[1]); // 숯
+    bone(p, cx - 6, by - 64, cx - 20, by - 84, 2.4); bone(p, cx + 8, by - 62, cx + 16, by - 80, 2.2);
+    if (v % 8 === 2) skull(p, cx + 2, by - 70, 1.0, r(5) < 0.5 ? -1 : 1, 0.8, true);
+    p.finish();
+    out = { canvas: p.c, ax: 0.5, ay: (by + 4) / 104, glow: [0, -34], glowTint: theme === 'swamp' ? 0x9ad24a : 0xff8a2a, fires: [[0, -34, 'brazier']] };
+  } else if (kind === 'cauldron' && v % 4 === 3) {
+    // 104차 불 그릇 돌기둥: 해골을 새긴 짧은 돌기둥 위 넓은 돌 그릇 — 그릇 가득 불이 탄다 (깊은 층일수록 검붉은 돌)
+    const p = pen(36, 56);
+    const cx = 36, by = 106;
+    const st = theme === 'forge' || theme === 'abyss' ? ['#2a2422', '#3e3632', '#1a1614'] : theme === 'swamp' ? ['#3e4436', '#56604a', '#262a20'] : ['#4a4440', '#625a54', '#2e2a26'];
+    p.E(cx, by + 2, 24, 6, '#120a08');
+    p.poly([[cx - 18, by], [cx + 18, by], [cx + 14, by - 8], [cx - 14, by - 8]], st[2]); // 받침돌
+    p.R(cx - 11, by - 56, 22, 50, st[0]); p.R(cx - 11, by - 56, 7, 50, st[1]); p.R(cx + 7, by - 56, 4, 50, st[2]); // 기둥
+    skull(p, cx, by - 32, 0.95, 1, 0.4, false); // 새긴 해골 (돌빛으로 덮는다)
+    p.g.globalAlpha = 0.55; p.R(cx - 9, by - 42, 18, 20, st[0]); p.g.globalAlpha = 1;
+    for (let k = 0; k < 3; k++) p.R(cx - 11, by - 54 + k * 18, 22, 1, st[2]); // 돌 이음매
+    p.E(cx, by - 60, 26, 8, st[2]); p.E(cx, by - 62, 24, 7, st[1]); p.E(cx, by - 64, 20, 5, '#1a0e0a'); // 그릇
+    for (let k = 0; k < 10; k++) p.E(cx - 15 + r(k) * 30, by - 64 + r(k + 9) * 3, 2.4, 1.4, k % 2 ? '#ff7a1a' : '#ffc24a'); // 불씨
+    p.finish();
+    out = { canvas: p.c, ax: 0.5, ay: (by + 4) / 112, glow: [0, -34], glowTint: theme === 'swamp' ? 0x9ad24a : theme === 'abyss' ? 0x9a6aff : 0xff8a2a, fires: [[0, -33, 'bowl']] };
+  } else if (kind === 'pyre') {
+    // 104차 들판의 큰 모닥불: 둘레에 돌과 해골을 두르고, 굵은 통나무를 원뿔로 세워 태운다 · 곁에 꽂힌 창 위의 해골
+    const p = pen(44, 52);
+    const cx = 44, by = 96;
+    p.E(cx, by + 2, 38, 8, '#120a08');
+    for (let k = 0; k < 11; k++) { const a = (k / 11) * Math.PI * 2, x = cx + Math.cos(a) * 30, y = by - 2 + Math.sin(a) * 7; if (k % 4 === 1) skull(p, x, y - 4, 0.8, Math.cos(a) < 0 ? -1 : 1, 0.6, true); else p.E(x, y, 5, 3.4, k % 2 ? '#4a4440' : '#5e5852'); }
+    p.E(cx, by - 4, 24, 6, '#2a0e06'); for (let k = 0; k < 14; k++) p.E(cx - 20 + r(k) * 40, by - 4 + (r(k + 20) - 0.5) * 6, 2.2, 1.4, k % 3 ? '#ff6a1a' : '#ffc24a'); // 숯 바닥
+    for (let k = 0; k < 7; k++) { const a = -0.9 + k * 0.3; p.L(cx + Math.sin(a) * 26, by - 4, cx + Math.sin(a) * 4, by - 46, 5, k % 2 ? '#2a1a10' : '#3a2416'); } // 세운 통나무
+    for (let k = 0; k < 7; k++) { const a = -0.9 + k * 0.3; p.L(cx + Math.sin(a) * 22, by - 10, cx + Math.sin(a) * 12, by - 24, 1, '#ff7a2a'); } // 갈라진 틈의 불빛
+    p.L(cx + 30, by + 2, cx + 34, by - 70, 2, '#3a2a1c'); skull(p, cx + 34, by - 74, 0.9, -1, 0.8, false); // 창 위 해골
+    p.finish();
+    out = { canvas: p.c, ax: 0.5, ay: (by + 4) / 104, glow: [0, -22], glowTint: 0xff8a3a, fires: [[0, -14, 'pyre']] };
+  } else if (kind === 'burntree') {
+    // 104차 불타는 나무: 숯이 된 줄기의 갈라진 틈에서 불빛이 새고, 가지 끝 셋과 줄기 옆구리에서 불이 탄다
+    const p = pen(48, 84);
+    const cx = 48, by = 160;
+    const bark = theme === 'forest' ? '#14100e' : '#1e1612';
+    p.E(cx, by + 2, 26, 6, '#120a08');
+    p.poly([[cx - 12, by], [cx + 12, by], [cx + 6, by - 70], [cx - 5, by - 70]], bark); // 줄기
+    p.poly([[cx - 12, by], [cx - 4, by], [cx - 2, by - 70], [cx - 5, by - 70]], '#2e2420');
+    for (const [a, b2, l] of [[-1, 0, 1], [1, 1, 0.9], [0, 2, 1.1]] as [number, number, number][]) { // 가지
+      const x0 = cx + a * 3, y0 = by - 66 - b2 * 8, x1 = cx + a * 30 * l + (b2 === 2 ? 4 : 0), y1 = by - 104 - b2 * 12;
+      p.L(x0, y0, x1, y1, 5, bark, 2); p.L(x1, y1, x1 + a * 8 - 2, y1 - 12, 2, bark, 1);
+    }
+    p.L(cx - 4, by - 30, cx - 26, by - 52, 4, bark, 2); // 아래 곁가지
+    for (let k = 0; k < 9; k++) { const y = by - 8 - k * 7, x = cx - 4 + r(k) * 8; p.L(x, y, x + (r(k + 9) - 0.5) * 6, y - 5, 1, k % 2 ? '#ff6a1a' : '#ffa02a'); } // 틈의 불빛
+    for (let k = 0; k < 4; k++) p.E(cx - 14 + r(k + 30) * 28, by - 1, 3, 1.6, '#3a2a22'); // 떨어진 숯
+    p.finish();
+    out = { canvas: p.c, ax: 0.5, ay: (by + 4) / 168, glow: [0, -46], glowTint: 0xff7a2a, fires: [[-15, -56, 'branch'], [15, -62, 'branch'], [3, -73, 'branch'], [-13, -26, 'branch'], [1, -36, 'trunk']] };
+  } else if (kind === 'burncorpse') {
+    // 104차 불타는 시체: 땅에 쓰러진 검게 그을린 몸(팔 하나를 뻗은 채) — 몸 위에 낮은 불이 일렁인다
+    const p = pen(40, 22);
+    const cx = 40, by = 34;
+    const f = v % 2 ? -1 : 1;
+    p.E(cx, by + 3, 34, 6, '#120a08');
+    p.E(cx - f * 2, by - 2, 18, 6, '#1e1410'); p.E(cx - f * 4, by - 4, 14, 4, '#2e1e16'); // 몸통
+    p.E(cx + f * 20, by - 4, 6.5, 5.5, '#241812'); p.E(cx + f * 21, by - 6, 4, 3, '#3a2a22'); // 머리
+    p.L(cx + f * 8, by - 6, cx + f * 26, by - 14, 3, '#1e1410'); p.L(cx + f * 26, by - 14, cx + f * 32, by - 12, 2, '#2e1e16'); // 뻗은 팔
+    p.L(cx - f * 16, by - 2, cx - f * 30, by + 2, 4, '#1e1410'); p.L(cx - f * 14, by + 1, cx - f * 28, by + 6, 4, '#241812'); // 다리
+    for (let k = 0; k < 10; k++) p.R(cx - 16 + r(k) * 32, by - 6 + r(k + 10) * 6, 2, 1, k % 2 ? '#ff5a1a' : '#ffa02a'); // 그을음 사이 불씨
+    skull(p, cx + f * 20, by - 5, 0.55, f, 0, true); p.g.globalAlpha = 0.6; p.E(cx + f * 20, by - 5, 5, 4.5, '#241812'); p.g.globalAlpha = 1;
+    p.finish();
+    out = { canvas: p.c, ax: 0.5, ay: (by + 4) / 44, glow: [0, -8], glowTint: 0xff7a2a, fires: [[-8, -3, 'corpse'], [2, -4, 'corpse'], [f * 10, -4, 'corpse']] };
   } else if (kind === 'cauldron') {
     // 끓는 가마솥: 장작불 위 쇠솥, 넘칠 듯 끓는 것 (1층 녹은 쇠 · 2층 담즙 · 3층 피), 밖으로 뻗은 뼈 손
     const p = pen(64, 60);

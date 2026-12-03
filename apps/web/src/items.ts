@@ -38,6 +38,8 @@ export interface ItemDef {
   /** 30차: 가방에서 '읽기' — diary = 가장 가까운 우주새로 (현실은 그 도시의 우주새 · 지옥은 그 층의 유황새) */
   /** 56차 옷 가게의 옷: 입으면 윗옷(구역 3) · 바지(구역 4) 색이 바뀐다 (방어력 없음 · 벗은 옷은 소지품으로) */
   clothes?: { part: 'top' | 'bottom'; col: string };
+  /** 104차 처음 차림 한 벌(환자복 · 앵무새 옷 · 우비): 상의 칸에 입으면 몸 전체가 그 차림 — 벗으면 평상복 */
+  costume?: 'patient' | 'parrot' | 'raincoat';
   /** 98차 처음 옷 (새 생을 시작할 때 고르는 상의 · 하의) */
   starter?: boolean;
   use?: 'diary' | 'marionette' | 'wear' | 'tame' | 'letter' | 'ethyla'; // 88차 ethyla: 순수한 에틸라 파우더 — 장비를 골라 뿌린다
@@ -93,6 +95,10 @@ export const ITEMS: ItemDef[] = [
   { key: 'chinos', cat: 'goods', price: 790, clothes: { part: 'bottom', col: '#b8a07a' }, icon: 'trousers', tint: '#b8a07a', store: 'clothes', name: { ko: '베이지 면바지', th: 'กางเกงชิโน่สีเบจ', en: 'Beige chinos' } },
   { key: 'cargo', cat: 'goods', price: 690, clothes: { part: 'bottom', col: '#5a5a3a' }, icon: 'trousers', tint: '#5a5a3a', store: 'clothes', name: { ko: '카키 카고 바지', th: 'กางเกงคาร์โก้สีกากี', en: 'Khaki cargo pants' } },
   // 98차 처음 옷: 새 생을 시작할 때(게임 시작 · 환생) 고르는 상의 · 하의 — 방어력 0 · 어디서도 팔지 않는다 · 되팔면 ฿10
+  // 104차 처음 차림 한 벌 — 상의 칸 하나로 (예전엔 몸에 붙은 차림이라 벗을 수도 팔 수도 없고, 상의 · 하의를 입고 벗을 때 엉켰다)
+  { key: 'cos_patient', cat: 'goods', price: 20, store: 'drop', costume: 'patient', clothes: { part: 'top', col: '#d6d2c8' }, icon: 'gown', tint: '#c9d8de', name: { ko: '환자복', th: 'ชุดผู้ป่วย', en: 'Hospital gown' } },
+  { key: 'cos_parrot', cat: 'goods', price: 120, store: 'drop', costume: 'parrot', clothes: { part: 'top', col: '#3aa84a' }, icon: 'parrotsuit', tint: '#3aa84a', name: { ko: '앵무새 옷', th: 'ชุดนกแก้ว', en: 'Parrot suit' } },
+  { key: 'cos_raincoat', cat: 'goods', price: 40, store: 'drop', costume: 'raincoat', clothes: { part: 'top', col: '#e8c83a' }, icon: 'raincoatI', tint: '#e8c83a', name: { ko: '우비', th: 'เสื้อกันฝน', en: 'Raincoat' } },
   { key: 'st_tee_gray', cat: 'goods', price: 25, starter: true, store: 'drop', clothes: { part: 'top', col: '#8a8a8f' }, icon: 'tee', tint: '#8a8a8f', name: { ko: '회색 티셔츠', th: 'เสื้อยืดสีเทา', en: 'Gray T-shirt' } },
   { key: 'st_tee_cream', cat: 'goods', price: 25, starter: true, store: 'drop', clothes: { part: 'top', col: '#e4d6b8' }, icon: 'tee', tint: '#e4d6b8', name: { ko: '크림색 티셔츠', th: 'เสื้อยืดสีครีม', en: 'Cream T-shirt' } },
   { key: 'st_tee_olive', cat: 'goods', price: 25, starter: true, store: 'drop', clothes: { part: 'top', col: '#5c6a3c' }, icon: 'tee', tint: '#5c6a3c', name: { ko: '올리브색 티셔츠', th: 'เสื้อยืดสีเขียวมะกอก', en: 'Olive T-shirt' } },
@@ -497,13 +503,13 @@ export const ITEMS: ItemDef[] = [
   { key: 'slagplate', cat: 'armor', price: 32_000, def: 12, hell: true, sale: [4], sprite: 'platecoat', icon: 'platecoat', tint: '#3a2a22', name: { ko: '쇳물 판금 갑주', th: 'ชุดเกราะแผ่นน้ำเหล็ก', en: 'Slag plate armor' } },
   { key: 'thornplate', cat: 'armor', price: 48_000, def: 13, hell: true, floor: 4, store: 'drop', sprite: 'platecoat', icon: 'platecoat', tint: '#1e1a1a', name: { ko: '가시 기사의 장갑', th: 'เกราะอัศวินหนาม', en: "Thorn knight's plate" } },
   { key: 'blackmask', cat: 'armor', price: 1845, def: 1, hell: true, store: 'maskgirl', sprite: 'mask', icon: 'blackmask', cross: true, steal: 0.02, name: { ko: '검은 마스크', th: 'หน้ากากผ้าสีดำ', en: 'Black mask' } },
-  { key: 'flamer', cat: 'weapon', price: 99999, atk: 16, ranged: true, note: 'fuel', hell: true, store: 'maskgirl', name: { ko: '화염방사기', th: 'เครื่องพ่นไฟ', en: 'Flamethrower' } },
+  { key: 'flamer', cat: 'weapon', price: 99999, atk: 22, ranged: true, note: 'fuel', hell: true, store: 'maskgirl', name: { ko: '화염방사기', th: 'เครื่องพ่นไฟ', en: 'Flamethrower' } },
 ];
 /**
  * 103차 무기 공격력의 폭을 좁힌다 — 층이 깊어져도 옛 무기가 버려지지 않게 (강화한 단검이 13층에서도 쓸모 있게).
- * 9까지는 그대로, 그 위는 넘는 몫의 절반만 (10 → 10 · 13 → 11 · 16 → 13 · 18 → 14 · 20 → 15 · 22 → 16). 화살은 따로 (활과 반씩 나눈다)
+ * 9까지는 그대로, 그 위는 넘는 몫의 절반만 (10 → 10 · 13 → 11 · 16 → 13 · 18 → 14 · 20 → 15 · 22 → 16). 화살은 따로 (활과 반씩 나눈다) · 104차 화염방사기는 22 그대로 (연료가 하루치뿐이라)
  */
-for (const it of ITEMS) if (it.cat === 'weapon' && it.note !== 'arrows' && (it.atk ?? 0) > 9) it.atk = Math.round(9 + ((it.atk ?? 0) - 9) * 0.5);
+for (const it of ITEMS) if (it.cat === 'weapon' && it.note !== 'arrows' && it.note !== 'fuel' && (it.atk ?? 0) > 9) it.atk = Math.round(9 + ((it.atk ?? 0) - 9) * 0.5);
 
 // 26차 경제: 현실 음식·약의 회복량은 값의 제곱근에 비례 (싼 것일수록 바트당 값어치가 크다 — 싸우고 사 먹고 다시 싸우게)
 //  끼니(가게 음식·컵라면·도시락) 24×√값 · 과자·음료·카페 13×√값 · 약 32×√값  →  컵라면 ฿15 = 93 · 팟타이 ฿60 = 186 · 붕대 ฿45 = 215 · 구급상자 ฿250 = 506
@@ -608,7 +614,8 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
   if (it.cross) parts.push(E.cross);
   if (it.smug) parts.push(({ ko: '밀수품 · 현실과 지옥 어디서든 쓴다 · 세계를 건너도 남는다 · 천국에선 못 쓴다', th: 'ของเถื่อน · ใช้ได้ทั้งโลกจริงและนรก · ข้ามโลกก็ยังติดตัว · ใช้บนสวรรค์ไม่ได้', en: 'Contraband · usable in both the real world and Hell · stays with you across worlds · useless in Heaven' } as Record<Lang, string>)[l]);
   // 99차: 등 칸의 숨은 효과(회복 · 걸음 · 불길 · 눈치)는 적지 않는다 — 살펴보기 힌트(itemhints.ts)로만
-  if (it.clothes) parts.push(({ ko: it.clothes.part === 'top' ? '입으면 윗옷이 바뀐다' : '입으면 바지가 바뀐다', th: it.clothes.part === 'top' ? 'ใส่แล้วเปลี่ยนเสื้อ' : 'ใส่แล้วเปลี่ยนกางเกง', en: it.clothes.part === 'top' ? 'Changes your top when worn' : 'Changes your trousers when worn' } as Record<Lang, string>)[l]);
+  if (it.costume) parts.push(({ ko: '한 벌 · 입으면 차림이 바뀌고, 벗으면 평상복', th: 'ชุดเดียวทั้งตัว · ใส่แล้วเปลี่ยนทั้งชุด ถอดแล้วเป็นชุดลำลอง', en: 'One piece · wear it to change your whole outfit; take it off for casual clothes' } as Record<Lang, string>)[l]);
+  else if (it.clothes) parts.push(({ ko: it.clothes.part === 'top' ? '입으면 윗옷이 바뀐다' : '입으면 바지가 바뀐다', th: it.clothes.part === 'top' ? 'ใส่แล้วเปลี่ยนเสื้อ' : 'ใส่แล้วเปลี่ยนกางเกง', en: it.clothes.part === 'top' ? 'Changes your top when worn' : 'Changes your trousers when worn' } as Record<Lang, string>)[l]);
   if (it.carry) parts.push(({ ko: '가지고 있으면 무게 한도 +{n}', th: 'มีติดตัวแล้วรับน้ำหนักได้ +{n}', en: 'Carry limit +{n} while you have it' } as Record<Lang, string>)[l].replace('{n}', String(it.carry))); // 54차
   if (it.slow) parts.push(({ ko: '걸음이 {n}% 느려진다', th: 'เดินช้าลง {n}%', en: 'Walk {n}% slower' } as Record<Lang, string>)[l].replace('{n}', String(Math.round(it.slow * 100))));
   if (it.haste) parts.push(({ ko: '공격 속도 +{n}%', th: 'ความเร็วโจมตี +{n}%', en: 'Attack speed +{n}%' } as Record<Lang, string>)[l].replace('{n}', String(Math.round(it.haste * 100)))); // 79차
@@ -1627,6 +1634,37 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       for (let x = 11; x <= 21; x += 2) E(x, 6, 1.4, 1.2, H); // 주름 깃
       R(16, 8, 1, 18, D); for (let y = 10; y < 26; y += 4) R(15, y, 2, 1, H);
       R(9, 24, 14, 1, D); for (let x = 9; x < 23; x += 2) R(x, 27, 1, 1, D); // 페플럼 주름
+      break;
+    }
+    // 104차 처음 차림 한 벌: 환자복(끈 묶는 긴 가운) · 앵무새 옷(부리 달린 모자 · 날개 소매) · 우비(모자 달린 노란 비옷)
+    case 'gown': {
+      const C = tint ?? '#c9d8de', D = shade(C, -0.28), H = shade(C, 0.2);
+      P([[10, 4], [22, 4], [29, 12], [26, 16], [23, 13], [24, 30], [8, 30], [9, 13], [6, 16], [3, 12]], C);
+      P([[22, 4], [29, 12], [26, 16], [23, 13], [24, 30], [19, 30]], D);
+      E(16, 5, 3.4, 1.8, shade(C, -0.45));
+      for (let y = 9; y < 28; y += 5) for (let x = 11; x < 21; x += 5) { R(x, y, 2, 1, shade(C, -0.18)); R(x + 2, y + 2, 1, 2, shade(C, -0.18)); } // 작은 마름모 무늬
+      R(11, 15, 3, 1, H); Ln(13, 16, 11, 21, 1, D); Ln(14, 16, 16, 20, 1, D); // 옆구리 끈
+      R(8, 28, 16, 2, D);
+      break;
+    }
+    case 'parrotsuit': {
+      const G = tint ?? '#3aa84a', GD = shade(G, -0.3), Y = '#f2cc3a', Rd = '#e0402e', B = '#3a7ad8';
+      P([[8, 10], [24, 10], [27, 29], [5, 29]], G); P([[19, 10], [24, 10], [27, 29], [21, 29]], GD); // 몸통
+      P([[8, 12], [2, 22], [5, 25], [9, 18]], Rd); P([[24, 12], [30, 22], [27, 25], [23, 18]], B); // 날개 소매
+      for (const [x, y] of [[4, 21], [28, 21]] as const) R(x, y, 1, 3, Y);
+      E(16, 7, 7, 5.5, G); E(16, 9, 4.6, 3.2, '#f4ecd8'); // 모자 · 얼굴 구멍
+      P([[20, 6], [26, 8], [21, 10]], Y); P([[21, 9], [25, 9], [21, 10]], '#c89a2a'); // 부리
+      R(12, 2, 2, 3, Rd); R(15, 1, 2, 4, Y); R(18, 2, 2, 3, B); // 볏
+      R(13, 14, 6, 12, shade(Y, 0.1)); for (let y = 16; y < 26; y += 3) R(13, y, 6, 1, shade(Y, -0.15)); // 배
+      break;
+    }
+    case 'raincoatI': {
+      const C = tint ?? '#e8c83a', D = shade(C, -0.3), H = shade(C, 0.25);
+      E(16, 7, 6, 5, C); E(16, 8, 3.6, 3, shade(C, -0.55)); // 모자
+      P([[10, 10], [22, 10], [29, 17], [26, 21], [23, 17], [25, 30], [7, 30], [9, 17], [6, 21], [3, 17]], C);
+      P([[22, 10], [29, 17], [26, 21], [23, 17], [25, 30], [19, 30]], D);
+      R(16, 12, 1, 18, D); for (let y = 14; y < 28; y += 4) R(14, y, 2, 2, shade(C, -0.45)); // 똑딱단추
+      R(10, 13, 2, 14, H); R(7, 28, 18, 2, D);
       break;
     }
     case 'skirt': {
