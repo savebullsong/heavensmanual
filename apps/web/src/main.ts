@@ -19,7 +19,7 @@ import { sukhumvitTestZone, decodeZone, walkable, tileAt, buildingFront, designa
 import { streetReady } from './street.ts';
 import { ARRIVALS, rollArrival, arrivalLook, type Arrival, type Look, type Outfit } from './character.ts';
 import { t, lang, setLang, LANGS, type Lang } from './i18n.ts';
-import { load, save, type Slot, type Stash } from './state.ts';
+import { load, save, freezeSaves, type Slot, type Stash } from './state.ts';
 import { hellZone, OPEN_FLOORS, floorDef, MONSTERS, GUARDS, TOLL, ATONE_GOAL, GURMA_FULL, GURMA_NAP_MS, setRaidForce, FLOORS, FIELD_BOSS } from './hell.ts';
 import type { HellVendor } from './zone.ts';
 import { interiorZone, roomKind as roomKindOf, canEnter, voidZone, drawFurn, setAdminVisit, setOwnerVisit, setHeavenVisit, streetSeller, MALL_FLOORS, setMallFloor, isMall, deptName } from './interior.ts';
@@ -275,6 +275,32 @@ const orient = { app: false, tries: 0, ok: false, err: '' };
 }
 const app = new Application();
 const dlg = new Dialog(document.body);
+// ───────────────────────── 101차 후속: 한 브라우저에 게임 창은 하나만 ─────────────────────────
+// 먼저 열어 둔 창이 뒤에서 옛 기억(예: +7 검)으로 4초마다 저장 · 20초마다 서버에 올려, 새 창의 진행(+8)을 덮던 사고.
+// 새 창이 열리면 깃발을 꽂고, 다른 창은 그 깃발을 보는 즉시 저장을 멈추고 쉰다 (마지막 저장 뒤의 몇 초만 잃는다)
+const TAB_KEY = 'heavensmanual.tab', TAB_ID = Math.random().toString(36).slice(2, 10);
+let tabAsleep = false;
+function sleepTab() {
+  if (tabAsleep) return;
+  tabAsleep = true;
+  freezeSaves(); net.freezePush();
+  try { app.ticker.stop(); } catch { /* 아직 안 켜졌다 */ }
+  void sfx.audioContext()?.suspend().catch(() => undefined);
+  const L = t();
+  const el = document.createElement('div');
+  el.className = 'tab-sleep';
+  el.innerHTML = '<div class="tab-sleep-card"><b></b><p></p><button></button></div>';
+  el.querySelector('b')!.textContent = L.tabSleepTitle;
+  el.querySelector('p')!.textContent = L.tabSleepText;
+  const go = el.querySelector('button')!;
+  go.textContent = L.tabSleepGo;
+  go.onclick = () => location.reload(); // 다시 열리며 이 창이 깃발을 꽂는다 → 저장된 가장 새 진행을 읽는다
+  document.body.appendChild(el);
+}
+try {
+  localStorage.setItem(TAB_KEY, `${TAB_ID}:${Date.now()}`);
+  window.addEventListener('storage', (e) => { if (e.key === TAB_KEY && e.newValue && !e.newValue.startsWith(TAB_ID + ':')) sleepTab(); });
+} catch { /* 저장소를 못 쓰는 환경 */ }
 startGameCfg(); // 50차: 관리자가 고친 드랍 · 금리를 서버에서
 let shop!: ShopRoom;
 let world: WorldScene | null = null;

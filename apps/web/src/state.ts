@@ -241,7 +241,11 @@ export function load(): Save {
   return { visits: 0 };
 }
 
+/** 101차 후속: 같은 브라우저에 게임 창이 새로 열리면 먼저 열린 창은 저장을 멈춘다 (옛 기억으로 새 진행을 덮지 않게) */
+let saveFrozen = false;
+export function freezeSaves() { saveFrozen = true; }
 export function save(s: Save) {
+  if (saveFrozen) return;
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
   } catch {

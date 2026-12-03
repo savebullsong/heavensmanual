@@ -1696,3 +1696,10 @@ body.passing .fn-quick, body.opening .fn-quick { visibility: hidden !important; 
 .chat-bar .chat-send { flex: none; width: 36px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 0; background: linear-gradient(180deg, #e8c46a, #b8902e); color: #2a1c0a; }
 .chat-bar .chat-send:active { filter: brightness(0.9); }
 body.opening .chat-key, body.opening .feed, body.opening-out .chat-key, body.passing .chat-key, body.passing .feed { opacity: 0 !important; pointer-events: none !important; }
+/* 101차 후속: 다른 창에서 게임을 열어 쉬는 창 */
+.tab-sleep { position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center; background: rgba(8, 6, 5, .82); backdrop-filter: blur(3px); }
+.tab-sleep-card { width: min(340px, 86vw); padding: 22px 22px 18px; border-radius: 14px; background: #1b1511; border: 1px solid rgba(224, 180, 90, .35); box-shadow: 0 18px 48px rgba(0, 0, 0, .55); color: #eadfca; text-align: center; }
+.tab-sleep-card b { display: block; font-size: 17px; color: #f2d27a; margin-bottom: 10px; letter-spacing: .01em; }
+.tab-sleep-card p { margin: 0 0 16px; font-size: 13.5px; line-height: 1.6; color: #cdbfa6; word-break: keep-all; }
+.tab-sleep-card button { padding: 10px 18px; border-radius: 10px; border: 1px solid rgba(242, 210, 122, .55); background: linear-gradient(#3a2a18, #2a1e12); color: #f6e3b0; font-weight: 700; font-size: 14px; cursor: pointer; }
+.tab-sleep-card button:hover { filter: brightness(1.12); }

@@ -314,9 +314,12 @@ export async function loadServer() {
 }
 let lastSaved = '';
 /** 서버 저장 (바뀐 것이 있을 때만) */
+let pushFrozen = false;
+/** 101차 후속: 쉬는 창(다른 창에서 게임을 열었다)은 서버에도 올리지 않는다 */
+export function freezePush() { pushFrozen = true; }
 export async function pushSave(save: unknown, force = false) {
   const a = account();
-  if (!a) return false;
+  if (!a || pushFrozen) return false;
   const s = JSON.stringify(save);
   if (!force && s === lastSaved) return true;
   const r = await rpc<boolean>('hm_save', { p_token: a.token, p_save: save });
