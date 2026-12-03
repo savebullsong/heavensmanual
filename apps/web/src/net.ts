@@ -317,14 +317,43 @@ let lastSaved = '';
 let pushFrozen = false;
 /** 101차 후속: 쉬는 창(다른 창에서 게임을 열었다)은 서버에도 올리지 않는다 */
 export function freezePush() { pushFrozen = true; }
+/** 101차 후속 접속 잠금: 이 페이지(창 · 기기 한 번 켬)의 표식 — 서버는 마지막으로 자리를 잡은 표식의 저장만 받는다 */
+export const CLIENT_ID = (() => { try { return crypto.randomUUID().replace(/-/g, '').slice(0, 20); } catch { return Math.random().toString(36).slice(2, 12) + Date.now().toString(36); } })();
+const SYNC_KEY = 'heavensmanual.synced';
+/** 이 기기가 마지막으로 서버에 올린 시각 (서버 시계) — 켤 때 서버 것이 더 새것인지 가린다 */
+export function syncedAt(): { u: string; at: string } | null { try { const v = JSON.parse(localStorage.getItem(SYNC_KEY) ?? 'null'); return v && typeof v.at === 'string' ? v : null; } catch { return null; } }
+export function markSynced(at: string) { const a = account(); if (!a) return; try { localStorage.setItem(SYNC_KEY, JSON.stringify({ u: a.username, at })); } catch { /* 무시 */ } }
+let takenHook: (() => void) | null = null;
+/** 다른 접속이 자리를 가져갔을 때 (저장이 'taken'으로 거절) */
+export function onTaken(f: () => void) { takenHook = f; }
+/** 게임을 켤 때 자리를 잡고 서버 저장본 · 마지막 저장 시각을 받는다 */
+let claimP: Promise<unknown> | null = null;
+export function claim(): Promise<{ save: unknown; at: string | null } | null> {
+  const p = claim0();
+  claimP = p.catch(() => null);
+  return p;
+}
+async function claim0(): Promise<{ save: unknown; at: string | null } | null> {
+  const a = account();
+  if (!a) return null;
+  const r = await rpc<{ ok?: boolean; save?: unknown; at?: string | null; error?: Err }>('hm_claim', { p_token: a.token, p_client: CLIENT_ID });
+  if ('error' in r && r.error === 'session') { setAccount(null); return null; }
+  if (!('ok' in r) || !r.ok) return null;
+  return { save: r.save ?? null, at: r.at ?? null };
+}
 export async function pushSave(save: unknown, force = false) {
   const a = account();
   if (!a || pushFrozen) return false;
+  if (claimP) await claimP; // 자리를 잡기 전에 올리면 남의 자리로 보고 거절당한다
+  if (pushFrozen) return false;
   const s = JSON.stringify(save);
   if (!force && s === lastSaved) return true;
-  const r = await rpc<boolean>('hm_save', { p_token: a.token, p_save: save });
-  if (r === true) lastSaved = s;
-  return r === true;
+  const r = await rpc<{ ok?: boolean; at?: string; error?: string }>('hm_save2', { p_token: a.token, p_save: save, p_client: CLIENT_ID });
+  if (r && 'error' in r && r.error === 'taken') { pushFrozen = true; takenHook?.(); return false; }
+  if (!r || !('ok' in r) || !r.ok) return false;
+  lastSaved = s;
+  if (r.at) markSynced(r.at);
+  return true;
 }
 /** 47차 프로필 꾸미기: 칭호 · 소개 · 연락처 · 링크(http/https) · 색 · 테두리 */
 export interface ProfileDecor { intro: string; contact: string; title?: string; link?: string; theme?: string; frame?: string }

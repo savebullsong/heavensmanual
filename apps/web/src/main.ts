@@ -280,20 +280,22 @@ const dlg = new Dialog(document.body);
 // 새 창이 열리면 깃발을 꽂고, 다른 창은 그 깃발을 보는 즉시 저장을 멈추고 쉰다 (마지막 저장 뒤의 몇 초만 잃는다)
 const TAB_KEY = 'heavensmanual.tab', TAB_ID = Math.random().toString(36).slice(2, 10);
 let tabAsleep = false;
-function sleepTab() {
+/** why: 'tab' = 같은 브라우저의 다른 창 · 'taken' = 서버가 다른 접속(기기 · 창)에 자리를 줬다 */
+function sleepTab(why: 'tab' | 'taken' = 'tab') {
   if (tabAsleep) return;
   tabAsleep = true;
   freezeSaves(); net.freezePush();
   try { app.ticker.stop(); } catch { /* 아직 안 켜졌다 */ }
+  try { net.leaveZone(); } catch { /* 무시 */ } // 남의 화면에서도 사라진다
   void sfx.audioContext()?.suspend().catch(() => undefined);
   const L = t();
   const el = document.createElement('div');
   el.className = 'tab-sleep';
   el.innerHTML = '<div class="tab-sleep-card"><b></b><p></p><button></button></div>';
-  el.querySelector('b')!.textContent = L.tabSleepTitle;
-  el.querySelector('p')!.textContent = L.tabSleepText;
+  el.querySelector('b')!.textContent = why === 'taken' ? L.takenTitle : L.tabSleepTitle;
+  el.querySelector('p')!.textContent = why === 'taken' ? L.takenText : L.tabSleepText;
   const go = el.querySelector('button')!;
-  go.textContent = L.tabSleepGo;
+  go.textContent = why === 'taken' ? L.takenGo : L.tabSleepGo;
   go.onclick = () => location.reload(); // 다시 열리며 이 창이 깃발을 꽂는다 → 저장된 가장 새 진행을 읽는다
   document.body.appendChild(el);
 }
@@ -301,6 +303,7 @@ try {
   localStorage.setItem(TAB_KEY, `${TAB_ID}:${Date.now()}`);
   window.addEventListener('storage', (e) => { if (e.key === TAB_KEY && e.newValue && !e.newValue.startsWith(TAB_ID + ':')) sleepTab(); });
 } catch { /* 저장소를 못 쓰는 환경 */ }
+net.onTaken(() => sleepTab('taken')); // 101차 후속 접속 잠금: 다른 기기 · 창이 자리를 가져갔다
 startGameCfg(); // 50차: 관리자가 고친 드랍 · 금리를 서버에서
 let shop!: ShopRoom;
 let world: WorldScene | null = null;
@@ -11448,7 +11451,7 @@ function openSignup(tab: 'signup' | 'login' | 'forgot') {
     if (tab === 'signup') {
       const r = await net.register(id, pw, state);
       go.disabled = false;
-      if ('token' in r && r.token) { try { localStorage.setItem(LAST_ACC, id); } catch { /* 무시 */ } el.remove(); welcome(id); renderHud(); }
+      if ('token' in r && r.token) { try { localStorage.setItem(LAST_ACC, id); } catch { /* 무시 */ } void net.claim().then(() => net.pushSave(state, true)); el.remove(); welcome(id); renderHud(); }
       else {
         const e = 'error' in r ? r.error : 'net';
         if (e === 'taken') fieldErr('id', L.errTaken);
@@ -11473,7 +11476,7 @@ function openSignup(tab: 'signup' | 'login' | 'forgot') {
           location.reload();
           return;
         }
-        await net.pushSave(state, true);
+        await net.claim(); await net.pushSave(state, true); // 101차 후속: 이 기기의 삶으로 이어 간다 — 먼저 자리를 잡는다
         el.remove(); welcome(id); renderHud();
       } else err.textContent = 'error' in r && r.error === 'bad' ? L.errBad : L.errNet;
     }
@@ -11865,6 +11868,25 @@ const seenBeat = () => { if (net.account() && document.visibilityState === 'visi
 setInterval(seenBeat, 60_000); setTimeout(seenBeat, 5000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && net.account()) net.pushSave(state); });
 if (net.account()) net.loadServer().then((r) => { if (!r) renderHud(); else net.nudge(); });
+// 101차 후속 접속 잠금: 켤 때 자리를 잡는다. 이 기기가 마지막으로 올린 뒤에 다른 기기 · 창이 저장했으면 그쪽이 더 새것 → 불러와 다시 연다
+const SYNC_NOTE = 'heavensmanual.syncnote';
+async function startClaim() {
+  const prev = net.syncedAt(), acc = net.account();
+  const r = await net.claim();
+  if (!r || tabAsleep) return;
+  const srv = r.save && typeof r.save === 'object' ? (r.save as typeof state) : null;
+  if (srv && r.at && prev && acc && prev.u === acc.username && Date.parse(r.at) > Date.parse(prev.at)) {
+    save(srv); freezeSaves(); net.freezePush(); net.markSynced(r.at);
+    try { sessionStorage.setItem(SYNC_NOTE, '1'); } catch { /* 무시 */ }
+    location.reload();
+    return;
+  }
+  void net.pushSave(state, true); // 자리를 잡았으면 지금 것을 바로 올려 둔다 (마지막으로 올린 시각도 남긴다)
+}
+if (net.account()) void startClaim();
+try { if (sessionStorage.getItem(SYNC_NOTE)) { sessionStorage.removeItem(SYNC_NOTE); setTimeout(() => toast(t().syncLoaded, 'good'), 2200); } } catch { /* 무시 */ }
+// 화면이 다시 보이면 곧바로 한 번 올려 본다 — 그사이 다른 기기가 자리를 가져갔으면 바로 쉰다
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && net.account() && !tabAsleep) void net.pushSave(state, true); });
 // 40차: 로그인해서 계정의 삶을 불러왔으면, 어느 계정의 어떤 삶인지 한 번 알려 준다
 try {
   const n = sessionStorage.getItem(LOGIN_NOTE);
