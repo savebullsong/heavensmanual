@@ -40,7 +40,8 @@ import { openTelescope } from './telescope.ts';
 import * as sfx from './sfx.ts';
 import { bgmMode, setBgmMode, setIndoor, bgmVolume, setBgmVolume, type BgmMode } from './bgm.ts';
 import * as bgm from './bgm.ts';
-import { enhDmgMul, hellEntryShare, atonedPoints, rebirthShare, faithDropMul, hellSaveChance, HELL_SAVE_COOLDOWN_MIN, critChance, agiDodge, statDamage, applyDeed, karmaPoints, fmtKarma, armorClass, addSoulExp, judge, evilRatio, HELL_START, prayerAnswerChance, restRegenPerMinute, isDanger, DEED_TABLE, newStats, soulExpToNext, maxHp as maxHpFor, rollBornHp, enhOdds, fmtOdds, resurrectionChance, RESURRECTION_COOLDOWN_H, POINTS_PER_RANK, STAT_KEYS, STAT_MAX, type DeedKey, type StatKey } from '../../../packages/shared/src/rules.ts';
+import { startHymn, stopHymn } from './hymn.ts';
+import { enhDmgMul, enhOddsFor, hellEntryShare, rebirthShare, faithDropMul, hellSaveChance, HELL_SAVE_COOLDOWN_MIN, critChance, agiDodge, statDamage, applyDeed, karmaPoints, fmtKarma, armorClass, addSoulExp, judge, evilRatio, HELL_START, prayerAnswerChance, restRegenPerMinute, isDanger, DEED_TABLE, newStats, soulExpToNext, maxHp as maxHpFor, rollBornHp, enhOdds, fmtOdds, resurrectionChance, RESURRECTION_COOLDOWN_H, POINTS_PER_RANK, STAT_KEYS, STAT_MAX, type DeedKey, type StatKey } from '../../../packages/shared/src/rules.ts';
 
 const state = load();
 
@@ -271,6 +272,15 @@ const orient = { app: false, tries: 0, ok: false, err: '' };
   };
   tryLock();
   addEventListener('pointerdown', () => { if (!orient.ok) tryLock(); }, { passive: true });
+  // 103차: 설치한 앱(전체 화면)에서 홈에 나갔다 오면 안드로이드가 위 상태 줄을 다시 띄워 둔다 — 돌아온 뒤 첫 손길에 다시 전체 화면으로
+  let fsAgain = false;
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fsAgain = true; });
+  addEventListener('pointerdown', () => {
+    if (!fsAgain) return;
+    fsAgain = false;
+    if (!matchMedia('(display-mode: fullscreen)').matches || document.fullscreenElement || !document.documentElement.requestFullscreen) return;
+    void document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => undefined);
+  }, { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tryLock(); });
 }
 const app = new Application();
@@ -389,13 +399,13 @@ function karmaFloor(): number {
  */
 function goodCash(): number {
   const g = state.deeds?.good ?? 0;
-  const x = xchCfg(), per = realm() === 'heaven' ? x.goodHeaven : x.goodOther;
+  const x = xchCfg(), r = realm(), per = r === 'heaven' ? x.goodHeaven : r === 'hell' ? 0 : x.goodOther; // 103차: 지옥에서 환생하면 선업 몫은 없다 — 파샤르는 쓰러진 횟수만 센다
   return g < 0.1 ? 0 : wonFloor(g * per);
 }
 /** 바트로 센 돈을 ₩1 단위로 내린다 (원화로 정한 값이 바트로 나뉘어 떨어지지 않을 때) */
 const wonFloor = (b: number) => Math.floor(b * 40 + 1e-6) / 40;
-/** 102차 지옥에서 치른 값 (환생 환전의 몫): 쓰러진 횟수 + 층주의 문으로 처음 올라간 층마다 10 */
-function atonedNow(): number { const h = hellState(); return atonedPoints(h.died ?? 0, (h.upFrom ?? []).length, xchCfg().climbWorth); }
+/** 103차 지옥에서 치른 값 (환생 환전의 몫): 쓰러진 횟수만 (스스로 목숨을 끊은 것 · 정벌은 빼고) */
+function atonedNow(): number { return Math.max(0, Math.floor(hellState().died ?? 0)); }
 /** 서울 사람인가 (돈 표기) */
 const seoulCash = () => (state.nextLife?.region ?? state.region) === 'seoul';
 const inHell = () => realm() === 'hell';
@@ -677,7 +687,7 @@ async function parrotFee(sel: { r: { key: string; it: ItemDef; n: number; ammo?:
 }
 
 async function boot() {
-  await app.init({ resizeTo: window, background: '#14110f', antialias: false, autoDensity: true, resolution: Math.min(DOT3 ? 3 : 2, window.devicePixelRatio || 1) }); // 31차: 도트 3배 시험 중에는 3배 화면까지
+  await app.init({ width: window.innerWidth, height: window.innerHeight, background: '#14110f', antialias: false, autoDensity: true, resolution: Math.min(DOT3 ? 3 : 2, window.devicePixelRatio || 1) }); // 31차: 도트 3배 시험 중에는 3배 화면까지
   // 61차 후속: 빛 효과 단순하게 — 영혼 설정에서 고른 값, 고르지 않았으면 이 기기 그래픽 시험 결과(슬림젯 등에서 화면이 하얗게 번쩍이던 것)
   { const pref = lsGet(COMPAT_KEY); setGfxCompat(pref === 'on' ? true : pref === 'off' ? false : gfxSelfTest(app) || /slimjet/i.test(navigator.userAgent)); }
   // 느린 기기: 처음 몇 초 평균이 40fps 아래면 화면 밀도를 1로 낮춘다 (한 번만, 고해상도 휴대폰의 버벅임 줄이기)
@@ -697,6 +707,15 @@ async function boot() {
     app.ticker.add(watch);
   }
   document.getElementById('game')!.appendChild(app.canvas);
+  // 103차: 화면 크기 바꾸기는 몰아서 한 번 — 안드로이드 아래 단추 줄 · 위 상태 줄이 들고 날 때 크기가 프레임마다 바뀌어
+  //   그때마다 그림판을 새로 잡느라 돌아올 때 버벅이던 것. 움직임이 멎은 뒤(0.14초) 한 번만, 화면 방향이 바뀌면 바로
+  {
+    let rzT = 0;
+    const fit = () => { rzT = 0; const w = window.innerWidth, h = window.innerHeight; if (Math.round(app.screen.width) !== w || Math.round(app.screen.height) !== h) app.renderer.resize(w, h); };
+    addEventListener('resize', () => { if (rzT) clearTimeout(rzT); rzT = window.setTimeout(fit, 140); });
+    addEventListener('orientationchange', () => { if (rzT) clearTimeout(rzT); rzT = window.setTimeout(fit, 30); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (rzT) clearTimeout(rzT); rzT = window.setTimeout(fit, 260); } });
+  }
   ui.hidden = true;
   shop = new ShopRoom(app, bodyLook(), false, shopLabels());
   shop.onArrive = onShopArrive;
@@ -1044,9 +1063,9 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   workLine = ''; // 하던 일은 이 세계에 두고 간다 ('일하는 중'이 따라오지 않게)
   const f = Math.max(1, Math.min(OPEN_FLOORS, floor));
   const h = hellState();
-  // 102차: 층주의 문 · 나룻배로 처음 올라간 층 (환생 환전의 몫 — 한 층에 한 번만 센다)
-  if (how === 'up' && !state.crusade && h.floor === f + 1 && !(h.upFrom ?? []).includes(h.floor)) (h.upFrom ??= []).push(h.floor);
   setRealm('hell');
+  if (h.floor === 13 && f !== 13) stopHymn(); // 103차: 13층을 떠나면 찬송도 멎는다
+  if (how === 'up' && f === 13) h.insitor = 'won'; // 103차: 14층에서 올라왔다면 계단 앞의 그것은 이미 지나온 것
   h.floor = f;
   h.deepest = Math.max(h.deepest ?? 0, f, ...h.cleared); // 25차: 가 본 층은 다시 계단으로 내려갈 수 있다
   save(state);
@@ -1071,7 +1090,7 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   w.setStats(stats(), soulRank(), bornHp());
   const zh = zone.hell!;
   const hp = state.hp ?? maxHp();
-  if (how === 'shop') w.placeAtDoor(hp);
+  if (how === 'shop' || how === 'teleport') w.placeAtDoor(hp); // 103차: 관리자 순간이동은 그 층 유황새 문 앞으로 (93차에 10~13층 가게 자리가 마을 밖으로 옮겨져 마을 한가운데에 떨어지던 것)
   else if (how === 'up') w.placeNear(zh.down.i, zh.down.j - 1, hp); // 아래층에서 올라오면: 남쪽 끝 계단 머리
   else if (how === 'down') w.placeNear(zh.up.i, zh.up.j + (zh.exit === 'ford' ? 6 : 2), hp); // 위층에서 내려오면: 이 층의 위층 길 들머리
   else if (how === 'resume' && state.pos?.w === 'hell' && state.pos.f === f && state.pos.z === zone.id) w.placeNear(state.pos.i, state.pos.j, hp); // 다시 열면 마지막 자리
@@ -1108,10 +1127,24 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
  * 관리자: 지옥 n층 휴식 마을로 바로 옮겨 간다 (지도 확인용). 지옥 밖(현실·천국·귀신)에서 왔으면 그 세계를 적어 두고
  * '원래 세계로' 단추로 돌아간다 — 환생이 아니라 시찰에서 돌아오는 것이라 몸·돈·업은 그대로다
  */
-function adminTeleport(to: number | 'back' | 'heaven' | 'bkk' | 'seoul' | 'goat' | 'border' | 'terrace' | 'hlobby' | 'home' | 'condo' | 'apt') {
+function adminTeleport(to: number | 'back' | 'heaven' | 'bkk' | 'seoul' | 'goat' | 'border' | 'terrace' | 'hlobby' | 'home' | 'condo' | 'apt' | 'random') {
   if (!net.account()?.admin || busy || dlg.isOpen) return;
   document.querySelector('.set-panel')?.remove();
   closeMenus();
+  // 103차: 무작위 — 지금 구역 아무 데나 걸을 수 있는 칸으로 (실내면 먼저 밖으로)
+  if (to === 'random') {
+    if (!world) return;
+    dropInterior();
+    const z = world.zone;
+    for (let k = 0; k < 600; k++) {
+      const i = 2 + Math.floor(Math.random() * (z.W - 4)), j = 2 + Math.floor(Math.random() * (z.H - 4));
+      if (!walkable(z, i, j)) continue;
+      world.placeNear(i, j, state.hp ?? maxHp());
+      toast(t().adminRandomAt.replace('{i}', String(i)).replace('{j}', String(j)));
+      return;
+    }
+    return;
+  }
   dropInterior();
   if (to === 'back') {
     const trip = state.adminTrip;
@@ -1463,9 +1496,12 @@ const hooks: WorldHooks = {
   menu(title, sub, options, x, y) {
     openTargetMenu(title, sub, options.map((o) => ({ ...o, label: wonify(o.label) })), x, y);
   },
-  say(name, text) {
-    npcSay(name, text);
+  say(name, text, portrait) {
+    npcSay(name, text, portrait);
   },
+  insitorDue() { return inHell() && hellState().floor === 13 && hellState().insitor !== 'won' && !state.crusade; },
+  insitorEvent() { void insitorEvent(); },
+  insitorDown() { insitorWon(); },
   work(st) {
     workLine = st ? wonify(t().workingLine.replace('{name}', st.name).replace('{n}', st.earned.toFixed(2))) : ''; // 35차: 서울에서 일하면 원화로
     const el = hud.querySelector('.work');
@@ -3086,6 +3122,46 @@ const sleepMs = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * 공짜로 보내 주거나(free) · 1,000닢을 받거나(toll) · 붙자고 하거나(fight) · 그냥 쫓아낸다(no)
  */
 const STAFF_TOLL = 1000;
+/**
+ * 103차 13층 → 14층 계단 앞: 끌 수 없는 찬송이 울리고, 혼잣말 넷 · 목소리의 대답 셋 · 인시토르가 솟는다.
+ * 처음 한 번만 혼잣말까지 — 쓰러졌다 돌아오면 찬송과 한마디 뒤 바로 싸움. 쓰러뜨리면 찬송이 늘어지며 꺼진다 (이번 지옥길에서는 다시 없다)
+ */
+let insitorWatch = 0;
+async function insitorEvent() {
+  if (!world || !inHell() || hellState().floor !== 13) return;
+  if (busy || dlg.isOpen) { setTimeout(() => { if (world?.insitorAlive() === false && !busy && !dlg.isOpen) void insitorEvent(); }, 1500); return; }
+  const L = t(), h = hellState(), first = h.insitor !== 'met';
+  busy = true;
+  startHymn();
+  try {
+    if (first) {
+      dlg.open({ name: '', monologue: true });
+      for (const line of L.insitorMono) { await dlg.say(line); if (dropped()) return; }
+      dlg.close();
+      h.insitor = 'met'; save(state);
+    }
+    world?.spawnInsitor();
+    await new Promise((r) => setTimeout(r, 700));
+    if (!world || !inHell()) return;
+    dlg.open({ name: L.insitorName });
+    if (first) { for (const line of L.insitorAns) { await dlg.say(line); if (dropped()) break; } }
+    else await dlg.say(L.insitorAgain);
+    dlg.close();
+  } finally {
+    busy = false;
+    world?.insitorFight();
+    clearInterval(insitorWatch);
+    insitorWatch = window.setInterval(() => { if (!world?.insitorAlive() || !inHell() || hellState().floor !== 13) { clearInterval(insitorWatch); if (hellState().insitor !== 'won') stopHymn(); } }, 600);
+  }
+}
+function insitorWon() {
+  const h = hellState();
+  h.insitor = 'won'; save(state);
+  clearInterval(insitorWatch);
+  stopHymn(true);
+  setTimeout(async () => { if (dlg.isOpen || busy) return; dlg.open({ name: '', monologue: true }); await dlg.say(t().insitorDown); dlg.close(); }, 2400);
+}
+
 async function staffGuardTalk(name: string) {
   if (!inHell() || busy || dlg.isOpen) return;
   const L = t(), h = hellState(), f = h.floor, to = f + 1;
@@ -3096,6 +3172,7 @@ async function staffGuardTalk(name: string) {
   const c0 = await dlg.choose([L.sgDownBtn.replace('{n}', String(to)), L.sgBye]);
   if (c0 !== 0 || dlg.cancelled) { end(); return; }
   if (state.crusade) { await dlg.say(L.crusadeStayFloor); end(); return; }
+  if (f === 13 && h.insitor !== 'won') { await dlg.say(L.sgInsitor); end(); return; } // 103차: 계단 앞의 그것을 먼저
   if (to > OPEN_FLOORS) { await dlg.say(L.sgSealed); end(); return; }
   // 95차: 가 본 적 없는 층으로도 보내 준다 (예전엔 '가 본 적도 없는 곳'이라며 쫓아냈다)
   type Out = 'free' | 'toll' | 'fight' | 'no';
@@ -4182,8 +4259,8 @@ async function talkToTalus() {
  * 지옥 로비 가운데 창구의 환생관 파샤르: 이번 생의 악행 비율에 따라 혜택이 다르다.
  * 악행 100% = 아무것도 못 가져가고 태어날 도시도 고를 수 없다 · 그 밖 = 노전의 (100 − 악행%)만큼 현생 돈으로 바꿔 가고 도시를 고른다
  */
-const INDULGENCE = 666; // 지옥면죄부 한 장 (노전)
-const KERBEROS = 333; // 켈베로스 호출 한 번 (노전)
+const INDULGENCE = 6666; // 지옥면죄부 한 장 (노전) — 103차: 한 장에 악행 1점 · 많아야 열 장
+const KERBEROS = 33333; // 켈베로스 호출 한 번 (노전) — 103차: 한 마리만 지닌다
 async function talkToPashar() {
   if (busy) return;
   const L = t();
@@ -4198,10 +4275,10 @@ async function talkToPashar() {
   await dlg.say(L.perkIntro);
   for (;;) {
     const obol = Math.floor(h.notes + (h.bank ?? 0));
-    const ind = Math.round((state.absolve ?? 0) / 30);
+    const ind = Math.min(10, Math.ceil(state.absolve ?? 0)); // 103차: 한 장 = 1점 (예전에 30점짜리를 산 사람은 이미 열 장이 찬 셈)
     const c = await dlg.choose([
-      L.perkInd.replace('{n}', String(INDULGENCE)).replace('{h}', String(ind)),
-      L.perkKerb.replace('{n}', String(KERBEROS)).replace('{h}', String(state.kerberos ?? 0)),
+      L.perkInd.replace('{n}', INDULGENCE.toLocaleString('en-US')).replace('{h}', String(ind)),
+      L.perkKerb.replace('{n}', KERBEROS.toLocaleString('en-US')).replace('{h}', String(state.kerberos ?? 0)),
       L.carryAsk,
       L.perkDone.replace('{o}', obol.toLocaleString('en-US')),
       L.lobbyLeave,
@@ -4209,9 +4286,10 @@ async function talkToPashar() {
     if (c === 0) {
       if (ind >= 10) await dlg.say(L.perkIndMax);
       else if (obol < INDULGENCE) await dlg.say(L.perkPoor);
-      else { spend(INDULGENCE); state.absolve = (state.absolve ?? 0) + 30; save(state); await dlg.say(L.perkIndGot.replace('{h}', String(ind + 1))); }
+      else { spend(INDULGENCE); state.absolve = (state.absolve ?? 0) + 1; save(state); await dlg.say(L.perkIndGot.replace('{h}', String(ind + 1))); }
     } else if (c === 1) {
-      if (obol < KERBEROS) await dlg.say(L.perkPoor);
+      if ((state.kerberos ?? 0) >= 1) await dlg.say(L.perkKerbMax);
+      else if (obol < KERBEROS) await dlg.say(L.perkPoor);
       else { spend(KERBEROS); state.kerberos = (state.kerberos ?? 0) + 1; save(state); await dlg.say(L.perkKerbGot); }
     } else if (c === 2) await dlg.say(carryText(true)); // 44차: 상담 중에 가져갈 돈을 본다
     else if (c === 3) break;
@@ -4262,7 +4340,7 @@ function carryText(hell: boolean): string {
   const x = hell ? xchPlan() : null;
   const b = x ? x.net(x.max) : 0;
   const sc = seoulCash();
-  const parts = [g > 0 ? L.carryGood.replace('{g}', fmtKarma(good)).replace('{a}', cashText(g, sc)) : L.carryGoodNone];
+  const parts = hell ? [] : [g > 0 ? L.carryGood.replace('{g}', fmtKarma(good)).replace('{a}', cashText(g, sc)) : L.carryGoodNone]; // 103차: 파샤르는 선업을 말하지 않는다
   if (x) parts.push(b > 0 ? L.carryX.replace('{n}', x.max.toLocaleString('en-US')).replace('{b}', cashText(b, sc)).replace('{f}', cashText(x.fee(x.max), sc)) : L.carryXNone);
   const sum = g + b;
   // 102차: 둘 다 있을 때만 합계 (하나뿐이면 같은 금액을 두 번 적지 않는다 · 서울이면 대화가 원화로 바꿔 보여 줘 다른 도시 금액도 같은 꼴이 된다)
@@ -4277,7 +4355,7 @@ async function rebirthExchange(): Promise<{ n: number; cash: number } | null> {
   const sc = seoulCash();
   const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
   // 102차: 가진 노전 · 치른 값(쓰러짐 · 올라간 층) · 몫 · 값 · 수수료를 한 번에
-  await dlg.say(L.lobbyXRule.replace('{o}', own.toLocaleString('en-US')).replace('{d}', String(h.died ?? 0)).replace('{u}', String((h.upFrom ?? []).length)).replace('{s}', String(atoned)).replace('{per}', pct(x.outPer)).replace('{cap}', String(Math.round(x.outMax / Math.max(1e-9, x.outPer)))).replace('{max}', pct(x.outMax)).replace('{p}', pct(share)).replace('{r}', cashText(x.bahtPerObol, sc)).replace('{q}', String(w.sellFeePct)).replace('{c}', cashText(x.sellFeeBase, sc)));
+  await dlg.say(L.lobbyXRule.replace('{o}', own.toLocaleString('en-US')).replace('{d}', String(h.died ?? 0)).replace('{per}', pct(x.outPer)).replace('{cap}', String(Math.round(x.outMax / Math.max(1e-9, x.outPer)))).replace('{max}', pct(x.outMax)).replace('{p}', pct(share)).replace('{r}', cashText(x.bahtPerObol, sc)).replace('{q}', String(w.sellFeePct)).replace('{c}', cashText(x.sellFeeBase, sc)));
   if (dlg.cancelled) return null;
   if (max < 1 || net(max) <= 0) { await dlg.say(atoned <= 0 ? L.lobbyXNoAtone : L.lobbyXPoor); return dlg.cancelled ? null : { n: 0, cash: 0 }; }
   const opts = [...new Set([max, ...(max >= 4 && net(Math.ceil(max / 2)) > 0 ? [Math.ceil(max / 2)] : [])])];
@@ -4357,7 +4435,7 @@ function rebirthFrom(from: 'hell' | 'ghost' | 'heaven' | 'border', carryBaht = 0
     const h = hellState();
     h.cleared = []; h.paid = []; h.fed = 0;
     delete h.deaths; delete h.washed; delete h.washFrom; // 45차
-    delete h.died; delete h.upFrom; // 102차
+    delete h.died; delete h.upFrom; // 102차 (upFrom은 103차부터 쓰지 않는다 — 옛 저장을 비운다)
   } else seal('real'); // 26차: 천국·경계에서 들고 있던 것(관리자 시찰로 가져간 현실 물건 등)도 현실 우주새에 봉인 — 사라지지 않게
   setRealm('real');
   delete state.pos;
@@ -5644,7 +5722,7 @@ function fallToGoat(reason: 'chose' | 'returned') {
   const d = state.deeds ?? { good: 0, evil: 0 };
   const j = judge(d);
   const want = Math.max(HELL_START, j.world === 'hell' ? j.floor : HELL_START);
-  { const h0 = hellState(); delete h0.deaths; delete h0.washed; delete h0.washFrom; delete h0.died; delete h0.upFrom; } // 45차: 새 지옥길은 씻김을 처음부터 · 102차 치른 값도
+  { const h0 = hellState(); delete h0.deaths; delete h0.washed; delete h0.washFrom; delete h0.died; delete h0.upFrom; delete h0.insitor; } // 45차: 새 지옥길은 씻김을 처음부터 · 102차 치른 값도
   seal('real');
   state.wallet = 0;
   state.played = Math.max(state.played ?? 0, RETURN_PLAYED);
@@ -6521,8 +6599,8 @@ function refineList(list: Element, redraw: () => void) {
 }
 /** 88차 순수한 에틸라 파우더 뿌리기: 소지품에서 쓴다 — 지옥 장비를 고르면 가루가 몸 둘레로 반짝이며 내려앉고, 붙으면(+1) 몸에서 빛이 번진다. 안 붙으면 아무 일도 없다 */
 /** 101차: 마을 밖 들판(싸움터)에서 뿌리면 원래 확률의 10분의 1만큼 더 (1% → 1.1% · 0.67% → 0.737%), 더해지는 몫은 최대 1%p (+4 50% → 51%) — 따로 알리지 않는다 */
-function ethOdds(n: number): number {
-  const p = enhOdds(n);
+function ethOdds(n: number, weapon = false): number {
+  const p = enhOddsFor(n, weapon); // 103차: 무기는 +4까지 꼭 · 한 단계씩 쉽게
   return world?.fieldHere() ? Math.min(1, p + Math.min(p * 0.1, 0.01)) : p;
 }
 function openEthylaUse() {
@@ -6546,18 +6624,19 @@ function openEthylaUse() {
     if (!items.length) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = L.enhNothing; list.appendChild(p); }
     for (const it of items) {
       const next = (it.enh ?? 0) + 1;
-      const odds = ethOdds(next);
+      const wpn = it.cat === 'weapon';
+      const odds = ethOdds(next, wpn);
       const row = itemRow(it, L.enhOdds.replace('{n}', String(next)).replace('{p}', fmtOdds(odds)), async () => {
         if (busyNow) return;
         if ((state.bag?.epure ?? 0) < 1) { enhSay(L.enhNoPure, 'info'); draw(); return; }
-        const odds2 = ethOdds(next); // 101차: 창이 열린 사이 마을로 걸어 들어왔을 수 있다
+        const odds2 = ethOdds(next, wpn); // 101차: 창이 열린 사이 마을로 걸어 들어왔을 수 있다
         if (!(await confirmBox(withItem(L.enhAsk, it.name[lang()]).replace('{n}', String(next)).replace('{p}', fmtOdds(odds2)), L.enhGo))) return;
         if ((state.bag?.epure ?? 0) < 1) return;
         busyNow = true;
         bagTake('epure', 1);
         world?.ethylaDust();
         sfx.sparkle();
-        const ok = Math.random() < Math.min(odds2, ethOdds(next));
+        const ok = Math.random() < Math.min(odds2, ethOdds(next, wpn));
         await new Promise((r) => setTimeout(r, 1100));
         const base = it.base ?? it.key;
         if (ok) {
@@ -7613,41 +7692,56 @@ chatKey.hidden = true;
 chatKey.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.2"/><path d="M6 9.5h.01M9 9.5h.01M12 9.5h.01M15 9.5h.01M18 9.5h.01M6 12.5h.01M9 12.5h.01M12 12.5h.01M15 12.5h.01M18 12.5h.01M8 15.2h8"/></svg>';
 document.body.appendChild(chatKey);
 const coarse = () => matchMedia('(pointer: coarse)').matches;
+/** 103차: 싸우다 엄지가 닿던 아래(빠른 칸 곁)에서 위로 — 체력 막대 오른쪽 (현실에서 지갑 칸이 붙어 있으면 그 오른쪽) */
 function placeChatKey() {
   chatKey.hidden = scene !== 'world' || !coarse();
   chatKey.title = chatKey.ariaLabel = t().chatKey;
   if (chatKey.hidden) return;
-  const q = quickBtn.hidden ? null : quickBtn.getBoundingClientRect();
-  const box = (document.querySelector('.stance') as HTMLElement | null)?.getBoundingClientRect();
-  const size = 40;
-  if (q && q.width > 0) {
-    chatKey.style.right = `${Math.round(window.innerWidth - q.left + 8)}px`;
-    chatKey.style.bottom = `${Math.round(window.innerHeight - q.bottom + (q.height - size) / 2)}px`;
-  } else if (box && box.width > 0) {
-    chatKey.style.right = `${Math.round(window.innerWidth - box.left + 10)}px`;
-    chatKey.style.bottom = '';
-  }
+  const stat = (document.querySelector('#hud .hud-stat .hs-body') ?? document.querySelector('#hud .hud-stat')) as HTMLElement | null;
+  const money = document.querySelector('#hud .hud-money') as HTMLElement | null;
+  const r = stat?.getBoundingClientRect();
+  if (!r || r.width <= 0) { chatKey.hidden = true; return; }
+  let x = r.right;
+  const m = money?.getBoundingClientRect();
+  if (m && m.width > 0 && m.left < window.innerWidth / 2 && m.left - r.right < 40) x = m.right; // 지갑 칸이 바로 옆이면 그 오른쪽
+  const size = 34;
+  chatKey.style.left = `${Math.round(x + 8)}px`;
+  chatKey.style.top = `${Math.round(r.top + (r.height - size) / 2)}px`;
+  if (money) chatKeyRO.observe(money); // 지갑 금액이 길어지면 따라 옮긴다
 }
+const chatKeyRO = new ResizeObserver(() => requestAnimationFrame(placeChatKey));
 window.addEventListener('resize', () => requestAnimationFrame(placeChatKey));
 let chatTimes: number[] = [];
 function chatClean(raw: string) {
   const s = raw.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, '').replace(/\s+/g, ' ').trim(); // 제어 문자 · 보이지 않는 방향 문자 빼기
   return [...s].slice(0, 80).join('');
 }
+/** 103차: 다 못 보낸 말은 닫아도 남겨 두었다가 다시 열면 그대로 */
+let chatDraft = '';
 function closeChat() {
   const bar = document.querySelector('.chat-bar') as HTMLElement | null;
   if (!bar) return;
-  (bar.querySelector('input') as HTMLInputElement | null)?.blur();
+  const inp = bar.querySelector('input') as HTMLInputElement | null;
+  if (inp) { chatDraft = inp.value; inp.blur(); }
   bar.remove();
+  document.removeEventListener('pointerdown', chatOutside, true);
   window.visualViewport?.removeEventListener('resize', chatViewport);
   window.visualViewport?.removeEventListener('scroll', chatViewport);
 }
-/** 휴대폰 글자판이 올라오면 입력줄을 그 위로 */
+/** 입력줄 바깥(빈 화면 · 게임)을 누르면 닫힌다 — 글자판도 같이 내려간다 */
+function chatOutside(e: PointerEvent) {
+  const bar = document.querySelector('.chat-bar');
+  if (bar && !bar.contains(e.target as Node)) closeChat();
+}
+/** 103차: 입력줄은 위 — 체력 막대 바로 아래에 작게 (글자판이 화면 아래 절반을 덮어도 게임이 보이게) */
 function chatViewport() {
   const bar = document.querySelector('.chat-bar') as HTMLElement | null, vv = window.visualViewport;
-  if (!bar || !vv) return;
-  const hidden = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
-  bar.style.bottom = `${Math.round(hidden + 12)}px`;
+  if (!bar) return;
+  const stat = document.querySelector('#hud .hud-stat') as HTMLElement | null;
+  const r = stat?.getBoundingClientRect();
+  const top = (r && r.height > 0 ? r.bottom : 56) + 6 + (vv?.offsetTop ?? 0);
+  bar.style.top = `${Math.round(top)}px`;
+  bar.style.left = `${Math.round((r && r.width > 0 ? r.left : 10) + (vv?.offsetLeft ?? 0))}px`;
 }
 function openChat() {
   if (scene !== 'world' || !world) return;
@@ -7657,26 +7751,27 @@ function openChat() {
   bar.className = 'chat-bar';
   bar.innerHTML = '<input type="text" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120"><button type="submit" class="chat-send" aria-label=""><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6l-.1 6.5L15 12 3.3 13.9z"/></svg></button>';
   const inp = bar.querySelector('input') as HTMLInputElement, send = bar.querySelector('.chat-send') as HTMLButtonElement;
-  inp.placeholder = coarse() ? L.chatPh : L.chatPhPc;
+  inp.value = chatDraft; // 103차: 안내 글('하고 싶은 말')은 두지 않는다
   send.ariaLabel = send.title = L.chatSend;
   send.onpointerdown = (e) => e.preventDefault(); // 보내기를 눌러도 입력칸이 포커스를 잃지 않게 (휴대폰 글자판이 내려갔다 올라오지 않게)
   bar.onsubmit = (e) => {
     e.preventDefault();
     const text = chatClean(inp.value);
-    if (!text) { closeChat(); return; }
+    if (!text) { inp.value = ''; closeChat(); return; }
     const now = Date.now();
     chatTimes = chatTimes.filter((x) => now - x < 20000);
     if ((chatTimes.length && now - chatTimes[chatTimes.length - 1] < 1200) || chatTimes.length >= 6) { feed(L.chatSlow, 'party', 'evil'); return; } // 도배 막기: 1.2초에 하나 · 20초에 여섯
     chatTimes.push(now);
-    inp.value = '';
+    inp.value = ''; chatDraft = '';
     world?.chatSay('me', text);
     feed(text, 'chat', '', `${net.account()?.name || net.account()?.username || L.guestName} `);
     net.sendChat(text);
-    if (!coarse()) closeChat(); // PC: 보내면 닫는다 (다시 Enter) · 휴대폰: 이어서 말할 수 있게 열어 둔다
+    closeChat(); // 103차: 보내면 닫는다 — 휴대폰도 글자판이 바로 내려간다 (이어서 말하려면 다시 누른다)
   };
   inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); closeChat(); } };
-  inp.onblur = () => setTimeout(() => { if (!inp.value.trim() && document.activeElement !== inp && !bar.matches(':hover')) closeChat(); }, 160);
+  inp.onblur = () => setTimeout(() => { if (document.activeElement !== inp && document.body.contains(bar)) closeChat(); }, 160); // 103차: 글자판을 내리면 닫힌다 (쓰던 말은 남겨 둔다)
   document.body.appendChild(bar);
+  setTimeout(() => document.addEventListener('pointerdown', chatOutside, true), 0);
   window.visualViewport?.addEventListener('resize', chatViewport);
   window.visualViewport?.addEventListener('scroll', chatViewport);
   chatViewport();
@@ -7728,9 +7823,9 @@ function openTargetMenu(title: string, sub: string, options: { label: string; da
 }
 
 /** 주요 인물이 아닌 사람과의 대화: 그림 없이 글상자만 */
-async function npcSay(name: string, text: string) {
+async function npcSay(name: string, text: string, portrait?: PortraitSlot) {
   if (dlg.isOpen) return;
-  dlg.open({ name });
+  dlg.open({ name, portrait });
   await dlg.say(text);
   dlg.close();
 }
@@ -7946,7 +8041,7 @@ async function prepareNextLife(who: { name: string; portrait: PortraitSlot; exit
   } else await dlg.say(L.nlCityFixed.replace('{city}', (L.regions as Record<string, string>)[region] ?? region));
   const good = state.deeds?.good ?? 0;
   const cash = goodCash();
-  await dlg.say(cash > 0 ? L.nlCash.replace('{g}', fmtKarma(good)).replace('{a}', cashText(cash, region === 'seoul')) : L.nlCashNone);
+  if (realm() !== 'hell') await dlg.say(cash > 0 ? L.nlCash.replace('{g}', fmtKarma(good)).replace('{a}', cashText(cash, region === 'seoul')) : L.nlCashNone); // 103차: 지옥에서는 선업을 말하지 않는다
   state.nextLife = { kind, look: res.look, region, bag: {}, cash, nation: natNext, wear: { top: res.pick?.top, legs: res.pick?.legs } };
   save(state);
   return true;
@@ -10323,7 +10418,7 @@ function renderSettings() {
       [L.tripReal, [['city:bkk', `${L.regions.bkk} · ${L.shopName}`], ['city:seoul', `${L.regions.seoul} · ${L.shopName}`], ['home', L.adminHome], ['condo', L.adminCondo], ['apt', L.adminApt]]],
       [L.tripHeaven, [['heaven', L.adminHeaven], ['terrace', L.adminTerrace]]],
       [L.tripHell, [...Array.from({ length: OPEN_FLOORS }, (_, k) => [`floor:${k + 1}`, L.adminFloor.replace('{n}', String(k + 1))] as [string, string]), ['hlobby', L.adminHellLobby], ['goat', L.adminGoat]]],
-      [L.adminWorlds, [['border', L.adminBorder]]],
+      [L.adminWorlds, [['random', L.adminRandom], ['border', L.adminBorder]]],
     ];
     const ph = document.createElement('option'); ph.value = ''; ph.textContent = L.adminTpPick; sel.appendChild(ph);
     for (const [label, opts] of groups) {
@@ -10335,7 +10430,7 @@ function renderSettings() {
       const v = sel.value; if (!v) return;
       if (v.startsWith('floor:')) adminTeleport(Number(v.slice(6)));
       else if (v.startsWith('city:')) adminTeleport(v.slice(5) as 'bkk' | 'seoul');
-      else adminTeleport(v as 'heaven' | 'goat' | 'border' | 'terrace' | 'hlobby' | 'home' | 'condo' | 'apt');
+      else adminTeleport(v as 'heaven' | 'goat' | 'border' | 'terrace' | 'hlobby' | 'home' | 'condo' | 'apt' | 'random');
     };
     // 34차: 관리자 도구 — 경제 통계 창 · 성능 표시 (켜고 끄기)
     el.querySelector('.l-tools')!.textContent = L.adminTools;
@@ -11745,13 +11840,29 @@ function npcRing() {
  */
 const SESSION_RING_S = params.has('call') ? 20 : 600;
 let sessionRingS = 0, sessionRung = false;
+/**
+ * 103차: 휴대폰에선 앱을 잠깐 내렸다 다시 열면 새로 연 것처럼 다시 불러와져 전화가 또 왔다 — 전화는 이 기기에서 하루 한 번까지,
+ * 그나마 그날 올지 말지도 무작위 (열 번에 여섯 · 미스 황의 첫 전화만은 꼭)
+ */
+const CALL_DAY_KEY = 'heavensmanual.callDay';
+function callDay(): { d: string; ring: boolean; done: boolean } {
+  const n = new Date(), d = `${n.getFullYear()}-${n.getMonth() + 1}-${n.getDate()}`;
+  let v: { d: string; ring: boolean; done: boolean } | null = null;
+  try { v = JSON.parse(lsGet(CALL_DAY_KEY) ?? 'null'); } catch { v = null; }
+  if (!v || v.d !== d) { v = { d, ring: Math.random() < 0.6, done: false }; lsSet(CALL_DAY_KEY, JSON.stringify(v)); }
+  return v;
+}
 setInterval(() => {
   if (sessionRung || scene !== 'world' || document.hidden) return;
   const r = realm();
   if (r !== 'real' && r !== 'hell' && r !== 'heaven') return;
   if (++sessionRingS < SESSION_RING_S || busy || dlg.isOpen || !contactOk()) return;
   sessionRung = true;
-  if (r === 'real' && !net.account() && !state.called) { state.called = true; save(state); phoneCall('first'); return; }
+  const first = r === 'real' && !net.account() && !state.called;
+  const cd = callDay();
+  if (!params.has('call') && (cd.done || (!cd.ring && !first))) return;
+  lsSet(CALL_DAY_KEY, JSON.stringify({ ...cd, done: true }));
+  if (first) { state.called = true; save(state); phoneCall('first'); return; }
   npcRing();
 }, 1000);
 // 가입한 사람: 받은 문자 수 (1분마다)

@@ -26,7 +26,7 @@ export const XCHW_DEFAULT = {
   buyWon: 400, buyFeePct: 30, buyFeeWon: 20000,
   sellWon: 40, sellFeePct: 30, sellFeeWon: 2000,
   inMaxPct: 10, evilZero: 100,
-  outPerPct: 0.1, outMaxPct: 10, climbWorth: 10,
+  outPerPct: 0.1, outMaxPct: 10,
   goodWonHeaven: 10000, goodWonOther: 2000,
 };
 export type XchW = Partial<typeof XCHW_DEFAULT>;

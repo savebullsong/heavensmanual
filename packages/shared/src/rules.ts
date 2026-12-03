@@ -302,6 +302,10 @@ export function enhOdds(n: number): number {
   if (n < ENH_TRIES.length) return 1 / ENH_TRIES[n];
   return 1 / (ENH_TRIES[ENH_TRIES.length - 1] * Math.pow(3, n - (ENH_TRIES.length - 1)));
 }
+/** 103차 무기는 한 단계씩 쉽다 — +4까지 꼭 붙고(안전 강화), +5부터는 방어구의 한 단계 아래 확률 (+5 50% · +6 29% · +7 17% · +8 10%) */
+export function enhOddsFor(n: number, weapon: boolean): number {
+  return weapon ? enhOdds(n - 1) : enhOdds(n);
+}
 /** 확률을 보여 줄 글자: 10% 이상은 정수, 그 아래는 두 자리 (3.3 · 0.67 · 0.033) */
 export function fmtOdds(p: number): string {
   const v = p * 100;

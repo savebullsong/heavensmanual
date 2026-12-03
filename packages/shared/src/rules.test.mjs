@@ -1,6 +1,6 @@
 // node --experimental-strip-types 로 rules.ts 를 직접 불러와 확인한다
 import assert from 'node:assert/strict';
-import { hellEntryShare, atonedPoints, rebirthShare, judge, hellDepth, hellNeed, evilRatio, addSoulExp, soulExpToNext, applyDeed, carHit, maxHp, rollBornHp, isDanger, resurrectionChance, critChance, armorClass, agiDodge, statDamage, enhOdds, fmtOdds, enhDmgMul } from './rules.ts';
+import { hellEntryShare, atonedPoints, rebirthShare, judge, hellDepth, hellNeed, evilRatio, addSoulExp, soulExpToNext, applyDeed, carHit, maxHp, rollBornHp, isDanger, resurrectionChance, critChance, armorClass, agiDodge, statDamage, enhOdds, enhOddsFor, fmtOdds, enhDmgMul } from './rules.ts';
 
 assert.deepEqual(judge({ good: 0, evil: 0 }), { world: 'border' });
 assert.deepEqual(judge({ good: 5, evil: 5 }), { world: 'border' });
@@ -104,3 +104,10 @@ assert.ok(near(rebirthShare(100), 0.1));
 assert.ok(near(rebirthShare(500), 0.1));
 assert.equal(rebirthShare(0), 0);
 console.log('rules 102: ok');
+// 103차: 무기는 +4까지 꼭, 한 단계씩 쉽게 (방어구는 그대로)
+for (const n of [1, 2, 3, 4]) assert.equal(enhOddsFor(n, true), 1);
+assert.equal(enhOddsFor(4, false), 0.5);
+assert.equal(enhOddsFor(5, true), 0.5);
+assert.equal(enhOddsFor(8, true), enhOdds(7));
+assert.equal(enhOddsFor(8, false), enhOdds(8));
+console.log('rules 103: ok');

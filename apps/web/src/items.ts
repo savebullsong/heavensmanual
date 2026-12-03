@@ -499,6 +499,11 @@ export const ITEMS: ItemDef[] = [
   { key: 'blackmask', cat: 'armor', price: 1845, def: 1, hell: true, store: 'maskgirl', sprite: 'mask', icon: 'blackmask', cross: true, steal: 0.02, name: { ko: '검은 마스크', th: 'หน้ากากผ้าสีดำ', en: 'Black mask' } },
   { key: 'flamer', cat: 'weapon', price: 99999, atk: 16, ranged: true, note: 'fuel', hell: true, store: 'maskgirl', name: { ko: '화염방사기', th: 'เครื่องพ่นไฟ', en: 'Flamethrower' } },
 ];
+/**
+ * 103차 무기 공격력의 폭을 좁힌다 — 층이 깊어져도 옛 무기가 버려지지 않게 (강화한 단검이 13층에서도 쓸모 있게).
+ * 9까지는 그대로, 그 위는 넘는 몫의 절반만 (10 → 10 · 13 → 11 · 16 → 13 · 18 → 14 · 20 → 15 · 22 → 16). 화살은 따로 (활과 반씩 나눈다)
+ */
+for (const it of ITEMS) if (it.cat === 'weapon' && it.note !== 'arrows' && (it.atk ?? 0) > 9) it.atk = Math.round(9 + ((it.atk ?? 0) - 9) * 0.5);
 
 // 26차 경제: 현실 음식·약의 회복량은 값의 제곱근에 비례 (싼 것일수록 바트당 값어치가 크다 — 싸우고 사 먹고 다시 싸우게)
 //  끼니(가게 음식·컵라면·도시락) 24×√값 · 과자·음료·카페 13×√값 · 약 32×√값  →  컵라면 ฿15 = 93 · 팟타이 ฿60 = 186 · 붕대 ฿45 = 215 · 구급상자 ฿250 = 506

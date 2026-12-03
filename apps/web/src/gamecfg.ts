@@ -44,7 +44,7 @@ export function xchW() {
     buyWon: pos(x.buyWon, D.buyWon), buyFeePct: Math.min(95, num(x.buyFeePct, D.buyFeePct)), buyFeeWon: num(x.buyFeeWon, D.buyFeeWon),
     sellWon: pos(x.sellWon, D.sellWon), sellFeePct: Math.min(95, num(x.sellFeePct, D.sellFeePct)), sellFeeWon: num(x.sellFeeWon, D.sellFeeWon),
     inMaxPct: Math.min(100, num(x.inMaxPct, D.inMaxPct)), evilZero: pos(x.evilZero, D.evilZero),
-    outPerPct: num(x.outPerPct, D.outPerPct), outMaxPct: Math.min(100, num(x.outMaxPct, D.outMaxPct)), climbWorth: num(x.climbWorth, D.climbWorth),
+    outPerPct: num(x.outPerPct, D.outPerPct), outMaxPct: Math.min(100, num(x.outMaxPct, D.outMaxPct)),
     goodWonHeaven: num(x.goodWonHeaven, D.goodWonHeaven), goodWonOther: num(x.goodWonOther, D.goodWonOther),
   };
 }
@@ -54,7 +54,7 @@ export function xchCfg() {
   return {
     cashPerObol: w.buyWon / R, cashFeeRate: w.buyFeePct / 100, cashFeeBase: w.buyFeeWon / R,
     bahtPerObol: w.sellWon / R, obolFeeRate: w.sellFeePct / 100, sellFeeBase: w.sellFeeWon / R,
-    inMax: w.inMaxPct / 100, evilZero: w.evilZero, outPer: w.outPerPct / 100, outMax: w.outMaxPct / 100, climbWorth: w.climbWorth,
+    inMax: w.inMaxPct / 100, evilZero: w.evilZero, outPer: w.outPerPct / 100, outMax: w.outMaxPct / 100,
     goodHeaven: w.goodWonHeaven / R, goodOther: w.goodWonOther / R,
   };
 }

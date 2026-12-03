@@ -1414,12 +1414,22 @@ export function heavenProp(kind: string, v: number, o = 0): PropPic {
       g.fillStyle = 'rgba(255,255,255,0.55)'; for (let q = 0; q < 4; q++) g.fillRect(22 + q * 5, 128 + q * 6, 2, 2); // 떨어지는 부스러기
     });
     case 'chicken': return pic(24, 24, 12, 21, (R, g) => {
-      // 47차 천국의 닭 한 마리: 흰 몸 · 붉은 볏 · 노란 부리와 다리 (v 1 = 모이 쪼기)
+      // 103차 암탉: 통통한 적갈색 몸 · 밝은 가슴 · 짙은 날개깃 · 짧게 치켜든 꼬리 · 작은 볏과 턱볏 (v 1 = 모이 쪼기 · 2 = 푸드덕 날개를 든다)
       E(g, 12, 21, 7, 2, 'rgba(0,0,0,0.15)');
-      const dn = v % 2 ? 3 : 0;
-      R(9, 17, 1, 4, '#e0a83a'); R(13, 17, 1, 4, '#e0a83a'); R(8, 20, 3, 1, '#e0a83a'); R(12, 20, 3, 1, '#e0a83a');
-      E(g, 11, 13, 6, 5, '#fbfaf6'); E(g, 9, 14, 4, 3, '#ece8e0'); R(4, 9, 3, 5, '#f4f2ee'); R(3, 8, 2, 3, '#ffffff'); // 몸 · 날개 · 꼬리
-      E(g, 16, 8 + dn, 3, 3, '#fbfaf6'); R(15, 4 + dn, 3, 2, '#e8322a'); R(16, 3 + dn, 1, 1, '#e8322a'); R(19, 8 + dn, 2, 1, '#f2b23a'); R(16, 10 + dn, 2, 2, '#e8322a'); R(17, 7 + dn, 1, 1, '#1e1a16');
+      const dn = v % 3 === 1 ? 3 : 0, flap = v % 3 === 2;
+      R(10, 17, 1, 3, '#d8962a'); R(13, 17, 1, 3, '#d8962a'); R(9, 20, 3, 1, '#c8862a'); R(12, 20, 3, 1, '#c8862a');
+      g.fillStyle = '#4a2614'; g.beginPath(); g.moveTo(6, 14); g.lineTo(2.5, 7); g.lineTo(5, 8.5); g.lineTo(4.5, 5.5); g.lineTo(8, 9.5); g.lineTo(8.5, 13); g.closePath(); g.fill(); // 꼬리깃
+      g.fillStyle = '#6a3a1c'; g.fillRect(4, 8, 1, 3); g.fillRect(6, 9, 1, 3);
+      E(g, 11, 14, 6.4, 4.8, '#a4522a'); E(g, 14.2, 14.6, 3.4, 3.6, '#c8783e'); E(g, 11, 17.2, 4.6, 1.5, '#86401e'); // 몸 · 가슴 · 배 그늘
+      if (flap) {
+        g.fillStyle = '#7a3a1a'; g.beginPath(); g.moveTo(8, 13); g.lineTo(4, 6); g.lineTo(7, 7); g.lineTo(8, 5); g.lineTo(10, 8); g.lineTo(12, 12); g.closePath(); g.fill();
+        g.fillStyle = '#9a5226'; g.fillRect(6, 8, 1, 3); g.fillRect(8, 7, 1, 4);
+      } else {
+        E(g, 9.8, 14, 3.9, 2.6, '#7a3a1a'); R(7, 15, 5, 1, '#5a2a12'); R(8, 13, 4, 1, '#9a5226');
+      }
+      E(g, 14.6, 11 + dn * 0.6, 2.2, 2.8, '#ac5a2e'); E(g, 15.6, 8.6 + dn, 2.6, 2.6, '#b2602e'); // 목 · 머리
+      R(15, 5 + dn, 2, 1, '#d8322a'); R(16, 4 + dn, 1, 1, '#e0402e'); // 작은 볏
+      R(18, 8 + dn, 2, 1, '#ecbc44'); R(17, 10 + dn, 1, 2, '#d8322a'); R(16, 7 + dn, 1, 1, '#140e0a');
     });
     // 52차 후속: 식당 · 카페 앞 바깥 자리 (흰 대리석 둥근 탁자 · 금빛 의자 넷 · 찻주전자) — 쿼터뷰 입체
     case 'hcafe': return pic(72, 52, 36, 38, (_R, g) => drawTableSet(g, 36, 38, 'heaven', v));

@@ -18,6 +18,9 @@ let mode: BgmMode = (() => {
   return 'music';
 })();
 let indoor = false;
+/** 103차: 다른 소리(13층의 찬송)가 강제로 울리는 동안 배경 소리를 거의 끈다 */
+let duckK = 1;
+export function duckBgm(on: boolean) { duckK = on ? 0.05 : 1; void apply(); }
 /** 43차: 배경 소리 음량 (0~1, 영혼 설정의 막대) */
 const VKEY = 'heavensmanual.bgmvol';
 let vol = (() => { try { const v = parseFloat(localStorage.getItem(VKEY) ?? ''); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; } catch { return 1; } })();
@@ -49,7 +52,7 @@ export function setIndoor(v: boolean) {
   const c = audioContext();
   if (c && natureOut) {
     natureFilter!.frequency.setTargetAtTime(v ? 700 : 16000, c.currentTime, 0.4);
-    natureOut.gain.setTargetAtTime(mode === 'nature' ? (v ? 0.45 : 1) * vol : 0, c.currentTime, 0.4);
+    natureOut.gain.setTargetAtTime(mode === 'nature' ? (v ? 0.45 : 1) * vol * duckK : 0, c.currentTime, 0.4);
   }
 }
 
@@ -231,7 +234,7 @@ async function apply() {
   // 자연음
   if (mode === 'nature') {
     buildNature(c);
-    natureOut!.gain.setTargetAtTime((indoor ? 0.45 : 1) * vol, t, 0.6);
+    natureOut!.gain.setTargetAtTime((indoor ? 0.45 : 1) * vol * duckK, t, 0.6);
     if (!timer) { schedule(); timer = window.setInterval(schedule, 400); }
   } else if (natureOut) {
     natureOut.gain.setTargetAtTime(0, t, 0.3);
@@ -246,7 +249,7 @@ async function apply() {
     }
     if (mode !== 'music' || !audioEl || !musicGain) return;
     if (audioEl.paused) await audioEl.play().catch(() => undefined);
-    musicGain.gain.setTargetAtTime(0.42 * vol, c.currentTime, 0.8);
+    musicGain.gain.setTargetAtTime(0.42 * vol * duckK, c.currentTime, duckK < 1 ? 0.25 : 0.8);
   } else if (audioEl && musicGain) {
     musicGain.gain.setTargetAtTime(0, t, 0.25);
     const el = audioEl;

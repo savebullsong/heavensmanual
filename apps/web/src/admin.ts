@@ -34,6 +34,7 @@ const NAMES: Record<PortraitSlot, { name: string; where: string }> = {
   talus: { name: '탈루스', where: '지옥 2층 들판 · 뼈주사위 노름꾼' },
   grandpa: { name: '환생관 할아버지', where: '천국 환생의 테라스 · 지옥 로비 — 가끔 루엔·파샤르 대신 나오는 안경 쓴 아주 늙은 할아버지 (천국·지옥 같은 사람, 옷차림만 다름)' },
   bulda: { name: '불다', where: '경계의 해변 · 콘로 머리의 어부 겸 랩퍼 (붓다 아님)' },
+  kwonsa: { name: '한 권사', where: '서울 옛 동네 · 골목을 오가는 교회 권사 — 남색 정장 · 뒤로 틀어 올린 머리 (103차)' },
   noeul: { name: '노을', where: '천국 · 유내와 똑같이 생긴 장검의 천사, 천국의 신앙 감시자 (44차)' },
   maskgirl: { name: '마스크 팔이 소녀', where: '지옥 1층 · 휴식 마을 바깥을 맴도는 중립 상인 (검은 마스크 · 화염방사기)' },
   grete: { name: '그레테', where: '지옥 142층 염소대왕의 방 · 대왕을 따라 걷는 시녀 — 마녀 같은 복장 (빨간 곱슬머리 · 검은 뾰족 모자 · 흰 앞치마 · 사슬로 이은 발목 족쇄, 60차)' },
@@ -457,7 +458,7 @@ function adminDrops() {
       sellWon: fld('sellWon', '1'), sellFeePct: fld('sellFeePct', '1'), sellFeeWon: fld('sellFeeWon', '100'),
       buyWon: fld('buyWon', '10'), buyFeePct: fld('buyFeePct', '1'), buyFeeWon: fld('buyFeeWon', '100'),
       inMaxPct: fld('inMaxPct', '0.5'), evilZero: fld('evilZero', '1'),
-      outPerPct: fld('outPerPct', '0.01'), outMaxPct: fld('outMaxPct', '0.5'), climbWorth: fld('climbWorth', '1'),
+      outPerPct: fld('outPerPct', '0.01'), outMaxPct: fld('outMaxPct', '0.5'),
       goodWonHeaven: fld('goodWonHeaven', '1000'), goodWonOther: fld('goodWonOther', '1000'),
     };
     const group = (title: string, rows: [string, HTMLInputElement][]) => {
@@ -470,9 +471,9 @@ function adminDrops() {
     const preview = () => {
       const sw = Math.max(0.0001, v('sellWon')), sf = Math.min(95, v('sellFeePct')) / 100, sb = v('sellFeeWon');
       const bw = Math.max(0.0001, v('buyWon')), bf = Math.min(95, v('buyFeePct')) / 100, bb = v('buyFeeWon');
-      const inMax = Math.min(100, v('inMaxPct')) / 100, zero = Math.max(1, v('evilZero')), per = v('outPerPct') / 100, outMax = Math.min(100, v('outMaxPct')) / 100, climb = v('climbWorth');
-      // 환생할 때: 노전 100,000닢 · 쓰러짐 40 · 올라간 층 3
-      const own = 100_000, died = 40, ups = 3, paid = died + ups * climb, share = Math.min(outMax, paid * per), n = Math.floor(own * share);
+      const inMax = Math.min(100, v('inMaxPct')) / 100, zero = Math.max(1, v('evilZero')), per = v('outPerPct') / 100, outMax = Math.min(100, v('outMaxPct')) / 100;
+      // 환생할 때: 노전 100,000닢 · 쓰러짐 40 (103차: 쓰러진 횟수만 센다)
+      const own = 100_000, died = 40, paid = died, share = Math.min(outMax, paid * per), n = Math.floor(own * share);
       const gross = n * sw, fee = gross * sf + sb, net = Math.max(0, gross - fee);
       // 지옥 갈 때: 통장 ₩10,000,000 · 악업 10
       const bank0 = 10_000_000, evil = 10, ishare = Math.max(0, inMax * (1 - evil / zero)), cap = bank0 * ishare;
@@ -481,10 +482,10 @@ function adminDrops() {
       const loop = Math.max(0, ((1_000_000 - bb) / (1 + bf) / bw) * sw * (1 - sf) - sb);
       const ppp = 120;
       const lines = [
-        `환생할 때 — 노전 ${N(own)} · 쓰러짐 ${died}번 + 층주의 문으로 올라간 층 ${ups} × ${climb} = 치른 값 ${paid} → 몫 ${(share * 100).toFixed(1)}% = ${N(n)} → ${W(gross)} − 수수료 ${W(fee)} = 받는 돈 ${W(net)} (${B(net)})`,
+        `환생할 때 — 노전 ${N(own)} · 쓰러짐 ${paid}번 → 몫 ${(share * 100).toFixed(1)}% = ${N(n)} → ${W(gross)} − 수수료 ${W(fee)} = 받는 돈 ${W(net)} (${B(net)})`,
         `지옥 갈 때 — 통장 ${W(bank0)} · 악업 ${evil} → 몫 ${(ishare * 100).toFixed(1)}% = ${W(cap)}까지 → ${N(k)} (값 ${W(cost)} + 수수료 ${W(kfee)}, 통장에서)`,
         `한 바퀴 — ${W(1_000_000)}을 노전으로 샀다가 다시 원화로 바꾸면 ${W(loop)} (${(loop / 10_000).toFixed(1)}%)만 남는다. 1닢의 지옥 물가 값어치는 약 ${W(ppp)} (같은 공격력 무기 값으로 견줌) — 살 때 ${(bw / ppp).toFixed(1)}배 · 팔 때 ${(sw / ppp).toFixed(2)}배`,
-        `현생 적응비 — 선업 100점이면 천국에서 ${W(100 * v('goodWonHeaven'))}(${B(100 * v('goodWonHeaven'))}) · 지옥 · 경계에서 ${W(100 * v('goodWonOther'))}`,
+        `현생 적응비 — 선업 100점이면 천국에서 ${W(100 * v('goodWonHeaven'))}(${B(100 * v('goodWonHeaven'))}) · 경계에서 ${W(100 * v('goodWonOther'))} · 지옥에서는 없음`,
       ];
       xPrev.replaceChildren(...lines.map((t2) => h('p', '', t2)));
     };
@@ -494,8 +495,8 @@ function adminDrops() {
       h('p', 'hint', '모든 돈은 원화로 적습니다(바트는 ÷40으로 저절로). 비워 두면 기본값(흐린 숫자). 성소의 지전송금 · 천상은행 지옥송금도 \'지옥 갈 때\' 값을 씁니다. 저장하면 10분 안에 모든 접속자에게 적용됩니다.'),
       ...group('환생할 때 (원화를 산다)', [['1닢 = ₩', F.sellWon], ['수수료 % (받을 돈에서)', F.sellFeePct], ['기본 수수료 ₩', F.sellFeeWon]]),
       ...group('지옥 갈 때 (노전을 산다)', [['₩ = 1닢', F.buyWon], ['수수료 % (통장에서 더)', F.buyFeePct], ['기본 수수료 ₩', F.buyFeeWon]]),
-      ...group('한도 — 업에 따라', [['지옥 갈 때 · 통장의 최대 %', F.inMaxPct], ['지옥 갈 때 · 이 악업이면 0%', F.evilZero], ['환생할 때 · 치른 값 1마다 %', F.outPerPct], ['환생할 때 · 최대 %', F.outMaxPct], ['환생할 때 · 층당 치른 값', F.climbWorth]]),
-      ...group('현생 적응비 — 선업 1점마다', [['천국에서 환생 · ₩', F.goodWonHeaven], ['지옥 · 경계에서 환생 · ₩', F.goodWonOther]]),
+      ...group('한도 — 업에 따라', [['지옥 갈 때 · 통장의 최대 %', F.inMaxPct], ['지옥 갈 때 · 이 악업이면 0%', F.evilZero], ['환생할 때 · 쓰러짐 1번마다 %', F.outPerPct], ['환생할 때 · 최대 %', F.outMaxPct]]),
+      ...group('현생 적응비 — 선업 1점마다', [['천국에서 환생 · ₩', F.goodWonHeaven], ['경계에서 환생 · ₩', F.goodWonOther]]),
       xPrev);
     const saveX = h('button', 'primary', '환전 저장'); const st3 = h('span', 'muted', '');
     saveX.onclick = async () => {

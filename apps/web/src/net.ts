@@ -305,6 +305,7 @@ export async function loadServer() {
   const a = account();
   if (!a) return null;
   const r = await rpc<{ username: string; name: string | null; save: unknown; profile: ProfileDecor; email: string | null; email_verified: boolean; admin?: boolean; error?: Err }>('hm_load', { p_token: a.token });
+  if (!r || typeof r !== 'object') return null; // 103차: 빈 대답에도 멈추지 않게
   if ('error' in r && r.error === 'session') setAccount(null);
   if ('error' in r && r.error) return null;
   const ok = r as { username: string; name: string | null; save: unknown; profile: ProfileDecor; email: string | null; email_verified: boolean; admin?: boolean };

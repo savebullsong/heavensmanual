@@ -236,10 +236,13 @@ export function drawAtone(b: Building, floor: number) {
     poly([P(tx - tw, ty + tw, z1 + 3), P(tx + tw, ty + tw, z1 + 3), apex], shade(roofC, 1.15));
     poly([P(tx + tw, ty + tw, z1 + 3), P(tx + tw, ty - tw, z1 + 3), apex], shade(roofC, 0.8));
     line(P(tx, ty + tw, z1 + 3), apex, 1, shade(roofC, 1.4));
-    // 93차: 꼭대기는 십자 없이 — 가는 금 바늘 위 둥근 구슬과 불꽃 (어느 한 종교의 표지가 아니게)
-    const [ax, ay] = apex; R(ax - 0.3, ay - 10, 1.2, 10, '#c9a23e'); g.fillStyle = '#e8c45a'; g.beginPath(); g.arc(ax + 0.3, ay - 11, 2.6, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#fff0b8'; g.fillRect(Math.round(ax) - 1, Math.round(ay) - 13, 1, 1);
-    g.fillStyle = '#ff9a3a'; g.beginPath(); g.moveTo(ax - 1.4, ay - 13); g.quadraticCurveTo(ax + 0.3, ay - 19, ax + 2, ay - 13); g.closePath(); g.fill();
+    // 103차: 꼭대기는 속이 빈 네모 하나 (ㅁ) — 짧은 금 바늘 위, 무엇의 표지도 아닌 빈 틀
+    const [ax, ay] = apex, qx = Math.round(ax) - 4, qy = Math.round(ay) - 14;
+    R(Math.round(ax) - 1, ay - 6, 2, 6, '#9a7a2e');
+    g.fillStyle = '#5a4416'; g.fillRect(qx - 1, qy - 1, 10, 10); // 그림자 테
+    g.fillStyle = '#d8b04a'; g.fillRect(qx, qy, 8, 8);
+    g.clearRect(qx + 2, qy + 2, 4, 4); // 속은 비었다 (뒤의 하늘이 비친다)
+    g.fillStyle = '#f6dc8a'; g.fillRect(qx, qy, 8, 1); g.fillRect(qx, qy, 1, 8);
   }
   // 문 앞: 무릎 꿇는 돌 둘, 촛불, 늘어진 사슬
   for (const x of [m - 1.05, m + 0.8]) { poly([P(x, j1 + 0.3, 3), P(x + 0.25, j1 + 0.3, 3), P(x + 0.25, j1 + 0.55, 0), P(x, j1 + 0.55, 0)], shade(ST, 0.7)); }

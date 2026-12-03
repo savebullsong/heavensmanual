@@ -1687,13 +1687,14 @@ body.passing .fn-quick, body.opening .fn-quick { visibility: hidden !important; 
 .feed-line.chat b { color: #e8c46a; font-weight: 700; margin-right: 2px; }
 .feed-line.out { opacity: 0; transform: translateY(-4px); }
 @keyframes feed-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-.chat-key { position: fixed; z-index: 15; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 7px); width: 40px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid rgba(232, 214, 170, 0.22); background: rgba(14, 10, 8, 0.16); color: rgba(246, 236, 214, 0.5); -webkit-tap-highlight-color: transparent; }
+.chat-key { position: fixed; z-index: 15; width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid rgba(232, 214, 170, 0.2); background: rgba(14, 10, 8, 0.22); color: rgba(246, 236, 214, 0.55); -webkit-tap-highlight-color: transparent; } /* 103차: 위 — 체력 막대 오른쪽 */
+.chat-key svg { width: 19px; height: 19px; }
 .chat-key[hidden] { display: none; }
 .chat-key:active { background: rgba(14, 10, 8, 0.4); color: rgba(246, 236, 214, 0.9); }
-.chat-bar { position: fixed; z-index: 40; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(92vw, 520px); display: flex; align-items: center; gap: 6px; padding: 5px 5px 5px 14px; border-radius: 24px; background: rgba(14, 10, 8, 0.74); border: 1px solid rgba(224, 180, 55, 0.38); box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: feed-in 0.18s ease-out; }
-.chat-bar input { flex: 1; min-width: 0; height: 34px; padding: 0; border: 0; outline: none; background: transparent; color: #fbf4e6; font: inherit; font-size: 16px; }
+.chat-bar { position: fixed; z-index: 40; left: 10px; top: 60px; width: min(52vw, 400px); display: flex; align-items: center; gap: 5px; padding: 3px 3px 3px 12px; border-radius: 20px; /* 103차: 위에 작게 */ background: rgba(14, 10, 8, 0.74); border: 1px solid rgba(224, 180, 55, 0.38); box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: feed-in 0.18s ease-out; }
+.chat-bar input { flex: 1; min-width: 0; height: 30px; padding: 0; border: 0; outline: none; background: transparent; color: #fbf4e6; font: inherit; font-size: 16px; }
 .chat-bar input::placeholder { color: rgba(246, 236, 214, 0.42); }
-.chat-bar .chat-send { flex: none; width: 36px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 0; background: linear-gradient(180deg, #e8c46a, #b8902e); color: #2a1c0a; }
+.chat-bar .chat-send { flex: none; width: 30px; height: 30px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 0; background: linear-gradient(180deg, #e8c46a, #b8902e); color: #2a1c0a; }
 .chat-bar .chat-send:active { filter: brightness(0.9); }
 body.opening .chat-key, body.opening .feed, body.opening-out .chat-key, body.passing .chat-key, body.passing .feed { opacity: 0 !important; pointer-events: none !important; }
 /* 101차 후속: 다른 창에서 게임을 열어 쉬는 창 */
