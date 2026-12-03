@@ -1043,6 +1043,11 @@ export function hellZone(floor: number): Zone {
   { const lb = buildings.find((b) => b.hk === 'library'); if (lb) vendors.push({ i: lb.i0 + Math.floor(lb.w / 2), j: lb.j0 + lb.d + 1, kind: 'nameless' }); }
   { const fh = buildings.find((b) => b.hk === 'flaghall'); if (fh) vendors.push({ i: fh.i0 + Math.floor(fh.w / 2), j: fh.j0 + fh.d + 1, kind: 'regal' }); }
   if (SC) vendors.push({ i: SC.i + 1, j: SC.j + 1, kind: 'starcounter' });
+  // 105차 통행국 서기: 6~13층 층계 대기소(위층에서 내려와 닿는 곳)에 도착 장부를 들고 선다 — 이 층 이름난 이의 소문을 흘리고, 물으면 펜 끝으로 가리킨다
+  if (floor >= 6) {
+    const okC = (i: number, j: number) => { const t2 = at(i, j); return t2 >= 0 && t2 !== TI.block && t2 !== TI.water && !taken(i, j) && posts.every(([a, b]) => Math.abs(a - i) + Math.abs(b - j) >= 2) && Math.abs(i - U.i) + Math.abs(j - U.j) > 2; };
+    for (const [a, b] of [[2, 0], [-2, 0], [2, 1], [-2, 1], [2, -1], [-2, -1], [3, 1], [-3, 1], [1, 2], [-1, 2]]) if (okC(SU.i + a, SU.j + b)) { vendors.push({ i: SU.i + a, j: SU.j + b, kind: 'scribe' }); break; }
+  }
   const pshop = buildings.find((b) => b.hk === 'puppetshop');
   if (pshop) vendors.push({ i: pshop.i0 + 1, j: pshop.j0 + pshop.d, kind: 'puppeteer' });
   const smithy = buildings.find((b) => b.hk === 'smithy');

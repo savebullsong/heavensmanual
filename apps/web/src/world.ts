@@ -809,6 +809,8 @@ const STOCK_HOME: Record<string, [number, number]> = { 'seoul-gangnam': [196, 27
 const HOME_REST = 3;
 /** 56차 마피아 여섯 벌: 검은 정장 남·녀 · 짙은 보라 정장 · 흰 정장(드물게) — 피부 두 가지, 넥타이 붉은색/금색 */
 /** 100차 지옥 1층 밀수업자 파를로 */
+/** 105차 통행국 서기 — 관유 매점 악마 직원(demonmerchant)과 같은 몸, 잿빛 살갗 · 먹빛 겉옷 · 바랜 놋쇠 */
+const SCRIBE_LOOK: Look = { ...DEMON_MERCHANT_LOOKS[0], cols: { ...DEMON_MERCHANT_LOOKS[0].cols, 1: '#a4a4ae', 3: '#4c5870', 4: '#3e4048', 5: '#2c2c34', 7: '#6a6458', 10: '#efe6d0', 12: '#b8a070', 13: '#8a6a3a' } };
 const PARLO_LOOK: Look = { sex: 'm', build: 2, skin: 1, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: '#c89a74', 2: '#16100e', 3: '#e8e2d2', 4: '#34466a', 5: '#2a1e16', 9: '#e8e2d2', 10: '#c89a74' } };
 const MAFIA_LOOKS: Look[] = [
   { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: '#16181c', 4: '#14161a', 5: '#0e0c0c', 10: '#f2f0ea', 12: '#a8202a', 14: '#d9b44a', 15: '#08080a' } },
@@ -6387,6 +6389,12 @@ export class WorldScene {
         this.walkers.push(w);
         continue;
       }
+      if (v.kind === 'scribe') { // 105차 6~13층 통행국 서기: 관유 매점 직원과 같은 악마 몸 · 잿빛 살갗과 먹빛 옷 (층계 대기소에서 도착 장부를 든다)
+        const w = this.makeWalker(SCRIBE_LOOK, v.i, v.j, 'vendor');
+        w.vend = 'scribe'; w.dir = 'sw'; w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 99999;
+        this.walkers.push(w);
+        continue;
+      }
       if (v.kind === 'parlo') { // 100차 1층 밀수업자 파를로: 덩치 큰 인간 영혼 — 검은 곱슬머리 · 크림색 폴로 셔츠 · 청바지 (마을 귀퉁이에 서서 손님을 본다)
         const w = this.makeWalker(PARLO_LOOK, v.i, v.j, 'vendor');
         w.vend = 'parlo'; w.dir = 'sw'; w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 99999;
@@ -11071,7 +11079,7 @@ export class WorldScene {
       const at = this.nearestWalkable(Math.floor(p.x + dx), Math.floor(p.y + dy)) ?? [Math.floor(p.x), Math.floor(p.y)];
       const g = this.makeWalker(this.hguardLook(), at[0], at[1], 'angel', 'metalbat');
       this.giveWings(g, 0xffffff); g.wingK = 1.5;
-      g.maxHp = g.hp = hp; g.mut = 'hguard'; g.job = 'hguard'; g.title = L.deptTitles.guard; g.hover = 150;
+      g.maxHp = g.hp = hp; g.mut = 'hwatch'; g.job = 'hguard'; // 105차: 혼잣말 열쇠를 'hwatch'로 — 'hguard'는 지옥 경비병 말이라 천국 말이 지옥 경비병 입에서 나오던 것 g.title = L.deptTitles.guard; g.hover = 150;
       g.hguard = true; g.landT = 0.9 + k * 0.22; g.wait = 0; g.flee = 0;
       g.speed = Math.max(2.6, p.speed * 1.35);
       g.dir = dirFromTile(p.x - g.x, p.y - g.y, 'sw');
@@ -14517,6 +14525,14 @@ export class WorldScene {
    * 나오자마자 떠 있는 아이콘(문 위 높이 떠서 뒤쪽 땅을 가린다)을 누르게 되어, 걸어가려던 손가락이 다시 가게로 들어가던 일 (지옥 3 · 7 · 9층 유황새 앞 기록)
    */
   private doorMute: [number, number] | null | undefined = undefined;
+  /** 105차 통행국 서기가 소문을 한 줄 흘린다 (내가 대기소 가까이 있을 때만 — 멀리서 말이 들리지 않게) */
+  scribeSay(text: string): boolean {
+    const w = this.walkers.find((x) => x.vend === 'scribe' && x.down <= 0);
+    if (!w || Math.hypot(w.x - this.player.x, w.y - this.player.y) > 14) return false;
+    w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir);
+    this.bubble(w, text);
+    return !!w.bubble && !w.bubble.destroyed; // 몸이 아직 안 그려졌으면 말풍선이 서지 않는다 — 부른 쪽이 조금 뒤 다시
+  }
   /** 104차: 이 자리에서 바로 출입 아이콘을 (관리자 순간이동처럼 일부러 문 앞에 온 때) */
   doorReady() { this.doorMute = null; }
   private updateDoor(p: Walker) {
