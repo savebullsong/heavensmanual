@@ -47,10 +47,10 @@ export function borderZone(name: string): Zone {
   const F = (i: number, j: number, w: number, d: number, h: number, kind: string, v = 0) => furn.push({ i, j, w, d, h, kind, v });
   const P0 = PIER.i0;
   const s0 = shoreLine(P0 + 4);
-  F(P0 + 4, s0 + 1, 3, 1, 14, 'boat');                 // 엎어 놓은 고깃배 (불다의 배)
+  F(P0 + 4, s0 + 1, 3, 1, 12, 'bigdrift', 0);         // 114차 후속: 엎은 고깃배(파란 판처럼 보였다) → 떠밀려 온 고사목 (뿌리째)
   F(P0 + 8, shoreLine(P0 + 8) + 1, 1, 1, 34, 'netpole', 0); F(P0 + 10, shoreLine(P0 + 10) + 2, 1, 1, 34, 'netpole', 1); // 그물 너는 장대
   // 32차: 긴 해변 저쪽에도 버려진 배 한 척 · 그물 장대 한 쌍
-  F(14, shoreLine(14) + 2, 3, 1, 14, 'boat'); F(80, shoreLine(80) + 1, 1, 1, 34, 'netpole', 0); F(82, shoreLine(82) + 2, 1, 1, 34, 'netpole', 1);
+  F(14, shoreLine(14) + 2, 3, 1, 12, 'bigdrift', 1); F(80, shoreLine(80) + 1, 1, 1, 34, 'netpole', 0); F(82, shoreLine(82) + 2, 1, 1, 34, 'netpole', 1);
   // 떠밀려 온 잡동사니: 물가 젖은 모래를 따라 (해변 전체에 흩어져)
   // 114차 후속: 왼쪽 끝 — 열세 자리 식탁과 물가의 하얀 요트 / 오른쪽 끝 — 젖은 모래 바위에 앉은 인어
   F(2, 12, 10, 4, 26, 'feast');
@@ -279,6 +279,7 @@ export function drawShoreFurn(f: Furn): { canvas: HTMLCanvasElement; x: number; 
   if (f.kind === 'feast') return drawFeast(f);
   if (f.kind === 'yacht') return drawYacht(f);
   if (f.kind === 'mermaid') return drawMermaid(f);
+  if (f.kind === 'bigdrift') return drawBigDrift(f);
   const { i, j, w, d, h } = f;
   const i1 = i + w, j1 = j + d;
   const extra = f.kind === 'netpole' ? 8 : 12;
@@ -658,5 +659,83 @@ function drawMermaid(f: Furn) {
   { const sx = X - 3.9, sy = Y - 26.4; g.fillStyle = '#f2b84a'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, r = k % 2 ? 0.55 : 1.45; const px = sx + Math.cos(a) * r, py = sy + Math.sin(a) * r; if (k) g.lineTo(px, py); else g.moveTo(px, py); } g.closePath(); g.fill(); ell(sx, sy, 0.35, 0.35, '#d8862a'); }
   // 저녁 빛 테두리
   stroke([1.9, -18.3, 1.9, -15.8, 0.9, -12.6], 'rgba(255,210,170,0.35)', 0.5);
+  return { canvas: c, x: minX, y: minY, k: 2 };
+}
+
+/**
+ * 114차 후속: 떠밀려 온 고사목 — 바닷물에 하얗게 바랜 굵은 통나무가 젖은 모래에 반쯤 묻혀 있다.
+ * v 0: 한쪽 끝에 뿌리가 부채처럼 뻗은 뿌리째 뽑힌 나무 · v 1: 끝이 두 갈래로 갈라진 줄기 (부러진 끝은 속살이 밝다)
+ */
+function drawBigDrift(f: Furn) {
+  const { i, j, w, d, h } = f, v = f.v ?? 0;
+  const i1 = i + w, j1 = j + d;
+  const minX = (i - j1) * (TW / 2) - 30, maxX = (i1 - j) * (TW / 2) + 30;
+  const minY = (i + j) * (TH / 2) - h - 34, maxY = (i1 + j1) * (TH / 2) + 12;
+  const { g, c, P, ell } = painter2(minX, minY, maxX - minX, maxY - minY);
+  const BASE = [118, 106, 92], LIGHT = [176, 165, 146], DARK = [64, 56, 48];
+  const rgb = (a: number[], b: number[], t: number, al = 1) => `rgba(${a.map((x, k) => Math.round(x + (b[k] - x) * t)).join(',')},${al})`;
+  const y0 = j + 0.5, x0 = i + 0.2, x1 = i1 - 0.15;
+  /** 줄기 위의 한 점 (t 0 = 뿌리 쪽 · 1 = 부러진 끝) — 살짝 휘고 끝으로 갈수록 모래에 묻힌다 */
+  const at = (t: number): Pt => P(x0 + (x1 - x0) * t, y0 + Math.sin(t * 2.6 + v * 1.7) * 0.09, 8.4 - 3.4 * t);
+  const R = (t: number) => 9.2 - 3.8 * t + Math.sin(t * 9 + v) * 0.35;
+  const curve = (pts: Pt[], col: string, wdt: number) => { g.strokeStyle = col; g.lineWidth = wdt; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < pts.length; k++) g.lineTo(pts[k][0], pts[k][1]); g.stroke(); };
+  // 젖은 모래 그림자 · 파인 자국
+  for (let t = 0; t <= 1.0001; t += 0.04) { const [sx, sy] = P(x0 + (x1 - x0) * t, y0 + 0.28, 0); ell(sx, sy + 1, R(t) * 1.2, R(t) * 0.45, 'rgba(40,32,26,0.07)'); }
+  // 뿌리 (v 0): 줄기 뒤쪽으로 부채처럼 — 줄기보다 먼저 그려 밑동이 뿌리를 덮게
+  if (v === 0) {
+    const [rx, ry] = at(0);
+    const roots: [number, number, number][] = [[-16, -16, 3.6], [-21, -5, 4], [-18, 6, 3.2], [-9, -21, 2.8], [-5, 11, 3], [-23, -13, 2], [-13, 14, 2.2]];
+    for (const [dx, dy, wd] of roots) {
+      const kink = (hsh(dx, dy) - 0.5) * 6, mx = rx + dx * 0.55 + dy * 0.15 + kink, my = ry + dy * 0.5 - 2 - kink * 0.5; // 뿌리마다 다르게 꺾인다
+      g.lineCap = 'round';
+      curve([[rx, ry], [mx, my], [rx + dx, ry + dy]], rgb(DARK, BASE, 0.1), wd + 0.8);
+      curve([[rx, ry - 0.5], [mx, my - 0.6], [rx + dx, ry + dy - 0.5]], rgb(BASE, LIGHT, 0.15), wd * 0.55);
+      // 잔뿌리
+      curve([[rx + dx * 0.7, ry + dy * 0.7], [rx + dx * 0.95 + 2, ry + dy * 0.7 - 2], [rx + dx * 1.1 + 3, ry + dy * 0.8 - 1]], rgb(DARK, BASE, 0.2, 0.85), 0.9);
+    }
+    // 뿌리에 엉킨 모래 · 돌
+    for (let k = 0; k < 7; k++) ell(rx - 8 + hsh(k, 21) * 10, ry - 6 + hsh(k, 22) * 10, 0.9 + hsh(k, 23), 0.7, k % 3 ? 'rgba(150,138,118,0.75)' : '#5a544c');
+  }
+  // 줄기: 둥근 단면을 촘촘히 겹쳐 통나무 몸 → 아래 그늘 → 위 빛
+  for (let t = 0; t <= 1.0001; t += 0.012) { const [x, yy] = at(t); ell(x, yy, R(t), R(t) * 0.92, rgb(BASE, DARK, 0.15 + 0.1 * Math.sin(t * 13))); }
+  for (let t = 0; t <= 1.0001; t += 0.012) { const [x, yy] = at(t); ell(x + R(t) * 0.1, yy + R(t) * 0.45, R(t) * 0.8, R(t) * 0.42, rgb(DARK, DARK, 0, 0.35)); }
+  for (let t = 0; t <= 1.0001; t += 0.012) { const [x, yy] = at(t); ell(x - R(t) * 0.12, yy - R(t) * 0.42, R(t) * 0.62, R(t) * 0.34, rgb(BASE, LIGHT, 0.55, 0.8)); }
+  for (let t = 0.03; t <= 0.97; t += 0.012) { const [x, yy] = at(t); ell(x - R(t) * 0.2, yy - R(t) * 0.58, R(t) * 0.3, R(t) * 0.12, 'rgba(214,204,184,0.35)'); }
+  // 결 (길게 갈라진 나뭇결 · 끊어진 줄)
+  for (let k = 0; k < 6; k++) {
+    const off = (k / 5 - 0.5) * 1.3, pts: Pt[] = [];
+    for (let t = 0.04; t <= 0.96; t += 0.03) { if (hsh(k * 7, t * 31) < 0.18 && pts.length > 2) { curve(pts, 'rgba(70,62,54,0.42)', 0.35); pts.length = 0; } const [x, yy] = at(t); pts.push([x, yy + off * R(t) * 0.7 - R(t) * 0.05]); }
+    if (pts.length > 1) curve(pts, 'rgba(70,62,54,0.42)', 0.35);
+  }
+  // 옹이 · 금
+  for (const t of [0.32, 0.67]) { const [x, yy] = at(t); ell(x, yy - R(t) * 0.1, 1.4, 1.0, '#4a443c'); ell(x - 0.3, yy - R(t) * 0.1 - 0.3, 0.7, 0.45, '#2e2a26'); g.strokeStyle = 'rgba(214,206,190,0.6)'; g.lineWidth = 0.35; g.beginPath(); g.ellipse(x, yy - R(t) * 0.1, 2, 1.5, 0, 0, Math.PI * 2); g.stroke(); }
+  // 부러진 곁가지 그루터기
+  const stub = (t: number, dx: number, dy: number, wd: number) => { const [x, yy] = at(t); const top: Pt = [x + dx, yy - R(t) * 0.5 + dy]; g.lineCap = 'butt'; curve([[x, yy - R(t) * 0.4], top], rgb(DARK, BASE, 0.4), wd); curve([[x - 0.3, yy - R(t) * 0.45], [top[0] - 0.3, top[1]]], rgb(BASE, LIGHT, 0.5), wd * 0.45); ell(top[0], top[1], wd * 0.5, wd * 0.3, rgb(LIGHT, [236, 228, 210], 0.4)); };
+  stub(0.46, 4, -8, 3.4); stub(0.74, -2, -6, 2.6);
+  // 끝: v 0 = 부러진 단면(밝은 속살 · 들쭉날쭉) · v 1 = 두 갈래 가지
+  const [ex, ey] = at(1), re = R(1);
+  if (v === 1) {
+    g.lineCap = 'round';
+    for (const [dx, dy, wd] of [[16, -7, 3.8], [14, 6, 3.2]] as const) { curve([[ex, ey], [ex + dx * 0.6, ey + dy * 0.5 - 1], [ex + dx, ey + dy]], rgb(DARK, BASE, 0.3), wd + 0.6); curve([[ex, ey - 0.5], [ex + dx * 0.6, ey + dy * 0.5 - 1.5], [ex + dx, ey + dy - 0.5]], rgb(BASE, LIGHT, 0.45), wd * 0.55); ell(ex + dx, ey + dy, wd * 0.45, wd * 0.35, rgb(LIGHT, [236, 228, 210], 0.5)); }
+  } else {
+    g.fillStyle = '#d6ccb6'; g.beginPath();
+    for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2, rr = re * (0.75 + hsh(k, 5) * 0.35); const px = ex + 0.8 + Math.cos(a) * rr * 0.45, py = ey + Math.sin(a) * rr * 0.9; if (k) g.lineTo(px, py); else g.moveTo(px, py); }
+    g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(150,132,104,0.7)'; g.lineWidth = 0.35; for (const k of [0.35, 0.65]) { g.beginPath(); g.ellipse(ex + 0.8, ey, re * 0.45 * k, re * 0.9 * k, 0, 0, Math.PI * 2); g.stroke(); }
+  }
+  // v 1: 뿌리 쪽도 부러져 나간 끝 (밝은 속살 · 쪼개진 결)
+  if (v === 1) {
+    const [sx, sy] = at(0), r0 = R(0);
+    g.fillStyle = '#cfc4ad'; g.beginPath();
+    for (let k = 0; k < 14; k++) { const a = (k / 14) * Math.PI * 2, rr = r0 * (0.7 + hsh(k, 9) * 0.4); const px = sx - 0.6 + Math.cos(a) * rr * 0.45, py = sy + Math.sin(a) * rr * 0.92; if (k) g.lineTo(px, py); else g.moveTo(px, py); }
+    g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(140,122,96,0.75)'; g.lineWidth = 0.4; for (const k of [0.3, 0.6]) { g.beginPath(); g.ellipse(sx - 0.6, sy, r0 * 0.45 * k, r0 * 0.92 * k, 0, 0, Math.PI * 2); g.stroke(); }
+    g.strokeStyle = 'rgba(90,78,62,0.7)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(sx - 0.6, sy - r0 * 0.7); g.lineTo(sx - 0.2, sy + r0 * 0.2); g.stroke(); // 쪼개진 금
+    for (const [dx, dy] of [[-2.5, -r0 * 0.8], [-3, r0 * 0.3], [-1.5, r0 * 0.75]] as const) { g.fillStyle = '#b8ac94'; g.beginPath(); g.moveTo(sx - 0.6, sy + dy * 0.6); g.lineTo(sx - 0.6 + dx, sy + dy); g.lineTo(sx - 0.2, sy + dy * 0.85); g.closePath(); g.fill(); } // 삐죽한 나무 조각
+  }
+  // 걸친 해초 · 밑동의 모래 둔덕
+  g.lineCap = 'round';
+  for (const [t, len] of [[0.22, 7], [0.58, 9], [0.85, 6]] as const) { const [x, yy] = at(t); curve([[x - 1, yy - R(t) * 0.7], [x + 1.5, yy - R(t) * 0.1], [x + 0.5, yy + R(t) * 0.5], [x + 2, yy + R(t) * 0.5 + len * 0.4]], 'rgba(38,52,32,0.85)', 0.9); curve([[x + 0.5, yy - R(t) * 0.6], [x + 2.5, yy + R(t) * 0.2], [x + 3, yy + R(t) * 0.6 + len * 0.2]], 'rgba(58,76,44,0.7)', 0.6); }
+  for (let t = 0; t <= 1.0001; t += 0.03) { const [sx, sy] = P(x0 + (x1 - x0) * t, y0 + 0.3, 0); ell(sx, sy, R(t) * 0.95, 1.4, 'rgba(92,80,66,0.22)'); } // 밑동이 젖은 모래에 묻힌 자리
   return { canvas: c, x: minX, y: minY, k: 2 };
 }

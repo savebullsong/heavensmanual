@@ -1745,7 +1745,7 @@ export function tvScreen(f: Furn): [number, number, number, number] {
   return [y0, y2, 12, 12 + Math.round((y2 - y0) * 18)]; // 90차: 16:9에 가까운 큰 화면 (가로로 길쭉한 띠처럼 보이던 것)
 }
 export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas: HTMLCanvasElement; x: number; y: number; k?: number } {
-  if (f.kind === 'boat' || f.kind === 'netpole' || f.kind === 'drift' || f.kind === 'flot' || SHORE_THINGS.has(f.kind)) return drawShoreFurn(f); // 114차 후속: 식탁 · 요트 · 인어
+  if (f.kind === 'boat' || f.kind === 'bigdrift' || f.kind === 'netpole' || f.kind === 'drift' || f.kind === 'flot' || SHORE_THINGS.has(f.kind)) return drawShoreFurn(f); // 114차 후속: 식탁 · 요트 · 인어
   if (f.kind === 'shuttle') { const e = document.createElement('canvas'); e.width = e.height = 1; return { canvas: e, x: 0, y: 0 }; } // 우주선은 장면이 따로 세운다 (떠오를 수 있게)
   // 69차 신전 안의 사도상 · 군주상: 바깥 길에 선 상과 같은 그림 (같은 등각 좌표계라 그대로 놓인다)
   if (f.kind === 'dapost' || f.kind === 'dlord') return drawHellBuild({ i0: f.i, j0: f.j, w: f.w, d: f.d, h: f.h, cat: 'generic', color: '#1a1014', n: f.v } as unknown as Building, f.kind === 'dapost' ? 'apostle' : 'lordstatue', 'palace');
