@@ -794,12 +794,21 @@ async function boot() {
   document.getElementById('game')!.appendChild(app.canvas);
   // 103차: 화면 크기 바꾸기는 몰아서 한 번 — 안드로이드 아래 단추 줄 · 위 상태 줄이 들고 날 때 크기가 프레임마다 바뀌어
   //   그때마다 그림판을 새로 잡느라 돌아올 때 버벅이던 것. 움직임이 멎은 뒤(0.14초) 한 번만, 화면 방향이 바뀌면 바로
+  // 114차 후속: 설치한 앱이 다시 전체 화면이 되며 안드로이드 아래 단추 줄이 숨을 때, 크기 바뀜 알림이 오지 않거나 바뀌기 전 크기를 알려 주는 기기가 있다 —
+  //   그림판이 예전 높이에 머물러 화면 아래가 검게 비던 것. 그림판은 단추들이 놓이는 바탕(#game)의 실제 크기를 따르고, 알림을 놓쳐도 0.5초마다 한 번 맞춰 본다
   {
     let rzT = 0;
-    const fit = () => { rzT = 0; const w = window.innerWidth, h = window.innerHeight; if (Math.round(app.screen.width) !== w || Math.round(app.screen.height) !== h) app.renderer.resize(w, h); };
-    addEventListener('resize', () => { if (rzT) clearTimeout(rzT); rzT = window.setTimeout(fit, 140); });
-    addEventListener('orientationchange', () => { if (rzT) clearTimeout(rzT); rzT = window.setTimeout(fit, 30); });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (rzT) clearTimeout(rzT); rzT = window.setTimeout(fit, 260); } });
+    const host = document.getElementById('game')!;
+    const want = () => [host.clientWidth || window.innerWidth, host.clientHeight || window.innerHeight] as const;
+    const fit = () => { rzT = 0; const [w, h] = want(); if (w > 0 && h > 0 && (Math.round(app.screen.width) !== w || Math.round(app.screen.height) !== h)) app.renderer.resize(w, h); };
+    const soon = (ms: number) => { if (rzT) clearTimeout(rzT); rzT = window.setTimeout(fit, ms); };
+    addEventListener('resize', () => soon(140));
+    addEventListener('orientationchange', () => soon(30));
+    window.visualViewport?.addEventListener('resize', () => soon(140));
+    document.addEventListener('fullscreenchange', () => { soon(60); setTimeout(fit, 600); }); // 전체 화면이 되고 나서 늦게 늘어나는 기기
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') soon(260); });
+    let tick = 0;
+    app.ticker.add(() => { if (++tick < 30 || rzT) return; tick = 0; fit(); }); // 알림을 놓쳐도 (크기가 같으면 아무 일도 하지 않는다)
   }
   ui.hidden = true;
   shop = new ShopRoom(app, bodyLook(), false, shopLabels());
