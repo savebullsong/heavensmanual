@@ -11337,17 +11337,6 @@ function renderSoul() {
     row.title = L.karmaAllTip;
     kd.appendChild(row);
   }
-  // 114차 악업의 무게: 이번 생의 악행만큼 쓰러질 때 장비를 떨굴 확률 (없으면 줄도 없다)
-  { const p = karmaDropChance(life.evil);
-    if (p > 0) {
-      const row = document.createElement('div');
-      row.className = 'stat-row soft karma-drop';
-      row.innerHTML = '<b></b><em></em>';
-      row.querySelector('b')!.textContent = L.karmaDropRow;
-      row.querySelector('em')!.textContent = `${p >= 1 ? 100 : p < 0.1 ? Math.round(p * 1000) / 10 : Math.round(p * 100)}%`;
-      row.title = L.karmaDropTip;
-      kd.appendChild(row);
-    } }
   if ((state.absolve ?? 0) > 0) {
     const row = document.createElement('div');
     row.className = 'stat-row soft';

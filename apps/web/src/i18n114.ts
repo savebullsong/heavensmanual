@@ -2,8 +2,6 @@
 export const more114 = {
   ko: {
     karmaAllTip: '지금까지 거쳐 온 모든 생의 선행 · 악행. 괄호 안은 이번 생에 더한 만큼입니다.',
-    karmaDropRow: '장비 떨굼 (악업)',
-    karmaDropTip: '이번 생의 악행이 쌓일수록 쓰러질 때 장비를 하나 떨굽니다. 악행 100부터는 반드시. 신앙도 에틸라도 막지 못합니다.',
     karmaDropped: '악업에 짓눌려 {item}을(를) 떨구었다.',
     guardLost: ['…놓쳤군.', '멀리도 달아났군.', '쫓을 것까진 없다.'],
     guardLookTail: '다른 영혼을 먼저 치는 것을 보면 경고 뒤 제압한다. 보지 못한 싸움과 달아난 자는 쫓지 않는다.',
@@ -67,8 +65,6 @@ export const more114 = {
   },
   th: {
     karmaAllTip: 'ความดี · ความชั่วของทุกชาติที่ผ่านมา ตัวเลขในวงเล็บคือส่วนที่เพิ่มในชาตินี้',
-    karmaDropRow: 'ทำอุปกรณ์หล่น (กรรมชั่ว)',
-    karmaDropTip: 'ยิ่งทำชั่วในชาตินี้มาก เวลาล้มจะทำอุปกรณ์หล่นหนึ่งชิ้น ตั้งแต่ความชั่ว 100 ขึ้นไปหล่นแน่นอน ศรัทธาหรือเอทิลาก็กันไม่ได้',
     karmaDropped: 'กรรมชั่วกดทับจนทำ {item} หล่น',
     guardLost: ['…หลุดไปแล้ว', 'หนีไปไกลเลย', 'ไม่ต้องตามแล้ว'],
     guardLookTail: 'ถ้าเห็นใครทำร้ายวิญญาณอื่นก่อน จะเตือนแล้วจับกุม ไม่ตามเรื่องที่ไม่ได้เห็นหรือคนที่หนีไปแล้ว',
@@ -132,8 +128,6 @@ export const more114 = {
   },
   en: {
     karmaAllTip: 'Good and evil across every life so far. The number in brackets is what this life added.',
-    karmaDropRow: 'Gear drop (evil)',
-    karmaDropTip: 'The more evil you do in this life, the likelier you drop a piece of gear when you fall. From 100 evil, always. Neither faith nor ethyla stops it.',
     karmaDropped: 'Weighed down by your evil, you dropped your {item}.',
     guardLost: ['…Gone.', 'Ran far, that one.', 'Not worth the chase.'],
     guardLookTail: 'Anyone seen striking another soul first is warned, then subdued. Fights they did not see, and those who flee, are let go.',

@@ -271,6 +271,7 @@ interface Walker {
   flashT?: number; // 맞는 순간 하얗게 번쩍
   monk?: boolean; // 24차: 경계의 가부좌한 완성자
   monkFist?: boolean; // 114차: 경계에서 손을 든 이에게 일어선 완성자 (맨주먹 · 설법)
+  lagT?: number; // 114차: 그레테가 대왕에게서 처진 시간
   fled?: boolean; // 24차: 염소가 한 번 달아나기로 했다
   cards?: boolean; // 24차: 테라스에서 카드 치는 천사
   glasses?: Graphics; // 24차: 환생관 할아버지의 안경
@@ -2291,7 +2292,8 @@ export class WorldScene {
   setInvisible(on: boolean) {
     this.invisible = on;
     this.player.sprite.alpha = on ? 0.35 : this.realm === 'ghost' ? 0.6 : 1;
-    if (on) for (const w of this.walkers) { if (w.target === this.player) { w.target = null; w.path = []; } w.stalk = 0; }
+    if (on) for (const w of this.walkers) { if (w.target === this.player) { w.target = null; w.path = []; w.pend = null; } w.stalk = 0; }
+    if (on) { const p = this.player; p.target = null; p.pend = null; this.lock = null; this.kite = false; } // 114차: 싸우던 중에 투명해지면 내 손도 멈춘다 (계속 치면 맞은 몹이 다시 나를 노렸다)
   }
 
   /** 잡기 쉬운 적: 체력·속도·피해를 낮춘다 (취객은 비틀, 그림자는 반투명) */
@@ -4212,6 +4214,9 @@ export class WorldScene {
     }
     if (d < 6 && !w.bubble && Math.random() < dt * 0.05) { const c = t().gkWalkIdle; this.bubble(w, c[Math.floor(Math.random() * c.length)]); }
     if (d < 2.2 && !moving) { w.dir = dirFromTile(p.x - w.x, p.y - w.y, w.dir); return; }
+    // 114차: 몸종 그레테가 처지면 멈춰 서서 기다린다 (대왕 혼자 마을 밖을 거닐지 않게)
+    const gr = this.walkers.find((x) => x.kind === 'grete' && x.speed > 0);
+    if (gr && Math.hypot(gr.x - w.x, gr.y - w.y) > 4) { w.path = []; w.wait = Math.max(w.wait, 0.6); w.dir = dirFromTile(gr.x - w.x, gr.y - w.y, w.dir); return; }
     w.wait -= dt;
     if (!moving && w.wait <= 0) {
       const to = randomWalkTileNear(this.zone, w.home[0], w.home[1], 7);
@@ -4449,6 +4454,13 @@ export class WorldScene {
     const gk = this.walkers.find((x) => x.kind === 'gkwalk');
     if (!gk) return;
     const g = Math.hypot(gk.x - w.x, gk.y - w.y);
+    // 114차: 대왕 곁을 떠나지 않는다 — 길을 못 찾아 처지거나(3초) 열 칸 넘게 벌어지면 대왕 곁에 다시 선다 (족쇄에 묶인 몸종)
+    w.lagT = g > 4 ? (w.lagT ?? 0) + dt : 0;
+    if (g > 10 || w.lagT > 3) {
+      const at = this.nearestWalkable(Math.floor(gk.x) + 1, Math.floor(gk.y) + 1);
+      if (at) { w.x = at[0] + 0.5; w.y = at[1] + 0.5; w.path = []; w.lagT = 0; const [sx, sy] = iso(w.x, w.y); for (let k = 0; k < 10; k++) { const a = Math.random() * Math.PI * 2, v = 14 + Math.random() * 26; this.sparks.push({ x: sx, y: sy - 24, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.4, t: 0.4 + Math.random() * 0.3, col: 0x9a7ab8 }); } }
+      return;
+    }
     w.wait -= dt;
     if (g > 2.2 && (w.wait <= 0 || !moving)) {
       w.wait = 0.7;
@@ -11840,6 +11852,8 @@ export class WorldScene {
   /** 멈추고 달아나는 중 (자동 반격이 다시 붙잡지 않게): 공격을 멈춘 뒤 3초 · 또는 걷고 있는 동안 싸우는 상대가 없을 때 */
   private fleeing() {
     if (this.time - this.stopAt < 3) return true;
+    // 114차: 패드 · 길게 눌러 방향을 잡고 걷는 동안은 맞아도 돌아서지 않는다 — 반격하러 돌아섰다 다시 걷기를 되풀이해 적을 보며 게걸음으로 가던 것 (활은 걸으며 쏘니 그대로)
+    if ((this.keyDir.on || !!this.press?.hold) && !this.bowOn()) return true;
     return !this.player.target && this.time - this.stopAt < 12 && (this.player.path.length > 0 || this.keyDir.on);
   }
   /** 공격 단추: 싸우는 중이면 멈추고, 아니면 고정 대상(없으면 가장 가까운 적)과 쓰러질 때까지 싸운다 */
@@ -12052,6 +12066,7 @@ export class WorldScene {
       else { if (from.isPlayer && Math.random() < 0.6) this.float(to, t().evadeTxt, '#cfd8ea'); return; }
     } // 91차: 자리로 돌아가는 괴물은 맞지 않는다 · 97차: 사람의 손에만 (경비병 · 싸우는 영혼의 몽둥이는 닿는다)
     if (to.isPlayer && this.hooks.shielded?.()) return;
+    if (to.isPlayer && this.invisible && from !== to) return; // 114차: 투명해지기 전에 휘두른 주먹도 닿지 않는다
     if (to.isPlayer && from.muay === 'm' && from !== to) { // 83차: 고수는 사람을 죽이지 않는다 — 한 줌 남기고 멈춘다
       dmg = Math.min(dmg, Math.max(0, Math.floor(to.hp) - 1));
       if (dmg <= 0) { from.target = null; from.path = []; from.wait = 5; const ms = t().muayStop; this.bubble(from, ms[Math.floor(Math.random() * ms.length)]); if (from.cs?.counts.gest) from.act = { anim: 'gest', t: 0 }; return; }
@@ -13315,6 +13330,8 @@ export class WorldScene {
     const tg = w.target;
     if (!tg) return;
     if (tg.down > 0 || (tg.isPlayer && this.dead)) { w.target = null; return; }
+    // 114차: 관리자 투명 — 나는 싸우지 않고, 나를 노리던 이도 나를 잃는다 (방장 기기에선 숨은 손님도)
+    if ((this.invisible && (w.isPlayer || tg.isPlayer)) || (tg.kind === 'remote' && tg.rinfo?.hidden)) { w.target = null; w.path = []; w.pend = null; if (w.isPlayer) this.kite = false; return; }
     if (w.isPlayer && this.gear.dry) { w.target = null; w.path = []; this.kite = false; return; } // 31차: 쏠 것이 없는 활·총으로는 싸우지 않는다
     const dist = Math.hypot(tg.x - w.x, tg.y - w.y);
     const flame = this.flames(w);
