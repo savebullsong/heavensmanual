@@ -10802,7 +10802,8 @@ function renderSettings() {
   seg(el.querySelector('.s-wake')!, ['on', 'off'], L.onOff, () => (wakeOn() ? 'on' : 'off'), (v) => { lsSet(WAKE_KEY, v === 'on' ? '1' : '0'); void keepAwake(); });
   seg(el.querySelector('.s-ping')!, ['on', 'off'], L.onOff, () => (lsGet(PING_KEY) === '0' ? 'off' : 'on'), (v) => { lsSet(PING_KEY, v === 'on' ? '1' : '0'); world?.setShopPing(v === 'on'); });
   seg(el.querySelector('.s-glow')!, ['normal', 'simple'], L.glowOpts, () => (gfxCompat() ? 'simple' : 'normal'), (v) => { lsSet(COMPAT_KEY, v === 'simple' ? 'on' : 'off'); setGfxCompat(v === 'simple'); if (v === 'normal') toast(L.glowNext); });
-  seg(el.querySelector('.s-low')!, ['on', 'off'], L.onOff, () => (world?.low ? 'on' : 'off'), (v) => { if (!world) return; world.setLowBuildings(v === 'on'); street?.setLowBuildings(v === 'on'); });
+  // 115차 건물 걷어내기: 내 곁만(기본 — 건물은 원래 높이, 나를 가리는 건물만 1층) · 모두 1층(예전 '건물 낮추기')
+  seg(el.querySelector('.s-low')!, ['near', 'all'], L.cutOpts, () => world?.cutMode ?? 'near', (v) => { if (!world) return; world.setCutMode(v as 'near' | 'all'); street?.setCutMode(v as 'near' | 'all'); });
   // 38차: PC 키 지정 (손가락 기기에서는 보이지 않는다)
   const keysBox = el.querySelector('.set-keys .keys');
   if (keysBox) {

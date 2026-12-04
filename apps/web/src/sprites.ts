@@ -327,6 +327,7 @@ function layerKeys0(look: Look, weapon: string | null, armorIn: string[] = []): 
   // 맨손이면 맨손 몸을 써야 주먹질 장면이 있다 (무기 자세 몸에는 휘두르기만 있어 공격 동작이 비었다)
   else if (costume) base = `b-${sex}1-${o}-${mode === 'u' && !COSTUME_BARE.has(o) ? 'm' : mode}`;
   else if (o === 'casualL' || o === 'padding') base = `b-${sex}${build}-${o}-${mode}`; // 39차 서울 봄·가을 긴소매 · 겨울 롱패딩 (머리카락은 보인다)
+  else if (o === 'casualS' || o === 'casualM') base = `b-${sex}1-${o === 'casualM' && sex !== 'f' ? 'casualS' : o}-${mode}`; // 115차 홍콩 여름: 반팔 · 반바지 / 미니스커트 (체형 1 하나)
   else base = `b-${sex}${build}-casual-${mode}`;
   const style = HAIR_STYLES[look.hair] ?? 'short';
   const hair = costume ? null : child ? `h-c-${style}` : `h-${sex}-${style}`;

@@ -152,6 +152,8 @@ import { canEnter, drawRoom, drawFurn, tvScreen, clerkLook, grandpaLook, roomKin
 import { carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats } from '../../../packages/shared/src/rules.ts';
 
 /** 61차 후속: 빛 효과 단순하게 (슬림젯 등 일부 브라우저에서 가산 혼합 · 화면 필터가 화면을 하얗게 번쩍이게 할 때) */
+/** 115차 개발 서버 시험용: 주소 ?month=7 로 홍콩 옷의 달을 바꿔 본다 (배포판에선 늘 0 — 실제 달) */
+const DEV_MONTH = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('month')) || 0 : 0;
 let GFX_COMPAT = false;
 export function setGfxCompat(v: boolean) { GFX_COMPAT = v; }
 export function gfxCompat() { return GFX_COMPAT; }
@@ -502,7 +504,9 @@ interface Car {
 interface Coin { x: number; y: number; amount: number; sprite: Graphics; fromVictim: boolean; life: number; notes?: boolean; claimed?: boolean; sid?: number; taking?: boolean; pid?: number; owner?: string; until?: number; tag?: Text; takeT?: number; srv?: boolean; /** 80차: 경비병이 잡은 습격 괴물의 더미 — 아무나 줍고, 이 때까지 아무도 안 주우면 마을 사람이 가져간다 */ npcAt?: number; npcBy?: Walker }
 /** 69차 나눔 더미: 쓰러진 괴물 둘레에 기여한 사람마다 떨어지는 몫 (o = 주인 아이디 · c 돈 / i 물건 · n 노전이면 1) */
 interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?: number; i?: string; /** 79차: 방장이 서버에 적어 둔 더미 (주운 사람은 서버에 적힌 만큼 한 번만 받는다) */ s?: 1; /** 80차: 주인 없는 더미 (아무나 바로) */ f?: 1 }
-interface BView { parts: Sprite[]; base: Texture; x: number; y: number; w: number; h: number; top: number; lx: number; ly: number; alpha?: Uint8Array; cv?: HTMLCanvasElement; b: Building; ghost?: { parts: Sprite[]; base: Texture; a: number; used: number }; /** 83차 광고판 전광판 (지금 붙은 광고 열쇠) */ bb?: { s: BBScreen; key: string }; /** 89차 거리 전광판 (면을 따라 자른 조각) */ mon?: Sprite[]; /** 96차 직원 전용 팻말 그림 */ signTex?: Texture }
+interface BView { parts: Sprite[]; base: Texture; x: number; y: number; w: number; h: number; top: number; lx: number; ly: number; alpha?: Uint8Array; cv?: HTMLCanvasElement; b: Building; ghost?: { parts: Sprite[]; base: Texture; a: number; used: number }; /** 83차 광고판 전광판 (지금 붙은 광고 열쇠) */ bb?: { s: BBScreen; key: string }; /** 89차 거리 전광판 (면을 따라 자른 조각) */ mon?: Sprite[]; /** 96차 직원 전용 팻말 그림 */ signTex?: Texture; /** 115차: 거리 상가 그림(kit)으로 그린 건물 — 내 곁이면 1층으로 걷어낼 수 있다 */ kit?: boolean; /** 115차: 걷어낸 1층 그림 */ cut?: CutView }
+/** 115차 건물 걷어내기: 내 곁 · 나를 가리는 건물의 1층 그림 (원래 높이 그림과 서로 엇갈려 나타나고 사라진다) */
+interface CutView { parts: Sprite[]; base: Texture; a: number; hold: number; used: number; x: number; y: number; w: number; h: number; cv: HTMLCanvasElement; alpha?: Uint8Array; top: number; ly: number }
 /** 89차 거리 전광판 그림 한 장 (테 포함) — 실제로 보이는 폭(약 110px)의 두 배 */
 const MON_CW = 224, MON_CH = 132, MON_BZ = 7;
 interface Floater { obj: Container; t: number; vy: number }
@@ -1839,7 +1843,8 @@ export class WorldScene {
     const snowy = this.season() === 'winter';
     const lmk = (b as { lmk?: LandmarkBuild }).lmk; // 47차 명소 건물
     const bbd = b.cat === 'billboard' ? drawBillboardTower(b, (b as { bb?: 'L' | 'R' }).bb ?? 'L', this.night === 1, dictFor(((sl) => (sl && sl !== 'zh' ? sl : lang()))(this.signLocal())).bbDesk) : null; // 83차 광고판 빌딩
-    let d = bbd ? { canvas: bbd.canvas, x: bbd.x, y: bbd.y } : b.cat === 'adstand' ? (this.zone.hell ? drawHellStand(b) : drawAdStand(b)) : lmk && this.realm === 'real' ? landmarkBuildingCanvas(b, lmk, this.night === 1) : dal ? drawDalHouse(b, this.night === 1, b.cat === 'home', !!b.yunae, snowy) : b.cat === 'palace' ? drawPalaceGate(b, this.nameOf(b) ?? '') : b.cat === 'shipctr' ? drawShipCenter(b, this.nameOf(b) ?? '') : b.cat === 'post' && this.realm === 'heaven' ? drawMarbleShop(b, this.nameOf(b) ?? '') : b.cat === 'attraction' ? drawAttraction(b) : b.cat === 'sanct' ? drawSanctum(b) : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel' || b.cat === 'hbath' || b.cat === 'hwc') && !this.zone.interior ? drawMarbleShop(b, this.nameOf(b)) : b.cat === 'ujusae' ? (hf ? drawYuhwang(b, hf) : this.realm === 'heaven' ? drawCosmicBirdHeaven(b) : drawCosmicBird(b, this.night === 1)) : b.cat === 'hbank' ? drawHellBank(b, hf || 1) : b.cat === 'atone' ? drawAtone(b, hf || 1) : b.cat === 'upgate' ? drawUpGate(b, hf || 4, this.upGateOpen()) : b.cat === 'staffdoor' ? drawStaffDoor(b, hf || 1, t().staffDoorSign) : b.cat === 'rebirth' ? drawRebirthGate(b) : b.cat === 'loan' ? drawLoanHouse(b) : hellTheme ? drawHellStructure(b, hellTheme, true) : kitOk ? this.kitDraw(b) : drawBuilding(b, this.signOf(b)[0], this.night === 1);
+    let viaKit = false; // 115차: 거리 상가 그림으로 그렸는가 (걷어낼 수 있는 건물)
+    let d = bbd ? { canvas: bbd.canvas, x: bbd.x, y: bbd.y } : b.cat === 'adstand' ? (this.zone.hell ? drawHellStand(b) : drawAdStand(b)) : lmk && this.realm === 'real' ? landmarkBuildingCanvas(b, lmk, this.night === 1) : dal ? drawDalHouse(b, this.night === 1, b.cat === 'home', !!b.yunae, snowy) : b.cat === 'palace' ? drawPalaceGate(b, this.nameOf(b) ?? '') : b.cat === 'shipctr' ? drawShipCenter(b, this.nameOf(b) ?? '') : b.cat === 'post' && this.realm === 'heaven' ? drawMarbleShop(b, this.nameOf(b) ?? '') : b.cat === 'attraction' ? drawAttraction(b) : b.cat === 'sanct' ? drawSanctum(b) : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel' || b.cat === 'hbath' || b.cat === 'hwc') && !this.zone.interior ? drawMarbleShop(b, this.nameOf(b)) : b.cat === 'ujusae' ? (hf ? drawYuhwang(b, hf) : this.realm === 'heaven' ? drawCosmicBirdHeaven(b) : drawCosmicBird(b, this.night === 1)) : b.cat === 'hbank' ? drawHellBank(b, hf || 1) : b.cat === 'atone' ? drawAtone(b, hf || 1) : b.cat === 'upgate' ? drawUpGate(b, hf || 4, this.upGateOpen()) : b.cat === 'staffdoor' ? drawStaffDoor(b, hf || 1, t().staffDoorSign) : b.cat === 'rebirth' ? drawRebirthGate(b) : b.cat === 'loan' ? drawLoanHouse(b) : hellTheme ? drawHellStructure(b, hellTheme, true) : kitOk ? ((viaKit = true), this.kitDraw(b)) : drawBuilding(b, this.signOf(b)[0], this.night === 1);
     // 44차 서울 겨울: 옥상 · 처마 · 창턱에 쌓인 눈 (달동네는 더 수북이)
     if (snowy && b.cat !== 'palace' && !b.yunae && !bbd) d = { ...d, canvas: snowBuilding(d.canvas, b.i0 * 31 + b.j0 * 17, dal || this.dalSnow(b.i0, b.j0), !dal && kitOk && b.cat !== 'ujusae' && b.cat !== 'loan' && b.cat !== 'attraction' ? { ox: d.x, oy: d.y, b, z: buildingTop(b, this.low) - PPX } : undefined) };
     // 17차: 지옥 건물마다 층의 흔적 (1층 화산재 · 2층 이끼와 진흙 · 3층 핏빛과 홍등). 유황새는 따로 그린다, 환생 로비는 홀로 멀쩡하다
@@ -1858,7 +1863,7 @@ export class WorldScene {
     // 22차: 벽이 있는 자리(투명 여백 판정)는 처음 필요할 때 만든다 — 건물을 세울 때마다 픽셀 전체를 읽던 비용을 뺐다
     const mon0 = this.monitorFor(b), sign = b.cat === 'staffdoor' && !this.zone.interior ? this.signFor(b) : null;
     const mon = mon0 || sign ? [...(mon0 ?? []), ...(sign?.parts ?? [])] : null;
-    return { parts, base, x: d.x, y: d.y, w: W, h: H, top, lx, ly: (b.i0 + b.j0) * (TH / 2) - top + 4, cv: d.canvas, b, ...(bbd ? { bb: { s: bbd.screen, key: '' } } : {}), ...(mon ? { mon } : {}), ...(sign ? { signTex: sign.tex } : {}) };
+    return { parts, base, x: d.x, y: d.y, w: W, h: H, top, lx, ly: (b.i0 + b.j0) * (TH / 2) - top + 4, cv: d.canvas, b, ...(bbd ? { bb: { s: bbd.screen, key: '' } } : {}), ...(mon ? { mon } : {}), ...(sign ? { signTex: sign.tex } : {}), ...(viaKit && !art ? { kit: true } : {}) };
   }
   /** 96차: 직원 전용 팻말 — 화면 배율 × 기기 해상도만큼 큰 그림을 왼쪽 앞 벽면 기울기 그대로 붙인다 (건물 그림 해상도로 그린 글자가 늘어나 흐렸다).
    *  반 칸씩 잘라 조각마다 앞뒤 순서를 준다 (앞을 지나는 사람에게 가려지게) */
@@ -2035,6 +2040,15 @@ export class WorldScene {
     v.signTex?.destroy(true); // 96차: 팻말 그림은 건물마다 따로라 함께 버린다
     v.base.destroy(true);
     this.dropGhost(v);
+    this.dropCut(v);
+  }
+  /** 115차: 걷어낸 1층 그림을 버린다 (원래 높이 그림은 다시 보이게) */
+  private dropCut(v: BView) {
+    if (!v.cut) return;
+    for (const s of v.cut.parts) s.destroy({ texture: true });
+    v.cut.base.destroy(true);
+    v.cut = undefined;
+    for (const s of v.parts) if (!s.destroyed) { s.alpha = this.faded.has(s) ? 0.28 : 1; s.renderable = true; }
   }
 /** 51차: 제 그림이 따로 있는 건물은 '원래 높이' 겹침(일반 콘도 그림)을 쓰지 않는다 */
   private dropGhost(v: BView) {
@@ -2089,14 +2103,96 @@ export class WorldScene {
     }
   }
 
-  /** 건물 낮추기: 처음부터 낮게 (단추로 원래 높이로 되돌릴 수 있다) */
-  low = (() => { try { return localStorage.getItem('heavensmanual.lowb') !== '0'; } catch { return true; } })();
-  setLowBuildings(v: boolean) {
-    if (v === this.low) return;
-    this.low = v;
-    try { localStorage.setItem('heavensmanual.lowb', v ? '1' : '0'); } catch { /* 그만 */ }
-    this.clearBuildings();
-    this.stream(true);
+  /**
+   * 115차 건물 걷어내기 — 'near'(기본): 건물은 원래 높이, 내 곁 · 나를 가리는 앞쪽 건물만 1층으로 걷어낸다 (지나가면 다시 솟는다).
+   * 'all': 예전 '건물 낮추기' — 모든 건물을 1층으로. 예전에 일부러 '건물 낮추기'를 다시 켠 사람(lowb '1')은 'all'로 이어 간다
+   */
+  cutMode: 'near' | 'all' = (() => { try { const v = localStorage.getItem('heavensmanual.bcut'); if (v === 'near' || v === 'all') return v; return localStorage.getItem('heavensmanual.lowb') === '1' ? 'all' : 'near'; } catch { return 'near'; } })();
+  /** 모든 건물을 1층으로 그리는가 ('all'일 때만) */
+  low = this.cutMode === 'all';
+  setCutMode(m: 'near' | 'all') {
+    if (m === this.cutMode) return;
+    this.cutMode = m;
+    try { localStorage.setItem('heavensmanual.bcut', m); } catch { /* 그만 */ }
+    if ((m === 'all') !== this.low) { this.low = m === 'all'; this.clearBuildings(); this.stream(true); }
+  }
+  setLowBuildings(v: boolean) { this.setCutMode(v ? 'all' : 'near'); }
+
+  /**
+   * 115차 건물 걷어내기('near'): 거리 상가 그림 건물 가운데 내 둘레 2칸 안이거나, 내 앞(화면 아래쪽)에 서서 내 둘레 화면을 덮는 건물은
+   * 1층 그림으로 바꿔 보인다 (원래 높이 그림이 0.2초에 걸쳐 사라지고 1층이 나타난다). 벗어나도 0.6초는 그대로 — 걷는 동안 깜박이지 않게.
+   * 1층 그림은 한 프레임에 6ms 안에서 새로 그리고(가까운 것부터), 쓰지 않는 것은 24채까지 남겨 두었다가 다시 다가가면 그대로 쓴다.
+   * 1층 그림마저 나를 가리면(내가 그 바로 뒤에 서면) 반쯤 비친다
+   */
+  private updateCuts(spx: number, spy: number, depth: number, dt: number) {
+    const on = this.cutMode === 'near' && !this.low && !this.zone.hell && !this.zone.interior && kitOk && !this.zone.heavenGen && !this.riding;
+    const p = this.player, now = performance.now();
+    const X0 = spx - 150, X1 = spx + 150, Y0 = spy - 150, Y1 = spy + 100; // 내 둘레 (화면 px — 머리 위로 넉넉히)
+    const x0 = spx - 14, x1 = spx + 14, y0 = spy - 52, y1 = spy - 2; // 내 몸
+    const need: { v: BView; d: number }[] = [];
+    let kept = 0;
+    for (const v of this.bViews.values()) {
+      const b = v.b;
+      let want = false, dist = 99;
+      if (on && v.kit && upperFloors(b) > 0) {
+        const dx = Math.max(b.i0 - p.x, 0, p.x - (b.i0 + b.w)), dy = Math.max(b.j0 - p.y, 0, p.y - (b.j0 + b.d));
+        dist = Math.hypot(dx, dy);
+        // 내 앞(더 가까운 쪽)에 선 세로 띠가 내 둘레 화면을 덮을 때만 — 내 뒤 · 옆의 높은 건물은 하늘을 그대로 둔다
+        const cover = v.x < X1 && v.x + v.w > X0 && v.y < Y1 && v.y + v.h > Y0 && v.parts.some((q) => q.zIndex > depth + 0.5 && q.x < X1 && q.x + q.width > X0 && q.y < Y1 && q.y + q.height > Y0);
+        want = dist < 2.2 || cover;
+      }
+      const c = v.cut;
+      if (!c) { if (want) need.push({ v, d: dist }); continue; }
+      kept++;
+      if (want) { c.hold = 0.6; c.used = now; } else c.hold = Math.max(0, c.hold - dt);
+      const target = want || c.hold > 0 ? 1 : 0;
+      const a0 = c.a;
+      c.a += Math.sign(target - c.a) * Math.min(Math.abs(target - c.a), dt * 5);
+      if (c.a < 0.001) c.a = 0;
+      if (c.a === 0 && a0 === 0) continue; // 쉬는 그림 (원래 높이 그대로)
+      const occl = c.a > 0 && c.parts.some((s) => s.zIndex > depth && s.x < x1 && s.x + s.width > x0 && s.y < y1 && s.y + s.height > y0) && this.cutOpaque(c, spx - c.x, spy - 26 - c.y);
+      for (const s of c.parts) { s.alpha = c.a * (occl ? 0.35 : 1); s.renderable = s.alpha > 0.005; }
+      for (const s of v.parts) { s.alpha = (this.faded.has(s) ? 0.28 : 1) * (1 - c.a); s.renderable = s.alpha > 0.005; }
+    }
+    if (need.length) {
+      need.sort((a, b) => a.d - b.d);
+      const t0 = performance.now();
+      for (const { v } of need) {
+        if (performance.now() - t0 > 6 && need[0].v !== v) break;
+        this.makeCut(v);
+        kept++;
+      }
+    }
+    if (kept > 24) {
+      const idle = [...this.bViews.values()].filter((v) => v.cut && v.cut.a === 0).sort((a, b) => a.cut!.used - b.cut!.used);
+      for (const v of idle) { if (kept <= 24) break; this.dropCut(v); kept--; }
+    }
+  }
+  /** 115차: 건물 하나의 1층 그림 (처음엔 투명 — updateCuts가 서서히 드러낸다) */
+  private makeCut(v: BView) {
+    const b = v.b;
+    const [sg, so] = this.signOf(b);
+    let d = drawBuildingKit(b, sg, this.night === 1, true, so);
+    if (this.season() === 'winter') d = { ...d, canvas: snowBuilding(d.canvas, b.i0 * 31 + b.j0 * 17, this.dalSnow(b.i0, b.j0), { ox: d.x, oy: d.y, b, z: buildingTop(b, true) - PPX }) };
+    const base = tex(d.canvas);
+    const parts = this.strips(base, d.x, d.y, b.i0, b.j0, b.w, b.d, -0.2);
+    for (const s of parts) { s.alpha = 0; s.renderable = false; }
+    const top = buildingTop(b, true);
+    v.cut = { parts, base, a: 0, hold: 0.6, used: performance.now(), x: d.x, y: d.y, w: d.canvas.width, h: d.canvas.height, cv: d.canvas, top, ly: (b.i0 + b.j0) * (TH / 2) - top + 4 };
+  }
+  /** 115차: 1층 그림의 그 자리에 벽이 있는가 (불투명 지도는 처음 필요할 때 한 번) */
+  private cutAlpha(c: CutView) {
+    if (!c.alpha) {
+      try { const id = c.cv.getContext('2d')!.getImageData(0, 0, c.w, c.h).data; const al = new Uint8Array(c.w * c.h); for (let k = 0; k < al.length; k++) al[k] = id[k * 4 + 3] > 24 ? 1 : 0; c.alpha = al; } catch { /* 읽을 수 없으면 상자 판정 */ }
+    }
+    return c.alpha;
+  }
+  private cutOpaque(c: CutView, x: number, y: number, pts: [number, number][] = [[0, 0], [0, -10], [0, 10], [-6, 0], [6, 0]]) {
+    const a = this.cutAlpha(c);
+    if (!a) return true;
+    const ix = Math.round(x), iy = Math.round(y);
+    for (const [dx, dy] of pts) { const xx = ix + dx, yy = iy + dy; if (xx >= 0 && yy >= 0 && xx < c.w && yy < c.h && a[yy * c.w + xx]) return true; }
+    return false;
   }
 
   private clearBuildings() {
@@ -2113,7 +2209,7 @@ export class WorldScene {
   private prioDress = false;
   private makeWalker(look: Look, i: number, j: number, kind: Walker['kind'], weapon: string | null = null, armor: string[] = []): Walker {
     // 39차: 서울 거리의 사람은 누구든 계절옷 (관광객 · 장사꾼 · 따라오는 이 · 맞서는 행인까지 — 반팔이 섞여 나오던 것)
-    if (kind !== 'player' && kind !== 'remote' && kind !== 'clerk' && (look.outfit ?? 'casual') === 'casual' && this.season()) look = this.dressForSeason(look, kind === 'thug' ? 'thug' : 'passer');
+    if (kind !== 'player' && kind !== 'remote' && kind !== 'clerk' && (look.outfit ?? 'casual') === 'casual' && this.clothSeason()) look = this.dressForSeason(look, kind === 'thug' ? 'thug' : 'passer');
     const sprite = new Sprite();
     sprite.visible = false;
     this.objects.addChild(sprite);
@@ -2164,7 +2260,7 @@ export class WorldScene {
    * 같은 모습이면 이미 합쳐 둔 그림을 그대로 쓴다. 지옥 괴물·특별한 인물은 따로
    */
   private npcLook(kind: NpcKind, weak?: Walker['weak'], gang?: Walker['gang']): Look {
-    const key = `${this.realm}|${this.zone.hell ? 'h' : ''}|${kind}|${weak ?? ''}|${gang ?? ''}|${this.season()}`;
+    const key = `${this.realm}|${this.zone.hell ? 'h' : ''}|${kind}|${weak ?? ''}|${gang ?? ''}|${this.clothSeason()}`;
     const cap = kind === 'passer' ? 12 : kind === 'thug' ? 4 : 5;
     let pool = LOOK_POOL.get(key);
     if (!pool) LOOK_POOL.set(key, (pool = []));
@@ -2191,6 +2287,17 @@ export class WorldScene {
     }
     return i >= 0 && j >= 0 && i < z.W && j < z.H && this.dalMask[j * z.W + i] === 1;
   }
+  /**
+   * 115차 옷의 계절 — 서울은 날씨의 계절 그대로. 홍콩(홍콩 시각): 12~2월 'hkWinter'(패딩 · 재킷) · 6~9월 'hkSummer'(반팔 · 반바지 · 미니스커트) · 그 밖 'hkLong'(긴팔 티 위주).
+   * 방콕 · 천국 · 지옥은 '' (늘 그 차림). 눈 · 발자국 같은 날씨는 season()만 본다 (홍콩엔 눈이 오지 않는다)
+   */
+  private clothSeason(): 'winter' | 'spring' | 'summer' | 'autumn' | 'hkWinter' | 'hkSummer' | 'hkLong' | '' {
+    if (this.realm === 'real' && !this.zone.hell && this.zone.city === 'hk') {
+      const m = DEV_MONTH || Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hong_Kong', month: 'numeric' }).format(new Date()));
+      return m === 12 || m <= 2 ? 'hkWinter' : m >= 6 && m <= 9 ? 'hkSummer' : 'hkLong';
+    }
+    return this.season();
+  }
   private season(): 'winter' | 'spring' | 'summer' | 'autumn' | '' {
     if (this.realm !== 'real' || this.zone.hell || this.zone.city !== 'seoul') return '';
     const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' }).formatToParts(new Date());
@@ -2206,12 +2313,13 @@ export class WorldScene {
    *  (35차엔 겨울 코트가 우비 몸이라 얼굴이 두건 속에 가려지고, 점퍼 차림은 반팔 몸이었다)
    */
   private dressForSeason(l: Look, kind: NpcKind, weak?: Walker['weak'], gang?: Walker['gang']): Look {
-    const se = this.season();
+    const se = this.clothSeason();
     if (!se || weak === 'shade' || gang === 'robber' || l.child) return l;
     const o = l.outfit ?? 'casual';
     if (o !== 'casual' && o !== 'mafia') return l; // 앞치마·수영복 같은 특별한 차림은 그대로
     const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
     const dark = (h: string) => { const n = parseInt(h.slice(1), 16); const f = (v: number) => Math.round(v * 0.62).toString(16).padStart(2, '0'); return `#${f(n >> 16)}${f((n >> 8) & 255)}${f(n & 255)}`; };
+    if (se === 'hkWinter' || se === 'hkLong' || se === 'hkSummer') return this.dressHk(l, se, kind, gang, pick, dark);
     if (se === 'winter') {
       const pants = pick(['#1e1e22', '#2a2c34', '#3a3a40', '#2e3a52']);
       if (gang === 'mafia' || gang === 'enforcer') return { ...l, outfit: 'padding', cols: { ...l.cols, 3: '#121214', 9: '#060608', 4: '#121216', 5: '#0a0a0a' } };
@@ -2227,6 +2335,38 @@ export class WorldScene {
     if (Math.random() > longP) return l;
     const jk = se === 'autumn' ? pick(['#7a5a3a', '#4a5a3a', '#5a2a2e', '#3a4a5a', '#8a7a5a', '#2a2c34']) : pick(['#e8e2d0', '#a8c0d8', '#d8b8b0', '#c8d0a8', '#f2efe6', '#7a8aa0']);
     return { ...l, outfit: 'casualL', cols: { ...l.cols, 3: jk, 9: jk } };
+  }
+  /**
+   * 115차 홍콩 계절옷 (사용자 정한 대로):
+   *  12~2월 — 패딩 넷에 재킷 여섯 (홍콩 겨울은 서울만큼 춥지 않아 재킷이 더 많다) · 마피아 · 행동대장은 검은 패딩
+   *  6~9월 — 반팔 · 반바지 · 미니스커트: 남자는 반바지 여섯 · 반팔에 긴 바지 넷 / 여자는 미니스커트 넷 · 반바지 셋 · 반팔에 긴 바지 셋
+   *  그 밖(3~5 · 10~11월) — 긴팔 티 여덟 반에 반팔 한 반
+   */
+  private dressHk(l: Look, se: 'hkWinter' | 'hkLong' | 'hkSummer', kind: NpcKind, gang: Walker['gang'] | undefined, pick: <T>(a: T[]) => T, dark: (h: string) => string): Look {
+    const o = l.outfit ?? 'casual';
+    if (se === 'hkWinter') {
+      const pants = pick(['#1e1e22', '#2a2c34', '#3a3a40', '#2e3a52', '#4a4a44']);
+      if (gang === 'mafia' || gang === 'enforcer') return { ...l, outfit: 'padding', cols: { ...l.cols, 3: '#121214', 9: '#060608', 4: '#121216', 5: '#0a0a0a' } };
+      if (o === 'mafia') return l;
+      if (Math.random() < (kind === 'thug' ? 0.3 : 0.4)) {
+        const coat = pick(['#16161a', '#1e2436', '#3a3c42', '#c8b89a', '#4a4a38', '#e8e6e0']);
+        return { ...l, outfit: 'padding', cols: { ...l.cols, 3: coat, 9: dark(coat), 4: pants, 5: '#1a1816' } };
+      }
+      const jk = pick(['#1e2436', '#16161a', '#4a5236', '#3a4e6a', '#5a5e64', '#8a6a44', '#6a2a2e', '#a89a80']); // 남색 · 검정 · 카키 · 데님 · 회색 · 낙타 · 버건디 · 베이지
+      return { ...l, outfit: 'casualL', cols: { ...l.cols, 3: jk, 9: jk, 4: pants, 5: '#1a1816' } };
+    }
+    if (o === 'mafia') return l;
+    if (se === 'hkLong') {
+      if (Math.random() > 0.85) return l;
+      const tee = pick(['#f2f0ea', '#d8d8d4', '#16161a', '#1e2a3a', '#e8c8c8', '#b8c8b0', '#efe6d2', '#8a9ab0', '#5a2a2e']);
+      return { ...l, outfit: 'casualL', cols: { ...l.cols, 3: tee, 9: tee } };
+    }
+    // 여름: 체형 1 몸 (반바지 · 미니스커트 몸은 한 체형만 구웠다)
+    const r = Math.random(), f = l.sex === 'f';
+    const tee = pick(['#f4f2ec', '#f4f2ec', '#16161a', '#e8546a', '#3a7ad0', '#f2c84a', '#6ab8a8', '#d8d0f0', '#ff8a5a', '#8ac26a']);
+    if (f ? r < 0.4 : false) return { ...l, build: 1, outfit: 'casualM', cols: { ...l.cols, 3: tee, 4: pick(['#3a5a8a', '#16161a', '#f2efe6', '#e8b8c8', '#5a6a8a', '#c8a878']), 5: pick(['#f2f0ea', '#1a1816', '#c8a878']) } };
+    if (f ? r < 0.7 : r < 0.6) return { ...l, build: 1, outfit: 'casualS', cols: { ...l.cols, 3: tee, 4: pick(['#4a6a9a', '#c8b48a', '#16161a', '#5a6040', '#e8e4da', '#3a4a6a']), 5: pick(['#f2f0ea', '#1a1816', '#5a4a3a']) } };
+    return { ...l, cols: { ...l.cols, 3: tee } }; // 반팔 · 긴 바지 그대로
   }
   private npcLookNew(kind: NpcKind, weak?: Walker['weak'], gang?: Walker['gang']): Look {
     const r = (n: number) => Math.floor(Math.random() * n);
@@ -5377,7 +5517,7 @@ export class WorldScene {
     const tour = kind === 'passer' && this.realm === 'real' && !weak && Math.random() < tourRate ? (['w', 'w', 'b', 'a', 'a'] as const)[Math.floor(Math.random() * 5)] : undefined;
     const lookOf = () => {
       if (!tour) return this.npcLook(kind, weak, gang);
-      const key = `tour|${JSON.stringify(tour)}|${this.season()}`;
+      const key = `tour|${JSON.stringify(tour)}|${this.clothSeason()}`;
       let pool = LOOK_POOL.get(key);
       if (!pool) LOOK_POOL.set(key, (pool = []));
       if (pool.length >= 4) return pool[Math.floor(Math.random() * pool.length)];
@@ -10279,7 +10419,8 @@ export class WorldScene {
     for (const [k, v] of this.bViews) {
       if (k < 0 || wx < v.x || wx > v.x + v.w || wy < v.y || wy > v.y + v.h) continue; // 지도 밖 건물은 고를 수 없다
       const b = this.zone.buildings[k];
-      const h = b.cat === 'attraction' ? 0 : v.top; // 53차: 놀이기구는 바닥 받침만 누를 수 있다 — 대관람차 바퀴 · 레일은 하늘이라 그 너머 땅(관람차 북쪽 길)을 누른 것
+      const cut = v.cut && v.cut.a > 0.5 ? v.cut : null; // 115차: 걷어낸 건물은 1층 그림으로 고른다
+      const h = b.cat === 'attraction' ? 0 : cut ? cut.top : v.top; // 53차: 놀이기구는 바닥 받침만 누를 수 있다 — 대관람차 바퀴 · 레일은 하늘이라 그 너머 땅(관람차 북쪽 길)을 누른 것
       let hitB = false;
       for (let z = 0; z <= h && !hitB; z += 4) {
         const fx = (wx / (TW / 2) + (wy + z) / (TH / 2)) / 2, fy = ((wy + z) / (TH / 2) - wx / (TW / 2)) / 2;
@@ -10288,7 +10429,7 @@ export class WorldScene {
       if (!hitB) continue;
       // 61차: 상자(바닥 × 가장 높은 곳)만 보면 낮은 날개채 위 · 지붕 너머의 빈 하늘까지 건물로 잡혀, 그 뒤의 땅을 눌렀는데
       //   건물 앞 밑동으로 돌아 내려갔다 (천국 구름 대성당 북쪽 잔디). 누른 그 픽셀에 건물 그림이 실제로 있을 때만 건물이다
-      if (!this.solidAt(v, wx - v.x, wy - v.y)) continue;
+      if (cut ? !this.cutOpaque(cut, wx - cut.x, wy - cut.y, [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) : !this.solidAt(v, wx - v.x, wy - v.y)) continue;
       const z = b.i0 + b.j0 + b.w + b.d;
       if (z > bz) { best = k; bz = z; }
     }
@@ -10660,7 +10801,7 @@ export class WorldScene {
     //    손가락 아래 벽 밑동(앞쪽 보도)으로 걸어간다. 가게 문 근처면 문 앞으로 맞춰 준다 → 도착하면 출입 아이콘
     let kb = this.buildingAt(gx, gy);
     // 비쳐 보이는(앞을 가리는) 건물은 누를 수 없다: 그 너머의 땅을 누른 것
-    if (kb !== null && this.bViews.get(kb)?.parts.some((s) => s.alpha < 1)) kb = null;
+    { const vv = kb !== null ? this.bViews.get(kb) : undefined; if (vv && (vv.cut && vv.cut.a > 0.5 ? vv.cut.parts.some((s) => s.alpha < 0.9) : vv.parts.some((s) => s.alpha < 1))) kb = null; } // 115차: 걷어낸 건물은 1층 그림이 비칠 때만
     if (kb !== null && this.zone.buildings[kb].cat === 'shipctr' && this.heavenStair && !this.zone.heavenGen) { // 52차: 우주센터 — 문 앞으로 가면 환생 로비로 · 90차: 천국 1층은 들어가는 관제실
       const st = this.heavenStair, b = this.zone.buildings[kb];
       this.cancelActs(); this.hooks.place(this.nameOf(b) ?? L.cloudStair, L.cloudStairSub);
@@ -14270,6 +14411,7 @@ export class WorldScene {
     }
     if (this.riding) this.seeThrough(-1e6, -1e6, -1e6); else this.seeThrough(px, py, p.x + p.y); // 46차: 놀이기구 위에선 건물을 비추지 않는다
     this.updateGhosts(p.x, p.y, dt);
+    this.updateCuts(px, py, p.x + p.y, dt); // 115차 건물 걷어내기
     this.updateBillboards(dt); // 83차
     this.refreshNight(nf);
     if (GFX_COMPAT && (this.compatT -= dt) <= 0) { this.compatT = 0.5; this.compatSweep(); }
@@ -15120,7 +15262,7 @@ export class WorldScene {
       const v = this.bViews.get(k);
       if (!v) { this.label.visible = false; return; }
       text = f.kind === 'shop' ? t().shopLabel : this.nameOf(this.zone.buildings[k]);
-      x = v.lx; y = v.ly;
+      x = v.lx; y = v.cut && v.cut.a > 0.5 ? v.cut.ly : v.ly; // 115차: 걷어낸 건물은 1층 지붕 위에
     }
     if (this.labelFill !== fill) { this.labelFill = fill; this.labelText.style.fill = fill; }
     if (this.labelText.text !== text || this.labelText.resolution !== this.pxScale().dz) {

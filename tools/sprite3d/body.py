@@ -338,6 +338,32 @@ class Doll:
             P = Part(g + '.collar')
             limb(P, self.V(0, .0, 1.405), self.V(0, .0, 1.445), [(0, .07 * self.s * self.bw, .062 * self.s), (1, .062 * self.s * self.bw, .056 * self.s)], top, None, segs=14, caps=(False, False))
             ob = finish(P); bind(ob, self.arm, lambda co: {'spine': 1.0}); self.add(g, ob)
+        elif name in ('casualS', 'casualM'):
+            # 115차 홍콩 여름(6~9월): 반팔 티 · 맨다리 · 운동화 + 반바지(허벅지 중간까지 · 통이 조금 넉넉) 또는 미니스커트(허벅지 위 · 살짝 퍼진 A라인)
+            #   구역: 살 1 · 윗옷 3 · 반바지/치마 4 · 신 5 — 게임이 색을 입힌다
+            top = rmat('top', .85, .15); bot = rmat('bottom', .8, .15); shoe = rmat('shoe', .5, .4); skin = rmat('skin', .6, .3)
+            s = self.s
+            self.torso(g, top, bot, hem=1.0)
+            self.head(g); self.arms(g, top, .45); self.hands(g); self.legs(g, skin, shoe)
+            if name == 'casualS':
+                lg = self.p['leg'] * self.bw * self.p.get('legmass', 1.0)
+                for k in 'LR':
+                    hp, kn = self.bones[f'thigh.{k}'][0], self.bones[f'thigh.{k}'][1]
+                    end = hp + (kn - hp) * .5
+                    P = Part(f'{g}.shorts.{k}')
+                    limb(P, hp + Vector((0, 0, .05 * s)), end, [(0, .098 * lg, .1 * lg), (.6, .099 * lg, .099 * lg), (1, .097 * lg, .096 * lg)], bot, None, segs=12, caps=(False, False))
+                    limb(P, end - (end - hp) * .08, end, [(0, .101 * lg, .099 * lg), (1, .101 * lg, .099 * lg)], bot, None, segs=12, caps=(False, False))   # 단 접은 자리
+                    ob = finish(P); bind(ob, self.arm, autow(self.bones, ['hips', f'thigh.{k}'], power=4)); self.add(g, ob)
+            else:
+                def skirt_w(co):
+                    h = (1 - smooth(co.z, .7 * s, 1.0 * s)) * .5
+                    wl = smooth(co.x, -.07 * s, .07 * s)
+                    return {'hips': 1 - h, 'thigh.L': h * wl, 'thigh.R': h * (1 - wl)}
+                P = Part(g + '.mini')
+                tab = [(1.02, .172, .132), (.93, .196, .15), (.84, .218, .165), (.76, .232, .176)]
+                rings = [(self.V(0, .004, z), Vector((0, -1, 0)), Vector((1, 0, 0)), rx * s * self.bw + .012, ry * s + .014) for z, rx, ry in tab]
+                loft(P, rings, bot, None, segs=18, caps=(False, False))
+                ob = finish(P); bind(ob, self.arm, skirt_w); self.add(g, ob)
         elif name == 'padding':
             # 39차 서울 겨울: 무릎까지 오는 롱패딩 — 가로로 누빈 줄(안감 색 9), 세운 깃, 두툼한 긴 소매, 겨울 신발. 모자는 없다 (머리가 보인다)
             coat = rmat('top', .7, .2); seam = rmat('gown', .85, .1); bot = rmat('bottom', .8, .15); shoe = rmat('shoe', .5, .4)
