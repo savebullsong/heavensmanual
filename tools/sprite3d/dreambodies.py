@@ -870,3 +870,5 @@ from bodies95 import NEW95   # 95차: 10층 필드 보스 몰덴 (금빛 부식�
 NEW.update(NEW95)
 from bodies103 import NEW103   # 103차: 서울 옛 동네의 한 권사 · 13층 아래 계단 앞의 인시토르
 NEW.update(NEW103)
+from bodies109 import NEW109   # 109차: 지옥 1층 밀수업자 파를로 (베이지 정장 · 곱슬머리 · 콧수염 · 담배)
+NEW.update(NEW109)

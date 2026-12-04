@@ -451,6 +451,8 @@ interface Walker {
   muay?: 'm' | 'f';
   /** 83차 주식 아저씨의 팻말 (앞 · 뒤 그림) */
   sign?: Sprite;
+  /** 109차 파를로가 문 담배: 불씨 · 오르는 연기 (들이쉴 때 불씨가 밝아지고, 다 들이쉬면 크게 내뿜는다) */
+  cig?: { glow: Sprite; puffs: { g: Graphics; t: number; life: number; vx: number; vy: number; r: number }[]; next: number; drag: number };
   maskPhase?: number; maskT?: number; maskSummons?: number; // 54차 마르시온 가면
   leader?: boolean; packLead?: Walker; // 54차 깊은 들판의 무리 우두머리 · 그를 따르는 무리
   /** 103차 칠흑의 막다른 길에 숨어 선 악마: 가만히 서 있다가 바로 앞에 오면 덮친다 (내다보는 쪽) */
@@ -811,7 +813,10 @@ const HOME_REST = 3;
 /** 100차 지옥 1층 밀수업자 파를로 */
 /** 105차 통행국 서기 — 관유 매점 악마 직원(demonmerchant)과 같은 몸, 잿빛 살갗 · 먹빛 겉옷 · 바랜 놋쇠 */
 const SCRIBE_LOOK: Look = { ...DEMON_MERCHANT_LOOKS[0], cols: { ...DEMON_MERCHANT_LOOKS[0].cols, 1: '#a4a4ae', 3: '#4c5870', 4: '#3e4048', 5: '#2c2c34', 7: '#6a6458', 10: '#efe6d0', 12: '#b8a070', 13: '#8a6a3a' } };
-const PARLO_LOOK: Look = { sex: 'm', build: 2, skin: 1, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: '#c89a74', 2: '#16100e', 3: '#e8e2d2', 4: '#34466a', 5: '#2a1e16', 9: '#e8e2d2', 10: '#c89a74' } };
+// 109차 파를로: 전용 몸 — 크림 베이지 정장 · 흰 셔츠 · 갈색 바탕에 푸른 줄 넥타이 · 검은 곱슬머리 · 짙은 콧수염 · 입에 문 담배 (연기는 cigFx)
+const PARLO_LOOK: Look = { sex: 'm', build: 2, skin: 1, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'parlo', cols: { 1: '#c99a72', 2: '#16110e', 3: '#cdbb9c', 4: '#bba98a', 5: '#4a3022', 6: '#2a1a12', 9: '#f2efe6', 10: '#f4f0e8', 11: '#ff6a2a', 12: '#9a7452', 14: '#4a7ab8', 15: '#2a1e18' } };
+/** 109차 파를로 담배 끝(불씨)의 자리 — 발 기준, 바라보는 쪽마다 (구운 그림에서 잰 값. 등진 ne · n은 머리 뒤라 반대편을 본떠 짐작) */
+const PARLO_TIP: Record<Dir, [number, number]> = { se: [5, -39], sw: [-2, -37.5], s: [2, -37.5], e: [4.6, -41], w: [-4.8, -38.5], nw: [-5.4, -40.5], ne: [2, -40.5], n: [-2, -40.5] };
 const MAFIA_LOOKS: Look[] = [
   { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: '#16181c', 4: '#14161a', 5: '#0e0c0c', 10: '#f2f0ea', 12: '#a8202a', 14: '#d9b44a', 15: '#08080a' } },
   { sex: 'm', build: 1, skin: 2, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: '#1e1a24', 4: '#14161a', 5: '#0e0c0c', 10: '#f2f0ea', 12: '#c9a23e', 14: '#d9b44a', 15: '#08080a' } },
@@ -1558,6 +1563,45 @@ export class WorldScene {
     }
     return this._beam;
   }
+  /** 109차 파를로의 담배 — 끝의 불씨는 숨 쉬듯 깜박이고, 가는 연기가 끊임없이 오르다 흩어진다. 몇 초마다 한 번 깊이 빨면 불씨가 밝아지고 뒤이어 뭉게 연기를 내뿜는다 */
+  private cigFx(w: Walker, dt: number) {
+    let c = w.cig;
+    if (!c) {
+      const glow = new Sprite(this.glowTex()); glow.anchor.set(0.5); glow.tint = 0xff5a1e; glow.blendMode = 'add'; glow.eventMode = 'none'; this.objects.addChild(glow);
+      c = w.cig = { glow, puffs: [], next: 0.2, drag: 3 + Math.random() * 4 };
+    }
+    const on = w.down <= 0 && w.sprite.visible && w.sprite.alpha > 0.05;
+    const k = bk(w), fl = Math.sign(w.sprite.scale.x || 1);
+    const [tx, ty] = PARLO_TIP[w.dir] ?? PARLO_TIP.sw;
+    const x = w.sprite.position.x + tx * k * fl, y = w.sprite.position.y + ty * k;
+    const back = w.dir === 'n' || w.dir === 'ne';
+    const puff = (big: boolean) => {
+      const g = new Graphics(), r = big ? 1.6 + Math.random() * 0.8 : 0.9 + Math.random() * 0.4;
+      g.circle(0, 0, 1).fill({ color: 0xe8e4dc }); g.eventMode = 'none'; g.position.set(x + (big ? (Math.random() - 0.5) * 2 : 0), y - 0.5); g.zIndex = w.x + w.y + 0.01; this.objects.addChild(g);
+      c!.puffs.push({ g, t: 0, life: big ? 2.4 + Math.random() * 0.8 : 1.8 + Math.random() * 0.8, vx: (big ? (fl * (w.dir === 'sw' || w.dir === 'w' || w.dir === 'nw' ? -1 : 1)) * (5 + Math.random() * 4) : (Math.random() - 0.5) * 2.4), vy: big ? -(6 + Math.random() * 3) : -(7 + Math.random() * 3), r });
+    };
+    c.drag -= dt;
+    const inhale = c.drag < 0;
+    if (c.drag <= -1.2) { c.drag = 6 + Math.random() * 6; if (on) for (let n = 0; n < 4; n++) puff(true); } // 다 빨고 나면 뭉게 연기
+    c.glow.visible = on && !back;
+    c.glow.position.set(x, y); c.glow.zIndex = w.x + w.y + 0.006;
+    c.glow.scale.set(inhale ? 0.068 + Math.min(1, -c.drag) * 0.018 : 0.05 + Math.sin(this.time * 2.7) * 0.007);
+    c.glow.alpha = inhale ? 1 : 0.6 + Math.sin(this.time * 3.3) * 0.15;
+    c.next -= dt;
+    if (on && !inhale && c.next <= 0 && c.puffs.length < 16) { c.next = 0.3 + Math.random() * 0.28; puff(false); }
+    for (let i = c.puffs.length - 1; i >= 0; i--) {
+      const q = c.puffs[i];
+      q.t += dt;
+      const f = q.t / q.life;
+      if (f >= 1 || !on) { q.g.destroy(); c.puffs.splice(i, 1); continue; }
+      q.g.position.x += (q.vx * (1 - f * 0.6) + Math.sin(this.time * 2.2 + q.life * 9) * 2.2 * f) * dt;
+      q.g.position.y += q.vy * (1 - f * 0.35) * dt;
+      q.g.scale.set(q.r * (1 + f * 2.6));
+      q.g.alpha = (q.r > 1.5 ? 0.42 : 0.3) * (f < 0.15 ? f / 0.15 : 1 - (f - 0.15) / 0.85);
+      q.g.zIndex = w.x + w.y + 0.01;
+    }
+  }
+
   private glowTex() {
     if (!this._glow) this._glow = tex(glowCanvas());
     return this._glow;
@@ -5071,6 +5115,7 @@ export class WorldScene {
     w.bossGlow?.destroy(); w.leadRing?.destroy(); w.hshadow?.destroy(); w.ffGlow?.destroy();
     w.wings?.destroy();
     w.horns?.destroy(); w.sign?.destroy();
+    if (w.cig) { w.cig.glow.destroy(); for (const q of w.cig.puffs) q.g.destroy(); w.cig = undefined; }
     w.ferum?.arms.forEach((a) => a.destroy());
     w.devTail?.destroy();
     w.pack?.under.destroy(); w.pack?.over.destroy();
@@ -10978,7 +11023,7 @@ export class WorldScene {
     if (w.kind === 'vendor') {
       w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir);
       const hv = (w.vend ?? 'junk') as HellVendor;
-      if (pd.kind === 'look') { this.hooks.say(this.npcName(w), hv === 'butcher' ? L.butcherLook : hv === 'junk' ? L.junkLook : L.hvLook[hv as keyof typeof L.hvLook] ?? L.junkLook); return; }
+      if (pd.kind === 'look') { this.hooks.say(this.npcName(w), hv === 'butcher' ? L.butcherLook : hv === 'junk' ? L.junkLook : L.hvLook[hv as keyof typeof L.hvLook] ?? L.junkLook, hv === 'parlo' ? 'parlo' : undefined); return; } // 109차: 파를로를 살펴보면 그림과 함께
       this.hooks.vendor(hv);
       return;
     }
@@ -13592,6 +13637,7 @@ export class WorldScene {
         }
       }
       if (w.horns) { w.horns.visible = w.down <= 0 && w.sprite.visible; w.horns.position.set(sx, sy - 47 * bk(w)); w.horns.zIndex = w.x + w.y + 0.003; }
+      if (w.vend === 'parlo') this.cigFx(w, dt); // 109차
       if (w.sign) { // 83차 주식 아저씨의 팻말: 머리 위 두 손에 — 등지면 뒷면이 몸 뒤로. 외칠 때(팔 흔들기) 들썩인다
         const k = bk(w), backSide = w.dir === 'n' || w.dir === 'ne' || w.dir === 'nw';
         const tx = this.signTex(backSide); if (w.sign.texture !== tx) w.sign.texture = tx;

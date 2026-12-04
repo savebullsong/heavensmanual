@@ -5459,7 +5459,7 @@ async function talkToParlo() {
   const L = t();
   busy = true;
   const name = (L.hvName as Record<string, string[]>).parlo[0];
-  dlg.open({ name, exit: true });
+  dlg.open({ name, portrait: 'parlo', exit: true }); // 109차: 대화창에 파를로 그림
   await dlg.say(pick(L.parloGreet));
   const feeT = priceText(SMUG_HELL_FEE, true);
   for (;;) {
