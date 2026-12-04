@@ -386,7 +386,14 @@ export const ITEMS: ItemDef[] = [
   { key: 'porterbag', cat: 'goods', price: 1800, store: 'tools', carry: 20, icon: 'porterbag', name: { ko: '짐꾼 가방', th: 'เป้คนแบกของ', en: "Porter's pack" } }, // 54차 무게 한도 +20
   { key: 'handcart', cat: 'goods', price: 6800, store: 'tools', carry: 60, slow: 0.1, icon: 'handcart', name: { ko: '리어카', th: 'รถเข็นของ', en: 'Handcart' } }, // 54차 무게 한도 +60 · 걸음 −10%
   { key: 'hporterbag', cat: 'goods', price: 8000, hell: true, store: 'hjunk', carry: 10, icon: 'porterbag', tint: '#5a3a2a', name: { ko: '넝마 짐 보따리', th: 'ห่อผ้าขี้ริ้วแบกของ', en: 'Rag bundle pack' } }, // 54차 지옥 넝마장수 · 91차: 90닢에 +20은 사기템 → 8,000닢 · +10
-  { key: 'blanket', cat: 'armor', price: 390, def: 0, wear: 'back', store: 'tools', icon: 'blanket', tint: '#8a5a4a', cape: { regen: 0.25 }, name: { ko: '낡은 모포', th: 'ผ้าห่มเก่า', en: 'Old wool blanket' } },
+  { key: 'blanket', cat: 'armor', price: 390, def: 0, wear: 'back', icon: 'blanket', tint: '#8a5a4a', cape: { regen: 0.25 }, name: { ko: '담요', th: 'ผ้าห่ม', en: 'Blanket' } }, // 116차: 우주새(와 철물점)에서 — 노숙할 때 덮는다
+  { key: 'newscape', cat: 'armor', price: 60, def: 0, wear: 'back', icon: 'blanket', tint: '#cfc8b4', name: { ko: '신문지 망토', th: 'เสื้อคลุมหนังสือพิมพ์', en: 'Newspaper cape' } }, // 116차 우주새: 가장 싼 노숙
+  // 116차 옷 가게 · 백화점의 외투 (등 칸 · 방어력 · 덮고 노숙할 수 있다)
+  { key: 'trenchbeige', cat: 'armor', price: 2490, def: 1, wear: 'back', store: 'clothes', icon: 'trench', tint: '#b89a6a', name: { ko: '베이지 트렌치코트', th: 'เทรนช์โค้ตสีเบจ', en: 'Beige trench coat' } },
+  { key: 'woolcoat', cat: 'armor', price: 3290, def: 1, wear: 'back', store: 'clothes', icon: 'trench', tint: '#6a6a70', name: { ko: '회색 울 코트', th: 'โค้ตขนสัตว์สีเทา', en: 'Grey wool coat' } },
+  { key: 'navylong', cat: 'armor', price: 4590, def: 2, wear: 'back', store: 'clothes', icon: 'trench', tint: '#26304a', name: { ko: '남색 롱코트', th: 'โค้ตยาวสีกรมท่า', en: 'Navy long coat' } },
+  { key: 'longpadding', cat: 'armor', price: 6900, def: 2, wear: 'back', store: 'dept', icon: 'trench', tint: '#1c1c22', cape: { regen: 0.15 }, name: { ko: '검은 롱패딩', th: 'เสื้อขนเป็ดตัวยาวสีดำ', en: 'Black long puffer' } },
+  { key: 'camelcoat', cat: 'armor', price: 12900, def: 2, wear: 'back', store: 'dept', icon: 'trench', tint: '#b8864a', cape: { quiet: 0.1 }, name: { ko: '카멜 캐시미어 롱코트', th: 'โค้ตแคชเมียร์ยาวสีคาเมล', en: 'Camel cashmere long coat' } },
   { key: 'poncho', cat: 'armor', price: 650, def: 1, wear: 'back', store: 'tools', icon: 'cape', tint: '#3c6a8a', cape: { swift: 0.05 }, name: { ko: '비옷 판초', th: 'เสื้อปอนโช่กันฝน', en: 'Rain poncho' } },
   { key: 'wrapcoat', cat: 'armor', price: 4200, def: 2, wear: 'back', store: 'dept', icon: 'cape', tint: '#2a2c34', cape: { quiet: 0.2 }, name: { ko: '어깨에 걸친 외투', th: 'เสื้อคลุมพาดไหล่', en: 'Shoulder-draped overcoat' } },
   { key: 'hshroud', cat: 'armor', price: 600, def: 1, wear: 'back', hell: true, store: 'hjunk', icon: 'cape', tint: '#6a645c', cape: { hazard: 0.5 }, name: { ko: '재 묻은 수의', th: 'ผ้าห่อศพเปื้อนเถ้า', en: 'Ash-stained shroud' } },
@@ -634,7 +641,7 @@ export const STORES: Record<'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'd
   // 17차: 우주새와 다른 무기를 파는 거리 상인
   // 26차: 현실 값 · 겹치지 않게 (식칼은 우주새)
   tools: ['pipe', 'hammer', 'sickle', 'crowbar', 'shovel', 'hatchet', 'wrench', 'machete', 'boltcutter', 'sledge', 'fireaxe', 'blanket', 'poncho', 'raincoatlong'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })).concat([{ key: 'water', price: 10 }]), // 잡화점·철물점·수리점: 공구와 농기구
-  dept: [{ key: 'bat', price: 800 }, { key: 'metalbat', price: 1500 }, ...['tee_white', 'tee_black', 'jeans', 'slacks'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), /* 56차: 백화점에도 옷 */ ...['damascus', 'tomahawk', 'wrapcoat', 'labcoat'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), { key: 'cola', price: 20 }, { key: 'chips', price: 35 }], // 백화점·쇼핑몰: 운동용품 · 35차 고급 아웃도어 칼·도끼
+  dept: [{ key: 'bat', price: 800 }, { key: 'metalbat', price: 1500 }, ...['tee_white', 'tee_black', 'jeans', 'slacks'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), /* 56차: 백화점에도 옷 */ ...['damascus', 'tomahawk', 'wrapcoat', 'longpadding', 'camelcoat', 'labcoat'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), { key: 'cola', price: 20 }, { key: 'chips', price: 35 }], // 백화점·쇼핑몰: 운동용품 · 35차 고급 아웃도어 칼·도끼
   antique: ['whip', 'gladius', 'cutlass', 'saber', 'rapier', 'katana', 'spear', 'shinsakuto', 'nihonto', 'meisterblade', 'treasureblade', 'meteorblade', 'legendblade', 'skycleaver'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), // 기념품·골동품 가게: 진열장의 칼
 };
 

@@ -357,7 +357,7 @@ export function drawRoomBackground(): { canvas: HTMLCanvasElement; x: number; y:
   R(g, ux - 4, uy - 12, 8, 12, '#3a3f46'); R(g, ux - 4, uy - 12, 2, 12, '#5a616b'); R(g, ux - 4, uy - 13, 8, 2, '#22252a');
   line(g, ux - 1, uy - 12, ux - 3, uy - 26, 1, '#14100c'); line(g, ux + 2, uy - 12, ux + 3, uy - 24, 1, '#5a1a1c');
   R(g, ux - 4, uy - 29, 2, 3, '#14100c'); R(g, ux + 2, uy - 27, 2, 3, '#7a2a26');
-  const [px2, py2] = p(8.5, 3.5, 0); // 35차: 화분은 카운터 끝 앞으로 (보관 우리는 앞 오른쪽 바닥)
+  const [px2, py2] = p(0.5, 3.55, 0); // 116차: 선인장 화분은 왼쪽 창 아래 의자의 오른쪽으로 (예전 자리 · 카운터 끝 앞에는 볏짚)
   ellipse(g, px2, py2, 8, 3.4, 'rgba(0,0,0,0.35)');
   R(g, px2 - 5, py2 - 9, 10, 9, '#8a4a2e'); R(g, px2 - 5, py2 - 9, 2, 9, '#a8603e'); R(g, px2 - 6, py2 - 10, 12, 2, '#6e3a24');
   const rr = rnd(3);
@@ -553,3 +553,55 @@ export function drawLamp(): HTMLCanvasElement {
 }
 
 export { nightFactor };
+
+/**
+ * 116차 볏짚 더미 (현실 우주새만): 예전 선인장 자리 — 카운터 끝 앞, 보관 우리만큼 넓게. 누르면 '잠자기' (담요 없이 1분에 1%씩 쉰다).
+ * 낮게 쌓은 금빛 짚: 바닥 그늘 · 둥근 윗면 · 비죽 나온 짚 끝 · 흩어진 짚 몇 가닥
+ */
+export const STRAW = { x0: 6.5, x1: 8.75, y0: 3.05, y1: 3.98, h: 17 };
+export function drawStraw(): { canvas: HTMLCanvasElement; x: number; y: number } {
+  const { x0, x1, y0, y1, h } = STRAW;
+  const raw = (x: number, y: number, z: number): Pt => [(x - y) * 32, (x + y) * 16 - z];
+  const pts: Pt[] = [];
+  for (const x of [x0 - 0.3, x1 + 0.3]) for (const y of [y0 - 0.3, y1 + 0.3]) for (const z of [0, h + 8]) pts.push(raw(x, y, z));
+  const minX = Math.floor(Math.min(...pts.map((q) => q[0]))) - 4, minY = Math.floor(Math.min(...pts.map((q) => q[1]))) - 4;
+  const maxX = Math.ceil(Math.max(...pts.map((q) => q[0]))) + 4, maxY = Math.ceil(Math.max(...pts.map((q) => q[1]))) + 4;
+  const [c, g] = cv(maxX - minX, maxY - minY);
+  const at = (x: number, y: number, z: number): Pt => { const [a, b] = raw(x, y, z); return [a - minX, b - minY]; };
+  const S = ['#e2c27a', '#cfa95a', '#b48c44', '#8a6a30', '#f0d898'];
+  // 바닥 그늘 (오른쪽 아래로)
+  quad(g, [at(x0 - 0.1, y0 - 0.05, 0), at(x1 + 0.2, y0 - 0.05, 0), at(x1 + 0.2, y1 + 0.2, 0), at(x0 - 0.1, y1 + 0.2, 0)], 'rgba(0,0,0,0.3)');
+  // 몸통: 앞면(어둡게) · 오른쪽 면 · 둥근 윗면 — 가장자리는 낮게, 가운데는 높게
+  const hz = (x: number, y: number) => { const u = (x - x0) / (x1 - x0), v = (y - y0) / (y1 - y0); return h * Math.max(0.25, Math.sin(Math.PI * Math.min(1, Math.max(0, u))) ** 0.5 * Math.sin(Math.PI * Math.min(1, Math.max(0, v))) ** 0.6); };
+  const N = 22;
+  const front: Pt[] = [], top: Pt[] = [];
+  for (let k = 0; k <= N; k++) { const x = x0 + ((x1 - x0) * k) / N; front.push(at(x, y1, hz(x, y1 - 0.25))); }
+  quad(g, [at(x0, y1, 0), ...front, at(x1, y1, 0)], S[2]);
+  const side: Pt[] = [];
+  for (let k = 0; k <= 10; k++) { const y = y0 + ((y1 - y0) * k) / 10; side.push(at(x1, y, hz(x1 - 0.25, y))); }
+  quad(g, [at(x1, y0, 0), ...side, at(x1, y1, 0)], S[3]);
+  for (let k = 0; k <= N; k++) { const x = x0 + ((x1 - x0) * k) / N; top.push(at(x, y0, hz(x, y0 + 0.25))); }
+  for (let k = 10; k >= 0; k--) { const y = y0 + ((y1 - y0) * k) / 10; top.push(at(x1, y, hz(x1 - 0.25, y))); }
+  for (let k = N; k >= 0; k--) { const x = x0 + ((x1 - x0) * k) / N; top.push(at(x, y1, hz(x, y1 - 0.25))); }
+  quad(g, top, S[1]);
+  // 윗면의 밝은 결 · 짚 가닥 (위에서 보는 결 · 앞면에서 비죽 나온 끝)
+  const r = rnd(116);
+  for (let k = 0; k < 260; k++) {
+    const x = x0 + 0.08 + r() * (x1 - x0 - 0.16), y = y0 + 0.06 + r() * (y1 - y0 - 0.12);
+    const [sx, sy] = at(x, y, hz(x, y));
+    const len = 3 + r() * 6, a = (r() - 0.5) * 1.2;
+    line(g, sx, sy, sx + Math.cos(a) * len, sy + Math.sin(a) * len * 0.45, 1, S[k % 5 === 0 ? 4 : k % 3 === 0 ? 0 : k % 2 ? 2 : 1]);
+  }
+  for (let k = 0; k < 60; k++) {
+    const x = x0 + r() * (x1 - x0);
+    const [sx, sy] = at(x, y1, hz(x, y1 - 0.25) * (0.3 + r() * 0.7));
+    line(g, sx, sy, sx + (r() - 0.5) * 6, sy + 2 + r() * 4, 1, S[k % 2 ? 0 : 3]);
+  }
+  // 바닥에 흩어진 짚
+  for (let k = 0; k < 26; k++) {
+    const x = x0 - 0.2 + r() * (x1 - x0 + 0.4), y = y1 + 0.05 + r() * 0.25;
+    const [sx, sy] = at(x, y, 0);
+    line(g, sx, sy, sx + (r() - 0.5) * 7, sy + (r() - 0.5) * 2, 1, S[k % 3 === 0 ? 4 : 1]);
+  }
+  return { canvas: c, x: minX, y: minY };
+}

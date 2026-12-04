@@ -552,7 +552,7 @@ export interface WorldHooks {
   /** 94차: 지옥에서 영혼(사람)을 쓰러뜨렸다 — 그 수만큼 죽음으로 쌓은 씻김이 지워진다 */
   hellKill?(): void;
   hp(hp: number, max: number): void;
-  died(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet'): void; // 50차 suicide = 지옥의 물 · 위험한 길에서 스스로 (씻김 횟수에 들지 않는다)
+  died(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'starve'): void; // 50차 suicide = 지옥의 물 · 위험한 길에서 스스로 (씻김 횟수에 들지 않는다)
   menu(title: string, sub: string, options: { label: string; danger?: boolean; act: () => void }[], x: number, y: number): void;
   say(name: string, text: string, portrait?: PortraitSlot): void;
   /** 103차 13층: 인시토르 이벤트가 아직 남았나 · 계단 앞에 닿았다 · 쓰러뜨렸다 */
@@ -628,6 +628,15 @@ export interface WorldHooks {
   /** 19차: 구역 끝으로 걸어 나감 (서쪽·동쪽 이웃 구역으로). x·y = 지금 구역의 연속 좌표 */
   edge(dir: 'w' | 'e', x: number, y: number): void;
   work(state: { name: string; earned: number } | null): void;
+  /** 116차 일자리: 이 가게의 공고(시급 폭) · 내 일터인가 (main이 지금 시각 · 내 기록으로 정한다) */
+  jobOpt?(k: number): { post?: { lo: number; hi: number }; mine?: { wage: number } } | null;
+  /** 116차: 공고를 눌렀다 (공고 창) · 일터 문 앞에서 '퇴사하기' */
+  jobPost?(k: number): void;
+  jobQuit?(): void;
+  /** 116차: 일하러 가도 되나 (닫힌 시간 · 일터가 아님이면 main이 알리고 null) — 하루를 꽉 채울 때 깎일 체력(최대 체력의 몫) */
+  jobStart?(k: number): { drain: number } | null;
+  /** 116차: 일하는 동안 매 틱 — main이 받을 돈 · 피로 · 근무 시간을 쌓는다. done = 8시간을 채웠다 */
+  jobTick?(dt: number): 'go' | 'done' | 'none';
   useAmmo(): boolean;
   store(kind: StoreKind, name: string, cuisine?: string): void;
   /** 걸어서 자리를 뜨면 가게·은행 창을 닫는다 */
@@ -812,9 +821,7 @@ const MAX_CARS = 20; // 22차: 70 → 30 (차가 너무 많고 겹쳤다) · 88�
 export const PLAYER_MAX_HP = 1000;
 /** 방콕 최저임금 하루 ฿400 (8시간) */
 export const WAGE_PER_HOUR = 400 / 8;
-/** 42차: 현실의 돈은 일해서 번다 — 일하는 동안은 5분이 한 시간 (시급 그대로, 한 시간치가 5분마다) */
-const WORK_HOUR_SEC = 300;
-const WAGE_PER_SEC = WAGE_PER_HOUR / WORK_HOUR_SEC;
+/** 42차: 현실의 돈은 일해서 번다 — 일하는 동안은 5분이 한 시간 (116차: jobs.ts JOB_HOUR_SEC) */
 /** 32차: 서울(강남) 시급 = 한국 최저임금 ₩10,320 (2026) → 방콕(하루 ฿400 ÷ 8시간) 의 약 5.2배 */
 /** 32차: 쓰러진 사람이 든 무기를 떨어뜨릴 보통 확률 (25%는 너무 잦다 — 5%, 총은 2%) */
 const WEAPON_DROP = 0.015, GUN_DROP = 0.006; // 42차: 주운 배트를 팔아 큰돈을 버는 게 너무 쉬웠다 (5% → 1.5%)
@@ -1232,7 +1239,7 @@ export class WorldScene {
       }
     }
     if (this.zone.hell) this.setupHell();
-    else if (this.zone.interior) { this.setupInterior(opts.chaser ?? null); if (this.zone.interior?.kind === 'shore') this.setupShore(); if (opts.work) { const ob = this.zone.interior!.from; this.workIn = { name: opts.work, earned: 0, wait: 0.8, job: ob.b >= 0 && ob.bd ? this.jobOf(ob.bd) : { mult: 1, drain: 0.15, hard: 0 } }; } if (this.realm === 'heaven') this.setupHeavenSky(true); }
+    else if (this.zone.interior) { this.setupInterior(opts.chaser ?? null); if (this.zone.interior?.kind === 'shore') this.setupShore(); if (opts.work) { const ob = this.zone.interior!.from; const js = ob.b >= 0 ? this.hooks.jobStart?.(ob.b) : null; if (js) this.workIn = { name: opts.work, earned: 0, wait: 0.8, job: { mult: 1, drain: js.drain, hard: 0 } }; } /* 116차: 하루 몫의 체력 소모는 일자리에서 */ if (this.realm === 'heaven') this.setupHeavenSky(true); }
     else if (this.realm === 'heaven') this.setupHeaven();
     else {
       this.setupCityHaze();
@@ -3080,12 +3087,16 @@ export class WorldScene {
   /** 48차: 한 시간에 한 번 황색날개가 날아와 곁에 내린다 (따라다니던 중이면 그 자리에서) */
   /** 52차 등 칸 쉬기 → 78차: 앉아서 망토 · 판초 · 담요를 머리까지 뒤집어쓴다 — 캐릭터는 담요에 가려 보이지 않고(갑옷을 벗은 듯 보이던 것),
    *  담요가 숨 쉬듯 들썩이고 김이 피어오른다 (몸을 데우는 중). 피가 더 빨리 찬다 (움직이거나 싸움이 붙으면 일어난다) */
-  private camp: { c: Container; body: Graphics; glow: Graphics; puffs: { g: Graphics; t: number; x: number }[]; t: number; puffT: number } | null = null;
-  campStart(color: number): 'ok' | 'fight' | 'here' {
-    if (this.zone.interior || this.dead || this.riding || this.seat) return 'here';
+  private camp: { c: Container; body: Graphics; glow: Graphics; puffs: { g: Graphics; t: number; x: number }[]; t: number; puffT: number; lie?: boolean } | null = null;
+  campStart(color: number, paper = false): 'ok' | 'fight' | 'here' {
+    // 116차 현실의 노숙: 담요 · 신문지 망토 · 외투를 덮고 누워서 잔다 (실내도 된다 · 우주새 안은 가게 장면이라 여기 오지 않는다)
+    const lie = this.realm === 'real';
+    if ((this.zone.interior && !lie) || this.dead || this.riding || this.seat || this.working || this.workIn) return 'here';
     if (this.combatT < OUT_OF_COMBAT_S || this.hzKind) return 'fight';
     const p = this.player;
     p.path = []; p.target = null;
+    this.endRestSit();
+    if (lie) { this.camp = this.lieDown(color, paper); p.sprite.visible = false; return 'ok'; }
     const c = new Container(); c.eventMode = 'none';
     const shade = (k: number) => { const r = (color >> 16) & 255, g0 = (color >> 8) & 255, b = color & 255, f = (v: number) => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))); return (f(r) << 16) | (f(g0) << 8) | f(b); };
     const D = shade(-0.42), DD = shade(-0.6), H = shade(0.22), HH = shade(0.4);
@@ -3118,10 +3129,61 @@ export class WorldScene {
     return 'ok';
   }
   /** 숨 쉬듯 들썩임 · 피어오르는 김 · 일렁이는 온기 */
+  /** 116차: 담요를 덮고 누운 사람 — 발치부터 어깨까지 덮고, 베개 쪽으로 머리와 머리칼이 보인다. 숨 쉴 때 이불이 들썩이고 Z가 떠오른다 */
+  private lieDown(color: number, paper: boolean): { c: Container; body: Graphics; glow: Graphics; puffs: { g: Graphics; t: number; x: number }[]; t: number; puffT: number; lie?: boolean } {
+    const p = this.player;
+    const shade = (k: number) => { const r = (color >> 16) & 255, g0 = (color >> 8) & 255, b = color & 255, f = (v: number) => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))); return (f(r) << 16) | (f(g0) << 8) | f(b); };
+    const D = shade(-0.38), DD = shade(-0.58), H = shade(0.25);
+    const skin = parseInt((SKIN_COLORS[p.look.skin] ?? SKIN_COLORS[0]).slice(1), 16), hair = parseInt((HAIR_COLORS[p.look.hairColor] ?? HAIR_COLORS[0]).slice(1), 16);
+    const c = new Container(); c.eventMode = 'none';
+    const glow = new Graphics().ellipse(0, 2, 30, 9).fill({ color: 0x000000, alpha: 0.3 }); // 바닥에 진 그늘
+    const body = new Graphics();
+    // 바닥에 깐 납작한 종이 상자 (노숙 자리)
+    body.poly([-31, 3, -2, -11, 31, 3, 2, 17]).fill({ color: 0x8a6a42, alpha: 0.85 }).stroke({ color: 0x5a4228, width: 1, alpha: 0.8 });
+    body.poly([-25, 3, -2, -8, 25, 3, 2, 14]).fill({ color: 0xa07c4c, alpha: 0.5 });
+    // 머리 (베개 쪽 · 오른쪽 위) — 얼굴은 반쯤 이불에 묻는다
+    body.ellipse(16, -9, 5.2, 4.6).fill(skin);
+    body.ellipse(17.5, -11.5, 5.6, 3.6).fill(hair);
+    body.ellipse(20, -9, 2.6, 3.8).fill(hair);
+    body.circle(14.2, -8.2, 0.7).fill({ color: 0x2a1a12, alpha: 0.8 }); // 감은 눈
+    // 덮은 이불: 발치(왼쪽 아래)에서 어깨(오른쪽 위)로 — 몸의 굴곡이 드러나게
+    body.moveTo(-25, 4).bezierCurveTo(-27, -3, -20, -6, -12, -6).bezierCurveTo(-6, -11, 2, -13, 8, -11).bezierCurveTo(13, -12, 15, -8, 13, -4).bezierCurveTo(15, 0, 13, 5, 8, 7).bezierCurveTo(-2, 10, -16, 10, -25, 4).fill(color);
+    body.moveTo(-24, 5).bezierCurveTo(-14, 9, 0, 10, 8, 7).bezierCurveTo(12, 5, 13, 2, 12, -1).bezierCurveTo(8, 3, -8, 5, -24, 5).fill({ color: D, alpha: 0.75 });
+    body.moveTo(-19, -4).bezierCurveTo(-12, -8, -3, -11, 6, -11).bezierCurveTo(-2, -8, -10, -5, -19, -4).fill({ color: H, alpha: 0.55 });
+    for (const [x0, y0, x1, y1, cx, cy] of [[-14, -5, -10, 7, -14, 1], [-4, -9, 0, 8, -3, 0], [5, -10, 8, 6, 9, -2]] as const) body.moveTo(x0, y0).quadraticCurveTo(cx, cy, x1, y1).stroke({ color: DD, width: 1, alpha: 0.5 });
+    if (paper) { // 신문지: 칸 나눈 글줄 · 굵은 제목 띠
+      body.rect(-15, -6, 9, 2).fill({ color: 0x2a2a2a, alpha: 0.55 });
+      for (let k = 0; k < 9; k++) { const x = -20 + (k % 3) * 9, y = -2 + Math.floor(k / 3) * 3; body.rect(x, y, 6, 0.8).fill({ color: 0x3a3a3a, alpha: 0.45 }); }
+      body.rect(2, -8, 6, 4).fill({ color: 0x6a6a6a, alpha: 0.4 });
+    } else body.moveTo(9, -11).bezierCurveTo(13, -9, 14, -6, 13, -3).stroke({ color: H, width: 1.4, alpha: 0.7 }); // 이불 깃
+    c.addChild(glow, body);
+    const [x, y] = iso(p.x, p.y);
+    c.position.set(x, y + 1); c.zIndex = p.x + p.y + 0.02;
+    this.objects.addChild(c);
+    return { c, body, glow, puffs: [], t: 0, puffT: 1.2, lie: true };
+  }
   private updateCamp(dt: number) {
     const cp = this.camp; if (!cp) return;
     cp.t += dt;
     this.player.sprite.visible = false;
+    if (cp.lie) { // 116차: 누워 자는 숨결 · 떠오르는 Z
+      cp.body.scale.set(1, 1 + Math.sin(cp.t * 1.3) * 0.02);
+      cp.puffT -= dt;
+      if (cp.puffT <= 0 && cp.puffs.length < 3) {
+        cp.puffT = 1.4 + Math.random() * 0.8;
+        const z = 2.6 + Math.random() * 1.2, g = new Graphics().moveTo(-z, -z).lineTo(z, -z).lineTo(-z, z).lineTo(z, z).stroke({ color: 0xf4eedc, width: 1.3, alpha: 0.9 });
+        g.position.set(20, -18); cp.c.addChild(g);
+        cp.puffs.push({ g, t: 0, x: 20 });
+      }
+      for (const q of cp.puffs.slice()) {
+        q.t += dt;
+        const k = q.t / 2.6;
+        q.g.position.set(q.x + q.t * 5 + Math.sin(q.t * 2.2) * 2, -18 - q.t * 11);
+        q.g.scale.set(0.8 + k * 0.7); q.g.alpha = Math.max(0, 1 - k);
+        if (k >= 1) { q.g.destroy(); cp.puffs.splice(cp.puffs.indexOf(q), 1); }
+      }
+      return;
+    }
     cp.body.scale.set(1 + Math.sin(cp.t * 1.6) * 0.012, 1 + Math.sin(cp.t * 1.6 + 0.4) * 0.025);
     cp.glow.alpha = 0.75 + Math.sin(cp.t * 2.3) * 0.25;
     cp.puffT -= dt;
@@ -5339,7 +5401,7 @@ export class WorldScene {
     if (gang === 'boxer') return null; // 맨몸: 팔꿈치·무릎·발차기
     if (gang === 'enforcer') return r < 0.45 ? 'metalbat' : r < 0.75 ? 'dagger' : 'pipe';
     if (gang === 'collector') return r < 0.5 ? 'pipe' : r < 0.8 ? 'bat' : 'knife';
-    if (this.realm === 'real' && this.zone.shop !== false && !this.zone.interior) return r < 0.6 ? 'bat' : r < 0.8 ? 'pipe' : null; // 21차: 시작 구역 불량배는 야구배트를 자주 든다 (쓰러뜨리면 떨어뜨린다)
+    if (this.realm === 'real' && this.zone.shop !== false && this.zone.city !== 'hk' && !this.zone.interior) return r < 0.6 ? 'bat' : r < 0.8 ? 'pipe' : null; // 116차: 홍콩에 우주새가 생겨도 불량배 차림은 그대로 // 21차: 시작 구역 불량배는 야구배트를 자주 든다 (쓰러뜨리면 떨어뜨린다)
     return [null, 'bat', 'pipe', 'knife', 'bat', null][Math.floor(r * 6)];
   }
 
@@ -6068,30 +6130,20 @@ export class WorldScene {
   }
   /** 가게 안에서 일하는 중: 조작 없이 가게 안을 오가며 시급이 쌓인다 */
   /** 32차: 서울이면 한국 시급 */
-  private get wageMul() { return this.zone.city === 'seoul' || this.zone.city === 'hk' ? SEOUL_WAGE : 1; } // 113차 홍콩 시급도 서울만큼
   private workIn: { name: string; earned: number; wait: number; job: { mult: number; drain: number; hard: 0 | 1 | 2 } } | null = null;
   get isWorkingInside() {
     return !!this.workIn;
   }
   /** 48차: 휴대폰에서 일하다 앱을 나가면 쌓인 시급이 사라졌다 — 화면이 가려질 때 지금까지 번 돈을 먼저 쥐여 준다 (일은 이어진다) */
-  payWorkSoFar() {
-    for (const w of [this.workIn, this.working] as ({ name: string; earned: number } | null)[]) {
-      if (!w || w.earned < 0.01) continue;
-      const n = w.earned;
-      w.earned = 0;
-      this.hooks.wage(n, w.name, false);
-    }
-  }
-  stopWorkInside(stiffed = false) {
+  payWorkSoFar() { /* 116차: 받을 돈은 main의 저장(state.job.owed)에 바로 쌓인다 — 화면을 가려도 사라지지 않는다 */ }
+  stopWorkInside() {
     if (!this.workIn) return;
-    const w = this.workIn;
     this.workIn = null;
     this.player.path = [];
-    this.hooks.work(null);
-    this.hooks.wage(w.earned, w.name, stiffed);
-    this.shift = null;
-    if (stiffed && this.realm === 'real' && !this.zone.interior?.rest) this.armStiffBoss(w.earned);
+    this.hooks.work(null); // 116차: 받을 돈은 main이 (하루를 채우면 · 퇴사할 때)
   }
+  /** 116차: 퇴사하며 돈을 떼였다 — 사장이 계산대에서 걸어 나와 비웃는다 (47차 떼먹은 사장) */
+  stiffBoss(owed: number) { if (this.realm === 'real' && this.zone.interior && !this.zone.interior.rest) this.armStiffBoss(owed); }
   /**
    * 47차: 돈을 떼먹은 사장 — 내가 방을 나가기 전까지 머리 위에 칼 표시(덤비라는 듯). 먼저 치면 악행.
    * 사장마다 들고 있는 것이 다르다: 셋에 하나는 아주 세다(일본도 · 오함마 · 마체테), 나머지는 평범하다(식칼 · 쇠파이프 · 배트 · 맨손)
@@ -6118,22 +6170,30 @@ export class WorldScene {
     this.objects.addChild(g);
     this.stiffMark = g;
   }
+  /** 116차 설정 · 화면 '내 아이디 보이기': 내 머리 위에 아이디 (다른 사람 이름표처럼 작게) */
+  private myTag: Container | null = null;
+  setMyTag(text: string | null) {
+    this.myTag?.destroy({ children: true }); this.myTag = null;
+    if (!text) return;
+    const c = new Container(); c.label = 'px'; c.eventMode = 'none'; c.zIndex = 1e6 - 4;
+    const tx = new Text({ text, style: { fontFamily: 'system-ui, sans-serif', fontSize: 11, fontWeight: '800', fill: '#fff3d0', stroke: { color: '#140e0a', width: 3, join: 'round' } } });
+    tx.anchor.set(0.5, 1);
+    c.addChild(tx);
+    this.objects.addChild(c);
+    this.myTag = c;
+  }
+  private updateMyTag() {
+    const c = this.myTag; if (!c) return;
+    const p = this.player;
+    c.visible = p.sprite.visible && !this.dead;
+    this.pxSnap(c, p.sprite.x, p.sprite.y - 82 * BODY_K);
+  }
   private updateStiffMark() {
     const g = this.stiffMark; if (!g) return;
     const b = this.walkers.find((x) => x.stiffBoss && x.down <= 0);
     if (!b) { g.destroy(); this.stiffMark = null; return; }
     g.position.set(b.sprite.x, b.sprite.y - 78 * BODY_K + Math.sin(this.time * 4) * 2);
     g.visible = b.sprite.visible;
-  }
-  /**
-   * 19차 현실의 잔인함: 일한 값은 그만둘 때 한꺼번에 받는다. 그런데 가끔(교대 열에 하나쯤) 사장이 일을 시킬 만큼 시키고는
-   * 30초~4분 사이 어느 때 한 푼도 주지 않고 내쫓는다
-   */
-  private shift: { t: number; kickAt: number | null } | null = null;
-  private shiftStiff(dt: number) {
-    if (!this.shift) this.shift = { t: 0, kickAt: Math.random() < 0.12 ? 30 + Math.random() * 210 : null };
-    this.shift.t += dt;
-    return this.shift.kickAt !== null && this.shift.t >= this.shift.kickAt;
   }
   /** 빨간 표시(먼저 공격한 죄)가 남은 시간 — 건물 안팎을 오갈 때 이어진다 */
   get crimeT() {
@@ -6478,9 +6538,8 @@ export class WorldScene {
     }
     if (this.workIn && !this.dead) {
       const w = this.workIn;
-      w.earned += WAGE_PER_SEC * w.job.mult * this.wageMul * dt;
-      if (this.workStrain(w.job, dt)) { this.stopWorkInside(); return; }
-      if (this.shiftStiff(dt)) { this.stopWorkInside(true); return; }
+      const r = this.jobStep(dt, w.job.drain); // 116차
+      if (r !== 'go') { this.stopWorkInside(); if (r === 'done') this.sitAfterWork(); return; }
       this.workTick -= dt;
       if (this.workTick <= 0) { this.workTick = 1; this.hooks.work({ name: w.name, earned: w.earned }); }
       if (!p.path.length) {
@@ -10179,9 +10238,17 @@ export class WorldScene {
     for (const c of this.cullList) c.o.visible = c.x1 > x0 && c.x0 < x1 && c.y1 > y0 && c.y0 < y1;
   }
   /** 먹거나 붕대를 감아 체력을 채운다 */
+  /** 116차 피로 누적 · 굶주림: 체력 막대의 위쪽 몫은 쉬거나(피로) 먹어야(굶주림) 찬다 — 1이면 막대 전부 */
+  private capFrac = 1;
+  setHpCap(f: number) { this.capFrac = Math.max(0, Math.min(1, f)); }
+  hpCap() { return this.player.maxHp * this.capFrac; }
+  /** 116차: 노숙 · 볏짚 잠 — 피로가 풀린 만큼 그 칸까지 체력이 함께 찬다 (1분에 1%) */
+  restHeal(n: number) { const p = this.player; if (this.dead) return; p.hp = Math.min(this.hpCap(), p.hp + n); this.hooks.hp(p.hp, p.maxHp); }
+  /** 116차: 굶어 죽는다 */
+  starve() { if (!this.dead) this.die('starve'); }
   heal(n: number) {
     const p = this.player;
-    p.hp = Math.min(p.maxHp, p.hp + n);
+    p.hp = Math.min(this.hpCap(), p.hp + n);
     this.float(p, t().healed, '#8fe08a');
     this.hooks.hp(p.hp, p.maxHp);
   }
@@ -10670,6 +10737,7 @@ export class WorldScene {
 
   private onTap(gx: number, gy: number, force: boolean) {
     if (this.camp) this.campStop(); // 52차: 깔고 쉬다가 누르면 일어난다
+    this.endRestSit(); // 116차: 일을 마치고 주저앉아 있다가 누르면 일어난다
     if (this.seat) { if (!this.player.bubble) this.bubble(this.player, this.eatWant?.seated ? t().eatStay : t().svcStay); return; } // 46차: 예배 중에는 가만히 · 53차: 먹는 중이면 먹는 중이라고
     if (this.riding) return; // 46차: 놀이기구를 타는 동안
     { const u = this.promoAt(gx, gy); if (u) { this.hooks.promo(u); return; } } // 47차: 홍보 말풍선을 누르면 그 사람의 프로필
@@ -11266,7 +11334,12 @@ export class WorldScene {
       if (store) opts.push({ label: L.enter, act: () => this.goStore(k, store) });
       if (hasBank(b)) opts.push({ label: L.bankGo, act: () => this.goStore(k, 'bank') });
     }
-    if (canWork(b)) { const job = this.jobOf(b); opts.push({ label: L.act.work.replace('{n}', String(Math.round(WAGE_PER_HOUR * job.mult * this.wageMul))) + ' · ' + L.workPace + (job.hard ? ' · ' + L.workHard[job.hard - 1] : ''), act: () => this.goWork(k) }); }
+    // 116차 일자리: 내 일터면 출근 · 퇴사, 아니면 이 시각에 붙은 구인 공고 (공고는 현실 한 시간마다 바뀐다)
+    if (this.realm === 'real' && canWork(b)) {
+      const jo = this.hooks.jobOpt?.(k);
+      if (jo?.mine) { opts.push({ label: L.jobWorkOpt.replace('{w}', moneyText(jo.mine.wage)), act: () => this.goWork(k) }); opts.push({ label: L.jobQuitOpt, act: () => this.hooks.jobQuit?.() }); }
+      else if (jo?.post) { const po = jo.post; opts.push({ label: L.jobPostOpt.replace('{lo}', moneyText(po.lo)).replace('{hi}', moneyText(po.hi)), act: () => this.hooks.jobPost?.(k) }); }
+    }
     if (opts.length === 1) { opts[0].act(); return; }
     if (!opts.length) return;
     opts.push({ label: L.act.close, act: () => undefined });
@@ -12187,46 +12260,46 @@ export class WorldScene {
     if (this.splats.length > 90) this.splats.splice(0, this.splats.length - 90);
   }
 
-  // ───────────────────────── 일하기 ─────────────────────────
-  /**
-   * 21차 직종별 일: 힘든 일일수록 시급이 조금 높고 체력이 깎인다 (1분마다 최대 체력의 몇 %).
-   * 너무 오래 하면 바닥난다 — 체력이 8% 아래로 내려가면 손을 놓는다
-   */
-  jobOf(b: Building): { mult: number; drain: number; hard: 0 | 1 | 2 } {
-    const k = bKindOf(b);
-    if (['car_repair', 'hardware', 'doityourself', 'motorcycle_repair', 'bicycle', 'car_wash', 'tyres'].includes(k)) return { mult: 1.7, drain: 2, hard: 2 };
-    if (['massage', 'spa'].includes(k)) return { mult: 1.45, drain: 1.4, hard: 2 };
-    if (['hotel', 'hostel', 'guest_house'].includes(k)) return { mult: 1.35, drain: 1, hard: 1 };
-    if (['bar', 'pub', 'nightclub'].includes(k)) return { mult: 1.3, drain: 0.8, hard: 1 };
-    if (['restaurant', 'fast_food', 'food_court', 'bakery', 'cafe'].includes(k)) return { mult: 1.2, drain: 0.6, hard: 1 };
-    if (['laundry', 'dry_cleaning'].includes(k)) return { mult: 1.15, drain: 0.7, hard: 1 };
-    return { mult: 1, drain: 0.15, hard: 0 };
-  }
-  /** 일하는 동안 몸이 닳는다. 바닥이면 true (그만둔다) */
-  private workStrain(job: { drain: number }, dt: number) {
-    const p = this.player;
-    p.hp -= (p.maxHp * job.drain / 100 / 60) * dt;
-    this.hooks.hp(Math.max(0, p.hp), p.maxHp);
-    if (p.hp <= p.maxHp * 0.08) { p.hp = Math.max(1, p.hp); this.hooks.notice(t().workSpent); return true; }
-    return false;
-  }
+  // ───────────────────────── 일하기 (116차: 시급 · 체력 소모 · 피로는 jobs.ts의 일자리에서) ─────────────────────────
   private goWork(k: number) {
     const b = this.zone.buildings[k];
     const near = this.frontOf(b);
     if (!near) return;
+    const js = this.hooks.jobStart?.(k); // 116차: 닫힌 시간이거나 내 일터가 아니면 main이 알리고 멈춘다
+    if (!js) return;
     this.cancelActs();
     this.walkTo(near[0], near[1]);
-    this.working = { k, name: this.nameOf(b), earned: 0, spot: near, on: false, job: this.jobOf(b) };
+    this.working = { k, name: this.nameOf(b), earned: 0, spot: near, on: false, job: { mult: 1, drain: js.drain, hard: 0 } };
   }
+  /**
+   * 116차 일하는 한 틱: 하루 8시간(현실 40분)에 걸쳐 체력이 drain만큼 닳는다 (자연 회복은 일하는 동안 멈춘다).
+   * 받을 돈 · 피로 · 근무 시간은 main이 쌓는다. 'stop' = 손을 놓는다 · 'done' = 8시간을 채웠다
+   */
+  private jobStep(dt: number, drain: number): 'go' | 'stop' | 'done' {
+    const p = this.player;
+    p.hp -= p.maxHp * drain / 2400 * dt;
+    this.hooks.hp(Math.max(0, p.hp), p.maxHp);
+    if (p.hp <= p.maxHp * 0.08) { p.hp = Math.max(1, p.hp); this.hooks.notice(t().workSpent); return 'stop'; }
+    const r = this.hooks.jobTick?.(dt) ?? 'none';
+    return r === 'done' ? 'done' : r === 'none' ? 'stop' : 'go';
+  }
+  /** 116차: 하루 일을 마치면 그 자리에 주저앉아 쉰다 (누르거나 움직이면 일어난다) */
+  private restSit = false;
+  private sitAfterWork() {
+    const p = this.player;
+    p.path = []; p.target = null; p.act = null;
+    p.still = 'sit'; p.dir = 'sw';
+    this.restSit = true;
+    const lines = t().jobRest;
+    this.bubble(p, lines[Math.floor(Math.random() * lines.length)]);
+  }
+  private endRestSit() { if (!this.restSit) return; this.restSit = false; if (!this.seat) this.player.still = undefined; }
 
-  private stopWork(stiffed = false) {
+  private stopWork() {
     if (!this.working) return;
-    const w = this.working;
     this.working = null;
     this.player.sprite.visible = true;
-    this.hooks.work(null);
-    if (w.on || w.earned > 0) this.hooks.wage(w.earned, w.name, stiffed);
-    this.shift = null;
+    this.hooks.work(null); // 116차: 받을 돈은 main이 들고 있다 (하루를 채우면 · 퇴사할 때 받는다)
   }
 
   // ───────────────────────── 싸움 ─────────────────────────
@@ -13060,7 +13133,7 @@ export class WorldScene {
   }
   /** 50차: 지옥의 사도 오르멧에게 베인다 (은행원에게 손을 댄 값 · 씻김에 들지 않는다) */
   slain() { if (!this.dead) { this.shakeT = Math.max(this.shakeT, 0.5); this.shakeA = Math.max(this.shakeA, 6); this.die('oremet'); } }
-  private die(cause: 'car' | 'beaten' | 'suicide' | 'oremet') {
+  private die(cause: 'car' | 'beaten' | 'suicide' | 'oremet' | 'starve') {
     if (this.camp) this.campStop(); // 78차: 모포를 덮은 채 쓰러지면 모포부터 걷는다 (몸이 안 보이는 채 남지 않게)
     // 55차 선한 현실인: 사람에게 쓰러질 때 부활 (24시간에 한 번, 신앙이 높을수록)
     if (!this.dead && cause === 'beaten' && this.realm === 'real' && !this.zone.interior && this.lastHitBy && this.combatT < 3 && this.hooks.pkResurrect?.()) { this.faithRise(); return; }
@@ -13080,7 +13153,7 @@ export class WorldScene {
     this.stopWork();
     this.hooks.hp(0, p.maxHp);
     for (const w of this.walkers) if (w.target === p) w.target = null;
-    setTimeout(() => this.hooks.died(this.zone.hell ? (cause === 'suicide' || cause === 'oremet' ? cause : 'hell') : cause === 'suicide' || cause === 'oremet' ? 'beaten' : cause), 1100);
+    setTimeout(() => this.hooks.died(this.zone.hell ? (cause === 'suicide' || cause === 'oremet' ? cause : 'hell') : cause === 'suicide' || cause === 'oremet' ? 'beaten' : cause), 1100); // 116차 starve: 현실에서 굶어 죽음 (지옥은 'hell')
   }
 
   /** 55차: 빛 속에서 다시 일어선다 (체력 30% · 10초 동안 사람의 공격이 닿지 않는다) */
@@ -14216,11 +14289,11 @@ export class WorldScene {
           const bx = b.i0 + b.w / 2 - p.x, by = b.j0 + b.d / 2 - p.y;
           p.dir = dirFromTile(bx, by, p.dir);
         }
-        this.working.earned += WAGE_PER_SEC * this.working.job.mult * this.wageMul * dt;
-        if (this.workStrain(this.working.job, dt)) { this.stopWork(); return; }
+        // 116차: 받을 돈 · 근무 시간 · 피로는 main이 (jobTick) — 하루 8시간을 채우면 그 자리에 주저앉는다
+        const r = this.jobStep(dt, this.working.job.drain);
+        if (r !== 'go') { this.stopWork(); if (r === 'done') this.sitAfterWork(); return; }
         this.workTick -= dt;
-        if (this.workTick <= 0) { this.workTick = 1; this.hooks.work({ name: this.working.name, earned: this.working.earned }); }
-        if (this.working && this.shiftStiff(dt)) { this.stopWork(true); return; }
+        if (this.workTick <= 0) { this.workTick = 1; this.hooks.work({ name: this.working.name, earned: 0 }); }
       } else if (this.working.on) this.stopWork();
       if (this.working?.on) p.sprite.visible = false;
     }
@@ -14268,12 +14341,15 @@ export class WorldScene {
     this.combatT += dt;
     if (this.camp && this.combatT < 0.5) this.campStop(); // 52차: 싸움이 붙으면 일어난다
     if (this.camp) this.updateCamp(dt); // 78차
+    if (this.restSit && (p.path.length || p.target || this.working || this.workIn)) this.endRestSit(); // 116차
     const resting = this.restAt(p.x, p.y);
     if (this.zone.hell && !this.zone.interior) this.updateNpcHazard(dt); // 78차
     if (this.zone.hell && !this.zone.interior) this.updateHazard(dt, p); else if (this.wadeSink || this.hzKind) { this.wadeSink = 0; this.hzKind = 0; this.wadeRing?.destroy(); this.wadeRing = null; }
-    if (!this.dead && !this.hzKind && (resting || this.combatT > OUT_OF_COMBAT_S) && p.hp < p.maxHp) {
+    const hcap = this.hpCap();
+    if (!this.dead && p.hp > hcap + 0.5) { p.hp = Math.max(1, hcap); this.hooks.hp(p.hp, p.maxHp); } // 116차: 피로 · 굶주림 몫은 비워 둔다
+    if (!this.dead && !this.hzKind && (resting || this.combatT > OUT_OF_COMBAT_S) && p.hp < hcap && !this.working?.on && !this.workIn) { // 116차: 일하는 동안은 저절로 차지 않는다
       const before = Math.floor(p.hp);
-      if (!this.noRegen || !!this.zone.interior || this.inRest(p.x, p.y)) p.hp = Math.min(p.maxHp, p.hp + ((resting ? restRegenPerMinute(p.maxHp, this.stats.fai) : regenPerMinute(p.maxHp, this.stats.fai)) / 60) * dt * this.load.regen * (this.camp && !resting ? 2.6 : 1) * (resting && (this.zone.interior?.kind === 'condo' || this.zone.interior?.kind === 'myhome') ? HOME_REST : 1)); // 47차: 무거우면 회복이 더디다 · 52차 깔고 쉬면 빨리 · 56차 내 집(콘도 · 아파트)이 가장 빠르다
+      if (!this.noRegen || !!this.zone.interior || this.inRest(p.x, p.y)) p.hp = Math.min(hcap, p.hp + ((resting ? restRegenPerMinute(p.maxHp, this.stats.fai) : regenPerMinute(p.maxHp, this.stats.fai)) / 60) * dt * this.load.regen * (this.camp && !resting ? 2.6 : 1) * (resting && (this.zone.interior?.kind === 'condo' || this.zone.interior?.kind === 'myhome') ? HOME_REST : 1)); // 47차: 무거우면 회복이 더디다 · 52차 깔고 쉬면 빨리 · 56차 내 집(콘도 · 아파트)이 가장 빠르다
       if (Math.floor(p.hp) !== before) this.hooks.hp(p.hp, p.maxHp);
     }
     if (this.criminalT > 0) this.criminalT -= dt;
@@ -14396,6 +14472,7 @@ export class WorldScene {
     this.checkImmig(); this.updateAngryCab(dt); // 47차 공항 · 88차 화난 택시 기사
     this.updateRide(dt); // 46차 놀이기구
     if (this.stiffMark) this.updateStiffMark(); // 47차 떼먹은 사장의 칼 표시
+    if (this.myTag) this.updateMyTag(); // 116차 내 아이디
     if (this.myPromo || this.promos.size || this.walkers.some((w) => w.rinfo?.promo)) this.updatePromos(); // 47차 홍보 말풍선
     this.drawFx(dt);
     this.updateDoor(p);
@@ -14902,6 +14979,7 @@ export class WorldScene {
     const k = this.keyDir;
     if (!k.on || this.dead || this.workIn || this.time < k.next) return;
     if (this.camp) this.campStop(); // 52차: 쉬다가 방향키를 누르면 일어난다
+    this.endRestSit();
     k.next = this.time + 0.12;
     const p = this.player;
     const [sx, sy] = iso(p.x, p.y);

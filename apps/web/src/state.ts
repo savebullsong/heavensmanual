@@ -217,7 +217,15 @@ export interface Save {
   /** 36차: 바뀐 조작 안내를 보였다 */
   ctlHint?: number;
   /** 35차 내 집 (방콕 콘도 · 서울 아파트) — 통장처럼 다음 생에도 남는다 */
-  homes?: { bkk?: boolean; seoul?: boolean };
+  homes?: { bkk?: boolean; seoul?: boolean; hk?: boolean };
+  /** 116차 일자리: 일터(구역 · 건물 자리) · 시급(바트 셈) · 하루 몫의 체력 소모 · 피로 · 받을 돈 · 오늘 일한 초 · 연달아 일하기 */
+  job?: { z: string; i0: number; j0: number; k: number; name: string; kind: string; wage: number; drain: number; fat: number; owed: number; sec: number; last: number; ot?: boolean; city: string };
+  /** 116차: 하루 일을 마친 뒤 다시 일할 수 있는 시각 · 그만둔 가게(다시 받지 않는 때까지) · 이번 공고에 떨어진 가게(공고 시각) */
+  jobOff?: number; jobBan?: Record<string, number>; jobTry?: Record<string, number>;
+  /** 116차 피로 누적 구간(일) · 굶주림 구간 (0~1, 체력 막대의 위쪽 몫) · 마지막으로 먹은 뒤 접속한 초 */
+  fatigue?: number; hunger?: number; mealT?: number;
+  /** 116차: 일자리 · 굶주림 안내를 한 번 보였다 */
+  jobHint?: number;
   /** 35차 가구점에서 산 가구 (가진 집에 저절로 놓인다) */
   furn?: string[];
   /** 47차: 천국 가구점에서 산 가구 (구름 위 내 오두막) */

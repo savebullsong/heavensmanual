@@ -171,27 +171,25 @@ export function ensureAds() {
 }
 export function adBoardNow() { return board; }
 /** 지금 이 순간의 광고 (모두가 같은 순간에 같은 광고를 본다 — 서버 시각 기준) */
-/** 92차: 기본 배너는 곳마다 다르다 — 0 게임 이름 · 1 이 자리에 광고를 · 2 장기 광고 문의 · 3 지옥 회개 · 4 지옥→천국 · 5 방콕 · 6 서울 · 7 천국 쓰레기 · 8 천국 고성방가.
- *  관리자가 기본 배너를 끄면(houseAdsOn) 0 · 1 · 2만 돈다 */
-export type AdWhere = 'bkk' | 'seoul' | 'hell' | 'heaven' | '';
-const HOUSE: Record<AdWhere, number[]> = { hell: [1, 3, 0, 4], heaven: [1, 7, 0, 8], bkk: [1, 5, 0, 2], seoul: [1, 6, 0, 2], '': [0, 1, 2] };
 /**
- * 108차 시간표 — 1분은 15초 칸 넷: 첫 칸은 유료 광고(60자리 = 매시 0~59분, 자리 번호가 곧 그 분), 나머지 셋은 관리자 광고 10자리를 차례로
- * (한 시간 180칸 → 관리자 광고 하나가 18번). 빈 칸은 기본 배너가 돌아가며 채운다 — 유료 60 · 관리자 10이 다 찼을 때만 기본 배너가 쉰다.
- * 모든 광고판(현실 · 천국 · 지옥)이 서버 시각으로 같은 순간 같은 광고를 낸다 (기본 배너만 곳마다 다르다 — 92차)
+ * 116차 기본 배너 10 — 모든 곳(현실 · 천국 · 지옥 · 나라)에 같다: 0 게임 이름 · 1 이 자리에 광고를 · 2 회개하라 · 3 천국으로 오세요 · 4 서울 ·
+ * 5 태국 · 6 종교행사(천국 의뢰) · 7 우주의 구원자(천국) · 8 홍콩 · 9 지옥군단병 모병. 관리자가 기본 배너를 끄면 0 · 1만 돈다
  */
-export const AD_PAID_CAP = 60, AD_ADMIN_CAP = 10;
+export type AdWhere = 'bkk' | 'seoul' | 'hell' | 'heaven' | '';
+const HOUSE_ALL = [1, 5, 2, 7, 0, 8, 3, 6, 4, 9];
+/**
+ * 116차 옥외 디지털 광고(DOOH) 시간표 — 10분 = 15초 칸 40개. 칸 s의 광고는 board.list[s] (운영 광고가 앞, 유저 광고는 하루 입찰가 높은 순).
+ * 한 광고가 10분에 한 번 · 24시간에 144번. 빈 칸은 기본 배너가 돌아가며 채운다 (10분마다 자리를 바꿔 같은 칸에 늘 같은 배너가 오지 않게).
+ * 모든 광고판(현실 · 천국 · 지옥)이 서버 시각으로 같은 순간 같은 광고를 낸다
+ */
+export const AD_SLOTS = 40;
 export function adAt(nowMs = Date.now() + off, where: AdWhere = ''): { key: string; item?: AdItem; def?: number } {
-  const turn = Math.floor(nowMs / 15000), m = Math.floor(turn / 4) % 60, q = turn % 4;
-  if (q === 0) {
-    const p = board?.paid.find((x) => x.slot === m) ?? board?.paid.find((x) => (x.slot ?? -1) % 60 === m); // 옛 120자리 광고(60~119)는 그 분에 빈자리가 있을 때만
-    if (p) return { key: `p${p.id}`, item: p };
-  } else {
-    const a = (board?.admin ?? []).slice(0, AD_ADMIN_CAP)[(m * 3 + q - 1) % AD_ADMIN_CAP];
-    if (a) return { key: `a${a.id}`, item: a };
-  }
-  const list = houseAdsOn() ? HOUSE[where] : HOUSE[''];
-  const k = list[(Math.floor(turn / 4) + q) % list.length];
+  void where;
+  const turn = Math.floor(nowMs / 15000), s = turn % AD_SLOTS, cyc = Math.floor(turn / AD_SLOTS);
+  const it = board?.list?.[s];
+  if (it) return { key: `${it.id}`, item: it };
+  const list = houseAdsOn() ? HOUSE_ALL : [1, 0];
+  const k = list[(s + cyc * 3) % list.length];
   return { key: `d${k}`, def: k };
 }
 export function adLeft(nowMs = Date.now() + off) { return 15 - ((nowMs / 1000) % 15); }
@@ -256,7 +254,7 @@ export function renderAd(a: { item?: AdItem; def?: number }, L: { bbDef: string[
   // 기본 배너: 0 게임 이름 · 1 이 자리에 광고를 · 2 장기 광고 문의 · 3~8 곳마다 다른 공익/홍보 배너 (92차)
   const k = a.def ?? 0;
   const [l1, l2] = L.bbDef[k] ?? ['', ''];
-  if (k >= 3) { houseBanner(g, k, l1, l2); return c; }
+  if (k >= 2) { houseBanner(g, k, l1, l2); return c; }
   if (k === 0) {
     const gr = g.createLinearGradient(0, 0, AD_W, AD_H); gr.addColorStop(0, '#0b1030'); gr.addColorStop(0.55, '#1c1648'); gr.addColorStop(1, '#3a1830');
     g.fillStyle = gr; g.fillRect(0, 0, AD_W, AD_H);
@@ -281,26 +279,27 @@ export function renderAd(a: { item?: AdItem; def?: number }, L: { bbDef: string[
   }
   return c;
 }
-/** 92차 곳마다 다른 기본 배너 — 글자만으로 또렷하게, 바탕과 작은 무늬로 곳의 느낌을 낸다 */
+/** 92차 기본 배너 → 116차: 모든 곳에 같은 열 장 — 글자만으로 또렷하게, 바탕과 작은 무늬로 분위기를 낸다 (2 회개 · 3 천국으로 · 4 서울 · 5 태국 · 6 종교행사 · 7 우주의 구원자 · 8 홍콩 · 9 지옥군단병) */
 function houseBanner(g: CanvasRenderingContext2D, k: number, l1: string, l2: string) {
   const W = AD_W, H = AD_H;
-  const lines = (t1: string, ink: string, sub: string, subInk: string, y = H / 2 - 10, maxH = 86) => {
+  const lines = (t1: string, ink: string, sub: string, subInk: string, y = H / 2 - 10, maxH = 86, font = FONT, weight = 900, subPx = 14) => {
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = ink;
-    const f = fitText(g, t1, W - 44, maxH);
-    g.font = `900 ${f.px}px ${FONT}`;
+    const f = fitText(g, t1, W - 44, maxH, weight);
+    g.font = `${weight} ${f.px}px ${font}`;
     const lh = f.px * 1.12, y0 = y - ((f.lines.length - 1) * lh) / 2;
-    f.lines.forEach((ln, n) => g.fillText(ln, W / 2, y0 + n * lh));
-    if (sub) { g.font = `700 14px ${FONT}`; g.fillStyle = subInk; g.fillText(sub, W / 2, H - 30, W - 36); }
+    f.lines.forEach((ln, n) => g.fillText(ln, W / 2, y0 + n * lh, W - 30));
+    if (sub) { g.font = `700 ${subPx}px ${FONT}`; g.fillStyle = subInk; g.fillText(sub, W / 2, H - 30, W - 36); }
   };
   let seed = 9000 + k; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  if (k === 3) { // 지옥 회개: 검붉은 바탕 · 아래에서 오르는 불티 · 흰 글자
+  const stars = (n: number, a0 = 0.3) => { for (let q = 0; q < n; q++) { g.globalAlpha = a0 + r() * (1 - a0); g.fillStyle = r() < 0.18 ? '#ffe6a8' : '#ffffff'; const sz = r() < 0.08 ? 2 : 1; g.fillRect(Math.floor(r() * W), Math.floor(r() * H * 0.8), sz, sz); } g.globalAlpha = 1; };
+  if (k === 2) { // 지옥 회개: 검붉은 바탕 · 아래에서 오르는 불티 · 흰 글자
     const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#1a0604'); gr.addColorStop(0.6, '#4a0e08'); gr.addColorStop(1, '#8a2a0a');
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
     for (let n = 0; n < 46; n++) { const x = r() * W, y = H - r() * r() * H; g.globalAlpha = 0.25 + r() * 0.6; g.fillStyle = r() < 0.5 ? '#ff8a2a' : '#ffd46a'; g.fillRect(Math.floor(x), Math.floor(y), 2, 2); }
     g.globalAlpha = 1;
     g.fillStyle = '#ffcf7a'; g.fillRect(24, 26, W - 48, 2); g.fillRect(24, H - 52, W - 48, 1);
     lines(l1, '#fff4e6', l2, '#ffc890', H / 2 - 12, 72);
-  } else if (k === 4) { // 지옥 → 천국: 아래 붉은 어둠에서 위로 열리는 금빛 하늘 · 구름
+  } else if (k === 3) { // 지옥 → 천국: 아래 붉은 어둠에서 위로 열리는 금빛 하늘 · 구름
     const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#fff4d6'); gr.addColorStop(0.45, '#f6d27a'); gr.addColorStop(0.8, '#b8502a'); gr.addColorStop(1, '#3a0e08');
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
     g.fillStyle = 'rgba(255,255,255,0.85)';
@@ -310,33 +309,103 @@ function houseBanner(g: CanvasRenderingContext2D, k: number, l1: string, l2: str
     g.shadowColor = 'rgba(60,20,0,0.55)'; g.shadowBlur = 6;
     lines(l1, '#3a1406', l2, '#5a2a10', H / 2 - 6, 78);
     g.shadowBlur = 0;
-  } else if (k === 5) { // 방콕: 해 질 녘 강 · 사원 지붕 실루엣 · 금빛 글자
-    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#3a1a5a'); gr.addColorStop(0.55, '#e8603a'); gr.addColorStop(1, '#f6b84a');
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    g.fillStyle = 'rgba(255,230,170,0.85)'; g.beginPath(); g.arc(W * 0.78, H * 0.62, 18, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#2a1030';
-    const sil = (x: number, w: number, h: number) => { g.beginPath(); g.moveTo(x, H - 18); g.lineTo(x + w * 0.2, H - 18 - h * 0.55); g.lineTo(x + w * 0.5, H - 18 - h); g.lineTo(x + w * 0.8, H - 18 - h * 0.55); g.lineTo(x + w, H - 18); g.fill(); };
-    sil(18, 40, 46); sil(54, 26, 30); sil(250, 48, 56); sil(292, 22, 26);
-    g.fillRect(0, H - 18, W, 18);
-    g.fillStyle = 'rgba(255,210,140,0.35)'; for (let x = 0; x < W; x += 9) g.fillRect(x + (r() * 4), H - 12 + r() * 6, 5, 1);
-    g.shadowColor = 'rgba(40,10,30,0.7)'; g.shadowBlur = 8;
-    lines(l1, '#fff1c8', l2, '#ffe2a0', H / 2 - 18, 64);
-    g.shadowBlur = 0;
-  } else if (k === 6) { // 서울: 흰 바탕 · 남색 큰 글자 · 붉은 점 하나
+  } else if (k === 4) { // 서울: 흰 바탕 · 남색 큰 글자 · 붉은 점 하나
     g.fillStyle = '#f7f6f2'; g.fillRect(0, 0, W, H);
     g.strokeStyle = '#1a2a5a'; g.globalAlpha = 0.12; for (let x = -H; x < W; x += 14) { g.beginPath(); g.moveTo(x, H); g.lineTo(x + H, 0); g.stroke(); } g.globalAlpha = 1;
     lines(l1, '#1a2a5a', l2, '#c8283a', H / 2 - 8, 70);
     g.fillStyle = '#e0303a'; g.beginPath(); g.arc(W - 40, 40, 7, 0, Math.PI * 2); g.fill();
-  } else { // 7 · 8 천국 공익 배너: 상아 바탕 · 금 테 · 차분한 남색 글자
-    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#fffdf6'); gr.addColorStop(1, '#f1e8d2');
+  } else if (k === 5) { // 태국: 보랏빛 저녁에서 금빛으로 · 연꽃 · 쩨디 실루엣 · 기울인 세리프
+    const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#2a0848'); gr.addColorStop(0.38, '#a3125a'); gr.addColorStop(0.72, '#f06a24'); gr.addColorStop(1, '#ffc94a');
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const sun = g.createRadialGradient(W * 0.8, H * 0.36, 4, W * 0.8, H * 0.36, 90); sun.addColorStop(0, 'rgba(255,236,170,0.95)'); sun.addColorStop(0.25, 'rgba(255,200,110,0.45)'); sun.addColorStop(1, 'rgba(255,170,90,0)');
+    g.fillStyle = sun; g.fillRect(0, 0, W, H);
+    for (let q = 0; q < 22; q++) { const x = r() * W, y = r() * H * 0.7, rr = 1 + r() * 3.5; g.globalAlpha = 0.08 + r() * 0.18; g.fillStyle = '#fff6d8'; g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.fill(); }
+    g.globalAlpha = 1;
+    // 쩨디(종 모양 탑) 셋 — 오른쪽 아래 실루엣
+    g.fillStyle = 'rgba(42,8,40,0.82)';
+    const chedi = (cx: number, base: number, s0: number) => { g.beginPath(); g.moveTo(cx - 16 * s0, base); g.lineTo(cx - 12 * s0, base - 6 * s0); g.quadraticCurveTo(cx - 13 * s0, base - 22 * s0, cx - 4 * s0, base - 28 * s0); g.lineTo(cx - 1.5 * s0, base - 52 * s0); g.lineTo(cx, base - 60 * s0); g.lineTo(cx + 1.5 * s0, base - 52 * s0); g.lineTo(cx + 4 * s0, base - 28 * s0); g.quadraticCurveTo(cx + 13 * s0, base - 22 * s0, cx + 12 * s0, base - 6 * s0); g.lineTo(cx + 16 * s0, base); g.fill(); };
+    chedi(W - 46, H, 1.05); chedi(W - 84, H, 0.7); chedi(W - 16, H, 0.6);
+    // 연꽃 셋 — 왼쪽 아래
+    const lotus = (cx: number, cy: number, s0: number) => { for (const a of [-0.9, -0.45, 0, 0.45, 0.9]) { g.save(); g.translate(cx, cy); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-6 * s0, -10 * s0, 0, -20 * s0); g.quadraticCurveTo(6 * s0, -10 * s0, 0, 0); g.fillStyle = a === 0 ? 'rgba(255,230,240,0.85)' : 'rgba(255,190,215,0.7)'; g.fill(); g.restore(); } };
+    lotus(30, H - 8, 1.1); lotus(58, H - 4, 0.75);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = 'rgba(80,10,50,0.6)'; g.shadowBlur = 8;
+    g.fillStyle = '#ffe9b8'; g.font = `700 13px ${FONT}`; g.fillText((l1.split(' ')[0] ?? '').toUpperCase().split('').join(' '), W / 2 - 18, H / 2 - 34);
+    const rest = l1.split(' ').slice(1).join(' ') || l1;
+    g.fillStyle = '#ffffff'; g.font = `italic 700 46px Georgia, 'Times New Roman', serif`; g.fillText(rest, W / 2 - 14, H / 2 + 2, W - 70);
+    g.shadowBlur = 0;
+    g.fillStyle = '#fff3d6'; g.font = `600 13px ${FONT}`; g.fillText(l2.split('').join('\u200a'), W / 2 - 14, H / 2 + 38, W - 80);
+    g.fillStyle = '#ffd16a'; g.fillRect(W / 2 - 50, H / 2 + 24, 72, 1.5);
+  } else if (k === 6) { // 종교행사 (천국이 낸 광고): 상아 바탕 · 위에서 내리는 금빛 · 촛불 셋 · 금 테
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#fffdf6'); gr.addColorStop(1, '#f1e4c4');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.save(); g.translate(W / 2, -10);
+    for (let q = 0; q < 18; q++) { const a = Math.PI * (0.18 + q * 0.036); g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 260 - 0, Math.sin(a) * 260); g.lineTo(Math.cos(a + 0.016) * 260, Math.sin(a + 0.016) * 260); g.closePath(); g.fillStyle = q % 2 ? 'rgba(214,172,70,0.10)' : 'rgba(214,172,70,0.05)'; g.fill(); }
+    g.restore();
     g.strokeStyle = '#c9a23e'; g.lineWidth = 3; g.strokeRect(10, 10, W - 20, H - 20); g.lineWidth = 1; g.strokeRect(16, 16, W - 32, H - 32);
-    // 작은 그림: 7 쓰레기통 · 8 조용히(입에 손가락) 대신 음표에 빗금
-    g.strokeStyle = '#2a3a5a'; g.fillStyle = '#2a3a5a'; g.lineWidth = 2;
-    if (k === 7) { g.strokeRect(W / 2 - 9, 26, 18, 20); g.fillRect(W / 2 - 12, 23, 24, 3); g.fillRect(W / 2 - 3, 20, 6, 3); for (const dx of [-4, 0, 4]) g.fillRect(W / 2 + dx - 0.5, 30, 1, 12); }
-    else { g.beginPath(); g.arc(W / 2 - 4, 42, 4, 0, Math.PI * 2); g.fill(); g.fillRect(W / 2, 24, 2, 18); g.fillRect(W / 2, 24, 8, 3); g.strokeStyle = '#c8283a'; g.beginPath(); g.arc(W / 2, 34, 15, 0, Math.PI * 2); g.moveTo(W / 2 - 11, 23); g.lineTo(W / 2 + 11, 45); g.stroke(); }
-    g.lineWidth = 1;
-    lines(l1, '#1e2a48', l2, '#8a6a2a', H / 2 + 12, 60);
+    for (const [cx, hh] of [[W / 2 - 16, 16], [W / 2, 22], [W / 2 + 16, 16]] as const) {
+      const base = 50;
+      g.fillStyle = '#f8f2e2'; g.fillRect(cx - 3, base - hh, 6, hh); g.fillStyle = '#d8c8a0'; g.fillRect(cx + 1, base - hh, 2, hh);
+      const fl = g.createRadialGradient(cx, base - hh - 6, 1, cx, base - hh - 6, 12); fl.addColorStop(0, 'rgba(255,214,120,0.9)'); fl.addColorStop(1, 'rgba(255,214,120,0)');
+      g.fillStyle = fl; g.beginPath(); g.arc(cx, base - hh - 6, 12, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#ff9a2a'; g.beginPath(); g.ellipse(cx, base - hh - 5, 2.4, 5, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff4c0'; g.beginPath(); g.ellipse(cx, base - hh - 4, 1, 2.6, 0, 0, Math.PI * 2); g.fill();
+    }
+    g.fillStyle = '#c9a23e'; g.fillRect(W / 2 - 34, 51, 68, 2);
+    lines(l1, '#1e2a48', l2, '#8a6a2a', H / 2 + 14, 52, FONT, 900, 13);
+  } else if (k === 7) { // 우주의 구원자 (천국): 깊은 밤하늘 · 지구의 빛나는 가장자리 · 금빛 후광
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#04081c'); gr.addColorStop(0.65, '#12204e'); gr.addColorStop(1, '#1d3a7a');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    stars(90, 0.25);
+    const earth = g.createRadialGradient(W / 2, H + 252, 200, W / 2, H + 252, 262); earth.addColorStop(0, '#0e3a7a'); earth.addColorStop(0.86, '#2a7ad8'); earth.addColorStop(0.93, '#9fd8ff'); earth.addColorStop(1, 'rgba(159,216,255,0)');
+    g.fillStyle = earth; g.beginPath(); g.arc(W / 2, H + 252, 262, 0, Math.PI * 2); g.fill();
+    const beam = g.createLinearGradient(0, 0, 0, H * 0.7); beam.addColorStop(0, 'rgba(255,240,190,0.38)'); beam.addColorStop(1, 'rgba(255,240,190,0)');
+    g.fillStyle = beam; g.beginPath(); g.moveTo(W / 2 - 10, 0); g.lineTo(W / 2 + 10, 0); g.lineTo(W / 2 + 64, H * 0.7); g.lineTo(W / 2 - 64, H * 0.7); g.fill();
+    g.save(); g.shadowColor = 'rgba(255,214,120,0.9)'; g.shadowBlur = 12; g.strokeStyle = '#f2d27a'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(W / 2, 30, 34, 8, 0, 0, Math.PI * 2); g.stroke(); g.restore();
+    g.shadowColor = 'rgba(255,220,140,0.7)'; g.shadowBlur = 10;
+    lines(l1, '#fff4d0', l2, '#cfe2ff', H / 2 + 2, 60);
+    g.shadowBlur = 0;
+  } else if (k === 8) { // 홍콩: 밤 항구 · 불 켜진 빌딩 실루엣 · 물에 번지는 네온
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#070a22'); gr.addColorStop(0.55, '#1c1342'); gr.addColorStop(1, '#0a0a1a');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    stars(26, 0.2);
+    const sky = H * 0.66;
+    let x = -4;
+    while (x < W) {
+      const bw = 10 + Math.floor(r() * 18), bh = 22 + Math.floor(r() * 62) + (Math.abs(x - W * 0.62) < 16 ? 46 : 0);
+      g.fillStyle = r() < 0.5 ? '#0d0f26' : '#121434'; g.fillRect(x, sky - bh, bw, bh);
+      if (Math.abs(x - W * 0.62) < 16) { g.fillRect(x + bw / 2 - 1, sky - bh - 12, 2, 12); }
+      for (let wy = sky - bh + 4; wy < sky - 3; wy += 5) for (let wx = x + 2; wx < x + bw - 2; wx += 4) if (r() < 0.42) { g.fillStyle = r() < 0.7 ? 'rgba(255,214,140,0.85)' : 'rgba(170,220,255,0.85)'; g.fillRect(wx, wy, 2, 2); }
+      x += bw + 1;
+    }
+    g.fillStyle = '#05061a'; g.fillRect(0, sky, W, H - sky);
+    const neon = ['#ff3d8a', '#3dd8ff', '#ffd23d', '#ff5a3d'];
+    for (let q = 0; q < 70; q++) { const nx = r() * W, ny = sky + 2 + r() * (H - sky - 4); g.globalAlpha = 0.18 + r() * 0.4; g.fillStyle = neon[q % neon.length]; g.fillRect(nx, ny, 1 + r() * 8, 1); }
+    g.globalAlpha = 1;
+    g.fillStyle = '#ff3d8a'; g.fillRect(0, sky, W, 1);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = '#ff3d8a'; g.shadowBlur = 12; g.fillStyle = '#ffffff';
+    const f = fitText(g, l1, W - 40, 44, 900); g.font = `900 ${f.px}px ${FONT}`; g.fillText(f.lines.join(' '), W / 2, 46, W - 30);
+    g.shadowColor = '#ff2a3a'; g.shadowBlur = 10; g.fillStyle = '#ff4a5a'; g.font = `900 30px 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', ${FONT}`; g.fillText(l2, W / 2, 88, W - 30);
+    g.shadowBlur = 0;
+  } else { // 9 지옥군단병 모병: 핏빛 선전 벽보 · 뻗는 빛살 · 뿔 투구 · 엇갈린 창 · 불티
+    g.fillStyle = '#5a0606'; g.fillRect(0, 0, W, H);
+    g.save(); g.translate(W / 2, 54);
+    for (let q = 0; q < 24; q++) { const a = (q / 24) * Math.PI * 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 400, Math.sin(a) * 400); g.lineTo(Math.cos(a + 0.13) * 400, Math.sin(a + 0.13) * 400); g.closePath(); g.fillStyle = q % 2 ? 'rgba(0,0,0,0.22)' : 'rgba(255,120,60,0.07)'; g.fill(); }
+    g.restore();
+    // 엇갈린 창 두 자루
+    g.strokeStyle = '#1a0a08'; g.lineWidth = 3;
+    for (const sgn of [-1, 1]) { g.beginPath(); g.moveTo(W / 2 - sgn * 58, 92); g.lineTo(W / 2 + sgn * 46, 12); g.stroke(); g.fillStyle = '#d8d0c4'; g.beginPath(); const tx = W / 2 + sgn * 46, ty = 12; g.moveTo(tx, ty - 6); g.lineTo(tx + sgn * 4, ty + 4); g.lineTo(tx - sgn * 3, ty + 3); g.closePath(); g.fill(); }
+    // 뿔 투구
+    g.fillStyle = '#120606';
+    g.beginPath(); g.moveTo(W / 2 - 18, 70); g.quadraticCurveTo(W / 2 - 20, 38, W / 2, 34); g.quadraticCurveTo(W / 2 + 20, 38, W / 2 + 18, 70); g.lineTo(W / 2 + 10, 74); g.lineTo(W / 2 - 10, 74); g.closePath(); g.fill();
+    for (const sgn of [-1, 1]) { g.beginPath(); g.moveTo(W / 2 + sgn * 14, 44); g.quadraticCurveTo(W / 2 + sgn * 34, 38, W / 2 + sgn * 36, 18); g.quadraticCurveTo(W / 2 + sgn * 28, 34, W / 2 + sgn * 10, 40); g.closePath(); g.fill(); }
+    g.fillStyle = '#ff5a1e'; g.shadowColor = '#ff5a1e'; g.shadowBlur = 8; g.fillRect(W / 2 - 9, 54, 6, 2); g.fillRect(W / 2 + 3, 54, 6, 2); g.shadowBlur = 0;
+    for (let n = 0; n < 40; n++) { g.globalAlpha = 0.25 + r() * 0.6; g.fillStyle = r() < 0.5 ? '#ff8a2a' : '#ffd46a'; g.fillRect(Math.floor(r() * W), Math.floor(H - r() * r() * H), 2, 2); }
+    g.globalAlpha = 1;
+    g.fillStyle = '#120606'; g.fillRect(0, H - 72, W, 2); g.fillRect(0, H - 22, W, 22);
+    lines(l1, '#ffe8c8', '', '', H - 47, 40);
+    g.fillStyle = '#ffb08a'; g.font = `800 12px ${FONT}`; g.textAlign = 'center'; g.fillText(l2, W / 2, H - 11, W - 30);
   }
 }
 function mix(a: string, b: string, t: number) {

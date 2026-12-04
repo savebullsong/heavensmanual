@@ -6,7 +6,7 @@ import { toCanvas } from './raster.ts';
 import { iso } from './gfx.ts';
 import { t } from './i18n.ts';
 import { MISS_HWANG, HWANGHON, YELLOW_WING_LOOK, GOAT_LOOK, charSet, frameOf, applyFrame, BODY_K, artDensity, dirFromTile, turnedDir, auraFor, makeAuraSprite, type CharSet, type Dir, type Frame } from './sprites.ts';
-import { RW, RD, COUNTER, ROOM_BOUNDS, PARROT_PERCH, CAGE, drawCage, drawRoomBackground, drawCounterPieces, drawLamp, nightFactor } from './shopgfx.ts';
+import { RW, RD, COUNTER, ROOM_BOUNDS, PARROT_PERCH, CAGE, STRAW, drawCage, drawStraw, drawRoomBackground, drawCounterPieces, drawLamp, nightFactor } from './shopgfx.ts';
 import { bangkokClock } from './clock.ts';
 import { wingTexture } from './heavengfx.ts';
 import { shopKitReady, counterStrips, type ShopKit } from './shopkit.ts';
@@ -37,6 +37,8 @@ const SPEED = 2.3;
 /** 유황새: 바닥에 선 큰 앵무새 (사람 키쯤), 베스크 자리와 말 거는 칸 */
 const BIRD_START = { x: 3.5, y: 5.5 }; // 35차: 보관 우리를 오른쪽 바닥으로 옮기며 앵무새는 가운데에서
 const CAGE_TILE: [number, number] = [5, 6]; // 35차: 보관 우리 왼쪽에 서는 칸
+const STRAW_TILE: [number, number] = [7, 4]; // 116차: 볏짚 앞에 서는 칸
+let strawRoom = true; // 116차: 볏짚은 현실 우주새에만 (지옥 · 천국에는 없다)
 const BIRD_SPEED = 1.15;
 /** 유황새의 앵무새: 사람 키로 자라 두 발로 걷는 유황앵무 (사람 NPC처럼 가게 안을 돌아다닌다) */
 const BIRD_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'cockatoo', cols: { 5: '#8a8078', 6: '#141010', 11: '#efede4', 12: '#efc63a', 15: '#2a2624' } };
@@ -57,8 +59,8 @@ function blocked(i: number, j: number) {
   if (j <= 2) return true;
   if (hellRoom && i === 1 && j === 3) return true;
   if (vampRoom && i === 7 && j === 3) return true; // 88차 흡혈귀 자리
-  if (i === 0 && (j === 4 || j === 5 || j === 7)) return true;
-  if (i === 8 && j === 3) return true; // 35차: 화분은 카운터 끝 앞
+  if (i === 0 && (j === 3 || j === 4 || j === 5 || j === 7)) return true; // 116차: 선인장 화분은 의자 오른쪽 (0, 3)
+  if (strawRoom && j === 3 && i >= 6 && i <= 8) return true; // 116차: 카운터 끝 앞은 볏짚 더미
   if ((j === 5 || j === 6) && (i === 6 || i === 7 || i === 8)) return true; // 35차: 보관 우리는 카운터에서 떨어진 앞 오른쪽 바닥 (6~8, 5~6)
   return false;
 }
@@ -88,7 +90,7 @@ function roomPath(si: number, sj: number, ti: number, tj: number): [number, numb
   return path;
 }
 
-export type ShopTarget = 'hwang' | 'parrot' | 'door' | 'goat' | 'cage' | 'vampire';
+export type ShopTarget = 'hwang' | 'parrot' | 'door' | 'goat' | 'cage' | 'vampire' | 'straw';
 
 export interface ShopLabels {
   hwang: string;
@@ -97,6 +99,7 @@ export interface ShopLabels {
   goat: string;
   cage: string;
   vampire: string;
+  straw: string;
 }
 
 export class ShopRoom {
@@ -180,6 +183,20 @@ export class ShopRoom {
   onGoat?: () => void;
   onVampire?: () => void;
   private cage = new Sprite();
+  /** 116차 볏짚 더미 · 그 위에서 자는 중인가 (누워 자는 몸 · 떠오르는 Z) */
+  private straw = new Sprite();
+  private sleeping = false;
+  private zzz: { g: Graphics; t: number }[] = [];
+  private zT = 0;
+  onWake?: () => void;
+  get onStraw() { return this.sleeping; }
+  /** 볏짚에 눕는다 (true) · 일어난다 (false) */
+  setSleep(on: boolean) {
+    this.sleeping = on;
+    this.path = []; this.pending = null;
+    if (on) { this.px = 7.62; this.py = 3.55; this.dir = 'se'; }
+    else { this.px = STRAW_TILE[0] + 0.5; this.py = STRAW_TILE[1] + 0.5; for (const z of this.zzz) z.g.destroy(); this.zzz = []; }
+  }
   private cageItems: HTMLCanvasElement[] = [];
   /** 24차: 가끔 가게 안에 들어와 있는 염소 (안에서는 얌전하다) */
   private goat: Sprite | null = null;
@@ -243,6 +260,7 @@ export class ShopRoom {
     // 29차: 데스크 앞 보관 우리 (맡긴 물건이 몇 개 보인다)
     this.cage.zIndex = 13.1; // 35차: 우리 한가운데 (앞에 선 사람은 앞으로, 뒤의 사람은 뒤로)
     this.objects.addChild(this.cage);
+    { const d = drawStraw(); this.straw.texture = tex(d.canvas); this.straw.position.set(d.x, d.y); this.straw.zIndex = STRAW.x0 + STRAW.y0 + 0.4; this.objects.addChild(this.straw); } // 116차
     this.redrawCage();
     // 유황새: 같은 앵무새가 사람 키만큼 자라 두 발로 가게 안을 걷는다
     this.birdShadow.ellipse(0, 0, 11, 4.5).fill({ color: 0x000000, alpha: 0.3 });
@@ -399,11 +417,30 @@ export class ShopRoom {
     if (old && old !== Texture.EMPTY) old.destroy(true);
     this.cage.position.set(d.x, d.y);
   }
+  /** 116차: 자는 머리 위로 떠오르는 Z */
+  private updateZzz(dt: number) {
+    this.zT -= dt;
+    const [hx, hy] = iso(this.px + 0.35, this.py - 0.2);
+    if (this.zT <= 0 && this.zzz.length < 3) {
+      this.zT = 1.3 + Math.random() * 0.8;
+      const z = 2.6 + Math.random() * 1.2, g = new Graphics().moveTo(-z, -z).lineTo(z, -z).lineTo(-z, z).lineTo(z, z).stroke({ color: 0xf4eedc, width: 1.3, alpha: 0.9 });
+      g.zIndex = 40; this.objects.addChild(g); this.zzz.push({ g, t: 0 });
+    }
+    for (const q of this.zzz.slice()) {
+      q.t += dt; const k = q.t / 2.6;
+      q.g.position.set(hx + 8 + q.t * 5 + Math.sin(q.t * 2.2) * 2, hy - 18 - q.t * 11);
+      q.g.scale.set(0.8 + k * 0.7); q.g.alpha = Math.max(0, 1 - k);
+      if (k >= 1) { q.g.destroy(); this.zzz.splice(this.zzz.indexOf(q), 1); }
+    }
+  }
   /** 세계마다 같은 가게, 다른 빛: 귀신에게는 잿빛, 지옥에서는 황혼의 붉은 가게 */
   setRealm(r: 'real' | 'ghost' | 'hell' | 'heaven') {
     this.dressKeeper(r === 'hell' ? 'hell' : r === 'heaven' ? 'heaven' : 'real');
     const wasHell = this.hellOn;
     this.hellOn = hellRoom = r === 'hell';
+    strawRoom = r === 'real'; // 116차: 볏짚은 현실 우주새만
+    this.straw.visible = strawRoom;
+    if (!strawRoom && this.sleeping) { this.setSleep(false); this.onWake?.(); }
     if (wasHell !== this.hellOn) this.redrawCage();
     this.parrot.visible = !this.hellOn;
     this.tv.visible = this.hellOn;
@@ -542,7 +579,7 @@ export class ShopRoom {
 
   /** 지정한 대상 앞으로 걸어간다 */
   goTo(t: ShopTarget) {
-    const [ti, tj] = t === 'door' ? DOOR_TILE : t === 'cage' ? CAGE_TILE : TALK_TILE;
+    const [ti, tj] = t === 'door' ? DOOR_TILE : t === 'cage' ? CAGE_TILE : t === 'straw' ? STRAW_TILE : TALK_TILE;
     const si = Math.floor(this.px), sj = Math.floor(this.py);
     this.pending = t;
     if (si === ti && sj === tj) { this.path = []; return; }
@@ -578,6 +615,7 @@ export class ShopRoom {
     if (this.vamp && inSprite(this.vamp, 2)) return 'vampire';
     if (inSprite(this.hwang)) return 'hwang';
     if (inSprite(this.cage)) return 'cage';
+    if (strawRoom && this.straw.visible && inSprite(this.straw, 2)) return 'straw'; // 116차
     // 남서쪽 앞 벽(j = RD)의 문: 화면 좌표를 그 벽 위의 (i, 높이)로 바꿔 본다
     const di = x / 32 + RD, dz = (di + RD) * 16 - y;
     if (di >= 0.85 && di <= 2.35 && dz >= -14 && dz <= 36) return 'door';
@@ -596,6 +634,7 @@ export class ShopRoom {
 
   private onTap(gx: number, gy: number) {
     if (this.locked) return;
+    if (this.sleeping) { this.setSleep(false); this.onWake?.(); return; } // 116차: 누르면 볏짚에서 일어난다
     const t = this.hit(gx, gy);
     if (t) {
       this.showLabel(t, 2.2);
@@ -637,6 +676,7 @@ export class ShopRoom {
     if (t === 'goat') { const [x, y] = iso(GOAT_SPOT[0], GOAT_SPOT[1]); return [x, y - 34]; }
     if (t === 'vampire') { const [x, y] = iso(VAMP_SPOT[0], VAMP_SPOT[1]); return [x, y - 30]; }
     if (t === 'cage') { const [x, y] = iso((CAGE.x0 + CAGE.x1) / 2, (CAGE.y0 + CAGE.y1) / 2); return [x, y - CAGE.h - 12]; }
+    if (t === 'straw') { const [x, y] = iso((STRAW.x0 + STRAW.x1) / 2, (STRAW.y0 + STRAW.y1) / 2); return [x, y - STRAW.h - 14]; }
     if (t === 'parrot' && this.hellOn) { const [x, y] = iso(this.bx, this.by); return [x, y - 64]; }
     if (t === 'parrot') { const [x, y] = iso(PARROT_PERCH.x, PARROT_PERCH.y); return [x + 1, y - PARROT_PERCH.z - 20]; }
     const [x, y] = iso(1.6, RD);
@@ -759,7 +799,8 @@ export class ShopRoom {
     }
     this.anim = moving ? this.anim + dt * SPEED * 8.5 * Math.max(0.35, this.load.speed) : 0;
     this.player.visible = !!this.cs;
-    if (this.cs) applyFrame(this.player, frameOf(this.cs, moving ? 'walk' : 'idle', this.dir, moving ? Math.floor(this.anim) % (this.cs.counts.walk ?? 8) : 0), BODY_K);
+    if (this.cs) applyFrame(this.player, this.sleeping ? frameOf(this.cs, 'fall', this.dir, Math.max(0, (this.cs.counts.fall ?? 1) - 1)) : frameOf(this.cs, moving ? 'walk' : 'idle', this.dir, moving ? Math.floor(this.anim) % (this.cs.counts.walk ?? 8) : 0), BODY_K); // 116차: 볏짚 위에 누워 잔다
+    if (this.sleeping) this.updateZzz(dt);
     if (this.load.crawl) { this.player.rotation = (/e/.test(this.dir) ? 0.2 : /w/.test(this.dir) ? -0.2 : 0) + (moving ? Math.sin(this.anim * 1.6) * 0.04 : 0); this.player.scale.y *= 0.86; } else if (this.player.rotation) this.player.rotation = 0;
     const [sx, sy] = iso(this.px, this.py);
     const float = this.ghost ? -3 + Math.sin(this.time * 2.2) : 0;

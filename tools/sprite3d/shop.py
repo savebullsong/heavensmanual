@@ -216,7 +216,7 @@ def room(night):
     um = G(.45, 7.45, 0)
     cylw(um + Vector((0, 0, .25)), 'Z', .5, .13, mat('umb', '#3a3f46', .4, .5))
     rod(um + Vector((-.03, 0, .3)), um + Vector((-.08, .02, .95)), .02, mat('uh', '#14100c', .5)); rod(um + Vector((.04, 0, .3)), um + Vector((.07, -.03, .9)), .025, mat('ur', '#5a1a1c', .6))
-    pt = G(8.5, 4.5, 0)
+    pt = G(.42, 3.5, 0)   # 116차: 선인장 화분은 창 아래 의자의 오른쪽으로 (예전 자리 · 카운터 끝 앞은 볏짚 더미 — 게임이 따로 그린다)
     cylw(pt + Vector((0, 0, .2)), 'Z', .4, .2, mat('pot', '#8a4a2e', .8))
     rnd = random.Random(3); leaf = mat('leaf', '#3f6a34', .7); leaf2 = mat('leaf2', '#5a8a44', .7)
     for k in range(16):
@@ -451,6 +451,7 @@ def save(name, arr, ax, ay):
     meta[name] = [int(x0 - ax), int(y0 - ay), int(x1 - x0), int(y1 - y0)]
 
 ONLY_PARROT = '--parrot' in sys.argv
+ONLY_ROOM = '--room' in sys.argv   # 116차: 방(낮 · 밤)만 다시 굽는다 (카운터 · 앵무새 · 등은 그대로)
 room_objs = [] if ONLY_PARROT else new_objs(lambda: room(False))
 for night in (() if ONLY_PARROT else (False, True)):
     if night:
@@ -458,6 +459,8 @@ for night in (() if ONLY_PARROT else (False, True)):
         room_objs = new_objs(lambda: room(True))
     lights(night)
     save(f'shop-room-{"night" if night else "day"}', render(f'{TMP}/room{int(night)}.png'), 272, 110)
+if ONLY_ROOM:
+    old = json.load(open(f'{OUT}/shop.json')); old.update(meta); json.dump(old, open(f'{OUT}/shop.json', 'w')); sys.exit(0)
 # 카운터 (방을 가림막 없이 따로)
 for o in room_objs: o.hide_render = True
 lights(False)

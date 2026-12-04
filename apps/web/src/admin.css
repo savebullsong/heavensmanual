@@ -89,19 +89,23 @@ header button { grid-column: 2; grid-row: 1; }
 .drop-table .pct { font-variant-numeric: tabular-nums; color: #e0c48a; }
 .drops .hint { margin: 2px 0 6px; font-size: 12px; color: #a8987a; line-height: 1.5; }
 
-/* 83차 광고판 */
-.card.ads .ad-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
-.card.ads .ad-house { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; padding: 10px 12px; margin-bottom: 12px; border: 1px solid rgba(224, 180, 55, 0.3); border-radius: 10px; background: rgba(224, 180, 55, 0.06); line-height: 1.5; }
-.card.ads .ad-house input { margin-top: 4px; }
-.card.ads .ad-house label { flex: 1; min-width: 240px; }
-.card.ads .ad-form input:not([type]), .card.ads .ad-form input[type="text"] { flex: 1 1 260px; padding: 8px 10px; }
-.card.ads .ad-form .ad-prev { flex-basis: 100%; max-width: 320px; aspect-ratio: 16 / 9; border-radius: 6px; border: 3px solid #0d0f13; background: #05070a; }
-.card.ads .ad-form .ad-guide { flex-basis: 100%; margin: 0; font-size: 12.5px; line-height: 1.55; color: #6a5a3a; } /* 89차 */
-.card.ads .ad-list { display: grid; gap: 8px; margin: 6px 0 16px; }
-.card.ads .ad-item { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px; border-radius: 8px; background: rgba(127,127,127,0.08); }
-.card.ads .ad-item.off { opacity: 0.5; }
-.card.ads .ad-item span { flex: 1 1 240px; font-size: 13px; }
-.card.ads .ad-thumb { width: 160px; height: 90px; border-radius: 4px; background: #05070a; }
+/* 83차 광고판 → 116차 DOOH (광고 차단기가 숨기지 않게 'ad' 없는 이름) */
+.card.signs .sg-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.card.signs .sg-house { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; padding: 10px 12px; margin-bottom: 12px; border: 1px solid rgba(224, 180, 55, 0.3); border-radius: 10px; background: rgba(224, 180, 55, 0.06); line-height: 1.5; }
+.card.signs .sg-house input { margin-top: 4px; }
+.card.signs .sg-house label { flex: 1; min-width: 240px; }
+.card.signs .sg-sum { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: rgba(127,127,127,0.1); font-size: 13px; line-height: 1.55; }
+.card.signs .sg-form input:not([type]), .card.signs .sg-form input[type="text"] { flex: 1 1 260px; padding: 8px 10px; }
+.card.signs .sg-form .sg-prev { flex-basis: 100%; max-width: 320px; aspect-ratio: 16 / 9; border-radius: 6px; border: 3px solid #0d0f13; background: #05070a; }
+.card.signs .sg-form .sg-guide { flex-basis: 100%; margin: 0; font-size: 12.5px; line-height: 1.55; color: #6a5a3a; }
+.card.signs .sg-list { display: grid; gap: 10px; margin: 6px 0 18px; }
+.card.signs .sg-item { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px; border-radius: 10px; background: rgba(127,127,127,0.08); }
+.card.signs .sg-item.off { opacity: 0.55; }
+.card.signs .sg-info { flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.card.signs .sg-info b { font-weight: 600; overflow-wrap: anywhere; }
+.card.signs .sg-info b:first-child { font-weight: 800; }
+.card.signs .sg-info b:empty { display: none; }
+.card.signs .sg-thumb { width: 240px; height: 135px; border-radius: 4px; background: #05070a; border: 3px solid #0d0f13; }
 
 /* 88차 약관 · 회사 정보 */
 .card.legal { max-width: 860px; margin: 14px auto; }

@@ -604,21 +604,22 @@ function adminLegal() {
   return card;
 }
 
-/** 83차 광고판: 관리자 광고 넣기 · 고치기 · 켜고 끄기 · 지우기 / 지금 나가는 유료 광고 보기 · 내리기 */
+/** 83차 광고판 → 116차 옥외 디지털 광고(DOOH): 운영 광고 넣기 · 켜고 끄기 · 지우기 / 모든 유저 광고의 그림 · 글 · 링크 보기 · 연장 · 정지 · 환불 / 지난 광고 */
 function adminAds() {
-  const card = h('section', 'card ads');
+  const card = h('section', 'card signs');
   const stat = h('p', 'status');
   const W = AD_W, H = AD_H;
-  // 새 관리자 광고
-  const form = h('div', 'ad-form');
+  const CAP = 40;
+  // 새 운영 광고
+  const form = h('div', 'sg-form');
   const kind = h('select'); for (const [v, l] of [['text', '글자 광고'], ['img', `그림 광고 (${AD_W}×${AD_H} px)`]]) { const o = h('option', '', l); o.value = v; kind.append(o); }
   const body = h('input'); body.maxLength = 60; body.placeholder = '광고 문구 (60자까지) — 그림 광고면 메모';
   const color = h('input'); color.type = 'color'; color.value = '#101820';
   const sort = h('input'); sort.type = 'number'; sort.value = '0'; sort.style.width = '70px'; sort.title = '순서 (작을수록 먼저)';
   const link = h('input'); link.type = 'url'; link.maxLength = 300; link.placeholder = '링크 (선택) — https://… 광고판을 누르면 "링크로 연결할까요?"'; link.style.minWidth = '260px';
   const file = h('input'); file.type = 'file'; file.accept = 'image/png,image/jpeg,image/webp,image/gif';
-  const prev = h('canvas'); prev.width = W; prev.height = H; prev.className = 'ad-prev';
-  const add = h('button', 'primary', '관리자 광고 넣기');
+  const prev = h('canvas'); prev.width = W; prev.height = H; prev.className = 'sg-prev';
+  const add = h('button', 'primary', '운영 광고 넣기');
   let img: string | null = null;
   const fit = async (f: File) => {
     const url = URL.createObjectURL(f);
@@ -643,31 +644,33 @@ function adminAds() {
   body.oninput = draw; color.oninput = draw;
   file.onchange = async () => { const f = file.files?.[0]; if (!f) return; img = await fit(f); if (!img) stat.textContent = '그림이 너무 무겁습니다. 더 단순한 그림으로.'; draw(); };
   file.hidden = true;
-  // 89차: 그림 크기 안내 — 권장 크기 · 안전 영역 · 안내 그림 받기
-  const guide = h('p', 'ad-guide', `권장 ${AD_W}×${AD_H} px (가로 16 : 세로 9) · PNG/JPG/WEBP · 150KB 안. 다른 비율은 가운데를 맞춰 잘립니다. 글씨 · 로고는 가운데 ${AD_SAFE_W}×${AD_SAFE_H} 점선 안에.`);
+  const guide = h('p', 'sg-guide', `권장 ${AD_W}×${AD_H} px (가로 16 : 세로 9) · PNG/JPG/WEBP · 150KB 안. 다른 비율은 가운데를 맞춰 잘립니다. 글씨 · 로고는 가운데 ${AD_SAFE_W}×${AD_SAFE_H} 점선 안에.`);
   const gdl = h('button', '', '안내 그림 받기 (PNG)');
-  gdl.onclick = () => { const c = document.createElement('canvas'); c.width = AD_W; c.height = AD_H; drawAdGuide(c.getContext('2d')!, `글씨는 점선 안 · ${AD_SAFE_W}×${AD_SAFE_H}`); const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = `heavensmanual-ad-${AD_W}x${AD_H}.png`; document.body.appendChild(a); a.click(); a.remove(); };
+  gdl.onclick = () => { const c = document.createElement('canvas'); c.width = AD_W; c.height = AD_H; drawAdGuide(c.getContext('2d')!, `글씨는 점선 안 · ${AD_SAFE_W}×${AD_SAFE_H}`); const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = `heavensmanual-dooh-${AD_W}x${AD_H}.png`; document.body.appendChild(a); a.click(); a.remove(); };
   form.append(kind, body, color, sort, link, file, add, prev, guide, gdl);
   const linkOk = (v: string) => { const x = v.trim(); if (!x) return ''; try { const u = new URL(x); return (u.protocol === 'https:' || u.protocol === 'http:') && u.hostname.includes('.') && !/[\s<>"]/.test(x) && x.length <= 300 ? u.href : null; } catch { return null; } };
-  const call = async (b: unknown) => { const r = await fetch('api/ads', { method: 'POST', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: JSON.stringify(b) }); if (r.status === 401) { showLogin('다시 로그인해 주세요.'); throw new Error('denied'); } return r.json().catch(() => ({})); };
+  const call = async (b: unknown) => { const r = await fetch('api/signs', { method: 'POST', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: JSON.stringify(b) }); if (r.status === 401) { showLogin('다시 로그인해 주세요.'); throw new Error('denied'); } return r.json().catch(() => ({})); };
+  const noDb = (e?: string) => e === 'nodb' || /db 4/.test(e ?? '');
+  let adOnN = 0, liveN = 0, oldDb = false;
   add.onclick = async () => {
     if (kind.value === 'text' && !body.value.trim()) { body.focus(); return; }
     if (kind.value === 'img' && !img) { stat.textContent = '그림을 골라 주세요.'; return; }
     const lk = linkOk(link.value);
     if (lk === null) { stat.textContent = '링크는 http:// 또는 https://로 시작하는 주소만 걸 수 있습니다.'; link.focus(); return; }
+    const on = adOnN < CAP;
+    if (on && adOnN + liveN >= CAP && !confirm(`자리가 ${CAP}개 다 찼습니다. 운영 광고를 켜면 하루 입찰가가 가장 낮은 유저 광고 1개가 정지되고 남은 기간만큼 환불됩니다 (문자: "상위 입찰자로 인해서 광고가 정지되고 환불됩니다."). 넣을까요?`)) return;
     add.disabled = true;
-    const j = await call({ op: 'put', kind: kind.value, body: body.value.trim(), img: kind.value === 'img' ? img : null, color: kind.value === 'text' ? color.value : null, sort: Number(sort.value) || 0, on: adOnN < 10, ...(lk ? { link: lk } : {}) }); // 108차: 10자리가 차 있으면 꺼진 채로 넣는다
+    const j = await call({ op: 'put', kind: kind.value, body: body.value.trim(), img: kind.value === 'img' ? img : null, color: kind.value === 'text' ? color.value : null, sort: Number(sort.value) || 0, on, ...(lk ? { link: lk } : {}) });
     add.disabled = false;
-    const linkNote = lk && !(j.link && j.link.ok) ? ' (링크는 달지 못했습니다 — 서버에 링크 기능이 아직 없으면 DB 적용 필요)' : '';
-    stat.textContent = (j.ok ? (adOnN < 10 ? '넣었습니다. 1분 안에 전광판에 나옵니다.' : '넣었습니다. 켜진 관리자 광고가 10개라 꺼진 채로 들어갔습니다.') : j.error === 'nodb' || /db 4/.test(j.error ?? '') ? '서버에 광고판 기능이 아직 없습니다 (DB 적용 필요).' : `실패: ${j.error ?? '알 수 없음'}`) + (j.ok ? linkNote : '');
+    const linkNote = lk && !(j.link && j.link.ok) ? ' (링크는 달지 못했습니다 — DB 적용 필요)' : '';
+    stat.textContent = (j.ok ? (on ? '넣었습니다. 1분 안에 전광판에 나옵니다.' : `넣었습니다. 켜진 운영 광고가 ${CAP}개라 꺼진 채로 들어갔습니다.`) : noDb(j.error) ? '서버에 광고판 기능이 아직 없습니다 (DB 적용 필요).' : `실패: ${j.error ?? '알 수 없음'}`) + (j.ok ? linkNote : '');
     if (j.ok) { body.value = ''; link.value = ''; img = null; file.value = ''; draw(); void load(); }
   };
-  const mine = h('div', 'ad-list'), paid = h('div', 'ad-list');
-  let adOnN = 0; // 108차: 켜진 관리자 광고 수 (10자리)
-  // 92차 기본 배너 켜고 끄기 (기본은 켜짐): 지옥 '회개하라' · '천국으로 오세요' · 방콕 · 서울 · 천국 공익 배너
-  const house = h('div', 'ad-house');
-  const hbox = h('input'); hbox.type = 'checkbox'; hbox.checked = true; hbox.id = 'ad-house-on';
-  const hlab = h('label', '', ' 기본 배너 켜기 — 관리자 광고도 유료 광고도 없는 칸에, 곳마다 다른 공익 · 홍보 배너(지옥: 회개하라 · 천국으로 오세요 / 방콕: 세계 1위 여행지 / 서울: I SEOUL YOU / 천국: 쓰레기 · 고성방가)를 \'이 자리에 광고를\'과 번갈아 냅니다. 끄면 게임 이름 · 이 자리에 광고를 · 장기 광고 문의만 나갑니다.'); hlab.setAttribute('for', 'ad-house-on');
+  const mine = h('div', 'sg-list'), live = h('div', 'sg-list'), past = h('div', 'sg-list');
+  // 92차 기본 배너 켜고 끄기 (기본은 켜짐) → 116차: 모든 곳에 같은 열 장
+  const house = h('div', 'sg-house');
+  const hbox = h('input'); hbox.type = 'checkbox'; hbox.checked = true; hbox.id = 'sg-house-on';
+  const hlab = h('label', '', ' 기본 배너 켜기 — 광고가 없는 칸에 기본 배너 10장(게임 이름 · 이 자리에 광고를 · 회개하라 · 천국으로 오세요 · I SEOUL YOU · Amazing Thailand · 종교행사 · 우주의 구원자 · Only in Hong Kong · 지옥군단병 모병)을 모든 지역 · 나라에 똑같이 돌아가며 냅니다. 끄면 게임 이름 · 이 자리에 광고를만 나갑니다.'); hlab.setAttribute('for', 'sg-house-on');
   const hstat = h('small', 'muted');
   house.append(hbox, hlab, hstat);
   void (async () => { try { const r = await fetch('api/config?key=ads', { headers: { 'x-admin-key': key } }); const j = await r.json(); if (j && typeof j === 'object' && j.house === false) hbox.checked = false; } catch { /* 읽지 못하면 켜짐으로 둔다 */ } })();
@@ -679,14 +682,18 @@ function adminAds() {
       hstat.textContent = j.ok ? ' 저장했습니다 (10분 안에 게임에 반영).' : j.error === 'bad' ? ' 서버에 아직 이 설정 칸이 없습니다 (DB 적용 필요).' : ` 저장하지 못했습니다 (${j.error ?? r.status}).`;
     } catch { hstat.textContent = ' 저장하지 못했습니다 (네트워크).'; }
   };
-  card.append(house, form, stat, h('h2', '', '관리자 광고'), mine, h('h2', '', '지금 나가는 유료 광고'), paid);
+  const sum = h('p', 'sg-sum');
+  card.append(house, sum, form, stat, h('h2', '', '운영 광고'), mine, h('h2', '', '지금 나가는 유저 광고'), live, h('h2', '', '지난 광고 (7일)'), past);
   const thumb = (a: { kind: string; body: string; color?: string | null; img?: string | null }) => {
-    const c = h('canvas'); c.width = 160; c.height = 90; c.className = 'ad-thumb'; const g = c.getContext('2d')!;
-    if (a.kind === 'img' && a.img) { const im = new Image(); im.onload = () => g.drawImage(im, 0, 0, 160, 90); im.src = a.img; }
-    else { g.fillStyle = a.color ?? '#101820'; g.fillRect(0, 0, 160, 90); g.fillStyle = '#fff'; g.font = '800 14px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(a.body.slice(0, 16), 80, 45, 150); }
+    const c = h('canvas'); c.width = 320; c.height = 180; c.className = 'sg-thumb'; const g = c.getContext('2d')!;
+    if (a.kind === 'img' && a.img) { const im = new Image(); im.onload = () => g.drawImage(im, 0, 0, 320, 180); im.src = a.img; }
+    else { g.fillStyle = a.color ?? '#101820'; g.fillRect(0, 0, 320, 180); const n = parseInt((a.color ?? '#101820').slice(1), 16), lum = ((n >> 16) & 255) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114; g.fillStyle = lum > 150 ? '#14161a' : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; let px = 34; g.font = `900 ${px}px system-ui, sans-serif`; while (px > 12 && g.measureText(a.body).width > 296) { px -= 2; g.font = `900 ${px}px system-ui, sans-serif`; } g.fillText(a.body, 160, 90); }
+    c.title = '그림 · 글 확인 (실제 전광판 크기 320×180)';
     return c;
   };
-  // 114차 후속: 광고마다 링크 달기 · 고치기 · 떼기 (관리자 광고 · 유료 광고 모두 — 부적절한 링크는 여기서 뗀다)
+  const money = (n: number) => `${Number(n).toLocaleString()}밧 (₩${(Number(n) * 40).toLocaleString()})`;
+  const when = (v: string | number) => new Date(v).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  // 114차 후속: 광고마다 링크 달기 · 고치기 · 떼기
   const linkBtn = (a: { id: number; link?: string | null }) => {
     const b = h('button', '', a.link ? '링크 고치기' : '링크 달기');
     b.onclick = async () => {
@@ -695,37 +702,56 @@ function adminAds() {
       const lk = linkOk(v);
       if (lk === null) { stat.textContent = '링크는 http:// 또는 https://로 시작하는 주소만 걸 수 있습니다.'; return; }
       const r = await call({ op: 'link', id: a.id, link: lk });
-      stat.textContent = r.ok ? (lk ? '링크를 달았습니다. 1분 안에 게임에 반영됩니다.' : '링크를 뗐습니다.') : r.error === 'nodb' || /db 4/.test(r.error ?? '') ? '서버에 광고 링크 기능이 아직 없습니다 (DB 적용 필요).' : `실패: ${r.error ?? '알 수 없음'}`;
+      stat.textContent = r.ok ? (lk ? '링크를 달았습니다. 1분 안에 게임에 반영됩니다.' : '링크를 뗐습니다.') : noDb(r.error) ? '서버에 광고 링크 기능이 아직 없습니다 (DB 적용 필요).' : `실패: ${r.error ?? '알 수 없음'}`;
       void load();
     };
     return b;
   };
+  type Row = { id: number; kind: string; body: string; color: string | null; img: string | null; link?: string | null; sort?: number; on?: boolean; amount?: number; daily?: number; days?: number; who?: string | null; at?: string; starts?: string; ends?: string; status?: string; refund?: number };
+  const info = (lines: string[]) => { const sp = h('span', 'sg-info'); for (const l of lines) sp.append(h('b', '', l)); return sp; };
   const load = async () => {
-    mine.innerHTML = ''; paid.innerHTML = '';
-    let j: { admin?: { id: number; kind: string; body: string; color: string | null; sort: number; on: boolean; img: string | null; link?: string | null }[]; paid?: { id: number; kind: string; body: string; slot: number; amount: number; who: string | null; at: string; ends: string; img: string | null; link?: string | null }[]; error?: string };
-    try { const r = await fetch('api/ads', { headers: { 'x-admin-key': key } }); if (r.status === 401) { showLogin('다시 로그인해 주세요.'); return; } j = await r.json(); } catch { stat.textContent = '불러오지 못했습니다.'; return; }
-    if (j.error) { stat.textContent = j.error === 'nodb' || /db 4/.test(j.error) ? '서버에 광고판 기능이 아직 없습니다 (DB 적용 필요). 지금은 기본 배너만 나갑니다.' : `불러오지 못했습니다: ${j.error}`; return; }
-    if (!j.admin?.length) mine.append(h('p', 'muted', '아직 없습니다 — 기본 배너(이 자리에 광고를 · 곳마다 다른 공익/홍보 배너 · 게임 이름)가 나갑니다.'));
-    // 108차: 관리자 광고는 10자리 — 켜진 것이 10개면 더 켜지 않는다 (11번째부터는 나가지 않는다)
+    mine.innerHTML = ''; live.innerHTML = ''; past.innerHTML = '';
+    let j: { admin?: Row[]; live?: Row[]; past?: Row[]; error?: string; old?: boolean };
+    try { const r = await fetch('api/signs', { headers: { 'x-admin-key': key } }); if (r.status === 401) { showLogin('다시 로그인해 주세요.'); return; } j = await r.json(); } catch { stat.textContent = '불러오지 못했습니다.'; return; }
+    if (j.error) { stat.textContent = noDb(j.error) ? '서버에 광고판 기능이 아직 없습니다 (DB 적용 필요). 지금은 기본 배너만 나갑니다.' : `불러오지 못했습니다: ${j.error}`; return; }
+    oldDb = !!j.old;
     const onN = (j.admin ?? []).filter((x) => x.on).length;
-    adOnN = onN;
-    mine.append(h('p', 'muted', `켜진 관리자 광고 ${onN}/10 — 순서대로 10자리에 하나씩, 한 광고가 한 시간에 18번 나갑니다.${onN >= 10 ? ' 자리가 다 찼습니다. 새로 넣는 광고는 꺼진 채로 들어갑니다.' : ''}`));
+    adOnN = onN; liveN = (j.live ?? []).length;
+    sum.textContent = `자리 ${Math.min(CAP, onN + liveN)}/${CAP} · 운영 광고 ${onN} · 유저 광고 ${liveN} — 10분 = 15초 칸 ${CAP}개, 한 광고가 10분에 한 번(하루 144회). 운영 광고가 우선이라 운영 광고가 ${CAP}개면 유저 광고는 모두 정지 · 환불됩니다.${oldDb ? ' (지금 서버는 예전 방식 — DB 적용 뒤 연장 · 정지 · 환불이 됩니다)' : ''}`;
+    if (!j.admin?.length) mine.append(h('p', 'muted', '아직 없습니다 — 빈 칸에는 기본 배너 10장이 나갑니다.'));
     for (const a of j.admin ?? []) {
-      const row = h('div', 'ad-item' + (a.on ? '' : ' off'));
+      const row = h('div', 'sg-item' + (a.on ? '' : ' off'));
       const tog = h('button', '', a.on ? '끄기' : '켜기');
-      tog.onclick = async () => { if (!a.on && onN >= 10) { stat.textContent = '관리자 광고는 10개까지 켤 수 있습니다. 다른 광고를 먼저 끄세요.'; return; } const r = await call({ op: 'put', id: a.id, kind: a.kind, body: a.body, img: null, color: a.color, sort: a.sort, on: !a.on }); if (r.error === 'cap') stat.textContent = '관리자 광고는 10개까지 켤 수 있습니다.'; void load(); };
+      tog.onclick = async () => {
+        if (!a.on && onN >= CAP) { stat.textContent = `운영 광고는 ${CAP}개까지 켤 수 있습니다. 다른 광고를 먼저 끄세요.`; return; }
+        if (!a.on && onN + liveN >= CAP && !confirm('자리가 다 찼습니다. 켜면 가장 낮은 유저 광고 1개가 정지 · 환불됩니다. 켤까요?')) return;
+        const r = await call({ op: 'put', id: a.id, kind: a.kind, body: a.body, img: null, color: a.color, sort: a.sort, on: !a.on });
+        if (r.error === 'cap') stat.textContent = `운영 광고는 ${CAP}개까지 켤 수 있습니다.`;
+        void load();
+      };
       const del = h('button', 'danger', '지우기');
-      del.onclick = async () => { if (!confirm('이 관리자 광고를 지울까요?')) return; await call({ op: 'del', id: a.id }); void load(); };
-      row.append(thumb(a), h('span', '', `#${a.id} · 순서 ${a.sort} · ${a.kind === 'img' ? '그림' : '글자'}${a.body ? ' · ' + a.body : ''}${a.link ? ' · 🔗 ' + a.link : ''}`), linkBtn(a), tog, del);
+      del.onclick = async () => { if (!confirm('이 운영 광고를 지울까요?')) return; await call({ op: 'del', id: a.id }); void load(); };
+      row.append(thumb(a), info([`#${a.id} · 순서 ${a.sort} · ${a.kind === 'img' ? '그림' : '글자'}`, a.body || '', a.link ? '🔗 ' + a.link : '']), linkBtn(a), tog, del);
       mine.append(row);
     }
-    if (!j.paid?.length) paid.append(h('p', 'muted', '지금 나가는 유료 광고가 없습니다.'));
-    for (const a of j.paid ?? []) {
-      const row = h('div', 'ad-item');
-      const del = h('button', 'danger', '내리기 (남은 몫 돌려줌)');
-      del.onclick = async () => { if (!confirm(`#${a.id} 광고를 내릴까요? 남은 시간만큼 ${a.who ?? '광고주'}에게 돌려줍니다.`)) return; const r = await call({ op: 'del', id: a.id }); stat.textContent = r.ok ? `내렸습니다 · 돌려준 돈 ${Number(r.refund ?? 0).toLocaleString()}밧` : '실패'; void load(); };
-      row.append(thumb(a), h('span', '', `매시 ${String(a.slot % 60).padStart(2, '0')}분 자리 · ${a.who ?? '?'} · 하루 ${Number(a.amount).toLocaleString()}밧 (₩${(Number(a.amount) * 40).toLocaleString()}) · ${new Date(a.ends).toLocaleString('ko-KR')}까지${a.body ? ' · ' + a.body : ''}${a.link ? ' · 🔗 ' + a.link : ''}`), linkBtn(a), del);
-      paid.append(row);
+    if (!j.live?.length) live.append(h('p', 'muted', '지금 나가는 유저 광고가 없습니다.'));
+    for (const a of j.live ?? []) {
+      const row = h('div', 'sg-item');
+      const ext = h('button', '', '연장');
+      ext.onclick = async () => { const v = prompt('몇 시간 늘릴까요? (1~240, 돈은 받지 않습니다)', '24'); if (v === null) return; const hrs = Math.round(Number(v)); if (!(hrs >= 1 && hrs <= 240)) return; const r = await call({ op: 'extend', id: a.id, hours: hrs }); stat.textContent = r.ok ? `#${a.id} 광고를 ${hrs}시간 늘렸습니다.` : noDb(r.error) ? '연장은 DB 적용 뒤에 됩니다.' : '실패'; void load(); };
+      const stop = h('button', 'danger', '정지 (환불 없음)');
+      stop.onclick = async () => { if (!confirm(`#${a.id} 광고를 환불 없이 정지할까요? 광고주에게 "운영 기준에 따라 광고가 정지되었습니다." 문자가 갑니다.`)) return; const r = await call({ op: 'stop', id: a.id }); stat.textContent = r.ok ? '정지했습니다.' : noDb(r.error) ? '정지는 DB 적용 뒤에 됩니다.' : '실패'; void load(); };
+      const ref = h('button', 'danger', '환불 (남은 기간만큼)');
+      ref.onclick = async () => { if (!confirm(`#${a.id} 광고를 내리고 남은 기간만큼 ${a.who ?? '광고주'}의 은행으로 환불할까요?`)) return; const r = await call({ op: oldDb ? 'del' : 'refund', id: a.id }); stat.textContent = r.ok ? `내렸습니다 · 환불 ${money(Number(r.refund ?? 0))}` : '실패'; void load(); };
+      row.append(thumb(a), info([`#${a.id} · ${a.who ?? '?'} · ${a.kind === 'img' ? '그림' : '글자'}`, a.body || '', `하루 ${money(Number(a.daily ?? a.amount ?? 0))} × ${a.days ?? 1}일 = ${money(Number(a.amount ?? 0))}`, `${when(a.starts ?? a.at ?? Date.now())} ~ ${when(a.ends ?? Date.now())}`, a.link ? '🔗 ' + a.link : '']), linkBtn(a), ext, stop, ref);
+      live.append(row);
+    }
+    if (!j.past?.length) past.append(h('p', 'muted', oldDb ? '지난 광고 목록은 DB 적용 뒤에 보입니다.' : '지난 7일 동안 끝난 광고가 없습니다.'));
+    const stName: Record<string, string> = { out: '밀려남 (환불)', gone: '정지', done: '기간 끝' };
+    for (const a of j.past ?? []) {
+      const row = h('div', 'sg-item off');
+      row.append(thumb(a), info([`#${a.id} · ${a.who ?? '?'} · ${stName[a.status ?? ''] ?? a.status}`, a.body || '', `${money(Number(a.amount ?? 0))}${Number(a.refund ?? 0) > 0 ? ' · 환불 ' + money(Number(a.refund)) : ''}`, `${when(a.at ?? Date.now())} ~ ${when(a.ends ?? Date.now())}`, a.link ? '🔗 ' + a.link : '']));
+      past.append(row);
     }
   };
   draw();

@@ -30,7 +30,7 @@ export interface Building {
   color: string;
   hut?: boolean; // (예전) 지옥 마을의 오두막
   hk?: HellBuildKind; // 지옥의 집·덩어리 종류
-  estate?: 'bkk' | 'seoul'; // 35차: 사는 집 매물의 도시
+  estate?: 'bkk' | 'seoul' | 'hk'; // 35차: 사는 집 매물의 도시 · 116차 홍콩
   yunae?: boolean; // 40차: 서울 달동네의 '유내 미용실' (지금은 다른 사람이 한다)
   kr?: 1; // 57차: 서울 건물 (줄무늬 차양·쇠창살 없이 유리·석재 · 빌딩은 더 높게)
   /** 113차: 홍콩 건물 (번체 간판 · 높은 집 · 파란 물탱크 없음) */

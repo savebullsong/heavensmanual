@@ -5,9 +5,9 @@ import type { Zone, Building, Furn } from './zone.ts';
 import { walkable, tileAt } from './zone.ts';
 import type { Lang } from './i18n.ts';
 
-export type EstateCity = 'bkk' | 'seoul';
+export type EstateCity = 'bkk' | 'seoul' | 'hk';
 /** 집값 (바트 셈 · 서울은 ₩1 = ฿1/40 이라 ₩3,500,000,000 = ฿87,500,000) */
-export const HOME_PRICE: Record<EstateCity, number> = { bkk: 1_200_000, seoul: 87_500_000 };
+export const HOME_PRICE: Record<EstateCity, number> = { bkk: 1_200_000, seoul: 87_500_000, hk: 12_800_000 / 0.22 }; // 116차 홍콩: 코즈웨이베이 하버 뷰 HK$12,800,000 (HK$1 = ฿1/0.22 · 30평 남짓에 서울 강남의 3분의 2 값)
 
 type Slot = 'bed' | 'sofa' | 'tv' | 'table' | 'fridge' | 'washer' | 'shelf' | 'wardrobe' | 'mirror' | 'lamp' | 'rug' | 'plant' | 'treadmill' | 'safe' | 'lowtable' | 'punchbag';
 export interface FurnDef { key: string; slot: Slot; tier: number; price: number; name: Record<Lang, string> }
@@ -152,6 +152,7 @@ type Nm = { n: string; nko: string; nth: string; nen: string };
 const NAMES: Record<EstateCity, { home: Nm; furn: Nm; tools: Nm; dojo: Nm }> = {
   bkk: { home: { n: 'The Asok Residence', nko: '더 아속 레지던스', nth: 'ดิ อโศก เรสซิเดนซ์', nen: 'The Asok Residence' }, furn: { n: 'Baan Living', nko: '반 리빙 가구', nth: 'บ้านลิฟวิ่ง', nen: 'Baan Living Furniture' }, tools: { n: 'สินไทย ฮาร์ดแวร์', nko: '신타이 철물점', nth: 'สินไทย ฮาร์ดแวร์', nen: 'Sin Thai Hardware' } , dojo: { n: 'ค่ายมวยศิษย์อโศก', nko: '싯아속 무에타이 체육관', nth: 'ค่ายมวยศิษย์อโศก', nen: 'Sit Asok Muay Thai' } },
   seoul: { home: { n: '역삼 센트럴 하이츠', nko: '역삼 센트럴 하이츠', nth: 'ยอกซัม เซ็นทรัล ไฮทส์', nen: 'Yeoksam Central Heights' }, furn: { n: '논현 리빙 가구', nko: '논현 리빙 가구', nth: 'นนฮยอน ลิฟวิ่ง', nen: 'Nonhyeon Living Furniture' }, tools: { n: '역삼 철물점', nko: '역삼 철물점', nth: 'ร้านฮาร์ดแวร์ยอกซัม', nen: 'Yeoksam Hardware' } , dojo: { n: '역삼 태권도장', nko: '역삼 태권도장', nth: 'โรงฝึกเทควันโดยอกซัม', nen: 'Yeoksam Taekwondo' } },
+  hk: { home: { n: '銅鑼灣海景閣 Causeway Harbour Court', nko: '코즈웨이 하버 코트', nth: 'คอสเวย์ ฮาร์เบอร์ คอร์ท', nen: 'Causeway Harbour Court' }, furn: { n: '利園傢俬 Lee Garden Living', nko: '리가든 리빙 가구', nth: 'ลีการ์เดน ลิฟวิ่ง', nen: 'Lee Garden Living' }, tools: { n: '永發五金 Wing Fat Hardware', nko: '윙팟 철물점', nth: 'ร้านฮาร์ดแวร์วิงฟัต', nen: 'Wing Fat Hardware' }, dojo: { n: '詠春拳館 Wing Chun Kwoon', nko: '영춘권 도장', nth: 'สำนักหมัดหย่งชุน', nen: 'Wing Chun Kwoon' } },
 };
 /** 건물 앞(간판 면)에 걸어 설 수 있는 칸이 있으면 그 면 */
 function openFace(z: Zone, b: Building): 'left' | 'right' | null {
@@ -164,7 +165,7 @@ function openFace(z: Zone, b: Building): 'left' | 'right' | null {
  * 아속(bkk-asok)과 강남(seoul-gangnam)에만
  */
 export function designateHomes(z: Zone) {
-  const city: EstateCity | null = z.id === 'bkk-asok' ? 'bkk' : z.id === 'seoul-gangnam' ? 'seoul' : null;
+  const city: EstateCity | null = z.id === 'bkk-asok' ? 'bkk' : z.id === 'seoul-gangnam' ? 'seoul' : z.id === 'hk-causeway' ? 'hk' : null; // 116차 홍콩에도 집 · 가구점 · 철물점 · 도장
   if (!city || z.buildings.some((b) => b.cat === 'estate')) return;
   const d0 = z.door;
   type B = Building & { pois?: { t: string; n?: string; nko?: string; nth?: string; nen?: string }[]; estate?: EstateCity };

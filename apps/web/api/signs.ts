@@ -1,8 +1,12 @@
-// 83차 광고판 API (Vercel 함수) — 관리자 페이지 비밀번호(x-admin-key)가 있어야 한다
-// GET  /api/ads                                   → { admin: [...], paid: [...] }  (관리자 광고 · 지금 내보내는 유료 광고)
-// POST /api/ads  { op: 'put', id?, kind, body, img?, color?, sort?, on? }  → 관리자 광고 넣기 · 고치기
-// POST /api/ads  { op: 'del', id }                → 관리자 광고는 지우고, 유료 광고는 내리면서 남은 시간만큼 돌려준다
-// POST /api/ads  { op: 'link', id, link }         → 114차 후속: 광고에 링크 달기 · 떼기 (빈 문자열) — 관리자 광고 · 유료 광고 모두
+// 83차 광고판 API → 116차 옥외 디지털 광고(DOOH) 관리 (Vercel 함수) — 관리자 페이지 비밀번호(x-admin-key)가 있어야 한다.
+// 주소에 'ads'를 쓰지 않는다 (광고 차단기가 /api/ads 를 막는다).
+// GET  /api/signs                                   → { admin: [...], live: [...], past: [...] }  (운영 광고 · 나가는 유저 광고 · 지난 7일 끝난 것)
+// POST /api/signs  { op: 'put', id?, kind, body, img?, color?, sort?, on?, link? }  → 운영 광고 넣기 · 고치기 (켜진 운영 광고 40개까지)
+// POST /api/signs  { op: 'del', id }                → 운영 광고 지우기 (유저 광고면 남은 기간만큼 환불하며 내린다)
+// POST /api/signs  { op: 'link', id, link }         → 링크 달기 · 떼기 (빈 문자열)
+// POST /api/signs  { op: 'extend', id, hours }      → 유저 광고 연장 (시간)
+// POST /api/signs  { op: 'stop', id }               → 정지 (유저 광고는 환불 없이 · 운영 광고는 끄기)
+// POST /api/signs  { op: 'refund', id }             → 유저 광고를 내리고 남은 기간만큼 환불
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 const SB_URL = 'https://jrqthrgahbrscmzyfknu.supabase.co';
@@ -26,19 +30,25 @@ export async function GET(req: Request) {
   if (!authorized(req)) return json({ error: 'denied' }, 401);
   const secret = process.env.MAILER_SECRET ?? '';
   if (!secret) return json({ error: 'config' }, 503);
-  return json(await rpc('hm_ad_admin_list', { p_secret: secret }));
+  const j = (await rpc('hm_dooh_admin_list', { p_secret: secret })) as { error?: string };
+  if (j?.error !== 'nodb') return json(j);
+  // r116 전: 예전 목록을 새 모양으로
+  const o = (await rpc('hm_ad_admin_list', { p_secret: secret })) as { admin?: unknown[]; paid?: unknown[]; error?: string };
+  return json(o.error ? o : { admin: o.admin ?? [], live: o.paid ?? [], past: [], old: true });
 }
 
 export async function POST(req: Request) {
   if (!authorized(req)) return json({ error: 'denied' }, 401);
   const secret = process.env.MAILER_SECRET ?? '';
   if (!secret) return json({ error: 'config' }, 503);
-  let b: { op?: string; id?: number | null; kind?: string; body?: string; img?: string | null; color?: string | null; sort?: number; on?: boolean; link?: string | null };
+  let b: { op?: string; hours?: number; id?: number | null; kind?: string; body?: string; img?: string | null; color?: string | null; sort?: number; on?: boolean; link?: string | null };
   try { b = await req.json(); } catch { return json({ error: 'bad' }, 400); }
-  if (b.op === 'del') {
+  if (b.op === 'del' || b.op === 'extend' || b.op === 'stop' || b.op === 'refund') {
     const id = Number(b.id);
     if (!Number.isFinite(id) || id <= 0) return json({ error: 'bad' }, 400);
-    return json(await rpc('hm_ad_admin_del', { p_secret: secret, p_id: id }));
+    const j = (await rpc('hm_dooh_admin_act', { p_secret: secret, p_id: id, p_op: b.op, p_hours: Math.max(1, Math.min(240, Math.round(Number(b.hours) || 24))) })) as { error?: string };
+    if (j?.error === 'nodb' && b.op === 'del') return json(await rpc('hm_ad_admin_del', { p_secret: secret, p_id: id }));
+    return json(j);
   }
   if (b.op === 'link') {
     const id = Number(b.id);

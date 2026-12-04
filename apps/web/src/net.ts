@@ -93,7 +93,11 @@ export async function msgRead() {
 
 // ───────── 83차 광고판: 시간표 · 그림 · 입찰 · 내 광고 · 돌려받기 (서버에 함수가 없으면 null → 기본 배너만) ─────────
 export interface AdItem { id: number; slot?: number; kind: 'text' | 'img'; body: string; color: string | null; /** 114차 후속: 누르면 묻고 여는 주소 (http/https) */ link?: string | null }
-export interface AdBoard { now: number; base: number; step: number; cap: number; full: boolean; min: number; paid: AdItem[]; admin: AdItem[]; /** 114차 후속: 서버가 광고 링크를 받는가 (r114_ad_link 적용 뒤 true) */ link?: boolean }
+/**
+ * 116차 옥외 디지털 광고(DOOH): 10분 = 15초 칸 40개. list[칸] = 그 칸의 광고 (운영 광고가 앞, 유저 광고는 하루 입찰가 높은 순) · 빈 칸은 기본 배너.
+ * 운영 광고와 유저 광고를 합쳐 40개 — 운영 광고가 늘면 가장 낮은 유저 광고부터 밀려나 환불된다
+ */
+export interface AdBoard { now: number; base: number; step: number; cap: number; full: boolean; min: number; list: AdItem[]; /** 운영 광고 수 (유저 자리 = cap - adminN) */ adminN: number; maxDays: number; /** 가장 낮은 유저 입찰 (꽉 찼을 때) */ low?: number; /** 114차 후속: 서버가 광고 링크를 받는가 */ link?: boolean; /** 116차 서버(r116)인가 — 아니면 예전 시간표를 고쳐 쓴 것 (입찰은 막는다) */ dooh?: boolean }
 /** 114차 후속: 광고 링크로 쓸 수 있는 주소인가 (http/https · 300자 · 빈칸 · 따옴표 · 꺾쇠 없음) — 고친 주소를 돌려준다 */
 export function adLinkOk(raw: string): string | null {
   const v = raw.trim();
@@ -103,33 +107,58 @@ export function adLinkOk(raw: string): string | null {
 /** 114차 후속: 내 광고에 링크 달기 (빈 문자열이면 뗀다) */
 export async function adLinkSet(id: number, link: string): Promise<boolean> {
   const a = account(); if (!a) return false;
-  try { const { data, error } = await sb.rpc('hm_ad_link_set', { p_token: a.token, p_id: id, p_link: link }); return !error && !!data?.ok; } catch { return false; }
+  try { const { data, error } = await rpc2('hm_dooh_link_set', 'hm_ad_link_set', { p_token: a.token, p_id: id, p_link: link }); return !error && !!data?.ok; } catch { return false; }
 }
+let doohOld = false; // r116이 아직 없으면 예전 hm_ad_now를 고쳐 쓴다
 export async function adNow(): Promise<AdBoard | null> {
-  try { const { data, error } = await sb.rpc('hm_ad_now'); return error || !data ? null : (data as AdBoard); } catch { return null; }
+  if (!doohOld) {
+    try {
+      const { data, error } = await sb.rpc('hm_dooh_now');
+      if (!error && data) return { ...(data as AdBoard), dooh: true };
+      if (error && !/function|does not exist|404|schema cache/i.test(error.message ?? '')) return null;
+      doohOld = true;
+    } catch { return null; }
+  }
+  try {
+    const { data, error } = await sb.rpc('hm_ad_now');
+    if (error || !data) return null;
+    const o = data as { now: number; base: number; step: number; paid?: AdItem[]; admin?: AdItem[]; link?: boolean };
+    const admin = (o.admin ?? []).slice(0, 40), list = [...admin, ...(o.paid ?? [])].slice(0, 40);
+    return { now: o.now, base: o.base, step: o.step, cap: 40, full: true, min: o.base, list, adminN: admin.length, maxDays: 3, link: o.link, dooh: false };
+  } catch { return null; }
+}
+/** 116차: 같은 기능의 'dooh' 이름을 먼저 (광고 차단기가 '_ad_' 주소를 막을 수 있다) — 서버에 아직 없으면 예전 이름으로 */
+const noFn = (e: { message?: string } | null) => !!e && /function|does not exist|404|schema cache/i.test(e.message ?? '');
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function rpc2(fresh: string, old: string, args: Record<string, unknown>): Promise<{ data: any; error: { message?: string } | null }> {
+  if (!doohOld) {
+    try { const r = await sb.rpc(fresh, args); if (!noFn(r.error)) return r; doohOld = true; } catch { /* 예전 이름으로 */ }
+  }
+  return await sb.rpc(old, args);
 }
 export async function adImg(id: number): Promise<string | null> {
-  try { const { data, error } = await sb.rpc('hm_ad_img', { p_id: id }); return error || typeof data !== 'string' ? null : data; } catch { return null; }
+  try { const { data, error } = await rpc2('hm_dooh_img', 'hm_ad_img', { p_id: id }); return error || typeof data !== 'string' ? null : data; } catch { return null; }
 }
-export type AdBidRes = { ok: true; id: number; slot: number; wallet: number; bank?: number; ends: number } | { ok: false; error: 'login' | 'bad' | 'img' | 'many' | 'wait' | 'low' | 'realm' | 'money' | 'net' | 'off'; min?: number };
-export async function adBid(kind: 'text' | 'img', body: string, img: string | null, color: string | null, amount: number, src?: 'bank'): Promise<AdBidRes> {
+export type AdBidRes = { ok: true; id: number; bank: number; starts: number; ends: number } | { ok: false; error: 'login' | 'bad' | 'img' | 'many' | 'wait' | 'low' | 'realm' | 'money' | 'net' | 'off' | 'full' | 'days'; min?: number };
+/** 116차: 하루 입찰가 × 기간(1~3일)을 현실 은행에서 낸다 · 링크도 함께 */
+export async function adBid(kind: 'text' | 'img', body: string, img: string | null, color: string | null, daily: number, days: number, link: string | null): Promise<AdBidRes> {
   const a = account(); if (!a) return { ok: false, error: 'login' };
   try {
-    const { data, error } = await sb.rpc('hm_ad_bid', { p_token: a.token, p_kind: kind, p_body: body, p_img: img, p_color: color, p_amount: amount, ...(src ? { p_src: src } : {}) }); // 92차: 천국은 지상 은행(p_src 'bank')
+    const { data, error } = await sb.rpc('hm_dooh_bid', { p_token: a.token, p_kind: kind, p_body: body, p_img: img, p_color: color, p_daily: daily, p_days: days, p_link: link ?? '' });
     if (error) return { ok: false, error: /function|does not exist|404|schema cache/i.test(error.message ?? '') ? 'off' : 'net' };
     return data as AdBidRes;
   } catch { return { ok: false, error: 'net' }; }
 }
-export interface MyAd { id: number; kind: 'text' | 'img'; body: string; amount: number; slot: number | null; status: 'live' | 'out' | 'done' | 'gone'; at: number; ends: number; refund: number }
+export interface MyAd { id: number; kind: 'text' | 'img'; body: string; amount: number; slot: number | null; status: 'live' | 'out' | 'done' | 'gone'; at: number; ends: number; refund: number; days?: number; daily?: number }
 export async function adMine(): Promise<MyAd[] | null> {
   const a = account(); if (!a) return [];
-  try { const { data, error } = await sb.rpc('hm_ad_mine', { p_token: a.token }); return error ? null : (data ?? []); } catch { return null; }
+  try { const { data, error } = await rpc2('hm_dooh_mine', 'hm_ad_mine', { p_token: a.token }); return error ? null : (data ?? []); } catch { return null; }
 }
 let adGone = false; // 서버에 아직 함수가 없으면 더 묻지 않는다
 export async function adClaim(): Promise<number> {
   const a = account(); if (!a || adGone) return 0;
   try {
-    const { data, error } = await sb.rpc('hm_ad_claim', { p_token: a.token });
+    const { data, error } = await rpc2('hm_dooh_claim', 'hm_ad_claim', { p_token: a.token });
     if (error && /function|does not exist|404|schema cache/i.test(error.message ?? '')) adGone = true;
     return error || !data?.ok ? 0 : Number(data.amount) || 0;
   } catch { return 0; }
