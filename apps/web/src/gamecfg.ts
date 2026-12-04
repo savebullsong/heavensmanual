@@ -14,7 +14,7 @@ export interface FloorDrop {
   /** 괴물 키마다 노전 폭 [최소, 최대] (층 배수 · 사나움 배수는 그 위에 곱한다) */ cash?: Record<string, [number, number]>;
   /** 보상 물건 무게: 물건 키 → 무게 (0이면 빼고, 목록에 없던 것은 더한다) */ items?: Record<string, number>;
 }
-export interface DropCfg { floors?: Record<string, FloorDrop>; /** 필드 보스 파편 하나하나가 떨어질 확률 */ fbShard?: number }
+export interface DropCfg { floors?: Record<string, FloorDrop>; /** 필드 보스 파편 하나하나가 떨어질 확률 */ fbShard?: number; /** 107차 13층 인시토르의 우주새 깃털 */ ujuFeather?: number }
 export interface XchCfg { cashPerObol?: number; cashFeeRate?: number; cashFeeBase?: number; bahtPerObol?: number; obolFeeRate?: number; obolFeeBase?: number }
 export interface BankCfg { /** 태국 연 금리 % */ th?: number; /** 한국 연 금리 % */ kr?: number; /** 적용한 달 (YYYY-MM) */ month?: string; /** 98차 환전 비율 (현실 ↔ 지옥, 바트 — 102차부터 쓰지 않는다) */ xch?: XchCfg; /** 102차 환전 (원화 기준) */ xchW?: XchW }
 
@@ -36,6 +36,7 @@ export function dropCfg(f: number) {
   };
 }
 export function fbShardRate() { return num(drops.fbShard, DROP_DEFAULT.fbShard); }
+export function featherRate() { return num(drops.ujuFeather, DROP_DEFAULT.ujuFeather); } // 107차
 export function bankRates() { return { th: num(bank.th, BANK_DEFAULT.th), kr: num(bank.kr, BANK_DEFAULT.kr) }; }
 /** 102차 환전 (관리자가 원화로 적은 값 · 없거나 이상하면 기본값) */
 export function xchW() {

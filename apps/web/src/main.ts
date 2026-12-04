@@ -5570,7 +5570,7 @@ function sellTake(k: string, n: number) {
 /** 45차: 천국의 물건은 현실·지옥에서 팔리지 않는다 · 100차 밀수품은 어느 세계에서나 (값은 smugSell) */
 function sellOk(it: ItemDef | undefined, hell: boolean) {
   const here = hell ? 'hell' : realm() === 'heaven' ? 'heaven' : 'real';
-  return !!it && it.price > 0 && (!!it.smug || (hell ? (!!it.hell && !it.heaven) || it.store === 'talus' : worldOf(it) === here && it.store !== 'talus'));
+  return !!it && it.price > 0 && !it.keep && (!!it.smug || (hell ? (!!it.hell && !it.heaven) || it.store === 'talus' : worldOf(it) === here && it.store !== 'talus'));
 }
 /** 105차: 그 물건을 몇 개 끼고 있나 (반지 두 칸에 같은 반지를 끼면 2) */
 const wornN = (k: string) => Object.values(state.equip ?? {}).filter((x) => x === k).length;
@@ -7367,6 +7367,7 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
   if (!list.length) { const p = document.createElement('p'); p.className = 'bag-empty bg-empty'; p.textContent = gearTab ? L.bagEmptyGear : L.bagEmpty; body.appendChild(p); }
   // ── 창 아래: 고른 물건의 정보 / 버리기 ──
   const dropN = (c: BagCell, n: number) => {
+    if (c.it.keep) return; // 107차
     if (c.ammo || c.slot === 'ammo') { const n0 = Math.min(ammoHave(c.it), ammoBundle(c.it)); ammoTake(c.it, n0); ammoGear(); }
     else {
       bag[c.k] = Math.max(0, bag[c.k] - n);
@@ -7426,6 +7427,7 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
   trash.onclick = () => {
     const c = bagSel ? cells.get(bagSel) : null;
     if (!c) { toast(L.dropPickFirst); return; }
+    if (c.it.keep) { toast(withItem(L.keepNoDrop, c.it.name[lang()])); return; } // 107차 우주새 깃털: 버릴 수 없다
     bagAsk = !bagAsk; trash.classList.toggle('on', bagAsk); paint();
   };
   paint();
@@ -7604,7 +7606,7 @@ function renderBag() {
     del.className = 'b-drop';
     del.title = L.dropItem;
     del.textContent = '🗑';
-    del.onclick = () => { bagDrop = bagDrop === k ? null : k; renderBag(); };
+    del.onclick = () => { if (it.keep) { toast(withItem(L.keepNoDrop, it.name[lang()])); return; } bagDrop = bagDrop === k ? null : k; renderBag(); }; // 107차
     side.appendChild(del);
     wrap.appendChild(side);
     list.appendChild(wrap);
@@ -9731,7 +9733,7 @@ function showHellDeath(suicide: boolean | 'oremet' = false) {
     const worn = Object.entries(state.equip ?? {}).filter(([, k]) => !!k) as [Slot, string][];
     const bagGear = Object.keys(state.bag ?? {}).filter((k) => (state.bag![k] ?? 0) > 0 && isGearItem(itemByKey(k)) && !itemByKey(k).wreck);
     // 93차: 소비 물건이 떨어질 때는 한 묶음에서 여러 개 (값싼 것은 3~6할 · 최대 20개) — 파편처럼 비싼 것(1,000닢 이상)은 한 개만
-    const goods = Object.keys(state.bag ?? {}).filter((k) => (state.bag![k] ?? 0) > 0 && !!itemByKey(k) && itemByKey(k).cat === 'goods' && !itemByKey(k).one && !itemByKey(k).use);
+    const goods = Object.keys(state.bag ?? {}).filter((k) => (state.bag![k] ?? 0) > 0 && !!itemByKey(k) && itemByKey(k).cat === 'goods' && !itemByKey(k).one && !itemByKey(k).use && !itemByKey(k).keep); // 107차 지니는 물건은 쓰러져도 남는다
     let lostSlot: Slot | null = null;
     if (goods.length && (Math.random() < 0.4 || (!worn.length && !bagGear.length))) {
       lost = goods[Math.floor(Math.random() * goods.length)];

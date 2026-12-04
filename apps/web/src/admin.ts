@@ -350,11 +350,11 @@ function adminDrops() {
   void (async () => {
     type XC = { cashPerObol?: number; cashFeeRate?: number; cashFeeBase?: number; bahtPerObol?: number; obolFeeRate?: number; obolFeeBase?: number };
     type XW = Partial<Record<keyof typeof XCHW_DEFAULT, number>>;
-    let drops: { floors?: Record<string, FD>; fbShard?: number } = {}, bank: { th?: number; kr?: number; month?: string; xch?: XC; xchW?: XW } = {};
+    let drops: { floors?: Record<string, FD>; fbShard?: number; ujuFeather?: number } = {}, bank: { th?: number; kr?: number; month?: string; xch?: XC; xchW?: XW } = {};
     try { [drops, bank] = await Promise.all([get('drops'), get('bank')]); } catch { stat.textContent = '불러오지 못했습니다.'; return; }
     stat.remove();
     const readers: (() => void)[] = [];
-    const out: { floors: Record<string, FD>; fbShard?: number } = { floors: {} };
+    const out: { floors: Record<string, FD>; fbShard?: number; ujuFeather?: number } = { floors: {} };
     for (let f = 1; f <= OPEN_FLOORS; f++) {
       const fd: FD = drops.floors?.[String(f)] ?? {};
       const det = h('details', 'floor'); if (f === 1) det.open = true;
@@ -438,11 +438,14 @@ function adminDrops() {
     }
     const gl = h('div', 'drop-grid'); const iFb = numIn(pct(drops.fbShard), `${DROP_DEFAULT.fbShard * 100}`);
     { const l = h('label', ''); l.append(h('span', '', '필드 보스 파편 하나하나 %'), iFb); gl.append(l); }
+    const iFe = numIn(drops.ujuFeather === undefined ? undefined : +(drops.ujuFeather * 100).toPrecision(6), `${DROP_DEFAULT.ujuFeather * 100}`, '0.0001'); // 107차
+    { const l = h('label', ''); l.append(h('span', '', '우주새 깃털 % (13층 인시토르)'), iFe); gl.append(l); }
     card.append(h('h4', '', '모든 층'), gl);
     const save = h('button', 'primary', '드랍 저장'); const st1 = h('span', 'muted', '');
     save.onclick = async () => {
       out.floors = {}; for (const r of readers) r();
       if (iFb.value.trim() !== '') out.fbShard = Math.max(0, Number(iFb.value) || 0) / 100; else delete out.fbShard;
+      if (iFe.value.trim() !== '') out.ujuFeather = Math.min(1, Math.max(0, Number(iFe.value) || 0) / 100); else delete out.ujuFeather; // 107차
       save.disabled = true; st1.textContent = '저장하는 중…';
       const j = await put('drops', out); st1.textContent = j.ok ? '저장했습니다. 10분 안에 적용됩니다.' : '저장하지 못했습니다.'; save.disabled = false;
     };

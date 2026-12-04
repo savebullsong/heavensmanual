@@ -19,6 +19,8 @@ export interface ItemDef {
   range?: number; rate?: number;
   /** 25차: 세계를 건너가도 봉인되지 않고 몸에 남는다 (마스크 팔이 소녀의 검은 마스크) */
   cross?: boolean;
+  /** 107차 지니는 물건 (우주새 깃털): 버릴 수 없고 상점에 팔리지 않으며 쓰러져도 잃지 않는다 — 다른 영혼과 거래는 된다 */
+  keep?: boolean;
   /** 25차: 쓴 세계(현실·지옥)에서 훔치기 확률이 오른다 (0.02 = 2%) */
   steal?: number;
   /** 54차 짐꾼 가방 · 리어카: 가지고 있으면 무게 한도가 는다 (리어카는 걸음이 조금 느려진다) */
@@ -356,6 +358,8 @@ export const ITEMS: ItemDef[] = [
   { key: 'starmote', cat: 'armor', price: 1, def: 2, wear: 'ear', hell: true, cross: true, store: 'star', icon: 'earring', tint: '#e8f0ff', name: { ko: '별 부스러기 귀걸이', th: 'ต่างหูเศษดาว', en: 'Stardust earring' } },
   { key: 'starcloak', cat: 'armor', price: 1, def: 2, wear: 'back', hell: true, cross: true, store: 'star', icon: 'cape', tint: '#141a3a', cape: { regen: 0.3 }, name: { ko: '별밤 망토', th: 'ผ้าคลุมคืนดาว', en: 'Starry-night cloak' } },
   { key: 'starveil', cat: 'armor', price: 1, def: 3, wear: 'neck', hell: true, cross: true, store: 'star', icon: 'amulet', tint: '#b8c8ff', name: { ko: '은하 목도리', th: 'ผ้าพันคอทางช้างเผือก', en: 'Milky Way scarf' } },
+  // 107차 우주새 깃털: 13층 계단 앞 인시토르가 백만에 하나 떨군다 (0.0001%). 무게 없음 · 버릴 수 없음 · 거래는 됨 · 세계를 건너도, 새 생에도 남는다
+  { key: 'ujufeather', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, store: 'drop', icon: 'ujufeather', name: { ko: '우주새 깃털', th: 'ขนของนกจักรวาล', en: 'Cosmic Bird feather' } },
   // 60차 떠도는 반딧불이의 등롱 (어둠 속을 비춘다 · 8층부터 칠흑 같은 곳이 있다) · 8층 루카의 길들이기 주문서
   { key: 'fflantern', cat: 'goods', price: 24_000, hell: true, store: 'firefly', icon: 'lantern', name: { ko: '반딧불이 등롱', th: 'โคมหิ่งห้อย', en: 'Firefly lantern' } },
   { key: 'tamescroll', cat: 'goods', price: 2_400, hell: true, store: 'luka', use: 'tame', icon: 'scroll', name: { ko: '길들이기 주문서', th: 'ม้วนคาถาฝึกสัตว์', en: 'Taming scroll' } },
@@ -611,6 +615,7 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
     slow: { ko: '붙잡기: 2.5초 동안 느려진다', th: 'ตรึง: ช้าลง 2.5 วินาที', en: 'Bind: slows for 2.5s' },
     drain: { ko: '거머리: 준 피해의 2할을 되찾는다', th: 'ปลิง: ดูดคืน 20% ของความเสียหาย', en: 'Leech: regain 20% of damage dealt' } } as Record<string, Record<Lang, string>>)[it.arrowFx][l]); // 44차
   if (it.steal) parts.push(E.steal.replace('{n}', String(Math.round(it.steal * 100))));
+  if (it.keep) parts.push(({ ko: '버릴 수 없다 · 상점에서 사지 않는다 · 거래할 수 있다', th: 'ทิ้งไม่ได้ · ร้านไม่รับซื้อ · แลกเปลี่ยนได้', en: 'Can’t be discarded · No shop will buy it · Tradeable' } as Record<Lang, string>)[l]); // 107차
   if (it.cross) parts.push(E.cross);
   if (it.smug) parts.push(({ ko: '밀수품 · 현실과 지옥 어디서든 쓴다 · 세계를 건너도 남는다 · 천국에선 못 쓴다', th: 'ของเถื่อน · ใช้ได้ทั้งโลกจริงและนรก · ข้ามโลกก็ยังติดตัว · ใช้บนสวรรค์ไม่ได้', en: 'Contraband · usable in both the real world and Hell · stays with you across worlds · useless in Heaven' } as Record<Lang, string>)[l]);
   // 99차: 등 칸의 숨은 효과(회복 · 걸음 · 불길 · 눈치)는 적지 않는다 — 살펴보기 힌트(itemhints.ts)로만
@@ -893,9 +898,101 @@ function applyVariant(c: HTMLCanvasElement, v: Variant, key: string, hd: boolean
   g.restore();
 }
 
+/**
+ * 107차 우주새 깃털 — 96×96 부드러운 그림. 깃대를 따라 남보라 → 청록 → 분홍으로 흐르는 우주빛, 깃가지 사이로 비치는 별,
+ * 가장자리는 투명하게 풀린다 (가방 · 바닥 어디서나 같은 그림을 다시 쓴다)
+ */
+let FEATHER: HTMLCanvasElement | null = null;
+function cosmicFeather(): HTMLCanvasElement {
+  const copy = (src: HTMLCanvasElement) => { const c2 = document.createElement('canvas'); c2.width = c2.height = 96; c2.getContext('2d')!.drawImage(src, 0, 0); c2.dataset.hd = '1'; return c2; };
+  if (FEATHER) return copy(FEATHER);
+  const c = document.createElement('canvas'); c.width = c.height = 96;
+  const g = c.getContext('2d')!;
+  // 깃대: 왼쪽 아래(깃촉) → 오른쪽 위(깃끝)로 부드럽게 휘는 곡선
+  const shaft = (t: number): [number, number] => [16 + 64 * t + Math.sin(t * Math.PI) * 4, 84 - 74 * t - Math.sin(t * Math.PI) * 8];
+  const norm = (t: number): [number, number] => { const a = shaft(Math.max(0, t - 0.005)), b = shaft(Math.min(1, t + 0.005)); const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [-dy / L, dx / L]; };
+  const T0 = 0.2; // 깃 판이 시작되는 곳 (그 아래는 맨 깃대 · 솜털)
+  // 깃 판 너비: 둥근 끝 · 앞날(위쪽)은 좁고 뒷날(아래쪽)은 넓다
+  const half = (t: number, side: 1 | -1) => { if (t <= T0) return 0; const u = (t - T0) / (1 - T0); const w = Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.92 + 0.04)), 0.62) * (1 - 0.25 * u); return w * (side > 0 ? 9.5 : 14); };
+  const edge = (t: number, side: 1 | -1): [number, number] => { const [x, y] = shaft(t), [nx, ny] = norm(t), w = half(t, side); return [x + nx * w * side, y + ny * w * side]; };
+  const vane = () => {
+    g.beginPath();
+    const N = 90;
+    for (let k = 0; k <= N; k++) { const t = T0 + (1 - T0) * (k / N), [x, y] = edge(t, 1); if (k === 0) g.moveTo(x, y); else g.lineTo(x, y); }
+    for (let k = N; k >= 0; k--) { const t = T0 + (1 - T0) * (k / N), [x, y] = edge(t, -1); g.lineTo(x, y); }
+    g.closePath();
+  };
+  // 깃 판 (반투명 · 깃대를 따라 남보라 → 청록 → 분홍)
+  const grad = g.createLinearGradient(20, 80, 80, 10);
+  grad.addColorStop(0, 'rgba(80,50,190,0.30)');
+  grad.addColorStop(0.3, 'rgba(96,70,225,0.55)');
+  grad.addColorStop(0.55, 'rgba(70,175,235,0.55)');
+  grad.addColorStop(0.8, 'rgba(205,115,235,0.55)');
+  grad.addColorStop(1, 'rgba(255,200,245,0.5)');
+  g.save();
+  vane(); g.fillStyle = grad; g.fill(); g.clip();
+  // 안쪽 성운 (빛이 고였다 풀리는 곳)
+  for (const [x, y, r, col] of [[38, 56, 15, 'rgba(130,90,255,0.38)'], [56, 36, 14, 'rgba(90,225,255,0.30)'], [70, 20, 11, 'rgba(255,150,225,0.34)']] as const) {
+    const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // 깃가지: 깃대에서 깃끝 쪽으로 비스듬히 휘어 나가는 가는 결
+  g.lineWidth = 0.6;
+  for (let k = 0; k < 64; k++) {
+    const t = T0 + 0.01 + (0.97 - T0) * (k / 64), [x, y] = shaft(t), [nx, ny] = norm(t);
+    const [ax, ay] = shaft(Math.min(1, t + 0.07)), tx = ax - x, ty = ay - y;
+    for (const side of [1, -1] as const) {
+      const w = half(t, side) * 1.15;
+      g.strokeStyle = `rgba(235,240,255,${k % 4 === 0 ? 0.26 : 0.11})`;
+      g.beginPath(); g.moveTo(x, y);
+      g.quadraticCurveTo(x + nx * w * side * 0.5 + tx * 0.2, y + ny * w * side * 0.5 + ty * 0.2, x + nx * w * side + tx * 0.75, y + ny * w * side + ty * 0.75);
+      g.stroke();
+    }
+  }
+  // 별
+  let sd = 11; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  for (let k = 0; k < 34; k++) { const x = 20 + rnd() * 64, y = 6 + rnd() * 70, a = 0.3 + rnd() * 0.6; g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(Math.round(x), Math.round(y), rnd() < 0.2 ? 2 : 1, 1); }
+  g.restore();
+  // 갈라진 틈 둘 (뒷날 쪽 · 깃가지 결을 따라 좁아지는 쐐기)
+  g.save(); g.globalCompositeOperation = 'destination-out';
+  for (const t0 of [0.47, 0.69]) {
+    const [x, y] = shaft(t0), [nx, ny] = norm(t0), w = half(t0, -1), [ax, ay] = shaft(t0 + 0.07), tx = ax - x, ty = ay - y;
+    const ox = x - nx * w * 1.1 + tx * 0.75, oy = y - ny * w * 1.1 + ty * 0.75, ix = x - nx * w * 0.35 + tx * 0.2, iy = y - ny * w * 0.35 + ty * 0.2;
+    g.beginPath(); g.moveTo(ix, iy); g.lineTo(ox - tx * 0.12, oy - ty * 0.12); g.lineTo(ox + tx * 0.12, oy + ty * 0.12); g.closePath(); g.fill();
+  }
+  g.restore();
+  // 가장자리: 옅은 빛 테
+  g.save(); vane(); g.shadowColor = 'rgba(175,155,255,0.95)'; g.shadowBlur = 5; g.strokeStyle = 'rgba(228,220,255,0.5)'; g.lineWidth = 0.9; g.stroke(); g.restore();
+  // 솜털: 깃촉 위 깃 판이 시작하기 전, 가늘게 말려 흩어지는 빛살
+  g.save(); g.lineCap = 'round';
+  for (let k = 0; k < 14; k++) {
+    const t = 0.1 + (k / 14) * (T0 - 0.06), [x, y] = shaft(t), [nx, ny] = norm(t), side = k % 2 ? 1 : -1, L = 6 + (k % 5) * 1.6;
+    g.strokeStyle = `rgba(${200 + (k % 3) * 18},${190 + (k % 4) * 12},255,${0.28 + (k % 3) * 0.08})`; g.lineWidth = 0.7;
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + nx * L * 0.6 * side + 2, y + ny * L * 0.6 * side - 1, x + nx * L * side + 3.5, y + ny * L * side - 3); g.stroke();
+  }
+  g.restore();
+  // 깃대: 촉은 진주빛, 끝으로 갈수록 가늘고 투명
+  g.save(); g.lineCap = 'round';
+  for (let k = 0; k < 90; k++) {
+    const t = k / 90, [x, y] = shaft(t), [x2, y2] = shaft(t + 1 / 90);
+    g.strokeStyle = `rgba(${245 - t * 35},${240 - t * 25},255,${0.95 - t * 0.6})`; g.lineWidth = 2.4 - t * 1.8;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+  }
+  g.restore();
+  // 반짝임 (네 갈래 별)
+  const spark = (x: number, y: number, r: number, a: number) => {
+    g.fillStyle = `rgba(255,255,255,${a})`;
+    g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * 0.2, y - r * 0.2); g.lineTo(x + r, y); g.lineTo(x + r * 0.2, y + r * 0.2); g.lineTo(x, y + r); g.lineTo(x - r * 0.2, y + r * 0.2); g.lineTo(x - r, y); g.lineTo(x - r * 0.2, y - r * 0.2); g.closePath(); g.fill();
+  };
+  g.save(); g.shadowColor = 'rgba(205,185,255,1)'; g.shadowBlur = 6;
+  spark(76, 14, 6.5, 0.95); spark(40, 50, 3.4, 0.8); spark(61, 37, 2.4, 0.7);
+  g.restore();
+  FEATHER = c;
+  return copy(c);
+}
 export function iconFor(it: ItemDef): HTMLCanvasElement {
   const key = it.icon ?? it.sprite ?? it.key;
   // 45차 후속: 무기는 고급 그림(96×96, 부드럽게 줄여 보인다). 화살 · 탄약 묶음은 예전 점 그림
+  if (key === 'ujufeather') return cosmicFeather(); // 107차: 우주빛 투명 깃털 (96칸 · 반투명이라 점 그림 틀을 거치지 않는다)
   const hd = it.cat === 'weapon' && it.note !== 'arrows' && it.note !== 'ammo' && it.note !== 'rifleammo' ? weaponArt(key, it) ?? (it.sprite ? weaponArt(it.sprite, it) : null) : null;
   const c = hd ?? itemIcon(key, it.tint);
   const K = c.width / 32; // 아래 장식은 32칸 좌표로 그린다

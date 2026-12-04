@@ -147,10 +147,11 @@ export function furnishShowroom(W: number, H: number, put: (i: number, j: number
 }
 
 // ───────────────────────── 거리에 집과 가구점을 정한다 ─────────────────────────
+/** 107차: n = 간판에 쓰는 그 나라 이름 (서울은 한국어 · 방콕은 태국어, 영어 상호면 영어) */
 type Nm = { n: string; nko: string; nth: string; nen: string };
 const NAMES: Record<EstateCity, { home: Nm; furn: Nm; tools: Nm; dojo: Nm }> = {
-  bkk: { home: { n: 'The Asok Residence', nko: '더 아속 레지던스', nth: 'ดิ อโศก เรสซิเดนซ์', nen: 'The Asok Residence' }, furn: { n: 'Baan Living', nko: '반 리빙 가구', nth: 'บ้านลิฟวิ่ง', nen: 'Baan Living Furniture' }, tools: { n: 'Sin Thai Hardware', nko: '신타이 철물점', nth: 'สินไทย ฮาร์ดแวร์', nen: 'Sin Thai Hardware' } , dojo: { n: 'Sit Asok Muay Thai', nko: '싯아속 무에타이 체육관', nth: 'ค่ายมวยศิษย์อโศก', nen: 'Sit Asok Muay Thai' } },
-  seoul: { home: { n: 'Yeoksam Central Heights', nko: '역삼 센트럴 하이츠', nth: 'ยอกซัม เซ็นทรัล ไฮทส์', nen: 'Yeoksam Central Heights' }, furn: { n: 'Nonhyeon Living', nko: '논현 리빙 가구', nth: 'นนฮยอน ลิฟวิ่ง', nen: 'Nonhyeon Living Furniture' }, tools: { n: 'Yeoksam Hardware', nko: '역삼 철물점', nth: 'ร้านฮาร์ดแวร์ยอกซัม', nen: 'Yeoksam Hardware' } , dojo: { n: 'Yeoksam Taekwondo', nko: '역삼 태권도장', nth: 'โรงฝึกเทควันโดยอกซัม', nen: 'Yeoksam Taekwondo' } },
+  bkk: { home: { n: 'The Asok Residence', nko: '더 아속 레지던스', nth: 'ดิ อโศก เรสซิเดนซ์', nen: 'The Asok Residence' }, furn: { n: 'Baan Living', nko: '반 리빙 가구', nth: 'บ้านลิฟวิ่ง', nen: 'Baan Living Furniture' }, tools: { n: 'สินไทย ฮาร์ดแวร์', nko: '신타이 철물점', nth: 'สินไทย ฮาร์ดแวร์', nen: 'Sin Thai Hardware' } , dojo: { n: 'ค่ายมวยศิษย์อโศก', nko: '싯아속 무에타이 체육관', nth: 'ค่ายมวยศิษย์อโศก', nen: 'Sit Asok Muay Thai' } },
+  seoul: { home: { n: '역삼 센트럴 하이츠', nko: '역삼 센트럴 하이츠', nth: 'ยอกซัม เซ็นทรัล ไฮทส์', nen: 'Yeoksam Central Heights' }, furn: { n: '논현 리빙 가구', nko: '논현 리빙 가구', nth: 'นนฮยอน ลิฟวิ่ง', nen: 'Nonhyeon Living Furniture' }, tools: { n: '역삼 철물점', nko: '역삼 철물점', nth: 'ร้านฮาร์ดแวร์ยอกซัม', nen: 'Yeoksam Hardware' } , dojo: { n: '역삼 태권도장', nko: '역삼 태권도장', nth: 'โรงฝึกเทควันโดยอกซัม', nen: 'Yeoksam Taekwondo' } },
 };
 /** 건물 앞(간판 면)에 걸어 설 수 있는 칸이 있으면 그 면 */
 function openFace(z: Zone, b: Building): 'left' | 'right' | null {

@@ -19,15 +19,15 @@ import { Application, BlurFilter, ColorMatrixFilter, Container, Graphics, Matrix
 import { type Look } from './character.ts';
 import { beastHand } from './passgfx.ts';
 import { DOT_VENDORS, hellVendorLook, GOAT_KING_WALK, type DotVendor } from './sprites.ts';
-import { dropCfg, fbShardRate } from './gamecfg.ts';
+import { dropCfg, fbShardRate, featherRate } from './gamecfg.ts';
 import { GRETE_LOOK, CLAVIS_LOOK, FIREFLY_LOOK, LUKA_LOOK, TEMPO_LOOK, MOLLO_LOOK, DEMON_MERCHANT_LOOKS, NAMELESS_LOOK, REGAL_LOOK, STARCOUNTER_LOOK, OREMET_LOOK, DOG_LOOKS, GOAT_LOOK, MISS_HWANG, TALUS_LOOK, MASKGIRL_LOOK, YELLOW_WING_LOOK, KALDREK_LOOK, OBOLO_LOOK, NOEUL_LOOK, MARI_LOOK, yunaeLook, PONCHO_DEMON, REAPER_LOOK, charSet, frameOf, artDensity, mirrorFrameOf, applyFrame, dirFromTile, turnedDir, DIRS, auraFor, makeAuraSprite, ANIM_FPS, IMPACT, TWO, type CharSet, type Dir, type Anim, type Frame, BODY_K } from './sprites.ts';
 import { type Zone, type Building, type Lane, type Prop, type HellVendor, type HellInfo, type Furn, findPath, pathStats, pathStraight, walkable, randomWalkTileNear, tileAt, groundAt, TYPES, buildingFront } from './zone.ts';
 import { iso, TW, TH, drawBuilding, drawGroundChunk, buildingHeight } from './gfx.ts';
 import { beyondOf } from './beyond.ts';
-import { drawBuildingKit, drawGroundKit, buildingTop, upperFloors, carSprite, propSprite, CAR_MODELS, CHUNK, kitOk, PPX, GPX } from './street.ts';
-import { t, lang } from './i18n.ts';
+import { drawBuildingKit, type SignOpt, drawGroundKit, buildingTop, upperFloors, carSprite, propSprite, CAR_MODELS, CHUNK, kitOk, PPX, GPX } from './street.ts';
+import { t, lang, dictFor } from './i18n.ts';
 import { bangkokClock, nightFactor } from './clock.ts';
-import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cuisineOf, storeOf, kindOf as bKindOf, mainPoi, type StoreKind } from './names.ts';
+import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cuisineOf, storeOf, kindOf as bKindOf, mainPoi, signName, type Poi, type StoreKind } from './names.ts';
 import * as sfx from './sfx.ts';
 import { MONSTERS, GUARDS, floorDef, GURMA_FULL, fordWob, type MonsterDef, type GuardDef, raidState, FIELD_BOSS, floorCurve, knightMul, fieldHpMul, fieldDmgMul } from './hell.ts';
 import { rollLoot, ITEMS, iconFor, moneyText, REAL_RARE_RATE, rollRealRare } from './items.ts';
@@ -1697,6 +1697,27 @@ export class WorldScene {
     if (b.hk === 'puppetidol') return L.puppetIdol;
     return b.cat === 'ujusae' ? '' : b.cat === 'loan' ? L.beskHouse : b.cat === 'hbank' ? L.hbankName : b.cat === 'atone' ? L.atoneName : b.cat === 'rebirth' ? L.rebirthName : buildingName(b, lang());
   }
+  /** 107차 현실 간판: 방콕 구역은 태국 간판, 서울 구역은 한국 간판 — 그 나라 말로 (영어 가게 이름은 영어). 천국 · 지옥은 예전처럼 내 언어 */
+  private signLocal(): 'th' | 'ko' | null {
+    if (this.realm !== 'real' || this.zone.hell || this.zone.interior || this.zone.heavenGen) return null;
+    return this.zone.city === 'seoul' || /^seoul-/.test(this.zone.id) ? 'ko' : /^bkk-/.test(this.zone.id) ? 'th' : null;
+  }
+  private signOf(b: Building): [string, SignOpt] {
+    const nm = this.nameOf(b), local = this.signLocal(), p = mainPoi(b);
+    if (local && b.cat === 'billboard') return [dictFor(local).bbName, { style: local }]; // 83차 광고판 빌딩도 그 나라 말로
+    if (!local || !p || b.mafia || b.cat === 'ujusae') return [nm, {}];
+    const p2 = ((b as { pois?: Poi[] }).pois ?? []).slice(1).find((q) => q.t !== p.t);
+    return [signName(p, local), { style: local, sign2: p2 ? signName(p2, local) : undefined }];
+  }
+  private kitDraw(b: Building) { const [sg, so] = this.signOf(b); return drawBuildingKit(b, sg, this.night === 1, this.low, so); }
+  /** 107차: 간판 글자가 내 언어와 다르면 내 언어로 옮긴 이름 (입구 문 아이콘 위에 함께) — 같으면 null */
+  private signTr(b: Building): { name: string; sub: string } | null {
+    if (!this.signLocal()) return null;
+    const [sign] = this.signOf(b), name = this.nameOf(b), l = lang();
+    // 간판이 이미 내 글자(한국어 → 한글 · 태국어 → 태국 글자 · 영어 → 로마자만)면 옮기지 않는다 ('SCB Exchange' 간판 위에 'SCB'가 또 뜨던 것)
+    const mine = l === 'ko' ? /[가-힣]/.test(sign) : l === 'th' ? /[\u0E00-\u0E7F]/.test(sign) : /^[\x20-\x7E\u00C0-\u024F\u2018-\u201F\u2013\u2014]+$/.test(sign);
+    return name && sign !== name && !mine ? { name, sub: this.subOf(b) } : null;
+  }
   /** 건물 이름 아래 한 줄 */
   private subOf(b: Building) {
     const L = t();
@@ -1743,8 +1764,8 @@ export class WorldScene {
     const dal = this.zone.city === 'seoul' && (b.hut || b.cat === 'home');
     const snowy = this.season() === 'winter';
     const lmk = (b as { lmk?: LandmarkBuild }).lmk; // 47차 명소 건물
-    const bbd = b.cat === 'billboard' ? drawBillboardTower(b, (b as { bb?: 'L' | 'R' }).bb ?? 'L', this.night === 1, t().bbDesk) : null; // 83차 광고판 빌딩
-    let d = bbd ? { canvas: bbd.canvas, x: bbd.x, y: bbd.y } : b.cat === 'adstand' ? (this.zone.hell ? drawHellStand(b) : drawAdStand(b)) : lmk && this.realm === 'real' ? landmarkBuildingCanvas(b, lmk, this.night === 1) : dal ? drawDalHouse(b, this.night === 1, b.cat === 'home', !!b.yunae, snowy) : b.cat === 'palace' ? drawPalaceGate(b, this.nameOf(b) ?? '') : b.cat === 'shipctr' ? drawShipCenter(b, this.nameOf(b) ?? '') : b.cat === 'post' && this.realm === 'heaven' ? drawMarbleShop(b, this.nameOf(b) ?? '') : b.cat === 'attraction' ? drawAttraction(b) : b.cat === 'sanct' ? drawSanctum(b) : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel' || b.cat === 'hbath' || b.cat === 'hwc') && !this.zone.interior ? drawMarbleShop(b, this.nameOf(b)) : b.cat === 'ujusae' ? (hf ? drawYuhwang(b, hf) : this.realm === 'heaven' ? drawCosmicBirdHeaven(b) : drawCosmicBird(b, this.night === 1)) : b.cat === 'hbank' ? drawHellBank(b, hf || 1) : b.cat === 'atone' ? drawAtone(b, hf || 1) : b.cat === 'upgate' ? drawUpGate(b, hf || 4, this.upGateOpen()) : b.cat === 'staffdoor' ? drawStaffDoor(b, hf || 1, t().staffDoorSign) : b.cat === 'rebirth' ? drawRebirthGate(b) : b.cat === 'loan' ? drawLoanHouse(b) : hellTheme ? drawHellStructure(b, hellTheme, true) : kitOk ? drawBuildingKit(b, this.nameOf(b), this.night === 1, this.low) : drawBuilding(b, this.nameOf(b), this.night === 1);
+    const bbd = b.cat === 'billboard' ? drawBillboardTower(b, (b as { bb?: 'L' | 'R' }).bb ?? 'L', this.night === 1, dictFor(this.signLocal() ?? lang()).bbDesk) : null; // 83차 광고판 빌딩
+    let d = bbd ? { canvas: bbd.canvas, x: bbd.x, y: bbd.y } : b.cat === 'adstand' ? (this.zone.hell ? drawHellStand(b) : drawAdStand(b)) : lmk && this.realm === 'real' ? landmarkBuildingCanvas(b, lmk, this.night === 1) : dal ? drawDalHouse(b, this.night === 1, b.cat === 'home', !!b.yunae, snowy) : b.cat === 'palace' ? drawPalaceGate(b, this.nameOf(b) ?? '') : b.cat === 'shipctr' ? drawShipCenter(b, this.nameOf(b) ?? '') : b.cat === 'post' && this.realm === 'heaven' ? drawMarbleShop(b, this.nameOf(b) ?? '') : b.cat === 'attraction' ? drawAttraction(b) : b.cat === 'sanct' ? drawSanctum(b) : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel' || b.cat === 'hbath' || b.cat === 'hwc') && !this.zone.interior ? drawMarbleShop(b, this.nameOf(b)) : b.cat === 'ujusae' ? (hf ? drawYuhwang(b, hf) : this.realm === 'heaven' ? drawCosmicBirdHeaven(b) : drawCosmicBird(b, this.night === 1)) : b.cat === 'hbank' ? drawHellBank(b, hf || 1) : b.cat === 'atone' ? drawAtone(b, hf || 1) : b.cat === 'upgate' ? drawUpGate(b, hf || 4, this.upGateOpen()) : b.cat === 'staffdoor' ? drawStaffDoor(b, hf || 1, t().staffDoorSign) : b.cat === 'rebirth' ? drawRebirthGate(b) : b.cat === 'loan' ? drawLoanHouse(b) : hellTheme ? drawHellStructure(b, hellTheme, true) : kitOk ? this.kitDraw(b) : drawBuilding(b, this.signOf(b)[0], this.night === 1);
     // 44차 서울 겨울: 옥상 · 처마 · 창턱에 쌓인 눈 (달동네는 더 수북이)
     if (snowy && b.cat !== 'palace' && !b.yunae && !bbd) d = { ...d, canvas: snowBuilding(d.canvas, b.i0 * 31 + b.j0 * 17, dal || this.dalSnow(b.i0, b.j0), !dal && kitOk && b.cat !== 'ujusae' && b.cat !== 'loan' && b.cat !== 'attraction' ? { ox: d.x, oy: d.y, b, z: buildingTop(b, this.low) - PPX } : undefined) };
     // 17차: 지옥 건물마다 층의 흔적 (1층 화산재 · 2층 이끼와 진흙 · 3층 핏빛과 홍등). 유황새는 따로 그린다, 환생 로비는 홀로 멀쩡하다
@@ -1956,7 +1977,8 @@ export class WorldScene {
     }
     if (best) {
       const b = best.v.b;
-      let d = drawBuildingKit(b, this.nameOf(b), this.night === 1, false);
+      const [sg, so] = this.signOf(b);
+      let d = drawBuildingKit(b, sg, this.night === 1, false, so);
       if (this.season() === 'winter') d = { ...d, canvas: snowBuilding(d.canvas, b.i0 * 31 + b.j0 * 17, this.dalSnow(b.i0, b.j0), { ox: d.x, oy: d.y, b, z: buildingTop(b, false) - PPX }) };
       const base = tex(d.canvas);
       const parts = this.strips(base, d.x, d.y, b.i0, b.j0, b.w, b.d, -0.19);
@@ -6827,7 +6849,9 @@ export class WorldScene {
     // 26차: 걸어갈 수 없는 칸(건물 벽·울타리)에 떨어지면 주울 수 없다 — 가장 가까운 바닥으로
     [x, y] = this.reachableSpot(x, y, 0.25, 0.2); // 35차: 닿지 않는 바닥(숲·늪 건너편)도 피한다
     const box = new Container();
-    const glow = new Graphics().ellipse(0, 0, 9, 4).fill({ color: 0xffd27a, alpha: 0.35 });
+    const feather = key === 'ujufeather'; // 107차 우주새 깃털: 보랏빛 넓은 빛 · 바닥에 오래 남는다
+    if (feather) life = Math.max(life, 1800);
+    const glow = new Graphics().ellipse(0, 0, feather ? 14 : 9, feather ? 6 : 4).fill({ color: feather ? 0x9a86ff : 0xffd27a, alpha: feather ? 0.5 : 0.35 });
     const icc = iconFor(it);
     const ic = new Sprite(Texture.from(icc));
     ic.texture.source.scaleMode = icc.dataset.hd ? 'linear' : 'nearest'; // 45차 후속: 고급 무기 그림(96칸)은 부드럽게 줄인다
@@ -10490,7 +10514,7 @@ export class WorldScene {
     const bank = !!b && (roomKindOf(b) === 'bank' || hasBank(b));
     let name = k === -1 ? (this.zone.hell ? L.hellShop : this.realm === 'heaven' ? L.ywShopName : L.shopLabel) : bank && bankName(b!, lang()) ? bankName(b!, lang()) : this.nameOf(b!); // 46차: 은행이 든 건물은 은행 이름으로
     if (!name) return;
-    if (name.length > 16) name = name.slice(0, 15) + '…';
+    if (name.length > 22) name = name.slice(0, 21) + '…'; // 107차 16 → 22 (영어 이름이 'Convenience sto…'처럼 잘리던 것)
     const o = new Container();
     o.eventMode = 'none'; o.label = 'px';
     const tx = new Text({ text: name, resolution: this.pxScale().dz, style: { fontFamily: 'system-ui, sans-serif', fontSize: 10, fontWeight: '800', fill: bank ? '#ffe9a8' : '#fff3d0' } });
@@ -12066,6 +12090,7 @@ export class WorldScene {
       if (w.mdef.boss && Math.random() < 0.06) items.push('tembra'); // 88차: 층주는 낮은 확률로 에틸라 원석도
       if (f === 7) { if (w.mdef.boss) items.push('prisonkey', 'prisonkey'); else if (Math.random() < (w.elite || w.leader ? 0.18 : 0.08)) items.push('prisonkey'); } // 76차: 7층 감옥섬 괴물은 가끔 감옥문 열쇠를 (열둘에 하나쯤 · 사나운 것 · 우두머리는 더 자주 · 층주는 둘)
       if (w.leader) { for (let n = 0; n < 2; n++) items.push(rollLoot(f, Math.random, dc.items)); if (Math.random() < 0.25) items.push('tshard'); } // 54차 무리 우두머리의 작은 보물
+      if (w.insitor && Math.random() < featherRate()) { items.push('ujufeather'); this.hooks.notice(t().featherDrop); this.burst(w.x, w.y, 0xb8a8ff, 36); } // 107차 우주새 깃털 (백만에 하나)
       // 22차: 지옥 괴물의 노전도 폭을 넓혀 무작위로 (최소는 그대로, 최대는 약 1.8배) · 50차: 괴물마다 고친 노전 폭
       const nr = dc.cash[w.mdef.key] ?? [w.mdef.notes[0], Math.round(w.mdef.notes[1] * 1.8)];
       const cash = Math.max(1, Math.round(rand(nr[0], Math.max(nr[0], nr[1])) * (w.mdef.boss ? 1 : f) * (w.elite ? 2.2 : 1) * (w.leader ? 4 : 1) * dc.cashMul * worth));
@@ -14533,6 +14558,34 @@ export class WorldScene {
     this.bubble(w, text);
     return !!w.bubble && !w.bubble.destroyed; // 몸이 아직 안 그려졌으면 말풍선이 서지 않는다 — 부른 쪽이 조금 뒤 다시
   }
+  /** 107차: 문 아이콘 위의 이름표 — 간판이 다른 나라 글자일 때 내 언어 이름 (상점 알림 화살표와 같은 모양 · 업종 그림 · 업종은 아랫줄 작게) */
+  private doorTr: { name: string; sub: string; k: number } | null = null;
+  private doorTrC: Container | null = null;
+  private doorTrKey = '';
+  private drawDoorTr(tr: { name: string; sub: string; k: number } | null) {
+    if (!tr) { if (this.doorTrC) this.doorTrC.visible = false; return; }
+    if (!this.doorTrC) {
+      const c = new Container(); c.eventMode = 'none'; c.zIndex = 1e6 - 2; c.label = 'px';
+      const nm = new Text({ text: '', style: { fontFamily: 'system-ui, sans-serif', fontSize: 11, fontWeight: '800', fill: '#fff3d0' } });
+      const sb = new Text({ text: '', style: { fontFamily: 'system-ui, sans-serif', fontSize: 9, fontWeight: '600', fill: '#d6c194' } });
+      c.addChild(new Graphics(), new Graphics(), nm, sb); this.objects.addChild(c); this.doorTrC = c;
+    }
+    const c = this.doorTrC, bg = c.children[0] as Graphics, ic = c.children[1] as Graphics, nm = c.children[2] as Text, sb = c.children[3] as Text;
+    const key = `${tr.k}|${tr.name}|${tr.sub}`;
+    if (key !== this.doorTrKey) {
+      this.doorTrKey = key;
+      nm.text = tr.name.length > 26 ? tr.name.slice(0, 25) + '…' : tr.name; sb.text = tr.sub; sb.visible = !!tr.sub;
+      const tw = Math.max(nm.width, tr.sub ? sb.width : 0), w = Math.ceil(tw) + 14 + 15, h = tr.sub ? 30 : 18;
+      bg.clear().roundRect(-w / 2, -h, w, h, 5).fill({ color: 0x18120c, alpha: 0.92 }).stroke({ color: 0xe0b437, width: 1.5 });
+      ic.clear(); pingIcon(ic, pingKind(this.zone.buildings[tr.k])); ic.position.set(-w / 2 + 10, -h / 2);
+      const cx = Math.round(7 - tw / 2);
+      nm.position.set(cx + Math.round((tw - nm.width) / 2), tr.sub ? -h + 3 : -h / 2 - Math.round(nm.height / 2));
+      sb.position.set(cx + Math.round((tw - sb.width) / 2), -h + 16);
+    }
+    const bob = Math.sin(this.time * 3.2) * 1.5;
+    this.pxSnap(c, this.doorAt.x, this.doorAt.y + bob - 16);
+    c.visible = true;
+  }
   /** 104차: 이 자리에서 바로 출입 아이콘을 (관리자 순간이동처럼 일부러 문 앞에 온 때) */
   doorReady() { this.doorMute = null; }
   private updateDoor(p: Walker) {
@@ -14594,9 +14647,12 @@ export class WorldScene {
           const b = this.zone.buildings[found];
           const f = this.frontCached(found)!;
           if (b.sign === 'right') { fx = b.i0 + b.w; fy = f[1] + 0.5; } else { fx = f[0] + 0.5; fy = b.j0 + b.d; }
+          const tr0 = this.signTr(b), tr = tr0 ? { ...tr0, k: found } : null; // 107차: 간판이 다른 나라 글자면 문 아이콘 위에 내 언어 이름 (그때는 위쪽 이름 알림을 띄우지 않는다 — 같은 이름 두 번)
+          this.doorTr = tr;
           const n = this.nameOf(b);
-          if (n) place(n, this.subOf(b));
+          if (n && !tr) place(n, this.subOf(b));
         }
+        if (found < 0) this.doorTr = null;
         if (found === -1) place(this.zone.hell ? t().hellShop : t().shopLabel, '');
         const [x, y] = iso(fx, fy);
         this.doorAt = { x, y: y - 74 };
@@ -14604,6 +14660,7 @@ export class WorldScene {
       }
     }
     this.door.visible = found !== null;
+    this.drawDoorTr(found !== null ? this.doorTr : null);
     if (found !== null) {
       const bob = Math.sin(this.time * 3.2) * 1.5;
       const { x, y } = this.doorAt;

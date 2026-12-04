@@ -131,7 +131,11 @@ function upperKind(b: Building, k: number, f: number, colRand: number): string {
 
 /** 건물 한 채를 조각으로 조립해 캔버스 한 장에 그린다 (gfx.drawBuilding 과 같은 꼴) */
 /** low = '건물 낮추기': 1층(간판 있는 층)과 옥상 난간만 그려 거리가 보이게 */
-export function drawBuildingKit(b: Building, signText: string, night: boolean, low = false) {
+/** 107차 현실 간판: 방콕은 태국 간판, 서울은 한국 간판 (sign2 = 위층 가게 — 한국은 모퉁이 세로 간판) */
+export interface SignOpt { style?: 'th' | 'ko'; sign2?: string }
+const KO_FONT = "'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', sans-serif";
+const TH_FONT = "'Noto Sans Thai Looped', 'Noto Sans Thai', Thonburi, 'Leelawadee UI', Tahoma, sans-serif";
+export function drawBuildingKit(b: Building, signText: string, night: boolean, low = false, opt: SignOpt = {}) {
   const { i0, j0, w, d } = b;
   const i1 = i0 + w, j1 = j0 + d;
   const nU = low ? 0 : upperFloors(b);
@@ -231,33 +235,91 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
   if (faith === 'church') churchRoof(g, P, i0, j0, w, d, roofZ);
   else if (faith === 'mosque' || faith === 'sikh') domeRoof(g, P, i0, j0, w, d, roofZ, faith);
   else if (temple) templeRoof(g, P, i0, j0, w, d, roofZ);
-  // 간판 (가게 이름) — 1층 처마 띠에 기울여 붙인다
+  // 간판 (가게 이름) — 1층 처마 띠에 기울여 붙인다 · 107차: 현실은 그 나라 글자와 그 나라 간판 모양으로
   if (b.sign && b.cat !== 'ujusae' && signText) {
     const left = b.sign === 'left';
     const span = left ? w : d;
     const A = (s: number, z: number) => (left ? P(i0 + s, j1, z) : P(i1, j1 - s, z));
-    const z0 = GPX - 22, z1 = GPX - 5;
-    const s0 = 0.15, s1 = Math.min(span - 0.15, Math.max(2.2, Math.min(span, 4.5)));
-    const col = signCol ?? '#a0582f';
     const quad = (pts: [number, number][], fill: string) => { g.beginPath(); g.moveTo(...pts[0]); for (const p of pts.slice(1)) g.lineTo(...p); g.closePath(); g.fillStyle = fill; g.fill(); };
-    quad([A(s0, z1 + 1), A(s1, z1 + 1), A(s1, z0 - 1), A(s0, z0 - 1)], '#1d1712');
-    quad([A(s0, z1), A(s1, z1), A(s1, z0), A(s0, z0)], col);
-    quad([A(s0, z1), A(s1, z1), A(s1, z1 - 2), A(s0, z1 - 2)], mix(col, '#ffffff', 0.3));
-    const [sx, sy] = A((s0 + s1) / 2, z0 + 4);
-    g.save();
-    g.translate(sx, sy);
-    g.transform(1, left ? 0.5 : -0.5, 0, 1, 0, 0);
-    const room = (s1 - s0) * 35 - 8;
-    let fs = 11, text = signText;
-    g.font = `700 ${fs}px sans-serif`;
-    while (fs > 7 && g.measureText(text).width > room) { fs -= 1; g.font = `700 ${fs}px sans-serif`; }
-    if (g.measureText(text).width > room) { while (text.length > 1 && g.measureText(text + '…').width > room) text = text.slice(0, -1); text += '…'; }
-    g.textAlign = 'center';
-    g.fillStyle = 'rgba(0,0,0,0.35)';
-    g.fillText(text, 1, 1);
-    g.fillStyle = night ? '#fff6d8' : '#fffaf0';
-    g.fillText(text, 0, 0);
-    g.restore();
+    const band = (s0: number, s1: number, z0: number, z1: number, fill: string) => quad([A(s0, z1), A(s1, z1), A(s1, z0), A(s0, z0)], fill);
+    /** 면을 따라 기울여 글자를 쓴다 (s = 가운데, z = 글자 밑줄 높이) */
+    const write = (s: number, z: number, text: string, font: string, fill: string, room: number, size: number, minSize: number, stroke?: string, glow?: string) => {
+      const [sx, sy] = A(s, z);
+      g.save();
+      g.translate(sx, sy);
+      g.transform(1, left ? 0.5 : -0.5, 0, 1, 0, 0);
+      let fs = size; g.font = font.replace('{fs}', String(fs));
+      while (fs > minSize && g.measureText(text).width > room) { fs -= 1; g.font = font.replace('{fs}', String(fs)); }
+      if (g.measureText(text).width > room) { while (text.length > 1 && g.measureText(text + '…').width > room) text = text.slice(0, -1); text += '…'; }
+      g.textAlign = 'center';
+      if (glow) { g.shadowColor = glow; g.shadowBlur = 6; }
+      if (stroke) { g.lineJoin = 'round'; g.lineWidth = 2.4; g.strokeStyle = stroke; g.strokeText(text, 0, 0); }
+      else { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillText(text, 1, 1); }
+      g.fillStyle = fill; g.fillText(text, 0, 0);
+      g.restore();
+    };
+    const col = signCol ?? '#a0582f';
+    const hs = hash(i0 + 3, j0 + 11);
+    if (opt.style === 'ko') {
+      // 한국 간판: 가게 앞면을 꽉 채운 가로 상자 간판 — 진한 바탕 · 흰 안쪽 테 · 아주 굵은 고딕 · 왼쪽에 둥근 상표 자리 · 밤이면 LED처럼 빛난다
+      const s0 = 0.06, s1 = span - 0.06, z0 = GPX - 24, z1 = GPX - 3;
+      const base = night ? mix(col, '#ffffff', 0.12) : mix(col, '#000000', 0.08), text = hs % 3 === 0 && /restaurant|fast_food|food_court|bar|pub|cafe|bakery/.test(kd) ? '#ffe14a' : '#ffffff';
+      if (night) { band(s0 - 0.12, s1 + 0.12, z0 - 5, z1 + 5, 'rgba(255,250,235,0.10)'); band(s0 - 0.06, s1 + 0.06, z0 - 2.5, z1 + 2.5, 'rgba(255,250,235,0.16)'); } // 밤: 속에 불 켠 상자 간판
+      band(s0 - 0.03, s1 + 0.03, z0 - 1.5, z1 + 1.5, '#121214');
+      band(s0, s1, z0, z1, base);
+      band(s0, s1, z1 - 3, z1, mix(base, '#ffffff', 0.18));
+      band(s0 + 0.08, s1 - 0.08, z1 - 4.5, z1 - 3.6, 'rgba(255,255,255,0.75)'); band(s0 + 0.08, s1 - 0.08, z0 + 2.6, z0 + 3.5, 'rgba(255,255,255,0.75)');
+      // 상표 자리: 흰 동그라미 · 가운데 색 점
+      const lx = s0 + 0.42, [cx, cy] = A(lx, (z0 + z1) / 2);
+      g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(cx, cy, 5.2, 5.6, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = base; g.beginPath(); g.ellipse(cx, cy, 2.6, 2.9, 0, 0, Math.PI * 2); g.fill();
+      const room = (s1 - s0 - 0.8) * 35 - 6;
+      write(s0 + 0.8 + (s1 - s0 - 0.8) / 2, z0 + 5.5, signText, `900 {fs}px ${KO_FONT}`, text, room, 14, 8, 'rgba(10,10,14,0.55)', night ? (text === '#ffffff' ? 'rgba(255,255,255,0.9)' : 'rgba(255,225,74,0.9)') : undefined);
+      // 위층 가게: 모퉁이 세로 간판 (흰 바탕 · 색 글자 — 한 글자씩 위로)
+      const v = (opt.sign2 ?? '').replace(/\s+/g, '');
+      if (v && nU >= 1) {
+        const chars = [...v].slice(0, Math.min(5, Math.floor((nU * UPX - 12) / 11)));
+        if (chars.length >= 2) {
+          const vs1 = span - 0.08, vs0 = vs1 - 0.34, vz0 = GPX + 6, vz1 = vz0 + chars.length * 11 + 6;
+          const vcol = mix(signColor(kd) ?? '#2f5d8f', '#000000', 0.1);
+          band(vs0 - 0.03, vs1 + 0.03, vz0 - 1.5, vz1 + 1.5, '#121214');
+          band(vs0, vs1, vz0, vz1, night ? '#fffdf0' : '#f4f2ea');
+          band(vs0, vs1, vz1 - 3, vz1, vcol);
+          chars.forEach((ch, k) => write((vs0 + vs1) / 2, vz1 - 6 - (k + 1) * 11 + 2, ch, `900 {fs}px ${KO_FONT}`, vcol, 40, 10, 10));
+        }
+      }
+    } else if (opt.style === 'th') {
+      // 태국 간판: 금테 두른 띠 · 양 끝에 불꽃 모양 장식(끄녹) · 둥근 태국 글씨. 절반은 밝은 바탕(크림 · 노랑)에 색 글자, 절반은 색 바탕에 흰 글자
+      const s0 = 0.15, s1 = Math.min(span - 0.15, Math.max(2.4, Math.min(span, 4.8))), z0 = GPX - 23, z1 = GPX - 4;
+      const light = hs % 2 === 0, bg = light ? (hs % 4 === 0 ? '#f6e27a' : '#f8f0d8') : mix(col, '#ffffff', 0.08), gold = '#e2b23c';
+      // 끄녹: 양 끝의 뾰족한 금빛 장식
+      for (const [sa, dir] of [[s0, -1], [s1, 1]] as const) {
+        const tip = A(sa + dir * 0.3, (z0 + z1) / 2), up = A(sa, z1 + 1), dn = A(sa, z0 - 1), mid = A(sa + dir * 0.14, (z0 + z1) / 2 + 3);
+        quad([up, mid, tip, A(sa + dir * 0.12, (z0 + z1) / 2 - 3), dn], '#1d1712');
+        quad([A(sa, z1 - 1), A(sa + dir * 0.12, (z0 + z1) / 2 + 2), A(sa + dir * 0.25, (z0 + z1) / 2), A(sa + dir * 0.1, (z0 + z1) / 2 - 2), A(sa, z0 + 1)], gold);
+      }
+      band(s0, s1, z0 - 1, z1 + 1, '#1d1712');
+      band(s0, s1, z0, z1, bg);
+      band(s0 + 0.05, s1 - 0.05, z1 - 2.2, z1 - 1.2, gold); band(s0 + 0.05, s1 - 0.05, z0 + 1.2, z0 + 2.2, gold);
+      if (!light) band(s0, s1, z1 - 1.2, z1, mix(bg, '#ffffff', 0.3));
+      const ink = light ? mix(col, '#000000', 0.25) : '#ffffff';
+      write((s0 + s1) / 2, z0 + 5, signText, `700 {fs}px ${TH_FONT}`, ink, (s1 - s0) * 35 - 10, 12, 7, light ? undefined : 'rgba(20,10,4,0.5)');
+      if (night) { // 밤: 간판 아래 알전구 줄 (작은 빛 무리)
+        for (let s = s0 + 0.2; s < s1 - 0.1; s += 0.38) {
+          const [bx, by] = A(s, z0 - 3);
+          const rg = g.createRadialGradient(bx, by, 0, bx, by, 5); rg.addColorStop(0, 'rgba(255,214,120,0.55)'); rg.addColorStop(1, 'rgba(255,214,120,0)');
+          g.fillStyle = rg; g.fillRect(bx - 5, by - 5, 10, 10);
+          g.fillStyle = '#fff2c4'; g.fillRect(Math.round(bx) - 1, Math.round(by) - 1, 2, 2);
+        }
+      }
+    } else {
+      const z0 = GPX - 22, z1 = GPX - 5;
+      const s0 = 0.15, s1 = Math.min(span - 0.15, Math.max(2.2, Math.min(span, 4.5)));
+      quad([A(s0, z1 + 1), A(s1, z1 + 1), A(s1, z0 - 1), A(s0, z0 - 1)], '#1d1712');
+      quad([A(s0, z1), A(s1, z1), A(s1, z0), A(s0, z0)], col);
+      quad([A(s0, z1), A(s1, z1), A(s1, z1 - 2), A(s0, z1 - 2)], mix(col, '#ffffff', 0.3));
+      write((s0 + s1) / 2, z0 + 4, signText, '700 {fs}px sans-serif', night ? '#fff6d8' : '#fffaf0', (s1 - s0) * 35 - 8, 11, 7);
+    }
   }
   if (b.mafia) mafiaDoor(g, P, i0 + w / 2, j1, night); // 100차 간판 없는 사무실의 철문
   return { canvas: c, x: minX, y: topY };

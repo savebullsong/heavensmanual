@@ -64,6 +64,17 @@ export function poiName(p: Poi, l: Lang): string {
   if (l === 'ko') return p.nko ?? (thai.test(p.n) ? p.nen ?? p.n : p.n);
   return p.nen ?? (thai.test(p.n) && p.nen ? p.nen : p.n);
 }
+/**
+ * 107차 현실 간판의 글자: 그 나라 말로 (방콕 태국어 · 서울 한국어). 가게 이름이 영어(로마자)면 영어 그대로.
+ * 체인점 · 이름 없는 가게는 업종을 그 나라 말로. 내 언어로 옮긴 이름은 입구 가까이 가면 문 아이콘 위에 따로 뜬다
+ */
+const hangul = /[가-힣]/, latinOnly = /^[\x20-\x7E\u00C0-\u024F\u2018-\u201F\u2013\u2014]+$/;
+export function signName(p: Poi, local: 'th' | 'ko'): string {
+  if (p.b || !p.n) return typeLabel(p.t, local);
+  if (latinOnly.test(p.n)) return p.n;
+  if (local === 'th') return thai.test(p.n) ? p.n : p.nth ?? p.n;
+  return hangul.test(p.n) ? p.n : p.nko ?? p.n;
+}
 /** 누를 수 있는 건물인가 (가게가 있거나 우주새) */
 export function interactive(b: Building) {
   return b.cat === 'ujusae' || !!mainPoi(b);

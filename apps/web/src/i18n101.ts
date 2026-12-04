@@ -51,6 +51,9 @@ export const more101 = {
     dropNo: "취소",
     dropLess: "하나 덜",
     dropMore: "하나 더",
+    // 107차 우주새 깃털
+    keepNoDrop: "{item}은(는) 버릴 수 없어요.",
+    featherDrop: "무언가 가볍게, 아주 가볍게 내려앉는다…",
   },
   th: {
     adminRandomLbl: 'วาร์ปสุ่ม',
@@ -103,6 +106,9 @@ export const more101 = {
     dropNo: "ยกเลิก",
     dropLess: "ลดลง",
     dropMore: "เพิ่มขึ้น",
+    // 107차 우주새 깃털
+    keepNoDrop: "{item} ทิ้งไม่ได้",
+    featherDrop: "มีบางอย่างร่อนลงมาอย่างแผ่วเบา… เบามาก",
   },
   en: {
     adminRandomLbl: 'Random teleport',
@@ -155,5 +161,8 @@ export const more101 = {
     dropNo: "Cancel",
     dropLess: "Fewer",
     dropMore: "More",
+    // 107차 우주새 깃털
+    keepNoDrop: "You can’t discard {item}.",
+    featherDrop: "Something settles down — lightly, so very lightly…",
   },
 };

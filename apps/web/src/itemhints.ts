@@ -7,6 +7,8 @@ import type { ItemDef } from './items.ts';
 
 type L3 = Record<Lang, string>;
 const H: Record<string, L3> = {
+  // 107차 우주새 깃털
+  ujufeather: { ko: '빛에 비추면 깃털 너머로 별이 비친다. 무게가 없는데, 어쩐지 함부로 내려놓을 수가 없다.', th: 'พอส่องกับแสง ดวงดาวก็ลอดผ่านขนนกออกมา ไม่มีน้ำหนักเลย แต่กลับวางลงไม่ได้ง่าย ๆ', en: 'Hold it to the light and stars show through it. It weighs nothing, yet somehow you can’t bring yourself to put it down.' },
   // 등 칸 (망토 · 담요 · 숄)
   blanket: { ko: '덮고 앉아 있으면 숨이 금방 고르게 돌아올 것 같다. 좀약 냄새가 난다.', th: 'ห่มนั่งพักแล้วลมหายใจน่าจะกลับมาเป็นปกติเร็วขึ้น มีกลิ่นลูกเหม็นติดอยู่', en: 'Sit wrapped in it and your breathing might settle quicker. It smells of mothballs.' },
   poncho: { ko: '펄럭이는 자락이 등을 떠미는 것 같다. 발걸음이 조금 가벼워질 듯하다.', th: 'ชายผ้าที่ปลิวไสวเหมือนผลักหลังไปข้างหน้า ก้าวเดินน่าจะเบาขึ้นนิดหน่อย', en: 'The flapping hem seems to push at your back. Your steps might feel a little lighter.' },
