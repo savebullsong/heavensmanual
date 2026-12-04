@@ -28,7 +28,7 @@ export function decorOf(z: Zone): Decor {
     taken.add(j * z.W + i);
     return true;
   };
-  const seoul = z.city === 'seoul';
+  const seoul = z.city === 'seoul', hk = z.city === 'hk'; // 113차 홍콩: 전선은 땅 밑 · 산프라품 · 오토바이 · 손수레 없음 (자딘스 크레센트 노점은 world가 따로)
   if (seoul) seoulStreet(z, put, taken);
   // 1) 전봇대: 차도에 붙은 보도를 따라 드문드문
   const poles: [number, number][] = [];
@@ -43,7 +43,7 @@ export function decorOf(z: Zone): Decor {
         if (put(i, j, 'pole', 0, 0)) poles.push([i, j]);
         continue;
       }
-      if (tileAt(z, i, j) !== 'walk') continue;
+      if (hk || tileAt(z, i, j) !== 'walk') continue;
       const byRoad = tileAt(z, i + 1, j) === 'road' || tileAt(z, i - 1, j) === 'road' || tileAt(z, i, j + 1) === 'road' || tileAt(z, i, j - 1) === 'road';
       if (!byRoad || h01(i, j, 1) > 0.11) continue;
       if (poles.some(([a, b]) => Math.abs(a - i) + Math.abs(b - j) < 7)) continue;
@@ -77,11 +77,11 @@ export function decorOf(z: Zone): Decor {
     const shop = !!mainPoi(b);
     const r1 = h01(b.i0, b.j0, 7), r2 = h01(b.j0, b.i0, 9), r3 = h01(k, b.i0, 11);
     // 산프라품: 건물 모서리 앞 (태국 건물 대부분이 하나씩 둔다 — 여기서는 열에 하나)
-    if (r1 < 0.12 && z.city !== 'seoul') put(fi + (si ? 0 : 0), fj, 'spirit', 0, 1) || put(fi + si * (len - 1), fj + sj * (len - 1), 'spirit', 0, 1);
+    if (r1 < 0.12 && !z.city) put(fi + (si ? 0 : 0), fj, 'spirit', 0, 1) || put(fi + si * (len - 1), fj + sj * (len - 1), 'spirit', 0, 1);
     if (!shop) return;
     if (seoul) { if (r3 < 0.22) put(fi + si * Math.max(0, len - 1) + (sj ? 1 : 0), fj + sj * Math.max(0, len - 1) + (si ? 1 : 0), 'kplanter', 0, 1); return; } // 57차: 강남 가게 앞은 화강석 화단만 (오토바이·플라스틱 의자 없이)
     // 오토바이: 가게 앞에 1~3대
-    if (r2 < 0.35) {
+    if (r2 < 0.35 && !hk) {
       const n = 1 + Math.floor(r3 * 3);
       for (let m = 0; m < n; m++) {
         const t = Math.min(len - 1, 1 + m);
@@ -104,7 +104,7 @@ export function decorOf(z: Zone): Decor {
   // 52차 후속: 차도에 붙은 보도에만 (장사꾼은 손님이 지나가는 길가에 선다) · 수레는 길과 나란히 · 서로 여덟 칸 넘게 떨어진다
   //   천국은 여기서 놓지 않는다 — 장사꾼 없이 들판 길에 덩그러니 서 있었다. 천사가 끄는 수레는 heavenworld에서 자리를 정해 둔다
   const carts: [number, number][] = [];
-  if (!z.heavenGen && !seoul) for (let j = 1; j < z.H - 1; j++) // 57차: 강남엔 노점 수레 없이
+  if (!z.heavenGen && !seoul && !hk) for (let j = 1; j < z.H - 1; j++) // 57차: 강남엔 노점 수레 없이
     for (let i = 1; i < z.W - 1; i++) {
       if (tileAt(z, i, j) !== 'walk' || h01(i, j, 5) > 0.05) continue;
       const roadI = tileAt(z, i + 1, j) === 'road' || tileAt(z, i - 1, j) === 'road', roadJ = tileAt(z, i, j + 1) === 'road' || tileAt(z, i, j - 1) === 'road';

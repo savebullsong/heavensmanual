@@ -428,6 +428,24 @@ export function horn(s: Spot, long = false) {
   if (long) { tone(o, t + 0.65, 0.18, 'square', 392, 388, 0.14); tone(o, t + 0.65, 0.18, 'square', 494, 490, 0.1); }
 }
 
+/**
+ * 113차 홍콩 전차의 발 종 '딩딩': 운전사가 발판을 밟아 치는 놋쇠 징 — 묵직한 쇳소리 두 번 (화나면 세 번, 더 세게).
+ * 징의 부분음(1 · 2.08 · 3.2 · 4.6배)이 맥놀이하며 길게 남는다
+ */
+export function tramBell(s: Spot, angry = false) {
+  if (!ready()) return;
+  const c = ctx!, t = c.currentTime + 0.02, o = out(s, angry ? 0.9 : 0.7);
+  const strike = (at: number, amp: number) => {
+    const f = 880 * (1 + (Math.random() - 0.5) * 0.01);
+    for (const [r, a, d] of [[1, 1, 1.1], [2.08, 0.5, 0.7], [3.2, 0.22, 0.4], [4.6, 0.1, 0.22]] as const) {
+      tone(o, t + at, d, 'sine', f * r, f * r * 0.999, 0.2 * a * amp);
+      tone(o, t + at, d * 0.8, 'sine', f * r * 1.006, f * r * 1.005, 0.06 * a * amp);
+    }
+    noise(o, t + at, 0.03, 'bandpass', 2600, 3200, 1.2, 0.08 * amp, 0.001);
+  };
+  const hits = angry ? [0, 0.16, 0.32] : [0, 0.19];
+  hits.forEach((at, k) => strike(at, 1 - k * 0.12));
+}
 /** 35차: 무기가 박살나는 소리 — 쇠가 꺾이는 날카로운 울림과 흩어지는 파편 */
 export function shatter() {
   if (!ready()) return;

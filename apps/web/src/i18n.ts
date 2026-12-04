@@ -3,6 +3,7 @@ import { more16 } from './i18n16.ts';
 import { more98 } from './i18n98.ts';
 import { more100 } from './i18n100.ts';
 import { more101 } from './i18n101.ts';
+import { more113 } from './i18n113.ts';
 export type Lang = 'ko' | 'th' | 'en';
 export const LANGS: Lang[] = ['ko', 'th', 'en'];
 
@@ -34,7 +35,7 @@ const dict = {
     bodyTitle: '이번 생의 모습',
     bodyConfirm: '이 모습으로 나가기',
     outfit: '차림', outfits: { casual: '평상복', raincoat: '우비', patient: '환자복', parrot: '앵무새 옷', apron: '앞치마' },
-    region: '지역', regions: { bkk: '방콕 · 수쿰빗', seoul: '서울 · 강남' }, soon: '준비 중',
+    region: '지역', regions: { bkk: '방콕 · 수쿰빗', seoul: '서울 · 강남', hk: '홍콩 · 코즈웨이베이' }, soon: '준비 중',
     sex: '성별', female: '여성', male: '남성',
     build: '체격', builds: ['마름', '보통', '건장'],
     skin: '피부',
@@ -99,7 +100,7 @@ const dict = {
     bodyTitle: 'รูปลักษณ์ในชาตินี้',
     bodyConfirm: 'ออกไปในรูปลักษณ์นี้',
     outfit: 'การแต่งกาย', outfits: { casual: 'ชุดธรรมดา', raincoat: 'เสื้อกันฝน', patient: 'ชุดคนไข้', parrot: 'ชุดนกกระตั้ว', apron: 'ผ้ากันเปื้อน' },
-    region: 'พื้นที่', regions: { bkk: 'กรุงเทพฯ · สุขุมวิท', seoul: 'โซล · กังนัม' }, soon: 'เร็ว ๆ นี้',
+    region: 'พื้นที่', regions: { bkk: 'กรุงเทพฯ · สุขุมวิท', seoul: 'โซล · กังนัม', hk: 'ฮ่องกง · คอสเวย์เบย์' }, soon: 'เร็ว ๆ นี้',
     sex: 'เพศ', female: 'หญิง', male: 'ชาย',
     build: 'รูปร่าง', builds: ['ผอม', 'ปกติ', 'ล่ำ'],
     skin: 'สีผิว',
@@ -164,7 +165,7 @@ const dict = {
     bodyTitle: 'Who you are in this life',
     bodyConfirm: 'Go out like this',
     outfit: 'Clothes', outfits: { casual: 'Everyday clothes', raincoat: 'Raincoat', patient: 'Hospital gown', parrot: 'Cockatoo suit', apron: 'Apron' },
-    region: 'Region', regions: { bkk: 'Bangkok · Sukhumvit', seoul: 'Seoul · Gangnam' }, soon: 'coming soon',
+    region: 'Region', regions: { bkk: 'Bangkok · Sukhumvit', seoul: 'Seoul · Gangnam', hk: 'Hong Kong · Causeway Bay' }, soon: 'coming soon',
     sex: 'Sex', female: 'Female', male: 'Male',
     build: 'Build', builds: ['Slim', 'Average', 'Sturdy'],
     skin: 'Skin',
@@ -440,7 +441,7 @@ const extra = {
   },
 };
 
-export type Dict = (typeof dict)['ko'] & (typeof extra)['ko'] & (typeof more16)['ko'] & (typeof more98)['ko'] & (typeof more100)['ko'] & (typeof more101)['ko'];
+export type Dict = (typeof dict)['ko'] & (typeof extra)['ko'] & (typeof more16)['ko'] & (typeof more98)['ko'] & (typeof more100)['ko'] & (typeof more101)['ko'] & (typeof more113)['ko'];
 
 function deviceLang(): Lang {
   const list = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]) as string[];
@@ -460,9 +461,9 @@ export function setLang(l: Lang) {
 }
 const merged = {} as Record<Lang, Dict>;
 export function t(): Dict {
-  return (merged[current] ??= { ...dict[current], ...extra[current], ...more16[current], ...more98[current], ...more100[current], ...more101[current] } as Dict);
+  return (merged[current] ??= { ...dict[current], ...extra[current], ...more16[current], ...more98[current], ...more100[current], ...more101[current], ...more113[current] } as Dict);
 }
 /** 42차: 언어 하나의 글귀 전부 (관리자 '대화문 내려받기') */
 export function dictFor(l: Lang): Dict {
-  return (merged[l] ??= { ...dict[l], ...extra[l], ...more16[l], ...more98[l], ...more100[l], ...more101[l] } as Dict);
+  return (merged[l] ??= { ...dict[l], ...extra[l], ...more16[l], ...more98[l], ...more100[l], ...more101[l], ...more113[l] } as Dict);
 }

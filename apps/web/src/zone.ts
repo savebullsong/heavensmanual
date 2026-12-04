@@ -33,6 +33,8 @@ export interface Building {
   estate?: 'bkk' | 'seoul'; // 35차: 사는 집 매물의 도시
   yunae?: boolean; // 40차: 서울 달동네의 '유내 미용실' (지금은 다른 사람이 한다)
   kr?: 1; // 57차: 서울 건물 (줄무늬 차양·쇠창살 없이 유리·석재 · 빌딩은 더 높게)
+  /** 113차: 홍콩 건물 (번체 간판 · 높은 집 · 파란 물탱크 없음) */
+  zh?: 1;
   /** 100차: 도시마다 하나 — 간판 없는 범죄조직 사무실 (들어갈 수 있다 · 안에선 마피아가 덤비지 않는다 · 현실 물건 밀수 포장). 문은 +j 면 */
   mafia?: boolean;
   forest?: 1; // 구역 끝 빌딩 숲
@@ -71,7 +73,9 @@ export interface Zone {
   /** 전체 지도에서 이 구역 (0,0)의 자리 (구역 사이 좌표를 맞춘다) */
   origin?: { i: number; j: number };
   /** 24차: 도시 (서울이면 간판·차·시계·화폐가 서울식) · 내 집으로 가는 골목 들머리 · 내 집 문 앞 */
-  city?: 'seoul';
+  city?: 'seoul' | 'hk';
+  /** 113차 홍콩: 전차 선로(그릴 선) · 전차가 달리는 두 길 · 캐널 로드 고가(기둥 줄 · 고가 밑 길 칸) · 고가 밑 타소인 자리 · 자딘스 크레센트 노점 칸 · 헤네시 로드 가운데 줄 · 고가 밑을 가로지르는 찻길 띠 */
+  hk?: HkInfo;
   /** 58차: 지하철역 (구역 좌표 · axis = 그 역의 큰길 방향, 출입구 번호) — decor가 출입구를, world가 이름을 놓는다 */
   stations?: { key: string; i: number; j: number; axis: 'i' | 'j'; exits: number[] }[];
   /** 35차: 구름 위에 따로 지은 천국 1층 (현실 지도를 덮지 않는다) */
@@ -82,6 +86,17 @@ export interface Zone {
   beyond?: Beyond;
 }
 export interface Beyond { m: number; lanes: Lane[] }
+export interface HkInfo {
+  tram: [number, number][][];
+  routes: [number, number][][];
+  flyI: number;
+  fly: { rw0: number; p0: number; p1: number; re0: number; re1: number; sw: number; b0: number };
+  pillars: [number, number][];
+  ritual: { i: number; j: number } | null;
+  stalls: { i: number; j: number }[];
+  henJ: number;
+  bands: [number, number][];
+}
 /** 방의 가구: 바닥 사각형(타일)과 높이(px), 무엇인지 */
 export interface Furn { i: number; j: number; w: number; d: number; h: number; kind: string; v?: number }
 export interface InteriorInfo {
@@ -208,7 +223,7 @@ export function finalize(z: Omit<Zone, 'blocked'>): Zone {
 export function decodeZone(json: {
   id: string; W: number; H: number; codes: string; types: string[]; tiles: string;
   buildings: Building[]; props: Prop[]; lanes: Lane[]; door: { i: number; j: number }; spawn: { i: number; j: number }; attribution?: string;
-  shop?: boolean; edges?: Zone['edges']; origin?: Zone['origin']; city?: Zone['city']; homeAlley?: Zone['homeAlley']; home?: Zone['home']; stations?: Zone['stations'];
+  shop?: boolean; edges?: Zone['edges']; origin?: Zone['origin']; city?: Zone['city']; homeAlley?: Zone['homeAlley']; home?: Zone['home']; stations?: Zone['stations']; hk?: HkInfo;
 }): Zone {
   const map = new Uint8Array(128);
   for (let k = 0; k < json.codes.length; k++) map[json.codes.charCodeAt(k)] = TI[json.types[k] as TileType] ?? 0;
@@ -216,7 +231,8 @@ export function decodeZone(json: {
   for (let k = 0; k < tiles.length; k++) tiles[k] = map[json.tiles.charCodeAt(k)];
   const lanes = widenMainWalks(tiles, json.W, json.H, json.lanes, json.buildings);
   if (json.city === 'seoul') for (const b of json.buildings) if (!b.hut && b.cat !== 'home' && b.cat !== 'ujusae') b.kr = 1; // 57차
-  return finalize({ id: json.id, W: json.W, H: json.H, tiles, buildings: json.buildings, props: json.props, lanes, door: json.door, spawn: json.spawn, attribution: json.attribution, shop: json.shop ?? true, edges: json.edges, origin: json.origin, city: json.city, homeAlley: json.homeAlley, home: json.home, stations: json.stations });
+  if (json.city === 'hk') for (const b of json.buildings) b.zh = 1; // 113차
+  return finalize({ id: json.id, W: json.W, H: json.H, tiles, buildings: json.buildings, props: json.props, lanes, door: json.door, spawn: json.spawn, attribution: json.attribution, shop: json.shop ?? true, edges: json.edges, origin: json.origin, city: json.city, homeAlley: json.homeAlley, home: json.home, stations: json.stations, hk: json.hk });
 }
 
 /**

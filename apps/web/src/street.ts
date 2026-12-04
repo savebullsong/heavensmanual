@@ -84,7 +84,7 @@ export function upperFloors(b: Building) {
   if (b.cat === 'ujusae') return 1;
   const lv = Math.max(1, Math.round((b.h - 16) / 15));
   // 57차: 강남 빌딩(사무·주거·호텔)은 테헤란로처럼 높게 (방콕은 여덟 층까지)
-  const cap = b.kr && (b.cat === 'office' || b.cat === 'condo' || b.cat === 'hotel' || TOWER.has(kindOf(b))) ? 16 : 8;
+  const cap = b.zh ? 14 : b.kr && (b.cat === 'office' || b.cat === 'condo' || b.cat === 'hotel' || TOWER.has(kindOf(b))) ? 16 : 8; // 113차 홍콩은 가게 건물도 높다
   return Math.max(0, Math.min(cap, lv - 1));
 }
 export function buildingTop(b: Building, low = false) {
@@ -132,7 +132,11 @@ function upperKind(b: Building, k: number, f: number, colRand: number): string {
 /** 건물 한 채를 조각으로 조립해 캔버스 한 장에 그린다 (gfx.drawBuilding 과 같은 꼴) */
 /** low = '건물 낮추기': 1층(간판 있는 층)과 옥상 난간만 그려 거리가 보이게 */
 /** 107차 현실 간판: 방콕은 태국 간판, 서울은 한국 간판 (sign2 = 위층 가게 — 한국은 모퉁이 세로 간판) */
-export interface SignOpt { style?: 'th' | 'ko'; sign2?: string }
+export interface SignOpt { style?: 'th' | 'ko' | 'zh'; sign2?: string }
+/** 113차 홍콩 간판 글꼴: 굵은 명조(전통 간판) · 굵은 고딕 (번체 — 홍콩 글꼴이 먼저) */
+const ZH_SERIF = "'Noto Serif CJK HK', 'Noto Serif HK', 'Noto Serif CJK TC', 'Noto Serif TC', 'Songti TC', 'PMingLiU', 'MingLiU', 'Noto Serif KR', serif";
+const ZH_SANS = "'Noto Sans CJK HK', 'Noto Sans HK', 'PingFang HK', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans CJK TC', 'Noto Sans TC', 'Noto Sans KR', sans-serif";
+const NEON = ['#ff4fa0', '#3fe0ff', '#ff3a30', '#ffd23a', '#4cff8a', '#b46cff'];
 const KO_FONT = "'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', sans-serif";
 const TH_FONT = "'Noto Sans Thai Looped', 'Noto Sans Thai', Thonburi, 'Leelawadee UI', Tahoma, sans-serif";
 export function drawBuildingKit(b: Building, signText: string, night: boolean, low = false, opt: SignOpt = {}) {
@@ -217,7 +221,7 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
   if (b.cat !== 'ujusae' && !temple && w >= 2 && d >= 2) {
     const items: [string, number, number][] = [];
     if (b.cat === 'office' || nU >= 6) items.push(['stair-0', i0 + Math.max(1, w * 0.35), j0 + Math.max(1, d * 0.4)]);
-    if (b.cat !== 'office' && !b.kr) items.push(['tank-0', i0 + 0.8 + r() * (w - 1.6), j0 + 0.8 + r() * Math.max(0.1, d * 0.4)]); // 57차: 강남 옥상엔 파란 물탱크가 없다
+    if (b.cat !== 'office' && !b.kr && !b.zh) items.push(['tank-0', i0 + 0.8 + r() * (w - 1.6), j0 + 0.8 + r() * Math.max(0.1, d * 0.4)]); // 57차: 강남 옥상엔 파란 물탱크가 없다
     for (let n = 0; n < Math.min(3, Math.floor((w * d) / 12)); n++) items.push(['acbox-0', i0 + 0.6 + r() * (w - 1.2), j0 + 0.6 + r() * (d - 1.2)]);
     items.sort((a, c2) => a[1] + a[2] - (c2[1] + c2[2]));
     for (const [key, x, y] of items) {
@@ -287,6 +291,50 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
           band(vs0, vs1, vz1 - 3, vz1, vcol);
           chars.forEach((ch, k) => write((vs0 + vs1) / 2, vz1 - 6 - (k + 1) * 11 + 2, ch, `900 {fs}px ${KO_FONT}`, vcol, 40, 10, 10));
         }
+      }
+    } else if (opt.style === 'zh') {
+      // 113차 홍콩 간판: 가게 앞 가로 간판(한자 크게 · 영어 작게) + 절반쯤은 위층에서 길 쪽으로 튀어나온 세로 간판(네온 — 밤이면 관이 빛난다)
+      const s0 = 0.08, s1 = span - 0.08, z0 = GPX - 27, z1 = GPX - 3;
+      const PAL: [string, string, string][] = [['#b3261e', '#ffe9a8', '#ffd76a'], ['#1d4f36', '#f6edd2', '#e8c35a'], ['#1d2c5a', '#ffffff', '#f2c230'], ['#f2c230', '#b3261e', '#5a1010'], ['#f6f1e4', '#b3261e', '#1d2c5a'], ['#141414', '#e8c35a', '#f6edd2'], ['#7a1c2e', '#fff2d0', '#f6c66a']];
+      const ha = Math.abs(hs), [bg, ink, ink2] = PAL[ha % PAL.length];
+      if (night) { band(s0 - 0.1, s1 + 0.1, z0 - 4, z1 + 4, 'rgba(255,240,210,0.10)'); }
+      band(s0 - 0.03, s1 + 0.03, z0 - 1.5, z1 + 1.5, '#16110e');
+      band(s0, s1, z0, z1, night ? mix(bg, '#ffffff', 0.1) : bg);
+      band(s0, s1, z1 - 2, z1, mix(bg, '#ffffff', 0.22));
+      const font = ha % 3 === 1 ? ZH_SANS : ZH_SERIF;
+      const en = (opt.sign2 ?? '').trim(), hasZh = /[\u3400-\u9FFF]/.test(signText);
+      const room = (s1 - s0) * 35 - 8;
+      if (en && hasZh) {
+        write((s0 + s1) / 2, z0 + 10, signText, `900 {fs}px ${font}`, ink, room, 14, 8, undefined, night ? 'rgba(255,230,160,0.8)' : undefined);
+        write((s0 + s1) / 2, z0 + 3.5, en.toUpperCase(), `700 {fs}px 'Helvetica Neue', Arial, sans-serif`, ink2, room, 6, 5);
+      } else if (en) { // 영어 간판: 영어 크게 · 한자 업종 작게
+        write((s0 + s1) / 2, z0 + 10, signText, `800 {fs}px 'Helvetica Neue', Arial, sans-serif`, ink, room, 12, 7, undefined, night ? 'rgba(255,230,160,0.8)' : undefined);
+        write((s0 + s1) / 2, z0 + 3.5, en, `700 {fs}px ${ZH_SANS}`, ink2, room, 7, 5);
+      } else write((s0 + s1) / 2, z0 + 6, signText, `900 {fs}px ${font}`, ink, room, 15, 8, undefined, night ? 'rgba(255,230,160,0.8)' : undefined);
+      // 길 쪽으로 튀어나온 세로 간판 (한자만 · 위층이 있는 건물의 절반쯤)
+      const chars = [...signText.replace(/[^\u3400-\u9FFF]/g, '')].slice(0, Math.min(5, Math.max(0, Math.floor((nU * UPX - 16) / 15))));
+      if (chars.length >= 2 && ha % 3 !== 0 && span >= 2) {
+        const out = 0.86, bz0 = GPX + 10, bz1 = bz0 + chars.length * 15 + 10;
+        const Bq = (t: number, z: number): [number, number] => (left ? P(i1 - 0.45, j1 + t, z) : P(i1 + t, j1 - 0.45, z)); // 앞 모서리 곁에서 길 쪽으로
+        const bquad = (t0: number, t1: number, za: number, zb: number, fill: string) => quad([Bq(t0, zb), Bq(t1, zb), Bq(t1, za), Bq(t0, za)], fill);
+        const nc = NEON[(ha >>> 2) % NEON.length], plate = ['#f6f1e4', '#b3261e', '#141414', '#f2c230'][(ha >>> 3) % 4];
+        const txt = plate === '#f6f1e4' ? '#b3261e' : plate === '#f2c230' ? '#7a1010' : plate === '#141414' ? nc : '#ffe9a8';
+        // 받침 쇠막대 두 개 (벽에서 간판으로)
+        for (const zz of [bz0 + 4, bz1 - 4]) { const a = Bq(0, zz), b2 = Bq(out, zz); g.strokeStyle = '#2a2622'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(...a); g.lineTo(...b2); g.stroke(); }
+        bquad(0.12 - 0.02, out + 0.02, bz0 - 1.5, bz1 + 1.5, '#16110e');
+        bquad(0.12, out, bz0, bz1, night && plate === '#141414' ? '#0c0a0a' : night ? mix(plate, '#ffffff', 0.08) : plate);
+        if (night) { // 네온관: 테두리가 빛난다
+          g.save(); g.shadowColor = nc; g.shadowBlur = 8; g.strokeStyle = nc; g.lineWidth = 1.6;
+          const c4 = [Bq(0.17, bz1 - 3), Bq(out - 0.05, bz1 - 3), Bq(out - 0.05, bz0 + 3), Bq(0.17, bz0 + 3)];
+          g.beginPath(); g.moveTo(...c4[0]); for (const q of c4.slice(1)) g.lineTo(...q); g.closePath(); g.stroke(); g.restore();
+        } else { const c4 = [Bq(0.17, bz1 - 3), Bq(out - 0.05, bz1 - 3), Bq(out - 0.05, bz0 + 3), Bq(0.17, bz0 + 3)]; g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(...c4[0]); for (const q of c4.slice(1)) g.lineTo(...q); g.closePath(); g.stroke(); }
+        chars.forEach((ch, k) => {
+          const [cx, cy] = Bq((0.12 + out) / 2, bz1 - 8 - k * 15 - 4);
+          g.save(); g.translate(cx, cy); g.transform(1, left ? -0.5 : 0.5, 0, 1, 0, 0);
+          g.font = `900 12px ${ZH_SERIF}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+          if (night) { g.shadowColor = nc; g.shadowBlur = 6; g.fillStyle = plate === '#141414' ? nc : txt; } else g.fillStyle = txt;
+          g.fillText(ch, 0, 0); g.restore();
+        });
       }
     } else if (opt.style === 'th') {
       // 태국 간판: 금테 두른 띠 · 양 끝에 불꽃 모양 장식(끄녹) · 둥근 태국 글씨. 절반은 밝은 바탕(크림 · 노랑)에 색 글자, 절반은 색 바탕에 흰 글자
@@ -755,10 +803,32 @@ export function drawGroundKit(z: Zone, i0: number, j0: number, clip?: { i0: numb
     else if (down === 'walk') { line(l.j + 1, l.i0, l.i1, '#8e877b', false, 3); line(l.j + 1, l.i0, l.i1, '#c9c2b4', false, 1); }
   }
   g.setLineDash([]);
+  if (z.hk) paintTramRails(g, z.hk.tram, i0, i1, j0, j1, S); // 113차 홍콩 전차 선로
   paintHill(g, z, i0, i1, j0, j1, S); // 35차 달동네 산비탈 · 축대 · 골목 계단
   return { canvas: c, x: minX, y: minY };
 }
 
+/** 113차 홍콩 전차 선로: 선 하나가 선로 하나 (궤간 1,067 mm ≈ 0.36칸) — 바닥에 박힌 홈 레일 둘과 그 사이의 짙은 길바닥 */
+function paintTramRails(g: CanvasRenderingContext2D, lines: [number, number][][], i0: number, i1: number, j0: number, j1: number, S: (x: number, y: number) => [number, number]) {
+  const off = (l: [number, number][], d: number): [number, number][] => l.map(([x, y], k) => {
+    const a = l[Math.max(0, k - 1)], b = l[Math.min(l.length - 1, k + 1)];
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+    return [x - (dy / L) * d, y + (dx / L) * d];
+  });
+  const path = (pts: [number, number][]) => { g.beginPath(); pts.forEach(([x, y], k) => { const [sx, sy] = S(x, y); if (k) g.lineTo(sx, sy); else g.moveTo(sx, sy); }); };
+  g.save(); path([[i0, j0], [i1, j0], [i1, j1], [i0, j1]]); g.closePath(); g.clip(); // 이 덩어리 마름모 안만 (이웃 덩어리와 겹쳐 두 번 칠해지지 않게)
+  for (const l of lines) {
+    if (!l.some(([x, y]) => x >= i0 - 3 && x <= i1 + 3 && y >= j0 - 3 && y <= j1 + 3)) continue;
+    const a = off(l, 0.3), b = off(l, -0.3).reverse();
+    path([...a, ...b]); g.closePath(); g.fillStyle = 'rgba(18,18,22,0.16)'; g.fill();
+    for (const d of [0.18, -0.18]) {
+      const r = off(l, d);
+      path(r); g.strokeStyle = 'rgba(20,20,24,0.55)'; g.lineWidth = 2.2; g.stroke();
+      path(r); g.strokeStyle = '#a8adb2'; g.lineWidth = 1; g.stroke();
+    }
+  }
+  g.restore();
+}
 // ───────────────────────── 차 · 소품 ─────────────────────────
 function sub(a: Atlas, key: string) {
   const id = `${a === cars ? 'c' : 'p'}:${key}`;

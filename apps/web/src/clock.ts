@@ -17,6 +17,16 @@ export function seoulClock(): { h: number; m: number; label: string } {
   const h = Number(parts.find((p) => p.type === 'hour')!.value) % 24, m = Number(parts.find((p) => p.type === 'minute')!.value);
   return { h, m, label: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}` };
 }
+/** 113차: 홍콩 시각 (방콕보다 한 시간 빠르다) */
+let fmtH: Intl.DateTimeFormat | null = null;
+export function hongkongClock(): { h: number; m: number; label: string } {
+  fmtH ??= new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Hong_Kong', hour: '2-digit', minute: '2-digit', hour12: false });
+  const parts = fmtH.formatToParts(new Date());
+  const h = Number(parts.find((p) => p.type === 'hour')!.value) % 24, m = Number(parts.find((p) => p.type === 'minute')!.value);
+  return { h, m, label: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}` };
+}
+/** 113차: 도시의 시각 (서울 · 홍콩 · 그 밖은 방콕) */
+export function cityClock(city: string | undefined) { return city === 'seoul' ? seoulClock() : city === 'hk' ? hongkongClock() : bangkokClock(); }
 export function bangkokClock(): { h: number; m: number; label: string } {
   if (forced !== null && !Number.isNaN(forced)) {
     const h = Math.floor(forced) % 24, m = Math.round((forced % 1) * 60);

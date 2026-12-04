@@ -10,7 +10,7 @@ const TI = Object.fromEntries(TYPES.map((t, k) => [t, k])) as Record<(typeof TYP
 const TW = 14, TH = 7; // 작은 쿼터뷰 한 칸
 
 function hourIn(zoneId: string) {
-  try { return Number(new Date().toLocaleString('en-US', { timeZone: zoneId.startsWith('seoul') ? 'Asia/Seoul' : 'Asia/Bangkok', hour: 'numeric', hour12: false })) % 24; } catch { return 12; }
+  try { return Number(new Date().toLocaleString('en-US', { timeZone: zoneId.startsWith('seoul') ? 'Asia/Seoul' : zoneId.startsWith('hk-') ? 'Asia/Hong_Kong' : 'Asia/Bangkok', hour: 'numeric', hour12: false })) % 24; } catch { return 12; }
 }
 /** 거리 한 조각을 그린다 (초점 둘레 R칸) */
 function drawStreet(z: Zone, fx: number, fy: number, night: boolean, size: number): HTMLCanvasElement {

@@ -45,6 +45,26 @@ const TYPES: Record<string, [string, string, string]> = {
   apartment_hotel: ['서비스 아파트', 'เซอร์วิสอพาร์ตเมนต์', 'Serviced apartment'], fitness_centre: ['헬스장', 'ฟิตเนส', 'Gym'],
 };
 const LI: Record<Lang, number> = { ko: 0, th: 1, en: 2 };
+/** 113차 홍콩 간판의 업종 글자 (번체 — 홍콩에서 실제로 쓰는 말: 便利店 · 髮型屋 · 找換店 · 傢俬 …) */
+const ZH: Record<string, string> = {
+  convenience: '便利店', supermarket: '超級市場', massage: '按摩', hairdresser: '髮型屋', beauty: '美容', tailor: '洋服', clothes: '時裝', laundry: '洗衣',
+  mall: '商場', department_store: '百貨公司', bakery: '餅店', optician: '眼鏡', books: '書店', gift: '禮品', shoes: '鞋店', computer: '電腦', mobile_phone: '手機',
+  electronics: '電器', hardware: '五金', travel_agency: '旅行社', chemist: '藥房', jewelry: '珠寶金行', florist: '花店', furniture: '傢俬', residence: '新樓盤',
+  ownedhome: '我的家', alcohol: '洋酒', butcher: '肉檔', greengrocer: '生果', car_repair: '車房', motorcycle: '電單車', motorcycle_repair: '電單車維修', bicycle: '單車',
+  tattoo: '紋身', pet: '寵物', sports: '運動用品', stationery: '文具', tobacco: '煙草', variety_store: '雜貨', kiosk: '報攤', coffee: '咖啡豆', tea: '茶莊',
+  cosmetics: '化妝品', bag: '手袋', watches: '鐘錶', photo: '影樓', copyshop: '影印', second_hand: '二手', toys: '玩具', art: '畫廊', shop: '五金',
+  restaurant: '餐廳', fast_food: '快餐', food_court: '美食廣場', cafe: '咖啡室', bar: '酒吧', pub: '酒吧', nightclub: '夜總會', ice_cream: '雪糕', internet_cafe: '網吧',
+  bank: '銀行', bureau_de_change: '找換店', pharmacy: '藥房', clinic: '診所', dentist: '牙科', hospital: '醫院', veterinary: '獸醫', school: '學校', kindergarten: '幼稚園',
+  library: '圖書館', place_of_worship: '廟', cinema: '戲院', theatre: '戲院', marketplace: '街市', fuel: '油站', car_wash: '洗車', coworking_space: '共享辦公室',
+  post_office: '郵政局', karaoke: '卡拉OK', academy: '補習社', home: '家', hotel: '酒店', hostel: '旅舍', guest_house: '賓館', apartment_hotel: '服務式住宅', fitness_centre: '健身室',
+};
+export const han = /[\u3400-\u9FFF]/;
+/** 113차: '柏寧酒店 The Park Lane Hotel' → ['柏寧酒店', 'The Park Lane Hotel'] (한자 앞 · 로마자 뒤로 나뉜 홍콩 가게 이름) */
+export function splitZh(n: string): [string, string] {
+  if (!han.test(n)) return ['', n];
+  const m = n.match(/^(.*?[\u3400-\u9FFF][^\s]*)\s+([A-Za-z].*)$/);
+  return m ? [m[1].trim(), m[2].trim()] : [n, ''];
+}
 
 export function typeLabel(t: string, l: Lang): string {
   return (TYPES[t] ?? TYPES.shop)[LI[l]];
@@ -60,20 +80,29 @@ const thai = /[฀-๿]/;
 /** 가게 이름: 체인점이나 이름 없는 가게는 업종 이름 */
 export function poiName(p: Poi, l: Lang): string {
   if (p.b || !p.n) return typeLabel(p.t, l);
-  if (l === 'th') return p.nth ?? p.n;
-  if (l === 'ko') return p.nko ?? (thai.test(p.n) ? p.nen ?? p.n : p.n);
-  return p.nen ?? (thai.test(p.n) && p.nen ? p.nen : p.n);
+  // 113차 홍콩: '六福 Lukfook'처럼 한자와 영어가 같이 적힌 이름은 내 화면에선 영어 쪽 (한자는 간판에만)
+  const zhEn = han.test(p.n) ? p.nen ?? (splitZh(p.n)[1] || p.n) : null;
+  if (l === 'th') return p.nth ?? zhEn ?? p.n;
+  if (l === 'ko') return p.nko ?? (thai.test(p.n) ? p.nen ?? p.n : zhEn ?? p.n);
+  return p.nen ?? zhEn ?? (thai.test(p.n) && p.nen ? p.nen : p.n);
 }
 /**
  * 107차 현실 간판의 글자: 그 나라 말로 (방콕 태국어 · 서울 한국어). 가게 이름이 영어(로마자)면 영어 그대로.
  * 체인점 · 이름 없는 가게는 업종을 그 나라 말로. 내 언어로 옮긴 이름은 입구 가까이 가면 문 아이콘 위에 따로 뜬다
  */
 const hangul = /[가-힣]/, latinOnly = /^[\x20-\x7E\u00C0-\u024F\u2018-\u201F\u2013\u2014]+$/;
-export function signName(p: Poi, local: 'th' | 'ko'): string {
+export function signName(p: Poi, local: 'th' | 'ko' | 'zh'): string {
+  if (local === 'zh') { if (p.b || !p.n) return ZH[p.t] ?? ZH.shop; return han.test(p.n) ? splitZh(p.n)[0] : p.n; } // 113차 홍콩: 한자 이름이 있으면 한자, 영어 이름 가게는 영어 그대로
   if (p.b || !p.n) return typeLabel(p.t, local);
   if (latinOnly.test(p.n)) return p.n;
   if (local === 'th') return thai.test(p.n) ? p.n : p.nth ?? p.n;
   return hangul.test(p.n) ? p.n : p.nko ?? p.n;
+}
+/** 113차 홍콩 간판의 둘째 줄 (영어): 한자 간판엔 영어 이름(없으면 영어 업종), 영어 간판엔 한자 업종 — 홍콩 간판은 두 말을 같이 쓴다 */
+export function signNameZh2(p: Poi): string {
+  if (p.b || !p.n) return typeLabel(p.t, 'en').toUpperCase();
+  if (!han.test(p.n)) return ZH[p.t] ?? '';
+  return p.nen ?? (splitZh(p.n)[1] || typeLabel(p.t, 'en').toUpperCase());
 }
 /** 누를 수 있는 건물인가 (가게가 있거나 우주새) */
 export function interactive(b: Building) {
@@ -142,6 +171,7 @@ export function designatePost(z: { id: string; city?: string; buildings: Buildin
   // 57차: 서울 구역은 동네 이름으로 (지도 자료의 우체국이 있는 역삼 · 서초도)
   const KR: Record<string, [string, string, string]> = { 'seoul-seocho': ['서초 우체국', 'ไปรษณีย์ซอโช', 'Seocho Post Office'], 'seoul-gangnam': ['강남 우체국', 'ไปรษณีย์คังนัม', 'Gangnam Post Office'], 'seoul-yeoksam': ['역삼 우체국', 'ไปรษณีย์ยอกซัม', 'Yeoksam Post Office'], 'seoul-renaissance': ['선릉 우체국', 'ไปรษณีย์ซอลลึง', 'Seolleung Post Office'] };
   if (z.city === 'seoul') { if (!KR[z.id]) return; nm = KR[z.id]; }
+  if (z.city === 'hk') nm = ['코즈웨이베이 우체국', 'ไปรษณีย์คอสเวย์เบย์', 'Causeway Bay Post Office']; // 113차 (방콕 이름이 붙지 않게)
   if (!b && z.id === 'seoul-gangnam') {
     const cands = bs.filter((x) => x.sign && ['generic', 'office', 'shop'].includes(x.cat) && x.w >= 4 && x.d >= 4 && x.w <= 12 && x.d <= 12 && !(x as { landmark?: unknown }).landmark)
       .sort((a, c) => Math.hypot(a.i0 - z.door.i, a.j0 - z.door.j) - Math.hypot(c.i0 - z.door.i, c.j0 - z.door.j));
@@ -267,7 +297,7 @@ const MALLS: { key: 'emquartier' | 'emqtower' | 'emporium'; i0: number; j0: numb
   { key: 'emporium', i0: 924, j0: 508, w: 30, d: 20, poi: { t: 'department_store', n: 'Emporium', nth: 'เอ็มโพเรียม' } }, // 대로 남쪽 · 엠쿼티어 맞은편
 ];
 export function tagLandmarks(z: { W: number; H: number; buildings: Building[]; blocked?: Uint8Array; tiles?: Uint8Array; origin?: { i: number; j: number }; city?: string }, marks: { key: string; i: number; j: number }[]) {
-  if (z.city === 'seoul') return;
+  if (z.city === 'seoul' || z.city === 'hk') return; // 113차: 방콕 명소 좌표가 홍콩 건물에 붙지 않게
   const o = z.origin ?? { i: 0, j: 0 };
   for (const m of MALLS) {
     const i0 = m.i0 - o.i, j0 = m.j0 - o.j, i1 = i0 + m.w, j1 = j0 + m.d;

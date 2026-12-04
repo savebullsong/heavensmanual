@@ -494,6 +494,15 @@ export const ITEMS: ItemDef[] = [
     ['jjamppong', 200, '짬뽕', 'จัมปง', 'Jjamppong', 'jjamppong'], ['sundae', 125, '순대', 'ซุนแด', 'Sundae', 'sundae'],
   ] as [string, number, string, string, string, string][]).map(([key, price, ko, th, en, icon]): ItemDef => ({ key, cat: 'goods', price, heal: 1, store: 'food', now: true, icon, name: { ko, th, en } })),
   { key: 'samgak', cat: 'goods', price: 38, heal: 1, store: 'mart', name: { ko: '삼각김밥', th: 'ข้าวปั้นสามเหลี่ยม', en: 'Triangle gimbap' } },
+  // 113차 홍콩 (값은 홍콩 달러를 바트로: HK$1 ≈ ฿4.5) — 국숫집 · 바비큐 집 · 차찬텡 · 빵집 · 길거리 · 편의점
+  ...([
+    ['wonton', 205, '완탕면', 'บะหมี่เกี๊ยวกุ้ง', 'Wonton noodles', 'food'], ['charsiu', 236, '차슈 덮밥', 'ข้าวหมูแดงฮ่องกง', 'Char siu rice', 'food'],
+    ['cartnoodle', 218, '수레 국수 (차자이민)', 'ก๋วยเตี๋ยวรถเข็น', 'Cart noodles', 'food'], ['congee', 173, '피단 죽', 'โจ๊กไข่เยี่ยวม้า', 'Century egg congee', 'food'],
+    ['fishball', 68, '카레 어묵 꼬치', 'ลูกชิ้นปลาแกงกะหรี่', 'Curry fish balls', 'food'], ['eggwaffle', 127, '계란 와플 (가이단자이)', 'วาฟเฟิลไข่ฮ่องกง', 'Egg waffle', 'food'],
+    ['polobun', 73, '버터 파인애플번', 'ขนมปังสับปะรดเนย', 'Pineapple bun with butter', 'food'],
+    ['hkmilktea', 100, '홍콩 밀크티', 'ชานมฮ่องกง', 'Hong Kong milk tea', 'cafe'], ['lemontea', 100, '레몬 아이스티', 'ชามะนาวเย็น', 'Iced lemon tea', 'cafe'],
+    ['eggtart', 45, '에그타르트', 'ทาร์ตไข่', 'Egg tart', 'cafe'],
+  ] as [string, number, string, string, string, 'food' | 'cafe'][]).map(([key, price, ko, th, en, store]): ItemDef => ({ key, cat: 'goods', price, heal: 1, store, now: true, icon: key, name: { ko, th, en } })),
   { key: 'bananamilk', cat: 'goods', price: 43, heal: 1, store: 'mart', name: { ko: '바나나우유', th: 'นมกล้วย', en: 'Banana milk' } },
   ...([
     ['croissant', 90, 60, '크루아상', 'ครัวซองต์', 'Croissant'], ['donut', 45, 45, '도넛', 'โดนัท', 'Donut'],
@@ -529,6 +538,8 @@ for (const it of ITEMS) if (it.cat === 'weapon' && it.note !== 'arrows' && it.no
 /** 거리 가게 진열 (우주새 물건도 가게 가격으로 판다) */
 /** 음식점·카페 메뉴: 지도의 cuisine(없으면 이름)으로 고른다. 모르면 태국 음식 / 커피 */
 const M = (...xs: [string, number][]) => xs.map(([key, price]) => ({ key, price }));
+/** 113차 홍콩 달러 (฿1 ≈ HK$0.22) — 메뉴 값(H$)을 만들 때 쓰므로 메뉴보다 먼저 */
+export const HKD_RATE = 0.22;
 export const MENUS: Record<string, { key: string; price: number }[]> = {
   thai: M(['padthai', 60], ['khaoman', 50], ['somtam', 50], ['tomyum', 150], ['thaitea', 40], ['water', 10]),
   noodle: M(['noodlesoup', 50], ['bamee', 50], ['khaoman', 50], ['water', 10]),
@@ -566,7 +577,41 @@ const KR_MENUS: Record<string, { key: string; price: number }[]> = {
   pharmacy: M(['painkiller', W$(3000)], ['bandage', W$(4500)], ['saline', W$(2000)], ['firstaid', W$(25000)], ['water', W$(1000)]),
 };
 const KR_PICK: Record<string, string> = { korean: '', chinese: 'chinese', chicken: 'chicken', barbecue: 'bbq', bbq: 'bbq', noodle: 'bunsik', fast_food: 'bunsik' };
-export function menuFor(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept' | 'antique' | 'clothes', cuisine?: string, seoul = false, seed = '') {
+/** 113차 홍콩 가게 메뉴 (값은 홍콩 달러로 딱 떨어지게) — 차찬텡 · 국숫집 · 바비큐(燒味) · 딤섬 · 빵집 · 카페 · 편의점 · 약방 · 길거리 · 자딘스 크레센트 노점 */
+const H$ = (hkd: number) => hkd / HKD_RATE;
+const HK_MENUS: Record<string, { key: string; price: number }[]> = {
+  chachaan: M(['hkmilktea', H$(22)], ['lemontea', H$(22)], ['polobun', H$(16)], ['charsiu', H$(52)]),
+  noodle: M(['wonton', H$(45)], ['cartnoodle', H$(48)], ['congee', H$(38)], ['hkmilktea', H$(22)]),
+  roast: M(['charsiu', H$(52)], ['wonton', H$(45)], ['lemontea', H$(22)], ['water', H$(8)]),
+  dimsum: M(['dimsum', H$(32)], ['congee', H$(38)], ['hkmilktea', H$(22)]),
+  bakery: M(['eggtart', H$(10)], ['polobun', H$(16)], ['hkmilktea', H$(22)]),
+  cafe: M(['coffee', H$(38)], ['hkmilktea', H$(26)], ['eggtart', H$(12)], ['water', H$(8)]),
+  mart: M(['water', H$(8)], ['lemontea', H$(9)], ['cola', H$(9)], ['noodle', H$(10)], ['fishball', H$(15)], ['chips', H$(12)], ['choco', H$(10)], ['plaster', H$(20)], ['umbrella', H$(59)]),
+  pharmacy: M(['painkiller', H$(25)], ['bandage', H$(32)], ['saline', H$(12)], ['firstaid', H$(180)], ['water', H$(8)]),
+  street: M(['fishball', H$(15)], ['eggwaffle', H$(28)], ['lemontea', H$(10)]),
+  hawker: M(['umbrella', H$(40)], ['poncho', H$(25)], ['tee_white', H$(39)], ['tee_black', H$(39)]),
+};
+/** 홍콩 식당: 지도의 업종이 나라 음식(일식 · 한식 · 인도 …)이면 그 메뉴, 중식 · 국수 · 모름이면 가게 이름으로 국숫집 · 바비큐 · 딤섬 · 차찬텡 */
+/** 방콕 값으로 적힌 나라 음식 메뉴를 홍콩 물가로 (×1.6 · 홍콩 달러 한 자리로 딱 떨어지게 — 라멘 HK$88 · 물 HK$5) */
+const hkPrice = (menu: { key: string; price: number }[]) => menu.map((m) => ({ key: m.key, price: H$(Math.max(3, Math.round(m.price * HKD_RATE * 1.6))) }));
+function hkFood(cuisine: string | undefined, seed: string) {
+  if (cuisine && MENUS[cuisine] && !['chinese', 'noodle', 'seafood'].includes(cuisine)) return hkPrice(MENUS[cuisine]);
+  if (/麵|粉|米線|noodle|粥|congee/i.test(seed)) return HK_MENUS.noodle;
+  if (/燒|roast|bbq/i.test(seed)) return HK_MENUS.roast;
+  if (/點心|dim ?sum/i.test(seed)) return HK_MENUS.dimsum;
+  if (/冰室|茶餐廳|士多|cafe|café/i.test(seed)) return HK_MENUS.chachaan;
+  let h = 0; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return HK_MENUS[['chachaan', 'noodle', 'roast', 'dimsum'][h % 4]];
+}
+export function menuFor(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept' | 'antique' | 'clothes' | 'hawker' | 'hkstreet', cuisine?: string, city: boolean | string = false, seed = '') {
+  const seoul = city === true || city === 'seoul';
+  if (kind === 'hawker') return HK_MENUS.hawker;
+  if (kind === 'hkstreet') return HK_MENUS.street;
+  if (city === 'hk') {
+    if (kind === 'mart' || kind === 'pharmacy') return HK_MENUS[kind];
+    if (kind === 'food') return hkFood(cuisine, seed);
+    if (kind === 'cafe') return cuisine === 'bakery' ? HK_MENUS.bakery : cuisine === 'tea' ? hkPrice(MENUS.tea) : HK_MENUS.cafe;
+  }
   if (seoul && (kind === 'mart' || kind === 'pharmacy' || kind === 'cafe')) return KR_MENUS[kind];
   if (seoul && kind === 'food') {
     const k = KR_PICK[cuisine ?? ''];
@@ -634,17 +679,19 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
 
 /** 24차: 서울에서는 원화로 보인다 (속은 바트 그대로, ฿1 ≈ ₩40)
  *  43차: 천국 돈은 쓰는 사람의 언어를 따른다 — 한국어 ₩ · 태국어 ฿ · 영어 $ (฿35 ≈ $1) */
-export type Currency = 'baht' | 'won' | 'usd';
+export type Currency = 'baht' | 'won' | 'usd' | 'hkd';
 let CUR: Currency = 'baht';
 export function setCurrency(c: Currency) { CUR = c; }
 export function setWon(on: boolean) { CUR = on ? 'won' : 'baht'; }
 export const WON_RATE = 40;
 export const USD_RATE = 1 / 35;
 /** 32차: 지금 보이는 돈의 단위 (입력칸도 그 단위) */
-export function wonRate() { return CUR === 'won' ? WON_RATE : CUR === 'usd' ? USD_RATE : 1; }
+export function wonRate() { return CUR === 'won' ? WON_RATE : CUR === 'usd' ? USD_RATE : CUR === 'hkd' ? HKD_RATE : 1; }
+const hkd = (n: number) => { const d = n * HKD_RATE; return d >= 100 ? `HK$${Math.round(d).toLocaleString('en-US')}` : `HK$${Math.round(d * 10) / 10}`; };
 function fmtCur(n: number): string {
   if (CUR === 'won') return `₩${Math.round(n * WON_RATE).toLocaleString('en-US')}`;
   if (CUR === 'usd') { const d = n * USD_RATE; return d >= 100 ? `$${Math.round(d).toLocaleString('en-US')}` : `$${d.toFixed(2)}`; }
+  if (CUR === 'hkd') return hkd(n);
   return `฿${Math.round(n).toLocaleString('en-US')}`;
 }
 /** 32차: 서울(과 43차 천국)에서는 글 속의 바트 금액(฿1,234)을 보이는 단위로 (알림 · 대화 · 은행 · 메뉴 글이 모두 이것을 거친다) */
@@ -653,8 +700,11 @@ export function wonify(text: string): string {
   return text.replace(/฿([\d,]+(?:\.\d+)?)/g, (_, num: string) => fmtCur(parseFloat(num.replace(/,/g, ''))));
 }
 /** 33차: 지역을 정해 이승 돈을 적는다 (지옥·천국에서도 서울 사람이면 ₩) */
-export function cashText(n: number, seoul: boolean): string {
-  return seoul ? `₩${Math.round(n * WON_RATE).toLocaleString('en-US')}` : `฿${Math.round(n).toLocaleString('en-US')}`;
+/** 113차: 도시로 적는다 (true · 'seoul' = 원 · 'hk' = 홍콩 달러 · 그 밖은 바트) */
+export function cashText(n: number, city: boolean | string | undefined): string {
+  if (city === true || city === 'seoul') return `₩${Math.round(n * WON_RATE).toLocaleString('en-US')}`;
+  if (city === 'hk') return hkd(n);
+  return `฿${Math.round(n).toLocaleString('en-US')}`;
 }
 export function moneyText(n: number): string { return fmtCur(n); }
 export function priceText(n: number, hell = false): string {
@@ -1147,6 +1197,62 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       R(9, 9, 14, 20, '#f6e08a'); R(9, 9, 3, 20, '#fbeeb0'); R(20, 9, 3, 20, '#d8c060');
       R(10, 12, 12, 3, '#5a8ac8'); R(10, 12, 12, 1, '#8ab0e0');
       P([[11, 21], [14, 24], [19, 24], [22, 19], [19, 22], [14, 22]], '#f2c22a'); R(21, 18, 1, 2, '#6a4a1a'); R(13, 22, 4, 1, '#fbe07a');
+      break;
+    // ── 113차 홍콩 음식 ──
+    case 'wonton': // 완탕면: 파란 무늬 흰 그릇 · 맑은 국물 · 가는 노란 면 · 새우 비치는 완탕 셋 · 부추
+      E(16, 20, 13, 7, '#f2eee4'); for (let k = 0; k < 6; k++) R(6 + k * 4, 24, 2, 1, '#3a6ab0');
+      E(16, 18.5, 10.5, 4.8, '#e8c878'); E(16, 18, 9, 4, '#f0d48a');
+      for (let k = 0; k < 6; k++) R(8 + k * 3, 16 + (k % 2), 1, 5, '#f8e8a0');
+      for (const [x, y] of [[11, 17], [16, 19], [21, 17]] as const) { E(x, y, 3, 2.3, '#f6f0e4'); E(x, y - 0.4, 1.6, 1, '#f2a090'); R(x - 2, y + 1, 1, 1, '#e0d6c4'); }
+      R(13, 15, 3, 1, '#4a9a3a'); R(19, 15, 2, 1, '#5aaa4a'); R(17, 21, 2, 1, '#4a9a3a');
+      break;
+    case 'charsiu': // 차슈 덮밥: 흰 접시 · 밥 · 가장자리가 그을린 붉은 차슈 다섯 · 윤기 · 데친 초이삼
+      E(16, 21, 14, 7, '#efe9dc'); E(15, 19, 10, 5, '#f8f6f0');
+      for (let k = 0; k < 5; k++) { const x = 7 + k * 3.6; P([[x, 15], [x + 4, 14], [x + 5, 19], [x + 1, 20]], '#b8302a'); R(Math.round(x) + 1, 15, 3, 1, '#5a1010'); R(Math.round(x) + 2, 17, 1, 1, '#e8705a'); }
+      R(10, 16, 1, 1, '#ffd0a0'); R(18, 15, 1, 1, '#ffd0a0');
+      P([[21, 21], [28, 19], [28, 22], [22, 24]], '#3a8a2a'); R(24, 20, 3, 1, '#6ac04a');
+      break;
+    case 'cartnoodle': // 수레 국수: 멜라민 그릇 · 갈색 국물 · 어묵 공 · 무 · 돼지 껍데기 · 굵은 면
+      E(16, 20, 13, 7, '#d8e4ea'); E(16, 19, 10.5, 5, '#8a5a30'); E(16, 18.5, 9, 4, '#a06a3a');
+      for (let k = 0; k < 4; k++) R(8 + k * 4, 17, 2, 4, '#f2d890');
+      E(11, 17, 2, 2, '#f2e2c0'); E(20, 19, 2, 2, '#f2e2c0'); R(14, 15, 4, 3, '#e8d8b8'); R(14, 15, 4, 1, '#f8eed8');
+      P([[18, 15], [23, 15], [22, 17], [18, 17]], '#c88a5a'); R(19, 16, 3, 1, '#e8b080');
+      R(12, 21, 2, 1, '#5aa04a');
+      break;
+    case 'congee': // 피단 죽: 흰 그릇 · 뽀얀 죽 · 검푸른 피단 조각 · 생강채 · 파
+      E(16, 20, 13, 7, '#f2eee4'); E(16, 18.5, 10.5, 5, '#f6f2e6'); E(16, 18, 8, 3.5, '#fbf8f0');
+      for (const [x, y] of [[12, 17], [18, 18], [15, 20]] as const) { P([[x, y], [x + 3, y - 1], [x + 3, y + 1]], '#2a3a32'); R(x + 1, y, 1, 1, '#6a7a4a'); }
+      R(20, 16, 3, 1, '#f2d060'); R(10, 19, 2, 1, '#f2d060'); R(14, 15, 2, 1, '#5aa04a'); R(19, 20, 1, 1, '#5aa04a');
+      break;
+    case 'hkmilktea': // 홍콩 밀크티: 두꺼운 흰 찻잔과 받침 · 진한 밀크티 색
+      E(16, 25, 12, 4, '#f2eee4'); E(16, 24.5, 10, 3, '#e2ddd0');
+      P([[8, 12], [24, 12], [22, 24], [10, 24]], '#f6f2ea'); R(8, 12, 3, 12, '#ffffff'); R(21, 13, 2, 11, '#dcd6ca');
+      E(16, 12, 8, 2.2, '#b07a48'); E(15, 11.6, 4, 0.9, '#c89460');
+      R(24, 15, 3, 1, '#f6f2ea'); R(26, 15, 1, 5, '#f6f2ea'); R(24, 19, 3, 1, '#f6f2ea');
+      break;
+    case 'lemontea': // 레몬 아이스티: 키 큰 유리잔 · 호박색 차 · 레몬 조각 · 얼음 · 빨대
+      P([[10, 6], [22, 6], [21, 28], [11, 28]], '#e8f0f4'); P([[11, 10], [21, 10], [20.5, 27], [11.5, 27]], '#c8782a');
+      R(12, 10, 2, 17, '#e0a050'); R(13, 12, 4, 3, '#f2e8d8'); R(16, 18, 3, 3, '#f2e8d8');
+      E(16, 14, 4, 2, '#f2e040'); E(16, 14, 2.6, 1.2, '#fbf6c0'); E(14, 22, 3, 1.5, '#f2e040');
+      R(19, 2, 1, 12, '#e8402a'); R(19, 2, 3, 1, '#e8402a');
+      break;
+    case 'eggtart': // 에그타르트: 주름진 금빛 껍질 · 반짝이는 노른자 빛 커스터드
+      E(16, 19, 12, 7, '#c88a3a'); for (let k = 0; k < 10; k++) R(5 + k * 2.4, 21 + (k % 2), 1, 2, '#a86a28');
+      E(16, 17.5, 10, 5.4, '#e0a850'); E(16, 17, 8, 4, '#f6d040'); E(14, 16, 3, 1.4, '#fbe890'); R(19, 18, 2, 1, '#e8b020');
+      break;
+    case 'polobun': // 버터 파인애플번: 갈라진 금빛 윗면 · 사이에 낀 버터 한 장
+      E(16, 19, 12, 8, '#c8862a'); E(16, 17, 11, 6.5, '#e8b050');
+      for (let k = 0; k < 4; k++) { R(8 + k * 4, 13 + (k % 2), 1, 7, '#c8862a'); R(7, 14 + k * 2.4, 18, 1, '#c8862a'); }
+      R(9, 21, 15, 3, '#f8e890'); R(9, 21, 15, 1, '#fff6c0');
+      break;
+    case 'fishball': // 카레 어묵 꼬치: 대나무 꼬치에 주황빛 어묵 공 다섯 · 카레 자국
+      R(4, 26, 25, 1, '#c8a060'); P([[3, 27], [6, 25], [6, 27]], '#b08848');
+      for (let k = 0; k < 5; k++) { const x = 8 + k * 4.4, y = 24 - k * 3.6; E(x, y, 3, 3, '#e8a040'); E(x - 1, y - 1, 1.2, 1, '#f8d080'); R(Math.round(x) + 1, Math.round(y) + 1, 1, 1, '#b86a1a'); }
+      break;
+    case 'eggwaffle': // 계란 와플: 동그란 거품이 줄지은 금빛 판을 종이에 말아 쥔 모양
+      P([[8, 28], [24, 28], [20, 18], [12, 18]], '#f2ece0'); R(12, 24, 9, 1, '#d8d0c0');
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 4 - (r === 2 ? 1 : 0); c++) { const x = 10 + c * 4 + (r % 2) * 2, y = 6 + r * 4; E(x, y, 2.2, 2.2, '#e8b040'); R(x - 1, y - 1, 1, 1, '#fbe090'); }
+      P([[8, 18], [24, 18], [23, 15], [9, 15]], '#d8982a');
       break;
     case 'lottobundle': // 꽝 복권 다발: 부채처럼 겹친 복권 석 장 · 가운데 고무줄 · 빨간 ×
       P([[4, 12], [24, 8], [26, 16], [6, 20]], '#e8dcc0'); P([[6, 15], [27, 12], [28, 20], [7, 23]], '#f0d8e2'); P([[5, 18], [27, 17], [27, 26], [5, 27]], '#f6f2e6');

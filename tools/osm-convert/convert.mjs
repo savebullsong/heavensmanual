@@ -1,5 +1,5 @@
 // OSM(.osm XML) → Heaven's Manual 존 JSON (v2) 변환기
-// node tools/osm-convert/convert.mjs 입력.osm 출력.json [--tile 3] [--id 존ID] [--align "Sukhumvit Road"] [--keep-right]
+// node tools/osm-convert/convert.mjs 입력.osm 출력.json [--tile 3] [--id 존ID] [--align "Sukhumvit Road"] [--keep-right] [--lines]
 //  - --align 으로 지정한 길(기본: Sukhumvit Road)이 가로축(i)에 오도록 지도를 돌린다
 //  - 정부시설(경찰서·관공서·법원·대사관·군 시설)은 이름·간판 없는 일반 건물(generic)로 바꾼다
 //  - 브랜드 이름은 쓰지 않고 업종만 남긴다
@@ -396,9 +396,21 @@ for (let j = 0; j < H; j++) {
 const CODES = ' .p~wsrmcb';
 let tileStr = '';
 for (let k = 0; k < tiles.length; k++) tileStr += CODES[tiles[k]];
+// 113차: --lines — 전차 선로 · 고가도로를 타일 좌표의 꺾은선으로 함께 내보낸다 (홍콩: 전차 · 캐널 로드 고가)
+const LINES = args.includes('--lines');
+const lines = { tram: [], flyover: [], named: {} };
+const NAMED = args.filter((a, k) => args[k - 1] === '--named'); // --named "Jardine's Crescent" (여러 번) — 그 이름의 길을 따로
+if (LINES) for (const w of ways.values()) {
+  const t = w.tags, nm = t['name:en'] || t.name || '';
+  if (t.highway && NAMED.includes(nm) && w.refs.length > 1) (lines.named[nm] ??= []).push(w.refs.map((n) => toT(P(n)).map((v) => Math.round(v * 10) / 10)));
+  const kind = t.railway === 'tram' ? 'tram' : t.highway && t.bridge && /flyover/i.test(nm) ? 'flyover' : null;
+  if (!kind || w.refs.length < 2) continue;
+  lines[kind].push(w.refs.map((n) => toT(P(n)).map((v) => Math.round(v * 10) / 10)));
+}
 const zone = {
   v: 2, id: ZONE_ID, W, H, tileMeters: TILE_M, codes: CODES, types: TYPES, tiles: tileStr,
   buildings, props, lanes, door, spawn: door,
+  ...(LINES ? { lines } : {}),
   attribution: '© OpenStreetMap contributors (ODbL)',
 };
 writeFileSync(outFile, JSON.stringify(zone));

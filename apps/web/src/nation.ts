@@ -4,10 +4,11 @@
  * 모국이 아닌 도시에서는 외국인 — 일당에서 취업 허가 수수료 10% · 예금 이자 절반(비거주자 통장) · 입국 수수료,
  * 그 대신 그 도시를 떠날 때 공항에서 그 도시에서 산 물건의 부가세를 돌려받는다 (방콕 7% · 서울 10%).
  * 아직 모국 도시가 게임에 없는 나라(일본 · 미국 …)는 서울 · 방콕 어디서든 외국인으로 산다 — 도시가 늘면 그 나라의 모국이 된다.
+ * 113차 홍콩은 들르는 도시 — 누구의 모국도 아니다 (모두 외국인: 입국 수수료는 내고, 부가세가 없어 돌려받을 것도 없다).
  */
 import type { Lang } from './i18n.ts';
 
-export type City = 'bkk' | 'seoul';
+export type City = 'bkk' | 'seoul' | 'hk';
 export interface Nation { id: string; home?: City; name: Record<Lang, string> }
 
 export const NATIONS: Nation[] = [
@@ -38,8 +39,8 @@ export const FOREIGN_WAGE = 0.9;
 export const FOREIGN_INTEREST = 0.5;
 /** 외국인 입국 수수료 (바트 셈 — 서울이면 원으로 보인다) */
 export const VISA_FEE = 500;
-/** 떠날 때 돌려받는 부가세 (그 도시에서 산 물건 값의 몫) */
-export const VAT_RATE: Record<City, number> = { bkk: 0.07, seoul: 0.1 };
+/** 떠날 때 돌려받는 부가세 (그 도시에서 산 물건 값의 몫) — 113차 홍콩은 부가세가 없다 (돌려받을 것도 없다) */
+export const VAT_RATE: Record<City, number> = { bkk: 0.07, seoul: 0.1, hk: 0 };
 
 export const nationById = (id: string | undefined) => NATIONS.find((n) => n.id === id);
 export const nationName = (id: string | undefined, l: Lang) => nationById(id)?.name[l] ?? '';

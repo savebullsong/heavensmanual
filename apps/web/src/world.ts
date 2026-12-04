@@ -23,11 +23,12 @@ import { dropCfg, fbShardRate, featherRate } from './gamecfg.ts';
 import { GRETE_LOOK, CLAVIS_LOOK, FIREFLY_LOOK, LUKA_LOOK, TEMPO_LOOK, MOLLO_LOOK, DEMON_MERCHANT_LOOKS, NAMELESS_LOOK, REGAL_LOOK, STARCOUNTER_LOOK, OREMET_LOOK, DOG_LOOKS, GOAT_LOOK, MISS_HWANG, TALUS_LOOK, MASKGIRL_LOOK, YELLOW_WING_LOOK, KALDREK_LOOK, OBOLO_LOOK, NOEUL_LOOK, MARI_LOOK, yunaeLook, PONCHO_DEMON, REAPER_LOOK, charSet, frameOf, artDensity, mirrorFrameOf, applyFrame, dirFromTile, turnedDir, DIRS, auraFor, makeAuraSprite, ANIM_FPS, IMPACT, TWO, type CharSet, type Dir, type Anim, type Frame, BODY_K } from './sprites.ts';
 import { type Zone, type Building, type Lane, type Prop, type HellVendor, type HellInfo, type Furn, findPath, pathStats, pathStraight, walkable, randomWalkTileNear, tileAt, groundAt, TYPES, buildingFront } from './zone.ts';
 import { iso, TW, TH, drawBuilding, drawGroundChunk, buildingHeight } from './gfx.ts';
+import { drawTramPart, drawDeckRow, drawDeckShadow, drawPier, altarPic, stoolPic, stallPic, DECK, TRAM_LIVERY, type HkPic } from './hkgfx.ts';
 import { beyondOf } from './beyond.ts';
 import { drawBuildingKit, type SignOpt, drawGroundKit, buildingTop, upperFloors, carSprite, propSprite, CAR_MODELS, CHUNK, kitOk, PPX, GPX } from './street.ts';
 import { t, lang, dictFor } from './i18n.ts';
 import { bangkokClock, nightFactor } from './clock.ts';
-import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cuisineOf, storeOf, kindOf as bKindOf, mainPoi, signName, type Poi, type StoreKind } from './names.ts';
+import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cuisineOf, storeOf, kindOf as bKindOf, mainPoi, signName, signNameZh2, type Poi, type StoreKind } from './names.ts';
 import * as sfx from './sfx.ts';
 import { MONSTERS, GUARDS, floorDef, GURMA_FULL, fordWob, type MonsterDef, type GuardDef, raidState, FIELD_BOSS, floorCurve, knightMul, fieldHpMul, fieldDmgMul } from './hell.ts';
 import { rollLoot, ITEMS, iconFor, moneyText, REAL_RARE_RATE, rollRealRare } from './items.ts';
@@ -62,6 +63,8 @@ const SUCC_WING: Record<number, [number, number, number, number]> = {
   3: [0x5a0e18, 0x1e0e0e, 0x6a1018, 0xd0201e],
   4: [0x3a2418, 0x1a120c, 0x4a2a1a, 0xd86a1a],
 };
+/** 113차 홍콩: 빨간 택시가 가장 흔하고 · 2층 버스 · 툭툭 · 오토바이 택시 없음 */
+const HK_CARS = ['taxi-hk', 'taxi-hk', 'taxi-hk', 'taxi-hk', 'sedan-white', 'sedan-black', 'sedan-silver', 'sedan-silver', 'van-white', 'van-white', 'suv-black', 'hatch-white', 'bus-hk', 'bus-hk'];
 const SEOUL_CARS = ['sedan-white', 'sedan-white', 'sedan-black', 'sedan-silver', 'sedan-silver', 'sedan-blue', 'sedan-red', 'taxi-seoul', 'taxi-seoul', 'suv-black', 'suv-white', 'hatch-yellow', 'van-white', 'pickup', 'moto', 'bus-blue']; // 88차: 서울 택시(주황) · SUV · 해치백 · 승합차 · 파란 시내버스
 /** 22차: 거리 사람 모습 묶음 (구역을 옮겨도 이어 쓴다) */
 const LOOK_POOL = new Map<string, Look[]>();
@@ -360,6 +363,8 @@ interface Walker {
   patrol?: [number, number, number, number];
   /** 73차: 카운터 뒤 한 줄(i0~i1, j)을 오가는 점원 · 제자리(hi) */
   shuffle?: { i0: number; i1: number; j: number; hi: number };
+  /** 113차 홍콩 거리 사람: 고가 밑 소인 때리는 할머니 · 자딘스 크레센트 노점 아주머니 · 장난감 노점 아저씨 · 길에 앉은 노인 */
+  hkRole?: 'ritual' | 'hawker' | 'toys' | 'beggar';
   still?: 'sit' | 'lie' | 'lotus'; // 마을의 지친 영혼: 앉아 있거나 누워 있다 · 24차 가부좌 (경계의 완성자·카드 치는 천사)
   vend?: HellVendor | 'street' | 'massage' | 'bar' | 'heaven'; // 마을 장사꾼 · 19차 현실: 손수레 노점 · 마사지 호객 · 바 호객 · 21차 천국: 먹을 것을 파는 천사
   /** 19차: 호객원이 서 있는 가게 (건물 번호) */
@@ -611,6 +616,10 @@ export interface WorldHooks {
   person(id: string, info: RemoteInfo, x: number, y: number, attack: () => void): void;
   /** 누른 건물·가까이 온 가게의 이름을 화면 위쪽에 잠깐 보여 준다 */
   place(name: string, sub: string): void;
+  /** 113차 홍콩 거리 사람에게 말을 걸었다 (타소인 · 노점 · 장난감 · 적선) */
+  hk?(role: 'ritual' | 'hawker' | 'toys' | 'beggar', name: string): void;
+  /** 113차: 타소인을 받은 뒤 한동안 소매치기 · 사채 수금원이 붙지 않는다 */
+  ward?(): boolean;
   /** 은행 창구 */
   bank(name: string): void;
   /** 다른 사람을 때렸다 (맞은 사람 기기로 알린다) */
@@ -710,7 +719,8 @@ export interface WorldHooks {
 export interface Gear { /** 88차: 불붙은 근접 무기 (노을의 냄비) — 맞은 상대가 탄다 */ burn?: boolean; /** 50차 등 칸: 위험 지형 피해를 줄이는 비율 · 괴물이 알아채는 거리를 줄이는 비율 */ hazard?: number; quiet?: number; /** 44차 시위에 건 화살의 효과 */ arrowFx?: 'pierce' | 'fire' | 'slow' | 'drain'; atk: number; /** 101차 든 무기의 강화 단계 (악마에게 주는 한 대 배수) */ wenh?: number; def: number; dr?: number; /** 42차: 강화 3단계마다 공격 간격이 짧아진다 (0.98 · 0.96 …) */ haste?: number; ranged: boolean; /** 31차: 쏘는 무기인데 화살·탄약·연료가 없다 (휘둘러 치지 않는다) */ dry?: boolean; flame?: boolean; range?: number; rate?: number; /** 35차: 채찍·창 — 근접인데 이만큼 떨어져서 때린다 */ reach?: number; weapon: string | null; armor: string[] }
 
 /** 87차 택시 기사 차림 (서울: 남색 점퍼 · 방콕: 하늘색 셔츠) */
-function cabLook(seoul: boolean): Look {
+function cabLook(seoul: boolean, hk = false): Look {
+  if (hk) return { sex: 'm', build: 2, skin: 0, hair: 5, hairColor: 1, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#f2f0ea', 4: '#3a3a40', 5: '#1a1a1a', 9: '#f2f0ea' } }; // 113차 홍콩: 흰 셔츠의 나이 든 아저씨
   return seoul
     ? { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 2, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#3a4a62', 4: '#2a2a30', 5: '#1a1a1a', 9: '#3a4a62' } }
     : { sex: 'm', build: 1, skin: 1, hair: 1, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#8ab8dc', 4: '#2a2c34', 5: '#1a1a1a', 9: '#8ab8dc' } };
@@ -1207,14 +1217,14 @@ export class WorldScene {
       for (let n = 0; n < PED_COUNT; n++) this.spawnNpc('passer');
       // 21차: 거리의 적은 구역 위험도대로 뽑는다 (rollThug). 수는 그대로(14)
       for (let n = 0; n < this.streetHostiles(); n++) this.spawnNpc('thug');
-      if (this.realm === 'real') { this.setupStreetLife(decProps); for (let n = 0; n < (this.zone.id === 'seoul-gangnam' ? 26 : 10); n++) this.spawnNpc('passer'); } // 58차: 강남역~신논현은 최대 번화가 — 행인을 더 // 19차: 사람이 더 북적이게 · 42차: 시민을 더
+      if (this.realm === 'real') { this.setupStreetLife(decProps); for (let n = 0; n < (this.zone.id === 'seoul-gangnam' || this.zone.city === 'hk' ? 26 : 10); n++) this.spawnNpc('passer'); } // 58차: 강남역~신논현은 최대 번화가 — 행인을 더 // 19차: 사람이 더 북적이게 · 42차: 시민을 더
       if (this.realm === 'real' && Math.random() < 0.7) this.spawnGoat(); // 24차: 떠도는 염소 (구역마다 있을 수도, 없을 수도)
-      if (this.realm === 'real' && Math.random() < 0.75) this.spawnDogs(); // 48차: 들개 무리
+      if (this.realm === 'real' && this.zone.city !== 'hk' && Math.random() < 0.75) this.spawnDogs(); // 48차: 들개 무리 (113차: 코즈웨이베이 한복판엔 들개 떼가 없다)
       this.setupTaxiRanks(); // 87차: 거리 양 끝의 택시 승강장 (47차 공항 정류장 표지는 없앴다)
       if (this.realm === 'real' && this.zone.home) this.placeYunae();
       if (this.realm === 'real' && this.zone.homeAlley) this.setupHomeHood(); // 103차 옛 동네의 암탉 · 한 권사
-      if (this.realm === 'real' && this.zone.city !== 'seoul') this.spawnFieldBosses(); // 31차: 수쿰빗 필드 보스
-      if (this.realm === 'real') { this.setupMuay(); this.setupStock(); } // 83차 아속의 무에타이 고수 · 강남의 주식 아저씨
+      if (this.realm === 'real' && !this.zone.city) this.spawnFieldBosses(); // 31차: 수쿰빗 필드 보스 (113차: 홍콩에도 없다)
+      if (this.realm === 'real') { this.setupMuay(); this.setupStock(); this.setupHk(); } // 83차 아속의 무에타이 고수 · 강남의 주식 아저씨 · 113차 홍콩 거리
     }
     if (this.zone.interior?.kind === 'home' && (this.zone.interior.age ?? 3) < 3) {
       // 37차 회상: 바랜 사진처럼 누렇고 조금 어둡게
@@ -1310,8 +1320,8 @@ export class WorldScene {
         this.glows.push({ s: glow, i: p.i, j: p.j });
       }
     }
-    if (this.zone.city !== 'seoul') this.placeDeck(); // 57차: 서울 2호선은 땅 밑 — 고가 상판 없음
-    if (!this.zone.interior) { if (this.zone.city === 'seoul') this.placeSeoulLandmarks(); else this.placeLandmarks(); }
+    if (!this.zone.city) this.placeDeck(); // 57차: 서울 2호선은 땅 밑 — 고가 상판 없음 (113차: 홍콩은 캐널 로드 고가를 따로)
+    if (!this.zone.interior) { if (this.zone.city === 'seoul') this.placeSeoulLandmarks(); else if (this.zone.city === 'hk') this.placeHk(); else this.placeLandmarks(); }
   }
 
   /** 21차: 소이 번호 간판 · BTS 역사 · 구역 명소 (전체 지도 좌표 → 이 구역) */
@@ -1742,14 +1752,16 @@ export class WorldScene {
     return b.cat === 'ujusae' ? '' : b.cat === 'loan' ? L.beskHouse : b.cat === 'hbank' ? L.hbankName : b.cat === 'atone' ? L.atoneName : b.cat === 'rebirth' ? L.rebirthName : buildingName(b, lang());
   }
   /** 107차 현실 간판: 방콕 구역은 태국 간판, 서울 구역은 한국 간판 — 그 나라 말로 (영어 가게 이름은 영어). 천국 · 지옥은 예전처럼 내 언어 */
-  private signLocal(): 'th' | 'ko' | null {
+  private signLocal(): 'th' | 'ko' | 'zh' | null {
     if (this.realm !== 'real' || this.zone.hell || this.zone.interior || this.zone.heavenGen) return null;
+    if (this.zone.city === 'hk') return 'zh'; // 113차 홍콩: 번체 한자 · 영어 간판
     return this.zone.city === 'seoul' || /^seoul-/.test(this.zone.id) ? 'ko' : /^bkk-/.test(this.zone.id) ? 'th' : null;
   }
   private signOf(b: Building): [string, SignOpt] {
     const nm = this.nameOf(b), local = this.signLocal(), p = mainPoi(b);
-    if (local && b.cat === 'billboard') return [dictFor(local).bbName, { style: local }]; // 83차 광고판 빌딩도 그 나라 말로
+    if (local && local !== 'zh' && b.cat === 'billboard') return [dictFor(local).bbName, { style: local }]; // 83차 광고판 빌딩도 그 나라 말로
     if (!local || !p || b.mafia || b.cat === 'ujusae') return [nm, {}];
+    if (local === 'zh') return [signName(p, 'zh'), { style: 'zh', sign2: signNameZh2(p) }]; // 113차 홍콩: 둘째 줄은 영어 (영어 간판이면 한자 업종)
     const p2 = ((b as { pois?: Poi[] }).pois ?? []).slice(1).find((q) => q.t !== p.t);
     return [signName(p, local), { style: local, sign2: p2 ? signName(p2, local) : undefined }];
   }
@@ -1808,7 +1820,7 @@ export class WorldScene {
     const dal = this.zone.city === 'seoul' && (b.hut || b.cat === 'home');
     const snowy = this.season() === 'winter';
     const lmk = (b as { lmk?: LandmarkBuild }).lmk; // 47차 명소 건물
-    const bbd = b.cat === 'billboard' ? drawBillboardTower(b, (b as { bb?: 'L' | 'R' }).bb ?? 'L', this.night === 1, dictFor(this.signLocal() ?? lang()).bbDesk) : null; // 83차 광고판 빌딩
+    const bbd = b.cat === 'billboard' ? drawBillboardTower(b, (b as { bb?: 'L' | 'R' }).bb ?? 'L', this.night === 1, dictFor(((sl) => (sl && sl !== 'zh' ? sl : lang()))(this.signLocal())).bbDesk) : null; // 83차 광고판 빌딩
     let d = bbd ? { canvas: bbd.canvas, x: bbd.x, y: bbd.y } : b.cat === 'adstand' ? (this.zone.hell ? drawHellStand(b) : drawAdStand(b)) : lmk && this.realm === 'real' ? landmarkBuildingCanvas(b, lmk, this.night === 1) : dal ? drawDalHouse(b, this.night === 1, b.cat === 'home', !!b.yunae, snowy) : b.cat === 'palace' ? drawPalaceGate(b, this.nameOf(b) ?? '') : b.cat === 'shipctr' ? drawShipCenter(b, this.nameOf(b) ?? '') : b.cat === 'post' && this.realm === 'heaven' ? drawMarbleShop(b, this.nameOf(b) ?? '') : b.cat === 'attraction' ? drawAttraction(b) : b.cat === 'sanct' ? drawSanctum(b) : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel' || b.cat === 'hbath' || b.cat === 'hwc') && !this.zone.interior ? drawMarbleShop(b, this.nameOf(b)) : b.cat === 'ujusae' ? (hf ? drawYuhwang(b, hf) : this.realm === 'heaven' ? drawCosmicBirdHeaven(b) : drawCosmicBird(b, this.night === 1)) : b.cat === 'hbank' ? drawHellBank(b, hf || 1) : b.cat === 'atone' ? drawAtone(b, hf || 1) : b.cat === 'upgate' ? drawUpGate(b, hf || 4, this.upGateOpen()) : b.cat === 'staffdoor' ? drawStaffDoor(b, hf || 1, t().staffDoorSign) : b.cat === 'rebirth' ? drawRebirthGate(b) : b.cat === 'loan' ? drawLoanHouse(b) : hellTheme ? drawHellStructure(b, hellTheme, true) : kitOk ? this.kitDraw(b) : drawBuilding(b, this.signOf(b)[0], this.night === 1);
     // 44차 서울 겨울: 옥상 · 처마 · 창턱에 쌓인 눈 (달동네는 더 수북이)
     if (snowy && b.cat !== 'palace' && !b.yunae && !bbd) d = { ...d, canvas: snowBuilding(d.canvas, b.i0 * 31 + b.j0 * 17, dal || this.dalSnow(b.i0, b.j0), !dal && kitOk && b.cat !== 'ujusae' && b.cat !== 'loan' && b.cat !== 'attraction' ? { ox: d.x, oy: d.y, b, z: buildingTop(b, this.low) - PPX } : undefined) };
@@ -1938,7 +1950,7 @@ export class WorldScene {
     g.fillStyle = '#3ee07a'; g.fillRect(MON_CW - B - 3, MON_CH - 4, 2, 2); // 켜짐 불빛
   }
   /** 92차: 이곳의 기본 배너 갈래 (지옥 · 천국 · 방콕 · 서울) */
-  private adWhere(): AdWhere { return this.zone.hell ? 'hell' : this.realm === 'heaven' ? 'heaven' : this.zone.city === 'seoul' ? 'seoul' : 'bkk'; }
+  private adWhere(): AdWhere { return this.zone.hell ? 'hell' : this.realm === 'heaven' ? 'heaven' : this.zone.city === 'seoul' ? 'seoul' : this.zone.city === 'hk' ? '' : 'bkk'; }
   /** 83차 광고판: 15초마다 전광판의 광고를 바꿔 붙인다 (그림 광고는 그림이 오면 다시) */
   private bbT = 0;
   private updateBillboards(dt: number) {
@@ -2348,18 +2360,19 @@ export class WorldScene {
     if (!w.aggroCool && !hidden && !w.pick && d < 7 && this.hooks.cash() > 20 && Math.random() < dt * 0.5) { w.stalk = 0.01; w.repathT = 0; }
   }
   private rollThug(spot: [number, number]): { weak?: Walker['weak']; gang?: Walker['gang'] } {
-    const o = this.zone.origin ?? { i: 533, j: 512 };
-    const d = Math.hypot(spot[0] + o.i - 533, spot[1] + o.j - 512); // 우주새 문까지 (전체 지도 칸, 1칸 = 3 m)
+    const o = this.zone.origin ?? { i: 533, j: 512 }, hk = this.zone.city === 'hk';
+    const d = hk ? Math.hypot(spot[0] - this.zone.door.i, spot[1] - this.zone.door.j) : Math.hypot(spot[0] + o.i - 533, spot[1] + o.j - 512); // 우주새 문까지 (전체 지도 칸, 1칸 = 3 m) · 113차 홍콩은 백화점 사거리까지
     const r = Math.random();
     // 35차: 현실이 심심하다 — 어디서나 소매치기가 섞이고, 방콕은 무에타이 파이터 · 서울은 조직 행동대장이 가끔 길을 막는다
-    const seoul = this.zone.id.startsWith('seoul');
+    const seoul = this.zone.id.startsWith('seoul') || this.zone.city === 'hk'; // 113차 홍콩 길막이는 조직(삼합회) 행동대장
     const r0 = Math.random();
-    if (r0 < (this.zone.shop === false ? 0.06 : 0.05)) return { gang: 'pickpocket' }; // 42차: 소매치기는 가끔만
-    if (r0 > 0.93 && this.hooks.cash() > 100) return { gang: 'collector' }; // 48차: 사채 수금원 — 돈 냄새를 맡고 온다 (어디서나 가끔)
+    const ward = !!this.hooks.ward?.(); // 113차 타소인: 소인(소매치기 · 수금원)이 한동안 붙지 않는다
+    if (!ward && r0 < (this.zone.shop === false ? 0.06 : 0.05)) return { gang: 'pickpocket' }; // 42차: 소매치기는 가끔만
+    if (!ward && r0 > 0.93 && this.hooks.cash() > 100) return { gang: 'collector' }; // 48차: 사채 수금원 — 돈 냄새를 맡고 온다 (어디서나 가끔)
     if (r0 < (this.gangZone() ? 0.3 : 0.2)) return { gang: seoul ? 'enforcer' : 'boxer' };
     // 23차: 끝 구역(나나 · 프롬퐁)은 마피아만 — 무리 지어 덤빈다
     if (this.gangZone()) return { gang: 'mafia' };
-    if (this.zone.shop === false) {
+    if (this.zone.shop === false && !hk) { // 113차 홍콩 한 구역은 아속 · 강남처럼 '가운데 구역' (취객 · 불량배 위주)
       // 사이 구역(소이 8–17 · 소이 20–33): 우주새 쪽 가장자리는 불량배·강도, 끝 구역 쪽으로 갈수록 강도와 마피아
       const m = Math.max(0, Math.min(1, (d - 90) / 200));
       if (r < 0.08 * (1 - m)) return { weak: 'drunk' };
@@ -2381,6 +2394,7 @@ export class WorldScene {
     if (this.realm !== 'real') return 0;
     if (this.gangZone()) return 1;
     const o = this.zone.origin ?? { i: 533, j: 512 };
+    if (this.zone.city === 'hk') return 0.3 * Math.max(0, Math.min(1, (Math.hypot(i - this.zone.door.i, j - this.zone.door.j) - 60) / 400)); // 113차 홍콩: 가운데 구역처럼
     const d = Math.hypot(i + o.i - 533, j + o.j - 512);
     if (this.zone.shop === false) return 0.35 + 0.45 * Math.max(0, Math.min(1, (d - 90) / 200));
     return 0.3 * Math.max(0, Math.min(1, (d - 60) / 400));
@@ -2414,7 +2428,7 @@ export class WorldScene {
   private streetHostiles() {
     if (this.realm !== 'real') return THUG_COUNT;
     if (this.gangZone()) return MAFIA_COUNT + ROBBER_COUNT + THUG_COUNT + DRUNK_COUNT;
-    return this.zone.shop === false ? 9 : 5;
+    return this.zone.city === 'hk' ? 7 : this.zone.shop === false ? 9 : 5; // 113차 홍콩: 사이 구역보다 조금 덜
   }
   /** 42차: 골목(소이 · 빈터)이거나 구역 끝 언저리인가 — 거리의 적이 시비를 거는 곳 */
   private roughAt(x: number, y: number) {
@@ -2428,7 +2442,7 @@ export class WorldScene {
   }
   /** 한꺼번에 덤비는 적의 수 — 23차: 둘로 묶는 건 우주새 구역만. 다른 구역은 제한 없음 */
   private attackCap() {
-    return this.zone.shop === false ? 99 : 2;
+    return this.zone.city === 'hk' ? 3 : this.zone.shop === false ? 99 : 2;
   }
   /** 23차: 끝 구역에서 마피아 하나가 나를 노리면 가까운 마피아가 모두 몰려온다 */
   private rallyMafia(src: Walker) {
@@ -5178,7 +5192,7 @@ export class WorldScene {
   private civLook(c: Civ, armor: string[]): Look {
     const r = (n: number) => Math.floor(Math.random() * n);
     const pick = <T,>(a: T[]) => a[r(a.length)];
-    const seoul = this.zone.city === 'seoul';
+    const hk = this.zone.city === 'hk', seoul = this.zone.city === 'seoul' || hk; // 113차 홍콩: 도시 옷차림은 서울 쪽 (어르신 등산복 · 선캡은 빼고)
     const sex: 'm' | 'f' = c === 'auntie' ? 'f' : c === 'worker' || c === 'bouncer' ? 'm' : c === 'rider' ? (Math.random() < 0.9 ? 'm' : 'f') : Math.random() < 0.55 ? 'f' : 'm';
     const base = { sex, build: r(3), skin: r(3), hair: r(6), hairColor: r(3), top: 0, bottom: 0 };
     switch (c) {
@@ -5194,11 +5208,12 @@ export class WorldScene {
         if (seoul) { armor.push(pick(['jacket#1e2a4a', 'jacket#2a2e3a', 'jacket#4a2a34'])); if (sex === 'm' && Math.random() < 0.3) armor.push(`cap${pick(['#141416', '#f2f0ea', '#2a3a5a'])}`); }
         return { ...base, build: r(2), hair: sex === 'f' ? pick([2, 4]) : pick([0, 1, 5]), hairColor: 0, cols: { 3: seoul ? pick(['#f4f4f0', '#e8ecf2']) : '#fafaf6', 4: seoul ? pick(['#2a2e40', '#3a3e48']) : pick(['#1e2a44', '#141418']), 5: seoul ? '#f0f0ea' : pick(['#141414', '#f0f0ea']) } };
       case 'auntie':
-        if (seoul && Math.random() < 0.65) armor.push(`visor${pick(['#f2f0ea', '#e8c0d0', '#c8e0f0', '#f0e0a0'])}`);
+        if (seoul && Math.random() < (hk ? 0.25 : 0.65)) armor.push(`visor${pick(['#f2f0ea', '#e8c0d0', '#c8e0f0', '#f0e0a0'])}`);
         return seoul
           ? { ...base, build: 1 + r(2), hair: 0, hairColor: r(2), outfit: Math.random() < 0.25 ? 'apron' : undefined, cols: { 3: pick(['#c8507a', '#8a5aa8', '#d86a4a', '#2a8aa8']), 4: pick(['#141416', '#2e2e36', '#3a3440']), 7: pick(['#e8c0c8', '#c8d8e8']), 5: '#2a2620' } }
           : { ...base, build: 1 + r(2), hair: pick([0, 2]), hairColor: 0, outfit: Math.random() < 0.35 ? 'apron' : undefined, cols: { 3: pick(['#e0a040', '#5a9a6a', '#d8607a', '#f0c860', '#6ab0c8']), 4: pick(['#4a3a30', '#6a4a3a', '#3a4a3a']), 7: pick(['#e8d0a0', '#d8e8c0']), 5: '#5a4a40' } };
       case 'elder':
+        if (hk) return { ...base, build: r(2), hair: sex === 'm' ? pick([0, 5]) : pick([0, 2]), cols: { 2: pick(['#c8c4bc', '#a8a49c', '#3a3430']), 3: pick(['#f2f0ea', '#e8e4dc', '#c8d8e8', '#d8c8a8']), 4: pick(['#4a4a50', '#5a5448', '#2a2c34']), 5: '#2a2a2e' } }; // 흰 러닝셔츠 · 폴로셔츠 · 회색 바지
         if (seoul) {
           armor.push(`jacket${pick(['#c8302a', '#6a3aa8', '#1a8a6a', '#e86a1a', '#2a5ac8'])}`);
           if (Math.random() < 0.7) armor.push(`cap${pick(['#c8b890', '#4a4a3a', '#8a2a2a'])}`);
@@ -5507,11 +5522,12 @@ export class WorldScene {
    * 서울은 남색 제복과 하늘색, 방콕은 자주 제복 · 카키 경찰 제복(심사관) · 하늘색 셔츠의 택시 기사 · 가사를 걸친 스님
    */
   private setupAirport(info: NonNullable<Zone['interior']>) {
-    const bkk = this.zone.city !== 'seoul', L = t(), T = L.apStaff, seed = Math.abs(info.from.b) + 3;
+    const hk = this.zone.city === 'hk', bkk = this.zone.city !== 'seoul' && !hk, L = t(), T = L.apStaff, seed = Math.abs(info.from.b) + 3; // 113차 홍콩 공항: 청록 제복 · 스님 없음
     const uni = (role: 'agent' | 'immig' | 'sec' | 'info' | 'clean', k: number): Look => {
       const sex = role === 'immig' || role === 'sec' ? (k % 3 ? 'm' : 'f') : role === 'clean' ? 'f' : k % 2 ? 'm' : 'f';
       const c: Record<string, [string, string]> = bkk
         ? { agent: ['#6a2a78', '#3a1a40'], immig: ['#7a6440', '#4a3a24'], sec: ['#22304a', '#1a2030'], info: ['#a8842e', '#2a2a30'], clean: ['#7aa8c8', '#3a4a5a'] }
+        : hk ? { agent: ['#1f4f5a', '#1e2a34'], immig: ['#26304a', '#161c2a'], sec: ['#1a1c22', '#1a1c22'], info: ['#1f7a72', '#2a2e36'], clean: ['#6a8a84', '#3a4a48'] }
         : { agent: ['#1e2e4e', '#1e2a3a'], immig: ['#1c2638', '#141a26'], sec: ['#1a1c22', '#1a1c22'], info: ['#2f7fc0', '#2a2e36'], clean: ['#8a929c', '#4a4e56'] };
       const [top, bot] = c[role];
       return { sex, build: 1, skin: bkk ? 1 + (k % 2) : 0, hair: sex === 'f' ? 3 : 0, hairColor: k % 3 === 2 ? 1 : 0, top: 0, bottom: 0, outfit: 'casual', cols: { 3: top, 4: bot, 5: '#141414', 9: top } } as Look;
@@ -5540,6 +5556,7 @@ export class WorldScene {
     // 시내로 가는 택시 기사 (입구 택시 표지 곁)
     const dw = stand(bkk
       ? { sex: 'm', build: 1, skin: 1, hair: 1, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#8ab8dc', 4: '#2a2c34', 5: '#1a1a1a', 9: '#8ab8dc' } } as Look
+      : hk ? { sex: 'm', build: 2, skin: 0, hair: 5, hairColor: 1, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#f2f0ea', 4: '#3a3a40', 5: '#1a1a1a', 9: '#f2f0ea' } } as Look // 홍콩 택시 기사: 흰 셔츠의 나이 든 아저씨
       : { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 2, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#3a4a62', 4: '#2a2a30', 5: '#1a1a1a', 9: '#3a4a62' } } as Look, 14, H - 3, 'sw', '', L.cabDriver);
     if (dw) { dw.cab = 'back'; dw.mut = undefined; }
   }
@@ -5547,7 +5564,7 @@ export class WorldScene {
   spawnAngryCab(line: string) {
     const p = this.player, seoul = this.zone.city === 'seoul';
     const c = randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 2, ['walk', 'soi', 'cross', 'lot', 'road', 'park']) ?? [Math.floor(p.x), Math.floor(p.y)];
-    const w = this.makeWalker(cabLook(seoul), c[0], c[1], 'thug', 'crowbar');
+    const w = this.makeWalker(cabLook(seoul, this.zone.city === 'hk'), c[0], c[1], 'thug', 'crowbar');
     w.maxHp = w.hp = 260; w.target = p; w.cabAngry = { t: 0, far: 0 }; w.title = t().cabDriver;
     w.speed = Math.min(w.speed, p.speed * 0.82); // 배 나온 택시 기사 — 달아나면 따라잡지 못한다 (도주할 수 있게)
     w.dir = dirFromTile(p.x - w.x, p.y - w.y, 'sw');
@@ -5617,7 +5634,7 @@ export class WorldScene {
       if (!r) return;
       for (let k = 0; k < 3; k++) {
         const [a, b] = r.cells[k * 2], [c, f] = r.cells[k * 2 + 1];
-        const model = seoul ? 'taxi-seoul' : (k + n) % 3 === 2 ? 'taxi-green' : 'taxi-pink'; // 88차: 서울 승강장엔 주황 서울 택시
+        const model = seoul ? 'taxi-seoul' : z.city === 'hk' ? 'taxi-hk' : (k + n) % 3 === 2 ? 'taxi-green' : 'taxi-pink'; // 88차: 서울 승강장엔 주황 서울 택시 · 113차 홍콩은 빨간 택시
         // 차는 길 따라 바깥(구역 끝)을 보고 선다 — 가로 줄은 차로 그림 그대로, 세로 줄은 좌우를 뒤집어 j 방향으로
         const ct = carSprite(model, r.vert ? 1 : (r.dirIn > 0 ? -1 : 1));
         if (!ct) continue;
@@ -5636,7 +5653,7 @@ export class WorldScene {
         }
       }
       const [di, dj] = r.drv;
-      const dw = this.makeWalker(cabLook(seoul), di, dj, 'soul');
+      const dw = this.makeWalker(cabLook(seoul, z.city === 'hk'), di, dj, 'soul');
       const [fx, fy] = r.cells[0];
       dw.dir = dirFromTile(fx - di, fy - dj, 'sw'); dw.wait = 1e9; dw.speed = 0; dw.maxHp = dw.hp = 99999;
       dw.cab = 'city'; dw.title = L.cabDriver;
@@ -5859,7 +5876,7 @@ export class WorldScene {
   }
   /** 가게 안에서 일하는 중: 조작 없이 가게 안을 오가며 시급이 쌓인다 */
   /** 32차: 서울이면 한국 시급 */
-  private get wageMul() { return this.zone.city === 'seoul' ? SEOUL_WAGE : 1; }
+  private get wageMul() { return this.zone.city === 'seoul' || this.zone.city === 'hk' ? SEOUL_WAGE : 1; } // 113차 홍콩 시급도 서울만큼
   private workIn: { name: string; earned: number; wait: number; job: { mult: number; drain: number; hard: 0 | 1 | 2 } } | null = null;
   get isWorkingInside() {
     return !!this.workIn;
@@ -7154,6 +7171,178 @@ export class WorldScene {
     w.home = [h[0], h[1]]; w.maxHp = w.hp = 800; w.speed = 0.6; w.wait = 2;
     const sg = new Sprite(this.signTex(false)); sg.anchor.set(0.5, 1); sg.eventMode = 'none'; this.objects.addChild(sg); w.sign = sg;
     this.walkers.push(w);
+  }
+  // ───────── 113차 홍콩: 캐널 로드 고가 · 고가 밑 타소인 · 자딘스 크레센트 노점 · 2층 전차 ─────────
+  /** 고가(줄마다 한 조각) · 기둥 · 그늘 · 제단 · 노점 · 지명 — 구역 그림과 함께 한 번 */
+  private placeHk() {
+    const z = this.zone, hk = z.hk;
+    if (!hk || z.interior) return;
+    const H = z.H, L = t();
+    const sh = new Graphics(); drawDeckShadow(sh, -6, H + 6); sh.eventMode = 'none';
+    this.camera.addChildAt(sh, Math.max(0, this.camera.children.indexOf(this.objects)));
+    const add = (g: Graphics, zi: number, tall = true) => {
+      g.eventMode = 'none'; g.zIndex = zi; this.objects.addChild(g);
+      const b = g.getLocalBounds(); this.cullAdd(g, b.minX, b.minY, b.maxX, b.maxY); if (tall) this.addTall(g, b.minX, b.minY, b.maxX, b.maxY);
+    };
+    for (let j = -6; j < H + 6; j++) {
+      const g = new Graphics(); drawDeckRow(g, j);
+      if (((j % 8) + 8) % 8 === 3) { // 고가 가로등 (바깥 난간) — 밤이면 주황 빛
+        const [x0, y0] = iso(DECK.b - 0.1, j + 0.5), top = DECK.z1 + DECK.wall;
+        g.moveTo(x0, y0 - top).lineTo(x0, y0 - top - 46).lineTo(x0 - 12, y0 - top - 52).stroke({ color: 0x4a4c50, width: 2 });
+        g.rect(x0 - 17, y0 - top - 54, 8, 3).fill(0xf2d89a);
+        const glow = new Sprite(this.glowTex()); glow.anchor.set(0.5); glow.scale.set(0.6); glow.position.set(x0 - 13, y0 - top - 50); glow.blendMode = 'add';
+        this.lights.addChild(glow); this.glows.push({ s: glow, i: Math.round(DECK.b), j });
+      }
+      add(g, DECK.b + j + 0.995);
+    }
+    for (const [i, j] of hk.pillars) {
+      const g = new Graphics(); drawPier(g, i, j); add(g, i + j + 1.6);
+      if (i >= 0 && j >= 0 && i < z.W && j < z.H) z.blocked[j * z.W + i] = 1;
+    }
+    const sprite = (pc: HkPic, i: number, j: number, zi: number) => {
+      const tx = Texture.from(pc.canvas); tx.source.scaleMode = 'nearest';
+      const sp = new Sprite(tx); sp.anchor.set(pc.ax, pc.ay);
+      const [x, y] = iso(i + 0.5, j + 0.5); sp.position.set(Math.round(x), Math.round(y)); sp.zIndex = zi; sp.eventMode = 'none';
+      this.objects.addChild(sp);
+      return sp;
+    };
+    const day = this.hkDay();
+    if (hk.ritual) {
+      const { i, j } = hk.ritual;
+      sprite(altarPic(day.jingzhe), i, j + 1, i + j + 2);
+      sprite(stoolPic(), i, j, i + j + 0.9);
+      if (j + 1 < z.H) z.blocked[(j + 1) * z.W + i] = 1;
+      this.landmarkSpots.push({ i, j, r: 6, name: L.hkPlace.fly[0], sub: L.hkPlace.fly[1], t: 0 });
+    }
+    hk.stalls.forEach((st, k) => {
+      const v = k === hk.stalls.length - 1 ? 2 : k % 2;
+      sprite(stallPic(v, v === 2 ? day.season : ''), st.i, st.j, st.i + st.j + 1);
+      z.blocked[st.j * z.W + st.i] = 1;
+    });
+    if (hk.stalls.length) { const m = hk.stalls[hk.stalls.length >> 1]; this.landmarkSpots.push({ i: m.i, j: m.j, r: 7, name: L.hkPlace.jardine[0], sub: L.hkPlace.jardine[1], t: 0 }); }
+    this.landmarkSpots.push({ i: z.door.i, j: z.door.j, r: 5, name: L.hkPlace.cwb[0], sub: L.hkPlace.cwb[1], t: 0 });
+    this.landmarkSpots.push({ i: 60, j: hk.henJ, r: 8, name: L.hkPlace.hennessy[0], sub: L.hkPlace.hennessy[1], t: 0 });
+  }
+  /** 홍콩 날짜: 경칩(3월 5~6일 앞뒤) · 설(1월 중순~2월 중순) · 중추(8월 말~10월 초) · 성탄(12월) */
+  private hkDay(): { jingzhe: boolean; season: '' | 'lny' | 'moon' | 'xmas'; night: boolean } {
+    let m = 1, d = 1, h = 12;
+    try { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Hong_Kong', month: 'numeric', day: 'numeric', hour: 'numeric', hour12: false }).formatToParts(new Date()); m = Number(p.find((x) => x.type === 'month')?.value ?? 1); d = Number(p.find((x) => x.type === 'day')?.value ?? 1); h = Number(p.find((x) => x.type === 'hour')?.value ?? 12) % 24; } catch { /* 기본값 */ }
+    const season = (m === 1 && d >= 15) || (m === 2 && d <= 20) ? 'lny' : (m === 8 && d >= 25) || m === 9 || (m === 10 && d <= 8) ? 'moon' : m === 12 ? 'xmas' : '';
+    return { jingzhe: m === 3 && d >= 3 && d <= 8, season, night: h >= 19 || h < 5 };
+  }
+  private hkPeople: Walker[] = [];
+  private hkTalkT = 0;
+  private setupHk() {
+    const z = this.zone, hk = z.hk;
+    if (!hk || z.interior || this.realm !== 'real') return;
+    const L = t(), day = this.hkDay();
+    const stay = (look: Look, i: number, j: number, role: NonNullable<Walker['hkRole']>, title: string, sit = false, dir: Dir = 'sw') => {
+      const w = this.makeWalker(look, i, j, 'soul');
+      if (sit) { w.x = i + 0.5; w.y = j + 0.42; w.still = 'sit'; }
+      w.dir = dir; w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 99999; w.hkRole = role; w.title = title;
+      this.walkers.push(w); this.hkPeople.push(w);
+      return w;
+    };
+    // 고가 밑 소인 때리는 할머니 (낮은 의자에 앉아 제단을 본다)
+    if (hk.ritual) stay({ sex: 'f', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, cols: { 2: '#d8d4cc', 3: '#3a4a6a', 4: '#1e1e22', 5: '#1a1a1a' } } as Look, hk.ritual.i, hk.ritual.j, 'ritual', L.hkGranny, true, 'sw');
+    // 경칩: 제단 앞에 줄 선 사람들
+    if (hk.ritual && day.jingzhe) for (let k = 1; k <= 3; k++) { const sp = randomWalkTileNear(z, hk.ritual.i, hk.ritual.j + 2 + k, 2, ['walk', 'cross']); if (sp) { const q = this.makeWalker(this.npcLook('passer'), sp[0], sp[1], 'soul'); q.dir = 'ne'; q.wait = 1e9; q.speed = 0; q.maxHp = q.hp = 99999; q.mut = 'hkQueue'; this.walkers.push(q); } }
+    // 노점: 가운데는 양말 · 머리핀 아주머니, 맨 끝은 장난감 · 명절 물건 아저씨 (노점 뒤 보도에 선다)
+    const behind = (st: { i: number; j: number }) => ([[0, -1], [-1, 0], [1, 0], [0, 1]] as const).map(([a, b]) => [st.i + a, st.j + b] as [number, number]).find(([a, b]) => walkable(z, a, b));
+    if (hk.stalls.length >= 2) {
+      const mid = hk.stalls[Math.min(hk.stalls.length - 2, hk.stalls.length >> 1)], sp = behind(mid);
+      if (sp) stay({ sex: 'f', build: 1, skin: 0, hair: 2, hairColor: 0, top: 0, bottom: 0, outfit: 'apron', cols: { 3: '#c84a6a', 4: '#2a2a2e', 7: '#3a6a9a', 5: '#2a2622' } } as Look, sp[0], sp[1], 'hawker', L.hkHawker, false, dirFromTile(mid.i - sp[0], mid.j - sp[1], 'sw'));
+      const last = hk.stalls[hk.stalls.length - 1], sp2 = behind(last);
+      if (sp2) stay({ sex: 'm', build: 2, skin: 0, hair: 5, hairColor: 1, top: 0, bottom: 0, cols: { 3: '#f2f0ea', 4: '#4a4a50', 5: '#1a1a1a' } } as Look, sp2[0], sp2[1], 'toys', L.hkToys, false, dirFromTile(last.i - sp2[0], last.j - sp2[1], 'sw'));
+    }
+    // 길에 앉은 노인 (가끔) — 백화점 사거리 곁 보도
+    if (Math.random() < 0.45) { const sp = randomWalkTileNear(z, z.door.i - 6, z.door.j + 2, 5, ['walk']); if (sp && !(Math.abs(sp[0] - z.door.i) + Math.abs(sp[1] - z.door.j) < 3)) stay({ sex: 'm', build: 0, skin: 1, hair: 5, hairColor: 1, top: 0, bottom: 0, cols: { 2: '#bcb8b0', 3: '#6a6458', 4: '#4a4438', 5: '#2a2620' } } as Look, sp[0], sp[1], 'beggar', L.hkBeggar, true, 'se'); }
+    this.initTrams();
+  }
+  // ─── 2층 전차 ───
+  private hkRoutes: { pts: [number, number][]; cum: number[]; len: number; stopS: number | null }[] = [];
+  private trams: { r: number; s: number; v: number; liv: number; seed: number; parts: Graphics[]; wait: number; stopT: number; served: boolean; bellT: number; bubble?: Text; bubbleT: number }[] = [];
+  private static TRAM_L = 6;
+  private initTrams() {
+    const hk = this.zone.hk;
+    if (!hk) return;
+    for (const pts of hk.routes) {
+      const cum = [0];
+      for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+      // 정류장: 처음 서는 곳(백화점 사거리)에서 가장 가까운 선로 자리 (7칸 안이면)
+      let best = -1, bd = 7;
+      for (let s0 = 0; s0 < cum[cum.length - 1]; s0 += 0.5) { const q = this.routeAt(pts, cum, s0); const d = Math.hypot(q.x - this.zone.door.i, q.y - this.zone.door.j); if (d < bd) { bd = d; best = s0; } }
+      this.hkRoutes.push({ pts, cum, len: cum[cum.length - 1], stopS: best >= 0 ? best : null });
+    }
+    this.hkRoutes.forEach((rt, r) => {
+      for (let n = 0; n < 2; n++) {
+        const parts = [0, 1, 2].map(() => { const g = new Graphics(); g.eventMode = 'none'; this.objects.addChild(g); return g; });
+        const first = n === 0;
+        this.trams.push({ r, s: first ? rt.len * (0.25 + Math.random() * 0.4) : -WorldScene.TRAM_L, v: first ? 2.6 : 0, liv: (r * 2 + n + Math.floor(Math.random() * 4)) % TRAM_LIVERY.length, seed: Math.floor(Math.random() * 97), parts, wait: first ? 0 : 10 + Math.random() * 30, stopT: 0, served: false, bellT: 0, bubbleT: 0 });
+      }
+    });
+  }
+  private routeAt(pts: [number, number][], cum: number[], s: number): { x: number; y: number; hx: number; hy: number } {
+    const n = pts.length;
+    let k = 1;
+    if (s <= 0) k = 1; else if (s >= cum[n - 1]) k = n - 1; else while (k < n - 1 && cum[k] < s) k++;
+    const a = pts[k - 1], b = pts[k], L = cum[k] - cum[k - 1] || 1, u = (s - cum[k - 1]) / L;
+    const hx = (b[0] - a[0]) / L, hy = (b[1] - a[1]) / L;
+    return { x: a[0] + (b[0] - a[0]) * u, y: a[1] + (b[1] - a[1]) * u, hx, hy };
+  }
+  private updateHk(dt: number) {
+    const p = this.player, TL = WorldScene.TRAM_L, night = this.night === 1;
+    const z = this.zoom, vx0 = -this.camera.x / z - 200, vy0 = -this.camera.y / z - 220, vx1 = vx0 + this.app.screen.width / z + 400, vy1 = vy0 + this.app.screen.height / z + 440;
+    for (const tr of this.trams) {
+      const rt = this.hkRoutes[tr.r];
+      if (tr.wait > 0) { tr.wait -= dt; if (tr.wait <= 0) { tr.s = -TL / 2 - 1; tr.v = 2.6; tr.served = false; } else { for (const g of tr.parts) g.visible = false; continue; } }
+      const front = tr.s + TL / 2;
+      // 앞을 막은 나 (선로 위 1.3칸 · 앞 0.3~2.4칸) — 서서 종을 친다
+      let blocked = false;
+      if (!this.dead) for (const d of [0.4, 1.2, 2.2]) { const q = this.routeAt(rt.pts, rt.cum, front + d); if (Math.hypot(p.x - q.x, p.y - q.y) < 0.95) { blocked = true; break; } }
+      // 정류장: 앞이 정류장에 닿으면 5초 선다
+      if (rt.stopS !== null && !tr.served && front >= rt.stopS && front < rt.stopS + 1.5) { tr.served = true; tr.stopT = 4 + Math.random() * 3; }
+      const halt = tr.stopT > 0;
+      if (halt) { tr.stopT -= dt; if (tr.stopT <= 0) this.tramBell(tr, false); }
+      const want = blocked || halt ? 0 : 3.1;
+      tr.v = want < tr.v ? Math.max(want, tr.v - 4.5 * dt) : Math.min(want, tr.v + 1.1 * dt);
+      tr.bellT -= dt;
+      if (blocked && tr.bellT <= 0) this.tramBell(tr, true);
+      tr.s += tr.v * dt;
+      if (tr.s - TL / 2 > rt.len + 1) { tr.wait = 14 + Math.random() * 26; tr.bubble?.destroy(); tr.bubble = undefined; for (const g of tr.parts) g.visible = false; continue; }
+      // 그리기 (화면 근처일 때만)
+      const mid = this.routeAt(rt.pts, rt.cum, tr.s), [mx, my] = iso(mid.x, mid.y);
+      const on = mx > vx0 && mx < vx1 && my > vy0 && my < vy1;
+      tr.parts.forEach((g, k) => {
+        g.visible = on;
+        if (!on) return;
+        const off = (1 - k) * (TL / 3), q = this.routeAt(rt.pts, rt.cum, tr.s + off);
+        g.clear();
+        drawTramPart(g, { cx: q.x, cy: q.y, hx: q.hx, hy: q.hy, len: TL / 3 + 0.02, front: k === 0, back: k === 2, mid: k === 1 }, tr.liv, night, tr.seed);
+        g.zIndex = q.x + q.y + 0.55;
+      });
+      if (tr.bubble) { tr.bubbleT -= dt; tr.bubble.position.set(mx, my - 118); tr.bubble.zIndex = 99999; if (tr.bubbleT <= 0) { tr.bubble.destroy(); tr.bubble = undefined; } }
+    }
+    // 거리 사람들의 혼잣말 (가까이 있을 때만, 가끔)
+    if ((this.hkTalkT -= dt) <= 0) {
+      this.hkTalkT = 2.5;
+      const L = t(), M = L.hkMutter as Record<string, string[]>;
+      for (const w of this.hkPeople) {
+        if (w.sprite.destroyed || w.bubble || Math.hypot(p.x - w.x, p.y - w.y) > 9 || Math.random() > 0.35) continue;
+        const key = w.hkRole === 'toys' ? `toys${this.hkDay().season}` : w.hkRole ?? '';
+        const pool = M[key] ?? M[w.hkRole ?? ''];
+        if (pool?.length) this.bubble(w, this.lineOf(w, pool));
+        break;
+      }
+    }
+  }
+  /** 딩딩 — 홍콩 전차의 발 종 (정류장을 떠날 때 · 앞을 막은 사람에게) */
+  private tramBell(tr: { r: number; s: number; bellT: number; bubble?: Text; bubbleT: number }, angry: boolean) {
+    tr.bellT = angry ? 2.2 : 6;
+    const rt = this.hkRoutes[tr.r], q = this.routeAt(rt.pts, rt.cum, tr.s);
+    const d = Math.hypot(q.x - this.player.x, q.y - this.player.y);
+    if (d < 16) sfx.tramBell(this.spotOf({ x: q.x, y: q.y } as Walker), angry);
+    if (d < 12) { tr.bubble?.destroy(); tr.bubble = this.talkText(angry ? t().hkTramBlock : '叮叮', angry ? 13 : 15, '#fff2c0'); tr.bubble.anchor.set(0.5); tr.bubbleT = angry ? 2 : 1.4; }
   }
   private thinkStock(w: Walker, moving: boolean, dt: number) {
     w.target = null;
@@ -8585,7 +8774,7 @@ export class WorldScene {
         const l = lanes[Math.floor(Math.random() * lanes.length)];
         if (l) {
           const a = Math.max(l.i0, r.i0 - 3), b = Math.min(l.i1, r.i1 + 3);
-          const ms = (z.city === 'seoul' ? SEOUL_CARS : CAR_MODELS).filter((m) => !m.startsWith('bus')); // 56차: 지도 밖 차로에는 버스를 보내지 않는다 (차도 폭을 알 수 없다)
+          const ms = (z.city === 'seoul' ? SEOUL_CARS : z.city === 'hk' ? HK_CARS : CAR_MODELS).filter((m) => !m.startsWith('bus')); // 56차: 지도 밖 차로에는 버스를 보내지 않는다 (차도 폭을 알 수 없다)
           const ct = carSprite(ms[Math.floor(Math.random() * ms.length)], l.dir);
           if (ct && b - a > 6) {
             c.s.texture = ct.tex; c.s.anchor.set(ct.ax, ct.ay);
@@ -8688,7 +8877,7 @@ export class WorldScene {
       const want = Math.max(1, Math.floor((lane.i1 - lane.i0) / 70)) * (2 / 3);
       const n = Math.floor(want) + (Math.random() < want % 1 ? 1 : 0);
       for (let k = 0; k < n && this.cars.length < MAX_CARS; k++) {
-        let models = this.zone.city === 'seoul' ? SEOUL_CARS : CAR_MODELS; // 24차: 서울엔 툭툭·분홍 택시가 없다
+        let models = this.zone.city === 'seoul' ? SEOUL_CARS : this.zone.city === 'hk' ? HK_CARS : CAR_MODELS; // 24차: 서울엔 툭툭·분홍 택시가 없다
         if (!this.laneWide(lane)) models = models.filter((m) => !m.startsWith('bus')); // 56차: 버스는 위아래가 모두 차도인 넓은 길의 안쪽 차로에만 (좁은 길에서 차체가 인도로 넘어오던 것)
         const model = models[Math.floor(Math.random() * models.length)];
         const ct = carSprite(model, lane.dir);
@@ -8707,7 +8896,7 @@ export class WorldScene {
       const want = 4 - this.cars.filter((c) => c.cab).length;
       const pool = this.cars.filter((c) => !c.cab && (c.model ?? '').startsWith('sedan')).sort(() => Math.random() - 0.5);
       for (let k = 0; k < want && k < pool.length; k++) {
-        const c = pool[k], model = this.zone.city === 'seoul' ? 'taxi-seoul' : k % 3 === 2 ? 'taxi-green' : 'taxi-pink', ct = carSprite(model, c.lane.dir);
+        const c = pool[k], model = this.zone.city === 'seoul' ? 'taxi-seoul' : this.zone.city === 'hk' ? 'taxi-hk' : k % 3 === 2 ? 'taxi-green' : 'taxi-pink', ct = carSprite(model, c.lane.dir);
         if (!ct) continue;
         c.sprite.texture = ct.tex; c.sprite.anchor.set(ct.ax, ct.ay); c.ax = ct.ax; c.ay = ct.ay; c.model = model; c.cab = true;
       }
@@ -9121,7 +9310,7 @@ export class WorldScene {
       return;
     }
     if (this.realm !== 'real') return;
-    for (const g of ['robber', 'mafia', 'pickpocket', 'collector', this.zone.city === 'seoul' ? 'enforcer' : 'boxer'] as const) void charSet(this.npcLook('thug', undefined, g), this.npcWeapon('thug', g));
+    for (const g of ['robber', 'mafia', 'pickpocket', 'collector', this.zone.city ? 'enforcer' : 'boxer'] as const) void charSet(this.npcLook('thug', undefined, g), this.npcWeapon('thug', g));
     if (this.gangZone()) for (const l of MAFIA_LOOKS.slice(0, 4)) void charSet(l, 'pistol'); // 56차: 마피아 구역이면 자주 나오는 벌을 미리 합쳐 둔다
     for (let k = 0; k < 4; k++) void charSet(this.npcLook('passer'));
   }
@@ -9137,7 +9326,7 @@ export class WorldScene {
     const b = this.sharedBase();
     for (let n = 0; n < b.passer; n++) this.spawnNpc('passer');
     for (let n = 0; n < b.thug; n++) this.spawnNpc('thug');
-    if (this.realm === 'real' && this.zone.city !== 'seoul') this.spawnFieldBosses();
+    if (this.realm === 'real' && !this.zone.city) this.spawnFieldBosses();
   }
   private sharedBase(): { passer: number; thug: number; monster: number } {
     if (this.zone.hell) return { passer: 0, thug: 0, monster: this.zone.hell.floor === 1 ? 22 : 12 };
@@ -10925,7 +11114,13 @@ export class WorldScene {
     this.pending = null;
     const L = t();
     const w = pd.w;
-    if (w.kwonsa) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); w.path = []; w.wait = 4; const LK = t(); this.hooks.say(LK.kwonsaName, pd.kind === 'look' ? LK.kwonsaLook : this.lineOf(w, LK.kwonsaTalk), 'kwonsa'); return; } // 103차 한 권사 (초상화와 함께)
+    if (w.kwonsa) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); w.path = []; w.wait = 4; const LK = t(); this.hooks.say(LK.kwonsaName, pd.kind === 'look' ? LK.kwonsaLook : this.lineOf(w, LK.kwonsaTalk), 'kwonsa'); return; }
+    if (w.hkRole) { // 113차 홍콩 거리 사람
+      if (!w.still) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir);
+      if (pd.kind === 'look') { this.hooks.say(this.npcName(w), (t().hkLook as Record<string, string>)[w.hkRole] ?? ''); return; }
+      this.hooks.hk?.(w.hkRole, this.npcName(w));
+      return;
+    } // 103차 한 권사 (초상화와 함께)
     // 61차 후속: 정벌 중엔 대부분과 말을 나눌 수 없다 (노을 · 지옥 은행 창구만 — 황혼은 유황새 문으로)
     if (this.crusade && pd.kind === 'talk' && !w.noeulAlly && !(w.kind === 'clerk' && this.zone.interior?.kind === 'hbank')) { this.hooks.notice(L.crusadeNoTalk); return; }
     if (pd.kind === 'look') { const s0 = this.lookLine(w); if (s0) { this.hooks.say(this.npcName(w), s0); return; } } // 53차: 살펴보기는 인물 · 하는 일마다 제 문장
@@ -10962,7 +11157,7 @@ export class WorldScene {
     if (w.bankGuard) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const ls = Math.random() < 0.65 ? t().bankGuardTips : t().bankGuardLines; this.hooks.say(L.bankGuard, pd.kind === 'look' ? L.bankGuardLook : ls[Math.floor(Math.random() * ls.length)]); return; } // 49차 은행 경비원 · 52차 이용 팁
     if (w.kind === 'gkwalk') { w.path = []; w.wait = 12; w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (pd.kind === 'look') this.hooks.say(L.gkName, L.gkWalkLook); else this.hooks.goatKingWalk(); return; } // 48차: 층을 거니는 염소대왕
     if (w.dumpAngel) { if (pd.kind === 'talk') { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); this.hooks.discard(this.npcName(w)); return; } this.hooks.say(this.npcName(w), L.dumpLook); return; } // 47차 쓰레기장 천사 · 53차: 말을 걸면 버리기
-    if (w.mut && pd.kind === 'talk') { const pool = ({ ...(t().mutter as Record<string, string[]>), ...(t().mutter53 as Record<string, string[]>), ...(t().mutter54 as Record<string, string[]>), ...(t().mutter90 as Record<string, string[]>), ...(t().mutter92 as Record<string, string[]>), ...(t().mutter99 as Record<string, string[]>), ...(t().mutter100 as Record<string, string[]>) })[w.mut] ?? []; if (pool.length) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); this.hooks.say(this.npcName(w), w.lines && !w.lines.length ? t().palaceBusy : this.lineOf(w, pool)); return; } } // 51차 · 52차 몫의 말
+    if (w.mut && pd.kind === 'talk') { const pool = ({ ...(t().mutter as Record<string, string[]>), ...(t().mutter53 as Record<string, string[]>), ...(t().mutter54 as Record<string, string[]>), ...(t().mutter90 as Record<string, string[]>), ...(t().mutter92 as Record<string, string[]>), ...(t().mutter99 as Record<string, string[]>), ...(t().mutter100 as Record<string, string[]>), ...(t().mutter113 as Record<string, string[]>) })[w.mut] ?? []; if (pool.length) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); this.hooks.say(this.npcName(w), w.lines && !w.lines.length ? t().palaceBusy : this.lineOf(w, pool)); return; } } // 51차 · 52차 몫의 말
     if (w.kind === 'angel' || w.kind === 'officer' || w.kind === 'yellowwing' || w.kind === 'noeul') {
       if (pd.kind === 'look') { this.hooks.say(this.npcName(w), this.npcSub(w)); return; }
       this.hooks.say(this.npcName(w), L.angelLines[Math.floor(Math.random() * L.angelLines.length)]);
@@ -13791,6 +13986,7 @@ export class WorldScene {
     if (this.criminalT > 0) this.criminalT -= dt;
     if (this.zone.interior) this.updateInterior(dt);
     this.updateCars(dt, p);
+    if (this.hkRoutes.length) this.updateHk(dt); // 113차 홍콩 전차 · 거리 사람 말
     // 떠오르는 글씨
     for (let k = this.floaters.length - 1; k >= 0; k--) {
       const f = this.floaters[k];
