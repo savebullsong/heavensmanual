@@ -529,6 +529,26 @@ function daldong(zone, tz, get, put, lim, reach, Wz, Hz, bandTop) {
   addB(HOME.i0, HOME.j0, 3, 3, 46, 'home', '#9a8a74', { pois: [{ t: 'home', n: '내 집', nko: '내 집', nen: 'My home', nth: 'บ้านของฉัน' }], sign: 'left' });
   const home = { i: HOME.i0 + 1, j: HOME.j0 + 3 };
   put(home.i, home.j, T.soi);
+  // 114차: 집 자리를 비우며 골목 끝이 끊겨 문 앞이 막힌 웅덩이가 되던 것 — 문 앞에서 가장 가까운 골목 칸까지 (집 · 다른 건물은 비켜) 길을 다시 잇는다
+  {
+    const inHome = (i, j) => i >= HOME.i0 && i < HOME.i0 + HOME.w && j >= HOME.j0 && j < HOME.j0 + HOME.d;
+    // 골목 들머리(start)에서 이어진 골목 칸만 과녁으로 (끊긴 웅덩이는 빼고)
+    const main = new Set(), mq = [start[1] * Wz + start[0]];
+    while (mq.length) { const k = mq.pop(); if (main.has(k) || !pathTiles.has(k) || inHome(k % Wz, Math.floor(k / Wz))) continue; main.add(k); mq.push(k + 1, k - 1, k + Wz, k - Wz); }
+    const prev = new Map([[home.j * Wz + home.i, -1]]), q = [[home.i, home.j]];
+    let hit = null;
+    while (q.length && !hit) {
+      const [i, j] = q.shift();
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const ni = i + a, nj = j + b, k = nj * Wz + ni;
+        if (ni < 0 || nj < 0 || ni >= Wz || nj >= Hz || prev.has(k) || inHome(ni, nj) || occ[k]) continue;
+        prev.set(k, j * Wz + i);
+        if (main.has(k)) { hit = k; break; }
+        q.push([ni, nj]);
+      }
+    }
+    for (let k = hit; k !== null && k !== -1 && k !== undefined; k = prev.get(k)) { put(k % Wz, Math.floor(k / Wz), T.soi); pathTiles.add(k); }
+  }
   const DALC = ['#7a5a4a', '#8a6a52', '#9a8a74', '#6e5e50', '#a8947a'];
   const nearPath = (i, j, rad) => { for (let b = -rad; b <= rad; b++) for (let a = -rad; a <= rad; a++) if (pathTiles.has((j + b) * Wz + i + a)) return true; return false; };
   for (const [rch, skip] of [[2, 0.15], [4, 0.35]]) {

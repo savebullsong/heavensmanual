@@ -70,6 +70,8 @@ export const SIGN_COLORS: Record<string, string> = {
 };
 const AWNINGS = ['#2f7a4a', '#2c5a8c', '#a33a2c', '#c08a2a', '#6a3a7a'];
 // 57차 강남 외벽: 밝은 화강석 · 흰 패널 · 회색 금속 · 짙은 석재 · 베이지 석재 (붉은 벽돌 대신)
+/** 114차 달동네 곁 빌라: 붉은 벽돌 · 갈색 벽돌 · 베이지 타일 */
+const OLD_WALLS = ['#9c5b45', '#8e4f3d', '#a86a52', '#b07a5e', '#7f4a3a', '#c4b199', '#b9a58c', '#a0624a'];
 const KR_WALLS = ['#d9d5cc', '#c7c2b8', '#e6e3dc', '#aaa59c', '#8d939a', '#6f757c', '#cfc6b4', '#b9b4ab', '#dcd6ca', '#9aa0a6'];
 
 // ───────────────────────── 건물 ─────────────────────────
@@ -84,8 +86,8 @@ export function upperFloors(b: Building) {
   if (b.cat === 'ujusae') return 1;
   const lv = Math.max(1, Math.round((b.h - 16) / 15));
   // 57차: 강남 빌딩(사무·주거·호텔)은 테헤란로처럼 높게 (방콕은 여덟 층까지)
-  const cap = b.zh ? 14 : b.kr && (b.cat === 'office' || b.cat === 'condo' || b.cat === 'hotel' || TOWER.has(kindOf(b))) ? 16 : 8; // 113차 홍콩은 가게 건물도 높다
-  return Math.max(0, Math.min(cap, lv - 1));
+  const cap = b.zh ? 14 : b.kr && !b.ghost && (b.cat === 'office' || b.cat === 'condo' || b.cat === 'hotel' || TOWER.has(kindOf(b))) ? 16 : 8; // 113차 홍콩은 가게 건물도 높다
+  return Math.max(0, Math.min(b.old ?? cap, cap, lv - 1)); // 114차 달동네 곁은 낮은 빌라
 }
 export function buildingTop(b: Building, low = false) {
   return GPX + (low ? 0 : upperFloors(b)) * UPX + PPX;
@@ -94,6 +96,12 @@ export function buildingTop(b: Building, low = false) {
 function groundKind(b: Building, face: Face, k: number, n: number, onSign: boolean, r: () => number): string {
   if (b.cat === 'ujusae') return onSign && k === Math.floor(n / 2) ? 'wooddoor' : 'wood';
   const kd = kindOf(b);
+  if (b.old) {
+    // 114차 달동네 곁 빌라: 간판 면 가운데는 현관 · 가게(편의점 등)는 유리, 나머지는 벽과 작은 창
+    if (onSign && (SHOP_GLASS.has(kd) || SHOP_SHUTTER.has(kd))) return 'glass';
+    if (onSign) return k === Math.floor((n - 1) / 2) ? 'lobby' : r() < 0.35 ? 'glass' : 'wall';
+    return r() < 0.25 ? 'glass' : 'wall';
+  }
   if (b.kr) {
     // 57차 강남: 줄무늬 차양(파라솔처럼 보이던 것)과 셔터 없이 — 간판 면은 통유리 가게 · 로비, 옆면은 유리와 석재 벽
     if (onSign) return LOBBY.has(kd) || b.cat === 'office' || b.cat === 'condo' || b.cat === 'hotel' ? (k % 4 === 1 || k % 4 === 2 ? 'lobby' : 'glass') : 'glass';
@@ -113,6 +121,7 @@ function groundKind(b: Building, face: Face, k: number, n: number, onSign: boole
   return face === 'L' ? (x < 0.08 ? 'shop' : x < 0.55 ? 'closed' : 'wall') : x < 0.05 ? 'shop' : x < 0.5 ? 'closed' : 'wall';
 }
 function upperKind(b: Building, k: number, f: number, colRand: number): string {
+  if (b.old) return colRand < 0.5 ? 'plain' : colRand < 0.78 ? 'balcony' : colRand < 0.9 ? 'ac' : 'wall'; // 114차 달동네 곁 빌라 (커튼월 · 쇠창살 없이)
   if (b.cat === 'office' || TOWER.has(kindOf(b))) return 'curtain';
   if (b.kr) {
     // 57차 강남: 쇠창살 창 없이 — 커튼월 유리 건물이 많고, 나머지는 반듯한 창 (실외기는 드물게)
@@ -161,8 +170,8 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
   const D = img.data;
   const P = (x: number, y: number, z: number): [number, number] => [Math.round((x - y) * (TW / 2) - minX), Math.round((x + y) * (TH / 2) - topY - z)];
   // 건물 색
-  const wall = b.cat === 'ujusae' ? '#4a3527' : kindOf(b) === 'place_of_worship' || b.cat === 'worship' ? '#efe9dc' : b.kr && !b.forest ? KR_WALLS[hash(i0 * 3 + 1, j0 * 5 + 2) % KR_WALLS.length] : b.color;
-  const trim = b.cat === 'office' ? '#9aa6b2' : b.cat === 'ujusae' ? '#2e2018' : mix(wall, '#f2efe6', 0.45);
+  const wall = b.cat === 'ujusae' ? '#4a3527' : kindOf(b) === 'place_of_worship' || b.cat === 'worship' ? '#efe9dc' : b.old ? OLD_WALLS[hash(i0 * 3 + 1, j0 * 5 + 2) % OLD_WALLS.length] : b.kr && !b.forest ? KR_WALLS[hash(i0 * 3 + 1, j0 * 5 + 2) % KR_WALLS.length] : b.color;
+  const trim = b.cat === 'office' && !b.old ? '#9aa6b2' : b.cat === 'ujusae' ? '#2e2018' : mix(wall, '#f2efe6', 0.45);
   const signCol = signColor(kd);
   const awn = signCol ? mix(signCol, '#000000', 0.05) : AWNINGS[hash(i0, j0) % AWNINGS.length];
   const glass = b.cat === 'office' || TOWER.has(kd) ? (b.kr ? ['#4e7a86', '#3e5e74', '#5a7c8e', '#46566a'][hash(j0, i0) % 4] : '#4e7a86') : b.kr ? '#4e6a7e' : '#4a6070';

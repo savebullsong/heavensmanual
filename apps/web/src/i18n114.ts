@@ -62,6 +62,25 @@ export const more114 = {
     ],
     pkOnBorder: 'PK 켜짐 — 경계에서 드는 손도 업으로 남는다',
     borderFallen: '주먹이 멎었다. 마지막까지 들린 것은 꾸짖음이 아니라 설법이었다. 파도 소리가 멀어진다.',
+    // 114차 후속: 완성자 살펴보기 (첫 줄은 앉아 있을 때만)
+    finisherLook: ['미동도 없어서 마치 돌상 같다. 사람인가?', '완성된 건지 완성됐다가 만 건지 모르겠다.', '모두 머리털이 없다.', '여성도 머리털이 없다.', '바다에서 가발은 떠밀려오지 않나.'],
+    // 114차 후속: 불다의 새 랩 (두 쪽)
+    buldaRap114: ['염주 한 알 굴릴 때마다 전생 얘길 물었지\n어제 품은 미움으로 오늘 너를 불렀지\n등잔에서 등잔으로 불씨 하나 건너가\n몸은 두고 업은 지고 또 한 생을 건너가', '네 혀끝에 돋친 가시, 내 혀끝에 날이 서\n그 말 그대로 돌려주면 내일도 난 여기 서\n오늘은 한숨 고르고 쥐고 있던 말을 놔\n염주 한 바퀴 돌아온 자리, 빈손으로 걸어가'],
+    // 114차 후속: 경계의 해변 양 끝 (왼쪽 — 열세 자리 식탁 · 하얀 요트 / 오른쪽 — 인어)
+    shoreThingName: { mermaid: '인어', feast: '열세 자리 식탁', yacht: '하얀 요트' },
+    shoreThingLook: {
+      mermaid: ['비키니를 입은 인어. 위는 비키니, 아래는 비늘. 어디까지가 옷인지 모르겠다.', '천국도 지옥도 물고기는 받지 않는다고 한다. 반쯤 물고기라서 여기 있는 걸까.', '완성자들은 모두 눈을 감고 있다. 일부러인지도 모른다.', '파도가 올 때마다 꼬리 끝만 바다에 담근다. 돌아갈 생각은 아직 없어 보인다.', '머리에 꽂은 불가사리가 아직 살아 있다.'],
+      feast: ['의자 열세 개. 잔은 다 채워져 있는데 앉은 사람이 없다.', '누군가의 마지막 만찬이었거나, 아직 오지 않은 손님들의 첫 만찬이다.', '술이 줄지 않는다. 마시는 사람이 없으니까.', '상석 하나만 등받이가 높다. 그 자리의 잔만 비어 있다.'],
+      yacht: ['물가에 하얀 요트가 떠 있다. 이 해변에서 새것은 이것뿐이다.', '선실에 불이 켜져 있다. 내리는 사람도, 타는 사람도 없다.', '배 이름이 있어야 할 자리가 비어 있다.', '닻줄이 팽팽하다. 어디로도 떠나지 않으려는 배다.'],
+    },
+    // 114차 후속: 광고판을 누르면 — 광고에 링크가 걸려 있을 때만 묻는다
+    adLinkAsk: '링크로 연결할까요?',
+    adLinkGo: '연결',
+    adLinkNo: '아니요',
+    adLinkNote: '게임 밖 페이지가 새 창으로 열립니다.',
+    adLinkPh: '링크 (선택) — https://로 시작',
+    adLinkBad: '링크는 http:// 또는 https://로 시작하는 주소만 걸 수 있습니다.',
+    adLinkFail: '광고는 걸렸지만 링크를 달지 못했습니다.',
   },
   th: {
     karmaAllTip: 'ความดี · ความชั่วของทุกชาติที่ผ่านมา ตัวเลขในวงเล็บคือส่วนที่เพิ่มในชาตินี้',
@@ -125,6 +144,21 @@ export const more114 = {
     ],
     pkOnBorder: 'เปิด PK — มือที่ยกขึ้นบนชายหาดแห่งเส้นแบ่งก็เป็นกรรมเช่นกัน',
     borderFallen: 'หมัดหยุดลง สิ่งสุดท้ายที่ได้ยินไม่ใช่คำด่า แต่เป็นธรรมะ เสียงคลื่นค่อย ๆ ไกลออกไป',
+    finisherLook: ['นิ่งไม่ไหวติงเลย เหมือนรูปปั้นหิน เป็นคนหรือเปล่านะ', 'ไม่รู้ว่าสำเร็จแล้ว หรือสำเร็จไปแล้วก็เลิกกลางคัน', 'ทุกคนไม่มีผมสักเส้น', 'ผู้หญิงก็ไม่มีผมเหมือนกัน', 'ทะเลไม่ซัดวิกผมมาเกยฝั่งบ้างเหรอ'],
+    buldaRap114: ['ทุกครั้งที่กลิ้งลูกประคำหนึ่งเม็ด ฉันถามถึงชาติก่อน\nความเกลียดที่กอดไว้เมื่อวาน เรียกเธอมาวันนี้\nจากตะเกียงสู่ตะเกียง ประกายไฟหนึ่งดวงข้ามไป\nทิ้งร่างไว้ แบกกรรมไป ข้ามอีกชาติหนึ่งไป', 'หนามงอกที่ปลายลิ้นเธอ คมก็งอกที่ปลายลิ้นฉัน\nถ้าคืนคำนั้นกลับไปเหมือนเดิม พรุ่งนี้ฉันก็ยังยืนอยู่ตรงนี้\nวันนี้ขอพักหายใจ แล้ววางคำที่กำไว้ลง\nลูกประคำวนครบรอบกลับที่เดิม เดินออกไปมือเปล่า'],
+    shoreThingName: { mermaid: 'นางเงือก', feast: 'โต๊ะสิบสามที่นั่ง', yacht: 'เรือยอชต์สีขาว' },
+    shoreThingLook: {
+      mermaid: ['นางเงือกใส่บิกินี่ ข้างบนบิกินี่ ข้างล่างเกล็ด ไม่รู้ว่าตรงไหนคือเสื้อผ้า', 'ได้ยินว่าทั้งสวรรค์และนรกไม่รับปลา เพราะเป็นปลาครึ่งตัว เลยมาอยู่ที่นี่หรือเปล่านะ', 'ผู้สำเร็จทุกคนหลับตาอยู่ บางทีอาจตั้งใจหลับก็ได้', 'ทุกครั้งที่คลื่นซัดมา เธอจุ่มแค่ปลายหาง ดูเหมือนยังไม่คิดจะกลับ', 'ปลาดาวที่ปักผมยังมีชีวิตอยู่'],
+      feast: ['เก้าอี้สิบสามตัว แก้วเต็มทุกใบ แต่ไม่มีใครนั่ง', 'ถ้าไม่ใช่มื้อสุดท้ายของใครสักคน ก็เป็นมื้อแรกของแขกที่ยังมาไม่ถึง', 'เหล้าไม่พร่องเลย ก็ไม่มีใครดื่มนี่นา', 'มีเพียงเก้าอี้หัวโต๊ะที่พนักสูง และแก้วที่ว่างก็มีแค่ใบนั้น'],
+      yacht: ['เรือยอชต์สีขาวลอยอยู่ริมน้ำ ของใหม่บนหาดนี้มีแค่ลำนี้', 'ห้องโดยสารเปิดไฟอยู่ ไม่มีใครลง ไม่มีใครขึ้น', 'ตรงที่ควรมีชื่อเรือว่างเปล่า', 'เชือกสมอตึงแน่น เป็นเรือที่ไม่คิดจะไปไหน'],
+    },
+    adLinkAsk: 'จะเปิดลิงก์ไหม',
+    adLinkGo: 'เปิด',
+    adLinkNo: 'ไม่',
+    adLinkNote: 'หน้านอกเกมจะเปิดในหน้าต่างใหม่',
+    adLinkPh: 'ลิงก์ (ไม่บังคับ) — ขึ้นต้นด้วย https://',
+    adLinkBad: 'ใส่ได้เฉพาะลิงก์ที่ขึ้นต้นด้วย http:// หรือ https://',
+    adLinkFail: 'ลงโฆษณาแล้ว แต่ใส่ลิงก์ไม่สำเร็จ',
   },
   en: {
     karmaAllTip: 'Good and evil across every life so far. The number in brackets is what this life added.',
@@ -188,5 +222,20 @@ export const more114 = {
     ],
     pkOnBorder: 'PK on — a hand raised on the Shore Between is karma too',
     borderFallen: 'The fists stop. The last thing you heard was not a rebuke but a sermon. The sound of the waves recedes.',
+    finisherLook: ['So still it looks like a stone statue. Is that a person?', 'Hard to tell whether they are finished, or finished and then quit.', 'Not one of them has any hair.', 'The women have no hair either.', "Doesn't the sea ever wash up a wig?"],
+    buldaRap114: ['Every bead I rolled, I asked about the life before\nthe grudge I held yesterday brought you to my door\nfrom lamp to lamp one little spark crosses over\nleave the body, carry the karma, one more life to cross over', "A thorn grows on your tongue, a blade grows sharp on mine\nhand those words right back and tomorrow I'm still here in line\ntoday I catch my breath and let the words I'm gripping go\nthe beads come full circle — empty-handed, out I go"],
+    shoreThingName: { mermaid: 'Mermaid', feast: 'Table for Thirteen', yacht: 'White Yacht' },
+    shoreThingLook: {
+      mermaid: ['A mermaid in a bikini. Bikini on top, scales below. Hard to say where the clothes end.', "They say neither heaven nor hell takes fish. Maybe being half a fish is why she's here.", 'Every one of the Finished has their eyes closed. Perhaps on purpose.', "Each time a wave comes in, she dips only the tip of her tail. She doesn't look ready to go back.", 'The starfish pinned in her hair is still alive.'],
+      feast: ['Thirteen chairs. Every glass is full, and no one is sitting.', "Either someone's last supper, or the first supper of guests who haven't come yet.", 'The liquor never goes down. No one is drinking it.', 'Only the head chair has a high back. Its glass is the only one empty.'],
+      yacht: ['A white yacht floats off the shore. The only new thing on this beach.', 'The cabin lights are on. No one gets off, no one gets on.', 'The place where the name should be is blank.', 'The anchor line is taut. A boat that means to go nowhere.'],
+    },
+    adLinkAsk: 'Open the link?',
+    adLinkGo: 'Open',
+    adLinkNo: 'No',
+    adLinkNote: 'A page outside the game will open in a new window.',
+    adLinkPh: 'Link (optional) — starts with https://',
+    adLinkBad: 'Only addresses starting with http:// or https:// can be linked.',
+    adLinkFail: 'Your ad is up, but the link could not be attached.',
   },
 };

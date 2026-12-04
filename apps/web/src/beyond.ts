@@ -42,7 +42,7 @@ export function beyondOf(z: Zone, m: number): { beyond: Beyond; ghosts: Building
       if (!x && !y) continue;
       const i0 = x === 1 ? 2 * lo - b.i0 - b.w : x === 2 ? 2 * hiI - b.i0 - b.w : b.i0;
       const j0 = y === 1 ? 2 * lo - b.j0 - b.d : y === 2 ? 2 * hiJ - b.j0 - b.d : b.j0;
-      ghosts.push({ i0, j0, w: b.w, d: b.d, h: b.h, cat: b.cat, color: b.color, ...(b.hut ? { hut: true } : {}), ...(b.hk ? { hk: b.hk } : {}), ...(b.kr ? { kr: 1 as const } : {}), ...(b.zh ? { zh: 1 as const } : {}) }); // 113차: 서울 · 홍콩 건물의 표시도 거울에 (파란 물탱크가 비친 건물에만 올라가던 것)
+      ghosts.push({ i0, j0, w: b.w, d: b.d, h: b.h, cat: b.cat, color: b.color, ...(b.hut ? { hut: true } : {}), ...(b.hk ? { hk: b.hk } : {}), ...(b.kr ? { kr: 1 as const } : {}), ...(b.zh ? { zh: 1 as const } : {}), ...(b.old ? { old: b.old } : {}), ghost: 1 as const }); // 113차: 서울 · 홍콩 건물의 표시도 거울에 (파란 물탱크가 비친 건물에만 올라가던 것)
     }
   }
   // 3) 차선도 거울에 (줄 j = 차가 달리는 줄 — 뒤집으면 2m-1-j)

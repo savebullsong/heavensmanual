@@ -1618,6 +1618,7 @@ const hooks: WorldHooks = {
   say(name, text, portrait) {
     npcSay(name, text, portrait);
   },
+  adLink(item) { void adLinkAsk(item); }, // 114차 후속
   insitorDue() { return inHell() && hellState().floor === 13 && hellState().insitor !== 'won' && !state.crusade; },
   insitorEvent() { void insitorEvent(); },
   insitorDown() { insitorWon(); },
@@ -2696,6 +2697,7 @@ function openAdPanel(bd: net.AdBoard) {
     <div class="ad-kind"><button data-k="text"></button><button data-k="img"></button></div>
     <div class="ad-text"><input class="ad-input" maxlength="40"><div class="ad-cols"></div></div>
     <div class="ad-img" hidden><label class="ad-pick"><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden><span></span></label><small class="ad-note"></small></div>
+    <input class="ad-link-in" type="url" inputmode="url" maxlength="300" autocomplete="off" spellcheck="false" hidden>
     <canvas class="ad-prev" width="${AD_W}" height="${AD_H}"></canvas>
     <div class="ad-price"><span class="ad-plab"></span><button class="ad-minus">−</button><b class="ad-amt"></b><button class="ad-plus">＋</button></div>
     <p class="ad-sub"></p>
@@ -2719,6 +2721,8 @@ function openAdPanel(bd: net.AdBoard) {
   q2<HTMLElement>('.ad-note').textContent = L.adImgNote;
   q2<HTMLElement>('.ad-plab').textContent = L.adPrice;
   const go = q2<HTMLButtonElement>('.ad-go'); go.textContent = L.adGo;
+  // 114차 후속: 광고 링크 (서버가 받을 때만 보인다 — r114_ad_link 적용 전엔 숨김)
+  const linkIn = q2<HTMLInputElement>('.ad-link-in'); linkIn.placeholder = L.adLinkPh; linkIn.hidden = !bd.link;
   const err = q2<HTMLElement>('.ad-err');
   const prev = q2<HTMLCanvasElement>('.ad-prev');
   const COLS = ['#101820', '#f2c53a', '#e8402a', '#2a6ae8', '#1aa86a', '#8a3ae8', '#f4f1ea', '#e85a9a'];
@@ -2761,8 +2765,11 @@ function openAdPanel(bd: net.AdBoard) {
     if (!d) { err.textContent = L.adImgBig; return; }
     img = d; const im = new Image(); im.onload = () => { imgEl = im; draw(); }; im.src = d;
   };
+  linkIn.oninput = () => { if (err.textContent === L.adLinkBad) err.textContent = ''; };
   go.onclick = async () => {
     err.textContent = '';
+    const lkRaw = bd.link ? linkIn.value.trim() : '', lk = lkRaw ? net.adLinkOk(lkRaw) : null;
+    if (lkRaw && !lk) { err.textContent = L.adLinkBad; linkIn.focus(); return; }
     if (adPurse() < amount) { err.textContent = heavenAd ? L.adHeavenPoor : L.adErrMoney; return; }
     go.disabled = true;
     save(state); await net.pushSave(state, true); // 서버가 저장본의 지갑(천국이면 지상 은행)에서 뺀다 — 지금 것을 먼저 올린다
@@ -2772,6 +2779,7 @@ function openAdPanel(bd: net.AdBoard) {
       ecoLog('spend', 'service', amount);
       save(state); void net.pushSave(state, true); updateHud();
       toast(L.adDone.replace('{mm}', String(r.slot % 60).padStart(2, '0')), 'good'); // 108차: 자리 번호 = 매시 그 분
+      if (lk) void net.adLinkSet(r.id, lk).then((ok) => { if (!ok) toast(L.adLinkFail, 'evil'); }); // 114차 후속
       sfx.chime();
       byUser = true; el.remove();
       return;
@@ -4710,6 +4718,7 @@ function bornAndDied(): Promise<void> {
   return new Promise((r) => setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 1600); r(); }, 6200));
 }
 /** 불다: 어부이자 랩퍼. 경계가 어떤 곳인지 말해 주고, 다시 태어나고 싶으면 물 쪽으로 보낸다 */
+let lastRap = -1; // 114차 후속: 불다가 방금 한 랩 (같은 랩을 연달아 하지 않게)
 async function talkToBulda(force = false) {
   const L = t();
   if (busy) return;
@@ -4732,7 +4741,13 @@ async function talkToBulda(force = false) {
     const c = await dlg.choose(L.buldaMenu);
     if (c === 0) { for (const line of L.buldaWhere) await dlg.say(line); }
     else if (c === 1) { for (const line of L.buldaWho) await dlg.say(line); }
-    else if (c === 2) { await dlg.say(pick(L.buldaRaps)); }
+    else if (c === 2) { // 114차 후속: 새 랩(두 쪽)을 이 판에서 먼저 한 번 — 그다음부턴 섞어서, 바로 앞에 한 것은 빼고
+      const raps: string[][] = [L.buldaRap114, ...L.buldaRaps.map((r) => [r])];
+      let n = lastRap < 0 ? 0 : Math.floor(Math.random() * (raps.length - 1));
+      if (lastRap >= 0 && n >= lastRap) n++;
+      lastRap = n;
+      for (const page of raps[n]) await dlg.say(page);
+    }
     else if (c === 3) { for (const line of L.buldaCrusade) await dlg.say(line); } // 114차: 천국이나 지옥이 정벌하러 오진 않나
     else if (c === 4) {
       await dlg.say(L.buldaRebirthAsk);
@@ -7017,6 +7032,30 @@ const ethylaHold = (enh = 0) => 1 - 0.85 ** Math.max(0, enh);
 /** 31차: 유황새가 이 층에서 파는가 (층 장비는 그 층에서만 · 공통 장비는 어디서나) */
 function onSale(it: ItemDef) { return !it.sale || !inHell() || it.sale.includes(hellState().floor); }
 /** 30차: 한 번 더 묻는 작은 창 (예 / 아니오) */
+/** 114차 후속: 광고판을 눌렀고 지금 광고에 링크가 걸려 있으면 — 어디로 가는지(주소 이름) 보여 주고 묻는다. 연결하면 게임 밖 새 창 */
+let adAsking = false;
+function adLinkAsk(item: net.AdItem) {
+  const url = item.link ? net.adLinkOk(item.link) : null;
+  if (!url || adAsking || busy || dlg.isOpen) return;
+  adAsking = true;
+  const L = t();
+  const wrap = document.createElement('div');
+  wrap.className = 'qty-overlay';
+  const box = document.createElement('div');
+  box.className = 'shop-menu qty-panel ad-link-ask';
+  const p = document.createElement('p'); p.className = 'qty-ask'; p.textContent = L.adLinkAsk;
+  const host = document.createElement('p'); host.className = 'ad-link-host'; host.textContent = new URL(url).hostname.replace(/^www\./, '');
+  const note = document.createElement('small'); note.className = 'ad-link-note'; note.textContent = L.adLinkNote;
+  const row = document.createElement('div'); row.className = 'confirm-row';
+  const no = document.createElement('button'); no.textContent = L.adLinkNo;
+  const yes = document.createElement('button'); yes.className = 'q-go'; yes.textContent = L.adLinkGo;
+  const done = (go: boolean) => { wrap.remove(); adAsking = false; if (go) window.open(url, '_blank', 'noopener,noreferrer'); };
+  no.onclick = () => done(false); yes.onclick = () => done(true);
+  wrap.onpointerdown = (e) => { if (e.target === wrap) done(false); };
+  row.append(no, yes); box.append(p, host, note, row); wrap.appendChild(box);
+  document.body.appendChild(wrap);
+}
+
 function confirmBox(text: string, ok: string): Promise<boolean> {
   return new Promise((resolve) => {
     const wrap = document.createElement('div');

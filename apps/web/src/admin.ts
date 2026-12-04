@@ -615,6 +615,7 @@ function adminAds() {
   const body = h('input'); body.maxLength = 60; body.placeholder = '광고 문구 (60자까지) — 그림 광고면 메모';
   const color = h('input'); color.type = 'color'; color.value = '#101820';
   const sort = h('input'); sort.type = 'number'; sort.value = '0'; sort.style.width = '70px'; sort.title = '순서 (작을수록 먼저)';
+  const link = h('input'); link.type = 'url'; link.maxLength = 300; link.placeholder = '링크 (선택) — https://… 광고판을 누르면 "링크로 연결할까요?"'; link.style.minWidth = '260px';
   const file = h('input'); file.type = 'file'; file.accept = 'image/png,image/jpeg,image/webp,image/gif';
   const prev = h('canvas'); prev.width = W; prev.height = H; prev.className = 'ad-prev';
   const add = h('button', 'primary', '관리자 광고 넣기');
@@ -646,16 +647,20 @@ function adminAds() {
   const guide = h('p', 'ad-guide', `권장 ${AD_W}×${AD_H} px (가로 16 : 세로 9) · PNG/JPG/WEBP · 150KB 안. 다른 비율은 가운데를 맞춰 잘립니다. 글씨 · 로고는 가운데 ${AD_SAFE_W}×${AD_SAFE_H} 점선 안에.`);
   const gdl = h('button', '', '안내 그림 받기 (PNG)');
   gdl.onclick = () => { const c = document.createElement('canvas'); c.width = AD_W; c.height = AD_H; drawAdGuide(c.getContext('2d')!, `글씨는 점선 안 · ${AD_SAFE_W}×${AD_SAFE_H}`); const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = `heavensmanual-ad-${AD_W}x${AD_H}.png`; document.body.appendChild(a); a.click(); a.remove(); };
-  form.append(kind, body, color, sort, file, add, prev, guide, gdl);
+  form.append(kind, body, color, sort, link, file, add, prev, guide, gdl);
+  const linkOk = (v: string) => { const x = v.trim(); if (!x) return ''; try { const u = new URL(x); return (u.protocol === 'https:' || u.protocol === 'http:') && u.hostname.includes('.') && !/[\s<>"]/.test(x) && x.length <= 300 ? u.href : null; } catch { return null; } };
   const call = async (b: unknown) => { const r = await fetch('api/ads', { method: 'POST', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: JSON.stringify(b) }); if (r.status === 401) { showLogin('다시 로그인해 주세요.'); throw new Error('denied'); } return r.json().catch(() => ({})); };
   add.onclick = async () => {
     if (kind.value === 'text' && !body.value.trim()) { body.focus(); return; }
     if (kind.value === 'img' && !img) { stat.textContent = '그림을 골라 주세요.'; return; }
+    const lk = linkOk(link.value);
+    if (lk === null) { stat.textContent = '링크는 http:// 또는 https://로 시작하는 주소만 걸 수 있습니다.'; link.focus(); return; }
     add.disabled = true;
-    const j = await call({ op: 'put', kind: kind.value, body: body.value.trim(), img: kind.value === 'img' ? img : null, color: kind.value === 'text' ? color.value : null, sort: Number(sort.value) || 0, on: adOnN < 10 }); // 108차: 10자리가 차 있으면 꺼진 채로 넣는다
+    const j = await call({ op: 'put', kind: kind.value, body: body.value.trim(), img: kind.value === 'img' ? img : null, color: kind.value === 'text' ? color.value : null, sort: Number(sort.value) || 0, on: adOnN < 10, ...(lk ? { link: lk } : {}) }); // 108차: 10자리가 차 있으면 꺼진 채로 넣는다
     add.disabled = false;
-    stat.textContent = j.ok ? (adOnN < 10 ? '넣었습니다. 1분 안에 전광판에 나옵니다.' : '넣었습니다. 켜진 관리자 광고가 10개라 꺼진 채로 들어갔습니다.') : j.error === 'nodb' || /db 4/.test(j.error ?? '') ? '서버에 광고판 기능이 아직 없습니다 (DB 적용 필요).' : `실패: ${j.error ?? '알 수 없음'}`;
-    if (j.ok) { body.value = ''; img = null; file.value = ''; draw(); void load(); }
+    const linkNote = lk && !(j.link && j.link.ok) ? ' (링크는 달지 못했습니다 — 서버에 링크 기능이 아직 없으면 DB 적용 필요)' : '';
+    stat.textContent = (j.ok ? (adOnN < 10 ? '넣었습니다. 1분 안에 전광판에 나옵니다.' : '넣었습니다. 켜진 관리자 광고가 10개라 꺼진 채로 들어갔습니다.') : j.error === 'nodb' || /db 4/.test(j.error ?? '') ? '서버에 광고판 기능이 아직 없습니다 (DB 적용 필요).' : `실패: ${j.error ?? '알 수 없음'}`) + (j.ok ? linkNote : '');
+    if (j.ok) { body.value = ''; link.value = ''; img = null; file.value = ''; draw(); void load(); }
   };
   const mine = h('div', 'ad-list'), paid = h('div', 'ad-list');
   let adOnN = 0; // 108차: 켜진 관리자 광고 수 (10자리)
@@ -681,9 +686,23 @@ function adminAds() {
     else { g.fillStyle = a.color ?? '#101820'; g.fillRect(0, 0, 160, 90); g.fillStyle = '#fff'; g.font = '800 14px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(a.body.slice(0, 16), 80, 45, 150); }
     return c;
   };
+  // 114차 후속: 광고마다 링크 달기 · 고치기 · 떼기 (관리자 광고 · 유료 광고 모두 — 부적절한 링크는 여기서 뗀다)
+  const linkBtn = (a: { id: number; link?: string | null }) => {
+    const b = h('button', '', a.link ? '링크 고치기' : '링크 달기');
+    b.onclick = async () => {
+      const v = prompt('링크 (https://로 시작 · 비우면 링크를 뗍니다)', a.link ?? '');
+      if (v === null) return;
+      const lk = linkOk(v);
+      if (lk === null) { stat.textContent = '링크는 http:// 또는 https://로 시작하는 주소만 걸 수 있습니다.'; return; }
+      const r = await call({ op: 'link', id: a.id, link: lk });
+      stat.textContent = r.ok ? (lk ? '링크를 달았습니다. 1분 안에 게임에 반영됩니다.' : '링크를 뗐습니다.') : r.error === 'nodb' || /db 4/.test(r.error ?? '') ? '서버에 광고 링크 기능이 아직 없습니다 (DB 적용 필요).' : `실패: ${r.error ?? '알 수 없음'}`;
+      void load();
+    };
+    return b;
+  };
   const load = async () => {
     mine.innerHTML = ''; paid.innerHTML = '';
-    let j: { admin?: { id: number; kind: string; body: string; color: string | null; sort: number; on: boolean; img: string | null }[]; paid?: { id: number; kind: string; body: string; slot: number; amount: number; who: string | null; at: string; ends: string; img: string | null }[]; error?: string };
+    let j: { admin?: { id: number; kind: string; body: string; color: string | null; sort: number; on: boolean; img: string | null; link?: string | null }[]; paid?: { id: number; kind: string; body: string; slot: number; amount: number; who: string | null; at: string; ends: string; img: string | null; link?: string | null }[]; error?: string };
     try { const r = await fetch('api/ads', { headers: { 'x-admin-key': key } }); if (r.status === 401) { showLogin('다시 로그인해 주세요.'); return; } j = await r.json(); } catch { stat.textContent = '불러오지 못했습니다.'; return; }
     if (j.error) { stat.textContent = j.error === 'nodb' || /db 4/.test(j.error) ? '서버에 광고판 기능이 아직 없습니다 (DB 적용 필요). 지금은 기본 배너만 나갑니다.' : `불러오지 못했습니다: ${j.error}`; return; }
     if (!j.admin?.length) mine.append(h('p', 'muted', '아직 없습니다 — 기본 배너(이 자리에 광고를 · 곳마다 다른 공익/홍보 배너 · 게임 이름)가 나갑니다.'));
@@ -697,7 +716,7 @@ function adminAds() {
       tog.onclick = async () => { if (!a.on && onN >= 10) { stat.textContent = '관리자 광고는 10개까지 켤 수 있습니다. 다른 광고를 먼저 끄세요.'; return; } const r = await call({ op: 'put', id: a.id, kind: a.kind, body: a.body, img: null, color: a.color, sort: a.sort, on: !a.on }); if (r.error === 'cap') stat.textContent = '관리자 광고는 10개까지 켤 수 있습니다.'; void load(); };
       const del = h('button', 'danger', '지우기');
       del.onclick = async () => { if (!confirm('이 관리자 광고를 지울까요?')) return; await call({ op: 'del', id: a.id }); void load(); };
-      row.append(thumb(a), h('span', '', `#${a.id} · 순서 ${a.sort} · ${a.kind === 'img' ? '그림' : '글자'}${a.body ? ' · ' + a.body : ''}`), tog, del);
+      row.append(thumb(a), h('span', '', `#${a.id} · 순서 ${a.sort} · ${a.kind === 'img' ? '그림' : '글자'}${a.body ? ' · ' + a.body : ''}${a.link ? ' · 🔗 ' + a.link : ''}`), linkBtn(a), tog, del);
       mine.append(row);
     }
     if (!j.paid?.length) paid.append(h('p', 'muted', '지금 나가는 유료 광고가 없습니다.'));
@@ -705,7 +724,7 @@ function adminAds() {
       const row = h('div', 'ad-item');
       const del = h('button', 'danger', '내리기 (남은 몫 돌려줌)');
       del.onclick = async () => { if (!confirm(`#${a.id} 광고를 내릴까요? 남은 시간만큼 ${a.who ?? '광고주'}에게 돌려줍니다.`)) return; const r = await call({ op: 'del', id: a.id }); stat.textContent = r.ok ? `내렸습니다 · 돌려준 돈 ${Number(r.refund ?? 0).toLocaleString()}밧` : '실패'; void load(); };
-      row.append(thumb(a), h('span', '', `매시 ${String(a.slot % 60).padStart(2, '0')}분 자리 · ${a.who ?? '?'} · 하루 ${Number(a.amount).toLocaleString()}밧 (₩${(Number(a.amount) * 40).toLocaleString()}) · ${new Date(a.ends).toLocaleString('ko-KR')}까지${a.body ? ' · ' + a.body : ''}`), del);
+      row.append(thumb(a), h('span', '', `매시 ${String(a.slot % 60).padStart(2, '0')}분 자리 · ${a.who ?? '?'} · 하루 ${Number(a.amount).toLocaleString()}밧 (₩${(Number(a.amount) * 40).toLocaleString()}) · ${new Date(a.ends).toLocaleString('ko-KR')}까지${a.body ? ' · ' + a.body : ''}${a.link ? ' · 🔗 ' + a.link : ''}`), linkBtn(a), del);
       paid.append(row);
     }
   };

@@ -19,6 +19,11 @@ export function shoreLine(i: number) {
 /** 잔교: 물가에서 바다로 6칸 뻗은 나무 다리 (두 칸 너비) — 32차: 긴 해변의 가운데 */
 export const PIER = { i0: 46, i1: 48, j0: 1 };
 
+/** 114차 후속: 오른쪽 끝 물가의 인어 바위 */
+export const MERMAID = { i: 90 };
+/** 114차 후속: 해변 양 끝의 볼거리 (누르거나 돋보기로 살펴본다) */
+export const SHORE_THINGS = new Set(['feast', 'yacht', 'mermaid']);
+
 /** 불다: 노란 고무 작업복(어부 기름옷)과 장화, 바짝 땋아 붙인 검은 콘로 머리 */
 export const BULDA_LOOK: Look = { sex: 'm', build: 2, skin: 2, hair: 5, hairColor: 0, top: 0, bottom: 0, outfit: 'bulda', cols: { 1: '#6a4228', 10: '#6a4228', 2: '#141010', 3: '#e0ae22', 9: '#2a2c30', 4: '#2a3430', 5: '#1a1e1c', 6: '#141010', 14: '#e0b84a' } }; // 42차: 전용 3D 몸 (콘로우 · 노란 비옷 · 금사슬 · 랩 한 소절)
 /** 가부좌한 완성자: 민머리(머리칼을 살빛으로), 잿빛·먹빛 승복 */
@@ -47,20 +52,25 @@ export function borderZone(name: string): Zone {
   // 32차: 긴 해변 저쪽에도 버려진 배 한 척 · 그물 장대 한 쌍
   F(14, shoreLine(14) + 2, 3, 1, 14, 'boat'); F(80, shoreLine(80) + 1, 1, 1, 34, 'netpole', 0); F(82, shoreLine(82) + 2, 1, 1, 34, 'netpole', 1);
   // 떠밀려 온 잡동사니: 물가 젖은 모래를 따라 (해변 전체에 흩어져)
+  // 114차 후속: 왼쪽 끝 — 열세 자리 식탁과 물가의 하얀 요트 / 오른쪽 끝 — 젖은 모래 바위에 앉은 인어
+  F(2, 12, 10, 4, 26, 'feast');
+  F(1, 3, 11, 3, 30, 'yacht');
+  F(MERMAID.i, shoreLine(MERMAID.i), 1, 1, 30, 'mermaid');
   for (let i = 3; i < W - 3; i += 4) {
     if (i >= P0 - 1 && i <= PIER.i1 + 1) continue;
+    if (i >= MERMAID.i - 1) continue; // 인어 곁은 비워 둔다
     const r = hsh(i, 7);
     if (r < 0.35) continue;
     F(i, shoreLine(i) + (i % 3 === 0 ? 1 : 0), 1, 1, 10, 'flot', Math.floor(hsh(i, 9) * 7));
   }
-  for (const i of [6, 27, P0 + 13, 70, 88]) F(i, shoreLine(i) + 3 + (i % 2), 2, 1, 6, 'drift', i % 2); // 떠밀려 온 통나무
+  for (const i of [27, P0 + 13, 70, 86]) F(i, shoreLine(i) + 3 + (i % 2), 2, 1, 6, 'drift', i % 2); // 떠밀려 온 통나무
   for (const f of furn) if (f.h > 6) for (let j = f.j; j < f.j + f.d; j++) for (let i = f.i; i < f.i + f.w; i++) tiles[j * W + i] = TI.block;
   const clerk = { i: PIER.i0 + 1, j: shoreLine(PIER.i0) + 1 };
   const counter = { i: PIER.i0 + 1, j: clerk.j + 2 };
   // 가부좌한 완성자들의 자리: 마른 모래 위, 바다를 바라보고 (긴 해변을 따라 띄엄띄엄)
   const seats: [number, number][] = [];
   for (let i = 5; i < W - 4; i += 7) {
-    if (Math.abs(i - P0) < 4) continue;
+    if (Math.abs(i - P0) < 4 || i < 14) continue; // 114차 후속: 왼쪽 끝은 식탁 자리
     const j = shoreLine(i) + 5 + Math.floor(hsh(i, 3) * 9);
     if (j < H - 2 && tiles[j * W + i] === TI.walk) seats.push([i, j]);
   }
@@ -265,7 +275,10 @@ export function drawShore(z: Zone): { canvas: HTMLCanvasElement; x: number; y: n
 }
 
 /** 해변의 물건: 엎은 고깃배 · 그물 장대 · 떠밀려 온 잡동사니 · 통나무 */
-export function drawShoreFurn(f: Furn): { canvas: HTMLCanvasElement; x: number; y: number } {
+export function drawShoreFurn(f: Furn): { canvas: HTMLCanvasElement; x: number; y: number; k?: number } {
+  if (f.kind === 'feast') return drawFeast(f);
+  if (f.kind === 'yacht') return drawYacht(f);
+  if (f.kind === 'mermaid') return drawMermaid(f);
   const { i, j, w, d, h } = f;
   const i1 = i + w, j1 = j + d;
   const extra = f.kind === 'netpole' ? 8 : 12;
@@ -331,4 +344,319 @@ export function drownedCanvas(v: number): HTMLCanvasElement {
   g.strokeStyle = 'rgba(210,216,222,0.55)'; g.lineWidth = 1;
   g.beginPath(); g.ellipse(48, 21, 36, 9, 0, 0.1, Math.PI - 0.1); g.stroke();
   return c;
+}
+
+// ───────────────────────── 114차 후속: 해변 양 끝 ─────────────────────────
+/** 2배로 그리는 붓 — 가까이 들여다볼 물건은 두 배 밀도로 그리고, 세상은 반으로 줄여 붙인다 (k = 2) */
+function painter2(minX: number, minY: number, W: number, H: number) {
+  const K = 2, c = document.createElement('canvas');
+  c.width = Math.ceil(W) * K; c.height = Math.ceil(H) * K;
+  const g = c.getContext('2d')!;
+  g.scale(K, K);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const P = (x: number, y: number, z: number): Pt => [(x - y) * (TW / 2) - minX, (x + y) * (TH / 2) - z - minY];
+  const poly = (pts: Pt[], fill: string, alpha = 1) => {
+    g.globalAlpha = alpha;
+    g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+    for (const p of pts.slice(1)) g.lineTo(p[0], p[1]);
+    g.closePath(); g.fillStyle = fill; g.fill();
+    g.globalAlpha = 1;
+  };
+  const line = (a: Pt, b: Pt, col: string, w = 1) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
+  const ell = (x: number, y: number, rx: number, ry: number, fill: string, rot = 0) => { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); g.fill(); };
+  /** 세로 면 (가로 a→b, 높이 z0→z1) */
+  const wallQ = (a: [number, number], b: [number, number], z0: number, z1: number, fill: string, alpha = 1) => poly([P(a[0], a[1], z0), P(b[0], b[1], z0), P(b[0], b[1], z1), P(a[0], a[1], z1)], fill, alpha);
+  /** 가로 면 (높이 z의 네모: x0..x1 × y0..y1) */
+  const flat = (x0: number, y0: number, x1: number, y1: number, z: number, fill: string, alpha = 1) => poly([P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z)], fill, alpha);
+  return { c, g, P, poly, line, ell, wallQ, flat };
+}
+
+/**
+ * 열세 자리 식탁: 흰 식탁보를 늘어뜨린 긴 상, 양옆 여섯씩 붉은 우단 의자 + 동쪽 끝 금빛 상석 하나.
+ * 상 위엔 술병(포도주 · 샴페인 · 위스키 · 소주 · 보드카)과 잔이 가득, 금 촛대 셋에 촛불. 상석의 잔만 비어 있다.
+ */
+function drawFeast(f: Furn) {
+  const { i, j, w, d } = f;
+  const i1 = i + w, j1 = j + d;
+  const minX = (i - j1) * (TW / 2) - 10, maxX = (i1 - j) * (TW / 2) + 10;
+  const minY = (i + j) * (TH / 2) - 72, maxY = (i1 + j1) * (TH / 2) + 8;
+  const { c, g, P, poly, line, ell, wallQ, flat } = painter2(minX, minY, maxX - minX, maxY - minY);
+  const TI0 = i + 1, TI1 = i + 8.6, TJ0 = j + 1.05, TJ1 = j + 2.85, TZ = 21, JC = (TJ0 + TJ1) / 2;
+  const WAL = '#3e2216', WAL2 = '#5a3424', VEL = '#7e1826', VEL2 = '#a2293a', GOLD = '#c9a245', GOLD2 = '#f0d27a';
+  // 그림자 (모래 위)
+  flat(i + 0.6, j + 0.25, i1 - 0.4, j1 - 0.15, 0, 'rgba(24,18,16,0.16)');
+  flat(TI0 - 0.2, TJ0 - 0.1, TI1 + 0.3, TJ1 + 0.35, 0, 'rgba(18,12,10,0.25)');
+  const chairCs: number[] = []; for (let n = 0; n < 6; n++) chairCs.push(TI0 + 0.75 + n * 1.22);
+  /** 의자 하나 — side: 등받이가 붙은 쪽 (n = 북쪽 · s = 남쪽 · e = 동쪽 상석) */
+  const chair = (ci: number, cj: number, side: 'n' | 's' | 'e') => {
+    const a = side === 'e' ? 0.36 : 0.32, b = side === 'e' ? 0.38 : 0.3, SZ = 13;
+    const x0 = ci - a, x1 = ci + a, y0 = cj - b, y1 = cj + b;
+    for (const [lx, ly] of [[x0 + 0.05, y0 + 0.05], [x1 - 0.05, y0 + 0.05], [x0 + 0.05, y1 - 0.05], [x1 - 0.05, y1 - 0.05]] as const) line(P(lx, ly, 0), P(lx, ly, SZ), WAL, 1.1);
+    const back = () => {
+      if (side === 'n') {
+        wallQ([x0, y0], [x1, y0], SZ, 37, WAL);
+        wallQ([x0 + 0.08, y0], [x1 - 0.08, y0], SZ + 4, 34.5, VEL);
+        wallQ([x0 + 0.08, y0], [x1 - 0.08, y0], 32.5, 34.5, VEL2);
+        for (const xx of [x0, x1]) { const [px, py] = P(xx, y0, 38.2); ell(px, py, 1, 1, GOLD); }
+      } else if (side === 's') { // 앞에서 보이는 등 — 살대만 (상 위가 가려지지 않게)
+        for (const xx of [x0 + 0.04, x1 - 0.04]) line(P(xx, y1, SZ), P(xx, y1, 35), WAL2, 1.5);
+        line(P(x0, y1, 34.4), P(x1, y1, 34.4), WAL2, 2);
+        line(P(x0, y1, 27), P(x1, y1, 27), WAL, 0.9);
+        line(P(ci, y1, SZ + 1), P(ci, y1, 34), WAL, 1.6);
+        for (const xx of [x0 + 0.04, x1 - 0.04]) { const [px, py] = P(xx, y1, 36.2); ell(px, py, 0.9, 0.9, GOLD); }
+      } else { // 상석: 금테 두른 높은 등받이 · 왕관 같은 꼭대기
+        wallQ([x1, y0], [x1, y1], SZ, 50, '#8a6420');
+        wallQ([x1, y0 + 0.07], [x1, y1 - 0.07], SZ + 3, 47.5, VEL);
+        wallQ([x1, y0 + 0.07], [x1, y1 - 0.07], 45.5, 47.5, VEL2);
+        line(P(x1, y0, 50), P(x1, y1, 50), GOLD2, 1.1);
+        for (const [t, zz] of [[0.12, 52.5], [0.5, 56], [0.88, 52.5]] as const) { const [px, py] = P(x1, y0 + (y1 - y0) * t, zz); ell(px, py, 1.1, 1.1, GOLD); ell(px - 0.3, py - 0.3, 0.4, 0.4, GOLD2); }
+      }
+    };
+    if (side !== 's') back();
+    flat(x0, y0, x1, y1, SZ, VEL); flat(x0 + 0.06, y0 + 0.06, x1 - 0.1, y1 - 0.12, SZ + 0.4, VEL2, 0.55);
+    wallQ([x0, y1], [x1, y1], SZ - 2.4, SZ, '#4a0e16'); wallQ([x1, y0], [x1, y1], SZ - 2.4, SZ, '#3a0a12');
+    if (side === 's') back();
+  };
+  // 1) 북쪽 의자 여섯 (상 뒤)
+  for (const ci of chairCs) chair(ci, j + 0.55, 'n');
+  // 2) 상: 다리 · 늘어진 식탁보 · 윗면 · 가운데 붉은 띠
+  for (const [lx, ly] of [[TI0 + 0.2, TJ1 - 0.2], [TI1 - 0.2, TJ1 - 0.2], [TI1 - 0.2, TJ0 + 0.2], [(TI0 + TI1) / 2, TJ1 - 0.2]] as const) line(P(lx, ly, 0), P(lx, ly, 10), '#2e1a12', 1.8);
+  wallQ([TI0, TJ1], [TI1, TJ1], 8, TZ, '#e6dfd2');
+  wallQ([TI1, TJ0], [TI1, TJ1], 8, TZ, '#cdc5b6');
+  for (let x = TI0 + 0.35; x < TI1; x += 0.55) line(P(x, TJ1, 8.5), P(x, TJ1, TZ - 1), 'rgba(150,138,120,0.35)', 0.6); // 주름
+  for (let y = TJ0 + 0.3; y < TJ1; y += 0.5) line(P(TI1, y, 8.5), P(TI1, y, TZ - 1), 'rgba(120,110,96,0.35)', 0.6);
+  line(P(TI0, TJ1, 8), P(TI1, TJ1, 8), 'rgba(90,80,70,0.5)', 0.8); line(P(TI1, TJ0, 8), P(TI1, TJ1, 8), 'rgba(90,80,70,0.5)', 0.8);
+  flat(TI0, TJ0, TI1, TJ1, TZ, '#f2ece1');
+  flat(TI0 + 0.25, JC - 0.3, TI1 - 0.25, JC + 0.3, TZ + 0.05, '#6e1422');
+  line(P(TI0 + 0.25, JC - 0.3, TZ + 0.1), P(TI1 - 0.25, JC - 0.3, TZ + 0.1), GOLD, 0.5); line(P(TI0 + 0.25, JC + 0.3, TZ + 0.1), P(TI1 - 0.25, JC + 0.3, TZ + 0.1), GOLD, 0.5);
+  // 엎질러진 포도주 얼룩 (넘어진 병 앞)
+  { const [sx, sy] = P(TI0 + 4.4, TJ1 - 0.45, TZ); ell(sx, sy, 4.2, 1.6, 'rgba(110,16,30,0.55)', -0.2); ell(sx + 1.5, sy + 0.6, 2, 0.8, 'rgba(110,16,30,0.45)'); }
+  // 3) 상 위의 것들: 깊이(x + y) 순서로
+  type Item = { x: number; y: number; draw: () => void };
+  const items: Item[] = [];
+  const rnd = (a: number, b: number) => hsh(a * 3.1 + i, b * 1.7 + j);
+  const glass = (x: number, y: number, kind: 'red' | 'white' | 'flute' | 'rocks' | 'empty') => items.push({ x, y, draw: () => {
+    const [gx, gy] = P(x, y, TZ);
+    ell(gx, gy + 0.2, 1.4, 0.5, 'rgba(60,40,30,0.25)');
+    if (kind === 'rocks') { // 위스키 잔: 낮은 통 · 얼음
+      g.fillStyle = 'rgba(210,222,228,0.45)'; g.fillRect(gx - 1.4, gy - 3, 2.8, 3);
+      g.fillStyle = '#b9752a'; g.fillRect(gx - 1.2, gy - 1.6, 2.4, 1.5); g.fillStyle = 'rgba(240,248,252,0.8)'; g.fillRect(gx - 0.6, gy - 2.2, 1, 0.9);
+      return;
+    }
+    const tall = kind === 'flute';
+    line([gx, gy], [gx, gy - (tall ? 3 : 2.6)], 'rgba(220,230,236,0.85)', 0.5);
+    ell(gx, gy, 1, 0.35, 'rgba(220,230,236,0.7)');
+    const by = gy - (tall ? 5.6 : 4.4), rx = tall ? 0.75 : 1.35, ry = tall ? 2.4 : 1.6;
+    ell(gx, by, rx, ry, 'rgba(214,228,236,0.42)');
+    if (kind !== 'empty') { g.save(); g.beginPath(); g.ellipse(gx, by, rx, ry, 0, 0, Math.PI * 2); g.clip(); g.fillStyle = kind === 'red' ? '#7a0f1e' : kind === 'white' ? '#e2cf7a' : '#f0d888'; g.fillRect(gx - rx, by - ry * (tall ? 0.5 : 0.1), rx * 2, ry * 2); g.restore(); }
+    if (kind === 'flute') for (let k = 0; k < 3; k++) { g.fillStyle = 'rgba(255,250,220,0.9)'; g.fillRect(gx - 0.3 + (k % 2) * 0.5, by + 1.2 - k * 1.1, 0.4, 0.4); }
+    g.strokeStyle = 'rgba(245,250,255,0.75)'; g.lineWidth = 0.35; g.beginPath(); g.ellipse(gx, by, rx, ry, 0, Math.PI * 1.15, Math.PI * 1.55); g.stroke();
+  } });
+  const bottle = (x: number, y: number, kind: number) => items.push({ x, y, draw: () => {
+    const [bx, by] = P(x, y, TZ);
+    ell(bx, by + 0.3, 2, 0.7, 'rgba(50,30,24,0.3)');
+    // 0 포도주(검붉은) · 1 포도주(초록) · 2 샴페인 · 3 위스키(네모 호박색) · 4 소주(초록 작은 병) · 5 보드카(맑은 병)
+    const spec = [['#2a0e14', '#8a1020', 2.2, 9, 4], ['#1f3a26', '#c9a245', 2.2, 9, 4], ['#1c3a22', '#d6b04a', 2.5, 8.5, 5], ['rgba(168,98,30,0.92)', '#141010', 2.8, 7.5, 2], ['rgba(70,160,96,0.85)', '#e8efe8', 1.8, 6, 2.6], ['rgba(214,226,232,0.6)', '#c8302a', 2, 8.6, 3]] as const;
+    const [body, cap, bw, bh, nh] = spec[kind];
+    g.fillStyle = body;
+    if (kind === 3) g.fillRect(bx - bw / 2, by - bh, bw, bh);
+    else { g.beginPath(); g.moveTo(bx - bw / 2, by); g.lineTo(bx - bw / 2, by - bh + 1.6); g.quadraticCurveTo(bx - bw / 2, by - bh, bx - 0.5, by - bh - 0.3); g.lineTo(bx + 0.5, by - bh - 0.3); g.quadraticCurveTo(bx + bw / 2, by - bh, bx + bw / 2, by - bh + 1.6); g.lineTo(bx + bw / 2, by); g.closePath(); g.fill(); }
+    g.fillRect(bx - 0.5, by - bh - nh, 1, nh);
+    g.fillStyle = cap; g.fillRect(bx - 0.6, by - bh - nh - 0.4, 1.2, kind === 2 ? 2.6 : 1.4);
+    // 상표 · 빛 한 줄
+    g.fillStyle = kind === 4 ? 'rgba(236,244,236,0.9)' : kind === 3 ? '#1a1410' : '#efe6cc'; g.fillRect(bx - bw / 2 + 0.25, by - bh * 0.62, bw - 0.5, bh * 0.3);
+    if (kind === 3) { g.fillStyle = GOLD; g.fillRect(bx - 0.6, by - bh * 0.55, 1.2, 0.4); }
+    g.fillStyle = 'rgba(255,255,255,0.32)'; g.fillRect(bx - bw / 2 + 0.35, by - bh + 1.2, 0.45, bh - 2);
+  } });
+  // 자리마다 잔 하나 (상석은 비어 있다)
+  chairCs.forEach((ci, n) => { glass(ci + 0.05, TJ0 + 0.3, (['red', 'flute', 'white', 'red', 'rocks', 'flute'] as const)[n]); glass(ci - 0.05, TJ1 - 0.32, (['flute', 'red', 'rocks', 'white', 'red', 'red'] as const)[n]); });
+  glass(TI1 - 0.35, JC, 'empty');
+  // 술병: 붉은 띠를 따라 (몇은 띠 밖에도)
+  for (let n = 0; n < 15; n++) {
+    const x = TI0 + 0.45 + n * 0.5 + (rnd(n, 1) - 0.5) * 0.2, y = JC + (rnd(n, 2) - 0.5) * 0.5;
+    if (Math.abs(x - (TI0 + 4.1)) < 0.35) continue; // 넘어진 병 자리
+    bottle(x, y, Math.floor(rnd(n, 3) * 6));
+  }
+  bottle(TI0 + 1.5, TJ1 - 0.75, 3); bottle(TI1 - 1.1, TJ0 + 0.7, 4); bottle(TI0 + 6.3, TJ1 - 0.72, 4); glass(TI0 + 2.6, TJ0 + 0.85, 'rocks'); glass(TI1 - 2.2, TJ1 - 0.85, 'flute');
+  // 넘어진 병 (목이 남쪽으로)
+  items.push({ x: TI0 + 4.1, y: JC + 0.1, draw: () => {
+    const a = P(TI0 + 3.8, JC - 0.1, TZ + 1.1), b = P(TI0 + 4.45, JC + 0.55, TZ + 1.1);
+    line(a, b, '#2a0e14', 2.4); line(b, P(TI0 + 4.6, JC + 0.75, TZ + 1), '#2a0e14', 1); line(a, b, 'rgba(255,255,255,0.25)', 0.5);
+  } });
+  // 얼음 통 (은빛 · 병 목이 비죽)
+  items.push({ x: TI0 + 3.1, y: JC - 0.35, draw: () => {
+    const [bx, by] = P(TI0 + 3.1, JC - 0.35, TZ);
+    g.fillStyle = '#9ea4aa'; g.fillRect(bx - 2, by - 4.6, 4, 4.6); ell(bx, by, 2, 0.7, '#8a9096'); ell(bx, by - 4.6, 2, 0.7, '#d8dde2');
+    g.fillStyle = 'rgba(255,255,255,0.4)'; g.fillRect(bx - 1.5, by - 4.2, 0.6, 3.8);
+    g.fillStyle = '#1c3a22'; g.fillRect(bx - 0.5, by - 8.4, 1, 4); g.fillStyle = '#d6b04a'; g.fillRect(bx - 0.6, by - 9.4, 1.2, 1.6);
+  } });
+  // 금 촛대 셋 (불 켜진 초 셋씩)
+  for (const x of [TI0 + 1.6, (TI0 + TI1) / 2 + 0.2, TI1 - 1.5]) items.push({ x, y: JC, draw: () => {
+    const [cx, cy] = P(x, JC, TZ);
+    ell(cx, cy, 1.6, 0.6, '#8a6a22'); line([cx, cy], [cx, cy - 9], GOLD, 0.9);
+    line([cx - 3, cy - 9], [cx + 3, cy - 9], GOLD, 0.8); line([cx - 3, cy - 9], [cx - 3, cy - 10.5], GOLD, 0.7); line([cx + 3, cy - 9], [cx + 3, cy - 10.5], GOLD, 0.7);
+    for (const [ox, oz] of [[-3, 10.5], [0, 9], [3, 10.5]] as const) {
+      g.fillStyle = '#efe6cc'; g.fillRect(cx + ox - 0.5, cy - oz - 4.5, 1, 4.5);
+      const fy = cy - oz - 5.8;
+      const gr = g.createRadialGradient(cx + ox, fy, 0, cx + ox, fy, 4.5); gr.addColorStop(0, 'rgba(255,214,140,0.55)'); gr.addColorStop(1, 'rgba(255,214,140,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(cx + ox, fy, 4.5, 0, Math.PI * 2); g.fill();
+      ell(cx + ox, fy, 0.55, 1.1, '#ffd27a'); ell(cx + ox, fy + 0.3, 0.25, 0.5, '#fff4d0');
+    }
+  } });
+  items.sort((a, b) => a.x + a.y - (b.x + b.y));
+  for (const it of items) it.draw();
+  // 4) 동쪽 끝 상석 · 남쪽 의자 여섯 (앞)
+  chair(TI1 + 0.62, JC, 'e');
+  for (const ci of chairCs) chair(ci, j1 - 0.55, 's');
+  return { canvas: c, x: minX, y: minY, k: 2 };
+}
+
+/**
+ * 하얀 요트: 뱃머리를 동쪽(+i)으로 둔 호화 모터 요트 — 흰 선체 · 남색 띠 · 짙은 유리 선실(불이 켜져 있다) · 플라이브리지 · 하드톱 · 레이더.
+ * 고물엔 이름 자리가 비어 있고, 뱃머리에서 닻줄이 물로 팽팽히 내려간다.
+ */
+function drawYacht(f: Furn) {
+  const { i, j, w, d } = f;
+  const i1 = i + w, j1 = j + d;
+  const minX = (i - j1) * (TW / 2) - 14, maxX = (i1 - j) * (TW / 2) + 26;
+  const minY = (i + j) * (TH / 2) - 66, maxY = (i1 + j1) * (TH / 2) + 14;
+  const { g, c, P, poly, line, ell, wallQ, flat } = painter2(minX, minY, maxX - minX, maxY - minY);
+  const X0 = i + 0.2, XM = i + 7.4, XB = i + 10.8, JC = j + 1.5, HB = 1.2;
+  const jA = JC - HB, jB = JC + HB;
+  const deckZ = (x: number) => 15 + Math.max(0, x - XM) / (XB - XM) * 4.5;
+  // 물 위 그림자 · 물빛 반사
+  poly([P(X0, jA, 0), P(XM, jA, 0), P(XB, JC, 0), P(XM, jB + 0.5, 0), P(X0, jB + 0.5, 0)], 'rgba(20,28,34,0.35)');
+  for (let k = 0; k < 9; k++) { const x = X0 + 0.6 + k * 1.15, a = P(x, jB + 0.35 + (k % 2) * 0.25, 0), b = P(x + 0.55, jB + 0.35 + (k % 2) * 0.25, 0); line([a[0], a[1] + 1.5], [b[0], b[1] + 1.5], 'rgba(236,240,244,0.22)', 0.8); }
+  // 선체 남쪽 면 (고물 → 허리) · 뱃머리 남쪽 면 (허리 → 이물)
+  const side = (a: [number, number], b: [number, number], fill: string) => poly([P(a[0], a[1], 0), P(b[0], b[1], 0), P(b[0], b[1], deckZ(b[0])), P(a[0], a[1], deckZ(a[0]))], fill);
+  side([X0, jB], [XM, jB], '#f1efea');
+  side([XM, jB], [XB, JC], '#e6e4de');
+  // 아래쪽 그늘 · 남색 띠(물에 닿는 줄) · 파란 가는 줄
+  const band = (z0: number, z1: number, fill: string) => { poly([P(X0, jB, z0), P(XM, jB, z0), P(XM, jB, z1), P(X0, jB, z1)], fill); poly([P(XM, jB, z0), P(XB - (XB - XM) * (z0 / 13), JC + HB * (z0 / 13) * 0, z0), P(XB - (XB - XM) * (z1 / 13) * 0, JC, z1), P(XM, jB, z1)], fill, 0); };
+  band(0, 3.6, '#1d2a44');
+  poly([P(XM, jB, 0), P(XB - 0.55, JC + 0.18, 3.6), P(XB - 0.6, JC + 0.2, 3.6 - 0.01), P(XM, jB, 3.6)], '#1d2a44');
+  { const pts: Pt[] = []; for (let t = 0; t <= 1.0001; t += 0.1) pts.push(P(XM + (XB - XM) * t * 0.93, jB + (JC - jB) * t * 0.93, 3.6)); for (let t = 1; t >= -0.0001; t -= 0.1) pts.push(P(XM + (XB - XM) * t * 0.93, jB + (JC - jB) * t * 0.93, 0)); poly(pts, '#1d2a44'); }
+  line(P(X0, jB, 9.5), P(XM, jB, 9.5), '#3b5a86', 0.8); line(P(XM, jB, 9.5), P(XB - 0.3, JC + 0.1, 10.2 + 4.5 * 0.9), '#3b5a86', 0.8);
+  line(P(X0, jB, deckZ(X0) - 0.3), P(XM, jB, deckZ(XM) - 0.3), '#c8ccd0', 0.6); line(P(XM, jB, deckZ(XM) - 0.3), P(XB, JC, deckZ(XB) - 0.3), '#c8ccd0', 0.6);
+  // 선체 둥근 창 (불빛)
+  for (const x of [X0 + 2.4, X0 + 3.3, X0 + 4.2, X0 + 5.6, X0 + 6.5]) { const [px, py] = P(x, jB, 6.4); ell(px, py, 1.2, 0.85, '#1a2430'); ell(px, py, 0.7, 0.45, 'rgba(255,196,120,0.85)'); }
+  // 고물 이름 자리 (비어 있다)
+  { const a = P(X0 + 0.25, jB, 5.2), b = P(X0 + 1.55, jB, 5.2); g.strokeStyle = 'rgba(140,150,160,0.7)'; g.lineWidth = 0.4; g.strokeRect(Math.min(a[0], b[0]), a[1] - 3.4, Math.abs(b[0] - a[0]), 3); }
+  // 갑판: 앞은 흰 갑판, 뒤는 티크
+  poly([P(X0, jA, deckZ(X0)), P(XM, jA, deckZ(XM)), P(XB, JC, deckZ(XB)), P(XM, jB, deckZ(XM)), P(X0, jB, deckZ(X0))], '#ecebe6');
+  flat(X0, jA, X0 + 2.2, jB, deckZ(X0) + 0.02, '#a9784a');
+  for (let y = jA + 0.25; y < jB; y += 0.3) line(P(X0 + 0.05, y, deckZ(X0) + 0.05), P(X0 + 2.15, y, deckZ(X0) + 0.05), 'rgba(80,50,28,0.45)', 0.35);
+  // 선실: 남쪽 면 · 비스듬한 앞면 · 지붕
+  const SX0 = i + 2.4, SX1 = i + 7.6, SJ0 = JC - 0.85, SJ1 = JC + 0.85, DZ = 15, CZ = 30;
+  poly([P(SX0, SJ1, DZ), P(SX1, SJ1, DZ), P(SX1 - 0.9, SJ1, CZ), P(SX0, SJ1, CZ)], '#f6f4f0');
+  poly([P(SX1, SJ0, DZ), P(SX1, SJ1, DZ), P(SX1 - 0.9, SJ1, CZ), P(SX1 - 0.9, SJ0, CZ)], '#dcdad4');
+  flat(SX0, SJ0, SX1 - 0.9, SJ1, CZ, '#fbfaf7');
+  // 짙은 유리 띠 · 불 켜진 선실
+  poly([P(SX0 + 0.3, SJ1, 19), P(SX1 - 0.4, SJ1, 19), P(SX1 - 0.82, SJ1, 26.5), P(SX0 + 0.3, SJ1, 26.5)], '#1e2834');
+  for (const [x, wdt] of [[SX0 + 0.9, 0.7], [SX0 + 2.1, 1.1], [SX0 + 3.7, 0.6]] as const) poly([P(x, SJ1, 19.8), P(x + wdt, SJ1, 19.8), P(x + wdt, SJ1, 25.6), P(x, SJ1, 25.6)], 'rgba(255,190,110,0.55)');
+  line(P(SX0 + 0.3, SJ1, 25.8), P(SX1 - 0.78, SJ1, 25.8), 'rgba(200,220,240,0.35)', 0.5);
+  poly([P(SX1 - 0.15, SJ0 + 0.12, 18.5), P(SX1 - 0.15, SJ1 - 0.12, 18.5), P(SX1 - 0.82, SJ1 - 0.12, 27), P(SX1 - 0.82, SJ0 + 0.12, 27)], '#1a2430');
+  line(P(SX1 - 0.25, SJ0 + 0.4, 19.5), P(SX1 - 0.7, SJ0 + 0.9, 26), 'rgba(220,235,250,0.45)', 0.6);
+  // 플라이브리지 · 하드톱 · 레이더 · 안테나
+  const FX0 = i + 3.3, FX1 = i + 6.2, FJ0 = JC - 0.7, FJ1 = JC + 0.7;
+  wallQ([FX0, FJ1], [FX1, FJ1], CZ, CZ + 4, '#f2f0ec'); wallQ([FX1, FJ0], [FX1, FJ1], CZ, CZ + 4, '#dad8d2');
+  flat(FX0, FJ0, FX1, FJ1, CZ + 4, '#e8e6e0');
+  poly([P(FX1 - 0.05, FJ0 + 0.1, CZ + 4), P(FX1 - 0.05, FJ1 - 0.1, CZ + 4), P(FX1 - 0.3, FJ1 - 0.1, CZ + 6.5), P(FX1 - 0.3, FJ0 + 0.1, CZ + 6.5)], 'rgba(40,56,70,0.75)');
+  for (const [x, y] of [[FX0 + 0.2, FJ1 - 0.1], [FX1 - 0.4, FJ1 - 0.1], [FX0 + 0.2, FJ0 + 0.1], [FX1 - 0.4, FJ0 + 0.1]] as const) line(P(x, y, CZ + 4), P(x, y, CZ + 11), '#c8ccd0', 0.5);
+  flat(FX0 - 0.25, FJ0 - 0.1, FX1 + 0.1, FJ1 + 0.1, CZ + 11.2, '#fbfaf7'); wallQ([FX0 - 0.25, FJ1 + 0.1], [FX1 + 0.1, FJ1 + 0.1], CZ + 10.4, CZ + 11.2, '#e4e2dc'); wallQ([FX1 + 0.1, FJ0 - 0.1], [FX1 + 0.1, FJ1 + 0.1], CZ + 10.4, CZ + 11.2, '#d0cec8');
+  { const [rx, ry] = P(FX0 + 1.2, JC, CZ + 11.2); ell(rx, ry - 1.2, 1.8, 1.2, '#f6f6f4'); ell(rx, ry - 0.6, 1.8, 0.5, '#d8d8d4'); line(P(FX0 + 2.2, JC, CZ + 11.2), P(FX0 + 2.2, JC, CZ + 19), '#b8bcc0', 0.5); const [ax, ay] = P(FX0 + 2.2, JC, CZ + 19); ell(ax, ay, 0.5, 0.5, '#e84a3a'); }
+  // 난간 (기둥 · 줄)
+  const rail = (a: [number, number], b: [number, number], n: number) => { for (let k = 0; k <= n; k++) { const t = k / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; line(P(x, y, deckZ(x)), P(x, y, deckZ(x) + 3.4), '#d8dde2', 0.45); } line(P(a[0], a[1], deckZ(a[0]) + 3.4), P(b[0], b[1], deckZ(b[0]) + 3.4), '#e8ecef', 0.55); };
+  rail([X0 + 2.2, jB - 0.08], [XM, jB - 0.08], 6); rail([XM, jB - 0.08], [XB - 0.15, JC + 0.02], 4);
+  // 뱃머리 초록 등 · 닻줄 · 물에 닿는 거품
+  { const [nx, ny] = P(XM + 1.2, jB - 0.3, deckZ(XM + 1.2) - 1.2); ell(nx, ny, 0.6, 0.6, '#3ee07a'); }
+  line(P(XB - 0.2, JC + 0.05, deckZ(XB) - 0.5), P(XB + 1.4, JC + 0.6, 0), '#2a2420', 0.6);
+  g.strokeStyle = 'rgba(232,236,240,0.7)'; g.lineWidth = 0.8; g.beginPath();
+  for (let t = 0; t <= 1.0001; t += 0.05) { const x = X0 + (XB - X0) * t, y = x <= XM ? jB : jB + (JC - jB) * ((x - XM) / (XB - XM)); const [px, py] = P(x, y, 0); if (t === 0) g.moveTo(px, py + Math.sin(t * 40) * 0.4); else g.lineTo(px, py + Math.sin(t * 40) * 0.4); }
+  g.stroke();
+  void c;
+  return { canvas: c, x: minX, y: minY, k: 2 };
+}
+
+/**
+ * 인어: 물가 바위에 비스듬히 기대앉아 한 손은 바위를 짚고 한 손은 머리칼 속에. 붉은 비키니 · 꼬리 위에 걸친 비키니 끈 띠(옷인지 비늘인지).
+ * 청록 꼬리는 바위를 넘어 바다 쪽으로 휘어 올라가고, 지느러미는 반투명. 구릿빛 금발 · 불가사리 머리핀.
+ */
+function drawMermaid(f: Furn) {
+  const { i, j } = f;
+  const ox = (i + 0.5 - (j + 0.55)) * (TW / 2), oy = (i + 0.5 + j + 0.55) * (TH / 2);
+  const S = 1.45; // 앉은 키가 선 사람의 3분의 2쯤 되게 (작으면 무엇인지 안 읽힌다)
+  const minX = ox - 24 * S, minY = oy - 44 * S, W = 52 * S, H = 52 * S;
+  const { g, c } = painter2(minX, minY, W, H);
+  const X = ox - minX, Y = oy - minY;
+  g.translate(X, Y); g.scale(S, S); g.translate(-X, -Y);
+  const ell = (x: number, y: number, rx: number, ry: number, fill: string, rot = 0) => { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); g.fill(); };
+  const path = (pts: number[], fill: string) => { g.beginPath(); g.moveTo(X + pts[0], Y + pts[1]); for (let k = 2; k < pts.length; k += 4) g.quadraticCurveTo(X + pts[k], Y + pts[k + 1], X + pts[k + 2], Y + pts[k + 3]); g.closePath(); g.fillStyle = fill; g.fill(); };
+  const stroke = (pts: number[], col: string, w: number) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(X + pts[0], Y + pts[1]); for (let k = 2; k < pts.length; k += 4) g.quadraticCurveTo(X + pts[k], Y + pts[k + 1], X + pts[k + 2], Y + pts[k + 3]); g.stroke(); };
+  const SKIN = '#ecb894', SKIN2 = '#cf9472', SKIN3 = '#f7d3b4', HAIR = '#d88a32', HAIR2 = '#9c5a1e', HAIR3 = '#f4c46a', BIKI = '#e2453a', BIKI2 = '#ff8a78';
+  // 바위 (젖은 밑동 · 물거품)
+  ell(X + 2, Y + 1.6, 13, 3.6, 'rgba(20,24,28,0.35)');
+  path([-10, 1, -11.5, -5, -5, -7.2, 1, -8.4, 4, -7.6, 10, -6.4, 10.5, 0, 1, 3.6, -10, 1], '#3b3537');
+  path([-8, -4.5, -6, -7, -1, -7.6, 4, -7.8, 8, -5.8, 2, -5.4, -8, -4.5], '#57504f');
+  for (let k = 0; k < 7; k++) ell(X - 8 + hsh(k, 4) * 16, Y - 4 + hsh(k, 5) * 4, 0.35, 0.3, 'rgba(190,184,170,0.55)');
+  g.strokeStyle = 'rgba(232,236,240,0.75)'; g.lineWidth = 0.7; g.beginPath(); g.ellipse(X, Y + 0.6, 11.5, 3, 0, 0.15, Math.PI - 0.15); g.stroke();
+  // 뒤로 흘러내린 머리칼 (몸 뒤)
+  path([-4.4, -25.4, -6.6, -22, -5.8, -18, -5, -14.5, -7.2, -12.6, -8.4, -10.6, -7.4, -9.2, -6, -10.4, -5.2, -12.8, -4.2, -16, -4, -19.8, -3.6, -23, -2, -26], HAIR);
+  stroke([-5.2, -23, -6, -19, -5.6, -15.5, -6.4, -12, -7.4, -10.2], HAIR2, 0.5);
+  // 바위를 짚은 왼팔 (뒤)
+  stroke([-4.6, -17.6, -7.2, -14.4, -7.4, -12.6, -7.8, -9.8, -8.4, -7.4], SKIN2, 1.6);
+  stroke([-4.6, -17.6, -7.0, -14.6, -7.1, -12.8, -7.5, -10, -8.1, -7.6], SKIN, 1.15);
+  ell(X - 8.6, Y - 7.1, 1.1, 0.6, SKIN);
+  // 꼬리: 엉덩이에서 바위를 넘어 바다 쪽으로 휘어 오른다 (굵기가 줄며 빛깔이 밝아진다)
+  const bz = (t: number) => { const p0 = [-0.6, -8.4], p1 = [6.5, -9.6], p2 = [11.5, -3.4], p3 = [14.2, -9.8], u = 1 - t; return [u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]; };
+  const mixC = (a: number[], b: number[], t: number) => `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * t)).join(',')})`;
+  for (let t = 0; t <= 1.0001; t += 0.015) { const [x, y] = bz(t), r = 3.5 * (1 - t) + 0.85 * t + Math.sin(t * Math.PI) * 0.5; ell(X + x, Y + y, r, r * 0.92, mixC([24, 96, 104], [40, 168, 150], t)); }
+  for (let t = 0; t <= 1.0001; t += 0.015) { const [x, y] = bz(t), r = 3.5 * (1 - t) + 0.85 * t; ell(X + x - r * 0.15, Y + y - r * 0.42, r * 0.45, r * 0.3, 'rgba(110,222,200,0.35)'); }
+  g.strokeStyle = 'rgba(176,252,232,0.6)'; g.lineWidth = 0.35;
+  for (let t = 0.06; t < 0.95; t += 0.07) for (const off of [-0.4, 0.35]) { const [x, y] = bz(t), r = (3.5 * (1 - t) + 0.85 * t) * 0.8; g.beginPath(); g.arc(X + x + off * r, Y + y + off * 0.6 * r, r * 0.35, 0.2, Math.PI - 0.2); g.stroke(); }
+  // 지느러미 (반투명 · 결)
+  const [fx, fy] = bz(1);
+  g.globalAlpha = 0.88;
+  path([fx, fy, fx - 3.2, fy - 3.6, fx - 2, fy - 7.6, fx + 0.6, fy - 4.2, fx + 1.8, fy - 3.2, fx + 3.8, fy - 4.6, fx + 7, fy - 3.2, fx + 4, fy + 0.2, fx, fy], '#82e2cf');
+  g.globalAlpha = 1;
+  g.strokeStyle = 'rgba(30,130,120,0.55)'; g.lineWidth = 0.3;
+  for (const [tx, ty] of [[-2, -7.2], [-1.2, -5.2], [0.6, -4.2], [2.6, -4.2], [4.8, -3.6], [6.4, -3.2]] as const) { g.beginPath(); g.moveTo(X + fx, Y + fy); g.lineTo(X + fx + tx, Y + fy + ty); g.stroke(); }
+  for (let k = 0; k < 5; k++) { const [x, y] = bz(0.15 + k * 0.17); g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(X + x - 0.2, Y + y - 1.4, 0.45, 0.45); }
+  // 몸 (비스듬히 뒤로 기댄 상체)
+  path([-3.9, -9.2, -3.2, -11, -3.5, -12.6, -4.5, -15.6, -5.2, -18.4, -3.9, -19.5, -2.6, -19.7, -1.8, -19.9, -1.0, -19.7, 0.6, -19.3, 1.9, -18.3, 1.9, -15.8, 0.9, -12.6, 1.2, -11, 2.4, -9.2], SKIN);
+  stroke([-3.9, -9.4, -3.3, -11, -3.5, -12.6, -4.4, -15.4, -5.0, -18.2], SKIN2, 0.6);
+  stroke([1.6, -17.6, 1.8, -15.8, 0.9, -12.8], SKIN3, 0.4);
+  ell(X - 1.2, Y - 11.4, 0.28, 0.35, SKIN2); // 배꼽
+  // 꼬리에 걸친 비키니 띠 (옷과 비늘 사이) · 옆 매듭
+  path([-4.3, -9.8, -1, -10.6, 2.6, -9.9, 2.8, -8.6, 2.6, -8.2, -0.8, -8.6, -4.2, -8.4, -4.5, -9.1, -4.3, -9.8], BIKI);
+  path([2.6, -9.6, 3.8, -10.6, 4.0, -9.4, 4.2, -8.0, 2.8, -8.7], BIKI2);
+  // 목 · 머리
+  g.fillStyle = SKIN; g.fillRect(X - 2.5, Y - 21.4, 1.7, 2.2);
+  ell(X - 1.6, Y - 23.6, 2.7, 3.1, SKIN);
+  ell(X - 1.2, Y - 21.4, 1.4, 0.6, 'rgba(200,140,110,0.35)');
+  // 비키니 윗옷 · 끈
+  path([-4.4, -15.2, -3.3, -16.2, -2.0, -16.7, -1.85, -15.6, -1.7, -14.3, -3.1, -13.5, -4.4, -15.2], BIKI);
+  path([-1.35, -14.3, -1.2, -15.6, -1.0, -16.7, 0.3, -16.2, 1.6, -15.2, 0.4, -13.5, -1.35, -14.3], BIKI);
+  ell(X - 3.1, Y - 15.6, 0.5, 0.3, BIKI2); ell(X + 0.1, Y - 15.6, 0.5, 0.3, BIKI2);
+  stroke([-2.0, -16.6, -2.2, -18, -2.4, -19.4], '#c83a30', 0.45); stroke([-1.0, -16.6, -1.1, -18, -1.2, -19.4], '#c83a30', 0.45);
+  stroke([-4.4, -15.2, -4.8, -15.3, -5.0, -15.4], '#c83a30', 0.45);
+  // 머리칼 속으로 올린 오른팔 (앞)
+  stroke([1.6, -18.2, 3.6, -20.4, 3.8, -23.2, 2.6, -25.4, 0.8, -26], SKIN2, 1.5);
+  stroke([1.6, -18.2, 3.4, -20.5, 3.6, -23.1, 2.5, -25.2, 0.9, -25.8], SKIN, 1.05);
+  // 앞머리 · 정수리 · 어깨로 흘러내린 한 가닥
+  path([-4.5, -23.2, -4.8, -27.8, -1.4, -27.6, 1.7, -27.4, 1.4, -23.8, 0.2, -25.8, -1.2, -25.4, -2.9, -25.6, -4.5, -23.2], HAIR);
+  stroke([-3.8, -26.4, -2.2, -27.4, 0.2, -26.8], HAIR3, 0.5);
+  stroke([1.0, -24.2, 2.2, -21.6, 1.6, -19.6, 1.2, -17.4, 2.1, -14.8], HAIR, 1.4);
+  stroke([1.1, -23.8, 2.0, -21.6, 1.5, -19.6, 1.1, -17.4, 1.8, -15.4], HAIR3, 0.45);
+  // 얼굴: 반쯤 감은 눈 · 속눈썹 · 입술 · 볼
+  g.fillStyle = '#3a2018'; g.fillRect(X - 3.0, Y - 23.5, 0.8, 0.3); g.fillRect(X - 1.3, Y - 23.5, 0.8, 0.3);
+  g.fillRect(X - 3.15, Y - 23.75, 0.25, 0.25); g.fillRect(X - 0.55, Y - 23.75, 0.25, 0.25);
+  g.fillStyle = 'rgba(255,236,220,0.5)'; g.fillRect(X - 2.0, Y - 22.9, 0.3, 0.6); // 콧날 빛
+  ell(X - 1.75, Y - 21.75, 0.6, 0.3, '#cc4048');
+  ell(X - 3.2, Y - 22.6, 0.6, 0.35, 'rgba(236,120,110,0.35)'); ell(X - 0.2, Y - 22.6, 0.6, 0.35, 'rgba(236,120,110,0.35)');
+  // 불가사리 머리핀
+  { const sx = X - 3.9, sy = Y - 26.4; g.fillStyle = '#f2b84a'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, r = k % 2 ? 0.55 : 1.45; const px = sx + Math.cos(a) * r, py = sy + Math.sin(a) * r; if (k) g.lineTo(px, py); else g.moveTo(px, py); } g.closePath(); g.fill(); ell(sx, sy, 0.35, 0.35, '#d8862a'); }
+  // 저녁 빛 테두리
+  stroke([1.9, -18.3, 1.9, -15.8, 0.9, -12.6], 'rgba(255,210,170,0.35)', 0.5);
+  return { canvas: c, x: minX, y: minY, k: 2 };
 }

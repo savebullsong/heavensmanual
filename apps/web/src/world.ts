@@ -6,9 +6,10 @@ import { packFor, PACK_FOOT } from './maskgear.ts';
 import { vendorGear, hasVendorGear, VGEAR_FOOT } from './vendorgear.ts';
 import { drawDalHouse } from './dalgfx.ts';
 import { snowGround, snowBuilding } from './snow.ts';
-import { drownedCanvas, monkLook, shoreF, shoreLine, shoreSkyCanvas, drawShoreChunk, capeRocks, drawCapeRock } from './border.ts';
+import { drownedCanvas, monkLook, shoreF, shoreLine, shoreSkyCanvas, drawShoreChunk, capeRocks, drawCapeRock, SHORE_THINGS } from './border.ts';
 import { animalFrames } from './zooart.ts';
 import { drawBillboardTower, drawAdStand, drawHellStand, paintScreen, ensureAds, adAt, adImage, renderAd, BB_TOP, AD_W, AD_H, type BBScreen, type AdWhere } from './billboard.ts';
+import type { AdItem } from './net.ts';
 import { planMonitors, type MonSpec } from './streetads.ts';
 import { drawHeavenGround, drawHeavenPalace, drawAttraction, heavenMeta , ZOO_PENS, PALACE_TOP, palaceHalf, PALACE_BG, HCART_KINDS, TAXI_STOPS } from './heavenworld.ts';
 import { drawSanctum, drawMarbleShop, SANCT_TOP, drawPalaceGate, drawShipCenter } from './heavensanct.ts';
@@ -579,6 +580,8 @@ export interface WorldHooks {
   friendly?(rid: string, info?: RemoteInfo): boolean;
   /** 80차: 살펴보기 한 번이 끝났다 (돋보기 단추를 끈다) */
   inspectDone?(): void;
+  /** 114차 후속: 링크가 걸린 광고를 눌렀다 */
+  adLink?(item: AdItem): void;
   /** 59차 7층 감옥문: 열쇠를 쓸까? (쓰면 true — 건너간다) · 검은 바다: 몸을 던질까? */
   gateAsk(): Promise<boolean>;
   seaAsk(): Promise<boolean>;
@@ -1911,6 +1914,7 @@ export class WorldScene {
       s.eventMode = 'none';
       this.objects.addChild(s);
       out.push(s);
+      this.adSprites.push(s);
     }
     return out;
   }
@@ -1942,7 +1946,7 @@ export class WorldScene {
       s.setFromMatrix(new Matrix((ux * (fb - fa)) / fw, (uy * (fb - fa)) / fw, 0, hpx / MON_CH, ox + ux * fa, oy + uy * fa - (z1 - 1.5)));
       const a = ox + ux * cuts[k], z = ox + ux * cuts[k + 1];
       s.zIndex = Math.min(key(a), key(z), a < cornerX && z > cornerX ? key(cornerX) : 1e9) - 0.2 + 0.01; s.eventMode = 'none';
-      this.objects.addChild(s);
+      this.objects.addChild(s); this.adSprites.push(s);
     }
   }
   /** 화면 한 장: 검은 테 · 광고 · LED 격자 · 유리 반사 */
@@ -1963,6 +1967,28 @@ export class WorldScene {
     gr.addColorStop(0, 'rgba(255,255,255,0.13)'); gr.addColorStop(0.32, 'rgba(255,255,255,0.03)'); gr.addColorStop(0.33, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gr; g.fillRect(B, B, iw, ih);
     g.fillStyle = '#3ee07a'; g.fillRect(MON_CW - B - 3, MON_CH - 4, 2, 2); // 켜짐 불빛
+  }
+  /** 114차 후속: 광고 화면 조각 (거리 전광판 · 천국 · 지옥 광고판 · 집 TV) — 눌렀는지 볼 때 쓴다 */
+  private adSprites: Sprite[] = [];
+  /** 114차 후속: 누른 곳이 광고 화면이고, 지금 걸린 광고에 링크가 있으면 그 광고 (가려져 비쳐 보이는 건물의 화면은 빼고) */
+  private adLinkAt(gx: number, gy: number): AdItem | null {
+    const a = adAt(undefined, this.adWhere());
+    if (!a.item?.link) return null;
+    const { wx, wy } = this.toWorld(gx, gy);
+    for (const v of this.bViews.values()) {
+      if (!v.bb || v.parts.some((p) => p.alpha < 1)) continue;
+      const s = v.bb.s, px = wx - v.x - s.ox, py = wy - v.y - s.oy, det = s.ux * s.vy - s.uy * s.vx;
+      if (!det) continue;
+      const u = (px * s.vy - py * s.vx) / det, w = (s.ux * py - s.uy * px) / det;
+      if (u >= 0 && u <= 1 && w >= 0 && w <= 1) return a.item;
+    }
+    this.adSprites = this.adSprites.filter((sp) => !sp.destroyed);
+    for (const sp of this.adSprites) {
+      if (!sp.visible || sp.alpha < 0.6 || !sp.parent) continue;
+      const p = sp.toLocal({ x: gx, y: gy }), f = sp.texture.frame;
+      if (p.x >= 0 && p.y >= 0 && p.x <= f.width && p.y <= f.height) return a.item;
+    }
+    return null;
   }
   /** 92차: 이곳의 기본 배너 갈래 (지옥 · 천국 · 방콕 · 서울) */
   private adWhere(): AdWhere { return this.zone.hell ? 'hell' : this.realm === 'heaven' ? 'heaven' : this.zone.city === 'seoul' ? 'seoul' : this.zone.city === 'hk' ? '' : 'bkk'; }
@@ -5989,6 +6015,7 @@ export class WorldScene {
       rs.position.set(room.x, room.y);
       this.ground.addChild(rs);
     }
+    this.shoreThings = [];
     for (const f of info.furn) {
       if (f.kind === 'shuttle') { this.addShip(f); continue; }
       if (f.kind === 'hsign') { // 52차 후속: 국 이름 명판은 3배 해상도로 따로 (방 그림에 1배로 찍으면 휴대폰에서 글씨가 뭉개졌다)
@@ -5998,8 +6025,11 @@ export class WorldScene {
         ps.zIndex = f.i + f.j + 2.2; ps.eventMode = 'none'; this.objects.addChild(ps);
         continue;
       }
-      const d = drawFurn(f, info, nightIn);
-      this.strips(tex(d.canvas), d.x, d.y, f.i, f.j, f.w, f.d, f.h <= 2 ? -40 : f.kind === 'podshell' ? -1.6 : -0.2); // 92차: 부활 칸 뒤 껍데기는 그 안에 선 사람보다 뒤에
+      const d = drawFurn(f, info, nightIn) as { canvas: HTMLCanvasElement; x: number; y: number; k?: number };
+      const fk = d.k ?? 1, ftx = tex(d.canvas);
+      if (fk > 1) ftx.source.scaleMode = 'linear'; // 114차 후속: 두 배로 그린 해변 볼거리 (식탁 · 요트 · 인어)
+      this.strips(ftx, d.x, d.y, f.i, f.j, f.w, f.d, f.h <= 2 ? -40 : f.kind === 'podshell' ? -1.6 : -0.2, fk); // 92차: 부활 칸 뒤 껍데기는 그 안에 선 사람보다 뒤에
+      if (SHORE_THINGS.has(f.kind)) this.shoreThings.push({ kind: f.kind, x: d.x, y: d.y, k: fk, cv: d.canvas });
       if (f.kind === 'podshell') this.makePod(f);
       if (f.kind === 'flattv') this.tvAds(f, d.x); // 90차 집 TV에 광고
     }
@@ -10391,6 +10421,7 @@ export class WorldScene {
       return;
     }
     if (this.torturerAt(gx, gy, true)) { this.hooks.say(L.inspTortureName, pick(L.inspTorture) ?? ''); return; }
+    { const st = this.shoreThingAt(gx, gy); if (st) { this.sayShoreThing(st); return; } } // 114차 후속: 해변 양 끝
     const kb = this.buildingAt(gx, gy);
     if (kb !== null) { const b = this.zone.buildings[kb]; this.hooks.say(this.nameOf(b) || this.bldTitle(b), this.buildingLook(b)); return; }
     const { wx, wy } = this.toWorld(gx, gy);
@@ -10621,6 +10652,10 @@ export class WorldScene {
     // 3) 떨어진 돈
     const c = this.coinAt(gx, gy);
     if (c) { this.cancelActs(); this.walkTo(Math.floor(c.x), Math.floor(c.y)); this.rippleAt(Math.floor(c.x), Math.floor(c.y)); return; }
+    // 114차 후속: 해변 양 끝의 식탁 · 요트 · 인어 — 누르면 한 줄 (그쪽으로 걷지는 않는다)
+    { const st = this.shoreThingAt(gx, gy); if (st) { this.sayShoreThing(st); return; } }
+    // 114차 후속: 광고판 — 지금 걸린 광고에 링크가 있으면 '링크로 연결할까요?'
+    { const ad = this.adLinkAt(gx, gy); if (ad) { this.hooks.adLink?.(ad); return; } }
     // 4) 건물: 메뉴 없이 이동만. 이름 있는 건물이면 위쪽에 이름이 잠깐 뜬다.
     //    손가락 아래 벽 밑동(앞쪽 보도)으로 걸어간다. 가게 문 근처면 문 앞으로 맞춰 준다 → 도착하면 출입 아이콘
     let kb = this.buildingAt(gx, gy);
@@ -11320,6 +11355,23 @@ export class WorldScene {
   }
 
   /** 53차 살펴보기: 주요 인물 · 하는 일 · 무리마다 한 문장 (없으면 null → 예전 길: 몸 상태가 붙는 괴물 · 불량배 등) */
+  /** 114차 후속: 해변 양 끝의 볼거리 (그림의 칠해진 점을 눌렀을 때만) */
+  private shoreThings: { kind: string; x: number; y: number; k: number; cv: HTMLCanvasElement }[] = [];
+  private shoreThingAt(gx: number, gy: number): string | null {
+    if (this.zone.interior?.kind !== 'shore' || !this.shoreThings.length) return null;
+    const { wx, wy } = this.toWorld(gx, gy);
+    for (const s of this.shoreThings) {
+      const px = Math.floor((wx - s.x) * s.k), py = Math.floor((wy - s.y) * s.k);
+      if (px < 0 || py < 0 || px >= s.cv.width || py >= s.cv.height) continue;
+      try { if (s.cv.getContext('2d')!.getImageData(px, py, 1, 1).data[3] > 60) return s.kind; } catch { return s.kind; }
+    }
+    return null;
+  }
+  private sayShoreThing(kind: string) {
+    const L = t(), N = L.shoreThingName as Record<string, string>, K = L.shoreThingLook as Record<string, string[]>;
+    const a = K[kind] ?? [];
+    this.hooks.say(N[kind] ?? '', a[Math.floor(Math.random() * a.length)] ?? '');
+  }
   private lookLine(w: Walker): string | null {
     const L = t(), M = L.lookMain as Record<string, string>, J = { ...(L.lookJob as Record<string, string>), ...(L.lookJob2 as Record<string, string>) };
     const one = (a: string[]) => a[Math.floor(Math.random() * a.length)];
@@ -11336,6 +11388,7 @@ export class WorldScene {
       const key = ik === 'lobby' ? 'hotel' : ik === 'ysalon' ? 'salon' : ik ?? 'other';
       return C[key] ?? C.other;
     }
+    if (w.monk || w.monkFist) { const F = L.finisherLook; return one(w.monk && w.still ? F : F.slice(1)); } // 114차 후속: 완성자 — '돌상 같다'는 가부좌로 앉아 있을 때만
     if (w.job && J[w.job]) return J[w.job];
     if (w.mut && J[w.mut]) return J[w.mut];
     if (w.kind === 'yellowwing') return M.yellowwing;

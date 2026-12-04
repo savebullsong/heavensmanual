@@ -35,6 +35,10 @@ export interface Building {
   kr?: 1; // 57차: 서울 건물 (줄무늬 차양·쇠창살 없이 유리·석재 · 빌딩은 더 높게)
   /** 113차: 홍콩 건물 (번체 간판 · 높은 집 · 파란 물탱크 없음) */
   zh?: 1;
+  /** 114차: 지도 밖에 비친 건물 (서울 표시는 따르되 높이는 예전대로 — 서울 표시가 붙으며 두 배로 솟아 달동네를 덮던 것) */
+  ghost?: 1;
+  /** 114차: 달동네(산비탈) 곁 서울 건물 — 위층 상한 (유리 빌딩 대신 낮은 벽돌 빌라: 산비탈에서 4칸 안 둘 · 9칸 안 넷 · 14칸 안 여섯) */
+  old?: number;
   /** 100차: 도시마다 하나 — 간판 없는 범죄조직 사무실 (들어갈 수 있다 · 안에선 마피아가 덤비지 않는다 · 현실 물건 밀수 포장). 문은 +j 면 */
   mafia?: boolean;
   forest?: 1; // 구역 끝 빌딩 숲
@@ -219,6 +223,25 @@ export function finalize(z: Omit<Zone, 'blocked'>): Zone {
   return { ...z, blocked };
 }
 
+/** 114차: 달동네 곁 낮추기 — 산비탈(hill) 칸에서 잰 거리로 서울 건물의 위층 상한을 정한다 (구역 끝 빌딩 숲의 유리 탑이 집 문 앞을 덮던 것) */
+function oldTown(tiles: Uint8Array, W: number, H: number, bs: Building[]) {
+  const R = 14, dist = new Uint8Array(W * H).fill(255), q: number[] = [];
+  for (let k = 0; k < tiles.length; k++) if (tiles[k] === TI.hill) { dist[k] = 0; q.push(k); }
+  if (!q.length) return;
+  for (let h = 0; h < q.length; h++) {
+    const k = q[h], dd = dist[k];
+    if (dd >= R) continue;
+    const i = k % W;
+    for (const n of [i > 0 ? k - 1 : -1, i < W - 1 ? k + 1 : -1, k - W, k + W]) if (n >= 0 && n < tiles.length && dist[n] > dd + 1) { dist[n] = dd + 1; q.push(n); }
+  }
+  for (const b of bs) {
+    if (!b.kr) continue;
+    let d = 255;
+    for (let j = Math.max(0, b.j0); j < Math.min(H, b.j0 + b.d); j++) for (let i = Math.max(0, b.i0); i < Math.min(W, b.i0 + b.w); i++) d = Math.min(d, dist[j * W + i]);
+    if (d <= 4) b.old = 2; else if (d <= 9) b.old = 4; else if (d <= R) b.old = 6;
+  }
+}
+
 /** 변환기가 만든 JSON(v2)을 읽는다 */
 export function decodeZone(json: {
   id: string; W: number; H: number; codes: string; types: string[]; tiles: string;
@@ -231,6 +254,7 @@ export function decodeZone(json: {
   for (let k = 0; k < tiles.length; k++) tiles[k] = map[json.tiles.charCodeAt(k)];
   const lanes = widenMainWalks(tiles, json.W, json.H, json.lanes, json.buildings);
   if (json.city === 'seoul') for (const b of json.buildings) if (!b.hut && b.cat !== 'home' && b.cat !== 'ujusae') b.kr = 1; // 57차
+  if (json.city === 'seoul' && json.homeAlley) oldTown(tiles, json.W, json.H, json.buildings); // 114차 달동네 곁은 낮은 빌라
   if (json.city === 'hk') for (const b of json.buildings) b.zh = 1; // 113차
   return finalize({ id: json.id, W: json.W, H: json.H, tiles, buildings: json.buildings, props: json.props, lanes, door: json.door, spawn: json.spawn, attribution: json.attribution, shop: json.shop ?? true, edges: json.edges, origin: json.origin, city: json.city, homeAlley: json.homeAlley, home: json.home, stations: json.stations, hk: json.hk });
 }

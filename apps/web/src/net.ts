@@ -92,8 +92,19 @@ export async function msgRead() {
 }
 
 // ───────── 83차 광고판: 시간표 · 그림 · 입찰 · 내 광고 · 돌려받기 (서버에 함수가 없으면 null → 기본 배너만) ─────────
-export interface AdItem { id: number; slot?: number; kind: 'text' | 'img'; body: string; color: string | null }
-export interface AdBoard { now: number; base: number; step: number; cap: number; full: boolean; min: number; paid: AdItem[]; admin: AdItem[] }
+export interface AdItem { id: number; slot?: number; kind: 'text' | 'img'; body: string; color: string | null; /** 114차 후속: 누르면 묻고 여는 주소 (http/https) */ link?: string | null }
+export interface AdBoard { now: number; base: number; step: number; cap: number; full: boolean; min: number; paid: AdItem[]; admin: AdItem[]; /** 114차 후속: 서버가 광고 링크를 받는가 (r114_ad_link 적용 뒤 true) */ link?: boolean }
+/** 114차 후속: 광고 링크로 쓸 수 있는 주소인가 (http/https · 300자 · 빈칸 · 따옴표 · 꺾쇠 없음) — 고친 주소를 돌려준다 */
+export function adLinkOk(raw: string): string | null {
+  const v = raw.trim();
+  if (!v || v.length > 300 || /[\s<>"]/.test(v)) return null;
+  try { const u = new globalThis.URL(v); return (u.protocol === 'https:' || u.protocol === 'http:') && u.hostname.includes('.') ? u.href : null; } catch { return null; }
+}
+/** 114차 후속: 내 광고에 링크 달기 (빈 문자열이면 뗀다) */
+export async function adLinkSet(id: number, link: string): Promise<boolean> {
+  const a = account(); if (!a) return false;
+  try { const { data, error } = await sb.rpc('hm_ad_link_set', { p_token: a.token, p_id: id, p_link: link }); return !error && !!data?.ok; } catch { return false; }
+}
 export async function adNow(): Promise<AdBoard | null> {
   try { const { data, error } = await sb.rpc('hm_ad_now'); return error || !data ? null : (data as AdBoard); } catch { return null; }
 }

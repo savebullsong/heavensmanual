@@ -1738,3 +1738,9 @@ body.opening .chat-key, body.opening .feed, body.opening-out .chat-key, body.pas
 .gift-cause.on { border-color: #e0b437; background: linear-gradient(180deg, rgba(224, 180, 55, 0.2), rgba(224, 180, 55, 0.06)); box-shadow: inset 0 0 0 1px rgba(224, 180, 55, 0.35); }
 .gift-cause.on b { color: #f2d27a; }
 .bank-extra .b-gift { border-style: solid; border-color: #8a6a3a; }
+
+/* 114차 후속: 광고 링크 — 묻는 창의 주소 칩 · 입찰 창의 링크 칸 */
+.ad-link-ask .ad-link-host { margin: 2px auto 6px; padding: 6px 12px; max-width: 92%; border: 1px solid rgba(232, 196, 110, 0.55); border-radius: 999px; background: rgba(232, 196, 110, 0.08); color: #f2d78c; font: 600 13px/1.3 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; text-align: center; overflow-wrap: anywhere; }
+.ad-link-ask .ad-link-note { display: block; margin: 0 0 10px; color: rgba(236, 226, 206, 0.6); font-size: 11.5px; text-align: center; }
+.ad-panel .ad-link-in { width: 100%; box-sizing: border-box; margin: 6px 0 2px; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(0, 0, 0, 0.28); color: inherit; font: 500 13px/1.3 inherit; }
+.ad-panel .ad-link-in::placeholder { color: rgba(236, 226, 206, 0.42); }
