@@ -22,14 +22,16 @@ export const DEFAULT_PORTRAITS: Partial<Record<PortraitSlot, string>> = {
 };
 
 let overrides: Promise<Partial<Record<PortraitSlot, string>>> | null = null;
+let missed = false; // 110차: 관리자 그림 목록을 받지 못했다 (느린 망 · 시간 넘김) — 다음에 다시 묻는다
 
 function fetchOverrides(): Promise<Partial<Record<PortraitSlot, string>>> {
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 3000);
+  const timer = setTimeout(() => ctl.abort(), 6000);
+  missed = false;
   return fetch('api/portraits', { signal: ctl.signal })
-    .then((r) => (r.ok && (r.headers.get('content-type') ?? '').includes('json') ? r.json() : { slots: {} }))
+    .then((r) => { if (!(r.ok && (r.headers.get('content-type') ?? '').includes('json'))) { missed = true; return { slots: {} }; } return r.json(); })
     .then((j: { slots?: Record<string, string> }) => (j.slots ?? {}) as Partial<Record<PortraitSlot, string>>)
-    .catch(() => ({}))
+    .catch(() => { missed = true; return {}; })
     .finally(() => clearTimeout(timer));
 }
 
@@ -37,6 +39,7 @@ function fetchOverrides(): Promise<Partial<Record<PortraitSlot, string>>> {
 export async function portraitUrl(slot: PortraitSlot): Promise<string | null> {
   overrides ??= fetchOverrides();
   const o = await overrides;
+  if (missed) overrides = null; // 110차: 한 번 못 받으면 그 판 내내 관리자가 올린 그림(무명의 기록관 등) 대신 기본 그림 · 그림 없음이던 것 — 다음 대화에서 다시 받는다
   const url = o[slot] ?? DEFAULT_PORTRAITS[slot] ?? null;
   if (!url && slot.startsWith('yunae-')) return o.yunae ?? DEFAULT_PORTRAITS.yunae ?? null;
   return url;

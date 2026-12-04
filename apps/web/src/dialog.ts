@@ -109,6 +109,9 @@ export class Dialog {
       if (!url || this.speakerKey !== key) return;
       const show = () => {
         if (this.speakerKey !== key) return;
+        // 110차: 가로로 긴 그림(관리자가 올린 배경째 그림 등)은 가운데를 세로로 잘라 보여 준다 — 그대로면 높이에 맞춘 너비가 화면 전체를 덮었다 (무명의 기록관)
+        const ar = this.img.naturalWidth / Math.max(1, this.img.naturalHeight);
+        this.portraitBox.classList.toggle('wide', ar > 0.85);
         this.el.classList.add('has-portrait');
         this.portraitBox.classList.add('show');
       };
