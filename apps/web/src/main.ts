@@ -6830,11 +6830,24 @@ function openEthylaUse() {
     const ks = new Set<string>([...Object.values(state.equip ?? {}).filter(Boolean) as string[], ...Object.keys(state.bag ?? {}).filter((k) => (state.bag?.[k] ?? 0) > 0)]);
     const items = [...ks].map((k) => itemByKey(k)).filter((it) => it && it.hell && !it.smug && isGearItem(it) && it.note !== 'arrows' && !it.wreck && it.note !== 'fuel').sort(wornFirst); // 44차: 화살 묶음은 안 된다 · 55차: 단계 한계 없음 · 91차: 입은 것 먼저
     if (!items.length) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = L.enhNothing; list.appendChild(p); }
+    // 110차: 같은 물건을 둘 낀 경우(반지 두 칸)도 하나씩 따로 고른다 — 낀 칸마다 한 줄, 가방에 남은 것은 한 줄 (예전엔 물건 종류마다 한 줄이라 반지 하나만 떴다)
+    const eq0 = state.equip ?? {};
+    const picks: { it: ItemDef; slot?: Slot; n: number; dup: boolean }[] = [];
     for (const it of items) {
+      const slots = (Object.entries(eq0) as [Slot, string][]).filter(([, k]) => k === it.key).map(([sl]) => sl);
+      const loose = Math.max(0, Math.floor(state.bag?.[it.key] ?? 0) - slots.length);
+      const dup = slots.length + (loose > 0 ? 1 : 0) > 1;
+      for (const sl of slots) picks.push({ it, slot: sl, n: 1, dup });
+      if (loose > 0 || !slots.length) picks.push({ it, n: loose, dup });
+    }
+    picks.sort((a, b) => (b.slot ? 1 : 0) - (a.slot ? 1 : 0)); // 낀 것 먼저 (강화한 반지가 가방 줄 아래로 내려가지 않게)
+    for (const pk of picks) {
+      const it = pk.it;
       const next = (it.enh ?? 0) + 1;
       const wpn = it.cat === 'weapon';
       const odds = ethOdds(next, wpn);
-      const row = itemRow(it, L.enhOdds.replace('{n}', String(next)).replace('{p}', fmtOdds(odds)), async () => {
+      const where = !pk.dup ? '' : pk.slot ? `${L.slotNames[pk.slot]}${pk.slot === 'ring' ? ' 1' : pk.slot === 'ring2' ? ' 2' : ''} · ` : `${L.enhInBag.replace('{n}', String(pk.n))} · `;
+      const row = itemRow(it, where + L.enhOdds.replace('{n}', String(next)).replace('{p}', fmtOdds(odds)), async () => {
         if (busyNow) return;
         if ((state.bag?.epure ?? 0) < 1) { enhSay(L.enhNoPure, 'info'); draw(); return; }
         const odds2 = ethOdds(next, wpn); // 101차: 창이 열린 사이 마을로 걸어 들어왔을 수 있다
@@ -6851,10 +6864,13 @@ function openEthylaUse() {
           const nk = `${base}+${next}`;
           // 입고 있던 것이면 바꿔 낀다 · 가방에서 하나를 강화한 것으로 바꾼다 · 내구도는 그대로
           const eq = state.equip ?? {};
-          const slot = Object.entries(eq).find(([, k]) => k === it.key)?.[0] as Slot | undefined;
           state.bag![it.key] = Math.max(0, (state.bag![it.key] ?? 1) - 1);
           state.bag![nk] = (state.bag![nk] ?? 0) + 1;
-          if (slot && (state.bag![it.key] ?? 0) < Object.values(eq).filter((x) => x === it.key).length) eq[slot] = nk;
+          if (pk.slot && eq[pk.slot] === it.key) eq[pk.slot] = nk; // 110차: 고른 그 칸의 것이 강화된다 (반지 1 · 반지 2)
+          else {
+            const slot = Object.entries(eq).find(([, k]) => k === it.key)?.[0] as Slot | undefined;
+            if (slot && (state.bag![it.key] ?? 0) < Object.values(eq).filter((x) => x === it.key).length) eq[slot] = nk;
+          }
           if (state.dura?.[it.key] !== undefined) { state.dura[nk] = state.dura[it.key]; if (!(state.bag![it.key] > 0)) delete state.dura[it.key]; }
           world?.ethylaGlow();
           sfx.sparkle(true);
@@ -6864,7 +6880,7 @@ function openEthylaUse() {
         save(state); world?.setGear(gear()); renderQuick();
         if (el.isConnected) draw();
       }, (state.bag?.epure ?? 0) < 1);
-      markWorn(row, it.key);
+      if (pk.slot || !pk.dup) markWorn(row, it.key); // 가방에 남은 줄에는 '착용'을 달지 않는다
       list.appendChild(row);
     }
     const p0 = document.createElement('p'); p0.className = 'cage-note'; p0.textContent = L.enhRule; list.appendChild(p0);
