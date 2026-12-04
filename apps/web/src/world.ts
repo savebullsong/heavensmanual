@@ -221,6 +221,8 @@ export interface RemoteInfo { name: string; nick?: string; look: Look; weapon: s
 const bk = (w: { size?: number }) => (w.size ?? 1) * BODY_K;
 /** 114차: 경비병이 싸움을 알아채는 거리 · 달아난 이를 단념하는 거리 (칸) */
 const GUARD_SIGHT = 14, GUARD_GIVEUP = 18;
+/** 114차: 경계의 완성자들에게 맞아 쓰러지기까지 (초, 다가서는 시간 빼고) */
+const MONK_KILL_S = 9;
 /** 114차: 이번 윤회의 악행이 쌓일수록 이름이 붉어진다 — 0이면 평소 빛(#fff6d8), 100이면 핏빛(#ff3b2e) */
 export function evilNameColor(ev = 0): string {
   const k = Math.max(0, Math.min(1, ev / 100));
@@ -809,7 +811,7 @@ const WAGE_PER_SEC = WAGE_PER_HOUR / WORK_HOUR_SEC;
 /** 32차: 쓰러진 사람이 든 무기를 떨어뜨릴 보통 확률 (25%는 너무 잦다 — 5%, 총은 2%) */
 const WEAPON_DROP = 0.015, GUN_DROP = 0.006; // 42차: 주운 배트를 팔아 큰돈을 버는 게 너무 쉬웠다 (5% → 1.5%)
 export const SEOUL_WAGE = 10320 / 40 / WAGE_PER_HOUR;
-const ATK_INTERVAL = 0.62; // 6차: 더 빠르게
+export const ATK_INTERVAL = 0.62; // 6차: 더 빠르게 · 114차: 영혼 창의 초당 피해도 이것으로
 const HGUARD_MAX = 6; // 81차: 한꺼번에 내려오는 싸우는 치안 천사의 최대 수
 /** 81차: PK를 켜면 칠 수 있게 된 이름 있는 이들 (맞서지 않고 움찔 · 쓰러지면 1분 뒤 그 자리에서 일어난다) */
 const NAMED_PK = new Set<string>(['changer', 'clavis', 'luka', 'tempo', 'firefly', 'mollo', 'nameless', 'regal', 'starcounter', 'maskgirl', 'yunae', 'stockman']); // 83차 주식 아저씨
@@ -11376,19 +11378,19 @@ export class WorldScene {
   private guardLine = 0;
   /**
    * 114차 경계에서 손을 들었다 → 가부좌한 완성자들이 모두 일어나 맨주먹으로 친다. 대천사 · 악마기사와 맞먹는다:
-   * 체력은 내 초당 피해의 90배 남짓 · 한 대에 내 최대 체력의 6~10% · 반드시 맞는다 · 나보다 빠르다 · 쓰러져도 3초면 일어난다.
+   * 체력은 내 초당 피해의 90배 남짓 · 반드시 맞는다 · 나보다 빠르다 · 쓰러져도 3초면 일어난다 · 10초 남짓이면 맞아 쓰러진다 (monkPunch).
    * 치는 내내 자비로운 설법을 한다 (한 번에 한 분만). 쓰러지면 현실에서 다시 태어난다 (main)
    */
   private monksRise() {
     if (this.dead) return;
     const p = this.player, hp = Math.round(Math.max(15000, this.myDps() * 90));
     let n = 0;
-    for (const m of this.walkers) {
-      if (!m.monk || m.monkFist) continue;
+    const ms = this.walkers.filter((m) => m.monk && !m.monkFist).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)); // 가까운 분부터
+    for (const m of ms) {
       m.monk = false; m.monkFist = true; m.still = undefined;
       m.wait = 0; m.maxHp = m.hp = hp; m.speed = Math.max(2.5, p.speed * 1.25);
       m.target = p; m.repathT = 0; m.firstBy ??= p;
-      m.atkT = 0.5 + n * 0.25 + Math.random() * 0.4; // 한꺼번에 덮치지 않고 차례로
+      m.atkT = 0.35 + n * 0.2 + Math.random() * 0.3; // 가까운 분부터 차례로 (한꺼번에 덮치지 않게)
       m.dir = dirFromTile(p.x - m.x, p.y - m.y, m.dir);
       n++;
     }
@@ -11396,6 +11398,19 @@ export class WorldScene {
     sfx.thud(sfx.spot(0, 0));
     const first = this.walkers.filter((m) => m.monkFist).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
     if (first) { const ls = t().monkRise; this.bubble(first, ls[Math.floor(Math.random() * ls.length)]); }
+  }
+  /**
+   * 114차: 경계에서는 맞아 죽기까지 10초 남짓 — 몇 분이 둘러싸든, 쉬는 자리의 회복이나 물약이 있든 체력이 첫 주먹부터 9초에 걸쳐 고르게 줄어
+   * 바닥에 닿는다 (다가서는 1초쯤을 더해 손을 든 뒤 대략 10초). 갑옷의 피해 감소도 지나간다. 4초 넘게 주먹이 멎으면 처음부터 다시 센다
+   */
+  private monkHitAt = -1;
+  private monkFightAt = -1;
+  private monkPunch(tg: Walker) {
+    // 처음이거나 4초 넘게 멎었다가 다시 맞기 시작하면: 지금 남은 체력에서 이어 센다 (가득 찼으면 9초, 반이면 4.5초)
+    if (this.monkFightAt < 0 || this.time - this.monkHitAt > 4) this.monkFightAt = this.time - (1 - Math.max(0, tg.hp) / tg.maxHp) * MONK_KILL_S;
+    this.monkHitAt = this.time;
+    const want = tg.maxHp * Math.max(0, 1 - (this.time - this.monkFightAt) / MONK_KILL_S); // 지금쯤 남아 있을 체력
+    return Math.max(tg.maxHp * 0.002, tg.hp - want) * (0.92 + Math.random() * 0.16);
   }
   private thinkMonk(w: Walker, dt: number) {
     const p = this.player;
@@ -13365,10 +13380,10 @@ export class WorldScene {
     } else {
       w.atkT = w.muay ? (w.muay === 'm' ? 0.55 : 0.62) : w.monkFist ? 0.72 : w.hguard ? 0.85 : w.gunEater ? 0.22 : w.spar?.rate ? w.spar.rate : w.noeulAlly ? 0.48 : w.kind === 'goat' ? 1.05 : w.kind === 'dog' ? 0.75 : w.gdef ? w.gdef.atk : w.mdef ? w.mdef.atk : w.kind === 'suturer' ? (w.monster ? 0.68 : 0.8) : w.weak ? 1.25 : w.weapon === 'pistol' ? 1.4 : w.gang ? 0.8 : 0.9;
       const f = this.zone.hell?.floor ?? 1;
-      const base = w.monkFist ? (tg.isPlayer ? tg.maxHp * (0.06 + Math.random() * 0.04) : rand(70, 100)) : w.muay === 'm' ? (tg.isPlayer ? tg.maxHp * (0.05 + Math.random() * 0.03) : rand(45, 75)) : w.muay === 'f' ? rand(20, 34) * (1 + 0.3 * (f - 1)) * 1.9 : w.hguard ? (tg.isPlayer ? tg.maxHp * (0.09 + Math.random() * 0.04) : rand(60, 90)) : w.gunEater ? (tg.isPlayer ? tg.maxHp * (0.07 + Math.random() * 0.04) : rand(40, 60)) : w.spar ? rand(w.spar.dmg[0], w.spar.dmg[1]) : w.fb && FB[w.fb] ? rand(FB[w.fb].dmg[0], FB[w.fb].dmg[1]) * FB_HIT : w.kind === 'goat' ? rand(10, 19) : w.kind === 'dog' ? rand(4, 9) * (this.night === 1 ? 1.25 : 1) : w.kind === 'angel' ? rand(30, 52) : w.gdef ? (tg.isPlayer ? Math.max(rand(w.gdef.dmg[0], w.gdef.dmg[1]) * 0.6, tg.maxHp * 0.12) : rand(w.gdef.dmg[0], w.gdef.dmg[1])) * (tg.sealT && tg.sealT > 0 ? 1.5 : 1) : w.mdef ? rand(w.mdef.dmg[0], w.mdef.dmg[1]) * (w.mdef.boss ? BOSS_HIT * (1 + 0.15 * (f - 1)) : hellDmgMul(f)) * (w.sealT && w.sealT > 0 ? 0.5 : 1) * (w.elite ? 1.5 : 1) * floorCurve(f).dmg * knightMul(w.mdef.key, f) * (w.mdef.boss ? 1 : fieldDmgMul(f)) : w.kind === 'suturer' ? (w.pkDmg ? rand(Math.round(w.pkDmg * 0.8), Math.round(w.pkDmg * 1.2)) : rand(10, 18) * (w.monster ? 1.6 : 1)) : w.marion ? rand(w.marion.dmg[0], w.marion.dmg[1]) : w.kind === 'fighter' ? rand(20, 34) * (1 + 0.3 * (f - 1)) * (w.ace ? 1.6 : w.shooter ? 0.9 : 1) : w.weak ? rand(1, 4) : w.stiffBoss ? (w.stiffBoss === 2 ? rand(26, 42) : rand(6, 12)) + (w.weapon ? 3 : 0) : w.kind === 'passer' ? (w.gunman ? rand(14, 22) : rand(3, 7) + (w.weapon ? 3 : 0)) * (1 + 0.9 * (w.ptier ?? 0)) * (w.civ ? CIV[w.civ].dmg : 1) : w.gang === 'mafia' ? rand(10, 17) + (w.weapon ? 4 : 0) : w.gang === 'robber' ? rand(6, 12) + (w.weapon ? 3 : 0) : w.gang === 'enforcer' ? rand(13, 21) + (w.weapon ? 4 : 0) : w.gang === 'boxer' ? rand(11, 19) : w.gang === 'pickpocket' ? rand(3, 6) + (w.weapon ? 3 : 0) : w.gang === 'collector' ? rand(8, 14) + (w.weapon ? 3 : 0) : rand(3, 7) + (w.weapon ? 2 : 0);
+      const base = w.monkFist ? (tg.isPlayer ? this.monkPunch(tg) : rand(70, 100)) : w.muay === 'm' ? (tg.isPlayer ? tg.maxHp * (0.05 + Math.random() * 0.03) : rand(45, 75)) : w.muay === 'f' ? rand(20, 34) * (1 + 0.3 * (f - 1)) * 1.9 : w.hguard ? (tg.isPlayer ? tg.maxHp * (0.09 + Math.random() * 0.04) : rand(60, 90)) : w.gunEater ? (tg.isPlayer ? tg.maxHp * (0.07 + Math.random() * 0.04) : rand(40, 60)) : w.spar ? rand(w.spar.dmg[0], w.spar.dmg[1]) : w.fb && FB[w.fb] ? rand(FB[w.fb].dmg[0], FB[w.fb].dmg[1]) * FB_HIT : w.kind === 'goat' ? rand(10, 19) : w.kind === 'dog' ? rand(4, 9) * (this.night === 1 ? 1.25 : 1) : w.kind === 'angel' ? rand(30, 52) : w.gdef ? (tg.isPlayer ? Math.max(rand(w.gdef.dmg[0], w.gdef.dmg[1]) * 0.6, tg.maxHp * 0.12) : rand(w.gdef.dmg[0], w.gdef.dmg[1])) * (tg.sealT && tg.sealT > 0 ? 1.5 : 1) : w.mdef ? rand(w.mdef.dmg[0], w.mdef.dmg[1]) * (w.mdef.boss ? BOSS_HIT * (1 + 0.15 * (f - 1)) : hellDmgMul(f)) * (w.sealT && w.sealT > 0 ? 0.5 : 1) * (w.elite ? 1.5 : 1) * floorCurve(f).dmg * knightMul(w.mdef.key, f) * (w.mdef.boss ? 1 : fieldDmgMul(f)) : w.kind === 'suturer' ? (w.pkDmg ? rand(Math.round(w.pkDmg * 0.8), Math.round(w.pkDmg * 1.2)) : rand(10, 18) * (w.monster ? 1.6 : 1)) : w.marion ? rand(w.marion.dmg[0], w.marion.dmg[1]) : w.kind === 'fighter' ? rand(20, 34) * (1 + 0.3 * (f - 1)) * (w.ace ? 1.6 : w.shooter ? 0.9 : 1) : w.weak ? rand(1, 4) : w.stiffBoss ? (w.stiffBoss === 2 ? rand(26, 42) : rand(6, 12)) + (w.weapon ? 3 : 0) : w.kind === 'passer' ? (w.gunman ? rand(14, 22) : rand(3, 7) + (w.weapon ? 3 : 0)) * (1 + 0.9 * (w.ptier ?? 0)) * (w.civ ? CIV[w.civ].dmg : 1) : w.gang === 'mafia' ? rand(10, 17) + (w.weapon ? 4 : 0) : w.gang === 'robber' ? rand(6, 12) + (w.weapon ? 3 : 0) : w.gang === 'enforcer' ? rand(13, 21) + (w.weapon ? 4 : 0) : w.gang === 'boxer' ? rand(11, 19) : w.gang === 'pickpocket' ? rand(3, 6) + (w.weapon ? 3 : 0) : w.gang === 'collector' ? rand(8, 14) + (w.weapon ? 3 : 0) : rand(3, 7) + (w.weapon ? 2 : 0);
       if (w.maskPhase === 1) w.atkT *= 0.7; // 54차 마르시온 웃는 가면: 빠르게
       const rcrit = !!w.spar?.refl && Math.random() * 100 < (w.spar.crit ?? 0); // 80차 거울 속 인간: 나와 같은 치명
-      const dmg = Math.max(1, Math.round(base * (w.maskPhase === 2 ? 1.5 : 1) * (rcrit ? CRIT_MULTIPLIER : 1)) - (tg.isPlayer && !w.hguard && !w.gunEater ? this.gear.dr ?? 0 : 0)); // 우는 가면: 무겁게 · 81차: 치안 천사의 빛 · 총을 든 대식자의 총알은 갑옷을 지난다
+      const dmg = Math.max(1, Math.round(base * (w.maskPhase === 2 ? 1.5 : 1) * (rcrit ? CRIT_MULTIPLIER : 1)) - (tg.isPlayer && !w.hguard && !w.gunEater && !w.monkFist ? this.gear.dr ?? 0 : 0)); // 우는 가면: 무겁게 · 81차: 치안 천사의 빛 · 총을 든 대식자의 총알은 갑옷을 지난다
       this.startAttack(w, tg, dmg, rcrit);
     }
   }

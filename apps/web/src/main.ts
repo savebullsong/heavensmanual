@@ -3,7 +3,7 @@
 import './canvasfix.ts'; // 29차: 맨 먼저 — 2D 캔버스를 메모리 쪽에
 import { Application } from 'pixi.js';
 import './style.css';
-import { WorldScene, BOSS_BACK_S, type WorldHooks, type Stance, type RemoteInfo, setGfxCompat, gfxCompat, gfxSelfTest, fireflyFloor, gkPatrolFloor, setInvadeForce } from './world.ts';
+import { WorldScene, ATK_INTERVAL, BOSS_BACK_S, type WorldHooks, type Stance, type RemoteInfo, setGfxCompat, gfxCompat, gfxSelfTest, fireflyFloor, gkPatrolFloor, setInvadeForce } from './world.ts';
 import { ShopRoom, type ShopTarget } from './shoproom.ts';
 import { Dialog } from './dialog.ts';
 import { openLookPanel, lookPanelInsets, type WearOpt, type LookPick } from './lookpanel.ts';
@@ -41,7 +41,7 @@ import * as sfx from './sfx.ts';
 import { bgmMode, setBgmMode, setIndoor, bgmVolume, setBgmVolume, type BgmMode } from './bgm.ts';
 import * as bgm from './bgm.ts';
 import { startHymn, stopHymn } from './hymn.ts';
-import { karmaDropChance, DONATION_DAILY_CAP, enhDmgMul, enhOddsFor, hellEntryShare, rebirthShare, faithDropMul, hellSaveChance, HELL_SAVE_COOLDOWN_MIN, critChance, agiDodge, statDamage, applyDeed, karmaPoints, fmtKarma, armorClass, addSoulExp, judge, evilRatio, HELL_START, prayerAnswerChance, restRegenPerMinute, isDanger, DEED_TABLE, newStats, soulExpToNext, maxHp as maxHpFor, rollBornHp, enhOdds, fmtOdds, resurrectionChance, RESURRECTION_COOLDOWN_H, POINTS_PER_RANK, STAT_KEYS, STAT_MAX, type DeedKey, type StatKey } from '../../../packages/shared/src/rules.ts';
+import { CRIT_MULTIPLIER, karmaDropChance, DONATION_DAILY_CAP, enhDmgMul, enhOddsFor, hellEntryShare, rebirthShare, faithDropMul, hellSaveChance, HELL_SAVE_COOLDOWN_MIN, critChance, agiDodge, statDamage, applyDeed, karmaPoints, fmtKarma, armorClass, addSoulExp, judge, evilRatio, HELL_START, prayerAnswerChance, restRegenPerMinute, isDanger, DEED_TABLE, newStats, soulExpToNext, maxHp as maxHpFor, rollBornHp, enhOdds, fmtOdds, resurrectionChance, RESURRECTION_COOLDOWN_H, POINTS_PER_RANK, STAT_KEYS, STAT_MAX, type DeedKey, type StatKey } from '../../../packages/shared/src/rules.ts';
 
 const state = load();
 
@@ -4724,7 +4724,8 @@ async function talkToBulda(force = false) {
     if (c === 0) { for (const line of L.buldaWhere) await dlg.say(line); }
     else if (c === 1) { for (const line of L.buldaWho) await dlg.say(line); }
     else if (c === 2) { await dlg.say(pick(L.buldaRaps)); }
-    else if (c === 3) {
+    else if (c === 3) { for (const line of L.buldaCrusade) await dlg.say(line); } // 114차: 천국이나 지옥이 정벌하러 오진 않나
+    else if (c === 4) {
       await dlg.say(L.buldaRebirthAsk);
       let y = await dlg.choose([L.buldaRebirthYes, L.carryAsk, L.buldaRebirthNo]);
       while (y === 1) { await dlg.say(carryText(false)); y = await dlg.choose([L.buldaRebirthYes, L.carryAsk, L.buldaRebirthNo]); } // 44차
@@ -11268,12 +11269,19 @@ function renderSoul() {
   ac.querySelector('b')!.textContent = L.defenseRow;
   ac.querySelector('em')!.textContent = String(g.def + agiDodge(s.agi) * 3); // 79차: 수치만 (장비 방어력 + 민첩이 올린 회피를 방어력으로 셈 · 회피 등급 1 = 방어력 3) // 78차: 민첩이 올린 회피도 방어력으로 셈 (회피 등급 1 = 방어력 3)
   // 78차: 공격력(힘 · 민첩 포함)을 방어 위에, 치명타율을 아래에
-  let atRow: HTMLElement | null = null;
+  const atRows: HTMLElement[] = [];
   { const wpn = state.equip?.weapon ? itemByKey(state.equip.weapon) : null, two = !g.ranged && !!wpn?.two, sd = statDamage(s, g.ranged), wd = 6 + g.atk * 3;
     const at = document.createElement('div'); at.className = 'stat-row soft'; at.innerHTML = '<b></b><em></em>';
     at.querySelector('b')!.textContent = L.attackRow;
     at.querySelector('em')!.textContent = String(Math.round(((wd - 6) + sd) * (two ? 1.35 : 1) * enhDmgMul(g.wenh ?? 0) / 3)); // 101차: 강화 배수 포함 (악마 기준) · 79차: 무기 공격력과 같은 단위로 수치만 (한 대 피해 ≈ 6 + 공격력 × 3)
-    atRow = at; }
+    // 114차 초당 피해: 공격력은 한 번 휘두를 때의 값 — 양손 무기는 1.6배 느리게 휘두르니 초당으로도 함께 (치명타 기댓값 포함 · 악마 기준, 싸울 때 뜨는 피해 숫자와 같은 단위)
+    const per = (6 + g.atk * 3 + sd) * (two ? 1.35 : 1) * enhDmgMul(g.wenh ?? 0) * (1 + (critChance(s.fai, s.agi) / 100) * (CRIT_MULTIPLIER - 1));
+    const gap = ATK_INTERVAL * (two ? 1.6 : 1) * (g.ranged ? g.rate ?? 1 : 1) * (g.haste ?? 1);
+    const dp = document.createElement('div'); dp.className = 'stat-row soft'; dp.innerHTML = '<b></b><em></em>';
+    dp.querySelector('b')!.textContent = L.dpsRow;
+    dp.querySelector('em')!.textContent = String(Math.round(per / gap));
+    dp.title = L.dpsTip;
+    atRows.push(at, dp); }
   const cr = document.createElement('div'); cr.className = 'stat-row soft'; cr.innerHTML = '<b></b><em></em>';
   cr.querySelector('b')!.textContent = L.critRow;
   cr.querySelector('em')!.textContent = `${Math.round(critChance(s.fai, s.agi) * 10) / 10}%`; // 79차: 수치만
@@ -11286,7 +11294,7 @@ function renderSoul() {
     kd.appendChild(nr);
   }
   { const bh = document.createElement('div'); bh.className = 'stat-row soft born-hp'; bh.innerHTML = '<b></b><em></em>'; bh.querySelector('b')!.textContent = L.bornHpRow; bh.querySelector('em')!.textContent = String(bornHp()); bh.title = L.bornHpTip; kd.appendChild(bh); } // 62차: 타고난 체력
-  if (atRow) kd.appendChild(atRow); kd.appendChild(ac); kd.appendChild(cr); // 타고난 체력 · 공격 · 방어 · 치명타
+  kd.append(...atRows); kd.appendChild(ac); kd.appendChild(cr); // 타고난 체력 · 공격 · 방어 · 치명타
   // 선행·악행: 이번 생(심판은 이것으로) · 모든 생에 걸친 영혼의 기록
   // 29차: 이번 생은 선악 저울 그래프 — 이번 생 전체의 누적량만 센다 (선행 1000 · 악행 1001이면 바늘이 악 쪽으로 살짝 → 지옥)
   const life = state.deeds ?? { good: 0, evil: 0 }, all = state.deedsAll ?? life;
