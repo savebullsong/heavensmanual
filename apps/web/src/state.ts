@@ -207,6 +207,11 @@ export interface Save {
   worn?: Partial<Record<'top' | 'bottom', string>>;
   /** 30차 내구도: 쓰고 있는 장비(열쇠)마다 남은 내구도 — 없으면 새것 */
   dura?: Record<string, number>;
+  /** 114차: 지난 수리 뒤 이 장비가 닳은 가장 깊은 지옥 층 (수리비 상한을 정한다) */
+  duraFloor?: Record<string, number>;
+  /** 114차 기부: 기금마다 낸 돈(속 단위 바트) · 영수증 번호 */
+  gifts?: Record<string, number>;
+  giftN?: number;
   /** 35차: 내구도 셈이 바뀐 판 (2 = 더 오래 가는 셈, 무기는 바닥나면 박살) */
   duraV?: number;
   /** 36차: 바뀐 조작 안내를 보였다 */

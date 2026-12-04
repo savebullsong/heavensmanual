@@ -4,6 +4,7 @@ import { more98 } from './i18n98.ts';
 import { more100 } from './i18n100.ts';
 import { more101 } from './i18n101.ts';
 import { more113 } from './i18n113.ts';
+import { more114 } from './i18n114.ts';
 export type Lang = 'ko' | 'th' | 'en';
 export const LANGS: Lang[] = ['ko', 'th', 'en'];
 
@@ -441,7 +442,7 @@ const extra = {
   },
 };
 
-export type Dict = (typeof dict)['ko'] & (typeof extra)['ko'] & (typeof more16)['ko'] & (typeof more98)['ko'] & (typeof more100)['ko'] & (typeof more101)['ko'] & (typeof more113)['ko'];
+export type Dict = (typeof dict)['ko'] & (typeof extra)['ko'] & (typeof more16)['ko'] & (typeof more98)['ko'] & (typeof more100)['ko'] & (typeof more101)['ko'] & (typeof more113)['ko'] & (typeof more114)['ko'];
 
 function deviceLang(): Lang {
   const list = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]) as string[];
@@ -461,9 +462,9 @@ export function setLang(l: Lang) {
 }
 const merged = {} as Record<Lang, Dict>;
 export function t(): Dict {
-  return (merged[current] ??= { ...dict[current], ...extra[current], ...more16[current], ...more98[current], ...more100[current], ...more101[current], ...more113[current] } as Dict);
+  return (merged[current] ??= { ...dict[current], ...extra[current], ...more16[current], ...more98[current], ...more100[current], ...more101[current], ...more113[current], ...more114[current] } as Dict);
 }
 /** 42차: 언어 하나의 글귀 전부 (관리자 '대화문 내려받기') */
 export function dictFor(l: Lang): Dict {
-  return (merged[l] ??= { ...dict[l], ...extra[l], ...more16[l], ...more98[l], ...more100[l], ...more101[l], ...more113[l] } as Dict);
+  return (merged[l] ??= { ...dict[l], ...extra[l], ...more16[l], ...more98[l], ...more100[l], ...more101[l], ...more113[l], ...more114[l] } as Dict);
 }

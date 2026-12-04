@@ -123,6 +123,7 @@ export const DEED_TABLE = {
   murder: { kind: 'evil', points: 10, exp: 100, note: '유저 살해 (밀쳐서 일으킨 사고사 포함)' },
   angelAssault: { kind: 'evil', points: 5, exp: 0, note: '천사 공격·유혹 — 현실로 강제 환생' },
   hellSoulHit: { kind: 'evil', points: 2, exp: 20, note: '지옥에서 다른 영혼 공격' },
+  borderHit: { kind: 'evil', points: 3, exp: 0, note: '경계의 해변에서 손을 듦 — 맞은 이마다 한 번 (114차 · 경험치 없음)' },
   // 카르마 변화 없음
   hellMonster: { kind: 'none', points: 0, exp: 10, note: '지옥 괴물 처치 — 경험치 = 10 × 층' },
   labor: { kind: 'none', points: 0, exp: 0, note: '노동 — 돈만 번다' },
@@ -140,6 +141,13 @@ export const DONATION_DAILY_CAP = 20;
  */
 export const KARMA_SCALE = 0.2;
 export const karmaPoints = (key: DeedKey) => Math.round(DEED_TABLE[key].points * KARMA_SCALE * 10) / 10;
+/**
+ * 114차 PK 패널티: 이번 윤회(이번 생)에 쌓은 악행만큼 쓰러질 때 장비 하나를 떨굴 확률.
+ * 100 이상이면 반드시 — 그 아래는 (악행 ÷ 100)^1.5. 한두 번 실수한 사람은 거의 잃지 않고, 사람을 거듭 친 자일수록 가파르게.
+ * 예: 2(한 사람 살해) → 0.3% · 10 → 3% · 30 → 16% · 50 → 35% · 80 → 72% · 100 → 100%
+ */
+export const KARMA_DROP_FULL = 100;
+export const karmaDropChance = (evil: number) => (evil <= 0 ? 0 : evil >= KARMA_DROP_FULL ? 1 : Math.pow(evil / KARMA_DROP_FULL, 1.5));
 /** 0.6 · 2 · 12.4 처럼 보이게 */
 export const fmtKarma = (n: number) => String(Math.round(n * 10) / 10);
 

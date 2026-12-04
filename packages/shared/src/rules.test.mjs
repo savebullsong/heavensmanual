@@ -1,6 +1,6 @@
 // node --experimental-strip-types 로 rules.ts 를 직접 불러와 확인한다
 import assert from 'node:assert/strict';
-import { hellEntryShare, atonedPoints, rebirthShare, judge, hellDepth, hellNeed, evilRatio, addSoulExp, soulExpToNext, applyDeed, carHit, maxHp, rollBornHp, isDanger, resurrectionChance, critChance, armorClass, agiDodge, statDamage, enhOdds, enhOddsFor, fmtOdds, enhDmgMul } from './rules.ts';
+import { hellEntryShare, atonedPoints, rebirthShare, judge, hellDepth, hellNeed, evilRatio, addSoulExp, soulExpToNext, applyDeed, carHit, maxHp, rollBornHp, isDanger, resurrectionChance, critChance, armorClass, agiDodge, statDamage, enhOdds, enhOddsFor, fmtOdds, enhDmgMul, karmaDropChance } from './rules.ts';
 
 assert.deepEqual(judge({ good: 0, evil: 0 }), { world: 'border' });
 assert.deepEqual(judge({ good: 5, evil: 5 }), { world: 'border' });
@@ -111,3 +111,12 @@ assert.equal(enhOddsFor(5, true), 0.5);
 assert.equal(enhOddsFor(8, true), enhOdds(7));
 assert.equal(enhOddsFor(8, false), enhOdds(8));
 console.log('rules 103: ok');
+// 114차: 악업 장비 떨굼 — 100 이상 반드시, 그 아래 (악행/100)^1.5
+assert.equal(karmaDropChance(0), 0);
+assert.equal(karmaDropChance(-3), 0);
+assert.equal(karmaDropChance(100), 1);
+assert.equal(karmaDropChance(250), 1);
+assert.ok(Math.abs(karmaDropChance(50) - 0.3536) < 0.001);
+assert.ok(karmaDropChance(2) < 0.01);
+assert.ok(karmaDropChance(99.9) > 0.99 && karmaDropChance(99.9) < 1);
+console.log('rules 114: ok');
