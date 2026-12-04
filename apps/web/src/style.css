@@ -721,6 +721,15 @@ body.passing #hud, body.passing .stance, body.passing .quick-slot, body.passing 
 .enh-result.good { color: #f2d27a; border-color: rgba(242, 210, 122, 0.45); background: rgba(242, 210, 122, 0.1); }
 .enh-result.evil { color: #f08a7a; border-color: rgba(240, 138, 122, 0.45); background: rgba(240, 138, 122, 0.1); }
 .enh-result.info { color: #e8e0cf; }
+/* 111차 에틸라 강화 결과: 화면 아래 가운데에 크게 */
+.enh-banner { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); z-index: 70; transform: translate(-50%, 14px); max-width: min(92vw, 560px); padding: 12px 22px; border-radius: 10px; font-weight: 700; font-size: 17px; line-height: 1.45; text-align: center; color: #f4ecd8; background: linear-gradient(rgba(30, 21, 14, 0.96), rgba(14, 10, 7, 0.97)); border: 1.5px solid #8a6a3a; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.04); opacity: 0; transition: opacity 0.22s ease, transform 0.22s ease; pointer-events: none; }
+.enh-banner.show { opacity: 1; transform: translate(-50%, 0); }
+.enh-banner.good { color: #ffe08a; border-color: #d4a84a; box-shadow: 0 0 26px rgba(242, 196, 90, 0.32), 0 10px 28px rgba(0, 0, 0, 0.55); }
+.enh-banner.evil { color: #ff9a88; border-color: #b04a3a; box-shadow: 0 0 22px rgba(220, 80, 60, 0.22), 0 10px 28px rgba(0, 0, 0, 0.55); }
+.eth-count { display: inline-block; min-width: 1.6em; margin: 0 3px; padding: 1px 8px; border-radius: 999px; font-size: 1.22em; font-weight: 800; line-height: 1.25; text-align: center; color: #1c140c; background: linear-gradient(#ffe7a0, #e8b84a); box-shadow: 0 0 10px rgba(242, 196, 90, 0.35); vertical-align: -1px; }
+.eth-count.none { color: #f4d8d0; background: #6a2a22; box-shadow: none; }
+.menu-list.eth-busy { opacity: 0.55; pointer-events: none; transition: opacity 0.2s; }
+@media (max-width: 640px) { .enh-banner { font-size: 15px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); } }
 
 /* 44차: 층주가 쓰러졌다 — 그 층의 모두가 보는 화면 가운데 큰 글 */
 .boss-fall { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; pointer-events: none; opacity: 0; transition: opacity .6s ease; background: radial-gradient(ellipse at center, rgba(255, 214, 120, 0.22), rgba(0, 0, 0, 0) 60%); }

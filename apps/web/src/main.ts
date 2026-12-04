@@ -6160,7 +6160,10 @@ function weightText(it: ItemDef) { return t().weightTag.replace('{n}', fmtWeight
 function fmtWeight(w: number) { return w < 0.1 ? '≈0' : w < 1 ? String(Math.round(w * 100) / 100) : String(Math.round(w * 10) / 10); }
 /** 61차 후속(3): 장비(무기 · 방어구 · 장신구 · 화살 · 탄약)의 설명은 어디서나 공격력 · 방어력 · 무게 셋만 */
 function isGearLike(it: ItemDef) { return isGearItem(it) || it.note === 'arrows' || it.note === 'ammo' || it.note === 'rifleammo' || it.note === 'fuel'; }
-function gearDesc(it: ItemDef, w = itemWeight(it)) { const L = t(); const mat = armorMat(it); return [L.statAtk.replace('{n}', String(it.atk ?? 0)), L.statDef.replace('{n}', String(it.def ?? 0)), ...(mat ? [L.armorMat[mat]] : []), L.weightTag.replace('{n}', fmtWeight(w))].join(' · '); } // 94차: 재질(천 · 가죽 · 사슬 · 판금)
+/** 111차: 양손 무기인가 (방패를 함께 들 수 없는 것 — 양손 근접 무기 · 활 · 총 · 화염방사기) */
+const twoHanded = (it: ItemDef) => !!it.ranged || !!it.two || TWO.has(it.sprite ?? it.key);
+const isHandWeapon = (it: ItemDef) => it.cat === 'weapon' && !['arrows', 'ammo', 'rifleammo', 'fuel'].includes(it.note ?? '');
+function gearDesc(it: ItemDef, w = itemWeight(it)) { const L = t(); const mat = armorMat(it); return [...(isHandWeapon(it) ? [twoHanded(it) ? L.handTwo : L.handOne] : []), L.statAtk.replace('{n}', String(it.atk ?? 0)), L.statDef.replace('{n}', String(it.def ?? 0)), ...(mat ? [L.armorMat[mat]] : []), L.weightTag.replace('{n}', fmtWeight(w))].join(' · '); } // 94차: 재질(천 · 가죽 · 사슬 · 판금)
 /** 91차: 고르는 목록에서 지금 입고 있는 장비에 작은 '착용' 표 */
 function markWorn(row: HTMLElement, key: string) {
   if (!Object.values(state.equip ?? {}).includes(key)) return;
@@ -6459,7 +6462,7 @@ function addToBag(it: ItemDef) {
  */
 function ammoGear() { queueMicrotask(() => { if (world) { world.setGear(gear()); renderAmmo(); } }); }
 /** 20차: 방패는 권총·활·양손 무기와 함께 들 수 없다 */
-const noShieldWith = (k?: string) => { const it = k ? itemByKey(k) : null; return !!it && (!!it.ranged || !!it.two || TWO.has(it.sprite ?? it.key)); };
+const noShieldWith = (k?: string) => { const it = k ? itemByKey(k) : null; return !!it && twoHanded(it); };
 // ───────────────────────── 30차: 내구도 · 수리 · 템브라 강화 ─────────────────────────
 /**
  * 장비의 처음 내구도 (35차: 너무 빨리 망가진다 — 늘렸다): 칼·연장 220 · 양손 무기 260 · 쏘는 무기 240 · 방어구 220.
@@ -6683,6 +6686,16 @@ const enhHaste = (enh = 0) => 1 - 0.02 * Math.floor(enh / 3);
 /** 44차: 대장간에서 일어난 일을 창 맨 위에 글로 남긴다 (다음 일이 생길 때까지) */
 let enhMsg: { text: string; tone: 'good' | 'evil' | 'info' } | null = null;
 function enhSay(text: string, tone: 'good' | 'evil' | 'info') { enhMsg = { text, tone }; } // 대장간 창 맨 위 한 줄로만 (아래 알림과 겹쳐 두 번 보이지 않게)
+/** 111차: 에틸라 강화 결과는 화면 아래 가운데에 크게 (성공 금빛 · 실패 붉게) — 창 맨 위 한 줄은 목록에 묻혀 잘 보이지 않았다 */
+let enhBannerT = 0;
+function enhBanner(text: string, tone: 'good' | 'evil' | 'info') {
+  document.querySelector('.enh-banner')?.remove();
+  const b = document.createElement('div'); b.className = `enh-banner ${tone}`; b.textContent = text;
+  document.body.appendChild(b);
+  requestAnimationFrame(() => b.classList.add('show'));
+  clearTimeout(enhBannerT);
+  enhBannerT = window.setTimeout(() => { b.classList.remove('show'); window.setTimeout(() => b.remove(), 350); }, tone === 'info' ? 2200 : 3400);
+}
 // ───────────────────────── 88차 에틸라 정제 (대장장이) · 뿌리기 (소지품) ─────────────────────────
 /** 정제 한 번에 드는 재료: 원석 하나 · 파편 열세 개 · 미정제 파우더 100g */
 const ETH_SHARDS = 13, ETH_GRAMS = 100;
@@ -6825,8 +6838,11 @@ function openEthylaUse() {
   const draw = () => {
     list.innerHTML = '';
     const have = state.bag?.epure ?? 0;
-    line.textContent = L.ethUseLine.replace('{n}', String(have));
-    if (enhMsg) { const r = document.createElement('p'); r.className = `enh-result ${enhMsg.tone}`; r.textContent = enhMsg.text; list.appendChild(r); }
+    // 111차: 가진 가루 수를 굵게 강조 (글 속 {n} 자리에 숫자 칩)
+    const [pre, post] = L.ethUseLine.split('{n}');
+    line.textContent = '';
+    const num = document.createElement('b'); num.className = `eth-count${have < 1 ? ' none' : ''}`; num.textContent = String(have);
+    line.append(pre ?? '', num, post ?? '');
     const ks = new Set<string>([...Object.values(state.equip ?? {}).filter(Boolean) as string[], ...Object.keys(state.bag ?? {}).filter((k) => (state.bag?.[k] ?? 0) > 0)]);
     const items = [...ks].map((k) => itemByKey(k)).filter((it) => it && it.hell && !it.smug && isGearItem(it) && it.note !== 'arrows' && !it.wreck && it.note !== 'fuel').sort(wornFirst); // 44차: 화살 묶음은 안 된다 · 55차: 단계 한계 없음 · 91차: 입은 것 먼저
     if (!items.length) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = L.enhNothing; list.appendChild(p); }
@@ -6849,16 +6865,18 @@ function openEthylaUse() {
       const where = !pk.dup ? '' : pk.slot ? `${L.slotNames[pk.slot]}${pk.slot === 'ring' ? ' 1' : pk.slot === 'ring2' ? ' 2' : ''} · ` : `${L.enhInBag.replace('{n}', String(pk.n))} · `;
       const row = itemRow(it, where + L.enhOdds.replace('{n}', String(next)).replace('{p}', fmtOdds(odds)), async () => {
         if (busyNow) return;
-        if ((state.bag?.epure ?? 0) < 1) { enhSay(L.enhNoPure, 'info'); draw(); return; }
+        if ((state.bag?.epure ?? 0) < 1) { enhBanner(L.enhNoPure, 'info'); return; }
         const odds2 = ethOdds(next, wpn); // 101차: 창이 열린 사이 마을로 걸어 들어왔을 수 있다
         if (!(await confirmBox(withItem(L.enhAsk, it.name[lang()]).replace('{n}', String(next)).replace('{p}', fmtOdds(odds2)), L.enhGo))) return;
         if ((state.bag?.epure ?? 0) < 1) return;
         busyNow = true;
+        list.classList.add('eth-busy'); // 가루가 내려앉는 동안은 다른 줄을 누르지 못하게 (흐리게)
         bagTake('epure', 1);
         world?.ethylaDust();
         sfx.sparkle();
         const ok = Math.random() < Math.min(odds2, ethOdds(next, wpn));
-        await new Promise((r) => setTimeout(r, 1100));
+        await new Promise((r) => setTimeout(r, 1100)); // 111차: 성공이든 실패든 같은 때(1.1초 뒤)에 결과 — 알림 · 숫자(+N · 남은 가루)가 한꺼번에 바뀐다
+        list.classList.remove('eth-busy');
         const base = it.base ?? it.key;
         if (ok) {
           const nk = `${base}+${next}`;
@@ -6874,11 +6892,11 @@ function openEthylaUse() {
           if (state.dura?.[it.key] !== undefined) { state.dura[nk] = state.dura[it.key]; if (!(state.bag![it.key] > 0)) delete state.dura[it.key]; }
           world?.ethylaGlow();
           sfx.sparkle(true);
-          enhSay(L.enhOk.replace('{item}', itemByKey(nk).name[lang()]) + (next % 3 === 0 ? ' ' + L.enhHasteUp.replace('{p}', String(Math.round((1 - enhHaste(next)) * 100))) : ''), 'good');
-        } else enhSay(L.enhFail.replace('{item}', it.name[lang()]), 'evil');
+          enhBanner(withItem(L.enhOk, itemByKey(nk).name[lang()]) + (next % 3 === 0 ? ' ' + L.enhHasteUp.replace('{p}', String(Math.round((1 - enhHaste(next)) * 100))) : ''), 'good');
+        } else enhBanner(withItem(L.enhFail, it.name[lang()]), 'evil'); // 111차: '반지은(는)' → '반지는'
         busyNow = false;
         save(state); world?.setGear(gear()); renderQuick();
-        if (el.isConnected) draw();
+        if (el.isConnected) draw(); // 알림과 같은 장면에서 +N · 남은 가루 수가 바뀐다
       }, (state.bag?.epure ?? 0) < 1);
       if (pk.slot || !pk.dup) markWorn(row, it.key); // 가방에 남은 줄에는 '착용'을 달지 않는다
       list.appendChild(row);

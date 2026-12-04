@@ -64,6 +64,7 @@ export const more101 = {
     adPoorBank: "광고는 하루 최소 {min}부터예요. 지갑에는 {w} 있으시네요. 광고 값은 지갑에서 내셔야 하니, 은행에서 찾아오시면 바로 내실 수 있어요.",
     adPanelErr: "죄송해요, 광고 창이 열리지 않네요. 잠시 뒤에 다시 와 주세요.",
     enhInBag: "가방 {n}개",
+    handTwo: "양손 무기", handOne: "한손 무기",
   },
   th: {
     adminRandomLbl: 'วาร์ปสุ่ม',
@@ -129,6 +130,7 @@ export const more101 = {
     adPoorBank: "ค่าโฆษณาขั้นต่ำวันละ {min} ค่ะ ในกระเป๋ามี {w} ค่าโฆษณาต้องจ่ายจากกระเป๋าเงิน ถอนเงินจากธนาคารมาก็ลงได้เลยค่ะ",
     adPanelErr: "ขออภัยค่ะ หน้าลงโฆษณาเปิดไม่ขึ้น ลองใหม่อีกครั้งในอีกสักครู่นะคะ",
     enhInBag: "ในกระเป๋า {n} ชิ้น",
+    handTwo: "อาวุธสองมือ", handOne: "อาวุธมือเดียว",
   },
   en: {
     adminRandomLbl: 'Random teleport',
@@ -194,5 +196,6 @@ export const more101 = {
     adPoorBank: "Ads start at {min} a day. You have {w} in your wallet. Ads are paid from your wallet — withdraw from the bank and you can place one right away.",
     adPanelErr: "Sorry, the ad form won't open. Please try again in a moment.",
     enhInBag: "In bag ×{n}",
+    handTwo: "Two-handed", handOne: "One-handed",
   },
 };
