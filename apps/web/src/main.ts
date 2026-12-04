@@ -1578,6 +1578,7 @@ const hooks: WorldHooks = {
     openStore(kind, name, cuisine);
   },
   away() {
+    if (performance.now() < adPanelGuard && document.querySelector('.ad-panel')) return; // 108차
     document.querySelector('.store-panel')?.remove();
   },
   person(id, info, x, y, attack) {
@@ -2570,7 +2571,7 @@ const refreshLetters = async () => { const ls = await net.myLetters(); if (ls.le
 void refreshLetters();
 setInterval(() => { if (!document.hidden) void refreshLetters(); }, 300000);
 /** 52차 우체국 창구: 기원 편지의 답장을 찾는다 (지옥엔 우체국이 없다 — 죄인은 답장을 받을 자격이 없다) */
-// ───────── 83차 광고 창구: 게임 돈 입찰 · 내 광고 · 정기 게재 문의 ─────────
+// ───────── 83차 광고 창구 → 108차 어퍼스페이스(UpperSpace): 단기 광고(게임 돈 입찰) · 장기 광고(준비 중 · 메일) · 내 광고 ─────────
 /** 92차: 광고 하루 값의 바닥 (서버 hm_ad_bid의 10,000과 같다) */
 const AD_MIN = 10000;
 async function adTalk() {
@@ -2578,10 +2579,10 @@ async function adTalk() {
   busy = true;
   dlg.open({ name: L.adDeskName, exit: true });
   await dlg.say(pick(L.adGreet));
-  const c = await dlg.choose([L.adOptBid, L.adOptMine, L.adOptRegular, L.adOptBye]);
+  const c = await dlg.choose([L.adOptShort, L.adOptLong, L.adOptMine, L.adOptBye]);
   if (dlg.cancelled || c === 3) { endTalk(); return; }
-  if (c === 2) { // 정기 게재: 운영자 메일
-    await dlg.say(L.adRegular);
+  if (c === 1) { // 장기 광고: 아직 준비 중 — 운영자 메일
+    await dlg.say(L.adLongSoon);
     const k = await dlg.choose([L.adMailWrite, L.aboutCopy, L.adOptBye]);
     if (!dlg.cancelled && k === 0) { location.href = `mailto:${CONTACT_MAIL}?subject=${encodeURIComponent(L.adMailSubject)}`; toast(CONTACT_MAIL); } // 89차: 떼어 낸 <a>.click()은 설치 앱에서 아무 일도 없었다
     if (!dlg.cancelled && k === 1) { try { await navigator.clipboard.writeText(CONTACT_MAIL); toast(L.aboutCopied, 'good'); } catch { toast(CONTACT_MAIL); } }
@@ -2589,19 +2590,29 @@ async function adTalk() {
     return;
   }
   if (!net.account()) { await dlg.say(L.adLogin); endTalk(); return; }
-  if (c === 1) { endTalk(); void openMyAds(); return; }
+  if (c === 2) { endTalk(); void openMyAds(); return; }
+  // 단기 광고: 15초 · 한 시간에 한 번 · 24시간 — 매시 정해진 1분, 자리 60개, 한 사람 하나
+  await dlg.say(L.adShortHow);
+  const go = await dlg.choose([L.adShortGo, L.adOptBye]);
+  if (dlg.cancelled || go !== 0) { endTalk(); return; }
   // 92차: 천국 돈으로는 광고를 낼 수 없다 — 천국의 창구는 지상의 은행 계좌와 이어져 있다 (이승에 남긴 은행 돈에서 빠진다)
   if (realm() === 'heaven') {
     await dlg.say(L.adHeavenLink.replace('{b}', cashText(Math.floor(state.bank ?? 0), false)));
     if ((state.bank ?? 0) < AD_MIN) { await dlg.say(L.adHeavenPoor); await dlg.say(L.adHeavenReborn); endTalk(); return; }
   }
-  // 89차: 서버에 묻는 동안 '확인 중' 한마디 (예전엔 누른 뒤 아무 말 없이 기다려 반응이 없는 줄 알았다) · 8초 넘으면 그만
-  void dlg.say(L.adChecking);
+  // 89차: 서버에 묻는 동안 '확인 중' 한마디 · 8초 넘으면 그만
+  // 108차: '확인 중'을 눌러 넘기는 대사로 띄우지 않는다 — 예전엔 그 줄을 넘기려고 누른 손가락이, 대화가 먼저 닫힌 뒤 바닥에 떨어져
+  //   (바닥을 누르면 가게 창을 닫는다) 막 뜬 광고 창이 곧바로 사라졌다 ('광고 내기를 눌러도 아무 일도 없음'). 늦을 때만 짧은 알림으로
+  const slow = window.setTimeout(() => toast(L.adChecking), 450);
   const bd = await Promise.race([net.adNow(), new Promise<null>((r) => setTimeout(() => r(null), 8000))]);
+  clearTimeout(slow);
   if (!bd) { await dlg.say(L.adOff); endTalk(); return; }
   endTalk();
   openAdPanel(bd);
+  adPanelGuard = performance.now() + 700;
 }
+/** 108차: 광고 창이 막 뜬 뒤 잠깐은 바닥을 눌러도(대화를 넘기던 손가락) 창을 닫지 않는다 */
+let adPanelGuard = 0;
 /** 83차 광고 내기 창: 글자/그림 · 바탕색 · 미리 보기(전광판 그대로) · 하루 값(최소부터 한 단계씩) */
 function openAdPanel(bd: net.AdBoard) {
   const L = t();
@@ -2628,8 +2639,8 @@ function openAdPanel(bd: net.AdBoard) {
   q2<HTMLElement>('.menu-head b').textContent = L.adTitle;
   (q2<HTMLButtonElement>('.menu-close')).onclick = () => el.remove();
   const free = bd.cap - bd.paid.length;
-  q2<HTMLElement>('.ad-state').textContent = bd.full ? L.adFull.replace('{low}', cash(bd.min - bd.step)) : L.adFree.replace('{n}', String(free));
-  q2<HTMLElement>('.ad-rule').textContent = `${L.adRule.replace('{step}', cash(bd.step))} ${L.adPolicy}`;
+  q2<HTMLElement>('.ad-state').textContent = bd.full ? L.adFull.replace('{low}', cash(bd.min - bd.step)) : L.adFree.replace('{n}', String(Math.max(0, free))).replace('{cap}', String(bd.cap));
+  q2<HTMLElement>('.ad-rule').textContent = `${L.adRule.replace('{step}', cash(bd.step)).replace('{cap}', String(bd.cap))} ${L.adPolicy}`;
   const kinds = el.querySelectorAll<HTMLButtonElement>('.ad-kind button');
   kinds[0].textContent = L.adKindText; kinds[1].textContent = L.adKindImg;
   const input = q2<HTMLInputElement>('.ad-input'); input.placeholder = L.adTextPh;
@@ -2644,6 +2655,13 @@ function openAdPanel(bd: net.AdBoard) {
   let min = bd.min, amount = bd.min;
   const cols = q2<HTMLElement>('.ad-cols');
   for (const c of COLS) { const b = document.createElement('button'); b.style.background = c; b.setAttribute('aria-label', c); b.onclick = () => { color = c; draw(); }; cols.appendChild(b); }
+  const walletSeen = () => {
+    if (heavenAd || !el.isConnected) return false;
+    const m = document.querySelector<HTMLElement>('#hud .hud-money');
+    if (!m || !m.offsetParent) return false;
+    const a = m.getBoundingClientRect(), b = el.getBoundingClientRect();
+    return a.width > 0 && !(a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top);
+  };
   const draw = () => {
     kinds.forEach((b) => b.classList.toggle('on', b.dataset.k === kind));
     q2<HTMLElement>('.ad-text').hidden = kind !== 'text';
@@ -2655,7 +2673,8 @@ function openAdPanel(bd: net.AdBoard) {
     g.clearRect(0, 0, AD_W, AD_H); g.drawImage(c2, 0, 0);
     if (kind === 'img' && !imgEl) drawAdGuide(g, L.adSafe); // 89차: 크기와 글씨 안전 영역(점선)을 보여 준다
     q2<HTMLElement>('.ad-amt').textContent = cash(amount);
-    q2<HTMLElement>('.ad-sub').textContent = `${L.adMinNote.replace('{min}', cash(min))} · ${(heavenAd ? L.adBankHave : L.adWallet).replace('{w}', cash(adPurse()))}`;
+    // 108차: 지갑 칩이 화면에 보이면(넓은 화면) 패널에 가진 돈을 또 적지 않는다 — 폰에서 패널이 칩을 가리면 적는다 · 천국은 은행 돈이라 늘 적는다
+    q2<HTMLElement>('.ad-sub').textContent = L.adMinNote.replace('{min}', cash(min)) + (walletSeen() ? '' : ` · ${(heavenAd ? L.adBankHave : L.adWallet).replace('{w}', cash(adPurse()))}`);
     (q2<HTMLButtonElement>('.ad-minus')).disabled = amount <= min;
     go.disabled = kind === 'text' ? !body : !img;
   };
@@ -2681,8 +2700,7 @@ function openAdPanel(bd: net.AdBoard) {
       if (heavenAd) state.bank = r.bank ?? Math.max(0, (state.bank ?? 0) - amount); else state.wallet = r.wallet;
       ecoLog('spend', 'service', amount);
       save(state); void net.pushSave(state, true); updateHud();
-      const at = r.slot * 30;
-      toast(L.adDone.replace('{slot}', String(r.slot + 1)).replace('{mm}', String(Math.floor(at / 60))).replace('{ss}', String(at % 60).padStart(2, '0')), 'good');
+      toast(L.adDone.replace('{mm}', String(r.slot % 60).padStart(2, '0')), 'good'); // 108차: 자리 번호 = 매시 그 분
       sfx.chime();
       el.remove();
       return;
@@ -2693,6 +2711,7 @@ function openAdPanel(bd: net.AdBoard) {
   };
   draw();
   document.body.appendChild(el);
+  draw(); // 108차: 붙인 뒤 한 번 더 — 패널이 지갑 칩을 가리는지 보고 가진 돈 줄을 정한다
 }
 /** 83차 내 광고: 나가는 중(남은 시간) · 밀려남/내려짐(돌려받은 돈) · 끝남 */
 async function openMyAds() {

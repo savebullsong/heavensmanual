@@ -227,7 +227,7 @@ async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : l
       : tab === 'legal'
       ? '게임 설정 \'Heaven\'s Manual 정보\'의 이용약관 · 개인정보처리방침 페이지(/terms · /privacy)에 들어가는 회사 정보와 글입니다. 회사 정보는 두 문서에 함께 쓰입니다. 글 칸을 비워 두면 기본 글이 나가고, 기본 글 속 {company} 같은 칸은 위 회사 정보로 채워집니다. 저장하면 바로 반영됩니다. 법률 전문가에게 한 번 확인받는 것을 권합니다.'
       : tab === 'ads'
-      ? '강남 테헤란로 · 수쿰빗 아속의 광고판 빌딩 전광판입니다. 한 시간은 15초 칸 240개 — 짝수 칸 120개는 게임 돈으로 입찰한 광고(한 광고가 하루 동안 한 시간에 한 번), 홀수 칸과 비어 있는 짝수 칸은 여기서 넣은 관리자 광고가 차례로 나갑니다. 관리자 광고가 없으면 기본 배너가 나갑니다. 문제 있는 유료 광고는 내리면 남은 시간만큼 그 사람 은행으로 돌려주고 쪽지를 보냅니다.'
+      ? '현실 · 천국 · 지옥의 모든 전광판이 서버 시각으로 같은 순간 같은 광고를 냅니다. 1분은 15초 칸 넷 — 첫 칸은 게임 돈으로 입찰한 단기 광고(60자리 = 매시 0~59분, 한 광고가 하루 동안 한 시간에 한 번 · 한 사람 하나), 나머지 셋은 여기서 넣은 관리자 광고 10자리가 차례로 나갑니다(한 광고가 한 시간에 18번). 빈 칸은 기본 배너가 돌아가며 채우고, 유료 60 · 관리자 10이 다 찼을 때만 기본 배너가 쉽니다. 문제 있는 유료 광고는 내리면 남은 시간만큼 그 사람 은행으로 돌려주고 쪽지를 보냅니다.'
       : tab === 'letters'
       ? '현실·천국의 종교시설과 지옥 속죄의 회당에서 영혼들이 쓴 편지입니다. 답을 적으면 그 사람의 \'보낸 편지\' 아래에 조용히 보일 뿐, 게임은 답이 온다고 알리지 않습니다. 참고용으로 읽고 지워도 됩니다.'
       : tab === 'lines'
@@ -651,12 +651,13 @@ function adminAds() {
     if (kind.value === 'text' && !body.value.trim()) { body.focus(); return; }
     if (kind.value === 'img' && !img) { stat.textContent = '그림을 골라 주세요.'; return; }
     add.disabled = true;
-    const j = await call({ op: 'put', kind: kind.value, body: body.value.trim(), img: kind.value === 'img' ? img : null, color: kind.value === 'text' ? color.value : null, sort: Number(sort.value) || 0, on: true });
+    const j = await call({ op: 'put', kind: kind.value, body: body.value.trim(), img: kind.value === 'img' ? img : null, color: kind.value === 'text' ? color.value : null, sort: Number(sort.value) || 0, on: adOnN < 10 }); // 108차: 10자리가 차 있으면 꺼진 채로 넣는다
     add.disabled = false;
-    stat.textContent = j.ok ? '넣었습니다. 1분 안에 전광판에 나옵니다.' : j.error === 'nodb' || /db 4/.test(j.error ?? '') ? '서버에 광고판 기능이 아직 없습니다 (DB 적용 필요).' : `실패: ${j.error ?? '알 수 없음'}`;
+    stat.textContent = j.ok ? (adOnN < 10 ? '넣었습니다. 1분 안에 전광판에 나옵니다.' : '넣었습니다. 켜진 관리자 광고가 10개라 꺼진 채로 들어갔습니다.') : j.error === 'nodb' || /db 4/.test(j.error ?? '') ? '서버에 광고판 기능이 아직 없습니다 (DB 적용 필요).' : `실패: ${j.error ?? '알 수 없음'}`;
     if (j.ok) { body.value = ''; img = null; file.value = ''; draw(); void load(); }
   };
   const mine = h('div', 'ad-list'), paid = h('div', 'ad-list');
+  let adOnN = 0; // 108차: 켜진 관리자 광고 수 (10자리)
   // 92차 기본 배너 켜고 끄기 (기본은 켜짐): 지옥 '회개하라' · '천국으로 오세요' · 방콕 · 서울 · 천국 공익 배너
   const house = h('div', 'ad-house');
   const hbox = h('input'); hbox.type = 'checkbox'; hbox.checked = true; hbox.id = 'ad-house-on';
@@ -685,10 +686,14 @@ function adminAds() {
     try { const r = await fetch('api/ads', { headers: { 'x-admin-key': key } }); if (r.status === 401) { showLogin('다시 로그인해 주세요.'); return; } j = await r.json(); } catch { stat.textContent = '불러오지 못했습니다.'; return; }
     if (j.error) { stat.textContent = j.error === 'nodb' || /db 4/.test(j.error) ? '서버에 광고판 기능이 아직 없습니다 (DB 적용 필요). 지금은 기본 배너만 나갑니다.' : `불러오지 못했습니다: ${j.error}`; return; }
     if (!j.admin?.length) mine.append(h('p', 'muted', '아직 없습니다 — 기본 배너(이 자리에 광고를 · 곳마다 다른 공익/홍보 배너 · 게임 이름)가 나갑니다.'));
+    // 108차: 관리자 광고는 10자리 — 켜진 것이 10개면 더 켜지 않는다 (11번째부터는 나가지 않는다)
+    const onN = (j.admin ?? []).filter((x) => x.on).length;
+    adOnN = onN;
+    mine.append(h('p', 'muted', `켜진 관리자 광고 ${onN}/10 — 순서대로 10자리에 하나씩, 한 광고가 한 시간에 18번 나갑니다.${onN >= 10 ? ' 자리가 다 찼습니다. 새로 넣는 광고는 꺼진 채로 들어갑니다.' : ''}`));
     for (const a of j.admin ?? []) {
       const row = h('div', 'ad-item' + (a.on ? '' : ' off'));
       const tog = h('button', '', a.on ? '끄기' : '켜기');
-      tog.onclick = async () => { await call({ op: 'put', id: a.id, kind: a.kind, body: a.body, img: null, color: a.color, sort: a.sort, on: !a.on }); void load(); };
+      tog.onclick = async () => { if (!a.on && onN >= 10) { stat.textContent = '관리자 광고는 10개까지 켤 수 있습니다. 다른 광고를 먼저 끄세요.'; return; } const r = await call({ op: 'put', id: a.id, kind: a.kind, body: a.body, img: null, color: a.color, sort: a.sort, on: !a.on }); if (r.error === 'cap') stat.textContent = '관리자 광고는 10개까지 켤 수 있습니다.'; void load(); };
       const del = h('button', 'danger', '지우기');
       del.onclick = async () => { if (!confirm('이 관리자 광고를 지울까요?')) return; await call({ op: 'del', id: a.id }); void load(); };
       row.append(thumb(a), h('span', '', `#${a.id} · 순서 ${a.sort} · ${a.kind === 'img' ? '그림' : '글자'}${a.body ? ' · ' + a.body : ''}`), tog, del);
@@ -699,8 +704,7 @@ function adminAds() {
       const row = h('div', 'ad-item');
       const del = h('button', 'danger', '내리기 (남은 몫 돌려줌)');
       del.onclick = async () => { if (!confirm(`#${a.id} 광고를 내릴까요? 남은 시간만큼 ${a.who ?? '광고주'}에게 돌려줍니다.`)) return; const r = await call({ op: 'del', id: a.id }); stat.textContent = r.ok ? `내렸습니다 · 돌려준 돈 ${Number(r.refund ?? 0).toLocaleString()}밧` : '실패'; void load(); };
-      const at = Math.round(a.slot * 30);
-      row.append(thumb(a), h('span', '', `${a.slot + 1}번 자리 (매시 ${Math.floor(at / 60)}분 ${String(at % 60).padStart(2, '0')}초) · ${a.who ?? '?'} · 하루 ${Number(a.amount).toLocaleString()}밧 (₩${(Number(a.amount) * 40).toLocaleString()}) · ${new Date(a.ends).toLocaleString('ko-KR')}까지${a.body ? ' · ' + a.body : ''}`), del);
+      row.append(thumb(a), h('span', '', `매시 ${String(a.slot % 60).padStart(2, '0')}분 자리 · ${a.who ?? '?'} · 하루 ${Number(a.amount).toLocaleString()}밧 (₩${(Number(a.amount) * 40).toLocaleString()}) · ${new Date(a.ends).toLocaleString('ko-KR')}까지${a.body ? ' · ' + a.body : ''}`), del);
       paid.append(row);
     }
   };

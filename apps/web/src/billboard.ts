@@ -1,7 +1,7 @@
 import { houseAdsOn } from './gamecfg.ts';
 // 83차 광고판 빌딩 — 강남 테헤란로 · 수쿰빗 아속
 // 1층은 유리 로비(광고 창구), 그 위로 어두운 유리 타워가 서고, 거리 쪽 면에 16:9 LED 전광판이 붙는다.
-// 전광판은 15초마다 바뀐다: 한 시간 240칸 — 짝수 칸 120개는 게임 돈 광고(한 광고가 한 칸), 홀수 칸과 빈 짝수 칸은 관리자 광고 → 그것도 없으면 기본 배너
+// 108차: 전광판은 15초마다 바뀐다 — 1분 = 칸 넷: 첫 칸 유료 광고(60자리 = 매시 그 분) · 셋은 관리자 광고 10자리 차례 · 빈 칸은 기본 배너 (adAt)
 import type { Building } from './zone.ts';
 import { frame } from './heavenworld.ts';
 import * as net from './net.ts';
@@ -175,13 +175,23 @@ export function adBoardNow() { return board; }
  *  관리자가 기본 배너를 끄면(houseAdsOn) 0 · 1 · 2만 돈다 */
 export type AdWhere = 'bkk' | 'seoul' | 'hell' | 'heaven' | '';
 const HOUSE: Record<AdWhere, number[]> = { hell: [1, 3, 0, 4], heaven: [1, 7, 0, 8], bkk: [1, 5, 0, 2], seoul: [1, 6, 0, 2], '': [0, 1, 2] };
+/**
+ * 108차 시간표 — 1분은 15초 칸 넷: 첫 칸은 유료 광고(60자리 = 매시 0~59분, 자리 번호가 곧 그 분), 나머지 셋은 관리자 광고 10자리를 차례로
+ * (한 시간 180칸 → 관리자 광고 하나가 18번). 빈 칸은 기본 배너가 돌아가며 채운다 — 유료 60 · 관리자 10이 다 찼을 때만 기본 배너가 쉰다.
+ * 모든 광고판(현실 · 천국 · 지옥)이 서버 시각으로 같은 순간 같은 광고를 낸다 (기본 배너만 곳마다 다르다 — 92차)
+ */
+export const AD_PAID_CAP = 60, AD_ADMIN_CAP = 10;
 export function adAt(nowMs = Date.now() + off, where: AdWhere = ''): { key: string; item?: AdItem; def?: number } {
-  const turn = Math.floor(nowMs / 15000), slot = turn % 240;
-  if (slot % 2 === 0) { const p = board?.paid.find((x) => x.slot === slot / 2); if (p) return { key: `p${p.id}`, item: p }; }
-  const ad = board?.admin ?? [];
-  if (ad.length) { const a = ad[Math.floor(turn / 2) % ad.length]; return { key: `a${a.id}`, item: a }; }
+  const turn = Math.floor(nowMs / 15000), m = Math.floor(turn / 4) % 60, q = turn % 4;
+  if (q === 0) {
+    const p = board?.paid.find((x) => x.slot === m) ?? board?.paid.find((x) => (x.slot ?? -1) % 60 === m); // 옛 120자리 광고(60~119)는 그 분에 빈자리가 있을 때만
+    if (p) return { key: `p${p.id}`, item: p };
+  } else {
+    const a = (board?.admin ?? []).slice(0, AD_ADMIN_CAP)[(m * 3 + q - 1) % AD_ADMIN_CAP];
+    if (a) return { key: `a${a.id}`, item: a };
+  }
   const list = houseAdsOn() ? HOUSE[where] : HOUSE[''];
-  const k = list[Math.floor(turn / 2) % list.length];
+  const k = list[(Math.floor(turn / 4) + q) % list.length];
   return { key: `d${k}`, def: k };
 }
 export function adLeft(nowMs = Date.now() + off) { return 15 - ((nowMs / 1000) % 15); }

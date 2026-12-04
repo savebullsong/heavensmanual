@@ -54,6 +54,12 @@ export const more101 = {
     // 107차 우주새 깃털
     keepNoDrop: "{item}은(는) 버릴 수 없어요.",
     featherDrop: "무언가 가볍게, 아주 가볍게 내려앉는다…",
+    // 108차 어퍼스페이스 (광고 창구)
+    adOptShort: "단기 광고",
+    adOptLong: "장기 광고",
+    adShortGo: "광고 내기",
+    adShortHow: "단기 광고는 15초짜리 광고가 한 시간에 한 번씩, 24시간 동안 나가요. 매시 정해진 1분에 나가고, 자리는 60개예요. 한 분이 하나만 내실 수 있어요.",
+    adLongSoon: "장기 광고는 아직 준비 중이에요. 문의는 abyss@heavensmanual.com 으로 주세요.",
   },
   th: {
     adminRandomLbl: 'วาร์ปสุ่ม',
@@ -109,6 +115,12 @@ export const more101 = {
     // 107차 우주새 깃털
     keepNoDrop: "{item} ทิ้งไม่ได้",
     featherDrop: "มีบางอย่างร่อนลงมาอย่างแผ่วเบา… เบามาก",
+    // 108차 어퍼스페이스 (광고 창구)
+    adOptShort: "โฆษณาระยะสั้น",
+    adOptLong: "โฆษณาระยะยาว",
+    adShortGo: "ลงโฆษณา",
+    adShortHow: "โฆษณาระยะสั้นยาว 15 วินาที ขึ้นจอชั่วโมงละครั้ง ตลอด 24 ชั่วโมงค่ะ ขึ้นในนาทีเดิมของทุกชั่วโมง มีทั้งหมด 60 ที่ และหนึ่งคนลงได้หนึ่งโฆษณาค่ะ",
+    adLongSoon: "โฆษณาระยะยาวยังอยู่ระหว่างเตรียมการค่ะ สอบถามได้ที่ abyss@heavensmanual.com",
   },
   en: {
     adminRandomLbl: 'Random teleport',
@@ -164,5 +176,11 @@ export const more101 = {
     // 107차 우주새 깃털
     keepNoDrop: "You can’t discard {item}.",
     featherDrop: "Something settles down — lightly, so very lightly…",
+    // 108차 어퍼스페이스 (광고 창구)
+    adOptShort: "Short-term ad",
+    adOptLong: "Long-term ad",
+    adShortGo: "Place an ad",
+    adShortHow: "A short-term ad is 15 seconds, once an hour, for 24 hours — always in the same minute of the hour. There are 60 slots, and each person can run one.",
+    adLongSoon: "Long-term ads are still being prepared. For inquiries, write to abyss@heavensmanual.com.",
   },
 };
