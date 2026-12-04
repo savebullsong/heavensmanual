@@ -60,6 +60,9 @@ export const more101 = {
     adShortGo: "광고 내기",
     adShortHow: "단기 광고는 15초짜리 광고가 한 시간에 한 번씩, 24시간 동안 나가요. 매시 정해진 1분에 나가고, 자리는 60개예요. 한 분이 하나만 내실 수 있어요.",
     adLongSoon: "장기 광고는 아직 준비 중이에요. 문의는 abyss@heavensmanual.com 으로 주세요.",
+    adPoor: "광고는 하루 최소 {min}부터예요. 지금 지갑에 {w} 있으시니 {need} 더 있어야 해요. 넉넉해지면 다시 와 주세요.",
+    adPoorBank: "광고는 하루 최소 {min}부터예요. 지갑에는 {w} 있으시네요. 광고 값은 지갑에서 내셔야 하니, 은행에서 찾아오시면 바로 내실 수 있어요.",
+    adPanelErr: "죄송해요, 광고 창이 열리지 않네요. 잠시 뒤에 다시 와 주세요.",
   },
   th: {
     adminRandomLbl: 'วาร์ปสุ่ม',
@@ -121,6 +124,9 @@ export const more101 = {
     adShortGo: "ลงโฆษณา",
     adShortHow: "โฆษณาระยะสั้นยาว 15 วินาที ขึ้นจอชั่วโมงละครั้ง ตลอด 24 ชั่วโมงค่ะ ขึ้นในนาทีเดิมของทุกชั่วโมง มีทั้งหมด 60 ที่ และหนึ่งคนลงได้หนึ่งโฆษณาค่ะ",
     adLongSoon: "โฆษณาระยะยาวยังอยู่ระหว่างเตรียมการค่ะ สอบถามได้ที่ abyss@heavensmanual.com",
+    adPoor: "ค่าโฆษณาขั้นต่ำวันละ {min} ค่ะ ตอนนี้ในกระเป๋ามี {w} ยังขาดอีก {need} ไว้มีพอแล้วค่อยกลับมานะคะ",
+    adPoorBank: "ค่าโฆษณาขั้นต่ำวันละ {min} ค่ะ ในกระเป๋ามี {w} ค่าโฆษณาต้องจ่ายจากกระเป๋าเงิน ถอนเงินจากธนาคารมาก็ลงได้เลยค่ะ",
+    adPanelErr: "ขออภัยค่ะ หน้าลงโฆษณาเปิดไม่ขึ้น ลองใหม่อีกครั้งในอีกสักครู่นะคะ",
   },
   en: {
     adminRandomLbl: 'Random teleport',
@@ -182,5 +188,8 @@ export const more101 = {
     adShortGo: "Place an ad",
     adShortHow: "A short-term ad is 15 seconds, once an hour, for 24 hours — always in the same minute of the hour. There are 60 slots, and each person can run one.",
     adLongSoon: "Long-term ads are still being prepared. For inquiries, write to abyss@heavensmanual.com.",
+    adPoor: "Ads start at {min} a day. You have {w} in your wallet, so you're {need} short. Come back when you have enough.",
+    adPoorBank: "Ads start at {min} a day. You have {w} in your wallet. Ads are paid from your wallet — withdraw from the bank and you can place one right away.",
+    adPanelErr: "Sorry, the ad form won't open. Please try again in a moment.",
   },
 };

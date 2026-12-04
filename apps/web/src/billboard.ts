@@ -171,7 +171,7 @@ export function ensureAds() {
 }
 export function adBoardNow() { return board; }
 /** 지금 이 순간의 광고 (모두가 같은 순간에 같은 광고를 본다 — 서버 시각 기준) */
-/** 92차: 기본 배너는 곳마다 다르다 — 0 게임 이름 · 1 이 자리에 광고를 · 2 정기 광고 문의 · 3 지옥 회개 · 4 지옥→천국 · 5 방콕 · 6 서울 · 7 천국 쓰레기 · 8 천국 고성방가.
+/** 92차: 기본 배너는 곳마다 다르다 — 0 게임 이름 · 1 이 자리에 광고를 · 2 장기 광고 문의 · 3 지옥 회개 · 4 지옥→천국 · 5 방콕 · 6 서울 · 7 천국 쓰레기 · 8 천국 고성방가.
  *  관리자가 기본 배너를 끄면(houseAdsOn) 0 · 1 · 2만 돈다 */
 export type AdWhere = 'bkk' | 'seoul' | 'hell' | 'heaven' | '';
 const HOUSE: Record<AdWhere, number[]> = { hell: [1, 3, 0, 4], heaven: [1, 7, 0, 8], bkk: [1, 5, 0, 2], seoul: [1, 6, 0, 2], '': [0, 1, 2] };
@@ -253,7 +253,7 @@ export function renderAd(a: { item?: AdItem; def?: number }, L: { bbDef: string[
     g.font = `800 10px ${FONT}`; g.textAlign = 'right'; g.globalAlpha = 0.6; g.fillText(L.bbTag, AD_W - 10, AD_H - 10); g.globalAlpha = 1;
     return c;
   }
-  // 기본 배너: 0 게임 이름 · 1 이 자리에 광고를 · 2 정기 광고 문의 · 3~8 곳마다 다른 공익/홍보 배너 (92차)
+  // 기본 배너: 0 게임 이름 · 1 이 자리에 광고를 · 2 장기 광고 문의 · 3~8 곳마다 다른 공익/홍보 배너 (92차)
   const k = a.def ?? 0;
   const [l1, l2] = L.bbDef[k] ?? ['', ''];
   if (k >= 3) { houseBanner(g, k, l1, l2); return c; }

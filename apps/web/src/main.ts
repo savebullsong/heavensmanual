@@ -1578,8 +1578,8 @@ const hooks: WorldHooks = {
     openStore(kind, name, cuisine);
   },
   away() {
-    if (performance.now() < adPanelGuard && document.querySelector('.ad-panel')) return; // 108차
-    document.querySelector('.store-panel')?.remove();
+    // 109차: 광고 창은 광고 홀 안을 걸어도 닫지 않는다 (✕ · 입찰 · 건물을 나갈 때만) — 대화를 넘기던 손가락이나 홀 안의 걸음에 사라지지 않게
+    document.querySelector('.store-panel:not(.ad-panel)')?.remove();
   },
   person(id, info, x, y, attack) {
     personMenu(id, info, x, y, attack);
@@ -2607,12 +2607,24 @@ async function adTalk() {
   const bd = await Promise.race([net.adNow(), new Promise<null>((r) => setTimeout(() => r(null), 8000))]);
   clearTimeout(slow);
   if (!bd) { await dlg.say(L.adOff); endTalk(); return; }
+  // 109차: 돈이 모자라면 창을 띄우지 않고 직원이 분명히 말한다 (예전엔 창이 뜨거나 아무 일 없어 보여 '무시당한' 느낌)
+  const heavenAd = realm() === 'heaven', seoulC = world?.zone.city === 'seoul';
+  const purse = Math.floor(heavenAd ? state.bank ?? 0 : state.wallet ?? 0);
+  if (purse < bd.min) {
+    if (heavenAd) { await dlg.say(L.adHeavenPoor); await dlg.say(L.adHeavenReborn); endTalk(); return; }
+    const cash = (n: number) => cashText(n, seoulC);
+    const line = purse + Math.floor(state.bank ?? 0) >= bd.min ? L.adPoorBank : L.adPoor;
+    await dlg.say(line.replace('{min}', cash(bd.min)).replace('{w}', cash(purse)).replace('{need}', cash(bd.min - purse)));
+    endTalk();
+    return;
+  }
+  try { openAdPanel(bd); } catch (e) { // 109차: 창을 만들다 멈추면 말없이 사라지지 않고 직원이 말한다 (관리자에겐 원인 한 줄)
+    console.error(e);
+    if (net.account()?.admin) toast(`⚠ ad-panel ${String((e as Error)?.message ?? e).slice(0, 120)}`, 'evil');
+    await dlg.say(L.adPanelErr);
+  }
   endTalk();
-  openAdPanel(bd);
-  adPanelGuard = performance.now() + 700;
 }
-/** 108차: 광고 창이 막 뜬 뒤 잠깐은 바닥을 눌러도(대화를 넘기던 손가락) 창을 닫지 않는다 */
-let adPanelGuard = 0;
 /** 83차 광고 내기 창: 글자/그림 · 바탕색 · 미리 보기(전광판 그대로) · 하루 값(최소부터 한 단계씩) */
 function openAdPanel(bd: net.AdBoard) {
   const L = t();
@@ -2637,7 +2649,11 @@ function openAdPanel(bd: net.AdBoard) {
     <p class="ad-rule"></p>`;
   const q2 = <T extends Element>(s2: string) => el.querySelector(s2) as T;
   q2<HTMLElement>('.menu-head b').textContent = L.adTitle;
-  (q2<HTMLButtonElement>('.menu-close')).onclick = () => el.remove();
+  // 109차: 창이 뜨자마자(4초 안) 누군가 닫으면 관리자에게 어디서 닫았는지 한 줄 (원인 추적용 — ✕ · 입찰 성공은 제외)
+  let byUser = false;
+  const born = performance.now(), rm = el.remove.bind(el);
+  el.remove = () => { if (!byUser && performance.now() - born < 4000 && net.account()?.admin) toast(`⚠ ad-panel closed ${(new Error().stack ?? '').split('\n').slice(2, 4).map((x) => x.trim()).join(' ').slice(0, 140)}`, 'evil'); rm(); };
+  (q2<HTMLButtonElement>('.menu-close')).onclick = () => { byUser = true; el.remove(); };
   const free = bd.cap - bd.paid.length;
   q2<HTMLElement>('.ad-state').textContent = bd.full ? L.adFull.replace('{low}', cash(bd.min - bd.step)) : L.adFree.replace('{n}', String(Math.max(0, free))).replace('{cap}', String(bd.cap));
   q2<HTMLElement>('.ad-rule').textContent = `${L.adRule.replace('{step}', cash(bd.step)).replace('{cap}', String(bd.cap))} ${L.adPolicy}`;
@@ -2702,7 +2718,7 @@ function openAdPanel(bd: net.AdBoard) {
       save(state); void net.pushSave(state, true); updateHud();
       toast(L.adDone.replace('{mm}', String(r.slot % 60).padStart(2, '0')), 'good'); // 108차: 자리 번호 = 매시 그 분
       sfx.chime();
-      el.remove();
+      byUser = true; el.remove();
       return;
     }
     if (r.error === 'low' && r.min) { min = r.min; amount = Math.max(amount, r.min); }
@@ -2712,6 +2728,11 @@ function openAdPanel(bd: net.AdBoard) {
   draw();
   document.body.appendChild(el);
   draw(); // 108차: 붙인 뒤 한 번 더 — 패널이 지갑 칩을 가리는지 보고 가진 돈 줄을 정한다
+  requestAnimationFrame(() => { // 109차: 붙였는데 보이지 않으면 관리자에게 한 줄
+    if (!el.isConnected || !net.account()?.admin) return;
+    const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+    if (r.width < 2 || r.height < 2 || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05 || r.right < 0 || r.left > innerWidth || r.bottom < 0 || r.top > innerHeight) toast(`⚠ ad-panel hidden ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} ${cs.display}/${cs.visibility}/${cs.opacity}`, 'evil');
+  });
 }
 /** 83차 내 광고: 나가는 중(남은 시간) · 밀려남/내려짐(돌려받은 돈) · 끝남 */
 async function openMyAds() {

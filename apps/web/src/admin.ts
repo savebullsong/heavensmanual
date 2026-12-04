@@ -661,7 +661,7 @@ function adminAds() {
   // 92차 기본 배너 켜고 끄기 (기본은 켜짐): 지옥 '회개하라' · '천국으로 오세요' · 방콕 · 서울 · 천국 공익 배너
   const house = h('div', 'ad-house');
   const hbox = h('input'); hbox.type = 'checkbox'; hbox.checked = true; hbox.id = 'ad-house-on';
-  const hlab = h('label', '', ' 기본 배너 켜기 — 관리자 광고도 유료 광고도 없는 칸에, 곳마다 다른 공익 · 홍보 배너(지옥: 회개하라 · 천국으로 오세요 / 방콕: 세계 1위 여행지 / 서울: I SEOUL YOU / 천국: 쓰레기 · 고성방가)를 \'이 자리에 광고를\'과 번갈아 냅니다. 끄면 게임 이름 · 이 자리에 광고를 · 정기 광고 문의만 나갑니다.'); hlab.setAttribute('for', 'ad-house-on');
+  const hlab = h('label', '', ' 기본 배너 켜기 — 관리자 광고도 유료 광고도 없는 칸에, 곳마다 다른 공익 · 홍보 배너(지옥: 회개하라 · 천국으로 오세요 / 방콕: 세계 1위 여행지 / 서울: I SEOUL YOU / 천국: 쓰레기 · 고성방가)를 \'이 자리에 광고를\'과 번갈아 냅니다. 끄면 게임 이름 · 이 자리에 광고를 · 장기 광고 문의만 나갑니다.'); hlab.setAttribute('for', 'ad-house-on');
   const hstat = h('small', 'muted');
   house.append(hbox, hlab, hstat);
   void (async () => { try { const r = await fetch('api/config?key=ads', { headers: { 'x-admin-key': key } }); const j = await r.json(); if (j && typeof j === 'object' && j.house === false) hbox.checked = false; } catch { /* 읽지 못하면 켜짐으로 둔다 */ } })();
