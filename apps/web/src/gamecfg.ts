@@ -18,8 +18,8 @@ export interface DropCfg { floors?: Record<string, FloorDrop>; /** 필드 보스
 export interface XchCfg { cashPerObol?: number; cashFeeRate?: number; cashFeeBase?: number; bahtPerObol?: number; obolFeeRate?: number; obolFeeBase?: number }
 export interface BankCfg { /** 태국 연 금리 % */ th?: number; /** 한국 연 금리 % */ kr?: number; /** 적용한 달 (YYYY-MM) */ month?: string; /** 98차 환전 비율 (현실 ↔ 지옥, 바트 — 102차부터 쓰지 않는다) */ xch?: XchCfg; /** 102차 환전 (원화 기준) */ xchW?: XchW }
 
-import { DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT, XCHW_DEFAULT, XCH_WON, type XchW } from './cfgdefaults.ts';
-export { DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT, XCHW_DEFAULT };
+import { DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT, XCHW_DEFAULT, XCH_WON, HUNGER_DEFAULT, type XchW } from './cfgdefaults.ts';
+export { DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT, XCHW_DEFAULT, HUNGER_DEFAULT };
 
 let drops: DropCfg = {};
 let bank: BankCfg = {};
@@ -61,12 +61,30 @@ export function xchCfg() {
 }
 function num(v: unknown, d: number) { return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : d; }
 
+/**
+ * 117차 굶주림 (관리자가 고친다): 접속한 시간 기준 — 끼니 간격(분) · 먹을 것이 없을 때 처음 잠기는 몫(%) · 그 뒤 한 단계(%) · 단계 사이(분) · 미리 알림(분) · 끄기
+ */
+export interface HungerCfg { on?: boolean; mealMin?: number; firstPct?: number; stepPct?: number; stepMin?: number; warnMin?: number }
+let hunger: HungerCfg = {};
+export function hungerCfg() {
+  const D = HUNGER_DEFAULT, clamp = (v: unknown, d: number, lo: number, hi: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
+  return {
+    on: hunger.on !== false,
+    mealSec: Math.round(clamp(hunger.mealMin, D.mealMin, 5, 1440) * 60),
+    first: clamp(hunger.firstPct, D.firstPct, 1, 100) / 100,
+    step: clamp(hunger.stepPct, D.stepPct, 1, 100) / 100,
+    stepSec: Math.round(clamp(hunger.stepMin, D.stepMin, 1, 1440) * 60),
+    warnSec: Math.round(clamp(hunger.warnMin, D.warnMin, 0, 120) * 60),
+  };
+}
+
 /** 처음 한 번, 그 뒤 10분마다 다시 읽는다 */
 export async function loadGameCfg() {
-  const [d, b, a] = await Promise.all([fetchConfig('drops'), fetchConfig('bank'), fetchConfig('ads')]);
+  const [d, b, a, h] = await Promise.all([fetchConfig('drops'), fetchConfig('bank'), fetchConfig('ads'), fetchConfig('hunger')]);
   if (d && typeof d === 'object') drops = d as DropCfg;
   if (b && typeof b === 'object') bank = b as BankCfg;
   if (a && typeof a === 'object') ads = a as { house?: boolean };
+  if (h && typeof h === 'object') hunger = h as HungerCfg;
 }
 export function startGameCfg() {
   void loadGameCfg();

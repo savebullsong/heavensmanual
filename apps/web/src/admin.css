@@ -28,8 +28,8 @@ header button { grid-column: 2; grid-row: 1; }
 .actions button { padding: 5px 10px; font-size: 13px; }
 
 /* 메뉴 둘: 인물 그림 · 도트 그림 */
-.tabs { grid-column: 1 / -1; display: flex; gap: 6px; margin-top: 10px; }
-.tab { background: #1d1510; }
+.tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tab { background: #1d1510; white-space: nowrap; } /* 117차: 탭이 늘어 좁은 화면에서 글자가 세로로 쪼개지던 것 → 줄바꿈 */
 .tab.on { background: #3a2b20; border-color: #e0b437; color: #f2d27a; font-weight: 600; }
 .grid.dots { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .card .size { margin: 0; font-size: 13px; color: #eadfc8; line-height: 1.5; }
@@ -119,3 +119,13 @@ header button { grid-column: 2; grid-row: 1; }
 .xch-sub { margin: 14px 0 6px; font-size: 12.5px; font-weight: 700; color: #b9893a; letter-spacing: .01em; }
 .xch-prev { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: rgba(185, 137, 58, .08); border: 1px solid rgba(185, 137, 58, .25); }
 .xch-prev p { margin: 3px 0; line-height: 1.55; }
+
+/* 117차 굶주림 */
+.card.hunger { max-width: 760px; margin: 14px auto; }
+.card.hunger .hg-on { display: flex; align-items: center; gap: 6px; margin: 4px 0 14px; font-weight: 700; }
+.card.hunger .hg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 14px; }
+.card.hunger .hg-field { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; background: rgba(127, 127, 127, 0.08); }
+.card.hunger .hg-field span { font-weight: 700; font-size: 13px; }
+.card.hunger .hg-field input { padding: 7px 9px; font-size: 15px; }
+.card.hunger .hg-field small { font-size: 11.5px; opacity: 0.7; }
+.card.hunger .hg-sum { margin: 14px 0 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(224, 180, 55, 0.35); background: rgba(224, 180, 55, 0.07); line-height: 1.6; font-size: 13.5px; }

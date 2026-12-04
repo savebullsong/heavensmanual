@@ -12,7 +12,7 @@ import { dialogBook } from './dialogbook.ts';
 import { AD_W, AD_H, AD_SAFE_W, AD_SAFE_H, drawAdGuide } from './adguide.ts';
 import { FLOORS, MONSTERS, OPEN_FLOORS } from './hell.ts';
 import { HELL_LOOT, ITEMS, itemGroup, byItemGroup, type ItemDef } from './items.ts';
-import { DROP_DEFAULT, BANK_DEFAULT, XCHW_DEFAULT, XCH_WON as WON } from './cfgdefaults.ts';
+import { DROP_DEFAULT, BANK_DEFAULT, XCHW_DEFAULT, XCH_WON as WON, HUNGER_DEFAULT } from './cfgdefaults.ts';
 import { groundRow, snapToGround } from './bldsnap.ts';
 import type { Lang } from './i18n.ts';
 import { DEFAULTS, DOC_TITLE, CONTACT_DEFAULT, EFFECTIVE_DEFAULT, type LegalCfg, type LegalDoc, type Company } from './legaltext.ts';
@@ -99,7 +99,7 @@ const NAMES: Record<PortraitSlot, { name: string; where: string }> = {
 };
 const isLoad = (s: PortraitSlot) => (LOAD_SLOTS as readonly string[]).includes(s);
 
-type Tab = 'portraits' | 'sprites' | 'loading' | 'chars' | 'lines' | 'letters' | 'drops' | 'ads' | 'legal'; // 83차 광고판 · 88차 약관
+type Tab = 'portraits' | 'sprites' | 'loading' | 'chars' | 'lines' | 'letters' | 'drops' | 'hunger' | 'ads' | 'legal'; // 83차 광고판 · 88차 약관 · 117차 굶주림
 const isSprite = (s: PortraitSlot) => (SPRITE_SLOTS as readonly string[]).includes(s);
 
 /** 도트 칸의 지금 기본 그림 (게임이 구운 그림 그대로) */
@@ -210,12 +210,12 @@ async function loadOverrides() {
   }
 }
 
-async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : location.hash === '#loading' ? 'loading' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : location.hash === '#ads' ? 'ads' : location.hash === '#legal' ? 'legal' : 'portraits') {
+async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : location.hash === '#loading' ? 'loading' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : location.hash === '#hunger' ? 'hunger' : location.hash === '#ads' ? 'ads' : location.hash === '#legal' ? 'legal' : 'portraits') {
   await loadOverrides();
   root.innerHTML = '';
   const head = h('header');
   const tabs = h('nav', 'tabs');
-  for (const [k, label] of [['portraits', '인물 그림 (대화창)'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지'], ['drops', '드랍 · 금리 · 환율'], ['ads', '광고판'], ['legal', '약관 · 회사 정보']] as [Tab, string][]) {
+  for (const [k, label] of [['portraits', '인물 그림 (대화창)'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지'], ['drops', '드랍 · 금리 · 환율'], ['hunger', '굶주림'], ['ads', '광고판'], ['legal', '약관 · 회사 정보']] as [Tab, string][]) {
     const b = h('button', k === tab ? 'tab on' : 'tab', label);
     b.onclick = () => { history.replaceState(null, '', `#${k}`); showSlots(k); };
     tabs.append(b);
@@ -228,7 +228,9 @@ async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : l
       : tab === 'legal'
       ? '게임 설정 \'Heaven\'s Manual 정보\'의 이용약관 · 개인정보처리방침 페이지(/terms · /privacy)에 들어가는 회사 정보와 글입니다. 회사 정보는 두 문서에 함께 쓰입니다. 글 칸을 비워 두면 기본 글이 나가고, 기본 글 속 {company} 같은 칸은 위 회사 정보로 채워집니다. 저장하면 바로 반영됩니다. 법률 전문가에게 한 번 확인받는 것을 권합니다.'
       : tab === 'ads'
-      ? '현실 · 천국 · 지옥의 모든 전광판이 서버 시각으로 같은 순간 같은 광고를 냅니다. 1분은 15초 칸 넷 — 첫 칸은 게임 돈으로 입찰한 단기 광고(60자리 = 매시 0~59분, 한 광고가 하루 동안 한 시간에 한 번 · 한 사람 하나), 나머지 셋은 여기서 넣은 관리자 광고 10자리가 차례로 나갑니다(한 광고가 한 시간에 18번). 빈 칸은 기본 배너가 돌아가며 채우고, 유료 60 · 관리자 10이 다 찼을 때만 기본 배너가 쉽니다. 문제 있는 유료 광고는 내리면 남은 시간만큼 그 사람 은행으로 돌려주고 쪽지를 보냅니다.'
+      ? '옥외 디지털 광고(DOOH): 현실 · 천국 · 지옥의 모든 전광판이 서버 시각으로 같은 순간 같은 광고를 냅니다. 10분을 15초 칸 40개로 나눠 한 광고가 10분에 한 번(하루 144회) 나갑니다. 운영 광고와 유저 광고를 합쳐 40자리 — 운영 광고가 우선이라 운영 광고를 켜면 하루 입찰가가 가장 낮은 유저 광고부터 정지되고 남은 기간만큼 은행으로 환불됩니다(문자가 갑니다). 유저는 현실 은행에서 하루 입찰가 × 1~3일을 냅니다. 빈 칸은 기본 배너 10장이 채웁니다.'
+      : tab === 'hunger'
+      ? '현실과 지옥에서 접속해 있는 동안 끼니마다 가방의 음식 하나를 저절로 먹습니다. 먹을 것이 없으면 체력 막대의 위쪽이 \'굶주림\'으로 잠기고(처음 몫 → 그 뒤 단계마다 더), 피로와 굶주림이 막대를 다 덮으면 굶어 죽습니다. 무엇이든 먹으면 바로 풀립니다. 저장하면 10분 안에 모든 접속자에게 적용됩니다.'
       : tab === 'letters'
       ? '현실·천국의 종교시설과 지옥 속죄의 회당에서 영혼들이 쓴 편지입니다. 답을 적으면 그 사람의 \'보낸 편지\' 아래에 조용히 보일 뿐, 게임은 답이 온다고 알리지 않습니다. 참고용으로 읽고 지워도 됩니다.'
       : tab === 'lines'
@@ -245,6 +247,7 @@ async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : l
   if (tab === 'chars') { root.appendChild(adminChars()); return; }
   if (tab === 'letters') { root.appendChild(adminLetters()); return; }
   if (tab === 'drops') { root.appendChild(adminDrops()); return; }
+  if (tab === 'hunger') { root.appendChild(adminHunger()); return; }
   if (tab === 'ads') { root.appendChild(adminAds()); return; }
   if (tab === 'legal') { root.appendChild(adminLegal()); return; }
   if (tab === 'lines') { root.appendChild(linesCard()); return; }
@@ -600,6 +603,60 @@ function adminLegal() {
       save.disabled = false;
     };
     const row = h('div', 'actions'); row.append(save, st); card.append(row);
+  })();
+  return card;
+}
+
+/** 117차 굶주림 조정: 켜기 · 끼니 간격 · 처음 몫 · 단계 · 단계 사이 · 미리 알림 — 저장하면 10분 안에 모두에게 */
+function adminHunger() {
+  const card = h('section', 'card hunger');
+  const stat = h('p', 'status', '불러오는 중…');
+  card.append(stat);
+  const D = HUNGER_DEFAULT;
+  type HC = { on?: boolean; mealMin?: number; firstPct?: number; stepPct?: number; stepMin?: number; warnMin?: number };
+  void (async () => {
+    let cur: HC = {};
+    try { const r = await fetch('api/config?key=hunger', { headers: { 'x-admin-key': key } }); if (r.status === 401) { showLogin('다시 로그인해 주세요.'); return; } const j = await r.json(); if (j && typeof j === 'object' && !j.error) cur = j as HC; } catch { /* 기본값 */ }
+    stat.textContent = '';
+    const on = h('input') as HTMLInputElement; on.type = 'checkbox'; on.checked = cur.on !== false; on.id = 'hg-on';
+    const onL = h('label', 'hg-on'); onL.setAttribute('for', 'hg-on'); onL.append(on, h('span', '', ' 굶주림 켜기 (끄면 아무도 배고프지 않고, 이미 잠긴 몫도 막대에서 빠집니다)'));
+    const field = (lab: string, v: number | undefined, d: number, unit: string, min: number, max: number) => {
+      const l = h('label', 'hg-field'); const i = h('input') as HTMLInputElement; i.type = 'number'; i.min = String(min); i.max = String(max); i.step = '1'; i.placeholder = String(d); if (v !== undefined) i.value = String(v);
+      l.append(h('span', '', lab), i, h('small', '', `${unit} · 기본 ${d}`)); return [l, i] as const;
+    };
+    const [l1, meal] = field('끼니 간격', cur.mealMin, D.mealMin, '분 (접속한 시간)', 5, 1440);
+    const [l2, first] = field('먹을 것이 없을 때 처음 잠기는 몫', cur.firstPct, D.firstPct, '%', 1, 100);
+    const [l3, step] = field('그 뒤 한 단계마다 더 잠기는 몫', cur.stepPct, D.stepPct, '%', 1, 100);
+    const [l4, stepMin] = field('단계 사이', cur.stepMin, D.stepMin, '분', 1, 1440);
+    const [l5, warn] = field('미리 알림 (먹을 것이 없을 때)', cur.warnMin, D.warnMin, '분 전 · 0이면 알리지 않음', 0, 120);
+    const sum = h('p', 'hg-sum');
+    const val = (i: HTMLInputElement, d: number) => (i.value.trim() === '' ? d : Math.max(Number(i.min), Math.min(Number(i.max), Math.round(Number(i.value) || 0))));
+    const dur = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`);
+    const draw = () => {
+      if (!on.checked) { sum.textContent = '꺼져 있습니다 — 아무도 배고프지 않습니다.'; return; }
+      const M = val(meal, D.mealMin), F = val(first, D.firstPct), S = val(step, D.stepPct), SM = val(stepMin, D.stepMin);
+      const steps = Math.max(0, Math.ceil((100 - F) / S));
+      sum.textContent = `마지막으로 먹은 뒤 ${dur(M)}에 굶주림 ${F}% → 그 뒤 ${dur(SM)}마다 ${S}%씩. 아무것도 먹지 않으면 접속 시간 ${dur(M + steps * SM)} 뒤 굶어 죽습니다 (피로가 쌓여 있으면 더 빨리). 무엇이든 먹으면 바로 풀립니다.`;
+    };
+    for (const i of [meal, first, step, stepMin, warn]) i.oninput = draw;
+    on.onchange = draw;
+    const saveB = h('button', 'primary', '저장'), resetB = h('button', '', '기본값으로');
+    const st2 = h('span', 'muted');
+    saveB.onclick = async () => {
+      const data: HC = { on: on.checked, mealMin: val(meal, D.mealMin), firstPct: val(first, D.firstPct), stepPct: val(step, D.stepPct), stepMin: val(stepMin, D.stepMin), warnMin: val(warn, D.warnMin) };
+      saveB.disabled = true; st2.textContent = ' 저장 중…';
+      try {
+        const r = await fetch('api/config', { method: 'POST', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: JSON.stringify({ key: 'hunger', data }) });
+        const j = await r.json();
+        st2.textContent = j.ok ? ' 저장했습니다 (10분 안에 모든 접속자에게 적용).' : j.error === 'bad' ? ' 서버에 아직 이 설정 칸이 없습니다 (DB 적용 필요).' : ` 저장하지 못했습니다 (${j.error ?? r.status}).`;
+      } catch { st2.textContent = ' 저장하지 못했습니다 (네트워크).'; }
+      saveB.disabled = false;
+    };
+    resetB.onclick = () => { on.checked = true; for (const i of [meal, first, step, stepMin, warn]) i.value = ''; draw(); };
+    const row = h('div', 'actions'); row.append(saveB, resetB, st2);
+    const grid = h('div', 'hg-grid'); grid.append(l1, l2, l3, l4, l5);
+    card.append(onL, grid, sum, row);
+    draw();
   })();
   return card;
 }

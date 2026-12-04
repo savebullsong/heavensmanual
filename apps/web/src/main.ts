@@ -12,7 +12,7 @@ import { NATIONS, nationById, nationName, isForeignIn, deviceNation, FOREIGN_WAG
 import { ITEMS, ARMOR_SLOT, STORES, menuFor, itemByKey, iconFor, itemIcon, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, HKD_RATE, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
 import * as net from './net.ts';
 import { renderAd, fitAdImage, AD_W, AD_H, drawAdGuide } from './billboard.ts';
-import { startGameCfg, bankRates, dropCfg, xchCfg, xchW } from './gamecfg.ts';
+import { startGameCfg, bankRates, dropCfg, xchCfg, xchW, hungerCfg } from './gamecfg.ts';
 import { preloadPortrait, portraitUrl, type PortraitSlot } from './portraits.ts';
 import { loadingShow, loadingProgress, loadingHide, loadingDrop, preloadLoadingArt } from './loading.ts';
 import { sukhumvitTestZone, decodeZone, walkable, tileAt, buildingFront, designateMafia, type Zone, type Building, type InteriorInfo } from './zone.ts';
@@ -5501,9 +5501,10 @@ function foodKey(): string | null {
   for (const [k, n] of Object.entries(state.bag ?? {})) { if (!(n > 0)) continue; const it = itemByKey(k); if (isFood(it) && worldOk(it!) && it!.price < bp) { best = k; bp = it!.price; } }
   return best;
 }
-/** 116차: 2시간(접속한 시간)에 음식 하나 */
-const MEAL_SEC = 2 * 3600;
-const hungerOn = () => { const r = realm(); return (r === 'real' || r === 'hell') && !state.crusade && !!state.look; };
+/** 116차: 접속한 시간 기준으로 끼니마다 음식 하나 · 117차: 간격 · 단계는 관리자가 고친다 (gamecfg hungerCfg) */
+const hungerOn = () => { const r = realm(); return (r === 'real' || r === 'hell') && !state.crusade && !!state.look && hungerCfg().on; };
+/** 117차: '2시간' · '90분'처럼 */
+function durText(sec: number) { const L = t(), m = Math.round(sec / 60); return m % 60 === 0 ? L.durH.replace('{n}', String(m / 60)) : m > 60 ? `${L.durH.replace('{n}', String(Math.floor(m / 60)))} ${L.durM.replace('{n}', String(m % 60))}` : L.durM.replace('{n}', String(m)); }
 /** 막대에서 차오를 수 있는 몫 (1 = 전부) */
 function capFrac() { const r = realm(); if (r !== 'real' && r !== 'hell') return 1; return 1 - Math.min(1, (state.fatigue ?? 0) + (hungerOn() ? state.hunger ?? 0 : 0)); }
 /** 무언가 먹었다: 허기가 가신다 */
@@ -5565,19 +5566,20 @@ setInterval(() => {
   // 굶주림: 접속한 시간 2시간마다 음식 하나 · 없으면 30% → 그다음부터 10%씩 → 막대가 다 잠기면 굶어 죽는다 (먹으면 풀린다)
   if (hungerOn()) {
     if ((state.hunger ?? 0) > 0) { const k = foodKey(); if (k) eatFrom(k); }
+    const hc = hungerCfg(), starving = (state.hunger ?? 0) > 0, due = starving ? hc.stepSec : hc.mealSec;
     state.mealT = (state.mealT ?? 0) + 1;
-    if (state.mealT === MEAL_SEC - 600 && !foodKey()) toast(L.hungerSoon);
-    if (state.mealT >= MEAL_SEC) {
+    if (!starving && hc.warnSec > 0 && state.mealT === due - hc.warnSec && !foodKey()) toast(L.hungerSoon);
+    if (state.mealT >= due) {
       state.mealT = 0;
       const k = foodKey();
       if (k) eatFrom(k);
-      else { const was = state.hunger ?? 0; state.hunger = Math.min(1, was > 0 ? was + 0.1 : 0.3); toast((was > 0 ? L.hungerWorse : L.hungerFirst).replace('{p}', String(Math.round(state.hunger * 100))), 'evil'); save(state); }
+      else { const was = state.hunger ?? 0; state.hunger = Math.min(1, was > 0 ? was + hc.step : hc.first); toast((was > 0 ? L.hungerWorse : L.hungerFirst).replace('{p}', String(Math.round(state.hunger * 100))), 'evil'); save(state); }
     }
     if (capFrac() <= 0.001 && (state.hunger ?? 0) > 0 && world && scene === 'world' && !world.isDead) world.starve();
   }
   lockTick();
   syncMyTag();
-  if (!state.jobHint && realm() === 'real' && scene === 'world' && world && !world.zone.interior && !busy && !dlg.isOpen) { state.jobHint = 1; save(state); toast(L.jobHint); setTimeout(() => toast(L.hungerNote), 6500); } // 116차: 한 번만
+  if (!state.jobHint && realm() === 'real' && scene === 'world' && world && !world.zone.interior && !busy && !dlg.isOpen) { state.jobHint = 1; save(state); toast(L.jobHint); setTimeout(() => toast(L.hungerNote.replace('{t}', durText(hungerCfg().mealSec))), 6500); } // 116차: 한 번만
   lockSaveT -= 1;
   if (lockSaveT <= 0) { lockSaveT = 15; save(state); }
 }, 1000);

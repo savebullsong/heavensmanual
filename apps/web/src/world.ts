@@ -6170,6 +6170,87 @@ export class WorldScene {
     this.objects.addChild(g);
     this.stiffMark = g;
   }
+  /**
+   * 117차 구인 표지: 지금 공고가 붙은 가게 앞 보도에 세운 입간판 (흰 판 · 붉은 띠 · '구인'). 누르면 공고.
+   * 공고는 현실 한 시간마다 바뀌므로 2초마다 시각 · 내 일터를 보고 다시 세운다 (현실 거리에서만)
+   */
+  private jobSigns: { k: number; s: Sprite }[] = [];
+  private jobSignKey = '';
+  private jobSignT = 0;
+  private static jobSignTex: Record<string, Texture> = {};
+  private jobSignTexture(label: string) {
+    const hit = WorldScene.jobSignTex[label]; if (hit) return hit;
+    const S = 3, W = 30, H = 36, cx = W / 2;
+    const c = document.createElement('canvas'); c.width = W * S; c.height = H * S;
+    const g = c.getContext('2d')!; g.scale(S, S);
+    // 바닥 그늘 · A자 다리 (뒤 다리는 어둡게)
+    g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(cx, 34.4, 11.5, 2, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#3a2a1c'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(9.5, 6); g.lineTo(7, 34); g.moveTo(20.5, 6); g.lineTo(23, 34); g.stroke();
+    g.strokeStyle = '#6a4a30'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(6.5, 34); g.lineTo(8.5, 26.5); g.moveTo(23.5, 34); g.lineTo(21.5, 26.5); g.stroke();
+    // 판: 나무 테 · 흰 종이 · 붉은 띠 (글은 띠 안에만 — 못은 테 모서리에)
+    g.fillStyle = '#5a3d26'; g.fillRect(3, 3, 24, 24);
+    g.fillStyle = '#f6f1e4'; g.fillRect(4.5, 4.5, 21, 21);
+    g.fillStyle = '#c8283a'; g.fillRect(4.5, 4.5, 21, 8.4);
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const fam = "system-ui, 'Noto Sans KR', 'Noto Sans Thai', sans-serif";
+    let px = 7; g.font = `900 ${px}px ${fam}`;
+    while (px > 4 && g.measureText(label).width > 19.5) { px -= 0.2; g.font = `900 ${px}px ${fam}`; }
+    g.fillText(label, cx, 8.9);
+    // 아래 글줄 (손글씨 공고처럼) · 테 모서리 못
+    g.fillStyle = '#3a3a40'; for (const [y, w] of [[16, 13], [19.2, 15], [22.4, 9]] as const) g.fillRect(cx - w / 2, y, w, 1);
+    g.fillStyle = '#e0b437'; for (const [x, y] of [[3.8, 3.8], [26.2, 3.8], [3.8, 26.2], [26.2, 26.2]] as const) { g.beginPath(); g.arc(x, y, 0.65, 0, Math.PI * 2); g.fill(); }
+    const tx = Texture.from(c); tx.source.scaleMode = 'linear';
+    WorldScene.jobSignTex[label] = tx;
+    return tx;
+  }
+  private updateJobSigns(dt: number) {
+    this.jobSignT -= dt;
+    if (this.jobSignT > 0) return;
+    this.jobSignT = this.jobSigns.length ? 2 : 0.5; // 표지가 없을 때는 자주 본다 (구역에 막 들어왔을 때 바로 서게)
+    const on = this.realm === 'real' && !this.zone.interior && !this.zone.hell && !!this.hooks.jobOpt;
+    const ks: number[] = [];
+    if (on) this.zone.buildings.forEach((_, k) => { if (this.hooks.jobOpt!(k)?.post) ks.push(k); });
+    const key = `${Math.floor(Date.now() / 3600e3)}|${t().jobSignTag}|${ks.join(',')}`; // 언어를 바꾸면 표지 글도 바로 바뀐다
+    if (key === this.jobSignKey) return;
+    this.jobSignKey = key;
+    for (const j of this.jobSigns) j.s.destroy();
+    this.jobSigns = [];
+    if (!ks.length) return;
+    const tex = this.jobSignTexture(t().jobSignTag);
+    for (const k of ks) {
+      const f = this.frontCached(k); if (!f) continue;
+      const b = this.zone.buildings[k];
+      // 문 앞 칸에서 건물 면을 따라 조금 비켜 세운다 (문 아이콘을 가리지 않게)
+      const along = b.sign === 'right' ? [0, 0.45] : [0.45, 0];
+      const [x, y] = iso(f[0] + 0.5 + along[0], f[1] + 0.5 + along[1]);
+      const s = new Sprite(tex); s.anchor.set(0.5, 1); s.scale.set(1 / 3); s.eventMode = 'none';
+      s.position.set(Math.round(x), Math.round(y + 2)); s.zIndex = f[0] + f[1] + 0.9 + along[0] + along[1];
+      this.objects.addChild(s);
+      this.jobSigns.push({ k, s });
+    }
+  }
+  /** 건물 그림은 세로 띠로 잘려 띠마다 깊이가 다르다 — 그 화면 점을 덮는 띠의 깊이 (실제로 그려지는 순서) */
+  private stripZAt(k: number, gx: number, gy: number) {
+    const v = this.bViews.get(k); if (!v) return -1e9;
+    const parts = v.cut && v.cut.a > 0.5 ? v.cut.parts : v.parts;
+    let z = -1e9;
+    for (const p of parts) { if (!p.visible || p.alpha < 0.5) continue; /* 내 앞을 가려 흐려진 건물은 비쳐 보인다 */ const r = p.getBounds(); if (gx >= r.x && gx <= r.x + r.width && gy >= r.y && gy <= r.y + r.height) z = Math.max(z, p.zIndex); }
+    return z;
+  }
+  private jobSignAt(gx: number, gy: number): number | null {
+    if (!this.jobSigns.length) return null;
+    let bAt: number | null | undefined;
+    for (const j of this.jobSigns) {
+      if (!j.s.visible) continue;
+      const r = j.s.getBounds();
+      if (gx < r.x - 3 || gx > r.x + r.width + 3 || gy < r.y - 3 || gy > r.y + r.height + 3) continue;
+      // 앞 건물에 가려진 표지는 누를 수 없다 (그 자리를 누르면 앞 건물)
+      if (bAt === undefined) bAt = this.buildingAt(gx, gy);
+      if (bAt !== null && bAt !== j.k && this.stripZAt(bAt, gx, gy) > j.s.zIndex) continue;
+      return j.k;
+    }
+    return null;
+  }
   /** 116차 설정 · 화면 '내 아이디 보이기': 내 머리 위에 아이디 (다른 사람 이름표처럼 작게) */
   private myTag: Container | null = null;
   setMyTag(text: string | null) {
@@ -10742,6 +10823,7 @@ export class WorldScene {
     if (this.riding) return; // 46차: 놀이기구를 타는 동안
     { const u = this.promoAt(gx, gy); if (u) { this.hooks.promo(u); return; } } // 47차: 홍보 말풍선을 누르면 그 사람의 프로필
     if (this.dead) return;
+    { const k = this.jobSignAt(gx, gy); if (k !== null && !this.working?.on && !this.workIn) { this.hooks.jobPost?.(k); return; } } // 117차: 구인 표지를 누르면 공고
     const L = t();
     // 일하는 중이면: 어디를 누르든 일을 그만두고 가게에서 나온다
     if (this.working?.on) { this.stopWork(); return; }
@@ -14473,6 +14555,7 @@ export class WorldScene {
     this.updateRide(dt); // 46차 놀이기구
     if (this.stiffMark) this.updateStiffMark(); // 47차 떼먹은 사장의 칼 표시
     if (this.myTag) this.updateMyTag(); // 116차 내 아이디
+    this.updateJobSigns(dt); // 117차 구인 표지
     if (this.myPromo || this.promos.size || this.walkers.some((w) => w.rinfo?.promo)) this.updatePromos(); // 47차 홍보 말풍선
     this.drawFx(dt);
     this.updateDoor(p);

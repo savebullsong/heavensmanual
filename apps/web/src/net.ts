@@ -42,7 +42,7 @@ export async function ecoSum(days: number): Promise<{ e: Record<string, number>;
 }
 
 /** 50차 게임 설정 (관리자가 고친 층별 드랍 · 금리). 못 읽으면 null */
-export async function fetchConfig(key: 'drops' | 'bank' | 'ads'): Promise<Record<string, unknown> | null> {
+export async function fetchConfig(key: 'drops' | 'bank' | 'ads' | 'hunger'): Promise<Record<string, unknown> | null> {
   try { const { data, error } = await sb.rpc('hm_config_get', { p_key: key }); return error ? null : (data as Record<string, unknown>) ?? null; } catch { return null; }
 }
 

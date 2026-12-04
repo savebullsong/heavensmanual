@@ -59,7 +59,9 @@ export const more116 = {
     hungerWorse: '굶주림이 깊어진다. (굶주림 {p}% · 음식을 먹으면 풀린다)',
     hungerSoon: '곧 배가 고파진다. 가방에 먹을 것이 없다.',
     deathStarve: '굶어 죽었습니다.',
-    hungerNote: '현실과 지옥에서는 접속해 있는 동안 2시간마다 음식 하나를 먹는다.',
+    hungerNote: '현실과 지옥에서는 접속해 있는 동안 {t}마다 음식 하나를 먹는다.',
+    jobSignTag: '구인',
+    durH: '{n}시간', durM: '{n}분',
     // ── 옥외 디지털 광고 (DOOH)
     adGreet: ['안녕하세요. 어퍼스페이스 (UpperSpace)입니다. 옥외 디지털 광고(DOOH)를 의뢰하세요. 전 지구와 천국과 지옥에도 게재됩니다.'],
     doohOpt: '광고 의뢰',
@@ -157,7 +159,9 @@ export const more116 = {
     hungerWorse: 'หิวหนักขึ้น (ความหิว {p}% · กินอะไรสักอย่างแล้วจะหาย)',
     hungerSoon: 'อีกไม่นานจะหิว แต่ในกระเป๋าไม่มีของกิน',
     deathStarve: 'อดตาย',
-    hungerNote: 'ในโลกจริงและนรก ระหว่างที่ออนไลน์จะกินอาหารหนึ่งชิ้นทุก 2 ชั่วโมง',
+    hungerNote: 'ในโลกจริงและนรก ระหว่างที่ออนไลน์จะกินอาหารหนึ่งชิ้นทุก {t}',
+    jobSignTag: 'รับสมัคร',
+    durH: '{n} ชั่วโมง', durM: '{n} นาที',
     adGreet: ['สวัสดีค่ะ ที่นี่อัปเปอร์สเปซ (UpperSpace) ค่ะ รับลงโฆษณาดิจิทัลนอกบ้าน (DOOH) ขึ้นจอทั่วโลก รวมถึงสวรรค์และนรกด้วยค่ะ'],
     doohOpt: 'ลงโฆษณา',
     doohInfo: [
@@ -252,7 +256,9 @@ export const more116 = {
     hungerWorse: 'The hunger deepens. (Hunger {p}% · eating anything fixes it)',
     hungerSoon: "You'll be hungry soon, and there's no food in your bag.",
     deathStarve: 'Starved to death.',
-    hungerNote: 'On Earth and in Hell you eat one food item every 2 hours while online.',
+    hungerNote: 'On Earth and in Hell you eat one food item every {t} while online.',
+    jobSignTag: 'HIRING',
+    durH: '{n} h', durM: '{n} min',
     adGreet: ['Hello, this is UpperSpace. Bring us your digital out-of-home (DOOH) ads — they run all over the Earth, and in Heaven and Hell too.'],
     doohOpt: 'Request an ad',
     doohInfo: [

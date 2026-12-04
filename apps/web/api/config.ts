@@ -1,6 +1,6 @@
 // 50차 게임 설정 API (Vercel 함수) — 관리자 페이지 비밀번호(x-admin-key)가 있어야 고칠 수 있다
 // GET  /api/config?key=drops            → 지금 설정 (없으면 {})
-// POST /api/config  { key, data }       → 저장 (key: drops · bank · legal · ads)
+// POST /api/config  { key, data }       → 저장 (key: drops · bank · legal · ads · hunger)
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 const SB_URL = 'https://jrqthrgahbrscmzyfknu.supabase.co';
@@ -19,7 +19,7 @@ async function rpc(fn: string, args: Record<string, unknown>) {
   if (!r.ok) return { error: `db ${r.status}` };
   return (await r.json()) as unknown;
 }
-const KEYS = new Set(['drops', 'bank', 'legal', 'ads']); // 88차: legal = 약관 · 개인정보처리방침 · 회사 정보 · 92차: ads = 기본 배너 켜고 끄기
+const KEYS = new Set(['drops', 'bank', 'legal', 'ads', 'hunger']); // 117차 hunger = 굶주림 간격 · 단계 // 88차: legal = 약관 · 개인정보처리방침 · 회사 정보 · 92차: ads = 기본 배너 켜고 끄기
 
 export async function GET(req: Request) {
   if (!authorized(req)) return json({ error: 'denied' }, 401);
