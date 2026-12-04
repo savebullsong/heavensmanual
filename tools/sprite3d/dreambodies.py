@@ -872,3 +872,5 @@ from bodies103 import NEW103   # 103차: 서울 옛 동네의 한 권사 · 13�
 NEW.update(NEW103)
 from bodies109 import NEW109   # 109차: 지옥 1층 밀수업자 파를로 (베이지 정장 · 곱슬머리 · 콧수염 · 담배)
 NEW.update(NEW109)
+from sample112 import NEW112   # 112차 시안: 기본 차림 유저 캐릭터 손질안 (견본 굽기 전용, 게임에 아직 안 붙음)
+NEW.update(NEW112)

@@ -13024,6 +13024,10 @@ export class WorldScene {
     const lw = Math.round(f.w * f.k), lh = Math.round(f.h * f.k);
     const k = artDensity(tx, lw, lh); // 32차: 1·2·3배
     if (cs.px === 3 && k !== 3) return false; // 도트 3배 시험 중에는 3배로 그린 관리자 도트만 (아니면 3배로 구운 그림)
+    // 112차: 3배로 그린 관리자 도트를 PC(픽셀 밀도 1~2)에서 줄여 그릴 때 '가장 가까운 점'만 고르면 줄 · 칸이 빠져 얼굴 · 머리결이 깨졌다 —
+    //   구운 그림(sprites.ts)과 같은 규칙으로, 화면이 그 밀도를 다 못 보여 주면 네 점을 섞어 줄인다
+    const sm = Math.min(3, window.devicePixelRatio || 1) >= (k || 1) ? 'nearest' : 'linear';
+    if (tx.source.scaleMode !== sm) tx.source.scaleMode = sm;
     if (s.texture !== tx) s.texture = tx;
     if (k) { s.anchor.set(f.ax, f.ay); s.scale.set((flip * size) / k, size / k); }
     else { s.anchor.set(0.5, 1); const z = (lh / tx.height) * size; s.scale.set(flip * z, z); }
