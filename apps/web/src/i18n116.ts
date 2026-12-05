@@ -12,6 +12,7 @@ export const more116 = {
     jobPanelTitle: '구인 공고',
     jobWage: '시급 {lo} ~ {hi}',
     jobShift: '연속 근무는 하루 8시간(당신의 시간 40분) · 일을 마치고 퇴근하면 16시간(당신의 시간 80분) 뒤에 다시 출근할 수 있다',
+    jobReal: '실제 시간으로는 연속 근무 40분 · 퇴근 뒤 다시 출근까지 80분', // 120차: 공고(그 나라 말) 밖에 내 말로
     jobCost: '체력 소모 최대 체력의 {hp}% · 피로 누적 {fat}%',
     jobCostNote: '피로 누적 구간은 저절로 차지 않는다. 노숙(담요 · 신문지 망토 · 외투)이나 우주새의 볏짚에서 자야 풀린다.',
     jobApply: '지원하기',
@@ -113,6 +114,7 @@ export const more116 = {
     jobPanelTitle: 'ประกาศรับสมัคร',
     jobWage: 'ชั่วโมงละ {lo} ~ {hi}',
     jobShift: 'ทำงานต่อเนื่องได้วันละ 8 ชั่วโมง (เวลาของคุณ 40 นาที) · เลิกงานกลับไปแล้ว อีก 16 ชั่วโมง (เวลาของคุณ 80 นาที) จึงเข้างานได้อีก',
+    jobReal: 'เวลาจริง: ทำงานต่อเนื่องได้ 40 นาที · เลิกงานแล้วรอ 80 นาทีจึงเข้างานได้อีก',
     jobCost: 'ใช้พลังชีวิต {hp}% ของสูงสุด · ความล้าสะสม {fat}%',
     jobCostNote: 'ช่วงความล้าสะสมไม่ฟื้นเอง ต้องนอนข้างทาง (ผ้าห่ม · เสื้อคลุมหนังสือพิมพ์ · เสื้อโค้ต) หรือนอนบนกองฟางในร้านอูจูแซ',
     jobApply: 'สมัคร',
@@ -210,6 +212,7 @@ export const more116 = {
     jobPanelTitle: 'Job posting',
     jobWage: '{lo} ~ {hi} an hour',
     jobShift: 'Up to 8 hours in a row a day (40 min of your time) · after you clock out, you can come back in 16 hours (80 min of your time)',
+    jobReal: 'In real time: up to 40 min of work in a row · 80 min after clocking out before the next shift',
     jobCost: 'Uses {hp}% of max health · {fat}% fatigue',
     jobCostNote: "Fatigue doesn't refill on its own. Sleep rough (blanket · newspaper cape · coat) or on the straw at Ujusae.",
     jobApply: 'Apply',

@@ -123,6 +123,9 @@ export interface InteriorInfo {
   doors?: { i: number; j: number; dept: number }[]; // 53차 지붕 빌딩 복도 왼쪽 벽의 문 (i, j = 문 앞에 서는 칸)
   wallI?: number; // 53차: 뒤(j=1) 벽이 어디까지 서는지 (빈 하늘 위로 벽이 떠 있지 않게)
   hellFloor?: number; // 88차: 지옥 몇 층의 방인지 (속죄의 회당 사제가 층마다 남 · 여 번갈아)
+  style?: string; // 120차 업종별 실내 (watch · jewel · optic · tailor · boutique · gadget · travel / pizza · jp · kbbq)
+  loc?: 'th' | 'ko' | 'zh'; // 120차 현실 도시의 실내: 벽에 쓴 글은 그 나라 말로만 (방콕 태국어 · 서울 한국어 · 홍콩 한자와 영어)
+  localName?: string; localName2?: string; // 120차 그 나라 말 간판 이름 (홍콩은 둘째 줄 영어)
 }
 /** 94차 층 끝 지형: 위층으로 오르는 산(up) · 아래층으로 내려가는 낭떠러지(down) — 시야 끝까지 이어 보이지만 걸어 들어갈 수 없다.
  *  ci = 계단 가운데 줄(i) · at = up이면 산이 시작되는 줄(이 줄과 그 뒤 j가 산), down이면 낭떠러지 가장자리 줄 · rx = 옆으로 퍼진 칸 · rows = 깊이(줄)

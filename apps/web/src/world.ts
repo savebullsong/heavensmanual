@@ -71,6 +71,8 @@ const SEOUL_CARS = ['sedan-white', 'sedan-white', 'sedan-black', 'sedan-silver',
 const LOOK_POOL = new Map<string, Look[]>();
 /** 22차: 스트리밍 작업 시간 기록 (?debug 에서 window.__perf 로 본다) */
 export const PERF: Record<string, [number, number, number]> = {};
+/** 120차: 건물 그림 첫 단계의 결과 (미리 그려 둘 때 프레임을 나누려고) */
+type BuildDraw = { d: { canvas: HTMLCanvasElement; x: number; y: number }; bbd: ReturnType<typeof drawBillboardTower> | null; viaKit: boolean; night: number; low: boolean };
 function perf<T>(k: string, f: () => T): T { const t0 = performance.now(); const r = f(); const d = performance.now() - t0; const e = (PERF[k] ??= [0, 0, 0]); e[0]++; e[1] += d; e[2] = Math.max(e[2], d); return r; }
 (globalThis as { __perf?: typeof PERF }).__perf = PERF;
 if (import.meta.env.DEV) (globalThis as { __path?: typeof pathStats }).__path = pathStats; // 101차 길 찾기 횟수
@@ -1661,13 +1663,50 @@ export class WorldScene {
     return { i0: Math.min(...xs) - a, i1: Math.max(...xs) + b, j0: Math.min(...ys) - a, j1: Math.max(...ys) + b };
   }
 
+  /**
+   * 120차 거리 렉 줄이기: 화면에 보이는 덩어리 · 건물은 예전처럼 바로 (가까운 것부터 프레임당 5~6ms 안에서),
+   * 그 둘레(PRE칸)는 남는 시간에 미리 — 한 프레임에 한 단계씩 (땅 그림 → 눈 덮기 / 건물 그림 → 눈 덮기 · 조각내기)으로 나눠 그린다.
+   * 버리는 것은 KEEP칸 밖으로 멀어졌을 때만 (오가는 길에서 같은 덩어리를 그렸다 버렸다 하지 않게)
+   */
+  private static readonly PRE = 10;
+  private static readonly KEEP = 22;
+  /** 이번 프레임에 그리기에 쓴 시간 (ms) — 건물 걷어내기 · 덩어리 · 건물이 나눠 쓴다 */
+  private frameWork = 0;
+  private preJob: { type: 'chunk'; key: string; ci: number; cj: number; canvas: { canvas: HTMLCanvasElement; x: number; y: number } | null } | { type: 'bld'; k: number; d: BuildDraw } | null = null;
+  /** 120차: 건물 그림이 지금 화면(조금 넉넉히)에 걸치는가 — 바닥 마름모 + 높이로 어림 */
+  private bOnScreen(b: Building) {
+    const sw = this.app.screen.width, sh = this.app.screen.height, z = this.zoom;
+    const [lx] = iso(b.i0, b.j0 + b.d), [rx] = iso(b.i0 + b.w, b.j0), [, ty] = iso(b.i0, b.j0), [, by] = iso(b.i0 + b.w, b.j0 + b.d);
+    const top = ty - (b.h * 1.35 + 26) * 4 - 120; // 탑처럼 높은 건물도 넉넉히
+    const X0 = lx * z + this.camera.x, X1 = rx * z + this.camera.x, Y0 = top * z + this.camera.y, Y1 = by * z + this.camera.y;
+    const m = 80;
+    return X1 > -m && X0 < sw + m && Y1 > -m && Y0 < sh + m;
+  }
+  private chunkCanvas(ci: number, cj: number) {
+    const shore = this.zone.interior?.kind === 'shore';
+    return perf('chunk', () => shore ? drawShoreChunk(ci * CHUNK, cj * CHUNK) : this.zone.heavenGen ? drawHeavenGround(this.zone, ci * CHUNK, cj * CHUNK, CHUNK) : this.zone.hell ? drawHellGround(this.zone, floorDef(this.zone.hell.floor).theme, ci * CHUNK, cj * CHUNK) : kitOk ? drawGroundKit(this.zone, ci * CHUNK, cj * CHUNK, this.realm === 'heaven' ? this.zone.edges : undefined, this.realm === 'heaven') : drawGroundChunk(this.zone, ci * CHUNK, cj * CHUNK));
+  }
+  private chunkSnow(ci: number, cj: number, ch: { canvas: HTMLCanvasElement; x: number; y: number } | null) {
+    const shore = this.zone.interior?.kind === 'shore';
+    if (ch && kitOk && !shore && !this.zone.heavenGen && !this.zone.hell && this.season() === 'winter') perf('snow', () => snowGround(ch.canvas, ch.x, ch.y, this.zone, ci * CHUNK, cj * CHUNK, CHUNK, (i, j) => this.dalSnow(i, j))); // 44차 서울 겨울 눈
+  }
+  private chunkPlace(key: string, ch: { canvas: HTMLCanvasElement; x: number; y: number } | null) {
+    const s = new Sprite(ch ? tex(ch.canvas) : Texture.EMPTY);
+    if (ch) s.position.set(ch.x, ch.y);
+    this.ground.addChild(s);
+    this.chunks.set(key, s);
+  }
   private stream(all: boolean) {
     const shore = this.zone.interior?.kind === 'shore';
     if (this.zone.interior && !shore) return; // 방은 처음에 한 장으로 다 그린다 (32차: 긴 해변은 덩어리로)
     const r = this.visibleRange();
     const out = !!this.zone.beyond || shore; // 32차: 지도 밖까지 그린다
-    const c0 = Math.floor((out ? r.i0 : Math.max(0, r.i0)) / CHUNK), c1 = Math.floor((out ? r.i1 : Math.min(this.zone.W - 1, r.i1)) / CHUNK);
-    const d0 = Math.floor((out ? r.j0 : Math.max(0, r.j0)) / CHUNK), d1 = Math.floor((out ? r.j1 : Math.min(this.zone.H - 1, r.j1)) / CHUNK);
+    const cr = (m: number) => ({
+      c0: Math.floor((out ? r.i0 - m : Math.max(0, r.i0 - m)) / CHUNK), c1: Math.floor((out ? r.i1 + m : Math.min(this.zone.W - 1, r.i1 + m)) / CHUNK),
+      d0: Math.floor((out ? r.j0 - m : Math.max(0, r.j0 - m)) / CHUNK), d1: Math.floor((out ? r.j1 + m : Math.min(this.zone.H - 1, r.j1 + m)) / CHUNK),
+    });
+    const V = cr(0), Pr = this.zone.hell || all ? V : cr(WorldScene.PRE), K = this.zone.hell ? V : cr(WorldScene.KEEP);
+    const { c0, c1, d0, d1 } = V;
     const want = new Set<string>();
     const missing: { key: string; ci: number; cj: number; d: number }[] = [];
     const sr = this.visibleRange(false);
@@ -1686,37 +1725,39 @@ export class WorldScene {
           }
           continue;
         }
-        if (!this.chunks.has(key)) missing.push({ key, ci, cj, d: Math.hypot((ci + 0.5) * CHUNK - cx, (cj + 0.5) * CHUNK - cy) });
+        // 120차: 화면에 실제로 걸치는 덩어리만 바로 그린다 (둘레 여백에 있는 것은 남는 시간에 미리 그리기로)
+        const onScreen = all || this.zone.hell || (ci * CHUNK < sr.i1 + 2 && (ci + 1) * CHUNK > sr.i0 - 2 && cj * CHUNK < sr.j1 + 2 && (cj + 1) * CHUNK > sr.j0 - 2);
+        if (!this.chunks.has(key) && onScreen) missing.push({ key, ci, cj, d: Math.hypot((ci + 0.5) * CHUNK - cx, (cj + 0.5) * CHUNK - cy) });
       }
     // 22차: 한 프레임에 몰아 그리지 않는다 — 화면 가운데에 가까운 덩어리부터, 프레임당 약 5ms 안에서 (그래도 한 프레임에 하나는)
     const t0 = performance.now();
-    const spent = () => performance.now() - t0;
+    const spent = () => performance.now() - t0 + this.frameWork;
     missing.sort((a, b) => a.d - b.d);
     let made = 0;
     for (const { key, ci, cj } of missing) {
-        if (!all && made > 0 && spent() > 5) break;
-        {
-          made++;
-          const ch = perf('chunk', () => shore ? drawShoreChunk(ci * CHUNK, cj * CHUNK) : this.zone.heavenGen ? drawHeavenGround(this.zone, ci * CHUNK, cj * CHUNK, CHUNK) : this.zone.hell ? drawHellGround(this.zone, floorDef(this.zone.hell.floor).theme, ci * CHUNK, cj * CHUNK) : kitOk ? drawGroundKit(this.zone, ci * CHUNK, cj * CHUNK, this.realm === 'heaven' ? this.zone.edges : undefined, this.realm === 'heaven') : drawGroundChunk(this.zone, ci * CHUNK, cj * CHUNK));
-          if (ch && kitOk && !shore && !this.zone.heavenGen && !this.zone.hell && this.season() === 'winter') perf('snow', () => snowGround(ch.canvas, ch.x, ch.y, this.zone, ci * CHUNK, cj * CHUNK, CHUNK, (i, j) => this.dalSnow(i, j))); // 44차 서울 겨울 눈
-          const s = new Sprite(ch ? tex(ch.canvas) : Texture.EMPTY);
-          if (ch) s.position.set(ch.x, ch.y);
-          this.ground.addChild(s);
-          this.chunks.set(key, s);
-        }
+      if (!all && made > 0 && spent() > 5) break;
+      made++;
+      // 미리 그리던 덩어리가 화면에 들어왔으면 남은 단계만
+      const pj = this.preJob;
+      const ch = pj?.type === 'chunk' && pj.key === key ? pj.canvas : this.chunkCanvas(ci, cj);
+      if (pj?.type === 'chunk' && pj.key === key) this.preJob = null;
+      this.chunkSnow(ci, cj, ch);
+      this.chunkPlace(key, ch);
     }
     if (pick && !this.gjob) this.gjob = { key: pick.key, vis: pick.vis, job: hellGroundJob(this.zone, floorDef(this.zone.hell!.floor).theme, pick.ci * CHUNK, pick.cj * CHUNK) };
     if (this.gjob && !want.has(this.gjob.key)) this.gjob = null;
-    for (const [key, s] of this.chunks) if (!want.has(key)) { s.destroy({ texture: s.texture !== Texture.EMPTY, textureSource: s.texture !== Texture.EMPTY }); this.chunks.delete(key); }
+    const keep = new Set<string>();
+    for (let cj = K.d0; cj <= K.d1; cj++) for (let ci = K.c0; ci <= K.c1; ci++) keep.add(`${ci},${cj}`);
+    for (const [key, s] of this.chunks) if (!keep.has(key)) { s.destroy({ texture: s.texture !== Texture.EMPTY, textureSource: s.texture !== Texture.EMPTY }); this.chunks.delete(key); }
     for (const key of want) if (!this.dViews.has(key) && (this.dIndex.has(key) || this.wIndex.has(key))) this.dViews.set(key, perf('decor', () => this.makeDecor(key)));
-    for (const [key, v] of this.dViews) if (!want.has(key)) { for (const s of v.sprites) s.destroy(); v.wires?.destroy(); this.dViews.delete(key); }
+    for (const [key, v] of this.dViews) if (!keep.has(key)) { for (const s of v.sprites) s.destroy(); v.wires?.destroy(); this.dViews.delete(key); }
     const wantB = new Set<number>();
     const missB: { k: number; d: number }[] = [];
     for (let cj = d0 - 1; cj <= d1; cj++)
       for (let ci = c0 - 1; ci <= c1; ci++)
         for (const k of this.bIndex.get(`${ci},${cj}`) ?? []) {
           wantB.add(k);
-          if (!this.bViews.has(k)) { const bb = this.bAt(k); if (this.heavenOut(bb.i0, bb.j0, bb.w, bb.d)) continue; missB.push({ k, d: Math.hypot(bb.i0 + bb.w / 2 - cx, bb.j0 + bb.d / 2 - cy) }); }
+          if (!this.bViews.has(k)) { const bb = this.bAt(k); if (this.heavenOut(bb.i0, bb.j0, bb.w, bb.d)) continue; if (!all && !this.zone.hell && !this.bOnScreen(bb)) continue; missB.push({ k, d: Math.hypot(bb.i0 + bb.w / 2 - cx, bb.j0 + bb.d / 2 - cy) }); }
         }
     // 건물도 가까운 것부터, 남은 시간 안에서 (땅을 하나도 안 그린 프레임엔 적어도 하나)
     missB.sort((a, b) => a.d - b.d);
@@ -1724,10 +1765,46 @@ export class WorldScene {
     for (const { k } of missB) {
       if (!all && (made + madeB > 0) && spent() > 6) break;
       madeB++;
-      this.bViews.set(k, perf('building', () => this.makeBuilding(this.bAt(k))));
+      const pj = this.preJob;
+      const pre = pj?.type === 'bld' && pj.k === k ? pj.d : undefined;
+      if (pre) this.preJob = null;
+      this.bViews.set(k, perf('building', () => this.makeBuilding(this.bAt(k), pre)));
     }
-    this.streamMore = missing.length > made || missB.length > madeB;
-    for (const [k, v] of this.bViews) if (!wantB.has(k)) { this.dropBuilding(v); this.bViews.delete(k); }
+    let more = missing.length > made || missB.length > madeB;
+    // 120차: 할 일이 없던 프레임에만, 둘레를 미리 한 단계 (덩어리 → 건물 순, 가까운 것부터)
+    if (!all && made + madeB === 0 && this.frameWork < 2 && Pr !== V) {
+      if (!this.preJob) {
+        let best: { key: string; ci: number; cj: number; d: number } | null = null;
+        for (let cj = Pr.d0; cj <= Pr.d1; cj++) for (let ci = Pr.c0; ci <= Pr.c1; ci++) {
+          const key = `${ci},${cj}`;
+          if (this.chunks.has(key)) continue;
+          const d = Math.hypot((ci + 0.5) * CHUNK - cx, (cj + 0.5) * CHUNK - cy);
+          if (!best || d < best.d) best = { key, ci, cj, d };
+        }
+        if (best) { this.preJob = { type: 'chunk', key: best.key, ci: best.ci, cj: best.cj, canvas: this.chunkCanvas(best.ci, best.cj) }; more = true; }
+        else {
+          let bk = -1, bd = Infinity;
+          for (let cj = Pr.d0 - 1; cj <= Pr.d1; cj++) for (let ci = Pr.c0 - 1; ci <= Pr.c1; ci++) for (const k of this.bIndex.get(`${ci},${cj}`) ?? []) {
+            if (this.bViews.has(k)) continue;
+            const bb = this.bAt(k); if (this.heavenOut(bb.i0, bb.j0, bb.w, bb.d)) continue;
+            const d = Math.hypot(bb.i0 + bb.w / 2 - cx, bb.j0 + bb.d / 2 - cy);
+            if (d < bd) { bd = d; bk = k; }
+          }
+          if (bk >= 0) { this.preJob = { type: 'bld', k: bk, d: perf('preB', () => this.drawBuildingArt(this.bAt(bk))) }; more = true; }
+        }
+      } else {
+        const pj = this.preJob;
+        this.preJob = null;
+        if (pj.type === 'chunk') { if (!this.chunks.has(pj.key)) { this.chunkSnow(pj.ci, pj.cj, pj.canvas); this.chunkPlace(pj.key, pj.canvas); } }
+        else if (!this.bViews.has(pj.k)) this.bViews.set(pj.k, perf('building', () => this.makeBuilding(this.bAt(pj.k), pj.d)));
+        more = true;
+      }
+    }
+    this.streamMore = more;
+    this.frameWork += performance.now() - t0;
+    const keepB = new Set<number>();
+    for (let cj = K.d0 - 1; cj <= K.d1; cj++) for (let ci = K.c0 - 1; ci <= K.c1; ci++) for (const k of this.bIndex.get(`${ci},${cj}`) ?? []) keepB.add(k);
+    for (const [k, v] of this.bViews) if (!keepB.has(k)) { this.dropBuilding(v); this.bViews.delete(k); }
   }
 
   private propTex = new Map<PropPic, Texture>();
@@ -1844,7 +1921,19 @@ export class WorldScene {
     return parts;
   }
 
-  private makeBuilding(b: Building): BView {
+  /** 120차: 건물 그림의 첫 단계 (눈 · 조각내기 전) — 미리 그려 둘 때는 이것만 한 프레임에 */
+  private drawBuildingArt(b: Building): BuildDraw {
+    const hellTheme = this.zone.hell ? floorDef(this.zone.hell.floor).theme : null;
+    const hf = this.zone.hell?.floor ?? 0;
+    const dal = this.zone.city === 'seoul' && (b.hut || b.cat === 'home');
+    const snowy = this.season() === 'winter';
+    const lmk = (b as { lmk?: LandmarkBuild }).lmk;
+    const bbd = b.cat === 'billboard' ? drawBillboardTower(b, (b as { bb?: 'L' | 'R' }).bb ?? 'L', this.night === 1, dictFor(((sl) => (sl && sl !== 'zh' ? sl : lang()))(this.signLocal())).bbDesk) : null; // 83차 광고판 빌딩
+    let viaKit = false; // 115차: 거리 상가 그림으로 그렸는가 (걷어낼 수 있는 건물)
+    const d = bbd ? { canvas: bbd.canvas, x: bbd.x, y: bbd.y } : b.cat === 'adstand' ? (this.zone.hell ? drawHellStand(b) : drawAdStand(b)) : lmk && this.realm === 'real' ? landmarkBuildingCanvas(b, lmk, this.night === 1) : dal ? drawDalHouse(b, this.night === 1, b.cat === 'home', !!b.yunae, snowy) : b.cat === 'palace' ? drawPalaceGate(b, this.nameOf(b) ?? '') : b.cat === 'shipctr' ? drawShipCenter(b, this.nameOf(b) ?? '') : b.cat === 'post' && this.realm === 'heaven' ? drawMarbleShop(b, this.nameOf(b) ?? '') : b.cat === 'attraction' ? drawAttraction(b) : b.cat === 'sanct' ? drawSanctum(b) : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel' || b.cat === 'hbath' || b.cat === 'hwc') && !this.zone.interior ? drawMarbleShop(b, this.nameOf(b)) : b.cat === 'ujusae' ? (hf ? drawYuhwang(b, hf) : this.realm === 'heaven' ? drawCosmicBirdHeaven(b) : drawCosmicBird(b, this.night === 1)) : b.cat === 'hbank' ? drawHellBank(b, hf || 1) : b.cat === 'atone' ? drawAtone(b, hf || 1) : b.cat === 'upgate' ? drawUpGate(b, hf || 4, this.upGateOpen()) : b.cat === 'staffdoor' ? drawStaffDoor(b, hf || 1, t().staffDoorSign) : b.cat === 'rebirth' ? drawRebirthGate(b) : b.cat === 'loan' ? drawLoanHouse(b) : hellTheme ? drawHellStructure(b, hellTheme, true) : kitOk ? ((viaKit = true), this.kitDraw(b)) : drawBuilding(b, this.signOf(b)[0], this.night === 1);
+    return { d, bbd, viaKit, night: this.night, low: this.low };
+  }
+  private makeBuilding(b: Building, pre?: BuildDraw): BView {
     if (!bldArtLoad && (b.cat === 'ujusae' || b.cat === 'loan')) loadBuildingArt().then((any) => { if (any && !this.root.destroyed) this.clearBuildings(); }); // 바꾼 건물 그림이 오면 다시 세운다
     const hellTheme = this.zone.hell ? floorDef(this.zone.hell.floor).theme : null;
     const hf = this.zone.hell?.floor ?? 0;
@@ -1852,9 +1941,9 @@ export class WorldScene {
     const dal = this.zone.city === 'seoul' && (b.hut || b.cat === 'home');
     const snowy = this.season() === 'winter';
     const lmk = (b as { lmk?: LandmarkBuild }).lmk; // 47차 명소 건물
-    const bbd = b.cat === 'billboard' ? drawBillboardTower(b, (b as { bb?: 'L' | 'R' }).bb ?? 'L', this.night === 1, dictFor(((sl) => (sl && sl !== 'zh' ? sl : lang()))(this.signLocal())).bbDesk) : null; // 83차 광고판 빌딩
-    let viaKit = false; // 115차: 거리 상가 그림으로 그렸는가 (걷어낼 수 있는 건물)
-    let d = bbd ? { canvas: bbd.canvas, x: bbd.x, y: bbd.y } : b.cat === 'adstand' ? (this.zone.hell ? drawHellStand(b) : drawAdStand(b)) : lmk && this.realm === 'real' ? landmarkBuildingCanvas(b, lmk, this.night === 1) : dal ? drawDalHouse(b, this.night === 1, b.cat === 'home', !!b.yunae, snowy) : b.cat === 'palace' ? drawPalaceGate(b, this.nameOf(b) ?? '') : b.cat === 'shipctr' ? drawShipCenter(b, this.nameOf(b) ?? '') : b.cat === 'post' && this.realm === 'heaven' ? drawMarbleShop(b, this.nameOf(b) ?? '') : b.cat === 'attraction' ? drawAttraction(b) : b.cat === 'sanct' ? drawSanctum(b) : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel' || b.cat === 'hbath' || b.cat === 'hwc') && !this.zone.interior ? drawMarbleShop(b, this.nameOf(b)) : b.cat === 'ujusae' ? (hf ? drawYuhwang(b, hf) : this.realm === 'heaven' ? drawCosmicBirdHeaven(b) : drawCosmicBird(b, this.night === 1)) : b.cat === 'hbank' ? drawHellBank(b, hf || 1) : b.cat === 'atone' ? drawAtone(b, hf || 1) : b.cat === 'upgate' ? drawUpGate(b, hf || 4, this.upGateOpen()) : b.cat === 'staffdoor' ? drawStaffDoor(b, hf || 1, t().staffDoorSign) : b.cat === 'rebirth' ? drawRebirthGate(b) : b.cat === 'loan' ? drawLoanHouse(b) : hellTheme ? drawHellStructure(b, hellTheme, true) : kitOk ? ((viaKit = true), this.kitDraw(b)) : drawBuilding(b, this.signOf(b)[0], this.night === 1);
+    const st = pre && pre.night === this.night && pre.low === this.low ? pre : this.drawBuildingArt(b); // 120차: 미리 그려 둔 첫 단계가 있으면 그대로
+    const bbd = st.bbd, viaKit = st.viaKit;
+    let d = st.d;
     // 44차 서울 겨울: 옥상 · 처마 · 창턱에 쌓인 눈 (달동네는 더 수북이)
     if (snowy && b.cat !== 'palace' && !b.yunae && !bbd) d = { ...d, canvas: snowBuilding(d.canvas, b.i0 * 31 + b.j0 * 17, dal || this.dalSnow(b.i0, b.j0), !dal && kitOk && b.cat !== 'ujusae' && b.cat !== 'loan' && b.cat !== 'attraction' ? { ox: d.x, oy: d.y, b, z: buildingTop(b, this.low) - PPX } : undefined) };
     // 17차: 지옥 건물마다 층의 흔적 (1층 화산재 · 2층 이끼와 진흙 · 3층 핏빛과 홍등). 유황새는 따로 그린다, 환생 로비는 홀로 멀쩡하다
@@ -2140,19 +2229,22 @@ export class WorldScene {
     const X0 = spx - 150, X1 = spx + 150, Y0 = spy - 150, Y1 = spy + 100; // 내 둘레 (화면 px — 머리 위로 넉넉히)
     const x0 = spx - 14, x1 = spx + 14, y0 = spy - 52, y1 = spy - 2; // 내 몸
     const need: { v: BView; d: number }[] = [];
+    let pre: { v: BView; d: number } | null = null;
     let kept = 0;
+    const tw = performance.now();
     for (const v of this.bViews.values()) {
       const b = v.b;
-      let want = false, dist = 99;
+      let want = false, dist = 99, soon = false;
       if (on && v.kit && upperFloors(b) > 0) {
         const dx = Math.max(b.i0 - p.x, 0, p.x - (b.i0 + b.w)), dy = Math.max(b.j0 - p.y, 0, p.y - (b.j0 + b.d));
         dist = Math.hypot(dx, dy);
         // 내 앞(더 가까운 쪽)에 선 세로 띠가 내 둘레 화면을 덮을 때만 — 내 뒤 · 옆의 높은 건물은 하늘을 그대로 둔다
         const cover = v.x < X1 && v.x + v.w > X0 && v.y < Y1 && v.y + v.h > Y0 && v.parts.some((q) => q.zIndex > depth + 0.5 && q.x < X1 && q.x + q.width > X0 && q.y < Y1 && q.y + q.height > Y0);
         want = dist < 2.2 || cover;
+        soon = dist < 6; // 120차: 곧 다가갈 건물 — 남는 시간에 1층 그림을 미리
       }
       const c = v.cut;
-      if (!c) { if (want) need.push({ v, d: dist }); continue; }
+      if (!c) { if (want) need.push({ v, d: dist }); else if (soon && (!pre || dist < pre.d)) pre = { v, d: dist }; continue; }
       kept++;
       if (want) { c.hold = 0.6; c.used = now; } else c.hold = Math.max(0, c.hold - dt);
       const target = want || c.hold > 0 ? 1 : 0;
@@ -2172,11 +2264,12 @@ export class WorldScene {
         this.makeCut(v);
         kept++;
       }
-    }
-    if (kept > 24) {
+    } else if (pre && this.frameWork < 2) { this.makeCut(pre.v); kept++; } // 120차: 급한 것이 없던 프레임에만, 가장 가까운 하나
+    if (kept > 40) {
       const idle = [...this.bViews.values()].filter((v) => v.cut && v.cut.a === 0).sort((a, b) => a.cut!.used - b.cut!.used);
-      for (const v of idle) { if (kept <= 24) break; this.dropCut(v); kept--; }
+      for (const v of idle) { if (kept <= 40) break; this.dropCut(v); kept--; }
     }
+    this.frameWork += performance.now() - tw;
   }
   /** 115차: 건물 하나의 1층 그림 (처음엔 투명 — updateCuts가 서서히 드러낸다) */
   private makeCut(v: BView) {
@@ -5916,6 +6009,12 @@ export class WorldScene {
       dw.dir = dirFromTile(fx - di, fy - dj, 'sw'); dw.wait = 1e9; dw.speed = 0; dw.maxHp = dw.hp = 99999;
       dw.cab = 'city'; dw.title = L.cabDriver;
       this.walkers.push(dw);
+      // 120차: 승강장 표지 (기사 곁 · 그 나라 말: 택시 TAXI · แท็กซี่ TAXI · 的士 TAXI) — 구역 끝에서 돌아갈 택시를 멀리서도 찾게
+      const away = r.vert ? [0.32, 0] : [0, 0.32], sd = r.vert ? (di > fx ? 1 : -1) : (dj > fy ? 1 : -1);
+      const sgf = { i: di + away[0] * sd, j: dj + away[1] * sd, w: 1, d: 1, h: 34, kind: 'taxisign', v: seoul ? 0 : z.city === 'hk' ? 2 : 1 };
+      const sgd = drawFurn(sgf, { kind: 'street' } as unknown as Parameters<typeof drawFurn>[1], this.night === 1);
+      const ssp = new Sprite(tex(sgd.canvas)); ssp.position.set(sgd.x, sgd.y); ssp.zIndex = di + dj + 0.95; ssp.eventMode = 'none';
+      this.objects.addChild(ssp);
     });
   }
   // ───── 52차 천국 1층 주민센터: 번호판 · 번호표(실제 시간 5분 뒤 호출) · 창구 · 구내식당 배급 ─────
@@ -6275,13 +6374,14 @@ export class WorldScene {
     const on = this.realm === 'real' && !this.zone.interior && !this.zone.hell && !!this.hooks.jobOpt;
     const ks: number[] = [];
     if (on) this.zone.buildings.forEach((_, k) => { if (this.hooks.jobOpt!(k)?.post) ks.push(k); });
-    const key = `${Math.floor(Date.now() / 3600e3)}|${t().jobSignTag}|${ks.join(',')}`; // 언어를 바꾸면 표지 글도 바로 바뀐다
+    const tag = dictFor(this.zone.city === 'seoul' || /^seoul-/.test(this.zone.id) ? 'ko' : this.zone.city === 'hk' ? 'en' : 'th').jobSignTag; // 120차: 구인 표지도 그 나라 말로 (서울 · 방콕 · 홍콩 영어)
+    const key = `${Math.floor(Date.now() / 3600e3)}|${tag}|${ks.join(',')}`;
     if (key === this.jobSignKey) return;
     this.jobSignKey = key;
     for (const j of this.jobSigns) j.s.destroy();
     this.jobSigns = [];
     if (!ks.length) return;
-    const tex = this.jobSignTexture(t().jobSignTag);
+    const tex = this.jobSignTexture(tag);
     for (const k of ks) {
       const f = this.frontCached(k); if (!f) continue;
       const b = this.zone.buildings[k];
@@ -14145,6 +14245,7 @@ export class WorldScene {
 
   // ───────────────────────── 매 장면 ─────────────────────────
   private update(dt: number, realDt = dt) {
+    this.frameWork = 0; // 120차: 이번 프레임에 그리기에 쓴 시간
     const p = this.player;
     this.drawSparks(realDt);
     if (this.splits.length) this.updateSplits(realDt); // 45차 두 동강

@@ -267,6 +267,15 @@ export function bankName(b: Building, l: Lang): string {
   const p = ((b as B).pois ?? []).find((q) => q.t === 'bank');
   return p ? poiName(p, l) : '';
 }
+/** 120차: 방콕 은행 실내 간판 — 영어 이름 은행의 태국어 이름 (모르는 은행 · 환전소는 업종 이름) */
+const TH_BANKS: [RegExp, string][] = [[/krungthai|krung thai/i, 'ธนาคารกรุงไทย'], [/siam comm/i, 'ธนาคารไทยพาณิชย์'], [/government savings|\bgsb\b/i, 'ธนาคารออมสิน'], [/bangkok bank/i, 'ธนาคารกรุงเทพ'], [/kasikorn|k ?bank/i, 'ธนาคารกสิกรไทย'], [/krungsri|ayudhya/i, 'ธนาคารกรุงศรีอยุธยา'], [/\bttb\b|tmb|thanachart/i, 'ธนาคารทหารไทยธนชาต'], [/\buob\b/i, 'ธนาคารยูโอบี'], [/cimb/i, 'ธนาคารซีไอเอ็มบี ไทย'], [/kiatnakin/i, 'ธนาคารเกียรตินาคินภัทร'], [/\btisco\b/i, 'ธนาคารทิสโก้'], [/land and houses|lh bank/i, 'ธนาคารแลนด์ แอนด์ เฮ้าส์'], [/\bgh bank|housing bank/i, 'ธนาคารอาคารสงเคราะห์'], [/\bbaac\b|agricultur/i, 'ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร'], [/icbc/i, 'ธนาคารไอซีบีซี (ไทย)'], [/hsbc/i, 'ธนาคารเอชเอสบีซี'], [/citi/i, 'ธนาคารซิตี้แบงก์']];
+export function thaiBankSign(p: Poi): [string, string | undefined] {
+  const n = p.n && !p.b ? p.n : '';
+  if (n && thai.test(n)) return [n, undefined];
+  const hit = n ? TH_BANKS.find(([re]) => re.test(n)) : undefined;
+  if (hit) return [hit[1], n];
+  return [p.t === 'bureau_de_change' ? 'รับแลกเงิน' : typeLabel(p.t, 'th'), n || undefined];
+}
 /** 은행이 들어 있는 건물 (저금·찾기) */
 export function hasBank(b: Building) {
   return ((b as B).pois ?? []).some((p) => p.t === 'bank');

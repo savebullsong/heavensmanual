@@ -18,7 +18,7 @@ import { loadingShow, loadingProgress, loadingHide, loadingDrop, preloadLoadingA
 import { sukhumvitTestZone, decodeZone, walkable, tileAt, buildingFront, designateMafia, type Zone, type Building, type InteriorInfo } from './zone.ts';
 import { streetReady } from './street.ts';
 import { ARRIVALS, rollArrival, arrivalLook, type Arrival, type Look, type Outfit } from './character.ts';
-import { t, lang, setLang, LANGS, type Lang } from './i18n.ts';
+import { t, lang, setLang, LANGS, dictFor, type Lang } from './i18n.ts';
 import { load, save, freezeSaves, type Slot, type Stash } from './state.ts';
 import { fieldHpMul, hellZone, OPEN_FLOORS, floorDef, MONSTERS, GUARDS, TOLL, ATONE_GOAL, GURMA_FULL, GURMA_NAP_MS, setRaidForce, FLOORS, FIELD_BOSS } from './hell.ts';
 import type { HellVendor } from './zone.ts';
@@ -29,7 +29,7 @@ import { postingAt, drainOf, bKey, postHour, JOBS, JOB_HOUR_SEC, SHIFT_SEC, OFF_
 import { designateHomes, HOME_PRICE, FURN, furnByKey, hutFixed, HUT_W, HUT_H, furnRects, placeFits, migratePlace, setPlace, type FurnDef, type Place, type PRect } from './home.ts';
 import { borderZone } from './border.ts';
 import { TWO, DOT3 } from './sprites.ts';
-import { buildingName, buildingSub, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy } from './names.ts';
+import { buildingName, buildingSub, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy, signName, signNameZh2, mainPoi, thaiBankSign } from './names.ts';
 import { LANDMARKS } from './landmarks.ts';
 import { bangkokClock, seoulClock, cityClock } from './clock.ts';
 import { unlockAudio, isMuted, setMuted, plunge, chime } from './sfx.ts';
@@ -2263,11 +2263,24 @@ async function telescopeView() {
   cancelAnimationFrame(raf); el.remove();
   if (goDown && world && !world.zone.interior) openTelescope({ L: t(), zones: ALL_ZONES, start: homeZone(), load: loadZone, peek: (id) => net.peekZone(id) });
 }
+/** 120차: 현실 도시 건물 안의 글자(은행 이름 · 몰 가게 간판)는 그 나라 말로만 — 방콕 태국어 · 서울 한국어 · 홍콩 한자(둘째 줄 영어). 번역은 붙이지 않는다 */
+function localizeRoom(info: NonNullable<Zone['interior']>, outer: Zone) {
+  if (outer.hell || outer.interior || realm() !== 'real' || !info.from.bd) return;
+  const c = cityOfZone(outer), loc = c === 'hk' ? 'zh' : c === 'seoul' ? 'ko' : 'th';
+  info.loc = loc;
+  const bd = info.from.bd, pois = (bd as { pois?: Parameters<typeof signName>[0][] }).pois ?? [];
+  const p = (info.kind === 'bank' ? pois.find((q) => q.t === 'bank') : null) ?? mainPoi(bd);
+  if (!p) return;
+  if (loc === 'th' && info.kind === 'bank') { [info.localName, info.localName2] = thaiBankSign(p); return; } // 방콕 은행: 태국어 이름 위 · 영어 이름 아래 (태국 은행 간판처럼)
+  info.localName = signName(p, loc);
+  info.localName2 = loc === 'zh' ? signNameZh2(p) : undefined;
+}
 function openRoom(z: Zone, chaser: { monster: boolean; hp: number } | null, work: boolean, quiet = false) {
   if (!world || world.zone.interior) return;
   const outer = world;
   if (!z.city && outer.zone.city) z.city = outer.zone.city; // 32차: 강남 안의 방은 강남 (₩·한국 시급·한국 메뉴)
   if (z.interior && outer.zone.hell) z.interior.hellFloor = outer.zone.hell.floor; // 88차
+  if (z.interior) localizeRoom(z.interior, outer.zone); // 120차
   closeMenus();
   document.querySelector('.store-panel')?.remove();
   outer.stop();
@@ -5408,7 +5421,9 @@ function openJobPost(k: number) {
   if (!z || !b) return;
   const mul = jobMul(z.city), po = postingAt(z.id, b, mul);
   if (!po) return;
-  const name = buildingName(b, lang()), key = bKey(z.id, b), now = Date.now();
+  // 120차: 공고는 그 가게가 붙인 종이 — 그 나라 말로만 (서울 한국어 · 방콕 태국어 · 홍콩 영어). 몸에 드는 값 · 지원 단추는 내 말로
+  const pl: Lang = cityOfZone(z) === 'seoul' ? 'ko' : cityOfZone(z) === 'hk' ? 'en' : 'th', PL = dictFor(pl);
+  const name = buildingName(b, pl), key = bKey(z.id, b), now = Date.now();
   const mid = (po.lo + po.hi) / 2 / mul;
   closeMenus();
   document.querySelector('.store-panel')?.remove();
@@ -5417,19 +5432,21 @@ function openJobPost(k: number) {
   el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div>
     <div class="jp-top"><span class="jp-tag"></span><h3></h3><p class="jp-role"></p></div>
     <p class="jp-desc"></p>
-    <ul class="jp-facts"><li class="jp-wage"></li><li class="jp-shift"></li><li class="jp-cost"></li></ul>
+    <ul class="jp-facts"><li class="jp-wage"></li><li class="jp-shift"></li><li class="jp-cost"></li><li class="jp-real"></li></ul>
     <p class="jp-note"></p>
     <p class="jp-block"></p>
     <button class="primary jp-go"></button>`;
   const q = <T extends Element>(sel: string) => el.querySelector(sel) as T;
   q<HTMLElement>('.menu-head b').textContent = L.jobPanelTitle;
   (q<HTMLButtonElement>('.menu-close')).onclick = () => el.remove();
-  q<HTMLElement>('.jp-tag').textContent = L.jobTitleOf[po.kind];
+  q<HTMLElement>('.jp-tag').textContent = PL.jobTitleOf[po.kind];
   q<HTMLElement>('h3').textContent = name;
-  q<HTMLElement>('.jp-role').textContent = buildingSub(b, lang()).replace(/\s*·?\s*\+\d+$/, ''); // '+2'(같은 건물의 다른 가게 수)는 뺀다
-  q<HTMLElement>('.jp-desc').textContent = L.jobDescOf[po.kind];
-  q<HTMLElement>('.jp-wage').textContent = L.jobWage.replace('{lo}', moneyText(po.lo)).replace('{hi}', moneyText(po.hi));
-  q<HTMLElement>('.jp-shift').textContent = L.jobShift;
+  q<HTMLElement>('.jp-role').textContent = buildingSub(b, pl).replace(/\s*·?\s*\+\d+$/, ''); // '+2'(같은 건물의 다른 가게 수)는 뺀다
+  q<HTMLElement>('.jp-desc').textContent = PL.jobDescOf[po.kind];
+  q<HTMLElement>('.jp-wage').textContent = PL.jobWage.replace('{lo}', moneyText(po.lo)).replace('{hi}', moneyText(po.hi));
+  q<HTMLElement>('.jp-shift').textContent = PL.jobShift.replace(/\s*\([^)]*\)/g, ''); // 공고엔 이 세계의 시간만 — 실제 시간은 아래 내 말로
+  q<HTMLElement>('.jp-real').textContent = L.jobReal;
+  for (const sel of ['.jp-top', '.jp-desc', '.jp-wage', '.jp-shift']) q<HTMLElement>(sel).lang = pl; // 글꼴이 그 나라 글자를 고르게
   q<HTMLElement>('.jp-cost').textContent = L.jobCost.replace('{hp}', String(Math.round(drainOf(mid) * 100))).replace('{fat}', String(Math.round(JOBS[po.kind].fat * 100)));
   q<HTMLElement>('.jp-note').textContent = L.jobCostNote;
   const go = q<HTMLButtonElement>('.jp-go'); go.textContent = L.jobApply;
