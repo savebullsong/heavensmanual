@@ -69,6 +69,7 @@ for o in need_outfits: D.outfit(o)
 for s in job['sets']:
     if s['kind'] == 'hair': D.hair(s['style'])
     if s['kind'] == 'weapon': D.weapon(s['weapon'])
+    if s.get('bowdraw'): D.bowdraw()   # 121차 활 당기기
     if s['kind'] == 'armor' and ('a.' + s['piece']) not in D.groups: D.armor(s['piece'])
 arm = D.arm; bones = D.bones
 REST = {n: arm.data.bones[n].matrix_local.to_3x3().inverted() for n in bones}
@@ -81,7 +82,7 @@ CONTACT = [('foot.L', 'tail', .03), ('foot.R', 'tail', .03), ('foot.L', 'head', 
 def pose(P, dirdeg):
     for pb in arm.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0)
     for bn, rots in P.items():
-        if bn == 'pitch': continue
+        if bn == 'pitch' or bn.startswith('_'): continue   # 121차 '_bow' 같은 장면 표시
         q = Quaternion()
         for ax, deg in rots: q = q @ Quaternion((REST[bn] @ AX[ax]).normalized(), math.radians(deg))
         arm.pose.bones[bn].rotation_quaternion = q
@@ -93,6 +94,28 @@ def pose(P, dirdeg):
         z = (mw @ (pb.tail if end == 'tail' else pb.head)).z - r
         low = min(low, z)
     arm.location = (0, 0, -low); bpy.context.view_layer.update()
+
+def bow_frame(spec, P):
+    """121차 활 당기기 장면: 당긴 시위(끝 둘은 활 끝, 가운데는 왼손 손가락)와 메긴 화살(왼손에서 활 손잡이를 지나 앞으로)을
+    자세를 잡은 뒤 새로 만든다. 놓은 장면('loose')은 곧은 시위만 (화살은 날아갔다)"""
+    for ob in [o for o in bpy.data.objects if o.name.startswith('bowdyn')]: bpy.data.objects.remove(ob, do_unlink=True)
+    if not spec.get('bowdraw'): return
+    drawn = P.get('_bow') == 'drawn'
+    for ob in D.groups.get('w.bowloose', []): ob.hide_render = drawn
+    if not drawn: return
+    def M(bn):
+        pb = arm.pose.bones[bn]; return arm.matrix_world @ pb.matrix @ arm.data.bones[bn].matrix_local.inverted()
+    MR, ML, bp = M('hand.R'), M('hand.L'), D.bow_pts
+    grip, tU, tD, nock = MR @ bp['grip'], MR @ bp['tipU'], MR @ bp['tipD'], ML @ D.bow_lgrip
+    ax = (grip - nock).normalized(); head = grip + ax * .28
+    string, wood, metal, crest = body.rmat('bandage', .6, .2, tag='wpn'), body.rmat('wood', .45, .4), body.rmat('metal', .3, .6, .9), body.rmat('crest', .7, .1)
+    Pt = rig.Part('bowdyn')
+    for a, b in ((tU, nock), (nock, tD)): rig.limb(Pt, a, b, [(0, .0045, .0045), (1, .0045, .0045)], string, None, segs=4)
+    rig.limb(Pt, nock, head, [(0, .006, .006), (1, .006, .006)], wood, None, segs=4)
+    rig.limb(Pt, head, head + ax * .07, [(0, .012, .012), (1, .001, .001)], metal, None, segs=4)
+    side = ax.cross(Vector((0, 0, 1))); side = side.normalized() if side.length > 1e-4 else Vector((1, 0, 0))
+    for sg in (1, -1): rig.limb(Pt, nock + ax * .012, nock + ax * .09 + side * sg * .026, [(0, .004, .004), (1, .002, .002)], crest, None, segs=3)
+    ob = rig.finish(Pt); ob.hide_render = False
 
 def show(groups):
     for g, obs in D.groups.items():
@@ -230,7 +253,7 @@ for spec in job['sets']:
     elif spec['kind'] == 'armor':
         groups = {'a.' + spec['piece'], OCC}; keep = 'armor'
     else:
-        groups = {'w.' + spec['weapon'], OCC}; keep = {'wood', 'metal', 'dark', 'crest', 'wpn'}
+        groups = ({'w.bowd', 'w.bowloose', OCC} if spec.get('bowdraw') else {'w.' + spec['weapon'], OCC}); keep = {'wood', 'metal', 'dark', 'crest', 'wpn'}
     show(groups)
     A = frames_for(spec)
     if job.get('only'): A = {k: v for k, v in A.items() if k in job['only']}
@@ -238,12 +261,12 @@ for spec in job['sets']:
     jobs = [(f'{an}-{dn}-{i}', P, dd) for dn, dd in dirs.items() for an, lst in A.items() for i, P in enumerate(lst)]
     engine('cycles')
     for name, P, dd in jobs:
-        pose(P, dd); sc.render.filepath = f'{TMP}/{name}_s.png'; bpy.ops.render.render(write_still=True)
+        pose(P, dd); bow_frame(spec, P); sc.render.filepath = f'{TMP}/{name}_s.png'; bpy.ops.render.render(write_still=True)
         if CRISP and spec['kind'] == 'base': EYES[name] = eye_points()
     engine('workbench'); idmode(keep)
     for name, P, dd in jobs:
-        pose(P, dd); sc.render.filepath = f'{TMP}/{name}_i.png'; bpy.ops.render.render(write_still=True)
-    idmode(None)
+        pose(P, dd); bow_frame(spec, P); sc.render.filepath = f'{TMP}/{name}_i.png'; bpy.ops.render.render(write_still=True)
+    idmode(None); bow_frame({}, {})
     items = []
     for name, P, dd in jobs:
         L, Al = decode(f'{TMP}/{name}_s.png', f'{TMP}/{name}_i.png', EYES.get(name, ())); items.append((name, L, Al))

@@ -13969,7 +13969,7 @@ export class WorldScene {
     w.act = { anim, t: 0, alt };
     w.pend = { to: tg, dmg, at: (IMPACT[anim] ?? 1) / ANIM_FPS[anim], crit };
     if (w.mdef && !w.isPlayer) { const [fx, fy] = iso(w.x, w.y), [tx, ty] = iso(tg.x, tg.y), d = Math.hypot(tx - fx, ty - fy) || 1, hit = w.pend.at; w.lunge = { t: 0, dur: hit + 0.34, hit, ux: (tx - fx) / d, uy: (ty - fy) / d }; }
-    sfx.swing(this.kindOf(w), this.spotOf(w));
+    if (anim !== 'bow') sfx.swing(this.kindOf(w), this.spotOf(w)); // 121차: 활은 당길 때 휘두르는 바람 소리 없이 — 놓을 때 시위 소리
     if (w.mdef && !w.isPlayer) this.yell(w, 'attack'); // 60차 후속: 덤비며 내지른다
   }
 
@@ -14005,6 +14005,7 @@ export class WorldScene {
     const ranged = w.isPlayer ? this.gear.ranged : w.weapon === 'pistol' || flame || !!w.spar?.ranged || !!w.shooter;
     if (flame) sfx.flame(this.spotOf(w));
     else if (ranged && (w.isPlayer ? this.gear.weapon : w.weapon) !== 'bow') sfx.gunshot(this.spotOf(w));
+    else if (ranged) sfx.twang(this.spotOf(w)); // 121차 활시위
     // 49차 근거리 vs 원거리: 달아나며 쏘는 상대에게도 근접이 닿는다 — 움직이는 상대면 반 걸음 더 뻗고, 실제로 내딛는다
     const melee = !ranged && !flame;
     const moving = tg.path.length > 0 || tg.kind === 'remote';

@@ -315,6 +315,16 @@ export function impact(kind: HitKind, s: Spot, crit = false, body: Body = 'flesh
 }
 
 /** 총소리 */
+/** 121차 활시위: 놓는 순간 낮게 퉁기는 줄(빠르게 내려앉는 음) + 짧게 스치는 바람 */
+export function twang(s: Spot) {
+  if (!ready() || !slot()) return;
+  const t = ctx!.currentTime, o = out(s, 0.9), f = jit(150);
+  const src = ctx!.createOscillator(); src.type = 'triangle';
+  src.frequency.setValueAtTime(f * 1.7, t); src.frequency.exponentialRampToValueAtTime(f, t + 0.05);
+  const g = ctx!.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+  src.connect(g); g.connect(o); src.start(t); src.stop(t + 0.19);
+  noise(o, t, 0.1, 'bandpass', jit(1900), jit(900), 1.4, 0.16, 0.004);
+}
 export function gunshot(s: Spot) {
   if (!ready()) return;
   const t = ctx!.currentTime, o = out(s, 1.1);

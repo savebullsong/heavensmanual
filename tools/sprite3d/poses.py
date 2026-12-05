@@ -77,6 +77,23 @@ SHOOT = [  # 겨눔 · 쏨(반동) · 내림
     _st(spine=[('X', -2), ('Z', -4)], upper_arm__R=[('X', -62), ('Y', 4)], forearm__R=[('X', -20)], upper_arm__L=[('X', -45), ('Y', 18)], forearm__L=[('X', -40)]),
 ]
 
+# 121차 활: 총처럼 들어 올리며 쏘던 것을 — 활을 든 오른팔은 곧게 과녁을 겨누고, 왼손이 시위를 뺨까지 빠르게 당겼다가 놓는다.
+# 허리는 왼쪽으로 틀어 오른 어깨가 과녁을 향하게, 머리는 그만큼 되돌려 쏠 때와 같은 쪽(SHOOT 첫 장면)을 본다
+# (머리카락 · 투구 · 다리 쪽 그림은 SHOOT 첫 장면을 그대로 쓴다 — 머리 · 다리 자세가 같다)
+# '_bow': 'drawn' = 당긴 시위 · 메긴 화살 (bake.py가 장면마다 만든다) / 'loose' = 놓은 뒤 곧은 시위
+def _bw(tw, ua_r, fa_r, ua_l, fa_l, hand_l=(), bow='drawn'):
+    P = _st(spine=[('X', -4), ('Z', tw)], neck=[('Z', -(tw + 8))], upper_arm__R=ua_r, forearm__R=fa_r, upper_arm__L=ua_l, forearm__L=fa_l)
+    if hand_l: P['hand.L'] = list(hand_l)
+    P['_bow'] = bow
+    return P
+BOW = [  # 시위 걸기(왼손이 활 앞) · 당기는 중 · 만작(뺨) · 놓음(손이 귀 뒤로 튐) · 거둠
+    _bw(12, [('X', -84), ('Y', 14)], [('X', -2)], [('X', -86), ('Y', 46)], [('X', -14)]),
+    _bw(20, [('X', -86), ('Y', 18)], [('X', -2)], [('X', -90), ('Y', 34)], [('X', -78)]),
+    _bw(24, [('X', -88), ('Y', 20)], [('X', 0)], [('X', -92), ('Y', 10)], [('X', -140)]),
+    _bw(24, [('X', -88), ('Y', 20)], [('X', 0)], [('X', -86), ('Y', -44)], [('X', -58)], bow='loose'),
+    _bw(16, [('X', -72), ('Y', 14)], [('X', -12)], [('X', -40), ('Y', 0)], [('X', -60)], bow='loose'),
+]
+
 def _mod(base, **kw):
     P = {k: list(v) for k, v in base.items()}
     for k, v in kw.items():
@@ -234,7 +251,7 @@ GEST.update({
     'crouch': [crouch() for _ in range(2)],
 })
 
-EXTRA = {'stab': STAB, 'heavy': HEAVY, 'sit': [sit()], 'lotus': [lotus()], 'idle2': [idle2()], 'walk2': [walk2(f / 8) for f in range(8)], 'kick': KICK}
+EXTRA = {'bow': BOW, 'stab': STAB, 'heavy': HEAVY, 'sit': [sit()], 'lotus': [lotus()], 'idle2': [idle2()], 'walk2': [walk2(f / 8) for f in range(8)], 'kick': KICK}
 
 def anims(mode):
     A = {'idle': [idle(mode)], 'walk': [walk(f / 8, mode) for f in range(8)], 'hit': hit(mode), 'fall': fall(mode)}

@@ -1577,6 +1577,29 @@ class Doll:
         return self.add(g, ob)
 
     # ── 무기 (오른손) ──
+    def bowdraw(self):
+        """121차 활 당기기: 시위 · 화살을 뺀 활대(w.bowd)와 놓은 뒤의 곧은 시위(w.bowloose).
+        당긴 시위와 메긴 화살은 장면마다 자세를 잡은 뒤 bake.py가 새로 만든다 (끝 둘은 활, 가운데는 왼손 — 그 자리를 여기 적어 둔다)"""
+        wr, hd = self.bones['forearm.R'][1], self.bones['hand.R'][1]
+        grip = (wr + hd) / 2 + Vector((0, -.008, 0))
+        wl, hl = self.bones['forearm.L'][1], self.bones['hand.L'][1]
+        self.bow_lgrip = (wl + hl) / 2 + Vector((0, -.012, -.01))   # 왼손 손가락 (시위를 쥔 자리)
+        fwd = Vector((0, 0, -1)); zz = Vector((0, -1, 0))
+        wood, dark = rmat('wood', .45, .4), rmat('dark', .7, .2)
+        string = rmat('bandage', .6, .2, tag='wpn')
+        P = Part('w.bowd')
+        limb(P, grip - zz * .08, grip + zz * .08, [(0, .02, .02), (1, .02, .02)], dark, None, segs=6)   # 손잡이
+        for sg in (1, -1):
+            pts = [grip + zz * sg * .07, grip + zz * sg * .22 + fwd * .045, grip + zz * sg * .37 + fwd * .035, grip + zz * sg * .46 - fwd * .015]
+            for a, b in zip(pts, pts[1:]):
+                limb(P, a, b, [(0, .016, .016), (1, .012, .012)], wood, None, segs=6)
+        ob = finish(P); bind(ob, self.arm, rigid('hand.R'), subsurf=0); self.add('w.bowd', ob)
+        tipU, tipD = grip + zz * .46 - fwd * .015, grip - zz * .46 - fwd * .015
+        P = Part('w.bowloose')
+        limb(P, tipU, tipD, [(0, .0045, .0045), (1, .0045, .0045)], string, None, segs=4)
+        ob = finish(P); bind(ob, self.arm, rigid('hand.R'), subsurf=0); self.add('w.bowloose', ob)
+        self.bow_pts = {'grip': grip, 'tipU': tipU, 'tipD': tipD, 'fwd': fwd}
+
     def weapon(self, name):
         g = 'w.' + name
         wr, hd = self.bones['forearm.R'][1], self.bones['hand.R'][1]
