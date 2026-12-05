@@ -944,8 +944,10 @@ function restInShop() {
   const sec = (performance.now() - shopSince) / 1000;
   shopSince = 0;
   const max = maxHp();
-  state.hp = Math.min(max, (state.hp ?? max) + (restRegenPerMinute(max, state.soul?.stats?.fai ?? 1) / 60) * sec);
+  state.hp = Math.min(hpTop(), (state.hp ?? max) + (restRegenPerMinute(max, state.soul?.stats?.fai ?? 1) / 60) * sec); // 119차: 피로 · 굶주림으로 잠긴 몫 위로는 차지 않는다 (볏짚에서 자는 동안 998 ↔ 1,005로 깜빡이던 것)
 }
+/** 119차: 지금 찰 수 있는 체력의 끝 = 최대 체력에서 피로 · 굶주림으로 잠긴 몫을 뺀 곳 (천국 · 경계는 잠금 없음) */
+function hpTop() { return maxHp() * capFrac(); }
 
 /** 31차 수쿰빗 필드 보스가 나올 수 있는 구역 · 다시 나올 때까지의 시간 · 구역을 열 때 나올 확률 */
 const FB_REAL: Record<string, { zones: string[]; every: number; chance: number }> = {
@@ -1176,7 +1178,7 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   const zone = hellZone(f);
   if (street) { street.destroy(); street = null; }
   if (world && world.zone !== zone) { world.destroy(); world = null; net.leaveZone(); }
-  if (how === 'fall') state.hp = maxHp();
+  if (how === 'fall') state.hp = hpTop();
   if (!world) {
     world = new WorldScene(app, zone, bodyLook(), () => enterShop(true), hooks, state.hp ?? maxHp(), { realm: 'hell', bossDown: bossDownNow(f), bossIn: bossDownNow(f) ? Math.max(0, ((h.bossBack?.[f] ?? 0) - Date.now()) / 1000) : undefined }); // 49차: 쓰러진 층주는 30분 뒤 엘리베이터로 돌아온다 (95차: 돌아와 있으면 문 · 길 안내도 닫힌다)
     app.stage.addChild(world.root);
@@ -2378,7 +2380,7 @@ function pay(n: number) {
   return true;
 }
 function healFull() {
-  state.hp = maxHp();
+  state.hp = hpTop();
   world?.heal(maxHp());
   updateHpBar(state.hp, maxHp());
 }
@@ -2600,7 +2602,7 @@ async function palaceSpot(kind: 'ticket' | 'counter' | 'buffet' | 'scrawl') {
   endTalk();
   if (c !== 0) return;
   state.hmealAt = Date.now(); save(state);
-  const fed = () => { world?.heal(maxHp()); state.hp = maxHp(); save(state); renderHud(); toast(L.palaceMealDone, 'good'); };
+  const fed = () => { world?.heal(maxHp()); state.hp = hpTop(); save(state); renderHud(); toast(L.palaceMealDone, 'good'); };
   if (!world?.palaceEat(fed)) fed();
 }
 /** 52차 엠쿼티어 · 엠포리움 실내 몰: 가게 앞에 서면 그 가게 · 에스컬레이터 앞에 서면 층 고르기 */
@@ -4687,7 +4689,7 @@ async function enterBorder(why: 'zero' | 'stillborn' | 'resume', quiet = false) 
   net.leaveZone();
   setRealm('border');
   if (why !== 'resume' || !state.border) state.border = { since: Date.now(), met: state.border?.met };
-  state.hp = maxHp();
+  state.hp = hpTop();
   delete state.pos;
   save(state);
   if (why === 'stillborn') { state.border.still = true; save(state); await bornAndDied(); }
@@ -5546,6 +5548,8 @@ const resting = () => (strawOn && shop.onStraw && scene === 'shop') || (!!world?
 let lockSaveT = 0;
 function lockTick() {
   world?.setHpCap(capFrac());
+  // 119차: 거리 밖(우주새 안 등)에서도 잠긴 몫 위의 체력은 걷어 낸다 — 거리에서는 world가 매 순간 한다
+  if (scene !== 'world' && (state.hp ?? 0) > hpTop() + 0.5) { state.hp = Math.max(1, hpTop()); updateHpBar(state.hp, maxHp()); }
   paintLock();
 }
 /** 체력 막대 오른쪽 끝에 잠긴 몫: 빗금 친 호박색(피로) · 검붉은색(굶주림) */
@@ -8525,7 +8529,7 @@ function rankUpShow(rank: number) {
   sfx.rankUp();
   world?.rankUpFx();
   world?.setStats(stats(), rank, bornHp()); // 55차: 영격이 오르면 최대 체력도 조금
-  if (world && scene === 'world') state.hp = maxHp();
+  if (world && scene === 'world') state.hp = hpTop();
   document.querySelector('.rankup')?.remove();
   const el = document.createElement('div');
   el.className = 'rankup';
@@ -8624,7 +8628,7 @@ function showDeath(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'st
       el.remove();
       state.heaven = { met: state.heaven?.met };
       setRealm('heaven');
-      state.hp = maxHp();
+      state.hp = hpTop();
       save(state);
       const w = world;
       hud.hidden = true;
@@ -9062,7 +9066,7 @@ async function startCrusade(floor: number) {
   state.crusade = { floor, at: Date.now(), got: {}, kills: 0, snap: JSON.parse(JSON.stringify(h)), exp0: (state.soul?.exp ?? 0), rank0: state.soul?.rank ?? 1 };
   state.crusadeLast = Date.now();
   h.notes = 0;
-  state.hp = maxHp();
+  state.hp = hpTop();
   save(state);
   const fx = worldFade('heaven', false);
   await fx.covered;
@@ -9125,7 +9129,7 @@ async function endCrusade(why: 'recall' | 'fall' | 'hurt' | 'gk' | 'apostle') {
   state.hell = { ...snap, bank: (snap.bank ?? 0) + earned, ...(h.feeFree ? { feeFree: h.feeFree } : {}) };
   const exp = (state.soul?.rank ?? 1) === cr.rank0 ? Math.max(0, (state.soul?.exp ?? 0) - cr.exp0) : -1;
   delete state.crusade;
-  state.hp = maxHp();
+  state.hp = hpTop();
   save(state);
   const fx = worldFade('heaven', why !== 'recall');
   await fx.covered;
@@ -10085,7 +10089,7 @@ async function sleepScene(text: string, look: boolean | 'heaven' | 'hell' | 'dar
     p.textContent = line; p.classList.add('on');
     await wait(Math.min(6200, 2200 + [...line].length * 55));
   }
-  if (heal) { world?.heal(maxHp()); state.hp = maxHp(); save(state); renderHud(); }
+  if (heal) { world?.heal(maxHp()); state.hp = hpTop(); save(state); renderHud(); }
   el.classList.remove('show');
   setTimeout(() => el.remove(), 900);
   busy = false;
@@ -10287,7 +10291,7 @@ async function burnToHell() {
 /** 천국에서 쓰러지면: 잃는 것 없이 환생관 곁에서 깨어난다 */
 function heavenFaint() {
   if (!world) return;
-  state.hp = maxHp();
+  state.hp = hpTop();
   save(state);
   world.revive(bodyLook());
   world.placeAtDoor(state.hp);
@@ -10357,7 +10361,7 @@ function showHellDeath(suicide: boolean | 'oremet' = false) {
   // 45차: 지옥에서 쓰러져도 몸과 가방의 물건은 그대로 — 떨군 것만 바닥에 남고, 아무도 줍지 않으면 유황새 우리로 (되찾을 땐 원가의 절반)
   if (world && !world.zone.interior) world.dropOnDeath(dropped, lost, lostN);
   else if (lost) hooks.lostItem(lost, lostN);
-  state.hp = maxHp();
+  state.hp = hpTop();
   save(state);
   const el = document.createElement('div');
   el.className = 'death hell';
