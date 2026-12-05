@@ -299,7 +299,7 @@ export const ITEMS: ItemDef[] = [
   // 48차 6~13층 재료로 만드는 것 (층이 열리면)
   { key: 'antlerbow', cat: 'weapon', price: 90_000, atk: 7, ranged: true, note: 'needsArrows', hell: true, store: 'craft', sprite: 'bow', icon: 'bow', tint: '#1e1a18', name: { ko: '검은 뿔 활', th: 'ธนูเขาดำ', en: 'Black-antler bow' } },
   { key: 'rotdagger', cat: 'weapon', price: 110_000, atk: 13, hell: true, store: 'craft', sprite: 'dagger', icon: 'dagger', tint: '#5a6a2a', wtint: '#6a7a3a#b8e04a', name: { ko: '부식의 단검', th: 'มีดสั้นผุกร่อน', en: 'Rot dagger' } },
-  { key: 'abyssblade', cat: 'weapon', price: 900_000, atk: 23, two: true, hell: true, store: 'craft', sprite: 'greatsword', tint: '#0e0c12', wtint: '#141018#7a4aff', name: { ko: '심연의 대검', th: 'ดาบใหญ่ห้วงลึก', en: 'Abyss greatsword' } }, // 123차: 가장 비싼(제작) 양손검이 가장 세게 — 19 → 23 (눌러 쓴 공격력 14 → 16 · 찬탈자의 대검 15보다 위)
+  { key: 'abyssblade', cat: 'weapon', price: 900_000, atk: 19, two: true, hell: true, store: 'craft', sprite: 'greatsword', tint: '#0e0c12', wtint: '#141018#7a4aff', name: { ko: '심연의 대검', th: 'ดาบใหญ่ห้วงลึก', en: 'Abyss greatsword' } },
   // 59차 그레테 (염소대왕의 시녀): 대왕의 사냥총은 단 하나 · 은 탄환은 앞치마 주머니에서
   { key: 'gkrifle', cat: 'weapon', price: 666_000, atk: 16, ranged: true, note: 'needsRifle', range: 10, rate: 1.75, hell: true, store: 'grete', sprite: 'rifle', icon: 'rifle', wtint: '#2a1c14#c8a050', name: { ko: '염소대왕의 사냥총', th: 'ปืนล่าสัตว์ของราชาแพะ', en: "The Goat King's hunting rifle" } },
   { key: 'gkshells', cat: 'weapon', price: 1_200, note: 'rifleammo', hell: true, store: 'grete', icon: 'rifleammo', name: { ko: '은 탄환 10발', th: 'กระสุนเงิน 10 นัด', en: 'Silver rounds ×10' } },
