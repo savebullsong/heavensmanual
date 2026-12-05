@@ -9,6 +9,9 @@ type L3 = Record<Lang, string>;
 const H: Record<string, L3> = {
   // 107차 우주새 깃털
   ujufeather: { ko: '빛에 비추면 깃털 너머로 별이 비친다. 무게가 없는데, 어쩐지 함부로 내려놓을 수가 없다.', th: 'พอส่องกับแสง ดวงดาวก็ลอดผ่านขนนกออกมา ไม่มีน้ำหนักเลย แต่กลับวางลงไม่ได้ง่าย ๆ', en: 'Hold it to the light and stars show through it. It weighs nothing, yet somehow you can’t bring yourself to put it down.' },
+  // 123차: 9층 멈춘 손목 시계 · 두목의 인장 반지
+  h9watch: { ko: '바늘은 멈췄는데 손목에서 초침 소리가 난다. 차고 있으면 손이 조금 빨리 나갈 것 같다.', th: 'เข็มหยุดเดินแล้ว แต่ยังได้ยินเสียงเข็มวินาทีที่ข้อมือ สวมไว้แล้วมือน่าจะออกเร็วขึ้นนิดหน่อย', en: 'The hands have stopped, yet something ticks at your wrist. Wear it and your hands might strike a little quicker.' },
+  signetring: { ko: '두목의 인장이 거꾸로 새겨져 있다. 끼고 있으면 손끝이 대담해질 것 같다.', th: 'ตราของหัวหน้าสลักกลับด้านไว้ สวมแล้วปลายนิ้วน่าจะกล้าขึ้น', en: "The boss's seal, carved in reverse. Wear it and your fingertips grow bolder." },
   // 등 칸 (망토 · 담요 · 숄)
   blanket: { ko: '덮고 앉아 있으면 숨이 금방 고르게 돌아올 것 같다. 좀약 냄새가 난다.', th: 'ห่มนั่งพักแล้วลมหายใจน่าจะกลับมาเป็นปกติเร็วขึ้น มีกลิ่นลูกเหม็นติดอยู่', en: 'Sit wrapped in it and your breathing might settle quicker. It smells of mothballs.' },
   poncho: { ko: '펄럭이는 자락이 등을 떠미는 것 같다. 발걸음이 조금 가벼워질 듯하다.', th: 'ชายผ้าที่ปลิวไสวเหมือนผลักหลังไปข้างหน้า ก้าวเดินน่าจะเบาขึ้นนิดหน่อย', en: 'The flapping hem seems to push at your back. Your steps might feel a little lighter.' },
@@ -47,11 +50,57 @@ const PLAIN: Record<'weapon' | 'armor' | 'goods', L3> = {
   goods: { ko: '눈에 띄는 것은 없다. 보이는 그대로의 물건 같다.', th: 'ไม่เห็นอะไรพิเศษ ดูเป็นของธรรมดาอย่างที่เห็น', en: 'Nothing stands out. It seems to be just what it looks like.' },
 };
 
+/** 123차 세계를 건너는 물건 (별을 세는 자의 선물 · 검은 마스크) */
+const CROSS: L3 = {
+  ko: '어느 세계로 건너가도 몸에서 떨어지지 않을 것 같다. 그 밖의 힘은 보이지 않는다.',
+  th: 'ดูเหมือนจะติดตัวไปไม่ว่าจะข้ามไปโลกไหน นอกจากนั้นไม่เห็นพลังอื่นใด',
+  en: 'It looks like it would stay with you whichever world you cross into. No other power shows.',
+};
+/** 123차 종합 점검: 숨은 기능이 있는데 '그 이상은 없는 것 같다'로 나오던 물건들 — 기능마다 한 마디 (숫자는 적지 않는다) */
+const FX: Record<'haste' | 'steal' | 'carry' | 'slow' | 'burn' | 'dr' | 'enhW' | 'reach' | 'range' | 'one' | 'smug' | 'costume', L3> = {
+  haste: { ko: '차고 있으면 손이 조금 빨리 나갈 것 같다.', th: 'สวมไว้แล้วมือน่าจะออกเร็วขึ้นนิดหน่อย', en: 'Wear it and your hands might strike a little quicker.' },
+  steal: { ko: '끼고 있으면 손끝이 대담해질 것 같다. 남의 물건에 손대기 좋은 날이 늘 듯하다.', th: 'สวมไว้แล้วปลายนิ้วน่าจะกล้าขึ้น วันที่เหมาะจะหยิบของคนอื่นน่าจะมีมากขึ้น', en: 'Wear it and your fingertips grow bolder. Good days for taking what is not yours may come more often.' },
+  carry: { ko: '짐을 훨씬 많이 질 수 있을 것 같다.', th: 'น่าจะแบกของได้มากขึ้นอีกเยอะ', en: 'You could probably carry a good deal more.' },
+  slow: { ko: '대신 끌고 다니면 걸음이 조금 무거워질 듯하다.', th: 'แต่ถ้าลากไปด้วย ก้าวเดินน่าจะหนักขึ้นหน่อย', en: 'Hauling it around might weigh your steps down a little.' },
+  burn: { ko: '날에 불이 붙어 있다. 맞은 것은 한동안 탈 것 같다.', th: 'คมมีไฟลุกอยู่ สิ่งที่โดนน่าจะไหม้ไปสักพัก', en: 'Flame clings to it. Whatever it hits might burn for a while.' },
+  dr: { ko: '맞아도 덜 아플 것 같다. 충격을 받아 내게 생겼다.', th: 'โดนแล้วน่าจะเจ็บน้อยลง ทำมาให้รับแรงกระแทก', en: 'Blows might hurt less. It is built to soak up the impact.' },
+  enhW: { ko: '깃털처럼 가볍다. 다지면 다질수록 짐이 오히려 가벼워질 것 같다.', th: 'เบาเหมือนขนนก ยิ่งตีให้แกร่ง สัมภาระน่าจะยิ่งเบาลง', en: 'Light as a feather. The more it is hardened, the lighter your load might get.' },
+  reach: { ko: '자루가 길다. 한두 걸음 떨어져서도 닿을 것 같다.', th: 'ด้ามยาว น่าจะเอื้อมถึงแม้ยืนห่างไปก้าวสองก้าว', en: 'A long reach. It might land from a step or two away.' },
+  range: { ko: '아주 멀리까지 닿을 것 같다. 대신 한 발 쏘고 나면 숨을 고르게 생겼다.', th: 'น่าจะยิงได้ไกลมาก แต่ยิงนัดหนึ่งแล้วต้องพักหายใจ', en: 'It might reach very far. But after each shot it looks like you will need a breath.' },
+  one: { ko: '세상에 하나뿐인 물건 같다. 둘을 지닐 수는 없을 것 같다.', th: 'ดูเหมือนเป็นของชิ้นเดียวในโลก คงมีสองชิ้นไม่ได้', en: 'It seems one of a kind. You could not hold two.' },
+  smug: { ko: '다른 세계에서 몰래 건너온 물건이다. 현실이든 지옥이든 쓸 수 있지만, 천국에서는 안 될 것 같다.', th: 'ของที่ลักลอบข้ามมาจากอีกโลก ใช้ได้ทั้งโลกจริงและนรก แต่ในสวรรค์คงใช้ไม่ได้', en: 'Smuggled over from another world. It works on Earth or in Hell, but likely not in Heaven.' },
+  costume: { ko: '입으면 차림 전체가 바뀐다. 몸을 지켜 주지는 않을 것 같다.', th: 'สวมแล้วการแต่งกายจะเปลี่ยนทั้งชุด แต่คงไม่ได้ช่วยป้องกันร่างกาย', en: 'Putting it on changes your whole look. It will not protect you.' },
+};
+const USE: Record<NonNullable<ItemDef['use']>, L3> = {
+  diary: { ko: '펼쳐 읽으면 가장 가까운 우주새로 데려다줄 것 같다.', th: 'เปิดอ่านแล้วน่าจะพาไปยังร้านนกจักรวาลที่ใกล้ที่สุด', en: 'Read it and it might carry you to the nearest Cosmic Bird.' },
+  marionette: { ko: '줄을 당기면 잠시 곁에서 함께 싸워 줄 것 같다.', th: 'ดึงเชือกแล้วน่าจะมาสู้อยู่ข้าง ๆ สักพัก', en: 'Pull the strings and it might fight at your side for a while.' },
+  wear: { ko: '몸에 걸치는 물건이다.', th: 'เป็นของสำหรับสวมใส่', en: 'Something to wear.' },
+  tame: { ko: '주문을 읽으면 사나운 것 하나쯤은 길들일 수 있을 것 같다.', th: 'อ่านคาถาแล้วน่าจะทำให้สัตว์ดุร้ายเชื่องได้สักตัว', en: 'Read the spell and you might tame one wild thing.' },
+  letter: { ko: '봉투가 이상하게 무겁다. 보내려면 내 쪽에서 무언가를 크게 내줘야 할 것 같다. 하루에 한 번이 고작이겠다.', th: 'ซองหนักอย่างประหลาด ถ้าจะส่งคงต้องเสียอะไรไปมากโข วันละครั้งก็คงมากแล้ว', en: 'The envelope is strangely heavy. Sending it would cost you dearly — once a day at most.' },
+  ethyla: { ko: '장비에 뿌리면 무언가 달라질 것 같다. 맨손으로 만지면 안 될 것 같은 빛이다.', th: 'โรยลงบนอุปกรณ์แล้วน่าจะมีอะไรเปลี่ยนไป แสงแบบนี้ไม่น่าเอามือเปล่าแตะ', en: 'Sprinkle it on gear and something might change. Not a glow you should touch bare-handed.' },
+};
 /** 살펴보기 힌트 (강화한 물건은 바탕 물건의 힌트) */
 export function itemHint(it: ItemDef, l: Lang): string {
   const k = (it.base ?? it.key).replace(/^hv:/, '');
   if (H[k]) return H[k][l];
   if (it.cape) { const fx = (['swift', 'quiet', 'regen', 'hazard'] as const).filter((f) => it.cape![f]); if (fx.length) return fx.map((f) => CAPE[f][l]).join(' '); }
   if (it.note === 'arrows') return it.arrowFx ? ARROW[it.arrowFx][l] : PLAIN_ARROW[l];
+  // 123차 종합 점검: 숨은 기능을 하나씩 (여럿이면 이어서)
+  const parts: string[] = [];
+  if (it.use && USE[it.use]) parts.push(USE[it.use][l]);
+  if (it.costume) parts.push(FX.costume[l]);
+  if (it.burn) parts.push(FX.burn[l]);
+  if (it.reach) parts.push(FX.reach[l]);
+  if (it.range && it.range > 6) parts.push(FX.range[l]);
+  if (it.haste) parts.push(FX.haste[l]);
+  if (it.steal) parts.push(FX.steal[l]);
+  if (it.dr) parts.push(FX.dr[l]);
+  if (it.enhW) parts.push(FX.enhW[l]);
+  if (it.carry) parts.push(FX.carry[l]);
+  if (it.slow) parts.push(FX.slow[l]);
+  if (it.one && !it.use) parts.push(FX.one[l]);
+  if (it.smug) parts.push(FX.smug[l]);
+  if (it.cross) parts.push(CROSS[l]); // 123차: 보랏빛 줄의 물건 — 세계를 건너도 몸에 남는다 (색이 다른 까닭을 살펴보기로)
+  if (parts.length) return parts.join(' ');
   return PLAIN[it.cat === 'weapon' ? 'weapon' : it.cat === 'armor' ? 'armor' : 'goods'][l];
 }

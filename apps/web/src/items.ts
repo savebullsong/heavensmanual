@@ -251,8 +251,8 @@ export const ITEMS: ItemDef[] = [
   { key: 'lethe', cat: 'goods', price: 3, heal: 60, hell: true, icon: 'water', name: { ko: '망각의 물', th: 'น้ำแห่งการลืมเลือน', en: 'Water of oblivion' } },
   { key: 'ashcake', cat: 'goods', price: 6, heal: 130, hell: true, icon: 'cake', name: { ko: '재떡', th: 'ขนมเถ้า', en: 'Ash cake' } },
   // 88차 3층 잡상인이 파는 마늘 · 양파 (같은 층 유황새 구석에 흡혈귀가 산다 — 효과는 그냥 먹을 것)
-  { key: 'hgarlic', cat: 'goods', price: 14, heal: 55, hell: true, store: 'peddler', name: { ko: '마늘 한 통', th: 'กระเทียมหนึ่งหัว', en: 'Garlic bulb' } },
-  { key: 'honion', cat: 'goods', price: 11, heal: 45, hell: true, store: 'peddler', name: { ko: '양파', th: 'หัวหอม', en: 'Onion' } },
+  { key: 'hgarlic', cat: 'goods', price: 14, heal: 290, hell: true, store: 'peddler', name: { ko: '마늘 한 통', th: 'กระเทียมหนึ่งหัว', en: 'Garlic bulb' } }, // 123차 회복 55 → 290 (같은 값의 뼈국 · 피 열매보다 한참 모자라 살 까닭이 없었다)
+  { key: 'honion', cat: 'goods', price: 11, heal: 230, hell: true, store: 'peddler', name: { ko: '양파', th: 'หัวหอม', en: 'Onion' } },
   { key: 'hbandage', cat: 'goods', price: 8, heal: 150, hell: true, icon: 'bandage', name: { ko: '검은 붕대', th: 'ผ้าพันแผลสีดำ', en: 'Black bandage' } },
   // 30차 템브라 → 88차 에틸라: 지옥 땅에 고운 가루로 흩어진 물질. 파편(괴물이 아주 드물게) · 원석(칼드렉이 하루 열 개 · 91차 · 층주와 필드 보스가 드물게) ·
   //   미정제 파우더(몰로가 장비를 뜯어 그램으로) → 대장장이가 정제(원석 1 · 파편 13 · 미정제 100g) → 순수한 에틸라 파우더를 장비에 뿌린다 (+n · 죽어도 영혼에 묶여 돌아온다)
@@ -299,7 +299,7 @@ export const ITEMS: ItemDef[] = [
   // 48차 6~13층 재료로 만드는 것 (층이 열리면)
   { key: 'antlerbow', cat: 'weapon', price: 90_000, atk: 7, ranged: true, note: 'needsArrows', hell: true, store: 'craft', sprite: 'bow', icon: 'bow', tint: '#1e1a18', name: { ko: '검은 뿔 활', th: 'ธนูเขาดำ', en: 'Black-antler bow' } },
   { key: 'rotdagger', cat: 'weapon', price: 110_000, atk: 13, hell: true, store: 'craft', sprite: 'dagger', icon: 'dagger', tint: '#5a6a2a', wtint: '#6a7a3a#b8e04a', name: { ko: '부식의 단검', th: 'มีดสั้นผุกร่อน', en: 'Rot dagger' } },
-  { key: 'abyssblade', cat: 'weapon', price: 900_000, atk: 19, two: true, hell: true, store: 'craft', sprite: 'greatsword', tint: '#0e0c12', wtint: '#141018#7a4aff', name: { ko: '심연의 대검', th: 'ดาบใหญ่ห้วงลึก', en: 'Abyss greatsword' } },
+  { key: 'abyssblade', cat: 'weapon', price: 900_000, atk: 23, two: true, hell: true, store: 'craft', sprite: 'greatsword', tint: '#0e0c12', wtint: '#141018#7a4aff', name: { ko: '심연의 대검', th: 'ดาบใหญ่ห้วงลึก', en: 'Abyss greatsword' } }, // 123차: 가장 비싼(제작) 양손검이 가장 세게 — 19 → 23 (눌러 쓴 공격력 14 → 16 · 찬탈자의 대검 15보다 위)
   // 59차 그레테 (염소대왕의 시녀): 대왕의 사냥총은 단 하나 · 은 탄환은 앞치마 주머니에서
   { key: 'gkrifle', cat: 'weapon', price: 666_000, atk: 16, ranged: true, note: 'needsRifle', range: 10, rate: 1.75, hell: true, store: 'grete', sprite: 'rifle', icon: 'rifle', wtint: '#2a1c14#c8a050', name: { ko: '염소대왕의 사냥총', th: 'ปืนล่าสัตว์ของราชาแพะ', en: "The Goat King's hunting rifle" } },
   { key: 'gkshells', cat: 'weapon', price: 1_200, note: 'rifleammo', hell: true, store: 'grete', icon: 'rifleammo', name: { ko: '은 탄환 10발', th: 'กระสุนเงิน 10 นัด', en: 'Silver rounds ×10' } },

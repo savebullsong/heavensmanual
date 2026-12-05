@@ -154,6 +154,8 @@ export interface Save {
     bank?: number;
     /** 50차: 보관료를 마지막으로 뗀 때(ms) · 지난번 들른 뒤로 빠진 보관료 · 오르멧에게 베여 빠진 몫 (다음에 은행에 가면 보인다) */
     bankAt?: number; feeSeen?: number; oremetCut?: number; feeFree?: number; // 52차 보관료 면제 증서가 덮는 때까지
+    /** 123차 지옥 로비 입구 반납 창구에 맡긴 것 (장비 찾기로 그대로 돌려받는다 · 환생하면 우리로) */
+    booth?: { bag: Record<string, number>; equip: Partial<Record<Slot, string>>; ammo?: number; arrows?: number; rifle?: number; quiver?: Record<string, number> };
     /** 속죄의 회당에 층마다 바친 노전 (다 차면 위층으로) */
     atone?: Record<number, number>;
     /** 102차 이번 지옥길에서 쓰러진 횟수(스스로 목숨을 끊은 것은 빼고) · 층주의 문으로 처음 올라간 층 — 환생 환전의 몫 */

@@ -13,7 +13,8 @@ export const more118 = {
     workGreet: ['어서 오세요!', '어서 오세요~', '안녕하세요!', '천천히 보세요.'],
     custLines: ['이거 얼마예요?', '계산이요.', '봉투 하나 주세요.', '카드 돼요?', '이거 다른 색 있어요?', '영수증 주세요.', '잠깐만요, 지갑이…', '다음에 올게요.'],
     // 122차 후속: 로그아웃 = 처음 화면(오프닝)으로 · 게임 종료 = 창(앱)을 닫는다
-    outLogout: '로그아웃', outQuit: '게임 종료', outSaveFail: '서버에 저장하지 못해 로그아웃하지 않았습니다. 잠시 뒤 다시 눌러 주세요.', outSaving: '저장하는 중…', quitTitle: '게임을 종료했습니다', quitText: '진행은 저장되었습니다. 이 창(앱)을 닫으면 됩니다.', quitAgain: '다시 시작',
+    outLogout: '로그아웃', outQuit: '게임 종료', outSaveFail: '서버에 저장하지 못해 로그아웃하지 않았습니다. 잠시 뒤 다시 눌러 주세요.', outSaving: '저장하는 중…', outSessionLost: '로그인이 끊겼습니다. 처음 화면으로 돌아갑니다 — 다시 로그인하면 이어집니다.', quitTitle: '게임을 종료했습니다', quitText: '진행은 저장되었습니다. 이 창(앱)을 닫으면 됩니다.', quitAgain: '다시 시작',
+    idNpc: '게임 속 인물의 이름이라 아이디로 쓸 수 없습니다.',
   },
   th: {
     jobQuitShort: 'ทำไม่ถึงชั่วโมง เลยไม่ได้ค่าแรง {n}',
@@ -27,7 +28,8 @@ export const more118 = {
     bizBuffEnd: 'แรงที่เก็บไว้บนเครื่องบินหมดไปแล้ว',
     workGreet: ['ยินดีต้อนรับ!', 'เชิญเลย!', 'เชิญดูตามสบาย'],
     custLines: ['อันนี้เท่าไหร่?', 'คิดเงินด้วย', 'ขอถุงใบหนึ่ง', 'รูดบัตรได้ไหม?', 'มีสีอื่นไหม?', 'ขอใบเสร็จด้วย', 'เดี๋ยวนะ กระเป๋าตังค์…', 'ไว้มาใหม่นะ'],
-    outLogout: 'ออกจากระบบ', outQuit: 'ออกจากเกม', outSaveFail: 'บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ จึงยังไม่ออกจากระบบ ลองกดใหม่อีกครั้งในอีกสักครู่', outSaving: 'กำลังบันทึก…', quitTitle: 'ออกจากเกมแล้ว', quitText: 'บันทึกความคืบหน้าไว้แล้ว ปิดหน้าต่าง (แอป) นี้ได้เลย', quitAgain: 'เริ่มใหม่อีกครั้ง',
+    outLogout: 'ออกจากระบบ', outQuit: 'ออกจากเกม', outSaveFail: 'บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ จึงยังไม่ออกจากระบบ ลองกดใหม่อีกครั้งในอีกสักครู่', outSaving: 'กำลังบันทึก…', outSessionLost: 'การเข้าสู่ระบบหลุดแล้ว กำลังกลับไปหน้าแรก — เข้าสู่ระบบอีกครั้งเพื่อเล่นต่อ', quitTitle: 'ออกจากเกมแล้ว', quitText: 'บันทึกความคืบหน้าไว้แล้ว ปิดหน้าต่าง (แอป) นี้ได้เลย', quitAgain: 'เริ่มใหม่อีกครั้ง',
+    idNpc: 'ชื่อนี้เป็นชื่อตัวละครในเกม ใช้เป็นไอดีไม่ได้',
   },
   en: {
     jobQuitShort: "Not even an hour in — the {n} you were owed wasn't paid.",
@@ -41,6 +43,7 @@ export const more118 = {
     bizBuffEnd: 'The strength you saved on the plane has worn off.',
     workGreet: ['Welcome!', 'Hi there!', 'Take your time.'],
     custLines: ['How much is this?', "I'll pay now.", 'Can I get a bag?', 'Do you take cards?', 'Got this in another colour?', 'Receipt, please.', 'Hang on, my wallet…', "I'll come back later."],
-    outLogout: 'Log out', outQuit: 'Quit game', outSaveFail: "Couldn't save to the server, so you were not logged out. Try again in a moment.", outSaving: 'Saving…', quitTitle: 'You have quit the game', quitText: 'Your progress is saved. You can close this window (app) now.', quitAgain: 'Play again',
+    outLogout: 'Log out', outQuit: 'Quit game', outSaveFail: "Couldn't save to the server, so you were not logged out. Try again in a moment.", outSaving: 'Saving…', outSessionLost: 'Your login has expired. Returning to the start screen — log in again to continue.', quitTitle: 'You have quit the game', quitText: 'Your progress is saved. You can close this window (app) now.', quitAgain: 'Play again',
+    idNpc: 'That is the name of a character in the game, so it can’t be an ID.',
   },
 };

@@ -16,6 +16,7 @@ export interface FCtx {
 
 /** 가구가 h보다 위로 그리는 높이 (캔버스 여유) */
 export const EXTRA120: Record<string, number> = {
+  pawnfront: 24, pawnwall: 6, // 123차 지옥 로비 반납 창구 (전당포 세 금빛 공 · 지붕)
   grilltable: 92, pizzaoven: 40, watchbench: 36, dressform: 8, grandclock: 14, wallcase: 6, phonewall: 6, fabricwall: 6, wineshelf: 8, sakeshelf: 10,
   sushibar: 16, tower: 6, agentdesk: 22, globe: 8, fitting: 8, jbust: 18, eyetest: 20, pizzapass: 22, wallrack: 8, suitrack: 8, cuttable: 10, sewing: 22,
 };

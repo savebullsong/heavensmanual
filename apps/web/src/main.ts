@@ -28,7 +28,9 @@ import { barrierProps } from './barrier.ts';
 import { postingAt, airportPosting, airportKey, drainOf, bKey, postHour, JOBS, JOB_HOUR_SEC, SHIFT_SEC, OFF_MS, BAN_MS, PASS_P, DAY_GAP_MS, FATIGUE_CAP, FATIGUE_WORK_MAX, OT_FAT_MUL, OT_END_FAT, PASS_TXT, FAIL_TXT, QUIT_TXT, SHORT_TXT, type JobKind } from './jobs.ts';
 import { designateHomes, HOME_PRICE, FURN, furnByKey, hutFixed, HUT_W, HUT_H, furnRects, placeFits, migratePlace, setPlace, type FurnDef, type Place, type PRect } from './home.ts';
 import { borderZone } from './border.ts';
-import { TRAITS, TX as TRAIT_TX, traitDef, isTrait, rollTrait, traitPrice, bornHpRange, rollBornHpIn, wageMul, hireP, atkBonus, defBonus, isMeat, pickChance, stealMul, type TraitDef } from './traits.ts';
+import { isNpcName } from './npcnames.ts';
+import { LB } from './lobby123.ts';
+import { TRAITS, TX as TRAIT_TX, TRASH_DEATHS, traitDef, isTrait, rollTrait, traitPrice, bornHpRange, rollBornHpIn, wageMul, hireP, atkBonus, defBonus, isMeat, pickChance, stealMul, type TraitDef } from './traits.ts';
 import { TWO, DOT3 } from './sprites.ts';
 import { buildingName, buildingSub, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy, signName, signNameZh2, mainPoi, thaiBankSign } from './names.ts';
 import { LANDMARKS } from './landmarks.ts';
@@ -47,6 +49,19 @@ import { startHymn, stopHymn } from './hymn.ts';
 import { CRIT_MULTIPLIER, karmaDropChance, DONATION_DAILY_CAP, enhDmgMul, enhOddsFor, hellEntryShare, rebirthShare, faithDropMul, hellSaveChance, HELL_SAVE_COOLDOWN_MIN, critChance, agiDodge, statDamage, applyDeed, karmaPoints, fmtKarma, armorClass, addSoulExp, judge, evilRatio, HELL_START, prayerAnswerChance, restRegenPerMinute, isDanger, DEED_TABLE, newStats, soulExpToNext, maxHp as maxHpFor, enhOdds, fmtOdds, resurrectionChance, RESURRECTION_COOLDOWN_H, POINTS_PER_RANK, STAT_KEYS, STAT_MAX, type DeedKey, type StatKey } from '../../../packages/shared/src/rules.ts';
 
 const state = load();
+// 123차: 로그아웃(또는 세션 만료)된 계정의 삶이 기기에 남아 손님처럼 이어지던 것 — 그 삶은 서버에 있으니 기기를 비우고 처음 화면(오프닝 문)부터
+{
+  let last = '';
+  try { last = localStorage.getItem('heavensmanual.lastacc') ?? ''; } catch { /* 무시 */ }
+  if (!net.account() && last && net.syncedAt()?.u === last) {
+    const lang0 = state.lang;
+    for (const k of Object.keys(state)) delete (state as unknown as Record<string, unknown>)[k];
+    Object.assign(state, { visits: 0, lang: lang0 });
+    net.forgetDevice();
+    try { localStorage.removeItem('heavensmanual.lastacc'); } catch { /* 무시 */ }
+    save(state);
+  }
+}
 
 /**
  * 36차 유령 누르기 막기: 휴대폰은 손가락을 뗀 뒤 같은 자리에 '클릭'을 한 번 더 보낸다. 그 사이 대사가 넘어가며 선택지·메뉴가
@@ -447,8 +462,13 @@ const adminPass = () => invisible();
 // 33차 노자돈 환전: 업(묵을 층 ÷ 13)만큼만, 값은 양쪽 다 형편없이 — 이승 돈은 저승에선 종이, 노전은 이승에선 쇳조각
 // 98차: 환전 비율은 관리자가 정한다 (gamecfg xchCfg — 기본: ฿1,000 = 1닢 · 수수료 3할 + ฿500 / 1닢 = ฿1 · 수수료 3할 + 20닢)
 /** 업으로 정해지는 층 (지옥에서 시작할 층 · 환생 때도 같은 기준) */
+/** 123차 사후 판정: 우주의 쓰레기는 업이 맑아도 천국 · 경계로 가지 않는다 (지옥 시작 층) */
+function judgeMe(d: { good: number; evil: number }) {
+  const j = judge(d);
+  return trait() === 'cosmictrash' && j.world !== 'hell' ? { world: 'hell' as const, floor: HELL_START } : j;
+}
 function karmaFloor(): number {
-  const j = judge(state.deeds ?? { good: 0, evil: 0 });
+  const j = judgeMe(state.deeds ?? { good: 0, evil: 0 });
   return Math.max(HELL_START, j.world === 'hell' ? j.floor : HELL_START);
 }
 /**
@@ -590,7 +610,7 @@ function refreshCage() {
 }
 /** 우리 창: 꺼내기(수수료) · 맡기기(공짜). 맡기는 것은 무엇이든 — 끼고 있는 하나뿐인 장비만 빼고 */
 /** 34차 보관 우리 칸: 물건 종류 하나가 한 칸 (탄약 주머니도 한 칸). 처음 6칸, 돈을 내고 2칸씩 늘린다 (최대 30칸). 죽어서 봉인된 물건은 칸을 넘어도 들어간다 */
-const CAGE_BASE = 6, CAGE_STEP = 2, CAGE_MAX = 30;
+const CAGE_BASE = 6, CAGE_STEP = 2, CAGE_MAX = 100; // 123차: 30 → 100칸
 function cageCap(w: 'real' | 'hell') { return Math.min(CAGE_MAX, CAGE_BASE + (state.cageExtra?.[w] ?? 0)); }
 function cageUsed(w: 'real' | 'hell') { const v = state.vault?.[w]; return v ? Object.entries(v.bag).filter(([k, n]) => n > 0 && !!stashItem(k)).length + (v.ammo > 0 ? 1 : 0) : 0; } // 105차: 없어진 물건의 옛 이름은 보이지 않으니 칸도 차지하지 않는다
 function cageExpandCost(w: 'real' | 'hell') { const k = (state.cageExtra?.[w] ?? 0) / CAGE_STEP + 1; return w === 'hell' ? 60 * k : 5000 * k; }
@@ -1353,7 +1373,11 @@ function adminTeleport(to: number | 'back' | 'heaven' | 'bkk' | 'seoul' | 'hk' |
   enterHell(to, 'teleport');
 }
 
+/** 123차: 잠깐 거리를 거쳐 다시 방으로 들어갈 때(속죄의 회당 부활) — 그 사이 남의 화면에 번쩍 보이지 않게 */
+let netHold = false;
 function joinNet(w: WorldScene) {
+  // 123차: 방(환생 로비 · 지옥 로비 · 속죄의 회당 …)은 모두 나 혼자의 인스턴트 — 방 안에서는 어떤 경로로도 구역 채널에 들어가지 않는다
+  if (netHold || w.zone.interior) return;
   w.myNetId = net.myId();
   // 천국은 같은 지도라도 다른 세계: 천국에 있는 사람끼리만 보인다
   // 98차: 노을과 가는 지옥 정벌은 나만의 지옥 (인스턴트) — 다른 영혼은 아무도 없다. 여럿이 저마다 노을을 데려와 한 층에 모이지 않게
@@ -2308,6 +2332,7 @@ function openRoom(z: Zone, chaser: { monster: boolean; hp: number } | null, work
   setIndoor(true);
   renderHud();
   if (!quiet) showPlace(z.interior!.name, '');
+  if (z.interior!.kind === 'rebirth') void boothArrive(); // 123차: 지옥 로비 들머리 반납 창구
   if (work) toast(t().workInside);
   else if (z.interior!.rest && !['terrace', 'goatroom', 'hhome', 'myhome'].includes(z.interior!.kind) && !restSeen.has(z.interior!.kind)) { restSeen.add(z.interior!.kind); toast(t().restRoom, 'good'); } // 59차: 같은 종류의 쉬는 곳은 한 번만 알린다 // 59차: 내 집 · 오두막은 들어갈 때마다 '쉬는 곳' 알림을 띄우지 않는다
 }
@@ -2317,6 +2342,7 @@ const restSeen = new Set<string>();
 /** 방의 나가는 매트: 거리의 그 건물 앞으로 (쫓던 대식자는 따라 나온다) */
 function leaveInterior(force = false) {
   if (!world?.zone.interior || !street) return;
+  if (!force && world.zone.interior.kind === 'rebirth' && boothHas()) { world.stayInside(); world.pawnSay(LB[lang()].pawnShout); toast(LB[lang()].pawnDoor); return; } // 123차: 맡긴 장비를 찾아야 나간다
   if (!force && world.zone.interior.kind === 'cloudisle') { void flyBack(); return; } // 46차: 구름 위 섬은 황색날개가 안고 내려간다
   if (!force && world.zone.interior.kind === 'hhome' && state.twinLock && !adminPass()) { // 54차 쌍둥이 장난: 밖에서 문을 잠갔다 — 두 번 더 밀면 열어 준다
     if (busy || dlg.isOpen) { world.stayInside(); return; }
@@ -3270,10 +3296,11 @@ async function sanctAngelTalk(place: string) {
 }
 
 // ───────────────────────── 지옥: 위층 길 · 아래층 계단 ─────────────────────────
-function hellAct(kind: 'up' | 'down' | 'pashar' | 'talus') {
+function hellAct(kind: 'up' | 'down' | 'pashar' | 'talus' | 'pawn') {
   if (!inHell() || busy || dlg.isOpen) return;
   const L = t();
   const h = hellState();
+  if (kind === 'pawn') { void talkToPawn(); return; } // 123차 반납 창구
   if (kind === 'talus') { talkToTalus(); return; }
   if (kind === 'pashar') return; // 파샤르는 지옥 로비 안 상담 책상에 있다
   if (state.crusade && (kind === 'up' || kind === 'down')) { toast(L.crusadeStayFloor); return; } // 45차: 정벌은 고른 층에서만
@@ -3551,6 +3578,114 @@ async function bareTrial(): Promise<boolean> {
   for (const line of L.barePass) await dlg.say(line);
   dlg.close(); busy = false;
   return true;
+}
+
+// ───────────────────────── 123차 지옥 로비 입구의 반납 창구 ─────────────────────────
+// 로비에 들어서면 저절로 창구까지 걸어가 지옥에서 지닌 것을 모두 맡긴다 (세계를 건너는 물건 · 밀수품 · 노전은 남는다).
+// 다시 지옥으로 나가려면 창구에서 '장비 찾기'. 환생하면 맡긴 것은 유황새 우리로 (예전 seal('hell')과 같은 곳).
+type Booth = NonNullable<NonNullable<typeof state.hell>['booth']>;
+const crossKey = (k: string) => !!itemByKey(k)?.cross || !!itemByKey(k)?.smug;
+function boothHas(b: Booth | undefined = state.hell?.booth): boolean {
+  return !!b && (Object.values(b.bag).some((n) => n > 0) || Object.values(b.equip).some(Boolean) || (b.ammo ?? 0) > 0 || (b.arrows ?? 0) > 0 || (b.rifle ?? 0) > 0 || Object.values(b.quiver ?? {}).some((n) => n > 0));
+}
+/** 가방 · 장착 · 탄약을 창구에 맡긴다. 맡긴 게 있으면 true */
+function boothDeposit(): boolean {
+  const h = hellState();
+  const b: Booth = (h.booth ??= { bag: {}, equip: {} });
+  for (const [k, n] of Object.entries(state.bag ?? {})) if (n > 0 && !crossKey(k)) { b.bag[k] = (b.bag[k] ?? 0) + n; delete state.bag![k]; }
+  for (const [slot, k] of Object.entries(state.equip ?? {})) if (k && !crossKey(k)) { if (!b.equip[slot as Slot]) b.equip[slot as Slot] = k; else if (!((b.bag[k] ?? 0) > 0)) b.bag[k] = 1; delete state.equip![slot as Slot]; } // 낀 것은 보통 가방에도 세어져 있다 (겹쳐 세지 않게)
+  if (state.ammo) { b.ammo = (b.ammo ?? 0) + state.ammo; state.ammo = 0; }
+  if (state.arrows) { b.arrows = (b.arrows ?? 0) + state.arrows; state.arrows = 0; }
+  if (state.rifle) { b.rifle = (b.rifle ?? 0) + state.rifle; state.rifle = 0; }
+  if (state.quiver) { const q = (b.quiver ??= {}); for (const [k, n] of Object.entries(state.quiver)) if (n > 0) q[k] = (q[k] ?? 0) + n; delete state.quiver; }
+  const any = boothHas(b);
+  if (!any) delete h.booth;
+  return any;
+}
+/** 맡긴 것을 그대로 돌려준다 (그 자리에 이미 다른 것을 끼고 있으면 가방으로) */
+function boothRestore(): boolean {
+  const h = state.hell, b = h?.booth;
+  if (!h || !b) return false;
+  delete h.booth;
+  const any = boothHas(b);
+  const bag = (state.bag ??= {}), eq = (state.equip ??= {});
+  for (const [k, n] of Object.entries(b.bag)) if (n > 0) bag[k] = (bag[k] ?? 0) + n;
+  for (const [slot, k] of Object.entries(b.equip)) if (k) { if (!eq[slot as Slot]) eq[slot as Slot] = k; else if (!((bag[k] ?? 0) > 0)) bag[k] = 1; }
+  state.ammo = (state.ammo ?? 0) + (b.ammo ?? 0);
+  state.arrows = (state.arrows ?? 0) + (b.arrows ?? 0);
+  state.rifle = (state.rifle ?? 0) + (b.rifle ?? 0);
+  if (b.quiver) { const q = (state.quiver ??= {}); for (const [k, n] of Object.entries(b.quiver)) if (n > 0) q[k] = (q[k] ?? 0) + n; }
+  return any;
+}
+/** 지옥을 떠난다 (환생 · 관리자 이동): 맡긴 것은 세계마다의 우리로 — 지옥 물건은 유황새, 현실 물건은 우주새 (seal과 같은 길) */
+function boothToVault() {
+  const h = state.hell, b = h?.booth;
+  if (!h || !b) return;
+  delete h.booth;
+  state.vault ??= {};
+  const into = (k: string, n: number) => { const home: 'real' | 'hell' = itemByKey(k)?.hell ? 'hell' : 'real'; const v = (state.vault![home] ??= { bag: {}, ammo: 0 }); v.bag[k] = (v.bag[k] ?? 0) + n; };
+  const bag = { ...b.bag };
+  for (const k of Object.values(b.equip)) if (k) bag[k] = Math.max(bag[k] ?? 0, 1); // seal과 같게: 끼고 있던 것은 가방에 없을 때만 한 개
+  for (const [k, n] of Object.entries(bag)) if (n > 0) into(k, n);
+  const hv = (state.vault.hell ??= { bag: {}, ammo: 0 });
+  hv.ammo += b.ammo ?? 0;
+  let arrows = b.arrows ?? 0; for (const n of Object.values(b.quiver ?? {})) arrows += n;
+  if (arrows > 0) hv.bag.arrows20 = (hv.bag.arrows20 ?? 0) + Math.ceil(arrows / 20);
+  if (b.rifle) hv.bag.rifleammo = (hv.bag.rifleammo ?? 0) + Math.ceil(b.rifle / 10);
+}
+function boothRefresh() { save(state); renderHud(); renderQuick(); renderAmmo(); world?.setGear(gear()); if (document.querySelector('.bag-panel')) renderBag(); }
+/** 로비에 들어서면: 조작을 잠시 막고 창구까지 걸어가 맡긴다 */
+let boothRunning = false;
+async function boothArrive() {
+  const w0 = world, bo = w0?.zone.interior?.booth;
+  if (!w0 || !bo || w0.zone.interior?.kind !== 'rebirth' || boothRunning) return;
+  const B = LB[lang()];
+  boothRunning = true; busy = true; w0.cutscene = true;
+  try {
+    await sleepMs(450);
+    if (world !== w0) return;
+    await w0.autoWalk(bo.front.i, bo.front.j);
+    if (world !== w0) return;
+    w0.facePawn();
+    dlg.open({ name: B.pawnClerk });
+    await dlg.say(B.pawnAsk);
+    const any = boothDeposit(); // 창을 닫아도 맡긴다 (반드시 거치는 곳)
+    if (any) { sfx.thud(sfx.spot(0, 0)); sfx.doorSlide(); boothRefresh(); }
+    dlg.open({ name: '', monologue: true });
+    await dlg.say(any ? B.pawnDone : B.pawnNone);
+    dlg.close();
+  } finally {
+    if (world === w0) w0.cutscene = false;
+    busy = false; boothRunning = false;
+  }
+}
+/** 창구에 말을 걸면: 맡긴 것을 찾아 지옥으로 돌아간다 (여직원은 투덜댄다) */
+async function talkToPawn() {
+  if (busy || dlg.isOpen || !world || world.zone.interior?.kind !== 'rebirth') return;
+  const B = LB[lang()];
+  busy = true;
+  world.facePawn();
+  dlg.open({ name: B.pawnClerk, exit: true });
+  if (!boothHas()) { if (state.hell) delete state.hell.booth; await dlg.say(B.pawnEmpty); endTalk(); return; }
+  await dlg.say(pick(B.pawnHi));
+  if (dlg.cancelled) { endTalk(); return; }
+  const c = await dlg.choose([B.pawnGet, B.pawnStay]);
+  if (c !== 0) { endTalk(); return; }
+  await dlg.say(pick(B.pawnGripe));
+  boothRestore();
+  sfx.thud(sfx.spot(0, 0)); boothRefresh();
+  dlg.open({ name: '', monologue: true });
+  await dlg.say(B.pawnReturned);
+  dlg.close();
+  busy = false;
+  if (world?.zone.interior?.kind === 'rebirth') leaveInterior(); // 찾았으면 곧장 지옥 골목으로
+}
+/** 로비 밖에 있는데 창구에 맡긴 게 남아 있으면 (로비에서 앱을 닫았다 · 관리자 이동) — 지옥이면 돌려주고, 지옥을 떠났으면 우리로 */
+function boothSafety() {
+  if (!state.hell?.booth || busy || dlg.isOpen || boothRunning) return;
+  if (world?.zone.interior?.kind === 'rebirth') return;
+  if (realm() === 'hell') { boothRestore(); boothRefresh(); toast(LB[lang()].pawnAuto, 'good'); }
+  else { boothToVault(); save(state); }
 }
 
 /** 1층 골목 끝, 지옥 로비 앞: 땅에서 손들이 솟아 붙잡는다. 남을 수도 있다 */
@@ -4540,6 +4675,8 @@ async function talkToPashar() {
     else if (c === 3) break;
     else { if (c === 4) await dlg.say(L.lobbyLater); dropped() || endTalk(); return; } // 34차: 그만두고 나간다 (✕도 같다)
   }
+  // 123차 우주의 쓰레기: 지옥에서 백 번은 쓰러져야 상담을 이어 간다
+  if (trait() === 'cosmictrash' && (h.died ?? 0) < TRASH_DEATHS) { await dlg.say(LB[lang()].trashPashar.replace('{n}', String(Math.floor(h.died ?? 0)))); dropped() || endTalk(); return; }
   let region = 'bkk';
   if (ratio >= 100) { await dlg.say(L.lobbyNoCity); await dlg.say(L.lobbyCityRandom); }
   // 33차: 노전 → 현생의 돈은 업(시작할 층 ÷ 13)만큼만, 값은 형편없이 · 수수료는 따로
@@ -4674,9 +4811,20 @@ function rebirthFrom(from: 'hell' | 'ghost' | 'heaven' | 'border', carryBaht = 0
   bodyReset116(); // 116차
   // 43차: 인연이 있는 사람과는 다시 태어난 뒤에 만나기 쉽다 (집의 회상이 세 번은 잦다 · 골목에서 한 번 낯익다)
   state.bond = 3; state.bondAlley = true;
-  if (from === 'heaven') delete state.heaven;
+  if (from === 'heaven') {
+    delete state.heaven;
+    // 123차: 천국에서 환생하면 천국에서 지닌 것은 모두 사라진다 — 물건(현실 우리로 보내지 않는다) · 천국 돈. 세계를 건너는 물건(검은 마스크 · 밀수품)만 남는다
+    const cross = (k: string) => !!itemByKey(k)?.cross || !!itemByKey(k)?.smug;
+    const keepBag: Record<string, number> = {}, keepEq: Partial<Record<Slot, string>> = {};
+    for (const [k, n] of Object.entries(state.bag ?? {})) if (n > 0 && cross(k)) keepBag[k] = n;
+    for (const [slot, k] of Object.entries(state.equip ?? {})) if (k && cross(k)) keepEq[slot as Slot] = k;
+    state.bag = keepBag; state.equip = keepEq;
+    state.ammo = 0; state.arrows = 0; state.rifle = 0; delete state.quiver;
+    state.wallet = 0; if (state.wallets) delete state.wallets.heaven;
+  }
   if (from === 'border') delete state.border;
   if (from === 'hell') {
+    boothToVault(); // 123차: 반납 창구에 맡긴 것 → 유황새 우리 (예전에 몸에서 봉인되던 곳)
     seal('hell');
     const h = hellState();
     h.cleared = []; h.paid = []; h.fed = 0;
@@ -5663,7 +5811,8 @@ setInterval(() => {
     if (world && scene === 'world') world.restHeal(add); else state.hp = Math.min(maxHp() * capFrac(), (state.hp ?? 0) + add);
   }
   // 굶주림: 접속한 시간 2시간마다 음식 하나 · 없으면 30% → 그다음부터 10%씩 → 막대가 다 잠기면 굶어 죽는다 (먹으면 풀린다)
-  if (hungerOn()) {
+  // 123차: 지옥 로비 안에서는 끼니 시계가 멈춘다 (먹을 것까지 반납 창구에 맡겼다 — 줄 서 있는 동안 굶주리지 않게)
+  if (hungerOn() && world?.zone.interior?.kind !== 'rebirth') {
     if ((state.hunger ?? 0) > 0) { const k = foodKey(); if (k) eatFrom(k); }
     const hc = hungerCfg(), starving = (state.hunger ?? 0) > 0, due = starving ? hc.stepSec : hc.mealSec;
     state.mealT = (state.mealT ?? 0) + 1;
@@ -5685,18 +5834,23 @@ setInterval(() => {
   }
   lockTick();
   syncMyTag();
+  boothSafety(); // 123차
   if (!state.jobHint && realm() === 'real' && scene === 'world' && world && !world.zone.interior && !busy && !dlg.isOpen) { state.jobHint = 1; save(state); toast(L.jobHint); setTimeout(() => toast(L.hungerNote.replace('{t}', durText(hungerCfg().mealSec))), 6500); } // 116차: 한 번만
   lockSaveT -= 1;
   if (lockSaveT <= 0) { lockSaveT = 15; save(state); }
 }, 1000);
-/** 116차 설정 · 화면 '내 아이디 보이기': 세상이 바뀔 때마다 다시 붙인다 */
+/** 116차 설정 · 화면 '내 이름 표기하기' (123차: 아이디 → 이름. 이름이 없으면 아이디): 세상이 바뀔 때마다 다시 붙인다 */
 const MYID_KEY = 'heavensmanual.myid';
 let tagWorld: WorldScene | null = null;
+let nameAsked = '';
 function syncMyTag(force = false) {
+  const a = net.account();
+  // 로그인은 이름을 돌려주지 않는다 — 계정마다 한 번 프로필에서 읽어 온다 (다른 기기에서 바꾼 이름도 따라온다)
+  if (a && nameAsked !== a.username) { nameAsked = a.username; void net.refreshName().then((ch) => { if (ch) syncMyTag(true); }); }
   if (!world || (!force && tagWorld === world)) return;
   tagWorld = world;
-  const u = net.account()?.username;
-  world.setMyTag(lsGet(MYID_KEY) === '1' && u ? u : null);
+  const shown = a ? (a.name?.trim() || a.username) : '';
+  world.setMyTag(lsGet(MYID_KEY) === '1' && shown ? shown : null);
 }
 /** 새 몸 (죽음 · 환생): 일자리 · 피로 · 굶주림은 지난 몸의 것 */
 function bodyReset116() {
@@ -6368,7 +6522,7 @@ function fallToGoat(reason: 'chose' | 'returned') {
   document.querySelector('.bag-panel')?.remove();
   document.querySelector('.store-panel')?.remove();
   const d = state.deeds ?? { good: 0, evil: 0 };
-  const j = judge(d);
+  const j = judgeMe(d);
   const want = Math.max(HELL_START, j.world === 'hell' ? j.floor : HELL_START);
   { const h0 = hellState(); delete h0.deaths; delete h0.washed; delete h0.washFrom; delete h0.died; delete h0.upFrom; delete h0.insitor; } // 45차: 새 지옥길은 씻김을 처음부터 · 102차 치른 값도
   seal('real');
@@ -7411,7 +7565,7 @@ function openEthylaUse() {
           if (state.dura?.[it.key] !== undefined) { state.dura[nk] = state.dura[it.key]; if (state.duraFloor?.[it.key]) state.duraFloor[nk] = state.duraFloor[it.key]; if (!(state.bag![it.key] > 0)) { delete state.dura[it.key]; delete state.duraFloor?.[it.key]; } }
           world?.ethylaGlow();
           sfx.sparkle(true);
-          enhBanner(withItem(L.enhOk, itemByKey(nk).name[lang()]) + (next % 3 === 0 ? ' ' + L.enhHasteUp.replace('{p}', String(Math.round((1 - enhHaste(next)) * 100))) : ''), 'good');
+          enhBanner(withItem(L.enhOk, itemByKey(nk).name[lang()]) + (next % 3 === 0 && isHandWeapon(it) ? ' ' + L.enhHasteUp.replace('{p}', String(Math.round((1 - enhHaste(next)) * 100))) : ''), 'good');
         } else enhBanner(withItem(L.enhFail, it.name[lang()]), 'evil'); // 111차: '반지은(는)' → '반지는'
         busyNow = false;
         save(state); world?.setGear(gear()); renderQuick();
@@ -7536,11 +7690,12 @@ const USE_CD_MS = 1000;
 let useReadyAt = 0;
 const itemCooling = () => performance.now() < useReadyAt;
 /** 52차: 회복품마다 다음에 쓸 수 있기까지 — 비싼 것일수록 짧다 (현실 · 천국은 바트 값, 지옥은 노전 값 기준) */
-// 55차: 가장 싼 것(물 · 육포 · 흙탕물처럼 조금 차는 것)은 1초마다 — 홀짝홀짝. 중간 값이 가장 느리고, 비싼 약은 크고 빠르다
+// 123차: 비쌀수록 한 번에 더 많이 · 더 빨리 (1.4 → 1.2 → 1.0 → 0.8초). 55차의 '중간 값이 가장 느림(2.2초)'은
+// 중간 값 회복품(반창고 · 진통제 · 붕대 · 재떡 · 검은 붕대)이 더 싼 것(컵라면 · 말린 고기)보다 초당 회복이 적어 살 까닭이 없었다
 function itemCd(it: ItemDef): number {
   const p = it.price ?? 0;
   const [a, b, c] = it.hell ? [3, 8, 20] : [20, 50, 150];
-  return p <= a ? USE_CD_MS : p <= b ? 2200 : p <= c ? 1500 : USE_CD_MS * 0.8;
+  return p <= a ? 1400 : p <= b ? 1200 : p <= c ? 1000 : 800;
 }
 function useItem(k: string): boolean | 'wait' {
   const bag = state.bag ?? {};
@@ -8668,7 +8823,7 @@ function showDeath(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'st
   document.querySelector('.bag-panel')?.remove();
   document.querySelector('.store-panel')?.remove();
   const d = state.deeds ?? { good: 0, evil: 0 };
-  const j = judge(d);
+  const j = judgeMe(d);
   const verdict = j.world === 'heaven' ? L.judgeHeaven : j.world === 'hell' ? L.judgeHell : L.judgeBorder; // 42차: 몇 층인지는 염소대왕이 말한다
   const el = document.createElement('div');
   el.className = 'death';
@@ -8905,17 +9060,27 @@ async function shipThenRebirth(go: () => void) {
   fx.covered.then(() => { busy = false; go(); fx.done(); });
 }
 /** 24차: 가끔 루엔·파샤르 대신 앉아 있는 안경 쓴 할아버지. 설득하지 않는다 — 우주선을 가리킬 뿐 */
+/** 123차: 지옥 할아버지가 '불허'라고 한 방 (같은 방에서 다시 말을 걸면 시스템 오류) */
+let gpDenied: WorldScene | null = null;
 async function talkToGrandpa(hell: boolean) {
   const L = t();
   if (busy) return;
   busy = true;
+  const B = LB[lang()];
   dlg.open({ name: L.grandpaName, portrait: 'grandpa', exit: true });
-  for (const line of hell ? L.grandpaGreetHell : L.grandpaGreet) await dlg.say(line);
-  await dlg.say(L.grandpaAsk);
+  // 123차: 할아버지는 경어로 짧게 — 만날 때마다 한마디, 말리지 않는다. 지옥의 '불허' 장난은 대화를 끊고, 다시 말을 걸면 시스템 오류였다며 들여보낸다
+  if (hell && gpDenied === world) { gpDenied = null; await dlg.say(B.gpDenyAfter); }
+  else {
+    const line = pick(hell ? [...B.gpHell, B.gpDeny] : B.gpHeaven);
+    await dlg.say(line);
+    if (hell && line === B.gpDeny) { gpDenied = world; dropped() || endTalk(); return; }
+  }
+  if (dlg.cancelled) { dropped() || endTalk(); return; }
+  if (hell && trait() === 'cosmictrash' && (hellState().died ?? 0) < TRASH_DEATHS) { await dlg.say(B.gpTrash.replace('{n}', String(Math.floor(hellState().died ?? 0)))); dropped() || endTalk(); return; }
   for (;;) {
-    const c = await dlg.choose([L.grandpaGo, L.carryAsk, L.grandpaWait]);
+    const c = await dlg.choose([B.gpGo, L.carryAsk, B.gpWait]);
     if (c === 1) { await dlg.say(carryText(hell)); continue; } // 44차
-    if (c !== 0) { await dlg.say(L.grandpaStay); dropped() || endTalk(); return; }
+    if (c !== 0) { await dlg.say(B.gpStay); dropped() || endTalk(); return; }
     break;
   }
   {
@@ -8925,7 +9090,7 @@ async function talkToGrandpa(hell: boolean) {
   // 33차: 지옥에선 파샤르와 같은 환전 (업만큼 · 형편없는 값), 천국에선 선업의 값
   const x = hell ? await rebirthExchange() : null;
   if (dropped() || (hell && !x)) { delete state.nextLife; save(state); return; }
-  await dlg.say(L.grandpaBye);
+  await dlg.say(B.gpBye);
   if (dropped()) { delete state.nextLife; save(state); return; }
   dlg.close();
   busy = false;
@@ -10483,7 +10648,7 @@ function heavenFaint() {
 /** 25차: 지금 악업으로 쓰러지면 가라앉을 층 (열린 층까지) — 지옥이 아니면 0 */
 let pullWarned = 0;
 function sinkTo() {
-  const j = judge(state.deeds ?? { good: 0, evil: 0 });
+  const j = judgeMe(state.deeds ?? { good: 0, evil: 0 });
   // 45차: 죽음으로 씻겨 올라온 층보다 깊이 가라앉지 않는다 (씻긴 뒤에 새로 지은 악업이 더 깊으면 그만큼)
   const w = hellState().washed;
   return j.world === 'hell' ? Math.min(OPEN_FLOORS, w && j.floor <= (hellState().washFrom ?? 99) ? Math.min(j.floor, w) : j.floor) : 0;
@@ -10510,7 +10675,7 @@ function showHellDeath(suicide: boolean | 'oremet' = false) {
     if (deathsHere >= deathsToRise(h.floor)) {
       rise = h.floor - 1;
       h.deaths[h.floor] = 0;
-      h.washFrom = Math.max(h.washFrom ?? 0, judge(state.deeds ?? { good: 0, evil: 0 }).world === 'hell' ? (judge(state.deeds ?? { good: 0, evil: 0 }) as { floor: number }).floor : 0);
+      h.washFrom = Math.max(h.washFrom ?? 0, judgeMe(state.deeds ?? { good: 0, evil: 0 }).world === 'hell' ? (judgeMe(state.deeds ?? { good: 0, evil: 0 }) as { floor: number }).floor : 0);
       h.washed = Math.min(h.washed ?? 99, rise);
     }
   }
@@ -10574,12 +10739,19 @@ function showHellDeath(suicide: boolean | 'oremet' = false) {
 /** 88차 에틸라 샤워: 가장 가까운 속죄의 회당 안 부활 원에서 깨어난다 — 사제가 가루를 뿌리며 '에틸라 샤워하고 나가세요.' */
 function reviveAtAtone(): boolean {
   if (!world) return false;
-  if (world.zone.interior) leaveInterior(true);
-  const a = world.nearestAtone();
-  if (!a) return false;
-  world.placeNear(a.spot[0], a.spot[1], maxHp());
-  busy = false;
-  enterInterior(a.k, { i: a.spot[0], j: a.spot[1] }, null, false);
+  // 123차: 여럿이 한꺼번에 살아나도 저마다 자기 회당(방 = 혼자의 인스턴트)에서 눈을 뜬다. 거리를 거치는 한순간도 남에게 보이지 않게
+  netHold = true;
+  try {
+    if (world.zone.interior) leaveInterior(true);
+    const a = world.nearestAtone();
+    if (!a) return false;
+    world.placeNear(a.spot[0], a.spot[1], maxHp());
+    busy = false;
+    enterInterior(a.k, { i: a.spot[0], j: a.spot[1] }, null, false);
+  } finally {
+    netHold = false;
+    if (world && !world.zone.interior) joinNet(world); // 회당에 못 들어갔으면 거리 사람들 속으로
+  }
   if (world.zone.interior?.kind !== 'atone') return true;
   world.atoneRevive(t().atoneShower);
   sfx.sparkle();
@@ -11491,6 +11663,10 @@ async function logoutToOpening(btn?: HTMLButtonElement) {
   const res = await net.pushSaveR(state, true);
   if (res === 'fail' || res === 'none') { toast(L.outSaveFail, 'evil'); if (btn) { btn.disabled = false; btn.textContent = L.outLogout; } return; } // taken = 다른 기기가 더 새 삶을 쥐고 있다 — 이 기기 것은 지워도 된다
   await net.logout();
+  wipeToOpening();
+}
+/** 이 기기의 삶을 비우고 처음 화면(오프닝 문)으로 — 계정의 삶은 서버에 있다 */
+function wipeToOpening() {
   net.forgetDevice();
   net.freezePush();
   try { localStorage.removeItem(LAST_ACC); } catch { /* 무시 */ }
@@ -11498,6 +11674,8 @@ async function logoutToOpening(btn?: HTMLButtonElement) {
   freezeSaves();
   location.replace(location.pathname);
 }
+// 123차: 세션이 끊겼다(만료 · 서버가 모름) — 로그아웃과 같게 처음 화면으로. 그 계정의 삶은 마지막으로 올린 그대로 서버에 있다
+net.onSessionLost(() => { toast(t().outSessionLost, 'evil'); setTimeout(wipeToOpening, 2200); });
 /** 122차 후속 게임 종료: 저장(회원은 서버까지)하고 창 · 앱을 닫는다. 브라우저가 닫기를 막으면 '종료했습니다' 화면으로 덮는다 */
 let quitting = false;
 async function quitGame() {
@@ -11637,10 +11815,12 @@ function renderAccountSettings(box: Element) {
   nameGo.onclick = async () => {
     const v = nameIn.value.trim();
     if (!/^[0-9A-Za-z_\uAC00-\uD7A3\u0E01-\u0E5B]{2,12}$/.test(v)) { nameErr.textContent = L.nameErr.bad; nameIn.classList.add('bad'); return; }
+    if (isNpcName(v)) { nameErr.textContent = L.nameErr.reserved; nameIn.classList.add('bad'); return; } // 123차: 게임 속 인물의 이름
     const r = await busyBtn(nameGo, () => net.setName(v));
     if (r.name) {
       toast(L.nameDone.replace('{name}', r.name), 'good');
       net.nudge();
+      syncMyTag(true); // 123차: 머리 위 이름표도 새 이름으로
       renderAccountSettings(box);
     } else { nameErr.textContent = (L.nameErr[r.error ?? 'net'] ?? L.nameErr.net).replace('{n}', String(r.days ?? 7)); nameIn.classList.add('bad'); }
   };
@@ -11773,8 +11953,19 @@ function updateHpBar(hp: number, max: number) {
   bar.parentElement!.classList.toggle('danger', isDanger(hp, max));
   paintLock(); // 116차
   const num = hud.querySelector('.hp-num') as HTMLElement | null; // 61차: 체력 숫자 (막대 안)
-  if (num) num.textContent = `${Math.max(0, Math.ceil(hp)).toLocaleString('en-US')} / ${Math.round(max).toLocaleString('en-US')}`;
+  // 123차: 영격 창에서 생명력에 포인트를 골라 두면(확정 전) 막대가 미리 보인다 — 확정하면 체력은 같은 비율로 늘어난 최대치를 따라간다
+  const dv = document.querySelector('.soul-panel') ? Math.max(0, soulDraft.vit ?? 0) : 0;
+  const pmax = dv > 0 ? maxHpFor(stats().vit + dv, soulRank(), bornHp()) : max;
+  const gain = Math.round(pmax) - Math.round(max);
+  bar.parentElement!.classList.toggle('preview', gain > 0);
+  if (num) {
+    const fmt = (n: number) => Math.max(0, Math.round(n)).toLocaleString('en-US');
+    if (gain > 0) { const php = Math.ceil(hp) <= 0 ? 0 : (hp / max) * pmax; num.innerHTML = `${fmt(Math.ceil(php))} / ${fmt(pmax)}<span class="hp-plus">+${fmt(gain)}</span>`; }
+    else num.textContent = `${Math.max(0, Math.ceil(hp)).toLocaleString('en-US')} / ${Math.round(max).toLocaleString('en-US')}`;
+  }
 }
+/** 123차: 생명력 미리 보기를 막대에 (영격 창을 그릴 때 · 닫을 때) */
+function hpPreviewRefresh() { const p = world?.hpPair(); if (p && p[1] > 0) updateHpBar(p[0], p[1]); else updateHpBar(state.hp ?? maxHp(), maxHp()); }
 
 let campShown = false;
 function updateHud() {
@@ -11834,6 +12025,7 @@ boot();
 function toggleSoul() {
   const old = document.querySelector('.soul-panel');
   soulDraft = {}; // 82차: 확정하지 않고 닫았다 열면 고른 것은 사라진다 (포인트는 그대로 남는다)
+  queueMicrotask(hpPreviewRefresh); // 123차: 미리 보기를 거둔다 (창이 닫힌 뒤)
   if (old) { old.remove(); return; }
   closeMenus();
   document.querySelector('.bag-panel')?.remove();
@@ -11870,7 +12062,7 @@ function renderSoul() {
   el.querySelector('.menu-head b')!.textContent = `${L.soulTitle} · ${L.rank} ${soul.rank}`;
   el.querySelector('.soul-exp span')!.textContent = L.soulExp;
   el.querySelector('.soul-points')!.textContent = free ? L.points.replace('{n}', String(left)) : '';
-  (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => { soulDraft = {}; el.remove(); };
+  (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => { soulDraft = {}; el.remove(); hpPreviewRefresh(); };
   const list = el.querySelector('.soul-stats')!;
   const bump = (k: StatKey, d: number) => { soulDraft[k] = Math.max(0, (soulDraft[k] ?? 0) + d); renderSoul(); };
   for (const k of STAT_KEYS) {
@@ -11982,6 +12174,7 @@ function renderSoul() {
   const hudBottom = document.getElementById('hud')?.getBoundingClientRect().bottom ?? 56;
   el.style.top = `${Math.round(hudBottom + 6)}px`;
   el.style.maxHeight = `calc(100vh - ${Math.round(hudBottom + 20)}px)`;
+  hpPreviewRefresh(); // 123차: 생명력을 골라 두면 체력 막대가 미리 보인다
 }
 /** 82차: 고른 스탯을 한꺼번에 올린다 (확정) */
 function commitStats() {
@@ -12803,6 +12996,7 @@ function openSignup(tab: 'signup' | 'login' | 'forgot') {
       err.textContent = r.ok ? L.forgotSent : r.error === 'wait' ? L.forgotWait : L.errNet;
       return;
     }
+    if (tab === 'signup' && isNpcName(id)) { fieldErr('id', L.idNpc); idIn.focus(); return; } // 123차: 게임 속 인물의 이름은 아이디로 못 쓴다
     if (pw.length < 6) { fieldErr('pw', L.pwRule); return; }
     if (tab === 'signup' && pw !== pw2) { fieldErr('pw2', L.pwMismatch); return; }
     go.disabled = true;
@@ -12814,6 +13008,7 @@ function openSignup(tab: 'signup' | 'login' | 'forgot') {
         const e = 'error' in r ? r.error : 'net';
         if (e === 'taken') fieldErr('id', L.errTaken);
         else if (e === 'bad_id') fieldErr('id', L.idBadChar);
+        else if (e === 'reserved') fieldErr('id', L.idNpc);
         else if (e === 'bad_pw') fieldErr('pw', L.pwRule);
         else err.textContent = L.errNet;
       }

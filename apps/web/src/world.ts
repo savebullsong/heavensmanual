@@ -29,6 +29,7 @@ import { beyondOf } from './beyond.ts';
 import { drawBuildingKit, type SignOpt, drawGroundKit, buildingTop, upperFloors, carSprite, propSprite, CAR_MODELS, CHUNK, kitOk, PPX, GPX } from './street.ts';
 import { t, lang, dictFor } from './i18n.ts';
 import { TX as TRAIT_TX } from './traits.ts';
+import { LB } from './lobby123.ts';
 const TRAIT_LINE = (k: 'pacifist' | 'saint') => TRAIT_TX[lang()][k];
 /** 122차: 구역의 도시 (드랍 설정) — 표시가 없으면 방콕 */
 const cityOfZone = (z: { city?: string } | null | undefined): 'bkk' | 'seoul' | 'hk' => (z?.city === 'seoul' ? 'seoul' : z?.city === 'hk' ? 'hk' : 'bkk');
@@ -154,7 +155,7 @@ function loadBuildingArt() {
 import { streetProp, type PropPic } from './propgfx.ts';
 import { snapToGround } from './bldsnap.ts';
 import { decorOf } from './decor.ts';
-import { canEnter, drawRoom, drawFurn, tvScreen, clerkLook, grandpaLook, roomKind as roomKindOf, plaqueArt, doorPlaqueArt, deptName, HPAL } from './interior.ts';
+import { canEnter, drawRoom, drawFurn, tvScreen, clerkLook, grandpaLook, roomKind as roomKindOf, plaqueArt, doorPlaqueArt, deptName, HPAL, PAWN_LOOK } from './interior.ts';
 import { carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats } from '../../../packages/shared/src/rules.ts';
 
 /** 61차 후속: 빛 효과 단순하게 (슬림젯 등 일부 브라우저에서 가산 혼합 · 화면 필터가 화면을 하얗게 번쩍이게 할 때) */
@@ -475,6 +476,8 @@ interface Walker {
   pkHurt?: boolean; // 81차: PK로 처음 맞은 이름 있는 이 (체력을 한 번 맞춘다)
   /** 81차 현실 가게: 총을 든 대식자 (가게에서 손을 든 자를 끝까지 쏜다) · 쓰러진 점원 대신 올 새 직원까지 남은 초 */
   gunEater?: boolean; newClerk?: boolean;
+  /** 123차 지옥 로비 입구 반납 창구의 여직원 (철창 안) */
+  pawn?: boolean;
   /** 83차 무에타이: 'm' 수쿰빗의 고수(현실) · 'f' 8층 무에타이 영혼(지옥 싸우는 영혼) */
   muay?: 'm' | 'f';
   /** 83차 주식 아저씨의 팻말 (앞 · 뒤 그림) */
@@ -676,7 +679,7 @@ export interface WorldHooks {
   /** 지금 들고 있는 돈 (쓰러질 때 떨어뜨림) */
   cash(): number;
   /** 지옥: 계단·파샤르 */
-  hellAct(kind: 'up' | 'down' | 'pashar' | 'talus'): void;
+  hellAct(kind: 'up' | 'down' | 'pashar' | 'talus' | 'pawn'): void;
   /** 25차: 지옥 1층 마스크 팔이 소녀의 바구니 */
   maskGirl(): void;
   yunaeOut(): void; // 28차: 대문 앞의 20대 유내에게 말을 건다
@@ -6266,6 +6269,31 @@ export class WorldScene {
   private leaving = false;
   private matArmed = false;
   /** 59차: 나가려다 막혔을 때 — 매트에서 한 칸 안으로 물러선다 (다시 밟으면 또 문을 민다) */
+  /** 123차: 짧은 장면 — 이동 조작을 막는다 (main이 대화 · 단추는 busy로 막는다) */
+  cutscene = false;
+  /** 123차: 지금 내 체력 · 최대 체력 (정보 줄 미리 보기용) */
+  hpPair(): [number, number] { return [this.player.hp, this.player.maxHp]; }
+  /** 123차 반납 창구의 여직원 */
+  private pawnW: Walker | null = null;
+  /** 123차: 정한 칸까지 스스로 걷는다 (닿거나 길이 없거나 시간이 지나면 끝) */
+  autoWalk(i: number, j: number, maxS = 9): Promise<boolean> {
+    const p = this.player;
+    this.cancelActs(); p.target = null; p.path = []; this.press = null;
+    if (!this.walkTo(i, j)) return Promise.resolve(false);
+    const t0 = performance.now(), room = this.zone;
+    return new Promise((res) => {
+      const tick = () => {
+        if (this.root.destroyed || this.zone !== room) return res(false);
+        if (!p.path.length && Math.hypot(p.x - (i + 0.5), p.y - (j + 0.5)) < 0.6) return res(true);
+        if (performance.now() - t0 > maxS * 1000) return res(false);
+        setTimeout(tick, 80);
+      };
+      setTimeout(tick, 80);
+    });
+  }
+  /** 123차: 반납 창구 쪽을 본다 · 여직원이 한마디 */
+  facePawn() { const w = this.pawnW; if (w) this.player.dir = dirFromTile(w.x - this.player.x, w.y - this.player.y, this.player.dir); }
+  pawnSay(text: string) { const w = this.pawnW; if (w && !w.sprite.destroyed) this.bubble(w, text); }
   stayInside() {
     this.leaving = false;
     const info = this.zone.interior, p = this.player;
@@ -6530,7 +6558,7 @@ export class WorldScene {
       if (f.kind === 'flattv') this.tvAds(f, d.x); // 90차 집 TV에 광고
     }
     // 24차: 가끔은 루엔·파샤르 대신 안경 쓴 아주 늙은 할아버지가 앉아 있다 (천국·지옥 같은 사람, 옷차림만 다름)
-    this.grandpa = (info.kind === 'terrace' || info.kind === 'rebirth') && (this.forceGrandpa ?? Math.random() < 0.14);
+    this.grandpa = (info.kind === 'terrace' || info.kind === 'rebirth') && (this.forceGrandpa ?? Math.random() < 0.1); // 123차: 열에 한 번쯤 (전에는 0.14)
     if (info.kind === 'cloudisle' && info.clerk) { // 46차 구름 위의 오두막: 데려다준 황색날개 · 옆집 쌍둥이
       const yw = this.makeYellowWing(info.clerk.i, info.clerk.j); yw.wait = 1e9; yw.speed = 0; yw.dir = 'sw';
       this.spawnTwins();
@@ -6628,6 +6656,14 @@ export class WorldScene {
         const s3 = this.makeWalker(randomSoulLook(), i, j, 'soul');
         s3.dir = (['se', 'sw', 'ne', 'nw'] as Dir[])[(i + j) % 4]; s3.wait = 1e9; s3.speed = 0; s3.mut = 'lobbysoul'; // 92차
         this.walkers.push(s3);
+      }
+      // 123차 입구 반납 창구: 보안 철창 안의 여직원 (흰 셔츠 · 회색 조끼 — 상담관들과 같은 제복)
+      const bo = info.booth;
+      if (bo) {
+        const pw = this.makeWalker(PAWN_LOOK, Math.floor(bo.i), Math.floor(bo.j), 'soul');
+        pw.x = bo.i; pw.y = bo.j; pw.dir = 'sw'; pw.wait = 1e9; pw.speed = 0; pw.pawn = true;
+        this.walkers.push(pw);
+        this.pawnW = pw;
       }
     }
     const seats = info.seats.slice();
@@ -10933,6 +10969,7 @@ export class WorldScene {
     if (w.kind === 'goatking' && info?.counter) return [info.counter.i + 0.5, info.counter.j + 0.5, 1.6];
     if (w.kind === 'changer') return [w.x, w.y + 1.8, 1.4];
     if (w.kind === 'clerk') return [w.x, w.y, 2.6];
+    if (w.pawn) return [w.x + 1.0, w.y + 1.4, 1.2]; // 123차: 철창 앞 반납 구멍 (구멍 앞 칸)
     return [w.x, w.y, 1.6];
   }
   /** 그 자리까지 걸어가서 말을 건다 (단 · 탁자 너머라 곁으로 갈 수 없는 이) */
@@ -10963,7 +11000,7 @@ export class WorldScene {
     const [x, y, r] = this.talkSpot(w);
     if (Math.hypot(x - this.player.x, y - this.player.y) < Math.max(1.9, r + 0.3)) { this.interactNear(w); return; }
     if (w.kind === 'clerk') { this.showLabel({ kind: 'w', w }, 2); this.approachClerk(); return; }
-    if (w.kind === 'goatking' || w.kind === 'changer') { this.approachSpot(w); return; }
+    if (w.kind === 'goatking' || w.kind === 'changer' || w.pawn) { this.approachSpot(w); return; }
     this.focusW = w;
     this.showLabel({ kind: 'w', w }, 2);
     this.approach(w, 'talk');
@@ -11045,7 +11082,7 @@ export class WorldScene {
   }
   /** 80차 PK: 누구를 칠 수 있나 (점원 · 같은 파티 · 같은 길드는 안 된다) */
   private canForce(w: Walker) {
-    if (w.isPlayer || w.kind === 'pashar' || (w.kind === 'marionette' && w.petName)) return false;
+    if (w.isPlayer || w.kind === 'pashar' || w.pawn || (w.kind === 'marionette' && w.petName)) return false;
     if (w.kind === 'clerk') return this.pkRoom() || this.realm === 'heaven'; // 81차: PK면 현실 가게 · 천국의 점원도
     if (w.kind === 'remote') return !this.hooks.friendly?.(w.rid ?? '', w.rinfo);
     return true;
@@ -11107,6 +11144,7 @@ export class WorldScene {
   }
 
   private onTap(gx: number, gy: number, force: boolean) {
+    if (this.cutscene) return; // 123차: 짧은 장면 (스스로 걷는 중)
     if (this.camp) this.campStop(); // 52차: 깔고 쉬다가 누르면 일어난다
     this.endRestSit(); // 116차: 일을 마치고 주저앉아 있다가 누르면 일어난다
     if (this.seat) { if (!this.player.bubble) this.bubble(this.player, this.eatWant?.seated ? t().eatStay : t().svcStay); return; } // 46차: 예배 중에는 가만히 · 53차: 먹는 중이면 먹는 중이라고
@@ -11179,7 +11217,7 @@ export class WorldScene {
     }
     if (w && w.noeulAlly && w.down <= 0) { this.showLabel({ kind: 'w', w }, 2); this.hooks.crusadeTalk(); return; } // 45차: 정벌 중 노을에게 말 걸기 (돌아가기)
     if (w && w.down <= 0 && w.kind === 'clerk' && !force && !(this.stance === 'all' && this.canForce(w))) { this.showLabel({ kind: 'w', w }, 2); this.approachClerk(); return; } // 81차: PK를 켜면 점원도 친다
-    if (w && (w.kind === 'goatking' || w.kind === 'changer') && !force && this.stance !== 'all') { this.showLabel({ kind: 'w', w }, 2); this.approachSpot(w); return; } // 50차: 염소대왕 · 환전상은 누르면 판관석 · 탁자 앞으로 가서 바로 말을 건다
+    if (w && (w.kind === 'goatking' || w.kind === 'changer' || w.pawn) && !force && this.stance !== 'all') { this.showLabel({ kind: 'w', w }, 2); this.approachSpot(w); return; } // 50차: 염소대왕 · 환전상은 누르면 판관석 · 탁자 앞으로 가서 바로 말을 건다
     if (w && w.down <= 0) {
       // 공격 태세: 적대 대상만 / 모두
       const hostile = this.isFoe(w);
@@ -11788,6 +11826,7 @@ export class WorldScene {
     // 61차 후속: 정벌 중엔 대부분과 말을 나눌 수 없다 (노을 · 지옥 은행 창구만 — 황혼은 유황새 문으로)
     if (this.crusade && pd.kind === 'talk' && !w.noeulAlly && !(w.kind === 'clerk' && this.zone.interior?.kind === 'hbank')) { this.hooks.notice(L.crusadeNoTalk); return; }
     if (pd.kind === 'look') { const s0 = this.lookLine(w); if (s0) { this.hooks.say(this.npcName(w), s0); return; } } // 53차: 살펴보기는 인물 · 하는 일마다 제 문장
+    if (w.pawn) { this.hooks.hellAct('pawn'); return; } // 123차 반납 창구
     if (w.kind === 'pashar') { this.hooks.hellAct('pashar'); return; }
     if (w.kind === 'clerk') { this.hooks.clerk(); return; }
     // 천국: 환생관·황색날개는 큰 대화, 천사는 한마디
@@ -11970,6 +12009,7 @@ export class WorldScene {
     const L = t(), M = L.lookMain as Record<string, string>, J = { ...(L.lookJob as Record<string, string>), ...(L.lookJob2 as Record<string, string>) };
     const one = (a: string[]) => a[Math.floor(Math.random() * a.length)];
     const ik = this.zone.interior?.kind;
+    if (w.pawn) return LB[lang()].pawnLook; // 123차
     if (w.kind === 'clerk') {
       if (this.grandpa) return M.grandpa;
       if (ik === 'terrace') return M.officer;
@@ -12214,6 +12254,7 @@ export class WorldScene {
     if (!this.walkTo(c.i, c.j)) this.finishPending();
   }
   private npcName(w: Walker) {
+    if (w.pawn) return LB[lang()].pawnClerk; // 123차
     if (w.fb && (t().fbName as Record<string, string>)[w.fb]) return (t().fbName as Record<string, string>)[w.fb]; // 31차 필드 보스
     if (w.title) return w.title; // 52차: 지붕 빌딩 천사들은 하는 일로 (건물 이름이 이름표로 뜨던 것)
     const L = t();
@@ -12509,14 +12550,16 @@ export class WorldScene {
     return !this.player.target && this.time - this.stopAt < 12 && (this.player.path.length > 0 || this.keyDir.on);
   }
   /** 공격 단추: 싸우는 중이면 멈추고, 아니면 고정 대상(없으면 가장 가까운 적)과 쓰러질 때까지 싸운다 */
-  attackNearest(): 'start' | 'stop' | 'none' | 'fail' {
+  attackNearest(): 'start' | 'switch' | 'stop' | 'none' | 'fail' {
     const p = this.player;
     if (this.dead || this.realm === 'ghost') return 'none';
-    if (p.target && p.target.down <= 0) { p.target = null; this.kite = false; this.stopAt = this.time; return 'stop'; }
-    let w: Walker | null = this.lockOk(this.lock) && this.canHitFoe(this.lock) ? this.lock : null;
-    if (!w) {
+    // 123차: 공격 단추는 언제나 가장 가까운 적 — 싸우는 중에 다시 누르면 더 가까운 적이 있을 때 그쪽으로 바꾸고, 지금 상대가 가장 가까우면 멈춘다
+    const cur = p.target && p.target.down <= 0 ? p.target : null;
+    let w: Walker | null = null;
+    {
       const list = this.foeList(9);
       w = list[0] ?? null;
+      if (cur && w && w !== cur && Math.hypot(w.x - p.x, w.y - p.y) + 0.6 >= Math.hypot(cur.x - p.x, cur.y - p.y)) w = cur; // 거의 같은 거리면 바꾸지 않는다 (왔다 갔다 하지 않게)
       // 92차: 고문하는 괴물도 R 키 대상 — 가까운 적보다 가까우면 그것부터
       if (this.zone.hell && !this.zone.interior) {
         const dq = (q: Torture) => Math.hypot(q.tx - p.x, q.ty - p.y);
@@ -12524,11 +12567,14 @@ export class WorldScene {
         if (q && (!w || dq(q) < Math.hypot(w.x - p.x, w.y - p.y))) w = this.freeTorture(q);
       }
     }
+    if (cur && (!w || w === cur)) { p.target = null; this.kite = false; this.stopAt = this.time; return 'stop'; }
     if (!w) return 'none';
     this.stopAt = -1e9;
+    this.lock = w; // 바꾼 상대를 고정 대상으로 (위 작은 알림)
     this.showLabel({ kind: 'w', w }, 1.6);
+    if (cur) { p.target = null; p.path = []; }
     this.attack(w);
-    return p.target === w ? 'start' : 'fail'; // fail = 화살이 없거나 싸울 수 없는 상대 (그쪽에서 이미 알렸다)
+    return p.target === w ? (cur ? 'switch' : 'start') : 'fail'; // fail = 화살이 없거나 싸울 수 없는 상대 (그쪽에서 이미 알렸다)
   }
   /** 내 둘레 r칸 안의 적 (가까운 순) */
   private foeList(r: number) {
@@ -15376,7 +15422,7 @@ export class WorldScene {
   }
   private updateKeys() {
     const k = this.keyDir;
-    if (!k.on || this.dead || this.workIn || this.time < k.next) return;
+    if (!k.on || this.dead || this.workIn || this.cutscene || this.time < k.next) return;
     if (this.camp) this.campStop(); // 52차: 쉬다가 방향키를 누르면 일어난다
     this.endRestSit();
     k.next = this.time + 0.12;

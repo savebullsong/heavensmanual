@@ -19,7 +19,7 @@ async function rpc(fn: string, args: Record<string, unknown>) {
   if (!r.ok) return { error: `db ${r.status}` };
   return (await r.json()) as unknown;
 }
-const KEYS = new Set(['drops', 'bank', 'legal', 'ads', 'hunger']); // 117차 hunger = 굶주림 간격 · 단계 // 88차: legal = 약관 · 개인정보처리방침 · 회사 정보 · 92차: ads = 기본 배너 켜고 끄기
+const KEYS = new Set(['drops', 'bank', 'legal', 'ads', 'hunger', 'npcnames']); // 123차 npcnames = 게임 속 인물 이름 (가입 · 이름 금지 목록, 관리자 페이지가 저절로 올린다) // 117차 hunger = 굶주림 간격 · 단계 // 88차: legal = 약관 · 개인정보처리방침 · 회사 정보 · 92차: ads = 기본 배너 켜고 끄기
 
 export async function GET(req: Request) {
   if (!authorized(req)) return json({ error: 'denied' }, 401);

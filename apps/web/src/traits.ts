@@ -7,7 +7,7 @@ export type TraitKey =
   | 'fighter' | 'excel' | 'parttime' | 'elite' | 'surplus' | 'obese' | 'klepto' | 'mafia'
   | 'sashimi' | 'archer' | 'soldier' | 'kendo' | 'sadist' | 'poledancer' | 'builder'
   | 'excon' | 'investor' | 'debtor' | 'provoker' | 'devil' | 'vegetarian' | 'eco' | 'pacifist' | 'philanthropist' | 'saint'
-  | 'sprinter' | 'nurse' | 'interpreter' | 'cabbie';
+  | 'sprinter' | 'nurse' | 'interpreter' | 'cabbie' | 'cosmictrash';
 
 type T3 = Record<Lang, string>;
 export interface TraitDef {
@@ -113,6 +113,10 @@ export const TRAITS: TraitDef[] = [
   { key: 'saint', tone: 'mix', group: 'soul',
     name: { ko: '성인', th: 'นักบุญ', en: 'Saint' },
     desc: { ko: '선행이 두 배로 쌓인다. 현실에서는 먼저 손을 들 수 없다(맞서 싸우는 것은 된다).', th: 'กรรมดีสะสมเป็นสองเท่า ในโลกจริงลงมือก่อนไม่ได้ (ป้องกันตัวได้)', en: 'Good deeds count double. In the real world you can never strike first (self-defense is fine).' } },
+  // 123차 우주의 쓰레기: 죽으면 반드시 지옥 (천국 · 경계로 가지 않는다) · 지옥에서 100번 넘게 쓰러져야(스스로 목숨을 끊은 것 빼고) 환생 상담을 받아 준다
+  { key: 'cosmictrash', tone: 'bad', group: 'soul',
+    name: { ko: '우주의 쓰레기', th: 'ขยะแห่งจักรวาล', en: 'Cosmic Garbage' },
+    desc: { ko: '죽으면 반드시 지옥에 간다. 천국에는 갈 수 없다. 지옥에서 100번은 쓰러져야(스스로 목숨을 끊은 것은 빼고) 환생할 수 있다.', th: 'ตายแล้วต้องไปนรกเสมอ ไปสวรรค์ไม่ได้ ต้องล้มในนรกให้ครบ 100 ครั้ง (ไม่นับการปลิดชีพตัวเอง) จึงจะเกิดใหม่ได้', en: 'When you die you always go to Hell, never Heaven. You can only be reborn after falling 100 times in Hell (taking your own life does not count).' } },
 ];
 
 const BY = new Map(TRAITS.map((d) => [d.key, d]));
@@ -177,6 +181,8 @@ export const isMeat = (key: string) => MEAT.has(key.replace(/^sm:/, ''));
 
 // ───────── 소매치기
 export const PICK_BASE = 0.1, PICK_KLEPTO = 0.2;
+/** 123차 우주의 쓰레기: 지옥에서 이만큼 쓰러져야 환생 */
+export const TRASH_DEATHS = 100;
 export const pickChance = (k: string | undefined) => (k === 'klepto' ? PICK_KLEPTO : PICK_BASE);
 /** 가게에서 훔치기: 도벽은 원래 확률의 1.1배 */
 export const stealMul = (k: string | undefined) => (k === 'klepto' ? 1.1 : 1);

@@ -126,6 +126,7 @@ export interface InteriorInfo {
   style?: string; // 120차 업종별 실내 (watch · jewel · optic · tailor · boutique · gadget · travel / pizza · jp · kbbq)
   loc?: 'th' | 'ko' | 'zh'; // 120차 현실 도시의 실내: 벽에 쓴 글은 그 나라 말로만 (방콕 태국어 · 서울 한국어 · 홍콩 한자와 영어)
   localName?: string; localName2?: string; // 120차 그 나라 말 간판 이름 (홍콩은 둘째 줄 영어)
+  booth?: { i: number; j: number; front: { i: number; j: number } }; // 123차 지옥 로비 입구 반납 창구: 여직원이 서는 곳(철창 안) · 반납 구멍 앞 칸
 }
 /** 94차 층 끝 지형: 위층으로 오르는 산(up) · 아래층으로 내려가는 낭떠러지(down) — 시야 끝까지 이어 보이지만 걸어 들어갈 수 없다.
  *  ci = 계단 가운데 줄(i) · at = up이면 산이 시작되는 줄(이 줄과 그 뒤 j가 산), down이면 낭떠러지 가장자리 줄 · rx = 옆으로 퍼진 칸 · rows = 깊이(줄)

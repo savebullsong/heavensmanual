@@ -11,6 +11,7 @@ import type { Building } from './zone.ts';
 import { dialogBook } from './dialogbook.ts';
 import { AD_W, AD_H, AD_SAFE_W, AD_SAFE_H, drawAdGuide } from './adguide.ts';
 import { FLOORS, MONSTERS, OPEN_FLOORS } from './hell.ts';
+import { npcNames } from './npcnames.ts';
 import { HELL_LOOT, ITEMS, itemGroup, byItemGroup, realRareTable, type ItemDef } from './items.ts';
 import { DROP_DEFAULT, REAL_DROP_DEFAULT, BANK_DEFAULT, XCHW_DEFAULT, XCH_WON as WON, HUNGER_DEFAULT } from './cfgdefaults.ts';
 import { groundRow, snapToGround } from './bldsnap.ts';
@@ -212,6 +213,7 @@ async function loadOverrides() {
 
 async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : location.hash === '#loading' ? 'loading' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : location.hash === '#hunger' ? 'hunger' : location.hash === '#ads' ? 'ads' : location.hash === '#legal' ? 'legal' : 'portraits') {
   await loadOverrides();
+  void syncNpcNames(); // 123차: 어느 탭으로 열어도 한 번
   root.innerHTML = '';
   const head = h('header');
   const tabs = h('nav', 'tabs');
@@ -333,7 +335,37 @@ function adminChars() {
   on.onclick = () => set(true);
   off.onclick = () => set(false);
   void load();
+  // 123차: 게임 속 인물 이름 — 가입 아이디 · 게임 이름으로 못 쓴다 (목록은 빌드가 만들고, 이 페이지가 서버에 맞춘다)
+  const npc = h('p', 'status');
+  card.append(h('h2', '', '쓸 수 없는 이름 (게임 속 인물)'), npc);
+  npc.textContent = `${npcNames().length}개 · 서버와 맞추는 중…`;
+  void syncNpcNames().then((m) => { npc.textContent = `${npcNames().length}개 · ${m}`; });
   return card;
+}
+
+/** 123차: 게임 속 인물 이름 목록을 서버 game_config('npcnames')에 맞춘다 — 관리자 페이지가 열릴 때 한 번 저절로 (새 NPC가 배포되면 따라 바뀐다) */
+let npcSync: Promise<string> | null = null;
+function syncNpcNames(): Promise<string> {
+  return (npcSync ??= (async () => {
+    const m = await npcSyncOnce();
+    if (!/같은 목록|새로 올렸/.test(m)) npcSync = null; // 실패 · 로그인 전이면 다음에 다시
+    return m;
+  })());
+}
+async function npcSyncOnce(): Promise<string> {
+  {
+    const names = npcNames();
+    try {
+      const r = await fetch('api/config?key=npcnames', { headers: { 'x-admin-key': key } });
+      if (!r.ok) return '서버 목록을 읽지 못했습니다.';
+      const cur = (await r.json().catch(() => ({}))) as { names?: string[] };
+      if (JSON.stringify(cur.names ?? []) === JSON.stringify(names)) return '서버도 같은 목록입니다.';
+      const w = await fetch('api/config', { method: 'POST', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: JSON.stringify({ key: 'npcnames', data: { at: new Date().toISOString(), names } }) });
+      const j = (await w.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (j.ok) return '서버 목록을 새로 올렸습니다.';
+      return j.error === 'bad' ? '서버가 아직 이 목록을 받지 않습니다 (DB 적용 전 — 게임 화면의 검사만 작동).' : '서버에 올리지 못했습니다.';
+    } catch { return '서버에 연결할 수 없습니다.'; }
+  }
 }
 
 /** 50차 드랍 · 금리 설정: 층마다 확률 · 괴물별 노전 · 보상 물건 뽑힐 비중(76차: '무게'에서 이름 바꿈 — 짐 무게와 헷갈림), 현실 은행 금리 */
@@ -362,6 +394,21 @@ function adminDrops() {
     const out: { floors: Record<string, FD>; cities?: Record<string, CD>; fbShard?: number; ujuFeather?: number } = { floors: {} };
     // 122차 현실 도시마다의 드랍: 드랍 전용 물건(59차) · 들고 있던 무기(32차) · 권총 · 쓰러진 사람의 돈 배수 — 비우면 기본값
     const cityReaders: (() => void)[] = [];
+    // 123차: 초기화 — 칸을 비우고(기본값) 물건 비중을 기본으로. 저장을 눌러야 게임에 적용된다
+    const resets: (() => void)[] = [];
+    let iFbReset = () => { /* 아래 '모든 층' 칸이 만들어지면 채운다 */ };
+    const dirty = h('span', 'drop-dirty', '');
+    const resetBtn = (fn: () => void, name: string) => { const b = h('button', 'ghost drop-reset', `${name} 기본값으로 되돌리기`); b.onclick = () => { fn(); dirty.textContent = `${name}: 기본값으로 바꿨습니다 — 아래 "드랍 저장"을 눌러야 적용됩니다`; }; return b; };
+    /** 기본 물건은 '끄기'(비중 0 — 줄에 남는다) · 꺼진 것은 '되살리기' · 새로 더한 물건은 '빼기' */
+    const offBtn = (k: string, base: Map<string, number>, cur: Map<string, number>, redraw: () => void) => {
+      const w = cur.get(k) ?? 0;
+      if (!base.has(k)) { const b = h('button', 'danger', '빼기'); b.onclick = () => { cur.delete(k); redraw(); }; return b; }
+      if (w > 0) { const b = h('button', 'danger', '끄기'); b.onclick = () => { cur.set(k, 0); redraw(); }; return b; }
+      const b = h('button', '', '되살리기'); b.onclick = () => { cur.set(k, base.get(k)!); redraw(); }; return b;
+    };
+    { const all = h('button', 'danger drop-reset-all', '드랍 설정 전부 기본값으로 (현실 · 지옥 · 모든 층)');
+      all.onclick = () => { if (!confirm('현실 도시와 지옥 모든 층의 드랍 설정을 기본값으로 되돌릴까요? (저장을 눌러야 적용됩니다)')) return; for (const r of resets) r(); iFbReset(); dirty.textContent = '모든 드랍 설정을 기본값으로 바꿨습니다 — "드랍 저장"을 눌러야 적용됩니다'; };
+      card.append(all); }
     card.append(h('h3', '', '현실 — 도시마다'));
     for (const [ck, cname] of [['bkk', '방콕 (수쿰빗)'], ['seoul', '서울 (강남)'], ['hk', '홍콩 (코즈웨이베이)']] as const) {
       const cd: CD = drops.cities?.[ck] ?? {}, D = REAL_DROP_DEFAULT;
@@ -373,7 +420,7 @@ function adminDrops() {
       det.append(grid);
       const base = new Map(realRareTable(false));
       const cur = new Map<string, number>(base);
-      for (const [k, w] of Object.entries(cd.items ?? {})) { if (!(w > 0)) cur.delete(k); else cur.set(k, w); }
+      for (const [k, w] of Object.entries(cd.items ?? {})) { if (!(w > 0)) { if (base.has(k)) cur.set(k, 0); else cur.delete(k); } else cur.set(k, w); } // 123차: 0으로 끈 기본 물건도 줄에 남긴다 (증발하지 않게)
       const it = h('table', 'drop-table loot');
       const draw = () => {
         it.innerHTML = '<tr><th>드랍 전용 물건</th><th>떨어진 것 중</th><th>기본 비중</th><th>뽑힐 비중</th><th></th></tr>';
@@ -382,7 +429,7 @@ function adminDrops() {
         for (const [k, w] of [...cur.entries()].sort((x, y) => byGroupKey(x[0], y[0]))) {
           const d0 = defOf(k), tr = h('tr'), inp = numIn(+w.toFixed(2), String(base.get(k) ?? '-'), '0.1'), share = h('span', 'pct', `${((w / total) * 100).toFixed(1)}%`);
           inp.oninput = () => { cur.set(k, Math.max(0, Number(inp.value) || 0)); const tt = [...cur.values()].reduce((x, y) => x + y, 0) || 1; share.textContent = `${(((cur.get(k) ?? 0) / tt) * 100).toFixed(1)}%`; };
-          const del = h('button', 'danger', '빼기'); del.onclick = () => { cur.delete(k); draw(); };
+          const del = offBtn(k, base, cur, draw); if (!(w > 0)) tr.className = 'off';
           tr.append(td(d0 ? `${ko(k)} · ฿${d0.price.toLocaleString('en-US')}` : ko(k)), td(share), td(base.has(k) ? String(base.get(k)) : '새로'), td(inp), td(del)); it.append(tr);
         }
         const tr = h('tr'), sel = h('select') as HTMLSelectElement;
@@ -393,6 +440,8 @@ function adminDrops() {
       };
       draw();
       det.append(h('h4', '', '드랍 전용 물건 — 떨어질 때 뽑힐 비중대로 하나 (마피아 · 해결사는 방탄조끼 · 인장 반지가 기본보다 잘 나온다)'), it);
+      const reset = () => { for (const i of [iRare, iBig, iWpn, iGun, iMul]) i.value = ''; cur.clear(); for (const [k, w] of base) cur.set(k, w); draw(); };
+      resets.push(reset); det.append(resetBtn(reset, cname));
       card.append(det);
       cityReaders.push(() => {
         const rd = (i: HTMLInputElement, scale = 1) => (i.value.trim() === '' ? undefined : Math.max(0, Number(i.value) || 0) / scale);
@@ -431,7 +480,7 @@ function adminDrops() {
       // 보상 물건: 뽑힐 비중 (76차: '무게' → '뽑힐 비중', 떨어진 것 중 % · 한 마리당 %를 함께)
       const base = new Map(HELL_LOOT[f] ?? []);
       const cur = new Map<string, number>(base);
-      for (const [k, w] of Object.entries(fd.items ?? {})) { if (!(w > 0)) cur.delete(k); else cur.set(k, w); }
+      for (const [k, w] of Object.entries(fd.items ?? {})) { if (!(w > 0)) { if (base.has(k)) cur.set(k, 0); else cur.delete(k); } else cur.set(k, w); } // 123차: 0으로 끈 기본 물건도 줄에 남긴다 (증발하지 않게)
       const it = h('table', 'drop-table loot');
       const fmt = (v: number) => (v >= 1 ? v.toFixed(1) : v >= 0.1 ? v.toFixed(2) : v.toFixed(3)) + '%';
       const rate = () => (iItem.value.trim() === '' ? DROP_DEFAULT.item : Math.max(0, Number(iItem.value) || 0) / 100);
@@ -449,7 +498,7 @@ function adminDrops() {
           if (g0 !== lastG) { lastG = g0; const gr = h('tr', 'group'); const th = h('th', '', g0); th.setAttribute('colspan', '6'); gr.append(th); it.append(gr); }
           const tr = h('tr'); const inp = numIn(+w.toFixed(2), String(base.get(k) ?? '-'), '0.1'); inp.dataset.k = k;
           inp.oninput = () => { cur.set(k, Math.max(0, Number(inp.value) || 0)); relabel(); };
-          const del = h('button', 'danger', '빼기'); del.onclick = () => { cur.delete(k); drawItems(); };
+          const del = offBtn(k, base, cur, drawItems); if (!(w > 0)) tr.className = 'off';
           const td = (x: Node | string) => { const t2 = h('td'); t2.append(x); return t2; };
           const a = h('span', 'pct'), b = h('span', 'pct'); shares.push([k, a, b]);
           tr.append(td(d0 ? `${ko(k)} · ${won(d0.price)}` : ko(k)), td(a), td(b), td(base.has(k) ? String(+base.get(k)!.toFixed(2)) : '새로'), td(inp), td(del));
@@ -470,7 +519,10 @@ function adminDrops() {
       };
       iItem.addEventListener('input', relabel);
       drawItems();
+      const reset = () => { for (const i of [iItem, iElite, iShard, iShardB, iMul]) i.value = ''; for (const [, a, b] of mIns) { a.value = ''; b.value = ''; } cur.clear(); for (const [k, w] of base) cur.set(k, w); drawItems(); };
+      resets.push(reset);
       det.append(h('h4', '', '보상 물건 — 물건이 떨어질 때(위의 물건 확률) 뽑힐 비중대로 하나를 고른다'), h('p', 'hint', '뽑힐 비중은 퍼센트가 아니라 서로의 비율입니다 (비중 2는 비중 1보다 두 배 자주). 한 마리당 = 물건 확률 × 떨어진 것 중 %. 깊은 층일수록 장비의 기본 비중이 저절로 커집니다 (층마다 +35%).' + (f === 7 ? ' 감옥문 열쇠는 이 표와 따로 떨어집니다 (한 마리당 8% · 사나운 것 · 우두머리 18% · 층주는 늘 2개).' : '')), it);
+      det.append(resetBtn(reset, `${f}층`));
       card.append(det);
       readers.push(() => {
         const o: FD = {};
@@ -492,6 +544,7 @@ function adminDrops() {
     const iFe = numIn(drops.ujuFeather === undefined ? undefined : +(drops.ujuFeather * 100).toPrecision(6), `${DROP_DEFAULT.ujuFeather * 100}`, '0.0001'); // 107차
     { const l = h('label', ''); l.append(h('span', '', '우주새 깃털 % (13층 인시토르)'), iFe); gl.append(l); }
     card.append(h('h4', '', '모든 층'), gl);
+    iFbReset = () => { iFb.value = ''; iFe.value = ''; };
     const save = h('button', 'primary', '드랍 저장'); const st1 = h('span', 'muted', '');
     save.onclick = async () => {
       out.floors = {}; for (const r of readers) r();
@@ -500,8 +553,9 @@ function adminDrops() {
       if (iFe.value.trim() !== '') out.ujuFeather = Math.min(1, Math.max(0, Number(iFe.value) || 0) / 100); else delete out.ujuFeather; // 107차
       save.disabled = true; st1.textContent = '저장하는 중…';
       const j = await put('drops', out); st1.textContent = j.ok ? '저장했습니다. 10분 안에 적용됩니다.' : '저장하지 못했습니다.'; save.disabled = false;
+      if (j.ok) dirty.textContent = '';
     };
-    const row1 = h('div', 'actions'); row1.append(save, st1); card.append(row1);
+    const row1 = h('div', 'actions'); row1.append(save, st1, dirty); card.append(row1);
     // 현실 은행 금리 (연 %, 한 달에 한 번)
     const bg = h('div', 'drop-grid');
     const iTh = numIn(bank.th, String(BANK_DEFAULT.th), '0.05'), iKr = numIn(bank.kr, String(BANK_DEFAULT.kr), '0.05');

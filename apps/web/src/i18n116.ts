@@ -101,8 +101,8 @@ export const more116 = {
     bbDef: [['Heaven’s Manual', '현실 · 천국 · 지옥'], ['이 자리에 당신의 광고를', '어퍼스페이스 · abyss@heavensmanual.com'], ['죄인들아, 회개하라', '속죄의 회당으로 와서 노전을 바쳐라'], ['지옥에서 그만 썩고 천국으로 오세요', '천국은 당신을 환영합니다'], ['I SEOUL YOU', '서울'], ['Amazing Thailand', 'feel all the feelings'], ['종교행사에 참여하세요', '현실세계 잔고를 모두 기부하세요'], ['우주의 구원자가 되세요.', '인류를 구하세요.'], ['Only in Hong Kong', '只在香港'], ['고임금 저노동 지옥군단병을 모병합니다.', '지옥 총무국 · 군단병 상시 모집']],
     // ── 그 밖
     investNoBank: '통장 잔고가 모자랍니다. 투자금은 통장에서 빠집니다.',
-    myIdLabel: '내 아이디 보이기',
-    myIdNeed: '가입하면 아이디가 생긴다.',
+    myIdLabel: '내 이름 표기하기',
+    myIdNeed: '가입하면 머리 위에 이름을 띄울 수 있다. 이름이 없으면 아이디가 뜬다.',
     agentGreet: ['어서 오세요, {name}입니다. 역에서 걸어서 3분, 수영장과 피트니스는 꼭대기 층에 있어요. 지금 한 호실이 남았습니다.', '어서 오세요, {name} 분양 사무소입니다. 테헤란로 한복판, 남향 고층에 한 세대가 남았습니다. 보시면 마음이 바뀌실 거예요.', '어서 오세요, {name}입니다. 코즈웨이베이 한복판, 43층 하버 뷰예요. 넓이는 서른 평 남짓 — 홍콩에서는 넓은 편입니다. 한 세대 남았어요.'],
   },
   th: {
@@ -199,8 +199,8 @@ export const more116 = {
     adLeftD: 'เหลือ {d} วัน {h} ชั่วโมง',
     bbDef: [['Heaven’s Manual', 'โลกจริง · สวรรค์ · นรก'], ['ลงโฆษณาของคุณที่นี่', 'อัปเปอร์สเปซ · abyss@heavensmanual.com'], ['คนบาปทั้งหลาย จงกลับใจ', 'มาที่โบสถ์แห่งการไถ่บาป แล้วถวายโอบอล'], ['เลิกเน่าอยู่ในนรก แล้วมาสวรรค์เถอะ', 'สวรรค์ยินดีต้อนรับคุณ'], ['I SEOUL YOU', 'โซล'], ['Amazing Thailand', 'feel all the feelings'], ['มาร่วมพิธีทางศาสนา', 'บริจาคเงินในโลกจริงทั้งหมดของคุณ'], ['มาเป็นผู้กอบกู้จักรวาล', 'ช่วยมนุษยชาติ'], ['Only in Hong Kong', '只在香港'], ['รับสมัครทหารกองทัพนรก ค่าแรงสูง งานน้อย', 'สำนักงานกลางนรก · เปิดรับตลอด']],
     investNoBank: 'เงินในบัญชีไม่พอ เงินลงทุนจะหักจากบัญชีธนาคาร',
-    myIdLabel: 'แสดงไอดีของฉัน',
-    myIdNeed: 'สมัครสมาชิกแล้วจะมีไอดี',
+    myIdLabel: 'แสดงชื่อของฉัน',
+    myIdNeed: 'สมัครสมาชิกแล้วจะแสดงชื่อเหนือหัวได้ ถ้ายังไม่ตั้งชื่อ จะแสดงไอดีแทน',
     agentGreet: ['ยินดีต้อนรับสู่ {name} ค่ะ เดินจากสถานีสามนาที สระว่ายน้ำกับฟิตเนสอยู่ชั้นบนสุด ตอนนี้เหลือห้องเดียวค่ะ', 'ยินดีต้อนรับสู่สำนักงานขาย {name} ค่ะ กลางถนนเตหะราน ห้องสูงหันทิศใต้ เหลืออีกหนึ่งยูนิตเท่านั้น', 'ยินดีต้อนรับสู่ {name} ค่ะ ใจกลางคอสเวย์เบย์ ชั้น 43 วิวอ่าว พื้นที่ราว 100 ตร.ม. — กว้างสำหรับฮ่องกง เหลือหนึ่งยูนิตค่ะ'],
   },
   en: {
@@ -297,8 +297,8 @@ export const more116 = {
     adLeftD: '{d}d {h}h left',
     bbDef: [['Heaven’s Manual', 'Earth · Heaven · Hell'], ['Your ad, right here', 'UpperSpace · abyss@heavensmanual.com'], ['Repent, sinners', 'Come to the Hall of Atonement and offer your obols'], ['Stop rotting in Hell — come to Heaven', 'Heaven welcomes you'], ['I SEOUL YOU', 'Seoul'], ['Amazing Thailand', 'feel all the feelings'], ['Join the holy service', 'Donate every last coin you have on Earth'], ['Become the savior of the universe.', 'Save humanity.'], ['Only in Hong Kong', '只在香港'], ['Hell Legion now recruiting — high pay, light duty', 'Hell General Affairs Bureau · always hiring']],
     investNoBank: 'Not enough in your account. Investments are paid from your bank account.',
-    myIdLabel: 'Show my ID',
-    myIdNeed: 'Sign up to get an ID.',
+    myIdLabel: 'Show my name',
+    myIdNeed: 'Sign up to show your name overhead. Without a name, your ID shows instead.',
     agentGreet: ['Welcome to {name}. Three minutes from the station, pool and gym on the top floor. One unit left.', 'Welcome to the {name} sales office. Right on Teheran-ro, a high south-facing unit. Just one left.', "Welcome to {name}. Heart of Causeway Bay, 43rd floor, harbour view. About a thousand square feet — roomy for Hong Kong. One unit left."],
   },
 };

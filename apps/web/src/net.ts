@@ -14,6 +14,10 @@ export function account(): Account | null {
 function setAccount(a: Account | null) {
   try { if (a) localStorage.setItem(ACC, JSON.stringify(a)); else localStorage.removeItem(ACC); } catch { /* 무시 */ }
 }
+/** 123차: 서버가 이 기기의 로그인을 모른다고 했다(세션 만료) — 로그아웃과 같게 처음 화면으로 (전에는 손님처럼 그 삶이 이어졌다) */
+let lostHook: (() => void) | null = null;
+export function onSessionLost(h: () => void) { lostHook = h; }
+function sessionLost() { if (!account()) return; setAccount(null); lostHook?.(); }
 /** 비회원의 떠돌이 번호 (실시간에서 나를 구분) */
 function guestId() {
   try {
@@ -315,7 +319,7 @@ export async function peekZone(zoneId: string, ms = 2600): Promise<{ id: string;
   });
 }
 
-type Err = 'bad_id' | 'bad_pw' | 'taken' | 'bad' | 'wait' | 'net' | 'session';
+type Err = 'bad_id' | 'bad_pw' | 'taken' | 'bad' | 'wait' | 'net' | 'session' | 'reserved';
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T | { error: Err }> {
   try {
     const { data, error } = await sb.rpc(fn, args);
@@ -346,7 +350,7 @@ export async function loadServer() {
   if (!a) return null;
   const r = await rpc<{ username: string; name: string | null; save: unknown; profile: ProfileDecor; email: string | null; email_verified: boolean; admin?: boolean; error?: Err }>('hm_load', { p_token: a.token });
   if (!r || typeof r !== 'object') return null; // 103차: 빈 대답에도 멈추지 않게
-  if ('error' in r && r.error === 'session') setAccount(null);
+  if ('error' in r && r.error === 'session') sessionLost();
   if ('error' in r && r.error) return null;
   const ok = r as { username: string; name: string | null; save: unknown; profile: ProfileDecor; email: string | null; email_verified: boolean; admin?: boolean };
   // 게임 속 이름과 관리자 지정은 기기에도 적어 둔다
@@ -379,7 +383,7 @@ async function claim0(): Promise<{ save: unknown; at: string | null } | null> {
   if (!a) return null;
   const r = await rpc<{ ok?: boolean; save?: unknown; at?: string | null; error?: Err }>('hm_claim', { p_token: a.token, p_client: CLIENT_ID });
   if (!r || typeof r !== 'object') return null;
-  if ('error' in r && r.error === 'session') { setAccount(null); return null; }
+  if ('error' in r && r.error === 'session') { sessionLost(); return null; }
   if (!('ok' in r) || !r.ok) return null;
   return { save: r.save ?? null, at: r.at ?? null };
 }
@@ -401,6 +405,7 @@ export async function pushSaveR(save: unknown, force = false): Promise<'ok' | 't
   const r = await rpc<{ ok?: boolean; at?: string; error?: string }>('hm_save2', { p_token: a.token, p_save: save, p_client: CLIENT_ID });
   if (!r || typeof r !== 'object') return 'fail';
   if ('error' in r && r.error === 'taken') { pushFrozen = true; takenHook?.(); return 'taken'; }
+  if ('error' in r && r.error === 'session') { sessionLost(); return 'fail'; }
   if (!('ok' in r) || !r.ok) return 'fail';
   lastSaved = s;
   if (r.at) markSynced(r.at);
@@ -449,6 +454,18 @@ export const finishReset = (code: string, password: string) => mail({ action: 'r
 export async function getProfile(username: string) {
   const r = await rpc<{ username: string; name: string | null; rank: number; intro: string | null; contact: string | null; title?: string | null; link?: string | null; theme?: string | null; frame?: string | null } | null>('hm_profile_get', { p_username: username });
   return r && !('error' in r) ? r : null;
+}
+/** 123차: 로그인은 이름을 돌려주지 않는다 — 프로필에서 이름을 읽어 이 기기 계정에 붙인다 (머리 위 이름표용). 바뀌었으면 true */
+export async function refreshName(): Promise<boolean> {
+  const a = account();
+  if (!a) return false;
+  const p = await getProfile(a.username);
+  const now = account();
+  if (!p || !now || now.username !== a.username) return false;
+  const nm = (p.name ?? '').trim() || undefined;
+  if (nm === now.name) return false;
+  setAccount({ ...now, name: nm });
+  return true;
 }
 export async function report(target: string, reason: string) {
   const a = account();

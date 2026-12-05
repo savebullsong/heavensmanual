@@ -1828,3 +1828,8 @@ html[lang='ko'] .trait-panel { word-break: keep-all; overflow-wrap: anywhere; }
 .set-panel .about-legal .about-out { color: #e8b48a; border-bottom-color: rgba(232, 180, 138, 0.4); }
 .set-panel .about-legal .about-quit { color: #ff9a8a; border-bottom-color: rgba(255, 154, 138, 0.4); }
 .set-panel .about-legal button:disabled { opacity: 0.6; cursor: default; }
+
+/* 123차: 영격 창에서 생명력을 골라 두면(확정 전) 체력 막대가 미리 보인다 — 금빛 테 · 지나가는 빛 · 늘어날 만큼 */
+#hud .hpbar.preview { box-shadow: 0 0 0 1px #e8c25a, 0 0 9px rgba(232, 194, 90, 0.55); }
+#hud .hpbar.preview::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(255, 236, 170, 0) 0%, rgba(255, 236, 170, 0.32) 50%, rgba(255, 236, 170, 0) 100%); background-size: 200% 100%; animation: hp-regen 1.4s linear infinite; }
+#hud .hpbar .hp-num .hp-plus { margin-left: 4px; color: #b8f59a; text-shadow: 0 1px 1px #000; }

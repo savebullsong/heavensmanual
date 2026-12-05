@@ -156,7 +156,7 @@ const SIZE: Record<string, [number, number]> = {
   mafia: [13, 10], // 100차 간판 없는 범죄조직 사무실
   spacectr: [18, 13], books: [12, 10], hbath: [20, 15], hwcbig: [14, 10], // 90차 우주센터 관제실 · 서점 · 대중목욕탕 · 큰 화장실
   dtemple: [17, 24], // 69차 지옥 군주의 신전 (긴 회랑)
-  hbank: [16, 12], atone: [19, 16], myhome: [20, 13], furnshop: [12, 10], hardware: [12, 10], arcade: [13, 10], rebirth: [31, 17], terrace: [23, 16], home: [11, 9], gym: [13, 11], dojo: [13, 11], condo: [20, 13], dept: [26, 20], goatroom: [17, 17],
+  hbank: [16, 12], atone: [19, 16], myhome: [20, 13], furnshop: [12, 10], hardware: [12, 10], arcade: [13, 10], rebirth: [31, 21], /* 123차: 앞쪽에 반납 창구 들머리 네 줄 */ terrace: [23, 16], home: [11, 9], gym: [13, 11], dojo: [13, 11], condo: [20, 13], dept: [26, 20], goatroom: [17, 17],
 };
 const LOOKS: Record<string, { floor: string; wall: string; trim: string }> = {
   dtemple: { floor: 'obsidian', wall: '#221a20', trim: '#8a1a14' }, // 69차 흑요석 바닥
@@ -618,6 +618,10 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(W - 8, 2, 6, 6, 6, 'shuttle', 1); // 24차: 로비 오른쪽 끝의 발사장 — 환생할 영혼은 이 우주선을 탄다
       F(2, 11, 4, 1, 12, 'bench'); F(8, 12, 3, 1, 12, 'bench'); F(14, 12, 3, 1, 12, 'bench'); F(18, 11, 3, 1, 12, 'bench');
       F(1, 1, 1, 1, 30, 'plant'); F(x1, 9, 1, 1, 30, 'plant'); F(1, 13, 1, 1, 30, 'plant');
+      // 123차 들머리의 반납 창구 (전당포처럼): 문으로 들어서면 오른쪽. 뒤판 · 앞의 계산대와 보안 철창(반납 구멍)을 따로 세운다 —
+      // 여직원은 둘 사이(앞판 줄 안쪽)에 서서, 뒤판보다 앞 · 철창보다 뒤에 그려진다
+      F(mid + 2, y1 - 3, 4, 1, 104, 'pawnwall'); F(mid + 2, y1 - 2, 4, 1, 104, 'pawnfront'); // 높이: 지붕 밑이 여직원 머리보다 위
+      F(mid - 4, y1 - 2, 1, 1, 30, 'plant', 7); F(mid + 7, y1 - 1, 1, 1, 34, 'cooler');
       break;
     }
     case 'terrace': {
@@ -941,6 +945,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
   const look = kind === 'airport' ? (apBkk ? { floor: 'marble', wall: '#f3ece0', trim: '#9a7a3a' } : apAtt === 'hk' ? { floor: 'marble', wall: '#eef1f0', trim: '#1f7a72' } : { floor: 'marble', wall: '#eef2f6', trim: '#2f7fc0' }) : (hvRoom && kind === 'post') || (heavenVisit && HEAVEN_RETONE.has(kind)) ? { floor: 'marble', wall: '#fbf8f0', trim: '#c9a23e' } : kind === 'myhome' && b.estate === 'seoul' ? { floor: 'marble', wall: '#f2eee6', trim: '#9a8a6a' } : hAge === 0 ? { floor: 'sand', wall: '#b8b0a4', trim: '#6a6a66' } : hAge === 1 || kind === 'ysalon' ? { floor: 'checker', wall: '#f2e6e0', trim: '#b85a74' } : hAge === 2 ? { floor: 'pale', wall: '#e6ecea', trim: '#3a8a7a' } : STYLE_LOOKS[style ?? ''] ?? LOOKS[kind];
   const info: InteriorInfo = {
     // 28차: 내 집의 유내 — 거리에서 정해 둔 시절을 따른다. 20대(1)면 방은 비어 있다 (대문 앞에 나가 있거나, 그 사람 만나러 갔다)
+    booth: kind === 'rebirth' ? { i: mid + 3, j: y1 - 1.9, front: { i: mid + 4, j: y1 - 1 } } : undefined, // 123차 반납 창구 (여직원은 뒤판 바로 앞 · 철창 뒤)
     kind, style, heaven: hvRoom || kind === 'hdept' || kind === 'hprison' || undefined, mallFloor: kind === 'mall' ? mallFloor : undefined, rest: REST_ROOMS.has(kind), name, ...look, exit, exitW, clerk: kind === 'myhome' || kind === 'hhome' || kind === 'condo' || hAge === 3 ? undefined : clerk, counter: kind === 'myhome' || kind === 'hhome' || kind === 'condo' || hAge === 3 ? undefined : counter, furn, age: hAge,
     dept, doors: kind === 'hpalace' ? HPAL.doors.map((d) => ({ i: 1, j: d.j, dept: d.dept })) : undefined, wallI: kind === 'hpalace' ? HPAL.hallW + 1 : undefined,
     from: { b: k, out, bd: b }, store: kind === 'bank' ? 'bank' : kind === 'furnshop' ? 'furniture' : ['mart', 'pharmacy', 'food', 'cafe'].includes(kind) ? kind : streetSeller(b), cuisine: cuisineOf(b), seats: kind === 'hchurch' || kind === 'htemple' || kind === 'hpalace' || kind === 'cinema' ? seats : seats.filter(([i, j]) => tiles[j * W + i] === TI.walk), // 46차: 성소는 의자 · 방석 위가 자리
@@ -3012,6 +3017,86 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       for (let z = h - 16; z > 14; z -= 4) { const t = (z / 4) % 6, [cx, cy] = P(i + 0.2 + (t < 3 ? t : 6 - t) * 0.2, j1 - 0.15, z); g.fillStyle = (z / 4) % 2 ? '#4a4648' : '#6a6468'; g.fillRect(Math.round(cx) - 2, Math.round(cy) - 2, 4, 3); }
       break;
     }
+    case 'pawnwall': {
+      // 123차 반납 창구의 뒤판 (전당포 안쪽): 거무스름한 강철 판 · 선반 셋에 맡긴 물건(꼬리표 붙은 꾸러미 · 칼 · 방패 · 등불) · 양옆 판 · 붉은 지붕
+      const jb = j + 0.42, top = h - 14;
+      B3(i, j + 0.2, i1, jb, 0, top, '#4a4642');
+      const onB = (x0: number, x2: number, z0: number, z1: number, col: string, a = 1) => poly([P(x0, jb + 0.005, z0), P(x2, jb + 0.005, z0), P(x2, jb + 0.005, z1), P(x0, jb + 0.005, z1)], col, a);
+      for (let x = i + 0.5; x < i1; x += 0.5) onB(x, x + 0.012, 2, top - 2, '#3a3632'); // 판 이음매
+      for (const z of [22, 44, 64, 84]) { box(i + 0.15, jb, i1 - 0.15, jb + 0.16, z - 2, z, '#7a5a3a', '#5a4028', '#4a3420'); } // 선반
+      // 맡긴 물건: 꾸러미(꼬리표) · 세운 칼 · 둥근 방패 · 등불 · 가죽 자루
+      const bundle = (x: number, z: number, col: string, n: number) => {
+        box(x, jb + 0.01, x + 0.32, jb + 0.14, z, z + 9, mixHex(col, '#ffffff', 0.2), col, mixHex(col, '#000000', 0.25));
+        const [tx, ty] = P(x + 0.26, jb + 0.15, z + 4); g.fillStyle = '#efe6cc'; g.fillRect(Math.round(tx), Math.round(ty), 4, 3); g.fillStyle = '#8a1418'; g.fillRect(Math.round(tx) + 1, Math.round(ty) + 1, 2, 1);
+        if (n % 2) { g.strokeStyle = '#c9a23e'; g.lineWidth = 1; const [a0, b0] = P(x, jb + 0.15, z + 5), [a1, b1] = P(x + 0.32, jb + 0.15, z + 5); g.beginPath(); g.moveTo(a0, b0); g.lineTo(a1, b1); g.stroke(); }
+      };
+      bundle(i + 0.3, 22, '#6a4a32', 1); bundle(i + 0.75, 22, '#3a4a5a', 2); bundle(i + 2.7, 22, '#5a3a3a', 3); bundle(i + 3.2, 22, '#4a4a3a', 4);
+      bundle(i + 0.35, 44, '#4a3a2a', 5); bundle(i + 2.9, 44, '#3a3a44', 6); bundle(i + 1.4, 64, '#5a4a32', 7); bundle(i + 2.5, 64, '#3a2a2a', 8); bundle(i + 0.5, 84, '#3a3a2a', 9); bundle(i + 1.1, 84, '#5a3a2a', 10); bundle(i + 3.0, 84, '#2a3a4a', 11);
+      { // 세운 칼 둘 (가운데 아래 칸)
+        for (const [x, ln] of [[i + 1.55, 30], [i + 1.8, 26]] as const) { const [bx, by] = P(x, jb + 0.08, 22); g.fillStyle = '#c8ccd2'; g.fillRect(Math.round(bx), Math.round(by) - ln, 2, ln - 5); g.fillStyle = '#5a3a22'; g.fillRect(Math.round(bx) - 2, Math.round(by) - 6, 6, 2); g.fillStyle = '#3a2618'; g.fillRect(Math.round(bx), Math.round(by) - 4, 2, 4); }
+      }
+      { // 둥근 방패
+        const [cx, cy] = P(i + 1.9, jb + 0.1, 53); g.fillStyle = '#5a2a22'; g.beginPath(); g.ellipse(cx, cy, 7, 8, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#a8822e'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#a8822e'; g.fillRect(Math.round(cx) - 1, Math.round(cy) - 1, 3, 3);
+      }
+      { // 등불 (위 칸)
+        const [lx, ly] = P(i + 0.6, jb + 0.08, 66); g.fillStyle = '#2a2420'; g.fillRect(Math.round(lx) - 3, Math.round(ly) - 10, 7, 10); g.fillStyle = '#ffb04a'; g.fillRect(Math.round(lx) - 2, Math.round(ly) - 8, 5, 6);
+        const gl = g.createRadialGradient(lx, ly - 5, 1, lx, ly - 5, 14); gl.addColorStop(0, 'rgba(255,170,80,0.45)'); gl.addColorStop(1, 'rgba(255,140,60,0)'); g.fillStyle = gl; g.beginPath(); g.ellipse(lx, ly - 5, 14, 12, 0, 0, Math.PI * 2); g.fill();
+      }
+      B3(i, j + 0.2, i + 0.1, j1, 0, top, '#55504a'); B3(i1 - 0.1, j + 0.2, i1, j1, 0, top, '#55504a'); // 양옆 판
+      box(i - 0.06, j + 0.14, i1 + 0.06, j1, top, h, '#6a1a1e', '#5a1418', '#46101a'); // 지붕 (붉은 칠)
+      faceL(i - 0.06, i1 + 0.06, top + 2, top + 3, '#c9a23e');
+      break;
+    }
+    case 'pawnfront': {
+      // 123차 반납 창구의 앞: 나무 계산대(놋쇠 띠) · 그 위로 지붕까지 보안 철창 · 가운데 아래 반납 구멍(놋쇠 테) 과 쇠 쟁반 · 말하는 구멍 ·
+      //   오른쪽 옆도 철창 · 붉은 지붕과 놋쇠 명판 · 오른쪽 위 모서리에 전당포의 세 금빛 공 · 계산대 위 호출 벨
+      const top = h - 14, CT = 30, jg = j + 0.56;
+      // 계산대 (앞면이 손님 쪽)
+      box(i, jg, i1, j1 - 0.02, 0, CT, '#9a7650', '#6a4a30', '#523822');
+      faceL(i, i1, CT - 4, CT - 2, '#c9a23e'); faceL(i, i1, 3, 4, '#3a2618');
+      for (let n = 0; n < 4; n++) { const x0 = i + 0.15 + n; faceL(x0, x0 + 0.7, 7, CT - 8, '#5e4229'); faceL(x0 + 0.04, x0 + 0.66, 8, CT - 9, '#72522f'); } // 앞판 장식 칸
+      faceR(jg, j1 - 0.02, 4, CT - 4, '#4a3220');
+      // 철창 (계산대 뒤 모서리 jg 위)
+      const bar = (x: number) => { poly([P(x, jg, CT), P(x + 0.035, jg, CT), P(x + 0.035, jg, top), P(x, jg, top)], '#2a2c30'); poly([P(x, jg, CT), P(x + 0.012, jg, CT), P(x + 0.012, jg, top), P(x, jg, top)], '#8a8e96'); };
+      const slotX0 = i + 1.18, slotX2 = i + 1.82;
+      for (let x = i + 0.08; x < i1 - 0.05; x += 0.17) bar(x);
+      for (const z of [CT + 2, CT + 26, top - 3]) poly([P(i, jg, z), P(i1, jg, z), P(i1, jg, z + 2.5), P(i, jg, z + 2.5)], '#3a3c42');
+      // 반납 구멍: 철창 아래 가운데 — 테 안은 어둡다
+      poly([P(slotX0 - 0.06, jg + 0.004, CT), P(slotX2 + 0.06, jg + 0.004, CT), P(slotX2 + 0.06, jg + 0.004, CT + 10), P(slotX0 - 0.06, jg + 0.004, CT + 10)], '#c9a23e');
+      poly([P(slotX0, jg + 0.006, CT), P(slotX2, jg + 0.006, CT), P(slotX2, jg + 0.006, CT + 7.5), P(slotX0, jg + 0.006, CT + 7.5)], '#0e0a08');
+      box(slotX0 - 0.1, jg + 0.02, slotX2 + 0.1, jg + 0.36, CT, CT + 1.4, '#b8bec6', '#8a9098', '#727880'); // 쇠 쟁반
+      poly([P(slotX0, jg + 0.06, CT + 1.5), P(slotX2, jg + 0.06, CT + 1.5), P(slotX2, jg + 0.32, CT + 1.5), P(slotX0, jg + 0.32, CT + 1.5)], '#9aa0a8');
+      { // 말하는 구멍 (투명판의 둥근 구멍들)
+        const [cx, cy] = P(i + 2.35, jg, CT + 28); // 여직원 얼굴 옆 (얼굴을 가리지 않게)
+        g.fillStyle = 'rgba(200,220,230,0.22)'; g.beginPath(); g.ellipse(cx, cy, 9, 8, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#1a1c20'; for (const [dx, dy] of [[0, 0], [-3, -2], [3, -2], [-3, 2], [3, 2], [0, -4], [0, 4], [-5, 0], [5, 0]]) g.fillRect(Math.round(cx + dx), Math.round(cy + dy), 1, 1);
+      }
+      { // 호출 벨
+        const [bx, by] = P(i + 3.1, jg + 0.25, CT); g.fillStyle = '#3a3c40'; g.fillRect(Math.round(bx) - 4, Math.round(by) - 1, 9, 2); g.fillStyle = '#d9b44a'; g.beginPath(); g.ellipse(bx + 0.5, by - 2, 4, 3, 0, Math.PI, 0); g.fill(); g.fillStyle = '#f2d27a'; g.fillRect(Math.round(bx), Math.round(by) - 6, 1, 2);
+      }
+      // 옆 판: 왼쪽은 강철, 오른쪽은 철창
+      B3(i, j, i + 0.1, jg, CT, top, '#55504a');
+      for (let y = j + 0.08; y < jg - 0.02; y += 0.17) { poly([P(i1, y, CT), P(i1, y + 0.035, CT), P(i1, y + 0.035, top), P(i1, y, top)], '#2a2c30'); poly([P(i1, y, CT), P(i1, y + 0.012, CT), P(i1, y + 0.012, top), P(i1, y, top)], '#8a8e96'); }
+      box(i1 - 0.1, j, i1, jg, 0, CT, '#9a7650', '#6a4a30', '#523822');
+      // 지붕 · 놋쇠 명판 (글 대신 저울 표지) · 붉은 등
+      box(i - 0.06, j, i1 + 0.06, jg + 0.12, top, h, '#6a1a1e', '#5a1418', '#46101a');
+      faceL(i - 0.06, i1 + 0.06, top + 2, top + 3, '#c9a23e');
+      { const yy = jg + 0.12; poly([P(i + 1.1, yy + 0.003, top + 3), P(i + 2.9, yy + 0.003, top + 3), P(i + 2.9, yy + 0.003, h - 2), P(i + 1.1, yy + 0.003, h - 2)], '#c9a23e');
+        poly([P(i + 1.18, yy + 0.005, top + 4), P(i + 2.82, yy + 0.005, top + 4), P(i + 2.82, yy + 0.005, h - 3), P(i + 1.18, yy + 0.005, h - 3)], '#3a1012');
+        const [sx, sy] = P(i + 2, yy, top + 7.5); g.strokeStyle = '#e0b84e'; g.lineWidth = 1; g.beginPath(); g.moveTo(sx - 6, sy - 1); g.lineTo(sx + 6, sy - 1); g.moveTo(sx, sy - 4); g.lineTo(sx, sy + 3); g.stroke();
+        g.fillStyle = '#e0b84e'; g.beginPath(); g.ellipse(sx - 5, sy + 1, 2.5, 1, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(sx + 5, sy + 1, 2.5, 1, 0, 0, Math.PI * 2); g.fill(); }
+      { const [rx, ry] = P(i + 0.4, jg + 0.12, top + 7); const gl = g.createRadialGradient(rx, ry, 0.5, rx, ry, 9); gl.addColorStop(0, night ? 'rgba(255,60,40,0.9)' : 'rgba(255,80,60,0.7)'); gl.addColorStop(1, 'rgba(255,40,20,0)'); g.fillStyle = gl; g.beginPath(); g.ellipse(rx, ry, 9, 8, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#ff5a3a'; g.fillRect(Math.round(rx) - 1, Math.round(ry) - 1, 3, 3); }
+      { // 전당포의 세 금빛 공 (오른쪽 앞 모서리 위 쇠 팔에 매달림)
+        const [ax, ay] = P(i1 + 0.06, jg + 0.12, h); g.strokeStyle = '#2a2420'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax + 9, ay - 6); g.stroke();
+        const [hx, hy] = [ax + 9, ay - 6];
+        for (const [dx, dy] of [[-4, 7], [4, 7], [0, 13]] as const) {
+          g.strokeStyle = '#5a4a2a'; g.lineWidth = 1; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + dx, hy + dy - 3); g.stroke();
+          const gr = g.createRadialGradient(hx + dx - 1, hy + dy - 1, 0.5, hx + dx, hy + dy, 3.6); gr.addColorStop(0, '#fff0b0'); gr.addColorStop(0.45, '#e0b437'); gr.addColorStop(1, '#8a6a1e');
+          g.fillStyle = gr; g.beginPath(); g.ellipse(hx + dx, hy + dy, 3.4, 3.4, 0, 0, Math.PI * 2); g.fill();
+        }
+      }
+      break;
+    }
     case 'cdesk': {
       // 상담 책상: 흰 상판, 회색 앞판, 모니터·서류 더미·명패 (가운데 창구는 장부와 깃펜)
       box(i + 0.05, j + 0.1, i1 - 0.05, j1 - 0.1, h - 3, h, '#f2f2ee', '#d8d8d4', '#c4c4c0');
@@ -4161,6 +4246,8 @@ export function grandpaLook(hell: boolean): Look {
     ? { 1: skin, 10: skin, 2: '#e8e4dc', 3: '#3a3634', 4: '#2a2624', 5: '#141210', 14: '#8a8680' }
     : { 1: skin, 10: skin, 2: '#f2efe8', 3: '#f2ede2', 4: '#e8e2d4', 5: '#c8c0b0', 14: '#d8c890' } };
 }
+/** 123차 지옥 로비 반납 창구의 여직원: 로비 상담관들과 같은 제복(흰 셔츠 · 회색 조끼) · 틀어 올린 머리 */
+export const PAWN_LOOK: Look = { sex: 'f', build: 0, skin: 0, hair: 3, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: '#e6c6a6', 10: '#e6c6a6', 2: '#2a1a16', 3: '#ecebe6', 9: '#ecebe6', 4: '#3a3e44', 5: '#1a1616' } };
 /** 40차: 유내 미용실의 지금 원장 (마흔 줄의 여자, 짧은 단발 · 검은 미용 가운 · 앞치마) */
 export const YSALON_LOOK: Look = { sex: 'f', build: 1, skin: 0, hair: 2, hairColor: 0, top: 0, bottom: 0, outfit: 'apron', cols: { 2: '#3a2620', 3: '#24212a', 9: '#24212a', 4: '#3a3638', 5: '#1e1a1a', 7: '#2e2a30' } };
 export function clerkLook(kind: string, seed: number): Look {

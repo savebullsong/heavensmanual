@@ -35,6 +35,23 @@ const page = (p: string) => fileURLToPath(new URL(p, import.meta.url));
   if (old !== text) writeFileSync(pub + 'art-manifest.json', text);
 }
 
+// 123차: 이름 가진 NPC 목록 — 소스의 dlg.open({ name: L.키 }) · hooks.say(L.키 를 훑어 src/npckeys.gen.ts 에 적는다.
+// 새 NPC를 만들면 빌드할 때 저절로 들어간다 → 가입 아이디 · 게임 이름으로 못 쓴다 (직함·사물은 npcnames.ts NOT_NAMES 에서 뺀다)
+{
+  const dir = page('./src/');
+  const keys = new Set<string>();
+  for (const f of readdirSync(dir).sort()) {
+    if (!/\.ts$/.test(f) || /^i18n|\.gen\.ts$/.test(f)) continue;
+    const src = readFileSync(dir + f, 'utf8');
+    for (const m of src.matchAll(/dlg\.open\(\{\s*name:\s*([^,}]*)/g)) for (const k of m[1].matchAll(/\bL\.([A-Za-z0-9_]+)/g)) keys.add(k[1]);
+    for (const m of src.matchAll(/hooks\.say\((?:t\(\)|L)\.([A-Za-z0-9_]+)/g)) keys.add(m[1]); // 세상에서 말하는 이 (말풍선 이름)
+  }
+  const text = `// 빌드가 만드는 파일 (vite.config.ts 123차) — 손으로 고치지 않는다\nexport const NPC_NAME_KEYS: readonly string[] = ${JSON.stringify([...keys].sort())};\n`;
+  let old = '';
+  try { old = readFileSync(dir + 'npckeys.gen.ts', 'utf8'); } catch { /* 처음 */ }
+  if (old !== text) writeFileSync(dir + 'npckeys.gen.ts', text);
+}
+
 export default defineConfig({
   // 88차: 소개 · 약관 페이지 — 배포(Vercel cleanUrls)처럼 개발 서버에서도 /about · /terms · /privacy 로 열리게
   plugins: process.env.SINGLE ? [viteSingleFile()] : [{
