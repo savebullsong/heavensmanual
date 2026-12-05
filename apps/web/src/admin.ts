@@ -11,8 +11,8 @@ import type { Building } from './zone.ts';
 import { dialogBook } from './dialogbook.ts';
 import { AD_W, AD_H, AD_SAFE_W, AD_SAFE_H, drawAdGuide } from './adguide.ts';
 import { FLOORS, MONSTERS, OPEN_FLOORS } from './hell.ts';
-import { HELL_LOOT, ITEMS, itemGroup, byItemGroup, type ItemDef } from './items.ts';
-import { DROP_DEFAULT, BANK_DEFAULT, XCHW_DEFAULT, XCH_WON as WON, HUNGER_DEFAULT } from './cfgdefaults.ts';
+import { HELL_LOOT, ITEMS, itemGroup, byItemGroup, realRareTable, type ItemDef } from './items.ts';
+import { DROP_DEFAULT, REAL_DROP_DEFAULT, BANK_DEFAULT, XCHW_DEFAULT, XCH_WON as WON, HUNGER_DEFAULT } from './cfgdefaults.ts';
 import { groundRow, snapToGround } from './bldsnap.ts';
 import type { Lang } from './i18n.ts';
 import { DEFAULTS, DOC_TITLE, CONTACT_DEFAULT, EFFECTIVE_DEFAULT, type LegalCfg, type LegalDoc, type Company } from './legaltext.ts';
@@ -354,11 +354,58 @@ function adminDrops() {
   void (async () => {
     type XC = { cashPerObol?: number; cashFeeRate?: number; cashFeeBase?: number; bahtPerObol?: number; obolFeeRate?: number; obolFeeBase?: number };
     type XW = Partial<Record<keyof typeof XCHW_DEFAULT, number>>;
-    let drops: { floors?: Record<string, FD>; fbShard?: number; ujuFeather?: number } = {}, bank: { th?: number; kr?: number; month?: string; xch?: XC; xchW?: XW } = {};
+    type CD = { rare?: number; rareBig?: number; weapon?: number; gun?: number; cashMul?: number; items?: Record<string, number> }; // 122차 현실 도시
+    let drops: { floors?: Record<string, FD>; cities?: Record<string, CD>; fbShard?: number; ujuFeather?: number } = {}, bank: { th?: number; kr?: number; month?: string; xch?: XC; xchW?: XW } = {};
     try { [drops, bank] = await Promise.all([get('drops'), get('bank')]); } catch { stat.textContent = '불러오지 못했습니다.'; return; }
     stat.remove();
     const readers: (() => void)[] = [];
-    const out: { floors: Record<string, FD>; fbShard?: number; ujuFeather?: number } = { floors: {} };
+    const out: { floors: Record<string, FD>; cities?: Record<string, CD>; fbShard?: number; ujuFeather?: number } = { floors: {} };
+    // 122차 현실 도시마다의 드랍: 드랍 전용 물건(59차) · 들고 있던 무기(32차) · 권총 · 쓰러진 사람의 돈 배수 — 비우면 기본값
+    const cityReaders: (() => void)[] = [];
+    card.append(h('h3', '', '현실 — 도시마다'));
+    for (const [ck, cname] of [['bkk', '방콕 (수쿰빗)'], ['seoul', '서울 (강남)'], ['hk', '홍콩 (코즈웨이베이)']] as const) {
+      const cd: CD = drops.cities?.[ck] ?? {}, D = REAL_DROP_DEFAULT;
+      const det = h('details', 'floor');
+      det.append(h('summary', '', `현실 · ${cname}`));
+      const grid = h('div', 'drop-grid');
+      const iRare = numIn(pct(cd.rare), `${D.rare * 100}`, '0.01'), iBig = numIn(pct(cd.rareBig), `${D.rareBig * 100}`, '0.01'), iWpn = numIn(pct(cd.weapon), `${D.weapon * 100}`, '0.01'), iGun = numIn(pct(cd.gun), `${D.gun * 100}`, '0.01'), iMul = numIn(cd.cashMul, `${D.cashMul}`);
+      for (const [lab, el] of [['드랍 전용 물건 %', iRare], ['마피아 · 해결사 %', iBig], ['들고 있던 무기 %', iWpn], ['권총 %', iGun], ['떨구는 돈 배수', iMul]] as [string, HTMLElement][]) { const l = h('label', ''); l.append(h('span', '', lab), el); grid.append(l); }
+      det.append(grid);
+      const base = new Map(realRareTable(false));
+      const cur = new Map<string, number>(base);
+      for (const [k, w] of Object.entries(cd.items ?? {})) { if (!(w > 0)) cur.delete(k); else cur.set(k, w); }
+      const it = h('table', 'drop-table loot');
+      const draw = () => {
+        it.innerHTML = '<tr><th>드랍 전용 물건</th><th>떨어진 것 중</th><th>기본 비중</th><th>뽑힐 비중</th><th></th></tr>';
+        const total = [...cur.values()].reduce((x, y) => x + y, 0) || 1;
+        const td = (x: Node | string) => { const t2 = h('td'); t2.append(x); return t2; };
+        for (const [k, w] of [...cur.entries()].sort((x, y) => byGroupKey(x[0], y[0]))) {
+          const d0 = defOf(k), tr = h('tr'), inp = numIn(+w.toFixed(2), String(base.get(k) ?? '-'), '0.1'), share = h('span', 'pct', `${((w / total) * 100).toFixed(1)}%`);
+          inp.oninput = () => { cur.set(k, Math.max(0, Number(inp.value) || 0)); const tt = [...cur.values()].reduce((x, y) => x + y, 0) || 1; share.textContent = `${(((cur.get(k) ?? 0) / tt) * 100).toFixed(1)}%`; };
+          const del = h('button', 'danger', '빼기'); del.onclick = () => { cur.delete(k); draw(); };
+          tr.append(td(d0 ? `${ko(k)} · ฿${d0.price.toLocaleString('en-US')}` : ko(k)), td(share), td(base.has(k) ? String(base.get(k)) : '새로'), td(inp), td(del)); it.append(tr);
+        }
+        const tr = h('tr'), sel = h('select') as HTMLSelectElement;
+        for (const x of ITEMS.filter((y) => !y.hell && !y.heaven && !cur.has(y.key) && y.cat !== 'goods').sort(byItemGroup) as ItemDef[]) { const o = h('option', '', `${x.name.ko} · ฿${x.price.toLocaleString('en-US')} · ${x.key}`) as HTMLOptionElement; o.value = x.key; sel.append(o); }
+        const w0 = numIn(5, '뽑힐 비중', '0.1'), add = h('button', 'primary', '더하기');
+        add.onclick = () => { if (sel.value) { cur.set(sel.value, Math.max(0.1, Number(w0.value) || 1)); draw(); } };
+        tr.append(td(sel), td(''), td(''), td(w0), td(add)); it.append(tr);
+      };
+      draw();
+      det.append(h('h4', '', '드랍 전용 물건 — 떨어질 때 뽑힐 비중대로 하나 (마피아 · 해결사는 방탄조끼 · 인장 반지가 기본보다 잘 나온다)'), it);
+      card.append(det);
+      cityReaders.push(() => {
+        const rd = (i: HTMLInputElement, scale = 1) => (i.value.trim() === '' ? undefined : Math.max(0, Number(i.value) || 0) / scale);
+        const o: CD = { rare: rd(iRare, 100), rareBig: rd(iBig, 100), weapon: rd(iWpn, 100), gun: rd(iGun, 100), cashMul: rd(iMul) };
+        const items: Record<string, number> = {};
+        for (const [k, w] of base) if (!cur.has(k)) items[k] = 0; else if (Math.abs(cur.get(k)! - w) > 1e-9) items[k] = cur.get(k)!;
+        for (const [k, w] of cur) if (!base.has(k)) items[k] = w;
+        if (Object.keys(items).length) o.items = items;
+        for (const k of Object.keys(o) as (keyof CD)[]) if (o[k] === undefined) delete o[k];
+        if (Object.keys(o).length) (out.cities ??= {})[ck] = o;
+      });
+    }
+    card.append(h('h3', '', '지옥 — 층마다'));
     for (let f = 1; f <= OPEN_FLOORS; f++) {
       const fd: FD = drops.floors?.[String(f)] ?? {};
       const det = h('details', 'floor'); if (f === 1) det.open = true;
@@ -448,6 +495,7 @@ function adminDrops() {
     const save = h('button', 'primary', '드랍 저장'); const st1 = h('span', 'muted', '');
     save.onclick = async () => {
       out.floors = {}; for (const r of readers) r();
+      delete out.cities; for (const r of cityReaders) r(); // 122차 현실 도시
       if (iFb.value.trim() !== '') out.fbShard = Math.max(0, Number(iFb.value) || 0) / 100; else delete out.fbShard;
       if (iFe.value.trim() !== '') out.ujuFeather = Math.min(1, Math.max(0, Number(iFe.value) || 0) / 100); else delete out.ujuFeather; // 107차
       save.disabled = true; st1.textContent = '저장하는 중…';

@@ -2030,8 +2030,15 @@ export function isGurmaFood(k: string): boolean {
 /** 20차: 모든 층의 괴물이 떨어뜨리는 공통 물건 */
 /** 59차 현실의 드랍 전용 물건 (가게에서 팔지 않는다): 거리의 적을 쓰러뜨리면 아주 드물게 — 마피아는 인장 반지 · 방탄조끼가 잘 나온다 */
 export const REAL_RARE_RATE = 0.006;
-export function rollRealRare(mafia: boolean, rnd = Math.random): string {
-  const t: [string, number][] = [['lottobundle', 30], ['goldchain', 20], ['amulet', 14], ['goldbat', 12], ['kevlar', mafia ? 18 : 8], ['signetring', mafia ? 16 : 3]];
+export const realRareTable = (mafia: boolean): [string, number][] => [['lottobundle', 30], ['goldchain', 20], ['amulet', 14], ['goldbat', 12], ['kevlar', mafia ? 18 : 8], ['signetring', mafia ? 16 : 3]];
+/** 122차: 관리자가 도시마다 고친 비중 (0이면 빼고, 없던 물건은 더한다) */
+export function rollRealRare(mafia: boolean, rnd = Math.random, over?: Record<string, number>): string {
+  let t = realRareTable(mafia);
+  if (over && Object.keys(over).length) {
+    const m = new Map(t);
+    for (const [k, w] of Object.entries(over)) { if (!(w > 0)) m.delete(k); else if (ITEMS.some((x) => x.key === k)) m.set(k, w); }
+    if (m.size) t = [...m.entries()];
+  }
   let s = t.reduce((a, [, w]) => a + w, 0) * rnd();
   for (const [k, w] of t) { if ((s -= w) <= 0) return k; }
   return t[0][0];

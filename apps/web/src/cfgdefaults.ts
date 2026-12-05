@@ -1,5 +1,10 @@
 /** 50차 게임 설정 기본값 (관리자 페이지와 게임이 같이 쓴다) */
 /** 기본값 — 50차: 에틸라 파편을 더 드물게 (보통 2.5% → 1.2% · 층주 40% → 25% · 필드 보스 파편은 하나하나 60%) */
+/**
+ * 122차 현실 도시마다의 드랍 (관리자가 고친다) — 기본은 예전 그대로:
+ * rare = 드랍 전용 물건(59차) 확률 · rareBig = 마피아 · 해결사 · weapon = 들고 있던 무기(32차) · gun = 권총 · cashMul = 쓰러진 사람이 떨구는 돈 배수
+ */
+export const REAL_DROP_DEFAULT = { rare: 0.006, rareBig: 0.012, weapon: 0.015, gun: 0.006, cashMul: 1 };
 export const DROP_DEFAULT = { item: 0.05, elite: 0.1, shard: 0.012, shardBoss: 0.25, cashMul: 1, fbShard: 0.6, ujuFeather: 0.000001 }; // 107차 ujuFeather: 13층 인시토르가 우주새 깃털을 떨굴 확률 (0.0001%)
 /** 기본 금리: 태국 중앙은행 기준금리 1.00%(2026년 10월 28일 동결) · 한국은행 기준금리 3.00%(2026년 10월 22일 동결) — 관리자가 매달 바꾼다 */
 export const BANK_DEFAULT = { th: 1.0, kr: 3.0 };

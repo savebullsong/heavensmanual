@@ -14,12 +14,14 @@ export interface FloorDrop {
   /** 괴물 키마다 노전 폭 [최소, 최대] (층 배수 · 사나움 배수는 그 위에 곱한다) */ cash?: Record<string, [number, number]>;
   /** 보상 물건 무게: 물건 키 → 무게 (0이면 빼고, 목록에 없던 것은 더한다) */ items?: Record<string, number>;
 }
-export interface DropCfg { floors?: Record<string, FloorDrop>; /** 필드 보스 파편 하나하나가 떨어질 확률 */ fbShard?: number; /** 107차 13층 인시토르의 우주새 깃털 */ ujuFeather?: number }
+/** 122차 현실 도시 (bkk · seoul · hk) */
+export interface CityDrop { /** 드랍 전용 물건 확률 (0~1) */ rare?: number; /** 마피아 · 해결사 */ rareBig?: number; /** 들고 있던 무기 */ weapon?: number; /** 권총 */ gun?: number; /** 쓰러진 사람이 떨구는 돈 배수 */ cashMul?: number; /** 드랍 전용 물건 뽑힐 비중 (0이면 빼고, 없던 것은 더한다) */ items?: Record<string, number> }
+export interface DropCfg { /** 122차 */ cities?: Record<string, CityDrop>; floors?: Record<string, FloorDrop>; /** 필드 보스 파편 하나하나가 떨어질 확률 */ fbShard?: number; /** 107차 13층 인시토르의 우주새 깃털 */ ujuFeather?: number }
 export interface XchCfg { cashPerObol?: number; cashFeeRate?: number; cashFeeBase?: number; bahtPerObol?: number; obolFeeRate?: number; obolFeeBase?: number }
 export interface BankCfg { /** 태국 연 금리 % */ th?: number; /** 한국 연 금리 % */ kr?: number; /** 적용한 달 (YYYY-MM) */ month?: string; /** 98차 환전 비율 (현실 ↔ 지옥, 바트 — 102차부터 쓰지 않는다) */ xch?: XchCfg; /** 102차 환전 (원화 기준) */ xchW?: XchW }
 
-import { DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT, XCHW_DEFAULT, XCH_WON, HUNGER_DEFAULT, type XchW } from './cfgdefaults.ts';
-export { DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT, XCHW_DEFAULT, HUNGER_DEFAULT };
+import { DROP_DEFAULT, REAL_DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT, XCHW_DEFAULT, XCH_WON, HUNGER_DEFAULT, type XchW } from './cfgdefaults.ts';
+export { DROP_DEFAULT, REAL_DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT, XCHW_DEFAULT, HUNGER_DEFAULT };
 
 let drops: DropCfg = {};
 let bank: BankCfg = {};
@@ -34,6 +36,12 @@ export function dropCfg(f: number) {
     shard: num(c.shard, DROP_DEFAULT.shard), shardBoss: num(c.shardBoss, DROP_DEFAULT.shardBoss),
     cashMul: num(c.cashMul, DROP_DEFAULT.cashMul), cash: c.cash ?? {}, items: c.items ?? {},
   };
+}
+/** 122차 현실 도시의 드랍 */
+export function realDropCfg(city: string) {
+  const c = drops.cities?.[city] ?? {};
+  const D = REAL_DROP_DEFAULT, p = (v: unknown, d: number) => Math.min(1, num(v, d));
+  return { rare: p(c.rare, D.rare), rareBig: p(c.rareBig, D.rareBig), weapon: p(c.weapon, D.weapon), gun: p(c.gun, D.gun), cashMul: num(c.cashMul, D.cashMul), items: c.items ?? {} };
 }
 export function fbShardRate() { return num(drops.fbShard, DROP_DEFAULT.fbShard); }
 export function featherRate() { return num(drops.ujuFeather, DROP_DEFAULT.ujuFeather); } // 107차
