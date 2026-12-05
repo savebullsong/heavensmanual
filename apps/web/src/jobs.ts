@@ -23,7 +23,7 @@ export const FATIGUE_CAP = 0.9, FATIGUE_WORK_MAX = 0.7;
 /** 연달아 일하기(닫힌 동안 다른 곳에 다시 붙어 일하기): 피로가 두 배로 쌓이고 마치면 30%가 더 얹힌다 */
 export const OT_FAT_MUL = 2, OT_END_FAT = 0.3;
 
-export type JobKind = 'office' | 'clinic' | 'massage' | 'repair' | 'bar' | 'hotel' | 'food' | 'cafe' | 'laundry' | 'tailor' | 'beauty' | 'dept' | 'gym' | 'cinema' | 'shop';
+export type JobKind = 'office' | 'clinic' | 'massage' | 'repair' | 'bar' | 'hotel' | 'food' | 'cafe' | 'laundry' | 'tailor' | 'beauty' | 'dept' | 'gym' | 'cinema' | 'shop' | 'airport';
 /** 업종별 시급(방콕 바트 · 서울 · 홍콩은 시급 배수를 곱한다) · 하루 8시간을 꽉 채웠을 때 쌓이는 피로 누적 구간. 가장 낮은 시급도 최저임금(방콕 ฿50 · 서울 ₩10,320) 위 */
 export const JOBS: Record<JobKind, { lo: number; hi: number; fat: number }> = {
   office: { lo: 110, hi: 190, fat: 0.08 },
@@ -41,6 +41,8 @@ export const JOBS: Record<JobKind, { lo: number; hi: number; fat: number }> = {
   gym: { lo: 50, hi: 80, fat: 0.2 },
   cinema: { lo: 50, hi: 60, fat: 0.06 },
   shop: { lo: 50, hi: 60, fat: 0.05 },
+  /** 122차 공항 지상직: 시급이 가장 높다 · 8시간을 채우면 회사가 왕복 택시비를 내준다 */
+  airport: { lo: 170, hi: 260, fat: 0.12 },
 };
 const KIND_OF: Record<string, JobKind> = {
   bank: 'office', bureau_de_change: 'office', travel_agency: 'office', coworking_space: 'office', office: 'office', insurance: 'office', estate_agent: 'office', company: 'office',
@@ -86,6 +88,17 @@ export function postingAt(zone: string, b: Building, mul: number, now = Date.now
   const lo = J.lo + (J.hi - J.lo) * u1 * 0.6;
   const hi = Math.min(J.hi, lo + (J.hi - J.lo) * 0.4 * (0.5 + u2 / 2));
   return { lo: Math.round(lo * mul), hi: Math.max(Math.round(lo * mul) + 1, Math.round(hi * mul)), kind };
+}
+/** 122차 공항 구인 공고 — 도시마다 한 장, 매시 정각에 바뀐다 (붙는 때는 셋에 둘) */
+export const airportKey = (city: string) => `airport:${city}`;
+export function airportPosting(city: string, mul: number, now = Date.now()): { lo: number; hi: number; kind: JobKind } | null {
+  const h = hash(`${airportKey(city)}@${postHour(now)}`);
+  if (h % 3 === 0) return null;
+  const J = JOBS.airport;
+  const u1 = ((h >>> 8) % 1000) / 1000, u2 = ((h >>> 18) % 1000) / 1000;
+  const lo = J.lo + (J.hi - J.lo) * u1 * 0.6;
+  const hi = Math.min(J.hi, lo + (J.hi - J.lo) * 0.4 * (0.5 + u2 / 2));
+  return { lo: Math.round(lo * mul), hi: Math.max(Math.round(lo * mul) + 1, Math.round(hi * mul)), kind: 'airport' };
 }
 /** 비싼 일일수록 몸이 많이 닳는다: 하루 8시간을 꽉 채우면 최대 체력의 10%~60% */
 export function drainOf(wageBaht: number) {

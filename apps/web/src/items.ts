@@ -343,6 +343,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'quillspear', cat: 'weapon', price: 600_000, atk: 19, hell: true, floor: 11, store: 'drop', sprite: 'spear', icon: 'spear', reach: 2.2, wtint: '#1a1a24#e8e0cc', name: { ko: '깃펜 창', th: 'หอกปากกาขนนก', en: 'Quill spear' } },
   { key: 'parchmentrobe', cat: 'armor', price: 560_000, def: 18, hell: true, floor: 11, store: 'drop', sprite: 'trench', icon: 'trench', tint: '#d8ccb0', name: { ko: '양피지 겉옷', th: 'เสื้อคลุมหนังแกะเขียนหนังสือ', en: 'Parchment robe' } },
   { key: 'erasedtag', cat: 'armor', price: 220_000, def: 3, wear: 'neck', hell: true, floor: 11, store: 'drop', icon: 'amulet', tint: '#f4f0e6', name: { ko: '이름이 지워진 명찰', th: 'ป้ายชื่อที่ถูกลบชื่อ', en: 'Name tag, name erased' } },
+  { key: 'inkshirt', cat: 'armor', price: 240_000, def: 3, hell: true, floor: 11, store: 'drop', clothes: { part: 'top', col: '#3c4670' }, icon: 'shirt', tint: '#3c4670', name: { ko: '먹물 스민 필경사 적삼', th: 'เสื้อของอาลักษณ์ที่ชุ่มหมึก', en: "Scribe's ink-soaked shirt" } }, // 122차 11층 상의 (드랍으로만)
   { key: 'royalcrumb', cat: 'goods', price: 120, heal: 1500, hell: true, floor: 12, store: 'drop', icon: 'cake', name: { ko: '왕의 식탁 부스러기', th: 'เศษอาหารจากโต๊ะของกษัตริย์', en: "Crumbs from the king's table" } },
   { key: 'usurperblade', cat: 'weapon', price: 680_000, atk: 20, two: true, hell: true, floor: 12, store: 'drop', sprite: 'greatsword', icon: 'greatsword', wtint: '#c8a040#2a1a1a', name: { ko: '찬탈자의 대검', th: 'ดาบใหญ่ของผู้ชิงบัลลังก์', en: "Usurper's greatsword" } },
   { key: 'gildedplate', cat: 'armor', price: 620_000, def: 19, hell: true, floor: 12, store: 'drop', sprite: 'platecoat', icon: 'platecoat', tint: '#a8883a', name: { ko: '벗겨진 도금 흉갑', th: 'เกราะอกชุบทองที่ลอก', en: 'Peeling gilt breastplate' } },
@@ -351,6 +352,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'voidsaber', cat: 'weapon', price: 760_000, atk: 22, hell: true, floor: 13, store: 'drop', sprite: 'saber', icon: 'saber', wtint: '#0e0c14#7a4aff', name: { ko: '빛을 먹는 군도', th: 'ดาบโค้งกินแสง', en: 'Light-eating saber' } },
   { key: 'abyssmail', cat: 'armor', price: 700_000, def: 20, hell: true, floor: 13, store: 'drop', sprite: 'hauberk', icon: 'hauberk', tint: '#1a1626', name: { ko: '심연 사슬갑옷', th: 'เสื้อเกราะโซ่ห้วงลึก', en: 'Abyss hauberk' } },
   { key: 'fallenstar', cat: 'armor', price: 260_000, def: 4, wear: 'neck', hell: true, floor: 13, store: 'drop', icon: 'amulet', tint: '#c8d0ff', name: { ko: '떨어진 별 조각', th: 'เศษดาวที่ร่วงหล่น', en: 'Shard of a fallen star' } },
+  { key: 'starsilk', cat: 'armor', price: 300_000, def: 4, hell: true, floor: 13, store: 'drop', clothes: { part: 'top', col: '#6b4fb0' }, icon: 'tee', tint: '#6b4fb0', name: { ko: '꺼진 별빛 비단 속셔츠', th: 'เสื้อในไหมแสงดาวดับ', en: 'Dead-starlight silk undershirt' } }, // 122차 13층 상의 (드랍으로만)
   { key: 'thronetear', cat: 'armor', price: 900_000, def: 5, wear: 'ear', hell: true, store: 'drop', icon: 'earring', tint: '#c8a040', name: { ko: '빈 왕좌의 귀걸이', th: 'ต่างหูแห่งบัลลังก์ว่าง', en: 'Earring of the Empty Throne' } },
   { key: 'starlessring', cat: 'armor', price: 1_200_000, def: 6, wear: 'ring', hell: true, store: 'drop', icon: 'ring', tint: '#3a2a6a', name: { ko: '별 없는 반지', th: 'แหวนไร้ดาว', en: 'Starless ring' } },
   // 60차 3단계 10층 몰로가 장비를 뜯어 주는 가루 (열두 줌이면 템브라 파편 하나) · 13층 별을 세는 자의 장식 (돈으로는 못 산다)
@@ -1997,7 +1999,7 @@ const NOT_FOOD = new Set(['bandage', 'hbandage', 'plaster', 'painkiller', 'first
 export type ArmorMat = 'cloth' | 'leather' | 'chain' | 'plate';
 const MAT_KEY: Record<string, ArmorMat> = {
   // 천: 옷 · 가운 · 외투 · 망토 · 장갑 · 치마 · 모자
-  stabshirt: 'cloth', trenchcoat: 'cloth', labcoat: 'cloth', raincoatlong: 'cloth', hjeoksam: 'cloth', hpants: 'cloth', workpants: 'cloth', gloves: 'cloth', blankcloak: 'cloth', butlercoat: 'cloth', parchmentrobe: 'cloth', jailcoat: 'cloth', threadmail: 'cloth',
+  stabshirt: 'cloth', trenchcoat: 'cloth', labcoat: 'cloth', raincoatlong: 'cloth', hjeoksam: 'cloth', hpants: 'cloth', workpants: 'cloth', gloves: 'cloth', blankcloak: 'cloth', butlercoat: 'cloth', parchmentrobe: 'cloth', inkshirt: 'cloth', starsilk: 'cloth', jailcoat: 'cloth', threadmail: 'cloth',
   h10skirt: 'cloth', h11feathercap: 'cloth', hvrobe: 'cloth', hvjeoksam: 'cloth', blanket: 'cloth', poncho: 'cloth', wrapcoat: 'cloth', hshroud: 'cloth', hfeather: 'cloth', hvshawl: 'cloth', hvgloves: 'cloth', hvsandals: 'cloth', starcloak: 'cloth', blackmask: 'cloth', tacpants: 'cloth',
   // 가죽: 가죽옷 · 조끼 · 장화 · 짐승 가죽 · 뼈와 도자기 가면처럼 가벼운 굳은 것
   jacket: 'leather', leathercoat: 'leather', hvest: 'leather', ashhidecoat: 'leather', sealvest: 'leather', bloodvest: 'leather', ashshell: 'leather', ashpants: 'leather', bogpants: 'leather', bogboots: 'leather', waxpants: 'leather', slagpants: 'leather', mossboots: 'leather', hboots: 'leather', boots: 'leather', tacboots: 'leather', tacgloves: 'leather',
@@ -2047,9 +2049,9 @@ export const FLOOR_LOOT: Record<number, [string, number][]> = {
   8: [['rootstew', 8], ['blackantler', 2], ['wolfcloak', 0.35], ['headlessplate', 0.3], ['fenrzafang', 0.22]], // 60차 8층: 사냥꾼의 뿔창 하나만 가게에서 · 나머지는 아주 드물게
   9: [['frozenbread', 8], ['stilledhand', 2], ['gearmail', 0.3], ['pendulumaxe', 0.28], ['stoppedwatch', 0.22]], // 60차 9층: 모두 드랍으로만
   10: [['stalecake', 8], ['rotcore', 1.2], ['butlercoat', 0.28], ['feastcleaver', 0.26], ['moldring', 0.2]], // 60차 3단계 10~13층: 모두 드랍으로만 (아주 드물게)
-  11: [['inkbread', 8], ['parchmentrobe', 0.27], ['quillspear', 0.25], ['erasedtag', 0.2]],
+  11: [['inkbread', 8], ['parchmentrobe', 0.27], ['quillspear', 0.25], ['erasedtag', 0.2], ['inkshirt', 0.32]], // 122차 상의
   12: [['royalcrumb', 8], ['gildedplate', 0.26], ['usurperblade', 0.24], ['nationseal', 0.18]],
-  13: [['starcrust', 8], ['abysscore', 0.8], ['abyssmail', 0.24], ['voidsaber', 0.22], ['fallenstar', 0.16]],
+  13: [['starcrust', 8], ['abysscore', 0.8], ['abyssmail', 0.24], ['voidsaber', 0.22], ['fallenstar', 0.16], ['starsilk', 0.28]], // 122차 상의
 };
 /** 25차: 깊을수록 무기·방어구가 잘 나온다 (층마다 장비 무게 +35%) */
 const gearW = (k: string, w: number, f: number) => { const it = ITEMS.find((x) => x.key === k); return it && (it.atk || it.def) ? w * (1 + 0.35 * (f - 1)) : w; };

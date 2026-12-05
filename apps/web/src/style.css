@@ -284,6 +284,8 @@ button.primary:hover { background: #e0b437; }
 .soul-account input { padding: 7px 8px; background: #1c140e; border: 1px solid #5a4424; border-radius: 4px; color: #eadfc8; font: inherit; font-size: 13px; }
 .soul-account .row, .signup .row, .phone .row { display: flex; gap: 8px; justify-content: flex-end; }
 .store-line { margin: 4px 12px 2px; font-size: 13px; color: #d8ccb0; }
+.store-line.flash { animation: storeLineFlash 1.4s ease-out; } /* 122차 몰로 분해 결과 */
+@keyframes storeLineFlash { 0% { color: #fff3c0; text-shadow: 0 0 8px rgba(255, 210, 120, 0.9); } 100% { color: #d8ccb0; text-shadow: none; } }
 /* 89차 시내 택시 행선지 */
 .cab-panel .menu-item .icon { width: 32px; height: 32px; border-radius: 7px; }
 .cab-panel .menu-item.short .price { color: #e0866a; }
@@ -1786,3 +1788,37 @@ body.opening .chat-key, body.opening .feed, body.opening-out .chat-key, body.pas
 .menu-item.biz .name { color: #e8c25a; }
 /* 118차: 한국어는 낱말 중간에서 줄을 바꾸지 않는다 ('퇴/근하면' 같은 끊김) */
 .job-panel :lang(ko), html[lang='ko'] .job-panel { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* ───── 122차 환생 특성 ───── */
+.trait-panel { position: fixed; z-index: 40; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(600px, calc(100vw - 20px)); max-height: min(88vh, 760px); display: flex; flex-direction: column; background: linear-gradient(180deg, #1c130d, #110b07); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6), inset 0 0 0 2px #24190f; animation: trIn 0.28s ease-out; }
+@keyframes trIn { from { opacity: 0; transform: translate(-50%, -46%); } to { opacity: 1; transform: translate(-50%, -50%); } }
+.trait-panel .menu-head { align-items: center; padding: 10px 12px; }
+.trait-panel .menu-head b { color: #f2d27a; font-size: 16px; letter-spacing: 0.02em; }
+.trait-panel .tr-sub { margin: 10px 16px 0; font-size: 13px; line-height: 1.55; color: #d8ccb0; }
+.trait-panel .tr-note { margin: 8px 16px 0; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; line-height: 1.5; color: #ffd3a0; background: rgba(255, 120, 60, 0.08); border: 1px solid rgba(255, 140, 80, 0.25); }
+.trait-panel .tr-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 10px; }
+.trait-panel .tr-group { margin: 14px 4px 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #a8906a; display: flex; align-items: center; gap: 8px; }
+.trait-panel .tr-group::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, #4a3424, transparent); }
+.trait-panel .tr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tr-card { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto; column-gap: 8px; row-gap: 3px; text-align: left; padding: 10px 11px 9px; border-radius: 10px; background: rgba(255, 255, 255, 0.035); border: 1px solid #3c2b1e; color: #e8dcc0; cursor: pointer; transition: border-color 0.15s, background 0.15s, transform 0.12s; }
+.tr-card:hover { background: rgba(255, 255, 255, 0.06); border-color: #6a4e32; }
+.tr-card:active { transform: scale(0.985); }
+.tr-card .tr-pip { grid-row: 1; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 8px var(--tone); }
+.tr-card b { grid-column: 2; font-size: 14px; color: #fff1d0; line-height: 1.3; }
+.tr-card small { grid-column: 1 / -1; font-size: 11.5px; line-height: 1.45; color: #c8bba0; }
+.tr-card em { grid-column: 1 / -1; font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; color: var(--tone); opacity: 0.9; }
+.tr-card.tone-good, .trait-row.tone-good { --tone: #8fd9b0; }
+.tr-card.tone-bad, .trait-row.tone-bad { --tone: #ff9a8a; }
+.tr-card.tone-mix, .trait-row.tone-mix { --tone: #c9b0ff; }
+.tr-card.cur::before { content: '●'; position: absolute; top: 7px; right: 9px; font-size: 8px; color: #a8906a; }
+.tr-card.on { border-color: #f2d27a; background: linear-gradient(180deg, rgba(242, 210, 122, 0.16), rgba(242, 210, 122, 0.05)); box-shadow: 0 0 0 1px rgba(242, 210, 122, 0.35), 0 6px 18px rgba(0, 0, 0, 0.35); }
+.trait-panel .tr-foot { padding: 10px 14px 14px; border-top: 1px solid #3a2a1c; background: rgba(0, 0, 0, 0.25); }
+.trait-panel .tr-go { width: 100%; padding: 11px 0; font-size: 15px; }
+.trait-panel .tr-go:disabled { opacity: 0.4; }
+html[lang='ko'] .trait-panel { word-break: keep-all; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .trait-panel .tr-grid { grid-template-columns: 1fr; } .trait-panel { max-height: 92vh; } }
+.stat-row.trait-row { grid-template-columns: auto 1fr; }
+.stat-row.trait-row em { color: var(--tone); text-align: right; font-weight: 700; }
+.stat-row.trait-row small { grid-column: 1 / -1; font-size: 11.5px; line-height: 1.45; color: #bfb194; }
+.job-panel .jp-trait { margin: 8px 14px 0; padding: 6px 10px; border-radius: 8px; font-size: 12px; line-height: 1.45; color: #c9b0ff; background: rgba(201, 176, 255, 0.08); border: 1px solid rgba(201, 176, 255, 0.22); }
+.set-row .tr-select { max-width: 60%; }

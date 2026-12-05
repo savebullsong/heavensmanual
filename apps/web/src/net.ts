@@ -524,6 +524,12 @@ export function sendTrade(p: Record<string, unknown>) { bsend('tr', { ...p, from
 let chatHook: ((from: string, text: string) => void) | null = null;
 export function setChatHook(f: (from: string, text: string) => void) { chatHook = f; }
 export function sendChat(text: string) { bsend('ch', { from: myId(), t: text.slice(0, 120) }); }
+// ───────── 122차 소매치기 (사람끼리): 훔친 쪽은 '손을 댔다'만 알리고, 털린 쪽 기기가 제 주머니에서 약 1%를 떼어 되알린다 ─────────
+export interface PickHooks { picked(from: string, ok: boolean): void; paid(from: string, n: number, hell: boolean): void }
+let pickHook: PickHooks | null = null;
+export function setPickHooks(h: PickHooks) { pickHook = h; }
+export function sendPick(to: string, ok: boolean) { bsend('pp', { from: myId(), to, ok: ok ? 1 : 0 }); }
+export function sendPickPaid(to: string, n: number, hell: boolean) { bsend('pq', { from: myId(), to, n, h: hell ? 1 : 0 }); }
 
 /** 시험용 (?loopnet): 같은 브라우저의 탭끼리 BroadcastChannel로 서로 보이고 싸운다 (서버 없이 PvP 확인) */
 function loopChannel(name: string, key: string) {
@@ -592,6 +598,8 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
   ch.on('broadcast', { event: 'lq' }, ({ payload }) => { if (payload?.to === id && isHost() && payload.from) social?.lootReq(String(payload.from), num(payload.id, 0, 1e15)); });
   ch.on('broadcast', { event: 'pt' }, ({ payload }) => { if (payload?.from && payload.from !== id && typeof payload === 'object') social?.party(payload as Record<string, unknown>); });
   ch.on('broadcast', { event: 'tr' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id) social?.trade(payload as Record<string, unknown>); });
+  ch.on('broadcast', { event: 'pp' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id) pickHook?.picked(String(payload.from), !!payload.ok); }); // 122차
+  ch.on('broadcast', { event: 'pq' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id) pickHook?.paid(String(payload.from), num(payload.n, 0, 1e9), !!payload.h); });
   ch.on('broadcast', { event: 'ch' }, ({ payload }) => { if (payload?.from && payload.from !== id && typeof payload.t === 'string') chatHook?.(String(payload.from), payload.t.slice(0, 120)); }); // 91차 채팅
   ch.on('broadcast', { event: 'mv' }, ({ payload }) => { if (payload?.h && payload.h === curHost && !isHost() && typeof payload === 'object') mob?.event?.(payload.h, payload as Record<string, unknown>); });
   let lastPos = '';

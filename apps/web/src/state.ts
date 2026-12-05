@@ -41,6 +41,8 @@ export interface Save {
   templeTold?: boolean;
   /** 62차: 이번 몸의 타고난 체력 (901~999, 새 생마다 다시 뽑는다) */
   bornHp?: number;
+  /** 122차 환생 특성 (traits.ts) — 다음 환생까지 남는다 · 파샤르에게 산 다음 생의 특성 · 하루 셈(투자 · 빚 · 자선)을 마친 날짜 */
+  trait?: string; traitBuy?: string; traitDay?: string;
   /** 61차 후속: 소비품 탭의 순서 (내가 정한 대로 · 없는 것은 뒤에) */
   useOrder?: string[];
   /** 76차: 장비 탭 여분 칸의 순서 (칸 id) · 착용 중 칸의 순서 (부위) — 꾹 눌러 끌어 옮긴다 */
@@ -176,7 +178,7 @@ export interface Save {
     washed?: number; washFrom?: number;
   };
   /** 26차: 환생 상담에서 미리 정한 다음 생 — 처음 모습의 운, 고른 몸, 도시, 선업으로 산 물건 */
-  nextLife?: { kind: import('./character.ts').Arrival; look: import('./character.ts').Look; region: string; bag: Record<string, number>; /** 37차 선업의 값 (바트 셈) */ cash?: number; /** 98차 국적 · 처음 옷 (상의 · 하의 물건 키) */ nation?: string; wear?: { top?: string; legs?: string } };
+  nextLife?: { kind: import('./character.ts').Arrival; look: import('./character.ts').Look; region: string; bag: Record<string, number>; /** 37차 선업의 값 (바트 셈) */ cash?: number; /** 98차 국적 · 처음 옷 (상의 · 하의 물건 키) */ nation?: string; wear?: { top?: string; legs?: string }; /** 122차 다음 생의 특성 */ trait?: string };
   /** 26차: 방금 환생해 몸이 미리 정해진 채 우주새에 왔다 (나갈 때 '나는 누구였지.'만) */
   freshLife?: boolean;
   /** 27차: 저격총탄 */
