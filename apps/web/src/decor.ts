@@ -2,6 +2,7 @@
 // 전봇대와 전선 · 산프라품 · 세워 둔 오토바이 · 가게 앞 화분 · 식당 앞 플라스틱 의자 · 노점 손수레 · 쓰레기통. 걸음을 막지 않는다
 import { tileAt, type Zone, type Prop, type Building } from './zone.ts';
 import { mainPoi, kindOf } from './names.ts';
+import { barrierProps } from './barrier.ts';
 
 export interface Decor { props: Prop[]; wires: [number, number, number, number][] }
 
@@ -118,6 +119,7 @@ export function decorOf(z: Zone): Decor {
       if (tileAt(z, i, j) !== 'walk' || h01(i, j, 3) > (seoul ? 0.003 : 0.012)) continue;
       put(i, j, 'bin', 0, 2);
     }
+  props.push(...barrierProps(z)); // 118차 길목 막기: 못 가는 곳의 경계에 담장 · 방호벽 · 화단
   const d = { props, wires };
   made.set(z, d);
   return d;

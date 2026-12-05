@@ -1777,3 +1777,11 @@ body.opening .chat-key, body.opening .feed, body.opening-out .chat-key, body.pas
 .job-panel .jp-go { width: calc(100% - 28px); margin: 12px 14px 14px; padding: 11px 0; font-size: 15px; }
 .job-panel .jp-go:disabled { opacity: 0.45; }
 .job-panel .jp-role:empty { display: none; }
+
+/* 118차 비즈니스석 덤 체력: 체력 막대 테두리가 금빛으로 은은히 숨 쉰다 */
+#hud .hpbar.buffed { box-shadow: 0 0 0 1.5px #e8c25a, 0 0 9px rgba(232, 194, 90, 0.55); animation: bizGlow 2.6s ease-in-out infinite; }
+@keyframes bizGlow { 50% { box-shadow: 0 0 0 1.5px #f2d67a, 0 0 14px rgba(242, 214, 122, 0.75); } }
+@media (prefers-reduced-motion: reduce) { #hud .hpbar.buffed { animation: none; } }
+.menu-item.biz .name { color: #e8c25a; }
+/* 118차: 한국어는 낱말 중간에서 줄을 바꾸지 않는다 ('퇴/근하면' 같은 끊김) */
+.job-panel :lang(ko), html[lang='ko'] .job-panel { word-break: keep-all; overflow-wrap: anywhere; }

@@ -250,7 +250,7 @@ export function designateCowboy(z: { id: string; W: number; H: number; buildings
   }
   if (path.length < 10) return;
   const near = (b: Building) => path.some(([a, c]) => a >= b.i0 - 2 && a <= b.i0 + b.w + 1 && c >= b.j0 - 2 && c <= b.j0 + b.d + 1);
-  const along = (z.buildings as B[]).filter((b) => b.cat !== 'ujusae' && b.cat !== 'home' && b.cat !== 'estate' && b.cat !== 'worship' && b.cat !== 'bank' && !(b as { lmk?: string }).lmk && b.w * b.d <= 120 && near(b))
+  const along = (z.buildings as B[]).filter((b) => b.cat !== 'ujusae' && b.cat !== 'home' && b.cat !== 'estate' && b.cat !== 'worship' && b.cat !== 'bank' && !(b as { lmk?: string }).lmk && b.w * b.d <= 120 && b.w * b.d >= 4 && near(b)) // 118차: 한두 칸짜리 조각은 술집으로 바꾸지 않는다 (입구의 굴뚝 같던 'Neon Lasso')
     .sort((a, c) => a.i0 - c.i0);
   let food = 0;
   along.forEach((b, n) => {

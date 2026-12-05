@@ -182,6 +182,39 @@ export const FAIL_TXT: Lines = {
     '[{shop}] Rejected. Please wait for the next posting.',
   ],
 };
+/** 118차: 한 시간(게임)도 채 일하지 않고 그만둘 때 — 둘에 하나는 사장이 투덜거리며 일당을 주지 않는다 (싸움은 없다) */
+export const SHORT_TXT: Lines = {
+  ko: [
+    '한 시간도 안 하고 간다고? 그럼 돈도 없어.',
+    '교육만 받고 가는 거잖아. 그게 무슨 일이야. 수업료 낸 셈 쳐.',
+    '앞치마 빨래 값도 안 나와. 그냥 가.',
+    '와서 커피 한 잔 마시고 간 거지 뭐. 줄 거 없어.',
+    '그 시간에 내가 가르친 게 더 많아. 오히려 네가 내야 돼.',
+    '장부에 적을 것도 없네. 다음부턴 진득하게 해 봐.',
+    '요즘 애들은 참… 됐어, 가 봐.',
+    '첫날 그만두면 원래 안 주는 거야. 어디서나 그래.',
+  ],
+  th: [
+    'ยังไม่ถึงชั่วโมงก็จะไปแล้ว? งั้นก็ไม่มีเงินนะ',
+    'มาแค่ฝึกงานแล้วก็ไป นั่นไม่ใช่การทำงาน ถือว่าจ่ายค่าเรียนไปแล้วกัน',
+    'แค่ค่าซักผ้ากันเปื้อนยังไม่คุ้มเลย ไปเถอะ',
+    'มานั่งกินกาแฟแก้วหนึ่งแล้วก็ไป ไม่มีอะไรจะให้หรอก',
+    'เวลาแค่นั้นฉันสอนแกไปมากกว่าที่แกทำงานอีก แกต้องจ่ายฉันด้วยซ้ำ',
+    'ไม่มีอะไรให้จดลงบัญชีเลย คราวหน้าอดทนหน่อยนะ',
+    'เด็กสมัยนี้นี่นะ… ช่างเถอะ ไปได้แล้ว',
+    'ลาออกวันแรกก็ไม่ได้เงินอยู่แล้ว ที่ไหนก็เหมือนกัน',
+  ],
+  en: [
+    "Not even an hour and you're leaving? Then there's no pay.",
+    "You came for the training and left. That's not work. Call it tuition.",
+    "That doesn't even cover washing your apron. Just go.",
+    "You came in, had a coffee and left. Nothing to pay.",
+    "I taught you more in that time than you worked. If anything, you owe me.",
+    "There's nothing to write in the books. Stick it out next time.",
+    "Kids these days… forget it. Off you go.",
+    "Quit on day one, you don't get paid. Same everywhere.",
+  ],
+};
 /** 퇴사할 때 사장의 말: 고마움 · 붙잡음 · 욕 (돈을 떼먹을 때는 따로) */
 export const QUIT_TXT: Record<'thanks' | 'why' | 'curse' | 'stiff', Lines> = {
   thanks: {

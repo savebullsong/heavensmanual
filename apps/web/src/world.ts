@@ -563,6 +563,9 @@ export interface WorldHooks {
   notice(text: string): void;
   /** 21차: 넘치는 체력 (마사지) 표시 */
   over(n: number): void;
+  /** 118차 비즈니스석 덤 체력: 남은 값이 바뀌었다 · 처음 값을 묻는다 */
+  buff?(n: number): void;
+  buffGet?(): number;
   nav(label: string | null): void;
   wear(kind: 'weapon' | 'armor'): void; // 30차 내구도
   hutDoor(which: 'mine' | 'twins'): void; // 46차 구름 위 오두막 문 앞
@@ -3847,6 +3850,7 @@ export class WorldScene {
   /** 24차 사나운 염소: 아무 데서나 나타나 사람을 보면 들이받고, 죽기 직전엔 무섭게 빨리 달아난다. 가끔은 죽는다. 그래도 다시 나타난다 */
   private goatT = -1;
   private inAlley = false;
+  private fromHome = false;
   /** 28차: 오늘 집에 있는 유내의 시절 (0 = 10대 · 1 = 20대 · 2 = 30대 후반). 골목 들머리를 지날 때마다 다시 정해진다 */
   yunaeAge: 0 | 1 | 2 = Math.floor(Math.random() * 3) as 0 | 1 | 2;
   private yunaeW: Walker | null = null;
@@ -6130,7 +6134,68 @@ export class WorldScene {
   }
   /** 가게 안에서 일하는 중: 조작 없이 가게 안을 오가며 시급이 쌓인다 */
   /** 32차: 서울이면 한국 시급 */
-  private workIn: { name: string; earned: number; wait: number; job: { mult: number; drain: number; hard: 0 | 1 | 2 } } | null = null;
+  private workIn: { name: string; earned: number; wait: number; job: { mult: number; drain: number; hard: 0 | 1 | 2 }; post?: [number, number] | null; left?: number } | null = null;
+  /** 118차 일하는 가게의 손님: 들어와 어슬렁거리거나 계산대 앞에 잠시 섰다가 나간다 (5분에 한두세 명) */
+  private custs: { w: Walker; phase: 'in' | 'browse' | 'counter' | 'out'; t: number; n: number; buy: boolean; said?: boolean }[] = [];
+  private custT = 25 + Math.random() * 45;
+  private custQ: number[] = [];
+  /** 118차: 내가 서 있을 계산대 자리 — 점원 옆, 계산대 바로 뒤 칸 (없으면 계산대 앞 곁) */
+  private workPost(): [number, number] | null {
+    const info = this.zone.interior!, c = info.clerk, z = this.zone;
+    const me = [Math.floor(this.player.x), Math.floor(this.player.y)] as const;
+    const reach = (i: number, j: number) => walkable(z, i, j) && !(i === info.exit.i && j === info.exit.j) && !!findPath(z, me[0], me[1], i, j);
+    if (c) {
+      const behind = (i: number) => walkable(z, i, c.j) && !walkable(z, i, c.j + 1);
+      for (const d of [1, -1, 2, -2, 3, -3]) if (behind(c.i + d) && reach(c.i + d, c.j)) return [c.i + d, c.j];
+    }
+    const k = info.counter;
+    if (k) for (const [a, b] of [[1, 0], [-1, 0], [0, 0], [0, 1]] as const) if (reach(k.i + a, k.j + b)) return [k.i + a, k.j + b];
+    return null;
+  }
+  private updateCusts(dt: number) {
+    const info = this.zone.interior!, z = this.zone, L = t();
+    if (this.workIn) {
+      this.custT -= dt;
+      if (this.custT <= 0) { this.custT = 270 + Math.random() * 60; const n = 1 + Math.floor(Math.random() * 3); this.custQ = Array.from({ length: n }, (_, k) => k * (2.5 + Math.random() * 4)); }
+    }
+    if (this.custQ.length) {
+      this.custQ = this.custQ.map((v) => v - dt);
+      while (this.custQ.length && this.custQ[0] <= 0 && this.custs.length < 4) {
+        this.custQ.shift();
+        const w = this.makeWalker(this.npcLook('passer'), info.exit.i, info.exit.j, 'passer');
+        w.wait = 1e9; w.speed = 0.5 + Math.random() * 0.2; w.job = 'shopper'; w.dir = 'nw';
+        this.walkers.push(w);
+        this.custs.push({ w, phase: 'in', t: 0, n: 1 + Math.floor(Math.random() * 3), buy: Math.random() < 0.6 });
+        if (this.workIn && Math.random() < 0.6 && !this.player.bubble) { const g = L.workGreet; this.bubble(this.player, g[Math.floor(Math.random() * g.length)]); }
+      }
+    }
+    const spot = () => { for (let n = 0; n < 30; n++) { const i = 1 + Math.floor(Math.random() * (z.W - 2)), j = 1 + Math.floor(Math.random() * (z.H - 2)); if (walkable(z, i, j) && j < info.exit.j - 1 && !(info.clerk && j <= info.clerk.j)) return [i, j] as [number, number]; } return null; };
+    const go = (w: Walker, to: [number, number] | null) => { if (!to) return false; const path = findPath(z, Math.floor(w.x), Math.floor(w.y), to[0], to[1]); if (!path) return false; w.path = path; return true; };
+    for (const c of [...this.custs]) {
+      const w = c.w;
+      if (w.sprite.destroyed || w.down > 0 || w.target) { this.custs.splice(this.custs.indexOf(c), 1); continue; } // 맞거나 쓰러진 손님은 손님이 아니다 (보통 걸음꾼으로)
+      if (w.path.length) continue;
+      if (c.phase === 'counter') {
+        if (info.clerk) w.dir = dirFromTile(info.clerk.i + 0.5 - w.x, info.clerk.j + 0.5 - w.y, w.dir);
+        if (!c.said) { c.said = true; const q = L.custLines; this.bubble(w, q[Math.floor(Math.random() * q.length)]); }
+      }
+      c.t -= dt;
+      if (c.t > 0) continue;
+      if (c.phase === 'in' || (c.phase === 'browse' && c.n > 0)) {
+        c.phase = 'browse'; c.n--;
+        if (!go(w, spot())) c.n = 0;
+        c.t = 2 + Math.random() * 4;
+      } else if (c.phase === 'browse' && c.buy && info.counter) {
+        c.phase = 'counter';
+        const k = info.counter, at = walkable(z, k.i, k.j) ? [k.i, k.j] as [number, number] : this.nearestWalkable(k.i, k.j);
+        if (!go(w, at)) { c.phase = 'out'; go(w, [info.exit.i, info.exit.j]); }
+        c.t = 4 + Math.random() * 7;
+      } else if (c.phase !== 'out') {
+        c.phase = 'out';
+        if (!go(w, [info.exit.i, info.exit.j])) { this.removeWalker(w); this.custs.splice(this.custs.indexOf(c), 1); }
+      } else { this.removeWalker(w); this.custs.splice(this.custs.indexOf(c), 1); }
+    }
+  }
   get isWorkingInside() {
     return !!this.workIn;
   }
@@ -6623,18 +6688,30 @@ export class WorldScene {
       if (r !== 'go') { this.stopWorkInside(); if (r === 'done') this.sitAfterWork(); return; }
       this.workTick -= dt;
       if (this.workTick <= 0) { this.workTick = 1; this.hooks.work({ name: w.name, earned: w.earned }); }
+      // 118차: 대부분은 계산대 자리에 서 있고, 가끔 가게 안을 한두 군데 돌고 다시 계산대로 (손님이 계산대 앞에 서면 그쪽을 본다)
+      if (w.post === undefined) { w.post = this.workPost(); w.left = 0; if (w.post && this.clerkW) { this.clerkW.shuffle = undefined; this.clerkW.path = []; } }
+      const atPost = !!w.post && Math.floor(p.x) === w.post[0] && Math.floor(p.y) === w.post[1];
       if (!p.path.length) {
         w.wait -= dt;
+        if (atPost) {
+          const c = this.custs.find((q) => q.phase === 'counter' && !q.w.sprite.destroyed);
+          p.dir = c ? dirFromTile(c.w.x - p.x, c.w.y - p.y, p.dir) : 'sw';
+        }
         if (w.wait <= 0) {
-          // 다음 할 일 자리: 카운터 앞·진열대 앞·빈자리 (나가는 매트는 빼고)
-          const spots: [number, number][] = [];
-          for (let j = 1; j < this.zone.H - 1; j++) for (let i = 1; i < this.zone.W - 1; i++) if (!this.zone.blocked[j * this.zone.W + i] && !(i === info.exit.i && j === info.exit.j) && j < info.exit.j - 1) spots.push([i, j]);
-          const [ti, tj] = spots[Math.floor(Math.random() * spots.length)] ?? [info.exit.i, info.exit.j - 2];
-          this.walkTo(ti, tj);
-          w.wait = 1.2 + Math.random() * 2.6;
+          if (w.post && !atPost && (w.left ?? 0) <= 0) { if (!this.walkTo(w.post[0], w.post[1])) w.post = null; w.wait = 0.6; }
+          else if (!w.post || Math.random() < 0.24 || (w.left ?? 0) > 0) {
+            // 다음 할 일 자리: 진열대 앞 · 빈자리 (나가는 매트는 빼고)
+            const spots: [number, number][] = [];
+            for (let j = 1; j < this.zone.H - 1; j++) for (let i = 1; i < this.zone.W - 1; i++) if (!this.zone.blocked[j * this.zone.W + i] && !(i === info.exit.i && j === info.exit.j) && j < info.exit.j - 1) spots.push([i, j]);
+            const [ti, tj] = spots[Math.floor(Math.random() * spots.length)] ?? [info.exit.i, info.exit.j - 2];
+            this.walkTo(ti, tj);
+            if ((w.left ?? 0) > 0) w.left = (w.left ?? 1) - 1; else w.left = Math.random() < 0.4 ? 1 : 0;
+            w.wait = 1.6 + Math.random() * 2.6;
+          } else w.wait = 9 + Math.random() * 14; // 계산대에서 한참
         }
       }
     }
+    if (this.workIn || this.custs.length) this.updateCusts(dt);
     const onMat = Math.abs(Math.floor(p.x) - info.exit.i) <= (info.exitW ?? 1) >> 1 && Math.floor(p.y) === info.exit.j;
     if (this.leaving && !onMat) this.leaving = false; // 59차: 나가지 못하고(잠긴 문 · 예배 중 · 다른 일 중) 매트를 벗어나면 다시 나갈 수 있다 — 한 번 막히면 영영 못 나가던 것
     if (!onMat) this.matArmed = true; // 59차: 들어서자마자 매트 위에 놓이면(문 앞 칸이 막혀) 저절로 나가지 않게 — 한 번 벗어난 뒤에만
@@ -11245,6 +11322,12 @@ export class WorldScene {
   /** 21차: 넘치는 체력 (마사지) — 맞으면 이것부터 깎이고, 10분에 걸쳐 천천히 빠진다 */
   private overHp = 0;
   private overMax = 0;
+  /** 118차 비즈니스석 덤 체력 (구역을 옮겨도 main이 들고 있다) — 맞거나 일하면 넘치는 체력 다음으로 이것부터 닳는다 */
+  private buffHp = 0;
+  private buffReady = false;
+  private buffSentT = 0;
+  setBuffHp(n: number) { this.buffHp = Math.max(0, n); this.buffReady = true; this.hooks.buff?.(this.buffHp); }
+  get buffLeft() { return this.buffHp; }
   addOverHp(n: number) {
     this.overHp = Math.max(this.overHp, n);
     this.overMax = this.overHp;
@@ -12359,7 +12442,9 @@ export class WorldScene {
    */
   private jobStep(dt: number, drain: number): 'go' | 'stop' | 'done' {
     const p = this.player;
-    p.hp -= p.maxHp * drain / 2400 * dt;
+    let cost = p.maxHp * drain / 2400 * dt;
+    if (this.buffHp > 0) { const a = Math.min(this.buffHp, cost); this.buffHp -= a; cost -= a; if ((this.buffSentT -= dt) <= 0 || this.buffHp <= 0) { this.buffSentT = 1; this.hooks.buff?.(this.buffHp); } } // 118차: 일할 때도 덤 체력부터
+    p.hp -= cost;
     this.hooks.hp(Math.max(0, p.hp), p.maxHp);
     if (p.hp <= p.maxHp * 0.08) { p.hp = Math.max(1, p.hp); this.hooks.notice(t().workSpent); return 'stop'; }
     const r = this.hooks.jobTick?.(dt) ?? 'none';
@@ -12546,7 +12631,9 @@ export class WorldScene {
     if (from.isPlayer || to.isPlayer) this.combatT = 0;
     if (to.isPlayer) {
       this.stopWork();
-      if (this.overHp > 0) { const a = Math.min(this.overHp, dmg); this.overHp -= a; to.hp += a; this.hooks.over(this.overHp); } // 넘치는 체력이 먼저 막는다
+      let left = dmg;
+      if (this.overHp > 0) { const a = Math.min(this.overHp, dmg); this.overHp -= a; to.hp += a; left -= a; this.hooks.over(this.overHp); } // 넘치는 체력이 먼저 막는다
+      if (this.buffHp > 0 && left > 0) { const a = Math.min(this.buffHp, left); this.buffHp -= a; to.hp += a; this.hooks.buff?.(this.buffHp); } // 118차: 그다음 비즈니스석 덤 체력
       this.hooks.hp(Math.max(0, to.hp), to.maxHp);
       if (from.gdef && to.hp <= 1) { this.evict(from); return; }
       if (from.hguard && to.hp <= 1) { this.heavenSubdue(from); return; }
@@ -14067,9 +14154,10 @@ export class WorldScene {
     if (this.shoreFx) this.updateShore(realDt);
     if (this.shipGo) this.updateShip(realDt);
     if (this.zone.homeAlley && !this.zone.interior && this.realm === 'real') {
-      const a = this.zone.homeAlley, pl = this.player;
+      const a = this.zone.homeAlley, pl = this.player, hm = this.zone.home;
+      if (hm && Math.hypot(pl.x - hm.i - 0.5, pl.y - hm.j - 0.5) < 9) this.fromHome = true; // 118차: 집에서 나와 골목 어귀를 지날 때는 혼잣말이 없다 (집으로 갈 때만)
       const inA = pl.x >= a.i0 && pl.x <= a.i1 + 1 && pl.y >= a.j0 && pl.y <= a.j1 + 1;
-      if (inA && !this.inAlley) { this.inAlley = true; this.yunaeAge = Math.floor(Math.random() * 3) as 0 | 1 | 2; this.placeYunae(); this.hooks.homeAlley(); if (Math.random() < 0.22) this.ambushT = 2.2 + Math.random() * 2; } // 가끔 집 가는 길에 대식자
+      if (inA && !this.inAlley) { this.inAlley = true; this.yunaeAge = Math.floor(Math.random() * 3) as 0 | 1 | 2; this.placeYunae(); if (!this.fromHome) { this.hooks.homeAlley(); if (Math.random() < 0.22) this.ambushT = 2.2 + Math.random() * 2; } this.fromHome = false; } // 가끔 집 가는 길에 대식자
       else if (!inA && this.inAlley && (pl.x > a.i1 + 6 || pl.y > a.j1 + 6)) this.inAlley = false;
     }
     if (this.ambushT > 0 && (this.ambushT -= dt) <= 0 && !this.zone.interior) this.spawnSuturer();
@@ -14106,6 +14194,7 @@ export class WorldScene {
       else if (!this.player.path.length) this.stairWant = false;
     }
     if (this.jabT > 0) this.jabT -= dt;
+    if (!this.buffReady) { this.buffReady = true; this.buffHp = this.hooks.buffGet?.() ?? 0; if (this.buffHp > 0) this.hooks.buff?.(this.buffHp); } // 118차
     if (this.overHp > 0) { this.overHp = Math.max(0, this.overHp - (this.overMax / 600) * dt); if (Math.floor(this.time * 2) !== Math.floor((this.time - dt) * 2)) this.hooks.over(this.overHp); }
     if (this.portal) this.updatePortal(dt);
     this.time += dt;

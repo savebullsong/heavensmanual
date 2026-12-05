@@ -2472,16 +2472,18 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       const [px, py] = P(i + 0.5, j + 0.5, h);
       g.fillStyle = '#f2f0e8'; g.beginPath(); g.ellipse(px, py, 7, 3.5, 0, 0, Math.PI * 2); g.fill();
       g.fillStyle = pick(f.v ?? 1); g.beginPath(); g.ellipse(px, py - 1, 4, 2, 0, 0, Math.PI * 2); g.fill();
-      if (info.kind === 'ysalon') { // 88차: 원장이 먹다 만 초콜릿바 — 포장지를 반쯤 벗겨 끝을 조금 베어 먹었다 (접시 앞 오른쪽, 탁자 결을 따라 비스듬히)
-        const x0 = Math.round(px) + 4, y0 = Math.round(py) + 3;
-        const col = (k: number, top: string, body: string, low: string) => { const x = x0 + k, y = y0 - Math.floor(k / 2); g.fillStyle = top; g.fillRect(x, y, 1, 1); g.fillStyle = body; g.fillRect(x, y + 1, 1, 1); g.fillStyle = low; g.fillRect(x, y + 2, 1, 1); };
-        g.fillStyle = 'rgba(60,36,20,0.35)'; for (let k = 0; k < 9; k++) g.fillRect(x0 + k + 1, y0 + 3 - Math.floor(k / 2), 1, 1); // 탁자 위 옅은 그림자
-        for (let k = 0; k < 5; k++) col(k, k === 2 ? '#4a2816' : '#8a5634', k === 2 ? '#3a1e10' : '#6a3e24', '#4a2a18'); // 남은 초콜릿 (가운데 칸 줄)
-        g.fillStyle = mixHex('#c89a6a', '#3a2418', 0.15); g.fillRect(x0, y0, 1, 1); g.fillRect(x0 + 1, y0, 1, 1); // 베어 문 자리 (끝 윗모서리가 비었다)
-        col(5, '#f2f2ee', '#c8c8c4', '#9a9a96'); // 벗겨져 구겨진 은박
-        g.fillStyle = '#e8e8e4'; g.fillRect(x0 + 5, y0 - 3, 1, 1);
-        for (let k = 6; k < 9; k++) col(k, '#5a2a4a', k === 7 ? '#e0b040' : '#3e1c34', '#2a1222'); // 포장지 (자줏빛 · 금빛 띠)
-        g.fillStyle = '#4a2a18'; g.fillRect(x0 - 2, y0 + 2, 1, 1); g.fillRect(x0 + 2, y0 + 4, 1, 1); // 부스러기
+      if (info.kind === 'ysalon') { // 88차 → 118차: 원장이 먹다 만 초콜릿바 — 접시 오른쪽 앞에 크게 (붉은 포장지 · 금빛 띠 · 은박 · 조각 홈 · 베어 문 자리)
+        const z0 = h, zt = h + 1.8;
+        g.fillStyle = 'rgba(60,36,20,0.3)'; { const q = [P(i + 0.44, j + 0.8, h), P(i + 0.87, j + 0.8, h), P(i + 0.87, j + 0.57, h), P(i + 0.44, j + 0.57, h)]; g.beginPath(); g.moveTo(q[0][0] + 1, q[0][1] + 1); for (const r of q.slice(1)) g.lineTo(r[0] + 1, r[1] + 1); g.closePath(); g.fill(); } // 그림자
+        box(i + 0.48, j + 0.57, i + 0.66, j + 0.77, z0, zt, '#6a3a1c', '#4a2410', '#3a1c0c'); // 남은 초콜릿
+        for (const u of [0.54, 0.6]) { const q0 = P(i + u, j + 0.57, zt), q1 = P(i + u, j + 0.77, zt); g.strokeStyle = '#3a1c0c'; g.lineWidth = 1; g.beginPath(); g.moveTo(q0[0], q0[1]); g.lineTo(q1[0], q1[1]); g.stroke(); } // 조각 홈
+        { const q0 = P(i + 0.49, j + 0.67, zt), q1 = P(i + 0.65, j + 0.67, zt); g.strokeStyle = '#3a1c0c'; g.beginPath(); g.moveTo(q0[0], q0[1]); g.lineTo(q1[0], q1[1]); g.stroke(); }
+        { const q = P(i + 0.52, j + 0.61, zt); g.fillStyle = 'rgba(255,220,180,0.35)'; g.fillRect(Math.round(q[0]), Math.round(q[1]), 2, 1); } // 윤기
+        { const q = P(i + 0.48, j + 0.57, zt); g.fillStyle = '#c89a6a'; g.fillRect(Math.round(q[0]) - 1, Math.round(q[1]) - 1, 3, 2); } // 베어 문 자리 (모서리가 비었다)
+        box(i + 0.66, j + 0.56, i + 0.69, j + 0.78, z0, zt + 0.3, '#f2f2ee', '#c8c8c4', '#9a9a96'); // 벗겨져 구겨진 은박
+        box(i + 0.69, j + 0.57, i + 0.86, j + 0.77, z0, zt + 0.2, '#d8323e', '#a8222c', '#861a22'); // 포장지
+        box(i + 0.74, j + 0.57, i + 0.77, j + 0.77, z0, zt + 0.25, '#f2c84a', '#c8a030', '#a07c1c'); // 금빛 띠
+        g.fillStyle = '#4a2410'; for (const [u, v] of [[0.42, 0.83], [0.58, 0.87], [0.4, 0.69]] as const) { const q = P(i + u, j + v, h); g.fillRect(Math.round(q[0]), Math.round(q[1]), 1, 1); } // 부스러기
       }
       break;
     }
@@ -2495,12 +2497,19 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       for (const x of [i + 0.32, i + 0.72]) { const [bx, by] = P(x, j + 0.5, h + 4); g.fillStyle = '#121214'; g.beginPath(); g.ellipse(bx, by, 5, 2.4, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#6a6a6e'; g.lineWidth = 1; g.beginPath(); g.ellipse(bx, by, 4, 1.8, 0, 0, Math.PI * 2); g.stroke(); }
       for (const x of [i + 0.3, i + 0.74]) { const [kx, ky] = P(x, j1 - 0.2, h + 2); g.fillStyle = '#d8d8d4'; g.fillRect(Math.round(kx) - 1, Math.round(ky), 2, 2); }
       { const [nx, ny] = P(i + 0.72, j + 0.5, h + 4); g.fillStyle = '#8a8e92'; g.fillRect(Math.round(nx) - 4, Math.round(ny) - 6, 8, 5); g.fillStyle = '#b0b4b8'; g.fillRect(Math.round(nx) - 4, Math.round(ny) - 7, 8, 2); g.fillStyle = '#5a5e62'; g.fillRect(Math.round(nx) + 4, Math.round(ny) - 6, 3, 1); g.fillStyle = '#6e7276'; g.fillRect(Math.round(nx) - 1, Math.round(ny) - 4, 2, 2); } // 찌그러진 냄비
-      // 과일바구니 (오른쪽 칸, 아주 작게): 엮은 바구니 · 아보카도 둘(하나는 반 갈라 씨가 보인다) · 바나나 한 개
-      { const [qx, qy] = P(i1 - 0.45, j + 0.5, h); const X = Math.round(qx), Y = Math.round(qy);
-        g.fillStyle = '#7a5428'; g.fillRect(X - 5, Y - 3, 10, 3); g.fillStyle = '#9a6e38'; for (let k = -5; k < 5; k += 2) g.fillRect(X + k, Y - 3, 1, 3); g.fillStyle = '#5a3c1a'; g.fillRect(X - 5, Y, 10, 1);
-        g.fillStyle = '#e8c84a'; g.fillRect(X - 4, Y - 5, 5, 2); g.fillStyle = '#c8a028'; g.fillRect(X - 4, Y - 4, 5, 1); // 바나나
-        g.fillStyle = '#2a3a1a'; g.beginPath(); g.ellipse(X + 2, Y - 5, 2.6, 3.2, 0.3, 0, Math.PI * 2); g.fill(); g.fillStyle = '#3e5426'; g.fillRect(X + 1, Y - 7, 1, 1); g.fillRect(X + 3, Y - 5, 1, 1); // 아보카도 (껍질)
-        g.fillStyle = '#2a3a1a'; g.beginPath(); g.ellipse(X - 1, Y - 4, 2.2, 2.6, -0.2, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c8d878'; g.beginPath(); g.ellipse(X - 1, Y - 4, 1.6, 2, -0.2, 0, Math.PI * 2); g.fill(); g.fillStyle = '#6a4a22'; g.fillRect(X - 2, Y - 4, 2, 2); } // 반 가른 아보카도 (씨)
+      // 과일바구니 (오른쪽 칸) — 118차: 냄비만큼 크게. 엮은 바구니 · 통 아보카도(오돌토돌한 짙은 초록 껍질) · 반 가른 아보카도(연두 속살 · 큰 갈색 씨) · 바나나
+      { const [qx, qy] = P(i1 - 0.42, j + 0.52, h); const X = Math.round(qx), Y = Math.round(qy);
+        g.fillStyle = 'rgba(40,30,20,0.3)'; g.beginPath(); g.ellipse(X + 1, Y + 1, 9, 3, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#7a5428'; g.fillRect(X - 8, Y - 4, 16, 4); g.fillStyle = '#a8783c'; for (let k = -8; k < 8; k += 2) g.fillRect(X + k, Y - 4, 1, 4); g.fillStyle = '#5a3c1a'; g.fillRect(X - 8, Y, 16, 1); g.fillStyle = '#c89a58'; g.fillRect(X - 8, Y - 5, 16, 1); // 바구니 · 테두리
+        g.fillStyle = '#e8c84a'; g.beginPath(); g.ellipse(X - 4, Y - 6, 4.5, 1.6, -0.25, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c8a028'; g.fillRect(X - 8, Y - 6, 1, 2); g.fillStyle = '#6a4a18'; g.fillRect(X - 1, Y - 8, 1, 1); // 바나나 (꼭지)
+        g.fillStyle = '#2e4a16'; g.beginPath(); g.ellipse(X + 3, Y - 7, 3.6, 4.6, 0.35, 0, Math.PI * 2); g.fill(); // 통 아보카도
+        g.fillStyle = '#4e7426'; g.beginPath(); g.ellipse(X + 2.2, Y - 8.2, 1.6, 2.4, 0.35, 0, Math.PI * 2); g.fill(); // 껍질 빛
+        g.fillStyle = '#1e3410'; for (const [a, c] of [[4, -9], [5, -6], [2, -5], [3, -10]] as const) g.fillRect(X + a, Y + c, 1, 1); // 오돌토돌
+        g.fillStyle = '#5a3a1a'; g.fillRect(X + 4, Y - 12, 1, 1); // 꼭지
+        g.fillStyle = '#2e4a16'; g.beginPath(); g.ellipse(X - 3, Y - 4, 4, 3.2, -0.15, 0, Math.PI * 2); g.fill(); // 반 가른 아보카도: 껍질 테
+        g.fillStyle = '#a8c852'; g.beginPath(); g.ellipse(X - 3, Y - 4.4, 3.3, 2.6, -0.15, 0, Math.PI * 2); g.fill(); // 속살 가장자리 (초록)
+        g.fillStyle = '#e2e88a'; g.beginPath(); g.ellipse(X - 3, Y - 4.6, 2.5, 1.9, -0.15, 0, Math.PI * 2); g.fill(); // 속살 (연두)
+        g.fillStyle = '#8a5428'; g.beginPath(); g.arc(X - 3, Y - 4.6, 1.5, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c08048'; g.fillRect(X - 4, Y - 5.6, 1, 1); } // 씨 · 씨의 빛
       // 벽의 걸이: 프라이팬 · 국자
       { const [rx, ry] = P(i + 0.2, j + 0.04, h + 30), [rx2, ry2] = P(i1 - 0.2, j + 0.04, h + 30); g.strokeStyle = '#8a8478'; g.lineWidth = 1; g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx2, ry2); g.stroke();
         const [fx, fy] = P(i + 0.55, j + 0.04, h + 14); g.fillStyle = '#1a1a1c'; g.beginPath(); g.ellipse(fx, fy, 6, 6.5, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#2e2e32'; g.beginPath(); g.ellipse(fx - 1, fy - 1, 4, 4.5, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#4a4a4e'; g.fillRect(Math.round(fx) - 3, Math.round(fy) - 4, 2, 1);

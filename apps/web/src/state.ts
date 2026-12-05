@@ -232,6 +232,10 @@ export interface Save {
   hfurn?: string[];
   /** 47차: 산 비행기 표 (가는 도시) */
   ticket?: 'bkk' | 'seoul' | 'hk';
+  /** 118차: 들고 있는 표가 비즈니스석인가 */
+  ticketBiz?: boolean;
+  /** 118차 비즈니스석에서 푹 자고 내린 힘: 남은 덤 체력 · 끝나는 시각 (맞거나 일하면 이것부터 닳는다) */
+  flyBuff?: { hp: number; until: number };
   /** 113차 홍콩 타소인: 이때까지 소인(소매치기 · 빚 수금원)이 새로 붙지 않는다 (ms) */
   hkWard?: number;
   /** 31차 필드 보스: 나와 있는 자리·체력(alive) · 다시 나올 수 있는 때(due) · 지옥은 그날(day)에 쓰러졌는지(dead) */
