@@ -383,21 +383,31 @@ async function claim0(): Promise<{ save: unknown; at: string | null } | null> {
   if (!('ok' in r) || !r.ok) return null;
   return { save: r.save ?? null, at: r.at ?? null };
 }
-export async function pushSave(save: unknown, force = false) {
+/**
+ * 122차 후속(계정이 섞인 사고): 계정을 바꾸는 사이에는 올리지 않는다 — 로그인 응답으로 계정이 바뀐 순간,
+ * 이 기기의 (다른 계정의) 삶이 20초 저장 · 화면 가림 저장으로 새 계정에 올라가 그 계정의 삶을 덮어썼다
+ */
+let pushHeld = false;
+export function holdPush(v: boolean) { pushHeld = v; }
+export async function pushSave(save: unknown, force = false) { return (await pushSaveR(save, force)) === 'ok'; }
+/** 올린 결과: ok · taken(다른 기기 · 창이 자리를 가져갔다) · fail(망 · 세션) · none(올리지 않았다) */
+export async function pushSaveR(save: unknown, force = false): Promise<'ok' | 'taken' | 'fail' | 'none'> {
   const a = account();
-  if (!a || pushFrozen) return false;
+  if (!a || pushFrozen || pushHeld) return 'none';
   if (claimP) await claimP; // 자리를 잡기 전에 올리면 남의 자리로 보고 거절당한다
-  if (pushFrozen) return false;
+  if (pushFrozen || pushHeld || account()?.username !== a.username) return 'none';
   const s = JSON.stringify(save);
-  if (!force && s === lastSaved) return true;
+  if (!force && s === lastSaved) return 'ok';
   const r = await rpc<{ ok?: boolean; at?: string; error?: string }>('hm_save2', { p_token: a.token, p_save: save, p_client: CLIENT_ID });
-  if (!r || typeof r !== 'object') return false;
-  if ('error' in r && r.error === 'taken') { pushFrozen = true; takenHook?.(); return false; }
-  if (!('ok' in r) || !r.ok) return false;
+  if (!r || typeof r !== 'object') return 'fail';
+  if ('error' in r && r.error === 'taken') { pushFrozen = true; takenHook?.(); return 'taken'; }
+  if (!('ok' in r) || !r.ok) return 'fail';
   lastSaved = s;
   if (r.at) markSynced(r.at);
-  return true;
+  return 'ok';
 }
+/** 122차 후속: 이 기기가 어느 계정의 삶을 올렸는지 잊는다 (로그아웃하고 기기의 삶을 비울 때) */
+export function forgetDevice() { try { localStorage.removeItem(SYNC_KEY); } catch { /* 무시 */ } lastSaved = ''; }
 /** 47차 프로필 꾸미기: 칭호 · 소개 · 연락처 · 링크(http/https) · 색 · 테두리 */
 export interface ProfileDecor { intro: string; contact: string; title?: string; link?: string; theme?: string; frame?: string }
 export async function setProfile(p: ProfileDecor, email: string) {

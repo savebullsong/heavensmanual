@@ -11448,12 +11448,16 @@ function renderAbout(box: Element) {
   const q = `?lang=${lang()}&from=game`;
   box.innerHTML = `<a class="about-intro" href="./about${q}" target="_blank" rel="noopener"><span class="about-logo">Heaven’s Manual</span><span class="about-go"></span></a>
     <div class="about-row"><span class="lbl"></span><a class="about-mail" href="mailto:${CONTACT_MAIL}">${CONTACT_MAIL}</a><button class="about-copy" type="button"></button></div>
-    <p class="about-legal"><a class="lt" href="./terms${q}" target="_blank" rel="noopener"></a><span aria-hidden="true">·</span><a class="lp" href="./privacy${q}" target="_blank" rel="noopener"></a></p>
+    <p class="about-legal"><a class="lt" href="./terms${q}" target="_blank" rel="noopener"></a><span aria-hidden="true">·</span><a class="lp" href="./privacy${q}" target="_blank" rel="noopener"></a>${net.account() ? '<span aria-hidden="true">·</span><button class="about-out" type="button"></button>' : ''}<span aria-hidden="true">·</span><button class="about-quit" type="button"></button></p>
     <p class="about-ver"></p>`;
   box.querySelector('.about-go')!.textContent = `${L.aboutIntro} ›`;
   box.querySelector('.about-row .lbl')!.textContent = L.aboutAsk;
   box.querySelector('.about-legal .lt')!.textContent = L.aboutTerms;
   box.querySelector('.about-legal .lp')!.textContent = L.aboutPrivacy;
+  // 122차 후속: 로그아웃 = 처음 화면(오프닝 문) · 게임 종료 = 창(앱)을 닫는다
+  const ob = box.querySelector('.about-out') as HTMLButtonElement | null;
+  if (ob) { ob.textContent = L.outLogout; ob.onclick = () => void logoutToOpening(ob); }
+  const qb = box.querySelector('.about-quit') as HTMLButtonElement; qb.textContent = L.outQuit; qb.onclick = () => void quitGame();
   const cp = box.querySelector('.about-copy') as HTMLButtonElement;
   cp.textContent = L.aboutCopy;
   cp.onclick = () => { void navigator.clipboard?.writeText(CONTACT_MAIL).then(() => toast(L.aboutCopied, 'good')).catch(() => {}); };
@@ -11475,6 +11479,51 @@ function renderAbout(box: Element) {
   }
 }
 const CONTACT_MAIL = 'abyss@heavensmanual.com';
+/**
+ * 122차 후속 로그아웃: 지금 삶을 서버에 올린 뒤 로그아웃하고, 이 기기의 삶을 비워 처음 화면(오프닝 문)으로.
+ * 다시 들어오려면 오프닝의 '이미 살고 있어요'나 '이 세상에서 살기'로 로그인한다. 올리지 못하면(망) 로그아웃하지 않는다
+ */
+async function logoutToOpening(btn?: HTMLButtonElement) {
+  const L = t();
+  if (!net.account() || busy) return;
+  if (btn) { btn.disabled = true; btn.textContent = L.outSaving; }
+  save(state);
+  const res = await net.pushSaveR(state, true);
+  if (res === 'fail' || res === 'none') { toast(L.outSaveFail, 'evil'); if (btn) { btn.disabled = false; btn.textContent = L.outLogout; } return; } // taken = 다른 기기가 더 새 삶을 쥐고 있다 — 이 기기 것은 지워도 된다
+  await net.logout();
+  net.forgetDevice();
+  net.freezePush();
+  try { localStorage.removeItem(LAST_ACC); } catch { /* 무시 */ }
+  save({ visits: 0, lang: state.lang } as typeof state); // 새 손님 — 문이 열리는 처음 화면부터
+  freezeSaves();
+  location.replace(location.pathname);
+}
+/** 122차 후속 게임 종료: 저장(회원은 서버까지)하고 창 · 앱을 닫는다. 브라우저가 닫기를 막으면 '종료했습니다' 화면으로 덮는다 */
+let quitting = false;
+async function quitGame() {
+  if (quitting) return;
+  quitting = true;
+  const L = t();
+  world?.payWorkSoFar();
+  save(state);
+  if (net.account()) await Promise.race([net.pushSave(state, true), new Promise((r) => setTimeout(r, 3000))]);
+  freezeSaves(); net.freezePush();
+  try { net.leaveZone(); } catch { /* 무시 */ }
+  try { app.ticker.stop(); } catch { /* 무시 */ }
+  void sfx.audioContext()?.suspend().catch(() => undefined);
+  try { window.close(); } catch { /* 무시 */ }
+  setTimeout(() => {
+    document.querySelector('.set-panel')?.remove();
+    const el = document.createElement('div');
+    el.className = 'tab-sleep quit-card';
+    el.innerHTML = '<div class="tab-sleep-card"><b></b><p></p><button></button></div>';
+    el.querySelector('b')!.textContent = L.quitTitle;
+    el.querySelector('p')!.textContent = L.quitText;
+    const again = el.querySelector('button')!; again.textContent = L.quitAgain;
+    again.onclick = () => location.reload();
+    document.body.appendChild(el);
+  }, 300);
+}
 /**
  * 69차 설정 맨 아래 '앱 설치' 서랍: 가입 전후 언제든. 지금 기기에 맞는 방법을 먼저, 다른 기기 방법은 그 아래 작게.
  * 브라우저가 설치 창을 띄워 줄 수 있으면(크롬 · 엣지) 단추 하나로. 이미 앱으로 열었으면 그 말과 '예전 모습이면 다시 설치' 한 줄
@@ -11524,7 +11573,7 @@ function renderAccountSettings(box: Element) {
     <div class="set-field f-name"><label><span class="lbl"></span><div class="inline"><input class="name" maxlength="12" autocomplete="nickname" spellcheck="false"><button class="name-go"></button></div></label><small class="hint"></small><small class="f-err"></small></div>
     <div class="set-field f-mail"><label><span class="lbl"></span><span class="chip"></span><div class="inline"><input class="mail" type="email" inputmode="email" maxlength="120" autocomplete="email" autocapitalize="none" spellcheck="false"><button class="mail-go"></button></div></label><small class="hint"></small><small class="f-err"></small></div>
     <details class="set-field f-pw"><summary></summary><div class="pw-box"><input class="pw-old" type="password" autocomplete="current-password" maxlength="72"><input class="pw-new" type="password" autocomplete="new-password" maxlength="72"><small class="f-err"></small><div class="row"><button class="pw-go"></button></div></div></details>
-    <div class="set-field f-prof"><span class="lbl"></span><input class="ptitle" maxlength="20"><div class="pick-row p-earned" hidden></div><textarea class="intro" maxlength="140" rows="2"></textarea><input class="contact" maxlength="80"><input class="plink" maxlength="200" inputmode="url" autocapitalize="none" spellcheck="false"><div class="pick-row p-theme"></div><div class="pick-row p-frame"></div><div class="row"><button class="pview"></button><button class="logout"></button><button class="save primary"></button></div></div>`;
+    <div class="set-field f-prof"><span class="lbl"></span><input class="ptitle" maxlength="20"><div class="pick-row p-earned" hidden></div><textarea class="intro" maxlength="140" rows="2"></textarea><input class="contact" maxlength="80"><input class="plink" maxlength="200" inputmode="url" autocapitalize="none" spellcheck="false"><div class="pick-row p-theme"></div><div class="pick-row p-frame"></div><div class="row"><button class="pview"></button><button class="save primary"></button></div></div>`;
   const q = <T extends Element>(s: string) => box.querySelector(s) as T;
   const lbls = box.querySelectorAll('.lbl');
   lbls[0].textContent = L.setId; lbls[1].textContent = L.setName; lbls[2].textContent = L.setEmail; lbls[3].textContent = L.profileTitle;
@@ -11562,7 +11611,6 @@ function renderAccountSettings(box: Element) {
   q<HTMLButtonElement>('.pview').textContent = L.profPreview;
   q<HTMLButtonElement>('.pview').onclick = () => profileCard({ username: acc.username, name: nameIn.value || acc.name || acc.username, rank: state.soul?.rank ?? 1, intro: intro.value, contact: contact.value, title: ptitle.value, link: plink.value, theme: pTheme, frame: pFrame });
   q<HTMLButtonElement>('.save').textContent = L.save;
-  q<HTMLButtonElement>('.logout').textContent = L.logout;
   let verified = false, savedMail = '';
   const drawMail = () => {
     const same = mailIn.value.trim().toLowerCase() === savedMail && !!savedMail;
@@ -11620,7 +11668,6 @@ function renderAccountSettings(box: Element) {
     if (ok) myIntro = intro.value;
     toast(ok ? L.saved : L.errNet);
   };
-  q<HTMLButtonElement>('.logout').onclick = async () => { try { localStorage.setItem(LAST_ACC, acc.username); } catch { /* 무시 */ } await net.pushSave(state, true); await net.logout(); renderHud(); renderSettings(); };
 }
 
 const escHtml = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -12771,6 +12818,8 @@ function openSignup(tab: 'signup' | 'login' | 'forgot') {
         else err.textContent = L.errNet;
       }
     } else {
+      // 122차 후속(계정이 섞인 사고): 로그인 응답으로 계정이 바뀌는 순간부터 고를 때까지 — 이 기기의 삶을 새 계정에 올리지 않는다
+      net.holdPush(true);
       const r = await net.login(id, pw);
       go.disabled = false;
       if ('token' in r && r.token) {
@@ -12778,18 +12827,23 @@ function openSignup(tab: 'signup' | 'login' | 'forgot') {
         const server = r.save && typeof r.save === 'object' ? (r.save as typeof state) : null;
         let last = '';
         try { last = localStorage.getItem(LAST_ACC) ?? ''; } catch { /* 무시 */ }
-        let keepDevice = !server;
-        if (server && (!last || last === id) && livedIn(state)) keepDevice = (await chooseLife(id, lifeLine(server), lifeLine(state))) === 'dev';
+        const other = !!last && last !== id; // 이 기기의 삶은 다른 계정의 것 — 이 계정에 절대 올리지 않는다
+        let keepDevice = !server && !other;
+        if (server && !other && livedIn(state)) keepDevice = (await chooseLife(id, lifeLine(server), lifeLine(state))) === 'dev';
         try { localStorage.setItem(LAST_ACC, id); } catch { /* 무시 */ }
-        if (server && !keepDevice) {
-          save(server);
-          try { sessionStorage.setItem(LOGIN_NOTE, JSON.stringify({ id, line: lifeLine(server) })); } catch { /* 무시 */ }
+        if (!keepDevice) {
+          // 계정의 삶(없으면 새 삶)으로 다시 연다 — 다시 여는 사이(화면 가림 저장 · 20초 저장) 지금 몸이 그 삶을 덮어쓰지 않게 저장 · 올리기를 먼저 멈춘다
+          net.freezePush();
+          save(server ?? ({ visits: 0, lang: state.lang, openingSeen: true } as typeof state));
+          freezeSaves();
+          if (server) try { sessionStorage.setItem(LOGIN_NOTE, JSON.stringify({ id, line: lifeLine(server) })); } catch { /* 무시 */ }
           location.reload();
           return;
         }
+        net.holdPush(false);
         await net.claim(); await net.pushSave(state, true); // 101차 후속: 이 기기의 삶으로 이어 간다 — 먼저 자리를 잡는다
         el.remove(); welcome(id); renderHud();
-      } else err.textContent = 'error' in r && r.error === 'bad' ? L.errBad : L.errNet;
+      } else { net.holdPush(false); err.textContent = 'error' in r && r.error === 'bad' ? L.errBad : L.errNet; }
     }
   };
   setTab(tab);
@@ -13202,8 +13256,9 @@ async function startClaim() {
   const r = await net.claim();
   if (!r || tabAsleep) return;
   const srv = r.save && typeof r.save === 'object' ? (r.save as typeof state) : null;
-  if (srv && r.at && prev && acc && prev.u === acc.username && Date.parse(r.at) > Date.parse(prev.at)) {
-    save(srv); freezeSaves(); net.freezePush(); net.markSynced(r.at);
+  // 122차 후속: 이 기기가 이 계정의 삶을 올린 적이 없거나(다른 계정의 삶일 수 있다) 서버 것이 더 새것이면 서버 것을 불러온다 — 이 기기의 삶을 그 계정에 덮어쓰지 않는다
+  if (srv && acc && (!prev || prev.u !== acc.username || (r.at && Date.parse(r.at) > Date.parse(prev.at)))) {
+    net.freezePush(); save(srv); freezeSaves(); if (r.at) net.markSynced(r.at);
     try { sessionStorage.setItem(SYNC_NOTE, '1'); } catch { /* 무시 */ }
     location.reload();
     return;
