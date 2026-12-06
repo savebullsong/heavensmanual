@@ -100,7 +100,7 @@ const NAMES: Record<PortraitSlot, { name: string; where: string }> = {
 };
 const isLoad = (s: PortraitSlot) => (LOAD_SLOTS as readonly string[]).includes(s);
 
-type Tab = 'portraits' | 'sprites' | 'loading' | 'chars' | 'lines' | 'letters' | 'drops' | 'hunger' | 'ads' | 'legal'; // 83차 광고판 · 88차 약관 · 117차 굶주림
+type Tab = 'portraits' | 'sprites' | 'loading' | 'chars' | 'lines' | 'letters' | 'drops' | 'hunger' | 'ads' | 'legal' | 'net'; // 83차 광고판 · 88차 약관 · 117차 굶주림
 const isSprite = (s: PortraitSlot) => (SPRITE_SLOTS as readonly string[]).includes(s);
 
 /** 도트 칸의 지금 기본 그림 (게임이 구운 그림 그대로) */
@@ -211,13 +211,13 @@ async function loadOverrides() {
   }
 }
 
-async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : location.hash === '#loading' ? 'loading' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : location.hash === '#hunger' ? 'hunger' : location.hash === '#ads' ? 'ads' : location.hash === '#legal' ? 'legal' : 'portraits') {
+async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : location.hash === '#loading' ? 'loading' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : location.hash === '#hunger' ? 'hunger' : location.hash === '#ads' ? 'ads' : location.hash === '#legal' ? 'legal' : location.hash === '#net' ? 'net' : 'portraits') {
   await loadOverrides();
   void syncNpcNames(); // 123차: 어느 탭으로 열어도 한 번
   root.innerHTML = '';
   const head = h('header');
   const tabs = h('nav', 'tabs');
-  for (const [k, label] of [['portraits', '인물 그림 (대화창)'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지'], ['drops', '드랍 · 금리 · 환율'], ['hunger', '굶주림'], ['ads', '광고판'], ['legal', '약관 · 회사 정보']] as [Tab, string][]) {
+  for (const [k, label] of [['portraits', '인물 그림 (대화창)'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지'], ['drops', '드랍 · 금리 · 환율'], ['hunger', '굶주림'], ['ads', '광고판'], ['legal', '약관 · 회사 정보'], ['net', '실시간 서버']] as [Tab, string][]) {
     const b = h('button', k === tab ? 'tab on' : 'tab', label);
     b.onclick = () => { history.replaceState(null, '', `#${k}`); showSlots(k); };
     tabs.append(b);
@@ -227,6 +227,8 @@ async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : l
       ? '거리 구역을 옮길 때(수쿰빗 · 강남) 잠깐 덮는 그림입니다. 올린 그림 가운데 한 장이 무작위로 나오고, 그 위에 온도계처럼 차오르는 막대와 그 끝을 나는 우주새는 늘 같습니다. 가로 그림은 꼭 1920×1080, 세로 그림은 꼭 1080×1920 px (크기가 다르면 받지 않습니다). 세로 그림이 없으면 휴대폰에서도 가로 그림을 화면에 맞춰 가운데를 보여 줍니다. 아래쪽 5분의 1은 막대가 덮으니 중요한 것은 위쪽에 두세요.'
       : tab === 'drops'
       ? '지옥 층마다 물건 · 에틸라 파편이 떨어질 확률, 악마마다 떨어뜨리는 노전, 보상 물건(뽑힐 비중이 클수록 자주)을 고칩니다. 비워 두면 기본값. 저장하면 10분 안에 모든 접속자에게 적용됩니다. 아래에서 현실 은행 금리(한 달에 한 번)와 현실 ↔ 지옥 환전 비율도 바꿉니다.'
+      : tab === 'net'
+      ? '실시간 통신(서로 보이기 · 싸움 · 괴물 · 채팅)을 어디로 보낼지 정합니다. Supabase(지금)와 전용 서버(Colyseus Cloud)는 서로 이어지지 않아, 바꾸는 동안 두 쪽 사람은 서로 보이지 않습니다. 저장하면 10분 안에, 각자 다음 구역에 들어갈 때부터 적용됩니다. 이 기기만 시험하려면 게임 주소 뒤에 ?net=coly (되돌리기 ?net=sb).'
       : tab === 'legal'
       ? '게임 설정 \'Heaven\'s Manual 정보\'의 이용약관 · 개인정보처리방침 페이지(/terms · /privacy)에 들어가는 회사 정보와 글입니다. 회사 정보는 두 문서에 함께 쓰입니다. 글 칸을 비워 두면 기본 글이 나가고, 기본 글 속 {company} 같은 칸은 위 회사 정보로 채워집니다. 저장하면 바로 반영됩니다. 법률 전문가에게 한 번 확인받는 것을 권합니다.'
       : tab === 'ads'
@@ -252,6 +254,7 @@ async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : l
   if (tab === 'hunger') { root.appendChild(adminHunger()); return; }
   if (tab === 'ads') { root.appendChild(adminAds()); return; }
   if (tab === 'legal') { root.appendChild(adminLegal()); return; }
+  if (tab === 'net') { root.appendChild(adminNet()); return; }
   if (tab === 'lines') { root.appendChild(linesCard()); return; }
   const grid = h('div', tab === 'sprites' ? 'grid dots' : tab === 'loading' ? 'grid loads' : 'grid');
   for (const slot of PORTRAIT_SLOTS) {
@@ -710,6 +713,51 @@ function adminLegal() {
 }
 
 /** 117차 굶주림 조정: 켜기 · 끼니 간격 · 처음 몫 · 단계 · 단계 사이 · 미리 알림 — 저장하면 10분 안에 모두에게 */
+/** 129차 후속: 실시간 서버 — Supabase · 전용 서버(Colyseus) 고르기 · 서버 상태 */
+const COLY_DEFAULT = 'https://sg-sgp-8429cb8e.colyseus.cloud';
+function adminNet() {
+  const card = h('section', 'card hunger');
+  const stat = h('p', 'status', '불러오는 중…');
+  card.append(stat);
+  type NC = { mode?: 'sb' | 'coly'; url?: string };
+  void (async () => {
+    let cur: NC = {};
+    try { const r = await fetch('api/config?key=net', { headers: { 'x-admin-key': key } }); if (r.status === 401) { showLogin('다시 로그인해 주세요.'); return; } const j = await r.json(); if (j && typeof j === 'object' && !j.error) cur = j as NC; } catch { /* 기본값 */ }
+    stat.textContent = '';
+    const pick = (v: 'sb' | 'coly', label: string) => {
+      const l = h('label', 'hg-on'); const i = h('input') as HTMLInputElement; i.type = 'radio'; i.name = 'net-mode'; i.value = v; i.checked = (cur.mode ?? 'sb') === v;
+      l.append(i, h('span', '', ` ${label}`)); return [l, i] as const;
+    };
+    const [l1, rSb] = pick('sb', 'Supabase Realtime (지금 · 동시 접속이 적을 때)');
+    const [l2, rCo] = pick('coly', '전용 서버 Colyseus Cloud (싱가포르 · 사람이 늘 때)');
+    const urlL = h('label', 'hg-field'); const url = h('input') as HTMLInputElement; url.type = 'url'; url.placeholder = COLY_DEFAULT; url.value = cur.url ?? '';
+    urlL.append(h('span', '', '전용 서버 주소'), url, h('small', '', `비우면 ${COLY_DEFAULT}`));
+    const health = h('p', 'hg-sum', '전용 서버 상태: 확인 중…');
+    const check = async () => {
+      const u = (url.value.trim() || COLY_DEFAULT).replace(/\/$/, '');
+      try { const t0 = performance.now(); const r = await fetch(`${u}/hi`, { signal: AbortSignal.timeout(6000) }); health.textContent = r.ok ? `전용 서버 상태: 살아 있음 (${Math.round(performance.now() - t0)}ms)` : `전용 서버 상태: 대답 이상 (${r.status})`; } catch { health.textContent = '전용 서버 상태: 닿지 않음'; }
+    };
+    void check(); url.onchange = () => void check();
+    const saveB = h('button', 'primary', '저장');
+    const st2 = h('span', 'muted');
+    saveB.onclick = async () => {
+      const u = url.value.trim().replace(/\/$/, '');
+      if (u && !/^https:\/\/[a-z0-9.-]+$/i.test(u)) { st2.textContent = ' 주소는 https:// 로 시작하는 서버 주소만 넣을 수 있습니다.'; return; }
+      const data: NC = { mode: rCo.checked ? 'coly' : 'sb', ...(u ? { url: u } : {}) };
+      saveB.disabled = true; st2.textContent = ' 저장 중…';
+      try {
+        const r = await fetch('api/config', { method: 'POST', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: JSON.stringify({ key: 'net', data }) });
+        const j = await r.json();
+        st2.textContent = j.ok ? ' 저장했습니다 (10분 안에, 각자 다음 구역부터 적용).' : j.error === 'bad' ? ' 서버에 아직 이 설정 칸이 없습니다 (DB 적용 필요).' : ` 저장하지 못했습니다 (${j.error ?? r.status}).`;
+      } catch { st2.textContent = ' 저장하지 못했습니다 (연결).'; }
+      saveB.disabled = false;
+    };
+    const row = h('div', 'row'); row.append(saveB, st2);
+    card.append(l1, l2, urlL, health, row);
+  })();
+  return card;
+}
+
 function adminHunger() {
   const card = h('section', 'card hunger');
   const stat = h('p', 'status', '불러오는 중…');

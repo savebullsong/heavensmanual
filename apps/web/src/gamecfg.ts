@@ -3,7 +3,7 @@
  * drops: 층마다 물건이 떨어질 확률 · 에틸라 파편 확률 · 노전 배수 · 괴물별 노전 폭 · 보상 물건 무게(0이면 뺌, 없던 것은 더함)
  * bank : 현실 은행 연 금리(태국 · 한국, %) — 한 달에 한 번 관리자가 바꾼다 · 98차 xch: 현실 ↔ 지옥 환전 비율
  */
-import { fetchConfig } from './net.ts';
+import { fetchConfig, setNetCfg } from './net.ts';
 
 export interface FloorDrop {
   /** 보통 괴물이 물건을 떨어뜨릴 확률 (0~1) */ item?: number;
@@ -88,7 +88,8 @@ export function hungerCfg() {
 
 /** 처음 한 번, 그 뒤 10분마다 다시 읽는다 */
 export async function loadGameCfg() {
-  const [d, b, a, h] = await Promise.all([fetchConfig('drops'), fetchConfig('bank'), fetchConfig('ads'), fetchConfig('hunger')]);
+  const [d, b, a, h, n] = await Promise.all([fetchConfig('drops'), fetchConfig('bank'), fetchConfig('ads'), fetchConfig('hunger'), fetchConfig('net')]);
+  setNetCfg(n && typeof n === 'object' ? n : null); // 129차 후속: 실시간 길 (Supabase · 전용 서버) — 다음 구역부터
   if (d && typeof d === 'object') drops = d as DropCfg;
   if (b && typeof b === 'object') bank = b as BankCfg;
   if (a && typeof a === 'object') ads = a as { house?: boolean };

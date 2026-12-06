@@ -46,7 +46,7 @@ export async function ecoSum(days: number): Promise<{ e: Record<string, number>;
 }
 
 /** 50차 게임 설정 (관리자가 고친 층별 드랍 · 금리). 못 읽으면 null */
-export async function fetchConfig(key: 'drops' | 'bank' | 'ads' | 'hunger'): Promise<Record<string, unknown> | null> {
+export async function fetchConfig(key: 'drops' | 'bank' | 'ads' | 'hunger' | 'net'): Promise<Record<string, unknown> | null> {
   try { const { data, error } = await sb.rpc('hm_config_get', { p_key: key }); return error ? null : (data as Record<string, unknown>) ?? null; } catch { return null; }
 }
 
@@ -309,6 +309,7 @@ export async function guildOf(username: string): Promise<{ name: string; emblem:
 /** 망원경: 다른 구역(현실 거리)에 지금 있는 사람들 — 그 구역 실시간 방을 잠깐 엿본다 (나를 알리지 않고 듣기만) */
 export async function peekZone(zoneId: string, ms = 2600): Promise<{ id: string; info: RemoteInfo; pos: NetPos }[]> {
   if (LOOP) return [];
+  if (netMode === 'coly') { try { const r = await fetch(`${colyUrl}/peek?key=${encodeURIComponent(zoneId)}`, { signal: AbortSignal.timeout(ms + 2000) }); return r.ok ? ((await r.json()) as { id: string; info: RemoteInfo; pos: NetPos }[]).filter((x) => x?.id && x.info && x.pos) : []; } catch { return []; } }
   // 129차: 채널이 여럿이면 모든 채널을 함께 본다 (망원경)
   const chans = await new Promise<Set<number>>((done) => {
     const out = new Set<number>([1]);
@@ -597,13 +598,133 @@ function loopChannel(name: string, key: string) {
   return ch;
 }
 
+// ───────── 129차 후속: 실시간 길 — 'sb'(Supabase Realtime, 지금) · 'coly'(Colyseus 전용 서버) ─────────
+//   전용 서버는 1단계(중계): 구역마다 방 · 정원 12 · 차면 다음 채널을 서버가 연다. 메시지 이름은 Supabase 쪽과 같다.
+//   이 기기만 시험하려면 주소에 ?net=coly (끄기 ?net=sb) — 기억해 둔다. 모두에게 켜는 것은 관리자 설정(net).
+const COLY_URL = 'https://sg-sgp-8429cb8e.colyseus.cloud';
+const NET_KEY = 'heavensmanual.net';
+const netDevice = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get('net');
+    if (q === 'coly' || q === 'sb') localStorage.setItem(NET_KEY, q);
+    const v = localStorage.getItem(NET_KEY);
+    return v === 'coly' || v === 'sb' ? v : null;
+  } catch { return null; }
+})();
+let netMode: 'sb' | 'coly' = netDevice ?? 'sb';
+let colyUrl = (() => { try { const u = new URLSearchParams(location.search).get('colyurl'); return import.meta.env.DEV && u && /^https?:\/\/[a-z0-9.:-]+$/i.test(u) ? u : COLY_URL; } catch { return COLY_URL; } })(); // 개발 중에만 ?colyurl= 로 내 컴퓨터 서버
+/** 관리자 설정(net: { mode, url })을 읽은 뒤 — 이 기기에서 정해 둔 것이 있으면 그것이 먼저. 다음 구역부터 적용 */
+export function setNetCfg(c: { mode?: unknown; url?: unknown } | null) {
+  if (c && typeof c.url === 'string' && /^https:\/\/[a-z0-9.-]+$/i.test(c.url)) colyUrl = c.url;
+  if (netDevice) return;
+  netMode = c?.mode === 'coly' ? 'coly' : 'sb';
+}
+export function netModeNow() { return netMode; }
+let colyPick: { want?: number; party?: string[] } = {};
+/** 개발용: 전용 서버에서 받은 것 세기 */
+export const colyStat: Record<string, number> = {};
+let colyCh = 0, colyKey = '';
+let colyCounts = new Map<number, number>();
+let colyTimer = 0;
+let chanHook: ((c: number) => void) | null = null;
+/** 채널에 들어갔다 (번호가 정해졌다) — 상단 표시 · 'n채널로 옮겼습니다' */
+export function onChannel(f: ((c: number) => void) | null) { chanHook = f; }
+type ColyRoomInfo = { roomId: string; ch: number; n: number; cap: number; ids?: string[] };
+async function colyChannels(key: string): Promise<ColyRoomInfo[]> {
+  try { const r = await fetch(`${colyUrl}/channels?key=${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(5000) }); return r.ok ? ((await r.json()) as ColyRoomInfo[]) : []; } catch { return []; }
+}
+let colyRefreshT = 0;
+/** 누가 들고 날 때 채널 인원을 조금 뒤 다시 센다 (한꺼번에 몰려도 한 번만) */
+function colyRefreshSoon(key: string) { if (colyRefreshT) return; colyRefreshT = window.setTimeout(() => { colyRefreshT = 0; void colyRefresh(key); }, 2500); }
+async function colyRefresh(key: string) {
+  const list = await colyChannels(key);
+  if (key !== colyKey) return;
+  colyCounts = new Map(list.map((x) => [x.ch, x.n]));
+  lobbyHook?.();
+}
+/** Colyseus 방을 Supabase 방과 같은 꼴로 감싼다 (joinZone 은 그대로 쓴다) */
+function colyChannel(key: string, id: string) {
+  const state: Record<string, unknown[]> = {};
+  const subs: { type: string; ev: string; cb: (x: any) => void }[] = [];
+  const fire = (type: string, ev: string, arg: unknown) => subs.filter((x) => x.type === type && x.ev === ev).forEach((x) => x.cb(arg));
+  let room: any = null, closed = false, mine: { info?: unknown; pos?: unknown } | null = null, tries = 0;
+  const connect = async (cb: (s: string) => void) => {
+    try {
+      const { Client } = await import('@colyseus/sdk');
+      if (closed) return;
+      const client = new Client(colyUrl);
+      const acc = account();
+      if (acc?.token) client.auth.token = acc.token;
+      const pick = colyPick; colyPick = {};
+      const opts = { key, id };
+      let r: any = null;
+      const list = pick.want || pick.party?.length ? await colyChannels(key) : [];
+      if (pick.want) {
+        const hit = list.find((x) => x.ch === pick.want);
+        try { r = hit ? (hit.n < hit.cap ? await client.joinById(hit.roomId, opts) : null) : await client.create('zone', opts); } catch { r = null; }
+      }
+      if (!r) for (const pid of pick.party ?? []) {
+        const hit = list.find((x) => x.ids?.includes(pid) && x.n < x.cap);
+        if (hit) { try { r = await client.joinById(hit.roomId, opts); break; } catch { r = null; } }
+      }
+      if (!r) r = await client.joinOrCreate('zone', opts);
+      if (closed) { void r.leave(); return; }
+      room = r; tries = 0;
+      const cnt = (t: string) => { if (import.meta.env.DEV) colyStat[t] = (colyStat[t] ?? 0) + 1; };
+      r.onMessage('me', (m: { since: number; ch: number }) => {
+        cnt('me');
+        joinedAt = Number(m.since) || joinedAt; colyCh = Number(m.ch) || 1; colyKey = key;
+        computeHost(); chanHook?.(colyCh); void colyRefresh(key);
+      });
+      r.onMessage('ps', (list2: { id: string; info: unknown; pos: unknown; since: number }[]) => {
+        cnt('ps:' + (list2?.length ?? 0));
+        const now = new Set((list2 ?? []).map((p) => p?.id).filter(Boolean));
+        for (const k of Object.keys(state)) if (!now.has(k)) { delete state[k]; fire('presence', 'leave', { key: k }); } // 다시 받은 목록이 전부 (끊겼던 사이 나간 사람)
+        for (const p of list2 ?? []) if (p?.id) state[p.id] = [{ info: p.info, pos: p.pos, since: p.since }];
+        fire('presence', 'sync', {});
+      });
+      r.onMessage('pr', (p: { id: string; info: unknown; pos: unknown; since: number }) => { cnt('pr'); if (!p?.id) return; if (!state[p.id]) colyRefreshSoon(key); state[p.id] = [{ info: p.info, pos: p.pos, since: p.since }]; fire('presence', 'sync', {}); });
+      r.onMessage('pl', (p: { id: string }) => { cnt('pl'); if (!p?.id) return; colyRefreshSoon(key); delete state[p.id]; fire('presence', 'leave', { key: p.id }); });
+      r.onMessage('host', () => { /* 방장은 들어온 때(since)로 같이 고른다 */ });
+      r.onMessage('b', (m: { e: string; p: unknown }) => { cnt('b'); if (m && typeof m.e === 'string') fire('broadcast', m.e, { payload: m.p }); });
+      r.onLeave(() => {
+        if (closed || room !== r) return;
+        room = null;
+        for (const k of Object.keys(state)) { delete state[k]; fire('presence', 'leave', { key: k }); }
+        // 끊겼다 (서버 다시 시작 · 망 끊김) — 잠깐 뒤 다시 들어간다
+        setTimeout(() => { if (!closed) void connect(() => undefined); }, Math.min(15000, 1500 * ++tries));
+      });
+      // 잠깐 끊겼다 다시 이어지면(서버가 20초 자리를 잡아 둔다) 방 안 사람들을 다시 받고 나를 다시 알린다
+      r.onReconnect?.(() => { try { r.send('hello'); if (mine) r.send('t', mine); } catch { /* 무시 */ } });
+      r.send('hello');
+      if (mine) r.send('t', mine);
+      cb('SUBSCRIBED');
+    } catch {
+      if (closed) return;
+      cb('CHANNEL_ERROR');
+      setTimeout(() => { if (!closed) void connect(cb); }, Math.min(20000, 2000 * ++tries)); // 서버가 잠깐 없을 때
+    }
+  };
+  const ch = {
+    __coly: true,
+    presenceState: () => state,
+    on(type: string, f: { event: string }, cb: (x: any) => void) { subs.push({ type, ev: f.event, cb }); return ch; },
+    subscribe(cb: (s: string) => void) { void connect(cb); return ch; },
+    track(m: { info?: unknown; pos?: unknown }) { mine = { info: m.info, pos: m.pos }; try { room?.send('t', mine); } catch { /* 끊김 */ } },
+    send(m: { event: string; payload: unknown }) { try { room?.send('b', { e: m.event, p: m.payload }); } catch { /* 끊김 */ } },
+    close() { closed = true; const r = room; room = null; try { void r?.leave(); } catch { /* 무시 */ } },
+  };
+  return ch;
+}
+
 export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetPos; alone?: boolean } | null, onPeer: (id: string, info: RemoteInfo | null, pos: NetPos | null) => void, onLeave: (id: string) => void, hooks?: PvpHooks, mobHooks?: MobHooks) {
   pvp = hooks ?? null;
   dropZoneChannel(); // 129차: 채널 로비는 남긴다 (방금 고른 채널을 적어 둔 곳)
   mob = mobHooks ?? null;
   joinedAt = Date.now();
   const id = myId();
-  const ch = (LOOP ? loopChannel(`zone:${zoneId}`, id) : sb.channel(`zone:${zoneId}`, { config: { presence: { key: id }, broadcast: { self: false } } })) as ReturnType<typeof sb.channel>;
+  const ch = (LOOP ? loopChannel(`zone:${zoneId}`, id) : netMode === 'coly' ? colyChannel(zoneId, id) : sb.channel(`zone:${zoneId}`, { config: { presence: { key: id }, broadcast: { self: false } } })) as ReturnType<typeof sb.channel>;
+  if (netMode === 'coly' && !LOOP) { colyKey = zoneId; colyCh = 0; colyCounts = new Map(); if (colyTimer) clearInterval(colyTimer); colyTimer = window.setInterval(() => void colyRefresh(zoneId), 20000); }
   channel = ch;
   const fromPresence = () => {
     const st = ch.presenceState() as Record<string, { info: RemoteInfo; pos: NetPos }[]>;
@@ -675,8 +796,10 @@ function dropZoneChannel() {
   peerSince.clear(); curHost = ''; roleKey = '';
   if (timer) clearInterval(timer);
   timer = 0;
-  if (channel) { if (LOOP) (channel as unknown as { close(): void }).close(); else sb.removeChannel(channel); }
+  if (channel) { if (LOOP || (channel as unknown as { __coly?: boolean }).__coly) (channel as unknown as { close(): void }).close(); else sb.removeChannel(channel); }
   channel = null;
+  if (colyTimer) { clearInterval(colyTimer); colyTimer = 0; }
+  colyKey = ''; colyCh = 0; colyCounts = new Map();
 }
 export function leaveZone() {
   dropZoneChannel();
@@ -694,11 +817,12 @@ let myCh = 1;
 const chOf = new Map<string, number>();
 let lobbyHook: (() => void) | null = null;
 export function channelKey(base: string, c: number) { return c <= 1 ? base : `${base}~c${c}`; } // 방 이름은 이미 쓰는 ~heaven · ~solo 와 같은 꼴로
-export function channelNow() { return myCh; }
+export function channelNow() { return netMode === 'coly' && !LOOP ? colyCh || 1 : myCh; }
 /** 로비가 바뀌면 (누가 들고 남 · 채널을 옮김) — 상단 채널 표시를 고친다 */
 export function onLobby(f: (() => void) | null) { lobbyHook = f; }
 /** 채널마다 사람 수 (나 포함) */
 export function channelCounts(): Map<number, number> {
+  if (netMode === 'coly' && !LOOP) return colyCh ? new Map(colyCounts.size ? colyCounts : [[colyCh, 1]]) : new Map();
   const n = new Map<number, number>();
   for (const c of chOf.values()) n.set(c, (n.get(c) ?? 0) + 1);
   if (lobby) n.set(myCh, (n.get(myCh) ?? 0) + 1);
@@ -730,6 +854,7 @@ function leaveLobby() {
  */
 export async function pickChannel(base: string, opt: { want?: number; party?: string[]; hidden?: boolean } = {}): Promise<number> {
   leaveLobby();
+  if (netMode === 'coly' && !LOOP) { colyPick = { want: opt.want, party: opt.party }; return 1; } // 전용 서버: 채널은 서버가 고른다 (방 이름은 구역 그대로)
   const id = myId();
   const ch = (LOOP ? loopChannel(`lobby:${base}`, id) : sb.channel(`lobby:${base}`, { config: { presence: { key: id } } })) as RealtimeChannel;
   lobby = ch;
@@ -756,5 +881,6 @@ export async function pickChannel(base: string, opt: { want?: number; party?: st
   myCh = c || 1;
   try { void ch.track(opt.hidden ? { c: myCh, h: 1 } : { c: myCh }); } catch { /* 무시 */ }
   lobbyHook?.();
+  chanHook?.(myCh);
   return myCh;
 }
