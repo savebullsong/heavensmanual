@@ -37,7 +37,7 @@ const cityOfZone = (z: { city?: string } | null | undefined): 'bkk' | 'seoul' | 
 import { bangkokClock, nightFactor } from './clock.ts';
 import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cuisineOf, storeOf, kindOf as bKindOf, mainPoi, signName, signNameZh2, type Poi, type StoreKind } from './names.ts';
 import * as sfx from './sfx.ts';
-import { MONSTERS, GUARDS, floorDef, GURMA_FULL, fordWob, type MonsterDef, type GuardDef, raidState, FIELD_BOSS, floorCurve, knightMul, fieldHpMul, fieldDmgMul } from './hell.ts';
+import { MONSTERS, GUARDS, floorDef, GURMA_FULL, fordWob, type MonsterDef, type GuardDef, raidState, FIELD_BOSS, floorCurve, knightMul, fieldHpMul, fieldDmgMul, BOSS_PAY } from './hell.ts';
 import { rollLoot, ITEMS, iconFor, moneyText, rollRealRare } from './items.ts';
 import { drawHellBank, drawAtone, drawRebirthGate, drawUpGate, drawStaffDoor, staffSignArt } from './hellhalls.ts';
 import { vistaParts, VISTA_UP_SS, type VistaPart } from './hellvista.ts';
@@ -483,9 +483,6 @@ interface Walker {
   crowd?: 'strike' | 'racing';
   cowboy?: boolean;
   paper?: Graphics;
-  /** 124차 층주 · 필드 보스: 최근에 친 영혼들(나 = '@me' · 다른 사람 = rid → 마지막으로 친 때) · 혼자라는 알림을 띄운 때 */
-  bossHitters?: Record<string, number>;
-  soloT?: number;
   /** 83차 무에타이: 'm' 수쿰빗의 고수(현실) · 'f' 8층 무에타이 영혼(지옥 싸우는 영혼) */
   muay?: 'm' | 'f';
   /** 83차 주식 아저씨의 팻말 (앞 · 뒤 그림) */
@@ -621,8 +618,8 @@ export interface WorldHooks {
   mallSpot(kind: number | 'esc'): void;
   twinsTalk(): void; // 46차 쌍둥이와 이야기
   /** 31차 필드 보스: 이 구역에 나와 있어야 할 보스 (자리·체력이 있으면 그대로) */
-  fieldBoss(zoneId: string): { key: string; i?: number; j?: number; hp?: number }[];
-  fbossAt(key: string, i: number, j: number, hp: number): void;
+  fieldBoss(zoneId: string): { key: string; i?: number; j?: number; hp?: number; mx?: number }[];
+  fbossAt(key: string, i: number, j: number, hp: number, mx: number): void;
   fbossDown(key: string, mine: boolean): void;
   /** 31차 염소대왕: 말을 걸면 상담 (떨어진 자들의 상담자 — 싸우지 않는다) */
   goatKing(): void;
@@ -794,33 +791,35 @@ const FB_HIT = 2.4, BOSS_HIT = 2.6;
  * hp · loot · deed는 쓰지 않는다 (층주 값은 MONSTERS)
  */
 const BOSS_SK: Record<string, FbDef> = {
-  ashgal: { hp: 0, dmg: [24, 36], size: 0, passive: false, patterns: ['slam', 'charge', 'ring', 'pull', 'pillars', 'leap', 'summon', 'rain'], every: 5.5, loot: [], deed: 'fbossHell', col: 0xff6a1a },
+  ashgal: { hp: 0, dmg: [38, 58], size: 0, passive: false, patterns: ['slam', 'charge', 'ring', 'pull', 'pillars', 'leap', 'summon', 'rain'], every: 5.5, loot: [], deed: 'fbossHell', col: 0xff6a1a },
   // 60차: 6~9층 층주의 기술 (설정의 모습대로 세 가지씩)
-  lilmir: { hp: 0, dmg: [40, 54], size: 0, passive: false, patterns: ['summon', 'ring', 'pull'], every: 6, loot: [], deed: 'fbossHell', col: 0xc8e0ff },
-  dorkain: { hp: 0, dmg: [42, 58], size: 0, passive: false, patterns: ['pull', 'slam', 'pillars'], every: 6, loot: [], deed: 'fbossHell', col: 0x7ad0d0 },
-  fenrza: { hp: 0, dmg: [44, 60], size: 0, passive: false, patterns: ['charge', 'leap', 'summon'], every: 5.5, loot: [], deed: 'fbossHell', col: 0xffd04a },
-  crovel: { hp: 0, dmg: [46, 62], size: 0, passive: false, patterns: ['ring', 'pillars', 'pull'], every: 6, loot: [], deed: 'fbossHell', col: 0xd8b048 },
+  lilmir: { hp: 0, dmg: [112, 151], size: 0, passive: false, patterns: ['summon', 'ring', 'pull'], every: 6, loot: [], deed: 'fbossHell', col: 0xc8e0ff },
+  dorkain: { hp: 0, dmg: [109, 151], size: 0, passive: false, patterns: ['pull', 'slam', 'pillars'], every: 6, loot: [], deed: 'fbossHell', col: 0x7ad0d0 },
+  fenrza: { hp: 0, dmg: [88, 120], size: 0, passive: false, patterns: ['charge', 'leap', 'summon'], every: 5.5, loot: [], deed: 'fbossHell', col: 0xffd04a },
+  crovel: { hp: 0, dmg: [81, 109], size: 0, passive: false, patterns: ['ring', 'pillars', 'pull'], every: 6, loot: [], deed: 'fbossHell', col: 0xd8b048 },
   // 103차 인시토르: 울림이 둥글게 번지고(ring) · 끌어당기고(pull) · 땅에서 솟고(pillars) · 불붙은 재가 쏟아진다(rain) — 13층 층주 무형왕만큼
   insitor: { hp: 0, dmg: [58, 78], size: 0, passive: false, patterns: ['ring', 'pull', 'pillars', 'rain'], every: 5.2, loot: [], deed: 'fbossHell', col: 0xff6a2a },
 };
+// 125차: 층주 · 필드 보스는 혼자서는 못 잡게 — 인원수 규칙 없이 체력 · 피해만으로 (전투 시뮬: 그 층 장비의 보통 사람 혼자 0% · 둘 30~80% · 셋 90% 넘게, 음식 60개를 들어도 혼자는 거의 못 이긴다).
+//   현실의 마피아 두목 · 방콕의 대식자도 같은 기준 (구급상자를 연달아 먹는 사람 기준)
 // 103차: 1~2층 필드 보스를 혼자서는 버거운 선으로 (로크 6,400 → 10,500 · 굴론 7,000 → 11,500), 층마다 5~8%씩 고르게 (13층 널 26,000 → 22,600 — 무기 폭을 좁힌 몫)
 export const FB: Record<string, FbDef> = {
-  mafiaboss: { hp: 2600, dmg: [20, 32], size: 1.2, passive: true, patterns: ['coins', 'charge'], every: 7, cash: [600, 1400], loot: [['pistol', 0.3], ['rifleammo', 0.4], ['diary', 0.5]], deed: 'fbossDown', col: 0xffd24a },
-  bkkeater: { hp: 7200, dmg: [34, 52], size: 1.45, passive: true, patterns: ['pull', 'ring', 'charge'], every: 6, cash: [2000, 4000], loot: [['katana', 0.25], ['shinsakuto', 0.08], ['firstaid', 0.8]], deed: 'fbossFinal', col: 0xc83a2a },
-  rokk: { hp: 10500, dmg: [30, 44], size: 1.5, passive: false, patterns: ['charge', 'ring'], every: 6.5, loot: [['ashhide', 0.45]], shards: 2, deed: 'fbossHell', col: 0xb8b0a4 },
-  gulon: { hp: 11500, dmg: [32, 46], size: 1.85, passive: false, patterns: ['pull', 'leap'], every: 6.5, loot: [['gulonstone', 0.45]], shards: 2, deed: 'fbossHell', col: 0xc8e05a },
-  merk: { hp: 12000, dmg: [32, 46], size: 1.65, passive: false, patterns: ['coins', 'slam'], every: 6, loot: [['redseal', 0.45]], shards: 3, deed: 'fbossHell', col: 0xf2c84a },
-  ferron: { hp: 12600, dmg: [34, 48], size: 1.55, passive: false, patterns: ['slam', 'pillars'], every: 6, loot: [['heartstone', 0.45]], shards: 3, deed: 'fbossHell', col: 0xff7a1a },
+  mafiaboss: { hp: 10400, dmg: [70, 112], size: 1.2, passive: true, patterns: ['coins', 'charge'], every: 7, cash: [2400, 5600], loot: [['pistol', 0.3], ['rifleammo', 0.4], ['diary', 0.5]], deed: 'fbossDown', col: 0xffd24a },
+  bkkeater: { hp: 14400, dmg: [85, 130], size: 1.45, passive: true, patterns: ['pull', 'ring', 'charge'], every: 6, cash: [4000, 8000], loot: [['katana', 0.25], ['shinsakuto', 0.08], ['firstaid', 0.8]], deed: 'fbossFinal', col: 0xc83a2a },
+  rokk: { hp: 42000, dmg: [60, 88], size: 1.5, passive: false, patterns: ['charge', 'ring'], every: 6.5, loot: [['ashhide', 0.45]], shards: 2, deed: 'fbossHell', col: 0xb8b0a4 },
+  gulon: { hp: 29900, dmg: [64, 92], size: 1.85, passive: false, patterns: ['pull', 'leap'], every: 6.5, loot: [['gulonstone', 0.45]], shards: 2, deed: 'fbossHell', col: 0xc8e05a },
+  merk: { hp: 38400, dmg: [74, 106], size: 1.65, passive: false, patterns: ['coins', 'slam'], every: 6, loot: [['redseal', 0.45]], shards: 3, deed: 'fbossHell', col: 0xf2c84a },
+  ferron: { hp: 40320, dmg: [78, 110], size: 1.55, passive: false, patterns: ['slam', 'pillars'], every: 6, loot: [['heartstone', 0.45]], shards: 3, deed: 'fbossHell', col: 0xff7a1a },
   // 48차 6~13층 필드 보스 (설정집의 핵심 공격 둘 · 전리품) — 층이 열리면
-  irene: { hp: 13500, dmg: [36, 50], size: 1.9, passive: false, patterns: ['summon', 'ring'], every: 5.5, loot: [['twinshard', 0.45]], shards: 3, deed: 'fbossHell', col: 0xc8e0ff },
-  varg: { hp: 14400, dmg: [38, 54], size: 1.5, passive: false, patterns: ['pull', 'leap'], every: 5.5, loot: [['sunkgreaves', 0.25]], shards: 4, deed: 'fbossHell', col: 0x7ad0d0 },
-  ornel: { hp: 15300, dmg: [40, 56], size: 1.45, passive: false, patterns: ['charge', 'pillars'], every: 5, loot: [['blackantler', 0.45]], shards: 4, deed: 'fbossHell', col: 0x8a6a3a },
-  temrok: { hp: 16000, dmg: [42, 58], size: 1.5, passive: false, patterns: ['ring', 'slam'], every: 5, loot: [['stilledhand', 0.45]], shards: 4, deed: 'fbossHell', col: 0xf2d27a },
-  molden: { hp: 17000, dmg: [44, 60], size: 2.1, passive: false, patterns: ['rain', 'pillars'], every: 5, loot: [['rotcore', 0.45]], shards: 5, deed: 'fbossHell', col: 0xe0c84a },
-  nomel: { hp: 18000, dmg: [46, 62], size: 2.0, passive: false, patterns: ['rain', 'pull'], every: 4.8, loot: [['blankcloak', 0.2]], shards: 5, deed: 'fbossHell', col: 0xf4f0e6 },
-  argon: { hp: 19500, dmg: [50, 66], size: 2.2, passive: false, patterns: ['charge', 'summon'], every: 4.8, loot: [['crownlessshield', 0.2], ['thronetear', 0.008]], shards: 6, deed: 'fbossHell', col: 0xc8a040 },
-  nullmaw: { hp: 22600, dmg: [56, 74], size: 2.3, passive: false, patterns: ['pull', 'ring'], every: 4.5, loot: [['abysscore', 0.45], ['starlessring', 0.006]], shards: 8, deed: 'fbossHell', col: 0x7a4aff },
-  manette: { hp: 13000, dmg: [36, 50], size: 2.0, passive: false, patterns: ['pull', 'slam', 'ring'], every: 5.5, loot: [['manettethread', 0.45], ['porcelainmask', 0.3]], shards: 3, deed: 'fbossHell', col: 0xf2eee6 }, // 43차 5층 실의 어미: 실로 끌어당기고 내리찍는다
+  irene: { hp: 37800, dmg: [94, 130], size: 1.9, passive: false, patterns: ['summon', 'ring'], every: 5.5, loot: [['twinshard', 0.45]], shards: 3, deed: 'fbossHell', col: 0xc8e0ff },
+  varg: { hp: 37440, dmg: [91, 130], size: 1.5, passive: false, patterns: ['pull', 'leap'], every: 5.5, loot: [['sunkgreaves', 0.25]], shards: 4, deed: 'fbossHell', col: 0x7ad0d0 },
+  ornel: { hp: 39780, dmg: [80, 112], size: 1.45, passive: false, patterns: ['charge', 'pillars'], every: 5, loot: [['blackantler', 0.45]], shards: 4, deed: 'fbossHell', col: 0x8a6a3a },
+  temrok: { hp: 35200, dmg: [101, 139], size: 1.5, passive: false, patterns: ['ring', 'slam'], every: 5, loot: [['stilledhand', 0.45]], shards: 4, deed: 'fbossHell', col: 0xf2d27a },
+  molden: { hp: 30600, dmg: [114, 156], size: 2.1, passive: false, patterns: ['rain', 'pillars'], every: 5, loot: [['rotcore', 0.45]], shards: 5, deed: 'fbossHell', col: 0xe0c84a },
+  nomel: { hp: 28800, dmg: [120, 161], size: 2.0, passive: false, patterns: ['rain', 'pull'], every: 4.8, loot: [['blankcloak', 0.2]], shards: 5, deed: 'fbossHell', col: 0xf4f0e6 },
+  argon: { hp: 29250, dmg: [130, 172], size: 2.2, passive: false, patterns: ['charge', 'summon'], every: 4.8, loot: [['crownlessshield', 0.2], ['thronetear', 0.008]], shards: 6, deed: 'fbossHell', col: 0xc8a040 },
+  nullmaw: { hp: 31640, dmg: [123, 163], size: 2.3, passive: false, patterns: ['pull', 'ring'], every: 4.5, loot: [['abysscore', 0.45], ['starlessring', 0.006]], shards: 8, deed: 'fbossHell', col: 0x7a4aff },
+  manette: { hp: 39000, dmg: [94, 130], size: 2.0, passive: false, patterns: ['pull', 'slam', 'ring'], every: 5.5, loot: [['manettethread', 0.45], ['porcelainmask', 0.3]], shards: 3, deed: 'fbossHell', col: 0xf2eee6 }, // 43차 5층 실의 어미: 실로 끌어당기고 내리찍는다
 };
 
 const PED_COUNT = 14;
@@ -924,8 +923,6 @@ export const BOSS_BACK_S = 30 * 60;
 /** 49차: 멀리서 치는 괴물 무기 — 맞으면 잠시 묶인다 */
 const REACH_NPC = new Set(['spear', 'boathook', 'whip', 'hook', 'chainmace']);
 const RANGED = 5;
-/** 124차: 혼자 맞서면 층주 · 필드 보스가 받는 피해 비율 · 주는 피해 배수 */
-const BOSS_SOLO_TAKEN = 0.3, BOSS_SOLO_DEAL = 2;
 const FLAME = 3.2; // 25차: 불길이 닿는 거리 (화염방사기 · 불씨귀)
 const FLAME_P = 5.2; // 104차: 내 화염방사기는 길게 곧은 줄로 — 줄 곁(0.8칸 안)의 적은 모두 탄다
 
@@ -2585,21 +2582,6 @@ export class WorldScene {
     }
   }
 
-  // ───────── 124차 층주 · 필드 보스는 혼자 잡을 수 없다 ─────────
-  private bossSoloOn(w: Walker) { return !!(w.fb || w.mdef?.boss) && !w.insitor && !this.crusade && !w.mirror; }
-  /** 25초 안에 이 보스를 친 영혼이 하나 이하인가 (아무도 안 쳤으면 — 다가오는 이 하나뿐이니 — 혼자) */
-  private bossSolo(w: Walker) {
-    const h = w.bossHitters;
-    if (!h) return true;
-    let n = 0;
-    for (const k in h) if (this.time - h[k] < 25) n++;
-    return n <= 1;
-  }
-  private soloWarn(w: Walker) {
-    if (w.soloT !== undefined && this.time - w.soloT < 40) return;
-    w.soloT = this.time;
-    this.hooks.notice(X124[lang()].bossSolo);
-  }
   // ───────── 124차 거리의 무리: 서울 역삼 파업 시위대 · 소이 카우보이 호객원 · 홍콩 경마 신문 아저씨들 ─────────
   private crowdSite: { i: number; j: number } | null = null;
   private crowdT = 3;
@@ -5049,12 +5031,12 @@ export class WorldScene {
       w.fb = sp.key;
       w.size = def.size;
       w.maxHp = def.hp;
-      w.hp = Math.max(1, Math.min(def.hp, sp.hp ?? def.hp));
+      w.hp = sp.hp === undefined || !sp.mx ? def.hp : Math.max(1, Math.round(def.hp * Math.min(1, sp.hp / sp.mx))); // 125차: 적어 둔 체력은 그때의 최대 체력에 견준 몫으로 (최대 체력을 바꿔도 다친 만큼만 · 예전 기록은 가득)
       w.home = [at[0], at[1]];
       w.fbT = 4 + Math.random() * 3;
       w.wait = 2;
       this.walkers.push(w);
-      this.hooks.fbossAt(sp.key, at[0], at[1], Math.round(w.hp));
+      this.hooks.fbossAt(sp.key, at[0], at[1], Math.round(w.hp), w.maxHp);
     }
   }
   /** 자리: 지옥은 날마다 다른 들판 (휴식처에서 먼 곳), 수쿰빗은 내게서 조금 떨어진 길 */
@@ -10891,7 +10873,7 @@ export class WorldScene {
     for (const l of this.loots) if (l.death) this.hooks.lostItem(l.key, l.n ?? 1); // 45차: 떨군 채 떠나면 그 물건은 보관 우리로
     this.loots = [];
     if (this.guide) this.hooks.nav(null); // 30차: 구역을 떠나면 길 안내 칩도 끈다
-    for (const w of this.walkers) if (w.fb && w.down <= 0) this.hooks.fbossAt(w.fb, Math.floor(w.x), Math.floor(w.y), Math.round(w.hp)); // 31차: 필드 보스는 떠나도 남는다
+    for (const w of this.walkers) if (w.fb && w.down <= 0) this.hooks.fbossAt(w.fb, Math.floor(w.x), Math.floor(w.y), Math.round(w.hp), w.maxHp); // 31차: 필드 보스는 떠나도 남는다
     this.stop();
     this.root.parent?.removeChild(this.root);
     this.root.destroy({ children: true });
@@ -13019,10 +13001,7 @@ export class WorldScene {
     }
     // 17차 회피: 공격자가 d20 + 명중 보너스를 굴려 내 회피 등급(10 + 방어력 ÷ 2 + 민첩 ÷ 5)을 넘어야 맞는다. 방어력은 피해를 줄이지 않는다
     if (to.spar?.refl && from.isPlayer && (to.spar.dr ?? 0) > 0) dmg = Math.max(1, dmg - to.spar.dr!); // 80차: 거울 속 인간도 내 갑옷의 피해 감소를 그대로
-    // 124차: 혼자 맞서는 영혼에게 층주 · 필드 보스는 빗나가지 않고 두 배로 친다 (다른 사람에게 치는 것은 아래 strike로 두 배만)
-    const soloBoss = from !== to && (to.isPlayer || to.kind === 'remote') && this.bossSoloOn(from) && this.bossSolo(from);
-    if (soloBoss && dmg > 0) dmg = Math.round(dmg * BOSS_SOLO_DEAL);
-    if (to.isPlayer && from !== to && from.kind !== 'remote' && !soloBoss && !from.spar?.refl && !from.hguard && !from.monkFist && !from.gunEater && !this.rollHits(this.toHitBonus(from), !!(from.mdef || from.fb) && !!this.zone.hell)) { // 81차: 치안 천사 · 총을 든 대식자도 반드시 맞힌다 // 80차: 거울 속 인간은 나처럼 반드시 맞힌다 // 50차: 사람끼리는 pvpHit에서 이미 굴렸다
+    if (to.isPlayer && from !== to && from.kind !== 'remote' && !from.spar?.refl && !from.hguard && !from.monkFist && !from.gunEater && !this.rollHits(this.toHitBonus(from), !!(from.mdef || from.fb) && !!this.zone.hell)) { // 81차: 치안 천사 · 총을 든 대식자도 반드시 맞힌다 // 80차: 거울 속 인간은 나처럼 반드시 맞힌다 // 50차: 사람끼리는 pvpHit에서 이미 굴렸다
       // 46차: 빗나가도 스친다 (101차: 1층부터 10% — 10층부터는 회피만으로 버틸 수 없다)
       const gz = (from.mdef || from.fb) && this.zone.hell ? floorCurve(this.zone.hell.floor).graze : 0;
       if (gz <= 0 || dmg <= 0) return;
@@ -13057,12 +13036,6 @@ export class WorldScene {
         if (to.nid) this.mobOut?.hit(to.nid, dmg, crit, kind ?? 'fist');
       }
       return;
-    }
-    // 124차: 층주 · 필드 보스는 혼자서는 쓰러뜨릴 수 없다 — 25초 안에 이 보스를 친 영혼이 하나뿐이면 들어가는 피해가 30%
-    //   (방장 기기가 셈한다: 손님이 친 것도 여기로 온다 · 소환수 · 꼭두각시 · 노을의 손도 같은 비율)
-    if (dmg > 0 && this.bossSoloOn(to) && from !== to && (from.isPlayer || from.kind === 'remote' || from.kind === 'fighter' || from.kind === 'marionette' || from.kind === 'noeul')) {
-      if (from.isPlayer || from.kind === 'remote') (to.bossHitters ??= {})[from.isPlayer ? '@me' : from.rid ?? '?'] = this.time;
-      if (this.bossSolo(to)) { dmg = Math.max(1, Math.round(dmg * BOSS_SOLO_TAKEN)); if (from.isPlayer) this.soloWarn(to); }
     }
     // 다른 사람(실시간): 체력은 그 사람 기기가 계산한다. 몸만 남은 사람은 여기서 계산
     if (to.kind === 'remote' && to.rid && !to.lingerT) {
@@ -13323,7 +13296,7 @@ export class WorldScene {
     if (w.mdef) {
       if (w.deathStyle === 'split' && this.zone.hell) this.splitDeath(w, by); // 45차 → 46차 후속: 지옥 괴물은 가끔(넷에 하나쯤) 피를 뿜으며 두 동강 난다
       const f = this.zone.hell?.floor ?? 1;
-      const worth = w.mdef.boss || !this.zone.hell ? 1 : fieldHpMul(f); // 101차: 들판 악마는 체력 몫만큼 경험치 · 노전 (물건 확률은 제곱근만큼)
+      const worth = w.mdef.boss ? (w.insitor ? 1 : BOSS_PAY[w.mdef.key] ?? 1) : !this.zone.hell ? 1 : fieldHpMul(f); // 125차 층주: 올린 체력만큼 · 101차: 들판 악마는 체력 몫만큼 경험치 · 노전 (물건 확률은 제곱근만큼)
       const mult = Math.max(1, Math.round(f * (w.mdef.boss || w.insitor ? 6 : w.elite ? 2 : 1) * (w.insitor ? 1 : worth))); // 44차: 사나운 괴물은 두 배 · 103차 인시토르는 층주만큼
       w.down = 5;
       if (w.insitor) { this.shakeT = Math.max(this.shakeT, 0.8); this.shakeA = Math.max(this.shakeA, 8); this.burst(w.x, w.y, 0xff6a2a, 40); this.hooks.insitorDown?.(); }

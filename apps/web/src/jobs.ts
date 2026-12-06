@@ -45,7 +45,7 @@ export const JOBS: Record<JobKind, { lo: number; hi: number; fat: number }> = {
   airport: { lo: 170, hi: 260, fat: 0.12 },
 };
 const KIND_OF: Record<string, JobKind> = {
-  bank: 'office', bureau_de_change: 'office', travel_agency: 'office', coworking_space: 'office', office: 'office', insurance: 'office', estate_agent: 'office', company: 'office',
+  bank: 'office', bureau_de_change: 'office', travel_agency: 'office', coworking_space: 'office', office: 'office', insurance: 'office', estate_agent: 'office', company: 'office', lawyer: 'office', notary: 'office',
   dentist: 'clinic', clinic: 'clinic', pharmacy: 'clinic', chemist: 'clinic', optician: 'clinic', doctors: 'clinic', veterinary: 'clinic',
   massage: 'massage', spa: 'massage',
   hardware: 'repair', car_repair: 'repair', motorcycle_repair: 'repair', bicycle: 'repair', car_wash: 'repair', tyres: 'repair', doityourself: 'repair', electronics: 'repair', mobile_phone: 'repair',

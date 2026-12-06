@@ -40,6 +40,7 @@ const TYPES: Record<string, [string, string, string]> = {
   place_of_worship: ['사원', 'ศาสนสถาน', 'Place of worship'], cinema: ['영화관', 'โรงภาพยนตร์', 'Cinema'], theatre: ['영화관', 'โรงภาพยนตร์', 'Cinema'],
   marketplace: ['시장', 'ตลาด', 'Market'], fuel: ['주유소', 'ปั๊มน้ำมัน', 'Gas station'], car_wash: ['세차장', 'คาร์แคร์', 'Car wash'],
   coworking_space: ['공유 오피스', 'โคเวิร์กกิ้งสเปซ', 'Coworking'], post_office: ['우체국', 'ไปรษณีย์', 'Post office'],
+  lawyer: ['법률사무소', 'สำนักงานกฎหมาย', 'Law office'], // 125차
   karaoke: ['노래방', 'คาราโอเกะ', 'Karaoke'], academy: ['학원', 'สถาบันกวดวิชา', 'Cram school'], home: ['집', 'บ้าน', 'Home'],
   hotel: ['호텔', 'โรงแรม', 'Hotel'], hostel: ['호스텔', 'โฮสเทล', 'Hostel'], guest_house: ['게스트하우스', 'เกสต์เฮาส์', 'Guesthouse'],
   apartment_hotel: ['서비스 아파트', 'เซอร์วิสอพาร์ตเมนต์', 'Serviced apartment'], fitness_centre: ['헬스장', 'ฟิตเนส', 'Gym'],
@@ -56,7 +57,7 @@ const ZH: Record<string, string> = {
   restaurant: '餐廳', fast_food: '快餐', food_court: '美食廣場', cafe: '咖啡室', bar: '酒吧', pub: '酒吧', nightclub: '夜總會', ice_cream: '雪糕', internet_cafe: '網吧',
   bank: '銀行', bureau_de_change: '找換店', pharmacy: '藥房', clinic: '診所', dentist: '牙科', hospital: '醫院', veterinary: '獸醫', school: '學校', kindergarten: '幼稚園',
   library: '圖書館', place_of_worship: '廟', cinema: '戲院', theatre: '戲院', marketplace: '街市', fuel: '油站', car_wash: '洗車', coworking_space: '共享辦公室',
-  post_office: '郵政局', karaoke: '卡拉OK', academy: '補習社', home: '家', hotel: '酒店', hostel: '旅舍', guest_house: '賓館', apartment_hotel: '服務式住宅', fitness_centre: '健身室',
+  post_office: '郵政局', lawyer: '律師行', karaoke: '卡拉OK', academy: '補習社', home: '家', hotel: '酒店', hostel: '旅舍', guest_house: '賓館', apartment_hotel: '服務式住宅', fitness_centre: '健身室',
 };
 export const han = /[\u3400-\u9FFF]/;
 /** 113차: '柏寧酒店 The Park Lane Hotel' → ['柏寧酒店', 'The Park Lane Hotel'] (한자 앞 · 로마자 뒤로 나뉜 홍콩 가게 이름) */
@@ -182,6 +183,31 @@ export function designatePost(z: { id: string; city?: string; buildings: Buildin
   b.cat = 'post';
   b.pois = [{ t: 'post_office', n: nm[2], nko: nm[0], nth: nm[1], nen: nm[2] } as unknown as Poi];
   if (!b.sign) { const okL = [0, 1, -1].some((d) => walk(b!.i0 + Math.floor(b!.w / 2) + d, b!.j0 + b!.d)); b.sign = okL ? 'left' : 'right'; }
+}
+/**
+ * 125차 법률사무소: 지도 자료에 한 곳도 없었다 — 도시마다 하나 (방콕 아속 · 서울 서초 법조 거리 · 홍콩 코즈웨이베이).
+ * 가게가 없는 알맞은 크기의 건물을 문에서 조금 떨어진 큰길 쪽으로 고른다. 이름은 동네 이름만 (실제 법인 이름은 쓰지 않는다)
+ */
+const LAW: Record<string, [string, string, string]> = {
+  'bkk-asok': ['아속 법률사무소', 'สำนักงานกฎหมายอโศก', 'Asok Law Office'],
+  'seoul-seocho': ['서초 법률사무소', 'สำนักงานกฎหมายซอโช', 'Seocho Law Office'],
+  'hk-causeway': ['코즈웨이베이 법률사무소', 'สำนักงานกฎหมายคอสเวย์เบย์', 'Causeway Bay Law Office'],
+};
+export function designateLaw(z: { id: string; buildings: Building[]; door: { i: number; j: number } }, walk: (i: number, j: number) => boolean) {
+  const nm = LAW[z.id];
+  if (!nm) return;
+  const bs = z.buildings as B[];
+  if (bs.some((x) => mainPoi(x)?.t === 'lawyer')) return;
+  const front = (x: B) => [0, 1, -1].some((d) => walk(x.i0 + Math.floor(x.w / 2) + d, x.j0 + x.d)) || [0, 1, -1].some((d) => walk(x.i0 + x.w, x.j0 + Math.floor(x.d / 2) + d));
+  const cands = bs.filter((x) => !(x.pois ?? []).length && !x.mafia && ['generic', 'office', 'shop'].includes(x.cat) && x.w >= 5 && x.d >= 5 && x.w <= 12 && x.d <= 12 && !(x as { landmark?: unknown }).landmark && !(x as { estate?: unknown }).estate && front(x))
+    .map((x) => [x, Math.hypot(x.i0 - z.door.i, x.j0 - z.door.j)] as const)
+    .filter(([, d]) => d >= 10)
+    .sort((a, c) => a[1] - c[1]);
+  const b = cands[1]?.[0] ?? cands[0]?.[0];
+  if (!b) return;
+  b.cat = 'office';
+  b.pois = [{ t: 'lawyer', n: nm[2], nko: nm[0], nth: nm[1], nen: nm[2] } as unknown as Poi];
+  if (!b.sign) { const okL = [0, 1, -1].some((d) => walk(b.i0 + Math.floor(b.w / 2) + d, b.j0 + b.d)); b.sign = okL ? 'left' : 'right'; }
 }
 /**
  * 56차 종교시설: 지도 자료에 종교시설이 빠진 구역이 많다 (강남 · 프롬퐁엔 하나도 없었다) — 구역마다 없는 종교의 시설을 하나씩 세운다.

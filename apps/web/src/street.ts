@@ -412,7 +412,7 @@ function signColor(kd: string): string | null {
     [['restaurant', 'fast_food', 'food_court', 'marketplace'], '#b8462f'], [['bar', 'pub', 'nightclub'], '#7a3a8a'], [['cafe', 'bakery', 'coffee', 'tea', 'ice_cream'], '#6b4a32'],
     [['bank', 'bureau_de_change'], '#2f5d8f'], [['massage', 'beauty', 'hairdresser', 'cosmetics'], '#b0567a'], [['hotel', 'hostel', 'guest_house', 'apartment_hotel'], '#5a4a7a'],
     [['tailor', 'clothes', 'shoes', 'bag', 'jewelry', 'watches'], '#4a5a7a'], [['laundry'], '#5a5fae'], [['hardware', 'car_repair', 'motorcycle_repair', 'motorcycle'], '#c08a2a'],
-    [['place_of_worship'], '#b8862f'], [['school', 'kindergarten', 'library'], '#8f6a2f'], [['cannabis'], '#3f7a3a'], [['fitness_centre'], '#c0392b'],
+    [['place_of_worship'], '#b8862f'], [['lawyer', 'notary'], '#4a2228'], [['school', 'kindergarten', 'library'], '#8f6a2f'], [['cannabis'], '#3f7a3a'], [['fitness_centre'], '#c0392b'],
   ];
   for (const [ks, c] of G) if (ks.includes(kd)) return c;
   return SIGN_COLORS[kd] ?? null;

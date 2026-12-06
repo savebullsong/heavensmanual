@@ -8,7 +8,7 @@ export const X124: Record<Lang, {
   strikeName: string; strikeLook: string; strikeLines: string[]; strikeChants: string[]; strikeAll: string;
   cowboyLook: string; cowboyCalls: string[]; cowboyLines: string[];
   racingName: string; racingLook: string; racingLines: string[]; racingMutter: string[];
-  sureHire: string; bossSolo: string; smsNoReply: string; smsBack: string;
+  sureHire: string; smsNoReply: string; smsBack: string;
 }> = {
   ko: {
     angel: { mosque: '예배천사', temple: '법회천사', church: '예식천사', gurdwara: '기도천사' },
@@ -40,7 +40,6 @@ export const X124: Record<Lang, {
     racingMutter: ['3번… 아니야, 7번.', '배당이 왜 이래.', '이번엔 된다.', '(빨간 펜으로 동그라미를 친다)', '기수가 문제야, 기수가.'],
     sureHire: '바로 합격',
     smsNoReply: '답장할 수 없는 번호입니다.', smsBack: '대화 목록',
-    bossSolo: '혼자서는 이 보스를 쓰러뜨릴 수 없다. 다른 영혼과 함께 쳐야 제대로 들어간다.',
   },
   th: {
     angel: { mosque: 'เทวดาละหมาด', temple: 'เทวดาฟังธรรม', church: 'เทวดาพิธีนมัสการ', gurdwara: 'เทวดาภาวนา' },
@@ -72,7 +71,6 @@ export const X124: Record<Lang, {
     racingMutter: ['เบอร์ 3… ไม่สิ เบอร์ 7', 'ราคาจ่ายทำไมเป็นงี้', 'รอบนี้ได้แน่', '(วงกลมด้วยปากกาแดง)', 'จ๊อกกี้น่ะปัญหา จ๊อกกี้'],
     sureHire: 'รับทันที',
     smsNoReply: 'หมายเลขนี้ไม่รับข้อความตอบกลับ', smsBack: 'รายการแชต',
-    bossSolo: 'ลำพังคนเดียวล้มบอสตัวนี้ไม่ได้ ต้องสู้พร้อมวิญญาณอื่นจึงจะเข้าเต็มแรง',
   },
   en: {
     angel: { mosque: 'Prayer angel', temple: 'Dharma angel', church: 'Service angel', gurdwara: 'Devotion angel' },
@@ -104,7 +102,6 @@ export const X124: Record<Lang, {
     racingMutter: ['Number 3… no, 7.', 'What are these odds.', 'This time for sure.', '(Circles something in red pen)', "It's the jockey. Always the jockey."],
     sureHire: 'hired on the spot',
     smsNoReply: 'This number cannot receive replies.', smsBack: 'Conversations',
-    bossSolo: 'You cannot bring this boss down alone. Your blows only land properly with other souls fighting beside you.',
   },
 };
 

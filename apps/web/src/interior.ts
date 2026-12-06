@@ -91,6 +91,7 @@ export const DEPT_SIZE: Record<number, [number, number]> = { 5: [12, 10], 6: [16
 export function roomKind(b: Building): string {
   if (isMall(b)) return 'mall'; // 52차 엠쿼티어 · 엠포리움 실내 몰
   if (b.cat === 'loan') return 'loan'; // 지옥 3층 베스크 대부소
+  if ((b as { sales?: boolean }).sales) return 'sales'; // 125차 아직 내 집이 아닌 단지: 1층 분양 사무소
   if (b.cat === 'estate') return 'myhome'; // 35차 내가 산 집
   if (b.cat === 'condo' && !mainPoi(b)) return 'condo'; // 45차 아파트·콘도 한 집 (관리자만 들어가 본다)
   if (b.yunae) return 'ysalon'; // 40차 유내 미용실 (회상 속 그 미용실 그대로, 사람만 다르다)
@@ -115,6 +116,7 @@ export function roomKind(b: Building): string {
   }
   if (k === 'cinema' || k === 'theatre') return 'cinema'; // 89차 영화관 (예전엔 옷 가게 실내로 열렸다)
   if (k === 'bank' || k === 'bureau_de_change') return 'bank';
+  if (k === 'lawyer' || k === 'notary') return 'law'; // 125차 법률사무소 (도시마다 하나)
   if (['clinic', 'hospital', 'dentist', 'veterinary'].includes(k) || b.cat === 'clinic') return 'clinic';
   if (['dojo', 'martial_arts'].includes(k)) return 'dojo'; // 45차 도장 (방콕 무에타이 체육관 · 서울 태권도장)
   if (['fitness_centre', 'fitness_center', 'sports_centre', 'gym'].includes(k)) return 'gym'; // 19차 헬스장
@@ -153,6 +155,8 @@ const SIZE: Record<string, [number, number]> = {
   temple: [13, 11], church: [13, 11], mosque: [12, 11], gurdwara: [12, 11], bank: [14, 11], clinic: [12, 10], pharmacy: [9, 8],
   mart: [11, 9], food: [12, 10], cafe: [10, 9], bar: [10, 9], salon: [9, 8], ysalon: [10, 9], massage: [10, 9], laundry: [9, 8], lobby: [11, 9], shop: [9, 8], loan: [14, 10],
   adhall: [12, 10], // 83차 광고 창구
+  law: [13, 11], // 125차 법률사무소
+  sales: [15, 12], // 125차 분양 사무소
   mafia: [13, 10], // 100차 간판 없는 범죄조직 사무실
   spacectr: [18, 13], books: [12, 10], hbath: [20, 15], hwcbig: [14, 10], // 90차 우주센터 관제실 · 서점 · 대중목욕탕 · 큰 화장실
   dtemple: [17, 24], // 69차 지옥 군주의 신전 (긴 회랑)
@@ -161,6 +165,8 @@ const SIZE: Record<string, [number, number]> = {
 const LOOKS: Record<string, { floor: string; wall: string; trim: string }> = {
   dtemple: { floor: 'obsidian', wall: '#221a20', trim: '#8a1a14' }, // 69차 흑요석 바닥
   adhall: { floor: 'marble', wall: '#262a32', trim: '#d8b24a' }, // 83차 광고 창구 (짙은 벽 · 금빛 띠)
+  sales: { floor: 'marble', wall: '#f4f1ea', trim: '#b8902e' }, // 125차 분양 사무소 (흰 대리석 · 상아 벽 · 금빛 띠)
+  law: { floor: 'wood', wall: '#ebe3d2', trim: '#5a1e24' }, // 125차 법률사무소 (상아 벽 · 짙은 포도주빛 띠 · 원목 바닥)
   mafia: { floor: 'dark', wall: '#2c2420', trim: '#8a6a2a' }, // 100차 간판 없는 사무실 (짙은 나무 벽 · 놋쇠 띠)
   cinema: { floor: 'dark', wall: '#2a1a1e', trim: '#b8902e' }, // 89차 영화관 (짙은 자줏빛 벽 · 금빛 띠)
   spacectr: { floor: 'pale', wall: '#eef1f6', trim: '#3a6ab0' }, books: { floor: 'wood', wall: '#efe4d0', trim: '#7a4a24' }, // 90차
@@ -411,6 +417,31 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(1, 5, 1, 3, 24, 'flattv', 1); F(3, 5, 1, 3, 14, 'homesofa', 1); F(2, 6, 1, 1, 10, 'lowtable');
       F(x1 - 1, 6, 1, 1, 16, 'table', 7); seats.push([x1, 6]);
       F(1, y1, 1, 1, 30, 'plant'); F(x1, y1, 1, 1, 30, 'plant'); F(1, 2, 1, 1, 46, 'lamp');
+      break;
+    case 'sales':
+      // 125차 분양 사무소: 뒤 벽 가득 단지 조감도(불 켜진 판) · 가운데 유리 상자 속 단지 모형(깔개 위) · 오른쪽 상담 책상(실장 · 손님 의자 둘) ·
+      //   왼쪽 벽 평면도 꽂이 · 오른쪽 벽 기다리는 소파와 유리 탁자 · 양쪽 스탠드 등 · 큰 화분 · 난초
+      F(2, 1, 11, 1, 76, 'renderwall');
+      F(2, 3, 5, 5, 1, 'rug', 3); F(3, 4, 3, 3, 78, 'towermodel');
+      F(9, 3, 3, 1, 22, 'agentdesk'); clerk = { i: 10, j: 2 }; counter = { i: 10, j: 4 };
+      F(9, 4, 1, 1, 14, 'chair', 1); F(11, 4, 1, 1, 14, 'chair', 1); seats.push([9, 4], [11, 4]);
+      F(1, 3, 1, 3, 44, 'brochures');
+      F(x1, 6, 1, 3, 14, 'homesofa', 1); F(x1 - 1, 7, 1, 1, 10, 'ctable'); seats.push([x1, 7]);
+      F(1, 1, 1, 1, 46, 'lamp'); F(x1, 1, 1, 1, 46, 'lamp');
+      F(1, 8, 1, 1, 44, 'potpalm'); F(x1, y1, 1, 1, 24, 'orchid'); F(x1, 4, 1, 1, 30, 'plant');
+      break;
+    case 'law':
+      // 125차 법률사무소: 뒤 벽 양쪽 가득 법전 책장(가죽 장정 · 금박 띠) · 가운데 놋쇠 정의의 저울 문장판 · 그 앞 변호사의 호두나무 책상(은행 등 · 사건 서류철 ·
+      //   작은 저울) · 의뢰인 의자 둘 · 포도주빛 깔개 · 왼쪽 벽 법전 책장과 서류 서랍장 · 오른쪽 벽 기다리는 가죽 소파와 낮은 탁자 · 스탠드 등 · 화분
+      F(1, 1, 4, 1, 72, 'bookwall', 2); F(8, 1, 4, 1, 72, 'bookwall', 2);
+      F(5, 1, 3, 1, 74, 'lawcrest');
+      F(3, 3, 7, 3, 1, 'rug', 0);
+      F(4, 3, 5, 1, 26, 'lawdesk'); clerk = { i: 6, j: 2 }; counter = { i: 6, j: 4 };
+      F(5, 4, 1, 1, 16, 'chair', 1); F(7, 4, 1, 1, 16, 'chair', 1); seats.push([5, 4], [7, 4]);
+      F(1, 3, 1, 4, 72, 'bookwall', 3); F(1, 7, 1, 2, 30, 'drawers', 1);
+      F(x1, 4, 1, 3, 14, 'homesofa', 1); F(x1 - 1, 5, 1, 1, 10, 'lowtable'); seats.push([x1, 5]);
+      F(1, 2, 1, 1, 46, 'lamp'); F(x1, 8, 1, 1, 46, 'lamp');
+      F(x1, 2, 1, 1, 44, 'potpalm'); F(x1 - 1, 8, 1, 1, 30, 'plant');
       break;
     case 'adhall':
       // 83차 광고 창구: 뒤 벽 가득 LED 영상벽 · 그 앞 창구(직원) · 왼쪽 벽 광고 견본 액자 · 번호표 · 기다리는 의자 · 화분
@@ -1798,8 +1829,8 @@ export function drawRoom(z: Zone, night: boolean): { canvas: HTMLCanvasElement; 
   if (k === 'hdept') drawDeptWalls(g, P, poly, info, W, H, night);
   if (k === 'airport') drawAirportWalls(g, P, poly, W, H, night, z.city);
   if (k === 'cinema') drawCinemaWalls(g, P, poly, W, H);
-  if (k === 'books' || k === 'hbath' || k === 'hwcbig' || k === 'spacectr') { // 90차 새 방: 불빛 둘 이상 (벽등)
-    const L: [boolean, number, number][] = k === 'books' ? [[false, 3, 84], [false, W - 3.5, 84], [true, H - 2.4, 84]] : k === 'hbath' ? [[true, 3.6, 66], [true, H - 1.8, 66], [false, W - 2.4, 84]] : k === 'hwcbig' ? [[true, 2.6, 66], [true, 8.6, 66], [false, W / 2, 80]] : [[true, H - 2.2, 72], [true, 2.2, 72]];
+  if (k === 'books' || k === 'law' || k === 'sales' || k === 'hbath' || k === 'hwcbig' || k === 'spacectr') { // 90차 새 방: 불빛 둘 이상 (벽등) · 125차 법률사무소
+    const L: [boolean, number, number][] = k === 'books' || k === 'law' || k === 'sales' ? [[false, 3, 84], [false, W - 3.5, 84], [true, H - 2.4, 84]] : k === 'hbath' ? [[true, 3.6, 66], [true, H - 1.8, 66], [false, W - 2.4, 84]] : k === 'hwcbig' ? [[true, 2.6, 66], [true, 8.6, 66], [false, W / 2, 80]] : [[true, H - 2.2, 72], [true, 2.2, 72]];
     for (const [onLeft, c, z] of L) { const [x, y] = onLeft ? P(1, c, z) : P(c, 1, z); wallSconce(g, x, y, k === 'spacectr'); }
   }
   if (k === 'hprison') drawPrisonWalls(g, P, poly, W, H, night);
@@ -2040,17 +2071,21 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
     }
     case 'bookwall': {
       // 90차 서점 책장: 나무 틀 · 선반 칸마다 색 다른 책등(높이 · 두께가 조금씩) — 뒤 벽(v 0)은 +j로, 왼쪽 벽(v 1)은 +i로 본다
-      const side = f.v === 1;
+      const side = f.v === 1 || f.v === 3, law = f.v === 2 || f.v === 3; // 125차: 2 · 3 = 법률사무소 법전 (가죽 장정 · 금박 띠)
       const along0 = side ? j + 0.1 : i + 0.1, along1 = side ? j1 - 0.1 : i1 - 0.1;
       const plane = side ? i + 0.5 : j1 - 0.5;
       const Q3 = (a: number, z: number) => (side ? P(plane, a, z) : P(a, plane, z));
       const quad = (a0: number, a1: number, z0: number, z1: number, col: string, al?: number) => poly([Q3(a0, z0), Q3(a1, z0), Q3(a1, z1), Q3(a0, z1)], col, al);
-      if (side) box(i + 0.05, j + 0.05, plane, j1 - 0.05, 0, h, '#8a5a32', '#6a4024', '#7a4a2a'); else box(i + 0.05, j + 0.05, i1 - 0.05, plane, 0, h, '#8a5a32', '#6a4024', '#7a4a2a');
-      const cols = ['#a8323a', '#2a5a8a', '#3a7a4a', '#d8a83a', '#6a3a7a', '#e8e0cc', '#1e3a5a', '#c8602a', '#4a4a52'];
+      const fr: [string, string, string] = law ? ['#5a3422', '#432414', '#4e2c1a'] : ['#8a5a32', '#6a4024', '#7a4a2a']; // 법률사무소는 짙은 호두나무
+      if (side) box(i + 0.05, j + 0.05, plane, j1 - 0.05, 0, h, ...fr); else box(i + 0.05, j + 0.05, i1 - 0.05, plane, 0, h, ...fr);
+      const cols = law ? ['#5a1a1e', '#6e2226', '#1e2e4a', '#24384e', '#3e2a1c', '#4a3020', '#1e3a2a', '#6a5a3a'] : ['#a8323a', '#2a5a8a', '#3a7a4a', '#d8a83a', '#6a3a7a', '#e8e0cc', '#1e3a5a', '#c8602a', '#4a4a52'];
       let seed = (i * 37 + j * 91 + (f.v ?? 0)) | 0; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
       for (let z = 4; z < h - 8; z += 13) {
         quad(along0, along1, z - 1, z, '#5a3a20');
         let a = along0 + 0.04;
+        if (law) { // 법전 전집: 같은 높이 · 같은 빛깔 묶음으로 꽂히고, 책등마다 금박 띠 둘
+          while (a < along1 - 0.06) { const col = cols[Math.floor(rnd() * cols.length)], n = 3 + Math.floor(rnd() * 5), th = 9.6 + rnd() * 1.2; for (let q = 0; q < n && a < along1 - 0.06; q++) { const a2 = Math.min(along1 - 0.04, a + 0.085); quad(a, a2, z, z + th, col); quad(a, a2, z + th * 0.2, z + th * 0.2 + 0.7, '#d8b048', 0.9); quad(a, a2, z + th * 0.78, z + th * 0.78 + 0.7, '#d8b048', 0.9); a = a2 + 0.008; } if (rnd() < 0.08) a += 0.12; }
+        } else
         while (a < along1 - 0.06) { const tw = 0.07 + rnd() * 0.07, th = 8 + rnd() * 3.5; quad(a, Math.min(along1 - 0.04, a + tw), z, z + th, cols[Math.floor(rnd() * cols.length)]); if (rnd() < 0.25) quad(a, Math.min(along1 - 0.04, a + tw), z + th * 0.7, z + th * 0.7 + 0.8, '#f2d27a', 0.8); a += tw + 0.01; if (rnd() < 0.06) a += 0.15; }
       }
       break;
@@ -2757,6 +2792,58 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
         faceL(i, i1, z - 1.5, z, '#1a0c0a');
       }
       for (const x of [i + w * 0.3, i + w * 0.72]) for (let z = 10; z < h - 8; z += 3) faceL(x, x + 0.04, z, z + 2, '#7a7670');
+      break;
+    }
+    case 'lawdesk': {
+      // 125차 변호사의 책상: 짙은 호두나무 · 앞판 판넬 둘과 놋쇠 띠 · 초록 가죽 상판 · 초록 갓 은행 등 · 색 띠를 붙인 사건 서류철 더미 ·
+      //   작은 놋쇠 저울 · 만년필과 펼친 서면 · 앞쪽 끝 놋쇠 명패
+      box(i + 0.05, j + 0.08, i1 - 0.05, j1 - 0.08, 0, h - 2, '#4a2c1c', '#381e12', '#2a160c');
+      box(i, j + 0.02, i1, j1 - 0.02, h - 2, h, '#5a3624', '#442618', '#331c10');
+      faceL(i + 0.12, i1 - 0.12, h - 6, h - 5, '#b8902e'); faceL(i + 0.12, i1 - 0.12, 3, 4, '#8a6a22');
+      for (let x = i + 0.35; x < i1 - 0.5; x += 1.15) { faceL(x, x + 0.85, 7, h - 9, '#3a2014'); faceL(x + 0.06, x + 0.79, 8, h - 10, '#48281a'); }
+      box(i + 0.35, j + 0.2, i1 - 0.35, j1 - 0.2, h, h + 0.6, '#2a4632', '#203828', '#182c1e'); // 초록 가죽 상판
+      { const [lx, ly] = P(i + 0.7, j + 0.45, h); g.fillStyle = '#b8902e'; g.fillRect(Math.round(lx) - 3, Math.round(ly) - 1, 6, 2); g.fillRect(Math.round(lx), Math.round(ly) - 14, 1, 13);
+        if (night) { g.fillStyle = 'rgba(255,220,140,0.28)'; g.beginPath(); g.ellipse(lx, ly - 2, 14, 5, 0, 0, Math.PI * 2); g.fill(); }
+        g.fillStyle = '#1e5a3a'; g.beginPath(); g.ellipse(lx, ly - 16, 7, 3, 0, Math.PI, 0); g.fill(); g.fillRect(Math.round(lx) - 7, Math.round(ly) - 16, 14, 2);
+        g.fillStyle = '#3a8a5a'; g.fillRect(Math.round(lx) - 5, Math.round(ly) - 18, 6, 1); if (night) { g.fillStyle = '#ffe9a8'; g.fillRect(Math.round(lx) - 5, Math.round(ly) - 14, 10, 1); } }
+      // 사건 서류철 더미 (마닐라 봉투 · 색 띠)
+      { const tabs = ['#c83a3a', '#2a6ab0', '#e0b440', '#3a8a5a', '#c83a3a'];
+        for (let n = 0; n < 5; n++) { const z0 = h + 0.6 + n * 1.6; box(i + 1.45 + (n % 2) * 0.04, j + 0.28, i + 2.25 + (n % 2) * 0.04, j + 0.72, z0, z0 + 1.5, '#e2d2a6', '#c8b88a', '#b8a878'); const [tx, ty] = P(i + 2.27 + (n % 2) * 0.04, j + 0.5, z0 + 0.8); g.fillStyle = tabs[n]; g.fillRect(Math.round(tx), Math.round(ty) - 1, 2, 2); } }
+      // 작은 놋쇠 저울
+      { const [cx, cy] = P(i1 - 1.5, j + 0.5, h + 0.6); g.fillStyle = '#8a6a22'; g.fillRect(Math.round(cx) - 4, Math.round(cy) - 1, 8, 2); g.fillStyle = '#c9a23e'; g.fillRect(Math.round(cx), Math.round(cy) - 15, 1, 14);
+        g.strokeStyle = '#e0b84e'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx - 8, cy - 13); g.lineTo(cx + 9, cy - 15); g.stroke();
+        for (const [dx, dy] of [[-8, -13], [9, -15]]) { g.beginPath(); g.moveTo(cx + dx, cy + dy); g.lineTo(cx + dx - 2, cy + dy + 6); g.moveTo(cx + dx, cy + dy); g.lineTo(cx + dx + 2, cy + dy + 6); g.stroke(); g.fillStyle = '#d8b048'; g.beginPath(); g.ellipse(cx + dx, cy + dy + 6.5, 3.2, 1.2, 0, 0, Math.PI * 2); g.fill(); }
+        g.fillStyle = '#f0d070'; g.beginPath(); g.arc(cx + 0.5, cy - 16, 1.4, 0, Math.PI * 2); g.fill(); }
+      // 펼친 서면과 만년필
+      box(i + 2.55, j + 0.32, i + 3.25, j + 0.78, h + 0.6, h + 1, '#f6f2e8', '#e2dccc', '#d2cab8');
+      for (let n = 0; n < 4; n++) poly([P(i + 2.62, j + 0.4 + n * 0.08, h + 1.05), P(i + 3.15, j + 0.4 + n * 0.08, h + 1.05), P(i + 3.15, j + 0.415 + n * 0.08, h + 1.05), P(i + 2.62, j + 0.415 + n * 0.08, h + 1.05)], '#8a8478');
+      { const [ax, ay] = P(i + 3.0, j + 0.7, h + 1.2); g.strokeStyle = '#141214'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(ax - 4, ay + 1); g.lineTo(ax + 4, ay - 2); g.stroke(); g.fillStyle = '#d8b048'; g.fillRect(Math.round(ax) + 3, Math.round(ay) - 3, 2, 1); }
+      // 앞쪽 놋쇠 명패
+      { const [nx, ny] = P(i + w / 2, j1 - 0.25, h + 0.6); g.fillStyle = '#2a1a12'; g.fillRect(Math.round(nx) - 9, Math.round(ny) - 4, 18, 4); g.fillStyle = '#d8b048'; g.fillRect(Math.round(nx) - 8, Math.round(ny) - 5, 16, 3); g.fillStyle = '#6a4a1a'; g.fillRect(Math.round(nx) - 6, Math.round(ny) - 4, 12, 1); }
+      break;
+    }
+    case 'lawcrest': {
+      // 125차 법률사무소 뒤 벽 한가운데: 낮은 호두나무 장 위에 짙은 판넬 · 놋쇠 정의의 저울 문장(월계수 가지 둘) · 아래 놋쇠 띠
+      const y = j + 0.18;
+      box(i + 0.08, j + 0.1, i1 - 0.08, j1 - 0.25, 0, 22, '#5a3624', '#442618', '#331c10');
+      faceL(i + 0.15, i1 - 0.15, 18, 19, '#b8902e');
+      for (let x = i + 0.25; x < i1 - 0.4; x += 0.95) faceL(x, x + 0.75, 4, 16, '#3e2216');
+      poly([P(i + 0.25, y, 28), P(i1 - 0.25, y, 28), P(i1 - 0.25, y, h), P(i + 0.25, y, h)], '#3a2218');
+      poly([P(i + 0.35, y + 0.005, 30), P(i1 - 0.35, y + 0.005, 30), P(i1 - 0.35, y + 0.005, h - 2), P(i + 0.35, y + 0.005, h - 2)], '#4a2c1e');
+      poly([P(i + 0.35, y + 0.01, 30), P(i1 - 0.35, y + 0.01, 30), P(i1 - 0.35, y + 0.01, 31), P(i + 0.35, y + 0.01, 31)], '#c9a23e');
+      poly([P(i + 0.35, y + 0.01, h - 3), P(i1 - 0.35, y + 0.01, h - 3), P(i1 - 0.35, y + 0.01, h - 2), P(i + 0.35, y + 0.01, h - 2)], '#c9a23e');
+      const [cx, cy] = P(i + w / 2, y + 0.02, 30 + (h - 32) * 0.55);
+      // 월계수 가지
+      g.strokeStyle = '#a8862a'; g.lineWidth = 1.2;
+      for (const sd of [-1, 1]) { g.beginPath(); g.arc(cx, cy + 2, 15, sd < 0 ? Math.PI * 0.55 : Math.PI * 0.12, sd < 0 ? Math.PI * 0.88 : Math.PI * 0.45); g.stroke();
+        for (let n = 0; n < 5; n++) { const a = (sd < 0 ? Math.PI * 0.58 : Math.PI * 0.42) + sd * -n * 0.07 * Math.PI; const lx = cx + Math.cos(a) * 15, ly = cy + 2 + Math.sin(a) * 15; g.fillStyle = n % 2 ? '#c9a23e' : '#a8862a'; g.beginPath(); g.ellipse(lx, ly, 2.6, 1.2, a + Math.PI / 2, 0, Math.PI * 2); g.fill(); } }
+      // 저울: 기둥 · 가로대 · 두 접시
+      g.fillStyle = '#c9a23e'; g.fillRect(Math.round(cx) - 1, Math.round(cy) - 14, 2, 22); g.fillRect(Math.round(cx) - 5, Math.round(cy) + 8, 10, 2);
+      g.fillStyle = '#f0d070'; g.fillRect(Math.round(cx) - 1, Math.round(cy) - 14, 1, 22);
+      g.strokeStyle = '#e0b84e'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx - 12, cy - 10); g.lineTo(cx + 12, cy - 10); g.stroke();
+      for (const dx of [-12, 12]) { g.lineWidth = 0.8; g.beginPath(); g.moveTo(cx + dx, cy - 10); g.lineTo(cx + dx - 3, cy - 2); g.moveTo(cx + dx, cy - 10); g.lineTo(cx + dx + 3, cy - 2); g.stroke(); g.fillStyle = '#d8b048'; g.beginPath(); g.ellipse(cx + dx, cy - 1.5, 4.5, 1.6, 0, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = '#f0d070'; g.beginPath(); g.arc(cx, cy - 15, 2, 0, Math.PI * 2); g.fill();
+      if (night) { const gl = g.createRadialGradient(cx, cy, 2, cx, cy, 26); gl.addColorStop(0, 'rgba(255,220,140,0.18)'); gl.addColorStop(1, 'rgba(255,220,140,0)'); g.fillStyle = gl; g.fillRect(cx - 26, cy - 26, 52, 52); }
       break;
     }
     case 'bossdesk': {
@@ -4259,6 +4346,8 @@ export function clerkLook(kind: string, seed: number): Look {
   if (kind === 'shore') return BULDA_LOOK;
   if (kind === 'loan') return BESK_LOOK;
   if (kind === 'rebirth') return PASHAR_LOOK;
+  if (kind === 'sales') return { sex: 'f', build: 1, skin: seed % 3 === 2 ? 1 : 0, hair: seed % 2 ? 3 : 2, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: '#e8c8aa', 10: '#e8c8aa', 2: '#2a1e1a', 3: '#1e2a44', 9: '#1e2a44', 4: '#1e2a44', 5: '#141212' } }; // 125차 분양 상담 실장 (남색 정장)
+  if (kind === 'law') return { sex: seed % 2 ? 'f' : 'm', build: 1, skin: seed % 3 === 2 ? 1 : 0, hair: seed % 2 ? 3 : 0, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: '#262e42', 4: '#20283a', 5: '#141212', 10: '#f2f0ea', 12: '#5a1a22', 14: '#6a1e28', 15: '#1e1c22' } }; // 125차 변호사 (남색 정장 · 흰 셔츠 · 포도주빛 넥타이)
   if (kind === 'mafia') return { sex: 'm', build: 2, skin: seed % 2, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: '#f0ece4', 4: '#1a1a1e', 5: '#0e0c0c', 10: '#2a2a2e', 12: '#7a1a1a', 14: '#d9b44a', 15: '#08080a' } }; // 100차 간판 없는 사무실의 두목 (흰 양복 · 검은 셔츠 · 금 넥타이핀)
   if (kind === 'hbank') return { sex: 'm', build: 0, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: '#9a948c', 10: '#9a948c', 2: '#2a2622', 3: '#1e1c1c', 4: '#1a1818', 9: '#1e1c1c', 5: '#0e0c0c' } }; // 잿빛 피부의 은행원
   if (kind === 'ysalon') return YSALON_LOOK; // 40차: 유내 미용실의 지금 원장 — 단발 파마 머리, 검은 가운

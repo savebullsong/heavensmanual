@@ -18,6 +18,7 @@ export interface FCtx {
 export const EXTRA120: Record<string, number> = {
   pawnfront: 24, pawnwall: 6, // 123차 지옥 로비 반납 창구 (전당포 세 금빛 공 · 지붕)
   grilltable: 92, pizzaoven: 40, watchbench: 36, dressform: 8, grandclock: 14, wallcase: 6, phonewall: 6, fabricwall: 6, wineshelf: 8, sakeshelf: 10,
+  towermodel: 30, renderwall: 4, // 125차 분양 사무소
   sushibar: 16, tower: 6, agentdesk: 22, globe: 8, fitting: 8, jbust: 18, eyetest: 20, pizzapass: 22, wallrack: 8, suitrack: 8, cuttable: 10, sewing: 22,
 };
 
@@ -403,6 +404,57 @@ export function drawFurn120(kind: string, c: FCtx): boolean {
       quadY(y2, x0, x2, 10, h - 4, '#d8eef4', 0.2); quadX(x2, y0, y2, 10, h - 4, '#d8eef4', 0.14);
       line(P(x2, y2, 10), P(x2, y2, h - 4), '#9aa0a8', 1);
       glow((x0 + x2) / 2, (y0 + y2) / 2, h * 0.6, 14, 'rgba(255,250,230,A)', lit(0.1));
+      break;
+    }
+    // ═════════ 125차 분양 사무소 ═════════
+    case 'towermodel': {
+      // 단지 모형: 흰 받침 · 유리 상자 · 안에 작은 고층 건물(층마다 창 줄 · 밤이면 불) · 옥상 수영장 · 둘레 나무 · 위 조명
+      const x0 = i + 0.1, x2 = i1 - 0.1, y0 = j + 0.1, y2 = j1 - 0.1, base = 12;
+      box(x0, y0, x2, y2, 0, base, '#f6f4ee', '#e2ded4', '#d0cabe');
+      quadY(y2, x0, x2, base - 3, base - 2, c.info.trim); quadX(x2, y0, y2, base - 3, base - 2, mix(c.info.trim, '#000000', 0.15));
+      top(x0 + 0.12, y0 + 0.12, x2 - 0.12, y2 - 0.12, base + 0.2, '#9ab878'); // 잔디 판
+      // 길 · 작은 나무
+      top(x0 + 0.15, y2 - 0.55, x2 - 0.15, y2 - 0.35, base + 0.3, '#c8c4bc');
+      for (const [tx, ty] of [[x0 + 0.35, y0 + 0.35], [x2 - 0.35, y0 + 0.35], [x0 + 0.35, y2 - 0.8], [x2 - 0.35, y2 - 0.8], [x0 + 0.35, (y0 + y2) / 2]]) { const [a, b] = P(tx, ty, base); g.fillStyle = '#5a3a22'; g.fillRect(Math.round(a), Math.round(b) - 4, 1, 4); g.fillStyle = '#3a7a3a'; g.beginPath(); g.arc(a + 0.5, b - 6, 3, 0, Math.PI * 2); g.fill(); g.fillStyle = '#5aa04a'; g.beginPath(); g.arc(a - 0.5, b - 7, 1.6, 0, Math.PI * 2); g.fill(); }
+      // 탑
+      const cx = (x0 + x2) / 2, cy = (y0 + y2) / 2 - 0.1, hw = Math.min(0.36, (x2 - x0) * 0.14), hd = Math.min(0.32, (y2 - y0) * 0.12), zt = h - 6; // 가늘고 높은 탑
+      box(cx - hw, cy - hd, cx + hw, cy + hd, base, zt, '#e8ecf0', '#c8d0da', '#aeb8c4');
+      for (let z = base + 3, n = 0; z < zt - 3; z += 3.2, n++) {
+        quadY(cy + hd + 0.002, cx - hw + 0.05, cx + hw - 0.05, z, z + 1.6, night && (n * 7) % 3 ? '#ffe6a0' : '#5a7a9a');
+        quadX(cx + hw + 0.002, cy - hd + 0.05, cy + hd - 0.05, z, z + 1.6, night && (n * 5) % 4 ? '#f2d890' : '#4a6a8a');
+      }
+      box(cx - hw - 0.04, cy - hd - 0.04, cx + hw + 0.04, cy + hd + 0.04, zt, zt + 1.2, '#f2f2ee', '#d8d8d4', '#c4c4c0');
+      top(cx - hw + 0.12, cy - hd + 0.12, cx + hw - 0.3, cy + hd - 0.25, zt + 1.3, '#5ac8e8'); // 옥상 수영장
+      // 유리 상자 (모서리 · 비침)
+      const zg = h + 2;
+      quadY(y2, x0, x2, base, zg, '#dff0f6', 0.16); quadX(x2, y0, y2, base, zg, '#dff0f6', 0.12);
+      top(x0, y0, x2, y2, zg, '#eef8fc', 0.1);
+      for (const [a, b] of [[x0, y2], [x2, y2], [x2, y0]] as const) line(P(a, b, base), P(a, b, zg), '#c9d4dc', 1);
+      line(P(x0, y2, zg), P(x2, y2, zg), '#c9d4dc', 1); line(P(x2, y2, zg), P(x2, y0, zg), '#c9d4dc', 1);
+      quadY(y2 + 0.003, x0 + 0.15, x0 + 0.5, base + 4, zg - 4, '#ffffff', 0.25); // 유리 반짝
+      glow(cx, cy, zt + 6, 22, 'rgba(255,246,220,A)', lit(0.16));
+      break;
+    }
+    case 'renderwall': {
+      // 뒤 벽 가득 조감도: 금빛 틀 · 해 질 녘 하늘 · 바다 같은 도시 불빛 위로 솟은 그 단지 · 아래 금빛 띠 (불이 켜진 판)
+      const yb = j + 0.12, x0 = i + 0.1, x2 = i1 - 0.1, z0 = 16, z1 = h - 4;
+      quadY(yb, x0 - 0.06, x2 + 0.06, z0 - 2, z1 + 2, c.info.trim);
+      const sky = night ? ['#1a2440', '#2a3458', '#4a4a6a'] : ['#3a6aa8', '#7aa8d8', '#f2c89a'];
+      for (let k = 0; k < 3; k++) quadY(yb + 0.004, x0, x2, z0 + 8 + (z1 - z0 - 8) * (k / 3), z0 + 8 + (z1 - z0 - 8) * ((k + 1) / 3), sky[2 - k]);
+      // 먼 도시 (낮은 건물 실루엣)
+      let seed = (i * 13 + j * 7) | 0; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+      for (let x = x0; x < x2 - 0.05; ) { const ww = 0.25 + rnd() * 0.4, hh = 6 + rnd() * 14; quadY(yb + 0.006, x, Math.min(x2, x + ww), z0 + 8, z0 + 8 + hh, night ? '#141a2a' : '#5a6a84'); if (night) for (let q = 0; q < 3; q++) dot(x + 0.06 + rnd() * (ww - 0.12), yb + 0.007, z0 + 10 + rnd() * (hh - 4), '#ffd88a'); x += ww + 0.02; }
+      // 그 단지: 가운데 높이 솟은 유리 탑
+      const cx = (x0 + x2) / 2, tw = 0.55;
+      quadY(yb + 0.008, cx - tw, cx + tw, z0 + 8, z1 - 3, night ? '#2a3a54' : '#8aa8c8');
+      quadY(yb + 0.009, cx - tw, cx - tw + 0.12, z0 + 8, z1 - 3, night ? '#3a4e6e' : '#b8d0e6');
+      for (let z = z0 + 11, n = 0; z < z1 - 6; z += 2.6, n++) quadY(yb + 0.01, cx - tw + 0.08, cx + tw - 0.08, z, z + 1, night ? ((n % 3) ? '#ffe6a0' : '#5a6a84') : '#d8e8f4');
+      quadY(yb + 0.011, cx - tw - 0.05, cx + tw + 0.05, z1 - 3, z1 - 2, '#f2f2ee');
+      // 아래 금빛 띠 (판 아래 받침)
+      quadY(yb + 0.004, x0, x2, z0, z0 + 8, '#1e1e22'); quadY(yb + 0.005, x0 + 0.3, x2 - 0.3, z0 + 3, z0 + 5, c.info.trim);
+      B3(i, j, i1, yb + 0.3, 0, z0 - 2, '#f2f0ea'); // 아래 낮은 장
+      quadY(yb + 0.3, i + 0.1, i1 - 0.1, 4, z0 - 6, '#e2ded4');
+      glow(cx, yb + 0.1, z1, 30, 'rgba(255,240,200,A)', lit(0.12));
       break;
     }
     // ═════════ 여행사 ═════════
