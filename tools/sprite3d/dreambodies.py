@@ -868,6 +868,8 @@ from bodies88 import NEW88   # 88차: 속죄의 회당 대사제 · 사제 · �
 NEW.update(NEW88)
 from bodies95 import NEW95   # 95차: 10층 필드 보스 몰덴 (금빛 부식수) — 예전엔 구르마의 몸을 빌렸다
 NEW.update(NEW95)
+from bodies128 import NEW128   # 128차: 로팅 · 괴이한 싱시 · 천국의 왕자
+NEW.update(NEW128)
 from bodies103 import NEW103   # 103차: 서울 옛 동네의 한 권사 · 13층 아래 계단 앞의 인시토르
 NEW.update(NEW103)
 from bodies109 import NEW109   # 109차: 지옥 1층 밀수업자 파를로 (베이지 정장 · 곱슬머리 · 콧수염 · 담배)

@@ -73,13 +73,15 @@ export interface Zone {
   /** 19차: 현실 구역에 우주새가 있는가 (아속 구역에만). 없으면 zone.door 는 처음 서는 자리일 뿐 */
   shop?: boolean;
   /** 19차: 구역 잇기 — 걷는 범위(i0..i1, j0..j1, 끝 제외)와 서쪽·동쪽 이웃 구역. 범위 밖 둘레는 보이기만 한다 */
-  edges?: { w: string | null; e: string | null; c: number; i0: number; i1: number; j0: number; j1: number };
+  edges?: { w: string | null; e: string | null; c: number; i0: number; i1: number; j0: number; j1: number; /** 128차 북 · 남 이웃 (홍콩 코즈웨이베이 ↔ 부두) */ n?: string | null; s?: string | null };
   /** 전체 지도에서 이 구역 (0,0)의 자리 (구역 사이 좌표를 맞춘다) */
   origin?: { i: number; j: number };
   /** 24차: 도시 (서울이면 간판·차·시계·화폐가 서울식) · 내 집으로 가는 골목 들머리 · 내 집 문 앞 */
   city?: 'seoul' | 'hk';
   /** 113차 홍콩: 전차 선로(그릴 선) · 전차가 달리는 두 길 · 캐널 로드 고가(기둥 줄 · 고가 밑 길 칸) · 고가 밑 타소인 자리 · 자딘스 크레센트 노점 칸 · 헤네시 로드 가운데 줄 · 고가 밑을 가로지르는 찻길 띠 */
   hk?: HkInfo;
+  /** 128차 홍콩 코즈웨이베이 부두(피풍당): 공중 부두 머리 · 방파제 끝 등대 · 긴 방파제 i 범위 · 정오의 대포 · 켈렛 섬 · 동쪽 광장 */
+  harbour?: HarbourInfo;
   /** 58차: 지하철역 (구역 좌표 · axis = 그 역의 큰길 방향, 출입구 번호) — decor가 출입구를, world가 이름을 놓는다 */
   stations?: { key: string; i: number; j: number; axis: 'i' | 'j'; exits: number[] }[];
   /** 35차: 구름 위에 따로 지은 천국 1층 (현실 지도를 덮지 않는다) */
@@ -227,6 +229,38 @@ export function finalize(z: Omit<Zone, 'blocked'>): Zone {
   return { ...z, blocked };
 }
 
+/**
+ * 128차 맵 전수조사: 건물 바닥 사이에 갇힌 틈(한두 칸 너비의 뒷마당 · 건물 사이 골)은 걸을 수 있는 칸이어도 들어갈 길이 없다.
+ * 그런 칸이 가게 문 앞(buildingFront)으로 뽑히면 문이 '닿을 수 없는 곳'에 생기고, 거리의 사람이 그 안에 태어나면 갇힌다.
+ * 가장 큰 덩어리(우주새 문 · 처음 서는 자리가 있는 곳)에 이어지지 않는 작은 덩어리(80칸 이하)는 막아 둔다.
+ * 집 · 우체국 · 성소 같은 지정이 바뀌지 않게(산 집이 다른 건물로 옮겨 가지 않게) 지정을 모두 마친 뒤에 부른다
+ */
+export function sealPockets(z: Zone): Zone {
+  const { W, H, blocked: B } = z, N = W * H, comp = new Int32Array(N).fill(-1), sizes: number[] = [];
+  const st: number[] = [];
+  for (let k0 = 0; k0 < N; k0++) {
+    if (B[k0] || comp[k0] >= 0) continue;
+    const id = sizes.length; let n = 0; comp[k0] = id; st.push(k0);
+    while (st.length) {
+      const k = st.pop()!, i = k % W, j = (k - i) / W; n++;
+      for (const [a, c] of DIRS) {
+        const ii = i + a, jj = j + c;
+        if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue;
+        const kk = jj * W + ii;
+        if (B[kk] || comp[kk] >= 0) continue;
+        if (a && c && (B[j * W + ii] || B[jj * W + i])) continue; // 길 찾기와 같게: 모서리를 깎아 지나가지 않는다
+        comp[kk] = id; st.push(kk);
+      }
+    }
+    sizes.push(n);
+  }
+  if (sizes.length < 2) return z;
+  const keep = new Set<number>([sizes.indexOf(Math.max(...sizes))]);
+  for (const s0 of [z.door, z.spawn]) if (s0 && s0.i >= 0 && s0.j >= 0 && s0.i < W && s0.j < H && comp[s0.j * W + s0.i] >= 0) keep.add(comp[s0.j * W + s0.i]);
+  for (let k = 0; k < N; k++) if (comp[k] >= 0 && !keep.has(comp[k]) && sizes[comp[k]] <= 80) B[k] = 1;
+  return z;
+}
+
 /** 114차: 달동네 곁 낮추기 — 산비탈(hill) 칸에서 잰 거리로 서울 건물의 위층 상한을 정한다 (구역 끝 빌딩 숲의 유리 탑이 집 문 앞을 덮던 것) */
 function oldTown(tiles: Uint8Array, W: number, H: number, bs: Building[]) {
   const R = 14, dist = new Uint8Array(W * H).fill(255), q: number[] = [];
@@ -246,11 +280,12 @@ function oldTown(tiles: Uint8Array, W: number, H: number, bs: Building[]) {
   }
 }
 
+export interface HarbourInfo { piers: { i: number; j: number }[]; light: { i: number; j: number }; breakwater: { i0: number; i1: number }; gun: { i: number; j: number }; island: { i: number; j: number }; plaza: { i: number; j: number } }
 /** 변환기가 만든 JSON(v2)을 읽는다 */
 export function decodeZone(json: {
   id: string; W: number; H: number; codes: string; types: string[]; tiles: string;
   buildings: Building[]; props: Prop[]; lanes: Lane[]; door: { i: number; j: number }; spawn: { i: number; j: number }; attribution?: string;
-  shop?: boolean; edges?: Zone['edges']; origin?: Zone['origin']; city?: Zone['city']; homeAlley?: Zone['homeAlley']; home?: Zone['home']; stations?: Zone['stations']; hk?: HkInfo;
+  shop?: boolean; edges?: Zone['edges']; origin?: Zone['origin']; city?: Zone['city']; homeAlley?: Zone['homeAlley']; home?: Zone['home']; stations?: Zone['stations']; hk?: HkInfo; harbour?: HarbourInfo;
 }): Zone {
   const map = new Uint8Array(128);
   for (let k = 0; k < json.codes.length; k++) map[json.codes.charCodeAt(k)] = TI[json.types[k] as TileType] ?? 0;
@@ -260,7 +295,7 @@ export function decodeZone(json: {
   if (json.city === 'seoul') for (const b of json.buildings) if (!b.hut && b.cat !== 'home' && b.cat !== 'ujusae') b.kr = 1; // 57차
   if (json.city === 'seoul' && json.homeAlley) oldTown(tiles, json.W, json.H, json.buildings); // 114차 달동네 곁은 낮은 빌라
   if (json.city === 'hk') for (const b of json.buildings) b.zh = 1; // 113차
-  return finalize({ id: json.id, W: json.W, H: json.H, tiles, buildings: json.buildings, props: json.props, lanes, door: json.door, spawn: json.spawn, attribution: json.attribution, shop: json.shop ?? true, edges: json.edges, origin: json.origin, city: json.city, homeAlley: json.homeAlley, home: json.home, stations: json.stations, hk: json.hk });
+  return (finalize({ id: json.id, W: json.W, H: json.H, tiles, buildings: json.buildings, props: json.props, lanes, door: json.door, spawn: json.spawn, attribution: json.attribution, shop: json.shop ?? true, edges: json.edges, origin: json.origin, city: json.city, homeAlley: json.homeAlley, home: json.home, stations: json.stations, hk: json.hk, harbour: json.harbour }));
 }
 
 /**
@@ -557,7 +592,11 @@ export function findPath(z: Zone, si: number, sj: number, ti: number, tj: number
 export function buildingFront(z: Zone, b: Building): [number, number] | null {
   const near = (spot: [number, number]) => [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1], [1, 1]].map(([a, c]) => [spot[0] + a, spot[1] + c] as [number, number]).find(([a, c]) => walkable(z, a, c)) ?? null;
   if (b.mafia) return near([b.i0 + Math.floor(b.w / 2), b.j0 + b.d]); // 100차 간판 없는 사무실: 골목 쪽 철문
-  if (b.sign) return near(b.sign === 'right' ? [b.i0 + b.w, b.j0 + Math.floor(b.d / 2)] : [b.i0 + Math.floor(b.w / 2), b.j0 + b.d]);
+  if (b.sign) {
+    const at = near(b.sign === 'right' ? [b.i0 + b.w, b.j0 + Math.floor(b.d / 2)] : [b.i0 + Math.floor(b.w / 2), b.j0 + b.d]);
+    if (at) return at;
+    // 128차: 간판 면 앞이 막혔으면(옆 건물 벽 · 담) 문이 아예 없던 것 — 역삼 · 선릉 우체국 같은 곳. 걸어 닿는 다른 둘레 칸을 문 앞으로
+  }
   // 간판 없는 건물(사원 경내 등): 앞쪽 두 면 → 뒤쪽 두 면 순서로 걸을 수 있는 둘레 칸
   const ring: [number, number][] = [];
   for (let i = b.i0; i < b.i0 + b.w; i++) ring.push([i, b.j0 + b.d]);

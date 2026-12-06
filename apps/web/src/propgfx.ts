@@ -4,6 +4,7 @@ import { HEAVEN_PROPS, heavenProp } from './heavenworld.ts';
 import { drawTableSet, drawCart } from './isoprop.ts';
 import { seoulProp } from './seoulprop.ts';
 import { BARRIER_KINDS, barrierProp } from './barrier.ts';
+import { HARBOUR_KINDS, harbourProp } from './harbourprop.ts';
 export interface PropPic { canvas: HTMLCanvasElement; ax: number; ay: number; top?: [number, number] }
 
 const cache = new Map<string, PropPic>();
@@ -29,6 +30,7 @@ export function streetProp(kind: string, v: number, o = 0, night = false, hell =
   if (hit) return hit;
   if (HEAVEN_PROPS.has(kind)) { const hp = heavenProp(kind, v, o); cache.set(key, hp); return hp; } // 35차 천국 1층의 썬베드·파라솔·동물·분수
   if (BARRIER_KINDS.has(kind)) { const bp = barrierProp(kind, v, o); cache.set(key, bp); return bp; } // 118차 길목 막기 (담장 · 방호벽 · 화단)
+  if (HARBOUR_KINDS.has(kind)) { const hp = harbourProp(kind, o, night); if (hp) { cache.set(key, hp); return hp; } } // 128차 홍콩 부두 (배 · 테트라포드 · 등대 · 퍼걸러 …)
   let out: PropPic;
   if (kind[0] === 'k' && kind.length > 3) { const sp = seoulProp(kind, v, o, night); if (sp) { cache.set(key, sp); return sp; } } // 57차 강남 소품
   if (kind === 'pole') {

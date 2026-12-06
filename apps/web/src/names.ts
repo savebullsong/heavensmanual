@@ -173,11 +173,19 @@ export function designatePost(z: { id: string; city?: string; buildings: Buildin
   const KR: Record<string, [string, string, string]> = { 'seoul-seocho': ['서초 우체국', 'ไปรษณีย์ซอโช', 'Seocho Post Office'], 'seoul-gangnam': ['강남 우체국', 'ไปรษณีย์คังนัม', 'Gangnam Post Office'], 'seoul-yeoksam': ['역삼 우체국', 'ไปรษณีย์ยอกซัม', 'Yeoksam Post Office'], 'seoul-renaissance': ['선릉 우체국', 'ไปรษณีย์ซอลลึง', 'Seolleung Post Office'] };
   if (z.city === 'seoul') { if (!KR[z.id]) return; nm = KR[z.id]; }
   if (z.city === 'hk') nm = ['코즈웨이베이 우체국', 'ไปรษณีย์คอสเวย์เบย์', 'Causeway Bay Post Office']; // 113차 (방콕 이름이 붙지 않게)
-  if (!b && z.id === 'seoul-gangnam') {
-    const cands = bs.filter((x) => x.sign && ['generic', 'office', 'shop'].includes(x.cat) && x.w >= 4 && x.d >= 4 && x.w <= 12 && x.d <= 12 && !(x as { landmark?: unknown }).landmark)
+  // 128차 맵 전수조사: 지도 자료의 우체국이 구역 끝(걸을 수 없는 띠)에 갇혀 둘레에 설 칸이 하나도 없으면 (선릉) — 그 건물의 우체국 표시는 지우고 가까운 건물로 옮긴다
+  const reach = (x: B) => {
+    for (let i = x.i0 - 1; i <= x.i0 + x.w; i++) if (walk(i, x.j0 - 1) || walk(i, x.j0 + x.d)) return true;
+    for (let j = x.j0; j < x.j0 + x.d; j++) if (walk(x.i0 - 1, j) || walk(x.i0 + x.w, j)) return true;
+    return false;
+  };
+  let moved = false;
+  if (b && !reach(b)) { b.pois = (b.pois ?? []).filter((p) => p.t !== 'post_office'); if (b.cat === 'post') b.cat = 'generic'; b = undefined; moved = true; }
+  if (!b && (z.id === 'seoul-gangnam' || moved)) {
+    const cands = bs.filter((x) => x.sign && ['generic', 'office', 'shop'].includes(x.cat) && x.w >= 4 && x.d >= 4 && x.w <= 12 && x.d <= 12 && !(x as { landmark?: unknown }).landmark && (!moved || reach(x)))
       .sort((a, c) => Math.hypot(a.i0 - z.door.i, a.j0 - z.door.j) - Math.hypot(c.i0 - z.door.i, c.j0 - z.door.j));
-    b = cands[2] ?? cands[0];
-    nm = ['강남 우체국', 'ไปรษณีย์คังนัม', 'Gangnam Post Office'];
+    b = moved ? cands[1] ?? cands[0] : cands[2] ?? cands[0];
+    if (!moved) nm = ['강남 우체국', 'ไปรษณีย์คังนัม', 'Gangnam Post Office'];
   }
   if (!b) return;
   b.cat = 'post';

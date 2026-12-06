@@ -68,7 +68,7 @@ button.primary:hover { background: #e0b437; }
 /* 29차: 대화창 밖(거리 가게·지옥 장사꾼)에서 사고팔 때 한 번 더 묻는 작은 창 */
 .qty-overlay { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(8, 6, 4, 0.55); padding: 16px; }
 .qty-overlay .qty-panel { flex: 0 1 auto; width: min(380px, 100%); }
-.qty-ask { margin: 0; color: #eadfc8; font-size: 14px; text-align: center; }
+.qty-ask { margin: 0; color: #eadfc8; font-size: 14px; text-align: center; white-space: pre-line; word-break: keep-all; }
 .store-tabs { padding: 0 8px; margin-top: 6px; border-bottom: 1px solid #4f3a28; }
 .store-tabs button.sell { margin-left: 0; }
 .nav-chip { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 16px; border: 1px solid #8a6a2a; background: rgba(26, 18, 10, 0.88); color: #ffe08a; font: 700 13px system-ui, sans-serif; cursor: pointer; }

@@ -6,7 +6,7 @@ import { SKIN_COLORS, HAIR_COLORS, TOP_COLORS, BOTTOM_COLORS, HAIR_STYLES, AURA_
 
 /** 화면 기준 8방향. 대각선 넷은 모든 동작, 상하좌우 넷(s·e·n·w)은 서기·걷기만 구워져 있다 */
 export type Dir = 'se' | 'sw' | 'ne' | 'nw' | 's' | 'e' | 'n' | 'w';
-export type Anim = 'idle' | 'walk' | 'hit' | 'fall' | 'punch' | 'swing' | 'shoot' | 'bow' | 'heavy' | 'sit' | 'lotus' | 'idle2' | 'walk2' | 'stab' | 'gest' | 'kick'; // 83차 kick: 무에타이 앞차기 · 42차 gest: 주요 인물의 고유 동작
+export type Anim = 'idle' | 'walk' | 'hit' | 'fall' | 'punch' | 'swing' | 'shoot' | 'bow' | 'heavy' | 'sit' | 'lotus' | 'idle2' | 'walk2' | 'stab' | 'gest' | 'kick' | 'ledge'; // 128차 ledge: 섬 끝에 걸터앉기 // 83차 kick: 무에타이 앞차기 · 42차 gest: 주요 인물의 고유 동작
 export type Mode = 'u' | 'm' | 'g' | 'w';
 export const DIRS: Dir[] = ['se', 'sw', 'ne', 'nw', 's', 'e', 'n', 'w'];
 /** 상하좌우로 굽지 않은 동작(공격·맞음·쓰러짐)을 보여 줄 때 쓸 가까운 대각선 */
@@ -165,7 +165,7 @@ const COSTUMES = new Set(['raincoat', 'patient', 'parrot', 'robber']); // 강도
 const COSTUME_BARE = new Set(['raincoat', 'patient', 'parrot']);
 
 /** 동작 속도 (초당 장면 수)와 맞히는 장면 */
-export const ANIM_FPS: Record<Anim, number> = { idle: 1, walk: 9, hit: 16, fall: 11, punch: 22, swing: 19, shoot: 16, bow: 13, heavy: 15, sit: 1, lotus: 1, idle2: 1, walk2: 9, stab: 20, gest: 6, kick: 14 };
+export const ANIM_FPS: Record<Anim, number> = { idle: 1, walk: 9, hit: 16, fall: 11, punch: 22, swing: 19, shoot: 16, bow: 13, heavy: 15, sit: 1, lotus: 1, idle2: 1, walk2: 9, stab: 20, gest: 6, kick: 14, ledge: 1 };
 export const IMPACT: Partial<Record<Anim, number>> = { punch: 2, swing: 3, shoot: 1, bow: 3, heavy: 3, stab: 2, kick: 2 };
 /** 39차: 찌르는 무기 (단검 · 식칼 · 레이피어) — 휘두르지 않고 찌른다 */
 export const STABBERS = new Set(['dagger', 'knife', 'rapier']);
@@ -284,6 +284,10 @@ function layerKeys0(look: Look, weapon: string | null, armorIn: string[] = []): 
   // 49차 수쿰빗 필드 보스 전용 몸: 마피아 두목(권총을 쥔 자세 · 총은 그 몸에 맞춰 구운 층) · 방콕의 대식자(맨손 갈고리)
   if ((o as string) === 'mafiaboss') return { base: 'b-mb-mafiaboss-g', hair: null, weapon: weapon ? 'w-mb-pistol' : null, armor: [] as { key: string; piece: string }[], mode: 'g' as Mode };
   if ((o as string) === 'bkkeater') return { base: 'b-be-bkkeater-u', hair: null, weapon: null, armor: [] as { key: string; piece: string }[], mode: 'u' as Mode };
+  // 128차 홍콩 부두: 로팅(물고기 인간 · 필드 보스) · 괴이한 싱시(사자탈) — 맨손 싸움 / 천국의 왕자 (서기 · 걷기 · 섬 끝에 걸터앉기)
+  if ((o as string) === 'loting') return { base: 'b-lt-loting-u', hair: null, weapon: null, armor: [] as { key: string; piece: string }[], mode: 'u' as Mode };
+  if ((o as string) === 'singsi') return { base: 'b-sg-singsi-u', hair: null, weapon: null, armor: [] as { key: string; piece: string }[], mode: 'u' as Mode };
+  if ((o as string) === 'prince') return { base: 'b-wp-prince-w', hair: null, weapon: null, armor: [] as { key: string; piece: string }[], mode: 'w' as Mode };
   const m16 = MON16[o as string];
   if (m16) {
     const [mk, body, md] = m16;

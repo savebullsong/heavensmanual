@@ -180,7 +180,7 @@ for (const l of market) {
 const json = {
   v: 2, id: 'hk-causeway', W, H, tileMeters: full.tileMeters, codes: full.codes, types: full.types, tiles: tileArr.join(''),
   buildings, props, lanes, door, spawn: door, shop: false, city: 'hk',
-  edges: { w: null, e: null, c: door.j, i0: M, i1: W - M, j0: M, j1: H - M },
+  edges: { w: null, e: null, n: 'hk-harbour', c: door.j, i0: M, i1: W - M, j0: M, j1: H - M }, // 128차: 북쪽 끝 줄로 코즈웨이베이 부두(피풍당)와 이어진다
   hk: { tram, routes, flyI, fly: FLY, pillars, ritual, stalls, henJ, bands },
   attribution: full.attribution,
 };

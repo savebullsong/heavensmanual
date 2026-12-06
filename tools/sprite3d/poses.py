@@ -251,7 +251,16 @@ GEST.update({
     'crouch': [crouch() for _ in range(2)],
 })
 
-EXTRA = {'bow': BOW, 'stab': STAB, 'heavy': HEAVY, 'sit': [sit()], 'lotus': [lotus()], 'idle2': [idle2()], 'walk2': [walk2(f / 8) for f in range(8)], 'kick': KICK}
+def ledge():
+    """128차 천국의 왕자: 섬 끝에 걸터앉아 두 다리를 허공에 늘어뜨린 자세 — 허벅지는 앞으로 눕히고 정강이는 곧게 아래로,
+    두 손은 엉덩이 옆 바닥을 짚고, 고개를 조금 들어 하늘을 본다"""
+    return {'thigh.L': [('X', -86), ('Y', -4)], 'shin.L': [('X', 80)], 'foot.L': [('X', 10)],
+            'thigh.R': [('X', -84), ('Y', 4)], 'shin.R': [('X', 92)], 'foot.R': [('X', 6)],
+            'hips': [], 'spine': [('X', -6)], 'head': [('X', -14)],
+            'upper_arm.L': [('X', 14), ('Y', 26)], 'forearm.L': [('X', -14)], 'hand.L': [('X', 30)],
+            'upper_arm.R': [('X', 14), ('Y', -26)], 'forearm.R': [('X', -14)], 'hand.R': [('X', 30)]}
+
+EXTRA = {'bow': BOW, 'stab': STAB, 'heavy': HEAVY, 'sit': [sit()], 'lotus': [lotus()], 'idle2': [idle2()], 'walk2': [walk2(f / 8) for f in range(8)], 'kick': KICK, 'ledge': [ledge()]}
 
 def anims(mode):
     A = {'idle': [idle(mode)], 'walk': [walk(f / 8, mode) for f in range(8)], 'hit': hit(mode), 'fall': fall(mode)}
