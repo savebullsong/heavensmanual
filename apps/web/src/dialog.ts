@@ -180,7 +180,7 @@ export class Dialog {
       this.chooseRes = resolve;
       options.forEach((label, k) => {
         const b = document.createElement('button');
-        b.textContent = label;
+        b.textContent = wonify(label); // 126차: 선택지의 값도 그 도시 돈으로 (서울 치과가 바트로 뜨던 것)
         if (k === 0) b.className = 'primary';
         if (disabled.includes(k)) { b.disabled = true; b.className = 'off'; } // 34차: 고를 수 없는 선택지도 보여 준다 (조건이 모자람)
         b.onclick = () => {

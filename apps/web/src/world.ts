@@ -37,7 +37,7 @@ const cityOfZone = (z: { city?: string } | null | undefined): 'bkk' | 'seoul' | 
 import { bangkokClock, nightFactor } from './clock.ts';
 import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cuisineOf, storeOf, kindOf as bKindOf, mainPoi, signName, signNameZh2, type Poi, type StoreKind } from './names.ts';
 import * as sfx from './sfx.ts';
-import { MONSTERS, GUARDS, floorDef, GURMA_FULL, fordWob, type MonsterDef, type GuardDef, raidState, FIELD_BOSS, floorCurve, knightMul, fieldHpMul, fieldDmgMul, BOSS_PAY } from './hell.ts';
+import { MONSTERS, GUARDS, floorDef, GURMA_FULL, fordWob, type MonsterDef, type GuardDef, raidState, FIELD_BOSS, floorCurve, knightMul, fieldHpMul, fieldDmgMul, BOSS_PAY, monsterToHit, guardToHit, GUARD_POW } from './hell.ts';
 import { rollLoot, ITEMS, iconFor, moneyText, rollRealRare } from './items.ts';
 import { drawHellBank, drawAtone, drawRebirthGate, drawUpGate, drawStaffDoor, staffSignArt } from './hellhalls.ts';
 import { vistaParts, VISTA_UP_SS, type VistaPart } from './hellvista.ts';
@@ -157,7 +157,7 @@ import { streetProp, type PropPic } from './propgfx.ts';
 import { snapToGround } from './bldsnap.ts';
 import { decorOf } from './decor.ts';
 import { canEnter, drawRoom, drawFurn, tvScreen, clerkLook, grandpaLook, roomKind as roomKindOf, plaqueArt, doorPlaqueArt, deptName, HPAL, PAWN_LOOK } from './interior.ts';
-import { carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats } from '../../../packages/shared/src/rules.ts';
+import { carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, toHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats } from '../../../packages/shared/src/rules.ts';
 
 /** 61차 후속: 빛 효과 단순하게 (슬림젯 등 일부 브라우저에서 가산 혼합 · 화면 필터가 화면을 하얗게 번쩍이게 할 때) */
 /** 115차 개발 서버 시험용: 주소 ?month=7 로 홍콩 옷의 달을 바꿔 본다 (배포판에선 늘 0 — 실제 달) */
@@ -233,7 +233,8 @@ const bk = (w: { size?: number }) => (w.size ?? 1) * BODY_K;
 /** 114차: 경비병이 싸움을 알아채는 거리 · 달아난 이를 단념하는 거리 (칸) */
 const GUARD_SIGHT = 14, GUARD_GIVEUP = 18;
 /** 114차: 경계의 완성자들에게 맞아 쓰러지기까지 (초, 다가서는 시간 빼고) */
-const MONK_KILL_S = 9;
+/** 126차 경계의 완성자 한 분의 체력 (정해진 값 — 예전엔 내 초당 피해의 90배) */
+const MONK_HP = 6000;
 /** 114차: 이번 윤회의 악행이 쌓일수록 이름이 붉어진다 — 0이면 평소 빛(#fff6d8), 100이면 핏빛(#ff3b2e) */
 export function evilNameColor(ev = 0): string {
   const k = Math.max(0, Math.min(1, ev / 100));
@@ -243,6 +244,10 @@ export function evilNameColor(ev = 0): string {
 /** 42차: t = 가는 곳(길의 끝), v = 걷는 빠르기 — 위치를 0.2초마다 보내지 않고 목적지만 보낸다 (받는 쪽이 길을 찾아 걷게 한다) */
 export interface NetPos { x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number }
 interface Walker {
+  /** 126차 보스의 회복력 (1초에 차는 체력 · 싸우는 중에도) */
+  regen?: number;
+  /** 126차 경계의 완성자: 쓰러뜨려 다시 가부좌로 앉았다 (다시 일어서지 않는다) */
+  monkBeat?: boolean;
   /** 60차 3단계 후속: 나아가기 시작한 자리 · 거기서 못 벗어난 시간 (서 있는 이가 길목을 막아 제자리걸음하는 것 풀기) */
   stepAt?: [number, number]; stuckT?: number; stuckN?: number;
   /** 60차 후속: 마지막으로 비명을 지른 때(ms) */
@@ -764,6 +769,8 @@ export interface WorldHooks {
   bossBack?(floor: number): void;
   /** 가방에 먹을 것이 있는가 (구르마가 덤비지 않고 조른다) */
   hasFood(): boolean;
+  /** 126차 경계: 일어선 완성자를 모두 쓰러뜨렸다 (불다가 혀를 차며 강제로 환생시킨다) */
+  monksBeaten?(): void;
   /** 52차: 천국 음식을 갖고 있나 · 먹이를 줬다 (동물 · 우리 안의 인간 · 괴물) — 하나 줄이고 true */
   hasHeavenFood(): boolean;
   /** 52차: 베스크에게 진 빚 (노전) · 악행 비율(%) */
@@ -782,44 +789,46 @@ function cabLook(seoul: boolean, hk = false): Look {
 }
 // ───────────────────────── 31차 필드 보스 ─────────────────────────
 type FbPattern = 'charge' | 'ring' | 'pull' | 'leap' | 'coins' | 'slam' | 'pillars' | 'summon' | 'rain'; // 45차 summon = 졸개를 불러낸다 · rain = 하늘에서 불붙은 재가 쏟아진다
-interface FbDef { hp: number; dmg: [number, number]; size: number; passive: boolean; patterns: FbPattern[]; every: number; cash?: [number, number]; loot: [string, number][]; shards?: number; deed: DeedKey; col: number }
+interface FbDef { /** 126차 회복력 (1초) */ regen?: number; hp: number; dmg: [number, number]; size: number; passive: boolean; patterns: FbPattern[]; every: number; cash?: [number, number]; loot: [string, number][]; shards?: number; deed: DeedKey; col: number }
 /** 수쿰빗: 마피아 두목(필드 보스) · 방콕의 대식자(최후 보스) — 먼저 덤비지 않는다. 지옥: 층마다 하루 한 번 (설정집의 핵심 공격 두 가지) */
 /** 43차: 층주와 필드 보스가 너무 약했다 — 혼자서는 1층 층주도 버거운 수준으로 (한 대가 체력의 6~10%, 깊을수록 더) */
 const FB_HIT = 2.4, BOSS_HIT = 2.6;
+/** 126차 범위 공격(보스 기술 · 불길)은 빗나가도 이만큼 스친다 */
+const SPLASH = 0.3;
 /**
  * 45차 층주의 기술 (필드 보스와 같은 틀). 1층 아쉬갈은 환생 전 마지막 관문 — 기술 여덟, 체력이 반 아래면 성을 내어 더 자주 쓴다.
  * hp · loot · deed는 쓰지 않는다 (층주 값은 MONSTERS)
  */
 const BOSS_SK: Record<string, FbDef> = {
-  ashgal: { hp: 0, dmg: [38, 58], size: 0, passive: false, patterns: ['slam', 'charge', 'ring', 'pull', 'pillars', 'leap', 'summon', 'rain'], every: 5.5, loot: [], deed: 'fbossHell', col: 0xff6a1a },
+  ashgal: { hp: 0, dmg: [18, 27], size: 0, passive: false, patterns: ['slam', 'charge', 'ring', 'pull', 'pillars', 'leap', 'summon', 'rain'], every: 5.5, loot: [], deed: 'fbossHell', col: 0xff6a1a },
   // 60차: 6~9층 층주의 기술 (설정의 모습대로 세 가지씩)
-  lilmir: { hp: 0, dmg: [112, 151], size: 0, passive: false, patterns: ['summon', 'ring', 'pull'], every: 6, loot: [], deed: 'fbossHell', col: 0xc8e0ff },
-  dorkain: { hp: 0, dmg: [109, 151], size: 0, passive: false, patterns: ['pull', 'slam', 'pillars'], every: 6, loot: [], deed: 'fbossHell', col: 0x7ad0d0 },
-  fenrza: { hp: 0, dmg: [88, 120], size: 0, passive: false, patterns: ['charge', 'leap', 'summon'], every: 5.5, loot: [], deed: 'fbossHell', col: 0xffd04a },
-  crovel: { hp: 0, dmg: [81, 109], size: 0, passive: false, patterns: ['ring', 'pillars', 'pull'], every: 6, loot: [], deed: 'fbossHell', col: 0xd8b048 },
+  lilmir: { hp: 0, dmg: [40, 54], size: 0, passive: false, patterns: ['summon', 'ring', 'pull'], every: 6, loot: [], deed: 'fbossHell', col: 0xc8e0ff },
+  dorkain: { hp: 0, dmg: [36, 49], size: 0, passive: false, patterns: ['pull', 'slam', 'pillars'], every: 6, loot: [], deed: 'fbossHell', col: 0x7ad0d0 },
+  fenrza: { hp: 0, dmg: [33, 45], size: 0, passive: false, patterns: ['charge', 'leap', 'summon'], every: 5.5, loot: [], deed: 'fbossHell', col: 0xffd04a },
+  crovel: { hp: 0, dmg: [30, 40], size: 0, passive: false, patterns: ['ring', 'pillars', 'pull'], every: 6, loot: [], deed: 'fbossHell', col: 0xd8b048 },
   // 103차 인시토르: 울림이 둥글게 번지고(ring) · 끌어당기고(pull) · 땅에서 솟고(pillars) · 불붙은 재가 쏟아진다(rain) — 13층 층주 무형왕만큼
   insitor: { hp: 0, dmg: [58, 78], size: 0, passive: false, patterns: ['ring', 'pull', 'pillars', 'rain'], every: 5.2, loot: [], deed: 'fbossHell', col: 0xff6a2a },
 };
-// 125차: 층주 · 필드 보스는 혼자서는 못 잡게 — 인원수 규칙 없이 체력 · 피해만으로 (전투 시뮬: 그 층 장비의 보통 사람 혼자 0% · 둘 30~80% · 셋 90% 넘게, 음식 60개를 들어도 혼자는 거의 못 이긴다).
-//   현실의 마피아 두목 · 방콕의 대식자도 같은 기준 (구급상자를 연달아 먹는 사람 기준)
+// 126차: 혼자 못 잡는 보스 = 막강한 회복력 — 1초에 차는 체력(regen)이 '그 층보다 세 층 깊은 장비를 든 사람' 혼자의 초당 피해보다 크다(1층은 끝 장비 +11도 못 깎게 300).
+//   필드 보스는 회복형(피해는 예전대로) · 층주는 회복 + 막강한 공격 (전투 시뮬: 그 층 장비 셋이면 90% 넘게 · 혼자는 음식을 얼마나 들든 0%). 현실 두 보스도 같다
 // 103차: 1~2층 필드 보스를 혼자서는 버거운 선으로 (로크 6,400 → 10,500 · 굴론 7,000 → 11,500), 층마다 5~8%씩 고르게 (13층 널 26,000 → 22,600 — 무기 폭을 좁힌 몫)
 export const FB: Record<string, FbDef> = {
-  mafiaboss: { hp: 10400, dmg: [70, 112], size: 1.2, passive: true, patterns: ['coins', 'charge'], every: 7, cash: [2400, 5600], loot: [['pistol', 0.3], ['rifleammo', 0.4], ['diary', 0.5]], deed: 'fbossDown', col: 0xffd24a },
-  bkkeater: { hp: 14400, dmg: [85, 130], size: 1.45, passive: true, patterns: ['pull', 'ring', 'charge'], every: 6, cash: [4000, 8000], loot: [['katana', 0.25], ['shinsakuto', 0.08], ['firstaid', 0.8]], deed: 'fbossFinal', col: 0xc83a2a },
-  rokk: { hp: 42000, dmg: [60, 88], size: 1.5, passive: false, patterns: ['charge', 'ring'], every: 6.5, loot: [['ashhide', 0.45]], shards: 2, deed: 'fbossHell', col: 0xb8b0a4 },
-  gulon: { hp: 29900, dmg: [64, 92], size: 1.85, passive: false, patterns: ['pull', 'leap'], every: 6.5, loot: [['gulonstone', 0.45]], shards: 2, deed: 'fbossHell', col: 0xc8e05a },
-  merk: { hp: 38400, dmg: [74, 106], size: 1.65, passive: false, patterns: ['coins', 'slam'], every: 6, loot: [['redseal', 0.45]], shards: 3, deed: 'fbossHell', col: 0xf2c84a },
-  ferron: { hp: 40320, dmg: [78, 110], size: 1.55, passive: false, patterns: ['slam', 'pillars'], every: 6, loot: [['heartstone', 0.45]], shards: 3, deed: 'fbossHell', col: 0xff7a1a },
+  mafiaboss: { regen: 210, hp: 5200, dmg: [20, 32], size: 1.2, passive: true, patterns: ['coins', 'charge'], every: 7, cash: [1200, 2800], loot: [['pistol', 0.3], ['rifleammo', 0.4], ['diary', 0.5]], deed: 'fbossDown', col: 0xffd24a },
+  bkkeater: { regen: 210, hp: 7200, dmg: [24, 36], size: 1.45, passive: true, patterns: ['pull', 'ring', 'charge'], every: 6, cash: [2000, 4000], loot: [['katana', 0.25], ['shinsakuto', 0.08], ['firstaid', 0.8]], deed: 'fbossFinal', col: 0xc83a2a },
+  rokk: { regen: 300, hp: 8000, dmg: [30, 44], size: 1.5, passive: false, patterns: ['charge', 'ring'], every: 6.5, loot: [['ashhide', 0.45]], shards: 2, deed: 'fbossHell', col: 0xb8b0a4 },
+  gulon: { regen: 172, hp: 7800, dmg: [32, 46], size: 1.85, passive: false, patterns: ['pull', 'leap'], every: 6.5, loot: [['gulonstone', 0.45]], shards: 2, deed: 'fbossHell', col: 0xc8e05a },
+  merk: { regen: 192, hp: 10000, dmg: [32, 46], size: 1.65, passive: false, patterns: ['coins', 'slam'], every: 6, loot: [['redseal', 0.45]], shards: 3, deed: 'fbossHell', col: 0xf2c84a },
+  ferron: { regen: 209, hp: 10800, dmg: [34, 48], size: 1.55, passive: false, patterns: ['slam', 'pillars'], every: 6, loot: [['heartstone', 0.45]], shards: 3, deed: 'fbossHell', col: 0xff7a1a },
   // 48차 6~13층 필드 보스 (설정집의 핵심 공격 둘 · 전리품) — 층이 열리면
-  irene: { hp: 37800, dmg: [94, 130], size: 1.9, passive: false, patterns: ['summon', 'ring'], every: 5.5, loot: [['twinshard', 0.45]], shards: 3, deed: 'fbossHell', col: 0xc8e0ff },
-  varg: { hp: 37440, dmg: [91, 130], size: 1.5, passive: false, patterns: ['pull', 'leap'], every: 5.5, loot: [['sunkgreaves', 0.25]], shards: 4, deed: 'fbossHell', col: 0x7ad0d0 },
-  ornel: { hp: 39780, dmg: [80, 112], size: 1.45, passive: false, patterns: ['charge', 'pillars'], every: 5, loot: [['blackantler', 0.45]], shards: 4, deed: 'fbossHell', col: 0x8a6a3a },
-  temrok: { hp: 35200, dmg: [101, 139], size: 1.5, passive: false, patterns: ['ring', 'slam'], every: 5, loot: [['stilledhand', 0.45]], shards: 4, deed: 'fbossHell', col: 0xf2d27a },
-  molden: { hp: 30600, dmg: [114, 156], size: 2.1, passive: false, patterns: ['rain', 'pillars'], every: 5, loot: [['rotcore', 0.45]], shards: 5, deed: 'fbossHell', col: 0xe0c84a },
-  nomel: { hp: 28800, dmg: [120, 161], size: 2.0, passive: false, patterns: ['rain', 'pull'], every: 4.8, loot: [['blankcloak', 0.2]], shards: 5, deed: 'fbossHell', col: 0xf4f0e6 },
-  argon: { hp: 29250, dmg: [130, 172], size: 2.2, passive: false, patterns: ['charge', 'summon'], every: 4.8, loot: [['crownlessshield', 0.2], ['thronetear', 0.008]], shards: 6, deed: 'fbossHell', col: 0xc8a040 },
-  nullmaw: { hp: 31640, dmg: [123, 163], size: 2.3, passive: false, patterns: ['pull', 'ring'], every: 4.5, loot: [['abysscore', 0.45], ['starlessring', 0.006]], shards: 8, deed: 'fbossHell', col: 0x7a4aff },
-  manette: { hp: 39000, dmg: [94, 130], size: 2.0, passive: false, patterns: ['pull', 'slam', 'ring'], every: 5.5, loot: [['manettethread', 0.45], ['porcelainmask', 0.3]], shards: 3, deed: 'fbossHell', col: 0xf2eee6 }, // 43차 5층 실의 어미: 실로 끌어당기고 내리찍는다
+  irene: { regen: 255, hp: 13200, dmg: [36, 50], size: 1.9, passive: false, patterns: ['summon', 'ring'], every: 5.5, loot: [['twinshard', 0.45]], shards: 3, deed: 'fbossHell', col: 0xc8e0ff },
+  varg: { regen: 263, hp: 15300, dmg: [38, 54], size: 1.5, passive: false, patterns: ['pull', 'leap'], every: 5.5, loot: [['sunkgreaves', 0.25]], shards: 4, deed: 'fbossHell', col: 0x7ad0d0 },
+  ornel: { regen: 280, hp: 17000, dmg: [40, 56], size: 1.45, passive: false, patterns: ['charge', 'pillars'], every: 5, loot: [['blackantler', 0.45]], shards: 4, deed: 'fbossHell', col: 0x8a6a3a },
+  temrok: { regen: 307, hp: 19700, dmg: [42, 58], size: 1.5, passive: false, patterns: ['ring', 'slam'], every: 5, loot: [['stilledhand', 0.45]], shards: 4, deed: 'fbossHell', col: 0xf2d27a },
+  molden: { regen: 328, hp: 19600, dmg: [44, 60], size: 2.1, passive: false, patterns: ['rain', 'pillars'], every: 5, loot: [['rotcore', 0.45]], shards: 5, deed: 'fbossHell', col: 0xe0c84a },
+  nomel: { regen: 344, hp: 21100, dmg: [46, 62], size: 2.0, passive: false, patterns: ['rain', 'pull'], every: 4.8, loot: [['blankcloak', 0.2]], shards: 5, deed: 'fbossHell', col: 0xf4f0e6 },
+  argon: { regen: 376, hp: 23200, dmg: [50, 66], size: 2.2, passive: false, patterns: ['charge', 'summon'], every: 4.8, loot: [['crownlessshield', 0.2], ['thronetear', 0.008]], shards: 6, deed: 'fbossHell', col: 0xc8a040 },
+  nullmaw: { regen: 394, hp: 25300, dmg: [56, 74], size: 2.3, passive: false, patterns: ['pull', 'ring'], every: 4.5, loot: [['abysscore', 0.45], ['starlessring', 0.006]], shards: 8, deed: 'fbossHell', col: 0x7a4aff },
+  manette: { regen: 227, hp: 11900, dmg: [36, 50], size: 2.0, passive: false, patterns: ['pull', 'slam', 'ring'], every: 5.5, loot: [['manettethread', 0.45], ['porcelainmask', 0.3]], shards: 3, deed: 'fbossHell', col: 0xf2eee6 }, // 43차 5층 실의 어미: 실로 끌어당기고 내리찍는다
 };
 
 const PED_COUNT = 14;
@@ -5030,6 +5039,7 @@ export class WorldScene {
       }
       w.fb = sp.key;
       w.size = def.size;
+      if (def.regen) w.regen = def.regen;
       w.maxHp = def.hp;
       w.hp = sp.hp === undefined || !sp.mx ? def.hp : Math.max(1, Math.round(def.hp * Math.min(1, sp.hp / sp.mx))); // 125차: 적어 둔 체력은 그때의 최대 체력에 견준 몫으로 (최대 체력을 바꿔도 다친 만큼만 · 예전 기록은 가득)
       w.home = [at[0], at[1]];
@@ -5110,7 +5120,9 @@ export class WorldScene {
   private fbHitPlayer(w: Walker, mult: number) {
     const def = this.skillDef(w)!;
     if (this.dead || this.invisible) return;
+    this.splash = SPLASH; // 126차: 기술은 범위 공격 — 빗나가도 스친다
     this.hit(w, this.player, Math.round(rand(def.dmg[0], def.dmg[1]) * mult * FB_HIT), false, 'blunt');
+    this.splash = 0;
     this.shakeT = Math.max(this.shakeT, 0.25); this.shakeA = Math.max(this.shakeA, 4);
   }
   private fbCast(w: Walker) {
@@ -5261,7 +5273,7 @@ export class WorldScene {
         let hitMe = rings.some(([x, y, r]) => Math.hypot(p.x - x, p.y - y) <= r);
         if (!hitMe && line) { const [fx, fy, tx, ty] = line, ux = tx - fx, uy = ty - fy, L2 = ux * ux + uy * uy || 1, s0 = Math.max(0, Math.min(1, ((p.x - fx) * ux + (p.y - fy) * uy) / L2)); hitMe = Math.hypot(p.x - (fx + ux * s0), p.y - (fy + uy * s0)) <= 1.0; }
         for (const [x, y] of rings) this.burst(x, y, col, 10);
-        if (hitMe) this.mobStrikeIn(id, dmg, false, 'blunt');
+        if (hitMe) { this.splash = SPLASH; this.mobStrikeIn(id, dmg, false, 'blunt'); this.splash = 0; } // 126차 범위 공격
       });
     }
   }
@@ -7869,7 +7881,7 @@ export class WorldScene {
     if (!spot) return;
     const s2 = this.makeWalker(GUN_EATER_LOOK, spot[0], spot[1], 'suturer', 'pistol');
     s2.gunEater = true; s2.target = null; s2.firstBy = s2; s2.size = 1.06; // 그림이 뜨면 노린다 (thinkGunEater)
-    s2.maxHp = s2.hp = Math.round(Math.max(5000, this.myDps() * 35));
+    s2.maxHp = s2.hp = 6000; // 126차: 정해진 체력 (예전엔 내 초당 피해의 35배)
     s2.speed = Math.max(2.4, p.speed * 1.2);
     this.walkers.push(s2);
     const ls = t().gunEaterLines; this.bubble(s2, ls[Math.floor(Math.random() * ls.length)]);
@@ -9129,6 +9141,7 @@ export class WorldScene {
     const f = this.zone.hell?.floor ?? 1;
     w.mdef = m;
     w.size = m.scale;
+    if (m.regen) w.regen = m.regen; // 126차 보스의 회복력
     // 44차: 깊은 들판 · 층주의 터의 괴물은 사납다 (체력 1.9배 · 피해 1.5배 · 노전과 영격 두 배쯤)
     if (this.zone.hell && !m.boss && this.regionAt(i, j) % 3 !== 0) w.elite = true;
     if (w.elite) w.size = (w.size ?? 1) * 1.08;
@@ -10250,7 +10263,7 @@ export class WorldScene {
     dmg = Math.max(1, Math.round(dmg) - (this.gear.dr ?? 0));
     const m = this.mirrors.get(id);
     if (m && m.down <= 0) { this.hit(m, p, dmg, crit, k); return; }
-    if (!this.rollHits(4)) return;
+    if (!this.rollHits(4)) { if (!this.splash) return; dmg = Math.max(1, Math.round(dmg * this.splash)); } // 126차: 범위 공격은 빗나가도 스친다
     p.hp -= dmg; p.hurtT = 0.18; this.combatT = 0;
     this.hooks.hp(Math.max(0, p.hp), p.maxHp);
     if (p.hp <= 0) this.die('beaten');
@@ -12236,15 +12249,14 @@ export class WorldScene {
   private guards: Walker[] = [];
   /**
    * 81차 천국에서 사람을 쳤다 → 치안 천사가 하늘에서 내려와 실제로 싸운다 (대본이 아니다).
-   * 천사의 체력은 내 초당 피해의 90배 남짓(아무리 세져도 한 천사를 쓰러뜨리는 데 한참 걸린다) · 한 대에 내 최대 체력의 9~13% ·
-   * 갑옷과 회피를 지나 반드시 맞는다 · 나보다 빠르다. 하나를 쓰러뜨리면 둘이 더 내려온다 (최대 여섯). 죽이지 않고 체력 1까지 제압한다
+   * 126차: 체력 14,000 · 한 대 95~140 · 명중 24(영격 48 · 공격력 18) — 주사위를 굴리고 갑옷의 피해 감소를 받는다 · 나보다 빠르다. 하나를 쓰러뜨리면 둘이 더 내려온다 (최대 여섯). 죽이지 않고 체력 1까지 제압한다
    */
   heavenGuards(n: number) {
     if (this.dead || this.realm !== 'heaven') return;
     const p = this.player, L = t();
     this.subdued = false;
     this.guards = this.guards.filter((g) => this.walkers.includes(g) && !g.sprite.destroyed && (g.landT ?? 0) > -50);
-    const hp = Math.round(Math.max(12000, this.myDps() * 90));
+    const hp = 14000; // 126차: 정해진 체력 (예전엔 내 초당 피해의 90배)
     const add = Math.min(HGUARD_MAX, this.guards.length + 2) - this.guards.length;
     const spots = [[1.6, 0.4], [-0.4, 1.6], [-1.6, -0.4], [0.4, -1.6]] as const;
     for (let k = 0; k < add; k++) {
@@ -12263,15 +12275,17 @@ export class WorldScene {
   }
   private guardLine = 0;
   /**
-   * 114차 경계에서 손을 들었다 → 가부좌한 완성자들이 모두 일어나 맨주먹으로 친다. 대천사 · 악마기사와 맞먹는다:
-   * 체력은 내 초당 피해의 90배 남짓 · 반드시 맞는다 · 나보다 빠르다 · 쓰러져도 3초면 일어난다 · 10초 남짓이면 맞아 쓰러진다 (monkPunch).
-   * 치는 내내 자비로운 설법을 한다 (한 번에 한 분만). 쓰러지면 현실에서 다시 태어난다 (main)
+   * 114차 경계에서 손을 들었다 → 가부좌한 완성자들이 모두 일어나 맨주먹으로 친다. 대천사 · 악마기사와 맞먹는다.
+   * 126차: 정해진 능력치로 싸운다 (예전엔 내 초당 피해의 90배 체력 · 반드시 맞고 · 10초면 쓰러지게 맞춘 대본) —
+   * 체력 6,000 · 한 대 140~190(갑옷의 피해 감소를 받는다) · 명중 30(영격 60 · 공격력 30) · 나보다 빠르다.
+   * 아주 센 사람은 오래 버티고 이길 수도 있다: 쓰러뜨린 분은 다시 가부좌로 앉고, 모두 앉으면 불다가 혀를 차며 강제로 환생시킨다 (main monksBeaten).
+   * 치는 내내 자비로운 설법을 한다 (한 번에 한 분만). 내가 쓰러지면 현실에서 다시 태어난다 (main)
    */
   private monksRise() {
     if (this.dead) return;
-    const p = this.player, hp = Math.round(Math.max(15000, this.myDps() * 90));
+    const p = this.player, hp = MONK_HP;
     let n = 0;
-    const ms = this.walkers.filter((m) => m.monk && !m.monkFist).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)); // 가까운 분부터
+    const ms = this.walkers.filter((m) => m.monk && !m.monkFist && !m.monkBeat).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)); // 가까운 분부터
     for (const m of ms) {
       m.monk = false; m.monkFist = true; m.still = undefined;
       m.wait = 0; m.maxHp = m.hp = hp; m.speed = Math.max(2.5, p.speed * 1.25);
@@ -12284,19 +12298,6 @@ export class WorldScene {
     sfx.thud(sfx.spot(0, 0));
     const first = this.walkers.filter((m) => m.monkFist).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
     if (first) { const ls = t().monkRise; this.bubble(first, ls[Math.floor(Math.random() * ls.length)]); }
-  }
-  /**
-   * 114차: 경계에서는 맞아 죽기까지 10초 남짓 — 몇 분이 둘러싸든, 쉬는 자리의 회복이나 물약이 있든 체력이 첫 주먹부터 9초에 걸쳐 고르게 줄어
-   * 바닥에 닿는다 (다가서는 1초쯤을 더해 손을 든 뒤 대략 10초). 갑옷의 피해 감소도 지나간다. 4초 넘게 주먹이 멎으면 처음부터 다시 센다
-   */
-  private monkHitAt = -1;
-  private monkFightAt = -1;
-  private monkPunch(tg: Walker) {
-    // 처음이거나 4초 넘게 멎었다가 다시 맞기 시작하면: 지금 남은 체력에서 이어 센다 (가득 찼으면 9초, 반이면 4.5초)
-    if (this.monkFightAt < 0 || this.time - this.monkHitAt > 4) this.monkFightAt = this.time - (1 - Math.max(0, tg.hp) / tg.maxHp) * MONK_KILL_S;
-    this.monkHitAt = this.time;
-    const want = tg.maxHp * Math.max(0, 1 - (this.time - this.monkFightAt) / MONK_KILL_S); // 지금쯤 남아 있을 체력
-    return Math.max(tg.maxHp * 0.002, tg.hp - want) * (0.92 + Math.random() * 0.16);
   }
   private thinkMonk(w: Walker, dt: number) {
     const p = this.player;
@@ -12927,8 +12928,14 @@ export class WorldScene {
   // ───────────────────────── 싸움 ─────────────────────────
   /** 나를 맞히려는 쪽의 명중 보너스 (d20 에 더한다) */
   private toHitBonus(w: Walker): number {
-    if (w.gdef) return 10;
-    if (w.mdef) { const fc = floorCurve(this.zone.hell?.floor ?? 1); return w.mdef.boss || w.insitor ? fc.bossHit : fc.hit; } // 46차 기준점 (1~5층은 예전 그대로)
+    // 126차: 모두 영격 · 공격력으로 (사람끼리와 같은 식 toHit) — 괴물은 MON_ACC, 경비병은 층마다
+    if (w.gdef) return guardToHit(this.zone.hell?.floor ?? 1);
+    if (w.mdef) return monsterToHit(w.mdef.key);
+    if (w.monkFist) return toHit(60, 30); // 경계의 완성자 (30)
+    if (w.hguard) return toHit(48, 18); // 치안 천사 (24)
+    if (w.gunEater) return toHit(36, 21); // 총을 든 대식자 (21)
+    if (w.muay === 'm') return toHit(30, 15); // 파약 사범 (17)
+    if (w.fb === 'bkkeater') return 6; // 방콕의 대식자
     if (w.kind === 'suturer') return 8;
     if (w.kind === 'fighter') return 5;
     if (w.kind === 'remote') return 4;
@@ -12938,11 +12945,12 @@ export class WorldScene {
     if (w.gang === 'pickpocket') return 4;
     return 3; // 불량배
   }
-  private rollHits(bonus: number, demon = false) {
-    const ac = armorClass(this.gear.def, this.stats.agi);
-    // 101차: 지옥 악마는 아무리 두꺼운 갑옷이라도 열에 셋은 맞힌다 (d20에서 15 이상이면 — 예전엔 강화 방어구로 20만 맞히던 것)
-    return rollToHit(bonus, demon ? Math.min(ac, bonus + 15) : ac).hit;
+  private rollHits(bonus: number) {
+    // 126차: '갑옷이 아무리 두꺼워도 열에 셋은 맞는다'를 뺐다 — 주사위 그대로 (1은 늘 빗나가고 20은 늘 맞는다)
+    return rollToHit(bonus, armorClass(this.gear.def, this.stats.agi)).hit;
   }
+  /** 126차: 지금 맞히는 것이 범위 공격(보스 기술의 표식 · 불길)이면 빗나가도 이만큼은 스친다 */
+  private splash = 0;
   private hit(from: Walker, to: Walker, dmg: number, crit = false, kind?: sfx.HitKind) {
     if (to.emerging) to.emerging = false;
     if (to.kind === 'goatking' || to.kind === 'gkwalk' || to.kind === 'grete' || (to.kind === 'reflection' && !to.target)) return; // 80차: 염소대왕 · 그레테는 손을 들면 둘이 함께 치고(goatWrath), 거울 속 인간은 결투로
@@ -13001,9 +13009,9 @@ export class WorldScene {
     }
     // 17차 회피: 공격자가 d20 + 명중 보너스를 굴려 내 회피 등급(10 + 방어력 ÷ 2 + 민첩 ÷ 5)을 넘어야 맞는다. 방어력은 피해를 줄이지 않는다
     if (to.spar?.refl && from.isPlayer && (to.spar.dr ?? 0) > 0) dmg = Math.max(1, dmg - to.spar.dr!); // 80차: 거울 속 인간도 내 갑옷의 피해 감소를 그대로
-    if (to.isPlayer && from !== to && from.kind !== 'remote' && !from.spar?.refl && !from.hguard && !from.monkFist && !from.gunEater && !this.rollHits(this.toHitBonus(from), !!(from.mdef || from.fb) && !!this.zone.hell)) { // 81차: 치안 천사 · 총을 든 대식자도 반드시 맞힌다 // 80차: 거울 속 인간은 나처럼 반드시 맞힌다 // 50차: 사람끼리는 pvpHit에서 이미 굴렸다
-      // 46차: 빗나가도 스친다 (101차: 1층부터 10% — 10층부터는 회피만으로 버틸 수 없다)
-      const gz = (from.mdef || from.fb) && this.zone.hell ? floorCurve(this.zone.hell.floor).graze : 0;
+    if (to.isPlayer && from !== to && from.kind !== 'remote' && !from.spar?.refl && !this.rollHits(this.toHitBonus(from))) { // 126차: 치안 천사 · 총을 든 대식자 · 완성자도 주사위를 굴린다 // 80차: 거울 속 인간은 나처럼 반드시 맞힌다 // 50차: 사람끼리는 pvpHit에서 이미 굴렸다
+      // 126차: 빗나가도 스치는 것은 범위 공격만 — 보스 기술의 표식(this.splash) · 불씨귀의 불길 (예전엔 지옥 악마의 모든 주먹이 10~35% 스쳤다)
+      const gz = this.splash || (from.mdef?.flame ? SPLASH : 0);
       if (gz <= 0 || dmg <= 0) return;
       dmg = Math.max(1, Math.round(dmg * gz)); crit = false;
     } // 31차: 헛방 — 글자 없이 (휘두름만 있고 타격음·번쩍임·움찔이 없다)
@@ -13065,7 +13073,7 @@ export class WorldScene {
       if (to.isPlayer) dmg = Math.min(dmg, Math.max(0, to.hp - 1)); // 경비병은 죽이지 않는다: 체력 1까지 제압
     }
     if (from.hguard && to.isPlayer) dmg = Math.min(dmg, Math.max(0, to.hp - 1)); // 81차: 치안 천사도 죽이지 않는다 — 체력 1까지 제압해 데려간다
-    if (from.isPlayer && !to.pkHurt && (NAMED_PK.has(to.kind) || to.kind === 'clerk')) { to.pkHurt = true; const want = to.kind === 'clerk' ? Math.max(30000, Math.round(this.myDps() * 150)) : 800; if (to.maxHp > 5000 || to.maxHp < want) to.maxHp = to.hp = want; } // 81차: 이름 있는 이 · 점원 — 처음 맞을 때 체력을 맞춘다
+    if (from.isPlayer && !to.pkHurt && (NAMED_PK.has(to.kind) || to.kind === 'clerk')) { to.pkHurt = true; const want = to.kind === 'clerk' ? 30000 : 800; /* 126차: 점원 체력도 정해진 값 (예전엔 내 초당 피해의 150배) */ if (to.maxHp > 5000 || to.maxHp < want) to.maxHp = to.hp = want; } // 81차: 이름 있는 이 · 점원 — 처음 맞을 때 체력을 맞춘다
     if (from.isPlayer && to.mdef) to.pdmg = (to.pdmg ?? 0) + Math.min(dmg, Math.max(0, to.hp));
     if (from.isPlayer && to.mdef?.key === 'gurma') to.pHitAt = performance.now(); // 93차: 때린 지 얼마 안 됐으면 먹이를 줘도 화가 안 풀린다
     if (to.mdef || to.fb) this.noteDmg(to, this.contribKey(from), Math.min(dmg, Math.max(0, to.hp))); // 69차 기여도
@@ -13281,7 +13289,7 @@ export class WorldScene {
     // 경비병: 쓰러뜨려도 보상·카르마·영격 없음. 잠시 뒤 자리로 돌아온다
     if (w.gdef && w.duel) { w.duel = false; w.target = null; w.down = 6; this.hooks.staffDuel?.(true); return; } // 93차: 내려가려고 붙은 싸움에서 경비병이 넘어졌다
     if (w.gdef) { w.down = 25; w.warnT = 0; if (by.isPlayer) this.float(w, t().guardNoReward, '#c9c0b0'); return; }
-    if (w.monkFist) { w.down = 3; return; } // 114차: 완성자는 곧 털고 일어선다
+    if (w.monkFist) { w.down = 2.5; return; } // 126차: 쓰러뜨린 완성자는 다시 가부좌로 앉는다 (아래 일어서는 자리에서)
     if (w.hguard) { w.down = 6; if (by.isPlayer) this.hguardMore(); return; } // 81차: 치안 천사는 곧 털고 일어나고, 둘이 더 내려온다
     // 20차 천국: 악마를 쓰러뜨려도 보상·경험치·카르마 없음. 천사는 쓰러졌다 다시 일어난다
     if (this.realm === 'heaven' && (w.mdef || w.kind === 'angel' || w.kind === 'passer')) {
@@ -14290,10 +14298,10 @@ export class WorldScene {
     } else {
       w.atkT = w.muay ? (w.muay === 'm' ? 0.55 : 0.62) : w.monkFist ? 0.72 : w.hguard ? 0.85 : w.gunEater ? 0.22 : w.spar?.rate ? w.spar.rate : w.noeulAlly ? 0.48 : w.kind === 'goat' ? 1.05 : w.kind === 'dog' ? 0.75 : w.gdef ? w.gdef.atk : w.mdef ? w.mdef.atk : w.kind === 'suturer' ? (w.monster ? 0.68 : 0.8) : w.weak ? 1.25 : w.weapon === 'pistol' ? 1.4 : w.gang ? 0.8 : 0.9;
       const f = this.zone.hell?.floor ?? 1;
-      const base = w.monkFist ? (tg.isPlayer ? this.monkPunch(tg) : rand(70, 100)) : w.muay === 'm' ? (tg.isPlayer ? tg.maxHp * (0.05 + Math.random() * 0.03) : rand(45, 75)) : w.muay === 'f' ? rand(20, 34) * (1 + 0.3 * (f - 1)) * 1.9 : w.hguard ? (tg.isPlayer ? tg.maxHp * (0.09 + Math.random() * 0.04) : rand(60, 90)) : w.gunEater ? (tg.isPlayer ? tg.maxHp * (0.07 + Math.random() * 0.04) : rand(40, 60)) : w.spar ? rand(w.spar.dmg[0], w.spar.dmg[1]) : w.fb && FB[w.fb] ? rand(FB[w.fb].dmg[0], FB[w.fb].dmg[1]) * FB_HIT : w.kind === 'goat' ? rand(10, 19) : w.kind === 'dog' ? rand(4, 9) * (this.night === 1 ? 1.25 : 1) : w.kind === 'angel' ? rand(30, 52) : w.gdef ? (tg.isPlayer ? Math.max(rand(w.gdef.dmg[0], w.gdef.dmg[1]) * 0.6, tg.maxHp * 0.12) : rand(w.gdef.dmg[0], w.gdef.dmg[1])) * (tg.sealT && tg.sealT > 0 ? 1.5 : 1) : w.mdef ? rand(w.mdef.dmg[0], w.mdef.dmg[1]) * (w.mdef.boss ? BOSS_HIT * (1 + 0.15 * (f - 1)) : hellDmgMul(f)) * (w.sealT && w.sealT > 0 ? 0.5 : 1) * (w.elite ? 1.5 : 1) * floorCurve(f).dmg * knightMul(w.mdef.key, f) * (w.mdef.boss ? 1 : fieldDmgMul(f)) : w.kind === 'suturer' ? (w.pkDmg ? rand(Math.round(w.pkDmg * 0.8), Math.round(w.pkDmg * 1.2)) : rand(10, 18) * (w.monster ? 1.6 : 1)) : w.marion ? rand(w.marion.dmg[0], w.marion.dmg[1]) : w.kind === 'fighter' ? rand(20, 34) * (1 + 0.3 * (f - 1)) * (w.ace ? 1.6 : w.shooter ? 0.9 : 1) : w.weak ? rand(1, 4) : w.stiffBoss ? (w.stiffBoss === 2 ? rand(26, 42) : rand(6, 12)) + (w.weapon ? 3 : 0) : w.kind === 'passer' ? (w.gunman ? rand(14, 22) : rand(3, 7) + (w.weapon ? 3 : 0)) * (1 + 0.9 * (w.ptier ?? 0)) * (w.civ ? CIV[w.civ].dmg : 1) : w.gang === 'mafia' ? rand(10, 17) + (w.weapon ? 4 : 0) : w.gang === 'robber' ? rand(6, 12) + (w.weapon ? 3 : 0) : w.gang === 'enforcer' ? rand(13, 21) + (w.weapon ? 4 : 0) : w.gang === 'boxer' ? rand(11, 19) : w.gang === 'pickpocket' ? rand(3, 6) + (w.weapon ? 3 : 0) : w.gang === 'collector' ? rand(8, 14) + (w.weapon ? 3 : 0) : rand(3, 7) + (w.weapon ? 2 : 0);
+      const base = w.monkFist ? rand(140, 190) : w.muay === 'm' ? rand(60, 85) : w.muay === 'f' ? rand(20, 34) * (1 + 0.3 * (f - 1)) * 1.9 : w.hguard ? rand(95, 140) : w.gunEater ? rand(70, 105) : w.spar ? rand(w.spar.dmg[0], w.spar.dmg[1]) : w.fb && FB[w.fb] ? rand(FB[w.fb].dmg[0], FB[w.fb].dmg[1]) * FB_HIT : w.kind === 'goat' ? rand(10, 19) : w.kind === 'dog' ? rand(4, 9) * (this.night === 1 ? 1.25 : 1) : w.kind === 'angel' ? rand(30, 52) : w.gdef ? rand(w.gdef.dmg[0], w.gdef.dmg[1]) * GUARD_POW * (tg.sealT && tg.sealT > 0 ? 1.5 : 1) : w.mdef ? rand(w.mdef.dmg[0], w.mdef.dmg[1]) * (w.mdef.boss ? BOSS_HIT * (1 + 0.15 * (f - 1)) : hellDmgMul(f)) * (w.sealT && w.sealT > 0 ? 0.5 : 1) * (w.elite ? 1.5 : 1) * floorCurve(f).dmg * knightMul(w.mdef.key, f) * (w.mdef.boss ? 1 : fieldDmgMul(f)) : w.kind === 'suturer' ? (w.pkDmg ? rand(Math.round(w.pkDmg * 0.8), Math.round(w.pkDmg * 1.2)) : rand(10, 18) * (w.monster ? 1.6 : 1)) : w.marion ? rand(w.marion.dmg[0], w.marion.dmg[1]) : w.kind === 'fighter' ? rand(20, 34) * (1 + 0.3 * (f - 1)) * (w.ace ? 1.6 : w.shooter ? 0.9 : 1) : w.weak ? rand(1, 4) : w.stiffBoss ? (w.stiffBoss === 2 ? rand(26, 42) : rand(6, 12)) + (w.weapon ? 3 : 0) : w.kind === 'passer' ? (w.gunman ? rand(14, 22) : rand(3, 7) + (w.weapon ? 3 : 0)) * (1 + 0.9 * (w.ptier ?? 0)) * (w.civ ? CIV[w.civ].dmg : 1) : w.gang === 'mafia' ? rand(10, 17) + (w.weapon ? 4 : 0) : w.gang === 'robber' ? rand(6, 12) + (w.weapon ? 3 : 0) : w.gang === 'enforcer' ? rand(13, 21) + (w.weapon ? 4 : 0) : w.gang === 'boxer' ? rand(11, 19) : w.gang === 'pickpocket' ? rand(3, 6) + (w.weapon ? 3 : 0) : w.gang === 'collector' ? rand(8, 14) + (w.weapon ? 3 : 0) : rand(3, 7) + (w.weapon ? 2 : 0);
       if (w.maskPhase === 1) w.atkT *= 0.7; // 54차 마르시온 웃는 가면: 빠르게
       const rcrit = !!w.spar?.refl && Math.random() * 100 < (w.spar.crit ?? 0); // 80차 거울 속 인간: 나와 같은 치명
-      const dmg = Math.max(1, Math.round(base * (w.maskPhase === 2 ? 1.5 : 1) * (rcrit ? CRIT_MULTIPLIER : 1)) - (tg.isPlayer && !w.hguard && !w.gunEater && !w.monkFist ? this.gear.dr ?? 0 : 0)); // 우는 가면: 무겁게 · 81차: 치안 천사의 빛 · 총을 든 대식자의 총알은 갑옷을 지난다
+      const dmg = Math.max(1, Math.round(base * (w.maskPhase === 2 ? 1.5 : 1) * (rcrit ? CRIT_MULTIPLIER : 1)) - (tg.isPlayer ? this.gear.dr ?? 0 : 0)); // 우는 가면: 무겁게 · 126차: 치안 천사 · 대식자 · 완성자의 한 대도 갑옷의 피해 감소를 받는다 (누구를 치든 같은 값 — 최대 체력 몇 % 규칙은 뺐다)
       this.startAttack(w, tg, dmg, rcrit);
     }
   }
@@ -14727,7 +14735,11 @@ export class WorldScene {
             if (w.noeulAlly) { w.hp = Math.round(w.maxHp * 0.4); w.act = null; w.riseT = 0.5; w.sprite.rotation = 0; const ul = t().crusadeNoeulUp; this.bubble(w, ul[Math.floor(Math.random() * ul.length)]); continue; } // 45차
             if (w.kind === 'marionette') { if (w.petKey) { this.hooks.petGone('dead'); this.hooks.notice(t().petDied.replace('{m}', w.petName ?? '')); } this.removeWalker(w); continue; } // 43차: 줄이 끊긴 인형은 다시 일어나지 않는다 · 60차 길들인 짐승도
             if (w.standAt) { w.x = w.standAt[0]; w.y = w.standAt[1]; w.standAt = undefined; } // 81차: 서 있던 자리로
-            if (w.monkFist) { w.hp = w.maxHp; w.act = null; w.riseT = 0.4; w.sprite.rotation = 0; w.target = this.dead ? null : this.player; w.repathT = 0; continue; } // 114차
+            if (w.monkFist) { // 126차: 진 완성자는 그 자리에 다시 가부좌로 앉는다 — 모두 앉으면 불다가 온다
+              w.monkFist = false; w.monkBeat = true; w.monk = true; w.still = 'lotus'; w.hp = w.maxHp; w.act = null; w.riseT = 0.4; w.sprite.rotation = 0; w.target = null; w.path = []; w.speed = 0; w.wait = 1e9;
+              if (!this.dead && !this.walkers.some((x) => x.monkFist)) this.hooks.monksBeaten?.();
+              continue;
+            }
             if (w.kind === 'soul' || w.kind === 'vendor') { w.hp = w.maxHp; continue; }
             if (w.hguard) { w.hp = w.maxHp; w.act = null; w.riseT = 0.4; w.sprite.rotation = 0; w.target = this.dead || this.subdued ? null : this.player; w.repathT = 0; continue; } // 81차 치안 천사
             if (w.kind === 'clerk' && this.realm === 'real') continue; // 81차: 쓰러진 점원은 새 직원이 올 때까지 그대로
@@ -14737,6 +14749,7 @@ export class WorldScene {
           }
         }
       } else if (!(w.isPlayer && this.dead)) this.fight(w, dt);
+      if (w.regen && !w.mirror && w.down <= 0 && w.hp < w.maxHp) w.hp = Math.min(w.maxHp, w.hp + w.regen * dt); // 126차 보스의 회복력 (싸우는 중에도 · 손님 화면의 거울 몹은 방장이 보낸 체력)
       if (w.sprite.destroyed) continue;
       const stepped = w.mirror ? w.mirror.mv : w.down <= 0 && !(w.isPlayer && this.dead) && this.stepWalker(w, dt);
       // 61차: 곧장 다가서는 몹 · 경비병도 걷는 모습 (무빙샷을 쫓을 때 미끄러지던 것)

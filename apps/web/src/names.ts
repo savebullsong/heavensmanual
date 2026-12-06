@@ -184,6 +184,20 @@ export function designatePost(z: { id: string; city?: string; buildings: Buildin
   b.pois = [{ t: 'post_office', n: nm[2], nko: nm[0], nth: nm[1], nen: nm[2] } as unknown as Poi];
   if (!b.sign) { const okL = [0, 1, -1].some((d) => walk(b!.i0 + Math.floor(b!.w / 2) + d, b!.j0 + b!.d)); b.sign = okL ? 'left' : 'right'; }
 }
+/** 126차 병원 진료과: 업종과 이름으로 고른다 (치과 · 피부과 · 성형외과 · 모발 · 안과 · 내과 · 종합병원 · 동물병원 · 그 밖은 의원) */
+export function deptOf(b: Building): 'dent' | 'skin' | 'plastic' | 'hair' | 'eye' | 'internal' | 'general' | 'hospital' | 'vet' {
+  const ps = (b as B).pois ?? [], t = ps[0]?.t ?? '';
+  const nm = ps.map((p) => `${p.n ?? ''} ${p.nko ?? ''} ${p.nen ?? ''} ${p.nth ?? ''}`).join(' ').toLowerCase();
+  if (t === 'veterinary' || /동물병원|veterin|\bvet\b|สัตว์|獸醫/.test(nm)) return 'vet';
+  if (t === 'dentist' || /치과|dental|dentist|ทันตกรรม|牙科|smile|สไมล์/.test(nm)) return 'dent';
+  if (/성형|plastic|ศัลยกรรม|整形/.test(nm)) return 'plastic';
+  if (/모발|hair|ปลูกผม|植髮/.test(nm)) return 'hair';
+  if (/안과|eye|lasik|จักษุ|眼科/.test(nm)) return 'eye';
+  if (/내과|internal|อายุรกรรม|內科/.test(nm)) return 'internal';
+  if (/피부|skin|derma|리프팅|lifting|laser|빔|ผิว|皮膚|클리닉/.test(nm)) return 'skin'; // 서울 강남의 '○○클리닉'은 거의 피부 · 미용
+  if (t === 'hospital' || /병원|hospital|โรงพยาบาล|醫院/.test(nm)) return 'hospital';
+  return 'general';
+}
 /**
  * 125차 법률사무소: 지도 자료에 한 곳도 없었다 — 도시마다 하나 (방콕 아속 · 서울 서초 법조 거리 · 홍콩 코즈웨이베이).
  * 가게가 없는 알맞은 크기의 건물을 문에서 조금 떨어진 큰길 쪽으로 고른다. 이름은 동네 이름만 (실제 법인 이름은 쓰지 않는다)

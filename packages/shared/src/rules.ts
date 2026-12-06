@@ -262,12 +262,15 @@ export function statDamage(s: { str: number; agi: number }, ranged: boolean): nu
   return Math.round(ranged ? s.agi * AGI_RANGED : s.str * STR_MELEE);
 }
 /**
- * 50차 사람끼리의 명중 보너스: 치는 쪽 영격(레벨)과 공격력으로 — 2 + 영격 ÷ 3 + 공격력 ÷ 3 (최대 20)
- * 영격 5 · 공격력 9면 6, 영격 20 · 공격력 30이면 18
+ * 50차 명중 보너스: 치는 쪽 영격(레벨)과 공격력으로 — 2 + 영격 ÷ 3 + 공격력 ÷ 3.
+ * 126차: 사람끼리만이 아니라 괴물 · 보스 · 경비병 · 치안 천사 · 수도승도 모두 이 식 하나로 (각자 영격과 공격력을 가진다). 최대 20 → 30
+ * 영격 5 · 공격력 9면 6, 영격 20 · 공격력 30이면 18. 굴림은 rollToHit — 1은 늘 빗나가고 20은 늘 맞는다 (어느 쪽도 100%는 없다)
  */
-export function pvpToHit(rank: number, atk: number): number {
-  return Math.min(20, 2 + Math.floor(Math.max(0, rank) / 3) + Math.floor(Math.max(0, atk) / 3));
+export const TO_HIT_MAX = 30;
+export function toHit(rank: number, atk: number): number {
+  return Math.min(TO_HIT_MAX, 2 + Math.floor(Math.max(0, rank) / 3) + Math.floor(Math.max(0, atk) / 3));
 }
+export const pvpToHit = toHit;
 export function rollToHit(bonus: number, ac: number, roll = 1 + Math.floor(Math.random() * 20)): { hit: boolean; roll: number; nat20: boolean } {
   if (roll === 1) return { hit: false, roll, nat20: false };
   if (roll === 20) return { hit: true, roll, nat20: true };
