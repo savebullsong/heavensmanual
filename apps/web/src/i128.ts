@@ -3,9 +3,7 @@ import type { Lang } from './i18n.ts';
 
 interface Tx128 {
   /** 부두에 들어설 때 장소 이름 아래 한 줄 */
-  harbourSub: string;
   /** 코즈웨이베이에서 부두로 올라가기 전 묻는 창에 덧붙이는 한 줄 (센 적이 많은 곳) */
-  harbourWarn: string;
   daraName: string;
   daraSub: string;
   daraLook: string;
@@ -40,8 +38,6 @@ interface Tx128 {
 
 export const X128: Record<Lang, Tx128> = {
   ko: {
-    harbourSub: '산책하는 시민들 사이로 거친 것들이 어슬렁거린다',
-    harbourWarn: '부두에는 사자탈과 조직원이 많습니다. 아직 약하다면 조심하세요.',
     daraName: '다라',
     daraSub: '방파제에서 바다를 보는 여자',
     daraLook: '방파제 끝에 서서 바다만 본다. 소금기에 바랜 옷자락이 바람에 붙었다 떨어진다.',
@@ -81,8 +77,6 @@ export const X128: Record<Lang, Tx128> = {
     lotingRise: '부두 쪽 물이 크게 갈라진다 — 비늘 덮인 무언가가 올라왔다.',
   },
   th: {
-    harbourSub: 'ท่ามกลางผู้คนที่เดินเล่น มีสิ่งดุร้ายเดินวนเวียนอยู่',
-    harbourWarn: 'ที่ท่าเรือมีหัวสิงโตและพวกแก๊งอยู่มาก ถ้ายังไม่แข็งแรงพอ โปรดระวัง',
     daraName: 'ดารา',
     daraSub: 'ผู้หญิงที่มองทะเลอยู่บนเขื่อนกันคลื่น',
     daraLook: 'ยืนอยู่ปลายเขื่อนกันคลื่น มองแต่ทะเล ชายเสื้อที่ซีดเพราะไอเกลือแนบตัวแล้วปลิวไปตามลม',
@@ -122,8 +116,6 @@ export const X128: Record<Lang, Tx128> = {
     lotingRise: 'น้ำทางท่าเรือแยกออกกว้าง — มีบางอย่างที่มีเกล็ดขึ้นมา',
   },
   en: {
-    harbourSub: 'Rough things prowl among the strolling locals',
-    harbourWarn: 'The pier is full of lion masks and gangsters. Be careful if you are still weak.',
     daraName: 'Dara',
     daraSub: 'A woman watching the sea from the breakwater',
     daraLook: 'She stands at the end of the breakwater and only watches the sea. Her salt-faded hem clings and lifts in the wind.',

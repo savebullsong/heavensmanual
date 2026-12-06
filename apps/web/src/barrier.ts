@@ -1,7 +1,7 @@
 // 118차 길목 막기: 걸을 수 있어 보이지만 못 가는 곳 — 그 경계에 막힌 것이 눈에 보이게 세운다.
 //   · 달동네 산비탈(hill)과 골목 사이: 낮은 시멘트 · 벽돌 담장 (겨울엔 위에 눈)
 //   · 구역 끝(걷는 범위 밖)으로 이어지는 길: 찻길 · 골목은 붉고 흰 플라스틱 방호벽, 보도 · 빈터는 긴 화단
-//   이웃 구역으로 나가는 서쪽 · 동쪽 끝은 막지 않는다 (그쪽은 걸어 나가는 길)
+//   이웃 구역으로 나가는 끝(서 · 동, 131차부터 북 · 남도)은 막지 않는다 (그쪽은 걸어 나가는 길)
 // 좌표: 칸 한가운데 바닥이 (cx, cy). i 한 칸 = 화면 (+32, +16), j 한 칸 = (−32, +16), 높이 1 = 위로 1점
 import { TYPES, type Zone, type Prop } from './zone.ts';
 import type { PropPic } from './propgfx.ts';
@@ -39,6 +39,7 @@ export function barrierProps(z: Zone): Prop[] {
       else if (!inside && e) {
         // 이웃 구역으로 걸어 나가는 끝(서 · 동)은 열어 둔다
         if ((a < e.i0 && e.w) || (a >= e.i1 && e.e)) continue;
+        if ((b < e.j0 && e.n) || (b >= e.j1 && e.s)) continue; // 131차: 북 · 남으로 이어지는 끝(코즈웨이베이 ↔ 부두)도 열어 둔다 — 방호벽 · 화단이 길을 막은 것처럼 보였다
         kind = t === 'road' || t === 'cross' || t === 'median' || t === 'soi' ? 'xbarrier' : seoul ? 'xhedgek' : 'xhedge';
       }
       if (!kind) continue;

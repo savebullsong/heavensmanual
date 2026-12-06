@@ -33,6 +33,7 @@ import { LB } from './lobby123.ts';
 import { X124, faithAngel } from './i124.ts';
 import { X128 } from './i128.ts';
 import { X130 } from './i130.ts';
+import { X131 } from './i131.ts';
 import { HEAVEN_ID } from './heavenworld.ts';
 const TRAIT_LINE = (k: 'pacifist' | 'saint') => TRAIT_TX[lang()][k];
 /** 122차: 구역의 도시 (드랍 설정) — 표시가 없으면 방콕 */
@@ -246,7 +247,7 @@ export function evilNameColor(ev = 0): string {
   return `#${c(0xff, 0xff)}${c(0xf6, 0x3b)}${c(0xd8, 0x2e)}`;
 }
 /** 42차: t = 가는 곳(길의 끝), v = 걷는 빠르기 — 위치를 0.2초마다 보내지 않고 목적지만 보낸다 (받는 쪽이 길을 찾아 걷게 한다) */
-export interface NetPos { x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number }
+export interface NetPos { x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1 }
 interface Walker {
   /** 126차 보스의 회복력 (1초에 차는 체력 · 싸우는 중에도) */
   regen?: number;
@@ -439,6 +440,8 @@ interface Walker {
   beg?: boolean; // 2층 층주 구르마: 먹을 것을 든 영혼에게는 싸우지 않고 조른다
   asleep?: boolean; // 배불러 잠든 구르마
   lingerT?: number; // 싸우다 나간 사람의 몸이 남아 있는 시간
+  /** 131차: 창을 내려 둔 사람 머리 위 '자리 비움' */
+  afTag?: Container;
   /** 41차 몹 나누기: 방장이 붙인 번호 · 손님 기기에서는 방장 몹을 비추는 거울 */
   nid?: number;
   mirror?: { tx: number; ty: number; d: Dir; seen: number; an: number; mv: boolean };
@@ -7758,7 +7761,7 @@ export class WorldScene {
     if (Math.random() < dt * 3) {
       let best: Walker | null = null, bd = 7;
       for (const m of this.walkers) {
-        if (!m.mdef || m.mdef.boss || m.fb || m.down > 0) continue;
+        if (!m.mdef || m.mdef.boss || m.fb || m.down > 0 || m.mirror) continue; // 131차: 방장의 괴물(거울)과는 싸우지 않는다 — 기기마다 따로 있는 영혼이 남의 괴물을 끝없이 치던 것 (130차: 그 주먹이 손님 경험치로 들어갔다)
         const d = Math.hypot(m.x - w.x, m.y - w.y);
         if (d < bd) { bd = d; best = m; }
       }
@@ -10210,8 +10213,37 @@ export class WorldScene {
       h: Math.round((p.hp / p.maxHp) * 100) / 100,
       c: this.criminalT > 0 ? 1 : undefined,
       k: this.dead ? 1 : undefined,
+      sf: this.safeSpot() ? 1 : undefined,
+      cb: this.combatT < 10 ? 1 : undefined,
+      af: typeof document !== 'undefined' && document.visibilityState === 'hidden' ? 1 : undefined,
     };
   }
+  /** 131차 '자리 비움' 꼬리표: 옅은 회색 알약 · 작은 초승달 */
+  private afTagMake(): Container {
+    const c = new Container(); c.eventMode = 'none';
+    const tx = this.crisp(new Text({ text: X131[lang()].afkTag, style: { fontFamily: 'system-ui, sans-serif', fontSize: 10, fontWeight: '700', fill: '#e8e4da' } }));
+    tx.anchor.set(0.5, 1);
+    const w = tx.width + 18, bg = new Graphics();
+    bg.roundRect(-w / 2, -tx.height - 4, w, tx.height + 5, 7).fill({ color: 0x2a2a30, alpha: 0.86 }).stroke({ color: 0xc8c2b4, width: 1, alpha: 0.55 });
+    bg.circle(-w / 2 + 8, -tx.height / 2 - 1.5, 3.2).fill(0xf2e2a8); bg.circle(-w / 2 + 9.6, -tx.height / 2 - 2.6, 2.8).fill({ color: 0x2a2a30 });
+    tx.position.set(5, 0);
+    c.addChild(bg, tx);
+    this.objects.addChild(c);
+    return c;
+  }
+  private afTagOff(w: Walker) { w.afTag?.destroy({ children: true }); w.afTag = undefined; }
+  /**
+   * 131차 나가기 규칙의 '안전한 곳': 건물 안 · 천국 · 지옥 마을(쉼터) · 층계 대기소 · 광산 작업장.
+   * 여기서 게임을 끄면 몸이 바로 사라지고, 밖(현실의 거리 · 지옥 들판)에서 끄면 5초(싸우는 중엔 30초) 그 자리에 남는다
+   */
+  safeSpot(): boolean {
+    const p = this.player;
+    if (!p || this.dead || this.zone.interior || this.realm === 'heaven' || this.realm === 'border') return true;
+    if (this.zone.hell) return this.inRest(p.x, p.y) || !!this.inSafe(p.x, p.y);
+    return false;
+  }
+  /** 131차: 싸우는 중인가 (10초 안에 치거나 맞았다) */
+  get inCombat() { return this.combatT < 10; }
   /** 42차: 내 둘레 40칸 안에 다른 사람이 없다 (보내는 횟수를 더 줄인다) */
   get netAlone() { const p = this.player; return !this.walkers.some((w) => w.kind === 'remote' && !w.lingerT && Math.hypot(w.x - p.x, w.y - p.y) < 40); }
   /** 실시간: 다른 사람 나타남·움직임 */
@@ -11097,7 +11129,7 @@ export class WorldScene {
   /** 129차: 채널을 옮긴다 — 다른 영혼은 모두 걷고(남는 몸 없이), 보던 몹은 그대로 내 것으로 이어받는다 (새 채널에 방장이 있으면 그때 바뀐다) */
   leaveChannel(): string[] {
     const gone: string[] = [];
-    for (const w of this.walkers.slice()) if (w.rid) { gone.push(w.rid); if (this.player.target === w) this.player.target = null; w.sprite.destroy(); w.bubble?.destroy(); w.bubble = undefined; this.walkers.splice(this.walkers.indexOf(w), 1); }
+    for (const w of this.walkers.slice()) if (w.rid) { gone.push(w.rid); if (this.player.target === w) this.player.target = null; w.sprite.destroy(); w.bubble?.destroy(); w.bubble = undefined; this.afTagOff(w); this.walkers.splice(this.walkers.indexOf(w), 1); }
     this.setNet(true, this.myNetId, 0);
     return gone;
   }
@@ -11106,8 +11138,11 @@ export class WorldScene {
     if (k < 0) return;
     const r = this.walkers[k];
     // 싸우다 나가면 몸이 30초 남는다 (그동안 맞으면 쓰러진다 — 지금은 이 기기 안에서만)
-    const fighting = this.recentAttacker(id) || this.struckFirst.has(id) || this.player.target === r || r.rpos?.c;
-    if (fighting && r.down <= 0 && !r.lingerT) { r.lingerT = 30; r.rpos = undefined; r.path = []; return; }
+    // 131차 나가기 규칙: 안전한 곳에서 나가면 바로 사라진다 · 밖이면 5초 · 싸우는 중(그 사람이 알린 것 · 나와 싸우던 것 · 범죄자)이면 30초
+    const fighting = this.recentAttacker(id) || this.struckFirst.has(id) || this.player.target === r || r.rpos?.c || r.rpos?.cb;
+    const linger = r.rpos?.k ? 0 : fighting ? 30 : r.rpos && !r.rpos.sf ? 5 : 0;
+    if (linger > 0 && r.down <= 0 && !r.lingerT) { r.lingerT = linger; r.rpos = { ...(r.rpos ?? { x: r.x, y: r.y, d: r.dir, m: 0 }), m: 0, t: undefined, af: undefined }; r.path = []; this.afTagOff(r); return; }
+    this.afTagOff(r);
     r.sprite.destroy(); r.bubble?.destroy(); r.bubble = undefined;
     this.walkers.splice(k, 1);
   }
@@ -15188,10 +15223,14 @@ export class WorldScene {
           // 싸우다 나간 사람의 몸: 30초 뒤 사라진다
           w.lingerT -= dt;
           this.pose(w, false, dt);
-          if (w.lingerT <= 0) { w.sprite.destroy(); w.bubble?.destroy(); w.bubble = undefined; this.walkers.splice(this.walkers.indexOf(w), 1); }
+          if (w.lingerT <= 0) { w.sprite.destroy(); w.bubble?.destroy(); w.bubble = undefined; this.afTagOff(w); this.walkers.splice(this.walkers.indexOf(w), 1); }
           continue;
         }
         this.moveRemote(w, dt);
+        if (w.rpos?.af && w.down <= 0) { // 131차: 창을 내려 둔 사람 — 머리 위 '자리 비움' (돌아오면 걷힌다)
+          if (!w.afTag) w.afTag = this.afTagMake();
+          const [ax, ay] = iso(w.x, w.y); w.afTag.position.set(Math.round(ax), Math.round(ay - 56 * bk(w))); w.afTag.zIndex = 1e6 - 4; w.afTag.alpha = 0.88 + Math.sin(this.time * 2) * 0.1;
+        } else if (w.afTag) this.afTagOff(w);
         if (w.bubble) { // 91차 채팅: 다른 사람 머리 위 말풍선도 따라가고 사라진다
           w.bubbleT -= dt;
           const [bx, by] = iso(w.x, w.y);

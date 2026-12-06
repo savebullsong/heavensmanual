@@ -137,6 +137,7 @@ export function cuisineOf(b: Building): string | undefined {
   const k = storeOf(b);
   if (k !== 'food' && k !== 'cafe') return undefined;
   const FOOD = ['restaurant', 'fast_food', 'food_court', 'marketplace'], CAFE = ['cafe', 'bakery', 'coffee', 'tea', 'ice_cream'];
+  if (k === 'cafe' && cafeNamed(mainPoi(b))) return undefined; // 131차: 이름만 카페인 식당 — 식당 요리(중식 등) 차림표를 쓰지 않는다
   return ((b as B).pois ?? []).find((p) => (k === 'food' ? FOOD : CAFE).includes(p.t))?.c;
 }
 
@@ -331,12 +332,20 @@ export function hasBank(b: Building) {
 
 /** 물건을 살 수 있는 가게 */
 export type StoreKind = 'mart' | 'pharmacy' | 'food' | 'cafe';
+/** 131차: 이름이 카페인 식당 (지도 자료엔 식당 · 패스트푸드로 적혔지만 간판 · 이름은 카페 — 홍콩 'OO Café' 같은 곳) · 커피 · 디저트 가게 */
+const CAFE_NAME = /caf[eé]|coffee|espresso|咖啡|珈琲|카페|커피|คาเฟ่|กาแฟ|bakery|베이커리|patisserie|dessert|디저트/i;
+export function cafeNamed(p: Poi | null): boolean {
+  if (!p || !['restaurant', 'fast_food'].includes(p.t)) return false;
+  if (p.c && /coffee|cake|dessert|bubble_tea|donut|crepe/.test(p.c)) return true;
+  return [p.n, p.nen, p.nko, p.nth].some((s) => !!s && CAFE_NAME.test(s));
+}
 export function storeOf(b: Building): StoreKind | null {
   // 32차: 대표 가게(첫 POI)만 — 미용실 건물 2층 식당 때문에 미용실 문에서 음식을 팔던 문제
   const main = mainPoi(b);
   for (const p of main ? [main] : []) {
     if (['convenience', 'supermarket', 'kiosk', 'variety_store'].includes(p.t)) return 'mart';
     if (['pharmacy', 'chemist'].includes(p.t)) return 'pharmacy';
+    if (cafeNamed(p)) return 'cafe'; // 131차: 이름이 카페면 카페 (안도 카페 · 메뉴도 커피와 디저트)
     if (['restaurant', 'fast_food', 'food_court', 'marketplace'].includes(p.t)) return 'food';
     if (['cafe', 'bakery', 'coffee', 'tea', 'ice_cream'].includes(p.t)) return 'cafe';
   }

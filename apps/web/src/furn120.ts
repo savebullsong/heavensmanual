@@ -19,6 +19,7 @@ export const EXTRA120: Record<string, number> = {
   pawnfront: 24, pawnwall: 6, // 123차 지옥 로비 반납 창구 (전당포 세 금빛 공 · 지붕)
   grilltable: 92, pizzaoven: 40, watchbench: 36, dressform: 8, grandclock: 14, wallcase: 6, phonewall: 6, fabricwall: 6, wineshelf: 8, sakeshelf: 10,
   towermodel: 30, renderwall: 4, // 125차 분양 사무소
+  pastrycase: 8, cafebar: 22, cafefridge: 6, // 131차 카페: 유리 케이크 진열장 · 에스프레소 바 · 유리문 냉장고
   sushibar: 16, tower: 6, agentdesk: 22, globe: 8, fitting: 8, jbust: 18, eyetest: 20, pizzapass: 22, wallrack: 8, suitrack: 8, cuttable: 10, sewing: 22,
 };
 
@@ -611,6 +612,120 @@ export function drawFurn120(kind: string, c: FCtx): boolean {
         }
       });
       box(i - 0.03, j, i1 + 0.03, yf + 0.03, h, h + 3, mix(wd, '#ffffff', 0.15), wd, mix(wd, '#000000', 0.3));
+      break;
+    }
+    case 'pastrycase': {
+      // 131차 카페 유리 진열장: 짙은 호두나무 받침(놋쇠 발판) · 앞으로 기운 유리 · 두 단 — 아래 홀 케이크(딸기 · 초코 · 말차 · 치즈) · 위 작은 과자(마카롱 줄 · 쿠키 · 크루아상 · 컵케이크) · 유리 위 따뜻한 등 줄 · 가격 꽂이
+      const x0 = i + 0.03, x2 = i1 - 0.03, y0 = j + 0.06, y2 = j1 - 0.08, wood = '#4a2e1e', zb = 11;
+      B3(x0, y0, x2, y2, 0, zb, wood);
+      for (let x = x0 + 0.2; x < x2 - 0.1; x += 0.4) quadY(y2 + 0.002, x, x + 0.02, 2, zb - 2, mix(wood, '#000000', 0.3));
+      quadY(y2 + 0.003, x0, x2, 0.5, 2, '#c9a23e'); // 놋쇠 발판
+      box(x0 - 0.02, y0, x2 + 0.02, y2 + 0.02, zb, zb + 1.2, '#efe8dc', '#d8d0c2', '#c0b8aa'); // 대리석 바닥판
+      // 안쪽: 짙은 뒤판(물건이 또렷하게) · 뒤쪽 반만 덮는 윗단 (아랫단 케이크가 위에서 보이게)
+      quadY(y0 + 0.04, x0 + 0.04, x2 - 0.04, zb + 1, h - 1, '#3a2418');
+      top(x0 + 0.05, y0 + 0.06, x2 - 0.05, y2 - 0.1, zb + 1.25, '#f6f2ea'); // 아랫단 흰 바닥
+      const z1 = zb + 1.2, z2 = zb + 8, ym = y0 + 0.42;
+      top(x0 + 0.05, y0 + 0.06, x2 - 0.05, ym, z2, '#efe8dc'); quadY(ym, x0 + 0.05, x2 - 0.05, z2 - 0.8, z2, '#c8bfae');
+      quadX(x0 + 0.06, y0 + 0.06, ym, zb + 1.2, z2, '#5a3a28'); // 윗단 받침 옆판
+      // 아랫단(앞): 홀 케이크 — 한 조각씩 잘라 낸 단면
+      const cakes: [string, string, string][] = [['#f6e6da', '#e83a4a', '#fbf2ea'], ['#5a3424', '#2a160e', '#7a4a32'], ['#cfe2a8', '#6a9a2a', '#eef4dc'], ['#f8e8b8', '#e8a83a', '#fff8e4']];
+      const n1 = Math.max(2, Math.floor((x2 - x0) / 0.5));
+      for (let k = 0; k < n1; k++) {
+        const cx = x0 + 0.27 + k * ((x2 - x0 - 0.54) / Math.max(1, n1 - 1)), cy = y2 - 0.3, [body, deco, cream] = cakes[k % cakes.length];
+        disc(cx, cy, z1 + 0.2, 7.4, 3.7, '#e8e4dc'); disc(cx, cy, z1 + 0.6, 7, 3.5, '#d8d2c6'); // 접시
+        for (let zz = z1 + 0.8; zz < z1 + 6; zz += 0.7) disc(cx, cy, zz, 5.8, 2.9, Math.floor((zz - z1) / 1.6) % 2 ? cream : body);
+        disc(cx, cy, z1 + 6.2, 5.8, 2.9, cream); disc(cx - 0.01, cy - 0.01, z1 + 6.4, 4.6, 2.2, mix(cream, '#ffffff', 0.4));
+        for (let q = 0; q < 6; q++) { const t2 = (q / 6) * Math.PI * 2; dot(cx + Math.cos(t2) * 0.13, cy + Math.sin(t2) * 0.13, z1 + 7.4, deco, 2, 2); }
+        dot(cx, cy, z1 + 8, deco, 3, 2);
+        const [ax, ay] = P(cx + 0.06, cy + 0.1, z1 + 6.2); g.fillStyle = mix(body, '#000000', 0.18); g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax + 6, ay + 1.6); g.lineTo(ax + 6, ay + 7.4); g.lineTo(ax, ay + 5.6); g.fill(); // 잘라 낸 자리
+        g.fillStyle = cream; g.fillRect(Math.round(ax), Math.round(ay + 2.4), 6, 1);
+      }
+      // 윗단(뒤): 마카롱 줄 · 쿠키 · 크루아상 · 컵케이크
+      const mac = ['#f6b8c8', '#b8e0c8', '#f6e08a', '#c8b8f0', '#f6c89a', '#a8d8f0'];
+      let x = x0 + 0.14, n = 0; const yy = y0 + 0.26;
+      while (x < x2 - 0.2) {
+        const kind2 = n % 4;
+        if (kind2 === 0) { for (let q = 0; q < 4; q++) { const col = mac[(n + q) % mac.length]; disc(x + q * 0.08, yy, z2 + 1.2, 2.4, 1.3, col); disc(x + q * 0.08, yy, z2 + 2.3, 2.4, 1.1, '#fff6ec'); disc(x + q * 0.08, yy, z2 + 3.2, 2.4, 1.3, col); } x += 0.42; }
+        else if (kind2 === 1) { for (let q = 0; q < 3; q++) { disc(x + q * 0.1, yy + 0.02, z2 + 0.9 + q * 1.2, 3, 1.5, '#c8904a'); dot(x + q * 0.1, yy + 0.02, z2 + 1.6 + q * 1.2, '#4a2a18', 1, 1); dot(x + q * 0.1 + 0.03, yy + 0.02, z2 + 1.4 + q * 1.2, '#4a2a18', 1, 1); } x += 0.38; }
+        else if (kind2 === 2) { const [cx2, cy2] = P(x + 0.13, yy, z2 + 2.4); g.fillStyle = '#d89a48'; g.beginPath(); g.ellipse(cx2, cy2, 6, 3, 0, Math.PI, 0); g.fill(); g.fillStyle = '#b8742e'; for (let q = -2; q <= 2; q++) g.fillRect(Math.round(cx2 + q * 2.2), Math.round(cy2 - 2.4), 1, 2); g.fillStyle = '#f2c070'; g.fillRect(Math.round(cx2 - 3), Math.round(cy2 - 2), 2, 1); x += 0.34; }
+        else { disc(x + 0.09, yy, z2 + 1.6, 2.6, 1.4, '#c86a3a'); for (let q = 0; q < 3; q++) disc(x + 0.09, yy, z2 + 3 + q * 1.1, 2.8 - q * 0.7, 1.4 - q * 0.3, ['#f6c8d8', '#fbe0ea', '#ffffff'][q]); dot(x + 0.09, yy, z2 + 6.6, '#d8283a', 2, 2); x += 0.28; }
+        n++;
+      }
+      // 가격 꽂이 (작은 흰 팻말)
+      for (let k = 0; k < n1; k++) { const cx = x0 + 0.27 + k * ((x2 - x0 - 0.54) / Math.max(1, n1 - 1)) + 0.16; quadY(y2 - 0.08, cx - 0.07, cx + 0.07, z1 + 0.2, z1 + 2.6, '#fbfaf6'); dot(cx - 0.03, y2 - 0.08, z1 + 1.8, '#3a2a22', 2, 1); }
+      // 유리: 앞으로 기운 앞판 · 윗판 · 옆판 · 빛줄기
+      const yf = y2 - 0.02, yb = y2 - 0.22;
+      poly([P(x0, yf, zb + 1.2), P(x2, yf, zb + 1.2), P(x2, yb, h), P(x0, yb, h)], night ? '#cfe8f2' : '#e4f4f8', night ? 0.12 : 0.08);
+      poly([P(x0, y0, h), P(x2, y0, h), P(x2, yb, h), P(x0, yb, h)], '#f0fafc', 0.1);
+      quadX(x2, y0, yf, zb + 1.2, h, '#e4f4f8', 0.1);
+      for (let q = 0; q < 2; q++) { const xa = x0 + 0.25 + q * (x2 - x0) * 0.45; poly([P(xa, yf, zb + 3), P(xa + 0.08, yf, zb + 3), P(xa + 0.18, yb, h - 1), P(xa + 0.1, yb, h - 1)], '#ffffff', 0.35); }
+      line(P(x0, yb, h), P(x2, yb, h), '#c9a23e', 1); line(P(x0, yf, zb + 1.2), P(x2, yf, zb + 1.2), '#c9a23e', 1);
+      line(P(x2, y0, h), P(x2, yb, h), '#c9a23e', 1); line(P(x2, yf, zb + 1.2), P(x2, yb, h), '#c9a23e', 1);
+      // 위의 따뜻한 등 줄
+      for (let xx = x0 + 0.2; xx < x2 - 0.1; xx += 0.35) glow(xx, y0 + 0.2, h - 1.5, 6, 'rgba(255,214,140,A)', lit(0.35));
+      break;
+    }
+    case 'cafebar': {
+      // 131차 에스프레소 바 (손님 쪽 계산대): 세로 나무 판 몸 · 밝은 원목 상판 — 왼쪽부터 쌓은 흰 잔 · 계산기(작은 화면) · 팁 유리병 · 원두 그라인더(콩 호퍼) · 두 구 에스프레소 머신(크롬 · 붉은 판 · 압력계 둘 · 스팀 막대 · 위에 데우는 잔)
+      //   직원이 가려지지 않게 무엇이든 상판에서 16 이하
+      const x0 = i + 0.02, x2 = i1 - 0.02, y0 = j + 0.06, y2 = j1 - 0.08, wood = '#6a4a32';
+      B3(x0, y0, x2, y2, 0, h - 3, wood);
+      for (let x = x0 + 0.08; x < x2 - 0.04; x += 0.16) quadY(y2 + 0.002, x, x + 0.1, 3, h - 5, mix(wood, x % 0.32 < 0.16 ? '#ffffff' : '#000000', 0.08));
+      quadY(y2 + 0.003, x0, x2, h - 6, h - 5, '#c9a23e');
+      box(x0 - 0.05, y0 - 0.02, x2 + 0.05, y2 + 0.06, h - 3, h, '#e8d2b0', '#d2b890', '#b89a72');
+      const zt = h;
+      // 쌓은 잔 (두 줄)
+      for (let q = 0; q < 2; q++) for (let s2 = 0; s2 < 4; s2++) { const cx = x0 + 0.18 + q * 0.16; disc(cx, y0 + 0.35, zt + 1 + s2 * 1.6, 2.6, 1.3, '#f6f4ee'); disc(cx, y0 + 0.35, zt + 1.6 + s2 * 1.6, 2.4, 1.1, '#e2ded4'); }
+      // 계산기
+      { const xa = x0 + 0.55, xb = xa + 0.38; B3(xa, y0 + 0.3, xb, y2 - 0.12, zt, zt + 3, '#2a2a2e'); poly([P(xa + 0.04, y0 + 0.32, zt + 3), P(xb - 0.04, y0 + 0.32, zt + 3), P(xb - 0.04, y0 + 0.38, zt + 9), P(xa + 0.04, y0 + 0.38, zt + 9)], '#1e1e22'); poly([P(xa + 0.07, y0 + 0.335, zt + 3.8), P(xb - 0.07, y0 + 0.335, zt + 3.8), P(xb - 0.07, y0 + 0.37, zt + 8.2), P(xa + 0.07, y0 + 0.37, zt + 8.2)], night ? '#7ad8ff' : '#9ae0f6'); }
+      // 팁 유리병
+      { const cx = x0 + 1.08; disc(cx, j + 0.55, zt, 2.6, 1.3, '#cfe6ee'); quadY(j + 0.55, cx - 0.06, cx + 0.06, zt, zt + 5, '#e4f4f8', 0.4); dot(cx - 0.02, j + 0.55, zt + 2, '#3a8a4a', 2, 2); dot(cx + 0.02, j + 0.55, zt + 3, '#c9a23e', 1, 1); }
+      // 그라인더: 검은 몸 · 위 투명 호퍼 속 원두
+      { const cx = x2 - 1.05; B3(cx - 0.1, y0 + 0.28, cx + 0.1, y0 + 0.5, zt, zt + 8, '#2a2622'); poly([P(cx - 0.12, y0 + 0.39, zt + 8), P(cx + 0.12, y0 + 0.39, zt + 8), P(cx + 0.16, y0 + 0.39, zt + 15), P(cx - 0.16, y0 + 0.39, zt + 15)], '#5a3a24'); poly([P(cx - 0.12, y0 + 0.4, zt + 8), P(cx + 0.12, y0 + 0.4, zt + 8), P(cx + 0.16, y0 + 0.4, zt + 15), P(cx - 0.16, y0 + 0.4, zt + 15)], '#e8f4f8', 0.3); for (let q = 0; q < 5; q++) dot(cx - 0.1 + q * 0.05, y0 + 0.4, zt + 10 + (q % 2), '#3a2218', 1, 1); }
+      // 에스프레소 머신
+      {
+        const xa = x2 - 0.88, xb = x2 - 0.08, ya = y0 + 0.12, yb = y0 + 0.62;
+        box(xa, ya, xb, yb, zt, zt + 11, '#dfe4e8', '#aab3ba', '#8a949c');
+        box(xa - 0.02, ya - 0.02, xb + 0.02, yb + 0.02, zt + 11, zt + 12, '#8a949c', '#d8dde0', '#c0c6ca'); // 잔 데우는 쇠 윗판 (짙게 — 흰 잔이 보이게)
+        quadY(yb + 0.002, xa + 0.04, xb - 0.04, zt + 5, zt + 10, '#b8282a'); // 붉은 앞판
+        for (const q of [0.3, 0.7]) { const xm = xa + (xb - xa) * q; ringY(yb + 0.004, xm, zt + 8.2, 0.07, 1.5, '#f6f4ee'); ringY(yb + 0.005, xm, zt + 8.2, 0.045, 1, '#ffffff'); dot(xm, yb + 0.006, zt + 8.6, '#c8282a', 1, 1); } // 압력계
+        for (const q of [0.32, 0.68]) { const xm = xa + (xb - xa) * q; B3(xm - 0.05, yb - 0.02, xm + 0.05, yb + 0.06, zt + 3, zt + 5, '#2a2a2e'); line(P(xm, yb + 0.06, zt + 4), P(xm + 0.02, yb + 0.22, zt + 4), '#1e1e1e', 2); } // 추출구 · 포터필터 손잡이
+        box(xa + 0.06, yb - 0.04, xb - 0.06, yb + 0.12, zt, zt + 1, '#8a9298', '#6a7278', '#5a6268'); // 받침
+        line(P(xb - 0.02, yb, zt + 7), P(xb + 0.04, yb + 0.06, zt + 2), '#c8ced2', 1.5); // 스팀 막대
+        for (let q = 0; q < 3; q++) { disc(xa + 0.18 + q * 0.22, (ya + yb) / 2, zt + 12.4, 2.6, 1.3, '#f6f4ee'); disc(xa + 0.18 + q * 0.22, (ya + yb) / 2, zt + 14, 2.4, 1.1, '#ffffff'); } // 데우는 잔 (엎어 둔)
+        line(P(xa, yb, zt + 11), P(xb, yb, zt + 11), '#ffffff', 1);
+      }
+      break;
+    }
+    case 'cafefridge': {
+      // 131차 카페 유리문 냉장고: 크림색 틀 · 위 원목 띠 · 칸마다 유리문(가는 금테 · 세로 손잡이) · 안: 병 주스(오렌지 · 초록 · 붉은) · 우유병 · 물 · 샌드위치 · 컵 디저트 · 안쪽 하얀 불빛
+      const x0 = i + 0.04, x2 = i1 - 0.04, y0 = j + 0.06, y2 = j1 - 0.1;
+      B3(x0, y0, x2, y2, 0, h, '#ece6da');
+      quadY(y2 + 0.002, x0 + 0.02, x2 - 0.02, h - 7, h - 1.5, '#8a6242'); quadY(y2 + 0.003, x0 + 0.06, x2 - 0.06, h - 4.8, h - 3.8, '#f2d9a8', 0.9);
+      const doors = Math.max(1, Math.round(x2 - x0));
+      for (let dI = 0; dI < doors; dI++) {
+        const a0 = x0 + dI * ((x2 - x0) / doors) + 0.05, a1 = x0 + (dI + 1) * ((x2 - x0) / doors) - 0.05;
+        quadY(y2 + 0.003, a0, a1, 3, h - 9, night ? '#f4f2e6' : '#faf8f0'); // 안쪽 빛
+        const shelves = [6, 15, 24, 33, 42].filter((z) => z < h - 12);
+        shelves.forEach((z, row) => {
+          quadY(y2 + 0.004, a0 + 0.02, a1 - 0.02, z - 0.8, z, '#d0d6da');
+          let x = a0 + 0.06, n = 0;
+          while (x < a1 - 0.1) {
+            const k = (row * 5 + n + dI * 3) % 7;
+            if (row === 0 && k % 2 === 0) { const [sx, sy] = P(x + 0.1, y2 + 0.005, z); g.fillStyle = '#f2e2c0'; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 7, sy); g.lineTo(sx + 3.5, sy - 5); g.fill(); g.fillStyle = '#7aa84a'; g.fillRect(Math.round(sx + 1), Math.round(sy - 2), 5, 1); x += 0.24; n++; continue; } // 샌드위치
+            if (row === 1 && k % 3 === 0) { quadY(y2 + 0.005, x, x + 0.12, z, z + 5, '#e8f4f8', 0.8); quadY(y2 + 0.006, x, x + 0.12, z, z + 2, '#5a3424'); quadY(y2 + 0.006, x, x + 0.12, z + 2, z + 4, '#fbf2e4'); dot(x + 0.03, y2 + 0.006, z + 4.6, '#e83a4a', 1, 1); x += 0.17; n++; continue; } // 컵 디저트
+            const col = ['#f29a2a', '#7ab83a', '#d8303a', '#f6f4ee', '#cfe6f0', '#f2c84a', '#9a3a8a'][k];
+            quadY(y2 + 0.005, x, x + 0.08, z, z + 6, col); quadY(y2 + 0.006, x + 0.02, x + 0.06, z + 6, z + 7.5, k === 3 ? '#3a7ac8' : '#f6f4ee');
+            if (k === 3) quadY(y2 + 0.006, x, x + 0.08, z + 2, z + 4, '#3a7ac8'); // 우유 띠
+            x += 0.11; n++;
+          }
+        });
+        quadY(y2 + 0.007, a0, a1, 3, h - 9, night ? '#bfe4f2' : '#dff2fa', night ? 0.16 : 0.2); // 유리
+        poly([P(a0 + 0.08, y2 + 0.008, 6), P(a0 + 0.14, y2 + 0.008, 6), P(a0 + 0.24, y2 + 0.008, h - 12), P(a0 + 0.18, y2 + 0.008, h - 12)], '#ffffff', 0.3);
+        line(P(a0, y2 + 0.008, 3), P(a1, y2 + 0.008, 3), '#c9a23e', 1); line(P(a0, y2 + 0.008, h - 9), P(a1, y2 + 0.008, h - 9), '#c9a23e', 1);
+        line(P(a1 - 0.08, y2 + 0.01, h * 0.38), P(a1 - 0.08, y2 + 0.01, h * 0.62), '#b8a070', 2); // 손잡이
+      }
+      quadX(x2, y0, y2, 3, h - 2, '#d8d0c2');
       break;
     }
     case 'sushibar': {

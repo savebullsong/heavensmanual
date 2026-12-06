@@ -2,7 +2,7 @@
 // 방 = 작은 존. 뒤쪽 두 벽(i=0 줄, j=0 줄)은 막히고, 앞쪽 두 가장자리는 잘라 보인다(컷어웨이).
 // 앞 가장자리 가운데의 매트를 밟으면 거리로 나간다.
 import { TYPES, finalize, type Zone, type Building, type Furn, type InteriorInfo } from './zone.ts';
-import { kindOf, mainPoi, hasBank, storeOf, cuisineOf } from './names.ts';
+import { kindOf, mainPoi, hasBank, storeOf, cuisineOf, cafeNamed } from './names.ts';
 import { faithOf } from './street.ts';
 import { TW, TH } from './gfx.ts';
 import { BESK_LOOK, YELLOW_WING_LOOK } from './sprites.ts';
@@ -124,6 +124,7 @@ export function roomKind(b: Building): string {
   // 대표 가게(첫 POI)의 업종이 먼저 (한 건물에 식당·미용실이 같이 있으면 대표 가게의 방)
   if (['convenience', 'supermarket', 'kiosk', 'variety_store'].includes(k)) return 'mart';
   if (['pharmacy', 'chemist'].includes(k)) return 'pharmacy';
+  if (cafeNamed(mainPoi(b))) return 'cafe'; // 131차: 이름이 카페인 식당은 카페 실내 (식당 주방 · 배기 후드 대신 케이크 진열장 · 커피 머신)
   if (['restaurant', 'fast_food', 'food_court', 'marketplace'].includes(k)) return 'food';
   if (['cafe', 'bakery', 'coffee', 'tea', 'ice_cream'].includes(k)) return 'cafe';
   if (['bar', 'pub', 'nightclub'].includes(k) || b.cat === 'bar') return 'bar';
@@ -302,8 +303,10 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       for (let jj = 5; jj < y1; jj += 2) for (let ii = 2; ii < x1; ii += 3) { if (ii === mid || ii + 1 === mid) continue; F(ii, jj, 1, 1, 16, 'table', ii + jj); seats.push([ii + 1, jj]); }
       break;
     case 'cafe':
-      F(W - 6, 2, 4, 1, 24, 'counter', 2); clerk = { i: W - 4, j: 1 }; counter = { i: W - 4, j: 3 };
-      F(1, 2, 1, 3, 14, 'sofa'); F(2, 3, 1, 1, 14, 'table', 1);
+      // 131차 카페: 왼쪽 뒤 유리문 냉장고(주스 · 우유 · 샌드위치 · 컵 디저트) · 앞줄 유리 케이크 진열장 + 에스프레소 바(계산기 · 그라인더 · 머신) — 직원은 바 뒤에 그대로 보인다
+      F(1, 1, 2, 1, 54, 'cafefridge');
+      F(W - 7, 2, 2, 1, 26, 'pastrycase'); F(W - 5, 2, 3, 1, 24, 'cafebar'); clerk = { i: W - 4, j: 1 }; counter = { i: W - 4, j: 3 };
+      F(1, 3, 1, 3, 14, 'sofa'); F(2, 4, 1, 1, 14, 'table', 1);
       for (const [ii, jj] of [[3, 6], [6, 6]]) if (jj < y1) { F(ii, jj, 1, 1, 16, 'table', ii); seats.push([ii + 1, jj]); }
       F(1, y1 - 1, 1, 1, 12, 'plant');
       break;
@@ -1727,7 +1730,7 @@ export function drawRoom(z: Zone, night: boolean): { canvas: HTMLCanvasElement; 
     const look = k === 'cafe' ? { bg: '#24221f', ink: '#efe8d8', price: '#e8c86a', edge: '#5a3e28' } : k === 'mart' ? { bg: '#f6f6f2', ink: '#1e2a3a', price: '#c8302a', edge: '#2a6aa8' } : { bg: '#d8b880', ink: '#2a1a10', price: '#7a1a10', edge: '#7a5430' };
     const FONT = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Nanum Gothic",sans-serif';
     const S = 3, PW = k === 'mart' ? 19 : 17, GAP = k === 'mart' ? 3 : 4, ZT = 92;
-    const x0w = k === 'mart' ? Math.max(6.05, W - 1.25 - (rows.length * (PW + GAP)) / 32) : k === 'cafe' ? 1.5 : info.style === 'jp' ? 4.15 : mid - 2; // 편의점: 진열대(왼쪽)와 벽 끝(오른쪽) 사이에
+    const x0w = k === 'mart' ? Math.max(6.05, W - 1.25 - (rows.length * (PW + GAP)) / 32) : k === 'cafe' ? 3.15 : info.style === 'jp' ? 4.15 : mid - 2; // 편의점: 진열대(왼쪽)와 벽 끝(오른쪽) 사이에 · 131차 카페: 왼쪽 유리 냉장고 옆부터
     // 패를 박은 나무 띠 (벽 위쪽)
     poly([P(x0w - 0.1, 1, ZT + 4), P(x0w + (rows.length * (PW + GAP)) / 32 + 0.05, 1, ZT + 4), P(x0w + (rows.length * (PW + GAP)) / 32 + 0.05, 1, ZT), P(x0w - 0.1, 1, ZT)], look.edge);
     rows.forEach(([nm, pr], r) => {
@@ -1845,6 +1848,17 @@ export function drawRoom(z: Zone, night: boolean): { canvas: HTMLCanvasElement; 
   const calendar = (x: number, z: number) => { onR(x, x + 0.7, z, z + 18, '#f4f0e6'); onR(x, x + 0.7, z + 14, z + 18, '#c8302a'); for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) onR(x + 0.08 + q * 0.15, x + 0.14 + q * 0.15, z + 3 + r * 3.5, z + 4.5 + r * 3.5, r === 1 && q === 2 ? '#c8302a' : '#8a8478'); };
   const leftPaper = (y: number, z: number, col = '#efe8d4') => { poly([P(1, y, z), P(1, y + 0.55, z), P(1, y + 0.55, z + 12), P(1, y, z + 12)], col); poly([P(1, y + 0.05, z + 9), P(1, y + 0.5, z + 9), P(1, y + 0.5, z + 10), P(1, y + 0.05, z + 10)], '#8a8478'); };
   if (k === 'bank' || k === 'lobby' || k === 'laundry' || k === 'food' || k === 'clinic' || k === 'loan' || k === 'hbank') { if (!info.style) clock(k === 'food' ? W - 2.4 : mid + 2.6, 78); }
+  if (k === 'food' && !info.style) {
+    // 131차 식당 뒤 벽: 흰 타일 벽판 · 스테인리스 배기 후드(뒤 벽에 붙어 직원 머리 위를 가리지 않는다) · 덕트 · 걸어 둔 국자와 웍
+    const xa = 1.5, xb = Math.min(4.6, mid - 1.2);
+    onR(xa - 0.1, xb + 0.1, 28, 48, '#eef0ec'); for (let x = xa; x < xb; x += 0.35) onR(x, x + 0.02, 28, 48, '#d0d4d0'); for (const zz of [34, 41]) onR(xa - 0.1, xb + 0.1, zz, zz + 0.6, '#d0d4d0');
+    poly([P(xa, 1.42, 50), P(xb, 1.42, 50), P(xb, 1.42, 53), P(xa, 1.42, 53)], '#9aa0a6'); // 아랫 테
+    poly([P(xa, 1.42, 53), P(xb, 1.42, 53), P(xb - 0.12, 1.02, 64), P(xa + 0.12, 1.02, 64)], '#c4c9cd'); // 기운 갓
+    poly([P(xb, 1.02, 50), P(xb, 1.42, 50), P(xb, 1.42, 53), P(xb - 0.12, 1.02, 64)], '#a8aeb2'); // 옆면
+    for (let x = xa + 0.25; x < xb - 0.2; x += 0.3) poly([P(x, 1.4, 54), P(x + 0.04, 1.4, 54), P(x + 0.03, 1.06, 62.5), P(x - 0.01, 1.06, 62.5)], '#b0b6ba'); // 기름 거름망 줄
+    onR((xa + xb) / 2 - 0.35, (xa + xb) / 2 + 0.35, 64, 96, '#b8bec2'); onR((xa + xb) / 2 + 0.2, (xa + xb) / 2 + 0.35, 64, 96, '#9ea4a8'); // 덕트
+    for (const [x, col] of [[xa + 0.4, '#3a3a3e'], [xa + 0.9, '#8a9096'], [xa + 1.4, '#3a3a3e']] as [number, string][]) { onR(x - 0.02, x + 0.02, 38, 46, '#6a6e72'); const [px, py] = P(x, 1, 36); g.fillStyle = col; g.beginPath(); g.ellipse(px, py, 4, 2.4, 0, 0, Math.PI * 2); g.fill(); } // 걸린 국자 · 웍
+  }
   if (k === 'clinic' && info.kind === 'home') {
     // 34차 진료실: 왼쪽 벽 엑스레이 판 (빛나는 흰 판 · 갈비뼈 그림자)
     const yc = 5.1;
@@ -1868,7 +1882,7 @@ export function drawRoom(z: Zone, night: boolean): { canvas: HTMLCanvasElement; 
   } else if (k === 'cafe') {
     // 컵 선반: 나무 선반 둘에 색 다른 머그
     for (const z of [40, 52]) { onR(W - 5, W - 2, z, z + 2, '#6a4a32'); for (let x = W - 4.8; x < W - 2.3; x += 0.42) onR(x, x + 0.26, z + 2, z + 7, ['#f2ece0', '#c86a4a', '#3a6a8a', '#e8c86a'][Math.floor(x * 7) % 4]); }
-    if (z.city !== 'seoul') frame(2, 3.4, 44, 66, '#8aa86a'); // 33차: 서울 카페는 그 자리에 메뉴판
+    if (z.city !== 'seoul') frame(1.5, 2.9, 62, 82, '#8aa86a'); // 33차: 서울 카페는 그 자리에 메뉴판 · 131차: 유리 냉장고 위로 올림
   } else if (k === 'massage') {
     // 족자 둘 (먹으로 친 대나무) · 난초 액자
     for (const x of [2.2, 4.4]) { onR(x, x + 0.9, 30, 78, '#efe6cc'); onR(x - 0.05, x + 0.95, 77, 80, '#6a4a2a'); onR(x - 0.05, x + 0.95, 28, 31, '#6a4a2a'); for (let n = 0; n < 3; n++) onR(x + 0.3 + n * 0.12, x + 0.34 + n * 0.12, 36 + n * 3, 70 - n * 4, '#3a4a3a'); }
@@ -2552,9 +2566,11 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
         poly([P(i + 0.32, j + 0.28, h + 0.6), P(i + 0.98, j + 0.28, h + 0.6), P(i + 0.98, j + 0.68, h + 0.6), P(i + 0.32, j + 0.68, h + 0.6)], '#7a8288');
         B3(i + 0.62, j + 0.08, i + 0.68, j + 0.16, h, h + 9, '#d8dcde');
         for (const x of [i1 - 1.0, i1 - 0.55]) { const [bx, by] = P(x + 0.18, j + 0.45, h + 0.6); g.fillStyle = '#1e1e1e'; g.beginPath(); g.ellipse(bx, by, 5, 2.6, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = night ? '#3a6ae8' : '#5a5a5a'; g.lineWidth = 1; g.beginPath(); g.ellipse(bx, by, 3, 1.5, 0, 0, Math.PI * 2); g.stroke(); }
-        box(i, j, i1, j + 0.35, h + 26, h + 44, '#e8e4dc', mixHex(wood, '#ffffff', 0.15), mixHex(wood, '#000000', 0.1));
-        for (let x = i + 0.08; x < i1 - 0.1; x += 0.75) faceL(x, x + 0.68, h + 28, h + 42, mixHex(wood, '#ffffff', 0.25));
-        box(i1 - 1.05, j, i1 - 0.35, j + 0.55, h + 20, h + 26, '#b8bcc0', '#a0a4a8', '#888c90');
+        if (info.kind !== 'food') { // 131차: 식당 주방(손님 쪽 카운터)엔 매단 찬장 · 후드를 달지 않는다 — 그 뒤에 선 직원을 가렸다 (후드는 뒤 벽에)
+          box(i, j, i1, j + 0.35, h + 26, h + 44, '#e8e4dc', mixHex(wood, '#ffffff', 0.15), mixHex(wood, '#000000', 0.1));
+          for (let x = i + 0.08; x < i1 - 0.1; x += 0.75) faceL(x, x + 0.68, h + 28, h + 42, mixHex(wood, '#ffffff', 0.25));
+          box(i1 - 1.05, j, i1 - 0.35, j + 0.55, h + 20, h + 26, '#b8bcc0', '#a0a4a8', '#888c90');
+        }
       }
       if (f.kind === 'counter') B3(i1 - 0.8, j + 0.2, i1 - 0.3, j + 0.7, h, h + 7, '#2a2a2a'); // 계산대
       if (f.kind === 'bar') for (let x = i + 0.4; x < i1; x += 0.9) B3(x, j + 0.3, x + 0.12, j + 0.42, h, h + 8, pick(Math.floor(x * 5)));
