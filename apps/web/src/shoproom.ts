@@ -442,7 +442,7 @@ export class ShopRoom {
     this.straw.visible = strawRoom;
     if (!strawRoom && this.sleeping) { this.setSleep(false); this.onWake?.(); }
     if (wasHell !== this.hellOn) this.redrawCage();
-    this.parrot.visible = !this.hellOn;
+    this.parrot.visible = r === 'real' || r === 'ghost'; // 127차: 천국(황색날개의 가게)에는 앵무새가 없다 · 지옥은 사람 키 유황앵무
     this.tv.visible = this.hellOn;
     if (this.hellOn) this.buildTv();
     this.bird.visible = this.birdShadow.visible = this.hellOn;
@@ -632,7 +632,7 @@ export class ShopRoom {
     };
     if (this.hellOn) {
       if (inSprite(this.bird, 4)) return 'parrot';
-    } else if (inSprite(this.parrot, 6)) return 'parrot';
+    } else if (this.parrot.visible && inSprite(this.parrot, 6)) return 'parrot';
     if (this.goat && inSprite(this.goat, 4)) return 'goat';
     if (this.vamp && inSprite(this.vamp, 2)) return 'vampire';
     if (inSprite(this.hwang)) return 'hwang';

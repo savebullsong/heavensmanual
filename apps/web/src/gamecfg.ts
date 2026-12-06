@@ -31,11 +31,8 @@ export function houseAdsOn() { return ads.house !== false; }
 
 export function dropCfg(f: number) {
   const c = drops.floors?.[String(f)] ?? {};
-  // 127차: 사나운 악마(깊은 들판 · 층주의 터)가 들판 악마보다 덜 떨구지 않게 — 1층에 물건 확률만 99%로 올리고 사나운 칸은 비워 두어(기본 10%)
-  //   어려운 곳일수록 물건이 덜 나오던 것. 사나운 확률은 적어도 물건 확률만큼
-  const item = num(c.item, DROP_DEFAULT.item);
   return {
-    item, elite: Math.max(item, num(c.elite, DROP_DEFAULT.elite)),
+    item: num(c.item, DROP_DEFAULT.item), elite: num(c.elite, DROP_DEFAULT.elite),
     shard: num(c.shard, DROP_DEFAULT.shard), shardBoss: num(c.shardBoss, DROP_DEFAULT.shardBoss),
     cashMul: num(c.cashMul, DROP_DEFAULT.cashMul), cash: c.cash ?? {}, items: c.items ?? {},
   };

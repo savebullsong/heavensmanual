@@ -6437,27 +6437,27 @@ function streetSteal(it: ItemDef, price: number, shelf: { it: ItemDef; price: nu
 
 /** 20차: 앵무새는 말이 없다. 아주 가끔 한 마디 */
 async function talkToParrot() {
-  if (busy || dlg.isOpen) return;
+  if (busy || dlg.isOpen || realm() === 'heaven') return; // 127차: 천국에는 앵무새가 없다
   const L = t();
   busy = true;
   shop.lock(true);
   dlg.open({ name: L.parrot, portrait: 'parrot' });
   await dlg.say(Math.random() < 0.01 ? L.parrotRare : '......');
   // 29차 먹이 주기 → 127차: 값을 바로 내던 것을 가방에서 골라 주는 것으로. 현실은 우주새가 도시마다 파는 먹이 셋(해바라기씨 과자 · 고구마 · 완두콩 봉지)만,
-  //   지옥 · 천국은 그 세계의 음식이면 무엇이든. 준 뒤는 예전과 같다 (먹인 횟수 1~144 · 30분 수수료 2% 덜 · 108 · 144번째 환영 · 가끔 여자 목소리)
+  //   지옥은 지옥 음식이면 무엇이든 (천국에는 앵무새가 없다). 준 뒤는 예전과 같다 (먹인 횟수 1~144 · 30분 수수료 2% 덜 · 108 · 144번째 환영 · 가끔 여자 목소리)
   const X = X127[lang()];
   const c = await dlg.choose([X.feedBtn, L.parrotLeave]);
   if (c === 0) {
     const ok = parrotFeedOk();
     const have = Object.keys(state.bag ?? {}).filter((k) => (state.bag![k] ?? 0) > 0 && ok(itemByKey(k)));
     if (!have.length) {
-      if (realm() === 'real') { await dlg.say(X.feedLook); await dlg.say(withItem(X.feedSold, itemByKey(FEED_OF_CITY[hereCity()]).name[lang()])); }
+      if (!inHell()) { await dlg.say(X.feedLook); await dlg.say(withItem(X.feedSold, itemByKey(FEED_OF_CITY[hereCity()]).name[lang()])); }
       else await dlg.say(X.feedNoneElse);
       endTalk();
       return;
     }
     dlg.close();
-    const k = await pickFeedFromBag(ok, X.feedPick, realm() === 'real' ? X.feedNotReal : X.feedNotHere);
+    const k = await pickFeedFromBag(ok, X.feedPick, inHell() ? X.feedNotHere : X.feedNotReal);
     if (!k || !((state.bag?.[k] ?? 0) > 0)) { endTalk(); return; }
     const it = itemByKey(k);
     state.bag![k] -= 1;
@@ -7939,10 +7939,9 @@ let bagAsk = false;
 let bagLens = false, bagInsp: string | null = null;
 /** 127차 앵무새 먹이 주기: 가방을 열면 줄 수 있는 것만 반짝이고 나머지는 흐려진다 — 반짝이는 것을 누르면 준다 */
 let bagFeed: { ok: (it: ItemDef) => boolean; hint: string; no: string; done: (k: string | null) => void } | null = null;
-/** 앵무새가 받아먹는 것: 현실은 우주새가 도시마다 파는 먹이 셋만 · 지옥 · 천국은 그 세계의 음식이면 무엇이든 */
+/** 앵무새가 받아먹는 것: 현실은 우주새가 도시마다 파는 먹이 셋만 · 지옥은 지옥 음식이면 무엇이든 (천국에는 앵무새가 없다) */
 function parrotFeedOk(): (it: ItemDef | null | undefined) => boolean {
-  const r = realm();
-  if (r === 'hell' || r === 'heaven') return (it) => !!it && isFood(it) && worldOk(it);
+  if (inHell()) return (it) => !!it && isFood(it) && worldOk(it);
   return (it) => !!it && (PARROT_FEEDS as readonly string[]).includes(it.key) && worldOk(it);
 }
 /** 가방을 먹이 고르기로 연다. 고른 물건 키 · 가방을 닫으면 null */
