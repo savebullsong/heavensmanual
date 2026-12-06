@@ -461,7 +461,7 @@ function adminDrops() {
       det.append(h('summary', '', `${f}층 · ${FLOORS[f - 1]?.name.ko ?? ''}`));
       const grid = h('div', 'drop-grid');
       const iItem = numIn(pct(fd.item), `${DROP_DEFAULT.item * 100}`), iElite = numIn(pct(fd.elite), `${DROP_DEFAULT.elite * 100}`), iShard = numIn(pct(fd.shard), `${DROP_DEFAULT.shard * 100}`), iShardB = numIn(pct(fd.shardBoss), `${DROP_DEFAULT.shardBoss * 100}`), iMul = numIn(fd.cashMul, `${DROP_DEFAULT.cashMul}`, '0.05');
-      for (const [lab, el] of [['물건 확률 %', iItem], ['사나운 악마 물건 %', iElite], ['에틸라 파편 %', iShard], ['층주 파편 %', iShardB], ['노전 배수', iMul]] as [string, HTMLElement][]) { const l = h('label', ''); l.append(h('span', '', lab), el); grid.append(l); }
+      for (const [lab, el] of [['물건 확률 %', iItem], ['사나운 악마 물건 % (물건 확률보다 낮으면 물건 확률)', iElite], ['에틸라 파편 %', iShard], ['층주 파편 %', iShardB], ['노전 배수', iMul]] as [string, HTMLElement][]) { const l = h('label', ''); l.append(h('span', '', lab), el); grid.append(l); }
       det.append(grid);
       // 괴물별 노전
       const mons = [...(FLOORS[f - 1]?.monsters ?? []), FLOORS[f - 1]?.boss].filter(Boolean) as string[];

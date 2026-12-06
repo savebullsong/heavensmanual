@@ -44,7 +44,7 @@ export interface ItemDef {
   costume?: 'patient' | 'parrot' | 'raincoat';
   /** 98차 처음 옷 (새 생을 시작할 때 고르는 상의 · 하의) */
   starter?: boolean;
-  use?: 'diary' | 'marionette' | 'wear' | 'tame' | 'letter' | 'ethyla'; // 88차 ethyla: 순수한 에틸라 파우더 — 장비를 골라 뿌린다
+  use?: 'diary' | 'marionette' | 'wear' | 'tame' | 'letter' | 'ethyla' | 'birdfeed'; // 127차 birdfeed: 앵무새 먹이 (사람이 먹으면 머리 위로 하트만) // 88차 ethyla: 순수한 에틸라 파우더 — 장비를 골라 뿌린다
   /** 88차: 근접 무기에 불이 붙어 있다 — 맞은 상대가 3초 동안 탄다 (노을의 냄비) */
   burn?: boolean;
   /** 88차: 세는 단위 (g = 그램 — 미정제 에틸라 파우더) */
@@ -79,6 +79,8 @@ export interface ItemDef {
   shopOnly?: boolean;
   /** 79차: 무게를 따로 정한 물건 */
   kg?: number;
+  /** 127차: 이 도시의 우주새만 판다 (앵무새 먹이) */
+  city?: 'bkk' | 'seoul' | 'hk';
 }
 
 /**
@@ -130,6 +132,11 @@ export const ITEMS: ItemDef[] = [
   { key: 'water', cat: 'goods', price: 10, heal: 10, name: { ko: '물', th: 'น้ำเปล่า', en: 'Water' } },
   { key: 'rope', cat: 'goods', price: 120, note: 'rope', name: { ko: '밧줄', th: 'เชือก', en: 'Rope' } },
   { key: 'diary', cat: 'goods', price: 500, use: 'diary', name: { ko: '일기장', th: 'สมุดบันทึก', en: 'Diary' } }, // 30차: 읽으면 가까운 우주새로
+  // 127차 앵무새 먹이: 우주새가 도시마다 하나씩 판다 — 방콕 해바라기씨 과자 ฿5 · 서울 고구마 ₩1,500 · 홍콩 완두콩 봉지 HK$6 (값은 바트 기준, 보일 때 그 도시 돈)
+  //   앵무새에게 주면 예전 먹이 주기와 같다 (먹인 횟수 · 30분 수수료 할인 · 108 / 144번째 환영). 사람이 먹으면 머리 위로 하트만 뜬다
+  { key: 'pfeed_seeds', cat: 'goods', price: 5, use: 'birdfeed', city: 'bkk', kg: 0.05, name: { ko: '해바라기씨 과자', th: 'ขนมเมล็ดทานตะวัน', en: 'Sunflower seed snack' } },
+  { key: 'pfeed_potato', cat: 'goods', price: 37.5, use: 'birdfeed', city: 'seoul', kg: 0.2, name: { ko: '고구마', th: 'มันเทศ', en: 'Sweet potato' } },
+  { key: 'pfeed_peas', cat: 'goods', price: 27.3, use: 'birdfeed', city: 'hk', kg: 0.05, name: { ko: '완두콩 봉지', th: 'ถั่วลันเตาถุง', en: 'Bag of peas' } },
   { key: 'bandage', cat: 'goods', price: 45, heal: 120, name: { ko: '붕대', th: 'ผ้าพันแผล', en: 'Bandage' } },
   // 무기 — 26차: 공격력은 좁은 폭(3~12)에 모으고(나중에 강화로 키운다), 값은 현실 값을 따른다. 파는 곳은 겹치지 않게 나눈다
   //  우주새: 식칼 · 단검 · 한손검 · 장검 · 대검 · 츠바이핸더 · 장인 장검 · 활 · 권총 · 저격총 셋
@@ -757,7 +764,7 @@ const WEAPON_GROUP: Record<string, [number, string]> = {
 const ARMOR_GROUP: Record<string, [number, string]> = { head: [30, '투구 · 머리'], body: [31, '갑옷'], hands: [32, '장갑 · 손'], legs: [33, '다리'], shins: [34, '정강이'], feet: [35, '신발'], offhand: [36, '방패'] };
 export function itemGroup(it: ItemDef): [number, string] {
   if (it.note === 'arrows' || it.note === 'ammo' || it.note === 'rifleammo' || it.key === 'gkshells') return [20, '화살 · 탄약'];
-  if (it.use && it.use !== 'ethyla') return [50, '쓰는 물건'];
+  if (it.use && it.use !== 'ethyla' && it.use !== 'birdfeed') return [50, '쓰는 물건'];
   if (it.heal) return [0, '소모품'];
   if (it.wear === 'ring') return [1, '반지'];
   if (it.wear === 'ear') return [2, '귀걸이'];
@@ -1317,6 +1324,35 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       R(8, 5, 17, 2, '#e8e2d0'); R(7, 26, 18, 2, '#e8e2d0'); R(9, 8, 3, 18, bb ? '#9a3424' : '#f2c25a');
       if (bb) { E(16, 19, 6, 3.5, '#5a2e1a'); R(12, 18, 8, 1, '#8a4a2a'); R(13, 20, 6, 1, '#3e1e10'); R(14, 17, 1, 1, '#f4ecd0'); R(19, 20, 1, 1, '#f4ecd0'); R(12, 20, 1, 1, '#f4ecd0'); R(18, 15, 3, 1, '#5aa04a'); R(10, 10, 12, 3, '#f2c22a'); }
       else { E(16, 18, 5, 4, '#f6dd8a'); E(16, 18, 3, 2, '#e9c463'); R(10, 10, 12, 3, '#8a2e1e'); }
+      break;
+    }
+    case 'pfeed_seeds': { // 127차 해바라기씨 과자: 붉은 베개 봉지 · 위 아래 톱니 · 노란 해바라기 한 송이 · 흰 띠 위 줄무늬 씨앗 셋
+      P([[7, 6], [25, 6], [26, 27], [6, 27]], '#c8302a');
+      for (let x = 7; x < 26; x += 2) { R(x, 4, 1, 3, '#a8221e'); R(x, 27, 1, 3, '#a8221e'); }
+      R(7, 5, 19, 2, '#e85a44'); R(6, 26, 20, 2, '#8a1a16');
+      for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; E(16 + Math.cos(a) * 4.6, 12.5 + Math.sin(a) * 4.6, 2.1, 2.1, k % 2 ? '#ffd83a' : '#f6b41a'); }
+      E(16, 12.5, 3.2, 3.2, '#4a2a12'); E(16, 12.5, 2, 2, '#6a4020'); R(15, 11, 1, 1, '#2e1a0c'); R(17, 13, 1, 1, '#2e1a0c'); R(16, 12, 1, 1, '#8a5a2a');
+      R(6, 20, 20, 5, '#f4efe2'); R(6, 20, 20, 1, '#ffffff');
+      for (const [x, y] of [[9, 21], [14, 22], [19, 21]] as const) { R(x, y, 3, 2, '#1e1a18'); R(x + 1, y, 1, 2, '#efe8d8'); }
+      R(8, 8, 2, 10, '#e05a48');
+      break;
+    }
+    case 'pfeed_potato': { // 127차 고구마: 비스듬한 자줏빛 덩이 · 끝의 실뿌리 · 한쪽이 갈라져 노란 속살
+      for (let k = 0; k <= 16; k++) { const q = k / 16, x = 6 + q * 20, y = 24 - q * 15, r = 2.2 + Math.sin(q * Math.PI) * 4.6; E(x, y, r, r * 0.92, '#8a2c48'); }
+      for (let k = 2; k <= 14; k++) { const q = k / 16, x = 6 + q * 20, y = 24 - q * 15, r = Math.sin(q * Math.PI) * 2.4; E(x - 1.2, y - 1.4, r, r * 0.6, '#a8486a'); }
+      R(26, 7, 2, 1, '#6a1e34'); R(28, 6, 2, 1, '#8a5a3a'); R(30, 5, 1, 1, '#8a5a3a'); R(4, 25, 2, 1, '#6a1e34'); R(2, 26, 2, 1, '#8a5a3a');
+      E(17, 14, 4, 2.6, '#f2c84a'); E(17, 14, 2.6, 1.5, '#f8dc78'); R(15, 13, 1, 1, '#fff0b0');
+      R(10, 20, 2, 1, '#5e1a30'); R(21, 11, 1, 1, '#5e1a30'); R(13, 17, 1, 1, '#5e1a30');
+      g.fillStyle = 'rgba(255,255,255,0.28)'; for (const [x, y] of [[14, 6], [15, 5], [14, 4], [19, 5], [20, 4], [19, 3]] as const) g.fillRect(x, y, 1, 1); // 가는 김 두 줄기
+      break;
+    }
+    case 'pfeed_peas': { // 127차 완두콩 봉지: 초록 지퍼 봉지 · 투명 창으로 보이는 둥근 콩
+      P([[7, 7], [25, 7], [26, 28], [6, 28]], '#2f7a34');
+      R(7, 5, 19, 3, '#1f5a24'); R(7, 6, 19, 1, '#5aaa4a'); // 지퍼
+      R(8, 10, 2, 15, '#4a9a44');
+      R(11, 11, 12, 13, '#f2f6e6'); R(11, 11, 12, 1, '#ffffff'); R(22, 11, 1, 13, '#c8d8b8');
+      for (const [x, y] of [[13.5, 14], [18, 13.5], [21, 16.5], [15, 18.5], [19.5, 20], [13, 22]] as const) { E(x, y, 2.3, 2.3, '#4a8a22'); E(x - 0.3, y - 0.3, 1.7, 1.7, '#86c83a'); R(Math.round(x - 1), Math.round(y - 1.4), 1, 1, '#d4f08a'); }
+      R(10, 25, 14, 2, '#f0d050'); R(12, 25, 4, 1, '#c03020'); // 이름표 띠
       break;
     }
     case 'choco':

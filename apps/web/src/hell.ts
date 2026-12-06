@@ -1471,6 +1471,94 @@ export function hellZone(floor: number): Zone {
       q.o = m === 3 ? 0 : m === 12 ? 1 : 16 + m;
     }
   }
+  // ── 127차 이어짐 확인 2: 실제로 걸을 수 있는지로 다시 본다 ──
+  //   앞의 확인은 칸(땅·물·벽)만 보아서, 들판에 흩은 바위 · 숯 나무 · 해골 더미가 고개 틈을 막은 것을 몰랐다
+  //   → 1층 용암 강과 현무암 능선 사이에 해골·고깔 악마가 갇히고 영혼도 못 들어갔다.
+  //   모든 것을 다 놓은 뒤 마을 문에서 걸어 퍼져 보고, 못 가는 땅은 가장 덜 부수는 길로 잇는다
+  //   (흩은 바위·나무는 치우고 · 능선은 고개로 · 용암·물은 다리로). 건물 · 울타리 · 감옥문 · 맵 끝은 건드리지 않는다.
+  //   그래도 못 잇는 작은 틈은 괴물이 나오지 않게 한다.
+  {
+    const WALKP = new Set(['tree', 'bones', 'crack', 'reeds', 'mattress', 'zoogate', 'padlight', 'litter']); // finalize가 밟고 지나가게 두는 것
+    const SOFT = new Set(['rock', 'crag', 'htree', 'burntree', 'skulls', 'pillar', 'stake', 'wall', 'burncorpse']); // 치워도 되는 들판 장식
+    const N = W * H, hard = new Uint8Array(N), soft = new Uint8Array(N), gate = new Uint8Array(N), inB = new Uint8Array(N);
+    for (const b of buildings) for (let j = b.j0; j < b.j0 + b.d; j++) for (let i = b.i0; i < b.i0 + b.w; i++) if (i >= 0 && j >= 0 && i < W && j < H) inB[j * W + i] = 1;
+    for (const p of props) { if (WALKP.has(p.kind)) continue; const k = p.j * W + p.i; if (k < 0 || k >= N) continue; if (p.kind === 'pgate') gate[k] = 1; else if (SOFT.has(p.kind)) soft[k] = 1; else hard[k] = 1; }
+    const tileBlk = (k: number) => tiles[k] === TI.block || tiles[k] === TI.void || tiles[k] === TI.water || tiles[k] === TI.hill;
+    // 감옥문은 열쇠로 건너는 길이라 이어진 것으로 본다
+    const open = (k: number) => gate[k] === 1 || (!tileBlk(k) && !hard[k] && !soft[k] && !inB[k]);
+    const D4: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const reach2 = new Uint8Array(N);
+    const flood2 = () => {
+      reach2.fill(0);
+      const q: number[] = [door.j * W + door.i]; reach2[q[0]] = 1;
+      while (q.length) { const k = q.pop()!, i = k % W, j = (k - i) / W; for (const [a2, b2] of D4) { const ii = i + a2, jj = j + b2; if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue; const kk = jj * W + ii; if (!reach2[kk] && open(kk)) { reach2[kk] = 1; q.push(kk); } } }
+    };
+    // 한 칸 부수는 값: 흩은 장식 1 · 능선 2 · 물(다리) 2 · 그 밖은 못 부순다
+    const INF = 1e9;
+    const cost = (k: number) => {
+      if (open(k)) return 0;
+      const i = k % W, j = (k - i) / W;
+      if (inB[k] || hard[k] || gate[k] || edgeD(i, j) < EDGE + 2 || !free(i, j)) return INF;
+      const t = tiles[k];
+      if (t === TI.void || t === TI.hill) return INF;
+      if (t === TI.water) return T === 'prison' ? INF : 2; // 7층 검은 바다는 감옥문 다리로만
+      if (t === TI.block) return 2;
+      return soft[k] ? 1 : INF;
+    };
+    const dist = new Float64Array(N), from = new Int32Array(N), giveUp = new Uint8Array(N);
+    const removeAt = new Set<number>();
+    for (let round = 0; round < 60; round++) {
+      flood2();
+      // 못 가는 땅 덩어리 중 가장 큰 것부터
+      const seen = new Uint8Array(N);
+      let comp: number[] | null = null;
+      for (let k = 0; k < N; k++) {
+        if (reach2[k] || seen[k] || giveUp[k] || !open(k) || gate[k]) continue;
+        const c: number[] = [k]; seen[k] = 1;
+        for (let n = 0; n < c.length; n++) { const i = c[n] % W, j = (c[n] - i) / W; for (const [a2, b2] of D4) { const ii = i + a2, jj = j + b2; if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue; const kk = jj * W + ii; if (!seen[kk] && !reach2[kk] && open(kk)) { seen[kk] = 1; c.push(kk); } } }
+        if (c.length >= 6 && (!comp || c.length > comp.length)) comp = c;
+      }
+      if (!comp) break;
+      // 덩어리 전체에서 시작하는 가장 싼 길 (0 · 1 · 2 값이라 칸 버킷으로)
+      dist.fill(INF); from.fill(-1);
+      const buckets: number[][] = [[]];
+      for (const c of comp) { dist[c] = 0; buckets[0].push(c); }
+      let goal = -1;
+      for (let d = 0; d < buckets.length && goal < 0; d++) {
+        const bk = buckets[d]; if (!bk) continue;
+        for (let n = 0; n < bk.length && goal < 0; n++) {
+          const k = bk[n]; if (dist[k] !== d) continue;
+          if (reach2[k]) { goal = k; break; }
+          const i = k % W, j = (k - i) / W;
+          for (const [a2, b2] of D4) {
+            const ii = i + a2, jj = j + b2; if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue;
+            const kk = jj * W + ii, c2 = cost(kk); if (c2 >= INF) continue;
+            const nd = d + c2; if (nd >= dist[kk]) continue;
+            dist[kk] = nd; from[kk] = k; (buckets[nd] ??= []).push(kk);
+          }
+        }
+      }
+      if (goal < 0) { for (const c of comp) giveUp[c] = 1; continue; }
+      for (let k = goal; k >= 0 && dist[k] > 0; k = from[k]) {
+        if (open(k)) continue;
+        const t = tiles[k];
+        if (t === TI.water) tiles[k] = TI.cross; else if (t === TI.block) { tiles[k] = TI.lot; ridge.delete(k); }
+        if (soft[k]) { soft[k] = 0; removeAt.add(k); }
+      }
+    }
+    if (removeAt.size) for (let n = props.length - 1; n >= 0; n--) { const p = props[n]; if (SOFT.has(p.kind) && removeAt.has(p.j * W + p.i)) props.splice(n, 1); }
+    // 끝내 못 잇는 틈(아주 작은 바위 틈 · 맵 끝)에는 괴물을 세우지 않는다
+    flood2();
+    //   (뒤에 놓인 바위·나무에 깔린 자리는 가장 가까운 빈 들판으로 옮긴다)
+    const okSp = (i: number, j: number) => i >= 0 && j >= 0 && i < W && j < H && reach2[j * W + i] === 1 && !gate[j * W + i] && (tiles[j * W + i] === TI.lot || tiles[j * W + i] === TI.park || tiles[j * W + i] === TI.walk || tiles[j * W + i] === TI.soi);
+    for (let n = spawns.length - 1; n >= 0; n--) {
+      const [i, j] = spawns[n];
+      if (okSp(i, j)) continue;
+      let to: [number, number] | null = null;
+      for (let rr = 1; rr <= 3 && !to; rr++) for (let b2 = -rr; b2 <= rr && !to; b2++) for (let a2 = -rr; a2 <= rr && !to; a2++) if (Math.max(Math.abs(a2), Math.abs(b2)) === rr && okSp(i + a2, j + b2) && region[(j + b2) * W + i + a2] === region[j * W + i]) to = [i + a2, j + b2];
+      if (to) spawns[n] = to; else spawns.splice(n, 1);
+    }
+  }
   const z = finalize({
     id: `hell-${floor}`, W, H, tiles, buildings, props, lanes: [], door, spawn: door,
     hell: { floor, rest: NOV ? { i: SU.i, j: SU.j, r: 4 } : { i: C.i, j: C.j, r: VR }, up: U, down: D, boss: B, talus: TL ?? undefined, spawns, exit, ...(staff ? { staff } : {}), shape, souls, vendors, posts, region, villages, safes, hazard, ...(pgates.length ? { gates: pgates } : {}), ...(giant ? { giant } : {}), ...(dark ? { dark } : {}), vista: { up: vistaUp, down: vistaDown } },

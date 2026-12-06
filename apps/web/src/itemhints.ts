@@ -77,6 +77,7 @@ const USE: Record<NonNullable<ItemDef['use']>, L3> = {
   wear: { ko: '몸에 걸치는 물건이다.', th: 'เป็นของสำหรับสวมใส่', en: 'Something to wear.' },
   tame: { ko: '주문을 읽으면 사나운 것 하나쯤은 길들일 수 있을 것 같다.', th: 'อ่านคาถาแล้วน่าจะทำให้สัตว์ดุร้ายเชื่องได้สักตัว', en: 'Read the spell and you might tame one wild thing.' },
   letter: { ko: '봉투가 이상하게 무겁다. 보내려면 내 쪽에서 무언가를 크게 내줘야 할 것 같다. 하루에 한 번이 고작이겠다.', th: 'ซองหนักอย่างประหลาด ถ้าจะส่งคงต้องเสียอะไรไปมากโข วันละครั้งก็คงมากแล้ว', en: 'The envelope is strangely heavy. Sending it would cost you dearly — once a day at most.' },
+  birdfeed: { ko: '우주새 앵무새가 좋아하는 먹이다. 사람이 먹으면 기분만 조금 좋아진다.', th: 'อาหารที่นกแก้วของร้านนกจักรวาลชอบ คนกินแล้วก็แค่อารมณ์ดีขึ้นนิดหน่อย', en: 'Food the Cosmic Bird parrot loves. A person who eats it only feels a little happier.' },
   ethyla: { ko: '장비에 뿌리면 무언가 달라질 것 같다. 맨손으로 만지면 안 될 것 같은 빛이다.', th: 'โรยลงบนอุปกรณ์แล้วน่าจะมีอะไรเปลี่ยนไป แสงแบบนี้ไม่น่าเอามือเปล่าแตะ', en: 'Sprinkle it on gear and something might change. Not a glow you should touch bare-handed.' },
 };
 /** 살펴보기 힌트 (강화한 물건은 바탕 물건의 힌트) */

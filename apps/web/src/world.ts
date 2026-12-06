@@ -4308,6 +4308,29 @@ export class WorldScene {
     this.dateHold += 0.5;
     if (this.dateHold >= 2) { this.dateHold = -1e9; this.hooks.accDate(near.key, acc.x, acc.y); }
   }
+  /** 127차 앵무새 먹이를 사람이 먹었다: 머리 위로 하트가 몽글몽글 (다른 효과는 없다 · 걸어도 머리를 따라간다) */
+  heartsUp() {
+    const p = this.player;
+    for (let k = 0; k < 5; k++) {
+      const h = this.crisp(new Text({ text: '♥', style: { fontFamily: 'system-ui, sans-serif', fontSize: 14 + Math.random() * 6, fill: k % 2 ? '#ff6f9c' : '#ffb3cc', fontWeight: '800', stroke: { color: '#5a1830', width: 2 } } }));
+      h.anchor.set(0.5); h.zIndex = 1e6 - 2; h.eventMode = 'none'; h.alpha = 0;
+      this.objects.addChild(h);
+      const t0 = performance.now() + k * 170, ox = (Math.random() - 0.5) * 18, sw = Math.random() * Math.PI * 2;
+      const tick = () => {
+        if (h.destroyed) return;
+        const q = (performance.now() - t0) / 1600;
+        if (q >= 1 || p.sprite.destroyed) { h.destroy(); return; }
+        if (q >= 0) {
+          const [sx, sy] = iso(p.x, p.y);
+          h.alpha = q < 0.15 ? q / 0.15 : 1 - Math.max(0, q - 0.55) / 0.45;
+          h.position.set(sx + ox + Math.sin(q * 6 + sw) * 3, sy - 48 * bk(p) - q * 34);
+          h.scale.set(0.7 + Math.min(1, q * 4) * 0.3);
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+  }
   /** 데이트 장면의 말 (아큐버스 → 나) · 둘 사이에 떠오르는 하트 */
   dateScene(lines: [string, string]) {
     const acc = this.walkers.find((w) => w.tail?.kind === 'accubus');
@@ -11985,7 +12008,7 @@ export class WorldScene {
       if (deep(i, j) || deep(from[0], from[1])) path = findPath(this.zone, from[0], from[1], i, j, (a, b) => walkable(this.zone, a, b) || deep(a, b));
       else if (!haz(i, j) && !haz(from[0], from[1])) path = findPath(this.zone, from[0], from[1], i, j, (a, b) => walkable(this.zone, a, b) && !haz(a, b));
     }
-    path ??= findPath(this.zone, from[0], from[1], i, j) ?? findPath(this.zone, from[0], from[1], i, j, undefined, 44); // 61차: 크게 돌아가야 하는 곳은 더 넓게
+    path ??= findPath(this.zone, from[0], from[1], i, j) ?? findPath(this.zone, from[0], from[1], i, j, undefined, 44) ?? (this.zone.hell ? findPath(this.zone, from[0], from[1], i, j, undefined, 999) : null); // 61차: 크게 돌아가야 하는 곳은 더 넓게 · 127차: 지옥 들판은 능선 · 용암 강을 멀리 돌아야 하는 곳까지 (맵 전체에서 한 번 더)
     if (!path) return false;
     p.path = p.path.length ? [p.path[0], ...path] : path;
     return true;

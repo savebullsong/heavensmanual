@@ -33,6 +33,7 @@ import { LB } from './lobby123.ts';
 import { X124, faithAngel } from './i124.ts';
 import { X125 } from './i125.ts';
 import { X126, TREATS } from './i126.ts';
+import { X127, PARROT_FEEDS, FEED_OF_CITY } from './i127.ts';
 import { TRAITS, TX as TRAIT_TX, TRASH_DEATHS, traitDef, isTrait, rollTrait, traitPrice, bornHpRange, rollBornHpIn, wageMul, hireP, atkBonus, defBonus, isMeat, pickChance, stealMul, type TraitDef } from './traits.ts';
 import { TWO, DOT3 } from './sprites.ts';
 import { buildingName, buildingSub, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy, designateLaw, deptOf, signName, signNameZh2, mainPoi, thaiBankSign } from './names.ts';
@@ -5391,7 +5392,7 @@ async function talkToHwang() {
     const it = picked.it, name = it.name[lang()];
     if (picked.steal) {
       // 20차: 우주새에서 훔치기 — 미스 황(황혼)은 몹시 화를 내고 내쫓는다. 걸리면 밖에서 대식자가 기다린다
-      const shelf = ITEMS.filter((x) => x.cat === it.cat && !x.store && !!x.hell === hell && onSale(x)).map((x) => ({ it: x, price: x.price }));
+      const shelf = ITEMS.filter((x) => x.cat === it.cat && !x.store && !!x.hell === hell && onSale(x) && cityOk(x)).map((x) => ({ it: x, price: x.price }));
       const ok = trySteal(it, it.price, shelf);
       if (ok) await dlg.say(L.stealSlip.replace('{item}', name));
       for (const line of (ok ? (hell ? L.hwFury : L.hwangFury) : (hell ? L.hwCaught : L.hwangCaught))) await dlg.say(line); // 31차: 못 훔쳤으면 '가져가라'는 말 없이
@@ -5442,7 +5443,7 @@ async function talkToHwang() {
   // 88차: 처음 온 손님이 아무것도 사지 않고 돌아서면 미스 황이 한마디 — 이 말을 들어야 밖으로 나갈 수 있다
   if (firstVisit) {
     if (!bought) {
-      const cheap = Math.min(...ITEMS.filter((x) => !x.hell && !x.heaven && !x.store && x.cat === 'goods' && x.price > 0).map((x) => x.price));
+      const cheap = Math.min(...ITEMS.filter((x) => !x.hell && !x.heaven && !x.store && x.cat === 'goods' && x.price > 0 && cityOk(x)).map((x) => x.price));
       dlg.open({ name: L.clerk, portrait: 'miss-hwang' });
       for (const line of money() < cheap ? L.hwangBroke : L.hwangNoBuy) await dlg.say(line);
     }
@@ -6442,26 +6443,37 @@ async function talkToParrot() {
   shop.lock(true);
   dlg.open({ name: L.parrot, portrait: 'parrot' });
   await dlg.say(Math.random() < 0.01 ? L.parrotRare : '......');
-  // 29차: 먹이 주기 — 해바라기씨 한 줌 (현실 ฿10 · 지옥 1닢). 가끔 여자 목소리로 한마디
-  const hell = inHell(), price = hell ? 1 : 10;
-  const c = await dlg.choose([L.parrotFeed.replace('{p}', priceText(price, hell)), L.parrotLeave]);
+  // 29차 먹이 주기 → 127차: 값을 바로 내던 것을 가방에서 골라 주는 것으로. 현실은 우주새가 도시마다 파는 먹이 셋(해바라기씨 과자 · 고구마 · 완두콩 봉지)만,
+  //   지옥 · 천국은 그 세계의 음식이면 무엇이든. 준 뒤는 예전과 같다 (먹인 횟수 1~144 · 30분 수수료 2% 덜 · 108 · 144번째 환영 · 가끔 여자 목소리)
+  const X = X127[lang()];
+  const c = await dlg.choose([X.feedBtn, L.parrotLeave]);
   if (c === 0) {
-    const have = hell ? hellState().notes : state.wallet ?? 0;
-    if (have < price) await dlg.say(hell ? L.hwNoMoney : L.noMoney);
-    else {
-      if (hell) hellState().notes -= price; else state.wallet = (state.wallet ?? 0) - price;
-      ecoLog('spend', 'parrot', price, hell);
-      // 34차: 먹이 준 횟수 (1~144를 돈다) — 108번째엔 경계의 해변, 144번째엔 우주 어딘가의 유리 바닥 방이 잠깐 보인다
-      const fed = (state.parrotFed ?? 0) % 144 + 1;
-      state.parrotFed = fed;
-      state.parrotAt = Date.now(); // 43차: 30분 동안 비싼 물건 꺼내는 수수료 2% 덜
-      save(state); renderHud();
-      shop.crest(true);
-      await dlg.say(pick(L.parrotEat));
-      if (fed !== 108 && fed !== 144 && Math.random() < 0.25) { await dlg.say(L.parrotVoice); await dlg.say(pick(L.parrotAfter)); }
-      shop.crest(false);
-      if (fed === 108 || fed === 144) { await parrotVision(fed === 108 ? 'shore' : 'void'); return; }
+    const ok = parrotFeedOk();
+    const have = Object.keys(state.bag ?? {}).filter((k) => (state.bag![k] ?? 0) > 0 && ok(itemByKey(k)));
+    if (!have.length) {
+      if (realm() === 'real') { await dlg.say(X.feedLook); await dlg.say(withItem(X.feedSold, itemByKey(FEED_OF_CITY[hereCity()]).name[lang()])); }
+      else await dlg.say(X.feedNoneElse);
+      endTalk();
+      return;
     }
+    dlg.close();
+    const k = await pickFeedFromBag(ok, X.feedPick, realm() === 'real' ? X.feedNotReal : X.feedNotHere);
+    if (!k || !((state.bag?.[k] ?? 0) > 0)) { endTalk(); return; }
+    const it = itemByKey(k);
+    state.bag![k] -= 1;
+    if (state.bag![k] <= 0) { delete state.bag![k]; if (state.quick === k) state.quick = undefined; }
+    // 34차: 먹이 준 횟수 (1~144를 돈다) — 108번째엔 경계의 해변, 144번째엔 우주 어딘가의 유리 바닥 방이 잠깐 보인다
+    const fed = (state.parrotFed ?? 0) % 144 + 1;
+    state.parrotFed = fed;
+    state.parrotAt = Date.now(); // 43차: 30분 동안 비싼 물건 꺼내는 수수료 2% 덜
+    save(state); renderHud(); renderQuick();
+    dlg.open({ name: L.parrot, portrait: 'parrot' });
+    shop.crest(true);
+    const lines = k === 'pfeed_seeds' ? L.parrotEat : k === 'pfeed_potato' ? X.eatPotato : k === 'pfeed_peas' ? X.eatPeas : X.eatAny;
+    await dlg.say(withItem(pick(lines), it.name[lang()]));
+    if (fed !== 108 && fed !== 144 && Math.random() < 0.25) { await dlg.say(L.parrotVoice); await dlg.say(pick(L.parrotAfter)); }
+    shop.crest(false);
+    if (fed === 108 || fed === 144) { await parrotVision(fed === 108 ? 'shore' : 'void'); return; }
   }
   endTalk();
 }
@@ -6658,7 +6670,7 @@ function pickItem(hell: boolean, start: ShopTab, heaven = false): Promise<{ it: 
         return;
       }
       if (heaven) { for (const it of ywToday(cat)) list.appendChild(itemRow(it, priceText(it.price, false), () => done({ it, sell: false, tab: cat }), money < it.price)); return; } // 48차: 천국에서는 훔치지 않는다
-      const shelf = ITEMS.filter((x) => x.cat === cat && !x.store && !!x.hell === hell && onSale(x)); // 31차: 층 장비는 그 층에서만
+      const shelf = ITEMS.filter((x) => x.cat === cat && !x.store && !!x.hell === hell && onSale(x) && cityOk(x)); // 31차: 층 장비는 그 층에서만 · 127차: 앵무새 먹이는 그 도시 것만
       for (const it of shelf) list.appendChild(withSteal(itemRow(it, priceText(it.price, hell), () => done({ it, sell: false, tab: cat }), money < it.price), it, it.price, shelf.map((x) => ({ it: x, price: x.price })), () => done({ it, sell: false, tab: cat, steal: true })));
     };
     render();
@@ -7648,6 +7660,8 @@ function openEthylaUse() {
 const ethylaHold = (enh = 0) => 1 - 0.85 ** Math.max(0, enh);
 /** 31차: 유황새가 이 층에서 파는가 (층 장비는 그 층에서만 · 공통 장비는 어디서나) */
 function onSale(it: ItemDef) { return !it.sale || !inHell() || it.sale.includes(hellState().floor); }
+/** 127차: 도시마다 따로 파는 물건(앵무새 먹이)은 그 도시의 우주새에서만 */
+function cityOk(it: ItemDef) { return !it.city || inHell() || it.city === hereCity(); }
 /** 30차: 한 번 더 묻는 작은 창 (예 / 아니오) */
 /** 114차 후속: 광고판을 눌렀고 지금 광고에 링크가 걸려 있으면 — 어디로 가는지(주소 이름) 보여 주고 묻는다. 연결하면 게임 밖 새 창 */
 let adAsking = false;
@@ -7923,6 +7937,31 @@ let bagSel: string | null = null;
 let bagAsk = false;
 /** 99차 가방의 돋보기: 들고 물건을 누르면 그 물건의 힌트 (숨은 효과는 숫자 대신 짐작만) · 본 물건 */
 let bagLens = false, bagInsp: string | null = null;
+/** 127차 앵무새 먹이 주기: 가방을 열면 줄 수 있는 것만 반짝이고 나머지는 흐려진다 — 반짝이는 것을 누르면 준다 */
+let bagFeed: { ok: (it: ItemDef) => boolean; hint: string; no: string; done: (k: string | null) => void } | null = null;
+/** 앵무새가 받아먹는 것: 현실은 우주새가 도시마다 파는 먹이 셋만 · 지옥 · 천국은 그 세계의 음식이면 무엇이든 */
+function parrotFeedOk(): (it: ItemDef | null | undefined) => boolean {
+  const r = realm();
+  if (r === 'hell' || r === 'heaven') return (it) => !!it && isFood(it) && worldOk(it);
+  return (it) => !!it && (PARROT_FEEDS as readonly string[]).includes(it.key) && worldOk(it);
+}
+/** 가방을 먹이 고르기로 연다. 고른 물건 키 · 가방을 닫으면 null */
+function pickFeedFromBag(ok: (it: ItemDef) => boolean, hint: string, no: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    let settled = false, iv = 0;
+    const finish = (k: string | null) => {
+      if (settled) return;
+      settled = true; bagFeed = null; clearInterval(iv);
+      document.querySelector('.bag-panel')?.remove();
+      resolve(k);
+    };
+    bagFeed = { ok, hint, no, done: finish };
+    document.querySelector('.set-panel')?.remove(); document.querySelector('.fn-panel')?.remove();
+    bagTab = 'use'; bagSort = false; bagSel = null; bagAsk = false; bagLens = false; bagInsp = null;
+    renderBag();
+    iv = window.setInterval(() => { if (!document.querySelector('.bag-panel')) finish(null); }, 250);
+  });
+}
 let bagTap = { id: '', t: 0 };
 let bagEatClick = 0; // 끌어 옮긴 직후의 click 은 '누름'으로 치지 않는다
 const WORN_ORDER: DollSel[] = ['weapon', 'offhand', 'ammo', 'head', 'top', 'body', 'back', 'hands', 'legs', 'shins', 'feet', 'neck', 'ear', 'ring', 'ring2'];
@@ -7952,6 +7991,14 @@ function useFromBag(k: string, el: HTMLElement) {
   if (!on && !worldOk(it)) { toast(L.otherWorldItem); return; }
   if (k === 'tembra' || k === 'tshard' || k === 'tpowder') { toast(L.ethToSmith); return; } // 88차: 재료는 대장장이에게 (정제)
   if (it.use === 'ethyla') { el.remove(); openEthylaUse(); return; } // 88차: 순수한 가루는 여기서 뿌린다
+  if (it.use === 'birdfeed') { // 127차 앵무새 먹이: 사람이 먹으면 머리 위로 하트만 뜬다 (배 · 체력 · 피로는 그대로)
+    const bag = state.bag ?? {};
+    if (!(bag[k] > 0)) return;
+    bag[k] -= 1;
+    if (bag[k] <= 0 && bagSel === 'i:' + k) bagSel = null;
+    if (scene === 'shop') shop.hearts(); else world?.heartsUp();
+    save(state); redraw(); return;
+  }
   if (it.heal) { if (useItem(k) === 'wait') { toast(L.useWait); return; } }
   else if (slot) {
     if (on) { for (const sl of Object.keys(state.equip ?? {}) as Slot[]) if (state.equip![sl] === k) delete state.equip![sl]; wearRefresh(); }
@@ -8060,6 +8107,7 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
   lens.innerHTML = '<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="8.2" cy="8.2" r="5.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12.2 12.2 17.4 17.4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
   lens.onclick = () => { const on = !lensOn(); bagLens = on; if (!on && world?.inspecting) inspectToggle(false); lens.classList.toggle('on', on); el.classList.toggle('lens-on', on); bagAsk = false; trash.classList.remove('on'); if (on) { bagSel = null; bagInsp = null; mark(); } paint(); };
   el.classList.toggle('lens-on', lensOn());
+  el.classList.toggle('feed-on', !!bagFeed); // 127차
   bar.append(lens, trash);
   const body = document.createElement('div'); body.className = 'bg-body';
   if (!info.hidden) body.appendChild(info); // 캠프 · 켈베로스 단추
@@ -8069,7 +8117,7 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
     if (c.slot) return c.slot === 'ammo' ? (loadable ? (state.unloaded ? L.reload : L.unload) : '') : L.unequip;
     if (gearTab) return c.it.clothes ? L.wearIt : L.equip;
     const it = c.it, slot = slotOf(c.k), on = !!slot && Object.values(state.equip ?? {}).includes(c.k);
-    return it.use === 'ethyla' ? L.ethSprinkle : it.use === 'marionette' ? L.pullString : it.use === 'tame' ? L.tameUse : it.use ? L.readBook : it.heal ? (it.key === 'bandage' || it.key === 'hbandage' ? L.use : L.eat) : slot ? (on ? L.unequip : L.equip) : '';
+    return it.use === 'birdfeed' ? L.eat : it.use === 'ethyla' ? L.ethSprinkle : it.use === 'marionette' ? L.pullString : it.use === 'tame' ? L.tameUse : it.use ? L.readBook : it.heal ? (it.key === 'bandage' || it.key === 'hbandage' ? L.use : L.eat) : slot ? (on ? L.unequip : L.equip) : '';
   };
   /** 두 번 눌렀을 때 */
   const act = (c: BagCell) => {
@@ -8092,6 +8140,7 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
   };
   const mark = () => { for (const x of el.querySelectorAll('.bg-tile.sel')) x.classList.remove('sel'); if (bagSel) el.querySelector(`.bg-tile[data-id="${CSS.escape(bagSel)}"]`)?.classList.add('sel'); };
   const select = (c: BagCell) => {
+    if (bagFeed) { if (bagFeed.ok(c.it) && !c.slot && !c.ammo) bagFeed.done(c.k); else toast(bagFeed.no); return; } // 127차 앵무새 먹이 고르기
     if (lensOn()) { // 99차: 돋보기로 누르면 고르지 않고 살펴본다 — 한 번 보면 내려놓는다
       bagLens = false; if (world?.inspecting) inspectToggle(false);
       lens.classList.remove('on'); el.classList.remove('lens-on');
@@ -8167,7 +8216,7 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
   const tile = (c: BagCell) => {
     cells.set(c.id, c);
     const b = document.createElement('button');
-    b.className = 'bg-tile ' + worldTone(c.it) + (bagSel === c.id ? ' sel' : '') + (!worldOk(c.it) ? ' foreign' : '') + (c.slot === 'ammo' && am.some((x) => x.need && x.n <= 0) ? ' dry' : '') + (c.slot === 'ammo' && state.unloaded && loadable ? ' unloaded' : '');
+    b.className = 'bg-tile ' + worldTone(c.it) + (bagFeed ? (bagFeed.ok(c.it) ? ' feedable' : ' feed-dim') : '') + (bagSel === c.id ? ' sel' : '') + (!worldOk(c.it) ? ' foreign' : '') + (c.slot === 'ammo' && am.some((x) => x.need && x.n <= 0) ? ' dry' : '') + (c.slot === 'ammo' && state.unloaded && loadable ? ' unloaded' : '');
     b.dataset.id = c.id;
     b.title = c.it.name[lang()];
     const ic = iconFor(c.it); ic.className = 'icon'; b.appendChild(ic);
@@ -8231,6 +8280,7 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
       if (ci) { const nm = document.createElement('b'); nm.textContent = ci.it.name[lang()]; foot.appendChild(nm); const hs = document.createElement('span'); hs.className = 'insp'; hs.textContent = itemHint(ci.it, lang()); foot.appendChild(hs); return; }
       bagInsp = null;
     }
+    if (bagFeed) { const h = document.createElement('small'); h.className = 'hint feed-hint'; h.textContent = bagFeed.hint; foot.appendChild(h); return; } // 127차
     if (lensOn()) { const h = document.createElement('small'); h.className = 'hint'; h.textContent = L.lensPick; foot.appendChild(h); return; }
     const c = bagSel ? cells.get(bagSel) ?? null : null;
     if (!c) { bagSel = null; bagAsk = false; trash.classList.remove('on'); const h = document.createElement('small'); h.className = 'hint'; h.textContent = L.bagPickHint; foot.appendChild(h); return; }

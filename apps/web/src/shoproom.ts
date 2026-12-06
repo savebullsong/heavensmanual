@@ -576,6 +576,28 @@ export class ShopRoom {
   crest(on: boolean) {
     this.crestT = on ? 9999 : 0;
   }
+  /** 127차 앵무새 먹이를 사람이 먹었다: 머리 위로 하트 (다른 효과는 없다) */
+  hearts() {
+    for (let k = 0; k < 5; k++) {
+      const h = new Text({ text: '♥', style: { fontFamily: 'system-ui, sans-serif', fontSize: 14 + Math.random() * 6, fill: k % 2 ? '#ff6f9c' : '#ffb3cc', fontWeight: '800', stroke: { color: '#5a1830', width: 2 } } });
+      h.anchor.set(0.5); h.zIndex = 1e6 - 2; h.eventMode = 'none'; h.alpha = 0;
+      this.objects.addChild(h);
+      const t0 = performance.now() + k * 170, ox = (Math.random() - 0.5) * 18, sw = Math.random() * Math.PI * 2;
+      const tick = () => {
+        if (h.destroyed) return;
+        const q = (performance.now() - t0) / 1600;
+        if (q >= 1 || this.player.destroyed) { h.destroy(); return; }
+        if (q >= 0) {
+          const [sx, sy] = iso(this.px, this.py);
+          h.alpha = q < 0.15 ? q / 0.15 : 1 - Math.max(0, q - 0.55) / 0.45;
+          h.position.set(sx + ox + Math.sin(q * 6 + sw) * 3, sy - this.player.height - 2 - q * 34);
+          h.scale.set(0.7 + Math.min(1, q * 4) * 0.3);
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+  }
 
   /** 지정한 대상 앞으로 걸어간다 */
   goTo(t: ShopTarget) {
