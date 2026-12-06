@@ -1501,7 +1501,7 @@ export function hellZone(floor: number): Zone {
       if (inB[k] || hard[k] || gate[k] || edgeD(i, j) < EDGE + 2 || !free(i, j)) return INF;
       const t = tiles[k];
       if (t === TI.void || t === TI.hill) return INF;
-      if (t === TI.water) return T === 'prison' ? INF : 2; // 7층 검은 바다는 감옥문 다리로만
+      if (t === TI.water) return T === 'prison' ? 3 : 2; // 7층 검은 바다: 129차 — 다리 없던 감방 섬도 감옥문 다리로 잇는다 (아래에서 문을 단다)
       if (t === TI.block) return 2;
       return soft[k] ? 1 : INF;
     };
@@ -1539,11 +1539,27 @@ export function hellZone(floor: number): Zone {
         }
       }
       if (goal < 0) { for (const c of comp) giveUp[c] = 1; continue; }
+      const pathK: number[] = []; // 이어진 땅(goal) → 섬 쪽으로
+      for (let k = goal; k >= 0; k = from[k]) { pathK.push(k); if (dist[k] <= 0) break; }
+      const wet = pathK.map((k) => tiles[k] === TI.water && !open(k));
       for (let k = goal; k >= 0 && dist[k] > 0; k = from[k]) {
         if (open(k)) continue;
         const t = tiles[k];
         if (t === TI.water) tiles[k] = TI.cross; else if (t === TI.block) { tiles[k] = TI.lot; ridge.delete(k); }
         if (soft[k]) { soft[k] = 0; removeAt.add(k); }
+      }
+      // 129차 7층: 바다를 건넌 새 다리마다 한가운데에 감옥문 (열쇠로 건넌다 — 다른 다리와 같게. 열린 길이 새로 생기지 않는다)
+      if (T === 'prison') for (let n = 0; n < pathK.length; n++) {
+        if (!wet[n] || (n > 0 && wet[n - 1])) continue;
+        let e = n; while (e + 1 < pathK.length && wet[e + 1]) e++;
+        const m = Math.floor((n + e) / 2), gk = pathK[m], pk = pathK[m - 1], nk = pathK[m + 1];
+        if (pk === undefined || nk === undefined) continue;
+        const gi = gk % W, gj = (gk - gi) / W, pi = pk % W, pj = (pk - pi) / W, ni = nk % W, nj = (nk - ni) / W;
+        const o: 0 | 1 = pi !== gi ? 1 : 0;
+        props.push({ i: gi, j: gj, kind: 'pgate', o });
+        pgates.push({ i: gi, j: gj, o, a: [pi, pj], b: [ni, nj] });
+        gate[gk] = 1;
+        n = e;
       }
     }
     if (removeAt.size) for (let n = props.length - 1; n >= 0; n--) { const p = props[n]; if (SOFT.has(p.kind) && removeAt.has(p.j * W + p.i)) props.splice(n, 1); }

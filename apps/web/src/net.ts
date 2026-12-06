@@ -309,8 +309,22 @@ export async function guildOf(username: string): Promise<{ name: string; emblem:
 /** 망원경: 다른 구역(현실 거리)에 지금 있는 사람들 — 그 구역 실시간 방을 잠깐 엿본다 (나를 알리지 않고 듣기만) */
 export async function peekZone(zoneId: string, ms = 2600): Promise<{ id: string; info: RemoteInfo; pos: NetPos }[]> {
   if (LOOP) return [];
+  // 129차: 채널이 여럿이면 모든 채널을 함께 본다 (망원경)
+  const chans = await new Promise<Set<number>>((done) => {
+    const out = new Set<number>([1]);
+    const ch = sb.channel(`lobby:${zoneId}`, { config: { presence: { key: `peek-${Math.random().toString(36).slice(2, 8)}` } } });
+    const read = () => { try { for (const v of Object.values(ch.presenceState() as Record<string, { c?: number }[]>)) { const c = Math.floor(Number(v[v.length - 1]?.c) || 0); if (c >= 1 && c <= 99) out.add(c); } } catch { /* 무시 */ } };
+    ch.on('presence', { event: 'sync' }, read);
+    ch.subscribe();
+    setTimeout(() => { read(); void sb.removeChannel(ch); done(out); }, Math.min(1400, ms));
+  });
+  const all = await Promise.all([...chans].map((c) => peekOne(channelKey(zoneId, c), ms)));
+  const seen = new Set<string>();
+  return all.flat().filter((x) => !seen.has(x.id) && !!seen.add(x.id));
+}
+function peekOne(key: string, ms: number): Promise<{ id: string; info: RemoteInfo; pos: NetPos }[]> {
   return new Promise((done) => {
-    const ch = sb.channel(`zone:${zoneId}`, { config: { presence: { key: `peek-${Math.random().toString(36).slice(2, 8)}` } } });
+    const ch = sb.channel(`zone:${key}`, { config: { presence: { key: `peek-${Math.random().toString(36).slice(2, 8)}` } } });
     let out: { id: string; info: RemoteInfo; pos: NetPos }[] = [];
     const read = () => { try { const st = ch.presenceState() as Record<string, { info: RemoteInfo; pos: NetPos }[]>; out = Object.entries(st).filter(([, v]) => v[0]?.info && v[0]?.pos).map(([id, v]) => ({ id, info: v[0].info, pos: v[0].pos })); } catch { /* 무시 */ } };
     ch.on('presence', { event: 'sync' }, read);
@@ -585,7 +599,7 @@ function loopChannel(name: string, key: string) {
 
 export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetPos; alone?: boolean } | null, onPeer: (id: string, info: RemoteInfo | null, pos: NetPos | null) => void, onLeave: (id: string) => void, hooks?: PvpHooks, mobHooks?: MobHooks) {
   pvp = hooks ?? null;
-  leaveZone();
+  dropZoneChannel(); // 129차: 채널 로비는 남긴다 (방금 고른 채널을 적어 둔 곳)
   mob = mobHooks ?? null;
   joinedAt = Date.now();
   const id = myId();
@@ -656,10 +670,91 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
     timer = window.setInterval(tick, 200);
   });
 }
-export function leaveZone() {
+/** 구역 실시간 방에서만 나간다 (채널 로비는 그대로 — 같은 구역 안에서 채널을 고른 뒤 들어갈 때) */
+function dropZoneChannel() {
   peerSince.clear(); curHost = ''; roleKey = '';
   if (timer) clearInterval(timer);
   timer = 0;
   if (channel) { if (LOOP) (channel as unknown as { close(): void }).close(); else sb.removeChannel(channel); }
   channel = null;
+}
+export function leaveZone() {
+  dropZoneChannel();
+  leaveLobby();
+}
+
+// ───────── 129차 채널: 한 구역에 사람이 많으면 '지옥 1층 · 2채널' …로 나눈다 ─────────
+//   구역마다 로비(lobby:<구역>)가 하나 — 그 구역 모든 채널 사람이 '몇 채널에 있는지'만 한 번 적어 둔다 (위치 · 싸움은 채널 방에서).
+//   들어올 때 로비를 읽어: 고른 채널 → 파티원이 있는 채널 → 정원이 안 찬 가장 앞 채널 → 새 채널.
+//   채널마다 방장 · 괴물이 따로다. 1채널은 예전 방 이름 그대로 (옛 판 사람과도 만난다)
+/** 한 채널 정원 — 넘으면 다음 사람부터 다음 채널로 (파티원 곁으로 갈 때는 +3까지) */
+export const CH_CAP = (() => { try { const v = Number(new URLSearchParams(location.search).get('chcap')); return import.meta.env.DEV && v >= 1 ? v : 12; } catch { return 12; } })();
+let lobby: RealtimeChannel | null = null;
+let myCh = 1;
+const chOf = new Map<string, number>();
+let lobbyHook: (() => void) | null = null;
+export function channelKey(base: string, c: number) { return c <= 1 ? base : `${base}~c${c}`; } // 방 이름은 이미 쓰는 ~heaven · ~solo 와 같은 꼴로
+export function channelNow() { return myCh; }
+/** 로비가 바뀌면 (누가 들고 남 · 채널을 옮김) — 상단 채널 표시를 고친다 */
+export function onLobby(f: (() => void) | null) { lobbyHook = f; }
+/** 채널마다 사람 수 (나 포함) */
+export function channelCounts(): Map<number, number> {
+  const n = new Map<number, number>();
+  for (const c of chOf.values()) n.set(c, (n.get(c) ?? 0) + 1);
+  if (lobby) n.set(myCh, (n.get(myCh) ?? 0) + 1);
+  return n;
+}
+function lobbyRead() {
+  if (!lobby) return;
+  const id = myId();
+  chOf.clear();
+  try {
+    const st = lobby.presenceState() as Record<string, { c?: number }[]>;
+    for (const [pid, metas] of Object.entries(st)) {
+      if (pid === id || !metas?.length) continue;
+      const meta = metas[metas.length - 1] as { c?: number; h?: number } | undefined;
+      const raw = Number(meta?.c);
+      if (raw === 0 || meta?.h) continue; // 아직 고르는 중 · 투명한 관리자는 세지 않는다
+      chOf.set(pid, Math.max(1, Math.min(99, Math.floor(raw) || 1)));
+    }
+  } catch { /* 무시 */ }
+  lobbyHook?.();
+}
+function leaveLobby() {
+  if (lobby) { if (LOOP) (lobby as unknown as { close(): void }).close(); else void sb.removeChannel(lobby); }
+  lobby = null; chOf.clear(); myCh = 1;
+}
+/**
+ * 들어갈 채널을 고르고 로비에 적는다. want = 손으로 고른 채널(정원을 넘어도 그리로) · party = 파티원 아이디
+ * (로비를 못 읽으면 1채널 — 예전처럼 · 고르는 사이 구역을 떠났으면 0)
+ */
+export async function pickChannel(base: string, opt: { want?: number; party?: string[]; hidden?: boolean } = {}): Promise<number> {
+  leaveLobby();
+  const id = myId();
+  const ch = (LOOP ? loopChannel(`lobby:${base}`, id) : sb.channel(`lobby:${base}`, { config: { presence: { key: id } } })) as RealtimeChannel;
+  lobby = ch;
+  ch.on('presence', { event: 'sync' }, lobbyRead);
+  ch.on('presence', { event: 'leave' }, lobbyRead);
+  await new Promise<void>((done) => {
+    let fin = false;
+    const end = () => { if (!fin) { fin = true; done(); } };
+    ch.on('presence', { event: 'sync' }, () => setTimeout(end, 120));
+    ch.subscribe((st) => {
+      if (st === 'SUBSCRIBED') { if (LOOP) ch.track({ c: 0 }); setTimeout(end, 1200); } // 시험용 방은 먼저 알려야 남들이 답한다
+      else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') end();
+    });
+    setTimeout(end, 2600);
+  });
+  if (lobby !== ch) return 0; // 그 사이 다른 곳으로 갔다 (부른 쪽은 들어가지 않는다)
+  lobbyRead();
+  const n = new Map<number, number>();
+  for (const c of chOf.values()) n.set(c, (n.get(c) ?? 0) + 1);
+  let c = 0;
+  if (opt.want && opt.want >= 1) c = Math.min(99, Math.floor(opt.want));
+  if (!c) for (const p of opt.party ?? []) { const pc = chOf.get(p); if (pc && (n.get(pc) ?? 0) < CH_CAP + 3) { c = pc; break; } }
+  if (!c) for (let k = 1; k <= 99; k++) if ((n.get(k) ?? 0) < CH_CAP) { c = k; break; }
+  myCh = c || 1;
+  try { void ch.track(opt.hidden ? { c: myCh, h: 1 } : { c: myCh }); } catch { /* 무시 */ }
+  lobbyHook?.();
+  return myCh;
 }

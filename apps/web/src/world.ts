@@ -1285,7 +1285,15 @@ export class WorldScene {
         if (d === 'n' || d === 's') { // 128차 북 · 남 이웃: 걷는 범위 위 · 아래 끝 가운데
           const tn = new Text({ text: L.edgeTo.replace('{dir}', d === 'n' ? '▲' : '▼').replace('{name}', L.zones[id] ?? id), style: { fontFamily: 'system-ui, sans-serif', fontSize: 14, fontWeight: '800', fill: '#fff6d8', stroke: { color: '#140e0a', width: 4 } } });
           tn.anchor.set(0.5, 1);
-          const ci = zone.door && Math.abs(zone.door.j - (d === 'n' ? zone.edges.j0 : zone.edges.j1)) < 8 ? zone.door.i : Math.round((zone.edges.i0 + zone.edges.i1) / 2);
+          // 129차: 끝 줄에서 걸을 수 있는 칸이 가장 길게 이어진 곳(큰길)의 가운데 — 골목 가게 이름표(헬스장 등)와 겹치지 않게
+          const row = d === 'n' ? zone.edges.j0 : zone.edges.j1 - 1;
+          let best = -1, bestLen = 0;
+          for (let i = zone.edges.i0, run = 0; i <= zone.edges.i1; i++) {
+            if (i < zone.edges.i1 && walkable(zone, i, row)) { run++; continue; }
+            if (run > bestLen) { bestLen = run; best = i - Math.ceil(run / 2); }
+            run = 0;
+          }
+          const ci = best >= 0 ? best : Math.round((zone.edges.i0 + zone.edges.i1) / 2);
           const [nx, ny] = iso(ci + 0.5, d === 'n' ? zone.edges.j0 + 0.5 : zone.edges.j1 - 0.5);
           tn.position.set(Math.round(nx), Math.round(ny) - 70); tn.zIndex = 1e7; tn.alpha = 0.92;
           this.objects.addChild(tn);
@@ -10864,6 +10872,19 @@ export class WorldScene {
     return true;
   }
   private lastHitBy: string | null = null;
+  /** 129차 채널을 옮길 수 있는가: 싸움 중(마지막 싸움 뒤 잠깐) · 죽음 · 탈것 · 앉음 · 일하는 중에는 안 된다 (싸우다 채널로 도망가지 못하게) */
+  canSwitchChannel(): 'ok' | 'fight' | 'busy' {
+    if (this.combatT < OUT_OF_COMBAT_S || this.hzKind || this.player.target) return 'fight';
+    if (this.dead || this.riding || this.seat || this.working?.on || this.workIn) return 'busy';
+    return 'ok';
+  }
+  /** 129차: 채널을 옮긴다 — 다른 영혼은 모두 걷고(남는 몸 없이), 보던 몹은 그대로 내 것으로 이어받는다 (새 채널에 방장이 있으면 그때 바뀐다) */
+  leaveChannel(): string[] {
+    const gone: string[] = [];
+    for (const w of this.walkers.slice()) if (w.rid) { gone.push(w.rid); if (this.player.target === w) this.player.target = null; w.sprite.destroy(); w.bubble?.destroy(); w.bubble = undefined; this.walkers.splice(this.walkers.indexOf(w), 1); }
+    this.setNet(true, this.myNetId, 0);
+    return gone;
+  }
   removeRemote(id: string) {
     const k = this.walkers.findIndex((w) => w.rid === id);
     if (k < 0) return;

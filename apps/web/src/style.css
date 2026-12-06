@@ -1094,6 +1094,10 @@ canvas.emblem { flex: 0 0 auto; image-rendering: auto; filter: drop-shadow(0 2px
 #hud .where b { font-size: 12px; color: #eadfc8; max-width: 100%; }
 #hud .where small { max-width: 100%; }
 #hud .hud-left .clock { flex: 0 0 auto; font-size: 11px; }
+/* 129차 채널 표시: 시각 곁의 작은 금빛 알약 (누르면 채널 고르기) */
+#hud .hud-left .ch-chip { flex: 0 0 auto; align-self: center; height: 18px; padding: 0 7px; font-size: 10.5px; font-weight: 700; line-height: 16px; letter-spacing: 0.02em; color: #f0c85a; background: rgba(224, 180, 55, 0.12); border: 1px solid rgba(224, 180, 55, 0.55); border-radius: 9px; cursor: pointer; white-space: nowrap; }
+#hud .hud-left .ch-chip:hover { background: rgba(224, 180, 55, 0.22); }
+#hud .hud-left .ch-chip[hidden] { display: none; }
 #hud .hud-left.working { flex-wrap: wrap; }
 #hud .hud-left .work-stop { padding: 2px 8px; font-size: 11px; }
 /* PK: 영격 메달 오른쪽 아래에 붙은 작은 단추 */
