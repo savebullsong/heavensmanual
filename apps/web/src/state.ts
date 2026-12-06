@@ -244,6 +244,8 @@ export interface Save {
   hkWard?: number;
   /** 31차 필드 보스: 나와 있는 자리·체력(alive) · 다시 나올 수 있는 때(due) · 지옥은 그날(day)에 쓰러졌는지(dead) */
   fb?: Record<string, { alive?: { zone: string; i: number; j: number; hp: number; /** 125차 적어 둘 때의 최대 체력 */ mx?: number }; due?: number; day?: string; dead?: boolean }>;
+  /** 130차 채널 잠금: 층주(boss:층) · 필드 보스(fb:열쇠)의 몫을 받은 판 — 풀리는 때까지 다른 판(채널)에서 같은 보스를 잡아도 보상이 없다 */
+  bossLock?: Record<string, { until: number; kid: string }>;
   /** 31차: 염소대왕을 만난 횟수 (영혼) · 마지막으로 머문 때 · 이 기기에서 한 시간(초) */
   gk?: number;
   /** 31차: 142층 염소대왕의 방에서 상담을 기다리는 중 (창을 닫았다 열어도 그 방에서) */

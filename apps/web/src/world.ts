@@ -32,6 +32,7 @@ import { TX as TRAIT_TX } from './traits.ts';
 import { LB } from './lobby123.ts';
 import { X124, faithAngel } from './i124.ts';
 import { X128 } from './i128.ts';
+import { X130 } from './i130.ts';
 import { HEAVEN_ID } from './heavenworld.ts';
 const TRAIT_LINE = (k: 'pacifist' | 'saint') => TRAIT_TX[lang()][k];
 /** 122차: 구역의 도시 (드랍 설정) — 표시가 없으면 방콕 */
@@ -399,7 +400,7 @@ interface Walker {
   /** 128차: 방파제의 다라 · 천국 섬 끝에 걸터앉은 왕자 · 괴이한 싱시(사자탈) · 살펴보기 둘째 줄 */
   dara?: boolean; prince?: boolean; singsi?: boolean; subTitle?: string;
   /** 128차: 몸 그림을 아래로 (섬 끝에 걸터앉아 다리를 늘어뜨림) · 하늘로 뛰어오르는 중(초) */
-  seatDy?: number; ascendT?: number;
+  seatDy?: number; ascendT?: number; /** 130차 왕자: 땅 밑 층으로 옮겨졌나 · 구름 자국을 냈나 */ leapUnder?: boolean; leapPuff?: boolean; leapGo?: boolean;
   still?: 'sit' | 'lie' | 'lotus' | 'ledge'; // 128차 ledge: 섬 끝에 걸터앉아 다리를 늘어뜨림 · 마을의 지친 영혼: 앉아 있거나 누워 있다 · 24차 가부좌 (경계의 완성자·카드 치는 천사)
   vend?: HellVendor | 'street' | 'massage' | 'bar' | 'heaven'; // 마을 장사꾼 · 19차 현실: 손수레 노점 · 마사지 호객 · 바 호객 · 21차 천국: 먹을 것을 파는 천사
   /** 19차: 호객원이 서 있는 가게 (건물 번호) */
@@ -531,7 +532,7 @@ interface Car {
 }
 interface Coin { x: number; y: number; amount: number; sprite: Graphics; fromVictim: boolean; life: number; notes?: boolean; claimed?: boolean; sid?: number; taking?: boolean; pid?: number; owner?: string; until?: number; tag?: Text; takeT?: number; srv?: boolean; /** 80차: 경비병이 잡은 습격 괴물의 더미 — 아무나 줍고, 이 때까지 아무도 안 주우면 마을 사람이 가져간다 */ npcAt?: number; npcBy?: Walker }
 /** 69차 나눔 더미: 쓰러진 괴물 둘레에 기여한 사람마다 떨어지는 몫 (o = 주인 아이디 · c 돈 / i 물건 · n 노전이면 1) */
-interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?: number; i?: string; /** 79차: 방장이 서버에 적어 둔 더미 (주운 사람은 서버에 적힌 만큼 한 번만 받는다) */ s?: 1; /** 80차: 주인 없는 더미 (아무나 바로) */ f?: 1 }
+interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?: number; i?: string; /** 130차: 층주 · 필드 보스의 몫 (잠금 열쇠 · 그 판의 번호) — 이번 주기에 다른 판(채널)의 같은 보스 몫을 받은 이는 줍지 못한다 */ b?: string; k?: string; /** 79차: 방장이 서버에 적어 둔 더미 (주운 사람은 서버에 적힌 만큼 한 번만 받는다) */ s?: 1; /** 80차: 주인 없는 더미 (아무나 바로) */ f?: 1 }
 interface BView { parts: Sprite[]; base: Texture; x: number; y: number; w: number; h: number; top: number; lx: number; ly: number; alpha?: Uint8Array; cv?: HTMLCanvasElement; b: Building; ghost?: { parts: Sprite[]; base: Texture; a: number; used: number }; /** 83차 광고판 전광판 (지금 붙은 광고 열쇠) */ bb?: { s: BBScreen; key: string }; /** 89차 거리 전광판 (면을 따라 자른 조각) */ mon?: Sprite[]; /** 96차 직원 전용 팻말 그림 */ signTex?: Texture; /** 115차: 거리 상가 그림(kit)으로 그린 건물 — 내 곁이면 1층으로 걷어낼 수 있다 */ kit?: boolean; /** 115차: 걷어낸 1층 그림 */ cut?: CutView }
 /** 115차 건물 걷어내기: 내 곁 · 나를 가리는 건물의 1층 그림 (원래 높이 그림과 서로 엇갈려 나타나고 사라진다) */
 interface CutView { parts: Sprite[]; base: Texture; a: number; hold: number; used: number; x: number; y: number; w: number; h: number; cv: HTMLCanvasElement; alpha?: Uint8Array; top: number; ly: number }
@@ -633,6 +634,8 @@ export interface WorldHooks {
   fieldBoss(zoneId: string): { key: string; i?: number; j?: number; hp?: number; mx?: number }[];
   fbossAt(key: string, i: number, j: number, hp: number, mx: number): void;
   fbossDown(key: string, mine: boolean): void;
+  /** 130차: 층주 · 필드 보스의 몫 — 이번 주기에 받아도 되나 (peek = 적지 않고 보기만). 안 되면 main이 알린다 */
+  bossClaim?(b: string, kid: string, peek?: boolean): boolean;
   /** 31차 염소대왕: 말을 걸면 상담 (떨어진 자들의 상담자 — 싸우지 않는다) */
   goatKing(): void;
   /** 48차: 층을 거니는 염소대왕과 이야기 */
@@ -1085,6 +1088,8 @@ export class WorldScene {
     if (!coarse) return 1.2;
     return Math.min(this.app.screen.width, this.app.screen.height) < 600 ? 1.9 : 1.55;
   }
+  /** 130차: 땅 밑 층 — 섬 끝에서 뛰어내린 몸은 이 층으로 옮겨져 섬 땅 · 가장자리 구름에 가려진다 */
+  private under = new Container();
   private ground = new Container();
   private objects = new Container();
   private overlay = new Graphics();
@@ -1243,7 +1248,8 @@ export class WorldScene {
     this.bossDown = !!opts.bossDown;
     if (this.bossDown && opts.bossIn !== undefined) this.bossBackT = Math.max(0, opts.bossIn);
     this.objects.sortableChildren = true;
-    this.camera.addChild(this.ground, this.fxLayer, this.objects);
+    this.camera.addChild(this.under, this.ground, this.fxLayer, this.objects);
+    this.under.eventMode = 'none';
     this.fxLayer.eventMode = 'none';
     this.root.addChild(this.camera, this.overlay, this.lights, this.emberG, this.danger, this.talkLayer);
     this.talkLayer.eventMode = 'none';
@@ -1427,6 +1433,127 @@ export class WorldScene {
     }
     if (!this.zone.city) this.placeDeck(); // 57차: 서울 2호선은 땅 밑 — 고가 상판 없음 (113차: 홍콩은 캐널 로드 고가를 따로)
     if (!this.zone.interior) { if (this.zone.city === 'seoul') this.placeSeoulLandmarks(); else if (this.zone.city === 'hk') this.placeHk(); else this.placeLandmarks(); }
+    this.placeOpenFences(); // 130차
+  }
+
+  /**
+   * 130차 놀이공원 울타리: 놀이기구 자리(건물 칸)는 막혀 있는데, 롤러코스터 · 관람차는 레일 · 바퀴가 하늘에 떠 있어 그 밑 땅이 비어 보였다
+   * ('공간은 열렸는데 다가갈 수 없는' 곳). 걸을 수 있는 땅과 맞닿은 가장자리마다 흰 말뚝 · 금빛 난간 · 색 깃발 울타리를 두르고,
+   * 놀이기구 앞(이름을 누르는 자리)은 닫힌 금빛 문으로. 지도 전수조사: 현실 · 지옥의 막힌 칸은 모두 건물 · 소품 · 물 · 구멍이 그려져 있었다
+   */
+  private placeOpenFences() {
+    const z = this.zone;
+    if (z.interior) return;
+    let k = 0;
+    const seg = (a: [number, number], c: [number, number], gate: boolean, style: 'park' | 'rail') => {
+      const g = new Graphics(); g.eventMode = 'none';
+      if (style === 'park') this.drawFenceSeg(g, a, c, gate, k++); else this.drawRailSeg(g, a, c, k++);
+      g.zIndex = (a[0] + c[0] + a[1] + c[1]) / 2 + 0.02;
+      this.objects.addChild(g);
+      const [x0, y0] = iso(a[0], a[1]), [x1, y1] = iso(c[0], c[1]);
+      this.cullAdd(g, Math.min(x0, x1) - 6, Math.min(y0, y1) - 34, Math.max(x0, x1) + 6, Math.max(y0, y1) + 4);
+    };
+    const edgeOf = (i: number, j: number, di: number, dj: number): [[number, number], [number, number]] => [
+      di === 1 ? [i + 1, j] : di === -1 ? [i, j] : dj === 1 ? [i, j + 1] : [i, j],
+      di === 1 ? [i + 1, j + 1] : di === -1 ? [i, j + 1] : dj === 1 ? [i + 1, j + 1] : [i + 1, j],
+    ];
+    if (this.realm === 'real') {
+      // 현실: 건물이 없는 '건물 땅(block)' 칸은 빈 공터처럼 그려지는데 막혀 있다 (지도 자료에 건물 모양이 없는 곳 · 엠포리움 터 같은) — 걸을 수 있는 땅과 맞닿은 곳에 보도 난간
+      const cover = new Uint8Array(z.W * z.H);
+      for (const b of z.buildings) for (let j = Math.max(0, b.j0); j < Math.min(z.H, b.j0 + b.d); j++) for (let i = Math.max(0, b.i0); i < Math.min(z.W, b.i0 + b.w); i++) cover[j * z.W + i] = 1;
+      for (const q of z.props) if (q.i >= 0 && q.j >= 0 && q.i < z.W && q.j < z.H) cover[q.j * z.W + q.i] = 1;
+      const e = z.edges;
+      for (let j = 0; j < z.H; j++) for (let i = 0; i < z.W; i++) {
+        const kk = j * z.W + i;
+        if (cover[kk] || !z.blocked[kk] || tileAt(z, i, j) !== 'block') continue;
+        if (e && (i < e.i0 || i >= e.i1 || j < e.j0 || j >= e.j1)) continue;
+        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          if (!walkable(z, i + di, j + dj)) continue;
+          const [a, c] = edgeOf(i, j, di, dj);
+          seg(a, c, false, 'rail');
+        }
+      }
+      return;
+    }
+    if (!z.heavenGen) return;
+    for (const b of z.buildings) {
+      if (b.cat !== 'attraction') continue;
+      const f = this.frontOf(b);
+      const inB = (i: number, j: number) => i >= b.i0 && i < b.i0 + b.w && j >= b.j0 && j < b.j0 + b.d;
+      for (let j = b.j0; j < b.j0 + b.d; j++) for (let i = b.i0; i < b.i0 + b.w; i++) {
+        if (i < 0 || j < 0 || i >= z.W || j >= z.H || !z.blocked[j * z.W + i]) continue;
+        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const ii = i + di, jj = j + dj;
+          if (inB(ii, jj) || !walkable(z, ii, jj)) continue;
+          const [a, c] = edgeOf(i, j, di, dj);
+          seg(a, c, !!f && f[0] === ii && f[1] === jj, 'park');
+        }
+      }
+    }
+  }
+  /** 현실의 보도 난간 한 칸: 그림자 · 짙은 쇠기둥 둘 · 위 · 가운데 쇠난간 (위 난간에 빛 한 줄) */
+  private drawRailSeg(g: Graphics, a: [number, number], c: [number, number], k: number) {
+    const [x0, y0] = iso(a[0], a[1]), [x1, y1] = iso(c[0], c[1]);
+    const H = 15, alongI = a[0] !== c[0];
+    const steel = alongI ? 0x5a646a : 0x4a5358, hi = 0xaab6bc, dark = 0x2e3438;
+    const P = (t: number, up: number): [number, number] => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - up];
+    g.moveTo(x0 + 3, y0 + 1.5).lineTo(x1 + 3, y1 + 1.5).stroke({ color: 0x000000, width: 3, alpha: 0.14 });
+    g.moveTo(...P(0, H * 0.5)).lineTo(...P(1, H * 0.5)).stroke({ color: steel, width: 1.6 });
+    g.moveTo(...P(0, H)).lineTo(...P(1, H)).stroke({ color: steel, width: 2.4 });
+    g.moveTo(...P(0, H + 0.9)).lineTo(...P(1, H + 0.9)).stroke({ color: hi, width: 0.8, alpha: 0.8 });
+    for (const [x, y] of [[x0, y0], [x1, y1]]) {
+      g.rect(x - 1.5, y - H - 1, 3, H + 1).fill(steel);
+      g.rect(x + 0.4, y - H - 1, 1.1, H + 1).fill({ color: dark, alpha: 0.6 });
+      g.rect(x - 2, y - H - 2.2, 4, 1.6).fill(hi);
+    }
+    if (k % 3 === 0) { const [mx, my] = P(0.5, H * 0.5); g.rect(mx - 0.6, my - 0.6, 1.2, H * 0.5 + 0.6).fill({ color: steel, alpha: 0.9 }); } // 가끔 가운데 살 하나
+  }
+  /** 울타리 한 칸: 그림자 · 흰 살 · 아래 흰 난간 · 위 금빛 난간 · 금빛 공을 얹은 기둥 · (둘에 하나) 늘어진 줄의 색 깃발 / 문: 높은 기둥 · 금빛 살 · 둥근 윗테 · 가운데 별 */
+  private drawFenceSeg(g: Graphics, a: [number, number], c: [number, number], gate: boolean, k: number) {
+    const [x0, y0] = iso(a[0], a[1]), [x1, y1] = iso(c[0], c[1]);
+    const L = Math.hypot(x1 - x0, y1 - y0) || 1, H = gate ? 22 : 16;
+    const alongI = a[0] !== c[0]; // i 방향으로 놓인 칸(빛을 받는 면) · j 방향(그늘 면)
+    const white = alongI ? 0xfbf7ec : 0xeae2d2, rail = 0xd6ad44, hi = 0xfff1bc, shade = 0xb9a882;
+    const P = (t: number, up: number): [number, number] => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - up];
+    g.moveTo(x0 + 3, y0 + 1.5).lineTo(x1 + 3, y1 + 1.5).stroke({ color: 0x7a6a4a, width: 3, alpha: 0.16 }); // 땅에 진 그림자
+    if (gate) {
+      // 닫힌 문: 금빛 살 · 가운데 맞닿은 두 짝 · 위는 둥근 테
+      const n = Math.max(5, Math.round(L / 4));
+      for (let q = 1; q < n; q++) { const t = q / n, arch = Math.sin(t * Math.PI) * 4; const [xa, ya] = P(t, 3), [, yb] = P(t, H - 2 + arch); g.moveTo(xa, ya).lineTo(xa, yb).stroke({ color: q === Math.round(n / 2) ? 0xb88a2a : rail, width: q === Math.round(n / 2) ? 1.8 : 1.2 }); }
+      g.moveTo(...P(0, 4)).lineTo(...P(1, 4)).stroke({ color: rail, width: 2 });
+      g.moveTo(...P(0, H * 0.55)).lineTo(...P(1, H * 0.55)).stroke({ color: rail, width: 1.4 });
+      const top0 = P(0, H - 2), top1 = P(1, H - 2), mid = P(0.5, H + 6);
+      g.moveTo(top0[0], top0[1]).quadraticCurveTo(mid[0], mid[1], top1[0], top1[1]).stroke({ color: rail, width: 2.4 });
+      g.moveTo(top0[0], top0[1] - 1).quadraticCurveTo(mid[0], mid[1] - 1, top1[0], top1[1] - 1).stroke({ color: hi, width: 0.9 });
+      const [sx, sy] = P(0.5, H * 0.55 + 4); // 가운데 별 (여덟 갈래)
+      g.star(sx, sy, 5, 3.4, 1.5).fill(0xffe9a0).stroke({ color: 0xb88a2a, width: 0.8 });
+    } else {
+      const n = Math.max(4, Math.round(L / 5));
+      for (let q = 1; q < n; q++) { const [xa, ya] = P(q / n, 3), [, yb] = P(q / n, H - 1); g.moveTo(xa, ya).lineTo(xa, yb).stroke({ color: white, width: 1.2 }); }
+      g.moveTo(...P(0, 4)).lineTo(...P(1, 4)).stroke({ color: white, width: 2.2 });
+      g.moveTo(...P(0, 4.8)).lineTo(...P(1, 4.8)).stroke({ color: shade, width: 0.8, alpha: 0.7 });
+      g.moveTo(...P(0, H)).lineTo(...P(1, H)).stroke({ color: rail, width: 2.6 });
+      g.moveTo(...P(0, H + 0.9)).lineTo(...P(1, H + 0.9)).stroke({ color: hi, width: 0.9 });
+    }
+    // 기둥: 흰 몸 · 그늘진 오른쪽 · 금빛 공
+    const ph = H + (gate ? 6 : 3);
+    for (const [x, y] of [[x0, y0], [x1, y1]]) {
+      g.rect(x - 1.8, y - ph, 3.6, ph).fill(white);
+      g.rect(x + 0.5, y - ph, 1.3, ph).fill({ color: shade, alpha: 0.55 });
+      g.circle(x, y - ph - 1.8, gate ? 2.9 : 2.3).fill(rail);
+      g.circle(x - 0.8, y - ph - 2.6, gate ? 1.1 : 0.9).fill(hi);
+    }
+    // 색 깃발: 기둥 끝에서 끝으로 늘어진 줄 · 세모 셋 (분홍 · 하늘 · 박하 · 레몬이 돌아가며)
+    if (!gate && k % 2 === 0) {
+      const cols = [0xf4a6c0, 0x9fd4f0, 0xa8e6c0, 0xf6e08a];
+      const p0 = P(0, ph + 1), p1 = P(1, ph + 1), cm: [number, number] = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 + 7];
+      g.moveTo(p0[0], p0[1]).quadraticCurveTo(cm[0], cm[1], p1[0], p1[1]).stroke({ color: 0xf0e6cc, width: 0.8 });
+      for (let q = 0; q < 3; q++) {
+        const t = (q + 0.5) / 3, u = 1 - t;
+        const bx = u * u * p0[0] + 2 * u * t * cm[0] + t * t * p1[0], by = u * u * p0[1] + 2 * u * t * cm[1] + t * t * p1[1];
+        g.poly([bx - 2.4, by, bx + 2.4, by, bx, by + 4.2]).fill(cols[(k + q) % 4]);
+      }
+    }
   }
 
   /** 21차: 소이 번호 간판 · BTS 역사 · 구역 명소 (전체 지도 좌표 → 이 구역) */
@@ -2711,18 +2838,42 @@ export class WorldScene {
   private thinkPrince(w: Walker, dt: number) {
     w.target = null; w.path = [];
     const sw = this.swallow;
-    if (w.ascendT !== undefined) { // 하늘로 뛰어오른다: 솟구쳤다가 빛 속으로 사라진다 · 제비가 뒤따른다
+    if (w.ascendT !== undefined) { // 130차: 섬 끝을 박차고 하늘로 뛰어내린다 — 일어서고 · 무릎을 굽혔다가 · 허공으로 뛰어올라 · 섬 아래 구름 속으로 떨어진다 (제비가 뒤따라 뛰어든다)
       w.ascendT += dt;
-      const q = w.ascendT;
-      w.seatDy = 15 * BODY_K - Math.min(1, q / 0.35) * 18 * BODY_K - Math.max(0, q - 0.25) * Math.max(0, q - 0.25) * 420;
-      w.still = q < 0.3 ? 'ledge' : undefined;
-      w.sprite.alpha = Math.max(0, 1 - Math.max(0, q - 0.9) / 0.9);
-      if (sw && !sw.destroyed) { const [sx, sy] = iso(w.x + 0.3, w.y); sw.position.set(sx + Math.sin(q * 9) * 6, sy - 54 * BODY_K + (w.seatDy ?? 0) - q * 40); (sw.children[0] as Graphics).visible = false; (sw.children[1] as Graphics).visible = true; (sw.children[1] as Graphics).scale.y = Math.sin(q * 30) > 0 ? 1 : -0.6; sw.alpha = w.sprite.alpha; sw.zIndex = 1e6; }
-      if (q > 1.9) {
-        this.removeWalker(w); this.princeW = null;
-        sw?.destroy({ children: true }); this.swallow = null;
-        this.princeBackT = 120 + Math.random() * 120; // 두세 분 뒤 다시 그 자리에 앉아 있다
+      const q = w.ascendT, y0 = w.home[1] + 0.12, S = 15 * BODY_K;
+      w.dir = 'ne';
+      if (q < 0.5) { w.seatDy = S * (1 - q / 0.5); w.still = q < 0.22 ? 'ledge' : undefined; } // 일어선다
+      else if (q < 0.68) { w.still = undefined; w.seatDy = Math.sin(((q - 0.5) / 0.18) * Math.PI) * 5 * BODY_K; } // 무릎을 굽혔다 편다
+      else {
+        const u = q - 0.68;
+        w.y = y0 - Math.min(1.3, u * 2.5) - Math.max(0, u - 0.52) * 0.4; // 허공 쪽(북)으로 몸을 던진다
+        w.seatDy = -270 * u + 0.5 * 940 * u * u; // 위로 솟았다가 (가장 높이 약 39px) 점점 빨리 떨어진다
+        w.sprite.rotation = Math.min(1.1, Math.max(0, u - 0.12) * 1.5); // 정점을 지나며 머리부터 앞으로 (허공 쪽 = 화면 오른쪽)
+        if (!w.leapGo) { w.leapGo = true; sfx.swing('fist', this.spotOf(w)); }
+        if (!w.leapUnder && w.y < w.home[1] - 0.2) { // 발이 허공 위에 오면 땅 밑 층으로 — 이제부터 섬 땅 · 가장자리 구름이 몸을 가린다
+          w.leapUnder = true;
+          this.under.addChild(w.sprite);
+          if (w.hshadow) w.hshadow.visible = false;
+          w.bubble?.destroy(); w.bubble = undefined;
+        }
+        if (!w.leapPuff && u > 0.95) { w.leapPuff = true; this.burst(w.x, w.home[1] - 0.25, 0xffffff, 26); } // 구름을 뚫고 들어간 자리
+        w.sprite.alpha = Math.max(0, 1 - Math.max(0, u - 1.05) / 0.6);
+        if (sw && !sw.destroyed) { // 제비: 한 박자 늦게 날아올라 그를 따라 내리꽂힌다
+          const v = Math.max(0, u - 0.18), [sx, sy] = iso(w.x + 0.25 + Math.sin(v * 7) * 0.12, w.y + 0.1);
+          (sw.children[0] as Graphics).visible = false; (sw.children[1] as Graphics).visible = true;
+          (sw.children[1] as Graphics).scale.y = Math.sin(q * 34) > 0 ? 1 : -0.6;
+          sw.position.set(sx, sy - 58 * BODY_K + (-220 * v + 0.5 * 900 * v * v));
+          if (w.leapUnder && sw.parent !== this.under) this.under.addChild(sw);
+          sw.alpha = w.sprite.alpha; sw.zIndex = 1e6;
+        }
+        if (u > 1.75) {
+          this.removeWalker(w); this.princeW = null;
+          sw?.destroy({ children: true }); this.swallow = null;
+          this.princeBackT = 120 + Math.random() * 120; // 두세 분 뒤 다시 그 자리에 앉아 있다
+          return;
+        }
       }
+      if (q < 0.68 && sw && !sw.destroyed) { const [sx, sy] = iso(w.x + 0.42, w.y - 0.02); sw.position.set(Math.round(sx), Math.round(sy - 6)); }
       return;
     }
     if (sw && !sw.destroyed) {
@@ -2730,13 +2881,46 @@ export class WorldScene {
       sw.position.set(Math.round(sx), Math.round(sy - 6 + Math.sin(this.time * 1.3) * 0.6));
       sw.zIndex = w.x + w.y + 0.02;
     }
+    this.princeMonologue(w, dt);
   }
-  /** 대화를 마치고 드물게 — 하늘을 향해 뛰어오른다 (main이 정한다) */
+  /** 130차 왕자의 독백: 가까이 가면 혼자 말한다 (128차에 정한 두 줄 · 가끔 한 줄 더) — 다 말하고 나면 가끔 섬 끝을 박차고 뛰어내린다 */
+  static forcePrinceLeap = false; // 개발용: 다음 독백 끝에 꼭
+  private princeMonoQ: string[] = [];
+  private princeMonoT = 0;
+  private princeMonoCd = 2;
+  private princeLeapT = -1;
+  private princeMonologue(w: Walker, dt: number) {
+    if (this.princeLeapT >= 0) { this.princeLeapT -= dt; if (this.princeLeapT < 0) this.princeJump(); return; }
+    if (this.princeMonoQ.length) {
+      this.princeMonoT -= dt;
+      if (this.princeMonoT > 0) return;
+      const s0 = this.princeMonoQ.shift()!;
+      this.bubble(w, s0); w.bubbleT = 3.6;
+      this.princeMonoT = 4;
+      if (!this.princeMonoQ.length && this.princeLeapNext) { this.princeLeapNext = false; this.princeLeapT = 3.4; }
+      return;
+    }
+    if (this.princeMonoCd > 0) { this.princeMonoCd -= dt; return; }
+    const p = this.player;
+    if (this.dead || this.zone.interior || Math.hypot(p.x - w.x, p.y - w.y) > 8) return;
+    const X = X128[lang()], X2 = X130[lang()];
+    this.princeMonoQ = [...X.princeLines];
+    if (Math.random() < 0.55) this.princeMonoQ.push(X2.princeMono[Math.floor(Math.random() * X2.princeMono.length)]);
+    this.princeMonoT = 0.6;
+    this.princeLeapNext = WorldScene.forcePrinceLeap || Math.random() < 0.3;
+    WorldScene.forcePrinceLeap = false;
+    this.princeMonoCd = 80 + Math.random() * 60; // 한 번 말하고 나면 한동안은 말없이 하늘만 본다
+  }
+  private princeLeapNext = false;
+  /** 대화를 마치고 드물게 · 독백 끝에 가끔 — 섬 끝을 박차고 뛰어내린다 (main · 독백이 정한다) */
   princeJump() {
     const w = this.princeW;
     if (!w || w.ascendT !== undefined) return;
-    w.ascendT = 0;
-    this.burst(w.x, w.y - 0.2, 0xfff2c0, 22);
+    w.ascendT = 0; w.leapUnder = false; w.leapPuff = false; w.leapGo = false;
+    this.princeMonoQ = []; this.princeLeapT = -1;
+    w.bubble?.destroy(); w.bubble = undefined;
+    const p = this.player;
+    if (Math.hypot(p.x - w.x, p.y - w.y) < 16) this.hooks.notice(X130[lang()].princeLeap);
   }
   private princeTick(dt: number) {
     if (this.princeW || this.princeBackT <= 0) return;
@@ -5351,9 +5535,10 @@ export class WorldScene {
     const def = this.skillDef(w)!;
     if (this.dead || this.invisible) return;
     this.splash = SPLASH; // 126차: 기술은 범위 공격 — 빗나가도 스친다
+    const hp0 = this.player.hp;
     this.hit(w, this.player, Math.round(rand(def.dmg[0], def.dmg[1]) * mult * FB_HIT), false, 'blunt');
     this.splash = 0;
-    this.shakeT = Math.max(this.shakeT, 0.25); this.shakeA = Math.max(this.shakeA, 4);
+    if (this.player.hp < hp0) { this.shakeT = Math.max(this.shakeT, 0.25); this.shakeA = Math.max(this.shakeA, 4); } // 130차: 막았거나 닿지 않았으면 흔들지 않는다
   }
   private fbCast(w: Walker) {
     const def = this.skillDef(w)!;
@@ -5474,9 +5659,9 @@ export class WorldScene {
     const id = Number(ev.id) || 0;
     const m = this.mirrors.get(id);
     // 69차 나눔: 방장이 떨군 더미 · 누가 주웠다 · 내 몫의 경험치 · 결계 방어 보상
-    if (ev.e === 'lp' && Array.isArray(ev.l)) { const l = (ev.l as Record<string, unknown>[]).map((q) => ({ id: Number(q.id), x: Number(q.x) / 100, y: Number(q.y) / 100, o: String(q.o ?? ''), c: q.c ? Math.max(0, Math.min(1e7, Number(q.c))) : undefined, n: Number(q.n) ? 1 : 0, i: typeof q.i === 'string' ? q.i : undefined, ...(q.s ? { s: 1 as const } : {}) })).filter((q) => Number.isFinite(q.id) && Number.isFinite(q.x) && (q.c || (q.i && ITEMS.some((it) => it.key === q.i)))); this.placePiles(l, Math.max(30, Math.min(900, Number(ev.life) || 180))); return; }
+    if (ev.e === 'lp' && Array.isArray(ev.l)) { const l = (ev.l as Record<string, unknown>[]).map((q) => ({ id: Number(q.id), x: Number(q.x) / 100, y: Number(q.y) / 100, o: String(q.o ?? ''), c: q.c ? Math.max(0, Math.min(1e7, Number(q.c))) : undefined, n: Number(q.n) ? 1 : 0, i: typeof q.i === 'string' ? q.i : undefined, ...(q.s ? { s: 1 as const } : {}), ...(typeof q.b === 'string' ? { b: q.b.slice(0, 40), k: String(q.k ?? '').slice(0, 60) } : {}) })).filter((q) => Number.isFinite(q.id) && Number.isFinite(q.x) && (q.c || (q.i && ITEMS.some((it) => it.key === q.i)))); this.placePiles(l, Math.max(30, Math.min(900, Number(ev.life) || 180))); return; }
     if (ev.e === 'lt') { this.lootTaken(Number(ev.id), String(ev.by ?? '')); return; }
-    if (ev.e === 'lx' && ev.to === this.myNetId && !this.dead) { const sv = Math.max(0.01, Math.min(1, Number(ev.s) || 1)), k = String(ev.k ?? ''); if (k === 'hellMonster') this.hooks.deed('hellMonster', { floor: Math.max(1, Math.min(200, Number(ev.m) || 1)), ...(sv < 0.995 ? { share: sv } : {}) }); else if (k && k in DEED_TABLE) this.hooks.deed(k as DeedKey); if (ev.fb) this.hooks.fbossDown(String(ev.fb), true); return; }
+    if (ev.e === 'lx' && ev.to === this.myNetId && !this.dead) { if (typeof ev.b === 'string' && this.hooks.bossClaim && !this.hooks.bossClaim(ev.b.slice(0, 40), String(ev.kid ?? '').slice(0, 60))) return; const sv = Math.max(0.01, Math.min(1, Number(ev.s) || 1)), k = String(ev.k ?? ''); if (k === 'hellMonster') this.hooks.deed('hellMonster', { floor: Math.max(1, Math.min(200, Number(ev.m) || 1)), ...(sv < 0.995 ? { share: sv } : {}) }); else if (k && k in DEED_TABLE) this.hooks.deed(k as DeedKey); if (ev.fb) this.hooks.fbossDown(String(ev.fb), true); return; }
     if (ev.e === 'lr' && ev.to === this.myNetId && !this.dead) { this.raidReward(Math.max(0, Math.min(1e6, Number(ev.c) || 0)), Math.max(1, Math.min(200, Number(ev.m) || 1)), Math.max(0.01, Math.min(1, Number(ev.s) || 1))); return; }
     if (ev.e === 'say' && m && typeof ev.s === 'string') { if (this.showBubbles) { m.bubble?.destroy(); m.bubble = this.talkText(ev.s.slice(0, 120), 12); m.bubbleT = Math.min(4.2, 1.6 + Math.max(0, ev.s.length - 12) * 0.07); } return; }
     if (ev.e === 'pick' && ev.to === this.myNetId) {
@@ -5529,7 +5714,7 @@ export class WorldScene {
       w.fbT = (w.fbT ?? 5) - dt;
       // 45차: 기술 있는 층주는 체력이 반 아래면 성을 낸다 (더 자주 · 몸에 불길)
       const rage = !w.fb && w.hp < w.maxHp * 0.5;
-      if (rage && !w.raged) { w.raged = true; this.bubble(w, (t().bossRage as Record<string, string>)[w.mdef?.key ?? ''] ?? '!'); this.shakeT = Math.max(this.shakeT, 0.6); this.shakeA = Math.max(this.shakeA, 7); this.burst(w.x, w.y, sk.col, 40); sfx.gateOpen(); }
+      if (rage && !w.raged) { w.raged = true; this.bubble(w, (t().bossRage as Record<string, string>)[w.mdef?.key ?? ''] ?? '!'); if (w.target === this.player || Math.hypot(this.player.x - w.x, this.player.y - w.y) < 12) { this.shakeT = Math.max(this.shakeT, 0.6); this.shakeA = Math.max(this.shakeA, 7); } this.burst(w.x, w.y, sk.col, 40); sfx.gateOpen(); } // 130차: 멀리서 남이 싸우는 층주가 성을 내도 내 화면은 흔들리지 않는다
       if (w.fbT <= 0 && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 9) { this.fbCast(w); w.fbT = sk.every * (rage ? 0.62 : 1) * (0.8 + Math.random() * 0.4); }
     }
   }
@@ -5542,15 +5727,16 @@ export class WorldScene {
     // 69차: 거울(손님 화면)이면 나눔은 방장이 보낸다 · 방장 · 혼자면 여기서 기여도대로 — 돈은 기여한 몫만큼(경비병 · 영혼 몫은 빠진다),
     //   물건은 비싼 것부터 기여 1위 · 2위 · 3위 … 저마다 3초 동안 먼저 주울 권리
     if (w.mirror) { this.hooks.fbossDown(key, false); return; } // 다시 나올 때를 적어 둔다 (내 몫이면 방장이 'lx'로 알려 준다)
-    const sh = this.sharesOf(w, by);
+    const bl = this.bossLock(`fb:${key}`, this.sharesOf(w, by)); // 130차: 필드 보스의 몫도 한 주기에 한 번 (채널을 옮겨 또 잡아도 보상 없음)
+    const sh = bl.sh;
     if (!sh.some((q) => q.id === this.meId())) this.hooks.fbossDown(key, false);
     if (!sh.length) return;
-    for (const s2 of sh) this.grantXp(s2, def.deed, 0, key);
+    for (const s2 of sh) this.grantXp(s2, def.deed, 0, key, bl.lock);
     const items: string[] = [];
     for (const [k, ch] of def.loot) if (Math.random() < ch) items.push(k);
     for (let s2 = 0; s2 < (def.shards ?? 0); s2++) if (Math.random() < fbShardRate()) items.push('tshard'); // 50차: 파편 하나하나 60%
     if (Math.random() < 0.05) items.push('tembra'); // 88차: 필드 보스는 낮은 확률로 에틸라 원석도
-    this.dealLoot(w, sh, def.cash ? rand(def.cash[0], def.cash[1]) : 0, false, items, 900);
+    this.dealLoot(w, sh, def.cash ? rand(def.cash[0], def.cash[1]) : 0, false, items, 900, bl.lock);
     // w.fb는 그대로 둔다: 쓰러진 시간이 끝나면 그냥 사라져야 한다 (지우면 보통 괴물·불량배로 다시 태어난다)
   }
   /** 28차: 스무 살 무렵의 유내는 대문 앞에 서 있었다 — 34차부터는 미용실에서 일한다 (대문을 열면 그곳). 남은 유내만 치운다 */
@@ -7985,7 +8171,7 @@ export class WorldScene {
       const close = !this.dead && !l.hold && dp < 1.0;
       if (l.pid !== undefined) { // 69차 나눔 더미 (물건)
         this.freePile(l);
-        if (close && !l.taking && (l.owner === this.meId() || l.until === undefined)) { l.taking = true; l.takeT = this.time; this.lootTake(l.pid); }
+        if (close && !l.taking && (l.owner === this.meId() || l.until === undefined) && this.pileOk(l)) { l.taking = true; l.takeT = this.time; this.lootTake(l.pid); }
         else if (l.taking && this.time - (l.takeT ?? 0) > 1.5) l.taking = false;
         if (l.life <= 0) { l.tag?.destroy(); l.sprite.destroy({ children: true }); this.loots.splice(k, 1); }
         continue;
@@ -8773,9 +8959,9 @@ export class WorldScene {
     });
   }
   /** 44차 층주가 쓰러지는 순간: 길게 멈칫 · 크게 흔들림 · 하얀 번쩍임 · 금빛 불티 */
-  private bossFallFx(w: Walker) {
-    this.hitStop = Math.max(this.hitStop, 0.5);
-    this.shakeT = Math.max(this.shakeT, 1.1); this.shakeA = Math.max(this.shakeA, 14);
+  private bossFallFx(w: Walker, mine = true) {
+    const near = mine || Math.hypot(this.player.x - w.x, this.player.y - w.y) < 14; // 130차: 남이 멀리서 잡은 층주는 흔들림 · 멈칫 없이 (빛과 소리만)
+    if (near) { this.hitStop = Math.max(this.hitStop, 0.5); this.shakeT = Math.max(this.shakeT, 1.1); this.shakeA = Math.max(this.shakeA, 14); }
     this.burst(w.x, w.y, 0xffd27a, 60);
     this.burst(w.x, w.y, 0xffffff, 30);
     sfx.gateOpen();
@@ -10004,6 +10190,15 @@ export class WorldScene {
     this.stance = s;
   }
   /** 실시간: 내 위치 (다른 사람에게 보낼 것) */
+  /** 130차: 프로필을 열 때 먼저 보일 이름 · 영격 (같은 구역에 있는 그 사람의 접속 정보) */
+  remoteInfoOf(username: string): RemoteInfo | null { return this.walkers.find((w) => w.kind === 'remote' && w.rinfo?.name === username)?.rinfo ?? null; }
+  /** 130차: 앱을 내리면(화면이 가려지면) 가던 길을 그 자리에서 멈춘다 — 기기는 멈췄는데 다른 사람 눈에는 계속 걷다가, 돌아오면 순간이동하던 것 */
+  haltForHide() {
+    const p = this.player;
+    if (this.dead) return;
+    p.path = []; this.kite = false; this.edgeWant = null; this.storeWant = null; // 돌아왔을 때 문 앞이라고 가게가 저절로 열리지 않게
+    if (p.target && p.target.kind === 'remote') p.target = null;
+  }
   netPos(): NetPos {
     const p = this.player;
     const end = p.path.length ? p.path[p.path.length - 1] : null;
@@ -10514,7 +10709,7 @@ export class WorldScene {
     sfx.thud(this.spotOf(w));
     // 층주는 누가 잡든 그 층에 있던 모두에게 '정리됨'
     if (w.mdef?.boss && this.zone.hell) this.bossBackT = BOSS_BACK_S; // 49차: 층주는 얼마 뒤 엘리베이터를 타고 다시 온다
-    if (w.mdef?.boss && this.zone.hell && !this.bossDown) { const r = this.walkers.find((x) => x.kind === 'remote' && x.rid === by); this.bossDown = true; this.drawFeatures(); this.bossFallFx(w); this.hooks.bossDown(this.zone.hell.floor, r?.rinfo?.nick || r?.rinfo?.name || ''); }
+    if (w.mdef?.boss && this.zone.hell && !this.bossDown) { const r = this.walkers.find((x) => x.kind === 'remote' && x.rid === by); this.bossDown = true; this.drawFeatures(); this.bossFallFx(w, false); this.hooks.bossDown(this.zone.hell.floor, r?.rinfo?.nick || r?.rinfo?.name || ''); }
     if (w.fb) this.float(w, t().fbDown, '#ffd45a');
   }
 
@@ -10544,8 +10739,19 @@ export class WorldScene {
     if (!m || total <= 0) { const k = this.contribKey(by); return k === 'npc' ? [] : [{ id: k, f: 1 }]; }
     return [...m.entries()].filter(([k]) => k !== 'npc').sort((a, b) => b[1] - a[1]).slice(0, 12).map(([id, d]) => ({ id, f: d / total }));
   }
+  /**
+   * 130차 채널 잠금: 층주 · 필드 보스의 몫은 한 주기에 한 번. 이번 판의 열쇠(k)를 만들고,
+   * 이번 주기에 다른 판(다른 채널)에서 같은 보스의 몫을 이미 받았으면 내 몫을 뺀다 — 손님의 몫은 손님 기기가 'lx' · 더미에서 가린다
+   */
+  private killSeq = 0;
+  private bossLock(b: string, sh: { id: string; f: number }[]): { lock: { b: string; k: string }; sh: { id: string; f: number }[] } {
+    const lock = { b, k: `${this.meId()}-${++this.killSeq}-${Date.now() % 1e8}` };
+    const me = this.meId();
+    if (sh.some((q) => q.id === me) && this.hooks.bossClaim && !this.hooks.bossClaim(b, lock.k)) sh = sh.filter((q) => q.id !== me);
+    return { lock, sh };
+  }
   /** 경험치 · 카르마: 내 몫이면 바로, 손님 몫이면 그 사람 기기로 */
-  private grantXp(s2: { id: string; f: number }, key: DeedKey, mult: number, fb?: string) {
+  private grantXp(s2: { id: string; f: number }, key: DeedKey, mult: number, fb?: string, lock?: { b: string; k: string }) {
     const share = s2.f < 0.995 ? Math.max(0.01, s2.f) : undefined;
     if (s2.id === this.meId()) {
       if (this.dead) return;
@@ -10554,11 +10760,11 @@ export class WorldScene {
       if (fb) this.hooks.fbossDown(fb, true);
       return;
     }
-    if (this.netRole === 'host') this.mobOut?.event?.({ e: 'lx', to: s2.id, k: key, m: mult, s: s2.f, fb: fb ?? '' });
+    if (this.netRole === 'host') this.mobOut?.event?.({ e: 'lx', to: s2.id, k: key, m: mult, s: s2.f, fb: fb ?? '', ...(lock ? { b: lock.b, kid: lock.k } : {}) });
   }
   private pileSeq = Math.floor(Math.random() * 1e6) * 1000;
   /** 나눔: 돈은 기여한 사람마다 한 무더기 (몹 둘레에 둥글게) · 물건은 비싼 순서로 기여 순위대로 */
-  private dealLoot(w: Walker, sh: { id: string; f: number }[], cash: number, notes: boolean, items: string[], life: number) {
+  private dealLoot(w: Walker, sh: { id: string; f: number }[], cash: number, notes: boolean, items: string[], life: number, lock?: { b: string; k: string }) {
     const piles: PileSpec[] = [];
     sh.forEach((s2, k) => {
       const c = Math.round(cash * s2.f);
@@ -10569,6 +10775,7 @@ export class WorldScene {
     const price = (k: string) => ITEMS.find((q) => q.key === k)?.price ?? 0;
     items.sort((a, b) => price(b) - price(a)).forEach((key, k) => piles.push({ id: ++this.pileSeq, x: w.x + (k % 3) * 0.55 - 0.5, y: w.y + 0.45 + Math.floor(k / 3) * 0.45, o: sh[k % sh.length].id, i: key }));
     if (!piles.length) return;
+    if (lock) for (const q of piles) { q.b = lock.b; q.k = lock.k; } // 130차
     // 79차: 다른 사람이 있는 판(방장)이면 더미를 서버에 적어 둔다 — 줍는 사람은 서버에 적힌 만큼 한 번만 받는다
     if (this.netRole === 'host' && this.hooks.shareOn?.()) { for (const q of piles) q.s = 1; this.hooks.sharePut?.(piles.map((q) => ({ sid: `p${q.id}`, ...(q.c ? { cash: q.c, notes: !!q.n } : {}), ...(q.i ? { item: q.i, n: 1 } : {}) }))); }
     this.placePiles(piles, life);
@@ -10657,6 +10864,7 @@ export class WorldScene {
       else if (q.i) { const n0 = this.loots.length; this.dropLoot(q.x, q.y, q.i, life); obj = this.loots[n0]; }
       if (!obj) continue;
       obj.pid = q.id; obj.owner = q.o; obj.until = this.time + 3; if (q.s) (obj as { srv?: boolean }).srv = true;
+      if (q.b) Object.assign(obj, { bl: q.b, bk: q.k ?? '' }); // 130차 보스 몫 잠금
       if (q.f) { obj.until = undefined; (obj as { npcAt?: number }).npcAt = this.time + 30; continue; } // 80차: 아무나 · 30초 뒤엔 마을 사람이
       if (q.o !== me) {
         obj.sprite.alpha = 0.55; // 남의 몫: 3초 동안 흐리게 · 주인 이름
@@ -10664,6 +10872,14 @@ export class WorldScene {
         if (nm) { const tx = new Text({ text: nm, style: { fontFamily: 'system-ui, sans-serif', fontSize: 9, fontWeight: '700', fill: '#e8dcc0', stroke: { color: '#14100c', width: 3 } } }); tx.anchor.set(0.5, 1); tx.position.set(obj.sprite.x, obj.sprite.y - 10); tx.zIndex = 1e6 - 5; this.objects.addChild(tx); obj.tag = tx; }
       }
     }
+  }
+  /** 130차: 보스 몫 더미 — 이번 주기에 다른 판에서 같은 보스의 몫을 받았으면 줍지 못한다 (한 번만 알린다) */
+  private pileOk(o: object): boolean {
+    const q = o as { bl?: string; bk?: string; blTold?: boolean };
+    if (!q.bl || !this.hooks.bossClaim) return true;
+    if (this.hooks.bossClaim(q.bl, q.bk ?? '', true)) return true;
+    if (!q.blTold) { q.blTold = true; this.hooks.bossClaim(q.bl, q.bk ?? ''); } // 알림만 (이미 다른 판의 몫이 적혀 있다)
+    return false;
   }
   /** 우선권이 끝난 더미는 이름표를 걷고 또렷하게 */
   private freePile(o: { sprite: Container; until?: number; tag?: Text }) {
@@ -13299,12 +13515,13 @@ export class WorldScene {
     if (this.realm === 'real' && dmg > 0 && (from.isPlayer || to.isPlayer)) { const o = from.isPlayer ? to : from; if (o.kind === 'passer' || o.kind === 'thug') this.fightBark(o, from === o); }
     // 41차: 방장 몹의 거울 — 체력은 방장 기기가 계산한다. 나는 '때렸다'만 알린다 (먼저 때린 행인이면 악행은 내 몫)
     if (to.mirror) {
-      if (from.isPlayer || from.kind === 'fighter') {
+      if (from.isPlayer || from.kind === 'fighter' || from.kind === 'marionette') {
         if (!to.firstBy && from.isPlayer && to.kind === 'passer') { to.firstBy = from; this.hooks.deed('firstStrike'); this.markCrime(); }
         to.hurtT = 0.18; to.barT = 5;
         if (!to.act) to.act = { anim: 'hit', t: 0 };
         if (from.isPlayer) this.combatT = 0;
-        if (to.nid) this.mobOut?.hit(to.nid, dmg, crit, kind ?? 'fist');
+        // 130차: 싸우는 영혼(fighter)은 기기마다 따로 있다 — 그 주먹을 '내가 친 것'으로 방장에게 보내면, 싸우지도 않은 내게 경험치가 '함께 잡음'으로 들어왔다 (방장 기기의 영혼이 진짜로 친다)
+        if (to.nid && from.kind !== 'fighter') this.mobOut?.hit(to.nid, dmg, crit, kind ?? 'fist');
       }
       return;
     }
@@ -13572,14 +13789,17 @@ export class WorldScene {
       w.down = 5;
       if (w.insitor) { this.shakeT = Math.max(this.shakeT, 0.8); this.shakeA = Math.max(this.shakeA, 8); this.burst(w.x, w.y, 0xff6a2a, 40); this.hooks.insitorDown?.(); }
       if (by.gdef || by.kind === 'talus' || by.kind === 'fighter') { if (!w.mdef.boss) w.down = 1.2; this.guardKills++; } // 경비병이 잡은 만큼 곧바로 다시 채운다
-      if (w.mdef.boss) { this.bossDown = true; this.bossBackT = BOSS_BACK_S; this.drawFeatures(); this.bossFallFx(w); this.hooks.bossDown(f, by.isPlayer || by.kind === 'marionette' ? 'me' : by.kind === 'remote' ? by.rinfo?.nick || by.rinfo?.name || '' : ''); }
+      if (w.mdef.boss) { this.bossDown = true; this.bossBackT = BOSS_BACK_S; this.drawFeatures(); this.bossFallFx(w, by.isPlayer || by.kind === 'marionette'); this.hooks.bossDown(f, by.isPlayer || by.kind === 'marionette' ? 'me' : by.kind === 'remote' ? by.rinfo?.nick || by.rinfo?.name || '' : ''); }
       if (w.leader) { const pl = this.player; if (pl && Math.hypot(w.x - pl.x, w.y - pl.y) < 14) this.hooks.notice(t().packLeaderDown.replace('{n}', w.mdef.name[lang()])); for (const o of this.walkers) if (o.packLead === w) { o.packLead = undefined; if (o.down <= 0 && !o.target) o.speed *= 1.15; } }
       // 69차 기여도 나눔: 거울(손님 화면)이면 방장이 정해서 보낸다. 방장 · 혼자면 여기서 — 경험치 · 노전은 저마다 준 피해만큼
       //   (경비병 · 싸우는 영혼 몫은 아무에게도 가지 않는다), 물건은 비싼 것부터 기여 1위 · 2위 · 3위 …, 저마다 3초 동안 먼저 주울 권리
       if (w.mirror) return;
-      const sh = this.sharesOf(w, by);
+      let sh = this.sharesOf(w, by);
+      // 130차: 층주의 몫은 한 주기(엘리베이터로 다시 오기까지)에 한 번 — 채널을 옮겨 같은 층주를 또 잡아도 그 주기엔 보상이 없다
+      const bl = w.mdef.boss && !w.insitor && this.zone.hell && !this.zone.interior ? this.bossLock(`boss:${f}`, sh) : null;
+      if (bl) sh = bl.sh;
       if (!sh.length) { if (w.raider && this.netRole !== 'guest') this.freeLoot(w, f); return; } // 80차: 경비병이 잡은 습격 괴물 — 아무나 줍는 노전 · 물건
-      for (const s2 of sh) this.grantXp(s2, 'hellMonster', mult);
+      for (const s2 of sh) this.grantXp(s2, 'hellMonster', mult, undefined, bl?.lock);
       const dc = dropCfg(f); // 50차: 관리자가 층마다 고친 드랍
       const items: string[] = [];
       const wq = Math.sqrt(worth);
@@ -13592,7 +13812,7 @@ export class WorldScene {
       // 22차: 지옥 괴물의 노전도 폭을 넓혀 무작위로 (최소는 그대로, 최대는 약 1.8배) · 50차: 괴물마다 고친 노전 폭
       const nr = dc.cash[w.mdef.key] ?? [w.mdef.notes[0], Math.round(w.mdef.notes[1] * 1.8)];
       const cash = Math.max(1, Math.round(rand(nr[0], Math.max(nr[0], nr[1])) * (w.mdef.boss ? 1 : f) * (w.elite ? 2.2 : 1) * (w.leader ? 4 : 1) * dc.cashMul * worth));
-      this.dealLoot(w, sh, cash, true, items, w.mdef.boss ? 300 : 180);
+      this.dealLoot(w, sh, cash, true, items, w.mdef.boss ? 300 : 180, bl?.lock);
       return;
     }
     if (w.weak === 'shade') { w.down = 2.5; return; } // 그림자는 흩어질 뿐 남기는 게 없다
@@ -15061,7 +15281,7 @@ export class WorldScene {
           if (w.fly.mine) { this.shakeT = Math.max(this.shakeT, 0.12); this.shakeA = Math.max(this.shakeA, 3); } // 45차 후속: 내가 쓰러뜨린 몸이 떨어질 때만
           w.fly = undefined;
         }
-      } else if (w.sprite.rotation && w.down <= 0 && !(w.isPlayer && this.load.crawl && !w.act && !this.dead)) w.sprite.rotation = 0;
+      } else if (w.sprite.rotation && w.down <= 0 && w.ascendT === undefined && !(w.isPlayer && this.load.crawl && !w.act && !this.dead)) w.sprite.rotation = 0; // 130차: 뛰어내리는 왕자는 앞으로 기울어진 채
       const hov = w.drift ? 14 + Math.sin(this.time * 2.1 + w.home[0]) * 3 : 0; // 55차: 땅에서 한 뼘 떠서 둥둥
       if (w.hshadow) { w.hshadow.position.set(sx, sy); w.hshadow.zIndex = w.x + w.y - 0.2; w.hshadow.alpha = w.sprite.alpha * (0.85 - Math.sin(this.time * 2.1 + w.home[0]) * 0.1); w.hshadow.scale.set(1 - Math.sin(this.time * 2.1 + w.home[0]) * 0.06); }
       w.sprite.position.set(sx + sway + lx, sy + ly - fy - hov + (w.seatDy ?? 0) - (w.kind === 'goatking' ? GK_LIFT : 0) + (w.isPlayer ? this.wadeSink : 0) + this.stairDrop(w.x, w.y) - this.stairRise(w.x, w.y)); // 69차: 구덩이 계단을 내려가면 몸도 내려간다 // 32차: 염소대왕은 흑요석 단 위 · 50차: 물에 들어가면 잠긴다
@@ -15227,7 +15447,7 @@ export class WorldScene {
       const close = !this.dead && !c.claimed && Math.hypot(c.x - p.x, c.y - p.y) < 0.8;
       if (c.pid !== undefined) { // 69차 나눔 더미: 주인이면 바로, 남의 것이면 3초 뒤 — 방장이 먼저 온 사람에게 준다
         this.freePile(c);
-        if (close && !c.taking && (c.owner === this.meId() || c.until === undefined)) { c.taking = true; c.takeT = this.time; this.lootTake(c.pid); }
+        if (close && !c.taking && (c.owner === this.meId() || c.until === undefined) && this.pileOk(c)) { c.taking = true; c.takeT = this.time; this.lootTake(c.pid); }
         else if (c.taking && this.time - (c.takeT ?? 0) > 1.5) c.taking = false;
         if (c.life <= 0) { c.tag?.destroy(); c.sprite.destroy(); this.coins.splice(k, 1); }
         continue;

@@ -771,28 +771,35 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
     computeHost(); // 혼자면 내가 방장
     // 42차: 위치를 0.2초마다 보내지 않는다 — 가는 곳(목적지) · 동작 · 체력 · 표시가 바뀔 때만, 걷는 동안은 3초마다 한 번 확인
     //   (둘레 40칸에 아무도 없으면 6초마다). 멈추면 멈춘 자리를 한 번. 옛 판의 사람도 받아서 걸을 수 있다 (x·y가 함께 간다)
-    let lastSent = 0, lastKey = '', lastStill = '';
-    const tick = () => {
+    let lastSent = 0, lastKey = '', lastStill = '', lastInfo = '';
+    const tick = (force = false) => {
       const m = me();
       if (!m) return;
       const now = Date.now();
-      if (now - lastTrack > 6000) { lastTrack = now; ch.track({ info: m.info, pos: m.pos, since: joinedAt }); }
+      // 130차: 홍보 말풍선 · 옷 · 숨기 같은 정보가 바뀌면 6초를 기다리지 않고 곧장 (다른 사람 머리 위 말풍선이 늦게 뜨던 것) — 1초에 한 번까지
+      const info = JSON.stringify(m.info);
+      if (now - lastTrack > 6000 || (info !== lastInfo && now - lastTrack > 1000) || force) { lastTrack = now; lastInfo = info; ch.track({ info: m.info, pos: m.pos, since: joinedAt }); }
       const p = m.pos;
       const key = JSON.stringify({ ...p, x: 0, y: 0, d: p.m ? 0 : p.d });
       const still = p.m ? '' : `${p.x},${p.y},${p.d}`;
       const beat = p.m ? (m.alone ? 6000 : 3000) : Infinity;
-      if (key !== lastKey || (still && still !== lastStill) || now - lastSent > beat) {
+      if (force || key !== lastKey || (still && still !== lastStill) || now - lastSent > beat) {
         lastKey = key; lastStill = still; lastSent = now;
         lastPos = JSON.stringify(p);
         ch.send({ type: 'broadcast', event: 'p', payload: { id, pos: p } });
       }
     };
     tick();
-    timer = window.setInterval(tick, 200);
+    timer = window.setInterval(() => tick(), 200);
+    flushPos = () => tick(true);
   });
 }
+/** 130차: 지금 자리를 곧장 보낸다 (앱을 내릴 때 — 그 뒤로는 기기가 잠들어 아무것도 못 보낸다) */
+let flushPos: (() => void) | null = null;
+export function sendPosNow() { try { flushPos?.(); } catch { /* 나가는 중 */ } }
 /** 구역 실시간 방에서만 나간다 (채널 로비는 그대로 — 같은 구역 안에서 채널을 고른 뒤 들어갈 때) */
 function dropZoneChannel() {
+  flushPos = null;
   peerSince.clear(); curHost = ''; roleKey = '';
   if (timer) clearInterval(timer);
   timer = 0;
