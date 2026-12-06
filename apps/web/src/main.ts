@@ -30,6 +30,7 @@ import { designateHomes, HOME_PRICE, FURN, furnByKey, hutFixed, HUT_W, HUT_H, fu
 import { borderZone } from './border.ts';
 import { isNpcName } from './npcnames.ts';
 import { LB } from './lobby123.ts';
+import { X124, faithAngel } from './i124.ts';
 import { TRAITS, TX as TRAIT_TX, TRASH_DEATHS, traitDef, isTrait, rollTrait, traitPrice, bornHpRange, rollBornHpIn, wageMul, hireP, atkBonus, defBonus, isMeat, pickChance, stealMul, type TraitDef } from './traits.ts';
 import { TWO, DOT3 } from './sprites.ts';
 import { buildingName, buildingSub, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy, signName, signNameZh2, mainPoi, thaiBankSign } from './names.ts';
@@ -884,7 +885,7 @@ async function boot() {
   addEventListener('pagehide', () => { world?.payWorkSoFar(); snapPos(); save(state); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { world?.payWorkSoFar(); save(state); if (net.account()) void net.pushSave(state); } }); // 48차: 일하다 앱을 나가도 번 돈은 지갑에
   // 88차: 확인 창구(__hm)는 개발 서버에서만 — 배포판에서 ?debug로 물건을 만들어 넣을 수 있던 것을 막는다 ('아이템을 만들거나 복제하는 기능은 없다'는 소개 글과 맞게)
-  if (import.meta.env.DEV) (window as unknown as { __hm: unknown }).__hm = { scream: (v: sfx.Voice, m: 'attack' | 'pain') => { sfx.unlockAudio(); sfx.scream(v, sfx.spot(0, 0), m); }, hitWav: async (k: sfx.HitKind, body: sfx.Body, pitch = 1, size = 1) => { const b = await sfx.renderImpact(k, body, pitch, size); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let q = 0; q < a.length; q += 0x8000) str += String.fromCharCode(...a.subarray(q, q + 0x8000)); return btoa(str); }, screamWav: async (v: sfx.Voice, m: 'attack' | 'pain', size = 1, pitch = 1) => { const b = await sfx.renderScream(v, m, size, pitch); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let k = 0; k < a.length; k += 0x8000) str += String.fromCharCode(...a.subarray(k, k + 0x8000)); return btoa(str); }, orient: () => ({ ...orient, type: screen.orientation?.type }), social: { party: partyInvite, trade: tradeInvite, me: () => net.myId(), now: () => partyNow() }, doorWav: async (echo = false) => { const b = await sfx.renderDoor(echo); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let q = 0; q < a.length; q += 0x8000) str += String.fromCharCode(...a.subarray(q, q + 0x8000)); return btoa(str); }, crusade: (f: number) => startCrusade(f), gfx: () => gfxCompat(), mollo: () => talkToMollo(), yard: () => openMolloYard(), nameless: () => talkToNameless(), regal: () => talkToRegal(), star: () => talkToStarCounter(), guild: (tb: 'mine' | 'rank') => openGuild(tb), emb: () => openEmblemEditor({ create: true, emblem: randEmblem() }), rec: (k: 'd' | 'fb' | 'fl', w?: string) => addRecord(k, w), tame: () => useTameScroll(), luka: () => talkToLuka(), tempo: () => talkToTempo(), firefly: () => talkToFirefly(), post: () => postTalk(), adTalk: () => adTalk(), adPanel: (b: net.AdBoard) => openAdPanel(b), rebirth: (f: 'hell') => rebirthFrom(f), st: () => state, bankOpen: (n: string) => openBank(n), hbank: () => openHellBank(), hbankAsk: () => hbankProtest(), goatRoom: openGoatRoom, letter: openLetter, atone: openAtone, shop: () => shop, world: () => world, state, hell: enterHell, deed: recordDeed, interior: enterInterior, raid: setRaidForce, invade: setInvadeForce, pashar: () => talkToPashar(), bulda: () => talkToBulda(), border: (w: 'zero' | 'stillborn') => enterBorder(w), hellDeath: () => showHellDeath(), gearBag: () => { bagTab = 'gear'; renderBag(); }, useBag: (k: string) => useFromBag(k, document.createElement('div')), bodyLook: () => bodyLook(), mask: () => talkToMaskGirl(), gear: () => gear(), rooms: () => (world?.zone.buildings ?? []).map((b, k) => [k, roomKindOf(b), canEnter(b)]), leave: () => leaveInterior(), store: (k: 'tools' | 'antique', n: string) => openStore(k, n), terrace: () => enterTerrace(), officer: () => talkToOfficer(), pasharTalk: () => talkToPashar(), cage: () => openCage(), parrot: () => talkToParrot(), hstore: (k: Exclude<HellVendor, 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter' | 'parlo' | 'scribe'>) => openHellStore(k), parlo: () => talkToParlo(), adminGo: (to: Parameters<typeof adminTeleport>[0]) => adminTeleport(to), hellDown: (f: number) => enterHell(f, 'down'), audioState: () => sfx.audioContext()?.state, mafiaTalk: () => mafiaTalk(), remit: (v: net.RemitVia) => openRemit(v), claimRemits: () => claimRemits(), smugSell: (k: string) => sellPrice(itemByKey(k)), smith: () => openSmith(), smithRef: () => openSmith(undefined, undefined, 'refine'), ethUse: () => openEthylaUse(), angryCab: () => world?.spawnAngryCab(pick(t().cabDemand)), atoneRevive: () => reviveAtAtone(), atoneDeaths: () => atoneDeathTalk(), soul: () => renderSoul(), give: (k: string) => { addToBag(itemByKey(k)); save(state); }, regear: () => world?.setGear(gear()), eco: () => openEcoStats(), perf: (v: boolean) => setPerf(v), xchTalk: () => talkToChanger(), shopIn: () => enterShop(true), hwang: () => talkToHwang(), ferum: () => talkToFerum(), parrotFeed: (n: number) => { state.parrotFed = n; save(state); }, wearW: (n: number) => { for (let i = 0; i < n; i++) wear('weapon'); }, setDura: (k: string, n: number) => { (state.dura ??= {})[k] = n; save(state); }, duraMax: (k: string) => duraMax(itemByKey(k)), ysalon: () => talkToSalon(), besk: () => talkToBesk(), grandpa: (h: boolean) => talkToGrandpa(h), mari: () => talkToMari(), marion: (k: string) => useMarionette(k), bare: () => bareTrial(), svc: (k?: Sanct) => { svcForce = true; if (k) void svcGo(k); }, svcEnd: () => { if (svc) svc.end = Date.now(); }, home: () => flyHome(), dept: (d: number) => enterDept(d), airport: (c: City) => { if (world) openAirport(c, world.playerTile()); }, cab: () => cabTalk(), cabBack: () => cabBack(), tickets: () => openTickets(), immig: () => immigration(), prison: () => toPrison(), hut: () => roomSwap(hhomeZone), ywTalk: () => talkToYellowWing(), sanct: () => sanctAngelTalk('test'), gift: (p: GiftPlace, n: string) => openDonate(p, n), repairCap: (k: string, f: number) => repairCapPt(itemByKey(k), f), repairPt: (k: string) => repairPts(itemByKey(k), 1), repairCost: (k: string) => repairCost(k), killCash: (f: number) => hellKillCash(f), oremet: () => oremetCome(), oremetSlots: (d: string) => oremetSlots(d), plane: () => { const el = planeWindow(t().flightLine[0], t().flightTower); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(() => el.remove(), 7000); }, ferris: (m: 'lover' | 'friend' | 'family') => ferrisDate(m), planner: () => openFurnPlanner(), furnStore: (n: string) => openFurnStore(n), scrawl: () => scrawlAsk(), tele: () => openTelescope({ L: t(), zones: ALL_ZONES, start: homeZone(), load: loadZone, peek: (id) => net.peekZone(id) }), parcel: () => parcelFindTalk(), lifebook: () => { dlg.open({ name: 'x', exit: true }); return lifebookPeekTalk(); }, prof: (p: Parameters<typeof profileCard>[0]) => profileCard(p), loadDemo: (p: number) => { void loadingShow(t().zones['seoul-yeoksam']).then(() => loadingProgress(p)); }, goOut: () => goOut(), bar118: async (id: string) => { const z = await loadZone(id); const ps = barrierProps(z); const n: Record<string, number> = {}; for (const q of ps) n[q.kind] = (n[q.kind] ?? 0) + 1; return n; }, cab118: { list: (c: City, air = false) => cabDests(c, air), ride: (d: CabDest) => cabRide(d, hereCity()), city: () => hereCity() }, job116: { opt: (k: number) => jobOptFor(k), post: (k: number) => openJobPost(k), apply: (k: number) => applyJob(k), quit: () => jobQuitTalk(), start: (k: number) => jobStartAt(k), tick: (dt: number) => jobTickWork(dt), lock: () => ({ cap: capFrac(), f: state.fatigue ?? 0, h: state.hunger ?? 0, mealT: state.mealT ?? 0 }), straw: () => strawSleep(), myTag: () => syncMyTag(true), zone: () => outerZone()?.id }, nlPrep: () => { dlg.open({ name: 'x', exit: true }); return prepareNextLife({ name: 'x', portrait: 'luen', exit: true }, null); }, lifePick: () => chooseLife('system2', lifeLine({ soul: { rank: 5, exp: 0 }, realm: 'hell', hell: { floor: 3 } as typeof state.hell }), lifeLine(state)), tr122: { set: (k: string) => { state.trait = k; world?.setGear(gear()); save(state); }, get: () => state.trait, choose: () => chooseTrait({ title: 'x', sub: 'y', ok: () => 'ok', current: trait() }), daily: () => traitDaily(), pick: (h: boolean) => pickNpc(h), airport: () => airportCounter(), gear: () => gear(), price: (e: number) => traitPrice(e), wage: (kind: string) => wageMul(trait(), kind), food: () => foodKey(), cab: (c: City) => cabDests(c) } }; // 개발용 확인 창구
+  if (import.meta.env.DEV) (window as unknown as { __hm: unknown }).__hm = { scream: (v: sfx.Voice, m: 'attack' | 'pain') => { sfx.unlockAudio(); sfx.scream(v, sfx.spot(0, 0), m); }, hitWav: async (k: sfx.HitKind, body: sfx.Body, pitch = 1, size = 1) => { const b = await sfx.renderImpact(k, body, pitch, size); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let q = 0; q < a.length; q += 0x8000) str += String.fromCharCode(...a.subarray(q, q + 0x8000)); return btoa(str); }, screamWav: async (v: sfx.Voice, m: 'attack' | 'pain', size = 1, pitch = 1) => { const b = await sfx.renderScream(v, m, size, pitch); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let k = 0; k < a.length; k += 0x8000) str += String.fromCharCode(...a.subarray(k, k + 0x8000)); return btoa(str); }, orient: () => ({ ...orient, type: screen.orientation?.type }), social: { party: partyInvite, trade: tradeInvite, me: () => net.myId(), now: () => partyNow() }, doorWav: async (echo = false) => { const b = await sfx.renderDoor(echo); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let q = 0; q < a.length; q += 0x8000) str += String.fromCharCode(...a.subarray(q, q + 0x8000)); return btoa(str); }, crusade: (f: number) => startCrusade(f), gfx: () => gfxCompat(), mollo: () => talkToMollo(), yard: () => openMolloYard(), nameless: () => talkToNameless(), regal: () => talkToRegal(), star: () => talkToStarCounter(), guild: (tb: 'mine' | 'rank') => openGuild(tb), emb: () => openEmblemEditor({ create: true, emblem: randEmblem() }), rec: (k: 'd' | 'fb' | 'fl', w?: string) => addRecord(k, w), tame: () => useTameScroll(), luka: () => talkToLuka(), tempo: () => talkToTempo(), firefly: () => talkToFirefly(), post: () => postTalk(), adTalk: () => adTalk(), adPanel: (b: net.AdBoard) => openAdPanel(b), rebirth: (f: 'hell') => rebirthFrom(f), st: () => state, bankOpen: (n: string) => openBank(n), hbank: () => openHellBank(), hbankAsk: () => hbankProtest(), goatRoom: openGoatRoom, letter: openLetter, atone: openAtone, shop: () => shop, world: () => world, state, hell: enterHell, deed: recordDeed, interior: enterInterior, raid: setRaidForce, invade: setInvadeForce, pashar: () => talkToPashar(), bulda: () => talkToBulda(), border: (w: 'zero' | 'stillborn') => enterBorder(w), hellDeath: () => showHellDeath(), gearBag: () => { bagTab = 'gear'; renderBag(); }, useBag: (k: string) => useFromBag(k, document.createElement('div')), bodyLook: () => bodyLook(), mask: () => talkToMaskGirl(), gear: () => gear(), rooms: () => (world?.zone.buildings ?? []).map((b, k) => [k, roomKindOf(b), canEnter(b)]), leave: () => leaveInterior(), goZone: (zid: string, i: number, j: number) => { dropInterior(); if (world) { world.destroy(); world = null; net.leaveZone(); } void enterWorld([i, j], zid); }, store: (k: 'tools' | 'antique', n: string) => openStore(k, n), terrace: () => enterTerrace(), officer: () => talkToOfficer(), pasharTalk: () => talkToPashar(), cage: () => openCage(), parrot: () => talkToParrot(), hstore: (k: Exclude<HellVendor, 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter' | 'parlo' | 'scribe'>) => openHellStore(k), parlo: () => talkToParlo(), adminGo: (to: Parameters<typeof adminTeleport>[0]) => adminTeleport(to), hellDown: (f: number) => enterHell(f, 'down'), audioState: () => sfx.audioContext()?.state, mafiaTalk: () => mafiaTalk(), remit: (v: net.RemitVia) => openRemit(v), claimRemits: () => claimRemits(), smugSell: (k: string) => sellPrice(itemByKey(k)), smith: () => openSmith(), smithRef: () => openSmith(undefined, undefined, 'refine'), ethUse: () => openEthylaUse(), angryCab: () => world?.spawnAngryCab(pick(t().cabDemand)), atoneRevive: () => reviveAtAtone(), atoneDeaths: () => atoneDeathTalk(), soul: () => renderSoul(), give: (k: string) => { addToBag(itemByKey(k)); save(state); }, regear: () => world?.setGear(gear()), eco: () => openEcoStats(), perf: (v: boolean) => setPerf(v), xchTalk: () => talkToChanger(), shopIn: () => enterShop(true), hwang: () => talkToHwang(), ferum: () => talkToFerum(), parrotFeed: (n: number) => { state.parrotFed = n; save(state); }, wearW: (n: number) => { for (let i = 0; i < n; i++) wear('weapon'); }, setDura: (k: string, n: number) => { (state.dura ??= {})[k] = n; save(state); }, duraMax: (k: string) => duraMax(itemByKey(k)), ysalon: () => talkToSalon(), besk: () => talkToBesk(), grandpa: (h: boolean) => talkToGrandpa(h), mari: () => talkToMari(), marion: (k: string) => useMarionette(k), bare: () => bareTrial(), svc: (k?: Sanct) => { svcForce = true; if (k) void svcGo(k); }, svcEnd: () => { if (svc) svc.end = Date.now(); }, home: () => flyHome(), dept: (d: number) => enterDept(d), airport: (c: City) => { if (world) openAirport(c, world.playerTile()); }, cab: () => cabTalk(), cabBack: () => cabBack(), tickets: () => openTickets(), immig: () => immigration(), prison: () => toPrison(), hut: () => roomSwap(hhomeZone), ywTalk: () => talkToYellowWing(), sanct: () => sanctAngelTalk('test'), gift: (p: GiftPlace, n: string) => openDonate(p, n), repairCap: (k: string, f: number) => repairCapPt(itemByKey(k), f), repairPt: (k: string) => repairPts(itemByKey(k), 1), repairCost: (k: string) => repairCost(k), killCash: (f: number) => hellKillCash(f), oremet: () => oremetCome(), oremetSlots: (d: string) => oremetSlots(d), plane: () => { const el = planeWindow(t().flightLine[0], t().flightTower); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(() => el.remove(), 7000); }, ferris: (m: 'lover' | 'friend' | 'family') => ferrisDate(m), planner: () => openFurnPlanner(), furnStore: (n: string) => openFurnStore(n), scrawl: () => scrawlAsk(), tele: () => openTelescope({ L: t(), zones: ALL_ZONES, start: homeZone(), load: loadZone, peek: (id) => net.peekZone(id) }), parcel: () => parcelFindTalk(), lifebook: () => { dlg.open({ name: 'x', exit: true }); return lifebookPeekTalk(); }, prof: (p: Parameters<typeof profileCard>[0]) => profileCard(p), loadDemo: (p: number) => { void loadingShow(t().zones['seoul-yeoksam']).then(() => loadingProgress(p)); }, goOut: () => goOut(), bar118: async (id: string) => { const z = await loadZone(id); const ps = barrierProps(z); const n: Record<string, number> = {}; for (const q of ps) n[q.kind] = (n[q.kind] ?? 0) + 1; return n; }, cab118: { list: (c: City, air = false) => cabDests(c, air), ride: (d: CabDest) => cabRide(d, hereCity()), city: () => hereCity() }, job116: { opt: (k: number) => jobOptFor(k), post: (k: number) => openJobPost(k), apply: (k: number) => applyJob(k), quit: () => jobQuitTalk(), start: (k: number) => jobStartAt(k), tick: (dt: number) => jobTickWork(dt), lock: () => ({ cap: capFrac(), f: state.fatigue ?? 0, h: state.hunger ?? 0, mealT: state.mealT ?? 0 }), straw: () => strawSleep(), myTag: () => syncMyTag(true), zone: () => outerZone()?.id }, nlPrep: () => { dlg.open({ name: 'x', exit: true }); return prepareNextLife({ name: 'x', portrait: 'luen', exit: true }, null); }, lifePick: () => chooseLife('system2', lifeLine({ soul: { rank: 5, exp: 0 }, realm: 'hell', hell: { floor: 3 } as typeof state.hell }), lifeLine(state)), tr122: { set: (k: string) => { state.trait = k; world?.setGear(gear()); save(state); }, get: () => state.trait, choose: () => chooseTrait({ title: 'x', sub: 'y', ok: () => 'ok', current: trait() }), daily: () => traitDaily(), pick: (h: boolean) => pickNpc(h), airport: () => airportCounter(), gear: () => gear(), price: (e: number) => traitPrice(e), wage: (kind: string) => wageMul(trait(), kind), food: () => foodKey(), cab: (c: City) => cabDests(c) } }; // 개발용 확인 창구
   if (perfOn()) setPerf(true); // 34차: 관리자가 켜 둔 성능 표시
 }
 
@@ -2328,6 +2329,7 @@ function openRoom(z: Zone, chaser: { monster: boolean; hp: number } | null, work
   w.placeNear(z.spawn.i, z.spawn.j, state.hp ?? maxHp());
   w.setStance(stance);
   w.setAutoCounter(autoCounter());
+  w.setInvisible(invisible()); // 124차: 방 안에서도 관리자 투명 그대로
   w.start();
   setIndoor(true);
   renderHud();
@@ -2399,6 +2401,7 @@ function leaveInterior(force = false) {
   world.placeNear(info.from.out.i, info.from.out.j, state.hp ?? maxHp());
   world.setStance(stance);
   world.setAutoCounter(autoCounter());
+  world.setInvisible(invisible()); // 124차: 방 안에서 투명을 껐다 켰어도 바깥 세계가 따라온다 (예전엔 바깥은 옛 상태로 — 걸음 두 배)
   world.start();
   setIndoor(false);
   renderHud();
@@ -2409,7 +2412,8 @@ function leaveInterior(force = false) {
 
 /** 방이 열려 있으면 버리고 거리를 되돌린다 (죽음·환생·지옥으로 갈 때) */
 function dropInterior() {
-  if (world?.zone.interior) { world.destroy(); world = street; street = null; }
+  // 124차: 방에 들어갈 때 멈춰 둔 바깥 세계를 다시 돌린다 (그대로 두면 '무작위' 순간이동 뒤 멈춘 화면 · 같은 층 순간이동에서 어긋났다)
+  if (world?.zone.interior) { world.destroy(); world = street; street = null; if (world) { world.root.visible = true; world.setInvisible(invisible()); world.start(); setIndoor(false); } }
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -5617,11 +5621,12 @@ function jobTarget(k: number): JobTarget | null {
 }
 /** 122차 특성이 이 공고에 미치는 것 (내 말로 한 줄) — 없으면 '' */
 function jobTraitNote(kind: JobKind): string {
-  const tk = trait(), m = wageMul(tk, kind), p = hireP(tk, PASS_P), nm = traitName(tk), TT = TRAIT_TX[lang()];
+  const tk = trait(), m = wageMul(tk, kind), p = hireP(tk, PASS_P, kind), nm = traitName(tk), TT = TRAIT_TX[lang()];
   if (tk === 'devil') return `${TT.row} · ${nm}: ${TT.devilJob}`;
   const parts: string[] = [];
   if (m !== 1) parts.push(`${m > 1 ? '+' : '−'}${Math.round(Math.abs(m - 1) * 100)}%`);
-  if (p !== PASS_P) parts.push(`1/${Math.round(1 / p)}`);
+  if (p >= 1) parts.push(X124[lang()].sureHire); // 124차 의사
+  else if (p !== PASS_P) parts.push(`1/${Math.round(1 / p)}`);
   return parts.length ? `${TT.row} · ${nm}: ${parts.join(' · ')}` : '';
 }
 function openJobPost(k: number) {
@@ -5679,7 +5684,7 @@ function applyJob(k: number) {
   setTimeout(() => {
     if (state.job) return;
     const li = lang();
-    if (Math.random() >= hireP(trait(), PASS_P)) { smsIn(name, withItem(pick(FAIL_TXT[li]).replace(/\{shop\}/g, '{item}'), name)); return; } // 122차: 잉여 인간은 열에 하나
+    if (Math.random() >= hireP(trait(), PASS_P, kind)) { smsIn(name, withItem(pick(FAIL_TXT[li]).replace(/\{shop\}/g, '{item}'), name)); return; } // 122차: 잉여 인간은 열에 하나
     const base = Math.round((po.lo + Math.random() * (po.hi - po.lo)) * 100) / 100;
     const wage = Math.round(base * wageMul(trait(), kind) * 100) / 100; // 122차 특성: 엑셀 · 당일 근무 · 엘리트 · 잉여 · 간호조무사
     const ot = (state.jobOff ?? 0) > Date.now(); // 닫힌 동안 새로 붙었다 — 바로 일할 수 있지만 몸이 더 상한다
@@ -9470,10 +9475,12 @@ async function endCrusade(why: 'recall' | 'fall' | 'hurt' | 'gk' | 'apostle') {
 }
 
 /** 21차: 종교시설 앞 천사 — 행사는 필수. 한 번 다녀오면 천국에 익숙해진 것으로 치고, 안내천사는 제자리로 돌아간다 */
+/** 124차: 종교시설 천사의 이름 (시설 종류로 — 모스크 예배천사 · 절 법회천사 · 교회 예식천사) */
+const preachName = () => faithAngel(world?.preachRk, lang()) ?? t().preachAngel;
 async function talkToPreacher() {
   const L = t();
   busy = true;
-  dlg.open({ name: L.preachAngel });
+  dlg.open({ name: preachName() });
   await dlg.say(L.ceremonyCall);
   const c = await dlg.choose([L.ceremonyJoin, L.ceremonyLater]);
   if (c !== 0) { await dlg.say(L.ceremonyNag); dlg.close(); busy = false; return; }
@@ -9484,9 +9491,9 @@ async function talkToPreacher() {
 async function runCeremony() {
   // 46차: 예배는 하루 한 번 정해진 때에, 성소 안에서. 그때가 아니면 시간만 알려 준다
   const L = t();
-  if (svcInWindow() && !svcDoneToday()) { busy = true; const kind = await svcPick(L.preachAngel, undefined); busy = false; await svcGo(kind); return; }
+  if (svcInWindow() && !svcDoneToday()) { busy = true; const kind = await svcPick(preachName(), undefined); busy = false; await svcGo(kind); return; }
   busy = true;
-  dlg.open({ name: L.preachAngel });
+  dlg.open({ name: preachName() });
   await dlg.say((svcDoneToday() ? L.svcDone : L.svcNext).replace('{t}', svcTime()));
   dlg.close();
   busy = false;
@@ -11536,6 +11543,7 @@ function renderSettings() {
     seg(el.querySelector('.s-inv')!, ['off', 'on'], L.adminOpts, () => (invisible() ? 'on' : 'off'), (v) => {
       localStorage.setItem(INVIS_KEY, v === 'on' ? '1' : '0');
       world?.setInvisible(v === 'on');
+      street?.setInvisible(v === 'on'); // 124차: 방 밖에 멈춰 둔 세계도
       net.nudge();
       toast(v === 'on' ? L.invisibleOn : L.invisibleOff);
     });
@@ -12118,6 +12126,13 @@ function renderSoul() {
     nr.querySelector('em')!.textContent = here ? `${nm} · ${here}` : nm;
     nr.title = realm() === 'real' && state.region ? `${natNote(state.nation, state.region, 'casual')} ${L.natTip}` : L.natTip;
     kd.appendChild(nr);
+  }
+  { // 124차 근무지: 현실은 일하는 곳(그만두면 무직) · 지옥은 지옥 · 천국 · 그 밖은 무직
+    const X = X124[lang()], rl = realm();
+    const wk = document.createElement('div'); wk.className = 'stat-row soft work-row'; wk.innerHTML = '<b></b><em></em>';
+    wk.querySelector('b')!.textContent = X.workRow;
+    wk.querySelector('em')!.textContent = rl === 'hell' ? X.hellWork : rl === 'real' && state.job ? state.job.name : X.jobless;
+    kd.appendChild(wk);
   }
   { const d = traitDef(trait()); if (d) { // 122차 환생 특성 — 이름(빛깔은 이로움 · 해로움 · 양날)과 하는 일 한 줄
     const tr = document.createElement('div'); tr.className = `stat-row soft trait-row tone-${d.tone}`; tr.innerHTML = '<b></b><em></em><small></small>';
@@ -13314,24 +13329,34 @@ setInterval(() => {
 }, 1000);
 // 가입한 사람: 받은 문자 수 (1분마다)
 setInterval(async () => { if (!net.account() || document.hidden) return; const n = await net.msgUnread(); if (n !== phoneUnread) { phoneUnread = n; renderHud(); } }, 60000);
-const phoneTime = (at: number) => { const d = new Date(at), now = Date.now(); return now - at < 864e5 ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : `${d.getMonth() + 1}/${d.getDate()}`; };
+/** 124차: 휴대전화의 시각은 지금 있는 도시의 시각 하나로 (위 상태 줄과 문자 시각이 서로 달랐다 — 상태 줄은 방콕, 문자는 기기 시각) */
+const phoneTz = () => (state.region === 'seoul' ? 'Asia/Seoul' : state.region === 'hk' ? 'Asia/Hong_Kong' : 'Asia/Bangkok');
+const phoneTime = (at: number) => {
+  const tz = phoneTz(), day = (t0: number) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t0));
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', month: 'numeric', day: 'numeric', hour12: false }).formatToParts(new Date(at));
+  const g = (k: string) => parts.find((q) => q.type === k)?.value ?? '';
+  return day(at) === day(Date.now()) ? `${g('hour').padStart(2, '0').replace(/^24/, '00')}:${g('minute')}` : `${g('month')}/${g('day')}`;
+};
 /**
  * 56차 휴대전화 화면: 스마트폰처럼 — 위 상태 줄(시각 · 신호 · 배터리), 아래 두 탭(전화 · 문자).
  * 전화 탭 = 전화번호 목록(누르면 건다) · 문자 탭 = 지난 문자 말풍선(받은 것은 왼쪽 · 보낸 것은 오른쪽), 맨 아래 말풍선 단추를 누르면 쓰기 창
  */
 let phoneTab: 'call' | 'text' = 'call';
+/** 124차: 문자 탭에서 열어 둔 대화 (상대 열쇠 — 'n:가게 이름' · 'p:아이디') · 없으면 대화 목록 */
+let phoneThread: string | null = null;
 /** 75차: 연락처 사진으로 쓸 초상 칸 · 확대(%) · 얼굴 자리(가로 %, 세로 %) */
 const PHONE_FACE: Record<string, [PortraitSlot, number, number, number]> = {
   ujusae: ['miss-hwang', 330, 48, 13], yuhwang: ['hwanghon', 330, 50, 13], goatking: ['goat-king', 300, 58, 7],
   noeul: ['noeul', 300, 50, 11], yellowwing: ['yellow-wing', 340, 50, 13], yunae: ['yunae', 300, 50, 11], grete: ['grete', 300, 50, 11],
 };
 function phonePanel(): HTMLElement {
+  const freshTexts = new Set((state.phone?.texts ?? []).filter((x) => !x.seen)); // 124차: 열 때 아직 안 읽은 문자 (대화 목록의 파란 점)
   const L = t(), r = realm();
   const wrap = document.createElement('div');
   wrap.className = 'sp-wrap';
   const dev = document.createElement('div'); dev.className = 'sp-phone';
   const bar = document.createElement('div'); bar.className = 'sp-status';
-  const clk = bangkokClock();
+  const clk = cityClock(state.region); // 124차: 지금 도시의 시각 (서울에선 서울 · 홍콩에선 홍콩)
   bar.innerHTML = `<b>${String(clk.h).padStart(2, '0')}:${String(clk.m).padStart(2, '0')}</b><i class="sp-notch"></i><span class="sp-ico"><i class="sig"><i></i><i></i><i></i><i></i></i><i class="bat"><i></i></i></span>`;
   const screen = document.createElement('div'); screen.className = 'sp-screen';
   const tabs = document.createElement('div'); tabs.className = 'sp-tabs';
@@ -13350,6 +13375,7 @@ function phonePanel(): HTMLElement {
   const fill = () => {
     screen.innerHTML = '';
     dev.querySelector('.sp-fab')?.remove();
+    dev.classList.remove('in-thread', 'composing'); // 124차
     if (phoneTab === 'call') {
       const h = document.createElement('div'); h.className = 'sp-title'; h.textContent = L.phoneContacts; screen.appendChild(h);
       for (const who of phoneContacts()) {
@@ -13368,42 +13394,103 @@ function phonePanel(): HTMLElement {
       }
       return;
     }
-    // 문자 탭: 지난 문자 (말풍선) — 아래 말풍선 단추로 쓰기
-    const log = document.createElement('div'); log.className = 'sp-log'; screen.appendChild(log);
-    const npc = (state.phone?.texts ?? []).map((x) => ({ at: x.at, who: L.phoneWho[x.from as keyof typeof L.phoneWho] ?? x.from, body: x.body, dir: 'in' as const, reply: '' }));
-    const draw = (srv: { at: number; who: string; body: string; dir: 'in' | 'out'; reply: string }[]) => {
-      log.innerHTML = '';
-      const all = [...npc, ...srv].sort((a, b) => a.at - b.at).slice(-40);
-      if (!all.length) { const p = document.createElement('p'); p.className = 'sp-empty'; p.textContent = L.phoneEmpty; log.appendChild(p); return; }
-      for (const m of all) {
+    // 124차 문자 탭: 진짜 휴대전화처럼 — 대화 목록(상대마다 한 줄 · 마지막 문자 · 시각 · 안 읽은 표시) → 누르면 그 상대와의 대화만.
+    //   가게 · 회사에서 온 문자(구인 결과 · 광고 창구)는 답장할 수 없는 번호 · 사람과의 대화는 그 안에서 바로 답장
+    //   (예전엔 모든 문자가 한 줄로 섞여, 치과의 불합격 문자 바로 아래에 다른 사람에게 보낸 문자가 이어졌다)
+    type TM = { at: number; key: string; who: string; body: string; dir: 'in' | 'out'; unread: boolean };
+    const X = X124[lang()];
+    const npcMsgs: TM[] = (state.phone?.texts ?? []).map((x) => { const who = L.phoneWho[x.from as keyof typeof L.phoneWho] ?? x.from; return { at: x.at, key: 'n:' + who, who, body: x.body, dir: 'in', unread: freshTexts.has(x) }; });
+    let srvMsgs: TM[] = [];
+    let srvReady = !acc;
+    const allMsgs = () => [...npcMsgs, ...srvMsgs].sort((a, b) => a.at - b.at);
+    const avColor = (k: string) => { let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return ['#4a6a9a', '#7a4a8a', '#3a7a6a', '#9a5a3a', '#5a7a3a', '#8a3a4a', '#3a5a7a', '#6a6a3a'][h % 8]; };
+    const clearScreen = () => screen.querySelectorAll('.sp-log, .sp-thead, .sp-reply, .sp-noreply, .sp-compose').forEach((x) => x.remove());
+    const listView = () => {
+      clearScreen();
+      dev.classList.remove('in-thread', 'composing');
+      const log = document.createElement('div'); log.className = 'sp-log sp-threads'; screen.appendChild(log);
+      const by = new Map<string, TM[]>();
+      for (const m of allMsgs()) { const a = by.get(m.key); if (a) a.push(m); else by.set(m.key, [m]); }
+      const threads = [...by.entries()].sort((a, b) => b[1][b[1].length - 1].at - a[1][a[1].length - 1].at);
+      if (!threads.length) { const p = document.createElement('p'); p.className = 'sp-empty'; p.textContent = srvReady ? L.phoneEmpty : L.phoneLoading; log.appendChild(p); return; }
+      for (const [key, ms] of threads) {
+        const last = ms[ms.length - 1], nm = ms.find((m) => m.dir === 'in')?.who ?? last.who, unread = ms.some((m) => m.unread);
+        const row = document.createElement('button'); row.className = 'sp-contact sp-thread' + (unread ? ' unread' : '');
+        row.innerHTML = '<i class="sp-av"></i><span class="sp-cn"><span class="sp-tl"><b></b><small></small></span><span class="sp-pv"></span></span>';
+        const av = row.querySelector('.sp-av') as HTMLElement; av.textContent = initial(nm); av.style.background = avColor(key);
+        row.querySelector('b')!.textContent = nm;
+        row.querySelector('.sp-tl small')!.textContent = phoneTime(last.at);
+        row.querySelector('.sp-pv')!.textContent = `${last.dir === 'out' ? '↗ ' : ''}${last.body}`;
+        row.onclick = () => { phoneThread = key; threadView(key); };
+        log.appendChild(row);
+      }
+    };
+    const threadView = (key: string) => {
+      clearScreen();
+      dev.classList.add('in-thread');
+      dev.classList.remove('composing');
+      const ms = allMsgs().filter((m) => m.key === key);
+      const pl = key.startsWith('p:'), to = pl ? key.slice(2) : '';
+      const nm = ms.find((m) => m.dir === 'in')?.who ?? (pl ? to : key.slice(2));
+      const head = document.createElement('div'); head.className = 'sp-thead';
+      head.innerHTML = '<button class="sp-back" type="button">‹</button><b></b>';
+      head.querySelector('b')!.textContent = nm;
+      const back = head.querySelector('.sp-back') as HTMLButtonElement;
+      back.setAttribute('aria-label', X.smsBack); back.title = X.smsBack;
+      back.onclick = () => { phoneThread = null; listView(); };
+      const log = document.createElement('div'); log.className = 'sp-log';
+      for (const m of ms) {
         const it = document.createElement('div'); it.className = 'sp-bub ' + m.dir;
-        const who = document.createElement('small'); who.textContent = `${m.dir === 'out' ? '→ ' : ''}${m.who} · ${phoneTime(m.at)}`;
         const bd = document.createElement('p'); bd.textContent = m.body;
-        it.append(who, bd);
-        if (m.reply && m.dir === 'in' && acc) { it.classList.add('can'); it.onclick = () => compose(m.reply); }
+        const tm = document.createElement('small'); tm.textContent = phoneTime(m.at);
+        it.append(bd, tm);
         log.appendChild(it);
       }
-      log.scrollTop = log.scrollHeight;
+      screen.append(head, log);
+      if (pl && acc) { // 사람에게는 이 대화 안에서 바로 답장 (받는 사람은 이 대화의 상대 하나)
+        const bar2 = document.createElement('div'); bar2.className = 'sp-reply';
+        const body = document.createElement('textarea'); body.placeholder = L.phoneBody; body.maxLength = 200; body.rows = 1;
+        const send = document.createElement('button'); send.className = 'sp-send'; send.textContent = L.phoneSend;
+        const err = document.createElement('small'); err.className = 'ph-err';
+        send.onclick = async () => {
+          const tx = body.value.trim();
+          if (!tx) return;
+          send.disabled = true;
+          const res = await net.sendMsg(to, tx);
+          send.disabled = false;
+          if (res === 'ok') { await fillInbox(); threadView(key); }
+          else err.textContent = (L.phoneErr as Record<string, string>)[res] ?? L.phoneErr.net;
+        };
+        body.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send.click(); } };
+        bar2.append(body, send, err);
+        screen.appendChild(bar2);
+      } else { // 가게 · 회사 번호: 답장할 수 없다
+        const nr = document.createElement('p'); nr.className = 'sp-noreply'; nr.textContent = pl ? L.phoneLoginOnly : X.smsNoReply; screen.appendChild(nr);
+      }
+      for (const m of ms) m.unread = false;
+      screen.scrollTop = screen.scrollHeight;
     };
     const fillInbox = async () => {
-      if (!acc) { draw([]); return; }
-      const ms = await net.msgInbox();
-      draw((ms ?? []).map((m) => {
+      if (!acc) { srvReady = true; return; }
+      const list = await net.msgInbox();
+      srvReady = true;
+      srvMsgs = (list ?? []).map((m): TM => {
         const ad = /^§ad\|(out|gone)\|(\d+)/.exec(m.body); // 83차 광고 창구의 알림 (밀려남 · 정지 — 남은 몫은 은행으로) · 116차 환불 없는 정지
-        if (ad) { void claimAdRefunds(); return { at: Date.parse(m.at), who: L.adDeskName, body: (ad[1] === 'gone' ? (Number(ad[2]) > 0 ? L.adMsgGone : L.adMsgStop) : L.adMsgOut).replace('{a}', cashText(Number(ad[2]), state.region)), dir: m.dir, reply: '' }; }
-        return { at: Date.parse(m.at), who: m.nick ? `${m.nick} (${m.who})` : m.who, body: m.body, dir: m.dir, reply: m.who };
-      }));
+        if (ad) { void claimAdRefunds(); return { at: Date.parse(m.at), key: 'n:' + L.adDeskName, who: L.adDeskName, body: (ad[1] === 'gone' ? (Number(ad[2]) > 0 ? L.adMsgGone : L.adMsgStop) : L.adMsgOut).replace('{a}', cashText(Number(ad[2]), state.region)), dir: 'in', unread: !m.seen }; }
+        const who = m.nick ? `${m.nick} (${m.who})` : m.who;
+        return { at: Date.parse(m.at), key: 'p:' + m.who.toLowerCase(), who, body: m.body, dir: m.dir, unread: m.dir === 'in' && !m.seen };
+      });
       void net.msgRead();
     };
-    // 쓰기 창 (말풍선 단추를 누르면 아래에서 올라온다)
-    const compose = (to = '') => {
+    // 새 문자 (목록의 말풍선 단추): 받는 사람 아이디 + 보낼 말 → 보내면 그 사람과의 대화로
+    const compose = () => {
       screen.querySelector('.sp-compose')?.remove();
       const f = document.createElement('div'); f.className = 'sp-compose';
       dev.classList.add('composing');
       const shut = () => { f.remove(); dev.classList.remove('composing'); };
       if (!acc) { const p = document.createElement('p'); p.textContent = L.phoneLoginOnly; f.appendChild(p); }
       else {
-        const toIn = document.createElement('input'); toIn.placeholder = L.phoneTo; toIn.maxLength = 32; toIn.autocomplete = 'off'; toIn.value = to;
+        const toIn = document.createElement('input'); toIn.placeholder = L.phoneTo; toIn.maxLength = 32; toIn.autocomplete = 'off';
         const body = document.createElement('textarea'); body.placeholder = L.phoneBody; body.maxLength = 200; body.rows = 2;
         const row = document.createElement('div'); row.className = 'sp-crow';
         const msg = document.createElement('small'); msg.className = 'ph-err';
@@ -13414,12 +13501,12 @@ function phonePanel(): HTMLElement {
           send.disabled = true;
           const res = await net.sendMsg(tt, tx);
           send.disabled = false;
-          if (res === 'ok') { shut(); toast(L.phoneSent, 'good'); void fillInbox(); }
+          if (res === 'ok') { shut(); toast(L.phoneSent, 'good'); await fillInbox(); phoneThread = 'p:' + tt.toLowerCase(); threadView(phoneThread); }
           else msg.textContent = (L.phoneErr as Record<string, string>)[res] ?? L.phoneErr.net;
         };
         row.append(msg, send);
         f.append(toIn, body, row);
-        setTimeout(() => (to ? body : toIn).focus(), 30);
+        setTimeout(() => toIn.focus(), 30);
       }
       const x = document.createElement('button'); x.className = 'sp-cx'; x.textContent = '✕'; x.onclick = shut;
       f.prepend(x);
@@ -13427,9 +13514,10 @@ function phonePanel(): HTMLElement {
     };
     const fab = document.createElement('button'); fab.className = 'sp-fab'; fab.innerHTML = ICO_TEXT; fab.title = L.phoneWrite; fab.setAttribute('aria-label', L.phoneWrite);
     fab.onclick = () => compose();
-    dev.appendChild(fab); // 화면 오른쪽 아래 (아래 탭 바로 위)
-    draw([]);
-    if (acc) { const ld = document.createElement('p'); ld.className = 'sp-empty'; ld.textContent = L.phoneLoading; log.appendChild(ld); void fillInbox(); }
+    dev.appendChild(fab); // 화면 오른쪽 아래 (아래 탭 바로 위) — 대화 안에서는 숨긴다 (답장 칸이 그 자리)
+    const show = () => { if (phoneThread && allMsgs().some((m) => m.key === phoneThread)) threadView(phoneThread); else { phoneThread = null; listView(); } };
+    show();
+    if (acc) void fillInbox().then(() => { if (screen.isConnected && phoneTab === 'text' && !dev.classList.contains('composing')) show(); });
   };
   fill();
   dev.append(bar, screen, tabs);

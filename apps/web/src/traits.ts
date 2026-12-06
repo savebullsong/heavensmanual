@@ -7,7 +7,7 @@ export type TraitKey =
   | 'fighter' | 'excel' | 'parttime' | 'elite' | 'surplus' | 'obese' | 'klepto' | 'mafia'
   | 'sashimi' | 'archer' | 'soldier' | 'kendo' | 'sadist' | 'poledancer' | 'builder'
   | 'excon' | 'investor' | 'debtor' | 'provoker' | 'devil' | 'vegetarian' | 'eco' | 'pacifist' | 'philanthropist' | 'saint'
-  | 'sprinter' | 'nurse' | 'interpreter' | 'cabbie' | 'cosmictrash';
+  | 'sprinter' | 'nurse' | 'interpreter' | 'cabbie' | 'cosmictrash' | 'doctor';
 
 type T3 = Record<Lang, string>;
 export interface TraitDef {
@@ -51,6 +51,10 @@ export const TRAITS: TraitDef[] = [
   { key: 'nurse', tone: 'good', group: 'work',
     name: { ko: '간호조무사', th: 'ผู้ช่วยพยาบาล', en: 'Nurse Aide' },
     desc: { ko: '회복 물건(음식 · 약)의 회복량 +30%. 병원 · 약국 급여 +30%.', th: 'ของฟื้นฟู (อาหาร · ยา) ฟื้นพลังเพิ่ม +30% ค่าแรงคลินิก · ร้านขายยา +30%', en: 'Healing from food and medicine +30%. Clinic and pharmacy wages +30%.' } },
+  // 124차 의사: 병원 · 치과 · 약국 공고는 내면 바로 붙고, 그곳 급여가 두 배
+  { key: 'doctor', tone: 'good', group: 'work',
+    name: { ko: '의사', th: 'แพทย์', en: 'Doctor' },
+    desc: { ko: '다시 태어나 보니 의사 면허가 있다. 병원 · 치과 · 약국 공고에 내면 바로 붙고, 그곳 급여가 두 배.', th: 'เกิดใหม่มาพร้อมใบอนุญาตแพทย์ สมัครงานคลินิก · ทันตกรรม · ร้านขายยาได้ทันที และค่าแรงที่นั่นเพิ่มเป็นสองเท่า', en: 'Reborn with a medical license. Clinic, dental and pharmacy postings hire you on the spot, and pay double there.' } },
   { key: 'cabbie', tone: 'good', group: 'work',
     name: { ko: '택시 기사', th: 'คนขับแท็กซี่', en: 'Cab Driver' },
     desc: { ko: '아는 기사들이라 택시비가 절반.', th: 'คนขับรู้จักกันหมด ค่าแท็กซี่ครึ่งราคา', en: 'The drivers know you. Taxi fares are half.' } },
@@ -144,10 +148,11 @@ export function wageMul(k: string | undefined, kind: string) {
   if (k === 'excel' && OFFICE.has(kind)) return 1.3;
   if (k === 'parttime' && PART.has(kind)) return 1.3;
   if (k === 'nurse' && kind === 'clinic') return 1.3;
+  if (k === 'doctor' && kind === 'clinic') return 2; // 124차
   return 1;
 }
 /** 합격 확률 (주사위) */
-export function hireP(k: string | undefined, base: number) { return k === 'surplus' ? 0.1 : k === 'devil' ? 0 : base; }
+export function hireP(k: string | undefined, base: number, kind?: string) { return k === 'surplus' ? 0.1 : k === 'devil' ? 0 : k === 'doctor' && kind === 'clinic' ? 1 : base; } // 124차 의사: 병원 · 치과 · 약국은 바로
 
 // ───────── 싸움
 /** 무기 묶음 번호(items.ts itemGroup) · 그림 키 · 총인가 · 맨손인가 → 공격력 덤 */

@@ -290,6 +290,10 @@ export const ITEMS: ItemDef[] = [
   // 48차 6~13층 필드 보스의 전리품 (층이 열리면 나온다 — 설정집)
   { key: 'twinshard', cat: 'goods', price: 1400, hell: true, store: 'drop', name: { ko: '쌍생자의 파편', th: 'เศษของคู่แฝด', en: 'Twin shard' } },
   { key: 'sunkgreaves', cat: 'armor', price: 70_000, def: 9, hell: true, store: 'drop', sprite: 'shinguard', icon: 'shinguard', tint: '#2e3a3a', name: { ko: '침몰의 각반', th: 'สนับแข้งจมน้ำ', en: 'Sunken greaves' } },
+  // 124차: 6층 각반 · 10층 · 12층 신발 (드랍으로만)
+  { key: 'mirrorgreaves', cat: 'armor', price: 60_000, def: 7, hell: true, floor: 6, store: 'drop', sprite: 'shinguard', icon: 'shinguard', tint: '#b8c4d8', name: { ko: '거울 파편 각반', th: 'สนับแข้งเศษกระจก', en: 'Mirror-shard greaves' } },
+  { key: 'banquetboots', cat: 'armor', price: 130_000, def: 8, hell: true, floor: 10, store: 'drop', sprite: 'boots', icon: 'boots', tint: '#3a2e24', name: { ko: '썩은 연회 구두', th: 'รองเท้างานเลี้ยงผุ', en: 'Rotting banquet shoes' } },
+  { key: 'gildedboots', cat: 'armor', price: 190_000, def: 10, hell: true, floor: 12, store: 'drop', sprite: 'boots', icon: 'boots', tint: '#8a6a2a', name: { ko: '도금 근위 장화', th: 'รองเท้าบูทองครักษ์ชุบทอง', en: 'Gilded guard boots' } },
   { key: 'blackantler', cat: 'goods', price: 1600, hell: true, store: 'drop', name: { ko: '검은 뿔', th: 'เขาดำ', en: 'Black antler' } },
   { key: 'stilledhand', cat: 'goods', price: 1800, hell: true, store: 'drop', name: { ko: '정지된 초침', th: 'เข็มวินาทีที่หยุดนิ่ง', en: 'Stilled second hand' } },
   { key: 'rotcore', cat: 'goods', price: 1900, hell: true, store: 'drop', name: { ko: '부식의 핵', th: 'แกนผุกร่อน', en: 'Rot core' } },
@@ -842,6 +846,9 @@ const VARIANT: Record<string, Variant> = {
   waxpants: { rc: '#7a2a22', s: 0.65, mark: 'seal', mc: '#d0342c' },
   slagpants: { rc: '#3a3634', s: 0.85, mark: 'crack', mc: '#ff7a1a' },
   sunkgreaves: { rc: '#2e5a62', s: 0.95, mark: 'drip', mc: '#9ad0d0' },
+  mirrorgreaves: { rc: '#b8c8e0', s: 0.95, mark: 'chip', mc: '#f4f8ff' }, // 124차
+  banquetboots: { rc: '#4a3a2e', s: 0.9, mark: 'tuft', mc: '#8a9a3a' },
+  gildedboots: { rc: '#b8902e', s: 0.9, mark: 'gem', mc: '#f0d878' },
   bogboots: { rc: '#4e6a2a', s: 0.95, mark: 'drip', mc: '#1e2a10' },
   mossboots: { rc: '#5a7a3a', s: 0.65, mark: 'tuft', mc: '#8ac04a' },
   porcelainmask: { rc: '#efe8dc', s: 0.9, mark: 'crack', mc: '#7a7064' },
@@ -2002,12 +2009,12 @@ const MAT_KEY: Record<string, ArmorMat> = {
   stabshirt: 'cloth', trenchcoat: 'cloth', labcoat: 'cloth', raincoatlong: 'cloth', hjeoksam: 'cloth', hpants: 'cloth', workpants: 'cloth', gloves: 'cloth', blankcloak: 'cloth', butlercoat: 'cloth', parchmentrobe: 'cloth', inkshirt: 'cloth', starsilk: 'cloth', jailcoat: 'cloth', threadmail: 'cloth',
   h10skirt: 'cloth', h11feathercap: 'cloth', hvrobe: 'cloth', hvjeoksam: 'cloth', blanket: 'cloth', poncho: 'cloth', wrapcoat: 'cloth', hshroud: 'cloth', hfeather: 'cloth', hvshawl: 'cloth', hvgloves: 'cloth', hvsandals: 'cloth', starcloak: 'cloth', blackmask: 'cloth', tacpants: 'cloth',
   // 가죽: 가죽옷 · 조끼 · 장화 · 짐승 가죽 · 뼈와 도자기 가면처럼 가벼운 굳은 것
-  jacket: 'leather', leathercoat: 'leather', hvest: 'leather', ashhidecoat: 'leather', sealvest: 'leather', bloodvest: 'leather', ashshell: 'leather', ashpants: 'leather', bogpants: 'leather', bogboots: 'leather', waxpants: 'leather', slagpants: 'leather', mossboots: 'leather', hboots: 'leather', boots: 'leather', tacboots: 'leather', tacgloves: 'leather',
+  jacket: 'leather', leathercoat: 'leather', hvest: 'leather', ashhidecoat: 'leather', sealvest: 'leather', bloodvest: 'leather', ashshell: 'leather', ashpants: 'leather', bogpants: 'leather', bogboots: 'leather', banquetboots: 'leather', waxpants: 'leather', slagpants: 'leather', mossboots: 'leather', hboots: 'leather', boots: 'leather', tacboots: 'leather', tacgloves: 'leather',
   hpelt: 'leather', wolfcloak: 'leather', gulongloves: 'leather', kevlar: 'leather', vest: 'leather', vest3a: 'leather', firecoat: 'leather', hshin: 'leather', shinguard: 'leather', helmet: 'leather', tachelmet: 'leather', ashmask: 'leather', boghornhelm: 'leather', porcelainmask: 'leather', sealmask: 'leather', shield: 'leather',
   // 사슬: 사슬 옷 · 방탄복 · 쇠 얼굴 투구
   hchainshirt: 'chain', hgloves: 'chain', ashhauberk: 'chain', boghauberk: 'chain', shardmail: 'chain', gearmail: 'chain', abyssmail: 'chain', combatcoat: 'chain', armorsuit: 'chain', ballhelmet: 'chain', maskhelm: 'chain',
   // 판금: 판금 갑옷 · 쇠 투구 · 쇠 방패 · 쇠 장갑과 각반
-  hvplate: 'plate', sealplate: 'plate', slagplate: 'plate', thornplate: 'plate', headlessplate: 'plate', gildedplate: 'plate', waxknighthelm: 'plate', ironhelm: 'plate', glasshelm: 'plate', hvhelm: 'plate', hhelm: 'plate', forgegloves: 'plate', sunkgreaves: 'plate', vest4: 'plate',
+  hvplate: 'plate', sealplate: 'plate', slagplate: 'plate', thornplate: 'plate', headlessplate: 'plate', gildedplate: 'plate', mirrorgreaves: 'plate', gildedboots: 'plate', waxknighthelm: 'plate', ironhelm: 'plate', glasshelm: 'plate', hvhelm: 'plate', hhelm: 'plate', forgegloves: 'plate', sunkgreaves: 'plate', vest4: 'plate',
   hshield: 'plate', hvshield: 'plate', crownlessshield: 'plate', riotshield: 'plate', h12crown: 'plate',
 };
 export function armorMat(it: ItemDef | undefined): ArmorMat | null {
@@ -2051,13 +2058,13 @@ export const FLOOR_LOOT: Record<number, [string, number][]> = {
   3: [['bloodfruit', 18], ['lanternwine', 12], ['bloodvest', 3], ['scalecleaver', 2]],
   4: [['slagbread', 18], ['forgegloves', 4], ['slagmaul', 2.4], ['ironblade', 1.2]], // 25차: 4층 고유 물건이 빠져 있던 것을 채움
   5: [['maskcandy', 18], ['porcelainmask', 4], ['bareface', 1.4]], // 43차 5층 가면의 도시
-  6: [['mirrortear', 16], ['shardmail', 1.2], ['twinring', 0.8], ['mirrorrapier', 0.8]], // 59차 6층 거울 미궁
+  6: [['mirrortear', 16], ['shardmail', 1.2], ['twinring', 0.8], ['mirrorrapier', 0.8], ['mirrorgreaves', 1.0]], // 59차 6층 거울 미궁 · 124차 각반
   7: [['tearbread', 8], ['lockbox', 3], ['jailcoat', 0.35], ['wardenflail', 0.3], ['drownlocket', 0.25]], // 59차 7층: 고유 물건은 아주 드물게 (팔지 않는다)
   8: [['rootstew', 8], ['blackantler', 2], ['wolfcloak', 0.35], ['headlessplate', 0.3], ['fenrzafang', 0.22]], // 60차 8층: 사냥꾼의 뿔창 하나만 가게에서 · 나머지는 아주 드물게
   9: [['frozenbread', 8], ['stilledhand', 2], ['gearmail', 0.3], ['pendulumaxe', 0.28], ['stoppedwatch', 0.22]], // 60차 9층: 모두 드랍으로만
-  10: [['stalecake', 8], ['rotcore', 1.2], ['butlercoat', 0.28], ['feastcleaver', 0.26], ['moldring', 0.2]], // 60차 3단계 10~13층: 모두 드랍으로만 (아주 드물게)
+  10: [['stalecake', 8], ['rotcore', 1.2], ['butlercoat', 0.28], ['feastcleaver', 0.26], ['moldring', 0.2], ['banquetboots', 0.28]], // 124차 신발 // 60차 3단계 10~13층: 모두 드랍으로만 (아주 드물게)
   11: [['inkbread', 8], ['parchmentrobe', 0.27], ['quillspear', 0.25], ['erasedtag', 0.2], ['inkshirt', 0.32]], // 122차 상의
-  12: [['royalcrumb', 8], ['gildedplate', 0.26], ['usurperblade', 0.24], ['nationseal', 0.18]],
+  12: [['royalcrumb', 8], ['gildedplate', 0.26], ['usurperblade', 0.24], ['nationseal', 0.18], ['gildedboots', 0.26]], // 124차 신발
   13: [['starcrust', 8], ['abysscore', 0.8], ['abyssmail', 0.24], ['voidsaber', 0.22], ['fallenstar', 0.16], ['starsilk', 0.28]], // 122차 상의
 };
 /** 25차: 깊을수록 무기·방어구가 잘 나온다 (층마다 장비 무게 +35%) */
