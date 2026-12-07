@@ -911,6 +911,7 @@ async function boot() {
   //   마지막으로 내린 때의 자리(안전한 곳인가 · 싸우는 중이었나)를 적어 두고, 다음 접속 때 로고 뒤에 알린다
   let awayTimer = 0, awayDropped = false;
   const haltHidden = () => {
+    net.setAway(true); // 134차: 창을 내린 기기는 방장을 넘긴다 (얼어 있는 동안 몹이 멈추지 않게)
     if (scene === 'world' && world) {
       world.haltForHide(); net.sendPosNow();
       const safe = world.safeSpot();
@@ -921,6 +922,9 @@ async function boot() {
   };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { haltHidden(); return; }
+    // 134차: 돌아왔다 — '들어온 때'를 지금으로 고쳐 싣고(넘긴 방장 자리를 되찾지 않게), 그것이 퍼질 1.2초 뒤에 자리 비움을 푼다
+    net.renewSince();
+    setTimeout(() => { if (document.visibilityState === 'visible') net.setAway(false); }, 1200);
     if (awayTimer) { clearTimeout(awayTimer); awayTimer = 0; }
     if (state.lastExit) { delete state.lastExit; save(state); } // 돌아왔다 — 끈 것이 아니다
     if (awayDropped) { awayDropped = false; if (scene === 'world' && world && !world.zone.interior) { for (const id of world.leaveChannel()) tradePeerGone(id); refreshParty(); joinNet(world); renderChanChip(); } } // 나가 있던 동안의 사람들은 지우고 새로 받는다
@@ -1502,15 +1506,16 @@ function joinNetKey(w: WorldScene, key: string) {
   }, {
     // 41차: 같은 구역에서 먼저 온 사람(방장)의 몹을 모두가 함께 본다
     role: (h, id, n) => w.setNet(h, id, n),
-    snap: (h, l) => w.mobSnap(h, l),
+    snap: (h, l, t) => w.mobSnap(h, l, t),
     desc: (h, l) => w.mobDesc(h, l),
     req: (_f, ids) => w.mobReq(ids),
     hit: (f, id, d, c, k) => w.mobHitIn(f, id, d, c, k),
     strike: (id, d, c, k) => w.mobStrikeIn(id, d, c, k),
     kill: (id, by) => w.mobKillIn(id, by),
     event: (h, ev) => w.mobEvent(h, ev), // 52차
+    guard: (f, p) => w.guardIn(f, p), // 134차
   });
-  w.mobOut = { snap: net.sendMobSnap, desc: net.sendMobDesc, req: net.sendMobReq, hit: net.sendMobHit, strike: net.sendMobStrike, kill: net.sendMobKill, event: net.sendMobEvent, lootTake: net.sendLootTake };
+  w.mobOut = { snap: net.sendMobSnap, desc: net.sendMobDesc, req: net.sendMobReq, hit: net.sendMobHit, strike: net.sendMobStrike, kill: net.sendMobKill, event: net.sendMobEvent, lootTake: net.sendLootTake, guard: net.sendGuardAlarm };
   setLootReq((from, id) => { if (world === w) w.lootReq(from, id); }); // 69차: 손님이 나눔 더미를 줍겠다고 했다
 }
 

@@ -512,8 +512,8 @@ export function sendDown(by: string, cash: number, wasCriminal: boolean) {
 export interface MobHooks {
   /** 방장이 정해졌다 · 바뀌었다 (peers = 나 말고 같은 구역 사람 수) */
   role(host: boolean, hostId: string, peers: number): void;
-  /** 방장 → 모두: 몹 위치·동작 */
-  snap(host: string, l: unknown[]): void;
+  /** 방장 → 모두: 몹 위치·동작 (134차: t = 방장 시계 초) */
+  snap(host: string, l: unknown[], t?: number): void;
   /** 방장 → 모두: 몹 생김새 (새로 나왔거나 바뀐 것) */
   desc(host: string, l: unknown[]): void;
   /** 손님 → 방장: 모르는 몹의 생김새를 달라 */
@@ -526,24 +526,39 @@ export interface MobHooks {
   kill(id: number, by: string): void;
   /** 52차 방장 → 모두: 몹의 말풍선 · 필드 보스 예고 · 소매치기 */
   event?(host: string, ev: Record<string, unknown>): void;
+  /** 134차 손님 → 방장: 마을 둘레에서 싸움을 걸었다 (방장 기기의 경비병이 본다) */
+  guard?(from: string, p: Record<string, unknown>): void;
 }
 let mob: MobHooks | null = null;
 let joinedAt = 0;
 const peerSince = new Map<string, number>();
+/** 134차: 창을 내려 둔 사람 (그 사이 그 기기는 몹을 굴리지 못한다 — 방장으로 고르지 않는다) */
+const peerAway = new Map<string, boolean>();
+let meAway = false;
 let curHost = '';
 let roleKey = '';
 function computeHost() {
   const id = myId();
-  let best = id, bs = joinedAt;
-  for (const [pid, s] of peerSince) if (s < bs || (s === bs && pid < best)) { best = pid; bs = s; }
+  // 134차: 창을 내려 둔 기기는 방장이 될 수 없다 (얼어 있는 동안 몹이 멈췄다가 2.5초 뒤 모두 사라지고, 돌아오면 다시 나타나며 '순간이동'하던 것).
+  //   모두 내려 두었으면 예전대로 가장 먼저 온 사람
+  const cands: [string, number][] = [];
+  if (!meAway) cands.push([id, joinedAt]);
+  for (const [pid, s] of peerSince) if (!peerAway.get(pid)) cands.push([pid, s]);
+  if (!cands.length) { cands.push([id, joinedAt]); for (const [pid, s] of peerSince) cands.push([pid, s]); }
+  let [best, bs] = cands[0];
+  for (const [pid, s] of cands) if (s < bs || (s === bs && pid < best)) { best = pid; bs = s; }
   curHost = best;
   const k = `${best}|${peerSince.size}`;
   if (k !== roleKey) { roleKey = k; mob?.role(best === id, best, peerSince.size); }
 }
 export function hostId() { return curHost; }
+/** 134차: 내 창을 내렸다(true) · 돌아왔다(false) — 돌아올 때는 renewSince()를 먼저 */
+export function setAway(v: boolean) { if (meAway === v) return; meAway = v; if (channel) computeHost(); }
+/** 134차: 창을 내려 둔 뒤 돌아왔다 — 들어온 때를 지금으로 (그 사이 다른 기기가 맡은 방장 자리를 되찾지 않는다). 곧바로 presence에 싣는다 */
+export function renewSince() { if (!channel) return; joinedAt = Date.now(); lastTrack = 0; computeHost(); }
 export function isHost() { return !!curHost && curHost === myId(); }
 function bsend(event: string, payload: unknown) { channel?.send({ type: 'broadcast', event, payload }); }
-export function sendMobSnap(l: unknown[]) { bsend('ms', { h: myId(), l }); }
+export function sendMobSnap(l: unknown[], t?: number) { bsend('ms', { h: myId(), l, ...(typeof t === 'number' ? { t } : {}) }); }
 export function sendMobDesc(l: unknown[]) { bsend('md', { h: myId(), l }); }
 export function sendMobReq(ids: number[]) { bsend('mq', { from: myId(), to: curHost, ids: ids.slice(0, 80) }); }
 export function sendMobHit(id: number, dmg: number, crit: boolean, kind: string) { bsend('mh', { from: myId(), to: curHost, id, dmg, crit, kind }); }
@@ -552,6 +567,8 @@ export function sendMobKill(id: number, by: string) { bsend('mk', { h: myId(), i
 export function sendMobEvent(ev: Record<string, unknown>) { bsend('mv', { ...ev, h: myId() }); }
 /** 69차 손님 → 방장: 이 나눔 더미를 줍겠다 */
 export function sendLootTake(id: number) { bsend('lq', { from: myId(), to: curHost, id }); }
+/** 134차 손님 → 방장: 마을 둘레에서 싸움을 걸었다 · 마을 사람을 쳤다 · 정벌로 쫓긴다 */
+export function sendGuardAlarm(p: { hit?: number; sight?: number; crime?: 1; force?: 1 }) { bsend('ga', { ...p, from: myId(), to: curHost }); }
 // ───────── 69차: 파티(세 명까지) · 거래 — 같은 구역 사람끼리 (같은 실시간 방) ─────────
 export interface SocialHooks {
   party(p: Record<string, unknown>): void;
@@ -730,16 +747,19 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
   //   그 안의 자리는 그 사람이 마지막으로 올린 때(최대 6초 전)의 것이다. 그걸 그대로 받아 걷던 사람을 뒤로 끌어가거나(12칸 넘으면 '휙')
   //   다시 앞으로 튀게 했다 — 순간이동 · 갑자기 빨라지는 발의 가장 큰 원인. 보낸 차례(q)가 이미 받은 것보다 크지 않으면 자리는 버린다
   const seenQ = new Map<string, number>(), seenPos = new Set<string>();
+  const noteAway = (pid: string, pos: NetPos) => { const a = !!pos.af; if ((peerAway.get(pid) ?? false) !== a) { peerAway.set(pid, a); computeHost(); } }; // 134차
   const freshPos = (pid: string, pos: NetPos | null | undefined, viaPresence: boolean): NetPos | null => {
     if (!pos || typeof pos.x !== 'number') return null;
     if (typeof pos.q === 'number') {
       const prev = seenQ.get(pid);
       if (prev !== undefined && pos.q <= prev) return null;
       seenQ.set(pid, pos.q); seenPos.add(pid);
+      noteAway(pid, pos);
       return pos;
     }
     if (viaPresence && seenPos.has(pid)) return null; // 차례 번호가 없는 옛 판: 처음 만날 때만 presence의 자리를 쓴다
     seenPos.add(pid);
+    noteAway(pid, pos);
     return pos;
   };
   const fromPresence = () => {
@@ -755,7 +775,7 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
     computeHost();
   };
   ch.on('presence', { event: 'sync' }, fromPresence);
-  ch.on('presence', { event: 'leave' }, ({ key }) => { if (key !== id) { onLeave(key); peerSince.delete(key); seenQ.delete(key); seenPos.delete(key); computeHost(); } });
+  ch.on('presence', { event: 'leave' }, ({ key }) => { if (key !== id) { onLeave(key); peerSince.delete(key); seenQ.delete(key); seenPos.delete(key); peerAway.delete(key); computeHost(); } });
   ch.on('broadcast', { event: 'p' }, ({ payload }) => { if (payload?.id && payload.id !== id) { const pos = freshPos(payload.id, payload.pos, false); if (pos) onPeer(payload.id, null, pos); } });
   ch.on('broadcast', { event: 'hit' }, ({ payload }) => {
     if (!payload || payload.to !== id || typeof payload.dmg !== 'number') return;
@@ -767,7 +787,8 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
   });
   // 41차: 몹 나누기 (방장 ↔ 손님)
   const num = (v: unknown, lo: number, hi: number) => Math.max(lo, Math.min(hi, Number(v) || 0));
-  ch.on('broadcast', { event: 'ms' }, ({ payload }) => { if (payload?.h && payload.h === curHost && !isHost() && Array.isArray(payload.l)) mob?.snap(payload.h, payload.l); });
+  ch.on('broadcast', { event: 'ms' }, ({ payload }) => { if (payload?.h && payload.h === curHost && !isHost() && Array.isArray(payload.l)) mob?.snap(payload.h, payload.l, typeof payload.t === 'number' ? payload.t : undefined); });
+  ch.on('broadcast', { event: 'ga' }, ({ payload }) => { if (payload?.to === id && isHost() && payload.from && payload.from !== id) mob?.guard?.(String(payload.from), payload as Record<string, unknown>); }); // 134차
   ch.on('broadcast', { event: 'md' }, ({ payload }) => { if (payload?.h && payload.h === curHost && !isHost() && Array.isArray(payload.l)) mob?.desc(payload.h, payload.l); });
   ch.on('broadcast', { event: 'mq' }, ({ payload }) => { if (payload?.to === id && isHost() && Array.isArray(payload.ids)) mob?.req(String(payload.from), payload.ids.map(Number).filter(Number.isFinite)); });
   ch.on('broadcast', { event: 'mh' }, ({ payload }) => { if (payload?.to === id && isHost() && payload.from) mob?.hit(String(payload.from), num(payload.id, 0, 1e9), num(payload.dmg, 0, 400), !!payload.crit, String(payload.kind ?? 'fist')); });
@@ -794,8 +815,8 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
       const now = Date.now();
       // 130차: 홍보 말풍선 · 옷 · 숨기 같은 정보가 바뀌면 6초를 기다리지 않고 곧장 (다른 사람 머리 위 말풍선이 늦게 뜨던 것) — 1초에 한 번까지
       const info = JSON.stringify(m.info);
-      if (now - lastTrack > 6000 || (info !== lastInfo && now - lastTrack > 1000) || force) { lastTrack = now; lastInfo = info; ch.track({ info: m.info, pos: { ...m.pos, q: nextQ() }, since: joinedAt }); }
-      const p = m.pos;
+      if (now - lastTrack > 6000 || (info !== lastInfo && now - lastTrack > 1000) || force) { lastTrack = now; lastInfo = info; ch.track({ info: m.info, pos: { ...m.pos, ...(meAway ? { af: 1 } : {}), q: nextQ() }, since: joinedAt }); }
+      const p = meAway ? { ...m.pos, af: 1 as const } : m.pos; // 134차: 돌아온 직후 잠깐(새 '들어온 때'가 퍼질 동안)도 자리 비움으로
       const key = JSON.stringify({ ...p, x: 0, y: 0, d: p.m ? 0 : p.d });
       const still = p.m ? '' : `${p.x},${p.y},${p.d}`;
       const beat = p.m ? (m.alone ? 6000 : 1500) : Infinity; // 132차: 걷는 중 확인을 3초 → 1.5초 (남의 화면에서 어긋남이 쌓이기 전에 맞춘다)
@@ -819,7 +840,7 @@ export function sendPosNow() { try { flushPos?.(); } catch { /* 나가는 중 */
 /** 구역 실시간 방에서만 나간다 (채널 로비는 그대로 — 같은 구역 안에서 채널을 고른 뒤 들어갈 때) */
 function dropZoneChannel() {
   flushPos = null;
-  peerSince.clear(); curHost = ''; roleKey = '';
+  peerSince.clear(); peerAway.clear(); curHost = ''; roleKey = '';
   if (timer) clearInterval(timer);
   timer = 0;
   if (channel) { if (LOOP || (channel as unknown as { __coly?: boolean }).__coly) (channel as unknown as { close(): void }).close(); else sb.removeChannel(channel); }
