@@ -605,3 +605,87 @@ export function drawStraw(): { canvas: HTMLCanvasElement; x: number; y: number }
   }
   return { canvas: c, x: minX, y: minY };
 }
+
+/**
+ * 140차 유황새 알 둥지 (지옥 우주새만 · 볏짚과 같은 자리): 엷은 판자를 엇갈려 둥글게 쌓은 둥지 안에 사람만 한 알 두 개.
+ * 누운 몸이 둥지 '안'에 들게, 뒤쪽(그늘 · 뒤 테 · 안쪽 깔개 · 알)과 앞쪽(앞 테)을 따로 그린다 — 같은 자리 · 같은 크기
+ */
+export function drawNest(): { back: HTMLCanvasElement; front: HTMLCanvasElement; x: number; y: number } {
+  const { x0, x1, y0, y1 } = STRAW;
+  const cxT = (x0 + x1) / 2, cyT = (y0 + y1) / 2;
+  const CX = (cxT - cyT) * 32, CY = (cxT + cyT) * 16; // 바닥 한가운데 (화면 좌표)
+  const RX = 46, RY = 21, HR = 14; // 바깥 테 반지름 (바닥) · 테 높이
+  const padX = 10, top = HR + 34, padB = 10;
+  const minX = Math.floor(CX - RX - padX), minY = Math.floor(CY - RY - top);
+  const W = Math.ceil(RX * 2 + padX * 2), H = Math.ceil(RY * 2 + top + padB);
+  const [cb, gb] = cv(W, H), [cf, gf] = cv(W, H);
+  const ox = CX - minX, oy = CY - minY;
+  const r = rnd(140);
+  // 그늘 (오른쪽 아래로 살짝)
+  gb.fillStyle = 'rgba(0,0,0,0.34)';
+  gb.beginPath(); gb.ellipse(ox + 3, oy + 3, RX + 3, RY + 2.5, 0, 0, Math.PI * 2); gb.fill();
+  // 판자: 층마다 둥글게 돌아가며 엇갈려 쌓는다 (위층일수록 조금 안으로) — 뒤에서 앞으로 칠한다
+  const WOOD = ['#ead6ad', '#dcc293', '#cfb07c', '#e4caa0', '#d4b886'];
+  type Plank = { a: number; L: number; z: number; rx: number; ry: number; len: number; col: string; dy: number };
+  const planks: Plank[] = [];
+  const LAYERS = 4;
+  for (let L = 0; L < LAYERS; L++) {
+    const N = 15 + (L % 2), z = 2 + L * (HR - 3) / (LAYERS - 1), rx = RX - 3 - L * 1.4, ry = RY - 1.6 - L * 0.7;
+    for (let k = 0; k < N; k++) {
+      const a = ((k + (L % 2) * 0.5 + (r() - 0.5) * 0.35) / N) * Math.PI * 2;
+      planks.push({ a, L, z, rx, ry, len: 15 + r() * 7, col: WOOD[Math.floor(r() * WOOD.length)], dy: (r() - 0.5) * 1.6 });
+    }
+  }
+  const plank = (g: Ctx, p: Plank) => {
+    const c = Math.cos(p.a), s = Math.sin(p.a);
+    const px = ox + c * p.rx, py = oy + s * p.ry - p.z + p.dy;
+    let tx = -s * p.rx, ty = c * p.ry; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+    const h = 4.2, hl = p.len / 2;
+    const a0: Pt = [px - tx * hl, py - ty * hl], a1: Pt = [px + tx * hl, py + ty * hl];
+    quad(g, [a0, a1, [a1[0], a1[1] + h], [a0[0], a0[1] + h]], p.col); // 옆면
+    quad(g, [[a0[0], a0[1] - 1.6], [a1[0], a1[1] - 1.6], a1, a0], '#f6e8c8'); // 윗면 (빛을 받는 좁은 띠)
+    line(g, a0[0], a0[1] + h, a1[0], a1[1] + h, 1, '#8a6a40'); // 아랫선 (그늘)
+    if (r() < 0.5) { const t = 0.2 + r() * 0.6; line(g, a0[0] + (a1[0] - a0[0]) * t, a0[1] + (a1[1] - a0[1]) * t, a0[0] + (a1[0] - a0[0]) * t, a0[1] + (a1[1] - a0[1]) * t + h - 1, 1, '#b8955f'); } // 판자 이음매
+  };
+  const order = planks.slice().sort((p, q) => (Math.sin(p.a) * p.ry - p.z * 0.2) - (Math.sin(q.a) * q.ry - q.z * 0.2));
+  const isFront = (p: Plank) => Math.sin(p.a) > 0.12;
+  for (const p of order) if (!isFront(p)) plank(gb, p);
+  // 안쪽 깔개: 테 안의 움푹한 바닥 (가장자리는 그늘, 가운데는 깃털 깔개)
+  const fz = HR * 0.55, irx = RX - 11, iry = RY - 6;
+  gb.fillStyle = '#5a4228'; gb.beginPath(); gb.ellipse(ox, oy - fz, irx, iry, 0, 0, Math.PI * 2); gb.fill();
+  gb.fillStyle = '#7e6040'; gb.beginPath(); gb.ellipse(ox + 1, oy - fz + 1.5, irx - 3, iry - 2, 0, 0, Math.PI * 2); gb.fill();
+  gb.fillStyle = '#c9b089'; gb.beginPath(); gb.ellipse(ox + 2, oy - fz + 3, irx - 8, iry - 5, 0, 0, Math.PI * 2); gb.fill();
+  for (let k = 0; k < 18; k++) { // 깔개에 흩어진 깃털 (흰 깃 · 유황빛 깃)
+    const a = r() * Math.PI * 2, d = r() * 0.8, fx = ox + Math.cos(a) * (irx - 6) * d, fy = oy - fz + 2 + Math.sin(a) * (iry - 4) * d, ln = 3 + r() * 4, an = (r() - 0.5) * 1.4;
+    line(gb, fx, fy, fx + Math.cos(an) * ln, fy + Math.sin(an) * ln * 0.5, 1, k % 3 === 0 ? '#f2d65a' : '#f8f2e4');
+  }
+  // 알 두 개: 옆으로 누운 큰 알 — 왼쪽 위에서 빛이 든다, 아래는 깔개에 묻혀 그늘 · 껍질에 옅은 유황 반점
+  const egg = (ex: number, ey: number, w: number, h: number, flip: boolean, seed: number) => {
+    const er = rnd(seed);
+    const spots: [number, number][] = []; for (let k = 0; k < 7; k++) spots.push([(er() - 0.5) * 1.5, (er() - 0.6) * 1.2]);
+    for (let y = Math.floor(ey - h / 2) - 1; y <= Math.ceil(ey + h / 2) + 1; y++)
+      for (let x = Math.floor(ex - w / 2) - 1; x <= Math.ceil(ex + w / 2) + 1; x++) {
+        let u = ((x + 0.5 - ex) / (w / 2)) * (flip ? -1 : 1), v = (y + 0.5 - ey) / (h / 2);
+        const k = 1 - 0.16 * u; // 한쪽 끝이 조금 좁다
+        v /= k;
+        const q = u * u + v * v;
+        if (q > 1) continue;
+        const nz = Math.sqrt(1 - q), lit = (-u * (flip ? -1 : 1) * 0.45 - v * 0.6 + nz * 0.65);
+        let col = lit > 0.78 ? '#fffaf0' : lit > 0.5 ? '#f4ead4' : lit > 0.22 ? '#e6d6b6' : lit > -0.05 ? '#cfb990' : '#a88e64';
+        if (q > 0.9 && v > -0.2) col = '#9a7f56'; // 아래 테두리
+        if (v > 0.55) col = q > 0.75 ? '#8a7048' : '#b79c70'; // 깔개에 묻힌 아랫부분
+        for (const [su, sv] of spots) if ((u - su) ** 2 + ((v - sv) * 1.3) ** 2 < 0.0045 && lit > 0.15) col = lit > 0.5 ? '#ecd68a' : '#d8bc6a'; // 옅은 유황 반점 (작게)
+        gb.fillStyle = col; gb.fillRect(x, y, 1, 1);
+      }
+  };
+  egg(ox - 15, oy - fz - 7, 32, 21, false, 7);
+  egg(ox + 17, oy - fz - 4, 30, 20, true, 11);
+  // 앞 테 (누운 몸 앞으로 지나간다)
+  for (const p of order) if (isFront(p)) plank(gf, p);
+  // 테 위에 걸린 깃털 몇 가닥 (앞쪽)
+  for (let k = 0; k < 4; k++) {
+    const a = 0.5 + r() * 2.1, fx = ox + Math.cos(a) * (RX - 4), fy = oy + Math.sin(a) * (RY - 2) - HR + 1, an = -0.4 - r() * 0.8, ln = 5 + r() * 3;
+    line(gf, fx, fy, fx + Math.cos(an) * ln, fy + Math.sin(an) * ln, 1, k % 2 ? '#f8f2e4' : '#f2d65a');
+  }
+  return { back: cb, front: cf, x: minX, y: minY };
+}

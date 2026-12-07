@@ -239,6 +239,7 @@ button.primary:hover { background: #e0b437; }
 /* 영혼 창 · 거리 가게 */
 .soul-panel, .store-panel { position: fixed; z-index: 18; right: 12px; top: 66px; width: min(380px, calc(100vw - 24px)); max-height: calc(100vh - 90px); overflow-y: auto; }
 .soul-panel .menu-head, .store-panel .menu-head { align-items: center; padding: 8px 10px; }
+.soul-panel > * { flex-shrink: 0; } /* 140차: 창이 화면보다 길면 줄이 눌려 겹치지 않고 스크롤된다 ('남은 포인트'가 '힘' 줄 밑에 깔리던 것) */
 .soul-panel .menu-head b, .store-panel .menu-head b { color: #e0b437; }
 .soul-exp { display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: 12px; color: #b8a888; }
 .xpbar { flex: 1; height: 6px; background: #2a1d14; border: 1px solid #5a4424; border-radius: 2px; overflow: hidden; }
@@ -1082,6 +1083,24 @@ canvas.emblem { flex: 0 0 auto; image-rendering: auto; filter: drop-shadow(0 2px
 #hud .medal .rk { font-size: 24px; line-height: 1; font-weight: 900; margin: 0; color: #ffe8a0; text-shadow: 0 0 8px rgba(255, 200, 80, 0.55), 0 2px 0 #3a2208; font-variant-numeric: tabular-nums; }
 #hud .medal small { font-size: 9px; line-height: 1; margin-top: 2px; color: #c8b080; letter-spacing: 0.04em; }
 #hud .medal:active { transform: scale(0.96); }
+/* 140차 상태 이상: 영격 메달 바탕이 물든다 — 굶주림은 검붉게, 누적 피로는 호박빛으로, 둘 다면 반반 (천천히 숨 쉬듯) */
+#hud .medal.ail-h { background: radial-gradient(circle at 50% 38%, #6a1c18 0%, #3a0c0a 58%, #1a0504 100%); border-color: #c8503e; }
+#hud .medal.ail-f { background: radial-gradient(circle at 50% 38%, #6a4818 0%, #3a240a 58%, #1a1004 100%); border-color: #d6963c; }
+#hud .medal.ail-h.ail-f { background: radial-gradient(circle at 50% 38%, rgba(255, 210, 140, 0.12) 0%, transparent 55%), linear-gradient(135deg, #5a1814 0%, #3a0c0a 48%, #3a240a 52%, #5a3c14 100%); border-color: #d0743c; }
+#hud .medal.ail-h, #hud .medal.ail-f { animation: ailbreath 3.2s ease-in-out infinite; }
+#hud .medal.ail-h .rk, #hud .medal.ail-f .rk { color: #ffe0c0; }
+@keyframes ailbreath { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.18); } }
+#hud .to-soul.glow.ail-h, #hud .to-soul.glow.ail-f { animation: soulglow 1.2s ease-in-out 3; }
+/* 140차 영혼 창 위쪽: 상태 이상 줄 (왼쪽 이름 · 오른쪽 내용) */
+.soul-ail { display: flex; flex-direction: column; gap: 4px; padding: 6px 10px 2px; }
+.soul-ail[hidden] { display: none; }
+.soul-ail .ail-row { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 10px; padding: 6px 9px; border-radius: 7px; font-size: 12px; line-height: 1.4; }
+.soul-ail .ail-row b { font-weight: 800; white-space: nowrap; letter-spacing: 0.02em; }
+.soul-ail .ail-row em { font-style: normal; color: #e8dcc4; text-align: right; }
+.soul-ail .ail-h { background: linear-gradient(90deg, rgba(150, 40, 40, 0.38), rgba(60, 12, 12, 0.22)); box-shadow: inset 2px 0 0 #c8503e; }
+.soul-ail .ail-h b { color: #ff9a8a; }
+.soul-ail .ail-f { background: linear-gradient(90deg, rgba(214, 150, 60, 0.3), rgba(60, 34, 12, 0.22)); box-shadow: inset 2px 0 0 #d6963c; }
+.soul-ail .ail-f b { color: #ffc878; }
 .hud-stat .hs-body { margin-left: -14px; width: 236px; padding: 7px 10px 6px 22px; display: flex; flex-direction: column; gap: 4px;
   background: linear-gradient(180deg, rgba(34, 24, 16, 0.94), rgba(14, 10, 7, 0.9)); border: 1px solid #5e4426; border-left: 0; border-radius: 0 9px 9px 0;
   box-shadow: inset 0 1px 0 rgba(255, 220, 150, 0.08), 0 3px 10px rgba(0, 0, 0, 0.45); }

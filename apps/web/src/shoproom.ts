@@ -6,7 +6,7 @@ import { toCanvas } from './raster.ts';
 import { iso } from './gfx.ts';
 import { t } from './i18n.ts';
 import { MISS_HWANG, HWANGHON, YELLOW_WING_LOOK, GOAT_LOOK, charSet, frameOf, applyFrame, BODY_K, artDensity, dirFromTile, turnedDir, auraFor, makeAuraSprite, type CharSet, type Dir, type Frame } from './sprites.ts';
-import { RW, RD, COUNTER, ROOM_BOUNDS, PARROT_PERCH, CAGE, STRAW, drawCage, drawStraw, drawRoomBackground, drawCounterPieces, drawLamp, nightFactor } from './shopgfx.ts';
+import { RW, RD, COUNTER, ROOM_BOUNDS, PARROT_PERCH, CAGE, STRAW, drawCage, drawStraw, drawNest, drawRoomBackground, drawCounterPieces, drawLamp, nightFactor } from './shopgfx.ts';
 import { bangkokClock } from './clock.ts';
 import { wingTexture } from './heavengfx.ts';
 import { shopKitReady, counterStrips, type ShopKit } from './shopkit.ts';
@@ -27,7 +27,7 @@ const HWANG = { x: 4.6, y: 1.55 };
 const TALK_TILE: [number, number] = [4, 3];
 const GOAT_SPOT: [number, number] = [4.5, 6.2]; // 24차: 가게 안 염소가 서는 자리 (문 가까운 바닥)
 /** 88차: 지옥 3층 유황새의 흡혈귀 — 카운터 끝 화분 곁 구석에 늘 쭈그려 앉아 바닥만 본다 (그 칸은 앵무새도 비켜 간다) */
-const VAMP_SPOT: [number, number] = [7.55, 3.62];
+const VAMP_SPOT: [number, number] = [8.55, 4.52]; // 140차: 카운터 끝 앞(7, 3)은 알 둥지가 차지했다 — 오른쪽 벽 구석으로 옮겨 앉는다
 const VAMP_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'vampire', cols: { 1: '#e6dcd6', 2: '#141216', 3: '#16141a', 4: '#18161c', 5: '#0e0c10', 9: '#7a1018', 10: '#efeae2', 12: '#9a1420', 15: '#0c0a0e' } };
 let vampRoom = false;
 const DOOR_TILE: [number, number] = [1, 7]; // 남서쪽(앞 왼쪽) 벽의 문 안쪽 매트 — 바깥 우주새의 문과 같은 쪽
@@ -38,7 +38,7 @@ const SPEED = 2.3;
 const BIRD_START = { x: 3.5, y: 5.5 }; // 35차: 보관 우리를 오른쪽 바닥으로 옮기며 앵무새는 가운데에서
 const CAGE_TILE: [number, number] = [5, 6]; // 35차: 보관 우리 왼쪽에 서는 칸
 const STRAW_TILE: [number, number] = [7, 4]; // 116차: 볏짚 앞에 서는 칸
-let strawRoom = true; // 116차: 볏짚은 현실 우주새에만 (지옥 · 천국에는 없다)
+let strawRoom = true; // 116차: 볏짚은 현실 우주새에만 (천국에는 없다) · 140차: 지옥 유황새에는 같은 자리에 알 둥지 — 둘 다 '누울 자리'
 const BIRD_SPEED = 1.15;
 /** 유황새의 앵무새: 사람 키로 자라 두 발로 걷는 유황앵무 (사람 NPC처럼 가게 안을 돌아다닌다) */
 const BIRD_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'cockatoo', cols: { 5: '#8a8078', 6: '#141010', 11: '#efede4', 12: '#efc63a', 15: '#2a2624' } };
@@ -58,7 +58,7 @@ function blocked(i: number, j: number) {
   if (i < 0 || j < 0 || i >= RW || j >= RD) return true;
   if (j <= 2) return true;
   if (hellRoom && i === 1 && j === 3) return true;
-  if (vampRoom && i === 7 && j === 3) return true; // 88차 흡혈귀 자리
+  if (vampRoom && i === 8 && j === 4) return true; // 88차 흡혈귀 자리 (140차: 오른쪽 벽 구석)
   if (i === 0 && (j === 3 || j === 4 || j === 5 || j === 7)) return true; // 116차: 선인장 화분은 의자 오른쪽 (0, 3)
   if (strawRoom && j === 3 && i >= 6 && i <= 8) return true; // 116차: 카운터 끝 앞은 볏짚 더미
   if ((j === 5 || j === 6) && (i === 6 || i === 7 || i === 8)) return true; // 35차: 보관 우리는 카운터에서 떨어진 앞 오른쪽 바닥 (6~8, 5~6)
@@ -185,6 +185,9 @@ export class ShopRoom {
   private cage = new Sprite();
   /** 116차 볏짚 더미 · 그 위에서 자는 중인가 (누워 자는 몸 · 떠오르는 Z) */
   private straw = new Sprite();
+  /** 140차 유황새 알 둥지: 뒤쪽(그늘 · 뒤 테 · 깔개 · 알) · 앞 테 — 누운 몸이 그 사이에 든다 */
+  private nestBack = new Sprite();
+  private nestFront = new Sprite();
   private sleeping = false;
   private zzz: { g: Graphics; t: number }[] = [];
   private zT = 0;
@@ -194,7 +197,7 @@ export class ShopRoom {
   setSleep(on: boolean) {
     this.sleeping = on;
     this.path = []; this.pending = null;
-    if (on) { this.px = 7.62; this.py = 3.55; this.dir = 'se'; }
+    if (on) { if (this.hellOn) { this.px = 8.1; this.py = 3.45; } else { this.px = 7.62; this.py = 3.55; } this.dir = 'se'; } // 140차: 둥지에서는 몸이 둥지 한가운데에 오게 (발 자리를 오른쪽 아래로)
     else { this.px = STRAW_TILE[0] + 0.5; this.py = STRAW_TILE[1] + 0.5; for (const z of this.zzz) z.g.destroy(); this.zzz = []; }
   }
   private cageItems: HTMLCanvasElement[] = [];
@@ -261,6 +264,7 @@ export class ShopRoom {
     this.cage.zIndex = 13.1; // 35차: 우리 한가운데 (앞에 선 사람은 앞으로, 뒤의 사람은 뒤로)
     this.objects.addChild(this.cage);
     { const d = drawStraw(); this.straw.texture = tex(d.canvas); this.straw.position.set(d.x, d.y); this.straw.zIndex = STRAW.x0 + STRAW.y0 + 0.4; this.objects.addChild(this.straw); } // 116차
+    { const d = drawNest(); this.nestBack.texture = tex(d.back); this.nestFront.texture = tex(d.front); this.nestBack.position.set(d.x, d.y); this.nestFront.position.set(d.x, d.y); this.nestBack.zIndex = STRAW.x0 + STRAW.y0 + 0.4; this.nestFront.zIndex = 11.7; this.nestBack.visible = this.nestFront.visible = false; this.objects.addChild(this.nestBack, this.nestFront); } // 140차: 누운 몸(8.1 + 3.45)과 그 앞에 선 몸(7.5 + 4.5) 사이
     this.redrawCage();
     // 유황새: 같은 앵무새가 사람 키만큼 자라 두 발로 가게 안을 걷는다
     this.birdShadow.ellipse(0, 0, 11, 4.5).fill({ color: 0x000000, alpha: 0.3 });
@@ -438,8 +442,9 @@ export class ShopRoom {
     this.dressKeeper(r === 'hell' ? 'hell' : r === 'heaven' ? 'heaven' : 'real');
     const wasHell = this.hellOn;
     this.hellOn = hellRoom = r === 'hell';
-    strawRoom = r === 'real'; // 116차: 볏짚은 현실 우주새만
-    this.straw.visible = strawRoom;
+    strawRoom = r === 'real' || r === 'hell'; // 116차: 볏짚은 현실 우주새 · 140차: 지옥 유황새는 알 둥지
+    this.straw.visible = r === 'real';
+    this.nestBack.visible = this.nestFront.visible = r === 'hell';
     if (!strawRoom && this.sleeping) { this.setSleep(false); this.onWake?.(); }
     if (wasHell !== this.hellOn) this.redrawCage();
     this.parrot.visible = r === 'real' || r === 'ghost'; // 127차: 천국(황색날개의 가게)에는 앵무새가 없다 · 지옥은 사람 키 유황앵무
@@ -637,7 +642,7 @@ export class ShopRoom {
     if (this.vamp && inSprite(this.vamp, 2)) return 'vampire';
     if (inSprite(this.hwang)) return 'hwang';
     if (inSprite(this.cage)) return 'cage';
-    if (strawRoom && this.straw.visible && inSprite(this.straw, 2)) return 'straw'; // 116차
+    if (strawRoom && ((this.straw.visible && inSprite(this.straw, 2)) || (this.nestBack.visible && inSprite(this.nestBack, 2)))) return 'straw'; // 116차 · 140차 둥지
     // 남서쪽 앞 벽(j = RD)의 문: 화면 좌표를 그 벽 위의 (i, 높이)로 바꿔 본다
     const di = x / 32 + RD, dz = (di + RD) * 16 - y;
     if (di >= 0.85 && di <= 2.35 && dz >= -14 && dz <= 36) return 'door';
@@ -826,7 +831,7 @@ export class ShopRoom {
     if (this.load.crawl) { this.player.rotation = (/e/.test(this.dir) ? 0.2 : /w/.test(this.dir) ? -0.2 : 0) + (moving ? Math.sin(this.anim * 1.6) * 0.04 : 0); this.player.scale.y *= 0.86; } else if (this.player.rotation) this.player.rotation = 0;
     const [sx, sy] = iso(this.px, this.py);
     const float = this.ghost ? -3 + Math.sin(this.time * 2.2) : 0;
-    this.player.position.set(sx, sy + float);
+    this.player.position.set(sx, sy + float - (this.sleeping && this.hellOn ? 6 : 0)); // 140차: 둥지에서는 깔개 위에 (바닥보다 조금 높이)
     this.player.zIndex = this.px + this.py + 0.01;
     if (this.auraTex) {
       applyFrame(this.aura, this.auraTex.get(this.dir)?.[Math.floor(this.time * 9) % 4], BODY_K);

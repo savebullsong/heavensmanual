@@ -42,6 +42,7 @@ import { X132 } from './i132.ts';
 import { X135 } from './i135.ts';
 import { X138 } from './i138.ts';
 import { X139 } from './i139.ts';
+import { X140 } from './i140.ts';
 import { TRAITS, TX as TRAIT_TX, TRASH_DEATHS, traitDef, isTrait, rollTrait, traitPrice, bornHpRange, rollBornHpIn, wageMul, hireP, atkBonus, defBonus, isMeat, pickChance, stealMul, type TraitDef } from './traits.ts';
 import { TWO, DOT3 } from './sprites.ts';
 import { buildingName, buildingSub, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy, designateLaw, deptOf, signName, signNameZh2, mainPoi, thaiBankSign } from './names.ts';
@@ -445,7 +446,7 @@ function loadZone(id: string): Promise<Zone> {
 }
 loadZone(homeZone());
 
-const shopLabels = () => ({ hwang: state.realm === 'hell' ? t().hwanghon : t().clerk, parrot: t().parrot, door: t().doorLabel, goat: t().goatName, cage: t().cageName, vampire: t().vampName, straw: t().strawName });
+const shopLabels = () => ({ hwang: state.realm === 'hell' ? t().hwanghon : t().clerk, parrot: t().parrot, door: t().doorLabel, goat: t().goatName, cage: t().cageName, vampire: t().vampName, straw: state.realm === 'hell' ? X140[lang()].nestName : t().strawName }); // 140차: 지옥 유황새는 알 둥지
 const realm = () => state.realm ?? 'real';
 /** 관리자 캐릭터의 투명 모드 (관리자로 지정된 계정만) */
 const INVIS_KEY = 'heavensmanual.invisible';
@@ -5561,6 +5562,7 @@ async function talkToHwang() {
     if (!hell && Object.values(state.equip ?? {}).some((k) => { const it = k ? itemByKey(k) : null; return !!it && !it.hell && duraOf(k!) < duraMax(it) * 0.4; })) await dlg.say(L.hwangRepairHint);
   }
   talkedThisVisit = true;
+  if (!heaven && lastBitDue()) await lastBit(hell); // 140차: 인사 뒤에 — 볏짚 · 둥지로 못 푼 마지막 1%
   const firstVisit = !hell && !heaven && !state.look && !state.hwangFirstDone; // 88차: 처음 온 손님 — 미스 황과 말해야 나갈 수 있다
   let bought = 0;
   if (!heaven) await cashbackTalk(hell); // 61차 후속: 우리 수수료 · 칸 늘리기로 쌓인 캐시백도 다음에 말을 걸면
@@ -6005,11 +6007,12 @@ const healOf = (it: ItemDef) => (it.heal ?? 0) * (trait() === 'nurse' ? 1.3 : 1)
 /** 116차 노숙 · 볏짚: 1분에 1%씩 피로가 풀리고 그만큼 체력도 찬다 */
 let strawOn = false;
 function strawSleep() {
-  if (realm() !== 'real' || strawOn) return;
-  strawOn = true;
+  const r = realm();
+  if ((r !== 'real' && r !== 'hell') || strawOn) return; // 140차: 지옥 유황새의 알 둥지에서도
+  strawOn = true; bedNearTold = false;
   shop.setSleep(true);
-  toast(t().strawOn);
-  setTimeout(() => { if (strawOn && shop.onStraw && scene === 'shop' && !busy && !dlg.isOpen) void strawScold(); }, 1100); // 125차
+  toast(r === 'hell' ? pick(X140[lang()].nestOn) : t().strawOn);
+  setTimeout(() => { if (strawOn && shop.onStraw && scene === 'shop' && !busy && !dlg.isOpen) void (r === 'hell' ? nestTalk() : strawScold()); }, 1100); // 125차
 }
 /** 125차: 볏짚에 누우면 미스 황이 한 마디 (다섯 가지 중 하나) · 앵무새는 말없이 '...' — 말하는 동안 눌러도 일어나지 않는다 */
 async function strawScold() {
@@ -6023,7 +6026,34 @@ async function strawScold() {
   await dlg.say(X.parrotDots);
   endTalk();
 }
-const resting = () => (strawOn && shop.onStraw && scene === 'shop') || (!!world?.camping && realm() === 'real' && scene === 'world');
+/** 140차: 유황새 둥지에 누우면 황혼이 한 마디 · 사람 키 유황앵무는 말 대신 몸짓 (이야기 칸) */
+async function nestTalk() {
+  busy = true;
+  shop.lock(true);
+  const X = X140[lang()];
+  dlg.open({ name: t().hwanghon, portrait: 'hwanghon' });
+  await dlg.say(pick(X.nestHwanghon));
+  dlg.close();
+  dlg.open({ name: '', monologue: true });
+  await dlg.say(pick(X.nestBird));
+  endTalk();
+}
+/** 140차: 마지막 한 줌 — 주인이 다독이면 하트가 뜨고 피로가 다 풀린다 (체력도 끝까지) */
+async function lastBit(hell: boolean) {
+  const X = X140[lang()], ln = hell ? X.lastHw : X.lastHwang;
+  await dlg.say(ln[0]);
+  shop.hearts(); sfx.chime();
+  state.fatigue = 0;
+  lockTick(); healFull(); save(state);
+  await dlg.say(ln[1]);
+  toast(X.lastDone, 'good');
+}
+const BED_FLOOR = 0.01, HELL_CAMP_RATE = 0.005, HELL_FAT_PER_HOUR = 0.1, HELL_FAT_MAX = 0.3;
+let bedNearTold = false;
+let medHintShown = false;
+/** 140차: 마지막 한 줌 (피로가 0 초과 · 1% 이하) — 가게 주인에게 말을 걸면 하트와 함께 풀린다 */
+const lastBitDue = () => { const f = state.fatigue ?? 0; return f > 1e-6 && f <= BED_FLOOR + 1e-6; };
+const resting = () => (strawOn && shop.onStraw && scene === 'shop') || (!!world?.camping && (realm() === 'real' || realm() === 'hell') && scene === 'world'); // 140차: 지옥에서도 망토로
 let lockSaveT = 0;
 function lockTick() {
   world?.setHpCap(capFrac());
@@ -6031,8 +6061,28 @@ function lockTick() {
   if (scene !== 'world' && (state.hp ?? 0) > hpTop() + 0.5) { state.hp = Math.max(1, hpTop()); updateHpBar(state.hp, maxHp()); }
   paintLock();
 }
+/** 140차 상태 이상 (지금은 굶주림 · 누적 피로 — 체력을 잠그는 것): 영혼 창 위쪽 줄 · 영격 메달 바탕 빛 */
+function ailments(): { kind: 'h' | 'f'; name: string; desc: string }[] {
+  const X = X140[lang()], out: { kind: 'h' | 'f'; name: string; desc: string }[] = [], r = realm();
+  const h = hungerOn() ? state.hunger ?? 0 : 0, f = r === 'real' || r === 'hell' ? state.fatigue ?? 0 : 0;
+  const pc = (v: number) => String(Math.max(1, Math.round(v * 100)));
+  if (h > 0.004) out.push({ kind: 'h', name: X.ailHunger, desc: X.ailHungerDesc.replace('{p}', pc(h)) });
+  if (f > 0.004) out.push({ kind: 'f', name: X.ailFatigue, desc: (r === 'hell' ? X.ailFatigueHell : X.ailFatigueReal).replace('{p}', pc(f)) });
+  return out;
+}
+let ailShown = '';
+function paintAil() {
+  const md = hud.querySelector('.to-soul') as HTMLElement | null;
+  if (!md) return;
+  const a = ailments(), key = a.map((x) => x.kind).join('');
+  md.classList.toggle('ail-h', key.includes('h'));
+  md.classList.toggle('ail-f', key.includes('f'));
+  md.title = a.length ? `${t().rank} · ${a.map((x) => x.name).join(' · ')}` : t().rank;
+  if (key !== ailShown) { ailShown = key; if (document.querySelector('.soul-panel') && !document.querySelector('.set-panel.soul-panel')) renderSoul(); } // 영혼 창이 열려 있으면 줄도 함께
+}
 /** 체력 막대 오른쪽 끝에 잠긴 몫: 빗금 친 호박색(피로) · 검붉은색(굶주림) */
 function paintLock() {
+  paintAil(); // 140차
   const f = capFrac() < 1 ? state.fatigue ?? 0 : 0, h = hungerOn() ? state.hunger ?? 0 : 0;
   const box = hud.querySelector('.hp-lock') as HTMLElement | null;
   if (box) {
@@ -6051,11 +6101,26 @@ setInterval(() => {
   if (state.flyBuff && state.flyBuff.until <= Date.now()) { const had = state.flyBuff.hp >= 1; delete state.flyBuff; save(state); world?.setBuffHp(0); paintOver(); if (had) toast(L.bizBuffEnd); } // 118차: 비즈니스석 덤 체력이 다 됐다
   if (strawOn && (!shop.onStraw || scene !== 'shop')) { strawOn = false; if (shop.onStraw) shop.setSleep(false); }
   // 쉬기: 피로 1분에 1% · 체력도 그만큼
+  // 140차: 볏짚 · 유황새 둥지는 99%까지만 (피로 1%가 남는다 — 마지막 한 줌은 가게 주인이 다독여 준다) · 지옥 망토는 1분에 0.5%씩 끝까지
   if (resting()) {
+    const bed = strawOn && shop.onStraw && scene === 'shop', rate = !bed && realm() === 'hell' ? HELL_CAMP_RATE : 0.01, low = bed ? BED_FLOOR : 0;
     const f0 = state.fatigue ?? 0;
-    if (f0 > 0) { state.fatigue = Math.max(0, f0 - 0.01 / 60); if (state.fatigue <= 0) { state.fatigue = 0; toast(L.restDone, 'good'); } }
-    const add = maxHp() * 0.01 / 60;
-    if (world && scene === 'world') world.restHeal(add); else state.hp = Math.min(maxHp() * capFrac(), (state.hp ?? 0) + add);
+    if (f0 > low + 1e-9) {
+      state.fatigue = Math.max(low, f0 - rate / 60);
+      if (state.fatigue <= 0) { state.fatigue = 0; toast(L.restDone, 'good'); }
+      else if (bed && state.fatigue <= low + 1e-9 && !bedNearTold) { bedNearTold = true; toast(X140[lang()].restNearly); }
+    }
+    const add = maxHp() * rate / 60;
+    if (world && scene === 'world') world.restHeal(add); else { state.hp = Math.min(maxHp() * capFrac(), (state.hp ?? 0) + add); updateHpBar(state.hp, maxHp()); }
+  }
+  // 140차 지옥의 누적 피로: 싸우는 동안 아주 천천히 (1시간에 10% · 30%까지) — 10 · 20 · 30%를 넘을 때 한 마디
+  if (realm() === 'hell' && scene === 'world' && world?.inCombat && !world.zone.interior && !state.crusade && !world.isDead) {
+    const f0 = state.fatigue ?? 0;
+    if (f0 < HELL_FAT_MAX - 1e-9) {
+      const f1 = Math.min(HELL_FAT_MAX, f0 + HELL_FAT_PER_HOUR / 3600);
+      state.fatigue = f1;
+      X140[lang()].hellFat.forEach((line, k) => { const th = (k + 1) / 10; if (f0 < th - 1e-9 && f1 >= th - 1e-9) toast(line, 'evil'); });
+    }
   }
   // 굶주림: 접속한 시간 2시간마다 음식 하나 · 없으면 30% → 그다음부터 10%씩 → 막대가 다 잠기면 굶어 죽는다 (먹으면 풀린다)
   // 123차: 지옥 로비 안에서는 끼니 시계가 멈춘다 (먹을 것까지 반납 창구에 맡겼다 — 줄 서 있는 동안 굶주리지 않게)
@@ -7976,6 +8041,7 @@ function useItem(k: string): boolean | 'wait' {
   quickBtn.classList.remove('cd'); void quickBtn.offsetWidth; quickBtn.classList.add('cd');
   bag[k] -= 1;
   if (it.use === 'letter') { state.letterDay = dayKey(); toast(t().letterUsed, 'good'); sfx.chime(); }
+  if (!isFood(it) && hungerOn() && (state.hunger ?? 0) > 0 && !medHintShown) { medHintShown = true; setTimeout(() => toast(X140[lang()].medNotFood, 'evil'), 700); } // 140차: 약 · 물로는 허기가 가시지 않는다 (한 번만)
   ateFood(it); // 116차: 먹으면 허기가 가신다 — 139차: 회복보다 먼저 (굶주림에 잠긴 몫이 풀린 뒤에 채운다 · 예전엔 잠긴 칸에 막혀 회복이 버려졌다)
   if (world && scene === 'world') world.heal(healOf(it));
   else { state.hp = Math.min(maxHp() * capFrac(), (state.hp ?? maxHp()) + healOf(it)); updateHpBar(state.hp, maxHp()); }
@@ -11796,15 +11862,20 @@ async function talkToFerum() {
   }
   dropped() || endTalk();
 }
+/** 140차 지옥호텔 · 서큐버스 값: 층 × 기본 + 누적 피로 1%마다 층 × k (피로 30%면 지옥호텔은 기본의 네 배쯤) */
+function restPrice(base: number, k: number) { const fl = hellState().floor; return base * fl + Math.ceil((state.fatigue ?? 0) * 100 - 1e-6) * fl * k; }
+/** 140차: 푹 자고 일어나면 누적 피로까지 다 풀린다 (그다음에 체력을 끝까지) */
+function restAway() { if ((state.fatigue ?? 0) > 0) { state.fatigue = 0; toast(t().restDone, 'good'); } lockTick(); healFull(); }
 /** 22차 지옥호텔: 바깥 공터의 매트리스 한 장 — 층×10 노전에 한숨 자면 체력이 다 찬다 */
 async function talkToHotel() {
   const L = t();
   if (crusading()) { toast(L.crusadeNoHeal); return; } // 45차
   const h = hellState();
-  const price = 10 * h.floor;
+  const price = restPrice(10, 1); // 140차: 지친 만큼 더
   busy = true;
   dlg.open({ name: L.hvName.hotel[0] });
   await dlg.say(L.hotelGreet[Math.floor(Math.random() * L.hotelGreet.length)]);
+  if ((state.fatigue ?? 0) >= 0.05) await dlg.say(X140[lang()].hotelTired);
   const c = await dlg.choose([L.hotelStay.replace('{p}', String(price)), L.hotelNo]);
   if (c !== 0) { await dlg.say(L.hotelBye); dlg.close(); busy = false; return; }
   if (h.notes < price) { await dlg.say(L.hotelPoor); dlg.close(); busy = false; return; }
@@ -11813,7 +11884,7 @@ async function talkToHotel() {
   dlg.close();
   await sleepScene('', 'hell', false); // 59차: 잠들며 혼잣말
   busy = true;
-  healFull();
+  restAway(); // 140차: 누적 피로까지
   save(state); updateHud();
   dlg.open({ name: L.hvName.hotel[0] });
   await dlg.say(L.hotelWake[Math.floor(Math.random() * L.hotelWake.length)]);
@@ -11826,10 +11897,11 @@ async function talkToSuccubus() {
   const h = hellState();
   const f = Math.min(3, Math.max(1, h.floor));
   const S = L.succubus[f - 1];
-  const price = 33 * h.floor;
+  const price = restPrice(33, 2); // 140차: 지친 만큼 더
   busy = true;
   dlg.open({ name: S.name, portrait: 'succubus' }); // 35차: 관리자 칸 그림 (층마다 같은 한 장)
   await dlg.say(S.greet[Math.floor(Math.random() * S.greet.length)]);
+  if ((state.fatigue ?? 0) >= 0.05) await dlg.say(X140[lang()].sucTired);
   for (;;) {
     const c = await dlg.choose([L.sucStay.replace('{p}', String(price)), L.sucTalk, L.sucLeave]);
     if (c === 1) { await dlg.say(S.talk[Math.floor(Math.random() * S.talk.length)]); continue; }
@@ -11840,7 +11912,7 @@ async function talkToSuccubus() {
     dlg.close();
     await sleepScene('', 'hell', false); // 59차: 곁에서 잠들며 혼잣말
     busy = true;
-    healFull();
+    restAway(); // 140차: 누적 피로까지
     world?.addOverHp(Math.round(maxHp() * 0.25));
     save(state); updateHud();
     dlg.open({ name: S.name, portrait: 'succubus' }); // 35차: 관리자 칸 그림 (층마다 같은 한 장)
@@ -12588,10 +12660,15 @@ function renderSoul() {
   const el = document.createElement('div');
   el.className = 'soul-panel shop-menu';
   const need = soulExpToNext(soul.rank);
-  el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div>
+  el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><div class="soul-ail"></div>
     <div class="soul-exp"><span></span><i class="xpbar"><i style="width:${Math.min(100, (soul.exp / need) * 100)}%"></i></i></div>
     <div class="soul-points"></div><div class="soul-stats"></div><div class="soul-commit" hidden><button class="sc-undo"></button><button class="sc-ok"></button></div><div class="soul-karma"></div>`;
   el.querySelector('.menu-head b')!.textContent = `${L.soulTitle} · ${L.rank} ${soul.rank}`;
+  { // 140차 상태 이상: 이름(왼쪽 · 빛깔) · 무엇이 어떻게 되었고 어떻게 풀리는지(오른쪽)
+    const box = el.querySelector('.soul-ail') as HTMLElement, ails = ailments();
+    box.hidden = !ails.length;
+    for (const a of ails) { const row = document.createElement('div'); row.className = `ail-row ail-${a.kind}`; row.innerHTML = '<b></b><em></em>'; row.querySelector('b')!.textContent = a.name; row.querySelector('em')!.textContent = a.desc; box.appendChild(row); }
+  }
   el.querySelector('.soul-exp span')!.textContent = L.soulExp;
   el.querySelector('.soul-points')!.textContent = free ? L.points.replace('{n}', String(left)) : '';
   (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => { soulDraft = {}; el.remove(); hpPreviewRefresh(); };
