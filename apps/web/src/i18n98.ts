@@ -3,7 +3,7 @@ export const more98 = {
   ko: {
     // 99차: 10층부터의 장사꾼은 재정국 관유 매점의 악마 직원 (인간 상인은 위층에서 허가증으로 장사) · 4층 칼드렉은 재정국 에틸라 광산 관리
     mutter99: {
-      dvend: ['재정국 관유 매점이다. 값은 장부대로, 흥정은 없다.', '이 층까지 내려와 장사할 인간은 없어. 그래서 국에서 우리를 보냈지.', '(장부에 금을 긋는다.) 팔린 건 국고로, 남은 건 다시 창고로.', '몰수품이 아니냐고? 몰수품 맞아. 그래서 싸.', '인간 상인들은 위층에서 허가증 받고 장사해. 여기선 국이 직접 판다.', '세금? 여기선 내가 세금이야.'],
+      dvend: ['재정국 관유 매점이다. 값은 장부대로, 흥정은 없다.', '이 층까지 내려와 장사할 인간은 없어. 그래서 총무국에서 우리를 보냈지.', '(장부에 금을 긋는다.) 팔린 건 국고로, 남은 건 다시 창고로.', '몰수품이 아니냐고? 몰수품 맞아. 그래서 싸.', '인간 상인들은 위층에서 허가증 받고 장사해. 여기선 국이 직접 판다.', '세금? 여기선 내가 세금이야.'],
       kaldrek: ['원석은 국고 물건이다. 하루 열 개만 풀라는 게 재정국 지시야.', '광산 장부에 한 알이라도 비면 감찰국이 내 팔부터 센다. 넷 다.', '(네 팔로 한꺼번에 망치질한다.) 인간 대장장이 넷 몫이지.', '에틸라는 지옥 땅의 숨이다. 함부로 퍼 가면 땅이 마른다.', '불이 약하다. 쇠가 오늘은 말을 안 듣는군.'],
     } as Record<string, string[]>,
     nation: '국적',
@@ -29,7 +29,7 @@ export const more98 = {
   },
   th: {
     mutter99: {
-      dvend: ['ร้านของหลวงสังกัดสำนักการคลัง ราคาตามบัญชี ไม่มีต่อรอง', 'ไม่มีมนุษย์คนไหนลงมาค้าขายถึงชั้นนี้ สำนักเลยส่งพวกข้ามา', '(ขีดเส้นในบัญชี) ที่ขายได้เข้าคลัง ที่เหลือกลับเข้าโกดัง', 'ของยึดมาเหรอ ใช่ ของยึด เลยถูก', 'พ่อค้ามนุษย์ได้ใบอนุญาตค้าขายอยู่ชั้นบน ที่นี่สำนักขายเอง', 'ภาษีเหรอ ที่นี่ข้านี่แหละคือภาษี'],
+      dvend: ['ร้านของหลวงสังกัดสำนักการคลัง ราคาตามบัญชี ไม่มีต่อรอง', 'ไม่มีมนุษย์คนไหนลงมาค้าขายถึงชั้นนี้ สำนักงานกลางเลยส่งพวกข้ามา', '(ขีดเส้นในบัญชี) ที่ขายได้เข้าคลัง ที่เหลือกลับเข้าโกดัง', 'ของยึดมาเหรอ ใช่ ของยึด เลยถูก', 'พ่อค้ามนุษย์ได้ใบอนุญาตค้าขายอยู่ชั้นบน ที่นี่สำนักขายเอง', 'ภาษีเหรอ ที่นี่ข้านี่แหละคือภาษี'],
       kaldrek: ['แร่เป็นของคลังหลวง สำนักการคลังสั่งให้ปล่อยวันละสิบก้อนเท่านั้น', 'ถ้าบัญชีเหมืองขาดไปแม้แต่เม็ดเดียว สำนักตรวจการจะนับแขนข้าก่อน ทั้งสี่แขน', '(ตีค้อนพร้อมกันทั้งสี่แขน) เท่ากับช่างตีเหล็กมนุษย์สี่คน', 'เอทิลาคือลมหายใจของแผ่นดินนรก ขุดไปมั่ว ๆ แผ่นดินจะแห้ง', 'ไฟอ่อน วันนี้เหล็กไม่ยอมฟังเลย'],
     } as Record<string, string[]>,
     nation: 'สัญชาติ',
@@ -55,7 +55,7 @@ export const more98 = {
   },
   en: {
     mutter99: {
-      dvend: ["Treasury stall. Prices by the ledger. No haggling.", "No human trades this deep. So the Bureau sent us.", "(Draws a line in the ledger.) Sold goes to the treasury, the rest back to the store.", "Confiscated goods? Yes. That's why they're cheap.", "Human merchants trade upstairs on licenses. Down here the Treasury sells direct.", "Tax? Down here, I am the tax."],
+      dvend: ["Treasury stall. Prices by the ledger. No haggling.", "No human trades this deep. So General Affairs sent us.", "(Draws a line in the ledger.) Sold goes to the treasury, the rest back to the store.", "Confiscated goods? Yes. That's why they're cheap.", "Human merchants trade upstairs on licenses. Down here the Treasury sells direct.", "Tax? Down here, I am the tax."],
       kaldrek: ["Ore is treasury property. The Treasury says ten a day, no more.", "If the mine ledger is short a single grain, the Inspectorate counts my arms first. All four.", "(Hammers with all four arms at once.) Four human smiths' worth.", "Ethyla is the breath of Hell's ground. Dig it carelessly and the ground dries out.", "The fire's weak. The iron won't listen today."],
     } as Record<string, string[]>,
     nation: 'Nationality',
