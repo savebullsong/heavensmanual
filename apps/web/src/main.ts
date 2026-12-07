@@ -44,6 +44,7 @@ import { X138 } from './i138.ts';
 import { X139 } from './i139.ts';
 import { X140 } from './i140.ts';
 import { X141 } from './i141.ts';
+import { X142 } from './i142.ts';
 import { TRAITS, TX as TRAIT_TX, TRASH_DEATHS, traitDef, isTrait, rollTrait, traitPrice, bornHpRange, rollBornHpIn, wageMul, hireP, atkBonus, defBonus, isMeat, pickChance, stealMul, type TraitDef } from './traits.ts';
 import { TWO, DOT3 } from './sprites.ts';
 import { buildingName, buildingSub, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy, designateLaw, deptOf, signName, signNameZh2, mainPoi, thaiBankSign } from './names.ts';
@@ -7459,6 +7460,9 @@ function duraMax(it: ItemDef) {
 }
 function duraOf(k: string) { const it = itemByKey(k); return it ? Math.min(duraMax(it), state.dura?.[k] ?? duraMax(it)) : 0; }
 function broken(k: string) { return (state.dura?.[k] ?? 1) <= 0; }
+/** 142차: 에틸라 강화가 실패할 때마다 깎이는 내구 — 최대 내구의 13% */
+const ENH_FAIL_DURA = 0.13;
+function enhFailCut(it: ItemDef) { return Math.max(1, Math.round(duraMax(it) * ENH_FAIL_DURA)); }
 /** 35차: 예전 셈(최대 140~180)으로 닳은 값을 새 최대에 맞춰 늘린다. 예전에 망가진 무기는 박살 직전(5%)으로 되살려 고칠 기회를 준다 */
 function migrateDura() {
   if ((state.duraV ?? 1) >= 2) return;
@@ -7707,7 +7711,7 @@ function repairList(list: Element, hell: boolean, redraw: () => void) {
   }
 }
 /**
- * 템브라 강화: +1~+3은 꼭 되고, +4부터 어려워지며 +6부터는 아주 드물다. 실패해도 장비는 남는다 (템브라만 사라진다). 지옥 장비만.
+ * 템브라 강화: +1~+3은 꼭 되고, +4부터 어려워지며 +6부터는 아주 드물다. 실패하면 가루가 흩어지고 내구도가 13%씩 깎인다 (142차 — 0%면 무기는 박살 · 방어구는 고칠 때까지 못 쓴다). 지옥 장비만.
  * 42차: +15까지 — 템브라 수십 개(약 70개)를 바르면 대개 +11~+12에서 멈춘다. 3단계마다(+3·+6·+9·+12·+15) 무기 공격이 아주 조금(2%씩) 빨라진다
  */
 // 55차: 한계는 없다 — 다만 +13은 수천 번, +15는 수만 번이라 사실상 +12가 끝 (확률은 rules.ts enhOdds)
@@ -7893,11 +7897,17 @@ function openEthylaUse() {
       const wpn = it.cat === 'weapon';
       const odds = ethOdds(next, wpn);
       const where = !pk.dup ? '' : pk.slot ? `${L.slotNames[pk.slot]}${pk.slot === 'ring' ? ' 1' : pk.slot === 'ring2' ? ' 2' : ''} · ` : `${L.enhInBag.replace('{n}', String(pk.n))} · `;
-      const row = itemRow(it, where + L.enhOdds.replace('{n}', String(next)).replace('{p}', fmtOdds(odds)), async () => {
+      const X2 = X142[lang()];
+      const dPct = (k: string) => Math.round((duraOf(k) / Math.max(1, duraMax(itemByKey(k)))) * 100);
+      const row = itemRow(it, where + L.enhOdds.replace('{n}', String(next)).replace('{p}', fmtOdds(odds)) + X2.enhDura.replace('{d}', String(dPct(it.key))), async () => {
         if (busyNow) return;
+        if (broken(it.key)) { enhBanner(withItem(X2.enhBroken, it.name[lang()]), 'info'); return; } // 142차: 부서진 것은 먼저 고친다
         if ((state.bag?.epure ?? 0) < 1) { enhBanner(L.enhNoPure, 'info'); return; }
         const odds2 = ethOdds(next, wpn); // 101차: 창이 열린 사이 마을로 걸어 들어왔을 수 있다
-        if (!(await confirmBox(withItem(L.enhAsk, it.name[lang()]).replace('{n}', String(next)).replace('{p}', fmtOdds(odds2)), L.enhGo))) return;
+        const cut = enhFailCut(it), last = duraOf(it.key) <= cut; // 142차: 이번에 실패하면 0%가 된다 — 미리 알린다
+        const warn = last ? ' ' + (wpn ? X2.enhWarnShatter : X2.enhWarnBreak).replace('{d}', String(dPct(it.key))) : '';
+        if (!(await confirmBox(withItem(L.enhAsk, it.name[lang()]).replace('{n}', String(next)).replace('{p}', fmtOdds(odds2)) + warn, L.enhGo))) return;
+        if (broken(it.key)) return;
         if ((state.bag?.epure ?? 0) < 1) return;
         busyNow = true;
         list.classList.add('eth-busy'); // 가루가 내려앉는 동안은 다른 줄을 누르지 못하게 (흐리게)
@@ -7923,15 +7933,21 @@ function openEthylaUse() {
           world?.ethylaGlow();
           sfx.sparkle(true);
           enhBanner(withItem(L.enhOk, itemByKey(nk).name[lang()]) + (next % 3 === 0 && isHandWeapon(it) ? ' ' + L.enhHasteUp.replace('{p}', String(Math.round((1 - enhHaste(next)) * 100))) : ''), 'good');
-        } else enhBanner(withItem(L.enhFail, it.name[lang()]), 'evil'); // 111차: '반지은(는)' → '반지는'
+        } else { // 142차: 실패할 때마다 내구도 13% — 0%면 무기는 박살나고 방어구 · 장신구는 고치기 전까지 못 쓴다
+          const now = Math.max(0, duraOf(it.key) - enhFailCut(it));
+          (state.dura ??= {})[it.key] = now;
+          if (now <= 0 && wpn) { shatterWeapon(it.key); enhBanner(withItem(X2.enhFailShatter, it.name[lang()]), 'evil'); }
+          else if (now <= 0) { enhBanner(withItem(X2.enhFailBroken, it.name[lang()]), 'evil'); }
+          else enhBanner(withItem(X2.enhFailDura, it.name[lang()]).replace('{d}', String(dPct(it.key))), 'evil');
+        }
         busyNow = false;
         save(state); world?.setGear(gear()); renderQuick();
         if (el.isConnected) draw(); // 알림과 같은 장면에서 +N · 남은 가루 수가 바뀐다
-      }, (state.bag?.epure ?? 0) < 1);
+      }, (state.bag?.epure ?? 0) < 1 || broken(it.key));
       if (pk.slot || !pk.dup) markWorn(row, it.key); // 가방에 남은 줄에는 '착용'을 달지 않는다
       list.appendChild(row);
     }
-    const p0 = document.createElement('p'); p0.className = 'cage-note'; p0.textContent = L.enhRule; list.appendChild(p0);
+    const p0 = document.createElement('p'); p0.className = 'cage-note'; p0.textContent = `${L.enhRule} ${X142[lang()].enhRuleDura}`; list.appendChild(p0);
   };
   enhMsg = null;
   draw();
