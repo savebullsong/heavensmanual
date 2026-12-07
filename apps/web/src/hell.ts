@@ -821,7 +821,19 @@ export function hellZone(floor: number): Zone {
     shop = { i0: best[0], j0: best[1], w: 2, d: 2, h: 58, cat: 'ujusae', sign: 'left', color: '#3a2a2a' };
     for (let j = best[1]; j <= best[1] + 3; j++) for (let i = best[0] - 1; i <= best[0] + 2; i++) if (at(i, j) === TI.park || at(i, j) === TI.lot) set(i, j, j >= best[1] + 2 ? 'walk' : 'lot');
     buildings.push(shop);
-    buildings.push({ i0: SD.i - 6, j0: SD.j - 1, w: 3, d: 3, h: 64, cat: 'atone', sign: 'right', color: '#3a2a2a' });
+    // 142차: 13층 속죄의 회당은 위층 대기소(쉼터) 서쪽으로 — 아래층 대기소 곁이면 되살아나 문을 나서자마자 14층 문 앞(인시토르의 자리)이었다
+    let ag: [number, number] = [SD.i - 6, SD.j - 1];
+    if (floor === 13) {
+      const okA = (i0: number, j0: number) => {
+        for (let j = j0 - 1; j <= j0 + 4; j++) for (let i = i0 - 1; i <= i0 + 3; i++) { const t2 = at(i, j); if (t2 === TI.block || t2 === TI.water || t2 < 0) return false; }
+        return !buildings.some((b) => i0 - 1 < b.i0 + b.w && i0 + 4 > b.i0 && j0 - 1 < b.j0 + b.d && j0 + 4 > b.j0) && Math.abs(i0 + 1 - U.i) + Math.abs(j0 - U.j) > 4;
+      };
+      const ti = SU.i - 8, tj = SU.j - 1;
+      let bd = Infinity, got: [number, number] | null = null;
+      for (let j0 = tj - 6; j0 <= tj + 6; j0++) for (let i0 = ti - 6; i0 <= ti + 4; i0++) { if (!okA(i0, j0)) continue; const d = Math.hypot(i0 - ti, j0 - tj); if (d < bd) { bd = d; got = [i0, j0]; } }
+      if (got) { ag = got; for (let j = got[1] + 3; j <= got[1] + 4; j++) for (let i = got[0] - 1; i <= got[0] + 3; i++) if (at(i, j) === TI.park || at(i, j) === TI.lot) set(i, j, 'walk'); }
+    }
+    buildings.push({ i0: ag[0], j0: ag[1], w: 3, d: 3, h: 64, cat: 'atone', sign: 'right', color: '#3a2a2a' });
   }
   const door = { i: shop!.i0 + 1, j: shop!.j0 + shop!.d };
   // 93차: 위층으로 가는 거대한 문 — 위층 길(U) 바로 뒤에 선다 (U는 문턱 칸). 층주가 쓰러지면 열린다 (그림은 층마다: 4층 용암 디딤돌 · 5층 가면 · 6층 거울 · 8층 숲 · 9층 태엽 · 10층 성벽 · 11층 책장 · 12층 해골 · 13층 우주빛 계단)

@@ -9674,6 +9674,19 @@ export class WorldScene {
   // ───── 103차 13층 → 14층 계단 앞: 인시토르 ─────
   /** 계단(직원 전용 문) 7칸 안에 들어서면 한 번 — 쓰러뜨리기 전에는 멀어졌다(9칸 밖) 돌아오면 다시 */
   private insitorFired = false;
+  private insitorArm = 0;
+  /** 142차: 13층 14층 문(직원 전용 문)을 눌렀다 — 인시토르를 아직 못 이겼으면 문 앞으로 걸어가 그 자리에서 일이 벌어진다. 아니면 false (경비병에게) */
+  pressDeepDoor(): boolean {
+    const st = this.zone.hell?.staff;
+    if (!st || this.zone.hell?.floor !== 13 || this.zone.interior || !this.hooks.insitorDue?.()) return false;
+    const iw = this.walkers.find((w) => w.insitor && w.down <= 0);
+    if (iw) return false;
+    this.insitorFired = false;
+    this.cancelActs(); // (문으로 가던 것도 지운다 — 그래서 아래에서 다시 건다)
+    this.insitorArm = this.time || 0.001;
+    this.walkTo(st.door.i, st.door.j);
+    return true;
+  }
   private insitorPre = false;
   private watchInsitor() {
     if (!this.insitorPre) { this.insitorPre = true; if (this.hooks.insitorDue?.()) void charSet(INSITOR_LOOK, null); } // 솟아오르는 순간 그림이 비어 있지 않게 미리
@@ -9685,7 +9698,11 @@ export class WorldScene {
       if (d > 9 && !iw) this.insitorFired = false;
       return;
     }
-    if (this.dead || this.invisible || d > 7 || !this.hooks.insitorDue?.()) return;
+    // 142차: 다가가기만 해서는 솟지 않는다 — 14층 문을 눌러 문 앞에 닿았을 때만 (되살아난 자리나 지나가는 길에서 일이 벌어지던 것)
+    if (!this.insitorArm) return;
+    if (this.dead || this.invisible || !this.hooks.insitorDue?.() || this.time - this.insitorArm > 30) { this.insitorArm = 0; return; }
+    if (d > 3.2) return;
+    this.insitorArm = 0;
     this.insitorFired = true;
     p.path = []; p.target = null;
     this.hooks.insitorEvent?.();
@@ -12996,7 +13013,7 @@ export class WorldScene {
     if (b.cat === 'loan' || b.cat === 'hbank' || b.cat === 'atone') { this.goEnter(k); return; } // 지옥 마을: 베스크 대부소 · 지옥 은행 · 속죄의 회당
     if (b.cat === 'rebirth') { this.cancelActs(); this.hooks.hellAct('up'); return; } // 1층 골목 끝: 지옥 로비 (통행·손들 장면은 main)
     if (b.cat === 'upgate') { this.cancelActs(); this.hooks.hellAct('up'); return; } // 93차: 위층으로 가는 거대한 문 (열렸으면 오르고, 닫혔으면 문지기가 막는다)
-    if (b.cat === 'staffdoor') { if (this.invisible) { this.cancelActs(); this.hooks.hellAct('down'); return; } const g = this.walkers.find((w) => w.staffGuard && w.down <= 0); if (g) this.approach(g, 'talk'); return; } // 93차: 직원 전용 문 — 앞의 경비병에게 (94차 후속: 관리자 투명은 바로 지나간다)
+    if (b.cat === 'staffdoor') { if (this.invisible) { this.cancelActs(); this.hooks.hellAct('down'); return; } if (this.pressDeepDoor()) return; const g = this.walkers.find((w) => w.staffGuard && w.down <= 0); if (g) this.approach(g, 'talk'); return; } // 93차: 직원 전용 문 — 앞의 경비병에게 (94차 후속: 관리자 투명은 바로 지나간다)
     const opts: { label: string; act: () => void }[] = [];
     if (canEnter(b) && this.realm === 'real') opts.push({ label: L.goInside, act: () => this.goEnter(k) });
     else {
@@ -13031,6 +13048,7 @@ export class WorldScene {
     this.wantShop = false;
     this.storeWant = null;
     this.edgeWant = null;
+    this.insitorArm = 0; // 142차: 다른 곳을 누르면 14층 문으로 가던 것도 그만
     this.stopWork();
   }
 
