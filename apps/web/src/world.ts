@@ -460,6 +460,8 @@ interface Walker {
   /** 41차 몹 나누기: 방장이 붙인 번호 · 손님 기기에서는 방장 몹을 비추는 거울 */
   nid?: number;
   mirror?: { tx: number; ty: number; d: Dir; seen: number; an: number; mv: boolean; /** 134차: 방장 시계로 적힌 자리들 (0.2초 늦게 그 사이를 이어 그린다) */ buf?: { t: number; x: number; y: number }[] };
+  /** 144차 2-2a: 서버가 굴리는 몹의 거울 (방장 기기가 바뀌어도 이어받지 않는다) */
+  srv?: boolean;
   /** 42차: 죽은 뒤 건너가는 장면에 나오는 이 (세상이 멈춘 동안에도 움직인다) · 미끄러지듯 가는 곳 · 일어서는 중 · 땅속으로 가라앉은 깊이 */
   actor?: boolean; glide?: { tx: number; ty: number; v: number }; riseT?: number; sink?: number;
   /** 43차: 마지막 일격에 날아가는 중 (포물선 높이 · 회전) */
@@ -552,7 +554,9 @@ interface Car {
 }
 interface Coin { x: number; y: number; amount: number; sprite: Graphics; fromVictim: boolean; life: number; notes?: boolean; claimed?: boolean; sid?: number; taking?: boolean; pid?: number; owner?: string; until?: number; tag?: Text; takeT?: number; srv?: boolean; /** 80차: 경비병이 잡은 습격 괴물의 더미 — 아무나 줍고, 이 때까지 아무도 안 주우면 마을 사람이 가져간다 */ npcAt?: number; npcBy?: Walker }
 /** 69차 나눔 더미: 쓰러진 괴물 둘레에 기여한 사람마다 떨어지는 몫 (o = 주인 아이디 · c 돈 / i 물건 · n 노전이면 1) */
-interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?: number; i?: string; /** 130차: 층주 · 필드 보스의 몫 (잠금 열쇠 · 그 판의 번호) — 이번 주기에 다른 판(채널)의 같은 보스 몫을 받은 이는 줍지 못한다 */ b?: string; k?: string; /** 79차: 방장이 서버에 적어 둔 더미 (주운 사람은 서버에 적힌 만큼 한 번만 받는다) */ s?: 1; /** 80차: 주인 없는 더미 (아무나 바로) */ f?: 1 }
+interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?: number; i?: string; /** 130차: 층주 · 필드 보스의 몫 (잠금 열쇠 · 그 판의 번호) — 이번 주기에 다른 판(채널)의 같은 보스 몫을 받은 이는 줍지 못한다 */ b?: string; k?: string; /** 79차: 방장이 서버에 적어 둔 더미 (주운 사람은 서버에 적힌 만큼 한 번만 받는다) */ s?: 1; /** 80차: 주인 없는 더미 (아무나 바로) */ f?: 1; /** 144차 2-2a: 서버가 떨군 더미 (줍기는 서버에게 묻는다) */ sv?: 1 }
+/** 144차 2-2a: 서버가 몹을 알릴 때의 이름 (net.ts SRV와 같다) */
+const SRV = '~srv';
 interface BView { parts: Sprite[]; base: Texture; x: number; y: number; w: number; h: number; top: number; lx: number; ly: number; alpha?: Uint8Array; cv?: HTMLCanvasElement; b: Building; ghost?: { parts: Sprite[]; base: Texture; a: number; used: number }; /** 83차 광고판 전광판 (지금 붙은 광고 열쇠) */ bb?: { s: BBScreen; key: string }; /** 89차 거리 전광판 (면을 따라 자른 조각) */ mon?: Sprite[]; /** 96차 직원 전용 팻말 그림 */ signTex?: Texture; /** 115차: 거리 상가 그림(kit)으로 그린 건물 — 내 곁이면 1층으로 걷어낼 수 있다 */ kit?: boolean; /** 115차: 걷어낸 1층 그림 */ cut?: CutView }
 /** 115차 건물 걷어내기: 내 곁 · 나를 가리는 건물의 1층 그림 (원래 높이 그림과 서로 엇갈려 나타나고 사라진다) */
 interface CutView { parts: Sprite[]; base: Texture; a: number; hold: number; used: number; x: number; y: number; w: number; h: number; cv: HTMLCanvasElement; alpha?: Uint8Array; top: number; ly: number }
@@ -565,14 +569,14 @@ type LabelRef = { kind: 'shop' } | { kind: 'b'; k: number } | { kind: 'w'; w: Wa
 export interface MobOut {
   snap(l: unknown[], t?: number): void;
   desc(l: unknown[]): void;
-  req(ids: number[]): void;
-  hit(id: number, dmg: number, crit: boolean, kind: string): void;
+  req(ids: number[], to?: string): void;
+  hit(id: number, dmg: number, crit: boolean, kind: string, to?: string): void;
   strike(to: string, id: number, dmg: number, crit: boolean, kind: string): void;
   kill(id: number, by: string): void;
   /** 52차: 방장 → 손님 — 몹의 말풍선 · 필드 보스 예고(땅의 붉은 표식) · 소매치기 */
   event?(ev: Record<string, unknown>): void;
   /** 69차 손님 → 방장: 이 나눔 더미를 줍겠다 */
-  lootTake?(id: number): void;
+  lootTake?(id: number, to?: string): void;
   /** 134차 손님 → 방장: 마을 둘레에서 싸움을 걸었다 (방장 기기의 경비병이 나를 본다) */
   guard?(p: { hit?: number; sight?: number; crime?: 1; force?: 1 }): void;
   /** 143차 2-1 방장 → 서버(건네지 않음): 온 판 괴물 장부 — r 모든 몹 자리 · d 생김새 (서버가 방장 교대 때 넘겨준다) */
@@ -6019,11 +6023,11 @@ export class WorldScene {
   }
   /** 52차 손님: 방장이 보낸 일 — 몹의 말풍선 · 필드 보스 예고 · 소매치기 */
   mobEvent(host: string, ev: Record<string, unknown>) {
-    if (this.netRole !== 'guest' || host !== this.netHost) return;
+    if (!this.srvFrom(host) && (this.netRole !== 'guest' || host !== this.netHost)) return; // 144차: 서버의 나눔 · 줍기 · 경험치는 역할과 상관없이
     const id = Number(ev.id) || 0;
     const m = this.mirrors.get(id);
     // 69차 나눔: 방장이 떨군 더미 · 누가 주웠다 · 내 몫의 경험치 · 결계 방어 보상
-    if (ev.e === 'lp' && Array.isArray(ev.l)) { const l = (ev.l as Record<string, unknown>[]).map((q) => ({ id: Number(q.id), x: Number(q.x) / 100, y: Number(q.y) / 100, o: String(q.o ?? ''), c: q.c ? Math.max(0, Math.min(1e7, Number(q.c))) : undefined, n: Number(q.n) ? 1 : 0, i: typeof q.i === 'string' ? q.i : undefined, ...(q.s ? { s: 1 as const } : {}), ...(typeof q.b === 'string' ? { b: q.b.slice(0, 40), k: String(q.k ?? '').slice(0, 60) } : {}) })).filter((q) => Number.isFinite(q.id) && Number.isFinite(q.x) && (q.c || (q.i && ITEMS.some((it) => it.key === q.i)))); this.placePiles(l, Math.max(30, Math.min(900, Number(ev.life) || 180))); return; }
+    if (ev.e === 'lp' && Array.isArray(ev.l)) { const l = (ev.l as Record<string, unknown>[]).map((q) => ({ id: Number(q.id), x: Number(q.x) / 100, y: Number(q.y) / 100, o: String(q.o ?? ''), c: q.c ? Math.max(0, Math.min(1e7, Number(q.c))) : undefined, n: Number(q.n) ? 1 : 0, i: typeof q.i === 'string' ? q.i : undefined, ...(q.s ? { s: 1 as const } : {}), ...(q.sv && this.srvFrom(host) ? { sv: 1 as const } : {}), ...(typeof q.b === 'string' ? { b: q.b.slice(0, 40), k: String(q.k ?? '').slice(0, 60) } : {}) })).filter((q) => Number.isFinite(q.id) && Number.isFinite(q.x) && (q.c || (q.i && ITEMS.some((it) => it.key === q.i)))); this.placePiles(l, Math.max(30, Math.min(900, Number(ev.life) || 180))); return; }
     if (ev.e === 'lt') { this.lootTaken(Number(ev.id), String(ev.by ?? '')); return; }
     if (ev.e === 'lx' && ev.to === this.myNetId && !this.dead) { if (typeof ev.b === 'string' && this.hooks.bossClaim && !this.hooks.bossClaim(ev.b.slice(0, 40), String(ev.kid ?? '').slice(0, 60))) return; const sv = Math.max(0.01, Math.min(1, Number(ev.s) || 1)), k = String(ev.k ?? ''); if (k === 'hellMonster') this.hooks.deed('hellMonster', { floor: Math.max(1, Math.min(200, Number(ev.m) || 1)), ...(sv < 0.995 ? { share: sv } : {}) }); else if (k && k in DEED_TABLE) this.hooks.deed(k as DeedKey); if (ev.fb) this.hooks.fbossDown(String(ev.fb), true); return; }
     if (ev.e === 'rx') { const f = this.zone.hell?.floor; if (f && this.raid && Number(ev.c) === this.raidCycle(f)) this.endRaidEarly(f, false); return; } // 139차: 방장 기기에서 습격이 일찍 끝났다
@@ -9778,6 +9782,7 @@ export class WorldScene {
   }
   /** 층마다 일반 괴물 3종 중 하나를 내 둘레(휴식 공간 밖)에 세운다 */
   private spawnMonster(existing?: Walker) {
+    if (this.srvMobs) { if (existing) this.removeWalker(existing); return; } // 144차 2-2a: 들판 괴물은 서버가 낸다
     const h = this.zone.hell!;
     const p = this.netRole === 'host' ? this.leastBody() : this.player;
     const def = floorDef(h.floor);
@@ -11020,12 +11025,13 @@ export class WorldScene {
     if (role === 'guest') {
       // 손님이 되었다: 내 기기가 만든 몹은 걷어 내고 방장의 것을 비춘다
       for (const w of this.walkers.slice()) if (this.isShared(w)) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); }
-      this.mirrors.clear();
+      for (const [id, w] of this.mirrors) if (!w.srv) this.mirrors.delete(id); // 144차: 서버 몹의 거울은 그대로
       this.preloadMobArt(); // 52차: 이 층 · 이 거리에 나올 몹 그림을 미리 불러 둔다 (방장의 몹이 처음 몇 초 안 보이던 것)
     } else if (prev === 'guest') {
       // 방장이 되었다 (먼저 온 사람이 떠났다) — 52차: 비추던 것을 걷지 않고 그 자리 그대로 내 몹으로 이어받는다 (몹이 한꺼번에 사라졌다 새로 나타나던 것)
       let kept = 0;
       for (const w of this.mirrors.values()) {
+        if (w.srv) continue; // 144차 2-2a: 서버가 굴리는 몹은 이어받지 않는다 (계속 비춘다)
         if (w.down > 0 || w.sprite.destroyed) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); continue; }
         w.mirror = undefined; w.path = []; w.target = null; w.home = [Math.floor(w.x), Math.floor(w.y)]; w.wait = Math.random() * 2; w.act = null;
         if (w.mdef) { w.speed = w.mdef.speed; }
@@ -11034,7 +11040,7 @@ export class WorldScene {
         if (w.nid !== undefined) this.nidSeq = Math.max(this.nidSeq, w.nid); // 134차: 이어받은 번호 뒤부터 새 번호 (같은 번호 둘이 생기던 것)
         kept++;
       }
-      this.mirrors.clear();
+      for (const [id, w] of this.mirrors) if (!w.srv) this.mirrors.delete(id);
       this.sentSig.clear();
       this.ledSig.clear(); this.ledFullT = 0; this.ledT = 0.5; // 143차 2-1: 서버 장부를 곧 새로
       if (this.pendingRestore && this.time - this.pendingRestore.t < 6) { this.applyRestore(this.pendingRestore.l); kept++; } // 143차 2-1: 서버가 넘겨준 장부 — 내가 비추지 않던(멀리 있던) 몹까지 이어받는다
@@ -11211,18 +11217,43 @@ export class WorldScene {
   private guestTick() {
     for (const [id, w] of this.mirrors) if (this.time - w.mirror!.seen > 3) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); this.mirrors.delete(id); }
     if (this.askIds.size && this.time > this.reqT) { this.reqT = this.time + 1.2; this.mobOut?.req([...this.askIds]); this.askIds.clear(); }
+    if (this.srvAsk.size && this.time > this.srvReqT) { this.srvReqT = this.time + 1.2; this.mobOut?.req([...this.srvAsk], SRV); this.srvAsk.clear(); } // 144차
   }
+  // ───────── 144차 2-2a단계: 서버가 굴리는 들판 괴물 ─────────
+  /** 이 방은 서버가 들판 괴물을 굴린다 ('me'.sim) — 내 기기(혼자 · 방장이어도)는 들판 괴물을 내지 않고 서버 것을 비춘다 */
+  srvMobs = false;
+  private srvOff = NaN;
+  private srvAsk = new Set<number>();
+  private srvReqT = 0;
+  setSrvMobs(on: boolean) {
+    on = on && !!this.zone.hell && !this.zone.interior;
+    if (this.srvMobs === on) return;
+    this.srvMobs = on;
+    this.srvOff = NaN; this.srvAsk.clear();
+    if (on) {
+      // 내 기기가 굴리던 들판 괴물(떼 · 무리 포함)은 걷는다 — 층주 · 필드 보스 · 법관 · 숨은 악마 · 습격 괴물은 아직 방장 기기 몫
+      for (const w of this.walkers.slice()) if (this.isShared(w) && w.kind === 'monster' && w.mdef && !w.mdef.boss && !w.fb && !w.raider && !w.lurk && !w.insitor && !w.judge) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); }
+      this.preloadMobArt();
+    } else {
+      for (const [id, w] of this.mirrors) if (w.srv) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); this.mirrors.delete(id); }
+    }
+  }
+  private srvFrom(host: string) { return this.srvMobs && host === SRV; }
   mobSnap(host: string, l: unknown[], ht?: number) {
-    if (this.netRole !== 'guest' || host !== this.netHost) return;
+    const srv = this.srvFrom(host); // 144차: 서버 몹은 내 역할과 상관없이 비춘다
+    if (!srv && (this.netRole !== 'guest' || host !== this.netHost)) return;
     // 134차: 방장 시계로 적힌 자리. 시계 차이는 '가장 빨리 온 소식'을 기준으로 잡고 천천히 따라간다 (옛 판 방장은 시각이 없다 — 받은 때로)
+    //   144차: 서버 시계는 방장 기기 시계와 다르다 — 따로 잡는다
     const now = performance.now() / 1000;
-    if (typeof ht === 'number' && Number.isFinite(ht)) { const s0 = now - ht; if (Number.isNaN(this.hostOff) || s0 < this.hostOff) this.hostOff = s0; else this.hostOff += Math.min(0.05, (s0 - this.hostOff) * 0.02); }
-    const st = typeof ht === 'number' && Number.isFinite(ht) ? ht : now - (Number.isNaN(this.hostOff) ? 0 : this.hostOff);
+    let off = srv ? this.srvOff : this.hostOff;
+    if (typeof ht === 'number' && Number.isFinite(ht)) { const s0 = now - ht; if (Number.isNaN(off) || s0 < off) off = s0; else off += Math.min(0.05, (s0 - off) * 0.02); if (srv) this.srvOff = off; else this.hostOff = off; }
+    const st = typeof ht === 'number' && Number.isFinite(ht) ? ht : now - (Number.isNaN(off) ? 0 : off);
     for (const raw of l) {
       if (!Array.isArray(raw)) continue;
       const [id, x, y, di, hp, dn, an, a, tx, ty] = raw as [number, number, number, number, number, number, number, string | undefined, number | undefined, number | undefined];
       const w = this.mirrors.get(id);
-      if (!w) { this.askIds.add(id); continue; }
+      if (!w) { (srv ? this.srvAsk : this.askIds).add(id); continue; }
+      if (!!w.srv !== srv) continue; // 다른 쪽(서버 ↔ 방장 기기)이 같은 번호를 말할 수는 없다 — 섞이지 않게
       const m = w.mirror!;
       m.tx = x / 100; m.ty = y / 100; m.d = DIRS[di] ?? w.dir; m.seen = this.time;
       const buf = (m.buf ??= []);
@@ -11234,8 +11265,9 @@ export class WorldScene {
       else if (!dn && w.down > 0) { w.down = 0; w.act = null; }
       if (an !== m.an) {
         const first = m.an < 0; m.an = an;
-        if (!first && a && !dn && w.cs?.counts[a as Anim]) w.act = { anim: a as Anim, t: 0 };
-        if (!first && a && !dn && typeof tx === 'number' && typeof ty === 'number') this.mirrorShot(w, a as Anim, tx / 10, ty / 10); // 136차
+        const aa = a === '*' ? (w.cs?.attack ?? 'punch') : a; // 144차: 서버는 그 몸의 공격 동작을 모른다 — '*'면 이 몸의 공격 동작
+        if (!first && aa && !dn && w.cs?.counts[aa as Anim]) w.act = { anim: aa as Anim, t: 0 };
+        if (!first && aa && !dn && typeof tx === 'number' && typeof ty === 'number') this.mirrorShot(w, aa as Anim, tx / 10, ty / 10); // 136차
       }
     }
   }
@@ -11258,13 +11290,15 @@ export class WorldScene {
     return w;
   }
   mobDesc(host: string, l: unknown[]) {
-    if (this.netRole !== 'guest' || host !== this.netHost) return;
+    const srv = this.srvFrom(host); // 144차
+    if (!srv && (this.netRole !== 'guest' || host !== this.netHost)) return;
     for (const raw of l) {
       const d = raw as MobDescIn;
       if (!d || typeof d.i !== 'number' || !d.l || typeof d.x !== 'number') continue;
       const x = d.x / 100, y = d.y / 100;
       const old = this.mirrors.get(d.i);
       if (old) {
+        if (!!old.srv !== srv) continue; // 144차: 서버 몹과 방장 기기 몹은 섞이지 않는다
         old.mirror!.tx = x; old.mirror!.ty = y;
         if (JSON.stringify([old.look, old.weapon, old.armor]) !== JSON.stringify([d.l, d.w ?? null, d.ar ?? []])) this.dress(old, d.l, d.w ?? null, d.ar ?? []);
         old.gang = d.g; old.weak = d.wk; old.tour = d.t; old.civ = d.c && d.c in CIV ? d.c : undefined; old.fb = d.fb; old.size = d.s; old.maxHp = d.hp; old.monster = !!d.mo;
@@ -11274,9 +11308,10 @@ export class WorldScene {
       const md = d.m ? MONSTERS[d.m] : undefined;
       const w = this.fromDesc(d, x, y);
       w.mirror = { tx: x, ty: y, d: w.dir, seen: this.time, an: -1, mv: false };
+      if (srv) { w.srv = true; w.elite = !!(d as { el?: number }).el; } // 144차: 사나움은 서버가 정한 대로 (나온 자리 기준 — 지금 자리로 다시 셈하면 어긋난다)
       this.walkers.push(w);
       this.mirrors.set(d.i, w);
-      if (md && this.zone.hell) for (const q of this.tortures) if (!q.free && Math.hypot(q.tx - x, q.ty - y) < 1.3) { q.free = true; q.tor.visible = false; } // 141차: 방장 화면에서 풀려난 고문 악마 — 내 화면의 같은 자리 고문자 그림은 지운다 (두 겹으로 보이지 않게)
+      if (md && this.zone.hell && !srv) for (const q of this.tortures) if (!q.free && Math.hypot(q.tx - x, q.ty - y) < 1.3) { q.free = true; q.tor.visible = false; } // 141차: 방장 화면에서 풀려난 고문 악마 — 내 화면의 같은 자리 고문자 그림은 지운다 (두 겹으로 보이지 않게)
     }
   }
   /**
@@ -11289,7 +11324,8 @@ export class WorldScene {
     let gx = m.tx, gy = m.ty;
     const buf = m.buf;
     if (buf && buf.length) {
-      const rt = performance.now() / 1000 - (Number.isNaN(this.hostOff) ? 0 : this.hostOff) - 0.2;
+      const off = w.srv ? this.srvOff : this.hostOff; // 144차
+      const rt = performance.now() / 1000 - (Number.isNaN(off) ? 0 : off) - 0.2;
       while (buf.length >= 2 && buf[1].t <= rt) buf.shift();
       const a = buf[0];
       if (buf.length === 1 || rt <= a.t) { gx = a.x; gy = a.y; }
@@ -11315,8 +11351,8 @@ export class WorldScene {
     this.hit(r, mob, dmg, crit, (['fist', 'blunt', 'blade', 'gun'].includes(kind) ? kind : 'fist') as sfx.HitKind);
   }
   /** 손님: 방장의 몹이 나를 쳤다 (회피·방어구는 내 기기가 계산한다) */
-  mobStrikeIn(id: number, dmg: number, crit: boolean, kind: string) {
-    if (this.netRole !== 'guest' || this.hooks.shielded?.()) return; // 71차: 로고 동안 무적
+  mobStrikeIn(id: number, dmg: number, crit: boolean, kind: string, host?: string) {
+    if ((this.netRole !== 'guest' && !this.srvFrom(host ?? '')) || this.hooks.shielded?.()) return; // 71차: 로고 동안 무적 · 144차: 서버 몹은 역할과 상관없이
     const p = this.player;
     const [k0, flag] = kind.split(':');
     if (this.dead || (flag !== 'g' && this.safeAt(p.x, p.y))) return; // 134차: 경비병은 마을 안에서도 제압한다 (내 기기의 경비병처럼)
@@ -11331,10 +11367,11 @@ export class WorldScene {
     if (p.hp <= 0) this.die('beaten');
   }
   /** 손님: 방장의 몹이 쓰러졌다 — 내가 쓰러뜨렸으면 돈·물건·행위가 내 기기에 남는다 */
-  mobKillIn(id: number, by: string) {
-    if (this.netRole !== 'guest') return;
+  mobKillIn(id: number, by: string, host?: string) {
+    const srv = this.srvFrom(host ?? '');
+    if (this.netRole !== 'guest' && !srv) return;
     const w = this.mirrors.get(id);
-    if (!w) return;
+    if (!w || !!w.srv !== srv) return;
     if (this.player.target === w) this.player.target = null;
     if (by === this.myNetId) { w.down = 0; w.hp = 0; this.knockDown(w, this.player); return; }
     if (w.down > 0) return;
@@ -11498,6 +11535,7 @@ export class WorldScene {
       else if (q.i) { const n0 = this.loots.length; this.dropLoot(q.x, q.y, q.i, life); obj = this.loots[n0]; }
       if (!obj) continue;
       obj.pid = q.id; obj.owner = q.o; obj.until = this.time + 3; if (q.s) (obj as { srv?: boolean }).srv = true;
+      if (q.sv) (obj as { sv?: boolean }).sv = true; // 144차: 서버가 떨군 더미 — 줍기는 서버에게
       if (q.b) Object.assign(obj, { bl: q.b, bk: q.k ?? '' }); // 130차 보스 몫 잠금
       if (q.f) { obj.until = undefined; (obj as { npcAt?: number }).npcAt = this.time + 30; continue; } // 80차: 아무나 · 30초 뒤엔 마을 사람이
       if (q.o !== me) {
@@ -11523,6 +11561,8 @@ export class WorldScene {
     o.tag?.destroy(); o.tag = undefined;
   }
   private lootTake(pid: number) {
+    const o = (this.coins.find((x) => x.pid === pid) ?? this.loots.find((x) => x.pid === pid)) as { sv?: boolean } | undefined;
+    if (o?.sv) { this.mobOut?.lootTake?.(pid, SRV); return; } // 144차: 서버가 떨군 더미는 서버가 정한다 (방장 · 혼자여도)
     if (this.netRole === 'guest') { this.mobOut?.lootTake?.(pid); return; }
     this.lootResolve(pid, this.meId());
   }
@@ -14222,7 +14262,7 @@ export class WorldScene {
         if (!to.act) to.act = { anim: 'hit', t: 0 };
         if (from.isPlayer) this.combatT = 0;
         // 130차: 싸우는 영혼(fighter)은 기기마다 따로 있다 — 그 주먹을 '내가 친 것'으로 방장에게 보내면, 싸우지도 않은 내게 경험치가 '함께 잡음'으로 들어왔다 (방장 기기의 영혼이 진짜로 친다)
-        if (to.nid && from.kind !== 'fighter') this.mobOut?.hit(to.nid, dmg, crit, kind ?? 'fist');
+        if (to.nid && from.kind !== 'fighter') this.mobOut?.hit(to.nid, dmg, crit, kind ?? 'fist', to.srv ? SRV : undefined); // 144차: 서버 몹은 서버에게
       }
       return;
     }
@@ -14482,7 +14522,7 @@ export class WorldScene {
       return;
     } // 21차: 천국의 행인은 맞아도 죽지 않는다
     // 43차 인형병사: 처음 쓰러지면 보이지 않는 실이 끌어올려 한 번 더 선다 (보상은 두 번째에)
-    if (w.mdef?.revive && !w.revived && !remoteKill) { w.revived = true; w.reviveUp = true; w.down = 2.2; this.float(w, t().puppetRise, '#e8e0d0'); return; }
+    if (w.mdef?.revive && !w.revived && !remoteKill && !w.mirror) { w.revived = true; w.reviveUp = true; w.down = 2.2; this.float(w, t().puppetRise, '#e8e0d0'); return; } // 144차: 거울은 일어서지 않는다 (방장 · 서버가 정한다 — 내 화면에서만 다시 서던 것)
     if (w.mdef) {
       if (w.deathStyle === 'split' && this.zone.hell) this.splitDeath(w, by); // 45차 → 46차 후속: 지옥 괴물은 가끔(넷에 하나쯤) 피를 뿜으며 두 동강 난다
       const f = this.zone.hell?.floor ?? 1;
@@ -15947,7 +15987,7 @@ export class WorldScene {
     if (this.netRole !== 'guest' && (this.fbWarns.length || this.walkers.some((w) => w.fb || (w.mdef?.boss && BOSS_SK[w.mdef.key])))) this.updateFieldBosses(dt);
     else if (this.netRole === 'guest' && this.fbWarns.length) this.tickFbWarns(dt); // 52차
     if (this.netRole === 'host') this.hostTick(dt);
-    else if (this.netRole === 'guest') this.guestTick();
+    if (this.netRole === 'guest' || this.srvMobs) this.guestTick(); // 144차: 서버 몹의 거울은 역할과 상관없이 걷고 묻는다
     this.updateLandmarks(dt);
     if (this.hazeOn && this.terraceSky) { this.terraceSky.width = this.app.screen.width; this.terraceSky.height = this.app.screen.height; }
     if (this.gateWant) { // 59차: 감옥문 앞에 닿으면 열쇠를 쓸지 묻는다

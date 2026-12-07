@@ -520,16 +520,18 @@ export interface MobHooks {
   req(from: string, ids: number[]): void;
   /** 손님 → 방장: 이 몹을 때렸다 */
   hit(from: string, id: number, dmg: number, crit: boolean, kind: string): void;
-  /** 방장 → 손님: 몹이 나를 쳤다 */
-  strike(id: number, dmg: number, crit: boolean, kind: string): void;
+  /** 방장 → 손님: 몹이 나를 쳤다 (144차: host = 보낸 이 — '~srv'면 서버 몫의 몹) */
+  strike(id: number, dmg: number, crit: boolean, kind: string, host?: string): void;
   /** 방장 → 모두: 몹이 쓰러졌다 (by = 쓰러뜨린 사람) */
-  kill(id: number, by: string): void;
+  kill(id: number, by: string, host?: string): void;
   /** 52차 방장 → 모두: 몹의 말풍선 · 필드 보스 예고 · 소매치기 */
   event?(host: string, ev: Record<string, unknown>): void;
   /** 134차 손님 → 방장: 마을 둘레에서 싸움을 걸었다 (방장 기기의 경비병이 본다) */
   guard?(from: string, p: Record<string, unknown>): void;
   /** 143차 2-1 서버 → 모두: 괴물을 굴리던 기기가 나갔다 — 서버 장부 (새 방장이 이어받는다) */
   restore?(l: unknown[]): void;
+  /** 144차 2-2a: 이 방은 서버가 들판 괴물을 굴린다 ('me'.sim) — 내 기기는 들판 괴물을 내지 않고 서버 것을 비춘다 */
+  srv?(on: boolean): void;
 }
 let mob: MobHooks | null = null;
 let joinedAt = 0;
@@ -539,6 +541,21 @@ const peerAway = new Map<string, boolean>();
 let meAway = false;
 let curHost = '';
 let roleKey = '';
+/** 144차 2-2a: 서버가 몹을 알릴 때의 이름 (사람 아이디와 겹치지 않게 '~'로 시작) · 이 방이 서버 몹 방인가 */
+export const SRV = '~srv';
+let srvSim = false;
+/** 144차: 서버가 보낸 것인가 (서버 몹 방에서만 믿는다 — 다른 방에서 '~srv'를 사칭할 수 없다: 서버가 보낸 이 이름을 고쳐 쓴다) */
+const fromSrv = (h: unknown) => srvSim && h === SRV;
+/** 144차 2-2a 시험: ?srvsim=1 이면 지옥 들판에서 서버가 괴물을 굴리는 시험 방(…~sim)에 들어간다 (끄기 ?srvsim=0) — 기억해 둔다 */
+const SRVSIM_KEY = 'heavensmanual.srvsim';
+const srvSimDevice = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get('srvsim');
+    if (q === '1') localStorage.setItem(SRVSIM_KEY, '1'); else if (q === '0') localStorage.removeItem(SRVSIM_KEY);
+    return localStorage.getItem(SRVSIM_KEY) === '1';
+  } catch { return false; }
+})();
+export function srvSimWanted() { return srvSimDevice && netMode === 'coly'; }
 function computeHost() {
   const id = myId();
   // 134차: 창을 내려 둔 기기는 방장이 될 수 없다 (얼어 있는 동안 몹이 멈췄다가 2.5초 뒤 모두 사라지고, 돌아오면 다시 나타나며 '순간이동'하던 것).
@@ -567,15 +584,15 @@ export function isHost() { return !!curHost && curHost === myId(); }
 function bsend(event: string, payload: unknown) { channel?.send({ type: 'broadcast', event, payload }); }
 export function sendMobSnap(l: unknown[], t?: number) { bsend('ms', { h: myId(), l, ...(typeof t === 'number' ? { t } : {}) }); }
 export function sendMobDesc(l: unknown[]) { bsend('md', { h: myId(), l }); }
-export function sendMobReq(ids: number[]) { bsend('mq', { from: myId(), to: curHost, ids: ids.slice(0, 80) }); }
-export function sendMobHit(id: number, dmg: number, crit: boolean, kind: string) { bsend('mh', { from: myId(), to: curHost, id, dmg, crit, kind }); }
+export function sendMobReq(ids: number[], to = curHost) { bsend('mq', { from: myId(), to, ids: ids.slice(0, 80) }); }
+export function sendMobHit(id: number, dmg: number, crit: boolean, kind: string, to = curHost) { bsend('mh', { from: myId(), to, id, dmg, crit, kind }); }
 export function sendMobStrike(to: string, id: number, dmg: number, crit: boolean, kind: string) { bsend('mx', { h: myId(), to, id, dmg, crit, kind }); }
 export function sendMobKill(id: number, by: string) { bsend('mk', { h: myId(), id, by }); }
 export function sendMobEvent(ev: Record<string, unknown>) { bsend('mv', { ...ev, h: myId() }); }
 /** 143차 2-1 방장 → 서버(건네지 않음): 온 판 괴물 장부. 2-1단계 서버(me.v ≥ 2)에만 — 옛 서버 · Supabase 길에서는 보내지 않는다 */
 export function sendMobLedger(m: { r?: unknown[]; d?: unknown[]; full?: 1 }) { if (netMode === 'coly' && colyVer >= 2) (channel as unknown as { ml?: (x: unknown) => void } | null)?.ml?.(m); }
 /** 69차 손님 → 방장: 이 나눔 더미를 줍겠다 */
-export function sendLootTake(id: number) { bsend('lq', { from: myId(), to: curHost, id }); }
+export function sendLootTake(id: number, to = curHost) { bsend('lq', { from: myId(), to, id }); }
 /** 134차 손님 → 방장: 마을 둘레에서 싸움을 걸었다 · 마을 사람을 쳤다 · 정벌로 쫓긴다 */
 export function sendGuardAlarm(p: { hit?: number; sight?: number; crime?: 1; force?: 1 }) { bsend('ga', { ...p, from: myId(), to: curHost }); }
 // ───────── 69차: 파티(세 명까지) · 거래 — 같은 구역 사람끼리 (같은 실시간 방) ─────────
@@ -710,6 +727,7 @@ function colyChannel(key: string, id: string) {
       r.onMessage('me', (m: { since: number; ch: number; v?: number }) => {
         cnt('me');
         colyVer = Number(m.v) || 1; // 143차: 2-1단계 서버면 2
+        srvSim = !!(m as { sim?: number }).sim; mob?.srv?.(srvSim); // 144차 2-2a: 서버가 들판 괴물을 굴리는 방
         joinedAt = Number(m.since) || joinedAt; colyCh = Number(m.ch) || 1; colyKey = key;
         computeHost(); chanHook?.(colyCh); void colyRefresh(key);
       });
@@ -812,20 +830,20 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
   });
   // 41차: 몹 나누기 (방장 ↔ 손님)
   const num = (v: unknown, lo: number, hi: number) => Math.max(lo, Math.min(hi, Number(v) || 0));
-  ch.on('broadcast', { event: 'ms' }, ({ payload }) => { if (payload?.h && payload.h === curHost && !isHost() && Array.isArray(payload.l)) mob?.snap(payload.h, payload.l, typeof payload.t === 'number' ? payload.t : undefined); });
+  ch.on('broadcast', { event: 'ms' }, ({ payload }) => { if (payload?.h && ((payload.h === curHost && !isHost()) || fromSrv(payload.h)) && Array.isArray(payload.l)) mob?.snap(payload.h, payload.l, typeof payload.t === 'number' ? payload.t : undefined); });
   ch.on('broadcast', { event: 'ga' }, ({ payload }) => { if (payload?.to === id && isHost() && payload.from && payload.from !== id) mob?.guard?.(String(payload.from), payload as Record<string, unknown>); }); // 134차
-  ch.on('broadcast', { event: 'md' }, ({ payload }) => { if (payload?.h && payload.h === curHost && !isHost() && Array.isArray(payload.l)) mob?.desc(payload.h, payload.l); });
+  ch.on('broadcast', { event: 'md' }, ({ payload }) => { if (payload?.h && ((payload.h === curHost && !isHost()) || fromSrv(payload.h)) && Array.isArray(payload.l)) mob?.desc(payload.h, payload.l); });
   ch.on('broadcast', { event: 'mq' }, ({ payload }) => { if (payload?.to === id && isHost() && Array.isArray(payload.ids)) mob?.req(String(payload.from), payload.ids.map(Number).filter(Number.isFinite)); });
   ch.on('broadcast', { event: 'mh' }, ({ payload }) => { if (payload?.to === id && isHost() && payload.from) mob?.hit(String(payload.from), num(payload.id, 0, 1e9), num(payload.dmg, 0, 2500), !!payload.crit, String(payload.kind ?? 'fist')); });
-  ch.on('broadcast', { event: 'mx' }, ({ payload }) => { if (payload?.to === id && payload.h === curHost) mob?.strike(num(payload.id, 0, 1e9), num(payload.dmg, 0, 3000), !!payload.crit, String(payload.kind ?? 'fist')); });
-  ch.on('broadcast', { event: 'mk' }, ({ payload }) => { if (payload?.h && payload.h === curHost) mob?.kill(num(payload.id, 0, 1e9), String(payload.by ?? '')); });
+  ch.on('broadcast', { event: 'mx' }, ({ payload }) => { if (payload?.to === id && (payload.h === curHost || fromSrv(payload.h))) mob?.strike(num(payload.id, 0, 1e9), num(payload.dmg, 0, 3000), !!payload.crit, String(payload.kind ?? 'fist'), String(payload.h)); });
+  ch.on('broadcast', { event: 'mk' }, ({ payload }) => { if (payload?.h && (payload.h === curHost || fromSrv(payload.h))) mob?.kill(num(payload.id, 0, 1e9), String(payload.by ?? ''), String(payload.h)); });
   ch.on('broadcast', { event: 'lq' }, ({ payload }) => { if (payload?.to === id && isHost() && payload.from) social?.lootReq(String(payload.from), num(payload.id, 0, 1e15)); });
   ch.on('broadcast', { event: 'pt' }, ({ payload }) => { if (payload?.from && payload.from !== id && typeof payload === 'object') social?.party(payload as Record<string, unknown>); });
   ch.on('broadcast', { event: 'tr' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id) social?.trade(payload as Record<string, unknown>); });
   ch.on('broadcast', { event: 'pp' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id) pickHook?.picked(String(payload.from), !!payload.ok); }); // 122차
   ch.on('broadcast', { event: 'pq' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id) pickHook?.paid(String(payload.from), num(payload.n, 0, 1e9), !!payload.h); });
   ch.on('broadcast', { event: 'ch' }, ({ payload }) => { if (payload?.from && payload.from !== id && typeof payload.t === 'string') chatHook?.(String(payload.from), payload.t.slice(0, 120)); }); // 91차 채팅
-  ch.on('broadcast', { event: 'mv' }, ({ payload }) => { if (payload?.h && payload.h === curHost && !isHost() && typeof payload === 'object') mob?.event?.(payload.h, payload as Record<string, unknown>); });
+  ch.on('broadcast', { event: 'mv' }, ({ payload }) => { if (payload?.h && ((payload.h === curHost && !isHost()) || fromSrv(payload.h)) && typeof payload === 'object') mob?.event?.(payload.h, payload as Record<string, unknown>); });
   let lastPos = '';
   lastTrack = 0;
   ch.subscribe((status) => {
@@ -869,7 +887,7 @@ export function pokePos() { try { pokeFn?.(); } catch { /* 무시 */ } }
 /** 구역 실시간 방에서만 나간다 (채널 로비는 그대로 — 같은 구역 안에서 채널을 고른 뒤 들어갈 때) */
 function dropZoneChannel() {
   flushPos = null; pokeFn = null;
-  peerSince.clear(); peerAway.clear(); curHost = ''; roleKey = '';
+  peerSince.clear(); peerAway.clear(); curHost = ''; roleKey = ''; srvSim = false;
   if (timer) clearInterval(timer);
   timer = 0;
   if (channel) { if (LOOP || (channel as unknown as { __coly?: boolean }).__coly) (channel as unknown as { close(): void }).close(); else sb.removeChannel(channel); }
