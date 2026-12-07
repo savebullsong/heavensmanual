@@ -7898,10 +7898,10 @@ function openEthylaUse() {
       const next = (it.enh ?? 0) + 1;
       const wpn = it.cat === 'weapon';
       const odds = ethOdds(next, wpn);
-      const where = !pk.dup ? '' : pk.slot ? `${L.slotNames[pk.slot]}${pk.slot === 'ring' ? ' 1' : pk.slot === 'ring2' ? ' 2' : ''} · ` : `${L.enhInBag.replace('{n}', String(pk.n))} · `;
+      const where = !pk.dup ? '' : pk.slot ? `${L.slotNames[pk.slot]}${pk.slot === 'ring' ? ' 1' : pk.slot === 'ring2' ? ' 2' : ''}` : L.enhInBag.replace('{n}', String(pk.n)); // 143차 후속: 이름 곁 작은 표 (오른쪽 칸에 붙이면 이름이 한 글자씩 접혔다)
       const X2 = X142[lang()];
       const dPct = (k: string) => Math.round((duraOf(k) / Math.max(1, duraMax(itemByKey(k)))) * 100);
-      const row = itemRow(it, where + L.enhOdds.replace('{n}', String(next)).replace('{p}', fmtOdds(odds)) + X2.enhDura.replace('{d}', String(dPct(it.key))), async () => {
+      const row = itemRow(it, '', async () => {
         if (busyNow) return;
         if (broken(it.key)) { enhBanner(withItem(X2.enhBroken, it.name[lang()]), 'info'); return; } // 142차: 부서진 것은 먼저 고친다
         if ((state.bag?.epure ?? 0) < 1) { enhBanner(L.enhNoPure, 'info'); return; }
@@ -7946,6 +7946,16 @@ function openEthylaUse() {
         save(state); world?.setGear(gear()); renderQuick();
         if (el.isConnected) draw(); // 알림과 같은 장면에서 +N · 남은 가루 수가 바뀐다
       }, (state.bag?.epure ?? 0) < 1 || broken(it.key));
+      { // 143차 후속: 남은 내구는 오른쪽 칸 아랫줄에 작게 — 오른쪽 칸 너비를 줄마다 같게 (이번에 실패하면 0%가 되는 줄은 붉게)
+        row.classList.add('eth-row');
+        const [oa, ob] = L.enhOdds.split(' · '); // '+{n} 도전' · '{p}%' (태국어 · 영어도 같은 꼴)
+        const pr = row.querySelector('.price') as HTMLElement | null;
+        const l1 = document.createElement('b'); l1.className = 'eth-try'; l1.textContent = (ob === undefined ? L.enhOdds : oa).replace('{n}', String(next)).replace('{p}', fmtOdds(odds));
+        const dd = document.createElement('small'); dd.className = 'eth-dura' + (duraOf(it.key) <= enhFailCut(it) ? ' low' : '');
+        dd.textContent = (ob === undefined ? '' : ob.replace('{n}', String(next)).replace('{p}', fmtOdds(odds)) + ' · ') + X2.enhDura.replace('{d}', String(dPct(it.key)));
+        pr?.replaceChildren(l1, dd);
+        if (where) { const wt = document.createElement('i'); wt.className = 'worn-tag eth-where'; wt.textContent = where; row.querySelector('.name')?.appendChild(wt); }
+      }
       if (pk.slot || !pk.dup) markWorn(row, it.key); // 가방에 남은 줄에는 '착용'을 달지 않는다
       list.appendChild(row);
     }

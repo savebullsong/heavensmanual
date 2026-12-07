@@ -1908,3 +1908,11 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .ver-pill[hidden] { display: none; }
 .ver-pill b { display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: 11px; background: #e0b437; color: #1a140c; font-weight: 700; }
 .ver-pill:active b { background: #f0c850; }
+
+/* 143차 후속: 에틸라 뿌리기 줄 — 오른쪽 칸(확률 · 남은 내구)을 줄마다 같은 너비로, 내구는 아랫줄에 작게 */
+.menu-item.eth-row { grid-template-columns: 32px minmax(0, 1fr) 7.6em; }
+.menu-item.eth-row .price { display: flex; flex-direction: column; align-items: flex-end; text-align: right; line-height: 1.25; white-space: nowrap; }
+.menu-item.eth-row .price .eth-try { font-weight: 600; }
+.menu-item.eth-row .price .eth-dura { margin-top: 3px; font-size: 11.5px; font-weight: 400; color: #c8b48a; font-variant-numeric: tabular-nums; }
+.menu-item.eth-row .name .eth-where { background: rgba(140, 170, 220, 0.14); border-color: rgba(140, 170, 220, 0.45); color: #b8cbe8; }
+.menu-item.eth-row .price .eth-dura.low { color: #ff8a6a; }

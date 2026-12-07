@@ -12072,7 +12072,7 @@ export class WorldScene {
   cycleTarget(): boolean {
     if (this.dead || this.zone.interior) return false;
     const p = this.player;
-    const list = this.walkers.filter((w) => !w.isPlayer && w.down <= 0 && !w.noeulAlly && w.kind !== 'marionette' && this.canHitFoe(w) && Math.hypot(w.x - p.x, w.y - p.y) < 9)
+    const list = this.walkers.filter((w) => !w.isPlayer && w.down <= 0 && !w.noeulAlly && w.kind !== 'marionette' && !(w.judge && w.untilHit) && this.canHitFoe(w) && Math.hypot(w.x - p.x, w.y - p.y) < 9)
       .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
     if (!list.length) return false;
     // 61차: 대상 단추 = 대상 바꾸기 (고정). 싸우는 중이면 새 대상과 싸우고, 아니면 정해 두기만 한다
@@ -12121,6 +12121,7 @@ export class WorldScene {
   /** 적대 대상: 불량배·강도·마피아·대식자·깨어 있는 괴물·나를 노리는 누구든 (경비병은 나를 공격했을 때만) */
   private isFoe(w: Walker) {
     if (w.kind === 'remote') return this.recentAttacker(w.rid) || !!w.rpos?.c;
+    if (w.judge && w.untilHit && w.target !== this.player) return false; // 143차 후속: 거니는 법관은 적이 아니다 — 칼 표시 대신 말풍선 (네 번째 말 뒤 · 맞으면 적)
     if (w.gdef) return w.target === this.player;
     return w.kind === 'thug' || (w.kind === 'goat' && !w.henChase) || w.kind === 'dog' || w.kind === 'suturer' || (!!w.mdef && !w.asleep) || w.target === this.player;
   }
@@ -13873,7 +13874,7 @@ export class WorldScene {
   /** 내 둘레 r칸 안의 적 (가까운 순) */
   private foeList(r: number) {
     const p = this.player;
-    return this.walkers.filter((w) => !w.isPlayer && w.down <= 0 && !w.noeulAlly && w.kind !== 'marionette' && this.canHitFoe(w) && Math.hypot(w.x - p.x, w.y - p.y) < r)
+    return this.walkers.filter((w) => !w.isPlayer && w.down <= 0 && !w.noeulAlly && w.kind !== 'marionette' && !(w.judge && w.untilHit) && this.canHitFoe(w) && Math.hypot(w.x - p.x, w.y - p.y) < r) // 143차 후속: 거니는 법관은 공격 단추 · R 키가 고르지 않는다 (누르거나 PK로만)
       .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
   }
   /** 고정 대상 알림 (화면 위에 작게): 이름 · 남은 체력 · 지금 싸우는 중인지 */
