@@ -264,7 +264,7 @@ export class ShopRoom {
     this.cage.zIndex = 13.1; // 35차: 우리 한가운데 (앞에 선 사람은 앞으로, 뒤의 사람은 뒤로)
     this.objects.addChild(this.cage);
     { const d = drawStraw(); this.straw.texture = tex(d.canvas); this.straw.position.set(d.x, d.y); this.straw.zIndex = STRAW.x0 + STRAW.y0 + 0.4; this.objects.addChild(this.straw); } // 116차
-    { const d = drawNest(); this.nestBack.texture = tex(d.back); this.nestFront.texture = tex(d.front); this.nestBack.position.set(d.x, d.y); this.nestFront.position.set(d.x, d.y); this.nestBack.zIndex = STRAW.x0 + STRAW.y0 + 0.4; this.nestFront.zIndex = 11.7; this.nestBack.visible = this.nestFront.visible = false; this.objects.addChild(this.nestBack, this.nestFront); } // 140차: 누운 몸(8.1 + 3.45)과 그 앞에 선 몸(7.5 + 4.5) 사이
+    { const d = drawNest(); this.nestBack.texture = tex(d.back); this.nestFront.texture = tex(d.front); this.nestBack.position.set(d.x, d.y); this.nestFront.position.set(d.x, d.y); this.nestBack.zIndex = 11.0; /* 140차 후속: 카운터 조각(7 · 8번째 · 9.96 · 10.96)보다 앞 — 뒤 테가 카운터 앞면에 잘려 '깨져' 보이던 것 */ this.nestFront.zIndex = 11.7; this.nestBack.visible = this.nestFront.visible = false; this.objects.addChild(this.nestBack, this.nestFront); } // 140차: 누운 몸(8.1 + 3.45)과 그 앞에 선 몸(7.5 + 4.5) 사이
     this.redrawCage();
     // 유황새: 같은 앵무새가 사람 키만큼 자라 두 발로 가게 안을 걷는다
     this.birdShadow.ellipse(0, 0, 11, 4.5).fill({ color: 0x000000, alpha: 0.3 });

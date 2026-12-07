@@ -613,8 +613,8 @@ export function drawStraw(): { canvas: HTMLCanvasElement; x: number; y: number }
 export function drawNest(): { back: HTMLCanvasElement; front: HTMLCanvasElement; x: number; y: number } {
   const { x0, x1, y0, y1 } = STRAW;
   const cxT = (x0 + x1) / 2, cyT = (y0 + y1) / 2;
-  const CX = (cxT - cyT) * 32, CY = (cxT + cyT) * 16; // 바닥 한가운데 (화면 좌표)
-  const RX = 46, RY = 21, HR = 14; // 바깥 테 반지름 (바닥) · 테 높이
+  const CX = (cxT - cyT) * 32, CY = (cxT + cyT) * 16 + 3; // 바닥 한가운데 (화면 좌표 · 카운터에서 조금 앞으로)
+  const RX = 42, RY = 19, HR = 12; // 바깥 테 반지름 (바닥) · 테 높이 — 140차 후속: 조금 작게 (뒤 테가 카운터 앞면에 덜 걸리게)
   const padX = 10, top = HR + 34, padB = 10;
   const minX = Math.floor(CX - RX - padX), minY = Math.floor(CY - RY - top);
   const W = Math.ceil(RX * 2 + padX * 2), H = Math.ceil(RY * 2 + top + padB);
@@ -678,8 +678,8 @@ export function drawNest(): { back: HTMLCanvasElement; front: HTMLCanvasElement;
         gb.fillStyle = col; gb.fillRect(x, y, 1, 1);
       }
   };
-  egg(ox - 15, oy - fz - 7, 32, 21, false, 7);
-  egg(ox + 17, oy - fz - 4, 30, 20, true, 11);
+  egg(ox - 13, oy - fz - 6, 29, 19, false, 7);
+  egg(ox + 15, oy - fz - 3, 27, 18, true, 11);
   // 앞 테 (누운 몸 앞으로 지나간다)
   for (const p of order) if (isFront(p)) plank(gf, p);
   // 테 위에 걸린 깃털 몇 가닥 (앞쪽)
