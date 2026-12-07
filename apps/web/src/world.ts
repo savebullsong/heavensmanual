@@ -1169,6 +1169,9 @@ export class WorldScene {
   private streamMore = false;
   /** 나눠 그리는 중인 지옥 바닥 덩어리 */
   private gjob: { key: string; vis: boolean; job: GroundJob } | null = null;
+  /** 139차: 화면 가운데가 움직여 온 방향 (지옥 바닥 미리 그리기) · 그 방향을 잰 자리 */
+  private flow: [number, number] = [0, 0];
+  private flowAt: [number, number] = [0, 0];
   private ring = new Graphics();
   private reachRing = new Graphics(); // 34차: 쏘는 무기(권총·활·저격총·화염방사기)의 사거리 — 발밑 바닥에 둥근 테
   private arrow = new Graphics();
@@ -1204,6 +1207,11 @@ export class WorldScene {
   private ripple: { x: number; y: number; t: number } | null = null;
   private mark: { w: Walker; t: number } | null = null;
   private door = new Graphics();
+  private doorDrawn = false;
+  private barsDrawn = true;
+  /** 139차: 말풍선 아이콘을 마지막으로 그린 투명도 (같으면 다시 그리지 않는다) */
+  private talkIconA = -1;
+  private dangerDrawn = true;
   private doorFor: number | null = null; // 아이콘이 떠 있는 건물 (-1 = 우주새)
   private doorAt = { x: 0, y: 0 };
   private doorBase = { x: 0, y: 0 }; // 52차: 문이 있는 면의 밑동 (방향키로 밀어 들어가기)
@@ -1949,13 +1957,26 @@ export class WorldScene {
       c0: Math.floor((out ? r.i0 - m : Math.max(0, r.i0 - m)) / CHUNK), c1: Math.floor((out ? r.i1 + m : Math.min(this.zone.W - 1, r.i1 + m)) / CHUNK),
       d0: Math.floor((out ? r.j0 - m : Math.max(0, r.j0 - m)) / CHUNK), d1: Math.floor((out ? r.j1 + m : Math.min(this.zone.H - 1, r.j1 + m)) / CHUNK),
     });
-    const V = cr(0), Pr = this.zone.hell || all ? V : cr(WorldScene.PRE), K = this.zone.hell ? V : cr(WorldScene.KEEP);
+    // 139차 지옥: 버리는 테두리를 4칸 넓혀(경계에서 오가며 다시 그리지 않게) · 걷는 쪽으로 한 덩어리를 미리 (아래 ahead)
+    const V = cr(0), Pr = this.zone.hell || all ? V : cr(WorldScene.PRE), K = this.zone.hell ? cr(4) : cr(WorldScene.KEEP);
     const { c0, c1, d0, d1 } = V;
     const want = new Set<string>();
     const missing: { key: string; ci: number; cj: number; d: number }[] = [];
     const sr = this.visibleRange(false);
     const cx = (sr.i0 + sr.i1) / 2, cy = (sr.j0 + sr.j1) / 2;
     let pick: { key: string; ci: number; cj: number; d: number; vis: boolean } | null = null;
+    // 139차 지옥: 걷는 쪽(화면 가운데가 1.5칸 넘게 움직인 방향)으로 덩어리 한 줄을 남는 시간에 미리 그린다 — 화면에 들어올 때 비어 있어 프레임당 14ms씩 쓰던 것(몹이 몰린 곳에서 렉)
+    let ahead: { c0: number; c1: number; d0: number; d1: number } | null = null;
+    if (this.zone.hell && !all) {
+      const mx = cx - this.flowAt[0], my = cy - this.flowAt[1], ml = Math.hypot(mx, my);
+      if (ml > 1.5) { this.flow = [mx / ml, my / ml]; this.flowAt = [cx, cy]; if (ml > 40) this.flow = [0, 0]; } // 순간이동 · 층 이동은 방향으로 치지 않는다
+      const [fx, fy] = this.flow, lastC = Math.floor((this.zone.W - 1) / CHUNK), lastD = Math.floor((this.zone.H - 1) / CHUNK);
+      if (fx || fy) {
+        const a = { c0: c0 - (fx < -0.35 ? 1 : 0), c1: c1 + (fx > 0.35 ? 1 : 0), d0: d0 - (fy < -0.35 ? 1 : 0), d1: d1 + (fy > 0.35 ? 1 : 0) };
+        if (!out) { a.c0 = Math.max(0, a.c0); a.d0 = Math.max(0, a.d0); a.c1 = Math.min(lastC, a.c1); a.d1 = Math.min(lastD, a.d1); }
+        if (a.c0 !== c0 || a.c1 !== c1 || a.d0 !== d0 || a.d1 !== d1) ahead = a;
+      }
+    }
     for (let cj = d0; cj <= d1; cj++)
       for (let ci = c0; ci <= c1; ci++) {
         const key = `${ci},${cj}`;
@@ -1963,10 +1984,8 @@ export class WorldScene {
         if (!this.chunks.has(key) && this.zone.hell && !all) {
           // 지옥 바닥은 점마다 계산해 무겁다: 한 덩어리씩, 프레임마다 몇 ms씩 나눠 그린다 (멈칫거림 없이)
           // 화면 가운데에 가까운 덩어리부터. 화면 안에 비어 보이는 덩어리는 더 빨리(프레임당 14ms)
-          if (!this.gjob) {
-            const d = Math.hypot((ci + 0.5) * CHUNK - cx, (cj + 0.5) * CHUNK - cy);
-            if (!pick || d < pick.d) pick = { key, ci, cj, d, vis: ci * CHUNK < sr.i1 && (ci + 1) * CHUNK > sr.i0 && cj * CHUNK < sr.j1 && (cj + 1) * CHUNK > sr.j0 };
-          }
+          const d = Math.hypot((ci + 0.5) * CHUNK - cx, (cj + 0.5) * CHUNK - cy);
+          if (!pick || d < pick.d) pick = { key, ci, cj, d, vis: ci * CHUNK < sr.i1 && (ci + 1) * CHUNK > sr.i0 && cj * CHUNK < sr.j1 && (cj + 1) * CHUNK > sr.j0 };
           continue;
         }
         // 120차: 화면에 실제로 걸치는 덩어리만 바로 그린다 (둘레 여백에 있는 것은 남는 시간에 미리 그리기로)
@@ -1988,9 +2007,19 @@ export class WorldScene {
       this.chunkSnow(ci, cj, ch);
       this.chunkPlace(key, ch);
     }
-    if (pick && !this.gjob) this.gjob = { key: pick.key, vis: pick.vis, job: hellGroundJob(this.zone, floorDef(this.zone.hell!.floor).theme, pick.ci * CHUNK, pick.cj * CHUNK) };
-    if (this.gjob && !want.has(this.gjob.key)) this.gjob = null;
-    const keep = new Set<string>();
+    const aheadKeys = new Set<string>();
+    if (ahead) for (let cj = ahead.d0; cj <= ahead.d1; cj++) for (let ci = ahead.c0; ci <= ahead.c1; ci++) { const key = `${ci},${cj}`; if (!want.has(key)) aheadKeys.add(key); }
+    const hjob = (ci: number, cj: number) => hellGroundJob(this.zone, floorDef(this.zone.hell!.floor).theme, ci * CHUNK, cj * CHUNK);
+    if (pick) {
+      if (this.gjob?.key === pick.key) this.gjob.vis ||= pick.vis; // 미리 그리던 덩어리가 화면에 들어왔다 — 이어서 빨리
+      else if (!this.gjob || (pick.vis && !this.gjob.vis)) this.gjob = { key: pick.key, vis: pick.vis, job: hjob(pick.ci, pick.cj) }; // 화면에 빈 곳이 먼저
+    } else if (!this.gjob && aheadKeys.size) { // 화면이 다 찼으면 걷는 쪽을 미리 (프레임당 5ms)
+      let best: { key: string; ci: number; cj: number; d: number } | null = null;
+      for (const key of aheadKeys) { if (this.chunks.has(key)) continue; const [ci, cj] = key.split(',').map(Number); const d = Math.hypot((ci + 0.5) * CHUNK - cx, (cj + 0.5) * CHUNK - cy); if (!best || d < best.d) best = { key, ci, cj, d }; }
+      if (best) this.gjob = { key: best.key, vis: false, job: hjob(best.ci, best.cj) };
+    }
+    if (this.gjob && !want.has(this.gjob.key) && !aheadKeys.has(this.gjob.key)) this.gjob = null;
+    const keep = new Set<string>(aheadKeys);
     for (let cj = K.d0; cj <= K.d1; cj++) for (let ci = K.c0; ci <= K.c1; ci++) keep.add(`${ci},${cj}`);
     for (const [key, s] of this.chunks) if (!keep.has(key)) { s.destroy({ texture: s.texture !== Texture.EMPTY, textureSource: s.texture !== Texture.EMPTY }); this.chunks.delete(key); }
     for (const key of want) if (!this.dViews.has(key) && (this.dIndex.has(key) || this.wIndex.has(key))) this.dViews.set(key, perf('decor', () => this.makeDecor(key)));
@@ -2137,7 +2166,7 @@ export class WorldScene {
     if (b.cat === 'billboard') return L.bbSub; // 83차
     if (b.hk === 'mineshaft') return L.mineSub;
     if (b.hk === 'puppetidol') return L.puppetIdolSub;
-    return b.cat === 'loan' ? L.beskHouseSub : b.cat === 'hbank' ? L.hbankSub : b.cat === 'atone' ? L.atoneSub : b.cat === 'rebirth' ? L.rebirthSub : buildingSub(b, lang());
+    return b.cat === 'loan' ? L.beskHouseSub : b.cat === 'hbank' || b.cat === 'atone' ? '' : b.cat === 'rebirth' ? L.rebirthSub : buildingSub(b, lang());
   }
 
   /**
@@ -5398,6 +5427,10 @@ export class WorldScene {
   /** 94차: 칸마다 어둠이 천천히 걷히고(약 1초) 천천히 되돌아온다(약 2초) — 바닥 · 기둥 따로 */
   private darkCurG: Float32Array | null = null;
   private darkCurV: Float32Array | null = null;
+  /** 139차: 칠흑을 마지막으로 그린 값 · 그때 보이던 칸 범위 */
+  private darkDrawnG?: Float32Array;
+  private darkDrawnV?: Float32Array;
+  private darkSig = '';
   private updateHell60(dt: number) {
     const h = this.zone.hell!;
     this.shardGlows.forEach((gl, k) => { if (!gl.destroyed) gl.alpha = 0.32 + 0.16 * Math.sin(this.time * 1.7 + k * 1.3); });
@@ -5419,30 +5452,45 @@ export class WorldScene {
       const curG = this.darkCurG, curV = this.darkCurV!;
       const ease = (cur: number, want: number) => cur + (want - cur) * Math.min(1, dt * (want < cur ? 1.15 : 0.55));
       const scr = (x0: number, x1: number, y0: number, y1: number) => { const dx = lcx < x0 ? x0 - lcx : lcx > x1 ? lcx - x1 : 0, dy = lcy < y0 ? y0 - lcy : lcy > y1 ? lcy - y1 : 0; return Math.max(0, Math.min(1, (Math.hypot(dx / 45, dy / 22.6) - r0) / soft)); };
+      // 139차: 값은 매 프레임 갱신하되, 마지막으로 그린 값과 1.2% 넘게 달라졌거나 보이는 칸 범위가 바뀌었을 때만 다시 그린다
+      //   (가만히 서 있어도 칠흑 칸마다 마름모 다섯 장씩, 수천 장을 매 프레임 새로 짓던 것 — 8층 같은 칠흑 층의 렉)
+      if (!this.darkDrawnG || this.darkDrawnG.length !== NW) { this.darkDrawnG = new Float32Array(NW).fill(-1); this.darkDrawnV = new Float32Array(NW).fill(-1); }
+      const dG = this.darkDrawnG, dV = this.darkDrawnV!, sig = `${i0},${i1},${j0},${j1}`;
+      let need = this.darkSig !== sig;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         if (!this.darkTile(i, j)) continue;
-        const [nx, ny] = iso(i, j), [ex, ey] = iso(i + 1, j), [sx, sy] = iso(i + 1, j + 1), [wx, wy] = iso(i, j + 1);
+        const [, ny] = iso(i, j), [ex, ey] = iso(i + 1, j), [wx] = iso(i, j + 1);
         const k0 = j * this.zone.W + i;
         const aG = curG[k0] = ease(curG[k0], this.darkA(i + 0.5, j + 0.5)), aV = curV[k0] = ease(curV[k0], scr(wx, ex, ny - H, ey));
-        if (aG <= 0.02 && aV <= 0.02) continue;
-        const r = i + j;
-        let g = this.darkRows.get(r);
-        if (!g) { g = new Graphics(); g.eventMode = 'none'; g.zIndex = r + 0.995; this.objects.addChild(g); this.darkRows.set(r, g); }
-        if (!used.has(r)) { g.clear(); used.add(r); g.visible = true; }
-        // 93차: 단단한 검은 기둥이 '깨진 그래픽'처럼 보였다 — 위로 갈수록 옅어지는 검은 안개 · 가장자리 칸은 반쯤만 (경계가 번진다)
-        const edge = !this.darkTile(i - 1, j) || !this.darkTile(i + 1, j) || !this.darkTile(i, j - 1) || !this.darkTile(i, j + 1);
-        const ek = edge ? 0.62 : 1;
-        if (aG > 0.02) g.poly([nx, ny, ex, ey, sx, sy, wx, wy]).fill({ color: 0x050308, alpha: aG * (edge ? 0.8 : 1) });
-        if (aV > 0.02) for (const [z0, z1, k] of [[0, 34, 0.92], [34, 62, 0.7], [62, 84, 0.45], [84, H, 0.22]] as const) g.poly([wx, wy - z0, nx, ny - z0, ex, ey - z0, ex, ey - z1, nx, ny - z1, wx, wy - z1]).fill({ color: 0x050308, alpha: aV * k * ek });
+        if (!need && (Math.abs(aG - dG[k0]) > 0.012 || Math.abs(aV - dV[k0]) > 0.012)) need = true;
       }
-      for (const [r, g] of this.darkRows) if (!used.has(r)) { g.clear(); g.visible = false; }
+      if (need) {
+        this.darkSig = sig;
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+          if (!this.darkTile(i, j)) continue;
+          const [nx, ny] = iso(i, j), [ex, ey] = iso(i + 1, j), [sx, sy] = iso(i + 1, j + 1), [wx, wy] = iso(i, j + 1);
+          const k0 = j * this.zone.W + i;
+          const aG = dG[k0] = curG[k0], aV = dV[k0] = curV[k0];
+          if (aG <= 0.02 && aV <= 0.02) continue;
+          const r = i + j;
+          let g = this.darkRows.get(r);
+          if (!g) { g = new Graphics(); g.eventMode = 'none'; g.zIndex = r + 0.995; this.objects.addChild(g); this.darkRows.set(r, g); }
+          if (!used.has(r)) { g.clear(); used.add(r); g.visible = true; }
+          // 93차: 단단한 검은 기둥이 '깨진 그래픽'처럼 보였다 — 위로 갈수록 옅어지는 검은 안개 · 가장자리 칸은 반쯤만 (경계가 번진다)
+          const edge = !this.darkTile(i - 1, j) || !this.darkTile(i + 1, j) || !this.darkTile(i, j - 1) || !this.darkTile(i, j + 1);
+          const ek = edge ? 0.62 : 1;
+          if (aG > 0.02) g.poly([nx, ny, ex, ey, sx, sy, wx, wy]).fill({ color: 0x050308, alpha: aG * (edge ? 0.8 : 1) });
+          if (aV > 0.02) for (const [z0, z1, k] of [[0, 34, 0.92], [34, 62, 0.7], [62, 84, 0.45], [84, H, 0.22]] as const) g.poly([wx, wy - z0, nx, ny - z0, ex, ey - z0, ex, ey - z1, nx, ny - z1, wx, wy - z1]).fill({ color: 0x050308, alpha: aV * k * ek });
+        }
+        for (const [r, g] of this.darkRows) if (!used.has(r)) { g.clear(); g.visible = false; }
+      }
       for (const q of this.darkProps) if (!q.s.destroyed) q.s.renderable = curG[q.j * this.zone.W + q.i] < 0.6;
       if (!this.lantern && !this.darkWarned && this.darkTile(Math.floor(this.player.x), Math.floor(this.player.y))) { this.darkWarned = true; this.hooks.notice(t().darkNoLamp); }
       // 등롱의 빛: 칠흑 가까이에서만 내 손에 연둣빛
       const p = this.player, near = this.lantern && (this.darkTile(Math.floor(p.x), Math.floor(p.y)) || this.darkTile(Math.floor(p.x) + 2, Math.floor(p.y)) || this.darkTile(Math.floor(p.x), Math.floor(p.y) + 2) || this.darkTile(Math.floor(p.x) - 2, Math.floor(p.y)) || this.darkTile(Math.floor(p.x), Math.floor(p.y) - 2));
       if (near && !this.lampGlow) { const g = new Sprite(this.glowTex()); g.anchor.set(0.5); g.blendMode = 'add'; g.eventMode = 'none'; g.tint = 0xc8ff7a; this.objects.addChild(g); this.lampGlow = g; }
       if (this.lampGlow) { this.lampGlow.visible = !!near && !this.dead; const [lx, ly] = iso(p.x, p.y); this.lampGlow.position.set(lx + 8, ly - 26); this.lampGlow.scale.set(1.5 + Math.sin(this.time * 5) * 0.05); this.lampGlow.alpha = 0.34; this.lampGlow.zIndex = p.x + p.y + 0.01; }
-    } else if (this.darkRows.size) { for (const g of this.darkRows.values()) g.destroy(); this.darkRows.clear(); }
+    } else if (this.darkRows.size) { for (const g of this.darkRows.values()) g.destroy(); this.darkRows.clear(); this.darkSig = ''; this.darkDrawnG = undefined; }
     // ② 반딧불이: 90분마다 다른 층으로 (바로 앞의 층과는 늘 다르다) — 이 층 차례면 마을에 떠 있다
     if (this.ffCheckT > 0 && (this.ffCheckT -= dt) <= 0) {
       this.ffCheckT = 20;
@@ -13514,7 +13562,7 @@ export class WorldScene {
     if (w.tail) return w.tail.kind === 'chef' ? L.chefSub : w.tail.kind === 'accubus' ? L.accSub : L.admirerSub;
     if (w.kind === 'officer') return L.officerSub;
     if (w.dumpAngel) return L.dumpAngelSub;
-    if (w.stiffBoss) return w.stiffBoss === 2 ? L.stiffBossSub2 : L.stiffBossSub;
+    if (w.stiffBoss) return L.stiffBossSub; // 139차: 2(손에 든 것이 예사롭지 않다) 지움
     if (w.kind === 'angel') return L.angelSub;
     if (w.kind === 'passer' && this.realm === 'heaven') return L.soulPasserSub;
     if (w.kind === 'oremet') return '';
@@ -16070,8 +16118,9 @@ export class WorldScene {
       f.obj.alpha = Math.min(1, f.t * 2.5);
       if (f.t <= 0) { f.obj.destroy(); this.floaters.splice(k, 1); }
     }
-    // 체력 막대
-    this.bars.clear();
+    // 체력 막대 (139차: 아무것도 없던 프레임 다음엔 지우지 않는다 — 빈 그림을 매 프레임 다시 짓던 것)
+    if (this.barsDrawn) this.bars.clear();
+    this.barsDrawn = false;
     const hov = this.hoverFor?.kind === 'w' ? this.hoverFor.w : this.labelT > 0 && this.labelFor?.kind === 'w' ? this.labelFor.w : null;
     for (const w of this.walkers) {
       // 114차: 마우스를 댄 적(싸울 상대)은 맞기 전이라도 체력 막대를 보인다 — 이름은 그 위에
@@ -16079,7 +16128,7 @@ export class WorldScene {
       if (!show) continue;
       const [sx, sy] = iso(w.x, w.y);
       const r = Math.max(0, w.hp / w.maxHp), hy = Math.round(sy - 49 * bk(w));
-      this.bars.rect(sx - 11, hy, 22, 4).fill({ color: 0x140e0a, alpha: 0.85 });
+      this.bars.rect(sx - 11, hy, 22, 4).fill({ color: 0x140e0a, alpha: 0.85 }); this.barsDrawn = true;
       this.bars.rect(sx - 10, hy + 1, 20 * r, 2).fill(r > 0.25 ? (w.isPlayer ? 0x6fd06a : 0xd9534f) : 0xff3b30);
     }
     // 다른 사람 중 먼저 공격한(범죄 표시) 사람: 머리 위 붉은 표시
@@ -16087,7 +16136,7 @@ export class WorldScene {
       if (w.kind !== 'remote' || w.down > 0 || !(w.rpos?.c || w.lingerT)) continue;
       const [sx, sy] = iso(w.x, w.y);
       const col = w.lingerT ? 0x9a9a9a : 0xe0463a;
-      this.bars.poly([sx - 4, sy - 56 * BODY_K, sx + 4, sy - 56 * BODY_K, sx, sy - 56 * BODY_K + 5]).fill(col).stroke({ color: 0x140e0a, width: 1 });
+      this.bars.poly([sx - 4, sy - 56 * BODY_K, sx + 4, sy - 56 * BODY_K, sx, sy - 56 * BODY_K + 5]).fill(col).stroke({ color: 0x140e0a, width: 1 }); this.barsDrawn = true;
     }
     // 플레이어 표시: 발밑 고리와 머리 위 화살 (먼저 공격했으면 붉게)
     const [px, py] = iso(p.x, p.y);
@@ -16189,8 +16238,10 @@ export class WorldScene {
     if (this.zone.hell) this.edgeWalk(p, dt);
     // 위험 상태: 화면 가장자리가 붉게 뛴다
     const W = this.app.screen.width, H = this.app.screen.height;
-    this.danger.clear();
-    if (!this.dead && isDanger(p.hp, p.maxHp)) {
+    const dangerNow = !this.dead && isDanger(p.hp, p.maxHp);
+    if (dangerNow || this.dangerDrawn) this.danger.clear(); // 139차: 비어 있는 것을 매 프레임 지우지 않는다
+    this.dangerDrawn = dangerNow;
+    if (dangerNow) {
       const a = 0.2 + Math.sin(this.time * 5) * 0.08;
       for (let k = 0; k < 6; k++) this.danger.rect(k * 6, k * 6, W - k * 12, H - k * 12).stroke({ color: 0xb01010, width: 6, alpha: a * (1 - k / 6) });
     }
@@ -16996,11 +17047,14 @@ export class WorldScene {
     if (found !== null) {
       const bob = Math.sin(this.time * 3.2) * 1.5;
       const { x, y } = this.doorAt;
-      this.door.clear()
-        .circle(0, 0, 12).fill({ color: 0x140e0a, alpha: 0.88 }).stroke({ color: 0xe0b437, width: 1.5 })
-        .rect(-4.5, -6, 9, 12).stroke({ color: 0xfff1c4, width: 1.4 })
-        .circle(2, 0.5, 1.1).fill(0xe0b437)
-        .poly([-2, 9, 2, 9, 0, 13]).fill(0xe0b437);
+      if (!this.doorDrawn) { // 139차: 모양은 늘 같다 — 한 번만 그리고 자리만 옮긴다
+        this.doorDrawn = true;
+        this.door.clear()
+          .circle(0, 0, 12).fill({ color: 0x140e0a, alpha: 0.88 }).stroke({ color: 0xe0b437, width: 1.5 })
+          .rect(-4.5, -6, 9, 12).stroke({ color: 0xfff1c4, width: 1.4 })
+          .circle(2, 0.5, 1.1).fill(0xe0b437)
+          .poly([-2, 9, 2, 9, 0, 13]).fill(0xe0b437);
+      }
       this.door.position.set(Math.round(x), Math.round(y + bob));
     }
     const pd = this.pending;
@@ -17020,9 +17074,12 @@ export class WorldScene {
       const [x, y] = iso(who.x, who.y);
       // 80차: 작고 반투명한 말풍선 (화면을 가리지 않게) — 곁에 있으면 조금 더 또렷하게
       const near = who === this.nearFor || pd?.w === who, a = near ? 0.78 : 0.5;
-      this.talkIcon.clear().roundRect(-7, -6, 14, 9.5, 3.5).fill({ color: 0xfff6d8, alpha: a }).stroke({ color: 0x140e0a, width: 0.8, alpha: a })
-        .poly([-2, 3.5, 2.5, 3.5, -2.5, 7]).fill({ color: 0xfff6d8, alpha: a })
-        .circle(-3.4, -1.3, 0.85).circle(0, -1.3, 0.85).circle(3.4, -1.3, 0.85).fill({ color: 0x140e0a, alpha: a + 0.15 });
+      if (this.talkIconA !== a) { // 139차: 투명도가 바뀔 때만 다시 그린다
+        this.talkIconA = a;
+        this.talkIcon.clear().roundRect(-7, -6, 14, 9.5, 3.5).fill({ color: 0xfff6d8, alpha: a }).stroke({ color: 0x140e0a, width: 0.8, alpha: a })
+          .poly([-2, 3.5, 2.5, 3.5, -2.5, 7]).fill({ color: 0xfff6d8, alpha: a })
+          .circle(-3.4, -1.3, 0.85).circle(0, -1.3, 0.85).circle(3.4, -1.3, 0.85).fill({ color: 0x140e0a, alpha: a + 0.15 });
+      }
       this.talkIcon.scale.set(this.touchTap ? 1.15 : 0.95);
       // 82차: 머리 위(이름표 자리)가 아니라 머리 오른쪽 옆에 — 이름표와 겹치지 않게. 꼬리는 왼쪽 아래(머리 쪽)를 가리킨다
       const k = bk(who), gk = who.kind === 'goatking';
@@ -17135,13 +17192,22 @@ export class WorldScene {
     return false;
   }
 
+  /** 139차: 덮개를 마지막으로 그린 값 — 같으면 다시 그리지 않는다 (매 프레임 다시 그리던 것) */
+  private overlayKey = '';
+  private paintOverlay(W: number, H: number, color: number, alpha: number) {
+    const key = `${W}x${H}:${color}:${alpha.toFixed(3)}`;
+    if (key === this.overlayKey) return;
+    this.overlayKey = key;
+    this.overlay.clear();
+    if (alpha > 0) this.overlay.rect(0, 0, W, H).fill({ color, alpha });
+  }
   private refreshNight(nf: number) {
-    if (this.zone.interior) { this.overlay.clear(); return; } // 방 안은 늘 불이 켜져 있다
+    if (this.zone.interior) { if (this.overlayKey !== 'in') { this.overlayKey = 'in'; this.overlay.clear(); } return; } // 방 안은 늘 불이 켜져 있다
     if (this.zone.hell) {
       // 지옥: 늘 어둡고 붉다. 화로는 늘 탄다
       if (this.night !== 1) { this.night = 1; this.clearBuildings(); }
       const W = this.app.screen.width, H = this.app.screen.height, ht = hellTint(this.zone.hell.floor);
-      this.overlay.clear().rect(0, 0, W, H).fill({ color: ht.color, alpha: ht.alpha });
+      this.paintOverlay(W, H, ht.color, ht.alpha);
       for (const g of this.glows) g.s.alpha = 1;
       return;
     }
@@ -17149,7 +17215,7 @@ export class WorldScene {
     const isNight = nf > 0.5 ? 1 : 0;
     if (isNight !== this.night) { this.night = isNight; this.clearBuildings(); }
     const W = this.app.screen.width, H = this.app.screen.height;
-    this.overlay.clear().rect(0, 0, W, H).fill({ color: 0x0b1030, alpha: 0.5 * nf });
+    this.paintOverlay(W, H, 0x0b1030, 0.5 * nf);
     for (const g of this.glows) g.s.alpha = nf;
   }
 

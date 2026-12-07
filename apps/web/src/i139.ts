@@ -63,7 +63,7 @@ export const X139: Record<Lang, Tx139> = {
     tipsy: ['딸꾹.', '구름이 두 개로 보인다…', '다들 왜 이렇게 예뻐…?', '(볼이 발그레하다)', '하늘이 빙글빙글 돈다.', '딸꾹. 미안. 딸꾹.'],
     tipsyCome: ['어머, 좋은 냄새.', '혼자 마셨어? 섭섭하게.', '한 잔 더 하러 갈래?', '얼굴 빨개졌다! 귀여워.', '오늘 밤은 집에 안 보내 줄 거야.'],
     sober: '취기가 가셨다. 몰려들었던 이들이 하나둘 흩어진다.',
-    joyTip: '천국에서 먹고 마셔 쌓인 임시 체력 · 맞으면 먼저 닳는다',
+    joyTip: '천국에서 먹고 마셔 쌓인 임시 체력',
   },
   th: {
     petSub: 'สัตว์ที่คอยอยู่ข้างกาย',
@@ -87,7 +87,7 @@ export const X139: Record<Lang, Tx139> = {
     tipsy: ['อึก', 'เห็นเมฆเป็นสองก้อน…', 'ทำไมทุกคนสวยจัง…?', '(แก้มแดงระเรื่อ)', 'ฟ้าหมุนติ้ว ๆ', 'อึก ขอโทษ อึก'],
     tipsyCome: ['ว้าย กลิ่นหอมจัง', 'ดื่มคนเดียวเหรอ? น้อยใจนะ', 'ไปดื่มอีกแก้วกันไหม?', 'หน้าแดงแล้ว! น่ารักจัง', 'คืนนี้ไม่ปล่อยกลับบ้านหรอกนะ'],
     sober: 'สร่างเมาแล้ว คนที่รุมล้อมก็ค่อย ๆ แยกย้ายกันไป',
-    joyTip: 'พลังชีวิตชั่วคราวที่สะสมจากการกินดื่มบนสวรรค์ · ถูกตีจะลดก่อน',
+    joyTip: 'พลังชีวิตชั่วคราวที่สะสมจากการกินดื่มบนสวรรค์',
   },
   en: {
     petSub: 'A beast that guards your side',
@@ -111,6 +111,6 @@ export const X139: Record<Lang, Tx139> = {
     tipsy: ['Hic.', 'I see two of every cloud…', 'Why is everyone so pretty…?', '(Cheeks flushed pink)', 'The sky is spinning.', 'Hic. Sorry. Hic.'],
     tipsyCome: ['Ooh, you smell nice.', 'Drinking alone? How mean.', 'Want to go have another?', "You've gone red! Cute.", "I'm not letting you go home tonight."],
     sober: 'The tipsiness fades. The crowd around you drifts away one by one.',
-    joyTip: 'Temporary HP built up by eating and drinking in heaven · it goes first when you are hit',
+    joyTip: 'Temporary HP built up by eating and drinking in heaven',
   },
 };

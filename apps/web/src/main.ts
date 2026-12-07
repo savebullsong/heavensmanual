@@ -739,7 +739,7 @@ function openCage() {
     if (v.ammo > 0) rows.push({ key: 'ammo', it: itemByKey('ammo'), n: Math.ceil(v.ammo / 12), ammo: true });
     // 32차: 꺼낼 물건을 눌러 여러 개 고른 뒤 한 번에 꺼낸다 (수수료도 한 번에)
     for (const k of [...picked.keys()]) if (!rows.some((r) => r.key === k)) picked.delete(k);
-    if (here && rows.length) { const p = document.createElement('p'); p.className = 'cage-note'; p.textContent = L.cagePickHint + (parrotKind() ? ` · ${L.cageKind}` : ''); list.appendChild(p); }
+    if (here && rows.length) { const p = document.createElement('p'); p.className = 'cage-note'; p.textContent = L.cagePickHint; /* 139차: 앵무새 수수료 할인 안내 지움 (할인은 그대로) */ list.appendChild(p); }
     for (const r of rows) {
       const lost = lostN(v, r.key);
       const fee = lost > 0 ? r.it.price * LOST_RATE : stashFee(r.it); // 45차: 잃었던 물건은 개당 원가의 절반
@@ -5991,8 +5991,8 @@ function eatFrom(k: string, quiet = false) {
   const it = itemByKey(k), bag = state.bag ?? {};
   if (!it || !(bag[k] > 0)) return;
   bag[k] -= 1;
-  if (world && scene === 'world') world.heal(healOf(it)); else state.hp = Math.min(maxHp() * capFrac(), (state.hp ?? maxHp()) + healOf(it));
-  if (quiet) { state.hunger = 0; state.mealT = 0; } else ateFood(it, true); // 122차 비만: 열 개를 먹을 때는 알림을 한 번만
+  if (quiet) { state.hunger = 0; state.mealT = 0; lockTick(); } else ateFood(it, true); // 122차 비만: 열 개를 먹을 때는 알림을 한 번만 · 139차: 허기를 먼저 푼 뒤 회복
+  if (world && scene === 'world') world.heal(healOf(it)); else { state.hp = Math.min(maxHp() * capFrac(), (state.hp ?? maxHp()) + healOf(it)); updateHpBar(state.hp, maxHp()); }
   renderQuick(); save(state);
 }
 /** 122차 특성: 이번 생의 특성 키 · 이름 */
@@ -6575,7 +6575,7 @@ function trySteal(it: ItemDef, price: number, shelf: { it: ItemDef; price: numbe
   recordDeed('steal');
   state.stoleOnce = true;
   if (ok) {
-    if (it.now) { if (!vegBlocked(it)) { world?.heal(healOf(it)); ateFood(it); } else addToBag(it); } // 122차: 채식주의자는 훔친 고기 요리를 먹지 않고 챙긴다
+    if (it.now) { if (!vegBlocked(it)) { ateFood(it); world?.heal(healOf(it)); } else addToBag(it); } // 122차: 채식주의자는 훔친 고기 요리를 먹지 않고 챙긴다
     else addToBag(it);
   }
   save(state);
@@ -7976,9 +7976,9 @@ function useItem(k: string): boolean | 'wait' {
   quickBtn.classList.remove('cd'); void quickBtn.offsetWidth; quickBtn.classList.add('cd');
   bag[k] -= 1;
   if (it.use === 'letter') { state.letterDay = dayKey(); toast(t().letterUsed, 'good'); sfx.chime(); }
+  ateFood(it); // 116차: 먹으면 허기가 가신다 — 139차: 회복보다 먼저 (굶주림에 잠긴 몫이 풀린 뒤에 채운다 · 예전엔 잠긴 칸에 막혀 회복이 버려졌다)
   if (world && scene === 'world') world.heal(healOf(it));
-  else state.hp = Math.min(maxHp() * capFrac(), (state.hp ?? maxHp()) + healOf(it));
-  ateFood(it); // 116차: 먹으면 허기가 가신다
+  else { state.hp = Math.min(maxHp() * capFrac(), (state.hp ?? maxHp()) + healOf(it)); updateHpBar(state.hp, maxHp()); }
   if (realm() === 'heaven' && it.heaven && !HEAVEN_NOT_FOOD.has(it.key)) heavenJoy(it.key === 'hnectar' ? 'booze' : 'food'); // 139차
   save(state);
   return true;
@@ -10672,8 +10672,7 @@ function openCabMenu(city: City, from: 'rank' | 'street' | 'airport'): Promise<C
         row.onclick = () => finish(d);
         list.appendChild(row);
       }
-      note.textContent = ds.some((d) => wallet < d.fare) ? L.cabShortNote : '';
-      note.hidden = !note.textContent;
+      note.hidden = true; // 139차: '요금이 모자라도 태워는 준다' 안내 지움
     });
   });
 }
@@ -12396,7 +12395,7 @@ function hellAreaText(key: string, floor: number): { name: string; sub: string }
   if (kind === 's') return v === 'mine' ? { name: L.mineYard, sub: L.mineYardSub } : { name: L.stairRoom.replace('{f}', String(floor)), sub: v === 'stairUp' ? L.stairRoomUp : L.stairRoomDown };
   const r = Number(v);
   if (r === 1) return { name: L.deepField, sub: '' }; // 139차: '사나운 악마만 나온다 · 노전과 영격은 두 배쯤' 삭제 (직접 겪어 알 것)
-  if (r === 2) return { name: L.lairField.replace('{boss}', MONSTERS[floorDef(floor).boss].name[lang()]), sub: floor === 1 ? L.lairFieldSub1 : L.lairFieldSub }; // 45차: 1층은 환생 전 마지막 관문
+  if (r === 2) return { name: L.lairField.replace('{boss}', MONSTERS[floorDef(floor).boss].name[lang()]), sub: '' }; // 139차: 층주 들판 부제(길을 지킨다 · 쓰러뜨려야 지나간다) 지움
   if (r === 3) return { name: L.mineField, sub: L.mineFieldSub };
   return null;
 }
@@ -12768,9 +12767,9 @@ function openStore(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept
         state.wallet = (state.wallet ?? 0) - price * n;
         ecoLog('spend', it.now ? 'food' : 'shop', price * n);
         if (it.now) {
+          ateFood(it); // 116차 · 139차: 허기를 먼저 풀고 채운다
           world?.heal(healOf(it));
           toast(L.ate.replace('{item}', it.name[lang()]));
-          ateFood(it); // 116차
         } else {
           for (let k = 0; k < n; k++) addToBag(it);
           toast(n > 1 ? L.boughtN.replace('{item}', it.name[lang()]).replace('{n}', String(n)) : L.bought.replace('{item}', it.name[lang()]));
