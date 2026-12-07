@@ -10965,11 +10965,12 @@ export class WorldScene {
   /** 80차: 경비병이 잡은 습격 괴물 — 평소와 같은 확률로 노전과 물건이 떨어진다. 주인이 없어 아무나 줍고, 30초 동안 아무도 안 주우면 마을 사람이 주워 간다 */
   private freeLoot(w: Walker, f: number) {
     if (!w.mdef) return;
-    const dc = dropCfg(f), items: string[] = [];
+    const wv = w.mdef.boss || !this.zone.hell ? 1 : fieldHpMul(f); // 137차: 사람이 잡은 것과 같은 몫 (예전엔 체력 몫이 빠져 4층 습격 괴물이 노전을 거의 두 배 떨궜다)
+    const dc = dropCfg(f, wv), items: string[] = [];
     if (Math.random() < (w.elite ? dc.elite : dc.item)) items.push(rollLoot(f, Math.random, dc.items));
     if (Math.random() < dc.shard) items.push('tshard');
     const nr = dc.cash[w.mdef.key] ?? [w.mdef.notes[0], Math.round(w.mdef.notes[1] * 1.8)];
-    const cash = Math.max(1, Math.round(rand(nr[0], Math.max(nr[0], nr[1])) * f * (w.elite ? 2.2 : 1) * dc.cashMul));
+    const cash = Math.max(1, Math.round(rand(nr[0], Math.max(nr[0], nr[1])) * f * (w.elite ? 2.2 : 1) * dc.cashMul * wv));
     const piles: PileSpec[] = [{ id: ++this.pileSeq, x: w.x, y: w.y, o: '', c: cash, n: 1, f: 1 }];
     items.forEach((key, k) => piles.push({ id: ++this.pileSeq, x: w.x + (k % 2) * 0.5 - 0.25, y: w.y + 0.45, o: '', i: key, f: 1 }));
     if (this.netRole === 'host' && this.hooks.shareOn?.()) { for (const q of piles) q.s = 1; this.hooks.sharePut?.(piles.map((q) => ({ sid: `p${q.id}`, ...(q.c ? { cash: q.c, notes: true } : {}), ...(q.i ? { item: q.i, n: 1 } : {}) }))); }
@@ -14000,11 +14001,10 @@ export class WorldScene {
       if (bl) sh = bl.sh;
       if (!sh.length) { if (w.raider && this.netRole !== 'guest') this.freeLoot(w, f); return; } // 80차: 경비병이 잡은 습격 괴물 — 아무나 줍는 노전 · 물건
       for (const s2 of sh) this.grantXp(s2, 'hellMonster', mult, undefined, bl?.lock);
-      const dc = dropCfg(f); // 50차: 관리자가 층마다 고친 드랍
+      const dc = dropCfg(f, w.mdef.boss ? 1 : worth); // 50차: 관리자가 층마다 고친 드랍 · 137차: 적은 확률 그대로 (비운 칸만 기본값 × √체력 몫)
       const items: string[] = [];
-      const wq = Math.sqrt(worth);
-      for (let n = w.mdef.boss || w.insitor ? 2 : Math.random() < (w.elite ? dc.elite : dc.item) * wq ? 1 : 0; n > 0; n--) items.push(rollLoot(f, Math.random, dc.items));
-      if (Math.random() < (w.mdef.boss ? dc.shardBoss : dc.shard * wq)) items.push('tshard'); // 30차 에틸라 파편 (50차: 기본 1.2% · 층주 25%)
+      for (let n = w.mdef.boss || w.insitor ? 2 : Math.random() < (w.elite ? dc.elite : dc.item) ? 1 : 0; n > 0; n--) items.push(rollLoot(f, Math.random, dc.items));
+      if (Math.random() < (w.mdef.boss ? dc.shardBoss : dc.shard)) items.push('tshard'); // 30차 에틸라 파편 (50차: 기본 1.2% · 층주 25%)
       if (w.mdef.boss && Math.random() < 0.06) items.push('tembra'); // 88차: 층주는 낮은 확률로 에틸라 원석도
       if (f === 7) { if (w.mdef.boss) items.push('prisonkey', 'prisonkey'); else if (Math.random() < (w.elite || w.leader ? 0.18 : 0.08)) items.push('prisonkey'); } // 76차: 7층 감옥섬 괴물은 가끔 감옥문 열쇠를 (열둘에 하나쯤 · 사나운 것 · 우두머리는 더 자주 · 층주는 둘)
       if (w.leader) { for (let n = 0; n < 2; n++) items.push(rollLoot(f, Math.random, dc.items)); if (Math.random() < 0.25) items.push('tshard'); } // 54차 무리 우두머리의 작은 보물

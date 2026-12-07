@@ -10,10 +10,10 @@ import { drawLoanHouse } from './loanhouse.ts';
 import type { Building } from './zone.ts';
 import { dialogBook } from './dialogbook.ts';
 import { AD_W, AD_H, AD_SAFE_W, AD_SAFE_H, drawAdGuide } from './adguide.ts';
-import { FLOORS, MONSTERS, OPEN_FLOORS } from './hell.ts';
+import { FLOORS, MONSTERS, OPEN_FLOORS, fieldHpMul, BOSS_PAY } from './hell.ts';
 import { npcNames } from './npcnames.ts';
 import { HELL_LOOT, ITEMS, itemGroup, byItemGroup, realRareTable, type ItemDef } from './items.ts';
-import { DROP_DEFAULT, REAL_DROP_DEFAULT, BANK_DEFAULT, XCHW_DEFAULT, XCH_WON as WON, HUNGER_DEFAULT } from './cfgdefaults.ts';
+import { DROP_DEFAULT, REAL_DROP_DEFAULT, BANK_DEFAULT, XCHW_DEFAULT, XCH_WON as WON, HUNGER_DEFAULT, dropDefaultAt } from './cfgdefaults.ts';
 import { groundRow, snapToGround } from './bldsnap.ts';
 import type { Lang } from './i18n.ts';
 import { DEFAULTS, DOC_TITLE, CONTACT_DEFAULT, EFFECTIVE_DEFAULT, type LegalCfg, type LegalDoc, type Company } from './legaltext.ts';
@@ -458,35 +458,44 @@ function adminDrops() {
       });
     }
     card.append(h('h3', '', '지옥 — 층마다'));
+    card.append(h('p', 'hint', '적은 숫자가 곧 괴물 한 마리당 실제 확률입니다. 비운 칸은 흐린 글씨의 그 층 기본값을 씁니다 (기본 5% · 10% · 1.2%를 그 층 악마의 체력 몫에 맞춰 조금 올리거나 내린 값). 사나운 악마는 노전 × 2.2, 무리 우두머리는 노전 × 4에 물건 2개 · 파편 25%가 더 붙습니다.'));
     for (let f = 1; f <= OPEN_FLOORS; f++) {
       const fd: FD = drops.floors?.[String(f)] ?? {};
       const det = h('details', 'floor'); if (f === 1) det.open = true;
       det.append(h('summary', '', `${f}층 · ${FLOORS[f - 1]?.name.ko ?? ''}`));
       const grid = h('div', 'drop-grid');
-      const iItem = numIn(pct(fd.item), `${DROP_DEFAULT.item * 100}`), iElite = numIn(pct(fd.elite), `${DROP_DEFAULT.elite * 100}`), iShard = numIn(pct(fd.shard), `${DROP_DEFAULT.shard * 100}`), iShardB = numIn(pct(fd.shardBoss), `${DROP_DEFAULT.shardBoss * 100}`), iMul = numIn(fd.cashMul, `${DROP_DEFAULT.cashMul}`, '0.05');
+      const wv = fieldHpMul(f), D0 = dropDefaultAt(wv), ph = (v: number) => `${+(v * 100).toFixed(2)}`; // 137차: 비운 칸 = 그 층 기본값 (게임과 같은 식)
+      const iItem = numIn(pct(fd.item), ph(D0.item)), iElite = numIn(pct(fd.elite), ph(D0.elite)), iShard = numIn(pct(fd.shard), ph(D0.shard)), iShardB = numIn(pct(fd.shardBoss), `${DROP_DEFAULT.shardBoss * 100}`), iMul = numIn(fd.cashMul, `${DROP_DEFAULT.cashMul}`, '0.05');
       for (const [lab, el] of [['물건 확률 %', iItem], ['사나운 악마 물건 %', iElite], ['에틸라 파편 %', iShard], ['층주 파편 %', iShardB], ['노전 배수', iMul]] as [string, HTMLElement][]) { const l = h('label', ''); l.append(h('span', '', lab), el); grid.append(l); }
       det.append(grid);
       // 괴물별 노전
       const mons = [...(FLOORS[f - 1]?.monsters ?? []), FLOORS[f - 1]?.boss].filter(Boolean) as string[];
       const mt = h('table', 'drop-table');
-      mt.innerHTML = '<tr><th>악마</th><th>기본 노전</th><th>최소</th><th>최대</th></tr>';
+      mt.innerHTML = '<tr><th>악마</th><th>기본 노전</th><th>최소</th><th>최대</th><th>한 마리 실제</th></tr>';
       const mIns: [string, HTMLInputElement, HTMLInputElement][] = [];
+      const mulNow = () => (iMul.value.trim() === '' ? DROP_DEFAULT.cashMul : Math.max(0, Number(iMul.value) || 0));
+      const real: (() => void)[] = [];
       for (const k of mons) {
         const m = MONSTERS[k]; if (!m) continue;
         const tr = h('tr'); const c = fd.cash?.[k];
         const a = numIn(c?.[0], String(m.notes[0]), '1'), b = numIn(c?.[1], String(Math.round(m.notes[1] * 1.8)), '1');
         const td = (x: Node | string) => { const t2 = h('td'); t2.append(x); return t2; };
-        tr.append(td(`${m.name.ko}${m.boss ? ' (층주)' : ''}`), td(m.boss ? `${m.notes[0]}~${Math.round(m.notes[1] * 1.8)} (층 배수 없음)` : `${m.notes[0]}~${Math.round(m.notes[1] * 1.8)} × ${f}`), td(a), td(b));
+        // 137차: 게임이 실제로 곱하는 몫 — 보통 악마 × 층 × 체력 몫 · 층주 × 층주 몫 (BOSS_PAY) · 둘 다 노전 배수까지
+        const k0 = m.boss ? BOSS_PAY[k] ?? 1 : f * wv, lo0 = m.notes[0], hi0 = Math.round(m.notes[1] * 1.8), out1 = h('span', 'pct');
+        const upd = () => { const lo = a.value.trim() === '' ? lo0 : Math.max(0, Math.round(Number(a.value) || 0)), hi = Math.max(lo, b.value.trim() === '' ? hi0 : Math.round(Number(b.value) || 0)), r = k0 * mulNow(); out1.textContent = `${Math.max(1, Math.round(lo * r)).toLocaleString()}~${Math.max(1, Math.round(hi * r)).toLocaleString()}`; };
+        a.addEventListener('input', upd); b.addEventListener('input', upd); real.push(upd); upd();
+        tr.append(td(`${m.name.ko}${m.boss ? ' (층주)' : ''}`), td(`${lo0}~${hi0}`), td(a), td(b), td(out1));
         mt.append(tr); mIns.push([k, a, b]);
       }
-      det.append(h('h4', '', '악마마다 떨어뜨리는 노전 (층 배수 전)'), mt);
+      iMul.addEventListener('input', () => { for (const u of real) u(); });
+      det.append(h('h4', '', `악마마다 떨어뜨리는 노전 — 한 마리 실제 = 노전 × ${+(f * wv).toFixed(2)} (층 ${f} × 체력 몫 ${wv}) × 노전 배수 · 층주는 × 층주 몫`), mt);
       // 보상 물건: 뽑힐 비중 (76차: '무게' → '뽑힐 비중', 떨어진 것 중 % · 한 마리당 %를 함께)
       const base = new Map(HELL_LOOT[f] ?? []);
       const cur = new Map<string, number>(base);
       for (const [k, w] of Object.entries(fd.items ?? {})) { if (!(w > 0)) { if (base.has(k)) cur.set(k, 0); else cur.delete(k); } else cur.set(k, w); } // 123차: 0으로 끈 기본 물건도 줄에 남긴다 (증발하지 않게)
       const it = h('table', 'drop-table loot');
       const fmt = (v: number) => (v >= 1 ? v.toFixed(1) : v >= 0.1 ? v.toFixed(2) : v.toFixed(3)) + '%';
-      const rate = () => (iItem.value.trim() === '' ? DROP_DEFAULT.item : Math.max(0, Number(iItem.value) || 0) / 100);
+      const rate = () => (iItem.value.trim() === '' ? D0.item : Math.min(1, Math.max(0, Number(iItem.value) || 0) / 100)); // 137차: 비운 칸은 그 층 기본값
       const shares: [string, HTMLElement, HTMLElement][] = [];
       const relabel = () => {
         const total = [...cur.values()].reduce((x, y) => x + y, 0) || 1, r = rate();
@@ -522,7 +531,7 @@ function adminDrops() {
       };
       iItem.addEventListener('input', relabel);
       drawItems();
-      const reset = () => { for (const i of [iItem, iElite, iShard, iShardB, iMul]) i.value = ''; for (const [, a, b] of mIns) { a.value = ''; b.value = ''; } cur.clear(); for (const [k, w] of base) cur.set(k, w); drawItems(); };
+      const reset = () => { for (const i of [iItem, iElite, iShard, iShardB, iMul]) i.value = ''; for (const [, a, b] of mIns) { a.value = ''; b.value = ''; } for (const u of real) u(); cur.clear(); for (const [k, w] of base) cur.set(k, w); drawItems(); };
       resets.push(reset);
       det.append(h('h4', '', '보상 물건 — 물건이 떨어질 때(위의 물건 확률) 뽑힐 비중대로 하나를 고른다'), h('p', 'hint', '뽑힐 비중은 퍼센트가 아니라 서로의 비율입니다 (비중 2는 비중 1보다 두 배 자주). 한 마리당 = 물건 확률 × 떨어진 것 중 %. 깊은 층일수록 장비의 기본 비중이 저절로 커집니다 (층마다 +35%).' + (f === 7 ? ' 감옥문 열쇠는 이 표와 따로 떨어집니다 (한 마리당 8% · 사나운 것 · 우두머리 18% · 층주는 늘 2개).' : '')), it);
       det.append(resetBtn(reset, `${f}층`));

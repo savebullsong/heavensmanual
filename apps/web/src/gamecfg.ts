@@ -20,7 +20,7 @@ export interface DropCfg { /** 122차 */ cities?: Record<string, CityDrop>; floo
 export interface XchCfg { cashPerObol?: number; cashFeeRate?: number; cashFeeBase?: number; bahtPerObol?: number; obolFeeRate?: number; obolFeeBase?: number }
 export interface BankCfg { /** 태국 연 금리 % */ th?: number; /** 한국 연 금리 % */ kr?: number; /** 적용한 달 (YYYY-MM) */ month?: string; /** 98차 환전 비율 (현실 ↔ 지옥, 바트 — 102차부터 쓰지 않는다) */ xch?: XchCfg; /** 102차 환전 (원화 기준) */ xchW?: XchW }
 
-import { DROP_DEFAULT, REAL_DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT, XCHW_DEFAULT, XCH_WON, HUNGER_DEFAULT, type XchW } from './cfgdefaults.ts';
+import { DROP_DEFAULT, REAL_DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT, XCHW_DEFAULT, XCH_WON, HUNGER_DEFAULT, dropDefaultAt, type XchW } from './cfgdefaults.ts';
 export { DROP_DEFAULT, REAL_DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT, XCHW_DEFAULT, HUNGER_DEFAULT };
 
 let drops: DropCfg = {};
@@ -29,11 +29,15 @@ let bank: BankCfg = {};
 let ads: { house?: boolean } = {};
 export function houseAdsOn() { return ads.house !== false; }
 
-export function dropCfg(f: number) {
-  const c = drops.floors?.[String(f)] ?? {};
+/**
+ * 층마다의 드랍. worth = 그 층 들판 악마의 체력 몫(hell.ts fieldHpMul — 층주 · 지옥 밖은 1).
+ * 137차: 관리자가 적은 확률은 그대로 한 마리당 확률 (관리자 화면의 숫자 = 실제) · 비운 칸만 기본값 × √worth (cfgdefaults dropDefaultAt)
+ */
+export function dropCfg(f: number, worth = 1) {
+  const c = drops.floors?.[String(f)] ?? {}, D = dropDefaultAt(worth), p = (v: unknown, d: number) => Math.min(1, num(v, d));
   return {
-    item: num(c.item, DROP_DEFAULT.item), elite: num(c.elite, DROP_DEFAULT.elite),
-    shard: num(c.shard, DROP_DEFAULT.shard), shardBoss: num(c.shardBoss, DROP_DEFAULT.shardBoss),
+    item: p(c.item, D.item), elite: p(c.elite, D.elite),
+    shard: p(c.shard, D.shard), shardBoss: p(c.shardBoss, DROP_DEFAULT.shardBoss),
     cashMul: num(c.cashMul, DROP_DEFAULT.cashMul), cash: c.cash ?? {}, items: c.items ?? {},
   };
 }

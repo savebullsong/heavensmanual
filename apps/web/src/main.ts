@@ -4034,7 +4034,7 @@ function reflEnd(win: boolean) {
   h.notes += n;
   ecoLog('earn', 'drop', n, true);
   toast(L.reflReward.replace('{n}', n.toLocaleString()), 'good');
-  const dc = dropCfg(h.floor);
+  const dc = dropCfg(h.floor, fieldHpMul(h.floor)); // 137차: 그 층 괴물 한 마리와 같은 확률 (체력 몫까지)
   if (Math.random() < dc.item) { let k = rollHellLoot(h.floor, Math.random, dc.items); if (k === 'tshard') k = rollHellLoot(h.floor, Math.random, dc.items); const it = itemByKey(k); if (it && k !== 'tshard') { addToBag(it); setTimeout(() => toast(L.reflRewardItem.replace('{item}', it.name[lang()]), 'good'), 1600); } }
   gainSoulExp(3);
   save(state); renderHud(); renderQuick();

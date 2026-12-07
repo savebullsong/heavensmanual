@@ -6,6 +6,14 @@
  */
 export const REAL_DROP_DEFAULT = { rare: 0.006, rareBig: 0.012, weapon: 0.015, gun: 0.006, cashMul: 1 };
 export const DROP_DEFAULT = { item: 0.05, elite: 0.1, shard: 0.012, shardBoss: 0.25, cashMul: 1, fbShard: 0.6, ujuFeather: 0.000001 }; // 107차 ujuFeather: 13층 인시토르가 우주새 깃털을 떨굴 확률 (0.0001%)
+/**
+ * 137차 층마다의 기본 확률 — 관리자가 비워 둔 칸에만 쓴다: 기본값 × √(그 층 들판 악마의 체력 몫, hell.ts fieldHpMul).
+ * 관리자가 적은 숫자는 곱하지 않고 그대로 한 마리당 확률이 된다 (예전엔 적은 숫자에도 √체력 몫을 곱해 4층 5%가 실제 3.7%였다). 층주 파편 · 노전 배수는 층과 무관
+ */
+export function dropDefaultAt(worth: number) {
+  const q = Math.sqrt(Math.max(0, Number.isFinite(worth) ? worth : 1));
+  return { item: DROP_DEFAULT.item * q, elite: DROP_DEFAULT.elite * q, shard: DROP_DEFAULT.shard * q };
+}
 /** 기본 금리: 태국 중앙은행 기준금리 1.00%(2026년 10월 28일 동결) · 한국은행 기준금리 3.00%(2026년 10월 22일 동결) — 관리자가 매달 바꾼다 */
 export const BANK_DEFAULT = { th: 1.0, kr: 3.0 };
 
