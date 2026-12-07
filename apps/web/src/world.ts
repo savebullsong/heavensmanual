@@ -247,7 +247,7 @@ export function evilNameColor(ev = 0): string {
   return `#${c(0xff, 0xff)}${c(0xf6, 0x3b)}${c(0xd8, 0x2e)}`;
 }
 /** 42차: t = 가는 곳(길의 끝), v = 걷는 빠르기 — 위치를 0.2초마다 보내지 않고 목적지만 보낸다 (받는 쪽이 길을 찾아 걷게 한다) */
-export interface NetPos { x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number }
+export interface NetPos { x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number] }
 interface Walker {
   /** 126차 보스의 회복력 (1초에 차는 체력 · 싸우는 중에도) */
   regen?: number;
@@ -445,6 +445,8 @@ interface Walker {
   beg?: boolean; // 2층 층주 구르마: 먹을 것을 든 영혼에게는 싸우지 않고 조른다
   asleep?: boolean; // 배불러 잠든 구르마
   lingerT?: number; // 싸우다 나간 사람의 몸이 남아 있는 시간
+  faceAt?: [number, number]; // 136차: 다른 사람 · 거울 — 이 자리를 바라본다 (쏘거나 치는 동안, 걸으면서도)
+  faceT?: number;
   /** 131차: 창을 내려 둔 사람 머리 위 '자리 비움' */
   afTag?: Container;
   /** 41차 몹 나누기: 방장이 붙인 번호 · 손님 기기에서는 방장 몹을 비추는 거울 */
@@ -648,6 +650,8 @@ export interface WorldHooks {
   bossClaim?(b: string, kid: string, peek?: boolean): boolean;
   /** 132차: 싸우는 중이라 말 걸기 · 프로필이 잠겼다 (아래쪽 알림) */
   talkLocked?(): void;
+  /** 136차: 내가 쐈다 — 자리를 곧장 보내 남의 화면에 화살이 늦지 않게 */
+  shot?(): void;
   /** 31차 염소대왕: 말을 걸면 상담 (떨어진 자들의 상담자 — 싸우지 않는다) */
   goatKing(): void;
   /** 48차: 층을 거니는 염소대왕과 이야기 */
@@ -10281,8 +10285,12 @@ export class WorldScene {
       sf: this.safeSpot() ? 1 : undefined,
       cb: this.combatT < 10 ? 1 : undefined,
       af: typeof document !== 'undefined' && document.visibilityState === 'hidden' ? 1 : undefined,
+      ft: p.act && p.act.anim !== 'fall' && p.target && p.target !== p ? [Math.round(p.target.x), Math.round(p.target.y)] : undefined, // 136차
+      sh: this.time - this.shotT < 1.2 ? [this.shotN, Math.round(this.shotAt[0] * 10) / 10, Math.round(this.shotAt[1] * 10) / 10, this.shotK] : undefined,
     };
   }
+  /** 136차: 내가 마지막으로 쏜 것 (남의 화면에 화살 · 총알 · 불길을 그리게) */
+  private shotN = 0; private shotT = -9; private shotK = 1; private shotAt: [number, number] = [0, 0];
   /**
    * 132차 말 걸기 · 프로필 잠금 (3초 규칙): 내가 적을 노리고 있거나, 누가 나를 노리고 다가오거나, 치거나 맞은 지 3초가 안 됐으면 — 남은 초 (0이면 열림)
    */
@@ -10741,7 +10749,7 @@ export class WorldScene {
       if (this.sentSig.get(w.nid) !== sig) { this.sentSig.set(w.nid, sig); descs.push(this.descOf(w)); }
       if (w.act !== w.netActRef) { w.netActRef = w.act; if (w.act && w.act.anim !== 'fall') w.netActN = ((w.netActN ?? 0) + 1) % 1000; }
       const row: unknown[] = [w.nid, Math.round(w.x * 100), Math.round(w.y * 100), Math.max(0, DIRS.indexOf(w.dir)), Math.round((100 * Math.max(0, w.hp)) / (w.maxHp || 1)), w.down > 0 ? 1 : 0, w.netActN ?? 0];
-      if (w.act && w.act.anim !== 'fall') row.push(w.act.anim);
+      if (w.act && w.act.anim !== 'fall') { row.push(w.act.anim); if (w.target) row.push(Math.round(w.target.x * 10), Math.round(w.target.y * 10)); } // 136차: 표적 자리 — 손님이 화살 · 총알 · 불길을 그린다
       rows.push(row);
     }
     if (descs.length) this.mobOut.desc(descs);
@@ -10767,7 +10775,7 @@ export class WorldScene {
     const st = typeof ht === 'number' && Number.isFinite(ht) ? ht : now - (Number.isNaN(this.hostOff) ? 0 : this.hostOff);
     for (const raw of l) {
       if (!Array.isArray(raw)) continue;
-      const [id, x, y, di, hp, dn, an, a] = raw as [number, number, number, number, number, number, number, string | undefined];
+      const [id, x, y, di, hp, dn, an, a, tx, ty] = raw as [number, number, number, number, number, number, number, string | undefined, number | undefined, number | undefined];
       const w = this.mirrors.get(id);
       if (!w) { this.askIds.add(id); continue; }
       const m = w.mirror!;
@@ -10779,7 +10787,11 @@ export class WorldScene {
       w.hp = ratio * w.maxHp;
       if (dn && w.down <= 0) { w.down = 999; w.act = { anim: 'fall', t: 0 }; w.path = []; if (this.player.target === w) this.player.target = null; }
       else if (!dn && w.down > 0) { w.down = 0; w.act = null; }
-      if (an !== m.an) { const first = m.an < 0; m.an = an; if (!first && a && !dn && w.cs?.counts[a as Anim]) w.act = { anim: a as Anim, t: 0 }; }
+      if (an !== m.an) {
+        const first = m.an < 0; m.an = an;
+        if (!first && a && !dn && w.cs?.counts[a as Anim]) w.act = { anim: a as Anim, t: 0 };
+        if (!first && a && !dn && typeof tx === 'number' && typeof ty === 'number') this.mirrorShot(w, a as Anim, tx / 10, ty / 10); // 136차
+      }
     }
   }
   mobDesc(host: string, l: unknown[]) {
@@ -11130,6 +11142,9 @@ export class WorldScene {
     if (info && JSON.stringify(info) !== JSON.stringify(r.rinfo)) { r.rinfo = info; this.dress(r, info.look, info.weapon, info.armor); }
     if (pos) {
       if (pos.a && pos.a !== r.rpos?.a) r.act = { anim: pos.a, t: 0 };
+      // 136차: 치거나 쏘는 동안은 표적을 본다 (도망가며 쏠 때 돌아보는 것 — 예전엔 남의 화면에서 걷는 쪽으로 쏘았다) · 쏜 것은 화살 · 총알 · 불길로 그린다
+      if (pos.ft) { r.faceAt = [pos.ft[0] + 0.5, pos.ft[1] + 0.5]; r.faceT = 0.7; }
+      if (pos.sh && pos.sh[0] !== r.rpos?.sh?.[0]) this.remoteShot(r, pos.sh);
       if (pos.h !== undefined && pos.h < (r.rpos?.h ?? 1)) r.barT = 5;
       r.rpos = pos;
       r.hp = pos.h ?? 1;
@@ -14728,31 +14743,34 @@ export class WorldScene {
     }
   }
 
+  /** 24차 화살 한 대: 쏜 이의 가슴께에서 표적까지 날아가 꽂힌다 (136차: 따로 떼어 남이 쏜 화살에도) */
+  private arrowFx(from: Walker, to: { x: number; y: number }) {
+    const g = new Graphics();
+    const [ax, ay] = iso(from.x, from.y), [bx, by] = iso(to.x, to.y);
+    const x0 = ax, y0 = ay - 30, x1 = bx, y1 = by - 26, a = Math.atan2(y1 - y0, x1 - x0);
+    g.moveTo(-9, 0).lineTo(5, 0).stroke({ color: 0xd8c8a0, width: 1.4 }).poly([5, -2, 9, 0, 5, 2]).fill(0xeeeeee).moveTo(-9, -2).lineTo(-6, 0).lineTo(-9, 2).stroke({ color: 0xc0402a, width: 1 });
+    g.rotation = a; g.position.set(x0, y0); g.zIndex = 1e6 - 4;
+    this.objects.addChild(g);
+    this.flyArrows.push({ g, x0, y0, x1, y1, t: 0, T: Math.max(0.04, Math.hypot(x1 - x0, y1 - y0) / 900) });
+  }
+  /** 총: 총구 불꽃과 가는 빛줄 (136차: 따로 떼어 남이 쏜 총알에도) */
+  private gunFx(from: Walker, to: { x: number; y: number }) {
+    const g = new Graphics();
+    const [ax, ay] = iso(from.x, from.y), [bx, by] = iso(to.x, to.y);
+    const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1;
+    const mx = ax + (dx / L) * 15, my = ay - 31 + (dy / L) * 7;
+    g.circle(mx, my, 6).fill({ color: 0xffb040, alpha: 0.35 }).circle(mx, my, 3).fill({ color: 0xfff2a0, alpha: 0.95 });
+    g.moveTo(mx, my).lineTo(bx, by - 26).stroke({ color: 0xfff6d8, width: 1, alpha: 0.55 });
+    g.circle(bx, by - 26, 2.5).fill({ color: 0xffe08a, alpha: 0.9 });
+    g.zIndex = 1e6 - 4;
+    this.objects.addChild(g);
+    this.floaters.push({ obj: g, t: 0.09, vy: 0 });
+  }
   private swing(from: Walker, to: Walker, ranged = false, flame = false) {
     if (flame) { this.flameJet(from, to); return; }
+    if (ranged && (from.isPlayer ? this.bowOn() : from.weapon === 'bow')) { this.arrowFx(from, to); return; }
+    if (ranged) { this.gunFx(from, to); return; }
     const g = new Graphics();
-    if (ranged && (from.isPlayer ? this.bowOn() : from.weapon === 'bow')) {
-      // 24차: 활 — 화살이 날아가 꽂힌다 (총구 불꽃 대신)
-      const [ax, ay] = iso(from.x, from.y), [bx, by] = iso(to.x, to.y);
-      const x0 = ax, y0 = ay - 30, x1 = bx, y1 = by - 26, a = Math.atan2(y1 - y0, x1 - x0);
-      g.moveTo(-9, 0).lineTo(5, 0).stroke({ color: 0xd8c8a0, width: 1.4 }).poly([5, -2, 9, 0, 5, 2]).fill(0xeeeeee).moveTo(-9, -2).lineTo(-6, 0).lineTo(-9, 2).stroke({ color: 0xc0402a, width: 1 });
-      g.rotation = a; g.position.set(x0, y0); g.zIndex = 1e6 - 4;
-      this.objects.addChild(g);
-      this.flyArrows.push({ g, x0, y0, x1, y1, t: 0, T: Math.max(0.04, Math.hypot(x1 - x0, y1 - y0) / 900) });
-      return;
-    }
-    if (ranged) {
-      const [ax, ay] = iso(from.x, from.y), [bx, by] = iso(to.x, to.y);
-      const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1;
-      const mx = ax + (dx / L) * 15, my = ay - 31 + (dy / L) * 7;
-      g.circle(mx, my, 6).fill({ color: 0xffb040, alpha: 0.35 }).circle(mx, my, 3).fill({ color: 0xfff2a0, alpha: 0.95 });
-      g.moveTo(mx, my).lineTo(bx, by - 26).stroke({ color: 0xfff6d8, width: 1, alpha: 0.55 });
-      g.circle(bx, by - 26, 2.5).fill({ color: 0xffe08a, alpha: 0.9 });
-      g.zIndex = 1e6 - 4;
-      this.objects.addChild(g);
-      this.floaters.push({ obj: g, t: 0.09, vy: 0 });
-      return;
-    }
     const [ax, ay] = iso(to.x, to.y);
     const anim = from.act?.anim;
     // 39차 타격감: 휘두르기는 상대 몸을 가로지르는 초승달 궤적(위에서 아래로), 찌르기는 곧게 꿰뚫는 줄, 주먹은 예전처럼 작은 엇갈린 줄
@@ -14839,6 +14857,39 @@ export class WorldScene {
     r.rvk = k;
     r.rvkT = Math.min(3.5, Math.abs(lead) / (v * Math.abs(k - 1) || 1));
   }
+  /** 136차: 방장의 쏘는 영혼 · 불을 뿜는 악마(거울)가 쏘기 시작했다 — 놓는 때에 맞춰 화살 · 총알 · 불길을 그린다 (피해는 방장 기기가) */
+  private mirrorShot(w: Walker, anim: Anim, x: number, y: number) {
+    const flame = !!w.mdef?.flame, ranged = w.weapon === 'pistol' || flame || !!w.spar?.ranged || !!w.shooter;
+    if (!ranged || anim === 'hit') return;
+    const p = this.player;
+    if (Math.hypot(w.x - p.x, w.y - p.y) > 30) return;
+    const at = (IMPACT[anim] ?? 1) / (ANIM_FPS[anim] ?? 10);
+    setTimeout(() => {
+      if (this.root.destroyed || w.sprite.destroyed || w.down > 0 || !this.walkers.includes(w)) return;
+      let to: Walker | null = null, bd = 1.6;
+      for (const o of this.walkers) { if (o === w || (o.down > 0 && !o.isPlayer)) continue; const d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; to = o; } }
+      const tgt = to ?? ({ x, y } as Walker), sp = this.spotOf(w);
+      if (flame) sfx.flame(sp); else if (w.weapon === 'bow') sfx.twang(sp); else sfx.gunshot(sp);
+      this.swing(w, tgt, !flame, flame);
+    }, Math.max(0, Math.min(0.8, at)) * 1000);
+  }
+  /** 136차: 다른 사람이 쐈다 — 표적 자리(그 곁에 누가 서 있으면 그 몸)로 화살 · 총알 · 불길을 그리고 소리를 낸다 (피해는 그 사람 기기가 이미 셈했다) */
+  private remoteShot(r: Walker, sh: [number, number, number, number]) {
+    const [, x, y, k] = sh;
+    if (![x, y].every(Number.isFinite)) return;
+    const p = this.player;
+    if (Math.hypot(r.x - p.x, r.y - p.y) > 40 && Math.hypot(x - p.x, y - p.y) > 40) return;
+    let to: Walker | null = null, bd = 1.6;
+    for (const w of this.walkers) { if (w === r || (w.down > 0 && !w.isPlayer)) continue; const d = Math.hypot(w.x - x, w.y - y); if (d < bd) { bd = d; to = w; } }
+    const tgt = to ?? ({ x, y } as Walker);
+    r.faceAt = [tgt.x, tgt.y]; r.faceT = Math.max(r.faceT ?? 0, 0.45);
+    r.dir = dirFromTile(tgt.x - r.x, tgt.y - r.y, r.dir);
+    if (!r.act || r.act.anim === 'hit') { const an: Anim = k === 1 ? 'bow' : 'shoot'; if (r.cs?.counts[an]) r.act = { anim: an, t: (IMPACT[an] ?? 1) / (ANIM_FPS[an] ?? 10) }; } // 동작이 아직 안 왔으면 놓는 순간부터
+    const sp = this.spotOf(r);
+    if (k === 2) { sfx.flame(sp); this.flameJet(r, tgt); return; }
+    if (k === 1) { sfx.twang(sp); this.arrowFx(r, tgt); return; } // 쏜 사람이 알린 갈래대로 (그 사람이 든 무기 정보가 늦게 와도)
+    sfx.gunshot(sp); this.gunFx(r, tgt);
+  }
   private moveRemote(w: Walker, dt: number) {
     const rp = w.rpos;
     if (!rp) return;
@@ -14885,6 +14936,7 @@ export class WorldScene {
         w.anim += dt * v * 8.5;
       } else { w.dir = rp.d; w.anim = 0; }
     }
+    if (w.faceT && w.faceT > 0 && w.faceAt) { w.faceT -= dt; w.dir = dirFromTile(w.faceAt[0] - w.x, w.faceAt[1] - w.y, w.dir); } // 136차: 쏘는 동안 표적 쪽
     this.pose(w, moving, dt);
     const [sx, sy] = iso(w.x, w.y);
     w.sprite.position.set(sx, sy);
@@ -15110,6 +15162,7 @@ export class WorldScene {
     // 창·채찍(멀리서 치는 근접 무기)은 맞은 상대를 잠시 묶는다 — 활을 든 상대가 달아나기 어렵게
     const bind = melee ? this.reachBind(w) : 0;
     this.slowNext = bind;
+    if (w.isPlayer && (ranged || flame)) { this.shotN = (this.shotN % 999) + 1; this.shotAt = [tg.x, tg.y]; this.shotT = this.time; this.shotK = flame ? 2 : this.bowOn() ? 1 : 3; this.hooks.shot?.(); } // 136차 1 화살 · 2 불길 · 3 총알
     this.swing(w, tg, ranged, flame);
     this.hit(w, tg, pd.dmg, pd.crit, this.kindOf(w));
     if (pd.splash && w.isPlayer && melee) this.splashHit(w, tg, pd.splash, range);

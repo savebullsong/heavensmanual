@@ -1647,7 +1647,8 @@ const hooks: WorldHooks = {
   },
   tickError(msg) { if (net.account()?.admin) toast(`⚠ ${msg.slice(0, 140)}`, 'evil'); }, // 61차: 관리자에게만 오류 첫 줄
   bossClaim(b, kid, peek) { return bossClaim(b, kid, !!peek); }, // 130차 채널 잠금
-  talkLocked() { toast(X132[lang()].talkLock); }, // 132차 싸우는 중엔 말 걸기 · 프로필 잠금 (끝나고 3초)
+  talkLocked() { toast(X132[lang()].talkLock); },
+  shot() { net.pokePos(); }, // 136차: 쏜 화살이 남의 화면에 늦지 않게 // 132차 싸우는 중엔 말 걸기 · 프로필 잠금 (끝나고 3초)
   fbossDown(key, mine) {
     const fb = (state.fb ??= {});
     fb[key] = { due: Date.now() + (FB_REAL[key]?.every ?? 0), day: today(), dead: true };

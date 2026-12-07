@@ -844,6 +844,7 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
     tick();
     timer = window.setInterval(() => tick(), 200);
     flushPos = () => tick(true);
+    pokeFn = () => tick(); // 136차: 쏜 것은 0.2초 틱을 기다리지 않고
   });
 }
 /** 133차: 보내는 자리마다 붙이는 차례 — 기기 시계(ms)라 새로 고쳐도 앞의 것보다 크다 */
@@ -852,9 +853,12 @@ function nextQ() { posSeq = Math.max(posSeq + 1, Date.now()); return posSeq; }
 /** 130차: 지금 자리를 곧장 보낸다 (앱을 내릴 때 — 그 뒤로는 기기가 잠들어 아무것도 못 보낸다) */
 let flushPos: (() => void) | null = null;
 export function sendPosNow() { try { flushPos?.(); } catch { /* 나가는 중 */ } }
+let pokeFn: (() => void) | null = null;
+/** 136차: 바뀐 것이 있으면 곧장 (presence는 다시 싣지 않는다) — 쏘는 순간 */
+export function pokePos() { try { pokeFn?.(); } catch { /* 무시 */ } }
 /** 구역 실시간 방에서만 나간다 (채널 로비는 그대로 — 같은 구역 안에서 채널을 고른 뒤 들어갈 때) */
 function dropZoneChannel() {
-  flushPos = null;
+  flushPos = null; pokeFn = null;
   peerSince.clear(); peerAway.clear(); curHost = ''; roleKey = '';
   if (timer) clearInterval(timer);
   timer = 0;
