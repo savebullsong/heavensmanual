@@ -633,14 +633,22 @@ const netDevice = (() => {
     return v === 'coly' || v === 'sb' ? v : null;
   } catch { return null; }
 })();
-let netMode: 'sb' | 'coly' = netDevice ?? 'sb';
+// 135차: 관리자 설정(net)을 마지막으로 읽은 값을 기기에 적어 두고 처음부터 그것으로 — 설정을 읽기 전에 첫 구역에 들어가거나 읽기에 실패해도
+//   다른 사람과 다른 길(Supabase ↔ 전용 서버)로 들어가 서로 안 보이는 일이 없게
+const NET_CFG_KEY = 'heavensmanual.netcfg';
+let netMode: 'sb' | 'coly' = netDevice ?? (() => { try { return localStorage.getItem(NET_CFG_KEY) === 'coly' ? 'coly' : 'sb'; } catch { return 'sb'; } })();
 let colyUrl = (() => { try { const u = new URLSearchParams(location.search).get('colyurl'); return import.meta.env.DEV && u && /^https?:\/\/[a-z0-9.:-]+$/i.test(u) ? u : COLY_URL; } catch { return COLY_URL; } })(); // 개발 중에만 ?colyurl= 로 내 컴퓨터 서버
 /** 관리자 설정(net: { mode, url })을 읽은 뒤 — 이 기기에서 정해 둔 것이 있으면 그것이 먼저. 다음 구역부터 적용 */
 export function setNetCfg(c: { mode?: unknown; url?: unknown } | null) {
   if (c && typeof c.url === 'string' && /^https:\/\/[a-z0-9.-]+$/i.test(c.url)) colyUrl = c.url;
-  if (netDevice) return;
-  netMode = c?.mode === 'coly' ? 'coly' : 'sb';
+  if (netDevice || !c) return; // 읽기에 실패했으면 지금 길 그대로
+  const prev = netMode;
+  netMode = c.mode === 'coly' ? 'coly' : 'sb';
+  try { localStorage.setItem(NET_CFG_KEY, netMode); } catch { /* 무시 */ }
+  if (prev !== netMode && channel) netModeHook?.(); // 135차: 하는 중에 바뀌었다 — 지금 구역을 새 길로 다시 들어간다 (다음 구역까지 기다리면 서로 안 보인다)
 }
+let netModeHook: (() => void) | null = null;
+export function onNetMode(f: (() => void) | null) { netModeHook = f; }
 export function netModeNow() { return netMode; }
 let colyPick: { want?: number; party?: string[] } = {};
 /** 개발용: 전용 서버에서 받은 것 세기 */

@@ -1458,6 +1458,7 @@ function joinNet(w: WorldScene) {
 let chanWant = 0, chanMovedNote = false, chanSeq = 0;
 net.onLobby(() => renderChanChip());
 // 채널 번호가 정해졌다 (Supabase: 고른 때 · 전용 서버: 서버가 알려 준 때)
+net.onNetMode(() => { if (scene === 'world' && world && !world.zone.interior) { for (const id of world.leaveChannel()) tradePeerGone(id); refreshParty(); joinNet(world); renderChanChip(); } }); // 135차: 관리자가 실시간 길을 바꿨다 — 지금 구역을 새 길로
 net.onChannel((c) => { renderChanChip(); if (chanMovedNote) { chanMovedNote = false; toast(X129[lang()].chanMoved.replace('{n}', String(c)), 'good'); } });
 /** 상단 장소 줄 곁의 채널 표시 — 채널이 둘 이상 열렸거나 내가 2채널 이상에 있을 때만 (한 채널뿐이면 숨긴다) */
 function renderChanChip() {
