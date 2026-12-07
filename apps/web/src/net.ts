@@ -782,7 +782,7 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
       const p = m.pos;
       const key = JSON.stringify({ ...p, x: 0, y: 0, d: p.m ? 0 : p.d });
       const still = p.m ? '' : `${p.x},${p.y},${p.d}`;
-      const beat = p.m ? (m.alone ? 6000 : 3000) : Infinity;
+      const beat = p.m ? (m.alone ? 6000 : 1500) : Infinity; // 132차: 걷는 중 확인을 3초 → 1.5초 (남의 화면에서 어긋남이 쌓이기 전에 맞춘다)
       if (force || key !== lastKey || (still && still !== lastStill) || now - lastSent > beat) {
         lastKey = key; lastStill = still; lastSent = now;
         lastPos = JSON.stringify(p);

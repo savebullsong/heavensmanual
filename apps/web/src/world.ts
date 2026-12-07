@@ -277,6 +277,8 @@ interface Walker {
   kind: 'player' | NpcKind | 'remote';
   rid?: string; rinfo?: RemoteInfo; rpos?: NetPos; // 다른 사람 (실시간)
   rpath?: [number, number][]; rto?: string; // 42차: 다른 사람이 보낸 목적지까지 내가 찾은 길
+  /** 132차: 받은 자리와 내 화면의 차이를 걸음 빠르기로 메운다 (곱 · 남은 시간) — 순간이동 대신 */
+  rvk?: number; rvkT?: number;
   hitBy?: boolean; // 대식자를 이미 친 적이 있다 (악행은 한 번만)
   farT?: number;
   giveUp?: boolean; // 대식자: 쫓는 사람이 멀리 떨어져 있던 시간 (오래 도망치면 포기)
@@ -639,6 +641,8 @@ export interface WorldHooks {
   fbossDown(key: string, mine: boolean): void;
   /** 130차: 층주 · 필드 보스의 몫 — 이번 주기에 받아도 되나 (peek = 적지 않고 보기만). 안 되면 main이 알린다 */
   bossClaim?(b: string, kid: string, peek?: boolean): boolean;
+  /** 132차: 싸우는 중이라 말 걸기 · 프로필이 잠겼다 (아래쪽 알림) */
+  talkLocked?(): void;
   /** 31차 염소대왕: 말을 걸면 상담 (떨어진 자들의 상담자 — 싸우지 않는다) */
   goatKing(): void;
   /** 48차: 층을 거니는 염소대왕과 이야기 */
@@ -4754,7 +4758,8 @@ export class WorldScene {
   }
   /** 화면 좌표의 홍보 말풍선 (누른 곳) */
   private promoAt(gx: number, gy: number): string | null {
-    for (const pr of this.promos.values()) { if (!pr.o.visible) continue; const b = pr.o.getBounds(); if (gx >= b.x - 4 && gx <= b.x + b.width + 4 && gy >= b.y - 4 && gy <= b.y + b.height + 8) return pr.user; }
+    // 132차: 내 말풍선은 눌러도 아무것도 열지 않는다 (그 자리를 누른 것으로)
+    for (const [pw, pr] of this.promos) { if (!pr.o.visible || pw === this.player) continue; const b = pr.o.getBounds(); if (gx >= b.x - 4 && gx <= b.x + b.width + 4 && gy >= b.y - 4 && gy <= b.y + b.height + 8) return pr.user; }
     return null;
   }
   // ───── 47차 천국의 닭 한 마리: 걷다 서서 모이를 쪼고, 가끔 푸드덕 ─────
@@ -10208,7 +10213,7 @@ export class WorldScene {
     return {
       x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, d: p.dir, m: p.path.length ? 1 : 0,
       t: end ? [end[0] + 0.5, end[1] + 0.5] : undefined,
-      v: end ? Math.round(p.speed * (isDanger(p.hp, p.maxHp) ? DANGER_SPEED : 1) * 100) / 100 : undefined,
+      v: end ? Math.round(this.moveSpeed(p) * 10) / 10 : undefined, // 132차: 무게 · 가시밭 · 물가 · 활 당김까지 든 실제 빠르기 (예전엔 기본 빠르기만 보내 남의 화면에서 앞서 가다 뒤로 튀었다)
       a: p.act && p.act.anim !== 'fall' ? p.act.anim : undefined,
       h: Math.round((p.hp / p.maxHp) * 100) / 100,
       c: this.criminalT > 0 ? 1 : undefined,
@@ -10217,6 +10222,25 @@ export class WorldScene {
       cb: this.combatT < 10 ? 1 : undefined,
       af: typeof document !== 'undefined' && document.visibilityState === 'hidden' ? 1 : undefined,
     };
+  }
+  /**
+   * 132차 말 걸기 · 프로필 잠금 (3초 규칙): 내가 적을 노리고 있거나, 누가 나를 노리고 다가오거나, 치거나 맞은 지 3초가 안 됐으면 — 남은 초 (0이면 열림)
+   */
+  talkLock(): number {
+    const p = this.player;
+    if (!p || this.dead || this.zone.interior) return 0;
+    const tg = p.target;
+    if (tg && tg.down <= 0 && (this.isFoe(tg) || tg.kind === 'remote') && Math.hypot(tg.x - p.x, tg.y - p.y) < 9) return 3; // 멀리 두고 온 대상은 싸움이 아니다
+    for (const w of this.walkers) if (w !== p && w.target === p && w.down <= 0 && !w.isPlayer && (this.isFoe(w) || !!w.mdef) && Math.hypot(w.x - p.x, w.y - p.y) < 9) return 3;
+    return this.combatT < 3 ? 3 - this.combatT : 0;
+  }
+  private talkLockSaid = -9;
+  /** 잠겨 있으면 아래쪽에 한 줄(1.5초에 한 번까지) 알리고 true */
+  private talkLockNote(): boolean {
+    const s0 = this.talkLock();
+    if (s0 <= 0) return false;
+    if (this.time - this.talkLockSaid > 1.5) { this.talkLockSaid = this.time; this.hooks.talkLocked?.(); }
+    return true;
   }
   /** 131차 '자리 비움' 꼬리표: 옅은 회색 알약 · 작은 초승달 */
   private afTagMake(): Container {
@@ -10999,13 +11023,15 @@ export class WorldScene {
       r.maxHp = 1;
       r.down = pos.k ? 999 : 0;
       r.lingerT = undefined;
-      if (Math.hypot(pos.x - r.x, pos.y - r.y) > 6) { r.x = pos.x; r.y = pos.y; r.rto = undefined; }
+      // 132차: 6칸만 어긋나도 그 자리로 '휙' 옮기던 것을 — 12칸이 넘을 때(문 · 엘리베이터 · 택시처럼 진짜로 옮겨 간 것)만 옮기고, 그 안은 걸음으로 메운다
+      if (Math.hypot(pos.x - r.x, pos.y - r.y) > 12) { r.x = pos.x; r.y = pos.y; r.rto = undefined; r.rvkT = 0; }
       // 42차: 목적지가 새로 오면 내 쪽에서 길을 찾아 그 사람을 걷게 한다
       const to = pos.m && pos.t ? `${pos.t[0]},${pos.t[1]}` : undefined;
       if (to !== r.rto) {
         r.rto = to;
         r.rpath = pos.m && pos.t ? findPath(this.zone, Math.floor(r.x), Math.floor(r.y), Math.floor(pos.t[0]), Math.floor(pos.t[1])) ?? [[Math.floor(pos.t[0]), Math.floor(pos.t[1])]] : [];
       }
+      if (pos.m && pos.t && r.rpath?.length) this.remoteCorrect(r, pos);
     }
   }
 
@@ -11664,6 +11690,7 @@ export class WorldScene {
   }
   /** 그 자리까지 걸어가서 말을 건다 (단 · 탁자 너머라 곁으로 갈 수 없는 이) */
   private approachSpot(w: Walker) {
+    if (this.talkLockNote()) return; // 132차
     const [x, y] = this.talkSpot(w);
     this.cancelActs();
     this.pending = { kind: 'talk', w };
@@ -11839,7 +11866,7 @@ export class WorldScene {
     this.endRestSit(); // 116차: 일을 마치고 주저앉아 있다가 누르면 일어난다
     if (this.seat) { if (!this.player.bubble) this.bubble(this.player, this.eatWant?.seated ? t().eatStay : t().svcStay); return; } // 46차: 예배 중에는 가만히 · 53차: 먹는 중이면 먹는 중이라고
     if (this.riding) return; // 46차: 놀이기구를 타는 동안
-    { const u = this.promoAt(gx, gy); if (u) { this.hooks.promo(u); return; } } // 47차: 홍보 말풍선을 누르면 그 사람의 프로필
+    { const u = this.promoAt(gx, gy); if (u) { if (this.talkLockNote()) return; this.hooks.promo(u); return; } } // 47차: 홍보 말풍선을 누르면 그 사람의 프로필 · 132차: 싸우는 중엔 열지 않는다
     if (this.dead) return;
     { const k = this.jobSignAt(gx, gy); if (k !== null && !this.working?.on && !this.workIn) { this.hooks.jobPost?.(k); return; } } // 117차: 구인 표지를 누르면 공고
     const L = t();
@@ -11901,6 +11928,7 @@ export class WorldScene {
       const fighting = this.recentAttacker(w.rid) && (this.combatT < OUT_OF_COMBAT_S || this.player.target === w); // 56차: 상호작용 태세여도 싸우는 중(반격)이면 정보 창 없이 바로 친다
       const pal = !!this.hooks.friendly?.(w.rid, w.rinfo); // 80차: 같은 파티 · 길드는 PK를 켜도 치지 않는다
       if (w.down <= 0 && !pal && (force || fighting || hostile || this.stance === 'all')) { this.attack(w); return; }
+      if (this.talkLockNote()) return; // 132차: 싸우는 중엔 그 사람의 정보 창도 열지 않는다
       const [sx, sy] = iso(w.x, w.y);
       this.hooks.person(w.rid, w.rinfo, sx * this.zoom + this.camera.x, (sy - 44 * BODY_K) * this.zoom + this.camera.y, () => this.attack(w));
       return;
@@ -12497,6 +12525,7 @@ export class WorldScene {
 
   /** 사람에게 다가가 말을 걸거나 살펴본다 */
   private approach(w: Walker, kind: 'talk' | 'look' | 'pick') {
+    if (kind === 'talk' && this.talkLockNote()) return; // 132차: 싸우는 중 · 누가 나를 노리는 중엔 말을 걸지 않는다 (걸어가지도 않는다)
     this.cancelActs();
     this.pending = { kind, w };
     if (kind === 'look') { this.finishPending(); return; }
@@ -12509,6 +12538,7 @@ export class WorldScene {
     const pd = this.pending;
     if (!pd) return;
     this.pending = null;
+    if (pd.kind === 'talk' && this.talkLockNote()) return; // 132차: 걸어가는 사이 싸움이 붙었으면 말을 걸지 않는다
     const L = t();
     const w = pd.w;
     if (pd.kind === 'pick') { this.doPick(w); return; } // 122차 소매치기
@@ -12946,6 +12976,7 @@ export class WorldScene {
     const info = this.zone.interior;
     const w = this.clerkW;
     if (!info || !w) return;
+    if (this.talkLockNote()) return; // 132차 (실내는 잠기지 않지만 같은 길로)
     if (w.patrol) { this.approach(w, 'talk'); return; } // 52차: 순찰하는 센터장 — 그 곁으로
     this.cancelActs();
     this.pending = { kind: 'talk', w };
@@ -14647,13 +14678,41 @@ export class WorldScene {
   }
 
   /** 다른 사람: 받은 위치로 부드럽게 따라간다 */
+  /**
+   * 132차 다른 사람 걸음 맞추기: 받은 자리(조금 전 그 사람의 자리)를 내가 걷게 한 길 위에 비춰 본다 —
+   *  · 길에서 1.5칸 넘게 벗어났으면(서로 다른 길) 받은 자리부터 길을 다시 찾고 그리로 이어 걷는다
+   *  · 길 위에서 앞서거나 뒤처졌으면 1.2초 동안 걸음을 늦추거나(최저 0.35배) 서둘러(최고 2.4배) 맞춘다 — 순간이동 없이
+   */
+  private remoteCorrect(r: Walker, pos: NetPos) {
+    const v = pos.v ?? 2.3, path = r.rpath ?? [];
+    const pts: [number, number][] = [[r.x, r.y], ...path.map(([i, j]) => [i + 0.5, j + 0.5] as [number, number])];
+    let best = Infinity, along = 0, run = 0;
+    for (let k = 0; k < pts.length - 1; k++) {
+      const [ax, ay] = pts[k], [bx, by] = pts[k + 1], sx = bx - ax, sy = by - ay, L = Math.hypot(sx, sy) || 1e-6;
+      let t = ((pos.x - ax) * sx + (pos.y - ay) * sy) / (L * L);
+      t = k === 0 ? Math.min(1, t) : Math.max(0, Math.min(1, t)); // 첫 마디는 뒤로도 늘려 본다 (받은 자리가 내 화면보다 뒤일 때)
+      const qx = ax + sx * t, qy = ay + sy * t, d = Math.hypot(pos.x - qx, pos.y - qy);
+      if (d < best) { best = d; along = run + t * L; }
+      run += L;
+    }
+    if (best > 1.5) { // 서로 다른 길: 받은 자리 칸을 거쳐 그 사람의 길로
+      const np = findPath(this.zone, Math.floor(pos.x), Math.floor(pos.y), Math.floor(pos.t![0]), Math.floor(pos.t![1]));
+      if (np) r.rpath = [[Math.floor(pos.x), Math.floor(pos.y)], ...np];
+      along = Math.hypot(pos.x - r.x, pos.y - r.y);
+    }
+    const lead = along + v * 0.15; // 보낸 뒤 오는 동안(약 0.15초) 그 사람은 더 걸었다
+    r.rvk = Math.max(0.35, Math.min(2.4, 1 + lead / (v * 1.2 || 1)));
+    r.rvkT = 1.2;
+  }
   private moveRemote(w: Walker, dt: number) {
     const rp = w.rpos;
     if (!rp) return;
     let moving = false;
     if (rp.t && rp.m && w.rpath) {
-      // 42차: 받은 목적지까지 내가 찾은 길을 그 사람의 빠르기로 걷는다 (위치는 가끔 오는 확인으로만 맞춘다)
-      const v = rp.v ?? 2.3;
+      // 42차: 받은 목적지까지 내가 찾은 길을 그 사람의 빠르기로 걷는다 (위치는 가끔 오는 확인으로만 맞춘다) · 132차: 어긋난 만큼 잠시 늦추거나 서두른다
+      const k = w.rvkT && w.rvkT > 0 ? (w.rvk ?? 1) : 1;
+      if (w.rvkT) w.rvkT = Math.max(0, w.rvkT - dt);
+      const v = (rp.v ?? 2.3) * k;
       let left = v * dt;
       while (left > 0 && w.rpath.length) {
         const [ti, tj] = w.rpath[0], tx = ti + 0.5, ty = tj + 0.5;
@@ -14670,7 +14729,7 @@ export class WorldScene {
       const dx = rp.x - w.x, dy = rp.y - w.y, d = Math.hypot(dx, dy);
       moving = d > 0.04;
       if (moving) {
-        const step = Math.min(d, (2.3 + d) * dt);
+        const step = Math.min(d, (2.3 + d * 1.2) * dt); // 멈춘 자리로: 멀수록 빨리 (12칸 안은 순간이동 없이 미끄러져)
         w.x += (dx / d) * step; w.y += (dy / d) * step;
         w.dir = dirFromTile(dx, dy, w.dir);
         w.anim += dt * 2.3 * 8.5;

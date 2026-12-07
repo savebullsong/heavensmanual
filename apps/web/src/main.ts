@@ -38,6 +38,7 @@ import { X128 } from './i128.ts';
 import { X129 } from './i129.ts';
 import { X130 } from './i130.ts';
 import { X131 } from './i131.ts';
+import { X132 } from './i132.ts';
 import { TRAITS, TX as TRAIT_TX, TRASH_DEATHS, traitDef, isTrait, rollTrait, traitPrice, bornHpRange, rollBornHpIn, wageMul, hireP, atkBonus, defBonus, isMeat, pickChance, stealMul, type TraitDef } from './traits.ts';
 import { TWO, DOT3 } from './sprites.ts';
 import { buildingName, buildingSub, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy, designateLaw, deptOf, signName, signNameZh2, mainPoi, thaiBankSign } from './names.ts';
@@ -1625,6 +1626,7 @@ const hooks: WorldHooks = {
   },
   tickError(msg) { if (net.account()?.admin) toast(`⚠ ${msg.slice(0, 140)}`, 'evil'); }, // 61차: 관리자에게만 오류 첫 줄
   bossClaim(b, kid, peek) { return bossClaim(b, kid, !!peek); }, // 130차 채널 잠금
+  talkLocked() { toast(X132[lang()].talkLock); }, // 132차 싸우는 중엔 말 걸기 · 프로필 잠금 (끝나고 3초)
   fbossDown(key, mine) {
     const fb = (state.fb ??= {});
     fb[key] = { due: Date.now() + (FB_REAL[key]?.every ?? 0), day: today(), dead: true };
@@ -4614,7 +4616,7 @@ async function openGuild(tab: 'mine' | 'rank' = guildTab) {
     if (my !== guildDraw) return;
     list.innerHTML = '';
     const sr = document.createElement('div'); sr.className = 'guild-search';
-    const si = document.createElement('input'); si.placeholder = L.guildSearchPh; si.value = query; si.maxLength = 16;
+    const si = document.createElement('input'); si.placeholder = L.guildSearchPh; si.value = query; si.maxLength = 16; si.enterKeyHint = 'search'; // 132차: 글자판 Enter 자리에 '검색'
     const sb = document.createElement('button'); sb.textContent = L.guildSearch;
     const go = () => { query = si.value.trim(); void draw(); };
     sb.onclick = go; si.onkeydown = (ev) => { if (ev.key === 'Enter') go(); };
@@ -8846,7 +8848,7 @@ function feed(text: string, kind: 'chat' | 'party' = 'party', tone: '' | 'good' 
   setTimeout(() => el.classList.add('out'), stay);
   setTimeout(() => el.remove(), stay + 700);
 }
-/** 모바일: 빠른 칸 왼쪽의 아주 흐린 키보드 단추 · PC: Enter */
+/** 아주 흐린 키보드 단추 (체력 막대 오른쪽) · PC는 Enter도 — 132차: PC에도 다시 보인다 */
 const chatKey = document.createElement('button');
 chatKey.className = 'chat-key';
 chatKey.type = 'button';
@@ -8856,19 +8858,22 @@ document.body.appendChild(chatKey);
 const coarse = () => matchMedia('(pointer: coarse)').matches;
 /** 103차: 싸우다 엄지가 닿던 아래(빠른 칸 곁)에서 위로 — 체력 막대 오른쪽 (현실에서 지갑 칸이 붙어 있으면 그 오른쪽) */
 function placeChatKey() {
-  chatKey.hidden = scene !== 'world' || !coarse();
-  chatKey.title = chatKey.ariaLabel = t().chatKey;
+  chatKey.hidden = scene !== 'world'; // 132차: PC에도 (Enter 말고 누를 곳이 있어야 한다)
+  chatKey.title = chatKey.ariaLabel = coarse() ? t().chatKey : `${t().chatKey} (Enter)`;
   if (chatKey.hidden) return;
   const stat = (document.querySelector('#hud .hud-stat .hs-body') ?? document.querySelector('#hud .hud-stat')) as HTMLElement | null;
   const money = document.querySelector('#hud .hud-money') as HTMLElement | null;
   const r = stat?.getBoundingClientRect();
   if (!r || r.width <= 0) { chatKey.hidden = true; return; }
-  let x = r.right;
+  let x = r.right, cy = r.top + r.height / 2;
   const m = money?.getBoundingClientRect();
-  if (m && m.width > 0 && m.left < window.innerWidth / 2 && m.left - r.right < 40) x = m.right; // 지갑 칸이 바로 옆이면 그 오른쪽
+  if (m && m.width > 0 && m.left < window.innerWidth / 2) {
+    if (m.top >= r.bottom - 4) { x = m.right; cy = m.top + m.height / 2; } // 132차: 세로 휴대폰 — 지갑이 아랫줄로 내려가면 지갑 오른쪽 (체력 막대 위에 겹쳐 그려지던 것)
+    else if (m.left >= r.right - 4 && m.left - r.right < 40) x = m.right; // 지갑 칸이 바로 옆이면 그 오른쪽
+  }
   const size = 34;
   chatKey.style.left = `${Math.round(x + 8)}px`;
-  chatKey.style.top = `${Math.round(r.top + (r.height - size) / 2)}px`;
+  chatKey.style.top = `${Math.round(cy - size / 2)}px`;
   if (money) chatKeyRO.observe(money); // 지갑 금액이 길어지면 따라 옮긴다
 }
 const chatKeyRO = new ResizeObserver(() => requestAnimationFrame(placeChatKey));
@@ -8907,6 +8912,8 @@ function chatViewport() {
 }
 function openChat() {
   if (scene !== 'world' || !world) return;
+  { const ae = document.activeElement; if (isField(ae) && !ae.closest('.chat-bar')) return; } // 132차: 설정 같은 데서 글을 쓰는 중이면 채팅줄을 겹쳐 열지 않는다
+  if (coarse() && Date.now() - fieldLeftAt < 350) return; // 휴대폰: 키보드 단추를 누르는 순간 그 칸이 먼저 포커스를 잃는다 — 바로 앞까지 쓰던 중이면 같다
   if (document.querySelector('.chat-bar')) { (document.querySelector('.chat-bar input') as HTMLInputElement | null)?.focus(); return; }
   const L = t();
   const bar = document.createElement('form');
@@ -8940,6 +8947,90 @@ function openChat() {
   inp.focus();
 }
 chatKey.onclick = (e) => { e.stopPropagation(); openChat(); };
+
+// ───────────────────────── 132차 휴대폰 글자판 · 뒤로 가기 ─────────────────────────
+/** 글을 쓰는 칸인가 (단추 · 체크 같은 input은 아니다) */
+function isField(el: Element | null): el is HTMLElement {
+  if (!el) return false;
+  if (el.tagName === 'TEXTAREA' || (el as HTMLElement).isContentEditable) return true;
+  return el.tagName === 'INPUT' && !/^(button|submit|reset|checkbox|radio|range|color|file|image|hidden)$/i.test((el as HTMLInputElement).type);
+}
+let fieldLeftAt = 0;
+/** 아이폰은 글자판 위에 '완료' 줄이 이미 있다 — 같은 단추를 두 번 보이지 않는다 */
+const iosLike = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const kbBtn = document.createElement('button');
+kbBtn.type = 'button';
+kbBtn.className = 'kb-down';
+kbBtn.hidden = true;
+kbBtn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="18" height="10" rx="2"/><path d="M7 7h.01M10.5 7h.01M14 7h.01M17 7h.01M8.5 10.3h7M8.5 17.5l3.5 3 3.5-3"/></svg><span></span>';
+kbBtn.onpointerdown = (e) => { e.preventDefault(); e.stopPropagation(); }; // 누르는 순간 칸이 포커스를 잃어 단추가 사라지지 않게
+kbBtn.onclick = (e) => { e.stopPropagation(); const ae = document.activeElement; if (ae instanceof HTMLElement) ae.blur(); kbBtn.hidden = true; };
+document.body.appendChild(kbBtn);
+let kbField: HTMLElement | null = null, kbBase = window.visualViewport?.height ?? window.innerHeight;
+function kbPlace() {
+  const vv = window.visualViewport;
+  const up = !!kbField && kbField.isConnected && coarse() && !iosLike && (!vv || vv.height < kbBase * 0.86); // 글자판이 실제로 올라와 있을 때만
+  if (!up) { kbBtn.hidden = true; return; }
+  (kbBtn.querySelector('span') as HTMLElement).textContent = X132[lang()].kbDown;
+  kbBtn.hidden = false;
+  const w = kbBtn.offsetWidth, h = kbBtn.offsetHeight, ox = vv?.offsetLeft ?? 0, oy = vv?.offsetTop ?? 0, vw = vv?.width ?? window.innerWidth, vh = vv?.height ?? window.innerHeight;
+  let top = oy + vh - h - 8, left = ox + vw - w - 10;
+  const f = kbField!.getBoundingClientRect();
+  const hit = (t0: number, l0: number) => !(l0 > f.right || l0 + w < f.left || t0 > f.bottom || t0 + h < f.top);
+  if (hit(top, left)) { top = oy + 10; if (hit(top, left)) left = ox + 10; } // 쓰는 칸을 가리면 위로
+  kbBtn.style.top = `${Math.round(top)}px`;
+  kbBtn.style.left = `${Math.round(left)}px`;
+}
+document.addEventListener('focusin', (e) => {
+  const el = e.target as Element;
+  if (!isField(el)) return;
+  kbField = el;
+  document.body.classList.add('typing');
+  if (el.tagName === 'INPUT' && !el.closest('form') && !el.hasAttribute('enterkeyhint')) el.setAttribute('enterkeyhint', 'done'); // 글자판의 Enter 자리에 '완료'
+  kbPlace();
+  setTimeout(kbPlace, 320); setTimeout(kbPlace, 700); // 글자판이 다 올라온 뒤에 한 번 더
+});
+document.addEventListener('focusout', (e) => {
+  if (isField(e.target as Element) && !(e.target as Element).closest('.chat-bar')) fieldLeftAt = Date.now();
+  setTimeout(() => { if (isField(document.activeElement)) return; kbField = null; kbBtn.hidden = true; document.body.classList.remove('typing'); }, 220);
+});
+/** 휴대폰: 폼이 아닌 한 줄 칸에서 Enter(완료)를 누르면 글자판을 내린다 (설정의 이름 · 소개 같은 칸) */
+document.addEventListener('keydown', (e) => {
+  const el = e.target as Element;
+  if (e.key !== 'Enter' || e.isComposing || !coarse() || el.tagName !== 'INPUT' || !isField(el) || el.closest('form')) return;
+  (el as HTMLElement).blur();
+});
+window.visualViewport?.addEventListener('resize', () => { if (!kbField) kbBase = Math.max(kbBase * 0.5, window.visualViewport!.height); kbPlace(); });
+window.visualViewport?.addEventListener('scroll', () => { if (kbField) kbPlace(); });
+window.addEventListener('orientationchange', () => setTimeout(() => { if (!kbField) kbBase = window.visualViewport?.height ?? window.innerHeight; }, 400));
+
+/** 뒤로 가기(안드로이드 단추 · 아이폰 가장자리 밀기)를 눌러도 바로 꺼지지 않는다:
+ *  글자판 → 채팅줄 → 맨 위 창 순서로 닫고, 닫을 것이 없으면 '한 번 더 누르면 나갑니다' */
+let backArmed = false, backExitUntil = 0;
+function backArm() {
+  if (backArmed || !coarse() || Date.now() < backExitUntil) return;
+  try { if (!(history.state as { hmGuard?: number } | null)?.hmGuard) history.pushState({ ...(history.state ?? {}), hmGuard: 1 }, ''); backArmed = true; } catch { /* 무시 */ }
+}
+document.addEventListener('pointerdown', backArm, true); // 사람이 누른 뒤에만 쌓는다 (크롬은 누르지 않고 쌓은 칸을 건너뛴다)
+function backTop(): boolean {
+  const ae = document.activeElement;
+  if (isField(ae)) { ae.blur(); return true; }
+  if (document.querySelector('.chat-bar')) { closeChat(); return true; }
+  const pc = document.querySelector('.prof-card'); if (pc) { (pc.querySelector('.menu-close') as HTMLElement | null)?.click(); pc.remove(); return true; }
+  const tm = document.querySelector('.target-menu'); if (tm) { tm.remove(); return true; }
+  const cl = [...document.querySelectorAll<HTMLElement>('.menu-close')].filter((b) => b.offsetParent !== null && !b.closest('[hidden]'));
+  if (cl.length) { cl[cl.length - 1].click(); return true; }
+  return false;
+}
+window.addEventListener('popstate', (e) => {
+  if ((e.state as { hmGuard?: number } | null)?.hmGuard) return; // 앞으로 가기로 다시 들어온 것
+  if (!backArmed) return;
+  backArmed = false;
+  if (backTop()) { backArm(); return; }
+  backExitUntil = Date.now() + 2200; // 이 사이에 한 번 더 누르면 정말 나간다
+  toast(X132[lang()].backAgain);
+  setTimeout(() => { backExitUntil = 0; backArm(); }, 2300); // 두 번째를 누르지 않았으면 다시 지킨다
+});
 const chatHeard = new Map<string, number[]>();
 net.setChatHook((from, raw) => {
   const text = chatClean(raw);
@@ -13197,8 +13288,8 @@ function profileCard(p: { username: string; name: string; rank: number; intro: s
   document.querySelector('.prof-card')?.remove();
   const el = document.createElement('div');
   el.dataset.user = p.username;
-  if (p.loading) el.classList.add('loading');
   el.className = `prof-card th-${PROF_THEMES.includes(p.theme) ? p.theme : 'gold'} fr-${PROF_FRAMES.includes(p.frame) ? p.frame : 'plain'}`;
+  if (p.loading) el.classList.add('loading'); // 132차: className을 정한 뒤에 (먼저 붙이면 지워져 숨 쉬는 표시가 안 보였다)
   el.innerHTML = `<div class="pc-in"><button class="menu-close">✕</button><div class="pc-orn"></div><p class="pc-title"></p><h3 class="pc-name"></h3><p class="pc-rank"></p><p class="pc-guild" hidden></p><p class="pc-intro"></p><p class="pc-contact"></p><a class="pc-link primary" target="_blank" rel="noopener noreferrer nofollow"></a></div>`;
   const q = <T extends Element>(s: string) => el.querySelector(s) as T;
   q<HTMLElement>('.pc-title').textContent = p.title; q<HTMLElement>('.pc-title').hidden = !p.title;
@@ -13211,9 +13302,19 @@ function profileCard(p: { username: string; name: string; rank: number; intro: s
   const ok = /^https?:\/\/\S+$/i.test(p.link);
   a.hidden = !ok;
   if (ok) { a.href = p.link; a.textContent = L.profVisit.replace('{host}', (() => { try { return new URL(p.link).host; } catch { return p.link; } })()); }
-  q<HTMLButtonElement>('.menu-close').onclick = () => el.remove();
-  el.onclick = (e) => { if (e.target === el) el.remove(); };
+  // 132차: 화면을 덮지 않는 작은 카드 — 바깥을 누르면 닫히고 그 누름은 그대로 게임에 간다 · 싸움이 붙으면 스스로 닫힌다
+  let off: ((e: PointerEvent) => void) | null = null, tick = 0;
+  const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); }; // PC: Esc로 닫는다
+  const close = () => { el.remove(); if (off) document.removeEventListener('pointerdown', off, true); off = null; document.removeEventListener('keydown', esc); clearInterval(tick); };
+  document.addEventListener('keydown', esc);
+  q<HTMLButtonElement>('.menu-close').onclick = close;
   document.body.appendChild(el);
+  setTimeout(() => {
+    if (!el.isConnected) return;
+    off = (e: PointerEvent) => { if (!el.isConnected || !el.contains(e.target as Node)) close(); };
+    document.addEventListener('pointerdown', off, true);
+  }, 0);
+  tick = window.setInterval(() => { if (!el.isConnected || (world && world.talkLock() > 0)) close(); }, 400);
 }
 /** 내 머리 위 홍보 말풍선 켜고 끄기 (다른 사람에게는 접속 정보로 함께 간다) */
 function applyPromo() { const acc = net.account(); world?.setMyPromo(acc && promoOn() && myIntro ? myIntro.slice(0, 60) : null, acc?.username ?? ''); }
