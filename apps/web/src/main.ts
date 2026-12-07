@@ -13336,7 +13336,7 @@ function syncFightUi() {
   const fight = on && !!world!.fighting;
   stanceBox.classList.toggle('fighting', fight);
   const sm = stanceBox.querySelector('.st-sword small') as HTMLElement | null;
-  const want = fight ? t().atkStopBtn : t().atkBtn;
+  const want = t().atkBtn; // 143차 후속: 단추는 늘 '공격' (멈추기는 이동) — 싸우는 중엔 테두리 빛(.fighting)만
   if (sm && sm.textContent !== want) { sm.textContent = want; fitStanceLabels(); }
   lockChip.hidden = !info;
   if (info) {

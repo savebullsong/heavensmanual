@@ -209,9 +209,9 @@ export const RESURRECTION_COOLDOWN_H = 24;
 /** 부활하면 최대 체력의 30%로 일어난다 */
 export const RESURRECTION_HP = 0.3;
 
-/** 신앙 → 치명타 확률(%) = 1 + 신앙 × 0.3, 최대 30. 치명타는 피해 2배
- *  78차(스탯 99 기준 맞춤): 신앙이 가장 크게(× 0.3) · 민첩이 조금(× 0.05). 신앙 99 = 30.7% · 신앙 99 + 민첩 99 = 35.65%, 최대 40 */
-export const CRIT_MAX = 40;
+/** 신앙 → 치명타 확률(%) = 1 + 신앙 × 0.3 + 민첩 × 0.05, 최대 50 (143차). 치명타는 피해 2배
+ *  78차(스탯 99 기준 맞춤): 신앙이 가장 크게(× 0.3) · 민첩이 조금(× 0.05). 신앙 99 = 30.7% · 신앙 99 + 민첩 99 = 35.65% (그 위는 장비 몫) */
+export const CRIT_MAX = 50; // 143차 후속: 40 → 50 (스탯만으로는 35.65% — 위 몫은 앞으로 치명타 장비)
 export function critChance(fai: number, agi = 0): number {
   return Math.min(CRIT_MAX, 1 + Math.max(0, fai) * 0.3 + Math.max(0, agi) * 0.05);
 }
