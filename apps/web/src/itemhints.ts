@@ -73,7 +73,7 @@ const FX: Record<'haste' | 'steal' | 'carry' | 'slow' | 'burn' | 'dr' | 'enhW' |
 };
 const USE: Record<NonNullable<ItemDef['use']>, L3> = {
   diary: { ko: '펼쳐 읽으면 가장 가까운 우주새로 데려다줄 것 같다.', th: 'เปิดอ่านแล้วน่าจะพาไปยังร้านนกจักรวาลที่ใกล้ที่สุด', en: 'Read it and it might carry you to the nearest Cosmic Bird.' },
-  marionette: { ko: '줄을 당기면 잠시 곁에서 함께 싸워 줄 것 같다.', th: 'ดึงเชือกแล้วน่าจะมาสู้อยู่ข้าง ๆ สักพัก', en: 'Pull the strings and it might fight at your side for a while.' },
+  marionette: { ko: '줄을 당기면 곁에서 함께 싸워 줄 것 같다. 실이 끊기기 전까지는.', th: 'ดึงเชือกแล้วน่าจะมาสู้อยู่ข้าง ๆ จนกว่าด้ายจะขาด', en: 'Pull the strings and it might fight at your side — until the thread snaps.' }, // 139차: 시간 제한이 없어졌다
   wear: { ko: '몸에 걸치는 물건이다.', th: 'เป็นของสำหรับสวมใส่', en: 'Something to wear.' },
   tame: { ko: '주문을 읽으면 사나운 것 하나쯤은 길들일 수 있을 것 같다.', th: 'อ่านคาถาแล้วน่าจะทำให้สัตว์ดุร้ายเชื่องได้สักตัว', en: 'Read the spell and you might tame one wild thing.' },
   letter: { ko: '봉투가 이상하게 무겁다. 보내려면 내 쪽에서 무언가를 크게 내줘야 할 것 같다. 하루에 한 번이 고작이겠다.', th: 'ซองหนักอย่างประหลาด ถ้าจะส่งคงต้องเสียอะไรไปมากโข วันละครั้งก็คงมากแล้ว', en: 'The envelope is strangely heavy. Sending it would cost you dearly — once a day at most.' },

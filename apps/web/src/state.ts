@@ -90,7 +90,7 @@ export interface Save {
   ysAsk?: number; ysSeen?: boolean;
   adminTrip?: 'real' | 'ghost' | 'heaven' | 'hell'; // 관리자가 시찰(지옥 층 이동·천국)을 떠나기 전의 세계 (돌아갈 곳)
   /** 천국: 환생할 때 받을 선행 보너스 (영혼 경험치) */
-  heaven?: { /** 138차: 죽어서 막 깨어났다 — 황색날개의 첫 대화를 아직 다 듣지 않았다 */ greet?: boolean; /** 138차: 그때의 선업 (첫 대화에서 말한다) */ arrGood?: number; /** 138차: 지난 생에도 천국에서 황색날개를 만났다 */ again?: boolean; /** 138차: 오늘 예배에 누가 데리러 오고 어느 성소인가 (하루에 한 번 정한다) */ svcPlan?: { day: string; who: 'yw' | 'noeul'; kind: 'church' | 'temple' | 'mosque' }; met?: boolean; admin?: boolean; adapted?: boolean; ywLost?: boolean; rites?: number; noeulMet?: boolean; acc?: 'lover' | 'friend' | 'family' | 'alone'; svcDay?: string; homeSeen?: boolean; praise?: number; gifts?: number; dates?: { day: string; keys: string[]; n: number } }; // 35차 acc = 아큐버스와 정한 사이 // 21차: 행사에 다녀와 익숙해졌나 · 안내천사를 따돌렸나 · 다녀온 행사 수
+  heaven?: { /** 138차: 죽어서 막 깨어났다 — 황색날개의 첫 대화를 아직 다 듣지 않았다 */ greet?: boolean; /** 138차: 그때의 선업 (첫 대화에서 말한다) */ arrGood?: number; /** 138차: 지난 생에도 천국에서 황색날개를 만났다 */ again?: boolean; /** 138차: 오늘 예배에 누가 데리러 오고 어느 성소인가 (하루에 한 번 정한다) */ svcPlan?: { day: string; who: 'yw' | 'noeul'; kind: 'church' | 'temple' | 'mosque' }; /** 139차: 천국 음식 · 술로 쌓인 임시 체력 (1,000까지) */ joy?: number; /** 139차 번지 점프: 이때까지는 또 뛰려 하면 막는다 · 그날 건져 올린 이 */ bungeeBan?: number; bungeeWho?: 'yw' | 'noeul'; met?: boolean; admin?: boolean; adapted?: boolean; ywLost?: boolean; rites?: number; noeulMet?: boolean; acc?: 'lover' | 'friend' | 'family' | 'alone'; svcDay?: string; homeSeen?: boolean; praise?: number; gifts?: number; dates?: { day: string; keys: string[]; n: number } }; // 35차 acc = 아큐버스와 정한 사이 // 21차: 행사에 다녀와 익숙해졌나 · 안내천사를 따돌렸나 · 다녀온 행사 수
   /** 52차 천국 1층 주민센터 번호표 (n = 내 번호 · from = 뽑을 때 창구 번호 · at = 불리는 때, 실제 시간 5분 뒤) · 구내식당 배급 받은 때 */
   hticket?: { n: number; from: number; at: number; called?: boolean };
   /** 53차 천국의 폭력: 이번 기회에서 몇 번 쳤나 · 마지막 기회를 받았나 · 지하 감옥(풀려나는 때) · 환생 로비로 쫓겨났나 · 황색날개가 징벌로 자리를 비우는 때 · 돌아와 징벌 얘기를 할 차례 */
@@ -103,7 +103,10 @@ export interface Save {
   callDeclined?: number; // 54차 미스 황 · 황혼 전화를 거절한 횟수
   repairDue?: number; repairDone?: boolean; hutWater?: boolean; // 54차 수리 천사
   /** 60차 루카의 주문서로 길들인 짐승 (괴물 열쇠 · 떠나는 때) — 지옥 안에서 구역을 옮겨도 따라온다 */
-  pet?: { key: string; until: number };
+  /** 60차 길들인 짐승 · 139차: 시간 제한 없이 쓰러질 때까지 (frac = 체력 몫 · until은 예전 저장) */
+  pet?: { key: string; until?: number; frac?: number };
+  /** 139차 마리오네트: 쓰러질 때까지 곁에 (다시 접속해도 · 환생하면 사라진다) */
+  marion?: { key: string; frac: number };
   /** 60차 9층 템포의 소포: 다음 생의 나에게 하루 한 번 노잣돈 (pending = 부쳤지만 아직 다음 생이 오지 않음 · box = 다음 생 우체국에 도착) */
   tempo?: { pending: number; box: number; day?: string };
   /** 60차 3단계 11층 무명의 기록관: 싸우다 죽은 일(d) · 필드 보스(fb) · 층주(fl)를 쓰러뜨린 일 — 생을 건너도 남는다 · 열둘마다 보상(claimed = 받은 횟수) */

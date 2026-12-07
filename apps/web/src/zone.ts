@@ -58,6 +58,8 @@ export interface Lane { j: number; i0: number; i1: number; dir: 1 | -1 }
 export interface Zone {
   id: string;
   W: number; H: number;
+  /** 139차: 가는 나무 한 그루만 서 있어 막힌 칸 — 이런 칸 둘 사이(대각선)는 비집고 지나간다 (보이는 틈인데 못 지나가던 것) */
+  thin?: Uint8Array;
   tiles: Uint8Array; // TYPES 인덱스, index = j * W + i
   buildings: Building[];
   props: Prop[];
@@ -226,8 +228,24 @@ export function finalize(z: Omit<Zone, 'blocked'>): Zone {
         const t = TYPES[z.tiles[j * z.W + i]];
         if (t !== 'road' && t !== 'cross' && t !== 'median') blocked[j * z.W + i] = 1;
       }
-  return { ...z, blocked };
+  // 139차: 나무 한 그루만 서 있는 칸 (땅은 걸을 수 있고 · 건물 · 다른 막는 것이 없다) — 대각선으로 비집고 지나갈 수 있는 칸
+  const thin = new Uint8Array(z.W * z.H), hard = new Uint8Array(z.W * z.H);
+  for (const p of z.props) {
+    if (p.i < 0 || p.j < 0 || p.i >= z.W || p.j >= z.H) continue;
+    const k = p.j * z.W + p.i;
+    if (THIN_PROPS.has(p.kind as string)) thin[k] = 1; else if (blocked[k]) hard[k] = 1;
+  }
+  for (let k = 0; k < thin.length; k++) {
+    if (!thin[k]) continue;
+    const t = TYPES[z.tiles[k]], i = k % z.W, j = Math.floor(k / z.W);
+    if (hard[k] || t === 'block' || t === 'void' || t === 'water' || t === 'hill' || (e && (i < e.i0 || i >= e.i1 || j < e.j0 || j >= e.j1)) || z.buildings.some((b) => i >= b.i0 && i < b.i0 + b.w && j >= b.j0 && j < b.j0 + b.d)) thin[k] = 0;
+  }
+  return { ...z, blocked, thin };
 }
+/** 139차: 칸 가운데만 막는 것 (지옥의 나무 · 불탄 나무 · 바위 · 꼬챙이) — 둘 사이 대각선 모서리는 비집고 지나간다 */
+const THIN_PROPS = new Set(['htree', 'burntree', 'rock', 'stake']);
+/** 139차 대각선 걸음의 모서리: 걸을 수 있거나 가는 나무 한 그루뿐인 칸이면 비집고 지나간다 */
+function cornerOk(z: Zone, walkable: (z: Zone, i: number, j: number) => boolean, i: number, j: number) { return walkable(z, i, j) || !!z.thin?.[j * z.W + i]; }
 
 /**
  * 128차 맵 전수조사: 건물 바닥 사이에 갇힌 틈(한두 칸 너비의 뒷마당 · 건물 사이 골)은 걸을 수 있는 칸이어도 들어갈 길이 없다.
@@ -490,7 +508,7 @@ export function pathToward(z: Zone, si: number, sj: number, fx: number, fy: numb
       if (na < x0 || nb < y0 || na > x1 || nb > y1 || !walkable(z, na, nb)) continue;
       const nk = K(na, nb);
       if (prev[nk] !== -2) continue;
-      if (da && db && (!walkable(z, a + da, b) || !walkable(z, a, b + db))) continue;
+      if (da && db && (!cornerOk(z, walkable, a + da, b) || !cornerOk(z, walkable, a, b + db))) continue; // 139차: 나무 둘 사이 대각선 틈은 지나간다
       prev[nk] = k;
       q[tail++] = nk;
     }
@@ -528,7 +546,7 @@ export function pathStraight(z: Zone, si: number, sj: number, fx: number, fy: nu
       if (na < x0 || nb < y0 || na > x1 || nb > y1 || !walkable(z, na, nb)) continue;
       const nk = K(na, nb);
       if (prev[nk] !== -2) continue;
-      if (da && db && (!walkable(z, a + da, b) || !walkable(z, a, b + db))) continue;
+      if (da && db && (!cornerOk(z, walkable, a + da, b) || !cornerOk(z, walkable, a, b + db))) continue; // 139차: 나무 둘 사이 대각선 틈은 지나간다
       prev[nk] = k; dist[nk] = dist[k] + 1;
       q[tail++] = nk;
     }
@@ -580,7 +598,7 @@ export function findPath(z: Zone, si: number, sj: number, ti: number, tj: number
       if (na < x0 || nb < y0 || na > x1 || nb > y1 || !walkable(z, na, nb)) continue;
       const nk = K(na, nb);
       if (prev[nk] !== -2) continue;
-      if (da && db && (!walkable(z, a + da, b) || !walkable(z, a, b + db))) continue;
+      if (da && db && (!cornerOk(z, walkable, a + da, b) || !cornerOk(z, walkable, a, b + db))) continue; // 139차: 나무 둘 사이 대각선 틈은 지나간다
       prev[nk] = k;
       q[tail++] = nk;
     }

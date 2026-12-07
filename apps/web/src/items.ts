@@ -279,7 +279,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'ashhide', cat: 'goods', price: 900, hell: true, store: 'drop', name: { ko: '재등의 가죽', th: 'หนังหลังเถ้า', en: 'Ashback hide' } },
   // 43차 5층 가면의 도시: 고유 물건 (그 층 괴물만) · 레이피어 '맨얼굴' (5층 무기상도 판다) · 필드 보스 마네트의 실
   { key: 'maskcandy', cat: 'goods', price: 30, heal: 620, hell: true, floor: 5, store: 'drop', icon: 'choco', name: { ko: '웃는 가면 사탕', th: 'ลูกอมหน้ากากยิ้ม', en: 'Smiling-mask candy' } },
-  { key: 'porcelainmask', cat: 'armor', price: 22_000, def: 10, hell: true, floor: 5, store: 'drop', sprite: 'mask', icon: 'blackmask', tint: '#efe8dc', name: { ko: '도자기 가면', th: 'หน้ากากกระเบื้อง', en: 'Porcelain mask' } },
+  { key: 'porcelainmask', cat: 'armor', price: 66000, def: 10, hell: true, floor: 5, store: 'drop', sprite: 'mask', icon: 'blackmask', tint: '#efe8dc', name: { ko: '도자기 가면', th: 'หน้ากากกระเบื้อง', en: 'Porcelain mask' } },
   // 44차: 멋있는 투구 — 2층 늪뼈 뿔투구 · 3층 봉랍 기사 투구 (그 층 가게) · 5층 고유 방어구 도자기 얼굴 투구 (5층 가게에서만)
   { key: 'boghornhelm', cat: 'armor', price: 1800, def: 5, hell: true, sale: [2], sprite: 'hornhelm', icon: 'hornhelm', tint: '#a8b890', metal: '#5e6c4c', name: { ko: '늪뼈 뿔투구', th: 'หมวกเขากระดูกบึง', en: 'Bog-bone horned helm' } },
   { key: 'waxknighthelm', cat: 'armor', price: 5500, def: 7, hell: true, sale: [3], sprite: 'greathelm', icon: 'greathelm', tint: '#8a1a1a', metal: '#34302e', name: { ko: '봉랍 기사 투구', th: 'หมวกอัศวินตราครั่ง', en: 'Waxseal knight helm' } },
@@ -302,16 +302,16 @@ export const ITEMS: ItemDef[] = [
   { key: 'threadmail', cat: 'armor', price: 40_000, def: 14, hell: true, store: 'craft', sprite: 'jacket', icon: 'jacket', tint: '#efe8dc', name: { ko: '실 엮은 갑옷', th: 'เกราะถักด้าย', en: 'Woven-thread mail' } },
   // 48차 6~13층 필드 보스의 전리품 (층이 열리면 나온다 — 설정집)
   { key: 'twinshard', cat: 'goods', price: 1400, hell: true, store: 'drop', name: { ko: '쌍생자의 파편', th: 'เศษของคู่แฝด', en: 'Twin shard' } },
-  { key: 'sunkgreaves', cat: 'armor', price: 70_000, def: 4, hell: true, store: 'drop', sprite: 'shinguard', icon: 'shinguard', tint: '#2e3a3a', name: { ko: '침몰의 각반', th: 'สนับแข้งจมน้ำ', en: 'Sunken greaves' } },
+  { key: 'sunkgreaves', cat: 'armor', price: 210_000, def: 4, hell: true, store: 'drop', sprite: 'shinguard', icon: 'shinguard', tint: '#2e3a3a', name: { ko: '침몰의 각반', th: 'สนับแข้งจมน้ำ', en: 'Sunken greaves' } },
   // 124차: 6층 각반 · 10층 · 12층 신발 (드랍으로만)
-  { key: 'mirrorgreaves', cat: 'armor', price: 60_000, def: 3, hell: true, floor: 6, store: 'drop', sprite: 'shinguard', icon: 'shinguard', tint: '#b8c4d8', name: { ko: '거울 파편 각반', th: 'สนับแข้งเศษกระจก', en: 'Mirror-shard greaves' } },
-  { key: 'banquetboots', cat: 'armor', price: 130_000, def: 6, hell: true, floor: 10, store: 'drop', sprite: 'boots', icon: 'boots', tint: '#3a2e24', name: { ko: '썩은 연회 구두', th: 'รองเท้างานเลี้ยงผุ', en: 'Rotting banquet shoes' } },
-  { key: 'gildedboots', cat: 'armor', price: 190_000, def: 7, hell: true, floor: 12, store: 'drop', sprite: 'boots', icon: 'boots', tint: '#8a6a2a', name: { ko: '도금 근위 장화', th: 'รองเท้าบูทองครักษ์ชุบทอง', en: 'Gilded guard boots' } },
+  { key: 'mirrorgreaves', cat: 'armor', price: 180_000, def: 3, hell: true, floor: 6, store: 'drop', sprite: 'shinguard', icon: 'shinguard', tint: '#b8c4d8', name: { ko: '거울 파편 각반', th: 'สนับแข้งเศษกระจก', en: 'Mirror-shard greaves' } },
+  { key: 'banquetboots', cat: 'armor', price: 390_000, def: 6, hell: true, floor: 10, store: 'drop', sprite: 'boots', icon: 'boots', tint: '#3a2e24', name: { ko: '썩은 연회 구두', th: 'รองเท้างานเลี้ยงผุ', en: 'Rotting banquet shoes' } },
+  { key: 'gildedboots', cat: 'armor', price: 570_000, def: 7, hell: true, floor: 12, store: 'drop', sprite: 'boots', icon: 'boots', tint: '#8a6a2a', name: { ko: '도금 근위 장화', th: 'รองเท้าบูทองครักษ์ชุบทอง', en: 'Gilded guard boots' } },
   { key: 'blackantler', cat: 'goods', price: 1600, hell: true, store: 'drop', name: { ko: '검은 뿔', th: 'เขาดำ', en: 'Black antler' } },
   { key: 'stilledhand', cat: 'goods', price: 1800, hell: true, store: 'drop', name: { ko: '정지된 초침', th: 'เข็มวินาทีที่หยุดนิ่ง', en: 'Stilled second hand' } },
   { key: 'rotcore', cat: 'goods', price: 1900, hell: true, store: 'drop', name: { ko: '부식의 핵', th: 'แกนผุกร่อน', en: 'Rot core' } },
-  { key: 'blankcloak', cat: 'armor', price: 120_000, def: 16, hell: true, store: 'drop', sprite: 'trench', icon: 'trench', tint: '#f4f2ea', name: { ko: '백지의 망토', th: 'เสื้อคลุมกระดาษเปล่า', en: 'Blank-page cloak' } },
-  { key: 'crownlessshield', cat: 'armor', price: 150_000, def: 6, hell: true, store: 'drop', sprite: 'shield', icon: 'shield', tint: '#3a3a3e', metal: '#8a8a90', name: { ko: '무관의 방패', th: 'โล่ไร้มงกุฎ', en: 'Crownless shield' } },
+  { key: 'blankcloak', cat: 'armor', price: 360_000, def: 16, hell: true, store: 'drop', sprite: 'trench', icon: 'trench', tint: '#f4f2ea', name: { ko: '백지의 망토', th: 'เสื้อคลุมกระดาษเปล่า', en: 'Blank-page cloak' } },
+  { key: 'crownlessshield', cat: 'armor', price: 450_000, def: 6, hell: true, store: 'drop', sprite: 'shield', icon: 'shield', tint: '#3a3a3e', metal: '#8a8a90', name: { ko: '무관의 방패', th: 'โล่ไร้มงกุฎ', en: 'Crownless shield' } },
   { key: 'abysscore', cat: 'goods', price: 3000, hell: true, store: 'drop', name: { ko: '심연의 핵', th: 'แกนแห่งห้วงลึก', en: 'Abyss core' } },
   // 48차 6~13층 재료로 만드는 것 (층이 열리면)
   { key: 'antlerbow', cat: 'weapon', price: 90_000, atk: 7, ranged: true, note: 'needsArrows', hell: true, store: 'craft', sprite: 'bow', icon: 'bow', tint: '#1e1a18', name: { ko: '검은 뿔 활', th: 'ธนูเขาดำ', en: 'Black-antler bow' } },
@@ -327,51 +327,51 @@ export const ITEMS: ItemDef[] = [
   { key: 'mirrorrapier', cat: 'weapon', price: 260_000, atk: 13, hell: true, sale: [6], sprite: 'rapier', icon: 'rapier', wtint: '#e8eef8#9ab0d0', name: { ko: '은박 레이피어', th: 'เรเปียร์เคลือบเงิน', en: 'Silver-leaf rapier' } },
   { key: 'glasshelm', cat: 'armor', price: 180_000, def: 11, hell: true, sale: [6], sprite: 'greathelm', icon: 'greathelm', tint: '#d8e4f0', metal: '#a8b8d0', name: { ko: '거울 투구', th: 'หมวกเกราะกระจก', en: 'Mirror helm' } },
   { key: 'mirrortear', cat: 'goods', price: 60, heal: 900, hell: true, floor: 6, store: 'drop', icon: 'glass', name: { ko: '거울의 눈물', th: 'น้ำตาของกระจก', en: 'Mirror tear' } },
-  { key: 'shardmail', cat: 'armor', price: 320_000, def: 17, hell: true, floor: 6, store: 'drop', sprite: 'hauberk', icon: 'hauberk', tint: '#c8d4e8', name: { ko: '파편 사슬갑옷', th: 'เสื้อเกราะโซ่เศษกระจก', en: 'Shard hauberk' } },
-  { key: 'twinring', cat: 'armor', price: 90_000, def: 2, wear: 'ring', hell: true, floor: 6, store: 'drop', icon: 'ring', tint: '#c8d8f0', name: { ko: '쌍둥이 거울 반지', th: 'แหวนกระจกฝาแฝด', en: 'Twin-mirror ring' } },
+  { key: 'shardmail', cat: 'armor', price: 960_000, def: 17, hell: true, floor: 6, store: 'drop', sprite: 'hauberk', icon: 'hauberk', tint: '#c8d4e8', name: { ko: '파편 사슬갑옷', th: 'เสื้อเกราะโซ่เศษกระจก', en: 'Shard hauberk' } },
+  { key: 'twinring', cat: 'armor', price: 270_000, def: 2, wear: 'ring', hell: true, floor: 6, store: 'drop', icon: 'ring', tint: '#c8d8f0', name: { ko: '쌍둥이 거울 반지', th: 'แหวนกระจกฝาแฝด', en: 'Twin-mirror ring' } },
   // 59차 7층 고유 물건: 어디서도 팔지 않는다 — 그 층 괴물이 아주 드물게
-  { key: 'wardenflail', cat: 'weapon', price: 380_000, atk: 15, two: true, hell: true, floor: 7, store: 'drop', sprite: 'maul', icon: 'maul', wtint: '#2a2e32#7ad0d0', name: { ko: '간수장의 사슬 철퇴', th: 'กระบองโซ่ของหัวหน้าผู้คุม', en: "Head warden's chain flail" } },
-  { key: 'jailcoat', cat: 'armor', price: 420_000, def: 18, hell: true, floor: 7, store: 'drop', sprite: 'trench', icon: 'trench', tint: '#1e2226', name: { ko: '검은 간수의 외투', th: 'เสื้อคลุมผู้คุมดำ', en: "Black jailer's coat" } },
+  { key: 'wardenflail', cat: 'weapon', price: 1_140_000, atk: 15, two: true, hell: true, floor: 7, store: 'drop', sprite: 'maul', icon: 'maul', wtint: '#2a2e32#7ad0d0', name: { ko: '간수장의 사슬 철퇴', th: 'กระบองโซ่ของหัวหน้าผู้คุม', en: "Head warden's chain flail" } },
+  { key: 'jailcoat', cat: 'armor', price: 1_260_000, def: 18, hell: true, floor: 7, store: 'drop', sprite: 'trench', icon: 'trench', tint: '#1e2226', name: { ko: '검은 간수의 외투', th: 'เสื้อคลุมผู้คุมดำ', en: "Black jailer's coat" } },
   { key: 'tearbread', cat: 'goods', price: 70, heal: 1000, hell: true, floor: 7, store: 'drop', icon: 'cake', name: { ko: '눈물에 절인 빵', th: 'ขนมปังแช่น้ำตา', en: 'Tear-soaked bread' } },
   // 60차 8층 검은 사냥숲: 그 층 가게(사냥꾼의 창 하나만) · 나머지는 그 층 괴물이 아주 드물게
   { key: 'hunterspear', cat: 'weapon', price: 300_000, atk: 14, hell: true, sale: [8], sprite: 'spear', icon: 'spear', reach: 2.2, wtint: '#2a2218#c8bca0', name: { ko: '사냥꾼의 뿔창', th: 'หอกเขาของนักล่า', en: "Hunter's antler spear" } },
   // 79차 유황새 층 특별 물건: 층마다 그 층 유황새에서만 파는 것 하나씩 (괴물은 떨어뜨리지 않는다 · 14층은 나중에)
   { key: 'h7chainwhip', cat: 'weapon', price: 280_000, atk: 13, reach: 2.6, kg: 3.2, hell: true, sale: [7], shopOnly: true, sprite: 'chainwhip', wtint: '#9c8e82', name: { ko: '족쇄 채찍', th: 'แส้โซ่ตรวน', en: 'Shackle-chain whip' } }, // 80차: 사슬 티셔츠 대신 — 감옥해 죄수의 족쇄 사슬을 끊어 엮은 채찍 (채찍 가운데 가장 길다)
-  { key: 'h9watch', cat: 'armor', price: 150_000, def: 1, haste: 0.02, kg: 0.1, hell: true, sale: [9], shopOnly: true, sprite: 'wristwatch', icon: 'wristwatch', name: { ko: '멈춘 손목 시계', th: 'นาฬิกาข้อมือที่หยุดเดิน', en: 'Stopped wristwatch' } },
+  { key: 'h9watch', cat: 'armor', price: 1_500_000, def: 1, haste: 0.02, kg: 0.1, hell: true, sale: [9], shopOnly: true, sprite: 'wristwatch', icon: 'wristwatch', name: { ko: '멈춘 손목 시계', th: 'นาฬิกาข้อมือที่หยุดเดิน', en: 'Stopped wristwatch' } },
   { key: 'h10skirt', cat: 'armor', price: 30_000, def: 1, kg: 0.8, hell: true, sale: [10], shopOnly: true, sprite: 'skirt', icon: 'tableskirt', tint: '#e6dcc4', metal: '#9a2a30', name: { ko: '식탁보 치마', th: 'กระโปรงผ้าปูโต๊ะ', en: 'Tablecloth skirt' } },
-  { key: 'h11feathercap', cat: 'armor', price: 120_000, def: 0, enhW: -5, kg: 0, hell: true, sale: [11], shopOnly: true, sprite: 'feathercap', icon: 'feathercap', tint: '#2a2a36', metal: '#e8e4d8', name: { ko: '깃털 모자', th: 'หมวกขนนก', en: 'Feathered cap' } },
-  { key: 'h12crown', cat: 'armor', price: 1_800_000, def: 12, kg: 1.5, hell: true, sale: [12], shopOnly: true, sprite: 'crown', icon: 'crown', tint: '#6a0c1c', name: { ko: '잃어버린 왕관', th: 'มงกุฎที่สาบสูญ', en: 'Lost crown' } },
+  { key: 'h11feathercap', cat: 'armor', price: 1_200_000, def: 0, enhW: -5, kg: 0, hell: true, sale: [11], shopOnly: true, sprite: 'feathercap', icon: 'feathercap', tint: '#2a2a36', metal: '#e8e4d8', name: { ko: '깃털 모자', th: 'หมวกขนนก', en: 'Feathered cap' } },
+  { key: 'h12crown', cat: 'armor', price: 5_144_415, def: 12, kg: 1.5, hell: true, sale: [12], shopOnly: true, sprite: 'crown', icon: 'crown', tint: '#6a0c1c', name: { ko: '잃어버린 왕관', th: 'มงกุฎที่สาบสูญ', en: 'Lost crown' } },
   { key: 'h13letter', cat: 'goods', price: 150_000, heal: 99_999, use: 'letter', one: true, kg: 0.02, hell: true, sale: [13], shopOnly: true, icon: 'abyssletter', name: { ko: '심연으로 보내는 편지', th: 'จดหมายถึงห้วงลึก', en: 'Letter to the Abyss' } },
-  { key: 'wolfcloak', cat: 'armor', price: 260_000, def: 4, wear: 'back', hell: true, floor: 8, store: 'drop', icon: 'cape', tint: '#1a1a20', cape: { quiet: 0.35 }, name: { ko: '그림자 늑대 가죽', th: 'หนังหมาป่าเงา', en: 'Shadow-wolf pelt' } },
-  { key: 'headlessplate', cat: 'armor', price: 460_000, def: 19, hell: true, floor: 8, store: 'drop', sprite: 'platecoat', icon: 'platecoat', tint: '#2a2a2e', name: { ko: '목 없는 기사의 흉갑', th: 'เกราะอกอัศวินไร้หัว', en: "Headless knight's breastplate" } },
+  { key: 'wolfcloak', cat: 'armor', price: 780_000, def: 4, wear: 'back', hell: true, floor: 8, store: 'drop', icon: 'cape', tint: '#1a1a20', cape: { quiet: 0.35 }, name: { ko: '그림자 늑대 가죽', th: 'หนังหมาป่าเงา', en: 'Shadow-wolf pelt' } },
+  { key: 'headlessplate', cat: 'armor', price: 1_380_000, def: 19, hell: true, floor: 8, store: 'drop', sprite: 'platecoat', icon: 'platecoat', tint: '#2a2a2e', name: { ko: '목 없는 기사의 흉갑', th: 'เกราะอกอัศวินไร้หัว', en: "Headless knight's breastplate" } },
   { key: 'rootstew', cat: 'goods', price: 80, heal: 1100, hell: true, floor: 8, store: 'drop', icon: 'cake', name: { ko: '검은 뿌리 스튜', th: 'สตูว์รากดำ', en: 'Black-root stew' } },
-  { key: 'fenrzafang', cat: 'armor', price: 150_000, def: 3, wear: 'neck', hell: true, floor: 8, store: 'drop', icon: 'amulet', tint: '#e8e0d0', name: { ko: '펜르자의 송곳니', th: 'เขี้ยวของเฟนร์ซา', en: "Fenrza's fang" } },
+  { key: 'fenrzafang', cat: 'armor', price: 450_000, def: 3, wear: 'neck', hell: true, floor: 8, store: 'drop', icon: 'amulet', tint: '#e8e0d0', name: { ko: '펜르자의 송곳니', th: 'เขี้ยวของเฟนร์ซา', en: "Fenrza's fang" } },
   // 60차 9층 멈춘 시간의 도시: 어디서도 팔지 않는다 — 그 층 괴물만
-  { key: 'pendulumaxe', cat: 'weapon', price: 520_000, atk: 17, two: true, hell: true, floor: 9, store: 'drop', sprite: 'fireaxe', icon: 'fireaxe', wtint: '#6a6a70#c9a23e', name: { ko: '추시계 도끼', th: 'ขวานลูกตุ้มนาฬิกา', en: 'Pendulum axe' } },
-  { key: 'gearmail', cat: 'armor', price: 480_000, def: 20, hell: true, floor: 9, store: 'drop', sprite: 'hauberk', icon: 'hauberk', tint: '#a8904a', name: { ko: '톱니 사슬갑옷', th: 'เสื้อเกราะโซ่ฟันเฟือง', en: 'Gear hauberk' } },
-  { key: 'stoppedwatch', cat: 'armor', price: 180_000, def: 4, wear: 'neck', hell: true, floor: 9, store: 'drop', icon: 'amulet', tint: '#c9a23e', name: { ko: '멈춘 회중시계', th: 'นาฬิกาพกที่หยุดเดิน', en: 'Stopped pocket watch' } },
+  { key: 'pendulumaxe', cat: 'weapon', price: 1_560_000, atk: 17, two: true, hell: true, floor: 9, store: 'drop', sprite: 'fireaxe', icon: 'fireaxe', wtint: '#6a6a70#c9a23e', name: { ko: '추시계 도끼', th: 'ขวานลูกตุ้มนาฬิกา', en: 'Pendulum axe' } },
+  { key: 'gearmail', cat: 'armor', price: 1_440_000, def: 20, hell: true, floor: 9, store: 'drop', sprite: 'hauberk', icon: 'hauberk', tint: '#a8904a', name: { ko: '톱니 사슬갑옷', th: 'เสื้อเกราะโซ่ฟันเฟือง', en: 'Gear hauberk' } },
+  { key: 'stoppedwatch', cat: 'armor', price: 540_000, def: 4, wear: 'neck', hell: true, floor: 9, store: 'drop', icon: 'amulet', tint: '#c9a23e', name: { ko: '멈춘 회중시계', th: 'นาฬิกาพกที่หยุดเดิน', en: 'Stopped pocket watch' } },
   { key: 'frozenbread', cat: 'goods', price: 90, heal: 1200, hell: true, floor: 9, store: 'drop', icon: 'cake', name: { ko: '굳은 시간의 빵', th: 'ขนมปังเวลาหยุดนิ่ง', en: 'Stilled-time bread' } },
   // 60차 3단계 10~13층 고유 물건: 어디서도 팔지 않는다 — 그 층 괴물이 아주 드물게 · 12층 필드 보스 귀걸이 · 13층 필드 보스 반지 (매우매우 드물게)
   { key: 'stalecake', cat: 'goods', price: 100, heal: 1300, hell: true, floor: 10, store: 'drop', icon: 'cake', name: { ko: '날짜 지난 연회 케이크', th: 'เค้กงานเลี้ยงหมดอายุ', en: 'Expired banquet cake' } },
-  { key: 'feastcleaver', cat: 'weapon', price: 560_000, atk: 18, hell: true, floor: 10, store: 'drop', sprite: 'cleaver', icon: 'hatchet', wtint: '#5a4a2a#c8b060', name: { ko: '연회장 고기 식칼', th: 'มีดสับเนื้องานเลี้ยง', en: 'Banquet carving cleaver' } },
-  { key: 'butlercoat', cat: 'armor', price: 520_000, def: 21, hell: true, floor: 10, store: 'drop', sprite: 'trench', icon: 'trench', tint: '#14120e', name: { ko: '검은 시종의 연미복', th: 'เสื้อหางยาวของคนรับใช้ดำ', en: "Black servant's tailcoat" } },
-  { key: 'moldring', cat: 'armor', price: 200_000, def: 3, wear: 'ring', hell: true, floor: 10, store: 'drop', icon: 'ring', tint: '#8aa04a', name: { ko: '곰팡이 핀 결혼반지', th: 'แหวนแต่งงานขึ้นรา', en: 'Mouldy wedding ring' } },
+  { key: 'feastcleaver', cat: 'weapon', price: 1_680_000, atk: 18, hell: true, floor: 10, store: 'drop', sprite: 'cleaver', icon: 'hatchet', wtint: '#5a4a2a#c8b060', name: { ko: '연회장 고기 식칼', th: 'มีดสับเนื้องานเลี้ยง', en: 'Banquet carving cleaver' } },
+  { key: 'butlercoat', cat: 'armor', price: 1_560_000, def: 21, hell: true, floor: 10, store: 'drop', sprite: 'trench', icon: 'trench', tint: '#14120e', name: { ko: '검은 시종의 연미복', th: 'เสื้อหางยาวของคนรับใช้ดำ', en: "Black servant's tailcoat" } },
+  { key: 'moldring', cat: 'armor', price: 600_000, def: 3, wear: 'ring', hell: true, floor: 10, store: 'drop', icon: 'ring', tint: '#8aa04a', name: { ko: '곰팡이 핀 결혼반지', th: 'แหวนแต่งงานขึ้นรา', en: 'Mouldy wedding ring' } },
   { key: 'inkbread', cat: 'goods', price: 110, heal: 1400, hell: true, floor: 11, store: 'drop', icon: 'cake', name: { ko: '잉크 스민 빵', th: 'ขนมปังชุ่มหมึก', en: 'Ink-soaked bread' } },
-  { key: 'quillspear', cat: 'weapon', price: 600_000, atk: 19, hell: true, floor: 11, store: 'drop', sprite: 'spear', icon: 'spear', reach: 2.2, wtint: '#1a1a24#e8e0cc', name: { ko: '깃펜 창', th: 'หอกปากกาขนนก', en: 'Quill spear' } },
-  { key: 'parchmentrobe', cat: 'armor', price: 560_000, def: 22, hell: true, floor: 11, store: 'drop', sprite: 'trench', icon: 'trench', tint: '#d8ccb0', name: { ko: '양피지 겉옷', th: 'เสื้อคลุมหนังแกะเขียนหนังสือ', en: 'Parchment robe' } },
-  { key: 'erasedtag', cat: 'armor', price: 220_000, def: 5, wear: 'neck', hell: true, floor: 11, store: 'drop', icon: 'amulet', tint: '#f4f0e6', name: { ko: '이름이 지워진 명찰', th: 'ป้ายชื่อที่ถูกลบชื่อ', en: 'Name tag, name erased' } },
-  { key: 'inkshirt', cat: 'armor', price: 240_000, def: 3, hell: true, floor: 11, store: 'drop', clothes: { part: 'top', col: '#3c4670' }, icon: 'shirt', tint: '#3c4670', name: { ko: '먹물 스민 필경사 적삼', th: 'เสื้อของอาลักษณ์ที่ชุ่มหมึก', en: "Scribe's ink-soaked shirt" } }, // 122차 11층 상의 (드랍으로만)
+  { key: 'quillspear', cat: 'weapon', price: 1_800_000, atk: 19, hell: true, floor: 11, store: 'drop', sprite: 'spear', icon: 'spear', reach: 2.2, wtint: '#1a1a24#e8e0cc', name: { ko: '깃펜 창', th: 'หอกปากกาขนนก', en: 'Quill spear' } },
+  { key: 'parchmentrobe', cat: 'armor', price: 1_680_000, def: 22, hell: true, floor: 11, store: 'drop', sprite: 'trench', icon: 'trench', tint: '#d8ccb0', name: { ko: '양피지 겉옷', th: 'เสื้อคลุมหนังแกะเขียนหนังสือ', en: 'Parchment robe' } },
+  { key: 'erasedtag', cat: 'armor', price: 660_000, def: 5, wear: 'neck', hell: true, floor: 11, store: 'drop', icon: 'amulet', tint: '#f4f0e6', name: { ko: '이름이 지워진 명찰', th: 'ป้ายชื่อที่ถูกลบชื่อ', en: 'Name tag, name erased' } },
+  { key: 'inkshirt', cat: 'armor', price: 720_000, def: 3, hell: true, floor: 11, store: 'drop', clothes: { part: 'top', col: '#3c4670' }, icon: 'shirt', tint: '#3c4670', name: { ko: '먹물 스민 필경사 적삼', th: 'เสื้อของอาลักษณ์ที่ชุ่มหมึก', en: "Scribe's ink-soaked shirt" } }, // 122차 11층 상의 (드랍으로만)
   { key: 'royalcrumb', cat: 'goods', price: 120, heal: 1500, hell: true, floor: 12, store: 'drop', icon: 'cake', name: { ko: '왕의 식탁 부스러기', th: 'เศษอาหารจากโต๊ะของกษัตริย์', en: "Crumbs from the king's table" } },
-  { key: 'usurperblade', cat: 'weapon', price: 680_000, atk: 20, two: true, hell: true, floor: 12, store: 'drop', sprite: 'greatsword', icon: 'greatsword', wtint: '#c8a040#2a1a1a', name: { ko: '찬탈자의 대검', th: 'ดาบใหญ่ของผู้ชิงบัลลังก์', en: "Usurper's greatsword" } },
-  { key: 'gildedplate', cat: 'armor', price: 620_000, def: 23, hell: true, floor: 12, store: 'drop', sprite: 'platecoat', icon: 'platecoat', tint: '#a8883a', name: { ko: '벗겨진 도금 흉갑', th: 'เกราะอกชุบทองที่ลอก', en: 'Peeling gilt breastplate' } },
-  { key: 'nationseal', cat: 'armor', price: 240_000, def: 4, wear: 'ring', hell: true, floor: 12, store: 'drop', icon: 'ring', tint: '#a82030', name: { ko: '없는 나라의 인장 반지', th: 'แหวนตราของประเทศที่ไม่มีอยู่', en: 'Signet of a nation that is gone' } },
+  { key: 'usurperblade', cat: 'weapon', price: 2_040_000, atk: 20, two: true, hell: true, floor: 12, store: 'drop', sprite: 'greatsword', icon: 'greatsword', wtint: '#c8a040#2a1a1a', name: { ko: '찬탈자의 대검', th: 'ดาบใหญ่ของผู้ชิงบัลลังก์', en: "Usurper's greatsword" } },
+  { key: 'gildedplate', cat: 'armor', price: 1_860_000, def: 23, hell: true, floor: 12, store: 'drop', sprite: 'platecoat', icon: 'platecoat', tint: '#a8883a', name: { ko: '벗겨진 도금 흉갑', th: 'เกราะอกชุบทองที่ลอก', en: 'Peeling gilt breastplate' } },
+  { key: 'nationseal', cat: 'armor', price: 720_000, def: 4, wear: 'ring', hell: true, floor: 12, store: 'drop', icon: 'ring', tint: '#a82030', name: { ko: '없는 나라의 인장 반지', th: 'แหวนตราของประเทศที่ไม่มีอยู่', en: 'Signet of a nation that is gone' } },
   { key: 'starcrust', cat: 'goods', price: 130, heal: 1600, hell: true, floor: 13, store: 'drop', icon: 'cake', name: { ko: '식은 별 껍질', th: 'เปลือกดาวที่เย็นแล้ว', en: 'Cooled star crust' } },
-  { key: 'voidsaber', cat: 'weapon', price: 760_000, atk: 22, hell: true, floor: 13, store: 'drop', sprite: 'saber', icon: 'saber', wtint: '#0e0c14#7a4aff', name: { ko: '빛을 먹는 군도', th: 'ดาบโค้งกินแสง', en: 'Light-eating saber' } },
-  { key: 'abyssmail', cat: 'armor', price: 700_000, def: 24, hell: true, floor: 13, store: 'drop', sprite: 'hauberk', icon: 'hauberk', tint: '#1a1626', name: { ko: '심연 사슬갑옷', th: 'เสื้อเกราะโซ่ห้วงลึก', en: 'Abyss hauberk' } },
-  { key: 'fallenstar', cat: 'armor', price: 260_000, def: 6, wear: 'neck', hell: true, floor: 13, store: 'drop', icon: 'amulet', tint: '#c8d0ff', name: { ko: '떨어진 별 조각', th: 'เศษดาวที่ร่วงหล่น', en: 'Shard of a fallen star' } },
-  { key: 'starsilk', cat: 'armor', price: 300_000, def: 4, hell: true, floor: 13, store: 'drop', clothes: { part: 'top', col: '#6b4fb0' }, icon: 'tee', tint: '#6b4fb0', name: { ko: '꺼진 별빛 비단 속셔츠', th: 'เสื้อในไหมแสงดาวดับ', en: 'Dead-starlight silk undershirt' } }, // 122차 13층 상의 (드랍으로만)
-  { key: 'thronetear', cat: 'armor', price: 900_000, def: 5, wear: 'ear', hell: true, store: 'drop', icon: 'earring', tint: '#c8a040', name: { ko: '빈 왕좌의 귀걸이', th: 'ต่างหูแห่งบัลลังก์ว่าง', en: 'Earring of the Empty Throne' } },
-  { key: 'starlessring', cat: 'armor', price: 1_200_000, def: 5, wear: 'ring', hell: true, store: 'drop', icon: 'ring', tint: '#3a2a6a', name: { ko: '별 없는 반지', th: 'แหวนไร้ดาว', en: 'Starless ring' } },
+  { key: 'voidsaber', cat: 'weapon', price: 2_280_000, atk: 22, hell: true, floor: 13, store: 'drop', sprite: 'saber', icon: 'saber', wtint: '#0e0c14#7a4aff', name: { ko: '빛을 먹는 군도', th: 'ดาบโค้งกินแสง', en: 'Light-eating saber' } },
+  { key: 'abyssmail', cat: 'armor', price: 2_100_000, def: 24, hell: true, floor: 13, store: 'drop', sprite: 'hauberk', icon: 'hauberk', tint: '#1a1626', name: { ko: '심연 사슬갑옷', th: 'เสื้อเกราะโซ่ห้วงลึก', en: 'Abyss hauberk' } },
+  { key: 'fallenstar', cat: 'armor', price: 780_000, def: 6, wear: 'neck', hell: true, floor: 13, store: 'drop', icon: 'amulet', tint: '#c8d0ff', name: { ko: '떨어진 별 조각', th: 'เศษดาวที่ร่วงหล่น', en: 'Shard of a fallen star' } },
+  { key: 'starsilk', cat: 'armor', price: 900_000, def: 4, hell: true, floor: 13, store: 'drop', clothes: { part: 'top', col: '#6b4fb0' }, icon: 'tee', tint: '#6b4fb0', name: { ko: '꺼진 별빛 비단 속셔츠', th: 'เสื้อในไหมแสงดาวดับ', en: 'Dead-starlight silk undershirt' } }, // 122차 13층 상의 (드랍으로만)
+  { key: 'thronetear', cat: 'armor', price: 2_700_000, def: 5, wear: 'ear', hell: true, store: 'drop', icon: 'earring', tint: '#c8a040', name: { ko: '빈 왕좌의 귀걸이', th: 'ต่างหูแห่งบัลลังก์ว่าง', en: 'Earring of the Empty Throne' } },
+  { key: 'starlessring', cat: 'armor', price: 3_600_000, def: 5, wear: 'ring', hell: true, store: 'drop', icon: 'ring', tint: '#3a2a6a', name: { ko: '별 없는 반지', th: 'แหวนไร้ดาว', en: 'Starless ring' } },
   // 60차 3단계 10층 몰로가 장비를 뜯어 주는 가루 (열두 줌이면 템브라 파편 하나) · 13층 별을 세는 자의 장식 (돈으로는 못 산다)
   { key: 'tpowder', cat: 'goods', price: 150, hell: true, store: 'drop', icon: 'tpowder', unit: 'g', name: { ko: '미정제 에틸라 파우더', th: 'ผงเอทิลาดิบ', en: 'Unrefined Ethyla powder' } }, // 88차: 1그램이 하나 (100g = 순수한 가루 하나 = 파편 열세 개 값)
   { key: 'starmote', cat: 'armor', price: 1, def: 2, wear: 'ear', hell: true, cross: true, store: 'star', icon: 'earring', tint: '#e8f0ff', name: { ko: '별 부스러기 귀걸이', th: 'ต่างหูเศษดาว', en: 'Stardust earring' } },
@@ -382,13 +382,13 @@ export const ITEMS: ItemDef[] = [
   // 60차 떠도는 반딧불이의 등롱 (어둠 속을 비춘다 · 8층부터 칠흑 같은 곳이 있다) · 8층 루카의 길들이기 주문서
   { key: 'fflantern', cat: 'goods', price: 24_000, hell: true, store: 'firefly', icon: 'lantern', name: { ko: '반딧불이 등롱', th: 'โคมหิ่งห้อย', en: 'Firefly lantern' } },
   { key: 'tamescroll', cat: 'goods', price: 2_400, hell: true, store: 'luka', use: 'tame', icon: 'scroll', name: { ko: '길들이기 주문서', th: 'ม้วนคาถาฝึกสัตว์', en: 'Taming scroll' } },
-  { key: 'drownlocket', cat: 'armor', price: 110_000, def: 2, wear: 'neck', hell: true, floor: 7, store: 'drop', icon: 'amulet', tint: '#5a8a8a', name: { ko: '익사자의 로켓', th: 'ล็อกเก็ตของผู้จมน้ำ', en: "Drowned man's locket" } },
+  { key: 'drownlocket', cat: 'armor', price: 330_000, def: 2, wear: 'neck', hell: true, floor: 7, store: 'drop', icon: 'amulet', tint: '#5a8a8a', name: { ko: '익사자의 로켓', th: 'ล็อกเก็ตของผู้จมน้ำ', en: "Drowned man's locket" } },
   // 59차 현실의 드랍 전용: 가게에서 팔지 않는다 · 거리의 적이 아주 드물게 떨군다
-  { key: 'goldchain', cat: 'armor', price: 3_500, def: 1, wear: 'neck', store: 'drop', icon: 'amulet', tint: '#e0b437', name: { ko: '끊어진 금목걸이', th: 'สร้อยทองขาด', en: 'Snapped gold chain' } },
-  { key: 'amulet', cat: 'armor', price: 6_000, def: 2, wear: 'neck', store: 'drop', icon: 'amulet', tint: '#c8a060', name: { ko: '낡은 부적 목걸이', th: 'สร้อยพระเครื่องเก่า', en: 'Worn amulet necklace' } },
-  { key: 'signetring', cat: 'armor', price: 12_000, def: 1, wear: 'ring', store: 'drop', steal: 0.01, icon: 'ring', tint: '#d8b048', name: { ko: '두목의 인장 반지', th: 'แหวนตราของหัวหน้าแก๊ง', en: "Boss's signet ring" } },
-  { key: 'kevlar', cat: 'armor', price: 9_000, def: 6, store: 'drop', sprite: 'vest', icon: 'vest', tint: '#22262a', name: { ko: '낡은 방탄조끼', th: 'เสื้อเกราะกันกระสุนเก่า', en: 'Worn bulletproof vest' } },
-  { key: 'goldbat', cat: 'weapon', price: 5_000, atk: 7, store: 'drop', sprite: 'bat', icon: 'bat', wtint: '#e0b437#8a6a1a', name: { ko: '금칠한 야구방망이', th: 'ไม้เบสบอลพ่นทอง', en: 'Gold-painted bat' } },
+  { key: 'goldchain', cat: 'armor', price: 10500, def: 1, wear: 'neck', store: 'drop', icon: 'amulet', tint: '#e0b437', name: { ko: '끊어진 금목걸이', th: 'สร้อยทองขาด', en: 'Snapped gold chain' } },
+  { key: 'amulet', cat: 'armor', price: 18000, def: 2, wear: 'neck', store: 'drop', icon: 'amulet', tint: '#c8a060', name: { ko: '낡은 부적 목걸이', th: 'สร้อยพระเครื่องเก่า', en: 'Worn amulet necklace' } },
+  { key: 'signetring', cat: 'armor', price: 36000, def: 1, wear: 'ring', store: 'drop', steal: 0.01, icon: 'ring', tint: '#d8b048', name: { ko: '두목의 인장 반지', th: 'แหวนตราของหัวหน้าแก๊ง', en: "Boss's signet ring" } },
+  { key: 'kevlar', cat: 'armor', price: 27000, def: 6, store: 'drop', sprite: 'vest', icon: 'vest', tint: '#22262a', name: { ko: '낡은 방탄조끼', th: 'เสื้อเกราะกันกระสุนเก่า', en: 'Worn bulletproof vest' } },
+  { key: 'goldbat', cat: 'weapon', price: 15000, atk: 7, store: 'drop', sprite: 'bat', icon: 'bat', wtint: '#e0b437#8a6a1a', name: { ko: '금칠한 야구방망이', th: 'ไม้เบสบอลพ่นทอง', en: 'Gold-painted bat' } },
   { key: 'lottobundle', cat: 'goods', price: 80, store: 'drop', name: { ko: '꽝 복권 다발', th: 'ลอตเตอรี่ไม่ถูกรางวัลปึกหนึ่ง', en: 'Bundle of losing lottery tickets' } },
   // 48차 황색날개의 가게 (천국 돈 · 천국에서만 쓰고 입는다) — 칼은 팔지 않는다. 먹을 것 · 바를 것 · 흰 옷
   { key: 'manna', cat: 'goods', price: 40, heal: 90, heaven: true, store: 'yw', icon: 'croissant', name: { ko: '만나', th: 'มานา', en: 'Manna' } },
@@ -396,6 +396,8 @@ export const ITEMS: ItemDef[] = [
   { key: 'ethwater', cat: 'goods', price: 900, heal: 130, heaven: true, store: 'yw', name: { ko: '에틸라 생수', th: 'น้ำแร่เอทิลา', en: 'Ethyla spring water' } },
   { key: 'ethcandy', cat: 'goods', price: 420, heal: 70, heaven: true, store: 'yw', name: { ko: '에틸라 사탕', th: 'ลูกอมเอทิลา', en: 'Ethyla drop' } },
   { key: 'milkhoney', cat: 'goods', price: 30, heal: 60, heaven: true, store: 'yw', icon: 'lassi', name: { ko: '젖과 꿀', th: 'นมกับน้ำผึ้ง', en: 'Milk and honey' } },
+  // 139차 천국의 술: 마시면 볼이 달아오르고 한동안 구애하는 이 · 아큐버스가 멀리서도 알아보고 몰려든다 (임시 체력 +1은 다른 천국 음식과 같다)
+  { key: 'hnectar', cat: 'goods', price: 120, heal: 60, heaven: true, store: 'yw', icon: 'hnectar', name: { ko: '넥타르', th: 'น้ำทิพย์', en: 'Nectar' } },
   { key: 'cloudcake', cat: 'goods', price: 90, heal: 140, heaven: true, store: 'yw', icon: 'cake', name: { ko: '구름 케이크', th: 'เค้กก้อนเมฆ', en: 'Cloud cake' } },
   { key: 'featherbalm', cat: 'goods', price: 150, heal: 220, heaven: true, store: 'yw', icon: 'bandage', tint: '#f6f0dc', name: { ko: '깃털 연고', th: 'ขี้ผึ้งขนนก', en: 'Feather balm' } },
   { key: 'lifefruit', cat: 'goods', price: 300, heal: 420, heaven: true, store: 'yw', icon: 'donut', name: { ko: '생명나무 열매', th: 'ผลจากต้นไม้แห่งชีวิต', en: 'Fruit of the tree of life' } },
@@ -405,20 +407,20 @@ export const ITEMS: ItemDef[] = [
   { key: 'porterbag', cat: 'goods', price: 1800, store: 'tools', carry: 20, icon: 'porterbag', name: { ko: '짐꾼 가방', th: 'เป้คนแบกของ', en: "Porter's pack" } }, // 54차 무게 한도 +20
   { key: 'handcart', cat: 'goods', price: 6800, store: 'tools', carry: 60, slow: 0.1, icon: 'handcart', name: { ko: '리어카', th: 'รถเข็นของ', en: 'Handcart' } }, // 54차 무게 한도 +60 · 걸음 −10%
   { key: 'hporterbag', cat: 'goods', price: 8000, hell: true, store: 'hjunk', carry: 10, icon: 'porterbag', tint: '#5a3a2a', name: { ko: '넝마 짐 보따리', th: 'ห่อผ้าขี้ริ้วแบกของ', en: 'Rag bundle pack' } }, // 54차 지옥 넝마장수 · 91차: 90닢에 +20은 사기템 → 8,000닢 · +10
-  { key: 'blanket', cat: 'armor', price: 390, def: 0, wear: 'back', icon: 'blanket', tint: '#8a5a4a', cape: { regen: 0.25 }, name: { ko: '담요', th: 'ผ้าห่ม', en: 'Blanket' } }, // 116차: 우주새(와 철물점)에서 — 노숙할 때 덮는다
+  { key: 'blanket', cat: 'armor', price: 3900, def: 0, wear: 'back', icon: 'blanket', tint: '#8a5a4a', cape: { regen: 0.25 }, name: { ko: '담요', th: 'ผ้าห่ม', en: 'Blanket' } }, // 116차: 우주새(와 철물점)에서 — 노숙할 때 덮는다
   { key: 'newscape', cat: 'armor', price: 60, def: 0, wear: 'back', icon: 'blanket', tint: '#cfc8b4', name: { ko: '신문지 망토', th: 'เสื้อคลุมหนังสือพิมพ์', en: 'Newspaper cape' } }, // 116차 우주새: 가장 싼 노숙
   // 116차 옷 가게 · 백화점의 외투 (등 칸 · 방어력 · 덮고 노숙할 수 있다)
   { key: 'trenchbeige', cat: 'armor', price: 2490, def: 1, wear: 'back', store: 'clothes', icon: 'trench', tint: '#b89a6a', name: { ko: '베이지 트렌치코트', th: 'เทรนช์โค้ตสีเบจ', en: 'Beige trench coat' } },
   { key: 'woolcoat', cat: 'armor', price: 3290, def: 1, wear: 'back', store: 'clothes', icon: 'trench', tint: '#6a6a70', name: { ko: '회색 울 코트', th: 'โค้ตขนสัตว์สีเทา', en: 'Grey wool coat' } },
   { key: 'navylong', cat: 'armor', price: 4590, def: 2, wear: 'back', store: 'clothes', icon: 'trench', tint: '#26304a', name: { ko: '남색 롱코트', th: 'โค้ตยาวสีกรมท่า', en: 'Navy long coat' } },
-  { key: 'longpadding', cat: 'armor', price: 6900, def: 2, wear: 'back', store: 'dept', icon: 'trench', tint: '#1c1c22', cape: { regen: 0.15 }, name: { ko: '검은 롱패딩', th: 'เสื้อขนเป็ดตัวยาวสีดำ', en: 'Black long puffer' } },
-  { key: 'camelcoat', cat: 'armor', price: 12900, def: 2, wear: 'back', store: 'dept', icon: 'trench', tint: '#b8864a', cape: { quiet: 0.1 }, name: { ko: '카멜 캐시미어 롱코트', th: 'โค้ตแคชเมียร์ยาวสีคาเมล', en: 'Camel cashmere long coat' } },
-  { key: 'poncho', cat: 'armor', price: 650, def: 1, wear: 'back', store: 'tools', icon: 'cape', tint: '#3c6a8a', cape: { swift: 0.05 }, name: { ko: '비옷 판초', th: 'เสื้อปอนโช่กันฝน', en: 'Rain poncho' } },
-  { key: 'wrapcoat', cat: 'armor', price: 4200, def: 2, wear: 'back', store: 'dept', icon: 'cape', tint: '#2a2c34', cape: { quiet: 0.2 }, name: { ko: '어깨에 걸친 외투', th: 'เสื้อคลุมพาดไหล่', en: 'Shoulder-draped overcoat' } },
-  { key: 'hshroud', cat: 'armor', price: 600, def: 1, wear: 'back', hell: true, store: 'hjunk', icon: 'cape', tint: '#6a645c', cape: { hazard: 0.5 }, name: { ko: '재 묻은 수의', th: 'ผ้าห่อศพเปื้อนเถ้า', en: 'Ash-stained shroud' } },
-  { key: 'hpelt', cat: 'armor', price: 1800, def: 2, wear: 'back', hell: true, store: 'hjunk', icon: 'blanket', tint: '#4a3a26', cape: { regen: 0.35 }, name: { ko: '늪짐승 가죽 담요', th: 'ผ้าห่มหนังสัตว์บึง', en: 'Bog-beast hide blanket' } },
-  { key: 'hfeather', cat: 'armor', price: 5200, def: 3, wear: 'back', hell: true, store: 'hjunk', sale: [3, 4, 5], icon: 'cape', tint: '#16141a', cape: { swift: 0.07, quiet: 0.15 }, name: { ko: '검은 깃 망토', th: 'เสื้อคลุมขนนกดำ', en: 'Black-feather cloak' } },
-  { key: 'hvshawl', cat: 'armor', price: 600, def: 1, wear: 'back', heaven: true, store: 'yw', icon: 'cape', tint: '#efe6cc', cape: { regen: 0.3 }, name: { ko: '흰 양털 숄', th: 'ผ้าคลุมไหล่ขนแกะขาว', en: 'White fleece shawl' } },
+  { key: 'longpadding', cat: 'armor', price: 69000, def: 2, wear: 'back', store: 'dept', icon: 'trench', tint: '#1c1c22', cape: { regen: 0.15 }, name: { ko: '검은 롱패딩', th: 'เสื้อขนเป็ดตัวยาวสีดำ', en: 'Black long puffer' } },
+  { key: 'camelcoat', cat: 'armor', price: 129_000, def: 2, wear: 'back', store: 'dept', icon: 'trench', tint: '#b8864a', cape: { quiet: 0.1 }, name: { ko: '카멜 캐시미어 롱코트', th: 'โค้ตแคชเมียร์ยาวสีคาเมล', en: 'Camel cashmere long coat' } },
+  { key: 'poncho', cat: 'armor', price: 6500, def: 1, wear: 'back', store: 'tools', icon: 'cape', tint: '#3c6a8a', cape: { swift: 0.05 }, name: { ko: '비옷 판초', th: 'เสื้อปอนโช่กันฝน', en: 'Rain poncho' } },
+  { key: 'wrapcoat', cat: 'armor', price: 42000, def: 2, wear: 'back', store: 'dept', icon: 'cape', tint: '#2a2c34', cape: { quiet: 0.2 }, name: { ko: '어깨에 걸친 외투', th: 'เสื้อคลุมพาดไหล่', en: 'Shoulder-draped overcoat' } },
+  { key: 'hshroud', cat: 'armor', price: 6000, def: 1, wear: 'back', hell: true, store: 'hjunk', icon: 'cape', tint: '#6a645c', cape: { hazard: 0.5 }, name: { ko: '재 묻은 수의', th: 'ผ้าห่อศพเปื้อนเถ้า', en: 'Ash-stained shroud' } },
+  { key: 'hpelt', cat: 'armor', price: 18000, def: 2, wear: 'back', hell: true, store: 'hjunk', icon: 'blanket', tint: '#4a3a26', cape: { regen: 0.35 }, name: { ko: '늪짐승 가죽 담요', th: 'ผ้าห่มหนังสัตว์บึง', en: 'Bog-beast hide blanket' } },
+  { key: 'hfeather', cat: 'armor', price: 52000, def: 3, wear: 'back', hell: true, store: 'hjunk', sale: [3, 4, 5], icon: 'cape', tint: '#16141a', cape: { swift: 0.07, quiet: 0.15 }, name: { ko: '검은 깃 망토', th: 'เสื้อคลุมขนนกดำ', en: 'Black-feather cloak' } },
+  { key: 'hvshawl', cat: 'armor', price: 6000, def: 1, wear: 'back', heaven: true, store: 'yw', icon: 'cape', tint: '#efe6cc', cape: { regen: 0.3 }, name: { ko: '흰 양털 숄', th: 'ผ้าคลุมไหล่ขนแกะขาว', en: 'White fleece shawl' } },
   { key: 'hvgloves', cat: 'armor', price: 300, def: 1, heaven: true, store: 'yw', sprite: 'gloves', icon: 'gloves', tint: '#f8f4ea', name: { ko: '비단 장갑', th: 'ถุงมือไหม', en: 'Silk gloves' } },
   { key: 'hvsandals', cat: 'armor', price: 400, def: 1, heaven: true, store: 'yw', sprite: 'boots', icon: 'boots', tint: '#e8c870', name: { ko: '금실 샌들', th: 'รองเท้าสานด้ายทอง', en: 'Gold-thread sandals' } },
   { key: 'bareface', cat: 'weapon', price: 38_000, atk: 11, hell: true, floor: 5, sale: [5], sprite: 'rapier', icon: 'rapier', name: { ko: '맨얼굴', th: 'ใบหน้าเปลือย', en: 'Bare Face' } },
@@ -460,19 +462,19 @@ export const ITEMS: ItemDef[] = [
   { key: 'warhammer', cat: 'weapon', price: 8500, atk: 9, two: true, hell: true, sale: [4], sprite: 'sledge', icon: 'sledge', name: { ko: '망치병의 쇠망치', th: 'ค้อนเหล็กทหารค้อน', en: "Hammerman's war hammer" } },
   { key: 'slagpants', cat: 'armor', price: 3800, def: 5, hell: true, sale: [4], sprite: 'workpants', icon: 'workpants', name: { ko: '쇳물 가죽 바지', th: 'กางเกงหนังน้ำเหล็ก', en: 'Slag-leather trousers' } },
   { key: 'ironhelm', cat: 'armor', price: 3500, def: 6, hell: true, sale: [4], sprite: 'greathelm', icon: 'greathelm', tint: '#c83a1e', name: { ko: '철갑 투구', th: 'หมวกเกราะเหล็ก', en: 'Ironclad helm' } },
-  { key: 'ashmask', cat: 'armor', price: 70, def: 4, hell: true, floor: 1, store: 'drop', sprite: 'skullhelm', icon: 'skullhelm', tint: '#bcb4a4', name: { ko: '재 해골 투구', th: 'หมวกกะโหลกเถ้า', en: 'Ash skull helm' } },
-  { key: 'cinderaxe', cat: 'weapon', price: 4200, atk: 8, two: true, hell: true, floor: 1, store: 'drop', sprite: 'fireaxe', icon: 'fireaxe', name: { ko: '불씨 도끼', th: 'ขวานถ่านเพลิง', en: 'Ember axe' } },
+  { key: 'ashmask', cat: 'armor', price: 210, def: 4, hell: true, floor: 1, store: 'drop', sprite: 'skullhelm', icon: 'skullhelm', tint: '#bcb4a4', name: { ko: '재 해골 투구', th: 'หมวกกะโหลกเถ้า', en: 'Ash skull helm' } },
+  { key: 'cinderaxe', cat: 'weapon', price: 12600, atk: 8, two: true, hell: true, floor: 1, store: 'drop', sprite: 'fireaxe', icon: 'fireaxe', name: { ko: '불씨 도끼', th: 'ขวานถ่านเพลิง', en: 'Ember axe' } },
   { key: 'bogroot', cat: 'goods', price: 14, heal: 260, hell: true, floor: 2, store: 'drop', icon: 'water', name: { ko: '늪 뿌리즙', th: 'น้ำรากหนองบึง', en: 'Bog-root sap' } },
-  { key: 'mossboots', cat: 'armor', price: 900, def: 5, hell: true, floor: 2, store: 'drop', sprite: 'boots', icon: 'boots', name: { ko: '이끼 장화', th: 'รองเท้าบูทตะไคร่', en: 'Moss boots' } },
-  { key: 'leechhook', cat: 'weapon', price: 4000, atk: 8, hell: true, floor: 2, store: 'drop', sprite: 'hook', icon: 'hook', name: { ko: '거머리 갈고리', th: 'ขอปลิง', en: 'Leech hook' } },
+  { key: 'mossboots', cat: 'armor', price: 2700, def: 5, hell: true, floor: 2, store: 'drop', sprite: 'boots', icon: 'boots', name: { ko: '이끼 장화', th: 'รองเท้าบูทตะไคร่', en: 'Moss boots' } },
+  { key: 'leechhook', cat: 'weapon', price: 12000, atk: 8, hell: true, floor: 2, store: 'drop', sprite: 'hook', icon: 'hook', name: { ko: '거머리 갈고리', th: 'ขอปลิง', en: 'Leech hook' } },
   { key: 'lanternwine', cat: 'goods', price: 20, heal: 400, hell: true, floor: 3, store: 'drop', icon: 'choco', name: { ko: '홍등 술', th: 'สุราโคมแดง', en: 'Red-lantern wine' } },
-  { key: 'bloodvest', cat: 'armor', price: 6000, def: 9, hell: true, floor: 3, store: 'drop', sprite: 'vest', icon: 'vest', name: { ko: '핏빛 가죽 조끼', th: 'เสื้อกั๊กหนังสีเลือด', en: 'Blood-leather vest' } },
-  { key: 'scalecleaver', cat: 'weapon', price: 4500, atk: 8, hell: true, floor: 3, store: 'drop', sprite: 'cleaver', icon: 'hatchet', name: { ko: '저울추 고기칼', th: 'มีดสับตุ้มตาชั่ง', en: 'Scale-weight cleaver' } },
+  { key: 'bloodvest', cat: 'armor', price: 18000, def: 9, hell: true, floor: 3, store: 'drop', sprite: 'vest', icon: 'vest', name: { ko: '핏빛 가죽 조끼', th: 'เสื้อกั๊กหนังสีเลือด', en: 'Blood-leather vest' } },
+  { key: 'scalecleaver', cat: 'weapon', price: 13500, atk: 8, hell: true, floor: 3, store: 'drop', sprite: 'cleaver', icon: 'hatchet', name: { ko: '저울추 고기칼', th: 'มีดสับตุ้มตาชั่ง', en: 'Scale-weight cleaver' } },
   // 24차 4층 용광로 고유 물건
   { key: 'slagbread', cat: 'goods', price: 26, heal: 520, hell: true, floor: 4, store: 'drop', icon: 'cake', name: { ko: '모루에 구운 쇠빵', th: 'ขนมปังอบบนทั่ง', en: 'Anvil-baked ironbread' } },
-  { key: 'forgegloves', cat: 'armor', price: 9000, def: 4, hell: true, floor: 4, store: 'drop', sprite: 'gloves', icon: 'gloves', name: { ko: '대장장이 쇠장갑', th: 'ถุงมือเหล็กช่างตีเหล็ก', en: "Smith's iron gauntlets" } },
-  { key: 'slagmaul', cat: 'weapon', price: 9000, atk: 9, two: true, hell: true, floor: 4, store: 'drop', sprite: 'sledge', icon: 'sledge', name: { ko: '쇳물 오함마', th: 'ค้อนปอนด์น้ำเหล็ก', en: 'Slag sledge' } },
-  { key: 'ironblade', cat: 'weapon', price: 32_000, atk: 10, two: true, hell: true, floor: 4, store: 'drop', sprite: 'greatsword', icon: 'greatsword', name: { ko: '철갑마의 대검', th: 'ดาบใหญ่ของอัศวินเกราะเหล็ก', en: "Ironclad's greatsword" } }, // 25차: 철갑마가 드물게 떨어뜨린다
+  { key: 'forgegloves', cat: 'armor', price: 27000, def: 4, hell: true, floor: 4, store: 'drop', sprite: 'gloves', icon: 'gloves', name: { ko: '대장장이 쇠장갑', th: 'ถุงมือเหล็กช่างตีเหล็ก', en: "Smith's iron gauntlets" } },
+  { key: 'slagmaul', cat: 'weapon', price: 27000, atk: 9, two: true, hell: true, floor: 4, store: 'drop', sprite: 'sledge', icon: 'sledge', name: { ko: '쇳물 오함마', th: 'ค้อนปอนด์น้ำเหล็ก', en: 'Slag sledge' } },
+  { key: 'ironblade', cat: 'weapon', price: 96000, atk: 10, two: true, hell: true, floor: 4, store: 'drop', sprite: 'greatsword', icon: 'greatsword', name: { ko: '철갑마의 대검', th: 'ดาบใหญ่ของอัศวินเกราะเหล็ก', en: "Ironclad's greatsword" } }, // 25차: 철갑마가 드물게 떨어뜨린다
   // 22차 지옥 휴게소: 물장수 · 약장수 · 무기상(원거리)
   { key: 'hmurky', cat: 'goods', price: 2, heal: 40, hell: true, store: 'hwater', icon: 'water', name: { ko: '탁한 물', th: 'น้ำขุ่น', en: 'Murky water' } },
   { key: 'hboiled', cat: 'goods', price: 6, heal: 130, hell: true, store: 'hwater', icon: 'water', name: { ko: '끓인 강물', th: 'น้ำแม่น้ำต้มสุก', en: 'Boiled river water' } }, // 78차: 같은 값이면 같은 회복 (망각의 물 · 재떡과 맞춤)
@@ -540,8 +542,8 @@ export const ITEMS: ItemDef[] = [
   { key: 'boghauberk', cat: 'armor', price: 7500, def: 10, hell: true, sale: [2], sprite: 'hauberk', icon: 'hauberk', tint: '#3e4a2e', name: { ko: '늪 이끼 사슬 장포', th: 'เสื้อเกราะโซ่ยาวตะไคร่บึง', en: 'Bog-moss chain hauberk' } },
   { key: 'sealplate', cat: 'armor', price: 18_000, def: 12, hell: true, sale: [3], sprite: 'platecoat', icon: 'platecoat', tint: '#6a1414', name: { ko: '봉랍 판금 장의', th: 'ชุดเกราะแผ่นครั่งประทับ', en: 'Sealing-wax plate robe' } },
   { key: 'slagplate', cat: 'armor', price: 32_000, def: 13, hell: true, sale: [4], sprite: 'platecoat', icon: 'platecoat', tint: '#3a2a22', name: { ko: '쇳물 판금 갑주', th: 'ชุดเกราะแผ่นน้ำเหล็ก', en: 'Slag plate armor' } },
-  { key: 'thornplate', cat: 'armor', price: 48_000, def: 15, hell: true, floor: 4, store: 'drop', sprite: 'platecoat', icon: 'platecoat', tint: '#1e1a1a', name: { ko: '가시 기사의 장갑', th: 'เกราะอัศวินหนาม', en: "Thorn knight's plate" } },
-  { key: 'blackmask', cat: 'armor', price: 1845, def: 1, hell: true, store: 'maskgirl', sprite: 'mask', icon: 'blackmask', cross: true, steal: 0.02, name: { ko: '검은 마스크', th: 'หน้ากากผ้าสีดำ', en: 'Black mask' } },
+  { key: 'thornplate', cat: 'armor', price: 144_000, def: 15, hell: true, floor: 4, store: 'drop', sprite: 'platecoat', icon: 'platecoat', tint: '#1e1a1a', name: { ko: '가시 기사의 장갑', th: 'เกราะอัศวินหนาม', en: "Thorn knight's plate" } },
+  { key: 'blackmask', cat: 'armor', price: 18450, def: 1, hell: true, store: 'maskgirl', sprite: 'mask', icon: 'blackmask', cross: true, steal: 0.02, name: { ko: '검은 마스크', th: 'หน้ากากผ้าสีดำ', en: 'Black mask' } },
   { key: 'flamer', cat: 'weapon', price: 99999, atk: 22, ranged: true, note: 'fuel', hell: true, store: 'maskgirl', name: { ko: '화염방사기', th: 'เครื่องพ่นไฟ', en: 'Flamethrower' } },
 ];
 /**
@@ -1838,6 +1840,11 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       break;
     case 'icecream':
       P([[10, 16], [22, 16], [16, 30]], '#d9a05a'); E(16, 12, 7, 6, '#f4e6e0'); E(12, 15, 4, 3, '#f4e6e0'); E(20, 15, 4, 3, '#f4e6e0'); E(16, 8, 3, 2, '#e88aa8');
+      break;
+    case 'hnectar': // 139차 천국의 술: 금테 두른 잔 · 분홍빛 금빛 술 · 잔 위로 반짝이
+      E(16, 28, 7, 2, '#d8b45a'); R(15, 19, 2, 9, '#e8c86a'); P([[7, 6], [25, 6], [22, 16], [16, 19], [10, 16]], '#f4eee6');
+      P([[9, 9], [23, 9], [21, 15], [16, 17], [11, 15]], '#f2a8c0'); R(9, 9, 14, 2, '#ffd8e4'); R(7, 5, 18, 2, '#e0b44a');
+      R(25, 2, 1, 3, '#fff4c0'); R(24, 3, 3, 1, '#fff4c0'); R(5, 10, 1, 1, '#fffbe0');
       break;
     case 'lassi': case 'matcha': case 'bubbletea':
       P([[9, 7], [23, 7], [21, 28], [11, 28]], key === 'lassi' ? '#f6eed8' : key === 'matcha' ? '#8ab85a' : '#c9a07a'); R(8, 5, 16, 3, '#f4f0e6');

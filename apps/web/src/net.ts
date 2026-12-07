@@ -878,6 +878,14 @@ export function leaveZone() {
 //   채널마다 방장 · 괴물이 따로다. 1채널은 예전 방 이름 그대로 (옛 판 사람과도 만난다)
 /** 한 채널 정원 — 넘으면 다음 사람부터 다음 채널로 (파티원 곁으로 갈 때는 +3까지) */
 export const CH_CAP = (() => { try { const v = Number(new URLSearchParams(location.search).get('chcap')); return import.meta.env.DEV && v >= 1 ? v : 12; } catch { return 12; } })();
+/** 139차 세계마다 정원 — 지옥 12 · 현실 20 (구역마다) · 천국 30 · 노을과 가는 정벌 1 (서버 ZoneRoom capOf와 같다 · 시험용 ?chcap= 은 모두에) */
+export function chCap(base: string): number {
+  if (CH_CAP !== 12) return CH_CAP;
+  if (base.includes('~solo~')) return 1;
+  if (base.includes('~heaven')) return 30;
+  if (base.startsWith('hell-')) return 12;
+  return 20;
+}
 let lobby: RealtimeChannel | null = null;
 let myCh = 1;
 const chOf = new Map<string, number>();
@@ -942,8 +950,9 @@ export async function pickChannel(base: string, opt: { want?: number; party?: st
   for (const c of chOf.values()) n.set(c, (n.get(c) ?? 0) + 1);
   let c = 0;
   if (opt.want && opt.want >= 1) c = Math.min(99, Math.floor(opt.want));
-  if (!c) for (const p of opt.party ?? []) { const pc = chOf.get(p); if (pc && (n.get(pc) ?? 0) < CH_CAP + 3) { c = pc; break; } }
-  if (!c) for (let k = 1; k <= 99; k++) if ((n.get(k) ?? 0) < CH_CAP) { c = k; break; }
+  const cap = chCap(base); // 139차
+  if (!c) for (const p of opt.party ?? []) { const pc = chOf.get(p); if (pc && (n.get(pc) ?? 0) < cap + 3) { c = pc; break; } }
+  if (!c) for (let k = 1; k <= 99; k++) if ((n.get(k) ?? 0) < cap) { c = k; break; }
   myCh = c || 1;
   try { void ch.track(opt.hidden ? { c: myCh, h: 1 } : { c: myCh }); } catch { /* 무시 */ }
   lobbyHook?.();

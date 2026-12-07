@@ -41,6 +41,7 @@ import { X131 } from './i131.ts';
 import { X132 } from './i132.ts';
 import { X135 } from './i135.ts';
 import { X138 } from './i138.ts';
+import { X139 } from './i139.ts';
 import { TRAITS, TX as TRAIT_TX, TRASH_DEATHS, traitDef, isTrait, rollTrait, traitPrice, bornHpRange, rollBornHpIn, wageMul, hireP, atkBonus, defBonus, isMeat, pickChance, stealMul, type TraitDef } from './traits.ts';
 import { TWO, DOT3 } from './sprites.ts';
 import { buildingName, buildingSub, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy, designateLaw, deptOf, signName, signNameZh2, mainPoi, thaiBankSign } from './names.ts';
@@ -1478,7 +1479,7 @@ async function openChannels() {
   const counts = net.channelCounts(), cur = net.channelNow();
   const list = [...counts.keys()].sort((a, b) => a - b);
   const next = Math.max(cur, ...list) + 1;
-  const opts = list.map((n) => X.chanLine.replace('{n}', String(n)).replace('{p}', String(counts.get(n) ?? 0)) + (n === cur ? X.chanHere : (counts.get(n) ?? 0) >= net.CH_CAP ? X.chanFull : ''));
+  const opts = list.map((n) => X.chanLine.replace('{n}', String(n)).replace('{p}', String(counts.get(n) ?? 0)) + (n === cur ? X.chanHere : (counts.get(n) ?? 0) >= net.chCap(world!.realm === 'heaven' ? `${world!.zone.id}~heaven` : world!.zone.id) ? X.chanFull : ''));
   busy = true;
   dlg.open({ name: X.chanTitle });
   await dlg.say(X.chanAsk);
@@ -1845,14 +1846,20 @@ const hooks: WorldHooks = {
   inspectDone: () => (stanceBox.querySelector('.st-hand') as HTMLElement).classList.remove('on'),
   gateAsk() { return gateAsk(); },
   seaAsk() { return seaAsk(); },
+  skyAsk() { return skyAsk(); }, // 139차 천국 번지 점프
+  bungeeFell() { void bungeeFell(); },
+  joy(n) { if (realm() !== 'heaven') return; state.heaven = { ...state.heaven, joy: Math.max(0, Math.round(n)) }; joySaveSoon(); paintOver(); }, // 139차 천국 음식의 임시 체력
+  joyGet() { return realm() === 'heaven' ? state.heaven?.joy ?? 0 : 0; },
   clavis() {
     void talkToClavis();
   },
   luka() { void talkToLuka(); },
   tempo() { void talkToTempo(); },
   firefly() { void talkToFirefly(); },
-  petNow() { const p = state.pet; return p && p.until > Date.now() ? p : null; },
+  petNow() { const p = state.pet; if (p && p.frac === undefined && (p.until ?? 0) <= Date.now()) { delete state.pet; return null; } return p ?? null; }, // 139차: 시간 제한 없음 (예전 저장의 끝난 짐승만 정리)
   petGone() { delete state.pet; save(state); },
+  marionNow() { return state.marion ?? null; }, // 139차: 마리오네트도 쓰러질 때까지 곁에 (다시 접속해도)
+  marionGone() { delete state.marion; save(state); },
   reflection(force) {
     void talkToReflection(!!force);
   },
@@ -4104,7 +4111,7 @@ async function talkToLuka() {
 async function useTameScroll() {
   const L = t();
   if (!inHell() || !world || world.zone.interior || world.isDead) { toast(L.tameNo); return; }
-  if (state.pet && state.pet.until > Date.now()) { toast(L.tameOne); return; }
+  if (hooks.petNow()) { toast(L.tameOne); return; } // 139차: 길들인 짐승은 하나만
   const tg = world.tameTarget();
   if (!tg) { toast(L.tameNoTarget); return; }
   if (tg.boss) { toast(L.tameBoss); return; }
@@ -4116,11 +4123,10 @@ async function useTameScroll() {
   const r = hi > lo ? Math.max(0, Math.min(1, (base - lo) / (hi - lo))) : base > hi ? 1 : 0.5; // 0 그 층에서 가장 약한 놈 ~ 1 가장 강한 놈
   const hurt = 1 - tg.hp / Math.max(1, tg.maxHp);
   const chance = Math.max(0.12, Math.min(0.9, 0.82 - r * 0.55 + hurt * 0.3));
-  const secs = Math.round(1800 - r * 1500); // 30분 ~ 5분
   const ok = Math.random() < chance;
-  if (world.tameApply(ok, secs)) {
-    state.pet = { key: tg.key, until: Date.now() + secs * 1000 };
-    toast(L.tameOk.replace('{m}', tg.name).replace('{n}', String(Math.round(secs / 60))), 'good');
+  if (world.tameApply(ok)) { // 139차: 시간 제한 없음 — 쓰러질 때까지 곁에 · 체력은 길들일 때 남은 만큼(회복 없음)
+    state.pet = { key: tg.key, frac: Math.max(0.35, tg.hp / Math.max(1, tg.maxHp)) };
+    toast(X139[lang()].tameOk.replace('{m}', tg.name), 'good');
   } else toast(L.tameFail.replace('{m}', tg.name));
   save(state); renderQuick();
 }
@@ -4742,6 +4748,54 @@ async function gateAsk(): Promise<boolean> {
   return true;
 }
 /** 59차 7층 검은 바다: 몸을 던질까? (던지면 가까운 마을에서 깨어난다 — 열쇠 없이 갇혔을 때의 길) */
+/**
+ * 139차 천국 번지 점프: 섬 곁의 하늘을 누르면 묻는다 — 뛰어내리면 로딩 뒤 황색날개나 노을(반반)이 안고 올라온다.
+ * 그 뒤 하루 동안은 또 뛰려 하면 그날 건져 올린 이가 곁에 나타나 막는다
+ */
+async function skyAsk(): Promise<boolean> {
+  if (busy || dlg.isOpen || realm() !== 'heaven' || !world || svc || svcGoing) return false;
+  const X = X139[lang()], L = t(), acc = net.account(), name = acc?.name || acc?.username || '';
+  busy = true;
+  dlg.open({ name: '', monologue: true });
+  await dlg.say(X.skyAsk);
+  const c = await dlg.choose([X.skyJump, X.skyStay]);
+  dlg.close();
+  if (c !== 0) { busy = false; return false; }
+  const h = state.heaven ?? {};
+  if ((h.bungeeBan ?? 0) > Date.now() && world) {
+    const who = h.bungeeWho === 'yw' && !ywAwayNow() ? 'yw' : 'noeul';
+    world.rescuerNear(who, who === 'noeul');
+    await sleepMs(450);
+    dlg.open(who === 'yw' ? { name: L.yellowWing, portrait: 'yellow-wing' } : { name: L.noeulName, portrait: 'noeul' });
+    await dlg.say(who === 'yw' ? (name ? X.stopYw : X.stopYwAnon).replace('{name}', name) : X.stopNoeul);
+    dlg.close(); busy = false;
+    return false;
+  }
+  busy = false;
+  return true;
+}
+async function bungeeFell() {
+  if (!world || realm() !== 'heaven') { world?.bungeeBack(); return; }
+  const X = X139[lang()], L = t(), acc = net.account(), name = acc?.name || acc?.username || '';
+  const who: 'yw' | 'noeul' = !ywAwayNow() && Math.random() < 0.5 ? 'yw' : 'noeul';
+  busy = true;
+  const fx = loadFx(placeName());
+  await fx.covered;
+  world?.bungeeBack();
+  world?.rescuerNear(who);
+  fx.done();
+  await sleepMs(700);
+  if (dlg.isOpen) dlg.close();
+  dlg.open({ name: '', monologue: true });
+  await dlg.say(who === 'yw' ? X.catchYw : X.catchNoeul);
+  dlg.close();
+  dlg.open(who === 'yw' ? { name: L.yellowWing, portrait: 'yellow-wing' } : { name: L.noeulName, portrait: 'noeul' });
+  await dlg.say(who === 'yw' ? (name ? X.scoldYw : X.scoldYwAnon).replace('{name}', name) : X.scoldNoeul);
+  dlg.close();
+  state.heaven = { ...state.heaven, bungeeBan: Date.now() + 24 * 3600e3, bungeeWho: who };
+  save(state);
+  busy = false;
+}
 async function seaAsk(): Promise<boolean> {
   if (busy || dlg.isOpen) return false;
   const L = t();
@@ -5000,6 +5054,7 @@ function rebirthFrom(from: 'hell' | 'ghost' | 'heaven' | 'border', carryBaht = 0
   setRealm('real');
   delete state.pos;
   delete state.pet; // 60차: 길들인 짐승은 지옥에 남는다
+  delete state.marion; // 139차: 마리오네트도 환생하면 사라진다
   if (state.tempo?.pending) { state.tempo.box += state.tempo.pending; state.tempo.pending = 0; setTimeout(() => toast(t().tempoArrived, 'good'), 4200); } // 60차: 지난 생이 부친 소포가 우체국에 와 있다
   // 26차: 상담에서 미리 정한 다음 생 (모습·도시·선업으로 산 물건)
   const nl = state.nextLife;
@@ -7924,28 +7979,41 @@ function useItem(k: string): boolean | 'wait' {
   if (world && scene === 'world') world.heal(healOf(it));
   else state.hp = Math.min(maxHp() * capFrac(), (state.hp ?? maxHp()) + healOf(it));
   ateFood(it); // 116차: 먹으면 허기가 가신다
+  if (realm() === 'heaven' && it.heaven && !HEAVEN_NOT_FOOD.has(it.key)) heavenJoy(it.key === 'hnectar' ? 'booze' : 'food'); // 139차
   save(state);
   return true;
+}
+/** 139차 천국에서 먹고 마시면: 임시 체력 +1(1,000까지 · 저절로 빠지지 않고 맞으면 닳는다) · 머리 위로 넘치는 행복 · 술이면 취한다 */
+const JOY_MAX = 1000;
+const HEAVEN_NOT_FOOD = new Set(['featherbalm']);
+let joySaveT = 0;
+function joySaveSoon() { if (joySaveT) return; joySaveT = window.setTimeout(() => { joySaveT = 0; save(state); }, 2000); }
+function heavenJoy(kind: 'food' | 'booze') {
+  if (realm() !== 'heaven') return;
+  const was = state.heaven?.joy ?? 0, now = Math.min(JOY_MAX, was + 1);
+  state.heaven = { ...state.heaven, joy: now };
+  save(state);
+  world?.setJoyHp(now);
+  if (scene === 'world') world?.joyFx(kind, now - was);
+  paintOver();
 }
 /**
  * 30차 일기장: 읽으면 가장 가까운 우주새로 — 현실은 지금 도시(방콕·서울)의 우주새, 지옥은 그 층의 유황새, 천국은 천국의 우주새.
  * 이미 우주새 안이거나 경계·귀신이면 쓸 수 없다
  */
 /** 43차 마리오네트: 줄을 당기면 3분 동안 곁에서 함께 싸운다 — 한 번에 하나, 지옥에서만. 맞을 차례를 가끔 대신 받아 준다 */
-const MARIONETTE: Record<string, { hp: number; dmg: [number, number]; cols: Record<number, string> }> = {
-  marionette1: { hp: 700, dmg: [30, 44], cols: { 3: '#a8281e', 13: '#b88a5a', 4: '#6a4a2a', 10: '#f2eee6', 12: '#d8483a', 15: '#141214', 14: '#e0b437', 9: '#d8d4cc' } },
-  marionette2: { hp: 1300, dmg: [46, 64], cols: { 3: '#ece6da', 13: '#d8c8a8', 4: '#c8a048', 10: '#f8f4ee', 12: '#a82a3a', 15: '#2a2430', 14: '#e0b437', 9: '#d8d4cc' } },
-  marionette3: { hp: 2600, dmg: [70, 96], cols: { 3: '#1a181e', 13: '#3a3640', 4: '#2a2630', 10: '#d8d4cc', 12: '#8a1a24', 15: '#08060a', 14: '#c8ccd4', 9: '#141214' } },
-};
+/** 139차: 마리오네트의 힘은 world.marionStats(층마다 가장 약한 악마를 잣대로) · 옷 색은 world MARION_COLS — 여기서는 종류만 */
+const MARIONETTE: Record<string, number> = { marionette1: 1, marionette2: 2, marionette3: 3 };
 function useMarionette(k: string) {
   const L = t();
   const bag = state.bag ?? {};
-  const m = MARIONETTE[k];
-  if (!m || !(bag[k] > 0)) return;
+  const kind = MARIONETTE[k];
+  if (!kind || !(bag[k] > 0)) return;
   if (!inHell() || !world || world.zone.interior || world.isDead) { toast(L.marionetteNo); return; }
-  if (world.marionetteLeft > 0) { toast(L.marionetteOne); return; }
-  if (!world.summonMarionette(m.hp, m.dmg, m.cols, 180, Number(k.slice(-1)) || 0)) { toast(L.marionetteNo); return; } // 54차: 1 병정 · 2 무희 · 3 기사의 고유 기술
+  if (state.marion || world.marionetteLeft > 0) { toast(L.marionetteOne); return; } // 139차: 하나만 — 지금 곁에 없어도(건물 안 등) 살아 있으면
+  if (!world.summonMarionette(kind)) { toast(L.marionetteNo); return; } // 54차: 1 병정 · 2 무희 · 3 기사의 고유 기술
   bag[k] -= 1;
+  state.marion = { key: k, frac: 1 };
   save(state);
   renderQuick();
 }
@@ -9570,7 +9638,7 @@ async function ywArrivalTalk() {
 /** 138차: 첫 대화를 아직 못 들었으면 — 한가할 때 황색날개가 곁에 와서 시작한다 (창을 닫았다 다시 열어도 이어서) */
 function ywArrivalTry() {
   if (!state.heaven?.greet || realm() !== 'heaven' || !world || scene !== 'world' || busy || dlg.isOpen || judging || svc || svcGoing) return;
-  if (world.zone.interior || state.crusade || state.hstrike?.prison || ywAwayNow()) return;
+  if (world.zone.interior || state.crusade || state.hstrike?.prison || ywAwayNow() || world.leaping) return;
   if (!world.ywMeet()) return;
   void talkToYellowWing();
 }
@@ -9686,11 +9754,16 @@ async function heavenFood(from: string, cart?: 'manna' | 'cotton' | 'fruit') {
   busy = true;
   dlg.open({ name: from });
   await dlg.say(pick(cart ? L.hcartOffer : L.heavenFoodOffer)); // 52차 후속: 수레 천사는 수레에 실린 것만 권한다
-  const dishes = pickN(cart ? L.hcartMenus[cart] : L.heavenDishes, 3);
+  const X = X139[lang()], drink = pick(X.drinks); // 139차: 천국의 술 한 가지도 함께 권한다
+  const dishes = [...pickN(cart ? L.hcartMenus[cart] : L.heavenDishes, 3), drink];
   const c = await dlg.choose([...dishes, L.heavenFoodNo]);
   if (c >= 0 && c < dishes.length) {
     chime();
-    await dlg.say(L.heavenAte.replace('{food}', dishes[c]));
+    const booze = c === dishes.length - 1;
+    await dlg.say((booze ? X.drank : X.ate).replace('{food}', dishes[c]));
+    dlg.close(); busy = false;
+    heavenJoy(booze ? 'booze' : 'food');
+    return;
   }
   await dlg.say(L.heavenFoodBye);
   dlg.close();
@@ -9959,9 +10032,18 @@ function svcTick() {
   const { h, m } = svcClock(), mm = h * 60 + m, st = SVC_HOUR * 60, day = svcDayKey();
   if (!svcForce && mm >= st - 10 && mm < st - 1 && svcBell !== day + '1') { svcBell = day + '1'; chime(); toast(t().svcSoon10.replace('{t}', svcTime())); }
   else if (!svcForce && mm === st - 1 && svcBell !== day + '2') { svcBell = day + '2'; chime(); toast(svcPlanToday().who === 'yw' ? X138[lang()].svcSoon1Yw : t().svcSoon1); } // 138차: 오늘 데리러 오는 이
-  else if (svcInWindow() && !busy && !dlg.isOpen && !world.seated && !svcGoing) void svcEscort();
+  else if (svcInWindow() && !busy && !dlg.isOpen && !world.seated && !svcGoing && !world.leaping) void svcEscort(); // 139차: 번지 점프 중에는 기다린다
 }
 window.setInterval(svcTick, 1000);
+// 139차: 곁의 마리오네트 · 길들인 짐승의 체력 몫을 저장 (다시 접속하거나 층을 옮겨도 다친 그대로) — 바뀌었을 때만, 3초에 한 번
+let compSaveAt = 0;
+window.setInterval(() => {
+  if (!world?.zone.hell || world.zone.interior || Date.now() - compSaveAt < 3000) return;
+  const c = world.companions(); let ch = false;
+  if (c.marion !== null && state.marion && Math.abs(state.marion.frac - c.marion) > 0.004) { state.marion.frac = +c.marion.toFixed(3); ch = true; }
+  if (c.pet !== null && state.pet && Math.abs((state.pet.frac ?? 1) - c.pet) > 0.004) { state.pet.frac = +c.pet.toFixed(3); delete state.pet.until; ch = true; }
+  if (ch) { compSaveAt = Date.now(); save(state); }
+}, 1000);
 // 47차 무게: 짐이 바뀌면 곧 반영 (1초마다 셈 — 가볍다)
 { const chip = document.createElement('button'); chip.className = 'load-chip'; chip.hidden = true; chip.addEventListener('click', () => toggleBag()); document.body.appendChild(chip); } // 48차: 누르면 가방 — 버리거나 맡길 것을 바로 고른다
 window.setInterval(() => { if (world?.zone.hell) world.setLantern((state.bag?.fflantern ?? 0) > 0); applyLoad(); applyPromo(); if (world?.zone.interior?.kind === 'hpalace') world.setPalaceTicket(state.hticket ?? null); if (realm() === 'heaven' && world) { world.setYwAway(ywAwayNow()); prisonTick(); wantedTick(); ywArrivalTry(); } }, 1000); // 53차: 황색날개 징벌 · 감옥 // 47차: 무게 · 홍보 말풍선 (새 장면에도 곧 붙는다)
@@ -12313,7 +12395,7 @@ function hellAreaText(key: string, floor: number): { name: string; sub: string }
   if (kind === 'v') { const n = Number(v); return { name: (n === 0 ? L.villageMain : L.villageSecond).replace('{f}', String(floor)), sub: vn[n] ?? '' }; }
   if (kind === 's') return v === 'mine' ? { name: L.mineYard, sub: L.mineYardSub } : { name: L.stairRoom.replace('{f}', String(floor)), sub: v === 'stairUp' ? L.stairRoomUp : L.stairRoomDown };
   const r = Number(v);
-  if (r === 1) return { name: L.deepField, sub: L.deepFieldSub };
+  if (r === 1) return { name: L.deepField, sub: '' }; // 139차: '사나운 악마만 나온다 · 노전과 영격은 두 배쯤' 삭제 (직접 겪어 알 것)
   if (r === 2) return { name: L.lairField.replace('{boss}', MONSTERS[floorDef(floor).boss].name[lang()]), sub: floor === 1 ? L.lairFieldSub1 : L.lairFieldSub }; // 45차: 1층은 환생 전 마지막 관문
   if (r === 3) return { name: L.mineField, sub: L.mineFieldSub };
   return null;
@@ -12389,7 +12471,7 @@ function showPlace(name: string, sub: string) {
 /** 21차 넘치는 체력 + 118차 비즈니스석 덤 체력: 막대 오른쪽 금빛 +숫자 · 덤이 있으면 막대 테두리가 금빛 */
 let overNow = 0;
 function paintOver() {
-  const b = bizBuff(), n = overNow + b;
+  const b = bizBuff(), jy = realm() === 'heaven' ? state.heaven?.joy ?? 0 : 0, n = overNow + b + jy; // 139차: 천국 음식의 임시 체력도 금빛 숫자에
   const el = hud.querySelector('.hp-over') as HTMLElement | null;
   if (el) { el.textContent = n >= 1 ? `+${Math.ceil(n).toLocaleString('en-US')}` : ''; el.hidden = n < 1; el.title = b >= 1 ? t().bizBuffTip.replace('{n}', Math.ceil(b).toLocaleString('en-US')).replace('{m}', String(Math.max(1, Math.ceil(((state.flyBuff?.until ?? 0) - Date.now()) / 60000)))) : ''; }
   hud.querySelector('.hpbar')?.classList.toggle('buffed', b >= 1);
