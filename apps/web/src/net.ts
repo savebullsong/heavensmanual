@@ -555,7 +555,12 @@ export function hostId() { return curHost; }
 /** 134차: 내 창을 내렸다(true) · 돌아왔다(false) — 돌아올 때는 renewSince()를 먼저 */
 export function setAway(v: boolean) { if (meAway === v) return; meAway = v; if (channel) computeHost(); }
 /** 134차: 창을 내려 둔 뒤 돌아왔다 — 들어온 때를 지금으로 (그 사이 다른 기기가 맡은 방장 자리를 되찾지 않는다). 곧바로 presence에 싣는다 */
-export function renewSince() { if (!channel) return; joinedAt = Date.now(); lastTrack = 0; computeHost(); }
+export function renewSince() {
+  if (!channel) return;
+  const co = channel as unknown as { __coly?: boolean; renew?: () => void };
+  if (co.__coly) { co.renew?.(); return; } // 135차: 전용 서버 — since는 서버가 정한다
+  joinedAt = Date.now(); lastTrack = 0; computeHost();
+}
 export function isHost() { return !!curHost && curHost === myId(); }
 function bsend(event: string, payload: unknown) { channel?.send({ type: 'broadcast', event, payload }); }
 export function sendMobSnap(l: unknown[], t?: number) { bsend('ms', { h: myId(), l, ...(typeof t === 'number' ? { t } : {}) }); }
@@ -729,6 +734,8 @@ function colyChannel(key: string, id: string) {
     subscribe(cb: (s: string) => void) { void connect(cb); return ch; },
     track(m: { info?: unknown; pos?: unknown }) { mine = { info: m.info, pos: m.pos }; try { room?.send('t', mine); } catch { /* 끊김 */ } },
     send(m: { event: string; payload: unknown }) { try { room?.send('b', { e: m.event, p: m.payload }); } catch { /* 끊김 */ } },
+    /** 135차: 들어온 때를 지금으로 — 서버가 고쳐 모두에게 알리고 'me'로 돌려준다 (since는 서버 시계라 내가 고치면 남과 어긋난다) */
+    renew() { try { room?.send('renew'); } catch { /* 끊김 */ } },
     close() { closed = true; const r = room; room = null; try { void r?.leave(); } catch { /* 무시 */ } },
   };
   return ch;
