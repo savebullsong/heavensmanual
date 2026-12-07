@@ -21,6 +21,13 @@ export function fieldHpMul(f: number): number {
   //   한 마리 평균 체력 1층 452 · 2층 560 · 3층 564 · 4층 686 · 5층 854 · 6층 1,020 · 7층 1,350 · 8층 1,730 · 9층 1,800 (10층부터는 파티)
   return f <= 1 ? 1.6 : f === 2 ? 0.7 : f === 3 ? 0.8 : f === 4 ? 0.55 : f === 5 ? 0.42 : f <= 8 ? 0.45 : f === 9 ? 0.5 : f === 10 ? 0.95 : 1.1;
 }
+/**
+ * 141차 깊은 층 노전 줄이기 — 들판 악마 한 마리가 떨구는 노전에 곱한다 (층주 · 필드 보스 몫은 그대로).
+ * 10층부터 파티 층이라 체력 몫(fieldHpMul)이 두 배로 뛰며 노전도 함께 뛰던 것(12층 700~1,800 · 13층 사나운 놈 3,000 넘게)을,
+ * 한 마리 평균 10층 약 300 · 11층 360 · 12층 430 · 13층 480(사나운 놈 섞어 약 500)으로. 9층까지는 그대로
+ */
+const CASH_FLOOR = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.556, 0.414, 0.386, 0.268];
+export function cashFloorMul(f: number): number { return CASH_FLOOR[Math.max(0, Math.min(13, Math.round(f)))] ?? 1; }
 /** 101차 들판 악마의 한 대: 싸움이 짧아진 만큼 조금 더 아프게 (1~9층 × 1.15 · 10층부터 × 1.05) · 103차 1층 × 1.6 (한 대 평균 14 → 20, 2층은 26) */
 export function fieldDmgMul(f: number): number {
   return f <= 1 ? 1.6 : f <= 9 ? 1.15 : 1.05;
@@ -55,7 +62,7 @@ export const BOSS_PAY: Record<string, number> = { ashgal: 1.1, gurma: 1.45, sera
  * 처음 값은 예전 층별 명중(1층 4 … 13층 26)을 그대로 옮긴 것: 보통 괴물은 공격력 7+층, 층주는 그 층 갑옷을 입은 사람을 넷에 셋은 맞히게(공격력 10+층),
  * 필드 보스는 열에 여섯쯤(공격력 9+층). 괴물마다 따로 고치면 된다 — 영격을 3 올리면 명중 +1 (주사위 한 눈, 5%)
  */
-export const MON_ACC: Record<string, [number, number]> = { ashbug: [1, 8], ashen: [1, 8], bonewalker: [1, 8], gateyak: [1, 8], ashgal: [21, 11], mudworm: [1, 9], glutton: [1, 9], bogdead: [1, 9], gurma: [30, 12], pactworm: [3, 10], haggler: [3, 10], debtbones: [3, 10], broker: [3, 10], chainbones: [6, 11], cinderimp: [6, 11], hammerman: [6, 11], ironclad: [6, 11], barkan: [36, 14], serane: [33, 13], glassspider: [12, 13], mimic: [12, 13], shardknight: [12, 13], mirrorbones: [12, 13], lostreflection: [12, 13], lilmir: [39, 16], chainfiend: [18, 14], drownedwraith: [18, 14], jailer: [18, 14], drownbones: [18, 14], chaindead: [18, 14], dorkain: [42, 17], shadowwolf: [24, 15], hornhunter: [24, 15], headless: [24, 15], huntbones: [24, 15], hunted: [24, 15], fenrza: [42, 18], tickbug: [30, 16], loopwraith: [30, 16], clockknight: [30, 16], clockbones: [30, 16], stillcitizen: [30, 16], crovel: [51, 19], rotworm: [36, 17], blackservant: [36, 17], fallenknight: [36, 17], rotbones: [36, 17], feastghost: [36, 17], morbia: [51, 20], paperwraith: [39, 18], blankfiend: [39, 18], memcollector: [39, 18], inkbones: [39, 18], lostname: [39, 18], enochra: [48, 21], ironmask: [45, 19], dominion: [45, 19], palacegiant: [45, 19], palacebones: [45, 19], courtier: [45, 19], thanator: [51, 22], formless: [54, 20], voidgiant: [54, 20], abyssshadow: [54, 20], formlessking: [54, 23], rokk: [12, 10], gulon: [24, 11], merk: [24, 12], ferron: [27, 13], maskfiend: [6, 12], whisperer: [6, 12], puppetsoldier: [6, 12], maskbones: [6, 12], marcion: [36, 15], manette: [30, 14], irene: [30, 15], varg: [33, 16], ornel: [36, 17], temrok: [42, 18], molden: [42, 19], nomel: [42, 20], argon: [42, 21], nullmaw: [45, 22], insitor: [54, 23] };
+export const MON_ACC: Record<string, [number, number]> = { ashbug: [1, 8], ashen: [1, 8], bonewalker: [1, 8], gateyak: [1, 8], ashgal: [21, 11], mudworm: [1, 9], glutton: [1, 9], bogdead: [1, 9], gurma: [30, 12], pactworm: [3, 10], haggler: [3, 10], debtbones: [3, 10], broker: [3, 10], chainbones: [6, 11], cinderimp: [6, 11], hammerman: [6, 11], ironclad: [6, 11], barkan: [36, 14], serane: [33, 13], glassspider: [12, 13], mimic: [12, 13], shardknight: [12, 13], mirrorbones: [12, 13], lostreflection: [12, 13], lilmir: [39, 16], chainfiend: [18, 14], drownedwraith: [18, 14], jailer: [18, 14], drownbones: [18, 14], chaindead: [18, 14], dorkain: [42, 17], shadowwolf: [24, 15], hornhunter: [24, 15], headless: [24, 15], huntbones: [24, 15], hunted: [24, 15], fenrza: [42, 18], tickbug: [30, 16], loopwraith: [30, 16], clockknight: [30, 16], clockbones: [30, 16], stillcitizen: [30, 16], crovel: [51, 19], rotworm: [36, 17], blackservant: [36, 17], fallenknight: [36, 17], rotbones: [36, 17], feastghost: [36, 17], morbia: [51, 20], paperwraith: [39, 18], blankfiend: [39, 18], memcollector: [39, 18], inkbones: [39, 18], lostname: [39, 18], enochra: [48, 21], ironmask: [45, 19], dominion: [45, 19], palacegiant: [45, 19], palacebones: [45, 19], courtier: [45, 19], thanator: [51, 22], harden: [51, 22], formless: [54, 20], voidgiant: [54, 20], abyssshadow: [54, 20], formlessking: [54, 23], rokk: [12, 10], gulon: [24, 11], merk: [24, 12], ferron: [27, 13], maskfiend: [6, 12], whisperer: [6, 12], puppetsoldier: [6, 12], maskbones: [6, 12], marcion: [36, 15], manette: [30, 14], irene: [30, 15], varg: [33, 16], ornel: [36, 17], temrok: [42, 18], molden: [42, 19], nomel: [42, 20], argon: [42, 21], nullmaw: [45, 22], insitor: [54, 23] };
 export function monsterToHit(key: string): number { const a = MON_ACC[key] ?? [1, 8]; return toHit(a[0], a[1]); }
 /** 126차 경비병의 영격 · 공격력 (층이 깊을수록 높다) · 한 대의 배수 — 누구를 치든 같다 (예전엔 사람에게만 최대 체력의 12%) */
 export const GUARD_POW = 3;
@@ -210,8 +217,10 @@ export const GUARDS: Record<string, GuardDef> = {
  *  1층 잿빛 망자(곡괭이) · 불씨 망자(머리가 타오르는 숯 몸, 낙인 쇠) · 걷는 해골 · 문지기 야크 / 층주 아쉬갈(숯 바위 거인, 성문 빗장)
  *  2층 프렛(국자) · 늪 망자(불어 터진 시체, 쇠갈고리 장대) · 탐식귀(두꺼비 거구, 몽둥이) / 층주 구르마(산 같은 배, 맨손)
  *  3층 흥정꾼(웃는 가면 상인, 고기 칼) · 빚쟁이 해골(멍에·족쇄, 빚 갈고리) · 살점 거간꾼(뚱뚱한 금붙이 상인, 고기 칼) / 층주 세라네 */
-export type MonsterBody = 'ash' | 'pret' | 'yak' | 'bones' | 'serane' | 'ashgal' | 'gurma' | 'cinder' | 'bloat' | 'glutton' | 'hawker' | 'debtor' | 'broker' | 'forgeknight' | 'maskfiend' | 'whisperer' | 'puppet' | 'marcion' | 'manette' | 'rokkb' | 'gulonb' | 'merkb' | 'ferronb' | 'mimic' | 'shardknight' | 'lilmir' | 'iren' | 'chainfiend' | 'drowned' | 'jailer' | 'dorkain' | 'glassspider' | 'varg' | 'shadowwolf' | 'hornhunter' | 'headless' | 'fenrza' | 'ornel' | 'tickbug' | 'loopwraith' | 'clockknight' | 'crovel' | 'temrok' | 'rotworm' | 'blackservant' | 'fallenknight' | 'morbia' | 'paperwraith' | 'blankfiend' | 'memcollector' | 'enochra' | 'ironmask' | 'dominion' | 'palacegiant' | 'thanator' | 'voidgiant' | 'formlessking' | 'molden' | 'insitor'; // 103차 13층 아래 계단 앞의 인시토르 · 95차 몰덴 전용 몸 // 60차 8·9층 · 59차 6·7층 · 48차: 필드 보스 전용 몸 · 43차: 5층 가면의 도시
+export type MonsterBody = 'ash' | 'pret' | 'yak' | 'bones' | 'serane' | 'ashgal' | 'gurma' | 'cinder' | 'bloat' | 'glutton' | 'hawker' | 'debtor' | 'broker' | 'forgeknight' | 'maskfiend' | 'whisperer' | 'puppet' | 'marcion' | 'manette' | 'rokkb' | 'gulonb' | 'merkb' | 'ferronb' | 'mimic' | 'shardknight' | 'lilmir' | 'iren' | 'chainfiend' | 'drowned' | 'jailer' | 'dorkain' | 'glassspider' | 'varg' | 'shadowwolf' | 'hornhunter' | 'headless' | 'fenrza' | 'ornel' | 'tickbug' | 'loopwraith' | 'clockknight' | 'crovel' | 'temrok' | 'rotworm' | 'blackservant' | 'fallenknight' | 'morbia' | 'paperwraith' | 'blankfiend' | 'memcollector' | 'enochra' | 'ironmask' | 'dominion' | 'palacegiant' | 'thanator' | 'voidgiant' | 'formlessking' | 'molden' | 'insitor' | 'harden'; // 103차 13층 아래 계단 앞의 인시토르 · 95차 몰덴 전용 몸 // 60차 8·9층 · 59차 6·7층 · 48차: 필드 보스 전용 몸 · 43차: 5층 가면의 도시
 export interface MonsterDef {
+  /** 141차: 법관 (문지방 하르덴) — 먼저 덤비지 않고 말을 걸 수 있다 · 네 번째 말 뒤 덤빈다 */
+  judge?: boolean;
   key: string; body: MonsterBody; name: Record<Lang, string>;
   skin: string; cloth: string; glow: string; // 살·옷·빛나는 곳 색
   hp: number; dmg: [number, number]; speed: number; notice: number; atk: number; scale: number; notes: [number, number];
@@ -314,6 +323,9 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   M('palacebones', 'bones', '황궁 해골', 'โครงกระดูกในวัง', 'Palace bones', '#d8ccb0', '#5a1a2a', '#c9a23e', 900, [28, 40], 1.2, 7, 0.88, 1, [18, 30], { weapon: 'hook', cols: { 10: '#d8ccb0' } }),
   M('courtier', 'debtor', '몰락한 신하', 'ขุนนางผู้ตกยาก', 'Fallen courtier', '#a8988a', '#3a2a4a', '#d8c070', 1350, [20, 28], 0.6, 6, 1.0, 1, [26, 40], { weapon: null, meek: true, cols: { 10: '#d8c8a8', 14: '#a8904a' } }),
   M('thanator', 'thanator', '타나토르', 'ธานาทอร์', 'Thanator', '#e8e0cc', '#2a2a30', '#ff3a2a', 27200, [24, 32], 0.9, 9, 1.35, 1.65, [1260, 1520], { regen: 345, boss: true, weapon: 'greatsword', title: { ko: '죽음의 황제', th: 'จักรพรรดิแห่งความตาย', en: 'Emperor of Death' }, cols: { 14: '#2a2a30', 12: '#c9a23e', 3: '#6a0e14', 4: '#1a1418', 10: '#e8e0cc', 6: '#ff3a2a', 7: '#ff4a6a', 15: '#0a0a0c' } }),
+  // 141차 12층 법관 '문지방 하르덴': 1~12층을 맡은 법관 (사법국 · 열둘 가운데 하나). 개의 귀 · 작은 뿔 · 개 꼬리 · 금빛 눈 · 검은 법복에 금실 가시덩굴 (사용자 그림).
+  //   악마 신전 앞 고문터를 거닐며 형벌을 지켜본다 — 네 번 말을 걸면 덤빈다 (고문하던 악마들도 함께). 층주의 다섯 배 (world: 체력은 층주 타나토르 × 5)
+  M('harden', 'harden', '문지방 하르덴', 'ฮาร์เดนแห่งธรณีประตู', 'Harden of the Threshold', '#d6ccc2', '#141218', '#e8a030', 27200, [24, 32], 0.85, 9, 1.35, 1.4, [5000, 5800], { regen: 690, weapon: 'sealstaff', judge: true, title: { ko: '열두 층의 법관', th: 'ตุลาการแห่งสิบสองชั้น', en: 'Judge of the Twelve Floors' }, cols: { 1: '#d6ccc2', 2: '#16141a', 3: '#141218', 4: '#0e0c10', 5: '#0a0a0c', 6: '#e8a030', 7: '#b04c4c', 9: '#cfc8bc', 10: '#2e282e', 12: '#b8923a', 13: '#5a4c56', 14: '#d8b048', 15: '#0a080a' } }), // 141차: 전용 몸 (검은 법복 · 개의 귀 · 작은 뿔 · 개 꼬리 · 봉인 지팡이) · 노전은 층주의 두 배쯤 (한 시간에 한 번)
   // 13층 심연의 옥좌 — 무형귀는 다른 괴물의 몸을 빌려 모습이 바뀌고 · 심연의 그림자는 마주친 사람의 모습을 흡수한다 (world)
   M('formless', 'whisperer', '무형귀', 'ปีศาจไร้รูป', 'Formless fiend', '#1a1424', '#0e0a14', '#9a6aff', 2400, [46, 62], 1.0, 9, 1.2, 1.08, [64, 92], { weapon: null }),
   M('voidgiant', 'voidgiant', '공허거인', 'ยักษ์แห่งความว่างเปล่า', 'Void giant', '#0a080e', '#0a080e', '#8a4aff', 3600, [56, 76], 0.72, 8, 1.45, 1.55, [78, 112], { weapon: null, cols: { 1: '#0a080e', 15: '#0a080e', 12: '#8a4aff', 3: '#000000', 9: '#f4f0ff', 14: '#2a2434' } }),
@@ -1203,6 +1215,29 @@ export function hellZone(floor: number): Zone {
     put('pyre', Math.round(3 * S * wet), 16);
     put('burntree', Math.round(4 * S * wet), 12);
     put('burncorpse', Math.round(4 * S * wet), 10);
+  }
+  // 141차 12층 악마 신전 앞 고문터: 사도 석상 길 양옆 · 신전 앞마당에 형틀을 늘어놓는다 — 온갖 죄인이 법관 하르덴 앞에서 고문당한다.
+  //   따로 씨앗을 써서 다른 것의 자리는 그대로 (형틀 말뚝 · 바닥에 눕힌 죄인 · 화형대 · 채찍 말뚝, 그 사이에 철창 · 꼬챙이 · 해골 더미)
+  if (TPL) {
+    const r3 = rng(floor * 7717 + 141);
+    const spots: [number, number][] = [];
+    for (let j = TPL.j - 6; j <= TPL.j + 17; j++) for (const side of [-1, 1]) for (let di = 6; di <= 12; di++) spots.push([TPL.i + side * di, j]);
+    for (let k = spots.length - 1; k > 0; k--) { const m = Math.floor(r3() * (k + 1)); [spots[k], spots[m]] = [spots[m], spots[k]]; }
+    const STY = [0, 13, 1, 11, 13, 0, 1, 11, 13, 0]; // 0 말뚝 매질 · 1 눕혀 매질 · 11 화형 · 13 채찍 (world addTorture: 10 넘는 값은 고문 방식을 정한다)
+    let n = 0, c = 0;
+    // 신전 둘레는 keep 원 안이라 empty()의 free()가 늘 막는다 — 고문터는 따로 본다 (걷는 바닥 · 큰길 밖 · 건물 곁 아님 · 다른 장식과 두 칸)
+    const okT = (i: number, j: number) => { const t = at(i, j); return (t === TI.lot || t === TI.walk || t === TI.park) && Math.abs(i - TPL.i) > 2 && !freeRoad.has(j * W + i) && !buildings.some((b) => i >= b.i0 - 1 && i <= b.i0 + b.w && j >= b.j0 - 1 && j <= b.j0 + b.d) && !props.some((p) => Math.abs(p.i - i) + Math.abs(p.j - j) < 2); };
+    for (const [i, j] of spots) {
+      if (n >= 10) break;
+      if (!okT(i, j) || !okT(i + 1, j) || !okT(i - 1, j)) continue;
+      if (props.some((q) => q.kind === 'torture' && Math.hypot(q.i - i, q.j - j) < 4)) continue;
+      props.push({ i, j, kind: 'torture', o: STY[n % STY.length] }); n++;
+    }
+    for (const [i, j] of spots) {
+      if (c >= 8) break;
+      if (!okT(i, j) || props.some((q) => Math.hypot(q.i - i, q.j - j) < 3)) continue;
+      props.push({ i, j, kind: (['cage', 'stake', 'skulls'] as const)[c % 3] }); c++;
+    }
   }
   // 경계 장식 (17차): 해안 절벽과 산등성이에 바위 기둥 — 1층 현무암(틈에 용암) · 2층 안개 낀 바위산 · 3층 무너진 담
   const isBlk = (i: number, j: number) => at(i, j) === TI.block && !buildings.some((b) => i >= b.i0 && i < b.i0 + b.w && j >= b.j0 && j < b.j0 + b.d);

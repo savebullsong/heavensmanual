@@ -21,6 +21,7 @@ const H: Record<string, L3> = {
   hfeather: { ko: '걸음이 빨라지는 것 같고, 악마가 늦게 눈치 채는 것 같다.', th: 'ก้าวเดินเหมือนจะเร็วขึ้น และปีศาจเหมือนจะรู้ตัวช้าลง', en: 'Your steps seem quicker, and demons seem slower to notice you.' },
   hvshawl: { ko: '구름처럼 가볍다. 두르고 쉬면 몸이 금방 데워질 것 같다.', th: 'เบาเหมือนเมฆ ห่มไว้ตอนพักร่างกายน่าจะอุ่นขึ้นเร็ว', en: 'Light as cloud. Wrapped in it while resting, you might warm up faster.' },
   starcloak: { ko: '안감에서 별이 천천히 돈다. 쉬는 동안 그 별들이 몸을 채워 줄 것 같다.', th: 'ดวงดาวหมุนช้า ๆ อยู่ในซับใน ตอนพักดาวพวกนั้นคงเติมเต็มร่างกาย', en: 'Stars turn slowly in the lining. While you rest, they might fill you back up.' },
+  hardencloak: { ko: '문지방을 지키던 자의 옷. 두르면 열두 번째 문까지는 아무도 나를 붙잡지 않을 것 같다.', th: 'เสื้อผ้าของผู้เฝ้าธรณีประตู สวมแล้วคงไม่มีใครรั้งเราไว้ได้จนถึงประตูที่สิบสอง', en: 'Worn by the one who kept the threshold. Wrapped in it, it feels as if no one will stop you — up to the twelfth door.' },
   wolfcloak: { ko: '늑대가 숨을 죽이던 법을 가죽이 아직 기억한다. 악마들이 한참 늦게 알아챌 것 같다.', th: 'หนังยังจำวิธีที่หมาป่ากลั้นหายใจได้ ปีศาจน่าจะรู้ตัวช้าไปมาก', en: 'The hide still remembers how the wolf held its breath. Demons might notice you far too late.' },
   // 화살
   steelarrows: { ko: '촉이 무겁고 단단하다. 두꺼운 껍데기도 뚫고 들어갈 것 같다.', th: 'หัวลูกธนูหนักและแข็ง น่าจะทะลวงเปลือกหนา ๆ ได้', en: "Heavy, hard heads. They look like they'd punch through a thick shell." },

@@ -67,7 +67,7 @@ export interface ItemDef {
   /** 50차: 등에 두르는 것(망토·외투·판초·담요)과 장신구(반지·목걸이·귀걸이) — 몸에 그리지 않는 칸 */
   wear?: 'back' | 'ring' | 'neck' | 'ear';
   /** 50차 등 칸의 특수 기능: regen 싸우지 않을 때 체력이 더 빨리 · swift 걸음이 빠르다 · hazard 불길·용암·가시 피해가 줄어든다 · quiet 괴물이 늦게 알아챈다 (값은 비율) */
-  cape?: { regen?: number; swift?: number; hazard?: number; quiet?: number };
+  cape?: { regen?: number; swift?: number; hazard?: number; quiet?: number; /** 141차 하르덴의 망토: 이 층까지는 층주를 쓰러뜨리지 않고도 · 경비병에게 말하지 않고도 오르내린다 */ gate?: number };
   bloodFloor?: number; // 22차: 물장수가 파는 '그 층 악마의 피' (그 층에서만 판다)
   /** 79차: 끼면 공격 간격이 이만큼 짧아진다 (0.02 = 공격 속도 2% ↑) */
   haste?: number;
@@ -343,6 +343,8 @@ export const ITEMS: ItemDef[] = [
   { key: 'h12crown', cat: 'armor', price: 5_144_415, def: 12, kg: 1.5, hell: true, sale: [12], shopOnly: true, sprite: 'crown', icon: 'crown', tint: '#6a0c1c', name: { ko: '잃어버린 왕관', th: 'มงกุฎที่สาบสูญ', en: 'Lost crown' } },
   { key: 'h13letter', cat: 'goods', price: 150_000, heal: 99_999, use: 'letter', one: true, kg: 0.02, hell: true, sale: [13], shopOnly: true, icon: 'abyssletter', name: { ko: '심연으로 보내는 편지', th: 'จดหมายถึงห้วงลึก', en: 'Letter to the Abyss' } },
   { key: 'wolfcloak', cat: 'armor', price: 780_000, def: 4, wear: 'back', hell: true, floor: 8, store: 'drop', icon: 'cape', tint: '#1a1a20', cape: { quiet: 0.35 }, name: { ko: '그림자 늑대 가죽', th: 'หนังหมาป่าเงา', en: 'Shadow-wolf pelt' } },
+  // 141차 12층 법관 문지방 하르덴이 아주 드물게 떨구는 망토 — 1~12층을 층주 · 경비병 없이 마음대로 드나든다 (값은 숨은 기능의 값)
+  { key: 'hardencloak', cat: 'armor', price: 6_400_000, def: 6, wear: 'back', hell: true, floor: 12, store: 'drop', icon: 'cape', tint: '#121016', cape: { gate: 12, quiet: 0.15 }, name: { ko: '하르덴의 망토', th: 'ผ้าคลุมของฮาร์เดน', en: 'Harden’s cloak' } },
   { key: 'headlessplate', cat: 'armor', price: 1_380_000, def: 19, hell: true, floor: 8, store: 'drop', sprite: 'platecoat', icon: 'platecoat', tint: '#2a2a2e', name: { ko: '목 없는 기사의 흉갑', th: 'เกราะอกอัศวินไร้หัว', en: "Headless knight's breastplate" } },
   { key: 'rootstew', cat: 'goods', price: 80, heal: 1100, hell: true, floor: 8, store: 'drop', icon: 'cake', name: { ko: '검은 뿌리 스튜', th: 'สตูว์รากดำ', en: 'Black-root stew' } },
   { key: 'fenrzafang', cat: 'armor', price: 450_000, def: 3, wear: 'neck', hell: true, floor: 8, store: 'drop', icon: 'amulet', tint: '#e8e0d0', name: { ko: '펜르자의 송곳니', th: 'เขี้ยวของเฟนร์ซา', en: "Fenrza's fang" } },
