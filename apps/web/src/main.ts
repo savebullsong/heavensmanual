@@ -40,6 +40,7 @@ import { X130 } from './i130.ts';
 import { X131 } from './i131.ts';
 import { X132 } from './i132.ts';
 import { X135 } from './i135.ts';
+import { X138 } from './i138.ts';
 import { TRAITS, TX as TRAIT_TX, TRASH_DEATHS, traitDef, isTrait, rollTrait, traitPrice, bornHpRange, rollBornHpIn, wageMul, hireP, atkBonus, defBonus, isMeat, pickChance, stealMul, type TraitDef } from './traits.ts';
 import { TWO, DOT3 } from './sprites.ts';
 import { buildingName, buildingSub, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy, designateLaw, deptOf, signName, signNameZh2, mainPoi, thaiBankSign } from './names.ts';
@@ -5331,8 +5332,8 @@ function contactOk(): boolean {
   if (state.crusade || svc) return false;
   if (realm() === 'heaven') {
     if (world.zone.interior) return false; // 성소 · 본청 · 오두막 · 가게 안에서는 부르지 않는다
-    const now = bangkokClock(); const mm = now.h * 60 + now.m, st = SVC_HOUR * 60;
-    if (mm >= st - 15 && mm < st + 10) return false; // 예배 앞뒤 (데리러 오는 때와 겹치지 않게)
+    const now = svcClock(); const mm = now.h * 60 + now.m, st = SVC_HOUR * 60; // 138차: 예배와 같은 시계(사는 도시) — 방콕 시계라 서울 · 홍콩 영혼은 엇갈렸다
+    if (mm >= st - 15 && mm < st + SVC_LATE_MIN + 5) return false; // 예배 앞뒤 (데리러 오는 때와 겹치지 않게)
   }
   return true;
 }
@@ -9265,7 +9266,7 @@ function showDeath(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'st
     // 42차: 몸 위로 빛기둥, 넋이 떠오른다 → 천국의 문이 활짝 열리고 → 하얗게 바랜다(글 한 줄) → 황색날개가 곁에 와 있다
     btn.onclick = () => {
       el.remove();
-      state.heaven = { met: state.heaven?.met };
+      state.heaven = { met: state.heaven?.met, greet: true, arrGood: d.good, again: !!state.heaven?.met }; // 138차: 눈뜨면 황색날개의 첫 대화 (지난 생에도 만났으면 again)
       setRealm('heaven');
       state.hp = hpTop();
       save(state);
@@ -9278,7 +9279,7 @@ function showDeath(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'st
         hud.hidden = false;
         world?.ywMeet();
         await pass.done();
-        setTimeout(() => { if (realm() === 'heaven' && !busy && !dlg.isOpen) void talkToYellowWing(); }, 350);
+        setTimeout(() => ywArrivalTry(), 350); // 138차: 못 들었으면 1초마다 다시 (heaven 1초 틱)
       });
     };
   }
@@ -9542,18 +9543,61 @@ async function ywShopLoop() {
     await dlg.say(n > 1 ? L.boughtN.replace('{item}', name).replace('{n}', String(n)) : L.bought.replace('{item}', name));
   }
 }
+/**
+ * 138차 천국에서 눈뜬 뒤 황색날개의 첫 대화 (사용자 대본) — 죽어서 천국에 올 때마다. 이름 · 지난 생 선업 · 네/아니요 · 휴대전화 · 집 · 은행 · 예배 시각.
+ * 지난 생에도 만났던 영혼이면 황색날개가 잠깐 얼굴을 들여다본다 (지문 한 줄)
+ */
+async function ywArrivalTalk() {
+  const X = X138[lang()].arrive, acc = net.account(), name = acc?.name || acc?.username || '';
+  const g = fmtKarma(state.heaven?.arrGood ?? state.deeds?.good ?? 0);
+  if (state.heaven?.again) await dlg.say(X.again);
+  await dlg.say(X.wake);
+  await dlg.say((name ? X.score : X.scoreAnon).replace('{name}', name).replace('{g}', g));
+  await dlg.say(X.intro);
+  await dlg.say(X.plan);
+  await dlg.say(X.ask);
+  const c = await dlg.choose([X.yes, X.no]);
+  if (c === 0) { await dlg.say(X.yesReply); await dlg.say(X.yesSmile); }
+  else await dlg.say(X.noReply);
+  await dlg.say(X.phone);
+  await dlg.say(X.house);
+  await dlg.say(X.where);
+  await dlg.say((name ? X.bye : X.byeAnon).replace('{name}', name).replace('{t}', svcTimeSay()));
+  state.heaven = { ...state.heaven, met: true, greet: false };
+  save(state);
+  toast(X.phoneToast);
+}
+/** 138차: 첫 대화를 아직 못 들었으면 — 한가할 때 황색날개가 곁에 와서 시작한다 (창을 닫았다 다시 열어도 이어서) */
+function ywArrivalTry() {
+  if (!state.heaven?.greet || realm() !== 'heaven' || !world || scene !== 'world' || busy || dlg.isOpen || judging || svc || svcGoing) return;
+  if (world.zone.interior || state.crusade || state.hstrike?.prison || ywAwayNow()) return;
+  if (!world.ywMeet()) return;
+  void talkToYellowWing();
+}
+/** 138차: 두 번째 대화부터의 한마디 — 늘 하는 말에 그때 맞는 말(예배 전후 · 밤 · 아직 낯섦 · 다정했던 뒤 · 다시 온 영혼)을 두 배로 섞는다. 같은 말 연달아 없이 */
+let ywLast = '';
+function ywLine(): string {
+  const T = X138[lang()].talk, h = state.heaven ?? {}, { h: hr, m } = svcClock(), mm = hr * 60 + m, st = SVC_HOUR * 60;
+  const pool = [...T.base];
+  const add = (a: string[]) => { pool.push(...a, ...a); };
+  if (svcDoneToday()) add(T.post);
+  else if (mm >= st - 180 && mm < st) add(T.pre);
+  if (hr >= 22 || hr < 5) add(T.night);
+  if (!h.rites) add(T.fresh);
+  if ((h.praise ?? 0) + (h.gifts ?? 0) > 0) add(T.fond);
+  if (h.again) add(T.again);
+  const left = pool.filter((x) => x !== ywLast);
+  ywLast = pick(left.length ? left : pool);
+  return ywLast.replace('{t}', svcTimeSay());
+}
 async function talkToYellowWing() {
   const L = t();
   let jealous = false;
   busy = true;
   dlg.open({ name: L.yellowWing, portrait: 'yellow-wing' });
-  if (!state.heaven?.met) {
-    state.heaven = { ...state.heaven, met: true };
-    save(state);
-    await dlg.say(L.ywFirst);
-    for (const line of L.ywAssigned) await dlg.say(line);
-  } else if (state.hstrike?.ywTell && !ywAwayNow()) { for (const line of L.ywPunished) await dlg.say(line); state.hstrike.ywTell = false; save(state); } // 53차: 하루 자리를 비운 까닭 (쓰레기장 청소 징벌)
-  else await dlg.say(pick(L.ywLines));
+  if (state.heaven?.greet || !state.heaven?.met) { await ywArrivalTalk(); dlg.close(); busy = false; renderHud(); return; } // 138차: 천국에서 눈뜬 뒤 첫 대화 — 황색날개가 일방적으로 (메뉴 없이)
+  else if (state.hstrike?.ywTell && !ywAwayNow()) { for (const line of L.ywPunished) await dlg.say(line); state.hstrike.ywTell = false; save(state); } // 53차: 하루 자리를 비운 까닭 (쓰레기장 청소 징벌)
+  else await dlg.say(ywLine()); // 138차: 때와 사이에 따라 고르는 한마디
   for (;;) {
     const M = L.ywMenu;
     const M2 = L.ywMenu2;
@@ -9607,9 +9651,9 @@ async function talkToYellowWing() {
         await dlg.say(L.ywLuenFar.replace('{dir}', here < end ? L.dirs.e : L.dirs.w));
       }
     } else if (c === 'rules') {
-      for (const line of L.ywRules) await dlg.say(line);
+      for (const [k, line] of L.ywRules.entries()) await dlg.say((k === 1 ? X138[lang()].rule1 : line).replace('{t}', svcTimeSay())); // 138차: 첫째 규칙은 바뀐 예배 방식으로
     } else if (c === 'gift') {
-      await dlg.say(L.ywGreet);
+      await dlg.say(X138[lang()].giftGreet); // 138차: 천국은 모두 유료 — '여기선 다 공짜'가 맞지 않았다
       const gifts = HEAVEN_GIFTS.map((k) => ITEMS.find((i) => i.key === k)!).filter(Boolean);
       const g = await dlg.choose([...gifts.map((i) => i.name[lang()]), L.ywNo]);
       if (g < gifts.length) {
@@ -9672,8 +9716,9 @@ async function talkToNoeul() {
     await dlg.say(pick(L.noeulOrder));
     const c = await dlg.choose([L.ceremonyJoin, L.noeulRefuse]);
     if (c !== 0) { await dlg.say(pick(L.noeulNoted)); dropped() || endTalk(); return; }
+    const kind = svcPlanToday().kind; // 138차: 성소는 그날 정한 곳
+    await dlg.say(X138[lang()].svcTodayNoeul[kind]);
     dlg.close();
-    const kind = await svcPick(L.noeulName, 'noeul');
     busy = false;
     await svcGo(kind);
     return;
@@ -9875,7 +9920,7 @@ async function talkToPreacher() {
 async function runCeremony() {
   // 46차: 예배는 하루 한 번 정해진 때에, 성소 안에서. 그때가 아니면 시간만 알려 준다
   const L = t();
-  if (svcInWindow() && !svcDoneToday()) { busy = true; const kind = await svcPick(preachName(), undefined); busy = false; await svcGo(kind); return; }
+  if (svcInWindow() && !svcDoneToday()) { const rk = world?.preachRk ?? '', kind: Sanct = rk.includes('temple') ? 'temple' : rk.includes('mosque') ? 'mosque' : rk.includes('church') ? 'church' : svcPlanToday().kind; busy = false; await svcGo(kind); return; } // 138차: 문 앞 천사에게 말을 걸었으면 그 성소로 (고르기 없음)
   busy = true;
   dlg.open({ name: preachName() });
   await dlg.say((svcDoneToday() ? L.svcDone : L.svcNext).replace('{t}', svcTime()));
@@ -9885,28 +9930,41 @@ async function runCeremony() {
 
 // ───────────────────────── 46차: 천국의 예배 (하루 한 번 · 예고 종 두 번 · 칼을 뽑은 노을이 데리러 온다 · 5분 앉아 있기) ─────────────────────────
 const SVC_HOUR = 20, SVC_LEN_MS = 5 * 60_000;
+/** 138차: 20시부터 이만큼(분) 안이면 데리러 온다 — 그 사이 대화 · 가게 · 늦은 접속으로 빠져나가던 것을 막는다 (예배는 들어간 때부터 5분) */
+const SVC_LATE_MIN = 30;
 type Sanct = 'church' | 'temple' | 'mosque';
 const svcClock = () => cityClock(state.region);
 const svcDayKey = () => new Date(Date.now() + (state.region === 'seoul' ? 9 : state.region === 'hk' ? 8 : 7) * 3600e3).toISOString().slice(0, 10);
 const svcTime = () => `${String(SVC_HOUR).padStart(2, '0')}:00`;
+/** 138차: 말로 하는 예배 시각 — '매일 20:00이에요'가 어색해서 (저녁 8시 · 20.00 น. · 8 pm) */
+const svcTimeSay = () => { const h = SVC_HOUR, h12 = h % 12 || 12, lg = lang(); return lg === 'ko' ? `${h < 12 ? '아침' : h < 18 ? '오후' : '저녁'} ${h12}시` : lg === 'th' ? `${h}.00 น.` : `${h12} ${h < 12 ? 'am' : 'pm'}`; };
 let svc: { kind: Sanct; end: number; chip: HTMLElement; next: number; mur: number; k: number; part?: number; ser?: string[]; si?: number } | null = null;
 let svcBell = '';
 let svcForce = false; // 개발용: 지금이 예배 시간인 것으로
 let svcGoing = false; // 데려가는 중 (겹쳐 부르지 않게)
-function svcInWindow() { if (svcForce) return true; const { h, m } = svcClock(); const mm = h * 60 + m; return mm >= SVC_HOUR * 60 && mm < SVC_HOUR * 60 + 5; }
+function svcInWindow() { if (svcForce) return true; const { h, m } = svcClock(); const mm = h * 60 + m; return mm >= SVC_HOUR * 60 && mm < SVC_HOUR * 60 + SVC_LATE_MIN; }
+/** 138차: 오늘 예배 — 데리러 오는 이(노을 · 황색날개 반반, 황색날개가 자리를 비운 날은 노을)와 성소(셋 가운데 하나)를 하루에 한 번 정한다 */
+function svcPlanToday(): { who: 'yw' | 'noeul'; kind: Sanct } {
+  const day = svcDayKey(), p = state.heaven?.svcPlan;
+  const kinds: Sanct[] = ['church', 'temple', 'mosque'];
+  const plan = p?.day === day ? { ...p } : { day, who: (Math.random() < 0.5 ? 'yw' : 'noeul') as 'yw' | 'noeul', kind: kinds[Math.floor(Math.random() * 3)] };
+  if (plan.who === 'yw' && ywAwayNow()) plan.who = 'noeul';
+  if (p?.day !== day || p.who !== plan.who) { state.heaven = { ...state.heaven, svcPlan: plan }; save(state); }
+  return plan;
+}
 function svcDoneToday() { return state.heaven?.svcDay === svcDayKey(); }
 function svcTick() {
   if (svc) { svcRun(); return; }
-  if (realm() !== 'heaven' || !world || scene !== 'world' || state.crusade || !state.heaven?.met || svcDoneToday()) return;
+  if (realm() !== 'heaven' || !world || scene !== 'world' || state.crusade || !state.heaven?.met || (state.heaven?.greet && !ywAwayNow()) || state.hstrike?.prison || svcDoneToday()) return; // 138차: 첫 대화를 아직 못 들었으면(황색날개가 자리를 비운 날은 예외) · 지하 감옥에 갇힌 동안은 데려가지 않는다
   const { h, m } = svcClock(), mm = h * 60 + m, st = SVC_HOUR * 60, day = svcDayKey();
   if (!svcForce && mm >= st - 10 && mm < st - 1 && svcBell !== day + '1') { svcBell = day + '1'; chime(); toast(t().svcSoon10.replace('{t}', svcTime())); }
-  else if (!svcForce && mm === st - 1 && svcBell !== day + '2') { svcBell = day + '2'; chime(); toast(t().svcSoon1); }
+  else if (!svcForce && mm === st - 1 && svcBell !== day + '2') { svcBell = day + '2'; chime(); toast(svcPlanToday().who === 'yw' ? X138[lang()].svcSoon1Yw : t().svcSoon1); } // 138차: 오늘 데리러 오는 이
   else if (svcInWindow() && !busy && !dlg.isOpen && !world.seated && !svcGoing) void svcEscort();
 }
 window.setInterval(svcTick, 1000);
 // 47차 무게: 짐이 바뀌면 곧 반영 (1초마다 셈 — 가볍다)
 { const chip = document.createElement('button'); chip.className = 'load-chip'; chip.hidden = true; chip.addEventListener('click', () => toggleBag()); document.body.appendChild(chip); } // 48차: 누르면 가방 — 버리거나 맡길 것을 바로 고른다
-window.setInterval(() => { if (world?.zone.hell) world.setLantern((state.bag?.fflantern ?? 0) > 0); applyLoad(); applyPromo(); if (world?.zone.interior?.kind === 'hpalace') world.setPalaceTicket(state.hticket ?? null); if (realm() === 'heaven' && world) { world.setYwAway(ywAwayNow()); prisonTick(); wantedTick(); } }, 1000); // 53차: 황색날개 징벌 · 감옥 // 47차: 무게 · 홍보 말풍선 (새 장면에도 곧 붙는다)
+window.setInterval(() => { if (world?.zone.hell) world.setLantern((state.bag?.fflantern ?? 0) > 0); applyLoad(); applyPromo(); if (world?.zone.interior?.kind === 'hpalace') world.setPalaceTicket(state.hticket ?? null); if (realm() === 'heaven' && world) { world.setYwAway(ywAwayNow()); prisonTick(); wantedTick(); ywArrivalTry(); } }, 1000); // 53차: 황색날개 징벌 · 감옥 // 47차: 무게 · 홍보 말풍선 (새 장면에도 곧 붙는다)
 const SANCT_ROOMS = ['hchurch', 'htemple', 'hmosque'];
 async function svcEscort() {
   if (!world || svcGoing) return;
@@ -9921,26 +9979,24 @@ async function svcEscort0() {
   busy = true;
   if (inRoom) { busy = false; leaveInterior(true); busy = true; await sleepMs(500); }
   if (!world || world.zone.interior) { busy = false; return; }
-  world.noeulEscort(true);
-  await sleepMs(900);
-  dlg.open({ name: L.noeulName, portrait: 'noeul' });
-  for (const line of L.svcNoeulCome) await dlg.say(line);
-  dlg.close();
-  dlg.open({ name: L.yellowWing, portrait: 'yellow-wing' });
-  await dlg.say(L.svcYwCome);
-  dlg.close();
-  const kind = await svcPick(L.noeulName, 'noeul');
+  // 138차: 노을이나 황색날개가 (그날 정한 쪽이) 나타나 데려간다 — 성소도 그날 정한 곳 (고르기 없음)
+  const X = X138[lang()], plan = svcPlanToday(), kind = plan.kind;
+  if (plan.who === 'yw' && world.ywMeet()) {
+    await sleepMs(700);
+    dlg.open({ name: L.yellowWing, portrait: 'yellow-wing' });
+    for (const line of pick(X.svcYw)) await dlg.say(line.replace('{today}', X.svcTodayYw[kind]).trim());
+    dlg.close();
+  } else {
+    world.noeulEscort(true);
+    await sleepMs(900);
+    dlg.open({ name: L.noeulName, portrait: 'noeul' });
+    for (const line of pick(X.svcNoeul)) await dlg.say(line);
+    await dlg.say(X.svcTodayNoeul[kind]);
+    dlg.close();
+    if (!ywAwayNow()) { dlg.open({ name: L.yellowWing, portrait: 'yellow-wing' }); await dlg.say(L.svcYwCome); dlg.close(); }
+  }
   busy = false;
   await svcGo(kind);
-}
-async function svcPick(name: string, portrait: 'noeul' | undefined): Promise<Sanct> {
-  const L = t();
-  dlg.open(portrait ? { name, portrait } : { name });
-  await dlg.say(L.svcChoose);
-  const kinds: Sanct[] = ['church', 'temple', 'mosque'];
-  const c = await dlg.choose(kinds.map((k) => L.svcPlace[k]));
-  dlg.close();
-  return kinds[c] ?? 'church';
 }
 async function svcGo(kind: Sanct) {
   if (!world) return;
