@@ -1883,3 +1883,9 @@ html[lang='ko'] .trait-panel { word-break: keep-all; overflow-wrap: anywhere; }
 .kb-down:active { background: rgba(60, 44, 24, 0.92); }
 .kb-down svg { color: #e0b437; flex: 0 0 auto; }
 body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important; } /* 다른 칸에 쓰는 중 · 설정 창이 열려 있으면 채팅 단추를 숨긴다 (겹쳐 열리지 않게) */
+
+/* ───────── 135차 새 버전 알림 ───────── */
+.ver-pill { position: fixed; z-index: 70; top: calc(max(8px, env(safe-area-inset-top, 0px)) + 108px); left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px; height: 32px; padding: 0 6px 0 14px; border-radius: 16px; border: 1px solid rgba(224, 180, 55, 0.55); background: rgba(16, 12, 9, 0.88); color: #f3e6c4; font-size: 12.5px; font-weight: 600; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: feed-in 0.2s ease-out; cursor: pointer; white-space: nowrap; }
+.ver-pill[hidden] { display: none; }
+.ver-pill b { display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: 11px; background: #e0b437; color: #1a140c; font-weight: 700; }
+.ver-pill:active b { background: #f0c850; }

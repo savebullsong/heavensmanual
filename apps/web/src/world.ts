@@ -7730,32 +7730,38 @@ export class WorldScene {
       this.walkers.push(w);
     }
     // 환생하려고 들판으로 나가 괴물과 싸우는 영혼들 (1층 6 · 2층 4 · 3층 3): 다치면 마을로 돌아와 쉰다
-    const nF = h.floor === 1 ? 6 : h.floor === 2 ? 4 : 3;
-    for (let k = 0; k < nF; k++) {
-      const look = soulLook();
-      look.outfit = 'casual';
-      // 80차: 가끔 갑옷을 갖춰 입은 고수(넷에 하나) · 활이나 총을 쓰는 영혼(여섯에 하나)
-      const roll = Math.random(), ace = roll < 0.25, shooter = !ace && roll < 0.42;
-      const weapon = shooter ? (Math.random() < 0.55 ? 'bow' : 'pistol') : ace ? (['sword', 'arming', 'saber', 'spear'] as const)[R(4)] : (['bat', 'pipe', 'hammer', 'knife', 'sword', 'hatchet', 'shovel'] as const)[R(7)];
-      const g = this.villageGate(k);
-      const kit = ace ? [(['platecoat', 'hauberk'] as const)[R(2)] + (['#5a5e66', '#3a3e46', '#6a5a48'] as const)[R(3)], (['greathelm', 'hornhelm', 'helmet'] as const)[R(3)], 'gloves', 'shinguard', 'boots'] : Math.random() < 0.5 ? ['vest'] : ['jacket'];
-      const w = this.makeWalker(look, g[0], g[1], 'fighter', weapon, kit);
-      w.maxHp = w.hp = Math.round((900 + h.floor * 250) * (ace ? 1.8 : shooter ? 0.85 : 1));
-      w.speed = ace ? 0.95 : 1.05;
-      if (ace) w.ace = true;
-      if (shooter) w.shooter = true;
-      w.home = [h.rest.i, h.rest.j];
-      w.wait = Math.random() * 4;
-      this.walkers.push(w);
-    }
-    if (h.floor === 8) { // 83차 8층 무에타이 영혼: 검은 사냥숲의 괴물과 맨몸으로 싸운다 (발차기 · 와이크루)
-      const g = this.villageGate(1);
-      const w = this.makeWalker(MUAYF_LOOK, g[0], g[1], 'fighter');
-      w.muay = 'f'; w.maxHp = w.hp = Math.round((900 + h.floor * 250) * 2.2); w.speed = 1.2;
-      w.home = [h.rest.i, h.rest.j]; w.wait = 1 + Math.random() * 2;
-      w.baseTint = 0xd6e4ff; w.sprite.alpha = 0.92;
-      this.walkers.push(w);
-    }
+    for (let k = 0; k < this.fighterCount(); k++) this.walkers.push(this.makeFighter(k));
+    if (h.floor === 8) this.walkers.push(this.makeMuayFighter()); // 83차 8층 무에타이 영혼: 검은 사냥숲의 괴물과 맨몸으로 싸운다 (발차기 · 와이크루)
+  }
+  /** 환생하려고 들판으로 나가 싸우는 영혼 수 (1층 6 · 2층 4 · 3층부터 3) */
+  private fighterCount() { const f = this.zone.hell?.floor ?? 3; return f === 1 ? 6 : f === 2 ? 4 : 3; }
+  private makeFighter(k: number): Walker {
+    const h = this.zone.hell!;
+    const R = (a: number) => Math.floor(Math.random() * a);
+    const look = randomSoulLook();
+    look.outfit = 'casual';
+    // 80차: 가끔 갑옷을 갖춰 입은 고수(넷에 하나) · 활이나 총을 쓰는 영혼(여섯에 하나)
+    const roll = Math.random(), ace = roll < 0.25, shooter = !ace && roll < 0.42;
+    const weapon = shooter ? (Math.random() < 0.55 ? 'bow' : 'pistol') : ace ? (['sword', 'arming', 'saber', 'spear'] as const)[R(4)] : (['bat', 'pipe', 'hammer', 'knife', 'sword', 'hatchet', 'shovel'] as const)[R(7)];
+    const g = this.villageGate(k);
+    const kit = ace ? [(['platecoat', 'hauberk'] as const)[R(2)] + (['#5a5e66', '#3a3e46', '#6a5a48'] as const)[R(3)], (['greathelm', 'hornhelm', 'helmet'] as const)[R(3)], 'gloves', 'shinguard', 'boots'] : Math.random() < 0.5 ? ['vest'] : ['jacket'];
+    const w = this.makeWalker(look, g[0], g[1], 'fighter', weapon, kit);
+    w.maxHp = w.hp = Math.round((900 + h.floor * 250) * (ace ? 1.8 : shooter ? 0.85 : 1));
+    w.speed = ace ? 0.95 : 1.05;
+    if (ace) w.ace = true;
+    if (shooter) w.shooter = true;
+    w.home = [h.rest.i, h.rest.j];
+    w.wait = Math.random() * 4;
+    return w;
+  }
+  private makeMuayFighter(): Walker {
+    const h = this.zone.hell!;
+    const g = this.villageGate(1);
+    const w = this.makeWalker(MUAYF_LOOK, g[0], g[1], 'fighter');
+    w.muay = 'f'; w.maxHp = w.hp = Math.round((900 + h.floor * 250) * 2.2); w.speed = 1.2;
+    w.home = [h.rest.i, h.rest.j]; w.wait = 1 + Math.random() * 2;
+    w.baseTint = 0xd6e4ff; w.sprite.alpha = 0.92;
+    return w;
   }
   /** 마을 문 바깥 한 칸 (k번째 문) */
   private villageGate(k: number): [number, number] {
@@ -8119,6 +8125,7 @@ export class WorldScene {
   private reviveFighter(w: Walker) {
     const [i, j] = this.villageGate(Math.floor(Math.random() * 4));
     w.x = i + 0.5; w.y = j + 0.5; w.path = []; w.target = null; w.hp = w.maxHp; w.act = null; w.pend = null;
+    w.nid = undefined; // 135차: 새 번호 — 손님 화면에선 쓰러진 자리의 몸이 잠시 뒤 사라지고, 마을 문에서 새로 나온다 (쓰러진 자리에서 문까지 미끄러지지 않게)
   }
   /** 구르마가 배불러 드러눕는다: 이번에는 싸우지 않고 여울을 막지 않는다 */
   gurmaSleep(w?: Walker, napMs = 180_000) {
@@ -10580,6 +10587,7 @@ export class WorldScene {
   private isShared(w: Walker): boolean {
     if (w.isPlayer || w.kind === 'remote' || w.mirror || w.insitor || w.crowd || w.cowboy) return false; // 103차 인시토르는 나만의 싸움 · 124차 거리의 무리는 기기마다
     if (w.fb) return true;
+    if (w.kind === 'fighter') return true; // 135차: 들판에서 싸우는 영혼도 방장 기기가 굴린다 (방장의 영혼이 잡은 몹이 손님 화면에선 혼자 쓰러지던 것)
     if (w.gdef) return !w.staffGuard; // 134차: 마을 경비병 · 문지기 · 증원 · 소란 때 온 경비병도 방장 기기가 굴린다 (기기마다 따로 있어 서로 다른 자리에 보이던 것). 직원 전용 문 경비병만 각자
     if (w.kind === 'monster') return !!w.mdef; // 93차: 천국 침공 악마도 방장 기기가 굴린다 (여러 기기에 같은 악마)
     if (w.kind === 'angel') return w.hostAngel !== undefined || !!w.gateWarden; // 93차: 악마와 싸우는 천사(파수 · 하늘의 군대)도
@@ -10633,6 +10641,7 @@ export class WorldScene {
         w.mirror = undefined; w.path = []; w.target = null; w.home = [Math.floor(w.x), Math.floor(w.y)]; w.wait = Math.random() * 2; w.act = null;
         if (w.mdef) { w.speed = w.mdef.speed; }
         if (w.gdef) { w.speed = w.gdef.speed * (w.reinf !== undefined ? 1.25 : 1); w.wait = 1; w.warnT = 0; if (w.tempUntil) w.tempUntil = this.time + 20; if (w.reinf !== undefined) w.reinf = 99; } // 134차: 비추던 경비병도 이어받는다
+        if (w.kind === 'fighter' && this.zone.hell) w.home = [this.zone.hell.rest.i, this.zone.hell.rest.j]; // 135차: 싸우는 영혼의 집은 마을
         if (w.nid !== undefined) this.nidSeq = Math.max(this.nidSeq, w.nid); // 134차: 이어받은 번호 뒤부터 새 번호 (같은 번호 둘이 생기던 것)
         kept++;
       }
@@ -10647,8 +10656,12 @@ export class WorldScene {
     const h = this.zone.hell;
     if (!h || this.zone.interior) return;
     const gk = floorDef(h.floor).guard;
-    if (!gk || !GUARDS[gk]) return;
+    if (!gk || !GUARDS[gk] || !h.rest) return;
     for (const post of [0, 1, 2, 3]) if (!this.walkers.some((g) => g.gdef && !g.staffGuard && g.reinf === undefined && !g.tempUntil && (g.post ?? 0) === post)) this.walkers.push(this.makeGuard(GUARDS[gk], post));
+    // 135차: 싸우는 영혼도 모자라면 (비추던 것이 멀어서 없었으면) 마을 문에서
+    const nF = this.walkers.filter((w) => w.kind === 'fighter' && !w.muay).length;
+    for (let k = nF; k < this.fighterCount(); k++) this.walkers.push(this.makeFighter(k));
+    if (h.floor === 8 && !this.walkers.some((w) => w.kind === 'fighter' && w.muay)) this.walkers.push(this.makeMuayFighter());
   }
   private preloadMobArt() {
     const h = this.zone.hell;
@@ -10710,7 +10723,7 @@ export class WorldScene {
   }
   private descOf(w: Walker) {
     const gd = w.gdef ? Object.keys(GUARDS).find((k) => GUARDS[k] === w.gdef) : undefined;
-    return { i: w.nid, k: w.kind, l: w.look, w: w.weapon, ar: w.armor, s: w.size ?? 1, hp: w.maxHp, m: w.mdef?.key, fb: w.fb, g: w.gang, wk: w.weak, t: w.tour, c: w.civ, mo: w.monster ? 1 : 0, x: Math.round(w.x * 100), y: Math.round(w.y * 100), sp: w.speed, ...(w.raider ? { rd: 1 } : {}), ...(gd ? { gd, po: w.post ?? 0, ...(w.reinf !== undefined ? { rf: 1 } : {}), ...(w.tempUntil ? { tu: 1 } : {}) } : {}) };
+    return { i: w.nid, k: w.kind, l: w.look, w: w.weapon, ar: w.armor, s: w.size ?? 1, hp: w.maxHp, m: w.mdef?.key, fb: w.fb, g: w.gang, wk: w.weak, t: w.tour, c: w.civ, mo: w.monster ? 1 : 0, x: Math.round(w.x * 100), y: Math.round(w.y * 100), sp: w.speed, ...(w.raider ? { rd: 1 } : {}), ...(gd ? { gd, po: w.post ?? 0, ...(w.reinf !== undefined ? { rf: 1 } : {}), ...(w.tempUntil ? { tu: 1 } : {}) } : {}), ...(w.kind === 'fighter' ? { ...(w.ace ? { fa: 1 } : {}), ...(w.shooter ? { fs: 1 } : {}), ...(w.muay ? { mu: w.muay } : {}), ...(w.baseTint ? { bt: w.baseTint } : {}) } : {}) };
   }
   /** 방장: 0.2초마다 손님 둘레 40칸 안의 몹을 나눠 준다 (새로 나왔거나 생김새가 바뀐 것은 생김새도) */
   private hostTick(dt: number) {
@@ -10772,7 +10785,7 @@ export class WorldScene {
   mobDesc(host: string, l: unknown[]) {
     if (this.netRole !== 'guest' || host !== this.netHost) return;
     for (const raw of l) {
-      const d = raw as { i: number; k: string; l: Look; w: string | null; ar: string[]; s: number; hp: number; m?: string; fb?: string; g?: Walker['gang']; wk?: Walker['weak']; t?: Walker['tour']; c?: Civ; mo?: number; x: number; y: number; sp?: number; rd?: number; gd?: string; po?: number; rf?: number; tu?: number };
+      const d = raw as { i: number; k: string; l: Look; w: string | null; ar: string[]; s: number; hp: number; m?: string; fb?: string; g?: Walker['gang']; wk?: Walker['weak']; t?: Walker['tour']; c?: Civ; mo?: number; x: number; y: number; sp?: number; rd?: number; gd?: string; po?: number; rf?: number; tu?: number; fa?: number; fs?: number; mu?: Walker['muay']; bt?: number };
       if (!d || typeof d.i !== 'number' || !d.l || typeof d.x !== 'number') continue;
       const x = d.x / 100, y = d.y / 100;
       const old = this.mirrors.get(d.i);
@@ -10785,9 +10798,10 @@ export class WorldScene {
       }
       const md = d.m ? MONSTERS[d.m] : undefined;
       const gd = d.gd && GUARDS[d.gd] ? GUARDS[d.gd] : undefined; // 134차: 방장의 경비병
-      const kind = (['passer', 'thug', 'monster', 'angel', 'guard'].includes(d.k) ? d.k : 'passer') as NpcKind;
+      const kind = (['passer', 'thug', 'monster', 'angel', 'guard', 'fighter'].includes(d.k) ? d.k : 'passer') as NpcKind;
       const w = gd ? this.makeGuard(gd, d.po ?? 0) : md ? this.makeMonster(md, Math.floor(x), Math.floor(y)) : this.makeWalker(d.l, Math.floor(x), Math.floor(y), kind, d.w ?? null, d.ar ?? []);
       if (gd) { w.path = []; if (d.rf) w.reinf = 99; if (d.tu) w.tempUntil = this.time + 3600; }
+      if (kind === 'fighter') { w.ace = !!d.fa; w.shooter = !!d.fs; if (d.mu) w.muay = d.mu; if (d.bt) { w.baseTint = d.bt; w.sprite.alpha = 0.92; } if (this.zone.hell) w.home = [this.zone.hell.rest.i, this.zone.hell.rest.j]; } // 135차
       if (md && JSON.stringify(d.l) !== JSON.stringify(w.look)) this.dress(w, d.l, d.w ?? null, d.ar ?? []);
       w.kind = kind; w.x = x; w.y = y;
       w.gang = d.g; w.weak = d.wk; w.tour = d.t; w.civ = d.c && d.c in CIV ? d.c : undefined; w.fb = d.fb; w.size = d.s; w.maxHp = w.hp = d.hp; w.monster = !!d.mo;

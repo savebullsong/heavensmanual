@@ -39,6 +39,7 @@ import { X129 } from './i129.ts';
 import { X130 } from './i130.ts';
 import { X131 } from './i131.ts';
 import { X132 } from './i132.ts';
+import { X135 } from './i135.ts';
 import { TRAITS, TX as TRAIT_TX, TRASH_DEATHS, traitDef, isTrait, rollTrait, traitPrice, bornHpRange, rollBornHpIn, wageMul, hireP, atkBonus, defBonus, isMeat, pickChance, stealMul, type TraitDef } from './traits.ts';
 import { TWO, DOT3 } from './sprites.ts';
 import { buildingName, buildingSub, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy, designateLaw, deptOf, signName, signNameZh2, mainPoi, thaiBankSign } from './names.ts';
@@ -9050,6 +9051,39 @@ window.addEventListener('popstate', (e) => {
   toast(X132[lang()].backAgain);
   setTimeout(() => { backExitUntil = 0; backArm(); }, 2300); // 두 번째를 누르지 않았으면 다시 지킨다
 });
+
+// ───────────────────────── 135차 새 버전 알림 ─────────────────────────
+// 같은 구역의 기기가 서로 다른 판이면 몹 · 경비병 나누기가 어긋난다 (옛 판은 경비병을 따로 세운다).
+// 배포된 index.html의 게임 파일 이름이 지금 돌고 있는 것과 다르면: 창을 내렸다 20초 넘게 지나 돌아온 때는 곧장 다시 열고,
+// 하는 중이면 위쪽 가운데에 작은 '새 버전 · 다시 열기'를 띄운다 (누르면 저장하고 다시 연다)
+{
+  const fileOf = (u: string) => u.split(/[?#]/)[0].split('/').pop() ?? '';
+  const mine = fileOf((document.querySelector('script[type="module"][src*="assets/"]') as HTMLScriptElement | null)?.src ?? '');
+  let newer = false, lastCheck = 0, hiddenAt = 0;
+  const pill = document.createElement('button');
+  pill.type = 'button'; pill.className = 'ver-pill'; pill.hidden = true;
+  pill.onclick = (e) => { e.stopPropagation(); try { save(state); } catch { /* 무시 */ } location.reload(); };
+  document.body.appendChild(pill);
+  const showPill = () => { const L = X135[lang()]; pill.innerHTML = `<span>${L.newVer}</span><b>${L.newVerGo}</b>`; pill.hidden = false; };
+  const check = async (): Promise<boolean> => {
+    if (import.meta.env.DEV || !mine || newer) return newer;
+    if (Date.now() - lastCheck < 60_000) return newer;
+    lastCheck = Date.now();
+    try {
+      const html = await fetch(`./?vc=${Date.now()}`, { cache: 'no-store' }).then((r) => (r.ok ? r.text() : ''));
+      const now = fileOf(html.match(/<script[^>]*type="module"[^>]*src="([^"]*assets\/[^"]+)"/)?.[1] ?? '');
+      if (now && now !== mine) newer = true;
+    } catch { /* 다음에 */ }
+    return newer;
+  };
+  setInterval(() => { if (document.visibilityState === 'visible') void check().then((n) => { if (n && pill.hidden) showPill(); }); }, 10 * 60_000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    const away = hiddenAt ? Date.now() - hiddenAt : 0;
+    void check().then((n) => { if (!n) return; if (away > 20_000) { try { save(state); } catch { /* 무시 */ } location.reload(); } else if (pill.hidden) showPill(); });
+  });
+  setTimeout(() => void check().then((n) => { if (n) showPill(); }), 90_000);
+}
 const chatHeard = new Map<string, number[]>();
 net.setChatHook((from, raw) => {
   const text = chatClean(raw);
