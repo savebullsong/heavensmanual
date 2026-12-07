@@ -247,7 +247,7 @@ export function evilNameColor(ev = 0): string {
   return `#${c(0xff, 0xff)}${c(0xf6, 0x3b)}${c(0xd8, 0x2e)}`;
 }
 /** 42차: t = 가는 곳(길의 끝), v = 걷는 빠르기 — 위치를 0.2초마다 보내지 않고 목적지만 보낸다 (받는 쪽이 길을 찾아 걷게 한다) */
-export interface NetPos { x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1 }
+export interface NetPos { x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number }
 interface Walker {
   /** 126차 보스의 회복력 (1초에 차는 체력 · 싸우는 중에도) */
   regen?: number;
@@ -1361,6 +1361,13 @@ export class WorldScene {
     this.root.on('pointerdown', (e) => {
       sfx.unlockAudio();
       this.skipTap = false;
+      this.edgeDown = null;
+      // 133차: 화면 가장자리(20px)에서 시작한 손가락은 게임 손길이 아니다 — 안드로이드 전체 화면에서 시스템 단추(홈 · 뒤로)를 꺼내려고
+      //   가장자리를 밀면 그 손길이 그쪽으로 걷기가 되던 것. 누르기 · 길게 눌러 걷기 · 탭 모두 받지 않는다 (시스템 단추를 붙잡아 두는 것은 main)
+      if (e.pointerType !== 'mouse') {
+        const W = this.app.screen.width, H = this.app.screen.height, x = e.global.x, y = e.global.y, E = 20;
+        if (x < E || y < E || x > W - E || y > H - E) { this.edgeDown = { id: e.pointerId }; this.press = null; this.skipTap = true; return; }
+      }
       // 124차: 사람 · 괴물 위를 누른 채 있으면 '길게 눌러 걷기'로 바꾸지 않는다 — 손가락을 조금 오래 댄 탭이 그쪽으로 걸어가기가 되어,
       // 총 · 활을 든 채 몹을 누르면 쏘지 않고 걸어가 붙어서 쏘던 것 (끌어서 움직이면 그때는 걷는다)
       this.touchTap = e.pointerType !== 'mouse';
@@ -1377,6 +1384,7 @@ export class WorldScene {
     this.root.on('pointerupoutside', up);
     this.root.on('pointertap', (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return; // 59차: 오른쪽 · 가운데 단추로는 선택지 창을 열지 않는다 (상호작용 단추가 있다)
+      if (this.edgeDown?.id === e.pointerId) { this.edgeDown = null; this.skipTap = false; return; } // 133차: 가장자리에서 시작한 손길
       if (this.skipTap) { this.skipTap = false; return; }
       this.touchTap = e.pointerType !== 'mouse';
       const p0 = this.player, had = p0.path.length ? p0.path[p0.path.length - 1].join() : '';
@@ -10234,6 +10242,8 @@ export class WorldScene {
     for (const w of this.walkers) if (w !== p && w.target === p && w.down <= 0 && !w.isPlayer && (this.isFoe(w) || !!w.mdef) && Math.hypot(w.x - p.x, w.y - p.y) < 9) return 3;
     return this.combatT < 3 ? 3 - this.combatT : 0;
   }
+  /** 133차: 화면 가장자리에서 시작한 손가락 (시스템 단추를 꺼내는 손길) */
+  private edgeDown: { id: number } | null = null;
   private talkLockSaid = -9;
   /** 잠겨 있으면 아래쪽에 한 줄(1.5초에 한 번까지) 알리고 true */
   private talkLockNote(): boolean {
@@ -11030,8 +11040,14 @@ export class WorldScene {
       if (to !== r.rto) {
         r.rto = to;
         r.rpath = pos.m && pos.t ? findPath(this.zone, Math.floor(r.x), Math.floor(r.y), Math.floor(pos.t[0]), Math.floor(pos.t[1])) ?? [[Math.floor(pos.t[0]), Math.floor(pos.t[1])]] : [];
+        r.rvkT = 0;
       }
       if (pos.m && pos.t && r.rpath?.length) this.remoteCorrect(r, pos);
+      else if (!pos.m) {
+        // 133차: 멈춘 자리가 한 걸음 넘게 떨어져 있으면 길을 따라 간다 (예전엔 곧은 줄로 '멀수록 빨리' 미끄러져 벽을 뚫고 발이 빨라졌다)
+        const d = Math.hypot(pos.x - r.x, pos.y - r.y);
+        r.rpath = d > 1.4 ? findPath(this.zone, Math.floor(r.x), Math.floor(r.y), Math.floor(pos.x), Math.floor(pos.y)) ?? [] : [];
+      }
     }
   }
 
@@ -14683,6 +14699,12 @@ export class WorldScene {
    *  · 길에서 1.5칸 넘게 벗어났으면(서로 다른 길) 받은 자리부터 길을 다시 찾고 그리로 이어 걷는다
    *  · 길 위에서 앞서거나 뒤처졌으면 1.2초 동안 걸음을 늦추거나(최저 0.35배) 서둘러(최고 2.4배) 맞춘다 — 순간이동 없이
    */
+  /**
+   * 133차 다른 사람 걸음 맞추기 — 받은 자리와 내 화면의 그 사람을 견줘 '얼마나 앞서/뒤처졌나'(lead, 칸)를 구하고,
+   * 걸음을 0.72~1.4배 사이에서 잠시(최대 3.5초) 바꿔 메운다. 순간이동도, 2배 넘게 빨라지는 발도, 뒤로 걸어 돌아가는 것도 없게.
+   *  - 같은 길 위(옆으로 1.5칸 안): 길을 따라 잰 앞뒤 차이
+   *  - 다른 길(옆으로 1.5칸 넘게): 목적지까지 남은 길이를 견준다. 4칸 넘게 벌어진 다른 길이면 그 사람의 길 중 내게 가까운 칸으로 갈아탄다
+   */
   private remoteCorrect(r: Walker, pos: NetPos) {
     const v = pos.v ?? 2.3, path = r.rpath ?? [];
     const pts: [number, number][] = [[r.x, r.y], ...path.map(([i, j]) => [i + 0.5, j + 0.5] as [number, number])];
@@ -14695,14 +14717,24 @@ export class WorldScene {
       if (d < best) { best = d; along = run + t * L; }
       run += L;
     }
-    if (best > 1.5) { // 서로 다른 길: 받은 자리 칸을 거쳐 그 사람의 길로
+    const lat = v * 0.12; // 보낸 뒤 오는 동안 그 사람은 조금 더 걸었다
+    let lead = along + lat;
+    if (best > 1.5) {
       const np = findPath(this.zone, Math.floor(pos.x), Math.floor(pos.y), Math.floor(pos.t![0]), Math.floor(pos.t![1]));
-      if (np) r.rpath = [[Math.floor(pos.x), Math.floor(pos.y)], ...np];
-      along = Math.hypot(pos.x - r.x, pos.y - r.y);
+      const len = (sx: number, sy: number, ns: [number, number][]) => { let L = 0, px = sx, py = sy; for (const [i, j] of ns) { L += Math.hypot(i + 0.5 - px, j + 0.5 - py); px = i + 0.5; py = j + 0.5; } return L; };
+      if (np && best > 4) { // 아주 다른 길: 그 사람의 길 가운데 내 자리에서 가까운 칸으로 건너가 그 길을 탄다 (받은 자리까지 되돌아가지 않는다)
+        let m = 0, md = Infinity;
+        for (let k = 0; k < np.length; k++) { const dd = Math.hypot(np[k][0] + 0.5 - r.x, np[k][1] + 0.5 - r.y); if (dd < md) { md = dd; m = k; } }
+        const bridge = findPath(this.zone, Math.floor(r.x), Math.floor(r.y), np[m][0], np[m][1]);
+        if (bridge) r.rpath = [...bridge, ...np.slice(m + 1)];
+      }
+      const mine = len(r.x, r.y, r.rpath ?? []), theirs = np ? len(pos.x, pos.y, np) : Math.hypot(pos.t![0] - pos.x, pos.t![1] - pos.y);
+      lead = mine - theirs + lat;
     }
-    const lead = along + v * 0.15; // 보낸 뒤 오는 동안(약 0.15초) 그 사람은 더 걸었다
-    r.rvk = Math.max(0.35, Math.min(2.4, 1 + lead / (v * 1.2 || 1)));
-    r.rvkT = 1.2;
+    if (Math.abs(lead) < 0.15) { r.rvkT = 0; return; }
+    const k = Math.max(0.72, Math.min(1.4, 1 + lead / (v * 2.2)));
+    r.rvk = k;
+    r.rvkT = Math.min(3.5, Math.abs(lead) / (v * Math.abs(k - 1) || 1));
   }
   private moveRemote(w: Walker, dt: number) {
     const rp = w.rpos;
@@ -14725,14 +14757,29 @@ export class WorldScene {
       }
       if (moving) w.anim += dt * v * 8.5;
       else { w.dir = rp.d; w.anim = 0; }
+    } else if (!rp.m && w.rpath?.length) {
+      // 133차: 멈춘 자리가 멀면 길을 따라 조금 서둘러 (보통 걸음의 1.25배)
+      const v = 2.3 * 1.25;
+      let left = v * dt;
+      while (left > 0 && w.rpath.length) {
+        const [ti, tj] = w.rpath[0], tx = ti + 0.5, ty = tj + 0.5;
+        const dx = tx - w.x, dy = ty - w.y, d = Math.hypot(dx, dy);
+        if (d < 0.02) { w.rpath.shift(); continue; }
+        const st = Math.min(d, left);
+        w.x += (dx / d) * st; w.y += (dy / d) * st; left -= st;
+        w.dir = dirFromTile(dx, dy, w.dir);
+        moving = true;
+      }
+      if (moving) w.anim += dt * v * 8.5;
     } else {
       const dx = rp.x - w.x, dy = rp.y - w.y, d = Math.hypot(dx, dy);
       moving = d > 0.04;
       if (moving) {
-        const step = Math.min(d, (2.3 + d * 1.2) * dt); // 멈춘 자리로: 멀수록 빨리 (12칸 안은 순간이동 없이 미끄러져)
+        const v = d > 0.8 ? 2.3 * 1.25 : 2.3; // 133차: 남은 한두 걸음은 보통 걸음으로 (예전: 멀수록 빨리 — 3배 넘게 미끄러졌다)
+        const step = Math.min(d, v * dt);
         w.x += (dx / d) * step; w.y += (dy / d) * step;
         w.dir = dirFromTile(dx, dy, w.dir);
-        w.anim += dt * 2.3 * 8.5;
+        w.anim += dt * v * 8.5;
       } else { w.dir = rp.d; w.anim = 0; }
     }
     this.pose(w, moving, dt);

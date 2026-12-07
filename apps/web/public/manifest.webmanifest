@@ -3,7 +3,7 @@
   "short_name": "Heaven's Manual",
   "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
+  "display": "standalone",
   "orientation": "landscape",
   "background_color": "#0e1a26",
   "theme_color": "#14110f",

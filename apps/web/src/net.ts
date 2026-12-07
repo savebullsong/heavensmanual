@@ -591,7 +591,7 @@ function loopChannel(name: string, key: string) {
     presenceState: () => state,
     on(type: string, f: { event: string }, cb: (x: any) => void) { subs.push({ type, ev: f.event, cb }); return ch; },
     subscribe(cb: (s: string) => void) { setTimeout(() => cb('SUBSCRIBED'), 0); return ch; },
-    track(m: unknown) { mine = m; bc.postMessage({ k: 'track', key, meta: m }); },
+    track(m: unknown) { mine = m; bc.postMessage({ k: 'track', key, meta: m }); setTimeout(() => fire('presence', 'sync', {}), 0); }, // 133차: Supabase처럼 내 track에도 sync가 온다 (그때 남의 '묵은' 자리가 다시 들어오던 것을 여기서도 보이게)
     send(m: { event: string; payload: unknown }) { bc.postMessage({ k: 'b', event: m.event, payload: m.payload }); },
     close() { bc.postMessage({ k: 'leave', key }); bc.close(); },
   };
@@ -726,12 +726,28 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
   const ch = (LOOP ? loopChannel(`zone:${zoneId}`, id) : netMode === 'coly' ? colyChannel(zoneId, id) : sb.channel(`zone:${zoneId}`, { config: { presence: { key: id }, broadcast: { self: false } } })) as ReturnType<typeof sb.channel>;
   if (netMode === 'coly' && !LOOP) { colyKey = zoneId; colyCh = 0; colyCounts = new Map(); if (colyTimer) clearInterval(colyTimer); colyTimer = window.setInterval(() => void colyRefresh(zoneId), 20000); }
   channel = ch;
+  // 133차: '묵은 자리' 거르기 — 누가 들어오거나 6초마다 자기 정보를 다시 올릴 때(sync) 모든 사람의 presence가 다시 오는데,
+  //   그 안의 자리는 그 사람이 마지막으로 올린 때(최대 6초 전)의 것이다. 그걸 그대로 받아 걷던 사람을 뒤로 끌어가거나(12칸 넘으면 '휙')
+  //   다시 앞으로 튀게 했다 — 순간이동 · 갑자기 빨라지는 발의 가장 큰 원인. 보낸 차례(q)가 이미 받은 것보다 크지 않으면 자리는 버린다
+  const seenQ = new Map<string, number>(), seenPos = new Set<string>();
+  const freshPos = (pid: string, pos: NetPos | null | undefined, viaPresence: boolean): NetPos | null => {
+    if (!pos || typeof pos.x !== 'number') return null;
+    if (typeof pos.q === 'number') {
+      const prev = seenQ.get(pid);
+      if (prev !== undefined && pos.q <= prev) return null;
+      seenQ.set(pid, pos.q); seenPos.add(pid);
+      return pos;
+    }
+    if (viaPresence && seenPos.has(pid)) return null; // 차례 번호가 없는 옛 판: 처음 만날 때만 presence의 자리를 쓴다
+    seenPos.add(pid);
+    return pos;
+  };
   const fromPresence = () => {
     const st = ch.presenceState() as Record<string, { info: RemoteInfo; pos: NetPos }[]>;
     for (const [pid, metas] of Object.entries(st)) {
       if (pid === id || !metas.length) continue;
       const m = metas[metas.length - 1] as { info: RemoteInfo; pos: NetPos; since?: number };
-      onPeer(pid, m.info, m.pos);
+      onPeer(pid, m.info, freshPos(pid, m.pos, true));
       // 41차: 방장 고르기 — 들어온 때를 함께 싣는다 (옛 판의 사람은 방장이 되지 않는다)
       peerSince.set(pid, typeof m.since === 'number' ? m.since : Number.MAX_SAFE_INTEGER);
     }
@@ -739,8 +755,8 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
     computeHost();
   };
   ch.on('presence', { event: 'sync' }, fromPresence);
-  ch.on('presence', { event: 'leave' }, ({ key }) => { if (key !== id) { onLeave(key); peerSince.delete(key); computeHost(); } });
-  ch.on('broadcast', { event: 'p' }, ({ payload }) => { if (payload?.id && payload.id !== id) onPeer(payload.id, null, payload.pos); });
+  ch.on('presence', { event: 'leave' }, ({ key }) => { if (key !== id) { onLeave(key); peerSince.delete(key); seenQ.delete(key); seenPos.delete(key); computeHost(); } });
+  ch.on('broadcast', { event: 'p' }, ({ payload }) => { if (payload?.id && payload.id !== id) { const pos = freshPos(payload.id, payload.pos, false); if (pos) onPeer(payload.id, null, pos); } });
   ch.on('broadcast', { event: 'hit' }, ({ payload }) => {
     if (!payload || payload.to !== id || typeof payload.dmg !== 'number') return;
     pvp?.hit(String(payload.from), Math.max(0, Math.min(400, payload.dmg)), !!payload.crit, String(payload.kind ?? 'fist'), Math.max(0, Math.min(99, Number(payload.lv) || 0)), Math.max(0, Math.min(200, Number(payload.atk) || 0)));
@@ -778,7 +794,7 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
       const now = Date.now();
       // 130차: 홍보 말풍선 · 옷 · 숨기 같은 정보가 바뀌면 6초를 기다리지 않고 곧장 (다른 사람 머리 위 말풍선이 늦게 뜨던 것) — 1초에 한 번까지
       const info = JSON.stringify(m.info);
-      if (now - lastTrack > 6000 || (info !== lastInfo && now - lastTrack > 1000) || force) { lastTrack = now; lastInfo = info; ch.track({ info: m.info, pos: m.pos, since: joinedAt }); }
+      if (now - lastTrack > 6000 || (info !== lastInfo && now - lastTrack > 1000) || force) { lastTrack = now; lastInfo = info; ch.track({ info: m.info, pos: { ...m.pos, q: nextQ() }, since: joinedAt }); }
       const p = m.pos;
       const key = JSON.stringify({ ...p, x: 0, y: 0, d: p.m ? 0 : p.d });
       const still = p.m ? '' : `${p.x},${p.y},${p.d}`;
@@ -786,7 +802,7 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
       if (force || key !== lastKey || (still && still !== lastStill) || now - lastSent > beat) {
         lastKey = key; lastStill = still; lastSent = now;
         lastPos = JSON.stringify(p);
-        ch.send({ type: 'broadcast', event: 'p', payload: { id, pos: p } });
+        ch.send({ type: 'broadcast', event: 'p', payload: { id, pos: { ...p, q: nextQ() } } });
       }
     };
     tick();
@@ -794,6 +810,9 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
     flushPos = () => tick(true);
   });
 }
+/** 133차: 보내는 자리마다 붙이는 차례 — 기기 시계(ms)라 새로 고쳐도 앞의 것보다 크다 */
+let posSeq = 0;
+function nextQ() { posSeq = Math.max(posSeq + 1, Date.now()); return posSeq; }
 /** 130차: 지금 자리를 곧장 보낸다 (앱을 내릴 때 — 그 뒤로는 기기가 잠들어 아무것도 못 보낸다) */
 let flushPos: (() => void) | null = null;
 export function sendPosNow() { try { flushPos?.(); } catch { /* 나가는 중 */ } }

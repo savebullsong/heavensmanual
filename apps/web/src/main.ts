@@ -350,15 +350,29 @@ const orient = { app: false, tries: 0, ok: false, err: '' };
   };
   tryLock();
   addEventListener('pointerdown', () => { if (!orient.ok) tryLock(); }, { passive: true });
-  // 103차: 설치한 앱(전체 화면)에서 홈에 나갔다 오면 안드로이드가 위 상태 줄을 다시 띄워 둔다 — 돌아온 뒤 첫 손길에 다시 전체 화면으로
-  let fsAgain = false;
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fsAgain = true; });
-  addEventListener('pointerdown', () => {
-    if (!fsAgain) return;
-    fsAgain = false;
-    if (!matchMedia('(display-mode: fullscreen)').matches || document.fullscreenElement || !document.documentElement.requestFullscreen) return;
+  // 103차: 설치한 앱에서 홈에 나갔다 오면 안드로이드가 위 상태 줄을 다시 띄워 둔다 — 돌아온 뒤 첫 손길에 다시 전체 화면으로
+  // 133차: 전체 화면은 늘 이 코드가 쥔다 (앱 설정도 fullscreen → standalone). 설치한 앱 · 휴대폰에서 게임 안쪽을 누를 때 전체 화면이 아니면 들어가고,
+  //   화면 가장자리에서 안쪽으로 밀면(시스템 단추를 꺼내는 손길) 전체 화면을 풀어 홈 · 뒤로 · 최근 앱 단추가 사라지지 않고 남게 한다
+  //   (예전: 단추가 2~3초 만에 사라져 재빨리 눌러야 했다 · 그 손길이 그쪽으로 걷기가 됐다 — 걷기는 world가 가장자리 손길을 받지 않아 막는다).
+  //   다시 게임을 누르면 전체 화면으로 돌아간다.
+  const EDGE = 20;
+  let edge: { id: number; x: number; y: number; out?: boolean } | null = null;
+  const installed = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  const goFull = () => {
+    if (!installed() || !/Android/i.test(navigator.userAgent) || document.fullscreenElement || !document.documentElement.requestFullscreen) return; // 안드로이드만 (아이패드는 전체 화면에 닫기 단추가 겹친다 · 아이폰은 못 한다)
     void document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => undefined);
-  }, { passive: true });
+  };
+  const barsOut = () => { if (!edge || edge.out) return; edge.out = true; if (document.fullscreenElement && document.exitFullscreen) void document.exitFullscreen().catch(() => undefined); }; // 한 손길에 한 번 (그 손을 뗄 때 다시 들어가지 않게 edge는 다음 누름까지 둔다)
+  addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return;
+    const W = window.innerWidth, H = window.innerHeight, x = e.clientX, y = e.clientY;
+    const band = (e.target as Element | null)?.tagName === 'CANVAS' ? EDGE : 10; // 단추 위라면 아주 가장자리만 (공격 · 이동 패드를 끌다 풀리지 않게)
+    if (x < band || y < band || x > W - band || y > H - band) { edge = { id: e.pointerId, x, y }; return; }
+    edge = null;
+  }, { passive: true, capture: true });
+  addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse' && edge?.id !== e.pointerId) goFull(); }, { passive: true, capture: true }); // 손을 뗄 때 (터치는 이때가 '사람이 누른 것'으로 인정된다)
+  addEventListener('pointermove', (e) => { if (edge && e.pointerId === edge.id && Math.hypot(e.clientX - edge.x, e.clientY - edge.y) > 18) barsOut(); }, { passive: true, capture: true });
+  addEventListener('pointercancel', (e) => { if (edge && e.pointerId === edge.id) barsOut(); }, { passive: true, capture: true }); // 시스템이 손길을 가져갔다
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tryLock(); });
 }
 const app = new Application();
