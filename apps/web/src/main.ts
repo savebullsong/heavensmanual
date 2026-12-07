@@ -7717,6 +7717,8 @@ function repairList(list: Element, hell: boolean, redraw: () => void) {
 // 55차: 한계는 없다 — 다만 +13은 수천 번, +15는 수만 번이라 사실상 +12가 끝 (확률은 rules.ts enhOdds)
 /** 3단계마다 공격 간격이 2%씩 짧아진다 */
 const enhHaste = (enh = 0) => 1 - 0.02 * Math.floor(enh / 3);
+/** 143차 공속 상한: 공격 간격은 처음의 0.625배까지 (초당 공격 +60%) — 한손 무기 휘두르기 그림(0.32초)이 끝까지 보이는 한계. 연타(다섯 대에 한 대)는 이 위에 따로 */
+const HASTE_FLOOR = 0.625;
 /** 44차: 대장간에서 일어난 일을 창 맨 위에 글로 남긴다 (다음 일이 생길 때까지) */
 let enhMsg: { text: string; tone: 'good' | 'evil' | 'info' } | null = null;
 function enhSay(text: string, tone: 'good' | 'evil' | 'info') { enhMsg = { text, tone }; } // 대장간 창 맨 위 한 줄로만 (아래 알림과 겹쳐 두 번 보이지 않게)
@@ -8018,7 +8020,7 @@ function gear() {
   const tAtk = tw && w?.ranged && !ranged ? 0 : atkBonus(trait(), tw);
   const dr = Object.entries(eq).reduce((s, [, k]) => (!k ? s : s + (itemByKey(k)?.dr ?? 0)), 0);
   const aHaste = Object.entries(eq).reduce((s, [slot, k]) => (slot === 'weapon' || !k || broken(k) ? s : s + (itemByKey(k)?.haste ?? 0)), 0); // 79차 멈춘 손목 시계
-  const hs = (w?.enh ? enhHaste(w.enh) : 1) * (1 - Math.min(0.3, aHaste));
+  const hs = Math.max(HASTE_FLOOR, (w?.enh ? enhHaste(w.enh) : 1) * (1 - Math.min(0.3, aHaste))); // 143차: 모든 공속을 합쳐도 최대 +60%
   // 40차: 천 색이 있는 겉옷은 '그림#색'으로 (같은 그림을 물건마다 다른 색으로 입힌다)
   const armor = Object.entries(eq).filter(([slot, k]) => slot !== 'weapon' && !HIDDEN_SLOTS.has(slot) && k && itemByKey(k) && !itemByKey(k).clothes).map(([, k]) => { const it = itemByKey(k as string), sp = it.sprite ?? (k as string); return it.tint ? `${sp}${it.tint}${it.metal ?? ''}` : sp; });
   if (w?.wtint && !wBroken) armor.push(`wtint${w.wtint}`); // 45차: 무기의 쇠 빛 (천국 무기는 흰 금빛) — 방어구 목록에 실어 남의 기기에도 같은 빛으로
@@ -13222,7 +13224,7 @@ stanceBox.className = 'stance';
 // 38차: '1층으로 줄이기'는 영혼 설정으로 옮기고 그 자리는 줍기 단추. 손 단추는 돋보기 + '상호작용'
 const PICK_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2.5v9m-3.5-3.5L12 11.5 15.5 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 12.5h16l-1.6 8H5.6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="16.3" r="1.6" fill="currentColor"/></svg>';
 const LENS_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M14.5 14.5 20 20" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
-// 61차: 리니지 M처럼 오른쪽 아래 둥근 묶음 — 큰 공격 단추(가까운 적 · 다시 누르면 멈춤)와 그 둘레의 대상 · 상호작용 · 줍기 (늘 모두 보인다)
+// 61차: 리니지 M처럼 오른쪽 아래 둥근 묶음 — 큰 공격 단추(가까운 적 · 143차: 멈추기는 이동)와 그 둘레의 대상 · 상호작용 · 줍기 (늘 모두 보인다)
 const SWORD_SVG = '<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M6 4l11.5 11.5-2 2L4 6V4z" fill="currentColor"/><path d="M26 4L14.5 15.5l2 2L28 6V4z" fill="currentColor" opacity=".85"/><path d="M9.5 19.5l3 3-4 4-1.4-1.6-1.6 1.6-1.4-1.4 1.6-1.6L4.1 22z" fill="currentColor"/><path d="M22.5 19.5l-3 3 4 4 1.4-1.6 1.6 1.6 1.4-1.4-1.6-1.6 1.6-1.5z" fill="currentColor" opacity=".85"/><path d="M11 18.5l2.5 2.5M21 18.5L18.5 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 stanceBox.innerHTML = `<button class="st-pick" aria-label="pick up">${PICK_SVG}<small></small></button><button class="st-hand" aria-label="interact">${LENS_SVG}<small></small></button><button class="st-sword" aria-label="attack">${SWORD_SVG}<small></small></button>`;
 // 45차: 대상 바꾸기 — 칼 태세에서만 보인다. 누를 때마다 내 둘레의 적을 가까운 순으로 돌아가며 노린다 (PC는 Tab)
@@ -13296,12 +13298,11 @@ function autoHealCheck(hp: number, max: number) {
 }
 setInterval(() => { if (state.hp !== undefined) autoHealCheck(state.hp, maxHp()); }, 400);
 (stanceBox.querySelector('.st-sword') as HTMLButtonElement).onclick = () => atkAct();
-/** 61차 공격 단추: 싸우는 중이면 멈추고(무빙샷 중 달아나기), 아니면 고정 대상 · 가장 가까운 적과 쓰러질 때까지 */
+/** 61차 · 143차 공격 단추: 공격만 한다 (멈추기는 이동) — 싸우는 중에 다시 누르면 연타(다섯 번에 한 대 더), 걷는 중이면 무빙샷 */
 function atkAct() {
   if (!world || scene !== 'world' || busy || dlg.isOpen) return;
   const r = world.attackNearest();
   if (r === 'none') toast(t().targetNone);
-  else if (r === 'stop') toast(t().atkStopped);
   syncFightUi();
 }
 /** 61차 PK 단추: 켜면 누르는 누구든 공격 (끄면 전투 모드로) */

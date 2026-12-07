@@ -12082,7 +12082,7 @@ export class WorldScene {
     this.showLabel({ kind: 'w', w }, 1.6);
     this.mark = { w, t: 0 };
     if (this.fighting) this.attack(w);
-    else this.lock = w;
+    else { this.lock = w; this.lockPick = true; }
     return true;
   }
   private coinAt(gx: number, gy: number): Coin | null {
@@ -13797,25 +13797,27 @@ export class WorldScene {
     if (w.down > 0) return;
     // 31차: 활·총을 들었는데 쏠 것이 없으면 붙어서 활로 때리지 않는다 — 알리고 멈춘다
     if (this.gear.dry) { this.player.target = null; this.hooks.noShots(); return; }
-    // 22차: 싸우는 중인 상대를 계속 누르면 — 다섯 번에 한 번, 다음 공격이 반 박자 빨리 나간다 (자동 공격보다 시간당 피해가 조금 많다).
-    // 누를 때마다 쿨타임을 지우던 것은 막았다 (연타로 무한히 빨라지지 않게)
-    if (this.player.target === w) {
-      this.tapCombo++;
-      this.mark = { w, t: 0 };
-      if (this.tapCombo % 5 === 0 && !this.quickUsed) {
-        const two = !this.gear.ranged && TWO.has(this.gear.weapon ?? '');
-        const half = ATK_INTERVAL * (two ? 1.6 : 1) * 0.5;
-        if (this.player.atkT > 0.05) { this.player.atkT = Math.max(0.02, this.player.atkT - half); this.quickUsed = true; this.float(this.player, '⚡', '#ffe08a'); }
-      }
-      return;
-    }
+    // 22차 · 143차: 싸우는 중인 상대를 계속 누르면(공격 단추 연타도) — 다섯 번 누를 때마다, 다섯 번 친 뒤라면 다음 한 대가 곧바로 나간다 (평타 캔슬)
+    if (this.player.target === w) { this.mashTap(w); return; }
     this.cancelActs();
-    this.tapCombo = 0;
-    this.quickUsed = false;
     this.mark = { w, t: 0 };
     this.player.target = w;
     this.lock = w; // 61차: 싸우는 상대 = 고정 대상 (멈춰도 남는다)
-    this.player.atkT = Math.min(this.player.atkT, 0.2);
+    // 143차: 첫 한 대는 빨리 나가되, 마지막으로 친 때부터 한 박자는 지나야 한다 — 공격·멈춤을 번갈아 누르면 쿨타임이 0.2초로 줄어 공속이 몇 배가 되던 것
+    this.player.atkT = Math.max(Math.min(this.player.atkT, 0.2), this.lastSwing + this.lastSwingInt - this.time);
+  }
+  /** 143차 평타 캔슬: 누른 수가 다섯이 차고 그새 다섯 번 쳤으면 다음 한 대를 곧바로 — 아무리 빨리 눌러도 다섯 대에 한 대 더 (시간당 피해 최대 +20%) */
+  private mashN = 0;
+  private swingN = 0;
+  private lastSwing = -1e9;
+  private lastSwingInt = 0;
+  private mashTap(w: Walker) {
+    this.mark = { w, t: 0 };
+    this.mashN++;
+    if (this.mashN >= 5 && this.swingN >= 5 && this.player.atkT > 0.05) {
+      this.player.atkT = 0.02; this.mashN = 0; this.swingN = 0;
+      this.float(this.player, '⚡', '#ffe08a');
+    }
   }
   // ───────── 61차 공격 단추 · 대상 고정 ─────────
   /** 고정 대상: 대상 단추(또는 직접 누른 적)로 정한다. 공격을 멈춰도 쓰러지거나 대상을 다시 바꾸기 전까지 남는다 */
@@ -13831,17 +13833,24 @@ export class WorldScene {
     if ((this.keyDir.on || !!this.press?.hold) && !this.bowOn()) return true;
     return !this.player.target && this.time - this.stopAt < 12 && (this.player.path.length > 0 || this.keyDir.on);
   }
-  /** 공격 단추: 싸우는 중이면 멈추고, 아니면 고정 대상(없으면 가장 가까운 적)과 쓰러질 때까지 싸운다 */
-  attackNearest(): 'start' | 'switch' | 'stop' | 'none' | 'fail' {
+  /**
+   * 143차 공격 단추: '공격'만 한다 — 멈추는 것은 이동(땅 · 방향키). 싸우는 중에 다시 누르면 연타(평타 캔슬)로 센다.
+   * 싸우지 않을 때는 치던 대상이 공격 범위 안이면(대상 단추로 고른 대상은 둘레 9칸 안이면) 그것을, 아니면 가장 가까운 적. 활을 든 채 걷는 중이면 걸으며 쏜다
+   */
+  attackNearest(): 'start' | 'mash' | 'none' | 'fail' {
     const p = this.player;
     if (this.dead || this.realm === 'ghost') return 'none';
-    // 123차: 공격 단추는 언제나 가장 가까운 적 — 싸우는 중에 다시 누르면 더 가까운 적이 있을 때 그쪽으로 바꾸고, 지금 상대가 가장 가까우면 멈춘다
     const cur = p.target && p.target.down <= 0 ? p.target : null;
+    if (cur) { this.mashTap(cur); return 'mash'; }
     let w: Walker | null = null;
-    {
-      const list = this.foeList(9);
-      w = list[0] ?? null;
-      if (cur && w && w !== cur && Math.hypot(w.x - p.x, w.y - p.y) + 0.6 >= Math.hypot(cur.x - p.x, cur.y - p.y)) w = cur; // 거의 같은 거리면 바꾸지 않는다 (왔다 갔다 하지 않게)
+    const lk = this.lockOk(this.lock) ? this.lock : null;
+    if (lk && this.canHitFoe(lk)) {
+      const d = Math.hypot(lk.x - p.x, lk.y - p.y);
+      const range = this.gear.ranged ? RANGED : (this.gear.reach ?? MELEE) + 1.5;
+      if (d <= range || (this.lockPick && d < 9)) w = lk;
+    }
+    if (!w) {
+      w = this.foeList(9)[0] ?? null;
       // 92차: 고문하는 괴물도 R 키 대상 — 가까운 적보다 가까우면 그것부터
       if (this.zone.hell && !this.zone.interior) {
         const dq = (q: Torture) => Math.hypot(q.tx - p.x, q.ty - p.y);
@@ -13849,15 +13858,18 @@ export class WorldScene {
         if (q && (!w || dq(q) < Math.hypot(w.x - p.x, w.y - p.y))) w = this.freeTorture(q);
       }
     }
-    if (cur && (!w || w === cur)) { p.target = null; this.kite = false; this.stopAt = this.time; return 'stop'; }
     if (!w) return 'none';
+    const walking = p.path.length > 0 || this.keyDir.on;
     this.stopAt = -1e9;
-    this.lock = w; // 바꾼 상대를 고정 대상으로 (위 작은 알림)
+    this.lockPick = false;
     this.showLabel({ kind: 'w', w }, 1.6);
-    if (cur) { p.target = null; p.path = []; }
     this.attack(w);
-    return p.target === w ? (cur ? 'switch' : 'start') : 'fail'; // fail = 화살이 없거나 싸울 수 없는 상대 (그쪽에서 이미 알렸다)
+    if (p.target !== w) return 'fail'; // 화살이 없거나 싸울 수 없는 상대 (그쪽에서 이미 알렸다)
+    if (walking && this.bowOn()) this.kite = true; // 무빙샷: 걷는 중에 다시 누르면 걸으며 쏜다
+    return 'start';
   }
+  /** 143차: 대상 단추로 직접 고른 고정 대상 (공격 단추가 공격 범위 밖이어도 그것부터 친다) */
+  private lockPick = false;
   /** 내 둘레 r칸 안의 적 (가까운 순) */
   private foeList(r: number) {
     const p = this.player;
@@ -13883,8 +13895,6 @@ export class WorldScene {
     try { c.getContext('2d')!.drawImage(src, fr.x, fr.y, fr.width, fr.height, 0, 0, fr.width, fr.height); } catch { return null; }
     return c;
   }
-  private tapCombo = 0;
-  private quickUsed = false;
   /** 24차 무빙샷: 활을 든 채 땅을 누르면 표적을 놓지 않고 걸으며 쏜다 */
   private kite = false;
   private bowOn() { return this.gear.ranged && this.gear.weapon === 'bow'; }
@@ -13895,10 +13905,10 @@ export class WorldScene {
   }
   /** 땅을 눌러 걷기 시작: 활이면 표적을 그대로 쥔다 */
   private groundMove(gx: number, gy: number, fx = true) {
-    const keep = this.keepKite();
+    // 143차: 이동을 누르면 멈춘다 (활도) — 무빙샷은 걷는 중에 공격을 다시 누른다. 달아나는 동안 자동 반격이 다시 붙잡지 않게
+    if (this.player.target && this.player.target.down <= 0) this.stopAt = this.time;
     this.cancelActs();
     this.focusW = null; // 87차: 땅을 누르면 말을 걸던 사람은 놓는다 (곁에서 걸음이 멈추지 않게)
-    if (keep) { this.player.target = keep; this.kite = true; }
     this.moveToScreen(gx, gy, fx);
   }
   /** 24차 손맛: 땅에 남는 핏방울·뼛가루 (몇 초 뒤 사라진다) */
@@ -15494,7 +15504,7 @@ export class WorldScene {
       // 양손 무기: 한 번 내려찍는 데 더 오래 걸리지만 훨씬 묵직하다
       const two = !ranged && TWO.has(this.gear.weapon ?? '');
       w.atkT = ATK_INTERVAL * (two ? 1.6 : 1) * (ranged ? this.gear.rate ?? 1 : 1) * (this.gear.haste ?? 1); // 저격총은 천천히 · 42차 강화 공속
-      this.quickUsed = false; // 반 박자 당기기는 공격 한 번에 한 번
+      this.swingN++; this.lastSwing = this.time; this.lastSwingInt = w.atkT; // 143차: 평타 캔슬 셈 · 다시 붙을 때 쿨타임을 지키는 기준
       if (ranged && !this.hooks.useAmmo()) { this.gear.ranged = false; this.gear.dry = true; w.target = null; w.path = []; this.kite = false; return; } // 31차: 다 쏘면 멈춘다 (예전엔 붙어서 활로 때렸다)
       if (ranged && this.gear.weapon === 'bow' && !this.zone.interior && Math.random() < 0.35) { const tx = tg.x, ty = tg.y; setTimeout(() => this.dropArrow(tx + (Math.random() - 0.5) * 1.4, ty + (Math.random() - 0.5) * 1.4), 380); } // 54차: 쏜 화살 셋에 하나꼴은 땅에 박혀 다시 줍는다
       // 근접은 힘, 원거리(권총·활)는 민첩이 공격력에 더해진다
@@ -16873,9 +16883,10 @@ export class WorldScene {
       } else this.keyPush = 0;
     }
     const tx = sx * this.zoom + this.camera.x + (k.x / n) * 110 * this.zoom, ty = sy * this.zoom + this.camera.y + (k.y / n) * 62 * this.zoom;
-    const keep = this.keepKite();
+    const keep = this.kite ? this.keepKite() : null; // 143차: 방향키로 걷기 시작하면 멈추고, 걷는 중에 공격을 다시 눌렀으면(무빙샷) 계속 쏜다
     p.path = p.path.slice(0, 1);
-    if (keep) { p.target = keep; this.kite = true; } else p.target = null;
+    if (!keep && p.target && p.target.down <= 0) this.stopAt = this.time;
+    if (keep) { p.target = keep; this.kite = true; } else { p.target = null; this.kite = false; }
     this.moveToScreen(tx, ty, false);
   }
   /** 길게 누르기: 0.25초가 지나면 무조건 이동, 누른 채 움직이면 목적지를 다시 잡는다 */
