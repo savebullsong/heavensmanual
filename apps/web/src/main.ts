@@ -1521,8 +1521,9 @@ function joinNetKey(w: WorldScene, key: string) {
     kill: (id, by) => w.mobKillIn(id, by),
     event: (h, ev) => w.mobEvent(h, ev), // 52차
     guard: (f, p) => w.guardIn(f, p), // 134차
+    restore: (l) => w.mobRestore(l), // 143차 2-1
   });
-  w.mobOut = { snap: net.sendMobSnap, desc: net.sendMobDesc, req: net.sendMobReq, hit: net.sendMobHit, strike: net.sendMobStrike, kill: net.sendMobKill, event: net.sendMobEvent, lootTake: net.sendLootTake, guard: net.sendGuardAlarm };
+  w.mobOut = { snap: net.sendMobSnap, desc: net.sendMobDesc, req: net.sendMobReq, hit: net.sendMobHit, strike: net.sendMobStrike, kill: net.sendMobKill, event: net.sendMobEvent, lootTake: net.sendLootTake, guard: net.sendGuardAlarm, ledger: net.sendMobLedger };
   setLootReq((from, id) => { if (world === w) w.lootReq(from, id); }); // 69차: 손님이 나눔 더미를 줍겠다고 했다
 }
 

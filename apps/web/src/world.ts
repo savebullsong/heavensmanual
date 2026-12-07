@@ -249,6 +249,8 @@ export function evilNameColor(ev = 0): string {
   return `#${c(0xff, 0xff)}${c(0xf6, 0x3b)}${c(0xd8, 0x2e)}`;
 }
 /** 42차: t = 가는 곳(길의 끝), v = 걷는 빠르기 — 위치를 0.2초마다 보내지 않고 목적지만 보낸다 (받는 쪽이 길을 찾아 걷게 한다) */
+/** 방장이 알리는 몹 생김새 (descOf) */
+type MobDescIn = { i: number; k: string; l: Look; w: string | null; ar: string[]; s: number; hp: number; m?: string; fb?: string; g?: Walker['gang']; wk?: Walker['weak']; t?: Walker['tour']; c?: Civ; mo?: number; x: number; y: number; sp?: number; rd?: number; gd?: string; po?: number; rf?: number; tu?: number; fa?: number; fs?: number; mu?: Walker['muay']; bt?: number };
 export interface NetPos { x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number] }
 interface Walker {
   /** 126차 보스의 회복력 (1초에 차는 체력 · 싸우는 중에도) */
@@ -573,6 +575,8 @@ export interface MobOut {
   lootTake?(id: number): void;
   /** 134차 손님 → 방장: 마을 둘레에서 싸움을 걸었다 (방장 기기의 경비병이 나를 본다) */
   guard?(p: { hit?: number; sight?: number; crime?: 1; force?: 1 }): void;
+  /** 143차 2-1 방장 → 서버(건네지 않음): 온 판 괴물 장부 — r 모든 몹 자리 · d 생김새 (서버가 방장 교대 때 넘겨준다) */
+  ledger?(m: { r?: unknown[]; d?: unknown[]; full?: 1 }): void;
 }
 
 /** main.ts 가 받는 일들 */
@@ -11032,6 +11036,8 @@ export class WorldScene {
       }
       this.mirrors.clear();
       this.sentSig.clear();
+      this.ledSig.clear(); this.ledFullT = 0; this.ledT = 0.5; // 143차 2-1: 서버 장부를 곧 새로
+      if (this.pendingRestore && this.time - this.pendingRestore.t < 6) { this.applyRestore(this.pendingRestore.l); kept++; } // 143차 2-1: 서버가 넘겨준 장부 — 내가 비추지 않던(멀리 있던) 몹까지 이어받는다
       if (!kept) this.populateShared(); else this.topT = 0.5; // 모자라면 곧 채운다
       this.ensureGuards();
     }
@@ -11113,6 +11119,7 @@ export class WorldScene {
   /** 방장: 0.2초마다 손님 둘레 40칸 안의 몹을 나눠 준다 (새로 나왔거나 생김새가 바뀐 것은 생김새도) */
   private hostTick(dt: number) {
     if ((this.topT -= dt) <= 0) { this.topT = 3; this.topUp(); }
+    if ((this.ledT -= dt) <= 0) { this.ledT = 2; this.sendLedger(); } // 143차 2-1
     if ((this.snapT -= dt) > 0) return;
     this.snapT = 0.2;
     const guests = this.walkers.filter((w) => w.kind === 'remote' && !w.lingerT);
@@ -11131,6 +11138,67 @@ export class WorldScene {
     }
     if (descs.length) this.mobOut.desc(descs);
     this.mobOut.snap(rows, Math.round(performance.now()) / 1000); // 134차: 방장 시계를 함께 — 손님은 이 시각대로 0.2초 늦게 이어 그린다 (소식이 몰려오거나 늦어도 미끄럽게)
+  }
+  // ───────── 143차 2-1단계: 서버 장부 · 방장 교대 때 이어받기 ─────────
+  private ledT = 1;
+  private ledSig = new Map<number, string>();
+  private ledFullT = 0;
+  /** 방장: 2초마다 온 판 몹 자리(모두) · 생김새(새것 · 바뀐 것, 20초마다 전부)를 서버에 — 서버는 건네지 않고 장부에만 적는다 */
+  private sendLedger() {
+    const out = this.mobOut?.ledger;
+    if (!out) return;
+    const rows: unknown[] = [], descs: unknown[] = [];
+    const all = (this.ledFullT -= 2) <= 0;
+    if (all) { this.ledFullT = 20; this.ledSig.clear(); }
+    const alive = new Set<number>();
+    for (const w of this.walkers) {
+      if (!this.isShared(w) || w.sprite.destroyed) continue;
+      w.nid ??= ++this.nidSeq;
+      alive.add(w.nid);
+      rows.push([w.nid, Math.round(w.x * 100), Math.round(w.y * 100), Math.max(0, DIRS.indexOf(w.dir)), Math.round((100 * Math.max(0, w.hp)) / (w.maxHp || 1)), w.down > 0 ? 1 : 0]);
+      const sig = this.sigOf(w);
+      if (this.ledSig.get(w.nid) !== sig) { this.ledSig.set(w.nid, sig); descs.push(this.descOf(w)); }
+    }
+    for (const id of [...this.ledSig.keys()]) if (!alive.has(id)) this.ledSig.delete(id);
+    out({ r: rows, full: 1 });
+    // 생김새는 나눠서 (한 번에 40KB 넘지 않게)
+    let part: unknown[] = [], size = 0;
+    for (const d of descs) { const n = JSON.stringify(d).length; if (size + n > 40000 && part.length) { out({ d: part }); part = []; size = 0; } part.push(d); size += n; }
+    if (part.length) out({ d: part });
+  }
+  /** 서버가 넘겨준 장부 (괴물을 굴리던 기기가 나갔다 · 말이 없다). 방장이면 모르는 몹을 그 자리 · 그 체력 그대로 이어받는다 */
+  private pendingRestore: { l: unknown[]; t: number } | null = null;
+  mobRestore(l: unknown[]) {
+    if (!Array.isArray(l) || !l.length) return;
+    if (this.netRole === 'guest') { this.pendingRestore = { l, t: this.time }; return; } // 곧 방장이 될 수 있다 (setNet에서 이어받는다) — 혼자 남았으면(solo) 바로
+    this.applyRestore(l);
+  }
+  private applyRestore(l: unknown[]) {
+    this.pendingRestore = null;
+    if (this.zone.interior) return;
+    const have = new Set<number>(); for (const w of this.walkers) if (w.nid !== undefined && this.isShared(w)) have.add(w.nid);
+    let n = 0;
+    for (const raw of l) {
+      const d = raw as MobDescIn & { hpp?: number };
+      if (!d || typeof d.i !== 'number' || !d.l || typeof d.x !== 'number' || have.has(d.i)) continue;
+      const md = d.m ? MONSTERS[d.m] : undefined;
+      // 하나뿐인 것(층주 · 법관 · 필드 보스)은 이미 있으면 두지 않는다 · 경비병 · 싸우는 영혼은 ensureGuards가 제자리에 세운다
+      if (d.gd || d.k === 'guard' || d.k === 'fighter') continue;
+      if (md?.boss && this.walkers.some((x) => x.mdef?.boss && x.down <= 0)) continue;
+      if (md?.judge && this.walkers.some((x) => x.judge && x.down <= 0)) continue;
+      if (d.fb && this.walkers.some((x) => x.fb === d.fb && x.down <= 0)) continue;
+      if (md?.key === 'insitor') continue;
+      const x = d.x / 100, y = d.y / 100;
+      if (!walkable(this.zone, Math.floor(x), Math.floor(y))) continue;
+      const w = this.fromDesc(d, x, y);
+      if (typeof d.hpp === 'number') w.hp = Math.max(1, Math.round((w.maxHp * Math.max(1, Math.min(100, d.hpp))) / 100));
+      w.path = []; w.target = null; w.home = [Math.floor(x), Math.floor(y)]; w.wait = Math.random() * 2; w.act = null;
+      if (w.mdef) w.speed = w.mdef.speed;
+      this.nidSeq = Math.max(this.nidSeq, d.i);
+      this.walkers.push(w);
+      have.add(d.i); n++;
+    }
+    if (n) this.topT = Math.max(this.topT, 3); // 이어받은 만큼 채우기는 잠깐 미룬다
   }
   /** 방장: 손님이 모르는 몹의 생김새를 달라고 했다 */
   mobReq(ids: number[]) {
@@ -11171,10 +11239,28 @@ export class WorldScene {
       }
     }
   }
+  /** 방장이 알린 생김새로 몸을 만든다 (손님의 거울 · 143차 2-1 이어받기) */
+  private fromDesc(d: MobDescIn, x: number, y: number): Walker {
+    const md = d.m ? MONSTERS[d.m] : undefined;
+    const gd = d.gd && GUARDS[d.gd] ? GUARDS[d.gd] : undefined; // 134차: 방장의 경비병
+    const kind = (['passer', 'thug', 'monster', 'angel', 'guard', 'fighter'].includes(d.k) ? d.k : 'passer') as NpcKind;
+    const w = gd ? this.makeGuard(gd, d.po ?? 0) : md ? this.makeMonster(md, Math.floor(x), Math.floor(y)) : this.makeWalker(d.l, Math.floor(x), Math.floor(y), kind, d.w ?? null, d.ar ?? []);
+    if (gd) { w.path = []; if (d.rf) w.reinf = 99; if (d.tu) w.tempUntil = this.time + 3600; }
+    if (kind === 'fighter') { w.ace = !!d.fa; w.shooter = !!d.fs; if (d.mu) w.muay = d.mu; if (d.bt) { w.baseTint = d.bt; w.sprite.alpha = 0.92; } if (this.zone.hell) w.home = [this.zone.hell.rest.i, this.zone.hell.rest.j]; } // 135차
+    if (md && JSON.stringify(d.l) !== JSON.stringify(w.look)) this.dress(w, d.l, d.w ?? null, d.ar ?? []);
+    w.kind = kind; w.x = x; w.y = y;
+    w.gang = d.g; w.weak = d.wk; w.tour = d.t; w.civ = d.c && d.c in CIV ? d.c : undefined; w.fb = d.fb; w.size = d.s; w.maxHp = w.hp = d.hp; w.monster = !!d.mo;
+    if (d.sp) w.speed = d.sp;
+    w.nid = d.i;
+    w.rd = !!d.rd;
+    if (this.realm === 'heaven' && md) w.invader = true; // 93차: 천국의 괴물 거울은 침공 악마 (칠 수 있고, 수를 센다)
+    if (kind === 'angel') this.giveWings(w, 0xf8f4ea);
+    return w;
+  }
   mobDesc(host: string, l: unknown[]) {
     if (this.netRole !== 'guest' || host !== this.netHost) return;
     for (const raw of l) {
-      const d = raw as { i: number; k: string; l: Look; w: string | null; ar: string[]; s: number; hp: number; m?: string; fb?: string; g?: Walker['gang']; wk?: Walker['weak']; t?: Walker['tour']; c?: Civ; mo?: number; x: number; y: number; sp?: number; rd?: number; gd?: string; po?: number; rf?: number; tu?: number; fa?: number; fs?: number; mu?: Walker['muay']; bt?: number };
+      const d = raw as MobDescIn;
       if (!d || typeof d.i !== 'number' || !d.l || typeof d.x !== 'number') continue;
       const x = d.x / 100, y = d.y / 100;
       const old = this.mirrors.get(d.i);
@@ -11186,19 +11272,7 @@ export class WorldScene {
         continue;
       }
       const md = d.m ? MONSTERS[d.m] : undefined;
-      const gd = d.gd && GUARDS[d.gd] ? GUARDS[d.gd] : undefined; // 134차: 방장의 경비병
-      const kind = (['passer', 'thug', 'monster', 'angel', 'guard', 'fighter'].includes(d.k) ? d.k : 'passer') as NpcKind;
-      const w = gd ? this.makeGuard(gd, d.po ?? 0) : md ? this.makeMonster(md, Math.floor(x), Math.floor(y)) : this.makeWalker(d.l, Math.floor(x), Math.floor(y), kind, d.w ?? null, d.ar ?? []);
-      if (gd) { w.path = []; if (d.rf) w.reinf = 99; if (d.tu) w.tempUntil = this.time + 3600; }
-      if (kind === 'fighter') { w.ace = !!d.fa; w.shooter = !!d.fs; if (d.mu) w.muay = d.mu; if (d.bt) { w.baseTint = d.bt; w.sprite.alpha = 0.92; } if (this.zone.hell) w.home = [this.zone.hell.rest.i, this.zone.hell.rest.j]; } // 135차
-      if (md && JSON.stringify(d.l) !== JSON.stringify(w.look)) this.dress(w, d.l, d.w ?? null, d.ar ?? []);
-      w.kind = kind; w.x = x; w.y = y;
-      w.gang = d.g; w.weak = d.wk; w.tour = d.t; w.civ = d.c && d.c in CIV ? d.c : undefined; w.fb = d.fb; w.size = d.s; w.maxHp = w.hp = d.hp; w.monster = !!d.mo;
-      if (d.sp) w.speed = d.sp;
-      w.nid = d.i;
-      w.rd = !!d.rd;
-      if (this.realm === 'heaven' && md) w.invader = true; // 93차: 천국의 괴물 거울은 침공 악마 (칠 수 있고, 수를 센다)
-      if (kind === 'angel') this.giveWings(w, 0xf8f4ea);
+      const w = this.fromDesc(d, x, y);
       w.mirror = { tx: x, ty: y, d: w.dir, seen: this.time, an: -1, mv: false };
       this.walkers.push(w);
       this.mirrors.set(d.i, w);
