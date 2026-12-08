@@ -32,6 +32,14 @@ interface Tx128 {
   singsiTaunt: string[];
   singsiDemand: string[];
   singsiGiveUp: string[];
+  /** 151차 무협소설 중독자 — 홍콩 부두의 거리의 적 (무에타이 파이터 자리) · 장우산이 검이다 */
+  wuxia: string;
+  wuxiaSub: string;
+  wuxiaLook: string;
+  wuxiaLines: string[];
+  wuxiaTaunt: string[];
+  wuxiaDemand: string[];
+  wuxiaGiveUp: string[];
   /** 로팅이 바다에서 올라올 때 알림 */
   lotingRise: string;
 }
@@ -74,6 +82,12 @@ export const X128: Record<Lang, Tx128> = {
     singsiTaunt: ['둥— 둥— 창!', '(사자탈이 고개를 홱 돌려 당신을 본다.)', '(사자가 낮게 엎드려 다리를 구른다.)', '리시(利是)… 리시…'],
     singsiDemand: ['(사자가 입을 쩍 벌린다) 빨간 봉투… 내놔…', '푸른 잎과 빨간 봉투를 바쳐라.', '(탈 안에서 여러 사람의 목소리가 겹쳐 들린다.)'],
     singsiGiveUp: ['(북소리가 물가 쪽으로 멀어진다.)', '(사자탈이 춤을 추며 돌아선다.)'],
+    wuxia: '무협소설 중독자', wuxiaSub: '자칭 강호의 협객 · 우산이 검이다',
+    wuxiaLook: '접힌 장우산을 검처럼 허리에 찼다. 흰 러닝셔츠 위에 단추 없는 쿵후 저고리, 뒷주머니엔 귀퉁이가 닳은 무협지 세 권. 눈빛만은 진지하다.',
+    wuxiaLines: ['오늘도 강호는 흉흉하구나.', '이 부두가 바로 무림의 끝자락이지.', '스승님은 책 속에 계신다. 3권 214쪽.', '내공은 밀크티로 채운다.'],
+    wuxiaTaunt: ['거기 서라, 마두!', '우산검법 제일초 — 비 오는 날의 일격!', '미니버스 급정거 보법!', '딤섬 세 판 장풍!', '네놈의 사부는 누구냐!'],
+    wuxiaDemand: ['협객에게 노잣돈은 예의다.', '강호의 규칙이다. 반은 내놓아라.'],
+    wuxiaGiveUp: ['오늘은 내공이 모자라구나… 다음 권에서 보자.', '(우산을 펼쳐 쓰고 빗속으로 사라진다.)'],
     lotingRise: '부두 쪽 물이 크게 갈라진다 — 비늘 덮인 무언가가 올라왔다.',
   },
   th: {
@@ -113,6 +127,12 @@ export const X128: Record<Lang, Tx128> = {
     singsiTaunt: ['ตุ้ง— ตุ้ง— ฉ่าง!', '(หัวสิงโตหันขวับมามองคุณ)', '(สิงโตหมอบต่ำแล้วกระทืบเท้า)', 'หลี่ซี… หลี่ซี…'],
     singsiDemand: ['(สิงโตอ้าปากกว้าง) ซองแดง… เอามา…', 'ถวายใบผักเขียวกับซองแดงมา', '(ในหัวสิงโตมีเสียงหลายคนซ้อนกัน)'],
     singsiGiveUp: ['(เสียงกลองห่างออกไปทางริมน้ำ)', '(หัวสิงโตเชิดแล้วหันหลังกลับ)'],
+    wuxia: 'คนติดนิยายกำลังภายใน', wuxiaSub: 'จอมยุทธ์ที่ตั้งตัวเอง · ร่มคือกระบี่',
+    wuxiaLook: 'เหน็บร่มคันยาวที่หุบไว้ที่เอวเหมือนกระบี่ สวมเสื้อกังฟูไม่มีกระดุมทับเสื้อกล้ามขาว กระเป๋าหลังมีนิยายกำลังภายในมุมยับสามเล่ม แต่สายตาจริงจังมาก',
+    wuxiaLines: ['วันนี้ยุทธภพก็ยังวุ่นวาย', 'ท่าเรือนี้แหละคือสุดขอบยุทธภพ', 'อาจารย์ของข้าอยู่ในหนังสือ เล่มสามหน้า 214', 'พลังภายในเติมด้วยชานม'],
+    wuxiaTaunt: ['หยุดเดี๋ยวนี้ มารร้าย!', 'วิชากระบี่ร่ม กระบวนท่าที่หนึ่ง — ฟาดในวันฝนตก!', 'ท่าเท้ามินิบัสเบรกกะทันหัน!', 'ฝ่ามือติ่มซำสามเข่ง!', 'อาจารย์ของเจ้าคือใคร!'],
+    wuxiaDemand: ['ค่าเดินทางให้จอมยุทธ์ถือเป็นมารยาท', 'กฎของยุทธภพ แบ่งมาครึ่งหนึ่ง'],
+    wuxiaGiveUp: ['วันนี้พลังภายในไม่พอ… เจอกันเล่มหน้า', '(กางร่มแล้วหายไปในสายฝน)'],
     lotingRise: 'น้ำทางท่าเรือแยกออกกว้าง — มีบางอย่างที่มีเกล็ดขึ้นมา',
   },
   en: {
@@ -152,6 +172,12 @@ export const X128: Record<Lang, Tx128> = {
     singsiTaunt: ['Dong— dong— CHANG!', '(The lion head snaps round to look at you.)', '(The lion crouches low and stamps.)', 'Lai see… lai see…'],
     singsiDemand: ['(The lion gapes wide) Red envelope… give it…', 'Offer the green leaves and the red envelope.', '(Several voices overlap inside the head.)'],
     singsiGiveUp: ['(The drumbeat fades toward the water.)', '(The lion dances and turns away.)'],
+    wuxia: 'Wuxia-novel addict', wuxiaSub: 'Self-styled knight-errant · the umbrella is his sword',
+    wuxiaLook: 'A long folded umbrella hangs at his hip like a sword. A buttonless kung fu jacket over a white vest, three dog-eared wuxia paperbacks in his back pocket. His eyes, at least, are dead serious.',
+    wuxiaLines: ['The martial world is restless today.', 'This pier is the very edge of the jianghu.', 'My master lives in a book. Volume three, page 214.', 'I refill my inner energy with milk tea.'],
+    wuxiaTaunt: ['Halt, fiend!', 'Umbrella Sword, first form — Strike of the Rainy Day!', 'Minibus Emergency-Brake Footwork!', 'Three-Basket Dim Sum Palm!', 'Who is your master?!'],
+    wuxiaDemand: ['A coin for a knight-errant’s road is only polite.', 'Rule of the jianghu. Hand over half.'],
+    wuxiaGiveUp: ['My inner energy runs low today… see you next volume.', '(He opens the umbrella and vanishes into the rain.)'],
     lotingRise: 'The water by the pier splits wide — something scaled has climbed out.',
   },
 };

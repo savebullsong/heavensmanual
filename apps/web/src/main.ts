@@ -1,5 +1,7 @@
 // Heaven's Manual — 1단계: 우주새 상점(첫 장면, 무작위 처음 모습) → "나는 누구였지" → 이번 생의 모습 → 수쿰빗 거리
 // 1단계-B: 대상 메뉴와 싸움, 체력·위험 상태·차 사고, 돈 줍기와 노동, 가방(먹기·장착), 죽음과 심판, 다시 우주새에서 눈뜨기
+import { savePng, recordGif, saveBlob, stamp } from './capture.ts'; // 151차
+import { X151 } from './i151.ts';
 import './canvasfix.ts'; // 29차: 맨 먼저 — 2D 캔버스를 메모리 쪽에
 import { Application } from 'pixi.js';
 import './style.css';
@@ -480,9 +482,9 @@ const COMPAT_KEY = 'heavensmanual.compat'; // 61차 후속: 빛 효과 단순하
 const autoHealOn = () => lsGet(HEAL_KEY) === '1';
 const autoHealPct = () => Math.max(10, Math.min(80, Number(lsGet(HEALPCT_KEY) ?? 30) || 30));
 // 89차 PC 기본 키: Q 줍기 · E 공격 대상 변경 · R 가까운 적 공격 · F 소비 단축키 · T 살펴보기 ('상호작용'은 없앴다 — 사람은 눌러서 말을 건다)
-type KeyAct = 'pick' | 'target' | 'attack' | 'heal' | 'inspect' | 'gearfn';
-const KEY_ACTS: KeyAct[] = ['pick', 'target', 'attack', 'heal', 'inspect', 'gearfn'];
-const KEY_DEFAULT: Record<KeyAct, string> = { pick: 'KeyQ', target: 'KeyE', attack: 'KeyR', heal: 'KeyF', inspect: 'KeyT', gearfn: 'KeyG' }; // G 장비 활용
+type KeyAct = 'pick' | 'target' | 'attack' | 'heal' | 'inspect' | 'gearfn' | 'shot' | 'gif';
+const KEY_ACTS: KeyAct[] = ['pick', 'target', 'attack', 'heal', 'inspect', 'gearfn', 'shot', 'gif'];
+const KEY_DEFAULT: Record<KeyAct, string> = { pick: 'KeyQ', target: 'KeyE', attack: 'KeyR', heal: 'KeyF', inspect: 'KeyT', gearfn: 'KeyG', shot: 'F8', gif: 'F9' }; // G 장비 활용 · 151차 F8 화면 저장 · F9 짧은 GIF
 const keyMap = (): Record<KeyAct, string> => { try { const m = JSON.parse(lsGet(KEYS_KEY) ?? '{}') as Partial<Record<KeyAct, string>>; const out = { ...KEY_DEFAULT }; for (const a of KEY_ACTS) if (typeof m[a] === 'string') out[a] = m[a]!; return out; } catch { return { ...KEY_DEFAULT }; } };
 const keyName = (code: string) => code.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Num ');
 const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
@@ -3320,6 +3322,7 @@ function clerkTalk(skipBoss = false) {
   if (info.kind === 'airport') { void airportCounter(); return; } // 87차 항공사 카운터 = 행선지 목록 · 122차 공항 지상직 공고 · 출근
   if (info.store === 'bank') { openBank(info.name); return; }
   if (info.store === 'furniture') { void openFurnStore(info.name); return; }
+  if (info.kind === 'clinic' && realm() === 'heaven') { void heraldTalk(); return; } // 151차 천국 헤럴드 의원
   if (info.kind === 'arcade') { void arcadeTalk(info.name); return; }
   if (info.store === 'mart' || info.store === 'pharmacy' || info.store === 'food' || info.store === 'cafe' || info.store === 'tools' || info.store === 'dept' || info.store === 'antique' || info.store === 'clothes') { openStore(info.store, info.name, info.cuisine); return; }
   const opts: { label: string; danger?: boolean; act: () => void }[] = [];
@@ -13762,6 +13765,56 @@ function autoHealCheck(hp: number, max: number) {
 }
 setInterval(() => { if (state.hp !== undefined) autoHealCheck(state.hp, maxHp()); }, 400);
 (stanceBox.querySelector('.st-sword') as HTMLButtonElement).onclick = () => atkAct();
+/** 151차 천국 헤럴드 의원: 대머리 의사 헤럴드 — 성전환 시술 (천국은 남녀의 구별이 흐리다 · 겉모습만 바뀌고 기억은 남는다) */
+const SEX_SWAP_PRICE = 3000;
+async function heraldTalk() {
+  if (!world || busy || dlg.isOpen) return;
+  const X = X151[lang()];
+  busy = true;
+  dlg.open({ name: X.heraldName });
+  await dlg.say(pick(X.heraldHello));
+  const c = await dlg.choose([X.heraldOptSwap.replace('{p}', moneyText(SEX_SWAP_PRICE)), X.heraldOptAsk, X.heraldBye]);
+  if (!dlg.cancelled && c === 0) {
+    const cur = bodyLook().sex === 'f' ? 'f' : 'm', to = cur === 'f' ? 'm' : 'f';
+    const word = (s: 'm' | 'f') => (s === 'f' ? X.sexF : X.sexM);
+    await dlg.say(X.heraldConfirm.replace('{a}', word(cur)).replace('{b}', word(to)));
+    const c2 = await dlg.choose([X.heraldYes, X.heraldNo]);
+    if (!dlg.cancelled && c2 === 0 && pay(SEX_SWAP_PRICE)) {
+      await dlg.say(X.heraldDoing);
+      state.look = { ...(state.look ?? state.arrival!.look), sex: to };
+      save(state);
+      world?.setLook(bodyLook());
+      sfx.sparkle(true);
+      await dlg.say(pick(X.heraldDone));
+    } else if (!dlg.cancelled && c2 === 1) await dlg.say(X.heraldLater);
+  } else if (!dlg.cancelled && c === 1) {
+    for (const line of X.heraldLore) { await dlg.say(line); if (dlg.cancelled) break; }
+  }
+  dlg.close();
+  busy = false;
+}
+/** 151차 화면 저장 (PC 단축키 F8 — 영혼 설정에서 바꾼다): 게임 화면을 PNG로 내려받는다 */
+async function shotAct() {
+  const ok = await savePng(app);
+  toast(ok ? t().shotSaved : t().shotFail, ok ? 'good' : undefined);
+}
+/** 151차 짧은 GIF (F9): 3초 동안 담아 GIF로 — 담는 동안 화면 위에 작은 ● 표시, 묶는 동안 % */
+let gifBusy = false;
+async function gifAct() {
+  if (gifBusy) return;
+  gifBusy = true;
+  const el = document.createElement('div');
+  el.className = 'rec-chip';
+  el.innerHTML = '<i></i><span></span>';
+  const sp = el.querySelector('span') as HTMLElement;
+  document.body.appendChild(el);
+  try {
+    const blob = await recordGif(app, { secs: 3, fps: 12, maxW: 640, onTick: (left) => { sp.textContent = t().gifRec.replace('{s}', String(Math.ceil(left))); }, onEncode: (k) => { el.classList.add('enc'); sp.textContent = t().gifMaking.replace('{p}', String(Math.round(k * 100))); } });
+    if (blob) { saveBlob(blob, `heavensmanual-${stamp()}.gif`); toast(t().gifSaved, 'good'); } else toast(t().shotFail);
+  } catch { toast(t().shotFail); }
+  el.remove();
+  gifBusy = false;
+}
 /** 61차 · 143차 공격 단추: 공격만 한다 (멈추기는 이동) — 싸우는 중에 다시 누르면 연타(다섯 번에 한 대 더), 걷는 중이면 무빙샷 */
 function atkAct() {
   if (!world || scene !== 'world' || busy || dlg.isOpen) return;
@@ -13811,6 +13864,7 @@ function syncFightUi() {
     if (b.textContent !== info.name) b.textContent = info.name;
     (lockChip.querySelector('.lc-hp > i') as HTMLElement).style.width = `${Math.round(info.hp * 100)}%`;
     lockChip.classList.toggle('fight', info.fight);
+    lockChip.classList.toggle('talk', !!info.talk); // 151차: 말 걸 대상은 체력 막대 없이 이름만
     (lockChip.querySelector('.lc-x') as HTMLElement).title = t().lockClear;
   }
 }
@@ -13902,6 +13956,7 @@ function padKnob(x: number, y: number) { (movePad.firstElementChild as HTMLEleme
     const km = keyMap();
     const act = KEY_ACTS.find((a) => km[a] === e.code);
     if (!act) return;
+    if (act === 'shot' || act === 'gif') { e.preventDefault(); if (act === 'shot') void shotAct(); else void gifAct(); return; } // 151차: 어느 장면에서든
     if (scene !== 'world' || !world || stanceBox.hidden) return;
     e.preventDefault(); // 브라우저 기본 동작(F 키를 지정했을 때 찾기 등)을 막는다
     if (act === 'heal') { healAct(); return; }

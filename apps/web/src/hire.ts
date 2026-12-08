@@ -3,18 +3,27 @@ import type { Lang } from './i18n.ts';
 /**
  * 151차 지옥 내부 설정 — 「지옥에 취업한 영혼」 (나중에 지옥 · 천국 취업 기능의 바탕이 된다)
  *
+ * 지위 (군단장 > 대장 > 악마기사 > 조장 > 군단병)
+ * - 사도 = 각자 12층씩 맡은 군단장. 층주 = 그 층의 관리자 겸 대장 (고위 악마). 필드보스 = 대악마 겸 악마기사.
+ * - 강한 악마몹(KNIGHT_CLASS) = 악마조장(sergeant) · 일반몹 = 군단병(soldier).
+ * - 염소대왕 = 영혼을 안내하는 지옥대법관 (사법국 · 군단과 따로). 대법관 말고 법관이 열하나 더 있어 악업에 따라 영혼을 맡는다 —
+ *   법관들은 여러 자아로 동시에 수많은 영혼과 이야기한다. 주인공이 늘 염소대왕만 만나는 것은 숨겨진 악업이 크기 때문.
+ * - 상인 = 악마가 아닌 보통 사람의 영혼 · 지옥 로비 = 사람처럼 보이는 명부국 악마 · 경비병 = 현장에서 일하는 감찰국 소속 (군단 밖 · 매우 강함).
+ *
+ * 취업한 영혼
  * 1. 지옥 필드의 악마들은 거의 다 사람이었다. 죽어 내려온 영혼이 지옥 총무국에 채용되어 일한다.
  *    총무국은 직무마다 몸을 지급한다(작업체) — 재를 쓰는 자리엔 벌레 몸, 문턱을 지키는 자리엔 뼈 몸.
  *    그래서 쓰러질 때만 잠깐 사람이었던 소리가 새어 나온다 (last).
- * 2. 계급은 악마군단 그대로 — 일반몹 = 군단병(soldier) · 강한 악마몹(KNIGHT_CLASS) = 악마조장(sergeant).
- *    층주는 총무국 임명장을 받은 대장(captain) — 출신은 저마다라 여기엔 적지 않는다.
+ * 2. 취업하면 다시 태어날 수 없다 — 현실과 천국을 완전히 등진 것. 그래서 후회하는 이가 많다 (REGRET · regret 표시).
  * 3. 순한 망자(meek: 길 잃은 반영 · 사슬 끄는 망자 …)는 '배역'(extra)으로 채용된 영혼 — 싸우지 않고 그 자리에서 그 역을 한다.
  * 4. 해골들은 근속이 길어 지급받은 살이 다 닳은 고참이다.
- * 5. 필드보스는 채용된 영혼이 아니다 — 처음부터 지옥에서 난 대악마(악마기사 지위). 그래서 사람이었던 소리가 없다.
- * 6. 지옥에 떨어진 사람이 취업하는 길(나중 기능): 총무국 창구 → 직무 · 몸 지급 → 층 배치. 천국 쪽 취업은 따로 만든다.
+ * 5. 필드보스는 채용된 영혼이 아니다 — 처음부터 지옥에서 난 대악마. 그래서 사람이었던 소리가 없다.
+ * 6. 층주는 대부분 지옥의 주인이나 사도가 빚은 악마다. 몇은 대악마가 되기 전에 사람이었다 — 그 이야기는 고대 · 중세에서 시작한다
+ *    (현대의 사람이 갑자기 대악마가 되지는 않는다). → LORDS
+ * 7. 지옥에 떨어진 사람이 취업하는 길(나중 기능): 총무국 창구 → 직무 · 몸 지급 → 층 배치 (= 환생 포기). 천국 쪽 취업은 따로 만든다.
  *
  * 쓰는 법: post · body · past 는 내부 설정 (한국어 — 나중에 대사 · 채용 공고 · 인사 기록을 만들 때 바탕).
- * last 는 게임에 나오는 말 (한국어 · 태국어 · 영어) — 쓰러질 때 가끔 말풍선으로 (world.ts lastWords).
+ * last 는 게임에 나오는 말 (한국어 · 태국어 · 영어) — 쓰러질 때 가끔 말풍선으로 (world.ts lastWords). regret 이면 가끔 REGRET 줄이 섞인다.
  */
 export type HireRank = 'soldier' | 'sergeant' | 'captain' | 'extra';
 export interface HireRecord {
@@ -27,6 +36,8 @@ export interface HireRecord {
   past: string;
   /** 쓰러질 때 새어 나오는 사람의 말 */
   last: Record<Lang, string[]>;
+  /** 취업을 후회한다 (환생을 버린 것) — 쓰러질 때 가끔 REGRET 줄 */
+  regret?: boolean;
 }
 const H = (rank: HireRank, post: string, body: string, past: string, ko: string[], th: string[], en: string[]): HireRecord => ({ rank, post, body, past, last: { ko, th, en } });
 
@@ -291,9 +302,42 @@ export const HIRE: Record<string, HireRecord> = {
     ['When the fire dies… so does the bread.', 'I’ll eat the burnt end.']),
 };
 
+/** 151차: 취업을 후회하는 영혼의 말 — 다시 태어날 길을 스스로 닫았다 */
+export const REGRET: Record<Lang, string[]> = {
+  ko: ['다시 태어날 수 있었는데….', '환생 창구… 그때 갔어야 했어.', '계약서에 \'영구\'라고 쓰여 있었지.', '여기 오면 편할 줄 알았어.', '한 번만 더… 사람으로.', '천국 문… 한 번 보기라도 할걸.', '총무국 도장이 이렇게 무거운 줄.', '엄마 얼굴, 다음 생엔 못 보겠네.'],
+  th: ['ฉันเกิดใหม่ได้แท้ๆ….', 'ช่องเกิดใหม่… ตอนนั้นน่าจะไป', 'ในสัญญาเขียนว่า \'ถาวร\' นี่นะ', 'นึกว่ามาที่นี่แล้วจะสบาย', 'ขออีกครั้ง… เป็นคน', 'ประตูสวรรค์… น่าจะได้ดูสักครั้ง', 'ไม่นึกว่าตราประทับสำนักงานกลางจะหนักขนาดนี้', 'ชาติหน้าคงไม่ได้เห็นหน้าแม่แล้ว'],
+  en: ['I could have been born again….', 'The rebirth window… I should have gone.', 'The contract did say \'permanent.\'', 'I thought it would be easier down here.', 'Just once more… as a person.', 'Heaven’s gate… I should have at least looked.', 'Never knew a hiring stamp could weigh this much.', 'I won’t see my mother’s face in the next life.'],
+};
+const REGRET_KEYS = ['ashbug', 'ashen', 'bonewalker', 'glutton', 'broker', 'haggler', 'hammerman', 'ironclad', 'puppetsoldier', 'whisperer', 'mimic', 'shardknight', 'lostreflection', 'jailer', 'chaindead', 'hunted', 'tickbug', 'loopwraith', 'stillcitizen', 'blackservant', 'fallenknight', 'feastghost', 'memcollector', 'lostname', 'ironmask', 'palacebones', 'courtier', 'voidgiant', 'starveling', 'rationkeeper', 'ovenbones'];
+for (const k of REGRET_KEYS) if (HIRE[k]) HIRE[k].regret = true;
+
+/**
+ * 151차 층주 — 층의 관리자 겸 대장 (고위 악마). 대부분은 지옥의 주인이나 사도가 빚었다(made).
+ * 몇은 대악마가 되기 전에 사람이었다(human) — 고대 · 중세에서 시작한 이야기. 내부 설정 (한국어).
+ */
+export interface LordRecord { origin: 'made' | 'human'; by?: string; era?: string; past: string }
+export const LORDS: Record<string, LordRecord> = {
+  ashgal: { origin: 'made', by: '지옥의 주인', past: '첫 문턱에 쌓인 재를 빚어 세운 숯 바위 거인. 문턱을 넘는 자의 첫 발소리를 듣기 위해 만들어졌다.' },
+  gurma: { origin: 'made', by: '사도', past: '굶주림의 늪을 메우려고 빚은 산 같은 배. 아무리 먹어도 차지 않게 만들어졌다 — 그래서 가끔 잠든다.' },
+  serane: { origin: 'made', by: '사도', past: '피의 시장의 첫 거래 장부에서 태어났다. 값을 매기지 못하는 것을 견디지 못한다.' },
+  barkan: { origin: 'made', by: '사도', past: '비명의 용광로가 처음 달아오를 때 쇳물과 함께 부어 만든 층주. 식는 법을 모른다.' },
+  marcion: { origin: 'human', era: '16세기 베네치아', past: '가면극단의 단장. 굶는 배우들에게 "웃는 가면을 쓰면 배고픔도 연기"라며 품삯을 가로챘다. 죽은 뒤 가면을 벗지 못해 그 가면이 얼굴이 되었고, 사도가 그 얼굴을 보고 층주로 데려갔다.' },
+  lilmir: { origin: 'made', by: '사도', past: '깨진 거울 조각마다 비친 훔친 얼굴들을 모아 빚었다. 자기 얼굴은 없다.' },
+  dorkain: { origin: 'made', by: '사도', past: '감옥해 바닥에 가라앉은 열쇠들을 녹여 만든 간수장. 열쇠 소리를 들으면 잠들지 못한다.' },
+  fenrza: { origin: 'made', by: '사도', past: '사냥숲에서 쏘아 맞힌 짐승들의 마지막 숨을 엮어 만든 사냥꾼. 쫓기는 쪽의 기분을 모르게 만들어졌다.' },
+  crovel: { origin: 'human', era: '14세기 프라하', past: '시계탑 장인. 성의 시계를 일부러 늦게 맞춰 장날마다 농부들의 시간을 팔았다. 스스로 만든 시계 안에서 죽었고, 멈춘 시간의 도시가 그를 맞았다.' },
+  morbia: { origin: 'human', era: '고대 로마', past: '흉년에도 연회를 멈추지 않은 원로원 귀족. 곡물 배급을 자기 식탁으로 돌렸다. 썩어 가는 연회장이 그 사람의 마지막 식탁이 되었다.' },
+  enochra: { origin: 'human', era: '고대 이집트', past: '신전의 서기장. 파라오의 명으로 비석과 기록에서 이름들을 깎아 냈다 — 나중엔 명령 없이도. 무명의 서고는 그가 지운 이름들로 지은 집이다.' },
+  thanator: { origin: 'made', by: '지옥의 주인', past: '왕관 없는 황궁의 빈 옥좌를 지키라고 빚은 폭군의 그림자. 아무도 그 위에 앉지 못하게 하는 것이 일이다.' },
+  formlessking: { origin: 'made', by: '지옥의 주인', past: '심연의 옥좌가 처음 생길 때 함께 났다. 정해진 모양이 없어 무엇이든 될 수 있지만, 아무것도 되지 않기로 했다.' },
+  banchi: { origin: 'human', era: '14세기 대기근 (1315~1317년 북유럽)', past: '구호 빵을 굽던 제빵 길드장. 배급 빵마다 절반을 덜어 내 몰래 팔았다. 반달 모양 빵 자국은 그가 칼로 빵을 가르던 자리다. 지금도 화덕 앞을 떠나지 못한다.' },
+};
+
 /** 쓰러질 때 새어 나오는 말 하나 (채용된 영혼이 아니면 없다) */
 export function lastWord(key: string, l: Lang): string | null {
   const r = HIRE[key];
   const pool = r?.last[l];
-  return pool?.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  if (!pool?.length) return null;
+  if (r.regret && Math.random() < 0.3) { const g = REGRET[l]; return g[Math.floor(Math.random() * g.length)]; } // 환생을 버린 것을 후회하는 이는 가끔 그 말을
+  return pool[Math.floor(Math.random() * pool.length)];
 }

@@ -266,7 +266,18 @@ def accubus(self, g):
     skin = rmat('skin', .55, .35)
     sw = _spine_w(s)
     bw = self.bw
-    self.legs(g, skirt, rmat('shoe', .4, .5), foot=.85)   # 흰 속바지 (걸을 때 옷자락 사이로 비쳐도 흰 천)
+    if f:   # 151차: 원피스 미니 — 맨다리 + 무릎 아래까지 오는 흰 부츠 (부츠 목에 금테)
+        boots = rmat('shoe', .35, .6)
+        self.legs(g, skin, boots, foot=.84, boot=True)
+        lg = self.p['leg'] * self.bw * self.p.get('legmass', 1.0)
+        for k in 'LR':
+            kn, an = self.bones[f'thigh.{k}'][1], self.bones[f'shin.{k}'][1]
+            top = kn - (kn - an) * .14
+            P = Part(f'{g}.boot.{k}')
+            limb(P, an + Vector((0, 0, -.01)), top, [(0, .047 * lg, .05 * lg), (.55, .06 * lg, .066 * lg), (1, .062 * lg, .066 * lg)], boots, None, segs=10)
+            limb(P, top - (top - an).normalized() * .022, top + (top - an).normalized() * .004, [(0, .066 * lg, .07 * lg), (1, .066 * lg, .07 * lg)], gold, None, segs=10)
+            ob = finish(P); bind(ob, self.arm, autow(self.bones, [f'shin.{k}'], power=8)); self.add(g, ob)
+    else: self.legs(g, skirt, rmat('shoe', .4, .5), foot=.85)   # 흰 속바지 (걸을 때 옷자락 사이로 비쳐도 흰 천)
     if f:
         def bod(rings):
             return [(c, u, v, rs + .003, rf + .004) for c, u, v, rs, rf in rings]
@@ -300,9 +311,9 @@ def accubus(self, g):
     _star(P, V(0, -.135 if f else -.15, 1.25 if f else 1.3), .032, gold, halo)
     ob = finish(P); bind(ob, self.arm, sw); self.add(g, ob)
     # 치마 / 긴 옷자락
-    if f: table = [(1.07, .12, .092), (.98, .158, .12), (.84, .185, .145), (.62, .215, .17), (.4, .245, .195), (.2, .275, .22), (.05, .3, .24)]
+    if f: table = [(1.07, .12, .092), (1.0, .15, .114), (.92, .176, .136), (.84, .198, .154), (.76, .218, .17), (.7, .232, .18)]   # 151차: 바닥까지 끌리던 옷자락 → 허벅지 중간에서 끝나는 원피스 미니 (A라인으로 살짝 퍼진다)
     else: table = [(1.02, .175, .13), (.9, .19, .14), (.7, .2, .15), (.45, .21, .16), (.2, .225, .17), (.08, .235, .175)]
-    _skirt(self, g, table, skirt, trim=gold, trim_z=.12 if f else .14)
+    _skirt(self, g, table, skirt, trim=gold, trim_z=.735 if f else .14)
     # 앞자락의 금실 덩굴 (허리에서 밑단으로 두 줄, 군데군데 잎)
     P = Part(g + '.vine')
     for sgn in (1, -1):
@@ -316,16 +327,9 @@ def accubus(self, g):
             mid = (p0 + p1) / 2
             blob(P, mid + Vector((sgn * .014, -.004, 0)), (.011, .005, .007), gold, None, segs=6, rings=4)
     ob = finish(P); bind(ob, self.arm, gown_w(self), subsurf=0); self.add(g, ob)
-    # 머리: 은빛 — 여자는 허리까지, 남자는 목덜미를 덮는 길이
-    if f: _long_hair(self, g, hm, 1.0)
-    else:
-        P = Part(g + '.haircap')
-        R = (.101 * s, .114 * s, .128 * s)
-        blob(P, V(0, .006, 1.632), (R[0] * 1.04, R[1] * 1.03, R[2] * 1.02), hm, None, segs=16, rings=12,
-             cut=lambda co: (co.y < -.028 * s and co.z < 1.672 * s) or co.z < 1.52 * s or (co.z < 1.585 * s and co.y < .02 * s))
-        blob(P, V(.02, -.07, 1.71), (.07 * s, .05 * s, .032 * s), hm, None, segs=10, rings=7)   # 옆으로 쓸어 넘긴 앞머리
-        limb(P, V(0, .06, 1.62), V(0, .085, 1.47), [(0, .1 * s, .07 * s), (1, .085 * s, .04 * s)], hm, None, segs=12)   # 목덜미
-        ob = finish(P); self.scale_head(ob); bind(ob, self.arm, lambda co: {'head': 1.0}); self.add(g, ob)
+    # 머리: 은빛 — 151차: 여자는 허벅지까지, 남자는 어깨뼈 아래까지
+    if f: _long_hair(self, g, hm, .66, width=1.12)   # 151차: 허리 → 허벅지까지 (원피스 밑단 아래로 흘러내린다)
+    else: _long_hair(self, g, hm, 1.2, front=False, width=.95)   # 151차: 남자도 목덜미 → 어깨뼈 아래까지
     _halo(self, g, halo)
 
 

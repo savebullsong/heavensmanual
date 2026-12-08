@@ -220,6 +220,10 @@ export function heavenZone(): Zone {
   { const vk = { i0: 105, j0: 29, w: 7, d: 5 };
     for (let k = props.length - 1; k >= 0; k--) { const q = props[k]; if (q.i >= vk.i0 - 1 && q.i <= vk.i0 + vk.w && q.j >= vk.j0 - 1 && q.j <= vk.j0 + vk.d) props.splice(k, 1); }
     buildings.push({ ...vk, h: 170, cat: 'attraction', att: 'viking', color: '#ffffff', pois: [P('attraction', '구름 바이킹', 'ไวกิ้งเมฆ', 'Cloud Viking')] } as B); }
+  // 151차 작은 병원 '헤럴드 의원' (책방 남쪽 큰길 건너 잔디밭): 대머리 의사 헤럴드 — 성전환 시술 (천국은 남녀의 구별이 흐리다) · 맨 끝에 붙여 다른 건물 번호는 그대로
+  { const hc = { i0: 176, j0: 63, w: 7, d: 6 };
+    for (let k = props.length - 1; k >= 0; k--) { const q = props[k]; if (q.i >= hc.i0 - 1 && q.i <= hc.i0 + hc.w && q.j >= hc.j0 - 1 && q.j <= hc.j0 + hc.d) props.splice(k, 1); }
+    buildings.push({ ...hc, h: 96, cat: 'shop', sign: 'left', color: '#f2f6f4', pois: [P('clinic', '헤럴드 의원', 'คลินิกเฮรัลด์', "Herald's Clinic")] }); }
   // 47차 닭 한 마리 (광장 서쪽에서 돌아다닌다)
   const chicken = { i: 88, j: 64 };
   meta = { sancts, palace, base, ship, ctr, post, pools, cages, dump, chicken };

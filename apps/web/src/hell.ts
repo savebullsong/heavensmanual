@@ -117,7 +117,7 @@ export const FLOORS: FloorDef[] = [
   { floor: 13, theme: 'abyss', name: { ko: '심연의 옥좌', th: 'บัลลังก์แห่งห้วงลึก', en: 'Throne of the Abyss' }, sin: { ko: '광범위한 생명과 문명의 의도적인 절멸', th: 'จงใจทำลายล้างชีวิตและอารยธรรมอย่างกว้างขวาง', en: 'Deliberate annihilation of life and civilisation' }, monsters: ['formless', 'voidgiant', 'abyssshadow'], boss: 'formlessking', torturer: 'voidgiant' },
   // 147차 14층 반쪽빵 골목 (설정집 보완 S7): 기근 때마다 구호빵의 절반을 빼돌린 배급망의 첫 골목 — 화덕이 줄지은 좁은 골목, 빛은 화덕 불뿐.
   //   굶은 배급줄 · 반죽귀 · 배급 집행관 · 화덕 해골 / 층주 빵지기 반치 / 북쪽 끝 사다리(13층 · 굴뚝 같은 하늘 통로) · 남쪽 끝 우물(15층 · 봉인)
-  { floor: 14, theme: 'bakery', name: { ko: '반쪽빵 골목', th: 'ตรอกขนมปังครึ่งก้อน', en: 'Half-Loaf Alley' }, sin: { ko: '기근 때마다 구호빵의 절반을 빼돌린 죄', th: 'ยักยอกขนมปังบรรเทาทุกข์ไปครึ่งหนึ่งทุกครั้งที่เกิดความอดอยาก', en: 'Skimming half the relief bread in every famine' }, monsters: ['starveling', 'doughfiend', 'rationkeeper', 'ovenbones'], boss: 'banchi', torturer: 'rationkeeper' },
+  { floor: 14, theme: 'bakery', name: { ko: '반쪽빵 골목', th: 'ตรอกขนมปังครึ่งก้อน', en: 'Half-Loaf Alley' }, sin: { ko: '기근 때마다 구호빵의 절반을 빼돌린 죄', th: 'ยักยอกขนมปังบรรเทาทุกข์ไปครึ่งหนึ่งทุกครั้งที่เกิดความอดอยาก', en: 'Skimming half the relief bread in every famine' }, monsters: ['starveling', 'doughfiend', 'rationkeeper', 'ovenbones'], boss: 'banchi', guard: 'ovenward', torturer: 'rationkeeper' },
 ];
 /**
  * 25차: 아직 열지 않은 5~13층 계획 (지옥 설정집). 악업 띠 — 1~4층 개인의 죄 · 5~8층 남을 고의로 망가뜨린 죄 · 9~12층 오래 이어진 학대와 조직적 착취 · 13층 절멸.
@@ -232,6 +232,15 @@ export const GUARDS: Record<string, GuardDef> = {
     look: { ko: '은빛 판금 가슴에 박힌 시계판. 이 경비의 시계만은 아직 간다 — 아주 느리게. 등 뒤에서 태엽 감기는 소리가 난다.', th: 'หน้าปัดนาฬิกาฝังอยู่บนเกราะอกสีเงิน นาฬิกาของยามคนนี้ยังเดินอยู่ ช้ามาก มีเสียงไขลานดังจากด้านหลัง', en: 'A clock face set into a silver breastplate. Only this guard’s clock still runs — very slowly. Something winds behind his back.' },
     cols: { 14: '#b8bcc4', 12: '#d8dce4', 9: '#f4f0e8', 15: '#2a2c34', 3: '#2a3a5a', 4: '#3a3e48', 5: '#2a2c34', 6: '#8ad0ff' },
     hp: 10600, dmg: [44, 60], atk: 1.0, speed: 0.6, special: 'push', // 층주 크로벨만큼
+  },
+  // 151차 14층: 화덕지기 — 4층 모루지기와 같은 틀(통 쇠투구 · 모루 견갑 · 큰 쇠망치)을 14층 빵 골목 빛으로. 투구 틈에 화덕 불빛, 밀가루 앉은 가죽 외투
+  ovenward: {
+    key: 'ovenward', body: 'warden4', weapon: 'sledge',
+    name: { ko: '화덕지기', th: 'ผู้เฝ้าเตาอบ', en: 'Oven Warden' },
+    line: { ko: '빵은 반으로 나눠도 된다. 사람은 안 된다.', th: 'ขนมปังแบ่งครึ่งได้ แต่คนแบ่งไม่ได้', en: 'You may halve the bread. Not people.' },
+    look: { ko: '그을음으로 검게 굳은 통 쇠투구, 눈구멍 틈으로 화덕 불빛이 샌다. 밀가루가 하얗게 앉은 가죽 외투, 어깨엔 식은 화덕 문짝을 두드려 편 견갑, 손잡이가 탄 큰 쇠망치.', th: 'หมวกเหล็กทรงถังที่ดำด้วยเขม่า แสงไฟเตาอบลอดออกมาจากช่องตา เสื้อคลุมหนังมีแป้งเกาะขาว บ่าเกราะตีจากประตูเตาอบที่เย็นแล้ว ค้อนเหล็กใหญ่ด้ามไหม้', en: 'A barrel helm baked black with soot; oven-light leaks from the eye slit. A leather coat dusted white with flour, pauldrons beaten from a cold oven door, and a great iron hammer with a scorched handle.' },
+    cols: { 1: '#4a3026', 3: '#5a3a2a', 4: '#2a2018', 5: '#141010', 9: '#d8d0bc', 10: '#2a2220', 14: '#3a3230', 15: '#120e0c', 12: '#ff8a2a', 6: '#ff8a2a' },
+    hp: 16800, dmg: [62, 84], atk: 1.0, speed: 0.6, special: 'push', // 14층: 9층 태엽 경비 뒤로 다섯 층 — 들판 악마(반죽귀 58~76)보다 한 걸음 위
   },
 
 };
@@ -416,15 +425,17 @@ export const ATONE_GOAL: Record<number, number> = { 1: 11000, 2: 21000, 3: 31000
 /**
  * 4층부터: 마을의 결계(보호)가 주기적으로 걷힌다. 그동안 괴물이 마을로 몰려들고, 경비병은 휴전 협약대로 움직이지 않는다.
  * 모두에게 같은 시각에 일어나도록 실제 시계로 정한다 (층마다 어긋나게).
- * 69차: 마을이 있는 층(4~9층)만 · 한 시간에 한 번 3분 (10~13층은 마을이 없으니 결계도 없다)
+ * 69차: 마을이 있는 층(4~9층)만 · 한 시간에 한 번 3분 (10~13층은 마을이 없으니 결계도 없다) · 151차: 14층 마을도
  */
 export const RAID = { from: 4, to: 9, every: 60 * 60, length: 3 * 60 };
+/** 151차: 결계가 걷히는 층 — 마을이 있는 4~9층과 14층(반쪽빵 골목 굴뚝끝 마을 · 화덕지기) */
+export const raidFloor = (f: number) => (f >= RAID.from && f <= RAID.to) || f === 14;
 /** 시험용: true/false 로 강제 (null = 시계대로) */
 export let raidForce: boolean | null = null;
 export const setRaidForce = (v: boolean | null) => { raidForce = v; };
 export function raidState(floor: number, nowMs = Date.now()): { on: boolean; left: number } {
   if (raidForce !== null) return { on: raidForce, left: raidForce ? RAID.length : RAID.every };
-  if (floor < RAID.from || floor > RAID.to) return { on: false, left: Infinity };
+  if (!raidFloor(floor)) return { on: false, left: Infinity };
   const t = (Math.floor(nowMs / 1000) + floor * 211) % RAID.every;
   const start = RAID.every - RAID.length;
   return t >= start ? { on: true, left: RAID.every - t } : { on: false, left: start - t };

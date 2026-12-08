@@ -30,6 +30,7 @@ import { beyondOf } from './beyond.ts';
 import { drawBuildingKit, type SignOpt, drawGroundKit, buildingTop, upperFloors, carSprite, propSprite, CAR_MODELS, CHUNK, kitOk, PPX, GPX } from './street.ts';
 import { t, lang, dictFor } from './i18n.ts';
 import { lastWord } from './hire.ts'; // 151차 지옥에 취업한 영혼
+import { X151 } from './i151.ts'; // 151차 헤럴드 의원
 import { TX as TRAIT_TX } from './traits.ts';
 import { LB } from './lobby123.ts';
 import { X124, faithAngel } from './i124.ts';
@@ -310,7 +311,7 @@ interface Walker {
   voice?: number; // 사람마다 다른 목소리·타격음 높낮이
   stalk?: number; // 불량배: 시비 걸며 다가오는 중 (초)
   weak?: 'drunk' | 'shade'; // 잡기 쉬운 적: 현실의 취객 · 천국의 그림자
-  gang?: 'robber' | 'mafia' | 'pickpocket' | 'boxer' | 'enforcer' | 'collector' | 'singsi'; // 128차 괴이한 싱시 (홍콩 부두의 사자탈) // 48차 사채 수금원 // 17차: 불량배보다 센 적 (강도 · 마피아) · 35차 소매치기 · 무에타이 파이터(방콕) · 행동대장(서울)
+  gang?: 'robber' | 'mafia' | 'pickpocket' | 'boxer' | 'enforcer' | 'collector' | 'singsi' | 'wuxia'; // 151차 무협소설 중독자 (홍콩 부두 — 무에타이 파이터 자리) // 128차 괴이한 싱시 (홍콩 부두의 사자탈) // 48차 사채 수금원 // 17차: 불량배보다 센 적 (강도 · 마피아) · 35차 소매치기 · 무에타이 파이터(방콕) · 행동대장(서울)
   /** 35차 소매치기: 훔친 돈과 달아나는 남은 시간 */
   pick?: { stolen: number; flee: number };
   wings?: Sprite; // 천사·황색날개의 날개
@@ -909,6 +910,8 @@ const MUAYF_LOOK: Look = { sex: 'f', build: 1, skin: 1, hair: 0, hairColor: 0, t
 const STOCK_LOOK: Look = { sex: 'm', build: 1, skin: 1, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'stockman', cols: { 1: '#d8b08c', 2: '#cfcbc2', 3: '#ecebe6', 4: '#24408a', 5: '#7a7670', 9: '#f4f4f0', 10: '#d6d6cf' } };
 /** 83차: 고수가 사는 곳 (아속 사거리 · 광고판 건물 앞 인도) · 주식 아저씨가 외치는 곳 (테헤란로 강남역 쪽 인도) */
 const MUAY_HOME: Record<string, [number, number]> = { 'bkk-asok': [111, 99] };
+/** 151차 천국 헤럴드 의원의 의사: 민머리(짧게 깎은 머리를 살빛으로) · 흰 가운(양복 틀을 흰빛으로) · 하늘빛 셔츠 · 남색 넥타이 */
+const HERALD_LOOK: Look = { sex: 'm', build: 2, skin: 0, hair: 5, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 1: '#e6c2a2', 2: '#dcb494', 3: '#f6f4ee', 4: '#3a3c44', 5: '#1e1c1c', 10: '#cfe0ee', 12: '#2e4a78', 14: '#c9a23e', 15: '#0c0c10' } };
 const STOCK_HOME: Record<string, [number, number]> = { 'seoul-gangnam': [196, 278] };
 /** 55차: 층마다 더해지는 괴물 피해 — 1~5층은 한 층에 15%씩(예전 25%), 6층부터는 25%씩. 괴물 자체가 층마다 세지므로 두 번 얹히지 않게 */
 /** 56차: 콘도 · 아파트 안의 회복은 다른 쉼터의 세 배 (어떤 쉼보다 빠르다 — 약 50초면 다 찬다) */
@@ -1428,7 +1431,7 @@ export class WorldScene {
       this.tapCheck(e.global.x, e.global.y, had);
     });
     // 45차: PC 우클릭 — 겹친 몹 가운데 커서 아래의 적을 골라 친다 (같은 자리를 다시 우클릭하면 그 뒤의 적으로)
-    this.root.on('rightclick', (e) => { this.touchTap = false; this.pickFoeAt(e.global.x, e.global.y, true); });
+    this.root.on('rightclick', (e) => { this.touchTap = false; if (!this.pickFoeAt(e.global.x, e.global.y, true)) this.pickTalkAt(e.global.x, e.global.y); }); // 151차: 적이 아니면 말 걸 대상으로 고른다
     this.label.label = 'px'; // 101차: 화소 맞춤 판 (crispAll이 건드리지 않는다)
     this.label.addChild(this.labelBg, this.labelText);
     this.label.visible = false;
@@ -2771,6 +2774,8 @@ export class WorldScene {
     // 마피아: 짙은 정장·흰 셔츠·붉은 넥타이·금붙이·선글라스, 단정히 빗어 넘긴 머리 (여자 마피아도 정장)
     // 35차: 소매치기는 눈에 띄지 않는 평범한 차림(모자·작은 가방) · 무에타이 파이터는 민소매와 반바지 · 행동대장은 짧은 머리에 검은 양복
     if (gang === 'pickpocket') return { sex: Math.random() < 0.6 ? 'm' : 'f', build: r(2), skin: r(3), hair: [0, 1, 5][r(3)], hairColor: r(2), top: 0, bottom: 0, cols: { 3: pick(['#8a8478', '#6a7078', '#a09a8c', '#5a5e52']), 4: pick(['#3a3c40', '#4a4438', '#2e3440']), 5: '#2a2622' } };
+    // 151차 무협소설 중독자: 흰 러닝셔츠 · 검은(가끔 쪽빛) 쿵후 저고리 · 검은 통바지 · 헝겊신, 묶은 머리나 짧은 머리 — 장우산을 검처럼 든다
+    if (gang === 'wuxia') return { sex: 'm', build: r(2), skin: r(3), hair: [4, 0, 1][r(3)], hairColor: 0, top: 0, bottom: 0, cols: { 3: pick(['#1c1c22', '#243048', '#efe9dc']), 4: pick(['#16161a', '#1c1c22']), 5: '#2a2622' } };
     if (gang === 'boxer') return { sex: 'm', build: 2, skin: 1 + r(2), hair: 5, hairColor: 0, top: 0, bottom: 0, cols: { 3: pick(['#c8282a', '#2a48c0', '#e8e4dc']), 4: pick(['#c8282a', '#1a1a1e', '#2a48c0', '#d8a83a']), 5: '#3a2a20' } };
     // 48차 사채 수금원: 잿빛 정장에 단추를 푼 흰 셔츠, 금 목걸이 · 넥타이 없이 · 손에 장부 대신 쇠파이프
     if (gang === 'collector') return { sex: Math.random() < 0.8 ? 'm' : 'f', build: 1 + r(2), skin: r(3), hair: [5, 0][r(2)], hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: pick(['#5a5e64', '#6a6258', '#4a4e56']), 4: pick(['#3a3c42', '#4a443c']), 5: '#1a1816', 10: '#ece8e0', 12: '#ece8e0', 14: '#e0b84a', 15: '#2a2622' } };
@@ -3219,7 +3224,7 @@ export class WorldScene {
   private makeGang(w: Walker, gang: Walker['gang']) {
     w.gang = gang;
     if (w.kind !== 'thug' || w.weak) return;
-    w.maxHp = w.hp = gang === 'singsi' ? 2400 : gang === 'mafia' ? 520 : gang === 'robber' ? 320 : gang === 'enforcer' ? 640 : gang === 'boxer' ? 440 : gang === 'pickpocket' ? 110 : gang === 'collector' ? 400 : 150;
+    w.maxHp = w.hp = gang === 'wuxia' ? 460 : gang === 'singsi' ? 2400 : gang === 'mafia' ? 520 : gang === 'robber' ? 320 : gang === 'enforcer' ? 640 : gang === 'boxer' ? 440 : gang === 'pickpocket' ? 110 : gang === 'collector' ? 400 : 150;
   }
   /**
    * 21차 거리의 위험도: 우주새가 있는 아속(시작)은 취객·불량배뿐 — 우주새 문에서 멀어질수록 강도가 가끔 섞인다.
@@ -3296,7 +3301,7 @@ export class WorldScene {
     if (this.zone.harbour) { // 128차 부두: 시민은 산책하지만 거리의 적은 센 것들 — 괴이한 싱시(둘까지) · 행동대장 · 마피아 · 강도
       if (r0 < 0.16 && this.walkers.filter((x) => x.gang === 'singsi' && x.down <= 0).length < 2) return { gang: 'singsi' };
       if (!ward && r0 < 0.2) return { gang: 'pickpocket' };
-      return { gang: r < 0.38 ? 'enforcer' : r < 0.72 ? 'mafia' : r < 0.9 ? 'robber' : 'boxer' };
+      return { gang: r < 0.38 ? 'enforcer' : r < 0.72 ? 'mafia' : r < 0.88 ? 'robber' : 'wuxia' }; // 151차: 무에타이 파이터 → 무협소설 중독자 (홍콩다운 길거리 고수)
     }
     if (!ward && r0 < (this.zone.shop === false ? 0.06 : 0.05)) return { gang: 'pickpocket' }; // 42차: 소매치기는 가끔만
     if (!ward && r0 > 0.93 && this.hooks.cash() > 100) return { gang: 'collector' }; // 48차: 사채 수금원 — 돈 냄새를 맡고 온다 (어디서나 가끔)
@@ -4039,10 +4044,11 @@ export class WorldScene {
     }
     w.speed = d > 6 ? 2.4 : 1.6;
     w.repathT -= dt;
-    if (d > 2.6 && (w.repathT <= 0 || !moving)) {
+    const sl = this.followSlot(w); // 151차: 따라오는 이들 저마다의 자리 (황색날개가 맨 앞 — 왼쪽 뒤)
+    if ((sl ? Math.hypot(sl[0] - w.x, sl[1] - w.y) > 1.2 : d > 2.6) && (w.repathT <= 0 || !moving)) {
       w.repathT = 0.6;
-      const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), Math.floor(p.x), Math.floor(p.y));
-      if (path) w.path = path.slice(0, Math.max(1, path.length - 2));
+      const path = sl ? findPath(this.zone, Math.floor(w.x), Math.floor(w.y), Math.floor(sl[0]), Math.floor(sl[1])) : findPath(this.zone, Math.floor(w.x), Math.floor(w.y), Math.floor(p.x), Math.floor(p.y));
+      if (path) w.path = sl ? path : path.slice(0, Math.max(1, path.length - 2));
     }
     // 90차: 내 몸에 겹쳐 서지 않는다 (날개가 캐릭터를 덮던 것) — 너무 붙으면 한 걸음 물러선다
     if (!moving && d < 1.15 && !p.path.length) {
@@ -4096,7 +4102,7 @@ export class WorldScene {
       if (!s) continue;
       const r = (k: number) => Math.floor(Math.random() * k);
       const pick = <T,>(a: T[]) => a[r(a.length)];
-      const look: Look = { sex: mySex, build: 1, skin: r(3), hair: 3, hairColor: 0, top: 0, bottom: 0, outfit: 'accubus', cols: { 2: pick(['#e8e6ee', '#dcdce8', '#efe8d6', '#e4dcef']), 3: pick(['#f8f4ec', '#f7eef0', '#eef2f8']), 4: '#fbf8f2', 5: '#e8dcc0', 6: pick(['#7ab8e8', '#e8c860', '#b08ae8']), 12: '#ffd65a', 14: '#e0b450' } };
+      const look: Look = { sex: 'f', build: 1, skin: r(3), hair: 3, hairColor: 0, top: 0, bottom: 0, outfit: 'accubus', cols: { 2: pick(['#e8e6ee', '#dcdce8', '#efe8d6', '#e4dcef']), 3: pick(['#f8f4ec', '#f7eef0', '#eef2f8']), 4: '#fbf8f2', 5: '#e8dcc0', 6: pick(['#7ab8e8', '#e8c860', '#b08ae8']), 12: '#ffd65a', 14: '#e0b450' } }; // 151차: 아큐버스는 늘 여성형 (천국은 성별이 없다고 하지만 겉모습은 하나로)
       const w = this.makeWalker(look, s[0], s[1], 'passer');
       w.tail = n === 0 ? { kind: 'accubus', t: 1e9, cool: 0, rep: 1, stay: true } : { kind: 'accubus', t: 0, cool: 3 + Math.random() * 10, rep: 0 };
       w.speed = 1.25;
@@ -4224,6 +4230,26 @@ export class WorldScene {
     w.devTail = tl;
     w.tailY = 25; // 드레스 허리 뒤에서 나와 옆으로 늘어진다
   }
+  /**
+   * 151차 따라오는 이들의 자리: 황색날개 · 아큐버스 · 구애하는 영혼 · 요리사가 모두 내 칸을 향해 걸어 한 자리에 겹쳐 서던 것 —
+   * 저마다 내 둘레의 다른 자리(뒤 양옆부터)를 맡는다. 0.5초마다 누가 따라오는지 다시 세고, 자리는 그 순서대로
+   */
+  private followAt = -9;
+  private followers: Walker[] = [];
+  private static FOLLOW_SLOTS: [number, number][] = [[-1.5, 1.4], [1.5, 1.5], [-2.3, -0.2], [2.3, 0.1], [0, 2.4], [-0.3, -2.2], [-3, 2], [3, 2.1], [-2.4, -2.2], [2.4, -2.1]];
+  private followSlot(w: Walker): [number, number] | null {
+    if (this.time - this.followAt > 0.5) {
+      this.followAt = this.time;
+      this.followers = this.walkers.filter((x) => x.down <= 0 && ((x.kind === 'yellowwing' && this.ywFollow) || (!!x.tail && x.tail.t > 0)));
+      this.followers.sort((a, b) => (a.kind === 'yellowwing' ? 0 : a.tail?.stay ? 1 : 2) - (b.kind === 'yellowwing' ? 0 : b.tail?.stay ? 1 : 2));
+    }
+    const k = this.followers.indexOf(w);
+    if (k < 0) return null;
+    const p = this.player, [ox, oy] = WorldScene.FOLLOW_SLOTS[k % WorldScene.FOLLOW_SLOTS.length];
+    const ti = Math.floor(p.x + ox), tj = Math.floor(p.y + oy);
+    const at = walkable(this.zone, ti, tj) ? [ti, tj] as [number, number] : this.nearestWalkable(ti, tj);
+    return at ? [at[0] + 0.5, at[1] + 0.5] : null;
+  }
   /** 따라오는 이(구애·요리사): 눈에 띄면 다가와 얼마쯤 곁을 따라다니며 말을 걸다 떠난다 */
   private thinkTail(w: Walker, moving: boolean, dt: number) {
     const tl = w.tail!;
@@ -4243,7 +4269,8 @@ export class WorldScene {
     if (tl.t > 0) {
       tl.t -= dt;
       w.repathT -= dt;
-      if (d > 2.2 && (w.repathT <= 0 || !moving)) { w.repathT = 0.7; const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), Math.floor(p.x), Math.floor(p.y)); if (path) w.path = path.slice(0, Math.max(1, path.length - 2)); }
+      const sl = this.followSlot(w); // 151차: 저마다 다른 자리로 (한 자리에 겹치지 않게)
+      if (sl ? Math.hypot(sl[0] - w.x, sl[1] - w.y) > 1.1 && (w.repathT <= 0 || !moving) : d > 2.2 && (w.repathT <= 0 || !moving)) { w.repathT = 0.7; const path = sl ? findPath(this.zone, Math.floor(w.x), Math.floor(w.y), Math.floor(sl[0]), Math.floor(sl[1])) : findPath(this.zone, Math.floor(w.x), Math.floor(w.y), Math.floor(p.x), Math.floor(p.y)); if (path) w.path = sl ? path : path.slice(0, Math.max(1, path.length - 2)); }
       if (!moving && d < 3) w.dir = dirFromTile(p.x - w.x, p.y - w.y, w.dir);
       if (!w.bubble && Math.random() < dt * 0.22) { const pool = tl.kind === 'accubus' && Math.random() < 0.4 ? L.accMuse : lines; this.bubble(w, this.freshLine(w, pool)); } // 50차: 아큐버스 혼잣말
       if (tl.kind === 'accubus' && am && am !== 'alone' && d <= 18) tl.t = Math.max(tl.t, 4); // 정한 사이면 곁을 떠나지 않는다
@@ -6521,6 +6548,7 @@ export class WorldScene {
     if (gang === 'robber') return ['knife', 'pipe', 'hatchet', 'bat'][Math.floor(r * 4)];
     if (gang === 'mafia') return r < 0.6 ? 'pistol' : 'dagger'; // 56차: 두 가지만 (그림 묶음 수를 줄인다)
     if (gang === 'pickpocket') return r < 0.35 ? 'knife' : null;
+    if (gang === 'wuxia') return 'umbrella'; // 151차 무협소설 중독자: 장우산이 검
     if (gang === 'boxer' || gang === 'singsi') return null; // 맨몸: 팔꿈치·무릎·발차기 · 128차 사자탈은 머리로 들이받는다
     if (gang === 'enforcer') return r < 0.45 ? 'metalbat' : r < 0.75 ? 'dagger' : 'pipe';
     if (gang === 'collector') return r < 0.5 ? 'pipe' : r < 0.8 ? 'bat' : 'knife';
@@ -7580,7 +7608,9 @@ export class WorldScene {
       this.setupIsleHen(); // 103차 검은 염소와 암탉
     } else     if (info.kind === 'goatroom' && info.clerk) { const gk = this.placeGoatKing(info.clerk.i, info.clerk.j); this.setupGoatFx(gk); this.placeChanger(13, 2); this.spawnGrete(gk, false); } // 32차: 뒤 모서리 흑요석 단 한가운데의 옥좌 · 33차: 오른쪽 벽가 환전 탁자 뒤의 환전상
     else if (info.clerk) {
-      const w = this.makeWalker(this.grandpa ? grandpaLook(info.kind === 'rebirth') : info.kind === 'home' ? yunaeLook((info.age ?? 1) as 0 | 1 | 2) : info.heaven ? this.npcLook('angel') : clerkLook(info.kind, info.from.b), info.clerk.i, info.clerk.j, 'clerk');
+      const herald = this.realm === 'heaven' && info.kind === 'clinic' && !this.grandpa; // 151차 천국의 헤럴드 의원: 대머리 의사 헤럴드
+      const w = this.makeWalker(herald ? HERALD_LOOK : this.grandpa ? grandpaLook(info.kind === 'rebirth') : info.kind === 'home' ? yunaeLook((info.age ?? 1) as 0 | 1 | 2) : info.heaven ? this.npcLook('angel') : clerkLook(info.kind, info.from.b), info.clerk.i, info.clerk.j, 'clerk');
+      if (herald) w.title = X151[lang()].heraldName;
       if (info.heaven) this.giveWings(w, 0xf4efe4); // 52차 천국 우체국의 천사
       w.dir = 'sw';
       w.wait = 1e9;
@@ -11766,6 +11796,7 @@ export class WorldScene {
     if (w.mdef?.boss && this.zone.hell) this.bossBackT = BOSS_BACK_S; // 49차: 층주는 얼마 뒤 엘리베이터를 타고 다시 온다
     if (w.mdef?.boss && this.zone.hell && !this.bossDown) { const r = this.walkers.find((x) => x.kind === 'remote' && x.rid === by); this.bossDown = true; this.drawFeatures(); this.bossFallFx(w, false); this.hooks.bossDown(this.zone.hell.floor, r?.rinfo?.nick || r?.rinfo?.name || ''); }
     if (w.fb) this.float(w, t().fbDown, '#ffd45a');
+    if (srv) this.lastWords(w); // 151차: 남이 쓰러뜨린 서버 악마도 내 화면에서 사람이었던 소리 (방장 몹은 방장 화면의 말이 'say'로 온다)
   }
 
 
@@ -12539,6 +12570,10 @@ export class WorldScene {
       const box = w.down > 0 ? { x0: sx - 22 * k, x1: sx + 22 * k, y0: sy - 14 * k, y1: sy + 8 * k } : { x0: sx - 11 * k * sz, x1: sx + 11 * k * sz, y0: sy - 44 * sz - 6 * k, y1: sy + 6 * k };
       if (wx >= box.x0 && wx <= box.x1 && wy >= box.y0 && wy <= box.y1 && w.x + w.y > bz) { best = w; bz = w.x + w.y; }
     }
+    if (best && best !== this.talkTgt && this.talkTgtOk(this.talkTgt)) { // 151차: 겹쳐 선 자리를 누르면 고른 이가 먼저
+      const tl = this.talkTgt, [sx, sy] = iso(tl.x, tl.y), sz = Math.max(1, tl.size ?? 1) * BODY_K;
+      if (wx >= sx - 11 * k * sz && wx <= sx + 11 * k * sz && wy >= sy - 44 * sz - 6 * k && wy <= sy + 6 * k) return tl;
+    }
     if (best || !this.touchTap || !foeFallback) return best;
     // 칼 태세에서 빗나갔다면: 누른 곳 둘레(손가락 하나 반쯤)에서 가장 가까운 적만 (중립은 고르지 않는다)
     let bd = 46;
@@ -12607,13 +12642,61 @@ export class WorldScene {
     this.attack(w);
     return true;
   }
+  /**
+   * 151차 말 걸 대상: 둘레(9칸)에 적이 없을 때 대상 단추(PC Tab)를 누르면 말을 걸 수 있는 이들을 가까운 순으로 돌아가며 고른다.
+   * 고른 이의 발밑에 옅은 고리가 남고, 공격 단추를 누르면 그에게 걸어가 말을 건다. 여럿이 겹쳐 선 자리를 누르면 고른 이가 먼저.
+   * PC 우클릭: 적이면 예전처럼 친다 · 아니면 그 자리의 말 걸 이를 고른다 (겹쳐 있으면 다시 우클릭할 때마다 다음 사람)
+   */
+  private talkTgt: Walker | null = null;
+  private talkTgtOk(w: Walker | null): w is Walker {
+    return !!w && !w.sprite.destroyed && w.down <= 0 && !w.vhide && this.walkers.includes(w) && Math.hypot(w.x - this.player.x, w.y - this.player.y) < 14 && this.talkable(w);
+  }
+  private talkList(r: number) {
+    const p = this.player;
+    return this.walkers.filter((w) => !w.isPlayer && !w.vhide && w.sprite.visible && w.sprite.alpha > 0.35 && Math.hypot(w.x - p.x, w.y - p.y) < r && this.talkable(w))
+      .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
+  }
+  private setTalkTgt(w: Walker) {
+    this.talkTgt = w; this.lock = null;
+    this.showLabel({ kind: 'w', w }, 1.6);
+  }
+  private cycleTalk(): boolean {
+    const list = this.talkList(9);
+    if (!list.length) { this.talkTgt = null; return false; }
+    const k0 = this.talkTgtOk(this.talkTgt) ? list.indexOf(this.talkTgt) : -1;
+    this.setTalkTgt(list[(k0 + 1) % list.length]);
+    return true;
+  }
+  /** 고른 이에게 걸어가 말을 건다 (곁이면 바로) */
+  private goTalk(w: Walker) {
+    const [tx, ty, tr] = this.talkSpot(w);
+    this.focusW = w; this.tipFor = w;
+    if (Math.hypot(tx - this.player.x, ty - this.player.y) < Math.max(1.9, tr + 0.3)) this.interactNear(w);
+    else this.talkTo(w);
+  }
+  /** PC 우클릭이 적을 맞히지 못했다: 그 자리의 말 걸 이를 고른다 (겹쳐 선 자리를 다시 우클릭하면 다음 사람) */
+  private talkPickAt: { x: number; y: number; t: number } | null = null;
+  private pickTalkAt(gx: number, gy: number): boolean {
+    const { wx, wy } = this.toWorld(gx, gy);
+    const hit = this.talkList(30).filter((w) => {
+      const [sx, sy] = iso(w.x, w.y), sz = Math.max(1, w.size ?? 1) * BODY_K;
+      return wx >= sx - 13 * sz && wx <= sx + 13 * sz && wy >= sy - 46 * sz && wy <= sy + 8;
+    }).sort((a, b) => b.x + b.y - (a.x + a.y));
+    if (!hit.length) return false;
+    const lp = this.talkPickAt, again = !!lp && Math.hypot(gx - lp.x, gy - lp.y) < 26 && this.time - lp.t < 2;
+    const k0 = again && this.talkTgtOk(this.talkTgt) ? hit.indexOf(this.talkTgt) : -1;
+    this.talkPickAt = { x: gx, y: gy, t: this.time };
+    this.setTalkTgt(hit[(k0 + 1) % hit.length]);
+    return true;
+  }
   /** 45차: 대상 바꾸기 (모바일 단추 · PC Tab) — 내 둘레 9칸 안의 적을 가까운 순으로 돌아가며 */
   cycleTarget(): boolean {
     if (this.dead || this.zone.interior) return false;
     const p = this.player;
     const list = this.walkers.filter((w) => !w.isPlayer && w.down <= 0 && !w.noeulAlly && w.kind !== 'marionette' && !(w.judge && w.untilHit) && this.canHitFoe(w) && Math.hypot(w.x - p.x, w.y - p.y) < 9)
       .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
-    if (!list.length) return false;
+    if (!list.length) return this.cycleTalk(); // 151차: 둘레에 적이 없으면 말을 걸 수 있는 이들을 돌아가며
+    this.talkTgt = null;
     // 61차: 대상 단추 = 대상 바꾸기 (고정). 싸우는 중이면 새 대상과 싸우고, 아니면 정해 두기만 한다
     const cur = this.lockOk(this.lock) ? this.lock : p.target;
     const k0 = cur ? list.indexOf(cur) : -1;
@@ -14364,6 +14447,7 @@ export class WorldScene {
     this.mark = { w, t: 0 };
     this.player.target = w;
     this.lock = w; // 61차: 싸우는 상대 = 고정 대상 (멈춰도 남는다)
+    this.talkTgt = null;
     // 143차: 첫 한 대는 빨리 나가되, 마지막으로 친 때부터 한 박자는 지나야 한다 — 공격·멈춤을 번갈아 누르면 쿨타임이 0.2초로 줄어 공속이 몇 배가 되던 것
     this.player.atkT = Math.max(Math.min(this.player.atkT, 0.2), this.lastSwing + this.lastSwingInt - this.time);
   }
@@ -14398,7 +14482,7 @@ export class WorldScene {
    * 143차 공격 단추: '공격'만 한다 — 멈추는 것은 이동(땅 · 방향키). 싸우는 중에 다시 누르면 연타(평타 캔슬)로 센다.
    * 싸우지 않을 때는 치던 대상이 공격 범위 안이면(대상 단추로 고른 대상은 둘레 9칸 안이면) 그것을, 아니면 가장 가까운 적. 활을 든 채 걷는 중이면 걸으며 쏜다
    */
-  attackNearest(): 'start' | 'mash' | 'none' | 'fail' {
+  attackNearest(): 'start' | 'mash' | 'none' | 'fail' | 'talk' {
     const p = this.player;
     if (this.dead || this.realm === 'ghost') return 'none';
     const cur = p.target && p.target.down <= 0 ? p.target : null;
@@ -14419,7 +14503,10 @@ export class WorldScene {
         if (q && (!w || dq(q) < Math.hypot(w.x - p.x, w.y - p.y))) { if (this.srvMobs) this.srvTorture(q); else w = this.freeTorture(q); }
       }
     }
-    if (!w) return 'none';
+    if (!w || (this.talkTgtOk(this.talkTgt) && w.target !== p && Math.hypot(this.talkTgt.x - p.x, this.talkTgt.y - p.y) <= Math.hypot(w.x - p.x, w.y - p.y))) { // 151차: 말 걸 대상을 골라 두었으면 그에게 걸어가 말을 건다 (나를 노리는 적이 있거나 적이 더 가까우면 싸움이 먼저)
+      if (this.talkTgtOk(this.talkTgt)) { this.goTalk(this.talkTgt); return 'talk'; }
+      if (!w) return 'none';
+    }
     const walking = p.path.length > 0 || this.keyDir.on;
     this.stopAt = -1e9;
     this.lockPick = false;
@@ -14438,12 +14525,14 @@ export class WorldScene {
       .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
   }
   /** 고정 대상 알림 (화면 위에 작게): 이름 · 남은 체력 · 지금 싸우는 중인지 */
-  lockInfo(): { name: string; hp: number; fight: boolean } | null {
+  lockInfo(): { name: string; hp: number; fight: boolean; talk?: boolean } | null {
+    if (!this.lockOk(this.lock)) this.lock = null;
+    if (!this.lock) { if (!this.talkTgtOk(this.talkTgt)) { this.talkTgt = null; return null; } return { name: this.npcName(this.talkTgt), hp: 1, fight: false, talk: true }; } // 151차 말 걸 대상
     if (!this.lockOk(this.lock)) { this.lock = null; return null; }
     const w = this.lock;
     return { name: this.npcName(w), hp: Math.max(0, Math.min(1, w.hp / (w.maxHp || 1))), fight: this.player.target === w };
   }
-  clearLock() { this.lock = null; }
+  clearLock() { this.lock = null; this.talkTgt = null; }
   get fighting() { const tg = this.player?.target; return !!tg && tg.down <= 0; }
   /** 61차 장비창: 지금 내 모습 (앞모습으로 서 있기) */
   portrait(): HTMLCanvasElement | null {
@@ -14606,7 +14695,7 @@ export class WorldScene {
     if (w.kind === 'remote') return 4;
     if (w.weak) return 1;
     if (w.gang === 'mafia' || w.gang === 'enforcer') return 7;
-    if (w.gang === 'robber' || w.gang === 'boxer') return w.gang === 'boxer' ? 6 : 5;
+    if (w.gang === 'robber' || w.gang === 'boxer' || w.gang === 'wuxia') return w.gang === 'robber' ? 5 : 6;
     if (w.gang === 'pickpocket') return 4;
     return 3; // 불량배
   }
@@ -14938,7 +15027,7 @@ export class WorldScene {
         if (w.weak === 'drunk') this.hooks.deed('drunkDown');
         else if (w.weak === 'shade') this.hooks.deed('shadeDown');
         else {
-          this.hooks.deed(w.gang === 'mafia' || w.gang === 'enforcer' || w.gang === 'singsi' ? 'gangDown' : w.gang === 'robber' || w.gang === 'boxer' ? 'robberDown' : 'thugDown');
+          this.hooks.deed(w.gang === 'mafia' || w.gang === 'enforcer' || w.gang === 'singsi' ? 'gangDown' : w.gang === 'robber' || w.gang === 'boxer' || w.gang === 'wuxia' ? 'robberDown' : 'thugDown');
           if (w.firstBy === w) this.hooks.deed('counterWin');
         }
       }
@@ -15666,8 +15755,8 @@ export class WorldScene {
     this.talkLayer.addChild(tx);
     return tx;
   }
-  private bubble(w: Walker, text: string, force = false) {
-    if (this.netRole === 'host' && !w.isPlayer && w.kind !== 'remote' && this.isShared(w) && w.nid && this.mobOut?.event) this.mobOut.event({ e: 'say', id: w.nid, s: text.slice(0, 120) }); // 52차: 손님도 같은 말풍선
+  private bubble(w: Walker, text: string, force = false, local = false) {
+    if (!local && this.netRole === 'host' && !w.isPlayer && w.kind !== 'remote' && this.isShared(w) && w.nid && this.mobOut?.event) this.mobOut.event({ e: 'say', id: w.nid, s: text.slice(0, 120) }); // 52차: 손님도 같은 말풍선
     if (!this.showBubbles && !w.isPlayer && !force) return; // 145차 force: 인시토르의 말 (이야기 줄거리라 말풍선을 꺼 둬도)
     // 59차: 보이지 않는 이(몸이 아직 안 그려졌거나 · 숨었거나 · 벽 속 · 투명)는 말하지 않는다 — 허공에서 말이 들리지 않게
     if (!w.isPlayer && (!w.cs || !w.sprite.visible || w.sprite.alpha < 0.35)) return;
@@ -15677,7 +15766,7 @@ export class WorldScene {
   }
 
   /** 151차: 쓰러지는 악마의 입에서 잠깐 사람이었던 소리 (hire.ts — 총무국에 채용된 영혼만 · 층주 · 필드 보스 · 법관 · 인시토르는 없다).
-   *  둘에 하나쯤 · 화면 가까이(14칸)에서만 · 1.2초에 한 마디 (떼를 쓸 때 말풍선이 한꺼번에 쏟아지지 않게) */
+   *  둘에 하나쯤 · 화면 가까이(14칸)에서만 · 1.2초에 한 마디 (떼를 쓸 때 말풍선이 한꺼번에 쏟아지지 않게) · 누가 쓰러뜨렸든 (내 손 · 남의 손 · 경비병) */
   private lastWordAt = -9;
   private lastWords(w: Walker) {
     const m = w.mdef;
@@ -15687,7 +15776,7 @@ export class WorldScene {
     const line = lastWord(m.key, lang());
     if (!line) return;
     this.lastWordAt = this.time;
-    this.bubble(w, line);
+    this.bubble(w, line, false, !!w.srv); // 서버 악마는 저마다의 화면에서 따로 (방장이 퍼뜨리면 같은 자리에 두 마디가 겹친다)
   }
   /** 139차: 곁(10칸)에서 지금 말풍선에 떠 있는 말은 빼고 고른다 — 구애하는 이 여럿이 같은 말을 한꺼번에 하지 않게 */
   private freshLine(w: Walker, pool: string[]): string {
@@ -16335,7 +16424,7 @@ export class WorldScene {
     if (w.isPlayer && this.hooks.trait?.() === 'sprinter') speed *= 1.08; // 122차 육상 선수
     if (w.isPlayer && this.invisible) speed *= 2; // 90차: 관리자 투명 상태는 두 배로 빨리 (둘러보기)
     if (w.kind === 'thug' && w.pick && w.pick.flee > 0 && !w.target) speed = 2.0; // 35차 → 42차: 너무 빨라 잡을 수 없었다 — 나(2.3)보다 조금 느리게
-    else if (w.kind === 'thug' && w.target) speed = w.weak ? 1.05 : w.gang === 'singsi' ? 1.85 : w.gang === 'robber' ? 1.95 : w.gang === 'mafia' ? 1.75 : w.gang === 'boxer' ? 1.9 : w.gang === 'enforcer' ? 1.7 : w.gang === 'pickpocket' ? 2.1 : w.gang === 'collector' ? 1.85 : 1.6;
+    else if (w.kind === 'thug' && w.target) speed = w.weak ? 1.05 : w.gang === 'singsi' ? 1.85 : w.gang === 'robber' ? 1.95 : w.gang === 'mafia' ? 1.75 : w.gang === 'boxer' || w.gang === 'wuxia' ? 1.9 : w.gang === 'enforcer' ? 1.7 : w.gang === 'pickpocket' ? 2.1 : w.gang === 'collector' ? 1.85 : 1.6;
     else if (w.kind === 'thug' && w.stalk) speed = w.weak ? 0.85 : 1.3;
     if (w.mdef && w.target) speed = w.mdef.speed * 1.35 * gurmaRageSpd(this.rageOf(w));
     if (w.gdef && w.target) speed = w.gdef.speed * 2.4;
@@ -17648,6 +17737,13 @@ export class WorldScene {
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.moveTo(x + dx * (r + 1), y + dy * (r / 2 + 1)).lineTo(x + dx * (r + 5), y + dy * (r / 2 + 3)).stroke({ color: 0xe0463a, width: 2, alpha: a });
       }
     }
+    // 151차 말 걸 대상: 발밑의 옅은 금빛 고리 (싸울 대상의 붉은 고리와 다르게 — 숨 쉬듯 느리게)
+    if (this.talkTgt && this.talkTgtOk(this.talkTgt)) {
+      const w = this.talkTgt, [x, y] = iso(w.x, w.y), sz = Math.max(1, w.size ?? 1);
+      const r = 14 * sz + Math.sin(this.time * 3) * 1.2, a = 0.75 + Math.sin(this.time * 3) * 0.15;
+      g.ellipse(x, y, r, r / 2).stroke({ color: 0xf2d27a, width: 2, alpha: a });
+      g.ellipse(x, y, r - 4, (r - 4) / 2).stroke({ color: 0xfff1c4, width: 1, alpha: a * 0.5 });
+    } else if (this.talkTgt) this.talkTgt = null;
   }
 
   /** 문 앞에 멈춰 서면 그 가게 위에 출입 아이콘. 사람에게 말 걸러 가는 중이면 그 사람 머리 위에 말풍선 */
