@@ -23,6 +23,8 @@ export const BOSS_SK: Record<string, FbDef> = {
   fenrza: { hp: 0, dmg: [33, 45], size: 0, passive: false, patterns: ['charge', 'leap', 'summon'], every: 5.5, loot: [], deed: 'fbossHell', col: 0xffd04a },
   crovel: { hp: 0, dmg: [30, 40], size: 0, passive: false, patterns: ['ring', 'pillars', 'pull'], every: 6, loot: [], deed: 'fbossHell', col: 0xd8b048 },
   // 103차 인시토르: 울림이 둥글게 번지고(ring) · 끌어당기고(pull) · 땅에서 솟고(pillars) · 불붙은 재가 쏟아진다(rain) — 13층 층주 무형왕만큼
+  // 147차 14층 빵지기 반치: 밀판을 세우면 밀가루 바람이 둥글게 번진다(ring) · 밀판으로 내려찍고(slam) · 반죽귀를 부른다(summon)
+  banchi: { hp: 0, dmg: [62, 84], size: 0, passive: false, patterns: ['ring', 'slam', 'summon'], every: 5.4, loot: [], deed: 'fbossHell', col: 0xf2ead8 },
   insitor: { hp: 0, dmg: [58, 78], size: 0, passive: false, patterns: ['ring', 'pull', 'pillars', 'rain'], every: 5.2, loot: [], deed: 'fbossHell', col: 0xff6a2a },
 };
 // 126차: 혼자 못 잡는 보스 = 막강한 회복력 — 1초에 차는 체력(regen)이 '그 층보다 세 층 깊은 장비를 든 사람' 혼자의 초당 피해보다 크다(1층은 끝 장비 +11도 못 깎게 300).
@@ -45,6 +47,8 @@ export const FB: Record<string, FbDef> = {
   molden: { regen: 328, hp: 19600, dmg: [44, 60], size: 2.1, passive: false, patterns: ['rain', 'pillars'], every: 5, loot: [['rotcore', 0.45]], shards: 5, deed: 'fbossHell', col: 0xe0c84a },
   nomel: { regen: 344, hp: 21100, dmg: [46, 62], size: 2.0, passive: false, patterns: ['rain', 'pull'], every: 4.8, loot: [['blankcloak', 0.2]], shards: 5, deed: 'fbossHell', col: 0xf4f0e6 },
   argon: { regen: 376, hp: 23200, dmg: [50, 66], size: 2.2, passive: false, patterns: ['charge', 'summon'], every: 4.8, loot: [['crownlessshield', 0.2], ['thronetear', 0.008]], shards: 6, deed: 'fbossHell', col: 0xc8a040 },
+  // 147차 14층 검댕등 화덕멧돼지: 콧김이 하얘지면 반죽 수레를 밀어 일직선으로 덮친다(charge — 빈 화덕 틈에 서면 수레가 지나간다) · 콧김(ring)
+  ovenboar: { regen: 430, hp: 30000, dmg: [62, 82], size: 1.75, passive: false, patterns: ['charge', 'charge', 'ring'], every: 4.4, loot: [['halfmoonpendant', 0.01], ['twinmoon', 0.006]], shards: 9, deed: 'fbossHell', col: 0xf2ead8 },
   nullmaw: { regen: 394, hp: 25300, dmg: [56, 74], size: 2.3, passive: false, patterns: ['pull', 'ring'], every: 4.5, loot: [['abysscore', 0.45], ['starlessring', 0.006]], shards: 8, deed: 'fbossHell', col: 0x7a4aff },
   manette: { regen: 227, hp: 11900, dmg: [36, 50], size: 2.0, passive: false, patterns: ['pull', 'slam', 'ring'], every: 5.5, loot: [['manettethread', 0.45], ['porcelainmask', 0.3]], shards: 3, deed: 'fbossHell', col: 0xf2eee6 }, // 43차 5층 실의 어미: 실로 끌어당기고 내리찍는다
 };
