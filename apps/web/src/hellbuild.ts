@@ -1008,6 +1008,11 @@ export function drawHellBuild(b: Building, kind: HellBuildKind, theme: Theme): {
   if (kind === 'dragonbones') return dragonBones(b);
   if (kind === 'edgeseat') return edgeSeat(b);
   if (kind === 'sealstair') return sealStair(b);
+  if (kind === 'navewall') return naveWall(b); // 145차 찬송의 대회당 안쪽
+  if (kind === 'navepillar') return navePillar(b);
+  if (kind === 'pew') return pew(b);
+  if (kind === 'hymnorgan') return hymnOrgan(b);
+  if (kind === 'navedoor') return naveDoor(b);
   if (kind === 'rothall') return rotHall(b);
   if (kind === 'bookstack') return bookStack(b);
   if (kind === 'palaceruin') return palaceRuin(b);
@@ -2907,6 +2912,126 @@ function abyssShard(b: Building) {
   { const [x, y] = P(ci, cj, zB); poly([[x, y - 9], [x - 4, y], [x, y + 7], [x + 4, y]], '#cfc0ff'); poly([[x, y - 6], [x - 2, y], [x, y + 4], [x + 2, y]], '#f4efff'); for (let k = 0; k < 6; k++) R(x + (hr(k, 40) - 0.5) * 26, y + (hr(k, 41) - 0.5) * 40, 1, 1, '#f4efff'); }
   for (const f of frags) if (f.dep > 0) frag(f);
   orbit(true);
+  finish();
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+
+// ───────── 145차 13층 찬송의 대회당 안쪽 (인시토르의 인스턴트) ─────────
+const NV = '#3c3648', NVD = '#262230', NVK = '#16121e';
+const navStone = (seed: number, base = NV) => (face: number, u: number, z: number) => {
+  const row = Math.floor(z / 8), off = (row % 2) * 9, mortar = z % 8 === 0 || (u + off) % 18 === 0;
+  const n = hash(Math.floor((u + off) / 18), row, seed + face);
+  if (mortar) return '#141018';
+  if (hash(u, z, seed + 7) < 0.02) return '#0a080c';
+  return shade(base, (face ? 0.66 : 1) * (0.8 + n * 0.3));
+};
+/** 무너진 옆벽 한 토막: 위가 들쭉날쭉 허물어졌고 · 가운데 긴 창 구멍(심연이 비친다) · 벽 밑에 떨어진 돌 */
+function naveWall(b: Building) {
+  const cv = canvasFor(b, b.h + 20, 14);
+  const { g, P, R, poly, finish } = cv;
+  const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d, seed = (b.n ?? 0) * 31 + j0;
+  const LW = Math.round(w * (TW / 2)), RW = Math.round(d * (TW / 2));
+  const topAt = (face: number, u: number) => b.h - Math.round(Math.pow(hash(Math.floor(u / 6), face, seed), 1.6) * 34 + hash(u, face + 2, seed) * 5);
+  const col = navStone(seed);
+  for (let u = 0; u < LW; u++) { const top = topAt(0, u), [sx, sy] = P(i0 + u / (TW / 2), j1, 0); for (let z = 0; z < top; z++) R(sx, sy - z - 1, 1, 1, col(0, u, z)); R(sx, sy - top - 1, 1, 2, '#5a5268'); }
+  for (let u = 0; u < RW; u++) { const top = topAt(1, u), [sx, sy] = P(i1, j1 - u / (TW / 2), 0); for (let z = 0; z < top; z++) R(sx, sy - z - 1, 1, 1, col(1, u, z)); R(sx, sy - top - 1, 1, 2, '#463e52'); }
+  // 긴 창 구멍 (긴 면 쪽) — 안은 별빛 도는 심연
+  const longR = d >= w;
+  for (let q = 0; q < Math.max(1, Math.floor((longR ? d : w) / 2.5)); q++) {
+    const c = (longR ? j0 : i0) + 0.9 + q * 2.5;
+    const z0 = 24, z1 = Math.min(b.h - 22, 70);
+    if (z1 - z0 < 16) continue;
+    const pts = longR
+      ? [P(i1 + 0.01, c - 0.3, z0), P(i1 + 0.01, c + 0.3, z0), P(i1 + 0.01, c + 0.3, z1 - 10), P(i1 + 0.01, c, z1), P(i1 + 0.01, c - 0.3, z1 - 10)]
+      : [P(c - 0.3, j1 + 0.01, z0), P(c + 0.3, j1 + 0.01, z0), P(c + 0.3, j1 + 0.01, z1 - 10), P(c, j1 + 0.01, z1), P(c - 0.3, j1 + 0.01, z1 - 10)];
+    poly(pts as Pt[], '#06040c');
+    for (let s = 0; s < 5; s++) { const [x, y] = longR ? P(i1 + 0.02, c - 0.2 + hash(s, 1, seed + q) * 0.4, z0 + 4 + hash(s, 2, seed + q) * (z1 - z0 - 14)) : P(c - 0.2 + hash(s, 1, seed + q) * 0.4, j1 + 0.02, z0 + 4 + hash(s, 2, seed + q) * (z1 - z0 - 14)); R(x, y, 1, 1, s % 2 ? '#b8a8ff' : '#e8e0ff'); }
+  }
+  // 벽 밑 무너진 돌
+  for (let s = 0; s < 4 + d; s++) { const [x, y] = P(i1 + 0.1 + hash(s, 5, seed) * 0.45, j0 + hash(s, 6, seed) * d, 0); g.fillStyle = s % 2 ? '#4a4258' : '#36303e'; g.fillRect(Math.round(x), Math.round(y - 3), 3 + Math.round(hash(s, 7, seed) * 3), 3); }
+  finish();
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+/** 둥근 돌기둥 (둘은 허리에서 부러졌다) · 기둥머리 · 받침 */
+function navePillar(b: Building) {
+  const top = Math.max(b.h, 60) + 24;
+  const cv = canvasFor(b, top, 14);
+  const { P, finish } = cv;
+  const { i0, j0 } = b, broken = b.h < 100 ? (b.n ?? 1) * 7 + 3 : null;
+  const [bx, by] = P(i0 + 0.5, j0 + 0.5, 0);
+  box(cv, i0 + 0.08, i0 + 0.92, j0 + 0.08, j0 + 0.92, 0, 8, '#4e4660', NVD, NVK);
+  roundShaft(cv, Math.round(bx), Math.round(by) - 8, b.h - 8 - (broken === null ? 10 : 0), 9, ['#6a6280', '#544c68', '#3e3850', '#2c2838', '#1c1826'], 6, broken);
+  if (broken === null) box(cv, i0 + 0.04, i0 + 0.96, j0 + 0.04, j0 + 0.96, b.h - 10, b.h, '#5a526e', '#3a3448', '#26222e');
+  finish();
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+/** 신도석: 낮은 나무 긴 의자 (등받이 · 팔걸이) — 아무도 앉아 있지 않다 */
+function pew(b: Building) {
+  const cv = canvasFor(b, b.h + 22, 8);
+  const { finish } = cv;
+  const { i0, j0, w } = b, i1 = i0 + w;
+  const WOOD = '#4a3024', WD = '#3a241a', WK = '#22140e';
+  box(cv, i0 + 0.05, i1 - 0.05, j0 + 0.25, j0 + 0.8, 8, 11, '#6a4a34', WOOD, WD); // 앉는 판
+  for (const x of [i0 + 0.12, i1 - 0.3]) box(cv, x, x + 0.18, j0 + 0.3, j0 + 0.75, 0, 8, WD, WK, WK); // 다리
+  box(cv, i0 + 0.05, i1 - 0.05, j0 + 0.12, j0 + 0.25, 8, 24, '#5a3e2c', WOOD, WD); // 등받이
+  box(cv, i0 + 0.02, i1 - 0.02, j0 + 0.1, j0 + 0.27, 24, 26, '#7a5a40', WD, WK);
+  for (const x of [i0 + 0.02, i1 - 0.14]) box(cv, x, x + 0.12, j0 + 0.12, j0 + 0.82, 8, 17, '#6a4a34', WD, WK); // 팔걸이
+  finish();
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+/** 확성기 오르간: 북쪽 끝 벽을 가득 채운 파이프 · 그 사이사이 회색 확성기 · 가운데 연주대 (아무도 없는데 건반이 눌려 있다) */
+function hymnOrgan(b: Building) {
+  const cv = canvasFor(b, b.h + 30, 16);
+  const { g, P, R, poly, line, finish } = cv;
+  const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d, seed = i0 * 7 + j0;
+  // 뒷벽 (어두운 돌) · 아랫단 나무 상자
+  box(cv, i0, i1, j0, j0 + 0.6, 0, b.h - 24, '#2e283a', '#221e2c', '#18141e');
+  box(cv, i0 + 0.2, i1 - 0.2, j0 + 0.6, j1 - 0.3, 0, 30, '#5a3e2c', '#3a241a', '#2a180e');
+  for (let q = 0; q < 9; q++) { const x = i0 + 0.5 + q * ((w - 1) / 8); poly([P(x - 0.25, j1 - 0.28, 6), P(x + 0.25, j1 - 0.28, 6), P(x + 0.25, j1 - 0.28, 26), P(x - 0.25, j1 - 0.28, 26)], '#2a180e'); }
+  // 파이프: 가운데가 가장 높다 (금속 빛 띠)
+  const n = Math.round(w * 3.4);
+  for (let q = 0; q < n; q++) {
+    const t = q / (n - 1), x = i0 + 0.25 + t * (w - 0.5), u = Math.abs(t - 0.5) * 2;
+    const hgt = 46 + (1 - u * u) * (b.h - 70) + (q % 2 ? -8 : 0);
+    const [sx, sy] = P(x, j0 + 0.85, 30);
+    const rw = 3;
+    for (let dx = -rw; dx <= rw; dx++) { const l = 1 - Math.abs(dx + 1) / (rw + 1.5); R(sx + dx, sy - hgt, 1, hgt, shade('#8a8696', 0.55 + l * 0.75)); }
+    R(sx - rw, sy - hgt - 2, rw * 2 + 1, 2, '#c8c4d4');
+    R(sx - 1, sy - 12, 3, 4, '#0e0c12'); // 입
+  }
+  // 파이프 사이 확성기 (넷) · 늘어진 전선
+  for (let q = 0; q < 4; q++) {
+    const x = i0 + 1.6 + q * ((w - 3.2) / 3), [hx, hy] = P(x, j0 + 1.3, b.h - 40 - (q % 2) * 22);
+    g.fillStyle = '#6e6a72'; g.beginPath(); g.moveTo(hx - 3, hy - 4); g.lineTo(hx - 13, hy - 12); g.lineTo(hx - 13, hy + 10); g.lineTo(hx - 3, hy + 4); g.closePath(); g.fill();
+    R(hx - 15, hy - 12, 3, 22, '#a8a4b0'); R(hx - 3, hy - 4, 6, 8, '#2a262e');
+    line([hx + 2, hy], [hx + 8 + q * 3, hy + 40 + hash(q, 2, seed) * 20], 1, '#141018');
+  }
+  // 연주대 · 눌린 건반 · 아무도 없는 의자
+  box(cv, i0 + w / 2 - 1.1, i0 + w / 2 + 1.1, j1 - 0.3, j1 + 0.25, 0, 22, '#6a4a34', '#4a3024', '#3a241a');
+  for (let q = 0; q < 14; q++) { const [x, y] = P(i0 + w / 2 - 0.95 + q * 0.135, j1 + 0.05, 22); R(x, y - 1, 2, 2, q === 5 || q === 9 ? '#8a8476' : '#efe8d8'); }
+  box(cv, i0 + w / 2 - 0.4, i0 + w / 2 + 0.4, j1 + 0.4, j1 + 0.75, 0, 9, '#5a3e2c', '#3a241a', '#2a180e');
+  // 맨 위 빈 네모 틀 (회당과 같은 · 무엇의 표지도 아닌)
+  { const [ax, ay] = P(i0 + w / 2, j0 + 0.3, b.h - 4), qx = Math.round(ax) - 6, qy = Math.round(ay) - 12;
+    g.fillStyle = '#5a4416'; g.fillRect(qx - 1, qy - 1, 14, 14); g.fillStyle = '#d8b04a'; g.fillRect(qx, qy, 12, 12); g.clearRect(qx + 3, qy + 3, 6, 6); g.fillStyle = '#f6dc8a'; g.fillRect(qx, qy, 12, 1); g.fillRect(qx, qy, 1, 12); }
+  finish();
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+/** 나가는 큰 문 (안에서 본 남쪽 끝): 겹 아치 · 두 짝 문 · 틈으로 바깥의 붉은 어둠 */
+function naveDoor(b: Building) {
+  const cv = canvasFor(b, b.h + 20, 14);
+  const { g, P, R, poly, finish } = cv;
+  const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d, seed = i0 * 5 + j0;
+  const col = navStone(seed);
+  const LW = Math.round(w * (TW / 2)), RW = Math.round(d * (TW / 2));
+  for (let u = 0; u < LW; u++) { const [sx, sy] = P(i0 + u / (TW / 2), j1, 0); const top = b.h - Math.round(hash(Math.floor(u / 7), 1, seed) * 14); for (let z = 0; z < top; z++) R(sx, sy - z - 1, 1, 1, col(0, u, z)); }
+  for (let u = 0; u < RW; u++) { const [sx, sy] = P(i1, j1 - u / (TW / 2), 0); for (let z = 0; z < b.h - 6; z++) R(sx, sy - z - 1, 1, 1, col(1, u, z)); }
+  const m = i0 + w / 2;
+  const arch = (hw: number, zt: number, dd: number): Pt[] => { const pts: Pt[] = [P(m + hw, j1 + dd, 0), P(m - hw, j1 + dd, 0)]; for (let a = 0; a <= 18; a++) { const t = a / 18, x = m - hw + t * 2 * hw, u = Math.abs(t - 0.5) * 2; pts.push(P(x, j1 + dd, zt - 26 + 26 * Math.sqrt(1 - u * u) * (1 - u * 0.35))); } return pts; };
+  poly(arch(1.7, b.h - 10, 0.02), shade(NV, 1.3));
+  poly(arch(1.5, b.h - 16, 0.03), '#0c080e');
+  poly(arch(1.36, b.h - 20, 0.04), '#3a2418');
+  for (const [a2, b2] of [[m - 1.3, m - 0.04], [m + 0.04, m + 1.3]] as const) for (const zz of [18, 42, 64]) { const [x0, y0] = P(a2 + 0.06, j1 + 0.05, zz), [x1, y1] = P(b2 - 0.06, j1 + 0.05, zz); g.strokeStyle = '#4a4044'; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+  { const [ax, ay] = P(m, j1 + 0.06, 0), [, by] = P(m, j1 + 0.06, b.h - 30); R(Math.round(ax) - 1, Math.round(by), 2, Math.round(ay - by), '#ff6a3a'); }
   finish();
   return { canvas: cv.c, x: cv.minX, y: cv.minY };
 }

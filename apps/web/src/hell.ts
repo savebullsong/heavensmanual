@@ -844,7 +844,7 @@ export function hellZone(floor: number): Zone {
   }
   // 93차: 아래층 계단 대기소 — 직원 전용 문과 그 앞을 지키는 경비병 (내려가려면 경비병에게 말을 건다)
   let staff: { i: number; j: number; door: { i: number; j: number } } | undefined;
-  {
+  if (floor < OPEN_FLOORS) { // 145차: 가장 깊은 층(13층)엔 직원 전용 문이 없다 — 봉인된 계단 위의 찬송의 대회당으로 들어간다
     const okS = (i0: number, j0: number) => {
       for (let j = j0 - 1; j <= j0 + 3; j++) for (let i = i0 - 1; i <= i0 + 2; i++) { const t2 = at(i, j); if (t2 === TI.block || t2 === TI.water || t2 < 0) return false; }
       // 104차: 유황새 바로 뒤(화면에서 가게에 가려지는 자리)에는 세우지 않는다 — 11층 직원 전용 문이 유황새 뒤에 숨어 있던 것
@@ -910,7 +910,7 @@ export function hellZone(floor: number): Zone {
   // 13층: 심연의 끝에 앉은 별을 세는 자의 자리 · 들판의 거대한 용뼈 · 14층으로 내려가는 봉인된 계단
   if (SC) { disc(SC.i + 1, SC.j, 3, 'soi'); buildings.push({ i0: SC.i - 2, j0: SC.j - 2, w: 2, d: 2, h: 34, cat: 'generic', color: '#0e0c14', hk: 'edgeseat' }); }
   if (DB) buildings.push({ i0: DB.i - 6, j0: DB.j - 2, w: 12, d: 5, h: 170, cat: 'generic', color: '#0e0c14', hk: 'dragonbones' });
-  if (floor >= OPEN_FLOORS) buildings.push({ i0: D.i + 3, j0: D.j - 1, w: 2, d: 2, h: 120, cat: 'generic', color: '#0e0c14', hk: 'sealstair' });
+  // (145차: 13층 봉인된 계단 건물 → 계단 위를 덮는 찬송의 대회당 — 낭떠러지 지형을 정한 뒤에 세운다)
   if (MINE) { disc(MC.i, MC.j + 2, 4, 'soi'); disc(MC.i - 4, MC.j - 2, 2, 'soi'); }
   if (PS) disc(PS.i + 1, PS.j + 3, 2, 'soi');
   if (OP) for (let j = OP.j - OR - 2; j <= OP.j + OR + 2; j++) for (let i = OP.i - OR - 2; i <= OP.i + OR + 2; i++) if (inOP(i, j) || ((Math.abs(i - OP.i) <= 1 || Math.abs(j - OP.j) <= 1) && Math.max(Math.abs(i - OP.i), Math.abs(j - OP.j)) <= OR + 1)) set(i, j, Math.abs(i - OP.i) <= 1 || Math.abs(j - OP.j) <= 1 ? 'walk' : 'lot'); // 95차: 마을 모양대로 (문길은 울타리 밖 한 칸까지)
@@ -1411,12 +1411,12 @@ export function hellZone(floor: number): Zone {
       ? { kind: 'up', ci: U.i, at: -1, rx: 30, rows: 30, stair: true, sea: 12, wob: new Array(61).fill(0) }
       : { kind: 'up', ci: U.i, at: U.j - 1, rx: 30, rows: 28, stair: true, wob: wobble(U.i, 30, 3, floor * 17 + 3, 3) };
   const downAt = D.j + 1;
-  const vistaDown: VistaPlan = { kind: 'down', ci: D.i, at: downAt, rx: 24, rows: H - downAt + 16, stair: true, wob: wobble(D.i, 24, 3, floor * 23 + 9, 2) };
+  const vistaDown: VistaPlan = { kind: 'down', ci: D.i, at: downAt, rx: 24, rows: H - downAt + 16, stair: floor < OPEN_FLOORS, wob: wobble(D.i, 24, 3, floor * 23 + 9, 2) }; // 145차: 13층 계단은 대회당이 덮는다
   const inUp = (i: number, j: number) => { const c = i - vistaUp.ci; return Math.abs(c) <= vistaUp.rx && j <= vistaUp.at - vistaUp.wob[c + vistaUp.rx]; };
   const inDown = (i: number, j: number) => { const c = i - vistaDown.ci; return Math.abs(c) <= vistaDown.rx && j >= vistaDown.at + vistaDown.wob[c + vistaDown.rx]; };
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     if (inUp(i, j)) set(i, j, 'block');
-    else if (inDown(i, j) && Math.abs(i - D.i) > 1) set(i, j, 'block'); // 계단 세 줄만 걷는다
+    else if (inDown(i, j) && (Math.abs(i - D.i) > 1 || floor >= OPEN_FLOORS)) set(i, j, 'block'); // 계단 세 줄만 걷는다 (145차: 13층은 그 세 줄도 대회당 밑)
   }
   for (let n = props.length - 1; n >= 0; n--) { const q = props[n]; if (inUp(q.i, q.j) || (inDown(q.i, q.j) && Math.abs(q.i - D.i) > 1) || (q.kind === 'crag' && Math.abs(q.i - U.i) <= 7 && q.j <= U.j + 8)) props.splice(n, 1); } // 계단 앞을 가리던 바위 뿔도 치운다
   for (let n = buildings.length - 1; n >= 0; n--) {
@@ -1426,6 +1426,18 @@ export function hellZone(floor: number): Zone {
     if (hit) buildings.splice(n, 1);
   }
   for (let n = spawns.length - 1; n >= 0; n--) { const [i, j] = spawns[n]; if (inUp(i, j) || inDown(i, j)) spawns.splice(n, 1); }
+  // 145차 13층 찬송의 대회당: 아래로 가는 계단 머리를 덮고 선다 (속죄의 회당을 닮았지만 훨씬 크다) — 문은 동쪽(+i) 면, 계단 대기소에서 오른쪽으로 돌아 들어간다.
+  //   문을 열면 인시토르가 기다리는 안쪽(인스턴트 · hymnNave)으로. 혼자 들어가고, 파티면 파티원끼리 같은 안쪽
+  if (floor >= OPEN_FLOORS) {
+    const hall: Building = { i0: D.i - 6, j0: D.j - 1, w: 7, d: 7, h: 124, cat: 'hymnhall', sign: 'right', color: '#141018' };
+    for (let n = buildings.length - 1; n >= 0; n--) { const q = buildings[n]; if (q.i0 < hall.i0 + hall.w + 3 && q.i0 + q.w > hall.i0 - 1 && q.j0 < hall.j0 + hall.d + 1 && q.j0 + q.d > hall.j0 - 2) buildings.splice(n, 1); }
+    for (let n = props.length - 1; n >= 0; n--) { const q = props[n]; if (q.i >= hall.i0 - 1 && q.i <= hall.i0 + hall.w + 3 && q.j >= hall.j0 - 2 && q.j <= hall.j0 + hall.d) props.splice(n, 1); }
+    buildings.push(hall);
+    for (let j = hall.j0; j < hall.j0 + hall.d; j++) for (let i = hall.i0; i < hall.i0 + hall.w; i++) set(i, j, 'block');
+    // 문 앞 돌길: 계단 대기소 동쪽에서 내려와 문 앞까지 (문 앞 = 동쪽 면 가운데 바로 앞 칸)
+    const fi = hall.i0 + hall.w, fj = hall.j0 + Math.floor(hall.d / 2);
+    for (let j = hall.j0 - 1; j <= fj + 1; j++) for (let i = fi; i <= fi + 2; i++) set(i, j, 'walk');
+  }
   // 95차: 8층 — 위층 계단 둘레가 숲으로 무성하게 (문 앞 마당과 길은 비워 둔다)
   if (T === 'forest') for (let j = U.j - 2; j <= U.j + 7; j++) for (let i = U.i - 10; i <= U.i + 10; i++) {
     if (Math.abs(i - U.i) <= 2 || inUp(i, j) || hash2(i * 7 + floor, j * 13) > 0.5 - Math.abs(i - U.i) * 0.015) continue;
@@ -1645,4 +1657,50 @@ export function hellZone(floor: number): Zone {
   }
   cache.set(floor, z);
   return z;
+}
+
+/**
+ * 145차 13층 찬송의 대회당 안쪽 — 인시토르가 기다리는 인스턴트 (혼자 · 또는 파티원끼리만).
+ * 심연 위에 떠 있는 무너진 대회당의 신랑(身廊): 남쪽 끝 큰 문으로 들어와 신도석 사이 통로를 지나면, 북쪽 끝 확성기 오르간 앞 제단에서 인시토르가 솟는다.
+ * 벽은 군데군데 무너져 심연이 보이고, 기둥 몇은 부러졌다. 바깥은 걸을 수 없는 심연 (물 칸 — 13층 그림).
+ * 지도는 늘 같다 — 서버(HellSim nave)도 이 지도로 길을 찾는다.
+ */
+export const NAVE_ID = 'hell-13nave';
+let naveCache: Zone | null = null;
+export function hymnNave(): Zone {
+  if (naveCache) return naveCache;
+  // 신랑은 가운데에 — 둘레를 심연으로 넉넉히 (지도 끝이 화면에 보이지 않게)
+  const OX = 30, OY = 30, W = 34 + OX * 2, H = 58 + OY * 2;
+  const tiles = new Uint8Array(W * H).fill(TI.water);
+  const set = (i: number, j: number, t: TileType) => { i += OX; j += OY; if (i >= 0 && j >= 0 && i < W && j < H) tiles[j * W + i] = TI[t]; };
+  const buildings: Building[] = [], props: Prop[] = [];
+  // 바닥: 신랑 (i 9~24 · j 7~50) · 가운데 통로와 제단 단은 결이 다른 돌
+  for (let j = 7; j <= 50; j++) for (let i = 9; i <= 24; i++) set(i, j, 'walk');
+  for (let j = 16; j <= 50; j++) for (let i = 15; i <= 18; i++) set(i, j, 'soi');
+  for (let j = 9; j <= 15; j++) for (let i = 11; i <= 22; i++) set(i, j, 'soi');
+  const B = (i0: number, j0: number, w: number, d: number, h: number, hk: HellBuildKind, n?: number) => {
+    const b: Building = { i0: i0 + OX, j0: j0 + OY, w, d, h, cat: 'generic', color: '#141018', hk, ...(n !== undefined ? { n } : {}) };
+    buildings.push(b);
+    for (let j = j0; j < j0 + d; j++) for (let i = i0; i < i0 + w; i++) set(i, j, 'block');
+  };
+  // 북쪽 끝: 확성기를 단 파이프 오르간 (끌 수 없는 찬송이 여기서 나온다)
+  B(11, 4, 12, 3, 150, 'hymnorgan');
+  // 무너진 옆벽 (사이사이로 심연이 보인다) · 높이는 들쭉날쭉
+  const runs: [number, number, number][] = [[9, 5, 96], [17, 6, 78], [27, 5, 104], [36, 5, 70], [45, 5, 92]];
+  runs.forEach(([j0, d, h], k) => { B(8, j0, 1, d, h, 'navewall', k); B(25, j0, 1, d, h - 10 + (k % 2) * 18, 'navewall', k + 10); });
+  // 기둥 (둘은 부러졌다)
+  ([[10, 12, 128], [23, 12, 128], [10, 24, 60], [23, 24, 128], [10, 34, 128], [23, 34, 46], [10, 44, 128], [23, 44, 128]] as const).forEach(([i, j, h], k) => B(i, j, 1, 1, h, 'navepillar', k));
+  // 신도석 (가운데 통로를 두고 두 줄씩)
+  for (const j of [27, 30, 33, 36, 39, 42]) { B(11, j, 3, 1, 16, 'pew', j); B(20, j, 3, 1, 16, 'pew', j + 1); }
+  // 남쪽 끝: 나가는 큰 문 (13층 계단 대기소로)
+  B(13, 51, 8, 1, 112, 'navedoor');
+  // 벽 곁의 등불
+  for (const j of [16, 25, 35, 46]) { props.push({ i: 9 + OX, j: j + OY, kind: 'lantern' }); props.push({ i: 24 + OX, j: j + OY, kind: 'lantern' }); }
+  const enter = { i: 16 + OX, j: 48 + OY }, exit = { i: 16 + OX, j: 50 + OY };
+  const far = { i: 1, j: 1 };
+  naveCache = finalize({
+    id: NAVE_ID, W, H, tiles, buildings, props, lanes: [], door: exit, spawn: enter, shop: false,
+    hell: { floor: 13, rest: { i: enter.i, j: enter.j, r: 0 }, up: far, down: far, boss: far, spawns: [], exit: 'gate', shape: 'square', souls: [], vendors: [], posts: [], villages: [], safes: [], nave: { ins: [16 + OX, 13 + OY], trig: 25 + OY, exit, enter } },
+  });
+  return naveCache;
 }

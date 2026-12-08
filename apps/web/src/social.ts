@@ -7,7 +7,7 @@ import * as net from './net.ts';
 
 export interface SocialText {
   actParty: string; actTrade: string; socialYes: string; socialNo: string;
-  partyAsk: string; partySent: string; partyNo: string; partyBusy: string; partyFull: string; partyJoined: string; partyYouJoined: string; partyLeft: string; partyGone: string; partyLeave: string; partyTitle: string; partyCashOut: string; partyCashIn: string; partyRoll: string; partyRollWin: string;
+  partyAsk: string; partyHall: string; partySent: string; partyNo: string; partyBusy: string; partyFull: string; partyJoined: string; partyYouJoined: string; partyLeft: string; partyGone: string; partyLeave: string; partyTitle: string; partyCashOut: string; partyCashIn: string; partyRoll: string; partyRollWin: string;
   tradeAsk: string; tradeSent: string; tradeNo: string; tradeBusy: string; tradeTitle: string; tradeMine: string; tradeTheirs: string; tradeAdd: string; tradeMoney: string; tradeLock: string; tradeLocked: string; tradeWait: string; tradeTheyLocked: string; tradeCancel: string; tradeDone: string; tradeCanceled: string; tradeLack: string; tradeEmpty: string; tradeGone: string; tradePut: string;
 }
 export interface SocialCtx {
@@ -92,6 +92,7 @@ function onParty(p: Record<string, unknown>) {
       if (party) { net.sendParty({ k: 'busy', to: from }); return; }
       ask(fill(L.partyAsk, { name }), () => net.sendParty({ k: 'yes', to: from, name: ctx!.myName() }), () => net.sendParty({ k: 'no', to: from }));
       return;
+    case 'hall': if (party && p.pid === party.id && from !== me) ctx.feed(fill(L.partyHall, { name }), 'good'); return; // 145차: 파티원이 찬송의 대회당으로 들어갔다
     case 'no': if (p.to === me) ctx.toast(fill(L.partyNo, { name: ctx.nameOf(from) })); return;
     case 'busy': if (p.to === me) ctx.toast(fill(L.partyBusy, { name: ctx.nameOf(from) })); return;
     case 'yes':

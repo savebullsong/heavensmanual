@@ -44,9 +44,9 @@ import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cui
 import * as sfx from './sfx.ts';
 import { X139 } from './i139.ts';
 import { X141 } from './i141.ts';
-import { MONSTERS, GUARDS, floorDef, GURMA_FULL, fordWob, type MonsterDef, type GuardDef, raidState, RAID, FIELD_BOSS, floorCurve, knightMul, fieldHpMul, fieldDmgMul, BOSS_PAY, monsterToHit, guardToHit, GUARD_POW, cashFloorMul } from './hell.ts';
+import { MONSTERS, GUARDS, floorDef, GURMA_FULL, fordWob, type MonsterDef, type GuardDef, raidState, RAID, FIELD_BOSS, floorCurve, knightMul, fieldHpMul, fieldDmgMul, BOSS_PAY, monsterToHit, guardToHit, GUARD_POW, cashFloorMul, OPEN_FLOORS } from './hell.ts';
 import { rollLoot, ITEMS, iconFor, moneyText, rollRealRare } from './items.ts';
-import { drawHellBank, drawAtone, drawRebirthGate, drawUpGate, drawStaffDoor, staffSignArt } from './hellhalls.ts';
+import { drawHellBank, drawAtone, drawRebirthGate, drawUpGate, drawStaffDoor, staffSignArt, drawHymnHall } from './hellhalls.ts';
 import { vistaParts, VISTA_UP_SS, type VistaPart } from './hellvista.ts';
 import { SKIN_COLORS, HAIR_COLORS, HAIR_STYLES } from './character.ts';
 import { weatherHell } from './hellweather.ts';
@@ -619,6 +619,11 @@ export interface WorldHooks {
   insitorDue?(): boolean;
   insitorEvent?(): void;
   insitorDown?(): void;
+  /** 145차 찬송의 대회당 안쪽: 서버가 인시토르를 솟게 했다 (파티원 모두에게 — 이야기를 띄운다) · 나가는 문에 닿았다 */
+  insitorUp?(): void;
+  naveExit?(): void;
+  /** 145차: 이번 주(이레)에 인시토르를 이겼다 */
+  insitorPassed?(): boolean;
   /** 막지 않는 짧은 알림 (위쪽에 잠깐) */
   notice(text: string): void;
   /** 21차: 넘치는 체력 (마사지) 표시 */
@@ -1061,7 +1066,7 @@ function pingIcon(g: Graphics, kind: string) {
   }
 }
 const ZOO_KINDS = new Set(['giraffe', 'elephant', 'lion', 'zebra', 'flamingo', 'panda']);
-const GHOSTLESS = new Set<string>(['palace', 'attraction', 'sanct', 'hbank', 'atone', 'rebirth', 'loan', 'terrace', 'goatroom', 'billboard']); // 83차 광고판 빌딩은 늘 제 높이
+const GHOSTLESS = new Set<string>(['palace', 'attraction', 'sanct', 'hbank', 'atone', 'hymnhall', 'rebirth', 'loan', 'terrace', 'goatroom', 'billboard']); // 83차 광고판 빌딩은 늘 제 높이
 /** 60차 후속(시험): 비명을 지르는 몹 — 1층 재충(찍찍) · 회색 망령(곡소리) · 뼈지기(포효) / 2층 늪충 · 진흙거인(꾸르륵) · 탐식귀(포효) / 3층 가면도적(비명) / 4층 불씨귀(비명) / 6층 유리거미(찍찍) */
 /** 61차: 지옥 괴물의 목소리 — 비슷한 몸끼리 한 목소리를 나눠 쓰고, 높낮이(뒤의 수)만 다르다 (덩치가 크면 저절로 더 낮아진다) */
 const VOICE_FAMILY: Record<sfx.Voice, Record<string, number>> = {
@@ -1290,7 +1295,7 @@ export class WorldScene {
     });
     // 32차: 지도 밖(갈 수 없는 곳)도 화면 끝까지 — 거울에 비친 땅·건물 (방 안·천국 구름 위는 그대로)
     zone.beyond = undefined;
-    if (!zone.interior && this.realm !== 'heaven') {
+    if (!zone.interior && this.realm !== 'heaven' && !zone.hell?.nave) { // 145차 대회당 안쪽은 심연에 뜬 섬 — 거울에 비추지 않는다
       const { beyond, ghosts } = beyondOf(zone, zone.city === 'seoul' && !zone.edges ? 2 : 0);
       zone.beyond = beyond;
       this.ghostB = ghosts;
@@ -2110,6 +2115,7 @@ export class WorldScene {
     if (b.mafia) return L.mafiaDoor; // 100차 간판 없는 사무실: 이름 대신 '간판 없는 철문'
     if (b.cat === 'upgate') return L.gateLabel; // 93차
     if (b.cat === 'staffdoor') return L.staffDoorSign;
+    if (b.cat === 'hymnhall') return L.hymnHallName; // 145차
     if (b.hk === 'mineshaft') return L.mineName;
     if (b.hk === 'puppetidol') return L.puppetIdol;
     return b.cat === 'ujusae' ? '' : b.cat === 'loan' ? L.beskHouse : b.cat === 'hbank' ? L.hbankName : b.cat === 'atone' ? L.atoneName : b.cat === 'rebirth' ? L.rebirthName : buildingName(b, lang());
@@ -2147,6 +2153,7 @@ export class WorldScene {
     if (b.cat === 'billboard') return L.bbSub; // 83차
     if (b.hk === 'mineshaft') return L.mineSub;
     if (b.hk === 'puppetidol') return L.puppetIdolSub;
+    if (b.cat === 'hymnhall') return this.hooks.insitorPassed?.() ? L.hymnHallSubQuiet : L.hymnHallSub; // 145차: 이번 주에 이겼으면 조용하다
     return b.cat === 'loan' ? L.beskHouseSub : b.cat === 'hbank' || b.cat === 'atone' ? '' : b.cat === 'rebirth' ? L.rebirthSub : buildingSub(b, lang());
   }
 
@@ -2184,7 +2191,7 @@ export class WorldScene {
     const lmk = (b as { lmk?: LandmarkBuild }).lmk;
     const bbd = b.cat === 'billboard' ? drawBillboardTower(b, (b as { bb?: 'L' | 'R' }).bb ?? 'L', this.night === 1, dictFor(((sl) => (sl && sl !== 'zh' ? sl : lang()))(this.signLocal())).bbDesk) : null; // 83차 광고판 빌딩
     let viaKit = false; // 115차: 거리 상가 그림으로 그렸는가 (걷어낼 수 있는 건물)
-    const d = bbd ? { canvas: bbd.canvas, x: bbd.x, y: bbd.y } : b.cat === 'adstand' ? (this.zone.hell ? drawHellStand(b) : drawAdStand(b)) : lmk && this.realm === 'real' ? landmarkBuildingCanvas(b, lmk, this.night === 1) : dal ? drawDalHouse(b, this.night === 1, b.cat === 'home', !!b.yunae, snowy) : b.cat === 'palace' ? drawPalaceGate(b, this.nameOf(b) ?? '') : b.cat === 'shipctr' ? drawShipCenter(b, this.nameOf(b) ?? '') : b.cat === 'post' && this.realm === 'heaven' ? drawMarbleShop(b, this.nameOf(b) ?? '') : b.cat === 'attraction' ? drawAttraction(b) : b.cat === 'sanct' ? drawSanctum(b) : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel' || b.cat === 'hbath' || b.cat === 'hwc') && !this.zone.interior ? drawMarbleShop(b, this.nameOf(b)) : b.cat === 'ujusae' ? (hf ? drawYuhwang(b, hf) : this.realm === 'heaven' ? drawCosmicBirdHeaven(b) : drawCosmicBird(b, this.night === 1)) : b.cat === 'hbank' ? drawHellBank(b, hf || 1) : b.cat === 'atone' ? drawAtone(b, hf || 1) : b.cat === 'upgate' ? drawUpGate(b, hf || 4, this.upGateOpen()) : b.cat === 'staffdoor' ? drawStaffDoor(b, hf || 1, t().staffDoorSign) : b.cat === 'rebirth' ? drawRebirthGate(b) : b.cat === 'loan' ? drawLoanHouse(b) : hellTheme ? drawHellStructure(b, hellTheme, true) : kitOk ? ((viaKit = true), this.kitDraw(b)) : drawBuilding(b, this.signOf(b)[0], this.night === 1);
+    const d = bbd ? { canvas: bbd.canvas, x: bbd.x, y: bbd.y } : b.cat === 'adstand' ? (this.zone.hell ? drawHellStand(b) : drawAdStand(b)) : lmk && this.realm === 'real' ? landmarkBuildingCanvas(b, lmk, this.night === 1) : dal ? drawDalHouse(b, this.night === 1, b.cat === 'home', !!b.yunae, snowy) : b.cat === 'palace' ? drawPalaceGate(b, this.nameOf(b) ?? '') : b.cat === 'shipctr' ? drawShipCenter(b, this.nameOf(b) ?? '') : b.cat === 'post' && this.realm === 'heaven' ? drawMarbleShop(b, this.nameOf(b) ?? '') : b.cat === 'attraction' ? drawAttraction(b) : b.cat === 'sanct' ? drawSanctum(b) : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel' || b.cat === 'hbath' || b.cat === 'hwc') && !this.zone.interior ? drawMarbleShop(b, this.nameOf(b)) : b.cat === 'ujusae' ? (hf ? drawYuhwang(b, hf) : this.realm === 'heaven' ? drawCosmicBirdHeaven(b) : drawCosmicBird(b, this.night === 1)) : b.cat === 'hbank' ? drawHellBank(b, hf || 1) : b.cat === 'hymnhall' ? drawHymnHall(b, hf || 13) : b.cat === 'atone' ? drawAtone(b, hf || 1) : b.cat === 'upgate' ? drawUpGate(b, hf || 4, this.upGateOpen()) : b.cat === 'staffdoor' ? drawStaffDoor(b, hf || 1, t().staffDoorSign) : b.cat === 'rebirth' ? drawRebirthGate(b) : b.cat === 'loan' ? drawLoanHouse(b) : hellTheme ? drawHellStructure(b, hellTheme, true) : kitOk ? ((viaKit = true), this.kitDraw(b)) : drawBuilding(b, this.signOf(b)[0], this.night === 1);
     return { d, bbd, viaKit, night: this.night, low: this.low };
   }
   private makeBuilding(b: Building, pre?: BuildDraw): BView {
@@ -2211,7 +2218,7 @@ export class WorldScene {
     const base = tex(art && k ? art : d.canvas);
     const W = d.canvas.width, H = d.canvas.height;
     const parts = this.strips(base, d.x, d.y, b.i0, b.j0, b.w, b.d, -0.2, k === 2 ? 2 : 1);
-    const top = bbd ? BB_TOP + 24 : lmk && this.realm === 'real' ? landmarkTop(b.h, lmk) + 40 : dal ? 34 + 16 + Math.min(b.w, b.d) * 3 : b.cat === 'palace' ? b.h + 40 : b.cat === 'shipctr' ? b.h + 70 : b.cat === 'post' && this.realm === 'heaven' ? b.h + 30 : b.cat === 'attraction' ? b.h + 30 : b.cat === 'sanct' ? (SANCT_TOP[(b as { att?: string }).att ?? 'church'] ?? 260) + 20 : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel') ? b.h + 30 : b.cat === 'ujusae' ? COSMIC_TOP : b.cat === 'loan' ? LOAN_TOP : b.cat === 'hbank' ? b.h + 26 + 16 + 18 + 40 : b.cat === 'atone' ? b.h + 26 + 86 : b.cat === 'rebirth' ? b.h + 4 : hellTheme ? b.h : kitOk ? buildingTop(b, this.low) : buildingHeight(b.h);
+    const top = bbd ? BB_TOP + 24 : lmk && this.realm === 'real' ? landmarkTop(b.h, lmk) + 40 : dal ? 34 + 16 + Math.min(b.w, b.d) * 3 : b.cat === 'palace' ? b.h + 40 : b.cat === 'shipctr' ? b.h + 70 : b.cat === 'post' && this.realm === 'heaven' ? b.h + 30 : b.cat === 'attraction' ? b.h + 30 : b.cat === 'sanct' ? (SANCT_TOP[(b as { att?: string }).att ?? 'church'] ?? 260) + 20 : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel') ? b.h + 30 : b.cat === 'ujusae' ? COSMIC_TOP : b.cat === 'loan' ? LOAN_TOP : b.cat === 'hbank' ? b.h + 26 + 16 + 18 + 40 : b.cat === 'hymnhall' ? b.h + 46 + 78 + 66 + 20 : b.cat === 'atone' ? b.h + 26 + 86 : b.cat === 'rebirth' ? b.h + 4 : hellTheme ? b.h : kitOk ? buildingTop(b, this.low) : buildingHeight(b.h);
     const [lx] = iso(b.i0 + b.w / 2, b.j0 + b.d / 2);
     // 22차: 벽이 있는 자리(투명 여백 판정)는 처음 필요할 때 만든다 — 건물을 세울 때마다 픽셀 전체를 읽던 비용을 뺐다
     const mon0 = this.monitorFor(b), sign = b.cat === 'staffdoor' && !this.zone.interior ? this.signFor(b) : null;
@@ -5547,7 +5554,7 @@ export class WorldScene {
     if (this.ffCheckT > 0 && (this.ffCheckT -= dt) <= 0) {
       this.ffCheckT = 20;
       const ff = this.walkers.find((x) => x.kind === 'firefly');
-      const here = fireflyFloor() === h.floor && !this.zone.interior;
+      const here = fireflyFloor() === h.floor && !this.zone.interior && !h.nave; // 145차 대회당 안쪽엔 오지 않는다
       if (here && !ff) this.spawnFirefly();
       else if (!here && ff && Math.hypot(ff.x - this.player.x, ff.y - this.player.y) > 6) { this.burst(ff.x, ff.y, 0xd8ff6a, 10); this.removeWalker(ff); }
     }
@@ -5746,7 +5753,7 @@ export class WorldScene {
     if (d < 8 && !w.bubble && Math.random() < dt * 0.03) { const c = t().gkIdle; this.bubble(w, c[Math.floor(Math.random() * c.length)]); }
   }
   private spawnFieldBosses() {
-    if (this.srvMobs && this.zone.hell) return; // 144차 2-2b: 지옥 필드 보스는 서버가 낸다
+    if ((this.srvMobs && this.zone.hell) || this.zone.hell?.nave) return; // 144차 2-2b: 지옥 필드 보스는 서버가 낸다
     for (const sp of this.hooks.fieldBoss(this.zone.id)) {
       const def = FB[sp.key];
       if (!def || this.walkers.some((w) => w.fb === sp.key)) continue;
@@ -5995,7 +6002,7 @@ export class WorldScene {
     if (ev.e === 'lp' && Array.isArray(ev.l)) { const l = (ev.l as Record<string, unknown>[]).map((q) => ({ id: Number(q.id), x: Number(q.x) / 100, y: Number(q.y) / 100, o: String(q.o ?? ''), c: q.c ? Math.max(0, Math.min(1e7, Number(q.c))) : undefined, n: Number(q.n) ? 1 : 0, i: typeof q.i === 'string' ? q.i : undefined, ...(q.s ? { s: 1 as const } : {}), ...(q.sv && this.srvFrom(host) ? { sv: 1 as const } : {}), ...(typeof q.b === 'string' ? { b: q.b.slice(0, 40), k: String(q.k ?? '').slice(0, 60) } : {}) })).filter((q) => Number.isFinite(q.id) && Number.isFinite(q.x) && (q.c || (q.i && ITEMS.some((it) => it.key === q.i)))); this.placePiles(l, Math.max(30, Math.min(900, Number(ev.life) || 180))); return; }
     if (ev.e === 'lt') { this.lootTaken(Number(ev.id), String(ev.by ?? '')); return; }
     if (ev.e === 'say' && this.srvFrom(host)) { this.srvSay(m, String(ev.k ?? ''), ev); return; } // 144차 4-2: 서버 몹의 한마디
-    if (this.srvFrom(host) && (ev.e === 'gs' || ev.e === 'gw' || ev.e === 'mask' || ev.e === 'mpull' || ev.e === 'jw' || ev.e === 'jdn' || ev.e === 'tqs' || ev.e === 'sgw' || ev.e === 'insd')) { this.srvBossEv(m, ev); return; }
+    if (this.srvFrom(host) && (ev.e === 'gs' || ev.e === 'gw' || ev.e === 'mask' || ev.e === 'mpull' || ev.e === 'jw' || ev.e === 'jdn' || ev.e === 'tqs' || ev.e === 'sgw' || ev.e === 'insd' || ev.e === 'insu')) { this.srvBossEv(m, ev); return; }
     if (this.srvFrom(host) && ev.e === 'rov') { if (this.zone.hell) this.hooks.notice(t().raidOver); return; } // 2-2b(5) 서버의 습격이 끝났다 (증원이 다 쓸었다)
     if (this.srvFrom(host) && ev.e === 'tal') { if (m) this.talusShotAt(m); return; } // 2-2b(5) 서버의 탈루스가 쐈다 (쓰러뜨림은 서버의 mk) // 144차 2-2b: 서버 층주의 일
     if (ev.e === 'lx' && ev.to === this.myNetId && !this.dead) { if (typeof ev.b === 'string' && this.hooks.bossClaim && !this.hooks.bossClaim(ev.b.slice(0, 40), String(ev.kid ?? '').slice(0, 60))) return; const sv = Math.max(0.01, Math.min(1, Number(ev.s) || 1)), k = String(ev.k ?? ''); if (k === 'hellMonster') this.hooks.deed('hellMonster', { floor: Math.max(1, Math.min(200, Number(ev.m) || 1)), ...(sv < 0.995 ? { share: sv } : {}) }); else if (k && k in DEED_TABLE) this.hooks.deed(k as DeedKey); if (ev.fb) this.hooks.fbossDown(String(ev.fb), true); return; }
@@ -7896,6 +7903,7 @@ export class WorldScene {
   /** 지옥 층: 괴물을 풀고, 층주를 세우고, 계단·파샤르를 놓는다 */
   private setupHell() {
     const h = this.zone.hell!;
+    if (!h.nave) { // 145차 찬송의 대회당 안쪽(인스턴트)엔 들판 괴물 · 층주 · 필드 보스 · 염소대왕의 산책이 없다
     const n = h.floor === 1 ? 22 : 12; // 1층은 넓어진 만큼 더
     for (let k = 0; k < n; k++) this.spawnMonster();
     if (h.dark) this.spawnLurkers(); // 103차 칠흑의 막다른 길
@@ -7903,6 +7911,7 @@ export class WorldScene {
     else if (this.bossBackT === 0) { this.bossBackT = -1; this.spawnBoss(); } // 49차: 없는 동안 이미 돌아와 있다
     if (FIELD_BOSS[h.floor]) this.spawnFieldBosses(); // 31차: 하루 한 번 나오는 필드 보스
     if (gkPatrolFloor() === h.floor ? Math.random() < 0.85 : Math.random() < 0.08) this.gkVisitT = 30 + Math.random() * 210; // 48차: 염소대왕이 가끔 이 층을 거닌다 (1~4분 뒤) · 61차 후속: 도는 층이 정해져 있다 (그 밖의 층엔 드물게)
+    }
     // (환생관 파샤르는 1층 불탄 도시 골목 끝 '지옥 로비' 안 상담 책상으로 옮겼다)
     this.featureG.zIndex = 0;
     this.objects.addChild(this.featureG);
@@ -7926,6 +7935,7 @@ export class WorldScene {
     this.gfxLow.zIndex = 0.6;
     this.gfxTop.zIndex = 1e6 - 6;
     this.objects.addChild(this.gfxLow, this.gfxTop);
+    if (h.nave) return; // 145차 대회당 안쪽: 마을 · 경비병 · 영혼 · 장사꾼 없음
     // 2층 들판의 노름꾼 탈루스 (악마가 다가오면 산탄총 한 방)
     if (h.talus) {
       const tw = this.makeWalker(TALUS_LOOK, h.talus.i, h.talus.j, 'talus', 'shotgun');
@@ -9328,9 +9338,23 @@ export class WorldScene {
     g.clear();
     if (h.exit === 'ferry') this.drawFerry(g, h);
     else if (h.exit === 'ford') this.drawFord(g, h);
-    if (!h.vista?.down) this.drawStairsDown(g, h); // 94차: 낭떠러지 지형이 계단을 그린다
+    if (!h.vista?.down && !h.nave) this.drawStairsDown(g, h); // 94차: 낭떠러지 지형이 계단을 그린다 · 145차 대회당 안쪽엔 계단이 없다
+    if (h.nave) this.drawNaveFloor(g); // 145차 대회당 안쪽: 제단 단 · 가운데 통로의 긴 융단
     g.zIndex = 0.5;
-    if (this.bossDown && !this.litPath) this.makeLitPath(false);
+    if (this.bossDown && !this.litPath && !h.nave) this.makeLitPath(false);
+  }
+  /** 145차 찬송의 대회당 안쪽 바닥: 제단 단(한 단 높은 돌판 · 앞 모서리 빛) · 남쪽 문에서 제단까지 가운데 통로의 검붉은 융단(금 테 · 두 칸마다 금 띠) */
+  private drawNaveFloor(g: Graphics) {
+    const nv = this.zone.hell?.nave; if (!nv) return;
+    const OX = nv.ins[0] - 16, OY = nv.ins[1] - 13; // hymnNave의 신랑 자리 (둘레 심연만큼 밀려 있다)
+    const Q = (pts: [number, number][], color: number, alpha: number) => { const flat = pts.flatMap(([a, b]) => iso(a + OX, b + OY)); g.poly(flat).fill({ color, alpha }); };
+    const L2 = (a: [number, number], b: [number, number], color: number, width: number, alpha: number) => { const [x0, y0] = iso(a[0] + OX, a[1] + OY), [x1, y1] = iso(b[0] + OX, b[1] + OY); g.moveTo(x0, y0).lineTo(x1, y1).stroke({ color, width, alpha }); };
+    Q([[11, 9], [23, 9], [23, 16], [11, 16]], 0x4a4258, 0.5);
+    L2([11, 16], [23, 16], 0xb8a8ff, 1.5, 0.55); L2([23, 9], [23, 16], 0x8a7ab8, 1, 0.45);
+    Q([[15.25, 16.1], [18.75, 16.1], [18.75, 51], [15.25, 51]], 0x4a1018, 0.92);
+    L2([15.4, 16.1], [15.4, 51], 0xc9a23e, 1, 0.85); L2([18.6, 16.1], [18.6, 51], 0xc9a23e, 1, 0.85);
+    for (let j = 18; j < 51; j += 2) L2([15.4, j], [18.6, j], 0x8a6a2a, 1, 0.6);
+    Q([[15.9, 13.2], [18.1, 13.2], [18.1, 16.1], [15.9, 16.1]], 0x4a1018, 0.92); // 제단 앞까지 이어진 끝자락
   }
   /** 44차: 층주가 쓰러지면 층주의 자리에서 위층 길까지 빛이 켜진다 (쓰러진 순간엔 층주 쪽에서부터 차례로 번진다) */
   private litPath: { g: Graphics; pts: [number, number][]; t: number } | null = null;
@@ -9678,6 +9702,32 @@ export class WorldScene {
     this.walkTo(st.door.i, st.door.j);
     return true;
   }
+  /** 145차 찬송의 대회당 안쪽: 신도석을 지나 제단 쪽 줄(trig)을 넘으면 솟는다 (이번 주에 이긴 사람은 조용하다 · 파티원이 이미 깨웠으면 다시 청하지 않는다) */
+  private naveExitWant = false;
+  private insitorFiredAt = 0;
+  private insitorAsked = false;
+  private insitorAskT = 0;
+  private watchNave() {
+    const nv = this.zone.hell?.nave; if (!nv) return;
+    if (!this.insitorPre) { this.insitorPre = true; if (this.hooks.insitorDue?.()) void charSet(INSITOR_LOOK, null); }
+    const p = this.player;
+    if (this.naveExitWant && !p.path.length) {
+      if (Math.hypot(nv.exit.i + 0.5 - p.x, nv.exit.j + 0.5 - p.y) < 1.9) { this.naveExitWant = false; this.hooks.naveExit?.(); return; }
+      this.naveExitWant = false; // 길이 막혀 멈췄다
+    }
+    const iw = this.walkers.find((w) => w.insitor && w.down <= 0);
+    if (iw && !iw.mirror && !iw.srv && !iw.untilHit && this.dead) { this.removeWalker(iw); return; } // 혼자의 싸움에서 쓰러졌다 — 다시 기다린다
+    if (this.insitorFired) {
+      if (!iw && p.y > nv.trig + 3 && this.time - this.insitorFiredAt > 8) this.insitorFired = false; // (서버가 거뒀다 · 쓰러졌다) 신도석 뒤로 물러났다 오면 다시
+      else if (!iw && this.srvMobs && this.insitorAsked && p.y <= nv.trig && !this.dead && this.time - this.insitorAskT > 3 && this.hooks.insitorDue?.()) { this.insitorAskT = this.time; this.mobOut?.srv?.('sv', { a: 'ins' }); } // 서버가 아직 내 자리를 못 따라왔다 — 3초마다 다시 청한다
+      return;
+    }
+    if (iw) { this.insitorFired = true; this.insitorFiredAt = this.time; return; } // 파티원이 이미 깨웠다
+    if (this.dead || this.invisible || p.y > nv.trig || !this.hooks.insitorDue?.()) return;
+    this.insitorFired = true; this.insitorFiredAt = this.time;
+    p.path = []; p.target = null;
+    this.hooks.insitorEvent?.();
+  }
   private insitorPre = false;
   private watchInsitor() {
     if (!this.insitorPre) { this.insitorPre = true; if (this.hooks.insitorDue?.()) void charSet(INSITOR_LOOK, null); } // 솟아오르는 순간 그림이 비어 있지 않게 미리
@@ -9698,20 +9748,32 @@ export class WorldScene {
     p.path = []; p.target = null;
     this.hooks.insitorEvent?.();
   }
+  /** 145차: 인시토르가 솟는 자리 — 대회당 안쪽 제단 앞 (예전: 13층 직원 전용 문 앞) */
+  private insitorAt(): [number, number] | null {
+    const nv = this.zone.hell?.nave; if (nv) return [nv.ins[0], nv.ins[1]];
+    const st = this.zone.hell?.staff; return st ? [st.door.i, st.door.j + 2] : null;
+  }
+  /** 땅이 갈라지고 붉은 재가 터진다 (서버가 솟게 했을 때는 파티원 모두에게) */
+  insitorRiseFx() {
+    const at = this.insitorAt(); if (!at) return;
+    this.shakeT = Math.max(this.shakeT, 1.1); this.shakeA = Math.max(this.shakeA, 9);
+    this.burst(at[0] + 0.5, at[1] + 0.5, 0xff4a1a, 46); this.burst(at[0] + 0.5, at[1] + 0.5, 0x1a0c0c, 30);
+    sfx.groundCrack();
+  }
+  /** 145차: 인시토르의 말 — 머리 위 말풍선 (말풍선을 꺼 둔 사람에게도) */
+  /** 몸이 그려져 말을 할 수 있다 (막 솟아 몸 그림을 아직 받는 중이면 false) */
+  insitorReady(): boolean { const w = this.walkers.find((x) => x.insitor && x.down <= 0); return !!w && !!w.cs && w.sprite.visible; }
+  insitorSay(text: string) { const w = this.walkers.find((x) => x.insitor && x.down <= 0); if (w) this.bubble(w, text, true); }
+  /** 145차: 내 혼잣말 — 내 머리 위 (화면 한가운데) */
+  monoSay(text: string) { this.bubble(this.player, text); }
   /** 계단 앞에 솟아오른다 (땅이 갈라지고 붉은 재가 터진다) — 말이 끝날 때까지는 서서 내려다본다 */
   spawnInsitor(): void {
-    const st = this.zone.hell?.staff; if (!st) return;
-    if (this.srvMobs) { // 서버가 솟게 한다 (나에게만 보이는 것) — 땅이 갈라지는 것은 지금 여기서
-      this.mobOut?.srv?.('sv', { a: 'ins' });
-      this.shakeT = Math.max(this.shakeT, 1.1); this.shakeA = Math.max(this.shakeA, 9);
-      this.burst(st.door.i + 0.5, st.door.j + 2, 0xff4a1a, 46); this.burst(st.door.i + 0.5, st.door.j + 2, 0x1a0c0c, 30);
-      sfx.groundCrack();
-      return;
-    }
+    const at0 = this.insitorAt(); if (!at0) return;
+    if (this.srvMobs) { this.insitorAsked = true; this.insitorAskT = this.time; this.mobOut?.srv?.('sv', { a: 'ins' }); return; } // 서버가 솟게 한다 — 갈라지는 땅과 이야기는 서버의 답(insu)에서 (파티원 모두 같이)
     for (const w of this.walkers.filter((x) => x.insitor)) this.removeWalker(w);
-    const p = this.player;
-    let at: [number, number] | null = null, bd = Infinity;
-    for (let dj = -2; dj <= 4; dj++) for (let di = -3; di <= 3; di++) {
+    const p = this.player, st = this.zone.hell?.staff;
+    let at: [number, number] | null = this.zone.hell?.nave && walkable(this.zone, at0[0], at0[1]) ? at0 : null, bd = Infinity;
+    if (!at && st) for (let dj = -2; dj <= 4; dj++) for (let di = -3; di <= 3; di++) {
       const i = st.door.i + di, j = st.door.j + dj;
       if (!walkable(this.zone, i, j)) continue;
       const dp = Math.hypot(i + 0.5 - p.x, j + 0.5 - p.y); if (dp < 3) continue;
@@ -9726,9 +9788,7 @@ export class WorldScene {
     const tl = new Sprite(spadeTailTexture(0x1a1218, 0xff6a2a)); tl.anchor.set(SPADE_ANCHOR[0], SPADE_ANCHOR[1]); tl.scale.set(0.5); this.objects.addChild(tl);
     w.devTail = tl; w.tailY = 36;
     this.walkers.push(w);
-    this.shakeT = Math.max(this.shakeT, 1.1); this.shakeA = Math.max(this.shakeA, 9);
-    this.burst(w.x, w.y, 0xff4a1a, 46); this.burst(w.x, w.y, 0x1a0c0c, 30);
-    sfx.groundCrack();
+    this.insitorRiseFx();
   }
   /** 서버의 인시토르: 몸 · 꼬리 (spawnInsitor와 같다) */
   private insitorBody(w: Walker, waiting: boolean) {
@@ -9780,7 +9840,7 @@ export class WorldScene {
   }
   /** 층마다 일반 괴물 3종 중 하나를 내 둘레(휴식 공간 밖)에 세운다 */
   private spawnMonster(existing?: Walker) {
-    if (this.srvMobs) { if (existing) this.removeWalker(existing); return; } // 144차 2-2a: 들판 괴물은 서버가 낸다
+    if (this.srvMobs || this.zone.hell?.nave) { if (existing) this.removeWalker(existing); return; } // 144차 2-2a: 들판 괴물은 서버가 낸다 · 145차 대회당 안쪽엔 인시토르뿐
     const h = this.zone.hell!;
     const p = this.netRole === 'host' ? this.leastBody() : this.player;
     const def = floorDef(h.floor);
@@ -9973,7 +10033,7 @@ export class WorldScene {
     front.circle(dx, dy, 2).fill({ color: 0xc9a23e });
   }
   private spawnBoss() {
-    if (this.srvMobs) return; // 144차 2-2b: 층주는 서버가
+    if (this.srvMobs || this.zone.hell?.nave) return; // 144차 2-2b: 층주는 서버가
     const h = this.zone.hell!;
     const m = MONSTERS[floorDef(h.floor).boss];
     const b = this.makeMonster(m, h.boss.i, h.boss.j);
@@ -11110,7 +11170,7 @@ export class WorldScene {
     if (this.realm === 'real' && (!this.zone.city || this.zone.harbour)) this.spawnFieldBosses(); // 128차: 방장이 바뀌어 다시 채울 때도 부두의 로팅
   }
   private sharedBase(): { passer: number; thug: number; monster: number } {
-    if (this.zone.hell) return { passer: 0, thug: 0, monster: this.zone.hell.floor === 1 ? 22 : 12 };
+    if (this.zone.hell) return { passer: 0, thug: 0, monster: this.zone.hell.nave ? 0 : this.zone.hell.floor === 1 ? 22 : 12 }; // 145차 대회당 안쪽은 들판 괴물 없음
     if (this.realm === 'heaven') return { passer: PED_COUNT, thug: 0, monster: 0 };
     return { passer: PED_COUNT + (this.realm === 'real' ? 10 : 0), thug: this.streetHostiles(), monster: 0 };
   }
@@ -11326,6 +11386,7 @@ export class WorldScene {
     }
     if (ev.e === 'tqs') { this.tortureSync(ev.f); return; }
     if (ev.e === 'sgw') { if (w) { w.duel = false; w.target = null; } if (this.sgDuelSrv) { this.sgDuelSrv = false; if (this.player.target === w) this.player.target = null; this.hooks.staffDuel?.(true); } return; } // 직원 문 경비병이 넘어졌다 — 이겼다
+    if (ev.e === 'insu') { this.insitorFired = true; this.insitorRiseFx(); this.hooks.insitorUp?.(); return; } // 145차 대회당 안쪽: 서버가 솟게 했다 (파티원 모두)
     if (ev.e === 'insd') { if (Number(ev.fe)) { this.hooks.notice(t().featherDrop); if (w) this.burst(w.x, w.y, 0xb8a8ff, 36); } return; } // 인시토르: 우주새 깃털 (쓰러짐 · 알림은 mk로)
     if (ev.e === 'jdn') { // 법관이 쓰러졌다 (내 몫이 있으면 · 망토가 떨어졌으면)
       if (Number(ev.cloak) && w) this.burst(w.x, w.y, 0xe8a030, 40);
@@ -11488,6 +11549,7 @@ export class WorldScene {
     if (w.down > 0) return;
     w.down = 999; w.hp = 0; w.act = { anim: 'fall', t: 0 };
     sfx.thud(this.spotOf(w));
+    if (w.insitor && srv && this.zone.hell?.nave) { this.shakeT = Math.max(this.shakeT, 0.8); this.shakeA = Math.max(this.shakeA, 8); this.burst(w.x, w.y, 0xff6a2a, 40); this.hooks.insitorDown?.(); } // 145차: 파티원이 마지막 한 대를 쳐도 함께 이긴 것
     // 층주는 누가 잡든 그 층에 있던 모두에게 '정리됨'
     if (w.mdef?.boss && this.zone.hell) this.bossBackT = BOSS_BACK_S; // 49차: 층주는 얼마 뒤 엘리베이터를 타고 다시 온다
     if (w.mdef?.boss && this.zone.hell && !this.bossDown) { const r = this.walkers.find((x) => x.kind === 'remote' && x.rid === by); this.bossDown = true; this.drawFeatures(); this.bossFallFx(w, false); this.hooks.bossDown(this.zone.hell.floor, r?.rinfo?.nick || r?.rinfo?.name || ''); }
@@ -12580,12 +12642,13 @@ export class WorldScene {
   }
   /** 80차: 이름 없는 건물의 머리글 */
   private bldTitle(b: Building) {
-    const N = t().inspBldName as Record<string, string>;
-    return N[`hk.${b.hk ?? ''}`] ?? N[b.cat] ?? N.generic;
+    const N = t().inspBldName as Record<string, string>, N5 = t().inspBldName145;
+    return N5[`hk.${b.hk ?? ''}`] ?? N5[b.cat] ?? N[`hk.${b.hk ?? ''}`] ?? N[b.cat] ?? N.generic; // 145차 찬송의 대회당
   }
   /** 80차: 건물 살펴보기 문장 */
   private buildingLook(b: Building) {
-    const B = t().inspBld as Record<string, string>;
+    const B = t().inspBld as Record<string, string>, B5 = t().inspBld145;
+    if (B5[`hk.${b.hk ?? ''}`] ?? B5[b.cat]) return B5[`hk.${b.hk ?? ''}`] ?? B5[b.cat]; // 145차 찬송의 대회당
     if (b.cat === 'ujusae') return this.zone.hell ? B.ujusaeHell : this.realm === 'heaven' ? B.ujusaeHeaven : B.ujusae;
     if (b.hk && B[`hk.${b.hk}`]) return B[`hk.${b.hk}`];
     if (this.zone.hell) return B[b.cat] ?? B.hellGeneric;
@@ -12942,7 +13005,7 @@ export class WorldScene {
   private pingable(k: number) {
     const b = this.zone.buildings[k];
     if (!b) return false;
-    const hellDoor = b.cat === 'loan' || b.cat === 'hbank' || b.cat === 'atone' || b.cat === 'rebirth';
+    const hellDoor = b.cat === 'loan' || b.cat === 'hbank' || b.cat === 'atone' || b.cat === 'rebirth' || b.cat === 'hymnhall';
     return hellDoor || !(this.zone.hell || b.cat === 'ujusae' || !interactive(b) || (!canEnter(b) && !storeOf(b) && !canWork(b) && !hasBank(b)));
   }
   private makePing(k: number, at: [number, number]) {
@@ -13276,7 +13339,8 @@ export class WorldScene {
     }
     const b = this.zone.buildings[k];
     if (this.crusade && b.cat !== 'hbank') { this.hooks.notice(t().crusadeNoTalk); return; } // 61차 후속: 정벌 중엔 은행과 유황새(황혼)만
-    if (b.cat === 'loan' || b.cat === 'hbank' || b.cat === 'atone') { this.goEnter(k); return; } // 지옥 마을: 베스크 대부소 · 지옥 은행 · 속죄의 회당
+    if (b.cat === 'loan' || b.cat === 'hbank' || b.cat === 'atone' || b.cat === 'hymnhall') { this.goEnter(k); return; } // 지옥 마을: 베스크 대부소 · 지옥 은행 · 속죄의 회당 · 145차 13층 찬송의 대회당
+    if (b.hk === 'navedoor') { this.cancelActs(); const ex = this.zone.hell?.nave?.exit; if (ex) { this.walkTo(ex.i, ex.j); this.naveExitWant = true; } return; } // 145차 대회당 안쪽: 나가는 문
     if (b.cat === 'rebirth') { this.cancelActs(); this.hooks.hellAct('up'); return; } // 1층 골목 끝: 지옥 로비 (통행·손들 장면은 main)
     if (b.cat === 'upgate') { this.cancelActs(); this.hooks.hellAct('up'); return; } // 93차: 위층으로 가는 거대한 문 (열렸으면 오르고, 닫혔으면 문지기가 막는다)
     if (b.cat === 'staffdoor') { if (this.invisible) { this.cancelActs(); this.hooks.hellAct('down'); return; } if (this.pressDeepDoor()) return; const g = this.walkers.find((w) => w.staffGuard && w.down <= 0); if (g) this.approach(g, 'talk'); return; } // 93차: 직원 전용 문 — 앞의 경비병에게 (94차 후속: 관리자 투명은 바로 지나간다)
@@ -15364,9 +15428,9 @@ export class WorldScene {
     this.talkLayer.addChild(tx);
     return tx;
   }
-  private bubble(w: Walker, text: string) {
+  private bubble(w: Walker, text: string, force = false) {
     if (this.netRole === 'host' && !w.isPlayer && w.kind !== 'remote' && this.isShared(w) && w.nid && this.mobOut?.event) this.mobOut.event({ e: 'say', id: w.nid, s: text.slice(0, 120) }); // 52차: 손님도 같은 말풍선
-    if (!this.showBubbles && !w.isPlayer) return;
+    if (!this.showBubbles && !w.isPlayer && !force) return; // 145차 force: 인시토르의 말 (이야기 줄거리라 말풍선을 꺼 둬도)
     // 59차: 보이지 않는 이(몸이 아직 안 그려졌거나 · 숨었거나 · 벽 속 · 투명)는 말하지 않는다 — 허공에서 말이 들리지 않게
     if (!w.isPlayer && (!w.cs || !w.sprite.visible || w.sprite.alpha < 0.35)) return;
     w.bubble?.destroy();
@@ -16412,7 +16476,7 @@ export class WorldScene {
       }
       if (w.bubble) {
         w.bubbleT -= dt;
-        w.bubble.position.set(sx, sy - (w.kind === 'goatking' ? GK_FACE : w.sign ? 80 : 46)); // 83차: 주식 아저씨는 팻말 위로
+        w.bubble.position.set(sx, sy - (w.kind === 'goatking' ? GK_FACE : w.sign ? 80 : (w.size ?? 1) > 1.15 ? Math.round(46 * bk(w)) : 46)); // 83차: 주식 아저씨는 팻말 위로 · 145차: 큰 몸(인시토르 · 층주)은 머리 위로
         if (w.bubbleT <= 0) { w.bubble.destroy(); w.bubble = undefined; }
       }
     }
@@ -16676,7 +16740,7 @@ export class WorldScene {
     this.updateDollEyes(dt); // 43차
     this.updateArea(dt); // 44차
     if (this.zone.hell) this.updateHell60(dt); // 60차 칠흑 · 반딧불이 · 길들인 짐승 · 볼프람
-    if (this.zone.hell?.floor === 13) this.watchInsitor(); // 103차
+    if (this.zone.hell?.nave) this.watchNave(); // 145차 찬송의 대회당 안쪽 (13층 들판의 계단 앞 일은 대회당으로 옮겼다)
     if (this.sgDuelSrv && (this.dead || this.player.hp <= Math.max(1, this.player.maxHp * 0.05))) { // 서버의 직원 문 경비병에게 졌다 (내 체력은 내가 안다)
       this.sgDuelSrv = false;
       const g = this.walkers.find((w) => w.staffGuard && w.srv); if (g) { g.duel = false; g.target = null; if (this.player.target === g) this.player.target = null; }
@@ -17386,6 +17450,7 @@ export class WorldScene {
       if (h) {
         for (const [code, f] of [[-2, h.up], [-3, h.down]] as const) {
           if (code === -2 && h.exit === 'alley') continue; // 1층: 골목 끝 환생 로비 건물의 문으로
+          if (h.nave || (code === -3 && h.floor >= OPEN_FLOORS)) continue; // 145차: 13층 계단은 찬송의 대회당 밑 · 대회당 안쪽엔 계단이 없다
           const d = Math.hypot(f.i + 0.5 - p.x, f.j + 0.5 - p.y);
           if (d < fd + 0.4) { fd = d; found = code; }
         }
@@ -17397,7 +17462,7 @@ export class WorldScene {
       if (this.realm !== 'ghost') for (const k of this.bViews.keys()) {
         if (k < 0) continue;
         const b = this.zone.buildings[k];
-        const hellDoor = b.cat === 'loan' || b.cat === 'hbank' || b.cat === 'atone' || b.cat === 'rebirth';
+        const hellDoor = b.cat === 'loan' || b.cat === 'hbank' || b.cat === 'atone' || b.cat === 'rebirth' || b.cat === 'hymnhall';
         if (!hellDoor && (this.zone.hell || b.cat === 'ujusae' || !interactive(b) || (!canEnter(b) && !storeOf(b) && !canWork(b) && !hasBank(b)))) continue;
         const f = this.frontCached(k);
         if (!f) continue;

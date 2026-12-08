@@ -23,6 +23,8 @@ export interface Save {
   cb?: { real: number; hell: number; owedReal?: number; owedHell?: number };
   /** 61차 후속: 마지막으로 정벌을 떠난 시각 (현실 시간 한 시간에 한 번) */
   crusadeLast?: number;
+  /** 145차: 인시토르를 이긴 사람은 이레 동안 13 · 14층을 오간다 — 끝나는 시각 (ms) */
+  insitorPass?: number;
   crusade?: { floor: number; at: number; got: Record<string, number>; kills: number; /** 떠나기 전 지옥 진행 (돌아오면 되돌린다) */ snap: unknown; exp0: number; rank0: number; /** 61차 후속: 노을의 남은 체력 */ nhp?: number };
   /** 은행 통장: 죽어도 남는다 (영혼이 아니라 계정·기기에 붙음) */
   bank?: number;
@@ -165,6 +167,8 @@ export interface Save {
     died?: number; upFrom?: number[];
     /** 103차 13층 → 14층 계단 앞의 인시토르: met = 처음 장면을 봤다 · won = 쓰러뜨렸다(또는 14층에서 올라왔다 — 다시 나오지 않는다) */
     insitor?: 'met' | 'won';
+    /** 145차 인시토르의 대답 셋을 이번 지옥길에서 들었다 (다음부터는 '또 깼구나' 한마디) */
+    insitorAns?: boolean;
     /** 이번 지옥행에서 통행세를 낸 층 (다시 지나갈 때는 받지 않는다) */
     paid?: number[];
     /** 2층 층주 구르마에게 준 먹이 수 (100이면 잠든다) */

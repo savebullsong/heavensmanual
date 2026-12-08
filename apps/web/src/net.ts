@@ -577,6 +577,8 @@ export function srvSimFor(floor: number) {
 }
 /** 구역 → 실시간 방 이름 (지옥 들판이고 서버 몹 층이면 …~sim) */
 export function hellKey(zoneId: string) { const m = /^hell-(\d+)$/.exec(zoneId); return m && srvSimFor(Number(m[1])) ? `${zoneId}~sim` : zoneId; }
+/** 145차 13층 찬송의 대회당 안쪽 — 임자(나 · 파티)마다 하나인 방 (서버 몹 층이면 서버가 인시토르를 굴린다) */
+export function naveKey(owner: string) { return `hell-13nave~${srvSimFor(13) ? 'sim~' : ''}${owner.replace(/[^a-zA-Z0-9_.\-]/g, '').slice(0, 56)}`; }
 function computeHost() {
   const id = myId();
   // 134차: 창을 내려 둔 기기는 방장이 될 수 없다 (얼어 있는 동안 몹이 멈췄다가 2.5초 뒤 모두 사라지고, 돌아오면 다시 나타나며 '순간이동'하던 것).
@@ -698,7 +700,7 @@ export function setNetCfg(c: { mode?: unknown; url?: unknown; srvmobs?: unknown 
   if ((prev !== netMode || wasSim !== simNow()) && channel) netModeHook?.(); // 135차: 하는 중에 바뀌었다 — 지금 구역을 새 길로 다시 들어간다 (다음 구역까지 기다리면 서로 안 보인다) · 144차: 이 층의 서버 몹 스위치도
 }
 /** 144차: 지금 들어 있는 방이 서버 몹 방이어야 하는가 (지옥 들판이 아니면 null) */
-function simNow(): boolean | null { const m = /^hell-(\d+)(?:~sim)?$/.exec(joinedZone); return m ? srvSimFor(Number(m[1])) : null; }
+function simNow(): boolean | null { const m = /^hell-(\d+)(?:~sim|nave~.+)?$/.exec(joinedZone); return m ? srvSimFor(Number(m[1])) : null; } // 145차 대회당 안쪽 방도
 /** 지금 들어 있는 구역 방 이름 (joinZone 에 넘긴 그대로) */
 let joinedZone = '';
 let netModeHook: (() => void) | null = null;
@@ -945,6 +947,7 @@ export const CH_CAP = (() => { try { const v = Number(new URLSearchParams(locati
 export function chCap(base: string): number {
   if (CH_CAP !== 12) return CH_CAP;
   if (base.includes('~solo~')) return 1;
+  if (base.startsWith('hell-13nave~')) return 3; // 145차 대회당 안쪽: 파티(셋)까지
   if (base.includes('~heaven')) return 30;
   if (base.startsWith('hell-')) return 12;
   return 20;

@@ -3,7 +3,7 @@
 import { mirror, tileAt, FILL_CELL, type Zone, type Building, type Lane, type Beyond } from './zone.ts';
 
 /** 거울에 비추지 않는 건물: 하나뿐이어야 하는 곳 (우주새 · 내 집 · 지옥의 관청 · 좌판 · 우상) */
-const ONLY_ONE = new Set(['ujusae', 'home', 'loan', 'hbank', 'atone', 'rebirth', 'terrace', 'goatroom']);
+const ONLY_ONE = new Set(['ujusae', 'home', 'loan', 'hbank', 'atone', 'rebirth', 'terrace', 'goatroom', 'hymnhall']); // 145차 찬송의 대회당
 /** 가장자리에서 이만큼 안쪽 건물까지 비춘다 (휴대폰 세로 화면의 반보다 넉넉히) */
 const DEPTH = 48;
 const COLORS = ['#bfb39f', '#9b968c', '#c7a88a', '#d4d8d6', '#a89c8a', '#b8b0a2'];
