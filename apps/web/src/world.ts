@@ -9731,7 +9731,7 @@ export class WorldScene {
   }
   /** 103차 숨은 악마: 그 층에서 가장 단단한 들판 악마 (떼 · 먼저 덤비지 않는 것은 빼고) — 비어 있는 자리 중 아무도 가까이 없는 곳에만 */
   private spawnLurkers() {
-    if (this.netRole === 'guest' || !this.zone.hell?.dark || this.zone.interior) return;
+    if (this.netRole === 'guest' || !this.zone.hell?.dark || this.zone.interior || this.srvMobs) return; // 144차 2-2b: 서버 몹 방에서는 서버가
     const def = floorDef(this.zone.hell.floor);
     const pool = def.monsters.map((k) => MONSTERS[k]).filter((m) => m && !m.swarm && !m.meek && !m.feign);
     if (!pool.length) return;
@@ -11198,7 +11198,7 @@ export class WorldScene {
     this.srvOff = NaN; this.srvAsk.clear();
     if (on) {
       // 내 기기가 굴리던 들판 괴물(떼 · 무리 포함)은 걷는다 — 층주 · 필드 보스 · 법관 · 숨은 악마 · 습격 괴물은 아직 방장 기기 몫
-      for (const w of this.walkers.slice()) if (this.isShared(w) && w.kind === 'monster' && w.mdef && !w.mdef.boss && !w.raider && !w.lurk && !w.insitor && !w.judge) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); } // 2-2b: 필드 보스도 서버가
+      for (const w of this.walkers.slice()) if (this.isShared(w) && w.kind === 'monster' && w.mdef && !w.mdef.boss && !w.raider && !w.insitor && !w.judge) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); } // 2-2b: 필드 보스 · 숨은 악마도 서버가
       this.preloadMobArt();
     } else {
       for (const [id, w] of this.mirrors) if (w.srv) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); this.mirrors.delete(id); }
@@ -11207,6 +11207,7 @@ export class WorldScene {
         const have = this.walkers.filter((w) => this.isShared(w) && w.kind === 'monster' && w.mdef && !w.mdef.boss && !w.fb && !w.raider && !w.lurk && !w.insitor && !w.judge).length;
         for (let k = have; k < this.sharedBase().monster; k++) this.spawnMonster();
         this.spawnFieldBosses(); // 2-2b: 오늘 아직이면 (내 기록대로)
+        if (this.zone.hell?.dark) this.spawnLurkers();
       }
     }
   }
