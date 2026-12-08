@@ -569,7 +569,7 @@ interface BView { parts: Sprite[]; base: Texture; x: number; y: number; w: numbe
 interface CutView { parts: Sprite[]; base: Texture; a: number; hold: number; used: number; x: number; y: number; w: number; h: number; cv: HTMLCanvasElement; alpha?: Uint8Array; top: number; ly: number }
 /** 89차 거리 전광판 그림 한 장 (테 포함) — 실제로 보이는 폭(약 110px)의 두 배 */
 const MON_CW = 224, MON_CH = 132, MON_BZ = 7;
-interface Floater { obj: Container; t: number; vy: number }
+interface Floater { obj: Container; t: number; vy: number; a?: number; T?: number } // 151차 a · T: 희미한 속삭임 (가장 짙을 때의 빛 · 처음 시간 — 천천히 나타났다 사라진다)
 type LabelRef = { kind: 'shop' } | { kind: 'b'; k: number } | { kind: 'w'; w: Walker } | null;
 
 /** 41차: 몹 나누기 — 보내는 길 (main.ts 가 net 함수를 넣는다) */
@@ -11796,7 +11796,7 @@ export class WorldScene {
     if (w.mdef?.boss && this.zone.hell) this.bossBackT = BOSS_BACK_S; // 49차: 층주는 얼마 뒤 엘리베이터를 타고 다시 온다
     if (w.mdef?.boss && this.zone.hell && !this.bossDown) { const r = this.walkers.find((x) => x.kind === 'remote' && x.rid === by); this.bossDown = true; this.drawFeatures(); this.bossFallFx(w, false); this.hooks.bossDown(this.zone.hell.floor, r?.rinfo?.nick || r?.rinfo?.name || ''); }
     if (w.fb) this.float(w, t().fbDown, '#ffd45a');
-    if (srv) this.lastWords(w); // 151차: 남이 쓰러뜨린 서버 악마도 내 화면에서 사람이었던 소리 (방장 몹은 방장 화면의 말이 'say'로 온다)
+    this.lastWords(w); // 151차: 남이 쓰러뜨린 악마도 내 화면에서 (속삭임은 퍼뜨리지 않으니 겹치지 않는다)
   }
 
 
@@ -15766,17 +15766,29 @@ export class WorldScene {
   }
 
   /** 151차: 쓰러지는 악마의 입에서 잠깐 사람이었던 소리 (hire.ts — 총무국에 채용된 영혼만 · 층주 · 필드 보스 · 법관 · 인시토르는 없다).
-   *  둘에 하나쯤 · 화면 가까이(14칸)에서만 · 1.2초에 한 마디 (떼를 쓸 때 말풍선이 한꺼번에 쏟아지지 않게) · 누가 쓰러뜨렸든 (내 손 · 남의 손 · 경비병) */
-  private lastWordAt = -9;
+   *  151차(3): 아주 드물게 — 스물다섯에 하나쯤 · 한 마디 뒤 40초는 조용 · 곁(10칸)에서만. 말풍선이 아니라 작고 흐린 글씨로, 바닥 빛에 묻히듯 (속삭임)
+   *  누가 쓰러뜨렸든 (내 손 · 남의 손 · 경비병) · 저마다의 화면에서 따로 굴린다 */
+  private lastWordAt = -99;
   private lastWords(w: Walker) {
     const m = w.mdef;
     if (!m || !this.zone.hell || m.boss || w.fb || w.judge || w.insitor || w.invader) return;
-    if (this.time - this.lastWordAt < 1.2 || Math.random() > 0.45) return;
-    if (Math.hypot(w.x - this.player.x, w.y - this.player.y) > 14) return;
+    if (this.time - this.lastWordAt < 40 || Math.random() > 0.04) return;
+    if (Math.hypot(w.x - this.player.x, w.y - this.player.y) > 10) return;
     const line = lastWord(m.key, lang());
     if (!line) return;
     this.lastWordAt = this.time;
-    this.bubble(w, line, false, !!w.srv); // 서버 악마는 저마다의 화면에서 따로 (방장이 퍼뜨리면 같은 자리에 두 마디가 겹친다)
+    this.whisper(w, line);
+  }
+  /** 151차(3) 속삭임: 몸 위에 작고 흐린 글씨 — 테두리 없이 바닥과 비슷한 빛으로, 천천히 떠올랐다 사라진다 */
+  private whisper(w: Walker, text: string) {
+    const tx = this.crisp(new Text({ text, style: { fontFamily: 'system-ui, sans-serif', fontSize: 8.5, fontWeight: '500', fontStyle: 'italic', fill: '#9a8a78', letterSpacing: 0.3 } }));
+    tx.anchor.set(0.5, 1);
+    const [sx, sy] = iso(w.x, w.y);
+    tx.position.set(Math.round(sx), Math.round(sy - 26 * bk(w)));
+    tx.zIndex = 1e6 - 4;
+    tx.alpha = 0;
+    this.objects.addChild(tx);
+    this.floaters.push({ obj: tx, t: 3.8, vy: -3.5, a: 0.5, T: 3.8 });
   }
   /** 139차: 곁(10칸)에서 지금 말풍선에 떠 있는 말은 빼고 고른다 — 구애하는 이 여럿이 같은 말을 한꺼번에 하지 않게 */
   private freshLine(w: Walker, pool: string[]): string {
@@ -16913,7 +16925,7 @@ export class WorldScene {
       const f = this.floaters[k];
       f.t -= dt;
       f.obj.y += f.vy * dt;
-      f.obj.alpha = Math.min(1, f.t * 2.5);
+      f.obj.alpha = f.T ? (f.a ?? 1) * Math.max(0, Math.min(1, (f.T - f.t) / 0.7, f.t / 1.2)) : Math.min(1, f.t * 2.5);
       if (f.t <= 0) { f.obj.destroy(); this.floaters.splice(k, 1); }
     }
     // 체력 막대 (139차: 아무것도 없던 프레임 다음엔 지우지 않는다 — 빈 그림을 매 프레임 다시 짓던 것)
