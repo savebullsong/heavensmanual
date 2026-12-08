@@ -21,6 +21,7 @@ import { type Look } from './character.ts';
 import { beastHand } from './passgfx.ts';
 import { DOT_VENDORS, hellVendorLook, GOAT_KING_WALK, type DotVendor } from './sprites.ts';
 import { dropCfg, realDropCfg, fbShardRate, featherRate } from './gamecfg.ts';
+import { FB, BOSS_SK, FB_HIT, BOSS_HIT, SPLASH, type FbDef, type FbPattern } from './fboss.ts';
 import { GRETE_LOOK, CLAVIS_LOOK, FIREFLY_LOOK, LUKA_LOOK, TEMPO_LOOK, MOLLO_LOOK, DEMON_MERCHANT_LOOKS, NAMELESS_LOOK, REGAL_LOOK, STARCOUNTER_LOOK, OREMET_LOOK, DOG_LOOKS, GOAT_LOOK, MISS_HWANG, TALUS_LOOK, MASKGIRL_LOOK, YELLOW_WING_LOOK, KALDREK_LOOK, OBOLO_LOOK, NOEUL_LOOK, MARI_LOOK, yunaeLook, PONCHO_DEMON, REAPER_LOOK, charSet, frameOf, artDensity, mirrorFrameOf, applyFrame, dirFromTile, turnedDir, DIRS, auraFor, makeAuraSprite, ANIM_FPS, IMPACT, TWO, type CharSet, type Dir, type Anim, type Frame, BODY_K } from './sprites.ts';
 import { type Zone, type Building, type Lane, type Prop, type HellVendor, type HellInfo, type Furn, findPath, pathStats, pathStraight, walkable, randomWalkTileNear, tileAt, groundAt, TYPES, buildingFront, sealPockets } from './zone.ts';
 import { iso, TW, TH, drawBuilding, drawGroundChunk, buildingHeight } from './gfx.ts';
@@ -846,50 +847,7 @@ function cabLook(seoul: boolean, hk = false): Look {
     : { sex: 'm', build: 1, skin: 1, hair: 1, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#8ab8dc', 4: '#2a2c34', 5: '#1a1a1a', 9: '#8ab8dc' } };
 }
 // ───────────────────────── 31차 필드 보스 ─────────────────────────
-type FbPattern = 'charge' | 'ring' | 'pull' | 'leap' | 'coins' | 'slam' | 'pillars' | 'summon' | 'rain'; // 45차 summon = 졸개를 불러낸다 · rain = 하늘에서 불붙은 재가 쏟아진다
-interface FbDef { /** 126차 회복력 (1초) */ regen?: number; hp: number; dmg: [number, number]; size: number; passive: boolean; patterns: FbPattern[]; every: number; cash?: [number, number]; loot: [string, number][]; shards?: number; deed: DeedKey; col: number }
-/** 수쿰빗: 마피아 두목(필드 보스) · 방콕의 대식자(최후 보스) — 먼저 덤비지 않는다. 지옥: 층마다 하루 한 번 (설정집의 핵심 공격 두 가지) */
-/** 43차: 층주와 필드 보스가 너무 약했다 — 혼자서는 1층 층주도 버거운 수준으로 (한 대가 체력의 6~10%, 깊을수록 더) */
-const FB_HIT = 2.4, BOSS_HIT = 2.6;
-/** 126차 범위 공격(보스 기술 · 불길)은 빗나가도 이만큼 스친다 */
-const SPLASH = 0.3;
-/**
- * 45차 층주의 기술 (필드 보스와 같은 틀). 1층 아쉬갈은 환생 전 마지막 관문 — 기술 여덟, 체력이 반 아래면 성을 내어 더 자주 쓴다.
- * hp · loot · deed는 쓰지 않는다 (층주 값은 MONSTERS)
- */
-const BOSS_SK: Record<string, FbDef> = {
-  ashgal: { hp: 0, dmg: [18, 27], size: 0, passive: false, patterns: ['slam', 'charge', 'ring', 'pull', 'pillars', 'leap', 'summon', 'rain'], every: 5.5, loot: [], deed: 'fbossHell', col: 0xff6a1a },
-  // 60차: 6~9층 층주의 기술 (설정의 모습대로 세 가지씩)
-  lilmir: { hp: 0, dmg: [40, 54], size: 0, passive: false, patterns: ['summon', 'ring', 'pull'], every: 6, loot: [], deed: 'fbossHell', col: 0xc8e0ff },
-  dorkain: { hp: 0, dmg: [36, 49], size: 0, passive: false, patterns: ['pull', 'slam', 'pillars'], every: 6, loot: [], deed: 'fbossHell', col: 0x7ad0d0 },
-  fenrza: { hp: 0, dmg: [33, 45], size: 0, passive: false, patterns: ['charge', 'leap', 'summon'], every: 5.5, loot: [], deed: 'fbossHell', col: 0xffd04a },
-  crovel: { hp: 0, dmg: [30, 40], size: 0, passive: false, patterns: ['ring', 'pillars', 'pull'], every: 6, loot: [], deed: 'fbossHell', col: 0xd8b048 },
-  // 103차 인시토르: 울림이 둥글게 번지고(ring) · 끌어당기고(pull) · 땅에서 솟고(pillars) · 불붙은 재가 쏟아진다(rain) — 13층 층주 무형왕만큼
-  insitor: { hp: 0, dmg: [58, 78], size: 0, passive: false, patterns: ['ring', 'pull', 'pillars', 'rain'], every: 5.2, loot: [], deed: 'fbossHell', col: 0xff6a2a },
-};
-// 126차: 혼자 못 잡는 보스 = 막강한 회복력 — 1초에 차는 체력(regen)이 '그 층보다 세 층 깊은 장비를 든 사람' 혼자의 초당 피해보다 크다(1층은 끝 장비 +11도 못 깎게 300).
-//   필드 보스는 회복형(피해는 예전대로) · 층주는 회복 + 막강한 공격 (전투 시뮬: 그 층 장비 셋이면 90% 넘게 · 혼자는 음식을 얼마나 들든 0%). 현실 두 보스도 같다
-// 103차: 1~2층 필드 보스를 혼자서는 버거운 선으로 (로크 6,400 → 10,500 · 굴론 7,000 → 11,500), 층마다 5~8%씩 고르게 (13층 널 26,000 → 22,600 — 무기 폭을 좁힌 몫)
-export const FB: Record<string, FbDef> = {
-  // 128차 홍콩 부두의 로팅 (물고기 인간): 현실 필드 보스 중 가장 세다 — 부두는 강해진 사람이 싸우러 오는 곳 (전투 시뮬: 강한 현실 장비 둘이면 100% · 보통 현실 장비 셋은 10% 안팎 · 혼자는 0%)
-  loting: { regen: 210, hp: 7600, dmg: [26, 38], size: 1.3, passive: true, patterns: ['pull', 'leap', 'ring'], every: 6, cash: [2600, 4800], loot: [['katana', 0.22], ['shinsakuto', 0.07], ['firstaid', 0.8], ['pfeed_peas', 0.5]], deed: 'fbossDown', col: 0x7ac8e0 },
-  mafiaboss: { regen: 210, hp: 5200, dmg: [20, 32], size: 1.2, passive: true, patterns: ['coins', 'charge'], every: 7, cash: [1200, 2800], loot: [['pistol', 0.3], ['rifleammo', 0.4], ['diary', 0.5]], deed: 'fbossDown', col: 0xffd24a },
-  bkkeater: { regen: 210, hp: 7200, dmg: [24, 36], size: 1.45, passive: true, patterns: ['pull', 'ring', 'charge'], every: 6, cash: [2000, 4000], loot: [['katana', 0.25], ['shinsakuto', 0.08], ['firstaid', 0.8]], deed: 'fbossFinal', col: 0xc83a2a },
-  rokk: { regen: 300, hp: 8000, dmg: [30, 44], size: 1.5, passive: false, patterns: ['charge', 'ring'], every: 6.5, loot: [['ashhide', 0.45]], shards: 2, deed: 'fbossHell', col: 0xb8b0a4 },
-  gulon: { regen: 172, hp: 7800, dmg: [32, 46], size: 1.85, passive: false, patterns: ['pull', 'leap'], every: 6.5, loot: [['gulonstone', 0.45]], shards: 2, deed: 'fbossHell', col: 0xc8e05a },
-  merk: { regen: 192, hp: 10000, dmg: [32, 46], size: 1.65, passive: false, patterns: ['coins', 'slam'], every: 6, loot: [['redseal', 0.45]], shards: 3, deed: 'fbossHell', col: 0xf2c84a },
-  ferron: { regen: 209, hp: 10800, dmg: [34, 48], size: 1.55, passive: false, patterns: ['slam', 'pillars'], every: 6, loot: [['heartstone', 0.45]], shards: 3, deed: 'fbossHell', col: 0xff7a1a },
-  // 48차 6~13층 필드 보스 (설정집의 핵심 공격 둘 · 전리품) — 층이 열리면
-  irene: { regen: 255, hp: 13200, dmg: [36, 50], size: 1.9, passive: false, patterns: ['summon', 'ring'], every: 5.5, loot: [['twinshard', 0.45]], shards: 3, deed: 'fbossHell', col: 0xc8e0ff },
-  varg: { regen: 263, hp: 15300, dmg: [38, 54], size: 1.5, passive: false, patterns: ['pull', 'leap'], every: 5.5, loot: [['sunkgreaves', 0.25]], shards: 4, deed: 'fbossHell', col: 0x7ad0d0 },
-  ornel: { regen: 280, hp: 17000, dmg: [40, 56], size: 1.45, passive: false, patterns: ['charge', 'pillars'], every: 5, loot: [['blackantler', 0.45]], shards: 4, deed: 'fbossHell', col: 0x8a6a3a },
-  temrok: { regen: 307, hp: 19700, dmg: [42, 58], size: 1.5, passive: false, patterns: ['ring', 'slam'], every: 5, loot: [['stilledhand', 0.45]], shards: 4, deed: 'fbossHell', col: 0xf2d27a },
-  molden: { regen: 328, hp: 19600, dmg: [44, 60], size: 2.1, passive: false, patterns: ['rain', 'pillars'], every: 5, loot: [['rotcore', 0.45]], shards: 5, deed: 'fbossHell', col: 0xe0c84a },
-  nomel: { regen: 344, hp: 21100, dmg: [46, 62], size: 2.0, passive: false, patterns: ['rain', 'pull'], every: 4.8, loot: [['blankcloak', 0.2]], shards: 5, deed: 'fbossHell', col: 0xf4f0e6 },
-  argon: { regen: 376, hp: 23200, dmg: [50, 66], size: 2.2, passive: false, patterns: ['charge', 'summon'], every: 4.8, loot: [['crownlessshield', 0.2], ['thronetear', 0.008]], shards: 6, deed: 'fbossHell', col: 0xc8a040 },
-  nullmaw: { regen: 394, hp: 25300, dmg: [56, 74], size: 2.3, passive: false, patterns: ['pull', 'ring'], every: 4.5, loot: [['abysscore', 0.45], ['starlessring', 0.006]], shards: 8, deed: 'fbossHell', col: 0x7a4aff },
-  manette: { regen: 227, hp: 11900, dmg: [36, 50], size: 2.0, passive: false, patterns: ['pull', 'slam', 'ring'], every: 5.5, loot: [['manettethread', 0.45], ['porcelainmask', 0.3]], shards: 3, deed: 'fbossHell', col: 0xf2eee6 }, // 43차 5층 실의 어미: 실로 끌어당기고 내리찍는다
-};
+// 144차 2-2b: 표(FB · BOSS_SK · FB_HIT …)는 fboss.ts로 옮겼다 — 서버도 같은 표를 쓴다
 
 const PED_COUNT = 14;
 /**
@@ -5782,6 +5740,7 @@ export class WorldScene {
     if (d < 8 && !w.bubble && Math.random() < dt * 0.03) { const c = t().gkIdle; this.bubble(w, c[Math.floor(Math.random() * c.length)]); }
   }
   private spawnFieldBosses() {
+    if (this.srvMobs && this.zone.hell) return; // 144차 2-2b: 지옥 필드 보스는 서버가 낸다
     for (const sp of this.hooks.fieldBoss(this.zone.id)) {
       const def = FB[sp.key];
       if (!def || this.walkers.some((w) => w.fb === sp.key)) continue;
@@ -6058,7 +6017,12 @@ export class WorldScene {
         let hitMe = rings.some(([x, y, r]) => Math.hypot(p.x - x, p.y - y) <= r);
         if (!hitMe && line) { const [fx, fy, tx, ty] = line, ux = tx - fx, uy = ty - fy, L2 = ux * ux + uy * uy || 1, s0 = Math.max(0, Math.min(1, ((p.x - fx) * ux + (p.y - fy) * uy) / L2)); hitMe = Math.hypot(p.x - (fx + ux * s0), p.y - (fy + uy * s0)) <= 1.0; }
         for (const [x, y] of rings) this.burst(x, y, col, 10);
-        if (hitMe) { this.splash = SPLASH; this.mobStrikeIn(id, dmg, false, 'blunt'); this.splash = 0; } // 126차 범위 공격
+        if (hitMe && this.srvFrom(host)) { // 144차 2-2b: 서버 보스의 끌어당김 · 뛰어들기의 느려짐도 (방장 기기에서는 방장 몸만 끌려갔다)
+          const pl = Array.isArray(ev.pl) && ev.pl.length === 2 ? [Number(ev.pl[0]) / 100, Number(ev.pl[1]) / 100] : null;
+          if (pl) { const d = Math.hypot(p.x - pl[0], p.y - pl[1]); for (let k = 0; k < 10 && d > 1.6; k++) { const nx = p.x + ((pl[0] - p.x) / d) * 0.4, ny = p.y + ((pl[1] - p.y) / d) * 0.4; if (!walkable(this.zone, Math.floor(nx), Math.floor(ny)) || Math.hypot(nx - pl[0], ny - pl[1]) < 1.5) break; p.x = nx; p.y = ny; } p.path = []; this.kite = false; }
+          if (Number(ev.sl) > 0) p.slowT = Math.min(5, Number(ev.sl));
+        }
+        if (hitMe) { this.splash = SPLASH; this.mobStrikeIn(id, dmg, false, 'blunt', host); this.splash = 0; } // 126차 범위 공격 · 144차: 서버 보스도
       });
     }
   }
@@ -11234,7 +11198,7 @@ export class WorldScene {
     this.srvOff = NaN; this.srvAsk.clear();
     if (on) {
       // 내 기기가 굴리던 들판 괴물(떼 · 무리 포함)은 걷는다 — 층주 · 필드 보스 · 법관 · 숨은 악마 · 습격 괴물은 아직 방장 기기 몫
-      for (const w of this.walkers.slice()) if (this.isShared(w) && w.kind === 'monster' && w.mdef && !w.mdef.boss && !w.fb && !w.raider && !w.lurk && !w.insitor && !w.judge) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); }
+      for (const w of this.walkers.slice()) if (this.isShared(w) && w.kind === 'monster' && w.mdef && !w.mdef.boss && !w.raider && !w.lurk && !w.insitor && !w.judge) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); } // 2-2b: 필드 보스도 서버가
       this.preloadMobArt();
     } else {
       for (const [id, w] of this.mirrors) if (w.srv) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); this.mirrors.delete(id); }
@@ -11242,6 +11206,7 @@ export class WorldScene {
       if (this.netRole !== 'guest') {
         const have = this.walkers.filter((w) => this.isShared(w) && w.kind === 'monster' && w.mdef && !w.mdef.boss && !w.fb && !w.raider && !w.lurk && !w.insitor && !w.judge).length;
         for (let k = have; k < this.sharedBase().monster; k++) this.spawnMonster();
+        this.spawnFieldBosses(); // 2-2b: 오늘 아직이면 (내 기록대로)
       }
     }
   }
@@ -11252,6 +11217,11 @@ export class WorldScene {
     if (k === 'rumorNotice') { if (ev.to === this.myNetId) this.hooks.notice(String(L.rumorNotice ?? '').replace('{n}', String(Number(ev.n) || 1))); return; }
     if (!w) { const id = Number(ev.id); if (id) this.sayLater.set(id, { k, at: this.time }); return; } // 생김새보다 말이 먼저 왔다 (갓 나온 몹) — 생김새가 오면 그때
     if (w.down > 0 || w.sprite.destroyed) return;
+    if (k === 'fbShout' || k === 'bossShout') { // 2-2b 보스의 기술 외침 (기술마다 한 줄)
+      const sh = (L[k] as Record<string, string[]> | undefined)?.[k === 'fbShout' ? w.fb ?? '' : w.mdef?.key ?? ''];
+      if (sh?.length) this.bubble(w, sh[Number(ev.i) || 0] ?? sh[0]);
+      return;
+    }
     const pool = (k === 'meek' ? (L.meekMutter as Record<string, string[]> | undefined)?.[w.mdef?.key ?? ''] : L[k]) as string[] | undefined;
     if (!Array.isArray(pool) || !pool.length || (!['feignStab', 'rumorLines', 'rumorHeard', 'feignHi'].includes(k) && w.bubble)) return;
     this.bubble(w, pool[Math.floor(Math.random() * pool.length)]);
