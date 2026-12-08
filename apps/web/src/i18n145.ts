@@ -1,6 +1,7 @@
 // 145차: 13층 찬송의 대회당 (봉인된 계단 위 · 문을 열면 인시토르가 기다리는 안쪽 — 혼자 · 파티원끼리의 인스턴트)
 export const more145 = {
   ko: {
+    ovenNicheSafe: '화덕 틈 — 수레가 지나간다',
     naveDoorQ: '문틈으로 찬송이 샌다. 안에서 누가 벌써 싸우는 소리도 섞여 있다.',
     naveDoorQuiet: '문틈이 조용하다. 이번 주엔 네가 그 입을 다물게 했다.',
     naveInPub: '입장 — 안에 누가 있어도 함께 (12인까지)',
@@ -39,6 +40,7 @@ export const more145 = {
     } as Record<string, string>,
   },
   th: {
+    ovenNicheSafe: 'ซอกเตาอบ — รถเข็นแล่นผ่านไป',
     naveDoorQ: 'เพลงสวดเล็ดลอดออกมาทางช่องประตู มีเสียงใครบางคนกำลังต่อสู้อยู่ข้างในปนมาด้วย',
     naveDoorQuiet: 'ช่องประตูเงียบแล้ว สัปดาห์นี้เจ้าทำให้ปากนั้นหุบลงได้',
     naveInPub: 'เข้า — เข้าร่วมกับใครก็ได้ที่อยู่ข้างใน (สูงสุด 12 คน)',
@@ -77,6 +79,7 @@ export const more145 = {
     } as Record<string, string>,
   },
   en: {
+    ovenNicheSafe: 'Oven gap — the cart rolls past',
     naveDoorQ: 'The hymn leaks through the door. Someone is already fighting in there, too.',
     naveDoorQuiet: 'The door is quiet. This week, you are the one who shut that mouth.',
     naveInPub: 'Enter — join whoever is inside (up to 12)',

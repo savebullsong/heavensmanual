@@ -5873,6 +5873,11 @@ export class WorldScene {
     const [sx, sy] = iso(x, y);
     g.ellipse(sx, sy, r * 45.25, r * 22.6).fill({ color: col, alpha: 0.32 }).stroke({ color: col, width: 2, alpha: 0.9 });
   }
+  /** 147차 14층: 화덕 줄 곁(빈 화덕 틈) — 화덕멧돼지의 반죽 수레가 덮치지 못한다 */
+  private ovenNiche(x: number, y: number) {
+    if (this.zone.hell?.floor !== 14) return false;
+    return this.zone.buildings.some((b) => b.hk === 'ovenrow' && x >= b.i0 - 1.1 && x <= b.i0 + b.w + 1.1 && y >= b.j0 - 1.1 && y <= b.j0 + b.d + 1.1);
+  }
   /** 45차: 기술을 쓰는 큰 적 — 필드 보스, 또는 기술이 있는 층주 */
   private skillDef(w: Walker): FbDef | null { return w.fb ? FB[w.fb] ?? null : (w.mdef?.boss || w.insitor) && w.mdef ? BOSS_SK[w.mdef.key] ?? null : null; }
   private fbHitPlayer(w: Walker, mult: number) {
@@ -5920,7 +5925,7 @@ export class WorldScene {
         // 선분에서 한 칸 안이면 치인다
         const ux = tx - fx, uy = ty - fy, L2 = ux * ux + uy * uy || 1;
         const s0 = Math.max(0, Math.min(1, ((p.x - fx) * ux + (p.y - fy) * uy) / L2));
-        if (Math.hypot(p.x - (fx + ux * s0), p.y - (fy + uy * s0)) <= 1.0) this.fbHitPlayer(w, 1.35);
+        if (Math.hypot(p.x - (fx + ux * s0), p.y - (fy + uy * s0)) <= 1.0) { if (this.ovenNiche(p.x, p.y)) this.float(p, t().ovenNicheSafe, '#f2ead8'); else this.fbHitPlayer(w, 1.35); } // 147차: 빈 화덕 틈에 서면 수레가 지나간다
       });
     } else if (pat === 'pull') {
       const cx = w.x, cy = w.y;
@@ -6042,6 +6047,7 @@ export class WorldScene {
           if (pl) { const d = Math.hypot(p.x - pl[0], p.y - pl[1]); for (let k = 0; k < 10 && d > 1.6; k++) { const nx = p.x + ((pl[0] - p.x) / d) * 0.4, ny = p.y + ((pl[1] - p.y) / d) * 0.4; if (!walkable(this.zone, Math.floor(nx), Math.floor(ny)) || Math.hypot(nx - pl[0], ny - pl[1]) < 1.5) break; p.x = nx; p.y = ny; } p.path = []; this.kite = false; }
           if (Number(ev.sl) > 0) p.slowT = Math.min(5, Number(ev.sl));
         }
+        if (hitMe && line && !rings.some(([x, y, r]) => Math.hypot(p.x - x, p.y - y) <= r) && this.ovenNiche(p.x, p.y)) { hitMe = false; this.float(p, t().ovenNicheSafe, '#f2ead8'); } // 147차: 수레(줄)는 빈 화덕 틈을 지나간다
         if (hitMe) { this.splash = SPLASH; this.mobStrikeIn(id, dmg, false, 'blunt', host); this.splash = 0; } // 126차 범위 공격 · 144차: 서버 보스도
       });
     }
