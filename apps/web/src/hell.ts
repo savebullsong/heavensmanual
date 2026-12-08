@@ -1438,7 +1438,7 @@ export function hellZone(floor: number): Zone {
     ? { kind: 'up', ci: U.i, at: EDGE - 1, rx: 44, rows: 26, stair: false, city: true, wob: wobble(U.i, 44, 5, floor * 17 + 3, 2) }
     : exit === 'ferry' // 95차 나루터 층: 지도 끝 너머로 바다가 열두 줄 펼쳐지고 그 너머 먼 기슭에서 계단이 산을 오른다 (예전엔 부두 바로 뒤에 산이 솟아 부두가 절벽에 걸쳐 보였다)
       ? { kind: 'up', ci: U.i, at: -1, rx: 30, rows: 30, stair: true, sea: 12, wob: new Array(61).fill(0) }
-      : { kind: 'up', ci: U.i, at: U.j - 1, rx: 30, rows: 28, stair: true, wob: wobble(U.i, 30, 3, floor * 17 + 3, 3) };
+      : { kind: 'up', ci: U.i, at: U.j - 1, rx: 30, rows: 28, stair: T !== 'bakery', wob: wobble(U.i, 30, 3, floor * 17 + 3, 3) }; // 147차 14층: 산 계단 대신 굴뚝 사다리(문 그림)
   const downAt = D.j + 1;
   const vistaDown: VistaPlan = { kind: 'down', ci: D.i, at: downAt, rx: 24, rows: H - downAt + 16, stair: floor < OPEN_FLOORS && floor !== 13, wob: wobble(D.i, 24, 3, floor * 23 + 9, 2) }; // 145차: 13층 계단은 대회당이 덮는다
   const inUp = (i: number, j: number) => { const c = i - vistaUp.ci; return Math.abs(c) <= vistaUp.rx && j <= vistaUp.at - vistaUp.wob[c + vistaUp.rx]; };

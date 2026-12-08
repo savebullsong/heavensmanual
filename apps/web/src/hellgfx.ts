@@ -252,6 +252,13 @@ export function hellGroundJob(z: Zone, theme: Theme, i0: number, j0: number): Gr
           if (Math.abs(Math.sin(X * 0.05 + Yp * 0.035 + n2 * 6)) < 0.03) set('#3a4450');
           if (grain < 0.006) set(grain < 0.003 ? '#f2d27a' : '#c8a040'); // 금박
           if (edge < 0.05) set(edge < 0.025 ? '#c8c0b0' : '#6a645a');
+        } else if (theme === 'bakery') {
+          // 147차 14층: 화덕 재 구덩이 — 검게 식은 숯 위로 갈라진 틈마다 불씨가 숨 쉰다 (피의 바다처럼 붉게 번지지 않게)
+          lerp('#0e0806', '#1c100a', n1);
+          const ck = Math.abs(Math.sin(X * 0.07 + Yp * 0.05 + n2 * 7));
+          if (ck < 0.035) set(ck < 0.015 ? '#ff8a2a' : '#a8400e'); else if (ck < 0.07) shade(1.4);
+          if (grain < 0.004) set('#ff6a1a');
+          if (edge < 0.05) set(edge < 0.022 ? '#3a2a22' : '#24180f');
         } else if (theme === 'abyss') {
           // 60차 3단계 13층: 심연 — 바닥이 없는 검은 하늘 · 아주 먼 별 · 느리게 도는 보랏빛 성운 · 가장자리의 빛나는 금
           lerp('#010104', '#06050e', n1);
