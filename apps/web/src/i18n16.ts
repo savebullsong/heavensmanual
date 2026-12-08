@@ -1999,7 +1999,7 @@ export const more16 = {
     hzThorn: "가시가 발목을 휘감는다. 가시밭길은 더디고, 피가 흐른다.",
     hzShore: {"ash": "용암에 발이 잠겼다. 더 들어가면 돌아오지 못한다.", "swamp": "썩은 늪물이 살을 파고든다. 더 들어가면 가라앉는다.", "market": "핏빛 용암이 발을 삼킨다. 더 들어가면 끝이다.", "forge": "쇳물이 발을 태운다. 더 들어가면 녹아 버린다.", "mask": "검은 물이 몸을 끌어당긴다. 더 들어가면 떠오르지 못한다.", "mirror": "수은이 발목을 감는다. 차갑고, 무겁고, 내 얼굴이 비친다. 더 들어가면 거울 속으로 가라앉는다.", "prison": "검은 바다가 발을 문다. 더 들어가면 돌아오지 못한다.", "forest": "검은 웅덩이가 발을 빨아들인다. 바닥이 없다. 더 들어가면 떠오르지 못한다.", "clock": "멈춘 물이 발목에서 굳어 간다. 더 들어가면 영영 그 자리에 멈춘다.", "rot": "썩은 국물이 발목을 감는다. 더 들어가면 연회의 일부가 된다.", "archive": "먹물 웅덩이에 발이 잠긴다. 더 들어가면 이름이 번져 지워진다.", "palace": "고인 물에 금칠이 떠다닌다. 더 들어가면 가라앉은 왕들과 함께 눕는다.", "abyss": "발밑에 바닥이 없다. 더 가면 별처럼 떨어진다."},
     hellSuicide: "자살로 네 업보를 씻을 수 없다.",
-    hellSuicideNote: "이번 죽음은 씻김에 들지 않는다. 가까운 속죄의 회당에서 다시 눈을 뜬다.",
+    hellSuicideNote: "이번 죽음은 씻김에 들지 않는다. 가까운 부활장소에서 깨어난다.",
     bankTabIn: "맡기기",
     bankTabOut: "찾기",
     bankTabInv: "투자",
@@ -2035,7 +2035,7 @@ export const more16 = {
     oremetName: "오르멧",
     oremetLines: ["지옥의 장부에 손을 대는 영혼이 또 있군.", "여기서 빼앗을 수 있는 건 우리뿐이다."],
     oremetDeath: "검은 칼이 세 번 번뜩였다.",
-    oremetDeathNote: "그 칼에 쓰러진 것은 씻김에 들지 않는다. 가까운 속죄의 회당에서 다시 눈을 뜬다.",
+    oremetDeathNote: "그 칼에 쓰러진 것은 씻김에 들지 않는다. 가까운 부활장소에서 깨어난다.",
     // 50차 끝
     // 52차 (자동)
     palaceBeamSay: ["방금 봤어요? 또 한 사람 위로 불려 갔어요.", "빛이 내려오면 아무도 이유를 안 물어요.", "저 사람, 뭘 잘했길래.", "다음은 누굴까. 나는 아니겠지.", "위에서 누가 부르면 그냥 가는 거래요."],
@@ -4398,7 +4398,7 @@ export const more16 = {
     hzThorn: "หนามพันข้อเท้า ทางหนามเดินช้าและเลือดไหล",
     hzShore: {"ash": "เท้าจมลงในลาวา ถ้าลึกกว่านี้จะกลับมาไม่ได้", "swamp": "น้ำบึงเน่ากัดกินเนื้อ ถ้าลึกกว่านี้จะจมลง", "market": "ลาวาสีเลือดกลืนเท้า ถ้าลึกกว่านี้คือจบ", "forge": "เหล็กหลอมเผาเท้า ถ้าลึกกว่านี้จะละลาย", "mask": "น้ำสีดำดึงร่างลงไป ถ้าลึกกว่านี้จะไม่ได้ขึ้นมาอีก", "mirror": "ปรอทพันข้อเท้า เย็น หนัก และสะท้อนหน้าฉัน ถ้าลึกกว่านี้จะจมลงไปในกระจก", "prison": "ทะเลดำงับเท้า ถ้าลึกกว่านี้จะกลับมาไม่ได้", "forest": "แอ่งน้ำดำดูดเท้าลงไป ไม่มีก้น ถ้าเข้าไปอีกจะไม่ได้โผล่ขึ้นมา", "clock": "น้ำที่หยุดนิ่งกำลังแข็งตัวรอบข้อเท้า ถ้าเข้าไปอีกจะหยุดอยู่ตรงนั้นตลอดกาล", "rot": "น้ำแกงเน่าพันรอบข้อเท้า ถ้าเข้าไปอีก จะกลายเป็นส่วนหนึ่งของงานเลี้ยง", "archive": "เท้าจมลงในแอ่งหมึก ถ้าเข้าไปอีก ชื่อของคุณจะเลอะจนลบหายไป", "palace": "สีทองลอยอยู่บนน้ำนิ่ง ถ้าเข้าไปอีก จะได้นอนลงพร้อมกษัตริย์ที่จมอยู่", "abyss": "ใต้เท้าไม่มีพื้น ถ้าไปอีก จะร่วงลงเหมือนดวงดาว"},
     hellSuicide: "การฆ่าตัวตายล้างกรรมของเจ้าไม่ได้",
-    hellSuicideNote: "ความตายครั้งนี้ไม่นับเป็นการชำระ เจ้าจะลืมตาอีกครั้งที่โถงไถ่บาปที่ใกล้ที่สุด",
+    hellSuicideNote: "ความตายครั้งนี้ไม่นับเป็นการชำระ เจ้าจะตื่นขึ้นที่จุดฟื้นคืนชีพที่ใกล้ที่สุด",
     bankTabIn: "ฝาก",
     bankTabOut: "ถอน",
     bankTabInv: "ลงทุน",
@@ -4434,7 +4434,7 @@ export const more16 = {
     oremetName: "ออร์เมต",
     oremetLines: ["มีวิญญาณกล้าแตะบัญชีของนรกอีกแล้วสินะ", "ที่นี่มีแต่พวกเราที่ยึดของได้"],
     oremetDeath: "ดาบดำวาบขึ้นสามครั้ง",
-    oremetDeathNote: "การล้มด้วยดาบเล่มนั้นไม่นับเป็นการชำระ เจ้าจะลืมตาที่โถงไถ่บาปที่ใกล้ที่สุด",
+    oremetDeathNote: "การล้มด้วยดาบเล่มนั้นไม่นับเป็นการชำระ เจ้าจะตื่นขึ้นที่จุดฟื้นคืนชีพที่ใกล้ที่สุด",
     // 50차 끝
     // 52차 (자동)
     palaceBeamSay: ["เห็นไหม อีกคนถูกเรียกขึ้นไปข้างบนแล้ว", "พอแสงลงมา ไม่มีใครถามเหตุผลหรอก", "คนนั้นทำดีอะไรไว้นะ", "คนต่อไปจะเป็นใคร คงไม่ใช่ฉันหรอก", "ว่ากันว่าถ้าข้างบนเรียก ก็แค่ไป"],
@@ -6797,7 +6797,7 @@ export const more16 = {
     hzThorn: "Thorns coil around your ankles. The thorn road is slow, and you bleed.",
     hzShore: {"ash": "Your feet sink into lava. Go deeper and there is no coming back.", "swamp": "Rotten swamp water eats into your flesh. Go deeper and you sink.", "market": "Blood-red lava swallows your feet. Go deeper and it ends.", "forge": "Molten iron burns your feet. Go deeper and you melt.", "mask": "Black water pulls at you. Go deeper and you never surface.", "mirror": "Mercury coils around your ankles. Cold, heavy, and full of your own face. Go deeper and you sink into the mirror.", "prison": "The black sea bites at your feet. Go deeper and there is no coming back.", "forest": "The black pool sucks at your feet. There's no bottom. Go further and you won't come up.", "clock": "The still water is setting around your ankles. Go further and you'll stop there forever.", "rot": "Rotten broth wraps your ankles. Go further and you become part of the banquet.", "archive": "Your feet sink into a pool of ink. Go further and your name smears away.", "palace": "Gilt flakes float on the still water. Go further and you'll lie down with the sunken kings.", "abyss": "There's no floor under your feet. Go further and you'll fall like a star."},
     hellSuicide: "Suicide cannot wash away your karma.",
-    hellSuicideNote: "This death does not count toward washing. You wake again in the nearest Hall of Atonement.",
+    hellSuicideNote: "This death does not count toward washing. You wake at the nearest revival point.",
     bankTabIn: "Deposit",
     bankTabOut: "Withdraw",
     bankTabInv: "Invest",
@@ -6833,7 +6833,7 @@ export const more16 = {
     oremetName: "Ormet",
     oremetLines: ["Another soul laying hands on hell’s ledger.", "Down here, only we take."],
     oremetDeath: "A black blade flashed three times.",
-    oremetDeathNote: "Falling to that blade does not count toward washing. You wake in the nearest Hall of Atonement.",
+    oremetDeathNote: "Falling to that blade does not count toward washing. You wake at the nearest revival point.",
     // 50차 끝
     // 52차 (자동)
     palaceBeamSay: ["Did you see that? Another one got called upstairs.", "When the light comes down, nobody asks why.", "What did that one do right, I wonder.", "Who's next? Not me, surely.", "They say when upstairs calls, you just go."],
