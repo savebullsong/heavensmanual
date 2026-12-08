@@ -606,7 +606,8 @@ function bsend(event: string, payload: unknown) { channel?.send({ type: 'broadca
 export function sendMobSnap(l: unknown[], t?: number) { bsend('ms', { h: myId(), l, ...(typeof t === 'number' ? { t } : {}) }); }
 export function sendMobDesc(l: unknown[]) { bsend('md', { h: myId(), l }); }
 export function sendMobReq(ids: number[], to = curHost) { bsend('mq', { from: myId(), to, ids: ids.slice(0, 80) }); }
-export function sendMobHit(id: number, dmg: number, crit: boolean, kind: string, to = curHost) { bsend('mh', { from: myId(), to, id, dmg, crit, kind }); }
+/** 4-4: ally = 곁에서 싸우는 것(마리오네트 · 짐승 · 노을)의 한 대 — 서버가 층의 상한으로 본다 (내 한 대는 계정 저장본의 장비로) */
+export function sendMobHit(id: number, dmg: number, crit: boolean, kind: string, to = curHost, ally = false) { bsend('mh', { from: myId(), to, id, dmg, crit, kind, ...(ally ? { a: 1 } : {}) }); }
 export function sendMobStrike(to: string, id: number, dmg: number, crit: boolean, kind: string) { bsend('mx', { h: myId(), to, id, dmg, crit, kind }); }
 export function sendMobKill(id: number, by: string) { bsend('mk', { h: myId(), id, by }); }
 export function sendMobEvent(ev: Record<string, unknown>) { bsend('mv', { ...ev, h: myId() }); }
