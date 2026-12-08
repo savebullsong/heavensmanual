@@ -882,5 +882,7 @@ from bodies141 import NEW141   # 141차: 지옥 12층 법관 문지방 하르덴
 NEW.update(NEW141)
 from bodies150 import NEW150   # 150차: 지옥 14층 굶은 배급줄 · 반죽귀 · 배급 집행관 · 빵지기 반치 · 검댕등 화덕멧돼지
 NEW.update(NEW150)
+from bodies152 import NEW152   # 152차: 14층 경비병 화덕지기 (둥근 쇠 화덕 투구 · 앞치마 · 화덕 문짝 견갑 · 땔나무 다발)
+NEW.update(NEW152)
 from sample112 import NEW112   # 112차 시안: 기본 차림 유저 캐릭터 손질안 (견본 굽기 전용, 게임에 아직 안 붙음)
 NEW.update(NEW112)

@@ -317,6 +317,7 @@ function layerKeys0(look: Look, weapon: string | null, armorIn: string[] = []): 
   if (o === 'warden3') return { base: 'b-w-warden3-m', hair: null, weapon: 'w-w-sealstaff', armor: [] as { key: string; piece: string }[], mode: 'm' as Mode };
   if (o === 'warden4') return { base: 'b-w4-anvilward-m', hair: null, weapon: 'w-w4-sledge', armor: [] as { key: string; piece: string }[], mode: 'm' as Mode }; // 44차 4층 쇠모루지기
   if (o === 'warden5') return { base: 'b-w5-maskward-m', hair: null, weapon: 'w-w5-spear', armor: [] as { key: string; piece: string }[], mode: 'm' as Mode }; // 44차 5층 가면파수꾼
+  if (o === 'ovenward') return { base: 'b-ov-ovenward-m', hair: null, weapon: 'w-ov-ovensledge', armor: [] as { key: string; piece: string }[], mode: 'm' as Mode }; // 152차 14층 화덕지기 (둥근 쇠 화덕 투구 · 앞치마 · 화덕 문짝 견갑 · 땔나무 다발 · 화덕 쇠망치)
   if (o === 'yak') return { base: 'b-y-yak-m', hair: null, weapon: weapon === null ? null : `w-y-${weapon ?? 'club'}`, armor: [] as { key: string; piece: string }[], mode: 'm' as Mode };
   const child = !!look.child;
   const GUNS = ['pistol', 'bow', 'flamer', 'rifle'];

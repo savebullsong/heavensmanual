@@ -149,7 +149,7 @@ export const floorDef = (f: number) => FLOORS[Math.max(1, Math.min(FLOORS.length
  * 한 명 한 명이 그 층의 층주만큼 강하다 (누구든 칠 수 있다). 쓰러뜨려도 보상·카르마·영격은 없다.
  */
 export interface GuardDef {
-  key: string; body: 'warden1' | 'warden2' | 'warden3' | 'warden4' | 'warden5' | 'shardknight' | 'jailer' | 'hornhunter' | 'clockknight'; weapon: string | null; // 44차: 4층 쇠모루지기 · 5층 가면파수꾼 (층마다 겹치지 않게)
+  key: string; body: 'warden1' | 'warden2' | 'warden3' | 'warden4' | 'warden5' | 'shardknight' | 'jailer' | 'hornhunter' | 'clockknight' | 'ovenward'; weapon: string | null; // 44차: 4층 쇠모루지기 · 5층 가면파수꾼 (층마다 겹치지 않게)
   name: Record<Lang, string>; line: Record<Lang, string>; look: Record<Lang, string>;
   cols: Record<number, string>; hp: number; dmg: [number, number]; atk: number; speed: number;
   /** push = 곤봉으로 내려쳐 밀어냄 · mud = 진흙 파문으로 느리게 · seal = 붉은 봉인 낙인 */
@@ -233,13 +233,13 @@ export const GUARDS: Record<string, GuardDef> = {
     cols: { 14: '#b8bcc4', 12: '#d8dce4', 9: '#f4f0e8', 15: '#2a2c34', 3: '#2a3a5a', 4: '#3a3e48', 5: '#2a2c34', 6: '#8ad0ff' },
     hp: 10600, dmg: [44, 60], atk: 1.0, speed: 0.6, special: 'push', // 층주 크로벨만큼
   },
-  // 151차 14층: 화덕지기 — 4층 모루지기와 같은 틀(통 쇠투구 · 모루 견갑 · 큰 쇠망치)을 14층 빵 골목 빛으로. 투구 틈에 화덕 불빛, 밀가루 앉은 가죽 외투
+  // 151차 14층: 화덕지기 · 152차 전용 몸 — 머리에 둥근 쇠 화덕을 썼다 (아치형 아가리 창살 사이로 불빛 · 정수리 굴뚝 끝에 불씨), 밀가루 앉은 앞치마, 화덕 문짝 견갑, 등의 땔나무 다발, 화덕 쇠망치
   ovenward: {
-    key: 'ovenward', body: 'warden4', weapon: 'sledge',
+    key: 'ovenward', body: 'ovenward', weapon: 'sledge',
     name: { ko: '화덕지기', th: 'ผู้เฝ้าเตาอบ', en: 'Oven Warden' },
     line: { ko: '빵은 반으로 나눠도 된다. 사람은 안 된다.', th: 'ขนมปังแบ่งครึ่งได้ แต่คนแบ่งไม่ได้', en: 'You may halve the bread. Not people.' },
-    look: { ko: '그을음으로 검게 굳은 통 쇠투구, 눈구멍 틈으로 화덕 불빛이 샌다. 밀가루가 하얗게 앉은 가죽 외투, 어깨엔 식은 화덕 문짝을 두드려 편 견갑, 손잡이가 탄 큰 쇠망치.', th: 'หมวกเหล็กทรงถังที่ดำด้วยเขม่า แสงไฟเตาอบลอดออกมาจากช่องตา เสื้อคลุมหนังมีแป้งเกาะขาว บ่าเกราะตีจากประตูเตาอบที่เย็นแล้ว ค้อนเหล็กใหญ่ด้ามไหม้', en: 'A barrel helm baked black with soot; oven-light leaks from the eye slit. A leather coat dusted white with flour, pauldrons beaten from a cold oven door, and a great iron hammer with a scorched handle.' },
-    cols: { 1: '#4a3026', 3: '#5a3a2a', 4: '#2a2018', 5: '#141010', 9: '#d8d0bc', 10: '#2a2220', 14: '#3a3230', 15: '#120e0c', 12: '#ff8a2a', 6: '#ff8a2a' },
+    look: { ko: '머리에 그을린 둥근 쇠 화덕을 썼다. 아치형 아가리의 창살 사이로 불빛이 새고, 정수리 굴뚝 끝에는 불씨가 남아 있다. 밀가루가 하얗게 앉은 두꺼운 앞치마에 밀가루 손자국 하나, 가슴엔 반쪽만 그을린 쇠 명패. 어깨엔 화덕 문짝을 두드려 편 견갑, 등엔 땔나무 한 다발, 손에는 자루 끝이 탄 화덕 쇠망치.', th: 'สวมเตาอบเหล็กทรงโดมที่ดำด้วยเขม่าไว้บนหัว แสงไฟลอดผ่านซี่ลูกกรงของปากเตาทรงโค้ง ปลายปล่องไฟบนกระหม่อมยังมีถ่านคุอยู่ ผ้ากันเปื้อนหนาที่แป้งเกาะขาวมีรอยมือแป้งหนึ่งรอย บนอกมีป้ายเหล็กที่ไหม้ดำเพียงครึ่งเดียว บ่าเกราะตีจากประตูเตาอบ หลังแบกฟืนหนึ่งมัด ในมือถือค้อนเหล็กเตาอบที่ปลายด้ามไหม้', en: 'He wears a soot-black iron dome oven for a helmet. Light leaks between the bars of its arched mouth, and an ember still glows at the tip of the chimney on his crown. A heavy apron dusted white with flour carries a single floury handprint, and an iron badge scorched on one half only. Pauldrons beaten from oven doors, a bundle of firewood on his back, and an oven sledge with a charred handle.' },
+    cols: { 1: '#4a3026', 3: '#4a3428', 4: '#2a2018', 5: '#141010', 7: '#6e5e4a', 9: '#b8aa90', 10: '#e8e0cc', 12: '#ff8a2a', 13: '#6a4a30', 14: '#5a524e', 15: '#140f0c', 6: '#ff8a2a' },
     hp: 16800, dmg: [62, 84], atk: 1.0, speed: 0.6, special: 'push', // 14층: 9층 태엽 경비 뒤로 다섯 층 — 들판 악마(반죽귀 58~76)보다 한 걸음 위
   },
 
