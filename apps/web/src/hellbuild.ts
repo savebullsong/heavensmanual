@@ -1018,6 +1018,7 @@ export function drawHellBuild(b: Building, kind: HellBuildKind, theme: Theme): {
   if (kind === 'palaceruin') return palaceRuin(b);
   if (kind === 'abyssshard') return abyssShard(b);
   if (kind === 'idol') return theme === 'bakery' ? breadScale(b) : theme === 'ash' ? demonIdol(b) : theme === 'swamp' ? hungryMaw(b) : theme === 'forge' ? greatAnvil(b) : theme === 'mask' ? maskIdol(b) : theme === 'mirror' ? mirrorIdol(b) : theme === 'prison' ? lockIdol(b) : theme === 'forest' ? huntIdol(b) : theme === 'clock' ? clockIdol(b) : theme === 'rot' ? rotIdol(b) : theme === 'abyss' ? abyssIdol(b) : bloodScale(b);
+  if (kind === 'naveladder') return naveLadder(b);
   if (kind === 'bakehouse') return bakeHouse(b);
   if (kind === 'ration') return rationWindow(b);
   if (kind === 'ovenrow') return ovenRow(b);
@@ -3152,6 +3153,26 @@ function breadScale(b: Building) {
     else for (let k = 0; k < 5; k++) R(px - 6 + k * 2, py + 14 - k, 6, 4, k % 2 ? '#d8d0b8' : '#c8c0a8');
   }
   R(bx - 4, by - H - 5, 8, 5, '#5a4a3a');
+  finish();
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+
+/** 148차 대회당 제단 뒤 사다리 문: 무너진 벽에 낸 좁은 돌 아치 — 안은 바닥이 없는 어둠, 쇠사다리 머리가 걸려 아래로 내려간다 · 아래에서 화덕 불빛이 희미하게 올라온다 (14층 반쪽빵 골목) */
+function naveLadder(b: Building) {
+  const Hw = b.h, top = Hw + 16;
+  const cv = canvasFor(b, top, 10);
+  const { P, poly, R, line, finish, g } = cv;
+  const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d, m = i0 + w / 2;
+  box(cv, i0, i0 + 0.35, j0, j1, 0, Hw, '#141018', '#2a2630', '#1e1a24');
+  box(cv, i1 - 0.35, i1, j0, j1, 0, Hw, '#141018', '#2a2630', '#1e1a24');
+  box(cv, i0, i1, j0, j1, Hw - 14, Hw, '#1a1620', '#2e2a34', '#221e28');
+  const [ax, ay] = P(m, j1, Hw - 14);
+  g.fillStyle = '#2e2a34'; g.beginPath(); g.arc(ax, ay, (P(i1 - 0.35, j1, 0)[0] - P(i0 + 0.35, j1, 0)[0]) / 2, Math.PI, 0); g.fill(); // 아치 머리
+  poly([P(i0 + 0.35, j1, 0), P(i1 - 0.35, j1, 0), P(i1 - 0.35, j1, Hw - 14), P(i0 + 0.35, j1, Hw - 14)], '#060408'); // 안쪽 어둠
+  const [fx, fy] = P(m, j1, 2); const gr = g.createRadialGradient(fx, fy, 0, fx, fy, 26); gr.addColorStop(0, 'rgba(255,120,40,0.45)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = gr; g.fillRect(fx - 26, fy - 26, 52, 30); // 아래의 화덕 불빛
+  for (const s of [-0.28, 0.28]) line(P(m + s, j1 + 0.02, -6), P(m + s, j1 + 0.02, 30), 2, '#6a625a');
+  for (let z = -2; z < 30; z += 6) line(P(m - 0.28, j1 + 0.02, z), P(m + 0.28, j1 + 0.02, z), 2, z < 6 ? '#3a342e' : '#5a524a');
+  for (let k = 0; k < 4; k++) { const [x, y] = P(m - 0.3 + k * 0.2, j1, 4 + k * 5); R(x, y, 1, 1, '#ff8a3a'); }
   finish();
   return { canvas: cv.c, x: cv.minX, y: cv.minY };
 }

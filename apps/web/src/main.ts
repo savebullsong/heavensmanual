@@ -1254,11 +1254,11 @@ function worldFade(kind: 'hell' | 'heaven', long: boolean) {
 
 /** 42차: 죽은 뒤 건너가는 장면이 화면을 덮고 있으면, 다음 세계로 들어가는 쪽이 그것을 걷는다 */
 let passing: Passage | null = null;
-async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | 'shop' | 'resume' | 'teleport' | 'wash' | 'crusade' | 'nave' | 'naveOut', goat?: { reason: GkWhy; want: number } | null) {
+async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | 'shop' | 'resume' | 'teleport' | 'wash' | 'crusade' | 'nave' | 'naveOut' | 'naveUp', goat?: { reason: GkWhy; want: number } | null) {
   hellAreaLabel = null; // 44차: 새 층에선 구역 이름을 다시
   const pass = passing;
   passing = null;
-  const fx = pass ?? (how === 'fall' || how === 'drop' || how === 'down' || how === 'teleport' ? hellFall(how === 'fall' || how === 'drop') : how === 'nave' || how === 'naveOut' ? loadFx(how === 'nave' ? t().hymnHallName : t().hellPlace.replace('{n}', '13').replace('{name}', floorDef(13).name[lang()])) : null); // 145차 대회당 안팎은 로딩 화면으로
+  const fx = pass ?? (how === 'fall' || how === 'drop' || how === 'down' || how === 'teleport' ? hellFall(how === 'fall' || how === 'drop') : how === 'nave' || how === 'naveOut' || how === 'naveUp' ? loadFx(how === 'nave' || how === 'naveUp' ? t().hymnHallName : t().hellPlace.replace('{n}', '13').replace('{name}', floorDef(13).name[lang()])) : null); // 145차 대회당 안팎은 로딩 화면으로
   if (fx) await fx.covered;
   if (how === 'shop') restInShop();
   workLine = ''; // 하던 일은 이 세계에 두고 간다 ('일하는 중'이 따라오지 않게)
@@ -1276,7 +1276,9 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   closeMenus();
   document.querySelector('.store-panel')?.remove();
   await streetReady;
-  const zone = how === 'nave' ? hymnNave() : hellZone(f); // 145차 찬송의 대회당 안쪽 (13층의 인스턴트)
+  naveEmpty = how === 'naveUp'; if (how !== 'nave' && how !== 'naveUp') naveLocked = false; // 148차: 14층에서 올라온 빈 대회당
+  if (how === 'naveUp') naveOwner = 'e' + net.myId(); // 나 혼자의 빈 대회당
+  const zone = how === 'nave' || how === 'naveUp' ? hymnNave() : hellZone(f); // 145차 찬송의 대회당 안쪽 (13층의 인스턴트)
   if (street) { street.destroy(); street = null; }
   if (world && world.zone !== zone) { world.destroy(); world = null; net.leaveZone(); }
   if (how === 'fall') state.hp = hpTop();
@@ -1298,6 +1300,7 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   else if (how === 'up') w.placeNear(zh.down.i, zh.down.j - 1, hp); // 아래층에서 올라오면: 남쪽 끝 계단 머리
   else if (how === 'down') w.placeNear(zh.up.i, zh.up.j + (zh.exit === 'ford' ? 6 : 2), hp); // 위층에서 내려오면: 이 층의 위층 길 들머리
   else if (how === 'nave' && zh.nave) w.placeNear(zh.nave.enter.i, zh.nave.enter.j, hp); // 145차 대회당 안쪽: 남쪽 큰 문 안
+  else if (how === 'naveUp' && zh.nave) w.placeNear(zh.nave.ladder.i, zh.nave.ladder.j + 1, hp); // 148차: 14층 사다리로 올라오면 제단 뒤 사다리 문 앞
   else if (how === 'naveOut') { const hb = zone.buildings.find((b) => b.cat === 'hymnhall'), fr = hb ? buildingFront(zone, hb) : null; if (fr) w.placeNear(fr[0], fr[1], hp); else w.placeNear(zh.rest.i, zh.rest.j, hp); } // 대회당 문 앞
   else if (how === 'resume' && state.pos?.w === 'hell' && state.pos.f === f && state.pos.z === zone.id) w.placeNear(state.pos.i, state.pos.j, hp); // 다시 열면 마지막 자리
   else w.placeNear(zh.rest.i, zh.rest.j, hp);
@@ -1316,7 +1319,7 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   // 31차: 떨어진 자는 먼저 142층 염소대왕의 방으로 (상담 중에 창을 닫았으면 다시 열 때도). 방을 나서면 이 층 휴식 마을
   const gw = goat ?? (how === 'resume' ? state.gkWait ?? null : null);
   if (gw) openGoatRoom(gw, !!pass);
-  else if (how === 'nave') showPlace(t().hymnHallName, insitorPassOk() ? t().hymnHallSubQuiet : t().hymnHallSub); // 145차
+  else if (how === 'nave' || how === 'naveUp') showPlace(t().hymnHallName, insitorPassOk() || how === 'naveUp' ? t().hymnHallSubQuiet : t().hymnHallSub); // 145차 · 148차 빈 대회당
   else if (how !== 'shop' && how !== 'resume' && how !== 'naveOut') showPlace(t().hellPlace.replace('{n}', String(f)).replace('{name}', floorDef(f).name[lang()]), floorDef(f).sin[lang()]);
   joinNet(w);
   if (pass) { hud.hidden = false; world?.wakeUp(2.8); } // 42차: 어둠이 걷히면 염소대왕의 방 바닥에서 눈을 뜬다
@@ -1815,12 +1818,12 @@ const hooks: WorldHooks = {
     npcSay(name, text, portrait);
   },
   adLink(item) { void adLinkAsk(item); }, // 114차 후속
-  insitorDue() { return inHell() && !!world?.zone.hell?.nave && !insitorPassOk() && !state.crusade; }, // 145차: 찬송의 대회당 안쪽에서만 · 이번 주에 이겼으면 조용하다
+  insitorDue() { return inHell() && !!world?.zone.hell?.nave && !insitorPassOk() && !state.crusade && !naveEmpty; }, // 148차: 14층 사다리로 올라온 빈 대회당은 조용하다 // 145차: 찬송의 대회당 안쪽에서만 · 이번 주에 이겼으면 조용하다
   insitorPassed() { return insitorPassOk(); },
   insitorEvent() { void insitorEvent(); },
   insitorUp() { void insitorLines(); },
   insitorDown() { insitorWon(); },
-  naveExit() { void leaveNave('door'); },
+  naveExit() { if (naveLocked) { toast(t().naveLockedOut); return; } void leaveNave('door'); }, // 148차: 이긴 뒤 30초 — 문이 열리지 않는다
   work(st) {
     const j = state.job; // 116차: 일터 · 오늘 몇 시간째 · 받을 돈 (받을 돈은 하루를 채우거나 퇴사할 때)
     workLine = st ? (j ? t().jobLine.replace('{shop}', j.name).replace('{h}', String(Math.min(8, Math.floor(j.sec / JOB_HOUR_SEC)))).replace('{n}', moneyText(j.owed)) : wonify(t().workingLine.replace('{name}', st.name).replace('{n}', st.earned.toFixed(2)))) : ''; // 35차: 서울에서 일하면 원화로
@@ -1935,6 +1938,7 @@ const hooks: WorldHooks = {
   },
   enterBuilding(k, out, chaser, work) {
     if (world?.zone.buildings[k]?.hk === 'ration') { void rationWindow(); return; } // 147차 14층 배급 창
+    if (world?.zone.buildings[k]?.hk === 'naveladder') { void naveLadderDown(); return; } // 148차 대회당 제단 뒤 사다리 문
     if (world?.zone.buildings[k]?.cat === 'hymnhall') { void enterNave(); return; } // 145차 13층 찬송의 대회당 — 문을 열면 인시토르의 안쪽 (인스턴트)
     enterInterior(k, out, chaser, !!work);
   },
@@ -3571,7 +3575,7 @@ const STAFF_TOLL = 1000;
  */
 const INSITOR_PASS_MS = 7 * 864e5;
 /** 이긴 뒤 대회당 밖으로 나서기까지 (떨어진 물건을 주울 틈) */
-const NAVE_OUT_MS = 25000;
+const NAVE_LOOT_MS = 30000; // 148차: 이긴 뒤 줍는 시간 (문은 잠긴다)
 function insitorPassOk() { return (state.insitorPass ?? 0) > Date.now(); }
 /** 지금 들어 있는 대회당 안쪽의 임자 (파티면 파티 아이디 · 아니면 나) — 실시간 방 이름 */
 let naveOwner = '';
@@ -3602,7 +3606,7 @@ async function rationWindow() {
   world?.openGateNow();
   toast(L.rationGate, 'good');
 }
-type NaveHow = 'pub' | 'pt' | 'guild' | 'down';
+type NaveHow = 'pub' | 'pt' | 'guild';
 /**
  * 146차 공대: 대회당 문 — 입장(안에 누가 싸우고 있어도 12인까지 함께) · 파티 입장(파티끼리 묶여 12인까지 — 3인 파티 넷 · 2인 파티 여섯) ·
  * 길드 입장(한 길드만 — 인원수를 정한 길드원과 입장 대기를 누른 길드원이 다 모이면 함께) · 이번 주에 이겼으면 14층으로
@@ -3619,7 +3623,6 @@ async function enterNave(noAsk = false, how?: NaveHow) {
     const opts: [NaveHow | null, string][] = [['pub', L.naveInPub]];
     if (inParty) opts.push(['pt', L.naveInParty]);
     opts.push(['guild', L.naveInGuild]);
-    if (insitorPassOk() && floorCap() >= 14) opts.push(['down', L.naveDown14]);
     opts.push([null, L.naveBye]);
     const c = await dlg.choose(opts.map((o) => o[1]));
     const pickd = dlg.cancelled || c < 0 ? null : opts[c]?.[0] ?? null;
@@ -3627,7 +3630,6 @@ async function enterNave(noAsk = false, how?: NaveHow) {
     if (!pickd) return;
     how = pickd;
   }
-  if (how === 'down') { await enterHell(14, 'down'); return; } // 이번 주 통행: 대회당 안 계단 길로 곧장 14층
   if (how === 'guild') { void naveGuildQueue(); return; }
   if (how === 'pt' && !inParty) { toast(L.navePartyNone); return; }
   if (!world || world.zone.hell?.nave) return;
@@ -3687,10 +3689,21 @@ async function naveGuildQueue() {
   waitB.onclick = () => { setRow.hidden = true; void join(0); };
   document.body.appendChild(el);
 }
-/** 들어서며 혼잣말 넷 — 내 머리 위 (화면 한가운데) · 걸으며 듣는다 */
+/** 148차: 혼잣말은 화면 한가운데 (말풍선은 인시토르만) — 한 줄씩 천천히 떠올랐다 사라진다 · 걸으며 읽는다 */
+let monoEl: HTMLDivElement | null = null;
+function monoMid(text: string, ms = 2600) {
+  if (!monoEl || !monoEl.isConnected) { monoEl = document.createElement('div'); monoEl.className = 'mono-mid'; monoEl.setAttribute('aria-live', 'polite'); document.body.appendChild(monoEl); }
+  const el = monoEl, p = document.createElement('p');
+  p.textContent = text;
+  el.replaceChildren(p);
+  requestAnimationFrame(() => p.classList.add('on'));
+  setTimeout(() => { p.classList.remove('on'); setTimeout(() => { if (p.parentNode === el) p.remove(); }, 600); }, ms);
+}
+/** 들어서며 혼잣말 넷 — 화면 한가운데 · 걸으며 듣는다 */
+let naveEmpty = false, naveLocked = false;
 async function naveMono() {
   await naveSleep(1600);
-  for (const line of t().insitorMono) { if (!world?.zone.hell?.nave) return; world.monoSay(line); await naveSleep(2900); }
+  for (const line of t().insitorMono) { if (!world?.zone.hell?.nave) return; monoMid(line, 2600); await naveSleep(2900); }
 }
 /** 대회당에서 나선다 (문 · 이긴 뒤 · 쓰러진 뒤) — 13층 대회당 문 앞으로 */
 async function leaveNave(why: 'door' | 'win' | 'dead') {
@@ -3724,12 +3737,28 @@ async function insitorLines() {
   if (first) { h.insitorAns = true; save(state); }
   if (world === w) w.insitorFight();
 }
+/** 148차 제단 뒤 사다리 문: 찬송이 멎었으면(이번 주에 이겼거나 · 14층에서 올라온 빈 대회당) 14층으로 내려간다 */
+async function naveLadderDown() {
+  if (!world?.zone.hell?.nave || busy || dlg.isOpen) return;
+  if (naveLocked) return; // 이긴 직후 — 곧 저절로 내려간다
+  if (!insitorPassOk() && !naveEmpty) { toast(t().naveLadderShut); return; }
+  if (!(await moveAsk(t().moveDown.replace('{n}', '14')))) return;
+  stopHymn(true);
+  await enterHell(14, 'down');
+}
+/**
+ * 148차 이긴 뒤: 30초 동안 떨어진 것을 줍는다 (대회당 밖으로 나갈 수 없다) → 화면 한가운데 '아... 이제 조용하다.' → 제단 뒤 사다리로 14층
+ */
 function insitorWon() {
   state.insitorPass = Date.now() + INSITOR_PASS_MS; save(state); // 145차: 이레 동안 13 · 14층
   stopHymn(true);
-  setTimeout(() => { if (world?.zone.hell?.nave) world.monoSay(t().insitorDown); }, 2400);
+  naveLocked = true;
   clearTimeout(naveOutT);
-  naveOutT = window.setTimeout(() => void leaveNave('win'), NAVE_OUT_MS); // 145차: 이기면 대회당 밖으로 · 146차: 14층이 열렸으면 14층으로 (leaveNave)
+  naveOutT = window.setTimeout(() => {
+    if (!world?.zone.hell?.nave) { naveLocked = false; return; }
+    monoMid(t().insitorDown, 3200);
+    naveOutT = window.setTimeout(() => { naveLocked = false; void leaveNave('win'); }, 3600);
+  }, NAVE_LOOT_MS);
 }
 
 async function staffGuardTalk(name: string) {
@@ -3830,14 +3859,14 @@ async function passUp() {
     if (exit === 'alley') { rebirthGate(); return; }
     toast(exit === 'ferry' ? L.ferryGo : L.fordGo);
     if (exit === 'ford' || f === 14) { busy = true; await world?.climbUp(); busy = false; } // 94차: 늪 너머 언덕의 널계단을 오른다 · 147차 14층 굴뚝 사다리
-    enterHell(f - 1, 'up');
+    enterHell(f - 1, f === 14 ? 'naveUp' : 'up'); // 148차: 14층 사다리는 대회당 제단 뒤로 이어진다
   };
   if (adminPass() || capeGate(f)) { // 94차 후속: 관리자 투명 — 층주 · 통행세 · 구르마 · 시련 없이 그대로 오른다 · 141차 하르덴의 망토 (12층까지)
     if (!(await moveAsk(exit === 'alley' ? L.moveLobby : L.moveUp.replace('{n}', String(f - 1))))) return;
     toast(adminPass() ? L.adminDoor : X141[lang()].cloakPass);
     if (exit === 'alley') { rebirthGate(); return; }
     if (exit === 'gate' || exit === 'ford') { busy = true; await world?.climbUp(); busy = false; }
-    enterHell(f - 1, 'up');
+    enterHell(f - 1, f === 14 ? 'naveUp' : 'up');
     return;
   }
   // 43차 5층 상승 시련: 가면을 벗고, 자기가 어떤 사람인지 사실대로 말해야 위로 간다 (한 번 통과하면 그 영혼은 다시 묻지 않는다)

@@ -412,6 +412,15 @@ export const GURMA_FULL = 1000; // 94차: 100 → 1000 (100 · 200개씩 여러 
 /** 94차: 배부른 구르마가 자는 시간 — 이 동안만 여울을 건널 수 있다 */
 export const GURMA_NAP_MS = 30_000; // 146차: 3분 → 30초 (깨는 소리를 듣고 건너던 사람이 뛰어야 한다)
 /** 146차: 먹고 깬 구르마의 '더부룩' — 깰 때마다 한 겹(최대 3겹), 마지막으로 깬 뒤 10분 동안. 겹마다 한 대 +30% · 걸음 +12% */
+/**
+ * 148차 공대 인시토르 (서버 · 혼자 길 모두 같은 값): 혼자 90,000 · 한 사람 늘 때마다 +30,000 (12인 420,000) · 한 대 ×1.7
+ * 146차 32,000은 혼자서도 쓰러졌다 — 혼자서는 버티기 힘들게, 여럿이 모일수록 할 만하게
+ */
+export const NAVE_CAP = 12;
+export const NAVE_HP_BASE = 90000, NAVE_HP_PER = 30000;
+export const naveHp = (n: number) => NAVE_HP_BASE + NAVE_HP_PER * (Math.max(1, Math.min(NAVE_CAP, n)) - 1);
+export const NAVE_DMG = 1.7;
+export const naveCastMul = (n: number) => Math.max(0.55, 0.85 - 0.028 * (Math.max(1, n) - 1));
 export const GURMA_RAGE_MAX = 3;
 export const GURMA_RAGE_MS = 600_000;
 export const gurmaRageDmg = (n: number) => 1 + 0.3 * Math.max(0, Math.min(GURMA_RAGE_MAX, n));
@@ -1721,6 +1730,8 @@ export function hymnNave(): Zone {
   ([[10, 12, 128], [23, 12, 128], [10, 24, 60], [23, 24, 128], [10, 34, 128], [23, 34, 46], [10, 44, 128], [23, 44, 128]] as const).forEach(([i, j, h], k) => B(i, j, 1, 1, h, 'navepillar', k));
   // 신도석 (가운데 통로를 두고 두 줄씩)
   for (const j of [27, 30, 33, 36, 39, 42]) { B(11, j, 3, 1, 16, 'pew', j); B(20, j, 3, 1, 16, 'pew', j + 1); }
+  // 148차 제단 뒤(북동쪽 구석): 14층으로 오르내리는 사다리 문 — 아치 안 어둠 속으로 쇠사다리가 내려간다
+  B(22, 7, 2, 1, 64, 'naveladder');
   // 남쪽 끝: 나가는 큰 문 (13층 계단 대기소로)
   B(13, 51, 8, 1, 112, 'navedoor');
   // 벽 곁의 등불
@@ -1729,7 +1740,7 @@ export function hymnNave(): Zone {
   const far = { i: 1, j: 1 };
   naveCache = finalize({
     id: NAVE_ID, W, H, tiles, buildings, props, lanes: [], door: exit, spawn: enter, shop: false,
-    hell: { floor: 13, rest: { i: enter.i, j: enter.j, r: 0 }, up: far, down: far, boss: far, spawns: [], exit: 'gate', shape: 'square', souls: [], vendors: [], posts: [], villages: [], safes: [], nave: { ins: [16 + OX, 13 + OY], trig: 25 + OY, exit, enter } },
+    hell: { floor: 13, rest: { i: enter.i, j: enter.j, r: 0 }, up: far, down: far, boss: far, spawns: [], exit: 'gate', shape: 'square', souls: [], vendors: [], posts: [], villages: [], safes: [], nave: { ins: [16 + OX, 13 + OY], trig: 25 + OY, exit, enter, ladder: { i: 22 + OX, j: 8 + OY } } },
   });
   return naveCache;
 }

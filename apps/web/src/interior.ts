@@ -33,7 +33,7 @@ export function canEnter(b: Building) {
   if (b.cat === 'home' || b.cat === 'estate') return true; // 24차 내 집 · 35차 사는 집
   if (b.cat === 'palace') return true; // 46차 천국 본청
   if (b.cat === 'dtemple') return true; // 69차 12층 지옥 군주의 신전
-  if (b.hk === 'ration') return true; // 147차 14층 배급 창 (반쪽빵을 돌려준다)
+  if (b.hk === 'ration' || b.hk === 'naveladder') return true; // 147차 14층 배급 창 (반쪽빵을 돌려준다)
   if (b.cat === 'billboard') return true; // 83차 광고판 빌딩 1층 광고 창구
   if (b.mafia) return true; // 100차 간판 없는 범죄조직 사무실
   if (b.cat === 'shipctr' || b.cat === 'hbath' || b.cat === 'hwc') return true; // 90차

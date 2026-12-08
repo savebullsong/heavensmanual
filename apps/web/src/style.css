@@ -2005,3 +2005,8 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .tear-scene canvas { width: 100%; height: 100%; display: block; filter: grayscale(1) contrast(1.05); }
 .tear-scene .ts-line { position: absolute; left: 0; right: 0; bottom: max(12vh, 64px); margin: 0; text-align: center; color: #d8d8d8; font-size: clamp(15px, 2.2vw, 20px); letter-spacing: 0.08em; opacity: 0; transition: opacity 0.5s ease; text-shadow: 0 1px 8px #000; }
 .tear-scene .ts-line.on { opacity: 0.92; }
+
+/* 148차 혼잣말 — 화면 한가운데 (말풍선은 인시토르만) · 천천히 떠올랐다 사라진다 */
+.mono-mid { position: fixed; left: 0; right: 0; top: 38%; z-index: 30; pointer-events: none; display: flex; justify-content: center; padding: 0 24px; }
+.mono-mid p { margin: 0; max-width: min(640px, 92vw); padding: 10px 18px; text-align: center; font-size: clamp(15px, 2.1vw, 19px); line-height: 1.6; letter-spacing: 0.02em; color: #efe6d2; font-style: italic; text-shadow: 0 0 2px #000, 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 24px rgba(0, 0, 0, 0.8); background: radial-gradient(ellipse at center, rgba(8, 6, 10, 0.55), rgba(8, 6, 10, 0) 72%); opacity: 0; transform: translateY(6px); transition: opacity 0.6s ease, transform 0.6s ease; text-wrap: balance; }
+.mono-mid p.on { opacity: 1; transform: none; }

@@ -1,6 +1,8 @@
 // 145차: 13층 찬송의 대회당 (봉인된 계단 위 · 문을 열면 인시토르가 기다리는 안쪽 — 혼자 · 파티원끼리의 인스턴트)
 export const more145 = {
   ko: {
+    naveLockedOut: '문이 꿈쩍하지 않는다. 아직 이곳에서 할 일이 남았다.',
+    naveLadderShut: '사다리 문 너머로 찬송이 거꾸로 올라온다. 찬송이 멎기 전에는 내려갈 수 없다.',
     hell15Sealed: '우물 바닥에서 도르래 소리만 올라온다. 아직은 내려갈 수 없다.',
     rationName: '배급 창',
     rationAsk: '창살 너머에서 손 하나가 나온다. "반쪽은 어디 갔습니까." — 가진 반쪽빵 {n} / {m}',
@@ -58,6 +60,8 @@ export const more145 = {
     } as Record<string, string>,
   },
   th: {
+    naveLockedOut: 'ประตูไม่ขยับเลย ยังมีเรื่องต้องทำที่นี่',
+    naveLadderShut: 'เพลงสวดไหลย้อนขึ้นมาจากหลังประตูบันไดลิง ลงไปไม่ได้จนกว่าเพลงสวดจะหยุด',
     hell15Sealed: 'มีแต่เสียงรอกดังขึ้นมาจากก้นบ่อ ยังลงไปไม่ได้',
     rationName: 'ช่องแจกจ่าย',
     rationAsk: 'มือหนึ่งยื่นออกมาจากซี่กรง "อีกครึ่งหายไปไหน" — ขนมปังครึ่งก้อนที่มี {n} / {m}',
@@ -115,6 +119,8 @@ export const more145 = {
     } as Record<string, string>,
   },
   en: {
+    naveLockedOut: 'The door won\'t budge. There is still something to do here.',
+    naveLadderShut: 'The hymn rises backwards up through the ladder door. You cannot go down until it stops.',
     hell15Sealed: 'Only the creak of a pulley rises from the bottom of the well. You cannot go down yet.',
     rationName: 'Ration window',
     rationAsk: 'A hand comes out between the bars. "Where did the other half go?" — Half-loaves on you: {n} / {m}',
