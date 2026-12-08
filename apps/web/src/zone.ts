@@ -48,7 +48,7 @@ export interface Building {
   mon?: { face: 'L' | 'R'; a: number; len: number; z0?: number };
 }
 /** 지옥: 초가집 · 감옥 · 뼈집 · 대형 짐승 시체 · 뼈 무더기 · 내장 더미 */
-export type HellBuildKind = 'thatch' | 'prison' | 'bonehouse' | 'carcass' | 'bonepile' | 'guts' | 'butcher' | 'stall' | 'burnt' | 'idol' | 'smithy' | 'maskhouse' | 'puppetshop' | 'mineshaft' | 'puppetidol' | 'mirrorhall' | 'cellblock' | 'chaingiant' | 'hunthut' | 'clockhouse' | 'kennel' | 'oldpost' | 'junkyard' | 'library' | 'flaghall' | 'demontemple' | 'apostle' | 'lordstatue' | 'dragonbones' | 'edgeseat' | 'rothall' | 'bookstack' | 'palaceruin' | 'abyssshard' | 'sealstair' | 'navewall' | 'navepillar' | 'pew' | 'hymnorgan' | 'navedoor' | 'bakehouse' | 'ration' | 'ovenrow' | 'naveladder' | 'well14'; // 145차 찬송의 대회당 안쪽 (무너진 벽 · 기둥 · 신도석 · 확성기 오르간 · 나가는 문) · // 34차 smithy = 4층 칼드렉의 대장간 · 43차 5층: 안과 밖이 다른 집 · 인형술사 마리의 공방
+export type HellBuildKind = 'thatch' | 'prison' | 'bonehouse' | 'carcass' | 'bonepile' | 'guts' | 'butcher' | 'stall' | 'burnt' | 'idol' | 'smithy' | 'maskhouse' | 'puppetshop' | 'mineshaft' | 'puppetidol' | 'mirrorhall' | 'cellblock' | 'chaingiant' | 'hunthut' | 'clockhouse' | 'kennel' | 'oldpost' | 'junkyard' | 'library' | 'flaghall' | 'demontemple' | 'apostle' | 'lordstatue' | 'dragonbones' | 'edgeseat' | 'rothall' | 'bookstack' | 'palaceruin' | 'abyssshard' | 'sealstair' | 'navewall' | 'navepillar' | 'pew' | 'hymnorgan' | 'navedoor' | 'bakehouse' | 'ration' | 'ovenrow' | 'naveladder' | 'well14' | 'capsule'; // 145차 찬송의 대회당 안쪽 (무너진 벽 · 기둥 · 신도석 · 확성기 오르간 · 나가는 문) · // 34차 smithy = 4층 칼드렉의 대장간 · 43차 5층: 안과 밖이 다른 집 · 인형술사 마리의 공방
 /** fence o: 0 = i 방향, 1 = j 방향, 2 = 모서리 기둥 */
 export interface Prop { i: number; j: number; kind: 'tree' | 'lamp' | 'pillar' | 'cart' | 'fence' | 'pole' | 'spirit' | 'moto' | 'plant' | 'bin' | 'stools' | 'pushcart' | HellDecorKind | 'sunbed' | 'parasol' | 'giraffe' | 'elephant' | 'lion' | 'zebra' | 'flamingo' | 'panda' | 'fountain' | 'balloons' | 'icecream' | 'zoobar' | 'zoogate' | 'hcafe' | 'hcart' | 'swimmer' | 'ktree' | 'klamp' | 'kbusstop' | 'kmetro' | 'kplanter' | 'kbench' | 'kbollard' | 'dwall' | 'xbarrier' | 'xhedge' | 'xhedgek'; o?: number }
 /** 지옥 소품: 경계 바위·성벽, 뼈, 해골 더미, 꼬챙이, 가마솥, 철창, 마을 불빛, 고문 장면(움직임) */
@@ -176,11 +176,13 @@ export interface HellInfo {
   /** 60차 칠흑 구역 (8층부터): 1 = 빛이 하나도 없다 (반딧불이 등롱이 발밑을 밝힌다) */
   dark?: Uint8Array;
   /** 145차 찬송의 대회당 안쪽 (13층 인스턴트): 인시토르가 솟는 자리 · 이 줄(j)을 넘어 제단 쪽으로 가면 솟는다 · 나가는 문 앞 · 들어와 서는 자리 */
+  /** 148차 시험: 사제의 부활 캡슐 앞 샤워 자리 (7층 층계 대기소) */
+  capsule?: { i: number; j: number };
   nave?: { ins: [number, number]; trig: number; exit: { i: number; j: number }; enter: { i: number; j: number }; /** 148차 제단 뒤 사다리 문 (14층으로 오르내린다) — 그 앞 칸 */ ladder: { i: number; j: number } };
 }
 
 /** 22차: 지옥 마을 장사꾼 — 고깃간 · 물장수 · 넝마 · 약장수 · 장사꾼 · 무기상 · 지옥호텔 지배인 · 서큐버스 (층마다 한 명씩) */
-export type HellVendor = 'dumi' | 'parlo' | 'butcher' | 'water' | 'junk' | 'medic' | 'trader' | 'arms' | 'hotel' | 'succubus' | 'smith' | 'puppeteer' | 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter' | 'scribe'; // 60차: 8층 루카 · 9층 템포 · 떠도는 반딧불이 · 59차: 7층 열쇠 노인 클라비스 · 6층 거울 속 인간 // 30차: 대장장이 · 43차: 5층 인형술사 마리
+export type HellVendor = 'capriest' | 'dumi' | 'parlo' | 'butcher' | 'water' | 'junk' | 'medic' | 'trader' | 'arms' | 'hotel' | 'succubus' | 'smith' | 'puppeteer' | 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter' | 'scribe'; // 60차: 8층 루카 · 9층 템포 · 떠도는 반딧불이 · 59차: 7층 열쇠 노인 클라비스 · 6층 거울 속 인간 // 30차: 대장장이 · 43차: 5층 인형술사 마리
 
 export function tileAt(z: Zone, i: number, j: number): TileType {
   if (i < 0 || j < 0 || i >= z.W || j >= z.H) return 'void';

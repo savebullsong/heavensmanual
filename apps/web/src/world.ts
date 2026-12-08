@@ -5873,6 +5873,25 @@ export class WorldScene {
     const [sx, sy] = iso(x, y);
     g.ellipse(sx, sy, r * 45.25, r * 22.6).fill({ color: col, alpha: 0.32 }).stroke({ color: col, width: 2, alpha: 0.9 });
   }
+  /** 148차 시험: 쓰러진 자리(지금 내 자리)에서 캡슐이 가장 가까운 속죄의 회당(없으면 마을)보다 가까운가 — 직선거리 */
+  capsuleCloser(ci: number, cj: number): boolean {
+    const p = this.player, dc = Math.hypot(ci + 0.5 - p.x, cj + 0.5 - p.y);
+    const a = this.nearestAtone(), v = this.nearestVillage();
+    const da = a ? Math.hypot(a.spot[0] + 0.5 - p.x, a.spot[1] + 0.5 - p.y) : Math.hypot(v.i + 0.5 - p.x, v.j + 0.5 - p.y);
+    return dc < da;
+  }
+  /**
+   * 148차 시험 부활 캡슐: 캡슐 앞 좁은 샤워 자리에서 깨어난다 — 캡슐 빛 · 에틸라 가루 · 곁의 사제가 한마디. 여럿이면 같은 칸에 겹친다 (그 자리가 그렇게 좁다)
+   */
+  capsuleRevive(i: number, j: number, hp: number, line: string) {
+    const p = this.player;
+    this.placeNear(i, j, hp);
+    p.x = i + 0.5; p.y = j + 0.5; p.path = []; p.target = null; p.dir = 'se';
+    this.ethylaDust(p, 70, 2.2);
+    sfx.sift();
+    const pr = this.walkers.find((w) => w.vend === 'capriest');
+    setTimeout(() => { if (pr && !pr.sprite.destroyed) this.bubble(pr, line); }, 700);
+  }
   /** 147차 14층 배급 창: 반쪽빵을 돌려준 사람에게 위층 문이 열린다 (층주가 쓰러졌을 때와 같은 그림) */
   openGateNow() { if (this.bossDown) return; this.bossDown = true; this.drawFeatures(); }
   /** 147차 두미의 구름맛 빵: 곁(4칸)의 깨어 있는 구르마에게 — 10초 동안 잠든다 (서버 구르마면 서버가 모두에게) */

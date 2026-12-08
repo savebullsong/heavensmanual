@@ -1673,9 +1673,27 @@ export function hellZone(floor: number): Zone {
       if (to) spawns[n] = to; else spawns.splice(n, 1);
     }
   }
+  // 148차 시험 (7층 층계 대기소): 사제 한 명 · 부활 캡슐 하나 · 아주 좁은 샤워 자리 — 죽은 곳에서 마을(속죄의 회당)보다 가까우면 여기서 깨어난다 (상점은 없다)
+  let capsule: { i: number; j: number } | undefined;
+  if (floor === 7) {
+    const ground = (i: number, j: number) => i > 1 && j > 1 && i < W - 2 && j < H - 2 && (tiles[j * W + i] === TI.walk || tiles[j * W + i] === TI.soi || tiles[j * W + i] === TI.lot || tiles[j * W + i] === TI.park) && !buildings.some((b) => i >= b.i0 - 1 && i < b.i0 + b.w + 1 && j >= b.j0 - 1 && j < b.j0 + b.d + 1);
+    let best: [number, number] | null = null, bd = Infinity;
+    for (let dj = -4; dj <= 4; dj++) for (let di = -4; di <= 4; di++) {
+      const i = SU.i + di, j = SU.j + dj, dd = Math.hypot(di - 2.5, dj + 1);
+      if (dd < bd && ground(i, j) && ground(i, j + 1) && ground(i - 1, j + 1) && ground(i + 1, j + 1)) { bd = dd; best = [i, j]; }
+    }
+    if (best) {
+      const [ci, cj] = best;
+      tiles[cj * W + ci] = TI.block;
+      buildings.push({ i0: ci, j0: cj, w: 1, d: 1, h: 58, cat: 'generic', color: '#2a2e30', hk: 'capsule' });
+      for (let n = props.length - 1; n >= 0; n--) { const q = props[n]; if (Math.abs(q.i - ci) <= 1 && q.j >= cj && q.j <= cj + 1) props.splice(n, 1); }
+      capsule = { i: ci, j: cj + 1 };
+      vendors.push({ i: ci - 1, j: cj + 1, kind: 'capriest' });
+    }
+  }
   const z = finalize({
     id: `hell-${floor}`, W, H, tiles, buildings, props, lanes: [], door, spawn: door,
-    hell: { floor, rest: NOV ? { i: SU.i, j: SU.j, r: 4 } : { i: C.i, j: C.j, r: VR }, up: U, down: D, boss: B, talus: TL ?? undefined, spawns, exit, ...(staff ? { staff } : {}), shape, souls, vendors, posts, region, villages, safes, hazard, ...(pgates.length ? { gates: pgates } : {}), ...(giant ? { giant } : {}), ...(dark ? { dark } : {}), vista: { up: vistaUp, down: vistaDown } },
+    hell: { floor, ...(capsule ? { capsule } : {}), rest: NOV ? { i: SU.i, j: SU.j, r: 4 } : { i: C.i, j: C.j, r: VR }, up: U, down: D, boss: B, talus: TL ?? undefined, spawns, exit, ...(staff ? { staff } : {}), shape, souls, vendors, posts, region, villages, safes, hazard, ...(pgates.length ? { gates: pgates } : {}), ...(giant ? { giant } : {}), ...(dark ? { dark } : {}), vista: { up: vistaUp, down: vistaDown } },
   });
   // 50차 물에 들어가기: 뭍에서 몇 칸째인지 (물가 1칸은 다치며 건너고, 그 너머는 죽음 — 지옥인들이 가까운 마을로 가려고 일부러 뛰어든다)
   {

@@ -1018,6 +1018,7 @@ export function drawHellBuild(b: Building, kind: HellBuildKind, theme: Theme): {
   if (kind === 'palaceruin') return palaceRuin(b);
   if (kind === 'abyssshard') return abyssShard(b);
   if (kind === 'idol') return theme === 'bakery' ? breadScale(b) : theme === 'ash' ? demonIdol(b) : theme === 'swamp' ? hungryMaw(b) : theme === 'forge' ? greatAnvil(b) : theme === 'mask' ? maskIdol(b) : theme === 'mirror' ? mirrorIdol(b) : theme === 'prison' ? lockIdol(b) : theme === 'forest' ? huntIdol(b) : theme === 'clock' ? clockIdol(b) : theme === 'rot' ? rotIdol(b) : theme === 'abyss' ? abyssIdol(b) : bloodScale(b);
+  if (kind === 'capsule') return capsulePod(b);
   if (kind === 'well14') return well14(b);
   if (kind === 'naveladder') return naveLadder(b);
   if (kind === 'bakehouse') return bakeHouse(b);
@@ -3192,6 +3193,31 @@ function well14(b: Building) {
   for (const a of [i0 + 0.25, i1 - 0.25]) line(P(a, cj, 18), P(a, cj, Hw - 6), 3, '#3a2a20'); // 도르래 기둥
   line(P(i0 + 0.15, cj, Hw - 6), P(i1 - 0.15, cj, Hw - 6), 3, '#4a3626');
   { const [x, y] = P(ci, cj, Hw - 6); g.fillStyle = '#2a2420'; g.beginPath(); g.arc(x, y + 3, 5, 0, Math.PI * 2); g.fill(); line([x, y + 8], [x + 1, y + 26], 1, '#8a7a5a'); } // 도르래 · 끊긴 줄
+  finish();
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+
+/** 148차 시험 (7층): 사제의 부활 캡슐 — 녹슨 쇠 받침 위 둥근 유리 원통 하나 · 안에 옅은 에틸라 빛 · 위에서 내려온 관 · 곁에 샤워 꼭지 하나 (아주 좁다) */
+function capsulePod(b: Building) {
+  const Hw = b.h, top = Hw + 30;
+  const cv = canvasFor(b, top, 18);
+  const { P, R, line, finish, g } = cv;
+  const { i0, j0, w, d } = b, ci = i0 + w / 2, cj = j0 + d / 2;
+  const [bx, by] = P(ci, cj, 0);
+  g.fillStyle = '#2a2e30'; g.beginPath(); g.ellipse(bx, by, 17, 8, 0, 0, Math.PI * 2); g.fill(); // 받침
+  g.fillStyle = '#3e4446'; g.beginPath(); g.ellipse(bx, by - 3, 15, 7, 0, 0, Math.PI * 2); g.fill();
+  const H2 = Hw - 8;
+  const gr = g.createLinearGradient(bx - 13, 0, bx + 13, 0); gr.addColorStop(0, 'rgba(150,220,200,0.18)'); gr.addColorStop(0.35, 'rgba(200,255,235,0.42)'); gr.addColorStop(1, 'rgba(120,180,170,0.14)');
+  g.fillStyle = gr; g.fillRect(bx - 13, by - 3 - H2, 26, H2); // 유리 원통
+  g.fillStyle = 'rgba(190,255,230,0.5)'; g.beginPath(); g.ellipse(bx, by - 3 - H2, 13, 6, 0, 0, Math.PI * 2); g.fill();
+  const gl = g.createRadialGradient(bx, by - H2 * 0.45, 0, bx, by - H2 * 0.45, 22); gl.addColorStop(0, 'rgba(160,255,220,0.35)'); gl.addColorStop(1, 'rgba(160,255,220,0)'); g.fillStyle = gl; g.fillRect(bx - 24, by - H2 * 0.45 - 24, 48, 48); // 에틸라 빛
+  for (const sx of [-13, 13]) line([bx + sx, by - 3], [bx + sx, by - 3 - H2], 2, '#8a7a4a'); // 놋쇠 테
+  for (const z of [0.2, 0.62]) { g.strokeStyle = '#8a7a4a'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(bx, by - 3 - H2 * z, 13, 6, 0, 0, Math.PI); g.stroke(); }
+  g.fillStyle = '#3a3e40'; g.beginPath(); g.ellipse(bx, by - 6 - H2, 14, 6.5, 0, 0, Math.PI * 2); g.fill(); // 뚜껑
+  line([bx, by - 9 - H2], [bx + 6, by - 26 - H2], 3, '#2a2e30'); // 위로 이어진 관
+  const [sx2, sy2] = P(i0 + w + 0.3, j0 + d + 0.25, 0); // 곁의 샤워 꼭지 (좁은 샤워 자리)
+  line([sx2, sy2], [sx2, sy2 - 46], 2, '#5a5a56'); line([sx2, sy2 - 46], [sx2 - 9, sy2 - 46], 2, '#5a5a56'); R(sx2 - 12, sy2 - 45, 6, 2, '#8a8a84');
+  for (let k = 0; k < 6; k++) R(sx2 - 12 + (k % 3) * 2, sy2 - 40 + k * 5, 1, 2, 'rgba(180,240,220,0.6)'); // 물방울
   finish();
   return { canvas: cv.c, x: cv.minX, y: cv.minY };
 }
