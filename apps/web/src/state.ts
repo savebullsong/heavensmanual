@@ -25,6 +25,8 @@ export interface Save {
   crusadeLast?: number;
   /** 145차: 인시토르를 이긴 사람은 이레 동안 13 · 14층을 오간다 — 끝나는 시각 (ms) */
   insitorPass?: number;
+  /** 147차 눈물 젖은 빵: 마지막으로 먹은 날(UTC 일수) · 신앙 +1이 끝나는 때 (ms) */
+  tearDay?: number; tearUntil?: number;
   crusade?: { floor: number; at: number; got: Record<string, number>; kills: number; /** 떠나기 전 지옥 진행 (돌아오면 되돌린다) */ snap: unknown; exp0: number; rank0: number; /** 61차 후속: 노을의 남은 체력 */ nhp?: number };
   /** 은행 통장: 죽어도 남는다 (영혼이 아니라 계정·기기에 붙음) */
   bank?: number;

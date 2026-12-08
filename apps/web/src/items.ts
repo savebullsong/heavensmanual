@@ -26,7 +26,7 @@ export interface ItemDef {
   /** 54차 짐꾼 가방 · 리어카: 가지고 있으면 무게 한도가 는다 (리어카는 걸음이 조금 느려진다) */
   carry?: number; slow?: number;
   name: Record<Lang, string>;
-  store?: 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star' | 'peddler'; // 88차 peddler: 3층 잡상인만 (마늘 · 양파) // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
+  store?: 'dumi' | 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star' | 'peddler'; // 88차 peddler: 3층 잡상인만 (마늘 · 양파) // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
   now?: boolean; // 가게에서 바로 먹는다 (가방에 넣지 않음)
   hell?: boolean; // 지옥의 우주새(황혼)에서만, 노전으로 판다
   /** 45차 천국의 물건: 천국(과 노을과의 지옥 정벌)에서만 쓴다 · 현실·지옥에서 팔리지 않는다 · 환생하면 사라진다 */
@@ -44,7 +44,7 @@ export interface ItemDef {
   costume?: 'patient' | 'parrot' | 'raincoat';
   /** 98차 처음 옷 (새 생을 시작할 때 고르는 상의 · 하의) */
   starter?: boolean;
-  use?: 'diary' | 'marionette' | 'wear' | 'tame' | 'letter' | 'ethyla' | 'birdfeed'; // 127차 birdfeed: 앵무새 먹이 (사람이 먹으면 머리 위로 하트만) // 88차 ethyla: 순수한 에틸라 파우더 — 장비를 골라 뿌린다
+  use?: 'cloud' | 'tear' | 'diary' | 'marionette' | 'wear' | 'tame' | 'letter' | 'ethyla' | 'birdfeed'; // 127차 birdfeed: 앵무새 먹이 (사람이 먹으면 머리 위로 하트만) // 88차 ethyla: 순수한 에틸라 파우더 — 장비를 골라 뿌린다
   /** 88차: 근접 무기에 불이 붙어 있다 — 맞은 상대가 3초 동안 탄다 (노을의 냄비) */
   burn?: boolean;
   /** 88차: 세는 단위 (g = 그램 — 미정제 에틸라 파우더) */
@@ -377,6 +377,9 @@ export const ITEMS: ItemDef[] = [
   // 146차 14층 반쪽빵 골목의 고유 물건 — 반달 쌍검(두 손 · 빠르게) · 그을린 반달 펜던트(치명타 +1% · 방어 +1, 방어 사다리 밖: 특별한 힘이 주인)
   { key: 'twinmoon', cat: 'weapon', price: 2_520_000, atk: 19, dual: true, hell: true, floor: 14, store: 'drop', sprite: 'saber', icon: 'twinmoon', wtint: '#d8cfc0#3a2414', name: { ko: '반달 쌍검', th: 'ดาบคู่จันทร์ครึ่งเสี้ยว', en: 'Half-moon twin blades' } },
   { key: 'halfmoonpendant', cat: 'armor', price: 840_000, def: 1, crit: 1, wear: 'neck', hell: true, floor: 14, store: 'drop', icon: 'amulet', tint: '#c89a5a', name: { ko: '그을린 반달 펜던트', th: 'จี้ครึ่งจันทร์ไหม้เกรียม', en: 'Scorched half-moon pendant' } },
+  // 147차 14층 빵꼬다리 장수 두미: 구름맛 빵(2층 구르마를 10초 재운다 — 그 10초만 여울이 열린다) · 눈물 젖은 빵(하나만 · 하루 한 번 · 흑백 교회에서 조용히 먹는다 · 3시간 동안 신앙 +1)
+  { key: 'cloudbread', cat: 'goods', price: 2400, hell: true, store: 'dumi', use: 'cloud', icon: 'cake', kg: 0.1, name: { ko: '구름맛 빵', th: 'ขนมปังรสเมฆ', en: 'Cloud-flavoured bread' } },
+  { key: 'tearbread', cat: 'goods', price: 10000, hell: true, store: 'dumi', use: 'tear', one: true, icon: 'cake', kg: 0.2, name: { ko: '눈물 젖은 빵', th: 'ขนมปังชุ่มน้ำตา', en: 'Tear-soaked bread' } },
   { key: 'burntcrust', cat: 'goods', price: 140, heal: 1700, hell: true, floor: 14, store: 'drop', icon: 'cake', name: { ko: '탄 빵 껍질', th: 'เปลือกขนมปังไหม้', en: 'Burnt bread crust' } },
   { key: 'fallenstar', cat: 'armor', price: 780_000, def: 6, wear: 'neck', hell: true, floor: 13, store: 'drop', icon: 'amulet', tint: '#c8d0ff', name: { ko: '떨어진 별 조각', th: 'เศษดาวที่ร่วงหล่น', en: 'Shard of a fallen star' } },
   { key: 'starsilk', cat: 'armor', price: 900_000, def: 4, hell: true, floor: 13, store: 'drop', clothes: { part: 'top', col: '#6b4fb0' }, icon: 'tee', tint: '#6b4fb0', name: { ko: '꺼진 별빛 비단 속셔츠', th: 'เสื้อในไหมแสงดาวดับ', en: 'Dead-starlight silk undershirt' } }, // 122차 13층 상의 (드랍으로만)

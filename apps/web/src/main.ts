@@ -137,6 +137,9 @@ migrateHlost();
 if (!state.debtReset44) { if ((state.debt ?? 0) > 0) setTimeout(() => toast(t().debtWiped, 'good'), 2500); state.debt = 0; delete state.loans; state.debtReset44 = true; }
 save(state);
 const stats = () => (state.soul!.stats ??= newStats());
+/** 147차: 눈물 젖은 빵의 신앙 +1 (3시간) — 싸움 · 확률에 쓰는 값 (찍은 포인트는 그대로) */
+const tearOn = () => (state.tearUntil ?? 0) > Date.now();
+const effStats = () => (tearOn() ? { ...stats(), fai: stats().fai + 1 } : stats());
 const soulRank = () => state.soul?.rank ?? 1;
 /** 62차: 몸마다 타고난 체력 901~999 — 예전 저장은 처음 한 번 뽑는다 */
 const bornHp = () => (state.bornHp ??= rollBornHpIn(bornHpRange(state.trait))); // 122차: 특성의 폭 안에서
@@ -946,7 +949,7 @@ async function boot() {
   });
   window.addEventListener('pagehide', haltHidden);
   // 88차: 확인 창구(__hm)는 개발 서버에서만 — 배포판에서 ?debug로 물건을 만들어 넣을 수 있던 것을 막는다 ('아이템을 만들거나 복제하는 기능은 없다'는 소개 글과 맞게)
-  if (import.meta.env.DEV) (window as unknown as { __hm: unknown }).__hm = { scream: (v: sfx.Voice, m: 'attack' | 'pain') => { sfx.unlockAudio(); sfx.scream(v, sfx.spot(0, 0), m); }, hitWav: async (k: sfx.HitKind, body: sfx.Body, pitch = 1, size = 1) => { const b = await sfx.renderImpact(k, body, pitch, size); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let q = 0; q < a.length; q += 0x8000) str += String.fromCharCode(...a.subarray(q, q + 0x8000)); return btoa(str); }, screamWav: async (v: sfx.Voice, m: 'attack' | 'pain', size = 1, pitch = 1) => { const b = await sfx.renderScream(v, m, size, pitch); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let k = 0; k < a.length; k += 0x8000) str += String.fromCharCode(...a.subarray(k, k + 0x8000)); return btoa(str); }, orient: () => ({ ...orient, type: screen.orientation?.type }), social: { party: partyInvite, trade: tradeInvite, me: () => net.myId(), now: () => partyNow() }, doorWav: async (echo = false) => { const b = await sfx.renderDoor(echo); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let q = 0; q < a.length; q += 0x8000) str += String.fromCharCode(...a.subarray(q, q + 0x8000)); return btoa(str); }, crusade: (f: number) => startCrusade(f), gfx: () => gfxCompat(), mollo: () => talkToMollo(), yard: () => openMolloYard(), nameless: () => talkToNameless(), regal: () => talkToRegal(), star: () => talkToStarCounter(), guild: (tb: 'mine' | 'rank') => openGuild(tb), emb: () => openEmblemEditor({ create: true, emblem: randEmblem() }), rec: (k: 'd' | 'fb' | 'fl', w?: string) => addRecord(k, w), tame: () => useTameScroll(), luka: () => talkToLuka(), tempo: () => talkToTempo(), firefly: () => talkToFirefly(), post: () => postTalk(), adTalk: () => adTalk(), adPanel: (b: net.AdBoard) => openAdPanel(b), rebirth: (f: 'hell') => rebirthFrom(f), st: () => state, bankOpen: (n: string) => openBank(n), hbank: () => openHellBank(), hbankAsk: () => hbankProtest(), goatRoom: openGoatRoom, letter: openLetter, atone: openAtone, shop: () => shop, world: () => world, state, hell: enterHell, deed: recordDeed, interior: enterInterior, raid: setRaidForce, invade: setInvadeForce, pashar: () => talkToPashar(), bulda: () => talkToBulda(), border: (w: 'zero' | 'stillborn') => enterBorder(w), hellDeath: () => showHellDeath(), gearBag: () => { bagTab = 'gear'; renderBag(); }, useBag: (k: string) => useFromBag(k, document.createElement('div')), bodyLook: () => bodyLook(), mask: () => talkToMaskGirl(), gear: () => gear(), rooms: () => (world?.zone.buildings ?? []).map((b, k) => [k, roomKindOf(b), canEnter(b)]), leave: () => leaveInterior(), sales: () => salesTalk(), straw: () => strawSleep(), clerk: () => clerkTalk(), monkWin: () => { for (const w of (world as unknown as { walkers: { monkFist?: boolean; hp: number }[] }).walkers) if (w.monkFist) w.hp = 1; }, goZone: (zid: string, i: number, j: number) => { dropInterior(); if (world) { world.destroy(); world = null; net.leaveZone(); } void enterWorld([i, j], zid); }, store: (k: 'tools' | 'antique', n: string) => openStore(k, n), terrace: () => enterTerrace(), officer: () => talkToOfficer(), pasharTalk: () => talkToPashar(), cage: () => openCage(), parrot: () => talkToParrot(), hstore: (k: Exclude<HellVendor, 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter' | 'parlo' | 'scribe'>) => openHellStore(k), parlo: () => talkToParlo(), adminGo: (to: Parameters<typeof adminTeleport>[0]) => adminTeleport(to), hellDown: (f: number) => enterHell(f, 'down'), audioState: () => sfx.audioContext()?.state, mafiaTalk: () => mafiaTalk(), remit: (v: net.RemitVia) => openRemit(v), claimRemits: () => claimRemits(), smugSell: (k: string) => sellPrice(itemByKey(k)), smith: () => openSmith(), smithRef: () => openSmith(undefined, undefined, 'refine'), ethUse: () => openEthylaUse(), angryCab: () => world?.spawnAngryCab(pick(t().cabDemand)), atoneRevive: () => reviveAtAtone(), atoneDeaths: () => atoneDeathTalk(), soul: () => renderSoul(), give: (k: string) => { addToBag(itemByKey(k)); save(state); }, regear: () => world?.setGear(gear()), eco: () => openEcoStats(), perf: (v: boolean) => setPerf(v), xchTalk: () => talkToChanger(), shopIn: () => enterShop(true), hwang: () => talkToHwang(), ferum: () => talkToFerum(), parrotFeed: (n: number) => { state.parrotFed = n; save(state); }, h129: { ch: () => ({ ch: net.channelNow(), counts: [...net.channelCounts()], host: net.hostId(), mode: net.netModeNow(), stat: { ...net.colyStat } }), open: () => openChannels(), sw: (c: number) => switchChannel(c) }, h128: { dara: () => daraTalk(), prince: () => princeTalk(), jump: () => { princeJumpForce = true; }, maskRare: () => { maskRareForce = true; }, twins: () => { WorldScene.forceTwinMono = true; } }, h130: { leap: () => { WorldScene.forcePrinceLeap = true; }, jumpNow: () => world?.princeJump() }, wearW: (n: number) => { for (let i = 0; i < n; i++) wear('weapon'); }, setDura: (k: string, n: number) => { (state.dura ??= {})[k] = n; save(state); }, duraMax: (k: string) => duraMax(itemByKey(k)), ysalon: () => talkToSalon(), besk: () => talkToBesk(), grandpa: (h: boolean) => talkToGrandpa(h), mari: () => talkToMari(), marion: (k: string) => useMarionette(k), bare: () => bareTrial(), svc: (k?: Sanct) => { svcForce = true; if (k) void svcGo(k); }, svcEnd: () => { if (svc) svc.end = Date.now(); }, home: () => flyHome(), dept: (d: number) => enterDept(d), airport: (c: City) => { if (world) openAirport(c, world.playerTile()); }, cab: () => cabTalk(), cabBack: () => cabBack(), tickets: () => openTickets(), immig: () => immigration(), prison: () => toPrison(), hut: () => roomSwap(hhomeZone), ywTalk: () => talkToYellowWing(), sanct: () => sanctAngelTalk('test'), gift: (p: GiftPlace, n: string) => openDonate(p, n), repairCap: (k: string, f: number) => repairCapPt(itemByKey(k), f), repairPt: (k: string) => repairPts(itemByKey(k), 1), repairCost: (k: string) => repairCost(k), killCash: (f: number) => hellKillCash(f), oremet: () => oremetCome(), oremetSlots: (d: string) => oremetSlots(d), plane: () => { const el = planeWindow(t().flightLine[0], t().flightTower); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(() => el.remove(), 7000); }, ferris: (m: 'lover' | 'friend' | 'family') => ferrisDate(m), planner: () => openFurnPlanner(), furnStore: (n: string) => openFurnStore(n), scrawl: () => scrawlAsk(), tele: () => openTelescope({ L: t(), zones: ALL_ZONES, start: homeZone(), load: loadZone, peek: (id) => net.peekZone(id) }), parcel: () => parcelFindTalk(), lifebook: () => { dlg.open({ name: 'x', exit: true }); return lifebookPeekTalk(); }, prof: (p: Parameters<typeof profileCard>[0]) => profileCard(p), loadDemo: (p: number) => { void loadingShow(t().zones['seoul-yeoksam']).then(() => loadingProgress(p)); }, goOut: () => goOut(), bar118: async (id: string) => { const z = await loadZone(id); const ps = barrierProps(z); const n: Record<string, number> = {}; for (const q of ps) n[q.kind] = (n[q.kind] ?? 0) + 1; return n; }, cab118: { list: (c: City, air = false) => cabDests(c, air), ride: (d: CabDest) => cabRide(d, hereCity()), city: () => hereCity() }, job116: { opt: (k: number) => jobOptFor(k), post: (k: number) => openJobPost(k), apply: (k: number) => applyJob(k), quit: () => jobQuitTalk(), start: (k: number) => jobStartAt(k), tick: (dt: number) => jobTickWork(dt), lock: () => ({ cap: capFrac(), f: state.fatigue ?? 0, h: state.hunger ?? 0, mealT: state.mealT ?? 0 }), straw: () => strawSleep(), myTag: () => syncMyTag(true), zone: () => outerZone()?.id }, nlPrep: () => { dlg.open({ name: 'x', exit: true }); return prepareNextLife({ name: 'x', portrait: 'luen', exit: true }, null); }, lifePick: () => chooseLife('system2', lifeLine({ soul: { rank: 5, exp: 0 }, realm: 'hell', hell: { floor: 3 } as typeof state.hell }), lifeLine(state)), tr122: { set: (k: string) => { state.trait = k; world?.setGear(gear()); save(state); }, get: () => state.trait, choose: () => chooseTrait({ title: 'x', sub: 'y', ok: () => 'ok', current: trait() }), daily: () => traitDaily(), pick: (h: boolean) => pickNpc(h), airport: () => airportCounter(), gear: () => gear(), price: (e: number) => traitPrice(e), wage: (kind: string) => wageMul(trait(), kind), food: () => foodKey(), cab: (c: City) => cabDests(c) }, h141: { gk: (r: GkWhy) => talkToGoatKing(r), gate: (f: number) => capeGate(f), stage: () => hardenStage }, h144: { srv: () => { const w = world as unknown as { srvMobs: boolean; netRole: string; walkers: { srv?: boolean; mirror?: unknown; mdef?: { key: string; boss?: boolean }; down: number; nid?: number; hp: number; maxHp: number; x: number; y: number; elite?: boolean }[]; coins: { pid?: number; sv?: boolean }[]; loots: { pid?: number; sv?: boolean }[] } | null; if (!w) return null; const ms = w.walkers.filter((x) => x.srv); const local = w.walkers.filter((x) => !x.mirror && x.mdef && !x.mdef.boss); return { on: w.srvMobs, role: w.netRole, n: ms.length, local: local.length, list: ms.map((x) => ({ id: x.nid, k: x.mdef?.key, x: x.x, y: x.y, hp: x.hp, max: x.maxHp, down: x.down, el: !!x.elite })), piles: [...w.coins, ...w.loots].filter((o) => o.sv).map((o) => o.pid) }; }, want: () => net.srvSimFor(world?.zone.hell?.floor ?? 0), cfg: (c: unknown) => net.setNetCfg(c as Parameters<typeof net.setNetCfg>[0]) }, h147: { open: () => { devFloorOpen = 14; }, go: (how: 'down' | 'up' = 'down') => enterHell(14, how) }, h146: { ios: () => iosInstallHint(), door: (how?: NaveHow) => enterNave(false, how), gq: () => naveGuildQueue(), owner: () => naveOwner }, h145: { nave: () => enterNave(true), out: () => leaveNave('door'), pass: (ms: number) => { state.insitorPass = ms > 0 ? Date.now() + ms : 0; save(state); }, fresh: () => { const h0 = hellState(); delete h0.insitor; delete h0.insitorAns; save(state); }, st: () => ({ nave: !!world?.zone.hell?.nave, zone: world?.zone.id, ins: world?.insitorAlive(), pass: insitorPassOk(), owner: naveOwner, floor: hellState().floor, srv: world?.srvMobs, interior: world?.zone.interior?.kind ?? null }) } }; // 개발용 확인 창구
+  if (import.meta.env.DEV) (window as unknown as { __hm: unknown }).__hm = { scream: (v: sfx.Voice, m: 'attack' | 'pain') => { sfx.unlockAudio(); sfx.scream(v, sfx.spot(0, 0), m); }, hitWav: async (k: sfx.HitKind, body: sfx.Body, pitch = 1, size = 1) => { const b = await sfx.renderImpact(k, body, pitch, size); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let q = 0; q < a.length; q += 0x8000) str += String.fromCharCode(...a.subarray(q, q + 0x8000)); return btoa(str); }, screamWav: async (v: sfx.Voice, m: 'attack' | 'pain', size = 1, pitch = 1) => { const b = await sfx.renderScream(v, m, size, pitch); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let k = 0; k < a.length; k += 0x8000) str += String.fromCharCode(...a.subarray(k, k + 0x8000)); return btoa(str); }, orient: () => ({ ...orient, type: screen.orientation?.type }), social: { party: partyInvite, trade: tradeInvite, me: () => net.myId(), now: () => partyNow() }, doorWav: async (echo = false) => { const b = await sfx.renderDoor(echo); const a = new Uint8Array(await b.arrayBuffer()); let str = ''; for (let q = 0; q < a.length; q += 0x8000) str += String.fromCharCode(...a.subarray(q, q + 0x8000)); return btoa(str); }, crusade: (f: number) => startCrusade(f), gfx: () => gfxCompat(), mollo: () => talkToMollo(), yard: () => openMolloYard(), nameless: () => talkToNameless(), regal: () => talkToRegal(), star: () => talkToStarCounter(), guild: (tb: 'mine' | 'rank') => openGuild(tb), emb: () => openEmblemEditor({ create: true, emblem: randEmblem() }), rec: (k: 'd' | 'fb' | 'fl', w?: string) => addRecord(k, w), tame: () => useTameScroll(), luka: () => talkToLuka(), tempo: () => talkToTempo(), firefly: () => talkToFirefly(), post: () => postTalk(), adTalk: () => adTalk(), adPanel: (b: net.AdBoard) => openAdPanel(b), rebirth: (f: 'hell') => rebirthFrom(f), st: () => state, bankOpen: (n: string) => openBank(n), hbank: () => openHellBank(), hbankAsk: () => hbankProtest(), goatRoom: openGoatRoom, letter: openLetter, atone: openAtone, shop: () => shop, world: () => world, state, hell: enterHell, deed: recordDeed, interior: enterInterior, raid: setRaidForce, invade: setInvadeForce, pashar: () => talkToPashar(), bulda: () => talkToBulda(), border: (w: 'zero' | 'stillborn') => enterBorder(w), hellDeath: () => showHellDeath(), gearBag: () => { bagTab = 'gear'; renderBag(); }, useBag: (k: string) => useFromBag(k, document.createElement('div')), bodyLook: () => bodyLook(), mask: () => talkToMaskGirl(), gear: () => gear(), rooms: () => (world?.zone.buildings ?? []).map((b, k) => [k, roomKindOf(b), canEnter(b)]), leave: () => leaveInterior(), sales: () => salesTalk(), straw: () => strawSleep(), clerk: () => clerkTalk(), monkWin: () => { for (const w of (world as unknown as { walkers: { monkFist?: boolean; hp: number }[] }).walkers) if (w.monkFist) w.hp = 1; }, goZone: (zid: string, i: number, j: number) => { dropInterior(); if (world) { world.destroy(); world = null; net.leaveZone(); } void enterWorld([i, j], zid); }, store: (k: 'tools' | 'antique', n: string) => openStore(k, n), terrace: () => enterTerrace(), officer: () => talkToOfficer(), pasharTalk: () => talkToPashar(), cage: () => openCage(), parrot: () => talkToParrot(), hstore: (k: Exclude<HellVendor, 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter' | 'parlo' | 'scribe'>) => openHellStore(k), parlo: () => talkToParlo(), adminGo: (to: Parameters<typeof adminTeleport>[0]) => adminTeleport(to), hellDown: (f: number) => enterHell(f, 'down'), audioState: () => sfx.audioContext()?.state, mafiaTalk: () => mafiaTalk(), remit: (v: net.RemitVia) => openRemit(v), claimRemits: () => claimRemits(), smugSell: (k: string) => sellPrice(itemByKey(k)), smith: () => openSmith(), smithRef: () => openSmith(undefined, undefined, 'refine'), ethUse: () => openEthylaUse(), angryCab: () => world?.spawnAngryCab(pick(t().cabDemand)), atoneRevive: () => reviveAtAtone(), atoneDeaths: () => atoneDeathTalk(), soul: () => renderSoul(), give: (k: string) => { addToBag(itemByKey(k)); save(state); }, regear: () => world?.setGear(gear()), eco: () => openEcoStats(), perf: (v: boolean) => setPerf(v), xchTalk: () => talkToChanger(), shopIn: () => enterShop(true), hwang: () => talkToHwang(), ferum: () => talkToFerum(), parrotFeed: (n: number) => { state.parrotFed = n; save(state); }, h129: { ch: () => ({ ch: net.channelNow(), counts: [...net.channelCounts()], host: net.hostId(), mode: net.netModeNow(), stat: { ...net.colyStat } }), open: () => openChannels(), sw: (c: number) => switchChannel(c) }, h128: { dara: () => daraTalk(), prince: () => princeTalk(), jump: () => { princeJumpForce = true; }, maskRare: () => { maskRareForce = true; }, twins: () => { WorldScene.forceTwinMono = true; } }, h130: { leap: () => { WorldScene.forcePrinceLeap = true; }, jumpNow: () => world?.princeJump() }, wearW: (n: number) => { for (let i = 0; i < n; i++) wear('weapon'); }, setDura: (k: string, n: number) => { (state.dura ??= {})[k] = n; save(state); }, duraMax: (k: string) => duraMax(itemByKey(k)), ysalon: () => talkToSalon(), besk: () => talkToBesk(), grandpa: (h: boolean) => talkToGrandpa(h), mari: () => talkToMari(), marion: (k: string) => useMarionette(k), bare: () => bareTrial(), svc: (k?: Sanct) => { svcForce = true; if (k) void svcGo(k); }, svcEnd: () => { if (svc) svc.end = Date.now(); }, home: () => flyHome(), dept: (d: number) => enterDept(d), airport: (c: City) => { if (world) openAirport(c, world.playerTile()); }, cab: () => cabTalk(), cabBack: () => cabBack(), tickets: () => openTickets(), immig: () => immigration(), prison: () => toPrison(), hut: () => roomSwap(hhomeZone), ywTalk: () => talkToYellowWing(), sanct: () => sanctAngelTalk('test'), gift: (p: GiftPlace, n: string) => openDonate(p, n), repairCap: (k: string, f: number) => repairCapPt(itemByKey(k), f), repairPt: (k: string) => repairPts(itemByKey(k), 1), repairCost: (k: string) => repairCost(k), killCash: (f: number) => hellKillCash(f), oremet: () => oremetCome(), oremetSlots: (d: string) => oremetSlots(d), plane: () => { const el = planeWindow(t().flightLine[0], t().flightTower); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(() => el.remove(), 7000); }, ferris: (m: 'lover' | 'friend' | 'family') => ferrisDate(m), planner: () => openFurnPlanner(), furnStore: (n: string) => openFurnStore(n), scrawl: () => scrawlAsk(), tele: () => openTelescope({ L: t(), zones: ALL_ZONES, start: homeZone(), load: loadZone, peek: (id) => net.peekZone(id) }), parcel: () => parcelFindTalk(), lifebook: () => { dlg.open({ name: 'x', exit: true }); return lifebookPeekTalk(); }, prof: (p: Parameters<typeof profileCard>[0]) => profileCard(p), loadDemo: (p: number) => { void loadingShow(t().zones['seoul-yeoksam']).then(() => loadingProgress(p)); }, goOut: () => goOut(), bar118: async (id: string) => { const z = await loadZone(id); const ps = barrierProps(z); const n: Record<string, number> = {}; for (const q of ps) n[q.kind] = (n[q.kind] ?? 0) + 1; return n; }, cab118: { list: (c: City, air = false) => cabDests(c, air), ride: (d: CabDest) => cabRide(d, hereCity()), city: () => hereCity() }, job116: { opt: (k: number) => jobOptFor(k), post: (k: number) => openJobPost(k), apply: (k: number) => applyJob(k), quit: () => jobQuitTalk(), start: (k: number) => jobStartAt(k), tick: (dt: number) => jobTickWork(dt), lock: () => ({ cap: capFrac(), f: state.fatigue ?? 0, h: state.hunger ?? 0, mealT: state.mealT ?? 0 }), straw: () => strawSleep(), myTag: () => syncMyTag(true), zone: () => outerZone()?.id }, nlPrep: () => { dlg.open({ name: 'x', exit: true }); return prepareNextLife({ name: 'x', portrait: 'luen', exit: true }, null); }, lifePick: () => chooseLife('system2', lifeLine({ soul: { rank: 5, exp: 0 }, realm: 'hell', hell: { floor: 3 } as typeof state.hell }), lifeLine(state)), tr122: { set: (k: string) => { state.trait = k; world?.setGear(gear()); save(state); }, get: () => state.trait, choose: () => chooseTrait({ title: 'x', sub: 'y', ok: () => 'ok', current: trait() }), daily: () => traitDaily(), pick: (h: boolean) => pickNpc(h), airport: () => airportCounter(), gear: () => gear(), price: (e: number) => traitPrice(e), wage: (kind: string) => wageMul(trait(), kind), food: () => foodKey(), cab: (c: City) => cabDests(c) }, h141: { gk: (r: GkWhy) => talkToGoatKing(r), gate: (f: number) => capeGate(f), stage: () => hardenStage }, h144: { srv: () => { const w = world as unknown as { srvMobs: boolean; netRole: string; walkers: { srv?: boolean; mirror?: unknown; mdef?: { key: string; boss?: boolean }; down: number; nid?: number; hp: number; maxHp: number; x: number; y: number; elite?: boolean }[]; coins: { pid?: number; sv?: boolean }[]; loots: { pid?: number; sv?: boolean }[] } | null; if (!w) return null; const ms = w.walkers.filter((x) => x.srv); const local = w.walkers.filter((x) => !x.mirror && x.mdef && !x.mdef.boss); return { on: w.srvMobs, role: w.netRole, n: ms.length, local: local.length, list: ms.map((x) => ({ id: x.nid, k: x.mdef?.key, x: x.x, y: x.y, hp: x.hp, max: x.maxHp, down: x.down, el: !!x.elite })), piles: [...w.coins, ...w.loots].filter((o) => o.sv).map((o) => o.pid) }; }, want: () => net.srvSimFor(world?.zone.hell?.floor ?? 0), cfg: (c: unknown) => net.setNetCfg(c as Parameters<typeof net.setNetCfg>[0]) }, h147: { tear: () => tearScene(), cloud: () => world?.cloudFeed(), open: () => { devFloorOpen = 14; }, go: (how: 'down' | 'up' = 'down') => enterHell(14, how) }, h146: { ios: () => iosInstallHint(), door: (how?: NaveHow) => enterNave(false, how), gq: () => naveGuildQueue(), owner: () => naveOwner }, h145: { nave: () => enterNave(true), out: () => leaveNave('door'), pass: (ms: number) => { state.insitorPass = ms > 0 ? Date.now() + ms : 0; save(state); }, fresh: () => { const h0 = hellState(); delete h0.insitor; delete h0.insitorAns; save(state); }, st: () => ({ nave: !!world?.zone.hell?.nave, zone: world?.zone.id, ins: world?.insitorAlive(), pass: insitorPassOk(), owner: naveOwner, floor: hellState().floor, srv: world?.srvMobs, interior: world?.zone.interior?.kind ?? null }) } }; // 개발용 확인 창구
   if (perfOn()) setPerf(true); // 34차: 관리자가 켜 둔 성능 표시
 }
 
@@ -1132,7 +1135,7 @@ async function enterWorld(at: 'door' | [number, number] = 'door', zoneId?: strin
   world.root.visible = true;
   world.setLook(bodyLook());
   world.setGear(gear());
-  world.setStats(stats(), soulRank(), bornHp());
+  world.setStats(effStats(), soulRank(), bornHp());
   if (at === 'door') world.placeAtDoor(state.hp ?? maxHp());
   else world.placeNear(at[0], at[1], state.hp ?? maxHp());
   world.setStance(stance);
@@ -1161,7 +1164,7 @@ async function swapZone(next: Zone, at: (w: WorldScene) => [number, number]) {
   world.crimeT = crime;
   world.setLook(bodyLook());
   world.setGear(gear());
-  world.setStats(stats(), soulRank(), bornHp());
+  world.setStats(effStats(), soulRank(), bornHp());
   const [ni, nj] = at(world);
   world.placeNear(ni, nj, state.hp ?? maxHp());
   world.setStance(stance);
@@ -1285,7 +1288,7 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   w.root.visible = true;
   w.setLook(bodyLook());
   w.setGear(gear());
-  w.setStats(stats(), soulRank(), bornHp());
+  w.setStats(effStats(), soulRank(), bornHp());
   const zh = zone.hell!;
   const hp = state.hp ?? maxHp();
   if (how === 'shop' || how === 'teleport') w.placeAtDoor(hp); // 103차: 관리자 순간이동은 그 층 유황새 문 앞으로 (93차에 10~13층 가게 자리가 마을 밖으로 옮겨져 마을 한가운데에 떨어지던 것)
@@ -1730,7 +1733,7 @@ const hooks: WorldHooks = {
     return state.pk.n;
   },
   eaterKill() {
-    if (Math.random() > 0.8 * faithDropMul(stats().fai)) return null; // 78차: 신앙이 높으면 덜 떨군다
+    if (Math.random() > 0.8 * faithDropMul(effStats().fai)) return null; // 78차: 신앙이 높으면 덜 떨군다
     const eq = state.equip ?? {};
     const worn = Object.entries(eq).filter(([, k]) => !!k && !!itemByKey(k as string) && !itemByKey(k as string).hell && !itemByKey(k as string).heaven) as [Slot, string][];
     if (!worn.length) return null;
@@ -1766,11 +1769,11 @@ const hooks: WorldHooks = {
   faithWard() {
     const d = state.deeds ?? { good: 0, evil: 0 };
     if (!(d.good > d.evil)) return false;
-    return Math.random() * 100 < Math.min(60, 15 + stats().fai * 0.6);
+    return Math.random() * 100 < Math.min(60, 15 + effStats().fai * 0.6);
   },
   hellSave() { // 78차: 지옥에서 죽을 고비 — 신앙 × 0.03% (99 → 약 3%), 30분에 한 번
     if (Date.now() - (state.hellSaveAt ?? 0) < HELL_SAVE_COOLDOWN_MIN * 60e3) return false;
-    if (Math.random() * 100 >= hellSaveChance(stats().fai)) return false;
+    if (Math.random() * 100 >= hellSaveChance(effStats().fai)) return false;
     state.hellSaveAt = Date.now(); save(state);
     return true;
   },
@@ -1778,7 +1781,7 @@ const hooks: WorldHooks = {
     const d = state.deeds ?? { good: 0, evil: 0 };
     if (!(d.good > d.evil)) return false;
     if (Date.now() - (state.resAt ?? 0) < RESURRECTION_COOLDOWN_H * 3600e3) return false;
-    if (Math.random() * 100 >= Math.min(45, resurrectionChance(stats().fai) + 20)) return false;
+    if (Math.random() * 100 >= Math.min(45, resurrectionChance(effStats().fai) + 20)) return false;
     state.resAt = Date.now(); save(state);
     return true;
   },
@@ -2509,7 +2512,7 @@ function openRoom(z: Zone, chaser: { monster: boolean; hp: number } | null, work
   w.setLook(bodyLook());
   w.setGear(gear());
   if (crusading() && state.crusade) { w.setNoRegen(true); w.setCrusade(state.crusade.at + CRUSADE_GUARD_MS); } // 61차 후속: 은행 안에서도 정벌 중
-  w.setStats(stats(), soulRank(), bornHp());
+  w.setStats(effStats(), soulRank(), bornHp());
   w.placeNear(z.spawn.i, z.spawn.j, state.hp ?? maxHp());
   w.setStance(stance);
   w.setAutoCounter(autoCounter());
@@ -2581,7 +2584,7 @@ function leaveInterior(force = false) {
   world.root.visible = true;
   world.setLook(bodyLook());
   world.setGear(gear());
-  world.setStats(stats(), soulRank(), bornHp());
+  world.setStats(effStats(), soulRank(), bornHp());
   world.placeNear(info.from.out.i, info.from.out.j, state.hp ?? maxHp());
   world.setStance(stance);
   world.setAutoCounter(autoCounter());
@@ -5276,7 +5279,7 @@ async function enterBorder(why: 'zero' | 'stillborn' | 'resume', quiet = false) 
   app.stage.addChild(world.root);
   world.setLook(bodyLook());
   world.setGear(gear());
-  world.setStats(stats(), soulRank(), bornHp());
+  world.setStats(effStats(), soulRank(), bornHp());
   world.placeNear(z.spawn.i, z.spawn.j, maxHp());
   world.setStance('talk');
   world.start();
@@ -8439,6 +8442,84 @@ function equipItem(k: string): Slot | null {
   return sl;
 }
 /** 소비 탭의 물건 하나를 쓴다 (예전 목록 줄을 누를 때와 같다) */
+/** 147차: 소지품에서 하나 덜기 (구름맛 빵 · 눈물 젖은 빵) */
+function takeBread(k: string) { const bag = state.bag ?? {}; if (!(bag[k] > 0)) return; bag[k] -= 1; if (bag[k] <= 0 && bagSel === 'i:' + k) bagSel = null; }
+/** 147차: 신앙 덤이 붙거나 떨어지면 싸움 수치를 다시 */
+let tearWas = false;
+function refreshStats() { tearWas = tearOn(); world?.setStats(effStats(), soulRank(), bornHp()); if (document.querySelector('.soul-panel') && !document.querySelector('.set-panel.soul-panel')) renderSoul(); }
+setInterval(() => { if (tearWas && !tearOn()) { refreshStats(); toast(t().tearOff); } }, 20_000);
+/**
+ * 147차 눈물 젖은 빵: 흑백 세계의 교회 안 — 빈 신도석에 혼자 앉아 우걱우걱 조용히 빵을 먹는다 (10초 남짓 · 누르면 일찍 끝)
+ * 그림은 캔버스로 그린다: 높은 창 셋에서 내리는 빛줄기 · 줄지은 신도석 · 먼지 · 가운데 등을 구부린 사람 하나 (어깨가 씹을 때마다 들썩인다)
+ */
+function tearScene(): Promise<void> {
+  return new Promise((done) => {
+    const L = t();
+    const el = document.createElement('div');
+    el.className = 'tear-scene';
+    el.innerHTML = '<canvas></canvas><p class="ts-line"></p>';
+    document.body.appendChild(el);
+    const cv = el.querySelector('canvas') as HTMLCanvasElement, g = cv.getContext('2d')!, line = el.querySelector('.ts-line') as HTMLElement;
+    const fit = () => { const k = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(innerWidth * k); cv.height = Math.round(innerHeight * k); };
+    fit();
+    const motes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), v: 0.004 + Math.random() * 0.01, s: 0.6 + Math.random() * 1.6 }));
+    const crumbs: { x: number; y: number; vy: number }[] = [];
+    let t0 = performance.now(), raf = 0, over = false;
+    const draw = (now: number) => {
+      const W = cv.width, H = cv.height, s = Math.min(W / 1280, H / 800), tt = (now - t0) / 1000;
+      g.fillStyle = '#0c0c0c'; g.fillRect(0, 0, W, H);
+      const vx = W / 2, vy = H * 0.34; // 소실점 (제단 쪽)
+      // 벽 · 천장 아치
+      g.fillStyle = '#161616'; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(vx + 210 * s, vy - 120 * s); g.lineTo(vx - 210 * s, vy - 120 * s); g.closePath(); g.fill();
+      g.fillStyle = '#1d1d1d'; g.fillRect(vx - 210 * s, vy - 120 * s, 420 * s, 260 * s);
+      g.fillStyle = '#121212'; g.beginPath(); g.moveTo(0, 0); g.lineTo(vx - 210 * s, vy - 120 * s); g.lineTo(vx - 210 * s, vy + 140 * s); g.lineTo(0, H); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(W, 0); g.lineTo(vx + 210 * s, vy - 120 * s); g.lineTo(vx + 210 * s, vy + 140 * s); g.lineTo(W, H); g.closePath(); g.fill();
+      // 높은 창 셋 (뒷벽) · 빛줄기
+      for (const dx of [-120, 0, 120]) {
+        const wx = vx + dx * s, wy = vy - 92 * s;
+        g.fillStyle = '#9a9a9a'; g.beginPath(); g.moveTo(wx - 22 * s, wy + 90 * s); g.lineTo(wx - 22 * s, wy + 14 * s); g.arc(wx, wy + 14 * s, 22 * s, Math.PI, 0); g.lineTo(wx + 22 * s, wy + 90 * s); g.closePath(); g.fill();
+        g.strokeStyle = '#3a3a3a'; g.lineWidth = 3 * s; g.beginPath(); g.moveTo(wx, wy - 8 * s); g.lineTo(wx, wy + 90 * s); g.moveTo(wx - 22 * s, wy + 44 * s); g.lineTo(wx + 22 * s, wy + 44 * s); g.stroke();
+        const gr = g.createLinearGradient(wx, wy, wx + dx * 1.4 * s, H); gr.addColorStop(0, 'rgba(220,220,220,0.16)'); gr.addColorStop(1, 'rgba(220,220,220,0)');
+        g.fillStyle = gr; g.beginPath(); g.moveTo(wx - 22 * s, wy + 60 * s); g.lineTo(wx + 22 * s, wy + 60 * s); g.lineTo(wx + dx * 2.2 * s + 160 * s, H); g.lineTo(wx + dx * 2.2 * s - 160 * s, H); g.closePath(); g.fill();
+      }
+      // 제단 · 십자 없는 빈 받침
+      g.fillStyle = '#262626'; g.fillRect(vx - 70 * s, vy + 70 * s, 140 * s, 40 * s); g.fillStyle = '#2e2e2e'; g.fillRect(vx - 80 * s, vy + 64 * s, 160 * s, 8 * s);
+      // 바닥
+      g.fillStyle = '#181818'; g.beginPath(); g.moveTo(0, H); g.lineTo(vx - 210 * s, vy + 140 * s); g.lineTo(vx + 210 * s, vy + 140 * s); g.lineTo(W, H); g.closePath(); g.fill();
+      // 신도석 줄 (원근 · 뒤에서 앞으로)
+      for (let r = 0; r < 9; r++) {
+        const k = r / 8, y = vy + 150 * s + (H - vy - 150 * s) * Math.pow(k, 1.6), half = (220 + 700 * Math.pow(k, 1.4)) * s, hh = (10 + 46 * k) * s, gap = (16 + 70 * k) * s;
+        for (const side of [-1, 1]) {
+          const x0 = vx + side * gap, x1 = vx + side * half;
+          g.fillStyle = r % 2 ? '#2a2a2a' : '#262626'; g.fillRect(Math.min(x0, x1), y - hh, Math.abs(x1 - x0), hh);
+          g.fillStyle = '#353535'; g.fillRect(Math.min(x0, x1), y - hh, Math.abs(x1 - x0), Math.max(1, 3 * s * (0.4 + k)));
+        }
+        if (r === 6) { // 혼자 앉은 사람 (오른쪽 줄 가운데쯤 · 등을 보이고 고개를 숙였다)
+          const px = vx + (gap + (half - gap) * 0.38), chew = Math.max(0, Math.sin(tt * 7.5)) * (tt % 2.6 < 1.7 ? 1 : 0), py = y - hh - chew * 2 * s;
+          g.fillStyle = '#0a0a0a';
+          g.beginPath(); g.ellipse(px, py - 34 * s, 30 * s, 40 * s, 0, Math.PI, 0); g.lineTo(px + 30 * s, py); g.lineTo(px - 30 * s, py); g.closePath(); g.fill(); // 구부린 등
+          g.beginPath(); g.arc(px - 4 * s, py - 78 * s + chew * 1.5 * s, 15 * s, 0, Math.PI * 2); g.fill(); // 숙인 머리
+          if (chew > 0.95 && crumbs.length < 30) crumbs.push({ x: px - 18 * s + Math.random() * 10 * s, y: py - 62 * s, vy: 0 });
+        }
+      }
+      for (const c of crumbs) { c.vy += 0.25 * s; c.y += c.vy; g.fillStyle = '#8a8a8a'; g.fillRect(c.x, c.y, 2 * s, 2 * s); }
+      for (let n = crumbs.length - 1; n >= 0; n--) if (crumbs[n].y > H) crumbs.splice(n, 1);
+      for (const m of motes) { m.y -= m.v * 0.08; m.x += Math.sin(tt + m.y * 9) * 0.0004; if (m.y < 0) m.y = 1; g.fillStyle = 'rgba(230,230,230,0.35)'; g.fillRect(m.x * W, m.y * H, m.s * s * 1.6, m.s * s * 1.6); }
+      // 필름 낟알 · 가장자리 어둠
+      const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.7); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.75)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+      if (!over) raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    requestAnimationFrame(() => el.classList.add('show'));
+    const lines = L.tearLines;
+    let k = 0;
+    const next = () => { if (over) return; if (k >= lines.length) { end(); return; } line.classList.remove('on'); setTimeout(() => { line.textContent = lines[k++]; line.classList.add('on'); }, 260); lt = window.setTimeout(next, 2300); };
+    let lt = window.setTimeout(next, 900);
+    const end = () => { if (over) return; over = true; clearTimeout(lt); el.classList.remove('show'); setTimeout(() => { cancelAnimationFrame(raf); el.remove(); done(); }, 900); };
+    el.addEventListener('pointerdown', () => { if (performance.now() - t0 > 2500) end(); });
+    addEventListener('resize', fit, { once: true });
+  });
+}
 function useFromBag(k: string, el: HTMLElement) {
   const L = t(), it = itemByKey(k), slot = slotOf(k);
   const on = !!slot && Object.values(state.equip ?? {}).includes(k);
@@ -8449,6 +8530,20 @@ function useFromBag(k: string, el: HTMLElement) {
   if (!on && !worldOk(it)) { toast(L.otherWorldItem); return; }
   if (k === 'tembra' || k === 'tshard' || k === 'tpowder') { toast(L.ethToSmith); return; } // 88차: 재료는 대장장이에게 (정제)
   if (it.use === 'ethyla') { el.remove(); openEthylaUse(); return; } // 88차: 순수한 가루는 여기서 뿌린다
+  if (it.use === 'cloud') { // 147차 구름맛 빵: 2층 구르마 곁에서만 · 10초 낮잠 (그 10초만 여울이 열린다 — 깨면 더부룩이 한 겹)
+    if (!world || !inHell() || hellState().floor !== 2) { toast(L.cloudNoGurma); return; }
+    const r0 = world.cloudFeed();
+    if (r0 === 'none') { toast(L.cloudNoGurma); return; }
+    if (r0 === 'asleep') { toast(L.cloudAsleep); return; }
+    takeBread(k); hellState().gurmaNap = Date.now() + 10_000; save(state); toast(L.cloudFed, 'good'); redraw(); return;
+  }
+  if (it.use === 'tear') { // 147차 눈물 젖은 빵: 하루 한 번 — 흑백 교회 안에서 조용히 먹는다 · 3시간 동안 신앙 +1
+    const today = Math.floor(Date.now() / 864e5);
+    if (state.tearDay === today) { toast(L.tearToday); return; }
+    takeBread(k); state.tearDay = today; state.tearUntil = Date.now() + 3 * 3600e3; save(state); redraw();
+    void tearScene().then(() => { refreshStats(); toast(L.tearDone, 'good'); });
+    return;
+  }
   if (it.use === 'birdfeed') { // 127차 앵무새 먹이: 사람이 먹으면 머리 위로 하트만 뜬다 (배 · 체력 · 피로는 그대로)
     const bag = state.bag ?? {};
     if (!(bag[k] > 0)) return;
@@ -11480,7 +11575,7 @@ function showHellDeath(suicide: boolean | 'oremet' = false) {
   ecoLog('spend', 'death', dropped, true);
   // 운이 없으면 장비 하나: 끼고 있던 것 중 하나 (없으면 가방의 장비 중 하나)
   let lost: string | null = null, held: string | null = null, lostN = 1;
-  if (Math.random() < 0.35 * faithDropMul(stats().fai)) { // 78차: 신앙이 높으면 덜 떨군다 (신앙 99 → 14%)
+  if (Math.random() < 0.35 * faithDropMul(effStats().fai)) { // 78차: 신앙이 높으면 덜 떨군다 (신앙 99 → 14%)
     const worn = Object.entries(state.equip ?? {}).filter(([, k]) => !!k) as [Slot, string][];
     const bagGear = Object.keys(state.bag ?? {}).filter((k) => (state.bag![k] ?? 0) > 0 && isGearItem(itemByKey(k)) && !itemByKey(k).wreck);
     // 93차: 소비 물건이 떨어질 때는 한 묶음에서 여러 개 (값싼 것은 3~6할 · 최대 20개) — 파편처럼 비싼 것(1,000닢 이상)은 한 개만
@@ -11906,8 +12001,8 @@ function openHellStore(kind: Exclude<HellVendor, 'parlo' | 'clavis' | 'reflectio
   const el = document.createElement('div');
   el.className = 'store-panel shop-menu';
   el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><p class="store-line"></p><div class="menu-list"></div>`;
-  el.querySelector('.menu-head b')!.textContent = L.hvName[kind][0];
-  el.querySelector('.store-line')!.textContent = L.hvLine[kind];
+  el.querySelector('.menu-head b')!.textContent = kind === 'dumi' ? L.dumiName : L.hvName[kind][0];
+  el.querySelector('.store-line')!.textContent = kind === 'dumi' ? pick(L.dumiLine) : L.hvLine[kind]; // 147차 두미
   (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => el.remove();
   const list = el.querySelector('.menu-list')!;
   // 넝마장수의 헌 물건: 날마다 층마다 바뀌는 네 가지 (값 7할)
@@ -11925,7 +12020,8 @@ function openHellStore(kind: Exclude<HellVendor, 'parlo' | 'clavis' | 'reflectio
     if (h.floor === 3) odd.unshift(itemByKey('hgarlic'), itemByKey('honion'));
     const quote = (x: ItemDef) => { let q = 2166136261; for (const ch of `${x.key}|${day}|${h.floor}`) q = Math.imul(q ^ ch.charCodeAt(0), 16777619); return 0.85 + ((q >>> 0) % 1000) / 1000 * 0.5; };
     const stock: [ItemDef, number][] =
-      kind === 'butcher' ? of('hmeat')
+      kind === 'dumi' ? of('dumi')
+      : kind === 'butcher' ? of('hmeat')
       : kind === 'water' ? [...of('hwater').filter(([x]) => !x.bloodFloor || x.bloodFloor === h.floor)]
       : kind === 'medic' ? of('hmed')
       : kind === 'arms' ? [[itemByKey('hashbow'), itemByKey('hashbow').price] as [ItemDef, number], ...of('harms')] // 60차 후속: 초보 활도 무기 노점에

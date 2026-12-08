@@ -5873,6 +5873,16 @@ export class WorldScene {
     const [sx, sy] = iso(x, y);
     g.ellipse(sx, sy, r * 45.25, r * 22.6).fill({ color: col, alpha: 0.32 }).stroke({ color: col, width: 2, alpha: 0.9 });
   }
+  /** 147차 두미의 구름맛 빵: 곁(4칸)의 깨어 있는 구르마에게 — 10초 동안 잠든다 (서버 구르마면 서버가 모두에게) */
+  cloudFeed(): 'none' | 'asleep' | 'ok' {
+    const p = this.player, g = this.walkers.find((x) => x.mdef?.key === 'gurma' && x.down <= 0 && Math.hypot(x.x - p.x, x.y - p.y) < 4.5);
+    if (!g) return 'none';
+    if (g.asleep) return 'asleep';
+    this.bubble(g, t().gurmaMunch[Math.floor(Math.random() * t().gurmaMunch.length)]);
+    if (g.srv) this.mobOut?.srv?.('sv', { a: 'gurma', full: 1, nap: 10_000 });
+    else this.gurmaSleep(g, 10_000);
+    return 'ok';
+  }
   /** 147차 14층: 화덕 줄 곁(빈 화덕 틈) — 화덕멧돼지의 반죽 수레가 덮치지 못한다 */
   private ovenNiche(x: number, y: number) {
     if (this.zone.hell?.floor !== 14) return false;

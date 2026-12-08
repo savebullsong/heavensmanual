@@ -129,8 +129,8 @@ export const GOAT_LOOK: Look = { ...ANIMAL_BASE, outfit: 'goat', cols: { 3: '#2c
 export const OREMET_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'oremet', cols: { 1: '#e2dad4', 10: '#e2dad4', 2: '#0c0b10', 3: '#1c1a22', 4: '#121016', 5: '#0e0c10', 9: '#2c1a3a', 12: '#ff2a1a', 13: '#2c2934', 14: '#7c788c', 15: '#0c0b0f' } };
 export const REAPER_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'reaper', cols: { 1: '#dcd8d0', 2: '#101012', 3: '#16161a', 4: '#16161a', 5: '#121212', 6: '#141010', 9: '#ece8e0', 10: '#dcd8d0', 12: '#7a1a1a', 15: '#0c0c0e' } };
 /** 48차: 지옥 장사꾼 차림 (world 와 관리자 그림 칸이 함께 쓴다) — 고깃간(앞치마·식칼) · 넝마(우비) · 물장수(푸른 두건) · 약장수(바랜 흰 겉옷) · 장사꾼(기운 옷) · 무기상(가죽·활) · 호텔 지배인(붉은 조끼) · 대장장이(그을린 가죽) */
-export type DotVendor = 'butcher' | 'junk' | 'water' | 'medic' | 'trader' | 'arms' | 'hotel' | 'smith';
-export const DOT_VENDORS: DotVendor[] = ['butcher', 'junk', 'water', 'medic', 'trader', 'arms', 'hotel', 'smith'];
+export type DotVendor = 'butcher' | 'junk' | 'water' | 'medic' | 'trader' | 'arms' | 'hotel' | 'smith' | 'dumi';
+export const DOT_VENDORS: DotVendor[] = ['butcher', 'junk', 'water', 'medic', 'trader', 'arms', 'hotel', 'smith', 'dumi'];
 export function hellVendorLook(kind: DotVendor, sk = '#a8785a', sex: 'm' | 'f' = 'm'): Look {
   const L: Record<DotVendor, Look> = {
     butcher: { sex, build: 2, skin: 0, hair: 5, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: sk, 10: sk, 2: '#1a1410', 3: '#8a7a6a', 4: '#3a2a22', 9: '#8a7a6a', 5: '#2a1a10' } },
@@ -140,6 +140,7 @@ export function hellVendorLook(kind: DotVendor, sk = '#a8785a', sex: 'm' | 'f' =
     trader: { sex, build: 2, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: sk, 10: sk, 2: '#2a1a10', 3: '#7a5a3a', 4: '#4a5a3a', 9: '#8a3a2a', 5: '#2a1a10' } },
     arms: { sex, build: 2, skin: 0, hair: 5, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: sk, 10: sk, 2: '#1a1410', 3: '#4a3424', 4: '#2a2018', 9: '#4a3424', 5: '#120c08' } },
     hotel: { sex, build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: sk, 10: sk, 2: '#0e0a08', 3: '#5a1a14', 4: '#1a1414', 9: '#e8e0d0', 5: '#0e0a08' } },
+    dumi: { sex: 'm', build: 0, skin: 0, hair: 1, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: '#c8a88a', 10: '#c8a88a', 2: '#d8d0c0', 3: '#e8e0cc', 4: '#3a2e24', 9: '#b8ac94', 5: '#1a1410' } }, // 147차 14층 빵꼬다리 장수 두미: 작고 마른 늙은이 · 밀가루 앞치마 · 센 머리
     smith: { sex: 'm', build: 2, skin: 0, hair: 5, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: sk, 10: sk, 2: '#0e0a08', 3: '#2a1e16', 4: '#1e1612', 9: '#5a3a24', 5: '#0e0a08' } },
   };
   return L[kind];

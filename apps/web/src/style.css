@@ -1998,3 +1998,10 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .nq-panel .nq-btns button { flex: 1; padding: 9px 8px; border-radius: 8px; font-weight: 800; }
 .nq-panel .nq-btns button[hidden] { display: none; }
 .nq-panel .nq-lead { background: linear-gradient(#f2d27a, #c9a23e); color: #1a120c; border: 1px solid #8a6a2a; }
+
+/* 147차 눈물 젖은 빵 — 흑백 교회 (화면 전체 · 천천히 밝아지고 천천히 꺼진다) */
+.tear-scene { position: fixed; inset: 0; z-index: 95; background: #000; opacity: 0; transition: opacity 0.9s ease; }
+.tear-scene.show { opacity: 1; }
+.tear-scene canvas { width: 100%; height: 100%; display: block; filter: grayscale(1) contrast(1.05); }
+.tear-scene .ts-line { position: absolute; left: 0; right: 0; bottom: max(12vh, 64px); margin: 0; text-align: center; color: #d8d8d8; font-size: clamp(15px, 2.2vw, 20px); letter-spacing: 0.08em; opacity: 0; transition: opacity 0.5s ease; text-shadow: 0 1px 8px #000; }
+.tear-scene .ts-line.on { opacity: 0.92; }

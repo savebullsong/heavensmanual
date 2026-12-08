@@ -1095,6 +1095,7 @@ export function hellZone(floor: number): Zone {
       if (clear(at[0], at[1])) buildings.push({ i0: at[0] - 1, j0: at[1] - 1, w: 2, d: 1, h: 26, cat: 'generic', hk: 'stall', vend: 'clavis', color: '#2a2420' });
     }
   }
+  if (T === 'bakery') { const bh = buildings.find((b) => b.hk === 'bakehouse'); const at = bh ? [bh.i0 + bh.w + 1, bh.j0 + bh.d + 1] as [number, number] : freeSpot(3, VR - 3); if (at) vendors.push({ i: at[0], j: at[1], kind: 'dumi' }); } // 147차 14층 빵꼬다리 장수 두미 (빵집 문 곁)
   if (RF) vendors.push({ i: RF.i + 1, j: RF.j + 2, kind: 'reflection' }); // 59차 6층 거울 속 인간 (큰 거울 앞)
   if (floor === 1) { const at = freeSpot(4, VR - 2); if (at) vendors.push({ i: at[0], j: at[1], kind: 'parlo' }); } // 100차 1층 마을 귀퉁이의 밀수업자 파를로 (지옥 물건을 다음 생으로)
   // 60차: 루카의 사육장 · 템포의 낡은 우체국 (건물 앞에 선다)

@@ -76,6 +76,8 @@ const FX: Record<'haste' | 'steal' | 'carry' | 'slow' | 'burn' | 'dr' | 'enhW' |
   costume: { ko: '입으면 차림 전체가 바뀐다. 몸을 지켜 주지는 않을 것 같다.', th: 'สวมแล้วการแต่งกายจะเปลี่ยนทั้งชุด แต่คงไม่ได้ช่วยป้องกันร่างกาย', en: 'Putting it on changes your whole look. It will not protect you.' },
 };
 const USE: Record<NonNullable<ItemDef['use']>, L3> = {
+  cloud: { ko: '포실포실 구름 냄새가 난다. 2층의 그 덩치라면 한입에 곯아떨어질 것 같다 — 아주 잠깐.', th: 'มีกลิ่นเมฆฟู ๆ ตัวโตชั้นสองคงหลับปุ๋ยในคำเดียว — แค่ครู่เดียว', en: 'It smells fluffy, like a cloud. That lump on the second floor would drop off in one bite — for a moment.' },
+  tear: { ko: '눅눅하고 짜다. 아무도 없는 곳에서 먹어야 할 것 같다. 하루에 한 번이면 족하다.', th: 'ชื้นและเค็ม ดูเหมือนต้องกินในที่ที่ไม่มีใคร วันละครั้งก็พอแล้ว', en: 'Soggy and salty. It feels like something to eat where no one can see. Once a day is enough.' },
   diary: { ko: '펼쳐 읽으면 가장 가까운 우주새로 데려다줄 것 같다.', th: 'เปิดอ่านแล้วน่าจะพาไปยังร้านนกจักรวาลที่ใกล้ที่สุด', en: 'Read it and it might carry you to the nearest Cosmic Bird.' },
   marionette: { ko: '줄을 당기면 곁에서 함께 싸워 줄 것 같다. 실이 끊기기 전까지는.', th: 'ดึงเชือกแล้วน่าจะมาสู้อยู่ข้าง ๆ จนกว่าด้ายจะขาด', en: 'Pull the strings and it might fight at your side — until the thread snaps.' }, // 139차: 시간 제한이 없어졌다
   wear: { ko: '몸에 걸치는 물건이다.', th: 'เป็นของสำหรับสวมใส่', en: 'Something to wear.' },
