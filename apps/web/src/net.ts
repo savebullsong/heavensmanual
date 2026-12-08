@@ -309,7 +309,7 @@ export async function guildOf(username: string): Promise<{ name: string; emblem:
 /** 망원경: 다른 구역(현실 거리)에 지금 있는 사람들 — 그 구역 실시간 방을 잠깐 엿본다 (나를 알리지 않고 듣기만) */
 export async function peekZone(zoneId: string, ms = 2600): Promise<{ id: string; info: RemoteInfo; pos: NetPos }[]> {
   if (LOOP) return [];
-  if (netMode === 'coly') { try { const r = await fetch(`${colyUrl}/peek?key=${encodeURIComponent(zoneId)}`, { signal: AbortSignal.timeout(ms + 2000) }); return r.ok ? ((await r.json()) as { id: string; info: RemoteInfo; pos: NetPos }[]).filter((x) => x?.id && x.info && x.pos) : []; } catch { return []; } }
+  if (netMode === 'coly') { try { const r = await fetch(`${colyUrl}/peek?key=${encodeURIComponent(hellKey(zoneId))}`, { signal: AbortSignal.timeout(ms + 2000) }); return r.ok ? ((await r.json()) as { id: string; info: RemoteInfo; pos: NetPos }[]).filter((x) => x?.id && x.info && x.pos) : []; } catch { return []; } }
   // 129차: 채널이 여럿이면 모든 채널을 함께 본다 (망원경)
   const chans = await new Promise<Set<number>>((done) => {
     const out = new Set<number>([1]);
@@ -546,7 +546,7 @@ export const SRV = '~srv';
 let srvSim = false;
 /** 144차: 서버가 보낸 것인가 (서버 몹 방에서만 믿는다 — 다른 방에서 '~srv'를 사칭할 수 없다: 서버가 보낸 이 이름을 고쳐 쓴다) */
 const fromSrv = (h: unknown) => srvSim && h === SRV;
-/** 144차 2-2a 시험: ?srvsim=1 이면 지옥 들판에서 서버가 괴물을 굴리는 시험 방(…~sim)에 들어간다 (끄기 ?srvsim=0) — 기억해 둔다 */
+/** 144차 2-2a 시험: ?srvsim=1 이면 이 기기는 모든 지옥 들판에서 서버가 괴물을 굴리는 방(…~sim)에 들어간다 (?srvsim=0 이면 다시 관리자 설정대로) — 기억해 둔다 */
 const SRVSIM_KEY = 'heavensmanual.srvsim';
 const srvSimDevice = (() => {
   try {
@@ -555,7 +555,28 @@ const srvSimDevice = (() => {
     return localStorage.getItem(SRVSIM_KEY) === '1';
   } catch { return false; }
 })();
-export function srvSimWanted() { return srvSimDevice && netMode === 'coly'; }
+/**
+ * 144차 4-5: 관리자 스위치 「지옥 괴물 — 서버가 움직임: 끔 / 층 고르기 / 모두」 (net 설정의 srvmobs)
+ *   켜진 층은 서버가 괴물을 굴리는 방(hell-N~sim)으로 들어간다. 옛 판 게임은 원래 방(hell-N)에 남아 서로 섞이지 않는다.
+ *   마지막으로 읽은 값을 기기에 적어 둔다 — 설정을 읽기 전 첫 구역에서 남과 다른 방에 들어가 서로 안 보이는 일이 없게 (135차와 같다)
+ */
+export type SrvMobsCfg = { mode: 'off' | 'floors' | 'all'; floors: number[] };
+const SRVMOBS_KEY = 'heavensmanual.srvmobs';
+export function parseSrvMobs(v: unknown): SrvMobsCfg {
+  const o = (v && typeof v === 'object' ? v : {}) as { mode?: unknown; floors?: unknown };
+  const mode = o.mode === 'all' || o.mode === 'floors' ? o.mode : 'off';
+  const floors = Array.isArray(o.floors) ? [...new Set(o.floors.map(Number).filter((f) => Number.isInteger(f) && f >= 1 && f <= 13))].sort((a, b) => a - b) : [];
+  return { mode, floors };
+}
+let srvMobsCfg: SrvMobsCfg = (() => { try { return parseSrvMobs(JSON.parse(localStorage.getItem(SRVMOBS_KEY) ?? 'null')); } catch { return parseSrvMobs(null); } })();
+/** 이 지옥 층은 서버가 괴물을 움직이는가 (전용 서버 길일 때만 · 1~13층) */
+export function srvSimFor(floor: number) {
+  if (netMode !== 'coly' || !(floor >= 1 && floor <= 13)) return false;
+  if (srvSimDevice) return true;
+  return srvMobsCfg.mode === 'all' || (srvMobsCfg.mode === 'floors' && srvMobsCfg.floors.includes(floor));
+}
+/** 구역 → 실시간 방 이름 (지옥 들판이고 서버 몹 층이면 …~sim) */
+export function hellKey(zoneId: string) { const m = /^hell-(\d+)$/.exec(zoneId); return m && srvSimFor(Number(m[1])) ? `${zoneId}~sim` : zoneId; }
 function computeHost() {
   const id = myId();
   // 134차: 창을 내려 둔 기기는 방장이 될 수 없다 (얼어 있는 동안 몹이 멈췄다가 2.5초 뒤 모두 사라지고, 돌아오면 다시 나타나며 '순간이동'하던 것).
@@ -660,14 +681,23 @@ const NET_CFG_KEY = 'heavensmanual.netcfg';
 let netMode: 'sb' | 'coly' = netDevice ?? (() => { try { return localStorage.getItem(NET_CFG_KEY) === 'coly' ? 'coly' : 'sb'; } catch { return 'sb'; } })();
 let colyUrl = (() => { try { const u = new URLSearchParams(location.search).get('colyurl'); return import.meta.env.DEV && u && /^https?:\/\/[a-z0-9.:-]+$/i.test(u) ? u : COLY_URL; } catch { return COLY_URL; } })(); // 개발 중에만 ?colyurl= 로 내 컴퓨터 서버
 /** 관리자 설정(net: { mode, url })을 읽은 뒤 — 이 기기에서 정해 둔 것이 있으면 그것이 먼저. 다음 구역부터 적용 */
-export function setNetCfg(c: { mode?: unknown; url?: unknown } | null) {
+export function setNetCfg(c: { mode?: unknown; url?: unknown; srvmobs?: unknown } | null) {
   if (c && typeof c.url === 'string' && /^https:\/\/[a-z0-9.-]+$/i.test(c.url) && colyUrl === COLY_URL) colyUrl = c.url; // 143차: 개발 중 ?colyurl= 로 고른 내 컴퓨터 서버는 설정이 덮지 않는다
-  if (netDevice || !c) return; // 읽기에 실패했으면 지금 길 그대로
+  if (!c) return; // 읽기에 실패했으면 지금 길 그대로
+  const wasSim = simNow();
+  srvMobsCfg = parseSrvMobs(c.srvmobs); // 144차 4-5 (이 기기에서 ?net= 으로 길을 정해 두었어도 따른다)
+  try { localStorage.setItem(SRVMOBS_KEY, JSON.stringify(srvMobsCfg)); } catch { /* 무시 */ }
   const prev = netMode;
-  netMode = c.mode === 'coly' ? 'coly' : 'sb';
-  try { localStorage.setItem(NET_CFG_KEY, netMode); } catch { /* 무시 */ }
-  if (prev !== netMode && channel) netModeHook?.(); // 135차: 하는 중에 바뀌었다 — 지금 구역을 새 길로 다시 들어간다 (다음 구역까지 기다리면 서로 안 보인다)
+  if (!netDevice) {
+    netMode = c.mode === 'coly' ? 'coly' : 'sb';
+    try { localStorage.setItem(NET_CFG_KEY, netMode); } catch { /* 무시 */ }
+  }
+  if ((prev !== netMode || wasSim !== simNow()) && channel) netModeHook?.(); // 135차: 하는 중에 바뀌었다 — 지금 구역을 새 길로 다시 들어간다 (다음 구역까지 기다리면 서로 안 보인다) · 144차: 이 층의 서버 몹 스위치도
 }
+/** 144차: 지금 들어 있는 방이 서버 몹 방이어야 하는가 (지옥 들판이 아니면 null) */
+function simNow(): boolean | null { const m = /^hell-(\d+)(?:~sim)?$/.exec(joinedZone); return m ? srvSimFor(Number(m[1])) : null; }
+/** 지금 들어 있는 구역 방 이름 (joinZone 에 넘긴 그대로) */
+let joinedZone = '';
 let netModeHook: (() => void) | null = null;
 export function onNetMode(f: (() => void) | null) { netModeHook = f; }
 export function netModeNow() { return netMode; }
@@ -782,6 +812,7 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
   dropZoneChannel(); // 129차: 채널 로비는 남긴다 (방금 고른 채널을 적어 둔 곳)
   mob = mobHooks ?? null;
   joinedAt = Date.now();
+  joinedZone = zoneId;
   const id = myId();
   const ch = (LOOP ? loopChannel(`zone:${zoneId}`, id) : netMode === 'coly' ? colyChannel(zoneId, id) : sb.channel(`zone:${zoneId}`, { config: { presence: { key: id }, broadcast: { self: false } } })) as ReturnType<typeof sb.channel>;
   if (netMode === 'coly' && !LOOP) { colyKey = zoneId; colyCh = 0; colyCounts = new Map(); if (colyTimer) clearInterval(colyTimer); colyTimer = window.setInterval(() => void colyRefresh(zoneId), 20000); }
@@ -896,6 +927,7 @@ function dropZoneChannel() {
   colyKey = ''; colyCh = 0; colyCounts = new Map();
 }
 export function leaveZone() {
+  joinedZone = '';
   dropZoneChannel();
   leaveLobby();
 }

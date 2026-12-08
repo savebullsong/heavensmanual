@@ -142,3 +142,14 @@ header button { grid-column: 2; grid-row: 1; }
   .drops .drop-table td:first-child { white-space: nowrap; }
   .drops .drop-table input { min-width: 64px; }
 }
+
+/* 144차 4-5: 지옥 괴물 — 서버가 움직임 */
+.card.hunger .srv-mobs { margin: 18px 0 4px; padding-top: 14px; border-top: 1px solid rgba(127, 127, 127, 0.25); }
+.card.hunger .srv-mobs h4 { margin: 0 0 8px; font-size: 14.5px; }
+.card.hunger .srv-mobs .hg-on { margin: 4px 0 6px; }
+.card.hunger .srv-floors { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 2px 0 10px 24px; max-width: 520px; transition: opacity 0.15s; }
+.card.hunger .srv-floors.off { opacity: 0.4; }
+.card.hunger .srv-floor { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 6px 4px; border-radius: 8px; background: rgba(127, 127, 127, 0.08); font-size: 13px; cursor: pointer; user-select: none; }
+.card.hunger .srv-floor:has(input:checked) { background: rgba(224, 180, 55, 0.18); outline: 1px solid rgba(224, 180, 55, 0.55); }
+.card.hunger .srv-floor input { margin: 0; }
+@media (max-width: 520px) { .card.hunger .srv-floors { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-left: 0; } }

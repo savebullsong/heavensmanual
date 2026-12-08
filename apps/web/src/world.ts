@@ -11236,6 +11236,11 @@ export class WorldScene {
       this.preloadMobArt();
     } else {
       for (const [id, w] of this.mirrors) if (w.srv) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); this.mirrors.delete(id); }
+      // 144차 4-5: 관리자가 끄면 내 기기가 다시 들판 괴물을 낸다 (손님이면 방장이 보내 준다) — 혼자일 때는 채우는 일이 없어 들판이 텅 비던 것
+      if (this.netRole !== 'guest') {
+        const have = this.walkers.filter((w) => this.isShared(w) && w.kind === 'monster' && w.mdef && !w.mdef.boss && !w.fb && !w.raider && !w.lurk && !w.insitor && !w.judge).length;
+        for (let k = have; k < this.sharedBase().monster; k++) this.spawnMonster();
+      }
     }
   }
   private srvFrom(host: string) { return this.srvMobs && host === SRV; }

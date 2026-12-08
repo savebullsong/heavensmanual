@@ -729,7 +729,8 @@ function adminNet() {
   const card = h('section', 'card hunger');
   const stat = h('p', 'status', '불러오는 중…');
   card.append(stat);
-  type NC = { mode?: 'sb' | 'coly'; url?: string };
+  type SM = { mode: 'off' | 'floors' | 'all'; floors: number[] };
+  type NC = { mode?: 'sb' | 'coly'; url?: string; srvmobs?: SM };
   void (async () => {
     let cur: NC = {};
     try { const r = await fetch('api/config?key=net', { headers: { 'x-admin-key': key } }); if (r.status === 401) { showLogin('다시 로그인해 주세요.'); return; } const j = await r.json(); if (j && typeof j === 'object' && !j.error) cur = j as NC; } catch { /* 기본값 */ }
@@ -748,22 +749,53 @@ function adminNet() {
       try { const t0 = performance.now(); const r = await fetch(`${u}/hi`, { signal: AbortSignal.timeout(6000) }); health.textContent = r.ok ? `전용 서버 상태: 살아 있음 (${Math.round(performance.now() - t0)}ms)` : `전용 서버 상태: 대답 이상 (${r.status})`; } catch { health.textContent = '전용 서버 상태: 닿지 않음'; }
     };
     void check(); url.onchange = () => void check();
+    // 144차 4-5: 지옥 괴물 — 서버가 움직임 (끔 / 층 고르기 / 모두)
+    const sm: SM = { mode: cur.srvmobs?.mode === 'all' || cur.srvmobs?.mode === 'floors' ? cur.srvmobs.mode : 'off', floors: Array.isArray(cur.srvmobs?.floors) ? cur.srvmobs!.floors.filter((f) => f >= 1 && f <= 13) : [] };
+    const smBox = h('div', 'srv-mobs');
+    smBox.append(h('h4', '', '지옥 괴물 — 서버가 움직임'));
+    const smPick = (v: SM['mode'], label: string) => {
+      const l = h('label', 'hg-on'); const i = h('input') as HTMLInputElement; i.type = 'radio'; i.name = 'srv-mode'; i.value = v; i.checked = sm.mode === v;
+      l.append(i, h('span', '', ` ${label}`)); return [l, i] as const;
+    };
+    const [s1, smOff] = smPick('off', '끔 — 지금처럼 방장 기기가 움직임');
+    const [s2, smFl] = smPick('floors', '층 고르기');
+    const [s3, smAll] = smPick('all', '모두 (지옥 1~13층)');
+    const fl = h('div', 'srv-floors');
+    const flBoxes: HTMLInputElement[] = [];
+    for (let f = 1; f <= 13; f++) {
+      const l = h('label', 'srv-floor'); const i = h('input') as HTMLInputElement; i.type = 'checkbox'; i.value = String(f); i.checked = sm.floors.includes(f);
+      l.append(i, h('span', '', `${f}층`)); fl.append(l); flBoxes.push(i);
+    }
+    const smSum = h('p', 'hg-sum');
+    const smDraw = () => {
+      for (const i of flBoxes) i.disabled = !smFl.checked;
+      fl.classList.toggle('off', !smFl.checked);
+      const picked = flBoxes.filter((i) => i.checked).map((i) => Number(i.value));
+      const what = smAll.checked ? '지옥 1~13층 모두' : smFl.checked ? (picked.length ? picked.map((f) => `${f}층`).join(' · ') : '고른 층 없음 (끔과 같음)') : '';
+      smSum.textContent = !what || (smFl.checked && !picked.length)
+        ? '꺼져 있습니다 — 들판 괴물은 지금처럼 각 방의 방장 기기가 움직입니다.'
+        : `${what}: 들판 괴물을 서버가 움직입니다. 방장 기기가 나가도 괴물이 끊기지 않고, 모두에게 같은 자리 · 같은 체력으로 보입니다. 경비병 · 싸우는 영혼 · 층주 · 필드 보스 · 법관 · 숨은 악마 · 습격은 아직 방장 기기가 맡습니다. 전용 서버 길일 때만 켜집니다.`;
+    };
+    for (const i of [smOff, smFl, smAll, ...flBoxes]) i.onchange = smDraw;
+    smDraw();
+    smBox.append(s1, s2, fl, s3, smSum);
     const saveB = h('button', 'primary', '저장');
     const st2 = h('span', 'muted');
     saveB.onclick = async () => {
       const u = url.value.trim().replace(/\/$/, '');
       if (u && !/^https:\/\/[a-z0-9.-]+$/i.test(u)) { st2.textContent = ' 주소는 https:// 로 시작하는 서버 주소만 넣을 수 있습니다.'; return; }
-      const data: NC = { mode: rCo.checked ? 'coly' : 'sb', ...(u ? { url: u } : {}) };
+      const picked = flBoxes.filter((i) => i.checked).map((i) => Number(i.value));
+      const data: NC = { mode: rCo.checked ? 'coly' : 'sb', ...(u ? { url: u } : {}), srvmobs: { mode: smAll.checked ? 'all' : smFl.checked && picked.length ? 'floors' : 'off', floors: picked } };
       saveB.disabled = true; st2.textContent = ' 저장 중…';
       try {
         const r = await fetch('api/config', { method: 'POST', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: JSON.stringify({ key: 'net', data }) });
         const j = await r.json();
-        st2.textContent = j.ok ? ' 저장했습니다 (10분 안에, 각자 다음 구역부터 적용).' : j.error === 'bad' ? ' 서버에 아직 이 설정 칸이 없습니다 (DB 적용 필요).' : ` 저장하지 못했습니다 (${j.error ?? r.status}).`;
+        st2.textContent = j.ok ? ' 저장했습니다 (10분 안에 적용 — 실시간 길이 바뀌었거나 서버 괴물을 켜고 끈 층에 있는 사람은 그 자리에서 다시 들어갑니다).' : j.error === 'bad' ? ' 서버에 아직 이 설정 칸이 없습니다 (DB 적용 필요).' : ` 저장하지 못했습니다 (${j.error ?? r.status}).`;
       } catch { st2.textContent = ' 저장하지 못했습니다 (연결).'; }
       saveB.disabled = false;
     };
     const row = h('div', 'row'); row.append(saveB, st2);
-    card.append(l1, l2, urlL, health, row);
+    card.append(l1, l2, urlL, health, smBox, row);
   })();
   return card;
 }
