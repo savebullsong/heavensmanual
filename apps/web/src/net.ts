@@ -614,6 +614,8 @@ export function sendMobEvent(ev: Record<string, unknown>) { bsend('mv', { ...ev,
 export function sendMobLedger(m: { r?: unknown[]; d?: unknown[]; full?: 1 }) { if (netMode === 'coly' && colyVer >= 2) (channel as unknown as { ml?: (x: unknown) => void } | null)?.ml?.(m); }
 /** 69차 손님 → 방장: 이 나눔 더미를 줍겠다 */
 export function sendLootTake(id: number, to = curHost) { bsend('lq', { from: myId(), to, id }); }
+/** 144차 2-2b: 서버 몹에게 하는 일 (구르마 먹이기 · 법관 도발 …) — 서버 몹 방에서만 */
+export function sendSrv(e: string, p: Record<string, unknown>) { if (srvSim) bsend(e, { ...p, from: myId(), to: SRV }); }
 /** 134차 손님 → 방장: 마을 둘레에서 싸움을 걸었다 · 마을 사람을 쳤다 · 정벌로 쫓긴다 */
 export function sendGuardAlarm(p: { hit?: number; sight?: number; crime?: 1; force?: 1 }) { bsend('ga', { ...p, from: myId(), to: curHost }); }
 // ───────── 69차: 파티(세 명까지) · 거래 — 같은 구역 사람끼리 (같은 실시간 방) ─────────

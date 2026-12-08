@@ -1527,7 +1527,7 @@ function joinNetKey(w: WorldScene, key: string) {
     restore: (l) => w.mobRestore(l), // 143차 2-1
     srv: (on) => { if (world === w) w.setSrvMobs(on); }, // 144차 2-2a: 서버가 들판 괴물을 굴리는 방
   });
-  w.mobOut = { snap: net.sendMobSnap, desc: net.sendMobDesc, req: net.sendMobReq, hit: net.sendMobHit, strike: net.sendMobStrike, kill: net.sendMobKill, event: net.sendMobEvent, lootTake: net.sendLootTake, guard: net.sendGuardAlarm, ledger: net.sendMobLedger };
+  w.mobOut = { snap: net.sendMobSnap, desc: net.sendMobDesc, req: net.sendMobReq, hit: net.sendMobHit, strike: net.sendMobStrike, kill: net.sendMobKill, event: net.sendMobEvent, lootTake: net.sendLootTake, guard: net.sendGuardAlarm, ledger: net.sendMobLedger, srv: net.sendSrv }; // 144차 2-2b: 서버 몹에게 하는 일
   setLootReq((from, id) => { if (world === w) w.lootReq(from, id); }); // 69차: 손님이 나눔 더미를 줍겠다고 했다
 }
 

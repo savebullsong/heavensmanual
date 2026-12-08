@@ -48,3 +48,6 @@ export const FB: Record<string, FbDef> = {
   nullmaw: { regen: 394, hp: 25300, dmg: [56, 74], size: 2.3, passive: false, patterns: ['pull', 'ring'], every: 4.5, loot: [['abysscore', 0.45], ['starlessring', 0.006]], shards: 8, deed: 'fbossHell', col: 0x7a4aff },
   manette: { regen: 227, hp: 11900, dmg: [36, 50], size: 2.0, passive: false, patterns: ['pull', 'slam', 'ring'], every: 5.5, loot: [['manettethread', 0.45], ['porcelainmask', 0.3]], shards: 3, deed: 'fbossHell', col: 0xf2eee6 }, // 43차 5층 실의 어미: 실로 끌어당기고 내리찍는다
 };
+
+/** 60차 3단계 13층 무형귀가 빌리는 몸들 (144차: world.ts에서 옮김 — 서버도 같은 목록) */
+export const FORMLESS_BODIES = ['shadowwolf', 'hornhunter', 'headless', 'chainfiend', 'jailer', 'shardknight', 'mimic', 'maskfiend', 'whisperer', 'loopwraith', 'clockknight', 'blackservant', 'fallenknight', 'paperwraith', 'blankfiend', 'ironmask', 'dominion', 'memcollector'];
