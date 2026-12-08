@@ -2977,11 +2977,12 @@ function pew(b: Building) {
   const { finish } = cv;
   const { i0, j0, w } = b, i1 = i0 + w;
   const WOOD = '#4a3024', WD = '#3a241a', WK = '#22140e';
-  box(cv, i0 + 0.05, i1 - 0.05, j0 + 0.25, j0 + 0.8, 8, 11, '#6a4a34', WOOD, WD); // 앉는 판
-  for (const x of [i0 + 0.12, i1 - 0.3]) box(cv, x, x + 0.18, j0 + 0.3, j0 + 0.75, 0, 8, WD, WK, WK); // 다리
-  box(cv, i0 + 0.05, i1 - 0.05, j0 + 0.12, j0 + 0.25, 8, 24, '#5a3e2c', WOOD, WD); // 등받이
-  box(cv, i0 + 0.02, i1 - 0.02, j0 + 0.1, j0 + 0.27, 24, 26, '#7a5a40', WD, WK);
-  for (const x of [i0 + 0.02, i1 - 0.14]) box(cv, x, x + 0.12, j0 + 0.12, j0 + 0.82, 8, 17, '#6a4a34', WD, WK); // 팔걸이
+  // 150차: 앉은 사람이 북쪽 제단(연단)을 보도록 — 등받이는 남쪽(입구 쪽)에 (예전엔 북쪽에 있어 의자가 입구를 보고 있었다)
+  for (const x of [i0 + 0.12, i1 - 0.3]) box(cv, x, x + 0.18, j0 + 0.22, j0 + 0.68, 0, 8, WD, WK, WK); // 다리
+  box(cv, i0 + 0.05, i1 - 0.05, j0 + 0.18, j0 + 0.74, 8, 11, '#6a4a34', WOOD, WD); // 앉는 판
+  for (const x of [i0 + 0.02, i1 - 0.14]) box(cv, x, x + 0.12, j0 + 0.16, j0 + 0.88, 8, 17, '#6a4a34', WD, WK); // 팔걸이
+  box(cv, i0 + 0.05, i1 - 0.05, j0 + 0.74, j0 + 0.88, 8, 24, '#5a3e2c', WOOD, WD); // 등받이 (남쪽)
+  box(cv, i0 + 0.02, i1 - 0.02, j0 + 0.72, j0 + 0.9, 24, 26, '#7a5a40', WD, WK);
   finish();
   return { canvas: cv.c, x: cv.minX, y: cv.minY };
 }

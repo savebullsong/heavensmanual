@@ -29,6 +29,7 @@ import { drawTramPart, drawDeckRow, drawDeckShadow, drawPier, altarPic, stoolPic
 import { beyondOf } from './beyond.ts';
 import { drawBuildingKit, type SignOpt, drawGroundKit, buildingTop, upperFloors, carSprite, propSprite, CAR_MODELS, CHUNK, kitOk, PPX, GPX } from './street.ts';
 import { t, lang, dictFor } from './i18n.ts';
+import { lastWord } from './hire.ts'; // 151차 지옥에 취업한 영혼
 import { TX as TRAIT_TX } from './traits.ts';
 import { LB } from './lobby123.ts';
 import { X124, faithAngel } from './i124.ts';
@@ -1070,6 +1071,10 @@ function pingIcon(g: Graphics, kind: string) {
   }
 }
 const ZOO_KINDS = new Set(['giraffe', 'elephant', 'lion', 'zebra', 'flamingo', 'panda']);
+/** 151차: 지옥의 문 — 누르면 열리고, 곁에 서면 문 아이콘이 뜬다 (대부소 · 은행 · 속죄의 회당 · 환생 로비 · 찬송의 대회당 · 대회당 안 나가는 문 · 제단 뒤 사다리 문 · 14층 배급 창 · 북쪽 우물) */
+function isHellDoor(b: Building) {
+  return b.cat === 'loan' || b.cat === 'hbank' || b.cat === 'atone' || b.cat === 'rebirth' || b.cat === 'hymnhall' || b.hk === 'navedoor' || b.hk === 'naveladder' || b.hk === 'ration' || b.hk === 'well14';
+}
 const GHOSTLESS = new Set<string>(['palace', 'attraction', 'sanct', 'hbank', 'atone', 'hymnhall', 'rebirth', 'loan', 'terrace', 'goatroom', 'billboard']); // 83차 광고판 빌딩은 늘 제 높이
 /** 60차 후속(시험): 비명을 지르는 몹 — 1층 재충(찍찍) · 회색 망령(곡소리) · 뼈지기(포효) / 2층 늪충 · 진흙거인(꾸르륵) · 탐식귀(포효) / 3층 가면도적(비명) / 4층 불씨귀(비명) / 6층 유리거미(찍찍) */
 /** 61차: 지옥 괴물의 목소리 — 비슷한 몸끼리 한 목소리를 나눠 쓰고, 높낮이(뒤의 수)만 다르다 (덩치가 크면 저절로 더 낮아진다) */
@@ -2122,6 +2127,10 @@ export class WorldScene {
     if (b.cat === 'upgate') return this.zone.hell?.lad ? L.ladderName : L.gateLabel; // 93차 · 150차 14층 사다리
     if (b.cat === 'staffdoor') return L.staffDoorSign;
     if (b.cat === 'hymnhall') return L.hymnHallName; // 145차
+    if (b.hk === 'navedoor') return L.naveExitName; // 151차
+    if (b.hk === 'naveladder') return L.naveLadderName;
+    if (b.hk === 'ration') return L.rationName;
+    if (b.hk === 'well14') return L.well14Name;
     if (b.hk === 'mineshaft') return L.mineName;
     if (b.hk === 'puppetidol') return L.puppetIdol;
     return b.cat === 'ujusae' ? '' : b.cat === 'loan' ? L.beskHouse : b.cat === 'hbank' ? L.hbankName : b.cat === 'atone' ? L.atoneName : b.cat === 'rebirth' ? L.rebirthName : buildingName(b, lang());
@@ -2160,6 +2169,9 @@ export class WorldScene {
     if (b.hk === 'mineshaft') return L.mineSub;
     if (b.hk === 'puppetidol') return L.puppetIdolSub;
     if (b.cat === 'hymnhall') return this.hooks.insitorPassed?.() ? L.hymnHallSubQuiet : L.hymnHallSub; // 145차: 이번 주에 이겼으면 조용하다
+    if (b.hk === 'navedoor') return L.naveExitSub; // 151차
+    if (b.hk === 'well14') return L.well14Sub;
+    if (b.hk === 'naveladder' || b.hk === 'ration') return '';
     return b.cat === 'loan' ? L.beskHouseSub : b.cat === 'hbank' || b.cat === 'atone' ? '' : b.cat === 'rebirth' ? L.rebirthSub : buildingSub(b, lang());
   }
 
@@ -13055,6 +13067,7 @@ export class WorldScene {
     // 4) 건물: 메뉴 없이 이동만. 이름 있는 건물이면 위쪽에 이름이 잠깐 뜬다.
     //    손가락 아래 벽 밑동(앞쪽 보도)으로 걸어간다. 가게 문 근처면 문 앞으로 맞춰 준다 → 도착하면 출입 아이콘
     let kb = this.buildingAt(gx, gy);
+    const kbRaw = kb; // 151차: 지옥의 문은 비쳐 보여도(내가 그 곁 · 뒤에 서 있어 흐려져도) 문 둘레를 누르면 연다
     // 비쳐 보이는(앞을 가리는) 건물은 누를 수 없다: 그 너머의 땅을 누른 것
     { const vv = kb !== null ? this.bViews.get(kb) : undefined; if (vv && (vv.cut && vv.cut.a > 0.5 ? vv.cut.parts.some((s) => s.alpha < 0.9) : vv.parts.some((s) => s.alpha < 1))) kb = null; } // 115차: 걷어낸 건물은 1층 그림이 비칠 때만
     if (kb !== null && this.zone.buildings[kb].cat === 'shipctr' && this.heavenStair && !this.zone.heavenGen) { // 52차: 우주센터 — 문 앞으로 가면 환생 로비로 · 90차: 천국 1층은 들어가는 관제실
@@ -13064,6 +13077,14 @@ export class WorldScene {
       if (this.walkTo(st.i, st.j)) { this.stairWant = true; this.rippleAt(st.i, st.j); return; }
     }
     if (kb !== null && this.zone.buildings[kb].hk === 'chaingiant') { this.hooks.say(L.giantName, L.giantLook); return; } // 59차 7층 바다 끝의 거인
+    if (kbRaw !== null && this.zone.hell && isHellDoor(this.zone.buildings[kbRaw])) { // 151차: 지옥의 문은 누르면 열린다 — 문 둘레를 누르면 걸어가서 열고(작은 문 · 창은 어디를 눌러도, 흐려져 있어도), 벽을 누르면 그 쪽으로 걷기만
+      const b = this.zone.buildings[kbRaw], f = this.frontCached(kbRaw), { wx, wy } = this.toWorld(gx, gy);
+      const whole = (b.hk === 'navedoor' || b.hk === 'naveladder' || b.hk === 'ration' || b.hk === 'well14') && kb !== null;
+      if (f && (whole || this.nearDoor(f, wx, wy))) {
+        const n = this.nameOf(b); if (n) this.hooks.place(n, this.subOf(b));
+        this.rippleAt(f[0], f[1]); this.interact(kbRaw); return;
+      }
+    }
     if (kb !== null) {
       // 61차: 건물을 눌러도 기본은 그 쪽으로 곧게 걷기 — 입구(문 둘레)를 누른 때만 문 앞까지 간다
       const b = this.zone.buildings[kb];
@@ -13206,7 +13227,7 @@ export class WorldScene {
   private pingable(k: number) {
     const b = this.zone.buildings[k];
     if (!b) return false;
-    const hellDoor = b.cat === 'loan' || b.cat === 'hbank' || b.cat === 'atone' || b.cat === 'rebirth' || b.cat === 'hymnhall';
+    const hellDoor = isHellDoor(b);
     return hellDoor || !(this.zone.hell || b.cat === 'ujusae' || !interactive(b) || (!canEnter(b) && !storeOf(b) && !canWork(b) && !hasBank(b)));
   }
   private makePing(k: number, at: [number, number]) {
@@ -13544,6 +13565,7 @@ export class WorldScene {
     const b = this.zone.buildings[k];
     if (this.crusade && b.cat !== 'hbank') { this.hooks.notice(t().crusadeNoTalk); return; } // 61차 후속: 정벌 중엔 은행과 유황새(황혼)만
     if (b.cat === 'loan' || b.cat === 'hbank' || b.cat === 'atone' || b.cat === 'hymnhall') { this.goEnter(k); return; } // 지옥 마을: 베스크 대부소 · 지옥 은행 · 속죄의 회당 · 145차 13층 찬송의 대회당
+    if (b.hk === 'ration' || b.hk === 'naveladder' || b.hk === 'well14') { this.goEnter(k); return; } // 151차: 걸어가서 바로 (가게 메뉴 없이)
     if (b.hk === 'navedoor') { this.cancelActs(); const ex = this.zone.hell?.nave?.exit; if (ex) { this.walkTo(ex.i, ex.j); this.naveExitWant = true; } return; } // 145차 대회당 안쪽: 나가는 문
     if (b.cat === 'rebirth') { this.cancelActs(); this.hooks.hellAct('up'); return; } // 1층 골목 끝: 지옥 로비 (통행·손들 장면은 main)
     if (b.cat === 'upgate') { this.cancelActs(); this.hooks.hellAct(this.zone.hell?.lad ? 'ladder' : 'up'); return; } // 150차 14층 사다리: 둑길을 걸어가서 오른다 · 93차: 위층으로 가는 거대한 문 (열렸으면 오르고, 닫혔으면 문지기가 막는다)
@@ -14306,7 +14328,7 @@ export class WorldScene {
   }
 
   /** 간판 면 앞 (사람이 설 수 있는 칸) */
-  private frontOf(b: Building): [number, number] | null { return buildingFront(this.zone, b); } // 89차: 택시 행선지도 같은 자리를 쓰게 zone.ts로
+  private frontOf(b: Building): [number, number] | null { const nv = this.zone.hell?.nave; if (b.hk === 'navedoor' && nv) return [nv.exit.i, nv.exit.j]; return buildingFront(this.zone, b); } // 151차: 대회당 나가는 문은 안쪽 통로 끝이 문 앞 // 89차: 택시 행선지도 같은 자리를 쓰게 zone.ts로
 
   /** 공격 시작 (행인은 강제 공격) */
   private attack(w: Walker) {
@@ -14948,6 +14970,7 @@ export class WorldScene {
     // 43차 인형병사: 처음 쓰러지면 보이지 않는 실이 끌어올려 한 번 더 선다 (보상은 두 번째에)
     if (w.mdef?.revive && !w.revived && !remoteKill && !w.mirror) { w.revived = true; w.reviveUp = true; w.down = 2.2; this.float(w, t().puppetRise, '#e8e0d0'); return; } // 144차: 거울은 일어서지 않는다 (방장 · 서버가 정한다 — 내 화면에서만 다시 서던 것)
     if (w.mdef) {
+      this.lastWords(w); // 151차: 지옥에 취업한 영혼 — 쓰러질 때 가끔 사람이었던 소리
       if (w.deathStyle === 'split' && this.zone.hell) this.splitDeath(w, by); // 45차 → 46차 후속: 지옥 괴물은 가끔(넷에 하나쯤) 피를 뿜으며 두 동강 난다
       const f = this.zone.hell?.floor ?? 1;
       const worth = w.mdef.boss ? (w.insitor ? 1 : BOSS_PAY[w.mdef.key] ?? 1) : w.judge || !this.zone.hell ? 1 : fieldHpMul(f); // 141차 법관은 제 몫 그대로 // 125차 층주: 올린 체력만큼 · 101차: 들판 악마는 체력 몫만큼 경험치 · 노전 (물건 확률은 제곱근만큼)
@@ -15653,6 +15676,19 @@ export class WorldScene {
     w.bubbleT = Math.min(4.2, 1.6 + Math.max(0, text.length - 12) * 0.07); // 51차: 긴 말은 조금 더 오래
   }
 
+  /** 151차: 쓰러지는 악마의 입에서 잠깐 사람이었던 소리 (hire.ts — 총무국에 채용된 영혼만 · 층주 · 필드 보스 · 법관 · 인시토르는 없다).
+   *  둘에 하나쯤 · 화면 가까이(14칸)에서만 · 1.2초에 한 마디 (떼를 쓸 때 말풍선이 한꺼번에 쏟아지지 않게) */
+  private lastWordAt = -9;
+  private lastWords(w: Walker) {
+    const m = w.mdef;
+    if (!m || !this.zone.hell || m.boss || w.fb || w.judge || w.insitor || w.invader) return;
+    if (this.time - this.lastWordAt < 1.2 || Math.random() > 0.45) return;
+    if (Math.hypot(w.x - this.player.x, w.y - this.player.y) > 14) return;
+    const line = lastWord(m.key, lang());
+    if (!line) return;
+    this.lastWordAt = this.time;
+    this.bubble(w, line);
+  }
   /** 139차: 곁(10칸)에서 지금 말풍선에 떠 있는 말은 빼고 고른다 — 구애하는 이 여럿이 같은 말을 한꺼번에 하지 않게 */
   private freshLine(w: Walker, pool: string[]): string {
     const busy = new Set<string>();
@@ -17686,7 +17722,7 @@ export class WorldScene {
       if (this.realm !== 'ghost') for (const k of this.bViews.keys()) {
         if (k < 0) continue;
         const b = this.zone.buildings[k];
-        const hellDoor = b.cat === 'loan' || b.cat === 'hbank' || b.cat === 'atone' || b.cat === 'rebirth' || b.cat === 'hymnhall';
+        const hellDoor = isHellDoor(b); // 151차: 대회당 안 나가는 문 · 제단 뒤 사다리 문 · 14층 배급 창 · 북쪽 우물도 문 아이콘
         if (!hellDoor && (this.zone.hell || b.cat === 'ujusae' || !interactive(b) || (!canEnter(b) && !storeOf(b) && !canWork(b) && !hasBank(b)))) continue;
         const f = this.frontCached(k);
         if (!f) continue;

@@ -375,7 +375,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'voidsaber', cat: 'weapon', price: 2_280_000, atk: 22, hell: true, floor: 13, store: 'drop', sprite: 'saber', icon: 'saber', wtint: '#0e0c14#7a4aff', name: { ko: '빛을 먹는 군도', th: 'ดาบโค้งกินแสง', en: 'Light-eating saber' } },
   { key: 'abyssmail', cat: 'armor', price: 2_100_000, def: 24, hell: true, floor: 13, store: 'drop', sprite: 'hauberk', icon: 'hauberk', tint: '#1a1626', name: { ko: '심연 사슬갑옷', th: 'เสื้อเกราะโซ่ห้วงลึก', en: 'Abyss hauberk' } },
   // 146차 14층 반쪽빵 골목의 고유 물건 — 반달 쌍검(두 손 · 빠르게) · 그을린 반달 펜던트(치명타 +1% · 방어 +1, 방어 사다리 밖: 특별한 힘이 주인)
-  { key: 'twinmoon', cat: 'weapon', price: 2_520_000, atk: 19, dual: true, hell: true, floor: 14, store: 'drop', sprite: 'saber', icon: 'twinmoon', wtint: '#d8cfc0#3a2414', name: { ko: '반달 쌍검', th: 'ดาบคู่จันทร์ครึ่งเสี้ยว', en: 'Half-moon twin blades' } },
+  { key: 'twinmoon', cat: 'weapon', price: 2_520_000, atk: 19, dual: true, hell: true, floor: 14, store: 'drop', sprite: 'twinmoon', icon: 'twinmoon', wtint: '#d8cfc0#3a2414', name: { ko: '반달 쌍검', th: 'ดาบคู่จันทร์ครึ่งเสี้ยว', en: 'Half-moon twin blades' } },
   { key: 'halfmoonpendant', cat: 'armor', price: 840_000, def: 1, crit: 1, wear: 'neck', hell: true, floor: 14, store: 'drop', icon: 'amulet', tint: '#c89a5a', name: { ko: '그을린 반달 펜던트', th: 'จี้ครึ่งจันทร์ไหม้เกรียม', en: 'Scorched half-moon pendant' } },
   // 147차 14층 빵꼬다리 장수 두미: 구름맛 빵(2층 구르마를 10초 재운다 — 그 10초만 여울이 열린다) · 눈물 젖은 빵(하나만 · 하루 한 번 · 흑백 교회에서 조용히 먹는다 · 3시간 동안 신앙 +1)
   { key: 'cloudbread', cat: 'goods', price: 2400, hell: true, store: 'dumi', use: 'cloud', icon: 'cake', kg: 0.1, name: { ko: '구름맛 빵', th: 'ขนมปังรสเมฆ', en: 'Cloud-flavoured bread' } },

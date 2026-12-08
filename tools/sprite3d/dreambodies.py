@@ -876,5 +876,7 @@ from bodies109 import NEW109   # 109차: 지옥 1층 밀수업자 파를로 (베
 NEW.update(NEW109)
 from bodies141 import NEW141   # 141차: 지옥 12층 법관 문지방 하르덴 (검은 법복 · 개의 귀 · 작은 뿔 · 개 꼬리)
 NEW.update(NEW141)
+from bodies150 import NEW150   # 150차: 지옥 14층 굶은 배급줄 · 반죽귀 · 배급 집행관 · 빵지기 반치 · 검댕등 화덕멧돼지
+NEW.update(NEW150)
 from sample112 import NEW112   # 112차 시안: 기본 차림 유저 캐릭터 손질안 (견본 굽기 전용, 게임에 아직 안 붙음)
 NEW.update(NEW112)

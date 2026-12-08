@@ -206,6 +206,7 @@ button.primary:hover { background: #e0b437; }
 .toast.out { opacity: 0; transform: translateY(-8px); }
 /* 95차: 곳 설명 — 체력 막대 밑 대신 화면 아래에 잠깐 (테두리 없이 양끝이 흐려지는 띠 · 길면 줄바꿈) */
 .toast.place-cap { max-width: min(560px, 86vw); text-align: center; background: linear-gradient(90deg, rgba(14, 10, 8, 0), rgba(14, 10, 8, 0.86) 14%, rgba(14, 10, 8, 0.86) 86%, rgba(14, 10, 8, 0)); border: 0; border-radius: 0; padding: 7px 34px; font-size: 13px; letter-spacing: 0.02em; color: #e8d8b4; line-height: 1.45; animation: cap-in 0.5s ease-out; }
+.toast.place-cap .pc2 { margin-top: 4px; font-size: 12px; color: #b8a888; font-style: italic; letter-spacing: 0.01em; opacity: 0.92; } /* 150차 형벌 한 줄 */
 @keyframes cap-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* 체력 막대 */
@@ -1726,7 +1727,7 @@ body.passing .fn-quick, body.opening .fn-quick { visibility: hidden !important; 
 .chat-bar input::placeholder { color: rgba(246, 236, 214, 0.42); }
 .chat-bar .chat-send { flex: none; width: 30px; height: 30px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 0; background: linear-gradient(180deg, #e8c46a, #b8902e); color: #2a1c0a; }
 .chat-bar .chat-send:active { filter: brightness(0.9); }
-body.opening .chat-key, body.opening .feed, body.opening-out .chat-key, body.passing .chat-key, body.passing .feed { opacity: 0 !important; pointer-events: none !important; }
+body.opening .chat-key, body.opening .rot-key, body.opening .feed, body.opening-out .chat-key, body.opening-out .rot-key, body.passing .chat-key, body.passing .rot-key, body.passing .feed { opacity: 0 !important; pointer-events: none !important; }
 /* 101차 후속: 다른 창에서 게임을 열어 쉬는 창 */
 .tab-sleep { position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center; background: rgba(8, 6, 5, .82); backdrop-filter: blur(3px); }
 .tab-sleep-card { width: min(340px, 86vw); padding: 22px 22px 18px; border-radius: 14px; background: #1b1511; border: 1px solid rgba(224, 180, 90, .35); box-shadow: 0 18px 48px rgba(0, 0, 0, .55); color: #eadfca; text-align: center; }
@@ -1933,16 +1934,28 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
   body:has(#hud .live) .party-chip { top: calc(max(8px, env(safe-area-inset-top)) + 118px); } /* 일행 칩이 결정 단추와 겹치지 않게 */
 }
 /* 144차 후속: '가로로 크게 보기' — 휴대폰 브라우저를 세로로 들었을 때 한 번 (막지 않는다) */
-.rot-hint { position: fixed; z-index: 30; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 176px); transform: translate(-50%, -8px); display: flex; align-items: stretch; opacity: 0; pointer-events: none;
-  transition: opacity 0.35s ease, transform 0.35s ease; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55)); }
-.rot-hint.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
-.rot-hint button { border: 1px solid rgba(224, 180, 55, 0.55); color: #f6e6c0; background: linear-gradient(180deg, rgba(58, 42, 28, 0.94), rgba(24, 17, 12, 0.94)); font-family: inherit; font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0.02em; white-space: nowrap; }
-.rot-hint .rh-go { display: flex; align-items: center; gap: 8px; padding: 10px 14px 10px 12px; border-radius: 22px 0 0 22px; border-right: none; }
-.rot-hint .rh-go svg { width: 22px; height: 22px; color: #e0b437; animation: rh-tilt 2.4s ease-in-out infinite; }
-.rot-hint .rh-x { padding: 0 13px 0 11px; border-radius: 0 22px 22px 0; color: #b8a888; font-size: 12px; border-left: 1px solid rgba(224, 180, 55, 0.25); }
-.rot-hint button:active { filter: brightness(1.15); }
+/* 151차 가로 안내 창 — 설치하지 않은 휴대폰 브라우저를 세로로 들고 들어올 때마다 (처음 · 나갔다 돌아올 때) */
+.land-card { position: fixed; inset: 0; z-index: 88; display: flex; align-items: flex-start; justify-content: center; padding: calc(max(14px, env(safe-area-inset-top)) + 96px) 18px 18px; background: rgba(6, 4, 3, 0.5); opacity: 0; transition: opacity 0.3s ease; }
+.land-card.show { opacity: 1; }
+.land-card .ld-card { position: relative; width: min(320px, 100%); padding: 16px 16px 14px; border-radius: 14px; background: linear-gradient(170deg, #24190f, #120c08 72%); border: 1px solid rgba(224, 180, 55, 0.5); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 18px 44px rgba(0, 0, 0, 0.7); color: #eadfc8; transform: translateY(-8px); transition: transform 0.35s ease; }
+.land-card.show .ld-card { transform: none; }
+.land-card .ld-x { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; padding: 0; border: none; border-radius: 8px; background: transparent; color: #a89878; font-size: 14px; font-family: inherit; -webkit-tap-highlight-color: transparent; }
+.land-card .ld-x:active { background: rgba(242, 210, 122, 0.1); color: #f2d27a; }
+.land-card .ld-go { display: flex; align-items: center; justify-content: center; gap: 9px; width: calc(100% - 30px); margin: 2px 0 12px; padding: 11px 14px; border-radius: 11px; border: 1px solid #8a6a2a; background: linear-gradient(#f2d27a, #c9a23e); color: #1a120c; font-family: inherit; font-size: 15px; font-weight: 800; letter-spacing: 0.01em; box-shadow: 0 2px 0 #6a4e1e; }
+.land-card .ld-go svg { width: 22px; height: 22px; flex: none; animation: rh-tilt 2.4s ease-in-out infinite; }
+.land-card .ld-go:active { transform: translateY(1px); box-shadow: 0 1px 0 #6a4e1e; }
+.land-card p { margin: 0; font-size: 13px; line-height: 1.6; color: #cbbd9e; text-wrap: pretty; word-break: keep-all; }
+.land-card .ld-l1 { color: #f2e4c4; font-weight: 700; }
+.land-card .ld-l3 { margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(224, 180, 55, 0.18); color: #a89878; font-size: 12.5px; }
+.land-card .ld-inst { display: block; width: 100%; margin-top: 10px; padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(224, 180, 55, 0.55); background: rgba(242, 210, 122, 0.06); color: #f2d27a; font-family: inherit; font-size: 13.5px; font-weight: 700; }
+.land-card .ld-inst:active { background: rgba(242, 210, 122, 0.14); }
 @keyframes rh-tilt { 0%, 35% { transform: rotate(-90deg); } 65%, 100% { transform: rotate(0deg); } } /* 세로로 든 휴대폰이 가로로 눕는다 */
-@media (prefers-reduced-motion: reduce) { .rot-hint .rh-go svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .land-card .ld-go svg { animation: none; } }
+/* 151차 늘 있는 흐린 가로 단추 — 채팅 단추와 같은 모습으로 그 오른쪽 */
+.rot-key { position: fixed; z-index: 15; width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid rgba(232, 214, 170, 0.2); background: rgba(14, 10, 8, 0.22); color: rgba(246, 236, 214, 0.55); -webkit-tap-highlight-color: transparent; }
+.rot-key svg { width: 20px; height: 20px; }
+.rot-key[hidden] { display: none; }
+.rot-key:active { background: rgba(14, 10, 8, 0.4); color: rgba(246, 236, 214, 0.9); }
 
 /* 146차: 아이폰 사파리 — 홈 화면에 두고 가로로 (접속할 때마다 한 번) */
 .ios-inst { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: rgba(6, 4, 3, 0.62); opacity: 0; transition: opacity 0.3s ease; }
@@ -1975,7 +1988,7 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
   body:has(.bag-panel, .soul-panel, .store-panel, .fn-panel, .set-panel) #hud .live,
   body:has(.bag-panel, .soul-panel, .store-panel, .fn-panel, .set-panel) #hud .hud-money,
   body:has(.bag-panel, .soul-panel, .store-panel, .fn-panel, .set-panel) .load-chip,
-  body:has(.bag-panel, .soul-panel, .store-panel, .fn-panel) .rot-hint { visibility: hidden; }
+  body:has(.bag-panel, .soul-panel, .store-panel, .fn-panel) .land-card { visibility: hidden; }
 }
 
 /* 146차 길드 입장 대기 — 대회당 문 앞 (화면 위 가운데 · 움직이며 기다릴 수 있게 작게) */

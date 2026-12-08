@@ -71,6 +71,26 @@ export const OPEN_FLOORS = 14; // 147차: 14층 반쪽빵 골목 // 지금 열�
 
 export type Theme = 'ash' | 'swamp' | 'market' | 'forge' | 'mask' | 'mirror' | 'prison' | 'forest' | 'clock' | 'rot' | 'archive' | 'palace' | 'abyss' | 'bakery'; // 147차 14층 반쪽빵 골목 // 60차 3단계: 10층 부패의 궁정 · 11층 무명의 서고 · 12층 왕관 없는 황궁 · 13층 심연의 옥좌 // 60차: 8층 검은 사냥숲 · 9층 멈춘 시간의 도시 // 59차: 6층 거울 미궁 · 7층 사슬의 감옥해 // 24차: 4층 용광로 · 43차: 5층 가면의 도시
 export interface FloorDef { floor: number; theme: Theme; name: Record<Lang, string>; sin: Record<Lang, string>; monsters: string[]; boss: string; guard?: string; /** 고문 장면의 고문자 (그 층의 큰 괴물이 몽둥이를 든다) */ torturer: string }
+/**
+ * 150차 형벌 한 줄 (보완 설정집 S2 — 층 이름 아래 부제): 그 층의 죄가 어떻게 되풀이되는지 한 줄로. 피보다 되풀이가 무섭게,
+ * 끝에 늘 '하나가 모자라다 · 늦는다 · 다시 시작된다'가 붙는다. 층에 들어설 때 죄(sin) 아래에 한 줄 더 뜬다.
+ */
+export const FLOOR_PAIN: Record<number, Record<Lang, string>> = {
+  1: { ko: '미룬 일이 재가 되어 어깨에 내려앉는다. 털어 낸 만큼 다시 내린다.', th: 'งานที่ผลักไสกลายเป็นเถ้าร่วงลงบนบ่า ปัดออกเท่าไร ก็ร่วงลงมาใหม่เท่านั้น', en: 'The work you passed on falls as ash on your shoulders. Shake it off, and as much falls again.' },
+  2: { ko: '삼킨 만큼 배가 꺼진다. 늪 위의 빈 식탁은 늘 한 자리가 모자라다.', th: 'กลืนลงไปเท่าไร ท้องก็ยิ่งแฟบ โต๊ะว่างกลางบึงขาดที่นั่งไปหนึ่งที่เสมอ', en: 'The more you swallow, the emptier you get. The empty tables in the bog are always one seat short.' },
+  3: { ko: '속인 저울로 판 만큼 되사야 한다. 셈은 맞는데 늘 한 닢이 모자라다.', th: 'ขายด้วยตาชั่งโกงไปเท่าไร ต้องซื้อคืนเท่านั้น บัญชีลงตัว แต่ขาดไปหนึ่งเหรียญเสมอ', en: 'Whatever you sold on a false scale, you must buy back. The sums add up, and you are always one coin short.' },
+  4: { ko: '휘두른 주먹을 쇳물에 다시 벼린다. 식기도 전에 다음 주먹이 들어온다.', th: 'หมัดที่เคยเหวี่ยงถูกตีขึ้นรูปใหม่ในน้ำเหล็ก ยังไม่ทันเย็น หมัดถัดไปก็ถูกโยนลงมา', en: 'The fists you swung are reforged in molten iron. Before they cool, the next one is thrown in.' },
+  5: { ko: '웃는 가면이 얼굴에 눌어붙는다. 벗겨 내면 그 아래 또 웃는 얼굴이 있다.', th: 'หน้ากากยิ้มติดแน่นกับใบหน้า ลอกออกก็พบใบหน้ายิ้มอีกชั้นข้างใต้', en: 'The smiling mask sticks to your face. Peel it off, and there is another smiling face beneath.' },
+  6: { ko: '거울마다 훔친 얼굴이 비친다. 제 얼굴은 어느 거울에도 없다.', th: 'กระจกทุกบานสะท้อนใบหน้าที่ขโมยมา ใบหน้าของตัวเองไม่อยู่ในกระจกบานใดเลย', en: 'Every mirror shows a face you stole. Your own is in none of them.' },
+  7: { ko: '가둔 문의 수만큼 검은 바다에서 열쇠를 찾는다. 찾으면 간수가 다시 던진다.', th: 'ว่ายหากุญแจในทะเลดำเท่าจำนวนประตูที่เคยขัง เจอเมื่อไร ผู้คุมก็โยนทิ้งอีก', en: 'You search the black sea for a key for every door you locked. When you find one, the jailer throws it back.' },
+  8: { ko: '숲은 쫓던 쪽을 쫓는다. 밤마다 발소리가 한 걸음씩 가까워진다.', th: 'ป่าไล่ล่าฝ่ายที่เคยล่า ทุกคืนเสียงฝีเท้าขยับเข้ามาใกล้อีกหนึ่งก้าว', en: 'The forest hunts the hunter. Each night the footsteps come one step closer.' },
+  9: { ko: '빼앗은 날들을 같은 한 시간으로 되갚는다. 종은 늘 열세 번 친다.', th: 'ใช้ชั่วโมงเดิมซ้ำเพื่อชดใช้วันที่ขโมยมา ระฆังตีสิบสามครั้งเสมอ', en: 'You repay the days you stole by living the same hour again. The bell always strikes thirteen.' },
+  10: { ko: '연회는 끝나지 않고, 음식은 입에 닿기 전에 썩는다. 그래도 잔을 든다.', th: 'งานเลี้ยงไม่เคยจบ อาหารเน่าก่อนถึงปาก ถึงอย่างนั้นก็ยังยกแก้ว', en: 'The banquet never ends, and the food rots before it reaches your mouth. You raise your glass anyway.' },
+  11: { ko: '지운 이름을 한 자씩 베껴 쓴다. 다 쓰고 나면 첫 장이 지워져 있다.', th: 'คัดลอกชื่อที่ลบไปทีละตัวอักษร คัดจบเมื่อไร หน้าแรกก็ถูกลบไปแล้ว', en: 'You copy out the names you erased, letter by letter. When you finish, the first page has been erased.' },
+  12: { ko: '짓밟던 계단이 되어 엎드린다. 위를 지나는 발이 끊이지 않는다.', th: 'หมอบเป็นขั้นบันไดที่เคยเหยียบย่ำ เท้าที่เดินผ่านด้านบนไม่เคยขาดสาย', en: 'You lie down as the stairs you once trampled. The feet passing over never stop.' },
+  13: { ko: '절멸시킨 문명의 수만큼 빈 갑주가 고개를 돌려 너를 센다. 하나가 늘 늦는다.', th: 'เกราะว่างหันมานับเจ้าตามจำนวนอารยธรรมที่ทำลาย มีหนึ่งใบที่หันช้าเสมอ', en: 'For every civilisation you ended, an empty suit of armour turns to count you. One is always late.' },
+  14: { ko: '반죽은 끝없이 부풀고, 아무도 먹지 못한다. 굽는 족족 반이 사라진다.', th: 'แป้งโดพองไม่หยุด แต่ไม่มีใครได้กิน อบเสร็จเมื่อไร ครึ่งหนึ่งก็หายไป', en: 'The dough rises without end, and no one gets to eat. Every time it bakes, half of it disappears.' },
+};
 export const FLOORS: FloorDef[] = [
   { floor: 1, theme: 'ash', name: { ko: '재의 문턱', th: 'ธรณีแห่งเถ้าถ่าน', en: 'Threshold of Ash' }, sin: { ko: '경미한 잘못, 책임 회피', th: 'ความผิดเล็กน้อย การหนีความรับผิดชอบ', en: 'Petty wrongs, evading responsibility' }, monsters: ['ashbug', 'ashen', 'gateyak', 'bonewalker'], boss: 'ashgal', guard: 'ashwarden', torturer: 'gateyak' }, // 26차 설정집: 재충 · 회색 망령 · 뼈지기 (+ 걷는 해골은 우리 것)
   { floor: 2, theme: 'swamp', name: { ko: '굶주림의 늪', th: 'บึงแห่งความหิวโหย', en: 'Swamp of Hunger' }, sin: { ko: '탐욕과 타인의 몫을 빼앗는 행위', th: 'ความโลภและการแย่งส่วนของผู้อื่น', en: 'Greed and taking what belongs to others' }, monsters: ['mudworm', 'glutton', 'bogdead'], boss: 'gurma', guard: 'hollowbowl', torturer: 'glutton' }, // 26차 설정집: 늪충 · 탐식귀 · 진흙거인
@@ -220,7 +240,7 @@ export const GUARDS: Record<string, GuardDef> = {
  *  1층 잿빛 망자(곡괭이) · 불씨 망자(머리가 타오르는 숯 몸, 낙인 쇠) · 걷는 해골 · 문지기 야크 / 층주 아쉬갈(숯 바위 거인, 성문 빗장)
  *  2층 프렛(국자) · 늪 망자(불어 터진 시체, 쇠갈고리 장대) · 탐식귀(두꺼비 거구, 몽둥이) / 층주 구르마(산 같은 배, 맨손)
  *  3층 흥정꾼(웃는 가면 상인, 고기 칼) · 빚쟁이 해골(멍에·족쇄, 빚 갈고리) · 살점 거간꾼(뚱뚱한 금붙이 상인, 고기 칼) / 층주 세라네 */
-export type MonsterBody = 'ash' | 'pret' | 'yak' | 'bones' | 'serane' | 'ashgal' | 'gurma' | 'cinder' | 'bloat' | 'glutton' | 'hawker' | 'debtor' | 'broker' | 'forgeknight' | 'maskfiend' | 'whisperer' | 'puppet' | 'marcion' | 'manette' | 'rokkb' | 'gulonb' | 'merkb' | 'ferronb' | 'mimic' | 'shardknight' | 'lilmir' | 'iren' | 'chainfiend' | 'drowned' | 'jailer' | 'dorkain' | 'glassspider' | 'varg' | 'shadowwolf' | 'hornhunter' | 'headless' | 'fenrza' | 'ornel' | 'tickbug' | 'loopwraith' | 'clockknight' | 'crovel' | 'temrok' | 'rotworm' | 'blackservant' | 'fallenknight' | 'morbia' | 'paperwraith' | 'blankfiend' | 'memcollector' | 'enochra' | 'ironmask' | 'dominion' | 'palacegiant' | 'thanator' | 'voidgiant' | 'formlessking' | 'molden' | 'insitor' | 'harden'; // 103차 13층 아래 계단 앞의 인시토르 · 95차 몰덴 전용 몸 // 60차 8·9층 · 59차 6·7층 · 48차: 필드 보스 전용 몸 · 43차: 5층 가면의 도시
+export type MonsterBody = 'ash' | 'pret' | 'yak' | 'bones' | 'serane' | 'ashgal' | 'gurma' | 'cinder' | 'bloat' | 'glutton' | 'hawker' | 'debtor' | 'broker' | 'forgeknight' | 'maskfiend' | 'whisperer' | 'puppet' | 'marcion' | 'manette' | 'rokkb' | 'gulonb' | 'merkb' | 'ferronb' | 'mimic' | 'shardknight' | 'lilmir' | 'iren' | 'chainfiend' | 'drowned' | 'jailer' | 'dorkain' | 'glassspider' | 'varg' | 'shadowwolf' | 'hornhunter' | 'headless' | 'fenrza' | 'ornel' | 'tickbug' | 'loopwraith' | 'clockknight' | 'crovel' | 'temrok' | 'rotworm' | 'blackservant' | 'fallenknight' | 'morbia' | 'paperwraith' | 'blankfiend' | 'memcollector' | 'enochra' | 'ironmask' | 'dominion' | 'palacegiant' | 'thanator' | 'voidgiant' | 'formlessking' | 'molden' | 'insitor' | 'harden' | 'starveling' | 'doughfiend' | 'rationkeeper' | 'banchi' | 'ovenboar'; // 151차 14층 전용 몸 // 103차 13층 아래 계단 앞의 인시토르 · 95차 몰덴 전용 몸 // 60차 8·9층 · 59차 6·7층 · 48차: 필드 보스 전용 몸 · 43차: 5층 가면의 도시
 export interface MonsterDef {
   /** 141차: 법관 (문지방 하르덴) — 먼저 덤비지 않고 말을 걸 수 있다 · 네 번째 말 뒤 덤빈다 */
   judge?: boolean;
@@ -360,12 +380,12 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   //   배급 집행관(밀대 팔 · 앞치마) · 화덕 해골(그을린 뼈 · 갈비 사이 숯불) / 층주 빵지기 반치(거대한 밀판) / 필드보스 검댕등 화덕멧돼지(등이 검댕으로 굳은 네발 짐승)
   // 150차 난이도: 13층보다 '조금' 세게 — 147차 값은 13층 대비 한 대 피해 약 1.7배(기사급 감쇠 없음) · 굶은 배급줄은 둘씩 나와 사실상 두 배였다.
   //   이제 13층 한 마리 평균(체력 약 9,500 · 초당 피해 약 104) 대비: 배급줄 한 쌍 체력 +5% · 피해 +10% / 반죽귀 +6% · +5% / 집행관 +7% · +8% / 반치 체력 +6% · 피해 +5% / 검댕등 +6% · +4%
-  M('starveling', 'ash', '굶은 배급줄', 'แถวรอรับแจกที่หิวโหย', 'Starving queue', '#a8a29a', '#4a4640', '#f2e8c8', 1450, [16, 22], 1.1, 9, 1.15, 1.06, [38, 54], { weapon: null, ghost: true, swarm: 2, cols: { 6: '#f8f0d8', 12: '#e8dcc0' } }),
-  M('doughfiend', 'bloat', '반죽귀', 'ปีศาจแป้งโด', 'Dough fiend', '#e6dcc4', '#c8b89a', '#ff8a3a', 3700, [58, 76], 0.66, 8, 1.5, 1.5, [82, 116], { weapon: null, cols: { 4: '#3a2a1e', 10: '#f2ead8', 13: '#2a1c14' } }),
-  M('rationkeeper', 'jailer', '배급 집행관', 'ผู้คุมการแจกจ่าย', 'Ration enforcer', '#8a7a6a', '#e8e0d0', '#ff7a2a', 2650, [48, 64], 0.95, 9, 1.2, 1.08, [70, 98], { weapon: 'hammer', cols: { 14: '#6a5a4a', 12: '#c8a060', 13: '#3a2a1e', 9: '#f2ecdc', 4: '#2a221c', 5: '#141010', 15: '#0e0a08' } }),
+  M('starveling', 'starveling', '굶은 배급줄', 'แถวรอรับแจกที่หิวโหย', 'Starving queue', '#a8a29a', '#4a4640', '#f2e8c8', 1450, [16, 22], 1.1, 9, 1.15, 1.06, [38, 54], { weapon: null, ghost: true, swarm: 2, cols: { 2: '#3a3630', 3: '#6a6660', 4: '#4a4640', 5: '#8a8278', 6: '#f8f0d8', 10: '#e8dcc0', 12: '#e8dcc0', 13: '#6a4a30', 15: '#141210' } }),
+  M('doughfiend', 'doughfiend', '반죽귀', 'ปีศาจแป้งโด', 'Dough fiend', '#e6dcc4', '#c8b89a', '#ff8a3a', 3700, [58, 76], 0.66, 8, 1.5, 1.5, [82, 116], { weapon: null, cols: { 1: '#c8b490', 4: '#3a2a1e', 5: '#1a1410', 7: '#c8bca4', 10: '#f2ead8', 12: '#ff8a3a', 13: '#2a1c14', 15: '#140e0c' } }),
+  M('rationkeeper', 'rationkeeper', '배급 집행관', 'ผู้คุมการแจกจ่าย', 'Ration enforcer', '#8a7a6a', '#e8e0d0', '#ff7a2a', 2650, [48, 64], 0.95, 9, 1.2, 1.08, [70, 98], { weapon: null, cols: { 1: '#b89a80', 3: '#3a3430', 4: '#2a221c', 5: '#141010', 7: '#e8e0d0', 9: '#f2ecdc', 10: '#efe8d8', 12: '#c8a060', 13: '#8a6a42', 14: '#6a5a4a', 15: '#0e0a08' } }),
   M('ovenbones', 'bones', '화덕 해골', 'โครงกระดูกเตาอบ', 'Oven bones', '#3a3230', '#1a1412', '#ff6a1a', 1100, [32, 44], 1.2, 7, 0.88, 1, [20, 32], { weapon: 'hook', cols: { 10: '#4a403a' } }),
-  M('banchi', 'glutton', '빵지기 반치', 'บันชิ ผู้เฝ้าขนมปัง', 'Banchi the Bread-Keeper', '#c8b8a0', '#e8e0cc', '#ff8a2a', 30500, [23, 31], 0.9, 10, 1.4, 1.85, [1650, 1980], { regen: 375, boss: true, weapon: 'shovel', title: { ko: '반달의 제빵사', th: 'คนอบขนมปังแห่งจันทร์ครึ่งเสี้ยว', en: 'Baker of the Half-Moon' }, cols: { 4: '#2a2018', 13: '#3a2a1e', 10: '#f2ead8' } }),
-  M('ovenboar', 'rokkb', '화덕멧돼지', 'หมูป่าเตาอบ', 'Oven boar', '#3a2e28', '#1a1412', '#ff7a2a', 26800, [58, 77], 1.0, 10, 1.25, 1.75, [2900, 3500], { regen: 405, weapon: null, title: { ko: '검댕등', th: 'หลังเขม่า', en: 'Sootback' }, cols: { 2: '#141010', 13: '#1e1814', 14: '#c8682a', 15: '#0a0808' } }),
+  M('banchi', 'banchi', '빵지기 반치', 'บันชิ ผู้เฝ้าขนมปัง', 'Banchi the Bread-Keeper', '#c8b8a0', '#e8e0cc', '#ff8a2a', 30500, [23, 31], 0.9, 10, 1.4, 1.85, [1650, 1980], { regen: 375, boss: true, weapon: 'peel', title: { ko: '반달의 제빵사', th: 'คนอบขนมปังแห่งจันทร์ครึ่งเสี้ยว', en: 'Baker of the Half-Moon' }, cols: { 3: '#a89a80', 4: '#2a2018', 5: '#141010', 7: '#d8d0bc', 9: '#f2ece0', 10: '#f2ead8', 11: '#e8dcc0', 12: '#ff8a2a', 13: '#6a4a2a', 15: '#100c0a' } }),
+  M('ovenboar', 'ovenboar', '화덕멧돼지', 'หมูป่าเตาอบ', 'Oven boar', '#3a2e28', '#1a1412', '#ff7a2a', 26800, [58, 77], 1.0, 10, 1.25, 1.75, [2900, 3500], { regen: 405, weapon: null, title: { ko: '검댕등', th: 'หลังเขม่า', en: 'Sootback' }, cols: { 1: '#30261f', 2: '#0e0a08', 5: '#2a2018', 9: '#6a4a3e', 10: '#d8cfb8', 12: '#ff7a2a', 13: '#0e0a08', 14: '#6a6460', 15: '#0a0808' } }),
   // 103차 13층 → 14층 계단 앞: 인시토르, 깨우는 자 — 층주만큼 세다 (체력 · 피해는 world가 따로 정한다 · 들판 악마 셈에서 빠진다)
   M('insitor', 'insitor', '인시토르', 'อินซิทอร์', 'Insitor', '#5a3a44', '#1a1218', '#ff6a2a', 17000, [160, 200], 0.95, 12, 1.25, 2.3, [1500, 1800], { weapon: null, title: { ko: '깨우는 자', th: 'ผู้ปลุก', en: 'The Waker' } }),
 ].map((m) => [m.key, m]));
@@ -1702,7 +1722,7 @@ export function hellZone(floor: number): Zone {
     if (OP) place(OP.i, OP.j, OR + 1, 1, (i, j) => Math.hypot(i - OP.i - 2, j - OP.j + 2));
   }
   const z = finalize({
-    id: `hell-${floor}`, W, H, tiles, buildings, props, lanes: [], door, spawn: door,
+    id: `hell-${floor}`, W, H, tiles, buildings, props, lanes: [], door, spawn: door, ...(T === 'bakery' ? { shop: false } : {}), // 150차: 14층엔 유황새가 없다 — 마을 문(빵집 문)이 유황새 가게로 열리던 것
     hell: { floor, ...(capsules.length ? { capsules } : {}), rest: NOV ? { i: SU.i, j: SU.j, r: 4 } : { i: C.i, j: C.j, r: VR }, up: U, down: D, boss: B, talus: TL ?? undefined, spawns, exit, ...(staff ? { staff } : {}), shape, souls, vendors, posts, region, villages, safes, hazard, ...(pgates.length ? { gates: pgates } : {}), ...(giant ? { giant } : {}), ...(dark ? { dark } : {}), vista: { up: vistaUp, down: vistaDown } },
   });
   // 50차 물에 들어가기: 뭍에서 몇 칸째인지 (물가 1칸은 다치며 건너고, 그 너머는 죽음 — 지옥인들이 가까운 마을로 가려고 일부러 뛰어든다)

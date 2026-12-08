@@ -20,7 +20,7 @@ import { streetReady } from './street.ts';
 import { ARRIVALS, rollArrival, arrivalLook, type Arrival, type Look, type Outfit } from './character.ts';
 import { t, lang, setLang, LANGS, dictFor, type Lang } from './i18n.ts';
 import { load, save, freezeSaves, type Slot, type Stash } from './state.ts';
-import { fieldHpMul, cashFloorMul, hellZone, hymnNave, OPEN_FLOORS, floorDef, MONSTERS, GUARDS, TOLL, ATONE_GOAL, GURMA_FULL, GURMA_NAP_MS, setRaidForce, FLOORS, FIELD_BOSS } from './hell.ts';
+import { fieldHpMul, cashFloorMul, hellZone, hymnNave, OPEN_FLOORS, floorDef, MONSTERS, GUARDS, TOLL, ATONE_GOAL, GURMA_FULL, GURMA_NAP_MS, setRaidForce, FLOORS, FIELD_BOSS, FLOOR_PAIN } from './hell.ts';
 import type { HellVendor } from './zone.ts';
 import { interiorZone, roomKind as roomKindOf, canEnter, voidZone, drawFurn, setAdminVisit, setOwnerVisit, setHeavenVisit, streetSeller, MALL_FLOORS, setMallFloor, isMall, deptName } from './interior.ts';
 import { heavenZone, HEAVEN_ID, heavenPriceMul, heavenMeta, TAXI_STOPS } from './heavenworld.ts';
@@ -1296,12 +1296,13 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   if (how === 'shop' || how === 'teleport') w.placeAtDoor(hp); // 103차: 관리자 순간이동은 그 층 유황새 문 앞으로 (93차에 10~13층 가게 자리가 마을 밖으로 옮겨져 마을 한가운데에 떨어지던 것)
   if (how === 'down' && f >= 6) scribeRumor(f, w); // 105차 통행국 서기의 소문 한 줄
   if (how === 'teleport') w.doorReady(); // 104차: 순간이동으로 문 앞에 서면 곧바로 들어갈 수 있게 (89차 잠깐 가림은 가게에서 나올 때만)
+  else if (how === 'shop') { /* 151차: 유황새에서 나오면 그 문 앞 그대로 — 아래 마지막 줄(쉼터)로 흘러가 10~13층에선 층계 대기소로 옮겨지던 것 */ }
   else if (how === 'up' && f === 13) { const hb = zone.buildings.find((b) => b.cat === 'hymnhall'), fr = hb ? buildingFront(zone, hb) : null; if (fr) w.placeNear(fr[0], fr[1], hp); else w.placeNear(zh.down.i, zh.down.j - 1, hp); } // 147차: 14층 사다리로 올라오면 대회당 문 앞 (계단은 대회당이 덮었다)
   else if (how === 'up') w.placeNear(zh.down.i, zh.down.j - 1, hp); // 아래층에서 올라오면: 남쪽 끝 계단 머리
   else if (how === 'down') w.placeNear(zh.up.i, zh.up.j + (zh.exit === 'ford' ? 6 : f === 14 ? -2 : 2), hp); // 위층에서 내려오면: 이 층의 위층 길 들머리 · 148차 14층은 남북이 뒤집혀 사다리 북쪽
   else if (how === 'nave' && zh.nave) w.placeNear(zh.nave.enter.i, zh.nave.enter.j, hp); // 145차 대회당 안쪽: 남쪽 큰 문 안
   else if (how === 'naveUp' && zh.nave) w.placeNear(zh.nave.ladder.i, zh.nave.ladder.j + 1, hp); // 148차: 14층 사다리로 올라오면 제단 뒤 사다리 문 앞
-  else if (how === 'naveOut') { const hb = zone.buildings.find((b) => b.cat === 'hymnhall'), fr = hb ? buildingFront(zone, hb) : null; if (fr) w.placeNear(fr[0], fr[1], hp); else w.placeNear(zh.rest.i, zh.rest.j, hp); } // 대회당 문 앞
+  else if (how === 'naveOut' || (how === 'resume' && f === 13 && state.pos?.w === 'hell' && state.pos.z === 'hell-13nave')) { const hb = zone.buildings.find((b) => b.cat === 'hymnhall'), fr = hb ? buildingFront(zone, hb) : null; if (fr) w.placeNear(fr[0], fr[1], hp); else w.placeNear(zh.rest.i, zh.rest.j, hp); } // 대회당 문 앞 · 151차: 대회당 안에서 창을 닫았다 다시 열어도 (안쪽은 인스턴트라 문 앞에서)
   else if (how === 'resume' && state.pos?.w === 'hell' && state.pos.f === f && state.pos.z === zone.id) w.placeNear(state.pos.i, state.pos.j, hp); // 다시 열면 마지막 자리
   else w.placeNear(zh.rest.i, zh.rest.j, hp);
   w.setStance(stance);
@@ -1320,7 +1321,7 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   const gw = goat ?? (how === 'resume' ? state.gkWait ?? null : null);
   if (gw) openGoatRoom(gw, !!pass);
   else if (how === 'nave' || how === 'naveUp') showPlace(t().hymnHallName, insitorPassOk() || how === 'naveUp' ? t().hymnHallSubQuiet : t().hymnHallSub); // 145차 · 148차 빈 대회당
-  else if (how !== 'shop' && how !== 'resume' && how !== 'naveOut') showPlace(t().hellPlace.replace('{n}', String(f)).replace('{name}', floorDef(f).name[lang()]), floorDef(f).sin[lang()]);
+  else if (how !== 'shop' && how !== 'resume' && how !== 'naveOut') showPlace(t().hellPlace.replace('{n}', String(f)).replace('{name}', floorDef(f).name[lang()]), floorDef(f).sin[lang()], FLOOR_PAIN[f]?.[lang()]); // 150차: 죄 아래 형벌 한 줄
   joinNet(w);
   if (pass) { hud.hidden = false; world?.wakeUp(2.8); } // 42차: 어둠이 걷히면 염소대왕의 방 바닥에서 눈을 뜬다
   void fx?.done();
@@ -7080,7 +7081,7 @@ function leaveGoatRoom() {
   fx.covered.then(() => {
     leaveInterior(true);
     const f = hellState().floor;
-    showPlace(t().hellPlace.replace('{n}', String(f)).replace('{name}', floorDef(f).name[lang()]), floorDef(f).sin[lang()]);
+    showPlace(t().hellPlace.replace('{n}', String(f)).replace('{name}', floorDef(f).name[lang()]), floorDef(f).sin[lang()], FLOOR_PAIN[f]?.[lang()]); // 150차: 죄 아래 형벌 한 줄
     fx.done();
   });
 }
@@ -9390,11 +9391,11 @@ function underStat(sr: DOMRect, maxX: number) {
 function placeChatKey() {
   chatKey.hidden = scene !== 'world'; // 132차: PC에도 (Enter 말고 누를 곳이 있어야 한다)
   chatKey.title = chatKey.ariaLabel = coarse() ? t().chatKey : `${t().chatKey} (Enter)`;
-  if (chatKey.hidden) return;
+  if (chatKey.hidden) { placeRotKey(); return; }
   const stat = (document.querySelector('#hud .hud-stat .hs-body') ?? document.querySelector('#hud .hud-stat')) as HTMLElement | null;
   const money = document.querySelector('#hud .hud-money') as HTMLElement | null;
   const r = stat?.getBoundingClientRect();
-  if (!r || r.width <= 0) { chatKey.hidden = true; return; }
+  if (!r || r.width <= 0) { chatKey.hidden = true; placeRotKey(); return; }
   let x = r.right, cy = r.top + r.height / 2;
   const m = money?.getBoundingClientRect();
   if (m && m.width > 0 && m.left < window.innerWidth / 2) {
@@ -9405,6 +9406,7 @@ function placeChatKey() {
   chatKey.style.left = `${Math.round(x + 8)}px`;
   chatKey.style.top = `${Math.round(cy - size / 2)}px`;
   if (money) chatKeyRO.observe(money); // 지갑 금액이 길어지면 따라 옮긴다
+  placeRotKey(); // 151차: 가로 단추는 그 오른쪽
 }
 const chatKeyRO = new ResizeObserver(() => requestAnimationFrame(placeChatKey));
 window.addEventListener('resize', () => requestAnimationFrame(placeChatKey));
@@ -12351,36 +12353,84 @@ function iosInstallHint() {
   el.addEventListener('pointerdown', (e) => { if (e.target === el) done(); });
 }
 let rotHintShown = false;
+/** 151차: 휴대폰 브라우저(설치하지 않은 것) — 전체 화면 · 가로 잠금을 쓸 수 있는가 (안드로이드 크롬 · 삼성 인터넷 · 파이어폭스) */
+const ROT_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="9" width="14.5" height="9.5" rx="2"/><path d="M5.5 13.75h.01"/><path d="M13 4.2a7.4 7.4 0 0 1 7.6 6.3"/><path d="M18.4 8.9l2.2 1.9 1.7-2.4"/></svg>';
+const appMode = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || standalone();
+const phoneBrowser = () => matchMedia('(pointer: coarse)').matches && !appMode() && Math.min(screen.width, screen.height) <= 900 && !iosPhone(); // 태블릿은 세로로도 넉넉하다 · 아이폰은 설치 안내로
+const canLand = () => !!document.documentElement.requestFullscreen && !!(screen.orientation as ScreenOrientation & { lock?: unknown })?.lock;
+const LAND_T: Record<string, Record<string, string>> = {
+  ko: { go: '가로로 크게 보기', turn: '휴대폰을 가로로 돌려 주세요', close: '닫기', l1: '가로 화면에 맞춰 만들었습니다.', l2: '위쪽의 가로 단추나 휴대폰의 가로 모드를 쓰셔도 됩니다.', l2b: '휴대폰의 가로 모드를 쓰셔도 됩니다.', l3: '브라우저 메뉴에서 설치하시면 늘 가로로 열립니다.', inst: '지금 설치', key: '가로로 크게' },
+  th: { go: 'เล่นแนวนอนเต็มจอ', turn: 'กรุณาหมุนโทรศัพท์เป็นแนวนอน', close: 'ปิด', l1: 'เกมนี้ออกแบบมาสำหรับจอแนวนอน', l2: 'ใช้ปุ่มแนวนอนด้านบน หรือหมุนโทรศัพท์เป็นแนวนอนก็ได้', l2b: 'หมุนโทรศัพท์เป็นแนวนอนก็ได้', l3: 'ติดตั้งจากเมนูเบราว์เซอร์ แล้วจะเปิดเป็นแนวนอนเสมอ', inst: 'ติดตั้งเลย', key: 'แนวนอนเต็มจอ' },
+  en: { go: 'Play in landscape', turn: 'Please rotate your phone sideways', close: 'Close', l1: 'This game is made for a landscape screen.', l2: 'You can also use the landscape button at the top, or turn your phone sideways.', l2b: 'You can also just turn your phone sideways.', l3: 'Install it from your browser menu and it always opens in landscape.', inst: 'Install now', key: 'Landscape' },
+};
+const landT = () => LAND_T[lang()] ?? LAND_T.en;
+/** 누르면 전체 화면 + 가로 잠금 (잠글 수 없으면 '돌려 주세요') — 사용자의 손길 안에서만 부를 것 */
+async function goLandscape() {
+  const so = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+  let ok = false;
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    if (so?.lock) { await so.lock('landscape'); ok = true; }
+  } catch { ok = false; }
+  if (!ok) { if (document.fullscreenElement && !so?.lock) void document.exitFullscreen?.().catch(() => undefined); toast(landT().turn); }
+  placeRotKey();
+  return ok;
+}
+/** 151차: 늘 있는 흐린 가로 단추 (채팅 단추 오른쪽) — 설치하지 않은 휴대폰 브라우저에서 전체 화면이 아닐 때만. 나갔다 돌아와 가로가 풀렸으면 다시 누르면 된다 */
+const rotKey = document.createElement('button');
+rotKey.className = 'rot-key';
+rotKey.type = 'button';
+rotKey.hidden = true;
+rotKey.innerHTML = ROT_SVG;
+rotKey.onclick = () => void goLandscape();
+document.body.appendChild(rotKey);
+function placeRotKey() {
+  rotKey.hidden = chatKey.hidden || scene !== 'world' || !phoneBrowser() || !canLand() || !!document.fullscreenElement;
+  if (rotKey.hidden) return;
+  rotKey.title = rotKey.ariaLabel = landT().key;
+  const r = chatKey.getBoundingClientRect();
+  rotKey.style.left = `${Math.round(r.right + 6)}px`;
+  rotKey.style.top = `${Math.round(r.top)}px`;
+}
+document.addEventListener('fullscreenchange', () => requestAnimationFrame(placeRotKey));
+/**
+ * 144차 후속 → 151차: 휴대폰 브라우저(설치하지 않은 것)를 세로로 들고 들어오면(처음 열 때 · 나갔다 돌아올 때마다) 가로 안내 창 — 막지 않는다 (62차: 어느 방향으로도 바로 시작).
+ * '가로로 크게 보기' = 전체 화면 + 가로 잠금. ✕로 닫으면 이번만 · 가로가 되면 저절로 닫힌다 · 설치한 앱은 61 · 69차대로 늘 가로 · 아이폰은 설치 안내 (146차)
+ */
 function rotateHint() {
-  if (rotHintShown || scene !== 'world' || document.body.classList.contains('opening')) return; // 오프닝 중이면 다음 상단창 때
-  const coarseP = matchMedia('(pointer: coarse)').matches, portrait = matchMedia('(orientation: portrait)').matches, app = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
-  if (iosPhone() && !app && !standalone()) { rotHintShown = true; iosInstallHint(); return; } // 146차: 아이폰 사파리는 전체 화면 · 가로 고정을 못 한다 — 접속할 때마다(한 번 열린 페이지에 한 번) 홈 화면 설치를 권한다
-  if (!coarseP || !portrait || app || Math.min(screen.width, screen.height) > 900) return; // 태블릿은 세로로도 넉넉하다
-  try { if (Date.now() < Number(localStorage.getItem('heavensmanual.rotHint') || 0)) return; } catch { /* 무시 */ }
+  if (rotHintShown || scene !== 'world' || document.body.classList.contains('opening') || document.hidden) return; // 오프닝 중이면 다음 상단창 때
+  if (iosPhone() && !appMode()) { rotHintShown = true; iosInstallHint(); return; } // 146차: 아이폰 사파리는 전체 화면 · 가로 고정을 못 한다 — 접속할 때마다(한 번 열린 페이지에 한 번) 홈 화면 설치를 권한다
+  if (!phoneBrowser() || !matchMedia('(orientation: portrait)').matches || document.querySelector('.land-card')) return;
   rotHintShown = true;
-  const T = ({ ko: { go: '가로로 크게 보기', turn: '휴대폰을 가로로 돌려 주세요', close: '닫기' }, th: { go: 'เล่นแนวนอนเต็มจอ', turn: 'กรุณาหมุนโทรศัพท์เป็นแนวนอน', close: 'ปิด' }, en: { go: 'Play in landscape', turn: 'Please rotate your phone sideways', close: 'Close' } } as Record<string, { go: string; turn: string; close: string }>)[lang()] ?? { go: 'Play in landscape', turn: 'Please rotate your phone sideways', close: 'Close' };
+  const T = landT(), key = canLand();
   const el = document.createElement('div');
-  el.className = 'rot-hint';
-  el.innerHTML = `<button type="button" class="rh-go"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="9" width="14.5" height="9.5" rx="2"/><path d="M5.5 13.75h.01"/><path d="M13 4.2a7.4 7.4 0 0 1 7.6 6.3"/><path d="M18.4 8.9l2.2 1.9 1.7-2.4"/></svg><span>${escHtml(T.go)}</span></button><button type="button" class="rh-x" aria-label="${escHtml(T.close)}">✕</button>`;
+  el.className = 'land-card';
+  el.innerHTML = `<div class="ld-card" role="dialog" aria-modal="false"><button type="button" class="ld-x" aria-label="${escHtml(T.close)}">✕</button><button type="button" class="ld-go">${ROT_SVG}<span>${escHtml(T.go)}</span></button><p class="ld-l1"></p><p class="ld-l2"></p><p class="ld-l3"></p>${installEvt ? '<button type="button" class="ld-inst"></button>' : ''}</div>`;
+  (el.querySelector('.ld-l1') as HTMLElement).textContent = T.l1;
+  (el.querySelector('.ld-l2') as HTMLElement).textContent = key ? T.l2 : T.l2b; // 위쪽 단추가 없는 브라우저면 그 말은 빼고
+  (el.querySelector('.ld-l3') as HTMLElement).textContent = T.l3;
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('show'));
   const mq = matchMedia('(orientation: portrait)');
-  const done = () => { el.classList.remove('show'); setTimeout(() => el.remove(), 400); mq.removeEventListener('change', onTurn); clearTimeout(auto); };
+  const done = () => { el.classList.remove('show'); setTimeout(() => el.remove(), 350); mq.removeEventListener('change', onTurn); };
   const onTurn = () => { if (!mq.matches) done(); };
   mq.addEventListener('change', onTurn);
-  const auto = setTimeout(done, 14000);
-  (el.querySelector('.rh-x') as HTMLButtonElement).onclick = () => { try { localStorage.setItem('heavensmanual.rotHint', String(Date.now() + 7 * 864e5)); } catch { /* 무시 */ } done(); };
-  (el.querySelector('.rh-go') as HTMLButtonElement).onclick = async () => {
-    const so = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
-    let ok = false;
-    try {
-      if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-      if (so?.lock) { await so.lock('landscape'); ok = true; }
-    } catch { ok = false; }
-    if (!ok) { if (document.fullscreenElement && !so?.lock) void document.exitFullscreen?.().catch(() => undefined); toast(T.turn); }
-    done();
-  };
+  (el.querySelector('.ld-x') as HTMLButtonElement).onclick = done;
+  el.addEventListener('pointerdown', (e) => { if (e.target === el) done(); });
+  (el.querySelector('.ld-go') as HTMLButtonElement).onclick = () => { void goLandscape(); done(); };
+  const ib = el.querySelector('.ld-inst') as HTMLButtonElement | null; // 설치 창을 띄울 수 있는 브라우저면 한 번에
+  if (ib) { ib.textContent = T.inst; ib.onclick = async () => { if (!installEvt) return; await installEvt.prompt(); installEvt = null; done(); }; }
 }
+// 151차: 나갔다 돌아오면(다른 앱 · 홈 화면 · 화면 끔) 브라우저가 전체 화면과 가로 잠금을 풀어 둔다 — 세로로 돌아왔으면 안내 창을 다시
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (!hiddenAt || Date.now() - hiddenAt < 1500) return;
+  hiddenAt = 0;
+  if (iosPhone()) return; // 아이폰 설치 안내는 한 번 연 페이지에 한 번
+  rotHintShown = false;
+  setTimeout(() => { placeRotKey(); rotateHint(); }, 700);
+});
 function renderHud() {
   const L = t();
   hud.hidden = false;
@@ -12964,29 +13014,32 @@ addEventListener('resize', () => { if (!hud.hidden && matchMedia('(max-width: 64
 let placeTimer = 0;
 /** 95차: 곳 설명(층의 죄 · '사나운 악마만 나온다…' 같은 것)은 체력 막대 밑이 아니라 화면 아래에 잠깐 — 체력 막대 밑은 좁아 잘렸다 */
 let capTimer = 0;
-function placeCaption(text: string) {
+function placeCaption(text: string, line2?: string) {
   text = text.trim();
   if (!text) return;
+  const two = (line2 ?? '').trim();
   let area = document.querySelector('.toasts');
   if (!area) { area = document.createElement('div'); area.className = 'toasts'; document.body.appendChild(area); }
   let el = area.querySelector('.place-cap') as HTMLElement | null;
-  if (el?.textContent === text && !el.classList.contains('out')) return;
+  if (el?.dataset.cap === text + two && !el.classList.contains('out')) return;
   el?.remove();
   el = document.createElement('div');
   el.className = 'toast place-cap';
+  el.dataset.cap = text + two;
   el.textContent = text;
+  if (two) { const p2 = document.createElement('div'); p2.className = 'pc2'; p2.textContent = two; el.append(p2); } // 150차: 형벌 한 줄 (죄 아래 · 조금 옅게)
   area.prepend(el);
   clearTimeout(capTimer);
-  const stay = Math.min(6000, 2800 + Math.max(0, [...text].length - 20) * 60);
+  const stay = Math.min(two ? 8200 : 6000, 2800 + Math.max(0, [...text].length + [...two].length - 20) * 60);
   const me = el;
   capTimer = window.setTimeout(() => { me.classList.add('out'); setTimeout(() => me.remove(), 600); }, stay);
 }
-function showPlace(name: string, sub: string) {
+function showPlace(name: string, sub: string, sub2?: string) {
   const el = hud.querySelector('.hud-left .where') as HTMLElement | null;
   if (!el) return;
   el.innerHTML = '<b></b>';
   (el.querySelector('b') as HTMLElement).textContent = name;
-  if (sub) placeCaption(sub);
+  if (sub) placeCaption(sub, sub2);
   el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash', 'is-place');
   clearTimeout(placeTimer);
   placeTimer = window.setTimeout(() => {
