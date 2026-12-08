@@ -606,21 +606,26 @@ export function drawUpGate(b: Building, floor: number, open: boolean) {
     if (open) { const [gx, gy] = P(mx, y, FH - 30); glow(gx, gy, 70, 'rgba(255,90,60,0.35)'); }
     for (const sx of [-1, 1]) { const [gx, gy] = P(mx + sx * 0.68, y + 0.02, FH + 34); glow(gx, gy, 26, 'rgba(255,70,30,0.55)'); } // 눈불이 벽에 번진다
   } else if (th === 'bakery') {
-    // 147차 14층: 굴뚝 같은 하늘 통로로 이어진 긴 쇠사다리 — 그을린 벽돌 문설주 둘 위로 굴뚝 벽이 솟고, 그 사이 사다리 가로대가 어둠 위 좁은 하늘빛까지.
-    //   닫히면 사다리 발치를 둥근 무쇠 화덕문(반달 빗장)이 막고, 열리면 문이 옆으로 젖혀져 사다리가 드러난다
-    jambs('#4a2a20', (x) => { const [bx, by] = P(x, y - 0.22, JH); R(bx - 5, by - 3, 10, 4, '#1a100c'); R(bx - 1, by - 9, 2, 6, '#ff8a3a', 0.8); });
-    const CH = JH + 64; // 굴뚝 벽 (문설주 위로 더)
-    for (const [a, c] of [[L0, L1], [R0, R1]] as const) { front(a, c, JH, CH, '#3a2018'); for (let z = JH + 6; z < CH; z += 7) line(P(a, y, z), P(c, y, z), 1, '#24120c'); }
-    front(L1, R0, 0, CH, '#0c0806'); // 굴뚝 안 어둠
-    { const [sx, sy] = P(m, y, CH - 2); const gl = g.createLinearGradient(sx, sy - 6, sx, sy + 90); gl.addColorStop(0, 'rgba(200,190,170,0.55)'); gl.addColorStop(1, 'rgba(200,190,170,0)'); g.fillStyle = gl; const [ax] = P(L1, y, 0), [bx] = P(R0, y, 0); g.fillRect(ax + 2, sy - 6, bx - ax - 4, 96); } // 저 위 좁은 하늘빛
-    for (const sx of [m - 0.32, m + 0.32]) line(P(sx, y + 0.02, 2), P(sx, y + 0.02, CH - 4), 2, '#5a524a'); // 사다리 기둥
-    for (let z = 8; z < CH - 6; z += 9) line(P(m - 0.32, y + 0.02, z), P(m + 0.32, y + 0.02, z), 2, z > CH - 60 ? '#6a625a' : '#3e3832'); // 가로대
-    for (let q = 0; q < 8; q++) { const [x, yy] = P(L1 + rnd() * (R0 - L1), y, 20 + rnd() * (CH - 30)); R(x, yy, 1, 1, '#ff7a24', 0.8); } // 굴뚝을 오르는 불티
-    if (!open) { // 둥근 무쇠 화덕문 (사다리 발치를 막는다) · 반달 빗장
-      const [cx, cy] = P(m, y + 0.04, 34); g.fillStyle = '#1a1614'; g.beginPath(); g.moveTo(cx - 30, cy + 34); g.lineTo(cx - 30, cy); g.arc(cx, cy, 30, Math.PI, 0); g.lineTo(cx + 30, cy + 34); g.closePath(); g.fill();
-      g.strokeStyle = '#3a3230'; g.lineWidth = 3; g.stroke(); for (let r2 = 0; r2 < 6; r2++) R(cx - 24 + r2 * 9.5, cy + 2, 2, 2, '#5a504a');
-      g.fillStyle = '#c89a4a'; g.beginPath(); g.arc(cx, cy + 14, 7, Math.PI * 0.5, Math.PI * 1.5); g.fill(); line([cx, cy + 6], [cx + 12, cy + 6], 2, '#8a6a3a');
-    } else { const [cx, cy] = P(R0 + 0.3, y + 0.25, 30); g.fillStyle = '#1a1614'; g.fillRect(cx - 5, cy - 28, 10, 60); glow(cx - 20, cy, 40, 'rgba(255,140,60,0.3)'); } // 젖혀진 화덕문
+    // 148차 14층 (남쪽 끝): 허공에 선 쇠사다리 하나 — 위쪽 끝이 그을린 벽돌 굴뚝 통로로 들어가고, 굴뚝은 빌딩처럼 하늘 끝까지 솟는다.
+    //   층주가 버티는 동안은 사다리가 굴뚝 쪽으로 걷어 올려져 아랫단이 허공에 떠 있다 (손이 닿지 않는다) · 이기면 사다리가 바닥까지 내려온다
+    const lc = m, ly = y - 0.5, CB = FH + 6, CT = CB + 150; // 굴뚝 아래 · 위 (화면 위로 끝없이)
+    const lift = open ? 0 : 46; // 걷어 올린 높이
+    for (const sx of [-0.2, 0.2]) line(P(lc + sx, ly, lift), P(lc + sx, ly, CB + 6), 2, '#6a625a'); // 기둥
+    for (let z = lift + 4; z < CB + 4; z += 8) line(P(lc - 0.2, ly, z), P(lc + 0.2, ly, z), 2, z > CB - 30 ? '#4a443e' : '#5e5650'); // 가로대
+    if (!open) { const [bx, by] = P(lc, ly, lift); R(bx - 6, by, 12, 1, '#2a2420'); line(P(lc + 0.2, ly, CB + 4), P(lc + 0.45, ly, CB + 10), 1, '#8a7a5a'); } // 걷어 올린 사다리를 묶은 줄
+    else { const [bx, by] = P(lc, ly, 0); R(bx - 8, by - 2, 16, 4, '#3a3430'); R(bx - 7, by - 3, 14, 1, '#5a524a'); } // 바닥에 닿은 받침
+    // 굴뚝 통로: 사다리 머리를 삼키고 하늘까지 (아래 테두리 · 벽돌 줄 · 위로 갈수록 어둠에 녹는다)
+    const w0 = lc - 0.55, w1 = lc + 0.55, d0 = ly - 0.55, d1 = ly + 0.55;
+    const top2 = (z: number) => z;
+    poly([P(w0, d1, CB), P(w1, d1, CB), P(w1, d1, CT), P(w0, d1, CT)], '#3a2018');
+    poly([P(w1, d1, CB), P(w1, d0, CB), P(w1, d0, CT), P(w1, d1, CT)], '#2a160e');
+    for (let z = CB + 7; z < CT; z += 7) { line(P(w0, d1, top2(z)), P(w1, d1, top2(z)), 1, z > CT - 60 ? '#140a06' : '#24120c'); line(P(w1, d1, z), P(w1, d0, z), 1, '#1a0c08'); }
+    poly([P(w0 - 0.08, d1 + 0.08, CB - 6), P(w1 + 0.08, d1 + 0.08, CB - 6), P(w1 + 0.08, d1 + 0.08, CB), P(w0 - 0.08, d1 + 0.08, CB)], '#4a3a32'); // 아래 테두리
+    poly([P(w1 + 0.08, d1 + 0.08, CB - 6), P(w1 + 0.08, d0 - 0.08, CB - 6), P(w1 + 0.08, d0 - 0.08, CB), P(w1 + 0.08, d1 + 0.08, CB)], '#3a2c26');
+    poly([P(w0, d0, CB - 2), P(w1, d0, CB - 2), P(w1, d1, CB - 2), P(w0, d1, CB - 2)], '#060404'); // 통로 입구 (아래에서 올려다본 어둠)
+    { const [tx, ty] = P(lc, ly, CT); const gl = g.createLinearGradient(tx, ty - 20, tx, ty + 120); gl.addColorStop(0, 'rgba(0,0,0,1)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(tx - 40, ty - 20, 80, 140); } // 위는 어둠에 녹는다
+    for (let q = 0; q < 10; q++) { const [x, yy] = P(lc + (rnd() - 0.5) * 0.8, ly, CB + rnd() * (CT - CB)); R(x, yy, 1, 1, '#ff7a24'); } // 굴뚝을 오르는 불티
+    if (open) { const [gx, gy] = P(lc, ly, 6); glow(gx, gy, 30, 'rgba(255,140,60,0.25)'); }
   } else {
     // 13층: 떠 있는 검은 오벨리스크 둘 · 사이를 막은 보랏빛 소용돌이. 열리면 소용돌이가 흩어져 별가루만 남는다
     for (const [a, c] of [[L0, L1], [R0, R1]] as const) { const h2 = JH - 10; poly([P(a, y, 14), P(c, y, 14), P((a + c) / 2 + 0.05, y, h2 + 18), P((a + c) / 2 - 0.05, y, h2 + 18)], '#14101e'); line(P(a + 0.05, y, 16), P((a + c) / 2 - 0.03, y, h2 + 14), 1, '#6a5aa8'); const [ex, ey] = P((a + c) / 2, y, h2 - 10); glow(ex, ey, 14, 'rgba(160,130,255,0.8)'); }

@@ -9374,7 +9374,7 @@ export class WorldScene {
     g.clear();
     if (h.exit === 'ferry') this.drawFerry(g, h);
     else if (h.exit === 'ford') this.drawFord(g, h);
-    if (!h.vista?.down && !h.nave) this.drawStairsDown(g, h); // 94차: 낭떠러지 지형이 계단을 그린다 · 145차 대회당 안쪽엔 계단이 없다
+    if (!h.vista?.down && !h.nave && h.floor !== 14) this.drawStairsDown(g, h); // 148차 14층: 아래는 우물 (계단 없음) // 94차: 낭떠러지 지형이 계단을 그린다 · 145차 대회당 안쪽엔 계단이 없다
     if (h.nave) this.drawNaveFloor(g); // 145차 대회당 안쪽: 제단 단 · 가운데 통로의 긴 융단
     g.zIndex = 0.5;
     if (this.bossDown && !this.litPath && !h.nave) this.makeLitPath(false);
@@ -9399,7 +9399,7 @@ export class WorldScene {
     if (!h || this.zone.interior) return;
     const a = this.nearestWalkable(h.boss.i, h.boss.j + 1) ?? [h.boss.i, h.boss.j];
     const sU = h.safes?.find((q) => q.kind === 'stairUp');
-    const b = this.nearestWalkable(sU ? sU.i : h.up.i, sU ? sU.j : h.up.j + 2) ?? [h.up.i, h.up.j];
+    const b = this.nearestWalkable(sU ? sU.i : h.up.i, sU ? sU.j : h.up.j + (h.floor === 14 ? -2 : 2)) ?? [h.up.i, h.up.j];
     const path = findPath(this.zone, a[0], a[1], b[0], b[1]);
     if (!path?.length) return;
     const pts: [number, number][] = [[a[0], a[1]], ...path.map(([i, j]) => [i, j] as [number, number])];
@@ -9530,7 +9530,7 @@ export class WorldScene {
     const gt = this.zone.buildings.find((b) => b.cat === 'upgate'), p = this.player;
     if (!gt) return Promise.resolve();
     p.path = []; p.target = null; this.kite = false; this.cancelActs();
-    const cx = gt.i0 + gt.w / 2, cy = gt.j0 + gt.d + 0.12;
+    const cx = gt.i0 + gt.w / 2, cy = gt.j0 + gt.d * 0.45; // 148차: 남북이 뒤집힌 14층 — 사다리는 문 칸 한가운데 (북쪽에서 다가와 붙는다)
     p.x = cx; p.y = cy; p.dir = 'ne';
     const RUNGS = 16, PER = 0.13, TOTAL = RUNGS * PER, RISE = 190;
     return new Promise((res) => {
@@ -9562,6 +9562,7 @@ export class WorldScene {
     const h = this.zone.hell;
     if (!h || this.zone.interior) return 0;
     const D = h.down;
+    if (h.floor === 14) return 0; // 148차: 우물엔 계단이 없다
     if (Math.abs(x - (D.i + 0.5)) > 1.7 || y < D.j + 1) return 0;
     return (y - (D.j + 1)) * WorldScene.STAIR_STEP;
   }
@@ -10370,7 +10371,7 @@ export class WorldScene {
     const h = this.zone.hell, p = this.player; if (!h) return;
     const L = t();
     p.path = []; p.target = null;
-    const back = this.nearestWalkable(h.up.i, h.up.j + 2); if (back) { p.x = back[0] + 0.5; p.y = back[1] + 0.5; }
+    const back = this.nearestWalkable(h.up.i, h.up.j + (h.floor === 14 ? -2 : 2)); if (back) { p.x = back[0] + 0.5; p.y = back[1] + 0.5; }
     this.guardHostAt = this.time;
     let n = 0;
     for (const w of this.walkers) {
@@ -17675,6 +17676,7 @@ export class WorldScene {
     const now = new Set<Container>();
     for (const v of this.bViews.values()) {
       if (v.x > x1 || v.x + v.w < x0 || v.y > y1 || v.y + v.h < y0) continue;
+      if (v.b.cat === 'upgate') continue; // 148차: 14층 허공의 사다리 · 굴뚝은 비치지 않는다 (가는 사다리가 옅어지면 보이지 않는다)
       if (v.parts.some((s) => hit(s, s.width, s.height, 0, 0) && this.opaqueAt(v, px - v.x, py - 26 - v.y))) for (const s of [...v.parts, ...(v.mon ?? [])]) now.add(s);
     }
     // 내 둘레의 길을 가리는 앞쪽 건물도 비친다 (도심에서 길을 눌러 움직일 수 있게)
@@ -17682,7 +17684,7 @@ export class WorldScene {
     for (const v of this.bViews.values()) {
       if (v.x > X1 || v.x + v.w < X0 || v.y > Y1 || v.y + v.h < Y0) continue;
       if (!v.parts.some((s) => s.zIndex > depth + 1)) continue;
-      if (v.b.cat === 'attraction') continue; // 53차: 놀이기구(바퀴 · 레일)는 길을 가리지 않는다 — 대관람차가 곁에만 가도 통째로 비치던 것
+      if (v.b.cat === 'attraction' || v.b.cat === 'upgate') continue; // 53차: 놀이기구(바퀴 · 레일)는 길을 가리지 않는다 — 대관람차가 곁에만 가도 통째로 비치던 것
       // 건물 바닥 앞 모서리가 내 발보다 화면 아래쪽(가까운 쪽)이고, 지붕이 내 둘레를 덮을 때만
       if (v.parts.some((s) => s.zIndex > depth + 1 && s.x < X1 && s.x + s.width > X0 && s.y < Y1 && s.y + s.height > Y0 && this.opaqueAt(v, Math.min(Math.max(px, s.x + 2), s.x + s.width - 2) - v.x, py - 30 - v.y))) for (const s of [...v.parts, ...(v.mon ?? [])]) now.add(s);
     }

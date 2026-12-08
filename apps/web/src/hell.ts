@@ -1693,8 +1693,42 @@ export function hellZone(floor: number): Zone {
     if (T === 'prison') for (let k = 0; k < W * H; k++) if (deep[k] === 1) deep[k] = 2; // 59차 7층: 검은 바다는 물가부터 깊다 (헤엄쳐 감옥문을 건너뛸 수 없다)
     z.hell!.deep = deep;
   }
+  if (T === 'bakery') { const fz = flipNS(z); cache.set(floor, fz); return fz; } // 148차 14층: 남북을 뒤집는다 — 사다리(13층)는 남쪽, 우물(15층)은 북쪽 (모든 층이 같은 구조면 지루하다)
   cache.set(floor, z);
   return z;
+}
+
+/**
+ * 148차 14층: 만든 층을 남북으로 뒤집는다 (j → H-1-j). 땅 · 건물 · 소품 · 괴물 자리 · 마을 · 대기소 · 층주 · 위아래 출구를 모두 함께.
+ * 건물 그림은 그대로(보이는 앞면은 늘 남쪽) — 자리만 옮긴다. 지도 끝 풍경(산 계단 · 내려가는 계단)은 그리지 않는다:
+ * 남쪽 끝은 허공에 선 사다리와 하늘까지 솟은 굴뚝(위층 문 그림), 북쪽 끝은 봉인된 우물(15층).
+ */
+function flipNS(z: Zone): Zone {
+  const { W, H } = z, h = z.hell!;
+  const fj = (j: number) => H - 1 - j;
+  const flipArr = <T extends Uint8Array | undefined>(a: T): T => { if (!a) return a; const o = new Uint8Array(a.length); for (let j = 0; j < H; j++) o.set(a.subarray(j * W, j * W + W), fj(j) * W); return o as T; };
+  const pt = <P extends { i: number; j: number }>(p: P): P => ({ ...p, j: fj(p.j) });
+  const pr = ([i, j]: [number, number]): [number, number] => [i, fj(j)];
+  const buildings = z.buildings.map((b) => ({ ...b, j0: H - b.j0 - b.d }));
+  const props = z.props.map((q) => ({ ...q, j: fj(q.j) }));
+  const tiles = flipArr(z.tiles);
+  const up = pt(h.up), down = pt(h.down);
+  // 북쪽 끝(예전 내려가는 계단 자리): 봉인된 우물 — 2×2 돌우물 (도르래 틀 · 검은 물)
+  const wi = Math.max(2, Math.min(W - 4, down.i)), wj = Math.max(2, down.j + 1);
+  for (let j = wj; j < wj + 2; j++) for (let i = wi; i < wi + 2; i++) tiles[j * W + i] = TI.block;
+  buildings.push({ i0: wi, j0: wj, w: 2, d: 2, h: 70, cat: 'generic', color: '#2a2220', hk: 'well14' });
+  const out = finalize({
+    ...z, tiles, buildings, props, door: pt(z.door), spawn: pt(z.spawn), thin: flipArr(z.thin),
+    hell: {
+      ...h, rest: pt(h.rest), up, down: { i: wi + 1, j: wj + 2 }, boss: pt(h.boss), pashar: h.pashar ? pt(h.pashar) : undefined, talus: h.talus ? pt(h.talus) : undefined,
+      spawns: h.spawns.map(pr), staff: h.staff ? { ...h.staff, door: pt(h.staff.door) } as typeof h.staff : undefined, vista: undefined,
+      souls: h.souls.map(pt), vendors: h.vendors.map(pt), posts: h.posts.map(pr), villages: h.villages?.map(pt), safes: h.safes?.map(pt),
+      region: flipArr(h.region), hazard: flipArr(h.hazard), deep: flipArr(h.deep), dark: flipArr(h.dark),
+      gates: h.gates?.map((g) => ({ ...g, j: fj(g.j), a: pr(g.a), b: pr(g.b) })), giant: h.giant ? pt(h.giant) : undefined,
+    },
+  } as Omit<Zone, 'blocked'>);
+  out.hell!.deep = flipArr(h.deep);
+  return out;
 }
 
 /**

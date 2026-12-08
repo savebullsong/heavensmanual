@@ -1298,7 +1298,7 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   if (how === 'teleport') w.doorReady(); // 104차: 순간이동으로 문 앞에 서면 곧바로 들어갈 수 있게 (89차 잠깐 가림은 가게에서 나올 때만)
   else if (how === 'up' && f === 13) { const hb = zone.buildings.find((b) => b.cat === 'hymnhall'), fr = hb ? buildingFront(zone, hb) : null; if (fr) w.placeNear(fr[0], fr[1], hp); else w.placeNear(zh.down.i, zh.down.j - 1, hp); } // 147차: 14층 사다리로 올라오면 대회당 문 앞 (계단은 대회당이 덮었다)
   else if (how === 'up') w.placeNear(zh.down.i, zh.down.j - 1, hp); // 아래층에서 올라오면: 남쪽 끝 계단 머리
-  else if (how === 'down') w.placeNear(zh.up.i, zh.up.j + (zh.exit === 'ford' ? 6 : 2), hp); // 위층에서 내려오면: 이 층의 위층 길 들머리
+  else if (how === 'down') w.placeNear(zh.up.i, zh.up.j + (zh.exit === 'ford' ? 6 : f === 14 ? -2 : 2), hp); // 위층에서 내려오면: 이 층의 위층 길 들머리 · 148차 14층은 남북이 뒤집혀 사다리 북쪽
   else if (how === 'nave' && zh.nave) w.placeNear(zh.nave.enter.i, zh.nave.enter.j, hp); // 145차 대회당 안쪽: 남쪽 큰 문 안
   else if (how === 'naveUp' && zh.nave) w.placeNear(zh.nave.ladder.i, zh.nave.ladder.j + 1, hp); // 148차: 14층 사다리로 올라오면 제단 뒤 사다리 문 앞
   else if (how === 'naveOut') { const hb = zone.buildings.find((b) => b.cat === 'hymnhall'), fr = hb ? buildingFront(zone, hb) : null; if (fr) w.placeNear(fr[0], fr[1], hp); else w.placeNear(zh.rest.i, zh.rest.j, hp); } // 대회당 문 앞
@@ -1939,6 +1939,7 @@ const hooks: WorldHooks = {
   enterBuilding(k, out, chaser, work) {
     if (world?.zone.buildings[k]?.hk === 'ration') { void rationWindow(); return; } // 147차 14층 배급 창
     if (world?.zone.buildings[k]?.hk === 'naveladder') { void naveLadderDown(); return; } // 148차 대회당 제단 뒤 사다리 문
+    if (world?.zone.buildings[k]?.hk === 'well14') { toast(t().hell15Sealed); return; } // 148차 14층 북쪽 우물 (15층 봉인)
     if (world?.zone.buildings[k]?.cat === 'hymnhall') { void enterNave(); return; } // 145차 13층 찬송의 대회당 — 문을 열면 인시토르의 안쪽 (인스턴트)
     enterInterior(k, out, chaser, !!work);
   },

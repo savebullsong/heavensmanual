@@ -1018,6 +1018,7 @@ export function drawHellBuild(b: Building, kind: HellBuildKind, theme: Theme): {
   if (kind === 'palaceruin') return palaceRuin(b);
   if (kind === 'abyssshard') return abyssShard(b);
   if (kind === 'idol') return theme === 'bakery' ? breadScale(b) : theme === 'ash' ? demonIdol(b) : theme === 'swamp' ? hungryMaw(b) : theme === 'forge' ? greatAnvil(b) : theme === 'mask' ? maskIdol(b) : theme === 'mirror' ? mirrorIdol(b) : theme === 'prison' ? lockIdol(b) : theme === 'forest' ? huntIdol(b) : theme === 'clock' ? clockIdol(b) : theme === 'rot' ? rotIdol(b) : theme === 'abyss' ? abyssIdol(b) : bloodScale(b);
+  if (kind === 'well14') return well14(b);
   if (kind === 'naveladder') return naveLadder(b);
   if (kind === 'bakehouse') return bakeHouse(b);
   if (kind === 'ration') return rationWindow(b);
@@ -3173,6 +3174,24 @@ function naveLadder(b: Building) {
   for (const s of [-0.28, 0.28]) line(P(m + s, j1 + 0.02, -6), P(m + s, j1 + 0.02, 30), 2, '#6a625a');
   for (let z = -2; z < 30; z += 6) line(P(m - 0.28, j1 + 0.02, z), P(m + 0.28, j1 + 0.02, z), 2, z < 6 ? '#3a342e' : '#5a524a');
   for (let k = 0; k < 4; k++) { const [x, y] = P(m - 0.3 + k * 0.2, j1, 4 + k * 5); R(x, y, 1, 1, '#ff8a3a'); }
+  finish();
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+
+/** 148차 14층 북쪽 끝: 봉인된 우물 (15층) — 그을린 돌 테두리 · 위에 무쇠 뚜껑을 사슬로 묶었다 · 도르래 틀 · 끊긴 두레박줄 · 뚜껑 틈으로 차가운 빛 */
+function well14(b: Building) {
+  const Hw = b.h, top = Hw + 20;
+  const cv = canvasFor(b, top, 12);
+  const { P, poly, R, line, finish, g } = cv;
+  const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d, ci = (i0 + i1) / 2, cj = (j0 + j1) / 2;
+  box(cv, i0 + 0.2, i1 - 0.2, j0 + 0.2, j1 - 0.2, 0, 18, '#2a2220', '#4a3a32', '#3a2c26');
+  for (let z = 4; z < 18; z += 5) { line(P(i0 + 0.2, j1 - 0.2, z), P(i1 - 0.2, j1 - 0.2, z), 1, '#2a1e18'); line(P(i1 - 0.2, j0 + 0.2, z), P(i1 - 0.2, j1 - 0.2, z), 1, '#24180f'); }
+  poly([P(i0 + 0.3, j0 + 0.3, 19), P(i1 - 0.3, j0 + 0.3, 19), P(i1 - 0.3, j1 - 0.3, 19), P(i0 + 0.3, j1 - 0.3, 19)], '#1a1614'); // 무쇠 뚜껑
+  { const [x, y] = P(ci, cj, 19); g.strokeStyle = 'rgba(160,200,220,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 14, y + 1); g.lineTo(x + 12, y - 2); g.stroke(); } // 뚜껑 틈의 찬 빛
+  for (const [a, c] of [[i0 + 0.3, j0 + 0.3], [i1 - 0.3, j1 - 0.3]] as [number, number][]) { const [x0, y0] = P(a, c, 19), [x1, y1] = P(ci, cj, 21); for (let k = 0; k <= 6; k++) { const t2 = k / 6; R(x0 + (x1 - x0) * t2 - 1, y0 + (y1 - y0) * t2 - 1, 2, 2, k % 2 ? '#5a524a' : '#3a342e'); } } // 묶은 사슬
+  for (const a of [i0 + 0.25, i1 - 0.25]) line(P(a, cj, 18), P(a, cj, Hw - 6), 3, '#3a2a20'); // 도르래 기둥
+  line(P(i0 + 0.15, cj, Hw - 6), P(i1 - 0.15, cj, Hw - 6), 3, '#4a3626');
+  { const [x, y] = P(ci, cj, Hw - 6); g.fillStyle = '#2a2420'; g.beginPath(); g.arc(x, y + 3, 5, 0, Math.PI * 2); g.fill(); line([x, y + 8], [x + 1, y + 26], 1, '#8a7a5a'); } // 도르래 · 끊긴 줄
   finish();
   return { canvas: cv.c, x: cv.minX, y: cv.minY };
 }
