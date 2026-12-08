@@ -140,7 +140,7 @@ export function hellVendorLook(kind: DotVendor, sk = '#a8785a', sex: 'm' | 'f' =
     trader: { sex, build: 2, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: sk, 10: sk, 2: '#2a1a10', 3: '#7a5a3a', 4: '#4a5a3a', 9: '#8a3a2a', 5: '#2a1a10' } },
     arms: { sex, build: 2, skin: 0, hair: 5, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: sk, 10: sk, 2: '#1a1410', 3: '#4a3424', 4: '#2a2018', 9: '#4a3424', 5: '#120c08' } },
     hotel: { sex, build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: sk, 10: sk, 2: '#0e0a08', 3: '#5a1a14', 4: '#1a1414', 9: '#e8e0d0', 5: '#0e0a08' } },
-    capriest: { sex: 'm', build: 1, skin: 0, hair: 3, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: '#1e1a1a', 10: '#1e1a1a', 2: '#2a2626', 3: '#141012', 4: '#141012', 9: '#c8b890', 5: '#0e0a0a' } }, // 148차 시험: 부활 캡슐 곁 사제 — 검은 사제복 · 금빛 영대
+    capriest: { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'priest', cols: { 1: '#d4b496', 2: '#2a2420', 3: '#2a2226', 4: '#1e1a1c', 5: '#140e0c', 9: '#5a1a1e', 12: '#b89a6a', 13: '#6a4a30' } }, // 148차 부활 캡슐 곁 사제 — 속죄의 회당 사제와 같은 붉은 사제복
     dumi: { sex: 'm', build: 0, skin: 0, hair: 1, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: '#c8a88a', 10: '#c8a88a', 2: '#d8d0c0', 3: '#e8e0cc', 4: '#3a2e24', 9: '#b8ac94', 5: '#1a1410' } }, // 147차 14층 빵꼬다리 장수 두미: 작고 마른 늙은이 · 밀가루 앞치마 · 센 머리
     smith: { sex: 'm', build: 2, skin: 0, hair: 5, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: sk, 10: sk, 2: '#0e0a08', 3: '#2a1e16', 4: '#1e1612', 9: '#5a3a24', 5: '#0e0a08' } },
   };

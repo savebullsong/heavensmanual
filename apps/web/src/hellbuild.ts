@@ -3197,27 +3197,45 @@ function well14(b: Building) {
   return { canvas: cv.c, x: cv.minX, y: cv.minY };
 }
 
-/** 148차 시험 (7층): 사제의 부활 캡슐 — 녹슨 쇠 받침 위 둥근 유리 원통 하나 · 안에 옅은 에틸라 빛 · 위에서 내려온 관 · 곁에 샤워 꼭지 하나 (아주 좁다) */
+/**
+ * 148차 부활 캡슐 — 속죄의 회당 부활 칸과 같은 모습 (92차 원통 복제실): 두 단 쇠 받침 · 진주빛 유리 원통 · 금선 문 테 · 상태 불빛 · 두꺼운 쇠 뚜껑과 위로 오르는 관.
+ * 큰 캡슐(2×2 · 7층 층계 대기소)은 안에 빛 덩어리, 작은 캡슐(1×1 · 작은 마을)은 비어 있고 김만 서렸다. 지옥이라 받침 둘레에 그을음과 녹.
+ */
 function capsulePod(b: Building) {
-  const Hw = b.h, top = Hw + 30;
-  const cv = canvasFor(b, top, 18);
-  const { P, R, line, finish, g } = cv;
-  const { i0, j0, w, d } = b, ci = i0 + w / 2, cj = j0 + d / 2;
-  const [bx, by] = P(ci, cj, 0);
-  g.fillStyle = '#2a2e30'; g.beginPath(); g.ellipse(bx, by, 17, 8, 0, 0, Math.PI * 2); g.fill(); // 받침
-  g.fillStyle = '#3e4446'; g.beginPath(); g.ellipse(bx, by - 3, 15, 7, 0, 0, Math.PI * 2); g.fill();
-  const H2 = Hw - 8;
-  const gr = g.createLinearGradient(bx - 13, 0, bx + 13, 0); gr.addColorStop(0, 'rgba(150,220,200,0.18)'); gr.addColorStop(0.35, 'rgba(200,255,235,0.42)'); gr.addColorStop(1, 'rgba(120,180,170,0.14)');
-  g.fillStyle = gr; g.fillRect(bx - 13, by - 3 - H2, 26, H2); // 유리 원통
-  g.fillStyle = 'rgba(190,255,230,0.5)'; g.beginPath(); g.ellipse(bx, by - 3 - H2, 13, 6, 0, 0, Math.PI * 2); g.fill();
-  const gl = g.createRadialGradient(bx, by - H2 * 0.45, 0, bx, by - H2 * 0.45, 22); gl.addColorStop(0, 'rgba(160,255,220,0.35)'); gl.addColorStop(1, 'rgba(160,255,220,0)'); g.fillStyle = gl; g.fillRect(bx - 24, by - H2 * 0.45 - 24, 48, 48); // 에틸라 빛
-  for (const sx of [-13, 13]) line([bx + sx, by - 3], [bx + sx, by - 3 - H2], 2, '#8a7a4a'); // 놋쇠 테
-  for (const z of [0.2, 0.62]) { g.strokeStyle = '#8a7a4a'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(bx, by - 3 - H2 * z, 13, 6, 0, 0, Math.PI); g.stroke(); }
-  g.fillStyle = '#3a3e40'; g.beginPath(); g.ellipse(bx, by - 6 - H2, 14, 6.5, 0, 0, Math.PI * 2); g.fill(); // 뚜껑
-  line([bx, by - 9 - H2], [bx + 6, by - 26 - H2], 3, '#2a2e30'); // 위로 이어진 관
-  const [sx2, sy2] = P(i0 + w + 0.3, j0 + d + 0.25, 0); // 곁의 샤워 꼭지 (좁은 샤워 자리)
-  line([sx2, sy2], [sx2, sy2 - 46], 2, '#5a5a56'); line([sx2, sy2 - 46], [sx2 - 9, sy2 - 46], 2, '#5a5a56'); R(sx2 - 12, sy2 - 45, 6, 2, '#8a8a84');
-  for (let k = 0; k < 6; k++) R(sx2 - 12 + (k % 3) * 2, sy2 - 40 + k * 5, 1, 2, 'rgba(180,240,220,0.6)'); // 물방울
+  const big = b.w >= 2, Hh = b.h;
+  const cv = canvasFor(b, Hh + 36, 16);
+  const { P, poly, g, finish } = cv;
+  type Pt = [number, number];
+  const cx = b.i0 + b.w / 2, cy = b.j0 + b.d / 2, r = Math.min(b.w, b.d) / 2 - (big ? 0.12 : 0.1), top = Hh - 10;
+  const C = (t: number, z: number, rr = r): Pt => P(cx + Math.cos(t) * rr, cy + Math.sin(t) * rr, z) as Pt;
+  const ring = (z: number, rr: number) => Array.from({ length: 33 }, (_, q) => C((q / 32) * Math.PI * 2, z, rr));
+  const arc = (z: number, a0: number, a1: number, rr = r) => Array.from({ length: 17 }, (_, q) => C(a0 + ((a1 - a0) * q) / 16, z, rr));
+  const fillPath = (pts: Pt[], style: string | CanvasGradient) => { g.fillStyle = style; g.beginPath(); pts.forEach((q, n) => (n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.fill(); };
+  // 그을린 바닥 얼룩 · 받침 (두 단 원판)
+  { const [ex, ey] = C(0, 0, 0); g.fillStyle = 'rgba(10,8,8,0.45)'; g.beginPath(); g.ellipse(ex, ey, r * 40, r * 20, 0, 0, Math.PI * 2); g.fill(); }
+  poly([...arc(0, -Math.PI / 4, (3 * Math.PI) / 4, r + 0.12), ...arc(6, (3 * Math.PI) / 4, -Math.PI / 4, r + 0.12)], '#3a3c40');
+  poly(ring(6, r + 0.12), '#5a5e64'); poly(ring(7, r + 0.02), '#7a8086');
+  // 뒤 반쪽 벽 (안쪽 — 어둡고 진주빛)
+  const back = [...arc(7, (3 * Math.PI) / 4, (7 * Math.PI) / 4), ...arc(top, (7 * Math.PI) / 4, (3 * Math.PI) / 4)];
+  fillPath(back, '#1e2a30');
+  { const gl = g.createLinearGradient(0, C(0, top)[1], 0, C(0, 7)[1]); gl.addColorStop(0, 'rgba(180,230,236,0.25)'); gl.addColorStop(1, 'rgba(220,250,250,0.55)'); fillPath(back, gl); }
+  for (let a = Math.PI; a < (7 * Math.PI) / 4; a += 0.35) { const [x0, y0] = C(a, 10, r * 0.98), [, y1] = C(a, top - 4, r * 0.98); g.fillStyle = 'rgba(230,255,255,0.18)'; g.fillRect(Math.round(x0), Math.round(y1), 1, Math.round(y0 - y1)); }
+  // 안: 큰 캡슐은 빛 덩어리 (곧 누군가 깨어난다) · 작은 캡슐은 비어 있다
+  if (big) { const [bx, by] = C(0, 8, 0); const og = g.createRadialGradient(bx, by - 30, 1, bx, by - 30, 15); og.addColorStop(0, 'rgba(255,250,230,0.9)'); og.addColorStop(1, 'rgba(200,240,240,0)'); g.fillStyle = og; g.fillRect(bx - 15, by - 45, 30, 30); }
+  // 앞 유리 (김 서림 · 반사) · 금선 문 테 · 상태 불빛
+  const front = [...arc(7, -Math.PI / 4, (3 * Math.PI) / 4), ...arc(top, (3 * Math.PI) / 4, -Math.PI / 4)];
+  fillPath(front, 'rgba(210,236,240,0.34)');
+  { const fog = g.createLinearGradient(0, C(0, top)[1], 0, C(0, 7)[1]); fog.addColorStop(0, 'rgba(240,250,250,0.05)'); fog.addColorStop(0.7, 'rgba(240,250,250,0.25)'); fog.addColorStop(1, 'rgba(240,250,250,0.55)'); fillPath(front, fog); }
+  for (const a of [0.1, 0.35]) { const [x0, y0] = C(a, 14), [, y1] = C(a, top - 6); g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillRect(Math.round(x0), Math.round(y1), 1, Math.round(y0 - y1)); }
+  for (const a of [0.15, 1.25]) { const [x0, y0] = C(a, 8), [, y1] = C(a, top - 2); g.fillStyle = '#c9a23e'; g.fillRect(Math.round(x0), Math.round(y1), 1, Math.round(y0 - y1)); }
+  { const [lx, ly] = C(Math.PI / 4, top - 6, r + 0.02); g.fillStyle = '#5af0a0'; g.fillRect(Math.round(lx) - 1, Math.round(ly), 3, 2); }
+  // 위 뚜껑 (두꺼운 쇠 고리 · 가운데 관 · 위로 오르는 굵은 관)
+  poly([...arc(top, -Math.PI / 4, (3 * Math.PI) / 4, r + 0.1), ...arc(top + 8, (3 * Math.PI) / 4, -Math.PI / 4, r + 0.1)], '#4a4e54');
+  poly(ring(top + 8, r + 0.1), '#6a6e74'); poly(ring(top + 8, r * 0.5), '#3a3c40');
+  { const [tx, ty] = C(0, top + 8, 0), ph = big ? 24 : 16; g.fillStyle = '#5a5e64'; g.fillRect(Math.round(tx) - 4, Math.round(ty) - ph, 8, ph); g.fillStyle = '#7a8086'; g.fillRect(Math.round(tx) - 4, Math.round(ty) - ph, 2, ph); g.fillStyle = '#3a3c40'; g.fillRect(Math.round(tx) - 6, Math.round(ty) - ph - 3, 12, 4); }
+  // 받침 앞의 금빛 줄 (켜져 있다) · 지옥의 녹 얼룩
+  { const ln = arc(6.5, -Math.PI / 4, (3 * Math.PI) / 4, r + 0.08); g.strokeStyle = 'rgba(240,220,150,0.9)'; g.lineWidth = 1.5; g.beginPath(); ln.forEach((q, n) => (n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.stroke(); }
+  for (let k = 0; k < (big ? 10 : 6); k++) { const a = -Math.PI / 4 + (k / (big ? 10 : 6)) * Math.PI, [x, y] = C(a, 2 + (k % 3), r + 0.12); g.fillStyle = k % 2 ? '#6a3a1e' : '#4a2a16'; g.fillRect(Math.round(x), Math.round(y), 2, 1); }
   finish();
   return { canvas: cv.c, x: cv.minX, y: cv.minY };
 }

@@ -11686,9 +11686,10 @@ function showHellDeath(suicide: boolean | 'oremet' = false) {
 
 /** 148차 시험: 부활 캡슐 — 죽은 자리에서 직선거리로 캡슐이 가장 가까운 속죄의 회당(없으면 마을)보다 가까우면 */
 function reviveAtCapsule(): boolean {
-  const w = world, cap = w?.zone.hell?.capsule;
-  if (!w || !cap || w.zone.interior) return false;
-  if (!w.capsuleCloser(cap.i, cap.j)) return false;
+  const w = world;
+  if (!w || w.zone.interior) return false;
+  const cap = w.capsuleNear();
+  if (!cap) return false;
   w.capsuleRevive(cap.i, cap.j, maxHp(), t().capShower);
   sfx.sparkle();
   return true;

@@ -1,7 +1,7 @@
 // 145차: 13층 찬송의 대회당 (봉인된 계단 위 · 문을 열면 인시토르가 기다리는 안쪽 — 혼자 · 파티원끼리의 인스턴트)
 export const more145 = {
   ko: {
-    capPriestName: '캡슐 사제',
+    capPriestName: '캡슐 사제', capPriestSub: '부활 캡슐 · 에틸라 샤워', dumiSub: '빵꼬다리 장수', dumiShort: '두미',
     capPriestLines: ['여기서 깨어나면 층주가 가깝지요. 대신 저는 아무것도 팔지 않습니다.', '샤워 자리는 하나뿐입니다. 여럿이 나오면 어깨를 붙이고 씻으셔야 해요.', '어디서 쓰러질지 고르는 것도 참회의 한 방법이지요.'],
     capShower: '에틸라 샤워하고 가세요. 좁으니 어깨 조심.',
     naveLockedOut: '문이 꿈쩍하지 않는다. 아직 이곳에서 할 일이 남았다.',
@@ -63,7 +63,7 @@ export const more145 = {
     } as Record<string, string>,
   },
   th: {
-    capPriestName: 'นักบวชแคปซูล',
+    capPriestName: 'นักบวชแคปซูล', capPriestSub: 'แคปซูลฟื้นคืนชีพ · อาบเอทิลา', dumiSub: 'พ่อค้าปลายขนมปัง', dumiShort: 'ดูมี',
     capPriestLines: ['ฟื้นที่นี่ก็ใกล้เจ้าชั้นนะ แต่ข้าไม่ขายอะไรเลย', 'ที่อาบมีแค่ที่เดียว ออกมาหลายคนก็ต้องเบียดไหล่กันอาบ', 'การเลือกที่จะล้มลงก็เป็นการสำนึกผิดอย่างหนึ่ง'],
     capShower: 'อาบเอทิลาก่อนไปนะ แคบหน่อย ระวังไหล่',
     naveLockedOut: 'ประตูไม่ขยับเลย ยังมีเรื่องต้องทำที่นี่',
@@ -125,7 +125,7 @@ export const more145 = {
     } as Record<string, string>,
   },
   en: {
-    capPriestName: 'Capsule priest',
+    capPriestName: 'Capsule priest', capPriestSub: 'Revival capsule · ethyla shower', dumiSub: 'Crust seller', dumiShort: 'Dumi',
     capPriestLines: ['Wake here and the floor lord is close. But I sell nothing.', 'There is only one shower spot. If several of you come out, you wash shoulder to shoulder.', 'Choosing where to fall is a kind of penance too.'],
     capShower: 'Take your ethyla shower before you go. Mind the shoulders — it is narrow.',
     naveLockedOut: 'The door won\'t budge. There is still something to do here.',

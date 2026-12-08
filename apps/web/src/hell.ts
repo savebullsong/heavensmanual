@@ -1673,27 +1673,35 @@ export function hellZone(floor: number): Zone {
       if (to) spawns[n] = to; else spawns.splice(n, 1);
     }
   }
-  // 148차 시험 (7층 층계 대기소): 사제 한 명 · 부활 캡슐 하나 · 아주 좁은 샤워 자리 — 죽은 곳에서 마을(속죄의 회당)보다 가까우면 여기서 깨어난다 (상점은 없다)
-  let capsule: { i: number; j: number } | undefined;
-  if (floor === 7) {
-    const ground = (i: number, j: number) => i > 1 && j > 1 && i < W - 2 && j < H - 2 && (tiles[j * W + i] === TI.walk || tiles[j * W + i] === TI.soi || tiles[j * W + i] === TI.lot || tiles[j * W + i] === TI.park) && !buildings.some((b) => i >= b.i0 - 1 && i < b.i0 + b.w + 1 && j >= b.j0 - 1 && j < b.j0 + b.d + 1);
-    let best: [number, number] | null = null, bd = Infinity;
-    for (let dj = -4; dj <= 4; dj++) for (let di = -4; di <= 4; di++) {
-      const i = SU.i + di, j = SU.j + dj, dd = Math.hypot(di - 2.5, dj + 1);
-      if (dd < bd && ground(i, j) && ground(i, j + 1) && ground(i - 1, j + 1) && ground(i + 1, j + 1)) { bd = dd; best = [i, j]; }
-    }
-    if (best) {
+  // 148차 부활 캡슐 — 죽은 자리에서 속죄의 회당보다 가까우면 여기서 깨어난다 (상점은 없다 · 대신 다시 걷는 수고가 줄어든다)
+  //   7층 층계 대기소: 속죄의 회당과 같은 큰 캡슐 하나 · 사제 한 명 · 아주 좁은 샤워 자리 (대기소의 북쪽 — 화면 위쪽, 나무다리 · 문에서 비켜)
+  //   작은 마을(둘째 마을)이 있는 층: 작은 캡슐 하나 · 사제 한 명
+  const capsules: { i: number; j: number; big: boolean }[] = [];
+  {
+    const ground = (i: number, j: number) => i > 1 && j > 1 && i < W - 2 && j < H - 2 && (tiles[j * W + i] === TI.walk || tiles[j * W + i] === TI.soi || tiles[j * W + i] === TI.lot || tiles[j * W + i] === TI.park) && !buildings.some((b) => i >= b.i0 - 1 && i < b.i0 + b.w + 1 && j >= b.j0 - 1 && j < b.j0 + b.d + 1) && !vendors.some((v) => Math.abs(v.i - i) + Math.abs(v.j - j) < 2);
+    const place = (cx: number, cy: number, R2: number, sz: 1 | 2, score: (i: number, j: number) => number) => {
+      let best: [number, number] | null = null, bs = Infinity;
+      for (let dj = -R2; dj <= R2; dj++) for (let di = -R2; di <= R2; di++) {
+        const i = cx + di, j = cy + dj;
+        let ok = true;
+        for (let b2 = -1; b2 <= sz && ok; b2++) for (let a2 = -1; a2 <= sz && ok; a2++) if (!ground(i + a2, j + b2)) ok = false; // 캡슐 둘레 한 칸까지 빈 땅
+        if (!ok || !ground(i, j + sz + 1) || !ground(i - 1, j + sz + 1)) continue; // 앞 샤워 자리 · 사제 자리
+        const sc = score(i, j); if (sc < bs) { bs = sc; best = [i, j]; }
+      }
+      if (!best) return;
       const [ci, cj] = best;
-      tiles[cj * W + ci] = TI.block;
-      buildings.push({ i0: ci, j0: cj, w: 1, d: 1, h: 58, cat: 'generic', color: '#2a2e30', hk: 'capsule' });
-      for (let n = props.length - 1; n >= 0; n--) { const q = props[n]; if (Math.abs(q.i - ci) <= 1 && q.j >= cj && q.j <= cj + 1) props.splice(n, 1); }
-      capsule = { i: ci, j: cj + 1 };
-      vendors.push({ i: ci - 1, j: cj + 1, kind: 'capriest' });
-    }
+      for (let b2 = 0; b2 < sz; b2++) for (let a2 = 0; a2 < sz; a2++) tiles[(cj + b2) * W + ci + a2] = TI.block;
+      buildings.push({ i0: ci, j0: cj, w: sz, d: sz, h: sz === 2 ? 86 : 60, cat: 'generic', color: '#2a2e30', hk: 'capsule' });
+      for (let n = props.length - 1; n >= 0; n--) { const q = props[n]; if (q.i >= ci - 1 && q.i <= ci + sz && q.j >= cj - 1 && q.j <= cj + sz + 1) props.splice(n, 1); }
+      capsules.push({ i: ci + (sz === 2 ? 1 : 0), j: cj + sz, big: sz === 2 });
+      vendors.push({ i: ci - 1, j: cj + sz, kind: 'capriest' });
+    };
+    if (floor === 7) place(SU.i, SU.j, 5, 2, (i, j) => (i + j) - (SU.i + SU.j) + Math.abs(i - j - (SU.i - SU.j)) * 0.35); // 화면 위쪽(i + j가 작을수록)
+    if (OP) place(OP.i, OP.j, OR + 1, 1, (i, j) => Math.hypot(i - OP.i - 2, j - OP.j + 2));
   }
   const z = finalize({
     id: `hell-${floor}`, W, H, tiles, buildings, props, lanes: [], door, spawn: door,
-    hell: { floor, ...(capsule ? { capsule } : {}), rest: NOV ? { i: SU.i, j: SU.j, r: 4 } : { i: C.i, j: C.j, r: VR }, up: U, down: D, boss: B, talus: TL ?? undefined, spawns, exit, ...(staff ? { staff } : {}), shape, souls, vendors, posts, region, villages, safes, hazard, ...(pgates.length ? { gates: pgates } : {}), ...(giant ? { giant } : {}), ...(dark ? { dark } : {}), vista: { up: vistaUp, down: vistaDown } },
+    hell: { floor, ...(capsules.length ? { capsules } : {}), rest: NOV ? { i: SU.i, j: SU.j, r: 4 } : { i: C.i, j: C.j, r: VR }, up: U, down: D, boss: B, talus: TL ?? undefined, spawns, exit, ...(staff ? { staff } : {}), shape, souls, vendors, posts, region, villages, safes, hazard, ...(pgates.length ? { gates: pgates } : {}), ...(giant ? { giant } : {}), ...(dark ? { dark } : {}), vista: { up: vistaUp, down: vistaDown } },
   });
   // 50차 물에 들어가기: 뭍에서 몇 칸째인지 (물가 1칸은 다치며 건너고, 그 너머는 죽음 — 지옥인들이 가까운 마을로 가려고 일부러 뛰어든다)
   {
@@ -1743,9 +1751,18 @@ function flipNS(z: Zone): Zone {
       souls: h.souls.map(pt), vendors: h.vendors.map(pt), posts: h.posts.map(pr), villages: h.villages?.map(pt), safes: h.safes?.map(pt),
       region: flipArr(h.region), hazard: flipArr(h.hazard), deep: flipArr(h.deep), dark: flipArr(h.dark),
       gates: h.gates?.map((g) => ({ ...g, j: fj(g.j), a: pr(g.a), b: pr(g.b) })), giant: h.giant ? pt(h.giant) : undefined,
+      capsules: h.capsules?.map((c) => ({ ...c, j: fj(c.j) })), // (캡슐 앞 샤워 자리는 남북이 뒤집히면 캡슐 뒤가 된다 — 아래에서 다시)
     },
   } as Omit<Zone, 'blocked'>);
   out.hell!.deep = flipArr(h.deep);
+  // 캡슐은 그림의 앞(남쪽)이 그대로이니 샤워 자리 · 사제도 뒤집힌 건물의 남쪽 앞으로 (원래 북쪽 한 줄도 빈 땅으로 골라 두었다)
+  for (const c of out.hell!.capsules ?? []) {
+    const b = out.buildings.find((q) => q.hk === 'capsule' && c.i >= q.i0 && c.i < q.i0 + q.w + 1 && Math.abs(c.j - (q.j0 - 1)) <= 1);
+    if (!b) continue;
+    const pv = out.hell!.vendors.find((v) => v.kind === 'capriest' && Math.abs(v.i - (b.i0 - 1)) <= 0 && Math.abs(v.j - c.j) <= 1);
+    c.j = b.j0 + b.d;
+    if (pv) pv.j = b.j0 + b.d;
+  }
   return out;
 }
 

@@ -2212,7 +2212,7 @@ export class WorldScene {
     // 44차 서울 겨울: 옥상 · 처마 · 창턱에 쌓인 눈 (달동네는 더 수북이)
     if (snowy && b.cat !== 'palace' && !b.yunae && !bbd) d = { ...d, canvas: snowBuilding(d.canvas, b.i0 * 31 + b.j0 * 17, dal || this.dalSnow(b.i0, b.j0), !dal && kitOk && b.cat !== 'ujusae' && b.cat !== 'loan' && b.cat !== 'attraction' ? { ox: d.x, oy: d.y, b, z: buildingTop(b, this.low) - PPX } : undefined) };
     // 17차: 지옥 건물마다 층의 흔적 (1층 화산재 · 2층 이끼와 진흙 · 3층 핏빛과 홍등). 유황새는 따로 그린다, 환생 로비는 홀로 멀쩡하다
-    if (hf && b.cat !== 'ujusae' && b.cat !== 'rebirth' && b.cat !== 'upgate') d = { ...d, canvas: weatherHell(d.canvas, hf, b.i0 * 31 + b.j0 * 17, { lanterns: !['carcass', 'bonepile', 'guts', 'idol', 'smithy'].includes(b.hk ?? '') }) };
+    if (hf && b.cat !== 'ujusae' && b.cat !== 'rebirth' && b.cat !== 'upgate' && b.hk !== 'capsule') d = { ...d, canvas: weatherHell(d.canvas, hf, b.i0 * 31 + b.j0 * 17, { lanterns: !['carcass', 'bonepile', 'guts', 'idol', 'smithy'].includes(b.hk ?? '') }) };
     // 관리자가 갈아 끼운 그림 (같은 크기 또는 2배)
     const art0 = b.cat === 'ujusae' && hf ? BLD_ART[`bld-hell-${hf}`] : b.cat === 'ujusae' && this.realm === 'heaven' ? BLD_ART['bld-ujusae-heaven'] : b.cat === 'ujusae' ? (this.night === 1 ? BLD_ART['bld-ujusae-night'] ?? BLD_ART['bld-ujusae'] : BLD_ART['bld-ujusae']) : b.cat === 'loan' ? BLD_ART['bld-loan'] : undefined;
     const k = art0 ? (art0.width === d.canvas.width * 2 && art0.height === d.canvas.height * 2 ? 2 : art0.width === d.canvas.width && art0.height === d.canvas.height ? 1 : 0) : 0;
@@ -5873,7 +5873,13 @@ export class WorldScene {
     const [sx, sy] = iso(x, y);
     g.ellipse(sx, sy, r * 45.25, r * 22.6).fill({ color: col, alpha: 0.32 }).stroke({ color: col, width: 2, alpha: 0.9 });
   }
-  /** 148차 시험: 쓰러진 자리(지금 내 자리)에서 캡슐이 가장 가까운 속죄의 회당(없으면 마을)보다 가까운가 — 직선거리 */
+  /** 148차: 쓰러진 자리(지금 내 자리)에서 가장 가까운 부활 캡슐 — 그 캡슐이 가장 가까운 속죄의 회당(없으면 마을)보다 가까우면 (직선거리) */
+  capsuleNear(): { i: number; j: number; big: boolean } | null {
+    const p = this.player, cs = this.zone.hell?.capsules ?? [];
+    let best: { i: number; j: number; big: boolean } | null = null, bd = Infinity;
+    for (const c of cs) { const d = Math.hypot(c.i + 0.5 - p.x, c.j + 0.5 - p.y); if (d < bd) { bd = d; best = c; } }
+    return best && this.capsuleCloser(best.i, best.j) ? best : null;
+  }
   capsuleCloser(ci: number, cj: number): boolean {
     const p = this.player, dc = Math.hypot(ci + 0.5 - p.x, cj + 0.5 - p.y);
     const a = this.nearestAtone(), v = this.nearestVillage();
@@ -5889,7 +5895,7 @@ export class WorldScene {
     p.x = i + 0.5; p.y = j + 0.5; p.path = []; p.target = null; p.dir = 'se';
     this.ethylaDust(p, 70, 2.2);
     sfx.sift();
-    const pr = this.walkers.find((w) => w.vend === 'capriest');
+    const pr = this.walkers.filter((w) => w.vend === 'capriest').sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
     setTimeout(() => { if (pr && !pr.sprite.destroyed) this.bubble(pr, line); }, 700);
   }
   /** 147차 14층 배급 창: 반쪽빵을 돌려준 사람에게 위층 문이 열린다 (층주가 쓰러졌을 때와 같은 그림) */
@@ -13988,6 +13994,8 @@ export class WorldScene {
     if (w.kind === 'soul') return L.soulTired;
     if (w.cart) return L.hcartVendor;
     if (w.vend === 'heaven') return L.heavenVendor;
+    if (w.vend === 'capriest') return L.capPriestName; // 148차
+    if (w.vend === 'dumi') return L.dumiShort; // 147차 (이름표: 이름 · 아래 줄에 하는 일 — 겹치지 않게)
     if (w.ferum) return L.ferumName;
     if (w.kind === 'vendor' && w.vend && w.vend in L.hvName) return L.hvName[w.vend as keyof typeof L.hvName][0];
     if (w.crowd) return w.crowd === 'strike' ? X124[lang()].strikeName : X124[lang()].racingName; // 124차
@@ -14058,6 +14066,8 @@ export class WorldScene {
     if (w.kind === 'soul') return L.soulTiredSub;
     if (w.cart) return L.hcartNames[w.cart];
     if (w.vend === 'heaven') return this.nameOf(this.zone.buildings[w.shopK ?? 0]);
+    if (w.vend === 'capriest') return L.capPriestSub; // 148차
+    if (w.vend === 'dumi') return L.dumiSub;
     if (w.ferum) return L.ferumSub;
     if (w.kind === 'vendor' && w.vend && w.vend in L.hvName) return L.hvName[w.vend as keyof typeof L.hvName][1];
     if (w.crowd) return ''; // 124차 거리의 무리는 이름 한 줄로

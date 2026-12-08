@@ -177,7 +177,7 @@ export interface HellInfo {
   dark?: Uint8Array;
   /** 145차 찬송의 대회당 안쪽 (13층 인스턴트): 인시토르가 솟는 자리 · 이 줄(j)을 넘어 제단 쪽으로 가면 솟는다 · 나가는 문 앞 · 들어와 서는 자리 */
   /** 148차 시험: 사제의 부활 캡슐 앞 샤워 자리 (7층 층계 대기소) */
-  capsule?: { i: number; j: number };
+  capsules?: { i: number; j: number; big: boolean }[];
   nave?: { ins: [number, number]; trig: number; exit: { i: number; j: number }; enter: { i: number; j: number }; /** 148차 제단 뒤 사다리 문 (14층으로 오르내린다) — 그 앞 칸 */ ladder: { i: number; j: number } };
 }
 
