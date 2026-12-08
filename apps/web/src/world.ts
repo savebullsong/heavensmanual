@@ -251,7 +251,7 @@ export function evilNameColor(ev = 0): string {
 }
 /** 42차: t = 가는 곳(길의 끝), v = 걷는 빠르기 — 위치를 0.2초마다 보내지 않고 목적지만 보낸다 (받는 쪽이 길을 찾아 걷게 한다) */
 /** 방장이 알리는 몹 생김새 (descOf) */
-type MobDescIn = { i: number; k: string; l: Look; w: string | null; ar: string[]; s: number; hp: number; m?: string; fb?: string; g?: Walker['gang']; wk?: Walker['weak']; t?: Walker['tour']; c?: Civ; mo?: number; x: number; y: number; sp?: number; rd?: number; gd?: string; po?: number; rf?: number; tu?: number; fa?: number; fs?: number; mu?: Walker['muay']; bt?: number };
+type MobDescIn = { i: number; k: string; l: Look; w: string | null; ar: string[]; s: number; hp: number; m?: string; fb?: string; g?: Walker['gang']; wk?: Walker['weak']; t?: Walker['tour']; c?: Civ; mo?: number; x: number; y: number; sp?: number; rd?: number; gd?: string; po?: number; rf?: number; tu?: number; fa?: number; fs?: number; mu?: Walker['muay']; bt?: number; /** 서버: 직원 문 경비병 · 붙는 중 · 인시토르 · 덤비기 전 */ sg?: number; du?: number; ins?: number; uh?: number };
 export interface NetPos { x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1 }
 interface Walker {
   /** 126차 보스의 회복력 (1초에 차는 체력 · 싸우는 중에도) */
@@ -957,6 +957,8 @@ type Torture = {
   tor: Sprite; vic: Sprite; tcs: CharSet | null; vcs: CharSet | null; x: number; y: number; tx: number; ty: number; t: number; next: number; t0: number; hitT: number; struck: boolean; lying: boolean; tdir: Dir; vdir: Dir; spark: Graphics; free?: boolean;
   /** 94차: 풀려난 괴물 — 그 몸 그림이 다 불러와질 때까지 고문자 그림을 그대로 둔다 (예전엔 먼저 지워 잠깐 사라졌다 나타났다) */
   freed?: Walker; freedT?: number;
+  /** 형틀 자리 (지도의 칸 — 서버와 같은 이름) · 서버가 풀어 준 악마의 번호 (쓰러졌으면 0) */
+  i: number; j: number; freedNid?: number;
   style: 'beat' | 'burn' | 'dunk' | 'whip' | 'furnace' | 'strings'; fx: Graphics; mask?: Graphics; sink: number; flare: number; splats: number;
   parts: { x: number; y: number; vx: number; vy: number; t: number; c: number; r: number; ring?: boolean; smoke?: boolean }[];
 };
@@ -5992,7 +5994,7 @@ export class WorldScene {
     if (ev.e === 'lp' && Array.isArray(ev.l)) { const l = (ev.l as Record<string, unknown>[]).map((q) => ({ id: Number(q.id), x: Number(q.x) / 100, y: Number(q.y) / 100, o: String(q.o ?? ''), c: q.c ? Math.max(0, Math.min(1e7, Number(q.c))) : undefined, n: Number(q.n) ? 1 : 0, i: typeof q.i === 'string' ? q.i : undefined, ...(q.s ? { s: 1 as const } : {}), ...(q.sv && this.srvFrom(host) ? { sv: 1 as const } : {}), ...(typeof q.b === 'string' ? { b: q.b.slice(0, 40), k: String(q.k ?? '').slice(0, 60) } : {}) })).filter((q) => Number.isFinite(q.id) && Number.isFinite(q.x) && (q.c || (q.i && ITEMS.some((it) => it.key === q.i)))); this.placePiles(l, Math.max(30, Math.min(900, Number(ev.life) || 180))); return; }
     if (ev.e === 'lt') { this.lootTaken(Number(ev.id), String(ev.by ?? '')); return; }
     if (ev.e === 'say' && this.srvFrom(host)) { this.srvSay(m, String(ev.k ?? ''), ev); return; } // 144차 4-2: 서버 몹의 한마디
-    if (this.srvFrom(host) && (ev.e === 'gs' || ev.e === 'gw' || ev.e === 'mask' || ev.e === 'mpull' || ev.e === 'jw' || ev.e === 'jdn')) { this.srvBossEv(m, ev); return; }
+    if (this.srvFrom(host) && (ev.e === 'gs' || ev.e === 'gw' || ev.e === 'mask' || ev.e === 'mpull' || ev.e === 'jw' || ev.e === 'jdn' || ev.e === 'tqs' || ev.e === 'sgw' || ev.e === 'insd')) { this.srvBossEv(m, ev); return; }
     if (this.srvFrom(host) && ev.e === 'rov') { if (this.zone.hell) this.hooks.notice(t().raidOver); return; } // 2-2b(5) 서버의 습격이 끝났다 (증원이 다 쓸었다)
     if (this.srvFrom(host) && ev.e === 'tal') { if (m) this.talusShotAt(m); return; } // 2-2b(5) 서버의 탈루스가 쐈다 (쓰러뜨림은 서버의 mk) // 144차 2-2b: 서버 층주의 일
     if (ev.e === 'lx' && ev.to === this.myNetId && !this.dead) { if (typeof ev.b === 'string' && this.hooks.bossClaim && !this.hooks.bossClaim(ev.b.slice(0, 40), String(ev.kid ?? '').slice(0, 60))) return; const sv = Math.max(0.01, Math.min(1, Number(ev.s) || 1)), k = String(ev.k ?? ''); if (k === 'hellMonster') this.hooks.deed('hellMonster', { floor: Math.max(1, Math.min(200, Number(ev.m) || 1)), ...(sv < 0.995 ? { share: sv } : {}) }); else if (k && k in DEED_TABLE) this.hooks.deed(k as DeedKey); if (ev.fb) this.hooks.fbossDown(String(ev.fb), true); return; }
@@ -7942,13 +7944,7 @@ export class WorldScene {
     if (gk && GUARDS[gk]) for (let k = 0; k < 2; k++) this.walkers.push(this.makeGuard(GUARDS[gk], k));
     // 위층 길 들머리를 지키는 문지기 둘 (1층 골목 · 2층 여울 · 3층 나루터) — 통행세를 받는다
     if (gk && GUARDS[gk]) for (const post of [2, 3]) this.walkers.push(this.makeGuard(GUARDS[gk], post));
-    // 93차: 아래층 계단 대기소 — 직원 전용 문 앞의 경비병 (내려가려면 이 사람에게 말을 건다)
-    if (gk && GUARDS[gk] && h.staff && walkable(this.zone, h.staff.i, h.staff.j)) {
-      const sg = this.makeGuard(GUARDS[gk], 0);
-      sg.x = h.staff.i + 0.5; sg.y = h.staff.j + 0.5; sg.home = [h.staff.i, h.staff.j]; sg.path = []; sg.dir = 'sw';
-      sg.staffGuard = true; sg.title = t().sgTitle; sg.speed = 0;
-      this.walkers.push(sg);
-    }
+    this.ensureStaffGuard(); // 93차: 아래층 계단 대기소 — 직원 전용 문 앞의 경비병
     this.setupVillage();
   }
 
@@ -9688,7 +9684,7 @@ export class WorldScene {
     const p = this.player, d = Math.hypot(p.x - st.door.i - 0.5, p.y - st.door.j - 0.5);
     if (this.insitorFired) {
       const iw = this.walkers.find((w) => w.insitor && w.down <= 0);
-      if (iw && !iw.untilHit && (this.dead || Math.hypot(p.x - iw.home[0], p.y - iw.home[1]) > 26)) { this.removeWalker(iw); return; } // 멀리 달아났거나 쓰러졌다 — 계단 앞으로 돌아가 다시 기다린다
+      if (iw && !iw.mirror && !iw.untilHit && (this.dead || Math.hypot(p.x - iw.home[0], p.y - iw.home[1]) > 26)) { this.removeWalker(iw); return; } // (서버의 것은 서버가 거둔다) // 멀리 달아났거나 쓰러졌다 — 계단 앞으로 돌아가 다시 기다린다
       if (d > 9 && !iw) this.insitorFired = false;
       return;
     }
@@ -9704,6 +9700,13 @@ export class WorldScene {
   /** 계단 앞에 솟아오른다 (땅이 갈라지고 붉은 재가 터진다) — 말이 끝날 때까지는 서서 내려다본다 */
   spawnInsitor(): void {
     const st = this.zone.hell?.staff; if (!st) return;
+    if (this.srvMobs) { // 서버가 솟게 한다 (나에게만 보이는 것) — 땅이 갈라지는 것은 지금 여기서
+      this.mobOut?.srv?.('sv', { a: 'ins' });
+      this.shakeT = Math.max(this.shakeT, 1.1); this.shakeA = Math.max(this.shakeA, 9);
+      this.burst(st.door.i + 0.5, st.door.j + 2, 0xff4a1a, 46); this.burst(st.door.i + 0.5, st.door.j + 2, 0x1a0c0c, 30);
+      sfx.groundCrack();
+      return;
+    }
     for (const w of this.walkers.filter((x) => x.insitor)) this.removeWalker(w);
     const p = this.player;
     let at: [number, number] | null = null, bd = Infinity;
@@ -9726,9 +9729,17 @@ export class WorldScene {
     this.burst(w.x, w.y, 0xff4a1a, 46); this.burst(w.x, w.y, 0x1a0c0c, 30);
     sfx.groundCrack();
   }
+  /** 서버의 인시토르: 몸 · 꼬리 (spawnInsitor와 같다) */
+  private insitorBody(w: Walker, waiting: boolean) {
+    this.dress(w, INSITOR_LOOK, null, []);
+    w.insitor = true; w.elite = false; w.untilHit = waiting;
+    const tl = new Sprite(spadeTailTexture(0x1a1218, 0xff6a2a)); tl.anchor.set(SPADE_ANCHOR[0], SPADE_ANCHOR[1]); tl.scale.set(0.5); this.objects.addChild(tl);
+    w.devTail = tl; w.tailY = 36;
+  }
   insitorAlive(): boolean { return this.walkers.some((w) => w.insitor && w.down <= 0); }
   /** 말이 끝났다 — 덤빈다 */
   insitorFight(): void {
+    if (this.srvMobs) { this.mobOut?.srv?.('sv', { a: 'insf' }); return; }
     const w = this.walkers.find((x) => x.insitor && x.down <= 0); if (!w) return;
     w.untilHit = false; w.wait = 0; w.target = this.dead ? null : this.player; w.firstBy ??= w; w.atkT = 0.6; w.repathT = 0;
   }
@@ -10201,8 +10212,25 @@ export class WorldScene {
     this.walkers.push(w);
     if (Math.random() < 0.35) this.bubble(w, t().flockCry[Math.floor(Math.random() * t().flockCry.length)]);
   }
+  /** 93차: 아래층 계단 대기소 — 직원 전용 문 앞의 경비병 (내려가려면 이 사람에게 말을 건다 · 기기마다 하나 — 서버 몹 방은 서버가 사람마다) */
+  private ensureStaffGuard() {
+    const h = this.zone.hell, gk = h ? floorDef(h.floor).guard : undefined;
+    if (!h || this.zone.interior || this.srvMobs || !gk || !GUARDS[gk] || !h.staff || !walkable(this.zone, h.staff.i, h.staff.j) || this.walkers.some((w) => w.staffGuard && !w.mirror)) return;
+    const sg = this.makeGuard(GUARDS[gk], 0);
+    sg.x = h.staff.i + 0.5; sg.y = h.staff.j + 0.5; sg.home = [h.staff.i, h.staff.j]; sg.path = []; sg.dir = 'sw';
+    sg.staffGuard = true; sg.title = t().sgTitle; sg.speed = 0;
+    this.walkers.push(sg);
+  }
+  /** 서버 몹 방에서 직원 문 경비병과 붙는 중 (지는 것은 내 체력으로 내가 안다) */
+  private sgDuelSrv = false;
   /** 93차: 내려가려고 직원 전용 문 경비병과 붙는다 (넘어지는 쪽이 진다 — 경비병은 죽이지 않는다) */
   staffDuel() {
+    if (this.srvMobs) { // 서버의 경비병 (나만의 것)
+      const g = this.walkers.find((w) => w.staffGuard && w.srv && w.down <= 0); if (!g || this.dead) return false;
+      this.sgDuelSrv = true; g.duel = true; g.target = this.player; this.guardHostAt = this.time;
+      this.mobOut?.srv?.('sv', { a: 'sgd' });
+      return true;
+    }
     const g = this.walkers.find((w) => w.staffGuard && w.down <= 0); if (!g) return false;
     g.duel = true; g.target = this.player; g.repathT = 0; g.speed = g.gdef?.speed ?? 0.8;
     this.guardHostAt = this.time;
@@ -11223,8 +11251,9 @@ export class WorldScene {
     this.srvOff = NaN; this.srvAsk.clear();
     if (on) {
       // 내 기기가 굴리던 들판 괴물(떼 · 무리 포함)은 걷는다 — 2-2b: 필드 보스 · 숨은 악마 · 층주 · 법관 · 습격 괴물 · 마을 경비병 · 싸우는 영혼도 서버가 (인시토르 · 직원 문 경비병은 기기 몫)
-      for (const w of this.walkers.slice()) if (this.isShared(w) && ((w.kind === 'monster' && w.mdef && !w.insitor) || (w.gdef && !w.staffGuard) || w.kind === 'fighter')) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); }
+      for (const w of this.walkers.slice()) if ((this.isShared(w) || w.staffGuard || w.insitor) && !w.mirror && ((w.kind === 'monster' && w.mdef) || w.gdef || w.kind === 'fighter')) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); } // 인시토르 · 직원 문 경비병도 서버가 (그 사람만의 것으로)
       this.raidOn = false; this.raidWaves = []; this.raidQ = 0; this.raidCloseT = -1; // 2-2b(5) 습격도 서버가 굴린다
+      this.mobOut?.srv?.('sv', { a: 'tqq' }); // 고문터 형틀 상태도 서버의 것으로 (풀려난 자리 · 돌아온 자리)
       this.preloadMobArt();
     } else {
       for (const [id, w] of this.mirrors) if (w.srv) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); this.mirrors.delete(id); }
@@ -11236,6 +11265,7 @@ export class WorldScene {
         if (this.zone.hell && !this.bossDown && !this.walkers.some((w) => w.mdef?.boss)) this.spawnBoss();
         if (this.zone.hell?.dark) this.spawnLurkers();
         this.ensureGuards(); // 2-2b(5): 마을 경비병 · 싸우는 영혼도 다시 내 기기가
+        this.ensureStaffGuard(); this.sgDuelSrv = false;
       }
     }
   }
@@ -11259,7 +11289,7 @@ export class WorldScene {
     }
     const raw = (k === 'meek' ? (L.meekMutter as Record<string, string[]> | undefined)?.[w.mdef?.key ?? ''] : k === 'hardenMutter' || k === 'hardenRise' ? X141[lang()][k] : L[k]) as string[] | string | undefined; // 2-2b 법관의 말은 141차 글 묶음
     const pool = typeof raw === 'string' ? [raw] : raw;
-    if (!Array.isArray(pool) || !pool.length || (!['feignStab', 'rumorLines', 'rumorHeard', 'feignHi', 'gurmaMunch', 'gurmaWake', 'gurmaNoFood', 'maskSmile', 'maskWeep', 'maskBlank', 'maskBlink', 'maskTears', 'maskPull', 'hardenRise', 'guardWarn', 'guardCalm', 'guardLost', 'raidReinf'].includes(k) && w.bubble)) return;
+    if (!Array.isArray(pool) || !pool.length || (!['feignStab', 'rumorLines', 'rumorHeard', 'feignHi', 'gurmaMunch', 'gurmaWake', 'gurmaNoFood', 'maskSmile', 'maskWeep', 'maskBlank', 'maskBlink', 'maskTears', 'maskPull', 'hardenRise', 'guardWarn', 'guardCalm', 'guardLost', 'raidReinf', 'sgDuelStart', 'sgDuelLose'].includes(k) && w.bubble)) return;
     this.bubble(w, pool[Math.floor(Math.random() * pool.length)]);
   }
   private sayLater = new Map<number, { k: string; at: number }>();
@@ -11284,24 +11314,16 @@ export class WorldScene {
       if (ph > 1) this.hooks.notice(L.maskNotice[ph - 2]);
       return;
     }
-    if (ev.e === 'jw') { // 법관이 일어섰다: 둘레 20칸이면 알림 · 흔들림. 고문터의 악마는 방장 기기(혼자면 내 기기)가 풀어 때린 사람에게 보낸다
+    if (ev.e === 'jw') { // 법관이 일어섰다: 둘레 20칸이면 알림 · 흔들림 (고문터의 악마는 서버가 풀어 'tqs'로 알린다)
       const X = X141[lang()], jx = Number(ev.x) / 100, jy = Number(ev.y) / 100;
       if (w) w.untilHit = false;
       if (!Number.isFinite(jx) || !Number.isFinite(jy)) return;
       if (Math.hypot(this.player.x - jx, this.player.y - jy) < 20) { this.hooks.notice(X.hardenRiseNote); this.shakeT = Math.max(this.shakeT, 0.5); this.shakeA = Math.max(this.shakeA, 5); }
-      if (this.netRole === 'guest' || !this.zone.hell || this.zone.interior) return;
-      const to = String(ev.to ?? '');
-      const from = to === this.myNetId ? (this.dead ? null : this.player) : this.walkers.find((x) => x.kind === 'remote' && x.rid === to && x.down <= 0) ?? null;
-      if (!from) return;
-      const ra = Array.isArray(ev.a) && ev.a.length === 4 ? (ev.a as unknown[]).map(Number) : null;
-      const a = ra && ra.every(Number.isFinite) ? ra : this.judgeCourt();
-      for (const q of this.tortures) {
-        if (q.free || (Math.hypot(q.tx - jx, q.ty - jy) > 16 && !(a && q.x >= a[0] - 2 && q.x <= a[2] + 2 && q.y >= a[1] - 2 && q.y <= a[3] + 2))) continue;
-        const k = this.freeTorture(q);
-        k.untilHit = false; k.target = from; k.firstBy ??= from; k.atkT = 0.6 + Math.random() * 1.2; k.repathT = 0;
-      }
       return;
     }
+    if (ev.e === 'tqs') { this.tortureSync(ev.f); return; }
+    if (ev.e === 'sgw') { if (w) { w.duel = false; w.target = null; } if (this.sgDuelSrv) { this.sgDuelSrv = false; if (this.player.target === w) this.player.target = null; this.hooks.staffDuel?.(true); } return; } // 직원 문 경비병이 넘어졌다 — 이겼다
+    if (ev.e === 'insd') { if (Number(ev.fe)) { this.hooks.notice(t().featherDrop); if (w) this.burst(w.x, w.y, 0xb8a8ff, 36); } return; } // 인시토르: 우주새 깃털 (쓰러짐 · 알림은 mk로)
     if (ev.e === 'jdn') { // 법관이 쓰러졌다 (내 몫이 있으면 · 망토가 떨어졌으면)
       if (Number(ev.cloak) && w) this.burst(w.x, w.y, 0xe8a030, 40);
       this.hooks.judgeDown?.(!!Number(ev.mine), !!Number(ev.cloak));
@@ -11381,15 +11403,20 @@ export class WorldScene {
         if (JSON.stringify([old.look, old.weapon, old.armor]) !== JSON.stringify([d.l, d.w ?? null, d.ar ?? []])) this.dress(old, d.l, d.w ?? null, d.ar ?? []);
         old.gang = d.g; old.weak = d.wk; old.tour = d.t; old.civ = d.c && d.c in CIV ? d.c : undefined; old.fb = d.fb; old.size = d.s; old.maxHp = d.hp; old.monster = !!d.mo;
         old.mdef = d.m ? MONSTERS[d.m] : undefined;
-        if (srv && old.judge) old.untilHit = !!(d as { uh?: number }).uh; // 2-2b: 서버의 법관이 거니는지 · 덤비는지
+        if (srv && (old.judge || old.insitor)) old.untilHit = !!d.uh; // 2-2b: 서버의 법관이 거니는지 · 덤비는지 · 인시토르가 아직 내려다보는지
+        if (srv && old.staffGuard) { old.duel = !!d.du; old.target = old.duel && !this.dead ? this.player : null; } // 붙는 동안은 내 적 (칠 수 있게)
         continue;
       }
       const md = d.m ? MONSTERS[d.m] : undefined;
       const w = this.fromDesc(d, x, y);
       w.mirror = { tx: x, ty: y, d: w.dir, seen: this.time, an: -1, mv: false };
       if (srv) { w.srv = true; w.elite = !!(d as { el?: number }).el; if ((d as { ld?: number }).ld) w.leader = true; if (w.judge) { w.untilHit = !!(d as { uh?: number }).uh; w.judgeArea = this.judgeCourt() ?? undefined; } } // 4-2: 우두머리면 발밑 고리 // 144차: 사나움은 서버가 정한 대로 (나온 자리 기준 — 지금 자리로 다시 셈하면 어긋난다)
+      if (srv && md && (d.w ?? null) !== (w.weapon ?? null)) this.dress(w, d.l, d.w ?? null, d.ar ?? []); // 서버가 준 무기 (고문 악마의 몽둥이 · 무형귀의 몸)
+      if (srv && d.ins && md) this.insitorBody(w, !!d.uh); // 나만의 인시토르
+      if (srv && d.sg) { w.staffGuard = true; w.title = t().sgTitle; w.duel = !!d.du; if (w.duel) w.target = this.player; } // 나만의 직원 문 경비병
       this.walkers.push(w);
       this.mirrors.set(d.i, w);
+      if (srv && this.tqPendNid && this.tqPendNid.nid === d.i) { if (this.time < this.tqPendNid.until && !this.dead) this.player.target = w; this.tqPendNid = null; } // 내가 눌러 풀려난 고문 악마
       if (srv && md?.boss && !w.insitor && this.bossDown && this.zone.hell) this.bossReturned(); // 2-2b: 서버의 층주가 다시 섰다 — 문이 닫힌다
       if (srv) { const sl = this.sayLater.get(d.i); if (sl) { this.sayLater.delete(d.i); if (this.time - sl.at < 1.5) this.srvSay(w, sl.k, { id: d.i }); } if (this.sayLater.size > 40) this.sayLater.clear(); } // 4-2: 먼저 온 말
       if (md && this.zone.hell && !srv) for (const q of this.tortures) if (!q.free && Math.hypot(q.tx - x, q.ty - y) < 1.3) { q.free = true; q.tor.visible = false; } // 141차: 방장 화면에서 풀려난 고문 악마 — 내 화면의 같은 자리 고문자 그림은 지운다 (두 겹으로 보이지 않게)
@@ -12170,11 +12197,40 @@ export class WorldScene {
       const [sx, sy] = iso(q.tx, q.ty);
       if (wx < sx - 13 || wx > sx + 13 || wy < sy - 50 * BODY_K || wy > sy + 4) continue;
       if (peek) return this.player; // 살펴보기만 (마우스 커서)
+      if (this.srvMobs) { this.srvTorture(q); return null; } // 서버 몹 방: 서버가 풀어 준다 (오면 곧장 노린다)
       return this.freeTorture(q);
     }
     return null;
   }
   /** 고문하던 괴물을 풀어 진짜 괴물로 (누르기 · 92차 R 키 가까운 적) */
+  /** 서버 몹 방: 형틀의 악마를 풀어 달라고 (같은 형틀은 1초에 한 번) — 풀려난 악마가 내 화면에 오면 곧장 노린다 */
+  private tqPend: { i: number; j: number; until: number } | null = null;
+  private tqPendNid: { nid: number; until: number } | null = null;
+  private srvTorture(q: Torture) {
+    if (this.tqPend && this.tqPend.i === q.i && this.tqPend.j === q.j && this.time < this.tqPend.until - 2) return;
+    this.tqPend = { i: q.i, j: q.j, until: this.time + 3 };
+    this.mobOut?.srv?.('sv', { a: 'tq', i: q.i, j: q.j });
+  }
+  /** 서버의 형틀 상태: 풀려난 자리 [i, j, 악마 번호] — 없으면 형틀로 돌아왔다 */
+  private tortureSync(raw: unknown) {
+    if (!Array.isArray(raw) || !this.zone.hell) return;
+    const freed = new Map<string, number>();
+    for (const e of raw.slice(0, 200)) if (Array.isArray(e) && e.length >= 3) freed.set(`${Math.floor(Number(e[0]))},${Math.floor(Number(e[1]))}`, Math.max(0, Math.floor(Number(e[2]) || 0)));
+    for (const q of this.tortures) {
+      const nid = freed.get(`${q.i},${q.j}`);
+      if (nid === undefined) { if (q.free) this.rearmTorture(q); continue; }
+      if (!q.free) { q.free = true; q.freed = undefined; q.freedT = 0; }
+      if (q.freedNid !== nid) { q.freedNid = nid; q.freed = nid ? this.mirrors.get(nid) : undefined; q.freedT = 0; }
+      if (nid && this.tqPend && this.tqPend.i === q.i && this.tqPend.j === q.j && this.time < this.tqPend.until) { this.tqPend = null; this.tqPendNid = { nid, until: this.time + 3 }; const m = this.mirrors.get(nid); if (m && !this.dead) { this.player.target = m; this.tqPendNid = null; } }
+    }
+  }
+  /** 형틀로 돌아왔다: 고문자 그림을 다시 세운다 (서버가 둘레에 사람이 없을 때만 돌려보낸다) */
+  private rearmTorture(q: Torture) {
+    q.free = false; q.freed = undefined; q.freedT = undefined; q.freedNid = undefined;
+    if (q.tor.destroyed) { const tor = new Sprite(), [ttx, tty] = iso(q.tx, q.ty); tor.position.set(ttx, tty); tor.zIndex = q.tx + q.ty; this.objects.addChild(tor); q.tor = tor; }
+    q.tor.visible = true; q.tdir = dirFromTile(q.x - q.tx, q.y - q.ty, 'sw'); q.t0 = -9; q.struck = true;
+    if (q.tcs) applyFrame(q.tor, frameOf(q.tcs, 'idle', q.tdir, 0), 1.12 * BODY_K);
+  }
   private freeTorture(q: Torture): Walker {
     q.free = true;
     const f = this.zone.hell!.floor;
@@ -14052,7 +14108,7 @@ export class WorldScene {
       if (this.zone.hell && !this.zone.interior) {
         const dq = (q: Torture) => Math.hypot(q.tx - p.x, q.ty - p.y);
         const q = this.tortures.filter((x) => !x.free && dq(x) < 9).sort((a, b) => dq(a) - dq(b))[0];
-        if (q && (!w || dq(q) < Math.hypot(w.x - p.x, w.y - p.y))) w = this.freeTorture(q);
+        if (q && (!w || dq(q) < Math.hypot(w.x - p.x, w.y - p.y))) { if (this.srvMobs) this.srvTorture(q); else w = this.freeTorture(q); }
       }
     }
     if (!w) return 'none';
@@ -14672,7 +14728,7 @@ export class WorldScene {
     const tm = MONSTERS[floorDef(f).torturer];
     const tlook = this.monsterLook(tm);
     const vlook: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'ash', cols: { 1: '#8a8a90', 3: '#3a3434', 4: '#2e2828', 5: '#1a1410', 6: '#7a2a22', 9: '#3a3434', 10: '#8a8a90', 12: '#7a2a22', 13: '#2a1e18', 14: '#5a5652', 15: '#140e0c' } };
-    const q: Torture = { tor, vic, tcs: null, vcs: null, x: vx, y: vy, tx, ty, t: Math.random() * 2, next: 0.5 + Math.random() * 1.5, t0: -9, hitT: -9, struck: true, lying, tdir: dirFromTile(vx - tx, vy - ty, 'sw'), vdir: dirFromTile(tx - vx, ty - vy, 'se'), spark, style, fx, sink: 0, flare: 0, parts: [], splats: 0 };
+    const q: Torture = { tor, vic, tcs: null, vcs: null, i, j, x: vx, y: vy, tx, ty, t: Math.random() * 2, next: 0.5 + Math.random() * 1.5, t0: -9, hitT: -9, struck: true, lying, tdir: dirFromTile(vx - tx, vy - ty, 'sw'), vdir: dirFromTile(tx - vx, ty - vy, 'se'), spark, style, fx, sink: 0, flare: 0, parts: [], splats: 0 };
     const g = new Graphics();
     const [sx, sy] = iso(vx, vy);
     const stake = () => {
@@ -14756,10 +14812,11 @@ export class WorldScene {
       if (q.free) { // 고문하던 괴물이 싸우러 나섰다: 망자만 남는다
         // 94차: 새 몸이 그려질 때까지 (최대 4초) 고문자 그림이 자리를 지킨다 — 새 몸이 움직이면 그 자리로 따라간다
         if (!q.tor.destroyed) {
+          if (!q.freed && q.freedNid) q.freed = this.mirrors.get(q.freedNid); // 서버가 풀어 준 악마 — 내 화면에 올 때까지 기다린다
           const m = q.freed;
           q.freedT = (q.freedT ?? 0) + dt;
-          if (!m || m.cs || m.sprite.destroyed || q.freedT > 4) q.tor.destroy();
-          else { const [mx, my] = iso(m.x, m.y); q.tor.position.set(mx, my); q.tor.zIndex = m.x + m.y; if (q.tcs) applyFrame(q.tor, frameOf(q.tcs, 'idle', m.dir, 0), 1.12 * BODY_K); }
+          if ((!m && !q.freedNid) || m?.cs || m?.sprite.destroyed || q.freedT > 4) q.tor.destroy();
+          else if (m) { const [mx, my] = iso(m.x, m.y); q.tor.position.set(mx, my); q.tor.zIndex = m.x + m.y; if (q.tcs) applyFrame(q.tor, frameOf(q.tcs, 'idle', m.dir, 0), 1.12 * BODY_K); }
         }
         if (q.style === 'dunk' || q.style === 'furnace') q.sink = Math.max(0, q.sink - dt * 0.8);
         if (q.vcs) applyFrame(q.vic, q.lying ? frameOf(q.vcs, 'fall', q.vdir, (q.vcs.counts.fall ?? 1) - 1) : frameOf(q.vcs, 'idle', q.vdir, 0), BODY_K);
@@ -16602,6 +16659,12 @@ export class WorldScene {
     this.updateArea(dt); // 44차
     if (this.zone.hell) this.updateHell60(dt); // 60차 칠흑 · 반딧불이 · 길들인 짐승 · 볼프람
     if (this.zone.hell?.floor === 13) this.watchInsitor(); // 103차
+    if (this.sgDuelSrv && (this.dead || this.player.hp <= Math.max(1, this.player.maxHp * 0.05))) { // 서버의 직원 문 경비병에게 졌다 (내 체력은 내가 안다)
+      this.sgDuelSrv = false;
+      const g = this.walkers.find((w) => w.staffGuard && w.srv); if (g) { g.duel = false; g.target = null; if (this.player.target === g) this.player.target = null; }
+      this.mobOut?.srv?.('sv', { a: 'sgl' });
+      this.hooks.staffDuel?.(false);
+    }
     if (this.zone.hell?.dark && this.netRole === 'solo' && (this.lurkT -= dt) <= 0) { this.lurkT = 20; this.spawnLurkers(); } // 103차: 혼자일 때도 쓰러진 숨은 악마가 (아무도 안 볼 때) 제자리에
     this.updateLitPath(dt);
     this.updateBeyondLife(dt);
