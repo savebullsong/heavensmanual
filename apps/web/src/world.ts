@@ -9516,10 +9516,39 @@ export class WorldScene {
   /** 94차: 위층 계단을 오른다 — 계단 세 줄 가운데로 다가가 여섯 단쯤 오르며 위층 빛 속으로 흐려진다 */
   climbUp(): Promise<void> {
     const v = this.vistaUp, p = this.player;
+    if (this.zone.hell?.floor === 14 && !this.zone.interior && !this.dead) return this.climbLadder(); // 147차 14층: 굴뚝 사다리
     if (!v?.stair || this.zone.interior || this.dead) return Promise.resolve();
     const x = v.ci + 0.5 + Math.max(-0.5, Math.min(0.5, (p.x - (v.ci + 0.5)) * 0.5));
     p.path = []; p.target = null; this.kite = false;
     return new Promise((res) => { p.climb = { pts: [[x, v.at + 1.5], [x, v.at - 4]], k: 0, speed: 2.3, fade: 2.4, done: res }; setTimeout(() => { if (p.climb) { p.climb = undefined; res(); } }, 6000); });
+  }
+  /**
+   * 147차 14층 사다리 오르기: 문 앞에서 사다리에 붙어 등을 보인 채 손발을 번갈아 한 칸씩 — 굴뚝 위 좁은 하늘빛 속으로 사라진다 (2초 남짓).
+   * 한 칸마다 몸이 툭 올라가고 잠깐 멈춘다 (매끈하게 미끄러지지 않게) · 가로대를 잡는 소리 대신 작은 쇳소리 불티
+   */
+  climbLadder(): Promise<void> {
+    const gt = this.zone.buildings.find((b) => b.cat === 'upgate'), p = this.player;
+    if (!gt) return Promise.resolve();
+    p.path = []; p.target = null; this.kite = false; this.cancelActs();
+    const cx = gt.i0 + gt.w / 2, cy = gt.j0 + gt.d + 0.12;
+    p.x = cx; p.y = cy; p.dir = 'ne';
+    const RUNGS = 16, PER = 0.13, TOTAL = RUNGS * PER, RISE = 190;
+    return new Promise((res) => {
+      const t0 = performance.now();
+      const tick = () => {
+        if (this.dead || !this.player.sprite || this.player.sprite.destroyed) { res(); return; }
+        const tt = (performance.now() - t0) / 1000;
+        if (tt >= TOTAL) { p.seatDy = undefined; p.sprite.alpha = 1; res(); return; }
+        p.x = cx; p.y = cy; p.path = []; // 사다리에 붙어 있는 동안은 아무것도 밀어내지 못한다 (닫힌 문턱 칸 · 몸 부딪힘)
+        const n = Math.floor(tt / PER), f = (tt % PER) / PER, step = f < 0.45 ? f / 0.45 : 1; // 한 칸: 빠르게 올라붙고 잠깐 멈춘다
+        p.seatDy = -(n + step) * (RISE / RUNGS);
+        p.dir = n % 2 ? 'ne' : 'nw'; // 손발을 번갈아 — 몸이 좌우로 조금씩 비틀린다
+        p.act = { anim: 'walk', t: (n % 2) * 0.25 + step * 0.2 };
+        p.sprite.alpha = tt > TOTAL * 0.7 ? Math.max(0, 1 - (tt - TOTAL * 0.7) / (TOTAL * 0.3)) : 1;
+        requestAnimationFrame(tick);
+      };
+      tick();
+    });
   }
   /** 94차: 위층 계단에 올라선 사람은 단 높이만큼 떠오른다 (계단 세 줄 안 · 산이 시작되는 줄부터) */
   private stairRise(x: number, y: number): number {

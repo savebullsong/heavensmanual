@@ -1,6 +1,7 @@
 // 145차: 13층 찬송의 대회당 (봉인된 계단 위 · 문을 열면 인시토르가 기다리는 안쪽 — 혼자 · 파티원끼리의 인스턴트)
 export const more145 = {
   ko: {
+    hell15Sealed: '우물 바닥에서 도르래 소리만 올라온다. 아직은 내려갈 수 없다.',
     rationName: '배급 창',
     rationAsk: '창살 너머에서 손 하나가 나온다. "반쪽은 어디 갔습니까." — 가진 반쪽빵 {n} / {m}',
     rationShort: ['손이 도로 들어간다. "모자랍니다. 다음 분."', '"반 개라도 반 개입니다. 더 가져오세요."', '창살 너머에서 장부 넘기는 소리만 난다.'],
@@ -57,6 +58,7 @@ export const more145 = {
     } as Record<string, string>,
   },
   th: {
+    hell15Sealed: 'มีแต่เสียงรอกดังขึ้นมาจากก้นบ่อ ยังลงไปไม่ได้',
     rationName: 'ช่องแจกจ่าย',
     rationAsk: 'มือหนึ่งยื่นออกมาจากซี่กรง "อีกครึ่งหายไปไหน" — ขนมปังครึ่งก้อนที่มี {n} / {m}',
     rationShort: ['มือหดกลับเข้าไป "ไม่พอครับ คนต่อไป"', '"ครึ่งก้อนก็คือครึ่งก้อน เอามาอีก"', 'จากหลังซี่กรงมีแต่เสียงพลิกบัญชี'],
@@ -113,6 +115,7 @@ export const more145 = {
     } as Record<string, string>,
   },
   en: {
+    hell15Sealed: 'Only the creak of a pulley rises from the bottom of the well. You cannot go down yet.',
     rationName: 'Ration window',
     rationAsk: 'A hand comes out between the bars. "Where did the other half go?" — Half-loaves on you: {n} / {m}',
     rationShort: ['The hand withdraws. "Not enough. Next."', '"Half a loaf is still half a loaf. Bring more."', 'Only the sound of ledger pages behind the bars.'],
