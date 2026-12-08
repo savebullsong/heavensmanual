@@ -13,7 +13,7 @@ function shade(hex: string, k: number) {
   const f = (v: number) => Math.max(0, Math.min(255, Math.round(v * k))).toString(16).padStart(2, '0');
   return `#${f(n >> 16)}${f((n >> 8) & 255)}${f(n & 255)}`;
 }
-const STONE: Record<number, string> = { 1: '#5a5652', 2: '#4a5244', 3: '#5a3e36', 4: '#3e3a38', 5: '#76706c', 6: '#6a707c', 7: '#3a3e40', 8: '#3a3a30', 9: '#5a5448', 10: '#4a4030', 11: '#5a5650', 12: '#3a3436', 13: '#26222a' }; // 59차 6층 은빛 돌 · 7층 젖은 검은 돌 // 43차 5층: 분칠한 듯 바랜 돌 // 24차 4층: 그을린 쇳빛 돌
+const STONE: Record<number, string> = { 1: '#5a5652', 2: '#4a5244', 3: '#5a3e36', 4: '#3e3a38', 5: '#76706c', 6: '#6a707c', 7: '#3a3e40', 8: '#3a3a30', 9: '#5a5448', 10: '#4a4030', 11: '#5a5650', 12: '#3a3436', 13: '#26222a', 14: '#4a3a32' }; // 59차 6층 은빛 돌 · 7층 젖은 검은 돌 // 43차 5층: 분칠한 듯 바랜 돌 // 24차 4층: 그을린 쇳빛 돌
 
 function cv(b: Building, top: number, pad = 12) {
   const { i0, j0, w, d } = b;
@@ -344,7 +344,7 @@ export function drawRebirthGate(b: Building) {
  * 9층 맞물린 톱니 · 10층 내리닫이 쇠창살 · 11층 책장(열리면 안으로 돈다) · 12층 해골 얼굴(턱이 떨어진다) · 13층 보랏빛 소용돌이(열리면 별가루만)
  */
 export function drawUpGate(b: Building, floor: number, open: boolean) {
-  const TH9: Record<number, string> = { 4: 'forge', 5: 'mask', 6: 'mirror', 8: 'forest', 9: 'clock', 10: 'rot', 11: 'archive', 12: 'palace', 13: 'abyss' };
+  const TH9: Record<number, string> = { 4: 'forge', 5: 'mask', 6: 'mirror', 8: 'forest', 9: 'clock', 10: 'rot', 11: 'archive', 12: 'palace', 13: 'abyss', 14: 'bakery' };
   const th = TH9[floor] ?? 'rot';
   const JH = th === 'forest' ? 120 : 150, FH = 116;
   const k = cv(b, JH + 70, 24);

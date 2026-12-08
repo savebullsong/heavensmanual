@@ -56,20 +56,20 @@ export const knightMul = (key: string, f: number) => (f >= 9 && KNIGHT_CLASS.has
 /**
  * 125차 → 126차 층주 체력을 올린 몫 — 경험치 · 노전도 그만큼 (기여도대로 나누므로 여럿이 나눠도 한 사람 몫이 예전 혼자 몫쯤)
  */
-export const BOSS_PAY: Record<string, number> = { ashgal: 1.1, gurma: 1.45, serane: 1.8, barkan: 1.85, marcion: 1.9, lilmir: 2.1, dorkain: 2.05, fenrza: 2.05, crovel: 2.1, morbia: 1.95, enochra: 1.9, thanator: 1.95, formlessking: 1.85 };
+export const BOSS_PAY: Record<string, number> = { ashgal: 1.1, gurma: 1.45, serane: 1.8, barkan: 1.85, marcion: 1.9, lilmir: 2.1, dorkain: 2.05, fenrza: 2.05, crovel: 2.1, morbia: 1.95, enochra: 1.9, thanator: 1.95, formlessking: 1.85, banchi: 1.9 };
 /**
  * 126차 괴물의 영격 · 공격력 — 명중 보너스는 사람과 같은 식(2 + 영격 ÷ 3 + 공격력 ÷ 3, rules toHit)으로 굴린다.
  * 처음 값은 예전 층별 명중(1층 4 … 13층 26)을 그대로 옮긴 것: 보통 괴물은 공격력 7+층, 층주는 그 층 갑옷을 입은 사람을 넷에 셋은 맞히게(공격력 10+층),
  * 필드 보스는 열에 여섯쯤(공격력 9+층). 괴물마다 따로 고치면 된다 — 영격을 3 올리면 명중 +1 (주사위 한 눈, 5%)
  */
-export const MON_ACC: Record<string, [number, number]> = { ashbug: [1, 8], ashen: [1, 8], bonewalker: [1, 8], gateyak: [1, 8], ashgal: [21, 11], mudworm: [1, 9], glutton: [1, 9], bogdead: [1, 9], gurma: [30, 12], pactworm: [3, 10], haggler: [3, 10], debtbones: [3, 10], broker: [3, 10], chainbones: [6, 11], cinderimp: [6, 11], hammerman: [6, 11], ironclad: [6, 11], barkan: [36, 14], serane: [33, 13], glassspider: [12, 13], mimic: [12, 13], shardknight: [12, 13], mirrorbones: [12, 13], lostreflection: [12, 13], lilmir: [39, 16], chainfiend: [18, 14], drownedwraith: [18, 14], jailer: [18, 14], drownbones: [18, 14], chaindead: [18, 14], dorkain: [42, 17], shadowwolf: [24, 15], hornhunter: [24, 15], headless: [24, 15], huntbones: [24, 15], hunted: [24, 15], fenrza: [42, 18], tickbug: [30, 16], loopwraith: [30, 16], clockknight: [30, 16], clockbones: [30, 16], stillcitizen: [30, 16], crovel: [51, 19], rotworm: [36, 17], blackservant: [36, 17], fallenknight: [36, 17], rotbones: [36, 17], feastghost: [36, 17], morbia: [51, 20], paperwraith: [39, 18], blankfiend: [39, 18], memcollector: [39, 18], inkbones: [39, 18], lostname: [39, 18], enochra: [48, 21], ironmask: [45, 19], dominion: [45, 19], palacegiant: [45, 19], palacebones: [45, 19], courtier: [45, 19], thanator: [51, 22], harden: [51, 22], formless: [54, 20], voidgiant: [54, 20], abyssshadow: [54, 20], formlessking: [54, 23], rokk: [12, 10], gulon: [24, 11], merk: [24, 12], ferron: [27, 13], maskfiend: [6, 12], whisperer: [6, 12], puppetsoldier: [6, 12], maskbones: [6, 12], marcion: [36, 15], manette: [30, 14], irene: [30, 15], varg: [33, 16], ornel: [36, 17], temrok: [42, 18], molden: [42, 19], nomel: [42, 20], argon: [42, 21], nullmaw: [45, 22], insitor: [54, 23] };
+export const MON_ACC: Record<string, [number, number]> = { ashbug: [1, 8], ashen: [1, 8], bonewalker: [1, 8], gateyak: [1, 8], ashgal: [21, 11], mudworm: [1, 9], glutton: [1, 9], bogdead: [1, 9], gurma: [30, 12], pactworm: [3, 10], haggler: [3, 10], debtbones: [3, 10], broker: [3, 10], chainbones: [6, 11], cinderimp: [6, 11], hammerman: [6, 11], ironclad: [6, 11], barkan: [36, 14], serane: [33, 13], glassspider: [12, 13], mimic: [12, 13], shardknight: [12, 13], mirrorbones: [12, 13], lostreflection: [12, 13], lilmir: [39, 16], chainfiend: [18, 14], drownedwraith: [18, 14], jailer: [18, 14], drownbones: [18, 14], chaindead: [18, 14], dorkain: [42, 17], shadowwolf: [24, 15], hornhunter: [24, 15], headless: [24, 15], huntbones: [24, 15], hunted: [24, 15], fenrza: [42, 18], tickbug: [30, 16], loopwraith: [30, 16], clockknight: [30, 16], clockbones: [30, 16], stillcitizen: [30, 16], crovel: [51, 19], rotworm: [36, 17], blackservant: [36, 17], fallenknight: [36, 17], rotbones: [36, 17], feastghost: [36, 17], morbia: [51, 20], paperwraith: [39, 18], blankfiend: [39, 18], memcollector: [39, 18], inkbones: [39, 18], lostname: [39, 18], enochra: [48, 21], ironmask: [45, 19], dominion: [45, 19], palacegiant: [45, 19], palacebones: [45, 19], courtier: [45, 19], thanator: [51, 22], harden: [51, 22], formless: [54, 20], voidgiant: [54, 20], abyssshadow: [54, 20], formlessking: [54, 23], rokk: [12, 10], gulon: [24, 11], merk: [24, 12], ferron: [27, 13], maskfiend: [6, 12], whisperer: [6, 12], puppetsoldier: [6, 12], maskbones: [6, 12], marcion: [36, 15], manette: [30, 14], irene: [30, 15], varg: [33, 16], ornel: [36, 17], temrok: [42, 18], molden: [42, 19], nomel: [42, 20], argon: [42, 21], nullmaw: [45, 22], insitor: [54, 23], starveling: [57, 21], doughfiend: [57, 22], rationkeeper: [60, 22], ovenbones: [51, 20], banchi: [60, 25], ovenboar: [51, 24] }; // 147차 14층: 13층보다 한 칸씩 (내려갈수록 혼자 버티기 힘들다)
 export function monsterToHit(key: string): number { const a = MON_ACC[key] ?? [1, 8]; return toHit(a[0], a[1]); }
 /** 126차 경비병의 영격 · 공격력 (층이 깊을수록 높다) · 한 대의 배수 — 누구를 치든 같다 (예전엔 사람에게만 최대 체력의 12%) */
 export const GUARD_POW = 3;
 export function guardToHit(floor: number): number { return toHit(18 + floor * 3, 8 + floor); }
 export const OPEN_FLOORS = 13; // 지금 열린 층 (43차: 5층 가면의 도시까지 · 59차: 6층 거울 미궁 · 7층 사슬의 감옥해 · 8~13층은 하나씩 업데이트)
 
-export type Theme = 'ash' | 'swamp' | 'market' | 'forge' | 'mask' | 'mirror' | 'prison' | 'forest' | 'clock' | 'rot' | 'archive' | 'palace' | 'abyss'; // 60차 3단계: 10층 부패의 궁정 · 11층 무명의 서고 · 12층 왕관 없는 황궁 · 13층 심연의 옥좌 // 60차: 8층 검은 사냥숲 · 9층 멈춘 시간의 도시 // 59차: 6층 거울 미궁 · 7층 사슬의 감옥해 // 24차: 4층 용광로 · 43차: 5층 가면의 도시
+export type Theme = 'ash' | 'swamp' | 'market' | 'forge' | 'mask' | 'mirror' | 'prison' | 'forest' | 'clock' | 'rot' | 'archive' | 'palace' | 'abyss' | 'bakery'; // 147차 14층 반쪽빵 골목 // 60차 3단계: 10층 부패의 궁정 · 11층 무명의 서고 · 12층 왕관 없는 황궁 · 13층 심연의 옥좌 // 60차: 8층 검은 사냥숲 · 9층 멈춘 시간의 도시 // 59차: 6층 거울 미궁 · 7층 사슬의 감옥해 // 24차: 4층 용광로 · 43차: 5층 가면의 도시
 export interface FloorDef { floor: number; theme: Theme; name: Record<Lang, string>; sin: Record<Lang, string>; monsters: string[]; boss: string; guard?: string; /** 고문 장면의 고문자 (그 층의 큰 괴물이 몽둥이를 든다) */ torturer: string }
 export const FLOORS: FloorDef[] = [
   { floor: 1, theme: 'ash', name: { ko: '재의 문턱', th: 'ธรณีแห่งเถ้าถ่าน', en: 'Threshold of Ash' }, sin: { ko: '경미한 잘못, 책임 회피', th: 'ความผิดเล็กน้อย การหนีความรับผิดชอบ', en: 'Petty wrongs, evading responsibility' }, monsters: ['ashbug', 'ashen', 'gateyak', 'bonewalker'], boss: 'ashgal', guard: 'ashwarden', torturer: 'gateyak' }, // 26차 설정집: 재충 · 회색 망령 · 뼈지기 (+ 걷는 해골은 우리 것)
@@ -95,6 +95,9 @@ export const FLOORS: FloorDef[] = [
   { floor: 12, theme: 'palace', name: { ko: '왕관 없는 황궁', th: 'พระราชวังไร้มงกุฎ', en: 'Crownless Palace' }, sin: { ko: '남을 짓밟고 군림한 죄', th: 'เหยียบย่ำผู้อื่นเพื่อขึ้นครองอำนาจ', en: 'Ruling by trampling others' }, monsters: ['ironmask', 'dominion', 'palacegiant', 'palacebones', 'courtier'], boss: 'thanator', torturer: 'ironmask' },
   // 13층 심연의 옥좌: 광범위한 생명과 문명의 의도적인 절멸 — 빛도 하늘도 없는 심연 · 떠 있는 대륙 파편 · 거대한 용뼈. 무형귀 · 공허거인 · 심연의 그림자
   { floor: 13, theme: 'abyss', name: { ko: '심연의 옥좌', th: 'บัลลังก์แห่งห้วงลึก', en: 'Throne of the Abyss' }, sin: { ko: '광범위한 생명과 문명의 의도적인 절멸', th: 'จงใจทำลายล้างชีวิตและอารยธรรมอย่างกว้างขวาง', en: 'Deliberate annihilation of life and civilisation' }, monsters: ['formless', 'voidgiant', 'abyssshadow'], boss: 'formlessking', torturer: 'voidgiant' },
+  // 147차 14층 반쪽빵 골목 (설정집 보완 S7): 기근 때마다 구호빵의 절반을 빼돌린 배급망의 첫 골목 — 화덕이 줄지은 좁은 골목, 빛은 화덕 불뿐.
+  //   굶은 배급줄 · 반죽귀 · 배급 집행관 · 화덕 해골 / 층주 빵지기 반치 / 북쪽 끝 사다리(13층 · 굴뚝 같은 하늘 통로) · 남쪽 끝 우물(15층 · 봉인)
+  { floor: 14, theme: 'bakery', name: { ko: '반쪽빵 골목', th: 'ตรอกขนมปังครึ่งก้อน', en: 'Half-Loaf Alley' }, sin: { ko: '기근 때마다 구호빵의 절반을 빼돌린 죄', th: 'ยักยอกขนมปังบรรเทาทุกข์ไปครึ่งหนึ่งทุกครั้งที่เกิดความอดอยาก', en: 'Skimming half the relief bread in every famine' }, monsters: ['starveling', 'doughfiend', 'rationkeeper', 'ovenbones'], boss: 'banchi', torturer: 'rationkeeper' },
 ];
 /**
  * 25차: 아직 열지 않은 5~13층 계획 (지옥 설정집). 악업 띠 — 1~4층 개인의 죄 · 5~8층 남을 고의로 망가뜨린 죄 · 9~12층 오래 이어진 학대와 조직적 착취 · 13층 절멸.
@@ -353,11 +356,19 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   M('nomel', 'whisperer', '노멜', 'โนเมล', 'Nomel', '#e8e2d4', '#2a2420', '#f4f0e6', 21100, [46, 62], 0.95, 9, 1.05, 2.0, [1850, 2300], { regen: 344, weapon: null, title: { ko: '이름을 먹는 책', th: 'หนังสือกินชื่อ', en: 'Name-Eating Book' } }),
   M('argon', 'forgeknight', '아르곤', 'อาร์กอน', 'Argon', '#4a4a50', '#2a1a1a', '#c8a040', 23200, [50, 66], 0.9, 8, 1.2, 2.2, [2100, 2600], { regen: 376, weapon: 'greatsword', title: { ko: '빈 왕좌의 전차', th: 'รถศึกบัลลังก์ว่าง', en: 'Chariot of the Empty Throne' } }),
   M('nullmaw', 'bloat', '널', 'นัลล์', 'Null', '#0e0c12', '#06060a', '#7a4aff', 25300, [56, 74], 0.8, 10, 1.25, 2.3, [2600, 3200], { regen: 394, weapon: null, title: { ko: '별을 삼킨 것', th: 'ผู้กลืนดวงดาว', en: 'Starless Maw' } }),
+  // 147차 14층 반쪽빵 골목 — 몸은 있는 것을 빌려 색으로 (전용 몸은 차례로): 굶은 배급줄(목이 긴 망자 · 빈 배급표) · 반죽귀(상처를 반죽으로 메운 부푼 몸 · 등에 반달 그을음) ·
+  //   배급 집행관(밀대 팔 · 앞치마) · 화덕 해골(그을린 뼈 · 갈비 사이 숯불) / 층주 빵지기 반치(거대한 밀판) / 필드보스 검댕등 화덕멧돼지(등이 검댕으로 굳은 네발 짐승)
+  M('starveling', 'ash', '굶은 배급줄', 'แถวรอรับแจกที่หิวโหย', 'Starving queue', '#a8a29a', '#4a4640', '#f2e8c8', 2800, [54, 72], 1.1, 9, 1.15, 1.06, [74, 104], { weapon: null, ghost: true, swarm: 2, cols: { 6: '#f8f0d8', 12: '#e8dcc0' } }),
+  M('doughfiend', 'bloat', '반죽귀', 'ปีศาจแป้งโด', 'Dough fiend', '#e6dcc4', '#c8b89a', '#ff8a3a', 4200, [62, 82], 0.66, 8, 1.5, 1.5, [86, 120], { weapon: null, cols: { 4: '#3a2a1e', 10: '#f2ead8', 13: '#2a1c14' } }),
+  M('rationkeeper', 'jailer', '배급 집행관', 'ผู้คุมการแจกจ่าย', 'Ration enforcer', '#8a7a6a', '#e8e0d0', '#ff7a2a', 3400, [60, 80], 0.95, 9, 1.2, 1.08, [80, 112], { weapon: 'hammer', cols: { 14: '#6a5a4a', 12: '#c8a060', 13: '#3a2a1e', 9: '#f2ecdc', 4: '#2a221c', 5: '#141010', 15: '#0e0a08' } }),
+  M('ovenbones', 'bones', '화덕 해골', 'โครงกระดูกเตาอบ', 'Oven bones', '#3a3230', '#1a1412', '#ff6a1a', 1100, [32, 44], 1.2, 7, 0.88, 1, [20, 32], { weapon: 'hook', cols: { 10: '#4a403a' } }),
+  M('banchi', 'glutton', '빵지기 반치', 'บันชิ ผู้เฝ้าขนมปัง', 'Banchi the Bread-Keeper', '#c8b8a0', '#e8e0cc', '#ff8a2a', 34000, [26, 35], 0.9, 10, 1.4, 1.85, [1650, 1980], { regen: 420, boss: true, weapon: 'shovel', title: { ko: '반달의 제빵사', th: 'คนอบขนมปังแห่งจันทร์ครึ่งเสี้ยว', en: 'Baker of the Half-Moon' }, cols: { 4: '#2a2018', 13: '#3a2a1e', 10: '#f2ead8' } }),
+  M('ovenboar', 'rokkb', '화덕멧돼지', 'หมูป่าเตาอบ', 'Oven boar', '#3a2e28', '#1a1412', '#ff7a2a', 30000, [62, 82], 1.0, 10, 1.25, 1.75, [2900, 3500], { regen: 430, weapon: null, title: { ko: '검댕등', th: 'หลังเขม่า', en: 'Sootback' }, cols: { 2: '#141010', 13: '#1e1814', 14: '#c8682a', 15: '#0a0808' } }),
   // 103차 13층 → 14층 계단 앞: 인시토르, 깨우는 자 — 층주만큼 세다 (체력 · 피해는 world가 따로 정한다 · 들판 악마 셈에서 빠진다)
   M('insitor', 'insitor', '인시토르', 'อินซิทอร์', 'Insitor', '#5a3a44', '#1a1218', '#ff6a2a', 17000, [160, 200], 0.95, 12, 1.25, 2.3, [1500, 1800], { weapon: null, title: { ko: '깨우는 자', th: 'ผู้ปลุก', en: 'The Waker' } }),
 ].map((m) => [m.key, m]));
 /** 31차: 층마다 하루 한 번 나오는 필드 보스 */
-export const FIELD_BOSS: Record<number, string> = { 1: 'rokk', 2: 'gulon', 3: 'merk', 4: 'ferron', 5: 'manette', 6: 'irene', 7: 'varg', 8: 'ornel', 9: 'temrok', 10: 'molden', 11: 'nomel', 12: 'argon', 13: 'nullmaw' }; // 48차: 6~13층은 층이 열리면
+export const FIELD_BOSS: Record<number, string> = { 1: 'rokk', 2: 'gulon', 3: 'merk', 4: 'ferron', 5: 'manette', 6: 'irene', 7: 'varg', 8: 'ornel', 9: 'temrok', 10: 'molden', 11: 'nomel', 12: 'argon', 13: 'nullmaw', 14: 'ovenboar' }; // 48차: 6~13층은 층이 열리면
 
 // ───────────────────────── 지도 ─────────────────────────
 const TI = Object.fromEntries(TYPES.map((t, k) => [t, k])) as Record<TileType, number>;
@@ -454,6 +465,7 @@ export function hellZone(floor: number): Zone {
     11: { U: [0.78, 0.1], B: [0.58, 0.23], C: [0.42, 0.58], D: 0.5 },
     12: { U: [0.32, 0.09], B: [0.52, 0.19], C: [0.54, 0.62], D: 0.26 },
     13: { U: [0.58, 0.12], B: [0.36, 0.22], C: [0.5, 0.55], D: 0.68 },
+    14: { U: [0.46, 0.1], B: [0.62, 0.2], C: [0.4, 0.6], D: 0.56 }, // 147차: 북쪽 사다리 · 남쪽 우물
   };
   const LY = LAY[floor];
   const C = T === 'ash' ? { i: 84, j: 100 } : T === 'swamp' ? { i: sc(58), j: sc(62) } : LY ? { i: Math.round(W * LY.C[0]), j: Math.round(H * LY.C[1]) } : { i: sc(54), j: sc(60) };
@@ -474,7 +486,7 @@ export function hellZone(floor: number): Zone {
   const DC = { i: Math.round((DI + W * 0.86) / 2), j: Math.round((LJ + DJ) / 2) }; // 깊은 들판 한가운데 (길이 닿는 곳)
   const MC = { i: Math.round(W * 0.17), j: Math.round((LJ + MJ) / 2) }; // 광산 작업장
   // 깊은 층(4층부터)은 마을이 둘: 깊은 들판 북쪽 끝, 층주의 터 벽 앞에 작은 둘째 마을 — 쓰러지면 가까운 마을에서 일어나니, 일부러 쓰러져 건너오는 영혼들도 있다
-  const NOV = floor >= 10; // 60차 3단계: 10~13층은 마을이 없다 — 층계 대기소만 (옛 마을 자리는 10층 악마 장터 · 11층 서고 · 12층 회관 · 13층 검은 옥좌)
+  const NOV = floor >= 10 && floor <= 13; // 147차: 14층은 다시 마을(굴뚝끝)이 있다 · 60차 3단계: 10~13층은 마을이 없다 — 층계 대기소만 (옛 마을 자리는 10층 악마 장터 · 11층 서고 · 12층 회관 · 13층 검은 옥좌)
   const OP = floor >= 4 && T !== 'prison' && !NOV ? { i: Math.round(W * 0.74), j: LJ + 9 } : null; // 59차 7층: 둘째 마을 없음 (감옥섬에 갇혀 바다에 뛰어들면 늘 클라비스의 마을에서 깬다)
   const OR = 5;
   // 95차: 작은 마을(둘째 마을) 울타리 — 네모 대신 층마다 다른 모양 (4층 둥근 · 5층 팔각 · 6층 마름모 · 8층 숲속 빈터처럼 울퉁불퉁 · 9층 톱니바퀴)
@@ -576,6 +588,11 @@ export function hellZone(floor: number): Zone {
     for (let i = 6; i < W - 4; i += 14) for (let j = 4; j < H - 4; j++) for (let k = 0; k < 3; k++) set(i + k, j, 'walk');
     for (let j = 6; j < H - 4; j += 14) for (let i = 4; i < W - 4; i++) for (let k = 0; k < 3; k++) set(i, j + k, 'walk');
     for (let n = 0; n < 160; n++) { const i = 4 + Math.floor(r() * (W - 8)), j = 4 + Math.floor(r() * (H - 8)); if (at(i, j) === TI.lot && free(i, j)) set(i, j, 'park'); }
+  } else if (T === 'bakery') {
+    // 147차 14층 반쪽빵 골목: 7칸마다 좁은 골목 (화덕이 양쪽에 줄짓는다) · 사이는 밀가루와 재가 섞인 빈터 · 군데군데 식은 재 더미
+    for (let i = 6; i < W - 4; i += 7) for (let j = 4; j < H - 4; j++) set(i, j, 'soi');
+    for (let j = 6; j < H - 4; j += 9) for (let i = 4; i < W - 4; i++) set(i, j, 'soi');
+    for (let j = 4; j < H - 4; j++) for (let i = 4; i < W - 4; i++) if (at(i, j) === TI.lot && free(i, j) && vnoise(i * 0.1, j * 0.1, floor * 7) > 0.62) set(i, j, 'park');
   } else if (T === 'abyss') {
     // 13층 심연의 옥좌: 떠 있는 대륙 파편 사이로 심연의 틈이 구불구불 (길만 다리로 건넌다)
     for (let j = 4; j < H - 4; j++) for (let i = 4; i < W - 4; i++) {
@@ -807,6 +824,9 @@ export function hellZone(floor: number): Zone {
     archive: [[-3, -4, 7, 5, 150, 'generic', 'library']],
     palace: [[-2, -3, 5, 4, 112, 'generic', 'flaghall']],
     abyss: [[-2, -2, 4, 4, 210, 'generic', 'idol']],
+    // 147차 14층 굴뚝끝 (빵집 마을): 우주새 상점 · 황혼 없음 — 빵집 · 은행 · 속죄의 회당 · 배급 창 · 가운데 반쪽빵 저울
+    bakery: [[-2, -10, 5, 3, 64, 'generic', 'bakehouse', 'left'], [5, -9, 3, 3, 60, 'hbank', undefined, 'left'], [-10, -9, 3, 3, 60, 'atone', undefined, 'left'],
+      [-9, 2, 2, 2, 34, 'generic', 'ration'], [4, 4, 2, 1, 24, 'generic', 'stall'], [-4, 7, 2, 1, 24, 'generic', 'stall'], [7, -2, 1, 2, 24, 'generic', 'stall'], [-3, -3, 3, 3, 96, 'generic', 'idol']],
   };
   let shop: Building | null = null;
   for (const [di, dj, w, d, h, cat, hk, sign] of LAYOUT[T]) {
@@ -840,7 +860,8 @@ export function hellZone(floor: number): Zone {
     }
     buildings.push({ i0: ag[0], j0: ag[1], w: 3, d: 3, h: 64, cat: 'atone', sign: 'right', color: '#3a2a2a' });
   }
-  const door = { i: shop!.i0 + 1, j: shop!.j0 + shop!.d };
+  const dAnchor = shop ?? buildings.find((b) => b.hk === 'bakehouse') ?? null; // 147차 14층: 우주새 상점이 없다 — 굴뚝끝 빵집 문이 마을의 문
+  const door = dAnchor ? { i: dAnchor.i0 + 1, j: dAnchor.j0 + dAnchor.d } : { i: C.i, j: C.j + 2 };
   // 93차: 위층으로 가는 거대한 문 — 위층 길(U) 바로 뒤에 선다 (U는 문턱 칸). 층주가 쓰러지면 열린다 (그림은 층마다: 4층 용암 디딤돌 · 5층 가면 · 6층 거울 · 8층 숲 · 9층 태엽 · 10층 성벽 · 11층 책장 · 12층 해골 · 13층 우주빛 계단)
   if (exit === 'gate') {
     // 94차: 건물 대신 산을 타고 오르는 계단 — 문은 계단 첫 줄(세 칸 너비)에 선 문짝 · 바위 문설주만 (그 뒤로 계단이 산 위로 이어 보인다)
@@ -849,7 +870,7 @@ export function hellZone(floor: number): Zone {
   }
   // 93차: 아래층 계단 대기소 — 직원 전용 문과 그 앞을 지키는 경비병 (내려가려면 경비병에게 말을 건다)
   let staff: { i: number; j: number; door: { i: number; j: number } } | undefined;
-  if (floor < OPEN_FLOORS) { // 145차: 가장 깊은 층(13층)엔 직원 전용 문이 없다 — 봉인된 계단 위의 찬송의 대회당으로 들어간다
+  if (floor < OPEN_FLOORS && floor !== 13) { // 145차: 가장 깊은 층(13층)엔 직원 전용 문이 없다 — 봉인된 계단 위의 찬송의 대회당으로 들어간다
     const okS = (i0: number, j0: number) => {
       for (let j = j0 - 1; j <= j0 + 3; j++) for (let i = i0 - 1; i <= i0 + 2; i++) { const t2 = at(i, j); if (t2 === TI.block || t2 === TI.water || t2 < 0) return false; }
       // 104차: 유황새 바로 뒤(화면에서 가게에 가려지는 자리)에는 세우지 않는다 — 11층 직원 전용 문이 유황새 뒤에 숨어 있던 것
@@ -943,9 +964,11 @@ export function hellZone(floor: number): Zone {
     archive: [['bookstack', 12], ['bonepile', 1]], // 11층: 무너질 듯 쌓인 책 더미 탑
     palace: [['palaceruin', 9], ['prison', 2], ['bonepile', 1]], // 12층: 기둥만 남은 황궁 회랑
     abyss: [['abyssshard', 8], ['bonepile', 1]], // 13층: 공중에 뜬 검은 바위 조각
+    bakery: [['ovenrow', 10], ['burnt', 2], ['bonepile', 1]], // 147차 14층: 화덕 줄 (군데군데 무너져 빈 화덕 틈)
   };
   const sizeOf = (k: HellBuildKind): [number, number, number] => {
     const a = r() < 0.5;
+    if (k === 'ovenrow') return a ? [3 + Math.floor(r() * 2), 1, 40 + Math.floor(r() * 12)] : [3, 1, 44]; // 147차: 화덕 셋 넷이 한 줄
     if (k === 'carcass') return a ? [4, 2, 50 + Math.floor(r() * 14)] : [2, 4, 50 + Math.floor(r() * 14)];
     if (k === 'bonepile') return r() < 0.3 ? [3, 3, 40] : [2, 2, 28 + Math.floor(r() * 8)];
     if (k === 'guts') return r() < 0.3 ? [3, 3, 34] : [2, 2, 24 + Math.floor(r() * 7)]; // 78차: 갈비가 덮인 더미라 조금 높다
@@ -1416,7 +1439,7 @@ export function hellZone(floor: number): Zone {
       ? { kind: 'up', ci: U.i, at: -1, rx: 30, rows: 30, stair: true, sea: 12, wob: new Array(61).fill(0) }
       : { kind: 'up', ci: U.i, at: U.j - 1, rx: 30, rows: 28, stair: true, wob: wobble(U.i, 30, 3, floor * 17 + 3, 3) };
   const downAt = D.j + 1;
-  const vistaDown: VistaPlan = { kind: 'down', ci: D.i, at: downAt, rx: 24, rows: H - downAt + 16, stair: floor < OPEN_FLOORS, wob: wobble(D.i, 24, 3, floor * 23 + 9, 2) }; // 145차: 13층 계단은 대회당이 덮는다
+  const vistaDown: VistaPlan = { kind: 'down', ci: D.i, at: downAt, rx: 24, rows: H - downAt + 16, stair: floor < OPEN_FLOORS && floor !== 13, wob: wobble(D.i, 24, 3, floor * 23 + 9, 2) }; // 145차: 13층 계단은 대회당이 덮는다
   const inUp = (i: number, j: number) => { const c = i - vistaUp.ci; return Math.abs(c) <= vistaUp.rx && j <= vistaUp.at - vistaUp.wob[c + vistaUp.rx]; };
   const inDown = (i: number, j: number) => { const c = i - vistaDown.ci; return Math.abs(c) <= vistaDown.rx && j >= vistaDown.at + vistaDown.wob[c + vistaDown.rx]; };
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
@@ -1433,7 +1456,7 @@ export function hellZone(floor: number): Zone {
   for (let n = spawns.length - 1; n >= 0; n--) { const [i, j] = spawns[n]; if (inUp(i, j) || inDown(i, j)) spawns.splice(n, 1); }
   // 145차 13층 찬송의 대회당: 아래로 가는 계단 머리를 덮고 선다 (속죄의 회당을 닮았지만 훨씬 크다) — 문은 동쪽(+i) 면, 계단 대기소에서 오른쪽으로 돌아 들어간다.
   //   문을 열면 인시토르가 기다리는 안쪽(인스턴트 · hymnNave)으로. 혼자 들어가고, 파티면 파티원끼리 같은 안쪽
-  if (floor >= OPEN_FLOORS) {
+  if (floor === 13) { // 147차: 13층에만 (14층이 열려도)
     const hall: Building = { i0: D.i - 6, j0: D.j - 1, w: 7, d: 7, h: 124, cat: 'hymnhall', sign: 'right', color: '#141018' };
     for (let n = buildings.length - 1; n >= 0; n--) { const q = buildings[n]; if (q.i0 < hall.i0 + hall.w + 3 && q.i0 + q.w > hall.i0 - 1 && q.j0 < hall.j0 + hall.d + 1 && q.j0 + q.d > hall.j0 - 2) buildings.splice(n, 1); }
     for (let n = props.length - 1; n >= 0; n--) { const q = props[n]; if (q.i >= hall.i0 - 1 && q.i <= hall.i0 + hall.w + 3 && q.j >= hall.j0 - 2 && q.j <= hall.j0 + hall.d) props.splice(n, 1); }

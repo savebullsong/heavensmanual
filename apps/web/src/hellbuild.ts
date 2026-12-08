@@ -1017,7 +1017,10 @@ export function drawHellBuild(b: Building, kind: HellBuildKind, theme: Theme): {
   if (kind === 'bookstack') return bookStack(b);
   if (kind === 'palaceruin') return palaceRuin(b);
   if (kind === 'abyssshard') return abyssShard(b);
-  if (kind === 'idol') return theme === 'ash' ? demonIdol(b) : theme === 'swamp' ? hungryMaw(b) : theme === 'forge' ? greatAnvil(b) : theme === 'mask' ? maskIdol(b) : theme === 'mirror' ? mirrorIdol(b) : theme === 'prison' ? lockIdol(b) : theme === 'forest' ? huntIdol(b) : theme === 'clock' ? clockIdol(b) : theme === 'rot' ? rotIdol(b) : theme === 'abyss' ? abyssIdol(b) : bloodScale(b);
+  if (kind === 'idol') return theme === 'bakery' ? breadScale(b) : theme === 'ash' ? demonIdol(b) : theme === 'swamp' ? hungryMaw(b) : theme === 'forge' ? greatAnvil(b) : theme === 'mask' ? maskIdol(b) : theme === 'mirror' ? mirrorIdol(b) : theme === 'prison' ? lockIdol(b) : theme === 'forest' ? huntIdol(b) : theme === 'clock' ? clockIdol(b) : theme === 'rot' ? rotIdol(b) : theme === 'abyss' ? abyssIdol(b) : bloodScale(b);
+  if (kind === 'bakehouse') return bakeHouse(b);
+  if (kind === 'ration') return rationWindow(b);
+  if (kind === 'ovenrow') return ovenRow(b);
   if (kind === 'hunthut') return huntHut(b);
   if (kind === 'clockhouse') return clockHouse(b);
   if (kind === 'kennel') return kennel(b);
@@ -3032,6 +3035,123 @@ function naveDoor(b: Building) {
   poly(arch(1.36, b.h - 20, 0.04), '#3a2418');
   for (const [a2, b2] of [[m - 1.3, m - 0.04], [m + 0.04, m + 1.3]] as const) for (const zz of [18, 42, 64]) { const [x0, y0] = P(a2 + 0.06, j1 + 0.05, zz), [x1, y1] = P(b2 - 0.06, j1 + 0.05, zz); g.strokeStyle = '#4a4044'; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
   { const [ax, ay] = P(m, j1 + 0.06, 0), [, by] = P(m, j1 + 0.06, b.h - 30); R(Math.round(ax) - 1, Math.round(by), 2, Math.round(ay - by), '#ff6a3a'); }
+  finish();
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+
+
+// ───────── 147차 14층 반쪽빵 골목: 굴뚝끝 빵집 · 배급 창 · 화덕 줄 · 마을 한가운데 반쪽빵 저울 ─────────
+const BRICK = ['#6a3a2a', '#4e2a1e', '#3a1e16'], SOOT = '#1a1210', EMBER = '#ff7a1a', FLOUR = '#e8e0cc';
+/** 벽돌 면에 줄눈 (iso 앞면 · 옆면 위를 따라) */
+function brickLines(cv: Cv, a0: number, a1: number, c: number, z0: number, z1: number, side: 'l' | 'r', col: string) {
+  const { P, line } = cv;
+  for (let z = z0 + 6; z < z1; z += 6) {
+    if (side === 'l') line(P(a0, c, z), P(a1, c, z), 1, col); else line(P(c, a0, z), P(c, a1, z), 1, col);
+  }
+}
+/** 둥근 화덕 아가리 (반달 모양 그을음 위로 붉은 불빛) — 앞 왼쪽 면 위 a 자리 */
+function ovenMouth(cv: Cv, a: number, c: number, z: number, r: number, lit: boolean) {
+  const { P, g } = cv;
+  const [x, y] = P(a, c, z);
+  g.fillStyle = SOOT; g.beginPath(); g.ellipse(x, y - r * 0.2, r * 1.5, r * 1.25, 0, Math.PI, 0); g.fill(); // 반달 그을음 (아가리 위로)
+  g.fillStyle = lit ? '#2a0e06' : '#0a0606'; g.beginPath(); g.ellipse(x, y + r * 0.35, r, r * 0.9, 0, Math.PI, 0); g.lineTo(x + r, y + r * 0.6); g.lineTo(x - r, y + r * 0.6); g.closePath(); g.fill();
+  if (lit) { const gr = g.createRadialGradient(x, y + r * 0.4, 0, x, y + r * 0.4, r); gr.addColorStop(0, '#ffd27a'); gr.addColorStop(0.45, EMBER); gr.addColorStop(1, 'rgba(120,20,0,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y + r * 0.4, r * 0.85, r * 0.6, 0, Math.PI, 0); g.fill(); }
+}
+/** 굴뚝끝 빵집: 낮고 긴 벽돌집 · 앞면에 화덕 아가리 셋(하나는 꺼졌다) · 지붕 위로 하늘을 찌르는 높은 굴뚝 둘 · 처마에 반달 간판 · 문 옆에 식은 빵 판자 */
+function bakeHouse(b: Building) {
+  const Hw = b.h, top = Hw + 150;
+  const cv = canvasFor(b, top, 16);
+  const { P, poly, R, line, finish } = cv;
+  const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d;
+  box(cv, i0 + 0.05, i1 - 0.05, j0 + 0.05, j1 - 0.05, 0, Hw * 0.55, '#3a2a22', BRICK[0], BRICK[1]);
+  brickLines(cv, i0 + 0.05, i1 - 0.05, j1 - 0.05, 0, Hw * 0.55, 'l', '#3a1e14');
+  brickLines(cv, j0 + 0.05, j1 - 0.05, i1 - 0.05, 0, Hw * 0.55, 'r', '#2a140e');
+  // 지붕: 그을린 기와 경사 (앞뒤로 기운다)
+  const zr = Hw * 0.55, zp = Hw * 0.85, jm = (j0 + j1) / 2;
+  poly([P(i0 - 0.1, j1 + 0.15, zr), P(i1 + 0.1, j1 + 0.15, zr), P(i1 + 0.1, jm, zp), P(i0 - 0.1, jm, zp)], '#2e2622');
+  poly([P(i1 + 0.1, j1 + 0.15, zr), P(i1 + 0.1, j0 - 0.15, zr), P(i1 + 0.1, jm, zp)], '#221a16');
+  for (let k = 1; k < 7; k++) { const a = i0 + (w * k) / 7; line(P(a, j1 + 0.12, zr + 1), P(a, jm, zp), 1, '#1a1412'); }
+  // 화덕 아가리 셋 (가운데는 꺼졌다 — 빈 화덕)
+  for (let k = 0; k < 3; k++) ovenMouth(cv, i0 + w * (0.22 + k * 0.28), j1 - 0.05, Hw * 0.16, 7, k !== 1);
+  // 높은 굴뚝 둘 (위로 갈수록 검댕) · 연기 대신 불티
+  for (const [ci, h] of [[i0 + w * 0.3, 1.0], [i0 + w * 0.72, 0.82]] as [number, number][]) {
+    const z0 = zp - 6, z1 = zp + 96 * h;
+    box(cv, ci - 0.22, ci + 0.22, jm - 0.22, jm + 0.22, z0, z1, '#141010', '#4a2a1e', '#341c14');
+    for (let z = z0 + 8; z < z1; z += 7) line(P(ci - 0.22, jm + 0.22, z), P(ci + 0.22, jm + 0.22, z), 1, z > z1 - 40 ? '#120c0a' : '#2a160e');
+    box(cv, ci - 0.27, ci + 0.27, jm - 0.27, jm + 0.27, z1, z1 + 4, '#0e0a08', '#2a1a14', '#1e120e');
+    const [tx, ty] = P(ci, jm, z1 + 4); R(tx - 1, ty - 6, 2, 2, '#ffb04a'); R(tx + 3, ty - 12, 1, 1, EMBER); R(tx - 4, ty - 17, 1, 1, '#c8501a');
+  }
+  // 처마 반달 간판 · 문
+  { const [x, y] = P(i0 + w * 0.5, j1 + 0.1, zr - 4); cv.g.fillStyle = '#2a1a10'; cv.g.beginPath(); cv.g.arc(x, y, 9, Math.PI, 0); cv.g.fill(); cv.g.fillStyle = '#e8c070'; cv.g.beginPath(); cv.g.arc(x, y, 7, Math.PI, 0); cv.g.lineTo(x, y); cv.g.fill(); line([x, y - 9], [x, y - 14], 1, '#1a1210'); }
+  poly([P(i1 - 0.05, jm - 0.35, 0), P(i1 - 0.05, jm + 0.35, 0), P(i1 - 0.05, jm + 0.35, Hw * 0.34), P(i1 - 0.05, jm - 0.35, Hw * 0.34)], '#1a100c');
+  R(P(i1 - 0.05, jm + 0.6, 2)[0], P(i1 - 0.05, jm + 0.6, 2)[1] - 10, 6, 10, '#6a4a2a'); // 식은 빵 판자
+  for (let k = 0; k < 3; k++) { const [x, y] = P(i1 - 0.05, jm + 0.62, 6 + k * 3); R(x + 1, y - 2, 4, 2, k === 1 ? '#c89a5a' : '#a8783a'); }
+  finish();
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+/** 배급 창: 작은 벽돌 초소 · 앞면에 쇠창살 달린 반달 창구 · 창턱에 빈 저울 · 위에 '반' 자 간판 (반쪽빵을 돌려주는 곳) */
+function rationWindow(b: Building) {
+  const Hw = b.h, top = Hw + 30;
+  const cv = canvasFor(b, top, 12);
+  const { P, poly, R, line, finish, g } = cv;
+  const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d;
+  box(cv, i0 + 0.1, i1 - 0.1, j0 + 0.1, j1 - 0.1, 0, Hw, '#2a2220', BRICK[1], BRICK[2]);
+  brickLines(cv, i0 + 0.1, i1 - 0.1, j1 - 0.1, 0, Hw, 'l', '#2a140e');
+  box(cv, i0, i1, j0, j1, Hw, Hw + 4, '#1a1412', '#2a1e18', '#1e1612');
+  const [x, y] = P((i0 + i1) / 2, j1 - 0.1, Hw * 0.42);
+  g.fillStyle = '#0a0606'; g.beginPath(); g.ellipse(x, y, 11, 10, 0, Math.PI, 0); g.lineTo(x + 11, y + 4); g.lineTo(x - 11, y + 4); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,150,60,0.35)'; g.beginPath(); g.ellipse(x, y + 2, 8, 5, 0, Math.PI, 0); g.fill(); // 안쪽 등잔 빛
+  for (let k = -2; k <= 2; k++) line([x + k * 4, y - Math.sqrt(Math.max(0, 100 - (k * 4) ** 2)) + 1], [x + k * 4, y + 4], 1, '#5a5048');
+  R(x - 13, y + 4, 26, 3, '#4a3a2a'); // 창턱
+  line([x + 4, y + 3], [x + 4, y - 3], 1, '#8a7a5a'); line([x - 1, y - 3], [x + 9, y - 3], 1, '#8a7a5a'); R(x - 2, y - 2, 3, 1, '#8a7a5a'); R(x + 7, y - 2, 3, 1, '#8a7a5a'); // 빈 저울
+  const [sx, sy] = P((i0 + i1) / 2, j1, Hw + 10);
+  R(sx - 9, sy - 9, 18, 12, '#3a2414'); R(sx - 7, sy - 7, 14, 8, '#d8b070');
+  g.fillStyle = '#3a2414'; g.beginPath(); g.arc(sx, sy - 3, 3, Math.PI * 0.5, Math.PI * 1.5); g.fill(); // 반달 (반쪽빵)
+  poly([P(i0 + 0.1, j1 - 0.1, 0), P(i1 - 0.1, j1 - 0.1, 0), P(i1 - 0.1, j1 + 0.25, 0), P(i0 + 0.1, j1 + 0.25, 0)], 'rgba(232,224,204,0.25)'); // 흘린 밀가루
+  finish();
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+/** 들판의 화덕 줄: 둥근 벽돌 화덕 · 반달 그을음 · 불 · 몇몇은 무너져 비었다(빈 화덕 틈 — 수레를 피하는 자리) */
+function ovenRow(b: Building) {
+  const Hw = b.h, top = Hw + 40;
+  const cv = canvasFor(b, top, 12);
+  const { P, finish, g, R } = cv;
+  const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d;
+  const seed = i0 * 31 + j0 * 17, empty = seed % 3 === 0;
+  plinth(cv, b, 0, 4, 0.04, '#2a2220', '#3a2a22', '#2a1e18');
+  const n = Math.max(1, Math.round(w));
+  for (let k = 0; k < n; k++) {
+    const ci = i0 + (k + 0.5) * (w / n), cj = (j0 + j1) / 2;
+    if (empty && k === Math.floor(n / 2)) { const [x, y] = P(ci, cj, 4); R(x - 6, y - 3, 12, 3, '#1e1612'); R(x - 3, y - 5, 2, 2, BRICK[2]); R(x + 2, y - 4, 3, 2, BRICK[1]); continue; } // 무너진 빈 화덕
+    const rr = Math.min(0.45, w / n * 0.45);
+    box(cv, ci - rr, ci + rr, cj - rr, cj + rr, 4, 4 + Hw * 0.45, '#3a2a22', BRICK[(k + seed) % 2], BRICK[2]);
+    const [x, y] = P(ci, cj, 4 + Hw * 0.45);
+    g.fillStyle = BRICK[0]; g.beginPath(); g.ellipse(x, y + 4, rr * 30, rr * 22, 0, Math.PI, 0); g.fill(); // 둥근 지붕
+    g.fillStyle = '#2a1812'; g.beginPath(); g.ellipse(x, y + 4, rr * 30, rr * 8, 0, 0, Math.PI); g.fill();
+    ovenMouth(cv, ci, cj + rr, 4 + Hw * 0.18, 5, (seed + k) % 4 !== 1);
+  }
+  finish();
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+/** 굴뚝끝 한가운데: 거대한 저울 — 한쪽 접시엔 반쪽빵이 산처럼, 다른 쪽엔 빈 배급표 다발. 저울은 늘 빵 쪽으로 기울어 있다 */
+function breadScale(b: Building) {
+  const top = b.h + 40;
+  const cv = canvasFor(b, top, 22);
+  const { P, R, line, finish, g } = cv;
+  const { i0, j0, w, d } = b, ci = i0 + w / 2, cj = j0 + d / 2;
+  plinth(cv, b, 0, 8, 0.1, '#3a2e26', '#2a201a', '#1e1612');
+  const [bx, by] = P(ci, cj, 8), H = b.h;
+  R(bx - 3, by - H, 6, H, '#3a2e26'); R(bx - 2, by - H, 2, H, '#5a4a3a'); // 기둥
+  const tilt = 0.18, L = 34;
+  const ax = bx - L * Math.cos(tilt), ay = by - H + L * Math.sin(tilt), cx = bx + L * Math.cos(tilt), cy = by - H - L * Math.sin(tilt);
+  line([ax, ay], [cx, cy], 3, '#4a3a2a'); line([ax, ay - 1], [cx, cy - 1], 1, '#8a6a3a');
+  for (const [px, py, bread] of [[ax, ay, true], [cx, cy, false]] as [number, number, boolean][]) {
+    line([px, py], [px - 9, py + 20], 1, '#6a5a4a'); line([px, py], [px + 9, py + 20], 1, '#6a5a4a');
+    g.fillStyle = '#2a201a'; g.beginPath(); g.ellipse(px, py + 21, 13, 4, 0, 0, Math.PI * 2); g.fill();
+    if (bread) for (let k = 0; k < 9; k++) { const qx = px - 10 + (k % 4) * 6 + (k > 3 ? 3 : 0), qy = py + 17 - Math.floor(k / 4) * 4; g.fillStyle = k % 2 ? '#b8823a' : '#c89a4a'; g.beginPath(); g.arc(qx, qy, 3.2, Math.PI, 0); g.fill(); g.fillStyle = FLOUR; R(qx - 1, qy - 2, 1, 1, FLOUR); }
+    else for (let k = 0; k < 5; k++) R(px - 6 + k * 2, py + 14 - k, 6, 4, k % 2 ? '#d8d0b8' : '#c8c0a8');
+  }
+  R(bx - 4, by - H - 5, 8, 5, '#5a4a3a');
   finish();
   return { canvas: cv.c, x: cv.minX, y: cv.minY };
 }

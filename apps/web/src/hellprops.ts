@@ -289,7 +289,7 @@ export function hellDecor(kind: string, theme: Theme, v: number, o = 0): HPic {
     // 끓는 가마솥: 장작불 위 쇠솥, 넘칠 듯 끓는 것 (1층 녹은 쇠 · 2층 담즙 · 3층 피), 밖으로 뻗은 뼈 손
     const p = pen(64, 60);
     const cx = 64, cy = 74;
-    const fill: Record<Theme, [string, string, string]> = { ash: ['#ff7a1a', '#ffc24a', '#b8320e'], swamp: ['#6a8a2a', '#a8c24a', '#3a4a16'], market: ['#9a0e0a', '#d8261a', '#5a0606'], forge: ['#ff9a2a', '#fff0a8', '#c8420e'], mask: ['#c8c0e0', '#f4f0ff', '#6a5a8a'], mirror: ['#a8b0bc', '#eef2f8', '#5a606c'], prison: ['#1a2a30', '#3a5a5e', '#0a1014'], forest: ['#2a3a1e', '#4a6a2a', '#10180a'], clock: ['#6a7a8a', '#a8c0d8', '#2a3440'], rot: ['#5a6a2a', '#a8b84a', '#2a3014'], archive: ['#141018', '#3a3448', '#06040a'], palace: ['#6a0e14', '#b8201e', '#3a0608'], abyss: ['#3a1a6a', '#8a5aff', '#14082a'] };
+    const fill: Record<Theme, [string, string, string]> = { ash: ['#ff7a1a', '#ffc24a', '#b8320e'], swamp: ['#6a8a2a', '#a8c24a', '#3a4a16'], market: ['#9a0e0a', '#d8261a', '#5a0606'], forge: ['#ff9a2a', '#fff0a8', '#c8420e'], mask: ['#c8c0e0', '#f4f0ff', '#6a5a8a'], mirror: ['#a8b0bc', '#eef2f8', '#5a606c'], prison: ['#1a2a30', '#3a5a5e', '#0a1014'], forest: ['#2a3a1e', '#4a6a2a', '#10180a'], clock: ['#6a7a8a', '#a8c0d8', '#2a3440'], rot: ['#5a6a2a', '#a8b84a', '#2a3014'], archive: ['#141018', '#3a3448', '#06040a'], palace: ['#6a0e14', '#b8201e', '#3a0608'], abyss: ['#3a1a6a', '#8a5aff', '#14082a'], bakery: ['#ff8a2a', '#ffd27a', '#a8400e'] };
     const [m, mh, md] = fill[theme];
     p.E(cx, 112, 46, 8, '#120a08');
     for (const [a, b] of [[-30, 26], [26, -28]]) p.L(cx + a, 110, cx + b, 100, 5, '#3a2416');
@@ -428,7 +428,7 @@ export function hellDecor(kind: string, theme: Theme, v: number, o = 0): HPic {
     const K = 1.4;
     const p = pen(68, 84);
     const cx = 68, by = 146, rx = 40 * K, ry = 13 * K, top = by - 84 * K;
-    const F: Record<Theme, [string, string, string]> = { ash: ['#6a1a2e', '#4a1020', '#c8384e'], swamp: ['#4a2a5a', '#30183e', '#9a5ac8'], market: ['#8a1432', '#5e0a20', '#e83a5e'], forge: ['#5a1a1a', '#3a0e10', '#d84a2a'], mask: ['#5a4a7e', '#3a2e56', '#b8a2ea'], mirror: ['#4a5a7a', '#2e3a56', '#a8c0ea'], prison: ['#2a3a3a', '#1a2626', '#6aa0a0'], forest: ['#3a4a2a', '#24301a', '#8aaa5a'], clock: ['#5a4a3a', '#3a3026', '#d8b048'], rot: ['#4a3a4a', '#2e2430', '#a87aa8'], archive: ['#5a4a3a', '#3a3026', '#e8dcc0'], palace: ['#5a1a2a', '#3a0e1a', '#d8b048'], abyss: ['#2a2040', '#160e28', '#9a7aff'] };
+    const F: Record<Theme, [string, string, string]> = { ash: ['#6a1a2e', '#4a1020', '#c8384e'], swamp: ['#4a2a5a', '#30183e', '#9a5ac8'], market: ['#8a1432', '#5e0a20', '#e83a5e'], forge: ['#5a1a1a', '#3a0e10', '#d84a2a'], mask: ['#5a4a7e', '#3a2e56', '#b8a2ea'], mirror: ['#4a5a7a', '#2e3a56', '#a8c0ea'], prison: ['#2a3a3a', '#1a2626', '#6aa0a0'], forest: ['#3a4a2a', '#24301a', '#8aaa5a'], clock: ['#5a4a3a', '#3a3026', '#d8b048'], rot: ['#4a3a4a', '#2e2430', '#a87aa8'], archive: ['#5a4a3a', '#3a3026', '#e8dcc0'], palace: ['#5a1a2a', '#3a0e1a', '#d8b048'], abyss: ['#2a2040', '#160e28', '#9a7aff'], bakery: ['#4a2a1a', '#2e1a10', '#c8783a'] };
     const [f1, f2, f3] = F[theme];
     p.E(cx, by + 5, rx + 10, ry + 5, '#120a0c');
     const N = 10;
@@ -1585,7 +1585,7 @@ function thornTree(r: (k: number) => number): HPic {
 /** 바위 무더기: 1층 현무암(틈의 용암 빛) · 2층 이끼 낀 바위 · 3층 붉은 사암과 핏자국 */
 function rock(theme: Theme, r: (k: number) => number): HPic {
   const p = pen(52, 40);
-  const pal: Record<Theme, [string, string, string]> = { ash: ['#2e2a28', '#4a4440', '#161210'], swamp: ['#3a3e30', '#565c46', '#1e2018'], market: ['#5a2a22', '#7e4234', '#2e1410'], forge: ['#262222', '#3e3836', '#0e0c0c'], mask: ['#8a8680', '#b8b2a8', '#3a3634'], mirror: ['#6a7484', '#a8b4c4', '#2a2e38'], prison: ['#2e3234', '#4a5052', '#101214'], forest: ['#3a3a30', '#5a5a48', '#16160e'], clock: ['#6a6660', '#9a948a', '#2a2824'], rot: ['#5a5446', '#7a7460', '#2a2820'], archive: ['#4a4038', '#6a5e50', '#1e1a16'], palace: ['#6a6460', '#948c86', '#2a2624'], abyss: ['#1a1622', '#2e2838', '#06040a'] };
+  const pal: Record<Theme, [string, string, string]> = { ash: ['#2e2a28', '#4a4440', '#161210'], swamp: ['#3a3e30', '#565c46', '#1e2018'], market: ['#5a2a22', '#7e4234', '#2e1410'], forge: ['#262222', '#3e3836', '#0e0c0c'], mask: ['#8a8680', '#b8b2a8', '#3a3634'], mirror: ['#6a7484', '#a8b4c4', '#2a2e38'], prison: ['#2e3234', '#4a5052', '#101214'], forest: ['#3a3a30', '#5a5a48', '#16160e'], clock: ['#6a6660', '#9a948a', '#2a2824'], rot: ['#5a5446', '#7a7460', '#2a2820'], archive: ['#4a4038', '#6a5e50', '#1e1a16'], palace: ['#6a6460', '#948c86', '#2a2624'], abyss: ['#1a1622', '#2e2838', '#06040a'], bakery: ['#3a2e28', '#5a4a40', '#1a1412'] };
   const [base, lit, dark] = pal[theme];
   p.E(52, 70, 46, 9, '#0e0a08');
   const n = 2 + Math.floor(r(1) * 2);

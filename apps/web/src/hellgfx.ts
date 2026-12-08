@@ -438,6 +438,19 @@ export function hellGroundJob(z: Zone, theme: Theme, i0: number, j0: number): Gr
           if (grain < 0.005) set('#c8a040'); else if (grain < 0.007) set('#6a1a22');
         }
         if (second === 2 && edge < 0.2) shade(0.7 + edge * 1.5);
+      } else if (theme === 'bakery') {
+        // 147차 14층 반쪽빵 골목: 식은 재 더미(검은 숯 · 드문 불씨) · 그을린 벽돌 골목(줄눈에 밀가루) · 재와 밀가루가 섞인 잿빛 바닥
+        if (best === 1) { lerp('#2a2420', '#3a322c', n1); if (n2 > 0.6) shade(0.72); const ch = hash(X, Y >> 1, 23); if (ch < 0.04) set('#141010'); else if (ch < 0.046) set('#ff6a1a'); else if (grain < 0.004) set('#8a7a6a'); }
+        else if (best === 4) {
+          const u = fi * 3 + (Math.floor(fj * 1.5) % 2) * 0.5, du = u - Math.floor(u), dv = fj * 1.5 - Math.floor(fj * 1.5);
+          if (du < 0.06 || dv < 0.09) set(hash(Math.floor(u), Math.floor(fj * 1.5), 9) < 0.35 ? '#9a9080' : '#1a100c'); // 줄눈 (군데군데 밀가루가 끼었다)
+          else { lerp('#4e2c20', '#3a2018', hash(Math.floor(u), Math.floor(fj * 1.5), 4) + n1 * 0.3); if (dv < 0.22) shade(1.14); if (n2 > 0.62) shade(0.62); } // 그을음 얼룩
+        } else {
+          lerp('#2c2824', '#3c3630', n1 * 1.1 - 0.05);
+          if (n2 > 0.64) lerp('#1c1816', '#24201c', (n2 - 0.64) * 2); // 그을음
+          if (n3 > 0.8) lerp('#5a544a', '#6a6458', (n3 - 0.8) * 3); // 밀가루가 엉긴 자리
+          if (grain < 0.006) set(grain < 0.002 ? '#e8e0cc' : '#a89e8c'); // 밀가루 · 재 알갱이
+        }
       } else if (theme === 'abyss') {
         // 60차 3단계 13층 심연의 옥좌: 보랏빛이 도는 검은 이끼 · 떠 있는 판석 · 흑요석 같은 땅(보랏빛 금 · 별 부스러기)
         if (best === 1) { lerp('#16141e', '#0e0c14', n1); const blade = hash(X, Y >> 1, 21); if (blade < 0.05) set('#3a2a5a'); else if (blade < 0.08) shade(1.3); if (grain < 0.002) set('#c8b8ff'); }

@@ -46,6 +46,7 @@ const PAL: Record<Theme, Pal> = {
   archive: { rock: [100, 84, 62], top: [124, 108, 82], haze: [30, 24, 18], deep: [8, 6, 4], step: [146, 124, 92], riser: [82, 62, 42], light: [255, 242, 208], low: [224, 194, 134], deco: 'paper' },
   palace: { rock: [62, 54, 58], top: [80, 72, 76], haze: [24, 14, 18], deep: [6, 4, 6], step: [184, 174, 164], riser: [112, 102, 98], crack: [206, 166, 64], light: [255, 232, 204], low: [206, 64, 44], deco: 'ruins' },
   abyss: { rock: [30, 26, 44], top: [44, 38, 68], haze: [10, 8, 18], deep: [2, 2, 6], step: [92, 62, 176], riser: [52, 32, 104], crack: [146, 116, 255], light: [232, 222, 255], low: [124, 94, 236], deco: 'stars' },
+  bakery: { rock: [58, 40, 32], top: [76, 58, 48], haze: [34, 20, 12], deep: [8, 4, 2], step: [96, 74, 58], riser: [52, 36, 28], crack: [255, 128, 40], light: [255, 222, 168], low: [255, 132, 52], deco: 'embers' }, // 147차 14층: 그을린 벽돌 · 화덕 불티
 };
 /** 95차 나루터 층 바다 빛 (지도 안 바다와 이어지게) */
 const SEA_PAL: Partial<Record<Theme, { base: RGB; hi: RGB; spark?: RGB; patch?: RGB; rim?: RGB }>> = {
