@@ -5873,6 +5873,8 @@ export class WorldScene {
     const [sx, sy] = iso(x, y);
     g.ellipse(sx, sy, r * 45.25, r * 22.6).fill({ color: col, alpha: 0.32 }).stroke({ color: col, width: 2, alpha: 0.9 });
   }
+  /** 147차 14층 배급 창: 반쪽빵을 돌려준 사람에게 위층 문이 열린다 (층주가 쓰러졌을 때와 같은 그림) */
+  openGateNow() { if (this.bossDown) return; this.bossDown = true; this.drawFeatures(); }
   /** 147차 두미의 구름맛 빵: 곁(4칸)의 깨어 있는 구르마에게 — 10초 동안 잠든다 (서버 구르마면 서버가 모두에게) */
   cloudFeed(): 'none' | 'asleep' | 'ok' {
     const p = this.player, g = this.walkers.find((x) => x.mdef?.key === 'gurma' && x.down <= 0 && Math.hypot(x.x - p.x, x.y - p.y) < 4.5);

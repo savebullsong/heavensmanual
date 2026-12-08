@@ -380,6 +380,7 @@ export const ITEMS: ItemDef[] = [
   // 147차 14층 빵꼬다리 장수 두미: 구름맛 빵(2층 구르마를 10초 재운다 — 그 10초만 여울이 열린다) · 눈물 젖은 빵(하나만 · 하루 한 번 · 흑백 교회에서 조용히 먹는다 · 3시간 동안 신앙 +1)
   { key: 'cloudbread', cat: 'goods', price: 2400, hell: true, store: 'dumi', use: 'cloud', icon: 'cake', kg: 0.1, name: { ko: '구름맛 빵', th: 'ขนมปังรสเมฆ', en: 'Cloud-flavoured bread' } },
   { key: 'tearbread', cat: 'goods', price: 10000, hell: true, store: 'dumi', use: 'tear', one: true, icon: 'cake', kg: 0.2, name: { ko: '눈물 젖은 빵', th: 'ขนมปังชุ่มน้ำตา', en: 'Tear-soaked bread' } },
+  { key: 'halfloaf', cat: 'goods', price: 30, hell: true, floor: 14, store: 'drop', icon: 'cake', kg: 0.1, name: { ko: '빼돌린 반쪽빵', th: 'ขนมปังครึ่งก้อนที่ถูกยักยอก', en: 'Skimmed half-loaf' } }, // 147차: 배급 창에 돌려주면 문이 열린다 (먹을 수 없다)
   { key: 'burntcrust', cat: 'goods', price: 140, heal: 1700, hell: true, floor: 14, store: 'drop', icon: 'cake', name: { ko: '탄 빵 껍질', th: 'เปลือกขนมปังไหม้', en: 'Burnt bread crust' } },
   { key: 'fallenstar', cat: 'armor', price: 780_000, def: 6, wear: 'neck', hell: true, floor: 13, store: 'drop', icon: 'amulet', tint: '#c8d0ff', name: { ko: '떨어진 별 조각', th: 'เศษดาวที่ร่วงหล่น', en: 'Shard of a fallen star' } },
   { key: 'starsilk', cat: 'armor', price: 900_000, def: 4, hell: true, floor: 13, store: 'drop', clothes: { part: 'top', col: '#6b4fb0' }, icon: 'tee', tint: '#6b4fb0', name: { ko: '꺼진 별빛 비단 속셔츠', th: 'เสื้อในไหมแสงดาวดับ', en: 'Dead-starlight silk undershirt' } }, // 122차 13층 상의 (드랍으로만)
@@ -2128,7 +2129,7 @@ export const FLOOR_LOOT: Record<number, [string, number][]> = {
   11: [['inkbread', 8], ['parchmentrobe', 0.27], ['quillspear', 0.25], ['erasedtag', 0.2], ['inkshirt', 0.32]], // 122차 상의
   12: [['royalcrumb', 8], ['gildedplate', 0.26], ['usurperblade', 0.24], ['nationseal', 0.18], ['gildedboots', 0.26]], // 124차 신발
   13: [['starcrust', 8], ['abysscore', 0.8], ['abyssmail', 0.24], ['voidsaber', 0.22], ['fallenstar', 0.16], ['starsilk', 0.28]],
-  14: [['burntcrust', 8], ['twinmoon', 0.2], ['halfmoonpendant', 0.16]], // 147차 14층 반쪽빵 골목 (반쪽빵은 괴물이 따로 떨군다) // 122차 상의
+  14: [['burntcrust', 8], ['halfloaf', 7], ['twinmoon', 0.2], ['halfmoonpendant', 0.16]], // 147차 14층 반쪽빵 골목 (반쪽빵은 괴물이 따로 떨군다) // 122차 상의
 };
 /** 25차: 깊을수록 무기·방어구가 잘 나온다 (층마다 장비 무게 +35%) */
 const gearW = (k: string, w: number, f: number) => { const it = ITEMS.find((x) => x.key === k); return it && (it.atk || it.def) ? w * (1 + 0.35 * (f - 1)) : w; };

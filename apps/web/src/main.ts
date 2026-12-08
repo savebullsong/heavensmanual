@@ -1934,6 +1934,7 @@ const hooks: WorldHooks = {
     hellAct(kind);
   },
   enterBuilding(k, out, chaser, work) {
+    if (world?.zone.buildings[k]?.hk === 'ration') { void rationWindow(); return; } // 147차 14층 배급 창
     if (world?.zone.buildings[k]?.cat === 'hymnhall') { void enterNave(); return; } // 145차 13층 찬송의 대회당 — 문을 열면 인시토르의 안쪽 (인스턴트)
     enterInterior(k, out, chaser, !!work);
   },
@@ -3580,6 +3581,27 @@ const naveSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** 147차: 열린 층 (개발 시험: __hm.h147.open() 이면 아직 잠긴 다음 층까지) */
 let devFloorOpen = 0;
 const floorCap = () => Math.max(OPEN_FLOORS, devFloorOpen);
+/** 147차 14층 배급 창: 빼돌린 반쪽빵 RATION_NEED개를 돌려주면 층주와 싸우지 않고도 위층(13층 사다리) 문이 열린다 — 층주가 쓰러졌을 때만큼 */
+const RATION_NEED = 30;
+async function rationWindow() {
+  if (busy || dlg.isOpen || !inHell() || hellState().floor !== 14) return;
+  const L = t(), bag = state.bag ?? {}, n = bag.halfloaf ?? 0, f = 14;
+  busy = true;
+  dlg.open({ name: L.rationName });
+  if (bossDownNow(f)) { await dlg.say(L.rationOpen); dlg.close(); busy = false; return; }
+  await dlg.say(L.rationAsk.replace('{n}', String(n)).replace('{m}', String(RATION_NEED)));
+  if (n < RATION_NEED) { await dlg.say(pick(L.rationShort)); dlg.close(); busy = false; return; }
+  const c = await dlg.choose([L.rationGive.replace('{m}', String(RATION_NEED)), L.rationKeep]);
+  if (c !== 0 || dlg.cancelled) { dlg.close(); busy = false; return; }
+  bag.halfloaf = n - RATION_NEED;
+  const h = hellState();
+  (h.bossBack ??= {})[f] = Date.now() + BOSS_BACK_S * 1000;
+  save(state);
+  await dlg.say(pick(L.rationDone));
+  dlg.close(); busy = false;
+  world?.openGateNow();
+  toast(L.rationGate, 'good');
+}
 type NaveHow = 'pub' | 'pt' | 'guild' | 'down';
 /**
  * 146차 공대: 대회당 문 — 입장(안에 누가 싸우고 있어도 12인까지 함께) · 파티 입장(파티끼리 묶여 12인까지 — 3인 파티 넷 · 2인 파티 여섯) ·
