@@ -1916,3 +1916,30 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .menu-item.eth-row .price .eth-dura { margin-top: 3px; font-size: 11.5px; font-weight: 400; color: #c8b48a; font-variant-numeric: tabular-nums; }
 .menu-item.eth-row .name .eth-where { background: rgba(140, 170, 220, 0.14); border-color: rgba(140, 170, 220, 0.45); color: #b8cbe8; }
 .menu-item.eth-row .price .eth-dura.low { color: #ff8a6a; }
+
+/* 144차 후속: 휴대폰 세로 화면의 위쪽 — 한 줄에 상태 · 소지품 · 설정, 그 아래 왼쪽에 노전(채팅 단추가 그 오른쪽에 붙는다) · 오른쪽에 결정 단추 */
+@media (max-width: 520px) and (orientation: portrait) {
+  #hud { flex-wrap: nowrap; gap: 4px; }
+  .hud-stat { flex: 1 1 auto; min-width: 0; }
+  .hud-stat .hs-body { flex: 1 1 0; width: auto; min-width: 0; }
+  #hud .where b, #hud .where small { max-width: 100%; }
+  .hud-menu { flex: 0 0 auto; max-width: none; flex-wrap: nowrap; gap: 0; }
+  #hud .hud-menu > button:not(.live) { width: 42px; height: 48px; }
+  #hud .hud-money { position: absolute; left: max(14px, env(safe-area-inset-left)); top: calc(max(8px, env(safe-area-inset-top)) + 70px); margin: 0; min-width: 0; padding: 4px 9px; } /* 지옥(바탕 없는 노전)이든 현실 · 천국(지갑 칸)이든 아랫줄 왼쪽 */
+  #hud .hud-money.bare { padding: 2px 4px; }
+  #hud .live { position: absolute; right: max(10px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 68px); max-width: 11em; white-space: normal; line-height: 1.25; }
+  .load-chip { left: max(14px, env(safe-area-inset-left)); top: calc(max(8px, env(safe-area-inset-top)) + 106px); } /* 짐 칩은 노전 줄 아래 */
+  .nav-chip { top: calc(max(8px, env(safe-area-inset-top)) + 122px); max-width: calc(100vw - 28px); } /* 길 안내 칩이 체력 막대를 가리지 않게 */
+  body:has(#hud .live) .party-chip { top: calc(max(8px, env(safe-area-inset-top)) + 118px); } /* 일행 칩이 결정 단추와 겹치지 않게 */
+}
+/* 144차 후속: '가로로 크게 보기' — 휴대폰 브라우저를 세로로 들었을 때 한 번 (막지 않는다) */
+.rot-hint { position: fixed; z-index: 30; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 176px); transform: translate(-50%, -8px); display: flex; align-items: stretch; opacity: 0; pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55)); }
+.rot-hint.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.rot-hint button { border: 1px solid rgba(224, 180, 55, 0.55); color: #f6e6c0; background: linear-gradient(180deg, rgba(58, 42, 28, 0.94), rgba(24, 17, 12, 0.94)); font-family: inherit; font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0.02em; white-space: nowrap; }
+.rot-hint .rh-go { display: flex; align-items: center; gap: 8px; padding: 10px 14px 10px 12px; border-radius: 22px 0 0 22px; border-right: none; }
+.rot-hint .rh-go svg { width: 22px; height: 22px; color: #e0b437; animation: rh-tilt 2.4s ease-in-out infinite; }
+.rot-hint .rh-x { padding: 0 13px 0 11px; border-radius: 0 22px 22px 0; color: #b8a888; font-size: 12px; border-left: 1px solid rgba(224, 180, 55, 0.25); }
+.rot-hint button:active { filter: brightness(1.15); }
+@keyframes rh-tilt { 0%, 35% { transform: rotate(-90deg); } 65%, 100% { transform: rotate(0deg); } } /* 세로로 든 휴대폰이 가로로 눕는다 */
+@media (prefers-reduced-motion: reduce) { .rot-hint .rh-go svg { animation: none; } }

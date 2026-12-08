@@ -1390,7 +1390,8 @@ export class WorldScene {
       // 124차: 사람 · 괴물 위를 누른 채 있으면 '길게 눌러 걷기'로 바꾸지 않는다 — 손가락을 조금 오래 댄 탭이 그쪽으로 걸어가기가 되어,
       // 총 · 활을 든 채 몹을 누르면 쏘지 않고 걸어가 붙어서 쏘던 것 (끌어서 움직이면 그때는 걷는다)
       this.touchTap = e.pointerType !== 'mouse';
-      const onW = !!this.walkerAt(e.global.x, e.global.y, true);
+      const dw = this.walkerAt(e.global.x, e.global.y, true), onW = !!dw;
+      this.tapDownW = dw && !dw.isPlayer && dw.down <= 0 ? { w: dw, t: this.time } : null; // 144차 후속: 누른 순간 손가락 아래에 있던 것 (움직이는 몹은 뗄 때 이미 비켜나 있다)
       this.press = { id: e.pointerId, x: e.global.x, y: e.global.y, sx: e.global.x, sy: e.global.y, t0: this.time, hold: false, next: 0, onW };
     });
     this.root.on('globalpointermove', (e) => {
@@ -10223,6 +10224,8 @@ export class WorldScene {
   }
   /** 서버 몹 방에서 직원 문 경비병과 붙는 중 (지는 것은 내 체력으로 내가 안다) */
   private sgDuelSrv = false;
+  /** 꾸밈 그림이 한 번 어긋났다 (한 번만 알린다) */
+  private fxErr = false;
   /** 93차: 내려가려고 직원 전용 문 경비병과 붙는다 (넘어지는 쪽이 진다 — 경비병은 죽이지 않는다) */
   staffDuel() {
     if (this.srvMobs) { // 서버의 경비병 (나만의 것)
@@ -12274,6 +12277,17 @@ export class WorldScene {
     return best;
   }
 
+  /** 144차 후속: 누른 순간 손가락 아래에 있던 몹 — 다가오거나 비켜 가는 몹을 누르면, 손을 뗄 때는 이미 자리를 떠 바닥이 눌린 것이 되어
+   *  몹이 붙은 뒤 공격을 다시 눌러야 했다. 누른 지 0.6초 안이고 그 몹이 아직 손가락 곁(화면 70px · 몸 크기만큼 더)이면 그 몹을 누른 것으로 */
+  private tapDownW: { w: Walker; t: number } | null = null;
+  private downWalker(gx: number, gy: number, sword: boolean): Walker | null {
+    const d = this.tapDownW; this.tapDownW = null;
+    if (!d || this.time - d.t > 0.6) return null;
+    const w = d.w;
+    if (w.down > 0 || w.sprite.destroyed || !this.walkers.includes(w) || (sword && w.kind !== 'remote' && !this.isFoe(w) && !w.mdef)) return null;
+    const { wx, wy } = this.toWorld(gx, gy), [sx, sy] = iso(w.x, w.y), sz = Math.max(1, w.size ?? 1) * BODY_K;
+    return Math.hypot(wx - sx, wy - (sy - 22 * sz)) * this.zoom < 70 + 20 * sz ? w : null;
+  }
   /** 45차: 누른 자리에 겹쳐 선 적들 (앞쪽부터) */
   private foesAt(gx: number, gy: number): Walker[] {
     const { wx, wy } = this.toWorld(gx, gy);
@@ -12692,7 +12706,7 @@ export class WorldScene {
     this.tipFor = null; // 80차: 다른 곳을 누르면 말풍선은 사라진다
     // 45차: 칼 태세에서 겹친 적을 같은 자리에 다시 누르면 그 뒤의 적으로 (모바일 · PC 공통)
     if (sword && this.pickFoeAt(gx, gy, false)) return;
-    const w = this.walkerAt(gx, gy, sword) ?? this.torturerAt(gx, gy); // 91차: 고문하는 괴물도 적 — PK를 켜지 않아도 누르면 친다
+    const w = this.walkerAt(gx, gy, sword) ?? this.downWalker(gx, gy, sword) ?? this.torturerAt(gx, gy); // 91차: 고문하는 괴물도 적 — PK를 켜지 않아도 누르면 친다
     // 21차: 천국의 구름 계단을 누르면 그 앞까지 걸어가 테라스로 올라간다
     if (!w && this.stairBox && this.heavenStair && this.realm === 'heaven' && !this.zone.interior && !this.zone.heavenGen) { // 90차: 천국 1층 우주선은 이제 그냥 우주선 (환생 로비는 지붕 빌딩 승강기로)
       const wx = (gx - this.camera.x) / this.zoom, wy = (gy - this.camera.y) / this.zoom, b = this.stairBox;
@@ -16095,7 +16109,11 @@ export class WorldScene {
     this.drawSparks(realDt);
     if (this.splits.length) this.updateSplits(realDt); // 45차 두 동강
     this.drawFire(realDt);
-    if (this.zone.hell) { this.drawEmbers(realDt); this.updateHound(dt); this.updateTorture(dt); this.drawGuardFx(dt); this.drawLiquid(realDt); }
+    if (this.zone.hell) {
+      this.updateHound(dt); this.updateTorture(dt);
+      // 144차 후속: 꾸밈 그림(불티 · 경비병 효과 · 물결)이 한 번 어긋나도 아래의 게임 일(인시토르 · 몹 · 문)은 멈추지 않게
+      try { this.drawEmbers(realDt); this.drawGuardFx(dt); this.drawLiquid(realDt); } catch (e) { if (!this.fxErr) { this.fxErr = true; console.warn('hell fx', e); } }
+    }
     if (this.realm === 'heaven') { this.updateHeaven(realDt); if (this.palaceBg) this.updatePalaceBeam(realDt); }
     if (this.shoreFx) this.updateShore(realDt);
     if (this.shipGo) this.updateShip(realDt);
@@ -17191,7 +17209,7 @@ export class WorldScene {
       const out = i < 1 || j < 1 || i >= z.W - 1 || j >= z.H - 1;
       if (out ? !sea : !liquidInside(z, i, j)) continue;
       n++;
-      const h1 = ((i * 73856093) ^ (j * 19349663)) >>> 0, a = (h1 % 1000) / 1000, bq = ((h1 >> 10) % 1000) / 1000, c = ((h1 >> 20) % 1000) / 1000;
+      const h1 = ((i * 73856093) ^ (j * 19349663)) >>> 0, a = (h1 % 1000) / 1000, bq = ((h1 >>> 10) % 1000) / 1000, c = ((h1 >>> 20) % 1000) / 1000; // 144차 후속: >>> (>>면 음수가 나와 물결 반지름이 음수 — 느린 화면(캔버스)에서는 멈췄다)
       if (theme === 'ash') {
         // 용암: 칸을 가로질러 흘러가는 달아오른 빛줄기 둘 (i 방향으로 흐른다) + 가끔 부풀어 터지는 거품
         for (let k = 0; k < 2; k++) {

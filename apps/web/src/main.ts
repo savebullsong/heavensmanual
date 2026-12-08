@@ -823,10 +823,19 @@ async function parrotFee(sel: { r: { key: string; it: ItemDef; n: number; ammo?:
   endTalk();
 }
 
+// 144차 후속: 그래픽 가속(WebGL)을 못 얻은 기기(한 휴대폰에서 브라우저 둘을 함께 켰을 때 등)는 느린 캔버스 화면으로 켜진다 —
+//   거기서는 반지름이 음수인 타원 · 원 하나에 화면 전체가 멈췄다 (WebGL은 그냥 넘어간다). 0으로 깎아 그린다
+{
+  const C = CanvasRenderingContext2D.prototype, el = C.ellipse, ar = C.arc;
+  if (el) C.ellipse = function (x: number, y: number, rx: number, ry: number, rot: number, a0: number, a1: number, ccw?: boolean) { return el.call(this, x, y, rx > 0 ? rx : 0, ry > 0 ? ry : 0, rot, a0, a1, ccw); };
+  C.arc = function (x: number, y: number, r: number, a0: number, a1: number, ccw?: boolean) { return ar.call(this, x, y, r > 0 ? r : 0, a0, a1, ccw); };
+}
 async function boot() {
   await app.init({ width: window.innerWidth, height: window.innerHeight, background: '#14110f', antialias: false, autoDensity: true, resolution: Math.min(DOT3 ? 3 : 2, window.devicePixelRatio || 1) }); // 31차: 도트 3배 시험 중에는 3배 화면까지
   // 61차 후속: 빛 효과 단순하게 — 영혼 설정에서 고른 값, 고르지 않았으면 이 기기 그래픽 시험 결과(슬림젯 등에서 화면이 하얗게 번쩍이던 것)
   { const pref = lsGet(COMPAT_KEY); setGfxCompat(pref === 'on' ? true : pref === 'off' ? false : gfxSelfTest(app) || /slimjet/i.test(navigator.userAgent)); }
+  // 144차 후속: 그래픽 가속 없이(캔버스) 켜졌으면 한 번 알린다 — 느리고 빛 · 그림자가 빠진다 (다른 브라우저 · 탭을 닫고 새로 고치면 대개 돌아온다)
+  if ((app.renderer as { name?: string }).name === 'canvas') setTimeout(() => toast(({ ko: '이 기기에서 그래픽 가속을 얻지 못해 느린 화면으로 켜졌습니다. 다른 브라우저 · 탭을 닫고 새로 고쳐 주세요.', th: 'อุปกรณ์นี้ใช้การเร่งกราฟิกไม่ได้ เกมจึงเปิดในโหมดช้า ปิดเบราว์เซอร์หรือแท็บอื่นแล้วรีเฟรชหน้าอีกครั้ง', en: 'Graphics acceleration is unavailable, so the game started in slow mode. Close other browsers or tabs and reload.' } as Record<string, string>)[lang()] ?? 'Graphics acceleration is unavailable — close other browsers or tabs and reload.', 'evil'), 2500);
   // 느린 기기: 처음 몇 초 평균이 40fps 아래면 화면 밀도를 1로 낮춘다 (한 번만, 고해상도 휴대폰의 버벅임 줄이기)
   {
     let acc = 0, n = 0, skip = 360; // 불러오는 동안(처음 몇 초)은 세지 않는다
@@ -9077,6 +9086,14 @@ chatKey.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none"
 document.body.appendChild(chatKey);
 const coarse = () => matchMedia('(pointer: coarse)').matches;
 /** 103차: 싸우다 엄지가 닿던 아래(빠른 칸 곁)에서 위로 — 체력 막대 오른쪽 (현실에서 지갑 칸이 붙어 있으면 그 오른쪽) */
+// 144차 후속: 영격창 아래 왼쪽 칸에 쌓인 것들(PK · 세로 화면의 노전 줄 · 채팅 단추 · 짐 칩)의 맨 아래 — 대상 창이 그 밑으로
+function underStat(sr: DOMRect, maxX: number) {
+  let y = sr.bottom;
+  const els = [hud.querySelector('.to-pk'), hud.querySelector('.hud-money'), chatKey, document.querySelector('.load-chip'), document.querySelector('.nav-chip')] as (HTMLElement | null)[];
+  const rs = els.filter((e) => e && !e.hidden).map((e) => e!.getBoundingClientRect()).filter((r) => r.height > 0 && r.left < maxX).sort((a, b) => a.top - b.top);
+  for (const r of rs) if (r.top < y + 12) y = Math.max(y, r.bottom);
+  return y;
+}
 function placeChatKey() {
   chatKey.hidden = scene !== 'world'; // 132차: PC에도 (Enter 말고 누를 곳이 있어야 한다)
   chatKey.title = chatKey.ariaLabel = coarse() ? t().chatKey : `${t().chatKey} (Enter)`;
@@ -11987,9 +12004,45 @@ async function talkToSuccubus() {
 }
 
 // ───────────────────────── 상단 표시줄 ─────────────────────────
+/**
+ * 144차 후속: 휴대폰 브라우저(설치하지 않은 것)를 세로로 들고 있으면 '가로로 크게' 작은 알약을 한 번 띄운다 — 막지 않는다 (62차: 어느 방향으로도 바로 시작).
+ * 누르면 전체 화면 + 가로 잠금 (안드로이드 크롬 · 삼성 인터넷). 잠글 수 없는 브라우저(아이폰 사파리 등)면 '휴대폰을 가로로 돌려 주세요'.
+ * 닫으면 이레 동안 다시 띄우지 않는다 · 가로가 되면 저절로 사라진다 · 설치한 앱은 61 · 69차대로 늘 가로
+ */
+let rotHintShown = false;
+function rotateHint() {
+  if (rotHintShown || scene !== 'world' || document.body.classList.contains('opening')) return; // 오프닝 중이면 다음 상단창 때
+  const coarseP = matchMedia('(pointer: coarse)').matches, portrait = matchMedia('(orientation: portrait)').matches, app = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  if (!coarseP || !portrait || app || Math.min(screen.width, screen.height) > 900) return; // 태블릿은 세로로도 넉넉하다
+  try { if (Date.now() < Number(localStorage.getItem('heavensmanual.rotHint') || 0)) return; } catch { /* 무시 */ }
+  rotHintShown = true;
+  const T = ({ ko: { go: '가로로 크게 보기', turn: '휴대폰을 가로로 돌려 주세요', close: '닫기' }, th: { go: 'เล่นแนวนอนเต็มจอ', turn: 'กรุณาหมุนโทรศัพท์เป็นแนวนอน', close: 'ปิด' }, en: { go: 'Play in landscape', turn: 'Please rotate your phone sideways', close: 'Close' } } as Record<string, { go: string; turn: string; close: string }>)[lang()] ?? { go: 'Play in landscape', turn: 'Please rotate your phone sideways', close: 'Close' };
+  const el = document.createElement('div');
+  el.className = 'rot-hint';
+  el.innerHTML = `<button type="button" class="rh-go"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="9" width="14.5" height="9.5" rx="2"/><path d="M5.5 13.75h.01"/><path d="M13 4.2a7.4 7.4 0 0 1 7.6 6.3"/><path d="M18.4 8.9l2.2 1.9 1.7-2.4"/></svg><span>${escHtml(T.go)}</span></button><button type="button" class="rh-x" aria-label="${escHtml(T.close)}">✕</button>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  const mq = matchMedia('(orientation: portrait)');
+  const done = () => { el.classList.remove('show'); setTimeout(() => el.remove(), 400); mq.removeEventListener('change', onTurn); clearTimeout(auto); };
+  const onTurn = () => { if (!mq.matches) done(); };
+  mq.addEventListener('change', onTurn);
+  const auto = setTimeout(done, 14000);
+  (el.querySelector('.rh-x') as HTMLButtonElement).onclick = () => { try { localStorage.setItem('heavensmanual.rotHint', String(Date.now() + 7 * 864e5)); } catch { /* 무시 */ } done(); };
+  (el.querySelector('.rh-go') as HTMLButtonElement).onclick = async () => {
+    const so = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+    let ok = false;
+    try {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      if (so?.lock) { await so.lock('landscape'); ok = true; }
+    } catch { ok = false; }
+    if (!ok) { if (document.fullscreenElement && !so?.lock) void document.exitFullscreen?.().catch(() => undefined); toast(T.turn); }
+    done();
+  };
+}
 function renderHud() {
   const L = t();
   hud.hidden = false;
+  setTimeout(rotateHint, 1800);
   const place = placeName();
   const live = !net.account() && realm() !== 'border' ? `<button class="live">${L.live}</button>` : '';
   const narrow = matchMedia('(max-width: 640px)').matches;
@@ -13356,8 +13409,8 @@ function syncFightUi() {
   lockChip.hidden = !info;
   if (info) {
     // 61차 후속: 대상 창은 영격창(메달 · 체력) 바로 아래 — PK 단추보다 아래로
-    const sr = hud.querySelector('.hud-stat')?.getBoundingClientRect(), pr = hud.querySelector('.to-pk')?.getBoundingClientRect();
-    if (sr && sr.width) { const top = Math.round(Math.max(sr.bottom, pr && pr.height ? pr.bottom : 0) + 6), left = Math.round(sr.left + 4); if (lockChip.style.top !== `${top}px`) lockChip.style.top = `${top}px`; if (lockChip.style.left !== `${left}px`) lockChip.style.left = `${left}px`; lockChip.classList.add('under-stat'); }
+    const sr = hud.querySelector('.hud-stat')?.getBoundingClientRect();
+    if (sr && sr.width) { const top = Math.round(underStat(sr, sr.left + 4 + (lockChip.offsetWidth || 180)) + 6), left = Math.round(sr.left + 4); if (lockChip.style.top !== `${top}px`) lockChip.style.top = `${top}px`; if (lockChip.style.left !== `${left}px`) lockChip.style.left = `${left}px`; lockChip.classList.add('under-stat'); }
     const b = lockChip.querySelector('b')!;
     if (b.textContent !== info.name) b.textContent = info.name;
     (lockChip.querySelector('.lc-hp > i') as HTMLElement).style.width = `${Math.round(info.hp * 100)}%`;
