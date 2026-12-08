@@ -347,7 +347,8 @@ export function drawUpGate(b: Building, floor: number, open: boolean) {
   const TH9: Record<number, string> = { 4: 'forge', 5: 'mask', 6: 'mirror', 8: 'forest', 9: 'clock', 10: 'rot', 11: 'archive', 12: 'palace', 13: 'abyss', 14: 'bakery' };
   const th = TH9[floor] ?? 'rot';
   const JH = th === 'forest' ? 120 : 150, FH = 116;
-  const k = cv(b, JH + 70, 24);
+  const LAD_TOP = 1000; // 150차 14층 하늘 사다리: 그림 높이 (끝은 연기와 어둠에 녹아 보이지 않는다)
+  const k = cv(b, th === 'bakery' ? LAD_TOP + 40 : JH + 70, 24);
   const { g, P, poly, R, line, finish, i0, j1 } = k;
   const i1 = i0 + b.w, m = i0 + b.w / 2, y = j1 - 0.04;
   const seed = i0 * 31 + j1 * 7 + floor;
@@ -606,26 +607,44 @@ export function drawUpGate(b: Building, floor: number, open: boolean) {
     if (open) { const [gx, gy] = P(mx, y, FH - 30); glow(gx, gy, 70, 'rgba(255,90,60,0.35)'); }
     for (const sx of [-1, 1]) { const [gx, gy] = P(mx + sx * 0.68, y + 0.02, FH + 34); glow(gx, gy, 26, 'rgba(255,70,30,0.55)'); } // 눈불이 벽에 번진다
   } else if (th === 'bakery') {
-    // 148차 14층 (남쪽 끝): 허공에 선 쇠사다리 하나 — 위쪽 끝이 그을린 벽돌 굴뚝 통로로 들어가고, 굴뚝은 빌딩처럼 하늘 끝까지 솟는다.
-    //   층주가 버티는 동안은 사다리가 굴뚝 쪽으로 걷어 올려져 아랫단이 허공에 떠 있다 (손이 닿지 않는다) · 이기면 사다리가 바닥까지 내려온다
-    const lc = m, ly = y - 0.5, CB = FH + 6, CT = CB + 150; // 굴뚝 아래 · 위 (화면 위로 끝없이)
-    const lift = open ? 0 : 46; // 걷어 올린 높이
-    for (const sx of [-0.2, 0.2]) line(P(lc + sx, ly, lift), P(lc + sx, ly, CB + 6), 2, '#6a625a'); // 기둥
-    for (let z = lift + 4; z < CB + 4; z += 8) line(P(lc - 0.2, ly, z), P(lc + 0.2, ly, z), 2, z > CB - 30 ? '#4a443e' : '#5e5650'); // 가로대
-    if (!open) { const [bx, by] = P(lc, ly, lift); R(bx - 6, by, 12, 1, '#2a2420'); line(P(lc + 0.2, ly, CB + 4), P(lc + 0.45, ly, CB + 10), 1, '#8a7a5a'); } // 걷어 올린 사다리를 묶은 줄
-    else { const [bx, by] = P(lc, ly, 0); R(bx - 8, by - 2, 16, 4, '#3a3430'); R(bx - 7, by - 3, 14, 1, '#5a524a'); } // 바닥에 닿은 받침
-    // 굴뚝 통로: 사다리 머리를 삼키고 하늘까지 (아래 테두리 · 벽돌 줄 · 위로 갈수록 어둠에 녹는다)
-    const w0 = lc - 0.55, w1 = lc + 0.55, d0 = ly - 0.55, d1 = ly + 0.55;
-    const top2 = (z: number) => z;
-    poly([P(w0, d1, CB), P(w1, d1, CB), P(w1, d1, CT), P(w0, d1, CT)], '#3a2018');
-    poly([P(w1, d1, CB), P(w1, d0, CB), P(w1, d0, CT), P(w1, d1, CT)], '#2a160e');
-    for (let z = CB + 7; z < CT; z += 7) { line(P(w0, d1, top2(z)), P(w1, d1, top2(z)), 1, z > CT - 60 ? '#140a06' : '#24120c'); line(P(w1, d1, z), P(w1, d0, z), 1, '#1a0c08'); }
-    poly([P(w0 - 0.08, d1 + 0.08, CB - 6), P(w1 + 0.08, d1 + 0.08, CB - 6), P(w1 + 0.08, d1 + 0.08, CB), P(w0 - 0.08, d1 + 0.08, CB)], '#4a3a32'); // 아래 테두리
-    poly([P(w1 + 0.08, d1 + 0.08, CB - 6), P(w1 + 0.08, d0 - 0.08, CB - 6), P(w1 + 0.08, d0 - 0.08, CB), P(w1 + 0.08, d1 + 0.08, CB)], '#3a2c26');
-    poly([P(w0, d0, CB - 2), P(w1, d0, CB - 2), P(w1, d1, CB - 2), P(w0, d1, CB - 2)], '#060404'); // 통로 입구 (아래에서 올려다본 어둠)
-    { const [tx, ty] = P(lc, ly, CT); const gl = g.createLinearGradient(tx, ty - 20, tx, ty + 120); gl.addColorStop(0, 'rgba(0,0,0,1)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(tx - 40, ty - 20, 80, 140); } // 위는 어둠에 녹는다
-    for (let q = 0; q < 10; q++) { const [x, yy] = P(lc + (rnd() - 0.5) * 0.8, ly, CB + rnd() * (CT - CB)); R(x, yy, 1, 1, '#ff7a24'); } // 굴뚝을 오르는 불티
-    if (open) { const [gx, gy] = P(lc, ly, 6); glow(gx, gy, 30, 'rgba(255,140,60,0.25)'); }
+    // 150차 14층 (남쪽 바다 한가운데 디딤터): 굴뚝 없이 쇠사다리 하나만 — 하늘 끝까지 뻗고, 위로 갈수록 재 연기와 어둠에 녹아 끝이 보이지 않는다.
+    //   사다리 뒤로 아주 희미한 빛줄기가 위에서 내려온다 (위층 대회당의 촛불빛). 높은 곳의 가로대 몇은 휘었거나 빠졌다 · 일흔 점마다 이음쇠.
+    //   층주가 버티는 동안은 사다리가 걷어 올려져 아랫단이 허공에 떠 있다 (손이 닿지 않는다 · 끊어진 밧줄만 늘어졌다) · 이기면 디딤터 바닥까지 내려온다
+    const lc = m, ly = y - 0.5, TOP = LAD_TOP, lift = open ? 0 : 48, HW = 0.32;
+    const fade = (z: number) => (z < 180 ? 1 : z > 900 ? 0 : Math.pow(1 - (z - 180) / 720, 1.35));
+    { // 빛줄기
+      const [bx, by] = P(lc, ly - 0.02, 0), [, ty] = P(lc, ly, TOP);
+      const gr = g.createLinearGradient(0, ty, 0, by); gr.addColorStop(0, 'rgba(240,226,190,0)'); gr.addColorStop(0.3, 'rgba(240,222,180,0.07)'); gr.addColorStop(0.75, 'rgba(255,196,130,0.05)'); gr.addColorStop(1, 'rgba(255,170,100,0)');
+      g.fillStyle = gr; g.fillRect(bx - 15, ty, 30, by - ty);
+    }
+    const seg = (z0: number, z1: number, sx: number, wd: number, col: string) => { g.globalAlpha = fade((z0 + z1) / 2); line(P(lc + sx, ly, z0), P(lc + sx, ly, z1), wd, col); };
+    for (let z = lift; z < TOP; z += 6) { const z1 = Math.min(TOP, z + 6.5); seg(z, z1, -HW, 3, '#6e665c'); seg(z, z1, HW, 3, '#4e4740'); seg(z, z1, -HW - 0.03, 1, '#a89a88'); if (z < 260) { g.globalAlpha = (1 - z / 260) * 0.8; line(P(lc + HW + 0.03, ly, z), P(lc + HW + 0.03, ly, z1), 1, '#e07a3a'); } } // 기둥 둘 (왼쪽 빛 · 아래쪽 오른편엔 등잔 · 숯불빛)
+    for (let z = lift + 36; z < TOP; z += 70) for (const sx of [-HW, HW]) { g.globalAlpha = fade(z); const [x, yy] = P(lc + sx, ly, z); R(x - 2, yy - 5, 5, 7, '#2e2a26'); R(x - 1, yy - 4, 1, 1, '#8a8078'); R(x - 1, yy, 1, 1, '#8a8078'); } // 이음쇠
+    for (let z = lift + 6, n = 0; z < TOP; z += 8, n++) { // 가로대
+      const a = fade(z); if (a <= 0.02) continue;
+      const gone = z > 280 && rnd() < 0.06, bent = !gone && z > 220 && rnd() < 0.07;
+      if (gone) { g.globalAlpha = a; const [x, yy] = P(lc - HW, ly, z); R(x, yy - 1, 3, 2, '#4a443e'); continue; } // 빠진 가로대 (기둥에 토막만)
+      g.globalAlpha = a;
+      const A = P(lc - HW, ly, z), Bp = P(lc + HW, ly, z);
+      if (bent) { g.strokeStyle = '#4e4842'; g.lineWidth = 2; g.beginPath(); g.moveTo(A[0], A[1]); g.quadraticCurveTo((A[0] + Bp[0]) / 2, (A[1] + Bp[1]) / 2 + 4, Bp[0], Bp[1]); g.stroke(); }
+      else { line(A, Bp, 2, n % 5 === 0 ? '#5a534c' : '#665e56'); line([A[0], A[1] - 1], [Bp[0], Bp[1] - 1], 1, '#9a8e80'); }
+      if (rnd() < 0.12) R(A[0] + (Bp[0] - A[0]) * rnd(), A[1] + (Bp[1] - A[1]) * 0.5, 2, 1, '#7a3a1a'); // 녹
+    }
+    g.globalAlpha = 1;
+    for (let q = 0; q < 34; q++) { // 위쪽: 재 연기가 짙어진다 (끝이 보이지 않게)
+      const z = 300 + Math.pow(rnd(), 0.7) * (TOP - 300), [x, yy] = P(lc + (rnd() - 0.5) * 1.5, ly, z);
+      g.fillStyle = `rgba(16,10,8,${Math.min(0.6, ((z - 300) / (TOP - 300)) * 0.75)})`; g.beginPath(); g.ellipse(x, yy, 12 + rnd() * 20, 5 + rnd() * 9, 0, 0, Math.PI * 2); g.fill();
+    }
+    for (let q = 0; q < 18; q++) { const z = 20 + rnd() * 560, [x, yy] = P(lc + (rnd() - 0.5) * 1.1, ly, z); g.globalAlpha = fade(z); R(x, yy, 1, 1, rnd() < 0.5 ? '#ff7a24' : '#ffb04a'); } // 사다리를 타고 오르는 불티
+    g.globalAlpha = 1;
+    if (!open) {
+      for (const sx of [-HW, HW]) { const [x, yy] = P(lc + sx, ly, lift); R(x - 1, yy, 3, 3, '#2a2420'); R(x, yy + 2, 2, 2, '#2a2420'); } // 갈고리 끝
+      const [rx, ry] = P(lc + HW, ly, lift + 6); g.strokeStyle = '#8a7a5a'; g.lineWidth = 1; g.beginPath(); g.moveTo(rx, ry); g.quadraticCurveTo(rx + 5, ry + 18, rx + 2, ry + 34); g.stroke(); // 끊어진 밧줄
+      const [sx2, sy2] = P(lc, ly, 0); g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.ellipse(sx2, sy2, 13, 4, 0, 0, Math.PI * 2); g.fill(); // 디딤터에 그림자만
+    } else {
+      for (const sx of [-HW, HW]) { const [x, yy] = P(lc + sx, ly, 0); R(x - 3, yy - 1, 6, 3, '#2a2420'); R(x - 2, yy - 2, 4, 1, '#5a524a'); } // 디딤터에 닿은 받침
+      const [gx, gy] = P(lc, ly, 6); glow(gx, gy, 30, 'rgba(255,140,60,0.22)');
+    }
   } else {
     // 13층: 떠 있는 검은 오벨리스크 둘 · 사이를 막은 보랏빛 소용돌이. 열리면 소용돌이가 흩어져 별가루만 남는다
     for (const [a, c] of [[L0, L1], [R0, R1]] as const) { const h2 = JH - 10; poly([P(a, y, 14), P(c, y, 14), P((a + c) / 2 + 0.05, y, h2 + 18), P((a + c) / 2 - 0.05, y, h2 + 18)], '#14101e'); line(P(a + 0.05, y, 16), P((a + c) / 2 - 0.03, y, h2 + 14), 1, '#6a5aa8'); const [ex, ey] = P((a + c) / 2, y, h2 - 10); glow(ex, ey, 14, 'rgba(160,130,255,0.8)'); }

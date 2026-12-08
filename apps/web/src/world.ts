@@ -759,7 +759,7 @@ export interface WorldHooks {
   /** 지금 들고 있는 돈 (쓰러질 때 떨어뜨림) */
   cash(): number;
   /** 지옥: 계단·파샤르 */
-  hellAct(kind: 'up' | 'down' | 'pashar' | 'talus' | 'pawn'): void;
+  hellAct(kind: 'up' | 'down' | 'pashar' | 'talus' | 'pawn' | 'ladder'): void; // 150차 ladder: 14층 둑길 들머리 · 사다리를 눌렀다 (걸어가서 오른다)
   /** 25차: 지옥 1층 마스크 팔이 소녀의 바구니 */
   maskGirl(): void;
   yunaeOut(): void; // 28차: 대문 앞의 20대 유내에게 말을 건다
@@ -1296,6 +1296,8 @@ export class WorldScene {
       const key = `${Math.floor(b.i0 / CHUNK)},${Math.floor(b.j0 / CHUNK)}`;
       const list = this.bIndex.get(key);
       if (list) list.push(k); else this.bIndex.set(key, [k]);
+      // 150차 14층 하늘 사다리: 그림이 화면 위로 천 점 가까이 솟는다 — 솟은 쪽(지도 북서 대각선) 덩어리에서도 보이게 (밑동이 화면 아래로 벗어나도 줄기는 남는다)
+      if (b.cat === 'upgate' && zone.hell?.lad) for (let t = 4; t <= 36; t += 4) { const kk = `${Math.floor((b.i0 - t) / CHUNK)},${Math.floor((b.j0 - t) / CHUNK)}`; const l2 = this.bIndex.get(kk); if (!l2) this.bIndex.set(kk, [k]); else if (!l2.includes(k)) l2.push(k); }
     });
     // 32차: 지도 밖(갈 수 없는 곳)도 화면 끝까지 — 거울에 비친 땅·건물 (방 안·천국 구름 위는 그대로)
     zone.beyond = undefined;
@@ -1712,7 +1714,7 @@ export class WorldScene {
     for (const p of this.zone.props) {
       const v = (p.i * 7 + p.j * 3) % 4;
       if (p.kind === 'torture') { this.addTorture(p.i, p.j, p.o ?? 0); continue; }
-      const decor = p.kind === 'fence' || p.kind === 'wall' || p.kind === 'crag' || p.kind === 'htree' || p.kind === 'rock' || p.kind === 'crack' || p.kind === 'dicetable' || p.kind === 'campfire' || p.kind === 'bones' || p.kind === 'skulls' || p.kind === 'stake' || p.kind === 'cauldron' || p.kind === 'pyre' || p.kind === 'burntree' || p.kind === 'burncorpse' || p.kind === 'cage' || p.kind === 'bonfire' || p.kind === 'junk' || p.kind === 'reeds' || p.kind === 'mattress' || p.kind === 'anvil' || p.kind === 'forge' || p.kind === 'maskpost' || p.kind === 'tent' || p.kind === 'mirrorpost' || p.kind === 'bigmirror' || p.kind === 'pgate' || p.kind === 'streetclock' || p.kind === 'clocksculpt' || (p.kind === 'lantern' && theme !== 'ash');
+      const decor = p.kind === 'fence' || p.kind === 'wall' || p.kind === 'crag' || p.kind === 'htree' || p.kind === 'rock' || p.kind === 'crack' || p.kind === 'dicetable' || p.kind === 'campfire' || p.kind === 'bones' || p.kind === 'skulls' || p.kind === 'stake' || p.kind === 'cauldron' || p.kind === 'pyre' || p.kind === 'burntree' || p.kind === 'burncorpse' || p.kind === 'cage' || p.kind === 'bonfire' || p.kind === 'junk' || p.kind === 'reeds' || p.kind === 'mattress' || p.kind === 'anvil' || p.kind === 'forge' || p.kind === 'maskpost' || p.kind === 'tent' || p.kind === 'mirrorpost' || p.kind === 'bigmirror' || p.kind === 'pgate' || p.kind === 'streetclock' || p.kind === 'clocksculpt' || p.kind === 'sunkoven' || p.kind === 'crustrock' || p.kind === 'cartwreck' || p.kind === 'rollpin' || p.kind === 'sackheap' || (p.kind === 'lantern' && theme !== 'ash'); // 150차 14층 바다의 잔해
       if (decor) {
         // 같은 그림이 되풀이되지 않게: 나무·바위·땅 자국은 24가지, 해골 더미·꼬챙이·철창·가마솥·뼈는 12가지
         let vv = Math.floor(((p.i * 73856093) ^ (p.j * 19349663)) >>> 0) % (p.kind === 'wall' ? 3 : p.kind === 'crag' ? 8 : p.kind === 'htree' || p.kind === 'rock' || p.kind === 'crack' ? 24 : p.kind === 'fence' ? 6 : 12);
@@ -1724,7 +1726,7 @@ export class WorldScene {
         const s = new Sprite(tx);
         const [x, y] = iso(p.i + 0.5, p.j + 0.5);
         s.anchor.set(hp.ax, hp.ay);
-        s.scale.set(0.5);
+        s.scale.set(0.5 * (hp.big ?? 1)); // 150차: 14층 바다의 잔해는 조금 크게
         s.position.set(x, y);
         s.zIndex = hp.flat ? p.i + p.j - 0.45 : p.i + p.j + 0.99;
         this.objects.addChild(s);
@@ -1739,7 +1741,7 @@ export class WorldScene {
         if (hp.glow) {
           const glow = new Sprite(this.glowTex());
           glow.anchor.set(0.5);
-          glow.scale.set(p.kind === 'bonfire' || p.kind === 'pyre' ? 1.3 : p.kind === 'burntree' ? 1.0 : p.kind === 'tent' ? 0.5 : p.kind === 'crag' ? 0.6 : p.kind === 'htree' ? 0.45 : 0.7);
+          glow.scale.set(hp.glowScale ?? (p.kind === 'bonfire' || p.kind === 'pyre' ? 1.3 : p.kind === 'burntree' ? 1.0 : p.kind === 'tent' ? 0.5 : p.kind === 'crag' ? 0.6 : p.kind === 'htree' ? 0.45 : 0.7));
           glow.tint = hp.glowTint ?? 0xff7a32;
           glow.position.set(x + hp.glow[0], y + hp.glow[1]);
           glow.blendMode = 'add';
@@ -2117,7 +2119,7 @@ export class WorldScene {
     if (b.hk && (B60_NAMES as string[]).includes(b.hk)) return (L.bld60 as Record<string, string[]>)[b.hk]?.[0] ?? '';
     if (b.cat === 'billboard') return L.bbName; // 83차
     if (b.mafia) return L.mafiaDoor; // 100차 간판 없는 사무실: 이름 대신 '간판 없는 철문'
-    if (b.cat === 'upgate') return L.gateLabel; // 93차
+    if (b.cat === 'upgate') return this.zone.hell?.lad ? L.ladderName : L.gateLabel; // 93차 · 150차 14층 사다리
     if (b.cat === 'staffdoor') return L.staffDoorSign;
     if (b.cat === 'hymnhall') return L.hymnHallName; // 145차
     if (b.hk === 'mineshaft') return L.mineName;
@@ -9401,8 +9403,89 @@ export class WorldScene {
     else if (h.exit === 'ford') this.drawFord(g, h);
     if (!h.vista?.down && !h.nave && h.floor !== 14) this.drawStairsDown(g, h); // 148차 14층: 아래는 우물 (계단 없음) // 94차: 낭떠러지 지형이 계단을 그린다 · 145차 대회당 안쪽엔 계단이 없다
     if (h.nave) this.drawNaveFloor(g); // 145차 대회당 안쪽: 제단 단 · 가운데 통로의 긴 융단
+    if (h.lad) this.drawLadderWay(g, h); // 150차 14층 둑길
     g.zIndex = 0.5;
     if (this.bossDown && !this.litPath && !h.nave) this.makeLitPath(false);
+  }
+  /**
+   * 150차 14층 둑길: 층계 대기소 들머리에서 재 구덩이 바다 한가운데의 사다리까지 — 두 칸 너비 벽돌 둑 (앞 두 면에 그을린 벽돌 옆벽 · 밑동에 숯불 테 ·
+   *   윗가장자리 갓돌 · 깨진 모서리) · 양옆엔 녹슨 줄서기 말뚝과 처진 쇠사슬 (예전 배급 줄 · 몇은 쓰러졌다) · 들머리엔 반달 쇠판을 단 문틀과 등잔 둘 ·
+   *   끝 디딤터 앞 귀퉁이에 등잔 둘 (사다리 밑동을 비춘다)
+   */
+  private ladPosts: Graphics[] = [];
+  private drawLadderWay(g: Graphics, h: NonNullable<Zone['hell']>) {
+    const lad = h.lad; if (!lad) return;
+    const W = this.zone.W, ci = lad.mouth.i, jA = lad.mouth.j, jT = lad.j1, jL = jT - 3;
+    const way = (i: number, j: number) => i >= lad.i0 && i <= lad.i1 && j >= lad.j0 && j <= lad.j1 && i >= 0 && j >= 0 && i < W && j < this.zone.H && walkable(this.zone, i, j) || (h.up.j === j - 1 && j === jT && i >= h.up.i && i <= h.up.i + 1);
+    const hs = (a: number, b: number) => { let x = (a * 374761393 + b * 668265263) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
+    const D = 22;
+    const face = (a: [number, number], b: [number, number], lit: boolean, seed: number) => {
+      const [ax, ay] = iso(a[0], a[1]), [bx, by] = iso(b[0], b[1]);
+      g.poly([ax, ay, bx, by, bx, by + D, ax, ay + D]).fill({ color: lit ? 0x3e2418 : 0x281610 });
+      for (let r = 1; r < 4; r++) { const y = (D / 4) * r; g.moveTo(ax, ay + y).lineTo(bx, by + y).stroke({ color: lit ? 0x1e100a : 0x140a06, width: 1 }); }
+      for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) { const tq = (k + (r % 2) * 0.5 + 0.25) / 4; if (tq >= 1) continue; const x = ax + (bx - ax) * tq, y = ay + (by - ay) * tq + (D / 4) * r; g.moveTo(x, y + 1).lineTo(x, y + D / 4).stroke({ color: lit ? 0x1e100a : 0x140a06, width: 1 }); if (hs(seed + r * 7, k) < 0.12) g.rect(x + 2, y + 2, 5, 2).fill({ color: lit ? 0x5a3424 : 0x3a2016 }); }
+      g.moveTo(ax, ay + D).lineTo(bx, by + D).stroke({ color: 0xff6a1a, width: 1.5, alpha: 0.7 }); // 밑동의 숯불 테
+      g.moveTo(ax, ay + D - 2).lineTo(bx, by + D - 2).stroke({ color: 0xc83a10, width: 2, alpha: 0.35 });
+      g.moveTo(ax, ay + D + 2).lineTo(bx, by + D + 2).stroke({ color: 0xff8a2a, width: 2, alpha: 0.18 });
+      g.moveTo(ax, ay).lineTo(bx, by).stroke({ color: lit ? 0x7a5240 : 0x5a3a2c, width: 2 }); // 갓돌
+    };
+    for (let j = jA; j <= jT; j++) for (let i = lad.i0; i <= lad.i1; i++) {
+      if (!way(i, j)) continue;
+      if (!way(i, j + 1)) face([i, j + 1], [i + 1, j + 1], true, i * 31 + j);
+      if (!way(i + 1, j)) face([i + 1, j], [i + 1, j + 1], false, i * 17 + j * 3);
+      // 위쪽(뒤) 가장자리는 어두운 테만
+      if (!way(i, j - 1) && j > jA) { const [x0, y0] = iso(i, j), [x1, y1] = iso(i + 1, j); g.moveTo(x0, y0).lineTo(x1, y1).stroke({ color: 0x140a06, width: 2 }); }
+      if (!way(i - 1, j)) { const [x0, y0] = iso(i, j), [x1, y1] = iso(i, j + 1); g.moveTo(x0, y0).lineTo(x1, y1).stroke({ color: 0x140a06, width: 2 }); }
+      // 깨진 모서리 · 금
+      if (hs(i, j) < 0.3) { const [cx, cy] = iso(i + 0.15 + hs(j, i) * 0.7, j + 0.95); g.poly([cx - 4, cy, cx + 3, cy - 1, cx, cy + 3]).fill({ color: 0x140a06 }); }
+      if (hs(i + 5, j) < 0.25) { const [x0, y0] = iso(i + 0.3, j + 0.2), [x1, y1] = iso(i + 0.6, j + 0.7); g.moveTo(x0, y0).lineTo((x0 + x1) / 2 + 2, (y0 + y1) / 2).lineTo(x1, y1).stroke({ color: 0x1a0e0a, width: 1 }); }
+    }
+    if (this.ladPosts.length) return; // 말뚝 · 문틀 · 등잔은 한 번만
+    const mk = (z: number) => { const q = new Graphics(); q.zIndex = z; q.eventMode = 'none'; this.objects.addChild(q); this.ladPosts.push(q); return q; };
+    const lamp = (q: Graphics, x: number, y: number) => {
+      q.moveTo(x, y).lineTo(x, y + 5).stroke({ color: 0x2a2420, width: 1 });
+      q.poly([x - 3, y + 5, x + 3, y + 5, x + 2, y + 11, x - 2, y + 11]).fill({ color: 0x3a3230 }); q.rect(x - 1.5, y + 6, 3, 4).fill({ color: 0xffb04a }); q.rect(x - 0.5, y + 7, 1, 2).fill({ color: 0xfff0c0 });
+      const gl = new Sprite(this.glowTex()); gl.anchor.set(0.5); gl.scale.set(0.55); gl.tint = 0xff9a4a; gl.blendMode = 'add'; gl.position.set(x, y + 8); this.lights.addChild(gl);
+      const [ii, jj] = [Math.floor(((x / (TW / 2)) + (y / (TH / 2))) / 2), Math.floor(((y / (TH / 2)) - (x / (TW / 2))) / 2)]; this.glows.push({ s: gl, i: ii, j: jj });
+    };
+    const post = (q: Graphics, i: number, j: number, hgt: number, fallen: boolean) => {
+      const [x, y] = iso(i, j);
+      q.ellipse(x, y, 5, 2).fill({ color: 0x0e0806, alpha: 0.7 });
+      if (fallen) { q.moveTo(x - 2, y).lineTo(x + 18, y - 6).stroke({ color: 0x2e2a28, width: 3 }); q.circle(x + 19, y - 7, 2.4).fill({ color: 0x3e3a36 }); q.ellipse(x, y, 4, 1.6).fill({ color: 0x2a2624 }); return; }
+      q.ellipse(x, y - 1, 4, 1.6).fill({ color: 0x2a2624 });
+      q.rect(x - 1.2, y - hgt, 2.4, hgt).fill({ color: 0x2e2a28 }); q.rect(x - 1.2, y - hgt, 1, hgt).fill({ color: 0x5e5852 });
+      q.circle(x, y - hgt - 1.5, 2.6).fill({ color: 0x3e3a36 }); q.circle(x - 0.8, y - hgt - 2.2, 1).fill({ color: 0x8a8278 });
+      for (let k = 0; k < 3; k++) q.rect(x - 1.2, y - 6 - hs(i * 9 + k, j) * (hgt - 8), 2, 1).fill({ color: 0x7a3a1a }); // 녹
+    };
+    const chain = (q: Graphics, a: [number, number], b: [number, number], hgt: number, sag: number) => {
+      const [ax, ay] = iso(a[0], a[1]), [bx, by] = iso(b[0], b[1]);
+      const n = 12; for (let k = 0; k <= n; k++) { const tq = k / n, x = ax + (bx - ax) * tq, y = ay + (by - ay) * tq - hgt + Math.sin(tq * Math.PI) * sag; q.ellipse(x, y, k % 2 ? 1.6 : 1.1, k % 2 ? 1 : 1.5).stroke({ color: 0x6a645c, width: 1 }); }
+    };
+    // 양옆 줄서기 말뚝 (두 칸마다 · 둑길이 꺾이면 따라 꺾인다) · 사이 쇠사슬 — 오른쪽 둘째는 쓰러져 사슬이 땅에 끌린다
+    const edge = (j: number, sd: number) => { let lo = 1e9, hi = -1e9; for (let i = lad.i0; i <= lad.i1; i++) if (walkable(this.zone, i, Math.floor(j))) { lo = Math.min(lo, i); hi = Math.max(hi, i); } return sd ? hi + 0.86 : lo + 0.14; };
+    [0, 1].forEach((sd) => {
+      let prev: [number, number] | null = null, prevFallen = false;
+      for (let j = jA + 1.5, n = 0; j < jL; j += 2, n++) {
+        const si = edge(j, sd), fallen = sd === 1 && n === 1, q = mk(si + j + 0.98);
+        post(q, si, j, 22, fallen);
+        if (prev) chain(q, prev, [si, j], fallen || prevFallen ? 6 : 20, fallen || prevFallen ? 7 : 5);
+        prev = [si, j]; prevFallen = fallen;
+      }
+    });
+    // 들머리 문틀: 높은 기둥 둘 · 가로대 · 반달을 오려 낸 쇠판 · 바깥쪽에 등잔
+    const gL: [number, number] = [ci - 0.04, jA + 0.12], gR: [number, number] = [ci + 2.04, jA + 0.12];
+    const qL = mk(gL[0] + gL[1] + 0.98), qR = mk(gR[0] + gR[1] + 0.98);
+    post(qL, gL[0], gL[1], 40, false); post(qR, gR[0], gR[1], 40, false);
+    { const [ax, ay] = iso(gL[0], gL[1]), [bx, by] = iso(gR[0], gR[1]); qR.moveTo(ax, ay - 38).lineTo(bx, by - 38).stroke({ color: 0x2e2a28, width: 3 }); qR.moveTo(ax, ay - 39).lineTo(bx, by - 39).stroke({ color: 0x5e5852, width: 1 });
+      const mx = (ax + bx) / 2, my = (ay + by) / 2 - 38;
+      qR.moveTo(mx - 6, my + 1).lineTo(mx - 6, my + 4).stroke({ color: 0x4a4642, width: 1 }); qR.moveTo(mx + 6, my + 1).lineTo(mx + 6, my + 4).stroke({ color: 0x4a4642, width: 1 });
+      qR.poly([mx - 9, my + 4, mx + 9, my + 4, mx + 9, my + 15, mx - 9, my + 15]).fill({ color: 0x2a2622 }); qR.poly([mx - 9, my + 4, mx + 9, my + 4, mx + 9, my + 5, mx - 9, my + 5]).fill({ color: 0x6a645c });
+      qR.circle(mx, my + 9.5, 3.6).fill({ color: 0xe8c070 }); qR.circle(mx + 1.6, my + 9, 3.3).fill({ color: 0x2a2622 }); // 반달 (불빛이 비친다)
+    }
+    { const [x, y] = iso(gL[0], gL[1]); qL.moveTo(x, y - 30).lineTo(x - 7, y - 30).stroke({ color: 0x2e2a28, width: 2 }); lamp(qL, x - 7, y - 30); }
+    { const [x, y] = iso(gR[0], gR[1]); qR.moveTo(x, y - 30).lineTo(x + 7, y - 30).stroke({ color: 0x2e2a28, width: 2 }); lamp(qR, x + 7, y - 30); }
+    // 디딤터 앞 귀퉁이 등잔 둘 (사다리 밑동을 비춘다)
+    for (const li of [lad.i0 + 0.3, lad.i1 + 0.7]) { const lj = jL + 1.5, q = mk(li + lj + 0.98); post(q, li, lj, 26, false); const [x, y] = iso(li, lj); q.moveTo(x, y - 24).lineTo(x + (li < ci ? 6 : -6), y - 24).stroke({ color: 0x2e2a28, width: 2 }); lamp(q, x + (li < ci ? 6 : -6), y - 24); }
   }
   /** 145차 찬송의 대회당 안쪽 바닥: 제단 단(한 단 높은 돌판 · 앞 모서리 빛) · 남쪽 문에서 제단까지 가운데 통로의 검붉은 융단(금 테 · 두 칸마다 금 띠) */
   private drawNaveFloor(g: Graphics) {
@@ -9547,6 +9630,26 @@ export class WorldScene {
     p.path = []; p.target = null; this.kite = false;
     return new Promise((res) => { p.climb = { pts: [[x, v.at + 1.5], [x, v.at - 4]], k: 0, speed: 2.3, fade: 2.4, done: res }; setTimeout(() => { if (p.climb) { p.climb = undefined; res(); } }, 6000); });
   }
+  /** 150차 14층: 둑길을 따라 사다리 앞 문턱까지 걸어간다 — 닿으면 true · 다른 데를 누르거나 길이 막히거나 쓰러지면 false */
+  private ladderWalk: ((ok: boolean) => void) | null = null;
+  walkToLadder(): Promise<boolean> {
+    const h = this.zone.hell, p = this.player;
+    if (!h?.lad || this.dead || this.zone.interior) return Promise.resolve(false);
+    this.ladderWalk?.(false); this.ladderWalk = null;
+    const i = Math.floor(p.x), j = Math.floor(p.y);
+    if (j === h.up.j && i >= h.up.i && i <= h.up.i + 1) return Promise.resolve(true);
+    const goal: [number, number] = [h.up.i + (p.x > h.up.i + 1 ? 1 : 0), h.up.j];
+    p.target = null; this.kite = false;
+    if (!this.walkTo(goal[0], goal[1])) return Promise.resolve(false);
+    this.rippleAt(goal[0], goal[1]);
+    return new Promise((res) => {
+      let done = false;
+      const fin = (ok: boolean) => { if (done) return; done = true; if (this.ladderWalk === fin) this.ladderWalk = null; res(ok); };
+      this.ladderWalk = fin;
+      const watch = () => { if (done) return; if (this.dead || !this.player.sprite || this.player.sprite.destroyed || (!this.player.path.length && this.ladderWalk === fin && !(Math.floor(this.player.y) === h.up.j))) { fin(false); return; } setTimeout(watch, 250); };
+      setTimeout(watch, 400);
+    });
+  }
   /**
    * 147차 14층 사다리 오르기: 문 앞에서 사다리에 붙어 등을 보인 채 손발을 번갈아 한 칸씩 — 굴뚝 위 좁은 하늘빛 속으로 사라진다 (2초 남짓).
    * 한 칸마다 몸이 툭 올라가고 잠깐 멈춘다 (매끈하게 미끄러지지 않게) · 가로대를 잡는 소리 대신 작은 쇳소리 불티
@@ -9556,20 +9659,20 @@ export class WorldScene {
     if (!gt) return Promise.resolve();
     p.path = []; p.target = null; this.kite = false; this.cancelActs();
     const cx = gt.i0 + gt.w / 2, cy = gt.j0 + gt.d * 0.45; // 148차: 남북이 뒤집힌 14층 — 사다리는 문 칸 한가운데 (북쪽에서 다가와 붙는다)
-    p.x = cx; p.y = cy; p.dir = 'ne';
-    const RUNGS = 16, PER = 0.13, TOTAL = RUNGS * PER, RISE = 190;
+    p.x = cx; p.y = cy; p.dir = 'ne'; p.zb = 3; // 150차: 사다리 그림(띠마다 깊이가 다르다)보다 늘 앞에 — 가로대가 몸을 가리지 않게
+    const RUNGS = 22, PER = 0.13, TOTAL = RUNGS * PER, RISE = 260; // 150차: 끝없는 사다리 — 더 높이 올라가 연기 속으로
     return new Promise((res) => {
       const t0 = performance.now();
       const tick = () => {
-        if (this.dead || !this.player.sprite || this.player.sprite.destroyed) { res(); return; }
+        if (this.dead || !this.player.sprite || this.player.sprite.destroyed) { p.zb = undefined; res(); return; }
         const tt = (performance.now() - t0) / 1000;
-        if (tt >= TOTAL) { p.seatDy = undefined; p.sprite.alpha = 1; res(); return; }
+        if (tt >= TOTAL) { p.seatDy = undefined; p.sprite.alpha = 1; p.zb = undefined; res(); return; }
         p.x = cx; p.y = cy; p.path = []; // 사다리에 붙어 있는 동안은 아무것도 밀어내지 못한다 (닫힌 문턱 칸 · 몸 부딪힘)
         const n = Math.floor(tt / PER), f = (tt % PER) / PER, step = f < 0.45 ? f / 0.45 : 1; // 한 칸: 빠르게 올라붙고 잠깐 멈춘다
         p.seatDy = -(n + step) * (RISE / RUNGS);
         p.dir = n % 2 ? 'ne' : 'nw'; // 손발을 번갈아 — 몸이 좌우로 조금씩 비틀린다
         p.act = { anim: 'walk', t: (n % 2) * 0.25 + step * 0.2 };
-        p.sprite.alpha = tt > TOTAL * 0.7 ? Math.max(0, 1 - (tt - TOTAL * 0.7) / (TOTAL * 0.3)) : 1;
+        p.sprite.alpha = tt > TOTAL * 0.55 ? Math.max(0, 1 - (tt - TOTAL * 0.55) / (TOTAL * 0.45)) : 1;
         requestAnimationFrame(tick);
       };
       tick();
@@ -9671,10 +9774,14 @@ export class WorldScene {
     if (this.dead) return;
     const h = this.zone.hell!;
     const i = Math.floor(p.x), j = Math.floor(p.y);
-    const atUp = (h.exit === 'ford' && j <= h.up.j + 1 && Math.abs(i - h.up.i - 0.5) <= 2.5) || (h.exit === 'gate' && j <= h.up.j && Math.abs(i - h.up.i) <= 1); // 93차: 거대한 문의 문턱
+    // 150차 14층: 사다리 앞 문턱(디딤터 남쪽 끝 두 칸)에서만 — 예전 식(j ≤ 문턱 줄)은 남북이 뒤집힌 14층에선 지도 북쪽 전체의 세 칸 너비 기둥이 '문턱'이 되어,
+    //   그 줄을 지나기만 해도 닫힌 문에 막혀 대기소로 튕겨 나갔다
+    const lad = h.lad;
+    const atUp = lad ? j === h.up.j && i >= h.up.i && i <= h.up.i + 1 : (h.exit === 'ford' && j <= h.up.j + 1 && Math.abs(i - h.up.i - 0.5) <= 2.5) || (h.exit === 'gate' && j <= h.up.j && Math.abs(i - h.up.i) <= 1); // 93차: 거대한 문의 문턱
     const atDown = j >= this.zone.H - 2 && Math.abs(i - h.down.i) <= 1;
+    if (atUp && this.ladderWalk) { const lw = this.ladderWalk; this.ladderWalk = null; this.edgeArm.up = false; p.path = []; lw(true); return; } // 들머리를 눌러 걸어온 길 — main이 이어서 오른다
     if (atUp && this.edgeArm.up) { this.edgeArm.up = false; p.path = []; this.hooks.hellAct('up'); }
-    if (!atUp && j > h.up.j + 3) this.edgeArm.up = true;
+    if (!atUp && (lad ? j < h.up.j - 2 : j > h.up.j + 3)) this.edgeArm.up = true;
     if (atDown && this.edgeArm.down) { this.edgeArm.down = false; p.path = []; this.hooks.hellAct('down'); }
     if (!atDown && j < this.zone.H - 4) this.edgeArm.down = true;
   }
@@ -10351,7 +10458,7 @@ export class WorldScene {
     this.shakeT = Math.max(this.shakeT, 0.9); this.shakeA = Math.max(this.shakeA, 6);
     for (let k = -2; k <= 2; k++) this.burst(h.up.i + 0.5 + k, h.up.j + 0.6, 0xc8b89a, 14);
     this.clearBuildings();
-    this.hooks.notice(t().gateOpened.replace('{n}', String(h.floor - 1)));
+    this.hooks.notice(h.lad ? t().ladderOpened : t().gateOpened.replace('{n}', String(h.floor - 1))); // 150차 14층: 문이 아니라 사다리
     // 영혼들이 우르르 — 층주의 터 둘레에서 나타나 문으로 걸어가 사라진다
     for (let k = 0; k < 12; k++) setTimeout(() => this.spawnFlock(), k * 380);
   }
@@ -13267,6 +13374,7 @@ export class WorldScene {
   /** 19차: 구역 끝 너머를 눌렀다 → 끝 칸까지 걸어가면 이웃 구역으로 */
   private edgeWant: 'w' | 'e' | 'n' | 's' | null = null;
   private moveToScreen(gx: number, gy: number, fx = true) {
+    if (this.ladderWalk) { const lw = this.ladderWalk; this.ladderWalk = null; lw(false); } // 150차: 사다리로 걷던 중 다른 곳을 눌렀다
     const { wx, wy } = this.toWorld(gx, gy);
     let x = (wx / (TW / 2) + wy / (TH / 2)) / 2, y = (wy / (TH / 2) - wx / (TW / 2)) / 2;
     const e = this.zone.edges;
@@ -13286,6 +13394,8 @@ export class WorldScene {
     }
     const hd = this.zone.hell?.deep, ti0 = Math.floor(x), tj0 = Math.floor(y);
     if (this.zone.hell && !this.zone.interior && this.prisonTap(ti0, tj0, hd)) return; // 59차 7층 감옥문 · 검은 바다
+    const lad = this.zone.hell?.lad;
+    if (lad && !this.zone.interior && ti0 >= lad.mouth.i && ti0 <= lad.mouth.i + 1 && tj0 >= lad.mouth.j && tj0 <= lad.mouth.j + 1) { this.cancelActs(); this.hooks.hellAct('ladder'); return; } // 150차 14층: 둑길 들머리(길목)를 눌렀다 — 걸어가서 사다리를 오른다
     if (!this.edgeWant && this.realm === 'heaven' && !this.asking && this.hooks.skyAsk) { // 139차 천국 하늘(섬 곁의 허공)을 눌렀다 — 번지 점프
       const sk = this.skyEdge(ti0, tj0);
       if (sk) {
@@ -13422,7 +13532,7 @@ export class WorldScene {
       if (hb && ['food', 'cafe', 'mart'].includes(roomKindOf(hb))) this.hooks.heavenFood(this.nameOf(hb)); // 21차: 천국의 가게는 모두 열려 있다
       return;
     }
-    if (k === -2) { this.hooks.hellAct('up'); return; }
+    if (k === -2) { this.cancelActs(); this.hooks.hellAct(this.zone.hell?.lad ? 'ladder' : 'up'); return; } // 150차 14층: 들머리 · 사다리 앞 어디서든 — 걸어가서 오른다
     if (k === -3) { this.hooks.hellAct('down'); return; }
     if (k === -1 && this.zone.interior) { this.cancelActs(); this.walkTo(this.zone.interior.exit.i, this.zone.interior.exit.j); return; }
     if (k === -1) {
@@ -13436,7 +13546,7 @@ export class WorldScene {
     if (b.cat === 'loan' || b.cat === 'hbank' || b.cat === 'atone' || b.cat === 'hymnhall') { this.goEnter(k); return; } // 지옥 마을: 베스크 대부소 · 지옥 은행 · 속죄의 회당 · 145차 13층 찬송의 대회당
     if (b.hk === 'navedoor') { this.cancelActs(); const ex = this.zone.hell?.nave?.exit; if (ex) { this.walkTo(ex.i, ex.j); this.naveExitWant = true; } return; } // 145차 대회당 안쪽: 나가는 문
     if (b.cat === 'rebirth') { this.cancelActs(); this.hooks.hellAct('up'); return; } // 1층 골목 끝: 지옥 로비 (통행·손들 장면은 main)
-    if (b.cat === 'upgate') { this.cancelActs(); this.hooks.hellAct('up'); return; } // 93차: 위층으로 가는 거대한 문 (열렸으면 오르고, 닫혔으면 문지기가 막는다)
+    if (b.cat === 'upgate') { this.cancelActs(); this.hooks.hellAct(this.zone.hell?.lad ? 'ladder' : 'up'); return; } // 150차 14층 사다리: 둑길을 걸어가서 오른다 · 93차: 위층으로 가는 거대한 문 (열렸으면 오르고, 닫혔으면 문지기가 막는다)
     if (b.cat === 'staffdoor') { if (this.invisible) { this.cancelActs(); this.hooks.hellAct('down'); return; } if (this.pressDeepDoor()) return; const g = this.walkers.find((w) => w.staffGuard && w.down <= 0); if (g) this.approach(g, 'talk'); return; } // 93차: 직원 전용 문 — 앞의 경비병에게 (94차 후속: 관리자 투명은 바로 지나간다)
     const opts: { label: string; act: () => void }[] = [];
     if (canEnter(b) && this.realm === 'real') opts.push({ label: L.goInside, act: () => this.goEnter(k) });
@@ -16941,6 +17051,13 @@ export class WorldScene {
         w.path = []; w.climb = { pts: [[x, v.at + 1.2], [x + (Math.random() - 0.5) * 0.6, v.at - 7]], k: 0, speed: w.speed * 1.1, fade: 3.2 };
         return;
       }
+      if (h?.lad && (w.leaveT || Math.hypot(w.x - h.up.i - 1, w.y - h.up.j - 0.5) < 1.2)) { // 150차 14층: 사다리에 붙어 한 칸씩 올라 연기 속으로
+        if (!w.leaveT) { w.path = []; w.x = h.up.i + 1; w.y = h.up.j + 1.45; w.dir = 'ne'; w.zb = 3; }
+        w.leaveT = (w.leaveT ?? 0) + dt; w.x = h.up.i + 1; w.y = h.up.j + 1.45;
+        w.seatDy = -Math.floor(w.leaveT / 0.14) * 12 - Math.min(1, (w.leaveT % 0.14) / 0.06) * 12;
+        w.sprite.alpha = Math.max(0, 1 - Math.max(0, w.leaveT - 0.9) / 1.2); if (w.leaveT > 2.15) this.removeWalker(w);
+        return;
+      }
       if (!h || (!v?.stair && Math.hypot(w.x - h.up.i - 0.5, w.y - h.up.j - 0.5) < 1.2) || (!moving && !w.path.length && !w.climb)) { w.leaveT = (w.leaveT ?? 0) + dt; w.sprite.alpha = Math.max(0, 1 - w.leaveT / 0.8); if (w.leaveT > 0.85) this.removeWalker(w); }
       return;
     }
@@ -17558,7 +17675,7 @@ export class WorldScene {
         for (const [code, f] of [[-2, h.up], [-3, h.down]] as const) {
           if (code === -2 && h.exit === 'alley') continue; // 1층: 골목 끝 환생 로비 건물의 문으로
           if (h.nave || (code === -3 && h.floor >= OPEN_FLOORS)) continue; // 145차: 13층 계단은 찬송의 대회당 밑 · 대회당 안쪽엔 계단이 없다
-          const d = Math.hypot(f.i + 0.5 - p.x, f.j + 0.5 - p.y);
+          const d = Math.min(Math.hypot(f.i + 0.5 - p.x, f.j + 0.5 - p.y), code === -2 && h.lad ? Math.hypot(h.lad.mouth.i + 1 - p.x, h.lad.mouth.j + 0.5 - p.y) : 99); // 150차 14층: 둑길 들머리에서도
           if (d < fd + 0.4) { fd = d; found = code; }
         }
       }
@@ -17596,8 +17713,12 @@ export class WorldScene {
           const f = found === -2 ? this.zone.hell!.up : this.zone.hell!.down;
           fx = f.i + 0.5; fy = f.j + 0.5;
           const L = t();
-          const ex = this.zone.hell!.exit;
-          place(found === -2 ? (ex === 'ferry' ? L.ferryLabel : ex === 'ford' ? L.fordLabel : ex === 'gate' ? L.gateLabel : L.hellUp) : L.hellDownEdge, found === -2 ? (ex === 'ferry' ? (this.bossDown ? L.ferryOpen : L.ferryLocked) : ex === 'ford' ? (this.bossDown ? L.fordOpen : L.fordLocked) : ex === 'gate' ? (this.upGateOpen() ? L.gateOpenTag : L.gateShutTag) : '') : L.hellDownUp);
+          const ex = this.zone.hell!.exit, lad = this.zone.hell!.lad;
+          if (found === -2 && lad) { // 150차 14층: 들머리 쪽이면 아이콘도 들머리에 · 이름은 사다리
+            const m = lad.mouth, nearMouth = Math.hypot(m.i + 1 - p.x, m.j + 0.5 - p.y) < Math.hypot(f.i + 1 - p.x, f.j + 0.5 - p.y);
+            if (nearMouth) { fx = m.i + 1; fy = m.j + 0.3; } else { fx = f.i + 1; }
+            place(L.ladderName, this.upGateOpen() ? L.ladderDownTag : L.ladderUpTag);
+          } else place(found === -2 ? (ex === 'ferry' ? L.ferryLabel : ex === 'ford' ? L.fordLabel : ex === 'gate' ? L.gateLabel : L.hellUp) : L.hellDownEdge, found === -2 ? (ex === 'ferry' ? (this.bossDown ? L.ferryOpen : L.ferryLocked) : ex === 'ford' ? (this.bossDown ? L.fordOpen : L.fordLocked) : ex === 'gate' ? (this.upGateOpen() ? L.gateOpenTag : L.gateShutTag) : '') : L.hellDownUp);
         } else {
           const b = this.zone.buildings[found];
           const f = this.frontCached(found)!;

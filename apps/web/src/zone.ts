@@ -52,7 +52,7 @@ export type HellBuildKind = 'thatch' | 'prison' | 'bonehouse' | 'carcass' | 'bon
 /** fence o: 0 = i 방향, 1 = j 방향, 2 = 모서리 기둥 */
 export interface Prop { i: number; j: number; kind: 'tree' | 'lamp' | 'pillar' | 'cart' | 'fence' | 'pole' | 'spirit' | 'moto' | 'plant' | 'bin' | 'stools' | 'pushcart' | HellDecorKind | 'sunbed' | 'parasol' | 'giraffe' | 'elephant' | 'lion' | 'zebra' | 'flamingo' | 'panda' | 'fountain' | 'balloons' | 'icecream' | 'zoobar' | 'zoogate' | 'hcafe' | 'hcart' | 'swimmer' | 'ktree' | 'klamp' | 'kbusstop' | 'kmetro' | 'kplanter' | 'kbench' | 'kbollard' | 'dwall' | 'xbarrier' | 'xhedge' | 'xhedgek'; o?: number }
 /** 지옥 소품: 경계 바위·성벽, 뼈, 해골 더미, 꼬챙이, 가마솥, 철창, 마을 불빛, 고문 장면(움직임) */
-export type HellDecorKind = 'wall' | 'crag' | 'bones' | 'skulls' | 'stake' | 'cauldron' | 'pyre' | 'burntree' | 'burncorpse' | 'cage' | 'lantern' | 'bonfire' | 'torture' | 'htree' | 'rock' | 'crack' | 'dicetable' | 'campfire' | 'junk' | 'reeds' | 'mattress' | 'anvil' | 'forge' | 'maskpost' | 'tent' | 'mirrorpost' | 'pgate' | 'bigmirror' | 'streetclock' | 'clocksculpt'; // 95차: 9층 시계 조형물 // 46차: 서큐버스의 작은 천막 // 43차: 가면을 줄줄이 건 나무 기둥 (5층)
+export type HellDecorKind = 'wall' | 'crag' | 'bones' | 'skulls' | 'stake' | 'cauldron' | 'pyre' | 'burntree' | 'burncorpse' | 'cage' | 'lantern' | 'bonfire' | 'torture' | 'htree' | 'rock' | 'crack' | 'dicetable' | 'campfire' | 'junk' | 'reeds' | 'mattress' | 'anvil' | 'forge' | 'maskpost' | 'tent' | 'mirrorpost' | 'pgate' | 'bigmirror' | 'streetclock' | 'clocksculpt' | 'sunkoven' | 'crustrock' | 'cartwreck' | 'rollpin' | 'sackheap'; // 150차: 14층 재 구덩이 바다의 잔해 // 95차: 9층 시계 조형물 // 46차: 서큐버스의 작은 천막 // 43차: 가면을 줄줄이 건 나무 기둥 (5층)
 /** 차가 달리는 구간: j 행의 i0~i1, dir = +1 이면 +i 방향 */
 export interface Lane { j: number; i0: number; i1: number; dir: 1 | -1 }
 export interface Zone {
@@ -178,6 +178,8 @@ export interface HellInfo {
   /** 145차 찬송의 대회당 안쪽 (13층 인스턴트): 인시토르가 솟는 자리 · 이 줄(j)을 넘어 제단 쪽으로 가면 솟는다 · 나가는 문 앞 · 들어와 서는 자리 */
   /** 148차 시험: 사제의 부활 캡슐 앞 샤워 자리 (7층 층계 대기소) */
   capsules?: { i: number; j: number; big: boolean }[];
+  /** 150차 14층: 층계 대기소 들머리에서 남쪽 바다로 뻗은 둑길 — 들머리 칸 · 둑길과 끝 디딤터를 감싼 네모 (들머리를 누르면 사다리까지 걸어가 오른다) */
+  lad?: { mouth: { i: number; j: number }; i0: number; i1: number; j0: number; j1: number };
   nave?: { ins: [number, number]; trig: number; exit: { i: number; j: number }; enter: { i: number; j: number }; /** 148차 제단 뒤 사다리 문 (14층으로 오르내린다) — 그 앞 칸 */ ladder: { i: number; j: number } };
 }
 

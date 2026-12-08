@@ -26,7 +26,7 @@ export function fieldHpMul(f: number): number {
  * 10층부터 파티 층이라 체력 몫(fieldHpMul)이 두 배로 뛰며 노전도 함께 뛰던 것(12층 700~1,800 · 13층 사나운 놈 3,000 넘게)을,
  * 한 마리 평균 10층 약 300 · 11층 360 · 12층 430 · 13층 480(사나운 놈 섞어 약 500)으로. 9층까지는 그대로
  */
-const CASH_FLOOR = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.556, 0.414, 0.386, 0.268, 0.25]; // 147차 14층: 한 마리 평균 약 540
+const CASH_FLOOR = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.556, 0.414, 0.386, 0.268, 0.25]; // 147차 14층: 한 마리 평균 약 540 → 150차 약 440 (굶은 배급줄이 둘씩 나오며 한 마리 몫이 반 — 한 쌍이면 예전 한 마리 몫)
 export function cashFloorMul(f: number): number { return CASH_FLOOR[Math.max(0, Math.min(14, Math.round(f)))] ?? 1; }
 /** 101차 들판 악마의 한 대: 싸움이 짧아진 만큼 조금 더 아프게 (1~9층 × 1.15 · 10층부터 × 1.05) · 103차 1층 × 1.6 (한 대 평균 14 → 20, 2층은 26) */
 export function fieldDmgMul(f: number): number {
@@ -51,7 +51,7 @@ export function floorCurve(f: number) {
  * 80차 난이도 B안: 9층부터의 기사급 괴물(그 층의 주력 — 떼 · 해골 · 먼저 덤비지 않는 망자 · 층주는 빼고)은 피해 × 0.7.
  * 회피 기반 싸움이라 한 마리와 1:1을 할 때 잘 키운 사람은 이기고, 약한 사람은 물약을 태워야 겨우 한 마리를 잡는 선에 맞췄다
  */
-export const KNIGHT_CLASS = new Set(['loopwraith', 'clockknight', 'blackservant', 'fallenknight', 'paperwraith', 'blankfiend', 'memcollector', 'ironmask', 'dominion', 'palacegiant', 'formless', 'voidgiant', 'abyssshadow']);
+export const KNIGHT_CLASS = new Set(['loopwraith', 'clockknight', 'blackservant', 'fallenknight', 'paperwraith', 'blankfiend', 'memcollector', 'ironmask', 'dominion', 'palacegiant', 'formless', 'voidgiant', 'abyssshadow', 'doughfiend', 'rationkeeper']); // 150차: 14층 주력(반죽귀 · 배급 집행관)도 13층처럼 기사급 (굶은 배급줄은 떼 · 화덕 해골은 해골이라 뺀다)
 export const knightMul = (key: string, f: number) => (f >= 9 && KNIGHT_CLASS.has(key) ? 0.7 : 1);
 /**
  * 125차 → 126차 층주 체력을 올린 몫 — 경험치 · 노전도 그만큼 (기여도대로 나누므로 여럿이 나눠도 한 사람 몫이 예전 혼자 몫쯤)
@@ -62,7 +62,7 @@ export const BOSS_PAY: Record<string, number> = { ashgal: 1.1, gurma: 1.45, sera
  * 처음 값은 예전 층별 명중(1층 4 … 13층 26)을 그대로 옮긴 것: 보통 괴물은 공격력 7+층, 층주는 그 층 갑옷을 입은 사람을 넷에 셋은 맞히게(공격력 10+층),
  * 필드 보스는 열에 여섯쯤(공격력 9+층). 괴물마다 따로 고치면 된다 — 영격을 3 올리면 명중 +1 (주사위 한 눈, 5%)
  */
-export const MON_ACC: Record<string, [number, number]> = { ashbug: [1, 8], ashen: [1, 8], bonewalker: [1, 8], gateyak: [1, 8], ashgal: [21, 11], mudworm: [1, 9], glutton: [1, 9], bogdead: [1, 9], gurma: [30, 12], pactworm: [3, 10], haggler: [3, 10], debtbones: [3, 10], broker: [3, 10], chainbones: [6, 11], cinderimp: [6, 11], hammerman: [6, 11], ironclad: [6, 11], barkan: [36, 14], serane: [33, 13], glassspider: [12, 13], mimic: [12, 13], shardknight: [12, 13], mirrorbones: [12, 13], lostreflection: [12, 13], lilmir: [39, 16], chainfiend: [18, 14], drownedwraith: [18, 14], jailer: [18, 14], drownbones: [18, 14], chaindead: [18, 14], dorkain: [42, 17], shadowwolf: [24, 15], hornhunter: [24, 15], headless: [24, 15], huntbones: [24, 15], hunted: [24, 15], fenrza: [42, 18], tickbug: [30, 16], loopwraith: [30, 16], clockknight: [30, 16], clockbones: [30, 16], stillcitizen: [30, 16], crovel: [51, 19], rotworm: [36, 17], blackservant: [36, 17], fallenknight: [36, 17], rotbones: [36, 17], feastghost: [36, 17], morbia: [51, 20], paperwraith: [39, 18], blankfiend: [39, 18], memcollector: [39, 18], inkbones: [39, 18], lostname: [39, 18], enochra: [48, 21], ironmask: [45, 19], dominion: [45, 19], palacegiant: [45, 19], palacebones: [45, 19], courtier: [45, 19], thanator: [51, 22], harden: [51, 22], formless: [54, 20], voidgiant: [54, 20], abyssshadow: [54, 20], formlessking: [54, 23], rokk: [12, 10], gulon: [24, 11], merk: [24, 12], ferron: [27, 13], maskfiend: [6, 12], whisperer: [6, 12], puppetsoldier: [6, 12], maskbones: [6, 12], marcion: [36, 15], manette: [30, 14], irene: [30, 15], varg: [33, 16], ornel: [36, 17], temrok: [42, 18], molden: [42, 19], nomel: [42, 20], argon: [42, 21], nullmaw: [45, 22], insitor: [54, 23], starveling: [57, 21], doughfiend: [57, 22], rationkeeper: [60, 22], ovenbones: [51, 20], banchi: [60, 25], ovenboar: [51, 24] }; // 147차 14층: 13층보다 한 칸씩 (내려갈수록 혼자 버티기 힘들다)
+export const MON_ACC: Record<string, [number, number]> = { ashbug: [1, 8], ashen: [1, 8], bonewalker: [1, 8], gateyak: [1, 8], ashgal: [21, 11], mudworm: [1, 9], glutton: [1, 9], bogdead: [1, 9], gurma: [30, 12], pactworm: [3, 10], haggler: [3, 10], debtbones: [3, 10], broker: [3, 10], chainbones: [6, 11], cinderimp: [6, 11], hammerman: [6, 11], ironclad: [6, 11], barkan: [36, 14], serane: [33, 13], glassspider: [12, 13], mimic: [12, 13], shardknight: [12, 13], mirrorbones: [12, 13], lostreflection: [12, 13], lilmir: [39, 16], chainfiend: [18, 14], drownedwraith: [18, 14], jailer: [18, 14], drownbones: [18, 14], chaindead: [18, 14], dorkain: [42, 17], shadowwolf: [24, 15], hornhunter: [24, 15], headless: [24, 15], huntbones: [24, 15], hunted: [24, 15], fenrza: [42, 18], tickbug: [30, 16], loopwraith: [30, 16], clockknight: [30, 16], clockbones: [30, 16], stillcitizen: [30, 16], crovel: [51, 19], rotworm: [36, 17], blackservant: [36, 17], fallenknight: [36, 17], rotbones: [36, 17], feastghost: [36, 17], morbia: [51, 20], paperwraith: [39, 18], blankfiend: [39, 18], memcollector: [39, 18], inkbones: [39, 18], lostname: [39, 18], enochra: [48, 21], ironmask: [45, 19], dominion: [45, 19], palacegiant: [45, 19], palacebones: [45, 19], courtier: [45, 19], thanator: [51, 22], harden: [51, 22], formless: [54, 20], voidgiant: [54, 20], abyssshadow: [54, 20], formlessking: [54, 23], rokk: [12, 10], gulon: [24, 11], merk: [24, 12], ferron: [27, 13], maskfiend: [6, 12], whisperer: [6, 12], puppetsoldier: [6, 12], maskbones: [6, 12], marcion: [36, 15], manette: [30, 14], irene: [30, 15], varg: [33, 16], ornel: [36, 17], temrok: [42, 18], molden: [42, 19], nomel: [42, 20], argon: [42, 21], nullmaw: [45, 22], insitor: [54, 23], starveling: [57, 20], doughfiend: [57, 20], rationkeeper: [57, 21], ovenbones: [51, 20], banchi: [54, 24], ovenboar: [45, 23] }; // 150차 14층: 13층보다 명중 한 눈 남짓만 (147차 값은 두세 눈이 높아 13층보다 훨씬 자주 맞았다)
 export function monsterToHit(key: string): number { const a = MON_ACC[key] ?? [1, 8]; return toHit(a[0], a[1]); }
 /** 126차 경비병의 영격 · 공격력 (층이 깊을수록 높다) · 한 대의 배수 — 누구를 치든 같다 (예전엔 사람에게만 최대 체력의 12%) */
 export const GUARD_POW = 3;
@@ -358,12 +358,14 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   M('nullmaw', 'bloat', '널', 'นัลล์', 'Null', '#0e0c12', '#06060a', '#7a4aff', 25300, [56, 74], 0.8, 10, 1.25, 2.3, [2600, 3200], { regen: 394, weapon: null, title: { ko: '별을 삼킨 것', th: 'ผู้กลืนดวงดาว', en: 'Starless Maw' } }),
   // 147차 14층 반쪽빵 골목 — 몸은 있는 것을 빌려 색으로 (전용 몸은 차례로): 굶은 배급줄(목이 긴 망자 · 빈 배급표) · 반죽귀(상처를 반죽으로 메운 부푼 몸 · 등에 반달 그을음) ·
   //   배급 집행관(밀대 팔 · 앞치마) · 화덕 해골(그을린 뼈 · 갈비 사이 숯불) / 층주 빵지기 반치(거대한 밀판) / 필드보스 검댕등 화덕멧돼지(등이 검댕으로 굳은 네발 짐승)
-  M('starveling', 'ash', '굶은 배급줄', 'แถวรอรับแจกที่หิวโหย', 'Starving queue', '#a8a29a', '#4a4640', '#f2e8c8', 2800, [54, 72], 1.1, 9, 1.15, 1.06, [74, 104], { weapon: null, ghost: true, swarm: 2, cols: { 6: '#f8f0d8', 12: '#e8dcc0' } }),
-  M('doughfiend', 'bloat', '반죽귀', 'ปีศาจแป้งโด', 'Dough fiend', '#e6dcc4', '#c8b89a', '#ff8a3a', 4200, [62, 82], 0.66, 8, 1.5, 1.5, [86, 120], { weapon: null, cols: { 4: '#3a2a1e', 10: '#f2ead8', 13: '#2a1c14' } }),
-  M('rationkeeper', 'jailer', '배급 집행관', 'ผู้คุมการแจกจ่าย', 'Ration enforcer', '#8a7a6a', '#e8e0d0', '#ff7a2a', 3400, [60, 80], 0.95, 9, 1.2, 1.08, [80, 112], { weapon: 'hammer', cols: { 14: '#6a5a4a', 12: '#c8a060', 13: '#3a2a1e', 9: '#f2ecdc', 4: '#2a221c', 5: '#141010', 15: '#0e0a08' } }),
+  // 150차 난이도: 13층보다 '조금' 세게 — 147차 값은 13층 대비 한 대 피해 약 1.7배(기사급 감쇠 없음) · 굶은 배급줄은 둘씩 나와 사실상 두 배였다.
+  //   이제 13층 한 마리 평균(체력 약 9,500 · 초당 피해 약 104) 대비: 배급줄 한 쌍 체력 +5% · 피해 +10% / 반죽귀 +6% · +5% / 집행관 +7% · +8% / 반치 체력 +6% · 피해 +5% / 검댕등 +6% · +4%
+  M('starveling', 'ash', '굶은 배급줄', 'แถวรอรับแจกที่หิวโหย', 'Starving queue', '#a8a29a', '#4a4640', '#f2e8c8', 1450, [16, 22], 1.1, 9, 1.15, 1.06, [38, 54], { weapon: null, ghost: true, swarm: 2, cols: { 6: '#f8f0d8', 12: '#e8dcc0' } }),
+  M('doughfiend', 'bloat', '반죽귀', 'ปีศาจแป้งโด', 'Dough fiend', '#e6dcc4', '#c8b89a', '#ff8a3a', 3700, [58, 76], 0.66, 8, 1.5, 1.5, [82, 116], { weapon: null, cols: { 4: '#3a2a1e', 10: '#f2ead8', 13: '#2a1c14' } }),
+  M('rationkeeper', 'jailer', '배급 집행관', 'ผู้คุมการแจกจ่าย', 'Ration enforcer', '#8a7a6a', '#e8e0d0', '#ff7a2a', 2650, [48, 64], 0.95, 9, 1.2, 1.08, [70, 98], { weapon: 'hammer', cols: { 14: '#6a5a4a', 12: '#c8a060', 13: '#3a2a1e', 9: '#f2ecdc', 4: '#2a221c', 5: '#141010', 15: '#0e0a08' } }),
   M('ovenbones', 'bones', '화덕 해골', 'โครงกระดูกเตาอบ', 'Oven bones', '#3a3230', '#1a1412', '#ff6a1a', 1100, [32, 44], 1.2, 7, 0.88, 1, [20, 32], { weapon: 'hook', cols: { 10: '#4a403a' } }),
-  M('banchi', 'glutton', '빵지기 반치', 'บันชิ ผู้เฝ้าขนมปัง', 'Banchi the Bread-Keeper', '#c8b8a0', '#e8e0cc', '#ff8a2a', 34000, [26, 35], 0.9, 10, 1.4, 1.85, [1650, 1980], { regen: 420, boss: true, weapon: 'shovel', title: { ko: '반달의 제빵사', th: 'คนอบขนมปังแห่งจันทร์ครึ่งเสี้ยว', en: 'Baker of the Half-Moon' }, cols: { 4: '#2a2018', 13: '#3a2a1e', 10: '#f2ead8' } }),
-  M('ovenboar', 'rokkb', '화덕멧돼지', 'หมูป่าเตาอบ', 'Oven boar', '#3a2e28', '#1a1412', '#ff7a2a', 30000, [62, 82], 1.0, 10, 1.25, 1.75, [2900, 3500], { regen: 430, weapon: null, title: { ko: '검댕등', th: 'หลังเขม่า', en: 'Sootback' }, cols: { 2: '#141010', 13: '#1e1814', 14: '#c8682a', 15: '#0a0808' } }),
+  M('banchi', 'glutton', '빵지기 반치', 'บันชิ ผู้เฝ้าขนมปัง', 'Banchi the Bread-Keeper', '#c8b8a0', '#e8e0cc', '#ff8a2a', 30500, [23, 31], 0.9, 10, 1.4, 1.85, [1650, 1980], { regen: 375, boss: true, weapon: 'shovel', title: { ko: '반달의 제빵사', th: 'คนอบขนมปังแห่งจันทร์ครึ่งเสี้ยว', en: 'Baker of the Half-Moon' }, cols: { 4: '#2a2018', 13: '#3a2a1e', 10: '#f2ead8' } }),
+  M('ovenboar', 'rokkb', '화덕멧돼지', 'หมูป่าเตาอบ', 'Oven boar', '#3a2e28', '#1a1412', '#ff7a2a', 26800, [58, 77], 1.0, 10, 1.25, 1.75, [2900, 3500], { regen: 405, weapon: null, title: { ko: '검댕등', th: 'หลังเขม่า', en: 'Sootback' }, cols: { 2: '#141010', 13: '#1e1814', 14: '#c8682a', 15: '#0a0808' } }),
   // 103차 13층 → 14층 계단 앞: 인시토르, 깨우는 자 — 층주만큼 세다 (체력 · 피해는 world가 따로 정한다 · 들판 악마 셈에서 빠진다)
   M('insitor', 'insitor', '인시토르', 'อินซิทอร์', 'Insitor', '#5a3a44', '#1a1218', '#ff6a2a', 17000, [160, 200], 0.95, 12, 1.25, 2.3, [1500, 1800], { weapon: null, title: { ko: '깨우는 자', th: 'ผู้ปลุก', en: 'The Waker' } }),
 ].map((m) => [m.key, m]));
@@ -1704,30 +1706,36 @@ export function hellZone(floor: number): Zone {
     hell: { floor, ...(capsules.length ? { capsules } : {}), rest: NOV ? { i: SU.i, j: SU.j, r: 4 } : { i: C.i, j: C.j, r: VR }, up: U, down: D, boss: B, talus: TL ?? undefined, spawns, exit, ...(staff ? { staff } : {}), shape, souls, vendors, posts, region, villages, safes, hazard, ...(pgates.length ? { gates: pgates } : {}), ...(giant ? { giant } : {}), ...(dark ? { dark } : {}), vista: { up: vistaUp, down: vistaDown } },
   });
   // 50차 물에 들어가기: 뭍에서 몇 칸째인지 (물가 1칸은 다치며 건너고, 그 너머는 죽음 — 지옥인들이 가까운 마을로 가려고 일부러 뛰어든다)
-  {
-    const deep = new Uint8Array(W * H);
-    const q: number[] = [];
-    const isW = (i: number, j: number) => i >= 0 && j >= 0 && i < W && j < H && tiles[j * W + i] === TI.water;
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-      if (!isW(i, j)) continue;
-      if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a2, b2]) => { const ii = i + a2, jj = j + b2; return ii >= 0 && jj >= 0 && ii < W && jj < H && !z.blocked[jj * W + ii]; })) { deep[j * W + i] = 1; q.push(j * W + i); }
-    }
-    for (let h2 = 0; h2 < q.length; h2++) {
-      const k = q[h2], i = k % W, j = (k - i) / W, dv = deep[k];
-      for (const [a2, b2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + a2, jj = j + b2; if (isW(ii, jj) && !deep[jj * W + ii]) { deep[jj * W + ii] = Math.min(250, dv + 1); q.push(jj * W + ii); } }
-    }
-    if (T === 'prison') for (let k = 0; k < W * H; k++) if (deep[k] === 1) deep[k] = 2; // 59차 7층: 검은 바다는 물가부터 깊다 (헤엄쳐 감옥문을 건너뛸 수 없다)
-    z.hell!.deep = deep;
-  }
+  z.hell!.deep = deepOf(z, T === 'prison');
   if (T === 'bakery') { const fz = flipNS(z); cache.set(floor, fz); return fz; } // 148차 14층: 남북을 뒤집는다 — 사다리(13층)는 남쪽, 우물(15층)은 북쪽 (모든 층이 같은 구조면 지루하다)
   cache.set(floor, z);
   return z;
 }
 
+/** 50차 물(용암 · 늪 · 재 구덩이)의 깊이: 뭍(막히지 않은 칸)에서 몇 칸째인지 — 1 물가 · 2부터 죽음 (150차: 14층 둑길을 놓은 뒤 다시 셈하려고 함수로) */
+function deepOf(z: Zone, prison: boolean): Uint8Array {
+  const { W, H, tiles } = z;
+  const deep = new Uint8Array(W * H);
+  const q: number[] = [];
+  const isW = (i: number, j: number) => i >= 0 && j >= 0 && i < W && j < H && tiles[j * W + i] === TI.water;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    if (!isW(i, j)) continue;
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a2, b2]) => { const ii = i + a2, jj = j + b2; return ii >= 0 && jj >= 0 && ii < W && jj < H && !z.blocked[jj * W + ii]; })) { deep[j * W + i] = 1; q.push(j * W + i); }
+  }
+  for (let h2 = 0; h2 < q.length; h2++) {
+    const k = q[h2], i = k % W, j = (k - i) / W, dv = deep[k];
+    for (const [a2, b2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + a2, jj = j + b2; if (isW(ii, jj) && !deep[jj * W + ii]) { deep[jj * W + ii] = Math.min(250, dv + 1); q.push(jj * W + ii); } }
+  }
+  if (prison) for (let k = 0; k < W * H; k++) if (deep[k] === 1) deep[k] = 2; // 59차 7층: 검은 바다는 물가부터 깊다 (헤엄쳐 감옥문을 건너뛸 수 없다)
+  return deep;
+}
+
 /**
  * 148차 14층: 만든 층을 남북으로 뒤집는다 (j → H-1-j). 땅 · 건물 · 소품 · 괴물 자리 · 마을 · 대기소 · 층주 · 위아래 출구를 모두 함께.
- * 건물 그림은 그대로(보이는 앞면은 늘 남쪽) — 자리만 옮긴다. 지도 끝 풍경(산 계단 · 내려가는 계단)은 그리지 않는다:
- * 남쪽 끝은 허공에 선 사다리와 하늘까지 솟은 굴뚝(위층 문 그림), 북쪽 끝은 봉인된 우물(15층).
+ * 건물 그림은 그대로(보이는 앞면은 늘 남쪽) — 자리만 옮긴다. 지도 끝 풍경(산 계단 · 내려가는 계단)은 그리지 않는다.
+ * 150차: 남쪽 끝에 남아 있던 막힌 땅(예전 산 계단 자리 — 사다리가 그 모서리에 어정쩡하게 붙어 있던 것)을 걷어 재 구덩이 바다로.
+ *   층계 대기소 들머리에서 남서쪽(화면 왼쪽 아래)으로 좁은 둑길이 바다 한가운데까지 뻗고, 끝의 작은 디딤터에 사다리 하나가
+ *   굴뚝 없이 하늘 끝까지 서 있다 (끝이 보이지 않는다). 북쪽 우물 뒤의 막힌 땅도 바다로 · 바다 곳곳엔 가라앉은 빵 공방의 잔해.
  */
 function flipNS(z: Zone): Zone {
   const { W, H } = z, h = z.hell!;
@@ -1735,26 +1743,65 @@ function flipNS(z: Zone): Zone {
   const flipArr = <T extends Uint8Array | undefined>(a: T): T => { if (!a) return a; const o = new Uint8Array(a.length); for (let j = 0; j < H; j++) o.set(a.subarray(j * W, j * W + W), fj(j) * W); return o as T; };
   const pt = <P extends { i: number; j: number }>(p: P): P => ({ ...p, j: fj(p.j) });
   const pr = ([i, j]: [number, number]): [number, number] => [i, fj(j)];
-  const buildings = z.buildings.map((b) => ({ ...b, j0: H - b.j0 - b.d }));
-  const props = z.props.map((q) => ({ ...q, j: fj(q.j) }));
+  const buildings = z.buildings.map((b) => ({ ...b, j0: H - b.j0 - b.d })).filter((b) => b.cat !== 'upgate'); // 사다리는 아래에서 새 자리에
+  let props = z.props.map((q) => ({ ...q, j: fj(q.j) }));
   const tiles = flipArr(z.tiles);
-  const up = pt(h.up), down = pt(h.down);
+  const region = flipArr(h.region), hazard = flipArr(h.hazard), dark = flipArr(h.dark);
+  const up0 = pt(h.up), down = pt(h.down); // up0: 예전 문턱 (층계 대기소 바로 앞) — 이제 둑길 들머리 앞
   // 북쪽 끝(예전 내려가는 계단 자리): 봉인된 우물 — 2×2 돌우물 (도르래 틀 · 검은 물)
   const wi = Math.max(2, Math.min(W - 4, down.i)), wj = Math.max(2, down.j + 1);
   for (let j = wj; j < wj + 2; j++) for (let i = wi; i < wi + 2; i++) tiles[j * W + i] = TI.block;
   buildings.push({ i0: wi, j0: wj, w: 2, d: 2, h: 70, cat: 'generic', color: '#2a2220', hk: 'well14' });
+  // ① 남 · 북 끝의 막힌 땅 → 재 구덩이 바다 (그 위의 바위벽 소품도 함께 걷는다)
+  const inB = new Uint8Array(W * H);
+  for (const b of buildings) for (let j = b.j0; j < b.j0 + b.d; j++) for (let i = b.i0; i < b.i0 + b.w; i++) if (i >= 0 && j >= 0 && i < W && j < H) inB[j * W + i] = 1;
+  const gone = new Uint8Array(W * H);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (tiles[k] === TI.block && !inB[k] && (j > up0.j || j < wj)) { tiles[k] = TI.water; gone[k] = 1; } }
+  // ② 둑길 (두 칸 너비 · 들머리 jA부터 세 줄 · 한 칸 동쪽으로 꺾여 세 줄) → 끝의 디딤터 (여섯 칸 · 네 귀를 깎았다) → 디딤터 남쪽 끝 줄에 사다리 (두 칸).
+  //   대기소 한가운데에서 보면 사다리 밑동이 화면 왼쪽 아래 끝(남서)에 걸리고, 줄기는 화면 위 끝까지 솟는다 (게임 기본 배율 1.2 · 1209×860 화면 기준)
+  const ci = up0.i, jA = up0.j + 1, jJ = jA + 3, jL = Math.min(H - 10, jA + 6), jT = jL + 3, cL = ci + 1;
+  const onWay = (i: number, j: number) => (j >= jA && j < jJ && i >= ci && i <= ci + 1) || (j >= jJ && j < jL && i >= ci + 1 && i <= ci + 2) || (j >= jL && j <= jT && i >= cL - 2 && i <= cL + 3 && !((j === jL || j === jT) && (i === cL - 2 || i === cL + 3)));
+  const rg = region ? region[up0.j * W + up0.i] : 0;
+  for (let j = jA; j <= jT; j++) for (let i = cL - 2; i <= cL + 3; i++) if (onWay(i, j)) { const k = j * W + i; tiles[k] = TI.walk; gone[k] = 1; if (region) region[k] = rg; if (hazard) hazard[k] = 0; if (dark) dark[k] = 0; }
+  buildings.push({ i0: cL, j0: jT, w: 2, d: 1, h: 150, cat: 'upgate', color: '#1a1414' });
+  const up = { i: cL, j: jT - 1 }; // 사다리 앞 문턱
+  props = props.filter((q) => !gone[q.j * W + q.i]);
+  // ③ 바다의 잔해: 뭍에서 3~13칸 떨어진 재 구덩이에 — 반쯤 가라앉은 화덕 · 탄 빵껍질 바위 · 뒤집힌 배급 수레 · 반쯤 잠긴 밀대 · 불붙은 구호 포대.
+  //   둑길 · 사다리 둘레(시야)와 우물 곁 · 지도 끝 세 칸은 비운다. 서로 다섯 칸 넘게 떨어지게 (같은 층이면 늘 같은 자리)
+  {
+    const dist = new Uint8Array(W * H), q: number[] = [];
+    const isLand = (k: number) => tiles[k] !== TI.water; // 해안 절벽(막힌 칸)도 뭍으로 — 절벽 너머 바다까지 잰다
+    for (let k = 0; k < W * H; k++) if (isLand(k)) { dist[k] = 1; q.push(k); }
+    for (let n = 0; n < q.length; n++) {
+      const k = q[n], i = k % W, j = (k - i) / W;
+      for (const [a2, b2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + a2, jj = j + b2; if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue; const kk = jj * W + ii; if (!dist[kk] && tiles[kk] === TI.water) { dist[kk] = Math.min(250, dist[k] + 1); q.push(kk); } }
+    }
+    const placed: [number, number][] = [];
+    const KINDS = ['sunkoven', 'sunkoven', 'crustrock', 'crustrock', 'cartwreck', 'rollpin', 'sackheap'] as const;
+    for (let j = 3; j < H - 3; j++) for (let i = 3; i < W - 3; i++) {
+      const k = j * W + i, d = dist[k];
+      if (tiles[k] !== TI.water || inB[k] || d < 4 || d > 14 || dark?.[k]) continue; // 칠흑 속엔 두지 않는다 (불빛만 둥둥 떠 보였다)
+      if (hash2(i * 7 + 3, j * 11 + 5) > 0.2 || vnoise(i * 0.07, j * 0.07, 1414) < 0.42) continue; // 군데군데 몰려 있고 군데군데 비어 있게 (고른 점무늬가 되지 않게)
+      if (i >= ci - 6 && i <= ci + 7 && j >= up0.j - 1) continue; // 둑길 · 사다리 둘레
+      if (Math.abs(i - wi) < 6 && Math.abs(j - wj) < 6) continue; // 우물 곁
+      if (placed.some(([a, b]) => Math.max(Math.abs(a - i), Math.abs(b - j)) < 5)) continue;
+      placed.push([i, j]);
+      props.push({ i, j, kind: KINDS[Math.floor(hash2(i * 13 + 1, j * 17 + 2) * KINDS.length)], o: Math.floor(hash2(i * 5 + 9, j * 3 + 4) * 4) });
+    }
+  }
   const out = finalize({
     ...z, tiles, buildings, props, door: pt(z.door), spawn: pt(z.spawn), thin: flipArr(z.thin),
     hell: {
       ...h, rest: pt(h.rest), up, down: { i: wi + 1, j: wj + 2 }, boss: pt(h.boss), pashar: h.pashar ? pt(h.pashar) : undefined, talus: h.talus ? pt(h.talus) : undefined,
       spawns: h.spawns.map(pr), staff: h.staff ? { ...h.staff, door: pt(h.staff.door) } as typeof h.staff : undefined, vista: undefined,
       souls: h.souls.map(pt), vendors: h.vendors.map(pt), posts: h.posts.map(pr), villages: h.villages?.map(pt), safes: h.safes?.map(pt),
-      region: flipArr(h.region), hazard: flipArr(h.hazard), deep: flipArr(h.deep), dark: flipArr(h.dark),
+      region, hazard, deep: undefined, dark,
       gates: h.gates?.map((g) => ({ ...g, j: fj(g.j), a: pr(g.a), b: pr(g.b) })), giant: h.giant ? pt(h.giant) : undefined,
       capsules: h.capsules?.map((c) => ({ ...c, j: fj(c.j) })), // (캡슐 앞 샤워 자리는 남북이 뒤집히면 캡슐 뒤가 된다 — 아래에서 다시)
+      lad: { mouth: { i: ci, j: jA }, i0: cL - 2, i1: cL + 3, j0: jA, j1: jT },
     },
   } as Omit<Zone, 'blocked'>);
-  out.hell!.deep = flipArr(h.deep);
+  out.hell!.deep = deepOf(out, false); // 150차: 둑길 · 걷어 낸 땅이 바뀌었으니 다시 셈한다
   // 캡슐은 그림의 앞(남쪽)이 그대로이니 샤워 자리 · 사제도 뒤집힌 건물의 남쪽 앞으로 (원래 북쪽 한 줄도 빈 땅으로 골라 두었다)
   for (const c of out.hell!.capsules ?? []) {
     const b = out.buildings.find((q) => q.hk === 'capsule' && c.i >= q.i0 && c.i < q.i0 + q.w + 1 && Math.abs(c.j - (q.j0 - 1)) <= 1);

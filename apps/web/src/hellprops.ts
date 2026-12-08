@@ -4,7 +4,7 @@
 // 마을: 층마다 다른 울타리(그을린 말뚝 · 갈대 · 돌담)와 불빛(모닥불 · 도깨비불 등 · 붉은 등롱)
 import type { Theme } from './hell.ts';
 
-export interface HPic { canvas: HTMLCanvasElement; ax: number; ay: number; glow?: [number, number]; glowTint?: number; flat?: boolean; /** 104차 살아 움직이는 불꽃 자리 (화면 점 · 발밑 기준) + 불꽃 종류 */ fires?: [number, number, string][] }
+export interface HPic { canvas: HTMLCanvasElement; ax: number; ay: number; glow?: [number, number]; glowTint?: number; flat?: boolean; /** 104차 살아 움직이는 불꽃 자리 (화면 점 · 발밑 기준) + 불꽃 종류 */ fires?: [number, number, string][]; /** 150차: 그림 배율 (기본 1) · 빛 번짐 크기 */ big?: number; glowScale?: number }
 type RGB = [number, number, number];
 const hash = (a: number, b: number, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
@@ -330,6 +330,8 @@ export function hellDecor(kind: string, theme: Theme, v: number, o = 0): HPic {
     if (theme === 'market') p.R(cx - 6, cb + 4, 2, 14, '#7a0a0a');
     p.finish();
     out = { canvas: p.c, ax: 18.5 / 96, ay: 110 / 112 };
+  } else if (kind === 'sunkoven' || kind === 'crustrock' || kind === 'cartwreck' || kind === 'rollpin' || kind === 'sackheap') {
+    out = emberWreck(kind, v, o, r); // 150차 14층 재 구덩이 바다의 잔해
   } else if (kind === 'wall') {
     out = wallBlock(theme, v, o, r); // 45차
   } else if (kind === 'crag') {
@@ -759,12 +761,106 @@ export function hellDecor(kind: string, theme: Theme, v: number, o = 0): HPic {
  * o = 이웃 벽(북 1 · 동 2 · 남 4 · 서 8) + 16 × 높이 단계(0~3). 층마다 다르게:
  *  1층 화산재 언덕(둥근 잿더미 · 용암 금 · 현무암 머리) · 3층 붉은 벽돌 성벽(총안 · 망루 · 해골 창) · 4층 쇠똥 절벽(검은 쇳돌 · 벌건 틈 · 녹 흐름) · 5층 흰 회벽(갓돌 · 걸린 가면 · 먹물 자국)
  */
+/**
+ * 150차 14층 재 구덩이 바다의 잔해 — 반쯤 가라앉아 발치에 불테가 둘린다 (식은 숯 바다에 박힌 자리만 벌겋다).
+ * sunkoven 기울어 가라앉은 벽돌 화덕(아가리의 숯불) · crustrock 바위만 한 탄 빵껍질(칼집마다 불) · cartwreck 옆으로 누운 배급 수레(큰 바퀴 · 쏟아진 반쪽빵)
+ * rollpin 반쯤 잠긴 거대한 밀대 · sackheap 반달 도장이 찍힌 구호 포대 더미(타오른다)
+ */
+function emberWreck(kind: string, v: number, o: number, r: (k: number) => number): HPic {
+  const flip = o % 2 ? -1 : 1;
+  const sink = (p: Pen, cx: number, by: number, rx: number, ry: number) => {
+    p.E(cx, by + 1, rx + 6, ry + 3, '#0c0604'); p.E(cx, by, rx + 3, ry + 1.5, '#3a1406');
+    for (let a = 0.1; a < Math.PI - 0.1; a += 0.09) { const x = cx - Math.cos(a) * (rx + 2), y = by + Math.sin(a) * (ry + 1); p.R(x, y, 2, 1, r(Math.floor(a * 50)) < 0.5 ? '#ff7a2a' : '#c84a12'); }
+    for (let k = 0; k < 6; k++) p.R(cx - rx + r(300 + k) * rx * 2, by + ry * 0.4 + r(310 + k) * 4, 1, 1, '#ffb04a');
+  };
+  if (kind === 'sunkoven') {
+    const p = pen(52, 46), cx = 52, by = 74, tilt = flip * (3 + r(1) * 5);
+    sink(p, cx, by, 38, 11);
+    // 돔: 기울어진 반구 (가로 줄 벽돌)
+    for (let z = 0; z <= 34; z += 1) { const q = z / 34, rx = 36 * Math.sqrt(Math.max(0, 1 - q * q)), y = by - z, x = cx + tilt * q; p.E(x, y, rx, rx * 0.42, z % 6 === 0 ? '#1e100a' : `rgb(${Math.round(70 - q * 18)},${Math.round(40 - q * 10)},${Math.round(30 - q * 8)})`); }
+    p.g.save(); p.g.beginPath(); p.g.rect(cx + 6, 0, 60, by + 20); p.g.clip(); for (let z = 0; z <= 34; z += 2) { const q = z / 34, rx = 36 * Math.sqrt(Math.max(0, 1 - q * q)); p.E(cx + tilt * q, by - z, rx, rx * 0.42, z % 6 === 0 ? '#140a06' : '#2c1810'); } p.g.restore();
+    for (let k = 0; k < 16; k++) { const a = r(20 + k) * Math.PI, q = 0.15 + r(40 + k) * 0.7, rx = 36 * Math.sqrt(1 - q * q); p.R(cx + tilt * q - Math.cos(a) * rx * 0.9, by - q * 34 + Math.sin(a) * rx * 0.36 - 4, 1, 4, '#140a06'); }
+    // 아가리 (앞 왼쪽) · 숯불 · 테
+    const mx = cx - flip * 12, my = by - 4;
+    p.E(mx, my - 12, 12, 9, '#6a3c2c'); p.R(mx - 12, my - 12, 24, 12, '#6a3c2c');
+    p.E(mx, my - 12, 9, 7, '#0a0403'); p.R(mx - 9, my - 12, 18, 11, '#0a0403');
+    for (let k = 0; k < 9; k++) p.R(mx - 8 + r(60 + k) * 16, my - 4 - r(70 + k) * 4, 2, 2, k % 3 ? '#ff6a1a' : '#ffc04a');
+    // 부러진 굴뚝 토막 · 갈라진 금
+    const tx = cx + tilt + flip * 10, ty = by - 32;
+    p.poly([[tx - 5, ty + 2], [tx + 5, ty + 2], [tx + 6, ty - 10], [tx + 1, ty - 7], [tx - 1, ty - 13], [tx - 6, ty - 9]], '#2a1a12'); p.R(tx - 4, ty - 2, 4, 3, '#140a06');
+    p.L(cx - 6, by - 30, cx + 2, by - 18, 1, '#ff6a1a'); p.L(cx + 2, by - 18, cx - 2, by - 10, 1, '#c2401a');
+    for (let k = 0; k < 6; k++) p.R(cx - 20 + r(80 + k) * 40, by - 34 - r(90 + k) * 6, 2, 1, '#6e675e'); // 재 더께
+    p.finish([10, 5, 4]);
+    return { canvas: p.c, ax: 0.5, ay: by / 92, glow: [(mx - cx) / 2 * 1.35, -8 * 1.35], glowTint: 0x8a3010, big: 1.35, glowScale: 0.32 };
+  }
+  if (kind === 'crustrock') {
+    const p = pen(54, 44), cx = 54, by = 70, L = 38 + r(1) * 8, Hh = 30 + r(2) * 8;
+    sink(p, cx, by, L, 10);
+    // 빵 덩어리: 길쭉한 둥근 언덕 (아래 · 위 · 빛 · 그늘)
+    for (let z = 0; z <= Hh; z++) { const q = z / Hh, k = Math.sqrt(Math.max(0, 1 - q * q * 0.96)); p.E(cx, by - z, L * k, L * k * 0.36, `rgb(${Math.round(40 + q * 70)},${Math.round(24 + q * 38)},${Math.round(14 + q * 16)})`); }
+    p.g.save(); p.g.beginPath(); p.g.rect(cx + L * 0.25, 0, L, by + 20); p.g.clip(); for (let z = 0; z <= Hh; z++) { const q = z / Hh, k = Math.sqrt(Math.max(0, 1 - q * q)); p.E(cx, by - z, L * k, L * k * 0.36, `rgb(${Math.round(30 + q * 14)},${Math.round(18 + q * 8)},${Math.round(12 + q * 4)})`); } p.g.restore();
+    p.E(cx - L * 0.18, by - Hh + 3, L * 0.42, 6, '#9a6a3a'); p.E(cx - L * 0.24, by - Hh + 2, L * 0.22, 3, '#b8844a'); // 윗면의 빛 (덜 탄 노릇한 껍질)
+    // 칼집 셋: 안쪽이 불씨처럼 벌겋다
+    for (let k = 0; k < 3; k++) { const x0 = cx - L * 0.55 + k * L * 0.4, y0 = by - Hh * 0.78 + (k - 1) * 2; p.L(x0, y0 + 5, x0 + L * 0.3, y0 - 5, 6, '#1a0c06'); p.L(x0 + 1, y0 + 4, x0 + L * 0.3 - 1, y0 - 4, 3, k === 1 ? '#ffb04a' : '#ff6a1a'); p.L(x0 - 1, y0 + 2, x0 + L * 0.3 - 3, y0 - 6, 1, '#d8b080'); } // 칼집: 안은 불씨 · 위 가장자리엔 들뜬 껍질
+    for (let k = 0; k < 12; k++) p.E(cx - L * 0.7 + r(20 + k) * L * 1.4, by - Hh * (0.2 + r(30 + k) * 0.5), 2 + r(40 + k) * 2, 1.4, '#1c0e08'); // 기포 자국
+    for (let k = 0; k < 10; k++) p.R(cx - L * 0.5 + r(50 + k) * L, by - Hh + 1 + r(60 + k) * 6, 1, 1, '#d8d0c2'); // 밀가루
+    p.finish([10, 5, 4]);
+    return { canvas: p.c, ax: 0.5, ay: by / 88, glow: [0, (-Hh / 2 - 2) * 1.35 / 2], glowTint: 0x7a2a0e, big: 1.35, glowScale: 0.3 };
+  }
+  if (kind === 'cartwreck') {
+    const p = pen(56, 48), cx = 56, by = 80, f = flip;
+    sink(p, cx, by, 40, 10);
+    // 옆으로 누운 수레 상자 (밑판이 보인다)
+    p.poly([[cx - 34 * f, by - 2], [cx + 14 * f, by - 14], [cx + 14 * f, by - 40], [cx - 34 * f, by - 28]], '#4a3020');
+    p.poly([[cx + 14 * f, by - 14], [cx + 28 * f, by - 6], [cx + 28 * f, by - 32], [cx + 14 * f, by - 40]], '#2e1c12');
+    for (let k = 1; k < 4; k++) p.L(cx - 34 * f, by - 2 - k * 6.5, cx + 14 * f, by - 14 - k * 6.5, 1, '#2a1a10'); // 널빤지
+    p.L(cx - 34 * f, by - 15, cx + 14 * f, by - 27, 2, '#2a2a2e'); // 쇠띠
+    // 큰 바퀴 하나는 하늘을 보고 선다 (바퀴살 · 부러진 테)
+    const wx = cx - 8 * f, wy = by - 46, R2 = 16;
+    for (let a = 0; a < Math.PI * 2; a += 0.05) { if (a > 4.3 && a < 4.9) continue; p.R(wx + Math.cos(a) * R2, wy + Math.sin(a) * R2 * 0.9, 3, 3, '#3a2a1c'); p.R(wx + Math.cos(a) * (R2 + 1), wy + Math.sin(a) * (R2 + 1) * 0.9, 1, 1, '#4a4a52'); }
+    for (let k = 0; k < 8; k++) { if (k === 6) continue; const a = (k / 8) * Math.PI * 2; p.L(wx, wy, wx + Math.cos(a) * R2, wy + Math.sin(a) * R2 * 0.9, 2, '#4a3424'); }
+    p.E(wx, wy, 4, 4, '#2a2a2e'); p.R(wx - 1, wy - 1, 2, 2, '#6a6a72');
+    // 쏟아진 반쪽빵 (반달 꼴 · 자른 면이 하얗다)
+    for (let k = 0; k < 4; k++) { const x = cx + (14 + k * 8) * f + r(70 + k) * 4, y = by - 2 + r(80 + k) * 5; p.E(x, y, 6, 3.5, '#3a2214'); p.E(x + 1.5 * f, y - 0.5, 2.6, 2.6, '#c8b89a'); p.R(x - 4, y - 3, 3, 1, '#6a4a30'); }
+    // 찢긴 덮개 (반달 도장)
+    p.poly([[cx - 30 * f, by - 30], [cx - 10 * f, by - 36], [cx - 6 * f, by - 22], [cx - 24 * f, by - 16]], '#8a8070'); p.E(cx - 18 * f, by - 27, 4, 4, '#2a1a12'); p.E(cx - 16.5 * f, by - 28, 3.5, 3.6, '#8a8070');
+    p.finish([10, 5, 4]);
+    return { canvas: p.c, ax: 0.5, ay: by / 96, big: 1.3 };
+  }
+  if (kind === 'rollpin') {
+    // 반쯤 잠긴 거대한 밀대: 비스듬히 누운 나무 원통 · 양끝 손잡이 · 그을린 얼룩 · 갈라진 틈의 불씨 (사다리 · 시렁처럼 보이지 않게 통째로 굵게)
+    const p = pen(56, 34), cx = 56, by = 50, f = flip;
+    sink(p, cx, by, 30, 8);
+    const ax = cx - 40 * f, ay = by - 2, bx = cx + 34 * f, by2 = by - 24;
+    p.L(ax, ay + 4, bx, by2 + 4, 20, '#1e1208'); // 그늘
+    p.L(ax, ay, bx, by2, 18, '#5a3a22'); p.L(ax - 1, ay - 4, bx - 1, by2 - 4, 7, '#7a5232'); p.L(ax - 1, ay - 6, bx - 1, by2 - 6, 2, '#9a7048'); // 몸통 · 빛
+    for (let k = 0; k < 7; k++) { const t2 = 0.1 + r(10 + k) * 0.8, x = ax + (bx - ax) * t2, y = ay + (by2 - ay) * t2; p.E(x, y + 2, 4 + r(20 + k) * 4, 3, '#24140a'); } // 그을린 얼룩
+    { const t2 = 0.55, x = ax + (bx - ax) * t2, y = ay + (by2 - ay) * t2; p.L(x - 3, y - 6, x + 3, y + 6, 2, '#ff6a1a'); p.R(x, y - 1, 1, 2, '#ffc04a'); } // 갈라진 틈
+    for (const [ex, ey, d] of [[ax, ay, -1], [bx, by2, 1]] as [number, number, number][]) { p.E(ex, ey, 8, 9, '#4a2e1a'); p.E(ex - 1, ey - 1, 6, 7, '#6a4428'); const hx = ex + d * f * 14, hy = ey - d * 8; p.L(ex, ey, hx, hy, 5, '#3a2414'); p.E(hx, hy, 5, 5, '#4a2e1a'); p.E(hx - 1, hy - 1, 3, 3, '#7a5232'); } // 끝 · 손잡이
+    p.finish([10, 5, 4]);
+    return { canvas: p.c, ax: 0.5, ay: by / 68, big: 1.3 };
+  }
+  // sackheap: 찢어진 포대 셋~넷 · 반달 도장 · 타오르는 자리 둘
+  const p = pen(42, 36), cx = 42, by = 60;
+  sink(p, cx, by, 30, 9);
+  const sacks: [number, number, number, number][] = [[cx - 14, by - 6, 16, 12], [cx + 12, by - 4, 15, 11], [cx - 2, by - 16, 16, 12], [cx + 18 * flip, by - 16, 11, 9]];
+  sacks.forEach(([x, y, w, h], k) => {
+    p.E(x + 2, y + 2, w, h, '#2a2016'); p.E(x, y, w, h, k % 2 ? '#7a6a52' : '#8a7a5e'); p.E(x - w * 0.3, y - h * 0.35, w * 0.45, h * 0.35, '#a8987a');
+    p.L(x - w * 0.6, y - h * 0.2, x + w * 0.5, y - h * 0.4, 1, '#5a4a36'); // 주름
+    if (k === 0 || k === 2) { p.E(x + 1, y + 1, 4.5, 4.5, '#e8dcc4'); p.E(x + 3, y, 3.6, 4, k % 2 ? '#7a6a52' : '#8a7a5e'); } // 반달 도장
+    if (k === 1) { p.poly([[x + w * 0.2, y - h * 0.6], [x + w, y - h * 0.1], [x + w * 0.6, y + h * 0.5]], '#140c08'); for (let q = 0; q < 6; q++) p.R(x + w * 0.4 + r(q + 40) * w * 0.4, y - h * 0.1 + r(q + 50) * h * 0.4, 2, 1, '#e8e0cc'); } // 찢어져 쏟아진 가루
+  });
+  for (let k = 0; k < 10; k++) p.R(cx - 26 + r(60 + k) * 52, by - 24 + r(70 + k) * 22, 2, 2, k % 3 ? '#1a1008' : '#ff6a1a'); // 그을음 · 불씨
+  p.finish([10, 5, 4]);
+  return { canvas: p.c, ax: 0.5, ay: by / 72, glow: [0, -16], glowTint: 0x8a3a12, big: 1.3, glowScale: 0.34, fires: [[3 * flip, -20, 'branch']] };
+}
+
 function wallBlock(theme: Theme, v: number, o: number, r: (k: number) => number): HPic {
   const mask = o & 15, hc = (o >> 4) & 3;
   const nN = !!(mask & 1), nE = !!(mask & 2), nS = !!(mask & 4), nW = !!(mask & 8);
   const tower = theme === 'market' && hc === 3;
-  const H = theme === 'ash' ? [56, 80, 104, 128][hc] : theme === 'swamp' ? [48, 70, 92, 114][hc] : theme === 'forge' ? [70, 96, 122, 148][hc] : theme === 'mask' ? 104 : theme === 'mirror' ? [96, 112, 128, 144][hc] : theme === 'forest' ? [120, 150, 180, 210][hc] : theme === 'clock' ? [92, 108, 124, 150][hc] : theme === 'rot' ? [92, 108, 124, 140][hc] : theme === 'archive' ? [120, 140, 160, 184][hc] : theme === 'palace' ? [110, 128, 148, 172][hc] : theme === 'abyss' ? [80, 112, 144, 176][hc] : tower ? 150 : 100;
-  const W1 = theme === 'ash' || theme === 'forge' || theme === 'swamp' || theme === 'forest' || theme === 'abyss' ? 92 : 68, H1 = Math.round((H + 140) / 2); // 둔덕은 칸보다 넓다
+  const H = theme === 'ash' ? [56, 80, 104, 128][hc] : theme === 'swamp' ? [48, 70, 92, 114][hc] : theme === 'forge' ? [70, 96, 122, 148][hc] : theme === 'mask' ? 104 : theme === 'mirror' ? [96, 112, 128, 144][hc] : theme === 'forest' ? [120, 150, 180, 210][hc] : theme === 'clock' ? [92, 108, 124, 150][hc] : theme === 'rot' ? [92, 108, 124, 140][hc] : theme === 'archive' ? [120, 140, 160, 184][hc] : theme === 'palace' ? [110, 128, 148, 172][hc] : theme === 'abyss' ? [80, 112, 144, 176][hc] : theme === 'bakery' ? [84, 104, 126, 150][hc] : tower ? 150 : 100;
+  const W1 = theme === 'ash' || theme === 'forge' || theme === 'swamp' || theme === 'forest' || theme === 'abyss' || theme === 'bakery' ? 92 : 68, H1 = Math.round((H + 140) / 2); // 둔덕은 칸보다 넓다
   const p = pen(W1, H1);
   const cx = W1, cy = H1 * 2 - 44;
   const P = (u: number, w: number, z: number): [number, number] => [cx + (u - w) * 64, cy - 32 + (u + w) * 32 - z];
@@ -965,6 +1061,52 @@ function wallBlock(theme: Theme, v: number, o: number, r: (k: number) => number)
     for (let q = 0; q < 6; q++) p.R(cx - 50 + r(150 + q) * 100, cy - H * 0.2 - r(160 + q) * H * 0.9, 1, 1, r(170 + q) < 0.4 ? '#ffffff' : '#a8b0ff');
     p.finish([4, 2, 10], 0);
     return { canvas: p.c, ax: 0.5, ay: cy / (H1 * 2) };
+  }
+  if (theme === 'bakery') {
+    // 150차 14층 둔덕: 수천 개의 화덕이 녹아 붙은 그을린 벽돌 언덕 — 둥근 둔덕에 벽돌 줄 · 군데군데 아치형 화덕 아가리(안쪽 숯불) ·
+    //   아가리 위로 번진 검댕 · 꼭대기엔 재와 밀가루가 눈처럼 쌓였다 · 가끔 꽂힌 빵삽 · 경첩 하나에 매달린 화덕 쇠문 · 발치의 무너진 벽돌
+    const BR = [0x3e, 0x26, 0x1e], col = (k: number, b = BR) => `rgb(${Math.round(b[0] * k)},${Math.round(b[1] * k)},${Math.round(b[2] * k)})`;
+    const Rx = 86 + r(1) * 6;
+    p.E(cx, cy + 6, 84, 24, 'rgba(8,4,3,0.7)');
+    const ell = (z: number) => { const q = z / H, k = Math.sqrt(Math.max(0, 1 - q * q * 0.94)); return { rx: Rx * k, ry: Rx * k * 0.5 }; };
+    for (let z = 0; z <= H; z += 2) {
+      const q = z / H, { rx, ry } = ell(z), y = cy - z, sh = 0.78 + q * 0.28;
+      p.E(cx, y, rx, ry, col(sh));
+      p.g.save(); p.g.beginPath(); p.g.rect(cx + rx * 0.2, y - ry - 1, rx + 2, ry * 2 + 2); p.g.clip(); p.E(cx, y, rx, ry, col(sh * 0.72)); p.g.restore();
+      if (q > 0.5) { p.g.save(); p.g.beginPath(); p.g.rect(cx - rx - 2, y - ry - 1, rx * 0.9, ry * 1.1); p.g.clip(); p.E(cx, y, rx, ry, col(sh * 1.16)); p.g.restore(); }
+    }
+    // 벽돌 줄: 앞면을 따라 굽은 줄눈 (아홉 점마다) · 엇갈린 세로 줄눈
+    for (let z = 7, row = 0; z < H * 0.86; z += 9, row++) {
+      const { rx, ry } = ell(z), y0 = cy - z;
+      let px = -1, py = 0;
+      for (let a = 0.08; a <= Math.PI - 0.08; a += 0.04) { const x = cx - Math.cos(a) * rx * 0.97, y = y0 + Math.sin(a) * ry * 0.97; if (px >= 0) p.L(px, py, x, y, 1, x > cx + rx * 0.2 ? '#160c08' : '#22130e'); px = x; py = y; }
+      for (let a = 0.22 + (row % 2) * 0.13; a < Math.PI - 0.15; a += 0.26) { const x = cx - Math.cos(a) * rx * 0.97, y = y0 + Math.sin(a) * ry * 0.97; p.R(x, y - 8, 1, 8, '#1a0e0a'); if (r(Math.floor(a * 40) + row * 17) < 0.18) p.R(x + 2, y - 7, 6, 2, col(1.45)); }
+    }
+    // 화덕 아가리 (변형 v · 높이에 따라 0~2개) — 앞쪽 아래에 아치 · 안쪽 숯불 · 테두리 쐐기 벽돌 · 위로 번진 검댕
+    const mouths: [number, number][] = [];
+    const hc2 = o >> 4, nM = v === 0 && hc2 === 3 ? 2 : r(5 + hc2 * 7) < 0.42 ? 1 : 0; // 벽 그림은 열둘뿐 — 셋에 하나 남짓만 아가리
+    for (let m = 0; m < nM; m++) {
+      const z = H * (0.1 + r(6 + m) * 0.22), { rx, ry } = ell(z), a = Math.PI * (0.32 + r(8 + m) * 0.3 + m * 0.18);
+      const mx = cx - Math.cos(a) * rx * 0.9, my = cy - z + Math.sin(a) * ry * 0.9, mw = 10 + r(10 + m) * 4, mh = 14 + r(12 + m) * 6;
+      for (let k = 0; k < 46; k++) { const t2 = Math.pow(r(200 + k + m * 50), 0.8), y2 = my - mh - 2 - t2 * 30, x2 = mx + (r(250 + k + m * 50) - 0.5) * (mw * 1.2 + t2 * 18); p.R(x2, y2, 2, 2, t2 < 0.4 ? '#140a07' : '#21130d'); } // 검댕 (아가리 위로 번져 옅어진다)
+      p.E(mx, my - mh + 2, mw + 3, mw * 0.8 + 3, '#5a3428'); p.R(mx - mw - 3, my - mh + 2, (mw + 3) * 2, mh - 2, '#5a3428'); // 쐐기 벽돌 테
+      for (let t = 0; t <= 6; t++) { const aa = Math.PI + (t / 6) * Math.PI, bx = mx + Math.cos(aa) * (mw + 2), by = my - mh + 2 + Math.sin(aa) * (mw * 0.8 + 2); p.R(bx - 1, by - 1, 2, 2, '#2a160e'); }
+      p.E(mx, my - mh + 2, mw, mw * 0.8, '#0a0504'); p.R(mx - mw, my - mh + 2, mw * 2, mh - 2, '#0a0504'); // 아가리 속 어둠
+      for (let k = 0; k < 10; k++) p.R(mx - mw + 2 + r(20 + k + m * 10) * (mw * 2 - 4), my - 4 - r(30 + k) * 4, 2 + r(40 + k) * 2, 2, k % 3 === 0 ? '#ffb04a' : k % 3 === 1 ? '#ff6a1a' : '#a83a10'); // 숯불
+      p.R(mx - mw, my - 1, mw * 2, 2, '#2a160e'); // 문턱
+      mouths.push([mx, my - 6]);
+    }
+    // 꼭대기: 재 · 밀가루 더께 (울퉁불퉁) · 흰 알갱이
+    for (let k = 0; k < 7; k++) { const x = cx + (r(50 + k) - 0.5) * Rx * 0.7, y = cy - H + 5 + r(60 + k) * 8 - Math.abs(x - cx) * 0.1; p.E(x, y, 8 + r(70 + k) * 9, 3 + r(80 + k) * 2, k % 3 ? '#3e3632' : '#4a423c'); }
+    for (let k = 0; k < 12; k++) p.R(cx + (r(90 + k) - 0.5) * Rx * 0.8, cy - H + 3 + r(110 + k) * 12, 1, 1, k % 4 ? '#8a8278' : '#b8b0a2');
+    // 드문 것: 꽂힌 빵삽 · 매달린 화덕 쇠문 · 발치의 무너진 벽돌
+    if (hc2 >= 2 && r(130 + hc2) < 0.3) { const x = cx + (r(131) - 0.5) * 30, y = cy - H + 6, lx = x + 18 + r(132) * 10, ly = y - 44 - r(133) * 14; p.L(x, y, lx, ly, 3, '#4a3020'); p.L(x + 1, y - 1, lx + 1, ly - 1, 1, '#6a4a30'); p.poly([[lx - 7, ly - 2], [lx + 6, ly - 8], [lx + 10, ly - 26], [lx - 3, ly - 22]], '#3a2618'); p.L(lx - 6, ly - 4, lx - 2, ly - 20, 1, '#5a3c26'); }
+    if (mouths.length && r(140 + hc2) < 0.35) { const [mx, my] = mouths[0], dx = r(141) < 0.5 ? -1 : 1; p.poly([[mx + dx * 12, my - 14], [mx + dx * 28, my - 6], [mx + dx * 28, my + 12], [mx + dx * 12, my + 6]], '#241e1a'); p.L(mx + dx * 13, my - 11, mx + dx * 27, my - 4, 1, '#4a403a'); for (let k = 0; k < 4; k++) p.R(mx + dx * (15 + k * 3), my - 2 + k, 2, 2, '#6a3418'); p.R(mx + dx * 12, my - 8, 2, 3, '#3a3430'); } // 경첩 하나에 매달린 녹슨 화덕 쇠문
+    for (let k = 0; k < 5; k++) { const x = cx - 70 + r(150 + k) * 140, y = cy + 4 + r(160 + k) * 12; p.R(x, y, 7, 4, col(1.2)); p.R(x, y + 3, 7, 1, '#160c08'); }
+    // 군데군데 불티
+    for (let k = 0; k < 4; k++) p.R(cx + (r(170 + k) - 0.5) * Rx, cy - H * (0.3 + r(180 + k) * 0.5), 2, 2, r(190 + k) < 0.5 ? '#ff6a1a' : '#c2401a');
+    p.finish([10, 6, 5], 0);
+    return { canvas: p.c, ax: 0.5, ay: cy / (H1 * 2) }; // 빛 번짐은 달지 않는다 (해안 전체가 불길처럼 번졌다 — 숯불은 그림 속에만)
   }
   if (theme === 'mask') {
     // 흰 회벽: 아래 검은 돌 띠 · 분칠한 듯 흰 벽 · 위로 튀어나온 갓돌. 앞면엔 가끔 웃는 가면이 걸리고 먹물이 흘러내린다

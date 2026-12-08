@@ -3528,14 +3528,15 @@ async function talkToHarden() {
   hardenStage = k + 1;
   if (hardenStage >= 4) { hardenStage = 0; world?.judgeProvoke(); }
 }
-function hellAct(kind: 'up' | 'down' | 'pashar' | 'talus' | 'pawn') {
+function hellAct(kind: 'up' | 'down' | 'pashar' | 'talus' | 'pawn' | 'ladder') {
   if (!inHell() || busy || dlg.isOpen) return;
   const L = t();
   const h = hellState();
   if (kind === 'pawn') { void talkToPawn(); return; } // 123차 반납 창구
   if (kind === 'talus') { talkToTalus(); return; }
   if (kind === 'pashar') return; // 파샤르는 지옥 로비 안 상담 책상에 있다
-  if (state.crusade && (kind === 'up' || kind === 'down')) { toast(L.crusadeStayFloor); return; } // 45차: 정벌은 고른 층에서만
+  if (state.crusade && (kind === 'up' || kind === 'down' || kind === 'ladder')) { toast(L.crusadeStayFloor); return; } // 45차: 정벌은 고른 층에서만
+  if (kind === 'ladder') { void ladder14(true); return; } // 150차 14층 둑길 들머리 · 사다리
   if (kind === 'up') { passUp(); return; }
   if (capeGate(h.floor + 1)) { // 141차 하르덴의 망토: 12층까지는 경비병에게 말하지 않고 내려간다
     const to3 = h.floor + 1;
@@ -3853,9 +3854,31 @@ async function staffDuelEnd(won: boolean) {
  * 아니면 들머리 문지기가 통행세를 받는다 (층주를 피해 가는 값은 아주 비싸다: 1층 1만 · 2층 2만 · 3층 3만).
  * 1층은 불탄 도시 골목 끝 지옥 로비, 2층은 늪 여울을 걸어서, 3층은 나룻배로
  */
+/**
+ * 150차 14층 하늘 사다리: 둑길 들머리(길목) · 사다리 · 문 아이콘을 누르면(walk) — 열렸으면 먼저 오를지 묻고, 둑길을 걸어가 그대로 사다리를 오른다.
+ * 닫혔으면(층주가 버틴다) 걸어가서 걷어 올린 사다리를 올려다보고 만다 (문지기가 막아서거나 대기소로 튕겨 내지 않는다 — 손이 닿지 않을 뿐).
+ * 걸어서 사다리 앞 문턱을 밟았을 때(walk = false)는 그 자리에서 묻는다.
+ */
+let ladderBusy = false;
+async function ladder14(walk: boolean) {
+  if (!world || busy || dlg.isOpen || ladderBusy || hellState().floor !== 14) return;
+  const L = t(), f = 14;
+  const free = adminPass() || capeGate(f), open = free || bossDownNow(f);
+  ladderBusy = true;
+  try {
+    if (!open) { if (walk && !(await world.walkToLadder())) return; toast(L.ladderHigh); return; }
+    if (!(await moveAsk(L.moveUp.replace('{n}', String(f - 1))))) return;
+    if (walk && !(await world?.walkToLadder())) return;
+    if (!world || hellState().floor !== f || busy) return;
+    toast(adminPass() ? L.adminDoor : capeGate(f) ? X141[lang()].cloakPass : L.ladderGo);
+    busy = true; await world.climbUp(); busy = false;
+    enterHell(f - 1, 'naveUp');
+  } finally { ladderBusy = false; }
+}
 async function passUp() {
   const L = t();
   const h = hellState(), f = h.floor, def = floorDef(f);
+  if (f === 14 && world?.zone.hell?.lad) { void ladder14(false); return; } // 150차
   const exit = world?.zone.hell?.exit;
   const go = async () => {
     if (exit === 'alley') { rebirthGate(); return; }
