@@ -81,6 +81,10 @@ export interface ItemDef {
   kg?: number;
   /** 127차: 이 도시의 우주새만 판다 (앵무새 먹이) */
   city?: 'bkk' | 'seoul' | 'hk';
+  /** 146차: 지니면(장비하면) 치명타 확률이 이만큼 (퍼센트 포인트 — 1 = +1%) */
+  crit?: number;
+  /** 146차 쌍검: 두 손에 한 자루씩 — 방패를 들 수 없고, 번갈아 휘둘러 공격 간격이 0.78배 */
+  dual?: boolean;
 }
 
 /**
@@ -370,6 +374,9 @@ export const ITEMS: ItemDef[] = [
   { key: 'starcrust', cat: 'goods', price: 130, heal: 1600, hell: true, floor: 13, store: 'drop', icon: 'cake', name: { ko: '식은 별 껍질', th: 'เปลือกดาวที่เย็นแล้ว', en: 'Cooled star crust' } },
   { key: 'voidsaber', cat: 'weapon', price: 2_280_000, atk: 22, hell: true, floor: 13, store: 'drop', sprite: 'saber', icon: 'saber', wtint: '#0e0c14#7a4aff', name: { ko: '빛을 먹는 군도', th: 'ดาบโค้งกินแสง', en: 'Light-eating saber' } },
   { key: 'abyssmail', cat: 'armor', price: 2_100_000, def: 24, hell: true, floor: 13, store: 'drop', sprite: 'hauberk', icon: 'hauberk', tint: '#1a1626', name: { ko: '심연 사슬갑옷', th: 'เสื้อเกราะโซ่ห้วงลึก', en: 'Abyss hauberk' } },
+  // 146차 14층 반쪽빵 골목의 고유 물건 — 반달 쌍검(두 손 · 빠르게) · 그을린 반달 펜던트(치명타 +1% · 방어 +1, 방어 사다리 밖: 특별한 힘이 주인)
+  { key: 'twinmoon', cat: 'weapon', price: 2_520_000, atk: 19, dual: true, hell: true, floor: 14, store: 'drop', sprite: 'saber', icon: 'twinmoon', wtint: '#d8cfc0#3a2414', name: { ko: '반달 쌍검', th: 'ดาบคู่จันทร์ครึ่งเสี้ยว', en: 'Half-moon twin blades' } },
+  { key: 'halfmoonpendant', cat: 'armor', price: 840_000, def: 1, crit: 1, wear: 'neck', hell: true, floor: 14, store: 'drop', icon: 'amulet', tint: '#c89a5a', name: { ko: '그을린 반달 펜던트', th: 'จี้ครึ่งจันทร์ไหม้เกรียม', en: 'Scorched half-moon pendant' } },
   { key: 'fallenstar', cat: 'armor', price: 780_000, def: 6, wear: 'neck', hell: true, floor: 13, store: 'drop', icon: 'amulet', tint: '#c8d0ff', name: { ko: '떨어진 별 조각', th: 'เศษดาวที่ร่วงหล่น', en: 'Shard of a fallen star' } },
   { key: 'starsilk', cat: 'armor', price: 900_000, def: 4, hell: true, floor: 13, store: 'drop', clothes: { part: 'top', col: '#6b4fb0' }, icon: 'tee', tint: '#6b4fb0', name: { ko: '꺼진 별빛 비단 속셔츠', th: 'เสื้อในไหมแสงดาวดับ', en: 'Dead-starlight silk undershirt' } }, // 122차 13층 상의 (드랍으로만)
   { key: 'thronetear', cat: 'armor', price: 2_700_000, def: 5, wear: 'ear', hell: true, store: 'drop', icon: 'earring', tint: '#c8a040', name: { ko: '빈 왕좌의 귀걸이', th: 'ต่างหูแห่งบัลลังก์ว่าง', en: 'Earring of the Empty Throne' } },

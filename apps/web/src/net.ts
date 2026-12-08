@@ -578,6 +578,26 @@ export function srvSimFor(floor: number) {
 /** 구역 → 실시간 방 이름 (지옥 들판이고 서버 몹 층이면 …~sim) */
 export function hellKey(zoneId: string) { const m = /^hell-(\d+)$/.exec(zoneId); return m && srvSimFor(Number(m[1])) ? `${zoneId}~sim` : zoneId; }
 /** 145차 13층 찬송의 대회당 안쪽 — 임자(나 · 파티)마다 하나인 방 (서버 몹 층이면 서버가 인시토르를 굴린다) */
+/**
+ * 146차 길드 입장 대기실 (13층 찬송의 대회당 문 앞). want = 이끄는 사람이 정한 인원수 (기다리기만 하면 0).
+ * st: 지금 몇이 기다리는지 · 정한 수 · 이름들 · 내가 이끄는지 / go: 다 모였다 — 그 길드의 안쪽으로. 전용 서버(coly)에서만 (아니면 null)
+ */
+export type NaveQState = { want: number; n: number; names: string[]; lead: string; me: number };
+export async function naveQueue(g: string, name: string, want: number, on: { st: (s: NaveQState) => void; go: () => void; lost: () => void }): Promise<{ leave: () => void; want: (n: number) => void } | null> {
+  if (netMode !== 'coly' || LOOP) return null;
+  try {
+    const { Client } = await import('@colyseus/sdk');
+    const client = new Client(colyUrl);
+    const acc = account();
+    if (acc?.token) client.auth.token = acc.token;
+    const r: any = await client.joinOrCreate('naveq', { g, id: myId(), name, want });
+    let done = false;
+    r.onMessage('st', (m: NaveQState) => on.st(m));
+    r.onMessage('go', () => { if (done) return; done = true; on.go(); void r.leave(); });
+    r.onLeave(() => { if (!done) { done = true; on.lost(); } });
+    return { leave: () => { if (!done) { done = true; void r.leave(); } }, want: (n: number) => r.send('want', { n }) };
+  } catch { return null; }
+}
 export function naveKey(owner: string) { return `hell-13nave~${srvSimFor(13) ? 'sim~' : ''}${owner.replace(/[^a-zA-Z0-9_.\-]/g, '').slice(0, 56)}`; }
 function computeHost() {
   const id = myId();
@@ -706,7 +726,7 @@ let joinedZone = '';
 let netModeHook: (() => void) | null = null;
 export function onNetMode(f: (() => void) | null) { netModeHook = f; }
 export function netModeNow() { return netMode; }
-let colyPick: { want?: number; party?: string[] } = {};
+let colyPick: { want?: number; party?: string[]; need?: number } = {}; // 146차 need: 파티 입장 — 파티가 다 들어갈 자리가 남은 채널
 /** 개발용: 전용 서버에서 받은 것 세기 */
 export const colyStat: Record<string, number> = {};
 let colyCh = 0, colyKey = '';
@@ -746,7 +766,7 @@ function colyChannel(key: string, id: string) {
       const pick = colyPick; colyPick = {};
       const opts = { key, id };
       let r: any = null;
-      const list = pick.want || pick.party?.length ? await colyChannels(key) : [];
+      const list = pick.want || pick.party?.length || pick.need ? await colyChannels(key) : [];
       if (pick.want) {
         const hit = list.find((x) => x.ch === pick.want);
         try { r = hit ? (hit.n < hit.cap ? await client.joinById(hit.roomId, opts) : null) : await client.create('zone', opts); } catch { r = null; }
@@ -754,6 +774,10 @@ function colyChannel(key: string, id: string) {
       if (!r) for (const pid of pick.party ?? []) {
         const hit = list.find((x) => x.ids?.includes(pid) && x.n < x.cap);
         if (hit) { try { r = await client.joinById(hit.roomId, opts); break; } catch { r = null; } }
+      }
+      if (!r && pick.need) { // 146차 파티 입장: 파티원이 아직 아무도 없으면 — 파티가 다 들어갈 자리가 남은 앞 채널, 없으면 새 채널
+        const hit = list.find((x) => x.n + (pick.need ?? 1) <= x.cap);
+        try { r = hit ? await client.joinById(hit.roomId, opts) : await client.create('zone', opts); } catch { r = null; }
       }
       if (!r) r = await client.joinOrCreate('zone', opts);
       if (closed) { void r.leave(); return; }
@@ -947,7 +971,7 @@ export const CH_CAP = (() => { try { const v = Number(new URLSearchParams(locati
 export function chCap(base: string): number {
   if (CH_CAP !== 12) return CH_CAP;
   if (base.includes('~solo~')) return 1;
-  if (base.startsWith('hell-13nave~')) return 3; // 145차 대회당 안쪽: 파티(셋)까지
+  if (base.startsWith('hell-13nave~')) return 12; // 145차 대회당 안쪽 · 146차 공대 12인까지
   if (base.includes('~heaven')) return 30;
   if (base.startsWith('hell-')) return 12;
   return 20;
@@ -992,9 +1016,9 @@ function leaveLobby() {
  * 들어갈 채널을 고르고 로비에 적는다. want = 손으로 고른 채널(정원을 넘어도 그리로) · party = 파티원 아이디
  * (로비를 못 읽으면 1채널 — 예전처럼 · 고르는 사이 구역을 떠났으면 0)
  */
-export async function pickChannel(base: string, opt: { want?: number; party?: string[]; hidden?: boolean } = {}): Promise<number> {
+export async function pickChannel(base: string, opt: { want?: number; party?: string[]; hidden?: boolean; need?: number } = {}): Promise<number> {
   leaveLobby();
-  if (netMode === 'coly' && !LOOP) { colyPick = { want: opt.want, party: opt.party }; return 1; } // 전용 서버: 채널은 서버가 고른다 (방 이름은 구역 그대로)
+  if (netMode === 'coly' && !LOOP) { colyPick = { want: opt.want, party: opt.party, need: opt.need }; return 1; } // 전용 서버: 채널은 서버가 고른다 (방 이름은 구역 그대로)
   const id = myId();
   const ch = (LOOP ? loopChannel(`lobby:${base}`, id) : sb.channel(`lobby:${base}`, { config: { presence: { key: id } } })) as RealtimeChannel;
   lobby = ch;

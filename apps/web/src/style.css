@@ -1943,3 +1943,58 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .rot-hint button:active { filter: brightness(1.15); }
 @keyframes rh-tilt { 0%, 35% { transform: rotate(-90deg); } 65%, 100% { transform: rotate(0deg); } } /* 세로로 든 휴대폰이 가로로 눕는다 */
 @media (prefers-reduced-motion: reduce) { .rot-hint .rh-go svg { animation: none; } }
+
+/* 146차: 아이폰 사파리 — 홈 화면에 두고 가로로 (접속할 때마다 한 번) */
+.ios-inst { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: rgba(6, 4, 3, 0.62); opacity: 0; transition: opacity 0.3s ease; }
+.ios-inst.show { opacity: 1; }
+.ios-inst .ii-card { width: min(340px, 100%); max-height: 100%; overflow-y: auto; padding: 18px 18px 16px; border-radius: 14px; background: linear-gradient(170deg, #24190f, #120c08 70%); border: 1px solid rgba(224, 180, 55, 0.55); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 18px 50px rgba(0, 0, 0, 0.7); color: #eadfc8; text-align: left; transform: translateY(10px); transition: transform 0.35s ease; }
+.ios-inst.show .ii-card { transform: none; }
+.ios-inst .ii-phone { display: flex; justify-content: center; margin: 0 0 10px; }
+.ios-inst .ii-phone svg { width: 96px; height: auto; transform-origin: 50% 50%; animation: ii-turn 2.8s ease-in-out infinite; }
+.ios-inst .ii-body { fill: #1a120c; stroke: #e0b437; stroke-width: 2; }
+.ios-inst .ii-scr { fill: #3a120c; }
+.ios-inst .ii-art { fill: #c9302a; opacity: 0.85; }
+.ios-inst .ii-btn { fill: #e0b437; }
+@keyframes ii-turn { 0%, 30% { transform: rotate(90deg) scale(0.82); } 60%, 100% { transform: rotate(0deg) scale(1); } }
+.ios-inst .ii-title { display: block; margin: 0 0 8px; font-size: 16px; line-height: 1.35; color: #f2d27a; text-align: center; text-wrap: balance; }
+.ios-inst p { margin: 0 0 10px; font-size: 13px; line-height: 1.6; }
+.ios-inst .ii-inapp { padding: 8px 10px; border-radius: 8px; background: rgba(201, 48, 42, 0.16); border: 1px solid rgba(201, 48, 42, 0.45); color: #f4d6c8; }
+.ios-inst .ii-steps { margin: 0 0 10px; padding: 10px 12px 10px 30px; border-radius: 10px; background: rgba(242, 210, 122, 0.07); border: 1px solid #4a3620; font-size: 13px; line-height: 1.6; }
+.ios-inst .ii-steps li + li { margin-top: 4px; }
+.ios-inst .ii-share { display: inline-flex; vertical-align: -4px; margin-left: 6px; width: 20px; height: 20px; color: #4aa0ff; }
+.ios-inst .ii-share svg { width: 100%; height: 100%; }
+.ios-inst .ii-turn { color: #b8a888; font-size: 12.5px; text-align: center; }
+.ios-inst .ii-ok { display: block; width: 100%; margin-top: 4px; padding: 11px 12px; border-radius: 10px; border: 1px solid #8a6a2a; background: linear-gradient(#f2d27a, #c9a23e); color: #1a120c; font-family: inherit; font-size: 15px; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .ios-inst .ii-phone svg { animation: none; } }
+
+/* 146차: 세로 휴대폰 — 옆 창(소지품 · 영혼 · 가게 · 은행 · 가구)은 상단창 아래에서 조이스틱 · 공격 단추 위까지만. 열려 있는 동안 둘째 줄(노전 · 결정 단추 · 짐 칩)은 숨겨 창 머리 뒤로 비치지 않게 */
+@media (max-width: 520px) and (orientation: portrait) {
+  .bag-panel:not(.gear-mode), .store-panel, .fn-panel { top: calc(max(8px, env(safe-area-inset-top)) + 66px); right: 10px; width: calc(100vw - 20px); }
+  .bag-panel:not(.gear-mode), .soul-panel, .set-panel, .store-panel, .fn-panel { max-height: calc(100dvh - max(8px, env(safe-area-inset-top)) - 66px - 150px - env(safe-area-inset-bottom, 0px)) !important; } /* 영혼 · 설정 창은 JS가 top · max-height를 직접 준다 — 아래 단추 자리만 이긴다 */
+  .soul-panel, .store-panel, .bag-panel, .fn-panel { background-color: #140e0a; }
+  body:has(.bag-panel, .soul-panel, .store-panel, .fn-panel, .set-panel) #hud .live,
+  body:has(.bag-panel, .soul-panel, .store-panel, .fn-panel, .set-panel) #hud .hud-money,
+  body:has(.bag-panel, .soul-panel, .store-panel, .fn-panel, .set-panel) .load-chip,
+  body:has(.bag-panel, .soul-panel, .store-panel, .fn-panel) .rot-hint { visibility: hidden; }
+}
+
+/* 146차 길드 입장 대기 — 대회당 문 앞 (화면 위 가운데 · 움직이며 기다릴 수 있게 작게) */
+.nq-panel { position: fixed; z-index: 40; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 84px); transform: translateX(-50%); width: min(320px, calc(100vw - 24px)); padding: 12px 14px 12px; border-radius: 12px; background: linear-gradient(170deg, rgba(36, 25, 15, 0.97), rgba(18, 12, 8, 0.97)); border: 1px solid rgba(224, 180, 55, 0.5); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 12px 34px rgba(0, 0, 0, 0.6); color: #eadfc8; font-size: 13px; }
+.nq-panel .nq-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.nq-panel .nq-head b { color: #f2d27a; font-size: 14px; }
+.nq-panel .nq-x { padding: 2px 9px; border-radius: 6px; }
+.nq-panel .nq-line { margin: 0 0 10px; line-height: 1.5; color: #d8ccb4; }
+.nq-panel .nq-set { display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px; }
+.nq-panel .nq-set[hidden] { display: none; }
+.nq-panel .nq-lbl { color: #b8a888; }
+.nq-panel .nq-step { display: flex; align-items: center; gap: 6px; }
+.nq-panel .nq-step button { width: 34px; height: 34px; border-radius: 8px; font-size: 18px; font-weight: 800; line-height: 1; }
+.nq-panel .nq-n { min-width: 2.2em; text-align: center; font-style: normal; font-size: 20px; font-weight: 800; color: #f6e6c0; }
+.nq-panel .nq-who { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 4px; padding: 0; list-style: none; }
+.nq-panel .nq-who:empty { display: none; }
+.nq-panel .nq-who li { padding: 3px 8px; border-radius: 10px; background: rgba(242, 210, 122, 0.1); border: 1px solid #4a3620; font-size: 12px; }
+.nq-panel .nq-who li.lead { border-color: #c9a23e; color: #f2d27a; }
+.nq-panel .nq-btns { display: flex; gap: 6px; margin-top: 6px; }
+.nq-panel .nq-btns button { flex: 1; padding: 9px 8px; border-radius: 8px; font-weight: 800; }
+.nq-panel .nq-btns button[hidden] { display: none; }
+.nq-panel .nq-lead { background: linear-gradient(#f2d27a, #c9a23e); color: #1a120c; border: 1px solid #8a6a2a; }

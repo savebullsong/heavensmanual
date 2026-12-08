@@ -380,6 +380,15 @@ const ROT: Record<string, Draw> = {
 
 /** 눕히지 않고 그리는 것 (권총 · 화염방사기) — 화면 좌표 그대로 */
 const FLAT: Record<string, Draw> = {
+  /** 146차 반달 쌍검: 반달처럼 깊게 휜 칼 두 자루를 엇갈려 (가방 · 장비 칸) */
+  twinmoon: (g, st) => {
+    for (const sx of [1, -1]) {
+      g.save(); g.translate(48, 50); g.scale(sx, 1); g.rotate(-Math.PI / 4); g.scale(0.78, 0.78); g.translate(6, sx > 0 ? -3 : 3);
+      curvedBlade(g, st, -22, 52, 7.5, 17);
+      guard(g, st, -24, 13, 4); grip(g, st, -42, -26, 5.6, true); pommel(g, st, -45, 4.2);
+      g.restore();
+    }
+  },
   pistol: (g, st, it) => {
     g.save(); g.translate(48, 46); g.rotate(-0.1);
     g.beginPath(); g.roundRect(-34, -16, 66, 13, 2.5); g.fillStyle = metal(g, -16, -3, '#2a2c32'); g.fill(); // 슬라이드

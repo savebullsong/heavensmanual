@@ -7,6 +7,9 @@ import type { ItemDef } from './items.ts';
 
 type L3 = Record<Lang, string>;
 const H: Record<string, L3> = {
+  // 146차 14층 반쪽빵 골목
+  twinmoon: { ko: '반달처럼 휜 칼 두 자루. 한 손에 하나씩 쥐면 방패 잡을 손이 남지 않는다. 대신 칼이 쉴 틈이 없을 것 같다.', th: 'ดาบโค้งเหมือนจันทร์ครึ่งเสี้ยวสองเล่ม ถือมือละเล่มก็ไม่เหลือมือถือโล่ แต่ดาบน่าจะไม่มีช่วงพักเลย', en: 'Two blades curved like half-moons. One in each hand leaves none for a shield — but the steel will hardly get a moment\'s rest.' },
+  halfmoonpendant: { ko: '화덕에 찍힌 반달 자국을 그대로 떠낸 펜던트. 걸고 있으면 빈틈이 반쯤 보일 것 같다.', th: 'จี้ที่ถอดแบบรอยครึ่งจันทร์บนเตาอบ สวมไว้แล้วเหมือนจะมองเห็นช่องโหว่ได้ครึ่งหนึ่ง', en: 'A pendant cast straight from the half-moon scorch on an oven. Wearing it, you half-see the gaps in a guard.' },
   // 107차 우주새 깃털
   ujufeather: { ko: '빛에 비추면 깃털 너머로 별이 비친다. 무게가 없는데, 어쩐지 함부로 내려놓을 수가 없다.', th: 'พอส่องกับแสง ดวงดาวก็ลอดผ่านขนนกออกมา ไม่มีน้ำหนักเลย แต่กลับวางลงไม่ได้ง่าย ๆ', en: 'Hold it to the light and stars show through it. It weighs nothing, yet somehow you can’t bring yourself to put it down.' },
   // 123차: 9층 멈춘 손목 시계 · 두목의 인장 반지

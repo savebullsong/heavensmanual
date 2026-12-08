@@ -399,7 +399,12 @@ export function raidState(floor: number, nowMs = Date.now()): { on: boolean; lef
 /** 2층 층주 구르마가 배불러 잠드는 먹이 수 */
 export const GURMA_FULL = 1000; // 94차: 100 → 1000 (100 · 200개씩 여러 번 먹여 쌓는다)
 /** 94차: 배부른 구르마가 자는 시간 — 이 동안만 여울을 건널 수 있다 */
-export const GURMA_NAP_MS = 180_000;
+export const GURMA_NAP_MS = 30_000; // 146차: 3분 → 30초 (깨는 소리를 듣고 건너던 사람이 뛰어야 한다)
+/** 146차: 먹고 깬 구르마의 '더부룩' — 깰 때마다 한 겹(최대 3겹), 마지막으로 깬 뒤 10분 동안. 겹마다 한 대 +30% · 걸음 +12% */
+export const GURMA_RAGE_MAX = 3;
+export const GURMA_RAGE_MS = 600_000;
+export const gurmaRageDmg = (n: number) => 1 + 0.3 * Math.max(0, Math.min(GURMA_RAGE_MAX, n));
+export const gurmaRageSpd = (n: number) => 1 + 0.12 * Math.max(0, Math.min(GURMA_RAGE_MAX, n));
 
 /**
  * 층 지도. 층마다 모양이 다르다:
