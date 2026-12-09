@@ -1,7 +1,7 @@
 // 154차: 게임 시간(12일 · 예배일) · 몸의 눈금(굶주림 · 목마름 · 피로) · 졸기 · 각성 · 죽음의 이유
 import type { Lang } from './i18n.ts';
 
-export type DeathWhy = 'starve' | 'thirst' | 'fatigue' | 'drown' | 'fall' | 'burn' | 'thorn' | 'car' | 'beaten' | 'pk' | 'demon' | 'angel';
+export type DeathWhy = 'starve' | 'thirst' | 'fatigue' | 'drown' | 'fall' | 'burn' | 'thorn' | 'car' | 'beaten' | 'pk' | 'demon' | 'angel' | 'heat' | 'cold'; // 156차(2) 열사 · 동사
 
 export interface T154 {
   needH: string; needD: string; needF: string;
@@ -76,6 +76,8 @@ const ko: T154 = {
     fatigue: '당신은 피로사했습니다.',
     drown: '당신은 익사했습니다.',
     fall: '당신은 추락사했습니다.',
+    heat: '당신은 열사했습니다.',
+    cold: '당신은 동사했습니다.',
     burn: '당신은 불에 타 죽었습니다.',
     thorn: '당신은 가시덤불에 찢겨 죽었습니다.',
     car: '당신은 교통사고로 사망했습니다.',
@@ -142,6 +144,8 @@ const th: T154 = {
     fatigue: 'คุณตายเพราะเหนื่อยล้า',
     drown: 'คุณจมน้ำตาย',
     fall: 'คุณตกจากที่สูงตาย',
+    heat: 'คุณตายเพราะลมแดด',
+    cold: 'คุณหนาวตาย',
     burn: 'คุณถูกไฟคลอกตาย',
     thorn: 'คุณถูกหนามฉีกร่างตาย',
     car: 'คุณเสียชีวิตจากอุบัติเหตุจราจร',
@@ -208,6 +212,8 @@ const en: T154 = {
     fatigue: 'You died of exhaustion.',
     drown: 'You drowned.',
     fall: 'You fell to your death.',
+    heat: 'You died of heatstroke.',
+    cold: 'You froze to death.',
     burn: 'You burned to death.',
     thorn: 'You were torn apart by thorns.',
     car: 'You died in a traffic accident.',
