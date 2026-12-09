@@ -816,7 +816,7 @@ function adminHunger() {
       const l = h('label', 'hg-field'); const i = h('input') as HTMLInputElement; i.type = 'number'; i.min = String(min); i.max = String(max); i.step = '1'; i.placeholder = String(d); if (v !== undefined) i.value = String(v);
       l.append(h('span', '', lab), i, h('small', '', `${unit} · 기본 ${d}`)); return [l, i] as const;
     };
-    const [l1, meal] = field('끼니 간격 (음식 1 · 물 1 — 비만 인간은 5 · 5)', cur.mealMin, D.mealMin, '분 (접속한 시간 · 몸의 시간은 12배)', 5, 1440);
+    const [l1, meal] = field('한 칸 (끼니 간격 — 음식 1 · 물 1, 비만 인간은 5 · 5)', cur.mealMin, D.mealMin, '분 (접속한 시간 · 게임 시간은 12배)', 5, 1440);
     const [l2, first] = field('먹을 것 · 마실 것이 없을 때 처음 잠기는 몫', cur.firstPct, D.firstPct, '%', 1, 100);
     const [l3, step] = field('그 뒤 한 단계마다 더 잠기는 몫', cur.stepPct, D.stepPct, '%', 1, 100);
     const [l4, stepMin] = field('단계 사이', cur.stepMin, D.stepMin, '분', 1, 1440);
@@ -826,9 +826,8 @@ function adminHunger() {
     const dur = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`);
     const draw = () => {
       if (!on.checked) { sum.textContent = '꺼져 있습니다 — 아무도 배고프거나 목마르지 않습니다.'; return; }
-      const M = val(meal, D.mealMin), F = val(first, D.firstPct), S = val(step, D.stepPct), SM = val(stepMin, D.stepMin);
-      const steps = Math.max(0, Math.ceil((100 - F) / S));
-      sum.textContent = `${dur(M)}마다 음식 1개와 물 1개를 저절로 먹습니다. 없으면 굶주림(음식) · 탈수(물)가 각각 ${F}% → 그 뒤 ${dur(SM)}마다 ${S}%씩. 하나도 먹지 못하면 접속 시간 ${dur(M + steps * SM)} 뒤 죽습니다 (둘 다 모자라거나 피로가 쌓여 있으면 더 빨리). 먹고 마시면 바로 풀립니다.`;
+      const M = val(meal, D.mealMin);
+      sum.textContent = `${dur(M)}마다 음식 1개와 물 1개를 저절로 먹습니다. 없으면 한 칸씩 잠깁니다 — 굶주림 20칸(칸마다 체력 5%) · 목마름 8칸(칸마다 12.5%). 물이 없으면 ${dur(M * 8)}, 음식이 없으면 ${dur(M * 20)} 뒤 죽습니다 (피로가 쌓여 있으면 더 빨리). 먹고 마시면 한 칸씩 풀립니다. (154차부터 칸의 크기가 정해져 있어 아래 두 칸은 쓰지 않습니다)`;
     };
     for (const i of [meal, first, step, stepMin, warn]) i.oninput = draw;
     on.onchange = draw;
@@ -846,7 +845,7 @@ function adminHunger() {
     };
     resetB.onclick = () => { on.checked = true; for (const i of [meal, first, step, stepMin, warn]) i.value = ''; draw(); };
     const row = h('div', 'actions'); row.append(saveB, resetB, st2);
-    const grid = h('div', 'hg-grid'); grid.append(l1, l2, l3, l4, l5);
+    const grid = h('div', 'hg-grid'); grid.append(l1, l5); void l2; void l3; void l4; // 154차: 처음 몫 · 단계 · 단계 사이는 쓰지 않는다 (칸이 정해져 있다)
     card.append(onL, grid, sum, row);
     draw();
   })();

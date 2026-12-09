@@ -1093,11 +1093,11 @@ canvas.emblem { flex: 0 0 auto; image-rendering: auto; filter: drop-shadow(0 2px
 @keyframes ailbreath { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.18); } }
 #hud .to-soul.glow.ail-h, #hud .to-soul.glow.ail-f { animation: soulglow 1.2s ease-in-out 3; }
 /* 153차 탈수: 바탕이 메마른 흙빛으로 (추위의 푸른 고리와 헷갈리지 않게) — 굶주림 · 피로와 겹치면 비스듬히 나눠 칠한다 */
-#hud .medal.ail-d { background: radial-gradient(circle at 50% 38%, #5e5640 0%, #2c271a 58%, #14110a 100%); border-color: #b8a878; animation: ailbreath 3.2s ease-in-out infinite; }
-#hud .medal.ail-d .rk { color: #f4ead0; }
-#hud .medal.ail-h.ail-d { background: radial-gradient(circle at 50% 38%, rgba(220, 240, 255, 0.1) 0%, transparent 55%), linear-gradient(135deg, #5a1814 0%, #3a0c0a 48%, #2c271a 52%, #5e5640 100%); border-color: #b8806a; }
-#hud .medal.ail-d.ail-f { background: radial-gradient(circle at 50% 38%, rgba(255, 230, 180, 0.1) 0%, transparent 55%), linear-gradient(135deg, #5e5640 0%, #2c271a 48%, #3a240a 52%, #5a3c14 100%); border-color: #c8a060; }
-#hud .medal.ail-h.ail-d.ail-f { background: radial-gradient(circle at 50% 38%, rgba(255, 230, 180, 0.1) 0%, transparent 55%), linear-gradient(135deg, #5a1814 0%, #3a0c0a 31%, #2c271a 35%, #5e5640 64%, #3a240a 68%, #5a3c14 100%); border-color: #c08a62; }
+#hud .medal.ail-d { background: radial-gradient(circle at 50% 38%, #1e5266 0%, #0e2a36 58%, #071418 100%); border-color: #5aa8c8; animation: ailbreath 3.2s ease-in-out infinite; }
+#hud .medal.ail-d .rk { color: #e4f4fa; }
+#hud .medal.ail-h.ail-d { background: radial-gradient(circle at 50% 38%, rgba(220, 240, 255, 0.1) 0%, transparent 55%), linear-gradient(135deg, #5a1814 0%, #3a0c0a 48%, #0e2a36 52%, #1e5266 100%); border-color: #b8806a; }
+#hud .medal.ail-d.ail-f { background: radial-gradient(circle at 50% 38%, rgba(255, 230, 180, 0.1) 0%, transparent 55%), linear-gradient(135deg, #1e5266 0%, #0e2a36 48%, #3a240a 52%, #5a3c14 100%); border-color: #c8a060; }
+#hud .medal.ail-h.ail-d.ail-f { background: radial-gradient(circle at 50% 38%, rgba(255, 230, 180, 0.1) 0%, transparent 55%), linear-gradient(135deg, #5a1814 0%, #3a0c0a 31%, #0e2a36 35%, #1e5266 64%, #3a240a 68%, #5a3c14 100%); border-color: #c08a62; }
 /* 153차 갈증 · 오한: 영격 테두리 — 더위는 이글거리는 불빛 고리, 추위는 서리 고리 (극한이면 더 빠르고 짙게) */
 #hud .medal.ail-heat, #hud .medal.ail-cold { border-width: 2px; }
 #hud .medal.ail-heat { border-color: #ff9a46; }
@@ -1119,8 +1119,8 @@ canvas.emblem { flex: 0 0 auto; image-rendering: auto; filter: drop-shadow(0 2px
 .soul-ail .ail-h b { color: #ff9a8a; }
 .soul-ail .ail-f { background: linear-gradient(90deg, rgba(214, 150, 60, 0.3), rgba(60, 34, 12, 0.22)); box-shadow: inset 2px 0 0 #d6963c; }
 .soul-ail .ail-f b { color: #ffc878; }
-.soul-ail .ail-d { background: linear-gradient(90deg, rgba(150, 136, 96, 0.32), rgba(40, 34, 20, 0.22)); box-shadow: inset 2px 0 0 #b8a878; }
-.soul-ail .ail-d b { color: #e6d6a4; }
+.soul-ail .ail-d { background: linear-gradient(90deg, rgba(58, 160, 224, 0.26), rgba(10, 30, 40, 0.22)); box-shadow: inset 2px 0 0 #3aa0e0; }
+.soul-ail .ail-d b { color: #9ad6f6; }
 .soul-ail .ail-t { background: linear-gradient(90deg, rgba(255, 120, 40, 0.3), rgba(60, 20, 8, 0.22)); box-shadow: inset 2px 0 0 #ff8a3a; }
 .soul-ail .ail-t b { color: #ffb070; }
 .soul-ail .ail-c { background: linear-gradient(90deg, rgba(150, 205, 255, 0.24), rgba(12, 22, 34, 0.22)); box-shadow: inset 2px 0 0 #b8e2ff; }
@@ -1141,15 +1141,16 @@ canvas.emblem { flex: 0 0 auto; image-rendering: auto; filter: drop-shadow(0 2px
 #hud .where small { max-width: 100%; }
 #hud .hud-left .clock { flex: 0 0 auto; font-size: 11px; }
 /* 153차 기온: 시계 옆 — 알맞으면 흐린 베이지, 서늘 · 추위 · 극한 추위는 점점 차가운 빛, 더위 · 극한 더위는 점점 붉게 */
-#hud .clock .tmp { margin-left: 6px; padding-left: 6px; border-left: 1px solid rgba(224, 180, 55, 0.28); font-weight: 700; letter-spacing: 0.01em; }
-#hud .clock .tmp[hidden] { display: none; }
-#hud .clock .t-mild { color: #d8c9a4; }
-#hud .clock .t-warm { color: #f0c27a; }
-#hud .clock .t-hot { color: #ff9a52; }
-#hud .clock .t-scorch { color: #ff6a3a; text-shadow: 0 0 6px rgba(255, 80, 30, 0.6); animation: tmppulse 1.6s ease-in-out infinite; }
-#hud .clock .t-cool { color: #b8d4dc; }
-#hud .clock .t-cold { color: #9fcfff; }
-#hud .clock .t-freeze { color: #e2f3ff; text-shadow: 0 0 6px rgba(160, 215, 255, 0.7); animation: tmppulse 2s ease-in-out infinite; }
+#hud .hud-time .tmp { font-weight: 700; }
+#hud .hud-time .tmp::before { content: '/'; margin: 0 5px; font-weight: 400; color: rgba(240, 228, 200, 0.45); }
+#hud .hud-time .tmp[hidden] { display: none; }
+#hud .hud-time .t-mild { color: #d8c9a4; }
+#hud .hud-time .t-warm { color: #f0c27a; }
+#hud .hud-time .t-hot { color: #ff9a52; }
+#hud .hud-time .t-scorch { color: #ff6a3a; text-shadow: 0 0 6px rgba(255, 80, 30, 0.6); animation: tmppulse 1.6s ease-in-out infinite; }
+#hud .hud-time .t-cool { color: #b8d4dc; }
+#hud .hud-time .t-cold { color: #9fcfff; }
+#hud .hud-time .t-freeze { color: #e2f3ff; text-shadow: 0 0 6px rgba(160, 215, 255, 0.7); animation: tmppulse 2s ease-in-out infinite; }
 @keyframes tmppulse { 0%, 100% { opacity: 0.8; } 50% { opacity: 1; } }
 /* 129차 채널 표시: 시각 곁의 작은 금빛 알약 (누르면 채널 고르기) */
 #hud .hud-left .ch-chip { flex: 0 0 auto; align-self: center; height: 18px; padding: 0 7px; font-size: 10.5px; font-weight: 700; line-height: 16px; letter-spacing: 0.02em; color: #f0c85a; background: rgba(224, 180, 55, 0.12); border: 1px solid rgba(224, 180, 55, 0.55); border-radius: 9px; cursor: pointer; white-space: nowrap; }
@@ -1835,7 +1836,7 @@ body.opening .chat-key, body.opening .rot-key, body.opening .feed, body.opening-
 #hud .hpbar .hp-lock i { display: block; flex: none; height: 100%; transition: width 0.6s; }
 #hud .hpbar .hp-lock .lk-f { background: repeating-linear-gradient(135deg, rgba(214, 150, 60, 0.55) 0 3px, rgba(60, 34, 12, 0.85) 3px 6px); box-shadow: inset 1px 0 0 rgba(255, 196, 110, 0.75); }
 #hud .hpbar .hp-lock .lk-h { background: repeating-linear-gradient(135deg, rgba(150, 40, 40, 0.6) 0 3px, rgba(30, 6, 6, 0.9) 3px 6px); box-shadow: inset 1px 0 0 rgba(255, 120, 110, 0.6); }
-#hud .hpbar .hp-lock .lk-d { background: repeating-linear-gradient(135deg, rgba(184, 168, 120, 0.55) 0 3px, rgba(34, 28, 16, 0.88) 3px 6px); box-shadow: inset 1px 0 0 rgba(236, 220, 170, 0.6); } /* 153차 탈수 */
+#hud .hpbar .hp-lock .lk-d { background: repeating-linear-gradient(135deg, rgba(58, 160, 224, 0.5) 0 3px, rgba(8, 24, 34, 0.88) 3px 6px); box-shadow: inset 1px 0 0 rgba(150, 210, 240, 0.6); } /* 153차 목마름 */
 #hud .hpbar .hp-num { z-index: 1; }
 /* 116차 구인 공고 창 */
 .store-panel.job-panel { width: min(380px, calc(100vw - 24px)); }
@@ -2098,3 +2099,50 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .env-dice .dc-cube[data-n="6"] s:nth-child(1) { grid-area: 1 / 1; } .env-dice .dc-cube[data-n="6"] s:nth-child(2) { grid-area: 2 / 1; } .env-dice .dc-cube[data-n="6"] s:nth-child(3) { grid-area: 3 / 1; } .env-dice .dc-cube[data-n="6"] s:nth-child(4) { grid-area: 1 / 3; } .env-dice .dc-cube[data-n="6"] s:nth-child(5) { grid-area: 2 / 3; } .env-dice .dc-cube[data-n="6"] s:nth-child(6) { grid-area: 3 / 3; }
 @keyframes diceroll { 0% { transform: rotate(-14deg) translateY(-2px); } 50% { transform: rotate(10deg) translateY(1px); } 100% { transform: rotate(-14deg) translateY(-2px); } }
 @keyframes diceland { 0% { transform: scale(1.25) rotate(8deg); } 70% { transform: scale(0.95) rotate(-2deg); } 100% { transform: none; } }
+
+/* 154차 몸의 눈금: 체력 막대 밑 가는 줄 셋 — 굶주림(주홍) · 목마름(물빛) · 피로(호박). 짙은 칸 = 잠긴 칸 · 옅은 부분 = 지금 칸이 차오르는 중 · 칸 사이 가는 금 */
+#hud .needs { display: flex; flex-direction: column; gap: 2px; margin: 3px 1px 2px; cursor: pointer; }
+#hud .needs[hidden], #hud .needs .nd[hidden] { display: none; }
+#hud .needs .nd { position: relative; display: block; height: 3px; border-radius: 2px; background: rgba(0, 0, 0, 0.55); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); overflow: hidden; }
+#hud .needs .nd::after, .soul-ail .nbar::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--n) - 1px), rgba(0, 0, 0, 0.7) calc(100% / var(--n) - 1px) calc(100% / var(--n))); }
+#hud .needs u, #hud .needs s, .soul-ail .nbar u, .soul-ail .nbar s { position: absolute; top: 0; bottom: 0; left: 0; width: 0; text-decoration: none; }
+#hud .needs .nd-h u, .soul-ail .nd-h .nbar u { background: #e2643c; }
+#hud .needs .nd-h s, .soul-ail .nd-h .nbar s { background: rgba(226, 100, 60, 0.38); }
+#hud .needs .nd-d u, .soul-ail .nd-d .nbar u { background: #3aa4e2; }
+#hud .needs .nd-d s, .soul-ail .nd-d .nbar s { background: rgba(58, 164, 226, 0.38); }
+#hud .needs .nd-f u, .soul-ail .nd-f .nbar u { background: #e0ac3c; }
+#hud .needs .nd-f s, .soul-ail .nd-f .nbar s { background: rgba(224, 172, 60, 0.38); }
+#hud .needs .nd-f.slow { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 5px rgba(255, 238, 170, 0.75); }
+/* 154차 시각 / 기온: 상태창 바로 밑에 바탕 없이 아주 작게 (12일 예배일은 금빛) */
+#hud .hs-body { position: relative; }
+#hud .hud-time { position: absolute; left: 1px; top: calc(100% + 9px); display: flex; align-items: baseline; font-size: 10px; line-height: 1; color: rgba(240, 228, 200, 0.82); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 4px rgba(0, 0, 0, 0.75); white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; pointer-events: auto; }
+#hud .hud-time[hidden] { display: none; }
+#hud .hud-time .gt.wday { color: #f6d77e; }
+/* 154차 영혼 창: 몸의 눈금 줄 — 이름 · 칸 막대(위) · 자세히(아래) */
+.soul-ail .ail-row.need { grid-template-columns: auto 1fr; row-gap: 5px; background: rgba(255, 255, 255, 0.035); box-shadow: inset 2px 0 0 rgba(255, 255, 255, 0.15); }
+.soul-ail .ail-row.need .nbar { position: relative; display: block; align-self: center; height: 7px; border-radius: 3px; background: rgba(0, 0, 0, 0.5); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5); overflow: hidden; }
+.soul-ail .ail-row.need em { grid-column: 1 / -1; text-align: left; color: #d8ccb4; font-size: 11.5px; }
+.soul-ail .ail-row.need.nd-h { box-shadow: inset 2px 0 0 #e2643c; } .soul-ail .ail-row.need.nd-h b { color: #ffa88a; }
+.soul-ail .ail-row.need.nd-d { box-shadow: inset 2px 0 0 #3aa4e2; } .soul-ail .ail-row.need.nd-d b { color: #9ad6f6; }
+.soul-ail .ail-row.need.nd-f { box-shadow: inset 2px 0 0 #e0ac3c; } .soul-ail .ail-row.need.nd-f b { color: #ffd088; }
+
+/* 154차 죽음의 이유: 화면 가운데 붉은 글 (흐린 데서 또렷해졌다가 사라진다) — 죽음 창은 그 뒤에 */
+.death-why { position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; pointer-events: none; background: radial-gradient(ellipse at center, rgba(70, 0, 0, 0.55) 0%, rgba(20, 0, 0, 0.25) 38%, rgba(0, 0, 0, 0) 66%); animation: dwhyin 0.6s ease-out; transition: opacity 0.9s; }
+.death-why.out { opacity: 0; }
+.death-why b { padding: 0 18px; text-align: center; font-size: clamp(24px, 5.4vw, 46px); font-weight: 900; letter-spacing: 0.08em; color: #ea3a2e; text-shadow: 0 0 20px rgba(210, 20, 10, 0.7), 0 2px 0 #3a0806, 0 0 2px #000; animation: dwhytext 2.7s ease-out both; }
+@keyframes dwhyin { from { opacity: 0; } }
+@keyframes dwhytext { 0% { transform: scale(1.1); filter: blur(4px); opacity: 0; } 16% { transform: scale(1); filter: none; opacity: 1; } 100% { transform: scale(0.985); } }
+.death.why .death-box { animation: dboxlate 1.1s ease 2.8s both; }
+@keyframes dboxlate { from { opacity: 0; } to { opacity: 1; } }
+.death .dwhy { margin: 0 0 4px; color: #e8453c; font-weight: 800; letter-spacing: 0.04em; }
+/* 154차: 세로 휴대폰에서는 지갑이 상태창 밑으로 내려오므로 시각 / 기온을 장소 줄 오른쪽에 (상태창이 길어지지 않게) · 가는 줄 셋만큼 아래 칩들을 내린다 */
+@media (max-width: 520px) and (orientation: portrait) {
+  .hud-stat .hs-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; align-items: center; }
+  #hud .hs-body > .hpbox, #hud .hs-body > .needs { grid-column: 1 / -1; }
+  #hud .hud-time { position: static; margin: 0; font-size: 9.5px; }
+  #hud .hud-money { top: calc(max(8px, env(safe-area-inset-top)) + 82px); }
+  #hud .live { top: calc(max(8px, env(safe-area-inset-top)) + 80px); }
+  .load-chip { top: calc(max(8px, env(safe-area-inset-top)) + 118px); }
+  .nav-chip { top: calc(max(8px, env(safe-area-inset-top)) + 134px); }
+  body:has(#hud .live) .party-chip { top: calc(max(8px, env(safe-area-inset-top)) + 130px); }
+}

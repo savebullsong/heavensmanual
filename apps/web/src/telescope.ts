@@ -1,6 +1,7 @@
 // 54차 섬 가장자리 망원경: 구름 아래 현실 거리를 내려다본다. 그 순간 그 거리에 있는 다른 유저가 작게 보인다 (실시간 방을 듣기만 하고 나는 알리지 않는다).
 //   거리는 지도 자료(타일 · 건물)를 작은 쿼터뷰로 그리고, 둥근 접안렌즈 · 놋쇠 테 · 흘러가는 구름 · 그 도시의 지금 시각(밤이면 창에 불)
 import type { Zone } from './zone.ts';
+import { gameClock } from './clock.ts';
 import { TYPES } from './zone.ts';
 import type { RemoteInfo, NetPos } from './world.ts';
 
@@ -9,9 +10,8 @@ interface Person { id: string; info: RemoteInfo; pos: NetPos; x: number; y: numb
 const TI = Object.fromEntries(TYPES.map((t, k) => [t, k])) as Record<(typeof TYPES)[number], number>;
 const TW = 14, TH = 7; // 작은 쿼터뷰 한 칸
 
-function hourIn(zoneId: string) {
-  try { return Number(new Date().toLocaleString('en-US', { timeZone: zoneId.startsWith('seoul') ? 'Asia/Seoul' : zoneId.startsWith('hk-') ? 'Asia/Hong_Kong' : 'Asia/Bangkok', hour: 'numeric', hour12: false })) % 24; } catch { return 12; }
-}
+/** 154차: 게임 시각 (도시마다 시차 없음) */
+function hourIn(_zoneId: string) { return gameClock().h; }
 /** 거리 한 조각을 그린다 (초점 둘레 R칸) */
 function drawStreet(z: Zone, fx: number, fy: number, night: boolean, size: number): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = size; c.height = size;

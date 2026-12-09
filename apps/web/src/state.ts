@@ -94,7 +94,7 @@ export interface Save {
   ysAsk?: number; ysSeen?: boolean;
   adminTrip?: 'real' | 'ghost' | 'heaven' | 'hell'; // 관리자가 시찰(지옥 층 이동·천국)을 떠나기 전의 세계 (돌아갈 곳)
   /** 천국: 환생할 때 받을 선행 보너스 (영혼 경험치) */
-  heaven?: { /** 138차: 죽어서 막 깨어났다 — 황색날개의 첫 대화를 아직 다 듣지 않았다 */ greet?: boolean; /** 138차: 그때의 선업 (첫 대화에서 말한다) */ arrGood?: number; /** 138차: 지난 생에도 천국에서 황색날개를 만났다 */ again?: boolean; /** 138차: 오늘 예배에 누가 데리러 오고 어느 성소인가 (하루에 한 번 정한다) */ svcPlan?: { day: string; who: 'yw' | 'noeul'; kind: 'church' | 'temple' | 'mosque' }; /** 139차: 천국 음식 · 술로 쌓인 임시 체력 (1,000까지) */ joy?: number; /** 139차 번지 점프: 이때까지는 또 뛰려 하면 막는다 · 그날 건져 올린 이 */ bungeeBan?: number; bungeeWho?: 'yw' | 'noeul'; met?: boolean; admin?: boolean; adapted?: boolean; ywLost?: boolean; rites?: number; noeulMet?: boolean; acc?: 'lover' | 'friend' | 'family' | 'alone'; svcDay?: string; homeSeen?: boolean; praise?: number; gifts?: number; dates?: { day: string; keys: string[]; n: number } }; // 35차 acc = 아큐버스와 정한 사이 // 21차: 행사에 다녀와 익숙해졌나 · 안내천사를 따돌렸나 · 다녀온 행사 수
+  heaven?: { /** 138차: 죽어서 막 깨어났다 — 황색날개의 첫 대화를 아직 다 듣지 않았다 */ greet?: boolean; /** 138차: 그때의 선업 (첫 대화에서 말한다) */ arrGood?: number; /** 138차: 지난 생에도 천국에서 황색날개를 만났다 */ again?: boolean; /** 138차: 오늘 예배에 누가 데리러 오고 어느 성소인가 (하루에 한 번 정한다) */ svcPlan?: { day: string; who: 'yw' | 'noeul'; kind: 'church' | 'temple' | 'mosque' }; /** 139차: 천국 음식 · 술로 쌓인 임시 체력 (1,000까지) */ joy?: number; /** 139차 번지 점프: 이때까지는 또 뛰려 하면 막는다 · 그날 건져 올린 이 */ bungeeBan?: number; bungeeWho?: 'yw' | 'noeul'; met?: boolean; admin?: boolean; adapted?: boolean; ywLost?: boolean; rites?: number; noeulMet?: boolean; acc?: 'lover' | 'friend' | 'family' | 'alone'; svcDay?: string; /** 154차: 예배일에 접속해 있었는데 아직 드리지 않은 12일 묶음 (지나면 천국에서 한 소리) */ svcOwe?: number; homeSeen?: boolean; praise?: number; gifts?: number; dates?: { day: string; keys: string[]; n: number } }; // 35차 acc = 아큐버스와 정한 사이 // 21차: 행사에 다녀와 익숙해졌나 · 안내천사를 따돌렸나 · 다녀온 행사 수
   /** 52차 천국 1층 주민센터 번호표 (n = 내 번호 · from = 뽑을 때 창구 번호 · at = 불리는 때, 실제 시간 5분 뒤) · 구내식당 배급 받은 때 */
   hticket?: { n: number; from: number; at: number; called?: boolean };
   /** 53차 천국의 폭력: 이번 기회에서 몇 번 쳤나 · 마지막 기회를 받았나 · 지하 감옥(풀려나는 때) · 환생 로비로 쫓겨났나 · 황색날개가 징벌로 자리를 비우는 때 · 돌아와 징벌 얘기를 할 차례 */
@@ -241,6 +241,8 @@ export interface Save {
   thirst?: number; drinkT?: number; tempHint?: number;
   /** 153차: 바뀐 끼니(1시간마다 음식 1 · 물 1)를 한 번 알렸다 (예전 알림을 본 사람에게도) */
   mealNote?: number;
+  /** 154차 각성: 이 현실 시각까지 피로가 절반만 쌓인다 (커피 · 에너지 드링크 · 각성제) · 예배를 빠진 12일 묶음 (다음에 천국에서 한 소리 듣는다) */
+  fatSlow?: number;
   /** 116차: 일자리 · 굶주림 안내를 한 번 보였다 */
   jobHint?: number;
   /** 35차 가구점에서 산 가구 (가진 집에 저절로 놓인다) */

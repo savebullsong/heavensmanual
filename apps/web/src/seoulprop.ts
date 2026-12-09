@@ -38,7 +38,7 @@ const hash = (a: number, b: number) => { let h = Math.imul(a + 1, 374761393) ^ M
 /** 서울의 계절 (가로수): 0 봄 · 1 여름 · 2 가을(단풍) · 3 겨울(맨가지) — 59차: 사용자 기준 봄여름 초록 · 가을 단풍 · 겨울 가지만 */
 export function seoulLeaf(): number {
   let m = 11;
-  try { m = Number(new Date().toLocaleString('en-US', { timeZone: 'Asia/Seoul', month: 'numeric' })); } catch { /* 기기 시각 */ }
+  try { m = new Date().getMonth() + 1; } catch { /* 기기 시각 */ } // 154차: 계절은 사용자의 현실 달력 (기기 날짜)
   if (m >= 3 && m <= 5) return 0;
   if (m >= 6 && m <= 8) return 1;
   if (m >= 9 && m <= 11) return 2;

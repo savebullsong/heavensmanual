@@ -618,7 +618,7 @@ export interface WorldHooks {
   /** 94차: 지옥에서 영혼(사람)을 쓰러뜨렸다 — 그 수만큼 죽음으로 쌓은 씻김이 지워진다 */
   hellKill?(): void;
   hp(hp: number, max: number): void;
-  died(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'starve'): void; // 50차 suicide = 지옥의 물 · 위험한 길에서 스스로 (씻김 횟수에 들지 않는다)
+  died(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'starve' | 'drown' | 'burn' | 'thorn'): void; // 154차 drown · burn · thorn = 지옥의 깊은 물 · 불길 · 가시밭 (죽음의 이유를 따로 보인다 — 처리는 suicide와 같다) // 50차 suicide = 지옥의 물 · 위험한 길에서 스스로 (씻김 횟수에 들지 않는다)
   menu(title: string, sub: string, options: { label: string; danger?: boolean; act: () => void }[], x: number, y: number): void;
   say(name: string, text: string, portrait?: PortraitSlot): void;
   /** 103차 13층: 인시토르 이벤트가 아직 남았나 · 계단 앞에 닿았다 · 쓰러뜨렸다 */
@@ -1106,6 +1106,8 @@ const MONSTER_BODY: Record<string, sfx.Body> = {
 export class WorldScene {
   /** 46차: 다음에 여는 성소가 예배 중인지 · 비워 둘 내 자리 */
   static svcNext: { on: boolean; seat: [number, number] | null } | null = null;
+  /** 154차: 예배일 — 성소는 하루 종일 예배 중 (자리를 영혼들이 채운다) */
+  static allDayService = false;
   readonly root = new Container();
   private camera = new Container();
   /** 39차 시야 배율 (카메라 · 불빛 층을 함께 키운다). 'auto' = 손가락 기기의 작은 화면 1.6 · 큰 화면 1.3 · PC 1 */
@@ -2687,8 +2689,7 @@ export class WorldScene {
   }
   private season(): 'winter' | 'spring' | 'summer' | 'autumn' | '' {
     if (this.realm !== 'real' || this.zone.hell || this.zone.city !== 'seoul') return '';
-    const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' }).formatToParts(new Date());
-    const m = Number(p.find((x) => x.type === 'month')?.value ?? 1), d = Number(p.find((x) => x.type === 'day')?.value ?? 1);
+    const now = new Date(), m = now.getMonth() + 1, d = now.getDate(); // 154차: 계절은 사용자의 현실 달력 (기기 날짜)
     if (m === 12 || m <= 2 || (m === 11 && d >= 15) || (m === 3 && d <= 10)) return 'winter';
     return m <= 5 ? 'spring' : m <= 8 ? 'summer' : 'autumn';
   }
@@ -5210,7 +5211,7 @@ export class WorldScene {
     this.poolStarT -= dt;
     if (this.poolStarT <= 0) {
       this.poolStarT = 60;
-      let h = 12; try { h = Number(new Date().toLocaleString('en-US', { timeZone: 'Asia/Bangkok', hour: 'numeric', hour12: false })) % 24; } catch { /* 무시 */ }
+      const h = bangkokClock().h; // 154차: 게임 시각
       const on = h >= 19 || h < 5 || (globalThis as { __hmNight?: boolean }).__hmNight === true;
       if (on && !this.poolStars) {
         const pools = heavenMeta()?.pools ?? [], box = new Container();
@@ -7715,7 +7716,7 @@ export class WorldScene {
     const seats = info.seats.slice();
     // 46차 천국 성소: 예배 때는 자리를 영혼들이 거의 채우고(앉아서 제단을 본다), 벽가에 천사들이 선다. 예배가 아니면 몇 사람만 기도한다
     if (info.kind === 'hchurch' || info.kind === 'htemple' || info.kind === 'hmosque') {
-      const sv = WorldScene.svcNext; if (sv) { this.serviceOn = sv.on; this.serviceSeat = sv.seat; WorldScene.svcNext = null; }
+      const sv = WorldScene.svcNext; if (sv) { this.serviceOn = sv.on; this.serviceSeat = sv.seat; WorldScene.svcNext = null; } else if (WorldScene.allDayService) { this.serviceOn = true; this.serviceSeat = null; } // 154차 예배일은 하루 종일
       if (this.clerkW) { this.giveWings(this.clerkW, 0xf6f2e6); this.clerkW.dir = 'sw'; }
       const pose: 'sit' | 'lotus' = info.kind === 'hchurch' ? 'sit' : 'lotus';
       const keep = this.serviceSeat ? `${this.serviceSeat[0]},${this.serviceSeat[1]}` : '';
@@ -12383,8 +12384,41 @@ export class WorldScene {
   hpCap() { return this.player.maxHp * this.capFrac; }
   /** 116차: 노숙 · 볏짚 잠 — 피로가 풀린 만큼 그 칸까지 체력이 함께 찬다 (1분에 1%) */
   restHeal(n: number) { const p = this.player; if (this.dead) return; p.hp = Math.min(this.hpCap(), p.hp + n); this.hooks.hp(p.hp, p.maxHp); }
-  /** 116차: 굶어 죽는다 */
+  /** 116차: 굶어 죽는다 · 154차 목이 말라 · 피로로도 (이유는 main이 안다) */
   starve() { if (!this.dead) this.die('starve'); }
+  // ───── 154차 움직임 · 졸기: 피로는 움직이고 싸우고 일할 때만 쌓인다. 가만히 30초면 서서 꾸벅, 3분이면 주저앉아 존다 (느리게 풀린다) ─────
+  private idleT = 0;
+  private dozeNodT = 0;
+  private dozeZT = 0;
+  private dozeSat = false;
+  /** 지금 몸을 쓰는 중인가 · 가만히 있은 초 · 조는 정도 (0 아님 · 1 서서 꾸벅 · 2 주저앉아 존다) */
+  activity(): { active: boolean; working: boolean; idle: number; doze: 0 | 1 | 2 } {
+    const doze = this.dozeSat ? 2 : this.idleT >= 30 ? 1 : 0;
+    return { active: this.idleT < 1.5, working: !!this.working?.on || !!this.workIn, idle: this.idleT, doze };
+  }
+  private dozeTick(dt: number, p: Walker) {
+    const busyBody = p.path.length > 0 || this.keyDir.on || !!p.target || !!p.act || this.combatT < 3 || !!this.working?.on || !!this.workIn || this.riding || this.leaping || p.down > 0 || this.stun > 0;
+    const exempt = this.dead || !!this.seat || !!this.camp || this.restSit; // 앉아 있거나 덮고 쉬는 중은 따로 (움직임도 졸기도 아니다)
+    if (busyBody) { this.idleT = 0; this.endDoze(p); return; }
+    if (exempt) { this.idleT = Math.min(this.idleT, 29); this.endDoze(p); return; }
+    this.idleT += dt;
+    if (this.idleT >= 180 && !this.dozeSat) { this.dozeSat = true; this.dress(p, p.look, null, []); p.still = 'lotus'; p.seatDy = 0; this.dozeZT = 0.6; } // 앉은 그림은 맨몸 옷차림에만 있다 (예배 자리처럼)
+    if (this.dozeSat) { // 주저앉아 존다: 고개가 천천히 떨어졌다 든다 · Zz
+      this.dozeNodT += dt;
+      p.seatDy = Math.max(0, Math.sin(this.dozeNodT * 1.1)) * 1.6 * bk(p);
+      if ((this.dozeZT -= dt) <= 0) { this.dozeZT = 3.2 + Math.random() * 1.4; this.float(p, 'z z', '#cfd8f0'); }
+    } else if (this.idleT >= 30) { // 서서 꾸벅: 몇 초마다 고개가 툭 떨어졌다 든다
+      this.dozeNodT += dt;
+      const q = this.dozeNodT % 4.2;
+      p.seatDy = q < 0.35 ? Math.sin((q / 0.35) * Math.PI / 2) * 2.2 * bk(p) : q < 0.9 ? 2.2 * bk(p) * (1 - (q - 0.35) / 0.55) : 0;
+    }
+  }
+  private endDoze(p: Walker) {
+    if (!this.dozeSat && !this.dozeNodT) return;
+    if (this.dozeSat && !this.seat) { if (p.still === 'lotus') p.still = undefined; if (!this.dead) this.dress(p, p.look, this.gear.weapon, this.gear.armor); }
+    this.dozeSat = false; this.dozeNodT = 0;
+    if (!this.hopT && !this.leapS) p.seatDy = 0;
+  }
   // ───── 153차 기온: 불 곁 · 갈증(물을 마시고 몸에 뿌린다) · 오한(입김) · 주사위로 깎이는 체력 ─────
   private heatSpots: { i: number; j: number; r: number }[] = [];
   /** 불 곁인가 (모닥불 · 화톳불 · 화로 · 대장간 · 화덕 — 14층 화덕 줄 · 빵집 · 4층 대장간 건물 둘레) */
@@ -15534,7 +15568,7 @@ export class WorldScene {
     if (kind === 5) {
       this.drownT += dt;
       p.path = p.path.slice(0, 1);
-      if (this.drownT > 0.7) { this.drownT = 0; this.die('suicide'); }
+      if (this.drownT > 0.7) { this.drownT = 0; this.die('drown'); } // 154차 익사
       return;
     }
     this.drownT = 0;
@@ -15549,7 +15583,7 @@ export class WorldScene {
       p.hp -= n; p.hurtT = 0.12;
       this.float(p, `-${n}`, kind === 3 ? '#e8dcc0' : '#ff8a4a');
       this.hooks.hp(Math.max(0, p.hp), p.maxHp);
-      if (p.hp <= 0) this.die('suicide');
+      if (p.hp <= 0) this.die(kind === 3 ? 'thorn' : kind === 4 && !hot ? 'drown' : 'burn'); // 154차 가시 · 찬 물가 · 불길
     }
   }
 
@@ -15582,7 +15616,9 @@ export class WorldScene {
   }
   /** 50차: 지옥의 사도 오르멧에게 베인다 (은행원에게 손을 댄 값 · 씻김에 들지 않는다) */
   slain() { if (!this.dead) { this.shakeT = Math.max(this.shakeT, 0.5); this.shakeA = Math.max(this.shakeA, 6); this.die('oremet'); } }
-  private die(cause: 'car' | 'beaten' | 'suicide' | 'oremet' | 'starve') {
+  /** 154차: 다른 영혼(사람)에게 쓰러졌나 — 죽음의 이유 '살해당했습니다' */
+  killedByPk = false;
+  private die(cause: 'car' | 'beaten' | 'suicide' | 'oremet' | 'starve' | 'drown' | 'burn' | 'thorn') {
     if (this.camp) this.campStop(); // 78차: 모포를 덮은 채 쓰러지면 모포부터 걷는다 (몸이 안 보이는 채 남지 않게)
     // 55차 선한 현실인: 사람에게 쓰러질 때 부활 (24시간에 한 번, 신앙이 높을수록)
     if (!this.dead && cause === 'beaten' && this.realm === 'real' && !this.zone.interior && this.lastHitBy && this.combatT < 3 && this.hooks.pkResurrect?.()) { this.faithRise(); return; }
@@ -15591,6 +15627,7 @@ export class WorldScene {
     if (!this.dead && this.realm === 'real' && this.time - this.eaterHitAt < 3) { const k = this.hooks.eaterKill?.(); if (k) this.dropOnDeath(0, k); } // 55차: 대식자에게 쓰러지면 장비 하나를 떨군다
     if (!this.dead && (this.realm === 'real' || this.zone.hell) && !this.crusade) { const k = this.hooks.karmaDrop?.(); if (k) this.dropOnDeath(0, k); } // 114차: 악업이 무거우면 장비 하나를 떨군다 (PK 패널티)
     if (cause === 'beaten' && this.lastHitBy && this.combatT < 3) this.hooks.pvpDown(this.lastHitBy, Math.floor(this.hooks.cash()), this.criminalT > 0);
+    if (!this.dead) this.killedByPk = cause === 'beaten' && !!this.lastHitBy && this.combatT < 3;
     if (this.dead) return;
     this.dead = true;
     const p = this.player;
@@ -15602,7 +15639,7 @@ export class WorldScene {
     this.stopWork();
     this.hooks.hp(0, p.maxHp);
     for (const w of this.walkers) if (w.target === p) w.target = null;
-    setTimeout(() => this.hooks.died(this.zone.hell ? (cause === 'suicide' || cause === 'oremet' ? cause : 'hell') : cause === 'suicide' || cause === 'oremet' ? 'beaten' : cause), 1100); // 116차 starve: 현실에서 굶어 죽음 (지옥은 'hell')
+    setTimeout(() => this.hooks.died(this.zone.hell ? (cause === 'suicide' || cause === 'oremet' || cause === 'drown' || cause === 'burn' || cause === 'thorn' ? cause : 'hell') : cause === 'suicide' || cause === 'oremet' || cause === 'drown' || cause === 'burn' || cause === 'thorn' ? 'beaten' : cause), 1100); // 154차: 익사 · 불 · 가시는 이유를 그대로 // 116차 starve: 현실에서 굶어 죽음 (지옥은 'hell')
   }
 
   /** 55차: 빛 속에서 다시 일어선다 (체력 30% · 10초 동안 사람의 공격이 닿지 않는다) */
@@ -16951,6 +16988,7 @@ export class WorldScene {
     if (this.camp && this.combatT < 0.5) this.campStop(); // 52차: 싸움이 붙으면 일어난다
     if (this.camp) this.updateCamp(dt); // 78차
     if (this.restSit && (p.path.length || p.target || this.working || this.workIn)) this.endRestSit(); // 116차
+    this.dozeTick(dt, p); // 154차 가만히 있으면 꾸벅 · 3분이면 주저앉아 존다
     const resting = this.restAt(p.x, p.y);
     if (this.zone.hell && !this.zone.interior) this.updateNpcHazard(dt); // 78차
     if (this.zone.hell && !this.zone.interior) this.updateHazard(dt, p); else if (this.wadeSink || this.hzKind) { this.wadeSink = 0; this.hzKind = 0; this.wadeRing?.destroy(); this.wadeRing = null; }

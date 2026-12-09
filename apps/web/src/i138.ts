@@ -93,13 +93,13 @@ export const X138: Record<Lang, Tx138> = {
         '돈 아끼지 마세요. 여기선 은행이 화를 안 내요.',
       ],
       pre: [
-        '오늘 종교행사 아직이죠? {t}예요. 종이 두 번 울리면 하던 거 내려놓으세요.',
+        '예배일이 코앞이에요 — {t}. 종이 울리면 하던 거 내려놓으세요.', // 154차: 12일마다
         '저녁은 드셨어요? 배고프면 오 분이 오십 분 같아요.',
         '이따 노을 님이 오셔도 놀라지 마세요. 칼은… 그냥 들고만 계신 거예요.',
         '오늘은 어디로 가게 될까요. 대성당이면 좋겠어요. 거긴 의자가 푹신해요.',
       ],
       post: [
-        '오늘 행사 잘 다녀오셨어요. 이제 하고 싶은 거 하세요. 내일 {t}까지는요.',
+        '이번 행사 잘 다녀오셨어요. 이제 하고 싶은 거 하세요. 다음 예배일까지는요.',
         '오래 앉아 있느라 다리 저리죠? 좀 걸으면 풀려요.',
         '노을 님이 오늘은 아무 말씀 안 하셨대요. 그게 칭찬이에요.',
         '행사 끝나면 구름이 좀 단단해지는 것 같지 않아요? 기분 탓일까요.',
@@ -187,13 +187,13 @@ export const X138: Record<Lang, Tx138> = {
         'ไม่ต้องประหยัดเงินนะคะ ที่นี่ธนาคารไม่โกรธ',
       ],
       pre: [
-        'วันนี้ยังไม่ได้ไปพิธีใช่ไหมคะ? {t} นะคะ ระฆังดังสองครั้งเมื่อไหร่ ให้วางทุกอย่างไว้ก่อน',
+        'ใกล้วันนมัสการแล้วนะคะ — {t} ระฆังดังเมื่อไหร่ วางทุกอย่างลงก่อนนะคะ',
         'ทานข้าวเย็นหรือยังคะ? ถ้าหิว ห้านาทีจะยาวเหมือนห้าสิบนาทีเลย',
         'เดี๋ยวท่านโนอึลมา อย่าตกใจนะคะ ดาบน่ะ… ท่านแค่ถือไว้เฉย ๆ',
         'วันนี้จะได้ไปที่ไหนนะ อยากให้เป็นมหาวิหาร เก้าอี้ที่นั่นนุ่มค่ะ',
       ],
       post: [
-        'วันนี้ไปพิธีมาเรียบร้อยแล้ว ทีนี้อยากทำอะไรก็ทำเลยค่ะ จนถึง {t} พรุ่งนี้นะ',
+        'รอบนี้ไปพิธีมาเรียบร้อยแล้ว ทีนี้อยากทำอะไรก็ทำเลยค่ะ จนถึงวันนมัสการครั้งหน้า',
         'นั่งนานจนขาชาใช่ไหมคะ? เดินสักหน่อยก็หายค่ะ',
         'ได้ยินว่าวันนี้ท่านโนอึลไม่พูดอะไรเลย นั่นแหละคำชมค่ะ',
         'หลังพิธีเมฆดูแน่นขึ้นไหมคะ? หรือคิดไปเองนะ',
@@ -281,13 +281,13 @@ export const X138: Record<Lang, Tx138> = {
         "Don't hold back on spending. The bank doesn't get angry up here.",
       ],
       pre: [
-        "You haven't been to today's service yet, have you? It's at {t}. When the bell rings twice, put down whatever you're doing.",
+        "The service day is close — {t}. When the bell rings, put down whatever you're doing.",
         'Have you eaten? Five minutes feel like fifty on an empty stomach.',
         "Don't be startled if Lady Noeul comes later. The sword… she's only holding it.",
         "I wonder where we'll go today. I hope it's the cathedral. The chairs there are soft.",
       ],
       post: [
-        'You went to the service today — well done. Do whatever you like now. Until {t} tomorrow, anyway.',
+        'You went to the service — well done. Do whatever you like now. Until the next service day, anyway.',
         'Legs gone numb from sitting? A little walking will sort that out.',
         "I hear Lady Noeul didn't say a word today. That's praise, from her.",
         "Don't the clouds feel a little firmer after the service? Maybe it's just me.",

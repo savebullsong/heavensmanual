@@ -241,6 +241,9 @@ export const ITEMS: ItemDef[] = [
   { key: 'khaoman', cat: 'goods', price: 50, heal: 130, store: 'food', now: true, name: { ko: '카오만까이', th: 'ข้าวมันไก่', en: 'Chicken rice' } },
   { key: 'noodlesoup', cat: 'goods', price: 50, heal: 120, store: 'food', now: true, name: { ko: '국수', th: 'ก๋วยเตี๋ยว', en: 'Noodle soup' } },
   { key: 'coffee', cat: 'goods', price: 65, heal: 35, store: 'cafe', now: true, name: { ko: '커피', th: 'กาแฟ', en: 'Coffee' } },
+  // 154차 각성: 마시면(먹으면) 피로가 절반만 쌓인다 — 커피 · 에너지 드링크 10분 · 각성제 20분 (main FAT_SLOW)
+  { key: 'energydrink', cat: 'goods', price: 15, heal: 20, store: 'mart', name: { ko: '에너지 드링크', th: 'เครื่องดื่มชูกำลัง', en: 'Energy drink' } },
+  { key: 'stimpill', cat: 'goods', price: 60, heal: 10, store: 'pharmacy', name: { ko: '각성제', th: 'ยาเม็ดคาเฟอีน', en: 'Stimulant pills' } },
   { key: 'thaitea', cat: 'goods', price: 45, heal: 30, store: 'cafe', now: true, name: { ko: '타이 밀크티', th: 'ชาไทย', en: 'Thai milk tea' } },
   { key: 'cake', cat: 'goods', price: 80, heal: 60, store: 'cafe', now: true, name: { ko: '케이크', th: 'เค้ก', en: 'Cake' } },
   // 지옥 (유황새 · 노전) — 단검·둔기·장병기·검 네 갈래
@@ -570,7 +573,7 @@ for (const it of ITEMS) if (it.cat === 'weapon' && it.note !== 'arrows' && it.no
 //  끼니(가게 음식·컵라면·도시락) 24×√값 · 과자·음료·카페 13×√값 · 약 32×√값  →  컵라면 ฿15 = 93 · 팟타이 ฿60 = 186 · 붕대 ฿45 = 215 · 구급상자 ฿250 = 506
 {
   const MED = new Set(['plaster', 'painkiller', 'bandage', 'firstaid']);
-  const SNACK = new Set(['water', 'cola', 'chips', 'choco', 'saline']);
+  const SNACK = new Set(['water', 'cola', 'chips', 'choco', 'saline', 'energydrink', 'stimpill']); // 154차: 각성 물건은 회복이 적다
   for (const it of ITEMS) if (it.cat === 'goods' && it.heal && !it.hell && !it.store?.startsWith('talus')) {
     const f = MED.has(it.key) ? 32 : SNACK.has(it.key) || it.store === 'cafe' ? 13 : 24;
     it.heal = Math.round(f * Math.sqrt(it.price));
@@ -615,8 +618,8 @@ const KR_MENUS: Record<string, { key: string; price: number }[]> = {
   bbq: M(['samgyeop', W$(16000)], ['naengmyeon', W$(11000)], ['kimchistew', W$(8000)], ['cola', W$(2000)]),
   chicken: M(['friedchicken', W$(20000)], ['fries', W$(4000)], ['cola', W$(2000)]),
   cafe: M(['coffee', W$(4500)], ['cake', W$(6500)], ['croissant', W$(4000)], ['water', W$(1000)]),
-  mart: M(['water', W$(1000)], ['cola', W$(2000)], ['noodle', W$(1500)], ['samgak', W$(1500)], ['bananamilk', W$(1700)], ['ricebox', W$(5000)], ['chips', W$(2000)], ['choco', W$(2000)], ['plaster', W$(3000)], ['umbrella', W$(10000)]),
-  pharmacy: M(['painkiller', W$(3000)], ['bandage', W$(4500)], ['saline', W$(2000)], ['firstaid', W$(25000)], ['water', W$(1000)]),
+  mart: M(['water', W$(1000)], ['cola', W$(2000)], ['energydrink', W$(1500)], ['noodle', W$(1500)], ['samgak', W$(1500)], ['bananamilk', W$(1700)], ['ricebox', W$(5000)], ['chips', W$(2000)], ['choco', W$(2000)], ['plaster', W$(3000)], ['umbrella', W$(10000)]),
+  pharmacy: M(['painkiller', W$(3000)], ['bandage', W$(4500)], ['saline', W$(2000)], ['stimpill', W$(6000)], ['firstaid', W$(25000)], ['water', W$(1000)]),
 };
 const KR_PICK: Record<string, string> = { korean: '', chinese: 'chinese', chicken: 'chicken', barbecue: 'bbq', bbq: 'bbq', noodle: 'bunsik', fast_food: 'bunsik' };
 /** 113차 홍콩 가게 메뉴 (값은 홍콩 달러로 딱 떨어지게) — 차찬텡 · 국숫집 · 바비큐(燒味) · 딤섬 · 빵집 · 카페 · 편의점 · 약방 · 길거리 · 자딘스 크레센트 노점 */
@@ -628,8 +631,8 @@ const HK_MENUS: Record<string, { key: string; price: number }[]> = {
   dimsum: M(['dimsum', H$(32)], ['congee', H$(38)], ['hkmilktea', H$(22)]),
   bakery: M(['eggtart', H$(10)], ['polobun', H$(16)], ['hkmilktea', H$(22)]),
   cafe: M(['coffee', H$(38)], ['hkmilktea', H$(26)], ['eggtart', H$(12)], ['water', H$(8)]),
-  mart: M(['water', H$(8)], ['lemontea', H$(9)], ['cola', H$(9)], ['noodle', H$(10)], ['fishball', H$(15)], ['chips', H$(12)], ['choco', H$(10)], ['plaster', H$(20)], ['umbrella', H$(59)]),
-  pharmacy: M(['painkiller', H$(25)], ['bandage', H$(32)], ['saline', H$(12)], ['firstaid', H$(180)], ['water', H$(8)]),
+  mart: M(['water', H$(8)], ['lemontea', H$(9)], ['cola', H$(9)], ['energydrink', H$(12)], ['noodle', H$(10)], ['fishball', H$(15)], ['chips', H$(12)], ['choco', H$(10)], ['plaster', H$(20)], ['umbrella', H$(59)]),
+  pharmacy: M(['painkiller', H$(25)], ['bandage', H$(32)], ['saline', H$(12)], ['stimpill', H$(40)], ['firstaid', H$(180)], ['water', H$(8)]),
   street: M(['fishball', H$(15)], ['eggwaffle', H$(28)], ['lemontea', H$(10)]),
   hawker: M(['umbrella', H$(40)], ['poncho', H$(25)], ['tee_white', H$(39)], ['tee_black', H$(39)]),
 };
@@ -669,8 +672,8 @@ export function menuFor(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 
 
 export const STORES: Record<'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept' | 'antique' | 'clothes', { key: string; price: number }[]> = {
   clothes: ITEMS.filter((x) => x.store === 'clothes').map((x) => ({ key: x.key, price: x.price })), // 56차 옷 가게
-  mart: [{ key: 'water', price: 10 }, { key: 'cola', price: 17 }, { key: 'noodle', price: 15 }, { key: 'ricebox', price: 39 }, { key: 'chips', price: 30 }, { key: 'choco', price: 35 }, { key: 'plaster', price: 25 }, { key: 'umbrella', price: 200 }],
-  pharmacy: [{ key: 'painkiller', price: 30 }, { key: 'bandage', price: 45 }, { key: 'saline', price: 20 }, { key: 'firstaid', price: 250 }, { key: 'water', price: 10 }],
+  mart: [{ key: 'water', price: 10 }, { key: 'cola', price: 17 }, { key: 'energydrink', price: 15 }, { key: 'noodle', price: 15 }, { key: 'ricebox', price: 39 }, { key: 'chips', price: 30 }, { key: 'choco', price: 35 }, { key: 'plaster', price: 25 }, { key: 'umbrella', price: 200 }],
+  pharmacy: [{ key: 'painkiller', price: 30 }, { key: 'bandage', price: 45 }, { key: 'saline', price: 20 }, { key: 'stimpill', price: 60 }, { key: 'firstaid', price: 250 }, { key: 'water', price: 10 }],
   food: [{ key: 'padthai', price: 60 }, { key: 'khaoman', price: 50 }, { key: 'noodlesoup', price: 50 }, { key: 'water', price: 10 }],
   cafe: [{ key: 'coffee', price: 65 }, { key: 'thaitea', price: 45 }, { key: 'cake', price: 80 }, { key: 'water', price: 10 }],
   // 17차: 우주새와 다른 무기를 파는 거리 상인
@@ -1328,6 +1331,15 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       E(16, 16, 10.5, 10.5, '#4a2a8a'); E(16, 16, 9, 9, '#0e0a18'); E(16, 16, 5.5, 5.5, '#1e1430'); E(16, 16, 2.2, 2.2, '#9a6aff'); R(16, 13, 1, 7, '#c8a8ff'); R(13, 16, 7, 1, '#c8a8ff');
       E(12, 11, 2.2, 1.2, '#3e3260');
       for (const [x, y] of [[3, 6], [28, 26], [27, 4], [4, 27]] as const) R(x, y, 1, 1, '#9a6aff');
+      break;
+    case 'energydrink': // 154차 에너지 드링크: 가는 캔 · 검정 바탕에 번개
+      R(11, 3, 10, 2, '#c8c8c0'); R(10, 5, 12, 23, '#1e2a3a'); R(10, 5, 3, 23, '#2e4058'); R(19, 5, 3, 23, '#121a26');
+      P([[17, 8], [12, 17], [16, 17], [14, 25], [20, 14], [16, 14]], '#f2d23a'); R(11, 27, 10, 2, '#8a8a84');
+      break;
+    case 'stimpill': // 154차 각성제: 주황 띠 상자 · 노란 알약 줄
+      R(5, 9, 22, 15, '#e8e4dc'); R(5, 9, 22, 4, '#e0782a'); R(5, 9, 22, 1, '#f4a45a');
+      for (let x = 0; x < 4; x++) E(9 + x * 5, 18, 2, 2, '#f2d23a');
+      R(5, 23, 22, 1, '#9a948a');
       break;
     case 'cola':
       R(10, 5, 12, 2, '#b9b9b4'); R(9, 7, 14, 21, '#8e1f1c'); R(9, 7, 3, 21, '#b8322c'); R(20, 7, 3, 21, '#5e1412');
@@ -2064,7 +2076,7 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
 /** 먹을 수 있는 지옥 물건 (2층 층주 구르마가 받아먹는다). 붕대는 먹지 않는다 */
 export const HELL_FOOD = ['lethe', 'ashcake', 'bloodfruit', 'bulgogichips', 'hjerky', 'hskewer', 'hstew'];
 /** 93차: 구르마는 먹을 수 있는 것이면 다 받아먹는다 (예전엔 위 일곱 가지만 — 마늘 · 양파 · 괴물이 떨군 빵 · 현실 음식은 안 먹어 '줘도 안 먹는' 일이 생겼다). 약 · 붕대 · 편지는 빼고 */
-const NOT_FOOD = new Set(['bandage', 'hbandage', 'plaster', 'painkiller', 'firstaid', 'saline', 'featherbalm', 'h13letter']);
+const NOT_FOOD = new Set(['bandage', 'hbandage', 'plaster', 'painkiller', 'firstaid', 'saline', 'featherbalm', 'h13letter', 'stimpill']);
 /** 94차 방어구 재질: 천 · 가죽 · 사슬 · 판금 — 무게가 확연히 다르다 (장신구는 null) */
 export type ArmorMat = 'cloth' | 'leather' | 'chain' | 'plate';
 const MAT_KEY: Record<string, ArmorMat> = {
