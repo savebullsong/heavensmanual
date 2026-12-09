@@ -45,4 +45,4 @@ export const XCHW_DEFAULT = {
 export type XchW = Partial<typeof XCHW_DEFAULT>;
 
 /** 117차 굶주림 기본값: 끼니 간격 120분 · 먹을 것이 없으면 처음 30% · 그 뒤 120분마다 10% · 10분 전 알림 */
-export const HUNGER_DEFAULT = { on: true, mealMin: 120, firstPct: 30, stepPct: 10, stepMin: 120, warnMin: 10 };
+export const HUNGER_DEFAULT = { on: true, mealMin: 60, firstPct: 30, stepPct: 10, stepMin: 60, warnMin: 10 }; // 153차: 몸의 시간 — 접속한 1시간 = 12시간 · 1시간마다 음식 1 · 물 1

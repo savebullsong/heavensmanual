@@ -218,7 +218,7 @@ async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : l
   root.innerHTML = '';
   const head = h('header');
   const tabs = h('nav', 'tabs');
-  for (const [k, label] of [['portraits', '인물 그림 (대화창)'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지'], ['drops', '드랍 · 금리 · 환율'], ['hunger', '굶주림'], ['ads', '광고판'], ['legal', '약관 · 회사 정보'], ['net', '실시간 서버']] as [Tab, string][]) {
+  for (const [k, label] of [['portraits', '인물 그림 (대화창)'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지'], ['drops', '드랍 · 금리 · 환율'], ['hunger', '굶주림 · 탈수'], ['ads', '광고판'], ['legal', '약관 · 회사 정보'], ['net', '실시간 서버']] as [Tab, string][]) {
     const b = h('button', k === tab ? 'tab on' : 'tab', label);
     b.onclick = () => { history.replaceState(null, '', `#${k}`); showSlots(k); };
     tabs.append(b);
@@ -235,7 +235,7 @@ async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : l
       : tab === 'ads'
       ? '옥외 디지털 광고(DOOH): 현실 · 천국 · 지옥의 모든 전광판이 서버 시각으로 같은 순간 같은 광고를 냅니다. 10분을 15초 칸 40개로 나눠 한 광고가 10분에 한 번(하루 144회) 나갑니다. 운영 광고와 유저 광고를 합쳐 40자리 — 운영 광고가 우선이라 운영 광고를 켜면 하루 입찰가가 가장 낮은 유저 광고부터 정지되고 남은 기간만큼 은행으로 환불됩니다(문자가 갑니다). 유저는 현실 은행에서 하루 입찰가 × 1~3일을 냅니다. 빈 칸은 기본 배너 10장이 채웁니다.'
       : tab === 'hunger'
-      ? '현실과 지옥에서 접속해 있는 동안 끼니마다 가방의 음식 하나를 저절로 먹습니다. 먹을 것이 없으면 체력 막대의 위쪽이 \'굶주림\'으로 잠기고(처음 몫 → 그 뒤 단계마다 더), 피로와 굶주림이 막대를 다 덮으면 굶어 죽습니다. 무엇이든 먹으면 바로 풀립니다. 저장하면 10분 안에 모든 접속자에게 적용됩니다.'
+      ? '현실과 지옥의 몸은 접속한 1시간을 12시간처럼 삽니다. 끼니마다 가방의 음식 1개와 물(음료) 1개를 저절로 먹습니다 (비만 인간은 5개 · 5개). 음식이 없으면 체력 막대의 위쪽이 \'굶주림\'으로, 물이 없으면 \'탈수\'로 잠기고(처음 몫 → 그 뒤 단계마다 더), 피로 · 굶주림 · 탈수가 막대를 다 덮으면 죽습니다. 먹고 마시면 바로 풀립니다. 저장하면 10분 안에 모든 접속자에게 적용됩니다.'
       : tab === 'letters'
       ? '현실·천국의 종교시설과 지옥 속죄의 회당에서 영혼들이 쓴 편지입니다. 답을 적으면 그 사람의 \'보낸 편지\' 아래에 조용히 보일 뿐, 게임은 답이 온다고 알리지 않습니다. 참고용으로 읽고 지워도 됩니다.'
       : tab === 'lines'
@@ -811,24 +811,24 @@ function adminHunger() {
     try { const r = await fetch('api/config?key=hunger', { headers: { 'x-admin-key': key } }); if (r.status === 401) { showLogin('다시 로그인해 주세요.'); return; } const j = await r.json(); if (j && typeof j === 'object' && !j.error) cur = j as HC; } catch { /* 기본값 */ }
     stat.textContent = '';
     const on = h('input') as HTMLInputElement; on.type = 'checkbox'; on.checked = cur.on !== false; on.id = 'hg-on';
-    const onL = h('label', 'hg-on'); onL.setAttribute('for', 'hg-on'); onL.append(on, h('span', '', ' 굶주림 켜기 (끄면 아무도 배고프지 않고, 이미 잠긴 몫도 막대에서 빠집니다)'));
+    const onL = h('label', 'hg-on'); onL.setAttribute('for', 'hg-on'); onL.append(on, h('span', '', ' 굶주림 · 탈수 켜기 (끄면 아무도 배고프거나 목마르지 않고, 이미 잠긴 몫도 막대에서 빠집니다)'));
     const field = (lab: string, v: number | undefined, d: number, unit: string, min: number, max: number) => {
       const l = h('label', 'hg-field'); const i = h('input') as HTMLInputElement; i.type = 'number'; i.min = String(min); i.max = String(max); i.step = '1'; i.placeholder = String(d); if (v !== undefined) i.value = String(v);
       l.append(h('span', '', lab), i, h('small', '', `${unit} · 기본 ${d}`)); return [l, i] as const;
     };
-    const [l1, meal] = field('끼니 간격', cur.mealMin, D.mealMin, '분 (접속한 시간)', 5, 1440);
-    const [l2, first] = field('먹을 것이 없을 때 처음 잠기는 몫', cur.firstPct, D.firstPct, '%', 1, 100);
+    const [l1, meal] = field('끼니 간격 (음식 1 · 물 1 — 비만 인간은 5 · 5)', cur.mealMin, D.mealMin, '분 (접속한 시간 · 몸의 시간은 12배)', 5, 1440);
+    const [l2, first] = field('먹을 것 · 마실 것이 없을 때 처음 잠기는 몫', cur.firstPct, D.firstPct, '%', 1, 100);
     const [l3, step] = field('그 뒤 한 단계마다 더 잠기는 몫', cur.stepPct, D.stepPct, '%', 1, 100);
     const [l4, stepMin] = field('단계 사이', cur.stepMin, D.stepMin, '분', 1, 1440);
-    const [l5, warn] = field('미리 알림 (먹을 것이 없을 때)', cur.warnMin, D.warnMin, '분 전 · 0이면 알리지 않음', 0, 120);
+    const [l5, warn] = field('미리 알림 (먹을 것 · 마실 것이 없을 때)', cur.warnMin, D.warnMin, '분 전 · 0이면 알리지 않음', 0, 120);
     const sum = h('p', 'hg-sum');
     const val = (i: HTMLInputElement, d: number) => (i.value.trim() === '' ? d : Math.max(Number(i.min), Math.min(Number(i.max), Math.round(Number(i.value) || 0))));
     const dur = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`);
     const draw = () => {
-      if (!on.checked) { sum.textContent = '꺼져 있습니다 — 아무도 배고프지 않습니다.'; return; }
+      if (!on.checked) { sum.textContent = '꺼져 있습니다 — 아무도 배고프거나 목마르지 않습니다.'; return; }
       const M = val(meal, D.mealMin), F = val(first, D.firstPct), S = val(step, D.stepPct), SM = val(stepMin, D.stepMin);
       const steps = Math.max(0, Math.ceil((100 - F) / S));
-      sum.textContent = `마지막으로 먹은 뒤 ${dur(M)}에 굶주림 ${F}% → 그 뒤 ${dur(SM)}마다 ${S}%씩. 아무것도 먹지 않으면 접속 시간 ${dur(M + steps * SM)} 뒤 굶어 죽습니다 (피로가 쌓여 있으면 더 빨리). 무엇이든 먹으면 바로 풀립니다.`;
+      sum.textContent = `${dur(M)}마다 음식 1개와 물 1개를 저절로 먹습니다. 없으면 굶주림(음식) · 탈수(물)가 각각 ${F}% → 그 뒤 ${dur(SM)}마다 ${S}%씩. 하나도 먹지 못하면 접속 시간 ${dur(M + steps * SM)} 뒤 죽습니다 (둘 다 모자라거나 피로가 쌓여 있으면 더 빨리). 먹고 마시면 바로 풀립니다.`;
     };
     for (const i of [meal, first, step, stepMin, warn]) i.oninput = draw;
     on.onchange = draw;

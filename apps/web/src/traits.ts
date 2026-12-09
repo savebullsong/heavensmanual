@@ -92,7 +92,7 @@ export const TRAITS: TraitDef[] = [
   // ── 살아가는 법
   { key: 'obese', tone: 'mix', group: 'life', hp: [999, 999],
     name: { ko: '비만 인간', th: 'คนอ้วน', en: 'Obese' },
-    desc: { ko: '타고난 체력 999. 대신 끼니(2시간)마다 음식을 10개씩 먹는다.', th: 'พลังชีวิตแต่กำเนิด 999 แต่ทุกมื้อ (2 ชั่วโมง) กินอาหาร 10 ชิ้น', en: 'Born HP 999, but every meal (2 hours) you eat 10 foods.' } },
+    desc: { ko: '타고난 체력 999. 대신 1시간마다 음식 5개와 물 5개를 먹는다.', th: 'พลังชีวิตแต่กำเนิด 999 แต่ทุก 1 ชั่วโมงกินอาหาร 5 ชิ้นและน้ำ 5 ขวด', en: 'Born HP 999, but every hour you eat 5 foods and drink 5 waters.' } }, // 153차
   { key: 'vegetarian', tone: 'bad', group: 'life',
     name: { ko: '채식주의자', th: 'มังสวิรัติ', en: 'Vegetarian' },
     desc: { ko: '어느 세계에서든 고기 · 생선이 든 음식은 먹지 않는다.', th: 'ไม่ว่าโลกไหนก็ไม่กินอาหารที่มีเนื้อสัตว์ · ปลา', en: "In every world, you won't eat anything with meat or fish." } },

@@ -1092,6 +1092,23 @@ canvas.emblem { flex: 0 0 auto; image-rendering: auto; filter: drop-shadow(0 2px
 #hud .medal.ail-h .rk, #hud .medal.ail-f .rk { color: #ffe0c0; }
 @keyframes ailbreath { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.18); } }
 #hud .to-soul.glow.ail-h, #hud .to-soul.glow.ail-f { animation: soulglow 1.2s ease-in-out 3; }
+/* 153차 탈수: 바탕이 메마른 흙빛으로 (추위의 푸른 고리와 헷갈리지 않게) — 굶주림 · 피로와 겹치면 비스듬히 나눠 칠한다 */
+#hud .medal.ail-d { background: radial-gradient(circle at 50% 38%, #5e5640 0%, #2c271a 58%, #14110a 100%); border-color: #b8a878; animation: ailbreath 3.2s ease-in-out infinite; }
+#hud .medal.ail-d .rk { color: #f4ead0; }
+#hud .medal.ail-h.ail-d { background: radial-gradient(circle at 50% 38%, rgba(220, 240, 255, 0.1) 0%, transparent 55%), linear-gradient(135deg, #5a1814 0%, #3a0c0a 48%, #2c271a 52%, #5e5640 100%); border-color: #b8806a; }
+#hud .medal.ail-d.ail-f { background: radial-gradient(circle at 50% 38%, rgba(255, 230, 180, 0.1) 0%, transparent 55%), linear-gradient(135deg, #5e5640 0%, #2c271a 48%, #3a240a 52%, #5a3c14 100%); border-color: #c8a060; }
+#hud .medal.ail-h.ail-d.ail-f { background: radial-gradient(circle at 50% 38%, rgba(255, 230, 180, 0.1) 0%, transparent 55%), linear-gradient(135deg, #5a1814 0%, #3a0c0a 31%, #2c271a 35%, #5e5640 64%, #3a240a 68%, #5a3c14 100%); border-color: #c08a62; }
+/* 153차 갈증 · 오한: 영격 테두리 — 더위는 이글거리는 불빛 고리, 추위는 서리 고리 (극한이면 더 빠르고 짙게) */
+#hud .medal.ail-heat, #hud .medal.ail-cold { border-width: 2px; }
+#hud .medal.ail-heat { border-color: #ff9a46; }
+#hud .medal.ail-cold { border-color: #cfeaff; }
+#hud .medal.ail-heat::before, #hud .medal.ail-cold::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; pointer-events: none; }
+#hud .medal.ail-heat::before { box-shadow: 0 0 0 2px rgba(255, 128, 48, 0.85), 0 0 12px 3px rgba(255, 96, 24, 0.5); animation: heatring 2.6s ease-in-out infinite; }
+#hud .medal.ail-cold::before { box-shadow: 0 0 0 2px rgba(190, 226, 255, 0.9), 0 0 12px 3px rgba(150, 205, 255, 0.45); background: radial-gradient(circle, transparent 62%, rgba(220, 240, 255, 0.16) 70%, transparent 76%); animation: coldring 3.4s ease-in-out infinite; }
+#hud .medal.ail-x.ail-heat::before { animation-duration: 1.1s; box-shadow: 0 0 0 2px rgba(255, 90, 30, 0.95), 0 0 16px 5px rgba(255, 60, 10, 0.65); }
+#hud .medal.ail-x.ail-cold::before { animation-duration: 1.4s; box-shadow: 0 0 0 2px rgba(225, 245, 255, 1), 0 0 16px 5px rgba(160, 215, 255, 0.65); }
+@keyframes heatring { 0%, 100% { opacity: 0.55; transform: scale(0.98); } 50% { opacity: 1; transform: scale(1.03); } }
+@keyframes coldring { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
 /* 140차 영혼 창 위쪽: 상태 이상 줄 (왼쪽 이름 · 오른쪽 내용) */
 .soul-ail { display: flex; flex-direction: column; gap: 4px; padding: 6px 10px 2px; }
 .soul-ail[hidden] { display: none; }
@@ -1102,6 +1119,12 @@ canvas.emblem { flex: 0 0 auto; image-rendering: auto; filter: drop-shadow(0 2px
 .soul-ail .ail-h b { color: #ff9a8a; }
 .soul-ail .ail-f { background: linear-gradient(90deg, rgba(214, 150, 60, 0.3), rgba(60, 34, 12, 0.22)); box-shadow: inset 2px 0 0 #d6963c; }
 .soul-ail .ail-f b { color: #ffc878; }
+.soul-ail .ail-d { background: linear-gradient(90deg, rgba(150, 136, 96, 0.32), rgba(40, 34, 20, 0.22)); box-shadow: inset 2px 0 0 #b8a878; }
+.soul-ail .ail-d b { color: #e6d6a4; }
+.soul-ail .ail-t { background: linear-gradient(90deg, rgba(255, 120, 40, 0.3), rgba(60, 20, 8, 0.22)); box-shadow: inset 2px 0 0 #ff8a3a; }
+.soul-ail .ail-t b { color: #ffb070; }
+.soul-ail .ail-c { background: linear-gradient(90deg, rgba(150, 205, 255, 0.24), rgba(12, 22, 34, 0.22)); box-shadow: inset 2px 0 0 #b8e2ff; }
+.soul-ail .ail-c b { color: #d2ecff; }
 .hud-stat .hs-body { margin-left: -14px; width: 236px; padding: 7px 10px 6px 22px; display: flex; flex-direction: column; gap: 4px;
   background: linear-gradient(180deg, rgba(34, 24, 16, 0.94), rgba(14, 10, 7, 0.9)); border: 1px solid #5e4426; border-left: 0; border-radius: 0 9px 9px 0;
   box-shadow: inset 0 1px 0 rgba(255, 220, 150, 0.08), 0 3px 10px rgba(0, 0, 0, 0.45); }
@@ -1117,6 +1140,17 @@ canvas.emblem { flex: 0 0 auto; image-rendering: auto; filter: drop-shadow(0 2px
 #hud .where b { font-size: 12px; color: #eadfc8; max-width: 100%; }
 #hud .where small { max-width: 100%; }
 #hud .hud-left .clock { flex: 0 0 auto; font-size: 11px; }
+/* 153차 기온: 시계 옆 — 알맞으면 흐린 베이지, 서늘 · 추위 · 극한 추위는 점점 차가운 빛, 더위 · 극한 더위는 점점 붉게 */
+#hud .clock .tmp { margin-left: 6px; padding-left: 6px; border-left: 1px solid rgba(224, 180, 55, 0.28); font-weight: 700; letter-spacing: 0.01em; }
+#hud .clock .tmp[hidden] { display: none; }
+#hud .clock .t-mild { color: #d8c9a4; }
+#hud .clock .t-warm { color: #f0c27a; }
+#hud .clock .t-hot { color: #ff9a52; }
+#hud .clock .t-scorch { color: #ff6a3a; text-shadow: 0 0 6px rgba(255, 80, 30, 0.6); animation: tmppulse 1.6s ease-in-out infinite; }
+#hud .clock .t-cool { color: #b8d4dc; }
+#hud .clock .t-cold { color: #9fcfff; }
+#hud .clock .t-freeze { color: #e2f3ff; text-shadow: 0 0 6px rgba(160, 215, 255, 0.7); animation: tmppulse 2s ease-in-out infinite; }
+@keyframes tmppulse { 0%, 100% { opacity: 0.8; } 50% { opacity: 1; } }
 /* 129차 채널 표시: 시각 곁의 작은 금빛 알약 (누르면 채널 고르기) */
 #hud .hud-left .ch-chip { flex: 0 0 auto; align-self: center; height: 18px; padding: 0 7px; font-size: 10.5px; font-weight: 700; line-height: 16px; letter-spacing: 0.02em; color: #f0c85a; background: rgba(224, 180, 55, 0.12); border: 1px solid rgba(224, 180, 55, 0.55); border-radius: 9px; cursor: pointer; white-space: nowrap; }
 #hud .hud-left .ch-chip:hover { background: rgba(224, 180, 55, 0.22); }
@@ -1801,6 +1835,7 @@ body.opening .chat-key, body.opening .rot-key, body.opening .feed, body.opening-
 #hud .hpbar .hp-lock i { display: block; flex: none; height: 100%; transition: width 0.6s; }
 #hud .hpbar .hp-lock .lk-f { background: repeating-linear-gradient(135deg, rgba(214, 150, 60, 0.55) 0 3px, rgba(60, 34, 12, 0.85) 3px 6px); box-shadow: inset 1px 0 0 rgba(255, 196, 110, 0.75); }
 #hud .hpbar .hp-lock .lk-h { background: repeating-linear-gradient(135deg, rgba(150, 40, 40, 0.6) 0 3px, rgba(30, 6, 6, 0.9) 3px 6px); box-shadow: inset 1px 0 0 rgba(255, 120, 110, 0.6); }
+#hud .hpbar .hp-lock .lk-d { background: repeating-linear-gradient(135deg, rgba(184, 168, 120, 0.55) 0 3px, rgba(34, 28, 16, 0.88) 3px 6px); box-shadow: inset 1px 0 0 rgba(236, 220, 170, 0.6); } /* 153차 탈수 */
 #hud .hpbar .hp-num { z-index: 1; }
 /* 116차 구인 공고 창 */
 .store-panel.job-panel { width: min(380px, calc(100vw - 24px)); }
@@ -2031,3 +2066,35 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .rec-chip i { width: 8px; height: 8px; border-radius: 50%; background: #e0463a; box-shadow: 0 0 6px #e0463a; animation: rec-blink 1s steps(2, start) infinite; }
 .rec-chip.enc i { background: #f2d27a; box-shadow: 0 0 6px #f2d27a; animation: none; }
 @keyframes rec-blink { to { visibility: hidden; } }
+
+/* 153차 오한: 화면 위 가운데 — 서리 낀 작은 판 (남은 초 · 덮기 단추) · 5초 남으면 붉게 */
+.chill-chip { position: fixed; z-index: 58; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 78px); transform: translateX(-50%); display: flex; align-items: center; gap: 9px; padding: 7px 8px 7px 11px; border-radius: 12px;
+  background: linear-gradient(180deg, rgba(22, 36, 50, 0.94), rgba(10, 18, 28, 0.92)); border: 1px solid rgba(190, 226, 255, 0.55); color: #e6f4ff; font-size: 12.5px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 0 18px rgba(140, 200, 255, 0.25), 0 6px 16px rgba(0, 0, 0, 0.5); animation: chillin 0.35s ease-out; font-variant-numeric: tabular-nums; max-width: calc(100vw - 24px); }
+.chill-chip b { font-weight: 900; color: #cfeaff; letter-spacing: 0.04em; white-space: nowrap; }
+.chill-chip span { color: #c6dcec; }
+.chill-chip .cc-frost { width: 16px; height: 16px; flex: none; background: radial-gradient(circle, #fff 0 1.5px, transparent 2px), conic-gradient(from 0deg, transparent 0 13deg, #cfeaff 13deg 17deg, transparent 17deg 43deg, #cfeaff 43deg 47deg, transparent 47deg 73deg, #cfeaff 73deg 77deg, transparent 77deg 103deg, #cfeaff 103deg 107deg, transparent 107deg 133deg, #cfeaff 133deg 137deg, transparent 137deg 163deg, #cfeaff 163deg 167deg, transparent 167deg 193deg, #cfeaff 193deg 197deg, transparent 197deg 223deg, #cfeaff 223deg 227deg, transparent 227deg 253deg, #cfeaff 253deg 257deg, transparent 257deg 283deg, #cfeaff 283deg 287deg, transparent 287deg 313deg, #cfeaff 313deg 317deg, transparent 317deg 343deg, #cfeaff 343deg 347deg, transparent 347deg); border-radius: 50%; animation: frostspin 6s linear infinite; opacity: 0.9; }
+.chill-chip button { flex: none; padding: 5px 12px; border-radius: 8px; border: 1px solid #9fd0f4; background: linear-gradient(180deg, #3a6a8a, #1e4058); color: #f2faff; font-weight: 800; font-size: 12px; cursor: pointer; }
+.chill-chip button[hidden] { display: none; }
+.chill-chip button:disabled { opacity: 0.45; cursor: default; }
+.chill-chip.late { border-color: rgba(255, 150, 130, 0.75); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 0 18px rgba(255, 110, 90, 0.3), 0 6px 16px rgba(0, 0, 0, 0.5); }
+.chill-chip.late span { color: #ffc8b8; }
+@keyframes chillin { from { opacity: 0; transform: translate(-50%, -6px); } }
+@keyframes frostspin { to { transform: rotate(360deg); } }
+/* 153차 주사위: 구르다 멈추면 깎인 체력 — 더위는 불빛 주사위, 추위는 서리 주사위 */
+.env-dice { position: fixed; z-index: 59; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 124px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 7px 14px 7px 8px; border-radius: 12px; background: rgba(14, 10, 8, 0.86); border: 1px solid rgba(232, 214, 170, 0.3); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5); transition: opacity 0.5s, transform 0.5s; pointer-events: none; }
+.env-dice.out { opacity: 0; transform: translate(-50%, -8px); }
+.env-dice b { font-size: 14px; font-weight: 900; color: #ffb08a; font-variant-numeric: tabular-nums; min-width: 1px; }
+.env-dice .dc-cube { width: 30px; height: 30px; border-radius: 7px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: 4px; box-sizing: border-box; background: linear-gradient(145deg, #fbf3e2, #d8cbb0); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 2px 4px rgba(0, 0, 0, 0.5); animation: diceroll 0.15s linear infinite; }
+.env-dice.done .dc-cube { animation: diceland 0.32s ease-out; }
+.env-dice.heat .dc-cube { background: linear-gradient(145deg, #ffe6c4, #f0a868); box-shadow: inset 0 -2px 0 rgba(120, 40, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 10px rgba(255, 120, 40, 0.55); }
+.env-dice.cold .dc-cube { background: linear-gradient(145deg, #f4fbff, #b8d8f0); box-shadow: inset 0 -2px 0 rgba(20, 60, 100, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 0 10px rgba(150, 205, 255, 0.55); }
+.env-dice .dc-cube s { display: block; width: 5px; height: 5px; margin: auto; border-radius: 50%; background: #2a1a12; text-decoration: none; }
+.env-dice.cold .dc-cube s { background: #1a2a3a; }
+.env-dice .dc-cube[data-n="1"] s:nth-child(1) { grid-area: 2 / 2; }
+.env-dice .dc-cube[data-n="2"] s:nth-child(1) { grid-area: 1 / 1; } .env-dice .dc-cube[data-n="2"] s:nth-child(2) { grid-area: 3 / 3; }
+.env-dice .dc-cube[data-n="3"] s:nth-child(1) { grid-area: 1 / 1; } .env-dice .dc-cube[data-n="3"] s:nth-child(2) { grid-area: 2 / 2; } .env-dice .dc-cube[data-n="3"] s:nth-child(3) { grid-area: 3 / 3; }
+.env-dice .dc-cube[data-n="4"] s:nth-child(1) { grid-area: 1 / 1; } .env-dice .dc-cube[data-n="4"] s:nth-child(2) { grid-area: 1 / 3; } .env-dice .dc-cube[data-n="4"] s:nth-child(3) { grid-area: 3 / 1; } .env-dice .dc-cube[data-n="4"] s:nth-child(4) { grid-area: 3 / 3; }
+.env-dice .dc-cube[data-n="5"] s:nth-child(1) { grid-area: 1 / 1; } .env-dice .dc-cube[data-n="5"] s:nth-child(2) { grid-area: 1 / 3; } .env-dice .dc-cube[data-n="5"] s:nth-child(3) { grid-area: 2 / 2; } .env-dice .dc-cube[data-n="5"] s:nth-child(4) { grid-area: 3 / 1; } .env-dice .dc-cube[data-n="5"] s:nth-child(5) { grid-area: 3 / 3; }
+.env-dice .dc-cube[data-n="6"] s:nth-child(1) { grid-area: 1 / 1; } .env-dice .dc-cube[data-n="6"] s:nth-child(2) { grid-area: 2 / 1; } .env-dice .dc-cube[data-n="6"] s:nth-child(3) { grid-area: 3 / 1; } .env-dice .dc-cube[data-n="6"] s:nth-child(4) { grid-area: 1 / 3; } .env-dice .dc-cube[data-n="6"] s:nth-child(5) { grid-area: 2 / 3; } .env-dice .dc-cube[data-n="6"] s:nth-child(6) { grid-area: 3 / 3; }
+@keyframes diceroll { 0% { transform: rotate(-14deg) translateY(-2px); } 50% { transform: rotate(10deg) translateY(1px); } 100% { transform: rotate(-14deg) translateY(-2px); } }
+@keyframes diceland { 0% { transform: scale(1.25) rotate(8deg); } 70% { transform: scale(0.95) rotate(-2deg); } 100% { transform: none; } }

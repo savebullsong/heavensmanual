@@ -237,6 +237,10 @@ export interface Save {
   jobOff?: number; jobBan?: Record<string, number>; jobTry?: Record<string, number>;
   /** 116차 피로 누적 구간(일) · 굶주림 구간 (0~1, 체력 막대의 위쪽 몫) · 마지막으로 먹은 뒤 접속한 초 */
   fatigue?: number; hunger?: number; mealT?: number;
+  /** 153차 탈수 구간 (0~1 · 끼니마다 물 하나가 없으면) · 마지막으로 마신 뒤 접속한 초 · 기온 안내를 한 번 보였다 */
+  thirst?: number; drinkT?: number; tempHint?: number;
+  /** 153차: 바뀐 끼니(1시간마다 음식 1 · 물 1)를 한 번 알렸다 (예전 알림을 본 사람에게도) */
+  mealNote?: number;
   /** 116차: 일자리 · 굶주림 안내를 한 번 보였다 */
   jobHint?: number;
   /** 35차 가구점에서 산 가구 (가진 집에 저절로 놓인다) */

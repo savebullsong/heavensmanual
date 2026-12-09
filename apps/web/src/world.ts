@@ -1746,6 +1746,7 @@ export class WorldScene {
         }
         if (p.kind === 'bonfire' || p.kind === 'campfire' || p.kind === 'forge' || p.kind === 'anvil') this.addFire(x, y, p.kind, s.zIndex + 0.001); // 46차: 불꽃이 살아 움직인다
         if (hp.fires) for (const [fx, fy, fk] of hp.fires) this.addFire(x + fx, y + fy, fk, s.zIndex + 0.001); // 104차 화로 · 불 그릇 · 들판의 모닥불 · 불타는 나무 · 시체
+        if (p.kind === 'bonfire' || p.kind === 'campfire' || p.kind === 'forge' || p.kind === 'anvil' || p.kind === 'pyre' || hp.fires?.length) this.heatSpots.push({ i: p.i + 0.5, j: p.j + 0.5, r: p.kind === 'bonfire' || p.kind === 'pyre' ? 3.4 : 2.6 }); // 153차 오한: 불 곁
         if (hp.glow) {
           const glow = new Sprite(this.glowTex());
           glow.anchor.set(0.5);
@@ -12384,6 +12385,52 @@ export class WorldScene {
   restHeal(n: number) { const p = this.player; if (this.dead) return; p.hp = Math.min(this.hpCap(), p.hp + n); this.hooks.hp(p.hp, p.maxHp); }
   /** 116차: 굶어 죽는다 */
   starve() { if (!this.dead) this.die('starve'); }
+  // ───── 153차 기온: 불 곁 · 갈증(물을 마시고 몸에 뿌린다) · 오한(입김) · 주사위로 깎이는 체력 ─────
+  private heatSpots: { i: number; j: number; r: number }[] = [];
+  /** 불 곁인가 (모닥불 · 화톳불 · 화로 · 대장간 · 화덕 — 14층 화덕 줄 · 빵집 · 4층 대장간 건물 둘레) */
+  nearHeat() {
+    const p = this.player;
+    for (const h of this.heatSpots) if (Math.hypot(p.x - h.i, p.y - h.j) <= h.r) return true;
+    for (const b of this.zone.buildings) if ((b.hk === 'ovenrow' || b.hk === 'bakehouse' || b.hk === 'smithy') && p.x >= b.i0 - 1.6 && p.x <= b.i0 + b.w + 1.6 && p.y >= b.j0 - 1.6 && p.y <= b.j0 + b.d + 1.6) return true;
+    return false;
+  }
+  /** 더위 · 추위로 체력이 깎인다 (주사위) — 1 밑으로는 깎지 않는다 · 실제로 깎인 양 */
+  envHurt(n: number) {
+    const p = this.player;
+    if (this.dead || !(n > 0)) return 0;
+    const before = p.hp;
+    p.hp = Math.max(1, p.hp - n);
+    const lost = before - p.hp;
+    if (lost > 0) { this.float(p, `-${Math.round(lost)}`, '#ffb07a'); this.hooks.hp(p.hp, p.maxHp); }
+    return lost;
+  }
+  private envFx: { g: Graphics; t: number; T: number; kind: 'splash' | 'breath'; parts: { x: number; y: number; vx: number; vy: number }[] }[] = [];
+  /** 물을 머리 위로 뿌린다 (물방울이 튀어 오르다 떨어진다) · 찬 공기에 입김 */
+  envFxAt(kind: 'splash' | 'breath') {
+    const p = this.player;
+    if (this.dead || this.envFx.length > 6) return;
+    const [sx, sy] = iso(p.x, p.y), k = bk(p);
+    const g = new Graphics(); g.zIndex = 1e6 - 5; g.eventMode = 'none';
+    this.objects.addChild(g);
+    const parts: { x: number; y: number; vx: number; vy: number }[] = [];
+    if (kind === 'splash') for (let n = 0; n < 16; n++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, sp = 38 + Math.random() * 52; parts.push({ x: sx + (Math.random() - 0.5) * 6, y: sy - 46 * k + Math.random() * 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp }); }
+    else { const side = p.dir.includes('w') ? -1 : 1; for (let n = 0; n < 4; n++) parts.push({ x: sx + side * (4 + Math.random() * 2), y: sy - 35 * k + Math.random() * 2, vx: side * (6 + Math.random() * 9), vy: -5 - Math.random() * 6 }); }
+    this.envFx.push({ g, t: 0, T: kind === 'splash' ? 0.95 : 1.7, kind, parts });
+  }
+  private envFxTick(dt: number) {
+    for (let n = this.envFx.length - 1; n >= 0; n--) {
+      const f = this.envFx[n], g = f.g;
+      f.t += dt;
+      const u = f.t / f.T;
+      if (u >= 1 || g.destroyed) { if (!g.destroyed) g.destroy(); this.envFx.splice(n, 1); continue; }
+      g.clear();
+      for (const q of f.parts) {
+        q.x += q.vx * dt; q.y += q.vy * dt;
+        if (f.kind === 'splash') { q.vy += 170 * dt; g.ellipse(q.x, q.y, 1.2, 2).fill({ color: 0xa8dcff, alpha: 0.9 * (1 - u * u) }); }
+        else { q.vx *= 1 - dt * 1.5; g.circle(q.x, q.y, 1.6 + u * 6).fill({ color: 0xeef4ff, alpha: 0.32 * (1 - u) }); }
+      }
+    }
+  }
   heal(n: number) {
     const p = this.player;
     p.hp = Math.min(this.hpCap(), p.hp + n);
@@ -16920,6 +16967,7 @@ export class WorldScene {
     this.princeTick(dt); // 128차 천국의 왕자: 하늘로 뛰어오른 뒤 두세 분 지나면 다시 앉아 있다
     if (this.realm === 'heaven') { this.joyTick(dt); this.leapTick(dt); } // 139차 천국 음식 · 술 · 번지 점프
     if (this.hkRoutes.length) this.updateHk(dt); // 113차 홍콩 전차 · 거리 사람 말
+    if (this.envFx.length) this.envFxTick(dt); // 153차 물 뿌리기 · 입김
     // 떠오르는 글씨
     for (let k = this.floaters.length - 1; k >= 0; k--) {
       const f = this.floaters[k];
