@@ -260,7 +260,16 @@ def ledge():
             'upper_arm.L': [('X', 14), ('Y', 26)], 'forearm.L': [('X', -14)], 'hand.L': [('X', 30)],
             'upper_arm.R': [('X', 14), ('Y', -26)], 'forearm.R': [('X', -14)], 'hand.R': [('X', 30)]}
 
-EXTRA = {'bow': BOW, 'stab': STAB, 'heavy': HEAVY, 'sit': [sit()], 'lotus': [lotus()], 'idle2': [idle2()], 'walk2': [walk2(f / 8) for f in range(8)], 'kick': KICK, 'ledge': [ledge()]}
+def doze(nod):
+    """155차: 쭈그려 앉아 조는 자세 — 발바닥을 땅에 붙이고 무릎을 가슴께까지 접어 엉덩이를 발꿈치 위에 띄운 채,
+    두 팔뚝을 무릎에 걸쳐 손은 앞으로 늘어뜨리고, 등을 둥글게 말아 고개를 떨군다. nod 0 = 고개가 반쯤 · 1 = 꾸벅 떨어짐"""
+    return {'thigh.L': [('X', -122), ('Y', -10)], 'shin.L': [('X', 150)], 'foot.L': [('X', -26)],
+            'thigh.R': [('X', -120), ('Y', 10)], 'shin.R': [('X', 148)], 'foot.R': [('X', -24)],
+            'hips': [], 'spine': [('X', 34 + 4 * nod)], 'head': [('X', 24 + 26 * nod)],
+            'upper_arm.L': [('X', -44 + 4 * nod), ('Y', 12)], 'forearm.L': [('X', -28)], 'hand.L': [('X', 26)],
+            'upper_arm.R': [('X', -42 + 4 * nod), ('Y', -12)], 'forearm.R': [('X', -30)], 'hand.R': [('X', 26)]}
+
+EXTRA = {'bow': BOW, 'stab': STAB, 'heavy': HEAVY, 'sit': [sit()], 'lotus': [lotus()], 'idle2': [idle2()], 'walk2': [walk2(f / 8) for f in range(8)], 'kick': KICK, 'ledge': [ledge()], 'doze': [doze(0), doze(1)]}
 
 def anims(mode):
     A = {'idle': [idle(mode)], 'walk': [walk(f / 8, mode) for f in range(8)], 'hit': hit(mode), 'fall': fall(mode)}

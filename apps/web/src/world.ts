@@ -254,7 +254,7 @@ export function evilNameColor(ev = 0): string {
 /** 42차: t = 가는 곳(길의 끝), v = 걷는 빠르기 — 위치를 0.2초마다 보내지 않고 목적지만 보낸다 (받는 쪽이 길을 찾아 걷게 한다) */
 /** 방장이 알리는 몹 생김새 (descOf) */
 type MobDescIn = { i: number; k: string; l: Look; w: string | null; ar: string[]; s: number; hp: number; m?: string; fb?: string; g?: Walker['gang']; wk?: Walker['weak']; t?: Walker['tour']; c?: Civ; mo?: number; x: number; y: number; sp?: number; rd?: number; gd?: string; po?: number; rf?: number; tu?: number; fa?: number; fs?: number; mu?: Walker['muay']; bt?: number; /** 서버: 직원 문 경비병 · 붙는 중 · 인시토르 · 덤비기 전 */ sg?: number; du?: number; ins?: number; uh?: number };
-export interface NetPos { x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1 }
+export interface NetPos { x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) */ st?: 'sit' | 'lotus' | 'doze' }
 interface Walker {
   /** 126차 보스의 회복력 (1초에 차는 체력 · 싸우는 중에도) */
   regen?: number;
@@ -418,7 +418,8 @@ interface Walker {
   dara?: boolean; prince?: boolean; singsi?: boolean; subTitle?: string;
   /** 128차: 몸 그림을 아래로 (섬 끝에 걸터앉아 다리를 늘어뜨림) · 하늘로 뛰어오르는 중(초) */
   seatDy?: number; ascendT?: number; /** 130차 왕자: 땅 밑 층으로 옮겨졌나 · 구름 자국을 냈나 */ leapUnder?: boolean; leapPuff?: boolean; leapGo?: boolean;
-  still?: 'sit' | 'lie' | 'lotus' | 'ledge'; // 128차 ledge: 섬 끝에 걸터앉아 다리를 늘어뜨림 · 마을의 지친 영혼: 앉아 있거나 누워 있다 · 24차 가부좌 (경계의 완성자·카드 치는 천사)
+  still?: 'sit' | 'lie' | 'lotus' | 'ledge' | 'doze'; // 155차 doze: 쭈그려 앉아 존다 (dozeF = 고개 장면 0 반쯤 · 1 꾸벅)
+  dozeF?: number; // 128차 ledge: 섬 끝에 걸터앉아 다리를 늘어뜨림 · 마을의 지친 영혼: 앉아 있거나 누워 있다 · 24차 가부좌 (경계의 완성자·카드 치는 천사)
   vend?: HellVendor | 'street' | 'massage' | 'bar' | 'heaven'; // 마을 장사꾼 · 19차 현실: 손수레 노점 · 마사지 호객 · 바 호객 · 21차 천국: 먹을 것을 파는 천사
   /** 19차: 호객원이 서 있는 가게 (건물 번호) */
   shopK?: number;
@@ -10953,7 +10954,7 @@ export class WorldScene {
     // 45차: 천국에서도 천국의 무기는 든다 (침공한 악마와 싸우려고) — 다른 세계의 무기는 gear()가 이미 뺐다
     const changed = g.weapon !== this.gear.weapon || g.armor.join() !== this.gear.armor.join();
     this.gear = g;
-    if (changed && this.player) this.dress(this.player, this.player.look, g.weapon, g.armor);
+    if (changed && this.player) { const p = this.player; if (p.still === 'doze') this.dozeDress(p, p.look, g.armor); else if (p.still === 'sit' || p.still === 'lotus') this.dress(p, p.look, null, []); else this.dress(p, p.look, g.weapon, g.armor); } // 155차: 앉거나 졸 때 장비가 바뀌어도 그 자세 그대로 (예전엔 갑옷 차림으로 돌아가 선 채로 굳었다)
     if (changed && this.player) for (const r of this.walkers ?? []) if (r.kind === 'reflection' && !r.spar) this.dress(r, this.player.look, g.weapon, g.armor); // 80차: 거울 속 인간은 늘 지금의 나를 입는다 (예전엔 층에 들어올 때의 빈손)
   }
   /** 영혼의 스탯: 생명력 → 최대 체력, 힘 → 피해, 민첩 → 피하기, 신앙 → 치명타·회복 */
@@ -10987,6 +10988,7 @@ export class WorldScene {
       t: end ? [end[0] + 0.5, end[1] + 0.5] : undefined,
       v: end ? Math.round(this.moveSpeed(p) * 10) / 10 : undefined, // 132차: 무게 · 가시밭 · 물가 · 활 당김까지 든 실제 빠르기 (예전엔 기본 빠르기만 보내 남의 화면에서 앞서 가다 뒤로 튀었다)
       a: p.act && p.act.anim !== 'fall' ? p.act.anim : undefined,
+      st: !p.path.length && (p.still === 'sit' || p.still === 'lotus' || p.still === 'doze') ? p.still : undefined,
       h: Math.round((p.hp / p.maxHp) * 100) / 100,
       c: this.criminalT > 0 ? 1 : undefined,
       k: this.dead ? 1 : undefined,
@@ -12047,11 +12049,14 @@ export class WorldScene {
       if (!info || !pos) return;
       r = this.makeWalker(info.look, Math.floor(pos.x), Math.floor(pos.y), 'remote', info.weapon, info.armor);
       r.x = pos.x; r.y = pos.y; r.rid = id; r.rinfo = info; r.rpos = pos;
+      if (pos.st && !pos.m) { r.still = pos.st; if (pos.st === 'doze') this.dozeDress(r, info.look, info.armor ?? []); else this.dress(r, info.look, null, []); } // 155차: 앉은 · 조는 사람은 그 자세로 (앉을 땐 맨몸 · 졸 땐 든 것만 내려놓는다)
       this.walkers.push(r);
       return;
     }
-    if (info && JSON.stringify(info) !== JSON.stringify(r.rinfo)) { r.rinfo = info; this.dress(r, info.look, info.weapon, info.armor); }
+    if (info && JSON.stringify(info) !== JSON.stringify(r.rinfo)) { r.rinfo = info; if (r.still === 'doze') this.dozeDress(r, info.look, info.armor ?? []); else this.dress(r, info.look, r.still ? null : info.weapon, r.still ? [] : info.armor); }
     if (pos) {
+      const st = pos.st && !pos.m ? pos.st : undefined; // 155차: 앉고 · 쭈그려 졸고 · 일어서는 것을 남의 화면에도
+      if (st !== r.still && r.rinfo) { r.still = st; if (st === 'doze') this.dozeDress(r, r.rinfo.look, r.rinfo.armor ?? []); else this.dress(r, r.rinfo.look, st ? null : r.rinfo.weapon, st ? [] : r.rinfo.armor); }
       if (pos.a && pos.a !== r.rpos?.a) r.act = { anim: pos.a, t: 0 };
       // 136차: 치거나 쏘는 동안은 표적을 본다 (도망가며 쏠 때 돌아보는 것 — 예전엔 남의 화면에서 걷는 쪽으로 쏘았다) · 쏜 것은 화살 · 총알 · 불길로 그린다
       if (pos.ft) { r.faceAt = [pos.ft[0] + 0.5, pos.ft[1] + 0.5]; r.faceT = 0.7; }
@@ -12402,10 +12407,11 @@ export class WorldScene {
     if (busyBody) { this.idleT = 0; this.endDoze(p); return; }
     if (exempt) { this.idleT = Math.min(this.idleT, 29); this.endDoze(p); return; }
     this.idleT += dt;
-    if (this.idleT >= 180 && !this.dozeSat) { this.dozeSat = true; this.dress(p, p.look, null, []); p.still = 'lotus'; p.seatDy = 0; this.dozeZT = 0.6; } // 앉은 그림은 맨몸 옷차림에만 있다 (예배 자리처럼)
-    if (this.dozeSat) { // 주저앉아 존다: 고개가 천천히 떨어졌다 든다 · Zz
+    if (this.idleT >= 180 && !this.dozeSat) { this.dozeSat = true; this.dozeDress(p, p.look, this.gear.armor); p.still = 'doze'; p.dozeF = 0; this.dozeNodT = 3.8; p.seatDy = 0; this.dozeZT = 0.6; } // 155차 쭈그려 앉는다 — 입은 옷은 그대로, 손에 든 것만 내려놓는다
+    if (this.dozeSat) { // 쭈그려 앉아 존다: 고개가 꾸벅 떨어졌다가 반쯤 든다 (떨어져 있는 때가 길다) · z z
       this.dozeNodT += dt;
-      p.seatDy = Math.max(0, Math.sin(this.dozeNodT * 1.1)) * 1.6 * bk(p);
+      const q = this.dozeNodT % 5.4;
+      p.dozeF = q < 3.8 ? 1 : 0;
       if ((this.dozeZT -= dt) <= 0) { this.dozeZT = 3.2 + Math.random() * 1.4; this.float(p, 'z z', '#cfd8f0'); }
     } else if (this.idleT >= 30) { // 서서 꾸벅: 몇 초마다 고개가 툭 떨어졌다 든다
       this.dozeNodT += dt;
@@ -12413,9 +12419,18 @@ export class WorldScene {
       p.seatDy = q < 0.35 ? Math.sin((q / 0.35) * Math.PI / 2) * 2.2 * bk(p) : q < 0.9 ? 2.2 * bk(p) * (1 - (q - 0.35) / 0.55) : 0;
     }
   }
+  /** 155차: 쭈그려 졸 때의 차림 — 무기 · 방패(손에 든 것)만 내려놓고 입은 옷 · 모자는 그대로.
+   *  그 옷에 조는 그림이 아직 없으면(새로 생긴 옷 등) 예전처럼 맨몸 차림으로 (선 채로 굳지 않게) */
+  private dozeDress(w: Walker, look: Look, armor: string[]) {
+    const keep = armor.filter((a) => a.split('#')[0] !== 'shield'); // 천 색이 붙은 '그림#색'도
+    this.dress(w, look, null, keep);
+    if (!keep.length) return;
+    const id = w.dressId;
+    void charSet(look, null, keep).then((cs) => { if (w.dressId === id && w.still === 'doze' && !cs.counts.doze) this.dress(w, look, null, []); });
+  }
   private endDoze(p: Walker) {
     if (!this.dozeSat && !this.dozeNodT) return;
-    if (this.dozeSat && !this.seat) { if (p.still === 'lotus') p.still = undefined; if (!this.dead) this.dress(p, p.look, this.gear.weapon, this.gear.armor); }
+    if (this.dozeSat && !this.seat) { if (p.still === 'doze' || p.still === 'lotus') p.still = undefined; p.dozeF = 0; if (!this.dead) this.dress(p, p.look, this.gear.weapon, this.gear.armor); }
     this.dozeSat = false; this.dozeNodT = 0;
     if (!this.hopT && !this.leapS) p.seatDy = 0;
   }
@@ -14745,11 +14760,12 @@ export class WorldScene {
     const p = this.player;
     p.path = []; p.target = null; p.act = null;
     p.still = 'sit'; p.dir = 'sw';
+    this.dress(p, p.look, null, []); // 155차: 앉은 그림은 맨몸 차림에만 있다 — 무기 · 갑옷 차림이면 선 채로 굳어 있었다 (예배 자리처럼 내려놓고 앉는다)
     this.restSit = true;
     const lines = t().jobRest;
     this.bubble(p, lines[Math.floor(Math.random() * lines.length)]);
   }
-  private endRestSit() { if (!this.restSit) return; this.restSit = false; if (!this.seat) this.player.still = undefined; }
+  private endRestSit() { if (!this.restSit) return; this.restSit = false; if (!this.seat) { this.player.still = undefined; if (!this.dead) this.dress(this.player, this.player.look, this.gear.weapon, this.gear.armor); } }
 
   private stopWork() {
     if (!this.working) return;
@@ -15888,7 +15904,8 @@ export class WorldScene {
     const tx = this.crisp(new Text({ text, style: { fontFamily: 'system-ui, sans-serif', fontSize: 13, fontWeight: '800', fill: color, stroke: { color: '#140e0a', width: 3 } } }));
     tx.anchor.set(0.5, 1);
     const [sx, sy] = iso(w.x, w.y);
-    tx.position.set(Math.round(sx + (Math.random() * 10 - 5)), Math.round(sy - 44 * bk(w)));
+    const low = w.still === 'doze' ? 20 : w.still === 'lotus' ? 14 : 0; // 155차: 쭈그려 졸 때 z z가 머리 바로 위에서 오른다
+    tx.position.set(Math.round(sx + (Math.random() * 10 - 5)), Math.round(sy - (44 - low) * bk(w)));
     tx.zIndex = 1e6 - 3;
     this.objects.addChild(tx);
     this.floaters.push({ obj: tx, t: 1.7, vy: -15 });
@@ -16188,7 +16205,8 @@ export class WorldScene {
     }
     if (!w.act && downed) { anim = 'fall'; i = (cs.counts.fall ?? 1) - 1; }
     else if (!w.act && w.riseT && w.riseT > 0) { anim = 'fall'; i = Math.max(0, Math.min((cs.counts.fall ?? 1) - 1, Math.floor((w.riseT / 0.4) * (cs.counts.fall ?? 1)))); w.riseT -= dt; }
-    else if (!w.act && w.still) { const sa: Anim = w.still === 'lotus' && cs.counts.lotus ? 'lotus' : w.still === 'ledge' && cs.counts.ledge ? 'ledge' : 'sit'; if (w.still === 'lie' || !cs.counts[sa]) { anim = w.still === 'lie' ? 'fall' : 'idle'; i = w.still === 'lie' ? (cs.counts.fall ?? 1) - 1 : 0; } else { anim = sa; i = 0; } }
+    else if (!w.act && w.still === 'doze' && cs.counts.doze) { anim = 'doze'; i = Math.min(cs.counts.doze - 1, w.dozeF ?? ((this.time + (w.rid?.length ?? 0) * 0.7) % 5.4 < 3.8 ? 1 : 0)); } // 155차 쭈그려 앉아 졸기 (남은 내 화면 시계로 꾸벅)
+    else if (!w.act && w.still) { const sa: Anim = (w.still === 'lotus' || w.still === 'doze') && cs.counts.lotus ? 'lotus' : w.still === 'ledge' && cs.counts.ledge ? 'ledge' : 'sit'; /* 155차: 조는 그림이 없는 차림이면 가부좌로 */ if (w.still === 'lie' || !cs.counts[sa]) { anim = w.still === 'lie' ? 'fall' : 'idle'; i = w.still === 'lie' ? (cs.counts.fall ?? 1) - 1 : 0; } else { anim = sa; i = 0; } }
     if (anim === 'walk') i %= cs.counts.walk ?? 8;
     if (w.art && anim === 'idle' && (w.dir === 'sw' || w.dir === 'se') && this.poseArt(w, cs, w.art)) return;
     if (anim === 'punch' && w.act?.alt) {
@@ -16882,7 +16900,7 @@ export class WorldScene {
       if (w.wings) {
         const up = w.dir === 'ne' || w.dir === 'nw' || w.dir === 'n';
         w.wings.visible = w.down <= 0 && w.sprite.visible;
-        const seat = w.still === 'lotus' || w.still === 'sit' ? 14 : 0; // 34차: 앉은 천사는 어깨가 낮다 (날개가 머리 위에 떠 있던 것)
+        const seat = w.still === 'lotus' || w.still === 'sit' || w.still === 'doze' ? 14 : 0; // 34차: 앉은 천사는 어깨가 낮다 (날개가 머리 위에 떠 있던 것)
         w.wings.position.set(sx, sy - hov - (27 - seat) * bk(w) - (w.wingK ? (w.wingK - 1) * 6 * BODY_K : 0)); // 55차: 떠 있는 만큼
         w.wings.alpha = w.sprite.alpha;
         w.wings.zIndex = w.x + w.y + (up ? 0.002 : -0.002);
@@ -17042,7 +17060,8 @@ export class WorldScene {
     this.ring.zIndex = p.x + p.y - 0.01;
     this.ring.alpha = p.climb ? p.sprite.alpha : 1;
     const bob = Math.sin(this.time * 4) * 1.5;
-    this.arrow.position.set(px, py - (this.combatT < 6 || isDanger(p.hp, p.maxHp) ? 60 : 52) * bk(p) + bob + this.stairDrop(p.x, p.y) - this.stairRise(p.x, p.y)); this.arrow.alpha = p.climb ? p.sprite.alpha : 1;
+    const low = p.still === 'doze' ? 22 : p.still === 'lotus' ? 17 : p.still === 'sit' ? 9 : 0; // 155차: 쭈그리거나 앉으면 화살도 머리를 따라 내려온다 (예전엔 선 키 높이에 떠 있었다)
+    this.arrow.position.set(px, py - ((this.combatT < 6 || isDanger(p.hp, p.maxHp) ? 60 : 52) - low) * bk(p) + bob + this.stairDrop(p.x, p.y) - this.stairRise(p.x, p.y)); this.arrow.alpha = p.climb ? p.sprite.alpha : 1;
     this.arrow.zIndex = 1e6 - 5;
     const inside = !!this.working?.on || (!!this.shipGo && this.shipGo.phase !== 'walk'); // 26차: 우주선에 오르면 표시도 함께 사라진다
     this.arrow.visible = !this.dead && !inside;
