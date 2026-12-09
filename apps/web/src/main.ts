@@ -4,6 +4,7 @@ import { savePng, recordGif, saveBlob, stamp } from './capture.ts'; // 151차
 import { X151 } from './i151.ts';
 import { X153 } from './i153.ts';
 import { X154, type DeathWhy } from './i154.ts';
+import { X156 } from './i156.ts';
 import { realTemp, hellTemp, indoorTemp, weakHvac, heatSev, coldSev, strain as tempStrain, fireChance, tempBand, tempText, DRINK, WATERISH, type TempCity } from './temp.ts';
 import './canvasfix.ts'; // 29차: 맨 먼저 — 2D 캔버스를 메모리 쪽에
 import { Application } from 'pixi.js';
@@ -1712,7 +1713,7 @@ const hooks: WorldHooks = {
     deathWhy = null;
     deathBanner(why);
     if (realm() === 'heaven') { heavenFaint(); return; }
-    showDeath(cause === 'drown' || cause === 'burn' || cause === 'thorn' ? 'suicide' : cause, why);
+    showDeath(cause === 'drown' || cause === 'burn' || cause === 'thorn' ? (inHell() ? 'suicide' : 'beaten') : cause, why); // 156차: 현실의 익사 · 불 · 가시는 현실의 죽음 흐름 그대로 (이유만 다르다)
   },
   heavenFood(from, cart) {
     heavenFood(from, cart);
@@ -3358,7 +3359,7 @@ function clerkTalk(skipBoss = false) {
     // 126차: 진료과마다 메뉴 (치과 스케일링 · 충치 · 신경 · 임플란트 …) — 받으면 체력이 차고 누적 피로가 덜어진다. 값은 그 도시 돈으로 보인다 (메뉴가 wonify)
     const ob = street?.zone.buildings[info.from.b], dp = ob ? deptOf(ob) : 'general', X = X126[lang()];
     if (dp === 'vet') { npcSay(info.name, X.vetNo); return; }
-    for (const tr of TREATS[dp]) opts.push({ label: X.treatBtn.replace('{t}', X.treat[tr.key]).replace('{p}', moneyText(tr.price)).replace('{f}', String(tr.fat)), act: () => { if (pay(tr.price)) { fatigueDown(tr.fat); healFull(); toast(`${X.treatDone[tr.key]} · ${X.fatDown.replace('{f}', String(tr.fat))}`, 'good'); } } });
+    for (const tr of TREATS[dp]) opts.push({ label: X.treatBtn.replace('{t}', X.treat[tr.key]).replace('{p}', moneyText(tr.price)).replace('{f}', String(tr.fat)), act: () => { if (pay(tr.price)) { const f0 = state.fatigue ?? 0; fatigueDown(tr.fat); healFull(); fatReport(f0, X.treatDone[tr.key]); } } }); // 156차: 받은 진료 + 실제로 풀린 몫
     opts.push({ label: L.giftBtn, act: () => openDonate('clinic', info.name) }); // 114차
   } else if (info.kind === 'gym' || info.kind === 'dojo') {
     // 45차: 헬스장 · 도장 — 한 번 값을 내면 한 시간 운동. 1분마다 영혼 경험치 1 (하루 세 시간까지 · 아주 조금씩)
@@ -3367,7 +3368,7 @@ function clerkTalk(skipBoss = false) {
     if (info.kind === 'dojo') opts.push({ label: L.sparBtn.replace('{p}', moneyText(SPAR_FEE)), act: () => startSpar() }); // 54차 관장과 맨손 대련
   } else if (info.kind === 'massage') {
     // 21차: 마사지 — 체력을 가득 채우고 넘치게 (최대 체력의 40%만큼 더, 맞으면 먼저 깎이고 10분에 걸쳐 빠진다)
-    opts.push({ label: L.massageBtn, act: () => { if (pay(250)) { fatigueDown(7); healFull(); world?.addOverHp(Math.round(maxHp() * 0.4)); toast(L.massaged, 'good'); setTimeout(() => toast(X126[lang()].massageFat, 'good'), 900); } } }); // 126차: 누적 피로 −7%
+    opts.push({ label: L.massageBtn, act: () => { if (pay(250)) { const f0 = state.fatigue ?? 0; fatigueDown(7); healFull(); world?.addOverHp(Math.round(maxHp() * 0.4)); toast(L.massaged, 'good'); setTimeout(() => fatReport(f0, X156[lang()].massageLead), 900); } } }); // 126차: 누적 피로 −7%
   } else if (info.kind === 'salon') {
     opts.push({ label: L.haircutBtn, act: () => {
       if (!state.look || !pay(300)) return;
@@ -3385,7 +3386,7 @@ function clerkTalk(skipBoss = false) {
   } else if (info.kind === 'lobby') {
     // 47차: 호텔에서 방을 잡고 잔다 (현실의 집에서는 잠이 오지 않는다)
     const fee = realm() === 'heaven' ? 300 : 1500;
-    opts.push({ label: L.hotelSleep.replace('{p}', moneyText(fee)), act: () => { if (pay(fee)) void sleepScene(pick(L.hotelDream), realm() === 'heaven'); } });
+    opts.push({ label: L.hotelSleep.replace('{p}', moneyText(fee)), act: () => { if (pay(fee)) void sleepScene(pick(L.hotelDream), realm() === 'heaven').then(() => { const f0 = state.fatigue ?? 0; if (f0 > 0) { state.fatigue = 0; lockTick(); save(state); setTimeout(() => fatReport(f0), 700); } }); } }); // 156차: 호텔에서 자면 피로도 모두 (예전엔 체력만 찼다)
   } else {
     npcSay(info.name, L.clerkIdle[Math.floor(Math.random() * L.clerkIdle.length)]);
     return;
@@ -3414,6 +3415,7 @@ async function movieScene() {
   tt.textContent = mv.t; tt.classList.add('on');
   await wait(2400);
   for (const line of mv.l) { p.classList.remove('on'); await new Promise((r) => setTimeout(r, 380)); p.textContent = line; p.classList.add('on'); await wait(Math.min(5200, 2000 + [...line].length * 50)); }
+  const fMovie = state.fatigue ?? 0;
   fatigueDown(5); // 126차: 영화 한 편에 누적 피로 −5%
   world?.heal(Math.round(maxHp() * 0.35));
   el.classList.remove('show');
@@ -3421,6 +3423,7 @@ async function movieScene() {
   busy = false;
   const last = mv.t.charCodeAt(mv.t.length - 1), batchim = last >= 0xac00 && last <= 0xd7a3 && (last - 0xac00) % 28 > 0;
   toast(L.movieDone.replace('{t}', mv.t).replace('을(를)', batchim ? '을' : '를'), 'good');
+  setTimeout(() => fatReport(fMovie, X156[lang()].movieLead), 900); // 156차: 풀린 피로의 몫
 }
 // ───────────────────────── 40차: 유내 미용실 (서울 달동네) ─────────────────────────
 // 회상 속 그 미용실과 같은 자리 · 같은 의자. 간판도 그대로인데, 지금 가위를 든 원장은 유내를 모른다
@@ -6262,9 +6265,9 @@ const fatSlowLeft = () => Math.max(0, (state.fatSlow ?? 0) - Date.now());
  * 무언가 먹거나 마셨다 — how: 'manual' 손으로 · 'repay' 잠긴 칸을 풀려고 저절로 · 'meal' 그 시간의 끼니 (칸은 건드리지 않는다)
  * 잠긴 칸이 있으면 한 칸(비만은 5분의 1칸)을 풀고, 없으면 다음 끼니까지의 시간을 그만큼 늦춘다
  */
-function ateFood(it: ItemDef | null | undefined, auto = false, how: 'manual' | 'repay' | 'meal' = auto ? 'repay' : 'manual', quiet = false) {
+function ateFood(it: ItemDef | null | undefined, auto = false, how: 'manual' | 'repay' | 'meal' | 'extra' = auto ? 'repay' : 'manual', quiet = false) {
   if (!it) return;
-  const X = X154[lang()], need = trait() === 'obese' ? 5 : 1, mealSec = hungerCfg().mealSec;
+  const X = X154[lang()], need = trait() === 'obese' ? 5 : 1;
   const slow = FAT_SLOW[it.key];
   if (slow) { state.fatSlow = Math.max(state.fatSlow ?? 0, Date.now()) + slow * 60_000; if (!quiet) toast(X.fatSlowOn.replace('{item}', it.name[lang()]).replace('{m}', String(slow)), 'good'); } // 154차 각성 (겹쳐 마시면 이어 붙는다)
   const one = (kind: 'h' | 'd') => {
@@ -6273,7 +6276,7 @@ function ateFood(it: ItemDef | null | undefined, auto = false, how: 'manual' | '
       const v = Math.max(0, lvl - step);
       if (kind === 'h') state.hunger = v < 1e-9 ? 0 : v; else state.thirst = v < 1e-9 ? 0 : v;
       if (!quiet) toast(withItem(kind === 'h' ? (how === 'repay' ? X.hungerAuto : X.hungerManual) : (how === 'repay' ? X.thirstAuto : X.thirstManual), it.name[lang()]), how === 'manual' ? 'good' : undefined);
-    } else if (how !== 'meal') { if (kind === 'h') state.mealT = Math.max(0, (state.mealT ?? 0) - mealSec / need); else state.drinkT = Math.max(0, (state.drinkT ?? 0) - mealSec / need); }
+    } else if (how === 'manual') { const fa = (state.fedAhead ??= {}); fa[kind] = Math.min(need, (fa[kind] ?? 0) + 1); } // 156차: 미리 먹어 두면 다음 끼니에 그만큼 덜 꺼낸다 (예전엔 음식 · 물 시계를 따로 늦춰 두 시계가 어긋났다)
   };
   if (isFood(it)) one('h'); else if (isDrink(it)) one('d'); else if (!slow) return;
   lockTick();
@@ -6281,7 +6284,7 @@ function ateFood(it: ItemDef | null | undefined, auto = false, how: 'manual' | '
 /** 153차: '{food}을(를) 먹고 {drink}을(를) 마셨다' — 조사를 둘 다 받침에 맞춘다 */
 function withTwo(tpl: string, food: string, drink: string) { return withItem(withItem(tpl.replace('{food}', '{item}'), food).replace('{drink}', '{item}'), drink); }
 /** 가방에서 하나 꺼내 먹는다 (how는 위와 같다 · quiet면 알림 없이) */
-function eatFrom(k: string, quiet = false, how: 'manual' | 'repay' | 'meal' = 'repay') {
+function eatFrom(k: string, quiet = false, how: 'manual' | 'repay' | 'meal' | 'extra' = 'repay') {
   const it = itemByKey(k), bag = state.bag ?? {};
   if (!it || !(bag[k] > 0)) return;
   bag[k] -= 1;
@@ -6335,10 +6338,11 @@ async function lastBit(hell: boolean) {
   const X = X140[lang()], ln = hell ? X.lastHw : X.lastHwang;
   await dlg.say(ln[0]);
   shop.hearts(); sfx.chime();
+  const f0 = state.fatigue ?? 0;
   state.fatigue = 0;
   lockTick(); healFull(); save(state);
   await dlg.say(ln[1]);
-  toast(X.lastDone, 'good');
+  fatReport(f0, X.lastDone); // 156차
 }
 const BED_FLOOR = 0.01, HELL_CAMP_RATE = 0.005, HELL_FAT_PER_HOUR = 0.1, HELL_FAT_MAX = 0.3;
 let bedNearTold = false;
@@ -6396,13 +6400,28 @@ function needsState() {
   const hc = hungerCfg(), on = hungerOn(), f = state.fatigue ?? 0, fl = fatLock();
   return {
     h: { lock: on ? state.hunger ?? 0 : 0, prog: on ? Math.min(1, (state.mealT ?? 0) / hc.mealSec) * H_STEP : 0, on, n: HUNGER_N },
-    d: { lock: on ? state.thirst ?? 0 : 0, prog: on ? Math.min(1, (state.drinkT ?? 0) / hc.mealSec) * D_STEP : 0, on, n: THIRST_N },
+    d: { lock: on ? state.thirst ?? 0 : 0, prog: on ? Math.min(1, (state.mealT ?? 0) / hc.mealSec) * D_STEP : 0, on, n: THIRST_N }, // 156차: 음식과 같은 시계
     f: { lock: fl, prog: Math.max(0, f - fl), on: true, n: FATIGUE_N },
   };
 }
+/** 156차: 칸에 다다르면 머리 위 속엣말 — 잠긴 몫이 클수록 더 괴로운 말 (가벼움 · 중간 · 심함) */
+function tierLine(pool: string[][], v: number) { const tr = pool[v < 0.34 ? 0 : v < 0.67 ? 1 : 2]; return tr[Math.floor(Math.random() * tr.length)]; }
+function needThought(k: 'h' | 'd' | 'f', v: number) {
+  const X6 = X156[lang()];
+  const line = tierLine(k === 'h' ? X6.hungerLines : k === 'd' ? X6.thirstLines : X6.fatLines, v);
+  if (scene === 'world' && world) world.thought(line, k); else if (scene === 'shop') shop.thought(line); else toast(line);
+}
+/** 156차: 피로가 한꺼번에 풀렸다 — 앞말(없으면 무작위 하나) + '피로 N%가 회복됐다.' (1%도 안 되면 앞말만) */
+function fatReport(f0: number, lead?: string) {
+  const X6 = X156[lang()], d = Math.round((f0 - (state.fatigue ?? 0)) * 100);
+  if (d < 1) { if (lead) toast(lead, 'good'); return; }
+  toast(`${lead ?? pick(X6.recover)} ${X6.recoverPct.replace('{p}', String(d))}`, 'good');
+}
+/** 156차: 천천히 풀리는 동안(졸기 · 망토 · 볏짚 · 둥지) — 시작할 때의 피로 · 다음 속엣말까지 */
+let slowF0: number | null = null;
+let slowLineT = 6;
 const needsShown = () => { const r = realm(); return (r === 'real' || r === 'hell') && !state.crusade && !!state.look; };
 const pctW = (v: number) => `${Math.round(Math.max(0, Math.min(1, v)) * 1000) / 10}%`;
-const notchTxt = (v: number, n: number) => String(Math.round(v * n * 10) / 10);
 function paintBar(el: Element | null, q: { lock: number; prog: number }) {
   if (!el) return;
   (el.querySelector('u') as HTMLElement).style.width = pctW(q.lock);
@@ -6417,30 +6436,20 @@ function paintNeeds() {
       const ns = needsState(), X = X154[lang()];
       for (const k of ['h', 'd', 'f'] as const) { const el = box.querySelector(`.nd-${k}`) as HTMLElement; el.hidden = !ns[k].on; paintBar(el, ns[k]); }
       box.querySelector('.nd-f')!.classList.toggle('slow', fatSlowLeft() > 0);
-      box.title = [ns.h.on ? `${X.needH} ${notchTxt(ns.h.lock, HUNGER_N)}/${HUNGER_N}` : '', ns.d.on ? `${X.needD} ${notchTxt(ns.d.lock, THIRST_N)}/${THIRST_N}` : '', `${X.needF} ${notchTxt(ns.f.lock, FATIGUE_N)}/${FATIGUE_N}`].filter(Boolean).join(' · ');
+      box.title = [ns.h.on ? X.needH : '', ns.d.on ? X.needD : '', X.needF].filter(Boolean).join(' · '); // 156차: 칸 숫자는 적지 않는다 (막대가 칸을 채워 보인다)
     }
   }
   // 영혼 창이 열려 있으면 그 줄도 1초마다
   const rows = document.querySelector('.soul-panel .soul-ail');
-  if (rows && show) for (const k of ['h', 'd', 'f'] as const) { const r = rows.querySelector(`.need.nd-${k}`); if (!r) continue; paintBar(r.querySelector('.nbar'), needsState()[k]); const em = r.querySelector('em'); if (em) em.textContent = needDesc(k); }
+  if (rows && show) { const ns = needsState(); for (const k of ['h', 'd', 'f'] as const) { const r = rows.querySelector(`.need.nd-${k}`); if (r) paintBar(r.querySelector('.nbar'), ns[k]); } }
 }
 /** 다음 칸까지 남은 게임 시간 ('7시간') */
 function gameLeft(realSec: number) { const h = Math.max(1, Math.ceil((Math.max(0, realSec) * GAME_SPEED) / 3600)); return X154[lang()].hTime.replace('{h}', String(h)); }
-function needDesc(k: 'h' | 'd' | 'f') {
-  const X = X154[lang()], ns = needsState(), hc = hungerCfg(), obese = trait() === 'obese';
-  const cnt = (f: (it: ItemDef | null | undefined) => boolean) => Object.entries(state.bag ?? {}).reduce((a, [key, n]) => { const it = itemByKey(key); return a + (n > 0 && f(it) && worldOk(it!) && !vegBlocked(it) ? n : 0); }, 0);
-  if (k === 'h') return X.needHDesc.replace('{n}', notchTxt(ns.h.lock, HUNGER_N)).replace('{t}', gameLeft(hc.mealSec - (state.mealT ?? 0))).replace('{k}', String(cnt(isFood))) + (obese ? ` · ${X.obesePer}` : '');
-  if (k === 'd') return X.needDDesc.replace('{n}', notchTxt(ns.d.lock, THIRST_N)).replace('{t}', gameLeft(hc.mealSec - (state.drinkT ?? 0))).replace('{k}', String(cnt(isDrink))) + (obese ? ` · ${X.obesePer}` : '');
-  const a = world?.activity();
-  const st = resting() ? X.fatSt.rest : a?.doze === 2 ? X.fatSt.doze : a?.doze === 1 ? X.fatSt.nod : a?.active ? (actStreak >= 3600 ? X.fatSt.move2 : X.fatSt.move) : X.fatSt.idle;
-  const sl = fatSlowLeft();
-  return X.needFDesc.replace('{n}', notchTxt(ns.f.lock, FATIGUE_N)).replace('{st}', st) + (sl > 0 ? ` · ${X.fatSlow.replace('{t}', `${Math.ceil(sl / 60000)}${lang() === 'ko' ? '분' : lang() === 'th' ? ' นาที' : ' min'}`)}` : '');
-}
-/** 영혼 창 위쪽: 몸의 눈금 세 줄 (이름 · 칸 막대 · 자세히) */
+/** 영혼 창 위쪽: 몸의 눈금 세 줄 (이름 · 칸 막대) — 156차: 글은 빼고 막대만. 막대가 차오르며 칸을 채운다 (끼니 · 피로의 자세한 말은 그 일이 생길 때 알림으로) */
 function needRowsHtml() {
   if (!needsShown()) return '';
   const X = X154[lang()], ns = needsState();
-  return (['h', 'd', 'f'] as const).filter((k) => ns[k].on).map((k) => `<div class="ail-row need nd-${k}"><b>${k === 'h' ? X.needH : k === 'd' ? X.needD : X.needF}</b><i class="nbar" style="--n:${ns[k].n}"><u style="width:${pctW(ns[k].lock)}"></u><s style="left:${pctW(ns[k].lock)};width:${pctW(Math.min(1 - ns[k].lock, ns[k].prog))}"></s></i><em>${escHtml(needDesc(k))}</em></div>`).join('');
+  return (['h', 'd', 'f'] as const).filter((k) => ns[k].on).map((k) => `<div class="ail-row need nd-${k}"><b>${k === 'h' ? X.needH : k === 'd' ? X.needD : X.needF}</b><i class="nbar" style="--n:${ns[k].n}"><u style="width:${pctW(ns[k].lock)}"></u><s style="left:${pctW(ns[k].lock)};width:${pctW(Math.min(1 - ns[k].lock, ns[k].prog))}"></s></i></div>`).join('');
 }
 /** 체력 막대 오른쪽 끝에 잠긴 몫: 빗금 친 호박색(피로) · 검붉은색(굶주림) */
 function paintLock() {
@@ -6471,7 +6480,7 @@ setInterval(() => {
     const f0 = state.fatigue ?? 0;
     if (f0 > low + 1e-9) {
       state.fatigue = Math.max(low, f0 - rate / 60);
-      if (state.fatigue <= 0) { state.fatigue = 0; toast(L.restDone, 'good'); }
+      if (state.fatigue <= 0) { state.fatigue = 0; fatReport(slowF0 ?? f0, L.restDone); slowF0 = 0; } // 156차: 다 풀렸다 + 그동안 풀린 몫
       else if (bed && state.fatigue <= low + 1e-9 && !bedNearTold) { bedNearTold = true; toast(X140[lang()].restNearly); }
     }
     const add = maxHp() * rate / 60;
@@ -6487,48 +6496,59 @@ setInterval(() => {
       const f0 = state.fatigue ?? 0, f1 = Math.min(1, f0 + (FAT_PER_H * mul) / 3600);
       state.fatigue = f1;
       const n0 = Math.floor(f0 * FATIGUE_N + 1e-6), n1 = Math.floor(f1 * FATIGUE_N + 1e-6);
-      if (n1 > n0) { lockCause = 'f'; if (n1 === 5 || n1 === 10 || n1 === 15 || n1 >= 17) toast(X4.fatWarn.replace('{n}', String(n1)), n1 >= 15 ? 'evil' : undefined); }
+      if (n1 > n0) { lockCause = 'f'; needThought('f', n1 / FATIGUE_N); if (n1 === 5 || n1 === 10 || n1 === 15 || n1 >= 17) toast(X156[lang()].fatWarn, n1 >= 15 ? 'evil' : undefined); } // 156차: 칸마다 속엣말 · 쉴 곳 안내는 칸 숫자 없이
     } else if (a.doze && !resting()) {
       const f0 = state.fatigue ?? 0;
-      if (f0 > 0) state.fatigue = Math.max(0, f0 - (a.doze === 2 ? DOZE_SIT_H : DOZE_STAND_H) / 3600);
+      if (f0 > 0) { state.fatigue = Math.max(0, f0 - (a.doze === 2 ? DOZE_SIT_H : DOZE_STAND_H) / 3600); if (state.fatigue <= 0) { fatReport(slowF0 ?? f0, L.restDone); slowF0 = 0; } } // 156차: 졸다가 다 풀리면
     }
+  }
+  { // 156차: 천천히 풀리는 동안 머리 위에 속엣말 (14~22초마다) · 끝나면 그동안 풀린 몫을 한 번
+    const slow = resting() || (scene === 'world' && !!world && !world.isDead && (realm() === 'real' || realm() === 'hell') && world.activity().doze > 0);
+    if (slow) {
+      if (slowF0 === null) { slowF0 = state.fatigue ?? 0; slowLineT = 5 + Math.random() * 4; }
+      if ((state.fatigue ?? 0) > 0 && (slowLineT -= 1) <= 0) {
+        slowLineT = 14 + Math.random() * 8;
+        const line = pick(X156[lang()].slowLines);
+        if (scene === 'shop' && strawOn) shop.thought(line); else if (scene === 'world' && world) world.thought(line, 'rest');
+      }
+    } else if (slowF0 !== null) { const f0 = slowF0; slowF0 = null; if (f0 - (state.fatigue ?? 0) >= 0.01) fatReport(f0); }
   }
   // 154차 끼니: 접속한 1시간(게임 12시간)이 한 칸 — 그때마다 음식 1개 · 물 1개를 저절로 (비만 인간은 5개 · 5개)
   //   없으면 굶주림 한 칸(체력 5%) · 목마름 한 칸(12.5%)이 잠긴다 → 먹을 것 · 마실 것이 생기면 한 칸씩 저절로 푼다 · 막대가 다 잠기면 죽는다
   // 123차: 지옥 로비 안에서는 끼니 시계가 멈춘다 (먹을 것까지 반납 창구에 맡겼다 — 줄 서 있는 동안 굶주리지 않게)
   if (hungerOn() && world?.zone.interior?.kind !== 'rebirth') {
-    const hc = hungerCfg(), X3 = X153[lang()], X4 = X154[lang()], TT = TRAIT_TX[lang()], obese = trait() === 'obese', need = obese ? 5 : 1;
-    const got: Partial<Record<'h' | 'd', { n: number; k: string }>> = {};
-    for (const nd of ['h', 'd'] as const) {
-      const lv = () => (nd === 'h' ? state.hunger : state.thirst) ?? 0;
-      const setLv = (v: number) => { if (nd === 'h') state.hunger = v; else state.thirst = v; };
-      const tm = () => (nd === 'h' ? state.mealT : state.drinkT) ?? 0;
-      const setTm = (v: number) => { if (nd === 'h') state.mealT = v; else state.drinkT = v; };
-      const pickK = () => (nd === 'h' ? foodKey() : drinkKey());
-      const N = nd === 'h' ? HUNGER_N : THIRST_N, step = nd === 'h' ? H_STEP : D_STEP;
-      if (lv() > 1e-9) { const k = pickK(); if (k) eatFrom(k, false, 'repay'); } // 잠긴 칸이 있는데 무언가 생기면 1초에 하나씩 푼다
-      setTm(tm() + 1);
-      if (hc.warnSec > 0 && tm() === hc.mealSec - hc.warnSec && !pickK()) toast(nd === 'h' ? L.hungerSoon : X3.drinkSoon);
-      if (tm() < hc.mealSec) continue;
-      setTm(0);
-      let n = 0, last = '';
-      for (; n < need; n++) { const k = pickK(); if (!k) break; last = k; eatFrom(k, true, 'meal'); }
-      if (n >= need) { got[nd] = { n, k: last }; continue; }
-      setLv(Math.min(1, lv() + step * ((need - n) / need)));
-      lockCause = nd;
-      const cnt = String(Math.round(lv() * N * 10) / 10);
-      if (obese && n > 0) toast((nd === 'h' ? X4.obeseMissH : X4.obeseMissD).replace('{k}', String(n)).replace('{n}', cnt), 'evil');
-      else toast((nd === 'h' ? X4.hungerMiss : X4.thirstMiss).replace('{n}', cnt), 'evil');
+    const hc = hungerCfg(), X3 = X153[lang()], X6 = X156[lang()], obese = trait() === 'obese', need = obese ? 5 : 1;
+    const pickK = (nd: 'h' | 'd') => (nd === 'h' ? foodKey() : drinkKey());
+    for (const nd of ['h', 'd'] as const) { if (((nd === 'h' ? state.hunger : state.thirst) ?? 0) > 1e-9) { const k = pickK(nd); if (k) eatFrom(k, false, 'repay'); } } // 잠긴 칸이 있는데 무언가 생기면 1초에 하나씩 푼다
+    // 156차: 끼니 시계는 하나 — 음식과 물이 같은 때에 (예전엔 시계가 둘이라 남은 시간이 서로 달랐다)
+    state.mealT = (state.mealT ?? 0) + 1;
+    if (hc.warnSec > 0 && state.mealT === hc.mealSec - hc.warnSec) { if (!foodKey()) toast(L.hungerSoon); else if (!drinkKey()) toast(X3.drinkSoon); }
+    if (state.mealT >= hc.mealSec) {
+      state.mealT = 0;
+      const fa = (state.fedAhead ??= {});
+      const bagN = (f: (it: ItemDef | null | undefined) => boolean) => Object.entries(state.bag ?? {}).reduce((a, [key, n]) => { const it = itemByKey(key); return a + (n > 0 && f(it) && worldOk(it!) && !vegBlocked(it) ? n : 0); }, 0);
+      const next = gameLeft(hc.mealSec);
+      let missed = 0;
+      for (const nd of ['h', 'd'] as const) {
+        const cover = Math.min(need, fa[nd] ?? 0);
+        fa[nd] = Math.max(0, (fa[nd] ?? 0) - cover);
+        let n = 0;
+        for (; cover + n < need; n++) { const k = pickK(nd); if (!k) break; eatFrom(k, true, 'meal'); }
+        const left = String(bagN(nd === 'h' ? isFood : isDrink));
+        if (cover + n >= need) { // 먹었다 — 다음 끼니까지 · 가방에 남은 것
+          const tpl = n === 0 ? (nd === 'h' ? X6.mealAhead : X6.drinkAhead) : obese ? (nd === 'h' ? X6.mealAteN : X6.drinkAteN) : nd === 'h' ? X6.mealAte : X6.drinkAte;
+          toast(tpl.replace('{n}', String(n)).replace('{t}', next).replace('{k}', left));
+          continue;
+        }
+        // 걸렀다: 한 칸(비만은 모자란 몫만큼) 잠긴다 · 머리 위에 속엣말
+        const lv0 = (nd === 'h' ? state.hunger : state.thirst) ?? 0, lv1 = Math.min(1, lv0 + (nd === 'h' ? H_STEP : D_STEP) * ((need - cover - n) / need));
+        if (nd === 'h') state.hunger = lv1; else state.thirst = lv1;
+        lockCause = nd; missed++;
+        toast(obese && cover + n > 0 ? (nd === 'h' ? X6.obeseMissH : X6.obeseMissD).replace('{k}', String(cover + n)) : nd === 'h' ? X6.hungerMiss : X6.thirstMiss, 'evil');
+        needThought(nd, lv1);
+      }
+      if (missed === 2) lockCause = (state.thirst ?? 0) >= (state.hunger ?? 0) ? 'd' : 'h'; // 156차: 둘 다 걸렀으면 더 많이 잠긴 쪽이 죽음의 이유 (예전엔 늘 나중에 센 목마름)
       save(state);
-    }
-    { // 끼니 알림은 한 번에
-      const nm = (k: string) => itemByKey(k)?.name[lang()] ?? '';
-      const gh = got.h, gd = got.d;
-      if (obese && (gh || gd)) toast(gh && gd ? X3.obeseAteBoth.replace('{n}', String(gh.n)).replace('{m}', String(gd.n)) : gh ? TT.obeseAte.replace('{n}', String(gh.n)) : withItem(X3.drankAuto, nm(gd!.k)));
-      else if (gh && gd) toast(withTwo(X3.mealBoth, nm(gh.k), nm(gd.k)));
-      else if (gh) toast(withItem(L.hungerAte, nm(gh.k)));
-      else if (gd) toast(withItem(X3.drankAuto, nm(gd.k)));
-      if (gh || gd) save(state);
     }
   }
   // 154차: 막대가 다 잠기면 죽는다 — 이유는 마지막으로 잠근 것 (아사 · 탈수사 · 피로사)
@@ -6617,7 +6637,7 @@ function thirstHit(sev: number) {
   const X = X153[lang()], k = drinkKey(true);
   if (k) {
     const it = itemByKey(k)!, water = WATERISH.has(k);
-    eatFrom(k, true); // 마시면 탈수도 풀린다
+    eatFrom(k, true, 'extra'); // 마시면 탈수도 풀린다 · 156차: 더위에 마신 것은 덤 (다음 끼니의 물을 대신하지 않는다)
     toast(withItem(water ? X.thirstSplash : X.thirstSip, it.name[lang()]));
     if (water) world?.envFxAt('splash');
     return;
@@ -6705,7 +6725,7 @@ function syncMyTag(force = false) {
 function bodyReset116() {
   delete state.job; delete state.jobOff;
   state.fatigue = 0; state.hunger = 0; state.mealT = 0;
-  state.thirst = 0; state.drinkT = 0; // 153차
+  state.thirst = 0; state.drinkT = 0; delete state.fedAhead; // 153차 · 156차
   actStreak = 0; delete state.fatSlow; // 154차
   strawOn = false;
   chillEnd(); envWin = null;
@@ -12604,7 +12624,7 @@ async function talkToFerum() {
 /** 140차 지옥호텔 · 서큐버스 값: 층 × 기본 + 누적 피로 1%마다 층 × k (피로 30%면 지옥호텔은 기본의 네 배쯤) */
 function restPrice(base: number, k: number) { const fl = hellState().floor; return base * fl + Math.ceil((state.fatigue ?? 0) * 100 - 1e-6) * fl * k; }
 /** 140차: 푹 자고 일어나면 누적 피로까지 다 풀린다 (그다음에 체력을 끝까지) */
-function restAway() { if ((state.fatigue ?? 0) > 0) { state.fatigue = 0; toast(t().restDone, 'good'); } lockTick(); healFull(); }
+function restAway() { const f0 = state.fatigue ?? 0; if (f0 > 0) { state.fatigue = 0; fatReport(f0); } lockTick(); healFull(); } // 156차: 무작위 한 마디 + 풀린 몫
 /** 22차 지옥호텔: 바깥 공터의 매트리스 한 장 — 층×10 노전에 한숨 자면 체력이 다 찬다 */
 async function talkToHotel() {
   const L = t();

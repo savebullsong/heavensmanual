@@ -239,6 +239,8 @@ export interface Save {
   fatigue?: number; hunger?: number; mealT?: number;
   /** 153차 탈수 구간 (0~1 · 끼니마다 물 하나가 없으면) · 마지막으로 마신 뒤 접속한 초 · 기온 안내를 한 번 보였다 */
   thirst?: number; drinkT?: number; tempHint?: number;
+  /** 156차: 미리 먹어 둔 끼니 (음식 · 마실 것 — 개수, 한 끼만큼까지) · 끼니 시계는 mealT 하나 (drinkT는 옛 저장의 것) */
+  fedAhead?: { h?: number; d?: number };
   /** 153차: 바뀐 끼니(1시간마다 음식 1 · 물 1)를 한 번 알렸다 (예전 알림을 본 사람에게도) */
   mealNote?: number;
   /** 154차 각성: 이 현실 시각까지 피로가 절반만 쌓인다 (커피 · 에너지 드링크 · 각성제) · 예배를 빠진 12일 묶음 (다음에 천국에서 한 소리 듣는다) */

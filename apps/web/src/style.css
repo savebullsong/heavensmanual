@@ -2118,10 +2118,12 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 #hud .hud-time { position: absolute; left: 1px; top: calc(100% + 9px); display: flex; align-items: baseline; font-size: 10px; line-height: 1; color: rgba(240, 228, 200, 0.82); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 4px rgba(0, 0, 0, 0.75); white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; pointer-events: auto; }
 #hud .hud-time[hidden] { display: none; }
 #hud .hud-time .gt.wday { color: #f6d77e; }
-/* 154차 영혼 창: 몸의 눈금 줄 — 이름 · 칸 막대(위) · 자세히(아래) */
-.soul-ail .ail-row.need { grid-template-columns: auto 1fr; row-gap: 5px; background: rgba(255, 255, 255, 0.035); box-shadow: inset 2px 0 0 rgba(255, 255, 255, 0.15); }
-.soul-ail .ail-row.need .nbar { position: relative; display: block; align-self: center; height: 7px; border-radius: 3px; background: rgba(0, 0, 0, 0.5); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5); overflow: hidden; }
-.soul-ail .ail-row.need em { grid-column: 1 / -1; text-align: left; color: #d8ccb4; font-size: 11.5px; }
+/* 154차 영혼 창: 몸의 눈금 줄 — 156차: 이름 · 칸 막대만. 빈 칸도 칸으로 보이고, 막대는 1초마다 이어서 차오른다 */
+.soul-ail .ail-row.need { grid-template-columns: 4.4em 1fr; column-gap: 10px; align-items: center; background: rgba(255, 255, 255, 0.035); box-shadow: inset 2px 0 0 rgba(255, 255, 255, 0.15); }
+.soul-ail .ail-row.need .nbar { position: relative; display: block; align-self: center; height: 11px; border-radius: 3px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 calc(100% / var(--n) - 2px), transparent calc(100% / var(--n) - 2px) calc(100% / var(--n))), rgba(0, 0, 0, 0.5); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 1px 2px rgba(0, 0, 0, 0.5); overflow: hidden; }
+.soul-ail .ail-row.need .nbar::after { background: repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--n) - 2px), rgba(10, 8, 6, 0.9) calc(100% / var(--n) - 2px) calc(100% / var(--n))); }
+.soul-ail .nbar u, .soul-ail .nbar s, #hud .needs u, #hud .needs s { transition: width 1s linear, left 1s linear; }
+.soul-ail .nbar u { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
 .soul-ail .ail-row.need.nd-h { box-shadow: inset 2px 0 0 #e2643c; } .soul-ail .ail-row.need.nd-h b { color: #ffa88a; }
 .soul-ail .ail-row.need.nd-d { box-shadow: inset 2px 0 0 #3aa4e2; } .soul-ail .ail-row.need.nd-d b { color: #9ad6f6; }
 .soul-ail .ail-row.need.nd-f { box-shadow: inset 2px 0 0 #e0ac3c; } .soul-ail .ail-row.need.nd-f b { color: #ffd088; }

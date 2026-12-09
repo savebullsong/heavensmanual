@@ -12396,9 +12396,11 @@ export class WorldScene {
   private dozeNodT = 0;
   private dozeZT = 0;
   private dozeSat = false;
+  /** 156차: 졸다 깬 뒤 이때까지는 졸음이 남아 있다 */
+  private sleepyUntil = -1;
   /** 지금 몸을 쓰는 중인가 · 가만히 있은 초 · 조는 정도 (0 아님 · 1 서서 꾸벅 · 2 주저앉아 존다) */
   activity(): { active: boolean; working: boolean; idle: number; doze: 0 | 1 | 2 } {
-    const doze = this.dozeSat ? 2 : this.idleT >= 30 ? 1 : 0;
+    const doze = this.dozeSat ? 2 : this.idleT >= (this.time < this.sleepyUntil ? 12 : 30) ? 1 : 0;
     return { active: this.idleT < 1.5, working: !!this.working?.on || !!this.workIn, idle: this.idleT, doze };
   }
   private dozeTick(dt: number, p: Walker) {
@@ -12407,13 +12409,14 @@ export class WorldScene {
     if (busyBody) { this.idleT = 0; this.endDoze(p); return; }
     if (exempt) { this.idleT = Math.min(this.idleT, 29); this.endDoze(p); return; }
     this.idleT += dt;
-    if (this.idleT >= 180 && !this.dozeSat) { this.dozeSat = true; this.dozeDress(p, p.look, this.gear.armor); p.still = 'doze'; p.dozeF = 0; this.dozeNodT = 3.8; p.seatDy = 0; this.dozeZT = 0.6; } // 155차 쭈그려 앉는다 — 입은 옷은 그대로, 손에 든 것만 내려놓는다
+    const sleepy = this.time < this.sleepyUntil; // 156차: 한 번 졸고 깬 뒤 10분 안이면 금방 다시 존다 (12초 꾸벅 · 40초 주저앉기 — 예전엔 다시 3분을 기다려 '다시 안 앉는다'처럼 보였다)
+    if (this.idleT >= (sleepy ? 40 : 180) && !this.dozeSat) { this.dozeSat = true; this.dozeDress(p, p.look, this.gear.armor); p.still = 'doze'; p.dozeF = 0; this.dozeNodT = 3.8; p.seatDy = 0; this.dozeZT = 0.6; } // 155차 쭈그려 앉는다 — 입은 옷은 그대로, 손에 든 것만 내려놓는다
     if (this.dozeSat) { // 쭈그려 앉아 존다: 고개가 꾸벅 떨어졌다가 반쯤 든다 (떨어져 있는 때가 길다) · z z
       this.dozeNodT += dt;
       const q = this.dozeNodT % 5.4;
       p.dozeF = q < 3.8 ? 1 : 0;
       if ((this.dozeZT -= dt) <= 0) { this.dozeZT = 3.2 + Math.random() * 1.4; this.float(p, 'z z', '#cfd8f0'); }
-    } else if (this.idleT >= 30) { // 서서 꾸벅: 몇 초마다 고개가 툭 떨어졌다 든다
+    } else if (this.idleT >= (sleepy ? 12 : 30)) { // 서서 꾸벅: 몇 초마다 고개가 툭 떨어졌다 든다
       this.dozeNodT += dt;
       const q = this.dozeNodT % 4.2;
       p.seatDy = q < 0.35 ? Math.sin((q / 0.35) * Math.PI / 2) * 2.2 * bk(p) : q < 0.9 ? 2.2 * bk(p) * (1 - (q - 0.35) / 0.55) : 0;
@@ -12431,6 +12434,7 @@ export class WorldScene {
   private endDoze(p: Walker) {
     if (!this.dozeSat && !this.dozeNodT) return;
     if (this.dozeSat && !this.seat) { if (p.still === 'doze' || p.still === 'lotus') p.still = undefined; p.dozeF = 0; if (!this.dead) this.dress(p, p.look, this.gear.weapon, this.gear.armor); }
+    if (this.dozeSat) this.sleepyUntil = this.time + 600;
     this.dozeSat = false; this.dozeNodT = 0;
     if (!this.hopT && !this.leapS) p.seatDy = 0;
   }
@@ -15655,7 +15659,7 @@ export class WorldScene {
     this.stopWork();
     this.hooks.hp(0, p.maxHp);
     for (const w of this.walkers) if (w.target === p) w.target = null;
-    setTimeout(() => this.hooks.died(this.zone.hell ? (cause === 'suicide' || cause === 'oremet' || cause === 'drown' || cause === 'burn' || cause === 'thorn' ? cause : 'hell') : cause === 'suicide' || cause === 'oremet' || cause === 'drown' || cause === 'burn' || cause === 'thorn' ? 'beaten' : cause), 1100); // 154차: 익사 · 불 · 가시는 이유를 그대로 // 116차 starve: 현실에서 굶어 죽음 (지옥은 'hell')
+    setTimeout(() => this.hooks.died(this.zone.hell ? (cause === 'suicide' || cause === 'oremet' || cause === 'drown' || cause === 'burn' || cause === 'thorn' ? cause : 'hell') : cause === 'suicide' || cause === 'oremet' ? 'beaten' : cause), 1100); // 156차: 현실에서도 익사 · 불 · 가시는 이유 그대로 (예전엔 '맞아 죽었습니다'로 바뀌었다) // 154차: 익사 · 불 · 가시는 이유를 그대로 // 116차 starve: 현실에서 굶어 죽음 (지옥은 'hell')
   }
 
   /** 55차: 빛 속에서 다시 일어선다 (체력 30% · 10초 동안 사람의 공격이 닿지 않는다) */
@@ -15897,6 +15901,24 @@ export class WorldScene {
     const free = pool.filter((x) => !busy.has(x));
     const from = free.length ? free : pool;
     return from[Math.floor(Math.random() * from.length)];
+  }
+
+  /** 156차: 내 머리 위 속엣말 — 기울인 작은 글씨로 천천히 떠올랐다 사라진다 (배고픔 · 목마름 · 피로 · 쉬는 중). 한 번에 하나 */
+  private thoughtF: Floater | null = null;
+  thought(text: string, tone: 'h' | 'd' | 'f' | 'rest') {
+    const p = this.player;
+    if (this.dead || !p) return;
+    if (this.thoughtF && this.thoughtF.t > 0.6) this.thoughtF.t = 0.6; // 앞의 말은 곧 사라지게
+    const col = tone === 'h' ? '#ffc4a6' : tone === 'd' ? '#bde3fa' : tone === 'f' ? '#ffdf9e' : '#d6dbf6';
+    const tx = this.crisp(new Text({ text, style: { fontFamily: 'system-ui, sans-serif', fontSize: 11.5, fontWeight: '600', fontStyle: 'italic', fill: col, stroke: { color: '#140e0a', width: 3 }, letterSpacing: 0.2 } }));
+    tx.anchor.set(0.5, 1);
+    const [sx, sy] = iso(p.x, p.y);
+    const low = this.camp ? 34 : p.still === 'doze' ? 22 : p.still === 'lotus' ? 17 : p.still === 'sit' ? 9 : 0; // 머리 위 화살보다 조금 위
+    tx.position.set(Math.round(sx), Math.round(sy - (64 - low) * bk(p) + this.stairDrop(p.x, p.y) - this.stairRise(p.x, p.y)));
+    tx.zIndex = 1e6 - 2;
+    this.objects.addChild(tx);
+    const f: Floater = { obj: tx, t: 4.6, vy: -4, a: 1, T: 4.6 };
+    this.floaters.push(f); this.thoughtF = f;
   }
 
   private float(w: Walker, text: string, color: string) {
