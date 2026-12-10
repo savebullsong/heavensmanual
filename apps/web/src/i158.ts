@@ -7,7 +7,7 @@ import type { IllGroup, Stage } from './life.ts';
 
 export type RoofCity = 'seoul' | 'bkk' | 'hk';
 /** 158차 전망대 간판: 그 나라 말로만 (107차 · 120차 규칙) — 방콕은 태국어 위 · 영어 아래, 홍콩은 한자 위 · 영어 아래 */
-export const ROOF_SIGN: Record<RoofCity, [string, string?]> = { seoul: ['하늘마루 전망대'], bkk: ['สกายการ์เดน รูฟท็อปบาร์', 'SKY GARDEN ROOFTOP BAR'], hk: ['天台', 'TIN TOI ROOFTOP'] };
+export const ROOF_SIGN: Record<RoofCity, [string, string?]> = { seoul: ['하늘마루 전망대'], bkk: ['สกายการ์เดน รูฟท็อปบาร์', 'SKY GARDEN ROOFTOP BAR'], hk: ['天台', 'CAUSEWAY BAY ROOFTOP'] };
 export interface T158 {
   calTip: string;
   stage: Record<Stage, string>;
@@ -60,7 +60,7 @@ const ko: T158 = {
   checkBad: ['검사 결과가… 좋지 않습니다.', '{ill}입니다. 이미 많이 진행됐어요.', '할 수 있는 건 하겠습니다. 다만, 남은 시간을 소중히 쓰세요.'],
   checkOk: '특별한 이상은 없네요. 무리하지만 마세요.',
   consultHint: '혹시… 큰 병원에서 정밀 검사를 한번 받아 보세요.',
-  roofName: { seoul: '하늘마루 전망대', bkk: '스카이 가든 루프톱 바', hk: '텐토이 옥상 (天台)' },
+  roofName: { seoul: '하늘마루 전망대', bkk: '스카이 가든 루프톱 바', hk: '코즈웨이베이 옥상 (天台)' },
   roofSub: { seoul: '전망대 안내원', bkk: '바텐더', hk: '빨래 너는 할머니' },
   roofIn: { seoul: '바람이 다르다. 도시가 발아래 펼쳐진다.', bkk: '뜨거운 바람. 발아래로 수쿰빗이 흐른다.', hk: '네온 철골 너머로 전차 종소리가 올라온다.' },
   roofTalk: {
@@ -109,7 +109,7 @@ const th: T158 = {
   checkBad: ['ผลตรวจ… ไม่ค่อยดีครับ', 'เป็น{ill} ลุกลามไปมากแล้ว', 'เราจะทำเท่าที่ทำได้ แต่ขอให้ใช้เวลาที่เหลืออย่างมีค่านะครับ'],
   checkOk: 'ไม่มีอะไรผิดปกติครับ อย่าหักโหมก็พอ',
   consultHint: 'ลอง… ไปตรวจละเอียดที่โรงพยาบาลใหญ่ดูนะครับ',
-  roofName: { seoul: 'หอชมวิวฮานึลมารู', bkk: 'สกายการ์เดน รูฟท็อปบาร์', hk: 'ดาดฟ้าทินทอย (天台)' },
+  roofName: { seoul: 'หอชมวิวฮานึลมารู', bkk: 'สกายการ์เดน รูฟท็อปบาร์', hk: 'ดาดฟ้าคอสเวย์เบย์ (天台)' },
   roofSub: { seoul: 'พนักงานหอชมวิว', bkk: 'บาร์เทนเดอร์', hk: 'คุณยายตากผ้า' },
   roofIn: { seoul: 'ลมต่างจากข้างล่าง เมืองแผ่อยู่ใต้เท้า', bkk: 'ลมร้อนพัดมา สุขุมวิทไหลอยู่ใต้เท้า', hk: 'เสียงกระดิ่งรถรางลอยขึ้นมาข้ามโครงนีออน' },
   roofTalk: {
@@ -158,7 +158,7 @@ const en: T158 = {
   checkBad: ['The results… aren\'t good.', 'It\'s {ill}. Already far along.', 'We\'ll do what we can. But please, spend the time you have well.'],
   checkOk: 'Nothing unusual. Just don\'t overdo it.',
   consultHint: 'Maybe… get a thorough checkup at a big hospital.',
-  roofName: { seoul: 'Haneulmaru Observatory', bkk: 'Sky Garden Rooftop Bar', hk: 'Tin Toi Rooftop (天台)' },
+  roofName: { seoul: 'Haneulmaru Observatory', bkk: 'Sky Garden Rooftop Bar', hk: 'Causeway Bay Rooftop (天台)' },
   roofSub: { seoul: 'Observatory guide', bkk: 'Bartender', hk: 'Grandma hanging laundry' },
   roofIn: { seoul: 'The wind is different up here. The city spreads below your feet.', bkk: 'A hot wind. Sukhumvit flows beneath your feet.', hk: 'Tram bells rise past the neon frames.' },
   roofTalk: {
