@@ -35,7 +35,9 @@ export interface Save {
   bankAt?: BankCity;
   /** 156차(3) 윤회: 몇 번째 생 · 이 몸이 태어난 때(ms) · 병을 마지막으로 셈한 때 · 현실에서 죽어 상속 정산을 기다린다 · 막 다시 태어났다(독백 · 정산 문자) */
   lives?: number; bornAt?: number; illChk?: number; estateDue?: boolean;
-  rebornNote?: { rows: { city: BankCity; gross: number; levy: number; nat: number; net: number }[] };
+  rebornNote?: { rows: { city: BankCity; gross: number; levy: number; nat: number; net: number }[]; side?: 'heaven' | 'hell' };
+  /** 156차(4) 매달 세금 내역 (최근 36건) — 달 · 통장 나라 · 합계 · 항목별 */
+  taxLog?: { ym: string; city: BankCity; total: number; items: [string, number][] }[];
   /** 50차: 이자를 마지막으로 셈한 달 ('2026-11') · 한 달 투자 상품 (만기 시각 ms) */
   bankMon?: string;
   invest?: { amt: number; at: number; due: number; kind?: 'safe' | 'mid' | 'risky'; /** 156차(3): 넣은 나라 */ rg?: BankCity }[];

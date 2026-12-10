@@ -507,7 +507,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
         F(1, 1, 1, 1, 40, 'lamp'); F(1, 5, 1, 1, 40, 'lamp'); F(8, 1, 2, 1, 50, 'shelf', 3); F(2, 2, 3, 6, 1, 'rug', 1); F(x1, y1, 1, 1, 44, 'potpalm'); // 85차: 스탠드 둘 · 책장 · 깔개 · 큰 화분 (뒤 벽 큰 하늘 창은 drawRoom)
         clerk = { i: 9, j: 3 }; counter = { i: 9, j: 4 };
       } else {
-        // 사무국 · 징벌국 · 신앙국 · 통행국 · 청원국 · 환생국 · 현실지옥국: 뒤 벽에 그 국의 물건 · 책상 둘 · 창구 · 앞 의자
+        // 사무국 · 징벌국 · 신앙국 · 통행국 · 청원국 · 환생국 · 하계국(옛 현실지옥국): 뒤 벽에 그 국의 물건 · 책상 둘 · 창구 · 앞 의자
         if (dv === 0) { F(2, 1, 3, 2, 46, 'lifebook'); F(x1, 1, 1, 1, 50, 'shelf', 3); }
         else if (dv === 1) { F(2, 1, 3, 2, 44, 'hscale'); F(x1, 1, 1, 1, 30, 'ledgers'); }
         else if (dv === 2) { F(2, 1, 1, 1, 34, 'lampstand'); F(4, 1, 1, 1, 34, 'lampstand'); F(x1, 1, 1, 1, 22, 'candle'); }
@@ -3346,7 +3346,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       break;
     }
     case 'rhscreens': {
-      // 53차 현실지옥국: 뒤 벽의 큰 화면 둘 — 왼쪽은 아래 세상 거리(파란 하늘 · 건물 · 차 불빛), 오른쪽은 지옥(검붉은 불길 · 망자 그림자)
+      // 53차 하계국(156차에 현실지옥국에서 이름을 바꿈): 뒤 벽의 큰 화면 둘 — 왼쪽은 아래 세상 거리(파란 하늘 · 건물 · 차 불빛), 오른쪽은 지옥(검붉은 불길 · 망자 그림자)
       const yS = j + 0.08, scr = (x0: number, x2: number, z0: number, z1: number, col: string, a = 1) => poly([P(x0, yS, z0), P(x2, yS, z0), P(x2, yS, z1), P(x0, yS, z1)], col, a);
       B3(i + 0.2, j + 0.1, i1 - 0.2, j + 0.5, 0, 16, '#d8d0c0');
       for (const [x0, x2, hell] of [[i + 0.1, i + 2.4, false], [i + 2.6, i1 - 0.1, true]] as const) {
@@ -4383,9 +4383,9 @@ export function clerkLook(kind: string, seed: number): Look {
 // 금빛 사슬 둘에 매달린 금테 판 · 상아빛 판(징벌국은 검붉은 판) · 위 가운데 작은 후광 장식 · 왼쪽 금빛 원 안의 국 표지 · 새긴 듯한 글씨.
 // 방 그림에 1배로 찍지 않고 S배로 따로 그려 줄여 세운다 — 휴대폰(화면 2~3배)에서도 글씨가 또렷하다.
 const HSIGN_NAMES: Record<string, string[]> = {
-  ko: ['사무국', '징벌국', '신앙국', '통행국', '청원국', '화장실', '구내식당', '주민센터', '천사 휴게실', '환생국', '현실지옥국'],
-  th: ['สำนักเลขาธิการ', 'สำนักลงทัณฑ์', 'สำนักศรัทธา', 'สำนักผ่านแดน', 'สำนักคำร้อง', 'ห้องน้ำ', 'โรงอาหาร', 'ศูนย์บริการชาวบ้าน', 'ห้องพักเทวดา', 'สำนักเกิดใหม่', 'สำนักโลกจริงและนรก'],
-  en: ['Secretariat', 'Punishment', 'Faith', 'Passage', 'Petitions', 'Restrooms', 'Cafeteria', "Residents' Center", 'Angel Lounge', 'Rebirth Bureau', 'Real & Hell Bureau'],
+  ko: ['사무국', '징벌국', '신앙국', '통행국', '청원국', '화장실', '구내식당', '주민센터', '천사 휴게실', '환생국', '하계국'],
+  th: ['สำนักเลขาธิการ', 'สำนักลงทัณฑ์', 'สำนักศรัทธา', 'สำนักผ่านแดน', 'สำนักคำร้อง', 'ห้องน้ำ', 'โรงอาหาร', 'ศูนย์บริการชาวบ้าน', 'ห้องพักเทวดา', 'สำนักเกิดใหม่', 'สำนักโลกเบื้องล่าง'],
+  en: ['Secretariat', 'Punishment', 'Faith', 'Passage', 'Petitions', 'Restrooms', 'Cafeteria', "Residents' Center", 'Angel Lounge', 'Rebirth Bureau', 'Lower Realms Bureau'],
 };
 function rrect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
@@ -4404,7 +4404,7 @@ function plaqueGlyph(g: CanvasRenderingContext2D, v: number, col: string) {
     case 6: g.beginPath(); g.moveTo(-3.8, 0.2); g.lineTo(3.8, 0.2); g.quadraticCurveTo(3.3, 3.8, 0, 3.8); g.quadraticCurveTo(-3.3, 3.8, -3.8, 0.2); g.fill(); g.beginPath(); g.moveTo(-1, -0.8); g.quadraticCurveTo(-2.1, -2.4, -1, -4.1); g.moveTo(1.2, -0.8); g.quadraticCurveTo(0.1, -2.4, 1.2, -4.1); g.stroke(); break; // 구내식당: 그릇과 김
     case 7: g.strokeRect(-2.8, -3.6, 5.6, 7.2); g.font = '800 5.5px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1', 0, 0.4); break; // 주민센터: 번호표
     case 9: g.beginPath(); g.moveTo(0, -4.4); g.quadraticCurveTo(2.6, -1.6, 2.2, 2.4); g.lineTo(-2.2, 2.4); g.quadraticCurveTo(-2.6, -1.6, 0, -4.4); g.fill(); g.beginPath(); g.moveTo(-1.2, 2.4); g.lineTo(0, 4.4); g.lineTo(1.2, 2.4); g.fill(); break; // 환생국: 우주선
-    case 10: g.beginPath(); g.arc(0, 0, 3.6, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.moveTo(-3.6, 0); g.lineTo(3.6, 0); g.moveTo(0, -3.6); g.quadraticCurveTo(-2.2, 0, 0, 3.6); g.moveTo(0, -3.6); g.quadraticCurveTo(2.2, 0, 0, 3.6); g.stroke(); break; // 현실지옥국: 둥근 세상
+    case 10: g.beginPath(); g.arc(0, 0, 3.6, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.moveTo(-3.6, 0); g.lineTo(3.6, 0); g.moveTo(0, -3.6); g.quadraticCurveTo(-2.2, 0, 0, 3.6); g.moveTo(0, -3.6); g.quadraticCurveTo(2.2, 0, 0, 3.6); g.stroke(); break; // 하계국: 둥근 세상
     default: g.beginPath(); g.moveTo(-3.6, 2.8); g.quadraticCurveTo(-3.8, -3.8, 3.6, -3.6); g.quadraticCurveTo(1.2, -1.6, 2.6, -0.6); g.quadraticCurveTo(0, 0.2, 1.6, 1.3); g.quadraticCurveTo(-1, 2.3, -3.6, 2.8); g.fill(); // 천사 휴게실: 날개
   }
 }

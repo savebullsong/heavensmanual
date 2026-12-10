@@ -851,6 +851,22 @@ body:has(.bag-panel) .load-chip, body:has(.chat-bar) .load-chip { display: none;
 .bank-panel .b-go { padding: 10px; font-size: 15px; }
 .bank-inv { display: flex; flex-direction: column; gap: 2px; }
 .bank-inv[hidden] { display: none; }
+/* 156차(4) 은행 '세금' 탭: 다음 달 예상 · 납부 내역 · 나라별 비교 */
+.bank-tax { display: flex; flex-direction: column; gap: 1px; } /* 창 하나만 굴린다 (안쪽 따로 굴림은 휴대전화에서 잘림) */
+.bank-tax[hidden], .bank-amt[hidden], .bank-quick[hidden], .bank-note[hidden], .b-go[hidden] { display: none; }
+.bank-tax h4 { margin: 10px 0 4px; font-size: 12.5px; font-weight: 800; color: #e8d6a6; letter-spacing: 0.02em; }
+.bank-tax h4:first-child { margin-top: 2px; }
+.bank-tax .tx-acct { margin-top: 4px; font-size: 11.5px; color: #b9a580; }
+.bank-tax .tx-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; padding: 2px 0; border-bottom: 1px dashed rgba(255, 230, 180, 0.12); }
+.bank-tax .tx-row b { color: #f2d27a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bank-tax .tx-row.sum { border-bottom: 0; }
+.bank-tax .tx-row.sum span, .bank-tax .tx-row.sum b { font-weight: 800; color: #ffe2a0; }
+.bank-tax .tx-none { margin: 2px 0; font-size: 12px; color: #8a7a62; }
+.bank-tax .tx-cmp { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.bank-tax .tx-cmp th { font-weight: 700; color: #b9a580; text-align: right; padding: 3px 4px; font-size: 11px; }
+.bank-tax .tx-cmp td { text-align: right; padding: 4px; color: #e9dcc0; border-top: 1px solid rgba(255, 230, 180, 0.1); }
+.bank-tax .tx-cmp td:first-child, .bank-tax .tx-cmp th:first-child { text-align: left; }
+.bank-tax .tx-cmp tr.on td { color: #ffe2a0; background: rgba(242, 210, 122, 0.08); }
 .bank-inv .inv-row { font-size: 13px; }
 .bank-extra:empty { display: none; }
 .bank-extra .b-ask { width: 100%; padding: 8px; font-size: 13px; border-style: dashed; }

@@ -1,4 +1,7 @@
-// 156차(3): 윤회의 규칙 — 성체로 떨어진다 · 흐릿한 기억(독백) · 휴대전화는 미스 황 하나 · 나라마다 은행 · 윤회 상속세(흰장부회) · 드문 병사
+// 156차(3): 윤회의 규칙 — 성체로 떨어진다 · 흐릿한 기억(독백) · 휴대전화는 미스 황 하나 · 나라마다 은행 · 윤회 상속세 · 드문 병사
+// 156차(4): 설정 — 환생은 본래 아기로 시작한다. 주인공만 시스템 오류로 '현실로 부활'한다 (원인 불명 · 다른 영혼은 모두 새로 태어난다)
+//   환생 시스템은 천국이 설계하고 지옥이 협조한다. 현실은 둘 모두의 영향을 받는 중립 지대.
+//   천국에서 → 하계국(환생국과 함께, 5%) · 지옥에서 → 대외국(명부국과 함께, 10%)이 현실 재산을 정산한다
 import type { Lang } from './i18n.ts';
 
 export type Illness = 'heart' | 'stroke' | 'aneurysm' | 'lung' | 'stomach' | 'liver' | 'pancreas' | 'colon' | 'leukemia' | 'pneumonia' | 'kidney' | 'dengue' | 'natural';
@@ -6,11 +9,13 @@ export type Illness = 'heart' | 'stroke' | 'aneurysm' | 'lung' | 'stomach' | 'li
 export interface T156b {
   /** 다시 태어날 때마다 하나 (우주새 상점 바닥에서 눈을 뜬 직후) */
   reborn: string[];
-  /** 흰장부회 — 천국에 있는, 현실의 윤회자를 관리하는 비밀 모임 (휴대전화 문자 보낸 이) */
-  ledger: string;
-  /** 정산 문자: 머리 · 나라별 한 줄({bank} {gross} → 윤회세 {r} · {nat} {t} → {net}) · 꼬리 */
+  /** 156차(4) 정산 문자를 보내는 곳: 천국에서 → 하계국(환생국과 함께) · 지옥에서 → 대외국(명부국과 함께) */
+  senderHeaven: string; senderHell: string;
+  /** 정산 문자: 머리 · 나라별 한 줄({bank} {gross} → 윤회세 {p}% {r} · {nat} {t} → {net}) · 꼬리 */
   taxHead: string; taxRow: string; taxRowNoNat: string; taxTail: string;
   natTax: Record<'seoul' | 'bkk' | 'hk', string>;
+  /** 나라 상속세가 0일 때 (태국 1억 바트 이하 · 홍콩) */
+  natNone: Record<'seoul' | 'bkk' | 'hk', string>;
   bankName: Record<'seoul' | 'bkk' | 'hk', string>;
   /** 은행 창: 이 나라 돈만 찾을 수 있다 · 다른 나라에 맡긴 돈 */
   bankLine: string; bankAbroad: string; bankAbroadSep: string;
@@ -19,13 +24,19 @@ export interface T156b {
   /** 병 — 쓰러지기 직전 속엣말 · 죽음의 이유 */
   illFeel: Record<Illness, string>;
   illWhy: Record<Illness, string>;
+  /** 156차(4) 매달 세금: 탭 · 다음 달 예상 · 납부 내역 · 나라별 비교 · 문자 */
+  taxTab: string; taxNext: string; taxNextNone: string; taxHist: string; taxHistNone: string;
+  taxCmp: string; taxCmpInt: string; taxCmpLife: string; taxCmpFree: string; taxCmpNone: string; taxTotal: string;
+  taxSmsHead: string; taxSender: Record<'seoul' | 'bkk' | 'hk', string>;
+  taxName: Record<'int' | 'inc' | 'hlt' | 'pen' | 'ss' | 'mpf', Record<'seoul' | 'bkk' | 'hk', string>>;
+  taxLineNote: string;
 }
 
 const ko: T156b = {
   reborn: [
     '나는 누구지?',
     '주머니를 뒤져 보니 신분증과 휴대전화가 있다. 하지만 전혀 기억나지 않는다.',
-    '또 태어났군.',
+    '또 살아났군.',
     '또 부모가 없군.',
     '흐릿한 기억이 있긴 하다. 하지만 그건 내가 천국과 지옥을 알기 전의 일이야.',
     '남겨진 재산도 없잖아. 그런데 전생의 재산은 있네.',
@@ -35,7 +46,7 @@ const ko: T156b = {
     '휴대전화에 이름이 하나뿐이다. 미스 황.',
     '거울 속 얼굴이 낯설다. 눈빛만은 어디서 본 것 같은데.',
     '누군가를 찾아야 했던 것 같다. 누구였더라.',
-    '신분증의 생일은 오늘이 아니다. 그런데 나는 오늘 태어났다.',
+    '신분증의 생일은 오늘이 아니다. 그런데 나는 오늘 깨어났다.',
     '긴 꿈을 꾼 것 같다. 아주 뜨겁거나, 아주 하얀.',
     '기억하면 안 된다는 것만은 기억난다.',
     '문자함이 텅 비었다. 누군가와 주고받던 말들이 있었을 텐데.',
@@ -47,13 +58,18 @@ const ko: T156b = {
     '귓가에 종소리가 남아 있다. 어디서 들었더라.',
     '지갑은 비었는데 통장은 살아 있다. 누가 이걸 관리하는 거지?',
     '기억은 사라져도 버릇은 남는다. 손이 저절로 주머니를 더듬는다.',
+    '다른 영혼들은 아기로 다시 태어난다던데. 왜 나만 이 몸 그대로지?',
+    '어딘가 고장 났다. 나를 이렇게 돌려보낸 무언가가.',
+    '환생이 아니다. 이건 그냥… 되돌아온 거다.',
   ],
-  ledger: '흰장부회',
+  senderHeaven: '하계국',
+  senderHell: '대외국',
   taxHead: '윤회 상속 정산 — 지난 생의 예금을 이번 생으로 옮겼습니다.',
-  taxRow: '{bank} {gross} → 윤회세 10% {r} · {nat} {t} → {net}',
-  taxRowNoNat: '{bank} {gross} → 윤회세 10% {r} · {nat} → {net}',
+  taxRow: '{bank} {gross} → 윤회세 {p}% {r} · {nat} {t} → {net}',
+  taxRowNoNat: '{bank} {gross} → 윤회세 {p}% {r} · {nat} → {net}',
   taxTail: '이 문자는 기억에 남지 않습니다. 발설하지 마십시오.',
   natTax: { seoul: '한국 상속세', bkk: '태국 상속세', hk: '홍콩 상속세 없음' },
+  natNone: { seoul: '한국 상속세 면제', bkk: '태국 상속세 면제(1억 바트 이하)', hk: '홍콩 상속세 없음' },
   bankName: { seoul: '서울 은행', bkk: '방콕 은행', hk: '홍콩 은행' },
   bankLine: '통장의 돈은 죽어도 남습니다 — 다시 태어나면 윤회 상속세를 떼고. 맡긴 나라의 은행에서만 찾을 수 있습니다.',
   bankAbroad: '다른 나라에 맡긴 돈: {list} (그 나라 은행에서만)',
@@ -89,13 +105,25 @@ const ko: T156b = {
     dengue: '당신은 뎅기열로 사망했습니다.',
     natural: '당신은 잠든 채 자연사했습니다.',
   },
+  taxTab: '세금', taxNext: '다음 달 예상 세금', taxNextNone: '다음 달에 낼 세금이 없습니다. (잔고 {x}까지는 면제)', taxHist: '세금 납부 내역', taxHistNone: '아직 낸 세금이 없습니다.',
+  taxCmp: '나라별 비교', taxCmpInt: '이자 세금', taxCmpLife: '매달 세금 (잔고)', taxCmpFree: '면제 한도', taxCmpNone: '없음', taxTotal: '합계',
+  taxSmsHead: '[{ym}] {bank} 통장에서 세금 {total} 출금', taxSender: { seoul: '국세청', bkk: '태국 국세청', hk: '홍콩 세무국' },
+  taxName: {
+    int: { seoul: '이자소득세(지방세 포함)', bkk: '이자 원천징수세', hk: '이자 세금' },
+    inc: { seoul: '종합소득세 · 지방소득세', bkk: '개인소득세', hk: '급여세' },
+    hlt: { seoul: '건강보험료', bkk: '건강보험료', hk: '건강보험료' },
+    pen: { seoul: '국민연금', bkk: '연금', hk: '연금' },
+    ss: { seoul: '사회보험', bkk: '사회보장기금', hk: '사회보험' },
+    mpf: { seoul: '퇴직적립금', bkk: '퇴직적립금', hk: '강제퇴직적립금(MPF)' },
+  },
+  taxLineNote: '매달 1일 통장에서 그 나라 세금이 한 번에 빠집니다 (문자로 알림).',
 };
 
 const th: T156b = {
   reborn: [
     'ฉันคือใคร?',
     'ล้วงกระเป๋าดูเจอบัตรประชาชนกับมือถือ แต่จำอะไรไม่ได้เลย',
-    'เกิดใหม่อีกแล้วสินะ',
+    'ฟื้นขึ้นมาอีกแล้วสินะ',
     'ไม่มีพ่อแม่อีกแล้วสินะ',
     'มีความทรงจำเลือนราง แต่นั่นมันก่อนที่ฉันจะรู้จักสวรรค์กับนรก',
     'ไม่มีมรดกตกทอดสักบาท แต่ทรัพย์สินชาติก่อนยังอยู่แฮะ',
@@ -105,7 +133,7 @@ const th: T156b = {
     'ในมือถือมีชื่ออยู่ชื่อเดียว มิสหวง',
     'หน้าในกระจกดูแปลกตา แต่แววตาเหมือนเคยเห็นที่ไหน',
     'เหมือนต้องตามหาใครสักคน ใครนะ',
-    'วันเกิดในบัตรไม่ใช่วันนี้ แต่ฉันเพิ่งเกิดวันนี้',
+    'วันเกิดในบัตรไม่ใช่วันนี้ แต่ฉันเพิ่งตื่นขึ้นวันนี้',
     'เหมือนฝันยาวมาก ร้อนจัด หรือไม่ก็ขาวโพลน',
     'จำได้แค่ว่าห้ามจำ',
     'กล่องข้อความว่างเปล่า ทั้งที่น่าจะเคยคุยกับใครไว้',
@@ -117,13 +145,18 @@ const th: T156b = {
     'เสียงระฆังยังก้องอยู่ข้างหู ได้ยินมาจากไหนนะ',
     'กระเป๋าตังค์ว่าง แต่บัญชียังอยู่ ใครเป็นคนดูแลนะ',
     'ความจำหายไป แต่นิสัยยังอยู่ มือคลำกระเป๋าเองโดยไม่รู้ตัว',
+    'ได้ยินว่าวิญญาณอื่นไปเกิดใหม่เป็นทารก ทำไมมีแค่ฉันที่กลับมาในร่างนี้',
+    'มีอะไรบางอย่างพังแน่ ๆ สิ่งที่ส่งฉันกลับมาแบบนี้',
+    'นี่ไม่ใช่การเกิดใหม่ มันแค่… กลับมา',
   ],
-  ledger: 'สมาคมบัญชีขาว',
+  senderHeaven: 'สำนักโลกเบื้องล่าง',
+  senderHell: 'สำนักการต่างประเทศ (นรก)',
   taxHead: 'ชำระมรดกข้ามชาติภพ — ย้ายเงินฝากชาติก่อนมาชาตินี้แล้ว',
-  taxRow: '{bank} {gross} → ภาษีเวียนเกิด 10% {r} · {nat} {t} → {net}',
-  taxRowNoNat: '{bank} {gross} → ภาษีเวียนเกิด 10% {r} · {nat} → {net}',
+  taxRow: '{bank} {gross} → ภาษีเวียนเกิด {p}% {r} · {nat} {t} → {net}',
+  taxRowNoNat: '{bank} {gross} → ภาษีเวียนเกิด {p}% {r} · {nat} → {net}',
   taxTail: 'ข้อความนี้จะไม่อยู่ในความทรงจำ ห้ามเปิดเผย',
   natTax: { seoul: 'ภาษีมรดกเกาหลี', bkk: 'ภาษีมรดกไทย', hk: 'ฮ่องกงไม่มีภาษีมรดก' },
+  natNone: { seoul: 'ยกเว้นภาษีมรดกเกาหลี', bkk: 'ยกเว้นภาษีมรดกไทย (ไม่เกิน 100 ล้านบาท)', hk: 'ฮ่องกงไม่มีภาษีมรดก' },
   bankName: { seoul: 'ธนาคารโซล', bkk: 'ธนาคารกรุงเทพ', hk: 'ธนาคารฮ่องกง' },
   bankLine: 'เงินในบัญชียังอยู่แม้ตาย — เกิดใหม่จะถูกหักภาษีเวียนเกิด ถอนได้เฉพาะธนาคารของประเทศที่ฝากไว้',
   bankAbroad: 'เงินที่ฝากไว้ต่างประเทศ: {list} (ถอนได้ที่ธนาคารประเทศนั้นเท่านั้น)',
@@ -159,13 +192,25 @@ const th: T156b = {
     dengue: 'คุณเสียชีวิตด้วยไข้เลือดออก',
     natural: 'คุณจากไปอย่างสงบในขณะหลับ',
   },
+  taxTab: 'ภาษี', taxNext: 'ภาษีที่คาดว่าจะถูกหักเดือนหน้า', taxNextNone: 'เดือนหน้าไม่มีภาษีต้องจ่าย (ยอดไม่เกิน {x} ได้รับยกเว้น)', taxHist: 'ประวัติการเสียภาษี', taxHistNone: 'ยังไม่เคยเสียภาษี',
+  taxCmp: 'เทียบแต่ละประเทศ', taxCmpInt: 'ภาษีดอกเบี้ย', taxCmpLife: 'ภาษีรายเดือน (จากยอดเงิน)', taxCmpFree: 'ยอดยกเว้น', taxCmpNone: 'ไม่มี', taxTotal: 'รวม',
+  taxSmsHead: '[{ym}] หักภาษีจากบัญชี{bank} {total}', taxSender: { seoul: 'กรมสรรพากรเกาหลี', bkk: 'กรมสรรพากร', hk: 'กรมสรรพากรฮ่องกง' },
+  taxName: {
+    int: { seoul: 'ภาษีดอกเบี้ย (รวมภาษีท้องถิ่น)', bkk: 'ภาษีหัก ณ ที่จ่ายดอกเบี้ย', hk: 'ภาษีดอกเบี้ย' },
+    inc: { seoul: 'ภาษีเงินได้และภาษีท้องถิ่น', bkk: 'ภาษีเงินได้บุคคลธรรมดา', hk: 'ภาษีเงินเดือน' },
+    hlt: { seoul: 'ประกันสุขภาพแห่งชาติ', bkk: 'ประกันสุขภาพ', hk: 'ประกันสุขภาพ' },
+    pen: { seoul: 'เงินบำนาญแห่งชาติ', bkk: 'เงินบำนาญ', hk: 'เงินบำนาญ' },
+    ss: { seoul: 'ประกันสังคม', bkk: 'ประกันสังคม', hk: 'ประกันสังคม' },
+    mpf: { seoul: 'กองทุนเกษียณ', bkk: 'กองทุนเกษียณ', hk: 'กองทุนสำรองเลี้ยงชีพภาคบังคับ (MPF)' },
+  },
+  taxLineNote: 'ทุกวันที่ 1 ของเดือน ภาษีของประเทศนั้นจะถูกหักจากบัญชีครั้งเดียว (แจ้งทาง SMS)',
 };
 
 const en: T156b = {
   reborn: [
     'Who am I?',
     'Your pockets hold an ID and a phone. You remember none of it.',
-    'Born again, then.',
+    'Alive again, then.',
     'No parents again, then.',
     'There is a faint memory. But it is from before you knew of heaven and hell.',
     'Nothing left to you by anyone. Yet your past life\'s savings are here.',
@@ -175,7 +220,7 @@ const en: T156b = {
     'One name in your phone. Miss Hwang.',
     'The face in the mirror is a stranger\'s. Only the eyes seem familiar.',
     'You were supposed to find someone. Who?',
-    'The birthday on the ID is not today. Yet you were born today.',
+    'The birthday on the ID is not today. Yet you woke up today.',
     'A long dream. Either very hot, or very white.',
     'All you remember is that you must not remember.',
     'The inbox is empty. There must have been conversations.',
@@ -187,13 +232,18 @@ const en: T156b = {
     'A bell still rings in your ear. Where did you hear it?',
     'The wallet is empty, but the bank account lives. Who keeps it?',
     'Memory fades; habits stay. Your hand pats your pockets on its own.',
+    'Other souls are reborn as babies, they say. Why do I come back in this same body?',
+    'Something is broken. Whatever sent me back like this.',
+    'This is not rebirth. I just… came back.',
   ],
-  ledger: 'The White Ledger',
+  senderHeaven: 'Lower Realms Bureau',
+  senderHell: 'Bureau of External Affairs (Hell)',
   taxHead: 'Rebirth estate settlement — your past life\'s savings have been moved to this life.',
-  taxRow: '{bank} {gross} → rebirth levy 10% {r} · {nat} {t} → {net}',
-  taxRowNoNat: '{bank} {gross} → rebirth levy 10% {r} · {nat} → {net}',
+  taxRow: '{bank} {gross} → rebirth levy {p}% {r} · {nat} {t} → {net}',
+  taxRowNoNat: '{bank} {gross} → rebirth levy {p}% {r} · {nat} → {net}',
   taxTail: 'You will not remember this message. Do not speak of it.',
   natTax: { seoul: 'Korean inheritance tax', bkk: 'Thai inheritance tax', hk: 'no Hong Kong estate duty' },
+  natNone: { seoul: 'Korean inheritance tax exempt', bkk: 'Thai inheritance tax exempt (under ฿100M)', hk: 'no Hong Kong estate duty' },
   bankName: { seoul: 'Seoul bank', bkk: 'Bangkok bank', hk: 'Hong Kong bank' },
   bankLine: 'Money in the bank survives death, minus the rebirth levy when you are reborn. You can withdraw it only in the country where you deposited it.',
   bankAbroad: 'Held abroad: {list} (withdraw only in that country)',
@@ -229,6 +279,18 @@ const en: T156b = {
     dengue: 'You died of dengue fever.',
     natural: 'You died peacefully in your sleep.',
   },
+  taxTab: 'Taxes', taxNext: 'Estimated tax next month', taxNextNone: 'No tax due next month (balances up to {x} are exempt).', taxHist: 'Tax payment history', taxHistNone: 'No taxes paid yet.',
+  taxCmp: 'By country', taxCmpInt: 'Interest tax', taxCmpLife: 'Monthly tax (balance)', taxCmpFree: 'Exempt up to', taxCmpNone: 'none', taxTotal: 'Total',
+  taxSmsHead: '[{ym}] Tax of {total} debited from your {bank} account', taxSender: { seoul: 'Korea National Tax Service', bkk: 'Thai Revenue Department', hk: 'HK Inland Revenue Department' },
+  taxName: {
+    int: { seoul: 'Interest income tax (incl. local)', bkk: 'Interest withholding tax', hk: 'Interest tax' },
+    inc: { seoul: 'Income & local income tax', bkk: 'Personal income tax', hk: 'Salaries tax' },
+    hlt: { seoul: 'National Health Insurance', bkk: 'Health insurance', hk: 'Health insurance' },
+    pen: { seoul: 'National Pension', bkk: 'Pension', hk: 'Pension' },
+    ss: { seoul: 'Social insurance', bkk: 'Social Security Fund', hk: 'Social insurance' },
+    mpf: { seoul: 'Retirement fund', bkk: 'Retirement fund', hk: 'Mandatory Provident Fund (MPF)' },
+  },
+  taxLineNote: 'On the 1st of each month, that country\'s taxes are debited from the account in one go (SMS notice).',
 };
 
 export const X156b: Record<Lang, T156b> = { ko, th, en };
@@ -247,5 +309,14 @@ export function nationalTax(city: 'seoul' | 'bkk' | 'hk', baht: number, wonRate:
   for (const [hi, r] of br) { if (krw <= lo) break; tax += (Math.min(krw, hi) - lo) * r; lo = hi; }
   return tax / wonRate;
 }
-/** 윤회세: 흰장부회에 내는 몫 (어느 나라든) */
-export const REBIRTH_LEVY = 0.1;
+/** 윤회세: 천국에서 환생하면 하계국에 5% · 지옥에서 환생하면 대외국에 10% (어느 나라 통장이든) */
+export const REBIRTH_LEVY = { heaven: 0.05, hell: 0.1 } as const;
+/** 156차(4) 매달 세금 (나라마다 · 통장 잔고에서 한 번에)
+ *  이자 세금은 실제 세율: 한국 15.4%(소득세 14% + 지방소득세) · 태국 개인 15% 원천징수 · 홍콩 개인 이자 비과세.
+ *  잔고에 붙는 매달 세금은 게임 값 — 세 나라의 실제 조세 부담 순서(한국 > 태국 > 홍콩)를 따른다. 면제 한도 아래는 0 */
+export type TaxKey = 'int' | 'inc' | 'hlt' | 'pen' | 'ss' | 'mpf';
+export const TAX: Record<'seoul' | 'bkk' | 'hk', { int: number; exemptLocal: number; life: [TaxKey, number][] }> = {
+  seoul: { int: 0.154, exemptLocal: 1_000_000, life: [['inc', 0.0025], ['hlt', 0.0015], ['pen', 0.001]] },
+  bkk: { int: 0.15, exemptLocal: 20_000, life: [['inc', 0.002], ['ss', 0.001]] },
+  hk: { int: 0, exemptLocal: 5_000, life: [['inc', 0.0012], ['mpf', 0.0008]] },
+};

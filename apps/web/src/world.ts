@@ -7126,6 +7126,18 @@ export class WorldScene {
     const ps = new Sprite(ptx); ps.anchor.set(pa.ax, pa.ay); ps.scale.set(1 / pa.S); ps.skew.set(0, Math.atan2(16, 32));
     const [qx, qy] = iso(HPAL.board.i, HPAL.lobby); ps.position.set(qx, qy - 45); ps.zIndex = HPAL.board.i + HPAL.lobby + 0.5; ps.eventMode = 'none';
     this.objects.addChild(ps);
+    // 156차(4): 번호표 기계 위에 작은 이름표 (어디서 뽑는지 몰랐다) — 누르면 옆까지 걸어가 뽑는다
+    const tg = new Text({ text: `🎫 ${t().palaceTicketMachine}`, resolution: 3, style: { fontFamily: 'system-ui, sans-serif', fontSize: 10, fontWeight: '800', fill: '#ffe7a8', stroke: { color: '#2a1c08', width: 3 } } });
+    tg.anchor.set(0.5, 1);
+    const [mx, my] = iso(HPAL.ticket.i + 0.5, HPAL.ticket.j + 0.5); tg.position.set(Math.round(mx), Math.round(my - 40)); tg.zIndex = HPAL.ticket.i + HPAL.ticket.j + 1.5; tg.eventMode = 'none';
+    this.objects.addChild(tg);
+  }
+  /** 156차(4): 번호표 기계를 눌렀나 (기계 몸통 + 이름표 자리) */
+  private ticketAtScreen(gx: number, gy: number) {
+    if (this.zone.interior?.kind !== 'hpalace') return false;
+    const wx = (gx - this.camera.x) / this.zoom, wy = (gy - this.camera.y) / this.zoom;
+    const [mx, my] = iso(HPAL.ticket.i + 0.5, HPAL.ticket.j + 0.5);
+    return Math.abs(wx - mx) <= 18 && wy >= my - 54 && wy <= my + 10;
   }
   /** 53차: 복도 왼쪽 벽의 문마다 작은 명판 (국 표지만 — 이름은 마우스를 대면) */
   private doorTag: Container | null = null;
@@ -13129,6 +13141,15 @@ export class WorldScene {
     if (this.working?.on) { this.stopWork(); return; }
     if (this.workIn) return; // 가게 안에서 일하는 중: 조작 없음 (위쪽 '그만두기')
     if (this.hound && !this.hound.leaving && this.hound.contains(gx, gy)) { this.hooks.say(L.mibnap, L.mibnapLook); return; }
+    // 156차(4): 번호표 기계를 누르면 바로 옆까지 걸어가 뽑는다 (예전엔 옆 칸에 서야만 떠서 찾기 어려웠다)
+    if (this.ticketAtScreen(gx, gy) && !this.walkerAt(gx, gy)) {
+      const { i, j } = HPAL.ticket, p = this.player;
+      this.cancelActs();
+      if (Math.abs(Math.floor(p.x) - i) + Math.abs(Math.floor(p.y) - j) === 1 && !p.path.length) { this.palaceSpotAt = ''; return; }
+      for (const [ti, tj] of [[i, j + 1], [i - 1, j], [i + 1, j], [i, j - 1]] as [number, number][]) {
+        if (walkable(this.zone, ti, tj) && this.walkTo(ti, tj)) { this.palaceSpotAt = ''; this.rippleAt(ti, tj); return; }
+      }
+    }
     // 53차 지붕 빌딩 복도의 문: 누르면 문 앞까지 걸어가 그 국으로 들어간다 (이름은 잠깐 뜬다)
     if (this.zone.interior?.kind === 'hpalace' && !this.walkerAt(gx, gy)) {
       const d = this.doorAtScreen(gx, gy);
