@@ -62,7 +62,14 @@ export const BOSS_PAY: Record<string, number> = { ashgal: 1.1, gurma: 1.45, sera
  * 처음 값은 예전 층별 명중(1층 4 … 13층 26)을 그대로 옮긴 것: 보통 괴물은 공격력 7+층, 층주는 그 층 갑옷을 입은 사람을 넷에 셋은 맞히게(공격력 10+층),
  * 필드 보스는 열에 여섯쯤(공격력 9+층). 괴물마다 따로 고치면 된다 — 영격을 3 올리면 명중 +1 (주사위 한 눈, 5%)
  */
-export const MON_ACC: Record<string, [number, number]> = { ashbug: [1, 8], ashen: [1, 8], bonewalker: [1, 8], gateyak: [1, 8], ashgal: [21, 11], mudworm: [1, 9], glutton: [1, 9], bogdead: [1, 9], gurma: [30, 12], pactworm: [3, 10], haggler: [3, 10], debtbones: [3, 10], broker: [3, 10], chainbones: [6, 11], cinderimp: [6, 11], hammerman: [6, 11], ironclad: [6, 11], barkan: [36, 14], serane: [33, 13], glassspider: [12, 13], mimic: [12, 13], shardknight: [12, 13], mirrorbones: [12, 13], lostreflection: [12, 13], lilmir: [39, 16], chainfiend: [18, 14], drownedwraith: [18, 14], jailer: [18, 14], drownbones: [18, 14], chaindead: [18, 14], dorkain: [42, 17], shadowwolf: [24, 15], hornhunter: [24, 15], headless: [24, 15], huntbones: [24, 15], hunted: [24, 15], fenrza: [42, 18], tickbug: [30, 16], loopwraith: [30, 16], clockknight: [30, 16], clockbones: [30, 16], stillcitizen: [30, 16], crovel: [51, 19], rotworm: [36, 17], blackservant: [36, 17], fallenknight: [36, 17], rotbones: [36, 17], feastghost: [36, 17], morbia: [51, 20], paperwraith: [39, 18], blankfiend: [39, 18], memcollector: [39, 18], inkbones: [39, 18], lostname: [39, 18], enochra: [48, 21], ironmask: [45, 19], dominion: [45, 19], palacegiant: [45, 19], palacebones: [45, 19], courtier: [45, 19], thanator: [51, 22], harden: [51, 22], formless: [54, 20], voidgiant: [54, 20], abyssshadow: [54, 20], formlessking: [54, 23], rokk: [12, 10], gulon: [24, 11], merk: [24, 12], ferron: [27, 13], maskfiend: [6, 12], whisperer: [6, 12], puppetsoldier: [6, 12], maskbones: [6, 12], marcion: [36, 15], manette: [30, 14], irene: [30, 15], varg: [33, 16], ornel: [36, 17], temrok: [42, 18], molden: [42, 19], nomel: [42, 20], argon: [42, 21], nullmaw: [45, 22], insitor: [54, 23], starveling: [57, 20], doughfiend: [57, 20], rationkeeper: [57, 21], ovenbones: [51, 20], banchi: [54, 24], ovenboar: [45, 23] }; // 150차 14층: 13층보다 명중 한 눈 남짓만 (147차 값은 두세 눈이 높아 13층보다 훨씬 자주 맞았다)
+export const MON_ACC: Record<string, [number, number]> = { ashbug: [1, 8], ashen: [1, 8], bonewalker: [1, 8], gateyak: [1, 8], ashgal: [21, 11], mudworm: [1, 9], glutton: [1, 9], bogdead: [1, 9], gurma: [30, 12], pactworm: [3, 10], haggler: [3, 10], debtbones: [3, 10], broker: [3, 10], chainbones: [6, 11], cinderimp: [6, 11], hammerman: [6, 11], ironclad: [6, 11], barkan: [36, 14], serane: [33, 13], glassspider: [12, 13], mimic: [12, 13], shardknight: [12, 13], mirrorbones: [12, 13], lostreflection: [12, 13], lilmir: [39, 16], chainfiend: [18, 14], drownedwraith: [18, 14], jailer: [18, 14], drownbones: [18, 14], chaindead: [18, 14], dorkain: [42, 17], shadowwolf: [24, 15], hornhunter: [24, 15], headless: [24, 15], huntbones: [24, 15], hunted: [24, 15], fenrza: [42, 18], tickbug: [30, 16], loopwraith: [30, 16], clockknight: [30, 16], clockbones: [30, 16], stillcitizen: [30, 16], crovel: [51, 19], rotworm: [36, 17], blackservant: [36, 17], fallenknight: [36, 17], rotbones: [36, 17], feastghost: [36, 17], morbia: [51, 20], paperwraith: [39, 18], blankfiend: [39, 18], memcollector: [39, 18], inkbones: [39, 18], lostname: [39, 18], enochra: [48, 21], ironmask: [45, 19], dominion: [45, 19], palacegiant: [45, 19], palacebones: [45, 19], courtier: [45, 19], thanator: [51, 22], harden: [69, 22], formless: [54, 20], voidgiant: [54, 20], abyssshadow: [54, 20], formlessking: [72, 23], rokk: [12, 10], gulon: [24, 11], merk: [24, 12], ferron: [27, 13], maskfiend: [6, 12], whisperer: [6, 12], puppetsoldier: [6, 12], maskbones: [6, 12], marcion: [36, 15], manette: [30, 14], irene: [30, 15], varg: [33, 16], ornel: [36, 17], temrok: [42, 18], molden: [42, 19], nomel: [42, 20], argon: [42, 21], nullmaw: [45, 22], insitor: [72, 23], starveling: [57, 20], doughfiend: [57, 20], rationkeeper: [57, 21], ovenbones: [51, 20], banchi: [72, 24], ovenboar: [45, 23] }; // 150차 14층: 13층보다 명중 한 눈 남짓만 (147차 값은 두세 눈이 높아 13층보다 훨씬 자주 맞았다)
+// 160차: 하르덴부터의 층주(하르덴 · 무형왕 · 인시토르 · 반치)는 영격 +18 — 명중 +6 (주사위 여섯 눈 · +30%p). 그 층 갑옷을 입은 사람(회피 등급 40 언저리)을 열에 셋 → 열에 여섯 맞힌다
+/**
+ * 160차 악마의 방어(회피 등급): 영혼이 악마를 칠 때도 주사위 — d20 + 명중(2 + 영격 ÷ 3 + 공격력 ÷ 3)이 이 값 이상이면 맞는다 (1은 늘 빗나가고 20은 늘 맞는다).
+ * 144층까지 내다보고 완만하게 오른다: 6 + 층^0.8 × 1.2 → 1층 7 · 5층 10 · 10층 14 · 13층 15 · 14층 16 · 30층 24 · 50층 34 · 100층 54 · 144층 70. 층주 · 필드 보스 +2.
+ * 그 층에 맞게 큰 영혼(13층에 영격 20 · 공격력 20 → 명중 14)은 거의 다 맞히고, 영격 2로 내려온 영혼(명중 5)은 둘에 하나가 헛방
+ */
+export function monsterAC(floor: number, boss: boolean): number { return 6 + Math.round(Math.pow(Math.max(1, floor), 0.8) * 1.2) + (boss ? 2 : 0); }
 export function monsterToHit(key: string): number { const a = MON_ACC[key] ?? [1, 8]; return toHit(a[0], a[1]); }
 /** 126차 경비병의 영격 · 공격력 (층이 깊을수록 높다) · 한 대의 배수 — 누구를 치든 같다 (예전엔 사람에게만 최대 체력의 12%) */
 export const GUARD_POW = 3;
@@ -1731,6 +1738,30 @@ export function hellZone(floor: number): Zone {
     };
     if (floor === 7) place(SU.i, SU.j, 5, 2, (i, j) => (i + j) - (SU.i + SU.j) + Math.abs(i - j - (SU.i - SU.j)) * 0.35); // 화면 위쪽(i + j가 작을수록)
     if (OP) place(OP.i, OP.j, OR + 1, 1, (i, j) => Math.hypot(i - OP.i - 2, j - OP.j + 2));
+    // 160차 마을이 없는 층(10~13층): 속죄의 회당 하나뿐이라 들판 끝에서 쓰러지면 한참을 다시 걸었다 —
+    //   위층 대기소에서 걸어 닿는 들판 가운데 대기소 · 회당 · 층계 문에서 가장 먼 곳 두 군데(서로도 멀리)에 작은 캡슐과 사제 한 명씩.
+    //   층주의 자리(14칸 안) · 위험한 땅(2칸 안)은 피하고, 이미 부활지에서 18칸 안이면 더 놓지 않는다
+    if (NOV) {
+      const atn = buildings.find((b) => b.cat === 'atone');
+      const anchors: [number, number][] = [[SU.i, SU.j], [SD.i, SD.j], [U.i, U.j], [D.i, D.j], ...(atn ? [[atn.i0 + 1, atn.j0 + 1] as [number, number]] : [])];
+      const okT = (i: number, j: number) => i > 1 && j > 1 && i < W - 2 && j < H - 2 && [TI.walk, TI.soi, TI.lot, TI.park, TI.cross].includes(tiles[j * W + i]);
+      const reachN = new Uint8Array(W * H), q: number[] = [];
+      if (okT(SU.i, SU.j)) { reachN[SU.j * W + SU.i] = 1; q.push(SU.j * W + SU.i); }
+      for (let h = 0; h < q.length; h++) { const k = q[h], i = k % W, j = (k - i) / W; for (const [a2, b2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + a2, jj = j + b2; if (okT(ii, jj) && !reachN[jj * W + ii]) { reachN[jj * W + ii] = 1; q.push(jj * W + ii); } } }
+      const hazNear = (i: number, j: number) => { for (let b2 = -2; b2 <= 2; b2++) for (let a2 = -2; a2 <= 2; a2++) { const ii = i + a2, jj = j + b2; if (ii >= 0 && jj >= 0 && ii < W && jj < H && hazard[jj * W + ii]) return true; } return false; };
+      for (let n = 0; n < 2; n++) {
+        let best: [number, number] | null = null, bd = -1;
+        for (let j = 4; j < H - 4; j += 2) for (let i = 4; i < W - 4; i += 2) {
+          if (!reachN[j * W + i] || hazNear(i, j) || Math.hypot(i - B.i, j - B.j) < 14) continue;
+          const dm = Math.min(...anchors.map(([a2, b2]) => Math.hypot(i - a2, j - b2)));
+          if (dm > bd) { bd = dm; best = [i, j]; }
+        }
+        if (!best || bd < 18) break;
+        const [bi, bj] = best;
+        place(bi, bj, 3, 1, (i, j) => Math.hypot(i - bi, j - bj) + (reachN[(j + 2) * W + i] ? 0 : 50));
+        anchors.push(best);
+      }
+    }
   }
   const z = finalize({
     id: `hell-${floor}`, W, H, tiles, buildings, props, lanes: [], door, spawn: door, ...(T === 'bakery' ? { shop: false } : {}), // 150차: 14층엔 유황새가 없다 — 마을 문(빵집 문)이 유황새 가게로 열리던 것

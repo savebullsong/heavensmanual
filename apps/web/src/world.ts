@@ -38,6 +38,7 @@ import { X128 } from './i128.ts';
 import { X157 } from './i157.ts';
 import { X158, ROOF_SIGN } from './i158.ts';
 import { X159 } from './i159.ts';
+import { X160 } from './i160.ts';
 import { X130 } from './i130.ts';
 import { X131 } from './i131.ts';
 import { HEAVEN_ID } from './heavenworld.ts';
@@ -49,7 +50,7 @@ import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cui
 import * as sfx from './sfx.ts';
 import { X139 } from './i139.ts';
 import { X141 } from './i141.ts';
-import { MONSTERS, GUARDS, floorDef, GURMA_FULL, naveHp, NAVE_DMG, GURMA_RAGE_MAX, GURMA_RAGE_MS, gurmaRageDmg, gurmaRageSpd, fordWob, type MonsterDef, type GuardDef, raidState, RAID, FIELD_BOSS, floorCurve, knightMul, fieldHpMul, fieldDmgMul, BOSS_PAY, monsterToHit, guardToHit, GUARD_POW, cashFloorMul, OPEN_FLOORS } from './hell.ts';
+import { MONSTERS, GUARDS, floorDef, GURMA_FULL, naveHp, NAVE_DMG, GURMA_RAGE_MAX, GURMA_RAGE_MS, gurmaRageDmg, gurmaRageSpd, fordWob, type MonsterDef, type GuardDef, raidState, RAID, FIELD_BOSS, floorCurve, knightMul, fieldHpMul, fieldDmgMul, BOSS_PAY, monsterToHit, monsterAC, guardToHit, GUARD_POW, cashFloorMul, OPEN_FLOORS } from './hell.ts';
 import { rollLoot, ITEMS, iconFor, moneyText, rollRealRare } from './items.ts';
 import { drawHellBank, drawAtone, drawRebirthGate, drawUpGate, drawStaffDoor, staffSignArt, drawHymnHall } from './hellhalls.ts';
 import { vistaParts, VISTA_UP_SS, type VistaPart } from './hellvista.ts';
@@ -16727,6 +16728,7 @@ export class WorldScene {
     return sfx.spot((w.x - w.y - (p.x - p.y)) * (TW / 2), (w.x + w.y - (p.x + p.y)) * (TH / 2));
   }
 
+  private missTxtAt = -9;
   private landHit(w: Walker) {
     const pd = w.pend!;
     w.pend = null;
@@ -16750,6 +16752,12 @@ export class WorldScene {
     this.slowNext = bind;
     if (w.isPlayer && (ranged || flame)) { this.shotN = (this.shotN % 999) + 1; this.shotAt = [tg.x, tg.y]; this.shotT = this.time; this.shotK = flame ? 2 : this.bowOn() ? 1 : 3; this.hooks.shot?.(); } // 136차 1 화살 · 2 불길 · 3 총알
     this.swing(w, tg, ranged, flame);
+    // 160차 악마의 방어: 영혼이 악마 · 지옥의 필드 보스를 칠 때도 주사위 (불길은 빼고 — 불줄은 닿는 대로 탄다). 헛방이면 휘두르는 소리만, 옅은 '헛방' 글자
+    if (w.isPlayer && !flame && this.zone.hell && (tg.mdef || tg.fb) && !rollToHit(toHit(this.rank, this.gear.atk), monsterAC(this.zone.hell.floor, !!(tg.mdef?.boss || tg.fb || tg.judge))).hit) {
+      this.slowNext = 0;
+      if (this.time - this.missTxtAt > 0.6) { this.missTxtAt = this.time; this.float(tg, X160[lang()].miss, '#a8b0bc'); }
+      return;
+    }
     this.hit(w, tg, pd.dmg, pd.crit, this.kindOf(w));
     if (pd.splash && w.isPlayer && melee) this.splashHit(w, tg, pd.splash, range);
     if (flame && w.isPlayer) this.flameLine(w, tg, pd.dmg); // 104차 화염방사기: 곧은 불줄 곁의 적 모두

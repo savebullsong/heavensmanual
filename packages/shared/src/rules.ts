@@ -266,7 +266,7 @@ export function statDamage(s: { str: number; agi: number }, ranged: boolean): nu
  * 126차: 사람끼리만이 아니라 괴물 · 보스 · 경비병 · 치안 천사 · 수도승도 모두 이 식 하나로 (각자 영격과 공격력을 가진다). 최대 20 → 30
  * 영격 5 · 공격력 9면 6, 영격 20 · 공격력 30이면 18. 굴림은 rollToHit — 1은 늘 빗나가고 20은 늘 맞는다 (어느 쪽도 100%는 없다)
  */
-export const TO_HIT_MAX = 30;
+export const TO_HIT_MAX = 60; // 160차: 30 → 60 (144층까지 내다본다 — 깊은 층의 층주 · 영격 높은 사람이 30에 막혀 더 오르지 않던 것)
 export function toHit(rank: number, atk: number): number {
   return Math.min(TO_HIT_MAX, 2 + Math.floor(Math.max(0, rank) / 3) + Math.floor(Math.max(0, atk) / 3));
 }
@@ -314,9 +314,19 @@ export function enhOdds(n: number): number {
   if (n < ENH_TRIES.length) return 1 / ENH_TRIES[n];
   return 1 / (ENH_TRIES[ENH_TRIES.length - 1] * Math.pow(3, n - (ENH_TRIES.length - 1)));
 }
+/**
+ * 160차 장신구(반지 · 귀걸이 · 목걸이)는 +1부터 실패할 수 있다 — +1 80% · +2 62% · +3 45% · +4 29% · +5 17% · +6 5% · +7 1.7% · +8 0.67% · +9 0.25% · +10 0.1%
+ * (방어구는 +3까지 꼭 붙는다 · 장신구는 방어력과 특수 효과를 함께 올려 몸 전체에 걸리므로 훨씬 어렵게)
+ */
+const ACC_TRIES = [1, 1.25, 1.6, 2.2, 3.5, 6, 20, 60, 150, 400, 1000, 2500, 6000, 15000, 40000, 100000];
+export function accOdds(n: number): number {
+  if (n <= 0) return 1;
+  if (n < ACC_TRIES.length) return 1 / ACC_TRIES[n];
+  return 1 / (ACC_TRIES[ACC_TRIES.length - 1] * Math.pow(3, n - (ACC_TRIES.length - 1)));
+}
 /** 103차 무기는 한 단계씩 쉽다 — +4까지 꼭 붙고(안전 강화), +5부터는 방어구의 한 단계 아래 확률 (+5 50% · +6 29% · +7 17% · +8 10%) */
-export function enhOddsFor(n: number, weapon: boolean): number {
-  return weapon ? enhOdds(n - 1) : enhOdds(n);
+export function enhOddsFor(n: number, weapon: boolean, acc = false): number {
+  return acc ? accOdds(n) : weapon ? enhOdds(n - 1) : enhOdds(n);
 }
 /** 확률을 보여 줄 글자: 10% 이상은 정수, 그 아래는 두 자리 (3.3 · 0.67 · 0.033) */
 export function fmtOdds(p: number): string {

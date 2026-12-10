@@ -2199,3 +2199,34 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .city-panel .city-view:active { cursor: grabbing; }
 .city-panel .city-say { margin: 4px 0 0; text-align: center; font-size: 13px; color: #f2dc98; }
 .city-panel .city-hint { margin: 2px 0 8px; font-size: 11px; opacity: 0.6; text-align: center; }
+
+/* ───── 160차 송금 창 ───── */
+.remit-form { display: flex; flex-direction: column; gap: 8px; padding: 4px 2px 2px; }
+.remit-form .rm-bal { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 12px; border-radius: 10px; background: linear-gradient(135deg, rgba(232, 200, 120, 0.16), rgba(60, 44, 20, 0.28)); border: 1px solid rgba(232, 200, 120, 0.32); }
+.remit-form .rm-bal span { font-size: 12px; color: #d8c8a4; }
+.remit-form .rm-bal b { font-size: 18px; color: #ffe2a0; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+.remit-form .rm-amt > span { display: block; font-size: 12px; color: #c8b898; margin: 2px 2px 0; }
+.remit-form .rm-row { display: flex; align-items: center; gap: 8px; }
+.remit-form .rm-row input { font-size: 18px; font-variant-numeric: tabular-nums; text-align: right; }
+.remit-form .rm-row em { font-style: normal; color: #e8d8b0; white-space: nowrap; }
+.remit-form .rm-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.remit-form .rm-quick button { padding: 6px 0; border-radius: 8px; border: 1px solid rgba(232, 200, 120, 0.3); background: rgba(40, 28, 14, 0.6); color: #f2dc98; font-weight: 700; }
+.remit-form .rm-quick button:disabled { opacity: 0.4; }
+.remit-form .rm-calc { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; margin: 2px 0 0; padding: 8px 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.22); font-size: 13px; }
+.remit-form .rm-calc dt { color: #b8a888; margin: 0; }
+.remit-form .rm-calc dd { margin: 0; text-align: right; color: #efe4cc; font-variant-numeric: tabular-nums; }
+.remit-form .rm-calc dt.sum, .remit-form .rm-calc dd.sum { border-top: 1px solid rgba(232, 200, 120, 0.25); padding-top: 5px; color: #ffe2a0; font-weight: 800; }
+.remit-form .rm-calc dd.neg, .remit-form .rm-calc dt.neg { color: #ff8a7a; }
+.remit-form .rm-warn { margin: 0; color: #ff8a7a; font-size: 12.5px; font-weight: 700; text-align: right; }
+.remit-panel .rm-go { width: 100%; margin-top: 6px; padding: 10px 0; font-size: 15px; }
+.remit-panel .rm-go:disabled { opacity: 0.45; }
+.remit-form .rm-calc dt.rate { grid-column: 1 / -1; font-size: 12px; color: #a89878; } .remit-form .rm-calc dd.rate { display: none; }
+
+/* ───── 160차 천국 오락실 미니게임 ───── */
+.arcade-wrap { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; background: rgba(6, 4, 16, 0.72); }
+.arcade-box { padding: 10px 12px 12px; border-radius: 16px; background: linear-gradient(180deg, #24123e, #120a22); border: 2px solid #ff4fd8; box-shadow: 0 0 24px rgba(255, 79, 216, 0.45), inset 0 0 18px rgba(70, 230, 255, 0.12); max-width: calc(100vw - 16px); }
+.arcade-box .arc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.arcade-box .arc-head b { color: #46e6ff; font-size: 16px; letter-spacing: 0.04em; text-shadow: 0 0 8px rgba(70, 230, 255, 0.7); }
+.arcade-box .arc-x { background: none; border: 1px solid rgba(255, 255, 255, 0.25); color: #f4ecff; border-radius: 8px; width: 30px; height: 30px; }
+.arcade-box .arc-cv { display: block; border-radius: 10px; touch-action: none; cursor: pointer; max-width: 100%; }
+.arcade-box .arc-how { margin: 8px 2px 0; font-size: 12px; color: #cbb8ea; max-width: 320px; line-height: 1.45; }
