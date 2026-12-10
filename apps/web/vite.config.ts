@@ -25,7 +25,7 @@ const page = (p: string) => fileURLToPath(new URL(p, import.meta.url));
     let names: string[] = [];
     try { names = readdirSync(pub + dir); } catch { continue; }
     for (const n of names.sort()) {
-      if (!/\.(png|json)$/.test(n)) continue;
+      if (!/\.(png|json|webp)$/.test(n)) continue; // 160차: 파리 명소 그림은 webp
       out[`${dir}/${n}`] = createHash('md5').update(readFileSync(pub + dir + '/' + n)).digest('hex').slice(0, 10);
     }
   }

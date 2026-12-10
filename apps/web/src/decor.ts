@@ -29,6 +29,8 @@ export function decorOf(z: Zone): Decor {
     taken.add(j * z.W + i);
     return true;
   };
+  // 160차 파리: 전선은 땅 밑 · 산프라품 · 오토바이 · 노점 · 플라스틱 의자 없음 (가로등 · 가로수 · 카페 탁자는 지도 소품)
+  if (z.city === 'paris') { const d0 = { props, wires: [] }; made.set(z, d0); return d0; } // 길목 막기 담장도 없이 (광장 · 정원을 가로지르는 줄이 생겼다) — 걷는 범위만 지킨다
   const seoul = z.city === 'seoul', hk = z.city === 'hk'; // 113차 홍콩: 전선은 땅 밑 · 산프라품 · 오토바이 · 손수레 없음 (자딘스 크레센트 노점은 world가 따로)
   if (seoul) seoulStreet(z, put, taken);
   // 1) 전봇대: 차도에 붙은 보도를 따라 드문드문

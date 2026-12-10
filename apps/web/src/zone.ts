@@ -48,11 +48,13 @@ export interface Building {
   mon?: { face: 'L' | 'R'; a: number; len: number; z0?: number };
   /** 158차: 도시마다 하나 — 옥상 전망대 (위에서 도심을 내려다본다 · 난간 앞 망원경은 추락 위험) */
   citytop?: 'seoul' | 'bkk' | 'hk';
+  /** 160차 파리: 오스만 양식 건물 (크림색 석회석 · 쇠 발코니 · 아연 망사르드 지붕 · 프랑스어 간판) */
+  fr?: 1;
 }
 /** 지옥: 초가집 · 감옥 · 뼈집 · 대형 짐승 시체 · 뼈 무더기 · 내장 더미 */
 export type HellBuildKind = 'thatch' | 'prison' | 'bonehouse' | 'carcass' | 'bonepile' | 'guts' | 'butcher' | 'stall' | 'burnt' | 'idol' | 'smithy' | 'maskhouse' | 'puppetshop' | 'mineshaft' | 'puppetidol' | 'mirrorhall' | 'cellblock' | 'chaingiant' | 'hunthut' | 'clockhouse' | 'kennel' | 'oldpost' | 'junkyard' | 'library' | 'flaghall' | 'demontemple' | 'apostle' | 'lordstatue' | 'dragonbones' | 'edgeseat' | 'rothall' | 'bookstack' | 'palaceruin' | 'abyssshard' | 'sealstair' | 'navewall' | 'navepillar' | 'pew' | 'hymnorgan' | 'navedoor' | 'bakehouse' | 'ration' | 'ovenrow' | 'naveladder' | 'well14' | 'capsule'; // 145차 찬송의 대회당 안쪽 (무너진 벽 · 기둥 · 신도석 · 확성기 오르간 · 나가는 문) · // 34차 smithy = 4층 칼드렉의 대장간 · 43차 5층: 안과 밖이 다른 집 · 인형술사 마리의 공방
 /** fence o: 0 = i 방향, 1 = j 방향, 2 = 모서리 기둥 */
-export interface Prop { i: number; j: number; kind: 'tree' | 'lamp' | 'pillar' | 'cart' | 'fence' | 'pole' | 'spirit' | 'moto' | 'plant' | 'bin' | 'stools' | 'pushcart' | HellDecorKind | 'sunbed' | 'parasol' | 'giraffe' | 'elephant' | 'lion' | 'zebra' | 'flamingo' | 'panda' | 'fountain' | 'balloons' | 'icecream' | 'zoobar' | 'zoogate' | 'hcafe' | 'hcart' | 'swimmer' | 'ktree' | 'klamp' | 'kbusstop' | 'kmetro' | 'kplanter' | 'kbench' | 'kbollard' | 'dwall' | 'xbarrier' | 'xhedge' | 'xhedgek'; o?: number }
+export interface Prop { i: number; j: number; kind: 'tree' | 'lamp' | 'pillar' | 'cart' | 'fence' | 'pole' | 'spirit' | 'moto' | 'plant' | 'bin' | 'stools' | 'pushcart' | HellDecorKind | 'sunbed' | 'parasol' | 'giraffe' | 'elephant' | 'lion' | 'zebra' | 'flamingo' | 'panda' | 'fountain' | 'balloons' | 'icecream' | 'zoobar' | 'zoogate' | 'hcafe' | 'hcart' | 'swimmer' | 'ktree' | 'klamp' | 'kbusstop' | 'kmetro' | 'kplanter' | 'kbench' | 'kbollard' | 'dwall' | 'xbarrier' | 'xhedge' | 'xhedgek' | 'treefr' | 'lampfr' | 'morris' | 'kiosk' | 'cafetable' | 'carburnt' | 'scootpile' | 'barricade'; o?: number }
 /** 지옥 소품: 경계 바위·성벽, 뼈, 해골 더미, 꼬챙이, 가마솥, 철창, 마을 불빛, 고문 장면(움직임) */
 export type HellDecorKind = 'wall' | 'crag' | 'bones' | 'skulls' | 'stake' | 'cauldron' | 'pyre' | 'burntree' | 'burncorpse' | 'cage' | 'lantern' | 'bonfire' | 'torture' | 'htree' | 'rock' | 'crack' | 'dicetable' | 'campfire' | 'junk' | 'reeds' | 'mattress' | 'anvil' | 'forge' | 'maskpost' | 'tent' | 'mirrorpost' | 'pgate' | 'bigmirror' | 'streetclock' | 'clocksculpt' | 'sunkoven' | 'crustrock' | 'cartwreck' | 'rollpin' | 'sackheap'; // 150차: 14층 재 구덩이 바다의 잔해 // 95차: 9층 시계 조형물 // 46차: 서큐버스의 작은 천막 // 43차: 가면을 줄줄이 건 나무 기둥 (5층)
 /** 차가 달리는 구간: j 행의 i0~i1, dir = +1 이면 +i 방향 */
@@ -81,7 +83,9 @@ export interface Zone {
   /** 전체 지도에서 이 구역 (0,0)의 자리 (구역 사이 좌표를 맞춘다) */
   origin?: { i: number; j: number };
   /** 24차: 도시 (서울이면 간판·차·시계·화폐가 서울식) · 내 집으로 가는 골목 들머리 · 내 집 문 앞 */
-  city?: 'seoul' | 'hk';
+  city?: 'seoul' | 'hk' | 'paris';
+  /** 160차 파리 (시험 구역): 에투알 광장(가운데 · 보행 광장 반지름 · 찻길 반지름) · 개선문 발자리 · 그랑 팔레 자리 · 폭동 흔적 · 샹젤리제 찻길 줄 */
+  paris?: { etoile: { i: number; j: number }; rp: number; rr: number; arc: { i0: number; j0: number; w: number; d: number }; gp: { i0: number; j0: number; i1: number; j1: number } | null; riot: [number, number, string][]; champs: [number, number] };
   /** 113차 홍콩: 전차 선로(그릴 선) · 전차가 달리는 두 길 · 캐널 로드 고가(기둥 줄 · 고가 밑 길 칸) · 고가 밑 타소인 자리 · 자딘스 크레센트 노점 칸 · 헤네시 로드 가운데 줄 · 고가 밑을 가로지르는 찻길 띠 */
   hk?: HkInfo;
   /** 128차 홍콩 코즈웨이베이 부두(피풍당): 공중 부두 머리 · 방파제 끝 등대 · 긴 방파제 i 범위 · 정오의 대포 · 켈렛 섬 · 동쪽 광장 */
@@ -313,7 +317,7 @@ export interface HarbourInfo { piers: { i: number; j: number }[]; light: { i: nu
 export function decodeZone(json: {
   id: string; W: number; H: number; codes: string; types: string[]; tiles: string;
   buildings: Building[]; props: Prop[]; lanes: Lane[]; door: { i: number; j: number }; spawn: { i: number; j: number }; attribution?: string;
-  shop?: boolean; edges?: Zone['edges']; origin?: Zone['origin']; city?: Zone['city']; homeAlley?: Zone['homeAlley']; home?: Zone['home']; stations?: Zone['stations']; hk?: HkInfo; harbour?: HarbourInfo;
+  shop?: boolean; edges?: Zone['edges']; origin?: Zone['origin']; city?: Zone['city']; homeAlley?: Zone['homeAlley']; home?: Zone['home']; stations?: Zone['stations']; hk?: HkInfo; harbour?: HarbourInfo; paris?: Zone['paris'];
 }): Zone {
   const map = new Uint8Array(128);
   for (let k = 0; k < json.codes.length; k++) map[json.codes.charCodeAt(k)] = TI[json.types[k] as TileType] ?? 0;
@@ -323,7 +327,8 @@ export function decodeZone(json: {
   if (json.city === 'seoul') for (const b of json.buildings) if (!b.hut && b.cat !== 'home' && b.cat !== 'ujusae') b.kr = 1; // 57차
   if (json.city === 'seoul' && json.homeAlley) oldTown(tiles, json.W, json.H, json.buildings); // 114차 달동네 곁은 낮은 빌라
   if (json.city === 'hk') for (const b of json.buildings) b.zh = 1; // 113차
-  return (finalize({ id: json.id, W: json.W, H: json.H, tiles, buildings: json.buildings, props: json.props, lanes, door: json.door, spawn: json.spawn, attribution: json.attribution, shop: json.shop ?? true, edges: json.edges, origin: json.origin, city: json.city, homeAlley: json.homeAlley, home: json.home, stations: json.stations, hk: json.hk, harbour: json.harbour }));
+  if (json.city === 'paris') for (const b of json.buildings) if (!(b as { lmk?: string }).lmk) b.fr = 1; // 160차 오스만 양식
+  return (finalize({ id: json.id, W: json.W, H: json.H, tiles, buildings: json.buildings, props: json.props, lanes, door: json.door, spawn: json.spawn, attribution: json.attribution, shop: json.shop ?? true, edges: json.edges, origin: json.origin, city: json.city, homeAlley: json.homeAlley, home: json.home, stations: json.stations, hk: json.hk, harbour: json.harbour, paris: json.paris }));
 }
 
 /**

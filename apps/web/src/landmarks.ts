@@ -2,6 +2,7 @@
 // 좌표는 전체 지도(bkk-sukhumvit-full) 기준 칸. 구역마다 origin 만큼 빼서 쓴다.
 // 소이 번호는 지도 자료(OSM)의 골목 입구와 실제 순서(북쪽 홀수 · 남쪽 짝수, 서→동)를 맞춰 붙였다. 몇 곳은 한 골목씩 어긋날 수 있다.
 import { TW, TH } from './gfx.ts';
+import { parisBig } from './street.ts';
 
 /** [번호, 쪽(N 북·홀수 / S 남·짝수), 칸 i, 칸 j] · 'R' = 라차다피섹 대로 */
 export const SOI_SIGNS: [string, 'N' | 'S', number, number][] = [["1", "N", 190, 480], ["3", "N", 215, 470], ["5", "N", 236, 471], ["7", "N", 264, 470], ["9", "N", 299, 471], ["11", "N", 356, 473], ["13", "N", 402, 475], ["15", "N", 446, 477], ["17", "N", 483, 478], ["19", "N", 530, 480], ["21", "N", 575, 475], ["23", "N", 642, 485], ["25", "N", 674, 486], ["27", "N", 690, 486], ["29", "N", 730, 488], ["31", "N", 752, 488], ["33", "N", 774, 489], ["33/1", "N", 795, 490], ["35", "N", 841, 492], ["37", "N", 868, 492], ["39", "N", 912, 494], ["2", "S", 185, 495], ["4", "S", 216, 487], ["6", "S", 278, 482], ["8", "S", 322, 484], ["10", "S", 425, 488], ["12", "S", 458, 490], ["14", "S", 542, 493], ["R", "S", 588, 504], ["16", "S", 638, 497], ["18", "S", 697, 498], ["20", "S", 792, 501], ["22", "S", 864, 504], ["24", "S", 919, 506]];
@@ -273,8 +274,25 @@ export function parkSignCanvas(text: string, sub: string): Pic {
 // ───────────────────────── 47차 명소 리모델링: 건물 자체를 명소답게 ─────────────────────────
 // 터미널 21(공항 터미널 콘셉트 — 유리 커튼월 · 출발 안내판 띠 · 비행기 · 'DEPARTURE' 차양) · 엠포리움(크림색 석재 · 금빛 세로 지느러미 · 유리 아트리움)
 // · 엠쿼티어(유리 상자 · 나선형 녹색 테라스 '헬릭스'). 건물 칸(i0, j0, w, d)과 높이(h)는 지도 그대로 쓰고 겉만 바꾼다
-export type LandmarkBuild = 't21' | 'emporium' | 'emquartier' | 'emqtower';
+export type LandmarkBuild = 't21' | 'emporium' | 'emquartier' | 'emqtower' | 'arc' | 'grandpalais';
+const bakedCv = new Map<string, HTMLCanvasElement>();
+/** 160차 파리: 구운 명소 그림 (개선문 · 그랑 팔레) — 블렌더 원점 = 발자리 뒤 모서리(i0, j0) 바닥. 구운 발자리가 칸보다 조금 작으면 가운데로 */
+function bakedLandmark(b: { i0: number; j0: number; w: number; d: number }, key: string, night: boolean, ni: number, nj: number) {
+  const art = parisBig(`${key}-${night ? 'night' : 'day'}`) ?? parisBig(`${key}-day`);
+  const ck = `${key}-${night ? 'n' : 'd'}`;
+  let c = bakedCv.get(ck);
+  if (!art) { c = document.createElement('canvas'); c.width = c.height = 1; return { canvas: c, x: 0, y: 0 }; }
+  if (!c || c.width !== art.img.width) { // 큰 그림(2천 화소 넘게)은 낮 · 밤 한 장씩만 만들어 둔다 (건물을 다시 세울 때마다 새로 만들지 않게)
+    c = document.createElement('canvas'); c.width = art.img.width; c.height = art.img.height;
+    c.getContext('2d', { willReadFrequently: true })!.drawImage(art.img, 0, 0);
+    bakedCv.set(ck, c);
+  }
+  const oi = b.i0 + (b.w - ni) / 2, oj = b.j0 + (b.d - nj) / 2;
+  return { canvas: c, x: Math.round((oi - oj) * (TW / 2) - art.ax), y: Math.round((oi + oj) * (TH / 2) - art.ay) };
+}
 export function landmarkBuildingCanvas(b: { i0: number; j0: number; w: number; d: number; h: number }, key: LandmarkBuild, night: boolean): { canvas: HTMLCanvasElement; x: number; y: number } {
+  if (key === 'arc') return bakedLandmark(b, 'arc', night, 9.53, 19.5);
+  if (key === 'grandpalais') return bakedLandmark(b, 'gp', night, b.w, b.d);
   const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d;
   const H = landmarkTop(b.h, key);
   const minX = (i0 - j1) * (TW / 2) - 12, maxX = (i1 - j0) * (TW / 2) + 12;
@@ -323,6 +341,8 @@ export function landmarkBuildingCanvas(b: { i0: number; j0: number; w: number; d
 
 /** 48차: 명소 건물 높이 (그림 위쪽 여백 계산에도 쓴다) */
 export function landmarkTop(h: number, key: LandmarkBuild) {
+  if (key === 'arc') return 850;
+  if (key === 'grandpalais') return Math.max(h, 300);
   return key === 't21' ? Math.max(h, 190) : key === 'emporium' ? 118 : key === 'emquartier' ? 124 : key === 'emqtower' ? 176 : Math.max(h, 120);
 }
 

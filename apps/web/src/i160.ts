@@ -10,9 +10,12 @@ export interface T160 {
   rmTotal: string; rmAfter: string; rmShort: string; rmNeedAmt: string; rmNeedTo: string; rmGets: string;
   /** 오락실 */
   arc: import('./arcade.ts').ArcadeText;
+  /** 관리자 이동: 파리 시험 구역 */
+  parisTest: string;
 }
 
 const ko: T160 = {
+  parisTest: '파리 · 샹젤리제 (시험)',
   miss: '헛방',
   rmBalHeaven: '현실 계좌 잔액', rmBalTemple: '지갑 + 통장', rmAmt: '보낼 노전', rmUnit: '닢', rmMax: '최대', rmRate: '환율 · 1닢 = {r}',
   rmSend: '보내는 돈', rmFee: '수수료', rmFeeDisc: '선업 할인 {d}%', rmTotal: '계좌에서 나가는 돈', rmAfter: '보낸 뒤 잔액',
@@ -20,6 +23,7 @@ const ko: T160 = {
   arc: { title: ['격투 게임', '인형 뽑기', '리듬 게임'], how: ['막대가 가운데 금빛 칸에 들 때 누르세요 (화면 · 스페이스). 먼저 세 대!', '집게가 인형 위에 올 때 누르세요. 한가운데를 잡아야 합니다.', '음표가 금빛 선에 닿을 때 그 줄을 누르세요 (A · S · D). 열여덟 중 열셋!'], start: '시작', win: 'YOU WIN', lose: 'YOU LOSE', you: '나', cpu: 'CPU', hit: '명중!', miss: '헛손질', slip: '미끄러졌다…', perfect: 'PERFECT', good: 'GOOD', tap: '눌러서 집게를 내린다' },
 };
 const th: T160 = {
+  parisTest: 'ปารีส · ช็องเซลีเซ (ทดสอบ)',
   miss: 'พลาด',
   rmBalHeaven: 'ยอดเงินในบัญชีโลกจริง', rmBalTemple: 'กระเป๋า + บัญชี', rmAmt: 'โอบอลที่จะส่ง', rmUnit: 'โอบอล', rmMax: 'สูงสุด', rmRate: 'อัตรา · 1 โอบอล = {r}',
   rmSend: 'เงินที่ส่ง', rmFee: 'ค่าธรรมเนียม', rmFeeDisc: 'ส่วนลดบุญ {d}%', rmTotal: 'เงินที่ออกจากบัญชี', rmAfter: 'ยอดคงเหลือหลังส่ง',
@@ -27,6 +31,7 @@ const th: T160 = {
   arc: { title: ['เกมต่อสู้', 'ตู้คีบตุ๊กตา', 'เกมจังหวะ'], how: ['กดตอนแถบอยู่ในช่องสีทองตรงกลาง (แตะจอ · สเปซบาร์) ใครตีโดนครบสามก่อนชนะ!', 'กดตอนคีบอยู่เหนือตุ๊กตา ต้องคีบตรงกลางพอดี', 'กดเลนนั้นตอนโน้ตถึงเส้นทอง (A · S · D) ให้โดน 13 จาก 18!'], start: 'เริ่ม', win: 'YOU WIN', lose: 'YOU LOSE', you: 'ฉัน', cpu: 'CPU', hit: 'โดน!', miss: 'พลาด', slip: 'หลุดมือ…', perfect: 'PERFECT', good: 'GOOD', tap: 'แตะเพื่อปล่อยคีบ' },
 };
 const en: T160 = {
+  parisTest: 'Paris · Champs-Élysées (test)',
   miss: 'Miss',
   rmBalHeaven: 'Earthly account balance', rmBalTemple: 'Wallet + account', rmAmt: 'Obols to send', rmUnit: 'obols', rmMax: 'Max', rmRate: 'Rate · 1 obol = {r}',
   rmSend: 'Amount sent', rmFee: 'Fee', rmFeeDisc: 'good-deed discount {d}%', rmTotal: 'Taken from your account', rmAfter: 'Balance after',

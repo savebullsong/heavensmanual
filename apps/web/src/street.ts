@@ -25,6 +25,28 @@ async function loadAtlas(name: string): Promise<Atlas> {
 }
 
 export let kitOk = false;
+// 160차 파리: 오스만 건물 조각(frbld · 구역 색) · 파리 소품(frprops · 색 그대로) · 개선문 · 그랑 팔레 그림(webp — png의 1/10) — 파리에 들어갈 때만 불러온다
+let frb: Atlas | null = null, frp: Atlas | null = null;
+export interface BigArt { img: HTMLImageElement; ax: number; ay: number }
+const frBig: Record<string, BigArt> = {};
+let parisP: Promise<boolean> | null = null;
+export function parisReady(): Promise<boolean> {
+  return (parisP ??= (async () => {
+    try {
+      const img = (n: string) => artUrl(`sprites/${n}.webp`).then((u) => new Promise<HTMLImageElement>((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = u; }));
+      const js = (n: string) => artUrl(`sprites/${n}.json`).then((u) => fetch(u)).then((r) => r.json());
+      const [a, b, meta, day, night, gmeta, gday, gnight] = await Promise.all([loadAtlas('frbld'), loadAtlas('frprops'), js('arc'), img('arc-day'), img('arc-night'), js('gp'), img('gp-day'), img('gp-night')]);
+      frb = a; frp = b;
+      frBig['arc-day'] = { img: day, ax: meta.day.ax, ay: meta.day.ay };
+      frBig['arc-night'] = { img: night, ax: meta.night.ax, ay: meta.night.ay };
+      frBig['gp-day'] = { img: gday, ax: gmeta.day.ax, ay: gmeta.day.ay };
+      frBig['gp-night'] = { img: gnight, ax: gmeta.night.ax, ay: gmeta.night.ay };
+      return true;
+    } catch { parisP = null; return false; }
+  })());
+}
+/** 160차: 구운 큰 명소 그림 (개선문) — 불러오지 않았으면 null */
+export function parisBig(key: string): BigArt | null { return frBig[key] ?? null; }
 export const streetReady: Promise<boolean> = (async () => {
   try {
     [bld, ground, cars, props] = await Promise.all(['bld', 'ground', 'cars', 'props'].map(loadAtlas));
@@ -83,6 +105,7 @@ const TOWER = new Set(['office', 'mall', 'department_store', 'coworking_space', 
 
 /** 층수: 변환기 높이(px = 16 + 층 × 15) → 위층 개수 */
 export function upperFloors(b: Building) {
+  if (b.fr) return b.w * b.d <= 2 ? 0 : 5; // 160차 파리: 오스만 건물은 모두 같은 높이 (처마 높이를 맞춘 거리)
   if (b.cat === 'ujusae') return 1;
   if (b.w * b.d <= 2) return 0; // 118차: 한두 칸짜리 조각 건물은 단층 (지도 자료의 쪼가리가 굴뚝처럼 높이 솟던 것 — 소이 카우보이 입구 등)
   const lv = Math.max(1, Math.round((b.h - 16) / 15));
@@ -91,8 +114,10 @@ export function upperFloors(b: Building) {
   return Math.max(0, Math.min(b.old ?? cap, cap, lv - 1)); // 114차 달동네 곁은 낮은 빌라
 }
 export function buildingTop(b: Building, low = false) {
-  return GPX + (low ? 0 : upperFloors(b)) * UPX + PPX;
+  return GPX + (low ? 0 : upperFloors(b)) * UPX + PPX + (b.fr && !low && upperFloors(b) ? FR_MANSARD : 0);
 }
+/** 160차: 망사르드 지붕 높이 (처마 위 아연 경사면 + 완만한 윗면) */
+export const FR_MANSARD = 54;
 
 function groundKind(b: Building, face: Face, k: number, n: number, onSign: boolean, r: () => number): string {
   if (b.cat === 'ujusae') return onSign && k === Math.floor(n / 2) ? 'wooddoor' : 'wood';
@@ -150,6 +175,7 @@ const NEON = ['#ff4fa0', '#3fe0ff', '#ff3a30', '#ffd23a', '#4cff8a', '#b46cff'];
 const KO_FONT = "'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', sans-serif";
 const TH_FONT = "'Noto Sans Thai Looped', 'Noto Sans Thai', Thonburi, 'Leelawadee UI', Tahoma, sans-serif";
 export function drawBuildingKit(b: Building, signText: string, night: boolean, low = false, opt: SignOpt = {}) {
+  if (b.fr && frb) return drawParisKit(b, signText, night, low);
   const { i0, j0, w, d } = b;
   const i1 = i0 + w, j1 = j0 + d;
   const nU = low ? 0 : upperFloors(b);
@@ -381,6 +407,188 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
   }
   if (b.mafia) mafiaDoor(g, P, i0 + w / 2, j1, night); // 100차 간판 없는 사무실의 철문
   return { canvas: c, x: minX, y: topY };
+}
+// ───────────────────────── 160차 파리: 오스만 양식 건물 ─────────────────────────
+// 구운 조각(frbld): 1층+중이층 · 위층 다섯(1층 창 · 귀족층 발코니 · 창 · 창 · 5층 발코니) · 처마 돌림띠 · 지붕창. 망사르드 지붕은 면으로 그린다.
+const FR_FASCIA = ['#1f3a2e', '#26272b', '#3b1d22', '#1d2b44', '#3e3326', '#2c3b3a'];
+const FR_AWN = ['#7a1e24', '#1f4a35', '#20304e', '#8a3a1e', '#5a1f3a'];
+const FR_DOOR = ['#24382c', '#3a1f1d', '#1e2738', '#2b2622', '#33302a'];
+const FR_UPS = ['frwin', 'frnoble', 'frwin', 'frwin', 'frtop'];
+const FR_SERIF = "'Cormorant Garamond', 'Playfair Display', Didot, 'Bodoni 72', 'Libre Baskerville', Georgia, 'Noto Serif', 'Times New Roman', serif";
+/** 1층 칸 종류: 간판 면은 가게(가끔 큰 아치 · 카페), 대문 하나 · 옆면은 가게 · 벽 · 대문. 폭동 흔적(riot)은 판자 · 불탄 가게 */
+function frGround(b: Building, face: Face, k: number, n: number, onSign: boolean, r: () => number): string {
+  const riot = (b as { riot?: number }).riot ?? 0, kd = kindOf(b);
+  const doorAt = n >= 3 ? (hash(b.i0 + (face === 'L' ? 1 : 7), b.j0) % Math.max(1, n - 2)) + 1 : -1;
+  if (k === doorAt) return 'frdoor';
+  const x = r();
+  if (riot === 2 && (onSign || face === 'L') && x < 0.45) return 'frburnt';
+  if (riot && (onSign || face === 'L') && x < (riot === 2 ? 0.7 : 0.32)) return 'frboard';
+  if (onSign && (kd === 'cafe' || kd === 'restaurant' || kd === 'bar' || kd === 'pub') && Math.abs(k - (n - 1) / 2) < 1.6) return 'frcafe';
+  if (onSign || face === 'L') return n >= 4 && (k % 3 === 1) && hash(b.i0, b.j0 + 3) % 3 === 0 ? 'frlux' : 'frshop';
+  return x < 0.45 ? 'frwall' : x < 0.85 ? 'frshop' : 'frlux';
+}
+function drawParisKit(b: Building, signText: string, night: boolean, low: boolean) {
+  const { i0, j0, w, d } = b;
+  const i1 = i0 + w, j1 = j0 + d;
+  const nU = low ? 0 : upperFloors(b);
+  const roofZ = GPX + nU * UPX;
+  const MH = nU ? FR_MANSARD : 0;
+  const top = roofZ + PPX + MH;
+  const r = rng(hash(i0, j0) + 17);
+  const MX = 36, MT = 76, MB = 28;
+  const minX = (i0 - j1) * (TW / 2) - MX;
+  const topY = (i0 + j0) * (TH / 2) - top - MT;
+  const W = (w + d) * (TW / 2) + MX * 2, H = (w + d) * (TH / 2) + top + MT + MB;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  const img = g.createImageData(W, H);
+  const D = img.data;
+  const P = (x: number, y: number, z: number): [number, number] => [Math.round((x - y) * (TW / 2) - minX), Math.round((x + y) * (TH / 2) - topY - z)];
+  const hs = hash(i0 + 5, j0 + 9);
+  const wall = b.color && /^#/.test(b.color) ? b.color : '#e2d5bb';
+  const trim = mix(wall, '#f6f0e2', 0.38);
+  const base = ['#000000', wall, trim, '#2f3a45', '#ece8de', '#1d2023', '#171311', night ? '#ffd79a' : '#6e5238', '#c4a273', FR_AWN[hs % FR_AWN.length], '#efe7d2', '#e4e0d6', FR_DOOR[(hs >>> 3) % FR_DOOR.length], '#8a96a2', '#4a6e3a', FR_FASCIA[(hs >>> 5) % FR_FASCIA.length]];
+  const pal = base.map((h, k) => (k === 7 && night ? glow(h) : ramp(h)));
+  const lit = glow('#f6d28e'), darkGlass = ramp('#161d26');
+  const A = frb!;
+  const put = (key: string, sx: number, sy: number, glassMode: 0 | 1 | 2 = 0) => {
+    const m = A.meta[key];
+    if (!m) return;
+    const [ax, ay, mw, mh, ox, oy] = m;
+    const X = sx + ox, Y = sy + oy;
+    for (let yy = 0; yy < mh; yy++) {
+      const ty = Y + yy;
+      if (ty < 0 || ty >= H) continue;
+      let si = ((ay + yy) * A.img.width + ax) * 4;
+      for (let xx = 0; xx < mw; xx++, si += 4) {
+        if (A.px[si + 3] < 128) continue;
+        const tx = X + xx;
+        if (tx < 0 || tx >= W) continue;
+        const v = A.px[si], reg = v >> 4, lv = (v & 15) * 3;
+        const rp = reg === 3 && glassMode ? (glassMode === 1 ? lit : darkGlass) : pal[reg];
+        const di = (ty * W + tx) * 4;
+        D[di] = rp[lv]; D[di + 1] = rp[lv + 1]; D[di + 2] = rp[lv + 2]; D[di + 3] = 255;
+      }
+    }
+  };
+  // 밤 창: 파리의 저녁 — 위층 창은 절반쯤 따뜻하게 켜지고, 가게는 모두 켜진다 (불탄 가게는 꺼진 채)
+  const winMode = (): 0 | 1 | 2 => (night ? (r() < 0.5 ? 1 : 2) : 0);
+  const leftSign = b.sign === 'left', rightSign = b.sign === 'right';
+  const kinds = { L: [] as string[], R: [] as string[] };
+  for (let j = j0; j < j1; j++) {
+    const k = j - j0;
+    const gk = frGround(b, 'R', k, d, rightSign, r); kinds.R.push(gk);
+    let [x, y] = P(i1, j + 1, 0);
+    put(`g-${gk}-R`, x, y, night ? (gk === 'frburnt' || gk === 'frboard' ? 2 : 1) : 0);
+    for (let f = 0; f < nU; f++) { [x, y] = P(i1, j + 1, GPX + f * UPX); put(`u-${FR_UPS[f]}-R`, x, y, winMode()); }
+    [x, y] = P(i1, j + 1, roofZ); put('p-frcorn-R', x, y);
+  }
+  for (let i = i0; i < i1; i++) {
+    const k = i - i0;
+    const gk = frGround(b, 'L', k, w, leftSign, r); kinds.L.push(gk);
+    let [x, y] = P(i, j1, 0);
+    put(`g-${gk}-L`, x, y, night ? (gk === 'frburnt' || gk === 'frboard' ? 2 : 1) : 0);
+    for (let f = 0; f < nU; f++) { [x, y] = P(i, j1, GPX + f * UPX); put(`u-${FR_UPS[f]}-L`, x, y, winMode()); }
+    [x, y] = P(i, j1, roofZ); put('p-frcorn-L', x, y);
+  }
+  g.putImageData(img, 0, 0);
+  if (nU) frMansard(g, P, b, roofZ, night, r, put, img, D, W, H);
+  // 간판: 가게 앞 띠(어두운 칠)에 금빛 세리프 글자 — 간판 면의 가게 칸 묶음마다 (긴 묶음 둘까지 · 둘째 묶음은 둘째 가게 이름)
+  if (b.sign && signText) {
+    const left = b.sign === 'left', span = left ? w : d, ks = left ? kinds.L : kinds.R;
+    const AA = (s: number, z: number) => (left ? P(i0 + s, j1, z) : P(i1, j1 - s, z));
+    const shopAt = (s: number) => ['frshop', 'frcafe', 'frlux'].includes(ks[left ? s : span - 1 - s]);
+    const runs: [number, number][] = [];
+    for (let a = 0; a < span; a++) { if (!shopAt(a)) continue; let e = a; while (e < span && shopAt(e)) e++; runs.push([a, e]); a = e; }
+    runs.sort((p, q) => q[1] - q[0] - (p[1] - p[0]));
+    const names = [signText, ((b as { pois?: { n?: string }[] }).pois?.[1]?.n) ?? signText];
+    runs.slice(0, 2).forEach(([a0, e0], q) => {
+      if (q && e0 - a0 < 2) return;
+      const len = Math.min(e0 - a0, 4), mid = (a0 + e0) / 2;
+      const s0 = mid - len / 2 + 0.13, s1 = mid + len / 2 - 0.13, zb = 64;
+      const [sx, sy] = AA((s0 + s1) / 2, zb + 2.6);
+      g.save(); g.translate(sx, sy); g.transform(1, left ? 0.5 : -0.5, 0, 1, 0, 0);
+      const room = (s1 - s0) * 35.8 - 8;
+      let fs = 9, text = names[q].toUpperCase();
+      g.font = `600 ${fs}px ${FR_SERIF}`;
+      while (fs > 6 && g.measureText(text).width > room) { fs -= 0.5; g.font = `600 ${fs}px ${FR_SERIF}`; }
+      if (g.measureText(text).width > room) { while (text.length > 1 && g.measureText(text + '…').width > room) text = text.slice(0, -1); text += '…'; }
+      g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      if (night) { g.shadowColor = 'rgba(255,214,140,0.9)'; g.shadowBlur = 5; }
+      g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillText(text, 0.6, 0.6);
+      g.fillStyle = night ? '#ffe2a6' : '#d9b766'; g.fillText(text, 0, 0);
+      g.restore();
+    });
+  }
+  return { canvas: c, x: minX, y: topY };
+}
+/** 망사르드: 처마 위로 가파른 아연 경사(아래) + 완만한 윗면 · 세로 이음매 · 모서리 선 · 지붕창(칸마다) · 굴뚝(옆집과 맞댄 벽 위) */
+function frMansard(g: CanvasRenderingContext2D, P: (x: number, y: number, z: number) => [number, number], b: Building, roofZ: number, night: boolean, r: () => number,
+  put: (key: string, sx: number, sy: number, gm?: 0 | 1 | 2) => void, img: ImageData, D: Uint8ClampedArray, W: number, H: number) {
+  const { i0, j0, w, d } = b; const i1 = i0 + w, j1 = j0 + d;
+  const z0 = roofZ + 15, z1 = z0 + 40, z2 = z1 + 10;
+  const e1 = 0.26, e2 = Math.min(e1 + 0.6, Math.min(w, d) / 2 - 0.12);
+  const k = night ? 0.42 : 1;
+  const sh = (hex: string, f = 1) => { const c = hex.match(/\w\w/g)!.map((x) => Math.round(parseInt(x, 16) * k * f)); return `rgb(${c[0]},${c[1]},${c[2]})`; };
+  const poly = (pts: [number, number][], fill: string) => { g.beginPath(); g.moveTo(...pts[0]); for (const p of pts.slice(1)) g.lineTo(...p); g.closePath(); g.fillStyle = fill; g.fill(); };
+  // 뒤 두 경사 (거의 가려지지만 빈틈이 없게)
+  poly([P(i0, j0, z0), P(i1, j0, z0), P(i1 - e1, j0 + e1, z1), P(i0 + e1, j0 + e1, z1)], sh('#626d78'));
+  poly([P(i0, j0, z0), P(i0, j1, z0), P(i0 + e1, j1 - e1, z1), P(i0 + e1, j0 + e1, z1)], sh('#5d6873'));
+  // 윗면 (완만한 경사 네 쪽 + 가운데 평지)
+  const T = (e: number, z: number): [number, number][] => [P(i0 + e, j0 + e, z), P(i1 - e, j0 + e, z), P(i1 - e, j1 - e, z), P(i0 + e, j1 - e, z)];
+  const a1 = T(e1, z1), a2 = T(e2, z2);
+  poly([a1[0], a1[1], a2[1], a2[0]], sh('#7d8893'));
+  poly([a1[0], a1[3], a2[3], a2[0]], sh('#7a858f'));
+  poly([a1[3], a1[2], a2[2], a2[3]], sh('#a4aeb8'));                                    // +j 쪽 윗면 (밝게)
+  poly([a1[1], a1[2], a2[2], a2[1]], sh('#939ea9'));
+  poly(a2, sh('#9ba6b0'));
+  // 앞 두 가파른 경사 (아연): +j 면이 해를 받는다
+  const fL: [number, number][] = [P(i0, j1, z0), P(i1, j1, z0), P(i1 - e1, j1 - e1, z1), P(i0 + e1, j1 - e1, z1)];
+  const fR: [number, number][] = [P(i1, j0, z0), P(i1, j1, z0), P(i1 - e1, j1 - e1, z1), P(i1 - e1, j0 + e1, z1)];
+  poly(fR, sh('#77838f'));
+  poly(fL, sh('#8c98a4'));
+  // 세로 이음매 (아연 판 이음) — 가는 선
+  g.lineWidth = 1;
+  g.strokeStyle = night ? 'rgba(0,0,0,0.18)' : 'rgba(40,50,60,0.18)';
+  for (let s = i0 + 0.18; s < i1 - 0.05; s += 0.18) {
+    const u = (s - i0) / w, top = i0 + e1 + u * (w - 2 * e1);
+    g.beginPath(); g.moveTo(...P(s, j1, z0)); g.lineTo(...P(top, j1 - e1, z1)); g.stroke();
+  }
+  for (let s = j0 + 0.18; s < j1 - 0.05; s += 0.18) {
+    const u = (s - j0) / d, top = j0 + e1 + u * (d - 2 * e1);
+    g.beginPath(); g.moveTo(...P(i1, s, z0)); g.lineTo(...P(i1 - e1, top, z1)); g.stroke();
+  }
+  // 모서리 선 (아연 덮개) · 윗면 끝 띠
+  g.strokeStyle = sh('#c3ccd4'); g.lineWidth = 1.2;
+  for (const [a, c2] of [[P(i1, j1, z0), P(i1 - e1, j1 - e1, z1)], [P(i0, j1, z0), P(i0 + e1, j1 - e1, z1)], [P(i1, j0, z0), P(i1 - e1, j0 + e1, z1)]] as [[number, number], [number, number]][]) { g.beginPath(); g.moveTo(...a); g.lineTo(...c2); g.stroke(); }
+  g.beginPath(); g.moveTo(...a1[3]); g.lineTo(...a1[2]); g.lineTo(...a1[1]); g.stroke();
+  // 지붕창: 칸마다 (끝 칸은 모서리 빗면과 겹치니 뺀다) — 구운 조각 (밤엔 몇 개만 불)
+  const img2 = g.getImageData(0, 0, W, H);
+  D.set(img2.data); // 그린 지붕 위에 조각을 얹도록 화소 버퍼를 맞춘다
+  const dz = z0 + 3, de = 0.1;
+  for (let j = j0 + (d >= 3 ? 1 : 0); j < j1 - (d >= 3 ? 1 : 0); j++) { const [x, y] = P(i1 - de, j + 1, dz); put('dm-fr-R', x, y, night ? (r() < 0.4 ? 1 : 2) : 0); }
+  for (let i = i0 + (w >= 3 ? 1 : 0); i < i1 - (w >= 3 ? 1 : 0); i++) { const [x, y] = P(i, j1 - de, dz); put('dm-fr-L', x, y, night ? (r() < 0.4 ? 1 : 2) : 0); }
+  g.putImageData(img, 0, 0);
+  // 굴뚝: 옆집과 맞댄 벽(i0 · i1 쪽) 위에 줄지어 — 토기 굴뚝 머리
+  if (!frp) return;
+  const spots: [number, number][] = [];
+  const along = Math.max(1, Math.floor((d - 2 * e2) / 3.2));
+  for (let q = 0; q < along; q++) {
+    const jj = j0 + e2 + ((q + 0.5) * (d - 2 * e2)) / along;
+    spots.push([i0 + e2 + 0.35, jj]);
+    if (r() < 0.6) spots.push([i1 - e2 - 0.35, jj]);
+  }
+  if (w >= 9) spots.push([i0 + w / 2, j0 + e2 + 0.4]);
+  spots.sort((a, c2) => a[0] + a[1] - (c2[0] + c2[1]));
+  for (const [x, y] of spots) {
+    const m = frp.meta[`chim-${hash(Math.round(x * 3), Math.round(y * 3)) % 2}`];
+    if (!m) continue;
+    const [px, py] = P(x, y, z2);
+    if (night) { g.save(); g.filter = 'brightness(0.45)'; }
+    g.drawImage(frp.img, m[0], m[1], m[2], m[3], px + m[4], py + m[5], m[2], m[3]);
+    if (night) g.restore();
+  }
 }
 /**
  * 100차 간판 없는 사무실: +j 면 가운데 검은 철문 하나 — 간판 · 유리 없이 들여다보는 구멍 · 우편 틈 · 손잡이 · 문 위 알전구(밤이면 노란 빛) ·
@@ -792,6 +1000,7 @@ export function drawGroundKit(z: Zone, i0: number, j0: number, clip?: { i0: numb
     g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dashed ? [12, 14] : []);
     g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
   };
+  const medCol = z.city === 'paris' ? 'rgba(238,236,228,0.92)' : '#d8b63c'; // 160차 파리: 가운데 선도 흰색
   for (const l of z.beyond ? z.lanes.concat(z.beyond.lanes) : z.lanes) {
     if (l.j < j0 - 1 || l.j > j1 || l.i1 < i0 || l.i0 >= i1) continue;
     const mid = Math.floor((Math.max(l.i0, i0) + Math.min(l.i1, i1 - 1)) / 2);
@@ -807,9 +1016,9 @@ export function drawGroundKit(z: Zone, i0: number, j0: number, clip?: { i0: numb
         if (!ok && s >= 0) { line(l.j, s, i - 1, 'rgba(225,222,212,0.85)', true); s = -1; }
       }
     }
-    else if (up === 'median') line(l.j, l.i0, l.i1, '#d8b63c', false);
+    else if (up === 'median') line(l.j, l.i0, l.i1, medCol, false);
     else if (up === 'walk') { line(l.j, l.i0, l.i1, '#8e877b', false, 3); line(l.j, l.i0, l.i1, '#c9c2b4', false, 1); }
-    if (down === 'median') line(l.j + 1, l.i0, l.i1, '#d8b63c', false);
+    if (down === 'median') line(l.j + 1, l.i0, l.i1, medCol, false);
     else if (down === 'walk') { line(l.j + 1, l.i0, l.i1, '#8e877b', false, 3); line(l.j + 1, l.i0, l.i1, '#c9c2b4', false, 1); }
   }
   g.setLineDash([]);
@@ -841,7 +1050,7 @@ function paintTramRails(g: CanvasRenderingContext2D, lines: [number, number][][]
 }
 // ───────────────────────── 차 · 소품 ─────────────────────────
 function sub(a: Atlas, key: string) {
-  const id = `${a === cars ? 'c' : 'p'}:${key}`;
+  const id = `${a === cars ? 'c' : a === frp ? 'f' : 'p'}:${key}`;
   let hit = texCache.get(id);
   if (!hit) {
     const m = a.meta[key];
@@ -861,5 +1070,5 @@ export function carSprite(model: string, dir: 1 | -1) {
   return sub(cars, `${model}-${dir > 0 ? 'se' : 'nw'}`);
 }
 export function propSprite(kind: string, variant = 0) {
-  return sub(props, `${kind}-${variant}`) ?? sub(props, `${kind}-0`);
+  return sub(props, `${kind}-${variant}`) ?? sub(props, `${kind}-0`) ?? (frp ? sub(frp, `${kind}-${variant % 2}`) ?? sub(frp, `${kind}-0`) : null);
 }

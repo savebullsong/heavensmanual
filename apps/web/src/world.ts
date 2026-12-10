@@ -85,6 +85,8 @@ const SUCC_WING: Record<number, [number, number, number, number]> = {
 };
 /** 113차 홍콩: 빨간 택시가 가장 흔하고 · 2층 버스 · 툭툭 · 오토바이 택시 없음 */
 const HK_CARS = ['taxi-hk', 'taxi-hk', 'taxi-hk', 'taxi-hk', 'sedan-white', 'sedan-black', 'sedan-silver', 'sedan-silver', 'van-white', 'van-white', 'suv-black', 'hatch-white', 'bus-hk', 'bus-hk'];
+/** 160차 파리: 작은 해치백 · 검은 세단(택시 대신 · 아직 파리 택시 그림은 없다) · 은색 · 흰 승합차 · 오토바이 — 툭툭 · 픽업 · 분홍 택시 없음 */
+const PARIS_CARS = ['hatch-white', 'hatch-white', 'hatch-mint', 'hatch-yellow', 'sedan-black', 'sedan-black', 'sedan-silver', 'sedan-silver', 'sedan-white', 'sedan-blue', 'suv-black', 'van-white', 'moto'];
 const SEOUL_CARS = ['sedan-white', 'sedan-white', 'sedan-black', 'sedan-silver', 'sedan-silver', 'sedan-blue', 'sedan-red', 'taxi-seoul', 'taxi-seoul', 'suv-black', 'suv-white', 'hatch-yellow', 'van-white', 'pickup', 'moto', 'bus-blue']; // 88차: 서울 택시(주황) · SUV · 해치백 · 승합차 · 파란 시내버스
 /** 22차: 거리 사람 모습 묶음 (구역을 옮겨도 이어 쓴다) */
 const LOOK_POOL = new Map<string, Look[]>();
@@ -1376,9 +1378,12 @@ export class WorldScene {
     else {
       this.setupCityHaze();
       for (let n = 0; n < PED_COUNT; n++) this.spawnNpc('passer');
+      // 160차 파리 시험 구역: 행인만 — 방콕식 거리의 적 · 염소 · 들개 · 택시 승강장 · 맨홀 공사 · 필드 보스는 아직 두지 않는다
+      const paris = this.zone.city === 'paris';
       // 21차: 거리의 적은 구역 위험도대로 뽑는다 (rollThug). 수는 그대로(14)
-      for (let n = 0; n < this.streetHostiles(); n++) this.spawnNpc('thug');
+      if (!paris) for (let n = 0; n < this.streetHostiles(); n++) this.spawnNpc('thug');
       if (this.realm === 'real') { this.setupStreetLife(decProps); for (let n = 0; n < (this.zone.id === 'seoul-gangnam' || this.zone.city === 'hk' ? 26 : 10); n++) this.spawnNpc('passer'); this.setupCrowds(); } // 58차 · 124차 거리의 무리: 강남역~신논현은 최대 번화가 — 행인을 더 // 19차: 사람이 더 북적이게 · 42차: 시민을 더
+      if (paris) { /* 파리: 아래 방콕 · 서울 · 홍콩 거리 생활은 건너뛴다 */ } else {
       if (this.realm === 'real' && Math.random() < 0.7) this.spawnGoat(); // 24차: 떠도는 염소 (구역마다 있을 수도, 없을 수도)
       if (this.realm === 'real' && this.zone.city !== 'hk' && Math.random() < 0.75) this.spawnDogs(); // 48차: 들개 무리 (113차: 코즈웨이베이 한복판엔 들개 떼가 없다)
       this.setupTaxiRanks(); // 87차: 거리 양 끝의 택시 승강장 (47차 공항 정류장 표지는 없앴다)
@@ -1388,6 +1393,7 @@ export class WorldScene {
       if (this.realm === 'real' && (!this.zone.city || this.zone.harbour)) this.spawnFieldBosses(); // 31차: 수쿰빗 필드 보스 (113차: 홍콩 거리엔 없다 · 128차: 홍콩 부두엔 로팅)
       if (this.realm === 'real') this.setupHarbour(); // 128차 홍콩 부두: 방파제의 다라 · 괴이한 싱시
       if (this.realm === 'real') { this.setupMuay(); this.setupStock(); this.setupHk(); } // 83차 아속의 무에타이 고수 · 강남의 주식 아저씨 · 113차 홍콩 거리
+      }
       if (this.realm === 'real') { sealPockets(this.zone); this.fronts.clear(); } // 128차: 택시 승강장 · 고가 기둥 · 노점이 막아 새로 갇힌 틈도 막는다 (문 앞이 그 안에 잡히지 않게)
     }
     if (this.zone.interior?.kind === 'home' && (this.zone.interior.age ?? 3) < 3) {
@@ -1484,13 +1490,17 @@ export class WorldScene {
       if ((p.kind as string) === 'telescope') this.teleSpots.push([p.i, p.j]); // 54차 망원경 (곁에 서면 들여다본다)
       if (p.kind === 'swimmer' || HARBOUR_BOB.has(p.kind)) this.bobbers.push({ s, y0: y, ph: (p.i * 1.7 + p.j * 0.9) % 6.28 }); // 128차 묶인 배 · 부표도 물결 따라 // 53차 물에 뜬 사람 · 튜브 · 매트가 물결 따라 오르내린다
       if (this.zone.heavenGen && ZOO_KINDS.has(p.kind)) { const pen = ZOO_PENS.find(([a, b]) => p.i > a && p.i < a + 5 && p.j > b && p.j < b + 6); const fr = animalFrames(p.kind); if (fr) { s.texture = fr.frames[0]; s.anchor.set(fr.ax, fr.ay); } if (pen) this.zooAnimals.push({ s, x: p.i + 0.5, y: p.j + 0.5, tx: p.i + 0.5, ty: p.j + 0.5, wait: Math.random() * 4, pen: [pen[0], pen[1]], sp: p.kind === 'flamingo' ? 0.5 : p.kind === 'elephant' || p.kind === 'panda' ? 0.3 : p.kind === 'giraffe' ? 0.45 : 0.4, ph: Math.random() * 6, frames: fr?.frames, rest: false }); } // 46차 걷는 동물 · 51차 걷는 동작
-      if (p.kind === 'pillar' || p.kind === 'lamp' || p.kind === 'tree') {
+      if (p.kind === 'pillar' || p.kind === 'lamp' || p.kind === 'tree' || p.kind === 'lampfr' || p.kind === 'treefr' || p.kind === 'morris') {
         const w = s.width, h = s.height, x0 = x - w * pt.ax, y0 = y - h * pt.ay;
         this.addTall(s, x0, y0, x0 + w, y0 + h);
       }
-      if (p.kind === 'lamp') {
+      // 160차 파리 폭동: 불탄 차 셋 중 둘은 아직 타오르고(불 혀 · 검은 연기) · 스쿠터 더미는 잔불과 연기
+      if (p.kind === 'carburnt' && (p.i * 3 + p.j) % 3 !== 0) { this.addFire(x + 4, y - 14, 'pyre', s.zIndex + 0.001); this.addSmoke(x + 4, y - 40, s.zIndex + 0.002, 1); }
+      else if (p.kind === 'scootpile') { this.addFire(x, y - 6, 'brazier', s.zIndex + 0.001); this.addSmoke(x, y - 18, s.zIndex + 0.002, 0.6); }
+      if (p.kind === 'lamp' || p.kind === 'lampfr') {
         const glow = new Sprite(this.glowTex());
         glow.anchor.set(0.5);
+        if (p.kind === 'lampfr') glow.position.set(x, y - 110); else // 160차 파리 가로등: 기둥 꼭대기 네모 등
         glow.position.set(x + 19, y - 136);
         glow.blendMode = 'add';
         this.lights.addChild(glow);
@@ -2158,6 +2168,7 @@ export class WorldScene {
     return this.zone.city === 'seoul' || /^seoul-/.test(this.zone.id) ? 'ko' : /^bkk-/.test(this.zone.id) ? 'th' : null;
   }
   private signOf(b: Building): [string, SignOpt] {
+    if (b.fr) return [mainPoi(b)?.n ?? '', {}]; // 160차 파리: 간판은 프랑스어 가게 이름 그대로 (금빛 세리프)
     const nm = this.nameOf(b), local = this.signLocal(), p = mainPoi(b);
     if (local && local !== 'zh' && b.cat === 'billboard') return [dictFor(local).bbName, { style: local }]; // 83차 광고판 빌딩도 그 나라 말로
     if (local && b.citytop) { const [s1, s2] = ROOF_SIGN[b.citytop]; return [s1, { style: local, sign2: s2 }]; } // 158차 전망대 간판
@@ -5290,6 +5301,30 @@ export class WorldScene {
     this.objects.addChild(g);
     this.liveFires.push({ g, x, y, ...spec, seed: Math.random() * 10, sparks: [] });
   }
+  // ───── 160차 파리: 불탄 차 위로 오르는 연기 (아래는 검고 위로 갈수록 옅은 잿빛 · 바람에 조금 밀린다) ─────
+  private smokes: { g: Graphics; x: number; y: number; k: number; acc: number; puffs: { x: number; r: number; t: number; life: number; d: number }[] }[] = [];
+  private addSmoke(x: number, y: number, z: number, k = 1) {
+    const g = new Graphics(); g.zIndex = z; g.eventMode = 'none';
+    this.objects.addChild(g);
+    this.smokes.push({ g, x, y, k, acc: Math.random(), puffs: [] });
+  }
+  private updateSmoke(dt: number) {
+    if (!this.smokes.length) return;
+    const vx0 = -this.camera.x / this.zoom, vy0 = -this.camera.y / this.zoom, vw = this.app.screen.width / this.zoom, vh = this.app.screen.height / this.zoom;
+    for (const s of this.smokes) {
+      if (s.g.destroyed) continue;
+      if (s.x < vx0 - 120 || s.x > vx0 + vw + 160 || s.y < vy0 - 60 || s.y - 260 > vy0 + vh) { if (s.puffs.length) { s.puffs = []; s.g.clear(); } continue; }
+      s.acc += dt * 5 * s.k;
+      while (s.acc > 1) { s.acc -= 1; s.puffs.push({ x: (Math.random() - 0.5) * 10 * s.k, r: (4 + Math.random() * 4) * (0.6 + 0.4 * s.k), t: 0, life: 3.2 + Math.random() * 1.8, d: Math.random() }); }
+      s.puffs = s.puffs.filter((q) => (q.t += dt) < q.life);
+      s.g.clear();
+      for (const q of s.puffs) {
+        const u = q.t / q.life, fade = Math.min(1, u / 0.08) * (1 - u);
+        const col = u < 0.3 ? 0x231f1c : u < 0.6 ? 0x3c3835 : 0x5d5955;
+        s.g.circle(s.x + q.x + u * u * 46 * s.k + Math.sin(q.t * 1.7 + q.d * 6) * 3, s.y - u * 170 * s.k, q.r + u * 30 * s.k).fill({ color: col, alpha: 0.4 * fade });
+      }
+    }
+  }
   private updateFires(dt: number) {
     if (!this.liveFires.length) return;
     const t0 = this.time;
@@ -7592,7 +7627,7 @@ export class WorldScene {
     this.jobSignT -= dt;
     if (this.jobSignT > 0) return;
     this.jobSignT = this.jobSigns.length ? 2 : 0.5; // 표지가 없을 때는 자주 본다 (구역에 막 들어왔을 때 바로 서게)
-    const on = this.realm === 'real' && !this.zone.interior && !this.zone.hell && !!this.hooks.jobOpt;
+    const on = this.realm === 'real' && !this.zone.interior && !this.zone.hell && !!this.hooks.jobOpt && this.zone.city !== 'paris'; // 160차 파리 시험 구역: 일자리 체계는 아직
     const ks: number[] = [];
     if (on) this.zone.buildings.forEach((_, k) => { if (this.hooks.jobOpt!(k)?.post) ks.push(k); });
     const tag = dictFor(this.zone.city === 'seoul' || /^seoul-/.test(this.zone.id) ? 'ko' : this.zone.city === 'hk' ? 'en' : 'th').jobSignTag; // 120차: 구인 표지도 그 나라 말로 (서울 · 방콕 · 홍콩 영어)
@@ -10866,7 +10901,7 @@ export class WorldScene {
         const l = lanes[Math.floor(Math.random() * lanes.length)];
         if (l) {
           const a = Math.max(l.i0, r.i0 - 3), b = Math.min(l.i1, r.i1 + 3);
-          const ms = (z.city === 'seoul' ? SEOUL_CARS : z.city === 'hk' ? HK_CARS : CAR_MODELS).filter((m) => !m.startsWith('bus')); // 56차: 지도 밖 차로에는 버스를 보내지 않는다 (차도 폭을 알 수 없다)
+          const ms = (z.city === 'seoul' ? SEOUL_CARS : z.city === 'hk' ? HK_CARS : z.city === 'paris' ? PARIS_CARS : CAR_MODELS).filter((m) => !m.startsWith('bus')); // 56차: 지도 밖 차로에는 버스를 보내지 않는다 (차도 폭을 알 수 없다)
           const ct = carSprite(ms[Math.floor(Math.random() * ms.length)], l.dir);
           if (ct && b - a > 6) {
             c.s.texture = ct.tex; c.s.anchor.set(ct.ax, ct.ay);
@@ -10969,7 +11004,7 @@ export class WorldScene {
       const want = Math.max(1, Math.floor((lane.i1 - lane.i0) / 70)) * (2 / 3);
       const n = Math.floor(want) + (Math.random() < want % 1 ? 1 : 0);
       for (let k = 0; k < n && this.cars.length < MAX_CARS; k++) {
-        let models = this.zone.city === 'seoul' ? SEOUL_CARS : this.zone.city === 'hk' ? HK_CARS : CAR_MODELS; // 24차: 서울엔 툭툭·분홍 택시가 없다
+        let models = this.zone.city === 'seoul' ? SEOUL_CARS : this.zone.city === 'hk' ? HK_CARS : this.zone.city === 'paris' ? PARIS_CARS : CAR_MODELS; // 24차: 서울엔 툭툭·분홍 택시가 없다
         if (!this.laneWide(lane)) models = models.filter((m) => !m.startsWith('bus')); // 56차: 버스는 위아래가 모두 차도인 넓은 길의 안쪽 차로에만 (좁은 길에서 차체가 인도로 넘어오던 것)
         const model = models[Math.floor(Math.random() * models.length)];
         const ct = carSprite(model, lane.dir);
@@ -17542,6 +17577,7 @@ export class WorldScene {
     this.updateGoatFx(dt); // 33차
     this.updateChimney(dt); // 34차
     this.updateFires(dt); // 46차
+    this.updateSmoke(dt); // 160차 파리 연기
     if (this.zooAnimals.length) this.updateZoo(dt); // 46차
     if (this.pods.length) this.updatePod(dt); // 92차 회당 부활 칸 문 · 93차 샤워존
     if (this.zone.hell && !this.zone.interior && this.hooks.dropList) { this.dropPollT -= dt; if (this.dropPollT <= 0) { this.dropPollT = 8; void this.syncDrops(); } }

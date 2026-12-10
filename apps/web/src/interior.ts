@@ -28,6 +28,7 @@ export function setHeavenVisit(v: boolean) { heavenVisit = v; }
 let ownerVisit = false;
 export function setOwnerVisit(v: boolean) { ownerVisit = v; }
 export function canEnter(b: Building) {
+  if (b.fr) return false; // 160차 파리 시험 구역: 가게 안은 아직 없다 (방콕식 가게 안이 열리지 않게)
   const p = mainPoi(b);
   if ((b as { citytop?: string }).citytop) return true; // 158차 전망대
   if (b.cat === 'condo' && (adminVisit || ownerVisit)) return true;

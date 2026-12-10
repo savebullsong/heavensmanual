@@ -22,7 +22,7 @@ import { startGameCfg, bankRates, dropCfg, xchCfg, xchW, hungerCfg } from './gam
 import { preloadPortrait, portraitUrl, type PortraitSlot } from './portraits.ts';
 import { loadingShow, loadingProgress, loadingHide, loadingDrop, preloadLoadingArt } from './loading.ts';
 import { sukhumvitTestZone, decodeZone, walkable, tileAt, buildingFront, designateMafia, sealPockets, type Zone, type Building, type InteriorInfo } from './zone.ts';
-import { streetReady } from './street.ts';
+import { streetReady, parisReady } from './street.ts';
 import { ARRIVALS, rollArrival, arrivalLook, type Arrival, type Look, type Outfit } from './character.ts';
 import { t, lang, setLang, LANGS, dictFor, type Lang } from './i18n.ts';
 import { load, save, freezeSaves, syncBank, bankCityOf, type Slot, type Stash, type BankCity } from './state.ts';
@@ -463,18 +463,21 @@ const SEOUL_IDS = ['seoul-seocho', 'seoul-gangnam', 'seoul-yeoksam', 'seoul-rena
 // 113차: 홍콩은 작은 도시 — 코즈웨이베이 한 구역 (우주새 없음 · 처음 서는 곳은 헤네시 로드 백화점 사거리)
 const HK_IDS = ['hk-causeway', 'hk-harbour']; // 128차: 코즈웨이베이 북쪽 부두(피풍당) — 코즈웨이베이 북쪽 끝 줄로 걸어 올라간다
 const ALL_ZONES = [...ZONE_IDS, ...SEOUL_IDS, ...HK_IDS];
+/** 160차: 시험 구역 (관리자만 — 파리 샹젤리제). 지도 · 망원경 · 도시 목록에는 넣지 않는다 */
+const TEST_ZONES = ['paris-champs'];
+const testZoneOk = (id: string) => TEST_ZONES.includes(id) && (!!net.account()?.admin || import.meta.env.DEV);
 const homeZone = () => (state.region === 'seoul' ? 'seoul-gangnam' : state.region === 'hk' ? 'hk-causeway' : 'bkk-asok');
 /** 113차: 구역의 도시 (도시 표시가 없으면 방콕) */
 const cityOfZone = (z: { city?: string } | null | undefined): 'bkk' | 'seoul' | 'hk' => (z?.city === 'seoul' ? 'seoul' : z?.city === 'hk' ? 'hk' : 'bkk');
 const zoneCache = new Map<string, Promise<Zone>>();
 function loadZone(id: string): Promise<Zone> {
   if (id === HEAVEN_ID) { let h = zoneCache.get(id); if (!h) zoneCache.set(id, (h = Promise.resolve(heavenZone()))); return h; } // 35차: 천국 1층은 구름 위에 따로 짓는다
-  if (!ALL_ZONES.includes(id)) id = homeZone();
+  if (!ALL_ZONES.includes(id) && !testZoneOk(id)) id = homeZone();
   let p = zoneCache.get(id);
   if (!p) {
     p = artUrl(`zones/${id}.json`).then((u) => fetch(u))
       .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-      .then((j) => { const z = decodeZone(j); designateHomes(z); markOwned(z); nameSeoulBanks(z, (i, k) => walkable(z, i, k)); designatePost(z as never, (i, k) => walkable(z, i, k)); designateWorship(z as never, (i, k) => walkable(z, i, k)); designateMafia(z); designateLaw(z as never, (i, k) => walkable(z, i, k)); tagLandmarks(z, LANDMARKS); designateCowboy(z, (i, k) => tileAt(z, i, k) === 'walk'); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); return z; }) // 35차: 아속·강남에 분양 중인 집과 가구점
+      .then((j) => { const z = decodeZone(j); if (z.city === 'paris') { sealPockets(z); return z; } designateHomes(z); markOwned(z); nameSeoulBanks(z, (i, k) => walkable(z, i, k)); designatePost(z as never, (i, k) => walkable(z, i, k)); designateWorship(z as never, (i, k) => walkable(z, i, k)); designateMafia(z); designateLaw(z as never, (i, k) => walkable(z, i, k)); tagLandmarks(z, LANDMARKS); designateCowboy(z, (i, k) => tileAt(z, i, k) === 'walk'); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); return z; }) // 35차: 아속·강남에 분양 중인 집과 가구점
       .catch(() => { zoneCache.delete(id); return sukhumvitTestZone(); });
     zoneCache.set(id, p);
   }
@@ -1139,7 +1142,7 @@ async function enterWorld(at: 'door' | [number, number] = 'door', zoneId?: strin
   restInShop();
   dropInterior();
   // 어느 구역: 우주새 문 = 아속. 자리로 들어가면 주어진 구역 → 지금 서 있던 현실 구역 → 아속 (모르는 구역(옛 저장)이면 우주새 문 앞)
-  if (zoneId !== undefined && !ALL_ZONES.includes(zoneId) && zoneId !== HEAVEN_ID) { at = 'door'; zoneId = undefined; }
+  if (zoneId !== undefined && !ALL_ZONES.includes(zoneId) && zoneId !== HEAVEN_ID && !testZoneOk(zoneId)) { at = 'door'; zoneId = undefined; }
   const zid = at === 'door' ? homeZone() : zoneId ?? (world && !world.zone.hell && !world.zone.interior && ALL_ZONES.includes(world.zone.id) && cityOfZone(world.zone) === (state.region ?? 'bkk') ? world.zone.id : homeZone());
   if (inHell()) { enterHell(hellState().floor, 'shop'); return; }
   const zidH = realm() === 'heaven' ? HEAVEN_ID : zid; // 35차: 천국은 현실 지도가 아니라 천국 1층
@@ -1151,7 +1154,7 @@ async function enterWorld(at: 'door' | [number, number] = 'door', zoneId?: strin
   ui.hidden = false;
   ui.className = 'scene loading';
   ui.textContent = t().loading;
-  const [zone] = await Promise.all([loadZone(zidH), streetReady]);
+  const [zone] = await Promise.all([loadZone(zidH), streetReady, zidH.startsWith('paris-') ? parisReady() : null]);
   ui.hidden = true;
   ui.textContent = '';
   ui.className = '';
@@ -1369,7 +1372,7 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
  * 관리자: 지옥 n층 휴식 마을로 바로 옮겨 간다 (지도 확인용). 지옥 밖(현실·천국·귀신)에서 왔으면 그 세계를 적어 두고
  * '원래 세계로' 단추로 돌아간다 — 환생이 아니라 시찰에서 돌아오는 것이라 몸·돈·업은 그대로다
  */
-function adminTeleport(to: number | 'back' | 'heaven' | 'bkk' | 'seoul' | 'hk' | 'goat' | 'border' | 'terrace' | 'hlobby' | 'home' | 'condo' | 'apt' | 'random') {
+function adminTeleport(to: number | 'back' | 'heaven' | 'bkk' | 'seoul' | 'hk' | 'paris' | 'goat' | 'border' | 'terrace' | 'hlobby' | 'home' | 'condo' | 'apt' | 'random') {
   if (!net.account()?.admin || busy || dlg.isOpen) return;
   document.querySelector('.set-panel')?.remove();
   closeMenus();
@@ -1410,6 +1413,14 @@ function adminTeleport(to: number | 'back' | 'heaven' | 'bkk' | 'seoul' | 'hk' |
     save(state);
     if (world) { world.destroy(); world = null; net.leaveZone(); }
     enterWorld('door');
+    return;
+  }
+  // 160차: 파리 시험 구역 (관리자만 · 현실로) — 도시 체계(화폐 · 공항 · 사람)는 아직 없다. 돌아갈 때는 도시 이동으로
+  if (to === 'paris') {
+    if (realm() !== 'real') { setRealm('real'); delete state.adminTrip; }
+    save(state);
+    if (world) { world.destroy(); world = null; net.leaveZone(); }
+    void loadZone('paris-champs').then((z) => enterWorld([z.door.i, z.door.j], 'paris-champs'));
     return;
   }
   // 31차: 염소대왕의 방(142층) — 지금 묵는 층(없으면 3층) 휴식 마을 위에 연다. 나서면 그 층으로 떨어진다
@@ -13331,7 +13342,7 @@ function renderSettings() {
     const rb = el.querySelector('.tp-random') as HTMLButtonElement; rb.textContent = L.adminRandomBtn; rb.onclick = () => adminTeleport('random');
     const sel = el.querySelector('.tp-select') as HTMLSelectElement;
     const groups: [string, [string, string][]][] = [
-      [L.tripReal, [['city:bkk', `${L.regions.bkk} · ${L.shopName}`], ['city:seoul', `${L.regions.seoul} · ${L.shopName}`], ['city:hk', L.regions.hk], ['home', L.adminHome], ['condo', L.adminCondo], ['apt', L.adminApt]]],
+      [L.tripReal, [['city:bkk', `${L.regions.bkk} · ${L.shopName}`], ['city:seoul', `${L.regions.seoul} · ${L.shopName}`], ['city:hk', L.regions.hk], ['city:paris', X160[lang()].parisTest], ['home', L.adminHome], ['condo', L.adminCondo], ['apt', L.adminApt]]],
       [L.tripHeaven, [['heaven', L.adminHeaven], ['terrace', L.adminTerrace]]],
       [L.tripHell, [...Array.from({ length: OPEN_FLOORS }, (_, k) => [`floor:${k + 1}`, L.adminFloor.replace('{n}', String(k + 1))] as [string, string]), ['hlobby', L.adminHellLobby], ['goat', L.adminGoat]]],
       [L.adminWorlds, [['border', L.adminBorder]]],
@@ -13345,7 +13356,7 @@ function renderSettings() {
     sel.onchange = () => {
       const v = sel.value; if (!v) return;
       if (v.startsWith('floor:')) adminTeleport(Number(v.slice(6)));
-      else if (v.startsWith('city:')) adminTeleport(v.slice(5) as 'bkk' | 'seoul' | 'hk');
+      else if (v.startsWith('city:')) adminTeleport(v.slice(5) as 'bkk' | 'seoul' | 'hk' | 'paris');
       else adminTeleport(v as 'heaven' | 'goat' | 'border' | 'terrace' | 'hlobby' | 'home' | 'condo' | 'apt' | 'random');
     };
     // 34차: 관리자 도구 — 경제 통계 창 · 성능 표시 (켜고 끄기)
