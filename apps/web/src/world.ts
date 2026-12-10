@@ -9138,7 +9138,9 @@ export class WorldScene {
     const used = new Set<string>();
     const person = (role: FrRole, look: Look, at: [number, number] | null, o: { kind?: Walker['kind']; weapon?: string | null; armor?: string[]; dir?: Dir; still?: Walker['still']; dx?: number; dy?: number; size?: number } = {}) => {
       if (!at) return null;
+      this.prioDress = role === 'isan' || role === 'monk' || role === 'reporter'; // 이름 있는 이는 먼저 굽는다 (개선문 곁에 일행만 서 있고 이산로지가 늦게 나타나던 것)
       const w = this.makeWalker(look, at[0], at[1], o.kind ?? 'soul', o.weapon ?? null, o.armor ?? []);
+      this.prioDress = false;
       w.fr = role; w.dir = o.dir ?? 'sw'; w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 99999; w.home = [at[0], at[1]];
       w.x = at[0] + 0.5 + (o.dx ?? 0); w.y = at[1] + 0.5 + (o.dy ?? 0);
       if (o.still) w.still = o.still;
