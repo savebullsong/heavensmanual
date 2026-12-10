@@ -37,6 +37,7 @@ import { X124, faithAngel } from './i124.ts';
 import { X128 } from './i128.ts';
 import { X157 } from './i157.ts';
 import { X158, ROOF_SIGN } from './i158.ts';
+import { X159 } from './i159.ts';
 import { X130 } from './i130.ts';
 import { X131 } from './i131.ts';
 import { HEAVEN_ID } from './heavenworld.ts';
@@ -282,6 +283,8 @@ interface Walker {
   punchAlt?: boolean; // 29차: 다음 주먹은 어느 손으로
   pend: { to: Walker; dmg: number; at: number; crit?: boolean; splash?: number } | null; // 동작이 닿는 순간 들어갈 피해 · 104차 splash = 양손 근접의 곁 피해 바탕
   wait: number;
+  /** 159차: 홀로 쓰러진 노인 (조용히 사라진다) */
+  elderGone?: boolean;
   isPlayer: boolean;
   kind: 'player' | NpcKind | 'remote';
   rid?: string; rinfo?: RemoteInfo; rpos?: NetPos; // 다른 사람 (실시간)
@@ -877,7 +880,7 @@ const CIV: Record<Civ, { w: number; hp: number; dmg: number; brave: number; vis?
   office: { w: 18, hp: 0.85, dmg: 0.8, brave: 0.25 },
   student: { w: 12, hp: 0.75, dmg: 0.75, brave: 0.3 },
   auntie: { w: 13, hp: 1.0, dmg: 1.2, brave: 0.65, vis: ['umbrella', 0.45] },
-  elder: { w: 8, hp: 0.6, dmg: 0.7, brave: 0.4, vis: ['umbrella', 0.4] },
+  elder: { w: 13, hp: 0.6, dmg: 0.7, brave: 0.4, vis: ['umbrella', 0.4] }, // 159차: 8 → 13 (거리에 노인이 너무 드물었다 · 걸음도 느리다)
   worker: { w: 11, hp: 1.9, dmg: 2.3, brave: 0.92, vis: ['wrench', 0.55] },
   bouncer: { w: 5, hp: 2.8, dmg: 3.0, brave: 1, hid: ['knife', 0.3] },
   rider: { w: 12, hp: 1.5, dmg: 1.7, brave: 0.85, rally: true },
@@ -6762,6 +6765,8 @@ export class WorldScene {
       existing.pend = null;
       existing.tour = tour;
       existing.civ = civ;
+      existing.sprite.alpha = 1; existing.elderGone = undefined; existing.wait = 0; // 159차: 쓰러져 사라졌던 노인이 다른 사람으로 다시 걷는다
+      existing.speed = civ === 'elder' ? 0.5 + Math.random() * 0.2 : 0.75 + Math.random() * 0.35;
       this.dress(existing, look, weapon, civArmor);
       this.makeWeak(existing, weak);
       this.makeGang(existing, gang);
@@ -6771,6 +6776,7 @@ export class WorldScene {
     const w = this.makeWalker(look, spot[0], spot[1], kind, weapon, civArmor);
     w.tour = tour;
     w.civ = civ;
+    if (civ === 'elder') w.speed = 0.5 + Math.random() * 0.2; // 159차 노인은 천천히
     this.makeWeak(w, weak);
     this.makeGang(w, gang);
     if (arms) this.applyPasserArms(w, arms, tier);
@@ -6922,6 +6928,61 @@ export class WorldScene {
     const key = sc ? `${sc.i},${sc.j}` : '';
     if (key && key !== this.scopeAt) this.hooks.heavenAct('scope');
     this.scopeAt = key;
+  }
+  /**
+   * 159차 거리의 노인이 아주 가끔 홀로 쓰러진다 (현실 거리에서 25~55분에 한 번쯤 · 내 곁 4~11칸의 걷는 노인 중 하나).
+   * 멈춰 서서 사망 전조의 한 마디 → 숨을 고르는 짧은 소리 → 쓰러진다 → 곁의 행인이 놀라 부른다 → 14초 뒤 몹처럼 흐려져 사라진다 (다른 사람으로 다시 걷는다).
+   * 방장 · 혼자일 때만 굴린다 (손님 화면은 방장의 행인을 비춘다 — 말풍선 · 쓰러짐이 함께 간다). 싸우는 중 · 컷신 · 정벌 중엔 없다
+   */
+  private elderT = 900 + Math.random() * 900;
+  private elderEv: { w: Walker; t: number; stage: 0 | 1 | 2; by: Walker | null; said: string; wt: number } | null = null;
+  private updateElderDeath(dt: number) {
+    const ev = this.elderEv;
+    if (ev) {
+      const w = ev.w;
+      if (!this.walkers.includes(w) || w.sprite.destroyed) { this.elderEv = null; return; }
+      if (ev.stage < 2 && (w.down > 0 || w.target || w.flee > 0)) { w.wait = 0; this.elderEv = null; return; } // 누가 건드렸으면 그만 (그 사이 일은 싸움대로)
+      const L = X159[lang()], sx = (w.look.sex === 'f' ? 'f' : 'm') as 'm' | 'f';
+      if (ev.said) { // 첫 마디: 몸이 그려진 뒤에 (막 갈아입은 몸은 그림이 늦게 온다 — 허공에 말하지 않게) · 2초 안에 못 하면 말없이
+        ev.wt += dt;
+        if (w.cs && w.sprite.visible) { this.bubble(w, ev.said, true); if (w.bubble) w.bubbleT = 3.6; ev.said = ''; } else if (ev.wt > 2) ev.said = ''; // 마지막 말은 읽을 만큼 오래
+        return;
+      }
+      ev.t += dt;
+      if (ev.stage === 0 && ev.t >= 3.4) { ev.stage = 1; if (Math.random() < 0.6) this.bubble(w, L.elderGasp[Math.floor(Math.random() * L.elderGasp.length)], true); }
+      else if (ev.stage === 1 && ev.t >= 5.6) {
+        ev.stage = 2; w.wait = 0; w.path = []; w.elderGone = true;
+        w.down = 14; w.act = { anim: 'fall', t: 0 }; w.hp = 0;
+        sfx.thud(this.spotOf(w));
+        ev.by = this.walkers.filter((o) => o !== w && o.kind === 'passer' && !o.mirror && o.down <= 0 && !o.target && Math.hypot(o.x - w.x, o.y - w.y) < 7).sort((a, b) => Math.hypot(a.x - w.x, a.y - w.y) - Math.hypot(b.x - w.x, b.y - w.y))[0] ?? null;
+      } else if (ev.stage === 2) {
+        if (ev.by && ev.t >= 7 && ev.t - dt < 7 && ev.by.down <= 0 && !ev.by.target) { const b = L.bystander; this.bubble(ev.by, b[Math.floor(Math.random() * b.length)].replace('{g}', L.g[sx]), true); if (ev.by.bubble) ev.by.bubbleT = 3; }
+        if (w.down > 0 && w.down < 2) w.sprite.alpha = Math.max(0, w.down / 2); // 몹처럼 흐려진다
+        if (w.down <= 0 || !w.elderGone) this.elderEv = null;
+      }
+      return;
+    }
+    if (this.realm !== 'real' || this.zone.hell || this.zone.interior || this.zone.heavenGen || this.netRole === 'guest' || this.dead || this.cutscene || this.crusade || this.combatT < 8) return;
+    this.elderT -= dt;
+    if (this.elderT > 0) return;
+    if (!this.startElderDeath(false)) this.elderT = 40; // 곁에 노인이 없으면 조금 뒤에 다시 본다
+  }
+  /** 노인 하나를 골라 시작한다 (force: 개발용 — 곁에 노인이 없으면 가까운 행인을 노인으로 입힌다) */
+  startElderDeath(force: boolean) {
+    if (this.elderEv) return false; // 한 번에 한 사람
+    const p = this.player;
+    const ok = (w: Walker, lo: number, hi: number) => { const d = Math.hypot(w.x - p.x, w.y - p.y); return w.kind === 'passer' && !w.mirror && w.down <= 0 && !w.target && w.flee <= 0 && !w.elderGone && d >= lo && d <= hi; };
+    let w = this.walkers.filter((o) => o.civ === 'elder' && ok(o, 4, 11)).sort(() => Math.random() - 0.5)[0];
+    if (!w && force) {
+      w = this.walkers.filter((o) => o.civ === 'elder' && ok(o, 2, 20))[0] ?? this.walkers.filter((o) => ok(o, 2, 14)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+      if (w && w.civ !== 'elder') { const arm: string[] = []; w.civ = 'elder'; w.tour = undefined; this.dress(w, this.civLook('elder', arm), null, arm); }
+    }
+    if (!w) return false;
+    w.path = []; w.wait = 1e9; w.speed = Math.min(w.speed, 0.6);
+    const L = X159[lang()], sx = (w.look.sex === 'f' ? 'f' : 'm') as 'm' | 'f';
+    this.elderEv = { w, t: 0, stage: 0, by: null, said: L.elderSay[Math.floor(Math.random() * L.elderSay.length)].replace('{sp}', L.sp[sx]), wt: 0 };
+    this.elderT = 1500 + Math.random() * 1800; // 다음은 25~55분 뒤
+    return true;
   }
   /**
    * 158차 옥상 전망대: 난간 앞 망원경에 멈춰 서면 묻는다 (앞 줄 망원경은 한 칸 안쪽 · 오른쪽 줄 망원경은 왼쪽 칸).
@@ -14074,6 +14135,7 @@ export class WorldScene {
       this.hooks.say(this.npcName(w), `${L.monsterLook} ${cond}`);
       return;
     }
+    if (pd.kind === 'look' && w.elderGone) { this.hooks.say(this.npcName(w), X159[lang()].goneLook); return; } // 159차 홀로 쓰러진 노인
     if (pd.kind === 'look') {
       const cond = L.hpWords[r > 0.85 ? 0 : r > 0.5 ? 1 : r > 0.25 ? 2 : 3];
       this.hooks.say(this.npcName(w), `${kind === 'suturer' ? L.suturerLook : w.gang === 'robber' ? L.robberLook : w.gang === 'mafia' ? L.mafiaLook : w.gang ? (this.gangText(w.gang, 'Look') as string) : w.tour ? L.touristLook : w.civ ? L.civ[w.civ].look : L.inspect[kind as 'passer' | 'thug']} ${cond}`);
@@ -17433,6 +17495,7 @@ export class WorldScene {
     this.checkHutDoor(); // 46차 구름 위 오두막 문
     this.checkSkyLift(); this.checkScope(); // 90차 지붕 빌딩 승강기 · 전망대 망원경
     this.checkRooftop(dt); // 158차 옥상 전망대 망원경 · 난간
+    this.updateElderDeath(dt); // 159차 홀로 쓰러지는 노인
     this.checkBed(); // 47차 침대
     if (this.zone.interior?.kind === 'hpalace' || this.zone.interior?.kind === 'hprison' || (this.zone.interior?.kind === 'hdept' && this.zone.interior.dept === 6)) this.updatePalace(dt); // 52차 번호판 · 번호표 · 창구 · 53차 구내식당 배식
     if (this.zone.interior?.kind === 'mall') this.updateMall(); // 52차 몰 가게 앞 · 에스컬레이터

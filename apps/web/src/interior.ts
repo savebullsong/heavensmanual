@@ -4631,9 +4631,9 @@ export function clerkLook(kind: string, seed: number): Look {
 // 금빛 사슬 둘에 매달린 금테 판 · 상아빛 판(징벌국은 검붉은 판) · 위 가운데 작은 후광 장식 · 왼쪽 금빛 원 안의 국 표지 · 새긴 듯한 글씨.
 // 방 그림에 1배로 찍지 않고 S배로 따로 그려 줄여 세운다 — 휴대폰(화면 2~3배)에서도 글씨가 또렷하다.
 const HSIGN_NAMES: Record<string, string[]> = {
-  ko: ['사무국', '징벌국', '신앙국', '통행국', '청원국', '화장실', '구내식당', '주민센터', '천사 휴게실', '환생국', '하계국'],
-  th: ['สำนักเลขาธิการ', 'สำนักลงทัณฑ์', 'สำนักศรัทธา', 'สำนักผ่านแดน', 'สำนักคำร้อง', 'ห้องน้ำ', 'โรงอาหาร', 'ศูนย์บริการชาวบ้าน', 'ห้องพักเทวดา', 'สำนักเกิดใหม่', 'สำนักโลกเบื้องล่าง'],
-  en: ['Secretariat', 'Punishment', 'Faith', 'Passage', 'Petitions', 'Restrooms', 'Cafeteria', "Residents' Center", 'Angel Lounge', 'Rebirth Bureau', 'Lower Realms Bureau'],
+  ko: ['사무국 출장소', '징벌국 출장소', '신앙국 출장소', '통행국 출장소', '청원국 출장소', '화장실', '구내식당', '주민센터', '천사 휴게실', '환생국 출장소', '하계국 출장소'], // 159차: 1층은 처음 온 영혼만 보는 작은 출장소 (본청은 위층)
+  th: ['สำนักเลขาธิการ (สาขา)', 'สำนักลงทัณฑ์ (สาขา)', 'สำนักศรัทธา (สาขา)', 'สำนักผ่านแดน (สาขา)', 'สำนักคำร้อง (สาขา)', 'ห้องน้ำ', 'โรงอาหาร', 'ศูนย์บริการชาวบ้าน', 'ห้องพักเทวดา', 'สำนักเกิดใหม่ (สาขา)', 'สำนักโลกเบื้องล่าง (สาขา)'],
+  en: ['Secretariat Branch', 'Punishment Branch', 'Faith Branch', 'Passage Branch', 'Petitions Branch', 'Restrooms', 'Cafeteria', "Residents' Center", 'Angel Lounge', 'Rebirth Branch', 'Lower Realms Branch'],
 };
 function rrect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
