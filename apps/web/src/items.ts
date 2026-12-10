@@ -555,8 +555,8 @@ export const ITEMS: ItemDef[] = [
   ] as [string, number, number, string, string, string][]).map(([key, price, heal, ko, th, en]): ItemDef => ({ key, cat: 'goods', price, heal, store: 'cafe', now: true, name: { ko, th, en } })),
   // 25차 지옥 1층 마스크 팔이 소녀의 바구니: 검은 마스크(헬멧 자리 · 현실로도 가져간다 · 훔치기 +2%) · 화염방사기(하루 5분)
   // 40차: 지옥의 큰 갑옷 — 층마다 천 색이 다르다
-  { key: 'ashhauberk', cat: 'armor', price: 5000, def: 8, hell: true, sale: [1], sprite: 'hauberk', icon: 'hauberk', tint: '#5a5550', name: { ko: '재 사슬 장포', th: 'เสื้อเกราะโซ่ยาวเถ้า', en: 'Ash chain hauberk' } },
-  { key: 'boghauberk', cat: 'armor', price: 7500, def: 10, hell: true, sale: [2], sprite: 'hauberk', icon: 'hauberk', tint: '#3e4a2e', name: { ko: '늪 이끼 사슬 장포', th: 'เสื้อเกราะโซ่ยาวตะไคร่บึง', en: 'Bog-moss chain hauberk' } },
+  { key: 'ashhauberk', cat: 'armor', price: 5000, def: 8, hell: true, sale: [1], sprite: 'hauberk', icon: 'hauberk', tint: '#5a5550', name: { ko: '재 긴 사슬갑옷', th: 'เสื้อเกราะโซ่ยาวเถ้า', en: 'Ash chain hauberk' } },
+  { key: 'boghauberk', cat: 'armor', price: 7500, def: 10, hell: true, sale: [2], sprite: 'hauberk', icon: 'hauberk', tint: '#3e4a2e', name: { ko: '늪 이끼 긴 사슬갑옷', th: 'เสื้อเกราะโซ่ยาวตะไคร่บึง', en: 'Bog-moss chain hauberk' } },
   { key: 'sealplate', cat: 'armor', price: 18_000, def: 12, hell: true, sale: [3], sprite: 'platecoat', icon: 'platecoat', tint: '#6a1414', name: { ko: '봉랍 판금 장의', th: 'ชุดเกราะแผ่นครั่งประทับ', en: 'Sealing-wax plate robe' } },
   { key: 'slagplate', cat: 'armor', price: 32_000, def: 13, hell: true, sale: [4], sprite: 'platecoat', icon: 'platecoat', tint: '#3a2a22', name: { ko: '쇳물 판금 갑주', th: 'ชุดเกราะแผ่นน้ำเหล็ก', en: 'Slag plate armor' } },
   { key: 'thornplate', cat: 'armor', price: 144_000, def: 15, hell: true, floor: 4, store: 'drop', sprite: 'platecoat', icon: 'platecoat', tint: '#1e1a1a', name: { ko: '가시 기사의 장갑', th: 'เกราะอัศวินหนาม', en: "Thorn knight's plate" } },

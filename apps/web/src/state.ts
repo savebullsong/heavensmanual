@@ -37,10 +37,10 @@ export interface Save {
   lives?: number; bornAt?: number; illChk?: number; estateDue?: boolean;
   rebornNote?: { rows: { city: BankCity; gross: number; levy: number; nat: number; net: number }[]; side?: 'heaven' | 'hell' };
   /** 156차(4) 매달 세금 내역 (최근 36건) — 달 · 통장 나라 · 합계 · 항목별 */
-  taxLog?: { ym: string; city: BankCity; total: number; items: [string, number][] }[];
+  taxLog?: { ym: string; city: BankCity; total: number; items: [string, number][]; /** 157차: 투자금을 찾을 때 낸 세금 */ inv?: 1 }[];
   /** 50차: 이자를 마지막으로 셈한 달 ('2026-11') · 한 달 투자 상품 (만기 시각 ms) */
   bankMon?: string;
-  invest?: { amt: number; at: number; due: number; kind?: 'safe' | 'mid' | 'risky'; /** 156차(3): 넣은 나라 */ rg?: BankCity }[];
+  invest?: { amt: number; at: number; due: number; kind?: 'safe' | 'mid' | 'risky'; /** 156차(3): 넣은 나라 */ rg?: BankCity; /** 157차: 넣어 둔 채 죽어 다시 태어났다 — 찾을 때 윤회 상속세(어디서 다시 태어났는지) · 나라 상속세를 뗀다 */ est?: 'heaven' | 'hell' }[];
   bag?: Record<string, number>;
   equip?: Partial<Record<Slot, string>>;
   /** 마지막으로 있던 곳: 다시 열면 그 자리에서 (가게 안에서 일하던 중이면 계속 일한다) */

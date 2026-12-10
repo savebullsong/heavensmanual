@@ -27,6 +27,7 @@ import { ARRIVALS, rollArrival, arrivalLook, type Arrival, type Look, type Outfi
 import { t, lang, setLang, LANGS, dictFor, type Lang } from './i18n.ts';
 import { load, save, freezeSaves, syncBank, bankCityOf, type Slot, type Stash, type BankCity } from './state.ts';
 import { X156b, nationalTax, REBIRTH_LEVY, TAX, type Illness, type TaxKey } from './i156b.ts';
+import { X157 } from './i157.ts';
 import { fieldHpMul, cashFloorMul, hellZone, hymnNave, OPEN_FLOORS, floorDef, MONSTERS, GUARDS, TOLL, ATONE_GOAL, GURMA_FULL, GURMA_NAP_MS, setRaidForce, FLOORS, FIELD_BOSS, FLOOR_PAIN } from './hell.ts';
 import type { HellVendor } from './zone.ts';
 import { interiorZone, roomKind as roomKindOf, canEnter, voidZone, drawFurn, setAdminVisit, setOwnerVisit, setHeavenVisit, streetSeller, MALL_FLOORS, setMallFloor, isMall, deptName } from './interior.ts';
@@ -1715,11 +1716,13 @@ const hooks: WorldHooks = {
   died(cause) {
     if (state.flyBuff) { delete state.flyBuff; save(state); } // 118차: 죽으면 비행기에서 아낀 힘도 끝
     // 154차 죽음의 이유: 화면 가운데 붉게 (그 뒤 죽음 창이 뜬다)
-    const why: DeathWhy = realm() === 'heaven' ? 'angel' : deathWhy ?? (cause === 'ill' ? 'ill' : cause === 'heat' ? 'heat' : cause === 'cold' ? 'cold' : cause === 'car' ? 'car' : cause === 'drown' ? 'drown' : cause === 'burn' ? 'burn' : cause === 'thorn' ? 'thorn' : cause === 'starve' ? 'starve' : world?.killedByPk ? 'pk' : cause === 'hell' || cause === 'oremet' || inHell() ? 'demon' : 'beaten');
+    const why: DeathWhy = realm() === 'heaven' ? 'angel' : deathWhy ?? (cause === 'ill' ? 'ill' : cause === 'fall' ? 'fall' : cause === 'heat' ? 'heat' : cause === 'cold' ? 'cold' : cause === 'car' ? 'car' : cause === 'drown' ? 'drown' : cause === 'burn' ? 'burn' : cause === 'thorn' ? 'thorn' : cause === 'starve' ? 'starve' : world?.killedByPk ? 'pk' : cause === 'hell' || cause === 'oremet' || inHell() ? 'demon' : 'beaten');
     deathWhy = null;
     deathBanner(why);
     if (realm() === 'heaven') { heavenFaint(); return; }
-    showDeath(cause === 'ill' ? 'starve' : cause === 'drown' || cause === 'burn' || cause === 'thorn' || cause === 'heat' || cause === 'cold' ? (inHell() ? 'suicide' : 'beaten') : cause, why); // 156차(3): 병사는 싸움 기록 없이 // 156차: 현실의 익사 · 불 · 가시는 현실의 죽음 흐름 그대로 (이유만 다르다)
+    const env = cause === 'drown' || cause === 'burn' || cause === 'thorn' || cause === 'heat' || cause === 'cold' || cause === 'fall';
+    // 157차: 현실의 익사 · 추락 · 더위 · 추위는 싸움 기록(맞아 죽음)을 남기지 않는다 · 지옥에서 치명타에 밀려 떨어진 것은 악마에게 죽은 것 (스스로 뛰어든 것만 씻김에 들지 않는다)
+    showDeath(cause === 'ill' ? 'starve' : env ? (inHell() ? (cause === 'fall' && world?.inFight ? 'hell' : 'suicide') : 'starve') : cause, why); // 156차(3): 병사는 싸움 기록 없이 // 156차: 현실의 익사 · 불 · 가시는 현실의 죽음 흐름 그대로 (이유만 다르다)
   },
   heavenFood(from, cart) {
     heavenFood(from, cart);
@@ -5297,6 +5300,7 @@ const STILLBORN = 0.035; // 24차: 환생할 때 드물게 — 태어나자마�
 function settleEstate(side: 'heaven' | 'hell') {
   if (!state.estateDue) return;
   delete state.estateDue;
+  for (const v of state.invest ?? []) v.est ??= side; // 157차: 넣어 둔 투자는 찾을 때 정산한다 (죽기 직전에 예금을 투자로 돌려 상속세를 피하던 구멍)
   syncBank(state);
   const here = state.bankAt ?? bankCityOf(state.region);
   const accts: [BankCity, number][] = [[here, state.bank ?? 0], ...(Object.entries(state.banks ?? {}) as [BankCity, number][])];
@@ -6459,7 +6463,9 @@ function illCheck(force?: Illness) {
   void illDeath(force ?? pickIllness(ageD / 365));
 }
 function pickIllness(yrs: number): Illness {
-  const w: [Illness, number][] = [['heart', 18], ['stroke', 12], ['aneurysm', 5], ['lung', 10], ['stomach', 9], ['liver', 8], ['pancreas', 5], ['colon', 8], ['leukemia', 4], ['pneumonia', 8], ['kidney', 5], ['dengue', state.region === 'seoul' ? 1 : 9], ['natural', yrs >= 2 ? 15 : 0]];
+  // 157차: 나라마다 많은 사인이 다르다 (한국 = 암 · 심장 · 폐렴 · 뇌혈관, 태국 = 뇌졸중 · 당뇨 · 신장 · 담관암(간흡충) · 뎅기열 · 결핵, 홍콩 = 암 · 폐렴 · 심장) — 대략의 무게
+  const c = state.region === 'seoul' ? 'kr' : state.region === 'hk' ? 'hk' : 'th', by = (kr: number, th: number, hk: number) => (c === 'kr' ? kr : c === 'th' ? th : hk);
+  const w: [Illness, number][] = [['heart', by(14, 12, 13)], ['heartfail', by(5, 4, 5)], ['stroke', by(11, 16, 8)], ['aneurysm', 4], ['lung', by(11, 7, 12)], ['stomach', by(9, 3, 4)], ['liver', by(7, 7, 6)], ['cholangio', by(1, 8, 1)], ['pancreas', by(6, 3, 5)], ['colon', by(8, 5, 9)], ['leukemia', 3], ['pneumonia', by(10, 7, 13)], ['sepsis', by(4, 6, 4)], ['kidney', by(4, 7, 5)], ['diabetes', by(4, 8, 3)], ['cirrhosis', by(3, 5, 2)], ['tb', by(1, 4, 2)], ['dengue', by(0, 7, 1)], ['natural', yrs >= 2 ? 15 : 0]];
   let r = Math.random() * w.reduce((a, [, n]) => a + n, 0);
   for (const [k, n] of w) { if ((r -= n) < 0) return k; }
   return 'heart';
@@ -13960,7 +13966,7 @@ function taxView(box: HTMLElement) {
   if (!any) h += `<p class="tx-none">${escHtml(X.taxNextNone.replace('{x}', cashText(taxFreeBaht(here), here)))}</p>`;
   h += `<h4>${escHtml(X.taxHist)}</h4>`;
   const log = (state.taxLog ?? []).slice(-12).reverse();
-  h += log.length ? log.map((r) => row(`${r.ym} · ${X.bankName[r.city]}`, cashText(r.total, r.city))).join('') : `<p class="tx-none">${escHtml(X.taxHistNone)}</p>`;
+  h += log.length ? log.map((r) => row(`${r.ym} · ${X.bankName[r.city]}${r.inv ? ` · ${X157[lang()].taxHistInv}` : ''}`, cashText(r.total, r.city))).join('') : `<p class="tx-none">${escHtml(X.taxHistNone)}</p>`;
   h += `<h4>${escHtml(X.taxCmp)}</h4><table class="tx-cmp"><tr><th></th><th>${escHtml(X.taxCmpInt)}</th><th>${escHtml(X.taxCmpLife)}</th><th>${escHtml(X.taxCmpFree)}</th></tr>`;
   for (const c of ['seoul', 'bkk', 'hk'] as BankCity[]) {
     const tx = TAX[c], life = tx.life.reduce((a, [, r]) => a + r, 0);
@@ -13986,9 +13992,24 @@ function settleBank(): string[] {
       : v.kind === 'risky' ? (q < 0.05 ? 1.5 + r : q < 0.42 ? 0.15 + r * 0.55 : -(0.25 + r * 0.55))
       : q < 0.5 ? 0.01 + r * 0.17 : q < 0.9 ? -(0.01 + r * 0.19) : (Math.random() < 0.5 ? 1 : -1) * (0.25 + r * 0.2);
     const back = Math.max(0, Math.round(v.amt * (1 + pct * (trait() === 'investor' ? 1.5 : 1)))); // 122차 전업 투자자: 수익 · 손실 1.5배
-    if (v.rg && v.rg !== bankCityOf(state.region)) (state.banks ??= {})[v.rg] = (state.banks[v.rg] ?? 0) + back; else state.bank = (state.bank ?? 0) + back; // 156차(3): 넣은 나라의 통장으로
+    // 157차: 찾을 때 세금 — 수익에는 그 나라 이자 세율(한국 15.4% · 태국 15% · 홍콩 없음) · 전생에 넣은 돈이면 윤회 상속세 · 나라 상속세까지
+    const rg = v.rg ?? bankCityOf(state.region), X7 = X157[lang()], X6 = X156b[lang()];
+    const cg = back > v.amt ? Math.floor((back - v.amt) * TAX[rg].int) : 0;
+    let net = back - cg, levy = 0, nat = 0;
+    if (v.est) { levy = Math.floor(net * REBIRTH_LEVY[v.est]); nat = Math.floor(nationalTax(rg, net - levy, WON_RATE)); net = Math.max(0, net - levy - nat); }
+    if (rg !== bankCityOf(state.region)) (state.banks ??= {})[rg] = (state.banks[rg] ?? 0) + net; else state.bank = (state.bank ?? 0) + net; // 156차(3): 넣은 나라의 통장으로
     ecoLog(back >= v.amt ? 'earn' : 'spend', 'invest', Math.abs(back - v.amt));
-    out.push((v.kind ? `[${L.investKinds[v.kind]}] ` : '') + (back >= v.amt ? L.investUp : L.investDown).replace('{a}', moneyText(v.amt)).replace('{b}', moneyText(back)).replace('{p}', `${pct >= 0 ? '+' : ''}${(pct * 100).toFixed(1)}%`));
+    const cur = (n: number) => cashText(n, rg); // 넣은 나라의 돈으로
+    const paid = cg + levy + nat;
+    out.push((v.kind ? `[${L.investKinds[v.kind]}] ` : '') + (paid > 0 ? X7.invResult : back >= v.amt ? L.investUp : L.investDown).replace('{a}', cur(v.amt)).replace('{b}', cur(back)).replace('{p}', `${pct >= 0 ? '+' : ''}${(pct * 100).toFixed(1)}%`));
+    if (paid > 0) {
+      if (cg) ecoLog('spend', 'tax', cg);
+      if (levy + nat) ecoLog('spend', 'estate', levy + nat);
+      const parts = [...(cg ? [X7.invCg.replace('{n}', cur(cg))] : []), ...(v.est ? [X7.invEst.replace('{p}', String(Math.round(REBIRTH_LEVY[v.est] * 100))).replace('{l}', cur(levy)).replace('{nat}', (nat > 0 ? X6.natTax : X6.natNone)[rg]).replace('{m}', nat > 0 ? cur(nat) : '')] : [])];
+      out.push(X7.invTaxLine.replace('{t}', cur(paid)).replace('{n}', cur(net)).replace('{list}', parts.join(' · ').replace(/\s+$/, '')));
+      (state.taxLog ??= []).push({ ym: monthKey(), city: rg, total: paid, items: [...(cg ? [['cg', cg] as [string, number]] : []), ...(levy + nat ? [['est', levy + nat] as [string, number]] : [])], inv: 1 });
+      if (state.taxLog.length > 36) state.taxLog = state.taxLog.slice(-36);
+    }
   }
   if (due.length) state.invest = (state.invest ?? []).filter((v) => !due.includes(v));
   save(state);

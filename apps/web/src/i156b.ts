@@ -4,7 +4,7 @@
 //   천국에서 → 하계국(환생국과 함께, 5%) · 지옥에서 → 대외국(명부국과 함께, 10%)이 현실 재산을 정산한다
 import type { Lang } from './i18n.ts';
 
-export type Illness = 'heart' | 'stroke' | 'aneurysm' | 'lung' | 'stomach' | 'liver' | 'pancreas' | 'colon' | 'leukemia' | 'pneumonia' | 'kidney' | 'dengue' | 'natural';
+export type Illness = 'heart' | 'stroke' | 'aneurysm' | 'lung' | 'stomach' | 'liver' | 'pancreas' | 'colon' | 'leukemia' | 'pneumonia' | 'kidney' | 'dengue' | 'natural' | 'heartfail' | 'sepsis' | 'cirrhosis' | 'diabetes' | 'tb' | 'cholangio'; // 157차: 심부전 · 패혈증 · 간경화 · 당뇨 합병증 · 결핵 · 담관암 (나라마다 많은 병이 다르다)
 
 export interface T156b {
   /** 다시 태어날 때마다 하나 (우주새 상점 바닥에서 눈을 뜬 직후) */
@@ -89,6 +89,12 @@ const ko: T156b = {
     kidney: '몸이 붓고 숨이 차다.',
     dengue: '뼈마디가 부서질 듯 아프다. 열이 내리지 않는다.',
     natural: '졸음이 쏟아진다. 아주 깊은 졸음이.',
+    heartfail: '몇 걸음에 숨이 턱까지 찬다. 발목이 퉁퉁 부었다.',
+    sepsis: '작은 상처였는데. 온몸이 떨리고 열이 끓는다.',
+    cirrhosis: '먹은 것도 없는데 배가 불러 온다.',
+    diabetes: '아무리 마셔도 목이 마르다. 발끝에 감각이 없다.',
+    tb: '기침이 몇 주째 멎지 않는다. 밤마다 식은땀이 흐른다.',
+    cholangio: '살갗이 누렇다. 오른쪽 갈비뼈 아래가 묵직하게 아프다.',
   },
   illWhy: {
     heart: '당신은 심장마비로 사망했습니다.',
@@ -104,9 +110,15 @@ const ko: T156b = {
     kidney: '당신은 신부전으로 사망했습니다.',
     dengue: '당신은 뎅기열로 사망했습니다.',
     natural: '당신은 잠든 채 자연사했습니다.',
+    heartfail: '당신은 심부전으로 사망했습니다.',
+    sepsis: '당신은 패혈증으로 사망했습니다.',
+    cirrhosis: '당신은 간경화로 사망했습니다.',
+    diabetes: '당신은 당뇨 합병증으로 사망했습니다.',
+    tb: '당신은 결핵으로 사망했습니다.',
+    cholangio: '당신은 담관암으로 사망했습니다.',
   },
   taxTab: '세금', taxNext: '다음 달 예상 세금', taxNextNone: '다음 달에 낼 세금이 없습니다. (잔고 {x}까지는 면제)', taxHist: '세금 납부 내역', taxHistNone: '아직 낸 세금이 없습니다.',
-  taxCmp: '나라별 비교', taxCmpInt: '이자 세금', taxCmpLife: '매달 세금 (잔고)', taxCmpFree: '면제 한도', taxCmpNone: '없음', taxTotal: '합계',
+  taxCmp: '나라별 비교', taxCmpInt: '이자·투자 수익 세금', taxCmpLife: '매달 세금 (잔고)', taxCmpFree: '면제 한도', taxCmpNone: '없음', taxTotal: '합계',
   taxSmsHead: '[{ym}] {bank} 통장에서 세금 {total} 출금', taxSender: { seoul: '국세청', bkk: '태국 국세청', hk: '홍콩 세무국' },
   taxName: {
     int: { seoul: '이자소득세(지방세 포함)', bkk: '이자 원천징수세', hk: '이자 세금' },
@@ -116,7 +128,7 @@ const ko: T156b = {
     ss: { seoul: '사회보험', bkk: '사회보장기금', hk: '사회보험' },
     mpf: { seoul: '퇴직적립금', bkk: '퇴직적립금', hk: '강제퇴직적립금(MPF)' },
   },
-  taxLineNote: '매달 1일 통장에서 그 나라 세금이 한 번에 빠집니다 (문자로 알림).',
+  taxLineNote: '매달 1일 통장에서 그 나라 세금이 한 번에 빠집니다 (문자로 알림). 투자금은 찾을 때 수익에 이자와 같은 세율이 붙습니다.',
 };
 
 const th: T156b = {
@@ -176,6 +188,12 @@ const th: T156b = {
     kidney: 'ตัวบวม หายใจไม่ทัน',
     dengue: 'ปวดข้อแทบแหลก ไข้ไม่ยอมลด',
     natural: 'ง่วงจัด ง่วงลึกเหลือเกิน',
+    heartfail: 'เดินไม่กี่ก้าวก็หอบ ข้อเท้าบวมเป่ง',
+    sepsis: 'แค่แผลเล็ก ๆ แท้ ๆ ตัวสั่นไปหมด ไข้ขึ้นสูง',
+    cirrhosis: 'ไม่ได้กินอะไรเลย แต่ท้องกลับป่องขึ้นเรื่อย ๆ',
+    diabetes: 'ดื่มเท่าไหร่ก็ยังคอแห้ง ปลายเท้าชาไปหมด',
+    tb: 'ไอไม่หยุดมาหลายสัปดาห์ เหงื่อเย็นออกทุกคืน',
+    cholangio: 'ผิวเหลือง ใต้ชายโครงขวาปวดหน่วง ๆ',
   },
   illWhy: {
     heart: 'คุณเสียชีวิตด้วยหัวใจวายเฉียบพลัน',
@@ -191,9 +209,15 @@ const th: T156b = {
     kidney: 'คุณเสียชีวิตด้วยไตวาย',
     dengue: 'คุณเสียชีวิตด้วยไข้เลือดออก',
     natural: 'คุณจากไปอย่างสงบในขณะหลับ',
+    heartfail: 'คุณเสียชีวิตด้วยภาวะหัวใจล้มเหลว',
+    sepsis: 'คุณเสียชีวิตด้วยภาวะติดเชื้อในกระแสเลือด',
+    cirrhosis: 'คุณเสียชีวิตด้วยโรคตับแข็ง',
+    diabetes: 'คุณเสียชีวิตด้วยโรคแทรกซ้อนจากเบาหวาน',
+    tb: 'คุณเสียชีวิตด้วยวัณโรค',
+    cholangio: 'คุณเสียชีวิตด้วยมะเร็งท่อน้ำดี',
   },
   taxTab: 'ภาษี', taxNext: 'ภาษีที่คาดว่าจะถูกหักเดือนหน้า', taxNextNone: 'เดือนหน้าไม่มีภาษีต้องจ่าย (ยอดไม่เกิน {x} ได้รับยกเว้น)', taxHist: 'ประวัติการเสียภาษี', taxHistNone: 'ยังไม่เคยเสียภาษี',
-  taxCmp: 'เทียบแต่ละประเทศ', taxCmpInt: 'ภาษีดอกเบี้ย', taxCmpLife: 'ภาษีรายเดือน (จากยอดเงิน)', taxCmpFree: 'ยอดยกเว้น', taxCmpNone: 'ไม่มี', taxTotal: 'รวม',
+  taxCmp: 'เทียบแต่ละประเทศ', taxCmpInt: 'ภาษีดอกเบี้ย/กำไรลงทุน', taxCmpLife: 'ภาษีรายเดือน (จากยอดเงิน)', taxCmpFree: 'ยอดยกเว้น', taxCmpNone: 'ไม่มี', taxTotal: 'รวม',
   taxSmsHead: '[{ym}] หักภาษีจากบัญชี{bank} {total}', taxSender: { seoul: 'กรมสรรพากรเกาหลี', bkk: 'กรมสรรพากร', hk: 'กรมสรรพากรฮ่องกง' },
   taxName: {
     int: { seoul: 'ภาษีดอกเบี้ย (รวมภาษีท้องถิ่น)', bkk: 'ภาษีหัก ณ ที่จ่ายดอกเบี้ย', hk: 'ภาษีดอกเบี้ย' },
@@ -203,7 +227,7 @@ const th: T156b = {
     ss: { seoul: 'ประกันสังคม', bkk: 'ประกันสังคม', hk: 'ประกันสังคม' },
     mpf: { seoul: 'กองทุนเกษียณ', bkk: 'กองทุนเกษียณ', hk: 'กองทุนสำรองเลี้ยงชีพภาคบังคับ (MPF)' },
   },
-  taxLineNote: 'ทุกวันที่ 1 ของเดือน ภาษีของประเทศนั้นจะถูกหักจากบัญชีครั้งเดียว (แจ้งทาง SMS)',
+  taxLineNote: 'ทุกวันที่ 1 ของเดือน ภาษีของประเทศนั้นจะถูกหักจากบัญชีครั้งเดียว (แจ้งทาง SMS) เงินลงทุนจะถูกหักภาษีจากกำไรในอัตราเดียวกับดอกเบี้ยตอนถอน',
 };
 
 const en: T156b = {
@@ -263,6 +287,12 @@ const en: T156b = {
     kidney: 'You are swollen and breathless.',
     dengue: 'Your joints feel like they are breaking. The fever will not drop.',
     natural: 'A sleepiness pours over you. A very deep one.',
+    heartfail: 'A few steps and you\'re out of breath. Your ankles have swollen up.',
+    sepsis: 'It was only a small cut. Now your whole body shakes with fever.',
+    cirrhosis: 'Your belly keeps swelling, though you\'ve eaten nothing.',
+    diabetes: 'However much you drink, you\'re still thirsty. Your toes have gone numb.',
+    tb: 'The cough hasn\'t stopped in weeks. Cold sweats every night.',
+    cholangio: 'Your skin has turned yellow. A dull ache sits under your right ribs.',
   },
   illWhy: {
     heart: 'You died of a heart attack.',
@@ -278,9 +308,15 @@ const en: T156b = {
     kidney: 'You died of kidney failure.',
     dengue: 'You died of dengue fever.',
     natural: 'You died peacefully in your sleep.',
+    heartfail: 'You died of heart failure.',
+    sepsis: 'You died of sepsis.',
+    cirrhosis: 'You died of cirrhosis of the liver.',
+    diabetes: 'You died of complications of diabetes.',
+    tb: 'You died of tuberculosis.',
+    cholangio: 'You died of bile duct cancer.',
   },
   taxTab: 'Taxes', taxNext: 'Estimated tax next month', taxNextNone: 'No tax due next month (balances up to {x} are exempt).', taxHist: 'Tax payment history', taxHistNone: 'No taxes paid yet.',
-  taxCmp: 'By country', taxCmpInt: 'Interest tax', taxCmpLife: 'Monthly tax (balance)', taxCmpFree: 'Exempt up to', taxCmpNone: 'none', taxTotal: 'Total',
+  taxCmp: 'By country', taxCmpInt: 'Interest & gains tax', taxCmpLife: 'Monthly tax (balance)', taxCmpFree: 'Exempt up to', taxCmpNone: 'none', taxTotal: 'Total',
   taxSmsHead: '[{ym}] Tax of {total} debited from your {bank} account', taxSender: { seoul: 'Korea National Tax Service', bkk: 'Thai Revenue Department', hk: 'HK Inland Revenue Department' },
   taxName: {
     int: { seoul: 'Interest income tax (incl. local)', bkk: 'Interest withholding tax', hk: 'Interest tax' },
@@ -290,7 +326,7 @@ const en: T156b = {
     ss: { seoul: 'Social insurance', bkk: 'Social Security Fund', hk: 'Social insurance' },
     mpf: { seoul: 'Retirement fund', bkk: 'Retirement fund', hk: 'Mandatory Provident Fund (MPF)' },
   },
-  taxLineNote: 'On the 1st of each month, that country\'s taxes are debited from the account in one go (SMS notice).',
+  taxLineNote: 'On the 1st of each month, that country\'s taxes are debited from the account in one go (SMS notice). Investment gains are taxed at the interest rate when you collect them.',
 };
 
 export const X156b: Record<Lang, T156b> = { ko, th, en };

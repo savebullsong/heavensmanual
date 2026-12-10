@@ -35,6 +35,7 @@ import { TX as TRAIT_TX } from './traits.ts';
 import { LB } from './lobby123.ts';
 import { X124, faithAngel } from './i124.ts';
 import { X128 } from './i128.ts';
+import { X157 } from './i157.ts';
 import { X130 } from './i130.ts';
 import { X131 } from './i131.ts';
 import { HEAVEN_ID } from './heavenworld.ts';
@@ -619,7 +620,7 @@ export interface WorldHooks {
   /** 94차: 지옥에서 영혼(사람)을 쓰러뜨렸다 — 그 수만큼 죽음으로 쌓은 씻김이 지워진다 */
   hellKill?(): void;
   hp(hp: number, max: number): void;
-  died(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'starve' | 'drown' | 'burn' | 'thorn' | 'heat' | 'cold' | 'ill'): void; // 156차(2) heat · cold = 열사 · 동사 (더위 · 추위 주사위) · 156차(3) ill = 드문 병사 // 154차 drown · burn · thorn = 지옥의 깊은 물 · 불길 · 가시밭 (죽음의 이유를 따로 보인다 — 처리는 suicide와 같다) // 50차 suicide = 지옥의 물 · 위험한 길에서 스스로 (씻김 횟수에 들지 않는다)
+  died(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'starve' | 'drown' | 'burn' | 'thorn' | 'heat' | 'cold' | 'ill' | 'fall'): void; // 157차 fall = 추락사 (13층 심연 · 맨홀) // 156차(2) heat · cold = 열사 · 동사 (더위 · 추위 주사위) · 156차(3) ill = 드문 병사 // 154차 drown · burn · thorn = 지옥의 깊은 물 · 불길 · 가시밭 (죽음의 이유를 따로 보인다 — 처리는 suicide와 같다) // 50차 suicide = 지옥의 물 · 위험한 길에서 스스로 (씻김 횟수에 들지 않는다)
   menu(title: string, sub: string, options: { label: string; danger?: boolean; act: () => void }[], x: number, y: number): void;
   say(name: string, text: string, portrait?: PortraitSlot): void;
   /** 103차 13층: 인시토르 이벤트가 아직 남았나 · 계단 앞에 닿았다 · 쓰러뜨렸다 */
@@ -1374,6 +1375,7 @@ export class WorldScene {
       if (this.realm === 'real' && Math.random() < 0.7) this.spawnGoat(); // 24차: 떠도는 염소 (구역마다 있을 수도, 없을 수도)
       if (this.realm === 'real' && this.zone.city !== 'hk' && Math.random() < 0.75) this.spawnDogs(); // 48차: 들개 무리 (113차: 코즈웨이베이 한복판엔 들개 떼가 없다)
       this.setupTaxiRanks(); // 87차: 거리 양 끝의 택시 승강장 (47차 공항 정류장 표지는 없앴다)
+      this.setupManholes(decProps); // 157차 공사 중인 맨홀 (도시마다 세 곳)
       if (this.realm === 'real' && this.zone.home) this.placeYunae();
       if (this.realm === 'real' && this.zone.homeAlley) this.setupHomeHood(); // 103차 옛 동네의 암탉 · 한 권사
       if (this.realm === 'real' && (!this.zone.city || this.zone.harbour)) this.spawnFieldBosses(); // 31차: 수쿰빗 필드 보스 (113차: 홍콩 거리엔 없다 · 128차: 홍콩 부두엔 로팅)
@@ -6790,7 +6792,7 @@ export class WorldScene {
   seatPlayer(s: { i: number; j: number; pose: 'sit' | 'lotus'; dir: Dir; dy?: number } | null) {
     const p = this.player;
     this.seat = s;
-    if (s) { this.cancelActs(); p.path = []; p.target = null; p.act = null; this.dress(p, p.look, null, []); this.holdSeat(); }
+    if (s) { this.cancelActs(); p.path = []; p.target = null; p.act = null; p.still = s.pose; this.poseDress(p, p.look, this.gear.armor, s.pose); this.holdSeat(); } // 157차: 입은 옷 그대로 앉는다 (손에 든 것만 내려놓는다)
     else { p.still = undefined; this.dress(p, p.look, this.gear.weapon, this.gear.armor); } // 53차: 일어나면 입던 갑옷 · 든 무기를 그대로 (예전엔 칼을 뺐다 껴야 갑옷이 돌아왔다)
   }
   get seated() { return !!this.seat; }
@@ -10966,7 +10968,7 @@ export class WorldScene {
     // 45차: 천국에서도 천국의 무기는 든다 (침공한 악마와 싸우려고) — 다른 세계의 무기는 gear()가 이미 뺐다
     const changed = g.weapon !== this.gear.weapon || g.armor.join() !== this.gear.armor.join();
     this.gear = g;
-    if (changed && this.player) { const p = this.player; if (p.still === 'doze') this.dozeDress(p, p.look, g.armor); else if (p.still === 'sit' || p.still === 'lotus') this.dress(p, p.look, null, []); else this.dress(p, p.look, g.weapon, g.armor); } // 155차: 앉거나 졸 때 장비가 바뀌어도 그 자세 그대로 (예전엔 갑옷 차림으로 돌아가 선 채로 굳었다)
+    if (changed && this.player) { const p = this.player; if (p.still === 'doze') this.dozeDress(p, p.look, g.armor); else if (p.still === 'sit' || p.still === 'lotus') this.poseDress(p, p.look, g.armor, p.still); else this.dress(p, p.look, g.weapon, g.armor); } // 155차: 앉거나 졸 때 장비가 바뀌어도 그 자세 그대로 (예전엔 갑옷 차림으로 돌아가 선 채로 굳었다)
     if (changed && this.player) for (const r of this.walkers ?? []) if (r.kind === 'reflection' && !r.spar) this.dress(r, this.player.look, g.weapon, g.armor); // 80차: 거울 속 인간은 늘 지금의 나를 입는다 (예전엔 층에 들어올 때의 빈손)
   }
   /** 영혼의 스탯: 생명력 → 최대 체력, 힘 → 피해, 민첩 → 피하기, 신앙 → 치명타·회복 */
@@ -12061,14 +12063,14 @@ export class WorldScene {
       if (!info || !pos) return;
       r = this.makeWalker(info.look, Math.floor(pos.x), Math.floor(pos.y), 'remote', info.weapon, info.armor);
       r.x = pos.x; r.y = pos.y; r.rid = id; r.rinfo = info; r.rpos = pos;
-      if (pos.st && !pos.m) { r.still = pos.st; if (pos.st === 'doze') this.dozeDress(r, info.look, info.armor ?? []); else this.dress(r, info.look, null, []); } // 155차: 앉은 · 조는 사람은 그 자세로 (앉을 땐 맨몸 · 졸 땐 든 것만 내려놓는다)
+      if (pos.st && !pos.m) { r.still = pos.st; this.poseDress(r, info.look, info.armor ?? [], pos.st); } // 155차: 앉은 · 조는 사람은 그 자세로 (앉을 땐 맨몸 · 졸 땐 든 것만 내려놓는다)
       this.walkers.push(r);
       return;
     }
-    if (info && JSON.stringify(info) !== JSON.stringify(r.rinfo)) { r.rinfo = info; if (r.still === 'doze') this.dozeDress(r, info.look, info.armor ?? []); else this.dress(r, info.look, r.still ? null : info.weapon, r.still ? [] : info.armor); }
+    if (info && JSON.stringify(info) !== JSON.stringify(r.rinfo)) { r.rinfo = info; if (r.still === 'doze' || r.still === 'sit' || r.still === 'lotus') this.poseDress(r, info.look, info.armor ?? [], r.still); else this.dress(r, info.look, r.still ? null : info.weapon, r.still ? [] : info.armor); }
     if (pos) {
       const st = pos.st && !pos.m ? pos.st : undefined; // 155차: 앉고 · 쭈그려 졸고 · 일어서는 것을 남의 화면에도
-      if (st !== r.still && r.rinfo) { r.still = st; if (st === 'doze') this.dozeDress(r, r.rinfo.look, r.rinfo.armor ?? []); else this.dress(r, r.rinfo.look, st ? null : r.rinfo.weapon, st ? [] : r.rinfo.armor); }
+      if (st !== r.still && r.rinfo) { r.still = st; if (st) this.poseDress(r, r.rinfo.look, r.rinfo.armor ?? [], st); else this.dress(r, r.rinfo.look, r.rinfo.weapon, r.rinfo.armor); }
       if (pos.a && pos.a !== r.rpos?.a) r.act = { anim: pos.a, t: 0 };
       // 136차: 치거나 쏘는 동안은 표적을 본다 (도망가며 쏠 때 돌아보는 것 — 예전엔 남의 화면에서 걷는 쪽으로 쏘았다) · 쏜 것은 화살 · 총알 · 불길로 그린다
       if (pos.ft) { r.faceAt = [pos.ft[0] + 0.5, pos.ft[1] + 0.5]; r.faceT = 0.7; }
@@ -12436,12 +12438,15 @@ export class WorldScene {
   }
   /** 155차: 쭈그려 졸 때의 차림 — 무기 · 방패(손에 든 것)만 내려놓고 입은 옷 · 모자는 그대로.
    *  그 옷에 조는 그림이 아직 없으면(새로 생긴 옷 등) 예전처럼 맨몸 차림으로 (선 채로 굳지 않게) */
-  private dozeDress(w: Walker, look: Look, armor: string[]) {
+  private dozeDress(w: Walker, look: Look, armor: string[]) { this.poseDress(w, look, armor, 'doze'); }
+  /** 157차: 앉기 · 가부좌 · 쭈그려 졸기의 차림 — 손에 든 것(무기 · 방패)만 내려놓고 입은 옷 · 모자는 그대로.
+   *  입은 것 가운데 하나라도 그 자세 그림이 없으면(새로 생긴 옷 등) 맨몸 차림으로 (선 채로 굳지 않게) */
+  private poseDress(w: Walker, look: Look, armor: string[], pose: 'sit' | 'lotus' | 'doze') {
     const keep = armor.filter((a) => a.split('#')[0] !== 'shield'); // 천 색이 붙은 '그림#색'도
     this.dress(w, look, null, keep);
     if (!keep.length) return;
     const id = w.dressId;
-    void charSet(look, null, keep).then((cs) => { if (w.dressId === id && w.still === 'doze' && !cs.counts.doze) this.dress(w, look, null, []); });
+    void charSet(look, null, keep).then((cs) => { if (w.dressId === id && w.still === pose && !cs.counts[pose]) this.dress(w, look, null, []); });
   }
   private endDoze(p: Walker) {
     if (!this.dozeSat && !this.dozeNodT) return;
@@ -12537,6 +12542,7 @@ export class WorldScene {
   revive(look: Look) {
     const p = this.player;
     this.passage = false; this.passFx = null; // 42차: 건너가는 장면이 끝났다
+    this.endPlunge(); this.brink = null; p.sprite.rotation = 0; p.seatDy = 0; // 157차: 떨어지거나 가라앉은 몸을 되돌린다
     p.sprite.alpha = 1;
     p.act = null;
     p.pend = null;
@@ -13636,6 +13642,24 @@ export class WorldScene {
       }
     }
     const water = !!hd && !this.zone.interior && ti0 >= 0 && tj0 >= 0 && ti0 < this.zone.W && tj0 < this.zone.H && !!hd[tj0 * this.zone.W + ti0];
+    if (!this.edgeWant && !this.zone.interior) { // 157차: 심연의 벼랑 · 현실의 물 · 공사 중인 맨홀 — 세 번 누르면 몸을 던진다
+      const X7 = X157[lang()];
+      if (water && this.zone.hell && floorDef(this.zone.hell.floor).theme === 'abyss') {
+        const sp = this.brinkSpot(ti0, tj0, (i, j) => i < 0 || j < 0 || i >= this.zone.W || j >= this.zone.H || !!hd![j * this.zone.W + i]);
+        if (sp) { this.brinkTap(`ab:${sp.stand[0]},${sp.stand[1]}`, sp.stand, sp.tx, sp.ty, 'fall', X7.brinkAbyss); return; }
+      }
+      if (this.realm === 'real') {
+        const mh = this.manholeAt(ti0, tj0);
+        if (mh) {
+          const sp = this.brinkSpot(mh[0], mh[1], (i, j) => i === mh[0] && j === mh[1]);
+          if (sp) { this.brinkTap(`mh:${mh[0]},${mh[1]}`, sp.stand, mh[0] + 0.5, mh[1] + 0.5, 'fall', X7.brinkHole); return; }
+        }
+        if (ti0 >= 0 && tj0 >= 0 && ti0 < this.zone.W && tj0 < this.zone.H && tileAt(this.zone, ti0, tj0) === 'water' && this.waterBody(ti0, tj0) >= 16) { // 분수 · 작은 연못(몇 칸)에서는 빠져 죽지 않는다
+          const sp = this.brinkSpot(ti0, tj0, (i, j) => i >= 0 && j >= 0 && i < this.zone.W && j < this.zone.H && tileAt(this.zone, i, j) === 'water');
+          if (sp) { this.brinkTap(`wt:${sp.stand[0]},${sp.stand[1]}`, sp.stand, sp.tx, sp.ty, 'drown', X7.brinkWater); return; }
+        }
+      }
+    }
     if (water || this.edgeWant) { // 50차: 지옥의 물은 누른 그 칸으로 · 지도 끝(다음 구역)은 그 끝 칸으로
       const to = water ? [ti0, tj0] as [number, number] : this.nearestWalkable(ti0, tj0);
       if (to && this.walkTo(to[0], to[1]) && fx) this.rippleAt(to[0], to[1]);
@@ -14786,7 +14810,7 @@ export class WorldScene {
     const p = this.player;
     p.path = []; p.target = null; p.act = null;
     p.still = 'sit'; p.dir = 'sw';
-    this.dress(p, p.look, null, []); // 155차: 앉은 그림은 맨몸 차림에만 있다 — 무기 · 갑옷 차림이면 선 채로 굳어 있었다 (예배 자리처럼 내려놓고 앉는다)
+    this.poseDress(p, p.look, this.gear.armor, 'sit'); // 157차: 입은 옷 그대로 주저앉는다 (그 옷에 앉은 그림이 없으면 예전처럼 맨몸 차림)
     this.restSit = true;
     const lines = t().jobRest;
     this.bubble(p, lines[Math.floor(Math.random() * lines.length)]);
@@ -15080,7 +15104,7 @@ export class WorldScene {
     if (from.isPlayer || to.isPlayer) this.splat(to, crit ? 5 : heavy ? 4 : 2);
     const dx = to.x - from.x, dy = to.y - from.y, d = Math.hypot(dx, dy) || 1;
     // 42차: 맞아서 밀려나는 것은 치명타 때만 (보통 타격은 움찔만 한다)
-    if (crit && mine) { const push = (heavy ? 0.5 : 0.42) * (to.kind === 'suturer' && !to.monster ? 0.5 : 1); to.kb = { dx: (dx / d) * push, dy: (dy / d) * push, t: 0.12 }; } // 61차: 남의 싸움 치명타는 밀려나지 않는다 (움찔 · 번쩍만)
+    if (crit && mine) { const push = (heavy ? 0.5 : 0.42) * (to.kind === 'suturer' && !to.monster ? 0.5 : 1) * (to.isPlayer && !from.isPlayer && this.zone.hell ? 1.45 : 1); /* 157차: 지옥에서 치명타를 맞으면 더 크게 밀린다 (벼랑 끝에서 싸우면 떨어질 수 있다) */ to.kb = { dx: (dx / d) * push, dy: (dy / d) * push, t: 0.12 }; } // 61차: 남의 싸움 치명타는 밀려나지 않는다 (움찔 · 번쩍만)
     const [ax, ay] = iso(from.x, from.y), [bx, by] = iso(to.x, to.y);
     const sx = ax + (bx - ax) * 0.7, sy = ay + (by - ay) * 0.7 - 24;
     const n = crit ? 11 : 7;
@@ -15565,6 +15589,183 @@ export class WorldScene {
     this.coins.push({ x: cx, y: cy, amount, sprite: g, fromVictim, life: 120, notes, claimed });
   }
 
+  // ───────────────────────── 157차 몸을 던지는 곳: 13층 심연의 벼랑 · 현실의 물 · 공사 중인 맨홀 ─────────────────────────
+  // 처음 누르면 곁까지 걸어가 멈추고 생각 하나 · 곁에서 두 번째로 누르면 다시 묻는 생각 · 세 번째에 몸을 던진다 (8초 안에)
+  // 두 번 누르기(더블클릭)로는 죽지 않게 세 번. 지옥의 용암 · 늪 같은 물은 예전처럼 걸어 들어간다 (물가가 먼저 아프다)
+  private plungeS: { t: number; x0: number; y0: number; tx: number; ty: number; cause: 'fall' | 'drown'; fx: Graphics | null; puff: boolean } | null = null;
+  private brink: { key: string; n: number; at: number; walk?: boolean } | null = null;
+  /** 몸을 던지는 중 (main 이 대화 · 단추를 막는 데 쓴다) */
+  get plunging() { return !!this.plungeS; }
+  /** 위험한 곳을 눌렀다: stand = 서서 멈출 칸 · (tx, ty) = 몸을 던질 자리 */
+  private brinkTap(key: string, stand: [number, number], tx: number, ty: number, cause: 'fall' | 'drown', warn: [string, string]) {
+    const p = this.player, now = this.time;
+    if (this.dead || this.plungeS || this.riding || this.working?.on || this.workIn || this.camp) return;
+    const near = !p.path.length && Math.hypot(stand[0] + 0.5 - p.x, stand[1] + 0.5 - p.y) < 1.25;
+    const b = this.brink, again = !!b && b.key === key && now - b.at < (b.walk ? 45 : 8); // 걸어가는 데 걸린 시간은 세지 않는다
+    if (!near) { // 곁까지 걸어가 멈춘다 (가는 동안의 생각은 처음 한 번만)
+      if (!again) this.thought(warn[0], 'd');
+      this.brink = { key, n: 1, at: now, walk: true };
+      if (this.walkTo(stand[0], stand[1])) this.rippleAt(stand[0], stand[1]);
+      return;
+    }
+    const n = again ? b!.n + 1 : 1;
+    this.brink = { key, n, at: now };
+    if (n === 1) { this.thought(warn[0], 'd'); return; }
+    if (n === 2) { this.thought(warn[1], 'd'); return; }
+    this.brink = null;
+    this.startPlunge(tx, ty, cause);
+  }
+  /** 위험한 칸(물 · 심연 · 구멍) 곁의 설 칸과 던질 자리: 누른 칸에서 가장 가까운 걸을 수 있는 칸, 그 칸에 맞닿은 위험한 칸 가운데 누른 곳에 가장 가까운 것 */
+  private brinkSpot(ti: number, tj: number, bad: (i: number, j: number) => boolean): { stand: [number, number]; tx: number; ty: number } | null {
+    const st = this.nearestWalkable(ti, tj);
+    if (!st) return null;
+    let best: [number, number] | null = null, bd = 1e9;
+    for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const i = st[0] + a, j = st[1] + c;
+      if (!bad(i, j)) continue;
+      const d = Math.hypot(i - ti, j - tj);
+      if (d < bd) { bd = d; best = [i, j]; }
+    }
+    if (!best) return null; // 누른 곳 곁에 설 자리가 없다 (멀리 떨어진 물 한가운데) — 그냥 물가까지만
+    return { stand: st, tx: best[0] + 0.5, ty: best[1] + 0.5 };
+  }
+  private startPlunge(tx: number, ty: number, cause: 'fall' | 'drown') {
+    const p = this.player;
+    if (this.dead || this.plungeS) return;
+    this.cancelActs(); p.path = []; p.target = null; p.act = null;
+    if (this.seat) this.seatPlayer(null);
+    this.endRestSit(); this.endDoze(p);
+    p.still = undefined; p.seatDy = 0; p.sprite.rotation = 0;
+    this.cutscene = true;
+    p.dir = dirFromTile(tx - p.x, ty - p.y, p.dir);
+    this.plungeS = { t: 0, x0: p.x, y0: p.y, tx, ty, cause, fx: null, puff: false };
+  }
+  private plungeTick(dt: number) {
+    const S = this.plungeS;
+    if (!S) return;
+    const p = this.player;
+    if (this.dead) { this.endPlunge(); return; }
+    S.t += dt;
+    const step = Math.hypot(S.tx - S.x0, S.ty - S.y0) > 0.15 ? 0.42 : 0; // 한 걸음 내딛는다
+    if (S.t < step) { const k = S.t / step; p.x = S.x0 + (S.tx - S.x0) * k; p.y = S.y0 + (S.ty - S.y0) * k; return; }
+    p.x = S.tx; p.y = S.ty;
+    const u = S.t - step, B = bk(p);
+    if (S.cause === 'drown') { // 첨벙 → 물결 고리 속으로 천천히 잠긴다 · 거품
+      if (!S.fx) {
+        const g = new Graphics(); g.eventMode = 'none';
+        const [sx, sy] = iso(p.x, p.y); g.position.set(sx, sy + 2); g.zIndex = p.x + p.y + 0.03;
+        this.objects.addChild(g); S.fx = g;
+        this.burst(p.x, p.y, 0xcfe6f2, 18); sfx.thud(this.spotOf(p));
+      }
+      const g = S.fx; g.clear();
+      for (let k = 0; k < 3; k++) { const q = ((u * 0.9 + k / 3) % 1); g.ellipse(0, 0, 8 + q * 16, 3.4 + q * 6.6).stroke({ color: 0xdff0fa, width: 1.2, alpha: (1 - q) * 0.75 }); }
+      g.ellipse(0, 0, 11, 4.6).fill({ color: 0x1e3a4a, alpha: 0.85 });
+      p.seatDy = Math.min(34, u * 30) * B;
+      p.sprite.alpha = Math.max(0, 1 - Math.max(0, u - 0.55) / 0.75);
+      if (Math.random() < dt * 9) { const [sx, sy] = iso(p.x, p.y); this.sparks.push({ x: sx + (Math.random() - 0.5) * 12, y: sy - 2, vx: (Math.random() - 0.5) * 6, vy: -18 - Math.random() * 16, t: 0.5, col: 0xe8f6ff }); }
+    } else { // 발을 헛디뎌 → 점점 빨리 떨어지며 기울고 어둠 속으로 사라진다
+      if (!S.puff) { S.puff = true; this.burst(p.x, p.y, 0x9a948a, 14); sfx.swing('fist', this.spotOf(p)); }
+      p.seatDy = 0.5 * 760 * u * u * B;
+      p.sprite.rotation = Math.min(1.15, u * 2.1) * ((S.tx - S.x0) - (S.ty - S.y0) >= 0 ? 1 : -1);
+      p.sprite.alpha = Math.max(0, 1 - Math.max(0, u - 0.32) / 0.5);
+    }
+    if (u > (S.cause === 'drown' ? 1.45 : 0.95)) { const c = S.cause; this.endPlunge(); p.sprite.alpha = 0; this.die(c); }
+  }
+  private endPlunge() {
+    const S = this.plungeS; if (!S) return;
+    S.fx?.destroy(); this.plungeS = null;
+    const p = this.player; p.seatDy = 0; p.sprite.rotation = 0;
+    this.cutscene = false;
+  }
+  /** 157차 공사 중인 맨홀: 도시마다 세 곳 (구역마다 몇 개인지) — 그 칸은 막혀 있고, 누르면 곁에 선다 */
+  private static readonly MANHOLES: Record<string, number> = { 'bkk-soi20-33': 1, 'bkk-asok': 1, 'bkk-nana': 1, 'seoul-gangnam': 2, 'seoul-yeoksam': 1, 'hk-causeway': 2, 'hk-harbour': 1 };
+  private manholes: [number, number][] = [];
+  private setupManholes(dec: Prop[] = []) {
+    this.manholes = [];
+    if (this.realm !== 'real' || this.zone.interior || this.zone.hell || this.zone.heavenGen) return;
+    const z = this.zone as Zone & { manholes?: [number, number][] };
+    const want = WorldScene.MANHOLES[z.id] ?? 0;
+    if (!want) return;
+    if (!z.manholes) { // 구역 그림처럼 자리도 한 번만 (막힌 칸으로 남는다)
+      let h = 2166136261; for (const ch of z.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+      const rnd = () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; };
+      const e = z.edges ?? { i0: 0, i1: z.W, j0: 0, j1: z.H };
+      const keep = [z.spawn, z.door].filter(Boolean) as { i: number; j: number }[];
+      const cand: [number, number][] = [];
+      for (let j = e.j0 + 4; j < e.j1 - 4; j++) for (let i = e.i0 + 4; i < e.i1 - 4; i++) {
+        if (tileAt(z, i, j) !== 'walk') continue;
+        let open = true;
+        for (let b = -1; b <= 1 && open; b++) for (let a = -1; a <= 1; a++) if (!walkable(z, i + a, j + b) || tileAt(z, i + a, j + b) !== 'walk') { open = false; break; } // 넓은 보도 한가운데 (막아도 둘러 간다)
+        if (!open || keep.some((k) => Math.hypot(k.i - i, k.j - j) < 8)) continue;
+        if (z.props.some((q) => Math.abs(q.i - i) <= 2 && Math.abs(q.j - j) <= 2) || dec.some((q) => Math.abs(q.i - i) <= 2 && Math.abs(q.j - j) <= 2)) continue; // 전봇대 · 나무 · 가로등 · 거리 소품과 겹치지 않게
+        cand.push([i, j]);
+      }
+      const picks: [number, number][] = [];
+      for (let n = 0; n < 400 && picks.length < want && cand.length; n++) {
+        const c = cand[Math.floor(rnd() * cand.length)];
+        if (picks.some(([a, b]) => Math.hypot(a - c[0], b - c[1]) < 22)) continue;
+        picks.push(c);
+      }
+      z.manholes = picks;
+      for (const [i, j] of picks) z.blocked[j * z.W + i] = 1;
+    }
+    for (const [i, j] of z.manholes) { this.manholes.push([i, j]); this.drawManhole(i, j); }
+  }
+  /** 뚜껑을 들어 옆에 기대 둔 맨홀 · 뒤편의 줄무늬 바리케이드 둘 · 앞의 고깔 하나 · 노란 경고판 */
+  private drawManhole(i: number, j: number) {
+    const [sx, sy] = iso(i + 0.5, j + 0.5);
+    const hole = new Graphics(); hole.eventMode = 'none';
+    hole.poly([-19, 0, 0, -9.5, 19, 0, 0, 9.5]).fill({ color: 0x2c2a28, alpha: 0.5 }); // 걷어 낸 보도블록 자리
+    hole.ellipse(0, 0.5, 11.5, 5.8).fill(0x3e3b37);
+    hole.ellipse(0, 1, 9.6, 4.6).fill(0x060607);
+    hole.ellipse(0, -0.6, 9.6, 3).fill({ color: 0x141416, alpha: 0.9 });
+    hole.rect(-3.5, 0.2, 7, 0.9).fill(0x7a7268); hole.rect(-3.5, 2.4, 7, 0.9).fill({ color: 0x5a544c, alpha: 0.8 }); // 사다리 첫 두 칸
+    hole.ellipse(14, -1, 7.4, 3.6).fill(0x55524c).stroke({ color: 0x2a2826, width: 0.8 }); // 들어 올린 뚜껑
+    for (const d of [-3, 0, 3]) hole.moveTo(9 + d * 0.8, -1 + d * 0.9).lineTo(19 + d * 0.8, -1 + d * 0.2).stroke({ color: 0x3a3834, width: 0.7 });
+    hole.position.set(sx, sy); hole.zIndex = i + j + 0.02;
+    this.objects.addChild(hole);
+    const bar = (bx: number, by: number, flip: number, z0: number) => { // A자 바리케이드: 주황 · 흰 줄무늬 판 두 장 + 다리
+      const g = new Graphics(); g.eventMode = 'none';
+      for (const lx of [-9, 9]) g.moveTo(lx, 0).lineTo(lx + 1.5, -14).stroke({ color: 0x3a3a3a, width: 1.4 });
+      g.poly([-11, -14 + flip * 1.6, 11, -14 - flip * 1.6, 11, -9 - flip * 1.6, -11, -9 + flip * 1.6]).fill(0xf4f0e6).stroke({ color: 0x5a3a1a, width: 0.7 });
+      for (let k = -2; k <= 2; k++) { const x0 = k * 4.4; g.poly([x0 - 1.2, -14 - (x0 / 11) * flip * 1.6, x0 + 1.4, -14 - ((x0 + 2.6) / 11) * flip * 1.6, x0 - 1.2, -9 - ((x0 - 2.6) / 11) * flip * 1.6, x0 - 3.8, -9 - ((x0 - 5.2) / 11) * flip * 1.6]).fill(0xe8641a); }
+      g.position.set(sx + bx, sy + by); g.zIndex = i + j + z0;
+      this.objects.addChild(g);
+    };
+    bar(-9, -5, 1, -0.35); bar(9, -5, -1, -0.34);
+    const cone = new Graphics(); cone.eventMode = 'none';
+    cone.ellipse(0, 0, 4.6, 2).fill({ color: 0x000000, alpha: 0.3 });
+    cone.rect(-4.2, -1.4, 8.4, 1.6).fill(0x2a2a2a);
+    cone.poly([-3.4, -1.2, 3.4, -1.2, 0.8, -12, -0.8, -12]).fill(0xf0661c);
+    cone.poly([-2.4, -5, 2.4, -5, 1.9, -7.4, -1.9, -7.4]).fill(0xf4f0e6);
+    cone.position.set(sx + 15, sy + 7); cone.zIndex = i + j + 0.7;
+    this.objects.addChild(cone);
+    const sign = new Graphics(); sign.eventMode = 'none'; // 노란 마름모 경고판 (어느 나라 말도 아닌 '!')
+    sign.moveTo(0, 0).lineTo(0, -20).stroke({ color: 0x4a4a4a, width: 1.2 });
+    sign.poly([0, -31, 6.5, -24.5, 0, -18, -6.5, -24.5]).fill(0xf2c21e).stroke({ color: 0x2a2208, width: 1 });
+    sign.rect(-0.8, -28.5, 1.6, 5).fill(0x1a1608); sign.rect(-0.8, -22.4, 1.6, 1.6).fill(0x1a1608);
+    sign.position.set(sx - 1, sy - 7); sign.zIndex = i + j - 0.3;
+    this.objects.addChild(sign);
+  }
+  /** 이어진 물 칸 수 (16까지만 센다) — 강 · 바다 · 큰 호수만 깊다 */
+  private waterBody(i0: number, j0: number): number {
+    const z = this.zone, seen = new Set<number>([j0 * z.W + i0]), q: [number, number][] = [[i0, j0]];
+    for (let k = 0; k < q.length && seen.size < 16; k++) {
+      const [i, j] = q[k];
+      for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const ii = i + a, jj = j + c, key = jj * z.W + ii;
+        if (ii < 0 || jj < 0 || ii >= z.W || jj >= z.H || seen.has(key) || tileAt(z, ii, jj) !== 'water') continue;
+        seen.add(key); q.push([ii, jj]);
+      }
+    }
+    return seen.size;
+  }
+  /** 누른 칸이 맨홀(또는 그 뒤편 바리케이드 그림이 덮는 칸)인가 */
+  private manholeAt(ti: number, tj: number): [number, number] | null {
+    for (const m of this.manholes) if ((ti === m[0] || ti === m[0] - 1) && (tj === m[1] || tj === m[1] - 1)) return m;
+    return null;
+  }
+
   // ───────────────────────── 50차 위험한 땅 ─────────────────────────
   // 화염길 · 용암길 · 가시밭길은 걸을수록 다치고, 물가(용암 강 · 늪 · 핏물 · 쇳물)는 더 아프다. 그 너머 깊은 곳은 죽음 —
   // 지옥인들이 가까운 마을로 가려고 일부러 뛰어드는 길이다. 스스로 죽은 것은 씻김 횟수에 들지 않는다
@@ -15582,6 +15783,11 @@ export class WorldScene {
     const kind = this.dead || this.invisible ? 0 : dp >= 2 ? 5 : dp === 1 ? 4 : hk;
     this.hzKind = kind;
     const th = floorDef(h.floor).theme;
+    if (th === 'abyss' && (kind === 4 || kind === 5)) { // 157차 13층 심연: 물가가 없다 — 땅 끝을 넘으면 떨어진다 (예전엔 '익사'로 죽었다) · 치명타에 밀려 넘어가도
+      this.drownT = 0; this.hzAcc = 0;
+      if (!this.plungeS && !this.hooks.shielded?.()) this.startPlunge(p.x, p.y, 'fall');
+      return;
+    }
     const sinkTo = kind === 5 ? 9 + Math.min(1, this.drownT / 0.7) * 24 : kind === 4 ? 6 : 0;
     this.wadeSink += (sinkTo - this.wadeSink) * Math.min(1, dt * 9);
     // 발목을 덮는 물빛 (물에 들어가 있는 동안)
@@ -15660,9 +15866,11 @@ export class WorldScene {
   slain() { if (!this.dead) { this.shakeT = Math.max(this.shakeT, 0.5); this.shakeA = Math.max(this.shakeA, 6); this.die('oremet'); } }
   /** 154차: 다른 영혼(사람)에게 쓰러졌나 — 죽음의 이유 '살해당했습니다' */
   killedByPk = false;
+  /** 157차: 방금까지 싸우던 중인가 (치명타에 밀려 떨어진 것은 스스로 죽은 것이 아니다) */
+  get inFight() { return this.combatT < 3; }
   /** 156차(3): 드문 병사 — 쓰러진다 (이유는 main 이 고른 병) */
   fallIll() { this.die('ill'); }
-  private die(cause: 'car' | 'beaten' | 'suicide' | 'oremet' | 'starve' | 'drown' | 'burn' | 'thorn' | 'heat' | 'cold' | 'ill') {
+  private die(cause: 'car' | 'beaten' | 'suicide' | 'oremet' | 'starve' | 'drown' | 'burn' | 'thorn' | 'heat' | 'cold' | 'ill' | 'fall') {
     if (this.camp) this.campStop(); // 78차: 모포를 덮은 채 쓰러지면 모포부터 걷는다 (몸이 안 보이는 채 남지 않게)
     // 55차 선한 현실인: 사람에게 쓰러질 때 부활 (24시간에 한 번, 신앙이 높을수록)
     if (!this.dead && cause === 'beaten' && this.realm === 'real' && !this.zone.interior && this.lastHitBy && this.combatT < 3 && this.hooks.pkResurrect?.()) { this.faithRise(); return; }
@@ -15683,7 +15891,7 @@ export class WorldScene {
     this.stopWork();
     this.hooks.hp(0, p.maxHp);
     for (const w of this.walkers) if (w.target === p) w.target = null;
-    setTimeout(() => this.hooks.died(this.zone.hell ? (cause === 'suicide' || cause === 'oremet' || cause === 'drown' || cause === 'burn' || cause === 'thorn' || cause === 'heat' || cause === 'cold' ? cause : 'hell') : cause === 'suicide' || cause === 'oremet' ? 'beaten' : cause), 1100); // 156차: 현실에서도 익사 · 불 · 가시는 이유 그대로 (예전엔 '맞아 죽었습니다'로 바뀌었다) // 154차: 익사 · 불 · 가시는 이유를 그대로 // 116차 starve: 현실에서 굶어 죽음 (지옥은 'hell')
+    setTimeout(() => this.hooks.died(this.zone.hell ? (cause === 'suicide' || cause === 'oremet' || cause === 'drown' || cause === 'burn' || cause === 'thorn' || cause === 'heat' || cause === 'cold' || cause === 'fall' ? cause : 'hell') : cause === 'suicide' || cause === 'oremet' ? 'beaten' : cause), 1100); // 156차: 현실에서도 익사 · 불 · 가시는 이유 그대로 (예전엔 '맞아 죽었습니다'로 바뀌었다) // 154차: 익사 · 불 · 가시는 이유를 그대로 // 116차 starve: 현실에서 굶어 죽음 (지옥은 'hell')
   }
 
   /** 55차: 빛 속에서 다시 일어선다 (체력 30% · 10초 동안 사람의 공격이 닿지 않는다) */
@@ -16965,7 +17173,8 @@ export class WorldScene {
       if (w.kb) {
         const k = Math.min(1, dt / w.kb.t);
         const nx = w.x + w.kb.dx * k, ny = w.y + w.kb.dy * k;
-        if (walkable(this.zone, Math.floor(nx), Math.floor(ny)) && !(w.mdef && !w.raider && this.inRest(nx, ny) && !this.inRest(w.x, w.y))) { w.x = nx; w.y = ny; }
+        const hdk = w.isPlayer && this.zone.hell && !this.zone.interior ? this.zone.hell.deep : undefined; // 157차: 지옥에서 내 몸은 치명타에 밀려 물 · 벼랑 너머로도 간다
+        if ((walkable(this.zone, Math.floor(nx), Math.floor(ny)) || (!!hdk && nx >= 0 && ny >= 0 && nx < this.zone.W && ny < this.zone.H && !!hdk[Math.floor(ny) * this.zone.W + Math.floor(nx)])) && !(w.mdef && !w.raider && this.inRest(nx, ny) && !this.inRest(w.x, w.y))) { w.x = nx; w.y = ny; }
         w.kb.dx *= 1 - k; w.kb.dy *= 1 - k; w.kb.t -= dt;
         if (w.kb.t <= 0) w.kb = undefined;
       }
@@ -17068,6 +17277,7 @@ export class WorldScene {
     this.updateCars(dt, p);
     this.princeTick(dt); // 128차 천국의 왕자: 하늘로 뛰어오른 뒤 두세 분 지나면 다시 앉아 있다
     if (this.realm === 'heaven') { this.joyTick(dt); this.leapTick(dt); } // 139차 천국 음식 · 술 · 번지 점프
+    if (this.plungeS) this.plungeTick(dt); // 157차 벼랑 · 물 · 맨홀에 몸을 던진다
     if (this.hkRoutes.length) this.updateHk(dt); // 113차 홍콩 전차 · 거리 사람 말
     if (this.envFx.length) this.envFxTick(dt); // 153차 물 뿌리기 · 입김
     // 떠오르는 글씨

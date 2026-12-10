@@ -1236,7 +1236,11 @@ class Doll:
                         y = .005 * s + side * (ry * s + .026 + .006)
                     rings.append((Vector((0, y, z * s)), F, Sd, (.12 if z > 1.25 else .14) * bw * s, .007 * s))
                 loft(P, rings, main, None, segs=8)
-            ob = finish(P); bind(ob, self.arm, lambda co: upper(co) if co.z > 1.0 * s else {'hips': 1.0}); self.add(g, ob)
+            def tab_w(co):   # 157차: 허리 아래 천은 두 허벅지를 따라간다 — 앉거나 가부좌하면 앞판은 무릎 위에 눕고 뒤판은 깔고 앉는다 (예전엔 엉덩이에만 묶여 등 뒤에 판자처럼 섰다)
+                if co.z > 1.0 * s: return upper(co)
+                h = (1 - smooth(co.z, .5 * s, 1.0 * s)) * .92
+                return {'hips': 1 - h, 'thigh.L': h * .5, 'thigh.R': h * .5}
+            ob = finish(P); bind(ob, self.arm, tab_w); self.add(g, ob)
             P = Part(g + '.belt')
             self.ring_band(P, 1.0, dark, lambda z: (.205, .16), h=.04, out=.012)
             blob(P, V(0, -.2 * bw, 1.0), (.03 * s, .014 * s, .03 * s), metal, None, segs=8, rings=5)
