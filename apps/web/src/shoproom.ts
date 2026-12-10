@@ -611,20 +611,33 @@ export class ShopRoom {
   /** 127차 앵무새 먹이를 사람이 먹었다: 머리 위로 하트 (다른 효과는 없다) */
   /** 156차: 볏짚 · 둥지에서 자는 동안 머리 위 속엣말 (기울인 작은 글씨 · 천천히 떠올라 사라진다) */
   private thoughtTx: Text | null = null;
-  thought(text: string) {
+  /** 161차: 볏짚 · 둥지에서 자는 동안 한 줄만 붙잡아 둔다 (일어나면 releaseThought) */
+  private thoughtHold = false;
+  holdThought(text: string) { this.thoughtHold = true; this.thought(text, true); }
+  releaseThought() { this.thoughtHold = false; }
+  thought(text: string, hold = false) {
     if (this.player.destroyed) return;
+    if (!hold && this.thoughtHold && this.thoughtTx && !this.thoughtTx.destroyed) return;
     if (this.thoughtTx && !this.thoughtTx.destroyed) this.thoughtTx.destroy();
     const h = new Text({ text, style: { fontFamily: 'system-ui, sans-serif', fontSize: 11.5, fontWeight: '600', fontStyle: 'italic', fill: '#d6dbf6', stroke: { color: '#140e0a', width: 3 }, letterSpacing: 0.2 } });
     h.anchor.set(0.5, 1); h.zIndex = 1e6 - 2; h.eventMode = 'none'; h.alpha = 0; h.resolution = 2;
     this.objects.addChild(h); this.thoughtTx = h;
     const t0 = performance.now(), T = 4600;
+    let rel = 0; // 붙잡아 둔 줄: 놓을 때부터 사라진다
     const tick = () => {
       if (h.destroyed) return;
-      const q = (performance.now() - t0) / T;
+      if (hold && this.thoughtHold && this.thoughtTx === h) { // 161차: 자는 동안 그대로 (천천히 나타난 뒤 머문다)
+        const [sx, sy] = iso(this.px, this.py);
+        h.alpha = Math.min(1, (performance.now() - t0) / 700);
+        h.position.set(Math.round(sx), Math.round(sy - (this.sleeping ? 30 : this.player.height + 6)));
+        requestAnimationFrame(tick); return;
+      }
+      if (hold && !rel) rel = performance.now();
+      const q = hold ? 0.75 + (performance.now() - rel) / T : (performance.now() - t0) / T;
       if (q >= 1 || this.player.destroyed) { h.destroy(); return; }
       const [sx, sy] = iso(this.px, this.py);
       h.alpha = Math.min(1, q / 0.15, (1 - q) / 0.25);
-      h.position.set(Math.round(sx), Math.round(sy - (this.sleeping ? 30 : this.player.height + 6) - q * 18)); // 누워 있으면 몸 바로 위
+      h.position.set(Math.round(sx), Math.round(sy - (this.sleeping ? 30 : this.player.height + 6) - (hold ? 0 : q * 18))); // 누워 있으면 몸 바로 위
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);

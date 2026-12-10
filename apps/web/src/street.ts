@@ -26,7 +26,7 @@ async function loadAtlas(name: string): Promise<Atlas> {
 
 export let kitOk = false;
 // 160차 파리: 오스만 건물 조각(frbld · 구역 색) · 파리 소품(frprops · 색 그대로) · 개선문 · 그랑 팔레 그림(webp — png의 1/10) — 파리에 들어갈 때만 불러온다
-let frb: Atlas | null = null, frp: Atlas | null = null;
+let frb: Atlas | null = null, frp: Atlas | null = null, frg: Atlas | null = null;
 export interface BigArt { img: HTMLImageElement; ax: number; ay: number }
 const frBig: Record<string, BigArt> = {};
 let parisP: Promise<boolean> | null = null;
@@ -35,8 +35,8 @@ export function parisReady(): Promise<boolean> {
     try {
       const img = (n: string) => artUrl(`sprites/${n}.webp`).then((u) => new Promise<HTMLImageElement>((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = u; }));
       const js = (n: string) => artUrl(`sprites/${n}.json`).then((u) => fetch(u)).then((r) => r.json());
-      const [a, b, meta, day, night, gmeta, gday, gnight] = await Promise.all([loadAtlas('frbld'), loadAtlas('frprops'), js('arc'), img('arc-day'), img('arc-night'), js('gp'), img('gp-day'), img('gp-night')]);
-      frb = a; frp = b;
+      const [a, b, meta, day, night, gmeta, gday, gnight, gr] = await Promise.all([loadAtlas('frbld'), loadAtlas('frprops'), js('arc'), img('arc-day'), img('arc-night'), js('gp'), img('gp-day'), img('gp-night'), loadAtlas('frground')]);
+      frb = a; frp = b; frg = gr;
       frBig['arc-day'] = { img: day, ax: meta.day.ax, ay: meta.day.ay };
       frBig['arc-night'] = { img: night, ax: meta.night.ax, ay: meta.night.ay };
       frBig['gp-day'] = { img: gday, ax: gmeta.day.ax, ay: gmeta.day.ay };
@@ -411,7 +411,7 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
 // ───────────────────────── 160차 파리: 오스만 양식 건물 ─────────────────────────
 // 구운 조각(frbld): 1층+중이층 · 위층 다섯(1층 창 · 귀족층 발코니 · 창 · 창 · 5층 발코니) · 처마 돌림띠 · 지붕창. 망사르드 지붕은 면으로 그린다.
 const FR_FASCIA = ['#1f3a2e', '#26272b', '#3b1d22', '#1d2b44', '#3e3326', '#2c3b3a'];
-const FR_AWN = ['#7a1e24', '#1f4a35', '#20304e', '#8a3a1e', '#5a1f3a'];
+const FR_AWN = ['#a3202a', '#a3202a', '#8c1d24', '#1f4a35', '#a3202a', '#20304e']; // 161차: 샹젤리제 사진처럼 붉은 차양이 많게
 const FR_DOOR = ['#24382c', '#3a1f1d', '#1e2738', '#2b2622', '#33302a'];
 const FR_UPS = ['frwin', 'frnoble', 'frwin', 'frwin', 'frtop'];
 const FR_SERIF = "'Cormorant Garamond', 'Playfair Display', Didot, 'Bodoni 72', 'Libre Baskerville', Georgia, 'Noto Serif', 'Times New Roman', serif";
@@ -933,15 +933,24 @@ export function drawGroundKit(z: Zone, i0: number, j0: number, clip?: { i0: numb
   g.imageSmoothingEnabled = false;
   const S = (x: number, y: number): [number, number] => { const [a, b] = iso(x, y); return [a - minX, b - minY]; };
   const bridge = (i: number, j: number) => isBridge(z, i, j);
+  // 161차 파리: 보도는 밝은 화강석 판 · 찻길(건널목 · 골목)은 작은 돌을 깐 파베 · 가운데 띠는 돌 (구운 파리 바닥 조각)
+  const paris = z.city === 'paris' && !!frg;
+  const FR_G: Record<string, string> = { walk: 'frwalk', road: 'frroad', cross: 'frroad', soi: 'frroad', median: 'frmedian' };
+  const gTile = (t: string): [Atlas, string] => (paris && FR_G[t] ? [frg!, FR_G[t]] : [ground, GROUND_KEY[t] ?? 'lot']);
   for (let j = j0; j < j1; j++)
     for (let i = i0; i < i1; i++) {
       const t = groundAt(z, i, j);
       if (t === 'void') continue;
       if (clip && (i < clip.i0 - 1 || i > clip.i1 || j < clip.j0 - 1 || j > clip.j1)) continue; // 20차 천국: 구름 아래는 하늘
-      const m = ground.meta[`${GROUND_KEY[t] ?? 'lot'}-${hash(i, j) % 4}`];
+      const [ga, gk] = gTile(t);
+      const m = ga.meta[`${gk}-${hash(i, j) % 4}`];
       if (!m) continue;
       const [x, y] = S(i, j);
-      g.drawImage(ground.img, m[0], m[1], m[2], m[3], x + m[4], y + m[5], m[2], m[3]);
+      g.drawImage(ga.img, m[0], m[1], m[2], m[3], x + m[4], y + m[5], m[2], m[3]);
+      if (paris && t === 'walk' && i % 5 === 0) { // 161차 샹젤리제 보도: 밝은 화강석 판 사이 짙은 돌 띠 (길을 가로질러)
+        g.beginPath(); const q = [S(i + 0.36, j), S(i + 0.64, j), S(i + 0.64, j + 1), S(i + 0.36, j + 1)]; g.moveTo(q[0][0], q[0][1]); for (const r of q.slice(1)) g.lineTo(r[0], r[1]); g.closePath();
+        g.fillStyle = 'rgba(96,94,90,0.30)'; g.fill();
+      }
       if (t === 'walk' && bridge(i, j)) {
         g.beginPath(); g.moveTo(x, y); g.lineTo(x + TW / 2, y + TH / 2); g.lineTo(x, y + TH); g.lineTo(x - TW / 2, y + TH / 2); g.closePath();
         g.fillStyle = '#8a6a48'; g.fill();
@@ -951,14 +960,15 @@ export function drawGroundKit(z: Zone, i0: number, j0: number, clip?: { i0: numb
       }
       {
         for (const { X, tri, from } of softCorners(z, i, j)) {
-          const mx = ground.meta[`${GROUND_KEY[X] ?? 'lot'}-${hash(from[0], from[1]) % 4}`];
+          const [gx, gkx] = gTile(X);
+          const mx = gx.meta[`${gkx}-${hash(from[0], from[1]) % 4}`];
           if (!mx) continue;
           g.save();
           g.beginPath();
           tri.forEach(([a, b], k) => { const [qx, qy] = S(a, b); if (k) g.lineTo(qx, qy); else g.moveTo(qx, qy); });
           g.closePath();
           g.clip();
-          g.drawImage(ground.img, mx[0], mx[1], mx[2], mx[3], x + mx[4], y + mx[5], mx[2], mx[3]);
+          g.drawImage(gx.img, mx[0], mx[1], mx[2], mx[3], x + mx[4], y + mx[5], mx[2], mx[3]);
           g.restore();
         }
       }
@@ -1001,6 +1011,7 @@ export function drawGroundKit(z: Zone, i0: number, j0: number, clip?: { i0: numb
     g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
   };
   const medCol = z.city === 'paris' ? 'rgba(238,236,228,0.92)' : '#d8b63c'; // 160차 파리: 가운데 선도 흰색
+  const curbCol = z.city === 'paris' ? '#d4ae3c' : '#c9c2b4'; // 161차 파리: 연석 곁 노란 선 (주차 금지)
   for (const l of z.beyond ? z.lanes.concat(z.beyond.lanes) : z.lanes) {
     if (l.j < j0 - 1 || l.j > j1 || l.i1 < i0 || l.i0 >= i1) continue;
     const mid = Math.floor((Math.max(l.i0, i0) + Math.min(l.i1, i1 - 1)) / 2);
@@ -1017,9 +1028,9 @@ export function drawGroundKit(z: Zone, i0: number, j0: number, clip?: { i0: numb
       }
     }
     else if (up === 'median') line(l.j, l.i0, l.i1, medCol, false);
-    else if (up === 'walk') { line(l.j, l.i0, l.i1, '#8e877b', false, 3); line(l.j, l.i0, l.i1, '#c9c2b4', false, 1); }
+    else if (up === 'walk') { line(l.j, l.i0, l.i1, '#8e877b', false, 3); line(l.j, l.i0, l.i1, curbCol, false, 1); }
     if (down === 'median') line(l.j + 1, l.i0, l.i1, medCol, false);
-    else if (down === 'walk') { line(l.j + 1, l.i0, l.i1, '#8e877b', false, 3); line(l.j + 1, l.i0, l.i1, '#c9c2b4', false, 1); }
+    else if (down === 'walk') { line(l.j + 1, l.i0, l.i1, '#8e877b', false, 3); line(l.j + 1, l.i0, l.i1, curbCol, false, 1); }
   }
   g.setLineDash([]);
   if (z.hk) paintTramRails(g, z.hk.tram, i0, i1, j0, j1, S); // 113차 홍콩 전차 선로

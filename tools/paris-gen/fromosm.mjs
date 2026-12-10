@@ -168,13 +168,18 @@ const near = (i, j, r) => props.some((p) => Math.abs(p.i - i) + Math.abs(p.j - j
 // 샹젤리제 가로수 두 줄씩 (찻길 가까운 쪽) · 가로등 · 모리스 기둥 · 가판대
 const roadRows = []; for (let j = CJ0; j <= CJ1; j++) if (['r', 'm'].includes(tileAt(EX + 10, j))) roadRows.push(j);
 const rTop = Math.min(...roadRows), rBot = Math.max(...roadRows);
-for (let i = 3; i < W - 3; i += 4) {
-  for (const j of [rTop - 2, rTop - 4, rBot + 2, rBot + 4]) {
+// 161차: 사진처럼 — 찻길 곁 한 줄은 2칸마다 촘촘히 (상자 꼴로 다듬은 잎이 이어진 초록 벽), 12칸마다 샹젤리제 가로등(셋에 하나는 삼색 깃발)
+//   롱푸앙 동쪽 정원 구간은 안쪽에 한 줄 더 (3칸마다) · 서쪽 상가 구간은 안쪽 줄 대신 벤치
+const RP_I = EX + 66; // 롱푸앙 (원본 i ≈ 111)
+for (let i = 3; i < W - 3; i += 2) {
+  for (const j of [rTop - 2, rBot + 2]) {
     if (!free(i, j) || Math.hypot(i + 0.5 - SC.i, j + 0.5 - SC.j) < RR + 2) continue;
-    const lamp = (i / 4) % 6 === 2 && (j === rTop - 2 || j === rBot + 2) && i < GP.i0 - 16; // 그랑 팔레 그림 뒤에 가려질 등은 빼고 (밤 불빛이 유리 천장 위에 뜬다)
-    props.push({ i, j, kind: lamp ? 'lampfr' : 'treefr' });
+    const lamp = i % 12 === 5 && i < GP.i0 - 16;
+    props.push({ i, j, kind: lamp ? 'lampce' : 'treefr' });
   }
+  if (i > RP_I + 6 && i % 3 === 0) for (const j of [rTop - 5, rBot + 5]) if (free(i, j) && !near(i, j, 2)) props.push({ i, j, kind: 'treefr' });
 }
+for (let i = 8; i < RP_I - 4; i += 9) for (const j of [rTop - 4, rBot + 4]) if (free(i, j) && !near(i, j, 2) && Math.hypot(i + 0.5 - SC.i, j + 0.5 - SC.j) >= RR + 2) props.push({ i, j, kind: 'benchfr' });
 for (let i = 12; i < W - 6; i += 22) for (const j of [rTop - 6, rBot + 6]) if (free(i, j) && !near(i, j, 3)) props.push({ i, j, kind: (i / 22) % 2 < 1 ? 'morris' : 'kiosk' });
 // 광장 둘레 가로등 (원을 따라)
 for (let a = 0; a < 24; a++) {

@@ -244,7 +244,7 @@ export function invadeState(nowMs = Date.now()): { on: boolean; left: number } {
 }
 export type Stance = 'talk' | 'hostile' | 'all';
 /** name = 아이디(프로필·신고에 쓰는 열쇠), nick = 게임 속 이름(보이는 이름) */
-export interface RemoteInfo { name: string; nick?: string; look: Look; weapon: string | null; armor: string[]; member: boolean; hidden?: boolean; /** 55차: 영격 · 최대 체력 · 공격력 (PK 대식자의 힘) */ lv?: number; mhp?: number; atk?: number; /** 47차 홍보 말풍선 (소개 글) */ promo?: string; /** 80차 길드 번호 (같은 길드는 PK로 칠 수 없다) */ gid?: number; /** 98차 국적 */ nat?: string; /** 114차 이번 윤회의 악행 (이름이 천천히 붉어진다) */ ev?: number }
+export interface RemoteInfo { name: string; nick?: string; look: Look; weapon: string | null; armor: string[]; member: boolean; hidden?: boolean; /** 55차: 영격 · 최대 체력 · 공격력 (PK 대식자의 힘) */ lv?: number; mhp?: number; atk?: number; /** 47차 홍보 말풍선 (소개 글) */ promo?: string; /** 80차 길드 번호 (같은 길드는 PK로 칠 수 없다) */ gid?: number; /** 98차 국적 */ nat?: string; /** 114차 이번 윤회의 악행 (이름이 천천히 붉어진다) */ ev?: number; /** 161차 현실의 살아 있는 몸의 나이 (프로필 카드의 생애 단계 · 천국 · 지옥에선 없다) */ age?: number }
 const bk = (w: { size?: number }) => (w.size ?? 1) * BODY_K;
 /** 114차: 경비병이 싸움을 알아채는 거리 · 달아난 이를 단념하는 거리 (칸) */
 const GUARD_SIGHT = 14, GUARD_GIVEUP = 18;
@@ -1382,7 +1382,7 @@ export class WorldScene {
       const paris = this.zone.city === 'paris';
       // 21차: 거리의 적은 구역 위험도대로 뽑는다 (rollThug). 수는 그대로(14)
       if (!paris) for (let n = 0; n < this.streetHostiles(); n++) this.spawnNpc('thug');
-      if (this.realm === 'real') { this.setupStreetLife(decProps); for (let n = 0; n < (this.zone.id === 'seoul-gangnam' || this.zone.city === 'hk' ? 26 : 10); n++) this.spawnNpc('passer'); this.setupCrowds(); } // 58차 · 124차 거리의 무리: 강남역~신논현은 최대 번화가 — 행인을 더 // 19차: 사람이 더 북적이게 · 42차: 시민을 더
+      if (this.realm === 'real') { this.setupStreetLife(decProps); for (let n = 0; n < (this.zone.id === 'seoul-gangnam' || this.zone.city === 'hk' || this.zone.city === 'paris' ? 26 : 10); n++) this.spawnNpc('passer'); this.setupCrowds(); } // 58차 · 124차 거리의 무리: 강남역~신논현은 최대 번화가 — 행인을 더 // 19차: 사람이 더 북적이게 · 42차: 시민을 더
       if (paris) { /* 파리: 아래 방콕 · 서울 · 홍콩 거리 생활은 건너뛴다 */ } else {
       if (this.realm === 'real' && Math.random() < 0.7) this.spawnGoat(); // 24차: 떠도는 염소 (구역마다 있을 수도, 없을 수도)
       if (this.realm === 'real' && this.zone.city !== 'hk' && Math.random() < 0.75) this.spawnDogs(); // 48차: 들개 무리 (113차: 코즈웨이베이 한복판엔 들개 떼가 없다)
@@ -1490,16 +1490,17 @@ export class WorldScene {
       if ((p.kind as string) === 'telescope') this.teleSpots.push([p.i, p.j]); // 54차 망원경 (곁에 서면 들여다본다)
       if (p.kind === 'swimmer' || HARBOUR_BOB.has(p.kind)) this.bobbers.push({ s, y0: y, ph: (p.i * 1.7 + p.j * 0.9) % 6.28 }); // 128차 묶인 배 · 부표도 물결 따라 // 53차 물에 뜬 사람 · 튜브 · 매트가 물결 따라 오르내린다
       if (this.zone.heavenGen && ZOO_KINDS.has(p.kind)) { const pen = ZOO_PENS.find(([a, b]) => p.i > a && p.i < a + 5 && p.j > b && p.j < b + 6); const fr = animalFrames(p.kind); if (fr) { s.texture = fr.frames[0]; s.anchor.set(fr.ax, fr.ay); } if (pen) this.zooAnimals.push({ s, x: p.i + 0.5, y: p.j + 0.5, tx: p.i + 0.5, ty: p.j + 0.5, wait: Math.random() * 4, pen: [pen[0], pen[1]], sp: p.kind === 'flamingo' ? 0.5 : p.kind === 'elephant' || p.kind === 'panda' ? 0.3 : p.kind === 'giraffe' ? 0.45 : 0.4, ph: Math.random() * 6, frames: fr?.frames, rest: false }); } // 46차 걷는 동물 · 51차 걷는 동작
-      if (p.kind === 'pillar' || p.kind === 'lamp' || p.kind === 'tree' || p.kind === 'lampfr' || p.kind === 'treefr' || p.kind === 'morris') {
+      if (p.kind === 'pillar' || p.kind === 'lamp' || p.kind === 'tree' || p.kind === 'lampfr' || p.kind === 'lampce' || p.kind === 'treefr' || p.kind === 'morris') {
         const w = s.width, h = s.height, x0 = x - w * pt.ax, y0 = y - h * pt.ay;
         this.addTall(s, x0, y0, x0 + w, y0 + h);
       }
       // 160차 파리 폭동: 불탄 차 셋 중 둘은 아직 타오르고(불 혀 · 검은 연기) · 스쿠터 더미는 잔불과 연기
       if (p.kind === 'carburnt' && (p.i * 3 + p.j) % 3 !== 0) { this.addFire(x + 4, y - 14, 'pyre', s.zIndex + 0.001); this.addSmoke(x + 4, y - 40, s.zIndex + 0.002, 1); }
       else if (p.kind === 'scootpile') { this.addFire(x, y - 6, 'brazier', s.zIndex + 0.001); this.addSmoke(x, y - 18, s.zIndex + 0.002, 0.6); }
-      if (p.kind === 'lamp' || p.kind === 'lampfr') {
+      if (p.kind === 'lamp' || p.kind === 'lampfr' || p.kind === 'lampce') {
         const glow = new Sprite(this.glowTex());
         glow.anchor.set(0.5);
+        if (p.kind === 'lampce') glow.position.set(x, y - 132); else // 161차 샹젤리제 가로등: 등 셋이 모인 꼭대기
         if (p.kind === 'lampfr') glow.position.set(x, y - 110); else // 160차 파리 가로등: 기둥 꼭대기 네모 등
         glow.position.set(x + 19, y - 136);
         glow.blendMode = 'add';
@@ -6775,8 +6776,9 @@ export class WorldScene {
     if (!spot) return;
     if (kind === 'thug' && this.realm === 'real' && weak !== 'shade' && !gangIn && existing?.gang !== 'singsi') ({ weak, gang } = this.rollThug(spot)); // 128차: 정해서 부른 적(사자탈)은 그대로 · 사자탈은 다시 나와도 사자탈 (부두엔 늘 둘)
     // 19차: 현실 거리의 행인 넷에 하나는 외국인 관광객 (나나·소이 11 쪽은 더 많다)
-    const tourRate = this.zone.id === 'bkk-nana' || this.zone.id === 'bkk-soi8-17' ? 0.34 : 0.24;
-    const tour = kind === 'passer' && this.realm === 'real' && !weak && Math.random() < tourRate ? (['w', 'w', 'b', 'a', 'a'] as const)[Math.floor(Math.random() * 5)] : undefined;
+    const paris = this.zone.city === 'paris'; // 161차 파리: 행인은 모두 유럽 · 세계의 관광객과 시민 차림 (방콕 시민 차림 · 삿갓 · 노점 없음)
+    const tourRate = paris ? 1 : this.zone.id === 'bkk-nana' || this.zone.id === 'bkk-soi8-17' ? 0.34 : 0.24;
+    const tour = kind === 'passer' && this.realm === 'real' && !weak && Math.random() < tourRate ? ((paris ? ['w', 'w', 'w', 'w', 'b', 'a'] : ['w', 'w', 'b', 'a', 'a']) as ('w' | 'b' | 'a')[])[Math.floor(Math.random() * (paris ? 6 : 5))] : undefined;
     const lookOf = () => {
       if (!tour) return this.npcLook(kind, weak, gang);
       const key = `tour|${JSON.stringify(tour)}|${this.clothSeason()}`;
@@ -11018,8 +11020,8 @@ export class WorldScene {
         this.cars.push({ lane, x, speed: max, max, sprite, ax: ct.ax, ay: ct.ay, honked: false, bubbleT: 0, model, cab: model.startsWith('taxi') });
       }
     }
-    // 89차 시내 택시: 구역마다 적어도 넷 (모자라면 승용차 몇 대를 택시로)
-    if (this.realm === 'real' && !this.zone.interior) {
+    // 89차 시내 택시: 구역마다 적어도 넷 (모자라면 승용차 몇 대를 택시로) · 161차 파리는 아직 파리 택시 그림 · 택시 체계가 없다 (분홍 · 초록 방콕 택시가 달리던 것)
+    if (this.realm === 'real' && !this.zone.interior && this.zone.city !== 'paris') {
       const want = 4 - this.cars.filter((c) => c.cab).length;
       const pool = this.cars.filter((c) => !c.cab && (c.model ?? '').startsWith('sedan')).sort(() => Math.random() - 0.5);
       for (let k = 0; k < want && k < pool.length; k++) {
@@ -12532,17 +12534,35 @@ export class WorldScene {
   /** 156차: 졸다 깬 뒤 이때까지는 졸음이 남아 있다 */
   private sleepyUntil = -1;
   /** 지금 몸을 쓰는 중인가 · 가만히 있은 초 · 조는 정도 (0 아님 · 1 서서 꾸벅 · 2 주저앉아 존다) */
+  /** 161차: 의자 · 벤치 · 예배 자리 · 일 끝에 주저앉은 채로 존다 (앉은 그림 그대로 고개를 떨군다) */
+  private seatDoze = false;
+  private seatedPrev = false;
   activity(): { active: boolean; working: boolean; idle: number; doze: 0 | 1 | 2 } {
-    const doze = this.dozeSat ? 2 : this.idleT >= (this.time < this.sleepyUntil ? 12 : 30) ? 1 : 0;
+    const doze = this.dozeSat || this.seatDoze ? 2 : !this.seat && !this.restSit && this.idleT >= (this.time < this.sleepyUntil ? 12 : 30) ? 1 : 0;
     return { active: this.idleT < 1.5, working: !!this.working?.on || !!this.workIn, idle: this.idleT, doze };
   }
   private dozeTick(dt: number, p: Walker) {
     const busyBody = p.path.length > 0 || this.keyDir.on || !!p.target || !!p.act || this.combatT < 3 || !!this.working?.on || !!this.workIn || this.riding || this.leaping || p.down > 0 || this.stun > 0;
-    const exempt = this.dead || !!this.seat || !!this.camp || this.restSit; // 앉아 있거나 덮고 쉬는 중은 따로 (움직임도 졸기도 아니다)
+    const exempt = this.dead || !!this.camp; // 덮고 쉬는 중은 따로 (움직임도 졸기도 아니다)
     if (busyBody) { this.idleT = 0; this.endDoze(p); return; }
     if (exempt) { this.idleT = Math.min(this.idleT, 29); this.endDoze(p); return; }
-    this.idleT += dt;
-    const sleepy = this.time < this.sleepyUntil; // 156차: 한 번 졸고 깬 뒤 10분 안이면 금방 다시 존다 (12초 꾸벅 · 40초 주저앉기 — 예전엔 다시 3분을 기다려 '다시 안 앉는다'처럼 보였다)
+    const sleepy = this.time < this.sleepyUntil;
+    const seatedNow = !!this.seat || this.restSit;
+    if (seatedNow !== this.seatedPrev) { this.seatedPrev = seatedNow; this.idleT = 0; if (this.seatDoze) this.endDoze(p); } // 앉거나 일어선 것도 움직임 — 졸음 시계는 처음부터
+    if (seatedNow) {
+      // 161차: 앉아 있으면 그 자리에서 존다 — 1분 30초(한 번 졸고 깬 뒤엔 30초) 가만히 있으면 앉은 그림 그대로 고개(몸)를 꾸벅 떨구고 z z
+      if (this.dozeSat) this.endDoze(p); // 쭈그려 졸다 자리에 앉힌 경우
+      this.idleT += dt;
+      if (!this.seatDoze && this.idleT >= (sleepy ? 30 : 90)) { this.seatDoze = true; this.dozeNodT = 0; this.dozeZT = 0.6; }
+      if (this.seatDoze) {
+        this.dozeNodT += dt;
+        const q = this.dozeNodT % 5.4;
+        p.seatDy = q < 0.5 ? Math.sin((q / 0.5) * Math.PI / 2) * 2.6 * bk(p) : q < 3.9 ? 2.6 * bk(p) : q < 4.4 ? 2.6 * bk(p) * (1 - (q - 3.9) / 0.5) : 0;
+        if ((this.dozeZT -= dt) <= 0) { this.dozeZT = 3.2 + Math.random() * 1.4; this.float(p, 'z z', '#cfd8f0'); }
+      }
+      return;
+    }
+    this.idleT += dt; // 156차: 한 번 졸고 깬 뒤 10분 안이면 금방 다시 존다 (12초 꾸벅 · 40초 주저앉기 — 예전엔 다시 3분을 기다려 '다시 안 앉는다'처럼 보였다)
     if (this.idleT >= (sleepy ? 40 : 180) && !this.dozeSat) { this.dozeSat = true; this.dozeDress(p, p.look, this.gear.armor); p.still = 'doze'; p.dozeF = 0; this.dozeNodT = 3.8; p.seatDy = 0; this.dozeZT = 0.6; } // 155차 쭈그려 앉는다 — 입은 옷은 그대로, 손에 든 것만 내려놓는다
     if (this.dozeSat) { // 쭈그려 앉아 존다: 고개가 꾸벅 떨어졌다가 반쯤 든다 (떨어져 있는 때가 길다) · z z
       this.dozeNodT += dt;
@@ -12568,6 +12588,7 @@ export class WorldScene {
     void charSet(look, null, keep).then((cs) => { if (w.dressId === id && w.still === pose && !cs.counts[pose]) this.dress(w, look, null, []); });
   }
   private endDoze(p: Walker) {
+    if (this.seatDoze) { this.seatDoze = false; this.sleepyUntil = this.time + 600; this.dozeNodT = 0; if (!this.hopT && !this.leapS) p.seatDy = 0; return; }
     if (!this.dozeSat && !this.dozeNodT) return;
     if (this.dozeSat && !this.seat) { if (p.still === 'doze' || p.still === 'lotus') p.still = undefined; p.dozeF = 0; if (!this.dead) this.dress(p, p.look, this.gear.weapon, this.gear.armor); }
     if (this.dozeSat) this.sleepyUntil = this.time + 600;
@@ -16276,9 +16297,23 @@ export class WorldScene {
 
   /** 156차: 내 머리 위 속엣말 — 기울인 작은 글씨로 천천히 떠올랐다 사라진다 (배고픔 · 목마름 · 피로 · 쉬는 중). 한 번에 하나 */
   private thoughtF: Floater | null = null;
+  /** 161차: 쉬는 자세(주저앉아 졸기 · 앉아 졸기 · 모포) 동안 머리 위에 하나만 붙잡아 두는 속엣말 — 자세가 풀리면 releaseThought */
+  private heldThought: Floater | null = null;
+  holdThought(text: string) {
+    this.thought(text, 'rest');
+    const f = this.thoughtF;
+    if (!f) return;
+    f.t = f.T = 1e9; f.vy = 0;
+    this.heldThought = f;
+  }
+  releaseThought() {
+    const f = this.heldThought; this.heldThought = null;
+    if (f && f.t > 1.2) { f.t = 1.2; f.T = 1e9; }
+  }
   thought(text: string, tone: 'h' | 'd' | 'f' | 'rest') {
     const p = this.player;
     if (this.dead || !p) return;
+    if (this.heldThought && this.heldThought.t > 1.2 && !this.heldThought.obj.destroyed) return; // 161차: 쉬는 동안엔 붙잡아 둔 한 줄만 (다른 속엣말이 갈아 끼우지 않게)
     if (this.thoughtF && this.thoughtF.t > 0.6) this.thoughtF.t = 0.6; // 앞의 말은 곧 사라지게
     const col = tone === 'h' ? '#ffc4a6' : tone === 'd' ? '#bde3fa' : tone === 'f' ? '#ffdf9e' : '#d6dbf6';
     const tx = this.crisp(new Text({ text, style: { fontFamily: 'system-ui, sans-serif', fontSize: 11.5, fontWeight: '600', fontStyle: 'italic', fill: col, stroke: { color: '#140e0a', width: 3 }, letterSpacing: 0.2 } }));

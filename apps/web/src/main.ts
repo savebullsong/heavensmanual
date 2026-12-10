@@ -1184,6 +1184,7 @@ async function enterWorld(at: 'door' | [number, number] = 'door', zoneId?: strin
   if (want === 'heaven') { world.setYwFollow(ywShouldFollow()); world.setAccubusMode(state.heaven?.acc); }
   if (want === 'ghost') { net.leaveZone(); return; } // 귀신은 산 사람들 사이에 보이지 않는다
   joinNet(world);
+  if (state.roofFall && want === 'real') resumeRoofFall(); // 161차: 떨어지다 창을 닫았던 몸
 }
 
 /** 89차: 같은 세계의 다른 구역으로 세계를 바꿔 세운다 (구역 끝 건너기 · 택시) — 로딩 덮개가 덮인 뒤에 부른다. 걷히는 것까지 */
@@ -2635,9 +2636,16 @@ function roofFall(at: string) {
   const [fi, fj] = at.split(',').map(Number), f = world.zone.interior.furn.find((q) => q.kind === 'binocular' && q.i === fi && q.j === fj);
   const front = !f || (f.v ?? 0) % 10 === 1;
   busy = true;
-  world.roofSlip(front ? fi + 0.5 : fi + 1.45, front ? fj + 1.45 : fj + 0.5, () => void roofLanded());
+  // 161차: 살고 죽음은 미끄러진 순간에 정해 저장한다 — 떨어지는 동안(어두운 화면) 창을 닫았다 열어도 피할 수 없다
+  const dead = roofDeadForce ?? Math.random() < 0.25; roofDeadForce = null;
+  state.roofFall = { dead: dead ? 1 : 0, t: Date.now() };
+  save(state);
+  roofFalling = true;
+  world.roofSlip(front ? fi + 0.5 : fi + 1.45, front ? fj + 1.45 : fj + 0.5, () => void roofLanded(dead));
 }
-async function roofLanded() {
+/** 떨어지는 흐름이 이 접속에서 진행 중인가 (다시 열었을 때만 이어서 치른다) */
+let roofFalling = false;
+async function roofLanded(dead: boolean) {
   const X8 = X158[lang()];
   const fx = worldFade('roof', true, X8.slipFall);
   await fx.covered;
@@ -2645,18 +2653,41 @@ async function roofLanded() {
   document.querySelector('.city-panel')?.remove();
   leaveInterior(true);
   const w = world;
-  if (!w || w.zone.interior) { busy = false; fx.done(); return; }
-  const dead = roofDeadForce ?? Math.random() < 0.25; roofDeadForce = null;
+  if (!w || w.zone.interior) { busy = false; roofFalling = false; fx.done(); return; } // 기록은 남겨 두고 다음에 들어설 때 치른다
+  await roofOutcome(w, dead, fx);
+}
+/** 길바닥에 떨어진 뒤: 넷에 하나는 추락사, 나머지는 다친 몸으로 깬다. 치르고 나서야 기록을 지운다 */
+async function roofOutcome(w: WorldScene, dead: boolean, fx?: { done: () => void }) {
+  const X8 = X158[lang()];
+  busy = true;
   w.fellLie(dead ? 999 : 3.4);
-  fx.done();
+  fx?.done();
   await new Promise((r) => setTimeout(r, 1500));
-  if (dead) { w.thought(X8.slipDead, 'h'); await new Promise((r) => setTimeout(r, 1700)); busy = false; if (world === w && !w.isDead) w.fellDead(); return; } // → 추락사
+  if (dead) {
+    w.thought(X8.slipDead, 'h');
+    await new Promise((r) => setTimeout(r, 1700));
+    busy = false; roofFalling = false;
+    delete state.roofFall; save(state);
+    if (world === w && !w.isDead) w.fellDead();
+    return;
+  } // → 추락사
   state.inj = 0.5;
+  delete state.roofFall;
   lockTick(); save(state); renderHud();
   dlg.open({ name: '', monologue: true });
   for (const line of X8.slipLive) await dlg.say(line);
-  dlg.close(); busy = false;
+  dlg.close(); busy = false; roofFalling = false;
   toast(X8.injToast);
+}
+/** 161차: 떨어지는 도중에 창을 닫았다가 다시 열었다 — 현실 거리에 들어서는 대로 정해 둔 결과를 치른다 */
+function resumeRoofFall() {
+  const rf = state.roofFall;
+  if (!rf || roofFalling || realm() !== 'real') return;
+  if (Date.now() - rf.t > 7 * 86400e3) { delete state.roofFall; save(state); return; } // 아주 오래된 기록은 버린다 (윤회 등으로 몸이 바뀐 뒤)
+  const w = world;
+  if (!w || w.zone.interior || w.zone.hell) return;
+  roofFalling = true;
+  setTimeout(() => { if (world === w && !w.isDead) void roofOutcome(w, rf.dead === 1); else roofFalling = false; }, 1200);
 }
 /** 120차: 현실 도시 건물 안의 글자(은행 이름 · 몰 가게 간판)는 그 나라 말로만 — 방콕 태국어 · 서울 한국어 · 홍콩 한자(둘째 줄 영어). 번역은 붙이지 않는다 */
 function localizeRoom(info: NonNullable<Zone['interior']>, outer: Zone) {
@@ -6491,7 +6522,7 @@ function ateFood(it: ItemDef | null | undefined, auto = false, how: 'manual' | '
     if (how !== 'meal' && lvl > 1e-9) {
       const v = Math.max(0, lvl - step);
       if (kind === 'h') state.hunger = v < 1e-9 ? 0 : v; else state.thirst = v < 1e-9 ? 0 : v;
-      if (!quiet) toast(withItem(kind === 'h' ? (how === 'repay' ? X.hungerAuto : X.hungerManual) : (how === 'repay' ? X.thirstAuto : X.thirstManual), it.name[lang()]), how === 'manual' ? 'good' : undefined);
+      if (!quiet) toast(withItem(kind === 'h' ? (how === 'repay' ? X.hungerAuto : X.hungerManual) : (how === 'repay' ? X.thirstAuto : X.thirstManual), it.name[lang()]), how === 'manual' ? 'good' : undefined, MEAL_TOAST_MS);
     } else if (how === 'manual') { const fa = (state.fedAhead ??= {}); fa[kind] = Math.min(need, (fa[kind] ?? 0) + 1); } // 156차: 미리 먹어 두면 다음 끼니에 그만큼 덜 꺼낸다 (예전엔 음식 · 물 시계를 따로 늦춰 두 시계가 어긋났다)
   };
   if (isFood(it)) one('h'); else if (isDrink(it)) one('d'); else if (!slow) return;
@@ -6700,7 +6731,9 @@ function fatReport(f0: number, lead?: string) {
 }
 /** 156차: 천천히 풀리는 동안(졸기 · 망토 · 볏짚 · 둥지) — 시작할 때의 피로 · 다음 속엣말까지 */
 let slowF0: number | null = null;
-let slowLineT = 6;
+let restMsgOn = false; // 161차: 쉬는 자세의 속엣말이 떠 있는가
+/** 161차: 끼니 알림(먹었다 · 걸렀다)은 읽을 수 있게 7초 */
+const MEAL_TOAST_MS = 7000;
 const needsShown = () => { const r = realm(); return (r === 'real' || r === 'hell') && !state.crusade && !!state.look; };
 const pctW = (v: number) => `${Math.round(Math.max(0, Math.min(1, v)) * 1000) / 10}%`;
 function paintBar(el: Element | null, q: { lock: number; prog: number }) {
@@ -6788,16 +6821,19 @@ setInterval(() => {
       if (f0 > 0) { state.fatigue = Math.max(0, f0 - (a.doze === 2 ? DOZE_SIT_H : DOZE_STAND_H) / 3600); if (state.fatigue <= 0) { fatReport(slowF0 ?? f0, L.restDone); slowF0 = 0; } } // 156차: 졸다가 다 풀리면
     }
   }
-  { // 156차: 천천히 풀리는 동안 머리 위에 속엣말 (14~22초마다) · 끝나면 그동안 풀린 몫을 한 번
-    const slow = resting() || (scene === 'world' && !!world && !world.isDead && (realm() === 'real' || realm() === 'hell') && world.activity().doze > 0);
-    if (slow) {
-      if (slowF0 === null) { slowF0 = state.fatigue ?? 0; slowLineT = 5 + Math.random() * 4; }
-      if ((state.fatigue ?? 0) > 0 && (slowLineT -= 1) <= 0) {
-        slowLineT = 14 + Math.random() * 8;
-        const line = pick(X156[lang()].slowLines);
-        if (scene === 'shop' && strawOn) shop.thought(line); else if (scene === 'world' && world) world.thought(line, 'rest');
-      }
-    } else if (slowF0 !== null) { const f0 = slowF0; slowF0 = null; if (f0 - (state.fatigue ?? 0) >= 0.01) fatReport(f0); }
+  { // 156차: 천천히 풀리는 동안 · 끝나면 그동안 풀린 몫을 한 번
+    // 161차: 머리 위 회복 속엣말은 조는 자세(주저앉아 · 앉아서)나 볏짚 · 모포에 누웠을 때만, 그 자세가 풀릴 때까지 한 줄 그대로 (서서 꾸벅일 땐 없음 · 갈아 끼우지 않는다)
+    const inWorld = scene === 'world' && !!world && !world.isDead && (realm() === 'real' || realm() === 'hell');
+    const dz = inWorld ? world!.activity().doze : 0;
+    const slow = resting() || dz > 0;
+    const show = resting() || dz === 2;
+    if (show && !restMsgOn && (state.fatigue ?? 0) > 0) {
+      restMsgOn = true;
+      const line = pick(X156[lang()].slowLines);
+      if (scene === 'shop' && strawOn) shop.holdThought(line); else if (inWorld) world!.holdThought(line);
+    } else if (!show && restMsgOn) { restMsgOn = false; world?.releaseThought(); shop.releaseThought(); }
+    if (slow) { if (slowF0 === null) slowF0 = state.fatigue ?? 0; }
+    else if (slowF0 !== null) { const f0 = slowF0; slowF0 = null; if (f0 - (state.fatigue ?? 0) >= 0.01) fatReport(f0); }
   }
   // 154차 끼니: 접속한 1시간(게임 12시간)이 한 칸 — 그때마다 음식 1개 · 물 1개를 저절로 (비만 인간은 5개 · 5개)
   //   없으면 굶주림 한 칸(체력 5%) · 목마름 한 칸(12.5%)이 잠긴다 → 먹을 것 · 마실 것이 생기면 한 칸씩 저절로 푼다 · 막대가 다 잠기면 죽는다
@@ -6808,7 +6844,7 @@ setInterval(() => {
     for (const nd of ['h', 'd'] as const) { if (((nd === 'h' ? state.hunger : state.thirst) ?? 0) > 1e-9) { const k = pickK(nd); if (k) eatFrom(k, false, 'repay'); } } // 잠긴 칸이 있는데 무언가 생기면 1초에 하나씩 푼다
     // 156차: 끼니 시계는 하나 — 음식과 물이 같은 때에 (예전엔 시계가 둘이라 남은 시간이 서로 달랐다)
     state.mealT = (state.mealT ?? 0) + 1;
-    if (hc.warnSec > 0 && state.mealT === hc.mealSec - hc.warnSec) { if (!foodKey()) toast(L.hungerSoon); else if (!drinkKey()) toast(X3.drinkSoon); }
+    if (hc.warnSec > 0 && state.mealT === hc.mealSec - hc.warnSec) { if (!foodKey()) toast(L.hungerSoon, '', MEAL_TOAST_MS); else if (!drinkKey()) toast(X3.drinkSoon, '', MEAL_TOAST_MS); }
     if (state.mealT >= hc.mealSec) {
       state.mealT = 0;
       const fa = (state.fedAhead ??= {});
@@ -6823,14 +6859,14 @@ setInterval(() => {
         const left = String(bagN(nd === 'h' ? isFood : isDrink));
         if (cover + n >= need) { // 먹었다 — 다음 끼니까지 · 가방에 남은 것
           const tpl = n === 0 ? (nd === 'h' ? X6.mealAhead : X6.drinkAhead) : obese ? (nd === 'h' ? X6.mealAteN : X6.drinkAteN) : nd === 'h' ? X6.mealAte : X6.drinkAte;
-          toast(tpl.replace('{n}', String(n)).replace('{t}', next).replace('{k}', left));
+          toast(tpl.replace('{n}', String(n)).replace('{t}', next).replace('{k}', left), '', MEAL_TOAST_MS);
           continue;
         }
         // 걸렀다: 한 칸(비만은 모자란 몫만큼) 잠긴다 · 머리 위에 속엣말
         const lv0 = (nd === 'h' ? state.hunger : state.thirst) ?? 0, lv1 = Math.min(1, lv0 + (nd === 'h' ? H_STEP : D_STEP) * ((need - cover - n) / need));
         if (nd === 'h') state.hunger = lv1; else state.thirst = lv1;
         lockCause = nd; missed++;
-        toast(obese && cover + n > 0 ? (nd === 'h' ? X6.obeseMissH : X6.obeseMissD).replace('{k}', String(cover + n)) : nd === 'h' ? X6.hungerMiss : X6.thirstMiss, 'evil');
+        toast(obese && cover + n > 0 ? (nd === 'h' ? X6.obeseMissH : X6.obeseMissD).replace('{k}', String(cover + n)) : nd === 'h' ? X6.hungerMiss : X6.thirstMiss, 'evil', MEAL_TOAST_MS);
         needThought(nd, lv1);
       }
       if (missed === 2) lockCause = (state.thirst ?? 0) >= (state.hunger ?? 0) ? 'd' : 'h'; // 156차: 둘 다 걸렀으면 더 많이 잠긴 쪽이 죽음의 이유 (예전엔 늘 나중에 센 목마름)
@@ -8881,7 +8917,8 @@ function isFriendly(rid: string, info?: RemoteInfo): boolean {
 function myInfo(): RemoteInfo {
   const g = gear();
   const acc = net.account();
-  return { name: acc?.username ?? '', nick: acc?.name, look: bodyLook(), weapon: g.weapon, armor: g.armor, lv: soulRank(), mhp: maxHp(), atk: g.atk, member: !!acc, gid: myGid, hidden: invisible() || undefined, promo: acc && promoOn() && myIntro ? myIntro.slice(0, 60) : undefined, nat: state.nation, ev: (state.deeds?.evil ?? 0) > 0 ? Math.round((state.deeds?.evil ?? 0) * 10) / 10 : undefined };
+  const age = realm() === 'real' && state.look ? ageNow() ?? undefined : undefined; // 161차: 다른 사람의 프로필 카드에 생애 단계 · 나이
+  return { age, name: acc?.username ?? '', nick: acc?.name, look: bodyLook(), weapon: g.weapon, armor: g.armor, lv: soulRank(), mhp: maxHp(), atk: g.atk, member: !!acc, gid: myGid, hidden: invisible() || undefined, promo: acc && promoOn() && myIntro ? myIntro.slice(0, 60) : undefined, nat: state.nation, ev: (state.deeds?.evil ?? 0) > 0 ? Math.round((state.deeds?.evil ?? 0) * 10) / 10 : undefined };
 }
 
 function toggleBag() {
@@ -10306,7 +10343,7 @@ function rankUpShow(rank: number) {
   hud.querySelector('.to-soul')?.classList.add('glow');
 }
 
-function toast(text: string, kind: '' | 'good' | 'evil' = '') {
+function toast(text: string, kind: '' | 'good' | 'evil' = '', minStay = 0) {
   text = wonify(text); // 32차: 서울이면 원화로
   let area = document.querySelector('.toasts');
   if (!area) { area = document.createElement('div'); area.className = 'toasts'; document.body.appendChild(area); }
@@ -10317,7 +10354,7 @@ function toast(text: string, kind: '' | 'good' | 'evil' = '') {
   el.className = `toast ${kind}`;
   el.textContent = text;
   area.appendChild(el);
-  const stay = Math.min(6500, 2400 + Math.max(0, [...text].length - 18) * 70); // 59차: 긴 알림은 읽을 만큼 오래 (짧은 건 예전처럼 2.4초)
+  const stay = Math.max(minStay, Math.min(6500, 2400 + Math.max(0, [...text].length - 18) * 70)); // 59차: 긴 알림은 읽을 만큼 오래 (짧은 건 예전처럼 2.4초) · 161차 끼니 알림은 더 오래
   setTimeout(() => el.classList.add('out'), stay);
   setTimeout(() => el.remove(), stay + 600);
 }
@@ -13563,7 +13600,7 @@ function renderAccountSettings(box: Element) {
   };
   drawPicks();
   q<HTMLButtonElement>('.pview').textContent = L.profPreview;
-  q<HTMLButtonElement>('.pview').onclick = () => profileCard({ username: acc.username, name: nameIn.value || acc.name || acc.username, rank: state.soul?.rank ?? 1, intro: intro.value, contact: contact.value, title: ptitle.value, link: plink.value, theme: pTheme, frame: pFrame });
+  q<HTMLButtonElement>('.pview').onclick = () => profileCard({ username: acc.username, name: nameIn.value || acc.name || acc.username, rank: state.soul?.rank ?? 1, intro: intro.value, contact: contact.value, title: ptitle.value, link: plink.value, theme: pTheme, frame: pFrame, age: realm() === 'real' && state.look ? ageNow() ?? undefined : undefined});
   q<HTMLButtonElement>('.save').textContent = L.save;
   let verified = false, savedMail = '';
   const drawMail = () => {
@@ -13806,6 +13843,15 @@ initSocial({
 });
 boot();
 
+// 161차: 설정 창 · 영격 창이 열려 있을 때 게임 화면(빈 곳)을 누르면 닫는다 — 그 한 번은 걷기로 넘기지 않는다.
+//   소지품 · 장비 활용 창은 그대로 (보면서 걷는 창). 대화 · 수량 · 확인 창이 위에 떠 있으면 건드리지 않는다
+addEventListener('pointerdown', (e) => {
+  const p = document.querySelector('.soul-panel');
+  if (!p || e.target !== app.canvas) return;
+  if (dlg.isOpen || document.querySelector('.qty-overlay, .qty-panel, .confirm-box, .city-panel')) return;
+  e.stopPropagation(); e.preventDefault();
+  if (p.classList.contains('set-panel')) toggleSettings(); else toggleSoul();
+}, { capture: true });
 // ───────────────────────── 영혼 창 (영격을 누르면): 스탯 · 프로필 ─────────────────────────
 function toggleSoul() {
   const old = document.querySelector('.soul-panel');
@@ -14887,15 +14933,18 @@ const profCache = new Map<string, { at: number; p: Parameters<typeof profileCard
 async function showProfile(username: string) {
   const L = t();
   const c0 = profCache.get(username);
-  if (c0 && Date.now() - c0.at < 120000) { profileCard(c0.p); return; }
   const rw = world?.remoteInfoOf(username);
-  profileCard({ username, name: rw?.nick || username, rank: rw?.lv ?? 0, intro: X130[lang()].profLoading, contact: '', title: '', link: '', theme: 'gold', frame: 'plain', loading: true });
+  // 161차 생애 단계 · 나이: 같은 곳에 있는 사람이 보낸 몸의 나이 (현실에서만 · 내 카드는 내 몸) — 받아 둔 카드에도 지금 나이를 붙인다
+  const mine = net.account()?.username === username;
+  const age = mine ? (realm() === 'real' && state.look ? ageNow() ?? undefined : undefined) : realm() === 'real' ? rw?.age : undefined;
+  if (c0 && Date.now() - c0.at < 120000) { profileCard({ ...c0.p, age }); return; }
+  profileCard({ username, name: rw?.nick || username, rank: rw?.lv ?? 0, intro: X130[lang()].profLoading, contact: '', title: '', link: '', theme: 'gold', frame: 'plain', loading: true, age });
   const p = await net.getProfile(username);
   const open = document.querySelector('.prof-card') as HTMLElement | null;
   if (!p) { if (open?.dataset.user === username) open.remove(); toast(L.errNet); return; }
   const card = { username: p.username, name: p.name || p.username, rank: p.rank, intro: p.intro ?? '', contact: p.contact ?? '', title: p.title ?? '', link: p.link ?? '', theme: p.theme || 'gold', frame: p.frame || 'plain' };
   profCache.set(username, { at: Date.now(), p: card });
-  if (open?.dataset.user === username) profileCard(card); // 그새 닫았으면 다시 열지 않는다
+  if (open?.dataset.user === username) profileCard({ ...card, age }); // 그새 닫았으면 다시 열지 않는다
 }
 // ───────────────────────── 47차 프로필 카드 · 홍보 말풍선 ─────────────────────────
 const PROF_THEMES = ['gold', 'rose', 'sky', 'ink', 'jade', 'violet'];
@@ -14903,7 +14952,7 @@ const PROF_FRAMES = ['plain', 'wing', 'thorn', 'cloud', 'chain'];
 /** 내 소개 글 (홍보 말풍선에 쓴다) */
 let myIntro = '';
 const promoOn = () => lsGet('heavensmanual.promo') === '1';
-function profileCard(p: { username: string; name: string; rank: number; intro: string; contact: string; title: string; link: string; theme: string; frame: string; loading?: boolean }) {
+function profileCard(p: { username: string; name: string; rank: number; intro: string; contact: string; title: string; link: string; theme: string; frame: string; loading?: boolean; age?: number }) {
   const L = t();
   document.querySelector('.prof-card')?.remove();
   const el = document.createElement('div');
@@ -14915,6 +14964,11 @@ function profileCard(p: { username: string; name: string; rank: number; intro: s
   q<HTMLElement>('.pc-title').textContent = p.title; q<HTMLElement>('.pc-title').hidden = !p.title;
   q<HTMLElement>('.pc-name').textContent = p.name;
   q<HTMLElement>('.pc-rank').textContent = p.rank > 0 ? `${L.rank} ${p.rank}` : '';
+  if (typeof p.age === 'number' && p.age >= 0) { // 161차 생애 단계 · 나이 (영혼 창과 같은 꼬리표)
+    const X8 = X158[lang()], tag = document.createElement('span');
+    tag.className = `life-tag st-${stageOf(p.age)}`; tag.textContent = X8.ageTag.replace('{s}', X8.stage[stageOf(p.age)]).replace('{n}', String(p.age)); tag.title = X8.ageTip;
+    q<HTMLElement>('.pc-rank').appendChild(tag);
+  }
   if (!p.loading) void net.guildOf(p.username).then((g) => { const pg = el.querySelector('.pc-guild') as HTMLElement | null; if (!g || !pg) return; pg.innerHTML = ''; const sp = document.createElement('span'); sp.textContent = `${g.name} · ${L.guildRole[g.role]}`; pg.append(drawEmblem(g.emblem, 20), sp); pg.hidden = false; }); // 60차 3단계 길드
   q<HTMLElement>('.pc-intro').textContent = p.intro || L.noIntro;
   q<HTMLElement>('.pc-contact').textContent = p.contact; q<HTMLElement>('.pc-contact').hidden = !p.contact;

@@ -39,6 +39,8 @@ export interface Save {
   life?: { age0: number; end: number; ill: import('./i156b.ts').Illness };
   /** 158차 떨어져 다친 몸: 최대 체력에서 잠기는 몫 (병원에서 치료하면 0) */
   inj?: number;
+  /** 161차 옥상에서 떨어지는 중: 미끄러진 순간에 살고 죽음을 정해 적어 둔다 (떨어지는 동안 창을 닫아도 다시 열면 그대로 치른다) */
+  roofFall?: { dead: 0 | 1; t: number };
   /** 158차 마지막으로 죽은 나이 (사후의 영혼 창에 '향년') */
   diedAge?: number;
   rebornNote?: { rows: { city: BankCity; gross: number; levy: number; nat: number; net: number }[]; side?: 'heaven' | 'hell' };

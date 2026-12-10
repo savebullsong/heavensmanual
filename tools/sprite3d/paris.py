@@ -4,7 +4,7 @@
 사용법: python3 paris.py <출력폴더> [frbld] [frprops]"""
 import sys, os, math, random
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-OUT0 = sys.argv[1]; WHAT0 = sys.argv[2:] or ['frbld', 'frprops']
+OUT0 = sys.argv[1]; WHAT0 = sys.argv[2:] or ['frbld', 'frprops', 'frground']
 sys.argv = [sys.argv[0], OUT0, 'none']
 from street import *  # noqa: F401,F403 — 장면 · 카메라 · 빛 · 재질 · 도형 · 굽기 도구
 import street as S
@@ -431,19 +431,50 @@ def bake_frprops():
     box(-1.05, -.8, 2.1, 1.05, .8, 2.22, kr, bevel=.03)
     sphere(Vector((0, 0, 2.22)), .9, kr, .28)
     render_item(items, 'kiosk-0', 112, 128, 56, 100)
-    # 네모로 다듬은 가로수 (마로니에 · 상자 모양 잎)
+    # 네모로 다듬은 가로수 (샹젤리제 플라타너스 · 높은 줄기 위에 상자 꼴로 다듬은 연두 잎)
     for v in range(2):
         clear(); random.seed(40 + v)
-        bark, lf, lf2 = paint('bk', '#5a4a3c', .9, 0), paint('lf', '#3d6332', .85, 0), paint('lf2', '#4f7a3a', .85, 0)
-        cyl(Vector((0, 0, 1.4)), 'Z', 2.8, .12, bark)
-        for k in range(140):                  # 상자 꼴로 다듬은 잎 덩이 (바깥 면에 몰리게)
+        bark, lf, lf2, lf3 = paint('bk', '#6b6458', .9, 0), paint('lf', '#7da244', .85, 0), paint('lf2', '#93b852', .85, 0), paint('lf3', '#5f8634', .85, 0)
+        cyl(Vector((0, 0, 1.9)), 'Z', 3.8, .13, bark)
+        for k in range(3):
+            a0 = k * 2.1 + v
+            o = cyl(Vector((math.cos(a0) * .25, math.sin(a0) * .25, 3.7)), 'Z', .8, .06, bark); o.rotation_euler = (math.cos(a0) * .45, math.sin(a0) * .45, 0)
+        box(-1.05, -1.05, 3.55, 1.05, 1.05, 5.25, lf3, bevel=.12)
+        for k in range(150):
             u = [random.random() - .5 for _ in range(3)]
             ax_ = max(range(3), key=lambda q: abs(u[q])); u[ax_] = .5 if u[ax_] > 0 else -.5
-            x, y, z = u[0] * 2.0, u[1] * 2.0, 3.35 + u[2] * 1.7
-            if z < 2.55: z = 2.55 + random.random() * .2
-            sphere(Vector((x, y, z)), .2 + random.random() * .12, lf if k % 3 else lf2, .9)
-        box(-.95, -.95, 2.55, .95, .95, 4.15, lf, bevel=.1)
-        render_item(items, f'treefr-{v}', 128, 200, 64, 176)
+            x, y, z = u[0] * 2.15, u[1] * 2.15, 4.4 + u[2] * 1.75
+            sphere(Vector((x, y, z)), .19 + random.random() * .1, (lf, lf2, lf3)[k % 3], .9)
+        render_item(items, f'treefr-{v}', 128, 224, 64, 200)
+    # 샹젤리제 가로등: 짙은 쇠기둥 위 두 팔과 가운데 · 등 셋 (둘째 그림엔 삼색 깃발)
+    for v in range(2):
+        clear(); iron, glassl = paint('iron2', '#20282a', .45, .6), paint('lampg2', '#fff0c4', .15, 0, 2.5)
+        cyl(Vector((0, 0, .35)), 'Z', .7, .17, iron, 14); cyl(Vector((0, 0, .8)), 'Z', .2, .12, iron, 12)
+        cyl(Vector((0, 0, 3.0)), 'Z', 4.6, .06, iron, 10)
+        for z in (.95, 2.2, 5.1): cyl(Vector((0, 0, z)), 'Z', .07, .09, iron, 10)
+        for sgn in (-1, 1):
+            for k in range(8):
+                t0, t1 = k / 8, (k + 1) / 8
+                p0 = Vector((0, sgn * .55 * t0, 4.9 + math.sin(t0 * math.pi) * .25)); p1 = Vector((0, sgn * .55 * t1, 4.9 + math.sin(t1 * math.pi) * .25))
+                d = p1 - p0; o = cyl((p0 + p1) / 2, 'Z', d.length, .03, iron, 6); o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+        for (x, y) in ((0, -.58), (0, .58), (0, 0)):
+            zb = 4.75 if y else 5.25
+            box(x - .11, y - .11, zb, x + .11, y + .11, zb + .03, iron, bevel=0)
+            box(x - .09, y - .09, zb + .03, x + .09, y + .09, zb + .34, glassl, bevel=0)
+            me = bpy.data.meshes.new('lc'); me.from_pydata([Vector((x - .13, y - .13, zb + .34)), Vector((x + .13, y - .13, zb + .34)), Vector((x + .13, y + .13, zb + .34)), Vector((x - .13, y + .13, zb + .34)), Vector((x, y, zb + .52))], [], [[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4], [3, 2, 1, 0]]); me.materials.append(iron)
+            o = bpy.data.objects.new('lc', me); S.col.objects.link(o)
+        if v == 1:   # 세로 삼색 깃발 (파랑 · 하양 · 빨강)
+            for k, colr in enumerate(('#24418f', '#f2f0ea', '#c8252e')):
+                box(.08, -.42 + k * .28, 2.6, .1, -.14 + k * .28, 4.1, paint(f'tf{k}', colr, .8, 0), bevel=0)
+            box(.06, -.44, 4.1, .12, .44, 4.14, iron, bevel=0)
+        render_item(items, f'lampce-{v}', 80, 200, 40, 182)
+    # 공원 벤치 (짙은 초록 나무 살 · 쇠 다리)
+    clear(); wood, leg = paint('bw', '#2f4a36', .7, 0), paint('bl', '#1c1c1c', .5, .5)
+    for k in range(4): box(-.85, -.22 + k * .1, .42, .85, -.15 + k * .1, .46, wood, bevel=.01)
+    for k in range(3): box(-.85, .2, .55 + k * .14, .85, .24, .64 + k * .14, wood, bevel=.01)
+    for x in (-.75, .75):
+        box(x - .03, -.24, 0, x + .03, -.18, .44, leg, bevel=0); box(x - .03, .18, 0, x + .03, .24, .96, leg, bevel=0); box(x - .03, -.24, .4, x + .03, .24, .44, leg, bevel=0)
+    render_item(items, 'benchfr-0', 96, 72, 48, 52)
     # 카페 테이블 (둥근 대리석 상판 + 등나무 의자 둘)
     clear(); marble, rat, rat2, legs = paint('mb', '#e9e4da', .3, 0), paint('rat', '#a8784a', .8, 0), paint('rat2', '#3b5a8a', .8, 0), paint('lg', '#2a2826', .4, .6)
     cyl(Vector((0, 0, .38)), 'Z', .76, .03, legs, 8); cyl(Vector((0, 0, .77)), 'Z', .03, .3, marble, 16)
@@ -485,7 +516,28 @@ def bake_frprops():
     S.OUT = OUT0
     pack('frprops', items, 'RGBA')
 
+def bake_frground():
+    engine('cycles', 24)
+    defs = {'frwalk': ('#c6c3bb', 2.2, .06), 'frroad': ('#5a5958', 9.0, .14), 'frmedian': ('#9d9a92', 3.0, .08)}
+    items = []
+    for t, (base, scale, ct) in defs.items():
+        clear()
+        m = color_mat(t, base, 'brick', scale, ct)
+        for v in range(4):
+            ox = v * 7.3
+            box(ox - T * 2, -T * 3, -.3, ox + T * 3, T * 2, 0, m, bevel=0)
+            frame(64, 32, 32, 0, Vector((ox, 0, 0)))
+            sc.render.filepath = f'{S.TMP}/g-{t}{v}.png'; bpy.ops.render.render(write_still=True)
+            rgba = color_decode(f'{S.TMP}/g-{t}{v}.png')
+            mask = diamond_mask(); rgba[..., 3] = np.where(mask, 255, 0)
+            items.append((f'{t}-{v}', rgba, 32, 0))
+            clear()
+        print(f'[paris] {t}', flush=True)
+    S.OUT = OUT0
+    pack('frground', items, 'RGBA')
+
 t0 = time.time()
+if 'frground' in WHAT0: bake_frground()
 if 'frbld' in WHAT0: bake_frbld()
 if 'frprops' in WHAT0: bake_frprops()
 print(f'[paris] done {time.time() - t0:.0f}s', flush=True)
