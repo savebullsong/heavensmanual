@@ -48,7 +48,7 @@ import { X131 } from './i131.ts';
 import { HEAVEN_ID } from './heavenworld.ts';
 const TRAIT_LINE = (k: 'pacifist' | 'saint') => TRAIT_TX[lang()][k];
 /** 122차: 구역의 도시 (드랍 설정) — 표시가 없으면 방콕 */
-const cityOfZone = (z: { city?: string } | null | undefined): 'bkk' | 'seoul' | 'hk' => (z?.city === 'seoul' ? 'seoul' : z?.city === 'hk' ? 'hk' : 'bkk');
+const cityOfZone = (z: { city?: string } | null | undefined): 'bkk' | 'seoul' | 'hk' | 'paris' => (z?.city === 'seoul' ? 'seoul' : z?.city === 'hk' ? 'hk' : z?.city === 'paris' ? 'paris' : 'bkk');
 import { bangkokClock, nightFactor } from './clock.ts';
 import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cuisineOf, storeOf, kindOf as bKindOf, mainPoi, signName, signNameZh2, type Poi, type StoreKind } from './names.ts';
 import * as sfx from './sfx.ts';
@@ -90,7 +90,7 @@ const SUCC_WING: Record<number, [number, number, number, number]> = {
 /** 113차 홍콩: 빨간 택시가 가장 흔하고 · 2층 버스 · 툭툭 · 오토바이 택시 없음 */
 const HK_CARS = ['taxi-hk', 'taxi-hk', 'taxi-hk', 'taxi-hk', 'sedan-white', 'sedan-black', 'sedan-silver', 'sedan-silver', 'van-white', 'van-white', 'suv-black', 'hatch-white', 'bus-hk', 'bus-hk'];
 /** 160차 파리: 작은 해치백 · 검은 세단(택시 대신 · 아직 파리 택시 그림은 없다) · 은색 · 흰 승합차 · 오토바이 — 툭툭 · 픽업 · 분홍 택시 없음 */
-const PARIS_CARS = ['hatch-white', 'hatch-white', 'hatch-mint', 'hatch-yellow', 'sedan-black', 'sedan-black', 'sedan-silver', 'sedan-silver', 'sedan-white', 'sedan-blue', 'suv-black', 'van-white', 'moto'];
+const PARIS_CARS = ['hatch-white', 'hatch-white', 'hatch-mint', 'hatch-yellow', 'sedan-black', 'sedan-black', 'sedan-silver', 'sedan-silver', 'sedan-white', 'sedan-blue', 'suv-black', 'van-white', 'moto', 'taxi-paris', 'taxi-paris', 'bus-tour', 'bus-tour']; // 164차: 파리 택시 (검은 차 · 흰 표시등) · 지붕 없는 2층 관광버스
 const SEOUL_CARS = ['sedan-white', 'sedan-white', 'sedan-black', 'sedan-silver', 'sedan-silver', 'sedan-blue', 'sedan-red', 'taxi-seoul', 'taxi-seoul', 'suv-black', 'suv-white', 'hatch-yellow', 'van-white', 'pickup', 'moto', 'bus-blue']; // 88차: 서울 택시(주황) · SUV · 해치백 · 승합차 · 파란 시내버스
 /** 22차: 거리 사람 모습 묶음 (구역을 옮겨도 이어 쓴다) */
 const LOOK_POOL = new Map<string, Look[]>();
@@ -177,6 +177,9 @@ import { HARBOUR_KINDS, HARBOUR_BOB } from './harbourprop.ts';
 import { snapToGround } from './bldsnap.ts';
 import { decorOf } from './decor.ts';
 import { canEnter, drawRoom, drawFurn, tvScreen, clerkLook, grandpaLook, roomKind as roomKindOf, plaqueArt, doorPlaqueArt, deptName, HPAL, PAWN_LOOK } from './interior.ts';
+import { HANG164 } from './temple164.ts'; // 164차 천장에 매단 향 · 등
+import { locustOn } from './locust164.ts'; // 164차 사막메뚜기 (하루 한 번 30분)
+import { X164b } from './i164.ts';
 import { carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, toHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats } from '../../../packages/shared/src/rules.ts';
 
 /** 61차 후속: 빛 효과 단순하게 (슬림젯 등 일부 브라우저에서 가산 혼합 · 화면 필터가 화면을 하얗게 번쩍이게 할 때) */
@@ -876,7 +879,8 @@ export interface WorldHooks {
 export interface Gear { /** 88차: 불붙은 근접 무기 (노을의 냄비) — 맞은 상대가 탄다 */ burn?: boolean; /** 146차: 장신구가 더하는 치명타 (퍼센트 포인트) */ crit?: number; /** 50차 등 칸: 위험 지형 피해를 줄이는 비율 · 괴물이 알아채는 거리를 줄이는 비율 */ hazard?: number; quiet?: number; /** 44차 시위에 건 화살의 효과 */ arrowFx?: 'pierce' | 'fire' | 'slow' | 'drain'; atk: number; /** 101차 든 무기의 강화 단계 (악마에게 주는 한 대 배수) */ wenh?: number; def: number; dr?: number; /** 42차: 강화 3단계마다 공격 간격이 짧아진다 (0.98 · 0.96 …) */ haste?: number; ranged: boolean; /** 122차 격투선수 지망생: 맨손이면 발차기가 섞인다 */ kick?: boolean; /** 31차: 쏘는 무기인데 화살·탄약·연료가 없다 (휘둘러 치지 않는다) */ dry?: boolean; flame?: boolean; range?: number; rate?: number; /** 35차: 채찍·창 — 근접인데 이만큼 떨어져서 때린다 */ reach?: number; weapon: string | null; armor: string[] }
 
 /** 87차 택시 기사 차림 (서울: 남색 점퍼 · 방콕: 하늘색 셔츠) */
-function cabLook(seoul: boolean, hk = false): Look {
+function cabLook(seoul: boolean, hk = false, paris = false): Look {
+  if (paris) return { sex: 'm', build: 1, skin: 0, hair: 1, hairColor: 1, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#2a2e38', 4: '#3a3a40', 5: '#141414', 9: '#2a2e38' } }; // 164차 파리 택시 기사: 짙은 남색 니트의 중년
   if (hk) return { sex: 'm', build: 2, skin: 0, hair: 5, hairColor: 1, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#f2f0ea', 4: '#3a3a40', 5: '#1a1a1a', 9: '#f2f0ea' } }; // 113차 홍콩: 흰 셔츠의 나이 든 아저씨
   return seoul
     ? { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 2, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#3a4a62', 4: '#2a2a30', 5: '#1a1a1a', 9: '#3a4a62' } }
@@ -949,6 +953,8 @@ const PARLO_LOOK: Look = { sex: 'm', build: 2, skin: 1, hair: 0, hairColor: 0, t
 const PARLO_TIP: Record<Dir, [number, number]> = { se: [5, -39], sw: [-2, -37.5], s: [2, -37.5], e: [4.6, -41], w: [-4.8, -38.5], nw: [-5.4, -40.5], ne: [2, -40.5], n: [-2, -40.5] };
 /** 128차 홍콩 부두: 괴이한 싱시(붉은 사자 머리 · 금 비늘 탈 몸 · 초록 테 · 흰 수염) · 로팅(푸른 비늘 · 흰 배) · 다라 · 천국의 왕자(금박 옷 · 남빛 망토) */
 const SINGSI_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'singsi' as Look['outfit'], cols: { 1: '#d8584a', 2: '#f2902a', 3: '#e88a24', 4: '#f2902a', 5: '#141416', 6: '#f8f2dc', 8: '#e2402a', 10: '#f6f4ec', 11: '#c8282a', 12: '#2a8a3a', 13: '#f2c83a', 14: '#f6d24a', 15: '#120e10' } };
+/** 164차 파리 필드 보스 사막메뚜기 (떼를 이룬 무리 빛깔): 노란 몸 · 검은 무늬 · 갈색 점박이 날개 · 붉은 갈색 겹눈 */
+const LOCUST_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'locust' as Look['outfit'], cols: { 3: '#d8b434', 15: '#1e1810', 9: '#9c7c4c', 12: '#3a2814', 13: '#d0a03a', 4: '#2a2014', 6: '#6a3a1e', 14: '#3a2414' } };
 const LOTING_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'loting' as Look['outfit'], cols: { 1: '#c8d4cc', 3: '#5e8492', 4: '#4e7280', 5: '#7a9488', 6: '#f2e2a0', 9: '#b8c8c0', 10: '#c8a09a', 12: '#7aa4b4', 13: '#2e4652', 14: '#a8cad6', 15: '#101618' } };
 const DARA_LOOK: Look = { sex: 'f', build: 0, skin: 1, hair: 3, hairColor: 0, top: 0, bottom: 0, cols: { 2: '#16100e', 3: '#5c6c78', 4: '#2c2e34', 5: '#3a2e26' } };
 const PRINCE_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'prince' as Look['outfit'], cols: { 1: '#f0d6bc', 2: '#e6bc4a', 3: '#dcae36', 4: '#c89a2e', 5: '#7a5a1e', 6: '#2a5ad8', 9: '#28366e', 10: '#b83a36', 12: '#e0102a', 13: '#b8902e', 14: '#f6d870', 15: '#1a1410' } };
@@ -1105,7 +1111,7 @@ const GHOSTLESS = new Set<string>(['palace', 'attraction', 'sanct', 'hbank', 'at
 /** 60차 후속(시험): 비명을 지르는 몹 — 1층 재충(찍찍) · 회색 망령(곡소리) · 뼈지기(포효) / 2층 늪충 · 진흙거인(꾸르륵) · 탐식귀(포효) / 3층 가면도적(비명) / 4층 불씨귀(비명) / 6층 유리거미(찍찍) */
 /** 61차: 지옥 괴물의 목소리 — 비슷한 몸끼리 한 목소리를 나눠 쓰고, 높낮이(뒤의 수)만 다르다 (덩치가 크면 저절로 더 낮아진다) */
 const VOICE_FAMILY: Record<sfx.Voice, Record<string, number>> = {
-  screech: { ashbug: 1, glassspider: 0.9, tickbug: 1.15, merk: 0.6, temrok: 0.62, varg: 0.55 }, // 벌레 · 거미 · 게 · 금고 거미
+  screech: { ashbug: 1, glassspider: 0.9, tickbug: 1.15, merk: 0.6, temrok: 0.62, varg: 0.55, locust: 0.7 }, // 164차 사막메뚜기 (필드 보스 — fb 이름으로) // 벌레 · 거미 · 게 · 금고 거미
   gurgle: { mudworm: 1, pactworm: 1.15, rotworm: 0.9, serane: 0.75, drownedwraith: 1.1 }, // 꿈틀이 · 물에 잠긴 것
   belly: { glutton: 1, bogdead: 0.92, broker: 1.08, gurma: 0.85, gulon: 0.78, nullmaw: 0.72, morbia: 1.25 }, // 뚱뚱이
   roar: { gateyak: 1, hammerman: 0.95, ashgal: 0.78, rokk: 0.8, ferron: 0.72, ornel: 0.85, voidgiant: 0.68 }, // 거구 짐승 · 거인
@@ -1395,15 +1401,15 @@ export class WorldScene {
       // 21차: 거리의 적은 구역 위험도대로 뽑는다 (rollThug). 수는 그대로(14)
       if (!paris) for (let n = 0; n < this.streetHostiles(); n++) this.spawnNpc('thug');
       if (this.realm === 'real') { this.setupStreetLife(decProps); for (let n = 0; n < (this.zone.id === 'seoul-gangnam' || this.zone.city === 'hk' || this.zone.city === 'paris' ? 26 : 10); n++) this.spawnNpc('passer'); this.setupCrowds(); } // 58차 · 124차 거리의 무리: 강남역~신논현은 최대 번화가 — 행인을 더 // 19차: 사람이 더 북적이게 · 42차: 시민을 더
-      if (paris) { if (this.realm === 'real') this.setupParis(); /* 162차 파리 사람들 — 아래 방콕 · 서울 · 홍콩 거리 생활은 건너뛴다 */ } else {
+      if (paris) { if (this.realm === 'real') { this.setupParis(); this.setupEtoile(); this.setupTaxiRanks(); this.spawnFieldBosses(); } /* 164차 파리 택시 승강장 · 사막메뚜기 · 162차 파리 사람들 — 아래 방콕 · 서울 · 홍콩 거리 생활은 건너뛴다 */ } else {
       if (this.realm === 'real' && Math.random() < 0.7) this.spawnGoat(); // 24차: 떠도는 염소 (구역마다 있을 수도, 없을 수도)
       if (this.realm === 'real' && !this.zone.city && this.zone.id.startsWith('bkk-') && Math.random() < 0.35) this.spawnMyna(); // 163차 구관조 (방콕에 드물게)
-      if (this.realm === 'real' && this.zone.city !== 'hk' && Math.random() < 0.75) this.spawnDogs(); // 48차: 들개 무리 (113차: 코즈웨이베이 한복판엔 들개 떼가 없다)
+      if (this.realm === 'real' && this.zone.city !== 'hk' && this.zone.city !== 'paris' && Math.random() < 0.75) this.spawnDogs(); // 48차: 들개 무리 (113차: 코즈웨이베이 한복판엔 들개 떼가 없다)
       this.setupTaxiRanks(); // 87차: 거리 양 끝의 택시 승강장 (47차 공항 정류장 표지는 없앴다)
       this.setupManholes(decProps); // 157차 공사 중인 맨홀 (도시마다 세 곳)
       if (this.realm === 'real' && this.zone.home) this.placeYunae();
       if (this.realm === 'real' && this.zone.homeAlley) this.setupHomeHood(); // 103차 옛 동네의 암탉 · 한 권사
-      if (this.realm === 'real' && (!this.zone.city || this.zone.harbour)) this.spawnFieldBosses(); // 31차: 수쿰빗 필드 보스 (113차: 홍콩 거리엔 없다 · 128차: 홍콩 부두엔 로팅)
+      if (this.realm === 'real' && (!this.zone.city || this.zone.harbour || this.zone.city === 'paris')) this.spawnFieldBosses(); // 31차: 수쿰빗 필드 보스 (113차: 홍콩 거리엔 없다 · 128차: 홍콩 부두엔 로팅 · 164차 파리엔 사막메뚜기)
       if (this.realm === 'real') this.setupHarbour(); // 128차 홍콩 부두: 방파제의 다라 · 괴이한 싱시
       if (this.realm === 'real') { this.setupMuay(); this.setupStock(); this.setupHk(); } // 83차 아속의 무에타이 고수 · 강남의 주식 아저씨 · 113차 홍콩 거리
       }
@@ -2416,7 +2422,7 @@ export class WorldScene {
     return null;
   }
   /** 92차: 이곳의 기본 배너 갈래 (지옥 · 천국 · 방콕 · 서울) */
-  private adWhere(): AdWhere { return this.zone.hell ? 'hell' : this.realm === 'heaven' ? 'heaven' : this.zone.city === 'seoul' ? 'seoul' : this.zone.city === 'hk' ? '' : 'bkk'; }
+  private adWhere(): AdWhere { return this.zone.hell ? 'hell' : this.realm === 'heaven' ? 'heaven' : this.zone.city === 'seoul' ? 'seoul' : this.zone.city === 'hk' || this.zone.city === 'paris' ? '' : 'bkk'; } // 164차 파리: 방콕 광고가 걸리지 않게
   /** 83차 광고판: 15초마다 전광판의 광고를 바꿔 붙인다 (그림 광고는 그림이 오면 다시) */
   private bbT = 0;
   private updateBillboards(dt: number) {
@@ -4000,7 +4006,7 @@ export class WorldScene {
   lightCandle() {
     const info = this.zone.interior;
     if (!info || this.candle) return;
-    const f = info.furn.find((x) => ['altar', 'mihrab', 'lampstand', 'candle', 'counter', 'teller'].includes(x.kind));
+    const f = info.furn.find((x) => ['altar', 'cnshrine', 'mihrab', 'lampstand', 'candle', 'counter', 'teller'].includes(x.kind)); // 164차 중국식 · 한국식 불단
     const at = f ? { i: f.i + f.w + 0.3, j: f.j + f.d - 0.3, z: Math.min(f.h, 30) } : info.clerk ? { i: info.clerk.i + 1.2, j: info.clerk.j + 0.6, z: 0 } : null;
     if (!at) return;
     const c = new Container(); c.eventMode = 'none';
@@ -5925,6 +5931,10 @@ export class WorldScene {
         w = this.makeWalker(LOTING_LOOK, at[0], at[1], 'thug');
         w.monster = true;
         this.lotingRise(at[0], at[1], sp.i === undefined);
+      } else if (sp.key === 'locust') { // 164차: 하늘이 누렇게 흐려지고 큰 메뚜기가 내려앉는다
+        w = this.makeWalker(LOCUST_LOOK, at[0], at[1], 'thug');
+        w.monster = true;
+        if (sp.i === undefined) { this.burst(at[0] + 0.5, at[1] + 0.5, 0xd8b83a, 40); sfx.thud(this.spotOf(this.player)); if (Math.hypot(this.player.x - at[0], this.player.y - at[1]) < 60) this.hooks.notice(X164b[lang()].land); }
       } else {
         w = this.makeWalker({ sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'bkkeater', cols: { 1: '#8a7e72', 3: '#3a322c', 4: '#26201c', 5: '#1a1410', 10: '#e8e2d6', 11: '#d8d0b8', 12: '#c02a1a', 13: '#1a1614', 14: '#9aa4b0', 15: '#141010' } }, at[0], at[1], 'thug', null); // 49차 전용 몸: 굽은 거인 · 귀까지 꿰맨 입 · 갈고리 손가락
         w.monster = true;
@@ -6000,7 +6010,7 @@ export class WorldScene {
       return true;
     }
     // 128차 로팅: 먼저 덤비지 않는 보스와 같이 제자리를 거닐다가, 가까이 온 사람에게는 달려든다 (바다에서 올라온 것)
-    if (w.fb === 'loting' && !w.target && !this.dead && !this.invisible && this.realm === 'real' && Math.hypot(p.x - w.x, p.y - w.y) < 6.5) { w.target = p; w.firstBy ??= w; w.path = []; w.repathT = 0; return false; }
+    if ((w.fb === 'loting' || w.fb === 'locust') && !w.target && !this.dead && !this.invisible && this.realm === 'real' && Math.hypot(p.x - w.x, p.y - w.y) < 6.5) { w.target = p; w.firstBy ??= w; w.path = []; w.repathT = 0; return false; }
     if (!def.passive || w.target) return false;
     if (moving) return true;
     w.wait -= dt;
@@ -7115,11 +7125,12 @@ export class WorldScene {
    * 서울은 남색 제복과 하늘색, 방콕은 자주 제복 · 카키 경찰 제복(심사관) · 하늘색 셔츠의 택시 기사 · 가사를 걸친 스님
    */
   private setupAirport(info: NonNullable<Zone['interior']>) {
-    const hk = this.zone.city === 'hk', bkk = this.zone.city !== 'seoul' && !hk, L = t(), T = L.apStaff, seed = Math.abs(info.from.b) + 3; // 113차 홍콩 공항: 청록 제복 · 스님 없음
+    const hk = this.zone.city === 'hk', paris = this.zone.city === 'paris', bkk = this.zone.city !== 'seoul' && !hk && !paris, L = t(), T = L.apStaff, seed = Math.abs(info.from.b) + 3; // 164차 파리 공항: 짙은 남색 제복 · 붉은 띠 // 113차 홍콩 공항: 청록 제복 · 스님 없음
     const uni = (role: 'agent' | 'immig' | 'sec' | 'info' | 'clean', k: number): Look => {
       const sex = role === 'immig' || role === 'sec' ? (k % 3 ? 'm' : 'f') : role === 'clean' ? 'f' : k % 2 ? 'm' : 'f';
       const c: Record<string, [string, string]> = bkk
         ? { agent: ['#6a2a78', '#3a1a40'], immig: ['#7a6440', '#4a3a24'], sec: ['#22304a', '#1a2030'], info: ['#a8842e', '#2a2a30'], clean: ['#7aa8c8', '#3a4a5a'] }
+        : paris ? { agent: ['#1e2a4a', '#2a2a32'], immig: ['#26304a', '#161c2a'], sec: ['#1a1c22', '#1a1c22'], info: ['#b8282e', '#2a2e36'], clean: ['#5a6a7a', '#3a4048'] }
         : hk ? { agent: ['#1f4f5a', '#1e2a34'], immig: ['#26304a', '#161c2a'], sec: ['#1a1c22', '#1a1c22'], info: ['#1f7a72', '#2a2e36'], clean: ['#6a8a84', '#3a4a48'] }
         : { agent: ['#1e2e4e', '#1e2a3a'], immig: ['#1c2638', '#141a26'], sec: ['#1a1c22', '#1a1c22'], info: ['#2f7fc0', '#2a2e36'], clean: ['#8a929c', '#4a4e56'] };
       const [top, bot] = c[role];
@@ -7150,6 +7161,7 @@ export class WorldScene {
     const dw = stand(bkk
       ? { sex: 'm', build: 1, skin: 1, hair: 1, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#8ab8dc', 4: '#2a2c34', 5: '#1a1a1a', 9: '#8ab8dc' } } as Look
       : hk ? { sex: 'm', build: 2, skin: 0, hair: 5, hairColor: 1, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#f2f0ea', 4: '#3a3a40', 5: '#1a1a1a', 9: '#f2f0ea' } } as Look // 홍콩 택시 기사: 흰 셔츠의 나이 든 아저씨
+      : paris ? cabLook(false, false, true) // 164차
       : { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 2, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#3a4a62', 4: '#2a2a30', 5: '#1a1a1a', 9: '#3a4a62' } } as Look, 14, H - 3, 'sw', '', L.cabDriver);
     if (dw) { dw.cab = 'back'; dw.mut = undefined; }
   }
@@ -7157,7 +7169,7 @@ export class WorldScene {
   spawnAngryCab(line: string) {
     const p = this.player, seoul = this.zone.city === 'seoul';
     const c = randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 2, ['walk', 'soi', 'cross', 'lot', 'road', 'park']) ?? [Math.floor(p.x), Math.floor(p.y)];
-    const w = this.makeWalker(cabLook(seoul, this.zone.city === 'hk'), c[0], c[1], 'thug', 'crowbar');
+    const w = this.makeWalker(cabLook(seoul, this.zone.city === 'hk', this.zone.city === 'paris'), c[0], c[1], 'thug', 'crowbar');
     w.maxHp = w.hp = 260; w.target = p; w.cabAngry = { t: 0, far: 0 }; w.title = t().cabDriver;
     w.speed = Math.min(w.speed, p.speed * 0.82); // 배 나온 택시 기사 — 달아나면 따라잡지 못한다 (도주할 수 있게)
     w.dir = dirFromTile(p.x - w.x, p.y - w.y, 'sw');
@@ -7256,7 +7268,7 @@ export class WorldScene {
       if (!r) return;
       for (let k = 0; k < 3; k++) {
         const [a, b] = r.cells[k * 2], [c, f] = r.cells[k * 2 + 1];
-        const model = seoul ? 'taxi-seoul' : z.city === 'hk' ? 'taxi-hk' : (k + n) % 3 === 2 ? 'taxi-green' : 'taxi-pink'; // 88차: 서울 승강장엔 주황 서울 택시 · 113차 홍콩은 빨간 택시
+        const model = seoul ? 'taxi-seoul' : z.city === 'hk' ? 'taxi-hk' : z.city === 'paris' ? 'taxi-paris' : (k + n) % 3 === 2 ? 'taxi-green' : 'taxi-pink'; // 164차 파리 택시 // 88차: 서울 승강장엔 주황 서울 택시 · 113차 홍콩은 빨간 택시
         // 차는 길 따라 바깥(구역 끝)을 보고 선다 — 가로 줄은 차로 그림 그대로, 세로 줄은 좌우를 뒤집어 j 방향으로
         const ct = carSprite(model, r.vert ? 1 : (r.dirIn > 0 ? -1 : 1));
         if (!ct) continue;
@@ -7275,14 +7287,14 @@ export class WorldScene {
         }
       }
       const [di, dj] = r.drv;
-      const dw = this.makeWalker(cabLook(seoul, z.city === 'hk'), di, dj, 'soul');
+      const dw = this.makeWalker(cabLook(seoul, z.city === 'hk', z.city === 'paris'), di, dj, 'soul');
       const [fx, fy] = r.cells[0];
       dw.dir = dirFromTile(fx - di, fy - dj, 'sw'); dw.wait = 1e9; dw.speed = 0; dw.maxHp = dw.hp = 99999;
       dw.cab = 'city'; dw.title = L.cabDriver;
       this.walkers.push(dw);
       // 120차: 승강장 표지 (기사 곁 · 그 나라 말: 택시 TAXI · แท็กซี่ TAXI · 的士 TAXI) — 구역 끝에서 돌아갈 택시를 멀리서도 찾게
       const away = r.vert ? [0.32, 0] : [0, 0.32], sd = r.vert ? (di > fx ? 1 : -1) : (dj > fy ? 1 : -1);
-      const sgf = { i: di + away[0] * sd, j: dj + away[1] * sd, w: 1, d: 1, h: 34, kind: 'taxisign', v: seoul ? 0 : z.city === 'hk' ? 2 : 1 };
+      const sgf = { i: di + away[0] * sd, j: dj + away[1] * sd, w: 1, d: 1, h: 34, kind: 'taxisign', v: seoul ? 0 : z.city === 'hk' ? 2 : z.city === 'paris' ? 3 : 1 };
       const sgd = drawFurn(sgf, { kind: 'street' } as unknown as Parameters<typeof drawFurn>[1], this.night === 1);
       const ssp = new Sprite(tex(sgd.canvas)); ssp.position.set(sgd.x, sgd.y); ssp.zIndex = di + dj + 0.95; ssp.eventMode = 'none';
       this.objects.addChild(ssp);
@@ -7692,7 +7704,7 @@ export class WorldScene {
     const on = this.realm === 'real' && !this.zone.interior && !this.zone.hell && !!this.hooks.jobOpt && this.zone.city !== 'paris'; // 160차 파리 시험 구역: 일자리 체계는 아직
     const ks: number[] = [];
     if (on) this.zone.buildings.forEach((_, k) => { if (this.hooks.jobOpt!(k)?.post) ks.push(k); });
-    const tag = dictFor(this.zone.city === 'seoul' || /^seoul-/.test(this.zone.id) ? 'ko' : this.zone.city === 'hk' ? 'en' : 'th').jobSignTag; // 120차: 구인 표지도 그 나라 말로 (서울 · 방콕 · 홍콩 영어)
+    const tag = dictFor(this.zone.city === 'seoul' || /^seoul-/.test(this.zone.id) ? 'ko' : this.zone.city === 'hk' || this.zone.city === 'paris' ? 'en' : 'th').jobSignTag; // 120차: 구인 표지도 그 나라 말로 (서울 · 방콕 · 홍콩 영어)
     const key = `${Math.floor(Date.now() / 3600e3)}|${tag}|${ks.join(',')}`;
     if (key === this.jobSignKey) return;
     this.jobSignKey = key;
@@ -7792,7 +7804,7 @@ export class WorldScene {
       const d = drawFurn(f, info, nightIn) as { canvas: HTMLCanvasElement; x: number; y: number; k?: number };
       const fk = d.k ?? 1, ftx = tex(d.canvas);
       if (fk > 1) ftx.source.scaleMode = 'linear'; // 114차 후속: 두 배로 그린 해변 볼거리 (식탁 · 요트 · 인어)
-      this.strips(ftx, d.x, d.y, f.i, f.j, f.w, f.d, f.h <= 2 ? -40 : f.kind === 'podshell' ? -1.6 : -0.2, fk); // 92차: 부활 칸 뒤 껍데기는 그 안에 선 사람보다 뒤에
+      this.strips(ftx, d.x, d.y, f.i, f.j, f.w, f.d, f.h <= 2 && !HANG164.has(f.kind) ? -40 : f.kind === 'podshell' ? -1.6 : -0.2, fk); // 92차: 부활 칸 뒤 껍데기는 그 안에 선 사람보다 뒤에
       if (SHORE_THINGS.has(f.kind)) this.shoreThings.push({ kind: f.kind, x: d.x, y: d.y, k: fk, cv: d.canvas });
       if (f.kind === 'podshell') this.makePod(f);
       if (f.kind === 'flattv') this.tvAds(f, d.x); // 90차 집 TV에 광고
@@ -7807,7 +7819,7 @@ export class WorldScene {
     } else     if (info.kind === 'goatroom' && info.clerk) { const gk = this.placeGoatKing(info.clerk.i, info.clerk.j); this.setupGoatFx(gk); this.placeChanger(13, 2); this.spawnGrete(gk, false); } // 32차: 뒤 모서리 흑요석 단 한가운데의 옥좌 · 33차: 오른쪽 벽가 환전 탁자 뒤의 환전상
     else if (info.clerk) {
       const herald = this.realm === 'heaven' && info.kind === 'clinic' && !this.grandpa; // 151차 천국의 헤럴드 의원: 대머리 의사 헤럴드
-      const w = this.makeWalker(herald ? HERALD_LOOK : this.grandpa ? grandpaLook(info.kind === 'rebirth') : info.kind === 'home' ? yunaeLook((info.age ?? 1) as 0 | 1 | 2) : info.heaven ? this.npcLook('angel') : clerkLook(info.kind === 'citytop' ? `citytop-${info.roof ?? 'seoul'}` : info.kind, info.from.b), info.clerk.i, info.clerk.j, 'clerk');
+      const w = this.makeWalker(herald ? HERALD_LOOK : this.grandpa ? grandpaLook(info.kind === 'rebirth') : info.kind === 'home' ? yunaeLook((info.age ?? 1) as 0 | 1 | 2) : info.heaven ? this.npcLook('angel') : clerkLook(info.kind === 'citytop' ? `citytop-${info.roof ?? 'seoul'}` : info.kind === 'temple' && info.style ? `temple${info.style}` : info.kind, info.from.b), info.clerk.i, info.clerk.j, 'clerk');
       if (herald) w.title = X151[lang()].heraldName;
       if (info.heaven) this.giveWings(w, 0xf4efe4); // 52차 천국 우체국의 천사
       w.dir = 'sw';
@@ -7861,11 +7873,15 @@ export class WorldScene {
     if (['temple', 'church', 'mosque', 'gurdwara'].includes(info.kind)) {
       // 19차: 종교마다 가장 높은 이 (주지 스님 · 대주교 · 대이맘 · 수석 그란티) — 제단 옆. 신앙을 뺀 능력치를 되돌려 준다
       const ei = Math.min(this.zone.W - 3, Math.floor(this.zone.W / 2) + 3), ej = 2;
-      const look: Look = info.kind === 'temple' ? { sex: 'm', build: 0, skin: 1, hair: 5, hairColor: 0, top: 0, bottom: 0, cols: { 3: '#c9701e', 9: '#c9701e', 4: '#b8601a' } }
+      const look: Look = info.kind === 'temple' && info.style === 'cn' ? { sex: 'm', build: 0, skin: 0, hair: 5, hairColor: 0, top: 0, bottom: 0, cols: { 1: '#f0c8a2', 10: '#f0c8a2', 2: '#f0c8a2', 3: '#9a2e22', 9: '#d4a136', 4: '#d4a136', 5: '#2a2018' } } // 164차 홍콩 주지: 노란 장삼 위 붉은 가사
+        : info.kind === 'temple' && info.style === 'kr' ? { sex: 'm', build: 0, skin: 0, hair: 5, hairColor: 0, top: 0, bottom: 0, cols: { 1: '#f0c8a2', 10: '#f0c8a2', 2: '#f0c8a2', 3: '#7a3a26', 9: '#8e8c86', 4: '#8e8c86', 5: '#d8d2c4' } } // 164차 서울 주지: 잿빛 승복 위 밤색 가사 · 흰 고무신
+        : info.kind === 'temple' ? { sex: 'm', build: 0, skin: 1, hair: 5, hairColor: 0, top: 0, bottom: 0, cols: { 1: '#d29f72', 10: '#d29f72', 2: '#d29f72', 3: '#c9701e', 9: '#c9701e', 4: '#b8601a' } } // 164차: 민머리 (전엔 검은 머리칼이 보였다)
         : info.kind === 'church' ? { sex: 'm', build: 1, skin: 0, hair: 1, hairColor: 2, top: 0, bottom: 0, outfit: 'raincoat', cols: { 8: '#8a1a2a', 3: '#8a1a2a', 4: '#8a1a2a', 2: '#d8d4cc' } }
         : info.kind === 'mosque' ? { sex: 'm', build: 1, skin: 1, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'raincoat', cols: { 8: '#f2efe6', 3: '#f2efe6', 4: '#f2efe6', 2: '#e8e4da' } }
         : { sex: 'm', build: 1, skin: 1, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'raincoat', cols: { 8: '#e8a23a', 3: '#f2efe6', 4: '#f2efe6', 2: '#2a3a6a' } };
-      const [ex, ey] = this.nearestWalkable(ei, ej) ?? [ei, ej];
+      // 164차: 창구 스님(clerk)과 같은 칸에 겹쳐 서 있던 것 — 같은 칸이면 제단 맞은편(거울 자리)으로
+      const cl = info.clerk, mi = Math.floor(this.zone.W / 2), same = (i: number, j: number) => !!cl && cl.i === i && cl.j === j;
+      const [ex, ey] = same(ei, ej) && walkable(this.zone, 2 * mi - ei, ej) ? [2 * mi - ei, ej] : this.nearestWalkable(ei, ej) ?? [ei, ej];
       const el = this.makeWalker(look, ex, ey, 'elder');
       el.dir = 'sw'; el.wait = 1e9; el.speed = 0;
       this.walkers.push(el);
@@ -9171,6 +9187,55 @@ export class WorldScene {
   // 개선문 곁의 이산로지와 세 귀부인 · 거리 동쪽 끝의 승려 · 가장 많이 탄 자리를 지키는 여기사와 복면 쓴 사람들 ·
   // 생방송을 준비하는 기자 둘 · 이젤 앞 초상화 화가 · 그랑팔레 앞 촬영 · 깨진 진열창 앞에 주저앉은 가게 주인
   private parisPeople: Walker[] = [];
+  /** 164차 에투알 회전 차량: 개선문 둘레 찻길을 시계 반대로 도는 차들 (반지름 · 각도 · 속도) */
+  private etoileCars: { r: number; th: number; v: number; max: number; sp: Sprite; model: string; honked: boolean; bub: Text | null; bubT: number; dir: 1 | -1; flip: boolean }[] = [];
+  private setupEtoile() {
+    const P = this.zone.paris;
+    this.etoileCars = [];
+    if (!P || this.zone.interior || this.realm !== 'real') return;
+    // 보행 광장(rp)과 찻길 끝(rr) 사이 세 줄 — 안쪽 줄일수록 빽빽하고 빠르다 · 바깥 줄엔 2층 관광버스 하나
+    const lanes: [number, number, number][] = [[P.rp + 1.6, 5, 4.6], [P.rp + 3.4, 5, 4.2], [P.rp + 5.2, 4, 3.8]];
+    const pool = PARIS_CARS.filter((m) => !m.startsWith('bus'));
+    lanes.forEach(([r, n, max], li) => {
+      for (let k = 0; k < n; k++) {
+        const model = li === 2 && k === 0 ? 'bus-tour' : pool[Math.floor(Math.random() * pool.length)];
+        const ct = carSprite(model, 1); if (!ct) continue;
+        const sp = new Sprite(ct.tex); sp.anchor.set(ct.ax, ct.ay); sp.eventMode = 'none';
+        this.objects.addChild(sp);
+        this.etoileCars.push({ r, th: (k / n) * Math.PI * 2 + li * 0.7 + Math.random() * 0.3, v: max, max: max * (0.9 + Math.random() * 0.2), sp, model, honked: false, bub: null, bubT: 0, dir: 1, flip: false });
+      }
+    });
+  }
+  private updateEtoile(dt: number) {
+    const P = this.zone.paris; if (!P || !this.etoileCars.length) return;
+    const ci = P.etoile.i + 0.5, cj = P.etoile.j + 0.5, p = this.player;
+    const pr = Math.hypot(p.x - ci, p.y - cj), pth = Math.atan2(-(p.y - cj), p.x - ci);
+    const TAU = Math.PI * 2, fwd = (a: number, b: number) => (((b - a) % TAU) + TAU) % TAU; // a에서 시계 반대로 b까지
+    for (const c of this.etoileCars) {
+      // 같은 줄 앞차 · 앞을 막아선 나
+      let gap = Infinity;
+      for (const o of this.etoileCars) if (o !== c && Math.abs(o.r - c.r) < 0.9) gap = Math.min(gap, fwd(c.th, o.th) * c.r);
+      const meAhead = !this.dead && Math.abs(pr - c.r) < 1.0 ? fwd(c.th, pth) * c.r : Infinity;
+      const blocked = meAhead > 0.6 && meAhead < 2.8, slow = gap < (c.model === 'bus-tour' ? 5.2 : 3.4);
+      c.v = blocked || slow ? Math.max(0, c.v - 12 * dt) : Math.min(c.max, c.v + 2.6 * dt);
+      if (blocked && !c.honked && c.sp.visible) { c.honked = true; this.ringBubble(c, t().honk); sfx.horn(this.spotOf({ x: ci + Math.cos(c.th) * c.r, y: cj - Math.sin(c.th) * c.r } as Walker)); }
+      if (!blocked) c.honked = false;
+      c.th = (c.th + (c.v / c.r) * dt) % TAU;
+      const i = ci + Math.cos(c.th) * c.r, j = cj - Math.sin(c.th) * c.r;
+      const di = -Math.sin(c.th), dj = -Math.cos(c.th); // 나아가는 쪽 (시계 반대)
+      // 네 방향 그림 중 가장 가까운 것: ±i는 그대로(se · nw), ±j는 좌우를 뒤집어 (sw · ne)
+      const flip = Math.abs(dj) > Math.abs(di), dir: 1 | -1 = flip ? (dj > 0 ? 1 : -1) : (di > 0 ? 1 : -1);
+      if (dir !== c.dir || flip !== c.flip) { const ct = carSprite(c.model, dir); if (ct) { c.sp.texture = ct.tex; c.sp.anchor.set(ct.ax, ct.ay); } c.dir = dir; c.flip = flip; c.sp.scale.x = flip ? -1 : 1; }
+      const near = Math.abs(i - p.x) + Math.abs(j - p.y) < 44;
+      c.sp.visible = near;
+      if (near) { const [sx, sy] = iso(i, j); c.sp.position.set(sx, sy); c.sp.zIndex = i + j; }
+      if (c.bub) { c.bubT -= dt; const [sx, sy] = iso(i, j); c.bub.position.set(sx, sy - (c.model === 'bus-tour' ? 120 : 52)); c.bub.zIndex = 99999; if (c.bubT <= 0 || !near) { c.bub.destroy(); c.bub = null; } }
+    }
+  }
+  private ringBubble(c: { bub: Text | null; bubT: number }, text: string) {
+    c.bub?.destroy();
+    c.bub = this.talkText(text, 14); c.bub.anchor.set(0.5); c.bubT = 1.4;
+  }
   private parisTalkT = 3;
   private parisFlash: { s: Sprite; t: number } | null = null;
   private parisBits: Graphics[] = [];
@@ -9417,6 +9482,9 @@ export class WorldScene {
   }
   /** 매 순간: 손에 든 것 · 사진기 불빛 · 기자의 쫓아냄 · 곁에 선 이의 혼잣말 */
   private updateParis(dt: number) {
+    this.updateEtoile(dt); // 164차
+    // 164차 사막메뚜기: 30분이 지나면 떼와 함께 날아간다 (방장 · 혼자 모두 같은 시각 — 모두의 시계)
+    if (!locustOn() && this.netRole !== 'guest') for (const w of this.walkers.slice()) if (w.fb === 'locust' && w.down <= 0) { this.burst(w.x, w.y, 0xd8b83a, 40); if (Math.hypot(this.player.x - w.x, this.player.y - w.y) < 60) this.hooks.notice(X164b[lang()].away); this.removeWalker(w); }
     const p = this.player, X = X162[lang()];
     for (const w of this.parisPeople) {
       const g = w.frProp;
@@ -11382,12 +11450,12 @@ export class WorldScene {
         this.cars.push({ lane, x, speed: max, max, sprite, ax: ct.ax, ay: ct.ay, honked: false, bubbleT: 0, model, cab: model.startsWith('taxi') });
       }
     }
-    // 89차 시내 택시: 구역마다 적어도 넷 (모자라면 승용차 몇 대를 택시로) · 161차 파리는 아직 파리 택시 그림 · 택시 체계가 없다 (분홍 · 초록 방콕 택시가 달리던 것)
-    if (this.realm === 'real' && !this.zone.interior && this.zone.city !== 'paris') {
+    // 89차 시내 택시: 구역마다 적어도 넷 (모자라면 승용차 몇 대를 택시로) · 164차 파리도 (검은 차체 · 지붕의 'TAXI PARISIEN' 표시등)
+    if (this.realm === 'real' && !this.zone.interior) {
       const want = 4 - this.cars.filter((c) => c.cab).length;
       const pool = this.cars.filter((c) => !c.cab && (c.model ?? '').startsWith('sedan')).sort(() => Math.random() - 0.5);
       for (let k = 0; k < want && k < pool.length; k++) {
-        const c = pool[k], model = this.zone.city === 'seoul' ? 'taxi-seoul' : this.zone.city === 'hk' ? 'taxi-hk' : k % 3 === 2 ? 'taxi-green' : 'taxi-pink', ct = carSprite(model, c.lane.dir);
+        const c = pool[k], model = this.zone.city === 'seoul' ? 'taxi-seoul' : this.zone.city === 'hk' ? 'taxi-hk' : this.zone.city === 'paris' ? 'taxi-paris' : k % 3 === 2 ? 'taxi-green' : 'taxi-pink', ct = carSprite(model, c.lane.dir);
         if (!ct) continue;
         c.sprite.texture = ct.tex; c.sprite.anchor.set(ct.ax, ct.ay); c.ax = ct.ax; c.ay = ct.ay; c.model = model; c.cab = true;
       }
@@ -11909,7 +11977,7 @@ export class WorldScene {
     const b = this.sharedBase();
     for (let n = 0; n < b.passer; n++) this.spawnNpc('passer');
     for (let n = 0; n < b.thug; n++) this.spawnNpc('thug');
-    if (this.realm === 'real' && (!this.zone.city || this.zone.harbour)) this.spawnFieldBosses(); // 128차: 방장이 바뀌어 다시 채울 때도 부두의 로팅
+    if (this.realm === 'real' && (!this.zone.city || this.zone.harbour || this.zone.city === 'paris')) this.spawnFieldBosses(); // 128차: 방장이 바뀌어 다시 채울 때도 부두의 로팅 · 164차 사막메뚜기
   }
   private sharedBase(): { passer: number; thug: number; monster: number } {
     if (this.zone.hell) return { passer: 0, thug: 0, monster: this.zone.hell.nave ? 0 : this.zone.hell.floor === 1 ? 22 : 12 }; // 145차 대회당 안쪽은 들판 괴물 없음
@@ -15357,6 +15425,7 @@ export class WorldScene {
     if (w.muay === 'm') return toHit(30, 15); // 파약 사범 (17)
     if (w.fb === 'bkkeater') return 6; // 방콕의 대식자
     if (w.fb === 'loting') return toHit(12, 6); // 128차 로팅 (8)
+    if (w.fb === 'locust') return toHit(15, 8); // 164차 사막메뚜기 (10) — 로팅보다 한 걸음 위
     if (w.gang === 'singsi') return toHit(21, 12); // 128차 괴이한 싱시 (13)
     if (w.kind === 'suturer') return 8;
     if (w.kind === 'fighter') return 5;
@@ -17158,7 +17227,7 @@ export class WorldScene {
 
   /** 60차 후속(시험): 괴물 비명 — 칠 때 내지르고 맞을 때 지른다. 몹마다 간격을 두고, 한꺼번에 너무 많이 울지 않게 */
   private yell(w: Walker, mode: 'attack' | 'pain') {
-    const vp = w.mdef ? MONSTER_VOICE[w.mdef.key] : undefined;
+    const vp = w.mdef ? MONSTER_VOICE[w.mdef.key] : w.fb === 'locust' ? MONSTER_VOICE.locust : undefined;
     if (!vp || w.isPlayer) return;
     const [v, vpitch] = vp;
     const now = performance.now();

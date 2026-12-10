@@ -114,7 +114,7 @@ export function upperFloors(b: Building) {
   return Math.max(0, Math.min(b.old ?? cap, cap, lv - 1)); // 114차 달동네 곁은 낮은 빌라
 }
 export function buildingTop(b: Building, low = false) {
-  return GPX + (low ? 0 : upperFloors(b)) * UPX + PPX + (b.fr && !low && upperFloors(b) ? FR_MANSARD : 0);
+  return GPX + (low ? 0 : upperFloors(b)) * UPX + PPX + (b.fr && !b.glass && !low && upperFloors(b) ? FR_MANSARD : 0); // 164차 유리 건물은 평지붕
 }
 /** 160차: 망사르드 지붕 높이 (처마 위 아연 경사면 + 완만한 윗면) */
 export const FR_MANSARD = 54;
@@ -175,7 +175,7 @@ const NEON = ['#ff4fa0', '#3fe0ff', '#ff3a30', '#ffd23a', '#4cff8a', '#b46cff'];
 const KO_FONT = "'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', sans-serif";
 const TH_FONT = "'Noto Sans Thai Looped', 'Noto Sans Thai', Thonburi, 'Leelawadee UI', Tahoma, sans-serif";
 export function drawBuildingKit(b: Building, signText: string, night: boolean, low = false, opt: SignOpt = {}) {
-  if (b.fr && frb) return drawParisKit(b, signText, night, low);
+  if (b.fr && frb) return b.glass ? drawParisGlass(b, signText, night, low) : drawParisKit(b, signText, night, low); // 164차 유리 건물
   const { i0, j0, w, d } = b;
   const i1 = i0 + w, j1 = j0 + d;
   const nU = low ? 0 : upperFloors(b);
@@ -521,6 +521,100 @@ function drawParisKit(b: Building, signText: string, night: boolean, low: boolea
       g.restore();
     });
   }
+  if (b.rnd && nU >= 2) frRotunda(g, P, b, roofZ, nU, night, wall, trim, hs);
+  return { canvas: c, x: minX, y: topY };
+}
+/** 164차 둥근 모서리: 길모퉁이 앞 모서리(i1, j1)를 반지름 R칸 사분원 기둥으로 깎는다 — 1층 가게 유리와 돌기둥 · 층마다 창 셋 · 귀족층과 5층 쇠 발코니 · 처마 · 난간, 위에 아연 돔과 꼭대기 장식 */
+function frRotunda(g: CanvasRenderingContext2D, P: (x: number, y: number, z: number) => [number, number], b: Building, roofZ: number, nU: number, night: boolean, wall: string, trim: string, hs: number) {
+  const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d;
+  const R = Math.min(1.15, Math.min(w, d) * 0.32);
+  const NK = night ? [0.56, 0.58, 0.74] : [1, 1, 1]; // 밤: 옆 오스만 벽처럼 푸르스름하게 가라앉힌다
+  const rgb = (h: string, f = 1) => { const c = hex(h).map((v, n) => Math.max(0, Math.min(255, Math.round(v * 255 * NK[n] * f)))); return `rgb(${c[0]},${c[1]},${c[2]})`; };
+  const C = P(i1, j1, 0), xL = P(i1 - R, j1, 0)[0], xR = P(i1, j1 - R, 0)[0];
+  const top = roofZ + PPX, Q2 = Math.PI / 2;
+  const fascia = FR_FASCIA[(hs >>> 2) % FR_FASCIA.length];
+  const winA = [0.3, Q2 / 2, Q2 - 0.3], pil = [0.06, 0.55, 1.02, 1.51];
+  const near = (a: number, xs: number[], r: number) => xs.some((v) => Math.abs(a - v) < r);
+  for (let x = Math.ceil(xL); x <= Math.floor(xR); x++) {
+    const s = (x - C[0]) / 32;
+    const a = Math.acos(Math.max(-1, Math.min(1, s / (R * Math.SQRT2)))) - Math.PI / 4; // 0 = 오른쪽 면 쪽 · Q2 = 왼쪽 면 쪽
+    const yFace = C[1] - Math.abs(s) * 16, yArc = C[1] + (-2 * R + R * (Math.cos(a) + Math.sin(a))) * 16;
+    g.clearRect(x, Math.floor(yArc - top - 3), 1, Math.ceil(yFace + 2 - (yArc - top - 3)));
+    // 면 밝기: 왼쪽 면(밝다) ↔ 오른쪽 면(그늘) — 가운데 조금 앞쪽에 빛이 맺힌다
+    const t = a / Q2, f = 0.8 + 0.22 * t + 0.08 * Math.max(0, 1 - Math.abs(t - 0.62) * 3);
+    const seg = (z0: number, z1: number, col: string) => { g.fillStyle = col; g.fillRect(x, Math.round(yArc - z1), 1, Math.max(1, Math.round(z1 - z0))); };
+    seg(0, 6, rgb(mix(wall, '#3a3630', 0.45), f));
+    // 1층: 가게 유리 (밤엔 따뜻한 불빛) · 돌기둥
+    if (near(a, pil, 0.07)) seg(6, 84, rgb(trim, f));
+    else { seg(6, 84, night ? `rgb(${Math.round(250 * f)},${Math.round(206 * f)},${Math.round(140 * f)})` : rgb('#26303a', f)); if (!night) seg(58, 70, rgb('#4a5868', f)); }
+    seg(84, GPX, rgb(fascia, f)); seg(GPX - 3, GPX - 2, rgb('#c9a23e', f));
+    for (let fl = 0; fl < nU; fl++) {
+      const zf = GPX + fl * UPX;
+      seg(zf, zf + UPX, rgb(wall, f));
+      seg(zf, zf + 2, rgb(trim, f)); // 층 띠
+      if (near(a, winA, 0.13)) {
+        const edge = near(a, winA, 0.13) && !near(a, winA, 0.1);
+        if (edge) seg(zf + 8, zf + 42, rgb(trim, f));
+        else { const lit = night && ((hs >> (fl + 1)) & 1); seg(zf + 9, zf + 41, lit ? 'rgb(246,214,150)' : rgb('#2f3a45', f)); seg(zf + 36, zf + 38, rgb(trim, f)); }
+      }
+      if (fl === 1 || fl === 4) { seg(zf + 4, zf + 6, rgb(trim, f * 0.95)); if (Math.floor(x) % 3) seg(zf + 6, zf + 14, rgb('#1d2023', 1)); seg(zf + 14, zf + 15, rgb('#1d2023', 1)); } // 쇠 발코니
+    }
+    seg(roofZ - 4, roofZ, rgb(trim, f * 1.04)); // 처마 돌림띠
+    seg(roofZ, top, rgb(trim, f * 0.98)); if (x % 4 === 1) seg(roofZ + 4, roofZ + 14, rgb(mix(trim, '#000000', 0.35), f)); // 난간 사이
+  }
+  // 돔: 사분원 가운데 위 — 둥근 북(작은 둥근 창 셋) · 아연 돔(세로 골) · 꼭대기 등롱과 바늘
+  const mi = i1 - R + R * Math.SQRT1_2, mj = j1 - R + R * Math.SQRT1_2;
+  const [mx, my] = P(mi, mj, top);
+  const rx = Math.max(10, (xR - xL) * 0.36), ry = rx * 0.5, dh = Math.round(rx * 1.05), drum = 12;
+  g.fillStyle = rgb(mix(wall, '#000000', 0.1)); g.beginPath(); g.ellipse(mx, my, rx, ry, 0, 0, Math.PI); g.lineTo(mx - rx, my - drum); g.ellipse(mx, my - drum, rx, ry, 0, Math.PI, 0, true); g.closePath(); g.fill();
+  g.fillStyle = rgb(wall); g.fillRect(Math.round(mx - rx * 0.5), Math.round(my - drum), Math.round(rx * 0.7), drum);
+  for (const dx of [-0.55, 0, 0.55]) { g.fillStyle = night && dx === 0 ? 'rgb(246,214,150)' : rgb('#2f3a45'); g.beginPath(); g.ellipse(mx + dx * rx, my - drum * 0.45 + Math.abs(dx) * 1.5, 2.2, 2.6, 0, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = rgb(trim); g.beginPath(); g.ellipse(mx, my - drum, rx + 1.5, ry + 1, 0, 0, Math.PI * 2); g.fill();
+  const gr = g.createLinearGradient(mx - rx, 0, mx + rx, 0); gr.addColorStop(0, rgb('#7c8896')); gr.addColorStop(0.45, rgb('#5e6a78')); gr.addColorStop(1, rgb('#434c58'));
+  g.fillStyle = gr; g.beginPath(); g.ellipse(mx, my - drum, rx, dh, 0, Math.PI, Math.PI * 2); g.lineTo(mx + rx, my - drum); g.ellipse(mx, my - drum, rx, ry, 0, 0, Math.PI); g.closePath(); g.fill();
+  g.strokeStyle = rgb('#3a424c'); g.lineWidth = 1;
+  for (const u of [-0.62, -0.25, 0.12, 0.5]) { g.beginPath(); g.moveTo(mx + u * rx, my - drum + ry * Math.sqrt(1 - u * u) * 0.9); g.quadraticCurveTo(mx + u * rx * 0.9, my - drum - dh * 0.8, mx, my - drum - dh); g.stroke(); } // 세로 골
+  g.fillStyle = rgb('#d4b25a'); g.fillRect(Math.round(mx) - 2, Math.round(my - drum - dh) - 6, 4, 6); g.beginPath(); g.arc(mx, my - drum - dh - 8, 2, 0, Math.PI * 2); g.fill(); g.fillRect(Math.round(mx), Math.round(my - drum - dh) - 15, 1, 6); // 등롱 · 공 · 바늘
+}
+/** 164차 유리 건물: 오스만 건물 사이의 현대 유리 외벽 — 층마다 띠 · 세로 멀리언 · 하늘이 비친 유리 · 밝은 1층 로비 · 가게 이름 띠 · 평지붕 */
+function drawParisGlass(b: Building, signText: string, night: boolean, low: boolean) {
+  const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d;
+  const nU = low ? 0 : upperFloors(b), roofZ = GPX + nU * UPX, top = roofZ + PPX;
+  const MX = 36, MT = 40, MB = 28;
+  const minX = (i0 - j1) * (TW / 2) - MX, topY = (i0 + j0) * (TH / 2) - top - MT;
+  const W = (w + d) * (TW / 2) + MX * 2, H = (w + d) * (TH / 2) + top + MT + MB;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  const P = (x: number, y: number, z: number): [number, number] => [Math.round((x - y) * (TW / 2) - minX), Math.round((x + y) * (TH / 2) - topY - z)];
+  const poly = (pts: [number, number][], fill: string | CanvasGradient, a = 1) => { g.globalAlpha = a; g.beginPath(); g.moveTo(...pts[0]); for (const q of pts.slice(1)) g.lineTo(...q); g.closePath(); g.fillStyle = fill; g.fill(); g.globalAlpha = 1; };
+  const r = rng(hash(i0 + 3, j0 + 11));
+  const faceL = (x0: number, x2: number, z0: number, z1: number, col: string | CanvasGradient, a = 1) => poly([P(x0, j1, z0), P(x2, j1, z0), P(x2, j1, z1), P(x0, j1, z1)], col, a);
+  const faceR = (y0: number, y2: number, z0: number, z1: number, col: string | CanvasGradient, a = 1) => poly([P(i1, y0, z0), P(i1, y2, z0), P(i1, y2, z1), P(i1, y0, z1)], col, a);
+  // 위층 유리: 하늘이 비친다 (낮 = 위가 밝은 하늘빛 · 밤 = 짙은 남색에 켜진 칸)
+  const gy0 = P(i1, j1, roofZ)[1], gy1 = P(i1, j1, GPX)[1];
+  const sky = (lit: number) => { const gr = g.createLinearGradient(0, gy0 - 40, 0, gy1 + 30); if (night) { gr.addColorStop(0, '#1c2638'); gr.addColorStop(1, '#141a26'); } else { gr.addColorStop(0, `rgb(${170 + lit},${196 + lit},${214 + lit})`); gr.addColorStop(0.55, `rgb(${110 + lit},${136 + lit},${158 + lit})`); gr.addColorStop(1, `rgb(${70 + lit},${88 + lit},${104 + lit})`); } return gr; };
+  faceL(i0, i1, GPX, roofZ, sky(10)); faceR(j0, j1, GPX, roofZ, sky(-22));
+  // 밤: 켜진 칸 (사무실 불빛 · 칸마다 따로)
+  if (night) for (let f = 0; f < nU; f++) { const z = GPX + f * UPX; for (let u = 0; u < w * 2; u++) if (r() < 0.4) faceL(i0 + u / 2, i0 + (u + 1) / 2, z + 6, z + UPX - 4, '#f2d49a', 0.75); for (let u = 0; u < d * 2; u++) if (r() < 0.35) faceR(j0 + u / 2, j0 + (u + 1) / 2, z + 6, z + UPX - 4, '#d8b882', 0.7); }
+  // 비친 빛줄기 (비스듬한 흰 띠 둘)
+  if (!night) for (const [u0, wd] of [[0.18, 0.22], [0.52, 0.1]] as const) { const x0 = i0 + w * u0; poly([P(x0, j1, GPX), P(x0 + wd * w, j1, GPX), P(x0 + wd * w + w * 0.18, j1, roofZ), P(x0 + w * 0.18, j1, roofZ)], '#ffffff', 0.13); }
+  // 층 띠 (스팬드럴) · 세로 멀리언
+  for (let f = 0; f <= nU; f++) { const z = GPX + f * UPX; faceL(i0, i1, z - 2, z + 3, night ? '#3a4250' : '#c4cbd2'); faceR(j0, j1, z - 2, z + 3, night ? '#2e3540' : '#a4abb2'); }
+  for (let u = 0; u <= w * 2; u++) faceL(i0 + u / 2 - 0.02, i0 + u / 2 + 0.02, GPX, roofZ, night ? '#2a303a' : '#3a434e');
+  for (let u = 0; u <= d * 2; u++) faceR(j0 + u / 2 - 0.02, j0 + u / 2 + 0.02, GPX, roofZ, night ? '#22282f' : '#2f3740');
+  // 1층 로비: 높은 맑은 유리 · 안의 따뜻한 빛 · 가운데 회전문
+  faceL(i0, i1, 0, GPX, night ? '#f4dcae' : '#cfdbe0'); faceR(j0, j1, 0, GPX, night ? '#dcc08e' : '#a9b6bd');
+  if (!night) { faceL(i0, i1, 8, 46, '#e8dcc4', 0.55); faceR(j0, j1, 8, 46, '#c8bca4', 0.45); }
+  for (let u = 0; u <= w; u++) faceL(i0 + u - 0.03, i0 + u + 0.03, 0, GPX, '#2a2e34');
+  for (let u = 0; u <= d; u++) faceR(j0 + u - 0.03, j0 + u + 0.03, 0, GPX, '#22262b');
+  const dm = i0 + w / 2; faceL(dm - 0.45, dm + 0.45, 0, 52, '#20242a'); faceL(dm - 0.38, dm + 0.38, 2, 48, night ? '#ffe6b0' : '#b8c8d0'); faceL(dm - 0.02, dm + 0.02, 2, 48, '#20242a');
+  // 가게 이름 띠 (상표 없이 가게 이름만 — 흰 가는 글씨)
+  faceL(i0 + 0.15, i1 - 0.15, GPX - 16, GPX - 4, '#1e2228');
+  if (signText) { const [sx, sy] = P(i0 + w / 2, j1, GPX - 10); g.save(); g.translate(sx, sy); g.transform(1, 0.5, 0, 1, 0, 0); g.fillStyle = night ? '#fff4dc' : '#f4f2ee'; g.font = `500 8px 'Helvetica Neue', Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(signText.toUpperCase().split('').join(' ').slice(0, 40), 0, 0); g.restore(); }
+  // 평지붕 · 금속 갓돌 · 옥상 설비
+  poly([P(i0, j0, top), P(i1, j0, top), P(i1, j1, top), P(i0, j1, top)], night ? '#3a3f46' : '#8c939a');
+  faceL(i0, i1, roofZ, top, night ? '#4a5058' : '#d6dbe0'); faceR(j0, j1, roofZ, top, night ? '#3c4148' : '#b4babf');
+  for (let q = 0; q < Math.max(1, Math.floor((w * d) / 40)); q++) { const ui = i0 + 1 + r() * (w - 3), uj = j0 + 1 + r() * (d - 3); poly([P(ui, uj + 1, top), P(ui + 1.4, uj + 1, top), P(ui + 1.4, uj + 1, top + 10), P(ui, uj + 1, top + 10)], '#9aa1a8'); poly([P(ui + 1.4, uj, top), P(ui + 1.4, uj + 1, top), P(ui + 1.4, uj + 1, top + 10), P(ui + 1.4, uj, top + 10)], '#7c838a'); poly([P(ui, uj, top + 10), P(ui + 1.4, uj, top + 10), P(ui + 1.4, uj + 1, top + 10), P(ui, uj + 1, top + 10)], '#b8bec4'); }
   return { canvas: c, x: minX, y: topY };
 }
 /** 망사르드: 처마 위로 가파른 아연 경사(아래) + 완만한 윗면 · 세로 이음매 · 모서리 선 · 지붕창(칸마다) · 굴뚝(옆집과 맞댄 벽 위) */

@@ -181,6 +181,7 @@ export const MEAT = new Set([
   'pizza', 'pasta', 'burger', 'steak', 'sandwich', 'ramen', 'sushi', 'bibimbap', 'kimchistew', 'tteok', 'biryani', 'friedrice', 'dimsum', 'pho', 'banhmi', 'taco', 'burrito', 'kebab',
   'friedchicken', 'tomyum', 'grilledfish', 'somtam', 'bamee', 'gimbap', 'ramyeon', 'jjajang', 'gukbap', 'samgyeop', 'naengmyeon', 'jjamppong', 'sundae', 'samgak',
   'wonton', 'charsiu', 'cartnoodle', 'congee', 'fishball',
+  'croquemonsieur', 'onionsoup', 'steakfrites', 'quiche', 'jambonbeurre', // 164차 파리
 ]);
 export const isMeat = (key: string) => MEAT.has(key.replace(/^sm:/, ''));
 

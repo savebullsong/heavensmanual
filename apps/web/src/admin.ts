@@ -414,7 +414,7 @@ function adminDrops() {
       all.onclick = () => { if (!confirm('현실 도시와 지옥 모든 층의 드랍 설정을 기본값으로 되돌릴까요? (저장을 눌러야 적용됩니다)')) return; for (const r of resets) r(); iFbReset(); dirty.textContent = '모든 드랍 설정을 기본값으로 바꿨습니다 — "드랍 저장"을 눌러야 적용됩니다'; };
       card.append(all); }
     card.append(h('h3', '', '현실 — 도시마다'));
-    for (const [ck, cname] of [['bkk', '방콕 (수쿰빗)'], ['seoul', '서울 (강남)'], ['hk', '홍콩 (코즈웨이베이)']] as const) {
+    for (const [ck, cname] of [['bkk', '방콕 (수쿰빗)'], ['seoul', '서울 (강남)'], ['hk', '홍콩 (코즈웨이베이)'], ['paris', '파리 (샹젤리제)']] as const) { // 164차 파리도 도시
       const cd: CD = drops.cities?.[ck] ?? {}, D = REAL_DROP_DEFAULT;
       const det = h('details', 'floor');
       det.append(h('summary', '', `현실 · ${cname}`));

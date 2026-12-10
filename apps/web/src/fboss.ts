@@ -31,6 +31,9 @@ export const BOSS_SK: Record<string, FbDef> = {
 //   필드 보스는 회복형(피해는 예전대로) · 층주는 회복 + 막강한 공격 (전투 시뮬: 그 층 장비 셋이면 90% 넘게 · 혼자는 음식을 얼마나 들든 0%). 현실 두 보스도 같다
 // 103차: 1~2층 필드 보스를 혼자서는 버거운 선으로 (로크 6,400 → 10,500 · 굴론 7,000 → 11,500), 층마다 5~8%씩 고르게 (13층 널 26,000 → 22,600 — 무기 폭을 좁힌 몫)
 export const FB: Record<string, FbDef> = {
+  // 164차 파리 샹젤리제의 사막메뚜기: 하루 한 번 30분만 내려앉는다 — 현실 필드 보스 중 가장 세다 (로팅보다 한 걸음 위 · 강한 현실 장비 셋이 붙어야)
+  //   뛰어올라 덮치고(leap) · 메뚜기 떼가 쏟아지고(rain) · 날개 떨림이 둥글게 번지고(ring) · 일직선으로 들이받는다(charge)
+  locust: { regen: 260, hp: 9400, dmg: [30, 44], size: 2.6, passive: true, patterns: ['leap', 'rain', 'ring', 'charge'], every: 5.5, cash: [3400, 6200], loot: [['shinsakuto', 0.14], ['nihonto', 0.05], ['firstaid', 0.8], ['croissant', 0.6]], deed: 'fbossDown', col: 0xd8b83a },
   // 128차 홍콩 부두의 로팅 (물고기 인간): 현실 필드 보스 중 가장 세다 — 부두는 강해진 사람이 싸우러 오는 곳 (전투 시뮬: 강한 현실 장비 둘이면 100% · 보통 현실 장비 셋은 10% 안팎 · 혼자는 0%)
   loting: { regen: 210, hp: 7600, dmg: [26, 38], size: 1.3, passive: true, patterns: ['pull', 'leap', 'ring'], every: 6, cash: [2600, 4800], loot: [['katana', 0.22], ['shinsakuto', 0.07], ['firstaid', 0.8], ['pfeed_peas', 0.5]], deed: 'fbossDown', col: 0x7ac8e0 },
   mafiaboss: { regen: 210, hp: 5200, dmg: [20, 32], size: 1.2, passive: true, patterns: ['coins', 'charge'], every: 7, cash: [1200, 2800], loot: [['pistol', 0.3], ['rifleammo', 0.4], ['diary', 0.5]], deed: 'fbossDown', col: 0xffd24a },

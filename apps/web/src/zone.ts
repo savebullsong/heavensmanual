@@ -50,6 +50,10 @@ export interface Building {
   citytop?: 'seoul' | 'bkk' | 'hk';
   /** 160차 파리: 오스만 양식 건물 (크림색 석회석 · 쇠 발코니 · 아연 망사르드 지붕 · 프랑스어 간판) */
   fr?: 1;
+  /** 164차 파리: 길모퉁이 앞 모서리를 둥글게 깎은 건물 (돔 얹은 둥근 모서리) */
+  rnd?: 1;
+  /** 164차 파리: 유리 외벽의 현대 건물 */
+  glass?: 1;
 }
 /** 지옥: 초가집 · 감옥 · 뼈집 · 대형 짐승 시체 · 뼈 무더기 · 내장 더미 */
 export type HellBuildKind = 'thatch' | 'prison' | 'bonehouse' | 'carcass' | 'bonepile' | 'guts' | 'butcher' | 'stall' | 'burnt' | 'idol' | 'smithy' | 'maskhouse' | 'puppetshop' | 'mineshaft' | 'puppetidol' | 'mirrorhall' | 'cellblock' | 'chaingiant' | 'hunthut' | 'clockhouse' | 'kennel' | 'oldpost' | 'junkyard' | 'library' | 'flaghall' | 'demontemple' | 'apostle' | 'lordstatue' | 'dragonbones' | 'edgeseat' | 'rothall' | 'bookstack' | 'palaceruin' | 'abyssshard' | 'sealstair' | 'navewall' | 'navepillar' | 'pew' | 'hymnorgan' | 'navedoor' | 'bakehouse' | 'ration' | 'ovenrow' | 'naveladder' | 'well14' | 'capsule'; // 145차 찬송의 대회당 안쪽 (무너진 벽 · 기둥 · 신도석 · 확성기 오르간 · 나가는 문) · // 34차 smithy = 4층 칼드렉의 대장간 · 43차 5층: 안과 밖이 다른 집 · 인형술사 마리의 공방
@@ -327,8 +331,22 @@ export function decodeZone(json: {
   if (json.city === 'seoul') for (const b of json.buildings) if (!b.hut && b.cat !== 'home' && b.cat !== 'ujusae') b.kr = 1; // 57차
   if (json.city === 'seoul' && json.homeAlley) oldTown(tiles, json.W, json.H, json.buildings); // 114차 달동네 곁은 낮은 빌라
   if (json.city === 'hk') for (const b of json.buildings) b.zh = 1; // 113차
-  if (json.city === 'paris') for (const b of json.buildings) if (!(b as { lmk?: string }).lmk) b.fr = 1; // 160차 오스만 양식
+  if (json.city === 'paris') { for (const b of json.buildings) if (!(b as { lmk?: string }).lmk) b.fr = 1; parisCorners(json.buildings, json.W, json.H); } // 160차 오스만 양식 · 164차 둥근 모서리 · 유리 건물
   return (finalize({ id: json.id, W: json.W, H: json.H, tiles, buildings: json.buildings, props: json.props, lanes, door: json.door, spawn: json.spawn, attribution: json.attribution, shop: json.shop ?? true, edges: json.edges, origin: json.origin, city: json.city, homeAlley: json.homeAlley, home: json.home, stations: json.stations, hk: json.hk, harbour: json.harbour, paris: json.paris }));
+}
+
+/** 164차 파리: 길모퉁이(앞 모서리 · 앞 · 옆 칸이 모두 빈) 건물은 모서리를 둥글게 · 큰 가게 건물 몇과 몰은 유리 외벽 */
+function parisCorners(bs: Building[], W: number, H: number) {
+  const occ = new Uint8Array(W * H);
+  for (const b of bs) for (let j = Math.max(0, b.j0); j < Math.min(H, b.j0 + b.d); j++) for (let i = Math.max(0, b.i0); i < Math.min(W, b.i0 + b.w); i++) occ[j * W + i] = 1;
+  const free = (i: number, j: number) => i < 0 || j < 0 || i >= W || j >= H || !occ[j * W + i];
+  for (const b of bs) {
+    if (!b.fr) continue;
+    const p = (b as { pois?: { t: string }[] }).pois?.[0], riot = (b as { riot?: number }).riot;
+    if (!riot && (p?.t === 'mall' || (b.cat === 'shop' && b.w * b.d >= 40 && (b.i0 * 7 + b.j0 * 13) % 10 < 1))) { b.glass = 1; continue; }
+    const i1 = b.i0 + b.w, j1 = b.j0 + b.d;
+    if (b.w >= 3 && b.d >= 3 && free(i1, j1) && free(i1, j1 - 1) && free(i1 - 1, j1)) b.rnd = 1;
+  }
 }
 
 /**

@@ -111,8 +111,11 @@ export function interactive(b: Building) {
   return b.cat === 'ujusae' || !!b.citytop || !!mainPoi(b);
 }
 /** 간판·이름표에 쓰는 이름 (누를 수 없는 건물은 빈칸) */
+const LMK164: Record<string, Record<Lang, string>> = { arc: { ko: '개선문', th: 'ประตูชัยฝรั่งเศส', en: 'Arc de Triomphe' }, grandpalais: { ko: '그랑 팔레', th: 'กรองด์ปาเล', en: 'Grand Palais' } };
 export function buildingName(b: Building, l: Lang): string {
   if (b.citytop) return X158[l].roofName[b.citytop]; // 158차 옥상 전망대
+  const lm = (b as { lmk?: string }).lmk; // 164차 파리 명소 (택시 행선지)
+  if (lm) return (LMK164[lm] ?? {})[l] ?? '';
   const p = mainPoi(b);
   return p ? poiName(p, l) : '';
 }

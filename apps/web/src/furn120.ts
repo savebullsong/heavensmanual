@@ -818,7 +818,7 @@ export interface WCtx {
   sconce: (x: number, y: number, cold?: boolean) => void;
 }
 /** 왼쪽 벽 창을 그리지 않는 업종 (벽을 제 살림으로 채운다) */
-export const NOWIN120 = new Set(['dispensary', 'watch', 'jewel', 'optic', 'tailor', 'boutique', 'gadget', 'travel', 'pizza', 'jp', 'kbbq']);
+export const NOWIN120 = new Set(['dispensary', 'watch', 'jewel', 'optic', 'tailor', 'boutique', 'gadget', 'travel', 'pizza', 'jp', 'kbbq', 'cn', 'kr']); // 164차 사원 · 법당은 제 창(격자창 · 꽃살문)
 /** 120차 업종별 벽 장식 — 글자는 쓰지 않는다 (그림 · 모양으로만) */
 export function drawStyleWalls(c: WCtx) {
   const { g, P, poly, W, H, night, info } = c, st = info.style ?? '';

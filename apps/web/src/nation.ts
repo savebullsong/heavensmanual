@@ -5,10 +5,11 @@
  * 그 대신 그 도시를 떠날 때 공항에서 그 도시에서 산 물건의 부가세를 돌려받는다 (방콕 7% · 서울 10%).
  * 아직 모국 도시가 게임에 없는 나라(일본 · 미국 …)는 서울 · 방콕 어디서든 외국인으로 산다 — 도시가 늘면 그 나라의 모국이 된다.
  * 113차 홍콩은 들르는 도시 — 누구의 모국도 아니다 (모두 외국인: 입국 수수료는 내고, 부가세가 없어 돌려받을 것도 없다).
+ * 164차 파리: 프랑스의 모국 (부가세 20% — 외국인은 떠날 때 돌려받는다).
  */
 import type { Lang } from './i18n.ts';
 
-export type City = 'bkk' | 'seoul' | 'hk';
+export type City = 'bkk' | 'seoul' | 'hk' | 'paris';
 export interface Nation { id: string; home?: City; name: Record<Lang, string> }
 
 export const NATIONS: Nation[] = [
@@ -27,7 +28,7 @@ export const NATIONS: Nation[] = [
   { id: 'in', name: { ko: '인도', th: 'อินเดีย', en: 'India' } },
   { id: 'us', name: { ko: '미국', th: 'สหรัฐอเมริกา', en: 'United States' } },
   { id: 'gb', name: { ko: '영국', th: 'สหราชอาณาจักร', en: 'United Kingdom' } },
-  { id: 'fr', name: { ko: '프랑스', th: 'ฝรั่งเศส', en: 'France' } },
+  { id: 'fr', home: 'paris', name: { ko: '프랑스', th: 'ฝรั่งเศส', en: 'France' } }, // 164차 모국 = 파리
   { id: 'de', name: { ko: '독일', th: 'เยอรมนี', en: 'Germany' } },
   { id: 'ru', name: { ko: '러시아', th: 'รัสเซีย', en: 'Russia' } },
   { id: 'au', name: { ko: '호주', th: 'ออสเตรเลีย', en: 'Australia' } },
@@ -40,7 +41,7 @@ export const FOREIGN_INTEREST = 0.5;
 /** 외국인 입국 수수료 (바트 셈 — 서울이면 원으로 보인다) */
 export const VISA_FEE = 500;
 /** 떠날 때 돌려받는 부가세 (그 도시에서 산 물건 값의 몫) — 113차 홍콩은 부가세가 없다 (돌려받을 것도 없다) */
-export const VAT_RATE: Record<City, number> = { bkk: 0.07, seoul: 0.1, hk: 0 };
+export const VAT_RATE: Record<City, number> = { bkk: 0.07, seoul: 0.1, hk: 0, paris: 0.2 }; // 164차 파리 20%
 
 export const nationById = (id: string | undefined) => NATIONS.find((n) => n.id === id);
 export const nationName = (id: string | undefined, l: Lang) => nationById(id)?.name[l] ?? '';

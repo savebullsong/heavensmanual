@@ -73,9 +73,11 @@ SIZES = {
     'tick': dict(H=.2, BL=.5, SPAN=.5, LEG=.36, FRONT=.1),     # 60차 9층 초침충
     'bell': dict(H=.5, BL=.6, SPAN=.74, LEG=.5, FRONT=.12),   # 60차 9층 필드 보스 템록
     'rot': dict(H=.2, BL=.74, SPAN=.5, LEG=.3, FRONT=.1),     # 60차 3단계 10층 부패충
+    'locust': dict(H=.24, BL=.92, SPAN=.46, LEG=.36, FRONT=.12, N=3),   # 164차 파리 필드 보스 사막메뚜기 (다리 여섯)
 }
 K = SIZES[ANIMAL]
 CRAB = ANIMAL == 'crab'
+NL = K.get('N', 4)
 def arach_bones(k):
     H, BL = k['H'], k['BL']
     yb, yf = BL * .5, -BL * .5
@@ -84,6 +86,20 @@ def arach_bones(k):
         'chest': ((0, 0, H), (0, yf * .7, H * .98), 'hips'),
         'head': ((0, yf * .7, H * .98), (0, yf - k['FRONT'], H * .9), 'chest'),
     }
+    if ANIMAL == 'locust':   # 164차 메뚜기: 가슴에 붙은 다리 셋 — 앞다리는 앞으로 · 가운뎃다리는 옆으로 · 굵은 뒷다리는 무릎을 등 위로 높이 세우고 발은 뒤로
+        legs = [  # (가슴 위 자리 y, 무릎 · 발의 (옆, 앞뒤, 높이))
+            (yf * .5, (.12, -.1, H * .3), (.2, -.2, 0)),
+            (yf * .3, (.16, .02, H * .25), (.27, .08, 0)),
+            (yf * .12, (.1, .34, H * .62), (.16, .56, 0)),
+        ]
+        for side, s_ in ((1, 'L'), (-1, 'R')):
+            for i, (y, kn, ft) in enumerate(legs):
+                base = V((side * .07, y, H * .95))
+                knee = base + V((side * kn[0], kn[1], kn[2]))
+                foot = V((side * ft[0], y + ft[1], .012))
+                B[f'l{i}a.{s_}'] = (tuple(base), tuple(knee), 'chest')
+                B[f'l{i}b.{s_}'] = (tuple(knee), tuple(foot), f'l{i}a.{s_}')
+        return B
     n = 4
     for side, s in ((1, 'L'), (-1, 'R')):
         for i in range(n):
@@ -243,6 +259,62 @@ def build_tick():
     ob = finish(P); bind(ob, arm, leg_w(), subsurf=0)
 
 
+def build_locust():
+    """164차 파리 필드 보스 사막메뚜기 (떼를 이룬 무리 빛깔): 노란 몸 · 검은 무늬 · 등에 접은 갈색 점박이 앞날개 · 큰 겹눈 · 짧은 더듬이 ·
+    톱니 줄무늬의 굵은 뒷다리 · 큰턱. 구역: 몸 3 · 검은 무늬 15 · 앞날개 9 · 날개 점 12 · 다리 13 · 뒷다리 줄무늬 4 · 눈 6 · 큰턱 14"""
+    bodym, blk, wing, spot, legm, stripe, eye, jaw = rm('top', .55, .25), rm('dark', .5, .2), rm('gown', .4, .35), rm('crest', .6, .1), rm('wood', .5, .25), rm('bottom', .5, .2), rm('eye', .12, .8), rm('metal', .4, .4, .3)
+    H, BL = K['H'], K['BL']
+    yb, yf = BL * .5, -BL * .5
+    P = Part('lc.body')
+    # 배: 뒤로 가늘어지는 긴 몸 · 마디마다 검은 띠
+    a0, a1 = V((0, .02, H * 1.0)), V((0, yb * 1.02, H * .86))
+    limb(P, a0, a1, [(0, .085, .08), (.35, .08, .075), (.75, .06, .055), (1, .025, .02)], bodym, None, segs=14)
+    for k in range(1, 7):
+        t = k / 7; c = a0 + (a1 - a0) * t; r = (.085 - .06 * t)
+        limb(P, c - V((0, .006, 0)), c + V((0, .006, 0)), [(0, r + .004, r * .95 + .004), (1, r + .004, r * .95 + .004)], blk, None, segs=14)
+    # 가슴 (앞가슴등판: 안장 모양 · 옆에 검은 무늬)
+    blob(P, V((0, yf * .3, H * 1.02)), (.09, .15, .09), bodym, None, segs=16, rings=10)
+    blob(P, V((0, yf * .35, H * 1.1)), (.085, .12, .06), bodym, None, segs=16, rings=8)
+    for sx in (1, -1):
+        blob(P, V((sx * .075, yf * .35, H * 1.05)), (.02, .09, .035), blk, None, segs=8, rings=6)
+    # 머리 · 겹눈 · 더듬이 · 큰턱
+    hc = V((0, yf * .82, H * 1.0))
+    blob(P, hc, (.075, .085, .095), bodym, None, segs=16, rings=10)
+    for sx in (1, -1):
+        blob(P, hc + V((sx * .06, -.005, .035)), (.03, .038, .045), eye, None, segs=10, rings=7)
+        r0 = hc + V((sx * .03, -.06, .07)); r1 = r0 + V((sx * .07, -.16, .12))
+        limb(P, r0, r1, [(0, .008, .008), (1, .005, .005)], blk, None, segs=5)
+        blob(P, hc + V((sx * .025, -.085, -.06)), (.022, .02, .025), jaw, None, segs=8, rings=5)
+    blob(P, hc + V((0, -.07, -.035)), (.04, .02, .04), blk, None, segs=8, rings=5)
+    # 앞날개: 가슴 뒤에서 배 끝 너머까지 등에 겹쳐 접혔다 (갈색 · 검은 점)
+    for sx in (1, -1):
+        w0, w1 = V((sx * .028, yf * .15, H * 1.16)), V((sx * .045, yb * 1.12, H * 1.03))
+        limb(P, w0, w1, [(0, .03, .01), (.2, .055, .012), (.85, .05, .012), (1, .015, .008)], wing, None, segs=10)
+        for t, dx in ((.25, .01), (.4, -.012), (.55, .014), (.68, -.008), (.8, .01), (.9, -.004)):
+            c = w0 + (w1 - w0) * t
+            blob(P, c + V((sx * dx, 0, .011)), (.012, .018, .004), spot, None, segs=6, rings=3)
+    ob = finish(P); bind(ob, arm, body_w, subsurf=0)
+    P = Part('lc.legs')
+    for s_ in 'LR':
+        for i in range(NL):
+            a0, a1 = bv(f'l{i}a.{s_}', 0), bv(f'l{i}a.{s_}', 1)
+            b1 = bv(f'l{i}b.{s_}', 1)
+            if i == 2:   # 뒷다리: 굵고 납작한 넓적다리 · 톱니 줄무늬 · 가는 종아리에 가시
+                limb(P, a0, a1, [(0, .03, .035), (.35, .045, .05), (.8, .03, .032), (1, .016, .018)], legm, None, segs=10)
+                for k in range(1, 6):
+                    c = a0 + (a1 - a0) * (k / 6.2)
+                    blob(P, c + V((0, 0, 0)) + (V((1 if s_ == 'L' else -1, 0, 0)) * .028), (.008, .02, .012), stripe, None, segs=6, rings=4)
+                blob(P, a1, (.018, .018, .018), blk, None, segs=8, rings=5)
+                limb(P, a1, b1, [(0, .012, .012), (.8, .009, .009), (1, .005, .005)], legm, None, segs=6)
+                for k in range(1, 5):
+                    c = a1 + (b1 - a1) * (k / 5.0)
+                    limb(P, c, c + V((0, .03, .02)), [(0, .004, .004), (1, .001, .001)], blk, None, segs=3)
+            else:
+                limb(P, a0, a1, [(0, .014, .014), (1, .011, .011)], legm, None, segs=6)
+                blob(P, a1, (.012, .012, .012), legm, None, segs=6, rings=4)
+                limb(P, a1, b1, [(0, .01, .01), (.85, .008, .008), (1, .004, .004)], legm, None, segs=6)
+    ob = finish(P); bind(ob, arm, leg_w(), subsurf=0)
+
 def build_bell():
     """60차 9층 필드 보스 템록, 열세 번째 종: 시계탑에서 떨어져 나온 거대한 청동 종이 여덟 개의 쇠 다리 틀에 매달려 걷는다 —
     종 위의 지붕 틀과 톱니 뭉치, 종 아래로 흔들리는 시계추, 종 몸통의 금(열세 번째 줄), 틀 꼭대기의 녹슨 문자판.
@@ -316,12 +388,12 @@ def build_rot():
     ob = finish(P); bind(ob, arm, leg_w(), subsurf=0)
 
 
-{'spider': build_spider, 'crab': build_crab, 'tick': build_tick, 'bell': build_bell, 'rot': build_rot}[ANIMAL]()
+{'spider': build_spider, 'crab': build_crab, 'tick': build_tick, 'bell': build_bell, 'rot': build_rot, 'locust': build_locust}[ANIMAL]()
 
 # ───────── 자세 ─────────
 REST = {n: arm.data.bones[n].matrix_local.to_3x3().inverted() for n in BONES}
 AX = {'X': V((1, 0, 0)), 'Y': V((0, 1, 0)), 'Z': V((0, 0, 1))}
-CONTACT = [(f'l{i}b.{s}', 'tail', .006) for i in range(4) for s in 'LR'] + [('hips', 'head', .05), ('chest', 'tail', .05)]
+CONTACT = [(f'l{i}b.{s}', 'tail', .006) for i in range(NL) for s in 'LR'] + [('hips', 'head', .05), ('chest', 'tail', .05)]
 def pose(P, dirdeg):
     for pb in arm.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0)
     for bn, rots in P.items():
@@ -342,10 +414,11 @@ def gait(ph, amp=1.0):
     """네 다리씩 번갈아 (왼 0·2 + 오른 1·3 한 묶음): 넓적다리를 수평으로 앞뒤로 쓸고, 드는 쪽은 무릎을 든다"""
     out = {}
     for s, sd in (('L', 1), ('R', -1)):
-        for i in range(4):
+        for i in range(NL):
             grp = (i + (0 if s == 'L' else 1)) % 2
             a = 2 * math.pi * (ph + grp * .5)
             sweep = math.sin(a) * 16 * amp; lift = max(0.0, math.cos(a)) * 18 * amp
+            if ANIMAL == 'locust' and i == 2: sweep *= .4; lift *= .5   # 메뚜기 뒷다리는 걸을 때 조금만 움직인다
             out[f'l{i}a.{s}'] = [('Z', sweep * sd), ('Y', -lift * sd)]
             out[f'l{i}b.{s}'] = [('Y', lift * .4 * sd)]
     return out
@@ -375,9 +448,9 @@ ANIMS = {
     'hit': [merge(gait(.1, .3), claws(0, 15), {'pitch': -6, 'head': [('X', -10)]})],
     # 쓰러짐: 다리를 배 쪽으로 오그리며 뒤집힌다
     'fall': [
-        merge({f'l{i}a.{s}': [('Y', (20 if s == 'L' else -20))] for i in range(4) for s in 'LR'}, claws(0, -10), {'roll': 20}),
-        merge({f'l{i}a.{s}': [('Y', (45 if s == 'L' else -45))] for i in range(4) for s in 'LR'}, claws(0, -20), {'roll': 70}),
-        merge({f'l{i}a.{s}': [('Y', (70 if s == 'L' else -70))] for i in range(4) for s in 'LR'}, {f'l{i}b.{s}': [('Y', (40 if s == 'L' else -40))] for i in range(4) for s in 'LR'}, claws(0, -30), {'roll': 175}),
+        merge({f'l{i}a.{s}': [('Y', (20 if s == 'L' else -20))] for i in range(NL) for s in 'LR'}, claws(0, -10), {'roll': 20}),
+        merge({f'l{i}a.{s}': [('Y', (45 if s == 'L' else -45))] for i in range(NL) for s in 'LR'}, claws(0, -20), {'roll': 70}),
+        merge({f'l{i}a.{s}': [('Y', (70 if s == 'L' else -70))] for i in range(NL) for s in 'LR'}, {f'l{i}b.{s}': [('Y', (40 if s == 'L' else -40))] for i in range(NL) for s in 'LR'}, claws(0, -30), {'roll': 175}),
     ],
 }
 
@@ -428,7 +501,7 @@ def pack(key, items):
     Image.fromarray(img, 'LA').save(f'{OUT}/{key}.png', optimize=True)
     json.dump(meta, open(f'{OUT}/{key}.json', 'w'), separators=(',', ':'))
 
-key = {'spider': 'b-sp-glassspider-u', 'crab': 'b-vg-varg-u', 'tick': 'b-tk-tickbug-u', 'bell': 'b-tb-temrok-u', 'rot': 'b-rw-rotworm-u'}[ANIMAL]
+key = {'spider': 'b-sp-glassspider-u', 'crab': 'b-vg-varg-u', 'tick': 'b-tk-tickbug-u', 'bell': 'b-tb-temrok-u', 'rot': 'b-rw-rotworm-u', 'locust': 'b-lc-locust-u'}[ANIMAL]
 only = job.get('only')
 jobs = [(f'{an}-{dn}-{i}', P, dd) for dn, dd in DIRS.items() for an, lst in ANIMS.items() for i, P in enumerate(lst) if not only or f'{an}-{dn}-{i}' in only]
 t0 = time.time()

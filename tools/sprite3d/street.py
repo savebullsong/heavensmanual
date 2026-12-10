@@ -508,14 +508,19 @@ def vehicle(model):
     glass = paint('glass', '#24303c', .05, .2)
     if model.startswith('sedan') or model.startswith('taxi'):
         col_ = {'sedan-white': '#ecebe6', 'sedan-black': '#1c1f24', 'sedan-silver': '#aeb2b8', 'sedan-red': '#a82a28', 'sedan-blue': '#2c4c7c',
-                'taxi-pink': '#e0569c', 'taxi-green': '#6ab43a', 'taxi-seoul': '#e8823a', 'taxi-hk': '#c4211c'}[model]
+                'taxi-pink': '#e0569c', 'taxi-green': '#6ab43a', 'taxi-seoul': '#e8823a', 'taxi-hk': '#c4211c', 'taxi-paris': '#1c1f24'}[model]
         body = paint('body', col_, .3, .45)
         # 113차 홍콩 택시: 빨간 몸통 · 은빛 지붕
         roofm = paint('top', '#ecd23a', .3, .4) if model == 'taxi-green' else paint('top', '#cfd2d6', .25, .6) if model == 'taxi-hk' else None
-        sign = paint('sign', '#f8f2d4', .4, 0, .8) if model.startswith('taxi') else None
+        sign = paint('sign', '#eef2f4', .35, 0, 1.0) if model == 'taxi-paris' else paint('sign', '#f8f2d4', .4, 0, .8) if model.startswith('taxi') else None  # 164차 파리 택시: 검은 차 · 흰 표시등
         low = [(-1.78, .24), (1.8, .24), (1.82, .62), (1.6, .76), (.95, .84), (-1.2, .86), (-1.74, .82), (-1.82, .66)]
         cab = [(-1.18, .84), (.92, .84), (.32, 1.33), (-.66, 1.33)]
         car88(3.6, 1.56, body, low, cab, roofm, glass, seams=[-.18, .62], sign=sign)
+        if model == 'taxi-paris':  # 표시등 앞의 초록 빈차 불 · 옆구리 은빛 몰딩
+            gl = paint('free', '#3ae06a', .2, 0, 2.4)
+            box(.16, -.12, 1.4, .23, .12, 1.5, gl, bevel=0)
+            mo = paint('mold', '#b8bcc2', .2, .9)
+            for side in (-1, 1): box(-1.6, side * .785 - .004, .52, 1.6, side * .785 + .004, .56, mo, bevel=0)
         if model == 'taxi-green':  # 초록 · 노랑 두 색 택시: 창 아래 노란 띠
             y = paint('top', '#ecd23a', .3, .4)
             for side in (-1, 1): box(-1.7, side * .785 - .004, .7, 1.65, side * .785 + .004, .8, y, bevel=0)
@@ -591,6 +596,38 @@ def vehicle(model):
             box(.15, y - .06, .3, .27, y + .06, .76, pants, bevel=.03)      # 정강이
             box(-.05, y * 1.4 - .045, 1.12, .56, y * 1.4 + .045, 1.2, vest, bevel=.02)   # 팔
             sphere(Vector((.56, y * 2.2, .98)), .045, skin)
+    elif model == 'bus-tour':
+        # 164차 파리 2층 관광버스: 지붕 없는 위층 · 남색 아래층 · 크림빛 위층 난간 벽 · 금빛 띠 · 붉은 좌석 줄 · 앉은 관광객 몇 (상표 없이)
+        navy = paint('body', '#1e2e5a', .35, .3); cream = paint('st', '#efe8d6', .4, .2); gold = paint('st2', '#d8a83a', .3, .5); seat = paint('seat', '#b8342c', .6, 0)
+        dark = paint('dk', '#16181b', .7, 0); dest = paint('dest', '#ffb43a', .3, 0, 1.6); hl = paint('hl', '#fff6dc', .15, 0, 2.2); tl = paint('tl', '#d82a26', .3, 0, 1.2)
+        prism([(-3.6, .34), (3.6, .34), (3.66, .9), (3.64, 2.5), (-3.62, 2.5)], -.96, .96, navy, .09, 3, 'bus')
+        box(-3.64, -.975, .5, 3.64, .975, .7, cream, bevel=0)
+        box(-3.64, -.975, 2.18, 3.64, .975, 2.34, gold, bevel=0)
+        for x in range(6): box(-3.15 + x * 1.02, -.985, 1.05, -2.3 + x * 1.02, .985, 2.02, glass, bevel=0)
+        box(3.58, -.86, 1.0, 3.67, .86, 2.08, glass, bevel=0)               # 아래층 앞 유리
+        box(3.6, -.7, 2.12, 3.68, .7, 2.42, dest, bevel=0)                  # 행선지 판
+        box(-3.6, -.96, 2.5, 3.62, .96, 2.56, cream, bevel=0)               # 위층 바닥
+        for side in (-1, 1):
+            box(-3.6, side * .96 - .05, 2.56, 3.6, side * .96 + .05, 3.28, cream, bevel=.02)   # 위층 난간 벽
+            box(-3.6, side * .96 - .03, 3.28, 3.6, side * .96 + .03, 3.34, dark, bevel=0)      # 손잡이
+            box(2.6, side * .985 - .01, .4, 3.2, side * .985 + .01, 2.02, dark, bevel=0)       # 앞문
+            box(-.3, side * .985 - .01, .4, .3, side * .985 + .01, 2.02, dark, bevel=0)        # 가운데 문
+            box(3.62, side * .62 - .14, .5, 3.68, side * .62 + .14, .66, hl, bevel=0)
+            box(-3.68, side * .7 - .12, .6, -3.62, side * .7 + .12, .9, tl, bevel=0)
+        box(-3.62, -.96, 2.56, -3.5, .96, 3.28, cream, bevel=.02)            # 뒤 벽
+        box(3.5, -.96, 2.56, 3.62, .96, 3.05, cream, bevel=.02)              # 앞 벽
+        box(3.52, -.9, 3.05, 3.58, .9, 3.6, glass, bevel=0)                  # 위층 앞 바람막이
+        random.seed(164)
+        skins, shirts = ['#f0c8a2', '#d29f72', '#9c6844', '#f0c8a2'], ['#c83a3a', '#2a6ad0', '#f2f0ea', '#e8c22a', '#3a9a5a', '#7a4ab8']
+        for k in range(9):
+            x = -2.95 + k * .64
+            for y in (-.5, .5):
+                box(x, y - .3, 2.56, x + .34, y + .3, 2.8, seat, bevel=.02)
+                box(x - .02, y - .3, 2.8, x + .06, y + .3, 3.06, seat, bevel=.02)
+                if random.random() < .3:
+                    box(x + .06, y - .17, 2.8, x + .3, y + .17, 3.18, paint(f'sh{k}{y}', random.choice(shirts), .7, 0), bevel=.03)
+                    sphere(Vector((x + .18, y, 3.32)), .13, paint(f'sk{k}{y}', random.choice(skins), .6, 0))
+        wheels((2.35, -2.35), 1.9, .44, .3, rim_col='#9aa0a8')
     elif model == 'bus-hk':
         # 113차 홍콩 2층 버스: 크림색 몸통 · 빨간 띠 둘 · 위아래 두 줄 창 · 앞 위층 큰 창 · 행선지 판
         body = paint('body', '#efece2', .35, .3); red = paint('st', '#c4302a', .4, .2); navy = paint('st2', '#22407a', .4, .2)
@@ -630,9 +667,9 @@ def vehicle(model):
         box(-1.2, -.4, 2.62, .6, .4, 2.78, dark, bevel=.02)                 # 지붕 냉방기
         wheels((2.35, -2.35), 1.9, .44, .3, rim_col='#9aa0a8')
 
-def bake_cars():
+def bake_cars(only=None):
     engine('cycles', 24)
-    models = ['sedan-white', 'sedan-black', 'sedan-silver', 'sedan-red', 'sedan-blue', 'taxi-pink', 'taxi-green', 'taxi-seoul', 'hatch-yellow', 'hatch-white', 'hatch-mint', 'suv-black', 'suv-white', 'van-white', 'pickup', 'tuktuk', 'moto', 'bus', 'bus-blue', 'taxi-hk', 'bus-hk']  # 88차: 차를 다시 만들고 (해치백 · SUV · 승합차 · 서울 택시 · 파란 버스) 더했다 · 113차 홍콩 택시 · 2층 버스
+    models = only or ['sedan-white', 'sedan-black', 'sedan-silver', 'sedan-red', 'sedan-blue', 'taxi-pink', 'taxi-green', 'taxi-seoul', 'hatch-yellow', 'hatch-white', 'hatch-mint', 'suv-black', 'suv-white', 'van-white', 'pickup', 'tuktuk', 'moto', 'bus', 'bus-blue', 'taxi-hk', 'bus-hk']  # 88차: 차를 다시 만들고 (해치백 · SUV · 승합차 · 서울 택시 · 파란 버스) 더했다 · 113차 홍콩 택시 · 2층 버스
     items = []
     for mdl in models:
         for d, ang in (('se', 0), ('nw', 180)):
@@ -640,10 +677,18 @@ def bake_cars():
             bpy.context.view_layer.update()  # 바퀴(원기둥) 회전·머리(구) 위치가 사라지지 않게
             for o in col.objects:
                 if o.type == 'MESH': o.matrix_world = Matrix.Rotation(math.radians(ang), 4, 'Z') @ o.matrix_world
+            ay = 150 if mdl.startswith('bus') else 100
             if mdl.startswith('bus'): frame(208, 200, 104, 150)  # 2층 버스는 키가 커서 그림을 위로 늘린다 · 113차: 1층 버스도 뒤 지붕 모서리가 잘려 있었다
             else: frame(208, 150, 104, 100)
             sc.render.filepath = f'{TMP}/{mdl}-{d}.png'; bpy.ops.render.render(write_still=True)
-            items.append((f'{mdl}-{d}', color_decode(f'{TMP}/{mdl}-{d}.png'), 104, 100))
+            items.append((f'{mdl}-{d}', color_decode(f'{TMP}/{mdl}-{d}.png'), 104, ay))  # 164차: 버스 기준점도 실제 바닥(150)으로 (전엔 100으로 적어 화면에서 50px 아래로 그려졌다)
+    if only:  # 164차: 바뀐 차만 구워 기존 그림판에 끼운다 (나머지는 그대로)
+        old = np.asarray(Image.open(f'{OUT}/cars.png').convert('RGBA')); meta = json.load(open(f'{OUT}/cars.json'))
+        have = {k for k, *_ in items}
+        for k, (x, y, w, h, ox, oy) in meta.items():
+            if k in have: continue
+            fix = 50 if k.startswith('bus') and FIXBUS else 0
+            items.append((k, old[y:y + h, x:x + w].copy(), -ox, -oy + fix))
     pack('cars', items, 'RGBA')
 
 # ───────── 소품 ─────────
@@ -713,6 +758,8 @@ def bake_props():
 t0 = time.time()
 if 'bld' in WHAT: bake_modules()
 if 'ground' in WHAT: bake_ground()
+FIXBUS = 'fixbus' in WHAT
 if 'cars' in WHAT: bake_cars()
+if 'carsnew' in WHAT: bake_cars([w for w in WHAT if w.startswith(('taxi-', 'bus-', 'sedan-', 'hatch-', 'suv-', 'van-'))])
 if 'props' in WHAT: bake_props()
 print(f'[street] done {time.time() - t0:.0f}s', flush=True)

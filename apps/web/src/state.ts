@@ -268,7 +268,7 @@ export interface Save {
   /** 47차: 천국 가구점에서 산 가구 (구름 위 내 오두막) */
   hfurn?: string[];
   /** 47차: 산 비행기 표 (가는 도시) */
-  ticket?: 'bkk' | 'seoul' | 'hk';
+  ticket?: 'bkk' | 'seoul' | 'hk' | 'paris';
   /** 118차: 들고 있는 표가 비즈니스석인가 */
   ticketBiz?: boolean;
   /** 118차 비즈니스석에서 푹 자고 내린 힘: 남은 덤 체력 · 끝나는 시각 (맞거나 일하면 이것부터 닳는다) */
@@ -296,10 +296,11 @@ export type Slot = 'weapon' | 'offhand' | 'head' | 'top' | 'body' | 'hands' | 'l
 const KEY = 'heavensmanual.save.v2';
 /** 156차(3): 은행이 있는 나라 (도시) */
 export type BankCity = 'bkk' | 'seoul' | 'hk';
-export const bankCityOf = (region: string | undefined): BankCity => (region === 'seoul' ? 'seoul' : region === 'hk' ? 'hk' : 'bkk');
+/** 164차: 파리에는 아직 은행이 없다 — 파리에 가도 통장은 들고 온 나라의 것 그대로 (at) */
+export const bankCityOf = (region: string | undefined, at?: BankCity): BankCity => (region === 'seoul' ? 'seoul' : region === 'hk' ? 'hk' : region === 'paris' ? at ?? 'bkk' : 'bkk');
 /** 156차(3): 사는 나라(region)가 바뀌었으면 통장을 바꿔 든다 — bank 는 늘 지금 나라 은행의 통장 (예전 저장은 지금 나라의 통장이 된다) */
 export function syncBank(s: Save) {
-  const r = bankCityOf(s.region), at = s.bankAt ?? r;
+  const r = bankCityOf(s.region, s.bankAt), at = s.bankAt ?? r;
   if (at !== r) {
     const b = (s.banks ??= {});
     if ((s.bank ?? 0) > 0) b[at] = (b[at] ?? 0) + (s.bank ?? 0);
