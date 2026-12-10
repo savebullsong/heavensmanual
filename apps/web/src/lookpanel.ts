@@ -29,6 +29,8 @@ export interface LookPanelOpts {
   onTurn: () => void;
   onDone: (look: Look, region?: string, pick?: LookPick) => void;
   cancel?: string; // 34차: 환생 상담에서 그만두기
+  /** 163차 헤럴드 성형: 몸(체형 · 피부 · 머리 · 머리색)만 — 성별 · 옷 · 차림 줄은 없다 */
+  bodyOnly?: boolean;
   onCancel?: () => void;
 }
 
@@ -54,20 +56,20 @@ export function openLookPanel(host: HTMLElement, initial: Look, o: LookPanelOpts
     const home = nats[v].home, k = regs.findIndex((r) => r.id === home && r.ready);
     if (k >= 0) regionIdx = k; // 모국 도시가 있으면 그 도시에서 태어난다 (지역 줄에서 다시 바꿀 수 있다)
   }, name: (v) => nats[v].label });
+  if (!o.bodyOnly) rows.push({ label: L.sex, count: 2, get: () => (look.sex === 'f' ? 0 : 1), set: (v) => (look.sex = v === 0 ? 'f' : 'm'), name: (v) => (v === 0 ? L.female : L.male) });
   rows.push(
-    { label: L.sex, count: 2, get: () => (look.sex === 'f' ? 0 : 1), set: (v) => (look.sex = v === 0 ? 'f' : 'm'), name: (v) => (v === 0 ? L.female : L.male) },
     { label: L.build, count: BUILD_COUNT, get: () => look.build, set: (v) => (look.build = v), name: (v) => L.builds[v] },
     { label: L.skin, count: SKIN_COLORS.length, get: () => look.skin, set: (v) => (look.skin = v), name: (v) => `${v + 1}`, swatch: SKIN_COLORS },
     { label: L.hair, count: HAIR_STYLES.length, get: () => look.hair, set: (v) => (look.hair = v), name: (v) => L.hairs[v] },
     { label: L.hairColor, count: HAIR_COLORS.length, get: () => look.hairColor, set: (v) => (look.hairColor = v), name: (v) => `${v + 1}`, swatch: HAIR_COLORS },
   );
   // 98차: 상의 · 하의 — 처음 옷이 있으면 물건으로 (이름과 빛), 없으면 예전처럼 빛만
-  if (tops.length) rows.push({ label: L.top, count: tops.length, get: () => topIdx, set: (v) => (topIdx = v), name: (v) => tops[v].label, swatch: tops.map((w) => w.col), both: true });
+  if (o.bodyOnly) { /* 성형: 옷 줄 없음 */ } else if (tops.length) rows.push({ label: L.top, count: tops.length, get: () => topIdx, set: (v) => (topIdx = v), name: (v) => tops[v].label, swatch: tops.map((w) => w.col), both: true });
   else rows.push({ label: L.top, count: TOP_COLORS.length, get: () => look.top, set: (v) => (look.top = v), name: (v) => `${v + 1}`, swatch: TOP_COLORS });
-  if (bots.length) rows.push({ label: L.bottom, count: bots.length, get: () => botIdx, set: (v) => (botIdx = v), name: (v) => bots[v].label, swatch: bots.map((w) => w.col), both: true });
+  if (o.bodyOnly) { /* 성형 */ } else if (bots.length) rows.push({ label: L.bottom, count: bots.length, get: () => botIdx, set: (v) => (botIdx = v), name: (v) => bots[v].label, swatch: bots.map((w) => w.col), both: true });
   else rows.push({ label: L.bottom, count: BOTTOM_COLORS.length, get: () => look.bottom, set: (v) => (look.bottom = v), name: (v) => `${v + 1}`, swatch: BOTTOM_COLORS });
   const outs = o.outfits ?? [];
-  if (outs.length > 1) rows.push({ label: L.outfit, count: outs.length, get: () => Math.max(0, outs.indexOf(look.outfit ?? 'casual')), set: (v) => (look.outfit = outs[v]), name: (v) => (L.outfits as Record<string, string>)[outs[v]] });
+  if (outs.length > 1 && !o.bodyOnly) rows.push({ label: L.outfit, count: outs.length, get: () => Math.max(0, outs.indexOf(look.outfit ?? 'casual')), set: (v) => (look.outfit = outs[v]), name: (v) => (L.outfits as Record<string, string>)[outs[v]] });
   if (regs.length) rows.push({ label: L.region, count: regs.length, get: () => regionIdx, set: (v) => (regionIdx = v), name: (v) => (regs[v].ready ? regs[v].label : `${regs[v].label} (${L.soon})`), off: (v) => !regs[v].ready });
   const note = document.createElement('p');
   note.className = 'look-note';

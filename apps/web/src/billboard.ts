@@ -173,10 +173,10 @@ export function adBoardNow() { return board; }
 /** 지금 이 순간의 광고 (모두가 같은 순간에 같은 광고를 본다 — 서버 시각 기준) */
 /**
  * 116차 기본 배너 10 — 모든 곳(현실 · 천국 · 지옥 · 나라)에 같다: 0 게임 이름 · 1 이 자리에 광고를 · 2 회개하라 · 3 천국으로 오세요 · 4 서울 ·
- * 5 태국 · 6 종교행사(천국 의뢰) · 7 우주의 구원자(천국) · 8 홍콩 · 9 지옥군단병 모병. 관리자가 기본 배너를 끄면 0 · 1만 돈다
+ * 5 태국 · 6 종교행사(천국 의뢰) · 7 우주의 구원자(천국) · 8 홍콩 · 9 지옥군단병 모병 · 10 프랑스(163차). 관리자가 기본 배너를 끄면 0 · 1만 돈다
  */
 export type AdWhere = 'bkk' | 'seoul' | 'hell' | 'heaven' | '';
-const HOUSE_ALL = [1, 5, 2, 7, 0, 8, 3, 6, 4, 9];
+const HOUSE_ALL = [1, 5, 2, 7, 0, 8, 3, 6, 4, 9, 10]; // 163차 10 = 프랑스 (Dream big, Live slow · Explore France)
 /**
  * 116차 옥외 디지털 광고(DOOH) 시간표 — 10분 = 15초 칸 40개. 칸 s의 광고는 board.list[s] (운영 광고가 앞, 유저 광고는 하루 입찰가 높은 순).
  * 한 광고가 10분에 한 번 · 24시간에 144번. 빈 칸은 기본 배너가 돌아가며 채운다 (10분마다 자리를 바꿔 같은 칸에 늘 같은 배너가 오지 않게).
@@ -388,6 +388,42 @@ function houseBanner(g: CanvasRenderingContext2D, k: number, l1: string, l2: str
     const f = fitText(g, l1, W - 40, 44, 900); g.font = `900 ${f.px}px ${FONT}`; g.fillText(f.lines.join(' '), W / 2, 46, W - 30);
     g.shadowColor = '#ff2a3a'; g.shadowBlur = 10; g.fillStyle = '#ff4a5a'; g.font = `900 30px 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', ${FONT}`; g.fillText(l2, W / 2, 88, W - 30);
     g.shadowBlur = 0;
+  } else if (k === 10) { // 163차 프랑스: 해 질 녘 라벤더 밭 · 사이프러스 · 돌집 — 문구는 어느 말이든 그대로 (Dream big, Live slow · EXPLORE FRANCE)
+    const sky = g.createLinearGradient(0, 0, 0, H * 0.62);
+    sky.addColorStop(0, '#1b2147'); sky.addColorStop(0.4, '#5d4677'); sky.addColorStop(0.72, '#d9826a'); sky.addColorStop(1, '#f5c983');
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    stars(16, 0.15);
+    const sx = W * 0.74, sy = H * 0.58;
+    const halo = g.createRadialGradient(sx, sy, 6, sx, sy, 90); halo.addColorStop(0, 'rgba(255,228,160,0.6)'); halo.addColorStop(1, 'rgba(255,200,140,0)');
+    g.fillStyle = halo; g.fillRect(0, 0, W, H);
+    const sun = g.createRadialGradient(sx, sy - 6, 2, sx, sy, 20); sun.addColorStop(0, '#fff6d6'); sun.addColorStop(1, '#f6c06e');
+    g.fillStyle = sun; g.beginPath(); g.arc(sx, sy, 20, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(214,122,110,0.6)'; g.fillRect(W * 0.55, sy - 6, W * 0.42, 1.5); g.fillRect(W * 0.6, sy - 1, W * 0.36, 1);
+    const hill = (base: number, amp: number, col: string, ph: number) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 4) { const u = x / W; g.lineTo(x, base - amp * (Math.sin(u * 5.1 + ph) * 0.6 + Math.sin(u * 2.2 - ph) * 0.5)); } g.lineTo(W, H); g.closePath(); g.fill(); };
+    hill(H * 0.63, 5, '#8a7395', 0.4); hill(H * 0.68, 5, '#5f6650', 1.7);
+    const cyp = (x: number, y: number, h: number) => { g.fillStyle = '#26352a'; g.beginPath(); g.moveTo(x, y - h); g.quadraticCurveTo(x + h * 0.2, y - h * 0.4, x + h * 0.06, y); g.lineTo(x - h * 0.06, y); g.quadraticCurveTo(x - h * 0.2, y - h * 0.4, x, y - h); g.fill(); };
+    for (const [x, h] of [[W * 0.5, 17], [W * 0.535, 22], [W * 0.565, 14], [W * 0.93, 18], [W * 0.96, 13]] as const) cyp(x, H * 0.69, h);
+    g.fillStyle = '#d8b487'; g.fillRect(W * 0.6, H * 0.655, 13, 7); g.fillStyle = '#9c4f36'; g.beginPath(); g.moveTo(W * 0.6 - 1, H * 0.655); g.lineTo(W * 0.6 + 6.5, H * 0.625); g.lineTo(W * 0.6 + 14, H * 0.655); g.fill();
+    g.fillStyle = 'rgba(255,214,140,0.95)'; g.fillRect(W * 0.6 + 8, H * 0.665, 2, 2);
+    const vy = H * 0.69, vx = W * 0.72;
+    const fld = g.createLinearGradient(0, vy, 0, H); fld.addColorStop(0, '#6a4d8c'); fld.addColorStop(1, '#3b2660');
+    g.fillStyle = fld; g.fillRect(0, vy, W, H - vy);
+    for (let q = -12; q <= 16; q++) { const a = vx + q * 44, b = vx + (q + 0.55) * 44; const gr = g.createLinearGradient(0, vy, 0, H); gr.addColorStop(0, 'rgba(160,128,206,0.2)'); gr.addColorStop(1, 'rgba(176,146,222,0.95)'); g.fillStyle = gr; g.beginPath(); g.moveTo(vx, vy); g.lineTo(a, H); g.lineTo(b, H); g.closePath(); g.fill(); }
+    for (let q = 0; q < 160; q++) { const v = vy + 4 + Math.pow(r(), 0.7) * (H - vy - 4), d = (v - vy) / (H - vy); g.fillStyle = r() < 0.5 ? `rgba(200,176,238,${0.3 + d * 0.5})` : `rgba(90,60,140,${0.3 + d * 0.5})`; g.fillRect(r() * W, v, 1 + d, 1 + d * 2); }
+    const shade = g.createLinearGradient(0, 0, W * 0.5, 0); shade.addColorStop(0, 'rgba(12,10,32,0.42)'); shade.addColorStop(1, 'rgba(12,10,32,0)');
+    g.fillStyle = shade; g.fillRect(0, 0, W * 0.6, H);
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.shadowColor = 'rgba(20,10,30,0.45)'; g.shadowBlur = 3; g.shadowOffsetY = 1;
+    g.fillStyle = '#f7efdc';
+    g.font = `italic 400 30px Georgia, 'Times New Roman', 'Noto Serif', serif`; g.fillText('Dream big,', 20, 50);
+    g.font = `400 30px Georgia, 'Times New Roman', 'Noto Serif', serif`; g.fillText('Live slow', 38, 84);
+    g.shadowBlur = 0; g.shadowOffsetY = 0;
+    g.fillStyle = 'rgba(247,239,220,0.75)'; g.fillRect(38, 94, 96, 1);
+    g.fillStyle = 'rgba(24,14,44,0.4)'; g.fillRect(18, H - 34, 138, 20);
+    g.fillStyle = '#f7efdc'; g.font = `700 11px 'Helvetica Neue', Arial, ${FONT}`;
+    let tx = 26; for (const ch of 'EXPLORE  FRANCE') { g.fillText(ch, tx, H - 19.5); tx += g.measureText(ch).width + 3.2; }
+    g.fillStyle = '#2b4a98'; g.fillRect(26, H - 12, 8, 2); g.fillStyle = '#f4f1ea'; g.fillRect(34, H - 12, 8, 2); g.fillStyle = '#c8322e'; g.fillRect(42, H - 12, 8, 2);
+    void l1; void l2;
   } else { // 9 지옥군단병 모병: 핏빛 선전 벽보 · 뻗는 빛살 · 뿔 투구 · 엇갈린 창 · 불티
     g.fillStyle = '#5a0606'; g.fillRect(0, 0, W, H);
     g.save(); g.translate(W / 2, 54);

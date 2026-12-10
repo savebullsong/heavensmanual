@@ -35,26 +35,32 @@ def _mask_face(self, P, white, dark, paint, smile=True, crack=None):
 
 # ─────────────────────────── 황색날개: 천국의 안내 천사 ───────────────────────────
 def yellowwing(self, g):
-    """허리까지 내려오는 웨이브 진 금발, 어깨를 덮는 흰 드레이프 드레스(바닥까지, 금 밑단), 금빛 허리띠와 가슴 브로치,
-    손목에서 넓어지는 소매(금 끝동). 노란 깃털 날개는 게임이 붙인다. 구역: 드레스 3 · 치마 4 · 신 5 · 금 14 · 볏빛 12 · 머리 2"""
+    """허리까지 내려오는 웨이브 진 금발, 163차: 바닥까지 끌리던 로브 → 아큐버스처럼 어깨를 드러낸 흰 원피스 —
+    금실 목선 · 위팔에서 시작해 손목에서 나팔처럼 벌어지는 얇은 소매(금 끝동) · 무릎 아래에서 끝나는 A라인 치마(금 밑단) · 납작한 신,
+    금빛 허리띠와 가슴 브로치. 노란 깃털 날개는 게임이 붙인다. 구역: 드레스 3 · 치마 4 · 신 5 · 금 14 · 볏빛 12 · 머리 2"""
     s, V = self.s, self.V
     dress = rmat('top', .7, .2); skirt = rmat('bottom', .7, .2); gold = rmat('metal', .22, .75, .9); glow = rmat('crest', .3, .6)
-    hm = rmat('hair', .4, .55)
+    hm = rmat('hair', .4, .55); skin = rmat('skin', .55, .35)
     sw = _spine_w(s)
-    self.legs(g, rmat('skin', .55, .35), rmat('shoe', .5, .3), foot=.8)
-    self.torso(g, dress, dress, hem=0, extra=lambda rings: [(c, u, v, rs * 1.02 + .004, rf * 1.04 + .006) for c, u, v, rs, rf in rings])
+    bw = self.bw
+    self.legs(g, skin, rmat('shoe', .5, .3), foot=.8)
+    self.torso(g, skin, dress, hem=1.33, extra=lambda rings: [(c, u, v, rs + .003, rf + .004) for c, u, v, rs, rf in rings])
     self.head(g)
     self.arms(g, None); self.hands(g)
-    _sleeves(self, g, dress, gold, bell=1.25, start=.02, cuff_r=.09)
-    table = [(1.02, .14, .11), (.86, .19, .15), (.62, .23, .18), (.38, .262, .2), (.14, .29, .22), (.06, .3, .225)]
-    _skirt(self, g, table, skirt, trim=gold, trim_z=.1)
+    _sleeves(self, g, dress, gold, bell=1.3, start=.3, cuff_r=.085)
+    # A라인 원피스 치마: 허리에서 무릎 아래(정강이 위쪽)까지 살짝 퍼진다 · 금 밑단
+    table = [(1.04, .128, .1), (.95, .158, .121), (.84, .188, .142), (.72, .212, .158), (.6, .23, .17), (.5, .243, .18), (.44, .25, .185)]
+    _skirt(self, g, table, skirt, trim=gold, trim_z=.475)
     P = Part(g + '.drape')
-    # 어깨에서 가슴으로 흘러내린 천 주름 · 금 허리띠 · 가슴 브로치(노란 보석)
-    for sx in (1, -1):
-        limb(P, V(sx * .11, -.05, 1.45), V(-sx * .02, -.15, 1.16), [(0, .03 * s, .008 * s), (1, .02 * s, .006 * s)], dress, None, segs=5)
-    self.torso_band(P, 1.03, gold, grow=1.0, h=.03, add=.012)
-    blob(P, V(0, -.135, 1.36), (.022 * s, .008 * s, .022 * s), gold, None, segs=8, rings=5)
-    blob(P, V(0, -.144, 1.36), (.012 * s, .006 * s, .012 * s), glow, None, segs=6, rings=4)
+    # 어깨를 드러낸 목선의 금실 · 목선 아래 얇은 주름 · 금 허리띠 · 가슴 브로치(노란 보석)
+    loft(P, [(V(0, -.012, 1.315), Vector((0, -1, 0)), Vector((1, 0, 0)), .19 * s * bw + .01, .118 * s + .009),
+             (V(0, -.01, 1.338), Vector((0, -1, 0)), Vector((1, 0, 0)), .195 * s * bw + .011, .114 * s + .009)], gold, None, segs=20, caps=(False, False))
+    for i in range(16):
+        a = 2 * math.pi * i / 16
+        blob(P, V(0, -.012, 1.3) + Vector((math.cos(a) * (.19 * s * bw + .012), -math.sin(a) * (.12 * s + .01), 0)), (.018 * s, .013 * s, .014 * s), dress, None, segs=6, rings=4)
+    self.torso_band(P, 1.05, gold, grow=1.0, h=.03, add=.012)
+    blob(P, V(0, -.135, 1.24), (.022 * s, .008 * s, .022 * s), gold, None, segs=8, rings=5)
+    blob(P, V(0, -.144, 1.24), (.012 * s, .006 * s, .012 * s), glow, None, segs=6, rings=4)
     ob = finish(P); bind(ob, self.arm, sw); self.add(g, ob)
     _long_hair(self, g, hm, .98, front=True, width=1.12)
     hc0, hs = _head_tools(self)
