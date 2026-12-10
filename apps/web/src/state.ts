@@ -35,6 +35,12 @@ export interface Save {
   bankAt?: BankCity;
   /** 156차(3) 윤회: 몇 번째 생 · 이 몸이 태어난 때(ms) · 병을 마지막으로 셈한 때 · 현실에서 죽어 상속 정산을 기다린다 · 막 다시 태어났다(독백 · 정산 문자) */
   lives?: number; bornAt?: number; illChk?: number; estateDue?: boolean;
+  /** 158차 생애: 이 몸의 처음 나이 · 정해진 죽음의 날 · 그 병 (태어날 때 정한다) */
+  life?: { age0: number; end: number; ill: import('./i156b.ts').Illness };
+  /** 158차 떨어져 다친 몸: 최대 체력에서 잠기는 몫 (병원에서 치료하면 0) */
+  inj?: number;
+  /** 158차 마지막으로 죽은 나이 (사후의 영혼 창에 '향년') */
+  diedAge?: number;
   rebornNote?: { rows: { city: BankCity; gross: number; levy: number; nat: number; net: number }[]; side?: 'heaven' | 'hell' };
   /** 156차(4) 매달 세금 내역 (최근 36건) — 달 · 통장 나라 · 합계 · 항목별 */
   taxLog?: { ym: string; city: BankCity; total: number; items: [string, number][]; /** 157차: 투자금을 찾을 때 낸 세금 */ inv?: 1 }[];

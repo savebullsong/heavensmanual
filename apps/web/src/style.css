@@ -2164,3 +2164,38 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
   .nav-chip { top: calc(max(8px, env(safe-area-inset-top)) + 134px); }
   body:has(#hud .live) .party-chip { top: calc(max(8px, env(safe-area-inset-top)) + 130px); }
 }
+
+/* ───── 158차 ───── */
+/* 체력 칸: 이유 모를 쇠약(잿빛 보라 빗금) · 떨어져 다친 몸(붕대빛 흰 바탕에 붉은 빗금) */
+#hud .hpbar .hp-lock .lk-s { background: repeating-linear-gradient(135deg, rgba(150, 132, 176, 0.55) 0 3px, rgba(30, 24, 40, 0.88) 3px 6px); box-shadow: inset 1px 0 0 rgba(200, 186, 230, 0.6); }
+#hud .hpbar .hp-lock .lk-i { background: repeating-linear-gradient(135deg, rgba(240, 232, 220, 0.7) 0 3px, rgba(150, 34, 30, 0.82) 3px 5px); box-shadow: inset 1px 0 0 rgba(255, 246, 236, 0.85); }
+.soul-ail .ail-s { background: linear-gradient(90deg, rgba(130, 112, 160, 0.32), rgba(24, 18, 32, 0.22)); box-shadow: inset 2px 0 0 #a896c8; }
+.soul-ail .ail-s b { color: #d2c4ee; }
+.soul-ail .ail-i { background: linear-gradient(90deg, rgba(200, 60, 52, 0.3), rgba(40, 12, 10, 0.22)); box-shadow: inset 2px 0 0 #f0e6da; }
+.soul-ail .ail-i b { color: #ffd6cc; }
+/* 영혼 창 제목 줄 오른쪽: 생애 단계 · 나이 (닫기 단추 앞) */
+.soul-panel .menu-head .life-tag { margin-left: auto; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 800; letter-spacing: 0.02em; white-space: nowrap; border: 1px solid transparent; }
+.life-tag.st-young { color: #bfeccc; background: rgba(60, 140, 90, 0.2); border-color: rgba(120, 210, 150, 0.35); }
+.life-tag.st-prime { color: #ffd894; background: rgba(200, 140, 40, 0.2); border-color: rgba(230, 180, 90, 0.38); }
+.life-tag.st-old { color: #e2d6c8; background: rgba(140, 120, 100, 0.22); border-color: rgba(200, 180, 160, 0.35); }
+.life-tag.st-dead { color: #c8c0d8; background: rgba(60, 54, 74, 0.35); border-color: rgba(150, 140, 170, 0.3); font-weight: 700; }
+/* 옥상 발밑 주사위 둘 */
+.env-dice.roof { gap: 6px; padding-right: 16px; }
+.env-dice.roof .dc-cube { background: linear-gradient(145deg, #f4f6fa, #c4ccd8); box-shadow: inset 0 -2px 0 rgba(30, 40, 60, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 4px rgba(0, 0, 0, 0.5); }
+.env-dice.roof .dc-cube s { background: #1e2430; }
+.env-dice.roof b { color: #e8e0cc; margin-left: 4px; }
+.env-dice.roof.safe b { color: #bfeccc; }
+.env-dice.roof.slip b { color: #ff7a66; }
+.env-dice.roof.slip .dc-cube { box-shadow: inset 0 -2px 0 rgba(120, 20, 10, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 0 12px rgba(255, 70, 40, 0.65); }
+.env-dice.roof.slip .dc-cube s { background: #b81e14; }
+/* 옥상에서 미끄러짐: 잿빛 밤 · 위로 스치는 흰 빛줄기 */
+.hell-fall.roof .hf-dark { background: radial-gradient(ellipse at 50% 120%, #2a3040 0%, #10131c 45%, #030406 80%); }
+.hell-fall.roof .hf-streaks i { background: linear-gradient(to top, rgba(200, 214, 240, 0), rgba(214, 226, 246, 0.7) 60%, rgba(255, 255, 255, 0.9)); }
+.hell-fall.roof .hf-text { color: #dfe6f2; text-shadow: 0 0 12px rgba(120, 150, 220, 0.8); letter-spacing: 0.18em; }
+/* 쌍안경 속 도심 */
+.city-panel { width: auto; left: 50%; right: auto; transform: translateX(-50%); top: 58px; max-width: calc(100vw - 16px); }
+.city-panel .city-wrap { display: flex; justify-content: center; padding: 8px 8px 2px; }
+.city-panel .city-view { display: block; border-radius: 10px; cursor: grab; touch-action: none; background: #050608; }
+.city-panel .city-view:active { cursor: grabbing; }
+.city-panel .city-say { margin: 4px 0 0; text-align: center; font-size: 13px; color: #f2dc98; }
+.city-panel .city-hint { margin: 2px 0 8px; font-size: 11px; opacity: 0.6; text-align: center; }

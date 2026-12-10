@@ -87,7 +87,7 @@ export function upperFloors(b: Building) {
   if (b.w * b.d <= 2) return 0; // 118차: 한두 칸짜리 조각 건물은 단층 (지도 자료의 쪼가리가 굴뚝처럼 높이 솟던 것 — 소이 카우보이 입구 등)
   const lv = Math.max(1, Math.round((b.h - 16) / 15));
   // 57차: 강남 빌딩(사무·주거·호텔)은 테헤란로처럼 높게 (방콕은 여덟 층까지)
-  const cap = b.zh ? 14 : b.kr && !b.ghost && (b.cat === 'office' || b.cat === 'condo' || b.cat === 'hotel' || TOWER.has(kindOf(b))) ? 16 : 8; // 113차 홍콩은 가게 건물도 높다
+  const cap = b.citytop ? 18 : b.zh ? 14 : b.kr && !b.ghost && (b.cat === 'office' || b.cat === 'condo' || b.cat === 'hotel' || TOWER.has(kindOf(b))) ? 16 : 8; // 113차 홍콩은 가게 건물도 높다
   return Math.max(0, Math.min(b.old ?? cap, cap, lv - 1)); // 114차 달동네 곁은 낮은 빌라
 }
 export function buildingTop(b: Building, low = false) {

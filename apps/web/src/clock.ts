@@ -28,6 +28,17 @@ export function gameClock(at?: number): GameClock {
   if (at === undefined) { lastG = out; lastGs = sec; }
   return out;
 }
+/** 158차 윤회력: 게임 한 달 = 30일(현실 2.5일) · 한 해 = 12달 360일(현실 정확히 30일). 예배일은 따로 12일마다 (한 해에 꼭 30번 · 해마다 같은 날짜) */
+export const YEAR_DAYS = 360, MONTH_DAYS = 30;
+export interface Calendar { y: number; mo: number; d: number }
+export function calendar(at?: number): Calendar {
+  const di = gameClock(at).dayIdx, yi = Math.floor(di / YEAR_DAYS), inY = di - yi * YEAR_DAYS;
+  return { y: yi + 1, mo: Math.floor(inY / MONTH_DAYS) + 1, d: (inY % MONTH_DAYS) + 1 };
+}
+/** 화면 줄에 쓰는 짧은 날짜 (그 나라 습관대로: 3월 17일 · 17/3 · 3/17) */
+export function calShort(c: Calendar, lang: 'ko' | 'th' | 'en') { return lang === 'ko' ? `${c.mo}월 ${c.d}일` : lang === 'th' ? `${c.d}/${c.mo}` : `${c.mo}/${c.d}`; }
+/** 게임 1년 = 현실 30일 (나이 · 생애 단계) */
+export const GAME_YEAR_MS = 30 * 864e5;
 /** 오늘이 예배일인가 (12일 하루 종일) */
 export const worshipDay = () => gameClock().day === WORSHIP_DAY;
 /** 다음 예배일이 시작하기까지 현실 밀리초 */

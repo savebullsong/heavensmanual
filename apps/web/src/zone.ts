@@ -46,6 +46,8 @@ export interface Building {
   n?: number;
   /** 90차: 이 건물에 거는 광고 화면 (천국 · 지옥 등 손으로 정한 자리) — face L(+j) · R(+i), a 면을 따라 시작 칸, len 폭, z0 아래 높이(px) */
   mon?: { face: 'L' | 'R'; a: number; len: number; z0?: number };
+  /** 158차: 도시마다 하나 — 옥상 전망대 (위에서 도심을 내려다본다 · 난간 앞 망원경은 추락 위험) */
+  citytop?: 'seoul' | 'bkk' | 'hk';
 }
 /** 지옥: 초가집 · 감옥 · 뼈집 · 대형 짐승 시체 · 뼈 무더기 · 내장 더미 */
 export type HellBuildKind = 'thatch' | 'prison' | 'bonehouse' | 'carcass' | 'bonepile' | 'guts' | 'butcher' | 'stall' | 'burnt' | 'idol' | 'smithy' | 'maskhouse' | 'puppetshop' | 'mineshaft' | 'puppetidol' | 'mirrorhall' | 'cellblock' | 'chaingiant' | 'hunthut' | 'clockhouse' | 'kennel' | 'oldpost' | 'junkyard' | 'library' | 'flaghall' | 'demontemple' | 'apostle' | 'lordstatue' | 'dragonbones' | 'edgeseat' | 'rothall' | 'bookstack' | 'palaceruin' | 'abyssshard' | 'sealstair' | 'navewall' | 'navepillar' | 'pew' | 'hymnorgan' | 'navedoor' | 'bakehouse' | 'ration' | 'ovenrow' | 'naveladder' | 'well14' | 'capsule'; // 145차 찬송의 대회당 안쪽 (무너진 벽 · 기둥 · 신도석 · 확성기 오르간 · 나가는 문) · // 34차 smithy = 4층 칼드렉의 대장간 · 43차 5층: 안과 밖이 다른 집 · 인형술사 마리의 공방
@@ -130,6 +132,8 @@ export interface InteriorInfo {
   style?: string; // 120차 업종별 실내 (watch · jewel · optic · tailor · boutique · gadget · travel / pizza · jp · kbbq)
   loc?: 'th' | 'ko' | 'zh'; // 120차 현실 도시의 실내: 벽에 쓴 글은 그 나라 말로만 (방콕 태국어 · 서울 한국어 · 홍콩 한자와 영어)
   localName?: string; localName2?: string; // 120차 그 나라 말 간판 이름 (홍콩은 둘째 줄 영어)
+  /** 158차 도시마다 하나의 전망대(옥상): 어느 도시 · 발아래 거리(그릴 때 쓴다 — 거리 구역과 이 건물의 가운데 칸) */
+  roof?: 'seoul' | 'bkk' | 'hk'; below?: { z: Zone; ci: number; cj: number; bi0: number; bj0: number; bi1: number; bj1: number };
   booth?: { i: number; j: number; front: { i: number; j: number } }; // 123차 지옥 로비 입구 반납 창구: 여직원이 서는 곳(철창 안) · 반납 구멍 앞 칸
 }
 /** 94차 층 끝 지형: 위층으로 오르는 산(up) · 아래층으로 내려가는 낭떠러지(down) — 시야 끝까지 이어 보이지만 걸어 들어갈 수 없다.

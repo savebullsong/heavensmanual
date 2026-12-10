@@ -36,6 +36,7 @@ import { LB } from './lobby123.ts';
 import { X124, faithAngel } from './i124.ts';
 import { X128 } from './i128.ts';
 import { X157 } from './i157.ts';
+import { X158, ROOF_SIGN } from './i158.ts';
 import { X130 } from './i130.ts';
 import { X131 } from './i131.ts';
 import { HEAVEN_ID } from './heavenworld.ts';
@@ -648,6 +649,8 @@ export interface WorldHooks {
   discard(name: string): void; // 53차: 쓰레기장 천사에게 버리기
   dumpGoldAsk?(): void;
   telescope?(): void; // 54차 섬 가장자리 망원경
+  /** 158차 옥상 전망대: 난간 앞 망원경 앞에 멈춰 섰다 (몸을 내밀어 내려다볼지 묻는다) */
+  cityView?(at: string): void;
   pastItem?(): string | null; // 54차 쓰레기장: 오늘 찾을 지난 생 물건 (없으면 null)
   pastFound?(key: string): void;
   arrowBack?(): void; // 54차 땅에 박힌 화살을 다시 줍는다
@@ -2153,6 +2156,7 @@ export class WorldScene {
   private signOf(b: Building): [string, SignOpt] {
     const nm = this.nameOf(b), local = this.signLocal(), p = mainPoi(b);
     if (local && local !== 'zh' && b.cat === 'billboard') return [dictFor(local).bbName, { style: local }]; // 83차 광고판 빌딩도 그 나라 말로
+    if (local && b.citytop) { const [s1, s2] = ROOF_SIGN[b.citytop]; return [s1, { style: local, sign2: s2 }]; } // 158차 전망대 간판
     if (!local || !p || b.mafia || b.cat === 'ujusae') return [nm, {}];
     if (local === 'zh') return [signName(p, 'zh'), { style: 'zh', sign2: signNameZh2(p) }]; // 113차 홍콩: 둘째 줄은 영어 (영어 간판이면 한자 업종)
     const p2 = ((b as { pois?: Poi[] }).pois ?? []).slice(1).find((q) => q.t !== p.t);
@@ -6919,6 +6923,24 @@ export class WorldScene {
     if (key && key !== this.scopeAt) this.hooks.heavenAct('scope');
     this.scopeAt = key;
   }
+  /**
+   * 158차 옥상 전망대: 난간 앞 망원경에 멈춰 서면 묻는다 (앞 줄 망원경은 한 칸 안쪽 · 오른쪽 줄 망원경은 왼쪽 칸).
+   * 앞 · 오른쪽 난간 바로 안쪽 칸을 밟으면 가끔 경고 혼잣말 (내려가는 계단 곁은 빼고 · 망원경 자리에선 묻는 말이 대신한다)
+   */
+  private binoAt = ''; private edgeT = 0;
+  private checkRooftop(dt: number) {
+    const info = this.zone.interior;
+    if (!info || info.kind !== 'citytop') { this.binoAt = ''; return; }
+    const p = this.player, pi = Math.floor(p.x), pj = Math.floor(p.y), x1 = this.zone.W - 2, y1 = this.zone.H - 2;
+    if (this.edgeT > 0) this.edgeT -= dt;
+    const f = info.furn.find((q) => q.kind === 'binocular' && ((q.v ?? 0) % 10 === 1 ? pi === q.i && pj === q.j - 1 : pi === q.i - 1 && pj === q.j));
+    const edge = (pj === y1 - 1 && Math.abs(pi - info.exit.i) > 1) || pi === x1 - 1;
+    if (edge && !f && this.edgeT <= 0 && p.down <= 0) { this.edgeT = 20; const e = X158[lang()].edge; this.thought(e[Math.floor(Math.random() * e.length)], 'h'); }
+    if (p.path.length) { this.binoAt = ''; return; }
+    const key = f ? `${f.i},${f.j}` : '';
+    if (key && key !== this.binoAt) this.hooks.cityView?.(key);
+    this.binoAt = key;
+  }
   /** 47차 출입국 심사대 앞에 서면 */
   private immigAt = false;
   private checkImmig() {
@@ -7626,7 +7648,7 @@ export class WorldScene {
     } else     if (info.kind === 'goatroom' && info.clerk) { const gk = this.placeGoatKing(info.clerk.i, info.clerk.j); this.setupGoatFx(gk); this.placeChanger(13, 2); this.spawnGrete(gk, false); } // 32차: 뒤 모서리 흑요석 단 한가운데의 옥좌 · 33차: 오른쪽 벽가 환전 탁자 뒤의 환전상
     else if (info.clerk) {
       const herald = this.realm === 'heaven' && info.kind === 'clinic' && !this.grandpa; // 151차 천국의 헤럴드 의원: 대머리 의사 헤럴드
-      const w = this.makeWalker(herald ? HERALD_LOOK : this.grandpa ? grandpaLook(info.kind === 'rebirth') : info.kind === 'home' ? yunaeLook((info.age ?? 1) as 0 | 1 | 2) : info.heaven ? this.npcLook('angel') : clerkLook(info.kind, info.from.b), info.clerk.i, info.clerk.j, 'clerk');
+      const w = this.makeWalker(herald ? HERALD_LOOK : this.grandpa ? grandpaLook(info.kind === 'rebirth') : info.kind === 'home' ? yunaeLook((info.age ?? 1) as 0 | 1 | 2) : info.heaven ? this.npcLook('angel') : clerkLook(info.kind === 'citytop' ? `citytop-${info.roof ?? 'seoul'}` : info.kind, info.from.b), info.clerk.i, info.clerk.j, 'clerk');
       if (herald) w.title = X151[lang()].heraldName;
       if (info.heaven) this.giveWings(w, 0xf4efe4); // 52차 천국 우체국의 천사
       w.dir = 'sw';
@@ -14415,6 +14437,7 @@ export class WorldScene {
     if (w.kind === 'starcounter') return L.starSub;
     if (w.kind === 'firefly') return L.fireflySub;
     if (w.kind === 'marionette' && w.petName) return X139[lang()].petSub; // 139차: 시간 제한이 없어져 남은 분을 지웠다
+    if (w.kind === 'clerk' && this.zone.interior?.kind === 'citytop') return X158[lang()].roofSub[this.zone.interior.roof ?? 'seoul']; // 158차 전망대 안내원 · 바텐더 · 빨래 너는 할머니
     if (w.kind === 'clerk') return this.zone.interior?.kind === 'terrace' ? L.officerSub : this.zone.interior?.kind === 'hpalace' ? '' : L.clerkSub[(this.zone.interior?.kind ?? 'shop') as keyof typeof L.clerkSub] ?? '';
     if (w.mdef) return w.mdef.title ? `${L.hellBoss.replace('{n}', String(this.zone.hell?.floor ?? 1))} · ${w.mdef.title[lang()]}` : w.mdef.boss ? L.hellBoss.replace('{n}', String(this.zone.hell?.floor ?? 1)) : L.hellMonster;
     if (w.kind === 'pashar') return L.pasharSub;
@@ -15592,7 +15615,7 @@ export class WorldScene {
   // ───────────────────────── 157차 몸을 던지는 곳: 13층 심연의 벼랑 · 현실의 물 · 공사 중인 맨홀 ─────────────────────────
   // 처음 누르면 곁까지 걸어가 멈추고 생각 하나 · 곁에서 두 번째로 누르면 다시 묻는 생각 · 세 번째에 몸을 던진다 (8초 안에)
   // 두 번 누르기(더블클릭)로는 죽지 않게 세 번. 지옥의 용암 · 늪 같은 물은 예전처럼 걸어 들어간다 (물가가 먼저 아프다)
-  private plungeS: { t: number; x0: number; y0: number; tx: number; ty: number; cause: 'fall' | 'drown'; fx: Graphics | null; puff: boolean } | null = null;
+  private plungeS: { t: number; x0: number; y0: number; tx: number; ty: number; cause: 'fall' | 'drown'; fx: Graphics | null; puff: boolean; then?: () => void } | null = null;
   private brink: { key: string; n: number; at: number; walk?: boolean } | null = null;
   /** 몸을 던지는 중 (main 이 대화 · 단추를 막는 데 쓴다) */
   get plunging() { return !!this.plungeS; }
@@ -15629,7 +15652,7 @@ export class WorldScene {
     if (!best) return null; // 누른 곳 곁에 설 자리가 없다 (멀리 떨어진 물 한가운데) — 그냥 물가까지만
     return { stand: st, tx: best[0] + 0.5, ty: best[1] + 0.5 };
   }
-  private startPlunge(tx: number, ty: number, cause: 'fall' | 'drown') {
+  private startPlunge(tx: number, ty: number, cause: 'fall' | 'drown', then?: () => void) {
     const p = this.player;
     if (this.dead || this.plungeS) return;
     this.cancelActs(); p.path = []; p.target = null; p.act = null;
@@ -15638,7 +15661,7 @@ export class WorldScene {
     p.still = undefined; p.seatDy = 0; p.sprite.rotation = 0;
     this.cutscene = true;
     p.dir = dirFromTile(tx - p.x, ty - p.y, p.dir);
-    this.plungeS = { t: 0, x0: p.x, y0: p.y, tx, ty, cause, fx: null, puff: false };
+    this.plungeS = { t: 0, x0: p.x, y0: p.y, tx, ty, cause, fx: null, puff: false, then };
   }
   private plungeTick(dt: number) {
     const S = this.plungeS;
@@ -15669,7 +15692,7 @@ export class WorldScene {
       p.sprite.rotation = Math.min(1.15, u * 2.1) * ((S.tx - S.x0) - (S.ty - S.y0) >= 0 ? 1 : -1);
       p.sprite.alpha = Math.max(0, 1 - Math.max(0, u - 0.32) / 0.5);
     }
-    if (u > (S.cause === 'drown' ? 1.45 : 0.95)) { const c = S.cause; this.endPlunge(); p.sprite.alpha = 0; this.die(c); }
+    if (u > (S.cause === 'drown' ? 1.45 : 0.95)) { const c = S.cause, then = S.then; this.endPlunge(); p.sprite.alpha = 0; if (then) { this.cutscene = false; then(); } else this.die(c); } // 158차 옥상: 떨어진 뒤는 main (거리에서 누워 깬다)
   }
   private endPlunge() {
     const S = this.plungeS; if (!S) return;
@@ -15868,6 +15891,24 @@ export class WorldScene {
   killedByPk = false;
   /** 157차: 방금까지 싸우던 중인가 (치명타에 밀려 떨어진 것은 스스로 죽은 것이 아니다) */
   get inFight() { return this.combatT < 3; }
+  /** 158차 옥상에서 내려다보기: 멈춰 둔 거리의 사람 · 차 · 필드 보스 (들어오던 순간의 자리) */
+  viewCrowd() {
+    const ppl = this.walkers.filter((w) => !w.isPlayer && w.kind !== 'remote' && !w.mirror && !w.fb && w.down <= 0).slice(0, 500).map((w) => ({ x: w.x, y: w.y, c: w.look?.cols?.[3] ?? '#c8c0b0', moving: w.path.length > 0 }));
+    const cars = this.cars.map((c) => ({ x: c.x, y: c.lane.j + 0.5, d: c.lane.dir, i0: c.lane.i0, i1: c.lane.i1, taxi: !!c.cab }));
+    const boss = this.walkers.filter((w) => w.fb && w.down <= 0).map((w) => ({ x: w.x, y: w.y }));
+    return { ppl, cars, boss };
+  }
+  /** 158차 옥상에서 미끄러졌다: 난간 너머로 한 걸음 → 떨어지며 사라진다. 그다음(건물 앞 길바닥 · 살았나)은 main 이 정한다 */
+  roofSlip(tx: number, ty: number, then: () => void) { this.startPlunge(tx, ty, 'fall', then); }
+  /** 158차 떨어진 몸: 길바닥에 쓰러져 있다 (sec초 뒤 일어난다 — 죽었으면 main 이 fellDead) */
+  fellLie(sec: number) {
+    const p = this.player;
+    this.cancelActs(); p.path = []; p.target = null; p.pend = null;
+    p.act = { anim: 'fall', t: 0 }; p.down = sec;
+    this.shakeT = Math.max(this.shakeT, 0.5); this.shakeA = Math.max(this.shakeA, 9); sfx.thud(this.spotOf(p));
+    this.burst(p.x, p.y, 0x9a948a, 16);
+  }
+  fellDead() { this.die('fall'); }
   /** 156차(3): 드문 병사 — 쓰러진다 (이유는 main 이 고른 병) */
   fallIll() { this.die('ill'); }
   private die(cause: 'car' | 'beaten' | 'suicide' | 'oremet' | 'starve' | 'drown' | 'burn' | 'thorn' | 'heat' | 'cold' | 'ill' | 'fall') {
@@ -17391,6 +17432,7 @@ export class WorldScene {
     this.holdSeat(); // 46차 예배 자리
     this.checkHutDoor(); // 46차 구름 위 오두막 문
     this.checkSkyLift(); this.checkScope(); // 90차 지붕 빌딩 승강기 · 전망대 망원경
+    this.checkRooftop(dt); // 158차 옥상 전망대 망원경 · 난간
     this.checkBed(); // 47차 침대
     if (this.zone.interior?.kind === 'hpalace' || this.zone.interior?.kind === 'hprison' || (this.zone.interior?.kind === 'hdept' && this.zone.interior.dept === 6)) this.updatePalace(dt); // 52차 번호판 · 번호표 · 창구 · 53차 구내식당 배식
     if (this.zone.interior?.kind === 'mall') this.updateMall(); // 52차 몰 가게 앞 · 에스컬레이터

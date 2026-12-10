@@ -2,6 +2,7 @@
 // 체인점(브랜드)은 이름을 숨기고 업종만 적는다 (편의점·카페·은행…). 이름 없는 가게도 업종만.
 import type { Building } from './zone.ts';
 import type { Lang } from './i18n.ts';
+import { X158 } from './i158.ts';
 
 export interface Poi { t: string; n?: string; nth?: string; nen?: string; nko?: string; b?: 1
   /** 음식점·카페 메뉴 묶음 (지도의 cuisine) */
@@ -107,10 +108,11 @@ export function signNameZh2(p: Poi): string {
 }
 /** 누를 수 있는 건물인가 (가게가 있거나 우주새) */
 export function interactive(b: Building) {
-  return b.cat === 'ujusae' || !!mainPoi(b);
+  return b.cat === 'ujusae' || !!b.citytop || !!mainPoi(b);
 }
 /** 간판·이름표에 쓰는 이름 (누를 수 없는 건물은 빈칸) */
 export function buildingName(b: Building, l: Lang): string {
+  if (b.citytop) return X158[l].roofName[b.citytop]; // 158차 옥상 전망대
   const p = mainPoi(b);
   return p ? poiName(p, l) : '';
 }
@@ -231,6 +233,28 @@ export function designateLaw(z: { id: string; buildings: Building[]; door: { i: 
   b.cat = 'office';
   b.pois = [{ t: 'lawyer', n: nm[2], nko: nm[0], nth: nm[1], nen: nm[2] } as unknown as Poi];
   if (!b.sign) { const okL = [0, 1, -1].some((d) => walk(b.i0 + Math.floor(b.w / 2) + d, b.j0 + b.d)); b.sign = okL ? 'left' : 'right'; }
+}
+/**
+ * 158차 도시마다 하나의 옥상 전망대 (서울 강남 · 방콕 아속 · 홍콩 코즈웨이베이): 가게가 없는 넓은 건물 중 문 · 처음 서는 곳에서 가까운 것.
+ * 고른 건물은 주변보다 우뚝하게 (서울 · 방콕 · 홍콩 모두 열아홉 층) — 높은 곳이어야 내려다볼 수 있고, 떨어질 수도 있다
+ */
+const CITYTOP: Record<string, 'seoul' | 'bkk' | 'hk'> = { 'seoul-gangnam': 'seoul', 'bkk-asok': 'bkk', 'hk-causeway': 'hk' };
+export function designateCityTop(z: { id: string; buildings: Building[]; door: { i: number; j: number }; spawn: { i: number; j: number } }, walk: (i: number, j: number) => boolean) {
+  const c = CITYTOP[z.id];
+  if (!c || z.buildings.some((x) => x.citytop)) return;
+  const bs = z.buildings as B[], d0 = z.door, s0 = z.spawn;
+  const okL = (x: B) => [0, 1, -1].some((d) => walk(x.i0 + Math.floor(x.w / 2) + d, x.j0 + x.d));
+  const okR = (x: B) => [0, 1, -1].some((d) => walk(x.i0 + x.w, x.j0 + Math.floor(x.d / 2) + d));
+  const dist = (x: B) => Math.min(Math.hypot(x.i0 + x.w / 2 - d0.i, x.j0 + x.d / 2 - d0.j), Math.hypot(x.i0 + x.w / 2 - s0.i, x.j0 + x.d / 2 - s0.j));
+  const cands = bs.filter((x) => !(x.pois ?? []).length && !x.mafia && !x.forest && !x.ghost && !x.estate && !x.old && !x.yunae && !(x as { landmark?: unknown }).landmark && ['generic', 'office', 'condo'].includes(x.cat) && x.w >= 5 && x.d >= 5 && x.w <= 14 && x.d <= 14 && x.w * x.d >= 35 && (okL(x) || okR(x)))
+    .map((x) => [x, dist(x)] as const).filter(([, d]) => d >= 6 && d <= 40)
+    .sort((a, b2) => (b2[0].w * b2[0].d - b2[1] * 1.5) - (a[0].w * a[0].d - a[1] * 1.5));
+  const b = cands[0]?.[0];
+  if (!b) return;
+  b.citytop = c;
+  if (b.cat === 'generic') b.cat = c === 'bkk' ? 'condo' : 'office';
+  b.h = Math.max(b.h, 16 + 15 * 19);
+  b.sign = okL(b) ? 'left' : 'right';
 }
 /**
  * 56차 종교시설: 지도 자료에 종교시설이 빠진 구역이 많다 (강남 · 프롬퐁엔 하나도 없었다) — 구역마다 없는 종교의 시설을 하나씩 세운다.
