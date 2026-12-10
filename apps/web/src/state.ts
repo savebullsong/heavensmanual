@@ -28,11 +28,17 @@ export interface Save {
   /** 147차 눈물 젖은 빵: 마지막으로 먹은 날(UTC 일수) · 신앙 +1이 끝나는 때 (ms) */
   tearDay?: number; tearUntil?: number;
   crusade?: { floor: number; at: number; got: Record<string, number>; kills: number; /** 떠나기 전 지옥 진행 (돌아오면 되돌린다) */ snap: unknown; exp0: number; rank0: number; /** 61차 후속: 노을의 남은 체력 */ nhp?: number };
-  /** 은행 통장: 죽어도 남는다 (영혼이 아니라 계정·기기에 붙음) */
+  /** 은행 통장: 죽어도 남는다 (영혼이 아니라 계정·기기에 붙음) · 156차(3): 지금 있는 나라(bankAt) 은행의 통장 */
   bank?: number;
+  /** 156차(3): 다른 나라 은행에 맡긴 돈 (바트 단위) — 그 나라 은행에서만 찾는다 · bank 가 어느 나라 통장인지 */
+  banks?: Partial<Record<BankCity, number>>;
+  bankAt?: BankCity;
+  /** 156차(3) 윤회: 몇 번째 생 · 이 몸이 태어난 때(ms) · 병을 마지막으로 셈한 때 · 현실에서 죽어 상속 정산을 기다린다 · 막 다시 태어났다(독백 · 정산 문자) */
+  lives?: number; bornAt?: number; illChk?: number; estateDue?: boolean;
+  rebornNote?: { rows: { city: BankCity; gross: number; levy: number; nat: number; net: number }[] };
   /** 50차: 이자를 마지막으로 셈한 달 ('2026-11') · 한 달 투자 상품 (만기 시각 ms) */
   bankMon?: string;
-  invest?: { amt: number; at: number; due: number; kind?: 'safe' | 'mid' | 'risky' }[];
+  invest?: { amt: number; at: number; due: number; kind?: 'safe' | 'mid' | 'risky'; /** 156차(3): 넣은 나라 */ rg?: BankCity }[];
   bag?: Record<string, number>;
   equip?: Partial<Record<Slot, string>>;
   /** 마지막으로 있던 곳: 다시 열면 그 자리에서 (가게 안에서 일하던 중이면 계속 일한다) */
@@ -122,7 +128,7 @@ export interface Save {
   /** 52차 먹이 주기: 그날 준 횟수 (선행은 하루 세 번까지) */
   feedDay?: string; feedN?: number;
   /** 52차 휴대전화: 오늘 전화를 받아 준 사람 · 인물들이 보낸 문자 · 다음 문자가 올 때 · 유내를 만났나 */
-  phone?: { day?: string; answered?: Record<string, number>; texts?: { from: string; body: string; at: number; seen?: boolean }[]; nextText?: number; yunae?: boolean; /** 61차 후속: 그레테를 만나면 전화번호가 생긴다 */ grete?: boolean };
+  phone?: { day?: string; answered?: Record<string, number>; texts?: { from: string; body: string; at: number; seen?: boolean }[]; nextText?: number; yunae?: boolean; /** 156차(3): 다시 태어나 잊은 번호 — 염소대왕(지옥에 가면) · 노을 · 황색날개(천국에 가면) 다시 생긴다 */ forgot?: { gk?: boolean; hv?: boolean }; /** 61차 후속: 그레테를 만나면 전화번호가 생긴다 */ grete?: boolean };
   /** 19차 지옥면죄부: 앞으로 짓는 악행에서 지워 줄 남은 점수 (한 장 = 30, 최대 10장 = 300) */
   absolve?: number;
   /** 33차: 염소대왕의 방 환전상 — 이번 지옥길(gk = 상담 번호)에 바꾼 이승 돈과 그때 통장 */
@@ -278,6 +284,20 @@ export interface Stash { bag: Record<string, number>; ammo: number; /** 45차: �
 export type Slot = 'weapon' | 'offhand' | 'head' | 'top' | 'body' | 'hands' | 'legs' | 'shins' | 'feet' | 'back' | 'ring' | 'ring2' | 'neck' | 'ear'; // 76차: 상의 · 반지 두 개 // 50차: 등(망토·외투·판초·담요) · 장신구 셋 (몸에 그리지 않는다)
 // v2: 작은 캐릭터와 '처음 모습' 시나리오로 바뀌어 예전 저장은 새로 시작한다
 const KEY = 'heavensmanual.save.v2';
+/** 156차(3): 은행이 있는 나라 (도시) */
+export type BankCity = 'bkk' | 'seoul' | 'hk';
+export const bankCityOf = (region: string | undefined): BankCity => (region === 'seoul' ? 'seoul' : region === 'hk' ? 'hk' : 'bkk');
+/** 156차(3): 사는 나라(region)가 바뀌었으면 통장을 바꿔 든다 — bank 는 늘 지금 나라 은행의 통장 (예전 저장은 지금 나라의 통장이 된다) */
+export function syncBank(s: Save) {
+  const r = bankCityOf(s.region), at = s.bankAt ?? r;
+  if (at !== r) {
+    const b = (s.banks ??= {});
+    if ((s.bank ?? 0) > 0) b[at] = (b[at] ?? 0) + (s.bank ?? 0);
+    s.bank = b[r] ?? 0;
+    delete b[r];
+  }
+  s.bankAt = r;
+}
 
 export function load(): Save {
   try {
@@ -293,6 +313,7 @@ export function load(): Save {
 let saveFrozen = false;
 export function freezeSaves() { saveFrozen = true; }
 export function save(s: Save) {
+  syncBank(s); // 156차(3): 나라를 옮겼으면 통장도 그 나라 것으로
   if (saveFrozen) return;
   try {
     localStorage.setItem(KEY, JSON.stringify(s));

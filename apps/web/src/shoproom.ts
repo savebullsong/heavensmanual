@@ -12,6 +12,8 @@ import { wingTexture } from './heavengfx.ts';
 import { shopKitReady, counterStrips, type ShopKit } from './shopkit.ts';
 
 export { MISS_HWANG };
+/** 156차(3) 떨어지기: 높이(px) · 떨어지는 시간 · 엎어져 있는 시간 (초) */
+const DROP_H = 260, DROP_FALL = 0.55, DROP_LIE = 1.5;
 /** 지옥의 우주새: 같은 얼굴, 검은 레이스 옷의 황혼 */
 
 /** 관리자가 올린 도트 그림 (뭉개지지 않게 nearest) */
@@ -577,6 +579,31 @@ export class ShopRoom {
     this.root.visible = false;
   }
 
+  /** 156차(3): 다시 태어나 떨어진다 — 천장 위에서 바닥으로 · 쿵(먼지) · 잠깐 엎어져 있다가 일어선다. onLand = 닿는 순간 */
+  private dropT = -1;
+  private dropHit = false;
+  private onDrop: (() => void) | null = null;
+  fallIn(onLand?: () => void) { this.dropT = 0; this.dropHit = false; this.onDrop = onLand ?? null; this.path = []; this.dir = 'se'; }
+  get dropping() { return this.dropT >= 0; }
+  private dust() {
+    const [sx, sy] = iso(this.px, this.py);
+    for (let k = 0; k < 7; k++) {
+      const g = new Graphics().ellipse(0, 0, 5 + Math.random() * 4, 2.5 + Math.random() * 1.5).fill({ color: 0xd8ccb4, alpha: 0.55 });
+      const a = (k / 7) * Math.PI * 2, v = 14 + Math.random() * 10;
+      g.position.set(sx, sy - 2); g.zIndex = this.px + this.py + 0.02; g.eventMode = 'none';
+      this.objects.addChild(g);
+      const t0 = performance.now();
+      const tick = () => {
+        if (g.destroyed) return;
+        const q = (performance.now() - t0) / 650;
+        if (q >= 1) { g.destroy(); return; }
+        g.position.set(sx + Math.cos(a) * v * q * 1.6, sy - 2 + Math.sin(a) * v * q * 0.6 - q * 6);
+        g.alpha = 0.55 * (1 - q); g.scale.set(1 + q * 1.4);
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+  }
   /** 앵무새가 머리깃을 세운다 (말하는 장면) */
   crest(on: boolean) {
     this.crestT = on ? 9999 : 0;
@@ -846,12 +873,21 @@ export class ShopRoom {
     }
     this.anim = moving ? this.anim + dt * SPEED * 8.5 * Math.max(0.35, this.load.speed) : 0;
     this.player.visible = !!this.cs;
-    if (this.cs) applyFrame(this.player, this.sleeping ? frameOf(this.cs, 'fall', this.dir, Math.max(0, (this.cs.counts.fall ?? 1) - 1)) : frameOf(this.cs, moving ? 'walk' : 'idle', this.dir, moving ? Math.floor(this.anim) % (this.cs.counts.walk ?? 8) : 0), BODY_K); // 116차: 볏짚 위에 누워 잔다
+    let dropOff = 0; // 156차(3): 다시 태어나면 천장 위에서 상점 바닥으로 떨어진다 (성체로) — 떨어지는 동안 · 엎어져 있는 동안
+    if (this.dropT >= 0) {
+      this.dropT += dt;
+      const t = this.dropT;
+      if (t < DROP_FALL) { const q = t / DROP_FALL; dropOff = -DROP_H * (1 - q * q); }
+      else if (!this.dropHit) { this.dropHit = true; this.dust(); this.onDrop?.(); }
+      if (t >= DROP_FALL + DROP_LIE) this.dropT = -1;
+    }
+    const lying = this.sleeping || (this.dropT >= 0 && this.dropT >= DROP_FALL);
+    if (this.cs) applyFrame(this.player, this.dropT >= 0 && this.dropT < DROP_FALL ? frameOf(this.cs, 'fall', this.dir, 0) : lying ? frameOf(this.cs, 'fall', this.dir, Math.max(0, (this.cs.counts.fall ?? 1) - 1)) : frameOf(this.cs, moving ? 'walk' : 'idle', this.dir, moving ? Math.floor(this.anim) % (this.cs.counts.walk ?? 8) : 0), BODY_K); // 116차: 볏짚 위에 누워 잔다
     if (this.sleeping) this.updateZzz(dt);
     if (this.load.crawl) { this.player.rotation = (/e/.test(this.dir) ? 0.2 : /w/.test(this.dir) ? -0.2 : 0) + (moving ? Math.sin(this.anim * 1.6) * 0.04 : 0); this.player.scale.y *= 0.86; } else if (this.player.rotation) this.player.rotation = 0;
     const [sx, sy] = iso(this.px, this.py);
     const float = this.ghost ? -3 + Math.sin(this.time * 2.2) : 0;
-    this.player.position.set(sx, sy + float - (this.sleeping && this.hellOn ? 6 : 0)); // 140차: 둥지에서는 깔개 위에 (바닥보다 조금 높이)
+    this.player.position.set(sx, sy + float + dropOff - (this.sleeping && this.hellOn ? 6 : 0)); // 140차: 둥지에서는 깔개 위에 (바닥보다 조금 높이)
     this.player.zIndex = this.px + this.py + 0.01;
     if (this.auraTex) {
       applyFrame(this.aura, this.auraTex.get(this.dir)?.[Math.floor(this.time * 9) % 4], BODY_K);
