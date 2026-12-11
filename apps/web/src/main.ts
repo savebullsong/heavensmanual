@@ -30,6 +30,7 @@ import { sukhumvitTestZone, decodeZone, walkable, tileAt, buildingFront, designa
 import { streetReady, parisReady } from './street.ts';
 import { ARRIVALS, rollArrival, arrivalLook, type Arrival, type Look, type Outfit } from './character.ts';
 import { t, lang, setLang, LANGS, dictFor, type Lang } from './i18n.ts';
+import { X168 } from './i168.ts';
 import { load, save, freezeSaves, syncBank, bankCityOf, type Slot, type Stash, type BankCity } from './state.ts';
 import { X156b, nationalTax, REBIRTH_LEVY, TAX, type Illness, type TaxKey } from './i156b.ts';
 import { X157 } from './i157.ts';
@@ -1635,13 +1636,13 @@ const hooks: WorldHooks = {
     ecoLog('earn', 'drop', n);
     updateHud();
   },
-  stolen(n) {
+  stolen(n, why) {
     const got = Math.max(0, Math.min(Math.floor(state.wallet ?? 0), Math.round(n)));
     state.wallet = (state.wallet ?? 0) - got;
     ecoLog('spend', 'theft', got);
     save(state);
     updateHud();
-    if (got > 0) toast(t().pickpocketToast.replace('{n}', moneyText(got)), 'evil');
+    if (got > 0) toast((why === 'interest' ? X168[lang()].interestToast : t().pickpocketToast).replace('{n}', moneyText(got)), 'evil'); // 168차: 수금원의 이자는 따로 (소매치기 알림이 뜨던 것)
     return got;
   },
   elder(name) {

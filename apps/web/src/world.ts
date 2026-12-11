@@ -274,7 +274,7 @@ export function evilNameColor(ev = 0): string {
 /** 42차: t = 가는 곳(길의 끝), v = 걷는 빠르기 — 위치를 0.2초마다 보내지 않고 목적지만 보낸다 (받는 쪽이 길을 찾아 걷게 한다) */
 /** 방장이 알리는 몹 생김새 (descOf) */
 type MobDescIn = { i: number; k: string; l: Look; w: string | null; ar: string[]; s: number; hp: number; m?: string; fb?: string; g?: Walker['gang']; wk?: Walker['weak']; t?: Walker['tour']; c?: Civ; mo?: number; x: number; y: number; sp?: number; rd?: number; gd?: string; po?: number; rf?: number; tu?: number; fa?: number; fs?: number; mu?: Walker['muay']; bt?: number; /** 서버: 직원 문 경비병 · 붙는 중 · 인시토르 · 덤비기 전 */ sg?: number; du?: number; ins?: number; uh?: number; /** 163차 파리 여기사 · 복면 */ fr?: string };
-export interface NetPos { x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) */ st?: 'sit' | 'lotus' | 'doze' }
+export interface NetPos { x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) */ st?: 'sit' | 'lotus' | 'doze' }
 interface Walker {
   /** 126차 보스의 회복력 (1초에 차는 체력 · 싸우는 중에도) */
   regen?: number;
@@ -644,7 +644,8 @@ export interface WorldHooks {
   hellSave?(): boolean;
   money(n: number): void;
   /** 35차 소매치기가 지갑에서 빼 간다 — 실제로 빠진 돈 */
-  stolen(n: number): number;
+  /** 168차 why: interest = 사채 수금원의 이자 (알림 글이 다르다) */
+  stolen(n: number, why?: 'pick' | 'interest'): number;
   deed(key: DeedKey, opt?: { floor?: number; share?: number }): void;
   /** 94차: 지옥에서 영혼(사람)을 쓰러뜨렸다 — 그 수만큼 죽음으로 쌓은 씻김이 지워진다 */
   hellKill?(): void;
@@ -6303,13 +6304,18 @@ export class WorldScene {
     if (ev.e === 'say' && m && typeof ev.s === 'string') { if (this.showBubbles) { m.bubble?.destroy(); m.bubble = this.talkText(ev.s.slice(0, 120), 12); m.bubbleT = Math.min(4.2, 1.6 + Math.max(0, ev.s.length - 12) * 0.07); } return; }
     if (ev.e === 'pick' && ev.to === this.myNetId) {
       // 56차: 내 화면에 그 소매치기가 곁(2.5칸 안)에 보일 때만 — 아무도 없는데 돈만 사라지던 것 (방장 화면과 자리가 어긋난 경우)
-      const pp = this.player;
-      if (!m || m.down > 0 || !m.sprite.visible || Math.hypot(m.x - pp.x, m.y - pp.y) > 2.5) return;
+      // 168차 4-5d: 서버의 소매치기 · 수금원도 이 길로 — 상한(mx: 소매치기 900 · 수금원 1500) · 바닥(mn) · 가져간 액수를 서버에 알린다(쓰러뜨리면 그만큼 떨어진다)
+      const pp = this.player, srv = this.srvFrom(host);
+      const miss = () => { if (srv) this.mobOut?.srv?.('sv', { a: 'stolen', id, n: 0 }); }; // 못 가져갔다 — 서버의 소매치기는 달아나지 않고 잠깐 뒤 다시 (갓 나타나 아직 안 그려진 몸이 훔치고 빈손으로 달아나던 것)
+      if (this.dead || !m || m.down > 0 || !m.sprite.visible || !m.cs || Math.hypot(m.x - pp.x, m.y - pp.y) > (srv ? 3.2 : 2.5)) { miss(); return; } // 서버 몹은 0.36초 늦게 그려진다 — 조금 넉넉히
+      if (srv && this.hooks.ward?.()) { miss(); return; } // 타소인
       const pct = Math.max(0.01, Math.min(0.12, Number(ev.p) || 0.05));
+      const cap = srv ? Math.max(1, Math.min(1500, Number(ev.mx) || 900)) : 900, floor = srv ? Math.max(0, Math.min(50, Number(ev.mn) || 8)) : 8;
       const wallet = this.hooks.cash();
-      const want = Math.min(900, Math.max(wallet > 20 ? 8 : 0, Math.round(wallet * pct)));
-      const got = want > 0 ? this.hooks.stolen(want) : 0;
+      const want = Math.min(cap, Math.max(wallet > 20 ? floor : 0, Math.round(wallet * pct)));
+      const got = want > 0 ? this.hooks.stolen(want, srv && m.gang === 'collector' ? 'interest' : 'pick') : 0;
       if (got > 0) this.float(this.player, `−${moneyText(got)}`, '#ff8a6a');
+      if (srv) this.mobOut?.srv?.('sv', { a: 'stolen', id, n: Math.max(0, got) });
       return;
     }
     if (ev.e === 'warn') {
@@ -11931,6 +11937,7 @@ export class WorldScene {
       qt: this.gear.quiet ? Math.round(this.gear.quiet * 100) / 100 : undefined, // 144차 4-3
       fd: this.srvMobs && this.zone.hell?.floor === 2 && this.hooks.hasFood() ? 1 : undefined, // 144차 2-2b: 서버의 구르마가 먹을 것이 있는 사람은 조른다
       nt: this.srvMobs && this.realm === 'real' && (!!this.working?.on || this.hooks.trait?.() === 'mafia') ? 1 : undefined, // 166차 4-5a: 서버의 거리의 적이 시비 걸지 않는 사람
+      mf: this.srvMobs && this.realm === 'real' ? this.walletFlags() || undefined : undefined, // 168차 4-5d
       ft: p.act && p.act.anim !== 'fall' && p.target && p.target !== p ? [Math.round(p.target.x), Math.round(p.target.y)] : undefined, // 136차
       sh: this.time - this.shotT < 1.2 ? [this.shotN, Math.round(this.shotAt[0] * 10) / 10, Math.round(this.shotAt[1] * 10) / 10, this.shotK] : undefined,
     };
@@ -12665,6 +12672,11 @@ export class WorldScene {
    *   계절옷까지 같은 씨앗으로 · 번호마다 한 번만 만든다
    */
   private srvLooks = new Map<number, Look>();
+  /** 168차 4-5d: 서버에 알리는 지갑 · 부적 (1 = 20 넘게 — 소매치기가 노린다 · 2 = 100 넘게 — 수금원이 온다 · 4 = 타소인 — 둘 다 붙지 않는다) */
+  private walletFlags() {
+    const c = this.hooks.cash();
+    return (c > 20 ? 1 : 0) | (c > 100 ? 2 : 0) | (this.hooks.ward?.() ? 4 : 0);
+  }
   private descLook(d: MobDescIn): Look {
     const g = d.l as unknown as { gen?: number; sd?: number; fbl?: string };
     if (g && typeof g.fbl === 'string') return fbLookOf(g.fbl) ?? MAFIABOSS_LOOK; // 4-5b 서버의 필드 보스: 몸은 키로
@@ -15933,7 +15945,7 @@ export class WorldScene {
     } // 31차: 헛방 — 글자 없이 (휘두름만 있고 타격음·번쩍임·움찔이 없다)
     if (to.isPlayer) this.lastHitBy = from.kind === 'remote' ? (from.rid ?? null) : null;
     // 30차 내구도: 내가 때리면 무기가, 맞으면 입은 방어구가 닳는다
-    if (from.gang === 'collector' && to.isPlayer && dmg > 0 && Math.random() < 0.55) { const want = Math.min(1500, Math.max(5, Math.round(this.hooks.cash() * (0.02 + Math.random() * 0.03)))); const got = this.hooks.cash() > 0 ? this.hooks.stolen(want) : 0; if (got > 0) { from.pick = { stolen: (from.pick?.stolen ?? 0) + got, flee: 0 }; this.float(to, `−${moneyText(got)}`, '#ff8a6a'); if (!from.bubble) { const il = from.besk ? t().beskCollectHit : (this.gangText('collector', 'Interest') as string[]); this.bubble(from, il[Math.floor(Math.random() * il.length)]); } } } // 48차: 맞을 때마다 '이자'를 떼 간다 — 쓰러뜨리면 고스란히 떨어진다
+    if (from.gang === 'collector' && to.isPlayer && dmg > 0 && Math.random() < 0.55) { const want = Math.min(1500, Math.max(5, Math.round(this.hooks.cash() * (0.02 + Math.random() * 0.03)))); const got = this.hooks.cash() > 0 ? this.hooks.stolen(want, 'interest') : 0; if (got > 0) { from.pick = { stolen: (from.pick?.stolen ?? 0) + got, flee: 0 }; this.float(to, `−${moneyText(got)}`, '#ff8a6a'); if (!from.bubble) { const il = from.besk ? t().beskCollectHit : (this.gangText('collector', 'Interest') as string[]); this.bubble(from, il[Math.floor(Math.random() * il.length)]); } } } // 48차: 맞을 때마다 '이자'를 떼 간다 — 쓰러뜨리면 고스란히 떨어진다
     if (to.untilHit && to.judge && !to.mirror && !from.mdef) { this.judgeWrath(to, from); } // 141차: 법관은 맞으면 일어선다 (손님이 쳐도) — 고문하던 악마들도 함께
     else if (to.untilHit && from.isPlayer) { if (to.judge) { to.untilHit = false; } else { to.untilHit = false; to.target = from; to.firstBy ??= from; const ag = to.mdef?.meek ? t().meekAngry : t().torturerAngry; this.bubble(to, ag[Math.floor(Math.random() * ag.length)]); } } // 48차: 고문하던 괴물은 맞고서야 돌아선다
     if (from.isPlayer && to.stiffBoss && !to.firstBy) { to.firstBy = from; to.wait = 0; to.target = from; this.hooks.deed('firstStrike'); this.markCrime(); this.bubble(to, t().stiffBossFight[Math.floor(Math.random() * t().stiffBossFight.length)]); } // 47차: 사장을 먼저 치면 악행
