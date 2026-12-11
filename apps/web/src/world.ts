@@ -15577,7 +15577,7 @@ export class WorldScene {
       if (ik === 'rebirth') return 'pashar';
       if (ik === 'terrace') return 'luen';
       if (ik === 'shore') return 'bulda';
-      if (ik === 'home') return 'yunae';
+      if (ik === 'home') { const a = this.zone.interior?.age; return a === 0 ? 'yunae-teen' : a === 2 ? 'yunae-30s' : a === 1 ? 'yunae-20s' : 'yunae'; } // 170차 후속: 시절별 그림 (비면 공통)
     }
     return null;
   }

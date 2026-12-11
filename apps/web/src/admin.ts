@@ -61,6 +61,9 @@ const NAMES0: Partial<Record<PortraitSlot, { name: string; where: string }>> = {
   'sprite-besk': { name: '베스크', where: '지옥 3층 · 베스크 대부소 카운터 뒤에 서 있는 모습 (왼쪽 아래를 봄 · 오른쪽 아래를 볼 때는 좌우를 뒤집어 씀)' },
   'sprite-bulda': { name: '불다', where: '경계의 해변 · 잔교 들머리에 서 있는 모습 (왼쪽 아래를 봄 · 오른쪽 아래는 좌우 뒤집기)' },
   'sprite-maskgirl': { name: '마스크 팔이 소녀', where: '지옥 1층 휴식 마을 바깥 · 바구니를 든 채 서 있는 모습 (왼쪽 아래를 봄 · 오른쪽 아래는 좌우 뒤집기 · 걷는 모습은 구운 그림)' },
+  'full-yunae': { name: '유내 · 전신 (공통 · 20대)', where: '살펴보기에서 \'훑어보기\'를 누르면 크게 뜨는 컨셉 그림 · 20대 유내와, 10대 · 30대 칸이 비었을 때 씀' }, // 170차 후속
+  'full-yunae-teen': { name: '유내 · 10대 · 전신', where: '살펴보기에서 \'훑어보기\' — 10대 시절의 유내 (비워 두면 공통 전신)' },
+  'full-yunae-30s': { name: '유내 · 30대 · 전신', where: '살펴보기에서 \'훑어보기\' — 30대 시절의 유내 (비워 두면 공통 전신)' },
   'sprite-yunae-teen': { name: '유내 · 10대', where: '서울 · 내 집 안 · 밥상 앞에 서 있는 모습 (왼쪽 아래를 봄 · 오른쪽 아래는 좌우 뒤집기 · 걷는 모습은 구운 그림)' },
   'sprite-yunae-20s': { name: '유내 · 20대', where: '서울 · 내 집 대문 앞 · 서 있는 모습 (왼쪽 아래를 봄 · 걸어 나가는 모습은 구운 그림)' },
   'sprite-yunae-30s': { name: '유내 · 30대 후반', where: '서울 · 내 집 안 · 밥상 앞에 서 있는 모습 (왼쪽 아래를 봄 · 걷는 모습은 구운 그림)' },
@@ -104,7 +107,7 @@ const NAMES0: Partial<Record<PortraitSlot, { name: string; where: string }>> = {
 const NAMES = new Proxy(NAMES0 as Record<PortraitSlot, { name: string; where: string }>, {
   get(o, k: string) {
     if (k in o) return o[k as PortraitSlot];
-    if (typeof k === 'string' && isFullSlot(k)) { const c = k.slice(5) as PortraitSlot; return { name: `${o[c]?.name ?? c} · 전신`, where: '살펴보기에서 \'전신\'을 누르면 크게 뜨는 컨셉 그림 (주요 인물만 · 비워 두면 반신 그림만)' }; }
+    if (typeof k === 'string' && isFullSlot(k)) { const c = k.slice(5) as PortraitSlot; return { name: `${o[c]?.name ?? c} · 전신`, where: '살펴보기에서 \'훑어보기\'를 누르면 크게 뜨는 컨셉 그림 (주요 인물만 · 비워 두면 반신 그림만)' }; }
     return { name: k, where: '' };
   },
 });
@@ -253,7 +256,7 @@ async function showSlots(tab: Tab = location.hash === '#fulls' ? 'fulls' : locat
       : tab === 'chars'
       ? '아이디를 넣으면 그 계정이 관리자 캐릭터가 됩니다. 게임 안 영혼 설정에서 투명해질 수 있습니다(악마가 알아보지 못하고 다른 사람에게 보이지 않음, 지도 확인용). 투명한 동안은 싸울 수 없고, 환생·죽음·돈은 다른 사람과 똑같은 절차를 따릅니다. 다음 접속(또는 새로고침)부터 적용됩니다.'
       : tab === 'fulls'
-      ? '주요 인물의 전신 컨셉 그림입니다. 게임에서 그 인물을 살펴보면 반신 그림(캐릭터 이미지) 창이 크게 뜨고, 이 칸에 그림이 있으면 \'전신\' 단추로 온몸을 볼 수 있습니다. 비워 두면 반신 그림만 나옵니다. 세로든 가로든 괜찮고, 긴 쪽 2000px까지 줄여 올립니다.'
+      ? '주요 인물의 전신 컨셉 그림입니다. 게임에서 그 인물을 살펴보면 반신 그림(캐릭터 이미지) 창이 크게 뜨고, 이 칸에 그림이 있으면 \'훑어보기\' 단추로 온몸을 볼 수 있습니다 (반신으로 돌아오는 단추는 \'눈 마주치기\'). 비워 두면 반신 그림만 나옵니다. 세로든 가로든 괜찮고, 긴 쪽 2000px까지 줄여 올립니다.'
       : tab === 'history'
       ? '차수마다 무엇을 바꿨는지와, 아직 하지 않은 계획을 게시판처럼 모았습니다. 기록은 배포할 때 커밋 기록에서 만들어집니다 (게임 안에는 보이지 않습니다).'
       : tab === 'backup'

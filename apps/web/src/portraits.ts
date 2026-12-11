@@ -1,6 +1,6 @@
 // 주요 인물 그림(대화창 초상화). 기본 그림은 public/portraits, 관리자 페이지에서 바꾼 그림이 있으면 그것을 쓴다
 // sprite-* = 게임 속 도트 그림 (화가가 손본 그림으로 갈아 끼우는 칸). 지금 구운 그림과 크기가 똑같은 투명 PNG만 받는다
-export const PORTRAIT_SLOTS = ['miss-hwang', 'yellow-wing', 'hwanghon', 'parrot', 'luen', 'pashar', 'goat-king', 'changer', 'ferum', 'succubus', 'accubus', 'besk', 'talus', 'grandpa', 'bulda', 'yunae', 'yunae-teen', 'yunae-20s', 'yunae-30s', 'kwonsa', 'maskgirl', 'grete', 'clavis', 'luka', 'tempo', 'firefly', 'mollo', 'nameless', 'regal', 'starcounter', 'noeul', 'parlo', 'sprite-miss-hwang', 'sprite-hwanghon', 'sprite-parrot', 'sprite-parrot-up', 'sprite-besk', 'sprite-talus', 'sprite-bulda', 'sprite-maskgirl', 'sprite-yunae-teen', 'sprite-yunae-20s', 'sprite-yunae-30s', 'sprite-goat-king', 'sprite-vendor-butcher', 'sprite-vendor-junk', 'sprite-vendor-water', 'sprite-vendor-medic', 'sprite-vendor-trader', 'sprite-vendor-arms', 'sprite-vendor-hotel', 'sprite-vendor-smith', 'bld-ujusae', 'bld-ujusae-night', 'bld-ujusae-heaven', 'bld-loan', 'bld-hell-1', 'bld-hell-2', 'bld-hell-3', 'bld-hell-4', 'bld-hell-5', 'bld-hell-6', 'bld-hell-7', 'bld-hell-8', 'bld-hell-9', 'bld-hell-10', 'bld-hell-11', 'bld-hell-12', 'bld-hell-13', 'load-w1', 'load-w2', 'load-w3', 'load-w4', 'load-t1', 'load-t2', 'load-t3', 'load-t4', 'harden', 'rsuccubus', 'full-miss-hwang', 'full-yellow-wing', 'full-hwanghon', 'full-luen', 'full-pashar', 'full-goat-king', 'full-changer', 'full-ferum', 'full-succubus', 'full-rsuccubus', 'full-accubus', 'full-besk', 'full-talus', 'full-grandpa', 'full-bulda', 'full-yunae', 'full-kwonsa', 'full-maskgirl', 'full-grete', 'full-clavis', 'full-luka', 'full-tempo', 'full-firefly', 'full-mollo', 'full-nameless', 'full-regal', 'full-starcounter', 'full-noeul', 'full-parlo', 'full-harden'] as const; // 141차 12층 법관 문지방 하르덴
+export const PORTRAIT_SLOTS = ['miss-hwang', 'yellow-wing', 'hwanghon', 'parrot', 'luen', 'pashar', 'goat-king', 'changer', 'ferum', 'succubus', 'accubus', 'besk', 'talus', 'grandpa', 'bulda', 'yunae', 'yunae-teen', 'yunae-20s', 'yunae-30s', 'kwonsa', 'maskgirl', 'grete', 'clavis', 'luka', 'tempo', 'firefly', 'mollo', 'nameless', 'regal', 'starcounter', 'noeul', 'parlo', 'sprite-miss-hwang', 'sprite-hwanghon', 'sprite-parrot', 'sprite-parrot-up', 'sprite-besk', 'sprite-talus', 'sprite-bulda', 'sprite-maskgirl', 'sprite-yunae-teen', 'sprite-yunae-20s', 'sprite-yunae-30s', 'sprite-goat-king', 'sprite-vendor-butcher', 'sprite-vendor-junk', 'sprite-vendor-water', 'sprite-vendor-medic', 'sprite-vendor-trader', 'sprite-vendor-arms', 'sprite-vendor-hotel', 'sprite-vendor-smith', 'bld-ujusae', 'bld-ujusae-night', 'bld-ujusae-heaven', 'bld-loan', 'bld-hell-1', 'bld-hell-2', 'bld-hell-3', 'bld-hell-4', 'bld-hell-5', 'bld-hell-6', 'bld-hell-7', 'bld-hell-8', 'bld-hell-9', 'bld-hell-10', 'bld-hell-11', 'bld-hell-12', 'bld-hell-13', 'load-w1', 'load-w2', 'load-w3', 'load-w4', 'load-t1', 'load-t2', 'load-t3', 'load-t4', 'harden', 'rsuccubus', 'full-miss-hwang', 'full-yellow-wing', 'full-hwanghon', 'full-luen', 'full-pashar', 'full-goat-king', 'full-changer', 'full-ferum', 'full-succubus', 'full-rsuccubus', 'full-accubus', 'full-besk', 'full-talus', 'full-grandpa', 'full-bulda', 'full-yunae', 'full-yunae-teen', 'full-yunae-30s', 'full-kwonsa', 'full-maskgirl', 'full-grete', 'full-clavis', 'full-luka', 'full-tempo', 'full-firefly', 'full-mollo', 'full-nameless', 'full-regal', 'full-starcounter', 'full-noeul', 'full-parlo', 'full-harden'] as const; // 141차 12층 법관 문지방 하르덴
 // 57차 load-* = 구역을 옮길 때의 로딩 그림 (w = 가로 1920×1080 · t = 세로 1080×1920). 비어 있으면 그림 없이 막대만
 export const LOAD_SLOTS = ['load-w1', 'load-w2', 'load-w3', 'load-w4', 'load-t1', 'load-t2', 'load-t3', 'load-t4'] as const;
 export const LOAD_SIZE = { w: [1920, 1080], t: [1080, 1920] } as const;
@@ -11,6 +11,13 @@ export type PortraitSlot = (typeof PORTRAIT_SLOTS)[number];
 export const FULL_CHARS = ['miss-hwang', 'yellow-wing', 'hwanghon', 'luen', 'pashar', 'goat-king', 'changer', 'ferum', 'succubus', 'rsuccubus', 'accubus', 'besk', 'talus', 'grandpa', 'bulda', 'yunae', 'kwonsa', 'maskgirl', 'grete', 'clavis', 'luka', 'tempo', 'firefly', 'mollo', 'nameless', 'regal', 'starcounter', 'noeul', 'parlo', 'harden'] as const;
 export type FullChar = (typeof FULL_CHARS)[number];
 export const isFullSlot = (s: string) => s.startsWith('full-');
+/** 170차 후속: 살펴보기의 반신 칸 → 전신 칸 (유내는 시절별 · 20대는 공통 칸) · 전신이 없는 인물이면 null */
+export function fullOf(slot: string): PortraitSlot | null {
+  if (slot === 'yunae-teen') return 'full-yunae-teen';
+  if (slot === 'yunae-30s') return 'full-yunae-30s';
+  if (slot === 'yunae-20s') return 'full-yunae';
+  return (FULL_CHARS as readonly string[]).includes(slot) ? (`full-${slot}` as PortraitSlot) : null;
+}
 
 /** 기본 그림이 있는 칸 (없는 칸은 관리자가 올리기 전까지 그림 없이 대화한다) */
 export const DEFAULT_PORTRAITS: Partial<Record<PortraitSlot, string>> = {
@@ -49,6 +56,7 @@ export async function portraitUrl(slot: PortraitSlot): Promise<string | null> {
   if (missed) overrides = null; // 110차: 한 번 못 받으면 그 판 내내 관리자가 올린 그림(무명의 기록관 등) 대신 기본 그림 · 그림 없음이던 것 — 다음 대화에서 다시 받는다
   const url = o[slot] ?? DEFAULT_PORTRAITS[slot] ?? null;
   if (!url && slot.startsWith('yunae-')) return o.yunae ?? DEFAULT_PORTRAITS.yunae ?? null;
+  if (!url && slot.startsWith('full-yunae-')) return o['full-yunae'] ?? DEFAULT_PORTRAITS['full-yunae'] ?? null; // 170차 후속: 유내 시절별 전신이 비면 공통 전신으로
   return url;
 }
 

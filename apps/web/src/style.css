@@ -2321,3 +2321,6 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
   .char-card .cc-fig, .char-card .cc-fig.full { width: 88vw; height: 58vh; }
   .char-card .cc-info { border-left: 0; border-top: 1px solid rgba(138, 106, 42, 0.35); }
 }
+/* 170차 후속: 일하는 가게와의 문자 — 휴가 알리기 단추 */
+.sp-leave { display: block; margin: 12px auto 6px; padding: 8px 18px; border-radius: 18px; border: 0; background: #2f7bf0; color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
+.sp-leave:disabled { background: transparent; color: inherit; opacity: 0.5; font-weight: 400; font-size: 12px; cursor: default; }

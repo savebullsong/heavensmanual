@@ -3,32 +3,36 @@
 // POST   /api/portraits?check=1      → 비밀번호 확인
 // POST   /api/portraits?slot=칸      → 본문(이미지)으로 그림 교체      [x-admin-key 필요]
 // DELETE /api/portraits?slot=칸      → 기본 그림으로 되돌리기          [x-admin-key 필요]
-import { put, del, get } from '@vercel/blob';
+import { put, del, list } from '@vercel/blob';
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 // 36차: src/portraits.ts의 PORTRAIT_SLOTS와 똑같아야 한다 (다르면 vite 빌드가 멈춘다 — vite.config.ts)
-const SLOTS = ['miss-hwang', 'yellow-wing', 'hwanghon', 'parrot', 'luen', 'pashar', 'goat-king', 'changer', 'ferum', 'succubus', 'accubus', 'besk', 'talus', 'grandpa', 'bulda', 'yunae', 'yunae-teen', 'yunae-20s', 'yunae-30s', 'kwonsa', 'maskgirl', 'grete', 'clavis', 'luka', 'tempo', 'firefly', 'mollo', 'nameless', 'regal', 'starcounter', 'noeul', 'parlo', 'harden', 'sprite-miss-hwang', 'sprite-hwanghon', 'sprite-parrot', 'sprite-parrot-up', 'sprite-besk', 'sprite-talus', 'sprite-bulda', 'sprite-maskgirl', 'sprite-yunae-teen', 'sprite-yunae-20s', 'sprite-yunae-30s', 'sprite-goat-king', 'sprite-vendor-butcher', 'sprite-vendor-junk', 'sprite-vendor-water', 'sprite-vendor-medic', 'sprite-vendor-trader', 'sprite-vendor-arms', 'sprite-vendor-hotel', 'sprite-vendor-smith', 'bld-ujusae', 'bld-ujusae-night', 'bld-ujusae-heaven', 'bld-loan', 'bld-hell-1', 'bld-hell-2', 'bld-hell-3', 'bld-hell-4', 'bld-hell-5', 'bld-hell-6', 'bld-hell-7', 'bld-hell-8', 'bld-hell-9', 'bld-hell-10', 'bld-hell-11', 'bld-hell-12', 'bld-hell-13', 'load-w1', 'load-w2', 'load-w3', 'load-w4', 'load-t1', 'load-t2', 'load-t3', 'load-t4', 'rsuccubus', 'full-miss-hwang', 'full-yellow-wing', 'full-hwanghon', 'full-luen', 'full-pashar', 'full-goat-king', 'full-changer', 'full-ferum', 'full-succubus', 'full-rsuccubus', 'full-accubus', 'full-besk', 'full-talus', 'full-grandpa', 'full-bulda', 'full-yunae', 'full-kwonsa', 'full-maskgirl', 'full-grete', 'full-clavis', 'full-luka', 'full-tempo', 'full-firefly', 'full-mollo', 'full-nameless', 'full-regal', 'full-starcounter', 'full-noeul', 'full-parlo', 'full-harden'];
-const MANIFEST = 'portraits/manifest.json';
+const SLOTS = ['miss-hwang', 'yellow-wing', 'hwanghon', 'parrot', 'luen', 'pashar', 'goat-king', 'changer', 'ferum', 'succubus', 'accubus', 'besk', 'talus', 'grandpa', 'bulda', 'yunae', 'yunae-teen', 'yunae-20s', 'yunae-30s', 'kwonsa', 'maskgirl', 'grete', 'clavis', 'luka', 'tempo', 'firefly', 'mollo', 'nameless', 'regal', 'starcounter', 'noeul', 'parlo', 'harden', 'sprite-miss-hwang', 'sprite-hwanghon', 'sprite-parrot', 'sprite-parrot-up', 'sprite-besk', 'sprite-talus', 'sprite-bulda', 'sprite-maskgirl', 'sprite-yunae-teen', 'sprite-yunae-20s', 'sprite-yunae-30s', 'sprite-goat-king', 'sprite-vendor-butcher', 'sprite-vendor-junk', 'sprite-vendor-water', 'sprite-vendor-medic', 'sprite-vendor-trader', 'sprite-vendor-arms', 'sprite-vendor-hotel', 'sprite-vendor-smith', 'bld-ujusae', 'bld-ujusae-night', 'bld-ujusae-heaven', 'bld-loan', 'bld-hell-1', 'bld-hell-2', 'bld-hell-3', 'bld-hell-4', 'bld-hell-5', 'bld-hell-6', 'bld-hell-7', 'bld-hell-8', 'bld-hell-9', 'bld-hell-10', 'bld-hell-11', 'bld-hell-12', 'bld-hell-13', 'load-w1', 'load-w2', 'load-w3', 'load-w4', 'load-t1', 'load-t2', 'load-t3', 'load-t4', 'rsuccubus', 'full-miss-hwang', 'full-yellow-wing', 'full-hwanghon', 'full-luen', 'full-pashar', 'full-goat-king', 'full-changer', 'full-ferum', 'full-succubus', 'full-rsuccubus', 'full-accubus', 'full-besk', 'full-talus', 'full-grandpa', 'full-bulda', 'full-yunae', 'full-yunae-teen', 'full-yunae-30s', 'full-kwonsa', 'full-maskgirl', 'full-grete', 'full-clavis', 'full-luka', 'full-tempo', 'full-firefly', 'full-mollo', 'full-nameless', 'full-regal', 'full-starcounter', 'full-noeul', 'full-parlo', 'full-harden'];
+// 170차 후속: 예전엔 칸 목록을 manifest.json 한 파일에 적고 '읽고 → 고치고 → 다시 쓰기'를 했다. 그런데 공개(public) 파일은
+//   캐시를 건너뛰는 읽기(useCache: false)가 먹지 않아(@vercel/blob: 비공개 파일만 지원) 1분 동안 옛 목록을 읽었다 —
+//   그 사이에 다른 칸을 올리면 방금 올린 그림이 빠진 옛 목록이 덮어써져 '새로고침하면 사라짐'.
+//   이제 목록 파일 없이, 저장소에 실제로 있는 파일(portraits/칸-시각.확장자)에서 칸마다 가장 늦게 올린 것을 고른다 (덮어쓰기 경쟁이 없다)
 const TYPES: Record<string, string> = { 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg' };
 const MAX_BYTES = 4 * 1024 * 1024;
+const FILE = /^portraits\/(.+)-(\d{13})\.(webp|png|jpg)$/;
 
-interface Manifest {
-  slots: Record<string, { url: string; at: number }>;
-}
-
-async function readManifest(): Promise<Manifest> {
-  const r = await get(MANIFEST, { access: 'public', useCache: false });
-  if (!r || r.statusCode !== 200 || !r.stream) return { slots: {} };
-  try {
-    const j = JSON.parse(await new Response(r.stream).text());
-    return { slots: j && typeof j.slots === 'object' ? j.slots : {} };
-  } catch {
-    return { slots: {} };
-  }
-}
-
-async function writeManifest(m: Manifest) {
-  await put(MANIFEST, JSON.stringify(m), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+type Cur = { url: string; at: number; all: { url: string; at: number }[] };
+/** 저장소의 그림 파일 → 칸마다 { 가장 늦은 것, 모든 판 } */
+async function current(only?: string): Promise<Map<string, Cur>> {
+  const out = new Map<string, Cur>();
+  let cursor: string | undefined;
+  do {
+    const r = await list({ prefix: only ? `portraits/${only}-` : 'portraits/', limit: 1000, cursor });
+    for (const b of r.blobs) {
+      const m = FILE.exec(b.pathname);
+      if (!m || !SLOTS.includes(m[1]) || (only && m[1] !== only)) continue; // 'yunae-'로 찾으면 'yunae-teen-…'도 걸린다 — 칸 이름이 꼭 같아야
+      const at = Number(m[2]), c = out.get(m[1]);
+      if (!c) out.set(m[1], { url: b.url, at, all: [{ url: b.url, at }] });
+      else { c.all.push({ url: b.url, at }); if (at > c.at) { c.url = b.url; c.at = at; } }
+    }
+    cursor = r.hasMore ? r.cursor : undefined;
+  } while (cursor);
+  return out;
 }
 
 function authorized(req: Request): boolean {
@@ -53,9 +57,10 @@ async function deny() {
 
 export async function GET() {
   try {
-    const m = await readManifest();
-    const slots = Object.fromEntries(Object.entries(m.slots).map(([k, v]) => [k, v.url]));
-    return json({ slots }, 200, 'public, max-age=0, s-maxage=30, stale-while-revalidate=600');
+    const cur = await current();
+    const slots = Object.fromEntries([...cur.entries()].map(([k, v]) => [k, v.url]));
+    // 관리자 페이지는 ?fresh= 로 묻는다 (가장자리 캐시를 건너뛴다) · 게임은 30초 가장자리 캐시
+    return json({ slots }, 200, 'public, max-age=0, s-maxage=30, stale-while-revalidate=300');
   } catch {
     return json({ slots: {} });
   }
@@ -73,12 +78,11 @@ export async function POST(req: Request) {
   const body = Buffer.from(await req.arrayBuffer());
   if (!body.length || body.length > MAX_BYTES) return json({ error: 'image too large' }, 413);
   try {
-    const blob = await put(`portraits/${slot}-${Date.now()}.${ext}`, body, { access: 'public', contentType: type, addRandomSuffix: false, cacheControlMaxAge: 31536000 });
-    const m = await readManifest();
-    const old = m.slots[slot]?.url;
-    m.slots[slot] = { url: blob.url, at: Date.now() };
-    await writeManifest(m);
-    if (old) await del(old).catch(() => undefined);
+    const at = Date.now();
+    const blob = await put(`portraits/${slot}-${at}.${ext}`, body, { access: 'public', contentType: type, addRandomSuffix: false, cacheControlMaxAge: 31536000 });
+    // 이 칸의 더 이른 판만 지운다 (같은 칸을 거의 동시에 두 번 올려도 늦은 쪽이 남는다)
+    const olds = ((await current(slot)).get(slot)?.all ?? []).filter((x) => x.at < at).map((x) => x.url);
+    if (olds.length) await del(olds).catch(() => undefined);
     return json({ ok: true, url: blob.url });
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : 'storage error' }, 500);
@@ -90,11 +94,8 @@ export async function DELETE(req: Request) {
   const slot = new URL(req.url).searchParams.get('slot') ?? '';
   if (!SLOTS.includes(slot)) return json({ error: 'unknown slot' }, 400);
   try {
-    const m = await readManifest();
-    const old = m.slots[slot]?.url;
-    delete m.slots[slot];
-    await writeManifest(m);
-    if (old) await del(old).catch(() => undefined);
+    const all = ((await current(slot)).get(slot)?.all ?? []).map((x) => x.url); // 이 칸의 모든 판 (예전에 남은 것까지 — 기본 그림으로 되돌리면 옛 판이 다시 떠오르지 않게)
+    if (all.length) await del(all);
     return json({ ok: true });
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : 'storage error' }, 500);

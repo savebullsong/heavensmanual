@@ -50,7 +50,8 @@ const ko: T158 = {
   },
   symGood: ['오늘은 좀 낫다.', '몸이 가볍다. 며칠 만인지.', '아침이 상쾌하다. 괜찮아진 걸까.', '오늘은 밥이 맛있다.', '숨이 편하다. 오랜만에.', '이대로 나으면 좋겠다.'],
   symBad: ['오늘은 일어나기도 힘들다.', '몸이 천근만근이다.', '어제보다 더 나쁘다.', '누가 몸속 불을 하나씩 끄는 것 같다.', '한 걸음이 한 시간 같다.', '숨 쉬는 것조차 일이다.'],
-  ailInj: '부상', ailInjDesc: '떨어지며 다친 몸 — 체력이 {p}% 넘게 차지 않는다 · 병원 치료', treatInj: '골절 · 타박상 치료 (깁스) {p}', treatInjDone: '깁스를 했다. 이제 몸이 제대로 아물 것이다.',
+  // 170차 후속: 부상은 다친 까닭을 적지 않는 두루 쓰는 말 ('부상 40%' · 몸이 다쳤다. 병원 치료가 필요하다.) — 떨어짐 말고 다른 부상도 같은 줄
+  ailInj: '부상 {p}%', ailInjDesc: '몸이 다쳤다. 병원 치료가 필요하다.', treatInj: '골절 · 타박상 치료 (깁스) {p}', treatInjDone: '깁스를 했다. 이제 몸이 제대로 아물 것이다.',
   injToast: '떨어진 몸 — 병원에서 치료하기 전엔 체력이 절반 넘게 차지 않는다.',
   illName: {
     heart: '관상동맥 질환', heartfail: '심부전', stroke: '뇌혈관 질환', aneurysm: '뇌동맥류', lung: '폐암', stomach: '위암', liver: '간암', pancreas: '췌장암', colon: '대장암',
@@ -98,7 +99,7 @@ const th: T158 = {
   },
   symGood: ['วันนี้ค่อยยังชั่ว', 'ตัวเบา ไม่ได้รู้สึกแบบนี้มาหลายวัน', 'เช้านี้สดชื่น หายแล้วหรือเปล่านะ', 'วันนี้กินข้าวอร่อย', 'หายใจโล่ง นานแล้วที่ไม่ได้เป็นแบบนี้', 'ขอให้หายไปเลยแบบนี้'],
   symBad: ['วันนี้แค่ลุกขึ้นยังลำบาก', 'ตัวหนักเป็นพันชั่ง', 'แย่กว่าเมื่อวาน', 'เหมือนมีคนค่อย ๆ ดับไฟในตัวทีละดวง', 'ก้าวเดียวนานเหมือนชั่วโมง', 'แค่หายใจก็เป็นงาน'],
-  ailInj: 'บาดเจ็บ', ailInjDesc: 'ร่างที่บาดเจ็บจากการตก — พลังชีวิตฟื้นไม่เกิน {p}% · ต้องรักษาที่โรงพยาบาล', treatInj: 'รักษากระดูกหัก · ฟกช้ำ (ใส่เฝือก) {p}', treatInjDone: 'ใส่เฝือกแล้ว ทีนี้ร่างกายจะหายดีจริง ๆ',
+  ailInj: 'บาดเจ็บ {p}%', ailInjDesc: 'ร่างกายบาดเจ็บ ต้องรักษาที่โรงพยาบาล', treatInj: 'รักษากระดูกหัก · ฟกช้ำ (ใส่เฝือก) {p}', treatInjDone: 'ใส่เฝือกแล้ว ทีนี้ร่างกายจะหายดีจริง ๆ',
   injToast: 'ร่างที่ตกลงมา — ก่อนรักษาที่โรงพยาบาล พลังชีวิตจะฟื้นไม่เกินครึ่ง',
   illName: {
     heart: 'โรคหลอดเลือดหัวใจ', heartfail: 'ภาวะหัวใจล้มเหลว', stroke: 'โรคหลอดเลือดสมอง', aneurysm: 'หลอดเลือดสมองโป่งพอง', lung: 'มะเร็งปอด', stomach: 'มะเร็งกระเพาะอาหาร', liver: 'มะเร็งตับ', pancreas: 'มะเร็งตับอ่อน', colon: 'มะเร็งลำไส้ใหญ่',
@@ -146,7 +147,7 @@ const en: T158 = {
   },
   symGood: ['A little better today.', 'Your body feels light. First time in days.', 'A fresh morning. Maybe it\'s passed?', 'Food tastes good today.', 'Breathing is easy. It\'s been a while.', 'If only it would heal like this.'],
   symBad: ['Even getting up is hard today.', 'Your body weighs a ton.', 'Worse than yesterday.', 'As if someone is putting out the lights inside you one by one.', 'One step takes an hour.', 'Even breathing is work.'],
-  ailInj: 'Injury', ailInjDesc: 'Hurt from a fall — HP won\'t fill past {p}% · see a hospital', treatInj: 'Fracture & bruise care (cast) {p}', treatInjDone: 'You got a cast. Now the body can heal properly.',
+  ailInj: 'Injury {p}%', ailInjDesc: 'Your body is hurt. You need hospital care.', treatInj: 'Fracture & bruise care (cast) {p}', treatInjDone: 'You got a cast. Now the body can heal properly.',
   injToast: 'A broken fall — until a hospital treats you, HP won\'t fill past half.',
   illName: {
     heart: 'coronary artery disease', heartfail: 'heart failure', stroke: 'cerebrovascular disease', aneurysm: 'a brain aneurysm', lung: 'lung cancer', stomach: 'stomach cancer', liver: 'liver cancer', pancreas: 'pancreatic cancer', colon: 'colon cancer',
