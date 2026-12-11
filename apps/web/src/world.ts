@@ -514,6 +514,8 @@ interface Walker {
   stiffBoss?: 1 | 2; owed?: number;
   /** 169차 서버의 거리의 적(거울)이 시비 건 내 기기의 행인 · 시비 중인가 · 마지막으로 서버에 알린 때 */
   brawlV?: Walker; brawlOn?: boolean; brawlRep?: number;
+  /** 169차: 화면 밖 먼 사람은 그림 합치기를 미뤘다 (가까워지면 dressNear 가) */
+  lazyDress?: boolean;
   gestT?: number; // 42차: 고유 동작까지 남은 시간
   watchT?: number; // 43차: 노을이 다시 멀찍이 따라붙기까지
   marion?: { left: number; dmg: [number, number]; said?: number; kind?: number; skillT?: number };
@@ -2732,10 +2734,27 @@ export class WorldScene {
     return w;
   }
 
-  /** 87차: 사람 그림이 다 입혀질 때까지 기다린다 (덮개를 걷기 전에 — 빈 방에 사람이 뒤늦게 솟아나지 않게) */
+  /** 87차: 사람 그림이 다 입혀질 때까지 기다린다 (덮개를 걷기 전에 — 빈 방에 사람이 뒤늦게 솟아나지 않게) · 169차: 미룬 먼 사람은 기다리지 않는다 */
   async dressed(maxMs = 2500) {
     const t0 = performance.now();
-    while (performance.now() - t0 < maxMs && this.walkers.some((w) => !w.cs && !w.sprite.destroyed && w.kind !== 'remote')) await new Promise((r) => setTimeout(r, 100));
+    while (performance.now() - t0 < maxMs && this.walkers.some((w) => !w.cs && !w.lazyDress && !w.sprite.destroyed && w.kind !== 'remote')) await new Promise((r) => setTimeout(r, 100));
+  }
+  /**
+   * 169차: 그림을 미뤄도 되는 거리 — 지금 화면(크기 · 확대)에서 가장 먼 모서리 칸까지 + 8칸 (사람 키 · 걸어 들어오는 몫).
+   * 한 칸은 가로 64 · 세로 32 화소: 가로 a = 화면 너비/64, 세로 b = 화면 높이/32 일 때 모서리까지 √((a²+b²)/2)
+   */
+  private dressR() {
+    const z = this.zoom || 1, a = this.app.screen.width / z / 64, b = this.app.screen.height / z / 32;
+    return Math.sqrt((a * a + b * b) / 2) + 8;
+  }
+  private lazyT = 0;
+  /** 0.4초마다: 미뤄 둔 사람 중 화면 가까이 온 이를 가까운 순으로 여섯까지 굽는다 */
+  private dressNear(dt: number) {
+    if ((this.lazyT -= dt) > 0) return;
+    this.lazyT = 0.4;
+    const p = this.player, R = this.dressR() - 2;
+    const near = this.walkers.filter((w) => w.lazyDress && !w.sprite.destroyed && Math.hypot(w.x - p.x, w.y - p.y) < R).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
+    for (const w of near.slice(0, 6)) { w.lazyDress = false; this.dress(w, w.look, w.weapon, w.armor); }
   }
   /** 옷·무기가 바뀌면 그림을 새로 합친다 (불러오는 동안은 이전 그림 유지) */
   private dress(w: Walker, look: Look, weapon: string | null, armor: string[] = w.armor ?? []) {
@@ -2744,7 +2763,11 @@ export class WorldScene {
     w.armor = armor;
     if (this.skipDress || w.myna) { if (w.myna) w.cs = mynaCharSet(); return; } // 163차 구관조: 손으로 그린 몸 (구운 사람 몸을 부르지 않는다)
     const id = (w.dressId = ++this.dressSeq);
-    charSet(look, weapon, armor, !!w.isPlayer || w.kind === 'muay' || w.kind === 'stockman' || w.kind === 'clerk' || this.prioDress).then((cs) => { // 83차: 이름 있는 거리 사람은 바로 보이게 · 84차: 창구 직원도 들어가자마자 보이게
+    const prio = !!w.isPlayer || w.kind === 'muay' || w.kind === 'stockman' || w.kind === 'clerk' || this.prioDress;
+    // 169차 (모바일 성능): 화면에서 먼 사람은 그림 합치기를 미룬다 — 들어서자마자 수십 명을 한꺼번에 굽느라 가까운 사람이 늦게 나타나고 끊기던 것 (파리 · 방콕 노점)
+    if (!prio && !w.cs && this.player && !this.zone.interior && Math.hypot(w.x - this.player.x, w.y - this.player.y) > this.dressR()) { w.lazyDress = true; return; }
+    w.lazyDress = false;
+    charSet(look, weapon, armor, prio).then((cs) => { // 83차: 이름 있는 거리 사람은 바로 보이게 · 84차: 창구 직원도 들어가자마자 보이게
       if (w.dressId !== id || w.sprite.destroyed) return;
       w.cs = cs;
       if (w.isPlayer) {
@@ -18116,6 +18139,7 @@ export class WorldScene {
     if (this.overHp > 0) { this.overHp = Math.max(0, this.overHp - (this.overMax / 600) * dt); if (Math.floor(this.time * 2) !== Math.floor((this.time - dt) * 2)) this.hooks.over(this.overHp); }
     if (this.portal) this.updatePortal(dt);
     this.time += dt;
+    this.dressNear(dt); // 169차
     if (this.stun > 0) { this.stun -= dt; p.path = []; }
     this.watchStuck(dt);
     const clk = bangkokClock();
