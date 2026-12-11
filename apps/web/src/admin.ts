@@ -729,7 +729,7 @@ function adminNet() {
   const card = h('section', 'card hunger');
   const stat = h('p', 'status', '불러오는 중…');
   card.append(stat);
-  type SM = { mode: 'off' | 'floors' | 'all'; floors: number[] };
+  type SM = { mode: 'off' | 'floors' | 'all'; floors: number[]; street?: boolean };
   type NC = { mode?: 'sb' | 'coly'; url?: string; srvmobs?: SM };
   void (async () => {
     let cur: NC = {};
@@ -779,13 +779,24 @@ function adminNet() {
     for (const i of [smOff, smFl, smAll, ...flBoxes]) i.onchange = smDraw;
     smDraw();
     smBox.append(s1, s2, fl, s3, smSum);
+    // 166차 4-5a: 현실 거리의 적 — 서버가 움직임 (켬 / 끔)
+    const stBox = h('div', 'srv-mobs');
+    stBox.append(h('h4', '', '거리의 적 — 서버가 움직임'));
+    const stL = h('label', 'hg-on'); const stOn = h('input') as HTMLInputElement; stOn.type = 'checkbox'; stOn.checked = cur.srvmobs?.street === true;
+    stL.append(stOn, h('span', '', ' 켬 (방콕 · 서울 · 홍콩 모든 구역)'));
+    const stSum = h('p', 'hg-sum');
+    const stDraw = () => { stSum.textContent = stOn.checked
+      ? '켜져 있습니다 — 불량배 · 취객 · 강도 · 마피아 · 무에타이 파이터 · 행동대장 · 무협소설 중독자 · 사자탈을 서버가 움직입니다. 방장 기기가 나가도 끊기지 않고, 모두에게 같은 자리 · 같은 체력으로 보입니다. 행인 · 필드 보스 · 파리 복면 무리 · 소매치기 · 수금원 · 화난 택시 기사는 아직 방장 기기가 맡습니다 (소매치기 · 수금원은 이 판에서 나오지 않습니다). 쓰러뜨린 보상은 아직 쓰러뜨린 사람 기기가 셈합니다. 전용 서버 길에서만 적용됩니다.'
+      : '꺼져 있습니다 — 거리의 적은 지금처럼 각 방의 방장 기기가 움직입니다.'; };
+    stOn.onchange = stDraw; stDraw();
+    stBox.append(stL, stSum);
     const saveB = h('button', 'primary', '저장');
     const st2 = h('span', 'muted');
     saveB.onclick = async () => {
       const u = url.value.trim().replace(/\/$/, '');
       if (u && !/^https:\/\/[a-z0-9.-]+$/i.test(u)) { st2.textContent = ' 주소는 https:// 로 시작하는 서버 주소만 넣을 수 있습니다.'; return; }
       const picked = flBoxes.filter((i) => i.checked).map((i) => Number(i.value));
-      const data: NC = { mode: rCo.checked ? 'coly' : 'sb', ...(u ? { url: u } : {}), srvmobs: { mode: smAll.checked ? 'all' : smFl.checked && picked.length ? 'floors' : 'off', floors: picked } };
+      const data: NC = { mode: rCo.checked ? 'coly' : 'sb', ...(u ? { url: u } : {}), srvmobs: { mode: smAll.checked ? 'all' : smFl.checked && picked.length ? 'floors' : 'off', floors: picked, ...(stOn.checked ? { street: true } : {}) } };
       saveB.disabled = true; st2.textContent = ' 저장 중…';
       try {
         const r = await fetch('api/config', { method: 'POST', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: JSON.stringify({ key: 'net', data }) });
@@ -795,7 +806,7 @@ function adminNet() {
       saveB.disabled = false;
     };
     const row = h('div', 'row'); row.append(saveB, st2);
-    card.append(l1, l2, urlL, health, smBox, row);
+    card.append(l1, l2, urlL, health, smBox, stBox, row);
   })();
   return card;
 }

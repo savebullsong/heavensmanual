@@ -309,7 +309,7 @@ export async function guildOf(username: string): Promise<{ name: string; emblem:
 /** 망원경: 다른 구역(현실 거리)에 지금 있는 사람들 — 그 구역 실시간 방을 잠깐 엿본다 (나를 알리지 않고 듣기만) */
 export async function peekZone(zoneId: string, ms = 2600): Promise<{ id: string; info: RemoteInfo; pos: NetPos }[]> {
   if (LOOP) return [];
-  if (netMode === 'coly') { try { const r = await fetch(`${colyUrl}/peek?key=${encodeURIComponent(hellKey(zoneId))}`, { signal: AbortSignal.timeout(ms + 2000) }); return r.ok ? ((await r.json()) as { id: string; info: RemoteInfo; pos: NetPos }[]).filter((x) => x?.id && x.info && x.pos) : []; } catch { return []; } }
+  if (netMode === 'coly') { try { const r = await fetch(`${colyUrl}/peek?key=${encodeURIComponent(/^hell-/.test(zoneId) ? hellKey(zoneId) : zoneId)}`, { signal: AbortSignal.timeout(ms + 2000) }); return r.ok ? ((await r.json()) as { id: string; info: RemoteInfo; pos: NetPos }[]).filter((x) => x?.id && x.info && x.pos) : []; } catch { return []; } }
   // 129차: 채널이 여럿이면 모든 채널을 함께 본다 (망원경)
   const chans = await new Promise<Set<number>>((done) => {
     const out = new Set<number>([1]);
@@ -560,13 +560,13 @@ const srvSimDevice = (() => {
  *   켜진 층은 서버가 괴물을 굴리는 방(hell-N~sim)으로 들어간다. 옛 판 게임은 원래 방(hell-N)에 남아 서로 섞이지 않는다.
  *   마지막으로 읽은 값을 기기에 적어 둔다 — 설정을 읽기 전 첫 구역에서 남과 다른 방에 들어가 서로 안 보이는 일이 없게 (135차와 같다)
  */
-export type SrvMobsCfg = { mode: 'off' | 'floors' | 'all'; floors: number[] };
+export type SrvMobsCfg = { mode: 'off' | 'floors' | 'all'; floors: number[]; /** 166차 4-5a: 현실 거리의 적도 서버가 */ street?: boolean };
 const SRVMOBS_KEY = 'heavensmanual.srvmobs';
 export function parseSrvMobs(v: unknown): SrvMobsCfg {
   const o = (v && typeof v === 'object' ? v : {}) as { mode?: unknown; floors?: unknown };
   const mode = o.mode === 'all' || o.mode === 'floors' ? o.mode : 'off';
   const floors = Array.isArray(o.floors) ? [...new Set(o.floors.map(Number).filter((f) => Number.isInteger(f) && f >= 1 && f <= 13))].sort((a, b) => a - b) : [];
-  return { mode, floors };
+  return { mode, floors, ...((o as { street?: unknown }).street === true ? { street: true } : {}) };
 }
 let srvMobsCfg: SrvMobsCfg = (() => { try { return parseSrvMobs(JSON.parse(localStorage.getItem(SRVMOBS_KEY) ?? 'null')); } catch { return parseSrvMobs(null); } })();
 /** 이 지옥 층은 서버가 괴물을 움직이는가 (전용 서버 길일 때만 · 1~13층) */
@@ -575,8 +575,24 @@ export function srvSimFor(floor: number) {
   if (srvSimDevice) return true;
   return srvMobsCfg.mode === 'all' || (srvMobsCfg.mode === 'floors' && srvMobsCfg.floors.includes(floor));
 }
-/** 구역 → 실시간 방 이름 (지옥 들판이고 서버 몹 층이면 …~sim) */
-export function hellKey(zoneId: string) { const m = /^hell-(\d+)$/.exec(zoneId); return m && srvSimFor(Number(m[1])) ? `${zoneId}~sim` : zoneId; }
+/**
+ * 166차 4-5a 시험: ?srvstreet=1 이면 이 기기는 현실 거리에서 서버가 거리의 적을 굴리는 방(…~sim)에 들어간다 (?srvstreet=0 이면 다시 관리자 설정대로) — 기억해 둔다
+ */
+const SRVSTREET_KEY = 'heavensmanual.srvstreet';
+const srvStreetDevice = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get('srvstreet');
+    if (q === '1') localStorage.setItem(SRVSTREET_KEY, '1'); else if (q === '0') localStorage.removeItem(SRVSTREET_KEY);
+    return localStorage.getItem(SRVSTREET_KEY) === '1';
+  } catch { return false; }
+})();
+/** 166차 4-5a: 이 현실 구역은 서버가 거리의 적을 움직이는가 (전용 서버 길일 때만 · 관리자 스위치 「거리의 적 — 서버가 움직임」) */
+export function srvStreetFor(zoneId: string) {
+  if (netMode !== 'coly' || !/^(bkk|seoul|hk|paris)-[a-z0-9-]+$/.test(zoneId)) return false;
+  return srvStreetDevice || !!srvMobsCfg.street;
+}
+/** 구역 → 실시간 방 이름 (지옥 들판이고 서버 몹 층이면 …~sim · 166차: 현실 거리이고 서버가 거리의 적을 굴리면 …~sim) */
+export function hellKey(zoneId: string) { const m = /^hell-(\d+)$/.exec(zoneId); if (m) return srvSimFor(Number(m[1])) ? `${zoneId}~sim` : zoneId; return srvStreetFor(zoneId) ? `${zoneId}~sim` : zoneId; }
 /** 145차 13층 찬송의 대회당 안쪽 — 임자(나 · 파티)마다 하나인 방 (서버 몹 층이면 서버가 인시토르를 굴린다) */
 /**
  * 146차 길드 입장 대기실 (13층 찬송의 대회당 문 앞). want = 이끄는 사람이 정한 인원수 (기다리기만 하면 0).
@@ -720,7 +736,7 @@ export function setNetCfg(c: { mode?: unknown; url?: unknown; srvmobs?: unknown 
   if ((prev !== netMode || wasSim !== simNow()) && channel) netModeHook?.(); // 135차: 하는 중에 바뀌었다 — 지금 구역을 새 길로 다시 들어간다 (다음 구역까지 기다리면 서로 안 보인다) · 144차: 이 층의 서버 몹 스위치도
 }
 /** 144차: 지금 들어 있는 방이 서버 몹 방이어야 하는가 (지옥 들판이 아니면 null) */
-function simNow(): boolean | null { const m = /^hell-(\d+)(?:~sim|nave~.+)?$/.exec(joinedZone); return m ? srvSimFor(Number(m[1])) : null; } // 145차 대회당 안쪽 방도
+function simNow(): boolean | null { const m = /^hell-(\d+)(?:~sim|nave~.+)?$/.exec(joinedZone); if (m) return srvSimFor(Number(m[1])); const r = /^((?:bkk|seoul|hk|paris)-[a-z0-9-]+)(?:~sim)?$/.exec(joinedZone); return r ? srvStreetFor(r[1]) : null; } // 145차 대회당 안쪽 방도 · 166차 현실 거리
 /** 지금 들어 있는 구역 방 이름 (joinZone 에 넘긴 그대로) */
 let joinedZone = '';
 let netModeHook: (() => void) | null = null;
