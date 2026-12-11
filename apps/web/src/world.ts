@@ -713,6 +713,8 @@ export interface WorldHooks {
   fieldBoss(zoneId: string): { key: string; i?: number; j?: number; hp?: number; mx?: number }[];
   fbossAt(key: string, i: number, j: number, hp: number, mx: number): void;
   fbossDown(key: string, mine: boolean): void;
+  /** 166차 4-5b: 이 현실 구역은 곧 서버가 필드 보스를 내는 방(…~sim)으로 들어간다 — 그동안 내 기기는 내지 않는다 */
+  srvStreetSoon?(zoneId: string): boolean;
   /** 130차: 층주 · 필드 보스의 몫 — 이번 주기에 받아도 되나 (peek = 적지 않고 보기만). 안 되면 main이 알린다 */
   bossClaim?(b: string, kid: string, peek?: boolean): boolean;
   /** 132차: 싸우는 중이라 말 걸기 · 프로필이 잠겼다 (아래쪽 알림) */
@@ -959,7 +961,12 @@ const PARLO_TIP: Record<Dir, [number, number]> = { se: [5, -39], sw: [-2, -37.5]
 /** 128차 홍콩 부두: 괴이한 싱시(붉은 사자 머리 · 금 비늘 탈 몸 · 초록 테 · 흰 수염) · 로팅(푸른 비늘 · 흰 배) · 다라 · 천국의 왕자(금박 옷 · 남빛 망토) */
 const SINGSI_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'singsi' as Look['outfit'], cols: { 1: '#d8584a', 2: '#f2902a', 3: '#e88a24', 4: '#f2902a', 5: '#141416', 6: '#f8f2dc', 8: '#e2402a', 10: '#f6f4ec', 11: '#c8282a', 12: '#2a8a3a', 13: '#f2c83a', 14: '#f6d24a', 15: '#120e10' } };
 /** 164차 파리 필드 보스 사막메뚜기 (떼를 이룬 무리 빛깔): 노란 몸 · 검은 무늬 · 갈색 점박이 날개 · 붉은 갈색 겹눈 */
+/** 166차 4-5b: 현실 필드 보스의 몸 (키로) */
+function fbLookOf(key: string): Look | null { return key === 'mafiaboss' ? MAFIABOSS_LOOK : key === 'bkkeater' ? BKKEATER_LOOK : key === 'loting' ? LOTING_LOOK : key === 'locust' ? LOCUST_LOOK : null; }
 const LOCUST_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'locust' as Look['outfit'], cols: { 3: '#d8b434', 15: '#1e1810', 9: '#9c7c4c', 12: '#3a2814', 13: '#d0a03a', 4: '#2a2014', 6: '#6a3a1e', 14: '#3a2414' } };
+/** 49차 마피아 두목 · 방콕의 대식자의 전용 몸 (166차 4-5b: 서버의 필드 보스도 같은 몸) */
+const MAFIABOSS_LOOK: Look = { sex: 'm', build: 2, skin: 1, hair: 5, hairColor: 0, top: 0, bottom: 0, outfit: 'mafiaboss', cols: { 2: '#141010', 3: '#ecebe6', 4: '#e4e2dc', 5: '#2a1a12', 9: '#16120f', 10: '#141010', 12: '#d8b040', 13: '#efede6', 14: '#d8b040', 15: '#0c0a0a' } }; // 흰 정장 · 금빛 넥타이 · 검은 안경 — 배 나온 거구 · 어깨에 걸친 검은 털 코트 · 흰 중절모 · 시가
+const BKKEATER_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'bkkeater', cols: { 1: '#8a7e72', 3: '#3a322c', 4: '#26201c', 5: '#1a1410', 10: '#e8e2d6', 11: '#d8d0b8', 12: '#c02a1a', 13: '#1a1614', 14: '#9aa4b0', 15: '#141010' } }; // 굽은 거인 · 귀까지 꿰맨 입 · 갈고리 손가락
 const LOTING_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'loting' as Look['outfit'], cols: { 1: '#c8d4cc', 3: '#5e8492', 4: '#4e7280', 5: '#7a9488', 6: '#f2e2a0', 9: '#b8c8c0', 10: '#c8a09a', 12: '#7aa4b4', 13: '#2e4652', 14: '#a8cad6', 15: '#101618' } };
 const DARA_LOOK: Look = { sex: 'f', build: 0, skin: 1, hair: 3, hairColor: 0, top: 0, bottom: 0, cols: { 2: '#16100e', 3: '#5c6c78', 4: '#2c2e34', 5: '#3a2e26' } };
 const PRINCE_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'prince' as Look['outfit'], cols: { 1: '#f0d6bc', 2: '#e6bc4a', 3: '#dcae36', 4: '#c89a2e', 5: '#7a5a1e', 6: '#2a5ad8', 9: '#28366e', 10: '#b83a36', 12: '#e0102a', 13: '#b8902e', 14: '#f6d870', 15: '#1a1410' } };
@@ -2963,6 +2970,18 @@ export class WorldScene {
     // 괴이한 싱시 둘은 처음부터 (부두는 싸우러 오는 곳)
     const have = this.walkers.filter((x) => x.gang === 'singsi').length; // 골목 적을 굴리다 먼저 나온 싱시까지 세어 둘만
     for (let n = have; n < 2; n++) this.spawnNpc('thug', undefined, undefined, 'singsi');
+  }
+  /** 166차 4-5b: 서버의 필드 보스가 갓 나왔다(come) · 날아갔다(away) — 메뚜기는 하늘에서 내려앉고 · 로팅은 바다를 가르고 올라온다 (내 기기가 낼 때와 같은 그림 · 알림) */
+  private srvFbNews(k: string, a: string, x: number, y: number) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || this.zone.interior) return;
+    const near = Math.hypot(this.player.x - x, this.player.y - y);
+    if (a === 'come' && k === 'loting') this.lotingRise(Math.floor(x), Math.floor(y), true);
+    else if (a === 'come' && k === 'locust') { this.burst(x, y, 0xd8b83a, 40); sfx.thud(this.spotOf(this.player)); if (near < 60) this.hooks.notice(X164b[lang()].land); }
+    else if (a === 'away' && k === 'locust') {
+      this.burst(x, y, 0xd8b83a, 40);
+      if (near < 60) this.hooks.notice(X164b[lang()].away);
+      for (const [id, w] of this.mirrors) if (w.srv && w.fb === 'locust') { if (this.player.target === w) this.player.target = null; this.removeWalker(w); this.mirrors.delete(id); } // 거울도 곧바로 (줄에서 빠지기를 기다리지 않고)
+    }
   }
   /** 로팅이 바다를 가르고 올라온다: 물보라 · 알림 (가까이 있을 때만) */
   private lotingRise(i: number, j: number, fresh: boolean) {
@@ -5963,8 +5982,11 @@ export class WorldScene {
     w.target = null; w.path = [];
     if (d < 8 && !w.bubble && Math.random() < dt * 0.03) { const c = t().gkIdle; this.bubble(w, c[Math.floor(Math.random() * c.length)]); }
   }
+  /** 166차 4-5b: 서버가 필드 보스를 낼 방을 기다리는 동안(이 시각까지) — 0 기다리지 않음 · −1 기다림이 끝났다 (서버가 아니라고 했거나 늦었다) */
+  private fbHold = 0;
   private spawnFieldBosses() {
-    if ((this.srvMobs && this.zone.hell) || this.zone.hell?.nave) return; // 144차 2-2b: 지옥 필드 보스는 서버가 낸다
+    if (this.srvMobs || this.zone.hell?.nave) return; // 144차 2-2b: 지옥 필드 보스는 서버가 낸다 · 166차 4-5b: 현실 필드 보스도 (구역마다 하나를 모두가 함께)
+    if (this.realm === 'real' && !this.zone.hell && this.fbHold >= 0 && this.hooks.srvStreetSoon?.(this.zone.id)) { if (!this.fbHold) this.fbHold = this.time + 8; return; } // 곧 서버 방에 든다 — 내 기기의 보스가 잠깐 나왔다 사라지지 않게 (알림 · 물보라까지)
     for (const sp of this.hooks.fieldBoss(this.zone.id)) {
       const def = FB[sp.key];
       if (!def || this.walkers.some((w) => w.fb === sp.key)) continue;
@@ -5976,7 +5998,7 @@ export class WorldScene {
         w = this.makeMonster(MONSTERS[sp.key], at[0], at[1]);
       } else if (sp.key === 'mafiaboss') {
         // 흰 정장 · 금빛 넥타이 · 검은 안경 — 마피아 정장 몸을 크게
-        w = this.makeWalker({ sex: 'm', build: 2, skin: 1, hair: 5, hairColor: 0, top: 0, bottom: 0, outfit: 'mafiaboss', cols: { 2: '#141010', 3: '#ecebe6', 4: '#e4e2dc', 5: '#2a1a12', 9: '#16120f', 10: '#141010', 12: '#d8b040', 13: '#efede6', 14: '#d8b040', 15: '#0c0a0a' } }, at[0], at[1], 'thug', 'pistol'); // 49차 전용 몸: 배 나온 거구 · 흰 정장 · 어깨에 걸친 검은 털 코트 · 흰 중절모 · 시가
+        w = this.makeWalker(MAFIABOSS_LOOK, at[0], at[1], 'thug', 'pistol'); // 49차 전용 몸
         w.gang = 'mafia';
       } else if (sp.key === 'loting') {
         w = this.makeWalker(LOTING_LOOK, at[0], at[1], 'thug');
@@ -5987,7 +6009,7 @@ export class WorldScene {
         w.monster = true;
         if (sp.i === undefined) { this.burst(at[0] + 0.5, at[1] + 0.5, 0xd8b83a, 40); sfx.thud(this.spotOf(this.player)); if (Math.hypot(this.player.x - at[0], this.player.y - at[1]) < 60) this.hooks.notice(X164b[lang()].land); }
       } else {
-        w = this.makeWalker({ sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'bkkeater', cols: { 1: '#8a7e72', 3: '#3a322c', 4: '#26201c', 5: '#1a1410', 10: '#e8e2d6', 11: '#d8d0b8', 12: '#c02a1a', 13: '#1a1614', 14: '#9aa4b0', 15: '#141010' } }, at[0], at[1], 'thug', null); // 49차 전용 몸: 굽은 거인 · 귀까지 꿰맨 입 · 갈고리 손가락
+        w = this.makeWalker(BKKEATER_LOOK, at[0], at[1], 'thug', null); // 49차 전용 몸
         w.monster = true;
       }
       w.fb = sp.key;
@@ -6260,6 +6282,7 @@ export class WorldScene {
     if (ev.e === 'lt') { this.lootTaken(Number(ev.id), String(ev.by ?? '')); return; }
     if (ev.e === 'say' && this.srvFrom(host)) { this.srvSay(m, String(ev.k ?? ''), ev); return; } // 144차 4-2: 서버 몹의 한마디
     if (this.srvFrom(host) && (ev.e === 'gs' || ev.e === 'gw' || ev.e === 'mask' || ev.e === 'mpull' || ev.e === 'jw' || ev.e === 'jdn' || ev.e === 'tqs' || ev.e === 'sgw' || ev.e === 'insd' || ev.e === 'insu')) { this.srvBossEv(m, ev); return; }
+    if (this.srvFrom(host) && ev.e === 'fbn') { this.srvFbNews(String(ev.k ?? ''), String(ev.a ?? ''), Number(ev.x) / 100, Number(ev.y) / 100); return; } // 166차 4-5b
     if (this.srvFrom(host) && ev.e === 'rov') { if (this.zone.hell) this.hooks.notice(t().raidOver); return; } // 2-2b(5) 서버의 습격이 끝났다 (증원이 다 쓸었다)
     if (this.srvFrom(host) && ev.e === 'tal') { if (m) this.talusShotAt(m); return; } // 2-2b(5) 서버의 탈루스가 쐈다 (쓰러뜨림은 서버의 mk) // 144차 2-2b: 서버 층주의 일
     if (ev.e === 'lx' && ev.to === this.myNetId && !this.dead) { if (typeof ev.b === 'string' && this.hooks.bossClaim && !this.hooks.bossClaim(ev.b.slice(0, 40), String(ev.kid ?? '').slice(0, 60))) return; const sv = Math.max(0.01, Math.min(1, Number(ev.s) || 1)), k = String(ev.k ?? ''); if (k === 'hellMonster') this.hooks.deed('hellMonster', { floor: Math.max(1, Math.min(200, Number(ev.m) || 1)), ...(sv < 0.995 ? { share: sv } : {}) }); else if (k && k in DEED_TABLE) this.hooks.deed(k as DeedKey); if (ev.fb) this.hooks.fbossDown(String(ev.fb), true); return; }
@@ -9545,7 +9568,8 @@ export class WorldScene {
   private updateParis(dt: number) {
     this.updateEtoile(dt); // 164차
     // 164차 사막메뚜기: 30분이 지나면 떼와 함께 날아간다 (방장 · 혼자 모두 같은 시각 — 모두의 시계)
-    if (!locustOn() && this.netRole !== 'guest') for (const w of this.walkers.slice()) if (w.fb === 'locust' && w.down <= 0) { this.burst(w.x, w.y, 0xd8b83a, 40); if (Math.hypot(this.player.x - w.x, this.player.y - w.y) < 60) this.hooks.notice(X164b[lang()].away); this.removeWalker(w); }
+    if (!locustOn() && this.netRole !== 'guest') for (const w of this.walkers.slice()) if (w.fb === 'locust' && w.down <= 0 && !w.mirror) { // 4-5b: 서버의 메뚜기는 서버가 날려 보낸다 ('fbn' away)
+      this.burst(w.x, w.y, 0xd8b83a, 40); if (Math.hypot(this.player.x - w.x, this.player.y - w.y) < 60) this.hooks.notice(X164b[lang()].away); this.removeWalker(w); }
     const p = this.player, X = X162[lang()];
     for (const w of this.parisPeople) {
       const g = w.frProp;
@@ -12182,14 +12206,17 @@ export class WorldScene {
   private srvReqT = 0;
   setSrvMobs(on: boolean) {
     on = on && (!!this.zone.hell || this.realm === 'real') && !this.zone.interior; // 166차 4-5a: 현실 거리의 적도
+    if (!on && this.fbHold > 0) { this.fbHold = -1; if (!this.srvMobs) this.spawnFieldBosses(); } // 4-5b: 서버 방이 아니었다 — 기다리던 필드 보스는 내 기기가 (예전처럼)
+    if (on) this.fbHold = 0;
     if (this.srvMobs === on) return;
     this.srvMobs = on;
     this.srvOff = NaN; this.srvAsk.clear();
     if (!this.zone.hell) { // 166차 4-5a 현실 거리: 거리의 적(골목에 나온 불량배 · 강도 · 마피아 …)만 서버가 — 행인 · 필드 보스 · 파리 복면 · 수금원 · 화난 택시 기사는 그대로
-      if (on) { for (const w of this.walkers.slice()) if (w.street && !w.mirror && w.kind === 'thug') { if (this.player.target === w) this.player.target = null; this.removeWalker(w); } this.srvLooks.clear(); }
+      if (on) { for (const w of this.walkers.slice()) if ((w.street || w.fb) && !w.mirror && w.kind === 'thug') { if (this.player.target === w) this.player.target = null; this.removeWalker(w); } this.srvLooks.clear(); } // 4-5b: 내 기기가 낸 필드 보스도 (서버의 것이 온다)
       else {
         for (const [id, w] of this.mirrors) if (w.srv) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); this.mirrors.delete(id); }
         if (this.netRole !== 'guest' && this.realm === 'real' && this.zone.city !== 'paris') for (let n = 0; n < this.streetHostiles(); n++) this.spawnNpc('thug'); // 관리자가 끄면 내 기기가 다시
+        if (this.netRole !== 'guest' && this.realm === 'real' && (!this.zone.city || this.zone.harbour || this.zone.city === 'paris')) { this.fbHold = -1; this.spawnFieldBosses(); } // 4-5b: 필드 보스도 (내 기록대로)
       }
       return;
     }
@@ -12356,7 +12383,8 @@ export class WorldScene {
    */
   private srvLooks = new Map<number, Look>();
   private descLook(d: MobDescIn): Look {
-    const g = d.l as unknown as { gen?: number; sd?: number };
+    const g = d.l as unknown as { gen?: number; sd?: number; fbl?: string };
+    if (g && typeof g.fbl === 'string') return fbLookOf(g.fbl) ?? MAFIABOSS_LOOK; // 4-5b 서버의 필드 보스: 몸은 키로
     if (!g || !g.gen) return d.l;
     const had = this.srvLooks.get(d.i);
     if (had) return had;
@@ -12377,7 +12405,7 @@ export class WorldScene {
     for (const raw of l) {
       const d = raw as MobDescIn;
       if (!d || typeof d.i !== 'number' || !d.l || typeof d.x !== 'number') continue;
-      if (srv && (d.l as unknown as { gen?: number }).gen) d.l = this.descLook(d); // 166차 4-5a
+      if (srv && ((d.l as unknown as { gen?: number }).gen || (d.l as unknown as { fbl?: string }).fbl)) d.l = this.descLook(d); // 166차 4-5a · 4-5b 필드 보스
       const x = d.x / 100, y = d.y / 100;
       const old = this.mirrors.get(d.i);
       if (old) {
@@ -13273,7 +13301,7 @@ export class WorldScene {
     for (const l of this.loots) if (l.death) this.hooks.lostItem(l.key, l.n ?? 1); // 45차: 떨군 채 떠나면 그 물건은 보관 우리로
     this.loots = [];
     if (this.guide) this.hooks.nav(null); // 30차: 구역을 떠나면 길 안내 칩도 끈다
-    for (const w of this.walkers) if (w.fb && w.down <= 0) this.hooks.fbossAt(w.fb, Math.floor(w.x), Math.floor(w.y), Math.round(w.hp), w.maxHp); // 31차: 필드 보스는 떠나도 남는다
+    for (const w of this.walkers) if (w.fb && w.down <= 0 && !w.mirror) this.hooks.fbossAt(w.fb, Math.floor(w.x), Math.floor(w.y), Math.round(w.hp), w.maxHp); // 31차: 필드 보스는 떠나도 남는다 (166차: 서버의 보스는 서버가 기억한다)
     this.stop();
     this.root.parent?.removeChild(this.root);
     this.root.destroy({ children: true });
@@ -17651,6 +17679,7 @@ export class WorldScene {
     if (this.realm === 'real' && !this.zone.interior && this.netRole !== 'guest' && (this.brawlT -= dt) <= 0) { this.brawlT = 70 + Math.random() * 80; this.startBrawl(); } // 42차: 거리 싸움은 드물게
     if (this.kerb) this.updateKerberos(dt);
     if (this.guide) this.updateGuide(dt);
+    if (this.fbHold > 0 && this.time > this.fbHold && !this.srvMobs) { this.fbHold = -1; this.spawnFieldBosses(); } // 4-5b: 서버 방 소식이 늦다 — 기다리던 필드 보스는 내 기기가
     if (this.netRole !== 'guest' && (this.fbWarns.length || this.walkers.some((w) => w.fb || (w.mdef?.boss && BOSS_SK[w.mdef.key])))) this.updateFieldBosses(dt);
     else if (this.netRole === 'guest' && this.fbWarns.length) this.tickFbWarns(dt); // 52차
     if (this.netRole === 'host') this.hostTick(dt);

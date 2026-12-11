@@ -6,6 +6,7 @@ import { X163 } from './i163.ts';
 import { X164 } from './i164.ts'; // 164차 파리 도시 체계
 import { X165 } from './i165.ts'; // 165차 택시 기사 · 난간 너머
 import { locustOn } from './locust164.ts'; // 164차 사막메뚜기
+import { FB_REAL } from './fbreal.ts'; // 166차: 서버와 같은 표
 import { X153 } from './i153.ts';
 import { X154, type DeathWhy } from './i154.ts';
 import { X156 } from './i156.ts';
@@ -1090,12 +1091,6 @@ function restInShop() {
 function hpTop() { return maxHp() * capFrac(); }
 
 /** 31차 수쿰빗 필드 보스가 나올 수 있는 구역 · 다시 나올 때까지의 시간 · 구역을 열 때 나올 확률 */
-const FB_REAL: Record<string, { zones: string[]; every: number; chance: number; window?: true }> = {
-  locust: { zones: ['paris-champs'], every: 23 * 3600e3, chance: 1, window: true }, // 164차 파리 사막메뚜기: 하루 한 번 30분 (locust164.ts) — 잡히면 그날은 끝
-  loting: { zones: ['hk-harbour'], every: 3 * 3600e3, chance: 0.3 }, // 128차 홍콩 부두의 로팅 (가끔 바다에서 올라온다)
-  mafiaboss: { zones: ['bkk-soi8-17', 'bkk-soi20-33', 'bkk-nana', 'bkk-phromphong'], every: 2 * 3600e3, chance: 0.3 },
-  bkkeater: { zones: ['bkk-nana', 'bkk-phromphong'], every: 6 * 3600e3, chance: 0.2 },
-};
 /** 30차 길 안내 칩: 미스 황(황색날개)이 알려 준 곳으로 화살표가 이끄는 동안 위에 뜬다 — ✕로 끈다 */
 function navChip(label: string | null) {
   document.querySelector('.nav-chip')?.remove();
@@ -1728,6 +1723,7 @@ const hooks: WorldHooks = {
   bossClaim(b, kid, peek) { return bossClaim(b, kid, !!peek); }, // 130차 채널 잠금
   talkLocked() { toast(X132[lang()].talkLock); },
   shot() { net.pokePos(); }, // 136차: 쏜 화살이 남의 화면에 늦지 않게 // 132차 싸우는 중엔 말 걸기 · 프로필 잠금 (끝나고 3초)
+  srvStreetSoon(zoneId) { return realm() === 'real' && !state.crusade && net.srvStreetFor(zoneId); }, // 166차 4-5b: 곧 서버가 필드 보스를 내는 방
   fbossDown(key, mine) {
     const fb = (state.fb ??= {});
     fb[key] = { due: Date.now() + (FB_REAL[key]?.every ?? 0), day: today(), dead: true };
