@@ -42,6 +42,7 @@ import { X163, MYNA_LINES } from './i163.ts';
 import { mynaCharSet, MYNA_SIZE } from './myna.ts';
 import { drawMic, drawShoulderCam, drawCamera, drawEasel, drawStool } from './paris162.ts';
 import { X167, COP_SHOUT, COP_ANGRY, RIOT_GAS } from './i167.ts';
+import { PARIS_PICK } from './i168.ts';
 import { X159 } from './i159.ts';
 import { X160 } from './i160.ts';
 import { X130 } from './i130.ts';
@@ -187,7 +188,7 @@ import { HANG164 } from './temple164.ts'; // 164차 천장에 매단 향 · 등
 import { locustOn } from './locust164.ts'; // 164차 사막메뚜기 (하루 한 번 30분)
 import { X164b } from './i164.ts';
 import { X165 } from './i165.ts';
-import { carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, toHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats } from '../../../packages/shared/src/rules.ts';
+import { pickRate, PARIS_PICKPOCKETS, PARIS_PICKPOCKETS_DAY, carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, toHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats } from '../../../packages/shared/src/rules.ts';
 
 /** 61차 후속: 빛 효과 단순하게 (슬림젯 등 일부 브라우저에서 가산 혼합 · 화면 필터가 화면을 하얗게 번쩍이게 할 때) */
 /** 115차 개발 서버 시험용: 주소 ?month=7 로 홍콩 옷의 달을 바꿔 본다 (배포판에선 늘 0 — 실제 달) */
@@ -1415,10 +1416,10 @@ export class WorldScene {
     else {
       this.setupCityHaze();
       for (let n = 0; n < PED_COUNT; n++) this.spawnNpc('passer');
-      // 160차 파리 시험 구역: 행인만 — 방콕식 거리의 적 · 염소 · 들개 · 택시 승강장 · 맨홀 공사 · 필드 보스는 아직 두지 않는다
+      // 160차 파리 시험 구역: 방콕식 거리의 적 · 염소 · 들개 · 맨홀 공사는 두지 않는다 — 169차: 거리의 적은 소매치기만 (rollThug · streetHostiles)
       const paris = this.zone.city === 'paris';
       // 21차: 거리의 적은 구역 위험도대로 뽑는다 (rollThug). 수는 그대로(14)
-      if (!paris) for (let n = 0; n < this.streetHostiles(); n++) this.spawnNpc('thug');
+      for (let n = 0; n < this.streetHostiles(); n++) this.spawnNpc('thug');
       if (this.realm === 'real') { this.setupStreetLife(decProps); for (let n = 0; n < (this.zone.id === 'seoul-gangnam' || this.zone.city === 'hk' || this.zone.city === 'paris' ? 26 : 10); n++) this.spawnNpc('passer'); this.setupCrowds(); } // 58차 · 124차 거리의 무리: 강남역~신논현은 최대 번화가 — 행인을 더 // 19차: 사람이 더 북적이게 · 42차: 시민을 더
       if (paris) { if (this.realm === 'real') { this.setupParis(); this.setupEtoile(); this.setupTaxiRanks(); this.spawnFieldBosses(); } /* 164차 파리 택시 승강장 · 사막메뚜기 · 162차 파리 사람들 — 아래 방콕 · 서울 · 홍콩 거리 생활은 건너뛴다 */ } else {
       if (this.realm === 'real' && Math.random() < 0.7) this.spawnGoat(); // 24차: 떠도는 염소 (구역마다 있을 수도, 없을 수도)
@@ -3360,6 +3361,7 @@ export class WorldScene {
    */
   /** 35차 새 거리의 적들 글 (i18n 키: pickpocket · pickpocketSub · pickpocketLook · …Lines · …Taunt · …Demand · …GiveUp) */
   private gangText(g: string, suf: string): string | string[] {
+    if (g === 'pickpocket' && suf === 'Demand' && this.zone.city === 'paris') return PARIS_PICK; // 169차 파리 소매치기는 프랑스 말로
     const L = t() as unknown as Record<string, string | string[]>, X = X128[lang()] as unknown as Record<string, string | string[]>; // 128차 괴이한 싱시
     return X[g + suf] ?? L[g + suf] ?? L['thug' + suf] ?? '';
   }
@@ -3416,7 +3418,14 @@ export class WorldScene {
       return;
     }
     // 아무렇지 않게 걷다가 가까이 오면 슬며시 붙는다 (말은 하지 않는다)
-    if (!w.aggroCool && !hidden && !w.pick && d < 7 && this.hooks.cash() > 20 && Math.random() < dt * 0.5) { w.stalk = 0.01; w.repathT = 0; }
+    if (!w.aggroCool && !hidden && !w.pick && d < 7 && this.hooks.cash() > 20 && Math.random() < dt * 0.5) { w.stalk = 0.01; w.repathT = 0; return; }
+    // 169차: 행인처럼 걷는다 (주석과 달리 제자리에 서 있기만 하던 것 — 서버의 소매치기와 같게) · 파리는 관광객이 다니는 보도 · 횡단보도 · 공원
+    if (w.path.length) return;
+    w.wait -= dt;
+    if (w.wait > 0) return;
+    w.wait = 2 + Math.random() * 5;
+    const to = randomWalkTileNear(this.zone, w.home[0], w.home[1], 6, this.zone.city === 'paris' ? ['walk', 'cross', 'park'] : ['walk', 'soi', 'cross']);
+    if (to) { const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), to[0], to[1]); if (path) w.path = path; }
   }
   private rollThug(spot: [number, number]): { weak?: Walker['weak']; gang?: Walker['gang'] } {
     const o = this.zone.origin ?? { i: 533, j: 512 }, hk = this.zone.city === 'hk';
@@ -3426,14 +3435,16 @@ export class WorldScene {
     const seoul = this.zone.id.startsWith('seoul') || this.zone.city === 'hk'; // 113차 홍콩 길막이는 조직(삼합회) 행동대장
     const r0 = Math.random();
     const ward = !!this.hooks.ward?.(); // 113차 타소인: 소인(소매치기 · 수금원)이 한동안 붙지 않는다
+    if (this.zone.city === 'paris') return { gang: 'pickpocket' }; // 169차 파리: 거리의 적은 소매치기뿐 (수는 streetHostiles — 타소인이면 0)
+    const rp = Math.random(), pr = pickRate(this.zone.city, this.zone.shop === false); // 169차: 도시별 소매치기 비율 (그 나라 통계 — rules.ts PICK_RATE)
     if (this.zone.harbour) { // 128차 부두: 시민은 산책하지만 거리의 적은 센 것들 — 괴이한 싱시(둘까지) · 행동대장 · 마피아 · 강도
       if (r0 < 0.16 && this.walkers.filter((x) => x.gang === 'singsi' && x.down <= 0).length < 2) return { gang: 'singsi' };
-      if (!ward && r0 < 0.2) return { gang: 'pickpocket' };
+      if (!ward && rp < pr) return { gang: 'pickpocket' };
       return { gang: r < 0.38 ? 'enforcer' : r < 0.72 ? 'mafia' : r < 0.88 ? 'robber' : 'wuxia' }; // 151차: 무에타이 파이터 → 무협소설 중독자 (홍콩다운 길거리 고수)
     }
-    if (!ward && r0 < (this.zone.shop === false ? 0.06 : 0.05)) return { gang: 'pickpocket' }; // 42차: 소매치기는 가끔만
+    if (!ward && rp < pr) return { gang: 'pickpocket' }; // 42차: 소매치기는 가끔만 → 169차: 서울 0.5% · 홍콩 1% · 방콕 2.5~3%
     if (!ward && r0 > 0.93 && this.hooks.cash() > 100) return { gang: 'collector' }; // 48차: 사채 수금원 — 돈 냄새를 맡고 온다 (어디서나 가끔)
-    if (r0 < (this.gangZone() ? 0.3 : 0.2)) return { gang: seoul ? 'enforcer' : 'boxer' };
+    if (r0 >= 0.05 && r0 < (this.gangZone() ? 0.3 : 0.2)) return { gang: seoul ? 'enforcer' : 'boxer' }; // 169차: 예전 소매치기 몫(5%)은 여느 적으로 (무에타이 · 행동대장 비율은 그대로)
     // 23차: 끝 구역(나나 · 프롬퐁)은 마피아만 — 무리 지어 덤빈다
     if (this.gangZone()) return { gang: 'mafia' };
     if (this.zone.shop === false && !hk) { // 113차 홍콩 한 구역은 아속 · 강남처럼 '가운데 구역' (취객 · 불량배 위주)
@@ -3493,6 +3504,7 @@ export class WorldScene {
     if (this.realm !== 'real') return THUG_COUNT;
     if (this.gangZone()) return MAFIA_COUNT + ROBBER_COUNT + THUG_COUNT + DRUNK_COUNT;
     if (this.zone.harbour) return 12; // 128차 홍콩 부두: 싸우러 오는 곳
+    if (this.zone.city === 'paris') return this.hooks.ward?.() ? 0 : (() => { const ck = bangkokClock(); return nightFactor(ck.h, ck.m) < 0.5; })() ? PARIS_PICKPOCKETS_DAY : PARIS_PICKPOCKETS; // 169차 파리: 소매치기만 — 관광객이 많은 낮에 더
     return this.zone.city === 'hk' ? 7 : this.zone.shop === false ? 9 : 5; // 113차 홍콩: 사이 구역보다 조금 덜
   }
   /** 42차: 골목(소이 · 빈터)이거나 구역 끝 언저리인가 — 거리의 적이 시비를 거는 곳 */
@@ -6932,7 +6944,7 @@ export class WorldScene {
     const streetThug = kind === 'thug' && this.realm === 'real' && weak !== 'shade' && !this.gangZone();
     for (let n = 0; n < (streetThug ? 12 : 6) && !spot; n++) {
       // 128차: 부두엔 골목이 없다 — 방파제·광장·산책로 어디든 적이 선다
-      const s = streetThug ? (this.zone.harbour ? randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 34, ['walk', 'lot', 'park', 'soi']) : n % 3 === 2 ? this.edgeSpot(p) : randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 30, ['soi'])) : randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 24, prefer);
+      const s = streetThug ? (this.zone.city === 'paris' ? randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 30, ['walk', 'cross', 'park']) : this.zone.harbour ? randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 34, ['walk', 'lot', 'park', 'soi']) : n % 3 === 2 ? this.edgeSpot(p) : randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 30, ['soi'])) : randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 24, prefer);
       if (s && this.bodies().every((b) => Math.hypot(s[0] - b.x, s[1] - b.y) > 9)) spot = s;
     }
     if (!spot) return;
@@ -12359,7 +12371,7 @@ export class WorldScene {
     if (this.zone.hell) return { passer: 0, thug: 0, monster: this.zone.hell.nave ? 0 : this.zone.hell.floor === 1 ? 22 : 12 }; // 145차 대회당 안쪽은 들판 괴물 없음
     if (this.realm === 'heaven') return { passer: PED_COUNT, thug: 0, monster: 0 };
     const busy = this.zone.id === 'seoul-gangnam' || this.zone.city === 'hk' || this.zone.city === 'paris'; // 162차: 처음 세운 행인 수와 같게 (방장이 되면 번화가 행인을 덜어 내던 것)
-    return { passer: PED_COUNT + (this.realm === 'real' ? (busy ? 26 : 10) : 0), thug: this.zone.city === 'paris' || (this.srvMobs && this.realm === 'real') ? 0 : this.streetHostiles(), monster: 0 }; // 166차 4-5a: 서버가 거리의 적을 굴리면 내 기기는 행인만 // 파리의 적은 복면 무리뿐 (방콕식 불량배를 채워 넣지 않는다)
+    return { passer: PED_COUNT + (this.realm === 'real' ? (busy ? 26 : 10) : 0), thug: this.srvMobs && this.realm === 'real' ? 0 : this.streetHostiles(), monster: 0 }; // 169차: 파리도 (소매치기만) // 166차 4-5a: 서버가 거리의 적을 굴리면 내 기기는 행인만 // 파리의 적은 복면 무리뿐 (방콕식 불량배를 채워 넣지 않는다)
   }
   /** 손님이 있으면 몹을 더 (손님 한 명에 8할씩, 셋까지) · 손님이 떠나면 아무도 없는 곳의 몹부터 줄인다 */
   private topUp() {
@@ -12505,7 +12517,7 @@ export class WorldScene {
       if (on) { for (const w of this.walkers.slice()) if ((w.street || w.fb) && !w.mirror && w.kind === 'thug') { if (this.player.target === w) this.player.target = null; this.removeWalker(w); } this.srvLooks.clear(); } // 4-5b: 내 기기가 낸 필드 보스도 (서버의 것이 온다)
       else {
         for (const [id, w] of this.mirrors) if (w.srv) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); this.mirrors.delete(id); }
-        if (this.netRole !== 'guest' && this.realm === 'real' && this.zone.city !== 'paris') for (let n = 0; n < this.streetHostiles(); n++) this.spawnNpc('thug'); // 관리자가 끄면 내 기기가 다시
+        if (this.netRole !== 'guest' && this.realm === 'real') for (let n = 0; n < this.streetHostiles(); n++) this.spawnNpc('thug'); // 관리자가 끄면 내 기기가 다시 (169차: 파리는 소매치기만)
         if (this.netRole !== 'guest' && this.realm === 'real' && (!this.zone.city || this.zone.harbour || this.zone.city === 'paris')) { this.fbHold = -1; this.spawnFieldBosses(); } // 4-5b: 필드 보스도 (내 기록대로)
       }
       return;

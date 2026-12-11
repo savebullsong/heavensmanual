@@ -13,3 +13,5 @@ export const X168: Record<Lang, T168> = {
   th: { interestToast: 'คนทวงหนี้หักดอกเบี้ยไปแล้ว — {n}' },
   en: { interestToast: 'The collector helped himself to the interest — {n}' },
 };
+/** 169차 파리 소매치기가 부딪히며 하는 말 (프랑스 말 그대로 — 진압 경찰의 외침처럼) */
+export const PARIS_PICK = ['Pardon, pardon !', 'Oh, excusez-moi !', 'Oups, désolé !', 'Pardon, je suis pressé !', 'Ah, pardon !'];

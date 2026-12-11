@@ -353,3 +353,26 @@ export function atonedPoints(deaths: number, climbs: number, climb = 10): number
 export function rebirthShare(atoned: number, per = 0.001, max = 0.1): number {
   return Math.min(max, Math.max(0, atoned) * per);
 }
+
+// ───────── 169차: 도시별 소매치기 비율 (그 나라 소매치기 통계를 바탕으로) ─────────
+/**
+ * 거리의 적이 하나 나올 때 그것이 소매치기일 확률. 새 도시에 소매치기를 둘 때는 그 나라 · 도시의 소매치기 통계를 먼저 보고 정한다.
+ *   통계 (경찰이 접수한 소매치기, 인구 10만 명당):
+ *   · 한국   — 경찰청: 2006년 3,083건 → 2015년 1,401건 (약 2.7건) · 그 뒤로도 줄어드는 쪽 · 지하철 · 취객 '부축빼기'가 남은 수법
+ *   · 홍콩   — 홍콩 경찰: 2023년 673건 · 2024년 476건 · 2025년 208건 (약 2.8~6.3건) · 붐비는 쇼핑가 · 지하철에 몰린다
+ *   · 방콕   — 태국 경찰은 소매치기만 따로 내지 않는다. 관광 후기 기준 '사기 + 소매치기' 1위(2025)지만 왕궁 · 짜뚜짝 · 차이나타운 · 카오산(옛 시가지)에 몰리고,
+ *              게임의 수쿰윗(아속 · 나나 · 프롬퐁)은 그 한복판이 아니다 → 서울 · 홍콩보다 조금 높게, 예전(5~6%)보다는 낮게
+ *   · 파리   — 2024년 10월까지 약 4만 5천 건(경찰 집계 보도) · 사람에 대한 폭력 없는 절도 99,110건(내무부 통계국 SSMSI, 1천 명당 47건) → 서울 · 홍콩의 수백 배.
+ *              파리에는 방콕식 불량배를 두지 않으므로 '비율' 대신 구역마다 소매치기 몇을 따로 둔다 (PARIS_PICKPOCKETS)
+ */
+export const PICK_RATE = { seoul: 0.005, hk: 0.01, bkk: 0.025, bkkSoi: 0.03 } as const;
+/** 파리 구역 하나에 늘 돌아다니는 소매치기 수 (관광객이 많은 낮에는 PARIS_PICKPOCKETS_DAY) */
+export const PARIS_PICKPOCKETS = 3;
+export const PARIS_PICKPOCKETS_DAY = 5;
+/** 그 구역의 소매치기 확률 — city 없음 = 방콕 · soi = 골목이 많은 사이 구역(shop === false) */
+export function pickRate(city: string | undefined, soi: boolean): number {
+  if (city === 'seoul') return PICK_RATE.seoul;
+  if (city === 'hk') return PICK_RATE.hk;
+  if (city === 'paris') return 0; // 파리는 PARIS_PICKPOCKETS 로 따로
+  return soi ? PICK_RATE.bkkSoi : PICK_RATE.bkk;
+}
