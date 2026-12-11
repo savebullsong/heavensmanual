@@ -2233,3 +2233,15 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .arcade-box .arc-x { background: none; border: 1px solid rgba(255, 255, 255, 0.25); color: #f4ecff; border-radius: 8px; width: 30px; height: 30px; }
 .arcade-box .arc-cv { display: block; border-radius: 10px; touch-action: none; cursor: pointer; max-width: 100%; }
 .arcade-box .arc-how { margin: 8px 2px 0; font-size: 12px; color: #cbb8ea; max-width: 320px; line-height: 1.45; }
+/* 169차 죽음 창: 이번 생의 선행 · 악행 — 높은 쪽을 크게 */
+.death .life-deeds { display: flex; gap: 10px; justify-content: center; margin: 14px 0 6px; }
+.death .ld { flex: 1; max-width: 170px; padding: 10px 8px 9px; border-radius: 6px; background: rgba(42, 31, 24, 0.7); border: 1px solid #4f3a28; opacity: 0.72; transition: opacity 0.6s; }
+.death .ld b { display: block; font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.death .ld span { display: block; margin-top: 4px; font-size: 12.5px; color: #b8a888; letter-spacing: 0.02em; }
+.death .ld.good b { color: #9fdcaa; }
+.death .ld.evil b { color: #e88a7c; }
+.death .ld.top { opacity: 1; transform: scale(1.06); }
+.death .ld.good.top { border-color: #6fae7b; box-shadow: 0 0 14px rgba(111, 174, 123, 0.35); }
+.death .ld.evil.top { border-color: #b8503f; box-shadow: 0 0 14px rgba(184, 80, 63, 0.4); }
+.death .ld.top b { font-size: 32px; }
+.death .verdict { font-size: 16px; margin-top: 12px; }

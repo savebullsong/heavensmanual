@@ -68,3 +68,15 @@ export const X169: Record<Lang, T169> = {
     released: 'Released. The street still smells of tear gas.',
   },
 };
+
+/** 169차 죽음 창 — 현실은 짧게 (죽음 사유 · 이번 생의 선행 · 악행 · 어디로 가는지 · 사후세계로 가기) · 지옥은 리스폰하기 · 천국(앞으로)은 부활하기 */
+export interface T169d {
+  good: string; evil: string;
+  toHeaven: string; toHell: string; toBorder: string;
+  go: string; respawn: string; respawnAt: string; revive: string;
+}
+export const X169d: Record<Lang, T169d> = {
+  ko: { good: '이번 생의 선행', evil: '이번 생의 악행', toHeaven: '천국으로 가게 됩니다.', toHell: '지옥으로 가게 됩니다.', toBorder: '어느 쪽으로도 기울지 않았습니다. 경계의 해변으로 가게 됩니다.', go: '사후세계로 가기', respawn: '리스폰하기', respawnAt: '리스폰하기 · {n}층', revive: '부활하기' },
+  th: { good: 'ความดีในชาตินี้', evil: 'ความชั่วในชาตินี้', toHeaven: 'คุณจะได้ไปสวรรค์', toHell: 'คุณจะต้องไปนรก', toBorder: 'ไม่เอนไปทางใดเลย คุณจะไปยังชายหาดแห่งเส้นแบ่ง', go: 'ไปยังโลกหลังความตาย', respawn: 'เกิดใหม่', respawnAt: 'เกิดใหม่ · ชั้น {n}', revive: 'ฟื้นคืนชีพ' },
+  en: { good: 'Good deeds this life', evil: 'Evil deeds this life', toHeaven: 'You will go to Heaven.', toHell: 'You will go to Hell.', toBorder: 'You leaned neither way. You will go to the Shore of the Border.', go: 'Go to the afterlife', respawn: 'Respawn', respawnAt: 'Respawn · Floor {n}', revive: 'Revive' },
+};

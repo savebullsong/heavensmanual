@@ -12011,8 +12011,9 @@ export class WorldScene {
   netPos(): NetPos {
     const p = this.player;
     const end = p.path.length ? p.path[p.path.length - 1] : null;
+    const at = this.passFrom ?? p; // 169차: 죽음의 장면 동안은 쓰러진 자리 그대로 (끌려가며 미끄러지던 몸이 남의 화면에 보이던 것)
     return {
-      x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, d: p.dir, m: p.path.length ? 1 : 0,
+      x: Math.round(at.x * 100) / 100, y: Math.round(at.y * 100) / 100, d: p.dir, m: p.path.length ? 1 : 0,
       t: end ? [end[0] + 0.5, end[1] + 0.5] : undefined,
       v: end ? Math.round(this.moveSpeed(p) * 10) / 10 : undefined, // 132차: 무게 · 가시밭 · 물가 · 활 당김까지 든 실제 빠르기 (예전엔 기본 빠르기만 보내 남의 화면에서 앞서 가다 뒤로 튀었다)
       a: p.act && p.act.anim !== 'fall' ? p.act.anim : undefined,
@@ -12087,8 +12088,11 @@ export class WorldScene {
   // 세상이 멈추고(차·사람·괴물 모두 그 자리에) 쓰러진 몸과 장면에 나오는 이들만 움직인다. 회색으로 바래는 것·글·어둠은 main(passage.ts)이 맡는다
   private passage = false;
   private passFx: ((dt: number) => void) | null = null;
+  /** 169차: 죽음의 장면이 시작된 자리 — 남에게는 몸이 그 자리에 누운 채로 보인다 (끌려가는 장면 · 저승사자 · 짐승의 손은 내 화면에만) */
+  private passFrom: { x: number; y: number } | null = null;
   passageStart() {
     this.passage = true;
+    this.passFrom = { x: this.player.x, y: this.player.y };
     for (const w of this.walkers) { w.path = []; w.target = null; if (w.bubble) w.bubble.visible = false; }
     this.ring.visible = false; this.reachRing.visible = false; this.arrow.visible = false; this.danger.clear();
     this.labelT = 0; this.drawLabel(null);
@@ -12142,19 +12146,40 @@ export class WorldScene {
   async hellTake(kind: 0 | 1 | 2) {
     const p = this.player, P = { x: p.x, y: p.y };
     if (kind === 0) {
+      // 169차 다듬기: 둘이 몸 양옆(머리 쪽)에 와서 쭈그려 팔을 잡고 · 일어나 끌려갈 쪽을 보고 나란히 걷는다 — 몸은 둘 뒤에서 조금 늦게 따라오며 흔들리고, 바닥엔 끌린 자국
+      // (예전: 하나는 앞 · 하나는 뒤 한 줄로 서서 몸과 같은 빠르기로 미끄러져, 손이 닿지 않은 몸이 혼자 떠가는 것처럼 보였다)
       const h = this.halfTiles();
+      const dv = { x: -Math.SQRT1_2, y: Math.SQRT1_2 }, nv = { x: Math.SQRT1_2, y: Math.SQRT1_2 }; // 끌고 갈 쪽(화면 왼쪽 아래) · 그와 직각
+      const side = (k: number, fwd: number, lat: number) => ({ x: P.x + dv.x * fwd + nv.x * lat * k, y: P.y + dv.y * fwd + nv.y * lat * k });
       const [L, R] = await Promise.all([this.passActor(PONCHO_DEMON, P.x - h, P.y + h), this.passActor(PONCHO_DEMON, P.x + h, P.y - h - 0.4)]);
-      const tIn = 3.0, v = (h * Math.SQRT2) / tIn;
-      this.glideTo(L, P.x - 0.6, P.y + 0.6, v); this.glideTo(R, P.x + 0.62, P.y - 0.62, v);
+      const sL = side(-1, 0.35, 0.8), sR = side(1, 0.35, 0.8); // 둘 사이를 조금 벌려 겹쳐 보이지 않게
+      const tIn = 3.0;
+      this.glideTo(L, sL.x, sL.y, Math.hypot(sL.x - L.x, sL.y - L.y) / tIn); this.glideTo(R, sR.x, sR.y, Math.hypot(sR.x - R.x, sR.y - R.y) / tIn);
       this.steps(tIn, true);
       await this.after(tIn * 1000 + 250);
-      L.dir = dirFromTile(P.x - L.x, P.y - L.y, L.dir); R.dir = dirFromTile(P.x - R.x, P.y - R.y, R.dir);
-      await this.after(1100);
-      // 끌고 간다: 화면 왼쪽 아래로 (몸은 둘 사이에서 질질 끌린다)
-      const T = { x: P.x - h - 1.5, y: P.y + h + 2.5 }, v2 = 0.95;
-      this.glideTo(L, T.x - 0.6, T.y + 0.6, v2); this.glideTo(p, T.x, T.y, v2); this.glideTo(R, T.x + 0.62, T.y - 0.62, v2);
-      this.steps(3.6, true);
-      await this.after(3200);
+      for (const d of [L, R]) d.dir = dirFromTile(P.x - d.x, P.y - d.y, d.dir); // 몸을 내려다본다
+      await this.after(700);
+      for (const d of [L, R]) d.act = { anim: 'doze', t: 0 }; // 쭈그려 팔을 잡는다
+      sfx.impact('blunt', this.spotOf(p));
+      await this.after(900);
+      for (const d of [L, R]) d.act = null;
+      for (const d of [L, R]) d.dir = dirFromTile(dv.x, dv.y, d.dir); // 일어나 끌고 갈 쪽을 본다
+      await this.after(350);
+      const T = { x: P.x - h - 2, y: P.y + h + 2 }, dist = Math.hypot(T.x - P.x, T.y - P.y), v2 = 0.9;
+      const trail = new Graphics(); trail.zIndex = P.x + P.y - 0.9; this.objects.addChild(trail);
+      const t0 = this.time, dur = dist / v2;
+      this.glideTo(L, sL.x + dv.x * dist, sL.y + dv.y * dist, v2); this.glideTo(R, sR.x + dv.x * dist, sR.y + dv.y * dist, v2); // 둘은 걷는다 (발 움직임)
+      this.passFx = () => { // 몸은 둘 뒤에서 걸음에 맞춰 당겼다 늦췄다 하며 따라오고 · 바닥엔 끌린 자국
+        const lead = Math.hypot(L.x - sL.x, L.y - sL.y);
+        const sway = 0.06 * Math.sin((this.time - t0) * 9.5);
+        const bl = Math.max(0, lead - 0.35 - sway); // 팔을 잡은 둘보다 반 칸쯤 뒤
+        p.x = P.x + dv.x * bl; p.y = P.y + dv.y * bl;
+        const [ax, ay] = iso(P.x, P.y), [bx, by] = iso(p.x, p.y);
+        trail.clear();
+        if (bl > 0.05) trail.moveTo(ax - 3, ay).lineTo(bx - 3, by).moveTo(ax + 3, ay).lineTo(bx + 3, by).stroke({ color: 0x2a1a16, alpha: 0.3, width: 2 });
+      };
+      this.steps(dur, true);
+      await this.after(Math.min(dur, 3.4) * 1000);
       return;
     }
     if (kind === 1) {
@@ -13686,6 +13711,7 @@ export class WorldScene {
 
   /** 다시 태어날 때 몸을 일으킨다 */
   revive(look: Look) {
+    this.passFrom = null; // 169차
     const p = this.player;
     this.passage = false; this.passFx = null; // 42차: 건너가는 장면이 끝났다
     this.endPlunge(); this.brink = null; p.sprite.rotation = 0; p.seatDy = 0; // 157차: 떨어지거나 가라앉은 몸을 되돌린다

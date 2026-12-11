@@ -31,7 +31,7 @@ import { streetReady, parisReady } from './street.ts';
 import { ARRIVALS, rollArrival, arrivalLook, type Arrival, type Look, type Outfit } from './character.ts';
 import { t, lang, setLang, LANGS, dictFor, type Lang } from './i18n.ts';
 import { X168 } from './i168.ts';
-import { X169, COP_STATION, PARIS_FINE_EUR } from './i169.ts';
+import { X169, X169d, COP_STATION, PARIS_FINE_EUR } from './i169.ts';
 import { load, save, freezeSaves, syncBank, bankCityOf, type Slot, type Stash, type BankCity } from './state.ts';
 import { X156b, nationalTax, REBIRTH_LEVY, TAX, type Illness, type TaxKey } from './i156b.ts';
 import { X157 } from './i157.ts';
@@ -7748,7 +7748,7 @@ function openGoatRoom(g: { reason: GkWhy; want: number; done?: boolean } | null,
 function leaveGoatRoom() {
   if (world?.zone.interior?.kind !== 'goatroom') return;
   if (state.gkWait) { delete state.gkWait; save(state); }
-  const fx = hellFall(true);
+  const fx = worldFade('hell', true, ''); // 169차: 글 없이 — 염소대왕 방에서 나와 위층(3층)으로 갈 때도 '아래로, 아래로…'가 뜨던 것
   fx.covered.then(() => {
     leaveInterior(true);
     const f = hellState().floor;
@@ -10409,7 +10409,8 @@ function showDeath(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'st
   const verdict = j.world === 'heaven' ? L.judgeHeaven : j.world === 'hell' ? L.judgeHell : L.judgeBorder; // 42차: 몇 층인지는 염소대왕이 말한다
   const el = document.createElement('div');
   el.className = 'death';
-  el.innerHTML = `<div class="death-box"><h1></h1><p class="cause"></p><p class="karma"></p><p class="money"></p><p class="verdict"></p><p class="closed"></p><button class="primary"></button></div>`;
+  // 169차: 짧게 — 죽음 사유 · 이번 생의 선행 · 악행(높은 쪽을 크게) · 어디로 가는지 · 사후세계로 가기 (돈 · 봉인 이야기는 다음 생에)
+  el.innerHTML = `<div class="death-box"><h1></h1><div class="life-deeds"><div class="ld good"><b></b><span></span></div><div class="ld evil"><b></b><span></span></div></div><p class="verdict"></p><button class="primary"></button></div>`;
   const lost = Math.floor(state.wallet ?? 0), kept = Math.floor(bankTotal());
   ecoLog('spend', 'death', lost);
   state.estateDue = true; // 156차(3): 현실에서 죽었다 — 다시 태어날 때 은행 예금에서 윤회 상속세를 뗀다
@@ -10420,18 +10421,20 @@ function showDeath(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'st
   const here = inside ? { x: inside.from.out.i + 0.5, y: inside.from.out.j + 0.5 } : world?.netPos();
   dropInterior(); // 방에서 죽었으면 방은 버리고 거리로 돌아간다
   save(state);
-  el.querySelector('.money')!.textContent = wonify([lost > 0 ? L.deathLost.replace('{n}', lost.toLocaleString('en-US')) : '', kept > 0 ? X156b[lang()].deathKept.replace('{n}', kept.toLocaleString('en-US')) : lost > 0 ? L.deathNoBank : '', sealed ? L.deathVault : ''].filter(Boolean).join(' '));
-  el.querySelector('h1')!.textContent = why ? whyText(why) : L.deathTitle; // 154차: 맨 위는 죽음의 이유 (붉게) — 아래 줄은 같은 말이라 비운다
-  el.querySelector('.cause')!.textContent = why ? '' : cause === 'car' ? L.deathCar : cause === 'starve' ? L.deathStarve : L.deathBeaten;
+  void kept; void sealed; // 169차: 죽음 창에서는 돈 · 봉인 이야기를 하지 않는다 (잃은 돈은 길에 흩어지고 가방은 우주새에 봉인되는 것은 그대로)
+  const XD = X169d[lang()];
+  el.querySelector('h1')!.textContent = why ? whyText(why) : cause === 'car' ? L.deathCar : cause === 'starve' ? L.deathStarve : cause === 'beaten' ? L.deathBeaten : L.deathTitle; // 죽음 사유
   if (why) el.classList.add('why');
-  el.querySelector('.karma')!.textContent = L.karma.replace('{g}', fmtKarma(d.good)).replace('{e}', fmtKarma(d.evil));
-  el.querySelector('.verdict')!.textContent = verdict;
-  const closed = el.querySelector('.closed')!;
+  const lg = el.querySelector('.ld.good')!, le = el.querySelector('.ld.evil')!;
+  lg.querySelector('b')!.textContent = fmtKarma(d.good); lg.querySelector('span')!.textContent = XD.good;
+  le.querySelector('b')!.textContent = fmtKarma(d.evil); le.querySelector('span')!.textContent = XD.evil;
+  if (d.good > d.evil) lg.classList.add('top'); else if (d.evil > d.good) le.classList.add('top'); // 선과 악 중 높은 쪽을 크게
+  el.querySelector('.verdict')!.textContent = j.world === 'heaven' ? XD.toHeaven : j.world === 'hell' ? XD.toHell : XD.toBorder;
+  void verdict;
   const btn = el.querySelector('button')!;
+  btn.textContent = XD.go; // 169차: 어느 쪽이든 '사후세계로 가기'
   if (j.world === 'hell') {
     // 2단계: 지옥 1~3층이 열렸다. 더 깊은 층으로 떨어질 영혼은 지금 열린 가장 깊은 층으로
-    closed.textContent = '';
-    btn.textContent = L.toHell;
     // 42차: 세상이 회색으로 멈추고, 판초 악마 · 저승사자 · 짐승의 손 가운데 하나가 데려간다 → 글 한 줄 → 어둠 → 염소대왕의 방 바닥에서 깨어난다
     btn.onclick = () => {
       el.remove();
@@ -10443,8 +10446,6 @@ function showDeath(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'st
     };
   } else if (j.world === 'border') {
     // 24차: 선악이 꼭 같은 영혼 — 귀신 대신 경계의 해변으로
-    closed.textContent = L.borderLine;
-    btn.textContent = L.toBorder;
     // 42차: 어디로도 가지 못한다 — 화면이 텔레비전처럼 꺼지고, 어둠 속 파도 소리, 해변에서 깨어난다 (글 없이)
     btn.onclick = () => {
       el.remove();
@@ -10455,8 +10456,6 @@ function showDeath(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'st
     void here;
   } else {
     // 3단계: 천국이 열렸다. 쌓은 선행은 환생할 때 영혼 경험치로 돌려받는다 (환생관에게)
-    closed.textContent = '';
-    btn.textContent = L.toHeaven;
     // 42차: 몸 위로 빛기둥, 넋이 떠오른다 → 천국의 문이 활짝 열리고 → 하얗게 바랜다(글 한 줄) → 황색날개가 곁에 와 있다
     btn.onclick = () => {
       el.remove();
@@ -12471,7 +12470,7 @@ function showHellDeath(suicide: boolean | 'oremet' = false, why?: DeathWhy) {
     (h.bank ?? 0) > 0 ? L.hellDeathBank.replace('{n}', Math.floor(h.bank ?? 0).toLocaleString('en-US')) : '',
   ].filter(Boolean).join(' ');
   const btn = el.querySelector('button')!;
-  btn.textContent = deeper ? L.hellSinkBtn.replace('{n}', String(deeper)) : rise ? L.hellWashBtn.replace('{n}', String(rise)) : L.hellRise;
+  { const XD = X169d[lang()]; btn.textContent = deeper || rise ? XD.respawnAt.replace('{n}', String(deeper || rise)) : XD.respawn; } // 169차: 지옥은 '리스폰하기' (다른 층에서 깨어나면 그 층을 함께)
   btn.onclick = () => {
     el.remove();
     if (!world) return;

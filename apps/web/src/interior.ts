@@ -4870,7 +4870,14 @@ function plaqueGlyph(g: CanvasRenderingContext2D, v: number, col: string) {
   const line = (pts: [number, number][]) => { g.beginPath(); pts.forEach(([x, y], n) => (n ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
   switch (v) {
     case 0: g.strokeRect(-2.6, -3.4, 5.2, 6.8); for (const y of [-1.6, 0, 1.6]) line([[-1.4, y], [1.4, y]]); break; // 사무국: 서류
-    case 1: line([[0, -1.6], [0, 3.2]]); g.beginPath(); g.moveTo(-0.9, 2.4); g.lineTo(0, 4.2); g.lineTo(0.9, 2.4); g.fill(); line([[-2.6, -1.8], [2.6, -1.8]]); line([[0, -1.8], [0, -3.6]]); g.beginPath(); g.arc(0, -4.2, 0.9, 0, Math.PI * 2); g.fill(); break; // 징벌국: 아래를 향한 칼
+    case 1: { // 징벌국: 한쪽으로 기운 저울 (169차 — 아래를 향한 칼이 십자가처럼 보이던 것)
+      line([[0, -3.6], [0, 3]]); line([[-1.8, 3.4], [1.8, 3.4]]); g.beginPath(); g.arc(0, -3.9, 0.55, 0, Math.PI * 2); g.fill();
+      line([[-3.4, -1.9], [3.4, -2.9]]); // 기운 들보 (오른쪽이 높다 — 왼쪽 접시가 무겁다)
+      line([[-3.4, -1.9], [-4.1, 0.9]]); line([[-3.4, -1.9], [-2.7, 0.9]]); line([[3.4, -2.9], [2.7, -0.1]]); line([[3.4, -2.9], [4.1, -0.1]]);
+      g.beginPath(); g.moveTo(-4.4, 0.9); g.quadraticCurveTo(-3.4, 2.4, -2.4, 0.9); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(2.4, -0.1); g.quadraticCurveTo(3.4, 1.4, 4.4, -0.1); g.closePath(); g.fill();
+      break;
+    }
     case 2: g.fillRect(-1.3, -0.4, 2.6, 4.2); g.beginPath(); g.moveTo(0, -4.6); g.quadraticCurveTo(2, -1.8, 0, -1.1); g.quadraticCurveTo(-2, -1.8, 0, -4.6); g.fill(); break; // 신앙국: 촛불
     case 3: g.beginPath(); g.arc(-1.7, -1.7, 1.8, 0, Math.PI * 2); g.stroke(); line([[-0.4, -0.4], [3.1, 3.1]]); line([[1.7, 1.7], [2.8, 0.6]]); line([[2.5, 2.5], [3.5, 1.5]]); break; // 통행국: 열쇠
     case 4: g.strokeRect(-2.1, -3, 4.2, 6); g.beginPath(); g.ellipse(0, -3.1, 3.1, 0.9, 0, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.ellipse(0, 3.1, 3.1, 0.9, 0, 0, Math.PI * 2); g.stroke(); line([[-1, -0.8], [1, -0.8]]); line([[-1, 0.8], [1, 0.8]]); break; // 청원국: 두루마리
