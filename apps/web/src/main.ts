@@ -31,6 +31,7 @@ import { streetReady, parisReady } from './street.ts';
 import { ARRIVALS, rollArrival, arrivalLook, type Arrival, type Look, type Outfit } from './character.ts';
 import { t, lang, setLang, LANGS, dictFor, type Lang } from './i18n.ts';
 import { X168 } from './i168.ts';
+import { X169, COP_STATION, PARIS_FINE_EUR } from './i169.ts';
 import { load, save, freezeSaves, syncBank, bankCityOf, type Slot, type Stash, type BankCity } from './state.ts';
 import { X156b, nationalTax, REBIRTH_LEVY, TAX, type Illness, type TaxKey } from './i156b.ts';
 import { X157 } from './i157.ts';
@@ -1841,6 +1842,7 @@ const hooks: WorldHooks = {
   heavenTaxi(stop) { void heavenTaxi(stop); }, // 53차 천국 택시 천사
   mallSpot(kind) { void mallSpot(kind); }, // 52차 실내 몰
   cab(where) { void (where === 'back' ? cabBack() : cabTalk('rank')); }, // 87차 택시 기사 · 89차 시내 어디든
+  parisArrest() { void parisArrest(); }, // 169차 진압 경찰에게 연행
   hk(role, name) { void hkTalk(role, name); }, // 113차 홍콩 거리 사람
   ward() { return (state.hkWard ?? 0) > Date.now(); }, // 113차 타소인
   cabHail() { void cabTalk('street'); }, // 89차 길에서 불러 세운 택시
@@ -11931,6 +11933,33 @@ async function cabRide(d: CabDest, city: City) {
   }
 }
 /** 87차: 공항 입구 안에서 기다리는 기사 (말을 걸거나 출구로 걸어가면) — 88차: 돈이 모자라면 일단 태우고, 시내에 내리자마자 요금을 내라며 덤빈다 (도망치거나 싸운다) */
+/** 169차 파리: 진압 경찰을 거듭 쳐 연행됐다 — 승합차 · 유치장 하룻밤 · 벌금(금지된 시위 참가 정액 135유로) · 악행 · 처음 들어선 큰길에서 풀려난다 */
+async function parisArrest() {
+  const w = world;
+  if (!w) return;
+  for (let k = 0; k < 40 && (busy || dlg.isOpen); k++) await new Promise((r) => setTimeout(r, 250)); // 다른 대화가 열려 있으면 끝나기를 기다린다
+  if (world !== w || w.isDead || busy || dlg.isOpen) { w.arrestCancel(); return; } // 떠났다 · 쓰러졌다 · 다른 일이 끝나지 않았다
+  const X = X169[lang()];
+  busy = true;
+  closeMenus();
+  dlg.open({ name: '', monologue: true }); await dlg.say(X.cuffed[1]); dlg.close();
+  const fx = loadFx(X.station);
+  await fx.covered;
+  w.parisReleased();
+  fx.done();
+  dlg.open({ name: '', monologue: true }); for (const l of X.cell) await dlg.say(l); dlg.close();
+  dlg.open({ name: X.officer });
+  for (const l of COP_STATION) await dlg.say(l);
+  const fine = Math.round(PARIS_FINE_EUR / EUR_RATE), have = Math.max(0, Math.floor(state.wallet ?? 0)), paid = Math.min(have, fine);
+  state.wallet = have - paid;
+  ecoLog('spend', 'fine', paid);
+  recordDeed('copAssault');
+  save(state); updateHud();
+  await dlg.say(paid <= 0 ? X.finedNone : (paid < fine ? X.finedShort : X.fined).replace('{n}', moneyText(paid)));
+  dlg.close();
+  busy = false;
+  toast(X.released);
+}
 async function cabBack() {
   // 90차: 공항에서 나올 때도 시내 행선지를 고른다 (승강장 · 길 택시와 같은 목록, 공항만 빠진다)
   await cabTalk('airport');

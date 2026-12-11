@@ -43,6 +43,7 @@ import { mynaCharSet, MYNA_SIZE } from './myna.ts';
 import { drawMic, drawShoulderCam, drawCamera, drawEasel, drawStool } from './paris162.ts';
 import { X167, COP_SHOUT, COP_ANGRY, RIOT_GAS } from './i167.ts';
 import { PARIS_PICK } from './i168.ts';
+import { X169, COP_LAST, COP_ARREST } from './i169.ts';
 import { X159 } from './i159.ts';
 import { X160 } from './i160.ts';
 import { X130 } from './i130.ts';
@@ -630,6 +631,8 @@ export interface MobOut {
 export interface WorldHooks {
   /** 87차: 택시 기사에게 말을 걸었다 — 거리 끝에서는 공항으로, 공항 안에서는 시내로 */
   cab?(where: 'city' | 'back'): void;
+  /** 169차 파리: 진압 경찰을 거듭 쳐 연행된다 (유치장 · 벌금 · 풀려남) */
+  parisArrest?(): void;
   /** 89차: 길에서 불러 세운 택시 곁에 닿았다 (행선지 고르기) */
   cabHail?(): void;
   /** 87차: 누른 쪽으로 걷지 못하고 서 있었다 — 그때 형편 한 줄 (관리자 정보 서랍에 남긴다) */
@@ -9732,11 +9735,42 @@ export class WorldScene {
     sfx.impact('blunt', this.spotOf(c));
     this.burst(c.x, c.y, 0xc8d0d8, 8);
     p.target = null;
+    // 169차 연행: 1분 안에 세 번(1.5초 넘게 떨어진 주먹만 센다) — 첫 번째는 가스 · 두 번째는 마지막 경고 · 세 번째는 수갑
+    if (this.arresting) return;
+    this.copHits = this.copHits.filter((at) => this.time - at < 60);
+    if (!this.copHits.length || this.time - this.copHits[this.copHits.length - 1] > 1.5) this.copHits.push(this.time);
+    if (this.copHits.length >= 3) { this.copArrest(c); return; }
+    if (this.copHits.length === 2 && !this.copWarned) { this.copWarned = true; c.bubble?.destroy(); c.bubble = undefined; this.bubble(c, COP_LAST[Math.floor(Math.random() * COP_LAST.length)]); this.hooks.notice(X169[lang()].copWarn); }
     if (!c.bubble) this.bubble(c, COP_ANGRY[Math.floor(Math.random() * COP_ANGRY.length)]);
     if (this.copAngryT > 0) return;
     this.copAngryT = 4;
     this.thought(X.struck[Math.floor(Math.random() * X.struck.length)], 'h');
     for (let n = 0; n < 2; n++) setTimeout(() => { if (!this.root.destroyed && !this.zone.interior) this.fireTearGas([p.x + (Math.random() - 0.5) * 1.2, p.y + (Math.random() - 0.5) * 1.2], c); }, 300 + n * 650);
+  }
+  private copHits: number[] = [];
+  private copWarned = false;
+  private arresting = false;
+  /** 169차: 수갑 — 그 경찰이 다가와 붙잡고, 잠시 뒤 유치장으로 (main.ts parisArrest) */
+  private copArrest(c: Walker) {
+    const p = this.player;
+    if (this.arresting || this.dead || !this.hooks.parisArrest) return;
+    this.arresting = true; this.copHits = []; this.copWarned = false;
+    p.target = null; p.path = []; this.stun = Math.max(this.stun, 2.2);
+    c.bubble?.destroy(); c.bubble = undefined;
+    this.bubble(c, COP_ARREST[Math.floor(Math.random() * COP_ARREST.length)]);
+    c.dir = dirFromTile(p.x - c.x, p.y - c.y, c.dir);
+    sfx.siren(this.spotOf(c), 2.5);
+    this.thought(X169[lang()].cuffed[0], 'h');
+    setTimeout(() => { if (this.root.destroyed) return; if (this.dead) { this.arresting = false; return; } this.hooks.parisArrest?.(); }, 1700);
+  }
+  /** 169차: 연행을 그만둔다 (다른 대화가 오래 열려 있었다) */
+  arrestCancel() { this.arresting = false; this.copHits = []; this.copWarned = false; }
+  /** 169차: 유치장에서 풀려났다 — 처음 들어선 자리(개선문 쪽 큰길)에 · 가스 · 경고는 지운다 */
+  parisReleased() {
+    const z = this.zone;
+    this.arresting = false; this.copHits = []; this.copWarned = false;
+    this.gasT = 0; this.stun = 0;
+    this.placeNear(z.spawn.i, z.spawn.j);
   }
   private dropTmpFire(f: { f: WorldScene['liveFires'][number]; sm: WorldScene['smokes'][number] | null }) {
     f.f.g.destroy(); const a = this.liveFires.indexOf(f.f); if (a >= 0) this.liveFires.splice(a, 1);

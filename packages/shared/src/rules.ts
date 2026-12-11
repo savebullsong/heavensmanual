@@ -125,6 +125,7 @@ export const DEED_TABLE = {
   angelAssault: { kind: 'evil', points: 5, exp: 0, note: '천사 공격·유혹 — 현실로 강제 환생' },
   hellSoulHit: { kind: 'evil', points: 2, exp: 20, note: '지옥에서 다른 영혼 공격' },
   borderHit: { kind: 'evil', points: 3, exp: 0, note: '경계의 해변에서 손을 듦 — 맞은 이마다 한 번 (114차 · 경험치 없음)' },
+  copAssault: { kind: 'evil', points: 3, exp: 0, note: '파리 진압 경찰을 거듭 쳐 연행됨 (169차 · 유치장 하룻밤 · 벌금)' },
   // 카르마 변화 없음
   hellMonster: { kind: 'none', points: 0, exp: 10, note: '지옥 괴물 처치 — 경험치 = 10 × 층' },
   labor: { kind: 'none', points: 0, exp: 0, note: '노동 — 돈만 번다' },
