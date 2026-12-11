@@ -2598,16 +2598,20 @@ function lookoutAt(at: string) {
   return { fi, fj, front: !f || (f.v ?? 0) % 10 === 1 };
 }
 /**
- * 발밑 주사위 둘 (더위 · 추위 주사위와 같은 모양): 합이 2(뱀눈)면 미끄러진다 — 1/36.
- * 몸이 반 넘게 묶였거나(체력 칸) 방금 술을 마셨으면 하나씩 더 미끄럽다 (합 3 이하 3/36 · 4 이하 6/36)
+ * 발밑 주사위 둘 (더위 · 추위 주사위와 같은 모양) — 165차: 옥상은 떨어지라고 만든 곳이라 다섯에 하나는 미끄러진다 (예전 1/36).
+ * 몸이 반 넘게 묶였거나(체력 칸) 방금(10분 안) 술을 마셨으면 하나마다 열에 하나씩 더 미끄럽다 (20% → 30% → 40%).
+ * 먼저 미끄러지나를 정하고, 주사위 눈은 그에 맞게 보인다 — 미끄러지면 합이 낮은 눈(4 이하 · 더 미끄러울수록 한 칸씩 위까지), 버티면 그보다 높은 눈
  */
+const ROOF_SLIP = 0.2;
 function roofDice(): Promise<boolean> {
   return new Promise((res) => {
     const X8 = X158[lang()];
-    const lim = 2 + (capFrac() < 0.5 ? 1 : 0) + (Date.now() - roofDrinkAt < 10 * 60e3 ? 1 : 0);
-    let a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 6);
-    if (roofSlipForce !== null) { [a, b] = roofSlipForce ? [1, 1] : [4, 5]; roofSlipForce = null; }
-    const slip = a + b <= lim;
+    const extra = (capFrac() < 0.5 ? 1 : 0) + (Date.now() - roofDrinkAt < 10 * 60e3 ? 1 : 0), lim = 4 + extra;
+    const slip = roofSlipForce !== null ? roofSlipForce : Math.random() < ROOF_SLIP + extra * 0.1;
+    roofSlipForce = null;
+    const pairs: [number, number][] = [];
+    for (let x = 1; x <= 6; x++) for (let y = 1; y <= 6; y++) if (slip ? x + y <= lim : x + y > lim) pairs.push([x, y]);
+    const [a, b] = pairs[Math.floor(Math.random() * pairs.length)];
     const el = document.createElement('div'); el.className = 'env-dice roof';
     el.innerHTML = '<i class="dc-cube"></i><i class="dc-cube"></i><b></b>';
     const [c1, c2] = [...el.querySelectorAll('.dc-cube')] as HTMLElement[], lab = el.querySelector('b') as HTMLElement;
