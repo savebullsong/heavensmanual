@@ -74,6 +74,7 @@ import { succLines, succRegion } from './i170s.ts';
 import { X170c } from './i170c.ts';
 import { X170j } from './i170j.ts';
 import { X170w } from './i170w.ts';
+import { X172, HOSTEL_FEE } from './i172.ts';
 import { initSocial, setLootReq, partyInvite, tradeInvite, splitCash, rollLoot, refreshParty, tradePeerGone, partyNow } from './social.ts';
 import { hellPassage, heavenPassage, borderPassage, type Passage } from './passage.ts';
 import { artUrl } from './art.ts';
@@ -1614,6 +1615,7 @@ function leaveShop() {
 // ───────────────────────── 거리에서 오는 일 ─────────────────────────
 let regenGlowT = 0; // 49차: 체력 막대 차오름 빛
 const hooks: WorldHooks = {
+  busy: () => busy || dlg.isOpen, // 172차 소매치기 이벤트는 대화 · 장면 중엔 쉰다
   noShots() {
     const wi = state.equip?.weapon ? itemByKey(state.equip.weapon) : null;
     const L = t();
@@ -3560,7 +3562,7 @@ function clerkTalk(skipBoss = false) {
   if (info.store === 'furniture') { void openFurnStore(info.name); return; }
   if (info.kind === 'clinic' && realm() === 'heaven') { void heraldTalk(); return; } // 151차 천국 헤럴드 의원
   if (info.kind === 'arcade') { void arcadeTalk(info.name); return; }
-  if (info.store === 'mart' || info.store === 'pharmacy' || info.store === 'food' || info.store === 'cafe' || info.store === 'tools' || info.store === 'dept' || info.store === 'antique' || info.store === 'clothes') { openStore(info.store, info.name, info.cuisine); return; }
+  if (info.store === 'mart' || info.store === 'pharmacy' || info.store === 'food' || info.store === 'cafe' || info.store === 'tools' || info.store === 'dept' || info.store === 'antique' || info.store === 'clothes' || info.store === 'jewel') { openStore(info.store, info.name, info.cuisine); return; } // 172차 보석 가게
   const opts: { label: string; danger?: boolean; act: () => void }[] = [];
   const faith = ['temple', 'church', 'mosque', 'gurdwara'].includes(info.kind);
   if (faith) {
@@ -3613,6 +3615,14 @@ function clerkTalk(skipBoss = false) {
     opts.push({ label: L.drinkBtn, act: () => { if (pay(80)) { world?.heal(60); toast(L.drank); } } });
     // 88차 천국의 바: 지옥 가루를 띄운 칵테일 '에틸라-52' (아주 비싸다 — 체력을 가득 채우고 몸에 잠깐 신기루 빛)
     if (realm() === 'heaven') opts.push({ label: L.eth52Btn.replace('{p}', moneyText(ETH52_PRICE)), act: () => { if (pay(ETH52_PRICE)) { healFull(); world?.ethylaGlow(); sfx.sparkle(true); toast(pick(L.eth52Drank), 'good'); } } });
+  } else if (info.kind === 'hostel') {
+    // 172차 호스텔: 다인실 침대 한 칸 — 호텔보다 싸다. 자고 나면 피로가 모두 풀린다 (호텔과 같다)
+    const X = X172[lang()], fee = HOSTEL_FEE[hereCity() as keyof typeof HOSTEL_FEE] ?? HOSTEL_FEE.bkk;
+    opts.push({ label: X.hostelSleep.replace('{p}', moneyText(fee)), act: () => { if (pay(fee)) void sleepScene(pick(X.hostelDream), false).then(() => { const f0 = state.fatigue ?? 0; if (f0 > 0) { state.fatigue = 0; lockTick(); save(state); setTimeout(() => fatReport(f0), 700); } }); } });
+    opts.push({ label: L.act.close, act: () => undefined });
+    save(state);
+    openTargetMenu(info.name, X.hostelSub, opts, window.innerWidth / 2, window.innerHeight * 0.38);
+    return;
   } else if (info.kind === 'lobby') {
     // 47차: 호텔에서 방을 잡고 잔다 (현실의 집에서는 잠이 오지 않는다)
     const fee = realm() === 'heaven' ? 300 : 1500;
@@ -11849,7 +11859,7 @@ async function cabDests(city: City, fromAirport = false): Promise<CabDest[]> {
   const clinicPen = (b: Building) => { const ts = ((b as Building & { pois?: { t: string }[] }).pois ?? []).map((q) => q.t); if (ts.includes('hospital')) return 0; if (ts[0] === 'dentist' || ts[0] === 'veterinary') return -1; return 400; };
   for (const z of zones) {
     if (!z || !CITY_IDS[city].includes(z.id)) continue;
-    if (z.id === homeZone() && z.shop !== false) consider('ujusae', z, -1, z.door.i, z.door.j); // 113차: 우주새가 없는 도시(홍콩)는 빼고
+    // 172차: 택시는 우주새로 가지 않는다 — 우주새로 돌아가는 길은 일기장 (예전엔 행선지 맨 위에 우주새가 있었다)
     z.buildings.forEach((b, k) => {
       const kind = cabKindOf(b); if (!kind) return;
       const f = buildingFront(z, b); if (!f) return; // 문 앞에 걸어 닿을 수 없는 건물은 빼고
@@ -14254,7 +14264,7 @@ function commitStats() {
   updateHud();
 }
 // ───────────────────────── 거리 가게 (편의점·약국·식당·카페) ─────────────────────────
-function openStore(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept' | 'antique' | 'clothes' | 'hawker', name: string, cuisine?: string) {
+function openStore(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept' | 'antique' | 'clothes' | 'jewel' | 'hawker', name: string, cuisine?: string) {
   closeMenus();
   document.querySelector('.store-panel')?.remove();
   const L = t();
@@ -14262,7 +14272,7 @@ function openStore(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept
   el.className = 'store-panel shop-menu';
   el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><p class="store-line"></p><div class="menu-list"></div>`;
   el.querySelector('.menu-head b')!.textContent = name;
-  el.querySelector('.store-line')!.textContent = kind === 'hawker' ? pick(L.hkHawkerHi) : kind === 'clothes' ? L.storeClothes : kind === 'tools' ? L.storeTools : kind === 'dept' ? L.storeDept : kind === 'antique' ? L.storeAntique : L.storeLine;
+  el.querySelector('.store-line')!.textContent = kind === 'hawker' ? pick(L.hkHawkerHi) : kind === 'clothes' ? L.storeClothes : kind === 'tools' ? L.storeTools : kind === 'dept' ? L.storeDept : kind === 'antique' ? L.storeAntique : kind === 'jewel' ? X172[lang()].storeJewel : L.storeLine;
   (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => el.remove();
   const list = el.querySelector('.menu-list')!;
   let mode: StoreMode = 'buy';

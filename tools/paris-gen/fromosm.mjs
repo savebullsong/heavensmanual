@@ -7,6 +7,7 @@
 // - 그랑 팔레 · 엘리제궁 같은 실제 기관 건물은 이름 없는 건물 (그랑 팔레는 다음 단계의 명소 그림 자리만 비워 둔다)
 // - 소품: 파리 가로등 · 네모로 다듬은 가로수 두 줄 · 모리스 기둥 · 신문 가판대 · 카페 테이블 · 폭동 흔적(불탄 차 · 불탄 스쿠터 더미 · 바리케이드)
 import { readFileSync, writeFileSync } from 'node:fs';
+import { makeNamer } from './frnames.mjs';
 
 const [inFile, outFile] = process.argv.slice(2);
 const full = JSON.parse(readFileSync(inFile, 'utf8'));
@@ -106,19 +107,8 @@ const ARC = { i0: SC.i - 5, j0: SC.j - 10, w: 10, d: 20 };
 for (let j = ARC.j0; j < ARC.j0 + ARC.d; j++) for (let i = ARC.i0; i < ARC.i0 + ARC.w; i++) setT(i, j, 'b');
 list.push({ ...ARC, h: 860, cat: 'landmark', lmk: 'arc' });
 
-// ── 이름: 지도 이름은 모두 버리고 업종에 맞는 프랑스어 이름 (이 세상에 없는 가게)
-const NAMES = {
-  restaurant: ['Brasserie Lucienne', 'Le Bistrot d’Armand', 'Chez Margaux', 'La Table de Théo', 'Le Petit Saint-Clair', 'Brasserie du Matin', 'Maison Vauclair'],
-  cafe: ['Café des Tilleuls', 'Café Hortense', 'Le Café du Rond-Point', 'Café Mirabelle', 'Café de l’Aube'],
-  fast_food: ['Croque & Co', 'Le Comptoir Rapide'], bar: ['Bar Odile', 'Le Zinc Bleu'], pub: ['Le Zinc Bleu'],
-  clothes: ['Maison Aubrac', 'Atelier Céleste', 'Maison Delaunay', 'Valère Paris', 'Ondine'], shoes: ['Bottier Gérard', 'Souliers Mathis'], jewelry: ['Joaillerie Fauré'], perfumery: ['Parfums Solène'],
-  bakery: ['Boulangerie Marcel', 'Au Pain de Léon'], pastry: ['Pâtisserie Clémence'], confectionery: ['Chocolats Bastien'],
-  pharmacy: ['Pharmacie des Champs'], chemist: ['Pharmacie des Champs'], hotel: ['Hôtel Valmont', 'Hôtel Saint-Aubin', 'Hôtel de Brienne'],
-  bank: ['Banque Lumière', 'Crédit Orée'], cinema: ['Cinéma Le Lumière'], theatre: ['Théâtre des Saisons'], books: ['Librairie Colette'], newsagent: ['Tabac-Presse'], tobacco: ['Tabac-Presse'],
-  gift: ['Souvenirs de Paris'], car: ['Garage Mistral'], cosmetics: ['Beauté Anaïs'], optician: ['Optique Lenoir'], supermarket: ['Épicerie du Coin'], convenience: ['Épicerie du Coin'],
-};
-const used = {};
-const nameFor = (t) => { const L = NAMES[t] ?? NAMES.clothes; const k = (used[t] = (used[t] ?? -1) + 1); return L[k % L.length]; };
+// ── 이름: 지도 이름은 모두 버리고 업종에 맞는 프랑스어 이름 (이 세상에 없는 가게) — 172차: frnames.mjs (구역 안에서 한 번씩, 같은 업종에 같은 성 · 이름 없이)
+const nameFor = makeNamer();
 for (const b of list) {
   delete b.name;
   if (b.cat === 'ujusae') { b.cat = 'shop'; b.pois = [{ t: 'clothes' }]; delete b.sign; }

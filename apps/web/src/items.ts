@@ -26,7 +26,7 @@ export interface ItemDef {
   /** 54차 짐꾼 가방 · 리어카: 가지고 있으면 무게 한도가 는다 (리어카는 걸음이 조금 느려진다) */
   carry?: number; slow?: number;
   name: Record<Lang, string>;
-  store?: 'dumi' | 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star' | 'peddler'; // 88차 peddler: 3층 잡상인만 (마늘 · 양파) // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
+  store?: 'jewel' | 'paris' | 'dumi' | 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star' | 'peddler'; // 88차 peddler: 3층 잡상인만 (마늘 · 양파) // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
   now?: boolean; // 가게에서 바로 먹는다 (가방에 넣지 않음)
   hell?: boolean; // 지옥의 우주새(황혼)에서만, 노전으로 판다
   /** 45차 천국의 물건: 천국(과 노을과의 지옥 정벌)에서만 쓴다 · 현실·지옥에서 팔리지 않는다 · 환생하면 사라진다 */
@@ -80,7 +80,7 @@ export interface ItemDef {
   /** 79차: 무게를 따로 정한 물건 */
   kg?: number;
   /** 127차: 이 도시의 우주새만 판다 (앵무새 먹이) */
-  city?: 'bkk' | 'seoul' | 'hk';
+  city?: 'bkk' | 'seoul' | 'hk' | 'paris';
   /** 146차: 지니면(장비하면) 치명타 확률이 이만큼 (퍼센트 포인트 — 1 = +1%) */
   crit?: number;
   /** 146차 쌍검: 두 손에 한 자루씩 — 방패를 들 수 없고, 번갈아 휘둘러 공격 간격이 0.78배 */
@@ -401,6 +401,16 @@ export const ITEMS: ItemDef[] = [
   { key: 'tamescroll', cat: 'goods', price: 2_400, hell: true, store: 'luka', use: 'tame', icon: 'scroll', name: { ko: '길들이기 주문서', th: 'ม้วนคาถาฝึกสัตว์', en: 'Taming scroll' } },
   { key: 'drownlocket', cat: 'armor', price: 330_000, def: 2, wear: 'neck', hell: true, floor: 7, store: 'drop', icon: 'amulet', tint: '#5a8a8a', name: { ko: '익사자의 로켓', th: 'ล็อกเก็ตของผู้จมน้ำ', en: "Drowned man's locket" } },
   // 59차 현실의 드랍 전용: 가게에서 팔지 않는다 · 거리의 적이 아주 드물게 떨군다
+  // ───── 172차 현실 장신구: 보석 가게 · 백화점에서 판다 — 아주 비싸고 방어는 1뿐 (지니는 값 · 되팔 값이 이유) ─────
+  { key: 'goldring', cat: 'armor', price: 48_000, def: 1, wear: 'ring', store: 'jewel', icon: 'ring', tint: '#e2b43a', name: { ko: '18K 금반지', th: 'แหวนทอง 18K', en: '18K gold ring' } },
+  { key: 'platinumband', cat: 'armor', price: 96_000, def: 1, wear: 'ring', store: 'jewel', icon: 'ring', tint: '#d6dbe2', name: { ko: '백금 반지', th: 'แหวนแพลทินัม', en: 'Platinum band' } },
+  { key: 'diamondring', cat: 'armor', price: 680_000, def: 1, wear: 'ring', store: 'jewel', icon: 'ring', tint: '#eaf4ff', name: { ko: '1캐럿 다이아몬드 반지', th: 'แหวนเพชร 1 กะรัต', en: '1-carat diamond ring' } },
+  { key: 'goldnecklace', cat: 'armor', price: 72_000, def: 1, wear: 'neck', store: 'jewel', icon: 'amulet', tint: '#e8c040', name: { ko: '18K 금목걸이', th: 'สร้อยคอทองคำ 18K', en: '18K gold necklace' } },
+  { key: 'pearlnecklace', cat: 'armor', price: 145_000, def: 1, wear: 'neck', store: 'jewel', icon: 'amulet', tint: '#f4efe4', name: { ko: '진주 목걸이', th: 'สร้อยคอไข่มุก', en: 'Pearl necklace' } },
+  { key: 'goldhoops', cat: 'armor', price: 34_000, def: 1, wear: 'ear', store: 'jewel', icon: 'earring', tint: '#e2b43a', name: { ko: '금 링 귀걸이', th: 'ต่างหูห่วงทอง', en: 'Gold hoop earrings' } },
+  { key: 'diamondstuds', cat: 'armor', price: 210_000, def: 1, wear: 'ear', store: 'jewel', icon: 'earring', tint: '#eef6ff', name: { ko: '다이아몬드 귀걸이', th: 'ต่างหูเพชร', en: 'Diamond stud earrings' } },
+  // 172차: 새 나라의 도시를 만들 때마다 그 나라다운 무기 · 방어구 하나를 거리 가게에서 판다 — 프랑스(파리): 왕실 총사의 푸른 망토(카자크) 복각품, 파리 옷 가게에서만
+  { key: 'casaque', cat: 'armor', price: 15_000, def: 2, wear: 'back', store: 'paris', city: 'paris', sprite: 'trench', icon: 'cape', tint: '#24408e', cape: { swift: 0.04 }, name: { ko: '총사의 푸른 망토', th: 'ผ้าคลุมสีน้ำเงินของทหารเสือ', en: "Musketeer's blue casaque" } },
   { key: 'goldchain', cat: 'armor', price: 10500, def: 1, wear: 'neck', store: 'drop', icon: 'amulet', tint: '#e0b437', name: { ko: '끊어진 금목걸이', th: 'สร้อยทองขาด', en: 'Snapped gold chain' } },
   { key: 'amulet', cat: 'armor', price: 18000, def: 2, wear: 'neck', store: 'drop', icon: 'amulet', tint: '#c8a060', name: { ko: '낡은 부적 목걸이', th: 'สร้อยพระเครื่องเก่า', en: 'Worn amulet necklace' } },
   { key: 'signetring', cat: 'armor', price: 36000, def: 1, wear: 'ring', store: 'drop', steal: 0.01, icon: 'ring', tint: '#d8b048', name: { ko: '두목의 인장 반지', th: 'แหวนตราของหัวหน้าแก๊ง', en: "Boss's signet ring" } },
@@ -672,6 +682,7 @@ function parisMenu(kind: string, _cuisine: string | undefined, seed: string): { 
     let h = 0; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     return PARIS_MENUS[['brasserie', 'bistro', 'table'][h % 3]];
   }
+  if (kind === 'clothes') return [...parisPrice(STORES.clothes), { key: 'casaque', price: E$(390) }]; // 172차: 프랑스다운 것 하나 — 총사의 푸른 망토 €390
   return parisPrice(STORES[kind as keyof typeof STORES] ?? STORES.mart);
 }
 /** 홍콩 식당: 지도의 업종이 나라 음식(일식 · 한식 · 인도 …)이면 그 메뉴, 중식 · 국수 · 모름이면 가게 이름으로 국숫집 · 바비큐 · 딤섬 · 차찬텡 */
@@ -686,7 +697,7 @@ function hkFood(cuisine: string | undefined, seed: string) {
   let h = 0; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return HK_MENUS[['chachaan', 'noodle', 'roast', 'dimsum'][h % 4]];
 }
-export function menuFor(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept' | 'antique' | 'clothes' | 'hawker' | 'hkstreet', cuisine?: string, city: boolean | string = false, seed = '') {
+export function menuFor(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept' | 'antique' | 'clothes' | 'jewel' | 'hawker' | 'hkstreet', cuisine?: string, city: boolean | string = false, seed = '') {
   const seoul = city === true || city === 'seoul';
   if (kind === 'hawker') return HK_MENUS.hawker;
   if (kind === 'hkstreet') return HK_MENUS.street;
@@ -709,7 +720,7 @@ export function menuFor(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 
   return STORES[kind];
 }
 
-export const STORES: Record<'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept' | 'antique' | 'clothes', { key: string; price: number }[]> = {
+export const STORES: Record<'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept' | 'antique' | 'clothes' | 'jewel', { key: string; price: number }[]> = {
   clothes: ITEMS.filter((x) => x.store === 'clothes').map((x) => ({ key: x.key, price: x.price })), // 56차 옷 가게
   mart: [{ key: 'water', price: 10 }, { key: 'cola', price: 17 }, { key: 'energydrink', price: 15 }, { key: 'noodle', price: 15 }, { key: 'ricebox', price: 39 }, { key: 'chips', price: 30 }, { key: 'choco', price: 35 }, { key: 'plaster', price: 25 }, { key: 'umbrella', price: 200 }],
   pharmacy: [{ key: 'painkiller', price: 30 }, { key: 'bandage', price: 45 }, { key: 'saline', price: 20 }, { key: 'stimpill', price: 60 }, { key: 'firstaid', price: 250 }, { key: 'water', price: 10 }],
@@ -718,7 +729,8 @@ export const STORES: Record<'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'd
   // 17차: 우주새와 다른 무기를 파는 거리 상인
   // 26차: 현실 값 · 겹치지 않게 (식칼은 우주새)
   tools: ['pipe', 'hammer', 'sickle', 'crowbar', 'shovel', 'hatchet', 'wrench', 'machete', 'boltcutter', 'sledge', 'fireaxe', 'blanket', 'poncho', 'raincoatlong'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })).concat([{ key: 'water', price: 10 }]), // 잡화점·철물점·수리점: 공구와 농기구
-  dept: [{ key: 'bat', price: 800 }, { key: 'metalbat', price: 1500 }, ...['tee_white', 'tee_black', 'jeans', 'slacks'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), /* 56차: 백화점에도 옷 */ ...['damascus', 'tomahawk', 'wrapcoat', 'longpadding', 'camelcoat', 'labcoat'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), { key: 'cola', price: 20 }, { key: 'chips', price: 35 }], // 백화점·쇼핑몰: 운동용품 · 35차 고급 아웃도어 칼·도끼
+  dept: [{ key: 'bat', price: 800 }, { key: 'metalbat', price: 1500 }, ...['tee_white', 'tee_black', 'jeans', 'slacks'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), /* 56차: 백화점에도 옷 */ ...['damascus', 'tomahawk', 'wrapcoat', 'longpadding', 'camelcoat', 'labcoat'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), /* 172차: 보석 매장 (보석 가게가 없는 서울에서도) */ ...ITEMS.filter((x) => x.store === 'jewel').map((x) => ({ key: x.key, price: x.price })), { key: 'cola', price: 20 }, { key: 'chips', price: 35 }], // 백화점·쇼핑몰: 운동용품 · 35차 고급 아웃도어 칼·도끼
+  jewel: ITEMS.filter((x) => x.store === 'jewel').map((x) => ({ key: x.key, price: x.price })), // 172차 보석 가게: 현실 장신구 (예전엔 진열장의 칼을 팔았다 — 칼은 기념품 · 골동품 · 전당포에)
   antique: ['whip', 'gladius', 'cutlass', 'saber', 'rapier', 'katana', 'spear', 'shinsakuto', 'nihonto', 'meisterblade', 'treasureblade', 'meteorblade', 'legendblade', 'skycleaver'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), // 기념품·골동품 가게: 진열장의 칼
 };
 

@@ -1,11 +1,14 @@
 /**
- * 162차 파리 사람들 — 개선문 곁의 이산로지와 일행 · 거리 동쪽 끝의 승려 · 불탄 거리를 지키는 여기사 · 복면 쓴 사람들 ·
+ * 162차 파리 사람들 — 개선문 곁의 이산로지와 세 아내(172차) · 거리 동쪽 끝의 승려 · 불탄 거리를 지키는 여기사 · 복면 쓴 사람들 ·
  * 생방송을 준비하는 기자 · 초상화 화가 · 그랑팔레 앞 촬영 · 깨진 진열창 앞의 가게 주인 · 건물에 걸린 여행 광고 천
  */
 import type { Lang } from './i18n.ts';
 import { X167 } from './i167.ts';
 
 export type FrRole = 'knight' | 'rioter' | 'isan' | 'lady' | 'monk' | 'reporter' | 'cameraman' | 'painter' | 'sitter' | 'model' | 'photog' | 'owner' | 'cop'; // 167차 cop = 봉쇄선의 진압 경찰
+
+/** 172차 아내들의 한 마디: [말하는 아내 0 · 1 · 2, 듣는 이(아내 번호 · h = 남편), 말] */
+export type X162Line = [number, number | 'h', string];
 
 export interface T162 {
   name: Record<FrRole, string>;
@@ -14,7 +17,10 @@ export interface T162 {
   /** 말을 걸었을 때 (여기사는 말 대신 몸짓 한 줄) */
   knightTalk: string;
   isan: string[];
+  /** 172차: 이산로지의 아내가 나에게 (말을 걸었을 때) */
   lady: string[];
+  /** 172차: 세 아내가 서로 · 남편(h)에게 하는 짧은 이야기 토막 */
+  wives: X162Line[][];
   monk: string[];
   /** 프랑스 국적이 아닌 사람이 다가오면 */
   rude: string[];
@@ -31,22 +37,22 @@ export interface T162 {
   shove: string[];
 }
 
-const NAME_KO: Record<FrRole, string> = { cop: X167.ko.copName, knight: '여기사', rioter: '복면 쓴 사람', isan: '이산로지', lady: '귀부인', monk: '승려', reporter: '방송 기자', cameraman: '촬영 기자', painter: '초상화 화가', sitter: '초상화 손님', model: '모델', photog: '사진가', owner: '가게 주인' };
-const NAME_TH: Record<FrRole, string> = { cop: X167.th.copName, knight: 'อัศวินหญิง', rioter: 'คนสวมผ้าปิดหน้า', isan: 'อีซานโรจี', lady: 'สุภาพสตรี', monk: 'พระ', reporter: 'นักข่าวโทรทัศน์', cameraman: 'ช่างกล้อง', painter: 'จิตรกรวาดภาพเหมือน', sitter: 'ลูกค้าภาพเหมือน', model: 'นางแบบ', photog: 'ช่างภาพ', owner: 'เจ้าของร้าน' };
-const NAME_EN: Record<FrRole, string> = { cop: X167.en.copName, knight: 'Lady knight', rioter: 'Masked figure', isan: 'Isanroji', lady: 'Lady', monk: 'Monk', reporter: 'TV reporter', cameraman: 'Camera operator', painter: 'Portrait painter', sitter: 'Sitter', model: 'Model', photog: 'Photographer', owner: 'Shop owner' };
+const NAME_KO: Record<FrRole, string> = { cop: X167.ko.copName, knight: '여기사', rioter: '복면 쓴 사람', isan: '이산로지', lady: '부인', monk: '승려', reporter: '방송 기자', cameraman: '촬영 기자', painter: '초상화 화가', sitter: '초상화 손님', model: '모델', photog: '사진가', owner: '가게 주인' };
+const NAME_TH: Record<FrRole, string> = { cop: X167.th.copName, knight: 'อัศวินหญิง', rioter: 'คนสวมผ้าปิดหน้า', isan: 'อีซานโรจี', lady: 'คุณนาย', monk: 'พระ', reporter: 'นักข่าวโทรทัศน์', cameraman: 'ช่างกล้อง', painter: 'จิตรกรวาดภาพเหมือน', sitter: 'ลูกค้าภาพเหมือน', model: 'นางแบบ', photog: 'ช่างภาพ', owner: 'เจ้าของร้าน' };
+const NAME_EN: Record<FrRole, string> = { cop: X167.en.copName, knight: 'Lady knight', rioter: 'Masked figure', isan: 'Isanroji', lady: 'Madame', monk: 'Monk', reporter: 'TV reporter', cameraman: 'Camera operator', painter: 'Portrait painter', sitter: 'Sitter', model: 'Model', photog: 'Photographer', owner: 'Shop owner' };
 
 const SHOUT = ['Allez, allez !', 'Par ici !', 'Vite, vite !', 'Ça brûle !', 'On bouge !'];
 
 export const X162: Record<Lang, T162> = {
   ko: {
     name: NAME_KO,
-    sub: { cop: X167.ko.copSub, knight: '불탄 거리를 지키는 판금 갑옷', rioter: '불탄 거리를 뛰어다닌다', isan: '개선문 곁의 노신사', lady: '이산로지의 일행', monk: '붉은 가사의 순례자', reporter: '생방송 준비 중', cameraman: '생방송 준비 중', painter: '거리의 이젤', sitter: '그려지는 중', model: '그랑팔레 앞 촬영', photog: '그랑팔레 앞 촬영' },
+    sub: { cop: X167.ko.copSub, knight: '불탄 거리를 지키는 판금 갑옷', rioter: '불탄 거리를 뛰어다닌다', isan: '개선문 곁의 노신사', lady: '이산로지의 아내', monk: '붉은 가사의 순례자', reporter: '생방송 준비 중', cameraman: '생방송 준비 중', painter: '거리의 이젤', sitter: '그려지는 중', model: '그랑팔레 앞 촬영', photog: '그랑팔레 앞 촬영' },
     look: {
       cop: X167.ko.copLook,
       knight: '판금 갑옷에 그을음이 앉았다. 손에 든 것은 곧은 양날 검. 투구 틈으로 숨소리만 새어 나온다.',
       rioter: '검은 천으로 코와 입을 가렸다. 눈만 바쁘게 움직인다.',
       isan: '갈색 정장에 검은 조끼. 길게 기른 은발을 뒤로 넘겼다. 웃을 때마다 눈가 주름이 깊어진다.',
-      lady: '그의 말을 들으며 이따금 서로 눈짓을 주고받는다.',
+      lady: '이산로지의 아내. 남편이 말할 때마다 다른 두 아내와 눈짓을 주고받는다.',
       monk: '붉은 가사에 노란 속옷. 머리를 깨끗이 밀었다. 손에 쥔 염주가 천천히 돈다.',
       reporter: '마이크를 쥐고 원고를 중얼거린다. 등 뒤로 연기가 잘 보이는 자리를 골랐다.',
       cameraman: '어깨에 얹은 카메라가 무거워 보인다. 렌즈 덮개를 몇 번이나 열었다 닫는다.',
@@ -66,7 +72,21 @@ export const X162: Record<Lang, T162> = {
       '우리는 자유가 너무 넘쳐나요. 때로는 복종이 필요할 수도 있어요.',
       '어떻게든 될 거야.',
     ],
-    lady: ['선생님 이야기는 늘 웃음으로 끝나요.', '저희는 듣기만 해요. 대답은 선생님이 다 하시니까.', '불이 꺼지면 다들 잊을 거예요. 이분만 빼고요.', '오늘도 해가 질 때까지 여기 계실 거예요.'],
+    lady: ["남편 이야기는 늘 웃음으로 끝나요. 끝까지 들어 본 사람은 없지만요.", "저희는 듣는 쪽이에요. 대답은 남편이 혼자 다 하니까.", "불이 꺼지면 다들 잊을 거예요. 남편만 빼고요. 내일도 여기 서서 오늘 이야기를 하겠죠.", "아내가 셋이라 놀랐어요? 이 거리엔 그보다 놀랄 일이 많아요.", "오늘도 해가 질 때까지 여기 있을 거예요. 저희 넷 다."],
+    wives: [
+      [[1, 0, "언니, 저 연기 좀 봐요. 오늘은 바람까지 자유롭네요."], [0, 1, "바람은 원래 자유로웠어. 사람이 그걸 부러워하기 시작했을 뿐이지."]],
+      [[2, "h", "여보, 자유가 넘친다면서 왜 우리한테는 한 번도 복종하라고 안 해요?"], [0, 2, "묻지 마. 대답이 해 질 때까지 길어져."]],
+      [[0, "h", "당신 말대로라면, 우리는 너무 잘살아서 불타는 거예요?"], [1, 0, "잘사는 집이 잘 타요. 마른 장작이 많으니까."]],
+      [[1, 2, "고향에선 창문을 꼭 닫고 살았지."], [2, 1, "여기서도 닫아요. 이유만 바뀌었죠. 그땐 엿듣는 귀가 무서웠고, 지금은 연기가 무섭고."]],
+      [[2, 0, "언니는 여기 온 걸 후회해요?"], [0, 2, "후회는 국경에 두고 왔어. 짐이 너무 무거웠거든."]],
+      [[0, 1, "저기 불탄 차, 어제까진 누가 아끼던 차였을 거야."], [1, 0, "오늘은 누가 미워하던 차고요. 차는 그대로인데 이름만 바뀌었네."]],
+      [[1, "h", "여보, '어떻게든 될 거야'는 이제 그만해요. 그 말로 여기까지 왔잖아요."], [2, 1, "그러니까 맞는 말이죠. 여기까지 왔으니까."]],
+      [[2, 0, "가난한 사람이 부자 나라에 오면 덜 가난해져요?"], [0, 2, "아니. 가난이 더 잘 보이게 되지. 불빛이 밝으니까."]],
+      [[0, "h", "당신 웃음소리가 오늘따라 커요. 사람들이 쳐다봐요."], [1, 0, "괜찮아요, 언니. 오늘은 다들 불 구경하느라 바빠요."]],
+      [[1, 2, "자유를 찾아왔다는 사람들이 왜 다 같은 말만 외칠까."], [2, 1, "혼자 외치면 무섭잖아요. 같이 외치면 그게 자유 같고."]],
+      [[2, "h", "여보, 성공해서 불탄다면 우리 집은 언제 타요?"], [0, 2, "걱정 마. 우리는 아직 그만큼 성공하지 못했어."]],
+      [[0, 1, "정치가 실패라면, 우리 셋이 한 지붕 밑에 사는 건 뭐라고 불러야 할까."], [1, 0, "외교요."], [2, 1, "(쿡쿡 웃는다) 조약은 매일 다시 쓰고요."]],
+    ],
     monk: [
       '신념이 강한 자들은 다른 사람의 신념을 허락하지 않습니다.',
       '그 신념으로만 이루어진 세상이 있어요.',
@@ -87,13 +107,13 @@ export const X162: Record<Lang, T162> = {
   },
   th: {
     name: NAME_TH,
-    sub: { cop: X167.th.copSub, knight: 'เกราะเหล็กผู้เฝ้าถนนที่ไหม้เกรียม', rioter: 'วิ่งไปมาบนถนนที่ไหม้เกรียม', isan: 'สุภาพบุรุษชราข้างประตูชัย', lady: 'คณะของอีซานโรจี', monk: 'ผู้จาริกในจีวรแดง', reporter: 'เตรียมออกอากาศสด', cameraman: 'เตรียมออกอากาศสด', painter: 'ขาตั้งภาพริมถนน', sitter: 'กำลังถูกวาด', model: 'ถ่ายแบบหน้ากร็องปาเล', photog: 'ถ่ายแบบหน้ากร็องปาเล' },
+    sub: { cop: X167.th.copSub, knight: 'เกราะเหล็กผู้เฝ้าถนนที่ไหม้เกรียม', rioter: 'วิ่งไปมาบนถนนที่ไหม้เกรียม', isan: 'สุภาพบุรุษชราข้างประตูชัย', lady: 'ภรรยาของอีซานโรจี', monk: 'ผู้จาริกในจีวรแดง', reporter: 'เตรียมออกอากาศสด', cameraman: 'เตรียมออกอากาศสด', painter: 'ขาตั้งภาพริมถนน', sitter: 'กำลังถูกวาด', model: 'ถ่ายแบบหน้ากร็องปาเล', photog: 'ถ่ายแบบหน้ากร็องปาเล' },
     look: {
       cop: X167.th.copLook,
       knight: 'เขม่าเกาะเต็มเกราะเหล็ก ในมือคือดาบตรงสองคม มีเพียงเสียงหายใจลอดออกมาจากช่องหมวกเกราะ',
       rioter: 'ผ้าดำปิดจมูกและปาก มีแค่ดวงตาที่กลอกไปมาอย่างรวดเร็ว',
       isan: 'สูทสีน้ำตาลทับเสื้อกั๊กสีดำ ผมสีเงินยาวหวีเสยไปข้างหลัง ทุกครั้งที่หัวเราะ รอยตีนกาก็ลึกขึ้น',
-      lady: 'ฟังเขาพูด แล้วสบตากันเป็นระยะ',
+      lady: 'ภรรยาของอีซานโรจี ทุกครั้งที่สามีพูด เธอสบตากับภรรยาอีกสองคน',
       monk: 'จีวรสีแดงเลือดหมูทับเสื้อสีเหลือง ศีรษะโกนเกลี้ยง ลูกประคำในมือหมุนช้าๆ',
       reporter: 'กำไมค์ไว้ พึมพำบทพูด เลือกจุดที่เห็นควันชัดที่สุดข้างหลัง',
       cameraman: 'กล้องบนบ่าดูหนัก เขาเปิดปิดฝาเลนส์อยู่หลายครั้ง',
@@ -113,7 +133,21 @@ export const X162: Record<Lang, T162> = {
       'เรามีเสรีภาพล้นเหลือเกินไป บางครั้งอาจต้องการการเชื่อฟังบ้าง',
       'ยังไงก็คงไปรอด',
     ],
-    lady: ['เรื่องของท่านจบลงด้วยเสียงหัวเราะเสมอ', 'พวกเราแค่ฟัง ท่านตอบเองทุกอย่าง', 'พอไฟดับ ทุกคนก็จะลืม ยกเว้นท่านคนเดียว', 'วันนี้ท่านก็คงอยู่ตรงนี้จนตะวันตกดินอีก'],
+    lady: ["เรื่องของสามีจบด้วยเสียงหัวเราะเสมอ แต่ไม่เคยมีใครฟังจนจบหรอก", "พวกเราเป็นฝ่ายฟัง คำตอบน่ะ สามีตอบเองหมด", "พอไฟดับ ทุกคนก็จะลืม ยกเว้นสามีฉัน พรุ่งนี้เขาก็จะมายืนเล่าเรื่องวันนี้อีก", "ตกใจหรือที่เขามีภรรยาสามคน บนถนนเส้นนี้มีเรื่องน่าตกใจกว่านั้นเยอะ", "วันนี้ก็จะอยู่ตรงนี้จนตะวันตกดิน ทั้งสี่คนนั่นแหละ"],
+    wives: [
+      [[1, 0, "พี่ ดูควันนั่นสิ วันนี้แม้แต่ลมก็เป็นอิสระ"], [0, 1, "ลมเป็นอิสระมาแต่ไหนแต่ไรแล้ว แค่คนเพิ่งเริ่มอิจฉามันเท่านั้น"]],
+      [[2, "h", "ที่รัก บอกว่าเสรีภาพล้นเหลือ แล้วทำไมไม่เคยสั่งให้พวกเราเชื่อฟังสักครั้ง"], [0, 2, "อย่าถามเลย คำตอบจะยาวไปจนตะวันตกดิน"]],
+      [[0, "h", "ถ้าเป็นอย่างที่คุณว่า พวกเราลุกเป็นไฟเพราะอยู่ดีกินดีเกินไปหรือ"], [1, 0, "บ้านที่มั่งมีติดไฟง่าย ฟืนแห้งเยอะนี่"]],
+      [[1, 2, "ที่บ้านเกิด เราปิดหน้าต่างแน่นตลอด"], [2, 1, "ที่นี่ก็ปิด แค่เหตุผลเปลี่ยนไป ตอนนั้นกลัวหูที่แอบฟัง ตอนนี้กลัวควัน"]],
+      [[2, 0, "พี่เสียใจไหมที่มาที่นี่"], [0, 2, "ความเสียใจพี่ทิ้งไว้ที่ชายแดนแล้ว มันหนักเกินจะแบกมา"]],
+      [[0, 1, "รถที่ไหม้อยู่นั่น เมื่อวานคงเป็นรถที่ใครสักคนหวงมาก"], [1, 0, "วันนี้ก็เป็นรถที่ใครสักคนเกลียด รถคันเดิม แค่ชื่อเปลี่ยนไป"]],
+      [[1, "h", "ที่รัก เลิกพูดว่า 'ยังไงก็คงไปรอด' ได้แล้ว เรามาถึงนี่ก็เพราะคำนั้น"], [2, 1, "ก็แปลว่ามันถูกไงคะ เรามาถึงนี่แล้ว"]],
+      [[2, 0, "คนจนมาอยู่ประเทศรวย แล้วจะจนน้อยลงไหม"], [0, 2, "ไม่หรอก ความจนจะเห็นชัดขึ้นต่างหาก เพราะแสงไฟมันสว่าง"]],
+      [[0, "h", "วันนี้คุณหัวเราะเสียงดังจริง คนหันมามองกันหมดแล้ว"], [1, 0, "ไม่เป็นไรหรอกพี่ วันนี้ทุกคนมัวแต่ดูไฟกันอยู่"]],
+      [[1, 2, "คนที่บอกว่ามาตามหาเสรีภาพ ทำไมถึงตะโกนคำเดียวกันหมด"], [2, 1, "ตะโกนคนเดียวมันน่ากลัวนี่ ตะโกนด้วยกันถึงจะรู้สึกเหมือนเสรีภาพ"]],
+      [[2, "h", "ที่รัก ถ้าสำเร็จแล้วต้องลุกเป็นไฟ บ้านเราจะไหม้เมื่อไหร่"], [0, 2, "ไม่ต้องห่วง เรายังไม่ได้สำเร็จขนาดนั้น"]],
+      [[0, 1, "ถ้าการเมืองคือความล้มเหลว แล้วเราสามคนอยู่ใต้หลังคาเดียวกันนี่ จะเรียกว่าอะไรดี"], [1, 0, "การทูตไงคะ"], [2, 1, "(หัวเราะคิกคัก) แถมต้องเขียนสนธิสัญญาใหม่ทุกเช้า"]],
+    ],
     monk: [
       'ผู้ที่ยึดมั่นในความเชื่ออย่างแรงกล้า ย่อมไม่ยอมให้ผู้อื่นมีความเชื่อของตน',
       'มีโลกที่สร้างขึ้นจากความเชื่อนั้นเพียงอย่างเดียว',
@@ -134,13 +168,13 @@ export const X162: Record<Lang, T162> = {
   },
   en: {
     name: NAME_EN,
-    sub: { cop: X167.en.copSub, knight: 'Plate armor guarding the burnt street', rioter: 'Running through the burnt street', isan: 'Old gentleman by the Arch', lady: 'With Isanroji', monk: 'Pilgrim in a maroon robe', reporter: 'Prepping a live shot', cameraman: 'Prepping a live shot', painter: 'Easel on the avenue', sitter: 'Being drawn', model: 'Shoot at the Grand Palais', photog: 'Shoot at the Grand Palais' },
+    sub: { cop: X167.en.copSub, knight: 'Plate armor guarding the burnt street', rioter: 'Running through the burnt street', isan: 'Old gentleman by the Arch', lady: "Isanroji's wife", monk: 'Pilgrim in a maroon robe', reporter: 'Prepping a live shot', cameraman: 'Prepping a live shot', painter: 'Easel on the avenue', sitter: 'Being drawn', model: 'Shoot at the Grand Palais', photog: 'Shoot at the Grand Palais' },
     look: {
       cop: X167.en.copLook,
       knight: 'Soot has settled on her plate. In her hand, a straight double-edged sword. Only breath escapes the slit of her helm.',
       rioter: 'Black cloth over nose and mouth. Only the eyes move, fast.',
       isan: 'A brown suit over a black waistcoat. Long silver hair swept back. The lines by his eyes deepen whenever he laughs.',
-      lady: 'Listening to him, they trade glances now and then.',
+      lady: "One of Isanroji's wives. Each time he speaks, she trades a glance with the other two.",
       monk: 'A maroon robe over a saffron shirt. Head shaved clean. The beads in his hand turn slowly.',
       reporter: 'Gripping the mic, mouthing her script. She chose the spot where the smoke shows best behind her.',
       cameraman: 'The camera on his shoulder looks heavy. He keeps opening and closing the lens cap.',
@@ -160,7 +194,21 @@ export const X162: Record<Lang, T162> = {
       'We have freedom overflowing. Sometimes, perhaps, obedience is needed.',
       "It'll work out, somehow.",
     ],
-    lady: ['His stories always end in a laugh.', 'We only listen. He answers everything himself.', 'When the fires go out, everyone will forget. Everyone but him.', "He'll be here until sundown again today."],
+    lady: ["My husband's stories always end in a laugh. Nobody's ever heard one to the end, though.", "We do the listening. He does all the answering himself.", "When the fires go out, everyone will forget. Everyone but my husband. Tomorrow he'll stand here telling today's story.", "Surprised he has three wives? This street has stranger things than that.", "We'll be here until sundown again. All four of us."],
+    wives: [
+      [[1, 0, "Look at that smoke. Even the wind is free today."], [0, 1, "The wind was always free. People only just started envying it."]],
+      [[2, "h", "Darling, you say freedom is overflowing, so why have you never once told us to obey?"], [0, 2, "Don't ask. The answer runs until sundown."]],
+      [[0, "h", "By your logic, we're burning because we live too well?"], [1, 0, "Rich houses burn well. Plenty of dry wood."]],
+      [[1, 2, "Back home we kept the windows shut."], [2, 1, "We shut them here too. Only the reason changed. Then it was the ears listening. Now it's the smoke."]],
+      [[2, 0, "Do you regret coming here?"], [0, 2, "I left my regrets at the border. They were too heavy to carry."]],
+      [[0, 1, "That burnt car. Yesterday someone must have loved it."], [1, 0, "Today someone hated it. Same car. Only the name changed."]],
+      [[1, "h", "Darling, enough with 'It'll work out, somehow.' That's how we ended up here."], [2, 1, "Which makes it true. We did end up here."]],
+      [[2, 0, "If a poor person comes to a rich country, are they less poor?"], [0, 2, "No. The poverty just shows more. The lights are brighter."]],
+      [[0, "h", "You're laughing loud today. People are staring."], [1, 0, "It's fine. Today everyone's busy watching the fire."]],
+      [[1, 2, "Why do the people who came looking for freedom all shout the same words?"], [2, 1, "Shouting alone is frightening. Shouting together feels like freedom."]],
+      [[2, "h", "Darling, if success makes things burn, when does our house go up?"], [0, 2, "Don't worry. We haven't succeeded that much yet."]],
+      [[0, 1, "If politics is failure, what do we call the three of us under one roof?"], [1, 0, "Diplomacy."], [2, 1, "(giggles) With a new treaty every morning."]],
+    ],
     monk: [
       'Those with strong convictions do not permit the convictions of others.',
       'There are worlds made of that one conviction alone.',

@@ -37,7 +37,7 @@ import { X124, faithAngel } from './i124.ts';
 import { X128 } from './i128.ts';
 import { X157 } from './i157.ts';
 import { X158, ROOF_SIGN } from './i158.ts';
-import { X162, type FrRole } from './i162.ts';
+import { X162, type FrRole, type X162Line } from './i162.ts';
 import { X163, MYNA_LINES } from './i163.ts';
 import { mynaCharSet, MYNA_SIZE } from './myna.ts';
 import { drawMic, drawShoulderCam, drawCamera, drawEasel, drawStool } from './paris162.ts';
@@ -198,7 +198,7 @@ import { HANG164 } from './temple164.ts'; // 164차 천장에 매단 향 · 등
 import { locustOn } from './locust164.ts'; // 164차 사막메뚜기 (하루 한 번 30분)
 import { X164b } from './i164.ts';
 import { X165 } from './i165.ts';
-import { pickRate, PARIS_PICKPOCKETS, PARIS_PICKPOCKETS_DAY, carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, toHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats } from '../../../packages/shared/src/rules.ts';
+import { pickEventMin, pickEventSec, carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, toHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats } from '../../../packages/shared/src/rules.ts';
 
 /** 61차 후속: 빛 효과 단순하게 (슬림젯 등 일부 브라우저에서 가산 혼합 · 화면 필터가 화면을 하얗게 번쩍이게 할 때) */
 /** 115차 개발 서버 시험용: 주소 ?month=7 로 홍콩 옷의 달을 바꿔 본다 (배포판에선 늘 0 — 실제 달) */
@@ -346,7 +346,9 @@ interface Walker {
   weak?: 'drunk' | 'shade'; // 잡기 쉬운 적: 현실의 취객 · 천국의 그림자
   gang?: 'robber' | 'mafia' | 'pickpocket' | 'boxer' | 'enforcer' | 'collector' | 'singsi' | 'wuxia'; // 151차 무협소설 중독자 (홍콩 부두 — 무에타이 파이터 자리) // 128차 괴이한 싱시 (홍콩 부두의 사자탈) // 48차 사채 수금원 // 17차: 불량배보다 센 적 (강도 · 마피아) · 35차 소매치기 · 무에타이 파이터(방콕) · 행동대장(서울)
   /** 35차 소매치기: 훔친 돈과 달아나는 남은 시간 */
-  pick?: { stolen: number; flee: number };
+  pick?: { stolen: number; flee: number; /** 172차: 손을 못 대고 물러난다 (뛰지 않고 걸어서) */ calm?: 1 };
+  /** 172차 소매치기 이벤트의 도둑 — 나 하나만 노리고, 일을 마치거나 놓치면 사라진다 (기기마다 · 남에게 보내지 않는다) */
+  pev?: 1;
   wings?: Sprite; // 천사·황색날개의 날개
   aggroCool?: number;
   /** 48차: 고문하던 괴물 — 맞기 전까지는 덤비지 않는다 */
@@ -450,7 +452,7 @@ interface Walker {
   /** 128차: 방파제의 다라 · 천국 섬 끝에 걸터앉은 왕자 · 괴이한 싱시(사자탈) · 살펴보기 둘째 줄 */
   dara?: boolean; prince?: boolean; singsi?: boolean; subTitle?: string;
   /** 162차 파리 사람들: 역할 · 손에 든 것(마이크 · 어깨 카메라 · 사진기) · 몸짓 시계 */
-  fr?: FrRole; frProp?: Graphics; frT?: number; /** 167차 진압 경찰이 늘 보는 쪽 · 복면이 최루가스를 피한 때 */ frDir?: Dir; gasT?: number;
+  fr?: FrRole; frProp?: Graphics; frT?: number; /** 172차 이산로지의 아내 셋 (0 · 1 · 2) */ frK?: number; /** 167차 진압 경찰이 늘 보는 쪽 · 복면이 최루가스를 피한 때 */ frDir?: Dir; gasT?: number;
   /** 163차 구관조: 우주새 앞 깡충 · 도심에 가만히 · 지붕 끝 (그 건물) */
   myna?: 'shop' | 'still' | 'roof'; mynaRoof?: Building;
   /** 128차: 몸 그림을 아래로 (섬 끝에 걸터앉아 다리를 늘어뜨림) · 하늘로 뛰어오르는 중(초) */
@@ -612,7 +614,7 @@ interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?
 const SRV = '~srv';
 interface BView { parts: Sprite[]; base: Texture; x: number; y: number; w: number; h: number; top: number; lx: number; ly: number; alpha?: Uint8Array; cv?: HTMLCanvasElement; b: Building; ghost?: { parts: Sprite[]; base: Texture; a: number; used: number }; /** 83차 광고판 전광판 (지금 붙은 광고 열쇠) */ bb?: { s: BBScreen; key: string }; /** 89차 거리 전광판 (면을 따라 자른 조각) */ mon?: Sprite[]; /** 96차 직원 전용 팻말 그림 */ signTex?: Texture; /** 115차: 거리 상가 그림(kit)으로 그린 건물 — 내 곁이면 1층으로 걷어낼 수 있다 */ kit?: boolean; /** 115차: 걷어낸 1층 그림 */ cut?: CutView }
 /** 115차 건물 걷어내기: 내 곁 · 나를 가리는 건물의 1층 그림 (원래 높이 그림과 서로 엇갈려 나타나고 사라진다) */
-interface CutView { parts: Sprite[]; base: Texture; a: number; hold: number; used: number; x: number; y: number; w: number; h: number; cv: HTMLCanvasElement; alpha?: Uint8Array; top: number; ly: number }
+interface CutView { parts: Sprite[]; base: Texture; a: number; hold: number; used: number; /** 172차: 1층 그림이 나를 가려 비친 정도(1 = 그대로 · 0.35 = 비침)와 마지막으로 가린 때 — 오가며 깜박이지 않게 */ ok?: number; oAt?: number; x: number; y: number; w: number; h: number; cv: HTMLCanvasElement; alpha?: Uint8Array; top: number; ly: number }
 /** 89차 거리 전광판 그림 한 장 (테 포함) — 실제로 보이는 폭(약 110px)의 두 배 */
 const MON_CW = 224, MON_CH = 132, MON_BZ = 7;
 interface Floater { obj: Container; t: number; vy: number; a?: number; T?: number } // 151차 a · T: 희미한 속삭임 (가장 짙을 때의 빛 · 처음 시간 — 천천히 나타났다 사라진다)
@@ -640,6 +642,8 @@ export interface MobOut {
 
 /** main.ts 가 받는 일들 */
 export interface WorldHooks {
+  /** 172차: 대화창 · 장면이 떠 있다 (소매치기 이벤트가 그 사이엔 일어나지 않는다) */
+  busy?(): boolean;
   /** 87차: 택시 기사에게 말을 걸었다 — 거리 끝에서는 공항으로, 공항 안에서는 시내로 */
   cab?(where: 'city' | 'back'): void;
   /** 169차 파리: 진압 경찰을 거듭 쳐 연행된다 (유치장 · 벌금 · 풀려남) */
@@ -1096,11 +1100,11 @@ function pingKind(b: Building): string {
   const rk = roomKindOf(b);
   if (['temple', 'church', 'mosque', 'gurdwara'].includes(rk)) return 'worship';
   if (rk === 'dojo') return 'gym';
-  if (rk === 'lobby') return 'hotel';
+  if (rk === 'lobby' || rk === 'hostel') return 'hotel'; // 172차 호스텔도 침대 그림
   if (rk === 'dept') return 'bag';
   if (rk === 'furnshop') return 'sofa';
   if (rk === 'hardware') return 'tools';
-  if (rk === 'shop') { const k = bKindOf(b); return ['gift', 'antiques', 'jewelry', 'art', 'pawnbroker'].includes(k) ? 'blade' : ['hardware', 'car_repair', 'motorcycle_repair', 'bicycle', 'second_hand', 'doityourself', 'shop'].includes(k) ? 'tools' : 'shop'; }
+  if (rk === 'shop') { const k = bKindOf(b); if (k === 'jewelry') return 'jewel'; return ['gift', 'antiques', 'art', 'pawnbroker', 'watches'].includes(k) ? 'blade' : ['hardware', 'car_repair', 'motorcycle_repair', 'bicycle', 'second_hand', 'doityourself', 'shop'].includes(k) ? 'tools' : 'shop'; }
   return rk;
 }
 /** 12×12 안의 작은 그림 (가운데 0,0) */
@@ -1120,6 +1124,7 @@ function pingIcon(g: Graphics, kind: string) {
     case 'coin': g.circle(0, 0, 5.2).fill(gold); g.circle(0, 0, 3.2).stroke({ color: 0x8a6a1a, width: 1 }); g.rect(-0.6, -2, 1.2, 4).fill(0x8a6a1a); break;
     case 'gear': ln([-5, 5, 4, -4], 0xd8dce2, 2); ln([2, -5, 5, -2], 0xd8dce2, 1.4); ln([-6, 2, -2, 6], 0xb8863a, 2); g.circle(-5.4, 5.4, 1.2).fill(0xb8863a); break; // 칼
     case 'blade': ln([-5, 5, 4, -4], 0xe8ecf0, 1.8); ln([-6, 2, -2, 6], gold, 1.8); g.circle(4.6, -4.6, 0.9).fill(0xffffff); break;
+    case 'jewel': g.circle(0, 2, 4.2).stroke({ color: gold, width: 1.7 }); g.poly([-2.6, -3, 2.6, -3, 3.6, -4.8, 0, -7.4, -3.6, -4.8]).fill(0xdff2ff); g.poly([-2.6, -3, 0, -0.8, 2.6, -3]).fill(0xb8e0f8); break; // 172차 보석 가게: 다이아몬드 반지
     case 'tools': ln([-5, 5, 2, -2], 0xd8dce2, 2.2); g.circle(3.2, -3.2, 2.6).stroke({ color: 0xd8dce2, width: 1.6 }); g.rect(3.6, -6.4, 2.6, 2.6).fill(0x18120c); break; // 스패너
     case 'mart': g.poly([-6, -2, 6, -2, 4.5, 5, -4.5, 5]).fill(0x7ac8f0); ln([-3.5, -2, -1, -6, 1, -6, 3.5, -2], 0x7ac8f0, 1.4); break;
     case 'pharmacy': g.roundRect(-5.5, -2.5, 11, 5, 2.5).fill(0x7ad89a); g.rect(-0.4, -2.5, 0.8, 5).fill(0x18120c); break;
@@ -1148,6 +1153,8 @@ function isHellDoor(b: Building) {
   return b.cat === 'loan' || b.cat === 'hbank' || b.cat === 'atone' || b.cat === 'rebirth' || b.cat === 'hymnhall' || b.hk === 'navedoor' || b.hk === 'naveladder' || b.hk === 'ration' || b.hk === 'well14';
 }
 const GHOSTLESS = new Set<string>(['palace', 'attraction', 'sanct', 'hbank', 'atone', 'hymnhall', 'rebirth', 'loan', 'terrace', 'goatroom', 'billboard']); // 83차 광고판 빌딩은 늘 제 높이
+/** 172차: 나를 가려 비친 건물은 내가 벗어나도 이만큼(초) 비친 채로 — 경계를 오가며 걸을 때 깜박이지 않게 */
+const SEE_HOLD = 0.9;
 /** 60차 후속(시험): 비명을 지르는 몹 — 1층 재충(찍찍) · 회색 망령(곡소리) · 뼈지기(포효) / 2층 늪충 · 진흙거인(꾸르륵) · 탐식귀(포효) / 3층 가면도적(비명) / 4층 불씨귀(비명) / 6층 유리거미(찍찍) */
 /** 61차: 지옥 괴물의 목소리 — 비슷한 몸끼리 한 목소리를 나눠 쓰고, 높낮이(뒤의 수)만 다르다 (덩치가 크면 저절로 더 낮아진다) */
 const VOICE_FAMILY: Record<sfx.Voice, Record<string, number>> = {
@@ -1226,7 +1233,11 @@ export class WorldScene {
   private glows: { s: Sprite; i: number; j: number }[] = [];
   // 기둥·가로등·나무·고가 상판 (플레이어를 가리면 비친다). 상자는 objects 좌표
   private tall: { o: Container; x0: number; y0: number; x1: number; y1: number; z: number }[] = [];
-  private faded = new Set<Container>();
+  /** 172차: 비친 건물 조각 → 지금 비친 정도 (1 = 그대로 · 0.28 = 가장 옅게) · 마지막으로 나를 가린 때 */
+  private faded = new Map<Container, number>();
+  private fadeSeen = new Map<Container, number>();
+  private seeT = 0;
+  private fadeK(s: Container) { return this.faded.get(s) ?? 1; }
   private addTall(o: Container, x0: number, y0: number, x1: number, y1: number) {
     this.tall.push({ o, x0, y0, x1, y1, z: o.zIndex });
   }
@@ -2574,7 +2585,7 @@ export class WorldScene {
     for (const s of v.cut.parts) s.destroy({ texture: true });
     v.cut.base.destroy(true);
     v.cut = undefined;
-    for (const s of v.parts) if (!s.destroyed) { s.alpha = this.faded.has(s) ? 0.28 : 1; s.renderable = true; }
+    for (const s of v.parts) if (!s.destroyed) { s.alpha = this.fadeK(s); s.renderable = true; }
   }
 /** 51차: 제 그림이 따로 있는 건물은 '원래 높이' 겹침(일반 콘도 그림)을 쓰지 않는다 */
   private dropGhost(v: BView) {
@@ -2680,8 +2691,12 @@ export class WorldScene {
       if (c.a < 0.001) c.a = 0;
       if (c.a === 0 && a0 === 0) continue; // 쉬는 그림 (원래 높이 그대로)
       const occl = c.a > 0 && c.parts.some((s) => s.zIndex > depth && s.x < x1 && s.x + s.width > x0 && s.y < y1 && s.y + s.height > y0) && this.cutOpaque(c, spx - c.x, spy - 26 - c.y);
-      for (const s of c.parts) { s.alpha = c.a * (occl ? 0.35 : 1); s.renderable = s.alpha > 0.005; }
-      for (const s of v.parts) { s.alpha = (this.faded.has(s) ? 0.28 : 1) * (1 - c.a); s.renderable = s.alpha > 0.005; }
+      // 172차: 가렸다 안 가렸다 하는 경계에서 깜박이지 않게 — 한 번 비치면 0.9초는 비친 채로, 옅어지고 짙어지는 것도 천천히
+      if (occl) c.oAt = this.time;
+      const ow = c.oAt !== undefined && this.time - c.oAt < SEE_HOLD ? 0.35 : 1;
+      c.ok = ow < (c.ok ?? 1) ? Math.max(ow, (c.ok ?? 1) - dt * 5) : Math.min(ow, (c.ok ?? 1) + dt * 2.2);
+      for (const s of c.parts) { s.alpha = c.a * c.ok; s.renderable = s.alpha > 0.005; }
+      for (const s of v.parts) { s.alpha = this.fadeK(s) * (1 - c.a); s.renderable = s.alpha > 0.005; }
     }
     if (need.length) {
       need.sort((a, b) => a.d - b.d);
@@ -3429,10 +3444,14 @@ export class WorldScene {
    * 나보다 조금 빨라 쫓기 어렵지만, 때려 눕히면 훔친 돈이 고스란히 떨어진다. 18초쯤 달아나다 멀어지면 사라진다
    */
   private thinkPickpocket(w: Walker, dt: number) {
-    const p = this.netRole === 'host' ? this.nearestBody(w) : this.player; // 52차: 방장의 소매치기는 손님도 노린다
+    const p = this.netRole === 'host' && !w.pev ? this.nearestBody(w) : this.player; // 52차: 방장의 소매치기는 손님도 노린다 · 172차 이벤트의 도둑은 나만
     const pick = (a: string[]) => a[Math.floor(Math.random() * a.length)];
     const d = Math.hypot(p.x - w.x, p.y - w.y);
     const hidden = !!this.working?.on || this.invisible || (p === this.player && this.realm === 'real' && this.hooks.trait?.() === 'mafia'); // 122차 마피아 조직원의 주머니는 건드리지 않는다
+    // 172차 이벤트의 도둑: 일을 마쳤거나(달아나기 끝) 놓쳤으면(내가 숨었거나 · 멀어졌거나 · 오래 걸렸거나) 사람 사이로 걸어 나가 사라진다
+    if (w.pev) {
+      if (w.pick && w.pick.flee <= 0) { if (d > 11 || !w.sprite.visible) { this.removeWalker(w); return; } w.pick.flee = 1.5; }
+    }
     if (w.pick && w.pick.flee > 0) {
       w.pick.flee -= dt;
       w.repathT -= dt;
@@ -3442,13 +3461,13 @@ export class WorldScene {
         const to = this.nearestWalkable(Math.floor(ax), Math.floor(ay)) ?? randomWalkTileNear(this.zone, Math.floor(w.x), Math.floor(w.y), 8, ['walk', 'soi', 'cross', 'park']);
         if (to) w.path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), to[0], to[1]) ?? [];
       }
-      if (w.pick.flee <= 0 && d > 14) this.spawnNpc('thug', w); // 멀리 달아나면 사라지고 다른 사람이 거리에 나온다
+      if (w.pick.flee <= 0 && d > 14 && !w.pev) this.spawnNpc('thug', w); // 멀리 달아나면 사라지고 다른 사람이 거리에 나온다 (172차 이벤트의 도둑은 위에서 그냥 사라진다)
       return;
     }
     w.aggroCool = Math.max(0, (w.aggroCool ?? 0) - dt);
     if (w.stalk) {
       w.stalk += dt;
-      if (hidden || d > 12 || w.stalk > 25) { w.stalk = 0; w.aggroCool = 25; w.path = []; return; }
+      if (hidden || this.dead || d > (w.pev ? 15 : 12) || w.stalk > (w.pev ? 30 : 25)) { w.stalk = 0; w.aggroCool = 25; w.path = []; if (w.pev) { w.pick = { stolen: 0, flee: 6, calm: 1 }; w.repathT = 0; } return; } // 172차 이벤트의 도둑은 놓치면 걸어 나가 사라진다
       if (d < 0.95) {
         w.stalk = 0; w.path = [];
         if (p.kind === 'remote' && p.rid) { // 손님의 지갑은 손님 기기가 센다
@@ -3486,6 +3505,52 @@ export class WorldScene {
     const to = randomWalkTileNear(this.zone, w.home[0], w.home[1], 6, this.zone.city === 'paris' ? ['walk', 'cross', 'park'] : ['walk', 'soi', 'cross']);
     if (to) { const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), to[0], to[1]); if (path) w.path = path; }
   }
+  // ───────── 172차 소매치기 이벤트 ─────────
+  // 거리에 늘 섞여 도는 적이 아니다. 현실 거리 밖에 있는 시간이 나라 통계로 정한 평균 간격(rules.ts PICK_EVENT_MIN — 파리가 가장 잦다)만큼
+  // 쌓이면 한 번: 평범한 차림의 도둑이 걸어오는 길 앞(서 있으면 등 뒤)에서 나타나 부딪히고 지갑에서 몇 푼 빼 달아난다 (35차 thinkPickpocket 그대로 —
+  // 쫓아가 쓰러뜨리면 훔친 돈이 떨어진다). 못 닿으면 걸어서 물러나 사라진다. 기기마다 · 나 하나만 (남의 화면엔 없다 · 서버 몫도 아니다)
+  private pickEvT = NaN;
+  private pickEvMean() { const ck = bangkokClock(); return pickEventMin(this.zone.city, this.zone.shop === false, nightFactor(ck.h, ck.m) >= 0.5); }
+  /** 지금 소매치기 이벤트가 일어날 수 있는가 (시간이 흐르는가) */
+  private pickEvOpen() {
+    const p = this.player;
+    if (this.realm !== 'real' || this.zone.interior || this.dead || this.invisible || this.riding || this.seat || this.working?.on) return false;
+    if (this.hooks.ward?.() || this.hooks.trait?.() === 'mafia' || this.hooks.cash() <= 20 || this.hooks.busy?.()) return false; // 113차 타소인 · 122차 조직원의 주머니 · 털 것이 없는 사람 · 대화 중
+    if (p.target || (p.still && p.still !== 'sit')) return false; // 싸우는 중 · 누워 자는 중엔 다른 일
+    return !this.walkers.some((w) => w.pev && w.down <= 0); // 한 번에 하나
+  }
+  private updatePickEvent(dt: number) {
+    if (this.realm !== 'real' || this.zone.interior) return;
+    if (Number.isNaN(this.pickEvT)) this.pickEvT = pickEventSec(this.pickEvMean());
+    if (!this.pickEvOpen()) return;
+    this.pickEvT -= dt;
+    if (this.pickEvT > 0) return;
+    this.pickEvT = pickEventSec(this.pickEvMean());
+    this.spawnPickEvent();
+  }
+  /** 도둑 하나를 낸다 — 걷는 중이면 가는 쪽 앞(마주쳐 부딪히게), 서 있으면 등 뒤. 5~10칸 · 사람이 다니는 길 */
+  spawnPickEvent(): Walker | null {
+    const p = this.player, z = this.zone;
+    const types: Parameters<typeof randomWalkTileNear>[4] = z.city === 'paris' ? ['walk', 'cross', 'park'] : ['walk', 'soi', 'cross'];
+    const D: Record<Dir, [number, number]> = { se: [1, 0], s: [0.7, 0.7], sw: [0, 1], w: [-0.7, 0.7], nw: [-1, 0], n: [-0.7, -0.7], ne: [0, -1], e: [0.7, -0.7] };
+    const [fx, fy] = D[p.dir] ?? [0, 1], ahead = p.path.length > 0 ? 1 : -1;
+    let best: [number, number] | null = null, bs = -Infinity;
+    for (let n = 0; n < 24; n++) {
+      const s = randomWalkTileNear(z, Math.floor(p.x), Math.floor(p.y), 10, types);
+      if (!s) continue;
+      const dx = s[0] + 0.5 - p.x, dy = s[1] + 0.5 - p.y, d = Math.hypot(dx, dy);
+      if (d < 5 || d > 10 || (s[0] === z.door.i && s[1] === z.door.j)) continue;
+      const sc = ahead * (dx * fx + dy * fy) / d + Math.random() * 0.3;
+      if (sc > bs) { bs = sc; best = s; }
+    }
+    if (!best) return null;
+    const look = this.npcLook('thug', undefined, 'pickpocket');
+    const w = this.makeWalker(look, best[0], best[1], 'thug', this.npcWeapon('thug', 'pickpocket'), []);
+    this.makeGang(w, 'pickpocket');
+    w.pev = 1; w.home = [best[0], best[1]]; w.stalk = 0.01; w.repathT = 0; w.wait = 0;
+    this.walkers.push(w);
+    return w;
+  }
   private rollThug(spot: [number, number]): { weak?: Walker['weak']; gang?: Walker['gang'] } {
     const o = this.zone.origin ?? { i: 533, j: 512 }, hk = this.zone.city === 'hk';
     const d = hk ? Math.hypot(spot[0] - this.zone.door.i, spot[1] - this.zone.door.j) : Math.hypot(spot[0] + o.i - 533, spot[1] + o.j - 512); // 우주새 문까지 (전체 지도 칸, 1칸 = 3 m) · 113차 홍콩은 백화점 사거리까지
@@ -3494,14 +3559,11 @@ export class WorldScene {
     const seoul = this.zone.id.startsWith('seoul') || this.zone.city === 'hk'; // 113차 홍콩 길막이는 조직(삼합회) 행동대장
     const r0 = Math.random();
     const ward = !!this.hooks.ward?.(); // 113차 타소인: 소인(소매치기 · 수금원)이 한동안 붙지 않는다
-    if (this.zone.city === 'paris') return { gang: 'pickpocket' }; // 169차 파리: 거리의 적은 소매치기뿐 (수는 streetHostiles — 타소인이면 0)
-    const rp = Math.random(), pr = pickRate(this.zone.city, this.zone.shop === false); // 169차: 도시별 소매치기 비율 (그 나라 통계 — rules.ts PICK_RATE)
+    // 172차: 소매치기는 거리의 적이 아니라 이벤트 (updatePickEvent) — 여기서는 더 뽑지 않는다
     if (this.zone.harbour) { // 128차 부두: 시민은 산책하지만 거리의 적은 센 것들 — 괴이한 싱시(둘까지) · 행동대장 · 마피아 · 강도
-      if (!ward && rp < pr) return { gang: 'pickpocket' }; // 169차: 사자탈보다 먼저 (그래야 홍콩 비율 그대로)
       if (r0 < 0.16 && this.walkers.filter((x) => x.gang === 'singsi' && x.down <= 0).length < 2) return { gang: 'singsi' };
       return { gang: r < 0.38 ? 'enforcer' : r < 0.72 ? 'mafia' : r < 0.88 ? 'robber' : 'wuxia' }; // 151차: 무에타이 파이터 → 무협소설 중독자 (홍콩다운 길거리 고수)
     }
-    if (!ward && rp < pr) return { gang: 'pickpocket' }; // 42차: 소매치기는 가끔만 → 169차: 서울 0.5% · 홍콩 1% · 방콕 2.5~3%
     if (!ward && r0 > 0.93 && this.hooks.cash() > 100) return { gang: 'collector' }; // 48차: 사채 수금원 — 돈 냄새를 맡고 온다 (어디서나 가끔)
     if (r0 >= 0.05 && r0 < (this.gangZone() ? 0.3 : 0.2)) return { gang: seoul ? 'enforcer' : 'boxer' }; // 169차: 예전 소매치기 몫(5%)은 여느 적으로 (무에타이 · 행동대장 비율은 그대로)
     // 23차: 끝 구역(나나 · 프롬퐁)은 마피아만 — 무리 지어 덤빈다
@@ -3529,6 +3591,7 @@ export class WorldScene {
     if (this.gangZone()) return 1;
     const o = this.zone.origin ?? { i: 533, j: 512 };
     if (this.zone.city === 'hk') return 0.3 * Math.max(0, Math.min(1, (Math.hypot(i - this.zone.door.i, j - this.zone.door.j) - 60) / 400)); // 113차 홍콩: 가운데 구역처럼
+    if (this.zone.city === 'paris') return 0.35 + 0.45 * Math.max(0, Math.min(1, (Math.hypot(i + (this.zone.origin?.i ?? 533) - 533, j + (this.zone.origin?.j ?? 512) - 512) - 90) / 200)); // 172차: 파리에 우주새가 생겨도(shop) 행인은 예전 그대로
     const d = Math.hypot(i + o.i - 533, j + o.j - 512);
     if (this.zone.shop === false) return 0.35 + 0.45 * Math.max(0, Math.min(1, (d - 90) / 200));
     return 0.3 * Math.max(0, Math.min(1, (d - 60) / 400));
@@ -3563,7 +3626,7 @@ export class WorldScene {
     if (this.realm !== 'real') return THUG_COUNT;
     if (this.gangZone()) return MAFIA_COUNT + ROBBER_COUNT + THUG_COUNT + DRUNK_COUNT;
     if (this.zone.harbour) return 12; // 128차 홍콩 부두: 싸우러 오는 곳
-    if (this.zone.city === 'paris') return this.hooks.ward?.() ? 0 : (() => { const ck = bangkokClock(); return nightFactor(ck.h, ck.m) < 0.5; })() ? PARIS_PICKPOCKETS_DAY : PARIS_PICKPOCKETS; // 169차 파리: 소매치기만 — 관광객이 많은 낮에 더
+    if (this.zone.city === 'paris') return 0; // 169차 파리의 거리의 적은 소매치기뿐이었다 → 172차 소매치기는 이벤트 (복면 무리 · 여기사는 setupParis)
     return this.zone.city === 'hk' ? 7 : this.zone.shop === false ? 9 : 5; // 113차 홍콩: 사이 구역보다 조금 덜
   }
   /** 42차: 골목(소이 · 빈터)이거나 구역 끝 언저리인가 — 거리의 적이 시비를 거는 곳 */
@@ -3579,7 +3642,7 @@ export class WorldScene {
   }
   /** 한꺼번에 덤비는 적의 수 — 23차: 둘로 묶는 건 우주새 구역만. 다른 구역은 제한 없음 */
   private attackCap() {
-    return this.zone.harbour ? 4 : this.zone.city === 'hk' ? 3 : this.zone.shop === false ? 99 : 2; // 128차 부두는 넷까지
+    return this.zone.harbour ? 4 : this.zone.city === 'hk' ? 3 : this.zone.shop === false || this.zone.city === 'paris' ? 99 : 2; // 128차 부두는 넷까지 · 172차 파리는 우주새가 생겨도 복면 무리가 한꺼번에
   }
   /** 23차: 끝 구역에서 마피아 하나가 나를 노리면 가까운 마피아가 모두 몰려온다 */
   private rallyMafia(src: Walker) {
@@ -9476,6 +9539,7 @@ export class WorldScene {
         const at: [number, number] = [Math.floor(isan.x + dx), Math.floor(isan.y + dy)];
         if (!walkable(z, at[0], at[1])) return;
         const lw = person('lady', lk, at, { armor: [coats[k]], dx: isan.x + dx - at[0] - 0.5, dy: isan.y + dy - at[1] - 0.5 });
+        if (lw) lw.frK = k; // 172차: 세 아내 (첫째 · 둘째 · 셋째) — 서로 · 남편에게 말을 건다
         face(lw, isan);
       });
     }
@@ -9505,7 +9569,8 @@ export class WorldScene {
 
     this.setupWar167(); // 167차 봉쇄선의 진압 경찰 · 최루가스 · 화염병
     // ④ 생방송 준비: 북쪽 인도, 불붙은 차를 등지고 선 기자 · 그를 찍는 촬영 기자
-    const bg = fires.filter((r) => r[1] < P.champs[0]).sort((a, b) => Math.abs(a[0] - z.door.i - 30) - Math.abs(b[0] - z.door.i - 30))[0];
+    const A = z.spawn; // 172차: 자리 잡기의 기준은 예전 문 자리(롱푸앙 보도) 그대로 — 문은 이제 우주새 문
+    const bg = fires.filter((r) => r[1] < P.champs[0]).sort((a, b) => Math.abs(a[0] - A.i - 30) - Math.abs(b[0] - A.i - 30))[0];
     const repAt = bg ? near(bg[0] - 3, bg[1] - 2, 4, ['walk']) : null;
     const rep = person('reporter', L('f', 0, 2, { 2: '#3a2618', 3: '#1f2c48', 4: '#22222a', 5: '#141414' }, 'casualL', 0), repAt, { dir: 'sw' });
     const camAt = repAt ? near(repAt[0] + 1, repAt[1] + 3, 2, ['walk']) : null;
@@ -9515,7 +9580,7 @@ export class WorldScene {
     if (cam) { cam.frProp = bit(drawShoulderCam, 0, 0, 0); }
 
     // ⑤ 초상화 화가: 남쪽 인도 — 앉은 손님 · 이젤 · 화가가 보는 이 쪽으로 늘어선다 (그림이 보이게)
-    const pAt = near(z.door.i - 22, P.champs[1] + 6, 4, ['walk']);
+    const pAt = near(A.i - 22, P.champs[1] + 6, 4, ['walk']);
     if (pAt) {
       const sitAt = near(pAt[0] - 2, pAt[1] - 1, 1, ['walk']);
       const painter = person('painter', L('m', 0, 1, { 2: '#8a8278', 3: '#3a4a3a', 9: '#a87a4a', 4: '#4a3a2e', 5: '#2a1e16' }, 'casualL'), pAt, { still: 'sit', dy: -0.08 });
@@ -9545,11 +9610,11 @@ export class WorldScene {
     const shopAt = (i: number, j: number) => z.buildings.find((b) => b.fr && i >= b.i0 && i < b.i0 + b.w && j >= b.j0 && j < b.j0 + b.d && ((b as { pois?: unknown[] }).pois?.length ?? 0) > 0);
     let own: { at: [number, number]; b: Building } | null = null, od = 1e9;
     for (const f of fires) {
-      if (Math.abs(f[0] - z.door.i) > 40) continue;
+      if (Math.abs(f[0] - A.i) > 40) continue;
       for (let i = f[0] - 8; i <= f[0] + 8; i++) for (let j = f[1] - 9; j <= f[1]; j++) {
         if (!walkable(z, i, j) || tileAt(z, i, j) !== 'walk' || used.has(`${i},${j}`) || (i === z.door.i && j === z.door.j)) continue;
         const b = shopAt(i, j - 1); if (!b) continue;
-        const d = Math.hypot(i - f[0], j - f[1]) + Math.abs(i - z.door.i) * 0.15;
+        const d = Math.hypot(i - f[0], j - f[1]) + Math.abs(i - A.i) * 0.15;
         if (d < od) { od = d; own = { at: [i, j], b }; }
       }
     }
@@ -9720,17 +9785,53 @@ export class WorldScene {
       for (const o of this.parisPeople) if ((o.fr === 'reporter' || o.fr === 'cameraman') && o !== w) o.frT = Math.max(o.frT ?? 0, this.time + 3); // 둘이 한꺼번에 소리치지 않게
       break;
     }
-    // 곁에 선 이의 혼잣말 (가까이 있을 때만, 가끔 — 한 번에 하나)
+    this.updateWives(dt); // 172차 이산로지의 세 아내
+    // 곁에 선 이의 혼잣말 (가까이 있을 때만, 가끔 — 한 번에 하나) — 172차: 이산로지 · 승려는 말을 걸 때만 대답한다 · 아내들은 서로 (updateWives)
     if ((this.parisTalkT -= dt) > 0) return;
     this.parisTalkT = 2.6;
     for (const w of this.parisPeople) {
-      if (w.bubble || w.down > 0 || w.target || w.fr === 'rioter' || w.fr === 'knight' || w.fr === 'reporter' || w.fr === 'cop' || w.sprite.destroyed) continue;
+      if (w.bubble || w.down > 0 || w.target || w.fr === 'rioter' || w.fr === 'knight' || w.fr === 'reporter' || w.fr === 'cop' || w.fr === 'isan' || w.fr === 'monk' || w.fr === 'lady' || w.sprite.destroyed) continue;
       const d = this.parisNear(w);
-      if (d > 8 || Math.random() > (w.fr === 'isan' ? 0.4 : 0.22)) continue;
-      const pool = w.fr === 'isan' ? X.isan : w.fr === 'lady' ? X.lady : w.fr === 'monk' ? X.monk : w.fr === 'cameraman' ? X.cam : w.fr === 'painter' ? X.painter : w.fr === 'sitter' ? X.sitter : w.fr === 'model' ? X.model : w.fr === 'photog' ? X.photog : X.owner;
+      if (d > 8 || Math.random() > 0.22) continue;
+      const pool = w.fr === 'cameraman' ? X.cam : w.fr === 'painter' ? X.painter : w.fr === 'sitter' ? X.sitter : w.fr === 'model' ? X.model : w.fr === 'photog' ? X.photog : X.owner;
       this.bubble(w, this.lineOf(w, pool));
       break;
     }
+  }
+  /**
+   * 172차 이산로지의 세 아내: 내가 곁(9칸)에 있으면 가끔 짧은 이야기 한 토막 — 한 사람씩 차례로, 말하는 이는 듣는 이(다른 아내 · 남편)를 본다.
+   * 남편에게 건 말에 이산로지는 대답하지 않고 고개만 돌린다 (그는 말을 걸어야 대답한다)
+   */
+  private wifeTalk: { ex: X162Line[]; k: number; t: number } | null = null;
+  private wifeT = 5;
+  private wifeLast = -1;
+  private updateWives(dt: number) {
+    const wives = this.frOf('lady').filter((w) => w.down <= 0 && !w.target && w.frK !== undefined);
+    const isan = this.frOf('isan').find((w) => w.down <= 0);
+    if (wives.length < 2) { this.wifeTalk = null; return; }
+    const near = Math.min(...wives.map((w) => this.parisNear(w)));
+    const tk = this.wifeTalk;
+    if (tk) {
+      if ((tk.t -= dt) > 0) return;
+      if (tk.k >= tk.ex.length || near > 14) { this.wifeTalk = null; this.wifeT = 10 + Math.random() * 9; return; }
+      const [who, to, text] = tk.ex[tk.k++];
+      const w = wives.find((x) => x.frK === who);
+      if (!w) { this.wifeTalk = null; this.wifeT = 8; return; }
+      const tw = to === 'h' ? isan : wives.find((x) => x.frK === to);
+      if (tw) {
+        w.dir = dirFromTile(tw.x - w.x, tw.y - w.y, w.dir, true, 0);
+        if (!tw.target && !(tw === isan && this.parisNear(tw) < 2.6)) tw.dir = dirFromTile(w.x - tw.x, w.y - tw.y, tw.dir, true, 0); // 듣는 이도 돌아본다 (내가 곁에 서 있으면 이산로지는 나를 본다)
+      }
+      this.bubble(w, text);
+      tk.t = Math.min(4.2, 1.6 + Math.max(0, text.length - 12) * 0.07) + 0.7;
+      return;
+    }
+    if ((this.wifeT -= dt) > 0 || near > 9 || this.dead) return;
+    const all = X162[lang()].wives;
+    let n = Math.floor(Math.random() * all.length);
+    if (n === this.wifeLast) n = (n + 1) % all.length; // 같은 이야기를 잇달아 하지 않게
+    this.wifeLast = n;
+    this.wifeTalk = { ex: all[n].filter(([who]) => wives.some((x) => x.frK === who)), k: 0, t: 0 };
   }
   // ───────────────────────── 167차 파리 폭력 시위 구역 — 전쟁터 ─────────────────────────
   // 길이 끝나는 곳(지도 끝)마다 경찰 쇠 울타리 · 진압 승합차(경광등) · 방패 든 진압 경찰 줄 (tools/paris-gen/war167.mts) —
@@ -12393,7 +12494,7 @@ export class WorldScene {
   /** 나누는 것: 행인 · 거리의 적 · 지옥 괴물(층주 포함) · 필드 보스. 장사꾼·경비병·천사·따라오는 이·쫓아오는 대식자는 각자 */
   private isShared(w: Walker): boolean {
     if (w.fr === 'knight') return true; // 163차: 파리의 여기사 · 복면(thug)은 방장 기기가 굴리고 모두가 같은 것을 본다
-    if (w.isPlayer || w.kind === 'remote' || w.mirror || w.insitor || w.crowd || w.cowboy || (w.fr && w.fr !== 'rioter')) return false; // 162차 파리의 서 있는 사람들은 기기마다 (자리가 지도에서 정해져 어디서나 같은 곳) · 103차 인시토르는 나만의 싸움 · 124차 거리의 무리는 기기마다
+    if (w.isPlayer || w.kind === 'remote' || w.mirror || w.insitor || w.crowd || w.cowboy || w.pev || (w.fr && w.fr !== 'rioter')) return false; // 172차 소매치기 이벤트의 도둑은 나만의 것 // 162차 파리의 서 있는 사람들은 기기마다 (자리가 지도에서 정해져 어디서나 같은 곳) · 103차 인시토르는 나만의 싸움 · 124차 거리의 무리는 기기마다
     if (w.fb) return true;
     if (w.kind === 'fighter') return true; // 135차: 들판에서 싸우는 영혼도 방장 기기가 굴린다 (방장의 영혼이 잡은 몹이 손님 화면에선 혼자 쓰러지던 것)
     if (w.gdef) return !w.staffGuard; // 134차: 마을 경비병 · 문지기 · 증원 · 소란 때 온 경비병도 방장 기기가 굴린다 (기기마다 따로 있어 서로 다른 자리에 보이던 것). 직원 전용 문 경비병만 각자
@@ -18108,9 +18209,9 @@ export class WorldScene {
     if (w.isPlayer) speed *= this.load.speed * (this.hzKind === 3 ? 0.7 : this.hzKind === 4 ? 0.6 : 1); // 47차 무게 · 50차 가시밭 · 물가는 더디다
     if (w.isPlayer && this.hooks.trait?.() === 'sprinter') speed *= 1.08; // 122차 육상 선수
     if (w.isPlayer && this.invisible) speed *= 2; // 90차: 관리자 투명 상태는 두 배로 빨리 (둘러보기)
-    if (w.kind === 'thug' && w.pick && w.pick.flee > 0 && !w.target) speed = 2.0; // 35차 → 42차: 너무 빨라 잡을 수 없었다 — 나(2.3)보다 조금 느리게
+    if (w.kind === 'thug' && w.pick && w.pick.flee > 0 && !w.target) speed = w.pick.calm ? 1.0 : 2.0; // 35차 → 42차: 너무 빨라 잡을 수 없었다 — 나(2.3)보다 조금 느리게 · 172차 손을 못 댄 이벤트 도둑은 걸어서 물러난다
     else if (w.kind === 'thug' && w.target) speed = w.weak ? 1.05 : w.gang === 'singsi' ? 1.85 : w.gang === 'robber' ? 1.95 : w.gang === 'mafia' ? 1.75 : w.gang === 'boxer' || w.gang === 'wuxia' ? 1.9 : w.gang === 'enforcer' ? 1.7 : w.gang === 'pickpocket' ? 2.1 : w.gang === 'collector' ? 1.85 : 1.6;
-    else if (w.kind === 'thug' && w.stalk) speed = w.weak ? 0.85 : 1.3;
+    else if (w.kind === 'thug' && w.stalk) speed = w.weak ? 0.85 : w.pev ? 1.75 : 1.3; // 172차 이벤트의 도둑은 사람 사이를 빠르게 비집고 온다 (나보다는 느리게 — 걸어가면 피한다)
     if (w.mdef && w.target) speed = w.mdef.speed * 1.35 * gurmaRageSpd(this.rageOf(w));
     if (w.gdef && w.target) speed = w.gdef.speed * 2.4;
     if (w.kind === 'goat') speed = w.henChase ? 1.3 : w.flee > 0 ? 5.2 : w.target ? 2.1 : 0.85; // 103차 암탉을 쫓는 염소는 암탉(놀라면 2.6)보다 느리게
@@ -18730,6 +18831,7 @@ export class WorldScene {
     this.updateDoor(p);
     if (this.crowdSite) this.updateCrowds(dt); // 124차 거리의 무리
     this.updatePings(dt, p); // 38차 상점 알림 화살표
+    this.updatePickEvent(dt); // 172차 소매치기 이벤트
     if (this.loots.length) this.updateLoot(dt); // 26차: 현실에서도 줍는다 (지옥에서만 돌던 탓에 야구 배트가 주워지지 않았다)
     if (this.zone.hell) this.edgeWalk(p, dt);
     // 위험 상태: 화면 가장자리가 붉게 뛴다
@@ -19674,9 +19776,19 @@ export class WorldScene {
     }
     for (const t of this.tall) if (t.z > depth && t.x0 < x1 && t.x1 > x0 && t.y0 < y1 && t.y1 > y0) now.add(t.o);
     const behind = false; // 52차: 탑은 섬 너머의 배경이라 그 뒤를 걸을 일이 없다 (탑 위를 걷는 것처럼 보이던 옅은 그림자 없앰)
-    for (const s of this.faded) if (!now.has(s) && !s.destroyed) s.alpha = 1;
-    for (const s of now) s.alpha = 0.28;
-    this.faded = now;
+    // 172차: 비친 건물은 내가 그 뒤를 벗어나도 잠시(SEE_HOLD) 비친 채로 — 경계를 오가며 걸을 때 깜박이던 것 (큰 건물 · 국기 단 건물 뒤).
+    //   옅어질 땐 빠르게(0.15초), 다시 짙어질 땐 천천히(0.3초)
+    const T = this.time, sdt = Math.min(0.1, Math.max(0, T - this.seeT));
+    this.seeT = T;
+    for (const s of now) this.fadeSeen.set(s, T);
+    for (const [s, at] of this.fadeSeen) {
+      if (s.destroyed) { this.fadeSeen.delete(s); this.faded.delete(s); continue; }
+      const want = T - at < SEE_HOLD ? 0.28 : 1;
+      let k = this.faded.get(s) ?? 1;
+      k = want < k ? Math.max(want, k - sdt * 5) : Math.min(want, k + sdt * 2.4);
+      if (k >= 1) { this.faded.delete(s); this.fadeSeen.delete(s); } else this.faded.set(s, k);
+      s.alpha = k;
+    }
     const ps = this.player.sprite;
     if (behind) { ps.zIndex = 1e6 - 20; ps.alpha = 0.62; ps.tint = 0xb8c8e8; this.behindTower = true; }
     else if (this.behindTower) { ps.alpha = 1; ps.tint = 0xffffff; this.behindTower = false; }

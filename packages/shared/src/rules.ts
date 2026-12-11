@@ -377,3 +377,29 @@ export function pickRate(city: string | undefined, soi: boolean): number {
   if (city === 'paris') return 0; // 파리는 PARIS_PICKPOCKETS 로 따로
   return soi ? PICK_RATE.bkkSoi : PICK_RATE.bkk;
 }
+
+// ───────── 172차: 소매치기는 '이벤트' — 거리에 늘 섞여 돌아다니는 적이 아니다 ─────────
+/**
+ * 밖(현실 거리)에 있는 시간이 이만큼(분, 평균) 쌓일 때마다 한 번: 평범한 차림의 도둑이 다가와 부딪히고 달아난다.
+ * 위 PICK_RATE · PARIS_PICKPOCKETS(169차, 거리의 적 가운데 소매치기 몫)는 더는 쓰지 않는다 — 옛 서버 · 옛 기기가 읽을 수 있게 남겨 둔다.
+ * 나라 통계 (169차 조사 + 172차 다시 봄):
+ *   · 파리 — 여행자 후기 1만 3천여 건 분석(2024.10~2025.11)에서 세계 1위: 절도 언급의 16.5%, '소매치기'라는 말이 나온 후기의 약 30%가 파리.
+ *            폭력 없는 절도 1천 명당 약 49건(2023~2025 평균, 프랑스 평균의 5배 넘게) → 가장 잦게. 관광객이 많은 낮에 더
+ *   · 방콕 — 같은 분석 4위(사기 · 소매치기 합친 다른 순위에선 1위) · 게임의 수쿰윗은 왕궁 · 차이나타운 한복판이 아니다 → 파리의 약 1/6
+ *   · 홍콩 — 경찰 집계 2024년 476건(인구 약 750만, 전년보다 29% 줄어듦) → 방콕의 약 0.4배
+ *   · 서울 — 경찰청 2015년 1,401건 뒤로 더 줄어듦, 지하철 집중 단속 2년에 72명 검거 수준 → 가장 드물게
+ * 169차 PICK_RATE의 차이(서울 0.5% : 홍콩 1% : 방콕 2.5~3%)를 그대로 지키고, 파리는 방콕보다 여섯 배쯤 잦게.
+ */
+export const PICK_EVENT_MIN = { paris: 7, parisNight: 11, bkk: 40, bkkSoi: 34, hk: 100, seoul: 200 } as const;
+/** 그 구역에서 소매치기 이벤트가 한 번 일어나기까지 평균 몇 분 (city 없음 = 방콕 · soi = 사이 구역) */
+export function pickEventMin(city: string | undefined, soi: boolean, night: boolean): number {
+  if (city === 'paris') return night ? PICK_EVENT_MIN.parisNight : PICK_EVENT_MIN.paris;
+  if (city === 'seoul') return PICK_EVENT_MIN.seoul;
+  if (city === 'hk') return PICK_EVENT_MIN.hk;
+  return soi ? PICK_EVENT_MIN.bkkSoi : PICK_EVENT_MIN.bkk;
+}
+/** 다음 이벤트까지 걸릴 초 — 평균이 위 분인 지수 분포, 너무 잇달아 일어나지 않게 평균의 1/4 아래로는 내려가지 않는다 */
+export function pickEventSec(meanMin: number, r: number = Math.random()): number {
+  const m = meanMin * 60;
+  return Math.max(m * 0.25, -Math.log(1 - Math.min(0.999, Math.max(0, r))) * m);
+}
