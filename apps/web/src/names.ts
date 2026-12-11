@@ -249,7 +249,7 @@ export function designateCityTop(z: { id: string; buildings: Building[]; door: {
   const okL = (x: B) => [0, 1, -1].some((d) => walk(x.i0 + Math.floor(x.w / 2) + d, x.j0 + x.d));
   const okR = (x: B) => [0, 1, -1].some((d) => walk(x.i0 + x.w, x.j0 + Math.floor(x.d / 2) + d));
   const dist = (x: B) => Math.min(Math.hypot(x.i0 + x.w / 2 - d0.i, x.j0 + x.d / 2 - d0.j), Math.hypot(x.i0 + x.w / 2 - s0.i, x.j0 + x.d / 2 - s0.j));
-  const cands = bs.filter((x) => !(x.pois ?? []).length && !x.mafia && !x.forest && !x.ghost && !x.estate && !x.old && !x.yunae && !(x as { landmark?: unknown }).landmark && ['generic', 'office', 'condo'].includes(x.cat) && x.w >= 5 && x.d >= 5 && x.w <= 14 && x.d <= 14 && x.w * x.d >= 35 && (okL(x) || okR(x)))
+  const cands = bs.filter((x) => !(x.pois ?? []).length && !x.mafia && !x.forest && !x.ghost && !x.estate && !x.old && !x.yunae && !(x as { landmark?: unknown }).landmark && ['generic', 'office', 'condo'].includes(x.cat) && x.w >= 5 && x.d >= 5 && x.w <= 14 && x.d <= 14 && x.w * x.d >= 35 && (okL(x) || okR(x)) && !bs.some((o) => o !== x && o.i0 < x.i0 + x.w && x.i0 < o.i0 + o.w && o.j0 < x.j0 + x.d && x.j0 < o.j0 + o.d)) // 165차: 바닥이 다른 건물과 겹친 건물은 뺀다 (1층만 남길 때 이웃 옥상 물탱크가 안에 보이던 것)
     .map((x) => [x, dist(x)] as const).filter(([, d]) => d >= 6 && d <= 40)
     .sort((a, b2) => (b2[0].w * b2[0].d - b2[1] * 1.5) - (a[0].w * a[0].d - a[1] * 1.5));
   const b = cands[0]?.[0];
@@ -262,18 +262,20 @@ export function designateCityTop(z: { id: string; buildings: Building[]; door: {
 /**
  * 56차 종교시설: 지도 자료에 종교시설이 빠진 구역이 많다 (강남 · 프롬퐁엔 하나도 없었다) — 구역마다 없는 종교의 시설을 하나씩 세운다.
  * 가게가 없는 알맞은 크기의 건물을 문(처음 서는 곳)에서 조금씩 떨어진 곳으로 골라, 지붕(교회 종탑 · 사원 지붕 · 모스크 돔)까지 그 종교 모양이 되게 한다
+ * 165차 원칙: 그 도시 지도 자료에 실제로 있는 종교만 세운다 (교회밖에 없는 곳에 절 · 모스크를 지어 넣지 않는다)
+ *   방콕 수쿰빗: 불교(이름 없는 큰 사원 터) · 교회 · 시크교 — 모스크는 지도에 없어 뺐다 / 서울: 교회 · 성당 · 불교(총지사) / 홍콩: 성당뿐 — 163차 불교 사원은 뺐다
  */
 type Faith4 = 'buddhist' | 'church' | 'mosque';
 const WORSHIP: Record<string, [Faith4, string, string, string, string?][]> = {
-  'bkk-asok': [['buddhist', '아속 불교 사원', 'วัดอโศก', 'Wat Asok'], ['church', '아속 그리스도 교회', 'คริสตจักรอโศก', 'Asok Christ Church'], ['mosque', '아속 모스크', 'มัสยิดอโศก', 'Masjid Asok']],
-  'bkk-nana': [['buddhist', '나나 불교 사원', 'วัดนานา', 'Wat Nana'], ['church', '나나 그리스도 교회', 'คริสตจักรนานา', 'Nana Christ Church'], ['mosque', '나나 모스크', 'มัสยิดนานา', 'Masjid Nana']],
-  'bkk-phromphong': [['buddhist', '프롬퐁 불교 사원', 'วัดพร้อมพงษ์', 'Wat Phrom Phong'], ['church', '프롬퐁 그리스도 교회', 'คริสตจักรพร้อมพงษ์', 'Phrom Phong Christ Church'], ['mosque', '프롬퐁 모스크', 'มัสยิดพร้อมพงษ์', 'Masjid Phrom Phong']],
+  'bkk-asok': [['buddhist', '아속 불교 사원', 'วัดอโศก', 'Wat Asok'], ['church', '아속 그리스도 교회', 'คริสตจักรอโศก', 'Asok Christ Church']],
+  'bkk-nana': [['buddhist', '나나 불교 사원', 'วัดนานา', 'Wat Nana'], ['church', '나나 그리스도 교회', 'คริสตจักรนานา', 'Nana Christ Church']],
+  'bkk-phromphong': [['buddhist', '프롬퐁 불교 사원', 'วัดพร้อมพงษ์', 'Wat Phrom Phong'], ['church', '프롬퐁 그리스도 교회', 'คริสตจักรพร้อมพงษ์', 'Phrom Phong Christ Church']],
   'seoul-gangnam': [['church', '역삼 중앙교회', 'โบสถ์คริสต์ยอกซัม', 'Yeoksam Central Church'], ['church', '강남 성당', 'โบสถ์คาทอลิกคังนัม', 'Gangnam Catholic Church'], ['buddhist', '강남 선원 (불교 사찰)', 'วัดพุทธคังนัม', 'Gangnam Seonwon Buddhist Temple']],
   // 57차: 서울 네 구역
   'seoul-seocho': [['church', '서초 중앙교회', 'โบสถ์คริสต์ซอโช', 'Seocho Central Church'], ['buddhist', '서초 법당 (불교 사찰)', 'วัดพุทธซอโช', 'Seocho Buddhist Temple']],
   'seoul-yeoksam': [['church', '역삼 은혜교회', 'โบสถ์คริสต์ยอกซัมอึนฮเย', 'Yeoksam Grace Church'], ['buddhist', '역삼 선원 (불교 사찰)', 'วัดพุทธยอกซัม', 'Yeoksam Seonwon Buddhist Temple']],
   // 163차 홍콩 코즈웨이베이: 지도 자료엔 구역 안 종교시설이 없다 (성 바오로 병원의 성당은 구역 밖) — 성당 · 불교 사원 (간판은 한자 위 · 영어 아래, 이름은 지어낸 것)
-  'hk-causeway': [['church', '코즈웨이베이 성당', 'โบสถ์คาทอลิกคอสเวย์เบย์', 'Causeway Bay Catholic Church', '銅鑼灣天主堂'], ['buddhist', '코즈웨이베이 불교 사원', 'วัดพุทธคอสเวย์เบย์', 'Causeway Bay Buddhist Temple', '銅鑼灣佛寺']],
+  'hk-causeway': [['church', '코즈웨이베이 성당', 'โบสถ์คาทอลิกคอสเวย์เบย์', 'Causeway Bay Catholic Church', '銅鑼灣天主堂']],
   'seoul-renaissance': [['church', '선릉 교회', 'โบสถ์คริสต์ซอลลึง', 'Seolleung Church'], ['buddhist', '선릉 법당 (불교 사찰)', 'วัดพุทธซอลลึง', 'Seolleung Buddhist Temple']],
 };
 const faith4 = (b: B): Faith4 | 'sikh' => { const p = b.pois?.[0]; const n = `${p?.n ?? ''} ${p?.nen ?? ''}`.toLowerCase(); return /church|chapel|cathedral|คริสต|โบสถ์|christ|catholic/.test(n) ? 'church' : /mosque|masjid|มัสยิด/.test(n) ? 'mosque' : /sikh|gurdwara|gurudwara|ซิกข์|namdhari|sangat/.test(n) ? 'sikh' : 'buddhist'; };

@@ -20,8 +20,13 @@ const OPEN = new Set([TYPES.indexOf('walk'), TYPES.indexOf('soi'), TYPES.indexOf
 export const MON_LEN = 3;
 const SPACING = 15;
 
-/** 이 구역에 전광판을 걸 건물과 자리 */
-export function planMonitors(z: Zone): Map<Building, MonSpec> {
+/**
+ * 이 구역에 전광판을 걸 건물과 자리.
+ * 165차: 홍콩 · 파리에도 — 파리는 오스만 건물 앞면을 가리지 않게 가게 진열창 안의 작은 디지털 포스터(1층 · 두 칸 폭)로, 몇 곳만.
+ *   skip: 따로 정한 화면이 있는 건물(파리 가림막 자리의 큰 화면)
+ */
+export function planMonitors(z: Zone, skip?: Building | null): Map<Building, MonSpec> {
+  const paris = !!z.paris;
   const out = new Map<Building, MonSpec>();
   const { W, H, tiles } = z;
   const occ = new Int32Array(W * H).fill(-1);
@@ -45,7 +50,7 @@ export function planMonitors(z: Zone): Map<Building, MonSpec> {
   type Cand = { b: Building; spec: MonSpec; cx: number; cy: number; h: number };
   const cands: Cand[] = [];
   for (const b of z.buildings) {
-    if (!SHOP_CATS.has(b.cat) || b.hut || b.vend || (b as { lmk?: unknown }).lmk || (b as { yunae?: unknown }).yunae) continue;
+    if (b === skip || !SHOP_CATS.has(b.cat) || b.hut || b.vend || (b as { lmk?: unknown }).lmk || (b as { yunae?: unknown }).yunae || (paris && b.glass)) continue;
     const i1 = b.i0 + b.w, j1 = b.j0 + b.d;
     const faces: { face: 'L' | 'R'; n: number; s: { road: number; open: number } }[] = [];
     if (b.w >= MON_LEN + 1) faces.push({ face: 'L', n: b.w, s: faceRoad((r) => Array.from({ length: b.w }, (_, n) => [b.i0 + n, j1 + r] as [number, number])) });
@@ -55,14 +60,15 @@ export function planMonitors(z: Zone): Map<Building, MonSpec> {
     const want = b.sign === 'right' ? 'R' : b.sign === 'left' ? 'L' : null;
     const f = ok.find((x) => x.face === want) ?? ok.sort((x, y) => y.s.road - x.s.road || y.n - x.n)[0];
     const start = f.face === 'L' ? b.i0 : b.j0;
-    const spec: MonSpec = { face: f.face, a: start + (f.n - MON_LEN) / 2, len: MON_LEN };
-    const cx = f.face === 'L' ? spec.a + MON_LEN / 2 : i1, cy = f.face === 'L' ? j1 : spec.a + MON_LEN / 2;
+    const len = paris ? 2 : MON_LEN;
+    const spec: MonSpec = paris ? { face: f.face, a: start + Math.max(0.3, (f.n - len) / 2 - 1), len, z0: 26 } : { face: f.face, a: start + (f.n - len) / 2, len };
+    const cx = f.face === 'L' ? spec.a + len / 2 : i1, cy = f.face === 'L' ? j1 : spec.a + len / 2;
     // 고르는 순서는 자리로 정한 흩뿌림 (구역 왼쪽 위부터 몰리지 않게)
     const h = (Math.imul(b.i0 * 73856093 ^ b.j0 * 19349663, 2654435761) >>> 0) / 4294967296;
     cands.push({ b, spec, cx, cy, h });
   }
   cands.sort((x, y) => x.h - y.h);
-  const cap = Math.min(28, Math.max(6, Math.round((W * H) / 3200)));
+  const cap = paris ? 4 : Math.min(28, Math.max(6, Math.round((W * H) / 3200)));
   const took: Cand[] = [];
   for (const c of cands) {
     if (took.length >= cap) break;

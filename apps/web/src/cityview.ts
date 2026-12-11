@@ -6,6 +6,7 @@ import { TYPES } from './zone.ts';
 import { gameClock } from './clock.ts';
 import { buildingTop } from './street.ts';
 import type { RemoteInfo, NetPos } from './world.ts';
+import { makeLean, leanPerson, leanCar } from './lean165.ts';
 
 export interface CityViewText { viewTitle: string; viewSome: string; viewNobody: string; viewBoss: string; viewYou: string; viewHint: string; viewLooking: string }
 export interface CrowdNow { ppl: { x: number; y: number; c: string; moving: boolean }[]; cars: { x: number; y: number; d: number; i0: number; i1: number; taxi: boolean }[]; boss: { x: number; y: number }[] }
@@ -28,12 +29,15 @@ interface BSprite { c: HTMLCanvasElement; x: number; y: number; key: number; own
 export function openCityView(o: {
   L: CityViewText; roofName: string; z: Zone; zoneId: string; own: { i0: number; j0: number; w: number; d: number };
   crowd: CrowdNow; peek: (id: string) => Promise<{ id: string; info: RemoteInfo; pos: NetPos }[]>; onClose?: () => void;
+  /** 165차 난간 너머로 몸을 내밀어 바로 밑만 (쌍안경 두 원 대신 난간 · 내 건물 벽 너머 · 좁은 둘레) — at: 내려다보는 길 칸 · front: 앞 줄 난간 */
+  lean?: { at: [number, number]; front: boolean };
 }) {
   document.querySelector('.city-panel')?.remove();
   const { L, z } = o;
   const h0 = gameClock().h, night = h0 >= 19 || h0 < 6, dusk = !night && (h0 >= 17 || h0 < 7);
-  const ci = o.own.i0 + o.own.w / 2, cj = o.own.j0 + o.own.d / 2;
-  const i0 = Math.max(0, Math.floor(ci - R)), i1 = Math.min(z.W - 1, Math.ceil(ci + R)), j0 = Math.max(0, Math.floor(cj - R)), j1 = Math.min(z.H - 1, Math.ceil(cj + R));
+  const lean = o.lean, RR = lean ? 13 : R;
+  const ci = lean ? lean.at[0] : o.own.i0 + o.own.w / 2, cj = lean ? lean.at[1] : o.own.j0 + o.own.d / 2;
+  const i0 = Math.max(0, Math.floor(ci - RR)), i1 = Math.min(z.W - 1, Math.ceil(ci + RR)), j0 = Math.max(0, Math.floor(cj - RR)), j1 = Math.min(z.H - 1, Math.ceil(cj + RR));
   const TOP = 380; // 위로 솟는 건물 몫
   const ox = (j1 - i0 + 1) * (TW / 2) + 8, oy = TOP - (i0 + j0) * (TH / 2);
   const P = (i: number, j: number, h = 0): [number, number] => [ox + (i - j) * (TW / 2), oy + (i + j) * (TH / 2) - h];
@@ -149,16 +153,25 @@ export function openCityView(o: {
   const close = () => { if (!alive) return; alive = false; el.remove(); o.onClose?.(); };
   (el.querySelector('.menu-close') as HTMLButtonElement).onclick = close;
   // 처음 보는 곳: 이 건물 앞 길 (조금 앞쪽 — 아래를 내려다보니)
-  const ZOOM = 1.45;
+  const ZOOM = lean ? 2.1 : 1.45;
   // 처음 보는 곳: 이 건물과 가장 가까운 움직임(차 · 걷는 사람) 사이 — 없으면 건물 앞
   const near = [...o.crowd.cars.map((c) => [c.x, c.y]), ...o.crowd.ppl.filter((p) => p.moving).map((p) => [p.x, p.y])].filter(([x, y]) => Math.hypot(x - ci, y - cj) < 26).sort((a, b) => Math.hypot(a[0] - ci, a[1] - cj) - Math.hypot(b[0] - ci, b[1] - cj))[0];
-  const [fx0, fy0] = near ? P((ci + near[0]) / 2, (cj + near[1]) / 2) : P(ci + 1.5, cj + 1.5);
+  const [fx0, fy0] = lean ? P(ci, cj) : near ? P((ci + near[0]) / 2, (cj + near[1]) / 2) : P(ci + 1.5, cj + 1.5); // 165차 난간 너머: 바로 밑 길에서 시작
   let camX = fx0, camY = fy0;
   const clampCam = () => { const hw = cv.width / dpr / ZOOM / 2, hh = cv.height / dpr / ZOOM / 2; camX = Math.max(hw, Math.min(WW - hw, camX)); camY = Math.max(hh, Math.min(HH - hh, camY)); };
   clampCam();
   let drag: { x: number; y: number; cx: number; cy: number } | null = null;
-  cv.onpointerdown = (e) => { drag = { x: e.clientX, y: e.clientY, cx: camX, cy: camY }; cv.setPointerCapture(e.pointerId); };
-  cv.onpointermove = (e) => { if (!drag) return; camX = drag.cx - (e.clientX - drag.x) / ZOOM; camY = drag.cy - (e.clientY - drag.y) / ZOOM; clampCam(); };
+  // 165차 난간 너머: 위에서 내려다본 그림 (내 발밑에서 바깥으로 벌어지는 건물 꼭대기) — 그림 좌표(기기 픽셀)로 끈다
+  const LS = lean ? makeLean(z, o.own, lean, night, dpr, z.city ?? z.id.split('-')[0]) : null;
+  let lcx = LS ? LS.ex : 0, lcy = LS ? LS.ey - (cv.height / 2 - 52 * dpr) : 0;
+  const lclamp = () => { if (!LS) return; const hw = cv.width / 2, hh = cv.height / 2; lcx = LS.VW <= cv.width ? LS.VW / 2 : Math.max(hw, Math.min(LS.VW - hw, lcx)); lcy = LS.VH <= cv.height ? LS.VH / 2 : Math.max(hh, Math.min(LS.VH - hh, lcy)); };
+  lclamp();
+  cv.onpointerdown = (e) => { drag = { x: e.clientX, y: e.clientY, cx: LS ? lcx : camX, cy: LS ? lcy : camY }; cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove = (e) => {
+    if (!drag) return;
+    if (LS) { lcx = drag.cx - (e.clientX - drag.x) * dpr; lcy = drag.cy - (e.clientY - drag.y) * dpr; lclamp(); return; }
+    camX = drag.cx - (e.clientX - drag.x) / ZOOM; camY = drag.cy - (e.clientY - drag.y) / ZOOM; clampCam();
+  };
   cv.onpointerup = cv.onpointercancel = () => { drag = null; };
   const refresh = async () => {
     const ps = await o.peek(o.zoneId).catch(() => []);
@@ -175,7 +188,16 @@ export function openCityView(o: {
   // 렌즈 가장자리 어둠: 두 원을 합친 모양의 테두리에서 잰 깊이로 (한 번만 그린다 — 겹친 가운데 위아래로 밝은 쐐기가 지던 것)
   const r = Math.min(cv.height * 0.48, cv.width * 0.29), c1 = [cv.width * 0.5 - r * 0.72, cv.height / 2], c2 = [cv.width * 0.5 + r * 0.72, cv.height / 2];
   const vig = document.createElement('canvas'); { const q = 2, vw = Math.ceil(cv.width / q), vh = Math.ceil(cv.height / q); vig.width = vw; vig.height = vh; const vg = vig.getContext('2d')!, im = vg.createImageData(vw, vh);
-    for (let y = 0; y < vh; y++) for (let x = 0; x < vw; x++) { const px = x * q, py = y * q, dep = Math.max(r - Math.hypot(px - c1[0], py - c1[1]), r - Math.hypot(px - c2[0], py - c2[1])); const k = dep <= 0 ? 1 : Math.max(0, 1 - dep / (r * 0.34)); im.data[(y * vw + x) * 4 + 3] = Math.round(255 * (dep <= 0 ? 1 : 0.72 * k * k)); }
+    const soft = Math.min(cv.width, cv.height) * 0.3;
+    for (let y = 0; y < vh; y++) for (let x = 0; x < vw; x++) {
+      const px = x * q, py = y * q;
+      if (lean) { // 165차: 네모난 시야 — 가장자리 · 특히 먼 쪽(위)이 어둡다 (높은 데서 내려다보는 아찔한 깊이)
+        const dep = Math.min(px, cv.width - px, py * 0.75, cv.height - py), k = Math.max(0, 1 - dep / soft), up = Math.max(0, 1 - py / (cv.height * 0.55));
+        im.data[(y * vw + x) * 4 + 3] = Math.round(255 * Math.min(0.9, 0.62 * k * k + 0.28 * up * up));
+        continue;
+      }
+      const dep = Math.max(r - Math.hypot(px - c1[0], py - c1[1]), r - Math.hypot(px - c2[0], py - c2[1])); const k = dep <= 0 ? 1 : Math.max(0, 1 - dep / (r * 0.34)); im.data[(y * vw + x) * 4 + 3] = Math.round(255 * (dep <= 0 ? 1 : 0.72 * k * k));
+    }
     vg.putImageData(im, 0, 0); }
   let last = performance.now(), T = 0;
   const frame = (now: number) => {
@@ -193,6 +215,35 @@ export function openCityView(o: {
     for (const p of peers) if (p.pos.t) { const [tx, ty] = p.pos.t, d = Math.hypot(tx - p.x, ty - p.y); if (d > 0.05) { const v = Math.min(d, (p.pos.v ?? 2.2) * dt); p.x += ((tx - p.x) / d) * v; p.y += ((ty - p.y) / d) * v; } }
 
     const S = dpr * ZOOM, W = cv.width, H = cv.height;
+    if (LS) { // 165차 난간 너머로 내려다본 그림
+      const swX = Math.sin(T * 0.8) * 2.4 * dpr + Math.sin(T * 2.3) * 0.6 * dpr, swY = Math.sin(T * 1.1 + 1) * 1.6 * dpr;
+      const ox = Math.round(W / 2 - lcx + swX), oy = Math.round(H / 2 - lcy + swY);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#050608'; g.fillRect(0, 0, W, H);
+      g.drawImage(LS.ground, ox, oy);
+      for (const c of cars) { const [x, y] = LS.at(c.x, c.y); leanCar(g, ox + x, oy + y, LS.s, LS.ux, c.d, c.taxi ? '#f0c020' : ['#e8e8ec', '#2a2c34', '#8a1e22', '#3a5a8a', '#a8acb4'][Math.floor(hsh(c.i0, c.y) * 5)], night); }
+      for (const p of ppl) { const [x, y] = LS.at(p.x, p.y); leanPerson(g, ox + x, oy + y, LS.s, p.c, night, p.moving ? Math.sin(T * 9 + p.x * 3) : 0); }
+      for (const p of peers) {
+        const [x, y] = LS.at(p.x, p.y), pulse = 0.5 + 0.5 * Math.sin(T * 3);
+        g.strokeStyle = `rgba(255,236,170,${0.45 + pulse * 0.4})`; g.lineWidth = 1.5 * dpr; g.beginPath(); g.arc(ox + x, oy + y, LS.s * (0.38 + pulse * 0.08), 0, Math.PI * 2); g.stroke();
+        leanPerson(g, ox + x, oy + y, LS.s, p.info.look?.cols?.[3] ?? '#c8c0b0', night, 0);
+        const nm = p.info.nick || p.info.name || '';
+        if (nm) { g.font = `700 ${Math.round(9 * dpr)}px system-ui, sans-serif`; g.textAlign = 'center'; g.lineWidth = 2.6 * dpr; g.strokeStyle = 'rgba(0,0,0,0.75)'; g.strokeText(nm, ox + x, oy + y - LS.s * 0.5); g.fillStyle = '#fff3cc'; g.fillText(nm, ox + x, oy + y - LS.s * 0.5); }
+      }
+      for (const b of boss) {
+        const [x, y] = LS.at(b.x, b.y), pulse = 0.5 + 0.5 * Math.sin(T * 4);
+        g.strokeStyle = `rgba(255,70,50,${0.5 + pulse * 0.5})`; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(ox + x, oy + y, LS.s * (0.7 + pulse * 0.15), 0, Math.PI * 2); g.stroke();
+        g.fillStyle = '#2a0e0c'; g.beginPath(); g.arc(ox + x, oy + y, LS.s * 0.32, 0, Math.PI * 2); g.fill();
+        g.font = `800 ${Math.round(9 * dpr)}px system-ui, sans-serif`; g.textAlign = 'center'; g.lineWidth = 2.6 * dpr; g.strokeStyle = 'rgba(0,0,0,0.8)'; g.strokeText(L.viewBoss, ox + x, oy + y - LS.s * 0.9); g.fillStyle = '#ff9a80'; g.fillText(L.viewBoss, ox + x, oy + y - LS.s * 0.9);
+      }
+      g.drawImage(LS.blds, ox, oy);
+      // 높이의 공기: 먼 쪽(위)일수록 옅은 안개 · 해 질 녘 · 밤의 남빛
+      const hz = g.createLinearGradient(0, 0, 0, H); hz.addColorStop(0, night ? 'rgba(30,30,70,0.3)' : dusk ? 'rgba(255,170,110,0.22)' : 'rgba(214,228,240,0.3)'); hz.addColorStop(0.6, 'rgba(0,0,0,0)');
+      g.fillStyle = hz; g.fillRect(0, 0, W, H);
+      g.drawImage(vig, 0, 0, W, H);
+      leanFront(g, W, H, dpr, night, T);
+      requestAnimationFrame(frame);
+      return;
+    }
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = '#050608'; g.fillRect(0, 0, W, H);
     // 쌍안경: 두 원 (가운데가 겹친다)
@@ -249,4 +300,35 @@ export function openCityView(o: {
   document.body.appendChild(el);
   requestAnimationFrame(frame);
   return { close };
+}
+
+/**
+ * 165차 난간 너머로 내려다볼 때 앞에 걸리는 것: 아래쪽에 가로지른 난간 손잡이(빛 받는 윗면 · 그늘진 아랫면) · 그 위로 짚은 두 손 ·
+ * 손잡이 밑 유리판의 옅은 반사. 바람에 손이 살짝 떨린다
+ */
+function leanFront(g: CanvasRenderingContext2D, W: number, H: number, dpr: number, night: boolean, T: number) {
+  const y0 = H - 30 * dpr, th = 12 * dpr;
+  // 유리판 (손잡이 아래) — 옅은 청록 · 비스듬한 반사 줄
+  const gl = g.createLinearGradient(0, y0 + th, 0, H); gl.addColorStop(0, night ? 'rgba(60,90,110,0.35)' : 'rgba(170,210,220,0.28)'); gl.addColorStop(1, night ? 'rgba(20,30,40,0.6)' : 'rgba(120,160,170,0.42)');
+  g.fillStyle = gl; g.fillRect(0, y0 + th, W, H - y0 - th);
+  g.strokeStyle = night ? 'rgba(200,230,255,0.08)' : 'rgba(255,255,255,0.22)'; g.lineWidth = 3 * dpr;
+  for (const x of [0.18, 0.24, 0.71]) { g.beginPath(); g.moveTo(W * x, H); g.lineTo(W * x + 22 * dpr, y0 + th); g.stroke(); }
+  // 손잡이
+  const hb = g.createLinearGradient(0, y0, 0, y0 + th);
+  hb.addColorStop(0, night ? '#6a6e78' : '#e6e8ea'); hb.addColorStop(0.45, night ? '#3a3e46' : '#9aa0a8'); hb.addColorStop(1, night ? '#16181c' : '#4a4e56');
+  g.fillStyle = hb; g.fillRect(0, y0, W, th);
+  g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, y0 + th, W, 2 * dpr);
+  // 두 손 (난간을 꽉 잡았다): 소매는 화면 아래(내 쪽)에서 올라오고, 손등이 손잡이 위 · 손가락은 손잡이 너머로 굽는다
+  const shake = Math.sin(T * 7) * 0.6 * dpr, skin = night ? '#8a6a56' : '#d8a68a', skinD = night ? '#6e5240' : '#b8846a', sleeve = night ? '#262a34' : '#4a5468';
+  for (const [cx, flip] of [[W * 0.34, -1], [W * 0.66, 1]] as const) {
+    const x = cx + shake * flip, y = y0 + th * 0.5;
+    g.fillStyle = sleeve; g.beginPath(); g.moveTo(x - 11 * dpr, H); g.lineTo(x - 9 * dpr, y + 8 * dpr); g.lineTo(x + 9 * dpr, y + 8 * dpr); g.lineTo(x + 11 * dpr, H); g.closePath(); g.fill(); // 소매
+    g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x - 9 * dpr, y + 8 * dpr, 18 * dpr, 2 * dpr); // 소맷부리 그늘
+    g.fillStyle = skinD; for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(x - 6.6 * dpr + k * 4.4 * dpr, y - 6 * dpr, 2.1 * dpr, 3.4 * dpr, 0, 0, Math.PI * 2); g.fill(); } // 손잡이 너머로 굽은 손가락
+    g.fillStyle = skin; g.beginPath(); g.ellipse(x, y + 1 * dpr, 10 * dpr, 7.5 * dpr, 0, 0, Math.PI * 2); g.fill(); // 손등
+    g.beginPath(); g.ellipse(x + 9 * dpr * flip, y + 3 * dpr, 3.2 * dpr, 5 * dpr, 0.5 * flip, 0, Math.PI * 2); g.fill(); // 엄지
+    g.strokeStyle = night ? 'rgba(0,0,0,0.25)' : 'rgba(120,70,50,0.35)'; g.lineWidth = 1 * dpr; // 마디
+    for (let k = 0; k < 4; k++) { const kx = x - 6.6 * dpr + k * 4.4 * dpr; g.beginPath(); g.moveTo(kx - 1.4 * dpr, y - 3.4 * dpr); g.lineTo(kx + 1.4 * dpr, y - 3.4 * dpr); g.stroke(); }
+    g.fillStyle = night ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.2)'; g.beginPath(); g.ellipse(x - 2 * dpr, y - 1 * dpr, 6 * dpr, 2.4 * dpr, 0, 0, Math.PI * 2); g.fill();
+  }
 }

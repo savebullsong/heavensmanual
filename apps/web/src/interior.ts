@@ -726,16 +726,14 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       break;
     }
     case 'citytop': {
-      // 158차 도시마다 하나의 전망대 — 뒤 두 변은 낮은 벽(그림), 오른쪽 · 앞 두 변은 난간(가구 — 내 몸보다 앞에 그려진다).
-      // 난간 줄 위의 망원경 = 아래를 내려다보는 곳 (몸을 내밀어야 한다 · 158차 미끄러짐). 앞 가운데는 내려가는 계단
+      // 158차 도시마다 하나의 전망대 — 뒤 두 변은 낮은 벽(그림), 오른쪽 · 앞 두 변은 난간(가구 — 내 몸보다 앞에 그려진다). 앞 가운데는 내려가는 계단
+      // 165차: 난간 위 망원경 대신 난간 바로 안쪽 바닥의 '내려다보는 자리'(닳은 발자국 · 난간 쪽 화살) — 거기 서면 몸을 내밀어 바로 밑을 내려다본다 (미끄러질 수 있다)
       const rc = (b as { citytop?: string }).citytop ?? 'seoul', rail = rc === 'hk' ? 'piperail' : 'rail', bstyle = rc === 'seoul' ? 0 : rc === 'bkk' ? 10 : 20;
-      const binos: [number, number, number][] = rc === 'seoul' ? [[3, y1, 1], [11, y1, 1], [x1, 4, 0], [x1, 8, 0]] : rc === 'bkk' ? [[3, y1, 1], [12, y1, 1], [x1, 6, 0]] : [[4, y1, 1], [x1, 5, 0]];
-      for (const [a, bb, v] of binos) F(a, bb, 1, 1, 34, 'binocular', v + bstyle);
-      // 앞 줄 난간: 계단 자리(mid)와 망원경 사이사이로 끊어 놓는다
-      const cut = new Set([mid, ...binos.filter((q) => q[2] === 1).map((q) => q[0])]);
-      for (let a = 1; a < x1;) { if (cut.has(a)) { a++; continue; } let e = a; while (e < x1 && !cut.has(e)) e++; F(a, y1, e - a, 1, 28, rail, 1); a = e; }
-      const cutR = new Set(binos.filter((q) => q[2] === 0).map((q) => q[1]));
-      for (let bb = 1; bb <= y1;) { if (cutR.has(bb)) { bb++; continue; } let e = bb; while (e <= y1 && !cutR.has(e)) e++; F(x1, bb, 1, e - bb, 28, rail, 0); bb = e; }
+      const looks: [number, number, number][] = rc === 'seoul' ? [[3, y1 - 1, 1], [11, y1 - 1, 1], [x1 - 1, 4, 0], [x1 - 1, 8, 0]] : rc === 'bkk' ? [[3, y1 - 1, 1], [12, y1 - 1, 1], [x1 - 1, 6, 0]] : [[4, y1 - 1, 1], [x1 - 1, 5, 0]];
+      for (const [a, bb, v] of looks) F(a, bb, 1, 1, 1, 'lookout', v + bstyle);
+      // 앞 줄 난간: 계단 자리(mid)만 끊는다 · 오른쪽 줄은 이어서
+      for (let a = 1; a < x1;) { if (a === mid) { a++; continue; } let e = a; while (e < x1 && e !== mid) e++; F(a, y1, e - a, 1, 28, rail, 1); a = e; }
+      F(x1, 1, 1, y1, 28, rail, 0);
       if (rc === 'seoul') {
         // 하늘마루 전망대: 헬기장 표시(바닥 그림) · 냉각탑 · 붉은 항공등 · 안내 데스크 · 벤치 · 화분
         F(1, 1, 2, 2, 40, 'coolingtower'); F(4, 1, 1, 1, 52, 'avlight'); F(x1 - 1, 1, 1, 1, 52, 'avlight');
@@ -1472,60 +1470,168 @@ function drawRooftop(z: Zone, night: boolean): { canvas: HTMLCanvasElement; x: n
   // 1) 하늘 (위쪽 바탕) — 낮은 옅은 하늘빛 · 밤은 짙은 남빛 (도시 불빛이 밑에서 비친다)
   { const sky = g.createLinearGradient(0, 0, 0, c.height); if (night) { sky.addColorStop(0, '#060a18'); sky.addColorStop(0.55, '#121a30'); sky.addColorStop(1, '#2a2438'); } else { sky.addColorStop(0, '#9ec4e4'); sky.addColorStop(0.6, '#c8dcea'); sky.addColorStop(1, '#dfe6e8'); } g.fillStyle = sky; g.fillRect(0, 0, c.width, c.height); }
   // 2) 발아래 거리: 이 건물 가운데 칸이 옥상 가운데 바로 밑(DROP)에 오게, 칸을 K배로
+  //   165차 다듬음: 칸 이음새 없이 · 먼 곳일수록 하늘빛에 녹는다(가운데서 잰 거리) · 찻길 차선과 차 · 횡단보도 · 공원 결 · 나무 ·
+  //   건물은 층마다 창 줄(유리 건물은 띠 창 · 밤엔 군데군데 불) · 지붕 난간 띠와 실외기 · 방콕 물탱크 · 모서리 선
   const [rcx, rcy] = P(W / 2, H / 2, 0);
   const b0 = info.below;
+  const skyC = night ? '#161c30' : '#cddcea';
   if (b0) {
     const S = b0.z, ci = b0.ci, cj = b0.cj, TI0 = Object.fromEntries(TYPES.map((t, k) => [t, k])) as Record<(typeof TYPES)[number], number>;
     const Q = (si: number, sj: number, sz = 0): Pt => [rcx + ((si - ci) - (sj - cj)) * (TW / 2) * K, rcy + DROP + ((si - ci) + (sj - cj)) * (TH / 2) * K - sz * K];
     const col: Record<number, string> = night
-      ? { [TI0.lot]: '#23262c', [TI0.park]: '#18281e', [TI0.water]: '#0e1a2c', [TI0.walk]: '#34343a', [TI0.soi]: '#2a2a30', [TI0.road]: '#18181e', [TI0.median]: '#1e2a22', [TI0.cross]: '#44444c', [TI0.block]: '#202228' }
-      : { [TI0.lot]: '#a8a294', [TI0.park]: '#6a9a5a', [TI0.water]: '#5a8ab0', [TI0.walk]: '#c8c2b4', [TI0.soi]: '#9a948a', [TI0.road]: '#55565c', [TI0.median]: '#7a9a6a', [TI0.cross]: '#e8e4dc', [TI0.block]: '#8a867c' };
+      ? { [TI0.lot]: '#23262c', [TI0.park]: '#18281e', [TI0.water]: '#0e1a2c', [TI0.walk]: '#34343a', [TI0.soi]: '#2a2a30', [TI0.road]: '#18181e', [TI0.median]: '#1e2a22', [TI0.cross]: '#18181e', [TI0.block]: '#202228' }
+      : { [TI0.lot]: '#a49e90', [TI0.park]: '#6a9a52', [TI0.water]: '#5a8ab0', [TI0.walk]: '#c6c0b2', [TI0.soi]: '#958f85', [TI0.road]: '#55565c', [TI0.median]: '#709a5e', [TI0.cross]: '#55565c', [TI0.block]: '#8a867c' };
     const R = 52, i0 = Math.max(0, ci - R), i1 = Math.min(S.W - 1, ci + R), j0 = Math.max(0, cj - R), j1 = Math.min(S.H - 1, cj + R);
     const tw = (TW / 2) * K, th = (TH / 2) * K;
+    const far = (si: number, sj: number) => Math.max(0, Math.min(1, (Math.hypot(si - ci, sj - cj) - 18) / (R - 18)));
+    const tint = (hx: string, k: number) => mixHex(hx, skyC, Math.min(0.85, 0.04 + k * k * 0.8));
+    const quadF = (pts: Pt[], fill: string) => { g.fillStyle = fill; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) g.lineTo(q[0], q[1]); g.closePath(); g.fill(); };
+    const vis = (x: number, y: number) => x > -tw * 3 && x < c.width + tw * 3 && y > -th * 3 && y < c.height + th * 3;
+    // 땅: 칸마다 같은 색으로 테두리까지 칠해 이음새를 없앤다
+    g.lineWidth = 1;
     for (let sum = i0 + j0; sum <= i1 + j1; sum++) for (let si = Math.max(i0, sum - j1); si <= Math.min(i1, sum - j0); si++) {
       const sj = sum - si, t = S.tiles[sj * S.W + si];
       const [x, y] = Q(si, sj);
-      if (x < -tw * 2 || x > c.width + tw * 2 || y < -th * 2 || y > c.height + th * 2) continue;
-      g.fillStyle = col[t] ?? (night ? '#202228' : '#8a867c'); g.beginPath(); g.moveTo(x, y); g.lineTo(x + tw, y + th); g.lineTo(x, y + th * 2); g.lineTo(x - tw, y + th); g.closePath(); g.fill();
-      if (t === TI0.road && (si + sj) % 3 === 0) { g.fillStyle = night ? 'rgba(255,214,140,0.5)' : 'rgba(255,255,255,0.35)'; g.fillRect(x - 1, y + th - 0.5, 2, 1); } // 차선 · 밤엔 차 불빛 점
-      if (night && t === TI0.walk && hsh(si, sj) < 0.04) { g.fillStyle = 'rgba(255,220,150,0.55)'; g.fillRect(x - 1, y + th - 1, 2, 2); } // 가로등
+      if (!vis(x, y)) continue;
+      const fk = far(si, sj), fill = tint(col[t] ?? (night ? '#202228' : '#8a867c'), fk);
+      g.fillStyle = fill; g.strokeStyle = fill; g.beginPath(); g.moveTo(x, y); g.lineTo(x + tw, y + th); g.lineTo(x, y + th * 2); g.lineTo(x - tw, y + th); g.closePath(); g.fill(); g.stroke();
+      if (t === TI0.cross) { g.fillStyle = tint(night ? '#5a5a62' : '#ecebe6', fk); for (let q = 0; q < 3; q++) { const a0 = Q(si + 0.15 + q * 0.3, sj + 0.12), a1 = Q(si + 0.27 + q * 0.3, sj + 0.12), a2 = Q(si + 0.27 + q * 0.3, sj + 0.88), a3 = Q(si + 0.15 + q * 0.3, sj + 0.88); quadF([a0, a1, a2, a3], g.fillStyle as string); } }
+      else if (t === TI0.park && hsh(si, sj) < 0.45) { g.fillStyle = tint(night ? '#14221a' : '#5a8a46', fk); g.fillRect(Math.round(x - 2 + hsh(sj, si) * 4), Math.round(y + th - 1), 2, 1); }
+      else if (night && t === TI0.walk && hsh(si, sj) < 0.035) { const rg = g.createRadialGradient(x, y + th, 0, x, y + th, 9); rg.addColorStop(0, 'rgba(255,214,140,0.45)'); rg.addColorStop(1, 'rgba(255,214,140,0)'); g.fillStyle = rg; g.fillRect(x - 9, y + th - 9, 18, 18); } // 가로등 빛
     }
-    const bs = S.buildings.filter((b) => b.i0 + b.w >= i0 && b.i0 <= i1 && b.j0 + b.d >= j0 && b.j0 <= j1 && !(b.i0 >= b0.bi0 && b.i0 < b0.bi1 && b.j0 >= b0.bj0 && b.j0 < b0.bj1)).sort((a, b) => a.i0 + a.j0 + a.w + a.d - (b.i0 + b.j0 + b.w + b.d));
-    for (const b of bs) {
-      const hh = Math.min(300, Math.max(8, b.h * 0.85));
-      const A = Q(b.i0, b.j0 + b.d), B = Q(b.i0 + b.w, b.j0 + b.d), C = Q(b.i0 + b.w, b.j0);
-      if (Math.max(A[0], B[0], C[0]) < -20 || Math.min(A[0], B[0], C[0]) > c.width + 20 || A[1] - hh * K > c.height + 20) continue;
-      const base = night ? ['#3a3e48', '#262a32', '#1e2128'] : (b.color && /^#[0-9a-f]{6}$/i.test(b.color) ? [mixHex(b.color, '#ffffff', 0.25), b.color, mixHex(b.color, '#000000', 0.22)] : ['#e8e2d6', '#c8c0b2', '#a8a092']);
-      const up = hh * K;
-      g.fillStyle = base[1]; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.lineTo(B[0], B[1] - up); g.lineTo(A[0], A[1] - up); g.closePath(); g.fill();
-      g.fillStyle = base[2]; g.beginPath(); g.moveTo(B[0], B[1]); g.lineTo(C[0], C[1]); g.lineTo(C[0], C[1] - up); g.lineTo(B[0], B[1] - up); g.closePath(); g.fill();
-      const T0 = Q(b.i0, b.j0, hh), T1 = Q(b.i0 + b.w, b.j0, hh), T2 = Q(b.i0 + b.w, b.j0 + b.d, hh), T3 = Q(b.i0, b.j0 + b.d, hh);
-      g.fillStyle = base[0]; g.beginPath(); g.moveTo(T0[0], T0[1]); g.lineTo(T1[0], T1[1]); g.lineTo(T2[0], T2[1]); g.lineTo(T3[0], T3[1]); g.closePath(); g.fill();
-      for (let zz = 6; zz < hh - 6; zz += 9) for (let q = 0.15; q < 0.95; q += 0.22) { // 창 (밤엔 군데군데 불)
-        const lx = A[0] + (B[0] - A[0]) * q, ly = A[1] + (B[1] - A[1]) * q - zz * K;
-        const lit = night && hsh(b.i0 + q * 10, b.j0 + zz) < 0.42;
-        g.fillStyle = lit ? '#ffd88a' : night ? '#14161c' : 'rgba(80,100,130,0.5)'; g.fillRect(Math.round(lx), Math.round(ly), 2, 2);
+    // 차선 (차로 경계의 흰 점선) · 차 (위에서 본 작은 상자 — 밤엔 앞 불 · 뒤 붉은 불)
+    const carCols = ['#e8e8ec', '#2a2c34', '#8a1e22', '#3a5a8a', '#a8acb4', '#f0c020', '#e8e8ec'];
+    for (const l of S.lanes) {
+      if (l.j < j0 || l.j > j1) continue;
+      for (let si = Math.max(i0, l.i0); si < Math.min(i1, l.i1); si++) {
+        const fk = far(si, l.j);
+        if (fk > 0.95) continue;
+        if (si % 2 === 0) { const e = l.dir > 0 ? l.j + 1 : l.j; quadF([Q(si + 0.15, e - 0.03), Q(si + 0.65, e - 0.03), Q(si + 0.65, e + 0.03), Q(si + 0.15, e + 0.03)], tint(night ? '#6a6658' : '#f2f0ea', fk)); }
+        if (hsh(si * 1.7, l.j * 2.3) < 0.085) {
+          const cc = tint(night ? mixHex(carCols[Math.floor(hsh(si, l.j) * carCols.length)], '#000000', 0.55) : carCols[Math.floor(hsh(si, l.j) * carCols.length)], fk), y0 = l.j + 0.22, y1 = l.j + 0.78;
+          quadF([Q(si, y1, 0), Q(si + 1.4, y1, 0), Q(si + 1.4, y1, 9), Q(si, y1, 9)], mixHex(cc, '#000000', 0.25));
+          quadF([Q(si + 1.4, y0, 0), Q(si + 1.4, y1, 0), Q(si + 1.4, y1, 9), Q(si + 1.4, y0, 9)], mixHex(cc, '#000000', 0.4));
+          quadF([Q(si, y0, 9), Q(si + 1.4, y0, 9), Q(si + 1.4, y1, 9), Q(si, y1, 9)], cc);
+          quadF([Q(si + 0.45, y0 + 0.05, 10), Q(si + 0.95, y0 + 0.05, 10), Q(si + 0.95, y1 - 0.05, 10), Q(si + 0.45, y1 - 0.05, 10)], night ? 'rgba(10,14,22,0.8)' : 'rgba(40,52,66,0.55)');
+          if (night) { const hx = l.dir > 0 ? si + 1.4 : si, [x, y] = Q(hx + l.dir * 0.8, (y0 + y1) / 2, 2); const rg = g.createRadialGradient(x, y, 0, x, y, 10); rg.addColorStop(0, 'rgba(255,240,200,0.5)'); rg.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = rg; g.fillRect(x - 10, y - 10, 20, 20); const [tx, ty] = Q(l.dir > 0 ? si : si + 1.4, (y0 + y1) / 2, 4); g.fillStyle = 'rgba(255,60,50,0.85)'; g.fillRect(Math.round(tx) - 1, Math.round(ty) - 1, 2, 2); }
+        }
       }
     }
-    // 아득함: 옅은 안개 (밤은 도시 불빛이 번진 남빛)
-    const hz = g.createLinearGradient(0, rcy - 80, 0, c.height); if (night) { hz.addColorStop(0, 'rgba(20,24,46,0.15)'); hz.addColorStop(1, 'rgba(40,30,60,0.35)'); } else { hz.addColorStop(0, 'rgba(214,226,236,0.2)'); hz.addColorStop(1, 'rgba(214,226,236,0.45)'); }
-    g.fillStyle = hz; g.fillRect(0, 0, c.width, c.height);
+    // 나무: 둥근 잎 (밤엔 짙게)
+    for (const pr of S.props) {
+      if (pr.i < i0 || pr.i > i1 || pr.j < j0 || pr.j > j1 || (pr.kind !== 'tree' && pr.kind !== 'ktree')) continue;
+      const fk = far(pr.i, pr.j), [x, y] = Q(pr.i + 0.5, pr.j + 0.5, 0);
+      if (!vis(x, y)) continue;
+      g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(x + 2, y + 1, 5, 2, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = tint(night ? '#1a2e20' : '#4a7a3a', fk); g.beginPath(); g.arc(x, y - 6, 4.6, 0, Math.PI * 2); g.fill();
+      g.fillStyle = tint(night ? '#22402a' : '#6c9c50', fk); g.beginPath(); g.arc(x - 1.3, y - 7.4, 2.4, 0, Math.PI * 2); g.fill();
+    }
+    // 건물: 뒤에서 앞으로
+    const bs = S.buildings.filter((b) => b.i0 + b.w >= i0 && b.i0 <= i1 && b.j0 + b.d >= j0 && b.j0 <= j1 && !b.forest && !b.ghost && !(b.i0 >= b0.bi0 && b.i0 < b0.bi1 && b.j0 >= b0.bj0 && b.j0 < b0.bj1)).sort((a, b) => a.i0 + a.j0 + a.w + a.d - (b.i0 + b.j0 + b.w + b.d));
+    const city = S.city ?? S.id.split('-')[0];
+    for (const b of bs) {
+      const hh = Math.min(300, Math.max(8, b.h * 0.85)), up = hh * K;
+      const A = Q(b.i0, b.j0 + b.d), B = Q(b.i0 + b.w, b.j0 + b.d), C = Q(b.i0 + b.w, b.j0);
+      if (Math.max(A[0], B[0], C[0]) < -20 || Math.min(A[0], B[0], C[0]) > c.width + 20 || A[1] - up > c.height + 20 || B[1] < -20) continue;
+      const fk = far(b.i0 + b.w / 2, b.j0 + b.d / 2);
+      const glassy = b.cat === 'office' || b.cat === 'hotel' || !!b.citytop || hh > 200;
+      const wall0 = b.color && /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#c8c0b2';
+      const wall = glassy && !night ? mixHex(wall0, '#7a8a9a', 0.45) : wall0;
+      const cL = night ? tint('#2e323c', fk) : tint(mixHex(wall, '#000000', 0.06), fk), cR = night ? tint('#22252d', fk) : tint(mixHex(wall, '#000000', 0.3), fk), cT = night ? tint('#383c48', fk) : tint(mixHex(wall, '#ffffff', 0.2), fk);
+      quadF([A, B, [B[0], B[1] - up], [A[0], A[1] - up]], cL);
+      quadF([B, C, [C[0], C[1] - up], [B[0], B[1] - up]], cR);
+      // 층마다 창: 유리 건물은 띠 창 · 나머지는 칸마다 창 둘
+      const fl = 15 * K, win = night ? '#12151c' : glassy ? '#4e6a86' : '#4a5260';
+      for (const [P0, P1, n, side] of [[A, B, b.w, 0], [B, C, b.d, 1]] as [Pt, Pt, number, number][]) {
+        for (let zz = fl * 0.7, row = 0; zz < up - fl * 0.5; zz += fl, row++) {
+          if (glassy && !night) { const k0 = 0.04, k1 = 0.96; quadF([[P0[0] + (P1[0] - P0[0]) * k0, P0[1] + (P1[1] - P0[1]) * k0 - zz], [P0[0] + (P1[0] - P0[0]) * k1, P0[1] + (P1[1] - P0[1]) * k1 - zz], [P0[0] + (P1[0] - P0[0]) * k1, P0[1] + (P1[1] - P0[1]) * k1 - zz - fl * 0.55], [P0[0] + (P1[0] - P0[0]) * k0, P0[1] + (P1[1] - P0[1]) * k0 - zz - fl * 0.55]], tint(side ? '#3e566e' : mixHex('#5a7896', '#a8c4dc', hsh(b.i0, row) * 0.4), fk)); continue; }
+          const per = glassy ? 3 : 2;
+          for (let q = 0; q < n * per; q++) {
+            const t = (q + 0.5) / (n * per), x = P0[0] + (P1[0] - P0[0]) * t, y = P0[1] + (P1[1] - P0[1]) * t - zz;
+            const lit = night && hsh(b.i0 * 3 + q + side * 7, b.j0 + row * 5) < (glassy ? 0.5 : 0.42);
+            g.fillStyle = lit ? tint(hsh(q, row) < 0.22 ? '#cfe6ff' : '#ffd890', fk * 0.6) : tint(win, fk);
+            g.fillRect(Math.round(x - 1), Math.round(y - fl * 0.55), 2, Math.max(2, Math.round(fl * 0.5)));
+          }
+        }
+      }
+      // 지붕 · 난간 띠 · 옥상 설비
+      const T0 = Q(b.i0, b.j0, hh), T1 = Q(b.i0 + b.w, b.j0, hh), T2 = Q(b.i0 + b.w, b.j0 + b.d, hh), T3 = Q(b.i0, b.j0 + b.d, hh);
+      quadF([T0, T1, T2, T3], cT);
+      if (b.w >= 2 && b.d >= 2) {
+        const e = 0.18, I0 = Q(b.i0 + e, b.j0 + e, hh), I1 = Q(b.i0 + b.w - e, b.j0 + e, hh), I2 = Q(b.i0 + b.w - e, b.j0 + b.d - e, hh), I3 = Q(b.i0 + e, b.j0 + b.d - e, hh);
+        quadF([I0, I1, I2, I3], night ? tint('#30343e', fk) : tint(mixHex(wall, '#ffffff', 0.08), fk));
+        const nAc = Math.min(3, Math.floor((b.w * b.d) / 14));
+        for (let n = 0; n < nAc; n++) { const [x, y] = Q(b.i0 + 0.6 + hsh(b.i0 + n, b.j0) * (b.w - 1.2), b.j0 + 0.6 + hsh(b.j0 + n, b.i0) * (b.d - 1.2), hh); g.fillStyle = tint(night ? '#4a4e58' : '#eceae4', fk); g.fillRect(Math.round(x - 2), Math.round(y - 3), 4, 3); g.fillStyle = tint(night ? '#2a2d34' : '#9a9a96', fk); g.fillRect(Math.round(x - 2), Math.round(y), 4, 1); }
+        if (city === 'bkk' && !glassy && hsh(b.i0, b.j0 * 3) < 0.6) { const [x, y] = Q(b.i0 + 0.8 + hsh(b.j0, b.i0) * (b.w - 1.6), b.j0 + 0.8, hh); g.fillStyle = tint(night ? '#1a3050' : '#2a6aa8', fk); g.fillRect(Math.round(x - 2), Math.round(y - 6), 4, 6); g.fillStyle = tint(night ? '#24406a' : '#5a9ad8', fk); g.beginPath(); g.ellipse(x, y - 6, 2, 1, 0, 0, Math.PI * 2); g.fill(); }
+      }
+      // 모서리: 지붕 앞 두 변은 밝게 · 앞 세로 모서리는 어둡게 (손으로 찍은 도트처럼 또렷하게)
+      g.lineWidth = 1;
+      g.strokeStyle = night ? 'rgba(255,255,255,0.06)' : `rgba(255,255,255,${0.35 * (1 - fk)})`; g.beginPath(); g.moveTo(T3[0], T3[1]); g.lineTo(T2[0], T2[1]); g.lineTo(T1[0], T1[1]); g.stroke();
+      g.strokeStyle = `rgba(0,0,0,${0.22 * (1 - fk)})`; g.beginPath(); g.moveTo(B[0], B[1]); g.lineTo(B[0], B[1] - up); g.stroke();
+    }
+    // 아득함: 위(먼 쪽)로 갈수록 하늘에 녹는 옅은 띠 하나 (전체를 덮던 안개는 걷었다)
+    const hz = g.createLinearGradient(0, 0, 0, rcy); hz.addColorStop(0, night ? 'rgba(22,28,48,0.5)' : 'rgba(205,220,234,0.5)'); hz.addColorStop(1, night ? 'rgba(22,28,48,0)' : 'rgba(205,220,234,0)');
+    g.fillStyle = hz; g.fillRect(0, 0, c.width, rcy);
   }
-  // 3) 이 건물의 앞 두 면: 옥상 가장자리에서 거리까지 — 창 줄이 아래로 내려가며 안개 속으로
-  const face0 = rc === 'seoul' ? '#6a7e92' : rc === 'bkk' ? '#d8ccb4' : '#cfc8b8', face = night ? mixHex(face0, '#10142a', 0.62) : face0, faceR = mixHex(face, '#000000', 0.2);
-  const fall = (pts: Pt[], colTop: string) => { const yTop = Math.min(...pts.map((q) => q[1])), yBot = Math.max(...pts.map((q) => q[1])); const gr = g.createLinearGradient(0, yTop, 0, yBot); gr.addColorStop(0, colTop); gr.addColorStop(0.75, mixHex(colTop, night ? '#141826' : '#d6e2ec', 0.55)); gr.addColorStop(1, night ? 'rgba(20,24,38,0)' : 'rgba(214,226,236,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) g.lineTo(q[0], q[1]); g.closePath(); g.fill(); };
-  fall([P(0, H - 1, 0), P(W - 1, H - 1, 0), P(W - 1, H - 1, -DROP), P(0, H - 1, -DROP)], face);
-  fall([P(W - 1, 0, 0), P(W - 1, H - 1, 0), P(W - 1, H - 1, -DROP), P(W - 1, 0, -DROP)], faceR);
-  g.globalAlpha = 0.5;
-  for (let zz = -10; zz > -DROP * 0.8; zz -= rc === 'hk' ? 12 : 16) { // 층마다 창 · 띠 (서울 유리벽 세로선 · 방콕 발코니 띠 · 홍콩 에어컨 점)
-    const k = 1 + zz / (DROP * 0.8);
-    g.strokeStyle = night ? `rgba(255,214,140,${0.25 * k})` : `rgba(40,50,64,${0.35 * k})`; g.lineWidth = 1;
-    const a = P(0, H - 1, zz), b2 = P(W - 1, H - 1, zz), c2 = P(W - 1, 0, zz);
-    g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b2[0], b2[1]); g.lineTo(c2[0], c2[1]); g.stroke();
-    if (rc === 'hk') for (let q = 1; q < W - 1; q += 3) { const [ax, ay] = P(q + 0.5, H - 1, zz - 4); g.fillStyle = `rgba(230,230,224,${0.6 * k})`; g.fillRect(ax - 2, ay - 2, 4, 3); }
+  // 3) 이 건물의 앞 두 면: 옥상 가장자리에서 거리까지 — 층마다 창 · 서울 유리벽(세로 창틀 · 하늘 반사) · 방콕 콘도(발코니 띠 · 실외기 · 화분) ·
+  //    홍콩 타일 벽(작은 창 · 창 밑 실외기 · 빨래 장대). 아래로 갈수록 옅어져 안개 속 거리로 사라진다 (따로 그려 아래쪽을 지운다)
+  {
+    const fx0 = Math.floor(P(0, H - 1, 0)[0]) - 2, fx1 = Math.ceil(P(W - 1, 0, 0)[0]) + 2, fy0 = Math.floor(P(W - 1, 0, 0)[1]) - 2, fy1 = Math.ceil(P(W - 1, H - 1, -DROP)[1]) + 2;
+    const fc = document.createElement('canvas'); fc.width = Math.max(1, fx1 - fx0); fc.height = Math.max(1, fy1 - fy0);
+    const f2 = fc.getContext('2d')!;
+    f2.translate(-fx0, -fy0);
+    const qf = (pts: Pt[], fill: string | CanvasGradient) => { f2.fillStyle = fill; f2.beginPath(); f2.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) f2.lineTo(q[0], q[1]); f2.closePath(); f2.fill(); };
+    const faceC = rc === 'seoul' ? '#5c7390' : rc === 'bkk' ? '#e0d4bc' : '#d6cfbf';
+    // 두 면 (왼쪽 앞면 · 오른쪽 앞면) — face(u, z): u는 면을 따라 0..n칸
+    const faces: { at: (u: number, z: number) => Pt; n: number; dark: number }[] = [
+      { at: (u, zz) => P(u, H - 1, zz), n: W - 1, dark: 0 },
+      { at: (u, zz) => P(W - 1, H - 1 - u, zz), n: H - 1, dark: 0.22 },
+    ];
+    const FL = 16;
+    for (const fa of faces) {
+      const base = night ? mixHex(faceC, '#0c1020', 0.7) : mixHex(faceC, '#000000', fa.dark);
+      qf([fa.at(0, 0), fa.at(fa.n, 0), fa.at(fa.n, -DROP), fa.at(0, -DROP)], base);
+      for (let zz = -6, row = 0; zz > -DROP; zz -= FL, row++) {
+        if (rc === 'seoul') { // 유리 띠 (하늘이 비친다) · 층 사이 검은 띠 · 세로 창틀
+          const gl = f2.createLinearGradient(fa.at(0, zz)[0], 0, fa.at(fa.n, zz)[0], 0);
+          if (night) { gl.addColorStop(0, '#1a2234'); gl.addColorStop(1, '#141a28'); } else { gl.addColorStop(0, mixHex('#9cc0dc', '#000000', fa.dark)); gl.addColorStop(0.5, mixHex('#6a8eae', '#000000', fa.dark)); gl.addColorStop(1, mixHex('#a8c8e0', '#000000', fa.dark)); }
+          qf([fa.at(0.05, zz), fa.at(fa.n - 0.05, zz), fa.at(fa.n - 0.05, zz - FL + 4), fa.at(0.05, zz - FL + 4)], gl);
+          for (let u = 0; u < fa.n; u += 0.5) { const lit = night && hsh(u * 3 + fa.dark * 10, row) < 0.38; if (lit) qf([fa.at(u + 0.04, zz - 1), fa.at(u + 0.46, zz - 1), fa.at(u + 0.46, zz - FL + 5), fa.at(u + 0.04, zz - FL + 5)], hsh(u, row) < 0.3 ? 'rgba(200,226,255,0.8)' : 'rgba(255,216,150,0.75)'); const a1 = fa.at(u, zz), a2 = fa.at(u, zz - FL + 4); f2.strokeStyle = night ? 'rgba(0,0,0,0.5)' : 'rgba(40,52,66,0.5)'; f2.lineWidth = 1; f2.beginPath(); f2.moveTo(a1[0], a1[1]); f2.lineTo(a2[0], a2[1]); f2.stroke(); }
+        } else {
+          for (let u = 0; u < fa.n; u++) {
+            const lit = night && hsh(u * 3 + fa.dark * 10, row) < (rc === 'bkk' ? 0.4 : 0.48);
+            const wc = lit ? (hsh(u, row) < 0.25 ? '#cfe2ff' : '#ffd38a') : night ? '#0e111a' : mixHex(rc === 'bkk' ? '#3e4a58' : '#4a5562', '#000000', fa.dark * 0.6);
+            const wu0 = rc === 'hk' ? 0.28 : 0.16, wu1 = rc === 'hk' ? 0.72 : 0.84, wz = rc === 'hk' ? 7 : 9;
+            qf([fa.at(u + wu0, zz - 2), fa.at(u + wu1, zz - 2), fa.at(u + wu1, zz - 2 - wz), fa.at(u + wu0, zz - 2 - wz)], wc);
+            if (!night) { const a1 = fa.at(u + (wu0 + wu1) / 2, zz - 2), a2 = fa.at(u + (wu0 + wu1) / 2, zz - 2 - wz); f2.strokeStyle = 'rgba(255,255,255,0.35)'; f2.lineWidth = 1; f2.beginPath(); f2.moveTo(a1[0], a1[1]); f2.lineTo(a2[0], a2[1]); f2.stroke(); } // 창틀
+            if (rc === 'hk' && hsh(u * 5, row * 3) < 0.4) qf([fa.at(u + 0.32, zz - 11), fa.at(u + 0.68, zz - 11), fa.at(u + 0.68, zz - 15), fa.at(u + 0.32, zz - 15)], night ? '#3a3e46' : '#ecebe6'); // 창 밑 실외기
+            if (rc === 'hk' && hsh(u * 7, row) < 0.12 && !night) { const a1 = fa.at(u + 0.5, zz - 3), a2 = fa.at(u + 0.5, zz - 3), dx = fa.dark ? 10 : -10; f2.strokeStyle = '#8a7a62'; f2.lineWidth = 1; f2.beginPath(); f2.moveTo(a1[0], a1[1]); f2.lineTo(a2[0] + dx, a2[1] + 5); f2.stroke(); f2.fillStyle = ['#c84a4a', '#4a7ac8', '#e8e4d8'][Math.floor(hsh(u, row * 9) * 3)]; f2.fillRect(Math.round(a1[0] + dx * 0.5) - 2, Math.round(a1[1] + 2.5), 4, 4); } // 빨래 장대
+          }
+          if (rc === 'bkk') { // 발코니 띠 (층 아래 밝은 슬래브 · 난간 줄) · 군데군데 실외기 · 화분
+            qf([fa.at(0, zz - 12), fa.at(fa.n, zz - 12), fa.at(fa.n, zz - 14.5), fa.at(0, zz - 14.5)], night ? '#2a2e3a' : mixHex('#f4efe4', '#000000', fa.dark));
+            const r0 = fa.at(0, zz - 9), r1 = fa.at(fa.n, zz - 9); f2.strokeStyle = night ? 'rgba(120,130,150,0.35)' : 'rgba(70,74,80,0.55)'; f2.lineWidth = 1; f2.beginPath(); f2.moveTo(r0[0], r0[1]); f2.lineTo(r1[0], r1[1]); f2.stroke();
+            for (let u = 0; u < fa.n; u++) if (hsh(u * 3, row * 7 + fa.dark) < 0.16) qf([fa.at(u + 0.62, zz - 6), fa.at(u + 0.92, zz - 6), fa.at(u + 0.92, zz - 11.5), fa.at(u + 0.62, zz - 11.5)], night ? '#3a3e48' : '#efeee8');
+            for (let u = 0; u < fa.n; u++) if (hsh(u * 9, row * 2 + fa.dark) < 0.1 && !night) { const [px, py] = fa.at(u + 0.3, zz - 9); f2.fillStyle = '#4a8a3e'; f2.beginPath(); f2.arc(px, py - 1, 2.2, 0, Math.PI * 2); f2.fill(); }
+          }
+        }
+      }
+    }
+    // 모서리 기둥 띠 (두 면이 만나는 곳)
+    { const f0 = faces[0], n0 = f0.n; qf([f0.at(n0 - 0.12, 0), f0.at(n0, 0), f0.at(n0, -DROP), f0.at(n0 - 0.12, -DROP)], night ? '#1a1e2a' : mixHex(faceC, '#000000', 0.12)); }
+    // 아래로 갈수록 지운다 (안개 속으로)
+    f2.setTransform(1, 0, 0, 1, 0, 0);
+    f2.globalCompositeOperation = 'destination-in';
+    const top0 = P(0, H - 1, 0)[1] - fy0, bot = P(W - 1, H - 1, -DROP * 0.9)[1] - fy0;
+    const mk = f2.createLinearGradient(0, top0, 0, bot); mk.addColorStop(0, 'rgba(0,0,0,1)'); mk.addColorStop(0.55, 'rgba(0,0,0,1)'); mk.addColorStop(0.8, 'rgba(0,0,0,0.6)'); mk.addColorStop(1, 'rgba(0,0,0,0)');
+    f2.fillStyle = mk; f2.fillRect(0, 0, fc.width, fc.height);
+    f2.globalCompositeOperation = 'source-over';
+    // 안개 빛을 살짝 입힌다 (아래쪽일수록)
+    f2.globalCompositeOperation = 'source-atop';
+    const hz2 = f2.createLinearGradient(0, top0, 0, bot); hz2.addColorStop(0, 'rgba(0,0,0,0)'); hz2.addColorStop(0.5, night ? 'rgba(22,28,48,0.15)' : 'rgba(205,220,234,0.2)'); hz2.addColorStop(1, night ? 'rgba(22,28,48,0.75)' : 'rgba(205,220,234,0.8)');
+    f2.fillStyle = hz2; f2.fillRect(0, 0, fc.width, fc.height);
+    f2.globalCompositeOperation = 'source-over';
+    g.drawImage(fc, fx0, fy0);
   }
-  if (rc === 'seoul') for (let q = 1; q < W - 1; q += 1) { const a = P(q, H - 1, -2), b2 = P(q, H - 1, -DROP * 0.7); g.strokeStyle = 'rgba(200,220,240,0.28)'; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b2[0], b2[1]); g.stroke(); }
-  g.globalAlpha = 1;
   // 4) 슬래브 두께 (가장자리 띠)
   polyN([P(0, H - 1, 0), P(W - 1, H - 1, 0), P(W - 1, H - 1, -9), P(0, H - 1, -9)], rc === 'bkk' ? '#8a6a4a' : '#8a8680');
   polyN([P(W - 1, 0, 0), P(W - 1, H - 1, 0), P(W - 1, H - 1, -9), P(W - 1, 0, -9)], rc === 'bkk' ? '#6e5038' : '#6e6a64');
@@ -4418,19 +4524,29 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       for (let y = j + 1; y < j1; y += 1) { const a = P(i, y, 0.7), b2 = P(i1, y, 0.7); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b2[0], b2[1]); g.stroke(); }
       break;
     }
-    case 'binocular': {
-      // 158차 동전 망원경 (난간 줄 위): 바닥판 · 기둥 · 바깥(v%10: 1 앞 · 0 오른쪽)을 보는 쌍안 몸통 · 접안 고무 · 동전 구멍
-      //   v/10: 0 서울 파란 · 흰 관광 망원경 · 1 방콕 놋쇠 · 2 홍콩 녹슨 초록
+    case 'lookout': {
+      // 165차 난간 앞 '내려다보는 자리' (바닥에 납작): 닳은 발자국 둘이 난간 쪽(v%10: 1 앞 · 0 오른쪽)을 향하고, 그 앞에 난간을 가리키는 꺾쇠 화살
+      //   v/10: 0 서울 전망대 흰 페인트 · 1 방콕 티크 데크에 박은 놋쇠 판 · 2 홍콩 낡은 옥상의 분필 자국
       const out = (f.v ?? 0) % 10 === 1, st = Math.floor((f.v ?? 0) / 10);
-      const body = st === 1 ? '#b8922e' : st === 2 ? '#4a6a52' : '#2a5aa0', trim = st === 1 ? '#e8c860' : st === 2 ? '#8a6a3a' : '#e8eef4';
-      const cx = i + 0.5, cy = j + 0.5;
-      B3(cx - 0.22, cy - 0.22, cx + 0.22, cy + 0.22, 0, 2, '#5a5e64');
-      B3(cx - 0.06, cy - 0.06, cx + 0.06, cy + 0.06, 2, 20, '#4a4e54');
-      B3(cx - 0.17, cy - 0.17, cx + 0.17, cy + 0.17, 20, 27, body);
-      B3(cx - 0.1, cy - 0.1, cx + 0.1, cy + 0.1, 27, 29, trim);
-      if (out) { for (const dx of [-0.09, 0.05]) B3(cx + dx, cy + 0.12, cx + dx + 0.06, cy + 0.36, 22, 26, body); B3(cx - 0.12, cy - 0.26, cx + 0.12, cy - 0.16, 22, 25, '#1a1a1c'); }
-      else { for (const dy of [-0.09, 0.05]) B3(cx + 0.12, cy + dy, cx + 0.36, cy + dy + 0.06, 22, 26, body); B3(cx - 0.26, cy - 0.12, cx - 0.16, cy + 0.12, 22, 25, '#1a1a1c'); }
-      { const [mx, my] = P(cx + 0.17, cy, 24); g.fillStyle = '#1a1a1c'; g.fillRect(Math.round(mx) - 1, Math.round(my) - 1, 2, 3); } // 동전 구멍
+      const cx = i + 0.5, cy = j + 0.5, dx = out ? 0 : 1, dy = out ? 1 : 0, px = -dy, py = dx; // 난간 쪽 · 옆
+      const at = (a: number, b2: number): [number, number] => [cx + dx * a + px * b2, cy + dy * a + py * b2];
+      const Pz = (q: [number, number], z = 0.6) => P(q[0], q[1], z);
+      if (st === 1) { // 놋쇠 판
+        poly([P(i + 0.12, j + 0.12, 0.5), P(i1 - 0.12, j + 0.12, 0.5), P(i1 - 0.12, j1 - 0.12, 0.5), P(i + 0.12, j1 - 0.12, 0.5)], '#7a5e22');
+        poly([P(i + 0.16, j + 0.16, 0.6), P(i1 - 0.16, j + 0.16, 0.6), P(i1 - 0.16, j1 - 0.16, 0.6), P(i + 0.16, j1 - 0.16, 0.6)], night ? '#8a7030' : '#c9a443');
+        for (const [a, b2] of [[0.27, 0.27], [-0.27, 0.27], [0.27, -0.27], [-0.27, -0.27]] as const) { const [sx, sy] = Pz(at(a, b2), 0.7); g.fillStyle = '#5a4418'; g.fillRect(Math.round(sx), Math.round(sy), 1, 1); } // 나사
+      }
+      const ink = st === 1 ? '#4a3612' : st === 2 ? 'rgba(232,228,214,0.72)' : night ? 'rgba(236,238,240,0.7)' : 'rgba(250,250,246,0.92)';
+      // 발자국: 발바닥(앞이 넓은 사다리꼴) · 뒤꿈치
+      for (const k of [-1, 1]) {
+        const o = k * 0.11, back = -0.2;
+        poly([Pz(at(back + 0.1, o - 0.045)), Pz(at(back + 0.27, o - 0.055)), Pz(at(back + 0.27, o + 0.055)), Pz(at(back + 0.1, o + 0.045))], ink);
+        poly([Pz(at(back, o - 0.035)), Pz(at(back + 0.07, o - 0.04)), Pz(at(back + 0.07, o + 0.04)), Pz(at(back, o + 0.035))], ink);
+      }
+      // 꺾쇠 화살 (난간 쪽)
+      g.strokeStyle = ink; g.lineWidth = 1.4; g.lineCap = 'round';
+      for (const a of [0.22, 0.33]) { const l = Pz(at(a - 0.07, -0.12)), m = Pz(at(a, 0)), r = Pz(at(a - 0.07, 0.12)); g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(m[0], m[1]); g.lineTo(r[0], r[1]); g.stroke(); }
+      if (st === 2) { g.strokeStyle = 'rgba(232,228,214,0.35)'; g.lineWidth = 1; const q = Pz(at(-0.38, -0.3)), q2 = Pz(at(-0.38, 0.3)); g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(q2[0], q2[1]); g.stroke(); } // 분필로 그은 줄
       break;
     }
     case 'watertank': {

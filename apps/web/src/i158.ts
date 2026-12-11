@@ -22,7 +22,7 @@ export interface T158 {
   // 전망대
   roofName: Record<RoofCity, string>; roofSub: Record<RoofCity, string>; roofIn: Record<RoofCity, string>;
   roofTalk: Record<RoofCity, string[]>; roofDrink: string; roofDrank: string[]; roofListen: string; roofBye: string;
-  edge: string[]; binoAsk: string; binoLook: string; binoNo: string;
+  edge: string[];
   diceTitle: string; diceSafe: string; diceSlip: string; slipFall: string; slipLive: string[]; slipDead: string;
   viewTitle: string; viewLooking: string; viewSome: string; viewNobody: string; viewBoss: string; viewYou: string; viewHint: string; viewClose: string;
 }
@@ -64,13 +64,12 @@ const ko: T158 = {
   roofSub: { seoul: '전망대 안내원', bkk: '바텐더', hk: '빨래 너는 할머니' },
   roofIn: { seoul: '바람이 다르다. 도시가 발아래 펼쳐진다.', bkk: '뜨거운 바람. 발아래로 수쿰빗이 흐른다.', hk: '네온 철골 너머로 전차 종소리가 올라온다.' },
   roofTalk: {
-    seoul: ['하늘마루 전망대에 오신 걸 환영합니다. 망원경은 난간 앞에 있어요.', '난간에 기대지는 마세요. 작년에도… 아니, 아무것도 아니에요.', '밤에는 큰길이 불빛 강처럼 흘러요.', '헬기장은 표시만 있어요. 진짜 헬기는 안 와요.'],
-    bkk: ['สวัสดีครับ. 노을 질 때가 제일 예쁩니다.', '난간 쪽 자리는 사진 찍기 좋죠. 대신 마시고 나서는 가지 마세요.', '여기서 보면 고가 열차가 장난감 같아요.', '취한 손님이 망원경 붙잡고 몸을 내밀 때가 제일 무서워요.'],
+    seoul: ['하늘마루 전망대에 오신 걸 환영합니다. 난간 앞 발자국 표시에 서면 바로 밑이 보여요.', '난간에 기대지는 마세요. 작년에도… 아니, 아무것도 아니에요.', '밤에는 큰길이 불빛 강처럼 흘러요.', '헬기장은 표시만 있어요. 진짜 헬기는 안 와요.'],
+    bkk: ['สวัสดีครับ. 노을 질 때가 제일 예쁩니다.', '난간 쪽 자리는 사진 찍기 좋죠. 대신 마시고 나서는 가지 마세요.', '여기서 보면 고가 열차가 장난감 같아요.', '취한 손님이 난간 너머로 몸을 내밀 때가 제일 무서워요.'],
     hk: ['젊은이, 여긴 내 빨래 터야. 구경은 공짜고.', '난간이 낡았어. 기대지 마.', '전차 종소리가 여기까지 올라와. 땡땡.', '옛날엔 옥상마다 판잣집이 있었지. 다 사람 살던 데야.'],
   },
   roofDrink: '칵테일 한 잔 ({p})', roofDrank: ['차가운 잔이 손바닥에 닿는다. 도시가 조금 덜 무겁다.', '라임 향이 코끝을 스친다. 이 높이에서 마시니 다르다.'], roofListen: '이야기 듣기', roofBye: '괜찮아요',
   edge: ['난간이 허리께밖에 오지 않는다.', '바람이 세다. 발밑을 조심해야 한다.', '아래를 보면 다리가 풀린다.', '여기서 떨어지면…', '난간 너머로 몸을 내밀면 위험하다.'],
-  binoAsk: '망원경은 난간 바로 앞에 있다. 몸을 내밀어야 아래가 보인다.', binoLook: '내려다보기', binoNo: '그만두기',
   diceTitle: '발밑', diceSafe: '버텼다', diceSlip: '미끄러졌다!', slipFall: '발이 미끄러졌다—',
   slipLive: ['…살았다. 온몸이 부서질 듯 아프다.', '병원에 가야 한다.'], slipDead: '바닥이 너무 빨리 다가왔다.',
   viewTitle: '도심 내려다보기', viewLooking: '내려다보는 중…', viewSome: '지금 이 구역에 {n}명', viewNobody: '지금은 아무도 보이지 않는다', viewBoss: '필드 보스', viewYou: '이 건물', viewHint: '끌어서 둘러보기', viewClose: '닫기',
@@ -113,13 +112,12 @@ const th: T158 = {
   roofSub: { seoul: 'พนักงานหอชมวิว', bkk: 'บาร์เทนเดอร์', hk: 'คุณยายตากผ้า' },
   roofIn: { seoul: 'ลมต่างจากข้างล่าง เมืองแผ่อยู่ใต้เท้า', bkk: 'ลมร้อนพัดมา สุขุมวิทไหลอยู่ใต้เท้า', hk: 'เสียงกระดิ่งรถรางลอยขึ้นมาข้ามโครงนีออน' },
   roofTalk: {
-    seoul: ['ยินดีต้อนรับสู่หอชมวิวฮานึลมารูค่ะ กล้องส่องทางไกลอยู่หน้าราวกั้น', 'อย่าพิงราวนะคะ ปีที่แล้วก็… เปล่าค่ะ ไม่มีอะไร', 'ตอนกลางคืนถนนใหญ่ไหลเป็นแม่น้ำแสงไฟ', 'ลานเฮลิคอปเตอร์มีแค่เครื่องหมายค่ะ ไม่มีเฮลิคอปเตอร์มาจริง'],
-    bkk: ['สวัสดีครับ ตอนพระอาทิตย์ตกสวยที่สุด', 'ที่นั่งริมราวถ่ายรูปสวยครับ แต่ดื่มแล้วอย่าไปนะ', 'มองจากตรงนี้ รถไฟลอยฟ้าเหมือนของเล่น', 'ที่น่ากลัวที่สุดคือแขกเมาเกาะกล้องแล้วชะโงกตัวออกไป'],
+    seoul: ['ยินดีต้อนรับสู่หอชมวิวฮานึลมารูค่ะ ยืนตรงรอยเท้าหน้าราวกั้นจะเห็นข้างล่างพอดีค่ะ', 'อย่าพิงราวนะคะ ปีที่แล้วก็… เปล่าค่ะ ไม่มีอะไร', 'ตอนกลางคืนถนนใหญ่ไหลเป็นแม่น้ำแสงไฟ', 'ลานเฮลิคอปเตอร์มีแค่เครื่องหมายค่ะ ไม่มีเฮลิคอปเตอร์มาจริง'],
+    bkk: ['สวัสดีครับ ตอนพระอาทิตย์ตกสวยที่สุด', 'ที่นั่งริมราวถ่ายรูปสวยครับ แต่ดื่มแล้วอย่าไปนะ', 'มองจากตรงนี้ รถไฟลอยฟ้าเหมือนของเล่น', 'ที่น่ากลัวที่สุดคือแขกเมาชะโงกตัวออกไปนอกราวกั้น'],
     hk: ['พ่อหนุ่ม ตรงนี้ลานตากผ้าของยาย ดูฟรี', 'ราวมันเก่าแล้ว อย่าพิง', 'เสียงกระดิ่งรถรางขึ้นมาถึงนี่ ติ๊ง ๆ', 'สมัยก่อนบนดาดฟ้าทุกตึกมีเพิงสังกะสี คนอยู่กันทั้งนั้น'],
   },
   roofDrink: 'ค็อกเทลหนึ่งแก้ว ({p})', roofDrank: ['แก้วเย็นแตะฝ่ามือ เมืองดูหนักน้อยลงนิดหนึ่ง', 'กลิ่นมะนาวแตะปลายจมูก ดื่มบนความสูงนี้รสชาติต่างไป'], roofListen: 'ฟังเรื่องเล่า', roofBye: 'ไม่เป็นไร',
   edge: ['ราวกั้นสูงแค่เอว', 'ลมแรง ต้องระวังเท้า', 'มองลงไปแล้วขาอ่อน', 'ถ้าตกจากตรงนี้…', 'ชะโงกตัวพ้นราวไปอันตราย'],
-  binoAsk: 'กล้องส่องทางไกลตั้งอยู่ชิดราวกั้น ต้องชะโงกตัวออกไปถึงจะเห็นข้างล่าง', binoLook: 'มองลงไป', binoNo: 'ไม่ดีกว่า',
   diceTitle: 'ใต้เท้า', diceSafe: 'ทรงตัวไว้ได้', diceSlip: 'ลื่น!', slipFall: 'เท้าลื่น—',
   slipLive: ['…รอดมาได้ ปวดไปทั้งตัวเหมือนจะแหลก', 'ต้องไปโรงพยาบาล'], slipDead: 'พื้นเข้ามาใกล้เร็วเกินไป',
   viewTitle: 'มองเมืองจากที่สูง', viewLooking: 'กำลังมองลงไป…', viewSome: 'ตอนนี้ในย่านนี้มี {n} คน', viewNobody: 'ตอนนี้ไม่เห็นใครเลย', viewBoss: 'บอสสนาม', viewYou: 'ตึกนี้', viewHint: 'ลากเพื่อมองรอบ ๆ', viewClose: 'ปิด',
@@ -162,13 +160,12 @@ const en: T158 = {
   roofSub: { seoul: 'Observatory guide', bkk: 'Bartender', hk: 'Grandma hanging laundry' },
   roofIn: { seoul: 'The wind is different up here. The city spreads below your feet.', bkk: 'A hot wind. Sukhumvit flows beneath your feet.', hk: 'Tram bells rise past the neon frames.' },
   roofTalk: {
-    seoul: ['Welcome to Haneulmaru Observatory. The binoculars are by the railing.', 'Please don\'t lean on the railing. Last year… never mind.', 'At night the big road flows like a river of light.', 'The helipad is just paint. No helicopter ever comes.'],
-    bkk: ['Sawasdee krub. Sunset is the best time up here.', 'The railing seats make great photos. Just don\'t go there after a few drinks.', 'From here the skytrain looks like a toy.', 'Scariest thing is a drunk guest leaning out over the binoculars.'],
+    seoul: ['Welcome to Haneulmaru Observatory. Stand on the footprints by the railing to see straight down.', 'Please don\'t lean on the railing. Last year… never mind.', 'At night the big road flows like a river of light.', 'The helipad is just paint. No helicopter ever comes.'],
+    bkk: ['Sawasdee krub. Sunset is the best time up here.', 'The railing seats make great photos. Just don\'t go there after a few drinks.', 'From here the skytrain looks like a toy.', 'Scariest thing is a drunk guest leaning out over the railing.'],
     hk: ['Young one, this is my laundry spot. Looking is free.', 'The railing\'s old. Don\'t lean on it.', 'The tram bells reach all the way up here. Ding ding.', 'Every rooftop used to have a tin shack. People lived in all of them.'],
   },
   roofDrink: 'A cocktail ({p})', roofDrank: ['The cold glass touches your palm. The city feels a little lighter.', 'A hint of lime. Drinking at this height tastes different.'], roofListen: 'Chat', roofBye: 'No thanks',
   edge: ['The railing only comes up to your waist.', 'The wind is strong. Watch your feet.', 'Looking down makes your legs go weak.', 'If you fell from here…', 'Leaning over the railing is dangerous.'],
-  binoAsk: 'The binoculars sit right at the railing. You have to lean out to see below.', binoLook: 'Look down', binoNo: 'Not now',
   diceTitle: 'Footing', diceSafe: 'Steady', diceSlip: 'You slipped!', slipFall: 'Your foot slipped—',
   slipLive: ['…Alive. Every bone feels broken.', 'You need a hospital.'], slipDead: 'The ground came up too fast.',
   viewTitle: 'Looking down on the city', viewLooking: 'Looking down…', viewSome: '{n} people in this district now', viewNobody: 'Nobody in sight right now', viewBoss: 'Field boss', viewYou: 'This building', viewHint: 'Drag to look around', viewClose: 'Close',

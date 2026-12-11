@@ -167,7 +167,13 @@ function upperKind(b: Building, k: number, f: number, colRand: number): string {
 /** 건물 한 채를 조각으로 조립해 캔버스 한 장에 그린다 (gfx.drawBuilding 과 같은 꼴) */
 /** low = '건물 낮추기': 1층(간판 있는 층)과 옥상 난간만 그려 거리가 보이게 */
 /** 107차 현실 간판: 방콕은 태국 간판, 서울은 한국 간판 (sign2 = 위층 가게 — 한국은 모퉁이 세로 간판) */
-export interface SignOpt { style?: 'th' | 'ko' | 'zh'; sign2?: string }
+export interface SignOpt {
+  style?: 'th' | 'ko' | 'zh'; sign2?: string;
+  /** 165차: 간판 면 가운데 실제로 보이는 구간 (면 시작에서 잰 칸 수) — 겹치거나 맞붙은 건물에 가린 부분에 간판이 걸려 반쯤 잘려 보이던 것 */
+  seg?: [number, number];
+  /** 165차: 1층만 남긴 그림(내 곁에서 걷어낸 건물) — 옥상 설비(물탱크 · 실외기 · 계단실)는 진짜 옥상에만 있으니 그리지 않는다 */
+  cut?: boolean;
+}
 /** 113차 홍콩 간판 글꼴: 굵은 명조(전통 간판) · 굵은 고딕 (번체 — 홍콩 글꼴이 먼저) */
 const ZH_SERIF = "'Noto Serif CJK HK', 'Noto Serif HK', 'Noto Serif CJK TC', 'Noto Serif TC', 'Songti TC', 'PMingLiU', 'MingLiU', 'Noto Serif KR', serif";
 const ZH_SANS = "'Noto Sans CJK HK', 'Noto Sans HK', 'PingFang HK', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans CJK TC', 'Noto Sans TC', 'Noto Sans KR', sans-serif";
@@ -254,7 +260,7 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
   g.putImageData(img, 0, 0);
   if (kd === 'bank' || hasBank(b)) bankFacade(g, P, b, night); // 49차 은행 겉모습
   // 옥상 설비 (색 그대로)
-  if (b.cat !== 'ujusae' && !temple && w >= 2 && d >= 2) {
+  if (b.cat !== 'ujusae' && !temple && w >= 2 && d >= 2 && !opt.cut) {
     const items: [string, number, number][] = [];
     if (b.cat === 'office' || nU >= 6) items.push(['stair-0', i0 + Math.max(1, w * 0.35), j0 + Math.max(1, d * 0.4)]);
     if (b.cat !== 'office' && !b.kr && !b.zh) items.push(['tank-0', i0 + 0.8 + r() * (w - 1.6), j0 + 0.8 + r() * Math.max(0.1, d * 0.4)]); // 57차: 강남 옥상엔 파란 물탱크가 없다
@@ -278,8 +284,11 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
   // 간판 (가게 이름) — 1층 처마 띠에 기울여 붙인다 · 107차: 현실은 그 나라 글자와 그 나라 간판 모양으로
   if (b.sign && b.cat !== 'ujusae' && signText) {
     const left = b.sign === 'left';
-    const span = left ? w : d;
-    const A = (s: number, z: number) => (left ? P(i0 + s, j1, z) : P(i1, j1 - s, z));
+    const full = left ? w : d;
+    // 165차: 보이는 구간만 간판 면으로 (sa · sb) — 겹친 건물이 없으면 면 전체
+    const [sa, sb] = opt.seg && opt.seg[1] - opt.seg[0] >= 1.5 ? opt.seg : [0, full];
+    const span = sb - sa;
+    const A = (s: number, z: number) => (left ? P(i0 + sa + s, j1, z) : P(i1, j1 - sa - s, z));
     const quad = (pts: [number, number][], fill: string) => { g.beginPath(); g.moveTo(...pts[0]); for (const p of pts.slice(1)) g.lineTo(...p); g.closePath(); g.fillStyle = fill; g.fill(); };
     const band = (s0: number, s1: number, z0: number, z1: number, fill: string) => quad([A(s0, z1), A(s1, z1), A(s1, z0), A(s0, z0)], fill);
     /** 면을 따라 기울여 글자를 쓴다 (s = 가운데, z = 글자 밑줄 높이) */
@@ -351,7 +360,7 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
       const chars = [...signText.replace(/[^\u3400-\u9FFF]/g, '')].slice(0, Math.min(5, Math.max(0, Math.floor((nU * UPX - 16) / 15))));
       if (chars.length >= 2 && ha % 3 !== 0 && span >= 2) {
         const out = 0.86, bz0 = GPX + 10, bz1 = bz0 + chars.length * 15 + 10;
-        const Bq = (t: number, z: number): [number, number] => (left ? P(i1 - 0.45, j1 + t, z) : P(i1 + t, j1 - 0.45, z)); // 앞 모서리 곁에서 길 쪽으로
+        const Bq = (t: number, z: number): [number, number] => (left ? P(i0 + sb - 0.45, j1 + t, z) : P(i1 + t, j1 - sa - 0.45, z)); // 앞 모서리 곁에서 길 쪽으로 (165차: 보이는 구간의 끝)
         const bquad = (t0: number, t1: number, za: number, zb: number, fill: string) => quad([Bq(t0, zb), Bq(t1, zb), Bq(t1, za), Bq(t0, za)], fill);
         const nc = NEON[(ha >>> 2) % NEON.length], plate = ['#f6f1e4', '#b3261e', '#141414', '#f2c230'][(ha >>> 3) % 4];
         const txt = plate === '#f6f1e4' ? '#b3261e' : plate === '#f2c230' ? '#7a1010' : plate === '#141414' ? nc : '#ffe9a8';

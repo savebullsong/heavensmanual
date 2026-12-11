@@ -27,7 +27,7 @@ import { type Zone, type Building, type Lane, type Prop, type HellVendor, type H
 import { iso, TW, TH, drawBuilding, drawGroundChunk, buildingHeight } from './gfx.ts';
 import { drawTramPart, drawDeckRow, drawDeckShadow, drawPier, altarPic, stoolPic, stallPic, DECK, TRAM_LIVERY, type HkPic } from './hkgfx.ts';
 import { beyondOf } from './beyond.ts';
-import { drawBuildingKit, type SignOpt, drawGroundKit, buildingTop, upperFloors, carSprite, propSprite, CAR_MODELS, CHUNK, kitOk, PPX, GPX } from './street.ts';
+import { drawBuildingKit, type SignOpt, drawGroundKit, buildingTop, upperFloors, carSprite, propSprite, CAR_MODELS, CHUNK, kitOk, PPX, GPX, UPX } from './street.ts';
 import { t, lang, dictFor } from './i18n.ts';
 import { lastWord } from './hire.ts'; // 151차 지옥에 취업한 영혼
 import { X151 } from './i151.ts'; // 151차 헤럴드 의원
@@ -180,6 +180,7 @@ import { canEnter, drawRoom, drawFurn, tvScreen, clerkLook, grandpaLook, roomKin
 import { HANG164 } from './temple164.ts'; // 164차 천장에 매단 향 · 등
 import { locustOn } from './locust164.ts'; // 164차 사막메뚜기 (하루 한 번 30분)
 import { X164b } from './i164.ts';
+import { X165 } from './i165.ts';
 import { carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, toHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats } from '../../../packages/shared/src/rules.ts';
 
 /** 61차 후속: 빛 효과 단순하게 (슬림젯 등 일부 브라우저에서 가산 혼합 · 화면 필터가 화면을 하얗게 번쩍이게 할 때) */
@@ -469,7 +470,7 @@ interface Walker {
   /** 88차 지옥 마을의 에틸라 전도사 · 가루를 타 먹는 영혼 */
   ethPreach?: boolean; ethEat?: boolean;
   /** 88차: 요금을 못 받은 공항 택시 기사 (쫓은 시간 · 멀어진 시간 · 떠날 때) */
-  cabAngry?: { t: number; far: number; leave?: number };
+  cabAngry?: { t: number; far: number; leave?: number; /** 165차 택시 기사 (구타 유발자는 없음) · 다음 외침까지 · 마지막 외침 · 마지막으로 본 체력 */ cab?: 1; yellT?: number; last?: string; hp?: number; hurtAt?: number };
   /** 122차 구타 유발자에게 먼저 덤빈 행인 · 영혼 (맞받아쳐도 죄가 아니다) · 소매치기를 당했다 */
   provoked?: boolean; picked?: boolean;
   taxiStop?: number; // 53차: 천국 택시 천사의 정류장 번호 (TAXI_STOPS)
@@ -2188,6 +2189,33 @@ export class WorldScene {
     return this.zone.city === 'seoul' || /^seoul-/.test(this.zone.id) ? 'ko' : /^bkk-/.test(this.zone.id) ? 'th' : null;
   }
   private signOf(b: Building): [string, SignOpt] {
+    const [s, o] = this.signOf0(b), seg = this.signSeg(b);
+    return [s, seg ? { ...o, seg } : o];
+  }
+  /**
+   * 165차: 간판 면 가운데 다른 건물에 가리지 않은 가장 긴 구간 — 지도 자료에 건물 바닥이 겹친 곳(방콕 · 홍콩 · 파리 214쌍)이 있어
+   * 이웃 건물이 간판 면을 뚫고 나오거나 바로 앞에 맞붙으면 간판이 반쯤 잘려 보였다 (아속 스카이 가든 루프톱 바). 가린 곳이 없으면 null
+   */
+  private segCache = new WeakMap<Building, [number, number] | null>();
+  private signSeg(b: Building): [number, number] | null {
+    if (this.segCache.has(b)) return this.segCache.get(b)!;
+    let out: [number, number] | null = null;
+    if (b.sign && !this.zone.interior) {
+      const left = b.sign === 'left', n = left ? b.w : b.d, i1 = b.i0 + b.w, j1 = b.j0 + b.d;
+      const near = this.zone.buildings.filter((c) => c !== b && c.i0 <= i1 + 1 && c.i0 + c.w >= b.i0 - 1 && c.j0 <= j1 + 1 && c.j0 + c.d >= b.j0 - 1);
+      const cov = (i: number, j: number) => near.some((c) => i >= c.i0 && i < c.i0 + c.w && j >= c.j0 && j < c.j0 + c.d);
+      // 면의 k번째 칸: 왼쪽 면은 i0 + k (앞 칸 j1 · 안쪽 칸 j1-1), 오른쪽 면은 j1-1-k (앞 칸 i1 · 안쪽 칸 i1-1)
+      const hid = Array.from({ length: n }, (_, k) => left ? cov(b.i0 + k, j1) || cov(b.i0 + k, j1 - 1) : cov(i1, j1 - 1 - k) || cov(i1 - 1, j1 - 1 - k));
+      if (hid.some(Boolean)) {
+        let best: [number, number] = [0, 0];
+        for (let k = 0; k < n;) { if (hid[k]) { k++; continue; } let e = k; while (e < n && !hid[e]) e++; if (e - k > best[1] - best[0]) best = [k, e]; k = e; }
+        out = best;
+      }
+    }
+    this.segCache.set(b, out);
+    return out;
+  }
+  private signOf0(b: Building): [string, SignOpt] {
     if (b.fr) return [mainPoi(b)?.n ?? '', {}]; // 160차 파리: 간판은 프랑스어 가게 이름 그대로 (금빛 세리프)
     const nm = this.nameOf(b), local = this.signLocal(), p = mainPoi(b);
     if (local && local !== 'zh' && b.cat === 'billboard') return [dictFor(local).bbName, { style: local }]; // 83차 광고판 빌딩도 그 나라 말로
@@ -2322,15 +2350,16 @@ export class WorldScene {
     if (this.zone.interior) return null;
     let sp: MonSpec | undefined = b.mon; // 90차: 손으로 정한 자리 (천국 영화관 · 서점 · 동물원 앞 광고판)
     if (!sp) {
-      if (this.realm !== 'real' || this.zone.hell || this.zone.heavenGen || !/^(bkk|seoul)-/.test(this.zone.id)) return null;
-      this.monPlan ??= planMonitors(this.zone);
-      sp = this.monPlan.get(b);
+      if (this.realm !== 'real' || this.zone.hell || this.zone.heavenGen || !/^(bkk|seoul|hk|paris)-/.test(this.zone.id)) return null; // 165차: 홍콩 · 파리에도
+      const wrap = this.parisWrapOf();
+      if (wrap && b === wrap) sp = this.parisWrapSpec(b);
+      else { this.monPlan ??= planMonitors(this.zone, wrap); sp = this.monPlan.get(b); }
     }
     if (!sp) return null;
     const src = this.ensureMonTex();
     const edge = Math.hypot(TW / 2, TH / 2);
     const hpx = (sp.len * edge * MON_CH) / MON_CW; // 화면 높이 (px) — 면 길이에 맞춘 16:9
-    const z0 = b.mon?.z0 ?? GPX + 6, zTop = z0 + hpx; // 1층 처마 바로 위 (낮은 건물로 그릴 때는 옥상 난간에 걸쳐 선다)
+    const z0 = sp.z0 ?? GPX + 6, zTop = z0 + hpx; // 1층 처마 바로 위 (낮은 건물로 그릴 때는 옥상 난간에 걸쳐 선다) · 165차: 정해 둔 높이(파리 진열창 · 가림막 자리)도 따른다
     const i1 = b.i0 + b.w, j1 = b.j0 + b.d;
     // 왼쪽 위 꼭짓점 · 가로 방향 (L 면은 오른쪽 아래로, R 면은 오른쪽 위로 읽힌다)
     const [ox, oy] = sp.face === 'L' ? iso(sp.a, j1) : iso(i1, sp.a + sp.len);
@@ -2348,6 +2377,24 @@ export class WorldScene {
       this.adSprites.push(s);
     }
     return out;
+  }
+  /**
+   * 165차 파리: 162차 여행 광고 천(163차에 걷었다)이 걸렸던 건물 — 샹젤리제 북쪽, 대로를 마주 본 넓은 건물 앞면 2~4층에 큰 화면.
+   * 다른 거리 전광판과 같은 그림(모두 같은 순간 같은 광고)을 쓴다
+   */
+  private parisWrapB: Building | null | undefined;
+  private parisWrapOf(): Building | null {
+    if (this.parisWrapB !== undefined) return this.parisWrapB;
+    const z = this.zone, P = z.paris;
+    if (!P || z.interior) return (this.parisWrapB = null);
+    const want = z.door.i - 16;
+    const c = z.buildings.filter((b) => b.fr && !b.glass && !b.rnd && b.w >= 7 && b.j0 + b.d >= P.champs[0] - 10 && b.j0 + b.d <= P.champs[0] - 7).sort((a, b) => Math.abs(a.i0 + a.w / 2 - want) - Math.abs(b.i0 + b.w / 2 - want));
+    return (this.parisWrapB = c[0] ?? null);
+  }
+  private parisWrapSpec(b: Building): MonSpec {
+    const edge = Math.hypot(TW / 2, TH / 2), inset = 0.5, z0 = GPX + UPX * 0.55, room = upperFloors(b) * UPX - UPX * 1.3; // 2층 창 위부터 지붕 처마 아래까지
+    const len = Math.min(b.w - inset * 2, (room * MON_CW) / (MON_CH * edge)); // 16:9를 지키며 앞면 폭 · 높이 안에
+    return { face: 'L', a: b.i0 + (b.w - len) / 2, len, z0 };
   }
   private ensureMonTex() {
     if (!this.monCv) {
@@ -2602,7 +2649,7 @@ export class WorldScene {
   private makeCut(v: BView) {
     const b = v.b;
     const [sg, so] = this.signOf(b);
-    let d = drawBuildingKit(b, sg, this.night === 1, true, so);
+    let d = drawBuildingKit(b, sg, this.night === 1, true, { ...so, cut: true }); // 165차: 걷어낸 1층 위엔 옥상 설비를 그리지 않는다
     if (this.season() === 'winter') d = { ...d, canvas: snowBuilding(d.canvas, b.i0 * 31 + b.j0 * 17, this.dalSnow(b.i0, b.j0), { ox: d.x, oy: d.y, b, z: buildingTop(b, true) - PPX }) };
     const base = tex(d.canvas);
     const parts = this.strips(base, d.x, d.y, b.i0, b.j0, b.w, b.d, -0.2);
@@ -7093,8 +7140,8 @@ export class WorldScene {
     return true;
   }
   /**
-   * 158차 옥상 전망대: 난간 앞 망원경에 멈춰 서면 묻는다 (앞 줄 망원경은 한 칸 안쪽 · 오른쪽 줄 망원경은 왼쪽 칸).
-   * 앞 · 오른쪽 난간 바로 안쪽 칸을 밟으면 가끔 경고 혼잣말 (내려가는 계단 곁은 빼고 · 망원경 자리에선 묻는 말이 대신한다)
+   * 158차 옥상 전망대: 난간 앞 '내려다보는 자리'(165차 — 망원경 대신 바닥 발자국 표시)에 멈춰 서면 묻는다.
+   * 앞 · 오른쪽 난간 바로 안쪽 칸을 밟으면 가끔 경고 혼잣말 (내려가는 계단 곁은 빼고 · 내려다보는 자리에선 묻는 말이 대신한다)
    */
   private binoAt = ''; private edgeT = 0;
   private checkRooftop(dt: number) {
@@ -7102,7 +7149,7 @@ export class WorldScene {
     if (!info || info.kind !== 'citytop') { this.binoAt = ''; return; }
     const p = this.player, pi = Math.floor(p.x), pj = Math.floor(p.y), x1 = this.zone.W - 2, y1 = this.zone.H - 2;
     if (this.edgeT > 0) this.edgeT -= dt;
-    const f = info.furn.find((q) => q.kind === 'binocular' && ((q.v ?? 0) % 10 === 1 ? pi === q.i && pj === q.j - 1 : pi === q.i - 1 && pj === q.j));
+    const f = info.furn.find((q) => q.kind === 'lookout' && pi === q.i && pj === q.j); // 165차: 난간 앞 바닥의 '내려다보는 자리'에 서면
     const edge = (pj === y1 - 1 && Math.abs(pi - info.exit.i) > 1) || pi === x1 - 1;
     if (edge && !f && this.edgeT <= 0 && p.down <= 0) { this.edgeT = 20; const e = X158[lang()].edge; this.thought(e[Math.floor(Math.random() * e.length)], 'h'); }
     if (p.path.length) { this.binoAt = ''; return; }
@@ -7170,7 +7217,7 @@ export class WorldScene {
     const p = this.player, seoul = this.zone.city === 'seoul';
     const c = randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 2, ['walk', 'soi', 'cross', 'lot', 'road', 'park']) ?? [Math.floor(p.x), Math.floor(p.y)];
     const w = this.makeWalker(cabLook(seoul, this.zone.city === 'hk', this.zone.city === 'paris'), c[0], c[1], 'thug', 'crowbar');
-    w.maxHp = w.hp = 260; w.target = p; w.cabAngry = { t: 0, far: 0 }; w.title = t().cabDriver;
+    w.maxHp = w.hp = 260; w.target = p; w.cabAngry = { t: 0, far: 0, cab: 1, yellT: 3 + Math.random() * 2, last: line, hp: 260 }; w.title = t().cabDriver;
     w.speed = Math.min(w.speed, p.speed * 0.82); // 배 나온 택시 기사 — 달아나면 따라잡지 못한다 (도주할 수 있게)
     w.dir = dirFromTile(p.x - w.x, p.y - w.y, 'sw');
     this.walkers.push(w);
@@ -7211,8 +7258,17 @@ export class WorldScene {
       const c = w.cabAngry;
       if (!c || w.sprite.destroyed) continue;
       if (c.leave !== undefined) { if (this.time > c.leave) this.removeWalker(w); continue; }
-      if (w.down > 0) { c.leave = this.time + 12; continue; } // 쓰러지면 일어나 제 갈 길로
+      const X = X165[lang()];
+      if (w.down > 0) { c.leave = this.time + 12; if (c.cab) this.bubble(w, X.cabDown[Math.floor(Math.random() * X.cabDown.length)]); continue; } // 쓰러지면 일어나 제 갈 길로
       c.t += dt;
+      if (c.cab) {
+        // 165차: 쫓는 동안 몇 초마다 한마디 (돈 내놔 · 도둑놈 · 경찰 부른다…) — 맞으면 곧바로 맞은 말
+        const say = (pool: string[], next: number) => { const q = pool.filter((x) => x !== c.last); const ln = q[Math.floor(Math.random() * q.length)] ?? pool[0]; c.last = ln; this.bubble(w, ln); c.yellT = w.said === ln ? next : 0.6; }; // 몸이 아직 안 그려져 말풍선이 안 떴으면 곧 다시
+        if (w.said === undefined && c.last && w.cs && w.sprite.visible) this.bubble(w, c.last); // 처음 한마디 (태어난 순간엔 몸이 아직 없어 말풍선이 뜨지 않았다)
+        if (c.hp !== undefined && w.hp < c.hp - 1 && this.time - (c.hurtAt ?? -99) > 3) { c.hurtAt = this.time; say(X.cabHurt, 3.5 + Math.random() * 2); } // 맞은 말은 3초에 한 번까지
+        else if ((c.yellT = (c.yellT ?? 4) - dt) <= 0 && Math.hypot(w.x - p.x, w.y - p.y) < 9) say(X.cabYell, 3.2 + Math.random() * 3);
+        c.hp = w.hp;
+      }
       c.far = Math.hypot(w.x - p.x, w.y - p.y) > 9 ? c.far + dt : 0;
       if (c.far > 2.5 || c.t > 45 || this.dead) {
         c.leave = this.time + 7; w.target = null; w.path = [];
