@@ -598,7 +598,7 @@ interface Car {
 }
 interface Coin { x: number; y: number; amount: number; sprite: Graphics; fromVictim: boolean; life: number; notes?: boolean; claimed?: boolean; sid?: number; taking?: boolean; pid?: number; owner?: string; until?: number; tag?: Text; takeT?: number; srv?: boolean; /** 80차: 경비병이 잡은 습격 괴물의 더미 — 아무나 줍고, 이 때까지 아무도 안 주우면 마을 사람이 가져간다 */ npcAt?: number; npcBy?: Walker }
 /** 69차 나눔 더미: 쓰러진 괴물 둘레에 기여한 사람마다 떨어지는 몫 (o = 주인 아이디 · c 돈 / i 물건 · n 노전이면 1) */
-interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?: number; i?: string; /** 130차: 층주 · 필드 보스의 몫 (잠금 열쇠 · 그 판의 번호) — 이번 주기에 다른 판(채널)의 같은 보스 몫을 받은 이는 줍지 못한다 */ b?: string; k?: string; /** 79차: 방장이 서버에 적어 둔 더미 (주운 사람은 서버에 적힌 만큼 한 번만 받는다) */ s?: 1; /** 80차: 주인 없는 더미 (아무나 바로) */ f?: 1; /** 144차 2-2a: 서버가 떨군 더미 (줍기는 서버에게 묻는다) */ sv?: 1 }
+interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?: number; i?: string; /** 130차: 층주 · 필드 보스의 몫 (잠금 열쇠 · 그 판의 번호) — 이번 주기에 다른 판(채널)의 같은 보스 몫을 받은 이는 줍지 못한다 */ b?: string; k?: string; /** 79차: 방장이 서버에 적어 둔 더미 (주운 사람은 서버에 적힌 만큼 한 번만 받는다) */ s?: 1; /** 80차: 주인 없는 더미 (아무나 바로) */ f?: 1; /** 144차 2-2a: 서버가 떨군 더미 (줍기는 서버에게 묻는다) */ sv?: 1; /** 170차: 도둑맞은 돈을 돌려주는 더미 — 주인만 */ r?: 1 }
 /** 144차 2-2a: 서버가 몹을 알릴 때의 이름 (net.ts SRV와 같다) */
 const SRV = '~srv';
 interface BView { parts: Sprite[]; base: Texture; x: number; y: number; w: number; h: number; top: number; lx: number; ly: number; alpha?: Uint8Array; cv?: HTMLCanvasElement; b: Building; ghost?: { parts: Sprite[]; base: Texture; a: number; used: number }; /** 83차 광고판 전광판 (지금 붙은 광고 열쇠) */ bb?: { s: BBScreen; key: string }; /** 89차 거리 전광판 (면을 따라 자른 조각) */ mon?: Sprite[]; /** 96차 직원 전용 팻말 그림 */ signTex?: Texture; /** 115차: 거리 상가 그림(kit)으로 그린 건물 — 내 곁이면 1층으로 걷어낼 수 있다 */ kit?: boolean; /** 115차: 걷어낸 1층 그림 */ cut?: CutView }
@@ -2748,13 +2748,23 @@ export class WorldScene {
     return Math.sqrt((a * a + b * b) / 2) + 8;
   }
   private lazyT = 0;
-  /** 0.4초마다: 미뤄 둔 사람 중 화면 가까이 온 이를 가까운 순으로 여섯까지 굽는다 */
+  private lastAt: { x: number; y: number } | null = null;
+  private jumpBurst = 0;
+  /**
+   * 0.4초마다: 미뤄 둔 사람 중 화면 가까이 온 이를 가까운 순으로 여섯까지 굽는다.
+   * 170차 순간이동: 한 틀에 8칸 넘게 옮겨졌으면(문 · 택시 · 관리자 이동 · 앞으로 지옥의 순간이동 물건) 곧바로 · 세 번은 열넷씩 — 새 자리 사람이 늦게 솟아나지 않게
+   */
   private dressNear(dt: number) {
+    const p = this.player;
+    if (this.lastAt && Math.hypot(p.x - this.lastAt.x, p.y - this.lastAt.y) > 8) { this.lazyT = 0; this.jumpBurst = 3; this.cullT = 0; }
+    this.lastAt = { x: p.x, y: p.y };
     if ((this.lazyT -= dt) > 0) return;
-    this.lazyT = 0.4;
-    const p = this.player, R = this.dressR() - 2;
+    this.lazyT = this.jumpBurst > 0 ? 0.15 : 0.4;
+    const cap = this.jumpBurst > 0 ? 14 : 6;
+    if (this.jumpBurst > 0) this.jumpBurst--;
+    const R = this.dressR() - 2;
     const near = this.walkers.filter((w) => w.lazyDress && !w.sprite.destroyed && Math.hypot(w.x - p.x, w.y - p.y) < R).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
-    for (const w of near.slice(0, 6)) { w.lazyDress = false; this.dress(w, w.look, w.weapon, w.armor); }
+    for (const w of near.slice(0, cap)) { w.lazyDress = false; this.dress(w, w.look, w.weapon, w.armor); }
   }
   /** 옷·무기가 바뀌면 그림을 새로 합친다 (불러오는 동안은 이전 그림 유지) */
   private dress(w: Walker, look: Look, weapon: string | null, armor: string[] = w.armor ?? []) {
@@ -6331,7 +6341,7 @@ export class WorldScene {
     const id = Number(ev.id) || 0;
     const m = this.mirrors.get(id);
     // 69차 나눔: 방장이 떨군 더미 · 누가 주웠다 · 내 몫의 경험치 · 결계 방어 보상
-    if (ev.e === 'lp' && Array.isArray(ev.l)) { const l = (ev.l as Record<string, unknown>[]).map((q) => ({ id: Number(q.id), x: Number(q.x) / 100, y: Number(q.y) / 100, o: String(q.o ?? ''), c: q.c ? Math.max(0, Math.min(1e7, Number(q.c))) : undefined, n: Number(q.n) ? 1 : 0, i: typeof q.i === 'string' ? q.i : undefined, ...(q.s ? { s: 1 as const } : {}), ...(q.sv && this.srvFrom(host) ? { sv: 1 as const } : {}), ...(typeof q.b === 'string' ? { b: q.b.slice(0, 40), k: String(q.k ?? '').slice(0, 60) } : {}) })).filter((q) => Number.isFinite(q.id) && Number.isFinite(q.x) && (q.c || (q.i && ITEMS.some((it) => it.key === q.i)))); this.placePiles(l, Math.max(30, Math.min(900, Number(ev.life) || 180))); return; }
+    if (ev.e === 'lp' && Array.isArray(ev.l)) { const l = (ev.l as Record<string, unknown>[]).map((q) => ({ id: Number(q.id), x: Number(q.x) / 100, y: Number(q.y) / 100, o: String(q.o ?? ''), c: q.c ? Math.max(0, Math.min(1e7, Number(q.c))) : undefined, n: Number(q.n) ? 1 : 0, i: typeof q.i === 'string' ? q.i : undefined, ...(q.s ? { s: 1 as const } : {}), ...(q.r ? { r: 1 as const } : {}), ...(q.sv && this.srvFrom(host) ? { sv: 1 as const } : {}), ...(typeof q.b === 'string' ? { b: q.b.slice(0, 40), k: String(q.k ?? '').slice(0, 60) } : {}) })).filter((q) => Number.isFinite(q.id) && Number.isFinite(q.x) && (q.c || (q.i && ITEMS.some((it) => it.key === q.i)))); this.placePiles(l, Math.max(30, Math.min(900, Number(ev.life) || 180))); return; }
     if (ev.e === 'lt') { this.lootTaken(Number(ev.id), String(ev.by ?? '')); return; }
     if (ev.e === 'say' && this.srvFrom(host)) { this.srvSay(m, String(ev.k ?? ''), ev); return; } // 144차 4-2: 서버 몹의 한마디
     if (this.srvFrom(host) && (ev.e === 'gs' || ev.e === 'gw' || ev.e === 'mask' || ev.e === 'mpull' || ev.e === 'jw' || ev.e === 'jdn' || ev.e === 'tqs' || ev.e === 'sgw' || ev.e === 'insd' || ev.e === 'insu')) { this.srvBossEv(m, ev); return; }
@@ -13113,7 +13123,7 @@ export class WorldScene {
       if (q.c) { this.dropCoin(q.x, q.y, q.c, false, !!q.n); obj = this.coins[this.coins.length - 1]; }
       else if (q.i) { const n0 = this.loots.length; this.dropLoot(q.x, q.y, q.i, life); obj = this.loots[n0]; }
       if (!obj) continue;
-      obj.pid = q.id; obj.owner = q.o; obj.until = this.time + 3; if (q.s) (obj as { srv?: boolean }).srv = true;
+      obj.pid = q.id; obj.owner = q.o; obj.until = this.time + (q.r ? 1e9 : 3); if (q.s) (obj as { srv?: boolean }).srv = true; // 170차 r: 도둑맞은 돈 — 주인만 (3초가 지나도 남은 줍지 못한다)
       if (q.sv) (obj as { sv?: boolean }).sv = true; // 144차: 서버가 떨군 더미 — 줍기는 서버에게
       if (q.b) Object.assign(obj, { bl: q.b, bk: q.k ?? '' }); // 130차 보스 몫 잠금
       if (q.f) { obj.until = undefined; (obj as { npcAt?: number }).npcAt = this.time + 30; continue; } // 80차: 아무나 · 30초 뒤엔 마을 사람이
