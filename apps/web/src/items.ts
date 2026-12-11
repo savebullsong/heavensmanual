@@ -26,7 +26,7 @@ export interface ItemDef {
   /** 54차 짐꾼 가방 · 리어카: 가지고 있으면 무게 한도가 는다 (리어카는 걸음이 조금 느려진다) */
   carry?: number; slow?: number;
   name: Record<Lang, string>;
-  store?: 'jewel' | 'paris' | 'dumi' | 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star' | 'peddler'; // 88차 peddler: 3층 잡상인만 (마늘 · 양파) // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
+  store?: 'jewel' | 'nation' | 'dumi' | 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star' | 'peddler'; // 88차 peddler: 3층 잡상인만 (마늘 · 양파) // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
   now?: boolean; // 가게에서 바로 먹는다 (가방에 넣지 않음)
   hell?: boolean; // 지옥의 우주새(황혼)에서만, 노전으로 판다
   /** 45차 천국의 물건: 천국(과 노을과의 지옥 정벌)에서만 쓴다 · 현실·지옥에서 팔리지 않는다 · 환생하면 사라진다 */
@@ -409,8 +409,12 @@ export const ITEMS: ItemDef[] = [
   { key: 'pearlnecklace', cat: 'armor', price: 145_000, def: 1, wear: 'neck', store: 'jewel', icon: 'amulet', tint: '#f4efe4', name: { ko: '진주 목걸이', th: 'สร้อยคอไข่มุก', en: 'Pearl necklace' } },
   { key: 'goldhoops', cat: 'armor', price: 34_000, def: 1, wear: 'ear', store: 'jewel', icon: 'earring', tint: '#e2b43a', name: { ko: '금 링 귀걸이', th: 'ต่างหูห่วงทอง', en: 'Gold hoop earrings' } },
   { key: 'diamondstuds', cat: 'armor', price: 210_000, def: 1, wear: 'ear', store: 'jewel', icon: 'earring', tint: '#eef6ff', name: { ko: '다이아몬드 귀걸이', th: 'ต่างหูเพชร', en: 'Diamond stud earrings' } },
-  // 172차: 새 나라의 도시를 만들 때마다 그 나라다운 무기 · 방어구 하나를 거리 가게에서 판다 — 프랑스(파리): 왕실 총사의 푸른 망토(카자크) 복각품, 파리 옷 가게에서만
-  { key: 'casaque', cat: 'armor', price: 15_000, def: 2, wear: 'back', store: 'paris', city: 'paris', sprite: 'trench', icon: 'cape', tint: '#24408e', cape: { swift: 0.04 }, name: { ko: '총사의 푸른 망토', th: 'ผ้าคลุมสีน้ำเงินของทหารเสือ', en: "Musketeer's blue casaque" } },
+  // 172차: 나라마다 그 나라다운 무기 · 방어구 하나를 거리 가게에서 판다 (store 'nation' · city — 어느 가게인지는 NATION_SHOP)
+  //   프랑스(파리 옷 가게): 왕실 총사의 푸른 망토(카자크) 복각품 · 태국(방콕 기념품 · 골동품 가게): 크라비 · 한국(서울 기념품 가게): 환도 · 홍콩(거리 행상): 류엽도
+  { key: 'krabi', cat: 'weapon', price: 12_000, atk: 8, store: 'nation', city: 'bkk', sprite: 'saber', icon: 'saber', wtint: '#dfe4ea#b8862e', name: { ko: '크라비 복각품', th: 'กระบี่จำลอง', en: 'Krabi replica' } },
+  { key: 'hwando', cat: 'weapon', price: 12_000, atk: 8, store: 'nation', city: 'seoul', sprite: 'katana', icon: 'katana', wtint: '#d8dde3#2a1a14', name: { ko: '환도 복각품', th: 'ดาบฮวันโดจำลอง', en: 'Hwando replica' } },
+  { key: 'liuyedao', cat: 'weapon', price: 12_000, atk: 8, store: 'nation', city: 'hk', sprite: 'saber', icon: 'saber', wtint: '#e2e6ea#a82424', name: { ko: '류엽도 복각품', th: 'ดาบใบหลิวจำลอง', en: 'Willow-leaf saber replica' } },
+  { key: 'casaque', cat: 'armor', price: 15_000, def: 2, wear: 'back', store: 'nation', city: 'paris', sprite: 'trench', icon: 'cape', tint: '#24408e', cape: { swift: 0.04 }, name: { ko: '총사의 푸른 망토', th: 'ผ้าคลุมสีน้ำเงินของทหารเสือ', en: "Musketeer's blue casaque" } },
   { key: 'goldchain', cat: 'armor', price: 10500, def: 1, wear: 'neck', store: 'drop', icon: 'amulet', tint: '#e0b437', name: { ko: '끊어진 금목걸이', th: 'สร้อยทองขาด', en: 'Snapped gold chain' } },
   { key: 'amulet', cat: 'armor', price: 18000, def: 2, wear: 'neck', store: 'drop', icon: 'amulet', tint: '#c8a060', name: { ko: '낡은 부적 목걸이', th: 'สร้อยพระเครื่องเก่า', en: 'Worn amulet necklace' } },
   { key: 'signetring', cat: 'armor', price: 36000, def: 1, wear: 'ring', store: 'drop', steal: 0.01, icon: 'ring', tint: '#d8b048', name: { ko: '두목의 인장 반지', th: 'แหวนตราของหัวหน้าแก๊ง', en: "Boss's signet ring" } },
@@ -682,8 +686,21 @@ function parisMenu(kind: string, _cuisine: string | undefined, seed: string): { 
     let h = 0; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     return PARIS_MENUS[['brasserie', 'bistro', 'table'][h % 3]];
   }
-  if (kind === 'clothes') return [...parisPrice(STORES.clothes), { key: 'casaque', price: E$(390) }]; // 172차: 프랑스다운 것 하나 — 총사의 푸른 망토 €390
+  if (kind === 'clothes') return [...parisPrice(STORES.clothes), ...nationGear('paris')]; // 172차: 프랑스다운 것 하나 — 총사의 푸른 망토 €390
   return parisPrice(STORES[kind as keyof typeof STORES] ?? STORES.mart);
+}
+/** 172차 나라마다 하나: 어느 도시의 어느 가게에서 파나 · 값(그 도시 돈으로 딱 떨어지게) */
+const NATION_SHOP: Record<'bkk' | 'seoul' | 'hk' | 'paris', { kind: string; price: (base: number) => number }> = {
+  bkk: { kind: 'antique', price: () => 12_000 }, // ฿12,000
+  seoul: { kind: 'antique', price: () => 480_000 / WON_RATE }, // ₩480,000
+  hk: { kind: 'hawker', price: () => H$(2_600) }, // HK$2,600
+  paris: { kind: 'clothes', price: () => E$(390) }, // €390
+};
+function nationGear(city: 'bkk' | 'seoul' | 'hk' | 'paris') { return ITEMS.filter((x) => x.store === 'nation' && x.city === city).map((x) => ({ key: x.key, price: NATION_SHOP[city].price(x.price) })); }
+/** 그 도시의 그 가게가 나라 장비를 파나 (menuFor 끝에 덧붙인다) */
+function withNation(menu: { key: string; price: number }[], kind: string, city: boolean | string) {
+  const c = city === true || city === 'seoul' ? 'seoul' : city === 'hk' ? 'hk' : city === 'paris' ? 'paris' : 'bkk';
+  return NATION_SHOP[c].kind === kind ? [...menu, ...nationGear(c)] : menu;
 }
 /** 홍콩 식당: 지도의 업종이 나라 음식(일식 · 한식 · 인도 …)이면 그 메뉴, 중식 · 국수 · 모름이면 가게 이름으로 국숫집 · 바비큐 · 딤섬 · 차찬텡 */
 /** 방콕 값으로 적힌 나라 음식 메뉴를 홍콩 물가로 (×1.6 · 홍콩 달러 한 자리로 딱 떨어지게 — 라멘 HK$88 · 물 HK$5) */
@@ -699,7 +716,7 @@ function hkFood(cuisine: string | undefined, seed: string) {
 }
 export function menuFor(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept' | 'antique' | 'clothes' | 'jewel' | 'hawker' | 'hkstreet', cuisine?: string, city: boolean | string = false, seed = '') {
   const seoul = city === true || city === 'seoul';
-  if (kind === 'hawker') return HK_MENUS.hawker;
+  if (kind === 'hawker') return withNation(HK_MENUS.hawker, 'hawker', 'hk'); // 172차 홍콩: 거리 행상이 류엽도 복각품도
   if (kind === 'hkstreet') return HK_MENUS.street;
   if (city === 'paris') return parisMenu(kind, cuisine, seed); // 164차
   if (city === 'hk') {
@@ -717,7 +734,7 @@ export function menuFor(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 
   }
   if (kind === 'food') return MENUS[cuisine ?? ''] ?? MENUS.thai;
   if (kind === 'cafe') return MENUS[cuisine ?? ''] ?? MENUS.coffee;
-  return STORES[kind];
+  return withNation(STORES[kind], kind, city); // 172차: 방콕 · 서울 기념품 · 골동품 가게는 그 나라 칼 하나 더
 }
 
 export const STORES: Record<'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept' | 'antique' | 'clothes' | 'jewel', { key: string; price: number }[]> = {

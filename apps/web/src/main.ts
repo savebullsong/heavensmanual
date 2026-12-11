@@ -11873,7 +11873,7 @@ async function cabDests(city: City, fromAirport = false): Promise<CabDest[]> {
   const uniq = new Map<string, CabDest>();
   for (const d of majors) {
     if (d.kind === 'dept' && !big(d)) continue;
-    const key = `${d.kind}|${d.name ?? ''}`, o = uniq.get(key);
+    const key = d.kind === 'cinema' ? 'cinema|' : `${d.kind}|${d.name ?? ''}`, o = uniq.get(key); // 172차(2): 극장 · 영화관은 택시를 부른 자리에서 가장 가까운 한 곳만 (파리 극장 셋이 다 뜨던 것)
     if (!o || d.dist < o.dist) uniq.set(key, d);
   }
   if (![...uniq.values()].some((d) => d.kind === 'dept')) { const near = majors.filter((d) => d.kind === 'dept').sort((a, b) => a.dist - b.dist)[0]; if (near) uniq.set('dept|', { ...near, name: undefined }); }
