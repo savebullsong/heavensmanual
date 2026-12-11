@@ -87,6 +87,8 @@ export function decorOf(z: Zone): Decor {
     if (r2 < 0.35 && !hk) {
       const n = 1 + Math.floor(r3 * 3);
       for (let m = 0; m < n; m++) {
+        // 171차: 천국의 지붕 빌딩 현관은 계단 입구 앞에 세우지 않는다 — 왼쪽 풀밭에 나란히
+        if (b.cat === 'palace') { put(fi - 2 - (m >> 1), fj + 1 + (m & 1), 'moto', 1, 0); continue; }
         const t = Math.min(len - 1, 1 + m);
         put(fi + si * t + (sj ? 1 : 0), fj + sj * t + (si ? 1 : 0), 'moto', si ? 1 : 0, 0);
       }

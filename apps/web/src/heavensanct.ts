@@ -343,7 +343,8 @@ function mix(a: string, b: string, t: number) {
  */
 export function drawPalaceGate(b: Building, name: string) {
   const H = b.h;
-  const f = frame(b, H + 60);
+  // 171차: 계단 아래 왼쪽 받침돌 · 화분이 건물 바닥 밖(앞)으로 나와 그림 틀 왼쪽 끝에서 잘렸다 — 틀만 앞으로 1.6칸 넓힌다 (건물 자리 · 앞뒤 순서는 그대로)
+  const f = frame({ ...b, d: b.d + 1.6 } as Building, H + 60);
   const { box } = f;
   const T = tools(f);
   const { g, poly, onY, onX } = T;
