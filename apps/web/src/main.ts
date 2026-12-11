@@ -13920,6 +13920,8 @@ initSocial({
   take: (key, n) => { const b = state.bag ?? {}; if ((b[key] ?? 0) < n) return false; b[key] -= n; if (b[key] <= 0) delete b[key]; if (document.querySelector('.bag-panel')) renderBag(); renderQuick(); return true; },
   has: (key, n) => { const eq = new Set(Object.values(state.equip ?? {})); return ((state.bag ?? {})[key] ?? 0) - (eq.has(key) ? 1 : 0) >= n; },
   itemName: (key) => itemByKey(key)?.name[lang()] ?? '',
+  icon: (key) => { const it = itemByKey(key); try { return it ? iconFor(it) : null; } catch { return null; } }, // 170차 거래 창
+  lang: () => lang(),
   toast: (s, tone) => toast(s, tone ?? ''),
   feed: (s, tone) => feed(s, 'party', tone ?? ''),
   L: () => t(),

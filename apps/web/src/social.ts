@@ -4,6 +4,8 @@
 // 거래: '거래 신청' → 받아들이면 둘 다 거래 창. 줄 물건 · 돈을 올리고 둘 다 '확인'하면 바뀐다
 //       (아이디가 앞선 쪽이 먼저 확인 → 상대가 받고 → 처음 쪽이 마저 — 한쪽만 바뀌는 일이 없게)
 import * as net from './net.ts';
+import { X170t } from './i170.ts';
+import type { Lang } from './i18n.ts';
 
 export interface SocialText {
   actParty: string; actTrade: string; socialYes: string; socialNo: string;
@@ -24,6 +26,9 @@ export interface SocialCtx {
   take(key: string, n: number): boolean;
   has(key: string, n: number): boolean;
   itemName(key: string): string;
+  /** 170차 거래 창: 물건 그림 · 지금 말 */
+  icon(key: string): HTMLCanvasElement | null;
+  lang(): Lang;
   toast(s: string, tone?: 'good' | 'evil' | ''): void;
   /** 91차: 자주 뜨는 파티 소식(나눔 · 주사위 · 들고 남)은 화면 아래 작은 줄로 — 알림으로 화면을 덮지 않게 */
   feed(s: string, tone?: 'good' | 'evil' | ''): void;
@@ -203,7 +208,7 @@ function renderChip() {
 export function refreshParty() { if (party) renderChip(); }
 
 // ───────── 거래 ─────────
-let trade: { with: string; name: string; mine: Offer; theirs: Offer; myLock: boolean; theirLock: string | null; el: HTMLElement; verifying?: boolean } | null = null;
+let trade: { with: string; name: string; mine: Offer; theirs: Offer; myLock: boolean; theirLock: string | null; el: HTMLElement; verifying?: boolean; changed?: Set<string>; changedAt?: number; pick?: string | null } | null = null;
 const sigOf = (a: Offer, b: Offer) => JSON.stringify([a, b]);
 const cleanOffer = (o: unknown): Offer | null => {
   const r = o as Offer | undefined;
@@ -229,7 +234,17 @@ function onTrade(p: Record<string, unknown>) {
   if (p.k === 'no') { ctx.toast(fill(L.tradeNo, { name: ctx.nameOf(from) || name })); return; }
   if (p.k === 'busy') { ctx.toast(fill(L.tradeBusy, { name: ctx.nameOf(from) || name })); return; }
   if (!trade || trade.with !== from) return;
-  if (p.k === 'offer') { const o = cleanOffer(p.offer); if (!o) return; trade.theirs = o; trade.myLock = false; trade.theirLock = null; drawTrade(); return; }
+  if (p.k === 'offer') { // 170차: 바뀐 칸을 깜빡이게 — 확인 직전에 슬쩍 바꾸는 속임수를 알아보게
+    const o = cleanOffer(p.offer); if (!o) return;
+    const was = new Map(trade.theirs.items.map((x) => [x.key, x.n])), ch = new Set<string>();
+    for (const x of o.items) if (was.get(x.key) !== x.n) ch.add(x.key);
+    for (const k of was.keys()) if (!o.items.some((x) => x.key === k)) ch.add('-' + k);
+    if (o.money !== trade.theirs.money) ch.add('$');
+    const anyLock = trade.myLock || !!trade.theirLock;
+    trade.theirs = o; trade.myLock = false; trade.theirLock = null;
+    if (ch.size) { trade.changed = ch; trade.changedAt = performance.now(); if (anyLock) ctx.toast(fill(X170t[ctx.lang()].changed, { name: trade.name })); }
+    drawTrade(); return;
+  }
   if (p.k === 'lock') { trade.theirLock = String(p.sig ?? ''); drawTrade(); maybeCommit(); return; }
   if (p.k === 'commit') { // 상대가 먼저 확인했다: 내 쪽을 맞춰 보고 바꾼 뒤 알린다
     if (!trade.myLock || p.sig !== sigOf(trade.theirs, trade.mine)) { net.sendTrade({ k: 'fail', to: from }); return; }
@@ -278,6 +293,7 @@ function maybeCommit() {
 }
 function endTrade(msg: string, tone: 'good' | '' = '') {
   trade?.el.remove();
+  document.querySelector('.t2-qty')?.remove();
   trade = null;
   ctx?.toast(msg, tone);
 }
@@ -297,62 +313,102 @@ function openTrade(id: string, name: string) {
 }
 function drawTrade() {
   if (!trade || !ctx) return;
-  const L = ctx.L(), c = ctx.cur(), tr = trade;
+  const L = ctx.L(), X = X170t[ctx.lang()], c = ctx.cur(), tr = trade;
   const el = tr.el;
+  el.className = 'trade-panel t2';
   el.innerHTML = '';
-  const head = document.createElement('div'); head.className = 'tp-head';
-  const h = document.createElement('b'); h.textContent = fill(L.tradeTitle, { name: tr.name });
-  const x = document.createElement('button'); x.className = 'menu-close'; x.textContent = '✕'; x.onclick = () => { net.sendTrade({ k: 'cancel', to: tr.with }); endTrade(L.tradeCanceled); };
-  head.append(h, x); el.appendChild(head);
-  const cols = document.createElement('div'); cols.className = 'tp-cols';
-  const side = (title: string, o: Offer, mine: boolean, locked: boolean) => {
-    const col = document.createElement('div'); col.className = `tp-col${locked ? ' locked' : ''}`;
-    const t = document.createElement('h5'); t.textContent = title + (locked ? ` · ${L.tradeLocked}` : ''); col.appendChild(t);
-    const list = document.createElement('div'); list.className = 'tp-list';
-    if (!o.items.length && !o.money) { const e = document.createElement('i'); e.textContent = L.tradeEmpty; list.appendChild(e); }
-    o.items.forEach((it, k) => {
-      const r = document.createElement('div'); r.className = 'tp-item';
-      const s = document.createElement('span'); s.textContent = `${ctx!.itemName(it.key)}${it.n > 1 ? ` ×${it.n}` : ''}`; r.appendChild(s);
-      if (mine) { const del = document.createElement('button'); del.textContent = '−'; del.onclick = () => { tr.mine.items.splice(k, 1); sendOffer(); }; r.appendChild(del); }
-      list.appendChild(r);
-    });
-    if (o.money) { const r = document.createElement('div'); r.className = 'tp-item money'; r.textContent = `${c.label} ${c.fmt(o.money)}`; list.appendChild(r); }
-    col.appendChild(list);
+  const mk = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const recent = tr.changed && performance.now() - (tr.changedAt ?? 0) < 4500;
+  // 머리
+  const head = mk('div', 'tp-head');
+  const x = mk('button', 'menu-close', '✕'); x.onclick = () => { net.sendTrade({ k: 'cancel', to: tr.with }); endTrade(L.tradeCanceled); };
+  head.append(mk('b', '', fill(L.tradeTitle, { name: tr.name })), x); el.appendChild(head);
+  // 두 사람의 칸 (상대 · 나) — 12칸 · 돈
+  const slot = (key: string | null, n: number, opts: { mine?: boolean; changed?: boolean } = {}) => {
+    const sl = mk('button', 't2-slot' + (key ? '' : ' empty') + (opts.changed ? ' changed' : ''));
+    if (!key) { sl.disabled = true; return sl; }
+    const ic = ctx!.icon(key); if (ic) { const cv = ic.cloneNode(true) as HTMLCanvasElement; cv.getContext('2d')?.drawImage(ic, 0, 0); sl.appendChild(cv); }
+    if (n > 1) sl.appendChild(mk('span', 'n', String(n)));
+    sl.title = ctx!.itemName(key) + (n > 1 ? ` ×${n}` : '') + (opts.mine ? ` — ${X.slotTap}` : '');
+    sl.setAttribute('aria-label', sl.title);
+    if (opts.mine) sl.onclick = () => { const k = tr.mine.items.findIndex((m) => m.key === key); if (k >= 0) { tr.mine.items.splice(k, 1); sendOffer(); } };
+    else sl.onclick = () => ctx!.toast(ctx!.itemName(key) + (n > 1 ? ` ×${n}` : ''));
+    return sl;
+  };
+  const side = (who: 'theirs' | 'mine') => {
+    const o = who === 'mine' ? tr.mine : tr.theirs, locked = who === 'mine' ? tr.myLock : !!tr.theirLock;
+    const col = mk('div', `t2-side ${who}${locked ? ' locked' : ''}`);
+    const t = mk('h5'); t.append(mk('span', '', who === 'mine' ? L.tradeMine : L.tradeTheirs)); if (locked) t.append(mk('em', 'ok', '✓ ' + L.tradeLocked)); col.appendChild(t); // 상대 이름은 창 제목에 한 번만
+    const grid = mk('div', 't2-grid');
+    for (let k = 0; k < 12; k++) { const it = o.items[k]; grid.appendChild(slot(it?.key ?? null, it?.n ?? 0, { mine: who === 'mine', changed: who === 'theirs' && !!recent && !!it && tr.changed!.has(it.key) })); }
+    col.appendChild(grid);
+    const m = mk('div', 't2-money' + (who === 'theirs' && recent && tr.changed!.has('$') ? ' changed' : ''));
+    m.append(mk('span', 'lb', c.label));
+    if (who === 'mine') {
+      const mi = mk('input', 't2-mi') as HTMLInputElement; mi.type = 'number'; mi.inputMode = 'numeric'; mi.min = '0'; mi.max = String(Math.floor(c.get())); mi.value = tr.mine.money ? String(tr.mine.money) : ''; mi.placeholder = '0';
+      const setM = (v: number) => { tr.mine.money = Math.max(0, Math.min(Math.floor(c.get()), Math.floor(v) || 0)); sendOffer(); };
+      mi.onchange = () => setM(Number(mi.value));
+      const allB = mk('button', 't2-mall', X.all); allB.onclick = () => setM(c.get());
+      m.append(mi, allB);
+    } else m.append(mk('b', '', c.fmt(o.money)));
+    col.appendChild(m);
     return col;
   };
-  cols.append(side(L.tradeMine, tr.mine, true, tr.myLock), side(L.tradeTheirs, tr.theirs, false, !!tr.theirLock));
-  el.appendChild(cols);
-  // 내 쪽에 넣기: 가방 물건 · 개수 · 돈
-  const add = document.createElement('div'); add.className = 'tp-add';
-  const sel = document.createElement('select');
+  const offers = mk('div', 't2-offers');
+  offers.append(side('theirs'), side('mine'));
+  el.appendChild(offers);
+  // 내 가방: 누르면 수량을 묻고 올린다 (이미 올린 만큼은 빼고 보인다)
+  const bagBox = mk('div', 't2-bag');
+  const bh = mk('div', 't2-bh'); bh.append(mk('b', '', X.bag), mk('span', '', X.bagHint)); bagBox.appendChild(bh); // 지갑 잔액은 화면 위 정보 줄에 이미 있다 (중복 표기 없음)
   const bag = ctx.bag().map((b) => ({ ...b, n: b.n - (tr.mine.items.find((m) => m.key === b.key)?.n ?? 0) })).filter((b) => b.n > 0);
-  for (const b of bag) { const o = document.createElement('option'); o.value = b.key; o.textContent = `${b.name} (${b.n})`; sel.appendChild(o); }
-  const qty = document.createElement('input'); qty.type = 'number'; qty.min = '1'; qty.value = '1'; qty.className = 'tp-qty';
-  const put = document.createElement('button'); put.textContent = L.tradePut; put.disabled = !bag.length;
-  put.onclick = () => {
-    const b = bag.find((x) => x.key === sel.value); if (!b) return;
-    const n = Math.max(1, Math.min(b.n, Math.floor(Number(qty.value) || 1)));
-    const ex = tr.mine.items.find((m) => m.key === b.key);
-    if (ex) ex.n += n; else if (tr.mine.items.length < 12) tr.mine.items.push({ key: b.key, n });
-    sendOffer();
-  };
-  const lb = document.createElement('label'); lb.textContent = L.tradeAdd;
-  add.append(lb, sel, qty, put);
-  el.appendChild(add);
-  const money = document.createElement('div'); money.className = 'tp-add';
-  const ml = document.createElement('label'); ml.textContent = `${L.tradeMoney} (${c.label} · ${c.fmt(c.get())})`;
-  const mi = document.createElement('input'); mi.type = 'number'; mi.min = '0'; mi.value = String(tr.mine.money); mi.className = 'tp-money';
-  mi.onchange = () => { tr.mine.money = Math.max(0, Math.min(c.get(), Math.floor(Number(mi.value) || 0))); sendOffer(); };
-  money.append(ml, mi);
-  el.appendChild(money);
-  const row = document.createElement('div'); row.className = 'tp-row';
-  const st = document.createElement('p'); st.className = 'tp-state';
-  st.textContent = tr.myLock && !tr.theirLock ? L.tradeWait : !tr.myLock && tr.theirLock ? L.tradeTheyLocked : '';
-  const lock = document.createElement('button'); lock.className = 'primary'; lock.textContent = tr.myLock ? L.tradeLocked : L.tradeLock; lock.disabled = tr.myLock;
+  const bg = mk('div', 't2-grid bag');
+  if (!bag.length) bg.appendChild(mk('i', 't2-none', X.nothing));
+  for (const b of bag) { const sl = slot(b.key, b.n); sl.onclick = () => { if (tr.myLock) return; if (!tr.mine.items.some((m) => m.key === b.key) && tr.mine.items.length >= 12) { ctx!.toast(X.full); return; } if (b.n === 1) { addItem(b.key, 1); return; } askQty(b.key, b.n); }; bg.appendChild(sl); }
+  bagBox.appendChild(bg);
+  el.appendChild(bagBox);
+  // 아래: 상태 · 확인 · 취소
+  const row = mk('div', 'tp-row');
+  const st = mk('p', 'tp-state', tr.myLock && !tr.theirLock ? L.tradeWait : !tr.myLock && tr.theirLock ? L.tradeTheyLocked : '');
+  const lock = mk('button', 'primary', tr.myLock ? '✓ ' + L.tradeLocked : L.tradeLock) as HTMLButtonElement; lock.disabled = tr.myLock || (!tr.mine.items.length && !tr.mine.money && !tr.theirs.items.length && !tr.theirs.money);
   lock.onclick = () => { tr.myLock = true; net.sendTrade({ k: 'lock', to: tr.with, sig: sigOf(tr.mine, tr.theirs) }); drawTrade(); maybeCommit(); };
-  const cancel = document.createElement('button'); cancel.textContent = L.tradeCancel; cancel.onclick = () => { net.sendTrade({ k: 'cancel', to: tr.with }); endTrade(L.tradeCanceled); };
+  const cancel = mk('button', '', L.tradeCancel); cancel.onclick = () => { net.sendTrade({ k: 'cancel', to: tr.with }); endTrade(L.tradeCanceled); };
   row.append(st, lock, cancel);
   el.appendChild(row);
+  if (recent) setTimeout(() => { if (trade === tr && tr.changedAt && performance.now() - tr.changedAt >= 4500) { tr.changed = undefined; drawTrade(); } }, 4600);
+  function addItem(key: string, n: number) {
+    if (trade !== tr || tr.myLock) return;
+    const have = ctx!.bag().find((b) => b.key === key)?.n ?? 0, put = tr.mine.items.find((m) => m.key === key)?.n ?? 0;
+    n = Math.min(n, have - put); if (n <= 0) return; // 창을 연 사이 가방이 줄었을 수 있다
+    const ex = tr.mine.items.find((m) => m.key === key);
+    if (ex) ex.n += n; else if (tr.mine.items.length < 12) tr.mine.items.push({ key, n }); else { ctx!.toast(X.full); return; }
+    sendOffer();
+  }
+  // 수량: − [n] + · 1 · 10 · 전부 · 올리기
+  function askQty(key: string, max: number) {
+    document.querySelector('.t2-qty')?.remove(); // 창이 스크롤돼도 가운데에 뜨게 body에 붙인다
+    const q = mk('div', 't2-qty');
+    const card = mk('div', 'card');
+    const top = mk('div', 'top'); const ic = ctx!.icon(key); if (ic) { const cv = ic.cloneNode(true) as HTMLCanvasElement; cv.getContext('2d')?.drawImage(ic, 0, 0); top.appendChild(cv); }
+    top.append(mk('b', '', ctx!.itemName(key)), mk('span', '', `${X.qty} (≤ ${max})`)); card.appendChild(top);
+    let n = 1;
+    const inp = mk('input') as HTMLInputElement; inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = '1'; inp.max = String(max); inp.value = '1';
+    const set = (v: number) => { n = Math.max(1, Math.min(max, Math.floor(v) || 1)); inp.value = String(n); };
+    inp.oninput = () => set(Number(inp.value));
+    const minus = mk('button', 'st', '−'); minus.onclick = () => set(n - 1);
+    const plus = mk('button', 'st', '+'); plus.onclick = () => set(n + 1);
+    const step = mk('div', 'step'); step.append(minus, inp, plus); card.appendChild(step);
+    const quick = mk('div', 'quick');
+    for (const [lb, v] of [['1', 1], ['10', 10], [X.all, max]] as [string, number][]) { const b = mk('button', '', lb); b.onclick = () => set(v); quick.appendChild(b); }
+    card.appendChild(quick);
+    const act = mk('div', 'act');
+    const ok = mk('button', 'primary', X.put); ok.onclick = () => { q.remove(); addItem(key, n); };
+    const no = mk('button', '', X.close); no.onclick = () => q.remove();
+    act.append(ok, no); card.appendChild(act);
+    q.appendChild(card);
+    q.onclick = (e) => { if (e.target === q) q.remove(); };
+    document.body.appendChild(q);
+    setTimeout(() => { inp.focus(); inp.select(); }, 30);
+  }
 }
 /** 거래 상대가 구역을 떠났다 */
 export function tradePeerGone(id: string) { if (trade && trade.with === id) endTrade(ctx!.L().tradeGone); }
