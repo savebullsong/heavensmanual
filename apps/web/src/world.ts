@@ -11,7 +11,7 @@ import { animalFrames } from './zooart.ts';
 import { drawBillboardTower, drawAdStand, drawHellStand, paintScreen, ensureAds, adAt, adImage, renderAd, BB_TOP, AD_W, AD_H, type BBScreen, type AdWhere } from './billboard.ts';
 import type { AdItem } from './net.ts';
 import { planMonitors, type MonSpec } from './streetads.ts';
-import { drawHeavenGround, drawHeavenPalace, drawAttraction, heavenMeta , ZOO_PENS, PALACE_TOP, palaceHalf, PALACE_BG, HCART_KINDS, TAXI_STOPS } from './heavenworld.ts';
+import { drawHeavenGround, drawHeavenPalace, drawAttraction, heavenMeta , ZOO_PENS, PALACE_TOP, palaceR, PALACE_BG, HCART_KINDS, TAXI_STOPS } from './heavenworld.ts';
 import { drawSanctum, drawMarbleShop, SANCT_TOP, drawPalaceGate, drawShipCenter } from './heavensanct.ts';
 import { wingTexture, cloudTexture, cloudStairTexture, heavenTowerTexture, terraceSkyTexture, hellPortalTexture, bedTexture, BED_ANCHOR, sleepBedTexture, SLEEP_ANCHOR, batWingTexture, hornTexture, devilTailTexture, succWingTexture, spadeTailTexture, SPADE_ANCHOR, demonArmTexture, ARM_PIVOT } from './heavengfx.ts';
 import { hellDecor } from './hellprops.ts';
@@ -3691,8 +3691,8 @@ export class WorldScene {
     if (gi >= 0 && gj >= 0 && gi < this.zone.W && gj < this.zone.H && this.zone.tiles[gj * this.zone.W + gi] !== 0 && walkable(this.zone, gi, gj)) return false;
     for (let z = 0; z <= PALACE_TOP; z += 8) {
       const fx = (wx / (TW / 2) + (wy + z) / (TH / 2)) / 2, fy = ((wy + z) / (TH / 2) - wx / (TW / 2)) / 2;
-      const a = palaceHalf(z, PALACE_BG.w / 2);
-      if (Math.abs(fx - pb.cx) <= a && Math.abs(fy - pb.cy) <= a) return true;
+      const a = palaceR(z); // 171차: 둥근 탑
+      if (Math.hypot(fx - pb.cx, fy - pb.cy) <= a) return true;
     }
     return false;
   }

@@ -420,145 +420,268 @@ export function frame(b: Building, top: number) {
   return { c, g, Q, poly, box, x: minX, y: minY };
 }
 /**
- * 51차 천국의 지붕 빌딩 — 바벨탑처럼 끝이 보이지 않는 거대한 탑.
- * 흰 대리석 기단 세 단 · 두 면의 큰 계단과 금빛 아치 정문 → 층마다 조금씩 물러나는 단(아치 창 열 · 버팀벽 · 금 처마 · 난간),
- * 단을 비스듬히 감아 오르는 오르막길(작은 순례자들), 높이 오를수록 하늘빛에 바래고, 구름 띠가 몇 겹 감싼다.
- * 맨 위는 구름과 빛 속으로 사라진다 — 꼭대기는 보이지 않는다
+ * 171차 천국의 지붕 빌딩 (리모델링) — 바벨탑의 계단 단 대신, 밑동이 조금 벌어진 채 위로 부드럽게 좁아지는 둥근 흰 탑.
+ * 세로 홈 기둥(플루팅) · 층마다 아치 창(몇은 금빛 불) · 금 띠 고리와 흰 난간 · 금빛 세로 장식 줄(작은 마름모 문장) ·
+ * 정문 쪽(왼쪽 앞, 금빛 현관 뒤)의 커다란 금빛 고딕 아치 · 오른쪽 앞의 높은 스테인드글라스 창(땅에 닿지 않아 문으로 읽히지 않는다 — 92차) ·
+ * 탑을 감싸는 뭉게구름 띠(뒤쪽 구름은 탑 뒤에, 앞쪽 구름은 탑 앞에) · 밑동은 두꺼운 구름 바다 속에서 솟는다(하늘에 떠 보이던 기단을 가린다) ·
+ * 위에서 내려오는 옅은 빛줄기 · 높이 오를수록 하늘빛에 바래고, 맨 위는 구름과 빛 속으로 사라진다 — 꼭대기는 보이지 않는다
  */
 export const PALACE_TOP = 2300;
-/** 51차: 높이 z에서 탑의 반너비(칸) — 누른 자리가 탑인지 가릴 때 (단마다 물러나는 모양 그대로) */
-export function palaceHalf(z: number, R0 = 9): number {
-  if (z < 44) return R0;
-  let zz = 44, a = R0 - 1.6, h = 132;
-  while (zz < PALACE_TOP - 40) { const z1 = Math.min(PALACE_TOP, zz + h); if (z < z1) return a; zz = z1; a = Math.max(2.6, a - 0.2); h = Math.max(70, h * 0.96); }
-  return 0;
+const PAL_R0 = 9, PAL_R1 = 3;
+/** 171차: 높이 z에서 탑의 반지름(칸) — 누른 자리가 탑인지 가릴 때도 같은 모양으로 */
+export function palaceR(z: number): number {
+  if (z < 0 || z > PALACE_TOP) return 0;
+  return PAL_R1 + (PAL_R0 - PAL_R1) * Math.pow(1 - z / PALACE_TOP, 1.3);
 }
 export function drawHeavenPalace(b: Building) {
   const TOP = PALACE_TOP;
-  const f = frame(b, TOP + 120);
-  const { g, Q, box, poly } = f;
+  // 구름 바다가 탑 밑동보다 넓게 퍼지도록 그림 틀을 사방 2칸 넓힌다
+  const f = frame({ ...b, i0: b.i0 - 2, j0: b.j0 - 2, w: b.w + 4, d: b.d + 4 } as Building, TOP + 120);
+  const { g, Q } = f;
   const cx = b.i0 + b.w / 2, cy = b.j0 + b.d / 2;
-  const R0 = b.w / 2;
-  const r = rnd(5151);
-  const SKY = [238, 244, 252];
+  const r = rnd(17101);
+  const SKY = [226, 238, 252];
   const hx = (h: string) => [1, 3, 5].map((o) => parseInt(h.slice(o, o + 2), 16));
-  const fade = (h: string, t: number) => { const c = hx(h), k = Math.max(0, Math.min(0.82, t)); return `rgb(${c.map((v, n) => Math.round(v + (SKY[n] - v) * k)).join(',')})`; };
-  const haze = (z: number) => Math.pow(z / TOP, 1.15) * 0.95;
-  // 얼굴 위 한 점: face 0 = 왼쪽 앞면(+j) · 1 = 오른쪽 앞면(+i). u = 0..2a 가로(왼쪽→오른쪽), z = 높이
-  const FP = (face: 0 | 1, a: number, u: number, z: number, out = 0): [number, number] => face === 0 ? Q(cx - a + u, cy + a + out, z) : Q(cx + a + out, cy - a + u, z);
-  const facePoly = (face: 0 | 1, a: number, pts: [number, number][], col: string, out = 0, al = 1) => poly(pts.map(([u, z]) => FP(face, a, u, z, out)), col, al);
-  // ── 기단 세 단 ──
-  const steps: [number, number, number][] = [[R0, 0, 14], [R0 - 0.6, 14, 28], [R0 - 1.2, 28, 44]];
-  for (const [a, z0, z1] of steps) {
-    box(cx - a, cy - a, cx + a, cy + a, z0, z1, '#fbf9f4', '#ece6da', '#dcd4c6');
-    for (const face of [0, 1] as const) facePoly(face, a, [[0, z1 - 2.5], [2 * a, z1 - 2.5], [2 * a, z1], [0, z1]], face ? '#c9a23e' : '#e0b84e', 0.01);
-  }
-  // 두 면의 큰 계단 (땅에서 기단 위까지) — 92차: 오른쪽 면(+i)은 계단 없이 (그쪽엔 문이 없다)
-  for (const face of [0] as const) {
-    const a0 = R0, w = 4.2;
-    for (let k = 0; k < 11; k++) {
-      const z0 = k * 4, z1 = z0 + 4, out = 1.6 - k * 0.15, u0 = a0 - w / 2, u1 = a0 + w / 2;
-      const top = '#fdfbf6', fr = face ? '#d8d0c0' : '#e8e2d6';
-      if (face === 0) { box(cx - a0 + u0, cy + a0, cx - a0 + u1, cy + a0 + out, z0, z1, top, fr, '#d0c8b8'); }
-      else { box(cx + a0, cy - a0 + u0, cx + a0 + out, cy - a0 + u1, z0, z1, top, '#e2dccf', fr); }
-    }
-  }
-  // ── 단 (층) ──
-  const tiers: { z0: number; z1: number; a: number }[] = [];
-  { let z = 44, a = R0 - 1.6, h = 132; while (z < TOP - 40) { const z1 = Math.min(TOP, z + h); tiers.push({ z0: z, z1, a }); z = z1; a = Math.max(2.6, a - 0.2); h = Math.max(70, h * 0.96); } } // 거의 곧게 — 좁아져 끝나는 피라미드가 아니라 구름 위로 끝없이
-  const arch = (face: 0 | 1, a: number, u0: number, w: number, z0: number, z1: number, col: string, glow: string, t: number) => {
-    const pts: [number, number][] = [[u0, z0], [u0 + w, z0], [u0 + w, z1 - w * 0.9]];
-    for (let q = 0; q <= 8; q++) { const th = (q / 8) * Math.PI; pts.push([u0 + w / 2 + (w / 2) * Math.cos(th), z1 - w * 0.9 + Math.sin(th) * w * 14]); }
-    pts.push([u0, z1 - w * 0.9]);
-    facePoly(face, a, pts, fade(col, t), 0.02);
-    facePoly(face, a, pts.map(([u, z]) => [u0 + w / 2 + (u - u0 - w / 2) * 0.62, z0 + (z - z0) * 0.9] as [number, number]), fade(glow, t), 0.03, 0.85);
+  const mix = (a: string, b2: string, k: number) => { const A = hx(a), B = hx(b2); return A.map((v, n) => Math.round(v + (B[n] - v) * k)); };
+  const rgb = (c: number[], t: number, al = 1) => { const k = Math.max(0, Math.min(0.85, t)); const v = c.map((x, n) => Math.round(x + (SKY[n] - x) * k)); return al >= 1 ? `rgb(${v.join(',')})` : `rgba(${v.join(',')},${al})`; };
+  const haze = (z: number) => Math.pow(Math.max(0, z) / TOP, 1.1) * 0.92;
+  // 탑 겉의 한 점: φ = 0 이 화면 쪽(아래) · 음수가 왼쪽(정문 쪽 -45°) · 양수가 오른쪽
+  const P = (phi: number, rad: number, z: number): [number, number] => Q(cx + rad * Math.cos(Math.PI / 4 - phi), cy + rad * Math.sin(Math.PI / 4 - phi), z);
+  const RX = (rad: number) => rad * 32 * Math.SQRT2; // 화면 가로 반지름(px)
+  const [X0] = Q(cx, cy, 0);
+  // 빛은 왼쪽 위에서 — 밝은 쪽은 흰 대리석, 그늘은 푸르스름하게 (참고 그림처럼)
+  const LIT = '#ffffff', SHADE = '#c3cfdf';
+  const shade = (phi: number) => Math.max(0, Math.min(1, 0.6 + 0.4 * Math.cos(phi + 0.85)));
+  const wall = (phi: number) => mix(SHADE, LIT, shade(phi));
+  /** 앞쪽 반 둘레(φ: -90°→90°)의 점들 */
+  const arc = (rad: number, z: number, n = 40, rev = false) => { const o: [number, number][] = []; for (let q = 0; q <= n; q++) { const t = (rev ? n - q : q) / n; o.push(P(-Math.PI / 2 + t * Math.PI, rad, z)); } return o; };
+  const fillPts = (pts: [number, number][]) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); g.closePath(); g.fill(); };
+  /** 뭉게구름: 덩이마다 그늘(아래 · 푸르스름)을 먼저 모두 깔고, 그 위에 흰 윗면을 얹어 한 덩어리로 보이게 (공처럼 하나하나 떨어져 보이지 않게) */
+  type Puff = { x: number; y: number; rad: number; sx: number; al: number; t: number; front: boolean };
+  const puffs: Puff[] = [];
+  /** 가로로 sx배 늘인 동그라미를 그러데이션째 그린다 (그러데이션은 둥글어서, 타원만 늘이면 가장자리가 투명해져 공처럼 보였다) */
+  const blob = (x: number, y: number, rad: number, sx: number, fx: number, fy: number, r0: number, stops: [number, string][]) => {
+    g.save(); g.translate(x, y); g.scale(sx, 1);
+    const gr = g.createRadialGradient(fx / sx, fy, r0, 0, 0, rad);
+    for (const [o, c] of stops) gr.addColorStop(o, c);
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rad, 0, Math.PI * 2); g.fill(); g.restore();
   };
-  tiers.forEach((T, n) => {
-    const { z0, z1, a } = T, t = haze((z0 + z1) / 2);
-    const top = fade('#fbf8f0', t), left = fade('#efe9dd', t), right = fade('#ddd5c6', t);
-    box(cx - a, cy - a, cx + a, cy + a, z0, z1, top, left, right);
-    // 아치 창 열 (두 줄 — 큰 단은 세 줄)
-    const rows = z1 - z0 > 110 ? 3 : z1 - z0 > 70 ? 2 : 1;
-    for (const face of [0, 1] as const) {
-      const span = 2 * a, nA = Math.max(3, Math.round(span * 1.25)), cell = span / nA;
-      for (let ro = 0; ro < rows; ro++) {
-        const rz0 = z0 + 8 + ((z1 - z0 - 14) / rows) * ro, rz1 = rz0 + ((z1 - z0 - 14) / rows) * 0.78;
-        for (let q = 0; q < nA; q++) {
-          const lit = r() < 0.28;
-          arch(face, a, q * cell + cell * 0.2, cell * 0.6, rz0, rz1, face ? '#b8ae9c' : '#cfc6b4', lit ? '#ffe9a8' : face ? '#8a8272' : '#a49a88', t);
-        }
-        if (ro < rows - 1) facePoly(face, a, [[0, rz1 + 2], [span, rz1 + 2], [span, rz1 + 4], [0, rz1 + 4]], fade(face ? '#d8ccb0' : '#ece0c4', t), 0.02);
-      }
-      // 버팀벽 (모서리와 가운데)
-      for (const u of [0.05, a, 2 * a - 0.35]) facePoly(face, a, [[u, z0], [u + 0.3, z0], [u + 0.3, z1], [u, z1]], fade(face ? '#d2c8b6' : '#f6f1e6', t), 0.06);
+  const drawGroup = (ps: Puff[]) => {
+    const sorted = [...ps].sort((a2, b2) => a2.y - b2.y);
+    for (const p of sorted) { // 그늘 (오른쪽 아래로 조금 비켜)
+      const tt = p.t * 0.5;
+      blob(p.x + p.rad * 0.08, p.y + p.rad * 0.18, p.rad, p.sx, 0, 0, p.rad * 0.4, [[0, rgb([206, 218, 236], tt, p.al)], [0.86, rgb([216, 228, 243], tt, p.al)], [1, rgb([226, 236, 250], tt, 0)]]);
     }
-    // 처마: 금 띠 + 흰 난간 (윗단 둘레)
-    for (const face of [0, 1] as const) {
-      facePoly(face, a + 0.08, [[0, z1 - 5], [2 * a + 0.16, z1 - 5], [2 * a + 0.16, z1], [0, z1]], fade(face ? '#c9a23e' : '#e8c45a', t * 0.8), 0.01);
-      const na = a - 0.42 > 0.8 ? a - 0.42 : a;
-      if (n < tiers.length - 1) for (let q = 0; q <= Math.round(2 * a * 3); q++) { const u = (q / Math.round(2 * a * 3)) * 2 * a; const p0 = FP(face, a, u, z1), p1 = FP(face, a, u, z1 + 6); g.strokeStyle = fade('#ffffff', t); g.lineWidth = 1; g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke(); }
-      void na;
-    }
-    // 바벨의 오르막길: 단마다 왼쪽 면을 비스듬히 올라 오른쪽 면으로 이어진다 (작은 순례자들)
-    if (n < tiers.length - 2 && z1 - z0 > 50) {
-      const rz0 = z0 + 4, rz1 = z1 - 8;
-      for (const face of [0, 1] as const) {
-        const za = face === 0 ? rz0 : (rz0 + rz1) / 2, zb = face === 0 ? (rz0 + rz1) / 2 : rz1;
-        const L = 2 * a;
-        facePoly(face, a, [[0, za - 6], [L, zb - 6], [L, zb], [0, za]], fade('#000000', 0.86 + t * 0.1), 0.25, 0.25); // 그늘
-        facePoly(face, a, [[0, za], [L, zb], [L, zb + 7], [0, za + 7]], fade(face ? '#e2d8c4' : '#fbf6ea', t), 0.25);
-        facePoly(face, a, [[0, za + 7], [L, zb + 7], [L, zb + 9], [0, za + 9]], fade('#e0b84e', t), 0.26);
-        for (let q = 0; q < 4; q++) { if (r() < 0.45) continue; const u = (q + r() * 0.6) * (L / 4), z = za + (zb - za) * (u / L) + 9; const p = FP(face, a, u, z, 0.3); g.fillStyle = fade(['#7a6a5a', '#c84a3a', '#3a5a8a', '#f2f2ea'][Math.floor(r() * 4)], t); g.fillRect(Math.round(p[0]), Math.round(p[1]) - 4, 2, 4); }
-      }
-    }
-  });
-  // ── 92차: 정문은 왼쪽 앞면의 현관(drawPalaceGate) 하나뿐 — 예전엔 탑 두 면에도 거대한 금빛 아치 문을 그려, 현관 옆 오른쪽 면에 문이 하나 더 있는 것처럼 보였다.
-  //   오른쪽 면은 높이 띄운 큰 아치 창(창살 · 스테인드글라스 빛)으로 바꾼다 — 땅에 닿지 않아 문으로 읽히지 않는다
-  {
-    const T0 = tiers[0], a = T0.a, face = 1 as const;
-    const w = 2.6, u0 = a - w / 2, z0 = T0.z0 + 34, z1 = T0.z0 + 118;
-    const outer: [number, number][] = [[u0 - 0.25, z0], [u0 + w + 0.25, z0], [u0 + w + 0.25, z1 - 34]];
-    for (let q = 0; q <= 12; q++) { const th = (q / 12) * Math.PI; outer.push([a + (w / 2 + 0.25) * Math.cos(th), z1 - 34 + Math.sin(th) * 40]); }
-    outer.push([u0 - 0.25, z1 - 34]);
-    facePoly(face, a, outer, '#b8922e', 0.08);
-    const inner = outer.map(([u, z]) => [a + (u - a) * 0.84, z0 + 3 + (z - z0 - 3) * 0.92] as [number, number]);
-    facePoly(face, a, inner, '#e8eef6', 0.1);
-    facePoly(face, a, inner.map(([u, z]) => [a + (u - a) * 0.55, z0 + 6 + (z - z0 - 6) * 0.82] as [number, number]), '#fff6d8', 0.11, 0.8);
-    for (const du of [-0.45, 0, 0.45]) facePoly(face, a, [[a + du - 0.04, z0 + 3], [a + du + 0.04, z0 + 3], [a + du + 0.04, z1 - 2], [a + du - 0.04, z1 - 2]], '#c9a23e', 0.12);
-    for (const zz of [z0 + 24, z0 + 48]) facePoly(face, a, [[u0 + 0.2, zz], [u0 + w - 0.2, zz], [u0 + w - 0.2, zz + 1.5], [u0 + 0.2, zz + 1.5]], '#c9a23e', 0.12);
-    facePoly(face, a, [[u0 - 0.5, z0 - 4], [u0 + w + 0.5, z0 - 4], [u0 + w + 0.5, z0], [u0 - 0.5, z0]], '#e8c45a', 0.13); // 창턱
-  }
-  // ── 구름 띠: 몇 겹이 탑을 감싼다 ──
-  const cloudBand = (z: number, a: number, k: number) => {
-    const [x0, y0] = Q(cx, cy, z);
-    const wpx = (a * 2 + 7) * 32;
-    for (let q = 0; q < 26; q++) {
-      const t2 = q / 25, x = x0 - wpx / 2 + t2 * wpx + (r() - 0.5) * 30, y = y0 + 22 + Math.sin(t2 * Math.PI) * 26 + (r() - 0.5) * 16;
-      const rad = 34 + r() * 46 * k;
-      const gr = g.createRadialGradient(x, y, 2, x, y, rad);
-      gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.55, 'rgba(250,252,255,0.72)'); gr.addColorStop(1, 'rgba(240,246,255,0)');
-      g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, rad * 1.5, rad * 0.62, 0, 0, Math.PI * 2); g.fill();
+    for (const p of sorted) { // 흰 윗면 (왼쪽 위에서 빛)
+      const rr = p.rad * 0.88, tt = p.t * 0.4;
+      blob(p.x, p.y - p.rad * 0.12, rr, p.sx, -rr * 0.3 * p.sx, -rr * 0.35, rr * 0.05, [[0, rgb([255, 255, 255], tt, p.al)], [0.8, rgb([250, 252, 255], tt, p.al)], [1, rgb([244, 249, 255], tt, 0)]]);
     }
   };
-  const aAt = (z: number) => (tiers.find((T) => z >= T.z0 && z < T.z1) ?? tiers[tiers.length - 1]).a;
-  for (const [z, k] of [[640, 0.9], [1120, 1.15], [1560, 1.35]] as [number, number][]) cloudBand(z, aAt(z), k);
-  // ── 맨 위: 두꺼운 구름 천장 속으로 사라진다 (꼭대기가 보이지 않는다) — 뭉게구름을 겹겹이 쌓아 네모난 테가 생기지 않게 ──
+  /** 뭉게구름 한 무더기: 아래는 평평하게 늘어선 큰 덩이 몇 + 위로 부푼 덩이 한둘 (화면 x, y = 밑변 가운데 · w 너비 · h 높이) · flat = 납작한 줄구름 */
+  const CW = f.c.width, CH = f.c.height;
+  const cluster = (x: number, y: number, w: number, h: number, al: number, t: number, front: boolean, flat = false) => {
+    // 171차: 그림 틀 밖으로 나가면 구름이 세로로 똑 잘려 보인다 — 틀 안으로 당기고, 그래도 넓으면 줄인다
+    const pad = 0.8 * h + 24;
+    w = Math.min(w, CW - 2 * pad);
+    x = Math.max(w / 2 + pad, Math.min(CW - w / 2 - pad, x));
+    y = Math.min(CH - 0.75 * h - 10, y);
+    const nb = Math.max(2, Math.round(w / (h * (flat ? 2.2 : 1.25))));
+    for (let q = 0; q < nb; q++) { const u = q / (nb - 1); puffs.push({ x: x - w / 2 + u * w + (r() - 0.5) * h * 0.25, y: y - h * 0.34 + (r() - 0.5) * h * 0.1, rad: h * (flat ? 0.42 + r() * 0.1 : 0.48 + r() * 0.12), sx: flat ? 2.4 : 1.3, al, t, front }); }
+    if (flat) { if (r() < 0.6) puffs.push({ x: x + (r() - 0.5) * w * 0.4, y: y - h * 0.62, rad: h * 0.4, sx: 1.6, al, t, front }); return; }
+    const nt = 1 + Math.floor(r() * 2.4);
+    for (let q = 0; q < nt; q++) { const u = (q + 0.5) / nt; puffs.push({ x: x - w * 0.3 + u * w * 0.6 + (r() - 0.5) * h * 0.3, y: y - h * (0.66 + r() * 0.16), rad: h * (0.42 + r() * 0.2), sx: 1.1, al, t, front }); }
+  };
+  /** 탑 둘레에 구름 무더기를 둘러 놓는다 — 뒤쪽은 탑 뒤에, 앞쪽은 탑 앞에 그린다 */
+  const ring = (z: number, rad: number, n: number, spread: number, wMin: number, wMax: number, hMin: number, hMax: number, zj: number, al: number, flat = false) => {
+    for (let q = 0; q < n; q++) {
+      const ang = (q / n) * Math.PI * 2 + r() * 0.5, rr = rad + spread * (0.15 + r() * 0.85);
+      const zz = z + (r() - 0.5) * zj;
+      const [x, y] = Q(cx + rr * Math.cos(ang), cy + rr * Math.sin(ang), zz);
+      const phi = Math.PI / 4 - ang, front = Math.cos(phi) > -0.05, k = front ? 1 : 0.8; // 뒤쪽 무더기는 조금 작게
+      cluster(x, y, (wMin + r() * (wMax - wMin)) * k, (hMin + r() * (hMax - hMin)) * k, al, haze(zz), front, flat);
+    }
+  };
+  // 밑동의 구름 바다 (두껍게 · 넓게 · 앞쪽일수록 낮게 깔린다) — 하늘에 떠 보이던 밑바닥을 덮는다
+  ring(60, PAL_R0 - 0.2, 10, 2.4, 200, 300, 100, 140, 50, 1);
+  ring(20, PAL_R0 + 1, 13, 4.5, 240, 360, 120, 170, 40, 1);
+  ring(-35, PAL_R0 + 2.5, 12, 5.5, 280, 420, 130, 180, 30, 1);
+  // 탑 허리의 구름 띠 셋 — 탑에 바짝 붙어 한 바퀴 감기는 납작한 구름 고리 (군데군데 끊긴다 · 앞쪽 반은 탑 앞에)
+  const band = (z: number, n: number, al: number) => {
+    for (let q = 0; q < n; q++) {
+      if (r() < 0.14) continue;
+      const ang = (q / n) * Math.PI * 2 + (r() - 0.5) * 0.12, rr = palaceR(z) + 0.5 + r() * 1.1;
+      const zz = z + (r() - 0.5) * 18 + Math.sin(ang * 3 + z) * 10;
+      const [x, y] = Q(cx + rr * Math.cos(ang), cy + rr * Math.sin(ang), zz);
+      const phi = Math.PI / 4 - ang;
+      puffs.push({ x, y, rad: 18 + r() * 16, sx: 2 + r() * 0.8, al, t: haze(zz), front: Math.cos(phi) > -0.05 });
+      if (r() < 0.35) puffs.push({ x: x + (r() - 0.5) * 30, y: y - 16, rad: 14 + r() * 10, sx: 1.5, al, t: haze(zz), front: Math.cos(phi) > -0.05 });
+    }
+  };
+  band(640, 46, 0.94); band(1180, 40, 0.9); band(1640, 36, 0.86);
+  // 맨 위: 두꺼운 뭉게구름 지붕이 탑 끝을 삼킨다 (꼭대기는 보이지 않는다)
+  ring(TOP - 470, palaceR(TOP - 470), 12, 3, 220, 320, 80, 110, 30, 1); // 넓게 펼쳐진 구름 천장의 아랫단
+  for (const [z, n, w0, w1, h0, h1] of [[TOP - 380, 11, 220, 320, 100, 140], [TOP - 270, 9, 220, 320, 110, 150], [TOP - 160, 7, 200, 280, 100, 140], [TOP - 60, 5, 160, 240, 90, 120]] as [number, number, number, number, number, number][]) ring(z, palaceR(z) - 0.6, n, 2.2, w0, w1, h0, h1, 40, 1);
+  const drawPuffs = (front: boolean) => drawGroup(puffs.filter((p) => p.front === front));
+  drawPuffs(false);
+  // ── 탑 몸통: 높이 띠마다 가로 그러데이션(빛 → 그늘) ──
+  const SEG = 36, ZTOP = TOP - 160;
+  for (let z0 = -40; z0 < ZTOP; z0 += SEG) {
+    const z1 = Math.min(ZTOP, z0 + SEG), rm = palaceR(Math.max(0, (z0 + z1) / 2)), t = haze((z0 + z1) / 2);
+    const [xm] = P(0, rm, (z0 + z1) / 2), rxm = RX(rm);
+    const gr = g.createLinearGradient(xm - rxm, 0, xm + rxm, 0);
+    for (let q = 0; q <= 10; q++) { const u = q / 10, phi = Math.asin(Math.max(-1, Math.min(1, u * 2 - 1))); gr.addColorStop(u, rgb(wall(phi), t)); }
+    g.fillStyle = gr;
+    fillPts([...arc(palaceR(Math.min(ZTOP, z1 + 1.5)) , Math.min(ZTOP, z1 + 1.5)), ...arc(palaceR(Math.max(0, z0)), z0, 40, true)]);
+  }
+  // ── 세로 홈 기둥: 홈(그늘 선)과 그 옆의 밝은 모서리 ──
+  const NF = 72;
+  const flutes: number[] = [];
+  for (let k = 0; k < NF; k++) { let phi = Math.PI / 4 - (k / NF) * Math.PI * 2; while (phi < -Math.PI) phi += Math.PI * 2; while (phi > Math.PI) phi -= Math.PI * 2; if (Math.abs(phi) < Math.PI / 2 - 0.04) flutes.push(phi); }
+  flutes.sort((a2, b2) => a2 - b2);
+  const vline = (phi: number, zA: number, zB: number, col: (t: number) => string, wdt: number) => {
+    for (let z = zA; z < zB; z += 60) {
+      const z2 = Math.min(zB, z + 60), [xa, ya] = P(phi, palaceR(z), z), [xb, yb] = P(phi, palaceR(z2), z2);
+      g.strokeStyle = col(haze(z)); g.lineWidth = wdt; g.beginPath(); g.moveTo(xa, ya); g.lineTo(xb, yb); g.stroke();
+    }
+  };
+  for (const phi of flutes) {
+    const k = 0.25 + 0.75 * Math.abs(Math.sin(phi)); // 가장자리로 갈수록 홈이 촘촘히 보인다
+    vline(phi, 0, ZTOP, (t) => rgb([150, 166, 190], t, 0.32 * k), 1.3);
+    vline(phi + 0.012, 0, ZTOP, (t) => rgb([255, 255, 255], t, 0.55), 1);
+  }
+  // ── 문 · 창 자리 (창 열을 비운다) ──
+  const GATE = -Math.PI / 4, GW = 0.16, GZ = 250; // 정문: 각도 · 반폭(라디안) · 높이
+  const STAIN = Math.PI / 4, SW = 0.1, SZ0 = 90, SZ1 = 330; // 오른쪽 앞 높은 창
+  const ORN = [GATE, 0.02, STAIN]; // 금빛 세로 장식 줄
+  // ── 기둥 (세 칸마다 한 칸은 창 없이 밝은 기둥) · 층마다 아치 창 두 줄씩 ──
+  const isPier = (q: number) => q % 3 === 2;
+  for (let q = 0; q < flutes.length - 1; q++) {
+    if (!isPier(q)) continue;
+    const pa = flutes[q], pb = flutes[q + 1];
+    for (let z = 0; z < ZTOP; z += 60) {
+      const z2 = Math.min(ZTOP, z + 60), t = haze(z);
+      g.fillStyle = rgb([255, 255, 255], t, 0.45 + 0.3 * shade((pa + pb) / 2));
+      fillPts([P(pa, palaceR(z), z), P(pb, palaceR(z), z), P(pb, palaceR(z2), z2), P(pa, palaceR(z2), z2)]);
+    }
+  }
+  const FH = 34, BAND = 6; // 층 높이 · 몇 층마다 금 띠
+  for (let fl = 0, z = 34; z < ZTOP - 60; fl++, z += FH) {
+    if (fl % BAND === BAND - 1) continue; // 금 띠 자리
+    const t = haze(z), rad = palaceR(z);
+    for (let q = 0; q < flutes.length - 1; q++) {
+      if (isPier(q)) continue;
+      const pa = flutes[q], pb = flutes[q + 1], phi = (pa + pb) / 2;
+      if (Math.abs(phi) > 1.32) continue;
+      if (z < GZ + 40 && Math.abs(phi - GATE) < GW + 0.08) continue;
+      if (z > SZ0 - 30 && z < SZ1 + 40 && Math.abs(phi - STAIN) < SW + 0.06) continue;
+      if (ORN.some((o) => Math.abs(phi - o) < 0.05)) continue;
+      const [xa] = P(pa, rad, z), [xb] = P(pb, rad, z), [x, y] = P(phi, rad, z);
+      const w = Math.abs(xb - xa) * 0.5, h = 21;
+      if (w < 1.6) continue;
+      const lit = r() < 0.07;
+      const glass = lit ? [255, 226, 150] : mix('#93a9c2', '#c2d4e6', shade(phi));
+      g.fillStyle = rgb(glass, t * (lit ? 0.6 : 1));
+      g.beginPath(); g.moveTo(x - w / 2, y); g.lineTo(x - w / 2, y - h + w / 2); g.arc(x, y - h + w / 2, w / 2, Math.PI, 0); g.lineTo(x + w / 2, y); g.closePath(); g.fill();
+      g.fillStyle = rgb([255, 255, 255], t, 0.75); g.fillRect(x - w / 2 - 0.5, y, w + 1, 1.4); // 창턱
+    }
+  }
+  // ── 금 띠 고리와 흰 난간 ──
+  for (let z = 34 + FH * (BAND - 1) - 4; z < ZTOP - 40; z += FH * BAND) {
+    const t = haze(z), rad = palaceR(z) + 0.06;
+    const [xm] = P(0, rad, z), rxm = RX(rad);
+    const gr = g.createLinearGradient(xm - rxm, 0, xm + rxm, 0);
+    for (let q = 0; q <= 8; q++) { const u = q / 8, phi = Math.asin(u * 2 - 1); gr.addColorStop(u, rgb(mix('#b08a2a', '#f6d77e', shade(phi)), t * 0.85)); }
+    g.fillStyle = gr; fillPts([...arc(rad, z + 6), ...arc(rad, z, 40, true)]);
+    g.fillStyle = rgb([255, 255, 255], t, 0.8); fillPts([...arc(rad + 0.05, z + 7.5), ...arc(rad + 0.05, z + 6, 40, true)]);
+    // 난간 기둥 (짧은 세로 금)
+    g.strokeStyle = rgb([255, 255, 255], t, 0.85); g.lineWidth = 1;
+    const nb = Math.round(rad * 9);
+    for (let q = 1; q < nb; q++) { const phi = -Math.PI / 2 + (q / nb) * Math.PI; const [x, y] = P(phi, rad + 0.05, z + 7.5); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 6); g.stroke(); }
+    g.fillStyle = rgb([255, 255, 255], t, 0.9); fillPts([...arc(rad + 0.05, z + 15, 40), ...arc(rad + 0.05, z + 13.5, 40, true)]);
+  }
+  // ── 금빛 세로 장식 줄 (마름모 문장) ──
+  for (const o of ORN) {
+    const zA = o === GATE ? GZ + 30 : o === STAIN ? SZ1 + 30 : 40;
+    vline(o - 0.012, zA, ZTOP - 80, (t) => rgb([214, 172, 70], t * 0.9, 0.95), 1.6);
+    vline(o + 0.012, zA, ZTOP - 80, (t) => rgb([214, 172, 70], t * 0.9, 0.95), 1.6);
+    for (let z = zA + 60; z < ZTOP - 120; z += 140) {
+      const [x, y] = P(o, palaceR(z), z), s2 = 5.5 * Math.max(0.4, Math.cos(o)), t = haze(z);
+      g.fillStyle = rgb([238, 196, 90], t * 0.9);
+      g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x + s2, y); g.lineTo(x, y + 9); g.lineTo(x - s2, y); g.closePath(); g.fill();
+      g.fillStyle = rgb([255, 244, 210], t); g.beginPath(); g.arc(x, y, 1.6, 0, Math.PI * 2); g.fill();
+    }
+  }
+  /** 뾰족 아치 (고딕) — 화면에서 바로 선 모양 · 밑변 가운데 (x, y) · 반폭 hw · 높이 h */
+  const pointed = (x: number, y: number, hw: number, h: number) => {
+    const ys = y - h + hw * 1.6; // 아치가 시작되는 높이
+    g.beginPath(); g.moveTo(x - hw, y); g.lineTo(x - hw, ys);
+    g.quadraticCurveTo(x - hw, y - h + hw * 0.35, x, y - h);
+    g.quadraticCurveTo(x + hw, y - h + hw * 0.35, x + hw, ys);
+    g.lineTo(x + hw, y); g.closePath();
+  };
+  // ── 정문: 금빛 고딕 아치 (금빛 현관 뒤에서 위쪽이 솟아 보인다) ──
   {
-    const zc = TOP - 330, a = aAt(zc);
-    const [x0, y0] = Q(cx, cy, zc);
+    const rad = palaceR(0), [xa] = P(GATE - GW, rad, 0), [xb] = P(GATE + GW, rad, 0), [x, y] = P(GATE, rad, 0);
+    const hw = Math.abs(xb - xa) / 2;
+    g.fillStyle = '#c99d38'; pointed(x, y, hw + 9, GZ + 14); g.fill();
+    g.fillStyle = '#f3d47c'; pointed(x, y, hw + 5, GZ + 8); g.fill();
+    const glow = g.createLinearGradient(0, y - GZ, 0, y);
+    glow.addColorStop(0, '#fff7da'); glow.addColorStop(0.5, '#ffe9a6'); glow.addColorStop(1, '#ffd774');
+    g.fillStyle = glow; pointed(x, y, hw, GZ); g.fill();
+    g.strokeStyle = 'rgba(201,157,56,0.85)'; g.lineWidth = 2;
+    for (const du of [-0.5, 0, 0.5]) { g.beginPath(); g.moveTo(x + du * hw, y); g.lineTo(x + du * hw, y - GZ + hw * 1.7); g.stroke(); }
+    g.beginPath(); g.arc(x, y - GZ + hw * 1.15, hw * 0.42, 0, Math.PI * 2); g.stroke(); // 장미창
+    for (let q = 0; q < 8; q++) { const a2 = (q / 8) * Math.PI * 2, rr = hw * 0.42; g.beginPath(); g.moveTo(x, y - GZ + hw * 1.15); g.lineTo(x + Math.cos(a2) * rr, y - GZ + hw * 1.15 + Math.sin(a2) * rr); g.stroke(); }
+    const halo = g.createRadialGradient(x, y - GZ * 0.45, 4, x, y - GZ * 0.45, GZ * 0.8);
+    halo.addColorStop(0, 'rgba(255,240,190,0.45)'); halo.addColorStop(1, 'rgba(255,240,190,0)');
+    g.fillStyle = halo; g.beginPath(); g.arc(x, y - GZ * 0.45, GZ * 0.8, 0, Math.PI * 2); g.fill();
+  }
+  // ── 오른쪽 앞: 높이 띄운 스테인드글라스 창 (땅에 닿지 않는다) ──
+  {
+    const zm = (SZ0 + SZ1) / 2, rad = palaceR(zm), [xa] = P(STAIN - SW, rad, SZ0), [xb] = P(STAIN + SW, rad, SZ0), [x, y] = P(STAIN, rad, SZ0);
+    const hw = Math.abs(xb - xa) / 2, h = SZ1 - SZ0;
+    g.fillStyle = '#c99d38'; pointed(x, y, hw + 5, h + 8); g.fill();
+    const gl = g.createLinearGradient(0, y - h, 0, y);
+    gl.addColorStop(0, '#e9f1fb'); gl.addColorStop(0.6, '#c7d9ee'); gl.addColorStop(1, '#fff1c8');
+    g.fillStyle = gl; pointed(x, y, hw, h); g.fill();
+    g.strokeStyle = 'rgba(190,148,52,0.9)'; g.lineWidth = 1.4;
+    for (const du of [-0.33, 0.33]) { g.beginPath(); g.moveTo(x + du * hw, y); g.lineTo(x + du * hw, y - h + hw * 1.5); g.stroke(); }
+    for (const zz of [0.3, 0.55]) { g.beginPath(); g.moveTo(x - hw, y - h * zz); g.lineTo(x + hw, y - h * zz); g.stroke(); }
+    g.fillStyle = '#f3d47c'; g.fillRect(x - hw - 7, y, hw * 2 + 14, 4); // 창턱
+  }
+  // ── 위에서 내려오는 옅은 빛줄기 ──
+  {
+    const [, yC] = Q(cx, cy, TOP - 300), [, yM] = Q(cx, cy, 700);
+    for (const [dx, w, al] of [[-0.55, 60, 0.22], [-0.15, 34, 0.16], [0.3, 70, 0.14], [0.68, 40, 0.16]] as [number, number, number][]) {
+      const x = X0 + dx * RX(palaceR(1400));
+      const gr = g.createLinearGradient(x - w, 0, x + w, 0);
+      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, `rgba(255,253,240,${al})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.save(); g.fillStyle = gr; g.beginPath(); g.moveTo(x - w * 0.4, yC); g.lineTo(x + w * 0.4, yC); g.lineTo(x + w, yM); g.lineTo(x - w, yM); g.closePath();
+      const fadeV = g.createLinearGradient(0, yC, 0, yM); fadeV.addColorStop(0, 'rgba(0,0,0,1)'); fadeV.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fill(); g.restore();
+    }
+  }
+  // ── 앞쪽 구름 (밑동의 구름 바다 · 허리 띠) — 먼저 밑동에 넓고 부드러운 구름 바닥을 한 겹 깐다 (무더기 사이로 탑 밑바닥이 비치지 않게) ──
+  {
+    const [x, y] = Q(cx, cy, 0), w = RX(PAL_R0) + 300, h = 170;
+    const gr = g.createRadialGradient(x, y + 30, 20, x, y + 30, w);
+    gr.addColorStop(0, 'rgba(250,252,255,0.98)'); gr.addColorStop(0.55, 'rgba(244,248,254,0.9)'); gr.addColorStop(1, 'rgba(236,243,252,0)');
+    g.save(); g.translate(x, y + 30); g.scale(1, h / w); g.translate(-x, -(y + 30)); g.fillStyle = gr; g.beginPath(); g.arc(x, y + 30, w, 0, Math.PI * 2); g.fill(); g.restore();
+  }
+  drawPuffs(true);
+  // 171차: 그림 틀의 왼쪽 · 오른쪽 끝은 투명하게 녹인다 (혹시 남은 구름 끝이 칼로 자른 듯 보이지 않게)
+  {
+    g.save(); g.globalCompositeOperation = 'destination-out';
+    for (const [x0, x1] of [[0, 60], [CW, CW - 60]] as [number, number][]) { const gr = g.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(Math.min(x0, x1), 0, 60, CH); }
+    g.restore();
+  }
+  // ── 맨 위: 구름 지붕 위로 빛기둥과 후광 (꼭대기가 보이지 않는다) ──
+  {
+    const zc = TOP - 330;
+    const [x0] = Q(cx, cy, zc);
     const [, yTop] = Q(cx, cy, TOP + 110);
-    const wpx = (a * 2 + 9) * 32;
-    for (let q = 0; q < 70; q++) {
-      const t2 = r(), up = r();
-      const x = x0 + (t2 - 0.5) * wpx * (1 - up * 0.35), y = y0 + 60 - up * (y0 + 60 - yTop) * 0.95;
-      const rad = 60 + r() * 90;
-      const gr = g.createRadialGradient(x, y, 4, x, y, rad);
-      const al = 0.55 + up * 0.45;
-      gr.addColorStop(0, `rgba(255,255,253,${al})`); gr.addColorStop(0.6, `rgba(252,252,255,${al * 0.6})`); gr.addColorStop(1, 'rgba(246,250,255,0)');
-      g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, rad * 1.4, rad * 0.75, 0, 0, Math.PI * 2); g.fill();
-    }
     const beam = g.createLinearGradient(x0 - 40, 0, x0 + 40, 0);
-    beam.addColorStop(0, 'rgba(255,240,190,0)'); beam.addColorStop(0.5, 'rgba(255,246,206,0.6)'); beam.addColorStop(1, 'rgba(255,240,190,0)');
+    beam.addColorStop(0, 'rgba(255,250,235,0)'); beam.addColorStop(0.5, 'rgba(255,252,240,0.42)'); beam.addColorStop(1, 'rgba(255,250,235,0)'); // 171차: 하늘 위에서 녹색 기가 돌지 않게 흰빛으로
     g.fillStyle = beam; g.fillRect(x0 - 40, 0, 80, yTop + 140);
     const halo = g.createRadialGradient(x0, yTop + 120, 4, x0, yTop + 120, 200);
     halo.addColorStop(0, 'rgba(255,248,214,0.85)'); halo.addColorStop(1, 'rgba(255,248,214,0)');
