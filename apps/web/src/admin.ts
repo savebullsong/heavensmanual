@@ -1,7 +1,7 @@
 // 관리자 페이지: 주요 인물 그림(대화창) · 게임 속 도트 그림 교체 — 두 메뉴로 나눔
 import './canvasfix.ts'; // 29차: 맨 먼저 — 2D 캔버스를 메모리 쪽에
 import './admin.css';
-import { PORTRAIT_SLOTS, SPRITE_SLOTS, DEFAULT_PORTRAITS, LOAD_SLOTS, LOAD_SIZE, type PortraitSlot } from './portraits.ts';
+import { PORTRAIT_SLOTS, SPRITE_SLOTS, DEFAULT_PORTRAITS, LOAD_SLOTS, LOAD_SIZE, FULL_CHARS, isFullSlot, type PortraitSlot } from './portraits.ts';
 import { charSet, charSet3, frameOf, artDensity, MISS_HWANG, HWANGHON, BESK_LOOK, TALUS_LOOK, MASKGIRL_LOOK, yunaeLook, PX, hellVendorLook, VENDOR_WEAPON, type DotVendor } from './sprites.ts';
 import { BULDA_LOOK } from './border.ts';
 import { drawCosmicBird, drawCosmicBirdHeaven } from './ujusae.ts';
@@ -19,7 +19,7 @@ import type { Lang } from './i18n.ts';
 import { DEFAULTS, DOC_TITLE, CONTACT_DEFAULT, EFFECTIVE_DEFAULT, type LegalCfg, type LegalDoc, type Company } from './legaltext.ts';
 import type { PageLang } from './abouttext.ts';
 
-const NAMES: Record<PortraitSlot, { name: string; where: string }> = {
+const NAMES0: Partial<Record<PortraitSlot, { name: string; where: string }>> = {
   'miss-hwang': { name: '미스 황', where: '현실 · 우주새 점원' },
   'yellow-wing': { name: '황색날개', where: '천국 · 우주새 점원' },
   hwanghon: { name: '황혼', where: '지옥 · 유황새 점원 (미스 황과는 다른 사람이라고 믿는다)' },
@@ -30,7 +30,8 @@ const NAMES: Record<PortraitSlot, { name: string; where: string }> = {
   changer: { name: '환전상 오볼로', where: '지옥 142층 염소대왕의 방 · 이승 돈을 노전으로 바꿔 주는 붉은 악마 (꼬리 · 날개 · 로브)' },
   ferum: { name: '대장장이 칼드렉', where: '지옥 4층 · 팔이 넷인 검게 그을린 거대한 악마, 붉은 불꽃이 솟는 낡은 대장간 (에틸라 원석 하루 한 개 · 에틸라 정제)' },
   harden: { name: '문지방 하르덴', where: '지옥 12층 악마 신전 앞 고문터 · 1~12층의 법관 (말을 네 번 걸면 덤빈다)' },
-  succubus: { name: '서큐버스', where: '지옥 휴게소 · 층마다 한 명 (모습은 층마다 달라도 대화창 그림은 이 한 장으로)' },
+  succubus: { name: '관문 서큐버스', where: '지옥 1~12층 휴식 마을 · 층마다 한 명 (모습은 층마다 빛깔만 달라도 대화창 그림은 이 한 장으로)' },
+  rsuccubus: { name: '배급 서큐버스', where: '지옥 13층 아래 휴식 마을 · 미니 레이스 원피스 · 바닥까지 끌리는 트인 겉옷 (170차)' },
   accubus: { name: '아큐버스', where: '천국 1층 · 천국의 토착 생물 — 사람에게 먼저 다가와 호감을 드러낸다' },
   besk: { name: '베스크', where: '지옥 3층 · 베스크 대부소의 대부업자' },
   talus: { name: '탈루스', where: '지옥 2층 들판 · 뼈주사위 노름꾼' },
@@ -99,9 +100,18 @@ const NAMES: Record<PortraitSlot, { name: string; where: string }> = {
   'load-t3': { name: '세로 그림 3', where: '세로로 든 휴대폰 — 꼭 1080×1920 px' },
   'load-t4': { name: '세로 그림 4', where: '세로로 든 휴대폰 — 꼭 1080×1920 px' },
 };
+/** 170차: 전신 칸(full-*)은 그 인물 이름에서 만든다 */
+const NAMES = new Proxy(NAMES0 as Record<PortraitSlot, { name: string; where: string }>, {
+  get(o, k: string) {
+    if (k in o) return o[k as PortraitSlot];
+    if (typeof k === 'string' && isFullSlot(k)) { const c = k.slice(5) as PortraitSlot; return { name: `${o[c]?.name ?? c} · 전신`, where: '살펴보기에서 \'전신\'을 누르면 크게 뜨는 컨셉 그림 (주요 인물만 · 비워 두면 반신 그림만)' }; }
+    return { name: k, where: '' };
+  },
+});
+void FULL_CHARS;
 const isLoad = (s: PortraitSlot) => (LOAD_SLOTS as readonly string[]).includes(s);
 
-type Tab = 'portraits' | 'sprites' | 'loading' | 'chars' | 'lines' | 'letters' | 'drops' | 'hunger' | 'ads' | 'legal' | 'net'; // 83차 광고판 · 88차 약관 · 117차 굶주림
+type Tab = 'portraits' | 'fulls' | 'history' | 'backup' | 'sprites' | 'loading' | 'chars' | 'lines' | 'letters' | 'drops' | 'hunger' | 'ads' | 'legal' | 'net'; // 83차 광고판 · 88차 약관 · 117차 굶주림
 const isSprite = (s: PortraitSlot) => (SPRITE_SLOTS as readonly string[]).includes(s);
 
 /** 도트 칸의 지금 기본 그림 (게임이 구운 그림 그대로) */
@@ -212,13 +222,13 @@ async function loadOverrides() {
   }
 }
 
-async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : location.hash === '#loading' ? 'loading' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : location.hash === '#hunger' ? 'hunger' : location.hash === '#ads' ? 'ads' : location.hash === '#legal' ? 'legal' : location.hash === '#net' ? 'net' : 'portraits') {
+async function showSlots(tab: Tab = location.hash === '#fulls' ? 'fulls' : location.hash === '#history' ? 'history' : location.hash === '#backup' ? 'backup' : location.hash === '#sprites' ? 'sprites' : location.hash === '#loading' ? 'loading' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : location.hash === '#hunger' ? 'hunger' : location.hash === '#ads' ? 'ads' : location.hash === '#legal' ? 'legal' : location.hash === '#net' ? 'net' : 'portraits') {
   await loadOverrides();
   void syncNpcNames(); // 123차: 어느 탭으로 열어도 한 번
   root.innerHTML = '';
   const head = h('header');
   const tabs = h('nav', 'tabs');
-  for (const [k, label] of [['portraits', '인물 그림 (대화창)'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지'], ['drops', '드랍 · 금리 · 환율'], ['hunger', '굶주림 · 탈수'], ['ads', '광고판'], ['legal', '약관 · 회사 정보'], ['net', '실시간 서버']] as [Tab, string][]) {
+  for (const [k, label] of [['portraits', '캐릭터 이미지 · 반신'], ['fulls', '주요 인물 · 전신'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지'], ['drops', '드랍 · 금리 · 환율'], ['hunger', '굶주림 · 탈수'], ['ads', '광고판'], ['legal', '약관 · 회사 정보'], ['net', '실시간 서버'], ['history', '업데이트 기록'], ['backup', '게임 백업']] as [Tab, string][]) {
     const b = h('button', k === tab ? 'tab on' : 'tab', label);
     b.onclick = () => { history.replaceState(null, '', `#${k}`); showSlots(k); };
     tabs.append(b);
@@ -242,6 +252,12 @@ async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : l
       ? '게임 안의 말을 인물·악마별로 모은 글 파일입니다. 내려받을 때마다 지금 판의 글을 새로 모읍니다 (인물의 말이 바뀌면 파일도 바뀝니다). 고친 파일을 보내 주시면 그대로 반영합니다.'
       : tab === 'chars'
       ? '아이디를 넣으면 그 계정이 관리자 캐릭터가 됩니다. 게임 안 영혼 설정에서 투명해질 수 있습니다(악마가 알아보지 못하고 다른 사람에게 보이지 않음, 지도 확인용). 투명한 동안은 싸울 수 없고, 환생·죽음·돈은 다른 사람과 똑같은 절차를 따릅니다. 다음 접속(또는 새로고침)부터 적용됩니다.'
+      : tab === 'fulls'
+      ? '주요 인물의 전신 컨셉 그림입니다. 게임에서 그 인물을 살펴보면 반신 그림(캐릭터 이미지) 창이 크게 뜨고, 이 칸에 그림이 있으면 \'전신\' 단추로 온몸을 볼 수 있습니다. 비워 두면 반신 그림만 나옵니다. 세로든 가로든 괜찮고, 긴 쪽 2000px까지 줄여 올립니다.'
+      : tab === 'history'
+      ? '차수마다 무엇을 바꿨는지와, 아직 하지 않은 계획을 게시판처럼 모았습니다. 기록은 배포할 때 커밋 기록에서 만들어집니다 (게임 안에는 보이지 않습니다).'
+      : tab === 'backup'
+      ? '게임 데이터(계정 저장본 · 설정 · 편지 · 길드 등)를 통째로 받습니다. 단추로 지금 받거나, 날마다 한 번 저절로 디스크(Vercel Blob)에 쌓이고 30일이 지나면 지워집니다.'
       : tab === 'portraits'
       ? '대화할 때 크게 서는 그림입니다. 권장: 세로 2:3 상반신 (예 1152×1728, 최소 800×1200) · 배경은 투명(PNG/WebP)이나 어두운 색 (밝은 배경은 지옥 화면 위에 네모로 뜹니다) · 머리끝은 위에서 8% 아래, 얼굴은 위쪽 40% 안, 인물은 좌우 16~80% 안 (가장자리는 흐려집니다). 가로로 긴 그림은 가운데를 세로 4:5로 잘라 보여 줍니다. 저장하면 1분 안에 게임에 반영됩니다.'
       : '게임 화면 속 작은 도트 그림입니다. 지금 그림을 내려받아 그 위에 손질한 뒤, 같은 크기의 투명 PNG로 올려 주세요. 크기가 1px이라도 다르면 받지 않습니다 (발 위치와 다른 그림과의 비율이 어긋나기 때문).'));
@@ -257,10 +273,13 @@ async function showSlots(tab: Tab = location.hash === '#sprites' ? 'sprites' : l
   if (tab === 'legal') { root.appendChild(adminLegal()); return; }
   if (tab === 'net') { root.appendChild(adminNet()); return; }
   if (tab === 'lines') { root.appendChild(linesCard()); return; }
+  if (tab === 'history') { root.appendChild(adminHistory()); return; }
+  if (tab === 'backup') { root.appendChild(adminBackup()); return; }
   const grid = h('div', tab === 'sprites' ? 'grid dots' : tab === 'loading' ? 'grid loads' : 'grid');
   for (const slot of PORTRAIT_SLOTS) {
     if (tab === 'loading') { if (isLoad(slot)) grid.appendChild(slotCard(slot, slot.startsWith('load-w') ? LOAD_SIZE.w : LOAD_SIZE.t)); continue; }
-    if (isLoad(slot)) continue;
+    if (tab === 'fulls') { if (isFullSlot(slot)) grid.appendChild(slotCard(slot)); continue; } // 170차 전신 컨셉 그림
+    if (isLoad(slot) || isFullSlot(slot)) continue;
     if (isSprite(slot) !== (tab === 'sprites')) continue;
     grid.appendChild(isSprite(slot) ? dotCard(slot) : slotCard(slot));
   }
@@ -294,6 +313,132 @@ function linesCard() {
 }
 
 /** 관리자 캐릭터: 아이디로 지정·해제, 지금 지정된 계정 목록 */
+/** 170차 업데이트 기록 게시판: 맨 위에 아직 하지 않은 계획, 아래로 차수마다 (최근이 위) — 찾기 칸으로 거른다 */
+function adminHistory() {
+  const box = h('section', 'card hist');
+  const top = h('div', 'hist-top');
+  const q = h('input') as HTMLInputElement; q.type = 'search'; q.placeholder = '찾기 (예: 서큐버스 · 170)';
+  const st = h('p', 'status', '불러오는 중…');
+  top.append(q, st);
+  const plansBox = h('div', 'hist-plans'), list = h('div', 'hist-list');
+  box.append(top, plansBox, list);
+  type It = { h: string; d: string; s: string };
+  type Rd = { n: number; from: string; to: string; items: It[] };
+  let data: { at: string; rounds: Rd[]; misc: It[]; plans: { since: number; title: string; note: string }[] } | null = null;
+  const draw = () => {
+    if (!data) return;
+    const f = q.value.trim().toLowerCase();
+    const hit = (x: string) => !f || x.toLowerCase().includes(f);
+    plansBox.innerHTML = '';
+    const ps = data.plans.filter((p) => hit(`${p.title} ${p.note} ${p.since}`));
+    if (ps.length) {
+      plansBox.append(h('h3', '', `아직 하지 않은 계획 · ${ps.length}`));
+      for (const p of ps) { const r = h('div', 'hist-plan'); r.append(h('b', '', p.title), h('span', 'since', `${p.since}차부터`), h('p', '', p.note)); plansBox.append(r); }
+    }
+    list.innerHTML = '';
+    let shown = 0;
+    for (const r of data.rounds) {
+      const items = r.items.filter((it) => hit(`${r.n}차 ${it.s} ${it.h}`));
+      if (!items.length) continue;
+      const d = h('details', 'hist-round') as HTMLDetailsElement;
+      if (shown < 3 || f) d.open = true;
+      const sm = h('summary');
+      sm.append(h('b', '', `${r.n}차`), h('span', 'date', r.from === r.to ? r.to : `${r.from} ~ ${r.to}`), h('span', 'cnt', `${items.length}건`));
+      d.append(sm);
+      const ul = h('ul');
+      for (const it of items) { const li = h('li'); li.append(h('span', 'txt', it.s), h('code', '', it.h)); ul.append(li); }
+      d.append(ul);
+      list.append(d);
+      shown++;
+    }
+    st.textContent = `차수 ${data.rounds.length}개 · 기록 ${data.at.slice(0, 10)} 기준${f ? ` · 찾은 차수 ${shown}` : ''}`;
+  };
+  q.oninput = draw;
+  void (async () => {
+    try {
+      const r = await fetch('api/history', { headers: { 'x-admin-key': key } });
+      if (r.status === 401) { showLogin('다시 로그인해 주세요.'); return; }
+      if (!r.ok) throw new Error(String(r.status));
+      data = await r.json();
+      draw();
+    } catch (e) { st.textContent = `불러오지 못했습니다 (${(e as Error).message})`; }
+  })();
+  return box;
+}
+
+/** 170차 게임 백업: 단추로 지금 백업 · 디스크(Vercel Blob)에 쌓인 백업 목록 · 내려받으면 브라우저에서 풀어 .json 으로 */
+function adminBackup() {
+  const box = h('section', 'card hist');
+  const row = h('div', 'actions');
+  const now = h('button', 'primary', '지금 백업하고 받기');
+  const st = h('p', 'status', '');
+  const note = h('p', 'where', '');
+  row.append(now);
+  const list = h('div', 'bk-list');
+  box.append(h('h2', '', '게임 백업'), note, row, st, list);
+  const fmtSize = (n: number) => (n > 1 << 20 ? `${(n / (1 << 20)).toFixed(1)}MB` : `${Math.max(1, Math.round(n / 1024))}KB`);
+  /** 'HMB1' + iv(12) + 암호문 + 태그 → gzip 풀어 JSON 글 */
+  const open = async (buf: ArrayBuffer) => {
+    const u8 = new Uint8Array(buf);
+    if (String.fromCharCode(...u8.slice(0, 4)) !== 'HMB1') throw new Error('파일 꼴이 다릅니다');
+    const k = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode('hm-backup:' + key)), 'AES-GCM', false, ['decrypt']);
+    let plain: ArrayBuffer;
+    try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8.slice(4, 16) }, k, u8.slice(16)); } catch { throw new Error('풀 수 없습니다 — 관리자 비밀번호가 백업할 때와 다릅니다'); }
+    const ds = new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return await new Response(ds).text();
+  };
+  const save = (text: string, name: string) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    a.download = name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+  const fetchSave = async (url: string, pathname: string) => {
+    st.textContent = '내려받는 중…';
+    const r = await fetch(url, { cache: 'no-store' });
+    if (!r.ok) throw new Error(`blob ${r.status}`);
+    const text = await open(await r.arrayBuffer());
+    const name = `heavensmanual-backup-${pathname.replace(/^backups\//, '').replace(/-[A-Za-z0-9]+\.hmb$/, '').replace(/\.hmb$/, '')}.json`;
+    save(text, name);
+    st.textContent = `받았습니다 · ${name} (${fmtSize(text.length)})`;
+  };
+  const refresh = async () => {
+    list.innerHTML = '';
+    try {
+      const r = await fetch('api/backup?list=1', { headers: { 'x-admin-key': key } });
+      if (r.status === 401) { showLogin('다시 로그인해 주세요.'); return; }
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error ?? String(r.status));
+      note.textContent = `날마다 한 번(방콕 새벽 2시쯤) 저절로 쌓이고 ${j.keepDays}일이 지나면 지워집니다.${j.cron ? '' : ' · 지금은 자동 백업이 꺼져 있습니다 (서버에 CRON_SECRET이 없음)'} 파일은 관리자 비밀번호로 잠겨 있어 이 페이지에서만 풀립니다.`;
+      if (!j.items.length) { list.append(h('p', 'where', '아직 쌓인 백업이 없습니다.')); return; }
+      for (const b of j.items as { pathname: string; url: string; size: number; at: string }[]) {
+        const line = h('div', 'bk-row');
+        const when = new Date(b.at);
+        const dl = h('button', '', '받기');
+        dl.onclick = async () => { dl.disabled = true; try { await fetchSave(b.url, b.pathname); } catch (e) { st.textContent = `받지 못했습니다 — ${(e as Error).message}`; } dl.disabled = false; };
+        line.append(h('span', 'date', when.toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })), h('span', 'kind', /-daily/.test(b.pathname) ? '자동' : '단추'), h('span', 'size', fmtSize(b.size)), dl);
+        list.append(line);
+      }
+    } catch (e) { list.append(h('p', 'where', `목록을 불러오지 못했습니다 — ${(e as Error).message}`)); }
+  };
+  now.onclick = async () => {
+    now.disabled = true; st.textContent = '백업하는 중…';
+    try {
+      const r = await fetch('api/backup', { method: 'POST', headers: { 'x-admin-key': key } });
+      if (r.status === 401) { showLogin('다시 로그인해 주세요.'); return; }
+      const j = await r.json();
+      if (r.status === 503 && j.error === 'nofn') throw new Error('DB에 백업 함수가 아직 없습니다 (DB 적용이 필요합니다)');
+      if (!r.ok) throw new Error(j.error ?? String(r.status));
+      await fetchSave(j.url, j.pathname);
+      void refresh();
+    } catch (e) { st.textContent = `백업하지 못했습니다 — ${(e as Error).message}`; }
+    now.disabled = false;
+  };
+  void refresh();
+  return box;
+}
+
 function adminChars() {
   const card = h('section', 'card chars');
   card.append(h('h2', '', '관리자 캐릭터 지정'));
@@ -1334,7 +1479,7 @@ function slotCard(slot: PortraitSlot, need?: readonly [number, number]) {
   const frame = h('div', need ? `frame ${need[0] > need[1] ? 'wide' : 'tall'}` : 'frame');
   const img = h('img');
   img.alt = info.name;
-  const empty = h('div', 'empty', need ? `그림 없음\n${need[0]}×${need[1]}` : '그림 없음\n대화창에 이름만 나옵니다');
+  const empty = h('div', 'empty', need ? `그림 없음\n${need[0]}×${need[1]}` : isFullSlot(slot) ? '그림 없음\n살펴보기에는 반신 그림만' : '그림 없음\n대화창에 이름만 나옵니다');
   frame.append(img, empty);
   const status = h('p', 'status');
   const actions = h('div', 'actions');
@@ -1371,7 +1516,7 @@ function slotCard(slot: PortraitSlot, need?: readonly [number, number]) {
         const bmp = await createImageBitmap(f);
         if (bmp.width !== need[0] || bmp.height !== need[1]) { status.textContent = `크기가 ${bmp.width}×${bmp.height}입니다. 꼭 ${need[0]}×${need[1]} px로 올려 주세요.`; return; }
         pending = await encodeAs(bmp);
-      } else pending = await shrink(f);
+      } else pending = await shrink(f, isFullSlot(slot) ? 2000 : 0);
     } catch {
       status.textContent = '이 파일은 열 수 없습니다.';
       return;
@@ -1433,9 +1578,9 @@ async function encodeAs(bmp: ImageBitmap): Promise<Blob> {
   return jpg;
 }
 /** 올리기 전에 긴 쪽 1712px 이하로 줄이고 webp로 바꾼다 (안 되는 브라우저는 jpeg) */
-async function shrink(f: File): Promise<Blob> {
+async function shrink(f: File, long = 0): Promise<Blob> {
   const bmp = await createImageBitmap(f);
-  const scale = Math.min(1, 1712 / bmp.height, 1200 / bmp.width);
+  const scale = long ? Math.min(1, long / Math.max(bmp.width, bmp.height)) : Math.min(1, 1712 / bmp.height, 1200 / bmp.width); // 170차: 전신 그림은 긴 쪽 2000px까지
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * scale);
   c.height = Math.round(bmp.height * scale);

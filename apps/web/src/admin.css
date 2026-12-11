@@ -153,3 +153,27 @@ header button { grid-column: 2; grid-row: 1; }
 .card.hunger .srv-floor:has(input:checked) { background: rgba(224, 180, 55, 0.18); outline: 1px solid rgba(224, 180, 55, 0.55); }
 .card.hunger .srv-floor input { margin: 0; }
 @media (max-width: 520px) { .card.hunger .srv-floors { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-left: 0; } }
+/* 170차 업데이트 기록 · 게임 백업 */
+.card.hist { grid-column: 1 / -1; max-width: 980px; }
+.hist-top { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.hist-top input { flex: 1 1 260px; padding: 8px 10px; border-radius: 8px; border: 1px solid #5a4424; background: #1d1510; color: #eadfc8; font: inherit; }
+.hist-plans { margin: 4px 0 14px; padding: 10px 12px; border: 1px dashed #8a6a2a; border-radius: 10px; background: rgba(201, 162, 62, 0.06); }
+.hist-plans h3 { margin: 0 0 8px; font-size: 14px; color: #f2d27a; }
+.hist-plan { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 6px 0; border-top: 1px solid rgba(138, 106, 42, 0.25); }
+.hist-plan:first-of-type { border-top: 0; }
+.hist-plan b { color: #f2e6c8; }
+.hist-plan .since { color: #a8987a; font-size: 12px; }
+.hist-plan p { grid-column: 1 / -1; margin: 0; color: #c8b89a; font-size: 13px; }
+.hist-round { border: 1px solid #3e2e1e; border-radius: 10px; margin: 8px 0; background: rgba(0, 0, 0, 0.16); }
+.hist-round summary { display: flex; gap: 10px; align-items: baseline; padding: 9px 12px; cursor: pointer; list-style: none; }
+.hist-round summary::-webkit-details-marker { display: none; }
+.hist-round summary b { color: #f2d27a; font-size: 15px; min-width: 52px; }
+.hist-round summary .date { color: #a8987a; font-size: 12px; }
+.hist-round summary .cnt { margin-left: auto; color: #8a7a62; font-size: 12px; }
+.hist-round ul { margin: 0; padding: 0 12px 10px 28px; }
+.hist-round li { display: flex; gap: 10px; justify-content: space-between; padding: 3px 0; color: #e4d8bf; font-size: 13.5px; line-height: 1.45; }
+.hist-round li code { color: #6f6250; font-size: 11px; flex: none; }
+.bk-list { display: grid; gap: 6px; margin-top: 10px; }
+.bk-row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid #3e2e1e; border-radius: 8px; }
+.bk-row .kind { color: #c9a23e; font-size: 12px; }
+.bk-row .size { color: #8a7a62; font-size: 12px; font-variant-numeric: tabular-nums; }
