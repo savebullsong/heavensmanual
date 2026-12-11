@@ -15904,13 +15904,15 @@ export class WorldScene {
         }
       }
       // 32차: 쓰러뜨린 사람이 들고 있던 무기 — 처음 만난 야구 배트만 반드시, 그 뒤로는 무엇이든(배트·쇠파이프·칼·우산…) 보통 확률로
+      // 166차 4-5c: 서버의 거리의 적(거울)은 서버가 나눠 떨군다 — 돈 · 무기 · 드문 물건 (모두의 화면에 같은 더미). 처음 만난 야구 배트만 여기서
+      const srvDrop = !!(w.mirror && w.srv);
       if (this.realm === 'real' && (w.kind === 'thug' || w.kind === 'passer') && w.weapon) {
         const first = w.weapon === 'bat' && !this.loots.some((l) => l.key === 'bat') && this.hooks.beginnerBat();
         const rc = realDropCfg(cityOfZone(this.zone)); // 122차: 도시마다 관리자가 고친 확률
-        if (first || Math.random() < (w.weapon === 'pistol' ? rc.gun : rc.weapon)) this.dropLoot(w.x + 0.4, w.y + 0.2, w.weapon, first ? 300 : 240);
+        if (first || (!srvDrop && Math.random() < (w.weapon === 'pistol' ? rc.gun : rc.weapon))) this.dropLoot(w.x + 0.4, w.y + 0.2, w.weapon, first ? 300 : 240);
       }
       // 59차 현실의 드랍 전용 물건 (가게에서 팔지 않는다): 거리의 적이 아주 드물게 — 마피아 · 해결사는 두 배, 인장 반지 · 방탄조끼가 잘 나온다
-      if (this.realm === 'real' && w.kind === 'thug' && !w.stiffBoss) { const big = w.gang === 'mafia' || w.gang === 'enforcer' || w.gang === 'singsi', rc = realDropCfg(cityOfZone(this.zone)); if (Math.random() < (big ? rc.rareBig : rc.rare)) this.dropLoot(w.x - 0.3, w.y + 0.4, rollRealRare(big, Math.random, rc.items), 300); } // 122차: 도시마다
+      if (this.realm === 'real' && w.kind === 'thug' && !w.stiffBoss && !srvDrop) { const big = w.gang === 'mafia' || w.gang === 'enforcer' || w.gang === 'singsi', rc = realDropCfg(cityOfZone(this.zone)); if (Math.random() < (big ? rc.rareBig : rc.rare)) this.dropLoot(w.x - 0.3, w.y + 0.4, rollRealRare(big, Math.random, rc.items), 300); } // 122차: 도시마다
     }
     if (w.noeulAlly) { w.hp = 1; w.down = 0; w.target = null; this.noeulRetreat('hurt'); return; } // 61차 후속: 쓰러져 다시 일어나던 것 — 이제는 데리고 돌아간다 // 45차: 노을은 무릎 꿇었다가 다시 선다
     if (w.gunEater && this.shopHeat > this.time) this.gunDue = this.time + 5; // 81차: 총을 든 대식자를 쓰러뜨려도 다음이 온다
@@ -15973,6 +15975,7 @@ export class WorldScene {
     }
     if (w.weak === 'shade') { w.down = 2.5; return; } // 그림자는 흩어질 뿐 남기는 게 없다
     if (remoteKill) return; // 41차: 손님이 쓰러뜨린 사람의 돈은 손님 기기에 떨어진다
+    if (w.mirror && w.srv) return; // 166차 4-5c: 서버의 거리의 적 — 돈은 서버가 나눠 떨궜다 (lp)
     // 22차: 적대 NPC가 떨어뜨리는 돈은 폭을 넓혀 무작위로 — 취객 1~4 · 불량배 2~6 · 강도 3~9 · 마피아 4~12
     // 26차 경제: 싸움 한 번에 드는 끼니값보다 조금 더 (취객 2~6 · 불량배 5~12 · 강도 12~28 · 마피아 25~60)
     // 42차: 현실의 돈은 일해서 번다 — 거리의 적이 떨어뜨리는 돈을 대략 절반으로
