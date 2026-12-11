@@ -2,13 +2,14 @@
 // 물건은 카운터 뒤, 점원 뒤쪽 선반에 진열한다. 작은 물건도 윗면·옆면·그림자를 따로 칠해 입체로 보이게 한다
 import { bangkokClock, nightFactor } from './clock.ts';
 
-export const RW = 9; // 방 가로 (i)
-export const RD = 8; // 방 세로 (j)
+// 170차: 1.5배로 넓혔다 (9×8 → 14×12) — 섬 카운터 · 물건 종류별 진열 (구운 그림은 tools/sprite3d/shop.py)
+export const RW = 14; // 방 가로 (i)
+export const RD = 12; // 방 세로 (j)
 export const WH = 80; // 벽 높이 px (사람 키의 약 2배)
-export const COUNTER = { x0: 0.05, x1: 9, y0: 2.2, y1: 2.72, h: 24 };
-export const SHELF = { x0: 0.3, x1: 8.8, d: 0.55, h: 66, levels: [4, 18, 32, 46, 60] };
-export const DOOR = { y0: 5.9, y1: 7.1, h: 56 };
-export const WINDOW = { y0: 3.9, y1: 5.35, z0: 30, z1: 62 };
+export const COUNTER = { x0: 4.3, x1: 9.4, y0: 2.4, y1: 2.95, h: 24 }; // 170차: 양 끝이 열린 섬 카운터
+export const SHELF = { x0: 3.9, x1: 10.0, d: 0.55, h: 66, levels: [4, 18, 32, 46, 60] };
+export const DOOR = { y0: 9.9, y1: 11.1, h: 56 }; // (그린 방 · 구운 그림이 없을 때만)
+export const WINDOW = { y0: 5.0, y1: 6.8, z0: 30, z1: 62 };
 
 type Ctx = CanvasRenderingContext2D;
 type Pt = [number, number];
@@ -200,7 +201,7 @@ function floorFlat(): HTMLCanvasElement {
   g.fillStyle = 'rgba(10,6,4,0.28)';
   g.fillRect(0, COUNTER.y1 * 32, RW * 32, 4);
   // 손님 쪽 양탄자
-  const ru = 2.2 * 32, rv = 3.7 * 32, rw = 5.2 * 32, rh = 3.1 * 32;
+  const ru = 3.6 * 32, rv = 4.4 * 32, rw = 6.2 * 32, rh = 4.2 * 32;
   R(g, ru, rv, rw, rh, '#6e2222'); R(g, ru + 3, rv + 3, rw - 6, rh - 6, '#c9a23e'); R(g, ru + 5, rv + 5, rw - 10, rh - 10, '#5a1a1c');
   R(g, ru + 9, rv + 9, rw - 18, rh - 18, '#7a2a26');
   const cx = ru + rw / 2, cy = rv + rh / 2;
@@ -273,7 +274,7 @@ function leftWallFlat(): HTMLCanvasElement {
   ellipse(g, (d0 + d1) / 2, dv - 6, 2.4, 2, '#c9a23e'); R(g, (d0 + d1) / 2, dv - 10, 1, 2, '#22160e');
   // 벽시계 (방콕 시각)
   const { h, m } = bangkokClock();
-  const cx = U(3.55), cy = V(68);
+  const cx = U(4.65), cy = V(68);
   ellipse(g, cx, cy, 6, 6, '#22160e'); ellipse(g, cx, cy, 5, 5, '#a8862e'); ellipse(g, cx, cy, 4, 4, '#e8dcc0');
   const ha = (((h % 12) + m / 60) / 12) * Math.PI * 2, ma = (m / 60) * Math.PI * 2;
   line(g, cx, cy, cx + Math.sin(ha) * 2.2, cy - Math.cos(ha) * 2.2, 1, '#1a120c');
@@ -323,7 +324,7 @@ function counterFlats() {
 }
 
 // ───────────────────────── 조립 ─────────────────────────
-export const ROOM_BOUNDS = { x0: -272, x1: 302, y0: -WH - 14, y1: (RW + RD) * 16 + 16 };
+export const ROOM_BOUNDS = { x0: -(RD * 32 + 16), x1: RW * 32 + 14, y0: -WH - 14, y1: (RW + RD) * 16 + 16 };
 const P = (x: number, y: number, z: number, minX: number, minY: number): Pt => [(x - y) * 32 - minX, (x + y) * 16 - z - minY];
 
 /** 움직이지 않는 배경: 바닥 · 두 벽 · 창 · 문 · 뒤쪽 진열장 · 마네킹 · 손님 쪽 소품 */
@@ -457,21 +458,21 @@ export function drawCounterPieces(): { canvas: HTMLCanvasElement; x: number; y: 
     if (i === 3) { const [x, y] = at(3.5, C.y0 + 0.25); ellipse(g, x, y - 3, 3.2, 2.6, '#c9a23e'); R(g, x - 1, y - 5, 1, 1, '#f2d27a'); R(g, x - 4, y - 1, 8, 1, '#8a6a2a'); R(g, x, y - 7, 1, 2, '#e0b437'); } // 종
     if (i === 6) { const [x, y] = at(6.4, C.y0 + 0.25); can('#9fb8c0', 5, 8, '#6b4a30', '#c94a5a')(g, x, y); } // 사탕 병
     if (i === 7) { const [x, y] = at(7.2, C.y0 + 0.25); box('#2f3d32', 10, 6, 5, '#c9a23e')(g, x, y); } // 돈 상자
-    if (i === 8) { const [x, y] = at(PARROT_PERCH.x, PARROT_PERCH.y); R(g, x - 5, y - 1, 10, 1, '#3a2416'); R(g, x - 1, y - 9, 2, 9, '#5a3d26'); R(g, x - 4, y - 10, 9, 2, '#6b4a30'); } // 앵무새 횃대
+    if (i === Math.floor(PARROT_PERCH.x)) { const [x, y] = at(PARROT_PERCH.x, PARROT_PERCH.y); R(g, x - 5, y - 1, 10, 1, '#3a2416'); R(g, x - 1, y - 9, 2, 9, '#5a3d26'); R(g, x - 4, y - 10, 9, 2, '#6b4a30'); } // 앵무새 횃대
     out.push({ canvas: c, x: minX, y: minY, i });
   }
   return out;
 }
 
 /** 앵무새가 앉는 곳 (카운터 위 횃대 가로대) */
-export const PARROT_PERCH = { x: 8.35, y: COUNTER.y0 + 0.25, z: COUNTER.h + 9 };
+export const PARROT_PERCH = { x: 9.05, y: COUNTER.y0 + 0.25, z: COUNTER.h + 9 }; // 170차: 섬 카운터 오른쪽 끝
 
 /**
  * 29차: 보관 우리 (큰 짐승을 가두던 쇠창살 우리). 안에 잡동사니와 무기가 보이고, 맡겨 둔 물건 몇 개가 바닥에 놓인다.
  * 35차 다시: 카운터에 붙어 끼어 있던 것을 오른쪽 바닥 한가운데로 — 낮고 넓게(짐승 우리답게), 검은 쇠 바닥 테와 짙은 그림자로 바닥에 딛게,
  * 안의 물건은 모두 바닥에 눕혀 (세워 그린 물건 그림이 사람처럼 보이던 것)
  */
-export const CAGE = { x0: 6.5, x1: 8.75, y0: 5.0, y1: 6.6, h: 34 };
+export const CAGE = { x0: 9.0, x1: 11.25, y0: 8.6, y1: 10.2, h: 34 }; // 170차: 앞 오른쪽 바닥
 export function drawCage(items: HTMLCanvasElement[], hell: boolean): { canvas: HTMLCanvasElement; x: number; y: number } {
   const { x0, x1, y0, y1, h } = CAGE;
   const pts: Pt[] = [];
@@ -558,7 +559,7 @@ export { nightFactor };
  * 116차 볏짚 더미 (현실 우주새만): 예전 선인장 자리 — 카운터 끝 앞, 보관 우리만큼 넓게. 누르면 '잠자기' (담요 없이 1분에 1%씩 쉰다).
  * 낮게 쌓은 금빛 짚: 바닥 그늘 · 둥근 윗면 · 비죽 나온 짚 끝 · 흩어진 짚 몇 가닥
  */
-export const STRAW = { x0: 6.5, x1: 8.75, y0: 3.05, y1: 3.98, h: 17 };
+export const STRAW = { x0: 11.55, x1: 13.8, y0: 9.6, y1: 10.53, h: 17 }; // 170차: 보관 우리 오른쪽 구석
 export function drawStraw(): { canvas: HTMLCanvasElement; x: number; y: number } {
   const { x0, x1, y0, y1, h } = STRAW;
   const raw = (x: number, y: number, z: number): Pt => [(x - y) * 32, (x + y) * 16 - z];

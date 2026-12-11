@@ -1,9 +1,12 @@
 import { artUrl } from './art.ts';
 // 미리 구운 우주새 상점 안 (tools/sprite3d/shop.py): 방(낮·밤), 카운터, 앵무새 두 장면, 매달린 등
+// 170차: 바닥에 홀로 선 진열대들 (과자 · 무기 유리장 · 탄약과 총 거치대 · 옷걸이 둘) — gy = 그 진열대가 놓인 가운데 줄(j)
 import { Rectangle, Texture } from 'pixi.js';
 
 export interface ShopPiece { tex: Texture; x: number; y: number; w: number; h: number }
-export interface ShopKit { day: ShopPiece; night: ShopPiece; counter: ShopPiece; parrot: [ShopPiece, ShopPiece]; lamp: ShopPiece }
+export interface ShopKit { day: ShopPiece; night: ShopPiece; counter: ShopPiece; parrot: [ShopPiece, ShopPiece]; lamp: ShopPiece; props: { piece: ShopPiece; gy: number }[] }
+/** 170차: 진열대 이름 → 가운데 줄 j (shop.py 의 GONDOLA · VITRINE · ARMS · RACKS 와 같은 자리) */
+const PROPS: [string, number][] = [['shop-gondola', 2.525], ['shop-vitrine', 4.675], ['shop-arms', 6.55], ['shop-rack-a', 9.4], ['shop-rack-b', 10.6]];
 
 function loadImg(src: string) {
   return new Promise<HTMLImageElement>((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
@@ -20,7 +23,9 @@ export const shopKitReady: Promise<ShopKit | null> = (async () => {
       return { tex, x, y, w, h };
     };
     const [day, night, counter, p0, p1, lamp] = await Promise.all(['shop-room-day', 'shop-room-night', 'shop-counter', 'shop-parrot-0', 'shop-parrot-1', 'shop-lamp'].map(piece));
-    return { day, night, counter, parrot: [p0, p1], lamp };
+    // 진열대는 하나가 없어도 방은 연다 (없는 것만 빠진다)
+    const props = (await Promise.all(PROPS.filter(([n]) => meta[n]).map(async ([n, gy]) => { try { return { piece: await piece(n), gy }; } catch { return null; } }))).filter((x): x is { piece: ShopPiece; gy: number } => !!x);
+    return { day, night, counter, parrot: [p0, p1], lamp, props };
   } catch {
     return null;
   }

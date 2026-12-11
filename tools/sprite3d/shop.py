@@ -12,7 +12,7 @@ OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)
 TMP = f'/tmp/shop_{os.getpid()}'; os.makedirs(TMP, exist_ok=True)
 MPP = .034; SS = 2
 T = 32 * MPP / math.sqrt(.5); ZP = .866 / MPP
-RW, RD, WH = 9, 8, 80
+RW, RD, WH = 14, 12, 80   # 170차: 1.5배
 sc = bpy.context.scene; col = sc.collection
 sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'; sc.render.dither_intensity = 0
 sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
@@ -142,151 +142,20 @@ def sky_png(night):
         x += bw + rng.randint(1, 3)
     p = f'{TMP}/sky_{int(night)}.png'; Image.fromarray(a.astype(np.uint8)).save(p); return p
 
-# ───────── 방 ─────────
-def room(night):
-    floor = mat('floor', '#5e3e29', .55, tex='planks', scale=2.2)
-    dark = mat('dark', '#2a1a10', .7); wood = mat('wood', '#4b3120', .55, tex='noise', scale=14); woodl = mat('woodl', '#7a5434', .5, tex='noise', scale=14)
-    paper = mat('paper', '#2f4036', .9, tex='damask', scale=30); brass = mat('brass', '#c9a23e', .3, .9)
-    rug = mat('rug', '#7a2a26', .95, tex='noise', scale=20); rugb = mat('rugb', '#c9a23e', .9); rugd = mat('rugd', '#5a1a1c', .95)
-    # 바닥 (앞쪽 가장자리 두께 10px)
-    gbox(0, RW, 0, RD, -10, 0, floor, bevel=0)
-    gbox(2.2, 7.4, 3.7, 6.8, 0, .6, rugb, bevel=0); gbox(2.3, 7.3, 3.8, 6.7, .6, 1.0, rug, bevel=0); gbox(3.2, 6.4, 4.5, 6.0, 1.0, 1.2, rugd, bevel=0)
-    # 오른쪽 뒤 벽 (j = 0 면) · 왼쪽 뒤 벽 (i = 0 면)
-    for horiz in (True, False):
-        if horiz:
-            gbox(-.25, RW, -.25, 0, 0, WH, paper, bevel=0)
-            gbox(0, RW, -.05, .02, 0, 24, wood, bevel=0); gbox(0, RW, -.05, .05, 24, 27, woodl); gbox(0, RW, -.05, .06, WH - 5, WH, wood)
-        else:
-            gbox(-.25, 0, -.25, RD, 0, WH, paper, bevel=0)
-            gbox(-.05, .02, 0, RD, 0, 24, wood, bevel=0); gbox(-.05, .05, 0, RD, 24, 27, woodl); gbox(-.05, .06, 0, RD, WH - 5, WH, wood)
-    for k in range(int(RW / .75)):   # 아래 나무판 무늬
-        gbox(.1 + k * .75, .7 + k * .75, .02, .05, 4, 20, dark, bevel=.004)
-    for k in range(int(RD / .75)):
-        gbox(.02, .05, .1 + k * .75, .7 + k * .75, 4, 20, dark, bevel=.004)
-    # 창 (j 3.9~5.35, 높이 30~62)
-    sky = imgmat(sky_png(night), 1.0 if not night else .9)
-    gbox(-.3, -.26, 3.9, 5.35, 30, 62, sky, bevel=0)
-    gbox(-.26, .0, 3.9, 5.35, 30, 62, mat('hole', '#000000', .9), bevel=0).hide_render = True
-    # 창틀: 구멍 대신 테두리와 가운데 살을 벽 앞에 둔다
-    for (a, b, c, d) in ((3.82, 3.9, 28, 64), (5.35, 5.43, 28, 64), (3.82, 5.43, 62, 64.5), (3.82, 5.43, 27, 30)):
-        gbox(-.02, .06, a, b, c, d, dark)
-    gbox(-.02, .04, 4.6, 4.65, 30, 62, dark); gbox(-.02, .04, 3.9, 5.35, 50, 51.5, dark)
-    gbox(.0, .12, 3.78, 5.47, 28, 30, woodl)
-    # 창 유리 자리는 벽을 비워야 한다 → 벽지 앞에 하늘 판을 붙인다 (밖이 보이는 것처럼)
-    gbox(.0, .01, 3.9, 5.35, 30, 62, sky, bevel=0)
-    # (문은 앞쪽 왼쪽 벽(남서, j = RD)으로 옮겼다 — 바깥 우주새의 문과 같은 쪽) 왼쪽 벽 그 자리엔 액자 하나
-    gbox(-.02, .05, 5.95, 7.05, 26, 58, dark)
-    gbox(.05, .07, 6.05, 6.95, 29, 55, mat('pic', '#2f3f4a', .8, tex='noise', scale=20), bevel=0)
-    ball(G(.08, 6.5, 42), .1, mat('picb', '#ece9e0', .8), (.3, 1, 1.3)); ball(G(.08, 6.5, 47.5), .05, mat('picc', '#e8c23a', .7), (.3, 1, 1))
-    # 앞쪽 두 벽(남서 j = RD · 남동 i = RW)은 잘라 낸 낮은 벽으로 (방 안이 보이게). 남서 벽에 문틀과 열린 문, 바깥 빛
-    low = 14
-    DX0, DX1 = 1.0, 2.2   # 문 자리 (i)
-    for (a0, a1) in ((-.12, DX0), (DX1, RW + .12)):
-        gbox(a0, a1, RD, RD + .14, -10, low, paper, bevel=0); gbox(a0, a1, RD - .02, RD + .16, low, low + 2.5, woodl)
-    gbox(RW, RW + .14, -.12, RD, -10, low, paper, bevel=0); gbox(RW - .02, RW + .16, -.12, RD + .16, low, low + 2.5, woodl)
-    for x in (DX0 - .06, DX1):   # 문설주 (잘린 높이보다 조금 높게)
-        gbox(x, x + .06, RD - .04, RD + .18, -10, low + 8, wood)
-    gbox(DX0, DX1, RD - .02, RD + .2, -1, .5, brass, bevel=0)   # 놋쇠 문턱
-    doorl = mat('door', '#6b4429', .55, tex='noise', scale=16)
-    gbox(DX0 + .02, DX0 + .1, RD - 1.1, RD - .02, 0, low + 6, doorl)   # 안으로 열린 문짝 (벽에 붙어 선다)
-    ball(G(DX0 + .12, RD - .9, 10), .03, brass)
-    sunlit = mat('sunlit', '#f2dca8', .9, emit=(0 if night else .35))
-    if not night: gbox(DX0 + .05, DX1 - .05, RD - .9, RD - .05, .05, .2, sunlit, bevel=0)   # 문으로 드는 햇빛
-    mat_c = mat('mat', '#7a2a26', .95, tex='noise', scale=12)
-    gbox(DX0 + .08, DX1 - .08, RD - 1.25, RD - .35, 0, .8, mat('matb', '#b08a3a', .9), bevel=0)
-    gbox(DX0 + .13, DX1 - .13, RD - 1.2, RD - .4, .8, 1.0, mat_c, bevel=0); gbox(DX0 + .3, DX1 - .3, RD - 1.02, RD - .58, 1.0, 1.15, mat('matd', '#4a1416', .95), bevel=0)
-    ball(G(1.6, RD - .05, low + 13), .045, brass)   # 문 위 종
-    # 벽시계 (바늘은 게임에서 그린다)
-    cylw(G(.04, 3.55, 68), 'X', .03, .16, brass); cylw(G(.06, 3.55, 68), 'X', .02, .13, mat('face', '#e8dcc0', .6))
-    # 무기 걸이판 (j 0.7~3.1, 높이 28~76)
-    board = mat('board', '#6e5236', .8, tex='noise', scale=30)
-    gbox(.0, .05, .7, 3.1, 28, 76, board); gbox(-.01, .06, .66, 3.14, 27, 28.5, dark); gbox(-.01, .06, .66, 3.14, 75.5, 77, dark)
-    weapons_on_board()
-    # 진열장
-    shelves()
-    # 마네킹 (헬멧 + 방호 조끼)
-    stand = mat('stand', '#5a3d26', .6); vest = mat('vest', '#3a3f46', .7); helm = mat('helm', '#2b2f36', .3, .2); visor = mat('visor', '#7fa6c2', .1, .3)
-    c = G(1.0, 1.15, 0)
-    cylw(c + Vector((0, 0, .02)), 'Z', .04, .2, dark); cylw(c + Vector((0, 0, .45)), 'Z', .9, .025, stand)
-    ball(c + Vector((0, 0, 1.2)), .2, vest, (1.05, .8, 1.5))
-    ball(c + Vector((0, 0, 1.62)), .1, mat('mq', '#c9b48a', .5), (1, 1, 1.2))
-    ball(c + Vector((0, 0, 1.7)), .13, helm, (1, 1, .85)); gbox(.94, 1.06, 1.17, 1.24, 41, 43.5, visor, bevel=0)
-    # 손님 쪽: 창 아래 긴 의자, 우산꽂이, 화분
-    gbox(.05, .55, 4.0, 5.3, 9, 12, woodl); gbox(.08, .52, 4.05, 4.15, 0, 9, wood); gbox(.08, .52, 5.15, 5.25, 0, 9, wood)
-    um = G(.45, 7.45, 0)
-    cylw(um + Vector((0, 0, .25)), 'Z', .5, .13, mat('umb', '#3a3f46', .4, .5))
-    rod(um + Vector((-.03, 0, .3)), um + Vector((-.08, .02, .95)), .02, mat('uh', '#14100c', .5)); rod(um + Vector((.04, 0, .3)), um + Vector((.07, -.03, .9)), .025, mat('ur', '#5a1a1c', .6))
-    pt = G(.42, 3.5, 0)   # 116차: 선인장 화분은 창 아래 의자의 오른쪽으로 (예전 자리 · 카운터 끝 앞은 볏짚 더미 — 게임이 따로 그린다)
-    cylw(pt + Vector((0, 0, .2)), 'Z', .4, .2, mat('pot', '#8a4a2e', .8))
-    rnd = random.Random(3); leaf = mat('leaf', '#3f6a34', .7); leaf2 = mat('leaf2', '#5a8a44', .7)
-    for k in range(16):
-        a = rnd.random() * 6.28; d = .05 + rnd.random() * .28
-        ball(pt + Vector((math.cos(a) * d, math.sin(a) * d, .55 + rnd.random() * .6)), .12 + rnd.random() * .06, leaf if k % 3 else leaf2, (1, 1, .6))
-
-def weapons_on_board():
-    wood = mat('wbat', '#c49a66', .45); metal = mat('steel', '#9aa3ad', .25, .9); dark = mat('wdk', '#2a2420', .6); handle = mat('handle', '#8a6238', .5)
-    x = .07
-    P = lambda j, z: G(x, j, z)
-    rod(P(.95, 34), P(1.05, 72), .03, wood); rod(P(.95, 34), P(.97, 40), .022, dark)              # 배트
-    rod(P(1.3, 33), P(1.3, 73), .022, metal)                                                         # 쇠파이프
-    rod(P(1.62, 40), P(1.62, 66), .018, handle); gbox(x - .02, x + .02, 1.52, 1.78, 63, 69, metal)  # 손도끼
-    rod(P(1.95, 36), P(1.95, 64), .018, handle); gbox(x - .02, x + .02, 1.85, 2.05, 64, 74, metal)  # 삽
-    rod(P(2.3, 34), P(2.3, 70), .012, metal); gbox(x - .02, x + .02, 2.2, 2.4, 40, 41.5, mat('gold', '#c9a23e', .3, .8)); rod(P(2.3, 34), P(2.3, 40), .018, dark)  # 장검
-    rod(P(2.62, 52), P(2.62, 66), .01, metal); rod(P(2.62, 46), P(2.62, 52), .016, dark)             # 단검
-    rod(P(2.85, 54), P(2.85, 66), .012, metal); rod(P(2.85, 48), P(2.85, 54), .016, dark)            # 식칼
-    rod(P(2.7, 32), P(2.7, 42), .014, handle); gbox(x - .02, x + .02, 2.62, 2.8, 41, 44, metal)    # 장도리
-    gbox(x - .02, x + .03, 2.88, 3.05, 34, 37, mat('gun', '#1e2024', .4, .5)); gbox(x - .02, x + .03, 2.88, 2.94, 30, 34, mat('gun', '#1e2024', .4, .5))  # 권총
-    for j in (1.0, 1.3, 1.62, 1.95, 2.3, 2.62, 2.85, 2.97):
-        ball(P(j, 72), .015, mat('peg', '#2a1a10', .6))
-
-def shelves():
-    S = dict(x0=.3, x1=8.8, d=.55, h=66, levels=[4, 18, 32, 46, 60])
-    dark = mat('sd', '#24170f', .7); board = mat('sb', '#5a3d26', .55, tex='noise', scale=20); edge = mat('se', '#7a5434', .5)
-    gbox(S['x0'], S['x1'], 0, .04, 0, S['h'], dark, bevel=0)
-    for z in S['levels']:
-        gbox(S['x0'], S['x1'], 0, S['d'], z - 2, z, board); gbox(S['x0'], S['x1'], S['d'] - .03, S['d'], z - 3, z, edge)
-    bays = [S['x0'], 2.4, 4.5, 6.6, S['x1']]
-    for xb in bays: gbox(xb - .05, xb + .05, 0, S['d'] + .02, 0, S['h'] + 2, mat('post', '#4a301e', .6))
-    gbox(S['x0'] - .08, S['x1'] + .08, 0, S['d'] + .05, S['h'] + 2, S['h'] + 7, board)
-    # 값표
-    for z in S['levels']:
-        x = S['x0'] + .4
-        while x < S['x1']:
-            gbox(x, x + .08, S['d'] + .005, S['d'] + .01, z - 2.6, z - 1, mat('tag', '#e8e2d0', .8), bevel=0); x += .7
-    def row(bay, level, maker, step):
-        a, b = bays[bay] + .2, bays[bay + 1] - .15
-        x = a + step / 2; k = 0
-        while x < b - step / 4:
-            maker(G(x, .28, S['levels'][level]), k); x += step; k += 1
-    chips = mat('chips', '#d99a2b', .5); choco = mat('choco', '#6a2a1c', .6); cola = mat('cola', '#b0302a', .3, .3); water = mat('water', '#9fcbe4', .15)
-    cap = mat('cap', '#2f6fb8', .5); white = mat('white', '#ece8de', .6); blue = mat('blueband', '#3a7fb8', .6); rope = mat('rope', '#c9a86a', .9)
-    crate = mat('crate', '#8a7048', .8, tex='noise', scale=12); helm = mat('helm2', '#2b2f36', .3, .2); olive = mat('olive', '#4a5236', .9); gray = mat('gray', '#3a3f46', .9)
-    navy = mat('navy', '#2f3c55', .9); boot = mat('boot', '#5a3a22', .6); candle = mat('candle', '#efe6d0', .7); jar = mat('jar', '#9fb8c0', .2); green = mat('greenbox', '#4a5a3a', .7); blk = mat('blk', '#2a2420', .6)
-    gold = mat('gold2', '#c9a23e', .4, .6)
-    # 0번 칸: 먹을 것
-    row(0, 4, lambda p, k: ball(p + Vector((0, 0, .14)), .1, chips, (1, .55, 1.3)), .3)
-    row(0, 3, lambda p, k: gbox_at(p, .12, .08, .07, choco, gold), .34)
-    row(0, 2, lambda p, k: cylw(p + Vector((0, 0, .07)), 'Z', .14, .035, cola), .13)
-    row(0, 1, lambda p, k: (cylw(p + Vector((0, 0, .13)), 'Z', .26, .045, water), cylw(p + Vector((0, 0, .28)), 'Z', .04, .022, cap)), .17)
-    row(0, 0, lambda p, k: gbox_at(p, .4, .3, .3, crate), .55)
-    # 1번 칸: 생활용품
-    row(1, 4, lambda p, k: gbox_at(p, .2, .12, .14, white, blue), .3)
-    row(1, 3, lambda p, k: cylw(p + Vector((0, 0, .05)), 'Z', .1, .08, white), .24)
-    row(1, 2, lambda p, k: torus(p + Vector((0, 0, .06)), .13, .045, rope), .42)
-    row(1, 1, lambda p, k: gbox_at(p, .18, .12, .06, mat('match', '#d1a83a', .6)), .32)
-    row(1, 0, lambda p, k: gbox_at(p, .45, .3, .34, mat('crate2', '#5a3d26', .8)), .62)
-    # 2번 칸: 방어구
-    row(2, 4, lambda p, k: (ball(p + Vector((0, 0, .02)), .14, helm, (1, 1, .8)),), .38)
-    row(2, 3, lambda p, k: [gbox_at(p + Vector((0, 0, n * .05)), .3, .22, .05, olive) for n in range(3)], .42)
-    row(2, 2, lambda p, k: [gbox_at(p + Vector((0, 0, n * .05)), .3, .22, .05, gray) for n in range(4)], .42)
-    row(2, 1, lambda p, k: [gbox_at(p + Vector((0, 0, n * .05)), .3, .22, .05, navy) for n in range(3)], .42)
-    row(2, 0, lambda p, k: (gbox_at(p + Vector((-.06, 0, 0)), .1, .26, .2, boot), gbox_at(p + Vector((.06, 0, 0)), .1, .26, .2, boot)), .36)
-    # 3번 칸: 잡화
-    row(3, 4, lambda p, k: cylw(p + Vector((0, 0, .1)), 'Z', .2, .03, candle), .22)
-    row(3, 3, lambda p, k: (cylw(p + Vector((0, 0, .09)), 'Z', .18, .06, jar), cylw(p + Vector((0, 0, .19)), 'Z', .03, .055, mat('lid', '#6b4a30', .6))), .3)
-    row(3, 2, lambda p, k: gbox_at(p, .2, .14, .12, green, white), .28)
-    row(3, 1, lambda p, k: gbox_at(p, .22, .14, .14, blk, gold), .34)
-    row(3, 0, lambda p, k: gbox_at(p, .42, .3, .36, mat('crate3', '#6a5a40', .8)), .6)
+# ───────── 방 (170차: 1.5배 · 열린 카운터 · 물건 종류별 진열) ─────────
+# 자리 (타일 i, j): 뒤 벽(j = 0) — 칼 걸이판 0.5~3.6 · 총 진열장 3.9~10 · 냉장고 10.45~13.85
+#                  왼쪽 벽(i = 0) — 방어구 마네킹 둘 · 시계 · 창과 긴 의자 · 액자 · 우산꽂이
+#                  바닥 — 섬 카운터 4.3~9.4 · 과자 진열대 · 무기 유리장 · 탄약 상자와 총 거치대 · 옷걸이 둘 · 보관 우리 · 볏짚
+COUNTER = dict(x0=4.3, x1=9.4, y0=2.4, y1=2.95, h=24)
+SHELF = dict(x0=3.9, x1=10.0, d=.55, h=66, levels=[5, 19, 33, 47, 61])
+WIN = (5.0, 6.8, 30, 62)          # 왼쪽 벽 창 (j0, j1, z0, z1)
+FRAME = (7.55, 9.05, 21, 58)      # 왼쪽 벽 액자 (지옥에서는 게임이 그 자리에 그림을 덮는다)
+DX0, DX1 = 1.0, 2.2               # 남서 벽 문 (i)
+LAMPS = ((5.3, 2.0), (8.5, 2.0), (12.1, 4.7), (4.6, 9.95))
+GONDOLA = dict(x0=11.0, x1=13.4, y0=2.2, y1=2.85, h=40)
+VITRINE = dict(x0=10.9, x1=13.4, y0=4.4, y1=4.95, h=31)
+ARMS = dict(x0=10.9, x1=13.75, y0=6.2, y1=6.9)
+RACKS = ((3.3, 5.8, 9.4), (3.3, 5.8, 10.6))   # 옷걸이 (x0, x1, 가운데 y)
 
 def gbox_at(p, sx, sy, sz, m, band=None):
     me = bpy.data.meshes.new('i'); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
@@ -298,28 +167,427 @@ def gbox_at(p, sx, sy, sz, m, band=None):
         b = gbox_at(p + Vector((0, -.002, sz * .35)), sx * 1.01, sy * 1.01, sz * .18, band)
     return o
 
+def icon_png(kind):
+    """벽 표지판 그림 (어두운 놋쇠판 위 밝은 그림) — 글자 없이 그림으로만"""
+    W = H = 24; a = np.zeros((H, W, 3), np.uint8); a[:] = (40, 28, 18)
+    ink = (236, 214, 150)
+    def P(x, y, w=1, h=1):
+        a[max(0, y):min(H, y + h), max(0, x):min(W, x + w)] = ink
+    if kind == 'sword':
+        for k in range(14): P(5 + k, 18 - k, 2, 2)
+        P(4, 15, 6, 1); P(8, 13, 1, 6); P(3, 19, 3, 2)
+    elif kind == 'gun':
+        P(3, 9, 18, 3); P(14, 8, 4, 1); P(4, 12, 4, 6); P(10, 12, 3, 4); P(19, 8, 2, 1)
+    elif kind == 'bottle':
+        P(10, 3, 4, 3); P(9, 6, 6, 2); P(7, 8, 10, 13); P(8, 12, 8, 4); a[12:16, 8:16] = (40, 28, 18); P(9, 13, 6, 2)
+    elif kind == 'shield':
+        P(6, 4, 12, 2); P(5, 6, 14, 8); P(6, 14, 12, 3); P(8, 17, 8, 2); P(10, 19, 4, 2); a[8:16, 11:13] = (40, 28, 18)
+    p = f'{TMP}/icon_{kind}.png'; Image.fromarray(a).save(p); return p
+
+def plaque(i0, i1, j0, j1, z0, z1, kind):
+    """벽에 붙인 작은 그림 표지판 (테두리 놋쇠)"""
+    brass = mat('plbrass', '#b8903e', .35, .8)
+    gbox(i0, i1, j0, j1, z0 - 1, z1 + 1, brass)
+    if i1 - i0 > j1 - j0:   # 뒤 벽(j 면)에 붙음
+        gbox(i0 + .06, i1 - .06, j1, j1 + .012, z0, z1, imgmat(icon_png(kind), .9), bevel=0)
+    else:                   # 왼쪽 벽(i 면)에 붙음
+        gbox(i1, i1 + .012, j0 + .06, j1 - .06, z0, z1, imgmat(icon_png(kind), .9), bevel=0)
+
+def room(night):
+    floor = mat('floor', '#5e3e29', .55, tex='planks', scale=2.2)
+    dark = mat('dark', '#2a1a10', .7); wood = mat('wood', '#4b3120', .55, tex='noise', scale=14); woodl = mat('woodl', '#7a5434', .5, tex='noise', scale=14)
+    paper = mat('paper', '#26403e', .9, tex='damask', scale=30); brass = mat('brass', '#c9a23e', .3, .9)
+    rug = mat('rug', '#7a2a26', .95, tex='noise', scale=20); rugb = mat('rugb', '#c9a23e', .9); rugd = mat('rugd', '#5a1a1c', .95)
+    gbox(0, RW, 0, RD, -10, 0, floor, bevel=0)
+    # 양탄자 (손님 쪽 가운데) · 가운데에 별 무늬 (우주새의 바닥)
+    gbox(3.6, 9.8, 4.4, 8.6, 0, .6, rugb, bevel=0); gbox(3.7, 9.7, 4.5, 8.5, .6, 1.0, rug, bevel=0); gbox(4.6, 8.8, 5.3, 7.7, 1.0, 1.2, rugd, bevel=0)
+    star = mat('rugstar', '#d8b24a', .8)
+    pat = mat('rugpat', '#c9a23e', .85)
+    x = 3.95
+    while x < 9.5: gbox(x, x + .1, 4.62, 4.72, 1.0, 1.15, pat, bevel=0); gbox(x, x + .1, 8.28, 8.38, 1.0, 1.15, pat, bevel=0); x += .3
+    y = 4.9
+    while y < 8.2: gbox(3.82, 3.92, y, y + .1, 1.0, 1.15, pat, bevel=0); gbox(9.48, 9.58, y, y + .1, 1.0, 1.15, pat, bevel=0); y += .3
+    cx, cy = 6.7, 6.5
+    for k in range(8):
+        a = k * math.pi / 4; L = .9 if k % 2 == 0 else .45
+        gbox(cx + math.cos(a) * L - .06, cx + math.cos(a) * L + .06, cy + math.sin(a) * L - .06, cy + math.sin(a) * L + .06, 1.2, 1.35, star, bevel=0)
+    ball(G(cx, cy, 1.3), .12, star, (1, 1, .12))
+    # 두 뒤 벽 · 아래 나무판 · 위 몰딩
+    gbox(-.25, RW, -.25, 0, 0, WH, paper, bevel=0)
+    gbox(0, RW, -.05, .02, 0, 24, wood, bevel=0); gbox(0, RW, -.05, .05, 24, 27, woodl); gbox(0, RW, -.05, .06, WH - 5, WH, wood)
+    gbox(-.25, 0, -.25, RD, 0, WH, paper, bevel=0)
+    gbox(-.05, .02, 0, RD, 0, 24, wood, bevel=0); gbox(-.05, .05, 0, RD, 24, 27, woodl); gbox(-.05, .06, 0, RD, WH - 5, WH, wood)
+    for k in range(int(RW / .75)): gbox(.1 + k * .75, .7 + k * .75, .02, .05, 4, 20, dark, bevel=.004)
+    for k in range(int(RD / .75)): gbox(.02, .05, .1 + k * .75, .7 + k * .75, 4, 20, dark, bevel=.004)
+    # 벽지의 작은 금빛 별 (비현실의 가게)
+    rs = random.Random(170); gstar = mat('wstar', '#b8903e', .5, .6)
+    for _ in range(90):
+        if rs.random() < .55:
+            i = .3 + rs.random() * (RW - .6); z = 30 + rs.random() * 42; ball(G(i, .015, z), .018, gstar, (1, .3, 1))
+        else:
+            j = .3 + rs.random() * (RD - .6); z = 30 + rs.random() * 42; ball(G(.015, j, z), .018, gstar, (.3, 1, 1))
+    # 창 (왼쪽 벽)
+    j0, j1, z0, z1 = WIN
+    sky = imgmat(sky_png(night), 1.0 if not night else .9)
+    for (a, b, c, d) in ((j0 - .08, j0, z0 - 2, z1 + 2), (j1, j1 + .08, z0 - 2, z1 + 2), (j0 - .08, j1 + .08, z1, z1 + 2.5), (j0 - .08, j1 + .08, z0 - 3, z0)):
+        gbox(-.02, .06, a, b, c, d, dark)
+    gbox(-.02, .04, (j0 + j1) / 2 - .03, (j0 + j1) / 2 + .03, z0, z1, dark); gbox(-.02, .04, j0, j1, 50, 51.5, dark)
+    gbox(.0, .12, j0 - .12, j1 + .12, z0 - 2, z0, woodl)
+    gbox(.0, .01, j0, j1, z0, z1, sky, bevel=0)
+    # 창 아래 긴 의자 · 의자 위 방석
+    gbox(.05, .58, j0 + .1, j1 - .1, 9, 12, woodl); gbox(.08, .55, j0 + .15, j0 + .25, 0, 9, wood); gbox(.08, .55, j1 - .25, j1 - .15, 0, 9, wood)
+    gbox(.1, .5, j0 + .3, j0 + .9, 12, 14, mat('cush', '#5a1a1c', .9))
+    # 액자 (왼쪽 벽 · 지옥에서는 게임이 덮는다)
+    f0, f1, fz0, fz1 = FRAME
+    gbox(-.02, .05, f0, f1, fz0, fz1, dark)
+    gbox(.05, .07, f0 + .1, f1 - .1, fz0 + 3, fz1 - 3, mat('pic', '#24323c', .8, tex='noise', scale=20), bevel=0)
+    for k in range(5):   # 그림: 밤하늘을 나는 새 (우주새)
+        ball(G(.08, f0 + .3 + k * .22, fz0 + 18 + (k % 2) * 6), .03, mat('picstar', '#e8dcc0', .6), (.3, 1, 1))
+    ball(G(.08, (f0 + f1) / 2, fz0 + 26), .1, mat('picb', '#ece9e0', .8), (.3, 1.4, .8)); ball(G(.08, (f0 + f1) / 2 + .1, fz0 + 28), .05, mat('picc', '#e8c23a', .7), (.3, 1, 1))
+    # 앞쪽 두 벽 (잘라 낸 낮은 벽) · 남서 벽 문
+    low = 14
+    for (a0, a1) in ((-.12, DX0), (DX1, RW + .12)):
+        gbox(a0, a1, RD, RD + .14, -10, low, paper, bevel=0); gbox(a0, a1, RD - .02, RD + .16, low, low + 2.5, woodl)
+    gbox(RW, RW + .14, -.12, RD, -10, low, paper, bevel=0); gbox(RW - .02, RW + .16, -.12, RD + .16, low, low + 2.5, woodl)
+    for x in (DX0 - .06, DX1): gbox(x, x + .06, RD - .04, RD + .18, -10, low + 8, wood)
+    gbox(DX0, DX1, RD - .02, RD + .2, -1, .5, brass, bevel=0)
+    gbox(DX0 + .02, DX0 + .1, RD - 1.1, RD - .02, 0, low + 6, mat('door', '#6b4429', .55, tex='noise', scale=16))
+    ball(G(DX0 + .12, RD - .9, 10), .03, brass)
+    if not night: gbox(DX0 + .05, DX1 - .05, RD - .9, RD - .05, .05, .2, mat('sunlit', '#f2dca8', .9, emit=.35), bevel=0)
+    gbox(DX0 + .08, DX1 - .08, RD - 1.25, RD - .35, 0, .8, mat('matb', '#b08a3a', .9), bevel=0)
+    gbox(DX0 + .13, DX1 - .13, RD - 1.2, RD - .4, .8, 1.0, mat('mat', '#7a2a26', .95, tex='noise', scale=12), bevel=0); gbox(DX0 + .3, DX1 - .3, RD - 1.02, RD - .58, 1.0, 1.15, mat('matd', '#4a1416', .95), bevel=0)
+    ball(G(1.6, RD - .05, low + 13), .045, brass)
+    # 벽시계 (바늘은 게임이 그린다)
+    cylw(G(.04, 4.65, 68), 'X', .03, .16, brass); cylw(G(.06, 4.65, 68), 'X', .02, .13, mat('face', '#e8dcc0', .6))
+    # 뒤 벽 왼쪽: 칼 · 둔기 걸이판
+    board = mat('board', '#6e5236', .8, tex='noise', scale=30)
+    gbox(.5, 3.6, .0, .05, 26, 76, board); gbox(.46, 3.64, -.01, .06, 25, 26.5, dark); gbox(.46, 3.64, -.01, .06, 75.5, 77, dark)
+    blades_on_board()
+    plaque(1.8, 2.3, .0, .06, 79, 87, 'sword')
+    # 왼쪽 벽: 방패 · 우주새 깃발 · 마네킹 둘
+    shields_and_mannequins()
+    plaque(.0, .06, 2.5, 3.0, 79, 87, 'shield')
+    # 총 진열장 (카운터 뒤)
+    gun_shelves()
+    plaque(6.7, 7.2, .0, .06, 72, 80, 'gun')
+    # 냉장고 둘
+    fridges(night)
+    plaque(11.9, 12.4, .0, .06, 79, 87, 'bottle')
+    # 우산꽂이 (문 옆) · 선인장 화분 (마네킹과 창 사이)
+    um = G(.45, RD - .55, 0)
+    cylw(um + Vector((0, 0, .25)), 'Z', .5, .13, mat('umb', '#3a3f46', .4, .5))
+    rod(um + Vector((-.03, 0, .3)), um + Vector((-.08, .02, .95)), .02, mat('uh', '#14100c', .5)); rod(um + Vector((.04, 0, .3)), um + Vector((.07, -.03, .9)), .025, mat('ur', '#5a1a1c', .6))
+    pt = G(.45, 4.5, 0)
+    cylw(pt + Vector((0, 0, .2)), 'Z', .4, .2, mat('pot', '#8a4a2e', .8))
+    rnd = random.Random(3); leaf = mat('leaf', '#3f6a34', .7); leaf2 = mat('leaf2', '#5a8a44', .7)
+    for k in range(16):
+        a = rnd.random() * 6.28; d = .05 + rnd.random() * .28
+        ball(pt + Vector((math.cos(a) * d, math.sin(a) * d, .55 + rnd.random() * .6)), .12 + rnd.random() * .06, leaf if k % 3 else leaf2, (1, 1, .6))
+
+def blades_on_board():
+    wood = mat('wbat', '#c49a66', .45); metal = mat('steel', '#a8b0ba', .22, .9); dark = mat('wdk', '#2a2420', .6); handle = mat('handle', '#8a6238', .5)
+    gold = mat('gold', '#c9a23e', .3, .8); y = .07
+    P = lambda i, z: G(i, y, z)
+    rod(P(.75, 32), P(.8, 72), .03, wood); rod(P(.75, 32), P(.76, 38), .022, dark)                    # 야구 배트
+    rod(P(1.05, 31), P(1.05, 73), .022, metal)                                                         # 쇠파이프
+    rod(P(1.35, 38), P(1.35, 66), .018, handle); gbox(1.25, 1.5, y - .02, y + .02, 63, 69, metal)      # 손도끼
+    rod(P(1.7, 30), P(1.7, 72), .012, metal); gbox(1.6, 1.8, y - .02, y + .02, 37, 38.5, gold); rod(P(1.7, 30), P(1.7, 37), .018, dark)   # 장검
+    rod(P(2.0, 36), P(2.12, 74), .01, metal); gbox(1.96, 2.06, y - .02, y + .02, 38, 39.5, gold); rod(P(1.98, 30), P(2.0, 37), .016, mat('tsuka', '#1c1a2a', .7))   # 일본도
+    rod(P(2.35, 34), P(2.35, 60), .016, handle); gbox(2.27, 2.5, y - .02, y + .02, 56, 66, metal)     # 마체테 (넓은 날)
+    rod(P(2.65, 50), P(2.65, 64), .01, metal); rod(P(2.65, 44), P(2.65, 50), .016, dark)               # 단검
+    rod(P(2.88, 52), P(2.88, 64), .012, metal); rod(P(2.88, 46), P(2.88, 52), .016, dark)              # 식칼
+    rod(P(2.76, 30), P(2.76, 40), .014, handle); gbox(2.68, 2.86, y - .02, y + .02, 39, 42, metal)     # 장도리
+    rod(P(3.2, 28), P(3.25, 76), .014, handle); gbox(3.18, 3.3, y - .02, y + .02, 72, 78, metal)       # 창
+    gbox(3.05, 3.45, y - .01, y + .04, 30, 33, mat('gun', '#1e2024', .4, .5)); gbox(3.05, 3.12, y - .01, y + .04, 26, 30, mat('gun', '#1e2024', .4, .5))   # 권총
+    for i in (.78, 1.05, 1.35, 1.7, 2.05, 2.35, 2.65, 2.88, 3.22):
+        ball(P(i, 74), .015, mat('peg', '#2a1a10', .6))
+
+def mannequin(c, kind):
+    """사람 크기 갑옷 받침대: 둥근 받침 · 기둥 · 몸통 · 어깨 · 팔 · 머리"""
+    stand = mat('stand', '#5a3d26', .6); skin = mat('mq', '#c9b48a', .55)
+    cylw(c + Vector((0, 0, .035)), 'Z', .07, .34, mat('pedestal', '#3a2416', .5))
+    cylw(c + Vector((0, 0, .075)), 'Z', .012, .33, mat('pedb', '#c9a23e', .3, .8))
+    cylw(c + Vector((0, 0, .5)), 'Z', .85, .03, stand)
+    up = Vector((0, 0, 1))
+    legm = mat('plate', '#5e646c', .5, .6) if kind == 'plate' else mat('pants', '#2a2e26', .85)
+    for sd in (-1, 1):   # 다리 (정강이받이 · 바지)
+        rod(c + Vector((sd * .1, 0, .1)), c + Vector((sd * .11, 0, .9)), .075, legm)
+        ball(c + Vector((sd * .1, -.03, .12)), .08, mat('bootm', '#2a1e14', .6), (1, 1.5, .6))
+    if kind == 'plate':   # 판금 갑옷 · 어깨받이 · 허리 비늘 · 투구 (깃털)
+        steel = mat('plate', '#5e646c', .5, .6); trim = mat('ptrim', '#c9a23e', .35, .8); dk = mat('pdk', '#2a2c30', .5, .6)
+        ball(c + up * .98, .2, steel, (1.15, .85, .55))                       # 허리
+        for k in range(5): gbox_at(c + Vector((-.2 + k * .1, -.02, .74)), .09, .3, .16, steel)   # 허리 비늘
+        ball(c + up * 1.24, .27, steel, (1.05, .75, 1.15))                     # 가슴판
+        gbox_at(c + Vector((0, -.2, 1.02)), .05, .03, .42, trim)               # 가운데 금줄
+        for sd in (-1, 1):
+            ball(c + Vector((sd * .3, 0, 1.44)), .13, steel, (1, .95, .75))    # 어깨받이
+            rod(c + Vector((sd * .33, 0, 1.38)), c + Vector((sd * .37, -.03, .98)), .065, steel)
+            ball(c + Vector((sd * .37, -.03, .96)), .07, dk)                   # 장갑
+        ball(c + up * 1.7, .15, steel, (1, 1.05, 1.1))                         # 투구
+        gbox_at(c + Vector((0, -.14, 1.66)), .2, .04, .035, mat('slit', '#0c0c0e', .5))
+        rod(c + up * 1.84, c + Vector((0, .1, 1.98)), .025, mat('plume', '#8a1a1c', .8))
+    else:                 # 방탄 조끼 · 전술 헬멧 · 고글 · 탄창 주머니
+        vest = mat('vest', '#3a4236', .8); pouch = mat('pouch', '#4a5240', .8); slv = mat('sleeve', '#2a2e26', .85)
+        ball(c + up * .98, .19, mat('pants', '#2a2e26', .85), (1.1, .8, .55))
+        ball(c + up * 1.24, .27, vest, (1.05, .75, 1.15))
+        for sd in (-1, 0, 1): gbox_at(c + Vector((sd * .13, -.2, 1.04)), .11, .06, .14, pouch)
+        for sd in (-1, 1):
+            ball(c + Vector((sd * .28, 0, 1.42)), .1, slv)
+            rod(c + Vector((sd * .31, 0, 1.38)), c + Vector((sd * .35, -.03, .98)), .06, slv)
+            ball(c + Vector((sd * .35, -.03, .96)), .055, mat('glove', '#1a1a1c', .7))
+        ball(c + up * 1.6, .11, skin, (1, 1, 1.15))
+        ball(c + up * 1.71, .15, mat('helm', '#2b2f26', .4, .2), (1, 1, .82))
+        gbox_at(c + Vector((0, -.13, 1.66)), .2, .04, .045, mat('visor', '#7fa6c2', .1, .3))
+
+def shields_and_mannequins():
+    wood = mat('shw', '#6a4a2a', .6, tex='noise', scale=20); iron = mat('shi', '#4a4e55', .35, .8); red = mat('shr', '#7a1e1e', .8)
+    # 둥근 방패 (j 1.9) · 연 모양 방패 (j 3.4) — 마네킹 뒤 벽 위쪽
+    c1 = G(.05, 1.75, 60); cylw(c1, 'X', .05, .5, wood); cylw(c1 + Vector((.03, 0, 0)), 'X', .04, .13, iron); torus(c1 + Vector((.03, 0, 0)), .48, .025, iron).rotation_euler = (0, math.pi / 2, 0)
+    gbox(.02, .08, 3.3, 3.95, 50, 74, red); gbox(.02, .08, 3.4, 3.85, 46, 50, red); gbox(.08, .09, 3.6, 3.66, 46, 74, mat('shg', '#c9a23e', .3, .8), bevel=0); gbox(.08, .09, 3.35, 3.9, 62, 64, mat('shg', '#c9a23e', .3, .8), bevel=0)
+    # 우주새 깃발 (두 방패 사이 위) — 남색 바탕에 흰 새 · 금빛 별
+    gbox(.03, .06, 2.35, 3.05, 40, 76, mat('banner', '#1e2a4a', .9)); gbox(.03, .065, 2.35, 3.05, 38, 40, mat('bfr', '#c9a23e', .4, .7))
+    ball(G(.07, 2.7, 62), .06, mat('bbird', '#ece9e0', .7), (.3, 1.5, .9)); ball(G(.07, 2.78, 64), .025, mat('bcrest', '#e8c23a', .6), (.3, 1, 1))
+    for k in range(3): ball(G(.07, 2.55 + k * .15, 52), .015, mat('bstar', '#e8c23a', .5, .5), (.3, 1, 1))
+    mannequin(G(1.0, 2.0, 0), 'plate')
+    mannequin(G(1.0, 3.5, 0), 'tactical')
+
+def rifle(p, along, z, scale=1.0, kind=0):
+    """벽에 가로로 건 소총: along = 총구 방향(단위 벡터), p = 가운데. 0 돌격소총 · 1 저격총 · 2 산탄총"""
+    blk = mat('gunb', '#1c1e22', .45, .55); wd = mat('gunw', '#6a4228', .5); mt = mat('gunm', '#3a3e44', .35, .8)
+    up = Vector((0, 0, 1)); s = scale
+    q = lambda d, h: p + along * d * s + up * h * s
+    if kind == 2: stock = wd
+    else: stock = blk if kind == 0 else wd
+    rod(q(-.32, -.01), q(-.16, .0), .028 * s, stock)                       # 개머리
+    rod(q(-.16, .0), q(.08, .0), .03 * s, blk)                              # 몸통
+    rod(q(.08, .005), q(.42 if kind == 1 else .32, .005), .01 * s, mt)      # 총열
+    if kind == 0: rod(q(-.02, -.02), q(.0, -.1), .018 * s, blk)            # 탄창
+    if kind == 1: rod(q(-.08, .04), q(.06, .04), .014 * s, mt)             # 조준경
+    if kind == 2: rod(q(.1, -.012), q(.26, -.012), .016 * s, wd)           # 펌프
+    rod(q(-.1, -.015), q(-.09, -.06), .012 * s, blk)                        # 손잡이
+
+def gun_shelves():
+    S = SHELF
+    dark = mat('sd', '#24170f', .7); board = mat('sb', '#5a3d26', .55, tex='noise', scale=20); edge = mat('se', '#7a5434', .5)
+    gbox(S['x0'], S['x1'], 0, .04, 0, S['h'], dark, bevel=0)
+    bays = [S['x0'], 5.95, 8.0, S['x1']]
+    for z in S['levels'][:3]:
+        gbox(S['x0'], S['x1'], 0, S['d'], z - 2, z, board); gbox(S['x0'], S['x1'], S['d'] - .03, S['d'], z - 3, z, edge)
+    # 위 두 줄은 총을 건 판 (선반 없이 걸이못)
+    gbox(S['x0'], S['x1'], .04, .07, 36, S['h'], mat('gunboard', '#8a6a48', .8, tex='noise', scale=30), bevel=0)
+    for xx in [S['x0'] + .2 + k * .25 for k in range(int((S['x1'] - S['x0']) / .25))]:
+        for zz in range(39, 65, 5): ball(G(xx, .075, zz), .012, mat('pegh', '#5a4026', .8))
+    for xb in bays: gbox(xb - .05, xb + .05, 0, S['d'] + .02, 0, S['h'] + 2, mat('post', '#4a301e', .6))
+    gbox(S['x0'] - .08, S['x1'] + .08, 0, .32, S['h'] + 2, S['h'] + 7, board)
+    along = Vector((1, 0, 0)); along = (G(1, 0, 0) - G(0, 0, 0)).normalized()
+    # 1번 칸 · 2번 칸: 소총 두 줄 (가로로)
+    for bay, kinds in ((0, (0, 1, 0)), (1, (2, 0, 1))):
+        a, b = bays[bay] + .55, bays[bay + 1] - .55
+        for row, z in enumerate((57, 48)):
+            n = 2
+            for k in range(n):
+                x = a - .15 + (b - a + .3) * (k + .5) / n
+                rifle(G(x, .12, z), along, z, 1.9, kinds[(k + row) % 3])
+        # 권총: 맨 위 선반에 받침대째 늘어놓는다
+        for k in range(4):
+            x = a - .2 + (b - a + .4) * (k + .5) / 4
+            gbox_at(G(x, .4, S['levels'][2]), .3, .2, .02, mat('pstand', '#5a1a1c', .9))
+            gbox_at(G(x + .02, .4, S['levels'][2] + 1.5), .24, .06, .09, mat('pist', '#1e2024', .4, .5)); gbox_at(G(x - .07, .4, S['levels'][2] + .8), .07, .06, .12, mat('pist', '#1e2024', .4, .5))
+    # 3번 칸: 방어구 (헬멧 · 장갑 · 군화 · 접은 옷)
+    helm = mat('helm2', '#2b2f36', .3, .2); olive = mat('olive', '#4a5236', .9); navy = mat('navy', '#2f3c55', .9); boot = mat('boot', '#5a3a22', .6)
+    a, b = bays[2] + .25, bays[3] - .2
+    for k in range(4):
+        x = a + (b - a) * (k + .5) / 4
+        ball(G(x, .2, 57), .13, helm, (1, 1, .8))
+        if k % 2 == 0: gbox_at(G(x + .2, .14, 42), .34, .06, .3, mat('hvest', '#3a4236', .8))
+        gbox_at(G(x, .4, 33), .26, .2, .05, olive); gbox_at(G(x, .4, 35), .26, .2, .05, navy); gbox_at(G(x, .4, 37), .26, .2, .05, olive)
+        gbox_at(G(x - .06, .4, 19), .1, .26, .2, boot); gbox_at(G(x + .06, .4, 19), .1, .26, .2, boot)
+        ball(G(x, .42, 7), .06, mat('glovesh', '#2a1e14', .7), (1.3, 1, .6))
+    # 아래 세 줄: 탄약 상자 · 탄띠 · 수류탄
+    ammo = mat('ammo', '#4a5a34', .8); ammo2 = mat('ammo2', '#6a5030', .8); brassb = mat('shell', '#c9a23e', .3, .8); gren = mat('gren', '#4a5236', .6, .2)
+    for bay in (0, 1):
+        a, b = bays[bay] + .2, bays[bay + 1] - .15
+        x = a + .2
+        while x < b - .1:
+            gbox_at(G(x, .4, S['levels'][1]), .22, .16, .1, ammo if int(x * 7) % 2 else ammo2, mat('ammoband', '#d8c890', .7))
+            gbox_at(G(x, .4, S['levels'][1] + 4.2), .18, .13, .08, ammo2 if int(x * 7) % 2 else ammo, mat('ammoband', '#d8c890', .7)); x += .3
+        x = a + .2
+        while x < b - .1:
+            ball(G(x, .42, S['levels'][0] + 4), .06, gren, (1, 1, 1.25)); gbox_at(G(x, .42, S['levels'][0] + 7.5), .03, .03, .03, mat('pin', '#8a929c', .3, .8)); x += .26
+    for z in S['levels'][:3]:
+        x = S['x0'] + .4
+        while x < S['x1']:
+            gbox(x, x + .08, S['d'] + .005, S['d'] + .01, z - 2.6, z - 1, mat('tag', '#e8e2d0', .8), bevel=0); x += .7
+
+def fridges(night):
+    frame = mat('frf', '#2a2e34', .35, .6); inner = mat('fri', '#dfeaf2', .4, emit=(1.4 if night else 1.0))
+    shelfm = mat('frs', '#9aa6b2', .3, .7); handle = mat('frh', '#c9ced6', .25, .9)
+    rs = random.Random(12)
+    cols = ['#c0302a', '#2f6fb8', '#e8c23a', '#3f8a4a', '#e8e4da', '#7a2a5a', '#f08a2a', '#1e1e22']
+    for (x0, x1) in ((10.45, 12.1), (12.2, 13.85)):
+        gbox(x0, x1, 0, .06, 0, 74, frame); gbox(x0, x0 + .07, 0, .8, 0, 74, frame); gbox(x1 - .07, x1, 0, .8, 0, 74, frame)
+        gbox(x0, x1, 0, .8, 66, 74, frame); gbox(x0, x1, 0, .8, 0, 6, frame)
+        gbox(x0 + .07, x1 - .07, .06, .09, 6, 66, inner, bevel=0)
+        for xx in (x0 + .07, x1 - .09): gbox(xx, xx + .02, .06, .76, 6, 66, mat('fris', '#b8c8d4', .5, emit=.35), bevel=0)
+        gbox(x0, x1, .78, .82, 68, 74, mat('frtop', '#c9a23e', .4, emit=.6))   # 위 불빛 띠
+        xm = (x0 + x1) / 2
+        gbox(xm - .025, xm + .025, .76, .84, 4, 68, frame)                     # 가운데 문틀
+        for xx in (x0 + .02, x1 - .06): gbox(xx, xx + .04, .76, .84, 4, 68, frame)
+        gbox(x0, x1, .76, .84, 4, 7, frame); gbox(x0, x1, .76, .84, 65, 68, frame)
+        for xx in (xm - .1, xm + .06): gbox(xx, xx + .04, .84, .88, 28, 46, handle)
+        for z in (20, 34, 48):
+            gbox(x0 + .08, x1 - .08, .1, .7, z - 1, z, shelfm, bevel=0)
+        for z in (6, 20, 34, 48):
+            x = x0 + .16
+            while x < x1 - .12:
+                c = cols[rs.randrange(len(cols))]
+                if z == 48 or rs.random() < .35:   # 캔
+                    cylw(G(x, .5, z + 5.5), 'Z', .27, .045, mat('can' + c, c, .3, .4))
+                else:                               # 병
+                    cylw(G(x, .5, z + 6), 'Z', .3, .04, mat('bot' + c, c, .2, .1)); cylw(G(x, .5, z + 12.2), 'Z', .05, .02, mat('botcap', '#e8e4da', .5))
+                x += .14
+        glint = mat('frgl', '#ffffff', .2, emit=.5)
+        for k in range(3):   # 유리 문의 비스듬한 반사
+            xa = x0 + .2 + k * .5
+            rod(G(xa, .85, 12 + k * 4), G(xa + .22, .85, 40 + k * 4), .006, glint)
+
 def counter():
+    """170차: 섬 카운터 — 양 끝이 열려 있고, 앞면 왼쪽은 유리 진열(권총 · 칼 · 탄약), 오른쪽 끝에 앵무새 횃대"""
     wood = mat('cw', '#3f2819', .55, tex='noise', scale=12); top = mat('ct', '#7a5434', .4, tex='planks', scale=4); dark = mat('cd', '#22160e', .7); panel = mat('cp', '#4b3120', .55)
-    C = dict(x0=.05, x1=9, y0=2.2, y1=2.72, h=24)
+    C = COUNTER
     gbox(C['x0'], C['x1'], C['y0'], C['y1'], 0, C['h'] - 2, wood)
-    gbox(C['x0'] - .04, C['x1'], C['y0'] - .03, C['y1'] + .06, C['h'] - 2.5, C['h'], top)
+    gbox(C['x0'] - .05, C['x1'] + .05, C['y0'] - .04, C['y1'] + .07, C['h'] - 2.5, C['h'], top)
     gbox(C['x0'], C['x1'], C['y1'] - .01, C['y1'] + .02, 0, 3, dark, bevel=0)
+    xg = C['x0'] + 2.2   # 왼쪽 유리 진열 끝
+    glow = mat('cglow', '#4a1014', .95, emit=.12); gold = mat('cgold', '#c9a23e', .3, .8)
+    gbox(C['x0'] + .1, xg, C['y1'] - .02, C['y1'] + .005, 5, 20, glow, bevel=0)
     x = C['x0'] + .15
+    while x < xg - .3:
+        gbox_at(G(x + .15, C['y1'] + .01, 9), .16, .02, .04, mat('cpist', '#1e2024', .4, .5)); gbox_at(G(x + .05, C['y1'] + .01, 6.5), .04, .02, .05, mat('cpist', '#1e2024', .4, .5))
+        for k in range(4): cylw(G(x + .3 + k * .03, C['y1'] + .01, 15), 'Z', .06, .01, gold)
+        x += .55
+    for (a, b) in ((C['x0'] + .08, C['x0'] + .12), (xg - .02, xg + .02)): gbox(a, b, C['y1'], C['y1'] + .04, 4, 21, gold)
+    glint = mat('cglint', '#ffffff', .2, emit=.45)
+    for k in range(2): rod(G(C['x0'] + .4 + k * 1.1, C['y1'] + .05, 7), G(C['x0'] + .62 + k * 1.1, C['y1'] + .05, 18), .004, glint)
+    gbox(C['x0'] + .08, xg + .02, C['y1'], C['y1'] + .04, 20, 21.5, gold); gbox(C['x0'] + .08, xg + .02, C['y1'], C['y1'] + .04, 3.5, 5, gold)
+    x = xg + .15
     while x < C['x1'] - .6:
         gbox(x, x + .65, C['y1'], C['y1'] + .03, 6, 19, panel); x += .75
+    gbox(C['x1'], C['x1'] + .03, C['y0'] + .08, C['y1'] - .08, 6, 19, panel)   # 오른쪽 끝면 판
     brass = mat('cbrass', '#c9a23e', .3, .9)
     at = lambda i, j=C['y0'] + .25: G(i, j, C['h'])
-    gbox_at(at(1.6), .3, .2, .05, mat('ledger', '#2a1a12', .6)); gbox_at(at(1.6) + Vector((0, 0, .05)), .26, .17, .01, mat('pages', '#e8dcc0', .8))
-    ball(at(3.5) + Vector((0, 0, .06)), .07, brass, (1, 1, .9)); cylw(at(3.5) + Vector((0, 0, .015)), 'Z', .03, .09, mat('bellbase', '#5a3d26', .6))
-    cylw(at(6.4) + Vector((0, 0, .1)), 'Z', .2, .08, mat('jar2', '#9fb8c0', .15)); cylw(at(6.4) + Vector((0, 0, .21)), 'Z', .03, .075, mat('lid2', '#6b4a30', .6))
-    for k in range(6): ball(at(6.4) + Vector((math.cos(k) * .04, math.sin(k) * .04, .05 + (k % 3) * .04)), .022, mat(f'candy{k%3}', ['#c94a5a', '#e0b437', '#5a9a6a'][k % 3], .3))
-    gbox_at(at(7.2), .26, .18, .12, mat('cash', '#2f3d32', .5), mat('cashband', '#c9a23e', .4, .6))
-    # 앵무새 횃대 (8.35, y0 + 0.25)
-    p = at(8.35)
+    # 금전등록기 (놋쇠) · 장부 · 종 · 사탕 병 · 돈 상자 · 횃대
+    r0 = at(6.3)
+    gbox_at(r0, .34, .26, .14, mat('reg', '#8a6a2a', .35, .8)); gbox_at(r0 + Vector((0, 0, .14)), .26, .18, .1, mat('reg2', '#a8862e', .3, .8))
+    gbox_at(r0 + Vector((0, -.12, .02)), .3, .04, .04, mat('regk', '#e8dcc0', .6))
+    gbox_at(at(5.0), .3, .2, .05, mat('ledger', '#2a1a12', .6)); gbox_at(at(5.0) + Vector((0, 0, .05)), .26, .17, .01, mat('pages', '#e8dcc0', .8))
+    ball(at(7.4) + Vector((0, 0, .06)), .07, brass, (1, 1, .9)); cylw(at(7.4) + Vector((0, 0, .015)), 'Z', .03, .09, mat('bellbase', '#5a3d26', .6))
+    cylw(at(8.1) + Vector((0, 0, .1)), 'Z', .2, .08, mat('jar2', '#9fb8c0', .15)); cylw(at(8.1) + Vector((0, 0, .21)), 'Z', .03, .075, mat('lid2', '#6b4a30', .6))
+    for k in range(6): ball(at(8.1) + Vector((math.cos(k) * .04, math.sin(k) * .04, .05 + (k % 3) * .04)), .022, mat(f'candy{k%3}', ['#c94a5a', '#e0b437', '#5a9a6a'][k % 3], .3))
+    p = at(PERCH[0])
     cylw(p + Vector((0, 0, .02)), 'Z', .04, .12, dark); rod(p, p + Vector((0, 0, .35)), .02, mat('perch', '#5a3d26', .6))
     rod(p + Vector((-.15, .1, .35)), p + Vector((.15, -.1, .35)), .022, mat('perch2', '#6b4a30', .6))
 
-PERCH = (8.35, 2.45, 24 + 9)
+def gondola():
+    """과자 진열대 (양면 · 세 칸) — 냉장고 앞"""
+    D = GONDOLA; frame = mat('gf', '#5a3d26', .55, tex='noise', scale=14); edge = mat('ge', '#7a5434', .5)
+    x0, x1, y0, y1, h = D['x0'], D['x1'], D['y0'], D['y1'], D['h']
+    ym = (y0 + y1) / 2
+    gbox(x0, x1, ym - .03, ym + .03, 2, h, mat('gback', '#3a2618', .7))
+    for z in (2, 15, 28):
+        gbox(x0, x1, y0, y1, z - 2, z, frame); gbox(x0, x1, y1 - .03, y1, z - 3, z, edge)
+    for xx in (x0, x1 - .08): gbox(xx, xx + .08, y0, y1, 0, h + 2, frame)
+    gbox(x0 - .04, x1 + .04, y0 - .02, y1 + .02, h, h + 3, edge)
+    rs = random.Random(31)
+    bagc = ['#d99a2b', '#c0302a', '#2f6fb8', '#3f8a4a', '#e8c23a', '#7a2a5a', '#f08a2a']
+    for z in (2, 15, 28):
+        x = x0 + .2
+        while x < x1 - .15:
+            c = bagc[rs.randrange(len(bagc))]
+            if z == 28 or rs.random() < .5:
+                ball(G(x, y1 - .18, z + 4), .09, mat('bag' + c, c, .5), (1, .55, 1.4))
+            else:
+                gbox_at(G(x, y1 - .18, z), .14, .1, .1, mat('box' + c, c, .6), mat('boxband', '#e8e2d0', .7))
+            x += .2
+    for z in (2, 15, 28):
+        x = x0 + .3
+        while x < x1:
+            gbox(x, x + .08, y1 + .005, y1 + .01, z - 2.6, z - 1, mat('tag', '#e8e2d0', .8), bevel=0); x += .6
+
+def vitrine():
+    """무기 유리장: 나무 받침 + 유리 상자 (안에 붉은 천 · 권총 · 칼 · 탄약)"""
+    D = VITRINE; x0, x1, y0, y1, h = D['x0'], D['x1'], D['y0'], D['y1'], D['h']
+    base = mat('vb', '#3f2819', .5, tex='noise', scale=12); gold = mat('vg', '#c9a23e', .3, .8); velvet = mat('vv', '#6a1418', .95, emit=.08)
+    gbox(x0, x1, y0, y1, 0, 18, base)
+    x = x0 + .15
+    while x < x1 - .5: gbox(x, x + .55, y1, y1 + .02, 4, 15, mat('vp', '#4b3120', .55)); x += .62
+    gbox(x0 + .04, x1 - .04, y0 + .04, y1 - .04, 18, 19, velvet, bevel=0)
+    for (a, b) in ((x0, x0 + .04), (x1 - .04, x1)):
+        for (c, d) in ((y0, y0 + .04), (y1 - .04, y1)): gbox(a, b, c, d, 18, h, gold, bevel=0)
+    for (c, d) in ((y0, y0 + .04), (y1 - .04, y1)): gbox(x0, x1, c, d, h - 1, h, gold, bevel=0)
+    for (a, b) in ((x0, x0 + .04), (x1 - .04, x1)): gbox(a, b, y0, y1, h - 1, h, gold, bevel=0)
+    pist = mat('vpist', '#1e2024', .35, .6); steel = mat('vsteel', '#c9ced6', .2, .9); hd = mat('vhd', '#2a1a12', .6); shell = mat('vshell', '#d8b24a', .3, .85)
+    k = 0; x = x0 + .3; ym = (y0 + y1) / 2
+    while x < x1 - .2:
+        if k % 3 == 0:   # 권총
+            gbox_at(G(x, ym, 19), .2, .07, .035, pist); gbox_at(G(x - .07, ym + .06, 19), .05, .1, .035, pist)
+        elif k % 3 == 1:   # 칼
+            gbox_at(G(x + .04, ym, 19), .22, .03, .01, steel); gbox_at(G(x - .1, ym, 19), .08, .04, .02, hd)
+        else:   # 탄약 한 줄
+            for q in range(5): cylw(G(x - .08 + q * .04, ym, 20.6), 'Z', .12, .012, shell)
+        x += .36; k += 1
+    gbox(x0 + .04, x1 - .04, y0 + .04, y1 - .04, 29, 30, mat('vglass', '#dff0f6', .05, emit=.04), bevel=0).hide_render = True
+
+def arms():
+    """탄약 상자 더미 + 세워 둔 총 거치대"""
+    D = ARMS; x0, x1, y0, y1 = D['x0'], D['x1'], D['y0'], D['y1']
+    crate = mat('cr', '#4a5634', .8, tex='noise', scale=10); band = mat('crb', '#2a2e22', .7); stencil = mat('crs', '#d8d0a0', .8)
+    ym = (y0 + y1) / 2
+    for (cx, z, sx) in ((11.35, 0, .8), (11.35, 9, .8), (12.05, 0, .55), (11.35, 18, .7)):
+        gbox(cx - sx / 2, cx + sx / 2, ym - .3, ym + .3, z, z + 9, crate)
+        gbox(cx - sx / 2 - .01, cx + sx / 2 + .01, ym - .31, ym + .31, z + 3.5, z + 5, band, bevel=0)
+        gbox(cx - .1, cx + .1, ym + .3, ym + .31, z + 5.5, z + 7.5, stencil, bevel=0)
+    # 뚜껑 열린 상자 (탄약이 보인다)
+    gbox(11.95, 12.45, ym - .27, ym + .27, 9, 10, mat('crin', '#3a2a18', .8), bevel=0)
+    for q in range(6):
+        for r in range(3): cylw(G(12.0 + q * .075, ym - .17 + r * .17, 11.5), 'Z', .09, .018, mat('crshell', '#d8b24a', .3, .85))
+    # 총 거치대 (A자 나무틀에 소총 다섯 자루를 세워 둔다)
+    wd = mat('rk', '#6a4428', .55, tex='noise', scale=14)
+    gbox(12.6, 13.7, y0 + .05, y1 - .05, 0, 3, wd)
+    gbox(12.6, 13.7, ym - .04, ym + .04, 28, 31, wd)
+    for xx in (12.62, 13.62): gbox(xx, xx + .06, ym - .04, ym + .04, 0, 31, wd)
+    blk = mat('gunb', '#1c1e22', .45, .55); wood2 = mat('gunw', '#6a4228', .5); mt = mat('gunm', '#3a3e44', .35, .8)
+    for k in range(5):
+        x = 12.78 + k * .2
+        b = G(x, ym + .1, 3); t = G(x, ym - .02, 40)
+        rod(b, b + (t - b) * .25, .028, wood2 if k % 2 else blk); rod(b + (t - b) * .25, b + (t - b) * .55, .03, blk); rod(b + (t - b) * .55, t, .01, mt)
+        if k % 2 == 0: rod(b + (t - b) * .4 + Vector((0, -.02, 0)), b + (t - b) * .4 + Vector((0, -.12, -.02)), .016, blk)
+
+def clothes_rack(x0, x1, yc, seed):
+    """옷걸이 (바퀴 달린 쇠 봉) 에 옷이 빽빽하게"""
+    chrome = mat('rkc', '#c9ced6', .2, .95); blk = mat('rkw', '#1a1a1c', .5)
+    for xx in (x0, x1):
+        rod(G(xx, yc, 2), G(xx, yc, 46), .018, chrome)
+        rod(G(xx, yc - .3, 2), G(xx, yc + .3, 2), .016, chrome)
+        for d in (-.3, .3): ball(G(xx, yc + d, 1), .03, blk)
+    rod(G(x0, yc, 46), G(x1, yc, 46), .015, chrome)
+    rs = random.Random(seed)
+    cols = ['#2a3a5a', '#5a1a1c', '#e8e4da', '#3a4a2e', '#c9a23e', '#1e1e22', '#7a5a8a', '#b84a2e', '#4a6a8a', '#8a7a62', '#2f5a4a', '#d8b8a0']
+    n = int((x1 - x0) / .085)
+    for k in range(n):
+        x = x0 + .1 + k * (x1 - x0 - .2) / max(1, n - 1)
+        c = cols[rs.randrange(len(cols))]
+        L = 18 + rs.random() * 12   # 옷 길이 (px)
+        w = .2 + rs.random() * .07
+        tilt = (rs.random() - .5) * .04
+        gbox(x - .014 + tilt, x + .014 + tilt, yc - w, yc + w, 46 - 2 - L, 46 - 2, mat('cl' + c, c, .85, tex='noise', scale=26))
+        rod(G(x, yc - .08, 44.5), G(x, yc, 46.5), .004, chrome); rod(G(x, yc + .08, 44.5), G(x, yc, 46.5), .004, chrome)
+        if rs.random() < .4: gbox(x - .016 + tilt, x + .016 + tilt, yc - w * .3, yc + w * .3, 46 - 2 - L * .55, 46 - 3, mat('cl2' + c, cols[(cols.index(c) + 3) % len(cols)], .85), bevel=0)
+
+def rack_a(): clothes_rack(RACKS[0][0], RACKS[0][1], RACKS[0][2], 7)
+def rack_b(): clothes_rack(RACKS[1][0], RACKS[1][1], RACKS[1][2], 8)
+
+PERCH = (9.05, 2.65, 24 + 9)   # 170차: 섬 카운터 오른쪽 끝
 def parrot(crest_up):
     """80차: 유황앵무를 다시 — 알 모양 몸 · 깃 겹친 날개 · 노란 속깃 꼬리 · 굽은 갈고리 부리 · 흰 눈테 · 뺨의 옅은 노랑 · 앞으로 휘는 볏 · 횃대를 쥔 발가락(앞 둘 · 뒤 둘)"""
     white = mat('pw', '#f1eee6', .82); cream = mat('pc', '#e8e1cf', .85); shade = mat('ps', '#d6d0c2', .9)
@@ -428,18 +696,19 @@ def lights(night):
         if kind == 'POINT': d.shadow_soft_size = size
         o = bpy.data.objects.new('l', d); col.objects.link(o); o.location = loc
         if rot: o.rotation_euler = rot
-    # 천장 쪽 부드러운 빛 (방 전체), 등 두 개, 창빛
-    add('AREA', G(RW / 2, RD / 2, 150) + Vector((0, 0, 1.5)), 720 if not night else 380, (1, .92, .8), 9)
-    for (i, j) in ((2.4, 2.0), (6.6, 2.0)): add('POINT', G(i, j, 50), 300, (1, .82, .55), .1)
-    add('AREA', G(4.5, 3.2, 72), 260, (1, .9, .75), 3, (math.radians(60), 0, math.radians(225)))
-    if not night: add('AREA', G(-1.5, 4.6, 46), 420, (.85, .92, 1), 1.4, (0, -math.pi / 2, 0))
-    if not night: add('AREA', G(1.6, RD + 1.4, 34), 320, (1, .94, .82), 1.3, (math.radians(70), 0, 0))   # 남서 문으로 드는 햇빛
-    add('POINT', G(4.5, 6.5, 70), 60 if not night else 30, (1, .85, .65), .5)
-    # 진열장을 비추는 빛 (물건이 잘 보이게)
-    add('AREA', G(4.6, 2.0, 46), 520 if not night else 420, (1, .93, .82), 6, (math.radians(90), 0, 0))
+    # 천장 쪽 부드러운 빛 (방 전체) · 매달린 등 넷 · 창빛 · 문빛 · 냉장고 앞 찬빛 · 진열장 빛
+    add('AREA', G(RW / 2, RD / 2, 150) + Vector((0, 0, 1.5)), 1500 if not night else 760, (1, .92, .8), 13)
+    for (i, j) in LAMPS: add('POINT', G(i, j, 50), 320, (1, .82, .55), .1)
+    if not night: add('AREA', G(-1.5, (WIN[0] + WIN[1]) / 2, 46), 520, (.85, .92, 1), 1.6, (0, -math.pi / 2, 0))
+    if not night: add('AREA', G(1.6, RD + 1.4, 34), 320, (1, .94, .82), 1.3, (math.radians(70), 0, 0))
+    add('POINT', G(6.5, 8.5, 70), 90 if not night else 45, (1, .85, .65), .5)
+    add('AREA', G(7.0, 2.4, 46), 620 if not night else 500, (1, .93, .82), 7, (math.radians(90), 0, 0))
+    add('AREA', G(2.0, 2.2, 50), 260 if not night else 200, (1, .93, .82), 3, (math.radians(90), 0, 0))
+    add('POINT', G(12.1, 1.6, 30), 90, (.8, .9, 1), .4)
+    for xm in (11.27, 13.02): add('POINT', G(xm, .45, 40), 35, (.85, .93, 1), .3)
     bgn.inputs[1].default_value = .55 if not night else .3
 
-def render(path, W=576, H=400, ax=272, ay=110):
+def render(path, W=880, H=560, ax=410, ay=116):
     frame(W, H, ax, ay); sc.render.filepath = path; bpy.ops.render.render(write_still=True)
     return color_decode(path)
 
@@ -451,32 +720,43 @@ def save(name, arr, ax, ay):
     meta[name] = [int(x0 - ax), int(y0 - ay), int(x1 - x0), int(y1 - y0)]
 
 ONLY_PARROT = '--parrot' in sys.argv
-ONLY_ROOM = '--room' in sys.argv   # 116차: 방(낮 · 밤)만 다시 굽는다 (카운터 · 앵무새 · 등은 그대로)
+ONLY_ROOM = '--room' in sys.argv   # 116차: 방(낮 · 밤)만 다시 굽는다
+NO_PARROT = '--noparrot' in sys.argv   # 170차: 앵무새는 예전 그림을 옮겨 쓴다 (횃대 자리만큼 meta를 옮긴다)
+if '--fast' in sys.argv: sc.cycles.samples = 12
 room_objs = [] if ONLY_PARROT else new_objs(lambda: room(False))
 for night in (() if ONLY_PARROT else (False, True)):
     if night:
         for o in room_objs: bpy.data.objects.remove(o, do_unlink=True)
         room_objs = new_objs(lambda: room(True))
     lights(night)
-    save(f'shop-room-{"night" if night else "day"}', render(f'{TMP}/room{int(night)}.png'), 272, 110)
+    save(f'shop-room-{"night" if night else "day"}', render(f'{TMP}/room{int(night)}.png'), 410, 116)
 if ONLY_ROOM:
     old = json.load(open(f'{OUT}/shop.json')); old.update(meta); json.dump(old, open(f'{OUT}/shop.json', 'w')); sys.exit(0)
-# 카운터 (방을 가림막 없이 따로)
 for o in room_objs: o.hide_render = True
 lights(False)
 if ONLY_PARROT:
     meta.update(json.load(open(f'{OUT}/shop.json')))
 else:
-    c_objs = new_objs(counter)
-    save('shop-counter', render(f'{TMP}/counter.png'), 272, 110)
-    for o in c_objs: o.hide_render = True
+    # 바닥에 홀로 선 것들: 따로 구워 게임이 사람과 앞뒤를 맞춘다 (32px 띠)
+    for name, fn in (('shop-counter', counter), ('shop-gondola', gondola), ('shop-vitrine', vitrine), ('shop-arms', arms), ('shop-rack-a', rack_a), ('shop-rack-b', rack_b)):
+        objs = new_objs(fn)
+        save(name, render(f'{TMP}/{name}.png'), 410, 116)
+        for o in objs: o.hide_render = True
+if NO_PARROT:
+    old = json.load(open(f'{OUT}/shop.json'))
+    OLD_PERCH = (8.35, 2.45)
+    dx = ((PERCH[0] - PERCH[1]) - (OLD_PERCH[0] - OLD_PERCH[1])) * 32; dy = ((PERCH[0] + PERCH[1]) - (OLD_PERCH[0] + OLD_PERCH[1])) * 16
+    for k in ('shop-parrot-0', 'shop-parrot-1'):
+        v = list(old[k]); v[0] += dx; v[1] += dy; meta[k] = v
+    meta['shop-lamp'] = old['shop-lamp']
+    json.dump(meta, open(f'{OUT}/shop.json', 'w'))
+    print('[shop] done', meta, flush=True); sys.exit(0)
 sc.cycles.samples = 128
 for up in (False, True):
     objs = new_objs(lambda: parrot(up))
     pc = G(*PERCH)
     bpy.context.view_layer.update()
     for o in objs: o.matrix_world = Matrix.Translation(pc) @ Matrix.Scale(1.7, 4) @ Matrix.Translation(-pc) @ o.matrix_world
-    # 80차: 2배로 굽는다 (게임은 반으로 줄여 그린다 — 깃 · 눈테 · 부리 갈고리가 보이게). 자리는 1배 단위로 적는다
     RM[0] = MPP / 2
     save(f'shop-parrot-{int(up)}', render(f'{TMP}/parrot{int(up)}.png', 1152, 800, 544, 220), 544, 220)
     RM[0] = MPP

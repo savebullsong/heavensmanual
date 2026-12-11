@@ -25,21 +25,22 @@ async function loadPixel(u: string): Promise<Texture | null> {
   } catch { return null; }
 }
 
-const HWANG = { x: 4.6, y: 1.55 };
-const TALK_TILE: [number, number] = [4, 3];
-const GOAT_SPOT: [number, number] = [4.5, 6.2]; // 24차: 가게 안 염소가 서는 자리 (문 가까운 바닥)
+// 170차: 방을 1.5배로 넓히며 자리를 모두 옮겼다 (섬 카운터 4.3~9.4 · 뒤 j 2.4~2.95)
+const HWANG = { x: 6.8, y: 1.75 };
+const TALK_TILE: [number, number] = [6, 3];
+const GOAT_SPOT: [number, number] = [6.9, 10.6]; // 24차: 가게 안 염소가 서는 자리 (문 쪽 바닥 · 옷걸이와 보관 우리 사이)
 /** 88차: 지옥 3층 유황새의 흡혈귀 — 카운터 끝 화분 곁 구석에 늘 쭈그려 앉아 바닥만 본다 (그 칸은 앵무새도 비켜 간다) */
-const VAMP_SPOT: [number, number] = [8.55, 4.52]; // 140차: 카운터 끝 앞(7, 3)은 알 둥지가 차지했다 — 오른쪽 벽 구석으로 옮겨 앉는다
+const VAMP_SPOT: [number, number] = [13.55, 7.55]; // 140차 오른쪽 구석 · 170차: 총 거치대 옆
 const VAMP_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'vampire', cols: { 1: '#e6dcd6', 2: '#141216', 3: '#16141a', 4: '#18161c', 5: '#0e0c10', 9: '#7a1018', 10: '#efeae2', 12: '#9a1420', 15: '#0c0a0e' } };
 let vampRoom = false;
-const DOOR_TILE: [number, number] = [1, 7]; // 남서쪽(앞 왼쪽) 벽의 문 안쪽 매트 — 바깥 우주새의 문과 같은 쪽
-const START_FIRST: [number, number] = [4, 5];
-const START_BACK: [number, number] = [2, 6];
+const DOOR_TILE: [number, number] = [1, RD - 1]; // 남서쪽(앞 왼쪽) 벽의 문 안쪽 매트 — 바깥 우주새의 문과 같은 쪽
+const START_FIRST: [number, number] = [6, 6];
+const START_BACK: [number, number] = [2, RD - 2];
 const SPEED = 2.3;
 /** 유황새: 바닥에 선 큰 앵무새 (사람 키쯤), 베스크 자리와 말 거는 칸 */
-const BIRD_START = { x: 3.5, y: 5.5 }; // 35차: 보관 우리를 오른쪽 바닥으로 옮기며 앵무새는 가운데에서
-const CAGE_TILE: [number, number] = [5, 6]; // 35차: 보관 우리 왼쪽에 서는 칸
-const STRAW_TILE: [number, number] = [7, 4]; // 116차: 볏짚 앞에 서는 칸
+const BIRD_START = { x: 6.5, y: 7.5 }; // 35차: 앵무새는 가운데에서
+const CAGE_TILE: [number, number] = [8, 9]; // 35차: 보관 우리 왼쪽에 서는 칸
+const STRAW_TILE: [number, number] = [12, 11]; // 116차: 볏짚 앞에 서는 칸
 let strawRoom = true; // 116차: 볏짚은 현실 우주새에만 (천국에는 없다) · 140차: 지옥 유황새에는 같은 자리에 알 둥지 — 둘 다 '누울 자리'
 const BIRD_SPEED = 1.15;
 /** 유황새의 앵무새: 사람 키로 자라 두 발로 걷는 유황앵무 (사람 NPC처럼 가게 안을 돌아다닌다) */
@@ -54,16 +55,24 @@ function tex(c: HTMLCanvasElement): Texture {
 /** 걸을 수 없는 칸: 카운터와 그 뒤, 창 아래 의자, 화분, 우산꽂이 */
 /** 90차: 등을 올린 높이(px) · 유황새 TV 자리 [왼쪽 벽 j0, j1, 아래 높이 z0] */
 const LAMP_UP = 40;
-const TV_SPOT: [number, number, number] = [5.73, 7.23, 21];
-let hellRoom = false; // 유황새: 바닥에 선 큰 앵무새와 대부업자 베스크 자리도 막는다
+const TV_SPOT: [number, number, number] = [7.55, 9.05, 21]; // 170차: 왼쪽 벽 액자 자리
+/** 170차: 매달린 등 넷 — 카운터 위 둘 · 무기 유리장 위 · 옷걸이 위 (구운 방의 빛과 같은 자리) */
+const LAMPS: [number, number][] = [[5.3, 2.0], [8.5, 2.0], [12.1, 4.7], [4.6, 9.95]];
 function blocked(i: number, j: number) {
   if (i < 0 || j < 0 || i >= RW || j >= RD) return true;
-  if (j <= 2) return true;
-  if (hellRoom && i === 1 && j === 3) return true;
-  if (vampRoom && i === 8 && j === 4) return true; // 88차 흡혈귀 자리 (140차: 오른쪽 벽 구석)
-  if (i === 0 && (j === 3 || j === 4 || j === 5 || j === 7)) return true; // 116차: 선인장 화분은 의자 오른쪽 (0, 3)
-  if (strawRoom && j === 3 && i >= 6 && i <= 8) return true; // 116차: 카운터 끝 앞은 볏짚 더미
-  if ((j === 5 || j === 6) && (i === 6 || i === 7 || i === 8)) return true; // 35차: 보관 우리는 카운터에서 떨어진 앞 오른쪽 바닥 (6~8, 5~6)
+  // 170차: 넓힌 방 — 벽 앞 진열 · 카운터 뒤(주인 자리) · 바닥에 선 진열대 · 보관 우리 · 볏짚
+  if (j === 0) return true; // 뒤 벽: 칼 걸이판 · 총 진열장 · 냉장고 (벽에 바짝 붙지 않는다)
+  if (j <= 2 && i >= 3 && i <= 9) return true; // 섬 카운터와 그 뒤 (주인 자리)
+  if (i <= 1 && j >= 1 && j <= 4) return true; // 왼쪽 벽 방어구 마네킹 둘 · 선인장 화분
+  if (i === 0 && (j === 5 || j === 6)) return true; // 창 아래 긴 의자
+  if (i === 0 && j === RD - 1) return true; // 문 옆 우산꽂이
+  if (j === 2 && i >= 11) return true; // 과자 진열대
+  if (j === 4 && i >= 10) return true; // 무기 유리장
+  if (j === 6 && i >= 10) return true; // 탄약 상자 · 총 거치대
+  if ((j === 9 || j === 10) && i >= 3 && i <= 5) return true; // 옷걸이 둘
+  if (j >= 8 && j <= 10 && i >= 9 && i <= 11) return true; // 보관 우리
+  if (strawRoom && (j === 9 || j === 10) && i >= 11) return true; // 116차 볏짚 · 140차 알 둥지
+  if (vampRoom && i === 13 && j === 7) return true; // 88차 흡혈귀 자리
   return false;
 }
 
@@ -199,7 +208,7 @@ export class ShopRoom {
   setSleep(on: boolean) {
     this.sleeping = on;
     this.path = []; this.pending = null;
-    if (on) { if (this.hellOn) { this.px = 8.1; this.py = 3.45; } else { this.px = 7.62; this.py = 3.55; } this.dir = 'se'; } // 140차: 둥지에서는 몸이 둥지 한가운데에 오게 (발 자리를 오른쪽 아래로)
+    if (on) { const cx = (STRAW.x0 + STRAW.x1) / 2, cy = (STRAW.y0 + STRAW.y1) / 2; if (this.hellOn) { this.px = cx + 0.475; this.py = cy - 0.065; } else { this.px = cx - 0.005; this.py = cy + 0.035; } this.dir = 'se'; } // 140차: 둥지에서는 몸이 둥지 한가운데에 오게 (발 자리를 오른쪽 아래로) · 170차: 볏짚 자리에서 잰다
     else { this.px = STRAW_TILE[0] + 0.5; this.py = STRAW_TILE[1] + 0.5; for (const z of this.zzz) z.g.destroy(); this.zzz = []; }
   }
   private cageItems: HTMLCanvasElement[] = [];
@@ -263,10 +272,10 @@ export class ShopRoom {
     this.parrot.zIndex = PARROT_PERCH.x + PARROT_PERCH.y + 1;
     this.objects.addChild(this.parrot);
     // 29차: 데스크 앞 보관 우리 (맡긴 물건이 몇 개 보인다)
-    this.cage.zIndex = 13.1; // 35차: 우리 한가운데 (앞에 선 사람은 앞으로, 뒤의 사람은 뒤로)
+    this.cage.zIndex = (CAGE.x0 + CAGE.x1 + CAGE.y0 + CAGE.y1) / 2 - 0.3; // 35차: 우리 한가운데 (앞에 선 사람은 앞으로, 뒤의 사람은 뒤로) · 170차: 자리에서 잰다
     this.objects.addChild(this.cage);
     { const d = drawStraw(); this.straw.texture = tex(d.canvas); this.straw.position.set(d.x, d.y); this.straw.zIndex = STRAW.x0 + STRAW.y0 + 0.4; this.objects.addChild(this.straw); } // 116차
-    { const d = drawNest(); this.nestBack.texture = tex(d.back); this.nestFront.texture = tex(d.front); this.nestBack.position.set(d.x, d.y); this.nestFront.position.set(d.x, d.y); this.nestBack.zIndex = 11.0; /* 140차 후속: 카운터 조각(7 · 8번째 · 9.96 · 10.96)보다 앞 — 뒤 테가 카운터 앞면에 잘려 '깨져' 보이던 것 */ this.nestFront.zIndex = 11.7; this.nestBack.visible = this.nestFront.visible = false; this.objects.addChild(this.nestBack, this.nestFront); } // 140차: 누운 몸(8.1 + 3.45)과 그 앞에 선 몸(7.5 + 4.5) 사이
+    { const d = drawNest(); this.nestBack.texture = tex(d.back); this.nestFront.texture = tex(d.front); this.nestBack.position.set(d.x, d.y); this.nestFront.position.set(d.x, d.y); const sc = (STRAW.x0 + STRAW.x1 + STRAW.y0 + STRAW.y1) / 2; this.nestBack.zIndex = sc - 0.14; /* 140차 후속: 누운 몸보다 뒤 · 170차: 볏짚 자리에서 잰다 */ this.nestFront.zIndex = sc + 0.56; this.nestBack.visible = this.nestFront.visible = false; this.objects.addChild(this.nestBack, this.nestFront); } // 140차: 누운 몸(8.1 + 3.45)과 그 앞에 선 몸(7.5 + 4.5) 사이
     this.redrawCage();
     // 유황새: 같은 앵무새가 사람 키만큼 자라 두 발로 가게 안을 걷는다
     this.birdShadow.ellipse(0, 0, 11, 4.5).fill({ color: 0x000000, alpha: 0.3 });
@@ -275,14 +284,14 @@ export class ShopRoom {
     // (대부업자 베스크는 3층 피의 시장의 자기 대부소로 옮겼다)
     // 매달린 등 두 개와 불빛
     this.glow = new Sprite(tex(glowCanvas()));
-    for (const [gx2, gy2] of [[2.4, 2.0], [6.6, 2.0]] as const) {
+    for (const [gx2, gy2] of LAMPS) {
       const lamp = new Sprite(tex(drawLamp()));
       lamp.anchor.set(0.5, 1);
       const [lx, ly] = iso(gx2, gy2);
       lamp.position.set(lx, ly - 50 - LAMP_UP);
       this.topLayer.addChild(lamp);
       this.lampSprites.push(lamp);
-      const glow = gx2 === 2.4 ? this.glow : new Sprite(this.glow.texture);
+      const glow = gx2 === LAMPS[0][0] && gy2 === LAMPS[0][1] ? this.glow : new Sprite(this.glow.texture);
       glow.anchor.set(0.5);
       glow.position.set(lx, ly - 52 - LAMP_UP);
       // 90차: 등 아래 바닥에 번지는 따뜻한 빛 웅덩이
@@ -335,9 +344,19 @@ export class ShopRoom {
       this.objects.addChild(s);
       this.counterSprites.push(s);
     }
+    // 170차: 바닥에 홀로 선 진열대 (과자 · 무기 유리장 · 탄약과 총 거치대 · 옷걸이 둘) — 카운터처럼 32px 띠로 잘라 사람과 앞뒤를 맞춘다
+    for (const pr of k.props) {
+      for (const st of counterStrips(pr.piece)) {
+        const s = new Sprite(st.tex);
+        s.position.set(st.x, st.y);
+        s.zIndex = Math.floor(st.sx / 32 + pr.gy) + 0.5 + pr.gy;
+        this.objects.addChild(s);
+        this.counterSprites.push(s);
+      }
+    }
     this.parrot.anchor.set(0, 0);
     for (const [n, lamp] of this.lampSprites.entries()) {
-      const [gx, gy] = n === 0 ? [2.4, 2.0] : [6.6, 2.0];
+      const [gx, gy] = LAMPS[n];
       const [lx, ly] = iso(gx, gy);
       lamp.texture = k.lamp.tex;
       lamp.anchor.set(0, 0);
@@ -369,7 +388,7 @@ export class ShopRoom {
 
   /** 왼쪽 벽 시계 바늘 (방콕 시각) */
   private drawClock(h: number, m: number) {
-    const [cx, cy] = iso(0.08, 3.55);
+    const [cx, cy] = iso(0.08, 4.65); // 170차: 왼쪽 벽 시계 (마네킹과 창 사이)
     const x0 = cx, y0 = cy - 68;
     const up = [0, -1], right = [0.894, -0.447];
     const hand = (a: number, len: number, col: number) => {
@@ -443,7 +462,7 @@ export class ShopRoom {
   setRealm(r: 'real' | 'ghost' | 'hell' | 'heaven') {
     this.dressKeeper(r === 'hell' ? 'hell' : r === 'heaven' ? 'heaven' : 'real');
     const wasHell = this.hellOn;
-    this.hellOn = hellRoom = r === 'hell';
+    this.hellOn = r === 'hell';
     strawRoom = r === 'real' || r === 'hell'; // 116차: 볏짚은 현실 우주새 · 140차: 지옥 유황새는 알 둥지
     this.straw.visible = r === 'real';
     this.nestBack.visible = this.nestFront.visible = r === 'hell';
@@ -791,7 +810,7 @@ export class ShopRoom {
         const ti = Math.floor(Math.random() * RW), tj = 3 + Math.floor(Math.random() * (RD - 3));
         if (blocked(ti, tj) || (ti === Math.floor(this.px) && tj === Math.floor(this.py)) || Math.hypot(ti - si, tj - sj) < 2) continue;
         const p = roomPath(si, sj, ti, tj);
-        if (p && p.length <= 9) { this.bpath = p; break; }
+        if (p && p.length <= 12) { this.bpath = p; break; }
       }
       this.bwait = 1.5;
       if (!this.bpath.length && Math.random() < 0.5) this.bdir = dirFromTile(this.px - this.bx, this.py - this.by, this.bdir);
@@ -816,7 +835,7 @@ export class ShopRoom {
       const r = Math.random();
       if (r < 0.25) this.kDir = dirFromTile(0, -1, this.kDir); // 뒤 선반을 정리한다
       else if (r < 0.35) this.kDir = 'sw';
-      else { const tx = 2.4 + Math.random() * 4.8; if (Math.abs(tx - this.kx) > 0.6) this.kTo = [tx, 1.42 + Math.random() * 0.26]; }
+      else { const tx = 4.9 + Math.random() * 3.8; if (Math.abs(tx - this.kx) > 0.6) this.kTo = [tx, 1.55 + Math.random() * 0.3]; } // 170차: 섬 카운터 뒤 (4.3~9.4)
     }
     let moving = false;
     if (this.kTo) {
