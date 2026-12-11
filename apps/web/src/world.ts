@@ -7888,10 +7888,10 @@ export class WorldScene {
     this.jobSignT -= dt;
     if (this.jobSignT > 0) return;
     this.jobSignT = this.jobSigns.length ? 2 : 0.5; // 표지가 없을 때는 자주 본다 (구역에 막 들어왔을 때 바로 서게)
-    const on = this.realm === 'real' && !this.zone.interior && !this.zone.hell && !!this.hooks.jobOpt && this.zone.city !== 'paris'; // 160차 파리 시험 구역: 일자리 체계는 아직
+    const on = this.realm === 'real' && !this.zone.interior && !this.zone.hell && !!this.hooks.jobOpt; // 160차 파리 시험 구역에서는 껐다 → 170차: 파리도 일한다 (164차에 도시 체계가 다 들어왔는데 표지만 꺼져 있었다)
     const ks: number[] = [];
     if (on) this.zone.buildings.forEach((_, k) => { if (this.hooks.jobOpt!(k)?.post) ks.push(k); });
-    const tag = dictFor(this.zone.city === 'seoul' || /^seoul-/.test(this.zone.id) ? 'ko' : this.zone.city === 'hk' || this.zone.city === 'paris' ? 'en' : 'th').jobSignTag; // 120차: 구인 표지도 그 나라 말로 (서울 · 방콕 · 홍콩 영어)
+    const tag = this.zone.city === 'paris' ? 'ON RECRUTE' : dictFor(this.zone.city === 'seoul' || /^seoul-/.test(this.zone.id) ? 'ko' : this.zone.city === 'hk' ? 'en' : 'th').jobSignTag; // 170차: 파리는 프랑스어 표지 // 120차: 구인 표지도 그 나라 말로 (서울 · 방콕 · 홍콩 영어)
     const key = `${Math.floor(Date.now() / 3600e3)}|${tag}|${ks.join(',')}`;
     if (key === this.jobSignKey) return;
     this.jobSignKey = key;

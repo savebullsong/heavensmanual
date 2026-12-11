@@ -14,7 +14,7 @@ import { realTemp, hellTemp, indoorTemp, weakHvac, heatSev, coldSev, strain as t
 import './canvasfix.ts'; // 29차: 맨 먼저 — 2D 캔버스를 메모리 쪽에
 import { Application } from 'pixi.js';
 import './style.css';
-import { WorldScene, ATK_INTERVAL, BOSS_BACK_S, SEOUL_WAGE, type WorldHooks, type Stance, type RemoteInfo, setGfxCompat, gfxCompat, gfxSelfTest, fireflyFloor, gkPatrolFloor, setInvadeForce } from './world.ts';
+import { WorldScene, ATK_INTERVAL, BOSS_BACK_S, SEOUL_WAGE, WAGE_PER_HOUR, type WorldHooks, type Stance, type RemoteInfo, setGfxCompat, gfxCompat, gfxSelfTest, fireflyFloor, gkPatrolFloor, setInvadeForce } from './world.ts';
 import { ShopRoom, type ShopTarget } from './shoproom.ts';
 import { Dialog } from './dialog.ts';
 import { openLookPanel, lookPanelInsets, type WearOpt, type LookPick } from './lookpanel.ts';
@@ -6268,7 +6268,9 @@ async function ghostParrot() {
 }
 
 // ───────── 116차 일자리 · 피로 누적 · 굶주림 · 노숙 · 볏짚 ─────────
-const jobMul = (city?: string) => (city === 'seoul' || city === 'hk' || city === 'paris' ? SEOUL_WAGE : 1); // 164차 파리 시급도 서울 쪽
+/** 170차 파리 시급: 프랑스 최저임금(SMIC) 시간당 €12.31 (2026-06-01부터) — 방콕 기준 시급에 곱하는 수 (서울 · 홍콩은 서울 최저임금 기준) */
+const PARIS_WAGE = 12.31 / EUR_RATE / WAGE_PER_HOUR;
+const jobMul = (city?: string) => (city === 'paris' ? PARIS_WAGE : city === 'seoul' || city === 'hk' ? SEOUL_WAGE : 1); // 164차 파리 시급도 서울 쪽 → 170차: 파리는 SMIC 기준
 /** 지금 서 있는 거리 (건물 안이면 바깥 거리) */
 function outerZone(): Zone | null { return world?.zone.interior ? street?.zone ?? null : world?.zone ?? null; }
 function isMyJob(z: Zone, b: Building) { const j = state.job; return !!j && j.z === z.id && j.i0 === b.i0 && j.j0 === b.j0; }
