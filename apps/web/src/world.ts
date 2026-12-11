@@ -784,6 +784,8 @@ export interface WorldHooks {
   /** 116차: 공고를 눌렀다 (공고 창) · 일터 문 앞에서 '퇴사하기' */
   jobPost?(k: number): void;
   jobQuit?(): void;
+  /** 170차 후속: 가게 앞에서 일하다 눌러 멈췄다 (사장이 한마디) */
+  workStopped?(): void;
   /** 116차: 일하러 가도 되나 (닫힌 시간 · 일터가 아님이면 main이 알리고 null) — 하루를 꽉 채울 때 깎일 체력(최대 체력의 몫) */
   jobStart?(k: number): { drain: number } | null;
   /** 116차: 일하는 동안 매 틱 — main이 받을 돈 · 피로 · 근무 시간을 쌓는다. done = 8시간을 채웠다 */
@@ -14376,7 +14378,7 @@ export class WorldScene {
     { const k = this.jobSignAt(gx, gy); if (k !== null && !this.working?.on && !this.workIn) { this.hooks.jobPost?.(k); return; } } // 117차: 구인 표지를 누르면 공고
     const L = t();
     // 일하는 중이면: 어디를 누르든 일을 그만두고 가게에서 나온다
-    if (this.working?.on) { this.stopWork(); return; }
+    if (this.working?.on) { this.stopWork(); this.hooks.workStopped?.(); return; }
     if (this.workIn) return; // 가게 안에서 일하는 중: 조작 없음 (위쪽 '그만두기')
     if (this.hound && !this.hound.leaving && this.hound.contains(gx, gy)) { this.hooks.say(L.mibnap, L.mibnapLook); return; }
     // 156차(4): 번호표 기계를 누르면 바로 옆까지 걸어가 뽑는다 (예전엔 옆 칸에 서야만 떠서 찾기 어려웠다)

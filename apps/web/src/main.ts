@@ -72,6 +72,7 @@ import { unlockAudio, isMuted, setMuted, plunge, chime } from './sfx.ts';
 import { playOpening, playLogo } from './opening.ts';
 import { succLines, succRegion } from './i170s.ts';
 import { X170c } from './i170c.ts';
+import { X170j } from './i170j.ts';
 import { initSocial, setLootReq, partyInvite, tradeInvite, splitCash, rollLoot, refreshParty, tradePeerGone, partyNow } from './social.ts';
 import { hellPassage, heavenPassage, borderPassage, type Passage } from './passage.ts';
 import { artUrl } from './art.ts';
@@ -879,6 +880,8 @@ async function parrotFee(sel: { r: { key: string; it: ItemDef; n: number; ammo?:
   if (el) C.ellipse = function (x: number, y: number, rx: number, ry: number, rot: number, a0: number, a1: number, ccw?: boolean) { return el.call(this, x, y, rx > 0 ? rx : 0, ry > 0 ? ry : 0, rot, a0, a1, ccw); };
   C.arc = function (x: number, y: number, r: number, a0: number, a1: number, ccw?: boolean) { return ar.call(this, x, y, r > 0 ? r : 0, a0, a1, ccw); };
 }
+/** 170차 후속: 회원이면 켤 때 자리 잡기의 답 (false = 서버 것을 불러와 곧 다시 연다) */
+let claimGate: Promise<boolean> | null = null;
 async function boot() {
   await app.init({ width: window.innerWidth, height: window.innerHeight, background: '#14110f', antialias: false, autoDensity: true, resolution: Math.min(DOT3 ? 3 : 2, window.devicePixelRatio || 1) }); // 31차: 도트 3배 시험 중에는 3배 화면까지
   // 61차 후속: 빛 효과 단순하게 — 영혼 설정에서 고른 값, 고르지 않았으면 이 기기 그래픽 시험 결과(슬림젯 등에서 화면이 하얗게 번쩍이던 것)
@@ -923,6 +926,8 @@ async function boot() {
     let tick = 0;
     app.ticker.add(() => { if (++tick < 30 || rzT) return; tick = 0; fit(); }); // 알림을 놓쳐도 (크기가 같으면 아무 일도 하지 않는다)
   }
+  // 170차 후속: 회원은 자리 잡기의 답을 먼저 (길어야 4초) — 다른 기기의 더 새 진행을 불러와 다시 열 거라면 이 기기의 옛 진행으로 세상을 열지 않는다
+  if (claimGate && !(await Promise.race([claimGate, sleepMs(4000).then(() => true)]))) return;
   ui.hidden = true;
   shop = new ShopRoom(app, bodyLook(), false, shopLabels());
   shop.onArrive = onShopArrive;
@@ -1891,6 +1896,7 @@ const hooks: WorldHooks = {
   jobOpt(k) { return jobOptFor(k); },
   jobPost(k) { openJobPost(k); },
   jobQuit() { void jobQuitTalk(); },
+  workStopped() { void workStopTalk(false); }, // 170차 후속: 거리(가게 앞)에서 일하다 눌러 멈췄다
   jobStart(k) { return jobStartAt(k); },
   trait: () => trait(), // 122차 환생 특성
   nation: () => state.nation, // 162차 파리 기자
@@ -6488,6 +6494,18 @@ async function jobQuitTalk() {
   else toast(L.jobQuitDone);
   if (world?.isWorkingInside) world.stopWorkInside();
   save(state); renderHud();
+}
+/** 170차 후속: 일을 중간에 멈췄다 — 사장이 받을 돈을 장부에 단다고 말하고, 언제 받는지 한 줄 (예전엔 말없이 나와 '보상 없이 끝났다'로 보였다) */
+async function workStopTalk(leave: boolean) {
+  const j = state.job;
+  if (!j || busy || dlg.isOpen) { if (leave) leaveInterior(); return; }
+  const X = X170j[lang()], owed = j.owed >= 0.01;
+  busy = true;
+  dlg.open({ name: `${j.name} · ${t().jobBoss}` });
+  await dlg.say(owed ? pick(X.stopLines).replace('{n}', moneyText(j.owed)) : pick(X.stopNone));
+  dlg.close(); busy = false;
+  if (owed) toast(X.stopNote, undefined, 6000);
+  if (leave) leaveInterior();
 }
 /** 내 일터 사장에게 말을 걸었다: 퇴사 · 가게 이용 */
 async function bossTalk() {
@@ -13301,7 +13319,7 @@ function renderHud() {
   paintTemp(); // 156차(2): 상태창을 다시 지으면 기온 칸이 숨은 채로 남았다 (기온이 1도 바뀔 때까지 — 기기에 따라 몇 분씩 안 보였다)
   const pkb = hud.querySelector('.to-pk') as HTMLButtonElement | null;
   if (pkb) pkb.onclick = () => togglePk();
-  hud.querySelector('.work-stop')?.addEventListener('click', () => { world?.stopWorkInside(); leaveInterior(); });
+  hud.querySelector('.work-stop')?.addEventListener('click', () => { world?.stopWorkInside(); void workStopTalk(true); }); // 170차 후속: 사장이 한마디 하고 나온다
   const lb = hud.querySelector('.live') as HTMLButtonElement | null;
   if (lb) lb.onclick = () => openSignup('signup');
   updateHud();
@@ -13960,8 +13978,8 @@ initSocial({
   present: (id) => !!world?.hasRemote(id),
   nameOf: (id) => world?.remoteName(id) ?? '',
   cur: () => inHell()
-    ? { label: t().notesLabel, get: () => hellState().notes, add: (n) => { hellState().notes = Math.max(0, hellState().notes + n); updateHud(); }, fmt: (n) => priceText(n, true) }
-    : { label: t().wallet, get: () => state.wallet ?? 0, add: (n) => { state.wallet = Math.max(0, (state.wallet ?? 0) + n); updateHud(); }, fmt: (n) => moneyText(n) },
+    ? { label: t().notesLabel, get: () => hellState().notes, add: (n) => { hellState().notes = Math.max(0, hellState().notes + n); updateHud(); }, fmt: (n) => priceText(n, true), unit: 1, int: true }
+    : { label: t().wallet, get: () => state.wallet ?? 0, add: (n) => { state.wallet = Math.max(0, (state.wallet ?? 0) + n); updateHud(); }, fmt: (n) => moneyText(n), unit: wonRate(), int: false }, // 170차: 거래 입력칸은 보이는 단위로
   bag: () => { const eq = new Set(Object.values(state.equip ?? {})); return Object.entries(state.bag ?? {}).filter(([k, n]) => n > 0 && !(eq.has(k) && n <= 1) && !itemByKey(k)?.one).map(([k, n]) => ({ key: k, n: eq.has(k) ? n - 1 : n, name: itemByKey(k)?.name[lang()] ?? k })).filter((x) => x.n > 0 && !!itemByKey(x.key)); },
   verify: async (peer, sig, give) => { save(state); await net.pushSave(state, true); return net.tradeCheck(peer, sig, give); }, // 78차 서버 검증
   give: (key, n) => { const it = itemByKey(key); if (!it) return; for (let k = 0; k < n; k++) addToBag(it); if (document.querySelector('.bag-panel')) renderBag(); renderQuick(); },
@@ -15769,21 +15787,26 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 if (net.account()) net.loadServer().then((r) => { if (!r) renderHud(); else net.nudge(); });
 // 101차 후속 접속 잠금: 켤 때 자리를 잡는다. 이 기기가 마지막으로 올린 뒤에 다른 기기 · 창이 저장했으면 그쪽이 더 새것 → 불러와 다시 연다
 const SYNC_NOTE = 'heavensmanual.syncnote';
-async function startClaim() {
-  const prev = net.syncedAt(), acc = net.account();
+/** 170차 후속: 시작 화면이 열리기 전에 자리 잡기를 기다린다 — 서버 것을 불러와 다시 열 거라면 이 기기의 옛 진행(예: 받을 돈 0)을 잠깐이라도 보이지 않게. false = 곧 다시 연다 */
+async function startClaim(): Promise<boolean> {
+  const prev = net.syncedAt(), acc = net.account(), pend = net.pushPend();
   const r = await net.claim();
-  if (!r || tabAsleep) return;
-  const srv = r.save && typeof r.save === 'object' ? (r.save as typeof state) : null;
+  if (!r || tabAsleep) return true;
+  const srv = r.save && typeof r.save === 'object' ? (r.save as typeof state & { pushId?: string }) : null;
+  // 170차 후속: 서버 것이 이 기기가 마지막으로 올리려 한 바로 그 저장본이면(창을 닫느라 대답만 못 받았다) 더 새것이 아니다 — 켤 때마다 다시 열리던 것
+  const mine = !!srv && !!acc && !!pend && pend.u === acc.username && srv.pushId === pend.id;
   // 122차 후속: 이 기기가 이 계정의 삶을 올린 적이 없거나(다른 계정의 삶일 수 있다) 서버 것이 더 새것이면 서버 것을 불러온다 — 이 기기의 삶을 그 계정에 덮어쓰지 않는다
-  if (srv && acc && (!prev || prev.u !== acc.username || (r.at && Date.parse(r.at) > Date.parse(prev.at)))) {
+  if (srv && acc && !mine && (!prev || prev.u !== acc.username || (r.at && Date.parse(r.at) > Date.parse(prev.at)))) {
     net.freezePush(); save(srv); freezeSaves(); if (r.at) net.markSynced(r.at);
     try { sessionStorage.setItem(SYNC_NOTE, '1'); } catch { /* 무시 */ }
     location.reload();
-    return;
+    return false;
   }
+  if (mine && r.at) net.markSynced(r.at);
   void net.pushSave(state, true); // 자리를 잡았으면 지금 것을 바로 올려 둔다 (마지막으로 올린 시각도 남긴다)
+  return true;
 }
-if (net.account()) void startClaim();
+if (net.account()) claimGate = startClaim().catch(() => true);
 try { if (sessionStorage.getItem(SYNC_NOTE)) { sessionStorage.removeItem(SYNC_NOTE); setTimeout(() => toast(t().syncLoaded, 'good'), 2200); } } catch { /* 무시 */ }
 // 화면이 다시 보이면 곧바로 한 번 올려 본다 — 그사이 다른 기기가 자리를 가져갔으면 바로 쉰다
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && net.account() && !tabAsleep) void net.pushSave(state, true); });

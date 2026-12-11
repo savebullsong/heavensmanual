@@ -19,7 +19,8 @@ export interface SocialCtx {
   present(id: string): boolean;
   nameOf(id: string): string;
   /** 지금 세계의 돈 (지옥 = 노전 · 그 밖 = 지갑) */
-  cur(): { label: string; get(): number; add(n: number): void; fmt(n: number): string };
+  /** 170차: unit = 보이는 돈 하나가 바트로 얼마인가의 거꾸로 (원 40 · 유로 0.026 · 지옥 노전 1) — 입력칸은 보이는 단위로 받는다 · int = 노전처럼 정수만 */
+  cur(): { label: string; get(): number; add(n: number): void; fmt(n: number): string; unit: number; int: boolean };
   /** 거래에 낼 수 있는 가방 물건 (차고 있는 것 빼고) */
   bag(): { key: string; n: number; name: string }[];
   give(key: string, n: number): void;
@@ -210,11 +211,13 @@ export function refreshParty() { if (party) renderChip(); }
 // ───────── 거래 ─────────
 let trade: { with: string; name: string; mine: Offer; theirs: Offer; myLock: boolean; theirLock: string | null; el: HTMLElement; verifying?: boolean; changed?: Set<string>; changedAt?: number; pick?: string | null } | null = null;
 const sigOf = (a: Offer, b: Offer) => JSON.stringify([a, b]);
+/** 170차: 거래하는 돈은 바트로 센트(0.01)까지 — 양쪽이 같은 수를 갖게 한 번 더 맞춘다 */
+const cents = (n: number) => Math.round(n * 100) / 100;
 const cleanOffer = (o: unknown): Offer | null => {
   const r = o as Offer | undefined;
   if (!r || !Array.isArray(r.items)) return null;
   const items = r.items.slice(0, 12).map((x) => ({ key: String(x?.key ?? ''), n: Math.max(1, Math.min(999, Math.floor(Number(x?.n) || 1))) })).filter((x) => ctx!.itemName(x.key));
-  return { items, money: Math.max(0, Math.min(1e9, Math.floor(Number(r.money) || 0))) };
+  return { items, money: Math.max(0, Math.min(1e9, cents(Number(r.money) || 0))) }; // 170차: 바트를 센트까지 (유로 · 홍콩 달러로 낸 돈이 바트 정수로 깎이지 않게)
 };
 export function tradeInvite(id: string, name: string) {
   if (!ctx) return;
@@ -345,10 +348,14 @@ function drawTrade() {
     const m = mk('div', 't2-money' + (who === 'theirs' && recent && tr.changed!.has('$') ? ' changed' : ''));
     m.append(mk('span', 'lb', c.label));
     if (who === 'mine') {
-      const mi = mk('input', 't2-mi') as HTMLInputElement; mi.type = 'number'; mi.inputMode = 'numeric'; mi.min = '0'; mi.max = String(Math.floor(c.get())); mi.value = tr.mine.money ? String(tr.mine.money) : ''; mi.placeholder = '0';
-      const setM = (v: number) => { tr.mine.money = Math.max(0, Math.min(Math.floor(c.get()), Math.floor(v) || 0)); sendOffer(); };
-      mi.onchange = () => setM(Number(mi.value));
-      const allB = mk('button', 't2-mall', X.all); allB.onclick = () => setM(c.get());
+      // 170차: 입력칸은 보이는 돈의 단위로 (파리 €8 → 바트 307.69) — 예전엔 적은 수를 바트로 받아 €8이 €0.21로 넘어갔다
+      const dec = c.int || c.unit >= 1 ? 0 : 2, step = dec ? '0.01' : '1';
+      const have = () => (c.int ? Math.floor(c.get()) : Math.floor(c.get() * 100 + 1e-6) / 100); // 가진 것보다 넘치지 않게 내림
+      const shown = (baht: number) => String(+(baht * c.unit).toFixed(dec));
+      const mi = mk('input', 't2-mi') as HTMLInputElement; mi.type = 'number'; mi.inputMode = dec ? 'decimal' : 'numeric'; mi.min = '0'; mi.step = step; mi.max = shown(have()); mi.value = tr.mine.money ? shown(tr.mine.money) : ''; mi.placeholder = c.fmt(0);
+      const setM = (baht: number) => { const v = Math.max(0, Math.min(have(), Number.isFinite(baht) ? baht : 0)); tr.mine.money = c.int ? Math.floor(v) : cents(Math.floor(v * 100 + 1e-6) / 100); sendOffer(); };
+      mi.onchange = () => setM((Number(mi.value) || 0) / c.unit);
+      const allB = mk('button', 't2-mall', X.all); allB.onclick = () => setM(have());
       m.append(mi, allB);
     } else m.append(mk('b', '', c.fmt(o.money)));
     col.appendChild(m);

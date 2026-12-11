@@ -380,6 +380,9 @@ export function freezePush() { pushFrozen = true; }
 /** 101차 후속 접속 잠금: 이 페이지(창 · 기기 한 번 켬)의 표식 — 서버는 마지막으로 자리를 잡은 표식의 저장만 받는다 */
 export const CLIENT_ID = (() => { try { return crypto.randomUUID().replace(/-/g, '').slice(0, 20); } catch { return Math.random().toString(36).slice(2, 12) + Date.now().toString(36); } })();
 const SYNC_KEY = 'heavensmanual.synced';
+/** 170차 후속: 이 기기가 마지막으로 올리려 한 저장본의 표식 (대답을 받기 전에 적는다) */
+const PEND_KEY = 'heavensmanual.pushpend';
+export function pushPend(): { u: string; id: string } | null { try { const v = JSON.parse(localStorage.getItem(PEND_KEY) ?? 'null'); return v && typeof v.id === 'string' && typeof v.u === 'string' ? v : null; } catch { return null; } }
 /** 이 기기가 마지막으로 서버에 올린 시각 (서버 시계) — 켤 때 서버 것이 더 새것인지 가린다 */
 export function syncedAt(): { u: string; at: string } | null { try { const v = JSON.parse(localStorage.getItem(SYNC_KEY) ?? 'null'); return v && typeof v.at === 'string' ? v : null; } catch { return null; } }
 export function markSynced(at: string) { const a = account(); if (!a) return; try { localStorage.setItem(SYNC_KEY, JSON.stringify({ u: a.username, at })); } catch { /* 무시 */ } }
@@ -417,7 +420,11 @@ export async function pushSaveR(save: unknown, force = false): Promise<'ok' | 't
   if (pushFrozen || pushHeld || account()?.username !== a.username) return 'none';
   const s = JSON.stringify(save);
   if (!force && s === lastSaved) return 'ok';
-  const r = await rpc<{ ok?: boolean; at?: string; error?: string }>('hm_save2', { p_token: a.token, p_save: save, p_client: CLIENT_ID });
+  // 170차 후속: 올리는 저장본마다 표식을 달고 기기에 먼저 적어 둔다 — 창을 닫는 사이 대답을 못 받아도, 다음에 켤 때 서버 것이 '이 기기가 마지막으로 올린 것'인지 알아본다
+  const pushId = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  try { localStorage.setItem(PEND_KEY, JSON.stringify({ u: a.username, id: pushId })); } catch { /* 무시 */ }
+  const body = save && typeof save === 'object' ? { ...(save as Record<string, unknown>), pushId } : save;
+  const r = await rpc<{ ok?: boolean; at?: string; error?: string }>('hm_save2', { p_token: a.token, p_save: body, p_client: CLIENT_ID });
   if (!r || typeof r !== 'object') return 'fail';
   if ('error' in r && r.error === 'taken') { pushFrozen = true; takenHook?.(); return 'taken'; }
   if ('error' in r && r.error === 'session') { sessionLost(); return 'fail'; }
@@ -427,7 +434,7 @@ export async function pushSaveR(save: unknown, force = false): Promise<'ok' | 't
   return 'ok';
 }
 /** 122차 후속: 이 기기가 어느 계정의 삶을 올렸는지 잊는다 (로그아웃하고 기기의 삶을 비울 때) */
-export function forgetDevice() { try { localStorage.removeItem(SYNC_KEY); } catch { /* 무시 */ } lastSaved = ''; }
+export function forgetDevice() { try { localStorage.removeItem(SYNC_KEY); localStorage.removeItem(PEND_KEY); } catch { /* 무시 */ } lastSaved = ''; }
 /** 47차 프로필 꾸미기: 칭호 · 소개 · 연락처 · 링크(http/https) · 색 · 테두리 */
 export interface ProfileDecor { intro: string; contact: string; title?: string; link?: string; theme?: string; frame?: string }
 export async function setProfile(p: ProfileDecor, email: string) {
