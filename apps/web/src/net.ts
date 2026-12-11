@@ -560,13 +560,19 @@ const srvSimDevice = (() => {
  *   켜진 층은 서버가 괴물을 굴리는 방(hell-N~sim)으로 들어간다. 옛 판 게임은 원래 방(hell-N)에 남아 서로 섞이지 않는다.
  *   마지막으로 읽은 값을 기기에 적어 둔다 — 설정을 읽기 전 첫 구역에서 남과 다른 방에 들어가 서로 안 보이는 일이 없게 (135차와 같다)
  */
-export type SrvMobsCfg = { mode: 'off' | 'floors' | 'all'; floors: number[]; /** 166차 4-5a: 현실 거리의 적도 서버가 */ street?: boolean };
+/** 170차: 거리의 적을 서버가 맡는 도시 — true = 모든 도시 (166차 옛 꼴) · 배열 = 고른 도시만 */
+export const STREET_CITIES = ['bkk', 'seoul', 'hk', 'paris'] as const;
+export type StreetCity = (typeof STREET_CITIES)[number];
+export type SrvMobsCfg = { mode: 'off' | 'floors' | 'all'; floors: number[]; /** 166차 4-5a: 현실 거리의 적도 서버가 · 170차: 도시별 */ street?: true | StreetCity[] };
 const SRVMOBS_KEY = 'heavensmanual.srvmobs';
 export function parseSrvMobs(v: unknown): SrvMobsCfg {
   const o = (v && typeof v === 'object' ? v : {}) as { mode?: unknown; floors?: unknown };
   const mode = o.mode === 'all' || o.mode === 'floors' ? o.mode : 'off';
   const floors = Array.isArray(o.floors) ? [...new Set(o.floors.map(Number).filter((f) => Number.isInteger(f) && f >= 1 && f <= 13))].sort((a, b) => a - b) : [];
-  return { mode, floors, ...((o as { street?: unknown }).street === true ? { street: true } : {}) };
+  const st = (o as { street?: unknown }).street;
+  const cities = Array.isArray(st) ? STREET_CITIES.filter((c) => st.includes(c)) : [];
+  const street: true | StreetCity[] | undefined = st === true || cities.length === STREET_CITIES.length ? true : cities.length ? cities : undefined;
+  return { mode, floors, ...(street ? { street } : {}) };
 }
 let srvMobsCfg: SrvMobsCfg = (() => { try { return parseSrvMobs(JSON.parse(localStorage.getItem(SRVMOBS_KEY) ?? 'null')); } catch { return parseSrvMobs(null); } })();
 /** 이 지옥 층은 서버가 괴물을 움직이는가 (전용 서버 길일 때만 · 1~13층) */
@@ -588,8 +594,10 @@ const srvStreetDevice = (() => {
 })();
 /** 166차 4-5a: 이 현실 구역은 서버가 거리의 적을 움직이는가 (전용 서버 길일 때만 · 관리자 스위치 「거리의 적 — 서버가 움직임」) */
 export function srvStreetFor(zoneId: string) {
-  if (netMode !== 'coly' || !/^(bkk|seoul|hk|paris)-[a-z0-9-]+$/.test(zoneId)) return false;
-  return srvStreetDevice || !!srvMobsCfg.street;
+  const m = /^(bkk|seoul|hk|paris)-[a-z0-9-]+$/.exec(zoneId);
+  if (netMode !== 'coly' || !m) return false;
+  const st = srvMobsCfg.street;
+  return srvStreetDevice || st === true || (Array.isArray(st) && st.includes(m[1] as StreetCity)); // 170차: 도시별로 켠다 (파리부터 시험)
 }
 /** 구역 → 실시간 방 이름 (지옥 들판이고 서버 몹 층이면 …~sim · 166차: 현실 거리이고 서버가 거리의 적을 굴리면 …~sim) */
 export function hellKey(zoneId: string) { const m = /^hell-(\d+)$/.exec(zoneId); if (m) return srvSimFor(Number(m[1])) ? `${zoneId}~sim` : zoneId; return srvStreetFor(zoneId) ? `${zoneId}~sim` : zoneId; }

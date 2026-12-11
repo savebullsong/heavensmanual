@@ -874,7 +874,7 @@ function adminNet() {
   const card = h('section', 'card hunger');
   const stat = h('p', 'status', '불러오는 중…');
   card.append(stat);
-  type SM = { mode: 'off' | 'floors' | 'all'; floors: number[]; street?: boolean };
+  type SM = { mode: 'off' | 'floors' | 'all'; floors: number[]; street?: true | string[] };
   type NC = { mode?: 'sb' | 'coly'; url?: string; srvmobs?: SM };
   void (async () => {
     let cur: NC = {};
@@ -924,24 +924,35 @@ function adminNet() {
     for (const i of [smOff, smFl, smAll, ...flBoxes]) i.onchange = smDraw;
     smDraw();
     smBox.append(s1, s2, fl, s3, smSum);
-    // 166차 4-5a: 현실 거리의 적 — 서버가 움직임 (켬 / 끔)
+    // 166차 4-5a: 현실 거리의 적 — 서버가 움직임 · 170차: 도시마다 따로 켠다 (파리부터 시험)
     const stBox = h('div', 'srv-mobs');
-    stBox.append(h('h4', '', '거리의 적 — 서버가 움직임'));
-    const stL = h('label', 'hg-on'); const stOn = h('input') as HTMLInputElement; stOn.type = 'checkbox'; stOn.checked = cur.srvmobs?.street === true;
-    stL.append(stOn, h('span', '', ' 켬 (방콕 · 서울 · 홍콩 · 파리 모든 구역)'));
+    stBox.append(h('h4', '', '거리의 적 — 서버가 움직임 (도시별)'));
+    const CITY: [string, string][] = [['bkk', '방콕'], ['seoul', '서울'], ['hk', '홍콩'], ['paris', '파리']];
+    const curSt = cur.srvmobs?.street;
+    const stRow = h('div', 'st-cities');
+    const stBoxes = CITY.map(([c, name]) => {
+      const l = h('label', 'hg-on'); const i = h('input') as HTMLInputElement; i.type = 'checkbox'; i.value = c;
+      i.checked = curSt === true || (Array.isArray(curSt) && curSt.includes(c));
+      l.append(i, h('span', '', ` ${name}`)); stRow.append(l);
+      return i;
+    });
     const stSum = h('p', 'hg-sum');
-    const stDraw = () => { stSum.textContent = stOn.checked
-      ? '켜져 있습니다 — 불량배 · 취객 · 강도 · 마피아 · 무에타이 파이터 · 행동대장 · 무협소설 중독자 · 사자탈, 그리고 필드 보스(마피아 두목 · 방콕의 대식자 · 홍콩 부두의 로팅 · 파리의 사막메뚜기)를 서버가 움직입니다. 방장 기기가 나가도 끊기지 않고, 모두에게 같은 자리 · 같은 체력으로 보입니다. 필드 보스는 구역마다 하나를 모두가 함께 잡고, 몫은 준 피해만큼 나눕니다. 행인 · 파리 복면 무리 · 소매치기 · 수금원 · 화난 택시 기사는 아직 방장 기기가 맡습니다 (소매치기 · 수금원은 이 판에서 나오지 않습니다). 거리의 적이 떨구는 돈 · 무기 · 드문 물건도 서버가 준 피해만큼 나눠 모두의 화면에 같은 더미로 떨굽니다 (저마다 3초 먼저 주울 권리 · 확률 · 돈 배수는 드랍 설정의 도시별 값 그대로). 선행 · 악행 기록(카르마)은 아직 쓰러뜨린 사람 기기가 셈합니다. 전용 서버 길에서만 적용됩니다.'
-      : '꺼져 있습니다 — 거리의 적은 지금처럼 각 방의 방장 기기가 움직입니다.'; };
-    stOn.onchange = stDraw; stDraw();
-    stBox.append(stL, stSum);
+    const stDraw = () => {
+      const on = CITY.filter((_, k) => stBoxes[k].checked).map(([, n]) => n);
+      stSum.textContent = on.length
+        ? `${on.length === CITY.length ? '모든 도시' : on.join(' · ')}에서 켜져 있습니다 — 그 도시의 불량배 · 취객 · 강도 · 마피아 · 행동대장 · 소매치기 · 수금원 · 화난 택시 기사 · 행인 싸움, 필드 보스, 아속의 무에타이 고수(현실 경비병)를 서버가 움직입니다. 방장 기기가 나가도 끊기지 않고 모두에게 같은 자리 · 같은 체력으로 보입니다.`
+        : '꺼져 있습니다 — 거리의 적은 지금처럼 각 방의 방장 기기가 움직입니다.';
+    };
+    for (const i of stBoxes) i.onchange = stDraw;
+    stDraw();
+    stBox.append(stRow, stSum);
     const saveB = h('button', 'primary', '저장');
     const st2 = h('span', 'muted');
     saveB.onclick = async () => {
       const u = url.value.trim().replace(/\/$/, '');
       if (u && !/^https:\/\/[a-z0-9.-]+$/i.test(u)) { st2.textContent = ' 주소는 https:// 로 시작하는 서버 주소만 넣을 수 있습니다.'; return; }
       const picked = flBoxes.filter((i) => i.checked).map((i) => Number(i.value));
-      const data: NC = { mode: rCo.checked ? 'coly' : 'sb', ...(u ? { url: u } : {}), srvmobs: { mode: smAll.checked ? 'all' : smFl.checked && picked.length ? 'floors' : 'off', floors: picked, ...(stOn.checked ? { street: true } : {}) } };
+      const data: NC = { mode: rCo.checked ? 'coly' : 'sb', ...(u ? { url: u } : {}), srvmobs: { mode: smAll.checked ? 'all' : smFl.checked && picked.length ? 'floors' : 'off', floors: picked, ...(() => { const on = stBoxes.filter((i) => i.checked).map((i) => i.value); return on.length === CITY.length ? { street: true as const } : on.length ? { street: on } : {}; })() } };
       saveB.disabled = true; st2.textContent = ' 저장 중…';
       try {
         const r = await fetch('api/config', { method: 'POST', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: JSON.stringify({ key: 'net', data }) });

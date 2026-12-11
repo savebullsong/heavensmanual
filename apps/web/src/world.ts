@@ -105,6 +105,8 @@ const SUCC_WING: Record<number, [number, number, number, number]> = {
 /** 113차 홍콩: 빨간 택시가 가장 흔하고 · 2층 버스 · 툭툭 · 오토바이 택시 없음 */
 const HK_CARS = ['taxi-hk', 'taxi-hk', 'taxi-hk', 'taxi-hk', 'sedan-white', 'sedan-black', 'sedan-silver', 'sedan-silver', 'van-white', 'van-white', 'suv-black', 'hatch-white', 'bus-hk', 'bus-hk'];
 /** 160차 파리: 작은 해치백 · 검은 세단(택시 대신 · 아직 파리 택시 그림은 없다) · 은색 · 흰 승합차 · 오토바이 — 툭툭 · 픽업 · 분홍 택시 없음 */
+/** 170차: 파리 택시는 열에 넷 남짓 손님을 태우고 달린다 (지붕 불 빨강) */
+const parisCab = (m: string) => (m === 'taxi-paris' && Math.random() < 0.45 ? 'taxi-paris-busy' : m);
 const PARIS_CARS = ['hatch-white', 'hatch-white', 'hatch-mint', 'hatch-yellow', 'sedan-black', 'sedan-black', 'sedan-silver', 'sedan-silver', 'sedan-white', 'sedan-blue', 'suv-black', 'van-white', 'moto', 'taxi-paris', 'taxi-paris', 'bus-tour', 'bus-tour']; // 164차: 파리 택시 (검은 차 · 흰 표시등) · 지붕 없는 2층 관광버스
 const SEOUL_CARS = ['sedan-white', 'sedan-white', 'sedan-black', 'sedan-silver', 'sedan-silver', 'sedan-blue', 'sedan-red', 'taxi-seoul', 'taxi-seoul', 'suv-black', 'suv-white', 'hatch-yellow', 'van-white', 'pickup', 'moto', 'bus-blue']; // 88차: 서울 택시(주황) · SUV · 해치백 · 승합차 · 파란 시내버스
 /** 22차: 거리 사람 모습 묶음 (구역을 옮겨도 이어 쓴다) */
@@ -9215,7 +9217,7 @@ export class WorldScene {
   /** 83차 아속의 무에타이 고수 (현실 경비병): 이 구역에 한 사람 */
   private setupMuay() {
     const h = MUAY_HOME[this.zone.id];
-    if (!h || this.zone.interior || this.realm !== 'real' || this.walkers.some((x) => x.kind === 'muay')) return;
+    if (!h || this.zone.interior || this.realm !== 'real' || this.srvMobs || this.walkers.some((x) => x.kind === 'muay')) return; // 170차: 서버가 맡는 방이면 서버의 고수
     const sp = randomWalkTileNear(this.zone, h[0], h[1], 4, ['walk', 'cross']) ?? h;
     const w = this.makeWalker(MUAY_LOOK, sp[0], sp[1], 'muay');
     w.muay = 'm'; w.home = [h[0], h[1]]; w.maxHp = w.hp = 9000; w.speed = 1.35; w.wait = 1 + Math.random() * 3; w.size = 1.02;
@@ -9385,7 +9387,7 @@ export class WorldScene {
     const pool = PARIS_CARS.filter((m) => !m.startsWith('bus'));
     lanes.forEach(([r, n, max], li) => {
       for (let k = 0; k < n; k++) {
-        const model = li === 2 && k === 0 ? 'bus-tour' : pool[Math.floor(Math.random() * pool.length)];
+        const model = li === 2 && k === 0 ? 'bus-tour' : parisCab(pool[Math.floor(Math.random() * pool.length)]);
         const ct = carSprite(model, 1); if (!ct) continue;
         const sp = new Sprite(ct.tex); sp.anchor.set(ct.ax, ct.ay); sp.eventMode = 'none';
         this.objects.addChild(sp);
@@ -11824,7 +11826,7 @@ export class WorldScene {
         if (l) {
           const a = Math.max(l.i0, r.i0 - 3), b = Math.min(l.i1, r.i1 + 3);
           const ms = (z.city === 'seoul' ? SEOUL_CARS : z.city === 'hk' ? HK_CARS : z.city === 'paris' ? PARIS_CARS : CAR_MODELS).filter((m) => !m.startsWith('bus')); // 56차: 지도 밖 차로에는 버스를 보내지 않는다 (차도 폭을 알 수 없다)
-          const ct = carSprite(ms[Math.floor(Math.random() * ms.length)], l.dir);
+          const ct = carSprite(parisCab(ms[Math.floor(Math.random() * ms.length)]), l.dir);
           if (ct && b - a > 6) {
             c.s.texture = ct.tex; c.s.anchor.set(ct.ax, ct.ay);
             Object.assign(c, { x: l.dir > 0 ? a : b, j: l.j + 0.5, dir: l.dir, v: 3.5 + Math.random() * 2.5, end: l.dir > 0 ? b : a, on: true });
@@ -11928,7 +11930,8 @@ export class WorldScene {
       for (let k = 0; k < n && this.cars.length < MAX_CARS; k++) {
         let models = this.zone.city === 'seoul' ? SEOUL_CARS : this.zone.city === 'hk' ? HK_CARS : this.zone.city === 'paris' ? PARIS_CARS : CAR_MODELS; // 24차: 서울엔 툭툭·분홍 택시가 없다
         if (!this.laneWide(lane) || this.zone.paris) models = models.filter((m) => !m.startsWith('bus')); // 167차: 불타는 거리에 관광버스는 들어오지 않는다 · 56차: 버스는 위아래가 모두 차도인 넓은 길의 안쪽 차로에만 (좁은 길에서 차체가 인도로 넘어오던 것)
-        const model = models[Math.floor(Math.random() * models.length)];
+        let model = models[Math.floor(Math.random() * models.length)];
+        model = parisCab(model); // 170차: 손님을 태운 파리 택시 — 지붕 불이 빨강 · 손을 들어도 서지 않는다 (빈 차는 초록)
         const ct = carSprite(model, lane.dir);
         if (!ct) continue;
         const sprite = new Sprite(ct.tex);
@@ -11937,7 +11940,7 @@ export class WorldScene {
         const max = 4.5 + Math.random() * 2.5;
         // 같은 차로에서는 고르게 띄워 놓는다 (처음부터 겹치지 않게)
         const x = lane.i0 + ((k + 0.2 + Math.random() * 0.6) / n) * (lane.i1 - lane.i0);
-        this.cars.push({ lane, x, speed: max, max, sprite, ax: ct.ax, ay: ct.ay, honked: false, bubbleT: 0, model, cab: model.startsWith('taxi') });
+        this.cars.push({ lane, x, speed: max, max, sprite, ax: ct.ax, ay: ct.ay, honked: false, bubbleT: 0, model, cab: model.startsWith('taxi') && !model.endsWith('-busy') });
       }
     }
     // 89차 시내 택시: 구역마다 적어도 넷 (모자라면 승용차 몇 대를 택시로) · 164차 파리도 (검은 차체 · 지붕의 'TAXI PARISIEN' 표시등)
@@ -12644,12 +12647,14 @@ export class WorldScene {
     this.srvOff = NaN; this.srvAsk.clear();
     if (!this.zone.hell) { // 166차 4-5a 현실 거리: 거리의 적(골목에 나온 불량배 · 강도 · 마피아 …)만 서버가 — 행인 · 필드 보스 · 파리 복면 · 수금원 · 화난 택시 기사는 그대로
       if (on) {
+        for (const w of this.walkers.slice()) if (w.kind === 'muay' && w.muay === 'm' && !w.fr && !w.mirror) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); } // 170차: 무에타이 고수도 서버가
         for (const w of this.walkers.slice()) if ((w.street || w.fb) && !w.mirror && w.kind === 'thug') { if (this.player.target === w) this.player.target = null; this.removeWalker(w); } this.srvLooks.clear(); // 4-5b: 내 기기가 낸 필드 보스도 (서버의 것이 온다)
         // 169차: 방이 서버 몫이 되기 전에 내린 화난 택시 기사 — 서버에게 넘긴다 (막 도착한 때)
         for (const w of this.walkers.slice()) if (w.cabAngry?.cab && w.cabAngry.leave === undefined && w.down <= 0 && !w.mirror) { const air = !!w.cabAngry.last && t().cabDemand.includes(w.cabAngry.last); if (this.player.target === w) this.player.target = null; this.removeWalker(w); this.mobOut?.srv?.('sv', { a: 'cab', air: air ? 1 : 0 }); }
       }
       else {
         for (const [id, w] of this.mirrors) if (w.srv) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); this.mirrors.delete(id); }
+        if (this.realm === 'real') this.setupMuay(); // 170차: 서버가 놓으면 이 기기의 고수가 다시
         if (this.netRole !== 'guest' && this.realm === 'real') for (let n = 0; n < this.streetHostiles(); n++) this.spawnNpc('thug'); // 관리자가 끄면 내 기기가 다시 (169차: 파리는 소매치기만)
         if (this.netRole !== 'guest' && this.realm === 'real' && (!this.zone.city || this.zone.harbour || this.zone.city === 'paris')) { this.fbHold = -1; this.spawnFieldBosses(); } // 4-5b: 필드 보스도 (내 기록대로)
       }
@@ -12691,6 +12696,14 @@ export class WorldScene {
       const line = pool[Math.floor(Math.random() * pool.length)];
       if (!w.cs || !w.sprite.visible) { w.pendSay = { text: line, until: this.time + 2.5 }; return; } // 갓 나타난 몸 — 그려지면 곧 (시비 첫마디가 사라지던 것)
       this.bubble(w, line);
+      return;
+    }
+    if (k === 'muay') { // 170차 서버의 무에타이 고수: s Shout(덤빌 때) · Win(이겼을 때 · 가끔 와이크루) · Idle(곁의 사람에게)
+      if (!w || w.sprite.destroyed || w.down > 0) return;
+      const sf = String(ev.s ?? ''), L2 = t();
+      const pool = (sf === 'Shout' ? L2.muayShout : sf === 'Win' ? L2.muayWin : L2.muayIdle) as string[];
+      if (pool?.length && w.cs && w.sprite.visible) this.bubble(w, pool[Math.floor(Math.random() * pool.length)]);
+      if (sf === 'Win' && w.cs?.counts.gest && Math.random() < 0.5) w.act = { anim: 'gest', t: 0 };
       return;
     }
     if (k === 'cab') { // 169차 서버의 화난 택시 기사: s Demand(공항) · DemandCity · Yell · Hurt · Down · GiveUp
@@ -12819,6 +12832,7 @@ export class WorldScene {
     w.nid = d.i;
     w.rd = !!d.rd;
     if (d.cab) w.title = t().cabDriver; // 169차 서버의 화난 택시 기사 (이름표)
+    if (kind === 'muay' && (d.l as unknown as { muay?: number }).muay) { w.muay = 'm'; const h = MUAY_HOME[this.zone.id]; if (h) w.home = [h[0], h[1]]; } // 170차: 발차기 · 와이크루
     if ((d.fr === 'knight' || d.fr === 'rioter') && this.zone.paris) { w.fr = d.fr; if (d.fr === 'knight') { const h = this.parisHot(); w.home = [h[0], h[1]]; } } // 163차: 이어받으면 그대로 굴린다
     if (this.realm === 'heaven' && md) w.invader = true; // 93차: 천국의 괴물 거울은 침공 악마 (칠 수 있고, 수를 센다)
     if (kind === 'angel') this.giveWings(w, 0xf8f4ea);
@@ -12860,6 +12874,7 @@ export class WorldScene {
   private descLook(d: MobDescIn): Look {
     const g = d.l as unknown as { gen?: number; sd?: number; fbl?: string };
     if (g && typeof g.fbl === 'string') return fbLookOf(g.fbl) ?? MAFIABOSS_LOOK; // 4-5b 서버의 필드 보스: 몸은 키로
+    if ((d.l as unknown as { muay?: number }).muay) return MUAY_LOOK; // 170차 서버의 무에타이 고수 (현실 경비병)
     const cabCity = (d.l as unknown as { cab?: string }).cab;
     if (typeof cabCity === 'string') { const had = this.srvLooks.get(d.i); if (had) return had; const lk = cabLook(cabCity === 'seoul', cabCity === 'hk', cabCity === 'paris'); this.srvLooks.set(d.i, lk); return lk; } // 169차 서버의 화난 택시 기사
     if (!g || !g.gen) return d.l;

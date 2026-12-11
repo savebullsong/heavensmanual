@@ -177,3 +177,4 @@ header button { grid-column: 2; grid-row: 1; }
 .bk-row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid #3e2e1e; border-radius: 8px; }
 .bk-row .kind { color: #c9a23e; font-size: 12px; }
 .bk-row .size { color: #8a7a62; font-size: 12px; font-variant-numeric: tabular-nums; }
+.st-cities { display: flex; gap: 14px; flex-wrap: wrap; margin: 4px 0 6px; }

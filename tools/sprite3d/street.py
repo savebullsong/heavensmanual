@@ -506,6 +506,8 @@ def car88(Lc, Wc, body, low, cab, roofm=None, glass=None, hood_z=.82, bumper='#2
 
 def vehicle(model):
     glass = paint('glass', '#24303c', .05, .2)
+    busy = model == 'taxi-paris-busy'   # 170차: 손님을 태운 파리 택시 — 지붕 불이 빨강 (빈 차는 초록)
+    if busy: model = 'taxi-paris'
     if model.startswith('sedan') or model.startswith('taxi'):
         col_ = {'sedan-white': '#ecebe6', 'sedan-black': '#1c1f24', 'sedan-silver': '#aeb2b8', 'sedan-red': '#a82a28', 'sedan-blue': '#2c4c7c',
                 'taxi-pink': '#e0569c', 'taxi-green': '#6ab43a', 'taxi-seoul': '#e8823a', 'taxi-hk': '#c4211c', 'taxi-paris': '#1c1f24'}[model]
@@ -516,8 +518,8 @@ def vehicle(model):
         low = [(-1.78, .24), (1.8, .24), (1.82, .62), (1.6, .76), (.95, .84), (-1.2, .86), (-1.74, .82), (-1.82, .66)]
         cab = [(-1.18, .84), (.92, .84), (.32, 1.33), (-.66, 1.33)]
         car88(3.6, 1.56, body, low, cab, roofm, glass, seams=[-.18, .62], sign=sign)
-        if model == 'taxi-paris':  # 표시등 앞의 초록 빈차 불 · 옆구리 은빛 몰딩
-            gl = paint('free', '#3ae06a', .2, 0, 2.4)
+        if model == 'taxi-paris':  # 표시등 앞의 초록 빈차 불 · 옆구리 은빛 몰딩 (170차: 손님이 타면 빨강)
+            gl = paint('busy', '#ff3a2e', .2, 0, 2.4) if busy else paint('free', '#3ae06a', .2, 0, 2.4)
             box(.16, -.12, 1.4, .23, .12, 1.5, gl, bevel=0)
             mo = paint('mold', '#b8bcc2', .2, .9)
             for side in (-1, 1): box(-1.6, side * .785 - .004, .52, 1.6, side * .785 + .004, .56, mo, bevel=0)

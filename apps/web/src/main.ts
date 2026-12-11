@@ -6268,9 +6268,11 @@ async function ghostParrot() {
 }
 
 // ───────── 116차 일자리 · 피로 누적 · 굶주림 · 노숙 · 볏짚 ─────────
-/** 170차 파리 시급: 프랑스 최저임금(SMIC) 시간당 €12.31 (2026-06-01부터) — 방콕 기준 시급에 곱하는 수 (서울 · 홍콩은 서울 최저임금 기준) */
+/** 170차 도시 시급: 그 나라 최저임금 ÷ 방콕 기준 시급 (방콕 기준 시급 표에 곱하는 수)
+ *  파리 = 프랑스 SMIC 시간당 €12.31 (2026-06-01부터) · 홍콩 = 법정 최저임금 HK$43.1 (2026-05-01부터) · 서울 = ₩10,320 (SEOUL_WAGE) */
 const PARIS_WAGE = 12.31 / EUR_RATE / WAGE_PER_HOUR;
-const jobMul = (city?: string) => (city === 'paris' ? PARIS_WAGE : city === 'seoul' || city === 'hk' ? SEOUL_WAGE : 1); // 164차 파리 시급도 서울 쪽 → 170차: 파리는 SMIC 기준
+const HK_WAGE = 43.1 / HKD_RATE / WAGE_PER_HOUR;
+const jobMul = (city?: string) => (city === 'paris' ? PARIS_WAGE : city === 'hk' ? HK_WAGE : city === 'seoul' ? SEOUL_WAGE : 1); // 164차 파리 · 홍콩도 서울 쪽이던 것 → 170차: 그 나라 최저임금
 /** 지금 서 있는 거리 (건물 안이면 바깥 거리) */
 function outerZone(): Zone | null { return world?.zone.interior ? street?.zone ?? null : world?.zone ?? null; }
 function isMyJob(z: Zone, b: Building) { const j = state.job; return !!j && j.z === z.id && j.i0 === b.i0 && j.j0 === b.j0; }
