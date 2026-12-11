@@ -146,8 +146,9 @@ export class Dialog {
         };
       };
       this.textEl.scrollTop = 0;
+      const t0 = performance.now();
       this.typing = setInterval(() => {
-        n += 1;
+        n = Math.min(g.length, Math.max(n + 1, Math.floor((performance.now() - t0) / 26) + 1)); // 170차: 걸린 시간만큼 (기기가 버벅이면 26ms 타이머가 늦게 와서 한 글자씩 아주 느리게 찍히던 것)
         this.textEl.textContent = g.slice(0, n).join('');
         if (this.textEl.scrollHeight > this.textEl.clientHeight) this.textEl.scrollTop = this.textEl.scrollHeight; // 73차: 글상자가 작으면 치는 줄을 따라 내려간다
         if (n >= g.length) finish();

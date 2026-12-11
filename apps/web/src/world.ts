@@ -1998,6 +1998,14 @@ export class WorldScene {
    */
   private static readonly PRE = 10;
   private static readonly KEEP = 22;
+  /**
+   * 170차 현실 렉: 휴대폰 · 메모리 작은 기기는 미리 그리는 테두리 · 버리지 않고 두는 테두리를 줄인다.
+   * 방콕 아속에서 화면 밖 22칸까지 건물 128채(그림 5천만 화소 — 그래픽 메모리 약 200MB + 같은 크기의 캔버스)를 붙들고 있어
+   * 휴대폰 브라우저의 캔버스 · 그래픽 메모리 한도를 넘나들며 크게 버벅이던 것 (광고 빌딩 둘레는 건물이 빽빽하다)
+   */
+  private lowMem = (() => { try { const dm = (navigator as unknown as { deviceMemory?: number }).deviceMemory; return (dm !== undefined && dm <= 4) || Math.min(screen.width, screen.height) < 600; } catch { return false; } })();
+  private get preM() { return this.lowMem ? 5 : WorldScene.PRE; }
+  private get keepM() { return this.lowMem ? 9 : WorldScene.KEEP; }
   /** 이번 프레임에 그리기에 쓴 시간 (ms) — 건물 걷어내기 · 덩어리 · 건물이 나눠 쓴다 */
   private frameWork = 0;
   private preJob: { type: 'chunk'; key: string; ci: number; cj: number; canvas: { canvas: HTMLCanvasElement; x: number; y: number } | null } | { type: 'bld'; k: number; d: BuildDraw } | null = null;
@@ -2034,7 +2042,7 @@ export class WorldScene {
       d0: Math.floor((out ? r.j0 - m : Math.max(0, r.j0 - m)) / CHUNK), d1: Math.floor((out ? r.j1 + m : Math.min(this.zone.H - 1, r.j1 + m)) / CHUNK),
     });
     // 139차 지옥: 버리는 테두리를 4칸 넓혀(경계에서 오가며 다시 그리지 않게) · 걷는 쪽으로 한 덩어리를 미리 (아래 ahead)
-    const V = cr(0), Pr = this.zone.hell || all ? V : cr(WorldScene.PRE), K = this.zone.hell ? cr(4) : cr(WorldScene.KEEP);
+    const V = cr(0), Pr = this.zone.hell || all ? V : cr(this.preM), K = this.zone.hell ? cr(4) : cr(this.keepM);
     const { c0, c1, d0, d1 } = V;
     const want = new Set<string>();
     const missing: { key: string; ci: number; cj: number; d: number }[] = [];
@@ -13783,6 +13791,7 @@ export class WorldScene {
     if (this.running) return;
     this.running = true;
     this.app.ticker.add(this.tick);
+    if (this.shedDone) { this.shedDone = false; this.stream(true); } // 170차: 놓았던 바깥 그림을 화면만큼 한꺼번에 (빈 땅이 잠깐 보이지 않게)
     if (this.realm === 'heaven') void charSet(this.hguardLook(), 'metalbat', [], false).catch(() => {}); // 81차: 치안 천사 그림을 미리 (내려올 때 보이지 않는 채 치던 것)
     if (this.realm === 'real' && this.zone.interior && !this.zone.interior.rest) void charSet(GUN_EATER_LOOK, 'pistol', [], false).catch(() => {}); // 81차: 총을 든 대식자도
   }
@@ -13791,6 +13800,22 @@ export class WorldScene {
     this.app.ticker.remove(this.tick);
     document.body.style.cursor = '';
   }
+  /**
+   * 170차: 방에 들어간 동안 멈춰 둔 바깥 거리의 건물 · 땅 · 장식 그림을 놓는다 (휴대폰 · 메모리 작은 기기만) — 나오면 stream 이 다시 그린다.
+   * 광고 빌딩처럼 빽빽한 곳에서 방에 들어가도 바깥 그림(수천만 화소)이 그래픽 메모리에 남아 방 안에서도 버벅이던 것
+   */
+  shed() {
+    if (!this.lowMem || this.zone.interior) return;
+    for (const v of this.bViews.values()) this.dropBuilding(v);
+    this.bViews.clear();
+    for (const s2 of this.chunks.values()) s2.destroy({ texture: s2.texture !== Texture.EMPTY, textureSource: s2.texture !== Texture.EMPTY });
+    this.chunks.clear();
+    for (const v of this.dViews.values()) { for (const s2 of v.sprites) s2.destroy(); v.wires?.destroy(); }
+    this.dViews.clear();
+    this.gjob = null; this.preJob = null;
+    this.shedDone = true;
+  }
+  private shedDone = false;
 
   // ───────────────────────── 누르기 ─────────────────────────
   private toWorld(gx: number, gy: number) {

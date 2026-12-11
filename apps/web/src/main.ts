@@ -2731,6 +2731,7 @@ function openRoom(z: Zone, chaser: { monster: boolean; hp: number } | null, work
   document.querySelector('.store-panel')?.remove();
   outer.stop();
   outer.root.visible = false;
+  outer.shed(); // 170차: 휴대폰은 바깥 거리 그림을 놓는다 (나오면 다시 그린다)
   street = outer;
   net.leaveZone(); // 방 안은 혼자
   const w = new WorldScene(app, z, bodyLook(), () => enterShop(true), hooks, state.hp ?? maxHp(), { realm: realm() === 'hell' ? 'hell' : realm() === 'heaven' ? 'heaven' : 'real', chaser, work: work ? z.interior!.name : undefined });
