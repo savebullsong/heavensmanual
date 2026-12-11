@@ -274,7 +274,7 @@ export function evilNameColor(ev = 0): string {
 }
 /** 42차: t = 가는 곳(길의 끝), v = 걷는 빠르기 — 위치를 0.2초마다 보내지 않고 목적지만 보낸다 (받는 쪽이 길을 찾아 걷게 한다) */
 /** 방장이 알리는 몹 생김새 (descOf) */
-type MobDescIn = { i: number; k: string; l: Look; w: string | null; ar: string[]; s: number; hp: number; m?: string; fb?: string; g?: Walker['gang']; wk?: Walker['weak']; t?: Walker['tour']; c?: Civ; mo?: number; x: number; y: number; sp?: number; rd?: number; gd?: string; po?: number; rf?: number; tu?: number; fa?: number; fs?: number; mu?: Walker['muay']; bt?: number; /** 서버: 직원 문 경비병 · 붙는 중 · 인시토르 · 덤비기 전 */ sg?: number; du?: number; ins?: number; uh?: number; /** 163차 파리 여기사 · 복면 */ fr?: string };
+type MobDescIn = { i: number; k: string; l: Look; w: string | null; ar: string[]; s: number; hp: number; m?: string; fb?: string; g?: Walker['gang']; wk?: Walker['weak']; t?: Walker['tour']; c?: Civ; mo?: number; x: number; y: number; sp?: number; rd?: number; gd?: string; po?: number; rf?: number; tu?: number; fa?: number; fs?: number; mu?: Walker['muay']; bt?: number; /** 서버: 직원 문 경비병 · 붙는 중 · 인시토르 · 덤비기 전 */ sg?: number; du?: number; ins?: number; uh?: number; /** 163차 파리 여기사 · 복면 */ fr?: string; /** 169차 서버의 화난 택시 기사 */ cab?: number };
 export interface NetPos { x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) */ st?: 'sit' | 'lotus' | 'doze' }
 interface Walker {
   /** 126차 보스의 회복력 (1초에 차는 체력 · 싸우는 중에도) */
@@ -511,6 +511,8 @@ interface Walker {
   dumpAngel?: boolean;
   /** 47차 일당을 떼먹은 사장 (1 = 평범 · 2 = 아주 셈) — 내가 방을 나가기 전까지 칼 표시가 뜬다 · 떼인 돈 */
   stiffBoss?: 1 | 2; owed?: number;
+  /** 169차 서버의 거리의 적(거울)이 시비 건 내 기기의 행인 · 시비 중인가 · 마지막으로 서버에 알린 때 */
+  brawlV?: Walker; brawlOn?: boolean; brawlRep?: number;
   gestT?: number; // 42차: 고유 동작까지 남은 시간
   watchT?: number; // 43차: 노을이 다시 멀찍이 따라붙기까지
   marion?: { left: number; dmg: [number, number]; said?: number; kind?: number; skillT?: number };
@@ -3438,8 +3440,8 @@ export class WorldScene {
     if (this.zone.city === 'paris') return { gang: 'pickpocket' }; // 169차 파리: 거리의 적은 소매치기뿐 (수는 streetHostiles — 타소인이면 0)
     const rp = Math.random(), pr = pickRate(this.zone.city, this.zone.shop === false); // 169차: 도시별 소매치기 비율 (그 나라 통계 — rules.ts PICK_RATE)
     if (this.zone.harbour) { // 128차 부두: 시민은 산책하지만 거리의 적은 센 것들 — 괴이한 싱시(둘까지) · 행동대장 · 마피아 · 강도
+      if (!ward && rp < pr) return { gang: 'pickpocket' }; // 169차: 사자탈보다 먼저 (그래야 홍콩 비율 그대로)
       if (r0 < 0.16 && this.walkers.filter((x) => x.gang === 'singsi' && x.down <= 0).length < 2) return { gang: 'singsi' };
-      if (!ward && rp < pr) return { gang: 'pickpocket' };
       return { gang: r < 0.38 ? 'enforcer' : r < 0.72 ? 'mafia' : r < 0.88 ? 'robber' : 'wuxia' }; // 151차: 무에타이 파이터 → 무협소설 중독자 (홍콩다운 길거리 고수)
     }
     if (!ward && rp < pr) return { gang: 'pickpocket' }; // 42차: 소매치기는 가끔만 → 169차: 서울 0.5% · 홍콩 1% · 방콕 2.5~3%
@@ -6314,6 +6316,21 @@ export class WorldScene {
     if (ev.e === 'rx') { const f = this.zone.hell?.floor; if (f && this.raid && Number(ev.c) === this.raidCycle(f)) this.endRaidEarly(f, false); return; } // 139차: 방장 기기에서 습격이 일찍 끝났다
     if (ev.e === 'lr' && ev.to === this.myNetId && !this.dead) { this.raidReward(Math.max(0, Math.min(1e6, Number(ev.c) || 0)), Math.max(1, Math.min(200, Number(ev.m) || 1)), Math.max(0.01, Math.min(1, Number(ev.s) || 1))); return; }
     if (ev.e === 'say' && m && typeof ev.s === 'string') { if (this.showBubbles) { m.bubble?.destroy(); m.bubble = this.talkText(ev.s.slice(0, 120), 12); m.bubbleT = Math.min(4.2, 1.6 + Math.max(0, ev.s.length - 12) * 0.07); } return; }
+    // 169차 서버의 거리의 적이 행인에게 시비를 건다 — 행인은 내 기기(방장 · 혼자)에 있다: 고른 행인 자리를 알리고, 서버가 친 피해를 그 행인에게
+    if (this.srvFrom(host) && ev.e === 'brw') { this.srvBrawlStart(m); return; }
+    if (this.srvFrom(host) && ev.e === 'bsw') { const v = m?.brawlV; if (m && v && m.brawlOn && v.down <= 0 && !v.sprite.destroyed) { m.dir = dirFromTile(v.x - m.x, v.y - m.y, m.dir); this.hit(m, v, Math.max(0, Math.min(60, Number(ev.dmg) || 0))); } return; }
+    if (this.srvFrom(host) && ev.e === 'brwx') { if (m) { const v = m.brawlV; m.brawlOn = false; if (v && v.target === m) { v.target = null; v.path = []; } } return; } // 시비가 끝났다 (거든 사람이 있으면 행인은 남겨 둔다 — 쓰러지면 고맙다고)
+    if (this.srvFrom(host) && ev.e === 'hlp') {
+      const v = m?.brawlV, L = t();
+      if (Number(ev.s) === 1) { if (v && v.down <= 0 && !v.bubble) this.bubble(v, L.helpCalls[Math.floor(Math.random() * L.helpCalls.length)]); return; } // 거들었다
+      if (Number(ev.s) === 2 && !this.dead && this.realm === 'real') { this.hooks.deed('helpNpc'); if (m) this.float(m, L.helpedNpc, '#9fe0a8'); } // 거든 적이 쓰러졌다 — 선행 (누가 마무리하든)
+      if (v && v.down <= 0 && !v.sprite.destroyed && m) { // 행인을 비추는 기기: 고맙다는 말 · 가끔 나중에 사례
+        v.target = null; v.dir = dirFromTile(this.player.x - v.x, this.player.y - v.y, v.dir); this.bubble(v, L.helpThanks[Math.floor(Math.random() * L.helpThanks.length)]);
+        if (Math.random() < 0.6 && Number(ev.s) === 2) v.owe = { t: 5 + Math.random() * 18, ready: false };
+        m.brawlV = undefined;
+      }
+      return;
+    }
     if (ev.e === 'pick' && ev.to === this.myNetId) {
       // 56차: 내 화면에 그 소매치기가 곁(2.5칸 안)에 보일 때만 — 아무도 없는데 돈만 사라지던 것 (방장 화면과 자리가 어긋난 경우)
       // 168차 4-5d: 서버의 소매치기 · 수금원도 이 길로 — 상한(mx: 소매치기 900 · 수금원 1500) · 바닥(mn) · 가져간 액수를 서버에 알린다(쓰러뜨리면 그만큼 떨어진다)
@@ -6902,6 +6919,7 @@ export class WorldScene {
   /** 45차 싸움 중의 말: 시민은 시민답게, 불량배·강도·마피아·무에타이·행동대장은 저마다 — 때렸을 때와 맞았을 때가 다르다 */
   private fightBark(w: Walker, hitter: boolean) {
     if (w.down > 0 || w.bubble || (w.barkT ?? 0) > this.time || Math.random() > 0.38) return;
+    if (w.cabAngry?.cab || (w.kind === 'thug' && w.title === t().cabDriver)) return; // 169차: 택시 기사는 제 말(요금 · 맞은 말)만 — 불량배 말('이 동네 처음이지?')을 하던 것
     w.barkT = this.time + 4 + Math.random() * 4;
     const L = t() as unknown as Record<string, string[] | Record<string, string[]>>;
     const crook = w.kind === 'thug';
@@ -7272,6 +7290,8 @@ export class WorldScene {
   }
   /** 88차: 공항에서 돈 없이 탄 택시 기사 — 시내에 내리자마자 요금을 내라며 덤빈다 (멀리 도망치거나 오래 버티면 포기한다) */
   spawnAngryCab(line: string) {
+    // 169차: 서버가 거리의 적을 굴리는 방 — 기사도 서버가 (모두에게 보이고, 함께 싸울 수 있다)
+    if (this.srvMobs && this.realm === 'real' && !this.zone.interior) { this.mobOut?.srv?.('sv', { a: 'cab', air: t().cabDemand.includes(line) ? 1 : 0 }); return; }
     const p = this.player, seoul = this.zone.city === 'seoul';
     const c = randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 2, ['walk', 'soi', 'cross', 'lot', 'road', 'park']) ?? [Math.floor(p.x), Math.floor(p.y)];
     const w = this.makeWalker(cabLook(seoul, this.zone.city === 'hk', this.zone.city === 'paris'), c[0], c[1], 'thug', 'crowbar');
@@ -12514,7 +12534,11 @@ export class WorldScene {
     this.srvMobs = on;
     this.srvOff = NaN; this.srvAsk.clear();
     if (!this.zone.hell) { // 166차 4-5a 현실 거리: 거리의 적(골목에 나온 불량배 · 강도 · 마피아 …)만 서버가 — 행인 · 필드 보스 · 파리 복면 · 수금원 · 화난 택시 기사는 그대로
-      if (on) { for (const w of this.walkers.slice()) if ((w.street || w.fb) && !w.mirror && w.kind === 'thug') { if (this.player.target === w) this.player.target = null; this.removeWalker(w); } this.srvLooks.clear(); } // 4-5b: 내 기기가 낸 필드 보스도 (서버의 것이 온다)
+      if (on) {
+        for (const w of this.walkers.slice()) if ((w.street || w.fb) && !w.mirror && w.kind === 'thug') { if (this.player.target === w) this.player.target = null; this.removeWalker(w); } this.srvLooks.clear(); // 4-5b: 내 기기가 낸 필드 보스도 (서버의 것이 온다)
+        // 169차: 방이 서버 몫이 되기 전에 내린 화난 택시 기사 — 서버에게 넘긴다 (막 도착한 때)
+        for (const w of this.walkers.slice()) if (w.cabAngry?.cab && w.cabAngry.leave === undefined && w.down <= 0 && !w.mirror) { const air = !!w.cabAngry.last && t().cabDemand.includes(w.cabAngry.last); if (this.player.target === w) this.player.target = null; this.removeWalker(w); this.mobOut?.srv?.('sv', { a: 'cab', air: air ? 1 : 0 }); }
+      }
       else {
         for (const [id, w] of this.mirrors) if (w.srv) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); this.mirrors.delete(id); }
         if (this.netRole !== 'guest' && this.realm === 'real') for (let n = 0; n < this.streetHostiles(); n++) this.spawnNpc('thug'); // 관리자가 끄면 내 기기가 다시 (169차: 파리는 소매치기만)
@@ -12551,12 +12575,23 @@ export class WorldScene {
       if (w.down > 0 || w.sprite.destroyed) return;
       const r = String(ev.r ?? 'thug').replace(/[^a-z]/g, '').slice(0, 12), sf = String(ev.s ?? '').replace(/[^A-Za-z]/g, '').slice(0, 10);
       if (sf === 'Demand' && ev.to === this.myNetId) w.firstBy = w; // 먼저 덤빈 것은 이 사람 — 맞서 이기면 정당방위 (counterWin)
-      const base = r === 'thug' || r === 'drunk' || r === 'robber' || r === 'mafia' ? L[r + sf] : this.gangText(r, sf);
+      const base = sf === 'Brawl' ? L.brawlThug : r === 'thug' || r === 'drunk' || r === 'robber' || r === 'mafia' ? L[r + sf] : this.gangText(r, sf); // 169차 Brawl: 행인에게 거는 시비
       const more = sf === 'Taunt' ? (L[r + 'Taunt45'] as string[] | undefined) ?? [] : [];
       const pool = [...(Array.isArray(base) ? base : typeof base === 'string' && base ? [base] : []), ...more] as string[];
       if (!pool.length) return;
       const line = pool[Math.floor(Math.random() * pool.length)];
       if (!w.cs || !w.sprite.visible) { w.pendSay = { text: line, until: this.time + 2.5 }; return; } // 갓 나타난 몸 — 그려지면 곧 (시비 첫마디가 사라지던 것)
+      this.bubble(w, line);
+      return;
+    }
+    if (k === 'cab') { // 169차 서버의 화난 택시 기사: s Demand(공항) · DemandCity · Yell · Hurt · Down · GiveUp
+      if (!w) { const id = Number(ev.id); if (id) this.sayLater.set(id, { k, at: this.time, ev }); return; }
+      if (w.sprite.destroyed) return;
+      const sf = String(ev.s ?? ''), X = X165[lang()], L2 = t();
+      const pool = (sf === 'Demand' ? L2.cabDemand : sf === 'DemandCity' ? L2.cabDemandCity : sf === 'Yell' ? X.cabYell : sf === 'Hurt' ? X.cabHurt : sf === 'Down' ? X.cabDown : sf === 'GiveUp' ? L2.cabGiveUp : []) as string[];
+      if (!pool.length || (w.down > 0 && sf !== 'Down')) return;
+      const q = pool.filter((x) => x !== w.said), line = (q.length ? q : pool)[Math.floor(Math.random() * (q.length || pool.length))];
+      if (!w.cs || !w.sprite.visible) { w.pendSay = { text: line, until: this.time + 2.5 }; return; }
       this.bubble(w, line);
       return;
     }
@@ -12674,6 +12709,7 @@ export class WorldScene {
     if (d.sp) w.speed = d.sp;
     w.nid = d.i;
     w.rd = !!d.rd;
+    if (d.cab) w.title = t().cabDriver; // 169차 서버의 화난 택시 기사 (이름표)
     if ((d.fr === 'knight' || d.fr === 'rioter') && this.zone.paris) { w.fr = d.fr; if (d.fr === 'knight') { const h = this.parisHot(); w.home = [h[0], h[1]]; } } // 163차: 이어받으면 그대로 굴린다
     if (this.realm === 'heaven' && md) w.invader = true; // 93차: 천국의 괴물 거울은 침공 악마 (칠 수 있고, 수를 센다)
     if (kind === 'angel') this.giveWings(w, 0xf8f4ea);
@@ -12684,6 +12720,29 @@ export class WorldScene {
    *   계절옷까지 같은 씨앗으로 · 번호마다 한 번만 만든다
    */
   private srvLooks = new Map<number, Look>();
+  /** 169차: 서버의 적이 시비를 건다 — 그 곁 9칸 안 행인 하나를 골라 서버에 자리를 알리고, 행인은 맞서거나 도와 달라며 달아난다 (world.ts startBrawl 그대로) */
+  private srvBrawlStart(m: Walker | undefined) {
+    if (!m || this.netRole === 'guest' || m.down > 0 || this.realm !== 'real') return; // 행인은 방장 · 혼자인 기기에만
+    let v: Walker | null = null, bd = 9;
+    for (const o of this.walkers) if (o.kind === 'passer' && !o.mirror && o.down <= 0 && !o.target && !o.tail && !o.look.child && !o.fr) { const d = Math.hypot(o.x - m.x, o.y - m.y); if (d < bd) { bd = d; v = o; } }
+    if (!v) { this.mobOut?.srv?.('sv', { a: 'brw', id: m.nid, end: 1 }); return; }
+    m.brawlV = v; m.brawlOn = true; m.brawlRep = this.time;
+    v.firstBy = m;
+    if (v.brave) this.standUp(v, m);
+    else { v.flee = 7; v.path = []; this.bubble(v, t().help); }
+    this.mobOut?.srv?.('sv', { a: 'brw', id: m.nid, x: Math.round(v.x * 100) / 100, y: Math.round(v.y * 100) / 100 });
+  }
+  /** 169차: 시비 걸린 행인의 자리를 0.5초마다 서버에 (쓰러졌거나 14칸 넘게 달아났으면 끝) */
+  private srvBrawlTick() {
+    for (const m of this.mirrors.values()) {
+      if (!m.brawlOn || !m.brawlV) continue;
+      if (this.time - (m.brawlRep ?? 0) < 0.5) continue;
+      m.brawlRep = this.time;
+      const v = m.brawlV, gone = v.down > 0 || v.sprite.destroyed || !this.walkers.includes(v) || m.down > 0 || Math.hypot(v.x - m.x, v.y - m.y) > 14;
+      if (gone) { m.brawlOn = false; m.brawlV = undefined; this.mobOut?.srv?.('sv', { a: 'brw', id: m.nid, end: 1 }); continue; }
+      this.mobOut?.srv?.('sv', { a: 'brw', id: m.nid, x: Math.round(v.x * 100) / 100, y: Math.round(v.y * 100) / 100 });
+    }
+  }
   /** 168차 4-5d: 서버에 알리는 지갑 · 부적 (1 = 20 넘게 — 소매치기가 노린다 · 2 = 100 넘게 — 수금원이 온다 · 4 = 타소인 — 둘 다 붙지 않는다) */
   private walletFlags() {
     const c = this.hooks.cash();
@@ -12692,6 +12751,8 @@ export class WorldScene {
   private descLook(d: MobDescIn): Look {
     const g = d.l as unknown as { gen?: number; sd?: number; fbl?: string };
     if (g && typeof g.fbl === 'string') return fbLookOf(g.fbl) ?? MAFIABOSS_LOOK; // 4-5b 서버의 필드 보스: 몸은 키로
+    const cabCity = (d.l as unknown as { cab?: string }).cab;
+    if (typeof cabCity === 'string') { const had = this.srvLooks.get(d.i); if (had) return had; const lk = cabLook(cabCity === 'seoul', cabCity === 'hk', cabCity === 'paris'); this.srvLooks.set(d.i, lk); return lk; } // 169차 서버의 화난 택시 기사
     if (!g || !g.gen) return d.l;
     const had = this.srvLooks.get(d.i);
     if (had) return had;
@@ -17995,6 +18056,7 @@ export class WorldScene {
     if (this.gkVisitT > 0 && (this.gkVisitT -= dt) <= 0) { this.gkVisitT = -1; this.spawnGkWalk(); } // 48차: 염소대왕이 가끔 층을 거닌다
     if (this.dogT > 0 && (this.dogT -= dt) <= 0) { this.dogT = -1; if (!this.walkers.some((x) => x.kind === 'dog' && x.down <= 0)) this.spawnDogs(); }
     if (this.realm === 'real' && !this.zone.interior && this.netRole !== 'guest' && (this.brawlT -= dt) <= 0) { this.brawlT = 70 + Math.random() * 80; this.startBrawl(); } // 42차: 거리 싸움은 드물게
+    if (this.srvMobs && this.realm === 'real') this.srvBrawlTick(); // 169차 서버의 적이 건 시비 — 행인 자리를 서버에
     if (this.kerb) this.updateKerberos(dt);
     if (this.guide) this.updateGuide(dt);
     if (this.fbHold > 0 && this.time > this.fbHold && !this.srvMobs) { this.fbHold = -1; this.spawnFieldBosses(); } // 4-5b: 서버 방 소식이 늦다 — 기다리던 필드 보스는 내 기기가
