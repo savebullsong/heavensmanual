@@ -1888,6 +1888,7 @@ const hooks: WorldHooks = {
   work(st) {
     const j = state.job; // 116차: 일터 · 오늘 몇 시간째 · 받을 돈 (받을 돈은 하루를 채우거나 퇴사할 때)
     workLine = st ? (j ? t().jobLine.replace('{shop}', j.name).replace('{h}', String(Math.min(8, Math.floor(j.sec / JOB_HOUR_SEC)))).replace('{n}', moneyText(j.owed)) : wonify(t().workingLine.replace('{name}', st.name).replace('{n}', st.earned.toFixed(2)))) : ''; // 35차: 서울에서 일하면 원화로
+    workLine = keepChunks(workLine); // 171차: '받 / 을 돈'처럼 낱말 가운데서 꺾이지 않게 — 줄은 ' · ' 사이에서만 바뀐다
     const el = hud.querySelector('.work');
     if (el) { el.textContent = workLine; el.setAttribute('title', st ? t().workOut : ''); }
     hud.querySelector('.hud-left')?.classList.toggle('working', !!st);
@@ -6381,6 +6382,8 @@ function smsIn(from: string, body: string, at = Date.now(), quiet = false) {
 }
 // ── 170차 후속 일자리 규칙: 근무 안내 · 문자로 휴가 알리기 · 오래 안 나오면 해고 · 나라를 옮기면 · 죽으면 퇴사 (남은 급여는 그 나라 통장으로)
 const DAY_MS = 864e5;
+/** 171차: ' · '로 나뉜 덩어리 안의 띄어쓰기를 줄이 바뀌지 않는 공백으로 (근무 줄 '가게 · 0/8시간 · 받을 돈 €14' 이 덩어리째 넘어가게) */
+const keepChunks = (s: string) => s.split(' · ').map((p) => p.replace(/ /g, '\u00a0')).join(' · ');
 /** 마지막 출근부터 해고될 수 있기까지 (현실 3~7일) */
 const rollGrace = () => (3 + Math.random() * 4) * DAY_MS;
 /** 열린 휴대전화 문자 화면을 다시 그린다 (답장이 오면) */
