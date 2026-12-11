@@ -74,6 +74,7 @@ import { SOI_SIGNS, SOI_ALIAS, BTS_STATIONS, LANDMARKS, soiSignCanvas, stationCa
 import { drawYuhwang } from './yuhwang.ts';
 import { drawLoanHouse, LOAN_TOP } from './loanhouse.ts';
 import { portraitUrl, type PortraitSlot } from './portraits.ts';
+import { X170s, succLines, succRegion } from './i170s.ts';
 
 /** 34차 4층 대장장이 칼드렉: 대머리 · 검게 그을린 살갗 · 그을린 가죽 앞치마 (팔 넷·뿔은 따로 붙인다) */
 const FERUM_LOOK: Look = { sex: 'm', build: 2, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: '#221a17', 10: '#221a17', 2: '#0a0706', 3: '#3a2416', 4: '#1a120e', 9: '#4a2e1a', 5: '#0a0706' } };
@@ -88,12 +89,18 @@ const SUCCUBUS_LOOK: Record<number, Look> = {
   3: SUCC({ 1: '#f0d8cc', 2: '#1e1014', 3: '#1a0c0e', 4: '#a8101e', 6: '#ff2a2a', 9: '#5a0a12', 12: '#ff4a3a', 13: '#3a2420', 14: '#d8b048', 15: '#140a0c' }),
   4: SUCC({ 1: '#cdb8ac', 2: '#8c8a90', 3: '#2a1a12', 4: '#5a2a16', 5: '#1a120c', 6: '#ff8a1a', 9: '#2a120a', 12: '#ff9a2a', 13: '#3a3030', 14: '#7a7470', 15: '#1a120c' }), // 24차: 4층 베르카
 };
+/** 170차: 13층 아래 배급 서큐버스 — 새 몸(qr · 미니 레이스 원피스 · 바닥까지 끌리는 트인 겉옷) · 사용자 컨셉 전신 그림의 빛깔
+ *  구역: 1 살 · 2 머리 · 3 코르셋 · 4 원피스 · 5 신 · 6 눈 · 9 겉옷 안감 · 12 보석 · 13 뿔 · 14 사슬 · 15 겉옷 레이스 */
+const RSUCC_LOOK: Look = { sex: 'f', build: 1, skin: 0, hair: 3, hairColor: 0, top: 0, bottom: 0, outfit: 'rsuccubus', cols: { 1: '#ead4cc', 2: '#22142a', 3: '#2a0c14', 4: '#140a0e', 5: '#0e080a', 6: '#ff3a3a', 9: '#5a1422', 10: '#e8dcd0', 12: '#ff2a3a', 13: '#1c1216', 14: '#8a8490', 15: '#120a0e' } };
+/** 그 층 서큐버스의 모습: 1~12층 관문 서큐버스(층마다 빛깔) · 13층 아래 배급 서큐버스 */
+const succLook = (floor: number): Look => (floor >= 13 ? RSUCC_LOOK : SUCCUBUS_LOOK[floor] ?? SUCCUBUS_LOOK[1]);
 /** 37차: 층마다 날개 막 · 뼈 · 꼬리 · 꼬리 끝 빛깔 */
 const SUCC_WING: Record<number, [number, number, number, number]> = {
   1: [0x3a0e1a, 0x1a1218, 0x5a1424, 0xb0182c],
   2: [0x2e1030, 0x161018, 0x4a1840, 0x8a2068],
   3: [0x5a0e18, 0x1e0e0e, 0x6a1018, 0xd0201e],
   4: [0x3a2418, 0x1a120c, 0x4a2a1a, 0xd86a1a],
+  13: [0x4a0c18, 0x140a0e, 0x2a0c14, 0xc0182a], // 170차 배급 서큐버스: 컨셉 그림의 검붉은 막 · 검은 뼈
 };
 /** 113차 홍콩: 빨간 택시가 가장 흔하고 · 2층 버스 · 툭툭 · 오토바이 택시 없음 */
 const HK_CARS = ['taxi-hk', 'taxi-hk', 'taxi-hk', 'taxi-hk', 'sedan-white', 'sedan-black', 'sedan-silver', 'sedan-silver', 'van-white', 'van-white', 'suv-black', 'hatch-white', 'bus-hk', 'bus-hk'];
@@ -661,6 +668,8 @@ export interface WorldHooks {
   died(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'starve' | 'drown' | 'burn' | 'thorn' | 'heat' | 'cold' | 'ill' | 'fall'): void; // 157차 fall = 추락사 (13층 심연 · 맨홀) // 156차(2) heat · cold = 열사 · 동사 (더위 · 추위 주사위) · 156차(3) ill = 드문 병사 // 154차 drown · burn · thorn = 지옥의 깊은 물 · 불길 · 가시밭 (죽음의 이유를 따로 보인다 — 처리는 suicide와 같다) // 50차 suicide = 지옥의 물 · 위험한 길에서 스스로 (씻김 횟수에 들지 않는다)
   menu(title: string, sub: string, options: { label: string; danger?: boolean; act: () => void }[], x: number, y: number): void;
   say(name: string, text: string, portrait?: PortraitSlot): void;
+  /** 170차 살펴보기: 캐릭터 이미지가 있는 인물은 큰 그림 창 (반신 · 주요 인물은 전신까지) — 그림이 없으면 main이 say로 */
+  inspectCard?(slot: PortraitSlot, name: string, text: string): void;
   /** 103차 13층: 인시토르 이벤트가 아직 남았나 · 계단 앞에 닿았다 · 쓰러뜨렸다 */
   insitorDue?(): boolean;
   insitorEvent?(): void;
@@ -4402,7 +4411,7 @@ export class WorldScene {
   }
   /** 22차 서큐버스 → 37차: 뿔은 몸에 함께 구웠다. 등에는 뼈와 발톱이 선 박쥐 날개, 허리 뒤로는 스페이드 꼬리 (층마다 빛깔이 다르다) */
   private dressSuccubus(w: Walker, floor: number) {
-    const [mem, bone, tail, tip] = SUCC_WING[floor] ?? SUCC_WING[1];
+    const [mem, bone, tail, tip] = SUCC_WING[floor >= 13 ? 13 : floor] ?? SUCC_WING[1];
     const s = new Sprite(succWingTexture(mem, bone));
     s.anchor.set(0.5, 0.62);
     s.scale.set(0.5);
@@ -8522,10 +8531,10 @@ export class WorldScene {
       const sex = (p: number): 'm' | 'f' => (Math.random() < p ? 'm' : 'f');
       // 22차: 장사꾼마다 차림이 다르다 — 고깃간(앞치마·식칼) · 물장수(푸른 두건) · 넝마(우비) · 약장수(바랜 흰 겉옷) · 장사꾼(덕지덕지 기운 옷) · 무기상(가죽·활) · 호텔 지배인(붉은 조끼) · 서큐버스(층마다 다른 모습)
       const dv = (DOT_VENDORS as string[]).includes(v.kind) ? (v.kind as DotVendor) : null;
-      const look: Look = dv ? hellVendorLook(dv, sk, v.kind === 'smith' ? 'm' : sex(v.kind === 'trader' ? 0.7 : v.kind === 'butcher' || v.kind === 'arms' || v.kind === 'hotel' ? 0.6 : 0.5)) : v.kind === 'succubus' ? SUCCUBUS_LOOK[h.floor] ?? SUCCUBUS_LOOK[1] : MARI_LOOK; // 48차: 차림은 sprites.ts (관리자 그림 칸과 함께)
+      const look: Look = dv ? hellVendorLook(dv, sk, v.kind === 'smith' ? 'm' : sex(v.kind === 'trader' ? 0.7 : v.kind === 'butcher' || v.kind === 'arms' || v.kind === 'hotel' ? 0.6 : 0.5)) : v.kind === 'succubus' ? succLook(h.floor) : MARI_LOOK; // 48차: 차림은 sprites.ts (관리자 그림 칸과 함께)
       const weapon = v.kind === 'butcher' ? 'knife' : v.kind === 'arms' ? 'bow' : v.kind === 'smith' ? 'hammer' : null;
       const ferum = v.kind === 'smith' && h.floor === 4;
-      const demon = h.floor >= 10; // 60차 3단계 10층: 장사꾼은 모두 악마 (같은 족속이라 괴물들이 건드리지 않는다)
+      const demon = h.floor >= 10 && v.kind !== 'succubus'; // 60차 3단계 10층: 장사꾼은 모두 악마 (같은 족속이라 괴물들이 건드리지 않는다) · 170차: 서큐버스는 제 몸 그대로 (14층 서큐버스가 매점 악마 몸에 날개를 달고 있었다)
       const w = this.makeWalker(ferum ? KALDREK_LOOK : demon ? DEMON_MERCHANT_LOOKS[R(DEMON_MERCHANT_LOOKS.length)] : look, v.i, v.j, 'vendor', ferum || demon ? null : weapon);
       if (dv && !ferum && !demon) this.dotArt(w, `sprite-vendor-${dv}` as PortraitSlot); // 48차: 관리자가 올린 장사꾼 도트 (서 있을 때)
       w.vend = v.kind; w.dir = 'sw'; w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 400;
@@ -15082,6 +15091,10 @@ export class WorldScene {
     const L = t();
     const w = pd.w;
     if (pd.kind === 'pick') { this.doPick(w); return; } // 122차 소매치기
+    if (pd.kind === 'look' && this.hooks.inspectCard) { // 170차: 캐릭터 이미지 창
+      const slot = this.charSlotOf(w);
+      if (slot) { const txt = w.kwonsa ? t().kwonsaLook : this.lookLine(w) ?? this.npcSub(w) ?? ''; this.hooks.inspectCard(slot, this.npcName(w), txt); return; }
+    }
     if (w.kwonsa) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); w.path = []; w.wait = 4; const LK = t(); this.hooks.say(LK.kwonsaName, pd.kind === 'look' ? LK.kwonsaLook : this.lineOf(w, LK.kwonsaTalk), 'kwonsa'); return; }
     if (w.fr) { this.parisTalk(w, pd.kind); return; } // 162차 파리 사람들
     if (w.myna) { const X3 = X163[lang()]; if (pd.kind === 'look') this.hooks.say(X3.mynaName, w.myna === 'roof' ? `${X3.mynaLook} ${X3.mynaRoof}` : X3.mynaLook); else { const ln = MYNA_LINES[Math.floor(Math.random() * MYNA_LINES.length)]; this.bubble(w, ln); this.hooks.say(X3.mynaName, ln); } return; } // 163차 구관조: 영어 한마디
@@ -15296,6 +15309,7 @@ export class WorldScene {
     const one = (a: string[]) => a[Math.floor(Math.random() * a.length)];
     const ik = this.zone.interior?.kind;
     if (w.pawn) return LB[lang()].pawnLook; // 123차
+    if (w.vend === 'succubus') return succRegion(this.zone.hell?.floor ?? 1) === 'ration' ? X170s[lang()].rationLook : X170s[lang()].gateLook; // 170차
     if (w.kind === 'clerk') {
       if (this.grandpa) return M.grandpa;
       if (ik === 'terrace') return M.officer;
@@ -15528,6 +15542,28 @@ export class WorldScene {
     const c = info.counter ?? { i: Math.floor(w.x), j: Math.floor(w.y) + 2 };
     if (!this.walkTo(c.i, c.j)) this.finishPending();
   }
+  /** 170차: 그 사람의 캐릭터 이미지 칸 (관리자가 그림을 올리는 인물만 · 없으면 null) */
+  private charSlotOf(w: Walker): PortraitSlot | null {
+    const ik = this.zone.interior?.kind;
+    if (w.vend === 'succubus') return succRegion(this.zone.hell?.floor ?? 1) === 'ration' ? 'rsuccubus' : 'succubus';
+    if (w.kwonsa) return 'kwonsa';
+    if (w.judge) return 'harden';
+    if (w.ferum) return 'ferum';
+    if (w.vend === 'parlo') return 'parlo';
+    if (w.tail?.kind === 'accubus') return 'accubus';
+    if (w.noeulAlly || w.kind === 'noeul') return 'noeul';
+    const K: Partial<Record<string, PortraitSlot>> = { yellowwing: 'yellow-wing', goatking: 'goat-king', gkwalk: 'goat-king', changer: 'changer', grete: 'grete', clavis: 'clavis', luka: 'luka', tempo: 'tempo', firefly: 'firefly', mollo: 'mollo', nameless: 'nameless', regal: 'regal', starcounter: 'starcounter', talus: 'talus', maskgirl: 'maskgirl', pashar: 'pashar', yunae: 'yunae' };
+    if (K[w.kind]) return K[w.kind]!;
+    if (w.kind === 'clerk') {
+      if (this.grandpa) return 'grandpa';
+      if (ik === 'loan') return 'besk';
+      if (ik === 'rebirth') return 'pashar';
+      if (ik === 'terrace') return 'luen';
+      if (ik === 'shore') return 'bulda';
+      if (ik === 'home') return 'yunae';
+    }
+    return null;
+  }
   private npcName(w: Walker) {
     if (w.myna) return X163[lang()].mynaName; // 163차
     if (w.fr) return X162[lang()].name[w.fr]; // 162차 파리 사람들 (말을 바꾸면 이름도 따라 바뀐다)
@@ -15571,6 +15607,7 @@ export class WorldScene {
     if (w.vend === 'capriest') return L.capPriestName; // 148차
     if (w.vend === 'dumi') return L.dumiShort; // 147차 (이름표: 이름 · 아래 줄에 하는 일 — 겹치지 않게)
     if (w.ferum) return L.ferumName;
+    if (w.vend === 'succubus') return X170s[lang()][succRegion(this.zone.hell?.floor ?? 1)]; // 170차: 1~12층 관문 · 13층 아래 배급
     if (w.kind === 'vendor' && w.vend && w.vend in L.hvName) return L.hvName[w.vend as keyof typeof L.hvName][0];
     if (w.crowd) return w.crowd === 'strike' ? X124[lang()].strikeName : X124[lang()].racingName; // 124차
     if (w.kind === 'vendor') return w.vend === 'street' ? L.streetVendor : w.vend === 'massage' ? L.massagePromoter : w.vend === 'bar' ? L.barPromoter : w.vend === 'butcher' ? L.vendorButcher : L.vendorJunk;
@@ -15646,6 +15683,7 @@ export class WorldScene {
     if (w.vend === 'capriest') return L.capPriestSub; // 148차
     if (w.vend === 'dumi') return L.dumiSub;
     if (w.ferum) return L.ferumSub;
+    if (w.vend === 'succubus') return succRegion(this.zone.hell?.floor ?? 1) === 'ration' ? X170s[lang()].rationSub : X170s[lang()].gateSub; // 170차
     if (w.kind === 'vendor' && w.vend && w.vend in L.hvName) return L.hvName[w.vend as keyof typeof L.hvName][1];
     if (w.crowd) return ''; // 124차 거리의 무리는 이름 한 줄로
     if (w.kind === 'vendor') return w.vend === 'street' ? L.streetVendorSub : (w.vend === 'massage' || w.vend === 'bar') ? this.nameOf(this.zone.buildings[w.shopK ?? 0]) : w.vend === 'butcher' ? L.vendorButcherSub : L.vendorJunkSub;
@@ -18785,7 +18823,7 @@ export class WorldScene {
       if (d < 4) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir);
       return;
     }
-    if (w.vend === 'succubus' && !w.bubble && Math.random() < dt * 0.16 && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 9) { const S = t().succubus[Math.min(3, Math.max(0, (this.zone.hell?.floor ?? 1) - 1))]; const pool = Math.random() < 0.55 ? t().succIdle : S.call; this.bubble(w, pool[Math.floor(Math.random() * pool.length)]); } // 22차: 서큐버스가 부른다 · 50차: 더 자주, 층과 상관없는 말도
+    if (w.vend === 'succubus' && !w.bubble && Math.random() < dt * 0.16 && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 9) { const S = succLines(this.zone.hell?.floor ?? 1, lang(), t().succubus); const pool = Math.random() < 0.55 ? t().succIdle : S.call; this.bubble(w, pool[Math.floor(Math.random() * pool.length)]); } // 22차: 서큐버스가 부른다 · 50차: 더 자주, 층과 상관없는 말도
     if ((w.kind === 'soul' && !w.dara && !w.prince) || w.kind === 'vendor' || (w.kind === 'elder' && !w.kwonsa)) { if (!w.still && !moving && w.target === null && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 3) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); return; }
     if (w.kind === 'fighter') { this.thinkFighter(w, moving, dt); return; }
     if (w.kind === 'marionette') { this.thinkMarionette(w, moving, dt); return; }

@@ -24,7 +24,7 @@ import { WON_RATE, ITEMS, ARMOR_SLOT, STORES, menuFor, itemByKey, iconFor, itemI
 import * as net from './net.ts';
 import { renderAd, fitAdImage, AD_W, AD_H, drawAdGuide } from './billboard.ts';
 import { startGameCfg, bankRates, dropCfg, xchCfg, xchW, hungerCfg } from './gamecfg.ts';
-import { preloadPortrait, portraitUrl, type PortraitSlot } from './portraits.ts';
+import { preloadPortrait, portraitUrl, FULL_CHARS, type PortraitSlot } from './portraits.ts';
 import { loadingShow, loadingProgress, loadingHide, loadingDrop, preloadLoadingArt } from './loading.ts';
 import { sukhumvitTestZone, decodeZone, walkable, tileAt, buildingFront, designateMafia, sealPockets, type Zone, type Building, type InteriorInfo } from './zone.ts';
 import { streetReady, parisReady } from './street.ts';
@@ -70,6 +70,8 @@ import { X158, type RoofCity } from './i158.ts';
 import { X160 } from './i160.ts';
 import { unlockAudio, isMuted, setMuted, plunge, chime } from './sfx.ts';
 import { playOpening, playLogo } from './opening.ts';
+import { succLines, succRegion } from './i170s.ts';
+import { X170c } from './i170c.ts';
 import { initSocial, setLootReq, partyInvite, tradeInvite, splitCash, rollLoot, refreshParty, tradePeerGone, partyNow } from './social.ts';
 import { hellPassage, heavenPassage, borderPassage, type Passage } from './passage.ts';
 import { artUrl } from './art.ts';
@@ -1868,6 +1870,7 @@ const hooks: WorldHooks = {
   say(name, text, portrait) {
     npcSay(name, text, portrait);
   },
+  inspectCard(slot, name, text) { void openCharCard(slot, name, text); }, // 170차 살펴보기 캐릭터 이미지 창
   adLink(item) { void adLinkAsk(item); }, // 114차 후속
   insitorDue() { return inHell() && !!world?.zone.hell?.nave && !insitorPassOk() && !state.crusade && !naveEmpty; }, // 148차: 14층 사다리로 올라온 빈 대회당은 조용하다 // 145차: 찬송의 대회당 안쪽에서만 · 이번 주에 이겼으면 조용하다
   insitorPassed() { return insitorPassOk(); },
@@ -13069,15 +13072,56 @@ async function talkToHotel() {
   dlg.close();
   busy = false;
 }
+/** 170차 살펴보기 — 캐릭터 이미지 창: 큰 반신 그림 · 이름 · 살펴본 글. 전신 컨셉 그림(full-*)이 있으면 '전신' 단추로 온몸을 본다.
+ *  그림이 하나도 없으면 예전처럼 말풍선(대화창)으로. 앞으로 용병 창도 이 창을 쓴다 */
+async function openCharCard(slot: PortraitSlot, name: string, text: string) {
+  const full = (FULL_CHARS as readonly string[]).includes(slot) ? (`full-${slot}` as PortraitSlot) : null;
+  const [half, body] = await Promise.all([portraitUrl(slot), full ? portraitUrl(full) : Promise.resolve(null)]);
+  if (!half && !body) { npcSay(name, text, slot); return; }
+  const X = X170c[lang()];
+  document.querySelector('.char-card')?.remove();
+  const el = document.createElement('div'); el.className = 'char-card';
+  const card = document.createElement('div'); card.className = 'cc-box';
+  const fig = document.createElement('div'); fig.className = 'cc-fig';
+  const img = document.createElement('img'); img.alt = name; img.decoding = 'async';
+  fig.appendChild(img);
+  const info = document.createElement('div'); info.className = 'cc-info';
+  const h = document.createElement('h3'); h.textContent = name;
+  const p = document.createElement('p'); p.textContent = text;
+  const row = document.createElement('div'); row.className = 'cc-row';
+  let mode: 'half' | 'full' = half ? 'half' : 'full';
+  const sw = document.createElement('button'); sw.className = 'cc-sw';
+  const show = () => {
+    const u = mode === 'full' ? body : half;
+    if (!u) return;
+    fig.classList.toggle('full', mode === 'full'); card.classList.toggle('full', mode === 'full');
+    img.classList.remove('in'); img.onload = () => img.classList.add('in'); img.src = u;
+    if (img.complete) img.classList.add('in');
+    sw.textContent = mode === 'full' ? X.half : X.full;
+  };
+  sw.onclick = () => { mode = mode === 'full' ? 'half' : 'full'; show(); };
+  const close = () => { el.classList.remove('show'); removeEventListener('keydown', onKey, true); setTimeout(() => el.remove(), 180); };
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  const x = document.createElement('button'); x.className = 'cc-x'; x.textContent = '✕'; x.setAttribute('aria-label', X.close); x.onclick = close;
+  if (half && body) row.appendChild(sw);
+  info.append(h, p, row);
+  card.append(fig, info, x);
+  el.appendChild(card);
+  el.onclick = (e) => { if (e.target === el) close(); };
+  addEventListener('keydown', onKey, true);
+  document.body.appendChild(el);
+  show();
+  requestAnimationFrame(() => el.classList.add('show'));
+}
 /** 22차 서큐버스 (층마다 한 명, 모습도 말씨도 다르다): 곁에 머물면 노전을 받고 체력을 채워 주고 넘치게 한다 */
 async function talkToSuccubus() {
   const L = t();
   const h = hellState();
-  const f = Math.min(3, Math.max(1, h.floor));
-  const S = L.succubus[f - 1];
+  const S = succLines(h.floor, lang(), L.succubus); // 170차: 1~4층 제 말씨(4층 베르카가 3층 말씨로 나오던 것도) · 5~12층 관문 · 13층 아래 배급
+  const slot: PortraitSlot = succRegion(h.floor) === 'ration' ? 'rsuccubus' : 'succubus';
   const price = restPrice(33, 2); // 140차: 지친 만큼 더
   busy = true;
-  dlg.open({ name: S.name, portrait: 'succubus' }); // 35차: 관리자 칸 그림 (층마다 같은 한 장)
+  dlg.open({ name: S.name, portrait: slot }); // 35차: 관리자 칸 그림 · 170차: 배급 서큐버스는 제 그림
   await dlg.say(S.greet[Math.floor(Math.random() * S.greet.length)]);
   if ((state.fatigue ?? 0) >= 0.05) await dlg.say(X140[lang()].sucTired);
   for (;;) {
@@ -13093,7 +13137,7 @@ async function talkToSuccubus() {
     restAway(); // 140차: 누적 피로까지
     world?.addOverHp(Math.round(maxHp() * 0.25));
     save(state); updateHud();
-    dlg.open({ name: S.name, portrait: 'succubus' }); // 35차: 관리자 칸 그림 (층마다 같은 한 장)
+    dlg.open({ name: S.name, portrait: slot }); // 35차: 관리자 칸 그림 · 170차: 배급 서큐버스는 제 그림
     await dlg.say(S.after);
     break;
   }

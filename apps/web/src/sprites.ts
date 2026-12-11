@@ -308,6 +308,7 @@ function layerKeys0(look: Look, weapon: string | null, armorIn: string[] = []): 
   if (o === 'noeul' && weapon) return { base: 'b-no-noeul-m', hair: null, weapon: null, armor: [] as { key: string; piece: string }[], mode: 'm' as Mode }; // 45차: 지옥 정벌에서 함께 싸우는 노을 (장검은 몸에 붙어 있다)
   if (D42[o as string]) return { base: D42[o as string], hair: null, weapon: null, armor: [] as { key: string; piece: string }[], mode: 'w' as Mode };
   if (o === 'succubus') return { base: 'b-q-succubus-w', hair: null, weapon: null, armor: [] as { key: string; piece: string }[], mode: 'w' as Mode };
+  if (o === 'rsuccubus') return { base: 'b-qr-rsuccubus-w', hair: null, weapon: null, armor: [] as { key: string; piece: string }[], mode: 'w' as Mode }; // 170차 배급 서큐버스 (13층 아래)
   if (o === 'accubus') return { base: `b-${look.sex === 'm' ? 'i' : 'j'}-accubus-w`, hair: null, weapon: null, armor: [] as { key: string; piece: string }[], mode: 'w' as Mode };
   if (o === 'swim') return { base: `b-${look.sex}1-swim-w`, hair: `h-${look.sex}-${HAIR_STYLES[look.hair] ?? 'short'}`, weapon: null, armor: [] as { key: string; piece: string }[], mode: 'w' as Mode }; // 53차 천국 수영장: 비키니 · 수영 반바지 (서기·걷기)
   if (o === 'cockatoo') return { base: 'b-b-cockatoo-u', hair: null, weapon: null, armor: [] as { key: string; piece: string }[], mode: 'u' as Mode };

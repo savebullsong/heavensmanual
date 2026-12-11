@@ -2291,3 +2291,33 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 @media (max-width: 420px) { .t2 .t2-offers { grid-template-columns: 1fr; } }
 .t2 input[type=number]::-webkit-inner-spin-button, .t2-qty input[type=number]::-webkit-inner-spin-button, .t2 input[type=number]::-webkit-outer-spin-button, .t2-qty input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .t2 input[type=number], .t2-qty input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+/* ───────── 170차 살펴보기 캐릭터 이미지 창 (반신 · 전신) — 앞으로 용병 창도 이 꼴 ───────── */
+.char-card { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 3vh 3vw; background: radial-gradient(ellipse at 50% 45%, rgba(18, 10, 8, 0.55), rgba(6, 4, 3, 0.82)); opacity: 0; transition: opacity 0.18s ease; }
+.char-card.show { opacity: 1; }
+.char-card .cc-box { position: relative; display: grid; grid-template-columns: auto minmax(220px, 300px); max-width: 94vw; max-height: 92vh; border: 1px solid #8a6a2a; border-radius: 14px; overflow: hidden; background: linear-gradient(160deg, #241812, #120c09 60%); box-shadow: 0 0 0 1px rgba(242, 210, 122, 0.12) inset, 0 24px 60px rgba(0, 0, 0, 0.65); transform: translateY(8px) scale(0.985); transition: transform 0.22s ease; }
+.char-card.show .cc-box { transform: none; }
+.char-card .cc-fig { position: relative; display: flex; align-items: flex-end; justify-content: center; width: min(52vh, 56vw); height: min(78vh, 84vw); background: radial-gradient(ellipse at 50% 30%, rgba(201, 162, 62, 0.14), rgba(0, 0, 0, 0) 62%), #0c0807; }
+.char-card .cc-fig.full { width: min(70vh, 64vw); height: min(84vh, 84vw); }
+.char-card .cc-fig::after { content: ''; position: absolute; inset: auto 0 0 0; height: 22%; background: linear-gradient(transparent, rgba(12, 8, 7, 0.85)); pointer-events: none; }
+.char-card .cc-fig img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; opacity: 0; transition: opacity 0.25s ease; }
+.char-card .cc-fig.full img { object-position: 50% 50%; }
+.char-card .cc-fig img.in { opacity: 1; }
+.char-card .cc-info { display: flex; flex-direction: column; gap: 10px; padding: 22px 20px 18px; border-left: 1px solid rgba(138, 106, 42, 0.35); color: #eadfc8; }
+.char-card h3 { margin: 0; font-size: 19px; letter-spacing: 0.01em; color: #f2d27a; text-wrap: balance; }
+.char-card p { margin: 0; font-size: 14px; line-height: 1.65; color: #d8ccb2; overflow: auto; }
+.char-card .cc-row { margin-top: auto; display: flex; gap: 8px; }
+.char-card .cc-sw { flex: 1; padding: 9px 12px; border-radius: 8px; border: 1px solid #8a6a2a; background: linear-gradient(#3a2a16, #24190f); color: #f2d27a; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.char-card .cc-x { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(242, 210, 122, 0.35); background: rgba(12, 8, 6, 0.7); color: #eadfc8; font-size: 14px; cursor: pointer; }
+@media (max-width: 720px), (max-height: 480px) {
+  .char-card .cc-box { grid-template-columns: auto minmax(170px, 230px); }
+  .char-card .cc-fig { width: min(46vh, 50vw); height: min(86vh, 80vw); }
+  .char-card .cc-fig.full { width: min(62vh, 56vw); }
+  .char-card .cc-info { padding: 16px 14px 14px; }
+  .char-card h3 { font-size: 16px; }
+  .char-card p { font-size: 13px; }
+}
+@media (orientation: portrait) and (max-width: 720px) {
+  .char-card .cc-box { grid-template-columns: 1fr; grid-template-rows: auto auto; }
+  .char-card .cc-fig, .char-card .cc-fig.full { width: 88vw; height: 58vh; }
+  .char-card .cc-info { border-left: 0; border-top: 1px solid rgba(138, 106, 42, 0.35); }
+}

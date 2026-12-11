@@ -886,3 +886,5 @@ from bodies152 import NEW152   # 152차: 14층 경비병 화덕지기 (둥근 �
 NEW.update(NEW152)
 from sample112 import NEW112   # 112차 시안: 기본 차림 유저 캐릭터 손질안 (견본 굽기 전용, 게임에 아직 안 붙음)
 NEW.update(NEW112)
+from bodies170 import NEW170   # 170차: 13층 아래 배급 서큐버스 (미니 레이스 원피스 · 바닥까지 끌리는 트인 겉옷)
+NEW.update(NEW170)
