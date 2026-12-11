@@ -249,15 +249,70 @@ export function designateCityTop(z: { id: string; buildings: Building[]; door: {
   const okL = (x: B) => [0, 1, -1].some((d) => walk(x.i0 + Math.floor(x.w / 2) + d, x.j0 + x.d));
   const okR = (x: B) => [0, 1, -1].some((d) => walk(x.i0 + x.w, x.j0 + Math.floor(x.d / 2) + d));
   const dist = (x: B) => Math.min(Math.hypot(x.i0 + x.w / 2 - d0.i, x.j0 + x.d / 2 - d0.j), Math.hypot(x.i0 + x.w / 2 - s0.i, x.j0 + x.d / 2 - s0.j));
-  const cands = bs.filter((x) => !(x.pois ?? []).length && !x.mafia && !x.forest && !x.ghost && !x.estate && !x.old && !x.yunae && !(x as { landmark?: unknown }).landmark && ['generic', 'office', 'condo'].includes(x.cat) && x.w >= 5 && x.d >= 5 && x.w <= 14 && x.d <= 14 && x.w * x.d >= 35 && (okL(x) || okR(x)) && !bs.some((o) => o !== x && o.i0 < x.i0 + x.w && x.i0 < o.i0 + o.w && o.j0 < x.j0 + x.d && x.j0 < o.j0 + o.d)) // 165차: 바닥이 다른 건물과 겹친 건물은 뺀다 (1층만 남길 때 이웃 옥상 물탱크가 안에 보이던 것)
-    .map((x) => [x, dist(x)] as const).filter(([, d]) => d >= 6 && d <= 40)
-    .sort((a, b2) => (b2[0].w * b2[0].d - b2[1] * 1.5) - (a[0].w * a[0].d - a[1] * 1.5));
-  const b = cands[0]?.[0];
-  if (!b) return;
+  const cands0 = bs.filter((x) => !(x.pois ?? []).length && !x.mafia && !x.forest && !x.ghost && !x.estate && !x.old && !x.yunae && !(x as { landmark?: unknown }).landmark && ['generic', 'office', 'condo'].includes(x.cat) && x.w >= 5 && x.d >= 5 && x.w <= 14 && x.d <= 14 && x.w * x.d >= 35 && (okL(x) || okR(x)) && !bs.some((o) => o !== x && o.i0 < x.i0 + x.w && x.i0 < o.i0 + o.w && o.j0 < x.j0 + x.d && x.j0 < o.j0 + o.d)) // 165차: 바닥이 다른 건물과 겹친 건물은 뺀다 (1층만 남길 때 이웃 옥상 물탱크가 안에 보이던 것)
+    .map((x) => [x, dist(x)] as const).filter(([, d]) => d >= 6 && d <= 80);
+  // 167차: 문 앞이 큰길로 넓게 이어진 건물만 — 홍콩 전망대 문이 건물에 둘러싸인 마당(택시로만 닿는다)에 나 있고, 서울 · 방콕도 한 칸 골목 끝이었다.
+  //   막힌 칸에서 잰 거리(체비쇼프)로 '세 칸 넘게 넓은 길'을 따라 큰길까지 닿는가 · 문 앞 둘레 11×11에 걸을 수 있는 칸이 넉넉한가
+  const wide = cityTopWide(z as unknown as WideZone);
+  const sideOf = (x: B): { side: 'left' | 'right'; ok: boolean; open: number } => {
+    const at = (side: 'left' | 'right') => { const [fi, fj] = side === 'left' ? [x.i0 + Math.floor(x.w / 2), x.j0 + x.d] : [x.i0 + x.w, x.j0 + Math.floor(x.d / 2)]; return wide ? wide(fi, fj) : { ok: true, open: 0 }; };
+    const L = okL(x) ? at('left') : null, R = okR(x) ? at('right') : null;
+    if (L && (L.ok || !R?.ok) && (L.ok === !!R?.ok ? L.open >= (R?.open ?? -1) : true)) return { side: 'left', ...L };
+    if (R) return { side: 'right', ...R };
+    return { side: 'left', ok: false, open: 0 };
+  };
+  const scored = cands0.map(([x, d]) => ({ x, d, s: sideOf(x) }));
+  // 가까운(40칸 안) 넓은 길 건물 → 조금 먼(80칸 안) 넓은 길 건물 → 하나도 없으면 예전처럼(가까운 것 아무거나)
+  const near = scored.filter((q) => q.d <= 40), pool = near.some((q) => q.s.ok) ? near.filter((q) => q.s.ok) : scored.some((q) => q.s.ok) ? scored.filter((q) => q.s.ok) : near;
+  pool.sort((a, b2) => (b2.x.w * b2.x.d - b2.d * 1.5 + b2.s.open * 0.6) - (a.x.w * a.x.d - a.d * 1.5 + a.s.open * 0.6));
+  cityTopDebug = pool.slice(0, 6).map((q) => ({ i0: q.x.i0, j0: q.x.j0, w: q.x.w, d: q.x.d, dist: Math.round(q.d), side: q.s.side, ok: q.s.ok, open: q.s.open }));
+  const pick = pool[0];
+  if (!pick) return;
+  const b = pick.x;
   b.citytop = c;
   if (b.cat === 'generic') b.cat = c === 'bkk' ? 'condo' : 'office';
   b.h = Math.max(b.h, 16 + 15 * 19);
-  b.sign = okL(b) ? 'left' : 'right';
+  b.sign = pick.s.side;
+}
+/** 시험용: 마지막으로 고른 전망대 후보 (넓은 길 점수) */
+export let cityTopDebug: unknown[] = [];
+type WideZone = { W?: number; H?: number; blocked?: Uint8Array; door: { i: number; j: number } };
+/**
+ * 167차: 문 앞 칸(fi, fj)이 '넓은 길'로 큰길까지 이어지는가.
+ *   막힌 칸에서 잰 거리 D(체비쇼프) — 2 이상이면 양옆이 한 칸씩 트인 세 칸 넘는 길. 큰길(처음 서는 곳과 이어진 가장 넓은 곳)에서 출발해
+ *   '지나온 가장 좁은 곳'이 가장 넓게 되는 길(maximin)로 모든 칸을 잰다. 문 앞은 건물에 붙어 D=1이니, 문 앞 두 칸 둘레에서 가장 좋은 값을 쓴다.
+ *   open = 문 앞 둘레 11×11에 걸어 닿는 칸 수 (마당 · 골목 끝이면 적다)
+ */
+function cityTopWide(z: WideZone): ((fi: number, fj: number) => { ok: boolean; open: number }) | null {
+  const W = z.W, H = z.H, B = z.blocked;
+  if (!W || !H || !B) return null;
+  const N = W * H, D = new Int32Array(N).fill(1 << 20), q: number[] = [];
+  for (let k = 0; k < N; k++) if (B[k]) { D[k] = 0; q.push(k); }
+  for (let h = 0; h < q.length; h++) { const k = q[h], i = k % W, j = (k - i) / W; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const ii = i + a, jj = j + c; if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue; const kk = jj * W + ii; if (D[kk] > D[k] + 1) { D[kk] = D[k] + 1; q.push(kk); } } }
+  // 처음 서는 곳과 이어진 덩어리 · 그 안에서 가장 넓은 칸
+  const R = new Uint8Array(N), st = [z.door.j * W + z.door.i];
+  if (B[st[0]]) return null;
+  R[st[0]] = 1;
+  let src = st[0];
+  while (st.length) { const k = st.pop()!, i = k % W, j = (k - i) / W; if (D[k] > D[src]) src = k; for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + a, jj = j + c; if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue; const kk = jj * W + ii; if (B[kk] || R[kk]) continue; R[kk] = 1; st.push(kk); } }
+  // maximin: 값이 큰 칸부터 (버킷)
+  const best = new Int32Array(N).fill(-1), maxD = Math.min(D[src], 8), buckets: number[][] = Array.from({ length: maxD + 1 }, () => []);
+  best[src] = maxD; buckets[maxD].push(src);
+  for (let v = maxD; v >= 1; v--) {
+    const bk = buckets[v];
+    while (bk.length) {
+      const k = bk.pop()!; if (best[k] !== v) continue;
+      const i = k % W, j = (k - i) / W;
+      for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + a, jj = j + c; if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue; const kk = jj * W + ii; if (B[kk]) continue; const nv = Math.min(v, D[kk], maxD); if (nv > best[kk]) { best[kk] = nv; buckets[nv].push(kk); } }
+    }
+  }
+  return (fi, fj) => {
+    if (fi < 0 || fj < 0 || fi >= W || fj >= H || !R[fj * W + fi]) return { ok: false, open: 0 };
+    let link = 0, open = 0;
+    for (let j = fj - 2; j <= fj + 2; j++) for (let i = fi - 2; i <= fi + 2; i++) if (i >= 0 && j >= 0 && i < W && j < H) link = Math.max(link, best[j * W + i]);
+    for (let j = fj - 5; j <= fj + 5; j++) for (let i = fi - 5; i <= fi + 5; i++) if (i >= 0 && j >= 0 && i < W && j < H && R[j * W + i]) open++;
+    return { ok: link >= 2 && open >= 45, open };
+  };
 }
 /**
  * 56차 종교시설: 지도 자료에 종교시설이 빠진 구역이 많다 (강남 · 프롬퐁엔 하나도 없었다) — 구역마다 없는 종교의 시설을 하나씩 세운다.

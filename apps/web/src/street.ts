@@ -26,7 +26,7 @@ async function loadAtlas(name: string): Promise<Atlas> {
 
 export let kitOk = false;
 // 160차 파리: 오스만 건물 조각(frbld · 구역 색) · 파리 소품(frprops · 색 그대로) · 개선문 · 그랑 팔레 그림(webp — png의 1/10) — 파리에 들어갈 때만 불러온다
-let frb: Atlas | null = null, frp: Atlas | null = null, frg: Atlas | null = null;
+let frb: Atlas | null = null, frp: Atlas | null = null, frg: Atlas | null = null, frw: Atlas | null = null; // 167차 frw: 시위 구역 전쟁터 소품 (경찰 울타리 · 진압 승합차 · 뒤집힌 차 · 불탄 컨테이너 · 잔해 · 모래주머니)
 export interface BigArt { img: HTMLImageElement; ax: number; ay: number }
 const frBig: Record<string, BigArt> = {};
 let parisP: Promise<boolean> | null = null;
@@ -35,8 +35,8 @@ export function parisReady(): Promise<boolean> {
     try {
       const img = (n: string) => artUrl(`sprites/${n}.webp`).then((u) => new Promise<HTMLImageElement>((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = u; }));
       const js = (n: string) => artUrl(`sprites/${n}.json`).then((u) => fetch(u)).then((r) => r.json());
-      const [a, b, meta, day, night, gmeta, gday, gnight, gr] = await Promise.all([loadAtlas('frbld'), loadAtlas('frprops'), js('arc'), img('arc-day'), img('arc-night'), js('gp'), img('gp-day'), img('gp-night'), loadAtlas('frground')]);
-      frb = a; frp = b; frg = gr;
+      const [a, b, meta, day, night, gmeta, gday, gnight, gr, wr] = await Promise.all([loadAtlas('frbld'), loadAtlas('frprops'), js('arc'), img('arc-day'), img('arc-night'), js('gp'), img('gp-day'), img('gp-night'), loadAtlas('frground'), loadAtlas('frwar').catch(() => null)]);
+      frb = a; frp = b; frg = gr; frw = wr;
       frBig['arc-day'] = { img: day, ax: meta.day.ax, ay: meta.day.ay };
       frBig['arc-night'] = { img: night, ax: meta.night.ax, ay: meta.night.ay };
       frBig['gp-day'] = { img: gday, ax: gmeta.day.ax, ay: gmeta.day.ay };
@@ -1164,7 +1164,7 @@ function paintTramRails(g: CanvasRenderingContext2D, lines: [number, number][][]
 }
 // ───────────────────────── 차 · 소품 ─────────────────────────
 function sub(a: Atlas, key: string) {
-  const id = `${a === cars ? 'c' : a === frp ? 'f' : 'p'}:${key}`;
+  const id = `${a === cars ? 'c' : a === frp ? 'f' : a === frw ? 'w' : 'p'}:${key}`;
   let hit = texCache.get(id);
   if (!hit) {
     const m = a.meta[key];
@@ -1184,5 +1184,5 @@ export function carSprite(model: string, dir: 1 | -1) {
   return sub(cars, `${model}-${dir > 0 ? 'se' : 'nw'}`);
 }
 export function propSprite(kind: string, variant = 0) {
-  return sub(props, `${kind}-${variant}`) ?? sub(props, `${kind}-0`) ?? (frp ? sub(frp, `${kind}-${variant % 2}`) ?? sub(frp, `${kind}-0`) : null);
+  return sub(props, `${kind}-${variant}`) ?? sub(props, `${kind}-0`) ?? (frp ? sub(frp, `${kind}-${variant % 2}`) ?? sub(frp, `${kind}-0`) : null) ?? (frw ? sub(frw, `${kind}-${variant % 2}`) ?? sub(frw, `${kind}-0`) : null);
 }

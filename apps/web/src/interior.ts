@@ -731,8 +731,10 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       const rc = (b as { citytop?: string }).citytop ?? 'seoul', rail = rc === 'hk' ? 'piperail' : 'rail', bstyle = rc === 'seoul' ? 0 : rc === 'bkk' ? 10 : 20;
       const looks: [number, number, number][] = rc === 'seoul' ? [[3, y1 - 1, 1], [11, y1 - 1, 1], [x1 - 1, 4, 0], [x1 - 1, 8, 0]] : rc === 'bkk' ? [[3, y1 - 1, 1], [12, y1 - 1, 1], [x1 - 1, 6, 0]] : [[4, y1 - 1, 1], [x1 - 1, 5, 0]];
       for (const [a, bb, v] of looks) F(a, bb, 1, 1, 1, 'lookout', v + bstyle);
-      // 앞 줄 난간: 계단 자리(mid)만 끊는다 · 오른쪽 줄은 이어서
-      for (let a = 1; a < x1;) { if (a === mid) { a++; continue; } let e = a; while (e < x1 && e !== mid) e++; F(a, y1, e - a, 1, 28, rail, 1); a = e; }
+      // 167차: 내려가는 계단은 옥상 안쪽의 계단실(콘크리트 상자 · 오른쪽 면에 철문)로 — 난간 끊긴 틈으로 계단이 건물 가장자리 밖으로 삐져나와
+      //   '난간 너머로 걸어 나가는' 것처럼 보이던 것. 앞 · 오른쪽 난간은 끊김 없이. 나가는 칸은 계단실 문 앞(mid+1, y1-1)
+      F(mid - 1, y1 - 2, 2, 2, 54, 'stairhut', rc === 'seoul' ? 0 : rc === 'bkk' ? 1 : 2);
+      F(1, y1, x1 - 1, 1, 28, rail, 1);
       F(x1, 1, 1, y1, 28, rail, 0);
       if (rc === 'seoul') {
         // 하늘마루 전망대: 헬기장 표시(바닥 그림) · 냉각탑 · 붉은 항공등 · 안내 데스크 · 벤치 · 화분
@@ -1030,7 +1032,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
   // 깔개는 맨 아래에 (가구 밑에 깔린다)
   furn.sort((p, q) => (p.h <= 2 ? 0 : 1) - (q.h <= 2 ? 0 : 1));
   for (const f of furn) if (f.h > 2) for (let j = f.j; j < f.j + f.d; j++) for (let i = f.i; i < f.i + f.w; i++) tiles[j * W + i] = TI.block;
-  const exit = kind === 'goatroom' ? { i: x1, j: y1 } : { i: mid, j: y1 }; // 32차: 염소대왕의 방은 옥좌 맞은편 앞 모서리가 문
+  const exit = kind === 'goatroom' ? { i: x1, j: y1 } : kind === 'citytop' ? { i: mid + 1, j: y1 - 1 } : { i: mid, j: y1 }; // 32차: 염소대왕의 방은 옥좌 맞은편 앞 모서리가 문 · 167차 옥상은 계단실 문 앞
   // 59차: 주민센터 · 몰 · 공항 · 성소처럼 큰 실내는 나가는 문을 세 칸으로 (그 칸 위 가구는 치운다)
   const exitW = !['citytop', 'goatroom', 'terrace', 'cloudisle', 'shore', 'voidroom', 'home', 'hhome', 'myhome', 'condo', 'scrawl'].includes(kind) && W >= 16 ? 3 : 1;
   for (let di = -(exitW >> 1); di <= exitW >> 1; di++) {
@@ -1459,6 +1461,8 @@ function drawCloudIsle(z: Zone): { canvas: HTMLCanvasElement; x: number; y: numb
  * 옥상 바닥(서울 콘크리트와 헬기장 · 방콕 티크 데크 · 홍콩 낡은 콘크리트와 방수 페인트) → 뒤 두 변의 낮은 벽 → 내려가는 계단.
  * 오른쪽 · 앞 난간과 망원경은 가구(내 몸과 앞뒤가 맞게)
  */
+/** 167차 서울 전망대 헬기장 자리 (가운데 · 반 폭) */
+const HELI = { x: (W: number) => W / 2 + 0.8, y: 5.9, r: 2.9 };
 function drawRooftop(z: Zone, night: boolean): { canvas: HTMLCanvasElement; x: number; y: number } {
   const info = z.interior!, W = z.W, H = z.H, rc = info.roof ?? 'seoul';
   const MX = 620, TOP = 420, BOT = 760, DROP = 360, K = 0.42;
@@ -1650,15 +1654,15 @@ function drawRooftop(z: Zone, night: boolean): { canvas: HTMLCanvasElement; x: n
     }
   }
   if (rc === 'seoul') { // 헬기장: 짙은 초록 바탕 · 노란 원 · 흰 H (실제 헬기는 오지 않는다)
-    const cx = W / 2 + 0.5, cy = 6.5;
-    polyN([P(cx - 3.2, cy - 3.2, 0.2), P(cx + 3.2, cy - 3.2, 0.2), P(cx + 3.2, cy + 3.2, 0.2), P(cx - 3.2, cy + 3.2, 0.2)], '#3a5a48');
-    const [ex, ey] = P(cx, cy, 0.3); g.strokeStyle = '#f2c21e'; g.lineWidth = 4; g.beginPath(); g.ellipse(ex, ey, 2.6 * TW * 0.5 * 1.41, 2.6 * TH * 0.5 * 1.41, 0, 0, Math.PI * 2); g.stroke();
+    const cx = HELI.x(W), cy = HELI.y, hs = HELI.r; // 167차: 계단실(앞 가운데)에 겹치지 않게 조금 뒤 · 오른쪽으로
+    polyN([P(cx - hs, cy - hs, 0.2), P(cx + hs, cy - hs, 0.2), P(cx + hs, cy + hs, 0.2), P(cx - hs, cy + hs, 0.2)], '#3a5a48');
+    const [ex, ey] = P(cx, cy, 0.3); g.strokeStyle = '#f2c21e'; g.lineWidth = 4; g.beginPath(); g.ellipse(ex, ey, (hs - 0.6) * TW * 0.5 * 1.41, (hs - 0.6) * TH * 0.5 * 1.41, 0, 0, Math.PI * 2); g.stroke();
     const Hs = (pts: [number, number][]) => polyN(pts.map(([a, b2]) => P(cx + a, cy + b2, 0.4)), '#f4f4f0');
     Hs([[-1.1, -1.1], [-0.7, -1.1], [-0.7, 1.1], [-1.1, 1.1]]); Hs([[0.7, -1.1], [1.1, -1.1], [1.1, 1.1], [0.7, 1.1]]); Hs([[-0.7, -0.18], [0.7, -0.18], [0.7, 0.18], [-0.7, 0.18]]);
   }
   if (night) { // 밤의 빛 웅덩이: 서울 헬기장 가장자리 초록 표시등 · 홍콩 네온 간판이 바닥에 번진 빛
     const pool = (x: number, y: number, r: number, col: string) => { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(x - r, y - r * 0.6, r * 2, r * 1.2); };
-    if (rc === 'seoul') { for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2, [x, y] = P(W / 2 + 0.5 + Math.cos(a) * 3.3, 6.5 + Math.sin(a) * 3.3, 0.4); pool(x, y, 10, 'rgba(120,255,150,0.45)'); g.fillStyle = '#b8ffc8'; g.fillRect(x - 1, y - 1, 2, 2); } const [lx, ly] = P(10, 3.5, 0); pool(lx, ly, 90, 'rgba(255,236,200,0.22)'); }
+    if (rc === 'seoul') { for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2, [x, y] = P(HELI.x(W) + Math.cos(a) * (HELI.r + 0.1), HELI.y + Math.sin(a) * (HELI.r + 0.1), 0.4); pool(x, y, 10, 'rgba(120,255,150,0.45)'); g.fillStyle = '#b8ffc8'; g.fillRect(x - 1, y - 1, 2, 2); } const [lx, ly] = P(10, 3.5, 0); pool(lx, ly, 90, 'rgba(255,236,200,0.22)'); }
     if (rc === 'hk') { const [x1, y1] = P(9.5, 2.6, 0), [x2, y2] = P(12, 2.6, 0); pool(x1, y1, 80, 'rgba(255,60,90,0.3)'); pool(x2, y2, 80, 'rgba(70,150,255,0.28)'); const [x3, y3] = P(6.5, 6, 0); pool(x3, y3, 70, 'rgba(255,220,150,0.2)'); }
   }
   if (rc === 'bkk' && night) for (const [a, b2] of [[3, 5], [7, 7], [11, 7], [4, 9]]) { const [x, y] = P(a, b2, 0.3); const rg = g.createRadialGradient(x, y, 0, x, y, 70); rg.addColorStop(0, 'rgba(255,200,120,0.28)'); rg.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = rg; g.fillRect(x - 70, y - 40, 140, 80); } // 줄전구 아래 번지는 빛
@@ -1682,11 +1686,9 @@ function drawRooftop(z: Zone, night: boolean): { canvas: HTMLCanvasElement; x: n
   polyN([P(0, 0, PAR), P(0.3, 0, PAR), P(0.3, H - 1, PAR), P(0, H - 1, PAR)], mixHex(wallC, '#ffffff', 0.15));
   if (rc === 'hk') { g.strokeStyle = '#7a5a3e'; g.lineWidth = 2; for (const zz of [PAR + 10, PAR + 20]) { const a = P(0, 0.15, zz), b2 = P(W - 1, 0.15, zz), c2 = P(0.15, H - 1, zz); g.beginPath(); g.moveTo(c2[0], c2[1]); g.lineTo(a[0], a[1]); g.lineTo(b2[0], b2[1]); g.stroke(); } }
   else { polyN([P(0, 0.15, PAR), P(W - 1, 0.15, PAR), P(W - 1, 0.15, PAR + 18), P(0, 0.15, PAR + 18)], '#cfe6f2', 0.28); polyN([P(0.15, 0, PAR), P(0.15, H - 1, PAR), P(0.15, H - 1, PAR + 18), P(0.15, 0, PAR + 18)], '#cfe6f2', 0.24); }
-  // 7) 내려가는 계단 (앞 가운데): 바닥에 뚫린 자리 · 계단 세 단 · 양옆 손스침
+  // 7) 167차: 계단실 문 앞 바닥 — 닳은 고무 매트 (계단실 자체는 가구 'stairhut')
   const ex = info.exit;
-  polyN([P(ex.i, ex.j, 0.2), P(ex.i + 1, ex.j, 0.2), P(ex.i + 1, ex.j + 1, 0.2), P(ex.i, ex.j + 1, 0.2)], '#2a2a2c');
-  for (let k = 0; k < 4; k++) { const y0 = ex.j + 0.12 + k * 0.22, z0 = -k * 7; polyN([P(ex.i + 0.08, y0, z0), P(ex.i + 0.92, y0, z0), P(ex.i + 0.92, y0 + 0.2, z0), P(ex.i + 0.08, y0 + 0.2, z0)], k % 2 ? '#6a6a6a' : '#7a7a78'); }
-  for (const a of [ex.i + 0.04, ex.i + 0.96]) { const p1 = P(a, ex.j, 22), p2 = P(a, ex.j + 1, 12); g.strokeStyle = '#d8b84a'; g.lineWidth = 2; g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.stroke(); }
+  polyN([P(ex.i + 0.1, ex.j + 0.14, 0.2), P(ex.i + 0.78, ex.j + 0.14, 0.2), P(ex.i + 0.78, ex.j + 0.86, 0.2), P(ex.i + 0.1, ex.j + 0.86, 0.2)], rc === 'bkk' ? '#5a4a3a' : '#3a3a3c', 0.85);
   return { canvas: c, x: minX, y: minY };
 }
 function drawTerrace(z: Zone): { canvas: HTMLCanvasElement; x: number; y: number } {
@@ -4601,6 +4603,39 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       B3(i + 0.46, j + 0.46, i + 0.54, j + 0.54, 0, h - 6, '#c8302a');
       B3(i + 0.4, j + 0.4, i + 0.6, j + 0.6, h - 6, h - 2, '#ff4a3a');
       if (night) { const [lx, ly] = P(i + 0.5, j + 0.5, h - 4); const rg = g.createRadialGradient(lx, ly, 0, lx, ly, 16); rg.addColorStop(0, 'rgba(255,80,60,0.85)'); rg.addColorStop(1, 'rgba(255,40,30,0)'); g.fillStyle = rg; g.fillRect(lx - 16, ly - 16, 32, 32); }
+      break;
+    }
+    case 'stairhut': {
+      // 167차 옥상 계단실: 콘크리트 상자(2×2칸) · 처마 슬래브 · 오른쪽 면(나가는 칸 쪽)에 철문 · 문 위 초록 비상구 그림 · 벽등 · 앞면 환기 창살
+      //   v 0 서울(밝은 회색 · 회청 철문 · 옥상 배기관) · 1 방콕(크림색 · 티크 문 · 화분) · 2 홍콩(얼룩진 낡은 콘크리트 · 녹슨 초록 철문 · 실외기 · 배관)
+      const v = f.v ?? 0, wall = v === 1 ? '#e2d6be' : v === 2 ? '#a29e94' : '#c4c6c8', doorC = v === 1 ? '#7a4e30' : v === 2 ? '#3e5a48' : '#55606e';
+      const top = 44, x0 = i + 0.04, y0 = j + 0.04, xr = i1 - 0.02, yf = j1 - 0.02;
+      B3(x0, y0, xr, yf, 0, top, wall);
+      if (v === 2) { // 빗물 얼룩 (오른쪽 · 앞면 세로 줄)
+        for (let k = 0; k < 7; k++) { const y = j + 0.2 + k * 0.24, a = 0.12 + ((k * 37) % 5) * 0.03; poly([P(xr, y, top - 2), P(xr, y + 0.05, top - 2), P(xr, y + 0.05, top - 14 - ((k * 13) % 9)), P(xr, y, top - 12)], '#5a564c', a); }
+        for (let k = 0; k < 6; k++) { const x = i + 0.25 + k * 0.28; poly([P(x, yf, top - 2), P(x + 0.05, yf, top - 2), P(x + 0.05, yf, top - 10 - ((k * 11) % 8)), P(x, yf, top - 9)], '#5a564c', 0.14); }
+      }
+      B3(i - 0.06, j - 0.06, i1 + 0.06, j1 + 0.06, top, top + 4, mixHex(wall, '#000000', 0.12)); // 처마 슬래브
+      // 철문 (오른쪽 면 · 둘째 칸 = 나가는 칸 앞)
+      const d0 = j + 1.16, d1 = j + 1.84, dz = 30;
+      poly([P(xr, d0 - 0.05, 0), P(xr, d1 + 0.05, 0), P(xr, d1 + 0.05, dz + 2), P(xr, d0 - 0.05, dz + 2)], mixHex(wall, '#000000', 0.35)); // 문틀
+      poly([P(xr + 0.005, d0, 0), P(xr + 0.005, d1, 0), P(xr + 0.005, d1, dz), P(xr + 0.005, d0, dz)], night ? mixHex(doorC, '#000000', 0.25) : doorC);
+      poly([P(xr + 0.01, d0 + 0.06, dz * 0.55), P(xr + 0.01, d1 - 0.06, dz * 0.55), P(xr + 0.01, d1 - 0.06, dz * 0.55 + 1), P(xr + 0.01, d0 + 0.06, dz * 0.55 + 1)], mixHex(doorC, '#000000', 0.3)); // 문짝 가로 줄
+      { const [hx, hy] = P(xr + 0.01, d0 + 0.12, dz * 0.47); g.fillStyle = v === 1 ? '#c9a443' : '#b8bcc2'; g.fillRect(Math.round(hx) - 1, Math.round(hy) - 1, 3, 2); } // 손잡이
+      poly([P(xr, d0 - 0.06, 0), P(xr + 0.14, d0 - 0.06, 0), P(xr + 0.14, d1 + 0.06, 0), P(xr, d1 + 0.06, 0)], mixHex(wall, '#000000', 0.2)); // 문턱
+      // 비상구 그림 (초록 바탕 · 흰 달리는 사람 · 글자 없음)
+      const s0 = j + 1.28, s1 = j + 1.72, z0 = dz + 4, z1 = dz + 9;
+      poly([P(xr + 0.01, s0, z0), P(xr + 0.01, s1, z0), P(xr + 0.01, s1, z1), P(xr + 0.01, s0, z1)], night ? '#3ad07a' : '#1f9a52');
+      { const [ax, ay] = P(xr + 0.01, (s0 + s1) / 2, (z0 + z1) / 2); g.fillStyle = '#f4fff6'; g.fillRect(Math.round(ax) - 1, Math.round(ay) - 2, 2, 2); g.fillRect(Math.round(ax) - 2, Math.round(ay), 2, 1); g.fillRect(Math.round(ax), Math.round(ay) + 1, 2, 1); g.fillRect(Math.round(ax) + 2, Math.round(ay) - 1, 2, 1); }
+      if (night) { const [gx2, gy2] = P(xr + 0.3, (s0 + s1) / 2, z0); const gr = g.createRadialGradient(gx2, gy2, 1, gx2, gy2, 26); gr.addColorStop(0, 'rgba(90,240,150,0.32)'); gr.addColorStop(1, 'rgba(90,240,150,0)'); g.fillStyle = gr; g.fillRect(gx2 - 26, gy2 - 26, 52, 52); }
+      // 벽등 (문 위 왼쪽) — 밤엔 문 앞 바닥에 빛 웅덩이
+      { const [lx, ly] = P(xr + 0.02, d0 - 0.22, dz + 6); g.fillStyle = '#2a2a2c'; g.fillRect(Math.round(lx) - 2, Math.round(ly) - 2, 4, 3); g.fillStyle = night ? '#fff1c8' : '#d8d4c8'; g.fillRect(Math.round(lx) - 1, Math.round(ly), 3, 2); }
+      if (night) { const [px, py] = P(i1 + 0.55, j + 1.5, 0); const gr = g.createRadialGradient(px, py, 2, px, py, 30); gr.addColorStop(0, 'rgba(255,236,190,0.30)'); gr.addColorStop(1, 'rgba(255,236,190,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(px, py, 30, 14, 0, 0, Math.PI * 2); g.fill(); }
+      // 앞면 환기 창살
+      for (let k = 0; k < 4; k++) { const zz = 28 + k * 2.4; poly([P(i + 0.55, yf + 0.005, zz), P(i + 1.25, yf + 0.005, zz), P(i + 1.25, yf + 0.005, zz + 1.2), P(i + 0.55, yf + 0.005, zz + 1.2)], mixHex(wall, '#000000', 0.45)); }
+      if (v === 0) { B3(i + 0.3, j + 0.3, i + 0.5, j + 0.5, top + 4, h, '#9aa0a6'); B3(i + 0.26, j + 0.26, i + 0.54, j + 0.54, h - 2, h, '#7a8086'); } // 배기관
+      if (v === 2) { B3(i + 0.5, yf, i + 1.3, yf + 0.3, 18, 28, '#d8d6ce'); { const [fx, fy] = P(i + 0.9, yf + 0.3, 23); g.strokeStyle = '#8a8880'; g.lineWidth = 1; g.beginPath(); g.arc(fx, fy, 3, 0, Math.PI * 2); g.stroke(); } B3(xr, j + 0.2, xr + 0.05, j + 0.28, 0, top, '#6a6660'); } // 실외기 · 배관
+      if (v === 1) { B3(xr + 0.06, j + 0.25, xr + 0.42, j + 0.61, 0, 9, '#9a5a3a'); for (const [a, b2] of [[0.1, 0.32], [0.3, 0.5], [0.2, 0.42]]) { const [lx2, ly2] = P(xr + 0.24 + a * 0.3, j + b2, 14 + a * 10); g.fillStyle = '#3a7a3e'; g.beginPath(); g.ellipse(lx2, ly2, 5, 3, 0.4, 0, Math.PI * 2); g.fill(); } } // 문 옆 화분
       break;
     }
     case 'piperail': {

@@ -3,8 +3,9 @@
  * 생방송을 준비하는 기자 · 초상화 화가 · 그랑팔레 앞 촬영 · 깨진 진열창 앞의 가게 주인 · 건물에 걸린 여행 광고 천
  */
 import type { Lang } from './i18n.ts';
+import { X167 } from './i167.ts';
 
-export type FrRole = 'knight' | 'rioter' | 'isan' | 'lady' | 'monk' | 'reporter' | 'cameraman' | 'painter' | 'sitter' | 'model' | 'photog' | 'owner';
+export type FrRole = 'knight' | 'rioter' | 'isan' | 'lady' | 'monk' | 'reporter' | 'cameraman' | 'painter' | 'sitter' | 'model' | 'photog' | 'owner' | 'cop'; // 167차 cop = 봉쇄선의 진압 경찰
 
 export interface T162 {
   name: Record<FrRole, string>;
@@ -30,17 +31,18 @@ export interface T162 {
   shove: string[];
 }
 
-const NAME_KO: Record<FrRole, string> = { knight: '여기사', rioter: '복면 쓴 사람', isan: '이산로지', lady: '귀부인', monk: '승려', reporter: '방송 기자', cameraman: '촬영 기자', painter: '초상화 화가', sitter: '초상화 손님', model: '모델', photog: '사진가', owner: '가게 주인' };
-const NAME_TH: Record<FrRole, string> = { knight: 'อัศวินหญิง', rioter: 'คนสวมผ้าปิดหน้า', isan: 'อีซานโรจี', lady: 'สุภาพสตรี', monk: 'พระ', reporter: 'นักข่าวโทรทัศน์', cameraman: 'ช่างกล้อง', painter: 'จิตรกรวาดภาพเหมือน', sitter: 'ลูกค้าภาพเหมือน', model: 'นางแบบ', photog: 'ช่างภาพ', owner: 'เจ้าของร้าน' };
-const NAME_EN: Record<FrRole, string> = { knight: 'Lady knight', rioter: 'Masked figure', isan: 'Isanroji', lady: 'Lady', monk: 'Monk', reporter: 'TV reporter', cameraman: 'Camera operator', painter: 'Portrait painter', sitter: 'Sitter', model: 'Model', photog: 'Photographer', owner: 'Shop owner' };
+const NAME_KO: Record<FrRole, string> = { cop: X167.ko.copName, knight: '여기사', rioter: '복면 쓴 사람', isan: '이산로지', lady: '귀부인', monk: '승려', reporter: '방송 기자', cameraman: '촬영 기자', painter: '초상화 화가', sitter: '초상화 손님', model: '모델', photog: '사진가', owner: '가게 주인' };
+const NAME_TH: Record<FrRole, string> = { cop: X167.th.copName, knight: 'อัศวินหญิง', rioter: 'คนสวมผ้าปิดหน้า', isan: 'อีซานโรจี', lady: 'สุภาพสตรี', monk: 'พระ', reporter: 'นักข่าวโทรทัศน์', cameraman: 'ช่างกล้อง', painter: 'จิตรกรวาดภาพเหมือน', sitter: 'ลูกค้าภาพเหมือน', model: 'นางแบบ', photog: 'ช่างภาพ', owner: 'เจ้าของร้าน' };
+const NAME_EN: Record<FrRole, string> = { cop: X167.en.copName, knight: 'Lady knight', rioter: 'Masked figure', isan: 'Isanroji', lady: 'Lady', monk: 'Monk', reporter: 'TV reporter', cameraman: 'Camera operator', painter: 'Portrait painter', sitter: 'Sitter', model: 'Model', photog: 'Photographer', owner: 'Shop owner' };
 
 const SHOUT = ['Allez, allez !', 'Par ici !', 'Vite, vite !', 'Ça brûle !', 'On bouge !'];
 
 export const X162: Record<Lang, T162> = {
   ko: {
     name: NAME_KO,
-    sub: { knight: '불탄 거리를 지키는 판금 갑옷', rioter: '불탄 거리를 뛰어다닌다', isan: '개선문 곁의 노신사', lady: '이산로지의 일행', monk: '붉은 가사의 순례자', reporter: '생방송 준비 중', cameraman: '생방송 준비 중', painter: '거리의 이젤', sitter: '그려지는 중', model: '그랑팔레 앞 촬영', photog: '그랑팔레 앞 촬영' },
+    sub: { cop: X167.ko.copSub, knight: '불탄 거리를 지키는 판금 갑옷', rioter: '불탄 거리를 뛰어다닌다', isan: '개선문 곁의 노신사', lady: '이산로지의 일행', monk: '붉은 가사의 순례자', reporter: '생방송 준비 중', cameraman: '생방송 준비 중', painter: '거리의 이젤', sitter: '그려지는 중', model: '그랑팔레 앞 촬영', photog: '그랑팔레 앞 촬영' },
     look: {
+      cop: X167.ko.copLook,
       knight: '판금 갑옷에 그을음이 앉았다. 손에 든 것은 곧은 양날 검. 투구 틈으로 숨소리만 새어 나온다.',
       rioter: '검은 천으로 코와 입을 가렸다. 눈만 바쁘게 움직인다.',
       isan: '갈색 정장에 검은 조끼. 길게 기른 은발을 뒤로 넘겼다. 웃을 때마다 눈가 주름이 깊어진다.',
@@ -85,8 +87,9 @@ export const X162: Record<Lang, T162> = {
   },
   th: {
     name: NAME_TH,
-    sub: { knight: 'เกราะเหล็กผู้เฝ้าถนนที่ไหม้เกรียม', rioter: 'วิ่งไปมาบนถนนที่ไหม้เกรียม', isan: 'สุภาพบุรุษชราข้างประตูชัย', lady: 'คณะของอีซานโรจี', monk: 'ผู้จาริกในจีวรแดง', reporter: 'เตรียมออกอากาศสด', cameraman: 'เตรียมออกอากาศสด', painter: 'ขาตั้งภาพริมถนน', sitter: 'กำลังถูกวาด', model: 'ถ่ายแบบหน้ากร็องปาเล', photog: 'ถ่ายแบบหน้ากร็องปาเล' },
+    sub: { cop: X167.th.copSub, knight: 'เกราะเหล็กผู้เฝ้าถนนที่ไหม้เกรียม', rioter: 'วิ่งไปมาบนถนนที่ไหม้เกรียม', isan: 'สุภาพบุรุษชราข้างประตูชัย', lady: 'คณะของอีซานโรจี', monk: 'ผู้จาริกในจีวรแดง', reporter: 'เตรียมออกอากาศสด', cameraman: 'เตรียมออกอากาศสด', painter: 'ขาตั้งภาพริมถนน', sitter: 'กำลังถูกวาด', model: 'ถ่ายแบบหน้ากร็องปาเล', photog: 'ถ่ายแบบหน้ากร็องปาเล' },
     look: {
+      cop: X167.th.copLook,
       knight: 'เขม่าเกาะเต็มเกราะเหล็ก ในมือคือดาบตรงสองคม มีเพียงเสียงหายใจลอดออกมาจากช่องหมวกเกราะ',
       rioter: 'ผ้าดำปิดจมูกและปาก มีแค่ดวงตาที่กลอกไปมาอย่างรวดเร็ว',
       isan: 'สูทสีน้ำตาลทับเสื้อกั๊กสีดำ ผมสีเงินยาวหวีเสยไปข้างหลัง ทุกครั้งที่หัวเราะ รอยตีนกาก็ลึกขึ้น',
@@ -131,8 +134,9 @@ export const X162: Record<Lang, T162> = {
   },
   en: {
     name: NAME_EN,
-    sub: { knight: 'Plate armor guarding the burnt street', rioter: 'Running through the burnt street', isan: 'Old gentleman by the Arch', lady: 'With Isanroji', monk: 'Pilgrim in a maroon robe', reporter: 'Prepping a live shot', cameraman: 'Prepping a live shot', painter: 'Easel on the avenue', sitter: 'Being drawn', model: 'Shoot at the Grand Palais', photog: 'Shoot at the Grand Palais' },
+    sub: { cop: X167.en.copSub, knight: 'Plate armor guarding the burnt street', rioter: 'Running through the burnt street', isan: 'Old gentleman by the Arch', lady: 'With Isanroji', monk: 'Pilgrim in a maroon robe', reporter: 'Prepping a live shot', cameraman: 'Prepping a live shot', painter: 'Easel on the avenue', sitter: 'Being drawn', model: 'Shoot at the Grand Palais', photog: 'Shoot at the Grand Palais' },
     look: {
+      cop: X167.en.copLook,
       knight: 'Soot has settled on her plate. In her hand, a straight double-edged sword. Only breath escapes the slit of her helm.',
       rioter: 'Black cloth over nose and mouth. Only the eyes move, fast.',
       isan: 'A brown suit over a black waistcoat. Long silver hair swept back. The lines by his eyes deepen whenever he laughs.',

@@ -733,3 +733,47 @@ function wavOf(buf: AudioBuffer): Blob {
   for (let k = 0; k < n; k++) { out.setInt16(44 + k * 4, Math.max(-1, Math.min(1, L[k])) * 32767, true); out.setInt16(46 + k * 4, Math.max(-1, Math.min(1, R[k])) * 32767, true); }
   return new Blob([out.buffer], { type: 'audio/wav' });
 }
+
+// ───────── 167차 파리 폭력 시위 구역: 경찰 사이렌 · 최루탄 발사 · 가스 새는 소리 · 섬광탄 · 화염병 ─────────
+/** 프랑스 경찰차의 두 음 사이렌 '삐-뽀' (435 · 580 Hz 를 반 초씩) — 멀리서 들리게 낮고 거칠게 */
+export function siren(s: Spot, dur = 3) {
+  if (!ready()) return;
+  const t = ctx!.currentTime, o = out(s, 0.32);
+  for (let k = 0; k * 0.5 < dur; k++) {
+    const f = k % 2 ? 580 : 435, t0 = t + k * 0.5;
+    tone(o, t0, 0.48, 'square', f, f * 0.995, 0.09);
+    tone(o, t0, 0.48, 'sawtooth', f * 2, f * 1.99, 0.025);
+  }
+}
+/** 최루탄 발사기의 둔탁한 '퉁' + 날아가는 쉿 소리 */
+export function launcher(s: Spot) {
+  if (!ready() || !slot()) return;
+  const t = ctx!.currentTime, o = out(s, 0.8);
+  tone(o, t, 0.12, 'sine', 150, 60, 0.7);
+  noise(o, t, 0.09, 'lowpass', 900, 300, 0.8, 0.5, 0.002);
+  noise(o, t + 0.05, 0.5, 'bandpass', jit(3200), 1800, 1.2, 0.12, 0.05);
+}
+/** 바닥에 떨어진 최루탄이 가스를 뿜는 '치익' */
+export function gasHiss(s: Spot) {
+  if (!ready() || !slot()) return;
+  const t = ctx!.currentTime, o = out(s, 0.55);
+  noise(o, t, 1.6, 'highpass', jit(2600), 1800, 0.6, 0.22, 0.08);
+  tone(o, t, 0.05, 'triangle', 1400, 900, 0.12);
+}
+/** 섬광탄 · 폭음: 낮은 쿵 + 터지는 잡음 + 유리 떨림 */
+export function boom(s: Spot) {
+  if (!ready() || !slot(true)) return;
+  const t = ctx!.currentTime, o = out(s, 1.2);
+  tone(o, t, 0.5, 'sine', 90, 28, 1.0);
+  noise(o, t, 0.6, 'lowpass', 2400, 120, 0.7, 1.1, 0.002);
+  noise(o, t + 0.02, 0.25, 'highpass', jit(4200), 2500, 0.8, 0.35, 0.002);
+  for (let k = 0; k < 3; k++) noise(o, t + 0.12 + k * 0.07 + Math.random() * 0.05, 0.03, 'highpass', jit(5200), 4000, 0.9, 0.1, 0.001);
+}
+/** 화염병이 깨지며 확 붙는 불: 유리 깨짐 + 훅 */
+export function molotov(s: Spot) {
+  if (!ready() || !slot()) return;
+  const t = ctx!.currentTime, o = out(s, 0.9);
+  for (let k = 0; k < 4; k++) noise(o, t + k * 0.025 + Math.random() * 0.02, 0.05, 'highpass', jit(4800), 3200, 1.1, 0.3, 0.001);
+  noise(o, t + 0.05, 0.7, 'lowpass', jit(800), 240, 0.8, 0.75, 0.03);
+  noise(o, t + 0.08, 0.5, 'bandpass', jit(1700), 900, 1.2, 0.3, 0.03);
+}

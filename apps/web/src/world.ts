@@ -41,6 +41,7 @@ import { X162, type FrRole } from './i162.ts';
 import { X163, MYNA_LINES } from './i163.ts';
 import { mynaCharSet, MYNA_SIZE } from './myna.ts';
 import { drawMic, drawShoulderCam, drawCamera, drawEasel, drawStool } from './paris162.ts';
+import { X167, COP_SHOUT, COP_ANGRY, RIOT_GAS } from './i167.ts';
 import { X159 } from './i159.ts';
 import { X160 } from './i160.ts';
 import { X130 } from './i130.ts';
@@ -48,6 +49,11 @@ import { X131 } from './i131.ts';
 import { HEAVEN_ID } from './heavenworld.ts';
 const TRAIT_LINE = (k: 'pacifist' | 'saint') => TRAIT_TX[lang()][k];
 /** 122차: 구역의 도시 (드랍 설정) — 표시가 없으면 방콕 */
+/** 167차 파리 전쟁터 소품: 놓인 방향(p.o)으로 그림을 고르는 것 · 바닥이 그을린 것 */
+const W167_O = new Set(['vauban', 'sandbag', 'policevan']);
+const SCORCH_KINDS = new Set(['carburnt', 'carflip', 'dumpfire', 'scootpile', 'barricade']);
+/** 167차: 거울(방장 · 서버의 몹)을 얼마나 늦게 이어 그리나 — 소식 간격 0.2초 + 흔들림 여유 */
+const MIRROR_LAG = 0.36;
 const cityOfZone = (z: { city?: string } | null | undefined): 'bkk' | 'seoul' | 'hk' | 'paris' => (z?.city === 'seoul' ? 'seoul' : z?.city === 'hk' ? 'hk' : z?.city === 'paris' ? 'paris' : 'bkk');
 import { bangkokClock, nightFactor } from './clock.ts';
 import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cuisineOf, storeOf, kindOf as bKindOf, mainPoi, signName, signNameZh2, type Poi, type StoreKind } from './names.ts';
@@ -433,7 +439,7 @@ interface Walker {
   /** 128차: 방파제의 다라 · 천국 섬 끝에 걸터앉은 왕자 · 괴이한 싱시(사자탈) · 살펴보기 둘째 줄 */
   dara?: boolean; prince?: boolean; singsi?: boolean; subTitle?: string;
   /** 162차 파리 사람들: 역할 · 손에 든 것(마이크 · 어깨 카메라 · 사진기) · 몸짓 시계 */
-  fr?: FrRole; frProp?: Graphics; frT?: number;
+  fr?: FrRole; frProp?: Graphics; frT?: number; /** 167차 진압 경찰이 늘 보는 쪽 · 복면이 최루가스를 피한 때 */ frDir?: Dir; gasT?: number;
   /** 163차 구관조: 우주새 앞 깡충 · 도심에 가만히 · 지붕 끝 (그 건물) */
   myna?: 'shop' | 'still' | 'roof'; mynaRoof?: Building;
   /** 128차: 몸 그림을 아래로 (섬 끝에 걸터앉아 다리를 늘어뜨림) · 하늘로 뛰어오르는 중(초) */
@@ -489,7 +495,7 @@ interface Walker {
   afTag?: Container;
   /** 41차 몹 나누기: 방장이 붙인 번호 · 손님 기기에서는 방장 몹을 비추는 거울 */
   nid?: number;
-  mirror?: { tx: number; ty: number; d: Dir; seen: number; an: number; mv: boolean; /** 134차: 방장 시계로 적힌 자리들 (0.2초 늦게 그 사이를 이어 그린다) */ buf?: { t: number; x: number; y: number }[] };
+  mirror?: { tx: number; ty: number; d: Dir; seen: number; an: number; mv: boolean; /** 134차: 방장 시계로 적힌 자리들 (167차: 0.36초 늦게 그 사이를 이어 그린다) */ buf?: { t: number; x: number; y: number }[]; /** 167차: 막 지나간 자리 (소식이 늦을 때 빠르기를 잰다) */ pv?: { t: number; x: number; y: number } };
   /** 144차 2-2a: 서버가 굴리는 몹의 거울 (방장 기기가 바뀌어도 이어받지 않는다) */
   srv?: boolean;
   /** 42차: 죽은 뒤 건너가는 장면에 나오는 이 (세상이 멈춘 동안에도 움직인다) · 미끄러지듯 가는 곳 · 일어서는 중 · 땅속으로 가라앉은 깊이 */
@@ -1504,7 +1510,7 @@ export class WorldScene {
     if (this.zone.hell) { this.placeHellProps(); return; }
     for (const p of this.zone.props) {
       if (this.heavenOut(p.i, p.j)) continue;
-      let pt = propSprite(p.kind, (p.i * 7 + p.j * 3) % 3);
+      let pt = propSprite(p.kind, W167_O.has(p.kind) ? (p.o ?? 0) : (p.i * 7 + p.j * 3) % 3); // 167차 울타리 · 모래주머니 · 승합차는 놓인 방향대로
       if (!pt && (this.zone.heavenGen || HARBOUR_KINDS.has(p.kind) || p.kind === 'kbench')) {
         // 35차 천국 1층의 소품(썬베드·파라솔·동물·분수·울타리)은 거리 소품 그림으로 · 128차 홍콩 부두 소품도
         const pp = streetProp(p.kind, (p.i * 7 + p.j * 3) % 3, p.o ?? 0);
@@ -1526,8 +1532,14 @@ export class WorldScene {
         this.addTall(s, x0, y0, x0 + w, y0 + h);
       }
       // 160차 파리 폭동: 불탄 차 셋 중 둘은 아직 타오르고(불 혀 · 검은 연기) · 스쿠터 더미는 잔불과 연기
-      if (p.kind === 'carburnt' && (p.i * 3 + p.j) % 3 !== 0) { this.addFire(x + 4, y - 14, 'pyre', s.zIndex + 0.001); this.addSmoke(x + 4, y - 40, s.zIndex + 0.002, 1); }
+      if (p.kind === 'carburnt' && (p.i * 3 + p.j) % 3 !== 0) { this.addFire(x + 4, y - 14, 'pyre', s.zIndex + 0.001); this.addSmoke(x + 4, y - 40, s.zIndex + 0.002, 1.35); } // 167차: 연기를 더 굵게
+      else if (p.kind === 'carburnt') this.addSmoke(x + 4, y - 30, s.zIndex + 0.002, 0.7); // 167차: 꺼진 차도 아직 연기를 올린다
       else if (p.kind === 'scootpile') { this.addFire(x, y - 6, 'brazier', s.zIndex + 0.001); this.addSmoke(x, y - 18, s.zIndex + 0.002, 0.6); }
+      else if (p.kind === 'carflip') { this.addFire(x - 8, y - 12, 'brazier', s.zIndex + 0.001); this.addSmoke(x - 4, y - 30, s.zIndex + 0.002, 0.85); } // 167차 뒤집힌 차: 엔진 쪽 불
+      else if (p.kind === 'dumpfire') { this.addFire(x, y - 22, 'pyre', s.zIndex + 0.001); this.addSmoke(x, y - 52, s.zIndex + 0.002, 1.25); } // 불탄 컨테이너
+      else if (p.kind === 'barricade' && (p as { fire?: number }).fire) { this.addFire(x, y - 10, 'pyre', s.zIndex + 0.001); this.addSmoke(x, y - 44, s.zIndex + 0.002, 1); } // 골목의 불붙은 바리케이드
+      if (this.zone.paris && SCORCH_KINDS.has(p.kind)) this.scorchAt(p.i + 0.5, p.j + 0.5, p.kind === 'carburnt' || p.kind === 'carflip' ? 1.3 : 0.9, 0); // 그을린 바닥
+      if (p.kind === 'policevan') this.addVanLights(x, y, p.i * 3 + p.j); // 지붕 경광등 (번갈아 번쩍)
       if (p.kind === 'lamp' || p.kind === 'lampfr' || p.kind === 'lampce') {
         const glow = new Sprite(this.glowTex());
         glow.anchor.set(0.5);
@@ -9389,13 +9401,14 @@ export class WorldScene {
     }
     // 복면 쓴 사람들: 불탄 자리 사이를 뛰어다닌다 (내가 먼저 건드리면 무리가 덤빈다 · 여기사와는 늘 싸운다)
     const spots = P.riot.map((r) => [r[0], r[1]] as [number, number]);
-    for (let n = 0; n < 8 && spots.length; n++) {
+    for (let n = 0; n < 12 && spots.length; n++) { // 167차: 여덟 → 열둘 (더 처절하게)
       const sp = spots[(n * 5 + 3) % spots.length];
       if (Math.hypot(sp[0] - z.spawn.i, sp[1] - z.spawn.j) < 10 && spots.length > 3) continue;
       const at = near(sp[0] + ((n % 3) - 1), sp[1] + (n % 2 ? 1 : -1), 4, ['walk', 'cross']);
       if (at) this.makeRioter(at, n);
     }
 
+    this.setupWar167(); // 167차 봉쇄선의 진압 경찰 · 최루가스 · 화염병
     // ④ 생방송 준비: 북쪽 인도, 불붙은 차를 등지고 선 기자 · 그를 찍는 촬영 기자
     const bg = fires.filter((r) => r[1] < P.champs[0]).sort((a, b) => Math.abs(a[0] - z.door.i - 30) - Math.abs(b[0] - z.door.i - 30))[0];
     const repAt = bg ? near(bg[0] - 3, bg[1] - 2, 4, ['walk']) : null;
@@ -9495,6 +9508,7 @@ export class WorldScene {
   private thinkFr(w: Walker, moving: boolean, dt: number) {
     if (w.fr === 'knight') { this.thinkKnight(w, moving, dt); return; }
     if (w.fr === 'rioter') { this.thinkRioter(w, moving, dt); return; }
+    if (w.fr === 'cop') { w.target = null; w.path = []; return; } // 167차 진압 경찰: 제자리 (보는 쪽은 updateWar167)
     if (w.target && (w.target.down > 0 || w.target.sprite.destroyed)) w.target = null;
     if (w.target || w.still) return;
     if ((w.fr === 'isan' || w.fr === 'monk') && this.parisNear(w) < 2.6) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir);
@@ -9558,15 +9572,16 @@ export class WorldScene {
   /** 162차: 말을 걸거나 살펴보았을 때 */
   private parisTalk(w: Walker, kind: 'talk' | 'look') {
     const X = X162[lang()], fr = w.fr!, nm = this.npcName(w);
-    if (!w.still && fr !== 'model' && fr !== 'rioter') { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (fr === 'knight') { w.path = []; w.wait = 2.5; } }
+    if (!w.still && fr !== 'model' && fr !== 'rioter') { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (fr === 'knight') { w.path = []; w.wait = 2.5; } if (fr === 'cop') w.frT = this.time + 3; }
     if (kind === 'look') { this.hooks.say(nm, X.look[fr]); return; }
     const fromFr = this.hooks.nation?.() === 'fr';
-    const pool = fr === 'knight' ? [X.knightTalk] : fr === 'rioter' ? X.shove : fr === 'isan' ? X.isan : fr === 'lady' ? X.lady : fr === 'monk' ? X.monk : fr === 'reporter' ? (fromFr ? X.ask : X.rude) : fr === 'cameraman' ? (fromFr ? X.cam : X.rude) : fr === 'painter' ? X.painter : fr === 'sitter' ? X.sitter : fr === 'model' ? X.model : fr === 'photog' ? X.photog : X.owner;
+    const pool = fr === 'cop' ? COP_SHOUT : fr === 'knight' ? [X.knightTalk] : fr === 'rioter' ? X.shove : fr === 'isan' ? X.isan : fr === 'lady' ? X.lady : fr === 'monk' ? X.monk : fr === 'reporter' ? (fromFr ? X.ask : X.rude) : fr === 'cameraman' ? (fromFr ? X.cam : X.rude) : fr === 'painter' ? X.painter : fr === 'sitter' ? X.sitter : fr === 'model' ? X.model : fr === 'photog' ? X.photog : X.owner;
     this.hooks.say(nm, this.lineOf(w, pool));
   }
   /** 매 순간: 손에 든 것 · 사진기 불빛 · 기자의 쫓아냄 · 곁에 선 이의 혼잣말 */
   private updateParis(dt: number) {
     this.updateEtoile(dt); // 164차
+    this.updateWar167(dt); // 167차
     // 164차 사막메뚜기: 30분이 지나면 떼와 함께 날아간다 (방장 · 혼자 모두 같은 시각 — 모두의 시계)
     if (!locustOn() && this.netRole !== 'guest') for (const w of this.walkers.slice()) if (w.fb === 'locust' && w.down <= 0 && !w.mirror) { // 4-5b: 서버의 메뚜기는 서버가 날려 보낸다 ('fbn' away)
       this.burst(w.x, w.y, 0xd8b83a, 40); if (Math.hypot(this.player.x - w.x, this.player.y - w.y) < 60) this.hooks.notice(X164b[lang()].away); this.removeWalker(w); }
@@ -9614,12 +9629,280 @@ export class WorldScene {
     if ((this.parisTalkT -= dt) > 0) return;
     this.parisTalkT = 2.6;
     for (const w of this.parisPeople) {
-      if (w.bubble || w.down > 0 || w.target || w.fr === 'rioter' || w.fr === 'knight' || w.fr === 'reporter' || w.sprite.destroyed) continue;
+      if (w.bubble || w.down > 0 || w.target || w.fr === 'rioter' || w.fr === 'knight' || w.fr === 'reporter' || w.fr === 'cop' || w.sprite.destroyed) continue;
       const d = this.parisNear(w);
       if (d > 8 || Math.random() > (w.fr === 'isan' ? 0.4 : 0.22)) continue;
       const pool = w.fr === 'isan' ? X.isan : w.fr === 'lady' ? X.lady : w.fr === 'monk' ? X.monk : w.fr === 'cameraman' ? X.cam : w.fr === 'painter' ? X.painter : w.fr === 'sitter' ? X.sitter : w.fr === 'model' ? X.model : w.fr === 'photog' ? X.photog : X.owner;
       this.bubble(w, this.lineOf(w, pool));
       break;
+    }
+  }
+  // ───────────────────────── 167차 파리 폭력 시위 구역 — 전쟁터 ─────────────────────────
+  // 길이 끝나는 곳(지도 끝)마다 경찰 쇠 울타리 · 진압 승합차(경광등) · 방패 든 진압 경찰 줄 (tools/paris-gen/war167.mts) —
+  // 복면들은 봉쇄선으로 화염병을 던지고, 경찰은 최루탄을 쏜다. 이따금 섬광탄이 터지고 사이렌이 운다. 재가 날린다.
+  // 모두 이 기기의 화면에서만 (사람마다 조금씩 다르게 보인다) — 걸을 수 있는 땅 · 싸움 계산은 바꾸지 않는다
+  private cops: Walker[] = [];
+  private vanLights: { s: Sprite; ph: number }[] = [];
+  private warT = { molo: 3, gas: 6, bang: 8, siren: 4 };
+  private warShots: { g: Graphics; kind: 'molo' | 'gas'; x0: number; y0: number; x1: number; y1: number; t: number; T: number; h: number; trail: { x: number; y: number; t: number }[] }[] = [];
+  private gasClouds: { x: number; y: number; r: number; R: number; t: number; life: number; vx: number; vy: number; puffs: { s: Sprite; a: number; d: number; ph: number }[] }[] = [];
+  private tmpFires: { f: WorldScene['liveFires'][number]; sm: WorldScene['smokes'][number] | null; until: number }[] = [];
+  private scorches: { g: Graphics; until: number }[] = [];
+  private warFlashes: { s: Sprite; t: number; T: number }[] = [];
+  private ash: { x: number; y: number; vx: number; vy: number; t: number; ember: boolean }[] = [];
+  private gasVeil: Graphics | null = null;
+  gasT = 0;
+  private copWarnT = 0;
+  private copAngryT = 0;
+  private lineSeen = false;
+  private coughT = 0;
+  private gasTold = false;
+  private setupWar167() {
+    const z = this.zone, P = z.paris;
+    if (!P) return;
+    this.cops = [];
+    const look = (n: number): Look => ({ sex: n % 5 === 3 ? 'f' : 'm', build: 1, skin: n % 3, hair: n % 5 === 3 ? 4 : 0, hairColor: 0, top: 0, bottom: 0, outfit: 'casualL', cols: { 2: '#141210', 3: '#1e2a44', 4: '#18203a', 5: '#0e0e10', 9: '#1e2a44' } } as Look);
+    (P.police ?? []).forEach(([i, j, d], k) => {
+      if (!walkable(z, i, j) || this.walkers.some((o) => Math.floor(o.x) === i && Math.floor(o.y) === j)) return;
+      const w = this.makeWalker(look(k), i, j, 'soul', null, ['helmet#14161c', 'shield', 'vest#222c44', 'gloves', 'boots', 'shinguard']);
+      w.fr = 'cop'; w.dir = d as Dir; w.frDir = d as Dir; w.home = [i, j]; w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 99999; w.x = i + 0.5; w.y = j + 0.5;
+      this.walkers.push(w); this.parisPeople.push(w); this.cops.push(w);
+    });
+    if (!this.gasVeil) { this.gasVeil = new Graphics(); this.gasVeil.eventMode = 'none'; this.root.addChildAt(this.gasVeil, this.root.children.indexOf(this.overlay) + 1); }
+  }
+  /** 승합차 지붕의 경광등 둘 (파랑 · 흰빛이 번갈아) */
+  private addVanLights(x: number, y: number, seed: number) {
+    for (let k = 0; k < 2; k++) {
+      const s = new Sprite(this.glowTex()); s.anchor.set(0.5); s.blendMode = 'add'; s.eventMode = 'none';
+      s.tint = k ? 0xbcd6ff : 0x2a66ff; s.scale.set(0.42); s.position.set(x + (k ? 9 : -9), y - 74);
+      this.lights.addChild(s); this.vanLights.push({ s, ph: (seed % 7) + k * Math.PI });
+    }
+  }
+  /** 그을린 바닥 (불탄 차 밑 · 화염병 떨어진 자리) — life 초 뒤 옅어져 사라진다 (0이면 늘) */
+  private scorchAt(x: number, y: number, k: number, life: number) {
+    const g = new Graphics(); g.eventMode = 'none';
+    const [sx, sy] = iso(x, y);
+    let sd = Math.floor(x * 31 + y * 17) + 3; const r = () => ((sd = (sd * 48271) % 2147483647) / 2147483647);
+    g.ellipse(sx, sy, 30 * k, 14 * k).fill({ color: 0x14100c, alpha: 0.32 });
+    for (let n = 0; n < 7; n++) g.ellipse(sx + (r() - 0.5) * 40 * k, sy + (r() - 0.5) * 16 * k, (6 + r() * 12) * k, (3 + r() * 5) * k).fill({ color: 0x0c0a08, alpha: 0.28 });
+    this.fxLayer.addChild(g);
+    if (life > 0) { this.scorches.push({ g, until: this.time + life }); if (this.scorches.length > 14) this.scorches.shift()!.g.destroy(); }
+  }
+  /** 진압 경찰을 쳤다: 방패에 막히고 · 경찰이 소리치고 · 내 발밑으로 최루탄 둘 */
+  private copStruck(c: Walker) {
+    const p = this.player, X = X167[lang()];
+    sfx.impact('blunt', this.spotOf(c));
+    this.burst(c.x, c.y, 0xc8d0d8, 8);
+    p.target = null;
+    if (!c.bubble) this.bubble(c, COP_ANGRY[Math.floor(Math.random() * COP_ANGRY.length)]);
+    if (this.copAngryT > 0) return;
+    this.copAngryT = 4;
+    this.thought(X.struck[Math.floor(Math.random() * X.struck.length)], 'h');
+    for (let n = 0; n < 2; n++) setTimeout(() => { if (!this.root.destroyed && !this.zone.interior) this.fireTearGas([p.x + (Math.random() - 0.5) * 1.2, p.y + (Math.random() - 0.5) * 1.2], c); }, 300 + n * 650);
+  }
+  private dropTmpFire(f: { f: WorldScene['liveFires'][number]; sm: WorldScene['smokes'][number] | null }) {
+    f.f.g.destroy(); const a = this.liveFires.indexOf(f.f); if (a >= 0) this.liveFires.splice(a, 1);
+    if (f.sm) { f.sm.g.destroy(); const b = this.smokes.indexOf(f.sm); if (b >= 0) this.smokes.splice(b, 1); }
+  }
+  private nearLine(x: number, y: number, max: number) {
+    let best: [number, number, string] | null = null, bd = max;
+    for (const l of this.zone.paris?.lines ?? []) { const d = Math.hypot(l[0] + 0.5 - x, l[1] + 0.5 - y); if (d < bd) { bd = d; best = l; } }
+    return best;
+  }
+  /** 화염병: 내 둘레의 복면 하나가 가까운 봉쇄선(없으면 앞쪽 불탄 자리)으로 던진다 */
+  private throwMolotov() {
+    const p = this.player, z = this.zone;
+    const rs = this.frOf('rioter').filter((w) => w.down <= 0 && !w.target && Math.hypot(w.x - p.x, w.y - p.y) < 24 && w.sprite.visible);
+    if (!rs.length) return;
+    const r = rs[Math.floor(Math.random() * rs.length)];
+    let to: [number, number] | null = null;
+    for (let n = 0; n < 6 && !to; n++) {
+      const l = this.nearLine(r.x, r.y, 18);
+      const tx = l ? l[0] + 0.5 + (Math.random() - 0.5) * 5 : r.x + Math.cos(Math.random() * 6.28) * (4 + Math.random() * 4);
+      const ty = l ? l[1] + 0.5 + (Math.random() - 0.5) * 5 : r.y + Math.sin(Math.random() * 6.28) * (4 + Math.random() * 4);
+      const sp = this.nearestWalkable(Math.floor(tx), Math.floor(ty));
+      if (sp && Math.hypot(sp[0] + 0.5 - p.x, sp[1] + 0.5 - p.y) > 2.4 && Math.hypot(sp[0] - r.x, sp[1] - r.y) > 2.5) to = [sp[0] + 0.5 + (Math.random() - 0.5) * 0.6, sp[1] + 0.5 + (Math.random() - 0.5) * 0.6];
+    }
+    if (!to || !walkable(z, Math.floor(to[0]), Math.floor(to[1]))) return;
+    r.dir = dirFromTile(to[0] - r.x, to[1] - r.y, r.dir);
+    r.act = { anim: r.cs?.attack ?? 'punch', t: 0, alt: (r.punchAlt = !r.punchAlt) };
+    if (!r.bubble && Math.random() < 0.3) this.bubble(r, ['Allez !', 'Tiens !', 'Cassez-vous !'][Math.floor(Math.random() * 3)]);
+    this.launchShot('molo', r.x, r.y, to[0], to[1]);
+  }
+  /** 최루탄: 가까운 봉쇄선의 경찰이 복면들 쪽(또는 at)으로 쏜다 */
+  private fireTearGas(at?: [number, number], from?: Walker) {
+    const p = this.player;
+    const l = from ? null : this.nearLine(p.x, p.y, 40);
+    if (!from && !l) return;
+    const src = from ?? this.cops.filter((c) => c.down <= 0 && l && Math.hypot(c.x - l[0], c.y - l[1]) < 8)[0];
+    const sx = src?.x ?? l![0] + 0.5, sy = src?.y ?? l![1] + 0.5;
+    let to = at;
+    if (!to && l) {
+      const rs = this.frOf('rioter').filter((w) => w.down <= 0 && Math.hypot(w.x - sx, w.y - sy) < 20 && Math.hypot(w.x - sx, w.y - sy) > 4);
+      const inw: Record<string, [number, number]> = { sw: [0, 1], ne: [0, -1], se: [1, 0], nw: [-1, 0] }, [di, dj] = inw[l[2]] ?? [0, 0];
+      const tx = rs.length && Math.random() < 0.7 ? rs[Math.floor(Math.random() * rs.length)].x + (Math.random() - 0.5) * 3 : sx + di * (6 + Math.random() * 9) + (Math.random() - 0.5) * 7;
+      const ty = rs.length && Math.random() < 0.7 ? rs[Math.floor(Math.random() * rs.length)].y + (Math.random() - 0.5) * 3 : sy + dj * (6 + Math.random() * 9) + (Math.random() - 0.5) * 7;
+      const sp = this.nearestWalkable(Math.floor(tx), Math.floor(ty));
+      if (!sp) return;
+      to = [sp[0] + 0.5, sp[1] + 0.5];
+    }
+    if (!to) return;
+    if (src) { src.dir = dirFromTile(to[0] - src.x, to[1] - src.y, src.dir); src.frT = this.time + 2.5; }
+    sfx.launcher(sfx.spot((sx - sy - (p.x - p.y)) * (TW / 2), (sx + sy - (p.x + p.y)) * (TH / 2)));
+    this.launchShot('gas', sx, sy, to[0], to[1]);
+  }
+  private launchShot(kind: 'molo' | 'gas', x0: number, y0: number, x1: number, y1: number) {
+    if (this.warShots.length > 8) return;
+    const d = Math.hypot(x1 - x0, y1 - y0), g = new Graphics(); g.eventMode = 'none'; this.objects.addChild(g);
+    this.warShots.push({ g, kind, x0, y0, x1, y1, t: 0, T: (kind === 'gas' ? 0.7 : 0.5) + d * 0.055, h: 26 + d * 5.5, trail: [] });
+  }
+  /** 섬광탄 · 폭음 (봉쇄선 앞, 나와 조금 떨어진 곳) */
+  private flashBang() {
+    const p = this.player;
+    const l = this.nearLine(p.x, p.y, 34);
+    if (!l) return;
+    const inw: Record<string, [number, number]> = { sw: [0, 1], ne: [0, -1], se: [1, 0], nw: [-1, 0] }, [di, dj] = inw[l[2]] ?? [0, 0];
+    const x = l[0] + 0.5 + di * (3 + Math.random() * 8) + (Math.random() - 0.5) * 8, y = l[1] + 0.5 + dj * (3 + Math.random() * 8) + (Math.random() - 0.5) * 8;
+    const d = Math.hypot(x - p.x, y - p.y);
+    if (d < 4.5) return;
+    const s = new Sprite(this.glowTex()); s.anchor.set(0.5); s.blendMode = 'add'; s.eventMode = 'none'; s.tint = 0xfff6e0;
+    const [sx, sy] = iso(x, y); s.position.set(sx, sy - 16); this.lights.addChild(s);
+    this.warFlashes.push({ s, t: 0, T: 0.42 });
+    this.burst(x, y, 0xfff0c8, 26);
+    sfx.boom(sfx.spot((x - y - (p.x - p.y)) * (TW / 2), (x + y - (p.x + p.y)) * (TH / 2)));
+    if (d < 13) { this.shakeT = Math.max(this.shakeT, 0.35); this.shakeA = Math.max(this.shakeA, Math.round(7 - d * 0.35)); }
+    for (const w of this.frOf('rioter')) if (w.down <= 0 && !w.mirror && Math.hypot(w.x - x, w.y - y) < 3 && !w.act) w.act = { anim: 'hit', t: 0 };
+  }
+  private updateWar167(dt: number) {
+    const P = this.zone.paris;
+    if (!P) return;
+    const p = this.player, X = X167[lang()];
+    for (const v of this.vanLights) v.s.alpha = Math.sin(this.time * 7.5 + v.ph) > 0 ? 0.95 : 0.1;
+    this.drawAsh(dt);
+    // 진압 경찰: 봉쇄선 앞(3칸)에 다가오면 나를 보고 외친다 · 처음 한 번은 내 속생각 · 멀어지면 다시 시위대 쪽을 본다
+    this.copWarnT -= dt; this.copAngryT -= dt;
+    let near: Walker | null = null, nd = 3.2;
+    if (!this.dead) for (const c of this.cops) { if (c.down > 0 || c.sprite.destroyed) continue; const d = Math.hypot(c.x - p.x, c.y - p.y); if (d < nd) { nd = d; near = c; } }
+    for (const c of this.cops) {
+      if (c === near) { c.dir = dirFromTile(p.x - c.x, p.y - c.y, c.dir); continue; }
+      if (c.frDir && (c.frT ?? 0) < this.time && !c.act) c.dir = c.frDir;
+    }
+    if (near && this.copWarnT <= 0 && !near.bubble) {
+      this.bubble(near, COP_SHOUT[Math.floor(Math.random() * COP_SHOUT.length)]);
+      if (near.bubble) { this.copWarnT = 5 + Math.random() * 4; if (!this.lineSeen) { this.lineSeen = true; this.thought(X.lineThought[Math.floor(Math.random() * X.lineThought.length)], 'h'); } }
+    }
+    // 사건 (내 둘레에서만 — 화면 밖에서 터진 것은 소리만 작게)
+    if (!this.dead) {
+      if ((this.warT.molo -= dt) <= 0) { this.warT.molo = 3.5 + Math.random() * 5; this.throwMolotov(); }
+      if ((this.warT.gas -= dt) <= 0) { this.warT.gas = 6 + Math.random() * 7; this.fireTearGas(); }
+      if ((this.warT.bang -= dt) <= 0) { this.warT.bang = 9 + Math.random() * 10; this.flashBang(); }
+      if ((this.warT.siren -= dt) <= 0) { this.warT.siren = 18 + Math.random() * 16; const l = this.nearLine(p.x, p.y, 46); if (l) sfx.siren(sfx.spot((l[0] - l[1] - (p.x - p.y)) * (TW / 2), (l[0] + l[1] - (p.x + p.y)) * (TH / 2)), 2.5 + Math.random() * 2); }
+    }
+    this.updateWarShots(dt);
+    this.updateGas(dt);
+    for (let k = this.tmpFires.length - 1; k >= 0; k--) {
+      const f = this.tmpFires[k];
+      if (this.time < f.until) continue;
+      this.dropTmpFire(f);
+      this.tmpFires.splice(k, 1);
+    }
+    for (let k = this.scorches.length - 1; k >= 0; k--) { const s = this.scorches[k], left = s.until - this.time; if (left < 6) s.g.alpha = Math.max(0, left / 6); if (left <= 0) { s.g.destroy(); this.scorches.splice(k, 1); } }
+    for (let k = this.warFlashes.length - 1; k >= 0; k--) { const f = this.warFlashes[k]; f.t += dt; const u = f.t / f.T; f.s.alpha = Math.max(0, 1 - u); f.s.scale.set(1.2 + u * 2.4); if (u >= 1) { f.s.destroy(); this.warFlashes.splice(k, 1); } }
+  }
+  private updateWarShots(dt: number) {
+    const p = this.player;
+    for (let k = this.warShots.length - 1; k >= 0; k--) {
+      const s = this.warShots[k];
+      s.t += dt;
+      const u = Math.min(1, s.t / s.T), x = s.x0 + (s.x1 - s.x0) * u, y = s.y0 + (s.y1 - s.y0) * u;
+      const [sx, sy0] = iso(x, y), sy = sy0 - 22 * (1 - u) - s.h * 4 * u * (1 - u);
+      s.trail.push({ x: sx, y: sy, t: 0 });
+      const g = s.g; g.clear(); g.zIndex = Math.floor(x) + Math.floor(y) + 0.98;
+      for (let n = s.trail.length - 1; n >= 0; n--) { const q = s.trail[n]; q.t += dt; if (q.t > (s.kind === 'gas' ? 0.6 : 0.25)) { s.trail.splice(n, 1); continue; }
+        if (s.kind === 'gas') g.circle(q.x, q.y - q.t * 8, 2 + q.t * 9).fill({ color: 0xe8ece8, alpha: 0.4 * (1 - q.t / 0.6) });
+        else g.circle(q.x, q.y, 1.5 + (1 - q.t / 0.25) * 2).fill({ color: q.t < 0.1 ? 0xffd25a : 0xff6a1a, alpha: 0.7 * (1 - q.t / 0.25) }); }
+      if (s.kind === 'gas') { g.rect(sx - 2, sy - 1.5, 4, 3).fill(0x6a6e72); g.rect(sx - 2, sy - 1.5, 4, 1).fill(0xb8bcc0); }
+      else { const fl = 0.7 + Math.random() * 0.5; g.rect(sx - 1.5, sy - 3, 3, 5).fill(0x3a5a2a); g.rect(sx - 0.5, sy - 5, 1, 2).fill(0xe8dcc0); g.circle(sx, sy - 6, 2.4 * fl).fill({ color: 0xffb02a, alpha: 0.9 }); }
+      if (u < 1) continue;
+      g.destroy(); this.warShots.splice(k, 1);
+      const spot = sfx.spot((x - y - (p.x - p.y)) * (TW / 2), (x + y - (p.x + p.y)) * (TH / 2));
+      if (s.kind === 'molo') {
+        sfx.molotov(spot);
+        this.burst(x, y, 0xff8a2a, 22);
+        const [fx, fy] = iso(x, y), zz = Math.floor(x) + Math.floor(y) + 0.97;
+        this.addFire(fx, fy - 4, 'brazier', zz); const f = this.liveFires[this.liveFires.length - 1];
+        this.addSmoke(fx, fy - 16, zz + 0.001, 0.55); const sm = this.smokes[this.smokes.length - 1];
+        this.tmpFires.push({ f, sm, until: this.time + 7 + Math.random() * 4 });
+        if (this.tmpFires.length > 6) this.dropTmpFire(this.tmpFires.shift()!);
+        this.scorchAt(x, y, 0.6, 26);
+      } else {
+        sfx.gasHiss(spot);
+        this.addGasCloud(x, y);
+      }
+    }
+  }
+  private addGasCloud(x: number, y: number) {
+    if (this.gasClouds.length >= 6) { const o = this.gasClouds.shift()!; for (const q of o.puffs) q.s.destroy(); }
+    const puffs: { s: Sprite; a: number; d: number; ph: number }[] = [];
+    for (let n = 0; n < 9; n++) {
+      const s = new Sprite(this.glowTex()); s.anchor.set(0.5); s.eventMode = 'none'; s.tint = n % 3 ? 0xdfe3df : 0xc8ccc6; s.alpha = 0;
+      this.objects.addChild(s); puffs.push({ s, a: Math.random() * 6.28, d: 0.25 + Math.random() * 0.75, ph: Math.random() * 6.28 });
+    }
+    const wa = 0.6 + Math.random() * 0.8;
+    this.gasClouds.push({ x, y, r: 0.4, R: 2.6 + Math.random() * 1.1, t: 0, life: 11 + Math.random() * 4, vx: Math.cos(wa) * 0.12, vy: Math.sin(wa) * 0.12, puffs });
+  }
+  private updateGas(dt: number) {
+    const p = this.player, X = X167[lang()];
+    let inGas = false;
+    for (let k = this.gasClouds.length - 1; k >= 0; k--) {
+      const c = this.gasClouds[k];
+      c.t += dt; c.x += c.vx * dt; c.y += c.vy * dt;
+      c.r = Math.min(c.R, 0.4 + c.t * 1.1);
+      const fade = Math.min(1, c.t / 0.8) * Math.max(0, Math.min(1, (c.life - c.t) / 3));
+      if (c.t >= c.life) { for (const q of c.puffs) q.s.destroy(); this.gasClouds.splice(k, 1); continue; }
+      for (const q of c.puffs) {
+        const a = q.a + c.t * 0.25, rr = c.r * q.d, px = c.x + Math.cos(a) * rr, py = c.y + Math.sin(a) * rr * 0.9;
+        const [sx, sy] = iso(px, py);
+        q.s.position.set(sx, sy - 12 - Math.sin(c.t * 0.8 + q.ph) * 3);
+        q.s.scale.set((0.55 + c.r * 0.42) * (0.8 + q.d * 0.4), (0.38 + c.r * 0.3) * (0.8 + q.d * 0.4));
+        q.s.alpha = 0.34 * fade;
+        q.s.zIndex = Math.floor(px) + Math.floor(py) + 0.6;
+      }
+      if (!this.dead && Math.hypot(p.x - c.x, p.y - c.y) < c.r * 0.9 && fade > 0.3) inGas = true;
+      // 가스 속 복면은 기침하며 빠져나간다 (방장 · 혼자 기기에서 굴리는 몸만)
+      if (fade > 0.4) for (const w of this.frOf('rioter')) {
+        if (w.down > 0 || w.mirror || w.target || Math.hypot(w.x - c.x, w.y - c.y) > c.r) continue;
+        if ((w.gasT ?? 0) > this.time) continue;
+        w.gasT = this.time + 2.5;
+        if (!w.bubble && Math.random() < 0.5) this.bubble(w, RIOT_GAS[Math.floor(Math.random() * RIOT_GAS.length)]);
+        const ax = w.x - c.x || 0.1, ay = w.y - c.y, an = Math.hypot(ax, ay) || 1;
+        const sp = randomWalkTileNear(this.zone, Math.round(w.x + (ax / an) * 6), Math.round(w.y + (ay / an) * 6), 2, ['walk', 'cross', 'road']);
+        if (sp) { const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), sp[0], sp[1]); if (path) { w.path = path.slice(0, 20); w.frT = 2; } }
+      }
+    }
+    if (inGas) {
+      this.gasT = 1.1;
+      if (!this.gasTold) { this.gasTold = true; this.hooks.notice(X.gasNotice); }
+      if ((this.coughT -= dt) <= 0) { this.coughT = 3.2 + Math.random() * 2; this.thought(X.cough[Math.floor(Math.random() * X.cough.length)], 'h'); }
+    } else this.gasT = Math.max(0, this.gasT - dt);
+    if (this.gasVeil) {
+      const a = Math.min(0.3, this.gasT * 0.26);
+      this.gasVeil.clear();
+      if (a > 0.005) this.gasVeil.rect(0, 0, this.app.screen.width, this.app.screen.height).fill({ color: 0xeef0ea, alpha: a });
+    }
+  }
+  /** 재 · 불씨: 회색 재는 바람에 비스듬히 내리고, 불씨 몇 점은 위로 오른다 (화면에 그린다) */
+  private drawAsh(dt: number) {
+    const W = this.app.screen.width, H = this.app.screen.height, g = this.emberG;
+    g.clear();
+    while (this.ash.length < 46) { const ember = this.ash.length % 6 === 0; this.ash.push({ x: Math.random() * W, y: ember ? H + Math.random() * 40 : -Math.random() * H, vx: 14 + Math.random() * 16, vy: ember ? -(22 + Math.random() * 30) : 16 + Math.random() * 18, t: 5 + Math.random() * 7, ember }); }
+    for (let k = this.ash.length - 1; k >= 0; k--) {
+      const a = this.ash[k];
+      a.t -= dt; a.x += (a.vx + Math.sin(this.time * 1.7 + k) * 10) * dt; a.y += a.vy * dt;
+      if (a.t <= 0 || a.y > H + 10 || a.y < -20 || a.x > W + 10) { this.ash.splice(k, 1); continue; }
+      const al = Math.min(1, a.t / 2);
+      if (a.ember) g.rect(Math.round(a.x), Math.round(a.y), 2, 2).fill({ color: 0xff8a2a, alpha: al * 0.85 });
+      else g.rect(Math.round(a.x), Math.round(a.y), 2, 1).fill({ color: 0x8a8680, alpha: al * 0.55 });
     }
   }
   // ─── 2층 전차 ───
@@ -11518,11 +11801,11 @@ export class WorldScene {
     const lanes = this.carLanes().sort((a, b) => b.i1 - b.i0 - (a.i1 - a.i0));
     for (const lane of lanes) {
       // 88차: 지금의 3분의 2 — 차로마다 예전 대수의 2/3 (끝수는 그만큼의 확률로 한 대 더)
-      const want = Math.max(1, Math.floor((lane.i1 - lane.i0) / 70)) * (2 / 3);
+      const want = Math.max(1, Math.floor((lane.i1 - lane.i0) / 70)) * (2 / 3) * (this.zone.paris ? 0.5 : 1); // 167차: 시위로 봉쇄된 샹젤리제엔 차가 절반
       const n = Math.floor(want) + (Math.random() < want % 1 ? 1 : 0);
       for (let k = 0; k < n && this.cars.length < MAX_CARS; k++) {
         let models = this.zone.city === 'seoul' ? SEOUL_CARS : this.zone.city === 'hk' ? HK_CARS : this.zone.city === 'paris' ? PARIS_CARS : CAR_MODELS; // 24차: 서울엔 툭툭·분홍 택시가 없다
-        if (!this.laneWide(lane)) models = models.filter((m) => !m.startsWith('bus')); // 56차: 버스는 위아래가 모두 차도인 넓은 길의 안쪽 차로에만 (좁은 길에서 차체가 인도로 넘어오던 것)
+        if (!this.laneWide(lane) || this.zone.paris) models = models.filter((m) => !m.startsWith('bus')); // 167차: 불타는 거리에 관광버스는 들어오지 않는다 · 56차: 버스는 위아래가 모두 차도인 넓은 길의 안쪽 차로에만 (좁은 길에서 차체가 인도로 넘어오던 것)
         const model = models[Math.floor(Math.random() * models.length)];
         const ct = carSprite(model, lane.dir);
         if (!ct) continue;
@@ -12445,11 +12728,17 @@ export class WorldScene {
     const buf = m.buf;
     if (buf && buf.length) {
       const off = w.srv ? this.srvOff : this.hostOff; // 144차
-      const rt = performance.now() / 1000 - (Number.isNaN(off) ? 0 : off) - 0.2;
-      while (buf.length >= 2 && buf[1].t <= rt) buf.shift();
+      // 167차: 0.2초 늦게 → 0.36초 늦게. 소식이 0.2초마다 오는데 기다림도 0.2초라 조금만 늦게 와도 그린 자리가 소식을 앞질러
+      //   멈췄다 · 갔다를 되풀이했다 (지옥의 싸우는 영혼 · 몹이 절름거리며 찔끔찔끔 나아가던 것). 그래도 늦으면 막 걷던 빠르기로 0.15초까지 이어 간다
+      const rt = performance.now() / 1000 - (Number.isNaN(off) ? 0 : off) - MIRROR_LAG;
+      while (buf.length >= 2 && buf[1].t <= rt) m.pv = buf.shift();
       const a = buf[0];
-      if (buf.length === 1 || rt <= a.t) { gx = a.x; gy = a.y; }
-      else {
+      if (rt <= a.t) { gx = a.x; gy = a.y; }
+      else if (buf.length === 1) {
+        const pv = m.pv, span = pv ? a.t - pv.t : 0;
+        if (pv && span > 0.05 && span < 0.6 && Math.hypot(a.x - pv.x, a.y - pv.y) < 3) { const e = Math.min(rt - a.t, 0.15) / span; gx = a.x + (a.x - pv.x) * e; gy = a.y + (a.y - pv.y) * e; }
+        else { gx = a.x; gy = a.y; }
+      } else {
         const b = buf[1], k = Math.max(0, Math.min(1, (rt - a.t) / Math.max(1e-3, b.t - a.t)));
         if (Math.hypot(b.x - a.x, b.y - a.y) > 5) { gx = a.x; gy = a.y; } // 사이가 너무 멀다 (다시 나타남): 그 자리가 올 때 한 번에
         else { gx = a.x + (b.x - a.x) * k; gy = a.y + (b.y - a.y) * k; }
@@ -15580,6 +15869,7 @@ export class WorldScene {
   private hit(from: Walker, to: Walker, dmg: number, crit = false, kind?: sfx.HitKind) {
     if (to.emerging) to.emerging = false;
     if (to.kind === 'goatking' || to.kind === 'gkwalk' || to.kind === 'grete' || (to.kind === 'reflection' && !to.target)) return; // 80차: 염소대왕 · 그레테는 손을 들면 둘이 함께 치고(goatWrath), 거울 속 인간은 결투로
+    if (to.fr === 'cop') { if (from.isPlayer) this.copStruck(to); return; } // 167차 진압 경찰: 방패에 막힌다 — 대신 최루탄이 날아온다
     if (NAMED_PK.has(to.kind) && !(from.isPlayer && this.stance === 'all')) return; // 81차: 이름 있는 이들은 PK를 켠 나만 칠 수 있다 (괴물 · 경비병은 건드리지 않는다)
     if (to.fb && !from.isPlayer && from.kind !== 'remote' && from.kind !== 'fighter' && from.kind !== 'marionette') return; // 31차: 필드 보스는 영혼(과 부른 켈베로스)에게만 맞는다 — 경비병·탈루스가 몰래 잡던 것 // 25차: 소녀는 맞지 않는다 · 28차: 유내도
     if (to.down > 0 || this.dead) return;
@@ -17569,6 +17859,7 @@ export class WorldScene {
     if (w.kind === 'dog') speed = w.flee > 0 ? 3.4 : w.target ? 2.05 : 0.9; // 나(2.3)보다 조금 느리다 — 달아나면 산다 // 죽기 직전의 염소는 믿기지 않게 빠르다
     if (!w.isPlayer && w.target === this.player && this.kite && w.flee <= 0) speed *= 1.25; // 49차: 쏘며 물러나는 나를 쫓는 것들은 조금 더 빨리 따라붙는다 (그냥 달아나면 여전히 산다)
     if (w.slowT && w.slowT > 0) speed *= 0.5;
+    if (w.isPlayer && this.gasT > 0) speed *= 0.72; // 167차 최루가스 속
     return speed;
   }
   private stepWalker(w: Walker, dt: number) {
@@ -17761,7 +18052,7 @@ export class WorldScene {
       }
       if (w.mirror) { this.moveMirror(w, dt); if (w.leader) this.leadRingFx(w); } // 144차 4-2: 서버 몹 우두머리의 고리
       else if (w.down > 0) {
-        if (w.isPlayer && !this.dead) { w.down -= dt; if (w.down <= 0) { w.down = 0; w.riseT = 0.4; } } // 42차: 깨어나 일어선다
+        if (w.isPlayer && !this.dead) { w.down -= dt; w.path = []; if (w.down <= 0) { w.down = 0; w.riseT = 0.4; if (w.act?.anim === 'fall') w.act = null; } } // 42차: 깨어나 일어선다 · 167차: 쓰러진 동작(fall)도 거둔다 — 옥상에서 떨어진 뒤 누운 채 걸어 다니던 것 (문에 들어가야 일어섰다) · 누운 동안은 걸음도 멈춘다
         if (!w.isPlayer) {
           w.down -= dt;
           if (w.down <= 0) {
@@ -19192,7 +19483,8 @@ export class WorldScene {
     const isNight = nf > 0.5 ? 1 : 0;
     if (isNight !== this.night) { this.night = isNight; this.clearBuildings(); }
     const W = this.app.screen.width, H = this.app.screen.height;
-    this.paintOverlay(W, H, 0x0b1030, 0.5 * nf);
+    const smoky = !!this.zone.paris && this.realm === 'real'; // 167차 파리 시위 구역: 낮에도 매캐한 연기빛 · 밤엔 불빛 섞인 어둠
+    this.paintOverlay(W, H, smoky ? (nf > 0.5 ? 0x1c1322 : 0x4e4034) : 0x0b1030, smoky ? 0.11 + 0.42 * nf : 0.5 * nf);
     for (const g of this.glows) g.s.alpha = nf;
   }
 
