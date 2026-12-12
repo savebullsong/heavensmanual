@@ -251,6 +251,8 @@ export interface Save {
   /** 177차 계약하고 아직 처음 부르지 않은 권속 (첫 소환에 흐느낀다) · 계약 때 굴린 체력 몫 (0.86~1.14 · 연장해도 그대로) */
   mercFirst?: Partial<Record<'gate' | 'ration' | 'acubus', number>>;
   mercVig?: Partial<Record<'gate' | 'ration' | 'acubus', number>>;
+  /** 179차 권속이 물약을 마시기 시작하는 체력 몫 (0 = 마시지 않음 · 없으면 0.6) */
+  mercPot?: Partial<Record<'gate' | 'ration' | 'acubus', number>>;
   /** 114차 기부: 기금마다 낸 돈(속 단위 바트) · 영수증 번호 */
   gifts?: Record<string, number>;
   giftN?: number;

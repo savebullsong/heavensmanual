@@ -2,15 +2,16 @@
 // 휘두르는 바람 소리, 맨손·둔기·칼날 타격음, 총소리, 쓰러지는 소리.
 // 소리는 내 캐릭터에서 멀수록 작게, 화면 왼쪽·오른쪽에 따라 좌우로 나뉜다.
 
-export type HitKind = 'fist' | 'blunt' | 'blade' | 'gun';
+export type HitKind = 'fist' | 'blunt' | 'blade' | 'gun' | 'whip'; // 179차 채찍: '탁' 하고 터지는 소리
 /** 맞는 쪽의 몸: 같은 무기라도 대상마다 소리가 다르다 */
 export type Body = 'flesh' | 'thug' | 'suturer' | 'monster' | 'player' | 'ash' | 'pret' | 'yak' | 'bones' | 'metal' | 'wood' | 'glass' | 'ghost' | 'dullbone'; // 76차: 거울 해골 (탁한 뼈) // 61차: 갑옷 · 나무 인형 · 유리 · 유령
 
-const BLADES = new Set(['knife', 'dagger', 'sword', 'arming', 'hatchet', 'needle', 'pickaxe', 'cleaver', 'hook', 'skewer', 'boathook', 'fireaxe', 'greatsword', 'sickle', 'machete', 'saber', 'rapier', 'katana', 'boltcutter']);
+const BLADES = new Set(['spear', 'hspear', 'trident', 'pike', 'knife', 'dagger', 'sword', 'arming', 'hatchet', 'needle', 'pickaxe', 'cleaver', 'hook', 'skewer', 'boathook', 'fireaxe', 'greatsword', 'sickle', 'machete', 'saber', 'rapier', 'katana', 'boltcutter']);
 export function hitKind(weapon: string | null | undefined, ranged = false): HitKind {
   if (weapon === 'bow') return 'blade'; // 화살은 꽂히는 소리
   if (ranged || weapon === 'pistol') return 'gun';
   if (!weapon) return 'fist';
+  if (weapon === 'whip') return 'whip'; // 179차
   return BLADES.has(weapon) ? 'blade' : 'blunt';
 }
 
@@ -224,6 +225,10 @@ export function impact(kind: HitKind, s: Spot, crit = false, body: Body = 'flesh
     tone(o, t, 0.16, 'triangle', jit(210), 70, 0.8);
     noise(o, t, 0.09, 'bandpass', jit(950), 500, 1.4, 0.8);
     tone(o, t, 0.05, 'square', jit(620), 300, 0.08);
+  } else if (kind === 'whip') { // 179차 채찍: 끝이 공기를 찢는 짧고 마른 '탁' + 가죽이 감기는 쉭
+    noise(o, t, 0.035, 'highpass', jit(4300), 3000, 0.7, 0.95, 0.001);
+    tone(o, t, 0.05, 'square', jit(1900), 900, 0.1);
+    noise(o, t + 0.015, 0.07, 'bandpass', jit(2300), 1300, 2.2, 0.35);
   } else if (kind === 'blade') {
     noise(o, t, 0.1, 'highpass', jit(3200), 2000, 0.8, 0.55);
     tone(o, t, 0.2, 'sine', jit(2600), 2300, 0.07);

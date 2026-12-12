@@ -80,6 +80,7 @@ export const MALL_FLOORS: { label: [string, string, string]; shops: { store: 'ma
 ];
 let mallFloor = 0;
 export function setMallFloor(n: number) { mallFloor = Math.max(0, Math.min(MALL_FLOORS.length - 1, n)); }
+export function getMallFloor() { return mallFloor; } // 179차: 함께 쓰는 방 키 (몰은 층마다)
 export const isMall = (b: Building) => ['emquartier', 'emqtower', 'emporium'].includes((b as { lmk?: string }).lmk ?? '');
 /**
  * 53차 천국의 지붕 빌딩 1층 (34×72)

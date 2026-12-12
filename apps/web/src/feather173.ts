@@ -431,6 +431,7 @@ function mockTrade(fn: net.FeatherFn, b: ReturnType<typeof mockLoad>, a: Record<
   if (fn === 'hm_feather_trade_state') return { ...mockState(b), done: !!book[sig]?.done };
   const give = (a.p_give ?? {}) as Record<string, number>;
   for (const k of ['lift', 'miracle', 'rebirth'] as const) if ((Number(give[k]) || 0) > b[k]) return { ok: false, error: 'item' };
+  for (const k of MERC_KINDS) if ((Number(give[k]) || 0) > 0 && !((b.mercs[k]?.until ?? 0) > Date.now())) return { ok: false, error: 'merc' };
   const o = book[sig];
   if (o?.done) return { ok: false, error: 'done' };
   if (!o) { book[sig] = { give }; put(); return { ok: true, wait: true }; }
@@ -472,7 +473,7 @@ export function fBuy(what: FGood, qty = 1, name?: string): Promise<FState> { ret
 export function fUse(what: 'lift' | 'miracle' | 'rebirth'): Promise<FState> { return call('hm_feather_use', { p_what: what, p_nonce: nonce() }); }
 export function fFound(where: string): Promise<FState> { return call('hm_feather_found', { p_where: where.slice(0, 24) }); }
 /** 177차 깃털 상품 거래: 이 거래에서 내가 줄 몫 · 받을 몫 (lift · miracle · rebirth) — 먼저 부른 쪽은 wait, 뒤에 부른 쪽이 두 장부를 함께 옮긴다 */
-export type FgBundle = Partial<Record<'lift' | 'miracle' | 'rebirth', number>>;
+export type FgBundle = Partial<Record<'lift' | 'miracle' | 'rebirth' | MercKind, number>>; // 179차: 권속 계약(1)도
 export async function fTrade(peer: string, sig: string, give: FgBundle, get: FgBundle): Promise<'wait' | 'done' | 'none' | string> {
   const d = MOCK ? mockCall('hm_feather_trade', { p_peer: peer, p_sig: sig, p_give: give, p_get: get }) : await net.featherRpc('hm_feather_trade', { p_peer: peer, p_sig: sig, p_give: give, p_get: get });
   if ('n' in d) { cache = { ...norm(d), ok: true, error: undefined }; cacheAt = Date.now(); for (const f of subs) f(cache); }

@@ -241,7 +241,7 @@ export class ShopRoom {
    * 174차 지옥 용병: 황혼의 가게 안에서도 곁을 따라다닌다 (거리에서 데리고 들어온 그대로 — 한두 걸음 뒤 · 길은 roomPath).
    * 싸우지 않는다 (가게 안은 싸움이 없다)
    */
-  private comp: { s: Sprite; wing: Sprite | null; tail: Sprite | null; cs: CharSet | null; /** 177차 조는 몸 (든 것 없이) */ dz: CharSet | null; x: number; y: number; dir: Dir; path: [number, number][]; anim: number; rep: number; key: string; dozing: boolean } | null = null;
+  private comp: { s: Sprite; wing: Sprite | null; tail: Sprite | null; cs: CharSet | null; /** 177차 조는 몸 (든 것 없이) */ dz: CharSet | null; /** 179차 든 것 없는 몸 (졸고 눕는 그림이 없는 권속이 졸고 누울 때) */ bare: CharSet | null; x: number; y: number; dir: Dir; path: [number, number][]; anim: number; rep: number; key: string; dozing: boolean; /** 179차 내가 잘 때: 지키기 · 졸기 · 눕기 */ mode?: 'guard' | 'doze' | 'lie'; modeT: number; lie: number; lookT: number } | null = null;
   setCompanion(spec: { look: Look; weapon: string | null; armor: string[]; wing?: 'angel' | 'succ'; wc?: [number, number, number, number] } | null) {
     const key = spec ? JSON.stringify(spec) : '';
     if (this.comp && this.comp.key === key) return;
@@ -254,11 +254,11 @@ export class ShopRoom {
     if (spec.wing === 'angel') { wing = new Sprite(foldWingTexture(spec.wc?.[0] ?? 0xfbf8f2)); wing.anchor.set(FOLD_ANCHOR[0], FOLD_ANCHOR[1]); }
     else if (spec.wing === 'succ' && spec.wc) { wing = new Sprite(foldSuccWingTexture(spec.wc[0], spec.wc[1])); wing.anchor.set(FOLD_ANCHOR[0], FOLD_ANCHOR[1]); tail = new Sprite(spadeTailTexture(spec.wc[2], spec.wc[3])); tail.anchor.set(SPADE_ANCHOR[0], SPADE_ANCHOR[1]); }
     for (const x of [wing, tail]) if (x) { x.visible = false; this.objects.addChild(x); }
-    const c = { s, wing, tail, cs: null as CharSet | null, dz: null as CharSet | null, x: this.px - 1, y: this.py + 0.6, dir: this.dir, path: [] as [number, number][], anim: 0, rep: 0, key, dozing: false };
+    const c = { s, wing, tail, cs: null as CharSet | null, dz: null as CharSet | null, bare: null as CharSet | null, x: this.px - 1, y: this.py + 0.6, dir: this.dir, path: [] as [number, number][], anim: 0, rep: 0, key, dozing: false, modeT: 0, lie: 0, lookT: 2 };
     this.comp = c;
     this.placeComp();
     void charSet(spec.look, spec.weapon, spec.armor, true).then((cs) => { if (this.comp === c && !s.destroyed) c.cs = cs; });
-    void charSet(spec.look, null, [], true).then((cs) => { if (this.comp === c && !s.destroyed && cs.counts.doze) c.dz = cs; }); // 177차 내가 잘 때 곁에서 존다
+    void charSet(spec.look, null, [], true).then((cs) => { if (this.comp !== c || s.destroyed) return; c.bare = cs; if (cs.counts.doze) c.dz = cs; }); // 177차 내가 잘 때 곁에서 존다 · 179차 졸고 누울 땐 칼을 내려놓는다
   }
   /** 내 곁의 빈 칸 하나에 세운다 (들어올 때 · 처음 데려올 때) */
   private placeComp() {
@@ -276,7 +276,7 @@ export class ShopRoom {
   private updateComp(dt: number, moving: boolean) {
     const c = this.comp; if (!c) return;
     if (this.sleeping && this.compSleep(c, dt)) return;
-    c.dozing = false;
+    c.dozing = false; c.mode = undefined;
     if (c.s.rotation) c.s.rotation = 0;
     const d = Math.hypot(this.px - c.x, this.py - c.y);
     if ((c.rep -= dt) <= 0 && d > 1.7) { // 반걸음마다 내 곁의 빈 칸(가장 가까운 것)으로 길을 다시 잡는다
@@ -345,24 +345,28 @@ export class ShopRoom {
         walk = true;
       } else { c.x = tx; c.y = ty; }
     }
-    const doze = !walk && !!c.dz;
-    if (!walk) c.dir = dirFromTile(this.px - c.x, this.py - c.y, c.dir); // 둥지 쪽을 보고
-    c.dozing = !walk;
+    // 179차: 내가 자는 동안 권속은 기본으로 깨어서 지킨다 — 가끔 서서 꾸벅 졸고, 가끔은 뻔뻔하게 드러누워 잔다 (40~80초마다 다시 정한다)
+    if (!walk && (!c.mode || (c.modeT -= dt) <= 0)) { const r = Math.random(); c.mode = r < 0.55 ? 'guard' : r < 0.85 ? 'doze' : 'lie'; c.modeT = 40 + Math.random() * 40; c.lie = c.mode === 'lie' ? (Math.random() < 0.5 ? -1 : 1) * Math.PI / 2 : 0; }
+    const mode = walk ? null : c.mode;
+    const doze = mode === 'doze' && !!c.dz;
+    if (mode === 'guard') { if ((c.lookT -= dt) <= 0) { c.lookT = 3 + Math.random() * 4; c.dir = (['s', 'sw', 'w', 'nw', 'n', 'ne', 'e', 'se'] as Dir[])[Math.floor(Math.random() * 8)]; } }
+    else if (!walk) c.dir = dirFromTile(this.px - c.x, this.py - c.y, c.dir); // 둥지 쪽을 보고
+    c.dozing = mode === 'doze' || mode === 'lie';
     c.anim = walk ? c.anim + dt * SPEED * 8.5 : 0;
     c.s.visible = !!c.cs;
     const nod = (this.time % 5.4) < 3.8 ? 1 : 0;
     if (doze) applyFrame(c.s, frameOf(c.dz!, 'doze', c.dir, Math.min((c.dz!.counts.doze ?? 1) - 1, nod)), BODY_K);
-    else if (c.cs) applyFrame(c.s, frameOf(c.cs, walk ? 'walk' : 'idle', c.dir, walk ? Math.floor(c.anim) % (c.cs.counts.walk ?? 8) : 0), BODY_K);
-    c.s.rotation = !walk && !doze ? (nod ? 0.085 : 0.015) * (/w/.test(c.dir) ? -1 : 1) : 0; // 쭈그려 앉는 그림이 없는 몸 — 선 채로 꾸벅
+    else if (c.cs) applyFrame(c.s, frameOf((mode === 'doze' || mode === 'lie') && c.bare ? c.bare : c.cs, walk ? 'walk' : 'idle', c.dir, walk ? Math.floor(c.anim) % (c.cs.counts.walk ?? 8) : 0), BODY_K);
+    c.s.rotation = mode === 'lie' ? c.lie : mode === 'doze' && !doze ? (nod ? 0.085 : 0.015) * (/w/.test(c.dir) ? -1 : 1) : 0; // 쭈그려 앉는 그림이 없는 몸 — 선 채로 꾸벅 · 누우면 몸을 눕힌다
     const [x, y] = iso(c.x, c.y);
-    c.s.position.set(Math.round(x), Math.round(y));
+    c.s.position.set(Math.round(x) + (mode === 'lie' ? -Math.sign(c.lie) * 21 * BODY_K : 0), Math.round(y) - (mode === 'lie' ? 13 * BODY_K : 0)); // 눕는 칸이 방 모서리라 몸을 반 칸 안쪽(둥지 곁)으로 — 바닥 밖으로 삐져나가던 것
     c.s.zIndex = c.x + c.y + 0.009;
     const back = c.dir === 'ne' || c.dir === 'nw' || c.dir === 'n';
     this.compWing(c, x, y, back, walk, doze);
-    if (c.wing) c.wing.rotation = c.s.rotation * 0.6;
+    if (c.wing) { c.wing.rotation = c.s.rotation * 0.6; if (mode === 'lie') c.wing.visible = false; } // 누우면 날개는 등 밑에
     if (c.tail) {
       const flip = c.dir === 'se' || c.dir === 'e' || c.dir === 'ne' ? -1 : 1;
-      c.tail.visible = c.s.visible;
+      c.tail.visible = c.s.visible && mode !== 'lie';
       c.tail.position.set(Math.round(x) + flip * 5 * BODY_K, Math.round(y) - (doze ? 11 : 25) * BODY_K);
       c.tail.scale.set(0.5 * BODY_K * flip, 0.5 * BODY_K);
       c.tail.rotation = Math.sin(this.time * (doze ? 0.9 : 2.1)) * 0.22 * flip;
