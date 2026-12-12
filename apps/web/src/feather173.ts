@@ -1,0 +1,616 @@
+/**
+ * 173차 우주새 깃털 — 깃털 장부 · 깃털 상품 · 깃털 용병 · 부활의 기적 · 즉시 환생권 · 지옥 엘리베이터 이용권
+ *
+ * 깃털은 계정마다 서버 장부(tools/sql/r173_feather.sql)에 적힌다. 가방 물건이 아니라서 거래 · 떨굼 · 저장본 고치기로 늘지 않는다.
+ * 값은 서버가 정한다 (hm_feather_me 의 price). 여기 F_PRICE 는 서버에 닿기 전 · 시험용 장부의 값.
+ * 시험(개발 화면 ?fmock): 이 기기의 localStorage 장부 — 관리자처럼 깃털을 무료로 받는다.
+ */
+import type { Lang } from './i18n.ts';
+import { lang } from './i18n.ts';
+import * as net from './net.ts';
+
+export type FGood = 'feather' | 'lift' | 'gate' | 'ration' | 'acubus' | 'rebirth' | 'miracle';
+export type MercKind = 'gate' | 'ration' | 'acubus';
+export const MERC_KINDS: MercKind[] = ['gate', 'ration', 'acubus'];
+export const FGOODS: FGood[] = ['feather', 'lift', 'gate', 'ration', 'acubus', 'rebirth', 'miracle'];
+export const isMerc = (g: string): g is MercKind => g === 'gate' || g === 'ration' || g === 'acubus';
+
+export interface FMerc { name: string; until: number }
+export interface FState {
+  ok: boolean; error?: string;
+  n: number; lift: number; miracle: number; rebirth: number;
+  mercs: Partial<Record<MercKind, FMerc>>;
+  admin: boolean; sale: boolean; now: number;
+  price: { lift: number; liftN: number; gate: number; ration: number; acubus: number; rebirth: number; miracle: number; days: number };
+  dup?: boolean; have?: number; need?: number; found?: number | null;
+}
+export const F_PRICE: FState['price'] = { lift: 20, liftN: 10, gate: 100, ration: 100, acubus: 100, rebirth: 100, miracle: 5, days: 30 };
+/** 용병의 몫: 내 공격 · 방어 · 체력의 7할 */
+export const MERC_SHARE = 0.7;
+/** 부활 뒤 무적 · 살아난 사람이 공격하지 못하는 시간(초) */
+export const RISE_GUARD = 3;
+
+// ───────── 글 ─────────
+export interface MercLines { kind: string; sub: string; look: string; hi: string[]; go: string[]; low: string[]; pot: string[]; down: string[]; up: string[]; talk: string[]; bye: string[]; idle: string[]; names: string[] }
+export interface T173 {
+  tab: string; bagTab: string; mine: string; loading: string;
+  name: Record<FGood, string>; desc: Record<FGood, string>;
+  price: string; soon: string; adminFree: string; adminQty: string; adminGot: string;
+  shopLine: { real: string; hell: string; heaven: string };
+  login: string; off: string; netErr: string; noFeather: string; boughtGood: string; boughtLift: string; boughtMerc: string; renewMerc: string;
+  qtyTitle: string; qtyHave: string; qtyAfter: string; qtyBuy: string; qtyBack: string;
+  nameAsk: string; nameNote: string; namePh: string; nameBad: string; nameGo: string;
+  bagNone: string; secMerc: string; secPass: string; daysLeft: string; mercOut: string; mercRest: string; mercDown: string; mercCall: string; mercSend: string; mercGone: string; mercOne: string; mercExpired: string;
+  use: string; have: string; owned: string;
+  hellOnly: string; afterOnly: string; notNow: string; inFight: string; crusade: string; noInside: string; stillDead: string;
+  liftAsk: string; liftFloor: string; liftStay: string; liftNone: string; liftUsed: string; liftArrive: string; liftCome: string;
+  rebirthHell: string[]; rebirthHeaven: string[]; rebirthAsk: string; rebirthGo: string; rebirthStay: string; rebirthBye: { hell: string; heaven: string }; rebirthName: { hell: string; heaven: string };
+  mirAsk: string; mirMerc: string; mirNone: string; mirRemote: string; mirYes: string; mirNo: string; mirWait: string; mirDeclined: string; mirTimeout: string; mirGone: string; mirRise: string; mirRiseBy: string; mirUsed: string; mirSelf: string; mirCancel: string; mirFailed: string;
+  noAtk: string; guardOn: string;
+  merc: Record<MercKind, MercLines>;
+  mercTalk: string; mercSendAsk: string; mercBack: string; mercLater: string;
+  found: string; foundLimit: string;
+  /** 상점 주인의 말 (현실 · 천국은 존댓말 · 지옥 황혼은 반말) — 창의 제목과 겹치지 않게 */
+  say: { name: [string, string]; renew: [string, string]; qty: [string, string] }; sheets: string; liftOne: string;
+  soonLine: string; mercFell: string; noneHave: string; deposit: string; mirRising: string; mercWhere: string; hp: string;
+  /** 광고빌딩(DOOH) 깃털 입찰 */
+  ad: { info2: string; info3: string; payCash: string; payFeather: string; slotsF: string; fullF: string; pushF: string; fullC: string; slotsC: string; needF: string; needC: string; waitNote: string; have: string; total: string; after: string; price: string; done: string; doneWait: string; rule: string; needMinBoth: string; msgO24: string; msgF24: string; msgFout: string; msgFgone: string; stWait: string; stDoom: string; stBack: string; fullAll: string };
+}
+
+const M = (o: MercLines) => o;
+
+export const X173: Record<Lang, T173> = {
+  ko: {
+    tab: '깃털 상품', bagTab: '깃털', mine: '우주새 깃털 {n}개', loading: '우주새가 장부를 펼치는 중…',
+    name: { feather: '우주새 깃털', lift: '지옥 엘리베이터 이용권 10장', gate: '관문 서큐버스 용병', ration: '배급 서큐버스 용병', acubus: '아큐버스 용병', rebirth: '즉시 환생권', miracle: '부활의 기적' },
+    desc: {
+      feather: '우주새의 장부에 적히는 깃털. 깃털 상품은 이것으로만 산다.',
+      lift: '지옥에서 쓰면 관리자 엘리베이터가 곁에 내려앉는다. 가 본 층 어디로든 · 한 번에 한 장.',
+      gate: '지옥에서만 · 30일 · 긴 창. 내 공격 · 방어 · 체력의 7할로 곁에서 싸운다.',
+      ration: '지옥에서만 · 30일 · 채찍. 내 공격 · 방어 · 체력의 7할로 곁에서 싸운다.',
+      acubus: '지옥에서만 · 30일 · 장검. 내 공격 · 방어 · 체력의 7할로 곁에서 싸운다.',
+      rebirth: '천국 · 지옥에서 환생 로비를 거치지 않고 바로 다시 태어난다.',
+      miracle: '쓰러진 나 · 다른 사람 · 용병 · 인형 · 길들인 짐승을 그 자리에서 일으킨다. 현실 · 지옥.',
+    },
+    price: '깃털 {n}', soon: '준비 중', adminFree: '관리자 · 무료로 받기', adminQty: '깃털 {n}개 받기', adminGot: '깃털 {n}개를 받았다. (시험용)',
+    shopLine: {
+      real: '깃털 상품은 우주새가 직접 장부에 적어요. 돈으로는 못 사고 깃털로만요.',
+      hell: '깃털 장부는 위에서나 아래서나 같은 장부야. 우주새는 하나니까.',
+      heaven: '천국에서도 깃털은 깃털이에요. 우주새의 장부는 하나뿐이에요.',
+    },
+    login: '깃털은 계정의 장부에 적힌다. 로그인한 뒤에 쓸 수 있다.',
+    off: '깃털 장부가 아직 열리지 않았다. (준비 중)',
+    netErr: '우주새의 장부에 닿지 않는다. 잠시 뒤에 다시.',
+    noFeather: '깃털이 모자라다. ({have} / {need})',
+    boughtGood: '{item}을(를) 받았다. 가방의 깃털 칸에 있다.',
+    boughtLift: '이용권 {n}장을 받았다. 가방의 깃털 칸에서 쓴다.',
+    boughtMerc: '{name} — 30일 계약을 맺었다. 지옥에서 가방의 깃털 칸으로 부른다.',
+    renewMerc: '{name} — 계약이 30일 늘었다. (남은 {d}일)',
+    qtyTitle: '몇 개 살까요', qtyHave: '내 깃털 {n}', qtyAfter: '산 뒤 {n}', qtyBuy: '깃털 {p}로 사기', qtyBack: '뒤로',
+    nameAsk: '이름을 지어 주세요', nameNote: '1~12자 · 꺾쇠 · 중괄호는 쓸 수 없다.', namePh: '이름', nameBad: '이름은 1~12자 · 꺾쇠 · 중괄호는 쓸 수 없다.', nameGo: '깃털 {p}로 계약하기',
+    bagNone: '아직 깃털 상품이 없다. 우주새 · 유황새 · 천국의 가게에서 깃털로 산다.',
+    secMerc: '용병 계약', secPass: '이용권', daysLeft: '{d}일 남음', mercOut: '곁에 있다', mercRest: '쉬는 중', mercDown: '쓰러져 있다',
+    mercCall: '부르기', mercSend: '돌려보내기', mercGone: '{name}이(가) 깃털 사이로 흩어져 돌아갔다.', mercOne: '용병은 한 번에 하나만 곁에 둔다. 지금 곁의 용병({name})은 돌려보낸다.', mercExpired: '{name}의 계약이 끝났다. 깃털이 흩어지며 사라진다.',
+    use: '쓰기', have: '{n}개', owned: '가진 것 {n}',
+    hellOnly: '지옥에서만 쓸 수 있다.', afterOnly: '천국이나 지옥에서만 쓸 수 있다.', notNow: '지금은 쓸 수 없다.', inFight: '싸우는 중에는 쓸 수 없다.', crusade: '노을과 내려온 정벌 중에는 쓸 수 없다.', noInside: '건물 안에서는 쓸 수 없다.', stillDead: '쓰러져 있다. 먼저 일어서야 한다.',
+    liftAsk: '몇 층으로 갈까. (가 본 층만)', liftFloor: '{n}층 · {name}', liftStay: '타지 않는다', liftNone: '아직 다른 층에 가 본 적이 없다.', liftUsed: '이용권 한 장을 넣었다. 문이 닫힌다. (남은 {n}장)', liftArrive: '띵 — {n}층.', liftCome: '머리 위에서 쇳소리가 난다. 관리자 엘리베이터가 내려앉는다.',
+    rebirthHell: ['즉시 환생권이네. 로비 줄은 건너뛰어도 돼.', '다음 생은 여기서 정해. 우주새의 문은 어디에나 있으니까.'],
+    rebirthHeaven: ['즉시 환생권이군요. 우주선 줄은 서지 않으셔도 돼요.', '다음 생은 여기서 정해요. 우주새의 문은 어디에나 있어요.'],
+    rebirthAsk: '지금 바로 다시 태어날래?', rebirthGo: '다시 태어난다', rebirthStay: '조금 더 있는다',
+    rebirthBye: { hell: '이용권은 거둬 갈게. 다음 생엔 덜 내려와.', heaven: '이용권은 거둬 갈게요. 다음 생에서 또 봬요.' },
+    rebirthName: { hell: '황혼', heaven: '황색날개' },
+    mirAsk: '부활의 기적을 쓸 쓰러진 몸을 누른다. (다른 곳을 누르면 그만둔다)', mirMerc: '{name}에게 쓰기', mirNone: '곁에 쓰러진 몸이 없다.',
+    mirRemote: "'{n}'님이 사용한 부활의 기적을 수용하시겠습니까?", mirYes: '예', mirNo: '아니오',
+    mirWait: '{n}님의 대답을 기다린다…', mirDeclined: '{n}님이 받아들이지 않았다.', mirTimeout: '대답이 없다. 깃털은 그대로다.', mirGone: '그 몸은 이미 떠났다.',
+    mirRise: '빛이 내려앉는다. 다시 일어섰다.', mirRiseBy: '{n}님의 부활의 기적으로 다시 일어섰다.', mirUsed: '부활의 기적을 썼다. (남은 {n}개)', mirSelf: '부활의 기적 쓰기 ({n})', mirCancel: '그만두기', mirFailed: '깃털을 떼지 못했다. 기적은 일어나지 않았다.',
+    noAtk: '아직 손에 힘이 들어가지 않는다.', guardOn: '빛이 몸을 감싼다',
+    merc: {
+      gate: M({ kind: '관문 서큐버스', sub: '깃털로 맺은 계약 · 관문 서큐버스', look: '깃털로 맺은 계약의 서큐버스. 검은 레이스와 바닥까지 끌리는 진홍 치마, 손에는 관문을 지키던 긴 창.',
+        hi: ['관문은 잠깐 다른 애한테 맡겼어. 깃털 값만큼은 지켜 줄게.', '창끝이 녹슬기 전에 불러 줘서 다행이야.', '앞에 서. 아니, 내 뒤에.'],
+        go: ['비켜. 통행세는 내가 받아.', '저건 내 거야.', '한 걸음만 더 와 봐.', '찌를게.'],
+        low: ['…조금 깊이 들어왔네.', '창이 무거워졌어. 잠깐만.'],
+        pot: ['네 가방에서 하나 꺼냈어. 장부엔 안 적을게.', '빌린 거야. 갚을 생각은 없지만.'],
+        down: ['관문을… 비워 두면 안 되는데.', '먼저 누울게. 금방 일어날 거야.'],
+        up: ['다시 섰어. 이번엔 안 넘어져.', '관문은 안 닫혔어. 나도.'],
+        talk: ['층마다 관문이 있다는 거 알지. 그 관문을 지키던 손이 지금 네 쪽으로 창을 들고 있어.', '깃털 한 줌에 나를 빌리다니, 우주새도 참 셈이 밝아.', '네가 잠든 밤에도 나는 서 있었어. 관문 서큐버스는 원래 잘 안 자.', '계약이 끝나면 난 다시 관문으로 가. 그때 지나가면 통행세는 깎아 줄게.', '지옥에서 등을 맡길 데가 있다는 건, 생각보다 큰일이야.'],
+        bye: ['부르면 와. 관문에서 여기까진 금방이야.', '등은 조심해. 내가 없을 땐.'],
+        idle: ['여긴 관문보다 시끄럽네.', '네 발소리, 이제 외웠어.', '창날에 비친 네 얼굴이 피곤해 보여.'],
+        names: ['이그리', '카샤', '벨라', '노아르', '세린'] }),
+      ration: M({ kind: '배급 서큐버스', sub: '깃털로 맺은 계약 · 배급 서큐버스', look: '깃털로 맺은 계약의 서큐버스. 짧은 검은 레이스 원피스 위로 바닥까지 끌리는 겉옷, 허리에 감은 긴 채찍.',
+        hi: ['줄은 안 서도 돼. 오늘은 내가 앞장설게.', '깃털 한 줌에 끌려 나왔어. 싸게 팔린 셈이지.', '배고픈 얼굴이네. 괴물한테 나눠 줄 건 채찍뿐이야.'],
+        go: ['줄 서.', '배급 시간이야.', '반쪽만 줄게. 아픈 쪽으로.', '도망가면 두 배.'],
+        low: ['배고파… 아니, 아파.', '이 정도는 줄 서다가도 맞아.'],
+        pot: ['네 가방에서 하나. 반쪽은 남겨 뒀어.', '빵인 줄 알았는데 물약이네. 괜찮아.'],
+        down: ['남은 반쪽은… 네가 먹어.', '배급은… 잠깐 쉬어.'],
+        up: ['다시 배급 시작.', '줄 맨 앞으로 돌아왔어.'],
+        talk: ['13층 아래에선 빵 반쪽이 하루야. 깃털 백 개면 며칠인지 셈해 본 적 있어?', '위층 애들은 내가 사람을 굶기는 줄 알아. 난 줄을 안 세울 뿐이야.', '채찍은 원래 줄 정리용이었어. 지금은 쓰임이 좀 넓어졌지.', '계약서엔 30일이라고 적혀 있더라. 그 뒤엔 다시 화덕 앞에 서 있겠지.', '너랑 다니면 배가 덜 고파. 이상하지.'],
+        bye: ['다음 배급 땐 줄 맨 앞에서 기다릴게.', '가. 빵 냄새는 내가 지울게.'],
+        idle: ['화덕 냄새가 그립네. 아주 조금.', '네 걸음은 배급 줄보다 빨라.', '심심하면 채찍 소리라도 들려줄까.'],
+        names: ['라셀', '미오', '도나', '헤스', '루비'] }),
+      acubus: M({ kind: '아큐버스', sub: '깃털로 맺은 계약 · 천국에서 내려온 아큐버스', look: '깃털로 맺은 계약으로 천국에서 내려온 아큐버스. 흰 드레스와 금실, 머리 위의 고리, 손에는 처음 쥐어 본 장검.',
+        hi: ['천국에서 내려왔어요. 깃털이 길을 알려 줬어요.', '여긴 덥네요. 그래도 당신 곁이라 괜찮아요.', '처음 쥐어 보는 칼인데, 손에 잘 맞아요.'],
+        go: ['제 뒤에 있어요.', '다치게 두지 않을게요.', '이건 사랑이 아니라 칼이에요.', '천국에선 이런 거 안 배웠는데.'],
+        low: ['날개 끝이 그을렸어요…', '조금만, 조금만 버틸게요.'],
+        pot: ['당신 가방에서 하나 빌렸어요. 미안해요.', '쓴맛이네요. 천국 물은 달았는데.'],
+        down: ['천국이… 너무 멀어요.', '먼저 눈 감을게요. 깨워 줄 거죠.'],
+        up: ['다시 왔어요. 아직 할 말이 남아서요.', '깨워 줘서 고마워요. 정말로요.'],
+        talk: ['천국 사람들은 지옥을 무서워해요. 저는 당신이 여기 혼자 있는 게 더 무서웠어요.', '우주새의 깃털은 어디로든 문을 열어 준대요. 저한텐 당신한테 오는 문이었어요.', '칼을 쥐면 손이 떨려요. 그래도 당신이 다치는 걸 보는 것보단 나아요.', '30일이 지나면 저는 다시 구름 위로 가요. 그 전에 여기 하늘이 원래 무슨 색이었는지 알고 싶어요.', '여기 악마들도 한때는 누군가였대요. 그래서 저는 조금 천천히 베요.'],
+        bye: ['부르면 바로 올게요. 날개가 있으니까요.', '조심히 가요. 정말 조심히요.'],
+        idle: ['여긴 별이 안 보여요.', '당신 그림자가 길어졌어요. 좀 쉬어요.', '날개에 재가 앉았어요. 털어 줄래요?'],
+        names: ['세라', '엘린', '하루', '아델', '미레'] }),
+    },
+    mercTalk: '이야기하기', mercSendAsk: '돌려보내기', mercBack: '그대로 둔다', mercLater: '…',
+    say: { name: ['계약서에 이름 칸이 비어 있어요. 불러 줄 이름을 적어 주세요.', '계약서에 이름 칸이 비었어. 불러 줄 이름을 적어.'], renew: ['다시 계약하면 남은 {d}일에 30일이 더해져요. 이름도 지금 고칠 수 있어요.', '다시 계약하면 남은 {d}일에 30일이 붙어. 이름도 지금 고쳐.'], qty: ['우주새가 장부에서 깃털을 바로 덜어 가요.', '우주새가 장부에서 깃털을 바로 덜어 가.'] }, sheets: '{n}장', liftOne: '지옥 엘리베이터 이용권',
+    soonLine: '우주새 깃털은 아직 팔지 않아요. 준비 중이에요.', mercFell: '{name}이(가) 쓰러졌다. 내가 쓰러졌다 일어설 때 함께 일어서거나, 부활의 기적으로 일으킨다.', noneHave: '{item}이(가) 없다.', deposit: '가방의 우주새 깃털 ×{n} — 장부에 넣기', mirRising: '빛이 내려오기를 기다린다…', mercWhere: '지옥에서 부르면 곁에 선다.', hp: '체력 {p}%',
+    ad: {
+      info2: '현실 화폐(은행)와 우주새 깃털로 낼 수 있어요. 최소 입찰가는 하루 {min} · 깃털 {fmin}개, 최대 기간은 3일이에요.',
+      info3: '운영 광고가 먼저, 그다음 깃털 광고, 그다음 현금 광고예요. 현금 광고 다섯 자리는 깃털로도 빼앗지 못해요. 자리가 차 있으면 더 높게 부른 광고가 24시간 안에 들어가고, 밀려난 광고는 24시간 더 나간 뒤 남은 몫을 돌려받아요.',
+      payCash: '현금 (은행)', payFeather: '우주새 깃털',
+      slotsF: '깃털 자리 {n}/{cap} 남음', fullF: '깃털 자리가 모두 찼어요 · 가장 낮은 입찰 깃털 {low}', pushF: '현금 광고 한 자리를 밀어내요 · 24시간 안에 시작',
+      fullC: '현금 자리가 모두 찼어요 · 가장 낮은 입찰 {low}', slotsC: '현금 자리 {n}/{cap} 남음',
+      needF: '지금 들어가려면 하루 깃털 {min}개 이상', needC: '지금 들어가려면 하루 {min} 이상',
+      waitNote: '밀려나는 광고가 24시간 더 나간 뒤 시작해요 (늦어도 {a})',
+      have: '내 깃털 {n}', total: '결제 깃털 {t}', after: '결제 뒤 {n}', price: '깃털 {n}',
+      done: '결제했어요. {a}부터 {b}까지 10분마다 15초씩 송출돼요.', doneWait: '자리를 잡았어요. {a}부터 {b}까지 나가요. (밀려나는 광고가 그때까지 나가요)',
+      rule: '10분마다 15초씩 하루 144회 · 자리는 운영 광고를 포함해 40개 · 운영 > 깃털 > 현금(보호 5자리). 밀려난 광고는 24시간 더 나간 뒤 남은 몫을 돌려받아요. 불법 · 혐오 · 성인 · 사기 광고는 예고 없이 내립니다.',
+      needMinBoth: '광고를 내려면 은행에 {min} 이상 또는 우주새 깃털 {fmin}개 이상이 있어야 해요. 지금은 은행 {b} · 깃털 {f}개예요.',
+      msgO24: '상위 입찰자로 인해 광고가 {t}에 내려갑니다. 그때 남은 몫 {a}은 은행으로 돌려드려요.',
+      msgF24: '상위 입찰자로 인해 광고가 {t}에 내려갑니다. 그때 남은 깃털 {a}개를 돌려드려요.',
+      msgFout: '상위 입찰자로 인해 광고가 정지되고 깃털 {a}개를 돌려드렸어요.', msgFgone: '운영 기준에 따라 광고가 정지되고 깃털 {a}개를 돌려드렸어요.',
+      stWait: '대기 · {a}부터', stDoom: '밀려남 · {a}에 내려감', stBack: '돌려받음 깃털 {a}', fullAll: '지금은 운영 광고로 40자리가 모두 찼어요. 나중에 다시 와 주세요.',
+    },
+    found: '우주새 깃털 한 장이 장부에 적혔다.', foundLimit: '깃털이 손끝에서 별빛으로 흩어졌다. (깃털 장부에는 30일에 한 장까지)',
+  },
+  th: {
+    tab: 'สินค้าขนนก', bagTab: 'ขนนก', mine: 'ขนนกจักรวาล {n} เส้น', loading: 'นกจักรวาลกำลังเปิดสมุดบัญชี…',
+    name: { feather: 'ขนนกจักรวาล', lift: 'บัตรลิฟต์นรก 10 ใบ', gate: 'ทหารรับจ้างซัคคิวบัสประตูด่าน', ration: 'ทหารรับจ้างซัคคิวบัสแจกปันส่วน', acubus: 'ทหารรับจ้างแอคคิวบัส', rebirth: 'บัตรเกิดใหม่ทันที', miracle: 'ปาฏิหาริย์คืนชีพ' },
+    desc: {
+      feather: 'ขนนกที่จดไว้ในสมุดบัญชีของนกจักรวาล ใช้ซื้อสินค้าขนนกได้อย่างเดียว',
+      lift: 'ใช้ในนรกแล้วลิฟต์ของผู้คุมจะลงมาข้างตัว ไปชั้นไหนก็ได้ที่เคยไป · ครั้งละหนึ่งใบ',
+      gate: 'ในนรกเท่านั้น · 30 วัน · หอกยาว สู้ข้างกายด้วยพลังโจมตี ป้องกัน และพลังชีวิต 70% ของเรา',
+      ration: 'ในนรกเท่านั้น · 30 วัน · แส้ สู้ข้างกายด้วยพลังโจมตี ป้องกัน และพลังชีวิต 70% ของเรา',
+      acubus: 'ในนรกเท่านั้น · 30 วัน · ดาบยาว สู้ข้างกายด้วยพลังโจมตี ป้องกัน และพลังชีวิต 70% ของเรา',
+      rebirth: 'เกิดใหม่ทันทีจากสวรรค์หรือนรก โดยไม่ต้องผ่านล็อบบี้เกิดใหม่',
+      miracle: 'ปลุกร่างที่ล้มอยู่ให้ลุกขึ้นตรงนั้น ทั้งตัวเรา คนอื่น ทหารรับจ้าง หุ่นเชิด และสัตว์ที่เลี้ยงไว้ · โลกจริงและนรก',
+    },
+    price: 'ขนนก {n}', soon: 'เร็วๆ นี้', adminFree: 'ผู้ดูแล · รับฟรี', adminQty: 'รับขนนก {n} เส้น', adminGot: 'ได้รับขนนก {n} เส้น (ทดสอบ)',
+    shopLine: {
+      real: 'สินค้าขนนก นกจักรวาลจดลงบัญชีเองค่ะ ซื้อด้วยเงินไม่ได้ ต้องใช้ขนนกเท่านั้น',
+      hell: 'สมุดบัญชีขนนกข้างบนข้างล่างก็เล่มเดียวกัน นกจักรวาลมีตัวเดียว',
+      heaven: 'บนสวรรค์ขนนกก็ยังเป็นขนนกค่ะ สมุดบัญชีของนกจักรวาลมีเล่มเดียว',
+    },
+    login: 'ขนนกจดไว้ในบัญชีของแอคเคานต์ ต้องเข้าสู่ระบบก่อนจึงใช้ได้',
+    off: 'สมุดบัญชีขนนกยังไม่เปิด (เร็วๆ นี้)',
+    netErr: 'ติดต่อสมุดบัญชีของนกจักรวาลไม่ได้ ลองใหม่อีกครู่',
+    noFeather: 'ขนนกไม่พอ ({have} / {need})',
+    boughtGood: 'ได้รับ {item} แล้ว อยู่ในช่องขนนกของกระเป๋า',
+    boughtLift: 'ได้รับบัตร {n} ใบ ใช้จากช่องขนนกของกระเป๋า',
+    boughtMerc: '{name} — ทำสัญญา 30 วันแล้ว เรียกได้จากช่องขนนกของกระเป๋าเมื่ออยู่ในนรก',
+    renewMerc: '{name} — สัญญายาวขึ้นอีก 30 วัน (เหลือ {d} วัน)',
+    qtyTitle: 'จะซื้อกี่ชิ้น', qtyHave: 'ขนนกของเรา {n}', qtyAfter: 'หลังซื้อ {n}', qtyBuy: 'ซื้อด้วยขนนก {p}', qtyBack: 'กลับ',
+    nameAsk: 'ตั้งชื่อให้หน่อย', nameNote: '1–12 ตัวอักษร · ห้ามใช้วงเล็บแหลมหรือปีกกา', namePh: 'ชื่อ', nameBad: 'ชื่อ 1–12 ตัวอักษร ห้ามใช้วงเล็บแหลมหรือปีกกา', nameGo: 'ทำสัญญาด้วยขนนก {p}',
+    bagNone: 'ยังไม่มีสินค้าขนนก ซื้อได้ด้วยขนนกที่ร้านนกจักรวาล ร้านนกกำมะถัน และร้านบนสวรรค์',
+    secMerc: 'สัญญาทหารรับจ้าง', secPass: 'บัตร', daysLeft: 'เหลือ {d} วัน', mercOut: 'อยู่ข้างกาย', mercRest: 'กำลังพัก', mercDown: 'ล้มอยู่',
+    mercCall: 'เรียก', mercSend: 'ส่งกลับ', mercGone: '{name} สลายไปในเส้นขนนกแล้วกลับไป', mercOne: 'มีทหารรับจ้างข้างกายได้ทีละหนึ่ง จะส่งตัวที่อยู่ตอนนี้ ({name}) กลับไป', mercExpired: 'สัญญาของ {name} หมดแล้ว ขนนกกระจายหายไป',
+    use: 'ใช้', have: '{n} ชิ้น', owned: 'มีอยู่ {n}',
+    hellOnly: 'ใช้ได้ในนรกเท่านั้น', afterOnly: 'ใช้ได้บนสวรรค์หรือในนรกเท่านั้น', notNow: 'ตอนนี้ใช้ไม่ได้', inFight: 'ใช้ระหว่างต่อสู้ไม่ได้', crusade: 'ใช้ไม่ได้ระหว่างการปราบที่ลงมากับโนอึล', noInside: 'ใช้ในอาคารไม่ได้', stillDead: 'ยังล้มอยู่ ต้องลุกขึ้นก่อน',
+    liftAsk: 'จะไปชั้นไหน (เฉพาะชั้นที่เคยไป)', liftFloor: 'ชั้น {n} · {name}', liftStay: 'ไม่ขึ้น', liftNone: 'ยังไม่เคยไปชั้นอื่นเลย', liftUsed: 'ใส่บัตรหนึ่งใบแล้ว ประตูกำลังปิด (เหลือ {n} ใบ)', liftArrive: 'ติ๊ง — ชั้น {n}', liftCome: 'มีเสียงเหล็กดังเหนือหัว ลิฟต์ของผู้คุมกำลังลงมา',
+    rebirthHell: ['บัตรเกิดใหม่ทันทีนี่ ไม่ต้องต่อแถวที่ล็อบบี้', 'ชีวิตหน้าตัดสินใจกันตรงนี้เลย ประตูของนกจักรวาลมีอยู่ทุกที่'],
+    rebirthHeaven: ['บัตรเกิดใหม่ทันทีนะคะ ไม่ต้องต่อแถวขึ้นยานค่ะ', 'ชีวิตหน้าตัดสินใจกันตรงนี้เลยค่ะ ประตูของนกจักรวาลมีอยู่ทุกที่'],
+    rebirthAsk: 'จะเกิดใหม่ตอนนี้เลยไหม', rebirthGo: 'เกิดใหม่', rebirthStay: 'อยู่ต่ออีกหน่อย',
+    rebirthBye: { hell: 'บัตรขอเก็บนะ ชาติหน้าลงมาให้น้อยกว่านี้', heaven: 'ขอเก็บบัตรนะคะ แล้วเจอกันชาติหน้าค่ะ' },
+    rebirthName: { hell: 'ฮวังฮน', heaven: 'ปีกเหลือง' },
+    mirAsk: 'แตะร่างที่ล้มอยู่เพื่อใช้ปาฏิหาริย์คืนชีพ (แตะที่อื่นเพื่อยกเลิก)', mirMerc: 'ใช้กับ {name}', mirNone: 'ไม่มีร่างที่ล้มอยู่ใกล้ๆ',
+    mirRemote: "จะรับปาฏิหาริย์คืนชีพที่ '{n}' ใช้ให้หรือไม่", mirYes: 'รับ', mirNo: 'ไม่รับ',
+    mirWait: 'รอคำตอบจาก {n}…', mirDeclined: '{n} ไม่รับ', mirTimeout: 'ไม่มีคำตอบ ขนนกยังอยู่ครบ', mirGone: 'ร่างนั้นจากไปแล้ว',
+    mirRise: 'แสงลงมาโอบร่าง ลุกขึ้นได้อีกครั้ง', mirRiseBy: 'ลุกขึ้นได้อีกครั้งด้วยปาฏิหาริย์คืนชีพของ {n}', mirUsed: 'ใช้ปาฏิหาริย์คืนชีพแล้ว (เหลือ {n})', mirSelf: 'ใช้ปาฏิหาริย์คืนชีพ ({n})', mirCancel: 'ยกเลิก', mirFailed: 'หักขนนกไม่สำเร็จ ปาฏิหาริย์ไม่เกิดขึ้น',
+    noAtk: 'มือยังไม่มีแรง', guardOn: 'แสงห่อหุ้มร่าง',
+    merc: {
+      gate: M({ kind: 'ซัคคิวบัสประตูด่าน', sub: 'สัญญาขนนก · ซัคคิวบัสประตูด่าน', look: 'ซัคคิวบัสที่ทำสัญญาด้วยขนนก ลูกไม้สีดำ กระโปรงแดงเข้มยาวลากพื้น ถือหอกยาวที่เคยใช้เฝ้าประตูด่าน',
+        hi: ['ประตูด่านฝากคนอื่นไว้แป๊บนึง จะคุ้มครองให้คุ้มค่าขนนก', 'ดีแล้วที่เรียกก่อนปลายหอกจะขึ้นสนิม', 'ยืนข้างหน้าสิ ไม่สิ ข้างหลังข้า'],
+        go: ['หลบไป ค่าผ่านทางข้าเก็บเอง', 'ตัวนั้นของข้า', 'ลองเข้ามาอีกก้าวสิ', 'จะแทงแล้วนะ'],
+        low: ['…เข้ามาลึกไปหน่อย', 'หอกหนักขึ้นแล้ว รอเดี๋ยว'],
+        pot: ['หยิบจากกระเป๋าเจ้ามาหนึ่ง ไม่ลงบัญชีหรอก', 'ยืมนะ ไม่คิดจะคืนก็เถอะ'],
+        down: ['ประตูด่าน… ปล่อยว่างไม่ได้นะ', 'ขอนอนก่อน เดี๋ยวก็ลุก'],
+        up: ['ยืนได้อีกแล้ว คราวนี้ไม่ล้ม', 'ประตูด่านยังไม่ปิด ข้าก็เหมือนกัน'],
+        talk: ['รู้ใช่ไหมว่าทุกชั้นมีประตูด่าน มือที่เคยเฝ้าประตูนั้นตอนนี้ถือหอกหันไปทางเดียวกับเจ้า', 'ยืมตัวข้าด้วยขนนกกำมือเดียว นกจักรวาลนี่คิดเลขเก่งจริง', 'คืนที่เจ้าหลับข้าก็ยังยืนอยู่ ซัคคิวบัสประตูด่านไม่ค่อยนอนหรอก', 'หมดสัญญาแล้วข้าก็กลับไปประตูด่าน ถ้าผ่านมาจะลดค่าผ่านทางให้', 'ในนรกมีที่ให้ฝากหลังไว้ได้ เป็นเรื่องใหญ่กว่าที่คิดนะ'],
+        bye: ['เรียกเมื่อไหร่ก็มา จากประตูด่านถึงนี่ไม่ไกล', 'ระวังหลังด้วย ตอนที่ข้าไม่อยู่'],
+        idle: ['ที่นี่เสียงดังกว่าประตูด่านอีก', 'เสียงฝีเท้าเจ้า ข้าจำได้แล้ว', 'หน้าเจ้าที่สะท้อนบนใบหอกดูเหนื่อยนะ'],
+        names: ['อิกรี', 'คาชา', 'เบลลา', 'นัวร์', 'เซริน'] }),
+      ration: M({ kind: 'ซัคคิวบัสแจกปันส่วน', sub: 'สัญญาขนนก · ซัคคิวบัสแจกปันส่วน', look: 'ซัคคิวบัสที่ทำสัญญาด้วยขนนก ชุดลูกไม้สีดำสั้นใต้เสื้อคลุมยาวลากพื้น แส้ยาวพันไว้ที่เอว',
+        hi: ['ไม่ต้องต่อแถว วันนี้ข้านำเอง', 'โดนขนนกกำมือเดียวลากออกมา ขายถูกไปหน่อยนะ', 'หน้าตาหิวนะ ของที่จะแจกให้ปีศาจมีแค่แส้'],
+        go: ['ต่อแถว', 'ได้เวลาแจกแล้ว', 'ให้ครึ่งเดียว ข้างที่เจ็บ', 'หนีก็ได้สองเท่า'],
+        low: ['หิว… ไม่สิ เจ็บ', 'แค่นี้ต่อแถวก็โดนแล้ว'],
+        pot: ['หยิบจากกระเป๋าเจ้ามาหนึ่ง เหลือไว้อีกครึ่ง', 'นึกว่าขนมปัง ที่แท้ยา ไม่เป็นไร'],
+        down: ['ครึ่งที่เหลือ… เจ้ากินเถอะ', 'การแจก… พักก่อน'],
+        up: ['เริ่มแจกใหม่', 'กลับมาหัวแถวแล้ว'],
+        talk: ['ใต้ชั้น 13 ขนมปังครึ่งก้อนคือหนึ่งวัน ขนนกร้อยเส้นเท่ากับกี่วัน เคยลองนับไหม', 'พวกชั้นบนคิดว่าข้าปล่อยให้คนอด ข้าแค่ไม่ให้ใครต่อแถว', 'แส้นี่เดิมไว้จัดแถว ตอนนี้ใช้ได้กว้างขึ้นหน่อย', 'สัญญาเขียนว่า 30 วัน หลังจากนั้นข้าก็กลับไปยืนหน้าเตาอบ', 'เดินกับเจ้าแล้วหิวน้อยลง แปลกดี'],
+        bye: ['แจกรอบหน้าข้าจะรอที่หัวแถว', 'ไปเถอะ กลิ่นขนมปังข้าลบให้'],
+        idle: ['คิดถึงกลิ่นเตาอบนิดหน่อย', 'เจ้าเดินเร็วกว่าแถวแจกอีก', 'เบื่อไหม ให้ฟังเสียงแส้สักทีไหม'],
+        names: ['ราเซล', 'มิโอ', 'ดอนนา', 'เฮส', 'รูบี'] }),
+      acubus: M({ kind: 'แอคคิวบัส', sub: 'สัญญาขนนก · แอคคิวบัสที่ลงมาจากสวรรค์', look: 'แอคคิวบัสที่ลงมาจากสวรรค์ด้วยสัญญาขนนก ชุดขาวปักด้ายทอง วงแหวนเหนือศีรษะ ถือดาบยาวที่เพิ่งได้จับเป็นครั้งแรก',
+        hi: ['ลงมาจากสวรรค์ค่ะ ขนนกบอกทางให้', 'ที่นี่ร้อนนะคะ แต่อยู่ข้างคุณก็ไม่เป็นไร', 'ดาบที่เพิ่งได้จับครั้งแรก แต่เข้ามือดีค่ะ'],
+        go: ['อยู่ข้างหลังฉันนะคะ', 'จะไม่ให้คุณเจ็บค่ะ', 'นี่ไม่ใช่ความรัก นี่คือดาบ', 'บนสวรรค์ไม่ได้สอนเรื่องแบบนี้เลย'],
+        low: ['ปลายปีกไหม้แล้ว…', 'อีกนิด จะทนอีกนิดค่ะ'],
+        pot: ['ยืมจากกระเป๋าคุณมาหนึ่งค่ะ ขอโทษนะคะ', 'ขมจัง น้ำบนสวรรค์หวานกว่านี้'],
+        down: ['สวรรค์… ไกลเหลือเกิน', 'ขอหลับตาก่อนนะคะ ปลุกด้วยนะ'],
+        up: ['กลับมาแล้วค่ะ ยังมีเรื่องจะพูดอีก', 'ขอบคุณที่ปลุกค่ะ จริงๆ นะ'],
+        talk: ['คนบนสวรรค์กลัวนรกค่ะ แต่ฉันกลัวที่คุณต้องอยู่ที่นี่คนเดียวมากกว่า', 'เขาว่าขนนกจักรวาลเปิดประตูได้ทุกที่ สำหรับฉันมันคือประตูมาหาคุณ', 'จับดาบแล้วมือสั่นค่ะ แต่ยังดีกว่าต้องเห็นคุณเจ็บ', 'ครบ 30 วันฉันก็กลับขึ้นไปบนเมฆ ก่อนนั้นอยากรู้ว่าฟ้าที่นี่เดิมเป็นสีอะไร', 'เขาว่าปีศาจที่นี่ก็เคยเป็นใครสักคน ฉันเลยฟันช้าลงหน่อยค่ะ'],
+        bye: ['เรียกเมื่อไหร่จะมาทันทีค่ะ มีปีกนี่นา', 'ไปดีๆ นะคะ ระวังตัวจริงๆ นะ'],
+        idle: ['ที่นี่มองไม่เห็นดาวเลย', 'เงาคุณยาวขึ้นแล้ว พักบ้างนะคะ', 'เถ้ามาเกาะปีกแล้ว ช่วยปัดให้หน่อยได้ไหม'],
+        names: ['เซรา', 'เอลิน', 'ฮารุ', 'อาเดล', 'มิเร'] }),
+    },
+    mercTalk: 'คุยด้วย', mercSendAsk: 'ส่งกลับ', mercBack: 'ปล่อยไว้', mercLater: '…',
+    say: { name: ['ช่องชื่อในสัญญายังว่างอยู่ค่ะ เขียนชื่อที่จะใช้เรียกได้เลย', 'ช่องชื่อในสัญญายังว่าง เขียนชื่อที่จะเรียกมา'], renew: ['ต่อสัญญาแล้วจะได้เพิ่ม 30 วันจากที่เหลือ {d} วันค่ะ จะเปลี่ยนชื่อตอนนี้ก็ได้', 'ต่อสัญญาแล้วจะบวกอีก 30 วันจาก {d} วันที่เหลือ จะเปลี่ยนชื่อก็เปลี่ยนตอนนี้'], qty: ['นกจักรวาลจะหักขนนกจากบัญชีทันทีค่ะ', 'นกจักรวาลหักขนนกจากบัญชีทันที'] }, sheets: '{n} ใบ', liftOne: 'บัตรลิฟต์นรก',
+    soonLine: 'ขนนกจักรวาลยังไม่เปิดขายค่ะ กำลังเตรียมอยู่', mercFell: '{name} ล้มลงแล้ว จะลุกขึ้นพร้อมเราเมื่อเราล้มแล้วลุก หรือใช้ปาฏิหาริย์คืนชีพ', noneHave: 'ไม่มี {item}', deposit: 'ขนนกจักรวาลในกระเป๋า ×{n} — ใส่บัญชี', mirRising: 'รอแสงลงมา…', mercWhere: 'เรียกในนรกแล้วจะมายืนข้างกาย', hp: 'พลังชีวิต {p}%',
+    ad: {
+      info2: 'จ่ายได้ทั้งเงินจริง (ธนาคาร) และขนนกจักรวาล ราคาประมูลขั้นต่ำวันละ {min} · ขนนก {fmin} เส้น ลงได้นานสุด 3 วัน',
+      info3: 'โฆษณาของทีมงานมาก่อน ตามด้วยโฆษณาขนนก แล้วจึงโฆษณาเงินสด ช่องเงินสดห้าช่องขนนกแย่งไม่ได้ ถ้าช่องเต็ม โฆษณาที่ประมูลสูงกว่าจะได้ขึ้นภายใน 24 ชั่วโมง ส่วนโฆษณาที่ถูกแซงจะขึ้นต่ออีก 24 ชั่วโมงแล้วได้ส่วนที่เหลือคืน',
+      payCash: 'เงินสด (ธนาคาร)', payFeather: 'ขนนกจักรวาล',
+      slotsF: 'ช่องขนนกเหลือ {n}/{cap}', fullF: 'ช่องขนนกเต็มแล้ว · ราคาต่ำสุด ขนนก {low}', pushF: 'จะดันโฆษณาเงินสดออกหนึ่งช่อง · เริ่มภายใน 24 ชั่วโมง',
+      fullC: 'ช่องเงินสดเต็มแล้ว · ราคาต่ำสุด {low}', slotsC: 'ช่องเงินสดเหลือ {n}/{cap}',
+      needF: 'ถ้าจะขึ้นตอนนี้ต้องวันละขนนก {min} เส้นขึ้นไป', needC: 'ถ้าจะขึ้นตอนนี้ต้องวันละ {min} ขึ้นไป',
+      waitNote: 'เริ่มหลังโฆษณาที่ถูกแซงขึ้นต่ออีก 24 ชั่วโมง (อย่างช้า {a})',
+      have: 'ขนนกของเรา {n}', total: 'จ่ายขนนก {t}', after: 'หลังจ่าย {n}', price: 'ขนนก {n}',
+      done: 'จ่ายแล้ว ตั้งแต่ {a} ถึง {b} ขึ้นทุก 10 นาที ครั้งละ 15 วินาที', doneWait: 'จองช่องแล้ว ขึ้นตั้งแต่ {a} ถึง {b} (โฆษณาที่ถูกแซงจะขึ้นจนถึงตอนนั้น)',
+      rule: 'ทุก 10 นาที ครั้งละ 15 วินาที วันละ 144 ครั้ง · รวมโฆษณาทีมงาน 40 ช่อง · ทีมงาน > ขนนก > เงินสด (กันไว้ 5 ช่อง) โฆษณาที่ถูกแซงจะขึ้นต่ออีก 24 ชั่วโมงแล้วได้ส่วนที่เหลือคืน โฆษณาผิดกฎหมาย ลามก หลอกลวง หรือสร้างความเกลียดชังจะถูกนำลงทันที',
+      needMinBoth: 'ต้องมีเงินในธนาคาร {min} ขึ้นไป หรือขนนกจักรวาล {fmin} เส้นขึ้นไปจึงลงโฆษณาได้ ตอนนี้ธนาคาร {b} · ขนนก {f} เส้น',
+      msgO24: 'เพราะมีผู้ประมูลสูงกว่า โฆษณาจะลงจากจอเวลา {t} แล้วจะคืนส่วนที่เหลือ {a} เข้าธนาคาร',
+      msgF24: 'เพราะมีผู้ประมูลสูงกว่า โฆษณาจะลงจากจอเวลา {t} แล้วจะคืนขนนกที่เหลือ {a} เส้น',
+      msgFout: 'เพราะมีผู้ประมูลสูงกว่า โฆษณาถูกหยุดและคืนขนนก {a} เส้นแล้ว', msgFgone: 'โฆษณาถูกหยุดตามเกณฑ์และคืนขนนก {a} เส้นแล้ว',
+      stWait: 'รอ · เริ่ม {a}', stDoom: 'ถูกแซง · ลงเวลา {a}', stBack: 'ได้คืนขนนก {a}', fullAll: 'ตอนนี้โฆษณาทีมงานเต็มทั้ง 40 ช่อง แวะมาใหม่ทีหลังนะคะ',
+    },
+    found: 'ขนนกจักรวาลหนึ่งเส้นถูกจดลงบัญชีแล้ว', foundLimit: 'ขนนกสลายเป็นแสงดาวที่ปลายนิ้ว (บัญชีขนนกรับได้ 30 วันต่อหนึ่งเส้น)',
+  },
+  en: {
+    tab: 'Feather goods', bagTab: 'Feathers', mine: '{n} Cosmic Bird feathers', loading: 'The Cosmic Bird is opening its ledger…',
+    name: { feather: 'Cosmic Bird feather', lift: 'Hell elevator pass ×10', gate: 'Gate Succubus mercenary', ration: 'Ration Succubus mercenary', acubus: 'Accubus mercenary', rebirth: 'Instant rebirth pass', miracle: 'Miracle of Resurrection' },
+    desc: {
+      feather: 'A feather written into the Cosmic Bird’s ledger. Feather goods can only be bought with these.',
+      lift: 'Use it in Hell and the wardens’ elevator settles beside you. Any floor you have visited · one pass per ride.',
+      gate: 'Hell only · 30 days · long spear. Fights beside you with 70% of your attack, defence and health.',
+      ration: 'Hell only · 30 days · whip. Fights beside you with 70% of your attack, defence and health.',
+      acubus: 'Hell only · 30 days · longsword. Fights beside you with 70% of your attack, defence and health.',
+      rebirth: 'Be reborn straight from Heaven or Hell without passing through the rebirth lobby.',
+      miracle: 'Raises a fallen body where it lies — you, another player, a mercenary, a puppet or a tamed beast. Earth and Hell.',
+    },
+    price: '{n} feathers', soon: 'Coming soon', adminFree: 'Admin · take for free', adminQty: 'Take {n} feathers', adminGot: 'Received {n} feathers. (test)',
+    shopLine: {
+      real: 'The Cosmic Bird writes feather goods into its own ledger. Money won’t buy them — only feathers.',
+      hell: 'The feather ledger is the same one up there and down here. There’s only one Cosmic Bird.',
+      heaven: 'Feathers are feathers in Heaven too. The Cosmic Bird keeps a single ledger.',
+    },
+    login: 'Feathers are written into your account’s ledger. Log in to use them.',
+    off: 'The feather ledger isn’t open yet. (coming soon)',
+    netErr: 'Can’t reach the Cosmic Bird’s ledger. Try again in a moment.',
+    noFeather: 'Not enough feathers. ({have} / {need})',
+    boughtGood: 'Got {item}. It’s in the feather tab of your bag.',
+    boughtLift: 'Got {n} passes. Use them from the feather tab of your bag.',
+    boughtMerc: '{name} — 30-day contract signed. Call her from the feather tab of your bag while in Hell.',
+    renewMerc: '{name} — contract extended by 30 days. ({d} days left)',
+    qtyTitle: 'How many?', qtyHave: 'Your feathers {n}', qtyAfter: 'After {n}', qtyBuy: 'Buy for {p} feathers', qtyBack: 'Back',
+    nameAsk: 'Give her a name', nameNote: '1–12 characters · no angle brackets or braces.', namePh: 'Name', nameBad: 'Names are 1–12 characters, without angle brackets or braces.', nameGo: 'Sign for {p} feathers',
+    bagNone: 'No feather goods yet. Buy them with feathers at the Cosmic Bird, the Sulphur Bird or the shop in Heaven.',
+    secMerc: 'Mercenary contracts', secPass: 'Passes', daysLeft: '{d} days left', mercOut: 'At your side', mercRest: 'Resting', mercDown: 'Fallen',
+    mercCall: 'Call', mercSend: 'Send back', mercGone: '{name} scattered into feathers and went back.', mercOne: 'Only one mercenary at a time. Your current one ({name}) will be sent back.', mercExpired: '{name}’s contract has ended. She vanishes in a scatter of feathers.',
+    use: 'Use', have: '×{n}', owned: 'You have {n}',
+    hellOnly: 'Can only be used in Hell.', afterOnly: 'Can only be used in Heaven or Hell.', notNow: 'Can’t use that right now.', inFight: 'Can’t use that mid-fight.', crusade: 'Can’t use that during a crusade with Noeul.', noInside: 'Can’t use that indoors.', stillDead: 'You’re down. Get up first.',
+    liftAsk: 'Which floor? (visited floors only)', liftFloor: 'Floor {n} · {name}', liftStay: 'Don’t get in', liftNone: 'You haven’t been to any other floor yet.', liftUsed: 'You feed in one pass. The doors close. ({n} left)', liftArrive: 'Ding — floor {n}.', liftCome: 'Iron groans overhead. The wardens’ elevator settles down.',
+    rebirthHell: ['An instant rebirth pass. You can skip the lobby queue.', 'Decide your next life right here. The Cosmic Bird has a door everywhere.'],
+    rebirthHeaven: ['An instant rebirth pass. No need to queue for the ship.', 'Decide your next life right here. The Cosmic Bird has a door everywhere.'],
+    rebirthAsk: 'Be reborn right now?', rebirthGo: 'Be reborn', rebirthStay: 'Stay a little longer',
+    rebirthBye: { hell: 'I’ll take the pass. Fall less far next life.', heaven: 'I’ll take the pass. See you in the next life.' },
+    rebirthName: { hell: 'Hwanghon', heaven: 'Yellow Wing' },
+    mirAsk: 'Tap a fallen body to use the Miracle of Resurrection. (Tap elsewhere to cancel.)', mirMerc: 'Use on {name}', mirNone: 'No fallen body nearby.',
+    mirRemote: "Accept the Miracle of Resurrection used by '{n}'?", mirYes: 'Yes', mirNo: 'No',
+    mirWait: 'Waiting for {n}…', mirDeclined: '{n} declined.', mirTimeout: 'No answer. Your feathers are untouched.', mirGone: 'That body has already moved on.',
+    mirRise: 'Light settles over you. You stand again.', mirRiseBy: 'You stand again, raised by {n}’s Miracle of Resurrection.', mirUsed: 'Miracle of Resurrection used. ({n} left)', mirSelf: 'Use Miracle of Resurrection ({n})', mirCancel: 'Cancel', mirFailed: 'Couldn’t take the feathers. No miracle happened.',
+    noAtk: 'Your hands have no strength yet.', guardOn: 'Light wraps around you',
+    merc: {
+      gate: M({ kind: 'Gate Succubus', sub: 'Feather contract · Gate Succubus', look: 'A succubus bound by a feather contract. Black lace, a crimson skirt trailing the ground, and the long spear that once guarded the gate.',
+        hi: ['I left the gate to someone else for a while. I’ll guard you for what the feathers are worth.', 'Good thing you called before my spearhead rusted.', 'Stand in front. No — behind me.'],
+        go: ['Move. I collect the toll.', 'That one’s mine.', 'Come one step closer.', 'I’ll run you through.'],
+        low: ['…I went in a little deep.', 'The spear got heavy. Give me a moment.'],
+        pot: ['Took one from your bag. I won’t put it in the ledger.', 'Borrowed. Not that I plan to pay it back.'],
+        down: ['The gate… can’t be left empty…', 'I’ll lie down first. I’ll be up soon.'],
+        up: ['On my feet again. I won’t fall this time.', 'The gate isn’t closed. Neither am I.'],
+        talk: ['Every floor has a gate, you know. The hands that guarded them now hold a spear facing the same way as you.', 'Renting me for a handful of feathers. The Cosmic Bird knows its sums.', 'I was standing even on the nights you slept. Gate succubi don’t sleep much.', 'When the contract ends I go back to the gate. Pass by then and I’ll lower your toll.', 'Having somewhere to leave your back in Hell is a bigger thing than it sounds.'],
+        bye: ['Call and I’ll come. The gate isn’t far.', 'Watch your back while I’m gone.'],
+        idle: ['It’s louder here than at the gate.', 'I know your footsteps by heart now.', 'Your face looks tired in my spearhead.'],
+        names: ['Igri', 'Kasha', 'Bella', 'Noir', 'Serin'] }),
+      ration: M({ kind: 'Ration Succubus', sub: 'Feather contract · Ration Succubus', look: 'A succubus bound by a feather contract. A short black lace dress under a coat that trails the floor, a long whip coiled at her waist.',
+        hi: ['No need to queue. I’ll lead today.', 'Dragged out by a handful of feathers. I came cheap.', 'You look hungry. All I’m handing the monsters is the whip.'],
+        go: ['Get in line.', 'Ration time.', 'Half for you. The painful half.', 'Run and it’s double.'],
+        low: ['Hungry… no, hurt.', 'I take worse than this standing in line.'],
+        pot: ['One from your bag. I left you the other half.', 'Thought it was bread. It’s a potion. Fine.'],
+        down: ['The other half… you eat it.', 'Rations… on break.'],
+        up: ['Rations resume.', 'Back at the front of the line.'],
+        talk: ['Below the 13th floor, half a loaf is a day. Ever counted how many days a hundred feathers make?', 'Upstairs they think I starve people. I just don’t make them queue.', 'The whip was for keeping lines straight. Its uses have widened a little.', 'The contract says thirty days. After that I’ll be standing at the oven again.', 'I’m less hungry walking with you. Strange.'],
+        bye: ['Next ration, I’ll wait at the front of the line.', 'Go. I’ll wipe off the bread smell.'],
+        idle: ['I miss the smell of the oven. A little.', 'You walk faster than the ration line.', 'Bored? Want to hear the whip crack?'],
+        names: ['Rachel', 'Mio', 'Donna', 'Hess', 'Ruby'] }),
+      acubus: M({ kind: 'Accubus', sub: 'Feather contract · an accubus come down from Heaven', look: 'An accubus who came down from Heaven on a feather contract. White dress and gold thread, a halo over her head, a longsword she is holding for the first time.',
+        hi: ['I came down from Heaven. The feather showed me the way.', 'It’s hot here. But it’s fine, since I’m beside you.', 'First sword I’ve ever held, but it fits my hand.'],
+        go: ['Stay behind me.', 'I won’t let you get hurt.', 'This isn’t love. It’s a sword.', 'They never taught us this in Heaven.'],
+        low: ['The tips of my wings are singed…', 'Just a little longer. I’ll hold on.'],
+        pot: ['I borrowed one from your bag. Sorry.', 'Bitter. The water in Heaven was sweet.'],
+        down: ['Heaven… is so far…', 'I’ll close my eyes first. You’ll wake me, won’t you?'],
+        up: ['I’m back. I still have things to say.', 'Thank you for waking me. Truly.'],
+        talk: ['People in Heaven are afraid of Hell. I was more afraid of you being here alone.', 'They say a Cosmic Bird feather opens a door anywhere. For me it was the door to you.', 'My hands shake when I hold the sword. Still better than watching you get hurt.', 'After thirty days I go back above the clouds. Before that I want to know what colour this sky used to be.', 'They say the demons here were someone once. So I cut a little slower.'],
+        bye: ['Call and I’ll come right away. I have wings, after all.', 'Go carefully. Really carefully.'],
+        idle: ['You can’t see the stars here.', 'Your shadow’s grown long. Rest a little.', 'Ash has settled on my wings. Brush it off for me?'],
+        names: ['Sera', 'Elin', 'Haru', 'Adele', 'Mire'] }),
+    },
+    mercTalk: 'Talk', mercSendAsk: 'Send back', mercBack: 'Leave her', mercLater: '…',
+    say: { name: ['The name line on the contract is still blank. Write the name you’ll call her by.', 'Name line’s blank. Write what you’ll call her.'], renew: ['Signing again adds 30 days to the {d} left. You can change her name now too.', 'Sign again and it’s 30 more days on top of {d}. Change the name now if you want.'], qty: ['The Cosmic Bird takes the feathers straight from your ledger.', 'The Cosmic Bird takes them straight from your ledger.'] }, sheets: '×{n}', liftOne: 'Hell elevator pass',
+    soonLine: 'Cosmic Bird feathers aren’t on sale yet. Coming soon.', mercFell: '{name} has fallen. She rises with you when you fall and get up, or with a Miracle of Resurrection.', noneHave: 'You have no {item}.', deposit: 'Cosmic Bird feather ×{n} in your bag — put it in the ledger', mirRising: 'Waiting for the light to come down…', mercWhere: 'Call her in Hell and she stands at your side.', hp: 'HP {p}%',
+    ad: {
+      info2: 'You can pay in real money (bank) or Cosmic Bird feathers. The minimum bid is {min} or {fmin} feathers a day, for up to 3 days.',
+      info3: 'House ads come first, then feather ads, then cash ads. Five cash slots can’t be taken by feathers. When slots are full, a higher bid gets in within 24 hours, and the outbid ad runs 24 more hours before getting the rest back.',
+      payCash: 'Cash (bank)', payFeather: 'Cosmic Bird feathers',
+      slotsF: 'Feather slots {n}/{cap} free', fullF: 'Feather slots full · lowest bid {low} feathers', pushF: 'Bumps one cash ad · starts within 24 hours',
+      fullC: 'Cash slots full · lowest bid {low}', slotsC: 'Cash slots {n}/{cap} free',
+      needF: 'To get in now: {min}+ feathers a day', needC: 'To get in now: {min}+ a day',
+      waitNote: 'Starts after the outbid ad runs 24 more hours (at the latest {a})',
+      have: 'Your feathers {n}', total: 'Pay {t} feathers', after: 'After {n}', price: '{n} feathers',
+      done: 'Paid. From {a} to {b}, 15 seconds every 10 minutes.', doneWait: 'Slot secured. Runs from {a} to {b}. (The outbid ad runs until then.)',
+      rule: '15 seconds every 10 minutes, 144 times a day · 40 slots including house ads · house > feathers > cash (5 reserved). Outbid ads run 24 more hours and then get the rest back. Illegal, hateful, adult or scam ads are removed without notice.',
+      needMinBoth: 'To place an ad you need {min} in the bank or {fmin} Cosmic Bird feathers. You have {b} in the bank and {f} feathers.',
+      msgO24: 'You’ve been outbid. Your ad comes down at {t}, and the unused {a} goes back to your bank then.',
+      msgF24: 'You’ve been outbid. Your ad comes down at {t}, and the unused {a} feathers come back to you then.',
+      msgFout: 'You’ve been outbid. Your ad was stopped and {a} feathers returned.', msgFgone: 'Your ad was stopped under our guidelines and {a} feathers returned.',
+      stWait: 'Waiting · from {a}', stDoom: 'Outbid · ends {a}', stBack: '{a} feathers returned', fullAll: 'All 40 slots are taken by house ads right now. Please come back later.',
+    },
+    found: 'One Cosmic Bird feather has been written into your ledger.', foundLimit: 'The feather crumbles into starlight at your fingertips. (The ledger takes one found feather per 30 days.)',
+  },
+};
+export const t173 = (): T173 => X173[lang()];
+
+// ───────── 장부 (서버 · 시험용) ─────────
+const MOCK = (() => { try { return import.meta.env.DEV && new URLSearchParams(location.search).has('fmock'); } catch { return false; } })();
+const MOCK_KEY = 'hm.fmock.v1';
+interface MockBook { n: number; lift: number; miracle: number; rebirth: number; mercs: Partial<Record<MercKind, FMerc>>; found?: number; nonces: string[] }
+function mockLoad(): MockBook { try { const v = JSON.parse(localStorage.getItem(MOCK_KEY) ?? 'null'); if (v && typeof v.n === 'number') return { nonces: [], ...v }; } catch { /* 새로 */ } return { n: 0, lift: 0, miracle: 0, rebirth: 0, mercs: {}, nonces: [] }; }
+function mockSave(b: MockBook) { try { localStorage.setItem(MOCK_KEY, JSON.stringify({ ...b, nonces: b.nonces.slice(-50) })); } catch { /* 무시 */ } }
+function mockState(b: MockBook): FState & Record<string, unknown> {
+  const now = Date.now(), mercs: FState['mercs'] = {};
+  for (const k of MERC_KINDS) { const m = b.mercs[k]; if (m && m.until > now) mercs[k] = m; }
+  return { ok: true, n: b.n, lift: b.lift, miracle: b.miracle, rebirth: b.rebirth, mercs, admin: true, sale: false, now, price: F_PRICE, found: b.found ?? null } as FState & Record<string, unknown>;
+}
+function mockCall(fn: net.FeatherFn, a: Record<string, unknown>): Record<string, unknown> {
+  const b = mockLoad();
+  const nonce = typeof a.p_nonce === 'string' ? a.p_nonce : '';
+  if (nonce && b.nonces.includes(nonce)) return { ...mockState(b), dup: true };
+  if (nonce) b.nonces.push(nonce);
+  const what = String(a.p_what ?? ''), q = Math.floor(Number(a.p_qty ?? 1)) || 1;
+  if (fn === 'hm_feather_buy') {
+    if (what === 'feather') { b.n += Math.max(1, Math.min(1000, q)); mockSave(b); return mockState(b); }
+    const cost = (F_PRICE as Record<string, number>)[what];
+    if (!cost) return { ok: false, error: 'bad' };
+    const n = isMerc(what) ? 1 : q;
+    if (b.n < cost * n) return { ok: false, error: 'feather', have: b.n, need: cost * n };
+    b.n -= cost * n;
+    if (what === 'lift') b.lift += 10 * n; else if (what === 'miracle') b.miracle += n; else if (what === 'rebirth') b.rebirth += n;
+    else if (isMerc(what)) { const nm = String(a.p_name ?? '').trim(); if (!nm || [...nm].length > 12 || /[<>{}\\]/.test(nm)) { b.n += cost; return { ok: false, error: 'name' }; } const old = b.mercs[what]; b.mercs[what] = { name: nm, until: Math.max(old?.until ?? 0, Date.now()) + 30 * 86400e3 }; }
+    mockSave(b); return mockState(b);
+  }
+  if (fn === 'hm_feather_use') {
+    if (what !== 'lift' && what !== 'miracle' && what !== 'rebirth') return { ok: false, error: 'bad' };
+    if (b[what] <= 0) return { ok: false, error: 'none' };
+    b[what]--; mockSave(b); return mockState(b);
+  }
+  if (fn === 'hm_feather_found') {
+    if (b.found && b.found > Date.now() - 30 * 86400e3) return { ...mockState(b), ok: false, error: 'limit' };
+    b.n++; b.found = Date.now(); mockSave(b); return mockState(b);
+  }
+  return mockState(b);
+}
+
+let cache: FState | null = null;
+let cacheAt = 0;
+const subs = new Set<(s: FState | null) => void>();
+/** 장부가 바뀌면 (가방 · 상점 창이 다시 그린다) */
+export function onFeather(f: (s: FState | null) => void): () => void { subs.add(f); return () => subs.delete(f); }
+function norm(d: Record<string, unknown>): FState {
+  const num = (v: unknown) => Math.max(0, Math.floor(Number(v) || 0));
+  const mercs: FState['mercs'] = {};
+  const mm = (d.mercs && typeof d.mercs === 'object' ? d.mercs : {}) as Record<string, { name?: unknown; until?: unknown }>;
+  for (const k of MERC_KINDS) { const m = mm[k]; if (m && typeof m.name === 'string' && Number(m.until) > 0) mercs[k] = { name: m.name.slice(0, 24), until: Number(m.until) }; }
+  const pr = (d.price && typeof d.price === 'object' ? d.price : {}) as Record<string, unknown>;
+  const price = { ...F_PRICE }; for (const k of Object.keys(F_PRICE) as (keyof typeof F_PRICE)[]) if (Number(pr[k]) > 0) price[k] = Number(pr[k]);
+  return { ok: d.ok !== false, error: typeof d.error === 'string' ? d.error : undefined, n: num(d.n), lift: num(d.lift), miracle: num(d.miracle), rebirth: num(d.rebirth), mercs, admin: !!d.admin, sale: !!d.sale, now: Number(d.now) || Date.now(), price, dup: !!d.dup, have: d.have === undefined ? undefined : num(d.have), need: d.need === undefined ? undefined : num(d.need), found: d.found === null || d.found === undefined ? null : Number(d.found) };
+}
+async function call(fn: net.FeatherFn, args: Record<string, unknown> = {}): Promise<FState> {
+  const d = MOCK ? mockCall(fn, args) : await net.featherRpc(fn, args);
+  const s = norm(d);
+  // 실패여도 장부 값이 함께 오면(n이 있으면) 그것으로 · 아니면 예전 것을 둔다
+  if ('n' in d) { cache = { ...s, ok: true, error: undefined }; cacheAt = Date.now(); for (const f of subs) f(cache); }
+  return s;
+}
+export const fMock = () => MOCK;
+export function fCache(): FState | null { return cache; }
+/** 내 장부 (maxAge ms 안에 읽었으면 그대로) */
+export async function fMe(maxAge = 0): Promise<FState> {
+  if (cache && Date.now() - cacheAt < maxAge) return cache;
+  return call('hm_feather_me');
+}
+let nseq = 0;
+const nonce = () => `${Date.now().toString(36)}${(nseq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+export function fBuy(what: FGood, qty = 1, name?: string): Promise<FState> { return call('hm_feather_buy', { p_what: what, p_qty: qty, p_name: name ?? null, p_nonce: nonce() }); }
+export function fUse(what: 'lift' | 'miracle' | 'rebirth'): Promise<FState> { return call('hm_feather_use', { p_what: what, p_nonce: nonce() }); }
+export function fFound(where: string): Promise<FState> { return call('hm_feather_found', { p_where: where.slice(0, 24) }); }
+/** 남은 날 (올림) */
+export const daysLeft = (until: number, now = Date.now()) => Math.max(0, Math.ceil((until - now) / 86400e3));
+/** 이름 고르기: 1~12자 · 꺾쇠 · 중괄호 · 역슬래시 · 제어 문자 없음 */
+export function nameOk(raw: string): string | null {
+  const v = raw.replace(/\s+/g, ' ').trim();
+  if (!v || [...v].length > 12 || /[<>{}\\\u0000-\u001f]/.test(v)) return null;
+  return v;
+}
+
+// ───────── 그림 (96×96 · 상점 줄 · 가방 칸) ─────────
+type G = CanvasRenderingContext2D;
+const ICONS = new Map<string, HTMLCanvasElement>();
+function canvas96(): [HTMLCanvasElement, G] { const c = document.createElement('canvas'); c.width = c.height = 96; c.dataset.hd = '1'; return [c, c.getContext('2d')!]; }
+function glow(g: G, x: number, y: number, r: number, col: string) { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); }
+function star(g: G, x: number, y: number, r: number, a: number) {
+  g.fillStyle = `rgba(255,255,255,${a})`;
+  g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * 0.22, y - r * 0.22); g.lineTo(x + r, y); g.lineTo(x + r * 0.22, y + r * 0.22); g.lineTo(x, y + r); g.lineTo(x - r * 0.22, y + r * 0.22); g.lineTo(x - r, y); g.lineTo(x - r * 0.22, y - r * 0.22); g.closePath(); g.fill();
+}
+/** 박쥐 날개 (왼쪽으로 펼친) — 막 · 뼈 */
+function batWing(g: G, x: number, y: number, s: number, mem: string, bone: string) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.fillStyle = mem;
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(-34, -18); g.quadraticCurveTo(-30, -6, -38, 2); g.quadraticCurveTo(-28, 2, -30, 12); g.quadraticCurveTo(-20, 8, -18, 18); g.quadraticCurveTo(-10, 10, 0, 12); g.closePath(); g.fill();
+  g.strokeStyle = bone; g.lineWidth = 2.2; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(0, 2); g.lineTo(-34, -18); g.moveTo(-14, -6); g.lineTo(-38, 2); g.moveTo(-12, -2); g.lineTo(-30, 12); g.moveTo(-8, 2); g.lineTo(-18, 18); g.stroke();
+  g.fillStyle = bone; g.beginPath(); g.moveTo(-34, -18); g.lineTo(-37, -23); g.lineTo(-31, -19); g.closePath(); g.fill();
+  g.restore();
+}
+/** 흰 깃털 날개 (왼쪽으로) */
+function featherWing(g: G, x: number, y: number, s: number) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  for (let k = 5; k >= 0; k--) {
+    const a = -0.95 + k * 0.32, L = 30 - k * 2.6;
+    g.save(); g.rotate(a);
+    const gr = g.createLinearGradient(0, 0, -L, 0); gr.addColorStop(0, '#fffdf6'); gr.addColorStop(1, k % 2 ? '#e8e2d2' : '#f4efe2');
+    g.fillStyle = gr; g.strokeStyle = 'rgba(150,130,96,.55)'; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(0, -3); g.quadraticCurveTo(-L * 0.6, -6.5, -L, -1); g.quadraticCurveTo(-L * 0.6, 4.5, 0, 3); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+  }
+  g.restore();
+}
+function ticket(g: G, x: number, y: number, w: number, h: number, a: string, b: string, edge: string) {
+  const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, a); gr.addColorStop(1, b);
+  g.fillStyle = gr; g.strokeStyle = edge; g.lineWidth = 2;
+  const r = 6, n = 7;
+  g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+  for (let k = 0; k < n; k++) { const yy = y + r + ((h - 2 * r) * (k + 0.5)) / n; g.lineTo(x + w, yy - 2.4); g.arc(x + w, yy, 2.4, -Math.PI / 2, Math.PI / 2, true); }
+  g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); g.fill(); g.stroke();
+}
+function drawIcon(k: FGood): HTMLCanvasElement {
+  const [c, g] = canvas96();
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  if (k === 'lift') {
+    g.save(); g.translate(48, 50); g.rotate(-0.18); g.translate(-48, -50);
+    g.fillStyle = 'rgba(20,10,6,.35)'; g.fillRect(16, 26, 70, 46);
+    ticket(g, 12, 22, 70, 46, '#e9c46a', '#a8741e', '#5a3a10');
+    // 승강기 문 (놋쇠 틀 · 붉은 안)
+    g.fillStyle = '#2a1410'; g.fillRect(22, 30, 26, 32);
+    g.fillStyle = '#c9a23e'; g.fillRect(22, 30, 26, 3); g.fillRect(22, 30, 3, 32); g.fillRect(45, 30, 3, 32);
+    const lg = g.createLinearGradient(25, 33, 45, 62); lg.addColorStop(0, '#ff9a4a'); lg.addColorStop(1, '#7a1a0a'); g.fillStyle = lg; g.fillRect(25, 33, 20, 29);
+    g.fillStyle = '#9a7a34'; g.fillRect(25, 33, 8, 29); g.fillRect(37, 33, 8, 29);
+    g.fillStyle = '#ff3a1a'; g.beginPath(); g.moveTo(31, 24.5); g.lineTo(39, 24.5); g.lineTo(35, 28.5); g.closePath(); g.fill();
+    g.fillStyle = '#3a2208'; g.font = '900 19px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('×10', 65, 52);
+    g.strokeStyle = 'rgba(90,58,16,.55)'; g.setLineDash([2, 3]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(53, 26); g.lineTo(53, 64); g.stroke(); g.setLineDash([]);
+    g.restore();
+    glow(g, 74, 22, 12, 'rgba(255,220,140,.55)'); star(g, 74, 22, 6, 0.95);
+  } else if (k === 'rebirth') {
+    glow(g, 48, 50, 40, 'rgba(255,214,120,.42)');
+    g.save(); g.translate(48, 52); g.rotate(0.12);
+    ticket(g, -34, -22, 68, 44, '#fff4cf', '#e8c36a', '#8a6420');
+    // 알 하나 — 금이 가며 빛이 샌다
+    const eg = g.createRadialGradient(-6, -6, 2, 0, 0, 20); eg.addColorStop(0, '#ffffff'); eg.addColorStop(1, '#f0d48a');
+    g.fillStyle = eg; g.strokeStyle = '#8a6420'; g.lineWidth = 1.6;
+    g.beginPath(); g.ellipse(0, 1, 12, 15, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.strokeStyle = '#fff9e0'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(-10, -3); g.lineTo(-5, 1); g.lineTo(-1, -4); g.lineTo(3, 1); g.lineTo(8, -4); g.lineTo(11, -1); g.stroke();
+    g.strokeStyle = '#c08a2a'; g.lineWidth = 1; g.beginPath(); g.moveTo(-10, -3); g.lineTo(-5, 1); g.lineTo(-1, -4); g.lineTo(3, 1); g.lineTo(8, -4); g.lineTo(11, -1); g.stroke();
+    g.restore();
+    for (const [x, y, r] of [[20, 20, 5], [78, 28, 4], [72, 80, 3.4]] as const) star(g, x, y, r, 0.9);
+  } else if (k === 'miracle') {
+    glow(g, 48, 48, 44, 'rgba(255,236,170,.55)');
+    g.strokeStyle = 'rgba(255,230,150,.75)'; g.lineWidth = 1.4;
+    for (let q = 0; q < 12; q++) { const a = (q / 12) * Math.PI * 2; g.beginPath(); g.moveTo(48 + Math.cos(a) * 22, 48 + Math.sin(a) * 22); g.lineTo(48 + Math.cos(a) * (q % 2 ? 36 : 42), 48 + Math.sin(a) * (q % 2 ? 36 : 42)); g.stroke(); }
+    // 금빛 깃털 (곧게 서서 빛을 낸다)
+    g.save(); g.translate(48, 50); g.rotate(-0.35);
+    const fg = g.createLinearGradient(0, -34, 0, 30); fg.addColorStop(0, '#fffbe6'); fg.addColorStop(0.5, '#ffd86a'); fg.addColorStop(1, '#d89a20');
+    g.fillStyle = fg; g.strokeStyle = 'rgba(150,96,10,.7)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(0, -34); g.bezierCurveTo(13, -22, 12, 8, 2, 22); g.lineTo(-2, 22); g.bezierCurveTo(-13, 6, -12, -22, 0, -34); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(160,104,10,.45)'; g.lineWidth = 0.8;
+    for (let q = -28; q < 18; q += 4) { g.beginPath(); g.moveTo(0, q); g.lineTo(9, q - 5); g.moveTo(0, q); g.lineTo(-9, q - 5); g.stroke(); }
+    g.strokeStyle = '#fff6d0'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(0, -32); g.lineTo(0, 30); g.stroke();
+    g.restore();
+    star(g, 74, 22, 6.5, 0.95); star(g, 24, 70, 4, 0.8);
+  } else if (isMerc(k)) {
+    const P = { gate: { bg: ['#3a0e1a', '#12080c'], mem: '#5a1424', bone: '#1a1218', ring: '#c8c4cc' }, ration: { bg: ['#2a0c14', '#0e080a'], mem: '#5a1422', bone: '#140a0e', ring: '#8a8490' }, acubus: { bg: ['#f4efe2', '#c8b88a'], mem: '', bone: '', ring: '#ffd65a' } }[k];
+    // 둥근 문장 바탕
+    const bg = g.createRadialGradient(44, 40, 6, 48, 48, 44); bg.addColorStop(0, P.bg[0]); bg.addColorStop(1, P.bg[1]);
+    g.fillStyle = bg; g.beginPath(); g.arc(48, 48, 40, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = P.ring; g.lineWidth = 2.4; g.beginPath(); g.arc(48, 48, 40, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = k === 'acubus' ? 'rgba(160,120,40,.5)' : 'rgba(255,255,255,.12)'; g.lineWidth = 1; g.beginPath(); g.arc(48, 48, 35, 0, Math.PI * 2); g.stroke();
+    if (k === 'acubus') { featherWing(g, 46, 50, 1.05); g.save(); g.scale(-1, 1); featherWing(g, -50, 50, 1.05); g.restore(); }
+    else { batWing(g, 46, 48, 0.95, P.mem, P.bone); g.save(); g.scale(-1, 1); batWing(g, -50, 48, 0.95, P.mem, P.bone); g.restore(); }
+    // 무기 (가운데를 가로지르는)
+    g.save(); g.translate(48, 50);
+    if (k === 'gate') { // 창: 검은 자루 · 은빛 날 · 붉은 술
+      g.rotate(-0.78);
+      g.strokeStyle = '#2a1a12'; g.lineWidth = 4.2; g.beginPath(); g.moveTo(0, 40); g.lineTo(0, -22); g.stroke();
+      g.strokeStyle = '#8a6a3a'; g.lineWidth = 1.2; for (let q = 6; q < 34; q += 7) { g.beginPath(); g.moveTo(-2, q); g.lineTo(2, q + 2.5); g.stroke(); }
+      const bl = g.createLinearGradient(-6, -40, 6, -40); bl.addColorStop(0, '#9aa0aa'); bl.addColorStop(0.5, '#f4f6fa'); bl.addColorStop(1, '#8a909a');
+      g.fillStyle = bl; g.beginPath(); g.moveTo(0, -44); g.lineTo(6, -26); g.lineTo(0, -20); g.lineTo(-6, -26); g.closePath(); g.fill();
+      g.fillStyle = '#c81e2e'; g.beginPath(); g.moveTo(-3, -20); g.quadraticCurveTo(-9, -10, -5, -4); g.lineTo(5, -4); g.quadraticCurveTo(9, -10, 3, -20); g.closePath(); g.fill();
+    } else if (k === 'ration') { // 채찍: 감긴 고리 · 손잡이
+      g.rotate(-0.2);
+      g.strokeStyle = '#1a0e0c'; g.lineWidth = 5; g.beginPath(); g.moveTo(-16, 26); g.lineTo(-6, 14); g.stroke();
+      g.strokeStyle = '#d8a04a'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-15, 22); g.lineTo(-11, 18); g.stroke();
+      g.strokeStyle = '#5a2a1e'; g.lineWidth = 3; g.beginPath(); g.moveTo(-6, 14);
+      g.bezierCurveTo(14, 6, 20, -12, 4, -14); g.bezierCurveTo(-12, -16, -14, 0, 0, 2); g.bezierCurveTo(10, 4, 14, -6, 6, -8); g.stroke();
+      g.strokeStyle = '#8a4a34'; g.lineWidth = 1; g.beginPath(); g.moveTo(6, -8); g.quadraticCurveTo(22, -20, 30, -30); g.stroke();
+      g.fillStyle = '#ff4a3a'; g.beginPath(); g.arc(30, -30, 2.2, 0, Math.PI * 2); g.fill();
+    } else { // 장검: 금빛 날밑 · 흰 날
+      g.rotate(0.78);
+      const bl = g.createLinearGradient(-5, 0, 5, 0); bl.addColorStop(0, '#c8ccd8'); bl.addColorStop(0.5, '#ffffff'); bl.addColorStop(1, '#aab0c0');
+      g.fillStyle = bl; g.beginPath(); g.moveTo(0, -44); g.lineTo(4.5, -36); g.lineTo(4.5, 14); g.lineTo(-4.5, 14); g.lineTo(-4.5, -36); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(120,126,150,.6)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, -40); g.lineTo(0, 12); g.stroke();
+      g.fillStyle = '#e0b450'; g.fillRect(-13, 14, 26, 4.5); g.fillStyle = '#7a5a2a'; g.fillRect(-2.6, 18, 5.2, 14); g.fillStyle = '#ffd65a'; g.beginPath(); g.arc(0, 34, 3.6, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+    if (k === 'acubus') { g.strokeStyle = '#ffd65a'; g.lineWidth = 2.6; g.beginPath(); g.ellipse(48, 14, 13, 4.2, 0, 0, Math.PI * 2); g.stroke(); glow(g, 48, 14, 16, 'rgba(255,220,110,.4)'); }
+    else { g.fillStyle = P.ring; for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(48 + sx * 9, 16); g.quadraticCurveTo(48 + sx * 16, 10, 48 + sx * 13, 3); g.quadraticCurveTo(48 + sx * 12, 11, 48 + sx * 6, 15); g.closePath(); g.fill(); } }
+  }
+  return c;
+}
+/** 깃털 상품 그림 (feather 는 main 이 우주새 깃털 물건 그림을 쓴다) */
+export function fgIcon(k: FGood): HTMLCanvasElement {
+  let c = ICONS.get(k);
+  if (!c) { c = drawIcon(k); ICONS.set(k, c); }
+  const out = document.createElement('canvas'); out.width = out.height = 96; out.dataset.hd = '1'; out.getContext('2d')!.drawImage(c, 0, 0);
+  return out;
+}
+
+/** 173차 용병이 손에 든 무기 (세로 64×96 · 손잡이가 아래 가운데 — 닻 0.5, 0.86) */
+const ARMS = new Map<MercKind, HTMLCanvasElement>();
+export function mercArmCanvas(k: MercKind): HTMLCanvasElement {
+  const got = ARMS.get(k); if (got) return got;
+  const c = document.createElement('canvas'); c.width = 64; c.height = 96;
+  const g = c.getContext('2d')!;
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const X = 32, H = 83; // 손 자리
+  if (k === 'gate') { // 긴 창: 검은 자루 · 은빛 날 · 붉은 술
+    g.strokeStyle = '#140c0a'; g.lineWidth = 5; g.beginPath(); g.moveTo(X, 94); g.lineTo(X, 18); g.stroke();
+    g.strokeStyle = '#3a2418'; g.lineWidth = 3; g.beginPath(); g.moveTo(X, 94); g.lineTo(X, 18); g.stroke();
+    g.strokeStyle = '#8a6a3a'; g.lineWidth = 1; for (let y = 64; y < 92; y += 5) { g.beginPath(); g.moveTo(X - 1.6, y); g.lineTo(X + 1.6, y + 2); g.stroke(); }
+    const bl = g.createLinearGradient(X - 6, 0, X + 6, 0); bl.addColorStop(0, '#7a808a'); bl.addColorStop(0.5, '#f6f8fc'); bl.addColorStop(1, '#6a707a');
+    g.fillStyle = bl; g.strokeStyle = '#2a2a30'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(X, 1); g.lineTo(X + 5.5, 14); g.lineTo(X + 2, 22); g.lineTo(X - 2, 22); g.lineTo(X - 5.5, 14); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#c81e2e'; g.beginPath(); g.moveTo(X - 2.4, 22); g.quadraticCurveTo(X - 7, 30, X - 4, 36); g.lineTo(X + 4, 36); g.quadraticCurveTo(X + 7, 30, X + 2.4, 22); g.closePath(); g.fill();
+    g.fillStyle = '#8a0e1a'; g.fillRect(X - 3, 21, 6, 3);
+  } else if (k === 'ration') { // 채찍: 짧은 손잡이 · 감아 든 고리 · 늘어진 끝
+    g.strokeStyle = '#120a08'; g.lineWidth = 6; g.beginPath(); g.moveTo(X, H + 10); g.lineTo(X, H - 10); g.stroke();
+    g.strokeStyle = '#c89040'; g.lineWidth = 1.2; for (let y = H - 8; y < H + 9; y += 4) { g.beginPath(); g.moveTo(X - 3, y); g.lineTo(X + 3, y + 1.6); g.stroke(); }
+    g.strokeStyle = '#4a1e16'; g.lineWidth = 3.2;
+    g.beginPath(); g.moveTo(X, H - 10); g.bezierCurveTo(X + 16, H - 22, X + 18, H - 44, X + 2, H - 46); g.bezierCurveTo(X - 14, H - 48, X - 16, H - 28, X - 2, H - 26); g.bezierCurveTo(X + 10, H - 24, X + 12, H - 38, X + 4, H - 40); g.stroke();
+    g.strokeStyle = '#7a3a2a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(X + 4, H - 40); g.quadraticCurveTo(X - 8, H - 30, X - 10, H - 6); g.stroke();
+    g.fillStyle = '#ff4a3a'; g.beginPath(); g.arc(X - 10, H - 5, 1.8, 0, Math.PI * 2); g.fill();
+  } else { // 장검: 흰 날 · 금빛 날밑 · 붉은 손잡이 끈
+    const bl = g.createLinearGradient(X - 5, 0, X + 5, 0); bl.addColorStop(0, '#b8bccc'); bl.addColorStop(0.5, '#ffffff'); bl.addColorStop(1, '#a0a6b8');
+    g.fillStyle = bl; g.strokeStyle = '#3a3e4a'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(X, 6); g.lineTo(X + 4.5, 16); g.lineTo(X + 4.5, H - 16); g.lineTo(X - 4.5, H - 16); g.lineTo(X - 4.5, 16); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(120,126,150,.7)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(X, 12); g.lineTo(X, H - 18); g.stroke();
+    g.fillStyle = '#e0b450'; g.strokeStyle = '#7a5a1a'; g.beginPath(); g.rect(X - 12, H - 16, 24, 4); g.fill(); g.stroke();
+    g.fillStyle = '#7a2a2a'; g.fillRect(X - 2.4, H - 12, 4.8, 14);
+    g.fillStyle = '#ffd65a'; g.beginPath(); g.arc(X, H + 4, 3.4, 0, Math.PI * 2); g.fill();
+  }
+  ARMS.set(k, c);
+  return c;
+}

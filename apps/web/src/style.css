@@ -200,6 +200,7 @@ button.primary:hover { background: #e0b437; }
 
 /* 알림 (선행·악행·경험치) */
 .toasts { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 22; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+body:has(> .dlg:not([hidden])) .toasts { bottom: calc(var(--dlg-h, 150px) + 34px); } /* 173차: 대화 중엔 글상자 위로 */
 .toast { padding: 6px 14px; background: rgba(20, 14, 10, 0.92); border: 1px solid #8a6a3a; border-radius: 4px; font-size: 14px; color: #eadfc8; transition: opacity 0.5s, transform 0.5s; }
 .toast.good { border-color: #4f8a4a; color: #b9f0b0; }
 .toast.evil { border-color: #8a2a26; color: #ffb0a6; }
@@ -2331,3 +2332,49 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 #hud .hud-stat:has(.needs:not([hidden])) > .medal { margin-top: 6px; }
 #hud .hud-stat:not(:has(.needs:not([hidden]))) > .hs-body { margin-top: 5px; }
 #hud .hud-left .work { word-break: keep-all; }
+
+/* ───────── 173차 우주새 깃털: 상점 탭 · 가방 칸 · 사기 창 · 이름 짓기 · 죽음 창의 기적 · 기적 받아들이기 · 깃털 비 ───────── */
+.menu-tabs button.fg { color: #d8c8ff; border-color: #5a4a8a; }
+.menu-tabs button.fg.on { background: linear-gradient(135deg, #6a58c8, #b88ae8 60%, #f0c870); border-color: #c8b8ff; color: #120c24; }
+.fg-head { margin: 2px 0 6px; padding: 8px 12px; border-radius: 6px; font-size: 13px; color: #cfc4ea; background: linear-gradient(90deg, rgba(90, 70, 170, 0.28), rgba(240, 200, 112, 0.08)); border: 1px solid rgba(184, 168, 255, 0.22); }
+.fg-head.has { color: #fff0c8; font-weight: 700; letter-spacing: 0.02em; }
+.fg-head.has::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: radial-gradient(circle, #fff 0 30%, #b8a8ff 60%, transparent 70%); box-shadow: 0 0 8px #b8a8ff; vertical-align: 1px; }
+.menu-item.fg-item { background: linear-gradient(90deg, rgba(48, 36, 64, 0.82), rgba(42, 31, 24, 0.75)); border-color: #4a3c64; }
+.menu-item.fg-item .price { color: #e8d8ff; font-variant-numeric: tabular-nums; }
+.menu-item.fg-item.dim .price { color: #8a7ea2; }
+.menu-item.fg-item .act.go { background: linear-gradient(135deg, #f0c870, #e0b437); }
+.menu-item.fg-item.down { filter: saturate(0.6); }
+.menu-item.fg-item.down .effect { color: #e08a7a; }
+.fg-sec { margin: 12px 2px 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #b8a8e8; text-transform: uppercase; }
+.fg-bag { gap: 6px; }
+.fg-qty .fg-bill { display: flex; justify-content: space-between; margin: 6px 2px 2px; font-size: 13px; color: #cfc4ea; font-variant-numeric: tabular-nums; }
+.fg-qty .fg-after { color: #f0d890; }
+.fg-name .fg-input { width: 100%; box-sizing: border-box; margin: 10px 0 4px; padding: 10px 12px; font-size: 17px; border-radius: 6px; border: 1px solid #6a58c8; background: rgba(12, 8, 20, 0.85); color: #fff6e6; outline: none; }
+.fg-name .fg-input:focus { border-color: #c8b8ff; box-shadow: 0 0 0 3px rgba(184, 168, 255, 0.22); }
+.fg-name .fg-note { display: block; color: #a89cc8; font-size: 12px; line-height: 1.5; }
+.fg-name .fg-err { min-height: 1.2em; margin: 4px 0 0; color: #ff9a8a; font-size: 12px; }
+.death .dmir { display: block; width: 100%; margin-top: 10px; padding: 11px 14px; font-weight: 700; color: #2a1a04; background: linear-gradient(135deg, #fff2c0, #f0c870 55%, #d8a040); border: 1px solid #fff0b8; border-radius: 6px; box-shadow: 0 0 18px rgba(255, 220, 140, 0.35); }
+.death .dmir:disabled { opacity: 0.6; }
+.death.rv-wait .death-box > button { opacity: 0.4; pointer-events: none; }
+.rv-ask { position: fixed; z-index: 45; left: 50%; bottom: 12%; transform: translateX(-50%); width: min(420px, 92vw); padding: 16px 18px; text-align: center; color: #fff6e6; background: linear-gradient(160deg, rgba(40, 30, 70, 0.97), rgba(20, 14, 10, 0.97)); border: 1px solid #f0c870; border-radius: 10px; box-shadow: 0 0 40px rgba(255, 220, 140, 0.35); animation: rvin 0.35s ease-out; }
+.rv-ask p { margin: 0 0 12px; line-height: 1.55; }
+.rv-ask .rv-btns { display: flex; gap: 10px; justify-content: center; }
+.rv-ask .rv-btns button { min-width: 7em; }
+.death-box .rv-ask.in { position: static; transform: none; width: auto; margin: 16px 0 0; box-shadow: 0 0 26px rgba(255, 220, 140, 0.28); animation: rvin2 0.35s ease-out; }
+@keyframes rvin2 { from { opacity: 0; transform: translateY(10px); } }
+.rv-ask.waiting .rv-btns { display: none; }
+.rv-ask.waiting p { margin: 0; animation: rvglow 1.6s ease-in-out infinite; }
+@keyframes rvglow { 50% { color: #ffe3a0; text-shadow: 0 0 12px rgba(255, 220, 140, 0.8); } }
+@keyframes rvin { from { opacity: 0; transform: translate(-50%, 16px); } }
+.fg-rain { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, rgba(255, 236, 170, 0), rgba(255, 236, 170, 0)); transition: background 1.4s ease-in; }
+.fg-rain.show { background: radial-gradient(ellipse at 50% 30%, rgba(255, 246, 214, 0.55), rgba(255, 226, 150, 0.12) 70%); }
+.fg-rain i { position: absolute; top: -18%; width: 38px; height: 114px; transform: scale(var(--s)) rotate(var(--r0)); animation: fgfall var(--d) cubic-bezier(.3, .1, .5, 1) var(--dl) forwards; opacity: 0; filter: drop-shadow(0 0 6px rgba(255, 230, 160, 0.8)); }
+.fg-rain i svg { width: 100%; height: 100%; }
+@keyframes fgfall { 0% { opacity: 0; transform: translate(0, 0) scale(var(--s)) rotate(var(--r0)); } 15% { opacity: 1; } 100% { opacity: 0.9; transform: translate(40px, 125vh) scale(var(--s)) rotate(calc(var(--r0) + 140deg)); } }
+@media (prefers-reduced-motion: reduce) { .fg-rain i { animation-duration: 0.01s; } }
+.up-panel .up-pay { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 2px 0 8px; }
+.up-panel .up-pay[hidden] { display: none; }
+.up-panel .up-pay button { padding: 8px 6px; font-size: 13px; }
+.up-panel .up-pay button.on { background: #e0b437; color: #1a120c; border-color: #f2d27a; }
+.up-panel.fg-pay .up-pay button.on { background: linear-gradient(135deg, #8a78e8, #d8b8ff 60%, #f0d890); color: #140c28; border-color: #e8deff; }
+.up-panel.fg-pay .up-amt, .up-panel.fg-pay .up-total { color: #e8deff; }

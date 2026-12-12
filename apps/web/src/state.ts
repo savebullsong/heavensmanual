@@ -127,6 +127,10 @@ export interface Save {
   pet?: { key: string; until?: number; frac?: number };
   /** 139차 마리오네트: 쓰러질 때까지 곁에 (다시 접속해도 · 환생하면 사라진다) */
   marion?: { key: string; frac: number };
+  /** 173차 깃털 용병: 지금 곁에 부른 것 (지옥에서만 보인다 · 계약은 서버 장부) */
+  mercOut?: 'gate' | 'ration' | 'acubus';
+  /** 173차 용병마다 체력 몫 · 쓰러졌나 · 마지막으로 잰 때 (돌려보냈다 다시 불러도 다친 그대로 — 쉬면 1분에 1할씩 찬다) */
+  mercHp?: Partial<Record<'gate' | 'ration' | 'acubus', { frac: number; dead?: boolean; at?: number }>>;
   /** 60차 9층 템포의 소포: 다음 생의 나에게 하루 한 번 노잣돈 (pending = 부쳤지만 아직 다음 생이 오지 않음 · box = 다음 생 우체국에 도착) */
   tempo?: { pending: number; box: number; day?: string };
   /** 60차 3단계 11층 무명의 기록관: 싸우다 죽은 일(d) · 필드 보스(fb) · 층주(fl)를 쓰러뜨린 일 — 생을 건너도 남는다 · 열둘마다 보상(claimed = 받은 횟수) */

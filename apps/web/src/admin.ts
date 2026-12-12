@@ -1125,7 +1125,8 @@ function adminAds() {
     };
     return b;
   };
-  type Row = { id: number; kind: string; body: string; color: string | null; img: string | null; link?: string | null; sort?: number; on?: boolean; amount?: number; daily?: number; days?: number; who?: string | null; at?: string; starts?: string; ends?: string; status?: string; refund?: number };
+  type Row = { id: number; kind: string; body: string; color: string | null; img: string | null; link?: string | null; sort?: number; on?: boolean; amount?: number; daily?: number; days?: number; who?: string | null; at?: string; starts?: string; ends?: string; status?: string; refund?: number; /** 173차 */ pay?: 'cash' | 'feather'; doom?: string | null; due?: number };
+  const amt = (a: Row, n: number) => (a.pay === 'feather' ? `깃털 ${Math.round(n).toLocaleString('en-US')}` : money(n)); // 173차 깃털 광고
   const info = (lines: string[]) => { const sp = h('span', 'sg-info'); for (const l of lines) sp.append(h('b', '', l)); return sp; };
   const load = async () => {
     mine.innerHTML = ''; live.innerHTML = ''; past.innerHTML = '';
@@ -1160,15 +1161,16 @@ function adminAds() {
       const stop = h('button', 'danger', '정지 (환불 없음)');
       stop.onclick = async () => { if (!confirm(`#${a.id} 광고를 환불 없이 정지할까요? 광고주에게 "운영 기준에 따라 광고가 정지되었습니다." 문자가 갑니다.`)) return; const r = await call({ op: 'stop', id: a.id }); stat.textContent = r.ok ? '정지했습니다.' : noDb(r.error) ? '정지는 DB 적용 뒤에 됩니다.' : '실패'; void load(); };
       const ref = h('button', 'danger', '환불 (남은 기간만큼)');
-      ref.onclick = async () => { if (!confirm(`#${a.id} 광고를 내리고 남은 기간만큼 ${a.who ?? '광고주'}의 은행으로 환불할까요?`)) return; const r = await call({ op: oldDb ? 'del' : 'refund', id: a.id }); stat.textContent = r.ok ? `내렸습니다 · 환불 ${money(Number(r.refund ?? 0))}` : '실패'; void load(); };
-      row.append(thumb(a), info([`#${a.id} · ${a.who ?? '?'} · ${a.kind === 'img' ? '그림' : '글자'}`, a.body || '', `하루 ${money(Number(a.daily ?? a.amount ?? 0))} × ${a.days ?? 1}일 = ${money(Number(a.amount ?? 0))}`, `${when(a.starts ?? a.at ?? Date.now())} ~ ${when(a.ends ?? Date.now())}`, a.link ? '🔗 ' + a.link : '']), linkBtn(a), ext, stop, ref);
+      ref.onclick = async () => { if (!confirm(`#${a.id} 광고를 내리고 남은 기간만큼 ${a.who ?? '광고주'}의 ${a.pay === 'feather' ? '깃털 장부' : '은행'}으로 환불할까요?`)) return; const r = await call({ op: oldDb ? 'del' : 'refund', id: a.id }); stat.textContent = r.ok ? `내렸습니다 · 환불 ${amt(a, Number(r.refund ?? 0))}` : '실패'; void load(); };
+      const wait = a.starts && Date.parse(a.starts) > Date.now() + 60000;
+      row.append(thumb(a), info([`#${a.id} · ${a.who ?? '?'} · ${a.kind === 'img' ? '그림' : '글자'} · ${a.pay === 'feather' ? '🪶 깃털' : '현금'}${wait ? ' · 대기' : a.doom ? ' · 밀려남' : ''}`, a.body || '', `하루 ${amt(a, Number(a.daily ?? a.amount ?? 0))} × ${a.days ?? 1}일 = ${amt(a, Number(a.amount ?? 0))}${a.doom ? ` · 내려갈 때 돌려줄 몫 ${amt(a, Number(a.due ?? 0))}` : ''}`, `${when(a.starts ?? a.at ?? Date.now())} ~ ${when(a.ends ?? Date.now())}`, a.link ? '🔗 ' + a.link : '']), linkBtn(a), ext, stop, ref);
       live.append(row);
     }
     if (!j.past?.length) past.append(h('p', 'muted', oldDb ? '지난 광고 목록은 DB 적용 뒤에 보입니다.' : '지난 7일 동안 끝난 광고가 없습니다.'));
     const stName: Record<string, string> = { out: '밀려남 (환불)', gone: '정지', done: '기간 끝' };
     for (const a of j.past ?? []) {
       const row = h('div', 'sg-item off');
-      row.append(thumb(a), info([`#${a.id} · ${a.who ?? '?'} · ${stName[a.status ?? ''] ?? a.status}`, a.body || '', `${money(Number(a.amount ?? 0))}${Number(a.refund ?? 0) > 0 ? ' · 환불 ' + money(Number(a.refund)) : ''}`, `${when(a.at ?? Date.now())} ~ ${when(a.ends ?? Date.now())}`, a.link ? '🔗 ' + a.link : '']));
+      row.append(thumb(a), info([`#${a.id} · ${a.who ?? '?'} · ${stName[a.status ?? ''] ?? a.status}${a.pay === 'feather' ? ' · 🪶 깃털' : ''}`, a.body || '', `${amt(a, Number(a.amount ?? 0))}${Number(a.refund ?? 0) > 0 ? ' · 환불 ' + amt(a, Number(a.refund)) : ''}`, `${when(a.at ?? Date.now())} ~ ${when(a.ends ?? Date.now())}`, a.link ? '🔗 ' + a.link : '']));
       past.append(row);
     }
   };

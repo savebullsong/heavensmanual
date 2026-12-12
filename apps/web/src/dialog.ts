@@ -55,6 +55,8 @@ export class Dialog {
     box.append(this.nameEl, this.textEl, this.nextEl, this.choicesEl, this.sideEl, this.exitBtn);
     this.el.append(this.portraitBox, this.panelEl, box);
     host.appendChild(this.el);
+    // 173차: 대화가 열려 있는 동안 알림(토스트)은 글상자 바로 위로 — 전엔 글상자 · 선택지 위에 겹쳐 떠 고를 것을 가렸다
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => document.documentElement.style.setProperty('--dlg-h', `${Math.round(box.offsetHeight)}px`)).observe(box);
     // 화면 어디를 눌러도 다음 줄로 (버튼과 상품 창은 제외)
     // 73차: 글상자 안에서 손가락으로 긴 말을 넘겨 읽은 것은 '다음'으로 치지 않는다
     let downY = 0, downScroll = 0;

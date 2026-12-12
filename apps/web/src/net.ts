@@ -101,7 +101,9 @@ export interface AdItem { id: number; slot?: number; kind: 'text' | 'img'; body:
  * 116차 옥외 디지털 광고(DOOH): 10분 = 15초 칸 40개. list[칸] = 그 칸의 광고 (운영 광고가 앞, 유저 광고는 하루 입찰가 높은 순) · 빈 칸은 기본 배너.
  * 운영 광고와 유저 광고를 합쳐 40개 — 운영 광고가 늘면 가장 낮은 유저 광고부터 밀려나 환불된다
  */
-export interface AdBoard { now: number; base: number; step: number; cap: number; full: boolean; min: number; list: AdItem[]; /** 운영 광고 수 (유저 자리 = cap - adminN) */ adminN: number; maxDays: number; /** 가장 낮은 유저 입찰 (꽉 찼을 때) */ low?: number; /** 114차 후속: 서버가 광고 링크를 받는가 */ link?: boolean; /** 116차 서버(r116)인가 — 아니면 예전 시간표를 고쳐 쓴 것 (입찰은 막는다) */ dooh?: boolean }
+/** 173차 한 가지 돈(현금 · 깃털)의 칸: cap 쓸 수 있는 칸 · n 밀려나지 않은 광고 수 · full 다 찼다 · min 지금 들어갈 하루 값 · low 가장 낮은 값 · step 올림 폭 (입찰이 많을수록 커진다) · push 깃털이 현금 칸을 빼앗는다 · floor 현금 보호 칸 */
+export interface AdPool { base: number; step: number; cap: number; n: number; full: boolean; min: number | null; low: number | null; push?: boolean; floor?: number; on?: boolean }
+export interface AdBoard { /** 173차 현금 · 깃털 칸 (r173이 없으면 둘 다 없다) */ cash?: AdPool; feather?: AdPool; now: number; base: number; step: number; cap: number; full: boolean; min: number; list: AdItem[]; /** 운영 광고 수 (유저 자리 = cap - adminN) */ adminN: number; maxDays: number; /** 가장 낮은 유저 입찰 (꽉 찼을 때) */ low?: number; /** 114차 후속: 서버가 광고 링크를 받는가 */ link?: boolean; /** 116차 서버(r116)인가 — 아니면 예전 시간표를 고쳐 쓴 것 (입찰은 막는다) */ dooh?: boolean }
 /** 114차 후속: 광고 링크로 쓸 수 있는 주소인가 (http/https · 300자 · 빈칸 · 따옴표 · 꺾쇠 없음) — 고친 주소를 돌려준다 */
 export function adLinkOk(raw: string): string | null {
   const v = raw.trim();
@@ -143,17 +145,17 @@ async function rpc2(fresh: string, old: string, args: Record<string, unknown>): 
 export async function adImg(id: number): Promise<string | null> {
   try { const { data, error } = await rpc2('hm_dooh_img', 'hm_ad_img', { p_id: id }); return error || typeof data !== 'string' ? null : data; } catch { return null; }
 }
-export type AdBidRes = { ok: true; id: number; bank: number; starts: number; ends: number } | { ok: false; error: 'login' | 'bad' | 'img' | 'many' | 'wait' | 'low' | 'realm' | 'money' | 'net' | 'off' | 'full' | 'days'; min?: number };
+export type AdBidRes = { ok: true; id: number; bank: number; starts: number; ends: number; /** 173차 */ pay?: 'cash' | 'feather'; feathers?: number | null; wait?: boolean } | { ok: false; error: 'login' | 'bad' | 'img' | 'many' | 'wait' | 'low' | 'realm' | 'money' | 'net' | 'off' | 'full' | 'days' | 'feather'; min?: number; have?: number };
 /** 116차: 하루 입찰가 × 기간(1~3일)을 현실 은행에서 낸다 · 링크도 함께 */
-export async function adBid(kind: 'text' | 'img', body: string, img: string | null, color: string | null, daily: number, days: number, link: string | null): Promise<AdBidRes> {
+export async function adBid(kind: 'text' | 'img', body: string, img: string | null, color: string | null, daily: number, days: number, link: string | null, pay: 'cash' | 'feather' = 'cash'): Promise<AdBidRes> {
   const a = account(); if (!a) return { ok: false, error: 'login' };
   try {
-    const { data, error } = await sb.rpc('hm_dooh_bid', { p_token: a.token, p_kind: kind, p_body: body, p_img: img, p_color: color, p_daily: daily, p_days: days, p_link: link ?? '' });
+    const { data, error } = await sb.rpc('hm_dooh_bid', { p_token: a.token, p_kind: kind, p_body: body, p_img: img, p_color: color, p_daily: daily, p_days: days, p_link: link ?? '', ...(pay === 'feather' ? { p_pay: 'feather' } : {}) }); // 173차: 현금이면 예전처럼 (r173 전 서버도 받게)
     if (error) return { ok: false, error: /function|does not exist|404|schema cache/i.test(error.message ?? '') ? 'off' : 'net' };
     return data as AdBidRes;
   } catch { return { ok: false, error: 'net' }; }
 }
-export interface MyAd { id: number; kind: 'text' | 'img'; body: string; amount: number; slot: number | null; status: 'live' | 'out' | 'done' | 'gone'; at: number; ends: number; refund: number; days?: number; daily?: number }
+export interface MyAd { id: number; kind: 'text' | 'img'; body: string; amount: number; slot: number | null; status: 'live' | 'out' | 'done' | 'gone'; at: number; ends: number; refund: number; days?: number; daily?: number; /** 173차 */ pay?: 'cash' | 'feather'; starts?: number; doom?: number | null; due?: number; refund_f?: number }
 export async function adMine(): Promise<MyAd[] | null> {
   const a = account(); if (!a) return [];
   try { const { data, error } = await rpc2('hm_dooh_mine', 'hm_ad_mine', { p_token: a.token }); return error ? null : (data ?? []); } catch { return null; }
@@ -166,6 +168,18 @@ export async function adClaim(): Promise<number> {
     if (error && /function|does not exist|404|schema cache/i.test(error.message ?? '')) adGone = true;
     return error || !data?.ok ? 0 : Number(data.amount) || 0;
   } catch { return 0; }
+}
+
+// ───────── 173차 우주새 깃털 장부 (계정마다 서버가 센다) — 함수가 아직 없으면 error 'off' ─────────
+export type FeatherFn = 'hm_feather_me' | 'hm_feather_buy' | 'hm_feather_use' | 'hm_feather_found';
+export async function featherRpc(fn: FeatherFn, args: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+  const a = account();
+  if (!a) return { ok: false, error: 'login' };
+  try {
+    const { data, error } = await sb.rpc(fn, { p_token: a.token, ...args });
+    if (error) return { ok: false, error: noFn(error) ? 'off' : 'net' };
+    return data && typeof data === 'object' ? (data as Record<string, unknown>) : { ok: false, error: 'net' };
+  } catch { return { ok: false, error: 'net' }; }
 }
 
 // ───────── 54차: 지하 감옥 낙서 · 소포 · 떨군 물건 나누기 · 버린 돈 총액 · 생명책 · 망원경 ─────────
@@ -660,7 +674,7 @@ export function sendMobSnap(l: unknown[], t?: number) { bsend('ms', { h: myId(),
 export function sendMobDesc(l: unknown[]) { bsend('md', { h: myId(), l }); }
 export function sendMobReq(ids: number[], to = curHost) { bsend('mq', { from: myId(), to, ids: ids.slice(0, 80) }); }
 /** 4-4: ally = 곁에서 싸우는 것(마리오네트 · 짐승 · 노을)의 한 대 — 서버가 층의 상한으로 본다 (내 한 대는 계정 저장본의 장비로) */
-export function sendMobHit(id: number, dmg: number, crit: boolean, kind: string, to = curHost, ally = false) { bsend('mh', { from: myId(), to, id, dmg, crit, kind, ...(ally ? { a: 1 } : {}) }); }
+export function sendMobHit(id: number, dmg: number, crit: boolean, kind: string, to = curHost, ally: boolean | 2 = false) { bsend('mh', { from: myId(), to, id, dmg, crit, kind, ...(ally ? { a: ally === 2 ? 2 : 1 } : {}) }); } // 173차: 2 = 깃털 용병 (서버가 내 한 대의 7할까지 받는다)
 export function sendMobStrike(to: string, id: number, dmg: number, crit: boolean, kind: string) { bsend('mx', { h: myId(), to, id, dmg, crit, kind }); }
 export function sendMobKill(id: number, by: string) { bsend('mk', { h: myId(), id, by }); }
 export function sendMobEvent(ev: Record<string, unknown>) { bsend('mv', { ...ev, h: myId() }); }
@@ -692,6 +706,11 @@ let pickHook: PickHooks | null = null;
 export function setPickHooks(h: PickHooks) { pickHook = h; }
 export function sendPick(to: string, ok: boolean) { bsend('pp', { from: myId(), to, ok: ok ? 1 : 0 }); }
 export function sendPickPaid(to: string, n: number, hell: boolean) { bsend('pq', { from: myId(), to, n, h: hell ? 1 : 0 }); }
+// ───────── 173차 부활의 기적 (사람끼리): ask 쓰겠다 → yes/no → (쓴 사람 장부에서 뗀 뒤) go 살아나라 · fail ─────────
+export type ReviveKind = 'ask' | 'yes' | 'no' | 'go' | 'fail';
+let reviveHook: ((from: string, k: ReviveKind, id: string, name: string) => void) | null = null;
+export function setReviveHook(f: (from: string, k: ReviveKind, id: string, name: string) => void) { reviveHook = f; }
+export function sendRevive(to: string, k: ReviveKind, id: string, name?: string) { bsend('rv', { from: myId(), to, k, id, ...(name ? { n: name.slice(0, 24) } : {}) }); }
 
 /** 시험용 (?loopnet): 같은 브라우저의 탭끼리 BroadcastChannel로 서로 보이고 싸운다 (서버 없이 PvP 확인) */
 function loopChannel(name: string, key: string) {
@@ -932,6 +951,7 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
   ch.on('broadcast', { event: 'pt' }, ({ payload }) => { if (payload?.from && payload.from !== id && typeof payload === 'object') social?.party(payload as Record<string, unknown>); });
   ch.on('broadcast', { event: 'tr' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id) social?.trade(payload as Record<string, unknown>); });
   ch.on('broadcast', { event: 'pp' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id) pickHook?.picked(String(payload.from), !!payload.ok); }); // 122차
+  ch.on('broadcast', { event: 'rv' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id && ['ask', 'yes', 'no', 'go', 'fail'].includes(String(payload.k))) reviveHook?.(String(payload.from), payload.k as ReviveKind, String(payload.id ?? '').slice(0, 24), typeof payload.n === 'string' ? payload.n.slice(0, 24) : ''); }); // 173차
   ch.on('broadcast', { event: 'pq' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id) pickHook?.paid(String(payload.from), num(payload.n, 0, 1e9), !!payload.h); });
   ch.on('broadcast', { event: 'ch' }, ({ payload }) => { if (payload?.from && payload.from !== id && typeof payload.t === 'string') chatHook?.(String(payload.from), payload.t.slice(0, 120)); }); // 91차 채팅
   ch.on('broadcast', { event: 'mv' }, ({ payload }) => { if (payload?.h && ((payload.h === curHost && !isHost()) || fromSrv(payload.h)) && typeof payload === 'object') mob?.event?.(payload.h, payload as Record<string, unknown>); });
