@@ -14,7 +14,7 @@ import { realTemp, hellTemp, indoorTemp, weakHvac, heatSev, coldSev, strain as t
 import './canvasfix.ts'; // 29차: 맨 먼저 — 2D 캔버스를 메모리 쪽에
 import { Application } from 'pixi.js';
 import './style.css';
-import { WorldScene, ATK_INTERVAL, BOSS_BACK_S, SEOUL_WAGE, WAGE_PER_HOUR, type WorldHooks, type Stance, type RemoteInfo, type MercSpec, type CorpseRef, setGfxCompat, gfxCompat, gfxSelfTest, fireflyFloor, gkPatrolFloor, setInvadeForce } from './world.ts';
+import { WorldScene, mercShopLook, ATK_INTERVAL, BOSS_BACK_S, SEOUL_WAGE, WAGE_PER_HOUR, type WorldHooks, type Stance, type RemoteInfo, type MercSpec, type CorpseRef, setGfxCompat, gfxCompat, gfxSelfTest, fireflyFloor, gkPatrolFloor, setInvadeForce } from './world.ts';
 import { ShopRoom, type ShopTarget } from './shoproom.ts';
 import { Dialog } from './dialog.ts';
 import { openLookPanel, lookPanelInsets, type WearOpt, type LookPick } from './lookpanel.ts';
@@ -75,6 +75,7 @@ import { X170c } from './i170c.ts';
 import { X170j } from './i170j.ts';
 import { X170w } from './i170w.ts';
 import { X172, HOSTEL_FEE } from './i172.ts';
+import { X174, dustTierOf, DUST_LOSS_P, DUST_LOSS_PT, HAP_RESTORE, DUST_LOSS_CAP, type MercStance } from './i174.ts';
 import { t173, fMe, fBuy, fUse, fFound, fCache, fMock, onFeather, fgIcon, daysLeft, nameOk, isMerc, FGOODS, F_PRICE, type FGood, type MercKind, type FState } from './feather173.ts'; // 173차 우주새 깃털
 import { featherSvg } from './feather.ts';
 import { initSocial, setLootReq, partyInvite, tradeInvite, splitCash, rollLoot, refreshParty, tradePeerGone, partyNow } from './social.ts';
@@ -1146,6 +1147,7 @@ function enterShop(fromStreet: boolean, walk = true) {
   if (inHell()) preloadPortrait('hwanghon');
   shop.setLook(bodyLook(), gear()); // 입은 방어구 그대로 (맨몸이면 환자복 같은 처음 옷이 드러난다)
   refreshCage(); // 29차: 우리 안에 맡긴 물건
+  shopMercSync(); // 174차: 데리고 온 용병이 가게 안에도 함께 (enter가 내 곁에 세운다)
   shop.enter(fromStreet, walk);
   shop.start();
   renderHud();
@@ -3372,7 +3374,7 @@ async function claimAdRefunds() {
 setTimeout(() => void claimAdRefunds(), 9000);
 setInterval(() => { if (!document.hidden) void claimAdRefunds(); }, 300000);
 // 173차 우주새 깃털: 장부가 바뀌면 용병 이름을 기억하고 계약이 끝났나 본다 · 켜고 10초 뒤 · 10분마다 읽는다 · 부활의 기적 주고받기
-onFeather((fs) => { if (fs) for (const k of ['gate', 'ration', 'acubus'] as MercKind[]) { const m = fs.mercs[k]; if (m) mercNameMem[k] = m.name; } mercExpireCheck(); if (bagTab === 'feather' && document.querySelector('.bag-panel') && !dlg.isOpen) renderBag(); });
+onFeather((fs) => { mercSeenNote(fs); if (fs) for (const k of ['gate', 'ration', 'acubus'] as MercKind[]) { const m = fs.mercs[k]; if (m) mercNameMem[k] = m.name; } mercExpireCheck(); if (bagTab === 'feather' && document.querySelector('.bag-panel') && !dlg.isOpen) renderBag(); });
 setTimeout(() => { if (fOnline()) void fMe(); }, 10000);
 setInterval(() => { if (!document.hidden && fOnline()) void fMe(); }, 600000);
 setInterval(() => mercExpireCheck(), 60000);
@@ -5948,6 +5950,11 @@ function withItem(tpl: string, name: string, tail = '') {
   const c = name.charCodeAt(name.length - 1), ko = c >= 0xac00 && c <= 0xd7a3, bat = ko && (c - 0xac00) % 28 > 0; // 88차: 은(는) · 이(가)도 받침에 맞춘다
   return tpl.replace('{item}을(를)', name + tail + eulReul(name)).replace('{item}은(는)', name + tail + (ko ? (bat ? '은' : '는') : '은(는)')).replace('{item}이(가)', name + tail + (ko ? (bat ? '이' : '가') : '이(가)')).replace('{item}', name + tail);
 }
+/** 174차: '{m}와(과)'를 받침에 맞춰 (한글이 아니면 그대로 '{m}') */
+function withWa(tpl: string, name: string) {
+  const c = name.charCodeAt(name.length - 1), ko = c >= 0xac00 && c <= 0xd7a3;
+  return tpl.replace('{m}와(과)', ko ? name + ((c - 0xac00) % 28 ? '과' : '와') : name).replace('{m}', name);
+}
 function eulReul(word: string) {
   const c = word.charCodeAt(word.length - 1);
   if (c < 0xac00 || c > 0xd7a3) return '을(를)';
@@ -7775,7 +7782,7 @@ async function talkToParrot() {
     save(state); renderHud(); renderQuick();
     dlg.open({ name: L.parrot, portrait: 'parrot' });
     shop.crest(true);
-    const lines = k === 'pfeed_seeds' ? L.parrotEat : k === 'pfeed_potato' ? X.eatPotato : k === 'pfeed_peas' ? X.eatPeas : X.eatAny;
+    const lines = k === 'pfeed_seeds' ? L.parrotEat : k === 'pfeed_potato' ? X.eatPotato : k === 'pfeed_peas' ? X.eatPeas : k === 'apple' ? X174[lang()].appleEat : X.eatAny;
     await dlg.say(withItem(pick(lines), it.name[lang()]));
     if (fed !== 108 && fed !== 144 && Math.random() < 0.25) { await dlg.say(L.parrotVoice); await dlg.say(pick(L.parrotAfter)); }
     shop.crest(false);
@@ -7983,9 +7990,9 @@ function pickItem(hell: boolean, start: ShopTab, heaven = false): Promise<{ it: 
         if (mine.length) wornNote(list, 'sell', hell); // 105차
         return;
       }
-      if (heaven) { for (const it of ywToday(cat)) list.appendChild(itemRow(it, priceText(it.price, false), () => done({ it, sell: false, tab: cat }), money < it.price)); return; } // 48차: 천국에서는 훔치지 않는다
+      if (heaven) { for (const it of ywToday(cat)) list.appendChild(ownTag(itemRow(it, priceText(it.price, false), () => done({ it, sell: false, tab: cat }), money < it.price), it)); return; } // 48차: 천국에서는 훔치지 않는다
       const shelf = ITEMS.filter((x) => x.cat === cat && !x.store && !!x.hell === hell && onSale(x) && cityOk(x)); // 31차: 층 장비는 그 층에서만 · 127차: 앵무새 먹이는 그 도시 것만
-      for (const it of shelf) list.appendChild(withSteal(itemRow(it, priceText(it.price, hell), () => done({ it, sell: false, tab: cat }), money < it.price), it, it.price, shelf.map((x) => ({ it: x, price: x.price })), () => done({ it, sell: false, tab: cat, steal: true })));
+      for (const it of shelf) list.appendChild(withSteal(ownTag(itemRow(it, priceText(it.price, hell), () => done({ it, sell: false, tab: cat }), money < it.price), it), it, it.price, shelf.map((x) => ({ it: x, price: x.price })), () => done({ it, sell: false, tab: cat, steal: true })));
     };
     render();
     dlg.setPanel(el);
@@ -8187,7 +8194,7 @@ function isGearLike(it: ItemDef) { return isGearItem(it) || it.note === 'arrows'
 /** 111차: 양손 무기인가 (방패를 함께 들 수 없는 것 — 양손 근접 무기 · 활 · 총 · 화염방사기) */
 const twoHanded = (it: ItemDef) => !!it.ranged || !!it.two || TWO.has(it.sprite ?? it.key);
 const isHandWeapon = (it: ItemDef) => it.cat === 'weapon' && !['arrows', 'ammo', 'rifleammo', 'fuel'].includes(it.note ?? '');
-function gearDesc(it: ItemDef, w = itemWeight(it)) { const L = t(); const mat = armorMat(it); return [...(isHandWeapon(it) ? [it.dual ? L.handDual : twoHanded(it) ? L.handTwo : L.handOne] : []), L.statAtk.replace('{n}', String(it.atk ?? 0)), L.statDef.replace('{n}', String(it.def ?? 0)), ...(it.crit ? [L.statCrit.replace('{n}', String(it.crit))] : []), ...(mat ? [L.armorMat[mat]] : []), L.weightTag.replace('{n}', fmtWeight(w))].join(' · '); } // 94차: 재질(천 · 가죽 · 사슬 · 판금)
+function gearDesc(it: ItemDef, w = itemWeight(it)) { const L = t(); const mat = armorMat(it); return [...(dustName(it.enh ?? 0) ? [dustName(it.enh ?? 0)] : []), ...(isHandWeapon(it) ? [it.dual ? L.handDual : twoHanded(it) ? L.handTwo : L.handOne] : []), L.statAtk.replace('{n}', String(it.atk ?? 0)), L.statDef.replace('{n}', String(it.def ?? 0)), ...(it.crit ? [L.statCrit.replace('{n}', String(it.crit))] : []), ...(mat ? [L.armorMat[mat]] : []), L.weightTag.replace('{n}', fmtWeight(w))].join(' · '); } // 94차: 재질(천 · 가죽 · 사슬 · 판금)
 /** 91차: 고르는 목록에서 지금 입고 있는 장비에 작은 '착용' 표 */
 function markWorn(row: HTMLElement, key: string) {
   if (!Object.values(state.equip ?? {}).includes(key)) return;
@@ -8244,6 +8251,18 @@ function itemRow(it: ItemDef, right: string, onClick: () => void, dim = false) {
   return b;
 }
 
+/** 174차 더스팅 구간 이름 (+1~3 라이트 · 4~6 모더레이트 · 7~9 헤비 · 10~12 오버 · 13~ 포화) — 강화하지 않은 것은 '' */
+function dustName(enh: number): string { const k = dustTierOf(enh); return k < 0 ? '' : X174[lang()].dustTier[k]; }
+/** 174차: 상점 줄 — 같은 물건을 가지고 있으면 무게 곁에 '보유 N개' (그램으로 세는 것은 '보유 120g') */
+function ownTag<T extends HTMLElement>(row: T, it: ItemDef): T {
+  const n = Math.floor(state.bag?.[it.key] ?? 0);
+  if (n > 0) {
+    const ef = row.querySelector('.effect');
+    const X = X174[lang()];
+    if (ef) ef.textContent = [ef.textContent, (it.unit === 'g' ? X.ownG : X.own).replace('{n}', n.toLocaleString('en-US'))].filter(Boolean).join(' · ');
+  }
+  return row;
+}
 /** 문으로 나간다. 이번 생의 몸이 아직 없으면 스스로 묻고, 모습·성별·지역을 다시 고른다 */
 async function goOut() {
   // 88차: 처음 온 손님은 미스 황과 말하기 전에는 나갈 수 없다
@@ -8492,8 +8511,11 @@ function duraMax(it: ItemDef) {
   const b = it.cat === 'armor' ? 220 : it.two || TWO.has(it.sprite ?? it.key) ? 260 : it.ranged ? 240 : 220;
   const tier = it.hell ? (it.price >= 20_000 ? 2 : it.price >= 3_000 ? 1.5 : 1) : // 46차: 지옥 값이 열 배 넘게 올라 기준도 함께
     it.price >= 1_000_000 ? 2 : it.price >= 100_000 ? 1.5 : 1;
-  return Math.round(b * tier);
+  const loss = it.key ? state.duraLoss?.[it.key] ?? 0 : 0; // 174차: 헤비 더스팅 실패로 영구히 줄어든 몫 (합련으로 되돌린다)
+  return Math.max(1, Math.round(b * tier * (1 - Math.min(DUST_LOSS_CAP, loss) / 100)));
 }
+/** 174차: 최대 내구 % (줄어든 몫을 뺀) */
+const duraCapPct = (k: string) => 100 - Math.min(DUST_LOSS_CAP, state.duraLoss?.[k] ?? 0);
 function duraOf(k: string) { const it = itemByKey(k); return it ? Math.min(duraMax(it), state.dura?.[k] ?? duraMax(it)) : 0; }
 function broken(k: string) { return (state.dura?.[k] ?? 1) <= 0; }
 /** 142차: 에틸라 강화가 실패할 때마다 깎이는 내구 — 최대 내구의 13% */
@@ -8777,6 +8799,54 @@ type EthSrc = 'ore' | 'shard' | 'powder';
 const ethCan = (src: EthSrc) => { const b = state.bag ?? {}; return src === 'ore' ? (b.tembra ?? 0) : src === 'shard' ? Math.floor((b.tshard ?? 0) / ETH_SHARDS) : Math.floor((b.tpowder ?? 0) / ETH_GRAMS); };
 let ethSrc: EthSrc | null = null, ethBusy = false;
 /** 대장장이의 '에틸라 정제' 탭: 재료를 고르고 만들 수를 정하면, 한 번에 하나씩 — 틀에 파편을 끼우거나(파편) 가운데에 원석 · 가루 주머니를 놓고 → 망치 → 불순물이 타며 걷힘 → 순수한 가루 */
+/**
+ * 174차 합련(合鍊): 헤비 더스팅 무기가 강화에 실패해 영구히 줄어든 최대 내구를, 동일 장비 하나를 녹여 붙여 12%p 되돌린다.
+ * 녹이는 것은 같은 바탕의 장비(강화 단계는 달라도 된다) 가운데 쓰지 않는 것 — 강화가 가장 낮은 것부터.
+ */
+function hapMats(target: string): string[] {
+  const t0 = itemByKey(target); if (!t0) return [];
+  const base = t0.base ?? t0.key, bag = state.bag ?? {};
+  const out: { k: string; n: number; e: number }[] = [];
+  for (const k of Object.keys(bag)) {
+    if (!(bag[k] > 0) || k.startsWith('sm:') || k.startsWith('hv:')) continue;
+    const it = itemByKey(k);
+    if (!it || it.wreck || it.smug || (it.base ?? it.key) !== base) continue;
+    const spare = Math.floor(bag[k]) - wornN(k) - (k === target && wornN(target) === 0 ? 1 : 0);
+    if (spare > 0) out.push({ k, n: spare, e: it.enh ?? 0 });
+  }
+  out.sort((a, b) => a.e - b.e);
+  return out.flatMap((x) => Array<string>(x.n).fill(x.k));
+}
+function hapList(list: Element, redraw: () => void) {
+  const X = X174[lang()];
+  const ks = new Set<string>([...Object.values(state.equip ?? {}).filter(Boolean) as string[], ...Object.keys(state.bag ?? {}).filter((k) => (state.bag?.[k] ?? 0) > 0)]);
+  const rows = [...ks].filter((k) => (state.duraLoss?.[k] ?? 0) > 0 && itemByKey(k)).map((k) => itemByKey(k)).sort(wornFirst);
+  if (!rows.length) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = X.hapNone; list.appendChild(p); }
+  for (const it of rows) {
+    const mats = hapMats(it.key);
+    const row = itemRow(it, `${X.hapMax.replace('{p}', String(duraCapPct(it.key)))} · ${X.hapMat.replace('{n}', String(mats.length))}`, async () => {
+      const ms = hapMats(it.key);
+      const loss = state.duraLoss?.[it.key] ?? 0;
+      if (loss <= 0) { enhBanner(withItem(X.hapFull, it.name[lang()]), 'info'); redraw(); return; }
+      if (!ms.length) { enhBanner(X.hapNoMat, 'info'); return; }
+      const m = itemByKey(ms[0]), a = duraCapPct(it.key), b = Math.min(100, a + Math.min(loss, HAP_RESTORE));
+      if (!(await confirmBox(withItem(X.hapAsk, it.name[lang()]).replace('{m}', m.name[lang()]).replace('{a}', String(a)).replace('{b}', String(b)), X.hapGo))) return;
+      const ms2 = hapMats(it.key); if (!ms2.length || (state.duraLoss?.[it.key] ?? 0) <= 0) return; // 창이 열린 사이 바뀌었다
+      const mk = ms2[0];
+      bagTake(mk, 1);
+      if (!((state.bag?.[mk] ?? 0) > 0)) { delete state.dura?.[mk]; delete state.duraFloor?.[mk]; if (mk !== it.key) delete state.duraLoss?.[mk]; }
+      const left = Math.max(0, (state.duraLoss?.[it.key] ?? 0) - HAP_RESTORE);
+      if (left > 0) state.duraLoss![it.key] = left; else delete state.duraLoss![it.key];
+      sfx.anvil(); world?.ethylaGlow();
+      enhBanner(withItem(X.hapDone, it.name[lang()]).replace('{p}', String(duraCapPct(it.key))), 'good');
+      save(state); world?.setGear(gear()); renderQuick();
+      redraw();
+    }, !mats.length);
+    markWorn(row, it.key);
+    list.appendChild(row);
+  }
+  const p0 = document.createElement('p'); p0.className = 'cage-note'; p0.textContent = X.hapRule; list.appendChild(p0);
+}
 function refineList(list: Element, redraw: () => void) {
   const L = t();
   if (enhMsg) { const r = document.createElement('p'); r.className = `enh-result ${enhMsg.tone}`; r.textContent = enhMsg.text; list.appendChild(r); }
@@ -8968,15 +9038,20 @@ function openEthylaUse() {
             if (slot && (state.bag![it.key] ?? 0) < Object.values(eq).filter((x) => x === it.key).length) eq[slot] = nk;
           }
           if (state.dura?.[it.key] !== undefined) { state.dura[nk] = state.dura[it.key]; if (state.duraFloor?.[it.key]) state.duraFloor[nk] = state.duraFloor[it.key]; if (!(state.bag![it.key] > 0)) { delete state.dura[it.key]; delete state.duraFloor?.[it.key]; } }
+          if (state.duraLoss?.[it.key]) { state.duraLoss[nk] = Math.max(state.duraLoss[nk] ?? 0, state.duraLoss[it.key]); if (!(state.bag![it.key] > 0)) delete state.duraLoss[it.key]; } // 174차: 줄어든 최대 내구도 함께
           world?.ethylaGlow();
           sfx.sparkle(true);
-          enhBanner(withItem(L.enhOk, itemByKey(nk).name[lang()]) + (next % 3 === 0 && isHandWeapon(it) ? ' ' + L.enhHasteUp.replace('{p}', String(Math.round((1 - enhHaste(next)) * 100))) : ''), 'good');
+          enhBanner(withItem(L.enhOk, itemByKey(nk).name[lang()]) + ` · ${dustName(next)}` + (next % 3 === 0 && isHandWeapon(it) ? ' ' + L.enhHasteUp.replace('{p}', String(Math.round((1 - enhHaste(next)) * 100))) : ''), 'good');
         } else { // 142차: 실패할 때마다 내구도 13% — 0%면 무기는 박살나고 방어구 · 장신구는 고치기 전까지 못 쓴다
+          // 174차: 헤비 더스팅(+7) 이상 무기는 실패하면 열에 하나꼴로 최대 내구가 1%p 영구히 준다 (대장장이 합련으로 되돌린다)
+          const lost = wpn && (it.enh ?? 0) >= 7 && Math.random() < DUST_LOSS_P && (state.duraLoss?.[it.key] ?? 0) < DUST_LOSS_CAP;
+          if (lost) (state.duraLoss ??= {})[it.key] = Math.min(DUST_LOSS_CAP, (state.duraLoss?.[it.key] ?? 0) + DUST_LOSS_PT);
+          const lossNote = lost ? ' ' + withItem(X174[lang()].dustLoss, it.name[lang()]) : '';
           const now = Math.max(0, duraOf(it.key) - enhFailCut(it));
           (state.dura ??= {})[it.key] = now;
           if (now <= 0 && wpn) { shatterWeapon(it.key); enhBanner(withItem(X2.enhFailShatter, it.name[lang()]), 'evil'); }
-          else if (now <= 0) { enhBanner(withItem(X2.enhFailBroken, it.name[lang()]), 'evil'); }
-          else enhBanner(withItem(X2.enhFailDura, it.name[lang()]).replace('{d}', String(dPct(it.key))), 'evil');
+          else if (now <= 0) { enhBanner(withItem(X2.enhFailBroken, it.name[lang()]) + lossNote, 'evil'); }
+          else enhBanner(withItem(X2.enhFailDura, it.name[lang()]).replace('{d}', String(dPct(it.key))) + lossNote, 'evil');
         }
         busyNow = false;
         save(state); world?.setGear(gear()); renderQuick();
@@ -8995,7 +9070,7 @@ function openEthylaUse() {
       if (pk.slot || !pk.dup) markWorn(row, it.key); // 가방에 남은 줄에는 '착용'을 달지 않는다
       list.appendChild(row);
     }
-    const p0 = document.createElement('p'); p0.className = 'cage-note'; p0.textContent = `${L.enhRule} ${X142[lang()].enhRuleDura}`; list.appendChild(p0);
+    const p0 = document.createElement('p'); p0.className = 'cage-note'; p0.textContent = `${L.enhRule} ${X142[lang()].enhRuleDura} ${X174[lang()].hapRule}`; list.appendChild(p0); // 174차: 헤비 더스팅의 내구 감소 (대장장이 합련으로 되돌린다)
   };
   enhMsg = null;
   draw();
@@ -9142,6 +9217,7 @@ function useItem(k: string): boolean | 'wait' {
   if (world && scene === 'world') world.heal(healOf(it));
   else { state.hp = Math.min(maxHp() * capFrac(), (state.hp ?? maxHp()) + healOf(it)); updateHpBar(state.hp, maxHp()); }
   if (realm() === 'heaven' && it.heaven && !HEAVEN_NOT_FOOD.has(it.key)) heavenJoy(it.key === 'hnectar' ? 'booze' : 'food'); // 139차
+  if (it.use === 'birdfeed') { if (scene === 'shop') shop.hearts(); else world?.heartsUp(); } // 174차 앵무새 먹이: 체력도 차고 하트도 (사과는 하트 없이)
   save(state);
   return true;
 }
@@ -9222,9 +9298,11 @@ function featherShopList(list: HTMLElement, s: FState | null, err: string, pick:
   for (const g of FGOODS) {
     if (g === 'feather') { const admin = !!s?.admin; list.appendChild(fgRow(g, admin ? X.adminFree : s?.sale ? '' : X.soon, () => pick(g), !admin)); continue; }
     const cost = pr[g];
-    const m = isMerc(g) ? s?.mercs[g] : undefined;
-    const right = X.price.replace('{n}', String(cost)) + (m ? ` · ${X.daysLeft.replace('{d}', String(daysLeft(m.until)))}` : '');
-    list.appendChild(fgRow(g, right, () => pick(g), !s || s.n < cost));
+    const m = isMerc(g) ? mercLive(g) : null, gone = isMerc(g) ? mercGoneOf(g) : null; // 174차: 계약이 끝났으면 '기간 연장하기'
+    const right = X.price.replace('{n}', String(cost)) + (m ? ` · ${X.daysLeft.replace('{d}', String(daysLeft(m.until)))}` : gone ? ` · ${X174[lang()].renew}` : '');
+    const row = fgRow(g, right, () => pick(g), !s || s.n < cost);
+    if (gone) row.classList.add('fg-gone');
+    list.appendChild(row);
   }
 }
 /** 깃털로 몇 개 (값 · 내 깃털 · 산 뒤) — 뒤로 = 0 */
@@ -9312,13 +9390,19 @@ async function featherShopBuy(g: FGood, hell = inHell()) {
   const cost = s.price[g];
   if (s.n < cost) { await dlg.say(X.noFeather.replace('{have}', String(s.n)).replace('{need}', String(cost))); return; }
   if (isMerc(g)) {
-    const cur = s.mercs[g];
-    const nm = await askMercName(g, cur?.name ?? pick(X.merc[g].names), cost, !!cur, hell);
+    const cur = mercLive(g), gone = mercGoneOf(g), Y = X174[lang()];
+    if (cur) { // 174차: 이미 계약한 용병 — 더 사면 기간이 늘어난다는 것을 먼저 분명히
+      const a = daysLeft(cur.until);
+      await dlg.say(`${Y.dupWarn} (${Y.dupDays.replace('{a}', String(a)).replace('{b}', String(a + (s.price.days || 30)))})`);
+      const c = await dlg.choose([Y.dupGo, X.qtyBack]);
+      if (c !== 0) return;
+    }
+    const nm = await askMercName(g, cur?.name ?? gone?.name ?? pick(X.merc[g].names), cost, !!cur, hell); // 174차: 끝난 계약은 '남은 날' 없이 새로 맺는 말로 (이름은 예전 이름)
     if (!nm) return;
     const r = await fBuy(g, 1, nm);
     if (!r.ok) { await dlg.say(fErr(r)); return; }
     sfx.chime();
-    await dlg.say(cur ? X.renewMerc.replace('{name}', nm).replace('{d}', String(daysLeft(r.mercs[g]?.until ?? Date.now()))) : `${X.boughtMerc.replace('{name}', nm)} ${X.mercWhere}`);
+    await dlg.say(cur || gone ? X.renewMerc.replace('{name}', nm).replace('{d}', String(daysLeft(r.mercs[g]?.until ?? Date.now()))) : `${X.boughtMerc.replace('{name}', nm)} ${X.mercWhere}`);
     if (state.mercOut === g) mercResync(true); // 곁의 그 용병이면 새 이름으로
     return;
   }
@@ -9345,9 +9429,30 @@ function mercSet(k: MercKind, frac: number, dead = false) { (state.mercHp ??= {}
 function mercSpec(): MercSpec | null {
   const k = state.mercOut;
   if (!k || !inHell() || state.crusade) return null;
-  const m = fCache()?.mercs[k];
-  if (!m || m.until <= Date.now()) return null;
-  return { kind: k, name: m.name, frac: mercFrac(k), dead: !!state.mercHp?.[k]?.dead };
+  const m = mercLive(k);
+  if (!m) return null;
+  return { kind: k, name: m.name, frac: mercFrac(k), dead: !!state.mercHp?.[k]?.dead, stance: mercStance(k) };
+}
+/** 174차: 지금 살아 있는 계약 (끝났거나 없으면 null) */
+function mercLive(k: MercKind): { name: string; until: number } | null { const m = fCache()?.mercs[k]; return m && m.until > Date.now() ? m : null; }
+/** 174차: 계약이 끝난 용병 — 장부가 끝난 것까지 주거나(r174), 이 기기가 전에 본 것 */
+function mercGoneOf(k: MercKind): { name: string; until: number } | null {
+  if (mercLive(k)) return null;
+  const m = fCache()?.mercs[k] ?? state.mercSeen?.[k];
+  return m && m.until <= Date.now() ? m : null;
+}
+/** 174차 용병의 태도 (처음엔 공격 성향 — 그래도 먼저 치지는 않는다) */
+const mercStance = (k: MercKind): MercStance => state.mercStance?.[k] ?? 'atk';
+/** 174차: 장부에서 본 용병 계약을 적어 둔다 (끝난 뒤에도 '기간 만료'로 남기려고) */
+function mercSeenNote(fs: FState | null) {
+  if (!fs) return;
+  let ch = false;
+  for (const k of ['gate', 'ration', 'acubus'] as MercKind[]) {
+    const m = fs.mercs[k]; if (!m) continue;
+    const o = state.mercSeen?.[k];
+    if (!o || o.until !== m.until || o.name !== m.name) { (state.mercSeen ??= {})[k] = { name: m.name, until: m.until }; ch = true; }
+  }
+  if (ch) save(state);
 }
 /** 장부에서 본 용병 이름 (계약이 끝난 뒤 알림에) */
 const mercNameMem: Partial<Record<MercKind, string>> = {};
@@ -9357,26 +9462,31 @@ function mercResync(rename = false) {
   if (!w) return;
   const sp = mercSpec(), cur = w.mercWalker();
   if (cur && (!sp || rename)) { const fr = w.dismissMerc(); if (sp && fr !== null) sp.frac = fr || sp.frac; }
-  if (sp && !sp.dead && (!cur || rename) && !w.zone.interior) w.summonMerc(sp, true);
+  if (sp && !sp.dead && (!cur || rename)) w.summonMerc(sp, true); // 174차: 건물 안에도 함께
 }
 /** 계약이 끝난 용병을 돌려보낸다 (1분마다 · 장부가 바뀌면) */
 function mercExpireCheck() {
   const k = state.mercOut, s = fCache();
   if (!k || !s) return;
-  const m = s.mercs[k];
-  if (m && m.until > Date.now()) return;
+  if (mercLive(k)) return;
   const name = world?.mercWalker()?.merc?.name ?? mercNameMem[k] ?? '';
   delete state.mercOut; save(state);
-  if (world?.mercWalker()) world.dismissMerc();
+  const mw = world?.mercWalker(); if (mw && world) { world.mercSay(X174[lang()].expiredBye); setTimeout(() => world?.dismissMerc(), 1600); } // 174차: 한마디 하고 간다
   if (name) toast(withName(t173().mercExpired, name));
+  shopMercSync();
+}
+/** 174차: 황혼의 가게 안에서 곁을 따라다니는 용병 — 지옥에서 데리고 다니는 중이고 계약이 살아 있고 쓰러지지 않았을 때만 */
+function shopMercSync() {
+  const k = state.mercOut;
+  const on = !!k && scene === 'shop' && inHell() && !!mercLive(k) && !state.mercHp?.[k]?.dead;
+  shop.setCompanion(on ? mercShopLook(k!) : null);
 }
 function mercCall(k: MercKind) {
   const X = t173();
-  const m = fCache()?.mercs[k];
-  if (!m) return;
+  const m = mercLive(k);
+  if (!m) { const g = mercGoneOf(k); if (g) toast(withWa(X174[lang()].expiredCall, g.name)); return; } // 174차 계약이 끝났다
   if (!inHell() || !world) { toast(X.hellOnly); return; }
   if (state.crusade) { toast(X.crusade); return; }
-  if (world.zone.interior) { toast(X.noInside); return; }
   if (world.isDead) { toast(X.stillDead); return; }
   if (state.mercHp?.[k]?.dead) { toast(withName(X.mercFell, m.name)); return; }
   const cur = state.mercOut;
@@ -9388,6 +9498,7 @@ function mercCall(k: MercKind) {
   state.mercOut = k;
   const sp = mercSpec();
   if (sp && !sp.dead && world.summonMerc(sp)) save(state);
+  shopMercSync();
 }
 function mercSend() {
   const k = state.mercOut;
@@ -9396,6 +9507,7 @@ function mercSend() {
   if (w && world) { const down = w.down > 0, fr = world.dismissMerc(); if (fr !== null) mercSet(k, fr, down); }
   delete state.mercOut; save(state);
   toast(withName(t173().mercGone, name));
+  shopMercSync();
 }
 /** 용병이 다시 선다 (나와 함께 · 기적) — frac = 체력 몫 */
 function mercAlive(frac: number, guard: boolean) {
@@ -9428,11 +9540,23 @@ async function mercTalk() {
   busy = true;
   dlg.open({ name: w.merc.name, portrait: k === 'acubus' ? 'accubus' : k === 'ration' ? 'rsuccubus' : 'succubus', exit: true });
   await dlg.say(`${pick(L.hi)}${m ? ` (${L.kind} · ${X.daysLeft.replace('{d}', String(daysLeft(m.until)))})` : ''}`);
+  const Y = X174[lang()];
   for (;;) {
     if (dlg.cancelled) break;
-    const c = await dlg.choose([X.mercTalk, X.mercSendAsk, X.mercBack]);
+    const c = await dlg.choose([X.mercTalk, `${Y.stanceAsk} (${Y.stanceName[mercStance(k)]})`, X.mercSendAsk, X.mercBack]);
     if (c === 0) { await dlg.say(pick(L.talk)); continue; }
-    if (c === 1) { await dlg.say(pick(L.bye)); endTalk(); mercSend(); return; }
+    if (c === 1) { // 174차 태도: 공격 성향 · 방어 성향 · 따라만 다니기 (어느 것이든 먼저 치지는 않는다)
+      const ss: MercStance[] = ['atk', 'def', 'follow'];
+      const cur = mercStance(k);
+      const pickS = await dlg.choose([...ss.map((x) => `${Y.stanceName[x]}${x === cur ? ' ✓' : ''} — ${Y.stanceSub[x]}`), X.mercBack]);
+      if (pickS < 0 || pickS >= ss.length) continue;
+      const st = ss[pickS];
+      (state.mercStance ??= {})[k] = st; save(state);
+      world?.mercSetStance(st);
+      await dlg.say(Y.stanceLine[k][st]);
+      continue;
+    }
+    if (c === 2) { await dlg.say(pick(L.bye)); endTalk(); mercSend(); return; }
     break;
   }
   endTalk();
@@ -9686,11 +9810,21 @@ function featherBagPanel(): HTMLElement {
     row.append(act(X.use, () => void depositFeather(), true)); row.classList.add('has-act');
     box.appendChild(row);
   }
-  const ks = (['gate', 'ration', 'acubus'] as MercKind[]).filter((k) => s.mercs[k]);
+  const ks = (['gate', 'ration', 'acubus'] as MercKind[]).filter((k) => mercLive(k) || mercGoneOf(k));
   if (ks.length) {
     const h = document.createElement('h4'); h.className = 'fg-sec'; h.textContent = X.secMerc; box.appendChild(h);
     for (const k of ks) {
-      const m = s.mercs[k]!, out = state.mercOut === k, hp = state.mercHp?.[k], dead = !!hp?.dead;
+      const gone = mercGoneOf(k);
+      if (gone) { // 174차: 계약이 끝난 용병 — '기간 만료' (상점에서 기간을 연장하면 다시 부른다)
+        const Y = X174[lang()];
+        const row = fgRow(k, Y.expired, () => toast(withWa(Y.expiredCall, gone.name)), false);
+        row.querySelector('.name')!.textContent = gone.name;
+        row.querySelector('.effect')!.textContent = X.merc[k].kind; // '기간 만료'는 오른쪽 한 곳에만 (같은 줄에 두 번 쓰지 않는다)
+        row.classList.add('fg-gone');
+        box.appendChild(row);
+        continue;
+      }
+      const m = mercLive(k)!, out = state.mercOut === k, hp = state.mercHp?.[k], dead = !!hp?.dead;
       const live = out ? world?.mercInfo() : null, fr = live ? live.frac : mercFrac(k);
       const tag = dead ? X.mercDown : out && live ? X.mercOut : X.mercRest;
       const row = fgRow(k, X.daysLeft.replace('{d}', String(daysLeft(m.until))), () => undefined, false, `${m.name} · ${tag}${dead ? '' : ` · ${X.hp.replace('{p}', String(Math.round(fr * 100)))}`}`);
@@ -9992,12 +10126,13 @@ function useFromBag(k: string, el: HTMLElement) {
     void tearScene().then(() => { refreshStats(); toast(L.tearDone, 'good'); });
     return;
   }
-  if (it.use === 'birdfeed') { // 127차 앵무새 먹이: 사람이 먹으면 머리 위로 하트만 뜬다 (배 · 체력 · 피로는 그대로)
+  if (it.use === 'birdfeed') { // 127차 앵무새 먹이: 사람이 먹으면 머리 위로 하트 — 174차: 값만큼 체력도 찬다 (useItem 이 하트까지)
     const bag = state.bag ?? {};
     if (!(bag[k] > 0)) return;
-    bag[k] -= 1;
-    if (bag[k] <= 0 && bagSel === 'i:' + k) bagSel = null;
-    if (scene === 'shop') shop.hearts(); else world?.heartsUp();
+    const r = useItem(k);
+    if (r === 'wait') { toast(L.useWait); return; }
+    if (!r) return;
+    if ((bag[k] ?? 0) <= 0 && bagSel === 'i:' + k) bagSel = null;
     save(state); redraw(); return;
   }
   if (it.heal) { if (useItem(k) === 'wait') { toast(L.useWait); return; } }
@@ -11726,7 +11861,7 @@ function openHeavenArmory() {
         toast(L.bought.replace('{item}', it.name[lang()]).replace('{n}', String(n)), 'good');
         draw();
       }, (state.wallet ?? 0) < it.price);
-      list.appendChild(row);
+      list.appendChild(ownTag(row, it));
     }
   };
   draw();
@@ -13657,7 +13792,7 @@ function openHellStore(kind: Exclude<HellVendor, 'parlo' | 'clavis' | 'reflectio
         toast(n > 1 ? L.boughtN.replace('{item}', it.name[lang()]).replace('{n}', String(n)) : L.bought.replace('{item}', it.name[lang()]));
         draw();
       }, h.notes < price);
-      list.appendChild(withSteal(row, it, price, shelf, () => streetSteal(it, price, shelf, el, draw)));
+      list.appendChild(withSteal(ownTag(row, it), it, price, shelf, () => streetSteal(it, price, shelf, el, draw)));
     }
   };
   draw();
@@ -13721,16 +13856,17 @@ function openSmith(title?: string, hello?: string, start?: 'repair' | 'refine') 
   const list = el.querySelector('.menu-list')!;
   const tabs = el.querySelector('.store-tabs')!;
   // 46차 후속: 대장장이에게 말을 걸면 언제나 수리 탭부터 · 88차: 강화 탭 → 에틸라 정제 탭 (뿌리기는 소지품에서)
-  let mode: 'repair' | 'refine' | 'craft' = start ?? 'repair';
-  const bFix = document.createElement('button'), bRef = document.createElement('button'), bCraft = document.createElement('button');
-  bFix.textContent = L.tabRepair; bRef.textContent = L.tabRefine; bCraft.textContent = L.tabCraft;
+  let mode: 'repair' | 'refine' | 'craft' | 'hap' = start ?? 'repair';
+  const bFix = document.createElement('button'), bRef = document.createElement('button'), bCraft = document.createElement('button'), bHap = document.createElement('button');
+  bFix.textContent = L.tabRepair; bRef.textContent = L.tabRefine; bCraft.textContent = L.tabCraft; bHap.textContent = X174[lang()].hapTab;
   bFix.onclick = () => { if (!ethBusy) { mode = 'repair'; draw(); } }; bRef.onclick = () => { if (!ethBusy) { mode = 'refine'; draw(); } }; bCraft.onclick = () => { if (!ethBusy) { mode = 'craft'; draw(); } };
+  bHap.onclick = () => { if (!ethBusy) { mode = 'hap'; draw(); } };
   tabs.append(bFix);
-  if (inHell()) tabs.append(bRef, bCraft); // 48차: 지옥 대장간은 필드 보스 재료로 장비를 만든다 · 88차: 에틸라는 지옥의 것
+  if (inHell()) tabs.append(bRef, bHap, bCraft); // 48차: 지옥 대장간은 필드 보스 재료로 장비를 만든다 · 88차: 에틸라는 지옥의 것 · 174차 합련(合鍊)
   const draw = () => {
     list.innerHTML = '';
-    bFix.classList.toggle('on', mode === 'repair'); bRef.classList.toggle('on', mode === 'refine'); bCraft.classList.toggle('on', mode === 'craft');
-    if (mode === 'repair') repairList(list, true, draw); else if (mode === 'craft') craftList(list, draw); else refineList(list, draw);
+    bFix.classList.toggle('on', mode === 'repair'); bRef.classList.toggle('on', mode === 'refine'); bCraft.classList.toggle('on', mode === 'craft'); bHap.classList.toggle('on', mode === 'hap');
+    if (mode === 'repair') repairList(list, true, draw); else if (mode === 'craft') craftList(list, draw); else if (mode === 'hap') hapList(list, draw); else refineList(list, draw);
   };
   draw();
   panelAt(el);
@@ -14955,7 +15091,7 @@ function openStore(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept
       }, poor);
       // 29차: '사기' 탭이 생겨 줄마다 '사기'는 빼고, 그 자리에서 먹는 것만 표시
       if (it.now) { const tag = document.createElement('span'); tag.className = 'act'; tag.textContent = L.eatHere; row.appendChild(tag); row.classList.add('has-act'); }
-      list.appendChild(withSteal(row, it, price, shelf, () => streetSteal(it, price, shelf, el, draw)));
+      list.appendChild(withSteal(ownTag(row, it), it, price, shelf, () => streetSteal(it, price, shelf, el, draw)));
     }
   };
   draw();

@@ -242,6 +242,12 @@ export interface Save {
   dura?: Record<string, number>;
   /** 114차: 지난 수리 뒤 이 장비가 닳은 가장 깊은 지옥 층 (수리비 상한을 정한다) */
   duraFloor?: Record<string, number>;
+  /** 174차: 헤비 더스팅 이상 무기가 강화에 실패해 영구히 줄어든 최대 내구 (%p · 물건 키마다) — 대장장이의 합련(동일 장비)으로 되돌린다 */
+  duraLoss?: Record<string, number>;
+  /** 174차 깃털 용병의 태도 (용병마다) */
+  mercStance?: Partial<Record<'gate' | 'ration' | 'acubus', 'atk' | 'def' | 'follow'>>;
+  /** 174차: 마지막으로 본 용병 계약 (계약이 끝난 뒤에도 상점 · 소지품에 '기간 만료'로 남기려고) */
+  mercSeen?: Partial<Record<'gate' | 'ration' | 'acubus', { name: string; until: number }>>;
   /** 114차 기부: 기금마다 낸 돈(속 단위 바트) · 영수증 번호 */
   gifts?: Record<string, number>;
   giftN?: number;

@@ -44,7 +44,7 @@ export interface ItemDef {
   costume?: 'patient' | 'parrot' | 'raincoat';
   /** 98차 처음 옷 (새 생을 시작할 때 고르는 상의 · 하의) */
   starter?: boolean;
-  use?: 'cloud' | 'tear' | 'diary' | 'marionette' | 'wear' | 'tame' | 'letter' | 'ethyla' | 'birdfeed'; // 127차 birdfeed: 앵무새 먹이 (사람이 먹으면 머리 위로 하트만) // 88차 ethyla: 순수한 에틸라 파우더 — 장비를 골라 뿌린다
+  use?: 'cloud' | 'tear' | 'diary' | 'marionette' | 'wear' | 'tame' | 'letter' | 'ethyla' | 'birdfeed'; // 127차 birdfeed: 앵무새 먹이 (174차: 사람이 먹으면 값만큼 체력이 차고 머리 위로 하트) // 88차 ethyla: 순수한 에틸라 파우더 — 장비를 골라 뿌린다
   /** 88차: 근접 무기에 불이 붙어 있다 — 맞은 상대가 3초 동안 탄다 (노을의 냄비) */
   burn?: boolean;
   /** 88차: 세는 단위 (g = 그램 — 미정제 에틸라 파우더) */
@@ -138,9 +138,11 @@ export const ITEMS: ItemDef[] = [
   { key: 'diary', cat: 'goods', price: 500, use: 'diary', name: { ko: '일기장', th: 'สมุดบันทึก', en: 'Diary' } }, // 30차: 읽으면 가까운 우주새로
   // 127차 앵무새 먹이: 우주새가 도시마다 하나씩 판다 — 방콕 해바라기씨 과자 ฿5 · 서울 고구마 ₩1,500 · 홍콩 완두콩 봉지 HK$6 (값은 바트 기준, 보일 때 그 도시 돈)
   //   앵무새에게 주면 예전 먹이 주기와 같다 (먹인 횟수 · 30분 수수료 할인 · 108 / 144번째 환영). 사람이 먹으면 머리 위로 하트만 뜬다
-  { key: 'pfeed_seeds', cat: 'goods', price: 5, use: 'birdfeed', city: 'bkk', kg: 0.05, name: { ko: '해바라기씨 과자', th: 'ขนมเมล็ดทานตะวัน', en: 'Sunflower seed snack' } },
-  { key: 'pfeed_potato', cat: 'goods', price: 37.5, use: 'birdfeed', city: 'seoul', kg: 0.2, name: { ko: '고구마', th: 'มันเทศ', en: 'Sweet potato' } },
-  { key: 'pfeed_peas', cat: 'goods', price: 27.3, use: 'birdfeed', city: 'hk', kg: 0.05, name: { ko: '완두콩 봉지', th: 'ถั่วลันเตาถุง', en: 'Bag of peas' } },
+  //   174차: 사람이 먹어도 값만큼 체력이 찬다 (하트는 그대로 뜬다) · 파리 우주새는 사과를 판다 (사과는 하트 없이 체력만 — 앵무새도 받아먹는다)
+  { key: 'pfeed_seeds', cat: 'goods', price: 5, heal: 5, use: 'birdfeed', city: 'bkk', kg: 0.05, name: { ko: '해바라기씨 과자', th: 'ขนมเมล็ดทานตะวัน', en: 'Sunflower seed snack' } },
+  { key: 'pfeed_potato', cat: 'goods', price: 37.5, heal: 38, use: 'birdfeed', city: 'seoul', kg: 0.2, name: { ko: '고구마', th: 'มันเทศ', en: 'Sweet potato' } },
+  { key: 'pfeed_peas', cat: 'goods', price: 27.3, heal: 27, use: 'birdfeed', city: 'hk', kg: 0.05, name: { ko: '완두콩 봉지', th: 'ถั่วลันเตาถุง', en: 'Bag of peas' } },
+  { key: 'apple', cat: 'goods', price: 46, heal: 46, city: 'paris', kg: 0.2, name: { ko: '사과', th: 'แอปเปิล', en: 'Apple' } }, // 174차 파리 우주새 €1.20
   { key: 'bandage', cat: 'goods', price: 45, heal: 120, name: { ko: '붕대', th: 'ผ้าพันแผล', en: 'Bandage' } },
   // 무기 — 26차: 공격력은 좁은 폭(3~12)에 모으고(나중에 강화로 키운다), 값은 현실 값을 따른다. 파는 곳은 겹치지 않게 나눈다
   //  우주새: 식칼 · 단검 · 한손검 · 장검 · 대검 · 츠바이핸더 · 장인 장검 · 활 · 권총 · 저격총 셋
@@ -1499,6 +1501,16 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       E(17, 14, 4, 2.6, '#f2c84a'); E(17, 14, 2.6, 1.5, '#f8dc78'); R(15, 13, 1, 1, '#fff0b0');
       R(10, 20, 2, 1, '#5e1a30'); R(21, 11, 1, 1, '#5e1a30'); R(13, 17, 1, 1, '#5e1a30');
       g.fillStyle = 'rgba(255,255,255,0.28)'; for (const [x, y] of [[14, 6], [15, 5], [14, 4], [19, 5], [20, 4], [19, 3]] as const) g.fillRect(x, y, 1, 1); // 가는 김 두 줄기
+      break;
+    }
+    case 'apple': { // 174차 파리 우주새 사과: 둥근 붉은 몸 · 위의 오목한 꼭지 자리 · 갈색 꼭지 · 초록 잎 하나 · 왼쪽 위 윤
+      E(15, 18, 10, 9.4, '#9e1622'); E(14.4, 17.4, 9.2, 8.6, '#c8202c'); E(12.6, 16, 6.4, 6, '#e0343a');
+      E(19.6, 20.6, 4.6, 4.2, '#a8182a'); R(22, 18, 1, 5, '#8a1220');
+      E(15.4, 9.6, 3.2, 1.6, '#7a0e1a'); E(15.4, 10.2, 2.2, 1, '#5e0a14'); // 꼭지 자리
+      R(15, 4, 2, 6, '#5a3a1e'); R(16, 4, 1, 4, '#7a5430'); // 꼭지
+      P([[17, 7], [21, 3], [26, 3], [24, 7], [19, 8]], '#3a8a2a'); Ln(17, 7, 24, 4, 1, '#5ab03a'); // 잎
+      E(10.4, 13.6, 2, 2.8, '#f4848a'); R(9, 12, 2, 2, '#ffd0d0'); // 윤
+      R(12, 26, 6, 1, '#7a0e1a');
       break;
     }
     case 'pfeed_peas': { // 127차 완두콩 봉지: 초록 지퍼 봉지 · 투명 창으로 보이는 둥근 콩

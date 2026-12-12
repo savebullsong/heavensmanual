@@ -781,6 +781,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(1, 5, 1, 1, 34, 'kiosk', apBkk ? 1 : 0); F(1, 7, 1, 1, 34, 'kiosk', apBkk ? 1 : 0);
       F(3, 5, 3, 1, 14, 'stanchion', apBkk ? 1 : 0); F(8, 5, 3, 1, 14, 'stanchion', apBkk ? 1 : 0);
       F(W - 7, 4, 2, 2, 34, 'immig', apBkk ? 2 : 0); F(W - 4, 4, 2, 2, 34, 'immig', apBkk ? 3 : 1);
+      F(W - 5, 0, 4, 1, 78, 'depgate', apBkk ? 1 : apAtt === 'hk' ? 2 : apAtt === 'paris' ? 3 : 0); // 174차: 심사대 뒤 출국장 입구 (탑승구로 가는 밝은 통로 · 위의 불 켜진 표지)
       for (const jj of [9, 11]) { F(3, jj, 5, 1, 12, 'bench'); for (let ii = 3; ii < 8; ii++) seats.push([ii, jj]); }
       F(8, 9, 1, 1, 12, 'luggage', 0); F(2, 11, 1, 1, 12, 'luggage', 1);
       if (apBkk) { F(14, 8, 2, 2, 104, 'yakstatue'); F(13, 8, 1, 1, 30, 'orchid'); F(16, 9, 1, 1, 30, 'orchid', 1); }
@@ -2583,6 +2584,47 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       for (let k = 0; k < 9; k++) { const [px, py] = P(i + 0.3 + (k % 3) * 0.17, j + 0.3 + Math.floor(k / 3) * 0.15, 20 + (k % 2) * 2); g.fillStyle = '#fff4c8'; g.fillRect(Math.round(px), Math.round(py), 2, 2); }
       box(i + 0.12, j + 0.12, i1 - 0.12, j1 - 0.12, h - 4, h, '#d8202a', '#a8141e', '#7a0e14');
       { const [lx, ly] = P(i + 0.5, j + 0.5, h - 6); const gl = g.createRadialGradient(lx, ly, 0, lx, ly, 14); gl.addColorStop(0, 'rgba(255,220,140,0.55)'); gl.addColorStop(1, 'rgba(255,220,140,0)'); g.fillStyle = gl; g.fillRect(lx - 14, ly - 14, 28, 28); }
+      break;
+    }
+    case 'depgate': { // 174차 출국장 입구 (출국 심사대 뒤 벽): 두 기둥 사이로 뚫린 짧은 통로 — 안쪽 바닥 · 왼쪽 안벽 · 끝의 밝은 복도(소실점) · 양옆으로 열린 유리 자동문 · 위의 불 켜진 표지(그 나라 말 / DEPARTURES · ✈) · 문 앞 바닥의 노란 안내 화살표 둘
+      const city = f.v ?? 0;
+      const [word, band, ink] = city === 1 ? ['ขาออก', '#4a1e58', '#e8c060'] : city === 2 ? ['離港', '#17505a', '#f2f6f4'] : city === 3 ? ['Départs', '#1a2648', '#f2c84a'] : ['출국', '#18345e', '#ffd84a'];
+      const top = h - 22, a0 = i + 0.55, a1 = i1 - 0.55, jb = j + 0.12;
+      const glow = night ? '#fff2d2' : '#f4f9fd', far = night ? '#ffe9b8' : '#e2eef8';
+      // 통로 끝: 멀리 이어지는 밝은 복도 (소실점으로 모이는 바닥 · 천장 줄, 가운데가 가장 밝다)
+      poly([P(a0, jb, 0), P(a1, jb, 0), P(a1, jb, top), P(a0, jb, top)], far);
+      { const cx = (a0 + a1) / 2, vw = 0.42, vz0 = top * 0.28, vz1 = top * 0.62;
+        poly([P(cx - vw, jb, vz0), P(cx + vw, jb, vz0), P(cx + vw, jb, vz1), P(cx - vw, jb, vz1)], glow);
+        g.strokeStyle = night ? 'rgba(150,120,80,0.35)' : 'rgba(110,130,150,0.35)'; g.lineWidth = 1;
+        for (const [x, z, x2, z2] of [[a0, 0, cx - vw, vz0], [a1, 0, cx + vw, vz0], [a0, top, cx - vw, vz1], [a1, top, cx + vw, vz1]] as const) { g.beginPath(); g.moveTo(...P(x, jb, z)); g.lineTo(...P(x2, jb, z2)); g.stroke(); }
+        for (let k = 1; k <= 3; k++) { const q = k / 4, zc = top - (top - vz1) * q; poly([P(cx - 0.3 * (1 - q) - 0.06, jb, zc), P(cx + 0.3 * (1 - q) + 0.06, jb, zc), P(cx + 0.3 * (1 - q) + 0.06, jb, zc - 1.2), P(cx - 0.3 * (1 - q) - 0.06, jb, zc - 1.2)], '#ffffff'); } }
+      // 통로 바닥 (밝은 돌 · 가운데 줄) · 왼쪽 안벽 (오른쪽 안벽은 이쪽에서 보이지 않는다)
+      poly([P(a0, jb, 0.3), P(a1, jb, 0.3), P(a1, j1, 0.3), P(a0, j1, 0.3)], night ? '#e8dcc4' : '#e6e8ea');
+      poly([P((a0 + a1) / 2 - 0.05, jb, 0.4), P((a0 + a1) / 2 + 0.05, jb, 0.4), P((a0 + a1) / 2 + 0.05, j1, 0.4), P((a0 + a1) / 2 - 0.05, j1, 0.4)], ink, 0.85);
+      poly([P(a0, jb, 0), P(a0, j1, 0), P(a0, j1, top), P(a0, jb, top)], night ? '#c8b89a' : '#b8c2cc');
+      poly([P(a0, jb, top - 3), P(a0, j1, top - 3), P(a0, j1, top - 1.6), P(a0, jb, top - 1.6)], '#ffffff', 0.8);
+      // 유리 자동문: 열려서 양옆 기둥 쪽으로 밀려 있다 (반쯤 비치는 판 · 아래 레일 · 빛 한 줄)
+      for (const [x0, x1] of [[a0, a0 + (a1 - a0) * 0.22], [a1 - (a1 - a0) * 0.22, a1]] as const) {
+        poly([P(x0, j1 - 0.06, 0), P(x1, j1 - 0.06, 0), P(x1, j1 - 0.06, top - 1), P(x0, j1 - 0.06, top - 1)], 'rgba(150,200,232,0.38)');
+        g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(...P(x0 + 0.1, j1 - 0.06, top - 10)); g.lineTo(...P(x0 + 0.24, j1 - 0.06, top - 30)); g.stroke();
+      }
+      poly([P(a0, j1 - 0.06, 0), P(a1, j1 - 0.06, 0), P(a1, j1 - 0.06, 1.4), P(a0, j1 - 0.06, 1.4)], '#8a929c');
+      // 두 기둥 (흰 돌 · 아래 어두운 띠) · 위 표지 상자
+      for (const [x0, x1] of [[i, a0], [a1, i1]] as const) { B3(x0, j, x1, j1, 0, 3, '#5a6068'); B3(x0, j, x1, j1, 3, top, '#eceef2'); }
+      B3(i, j, i1, j1, top, h, band);
+      poly([P(i, j1, top), P(i1, j1, top), P(i1, j1, top + 1.4), P(i, j1, top + 1.4)], ink);
+      poly([P(a0, j1, top - 0.5), P(a1, j1, top - 0.5), P(a1, j1, top), P(a0, j1, top)], glow); // 천장 끝의 불빛 줄
+      { // 표지 글: 앞면(L) 기울기에 맞춰 — ✈ · 그 나라 말(굵게) / 아래 줄 DEPARTURES
+        const [ox, oy] = P(i + 0.35, j1, top + (h - top) / 2);
+        g.save(); g.translate(Math.round(ox), Math.round(oy)); g.transform(1, 0.5, 0, 1, 0, 0);
+        g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = ink;
+        g.font = '700 13px sans-serif'; g.fillText('✈', 0, 0);
+        const fam = city === 1 ? '"Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif' : city === 3 ? 'Georgia, "Times New Roman", serif' : 'sans-serif';
+        g.font = `700 ${city === 1 ? 10 : 9}px ${fam}`; g.fillText(word, 17, -4);
+        g.fillStyle = '#ffffff'; g.font = '700 6px sans-serif'; g.fillText(city === 3 ? 'PORTES · GATES' : 'DEPARTURES · GATES', 17, 5);
+        g.restore(); }
+      // 문 앞 바닥: 문으로 이끄는 노란 화살표 둘 (그림 안에 들도록 문 바로 앞 한 칸 안)
+      for (const jj of [j1 + 0.32, j1 + 0.86]) { const cx = i + w / 2; poly([P(cx - 0.4, jj + 0.2, 0.4), P(cx, jj - 0.14, 0.4), P(cx + 0.4, jj + 0.2, 0.4), P(cx + 0.27, jj + 0.3, 0.4), P(cx, jj + 0.06, 0.4), P(cx - 0.27, jj + 0.3, 0.4)], night ? '#e6c04a' : '#f2c84a'); }
       break;
     }
     case 'fboard': { // 47차 출발 안내판: 검은 판 · 노란 글줄 · 시계

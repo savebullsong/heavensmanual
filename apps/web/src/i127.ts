@@ -2,10 +2,10 @@
 import type { Lang } from './i18n.ts';
 
 /** 현실에서 앵무새가 받아먹는 것: 우주새 카운터에서 도시마다 하나씩 판다 (방콕 해바라기씨 과자 · 서울 고구마 · 홍콩 완두콩 봉지) */
-export const PARROT_FEEDS = ['pfeed_seeds', 'pfeed_potato', 'pfeed_peas'] as const;
+export const PARROT_FEEDS = ['pfeed_seeds', 'pfeed_potato', 'pfeed_peas', 'apple'] as const; // 174차: 파리 우주새의 사과
 export type ParrotFeed = (typeof PARROT_FEEDS)[number];
 /** 그 도시의 우주새가 파는 먹이 */
-export const FEED_OF_CITY: Record<'bkk' | 'seoul' | 'hk', ParrotFeed> = { bkk: 'pfeed_seeds', seoul: 'pfeed_potato', hk: 'pfeed_peas' };
+export const FEED_OF_CITY: Record<'bkk' | 'seoul' | 'hk' | 'paris', ParrotFeed> = { bkk: 'pfeed_seeds', seoul: 'pfeed_potato', hk: 'pfeed_peas', paris: 'apple' };
 
 interface Tx127 {
   /** 앵무새 앞 선택지 */

@@ -116,7 +116,7 @@ export const X173: Record<Lang, T173> = {
         bye: ['부르면 와. 관문에서 여기까진 금방이야.', '등은 조심해. 내가 없을 땐.'],
         idle: ['여긴 관문보다 시끄럽네.', '네 발소리, 이제 외웠어.', '창날에 비친 네 얼굴이 피곤해 보여.'],
         names: ['이그리', '카샤', '벨라', '노아르', '세린'] }),
-      ration: M({ kind: '배급 서큐버스', sub: '깃털로 맺은 계약 · 배급 서큐버스', look: '깃털로 맺은 계약의 서큐버스. 짧은 검은 레이스 원피스 위로 바닥까지 끌리는 겉옷, 허리에 감은 긴 채찍.',
+      ration: M({ kind: '배급 서큐버스', sub: '깃털로 맺은 계약 · 배급 서큐버스', look: '깃털로 맺은 계약의 서큐버스. 코르셋 아래 짧게 퍼진 검은 레이스 미니스커트, 손에는 가죽 채찍.',
         hi: ['줄은 안 서도 돼. 오늘은 내가 앞장설게.', '깃털 한 줌에 끌려 나왔어. 싸게 팔린 셈이지.', '배고픈 얼굴이네. 괴물한테 나눠 줄 건 채찍뿐이야.'],
         go: ['줄 서.', '배급 시간이야.', '반쪽만 줄게. 아픈 쪽으로.', '도망가면 두 배.'],
         low: ['배고파… 아니, 아파.', '이 정도는 줄 서다가도 맞아.'],
@@ -217,7 +217,7 @@ export const X173: Record<Lang, T173> = {
         bye: ['เรียกเมื่อไหร่ก็มา จากประตูด่านถึงนี่ไม่ไกล', 'ระวังหลังด้วย ตอนที่ข้าไม่อยู่'],
         idle: ['ที่นี่เสียงดังกว่าประตูด่านอีก', 'เสียงฝีเท้าเจ้า ข้าจำได้แล้ว', 'หน้าเจ้าที่สะท้อนบนใบหอกดูเหนื่อยนะ'],
         names: ['อิกรี', 'คาชา', 'เบลลา', 'นัวร์', 'เซริน'] }),
-      ration: M({ kind: 'ซัคคิวบัสแจกปันส่วน', sub: 'สัญญาขนนก · ซัคคิวบัสแจกปันส่วน', look: 'ซัคคิวบัสที่ทำสัญญาด้วยขนนก ชุดลูกไม้สีดำสั้นใต้เสื้อคลุมยาวลากพื้น แส้ยาวพันไว้ที่เอว',
+      ration: M({ kind: 'ซัคคิวบัสแจกปันส่วน', sub: 'สัญญาขนนก · ซัคคิวบัสแจกปันส่วน', look: 'ซัคคิวบัสที่ทำสัญญาด้วยขนนก มินิสเกิร์ตลูกไม้สีดำบานสั้นใต้คอร์เซ็ต ถือแส้หนังในมือ',
         hi: ['ไม่ต้องต่อแถว วันนี้ข้านำเอง', 'โดนขนนกกำมือเดียวลากออกมา ขายถูกไปหน่อยนะ', 'หน้าตาหิวนะ ของที่จะแจกให้ปีศาจมีแค่แส้'],
         go: ['ต่อแถว', 'ได้เวลาแจกแล้ว', 'ให้ครึ่งเดียว ข้างที่เจ็บ', 'หนีก็ได้สองเท่า'],
         low: ['หิว… ไม่สิ เจ็บ', 'แค่นี้ต่อแถวก็โดนแล้ว'],
@@ -318,7 +318,7 @@ export const X173: Record<Lang, T173> = {
         bye: ['Call and I’ll come. The gate isn’t far.', 'Watch your back while I’m gone.'],
         idle: ['It’s louder here than at the gate.', 'I know your footsteps by heart now.', 'Your face looks tired in my spearhead.'],
         names: ['Igri', 'Kasha', 'Bella', 'Noir', 'Serin'] }),
-      ration: M({ kind: 'Ration Succubus', sub: 'Feather contract · Ration Succubus', look: 'A succubus bound by a feather contract. A short black lace dress under a coat that trails the floor, a long whip coiled at her waist.',
+      ration: M({ kind: 'Ration Succubus', sub: 'Feather contract · Ration Succubus', look: 'A succubus bound by a feather contract. A short flared black lace miniskirt under a corset, a leather whip in hand.',
         hi: ['No need to queue. I’ll lead today.', 'Dragged out by a handful of feathers. I came cheap.', 'You look hungry. All I’m handing the monsters is the whip.'],
         go: ['Get in line.', 'Ration time.', 'Half for you. The painful half.', 'Run and it’s double.'],
         low: ['Hungry… no, hurt.', 'I take worse than this standing in line.'],
@@ -374,7 +374,7 @@ function mockLoad(): MockBook { try { const v = JSON.parse(localStorage.getItem(
 function mockSave(b: MockBook) { try { localStorage.setItem(MOCK_KEY, JSON.stringify({ ...b, nonces: b.nonces.slice(-50) })); } catch { /* 무시 */ } }
 function mockState(b: MockBook): FState & Record<string, unknown> {
   const now = Date.now(), mercs: FState['mercs'] = {};
-  for (const k of MERC_KINDS) { const m = b.mercs[k]; if (m && m.until > now) mercs[k] = m; }
+  for (const k of MERC_KINDS) { const m = b.mercs[k]; if (m) mercs[k] = m; } // 174차: 끝난 계약도 준다 (r174 SQL과 같이 — 게임이 '기간 만료'로 보인다)
   return { ok: true, n: b.n, lift: b.lift, miracle: b.miracle, rebirth: b.rebirth, mercs, admin: true, sale: false, now, price: F_PRICE, found: b.found ?? null } as FState & Record<string, unknown>;
 }
 function mockCall(fn: net.FeatherFn, a: Record<string, unknown>): Record<string, unknown> {

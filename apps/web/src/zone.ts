@@ -54,6 +54,8 @@ export interface Building {
   rnd?: 1;
   /** 164차 파리: 유리 외벽의 현대 건물 */
   glass?: 1;
+  /** 174차 파리: 실제로 드나드는 문이 있는 면(L = j0+d 쪽 · R = i0+w 쪽)과 그 면의 몇째 칸 — 그림의 문 · 문 아이콘을 여기에 (예전엔 그림의 문이 무작위 칸이라 문 아이콘과 어긋났다) */
+  frDoor?: ['L' | 'R', number] | null;
 }
 /** 지옥: 초가집 · 감옥 · 뼈집 · 대형 짐승 시체 · 뼈 무더기 · 내장 더미 */
 export type HellBuildKind = 'thatch' | 'prison' | 'bonehouse' | 'carcass' | 'bonepile' | 'guts' | 'butcher' | 'stall' | 'burnt' | 'idol' | 'smithy' | 'maskhouse' | 'puppetshop' | 'mineshaft' | 'puppetidol' | 'mirrorhall' | 'cellblock' | 'chaingiant' | 'hunthut' | 'clockhouse' | 'kennel' | 'oldpost' | 'junkyard' | 'library' | 'flaghall' | 'demontemple' | 'apostle' | 'lordstatue' | 'dragonbones' | 'edgeseat' | 'rothall' | 'bookstack' | 'palaceruin' | 'abyssshard' | 'sealstair' | 'navewall' | 'navepillar' | 'pew' | 'hymnorgan' | 'navedoor' | 'bakehouse' | 'ration' | 'ovenrow' | 'naveladder' | 'well14' | 'capsule'; // 145차 찬송의 대회당 안쪽 (무너진 벽 · 기둥 · 신도석 · 확성기 오르간 · 나가는 문) · // 34차 smithy = 4층 칼드렉의 대장간 · 43차 5층: 안과 밖이 다른 집 · 인형술사 마리의 공방
@@ -332,9 +334,25 @@ export function decodeZone(json: {
   if (json.city === 'seoul' && json.homeAlley) oldTown(tiles, json.W, json.H, json.buildings); // 114차 달동네 곁은 낮은 빌라
   if (json.city === 'hk') for (const b of json.buildings) b.zh = 1; // 113차
   if (json.city === 'paris') { for (const b of json.buildings) if (!(b as { lmk?: string }).lmk) b.fr = 1; parisCorners(json.buildings, json.W, json.H); } // 160차 오스만 양식 · 164차 둥근 모서리 · 유리 건물
-  return (finalize({ id: json.id, W: json.W, H: json.H, tiles, buildings: json.buildings, props: json.props, lanes, door: json.door, spawn: json.spawn, attribution: json.attribution, shop: json.shop ?? true, edges: json.edges, origin: json.origin, city: json.city, homeAlley: json.homeAlley, home: json.home, stations: json.stations, hk: json.hk, harbour: json.harbour, paris: json.paris }));
+  const fz = finalize({ id: json.id, W: json.W, H: json.H, tiles, buildings: json.buildings, props: json.props, lanes, door: json.door, spawn: json.spawn, attribution: json.attribution, shop: json.shop ?? true, edges: json.edges, origin: json.origin, city: json.city, homeAlley: json.homeAlley, home: json.home, stations: json.stations, hk: json.hk, harbour: json.harbour, paris: json.paris });
+  if (json.city === 'paris') parisDoors(fz); // 174차
+  return fz;
 }
 
+/** 174차 파리: 건물마다 실제 문 앞 칸(buildingFront)이 앞 두 면 가운데 어디에 붙어 있는지 — 그 칸에만 문을 그린다 (뒤쪽 면이면 그림의 문 없음) */
+export function parisDoors(z: Zone) {
+  for (const b of z.buildings) {
+    if (!b.fr || !b.sign) continue;
+    const f = buildingFront(z, b);
+    if (!f) { b.frDoor = null; continue; }
+    if (f[1] === b.j0 + b.d && f[0] >= b.i0 && f[0] < b.i0 + b.w) b.frDoor = ['L', f[0] - b.i0];
+    else if (f[0] === b.i0 + b.w && f[1] >= b.j0 && f[1] < b.j0 + b.d) b.frDoor = ['R', f[1] - b.j0];
+    // 174차: 바로 앞 칸이 막혀 한 칸 더 나가 드나드는 건물 — 문은 그 칸을 마주한 벽에
+    else if (f[1] === b.j0 + b.d + 1 && f[0] >= b.i0 && f[0] < b.i0 + b.w) b.frDoor = ['L', f[0] - b.i0];
+    else if (f[0] === b.i0 + b.w + 1 && f[1] >= b.j0 && f[1] < b.j0 + b.d) b.frDoor = ['R', f[1] - b.j0];
+    else b.frDoor = null; // 뒷면(보이지 않는 두 면)으로만 드나드는 건물: 그릴 문이 없다 — 문 아이콘은 실제 앞 칸에 (doorFaceAt)
+  }
+}
 /** 164차 파리: 길모퉁이(앞 모서리 · 앞 · 옆 칸이 모두 빈) 건물은 모서리를 둥글게 · 큰 가게 건물 몇과 몰은 유리 외벽 */
 function parisCorners(bs: Building[], W: number, H: number) {
   const occ = new Uint8Array(W * H);

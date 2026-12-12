@@ -28,7 +28,7 @@ export const X142: Record<Lang, Tx142> = {
     enhWarnShatter: '남은 내구 {d}% — 실패하면 박살난다. 먼저 수리하자.',
     enhWarnBreak: '남은 내구 {d}% — 실패하면 부서져서 고치기 전까지 쓸 수 없다.',
     enhBroken: '{item}은(는) 부서져 있다. 먼저 고쳐야 가루가 붙는다.',
-    enhRuleDura: '실패할 때마다 내구도가 13%씩 깎인다. 0%가 되면 무기는 박살나고, 방어구 · 장신구는 고치기 전까지 쓸 수 없다 — 뿌리기 전에 수리해 두자.',
+    enhRuleDura: '실패할 때마다 내구도가 13%씩 깎인다. 0%가 되면 무기는 박살나고, 방어구 · 장신구는 고치기 전까지 쓸 수 없다 — 더스팅 전에 수리해 두자.',
   },
   th: {
     enhDura: 'ทนทาน {d}%',
@@ -38,7 +38,7 @@ export const X142: Record<Lang, Tx142> = {
     enhWarnShatter: 'ความทนทานเหลือ {d}% — ถ้าล้มเหลวจะแตกละเอียด ซ่อมก่อนดีกว่า',
     enhWarnBreak: 'ความทนทานเหลือ {d}% — ถ้าล้มเหลวจะพังและใช้ไม่ได้จนกว่าจะซ่อม',
     enhBroken: '{item} พังอยู่ ต้องซ่อมก่อนผงถึงจะติด',
-    enhRuleDura: 'ล้มเหลวแต่ละครั้ง ความทนทานลด 13% ถ้าเหลือ 0% อาวุธจะแตกละเอียด ส่วนเกราะ · เครื่องประดับใช้ไม่ได้จนกว่าจะซ่อม — ซ่อมก่อนโรยผง',
+    enhRuleDura: 'ล้มเหลวแต่ละครั้ง ความทนทานลด 13% ถ้าเหลือ 0% อาวุธจะแตกละเอียด ส่วนเกราะ · เครื่องประดับใช้ไม่ได้จนกว่าจะซ่อม — ซ่อมก่อนดัสติ้ง',
   },
   en: {
     enhDura: 'Dur. {d}%',
@@ -48,6 +48,6 @@ export const X142: Record<Lang, Tx142> = {
     enhWarnShatter: 'Only {d}% durability left — if this fails, it shatters. Repair first.',
     enhWarnBreak: 'Only {d}% durability left — if this fails, it breaks and is useless until repaired.',
     enhBroken: '{item} is broken. Repair it first — the powder won’t take.',
-    enhRuleDura: 'Every failure costs 13% durability. At 0%, weapons shatter, and armor or accessories are useless until repaired — repair before you sprinkle.',
+    enhRuleDura: 'Every failure costs 13% durability. At 0%, weapons shatter, and armor or accessories are useless until repaired — repair before dusting.',
   },
 };

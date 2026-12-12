@@ -427,8 +427,9 @@ const FR_SERIF = "'Cormorant Garamond', 'Playfair Display', Didot, 'Bodoni 72', 
 /** 1층 칸 종류: 간판 면은 가게(가끔 큰 아치 · 카페), 대문 하나 · 옆면은 가게 · 벽 · 대문. 폭동 흔적(riot)은 판자 · 불탄 가게 */
 function frGround(b: Building, face: Face, k: number, n: number, onSign: boolean, r: () => number): string {
   const riot = (b as { riot?: number }).riot ?? 0, kd = kindOf(b);
-  const doorAt = n >= 3 ? (hash(b.i0 + (face === 'L' ? 1 : 7), b.j0) % Math.max(1, n - 2)) + 1 : -1;
-  if (k === doorAt) return 'frdoor';
+  // 174차: 문은 실제로 드나드는 칸 하나에만 (zone.ts parisDoors) — 예전엔 면마다 무작위 칸에 문을 그려 문 아이콘 · 간판과 어긋났다
+  if (b.frDoor !== undefined) { if (b.frDoor && b.frDoor[0] === face && b.frDoor[1] === k) return 'frdoor'; }
+  else { const doorAt = n >= 3 ? (hash(b.i0 + (face === 'L' ? 1 : 7), b.j0) % Math.max(1, n - 2)) + 1 : -1; if (k === doorAt) return 'frdoor'; }
   const x = r();
   if (riot === 2 && (onSign || face === 'L') && x < 0.45) return 'frburnt';
   if (riot && (onSign || face === 'L') && x < (riot === 2 ? 0.7 : 0.32)) return 'frboard';
@@ -617,7 +618,9 @@ function drawParisGlass(b: Building, signText: string, night: boolean, low: bool
   if (!night) { faceL(i0, i1, 8, 46, '#e8dcc4', 0.55); faceR(j0, j1, 8, 46, '#c8bca4', 0.45); }
   for (let u = 0; u <= w; u++) faceL(i0 + u - 0.03, i0 + u + 0.03, 0, GPX, '#2a2e34');
   for (let u = 0; u <= d; u++) faceR(j0 + u - 0.03, j0 + u + 0.03, 0, GPX, '#22262b');
-  const dm = i0 + w / 2; faceL(dm - 0.45, dm + 0.45, 0, 52, '#20242a'); faceL(dm - 0.38, dm + 0.38, 2, 48, night ? '#ffe6b0' : '#b8c8d0'); faceL(dm - 0.02, dm + 0.02, 2, 48, '#20242a');
+  // 174차: 회전문도 실제 문 칸에 (오른쪽 면이면 오른쪽 면에)
+  if (b.frDoor && b.frDoor[0] === 'R') { const dm = j0 + b.frDoor[1] + 0.5; faceR(dm - 0.45, dm + 0.45, 0, 52, '#20242a'); faceR(dm - 0.38, dm + 0.38, 2, 48, night ? '#ffe6b0' : '#b8c8d0'); faceR(dm - 0.02, dm + 0.02, 2, 48, '#20242a'); }
+  else if (b.frDoor !== null) { const dm = b.frDoor ? i0 + b.frDoor[1] + 0.5 : i0 + w / 2; faceL(dm - 0.45, dm + 0.45, 0, 52, '#20242a'); faceL(dm - 0.38, dm + 0.38, 2, 48, night ? '#ffe6b0' : '#b8c8d0'); faceL(dm - 0.02, dm + 0.02, 2, 48, '#20242a'); }
   // 가게 이름 띠 (상표 없이 가게 이름만 — 흰 가는 글씨)
   faceL(i0 + 0.15, i1 - 0.15, GPX - 16, GPX - 4, '#1e2228');
   if (signText) { const [sx, sy] = P(i0 + w / 2, j1, GPX - 10); g.save(); g.translate(sx, sy); g.transform(1, 0.5, 0, 1, 0, 0); g.fillStyle = night ? '#fff4dc' : '#f4f2ee'; g.font = `500 8px 'Helvetica Neue', Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(signText.toUpperCase().split('').join(' ').slice(0, 40), 0, 0); g.restore(); }

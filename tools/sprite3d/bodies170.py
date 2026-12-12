@@ -1,4 +1,5 @@
-"""170차: 배급 서큐버스(qr) — 13층 아래 마을의 서큐버스 (사용자 컨셉 전신 그림).
+"""170차: 배급 서큐버스(qr) — 174차: 바닥까지 끌리던 겉옷을 걷고 미니스커트로 (용병으로 쓰면서 등 뒤의 망토처럼 보였다)
+원래 설명: — 13층 아래 마을의 서큐버스 (사용자 컨셉 전신 그림).
 관문 서큐버스(1~12층 · 'succubus')는 바닥까지 끌리는 진홍 치마였다. 배급 서큐버스는:
   검은 레이스 미니 원피스(코르셋 위 · 허벅지 중간에서 끝나는 레이스 밑단) · 맨다리 · 발목 사슬을 감은 굽 높은 신,
   어깨에서 바닥까지 끌리는 앞이 트인 검은 레이스 겉옷(안감은 포도주빛) — 나팔처럼 벌어진 긴 소매,
@@ -65,12 +66,12 @@ def rsuccubus(self, g):
     blob(P, V(0, -.09, 1.26), (.011 * s, .006 * s, .014 * s), gem, None, segs=6, rings=4)
     ob = finish(P); bind(ob, self.arm, lambda co: {'neck': smooth(co.z, 1.40 * s, 1.45 * s), 'spine': 1 - smooth(co.z, 1.40 * s, 1.45 * s)}); self.add(g, ob)
     # 미니 원피스: 허리에서 허벅지 중간까지 (밑단은 레이스 송이)
-    table = [(1.06, .12, .092), (1.0, .148, .112), (.93, .168, .128), (.86, .182, .14), (.79, .192, .148)]
-    _skirt(self, g, table, dress, trim=lace, trim_z=.815)
+    table = [(1.06, .12, .092), (1.0, .15, .114), (.94, .174, .132), (.875, .198, .152), (.82, .214, .164)]   # 174차: 짧고 밑단이 퍼진 미니스커트
+    _skirt(self, g, table, dress, trim=lace, trim_z=.842)
     P = Part(g + '.hem')
     for i in range(24):
         a = 2 * math.pi * i / 24
-        blob(P, V(0, .01, .79) + Vector((math.cos(a) * (.192 * s + .008), -math.sin(a) * (.148 * s + .008), -.006 * (i % 2))), (.017 * s, .013 * s, .016 * s), lace, None, segs=6, rings=4)
+        blob(P, V(0, .01, .82) + Vector((math.cos(a) * (.214 * s + .008), -math.sin(a) * (.164 * s + .008), -.006 * (i % 2))), (.017 * s, .013 * s, .016 * s), lace, None, segs=6, rings=4)
     ob = finish(P); bind(ob, self.arm, gown_w(self), subsurf=0); self.add(g, ob)
     # 원피스 앞으로 늘어진 사슬 둘 (허리 고리에서)
     P = Part(g + '.chains')
@@ -78,36 +79,14 @@ def rsuccubus(self, g):
         for k in range(n + 1):
             t = k / n * 2 - 1
             z = .99 - sag * (1 - t * t)
-            rx, ry = _interp(table, max(.79, z))
+            rx, ry = _interp(table, max(.82, z))
             ang = math.acos(max(-1, min(1, (t * x0) / (rx * s + .02))))
             p = V(0, .01, z) + Vector((math.cos(ang) * (rx * s + .016), -math.sin(ang) * (ry * s + .016), 0))
             blob(P, p, (.008, .006, .008), chain, None, segs=6, rings=4)
     for sx in (1, -1):
         blob(P, V(sx * .14, -.085, .99), (.014 * s, .009 * s, .014 * s), chain, None, segs=8, rings=5)
     ob = finish(P); bind(ob, self.arm, gown_w(self), subsurf=0); self.add(g, ob)
-    # 긴 겉옷: 어깨에서 바닥까지, 앞이 트였다 (뒤와 옆을 덮는다 · 안감은 포도주빛) — 위는 등뼈, 아래로 갈수록 다리를 따라간다
-    coat = [(1.31, .205, .13), (1.18, .2, .14), (1.04, .19, .15), (.86, .22, .17), (.64, .25, .2), (.42, .28, .225), (.2, .31, .25), (.04, .34, .27)]
-    gw = gown_w(self)
-    def coat_w(co):
-        u = smooth(co.z, .95 * s, 1.12 * s)
-        w = {k: v * (1 - u) for k, v in gw(co).items()}
-        w['spine'] = w.get('spine', 0) + u
-        return w
-    P = Part(g + '.coat')
-    rings = [(V(0, .02, z), rx * s + .016, ry * s + .016) for z, rx, ry in coat]
-    arcloft(P, rings, lace, math.radians(124), math.radians(416), segs=20)
-    rings_in = [(V(0, .02, z), rx * s + .01, ry * s + .01) for z, rx, ry in coat]
-    arcloft(P, rings_in, lining, math.radians(124), math.radians(416), segs=20)
-    for i in range(23):   # 밑단의 찢긴 레이스 물결 (바닥에 끌린다)
-        t = math.radians(124) + math.radians(292) * i / 22
-        rx, ry = coat[-1][1], coat[-1][2]
-        blob(P, V(0, .02, .05) + Vector((math.cos(t) * (rx * s + .02), -math.sin(t) * (ry * s + .02), -.01 * (i % 3))), (.026 * s, .02 * s, .022 * s), lace, None, segs=6, rings=4)
-    for sgn in (1, -1):   # 트인 앞자락 가장자리의 사슬 장식
-        t0 = math.radians(124 if sgn > 0 else 56)
-        for z, rx, ry in coat[1:-1]:
-            p = V(0, .02, z) + Vector((math.cos(t0) * (rx * s + .02), -math.sin(t0) * (ry * s + .02), 0))
-            blob(P, p, (.008, .006, .008), chain, None, segs=6, rings=4)
-    ob = finish(P); bind(ob, self.arm, coat_w); self.add(g, ob)
+    # 174차: 바닥까지 끌리던 트인 겉옷(등 뒤의 망토처럼 보이던 것)을 없앴다 — 코르셋 아래는 미니스커트만
     # 머리: 보랏빛 검은 물결 긴 머리 (엉덩이께까지 · 조금 넓게)
     _long_hair(self, g, hm, .82, width=1.14)
     # 뿔: 정수리 양옆에서 위로 솟아 바깥 뒤로 휘고 끝이 앞으로 살짝 말린다 (관문 서큐버스보다 위로 곧게)

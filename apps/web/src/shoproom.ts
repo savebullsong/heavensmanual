@@ -8,7 +8,7 @@ import { t } from './i18n.ts';
 import { MISS_HWANG, HWANGHON, YELLOW_WING_LOOK, GOAT_LOOK, charSet, frameOf, applyFrame, BODY_K, artDensity, dirFromTile, turnedDir, auraFor, makeAuraSprite, type CharSet, type Dir, type Frame } from './sprites.ts';
 import { RW, RD, COUNTER, ROOM_BOUNDS, PARROT_PERCH, CAGE, STRAW, drawCage, drawStraw, drawNest, drawRoomBackground, drawCounterPieces, drawLamp, nightFactor } from './shopgfx.ts';
 import { bangkokClock } from './clock.ts';
-import { wingTexture } from './heavengfx.ts';
+import { wingTexture, succWingTexture, spadeTailTexture, SPADE_ANCHOR } from './heavengfx.ts';
 import { shopKitReady, counterStrips, type ShopKit } from './shopkit.ts';
 
 export { MISS_HWANG };
@@ -223,6 +223,84 @@ export class ShopRoom {
     g.position.set(x, y); g.zIndex = GOAT_SPOT[0] + GOAT_SPOT[1];
     this.objects.addChild(g);
     this.goat = g;
+  }
+  /**
+   * 174차 지옥 용병: 황혼의 가게 안에서도 곁을 따라다닌다 (거리에서 데리고 들어온 그대로 — 한두 걸음 뒤 · 길은 roomPath).
+   * 싸우지 않는다 (가게 안은 싸움이 없다)
+   */
+  private comp: { s: Sprite; wing: Sprite | null; tail: Sprite | null; cs: CharSet | null; x: number; y: number; dir: Dir; path: [number, number][]; anim: number; rep: number; key: string } | null = null;
+  setCompanion(spec: { look: Look; weapon: string | null; armor: string[]; wing?: 'angel' | 'succ'; wc?: [number, number, number, number] } | null) {
+    const key = spec ? JSON.stringify(spec) : '';
+    if (this.comp && this.comp.key === key) return;
+    if (this.comp) { this.comp.s.destroy(); this.comp.wing?.destroy(); this.comp.tail?.destroy(); this.comp = null; }
+    if (!spec) return;
+    const s = new Sprite(); s.visible = false;
+    this.objects.addChild(s);
+    let wing: Sprite | null = null, tail: Sprite | null = null;
+    if (spec.wing === 'angel') { wing = new Sprite(wingTexture(spec.wc?.[0] ?? 0xfbf8f2)); wing.anchor.set(0.5, 0.62); }
+    else if (spec.wing === 'succ' && spec.wc) { wing = new Sprite(succWingTexture(spec.wc[0], spec.wc[1])); wing.anchor.set(0.5, 0.62); tail = new Sprite(spadeTailTexture(spec.wc[2], spec.wc[3])); tail.anchor.set(SPADE_ANCHOR[0], SPADE_ANCHOR[1]); }
+    for (const x of [wing, tail]) if (x) { x.visible = false; this.objects.addChild(x); }
+    const c = { s, wing, tail, cs: null as CharSet | null, x: this.px - 1, y: this.py + 0.6, dir: this.dir, path: [] as [number, number][], anim: 0, rep: 0, key };
+    this.comp = c;
+    this.placeComp();
+    void charSet(spec.look, spec.weapon, spec.armor, true).then((cs) => { if (this.comp === c && !s.destroyed) c.cs = cs; });
+  }
+  /** 내 곁의 빈 칸 하나에 세운다 (들어올 때 · 처음 데려올 때) */
+  private placeComp() {
+    const c = this.comp; if (!c) return;
+    const pi = Math.floor(this.px), pj = Math.floor(this.py);
+    for (const [a, b] of [[-1, 1], [1, 1], [-1, 0], [0, 1], [1, 0], [0, -1], [-1, -1], [1, -1]]) if (!blocked(pi + a, pj + b)) { c.x = pi + a + 0.5; c.y = pj + b + 0.5; c.path = []; c.dir = this.dir; return; }
+    c.x = this.px; c.y = this.py;
+  }
+  private updateComp(dt: number, moving: boolean) {
+    const c = this.comp; if (!c) return;
+    const d = Math.hypot(this.px - c.x, this.py - c.y);
+    if ((c.rep -= dt) <= 0 && d > 1.7) { // 반걸음마다 내 곁의 빈 칸(가장 가까운 것)으로 길을 다시 잡는다
+      c.rep = 0.5;
+      const pi = Math.floor(this.px), pj = Math.floor(this.py), si = Math.floor(c.x), sj = Math.floor(c.y);
+      let best: [number, number][] | null = null;
+      for (const [a, b] of [[-1, 1], [1, 1], [-1, 0], [0, 1], [1, 0], [0, -1], [-1, -1], [1, -1]]) {
+        const ti = pi + a, tj = pj + b;
+        if (blocked(ti, tj)) continue;
+        const p = ti === si && tj === sj ? [] : roomPath(si, sj, ti, tj);
+        if (p && (!best || p.length < best.length)) best = p;
+      }
+      if (best) c.path = best;
+    }
+    if (d > 6) this.placeComp(); // 너무 떨어졌으면 (잠에서 깨어나 · 다시 태어나 떨어질 때) 곁으로
+    let walk = false;
+    if (c.path.length && d > 1.15) {
+      const [ti, tj] = c.path[0], tx = ti + 0.5, ty = tj + 0.5, dx = tx - c.x, dy = ty - c.y, dd = Math.hypot(dx, dy);
+      if (Math.floor(this.px) === ti && Math.floor(this.py) === tj) c.path = []; // 내 칸으로는 들어가지 않는다
+      else {
+        c.dir = dirFromTile(dx, dy, c.dir);
+        const step = SPEED * 1.02 * dt;
+        if (dd <= step) { c.x = tx; c.y = ty; c.path.shift(); } else { c.x += (dx / dd) * step; c.y += (dy / dd) * step; }
+        walk = true;
+      }
+    } else if (!moving && d < 2.2) c.dir = this.dir; // 서면 나와 같은 쪽을 본다
+    c.anim = walk ? c.anim + dt * SPEED * 8.5 : 0;
+    c.s.visible = !!c.cs && !this.sleeping;
+    if (c.cs) applyFrame(c.s, frameOf(c.cs, walk ? 'walk' : 'idle', c.dir, walk ? Math.floor(c.anim) % (c.cs.counts.walk ?? 8) : 0), BODY_K);
+    const [x, y] = iso(c.x, c.y);
+    c.s.position.set(Math.round(x), Math.round(y));
+    c.s.zIndex = c.x + c.y + 0.009;
+    const back = c.dir === 'ne' || c.dir === 'nw' || c.dir === 'n';
+    if (c.wing) {
+      const angel = !c.tail;
+      c.wing.visible = c.s.visible;
+      c.wing.scale.set(0.5 * BODY_K * (angel ? 0.8 : 0.74));
+      c.wing.position.set(Math.round(x), Math.round(y) - 27 * BODY_K - (angel ? -0.2 * 6 * BODY_K : -0.26 * 6 * BODY_K));
+      c.wing.zIndex = c.x + c.y + 0.009 + (back ? 0.002 : -0.002);
+    }
+    if (c.tail) {
+      const flip = c.dir === 'se' || c.dir === 'e' || c.dir === 'ne' ? -1 : 1;
+      c.tail.visible = c.s.visible;
+      c.tail.position.set(Math.round(x) + flip * 5 * BODY_K, Math.round(y) - 25 * BODY_K);
+      c.tail.scale.set(0.5 * BODY_K * flip, 0.5 * BODY_K);
+      c.tail.rotation = Math.sin(this.time * 2.1) * 0.22 * flip;
+      c.tail.zIndex = c.x + c.y + 0.009 + (back ? 0.004 : -0.004);
+    }
   }
   private vamp: Sprite | null = null;
   setVampire(on: boolean) {
@@ -585,6 +663,7 @@ export class ShopRoom {
     this.dir = 'se';
     this.path = fromStreet && walk ? roomPath(i, j, START_BACK[0], START_BACK[1]) ?? [] : []; // 62차: 오프닝은 문 앞에 세워 두기만
     this.pending = null;
+    this.placeComp(); // 174차 용병도 함께 들어온다
     this.refreshBackground();
     this.update(0);
   }
@@ -942,6 +1021,7 @@ export class ShopRoom {
     if (this.hellOn) {
       this.updateBird(dt);
     }
+    this.updateComp(dt, moving); // 174차
     // 이름표
     if (this.labelT > 0) { this.labelT -= dt; if (this.labelT <= 0) this.hideLabel(); }
     if (this.labelFor) { const [lx, ly] = this.labelAnchor(this.labelFor); this.label.position.set(Math.round(lx), Math.round(ly)); }

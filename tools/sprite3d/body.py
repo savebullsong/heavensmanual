@@ -1967,6 +1967,21 @@ class Doll:
                 r0, r1 = .016 * (1 - k / n) + .003, .016 * (1 - (k + 1) / n) + .003
                 limb(P, a, b, [(0, r0, r0), (1, r1, r1)], leather, None, segs=5)
             blob(P, pts[-1], (.008, .008, .02), rmat('bandage', .7, .2), None, segs=5, rings=3)   # 끝 술
+        elif name == 'lash':   # 174차 배급 서큐버스(용병)의 가죽 채찍: 쇠띠 감은 짧은 손잡이 · 가늘게 땋은 가죽 끈이 앞으로 뻗었다 S자로 늘어지고 끝에 작은 술 (예전 채찍은 굵고 검어 촉수처럼 보였다)
+            limb(P, grip - d * .08, grip + d * .15, [(0, .016, .016), (.85, .014, .014), (1, .018, .018)], dark, None, segs=8)   # 손잡이
+            for t in (-.04, .05, .13):
+                limb(P, grip + d * t, grip + d * (t + .018), [(0, .019, .019), (1, .019, .019)], metal, None, segs=8)   # 쇠띠
+            blob(P, grip - d * .09, (.02, .02, .02), metal, None, segs=8, rings=5)   # 손잡이 끝 쇠구슬
+            pts = [grip + d * .15]
+            dv, n = d.copy(), 16
+            for k in range(n):
+                bend = -up * (.2 if k < 6 else .05) + side * (.09 * math.sin(k * .55))   # 앞으로 뻗다가 아래로 휘고, 옆으로 살짝 S자
+                dv = (dv + bend).normalized()
+                pts.append(pts[-1] + dv * .052)
+            for k, (a, b) in enumerate(zip(pts, pts[1:])):
+                r0, r1 = .0085 * (1 - k / n) + .0022, .0085 * (1 - (k + 1) / n) + .0022
+                limb(P, a, b, [(0, r0, r0), (1, r1, r1)], dark if k % 3 == 2 else wood, None, segs=5)   # 땋은 마디 (세 마디마다 짙게)
+            blob(P, pts[-1], (.006, .006, .016), rmat('crest', .45, .4), None, segs=5, rings=3)   # 끝 술 (붉게)
         elif name == 'chainwhip':   # 80차 7층 감옥섬의 쇠사슬 채찍: 쇠띠 감은 손잡이 · 엇갈려 꿴 굵은 고리 사슬이 앞으로 뻗었다 아래로 늘어지고 · 끝에 가시 박힌 쇠추
             limb(P, grip - d * .09, grip + d * .13, [(0, .02, .02), (.8, .018, .018), (1, .024, .024)], dark, None, segs=8)
             for t in (-.05, .03, .11):
