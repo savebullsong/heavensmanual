@@ -165,6 +165,7 @@ button.primary:hover { background: #e0b437; }
 .bag-panel .menu-head b { color: #e0b437; }
 .bag-info { padding: 6px 12px 0; font-size: 12px; color: #b8a888; }
 .bag-empty { color: #8a7a62; text-align: center; padding: 14px 0; margin: 0; }
+.fg-trade-note { color: #8a7a62; font-size: 11px; line-height: 1.45; margin: 8px 4px 2px; }
 .bag-panel .menu-head { align-items: flex-end; padding: 8px 8px 0; }
 .bag-row { display: flex; gap: 4px; align-items: stretch; }
 .bag-row > .menu-item { flex: 1; min-width: 0; }
@@ -2273,6 +2274,7 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .t2 .t2-bh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin-bottom: 6px; }
 .t2 .t2-bh b { color: #e8cf8a; font-size: 12.5px; }
 .t2 .t2-bh span { color: #9c8c70; font-size: 11.5px; }
+.t2 .t2-note { margin: 6px 2px 0; color: #9c8c70; font-size: 11px; line-height: 1.45; }
 .t2 .t2-none { color: #8a7a62; font-style: normal; font-size: 12px; grid-column: 1 / -1; }
 .t2-qty { position: fixed; inset: 0; z-index: 31; display: flex; align-items: center; justify-content: center; background: rgba(8, 5, 3, 0.55); color: #f2e6c8; font-size: 13px; }
 .t2-qty input { padding: 5px 6px; border-radius: 5px; border: 1px solid #5a4220; background: #1a120c; color: #f2e6c8; }

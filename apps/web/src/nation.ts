@@ -10,6 +10,8 @@
 import type { Lang } from './i18n.ts';
 
 export type City = 'bkk' | 'seoul' | 'hk' | 'paris';
+/** 177차: 게임에 있는 도시 — 처음 태어날 곳 · 환생할 곳의 후보가 모두 여기서 나온다. 새 도시를 만들면 여기에 넣는다 (이름은 i18n regions) */
+export const CITIES: City[] = ['bkk', 'seoul', 'hk', 'paris'];
 export interface Nation { id: string; home?: City; name: Record<Lang, string> }
 
 export const NATIONS: Nation[] = [
@@ -63,3 +65,5 @@ export function deviceNation(): string {
   }
   return 'us';
 }
+/** 177차: 그 도시를 모국으로 둔 나라 (없으면 태국 — 예전의 기본) */
+export const homeNationOf = (city: string | undefined): string => NATIONS.find((n) => n.home === city)?.id ?? 'th';

@@ -8,7 +8,7 @@ import { t } from './i18n.ts';
 import { MISS_HWANG, HWANGHON, YELLOW_WING_LOOK, GOAT_LOOK, charSet, frameOf, applyFrame, BODY_K, artDensity, dirFromTile, turnedDir, auraFor, makeAuraSprite, type CharSet, type Dir, type Frame } from './sprites.ts';
 import { RW, RD, COUNTER, ROOM_BOUNDS, PARROT_PERCH, CAGE, STRAW, drawCage, drawStraw, drawNest, drawRoomBackground, drawCounterPieces, drawLamp, nightFactor } from './shopgfx.ts';
 import { bangkokClock } from './clock.ts';
-import { wingTexture, succWingTexture, spadeTailTexture, SPADE_ANCHOR } from './heavengfx.ts';
+import { wingTexture, foldWingTexture, foldSuccWingTexture, FOLD_ANCHOR, spadeTailTexture, SPADE_ANCHOR } from './heavengfx.ts';
 import { shopKitReady, counterStrips, type ShopKit } from './shopkit.ts';
 
 export { MISS_HWANG };
@@ -41,6 +41,7 @@ const SPEED = 2.3;
 const BIRD_START = { x: 6.5, y: 7.5 }; // 35차: 앵무새는 가운데에서
 const CAGE_TILE: [number, number] = [8, 9]; // 35차: 보관 우리 왼쪽에 서는 칸
 const STRAW_TILE: [number, number] = [12, 11]; // 116차: 볏짚 앞에 서는 칸
+const STRAW_BACK: [number, number] = [12, 8]; // 177차: 둥지 뒤(위쪽)에 서는 칸 — 흡혈귀 · 총 거치대 쪽에서 오면 여기로
 let strawRoom = true; // 116차: 볏짚은 현실 우주새에만 (천국에는 없다) · 140차: 지옥 유황새에는 같은 자리에 알 둥지 — 둘 다 '누울 자리'
 const BIRD_SPEED = 1.15;
 /** 유황새의 앵무새: 사람 키로 자라 두 발로 걷는 유황앵무 (사람 NPC처럼 가게 안을 돌아다닌다) */
@@ -209,7 +210,19 @@ export class ShopRoom {
     this.sleeping = on;
     this.path = []; this.pending = null;
     if (on) { const cx = (STRAW.x0 + STRAW.x1) / 2, cy = (STRAW.y0 + STRAW.y1) / 2; if (this.hellOn) { this.px = cx + 0.475; this.py = cy - 0.065; } else { this.px = cx - 0.005; this.py = cy + 0.035; } this.dir = 'se'; } // 140차: 둥지에서는 몸이 둥지 한가운데에 오게 (발 자리를 오른쪽 아래로) · 170차: 볏짚 자리에서 잰다
-    else { this.px = STRAW_TILE[0] + 0.5; this.py = STRAW_TILE[1] + 0.5; for (const z of this.zzz) z.g.destroy(); this.zzz = []; }
+    else { this.px = this.strawFrom[0] + 0.5; this.py = this.strawFrom[1] + 0.5; for (const z of this.zzz) z.g.destroy(); this.zzz = []; } // 177차: 올라온 쪽으로 내려선다
+  }
+  /** 177차: 둥지 · 볏짚에 오르는 칸 — 앞(아래)쪽과 뒤(위)쪽 가운데 가까운 쪽. 흡혈귀 곁(위쪽)에서 누르면 보관 우리 밑으로 빙 돌아가던 것 */
+  private strawFrom: [number, number] = STRAW_TILE;
+  private strawSide(si: number, sj: number): [number, number] {
+    let best: [number, number] = STRAW_TILE, bl = Infinity;
+    for (const t of [STRAW_TILE, STRAW_BACK, [STRAW_BACK[0] + 1, STRAW_BACK[1]]] as [number, number][]) {
+      if (blocked(t[0], t[1])) continue;
+      const p = t[0] === si && t[1] === sj ? [] : roomPath(si, sj, t[0], t[1]);
+      if (p && p.length < bl) { bl = p.length; best = t; }
+    }
+    this.strawFrom = best;
+    return best;
   }
   private cageItems: HTMLCanvasElement[] = [];
   /** 24차: 가끔 가게 안에 들어와 있는 염소 (안에서는 얌전하다) */
@@ -228,7 +241,7 @@ export class ShopRoom {
    * 174차 지옥 용병: 황혼의 가게 안에서도 곁을 따라다닌다 (거리에서 데리고 들어온 그대로 — 한두 걸음 뒤 · 길은 roomPath).
    * 싸우지 않는다 (가게 안은 싸움이 없다)
    */
-  private comp: { s: Sprite; wing: Sprite | null; tail: Sprite | null; cs: CharSet | null; x: number; y: number; dir: Dir; path: [number, number][]; anim: number; rep: number; key: string } | null = null;
+  private comp: { s: Sprite; wing: Sprite | null; tail: Sprite | null; cs: CharSet | null; /** 177차 조는 몸 (든 것 없이) */ dz: CharSet | null; x: number; y: number; dir: Dir; path: [number, number][]; anim: number; rep: number; key: string; dozing: boolean } | null = null;
   setCompanion(spec: { look: Look; weapon: string | null; armor: string[]; wing?: 'angel' | 'succ'; wc?: [number, number, number, number] } | null) {
     const key = spec ? JSON.stringify(spec) : '';
     if (this.comp && this.comp.key === key) return;
@@ -237,13 +250,15 @@ export class ShopRoom {
     const s = new Sprite(); s.visible = false;
     this.objects.addChild(s);
     let wing: Sprite | null = null, tail: Sprite | null = null;
-    if (spec.wing === 'angel') { wing = new Sprite(wingTexture(spec.wc?.[0] ?? 0xfbf8f2)); wing.anchor.set(0.5, 0.62); }
-    else if (spec.wing === 'succ' && spec.wc) { wing = new Sprite(succWingTexture(spec.wc[0], spec.wc[1])); wing.anchor.set(0.5, 0.62); tail = new Sprite(spadeTailTexture(spec.wc[2], spec.wc[3])); tail.anchor.set(SPADE_ANCHOR[0], SPADE_ANCHOR[1]); }
+    // 177차: 권속의 날개는 계약에 묶여 접힌 작은 날개 (거리와 같다)
+    if (spec.wing === 'angel') { wing = new Sprite(foldWingTexture(spec.wc?.[0] ?? 0xfbf8f2)); wing.anchor.set(FOLD_ANCHOR[0], FOLD_ANCHOR[1]); }
+    else if (spec.wing === 'succ' && spec.wc) { wing = new Sprite(foldSuccWingTexture(spec.wc[0], spec.wc[1])); wing.anchor.set(FOLD_ANCHOR[0], FOLD_ANCHOR[1]); tail = new Sprite(spadeTailTexture(spec.wc[2], spec.wc[3])); tail.anchor.set(SPADE_ANCHOR[0], SPADE_ANCHOR[1]); }
     for (const x of [wing, tail]) if (x) { x.visible = false; this.objects.addChild(x); }
-    const c = { s, wing, tail, cs: null as CharSet | null, x: this.px - 1, y: this.py + 0.6, dir: this.dir, path: [] as [number, number][], anim: 0, rep: 0, key };
+    const c = { s, wing, tail, cs: null as CharSet | null, dz: null as CharSet | null, x: this.px - 1, y: this.py + 0.6, dir: this.dir, path: [] as [number, number][], anim: 0, rep: 0, key, dozing: false };
     this.comp = c;
     this.placeComp();
     void charSet(spec.look, spec.weapon, spec.armor, true).then((cs) => { if (this.comp === c && !s.destroyed) c.cs = cs; });
+    void charSet(spec.look, null, [], true).then((cs) => { if (this.comp === c && !s.destroyed && cs.counts.doze) c.dz = cs; }); // 177차 내가 잘 때 곁에서 존다
   }
   /** 내 곁의 빈 칸 하나에 세운다 (들어올 때 · 처음 데려올 때) */
   private placeComp() {
@@ -252,8 +267,17 @@ export class ShopRoom {
     for (const [a, b] of [[-1, 1], [1, 1], [-1, 0], [0, 1], [1, 0], [0, -1], [-1, -1], [1, -1]]) if (!blocked(pi + a, pj + b)) { c.x = pi + a + 0.5; c.y = pj + b + 0.5; c.path = []; c.dir = this.dir; return; }
     c.x = this.px; c.y = this.py;
   }
+  /** 177차: 내가 둥지 · 볏짚에 누우면 권속이 곁의 빈 칸에 와서 쭈그려 존다 (사라지던 것) */
+  private compDozeTile(): [number, number] | null {
+    const pi = Math.floor(this.px), pj = Math.floor(this.py);
+    for (const [i, j] of [[STRAW_TILE[0] + 1, STRAW_TILE[1]], [STRAW_BACK[0] + 1, STRAW_BACK[1]], [STRAW_BACK[0], STRAW_BACK[1]], [STRAW_TILE[0], STRAW_TILE[1]], [STRAW_TILE[0] - 1, STRAW_TILE[1]]] as [number, number][]) if (!blocked(i, j) && !(i === pi && j === pj)) return [i, j];
+    return null;
+  }
   private updateComp(dt: number, moving: boolean) {
     const c = this.comp; if (!c) return;
+    if (this.sleeping && this.compSleep(c, dt)) return;
+    c.dozing = false;
+    if (c.s.rotation) c.s.rotation = 0;
     const d = Math.hypot(this.px - c.x, this.py - c.y);
     if ((c.rep -= dt) <= 0 && d > 1.7) { // 반걸음마다 내 곁의 빈 칸(가장 가까운 것)으로 길을 다시 잡는다
       c.rep = 0.5;
@@ -280,19 +304,13 @@ export class ShopRoom {
       }
     } else if (!moving && d < 2.2) c.dir = this.dir; // 서면 나와 같은 쪽을 본다
     c.anim = walk ? c.anim + dt * SPEED * 8.5 : 0;
-    c.s.visible = !!c.cs && !this.sleeping;
+    c.s.visible = !!c.cs;
     if (c.cs) applyFrame(c.s, frameOf(c.cs, walk ? 'walk' : 'idle', c.dir, walk ? Math.floor(c.anim) % (c.cs.counts.walk ?? 8) : 0), BODY_K);
     const [x, y] = iso(c.x, c.y);
     c.s.position.set(Math.round(x), Math.round(y));
     c.s.zIndex = c.x + c.y + 0.009;
     const back = c.dir === 'ne' || c.dir === 'nw' || c.dir === 'n';
-    if (c.wing) {
-      const angel = !c.tail;
-      c.wing.visible = c.s.visible;
-      c.wing.scale.set(0.5 * BODY_K * (angel ? 0.8 : 0.74));
-      c.wing.position.set(Math.round(x), Math.round(y) - 27 * BODY_K - (angel ? -0.2 * 6 * BODY_K : -0.26 * 6 * BODY_K));
-      c.wing.zIndex = c.x + c.y + 0.009 + (back ? 0.002 : -0.002);
-    }
+    this.compWing(c, x, y, back, walk, false);
     if (c.tail) {
       const flip = c.dir === 'se' || c.dir === 'e' || c.dir === 'ne' ? -1 : 1;
       c.tail.visible = c.s.visible;
@@ -301,6 +319,56 @@ export class ShopRoom {
       c.tail.rotation = Math.sin(this.time * 2.1) * 0.22 * flip;
       c.tail.zIndex = c.x + c.y + 0.009 + (back ? 0.004 : -0.004);
     }
+  }
+  /** 177차 접힌 날개 (거리와 같은 자리 · 크기) — 졸 때는 어깨가 낮다 */
+  private compWing(c: NonNullable<ShopRoom['comp']>, x: number, y: number, back: boolean, walk: boolean, seat: boolean) {
+    if (!c.wing) return;
+    const side = c.dir === 'e' || c.dir === 'w', bob = walk ? Math.sin(this.time * 9) * 0.6 : Math.sin(this.time * 2) * 0.3;
+    c.wing.visible = c.s.visible; c.wing.rotation = 0;
+    c.wing.scale.set(0.5 * BODY_K * (seat ? 0.92 : 1) * (side ? 0.62 : 1), 0.5 * BODY_K * (seat ? 0.92 : 1));
+    c.wing.position.set(Math.round(x), Math.round(y) - (seat ? 13 : 27) * BODY_K + bob);
+    c.wing.zIndex = c.x + c.y + 0.009 + (back ? 0.002 : -0.002);
+  }
+  /** 177차: 내가 자는 동안 — 곁의 빈 칸으로 걸어가 둥지를 보며 쭈그려 존다 (꾸벅). 조는 그림이 없으면 선 채로 곁에 */
+  private compSleep(c: NonNullable<ShopRoom['comp']>, dt: number): boolean {
+    const to = this.compDozeTile();
+    if (!to) return false;
+    const tx = to[0] + 0.5, ty = to[1] + 0.5, d = Math.hypot(tx - c.x, ty - c.y);
+    let walk = false;
+    if (d > 0.08) {
+      if ((c.rep -= dt) <= 0 || !c.path.length) { c.rep = 0.6; const p = roomPath(Math.floor(c.x), Math.floor(c.y), to[0], to[1]); c.path = p ?? []; if (!p) { c.x = tx; c.y = ty; } }
+      if (c.path.length) {
+        const [pi, pj] = c.path[0], px = pi + 0.5, py = pj + 0.5, dx = px - c.x, dy = py - c.y, dd = Math.hypot(dx, dy);
+        c.dir = dirFromTile(dx, dy, c.dir);
+        const step = SPEED * dt;
+        if (dd <= step) { c.x = px; c.y = py; c.path.shift(); } else { c.x += (dx / dd) * step; c.y += (dy / dd) * step; }
+        walk = true;
+      } else { c.x = tx; c.y = ty; }
+    }
+    const doze = !walk && !!c.dz;
+    if (!walk) c.dir = dirFromTile(this.px - c.x, this.py - c.y, c.dir); // 둥지 쪽을 보고
+    c.dozing = !walk;
+    c.anim = walk ? c.anim + dt * SPEED * 8.5 : 0;
+    c.s.visible = !!c.cs;
+    const nod = (this.time % 5.4) < 3.8 ? 1 : 0;
+    if (doze) applyFrame(c.s, frameOf(c.dz!, 'doze', c.dir, Math.min((c.dz!.counts.doze ?? 1) - 1, nod)), BODY_K);
+    else if (c.cs) applyFrame(c.s, frameOf(c.cs, walk ? 'walk' : 'idle', c.dir, walk ? Math.floor(c.anim) % (c.cs.counts.walk ?? 8) : 0), BODY_K);
+    c.s.rotation = !walk && !doze ? (nod ? 0.085 : 0.015) * (/w/.test(c.dir) ? -1 : 1) : 0; // 쭈그려 앉는 그림이 없는 몸 — 선 채로 꾸벅
+    const [x, y] = iso(c.x, c.y);
+    c.s.position.set(Math.round(x), Math.round(y));
+    c.s.zIndex = c.x + c.y + 0.009;
+    const back = c.dir === 'ne' || c.dir === 'nw' || c.dir === 'n';
+    this.compWing(c, x, y, back, walk, doze);
+    if (c.wing) c.wing.rotation = c.s.rotation * 0.6;
+    if (c.tail) {
+      const flip = c.dir === 'se' || c.dir === 'e' || c.dir === 'ne' ? -1 : 1;
+      c.tail.visible = c.s.visible;
+      c.tail.position.set(Math.round(x) + flip * 5 * BODY_K, Math.round(y) - (doze ? 11 : 25) * BODY_K);
+      c.tail.scale.set(0.5 * BODY_K * flip, 0.5 * BODY_K);
+      c.tail.rotation = Math.sin(this.time * (doze ? 0.9 : 2.1)) * 0.22 * flip;
+      c.tail.zIndex = c.x + c.y + 0.009 + (back ? 0.004 : -0.004);
+    }
+    return true;
   }
   private vamp: Sprite | null = null;
   setVampire(on: boolean) {
@@ -764,8 +832,8 @@ export class ShopRoom {
 
   /** 지정한 대상 앞으로 걸어간다 */
   goTo(t: ShopTarget) {
-    const [ti, tj] = t === 'door' ? DOOR_TILE : t === 'cage' ? CAGE_TILE : t === 'straw' ? STRAW_TILE : TALK_TILE;
     const si = Math.floor(this.px), sj = Math.floor(this.py);
+    const [ti, tj] = t === 'door' ? DOOR_TILE : t === 'cage' ? CAGE_TILE : t === 'straw' ? this.strawSide(si, sj) : TALK_TILE;
     this.pending = t;
     if (si === ti && sj === tj) { this.path = []; return; }
     const p = roomPath(si, sj, ti, tj);

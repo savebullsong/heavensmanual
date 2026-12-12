@@ -5,6 +5,7 @@
 //       (아이디가 앞선 쪽이 먼저 확인 → 상대가 받고 → 처음 쪽이 마저 — 한쪽만 바뀌는 일이 없게)
 import * as net from './net.ts';
 import { X170t } from './i170.ts';
+import { X177 } from './i177.ts';
 import type { Lang } from './i18n.ts';
 
 export interface SocialText {
@@ -37,6 +38,13 @@ export interface SocialCtx {
   save(): void;
   /** 78차 서버 검증: 내놓는 것이 서버 저장본에 있는가 (로그인한 사람만) */
   verify(peer: string, sig: string, give: Offer): Promise<string>;
+  /** 177차 깃털 상품(키가 'fg:'로 시작): 서버 장부를 두 사람 몫 한 번에 옮긴다 — 먼저 부르면 'wait' · 뒤에 부르면 'done' (실패면 그 까닭) */
+  fgSettle?(peer: string, sig: string, give: Record<string, number>, get: Record<string, number>): Promise<string>;
+  fgDone?(peer: string, sig: string): Promise<boolean>;
+  /** 거래 창 가방 칸 아래 한 줄 (깃털은 거래할 수 없다) */
+  bagNote?(): string;
+  /** 177차 거래할 수 있는 물건인가 (상대가 보낸 칸도 걸러 낸다) */
+  tradable?(key: string): boolean;
 }
 interface Party { id: string; leader: string; members: { id: string; name: string }[] }
 export type Offer = { items: { key: string; n: number }[]; money: number };
@@ -209,20 +217,28 @@ function renderChip() {
 export function refreshParty() { if (party) renderChip(); }
 
 // ───────── 거래 ─────────
-let trade: { with: string; name: string; mine: Offer; theirs: Offer; myLock: boolean; theirLock: string | null; el: HTMLElement; verifying?: boolean; changed?: Set<string>; changedAt?: number; pick?: string | null } | null = null;
+let trade: { with: string; name: string; mine: Offer; theirs: Offer; myLock: boolean; theirLock: string | null; el: HTMLElement; verifying?: boolean; changed?: Set<string>; changedAt?: number; pick?: string | null; /** 177차 거래 창마다 다른 번호 (깃털 상품 장부 서명) · 장부를 적어 두고 상대를 기다리는 중 */ tid: string; fgSig?: string; fgTimer?: number } | null = null;
+/** 177차 깃털 상품: 'fg:lift' → lift */
+const isFg = (k: string) => k.startsWith('fg:');
+const fgPart = (o: Offer) => { const r: Record<string, number> = {}; for (const x of o.items) if (isFg(x.key)) r[x.key.slice(3)] = (r[x.key.slice(3)] ?? 0) + x.n; return r; };
+const hasFg = (a: Offer, b: Offer) => a.items.some((x) => isFg(x.key)) || b.items.some((x) => isFg(x.key));
+const noFg = (o: Offer): Offer => ({ items: o.items.filter((x) => !isFg(x.key)), money: o.money });
+const newTid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+const askTid = new Map<string, string>();
 const sigOf = (a: Offer, b: Offer) => JSON.stringify([a, b]);
 /** 170차: 거래하는 돈은 바트로 센트(0.01)까지 — 양쪽이 같은 수를 갖게 한 번 더 맞춘다 */
 const cents = (n: number) => Math.round(n * 100) / 100;
 const cleanOffer = (o: unknown): Offer | null => {
   const r = o as Offer | undefined;
   if (!r || !Array.isArray(r.items)) return null;
-  const items = r.items.slice(0, 12).map((x) => ({ key: String(x?.key ?? ''), n: Math.max(1, Math.min(999, Math.floor(Number(x?.n) || 1))) })).filter((x) => ctx!.itemName(x.key));
+  const items = r.items.slice(0, 12).map((x) => ({ key: String(x?.key ?? ''), n: Math.max(1, Math.min(999, Math.floor(Number(x?.n) || 1))) })).filter((x) => ctx!.itemName(x.key) && (ctx!.tradable?.(x.key) ?? true));
   return { items, money: Math.max(0, Math.min(1e9, cents(Number(r.money) || 0))) }; // 170차: 바트를 센트까지 (유로 · 홍콩 달러로 낸 돈이 바트 정수로 깎이지 않게)
 };
 export function tradeInvite(id: string, name: string) {
   if (!ctx) return;
   if (trade) { ctx.toast(fill(ctx.L().tradeBusy, { name: trade.name })); return; }
-  net.sendTrade({ k: 'ask', to: id, name: ctx.myName() });
+  const tid = newTid(); askTid.set(id, tid); // 177차
+  net.sendTrade({ k: 'ask', to: id, name: ctx.myName(), tid });
   ctx.toast(fill(ctx.L().tradeSent, { name }));
 }
 function onTrade(p: Record<string, unknown>) {
@@ -230,10 +246,11 @@ function onTrade(p: Record<string, unknown>) {
   const L = ctx.L(), from = String(p.from ?? ''), name = String(p.name ?? '').slice(0, 24) || ctx.nameOf(from);
   if (p.k === 'ask') {
     if (trade) { net.sendTrade({ k: 'busy', to: from }); return; }
-    ask(fill(L.tradeAsk, { name }), () => { net.sendTrade({ k: 'yes', to: from, name: ctx!.myName() }); openTrade(from, name); }, () => net.sendTrade({ k: 'no', to: from }));
+    const tid = String(p.tid ?? '').slice(0, 40) || newTid();
+    ask(fill(L.tradeAsk, { name }), () => { net.sendTrade({ k: 'yes', to: from, name: ctx!.myName(), tid }); openTrade(from, name, tid); }, () => net.sendTrade({ k: 'no', to: from }));
     return;
   }
-  if (p.k === 'yes') { if (!trade) openTrade(from, name); return; }
+  if (p.k === 'yes') { if (!trade) openTrade(from, name, String(p.tid ?? '').slice(0, 40) || askTid.get(from) || newTid()); askTid.delete(from); return; }
   if (p.k === 'no') { ctx.toast(fill(L.tradeNo, { name: ctx.nameOf(from) || name })); return; }
   if (p.k === 'busy') { ctx.toast(fill(L.tradeBusy, { name: ctx.nameOf(from) || name })); return; }
   if (!trade || trade.with !== from) return;
@@ -253,9 +270,14 @@ function onTrade(p: Record<string, unknown>) {
     if (!trade.myLock || p.sig !== sigOf(trade.theirs, trade.mine)) { net.sendTrade({ k: 'fail', to: from }); return; }
     if (!canPay(trade.mine)) { net.sendTrade({ k: 'fail', to: from }); endTrade(L.tradeLack); return; }
     const t0 = trade, sig = String(p.sig);
-    void ctx.verify(from, sig, t0.mine).then((v) => { // 78차: 서버 저장본과 맞춰 본 뒤에
+    void ctx.verify(from, sig, noFg(t0.mine)).then(async (v) => { // 78차: 서버 저장본과 맞춰 본 뒤에 (177차: 깃털 상품은 장부에서 따로)
       if (trade !== t0) return;
       if (v !== 'ok') { net.sendTrade({ k: 'fail', to: from }); endTrade(L.tradeLack); return; }
+      if (hasFg(t0.mine, t0.theirs)) { // 177차: 상대가 적어 둔 깃털 상품 장부와 맞으면 두 사람 몫을 한 번에 옮긴다
+        const r = ctx!.fgSettle ? await ctx!.fgSettle(from, `${t0.tid}|${sig}`, fgPart(t0.mine), fgPart(t0.theirs)) : 'off';
+        if (trade !== t0) return;
+        if (r !== 'done' && r !== 'none') { net.sendTrade({ k: 'fail', to: from }); endTrade(fgFailText()); return; }
+      }
       swap(t0.mine, t0.theirs);
       net.sendTrade({ k: 'ack', to: from, sig });
       endTrade(L.tradeDone, 'good');
@@ -263,7 +285,7 @@ function onTrade(p: Record<string, unknown>) {
     return;
   }
   if (p.k === 'ack') { if (trade.myLock) { swap(trade.mine, trade.theirs); endTrade(L.tradeDone, 'good'); } return; }
-  if (p.k === 'fail' || p.k === 'cancel') { endTrade(L.tradeCanceled); return; }
+  if (p.k === 'fail' || p.k === 'cancel') { if (trade.fgSig) { void fgRescue(trade); return; } endTrade(L.tradeCanceled); return; }
 }
 function canPay(o: Offer) {
   const c = ctx!.cur();
@@ -271,7 +293,7 @@ function canPay(o: Offer) {
   return o.items.every((x) => ctx!.has(x.key, x.n));
 }
 function swap(mine: Offer, theirs: Offer) {
-  const c = ctx!.cur();
+  const c = ctx!.cur(); // 177차: 깃털 상품('fg:')은 서버 장부가 이미 옮겼다 — take · give는 장부를 다시 읽기만
   for (const x of mine.items) ctx!.take(x.key, x.n);
   if (mine.money) c.add(-mine.money);
   for (const x of theirs.items) ctx!.give(x.key, x.n);
@@ -287,14 +309,31 @@ function maybeCommit() {
   const t0 = trade, sig = sigOf(trade.mine, trade.theirs);
   if (t0.verifying) return;
   t0.verifying = true;
-  void ctx!.verify(t0.with, sig, t0.mine).then((v) => { // 78차: 서버 저장본과 맞춰 본 뒤에 넘긴다
-    t0.verifying = false;
-    if (trade !== t0) return;
-    if (v !== 'ok') { net.sendTrade({ k: 'cancel', to: t0.with }); endTrade(ctx!.L().tradeLack); return; }
+  void ctx!.verify(t0.with, sig, noFg(t0.mine)).then(async (v) => { // 78차: 서버 저장본과 맞춰 본 뒤에 넘긴다 (177차: 깃털 상품은 장부에서 따로)
+    if (trade !== t0) { t0.verifying = false; return; }
+    if (v !== 'ok') { t0.verifying = false; net.sendTrade({ k: 'cancel', to: t0.with }); endTrade(ctx!.L().tradeLack); return; }
+    if (hasFg(t0.mine, t0.theirs)) { // 177차: 깃털 상품 — 내 몫을 장부에 적어 두고(기다림) 상대가 맞춰 부르면 서버가 한 번에 옮긴다
+      const fs = `${t0.tid}|${sig}`;
+      const r = ctx!.fgSettle ? await ctx!.fgSettle(t0.with, fs, fgPart(t0.mine), fgPart(t0.theirs)) : 'off';
+      t0.verifying = false;
+      if (trade !== t0) return;
+      if (r !== 'wait' && r !== 'none' && r !== 'done') { net.sendTrade({ k: 'cancel', to: t0.with }); endTrade(fgFailText()); return; }
+      if (r === 'wait') { t0.fgSig = fs; t0.fgTimer = window.setTimeout(() => { if (trade === t0) void fgRescue(t0); }, 20000); }
+    } else t0.verifying = false;
     net.sendTrade({ k: 'commit', to: t0.with, sig });
   });
 }
+/** 177차: 깃털 상품을 적어 둔 채 상대의 '끝' 소식이 없거나 실패가 왔다 — 장부가 옮겨졌으면 마저 바꾸고, 아니면 멈춘다 */
+async function fgRescue(t0: NonNullable<typeof trade>) {
+  const done = !!t0.fgSig && !!ctx!.fgDone && await ctx!.fgDone(t0.with, t0.fgSig);
+  if (trade !== t0) return;
+  if (done) { swap(t0.mine, t0.theirs); endTrade(ctx!.L().tradeDone, 'good'); return; }
+  net.sendTrade({ k: 'cancel', to: t0.with });
+  endTrade(ctx!.L().tradeCanceled);
+}
+const fgFailText = () => X177[ctx!.lang()].tradeFgFail;
 function endTrade(msg: string, tone: 'good' | '' = '') {
+  if (trade?.fgTimer) clearTimeout(trade.fgTimer);
   trade?.el.remove();
   document.querySelector('.t2-qty')?.remove();
   trade = null;
@@ -306,12 +345,12 @@ function sendOffer() {
   net.sendTrade({ k: 'offer', to: trade.with, offer: trade.mine });
   drawTrade();
 }
-function openTrade(id: string, name: string) {
+function openTrade(id: string, name: string, tid: string) {
   document.querySelector('.trade-panel')?.remove();
   const el = document.createElement('div');
   el.className = 'trade-panel';
   document.body.appendChild(el);
-  trade = { with: id, name, mine: { items: [], money: 0 }, theirs: { items: [], money: 0 }, myLock: false, theirLock: null, el };
+  trade = { with: id, name, mine: { items: [], money: 0 }, theirs: { items: [], money: 0 }, myLock: false, theirLock: null, el, tid };
   drawTrade();
 }
 function drawTrade() {
@@ -372,6 +411,7 @@ function drawTrade() {
   if (!bag.length) bg.appendChild(mk('i', 't2-none', X.nothing));
   for (const b of bag) { const sl = slot(b.key, b.n); sl.onclick = () => { if (tr.myLock) return; if (!tr.mine.items.some((m) => m.key === b.key) && tr.mine.items.length >= 12) { ctx!.toast(X.full); return; } if (b.n === 1) { addItem(b.key, 1); return; } askQty(b.key, b.n); }; bg.appendChild(sl); }
   bagBox.appendChild(bg);
+  const note = ctx.bagNote?.(); if (note) bagBox.appendChild(mk('p', 't2-note', note)); // 177차: 우주새 깃털은 거래할 수 없다 · 깃털 상품은 된다
   el.appendChild(bagBox);
   // 아래: 상태 · 확인 · 취소
   const row = mk('div', 'tp-row');

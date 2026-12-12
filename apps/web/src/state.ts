@@ -248,6 +248,9 @@ export interface Save {
   mercStance?: Partial<Record<'gate' | 'ration' | 'acubus', 'atk' | 'def' | 'follow'>>;
   /** 174차: 마지막으로 본 용병 계약 (계약이 끝난 뒤에도 상점 · 소지품에 '기간 만료'로 남기려고) */
   mercSeen?: Partial<Record<'gate' | 'ration' | 'acubus', { name: string; until: number }>>;
+  /** 177차 계약하고 아직 처음 부르지 않은 권속 (첫 소환에 흐느낀다) · 계약 때 굴린 체력 몫 (0.86~1.14 · 연장해도 그대로) */
+  mercFirst?: Partial<Record<'gate' | 'ration' | 'acubus', number>>;
+  mercVig?: Partial<Record<'gate' | 'ration' | 'acubus', number>>;
   /** 114차 기부: 기금마다 낸 돈(속 단위 바트) · 영수증 번호 */
   gifts?: Record<string, number>;
   giftN?: number;

@@ -13,7 +13,7 @@ import type { AdItem } from './net.ts';
 import { planMonitors, type MonSpec } from './streetads.ts';
 import { drawHeavenGround, drawHeavenPalace, drawAttraction, heavenMeta , ZOO_PENS, PALACE_TOP, palaceR, PALACE_BG, HCART_KINDS, TAXI_STOPS } from './heavenworld.ts';
 import { drawSanctum, drawMarbleShop, SANCT_TOP, drawPalaceGate, drawShipCenter } from './heavensanct.ts';
-import { wingTexture, cloudTexture, cloudStairTexture, heavenTowerTexture, terraceSkyTexture, hellPortalTexture, bedTexture, BED_ANCHOR, sleepBedTexture, SLEEP_ANCHOR, batWingTexture, hornTexture, devilTailTexture, succWingTexture, spadeTailTexture, SPADE_ANCHOR, demonArmTexture, ARM_PIVOT } from './heavengfx.ts';
+import { foldWingTexture, foldSuccWingTexture, FOLD_ANCHOR, wingTexture, cloudTexture, cloudStairTexture, heavenTowerTexture, terraceSkyTexture, hellPortalTexture, bedTexture, BED_ANCHOR, sleepBedTexture, SLEEP_ANCHOR, batWingTexture, hornTexture, devilTailTexture, succWingTexture, spadeTailTexture, SPADE_ANCHOR, demonArmTexture, ARM_PIVOT } from './heavengfx.ts';
 import { hellDecor } from './hellprops.ts';
 import { smithyChimney, puppetEyes } from './hellbuild.ts';
 import { Application, BlurFilter, ColorMatrixFilter, Container, Graphics, Matrix, Rectangle, RenderTexture, Sprite, Text, Texture, TilingSprite } from 'pixi.js';
@@ -48,7 +48,8 @@ import { X159 } from './i159.ts';
 import { X160 } from './i160.ts';
 import { X130 } from './i130.ts';
 import { X131 } from './i131.ts';
-import { X173, MERC_SHARE, RISE_GUARD, type MercKind } from './feather173.ts';
+import { X173, MERC_SHARE, RISE_GUARD, mercHpOf, type MercKind } from './feather173.ts';
+import { X177 } from './i177.ts'; // 177차 권속의 첫 소환 · 싸우는 중의 말
 import { X174, type MercStance } from './i174.ts'; // 174차 용병의 태도 · 남에게 보이는 용병 // 173차 깃털 용병 · 부활의 기적 · 엘리베이터 이용권
 import { HEAVEN_ID } from './heavenworld.ts';
 const TRAIT_LINE = (k: 'pacifist' | 'saint') => TRAIT_TX[lang()][k];
@@ -555,7 +556,7 @@ interface Walker {
   watchT?: number; // 43차: 노을이 다시 멀찍이 따라붙기까지
   marion?: { left: number; dmg: [number, number]; said?: number; kind?: number; skillT?: number };
   /** 173차 깃털 용병: 종류 · 이름 · 피해 감소 · 공격 간격 · 물약 대기 · 한마디 대기 · 낮은 체력 말 했나 · 손에 든 무기 */
-  merc?: { kind: MercKind; name: string; dr: number; rate: number; potT: number; idleT: number; lowSaid?: boolean; hpT: number; /** 174차 태도 */ stance: MercStance; /** 174차 용병을 친 것 (방어) */ hitBy?: { w: Walker; t: number }; /** 174차 휘두른 수 (남의 화면에 치는 동작) */ atkN: number; /** 175차 싸움이 끝나고 지난 초 (주인과 같은 빠르기로 찬다) */ combatT?: number };
+  merc?: { kind: MercKind; name: string; dr: number; rate: number; potT: number; idleT: number; lowSaid?: boolean; hpT: number; /** 174차 태도 */ stance: MercStance; /** 174차 용병을 친 것 (방어) */ hitBy?: { w: Walker; t: number }; /** 174차 휘두른 수 (남의 화면에 치는 동작) */ atkN: number; /** 177차 몸이 그려지면 할 말 (첫 소환의 흐느낌 등) · 그 말을 띄울 시간 · 다음 말 */ sayQ?: { text: string; dur: number; wait?: number; sob?: number }[];  /** 175차 싸움이 끝나고 지난 초 (주인과 같은 빠르기로 찬다) */ combatT?: number };
   /** 174차 남의 깃털 용병 (rid = 주인 · 주인 기기가 알린 자리 · 휘두른 수 · 이름) */
   rmerc?: { rid: string; kind: MercKind; name: string; tx: number; ty: number; d: Dir; n: number; h: number; dn: boolean; dist?: number; /** 175차 걷는 중 · 빠르기 · 걸음 이어 가기 */ mv?: boolean; vel?: number; hold?: number };
   /** 173차 부활 뒤 이때(this.time)까지 맞지 않고 치지 않는다 */
@@ -577,6 +578,10 @@ interface Walker {
   pool?: [number, number, number, number]; // 53차 수영장 가를 거니는 사람
   repair?: number; // 54차 수리 천사 (다음 두드림까지)
   leadRing?: Graphics;
+  /** 177차 권속의 접힌 날개 (작게 · 몸과 함께 움직인다) · 첫 소환 때 펼친 날개가 접히며 작아지는 장면 · 싸울 때 퍼덕이는 몫 */
+  /** 177차 흐느끼는 동안 (어깨가 들썩이고 눈물) */ sobT?: number;
+  /** 177차 권속이 곁에서 졸 때 다음 'z'까지 */ dozeZT?: number;
+  wingFold?: boolean; wingGhost?: { s: Sprite; t: number; k: number }; wingFlap?: number;
   wingOpen?: number; baseTint?: number; bowed?: boolean; // 54차 아큐버스 날개 펴짐 · 가면 빛깔
   /** 55차: 땅 위를 떠서 다닌다 (오르멧) · 발밑 그림자 · 가는 곳 · 세 번 베는 중 */
   drift?: boolean; hshadow?: Graphics; omEnd?: [number, number]; omCut?: number; omT?: number; omSaid?: boolean;
@@ -812,6 +817,10 @@ export interface WorldHooks {
   mercPotion?(need: number): number;
   /** 173차 용병을 눌렀다 (말 걸기) */
   mercTalk?(): void;
+  /** 177차 계약하고 처음 부르는가 (거리에 나와 있을 때만 · 물으면 지운다) */
+  mercFirstTake?(kind: MercKind): boolean;
+  /** 177차 권속의 체력 기준 (계약 때 정해진 몫 · 0.86~1.14) */
+  mercVig?(kind: MercKind): number;
   /** 173차 엘리베이터 이용권: 문이 열렸다 — 몇 층으로 갈지 묻는다 */
   liftReady?(): void;
   /** 173차 부활의 기적을 쓸 몸을 눌렀다 (빈 곳이면 null) */
@@ -6997,7 +7006,7 @@ export class WorldScene {
     if (k >= 0) this.walkers.splice(k, 1);
     w.bubble?.destroy();
     w.bossGlow?.destroy(); w.leadRing?.destroy(); w.hshadow?.destroy(); w.ffGlow?.destroy();
-    w.wings?.destroy();
+    w.wings?.destroy(); w.wingGhost?.s.destroy();
     w.horns?.destroy(); w.sign?.destroy();
     if (w.cig) { w.cig.glow.destroy(); for (const q of w.cig.puffs) q.g.destroy(); w.cig = undefined; }
     w.ferum?.arms.forEach((a) => a.destroy());
@@ -9000,6 +9009,7 @@ export class WorldScene {
   private thinkMerc(w: Walker, moving: boolean, dt: number) {
     const m = w.merc!, p = this.player;
     if (!this.zone.hell) { this.removeWalker(w); return; }
+    this.mercSpeak(w, dt); // 177차
     if (this.dead) { w.target = null; w.path = []; return; }
     this.mercTick(w, dt);
     const dp = Math.hypot(p.x - w.x, p.y - w.y);
@@ -9018,7 +9028,17 @@ export class WorldScene {
       w.target = want; w.repathT = 0;
       if (want && Math.random() < 0.3 && !w.bubble) this.bubble(w, this.mercLine(w, 'go'));
     }
+    // 177차: 내가 쉬거나(망토 · 앉기 · 가부좌) 졸면 곁에서 같이 쭈그려 존다 — 싸움이 붙거나 내가 일어나면 깬다
+    const pRest = !this.dead && !p.path.length && (p.still === 'doze' || p.still === 'sit' || p.still === 'lotus' || !!this.camp);
+    if (w.still === 'doze' && (!pRest || w.target || dp > 4.5 || w.down > 0)) { w.still = undefined; w.dozeF = undefined; w.nodRot = undefined; this.dress(w, MERC_LOOK[m.kind], MERC_WEAPON[m.kind], MERC_WTINT[m.kind]); }
     if (w.target) return;
+    if (pRest && w.still !== 'doze' && dp < 3.2 && !w.path.length && w.down <= 0 && !moving) { w.still = 'doze'; w.dozeF = undefined; this.poseDress(w, MERC_LOOK[m.kind], [], 'doze'); w.dir = dirFromTile(p.x - w.x, p.y - w.y, w.dir); }
+    if (w.still === 'doze') { // 권속의 몸(서큐버스 · 아큐버스)엔 쭈그려 앉는 그림이 없다 — 선 채로 고개를 꾸벅이며 존다
+      w.path = [];
+      if (!w.cs?.counts.doze) w.nodRot = ((this.time + w.home[0]) % 5.4 < 3.8 ? 0.085 : 0.015) * (/w/.test(w.dir) ? -1 : 1);
+      if ((w.dozeZT = (w.dozeZT ?? 1.2) - dt) <= 0) { w.dozeZT = 2.4 + Math.random() * 1.2; this.float(w, 'z', '#cfc8ff'); }
+      return;
+    }
     w.path = w.path.length && dp < 2.2 ? [] : w.path;
     if (dp > 2.6 && !moving) {
       const to = randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 1, ['walk', 'lot', 'park', 'soi', 'cross']);
@@ -9103,11 +9123,11 @@ export class WorldScene {
 
   // ───────── 173차 깃털 용병 (관문 서큐버스 · 배급 서큐버스 · 아큐버스) ─────────
   /** 내 한 대 · 체력 · 피해 감소의 7할 (지금 장비와 능력치로) — 서버도 같은 몫(power.ts MERC_SHARE)을 넉넉히 받는다 */
-  mercStats(): { hp: number; dmg: [number, number]; dr: number; rate: number } {
-    const g = this.gear, p = this.player;
+  mercStats(kind: MercKind | undefined = this.mercWalker()?.merc?.kind): { hp: number; dmg: [number, number]; dr: number; rate: number } {
+    const g = this.gear;
     const per = g.atk * 3 + statDamage(this.stats, false), mul = enhDmgMul(g.wenh ?? 0);
     return {
-      hp: Math.max(60, Math.round(p.maxHp * MERC_SHARE)),
+      hp: mercHpOf(kind ? this.hooks.mercVig?.(kind) ?? 1 : 1, this.rank, per, g.def), // 177차: 계약 때 굴린 몫 × (영격 기준 + 공격 · 방어)
       dmg: [Math.max(1, Math.round((4 + per) * mul * MERC_SHARE)), Math.max(2, Math.round((8 + per) * mul * MERC_SHARE))],
       dr: Math.round((g.dr ?? 0) * MERC_SHARE),
       rate: ATK_INTERVAL * 1.3 * (g.haste ?? 1),
@@ -9117,6 +9137,8 @@ export class WorldScene {
   /** 175차: 권속을 대상으로 고른 때 (누르기 · 대상 돌리기) — 8초 동안 왼쪽 대상 칸 · 머리 위 체력 막대 */
   private famSelT = -99;
   famSelect() { if (this.mercWalker()) this.famSelT = this.time; }
+  /** 177차 권속이 싸우는 중 (나든 권속이든 5초 안에 치고받았거나 · 권속이 상대를 잡고 있다) — 이때는 말을 걸 수 없다 */
+  mercFighting(w = this.mercWalker()): boolean { return !!w?.merc && w.down <= 0 && (!!w.target || (w.merc.combatT ?? 99) < 5 || this.combatT < 5); }
   /** 175차 왼쪽 대상 칸의 권속 (이름 · 체력 · 싸우는 중 · 고른 때) — main이 0.15초마다 읽는다. 고른 적은 그 아래 대상 창(lockInfo) */
   famInfo(): { w: Walker; name: string; kind: MercKind; hp: number; max: number; down: boolean; fighting: boolean; sel: boolean } | null {
     const m = this.mercWalker();
@@ -9125,8 +9147,16 @@ export class WorldScene {
     return { w: m, name: m.merc.name, kind: m.merc.kind, hp: m.down > 0 ? 0 : Math.max(0, Math.round(m.hp)), max: Math.round(m.maxHp), down: m.down > 0, fighting: !!m.target && m.down <= 0, sel };
   }
   /** 175차 대상 칸의 얼굴: 서 있는 그림에서 머리 · 어깨 (그림이 아직 없으면 false) */
+  /** 177차 얼굴 칸용 맨손 몸 (든 무기가 머리 위로 솟아 얼굴 대신 창이 잡히던 것) */
+  private thumbCs = new WeakMap<Walker, CharSet | 'wait'>();
   drawThumb(w: Walker, c: HTMLCanvasElement): boolean {
-    const cs = w.cs; if (!cs) return false;
+    let cs = w.cs; if (!cs) return false;
+    if (w.weapon && (w.merc || w.rmerc || w.kind === 'marionette')) {
+      const bare = this.thumbCs.get(w);
+      if (!bare) { this.thumbCs.set(w, 'wait'); void charSet(w.look, null, (w.armor ?? []).filter((a) => !a.startsWith('wtint')), true).then((b) => this.thumbCs.set(w, b)).catch(() => this.thumbCs.delete(w)); return false; }
+      if (bare === 'wait') return false;
+      cs = bare;
+    }
     const f = frameOf(cs, 'idle', 'sw', 0) ?? frameOf(cs, 'walk', 'sw', 0); if (!f) return false;
     const src = f.tex.source.resource as CanvasImageSource, fr = f.tex.frame;
     const tmp = document.createElement('canvas'); tmp.width = Math.max(1, Math.round(fr.width)); tmp.height = Math.max(1, Math.round(fr.height));
@@ -9177,28 +9207,73 @@ export class WorldScene {
   /** 175차: 휴식 시설(잠 · 망토 · 둥지 · 호텔)을 쓰면 곁의 권속도 체력이 가득 (쓰러진 권속은 그대로) */
   mercRestFull() { const w = this.mercWalker(); if (!w || w.down > 0 || w.hp >= w.maxHp) return; w.hp = w.maxHp; w.merc!.lowSaid = false; this.hooks.mercHp?.(1); }
   mercInfo(): { frac: number; down: boolean } | null { const w = this.mercWalker(); return w ? { frac: w.down > 0 ? 0 : w.hp / Math.max(1, w.maxHp), down: w.down > 0 } : null; }
-  private mercWings(w: Walker, kind: MercKind) { if (kind === 'acubus') { this.giveWings(w, 0xfbf8f2); w.wingK = 0.8; } else this.dressSuccubus(w, kind === 'ration' ? 13 : 1); }
+  /** 177차: 누운 몸이 일어서는 중 · 쓰러지는 동작 중 (날개 · 꼬리를 숨긴다) */
+  private lyingUp(w: Walker) { return (!w.act && !!w.riseT && w.riseT > 0) || w.act?.anim === 'fall'; }
+  /** 177차: 권속의 날개는 계약에 묶여 접힌 작은 날개 (아큐버스는 흰 깃 · 서큐버스는 박쥐 날개 + 꼬리) — 손목에 쇠고리 */
+  private mercWings(w: Walker, kind: MercKind) {
+    if (kind === 'acubus') { const s = new Sprite(foldWingTexture(0xfbf8f2)); s.anchor.set(FOLD_ANCHOR[0], FOLD_ANCHOR[1]); s.scale.set(0.5); this.objects.addChild(s); w.wings = s; }
+    else {
+      this.dressSuccubus(w, kind === 'ration' ? 13 : 1);
+      const [mem, bone] = SUCC_WING[kind === 'ration' ? 13 : 1];
+      w.wings!.texture = foldSuccWingTexture(mem, bone); w.wings!.anchor.set(FOLD_ANCHOR[0], FOLD_ANCHOR[1]);
+    }
+    w.wingK = 1; w.wingFold = true;
+  }
+  /** 177차 첫 소환: 펼친 날개가 떠 있다가 접히며 작아진다 (자유를 잃는다) — 접힌 날개는 그동안 서서히 */
+  private wingShrink(w: Walker) {
+    if (!w.merc) return;
+    const kind = w.merc.kind;
+    const s = new Sprite(kind === 'acubus' ? wingTexture(0xfbf8f2) : succWingTexture(...SUCC_WING[kind === 'ration' ? 13 : 1].slice(0, 2) as [number, number]));
+    s.anchor.set(0.5, 0.62); s.scale.set(0.5); this.objects.addChild(s);
+    w.wingGhost?.s.destroy();
+    w.wingGhost = { s, t: 0, k: kind === 'acubus' ? 0.8 : 0.74 };
+  }
   summonMerc(sp: MercSpec, quiet = false): boolean {
     if (!this.zone.hell || this.dead) return false; // 174차: 지옥의 건물(상점 · 은행 · 회당) 안에도 함께 들어간다
     const old = this.mercWalker(); if (old) this.removeWalker(old);
-    const p = this.player, st = this.mercStats();
+    const p = this.player, st = this.mercStats(sp.kind);
     const spot = randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 2, ['walk', 'lot', 'park', 'soi', 'cross']) ?? [Math.floor(p.x), Math.floor(p.y)];
     this.prioDress = true; // 174차: 용병은 먼저 굽는다 (거리 사람들 뒤로 밀려 한참 안 보이던 것)
     const w = this.makeWalker(MERC_LOOK[sp.kind], spot[0], spot[1], 'marionette', MERC_WEAPON[sp.kind], MERC_WTINT[sp.kind]); // 174차: 무기 자세 몸 + 그 몸에 맞춘 무기 (찌르기 · 채찍 · 베기 동작이 몸으로)
     this.prioDress = false;
     w.maxHp = st.hp; w.hp = Math.max(1, Math.round(st.hp * Math.min(1, Math.max(0.01, sp.frac))));
-    w.speed = 1.25; w.home = [spot[0], spot[1]]; w.dir = p.dir;
+    w.speed = p.speed; w.home = [spot[0], spot[1]]; w.dir = p.dir; // 177차: 나와 같은 걸음
     w.marion = { left: 1e9, dmg: st.dmg };
     w.merc = { kind: sp.kind, name: sp.name, dr: st.dr, rate: st.rate, potT: 2, idleT: 45 + Math.random() * 45, hpT: 3, stance: sp.stance ?? 'atk', atkN: 0 };
     this.mercWings(w, sp.kind);
     this.walkers.push(w);
-    if (quiet) return true;
-    w.riseT = 0.5;
+    const first = !!this.hooks.mercFirstTake?.(sp.kind);
+    if (quiet && !first) return true;
+    // 177차: 누웠다 일어서는 몸짓 없이 — 빛 · 깃털 속에서 선 채로 서서히 (날개만 먼저 떠 있다 몸이 일어나 붙던 것)
+    w.sprite.alpha = 0.02;
     this.burst(w.x, w.y, sp.kind === 'acubus' ? 0xfff2c0 : 0xc8b8ff, 22);
     this.featherFall(w.x, w.y, sp.kind === 'acubus' ? 0xfffaf0 : 0xc8b8ff);
     sfx.chime();
-    this.bubble(w, this.mercLine(w, 'hi'));
+    if (first) { // 177차 계약 뒤 첫 소환: 펼친 날개가 접히며 작아지고 — 자유를 잃었다며 흐느낀다
+      this.wingShrink(w);
+      const X = X177[lang()];
+      w.merc.sayQ = [{ text: X.firstLine, dur: 6.5, sob: 9.5 }, { text: X.firstSob, dur: 3.2, wait: 6.3 }];
+    } else w.merc.sayQ = [{ text: this.mercLine(w, 'hi'), dur: 0 }];
     return true;
+  }
+  /** 177차: 몸이 그려진 뒤에 말한다 (부르자마자 띄우면 몸이 아직 없어 말이 사라지던 것) · 흐느낌은 어깨가 들썩이고 눈물 */
+  private mercSpeak(w: Walker, dt: number) {
+    const m = w.merc!;
+    if (w.sprite.alpha < 1) w.sprite.alpha = Math.min(1, w.sprite.alpha + dt * 2.2);
+    if (w.sobT && w.sobT > 0) {
+      w.sobT -= dt;
+      if (Math.random() < dt * 5 && w.down <= 0) { const [x, y] = iso(w.x, w.y), sd = Math.random() < 0.5 ? -1 : 1; this.sparks.push({ x: x + sd * 2.5, y: y - 39 * bk(w), vx: sd * (6 + Math.random() * 8), vy: 10 + Math.random() * 14, t: 0.45, col: 0xcfeaff }); }
+    }
+    const q = m.sayQ?.[0];
+    if (!q || !w.cs || !w.sprite.visible || w.sprite.alpha < 0.5) return;
+    if (q.wait && q.wait > 0) { q.wait -= dt; return; }
+    if (q.dur === 0 && w.bubble) return;
+    const before = w.bubble;
+    this.bubble(w, q.text, true);
+    if (!w.bubble || w.bubble === before) return; // 아직 띄울 수 없다 (몸이 덜 그려짐) — 다음 장면에 다시
+    m.sayQ!.shift();
+    if (q.dur > 0) w.bubbleT = q.dur;
+    if (q.sob) w.sobT = q.sob;
   }
   private mercLine(w: Walker, k: 'hi' | 'go' | 'low' | 'pot' | 'down' | 'up' | 'idle' | 'bye'): string { const a = X173[lang()].merc[w.merc!.kind][k]; return a[Math.floor(Math.random() * a.length)]; }
   /** 돌려보낸다 — 그때의 체력 몫 (쓰러져 있었으면 0) */
@@ -15181,7 +15256,11 @@ export class WorldScene {
     // 45차: 칼 태세에서 겹친 적을 같은 자리에 다시 누르면 그 뒤의 적으로 (모바일 · PC 공통)
     if (sword && this.pickFoeAt(gx, gy, false)) return;
     const w = this.walkerAt(gx, gy, sword) ?? this.downWalker(gx, gy, sword) ?? this.torturerAt(gx, gy); // 91차: 고문하는 괴물도 적 — PK를 켜지 않아도 누르면 친다
-    if (w?.merc && w.down <= 0) { this.famSelT = this.time; this.cancelActs(); this.hooks.mercTalk?.(); return; } // 173차 내 권속: 말 걸기 · 175차 대상으로 고름
+    if (w?.merc && w.down <= 0) { // 173차 내 권속: 말 걸기 · 175차 대상으로 고름
+      this.famSelT = this.time;
+      if (this.mercFighting(w)) { const a = X177[lang()].busy[w.merc.kind]; if (!w.said || !a.includes(w.said) || !w.bubble) this.bubble(w, a[Math.floor(Math.random() * a.length)], true); return; } // 177차: 싸우는 중엔 대화창을 열지 않는다 (한마디만)
+      this.cancelActs(); this.hooks.mercTalk?.(); return;
+    }
     if (w && w.kind === 'rmerc' && w.rmerc) { // 174차 남의 용병: 주인과 싸우는 중이거나 PK 태세면 친다 · 아니면 누구의 용병인지만
       const rid = w.rmerc.rid, owner = this.walkers.find((x) => x.kind === 'remote' && x.rid === rid);
       const pal = !!this.hooks.friendly?.(rid, owner?.rinfo);
@@ -18905,6 +18984,7 @@ export class WorldScene {
   /** 걷는 빠르기 (칸/초) — 59차: 곧장 다가설 때(closeIn)도 같은 빠르기를 쓰게 따로 뺐다 */
   private moveSpeed(w: Walker) {
     let speed = w.speed;
+    if (w.merc && this.player) { const p = this.player; speed = p.speed * (this.hooks.trait?.() === 'sprinter' ? 1.08 : 1) * (!w.target && Math.hypot(p.x - w.x, p.y - w.y) > 5 ? 1.15 : 1); } // 177차: 권속은 나와 같은 걸음 (멀어지면 조금 서둘러 따라붙는다)
     if (w.isPlayer && this.kite && w.target) speed *= 0.72; // 49차: 시위를 당긴 채 걷는 동안은 늘 느리다 — 근접이 따라붙을 수 있게
     if (w.isPlayer && this.kite && w.act) speed *= 0.35; // 30차: 쏘는 동작 동안은 크게 느려진다 — 걸으며 쏘아도 무적이 아니게 (예전 0.8)
     if (w.flee > 0) speed = 1.9;
@@ -19189,6 +19269,7 @@ export class WorldScene {
         const [tx2, ty2] = iso(w.target.x, w.target.y), q = Math.sin((w.lungeT / 0.1) * Math.PI) * 4, L = Math.hypot(tx2 - sx, ty2 - sy) || 1;
         lx = ((tx2 - sx) / L) * q; ly = ((ty2 - sy) / L) * q; w.lungeT -= dt;
       }
+      if (w.sobT && w.sobT > 0 && w.down <= 0) ly += Math.abs(Math.sin(this.time * 13)) * 1.1 * bk(w); // 177차: 흐느끼며 어깨가 들썩인다
       // 43차: 마지막 일격에 날아가는 몸 — 포물선으로 떴다가 떨어지며 살짝 돈다. 땅에 닿으면 쿵 · 먼지
       let fy = 0;
       if (w.fly) {
@@ -19277,29 +19358,53 @@ export class WorldScene {
       if (w.devTail) { // 33차: 허리 뒤로 나와 살랑인다 (돌아서면 앞쪽으로 보인다)
         const back = w.dir === 'ne' || w.dir === 'nw' || w.dir === 'n';
         const flip = w.dir === 'se' || w.dir === 'e' || w.dir === 'ne' ? -1 : 1;
-        w.devTail.visible = w.down <= 0 && w.sprite.visible;
+        w.devTail.visible = w.down <= 0 && w.sprite.visible && !this.lyingUp(w); // 177차: 쓰러졌다 일어서는 동안은 숨긴다 (선 자리에 떠 있던 것)
         const tk = w.insitor ? (w.size ?? 1) : 1; // 103차 인시토르: 몸 크기만큼 꼬리도
-        w.devTail.position.set(sx + flip * 5 * BODY_K * tk, sy - (w.tailY ?? 17) * bk(w));
+        w.devTail.position.set(sx + sway + lx + flip * 5 * BODY_K * tk, sy + ly - fy - (w.tailY ?? 17) * bk(w)); // 177차: 몸이 앞으로 나가거나 떠오르면 꼬리도
         w.devTail.scale.set(0.5 * BODY_K * flip * tk, 0.5 * BODY_K * tk);
         w.devTail.rotation = Math.sin(this.time * 2.1 + w.home[0]) * 0.22 * flip;
         w.devTail.zIndex = w.x + w.y + (back ? 0.004 : -0.004);
       }
       if (w.wings) {
         const up = w.dir === 'ne' || w.dir === 'nw' || w.dir === 'n';
-        w.wings.visible = w.down <= 0 && w.sprite.visible;
+        const side = w.dir === 'e' || w.dir === 'w';
         const seat = w.still === 'lotus' || w.still === 'sit' || w.still === 'doze' ? 14 : 0; // 34차: 앉은 천사는 어깨가 낮다 (날개가 머리 위에 떠 있던 것)
-        w.wings.position.set(sx, sy - hov - (27 - seat) * bk(w) - (w.wingK ? (w.wingK - 1) * 6 * BODY_K : 0)); // 55차: 떠 있는 만큼
+        const ox = sway + lx, oy = ly - fy; // 177차: 때리며 반 걸음 나가는 몸 · 날아가는 몸을 날개도 따라간다
+        w.wings.visible = w.down <= 0 && w.sprite.visible && !this.lyingUp(w); // 177차: 쓰러졌다 일어서는 동안(누운 몸)은 숨긴다 — 선 자리에 날개만 떠 있던 것
         w.wings.alpha = w.sprite.alpha;
         w.wings.zIndex = w.x + w.y + (up ? 0.002 : -0.002);
-        const wk = 0.5 * BODY_K * (w.wingK ?? 1) * (seat ? 0.86 : 1);
-        let open = 1;
-        if (w.tail?.kind === 'accubus') { // 54차 아큐버스 날개: 사이에 따라 편다 — 연인은 활짝 · 친구는 반쯤 · 가족은 감싸듯 접고 · 홀로는 늘어뜨린다
-          const am = this.accMode, near = Math.hypot(this.player.x - w.x, this.player.y - w.y) < 2.5;
-          const want = am === 'lover' ? (near ? 1.22 : 1.08) : am === 'friend' ? 0.84 : am === 'family' ? 0.6 : am === 'alone' ? 0.46 : 0.9;
-          w.wingOpen = (w.wingOpen ?? want) + (want - (w.wingOpen ?? want)) * Math.min(1, dt * 2.5);
-          open = w.wingOpen;
+        if (w.wingFold) {
+          // 177차 권속의 접힌 날개: 어깨에 붙어 작게. 치는 순간 반쯤 펼쳐 퍼덕이고(몸과 함께) · 맞으면 움찔 · 걸을 땐 살짝 들썩
+          const an = w.act?.anim, atk = !!an && an !== 'hit' && an !== 'fall' && an !== 'gest' && an !== 'doze';
+          w.wingFlap = Math.max(0, (w.wingFlap ?? 0) + ((atk ? 1 : 0) - (w.wingFlap ?? 0)) * Math.min(1, dt * (atk ? 16 : 5)));
+          const fl = w.wingFlap, hurt = an === 'hit' || w.hurtT > 0 ? Math.sin(this.time * 46) * 0.07 : 0;
+          const k = 0.5 * bk(w) * (seat ? 0.92 : 1), bob = moving ? Math.sin(this.time * 9 + w.home[1]) * 0.6 : Math.sin(this.time * 2 + w.home[1]) * 0.3;
+          const g0 = w.wingGhost ? Math.min(1, w.wingGhost.t / 1.6) : 1;
+          w.wings.position.set(sx + ox, sy + oy - hov - (27 - seat) * bk(w) - fl * 2.2 * BODY_K + bob);
+          w.wings.scale.set(k * (side ? 0.62 : 1) * (1 + fl * 0.38) * (0.4 + 0.6 * g0), k * (1 - fl * 0.08) * (0.4 + 0.6 * g0));
+          w.wings.rotation = hurt;
+          w.wings.alpha = w.sprite.alpha * g0;
+          if (w.wingGhost) { // 첫 소환: 펼친 날개가 접히며 작아지다 사라진다
+            const gh = w.wingGhost, q = Math.min(1, (gh.t += w.cs ? dt : 0) / 1.6), e = q * q * (3 - 2 * q);
+            gh.s.visible = w.wings.visible && q < 1;
+            gh.s.position.set(sx + ox, sy + oy - hov - 27 * bk(w) - (gh.k - 1) * 6 * BODY_K * (1 - e));
+            gh.s.scale.set(0.5 * BODY_K * gh.k * (1 - 0.72 * e) * (side ? 0.55 : 1), 0.5 * BODY_K * gh.k * (1 - 0.55 * e));
+            gh.s.alpha = w.sprite.alpha * (1 - e);
+            gh.s.zIndex = w.wings.zIndex - 0.0001;
+            if (q >= 1) { gh.s.destroy(); w.wingGhost = undefined; }
+          }
+        } else {
+          w.wings.position.set(sx + ox, sy + oy - hov - (27 - seat) * bk(w) - (w.wingK ? (w.wingK - 1) * 6 * BODY_K : 0)); // 55차: 떠 있는 만큼
+          const wk = 0.5 * BODY_K * (w.wingK ?? 1) * (seat ? 0.86 : 1);
+          let open = 1;
+          if (w.tail?.kind === 'accubus') { // 54차 아큐버스 날개: 사이에 따라 편다 — 연인은 활짝 · 친구는 반쯤 · 가족은 감싸듯 접고 · 홀로는 늘어뜨린다
+            const am = this.accMode, near = Math.hypot(this.player.x - w.x, this.player.y - w.y) < 2.5;
+            const want = am === 'lover' ? (near ? 1.22 : 1.08) : am === 'friend' ? 0.84 : am === 'family' ? 0.6 : am === 'alone' ? 0.46 : 0.9;
+            w.wingOpen = (w.wingOpen ?? want) + (want - (w.wingOpen ?? want)) * Math.min(1, dt * 2.5);
+            open = w.wingOpen;
+          }
+          w.wings.scale.set(wk * (side ? 0.55 : 1) * open, wk * (0.88 + 0.12 * Math.min(1.2, open)) * (1 + Math.sin(this.time * (moving ? 6 : 2.2) + w.home[1]) * 0.07 * open));
         }
-        w.wings.scale.set(wk * (w.dir === 'e' || w.dir === 'w' ? 0.55 : 1) * open, wk * (0.88 + 0.12 * Math.min(1.2, open)) * (1 + Math.sin(this.time * (moving ? 6 : 2.2) + w.home[1]) * 0.07 * open));
       }
       if (w.flashT && w.flashT > 0) { w.flashT -= dt; w.sprite.tint = GFX_COMPAT ? 0xffe0d0 : 0xffffff; if (!GFX_COMPAT && w.sprite.blendMode !== 'add') w.sprite.blendMode = 'add'; }
       else { if (w.sprite.blendMode !== 'normal') w.sprite.blendMode = 'normal'; if (w.hurtT > 0) { w.hurtT -= dt; w.sprite.tint = 0xff7a6a; } else w.sprite.tint = w.baseTint ?? 0xffffff; }

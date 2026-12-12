@@ -479,6 +479,132 @@ export function spadeTailTexture(color: number, tip: number): Texture {
   spadeTex.set(key, t);
   return t;
 }
+
+/**
+ * 177차 권속의 접힌 날개 — 계약에 묶여 자유를 잃은 날개: 어깨 뒤로 바짝 접혀 작고, 손목뼈에는 검은 쇠고리.
+ * 앞에서 보면 어깨 위로 손목 마디와 옆구리로 깃 끝만 살짝 보여 싸우는 몸을 가리지 않는다. 뒤에서 보면 등에 포개진 두 날개.
+ * 기준점 = 어깨 (FOLD_ANCHOR) · 2배 밀도 (펼친 날개와 같다)
+ */
+export const FOLD_ANCHOR: [number, number] = [0.5, 22 / 66];
+const foldTex = new Map<string, Texture>();
+function cuff(g: CanvasRenderingContext2D, x: number, y: number, sd: number) {
+  g.save(); g.translate(x, y); g.rotate(sd * 0.5);
+  g.fillStyle = '#25202a'; g.beginPath(); g.ellipse(0, 0, 4.4, 2.8, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#5c5460'; g.beginPath(); g.ellipse(0, -0.9, 3.6, 1.3, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#a49aa6'; g.fillRect(-sd * 2.2 - 0.6, -1.6, 1.4, 1.1);
+  g.restore();
+}
+export function foldWingTexture(color: number): Texture {
+  const key = 'f' + color;
+  const hit = foldTex.get(key);
+  if (hit) return hit;
+  const W = 66, H = 66, cx = W / 2, ay = 22;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d')!;
+  const rgb = [(color >> 16) & 255, (color >> 8) & 255, color & 255];
+  const col = (k: number) => `rgb(${Math.min(255, Math.round(rgb[0] * k))},${Math.min(255, Math.round(rgb[1] * k))},${Math.min(255, Math.round(rgb[2] * k))})`;
+  const lerp = (a: [number, number], b: [number, number], t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  /** 깃 하나 (펼친 날개와 같은 잎 모양) — 밑동 b · 각도 th (아래가 0, 바깥이 +, 몸 쪽이 −) */
+  const feather = (b: [number, number], sd: number, th: number, L: number, w: number, k: number) => {
+    const dx = Math.sin(th) * sd, dy = Math.cos(th);
+    const px = -dy * sd, py = dx * sd;
+    const tip: [number, number] = [b[0] + dx * L, b[1] + dy * L];
+    const m = (f: number, s2: number): [number, number] => [b[0] + dx * L * f + px * w * s2, b[1] + dy * L * f + py * w * s2];
+    g.beginPath();
+    g.moveTo(...m(0, -0.5));
+    g.quadraticCurveTo(...m(0.55, -0.62), ...m(0.86, -0.32));
+    g.lineTo(...tip);
+    g.lineTo(...m(0.86, 0.36));
+    g.quadraticCurveTo(...m(0.5, 0.6), ...m(0, 0.5));
+    g.closePath();
+    g.fillStyle = col(k); g.fill();
+    g.strokeStyle = col(k * 0.68); g.lineWidth = 1.2; g.stroke();
+    g.strokeStyle = col(k * 1.08); g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(...m(0.1, 0)); g.lineTo(...m(0.74, 0)); g.stroke();
+  };
+  for (const sd of [-1, 1]) {
+    const S: [number, number] = [cx + sd * 5, ay + 2]; // 어깨뼈
+    const Wr: [number, number] = [cx + sd * 15, ay - 10]; // 접혀 솟은 손목
+    const Hd: [number, number] = [cx + sd * 21, ay + 1]; // 손 끝 (첫째 깃이 붙는 바깥 끝 — 접혀서 아래로)
+    // 1) 첫째 깃: 손목 → 손 끝에 붙어 몸 쪽 아래로 모인다 (허리 아래에서 끝 · 바깥 것이 길다)
+    for (let f = 0; f < 4; f++) { const t = f / 3; feather(lerp(Wr, Hd, t), sd, -0.3 + t * 0.06, 27 + t * 8, 9, 0.8 + t * 0.04); }
+    // 2) 둘째 깃: 어깨 → 손목, 거의 곧게 아래로 (첫째 깃 위에 포개진다)
+    for (let f = 0; f < 3; f++) { const t = 0.2 + (f / 2) * 0.75; feather(lerp(S, Wr, t), sd, -0.1 - t * 0.06, 16 + t * 10, 9.5, 0.9); }
+    // 3) 덮깃: 날개뼈 밑 짧은 비늘 깃
+    for (let f = 0; f < 4; f++) { const t = f / 3; const b2 = t < 0.67 ? lerp(S, Wr, 0.3 + (t / 0.67) * 0.7) : lerp(Wr, Hd, (t - 0.67) / 0.33 * 0.5); feather([b2[0], b2[1] + 2], sd, -0.05 + t * 0.12, 9, 8, 0.98); }
+    // 4) 날개뼈 띠: 어깨 → 손목 → 손 끝
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const [lw, k] of [[5.5, 0.7], [3.6, 1.06]] as const) {
+      g.strokeStyle = col(k); g.lineWidth = lw;
+      g.beginPath(); g.moveTo(...S); g.quadraticCurveTo(cx + sd * 6, ay - 8, ...Wr); g.quadraticCurveTo(cx + sd * 21, ay - 9, ...Hd); g.stroke();
+    }
+    cuff(g, Wr[0] + sd * 1, Wr[1] + 0.5, sd); // 177차: 계약의 쇠고리 (손목 마디에)
+  }
+  crispen(g, W, H, [Math.round(rgb[0] * 0.35), Math.round(rgb[1] * 0.33), Math.round(rgb[2] * 0.3)]);
+  const t = Texture.from(c);
+  t.source.scaleMode = 'nearest';
+  foldTex.set(key, t);
+  return t;
+}
+/** 177차 권속 서큐버스의 접힌 박쥐 날개: 손목이 어깨 위로 솟고 손가락뼈 넷이 우산처럼 접혀 아래로 · 막은 주름져 겹친다 (기준점 FOLD_ANCHOR) */
+export function foldSuccWingTexture(membrane: number, bone: number): Texture {
+  const key = 's' + membrane + ':' + bone;
+  const hit = foldTex.get(key);
+  if (hit) return hit;
+  const W = 66, H = 66, cx = W / 2, ay = 22;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d')!;
+  const rgb = (v: number) => [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+  const col = (v: number, k: number) => { const a = rgb(v); return `rgb(${a.map((x) => Math.min(255, Math.round(x * k))).join(',')})`; };
+  for (const sd of [-1, 1]) {
+    const S: [number, number] = [cx + sd * 6, ay + 2];
+    const Wr: [number, number] = [cx + sd * 17, ay - 13];
+    const F: [number, number][] = [[cx + sd * 24, ay + 6], [cx + sd * 23, ay + 21], [cx + sd * 18, ay + 31], [cx + sd * 11, ay + 27]];
+    const B: [number, number] = [cx + sd * 7, ay + 15];
+    // 막: 손목 → 손가락 끝마다 안으로 패인 물결 → 몸 쪽 아래
+    g.beginPath(); g.moveTo(...S); g.quadraticCurveTo(cx + sd * 9, ay - 8, ...Wr); g.lineTo(...F[0]);
+    const pts = [...F, B];
+    for (let k = 1; k < pts.length; k++) {
+      const a = pts[k - 1], b = pts[k], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      g.quadraticCurveTo(mx + (Wr[0] - mx) * 0.22, my + (Wr[1] - my) * 0.22, b[0], b[1]);
+    }
+    g.closePath();
+    const gr = g.createRadialGradient(Wr[0], Wr[1], 2, Wr[0], Wr[1], 40);
+    gr.addColorStop(0, col(membrane, 1.3)); gr.addColorStop(0.5, col(membrane, 0.95)); gr.addColorStop(1, col(membrane, 0.6));
+    g.fillStyle = gr; g.fill();
+    // 접힌 주름: 손가락뼈 사이마다 어두운 골
+    g.lineCap = 'round';
+    for (let k = 0; k < F.length - 1; k++) {
+      const a = F[k], b = F[k + 1], m: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      g.strokeStyle = col(membrane, 0.55); g.lineWidth = 1;
+      g.beginPath(); g.moveTo(Wr[0] + (m[0] - Wr[0]) * 0.25, Wr[1] + (m[1] - Wr[1]) * 0.25); g.lineTo(Wr[0] + (m[0] - Wr[0]) * 0.82, Wr[1] + (m[1] - Wr[1]) * 0.82); g.stroke();
+    }
+    // 손가락뼈 넷
+    for (const f of F) {
+      g.strokeStyle = col(bone, 1.15); g.lineWidth = 2;
+      g.beginPath(); g.moveTo(...Wr); g.lineTo(Wr[0] + (f[0] - Wr[0]) * 0.55, Wr[1] + (f[1] - Wr[1]) * 0.55); g.stroke();
+      g.lineWidth = 1.2; g.beginPath(); g.moveTo(Wr[0] + (f[0] - Wr[0]) * 0.5, Wr[1] + (f[1] - Wr[1]) * 0.5); g.lineTo(...f); g.stroke();
+      g.strokeStyle = col(bone, 1.9); g.lineWidth = 0.7;
+      g.beginPath(); g.moveTo(Wr[0], Wr[1] - 0.6); g.lineTo(Wr[0] + (f[0] - Wr[0]) * 0.45, Wr[1] + (f[1] - Wr[1]) * 0.45 - 0.6); g.stroke();
+    }
+    // 팔뼈 (어깨 → 손목) + 손목 마디 + 작은 갈고리
+    g.strokeStyle = col(bone, 1); g.lineWidth = 4.2;
+    g.beginPath(); g.moveTo(...S); g.quadraticCurveTo(cx + sd * 9, ay - 8, ...Wr); g.stroke();
+    g.strokeStyle = col(bone, 1.8); g.lineWidth = 1;
+    g.beginPath(); g.moveTo(S[0], S[1] - 1.5); g.quadraticCurveTo(cx + sd * 8.5, ay - 9.5, Wr[0], Wr[1] - 1.5); g.stroke();
+    g.fillStyle = col(bone, 2.2);
+    g.beginPath(); g.moveTo(Wr[0] - sd * 1.2, Wr[1] - 1.5); g.quadraticCurveTo(Wr[0] + sd * 0.8, Wr[1] - 5, Wr[0] + sd * 4, Wr[1] - 5.2); g.lineTo(Wr[0] + sd * 1.6, Wr[1] - 0.6); g.closePath(); g.fill();
+    cuff(g, Wr[0] - sd * 3.5, Wr[1] + 3.2, sd); // 177차: 계약의 쇠고리
+  }
+  const e = rgb(bone);
+  crispen(g, W, H, [Math.round(e[0] * 0.35), Math.round(e[1] * 0.3), Math.round(e[2] * 0.3)]);
+  const t = Texture.from(c);
+  t.source.scaleMode = 'nearest';
+  foldTex.set(key, t);
+  return t;
+}
 /** 22차: 머리 위의 작은 뿔 한 쌍 */
 const hornTex = new Map<number, Texture>();
 /** 33차: 악마 꼬리 — 허리에서 나와 S자로 휘다가 끝이 세모(스페이드) (2배 크기, 반으로 줄여 쓴다 · 기준점 = 왼쪽 밑동) */

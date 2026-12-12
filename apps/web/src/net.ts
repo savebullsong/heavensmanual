@@ -171,7 +171,7 @@ export async function adClaim(): Promise<number> {
 }
 
 // ───────── 173차 우주새 깃털 장부 (계정마다 서버가 센다) — 함수가 아직 없으면 error 'off' ─────────
-export type FeatherFn = 'hm_feather_me' | 'hm_feather_buy' | 'hm_feather_use' | 'hm_feather_found';
+export type FeatherFn = 'hm_feather_me' | 'hm_feather_buy' | 'hm_feather_use' | 'hm_feather_found' | 'hm_feather_trade' | 'hm_feather_trade_state'; // 177차 깃털 상품 거래
 export async function featherRpc(fn: FeatherFn, args: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
   const a = account();
   if (!a) return { ok: false, error: 'login' };
