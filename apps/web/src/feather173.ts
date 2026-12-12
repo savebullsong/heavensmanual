@@ -1,5 +1,5 @@
 /**
- * 173차 우주새 깃털 — 깃털 장부 · 깃털 상품 · 깃털 용병 · 부활의 기적 · 즉시 환생권 · 지옥 엘리베이터 이용권
+ * 173차 우주새 깃털 — 깃털 장부 · 깃털 상품 · 깃털 권속 · 부활의 기적 · 즉시 환생권 · 지옥 엘리베이터 이용권
  *
  * 깃털은 계정마다 서버 장부(tools/sql/r173_feather.sql)에 적힌다. 가방 물건이 아니라서 거래 · 떨굼 · 저장본 고치기로 늘지 않는다.
  * 값은 서버가 정한다 (hm_feather_me 의 price). 여기 F_PRICE 는 서버에 닿기 전 · 시험용 장부의 값.
@@ -25,7 +25,7 @@ export interface FState {
   dup?: boolean; have?: number; need?: number; found?: number | null;
 }
 export const F_PRICE: FState['price'] = { lift: 20, liftN: 10, gate: 100, ration: 100, acubus: 100, rebirth: 100, miracle: 5, days: 30 };
-/** 용병의 몫: 내 공격 · 방어 · 체력의 7할 */
+/** 권속의 몫: 내 공격 · 방어 · 체력의 7할 */
 export const MERC_SHARE = 0.7;
 /** 부활 뒤 무적 · 살아난 사람이 공격하지 못하는 시간(초) */
 export const RISE_GUARD = 3;
@@ -62,7 +62,7 @@ const M = (o: MercLines) => o;
 export const X173: Record<Lang, T173> = {
   ko: {
     tab: '깃털 상품', bagTab: '깃털', mine: '우주새 깃털 {n}개', loading: '우주새가 장부를 펼치는 중…',
-    name: { feather: '우주새 깃털', lift: '지옥 엘리베이터 이용권 10장', gate: '관문 서큐버스 용병', ration: '배급 서큐버스 용병', acubus: '아큐버스 용병', rebirth: '즉시 환생권', miracle: '부활의 기적' },
+    name: { feather: '우주새 깃털', lift: '지옥 엘리베이터 이용권 10장', gate: '관문 서큐버스 권속', ration: '배급 서큐버스 권속', acubus: '아큐버스 권속', rebirth: '즉시 환생권', miracle: '부활의 기적' },
     desc: {
       feather: '우주새의 장부에 적히는 깃털. 깃털 상품은 이것으로만 산다.',
       lift: '지옥에서 쓰면 관리자 엘리베이터가 곁에 내려앉는다. 가 본 층 어디로든 · 한 번에 한 장.',
@@ -70,7 +70,7 @@ export const X173: Record<Lang, T173> = {
       ration: '지옥에서만 · 30일 · 채찍. 내 공격 · 방어 · 체력의 7할로 곁에서 싸운다.',
       acubus: '지옥에서만 · 30일 · 장검. 내 공격 · 방어 · 체력의 7할로 곁에서 싸운다.',
       rebirth: '천국 · 지옥에서 환생 로비를 거치지 않고 바로 다시 태어난다.',
-      miracle: '쓰러진 나 · 다른 사람 · 용병 · 인형 · 길들인 짐승을 그 자리에서 일으킨다. 현실 · 지옥.',
+      miracle: '쓰러진 나 · 다른 사람 · 권속 · 인형 · 길들인 짐승을 그 자리에서 일으킨다. 현실 · 지옥.',
     },
     price: '깃털 {n}', soon: '준비 중', adminFree: '관리자 · 무료로 받기', adminQty: '깃털 {n}개 받기', adminGot: '깃털 {n}개를 받았다. (시험용)',
     shopLine: {
@@ -89,8 +89,8 @@ export const X173: Record<Lang, T173> = {
     qtyTitle: '몇 개 살까요', qtyHave: '내 깃털 {n}', qtyAfter: '산 뒤 {n}', qtyBuy: '깃털 {p}로 사기', qtyBack: '뒤로',
     nameAsk: '이름을 지어 주세요', nameNote: '1~12자 · 꺾쇠 · 중괄호는 쓸 수 없다.', namePh: '이름', nameBad: '이름은 1~12자 · 꺾쇠 · 중괄호는 쓸 수 없다.', nameGo: '깃털 {p}로 계약하기',
     bagNone: '아직 깃털 상품이 없다. 우주새 · 유황새 · 천국의 가게에서 깃털로 산다.',
-    secMerc: '용병 계약', secPass: '이용권', daysLeft: '{d}일 남음', mercOut: '곁에 있다', mercRest: '쉬는 중', mercDown: '쓰러져 있다',
-    mercCall: '부르기', mercSend: '돌려보내기', mercGone: '{name}이(가) 깃털 사이로 흩어져 돌아갔다.', mercOne: '용병은 한 번에 하나만 곁에 둔다. 지금 곁의 용병({name})은 돌려보낸다.', mercExpired: '{name}의 계약이 끝났다. 깃털이 흩어지며 사라진다.',
+    secMerc: '권속 계약', secPass: '이용권', daysLeft: '{d}일 남음', mercOut: '곁에 있다', mercRest: '쉬는 중', mercDown: '쓰러져 있다',
+    mercCall: '부르기', mercSend: '돌려보내기', mercGone: '{name}이(가) 깃털 사이로 흩어져 돌아갔다.', mercOne: '권속은 한 번에 하나만 곁에 둔다. 지금 곁의 권속({name})은 돌려보낸다.', mercExpired: '{name}의 계약이 끝났다. 깃털이 흩어지며 사라진다.',
     use: '쓰기', have: '{n}개', owned: '가진 것 {n}',
     hellOnly: '지옥에서만 쓸 수 있다.', afterOnly: '천국이나 지옥에서만 쓸 수 있다.', notNow: '지금은 쓸 수 없다.', inFight: '싸우는 중에는 쓸 수 없다.', crusade: '노을과 내려온 정벌 중에는 쓸 수 없다.', noInside: '건물 안에서는 쓸 수 없다.', stillDead: '쓰러져 있다. 먼저 일어서야 한다.',
     liftAsk: '몇 층으로 갈까. (가 본 층만)', liftFloor: '{n}층 · {name}', liftStay: '타지 않는다', liftNone: '아직 다른 층에 가 본 적이 없다.', liftUsed: '이용권 한 장을 넣었다. 문이 닫힌다. (남은 {n}장)', liftArrive: '띵 — {n}층.', liftCome: '머리 위에서 쇳소리가 난다. 관리자 엘리베이터가 내려앉는다.',
@@ -163,7 +163,7 @@ export const X173: Record<Lang, T173> = {
   },
   th: {
     tab: 'สินค้าขนนก', bagTab: 'ขนนก', mine: 'ขนนกจักรวาล {n} เส้น', loading: 'นกจักรวาลกำลังเปิดสมุดบัญชี…',
-    name: { feather: 'ขนนกจักรวาล', lift: 'บัตรลิฟต์นรก 10 ใบ', gate: 'ทหารรับจ้างซัคคิวบัสประตูด่าน', ration: 'ทหารรับจ้างซัคคิวบัสแจกปันส่วน', acubus: 'ทหารรับจ้างแอคคิวบัส', rebirth: 'บัตรเกิดใหม่ทันที', miracle: 'ปาฏิหาริย์คืนชีพ' },
+    name: { feather: 'ขนนกจักรวาล', lift: 'บัตรลิฟต์นรก 10 ใบ', gate: 'ภูตรับใช้ซัคคิวบัสประตูด่าน', ration: 'ภูตรับใช้ซัคคิวบัสแจกปันส่วน', acubus: 'ภูตรับใช้แอคคิวบัส', rebirth: 'บัตรเกิดใหม่ทันที', miracle: 'ปาฏิหาริย์คืนชีพ' },
     desc: {
       feather: 'ขนนกที่จดไว้ในสมุดบัญชีของนกจักรวาล ใช้ซื้อสินค้าขนนกได้อย่างเดียว',
       lift: 'ใช้ในนรกแล้วลิฟต์ของผู้คุมจะลงมาข้างตัว ไปชั้นไหนก็ได้ที่เคยไป · ครั้งละหนึ่งใบ',
@@ -171,7 +171,7 @@ export const X173: Record<Lang, T173> = {
       ration: 'ในนรกเท่านั้น · 30 วัน · แส้ สู้ข้างกายด้วยพลังโจมตี ป้องกัน และพลังชีวิต 70% ของเรา',
       acubus: 'ในนรกเท่านั้น · 30 วัน · ดาบยาว สู้ข้างกายด้วยพลังโจมตี ป้องกัน และพลังชีวิต 70% ของเรา',
       rebirth: 'เกิดใหม่ทันทีจากสวรรค์หรือนรก โดยไม่ต้องผ่านล็อบบี้เกิดใหม่',
-      miracle: 'ปลุกร่างที่ล้มอยู่ให้ลุกขึ้นตรงนั้น ทั้งตัวเรา คนอื่น ทหารรับจ้าง หุ่นเชิด และสัตว์ที่เลี้ยงไว้ · โลกจริงและนรก',
+      miracle: 'ปลุกร่างที่ล้มอยู่ให้ลุกขึ้นตรงนั้น ทั้งตัวเรา คนอื่น ภูตรับใช้ หุ่นเชิด และสัตว์ที่เลี้ยงไว้ · โลกจริงและนรก',
     },
     price: 'ขนนก {n}', soon: 'เร็วๆ นี้', adminFree: 'ผู้ดูแล · รับฟรี', adminQty: 'รับขนนก {n} เส้น', adminGot: 'ได้รับขนนก {n} เส้น (ทดสอบ)',
     shopLine: {
@@ -190,8 +190,8 @@ export const X173: Record<Lang, T173> = {
     qtyTitle: 'จะซื้อกี่ชิ้น', qtyHave: 'ขนนกของเรา {n}', qtyAfter: 'หลังซื้อ {n}', qtyBuy: 'ซื้อด้วยขนนก {p}', qtyBack: 'กลับ',
     nameAsk: 'ตั้งชื่อให้หน่อย', nameNote: '1–12 ตัวอักษร · ห้ามใช้วงเล็บแหลมหรือปีกกา', namePh: 'ชื่อ', nameBad: 'ชื่อ 1–12 ตัวอักษร ห้ามใช้วงเล็บแหลมหรือปีกกา', nameGo: 'ทำสัญญาด้วยขนนก {p}',
     bagNone: 'ยังไม่มีสินค้าขนนก ซื้อได้ด้วยขนนกที่ร้านนกจักรวาล ร้านนกกำมะถัน และร้านบนสวรรค์',
-    secMerc: 'สัญญาทหารรับจ้าง', secPass: 'บัตร', daysLeft: 'เหลือ {d} วัน', mercOut: 'อยู่ข้างกาย', mercRest: 'กำลังพัก', mercDown: 'ล้มอยู่',
-    mercCall: 'เรียก', mercSend: 'ส่งกลับ', mercGone: '{name} สลายไปในเส้นขนนกแล้วกลับไป', mercOne: 'มีทหารรับจ้างข้างกายได้ทีละหนึ่ง จะส่งตัวที่อยู่ตอนนี้ ({name}) กลับไป', mercExpired: 'สัญญาของ {name} หมดแล้ว ขนนกกระจายหายไป',
+    secMerc: 'สัญญาภูตรับใช้', secPass: 'บัตร', daysLeft: 'เหลือ {d} วัน', mercOut: 'อยู่ข้างกาย', mercRest: 'กำลังพัก', mercDown: 'ล้มอยู่',
+    mercCall: 'เรียก', mercSend: 'ส่งกลับ', mercGone: '{name} สลายไปในเส้นขนนกแล้วกลับไป', mercOne: 'มีภูตรับใช้ข้างกายได้ทีละหนึ่ง จะส่งตัวที่อยู่ตอนนี้ ({name}) กลับไป', mercExpired: 'สัญญาของ {name} หมดแล้ว ขนนกกระจายหายไป',
     use: 'ใช้', have: '{n} ชิ้น', owned: 'มีอยู่ {n}',
     hellOnly: 'ใช้ได้ในนรกเท่านั้น', afterOnly: 'ใช้ได้บนสวรรค์หรือในนรกเท่านั้น', notNow: 'ตอนนี้ใช้ไม่ได้', inFight: 'ใช้ระหว่างต่อสู้ไม่ได้', crusade: 'ใช้ไม่ได้ระหว่างการปราบที่ลงมากับโนอึล', noInside: 'ใช้ในอาคารไม่ได้', stillDead: 'ยังล้มอยู่ ต้องลุกขึ้นก่อน',
     liftAsk: 'จะไปชั้นไหน (เฉพาะชั้นที่เคยไป)', liftFloor: 'ชั้น {n} · {name}', liftStay: 'ไม่ขึ้น', liftNone: 'ยังไม่เคยไปชั้นอื่นเลย', liftUsed: 'ใส่บัตรหนึ่งใบแล้ว ประตูกำลังปิด (เหลือ {n} ใบ)', liftArrive: 'ติ๊ง — ชั้น {n}', liftCome: 'มีเสียงเหล็กดังเหนือหัว ลิฟต์ของผู้คุมกำลังลงมา',
@@ -264,7 +264,7 @@ export const X173: Record<Lang, T173> = {
   },
   en: {
     tab: 'Feather goods', bagTab: 'Feathers', mine: '{n} Cosmic Bird feathers', loading: 'The Cosmic Bird is opening its ledger…',
-    name: { feather: 'Cosmic Bird feather', lift: 'Hell elevator pass ×10', gate: 'Gate Succubus mercenary', ration: 'Ration Succubus mercenary', acubus: 'Accubus mercenary', rebirth: 'Instant rebirth pass', miracle: 'Miracle of Resurrection' },
+    name: { feather: 'Cosmic Bird feather', lift: 'Hell elevator pass ×10', gate: 'Gate Succubus familiar', ration: 'Ration Succubus familiar', acubus: 'Accubus familiar', rebirth: 'Instant rebirth pass', miracle: 'Miracle of Resurrection' },
     desc: {
       feather: 'A feather written into the Cosmic Bird’s ledger. Feather goods can only be bought with these.',
       lift: 'Use it in Hell and the wardens’ elevator settles beside you. Any floor you have visited · one pass per ride.',
@@ -272,7 +272,7 @@ export const X173: Record<Lang, T173> = {
       ration: 'Hell only · 30 days · whip. Fights beside you with 70% of your attack, defence and health.',
       acubus: 'Hell only · 30 days · longsword. Fights beside you with 70% of your attack, defence and health.',
       rebirth: 'Be reborn straight from Heaven or Hell without passing through the rebirth lobby.',
-      miracle: 'Raises a fallen body where it lies — you, another player, a mercenary, a puppet or a tamed beast. Earth and Hell.',
+      miracle: 'Raises a fallen body where it lies — you, another player, a familiar, a puppet or a tamed beast. Earth and Hell.',
     },
     price: '{n} feathers', soon: 'Coming soon', adminFree: 'Admin · take for free', adminQty: 'Take {n} feathers', adminGot: 'Received {n} feathers. (test)',
     shopLine: {
@@ -291,8 +291,8 @@ export const X173: Record<Lang, T173> = {
     qtyTitle: 'How many?', qtyHave: 'Your feathers {n}', qtyAfter: 'After {n}', qtyBuy: 'Buy for {p} feathers', qtyBack: 'Back',
     nameAsk: 'Give her a name', nameNote: '1–12 characters · no angle brackets or braces.', namePh: 'Name', nameBad: 'Names are 1–12 characters, without angle brackets or braces.', nameGo: 'Sign for {p} feathers',
     bagNone: 'No feather goods yet. Buy them with feathers at the Cosmic Bird, the Sulphur Bird or the shop in Heaven.',
-    secMerc: 'Mercenary contracts', secPass: 'Passes', daysLeft: '{d} days left', mercOut: 'At your side', mercRest: 'Resting', mercDown: 'Fallen',
-    mercCall: 'Call', mercSend: 'Send back', mercGone: '{name} scattered into feathers and went back.', mercOne: 'Only one mercenary at a time. Your current one ({name}) will be sent back.', mercExpired: '{name}’s contract has ended. She vanishes in a scatter of feathers.',
+    secMerc: 'Familiar contracts', secPass: 'Passes', daysLeft: '{d} days left', mercOut: 'At your side', mercRest: 'Resting', mercDown: 'Fallen',
+    mercCall: 'Call', mercSend: 'Send back', mercGone: '{name} scattered into feathers and went back.', mercOne: 'Only one familiar at a time. Your current one ({name}) will be sent back.', mercExpired: '{name}’s contract has ended. She vanishes in a scatter of feathers.',
     use: 'Use', have: '×{n}', owned: 'You have {n}',
     hellOnly: 'Can only be used in Hell.', afterOnly: 'Can only be used in Heaven or Hell.', notNow: 'Can’t use that right now.', inFight: 'Can’t use that mid-fight.', crusade: 'Can’t use that during a crusade with Noeul.', noInside: 'Can’t use that indoors.', stillDead: 'You’re down. Get up first.',
     liftAsk: 'Which floor? (visited floors only)', liftFloor: 'Floor {n} · {name}', liftStay: 'Don’t get in', liftNone: 'You haven’t been to any other floor yet.', liftUsed: 'You feed in one pass. The doors close. ({n} left)', liftArrive: 'Ding — floor {n}.', liftCome: 'Iron groans overhead. The wardens’ elevator settles down.',
@@ -578,7 +578,7 @@ export function fgIcon(k: FGood): HTMLCanvasElement {
   return out;
 }
 
-/** 173차 용병이 손에 든 무기 (세로 64×96 · 손잡이가 아래 가운데 — 닻 0.5, 0.86) */
+/** 173차 권속이 손에 든 무기 (세로 64×96 · 손잡이가 아래 가운데 — 닻 0.5, 0.86) */
 const ARMS = new Map<MercKind, HTMLCanvasElement>();
 export function mercArmCanvas(k: MercKind): HTMLCanvasElement {
   const got = ARMS.get(k); if (got) return got;

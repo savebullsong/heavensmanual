@@ -1,4 +1,5 @@
 import { artUrl } from './art.ts';
+import { captureText, textLayer, TEXT_K } from './textlayer.ts';
 // 미리 구운 거리 조각: 건물 면(1층·위층·난간), 지붕 타일, 바닥 타일, 차, 소품 (tools/sprite3d/street.py)
 // 건물 조각은 '구역 번호 × 16 + 음영'이라 건물마다 벽색·차양색·밤 창문 불빛을 따로 입힌다.
 import { Rectangle, Texture } from 'pixi.js';
@@ -199,6 +200,7 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
   c.width = W; c.height = H;
   // 29차: 가림 판정(opaqueAt)이 이 그림의 픽셀을 한 번 읽는다 — 그래픽 카드 쪽 캔버스면 읽을 때 크게 멈칫하므로 처음부터 메모리 쪽에 둔다
   const g = c.getContext('2d', { willReadFrequently: true })!;
+  const texts = captureText(g); // 175차: 간판 글씨는 3배 판으로 따로 (건물 그림은 1배)
   const img = g.createImageData(W, H);
   const D = img.data;
   const P = (x: number, y: number, z: number): [number, number] => [Math.round((x - y) * (TW / 2) - minX), Math.round((x + y) * (TH / 2) - topY - z)];
@@ -415,7 +417,7 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
     }
   }
   if (b.mafia) mafiaDoor(g, P, i0 + w / 2, j1, night); // 100차 간판 없는 사무실의 철문
-  return { canvas: c, x: minX, y: topY };
+  return { canvas: c, x: minX, y: topY, txt: textLayer(texts, TEXT_K, 32) };
 }
 // ───────────────────────── 160차 파리: 오스만 양식 건물 ─────────────────────────
 // 구운 조각(frbld): 1층+중이층 · 위층 다섯(1층 창 · 귀족층 발코니 · 창 · 창 · 5층 발코니) · 처마 돌림띠 · 지붕창. 망사르드 지붕은 면으로 그린다.
@@ -452,6 +454,7 @@ function drawParisKit(b: Building, signText: string, night: boolean, low: boolea
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d', { willReadFrequently: true })!;
+  const texts = captureText(g); // 175차: 간판 글씨는 3배 판으로 따로 (건물 그림은 1배)
   const img = g.createImageData(W, H);
   const D = img.data;
   const P = (x: number, y: number, z: number): [number, number] => [Math.round((x - y) * (TW / 2) - minX), Math.round((x + y) * (TH / 2) - topY - z)];
@@ -533,7 +536,7 @@ function drawParisKit(b: Building, signText: string, night: boolean, low: boolea
     });
   }
   if (b.rnd && nU >= 2) frRotunda(g, P, b, roofZ, nU, night, wall, trim, hs);
-  return { canvas: c, x: minX, y: topY };
+  return { canvas: c, x: minX, y: topY, txt: textLayer(texts, TEXT_K, 32) };
 }
 /** 164차 둥근 모서리: 길모퉁이 앞 모서리(i1, j1)를 반지름 R칸 사분원 기둥으로 깎는다 — 1층 가게 유리와 돌기둥 · 층마다 창 셋 · 귀족층과 5층 쇠 발코니 · 처마 · 난간, 위에 아연 돔과 꼭대기 장식 */
 function frRotunda(g: CanvasRenderingContext2D, P: (x: number, y: number, z: number) => [number, number], b: Building, roofZ: number, nU: number, night: boolean, wall: string, trim: string, hs: number) {
@@ -596,6 +599,7 @@ function drawParisGlass(b: Building, signText: string, night: boolean, low: bool
   const W = (w + d) * (TW / 2) + MX * 2, H = (w + d) * (TH / 2) + top + MT + MB;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d', { willReadFrequently: true })!;
+  const texts = captureText(g); // 175차: 간판 글씨는 3배 판으로 따로 (건물 그림은 1배)
   const P = (x: number, y: number, z: number): [number, number] => [Math.round((x - y) * (TW / 2) - minX), Math.round((x + y) * (TH / 2) - topY - z)];
   const poly = (pts: [number, number][], fill: string | CanvasGradient, a = 1) => { g.globalAlpha = a; g.beginPath(); g.moveTo(...pts[0]); for (const q of pts.slice(1)) g.lineTo(...q); g.closePath(); g.fillStyle = fill; g.fill(); g.globalAlpha = 1; };
   const r = rng(hash(i0 + 3, j0 + 11));
@@ -628,7 +632,7 @@ function drawParisGlass(b: Building, signText: string, night: boolean, low: bool
   poly([P(i0, j0, top), P(i1, j0, top), P(i1, j1, top), P(i0, j1, top)], night ? '#3a3f46' : '#8c939a');
   faceL(i0, i1, roofZ, top, night ? '#4a5058' : '#d6dbe0'); faceR(j0, j1, roofZ, top, night ? '#3c4148' : '#b4babf');
   for (let q = 0; q < Math.max(1, Math.floor((w * d) / 40)); q++) { const ui = i0 + 1 + r() * (w - 3), uj = j0 + 1 + r() * (d - 3); poly([P(ui, uj + 1, top), P(ui + 1.4, uj + 1, top), P(ui + 1.4, uj + 1, top + 10), P(ui, uj + 1, top + 10)], '#9aa1a8'); poly([P(ui + 1.4, uj, top), P(ui + 1.4, uj + 1, top), P(ui + 1.4, uj + 1, top + 10), P(ui + 1.4, uj, top + 10)], '#7c838a'); poly([P(ui, uj, top + 10), P(ui + 1.4, uj, top + 10), P(ui + 1.4, uj + 1, top + 10), P(ui, uj + 1, top + 10)], '#b8bec4'); }
-  return { canvas: c, x: minX, y: topY };
+  return { canvas: c, x: minX, y: topY, txt: textLayer(texts, TEXT_K, 32) };
 }
 /**
  * 172차 1층으로 걷어낸 오스만 건물의 윗면: 납빛 아연 평지붕 — 판 이음매 · 안뜰 쪽 채광창 · 뒤쪽 굴뚝 몇 개.

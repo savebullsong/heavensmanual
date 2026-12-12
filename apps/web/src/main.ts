@@ -75,6 +75,7 @@ import { X170c } from './i170c.ts';
 import { X170j } from './i170j.ts';
 import { X170w } from './i170w.ts';
 import { X172, HOSTEL_FEE } from './i172.ts';
+import { X175 } from './i175.ts';
 import { X174, dustTierOf, DUST_LOSS_P, DUST_LOSS_PT, HAP_RESTORE, DUST_LOSS_CAP, type MercStance } from './i174.ts';
 import { t173, fMe, fBuy, fUse, fFound, fCache, fMock, onFeather, fgIcon, daysLeft, nameOk, isMerc, FGOODS, F_PRICE, type FGood, type MercKind, type FState } from './feather173.ts'; // 173차 우주새 깃털
 import { featherSvg } from './feather.ts';
@@ -6974,6 +6975,7 @@ setInterval(() => {
       else if (bed && state.fatigue <= low + 1e-9 && !bedNearTold) { bedNearTold = true; toast(X140[lang()].restNearly); }
     }
     const add = maxHp() * rate / 60;
+    familiarRested(); // 175차 망토 · 볏짚 · 유황새 둥지에서 쉬면 권속도 가득
     if (world && scene === 'world') world.restHeal(add); else { state.hp = Math.min(maxHp() * capFrac(), (state.hp ?? 0) + add); updateHpBar(state.hp, maxHp()); }
   }
   // 154차 피로: 몸을 쓰는 동안만 쌓인다 (걷기 · 싸우기 · 일하기) — 12분에 한 칸 · 1시간 넘게 쉬지 않으면 두 배 · 덥거나 추우면 더 · 각성 중이면 절반 · 일은 업종의 고됨만큼
@@ -9510,12 +9512,13 @@ function mercSend() {
   shopMercSync();
 }
 /** 용병이 다시 선다 (나와 함께 · 기적) — frac = 체력 몫 */
-function mercAlive(frac: number, guard: boolean) {
-  const k = state.mercOut;
+function mercAlive(frac: number, guard: boolean, kIn?: MercKind) {
+  const k = kIn ?? state.mercOut;
   if (!k) return;
   const was = state.mercHp?.[k]?.dead;
   mercSet(k, frac, false);
   save(state);
+  if (k !== state.mercOut) return; // 175차: 쉬고 있던 권속은 장부만 (부르면 일어선 채로 온다)
   if (!world || !inHell()) return;
   if (world.mercWalker()) { if (was || (world.mercInfo()?.down ?? false)) world.mercRevive(frac, guard); }
   else { const sp = mercSpec(); if (sp && !world.zone.interior && world.summonMerc(sp, !was) && was) world.mercRevive(frac, guard); }
@@ -9560,6 +9563,7 @@ async function mercTalk() {
     break;
   }
   endTalk();
+  world?.famSelect(); // 175차: 말을 건 권속 = 고른 대상 (대화가 끝난 뒤 왼쪽 대상 칸에)
 }
 
 // ── 엘리베이터 이용권 ──
@@ -9689,7 +9693,7 @@ async function miracleOn(c: CorpseRef | null) {
   if (c.kind !== 'merc' && !world?.corpseStill(c)) { toast(X.mirGone); return; }
   const r = await fUse('miracle');
   if (!r.ok) { toast(fErr(r)); return; }
-  if (c.kind === 'merc') mercAlive(0.5, true);
+  if (c.kind === 'merc') mercAlive(0.5, true, c.mk);
   else if (world?.reviveCompanion(c, 0.5)) { if (c.kind === 'marion') state.marion = { key: c.key, frac: 0.5 }; else state.pet = { key: c.key, frac: 0.5 }; save(state); }
   toast(X.mirUsed.replace('{n}', String(r.miracle)), 'good');
 }
@@ -9830,7 +9834,7 @@ function featherBagPanel(): HTMLElement {
       const row = fgRow(k, X.daysLeft.replace('{d}', String(daysLeft(m.until))), () => undefined, false, `${m.name} · ${tag}${dead ? '' : ` · ${X.hp.replace('{p}', String(Math.round(fr * 100)))}`}`);
       row.querySelector('.name')!.textContent = m.name;
       row.querySelector('.effect')!.textContent = `${X.merc[k].kind} · ${tag}${dead ? '' : ` · ${X.hp.replace('{p}', String(Math.round(fr * 100)))}`}`;
-      if (dead && out) row.append(act(X.name.miracle, () => { void miracleOn({ kind: 'merc', name: m.name }); setTimeout(renderBag, 600); }, true));
+      if (dead) row.append(act(X.name.miracle, () => { void miracleOn({ kind: 'merc', name: m.name, mk: k }); setTimeout(renderBag, 600); }, true)); // 175차: 곁에 없이 쓰러져 쉬는 권속도 기적으로
       else if (out) row.append(act(X.mercSend, () => { mercSend(); renderBag(); }));
       else row.append(act(X.mercCall, () => { mercCall(k); renderBag(); }, true));
       row.classList.add('has-act');
@@ -13037,7 +13041,7 @@ async function sleepScene(text: string, look: boolean | 'heaven' | 'hell' | 'dar
     p.textContent = line; p.classList.add('on');
     await wait(Math.min(6200, 2200 + [...line].length * 55));
   }
-  if (heal) { world?.heal(maxHp()); state.hp = hpTop(); save(state); renderHud(); }
+  if (heal) { world?.heal(maxHp()); state.hp = hpTop(); familiarRested(); save(state); renderHud(); }
   el.classList.remove('show');
   setTimeout(() => el.remove(), 900);
   busy = false;
@@ -13291,7 +13295,7 @@ function showHellDeath(suicide: boolean | 'oremet' = false, why?: DeathWhy) {
   let lost: string | null = null, held: string | null = null, lostN = 1;
   if (Math.random() < 0.35 * faithDropMul(effStats().fai)) { // 78차: 신앙이 높으면 덜 떨군다 (신앙 99 → 14%)
     const worn = Object.entries(state.equip ?? {}).filter(([, k]) => !!k) as [Slot, string][];
-    const bagGear = Object.keys(state.bag ?? {}).filter((k) => (state.bag![k] ?? 0) > 0 && isGearItem(itemByKey(k)) && !itemByKey(k).wreck);
+    const bagGear = Object.keys(state.bag ?? {}).filter((k) => (state.bag![k] ?? 0) > 0 && !!itemByKey(k) && isGearItem(itemByKey(k)) && !itemByKey(k).wreck); // 175차: 없어진 물건 키가 가방에 남아 있어도 죽음 창이 멈추지 않게
     // 93차: 소비 물건이 떨어질 때는 한 묶음에서 여러 개 (값싼 것은 3~6할 · 최대 20개) — 파편처럼 비싼 것(1,000닢 이상)은 한 개만
     const goods = Object.keys(state.bag ?? {}).filter((k) => (state.bag![k] ?? 0) > 0 && !!itemByKey(k) && itemByKey(k).cat === 'goods' && !itemByKey(k).one && !itemByKey(k).use && !itemByKey(k).keep); // 107차 지니는 물건은 쓰러져도 남는다
     let lostSlot: Slot | null = null;
@@ -13916,7 +13920,57 @@ async function talkToFerum() {
 /** 140차 지옥호텔 · 서큐버스 값: 층 × 기본 + 누적 피로 1%마다 층 × k (피로 30%면 지옥호텔은 기본의 네 배쯤) */
 function restPrice(base: number, k: number) { const fl = hellState().floor; return base * fl + Math.ceil((state.fatigue ?? 0) * 100 - 1e-6) * fl * k; }
 /** 140차: 푹 자고 일어나면 누적 피로까지 다 풀린다 (그다음에 체력을 끝까지) */
-function restAway() { const f0 = state.fatigue ?? 0; if (f0 > 0) { state.fatigue = 0; fatReport(f0); } lockTick(); healFull(); } // 156차: 무작위 한 마디 + 풀린 몫
+function restAway() { const f0 = state.fatigue ?? 0; if (f0 > 0) { state.fatigue = 0; fatReport(f0); } lockTick(); healFull(); familiarRested(); } // 156차: 무작위 한 마디 + 풀린 몫
+/** 175차 왼쪽 대상 칸: 상태창 밑에 곁의 권속(기본 · '숨기기'로 끈다 — 권속을 누르면 다시 보인다) · 고른 적(대상 창 lock-chip)은 그 아래 */
+let famCard: HTMLElement | null = null, famCardW: unknown = null, famCardOk = false;
+function famFrameOn() { try { return localStorage.getItem('hm.famFrame') !== '0'; } catch { return true; } }
+function famCardEl(): HTMLElement {
+  if (famCard) return famCard;
+  const el = document.createElement('div'); el.className = 'fam-card'; el.hidden = true;
+  el.innerHTML = '<canvas class="tf-face" width="40" height="40"></canvas><div class="tf-body"><div class="tf-top"><b class="tf-name"></b><button class="tf-x" type="button"></button></div><small class="tf-sub"></small><i class="tf-bar"><i></i><span></span></i></div>';
+  (el.querySelector('.tf-x') as HTMLButtonElement).onclick = (e) => {
+    e.stopPropagation();
+    const on = !famFrameOn();
+    try { localStorage.setItem('hm.famFrame', on ? '1' : '0'); } catch { /* 무시 */ }
+    if (!on) toast(X175[lang()].famHidden);
+    famCardTick();
+  };
+  document.body.appendChild(el);
+  return (famCard = el);
+}
+/** 보이면 권속 칸의 아래 끝(대상 창이 그 밑에 선다) · 안 보이면 null */
+function famCardTick(): number | null {
+  const el = famCardEl();
+  const ok = scene === 'world' && !!world && !dlg.isOpen && !document.body.classList.contains('opening') && !document.querySelector('.sleep-cover');
+  const fam = ok ? world!.famInfo() : null;
+  const show = !!fam && (famFrameOn() || fam.sel);
+  el.hidden = !show;
+  if (!show || !fam) { famCardW = null; return null; }
+  const sr = hud.querySelector('.hud-stat')?.getBoundingClientRect();
+  if (sr && sr.width) { const top = Math.round(underStat(sr, sr.left + 230) + 6), left = Math.round(sr.left + 4); if (el.style.top !== `${top}px`) el.style.top = `${top}px`; if (el.style.left !== `${left}px`) el.style.left = `${left}px`; }
+  const X = t173(), Y = X175[lang()];
+  if (famCardW !== fam.w || !famCardOk) { famCardW = fam.w; famCardOk = world!.drawThumb(fam.w, el.querySelector('.tf-face') as HTMLCanvasElement); }
+  const nm = el.querySelector('.tf-name') as HTMLElement; if (nm.textContent !== fam.name) nm.textContent = fam.name;
+  const sub = `${X.merc[fam.kind].kind} · ${fam.down ? Y.famDown : fam.fighting ? Y.famFighting : Y.famBeside}`, sb = el.querySelector('.tf-sub') as HTMLElement; if (sb.textContent !== sub) sb.textContent = sub;
+  const r = fam.max > 0 ? fam.hp / fam.max : 0;
+  (el.querySelector('.tf-bar > i') as HTMLElement).style.width = `${(r * 100).toFixed(1)}%`;
+  const hpTxt = `${fam.hp.toLocaleString('en-US')} / ${fam.max.toLocaleString('en-US')}`, ht = el.querySelector('.tf-bar > span') as HTMLElement; if (ht.textContent !== hpTxt) ht.textContent = hpTxt;
+  el.classList.toggle('sel', fam.sel); el.classList.toggle('down', fam.down); el.classList.toggle('low', !fam.down && r < 0.3);
+  const xb = el.querySelector('.tf-x') as HTMLButtonElement, on = famFrameOn();
+  xb.classList.toggle('pin', !on); xb.title = on ? Y.famHide : Y.famPin; xb.setAttribute('aria-label', xb.title); const xt = on ? '×' : '＋'; if (xb.textContent !== xt) xb.textContent = xt;
+  return el.getBoundingClientRect().bottom;
+}
+
+/** 175차: 휴식 시설을 쓰면 권속의 체력도 가득 — 곁의 권속은 바로, 쉬고 있는 권속은 장부의 몫을 1로 (쓰러진 권속은 그대로: 부활의 기적 · 나와 함께 일어난다) */
+function familiarRested() {
+  for (const k of ['gate', 'ration', 'acubus'] as MercKind[]) {
+    const h = state.mercHp?.[k];
+    if (!h || h.dead || h.frac >= 1) continue;
+    if (state.mercOut === k && world?.mercWalker()) continue; // 곁의 권속은 world가 알린다 (mercHp)
+    mercSet(k, 1);
+  }
+  world?.mercRestFull();
+}
 /** 22차 지옥호텔: 바깥 공터의 매트리스 한 장 — 층×10 노전에 한숨 자면 체력이 다 찬다 */
 async function talkToHotel() {
   const L = t();
@@ -15726,10 +15780,11 @@ function syncFightUi() {
   const want = t().atkBtn; // 143차 후속: 단추는 늘 '공격' (멈추기는 이동) — 싸우는 중엔 테두리 빛(.fighting)만
   if (sm && sm.textContent !== want) { sm.textContent = want; fitStanceLabels(); }
   lockChip.hidden = !info;
+  const famBottom = famCardTick(); // 175차: 권속 칸이 있으면 대상 창은 그 아래
   if (info) {
     // 61차 후속: 대상 창은 영격창(메달 · 체력) 바로 아래 — PK 단추보다 아래로
     const sr = hud.querySelector('.hud-stat')?.getBoundingClientRect();
-    if (sr && sr.width) { const top = Math.round(underStat(sr, sr.left + 4 + (lockChip.offsetWidth || 180)) + 6), left = Math.round(sr.left + 4); if (lockChip.style.top !== `${top}px`) lockChip.style.top = `${top}px`; if (lockChip.style.left !== `${left}px`) lockChip.style.left = `${left}px`; lockChip.classList.add('under-stat'); }
+    if (sr && sr.width) { const top = famBottom !== null ? Math.round(famBottom + 5) : Math.round(underStat(sr, sr.left + 4 + (lockChip.offsetWidth || 180)) + 6), left = Math.round(sr.left + 4); if (lockChip.style.top !== `${top}px`) lockChip.style.top = `${top}px`; if (lockChip.style.left !== `${left}px`) lockChip.style.left = `${left}px`; lockChip.classList.add('under-stat'); }
     const b = lockChip.querySelector('b')!;
     if (b.textContent !== info.name) b.textContent = info.name;
     (lockChip.querySelector('.lc-hp > i') as HTMLElement).style.width = `${Math.round(info.hp * 100)}%`;
@@ -15738,7 +15793,7 @@ function syncFightUi() {
     (lockChip.querySelector('.lc-x') as HTMLElement).title = t().lockClear;
   }
 }
-setInterval(syncFightUi, 200);
+setInterval(() => { try { syncFightUi(); } catch (e) { console.error('[fight-ui]', e); } }, 150); // 175차: 권속 칸도 함께 (0.15초)
 function showStance(on: boolean) {
   stanceBox.hidden = !on;
   // 36차: 바뀐 조작을 한 번만 알려 준다 (손가락이면 길게 누르기, PC면 W·A·S·D)

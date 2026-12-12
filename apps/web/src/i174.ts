@@ -1,5 +1,5 @@
 /**
- * 174차 — 상점 '보유 N개' · 깃털 용병의 태도(공격 · 방어 · 따라만) · 중복 계약 경고 · 계약 만료 ·
+ * 174차 — 상점 '보유 N개' · 깃털 권속의 태도(공격 · 방어 · 따라만) · 중복 계약 경고 · 계약 만료 ·
  *        더스팅(장비에 파우더 입히기) 구간 · 대장장이 합련(合鍊) · 사과(파리 우주새) · 공항 출국장
  */
 import type { Lang } from './i18n.ts';
@@ -11,7 +11,7 @@ export interface T174 {
   /** 상점 줄: 같은 물건을 가지고 있으면 */
   own: string;
   ownG: string;
-  // ── 용병 ──
+  // ── 권속 ──
   stanceName: Record<MercStance, string>;
   /** 태도마다 한 줄 설명 (고를 때) */
   stanceSub: Record<MercStance, string>;
@@ -19,24 +19,24 @@ export interface T174 {
   stanceAsk: string;
   /** 지금 태도 ({s}) */
   stanceNow: string;
-  /** 태도를 정하면 용병이 하는 말 */
+  /** 태도를 정하면 권속이 하는 말 */
   stanceLine: Record<MercKind, Record<MercStance, string>>;
-  /** 같은 용병을 또 계약하려 할 때 */
+  /** 같은 권속을 또 계약하려 할 때 */
   dupWarn: string;
   /** 남은 날 → 늘어난 날 */
   dupDays: string;
   dupGo: string;
-  /** 상점: 계약이 끝난 용병 줄 */
+  /** 상점: 계약이 끝난 권속 줄 */
   renew: string;
-  /** 소지품: 계약이 끝난 용병 */
+  /** 소지품: 계약이 끝난 권속 */
   expired: string;
-  /** 계약이 끝난 용병을 부르려 할 때 */
+  /** 계약이 끝난 권속을 부르려 할 때 */
   expiredCall: string;
   /** 계약이 끝나 곁을 떠날 때 */
   expiredBye: string;
-  /** 남의 용병 이름 아래 */
+  /** 남의 권속 이름 아래 */
   ownerMerc: string;
-  /** 남의 용병을 눌렀을 때 */
+  /** 남의 권속을 눌렀을 때 */
   otherMercLook: string;
   // ── 더스팅 ──
   dustTier: [string, string, string, string, string];
@@ -79,7 +79,7 @@ export const X174: Record<Lang, T174> = {
     own: '보유 {n}개',
     ownG: '보유 {n}g',
     stanceName: { atk: '공격 성향', def: '방어 성향', follow: '따라만 다니기' },
-    stanceSub: { atk: '내가 치는 상대 · 나나 용병을 친 상대를 함께 친다', def: '나나 용병을 친 상대만 막아선다', follow: '싸우지 않고 곁에서 따라만 다닌다' },
+    stanceSub: { atk: '내가 치는 상대 · 나나 권속을 친 상대를 함께 친다', def: '나나 권속을 친 상대만 막아선다', follow: '싸우지 않고 곁에서 따라만 다닌다' },
     stanceAsk: '태도 정하기',
     stanceNow: '지금: {s}',
     stanceLine: {
@@ -94,8 +94,8 @@ export const X174: Record<Lang, T174> = {
     expired: '기간 만료',
     expiredCall: '{m}와(과)의 계약 기간이 끝났다. 상점에서 기간을 연장하면 다시 부를 수 있다.',
     expiredBye: '계약이 끝났어. 다시 부르고 싶으면 우주새에게 깃털을 맡겨.',
-    ownerMerc: '{o}의 용병',
-    otherMercLook: '{o}이(가) 깃털로 맺은 용병. 건드리면 주인과 함께 맞선다.',
+    ownerMerc: '{o}의 권속',
+    otherMercLook: '{o}이(가) 깃털로 맺은 권속. 건드리면 주인과 함께 맞선다.',
     dustTier: DUST_KO,
     dustNow: '{t}',
     dustLoss: '{item}의 내구도가 조금 감소했다 — 대장장이의 합련으로 되돌릴 수 있다.',
@@ -124,7 +124,7 @@ export const X174: Record<Lang, T174> = {
     own: 'มี {n} ชิ้น',
     ownG: 'มี {n}g',
     stanceName: { atk: 'สายบุก', def: 'สายป้องกัน', follow: 'ตามอย่างเดียว' },
-    stanceSub: { atk: 'ตีเป้าที่เราตี และใครที่ทำร้ายเราหรือทหารรับจ้าง', def: 'สู้เฉพาะคนที่ทำร้ายเราหรือทหารรับจ้างก่อน', follow: 'ไม่สู้ เดินตามข้าง ๆ อย่างเดียว' },
+    stanceSub: { atk: 'ตีเป้าที่เราตี และใครที่ทำร้ายเราหรือภูตรับใช้', def: 'สู้เฉพาะคนที่ทำร้ายเราหรือภูตรับใช้ก่อน', follow: 'ไม่สู้ เดินตามข้าง ๆ อย่างเดียว' },
     stanceAsk: 'กำหนดท่าที',
     stanceNow: 'ตอนนี้: {s}',
     stanceLine: {
@@ -139,8 +139,8 @@ export const X174: Record<Lang, T174> = {
     expired: 'หมดสัญญา',
     expiredCall: 'สัญญากับ {m} หมดแล้ว ต่อระยะเวลาที่ร้านแล้วเรียกได้อีก',
     expiredBye: 'สัญญาจบแล้ว ถ้าอยากเรียกอีก ฝากขนนกไว้กับนกจักรวาลนะ',
-    ownerMerc: 'ทหารรับจ้างของ {o}',
-    otherMercLook: 'ทหารรับจ้างที่ทำสัญญาขนนกกับ {o} ถ้าแตะต้อง จะสู้พร้อมเจ้านาย',
+    ownerMerc: 'ภูตรับใช้ของ {o}',
+    otherMercLook: 'ภูตรับใช้ที่ทำสัญญาขนนกกับ {o} ถ้าแตะต้อง จะสู้พร้อมเจ้านาย',
     dustTier: DUST_TH,
     dustNow: '{t}',
     dustLoss: 'ความทนทานของ {item} ลดลงเล็กน้อย — ช่างตีเหล็กหลอมรวมคืนได้',
@@ -169,7 +169,7 @@ export const X174: Record<Lang, T174> = {
     own: 'Owned {n}',
     ownG: 'Owned {n}g',
     stanceName: { atk: 'Aggressive', def: 'Defensive', follow: 'Follow only' },
-    stanceSub: { atk: 'Joins your fights and strikes anyone who hits you or the mercenary', def: 'Only fights back against whoever hits you or the mercenary', follow: 'Never fights — just walks at your side' },
+    stanceSub: { atk: 'Joins your fights and strikes anyone who hits you or the familiar', def: 'Only fights back against whoever hits you or the familiar', follow: 'Never fights — just walks at your side' },
     stanceAsk: 'Set stance',
     stanceNow: 'Now: {s}',
     stanceLine: {
@@ -184,8 +184,8 @@ export const X174: Record<Lang, T174> = {
     expired: 'Expired',
     expiredCall: 'Your contract with {m} has ended. Extend it at the shop to call them again.',
     expiredBye: 'The contract’s over. Leave feathers with the Cosmic Bird if you want me back.',
-    ownerMerc: '{o}’s mercenary',
-    otherMercLook: 'A mercenary bound to {o} by feathers. Touch it and it fights back with its master.',
+    ownerMerc: '{o}’s familiar',
+    otherMercLook: 'A familiar bound to {o} by feathers. Touch it and it fights back with its master.',
     dustTier: DUST_EN,
     dustNow: '{t}',
     dustLoss: '{item} lost a little durability — a smith’s Fusion can restore it.',

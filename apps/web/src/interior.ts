@@ -10,6 +10,7 @@ import { drawShore, drawShoreFurn, BULDA_LOOK, SHORE_THINGS } from './border.ts'
 import { menuFor, itemByKey } from './items.ts';
 import { furnishShowroom, furnishPlaced, getPlace } from './home.ts';
 import { lang } from './i18n.ts';
+import { captureText, textLayer, hiresWith, type TextLayer } from './textlayer.ts';
 import { drawHellBuild } from './hellbuild.ts';
 import { drawFurn120, EXTRA120, drawStyleWalls, NOWIN120 } from './furn120.ts'; // 120차 업종별 가구 · 벽
 import { drawFurn164, EXTRA164, drawTempleWalls164 } from './temple164.ts'; // 164차 홍콩 중국식 사원 · 서울 한국식 법당
@@ -1386,6 +1387,8 @@ function drawPalaceCorridor(g: CanvasRenderingContext2D, P: (x: number, y: numbe
 
 // ───────────────────────── 그림 ─────────────────────────
 type Pt = [number, number];
+/** 방 그림 (175차: 벽 · 바닥의 글씨는 txt — 3배 판으로 따로) */
+export type RoomDraw = { canvas: HTMLCanvasElement; x: number; y: number; txt?: TextLayer | null };
 let WALL = 100; // 벽 높이 px (32차: 염소대왕의 방은 거인이 앉을 만큼 높다)
 
 function mixHex(a: string, b: string, t: number) {
@@ -1399,6 +1402,7 @@ function painter(minX: number, minY: number, W: number, H: number) {
   const c = document.createElement('canvas');
   c.width = Math.ceil(W); c.height = Math.ceil(H);
   const g = c.getContext('2d')!;
+  const texts = captureText(g); // 175차: 글씨는 따로 받아 3배로 (방 · 가구 그림은 1배 도트 그대로)
   const P = (x: number, y: number, z: number): Pt => [(x - y) * (TW / 2) - minX, (x + y) * (TH / 2) - z - minY];
   const poly = (pts: Pt[], fill: string, alpha = 1) => {
     g.globalAlpha = alpha;
@@ -1407,7 +1411,7 @@ function painter(minX: number, minY: number, W: number, H: number) {
     g.closePath(); g.fillStyle = fill; g.fill();
     g.globalAlpha = 1;
   };
-  return { c, g, P, poly };
+  return { c, g, P, poly, texts };
 }
 
 const FLOORS: Record<string, [string, string]> = {
@@ -1436,13 +1440,13 @@ function cloudPuff(g: CanvasRenderingContext2D, x: number, y: number, r: number,
 
 /** 19차: 천국 '환생의 테라스' — 벽 없이 구름 위에 뜬 흰 대리석 단. 뒤로는 먼 구름 봉우리, 가장자리 아래는 구름 바다 */
 /** 46차 구름 위의 작은 섬: 먼 구름 봉우리 · 섬 밑의 뭉게구름 · 풀밭(작은 들꽃) · 출구에서 오두막까지 징검돌 */
-function drawCloudIsle(z: Zone): { canvas: HTMLCanvasElement; x: number; y: number } {
+function drawCloudIsle(z: Zone): RoomDraw {
   const info = z.interior!;
   const W = z.W, H = z.H;
   const M = 170;
   const minX = (0 - H) * (TW / 2) - M, maxX = W * (TW / 2) + M;
   const minY = -190, maxY = (W + H) * (TH / 2) + M;
-  const { c, g, P, poly } = painter(minX, minY, maxX - minX, maxY - minY);
+  const { c, g, P, poly, texts } = painter(minX, minY, maxX - minX, maxY - minY);
   const VOID = TI.void;
   const floor = (i: number, j: number) => i >= 1 && j >= 1 && i < W - 1 && j < H - 1 && z.tiles[j * W + i] !== VOID;
   const hsh = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -1469,7 +1473,7 @@ function drawCloudIsle(z: Zone): { canvas: HTMLCanvasElement; x: number; y: numb
   for (let k = 0; k <= 8; k++) { const t2 = k / 8, si = ex.i + 0.5 + (4.5 - ex.i - 0.5) * t2, sj = ex.j + 0.5 + (5.6 - ex.j - 0.5) * t2; const [x, y] = P(si, sj, 0.3); g.fillStyle = '#c8c0b0'; g.beginPath(); g.ellipse(x, y + 1, 9, 4.5, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#ece6da'; g.beginPath(); g.ellipse(x - 1, y, 8, 4, 0, 0, Math.PI * 2); g.fill(); }
   // 출구: 구름 계단 (황색날개가 안고 내려간다)
   for (let k = 2; k >= 0; k--) { const y0 = H - 1 + k * 0.55, z0 = -8 - k * 12; poly([P(ex.i, y0, z0), P(ex.i + 1, y0, z0), P(ex.i + 1, y0 + 0.55, z0), P(ex.i, y0 + 0.55, z0)], '#f4f1ea'); const [x, y] = P(ex.i + 1.1, y0 + 0.3, z0 - 10); cloudPuff(g, x, y, 12, 0.9); }
-  return { canvas: c, x: minX, y: minY };
+  return { canvas: c, x: minX, y: minY, txt: textLayer(texts) }; // 175차 벽의 글씨는 3배 판으로 따로
 }
 /**
  * 158차 도시마다 하나의 전망대(옥상): 발아래 실제 거리(작게 · 멀리 · 옅은 안개) → 이 건물의 앞 두 면(창 줄이 아래로 사라진다) →
@@ -1478,12 +1482,12 @@ function drawCloudIsle(z: Zone): { canvas: HTMLCanvasElement; x: number; y: numb
  */
 /** 167차 서울 전망대 헬기장 자리 (가운데 · 반 폭) */
 const HELI = { x: (W: number) => W / 2 + 0.8, y: 5.9, r: 2.9 };
-function drawRooftop(z: Zone, night: boolean): { canvas: HTMLCanvasElement; x: number; y: number } {
+function drawRooftop(z: Zone, night: boolean): RoomDraw {
   const info = z.interior!, W = z.W, H = z.H, rc = info.roof ?? 'seoul';
   const MX = 620, TOP = 420, BOT = 760, DROP = 360, K = 0.42;
   const minX = (0 - H) * (TW / 2) - MX, maxX = W * (TW / 2) + MX;
   const minY = -TOP, maxY = (W + H) * (TH / 2) + BOT;
-  const { c, g, P, poly } = painter(minX, minY, maxX - minX, maxY - minY);
+  const { c, g, P, poly, texts } = painter(minX, minY, maxX - minX, maxY - minY);
   const polyN = (pts: Pt[], fill: string, a = 1) => poly(pts, night && /^#[0-9a-f]{6}$/i.test(fill) ? mixHex(fill, '#10142a', 0.5) : fill, a); // 밤: 바깥이니 바닥 · 벽도 어둡게 (등 아래만 밝다)
   const hsh = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
   // 1) 하늘 (위쪽 바탕) — 낮은 옅은 하늘빛 · 밤은 짙은 남빛 (도시 불빛이 밑에서 비친다)
@@ -1704,15 +1708,15 @@ function drawRooftop(z: Zone, night: boolean): { canvas: HTMLCanvasElement; x: n
   // 7) 167차: 계단실 문 앞 바닥 — 닳은 고무 매트 (계단실 자체는 가구 'stairhut')
   const ex = info.exit;
   polyN([P(ex.i + 0.1, ex.j + 0.14, 0.2), P(ex.i + 0.78, ex.j + 0.14, 0.2), P(ex.i + 0.78, ex.j + 0.86, 0.2), P(ex.i + 0.1, ex.j + 0.86, 0.2)], rc === 'bkk' ? '#5a4a3a' : '#3a3a3c', 0.85);
-  return { canvas: c, x: minX, y: minY };
+  return { canvas: c, x: minX, y: minY, txt: textLayer(texts) }; // 175차 벽의 글씨는 3배 판으로 따로
 }
-function drawTerrace(z: Zone): { canvas: HTMLCanvasElement; x: number; y: number } {
+function drawTerrace(z: Zone): RoomDraw {
   const info = z.interior!;
   const W = z.W, H = z.H;
   const M = 170;
   const minX = (0 - H) * (TW / 2) - M, maxX = W * (TW / 2) + M;
   const minY = -190, maxY = (W + H) * (TH / 2) + M;
-  const { c, g, P, poly } = painter(minX, minY, maxX - minX, maxY - minY);
+  const { c, g, P, poly, texts } = painter(minX, minY, maxX - minX, maxY - minY);
   const VOID = TI.void;
   const floor = (i: number, j: number) => i >= 1 && j >= 1 && i < W - 1 && j < H - 1 && z.tiles[j * W + i] !== VOID;
   const hsh = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -1768,7 +1772,7 @@ function drawTerrace(z: Zone): { canvas: HTMLCanvasElement; x: number; y: number
   }
   poly([P(ex.i, ex.j, 0.5), P(ex.i + 1, ex.j, 0.5), P(ex.i + 1, ex.j + 1, 0.5), P(ex.i, ex.j + 1, 0.5)], '#e6dcc0');
   void c;
-  return { canvas: c, x: minX, y: minY };
+  return { canvas: c, x: minX, y: minY, txt: textLayer(texts) }; // 175차 벽의 글씨는 3배 판으로 따로
 }
 
 /** 바닥 + 뒤쪽 두 벽 + 벽 장식 (방 전체를 한 장으로) */
@@ -1787,11 +1791,11 @@ export function voidZone(name: string): Zone {
   const info: InteriorInfo = { kind: 'voidroom', rest: true, name, floor: 'glass', wall: '#0a0816', trim: '#2a2a4a', exit: { i: -9, j: -9 }, furn, from: { b: -9, out: { i: 0, j: 0 } }, seats: [] };
   return finalize({ id: 'void-room', W, H, tiles, buildings: [], props: [], lanes: [], door: { i: 6, j: 8 }, spawn: { i: 6, j: 8 }, interior: info });
 }
-function drawVoidRoom(z: Zone): { canvas: HTMLCanvasElement; x: number; y: number } {
+function drawVoidRoom(z: Zone): RoomDraw {
   const W = z.W, H = z.H, M = 520;
   const minX = (0 - H) * (TW / 2) - M, maxX = W * (TW / 2) + M;
   const minY = -M * 0.75, maxY = (W + H) * (TH / 2) + M * 0.75;
-  const { c, g, P, poly } = painter(minX, minY, maxX - minX, maxY - minY);
+  const { c, g, P, poly, texts } = painter(minX, minY, maxX - minX, maxY - minY);
   const hsh = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
   // 1) 깊은 우주: 위는 검푸르고 아래는 검보라 · 성운 두 덩이 · 별 (몇은 십자 빛)
   const sky = g.createLinearGradient(0, 0, 0, c.height);
@@ -1818,19 +1822,19 @@ function drawVoidRoom(z: Zone): { canvas: HTMLCanvasElement; x: number; y: numbe
   poly([P(1, H - 1, 0), P(W - 1, H - 1, 0), P(W - 1, H - 1, -5), P(1, H - 1, -5)], '#a8c8ff', 0.4);
   poly([P(1, 1, 0), P(W - 1, 1, 0), P(W - 1, 1, 1), P(1, 1, 1)], '#c8dcff', 0.4);
   poly([P(1, 1, 0), P(1, H - 1, 0), P(1, H - 1, 1), P(1, 1, 1)], '#c8dcff', 0.4);
-  return { canvas: c, x: minX, y: minY };
+  return { canvas: c, x: minX, y: minY, txt: textLayer(texts) }; // 175차 벽의 글씨는 3배 판으로 따로
 }
 
 /**
  * 34차: 10대 유내의 놀이터 — 해 질 녘. 모래 바닥, 뒤로는 낮은 시멘트 담과 철망, 그 너머 복도식 아파트(불 켜진 창 몇 개)와
  * 보랏빛에서 주홍으로 내려오는 하늘, 전봇대 전선. 앞 가장자리는 연석, 가운데가 나가는 길
  */
-function drawPlayground(z: Zone, night: boolean): { canvas: HTMLCanvasElement; x: number; y: number } {
+function drawPlayground(z: Zone, night: boolean): RoomDraw {
   const info = z.interior!;
   const W = z.W, H = z.H, SKY = 210;
   const minX = (0 - H) * (TW / 2) - 8, maxX = W * (TW / 2) + 8;
   const minY = -SKY - 30, maxY = (W + H) * (TH / 2) + 10;
-  const { c, g, P, poly } = painter(minX, minY, maxX - minX, maxY - minY);
+  const { c, g, P, poly, texts } = painter(minX, minY, maxX - minX, maxY - minY);
   const hsh = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
   // 1) 하늘 (뒤 두 면 전체) — 위는 보라, 지평선은 주홍
   const [, skyTop] = P(1, 1, SKY), [, skyBot] = P(W - 1, 1, 0);
@@ -1892,10 +1896,10 @@ function drawPlayground(z: Zone, night: boolean): { canvas: HTMLCanvasElement; x
   poly([P(ex.i, ex.j, 0.5), P(ex.i + 1, ex.j, 0.5), P(ex.i + 1, ex.j + 1, 0.5), P(ex.i, ex.j + 1, 0.5)], '#8a8478'); // 나가는 시멘트 길
   poly([P(ex.i, H - 1, 0), P(ex.i + 1, H - 1, 0), P(ex.i + 1.3, H - 0.2, 0), P(ex.i - 0.3, H - 0.2, 0)], '#fff2c8', 0.25);
   poly([P(1, 1, 0), P(1.06, 1, 0), P(1.06, 1, 21), P(1, 1, 21)], '#7a766e');
-  return { canvas: c, x: minX, y: minY };
+  return { canvas: c, x: minX, y: minY, txt: textLayer(texts) }; // 175차 벽의 글씨는 3배 판으로 따로
 }
 
-export function drawRoom(z: Zone, night: boolean): { canvas: HTMLCanvasElement; x: number; y: number } {
+export function drawRoom(z: Zone, night: boolean): RoomDraw {
   if (z.interior!.kind === 'terrace') return drawTerrace(z);
   if (z.interior!.kind === 'citytop') return drawRooftop(z, night); // 158차 옥상 전망대
   if (z.interior!.kind === 'cloudisle') return drawCloudIsle(z); // 46차
@@ -1907,7 +1911,7 @@ export function drawRoom(z: Zone, night: boolean): { canvas: HTMLCanvasElement; 
   const W = z.W, H = z.H;
   const minX = (0 - H) * (TW / 2) - 8, maxX = W * (TW / 2) + 8;
   const minY = -WALL - 20, maxY = (W + H) * (TH / 2) + 8;
-  const { c, g, P, poly } = painter(minX, minY, maxX - minX, maxY - minY);
+  const { c, g, P, poly, texts } = painter(minX, minY, maxX - minX, maxY - minY);
   const [fa, fb] = FLOORS[info.floor] ?? FLOORS.wood;
   // 바닥 (1..W-1 × 1..H-1)
   for (let j = 1; j < H - 1; j++)
@@ -2264,7 +2268,7 @@ export function drawRoom(z: Zone, night: boolean): { canvas: HTMLCanvasElement; 
   }
   // 벽 모서리 기둥
   poly([P(1, 1, 0), P(1.06, 1, 0), P(1.06, 1, WALL), P(1, 1, WALL)], mixHex(info.trim, '#000000', 0.4));
-  return { canvas: c, x: minX, y: minY };
+  return { canvas: c, x: minX, y: minY, txt: textLayer(texts) }; // 175차 벽의 글씨는 3배 판으로 따로
 }
 
 /** 가구 하나 (바닥 사각형 i·j·w·d, 높이 h) */
@@ -2297,7 +2301,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
   const extra = EXTRA120[f.kind] ?? EXTRA164[f.kind] ?? (f.kind === 'bossdesk' ? 26 : f.kind === 'clonepod' || f.kind === 'podshell' ? 30 : f.kind === 'labconsole' ? 18 : f.kind === 'flattv' ? 52 : f.kind === 'potpalm' ? 26 : f.kind === 'lounger' ? 8 : f.kind === 'hut' || f.kind === 'hut2' ? 44 : f.kind === 'hcross' ? 30 : f.kind === 'lampstand' ? 12 : f.kind === 'kbed' ? 34 : f.kind === 'drawers' ? 16 : f.kind === 'flattv' ? 14 : f.kind === 'homesofa' ? 14 : f.kind === 'vbed' ? 24 : f.kind === 'plamp' ? 30 : f.kind === 'salonchair' && f.v === 9 ? 30 : f.kind === 'ivstand' || f.kind === 'hooddryer' ? 16 : f.kind === 'gkbrazier' ? 40 : f.kind === 'gkdesk' ? 20 : f.kind === 'xchdesk' ? 30 : f.kind === 'altar' ? 64 : f.kind === 'skyelev' ? 24 : f.kind === 'pwall' ? 12 : f.kind === 'rhscreens' ? 10 : f.kind === 'cellbars' || f.kind === 'glasswall' ? 6 : f.kind === 'hsign' ? 40 : f.kind === 'sinks' ? 40 : f.kind === 'rgate' ? 46 : f.kind === 'cpillar' ? 30 : f.kind === 'checkin' ? 40 : f.kind === 'ethurn' ? 14 : f.kind === 'gasrange' ? 36 : f.kind === 'cscreen' ? 12 : f.kind === 'cposters' ? 6 : f.kind === 'popcorn' ? 18 : f.kind === 'cseats' ? 4 : f.kind === 'ethshelf' ? 10 : f.kind === 'taxisign' ? 14 : f.kind === 'yakstatue' ? 30 : f.kind === 'hanokgate' || f.kind === 'junkmodel' ? 30 : f.kind === 'orchid' ? 16 : f.kind === 'immig' ? 32 : f.kind === 'salonchair' || f.kind === 'candle' || f.kind === 'fan' || f.kind === 'lamp' || f.kind === 'cooler' ? 18 : 14);
   const minX = (i - j1) * (TW / 2) - 4, maxX = (i1 - j) * (TW / 2) + 4;
   const minY = (i + j) * (TH / 2) - h - extra, maxY = (i1 + j1) * (TH / 2) + 4;
-  const { c, g, P, poly } = painter(minX, minY, maxX - minX, maxY - minY);
+  const { c, g, P, poly, texts } = painter(minX, minY, maxX - minX, maxY - minY);
   const box = (x0: number, y0: number, x2: number, y2: number, z0: number, z1: number, top: string, left: string, right: string) => {
     poly([P(x2, y0, z0), P(x2, y2, z0), P(x2, y2, z1), P(x2, y0, z1)], right);
     poly([P(x0, y2, z0), P(x2, y2, z0), P(x2, y2, z1), P(x0, y2, z1)], left);
@@ -4911,6 +4915,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
   const im = g.getImageData(0, 0, c.width, c.height);
   for (let k2 = 3; k2 < im.data.length; k2 += 4) im.data[k2] = im.data[k2] > 200 ? 255 : im.data[k2] < 30 ? 0 : im.data[k2];
   g.putImageData(im, 0, 0);
+  { const hr = hiresWith(c, texts); if (hr) return { canvas: hr, x: minX, y: minY, k: 3 }; } // 175차: 글씨가 있는 가구는 3배 한 장 (도트는 그대로 키우고 글씨만 또렷하게)
   return { canvas: c, x: minX, y: minY };
 }
 

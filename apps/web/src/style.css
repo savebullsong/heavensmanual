@@ -2378,3 +2378,26 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .up-panel .up-pay button.on { background: #e0b437; color: #1a120c; border-color: #f2d27a; }
 .up-panel.fg-pay .up-pay button.on { background: linear-gradient(135deg, #8a78e8, #d8b8ff 60%, #f0d890); color: #140c28; border-color: #e8deff; }
 .up-panel.fg-pay .up-amt, .up-panel.fg-pay .up-total { color: #e8deff; }
+
+/* 175차 왼쪽 대상 칸: 상태창 밑 곁의 권속 (초록 막대) — 고른 적(대상 창 lock-chip)은 그 아래 */
+.fam-card { position: fixed; left: 10px; top: 96px; z-index: 14; display: flex; align-items: center; gap: 7px; width: 214px; padding: 5px 7px 5px 5px;
+  background: linear-gradient(180deg, rgba(20, 30, 18, 0.92), rgba(8, 12, 7, 0.88)); border: 1px solid #3e6a36; border-radius: 9px;
+  box-shadow: inset 0 1px 0 rgba(190, 255, 170, 0.08), 0 3px 10px rgba(0, 0, 0, 0.45); pointer-events: auto; animation: tf-in 0.18s ease-out; }
+.fam-card[hidden] { display: none; }
+@keyframes tf-in { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+.fam-card.sel { border-color: #e0b437; box-shadow: 0 0 0 1px rgba(224, 180, 55, 0.35), 0 3px 12px rgba(0, 0, 0, 0.5); }
+.fam-card .tf-face { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 7px; background: radial-gradient(circle at 50% 35%, #2e3a26, #0a0e08 75%); border: 1px solid #4f8a48; image-rendering: pixelated; }
+.fam-card .tf-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fam-card .tf-top { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.fam-card .tf-name { flex: 1 1 auto; min-width: 0; font-size: 12.5px; font-weight: 700; color: #f2d27a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 1px #000; }
+.fam-card .tf-sub { font-size: 10.5px; color: #b8c0a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fam-card .tf-x { flex: 0 0 auto; width: 18px; height: 18px; padding: 0; line-height: 16px; font-size: 13px; color: #b8a888; background: none; border: 1px solid transparent; border-radius: 5px; cursor: pointer; }
+.fam-card .tf-x:hover { color: #fff3d8; border-color: #4f6a3e; }
+.fam-card .tf-x.pin { color: #8fd07a; }
+.fam-card .tf-bar { position: relative; display: block; height: 13px; background: linear-gradient(#060c05, #0e1a0c); border: 1px solid #000; border-radius: 3px; box-shadow: 0 0 0 1px #2e4a28, inset 0 1px 3px rgba(0, 0, 0, 0.7); overflow: hidden; }
+.fam-card .tf-bar > i { display: block; height: 100%; transition: width 0.25s; background: linear-gradient(180deg, #a8f0a0 0%, #5cc454 40%, #2f8a2a 75%, #1d5a1a 100%); box-shadow: inset 0 1px 0 rgba(220, 255, 210, 0.55); }
+.fam-card.low .tf-bar > i { animation: dlg-blink 0.8s steps(2) infinite; }
+.fam-card .tf-bar > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: #fff6ec; text-shadow: 0 1px 1px #000, 0 0 3px #000; font-variant-numeric: tabular-nums; }
+.fam-card.down { opacity: 0.72; }
+.fam-card.down .tf-face { filter: grayscale(0.85); }
+@media (max-width: 640px) { .fam-card { width: 182px; } .fam-card .tf-face { width: 32px; height: 32px; } }
