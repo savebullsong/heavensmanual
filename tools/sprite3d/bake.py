@@ -82,18 +82,21 @@ CONTACT = [('foot.L', 'tail', .03), ('foot.R', 'tail', .03), ('foot.L', 'head', 
 def pose(P, dirdeg):
     for pb in arm.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0)
     for bn, rots in P.items():
-        if bn == 'pitch' or bn.startswith('_'): continue   # 121차 '_bow' 같은 장면 표시
+        if bn in ('pitch', 'roll') or bn.startswith('_'): continue   # 121차 '_bow' 같은 장면 표시 · 181차 'roll' = 옆으로 눕힘
         q = Quaternion()
         for ax, deg in rots: q = q @ Quaternion((REST[bn] @ AX[ax]).normalized(), math.radians(deg))
         arm.pose.bones[bn].rotation_quaternion = q
-    arm.rotation_euler = (math.radians(P.get('pitch', 0)), 0, math.radians(dirdeg))
+    arm.rotation_euler = (math.radians(P.get('pitch', 0)), math.radians(P.get('roll', 0)), math.radians(dirdeg))
     arm.location = (0, 0, 0); bpy.context.view_layer.update()
     mw = arm.matrix_world; low = 9.0
     for bn, end, r in CONTACT:
         pb = arm.pose.bones[bn]
         z = (mw @ (pb.tail if end == 'tail' else pb.head)).z - r
         low = min(low, z)
-    arm.location = (0, 0, -low); bpy.context.view_layer.update()
+    cx = cy = 0.0
+    if P.get('_center'):   # 181차 누워 자는 몸: 엉덩이를 발 기준점에 (발끝이 기준이면 몸이 한쪽으로 길게 뻗어 칸 밖으로 나간다)
+        hp = mw @ arm.pose.bones['spine'].head; cx, cy = -hp.x, -hp.y
+    arm.location = (cx, cy, -low); bpy.context.view_layer.update()
 
 def bow_frame(spec, P):
     """121차 활 당기기 장면: 당긴 시위(끝 둘은 활 끝, 가운데는 왼손 손가락)와 메긴 화살(왼손에서 활 손잡이를 지나 앞으로)을

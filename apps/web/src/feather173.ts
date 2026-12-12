@@ -14,25 +14,33 @@ export type MercKind = 'gate' | 'ration' | 'acubus';
 export const MERC_KINDS: MercKind[] = ['gate', 'ration', 'acubus'];
 export const FGOODS: FGood[] = ['feather', 'lift', 'gate', 'ration', 'acubus', 'rebirth', 'miracle'];
 export const isMerc = (g: string): g is MercKind => g === 'gate' || g === 'ration' || g === 'acubus';
+/** 181차 권속 계약 번호: 'gate~a1b2c3' (예전 계약은 'gate' 그대로) — 같은 권속도 여러 계약 */
+export const isCid = (s: string): boolean => /^(gate|ration|acubus)(~[a-z0-9]{1,12})?$/.test(s);
+export const kindOf = (cid: string): MercKind => (cid.split('~')[0] as MercKind);
 
-export interface FMerc { name: string; until: number }
+/** 181차: 계약마다 굴린 체력 몫(hp 0.6~1.4) · 숨은 성능(pw 0.70~0.80 — 보여 주지 않는다) */
+export interface FMerc { name: string; until: number; kind: MercKind; hp: number; pw: number }
 export interface FState {
   ok: boolean; error?: string;
   n: number; lift: number; miracle: number; rebirth: number;
-  mercs: Partial<Record<MercKind, FMerc>>;
+  /** 181차 계약 번호 → 계약 */
+  mercs: Record<string, FMerc>;
   admin: boolean; sale: boolean; now: number;
   price: { lift: number; liftN: number; gate: number; ration: number; acubus: number; rebirth: number; miracle: number; days: number };
   dup?: boolean; have?: number; need?: number; found?: number | null;
+  /** 181차 방금 산 계약의 번호 */
+  cid?: string;
 }
-export const F_PRICE: FState['price'] = { lift: 20, liftN: 10, gate: 100, ration: 100, acubus: 100, rebirth: 100, miracle: 5, days: 30 };
-/** 권속의 몫: 내 공격 · 방어의 7할 (177차: 체력은 따로 — mercHpOf) */
-export const MERC_SHARE = 0.7;
+export const F_PRICE: FState['price'] = { lift: 20, liftN: 10, gate: 100, ration: 120, acubus: 150, rebirth: 100, miracle: 5, days: 30 };
+/** 권속의 몫: 내 공격 · 방어의 7할 (177차: 체력은 따로 — mercHpOf) · 181차: 계약마다 7~8할 (FMerc.pw) — 이것은 모를 때의 값 */
+export const MERC_SHARE = 0.75;
+export const MERC_PW: [number, number] = [0.7, 0.8];
 /**
  * 177차 권속의 체력: 계약 때 굴린 몫(MERC_VIG 안 · 계약마다 다르다) × (영격 기준 + 내 공격력 · 방어력이 더하는 몫)
  * 영격이 하나 오를 때마다 MERC_HP_RANK · 공격(한 대의 셈 per = 무기 공격×3 + 힘)마다 MERC_HP_ATK · 방어마다 MERC_HP_DEF
  */
 export const MERC_HP0 = 560, MERC_HP_RANK = 14, MERC_HP_ATK = 3, MERC_HP_DEF = 5;
-export const MERC_VIG: [number, number] = [0.86, 1.14];
+export const MERC_VIG: [number, number] = [0.6, 1.4]; // 181차: 기준 체력의 ±40% (계약마다 서버가 굴린다)
 export function mercHpOf(vig: number, rank: number, per: number, def: number): number {
   return Math.max(60, Math.round(vig * (MERC_HP0 + Math.max(0, rank - 1) * MERC_HP_RANK + Math.max(0, per) * MERC_HP_ATK + Math.max(0, def) * MERC_HP_DEF)));
 }
@@ -81,11 +89,11 @@ export const X173: Record<Lang, T173> = {
     desc: {
       feather: '우주새의 장부에 적히는 깃털. 깃털 상품은 이것으로만 산다.',
       lift: '지옥에서 쓰면 관리자 엘리베이터가 곁에 내려앉는다. 가 본 층 어디로든 · 한 번에 한 장.',
-      gate: '지옥에서만 · 30일 · 긴 창. 내 공격 · 방어의 7할로 곁에서 싸운다. 체력은 계약마다 다르고 내 영격 · 공격 · 방어를 따라 자란다.',
-      ration: '지옥에서만 · 30일 · 채찍. 내 공격 · 방어의 7할로 곁에서 싸운다. 체력은 계약마다 다르고 내 영격 · 공격 · 방어를 따라 자란다.',
-      acubus: '지옥에서만 · 30일 · 장검. 내 공격 · 방어의 7할로 곁에서 싸운다. 체력은 계약마다 다르고 내 영격 · 공격 · 방어를 따라 자란다.',
+      gate: '지옥에서만 소환할 수 있다 · 30일 · 무기: 긴 창. 내 능력치의 7~8할로 곁에서 싸운다. 체력은 계약마다 다르다. 내 영격 · 공격 · 방어에 따라 강해지거나 약해진다.',
+      ration: '지옥에서만 소환할 수 있다 · 30일 · 무기: 채찍. 내 능력치의 7~8할로 곁에서 싸운다. 체력은 계약마다 다르다. 내 영격 · 공격 · 방어에 따라 강해지거나 약해진다.',
+      acubus: '지옥에서만 소환할 수 있다 · 30일 · 무기: 장검. 내 능력치의 7~8할로 곁에서 싸운다. 체력은 계약마다 다르다. 내 영격 · 공격 · 방어에 따라 강해지거나 약해진다.',
       rebirth: '천국 · 지옥에서 환생 로비를 거치지 않고 바로 다시 태어난다.',
-      miracle: '쓰러진 나 · 다른 사람 · 권속 · 인형 · 길들인 짐승을 그 자리에서 일으킨다. 현실 · 지옥.',
+      miracle: '쓰러진 다른 사람 · 권속 · 인형 · 길들인 짐승을 그 자리에서 일으킨다. 나에게는 쓸 수 없다. 현실 · 지옥.',
     },
     price: '깃털 {n}', soon: '준비 중', adminFree: '관리자 · 무료로 받기', adminQty: '깃털 {n}개 받기', adminGot: '깃털 {n}개를 받았다. (시험용)',
     shopLine: {
@@ -102,7 +110,7 @@ export const X173: Record<Lang, T173> = {
     boughtMerc: '{name} — 30일 계약을 맺었다. 지옥에서 가방의 깃털 칸으로 부른다.',
     renewMerc: '{name} — 계약이 30일 늘었다. (남은 {d}일)',
     qtyTitle: '몇 개 살까요', qtyHave: '내 깃털 {n}', qtyAfter: '산 뒤 {n}', qtyBuy: '깃털 {p}로 사기', qtyBack: '뒤로',
-    nameAsk: '이름을 지어 주세요', nameNote: '1~12자 · 꺾쇠 · 중괄호는 쓸 수 없다.', namePh: '이름', nameBad: '이름은 1~12자 · 꺾쇠 · 중괄호는 쓸 수 없다.', nameGo: '깃털 {p}로 계약하기',
+    nameAsk: '이름을 지어 주세요', nameNote: '1~12자 · 꺾쇠 · 중괄호는 쓸 수 없다.', namePh: '이름', nameBad: '이름은 1~12자 · 꺾쇠 · 중괄호는 쓸 수 없다.', nameGo: '깃털 {p}개로 계약하기',
     bagNone: '아직 깃털 상품이 없다. 우주새 · 유황새 · 천국의 가게에서 깃털로 산다.',
     secMerc: '권속 계약', secPass: '이용권', daysLeft: '{d}일 남음', mercOut: '곁에 있다', mercRest: '쉬는 중', mercDown: '쓰러져 있다',
     mercCall: '부르기', mercSend: '돌려보내기', mercGone: '{name}이(가) 깃털 사이로 흩어져 돌아갔다.', mercOne: '권속은 한 번에 하나만 곁에 둔다. 지금 곁의 권속({name})은 돌려보낸다.', mercExpired: '{name}의 계약이 끝났다. 깃털이 흩어지며 사라진다.',
@@ -130,7 +138,7 @@ export const X173: Record<Lang, T173> = {
         talk: ['층마다 관문이 있다는 거 알지. 그 관문을 지키던 손이 지금 네 쪽으로 창을 들고 있어.', '깃털 한 줌에 나를 빌리다니, 우주새도 참 셈이 밝아.', '네가 잠든 밤에도 나는 서 있었어. 관문 서큐버스는 원래 잘 안 자.', '계약이 끝나면 난 다시 관문으로 가. 그때 지나가면 통행세는 깎아 줄게.', '지옥에서 등을 맡길 데가 있다는 건, 생각보다 큰일이야.'],
         bye: ['부르면 와. 관문에서 여기까진 금방이야.', '등은 조심해. 내가 없을 땐.'],
         idle: ['여긴 관문보다 시끄럽네.', '네 발소리, 이제 외웠어.', '창날에 비친 네 얼굴이 피곤해 보여.'],
-        names: ['이그리', '카샤', '벨라', '노아르', '세린'] }),
+        names: ['이그리', '카샤', '벨라', '노아르', '세린', '바르샤', '모레나', '키리에', '단테아', '레비', '오르카', '실바', '네메아', '하샤', '브리셀', '카르멘', '야스미', '도로테', '이벳', '루시엔', '마그다', '베스퍼', '아그네'] }),
       ration: M({ kind: '배급 서큐버스', sub: '깃털로 맺은 계약 · 배급 서큐버스', look: '깃털로 맺은 계약의 서큐버스. 코르셋 아래 짧게 퍼진 검은 레이스 미니스커트, 손에는 가죽 채찍.',
         hi: ['줄은 안 서도 돼. 오늘은 내가 앞장설게.', '깃털 한 줌에 끌려 나왔어. 싸게 팔린 셈이지.', '배고픈 얼굴이네. 괴물한테 나눠 줄 건 채찍뿐이야.'],
         go: ['줄 서.', '배급 시간이야.', '반쪽만 줄게. 아픈 쪽으로.', '도망가면 두 배.'],
@@ -141,7 +149,7 @@ export const X173: Record<Lang, T173> = {
         talk: ['13층 아래에선 빵 반쪽이 하루야. 깃털 백 개면 며칠인지 셈해 본 적 있어?', '위층 애들은 내가 사람을 굶기는 줄 알아. 난 줄을 안 세울 뿐이야.', '채찍은 원래 줄 정리용이었어. 지금은 쓰임이 좀 넓어졌지.', '계약서엔 30일이라고 적혀 있더라. 그 뒤엔 다시 화덕 앞에 서 있겠지.', '너랑 다니면 배가 덜 고파. 이상하지.'],
         bye: ['다음 배급 땐 줄 맨 앞에서 기다릴게.', '가. 빵 냄새는 내가 지울게.'],
         idle: ['화덕 냄새가 그립네. 아주 조금.', '네 걸음은 배급 줄보다 빨라.', '심심하면 채찍 소리라도 들려줄까.'],
-        names: ['라셀', '미오', '도나', '헤스', '루비'] }),
+        names: ['라셀', '미오', '도나', '헤스', '루비', '브리오슈', '마들렌', '포리', '소렐', '파니', '올리브', '카라멜', '페넬', '시나', '바게', '밀라', '레아', '토스카', '누가', '피타', '젤리', '크럼'] }),
       acubus: M({ kind: '아큐버스', sub: '깃털로 맺은 계약 · 천국에서 끌려온 아큐버스', look: '천국과 지옥의 거래에 넘겨져 지옥으로 끌려온 아큐버스. 흰 드레스와 금실, 머리 위의 고리, 손에는 처음 쥐어 본 장검.',
         hi: ['불렀어요? …네, 여기 있어요.', '여긴 덥네요. 그래도 당신 곁이라 괜찮아요.', '처음 쥐어 본 칼인데, 이젠 손에 익었어요.', '날개에 아직 천국 냄새가 남아 있어요. 곧 없어지겠죠.'],
         go: ['제 뒤에 있어요.', '다치게 두지 않을게요.', '이건 사랑이 아니라 칼이에요.', '천국에선 이런 거 안 배웠는데.'],
@@ -152,7 +160,7 @@ export const X173: Record<Lang, T173> = {
         talk: ['천국과 지옥 사이에도 장부가 있대요. 맞춰 넣을 숫자가 하나 모자랐나 봐요. 그 숫자가 저였어요.', '천국이 저를 내줬어요. 대신 무엇을 받았는지는 아무도 말해 주지 않았어요.', '끌려 내려올 때 구름이 찢어지는 소리를 들었어요. 그 소리가 아직 귀에 남아 있어요.', '저는 팔렸어요. 값이 얼마였는지는 몰라요. 알고 싶지도 않고요.', '위에서는 그걸 \'거래\'라고 불렀어요. 저한테는 그냥 끌려가는 일이었어요.', '천국 명부에서 제 이름은 지워졌을 거예요. 여기 명부엔 물건처럼 적혀 있겠죠.', '고리는 아직 머리 위에 떠 있어요. 천국이 저를 버린 걸 고리는 아직 모르나 봐요.', '처음엔 누가 데리러 올 줄 알았어요. 아무도 안 왔어요. 그래서 이젠 기다리지 않아요.', '칼을 쥐면 손이 떨려요. 그래도 당신이 다치는 걸 보는 것보단 나아요.', '여기 악마들도 한때는 누군가였대요. 그래서 저는 조금 천천히 베요.'],
         bye: ['부르면 올게요. 이젠 그게 제 일이니까요.', '조심히 가요. 정말 조심히요.'],
         idle: ['여긴 별이 안 보여요.', '당신 그림자가 길어졌어요. 좀 쉬어요.', '날개에 재가 앉았어요. 털어 줄래요?', '위를 올려다보는 버릇이 아직 안 없어졌어요.'],
-        names: ['세라', '엘린', '하루', '아델', '미레'] }),
+        names: ['세라', '엘린', '하루', '아델', '미레', '루미엘', '셀레네', '아리아', '오델', '시온', '노엘', '클라라', '유리엘', '비비안', '에스텔', '리안', '솔레', '아마야', '이네스', '페리', '하늘', '새벽'] }),
     },
     mercTalk: '이야기하기', mercSendAsk: '돌려보내기', mercBack: '그대로 둔다', mercLater: '…',
     say: { name: ['계약서에 이름 칸이 비어 있어요. 불러 줄 이름을 적어 주세요.', '계약서에 이름 칸이 비었어. 불러 줄 이름을 적어.'], renew: ['다시 계약하면 남은 {d}일에 30일이 더해져요. 이름도 지금 고칠 수 있어요.', '다시 계약하면 남은 {d}일에 30일이 붙어. 이름도 지금 고쳐.'], qty: ['우주새가 장부에서 깃털을 바로 덜어 가요.', '우주새가 장부에서 깃털을 바로 덜어 가.'] }, sheets: '{n}장', liftOne: '지옥 엘리베이터 이용권',
@@ -182,11 +190,11 @@ export const X173: Record<Lang, T173> = {
     desc: {
       feather: 'ขนนกที่จดไว้ในสมุดบัญชีของนกจักรวาล ใช้ซื้อสินค้าขนนกได้อย่างเดียว',
       lift: 'ใช้ในนรกแล้วลิฟต์ของผู้คุมจะลงมาข้างตัว ไปชั้นไหนก็ได้ที่เคยไป · ครั้งละหนึ่งใบ',
-      gate: 'ในนรกเท่านั้น · 30 วัน · หอกยาว สู้ข้างกายด้วยพลังโจมตีและป้องกัน 70% ของเรา พลังชีวิตต่างกันไปในแต่ละสัญญา และเพิ่มขึ้นตามระดับวิญญาณ พลังโจมตี และป้องกันของเรา',
-      ration: 'ในนรกเท่านั้น · 30 วัน · แส้ สู้ข้างกายด้วยพลังโจมตีและป้องกัน 70% ของเรา พลังชีวิตต่างกันไปในแต่ละสัญญา และเพิ่มขึ้นตามระดับวิญญาณ พลังโจมตี และป้องกันของเรา',
-      acubus: 'ในนรกเท่านั้น · 30 วัน · ดาบยาว สู้ข้างกายด้วยพลังโจมตีและป้องกัน 70% ของเรา พลังชีวิตต่างกันไปในแต่ละสัญญา และเพิ่มขึ้นตามระดับวิญญาณ พลังโจมตี และป้องกันของเรา',
+      gate: 'เรียกได้ในนรกเท่านั้น · 30 วัน · อาวุธ: หอกยาว สู้ข้างกายด้วยความสามารถ 70–80% ของเรา พลังชีวิตต่างกันไปในแต่ละสัญญา และแข็งแกร่งขึ้นหรืออ่อนลงตามระดับวิญญาณ พลังโจมตี และพลังป้องกันของเรา',
+      ration: 'เรียกได้ในนรกเท่านั้น · 30 วัน · อาวุธ: แส้ สู้ข้างกายด้วยความสามารถ 70–80% ของเรา พลังชีวิตต่างกันไปในแต่ละสัญญา และแข็งแกร่งขึ้นหรืออ่อนลงตามระดับวิญญาณ พลังโจมตี และพลังป้องกันของเรา',
+      acubus: 'เรียกได้ในนรกเท่านั้น · 30 วัน · อาวุธ: ดาบยาว สู้ข้างกายด้วยความสามารถ 70–80% ของเรา พลังชีวิตต่างกันไปในแต่ละสัญญา และแข็งแกร่งขึ้นหรืออ่อนลงตามระดับวิญญาณ พลังโจมตี และพลังป้องกันของเรา',
       rebirth: 'เกิดใหม่ทันทีจากสวรรค์หรือนรก โดยไม่ต้องผ่านล็อบบี้เกิดใหม่',
-      miracle: 'ปลุกร่างที่ล้มอยู่ให้ลุกขึ้นตรงนั้น ทั้งตัวเรา คนอื่น ภูตรับใช้ หุ่นเชิด และสัตว์ที่เลี้ยงไว้ · โลกจริงและนรก',
+      miracle: 'ปลุกร่างของผู้อื่น ภูตรับใช้ หุ่นเชิด และสัตว์ที่เลี้ยงไว้ที่ล้มอยู่ให้ลุกขึ้นตรงนั้น ใช้กับตัวเองไม่ได้ · โลกจริงและนรก',
     },
     price: 'ขนนก {n}', soon: 'เร็วๆ นี้', adminFree: 'ผู้ดูแล · รับฟรี', adminQty: 'รับขนนก {n} เส้น', adminGot: 'ได้รับขนนก {n} เส้น (ทดสอบ)',
     shopLine: {
@@ -231,7 +239,7 @@ export const X173: Record<Lang, T173> = {
         talk: ['รู้ใช่ไหมว่าทุกชั้นมีประตูด่าน มือที่เคยเฝ้าประตูนั้นตอนนี้ถือหอกหันไปทางเดียวกับเจ้า', 'ยืมตัวข้าด้วยขนนกกำมือเดียว นกจักรวาลนี่คิดเลขเก่งจริง', 'คืนที่เจ้าหลับข้าก็ยังยืนอยู่ ซัคคิวบัสประตูด่านไม่ค่อยนอนหรอก', 'หมดสัญญาแล้วข้าก็กลับไปประตูด่าน ถ้าผ่านมาจะลดค่าผ่านทางให้', 'ในนรกมีที่ให้ฝากหลังไว้ได้ เป็นเรื่องใหญ่กว่าที่คิดนะ'],
         bye: ['เรียกเมื่อไหร่ก็มา จากประตูด่านถึงนี่ไม่ไกล', 'ระวังหลังด้วย ตอนที่ข้าไม่อยู่'],
         idle: ['ที่นี่เสียงดังกว่าประตูด่านอีก', 'เสียงฝีเท้าเจ้า ข้าจำได้แล้ว', 'หน้าเจ้าที่สะท้อนบนใบหอกดูเหนื่อยนะ'],
-        names: ['อิกรี', 'คาชา', 'เบลลา', 'นัวร์', 'เซริน'] }),
+        names: ['อิกรี', 'คาชา', 'เบลลา', 'นัวร์', 'เซริน', 'บาร์ชา', 'โมเรนา', 'คิรีเอ', 'ดันเทีย', 'เลวี', 'ออร์กา', 'ซิลวา', 'เนเมีย', 'ฮาชา', 'บริเซล', 'คาร์เมน', 'ยาสมี', 'โดโรเท', 'อีเว็ต', 'ลูเซียน', 'มักดา', 'เวสเปอร์', 'อักเน'] }),
       ration: M({ kind: 'ซัคคิวบัสแจกปันส่วน', sub: 'สัญญาขนนก · ซัคคิวบัสแจกปันส่วน', look: 'ซัคคิวบัสที่ทำสัญญาด้วยขนนก มินิสเกิร์ตลูกไม้สีดำบานสั้นใต้คอร์เซ็ต ถือแส้หนังในมือ',
         hi: ['ไม่ต้องต่อแถว วันนี้ข้านำเอง', 'โดนขนนกกำมือเดียวลากออกมา ขายถูกไปหน่อยนะ', 'หน้าตาหิวนะ ของที่จะแจกให้ปีศาจมีแค่แส้'],
         go: ['ต่อแถว', 'ได้เวลาแจกแล้ว', 'ให้ครึ่งเดียว ข้างที่เจ็บ', 'หนีก็ได้สองเท่า'],
@@ -242,7 +250,7 @@ export const X173: Record<Lang, T173> = {
         talk: ['ใต้ชั้น 13 ขนมปังครึ่งก้อนคือหนึ่งวัน ขนนกร้อยเส้นเท่ากับกี่วัน เคยลองนับไหม', 'พวกชั้นบนคิดว่าข้าปล่อยให้คนอด ข้าแค่ไม่ให้ใครต่อแถว', 'แส้นี่เดิมไว้จัดแถว ตอนนี้ใช้ได้กว้างขึ้นหน่อย', 'สัญญาเขียนว่า 30 วัน หลังจากนั้นข้าก็กลับไปยืนหน้าเตาอบ', 'เดินกับเจ้าแล้วหิวน้อยลง แปลกดี'],
         bye: ['แจกรอบหน้าข้าจะรอที่หัวแถว', 'ไปเถอะ กลิ่นขนมปังข้าลบให้'],
         idle: ['คิดถึงกลิ่นเตาอบนิดหน่อย', 'เจ้าเดินเร็วกว่าแถวแจกอีก', 'เบื่อไหม ให้ฟังเสียงแส้สักทีไหม'],
-        names: ['ราเซล', 'มิโอ', 'ดอนนา', 'เฮส', 'รูบี'] }),
+        names: ['ราเซล', 'มิโอ', 'ดอนนา', 'เฮส', 'รูบี', 'บริยอช', 'มาเดอลีน', 'โพรี', 'โซเรล', 'ฟานี', 'โอลีฟ', 'คาราเมล', 'เฟเนล', 'ซีนา', 'บาแก็ต', 'มิลา', 'เลอา', 'ทอสกา', 'นูกัต', 'พีตา', 'เจลลี', 'ครัมบ์'] }),
       acubus: M({ kind: 'แอคคิวบัส', sub: 'สัญญาขนนก · แอคคิวบัสที่ถูกลากมาจากสวรรค์', look: 'แอคคิวบัสที่ถูกส่งตัวในการค้าระหว่างสวรรค์กับนรกแล้วถูกลากลงมา ชุดขาวปักด้ายทอง วงแหวนเหนือศีรษะ ถือดาบยาวที่เพิ่งได้จับเป็นครั้งแรก',
         hi: ['เรียกเหรอคะ …ค่ะ อยู่นี่แล้ว', 'ที่นี่ร้อนนะคะ แต่อยู่ข้างคุณก็ไม่เป็นไร', 'ดาบที่เพิ่งได้จับครั้งแรก ตอนนี้ชินมือแล้วค่ะ', 'ปีกยังมีกลิ่นสวรรค์ติดอยู่ เดี๋ยวก็คงหายไป'],
         go: ['อยู่ข้างหลังฉันนะคะ', 'จะไม่ให้คุณเจ็บค่ะ', 'นี่ไม่ใช่ความรัก นี่คือดาบ', 'บนสวรรค์ไม่ได้สอนเรื่องแบบนี้เลย'],
@@ -253,7 +261,7 @@ export const X173: Record<Lang, T173> = {
         talk: ['เขาว่าระหว่างสวรรค์กับนรกก็มีสมุดบัญชี ตัวเลขที่ต้องใส่ให้ลงตัวคงขาดไปหนึ่ง ตัวเลขนั้นคือฉันค่ะ', 'สวรรค์ส่งตัวฉันไป ได้อะไรตอบแทนมาไม่มีใครบอกฉันเลย', 'ตอนถูกลากลงมา ฉันได้ยินเสียงเมฆฉีกขาด เสียงนั้นยังติดหูอยู่เลย', 'ฉันถูกขายค่ะ ราคาเท่าไหร่ไม่รู้ และไม่อยากรู้ด้วย', 'ข้างบนเรียกมันว่า "การค้า" สำหรับฉันมันก็แค่การถูกลากไป', 'ชื่อฉันคงถูกลบออกจากทะเบียนสวรรค์แล้ว ทะเบียนที่นี่คงจดฉันไว้เหมือนสิ่งของ', 'วงแหวนยังลอยอยู่เหนือหัว สงสัยมันยังไม่รู้ว่าสวรรค์ทิ้งฉันแล้ว', 'แรกๆ ฉันคิดว่าจะมีใครมารับ ไม่มีใครมาเลย ตอนนี้ฉันเลยไม่รอแล้ว', 'จับดาบแล้วมือสั่นค่ะ แต่ยังดีกว่าต้องเห็นคุณเจ็บ', 'เขาว่าปีศาจที่นี่ก็เคยเป็นใครสักคน ฉันเลยฟันช้าลงหน่อยค่ะ'],
         bye: ['เรียกเมื่อไหร่ก็จะมาค่ะ ตอนนี้นั่นคืองานของฉัน', 'ไปดีๆ นะคะ ระวังตัวจริงๆ นะ'],
         idle: ['ที่นี่มองไม่เห็นดาวเลย', 'เงาคุณยาวขึ้นแล้ว พักบ้างนะคะ', 'เถ้ามาเกาะปีกแล้ว ช่วยปัดให้หน่อยได้ไหม', 'ฉันยังติดนิสัยแหงนมองขึ้นข้างบนอยู่เลย'],
-        names: ['เซรา', 'เอลิน', 'ฮารุ', 'อาเดล', 'มิเร'] }),
+        names: ['เซรา', 'เอลิน', 'ฮารุ', 'อาเดล', 'มิเร', 'ลูมิเอล', 'เซเลเน', 'อาเรีย', 'โอเดล', 'ซีออน', 'โนเอล', 'คลารา', 'ยูริเอล', 'วิเวียน', 'เอสเตล', 'เลียน', 'โซเล', 'อามายา', 'อิเนส', 'เพรี', 'ฟ้า', 'รุ่ง'] }),
     },
     mercTalk: 'คุยด้วย', mercSendAsk: 'ส่งกลับ', mercBack: 'ปล่อยไว้', mercLater: '…',
     say: { name: ['ช่องชื่อในสัญญายังว่างอยู่ค่ะ เขียนชื่อที่จะใช้เรียกได้เลย', 'ช่องชื่อในสัญญายังว่าง เขียนชื่อที่จะเรียกมา'], renew: ['ต่อสัญญาแล้วจะได้เพิ่ม 30 วันจากที่เหลือ {d} วันค่ะ จะเปลี่ยนชื่อตอนนี้ก็ได้', 'ต่อสัญญาแล้วจะบวกอีก 30 วันจาก {d} วันที่เหลือ จะเปลี่ยนชื่อก็เปลี่ยนตอนนี้'], qty: ['นกจักรวาลจะหักขนนกจากบัญชีทันทีค่ะ', 'นกจักรวาลหักขนนกจากบัญชีทันที'] }, sheets: '{n} ใบ', liftOne: 'บัตรลิฟต์นรก',
@@ -283,11 +291,11 @@ export const X173: Record<Lang, T173> = {
     desc: {
       feather: 'A feather written into the Cosmic Bird’s ledger. Feather goods can only be bought with these.',
       lift: 'Use it in Hell and the wardens’ elevator settles beside you. Any floor you have visited · one pass per ride.',
-      gate: 'Hell only · 30 days · long spear. Fights beside you with 70% of your attack and defence. Health differs with each contract and grows with your soul rank, attack and defence.',
-      ration: 'Hell only · 30 days · whip. Fights beside you with 70% of your attack and defence. Health differs with each contract and grows with your soul rank, attack and defence.',
-      acubus: 'Hell only · 30 days · longsword. Fights beside you with 70% of your attack and defence. Health differs with each contract and grows with your soul rank, attack and defence.',
+      gate: 'Summoned in Hell only · 30 days · weapon: long spear. Fights beside you at 70–80% of your abilities. Health differs with each contract. Grows stronger or weaker with your soul rank, attack and defence.',
+      ration: 'Summoned in Hell only · 30 days · weapon: whip. Fights beside you at 70–80% of your abilities. Health differs with each contract. Grows stronger or weaker with your soul rank, attack and defence.',
+      acubus: 'Summoned in Hell only · 30 days · weapon: longsword. Fights beside you at 70–80% of your abilities. Health differs with each contract. Grows stronger or weaker with your soul rank, attack and defence.',
       rebirth: 'Be reborn straight from Heaven or Hell without passing through the rebirth lobby.',
-      miracle: 'Raises a fallen body where it lies — you, another player, a familiar, a puppet or a tamed beast. Earth and Hell.',
+      miracle: 'Raises another fallen player, a familiar, a puppet or a tamed beast where they lie. Cannot be used on yourself. Earth and Hell.',
     },
     price: '{n} feathers', soon: 'Coming soon', adminFree: 'Admin · take for free', adminQty: 'Take {n} feathers', adminGot: 'Received {n} feathers. (test)',
     shopLine: {
@@ -332,7 +340,7 @@ export const X173: Record<Lang, T173> = {
         talk: ['Every floor has a gate, you know. The hands that guarded them now hold a spear facing the same way as you.', 'Renting me for a handful of feathers. The Cosmic Bird knows its sums.', 'I was standing even on the nights you slept. Gate succubi don’t sleep much.', 'When the contract ends I go back to the gate. Pass by then and I’ll lower your toll.', 'Having somewhere to leave your back in Hell is a bigger thing than it sounds.'],
         bye: ['Call and I’ll come. The gate isn’t far.', 'Watch your back while I’m gone.'],
         idle: ['It’s louder here than at the gate.', 'I know your footsteps by heart now.', 'Your face looks tired in my spearhead.'],
-        names: ['Igri', 'Kasha', 'Bella', 'Noir', 'Serin'] }),
+        names: ['Igri', 'Kasha', 'Bella', 'Noir', 'Serin', 'Barsha', 'Morena', 'Kyrie', 'Dantea', 'Levi', 'Orca', 'Silva', 'Nemea', 'Hasha', 'Brisel', 'Carmen', 'Yasmi', 'Dorothe', 'Yvette', 'Lucien', 'Magda', 'Vesper', 'Agne'] }),
       ration: M({ kind: 'Ration Succubus', sub: 'Feather contract · Ration Succubus', look: 'A succubus bound by a feather contract. A short flared black lace miniskirt under a corset, a leather whip in hand.',
         hi: ['No need to queue. I’ll lead today.', 'Dragged out by a handful of feathers. I came cheap.', 'You look hungry. All I’m handing the monsters is the whip.'],
         go: ['Get in line.', 'Ration time.', 'Half for you. The painful half.', 'Run and it’s double.'],
@@ -343,7 +351,7 @@ export const X173: Record<Lang, T173> = {
         talk: ['Below the 13th floor, half a loaf is a day. Ever counted how many days a hundred feathers make?', 'Upstairs they think I starve people. I just don’t make them queue.', 'The whip was for keeping lines straight. Its uses have widened a little.', 'The contract says thirty days. After that I’ll be standing at the oven again.', 'I’m less hungry walking with you. Strange.'],
         bye: ['Next ration, I’ll wait at the front of the line.', 'Go. I’ll wipe off the bread smell.'],
         idle: ['I miss the smell of the oven. A little.', 'You walk faster than the ration line.', 'Bored? Want to hear the whip crack?'],
-        names: ['Rachel', 'Mio', 'Donna', 'Hess', 'Ruby'] }),
+        names: ['Rachel', 'Mio', 'Donna', 'Hess', 'Ruby', 'Brioche', 'Madeleine', 'Pori', 'Sorrel', 'Fanny', 'Olive', 'Caramel', 'Fennel', 'Sina', 'Baguette', 'Mila', 'Lea', 'Tosca', 'Nougat', 'Pita', 'Jelly', 'Crumb'] }),
       acubus: M({ kind: 'Accubus', sub: 'Feather contract · an accubus dragged down from Heaven', look: 'An accubus handed over in a deal between Heaven and Hell and dragged down below. White dress and gold thread, a halo over her head, a longsword she is holding for the first time.',
         hi: ['You called? …Yes, I’m here.', 'It’s hot here. But it’s fine, since I’m beside you.', 'The first sword I ever held. It knows my hand now.', 'My wings still smell of Heaven. It will fade soon.'],
         go: ['Stay behind me.', 'I won’t let you get hurt.', 'This isn’t love. It’s a sword.', 'They never taught us this in Heaven.'],
@@ -354,7 +362,7 @@ export const X173: Record<Lang, T173> = {
         talk: ['They say Heaven and Hell keep a ledger between them. One number was missing to make it balance. That number was me.', 'Heaven gave me away. Nobody ever told me what it got in return.', 'When they dragged me down I heard the clouds tear. I can still hear it.', 'I was sold. I don’t know the price. I don’t want to.', 'Up there they called it a “deal”. For me it was just being dragged away.', 'My name must be struck from Heaven’s roll by now. Down here I’m probably listed like goods.', 'The halo still floats over my head. It doesn’t seem to know Heaven threw me away.', 'At first I thought someone would come for me. No one came. So I stopped waiting.', 'My hands shake when I hold the sword. Still better than watching you get hurt.', 'They say the demons here were someone once. So I cut a little slower.'],
         bye: ['Call and I’ll come. That’s my work now.', 'Go carefully. Really carefully.'],
         idle: ['You can’t see the stars here.', 'Your shadow’s grown long. Rest a little.', 'Ash has settled on my wings. Brush it off for me?', 'I still catch myself looking up.'],
-        names: ['Sera', 'Elin', 'Haru', 'Adele', 'Mire'] }),
+        names: ['Sera', 'Elin', 'Haru', 'Adele', 'Mire', 'Lumiel', 'Selene', 'Aria', 'Odel', 'Sion', 'Noel', 'Clara', 'Uriel', 'Vivian', 'Estelle', 'Lian', 'Sole', 'Amaya', 'Ines', 'Peri', 'Sky', 'Dawn'] }),
     },
     mercTalk: 'Talk', mercSendAsk: 'Send back', mercBack: 'Leave her', mercLater: '…',
     say: { name: ['The name line on the contract is still blank. Write the name you’ll call her by.', 'Name line’s blank. Write what you’ll call her.'], renew: ['Signing again adds 30 days to the {d} left. You can change her name now too.', 'Sign again and it’s 30 more days on top of {d}. Change the name now if you want.'], qty: ['The Cosmic Bird takes the feathers straight from your ledger.', 'The Cosmic Bird takes them straight from your ledger.'] }, sheets: '×{n}', liftOne: 'Hell elevator pass',
@@ -384,12 +392,14 @@ export const t173 = (): T173 => X173[lang()];
 // ───────── 장부 (서버 · 시험용) ─────────
 const MOCK = (() => { try { return import.meta.env.DEV && new URLSearchParams(location.search).has('fmock'); } catch { return false; } })();
 const MOCK_KEY = 'hm.fmock.v1';
-interface MockBook { n: number; lift: number; miracle: number; rebirth: number; mercs: Partial<Record<MercKind, FMerc>>; found?: number; nonces: string[] }
+interface MockBook { n: number; lift: number; miracle: number; rebirth: number; mercs: Record<string, Partial<FMerc> & { name: string; until: number }>; found?: number; nonces: string[] }
 function mockLoad(): MockBook { try { const v = JSON.parse(localStorage.getItem(MOCK_KEY) ?? 'null'); if (v && typeof v.n === 'number') return { nonces: [], ...v }; } catch { /* 새로 */ } return { n: 0, lift: 0, miracle: 0, rebirth: 0, mercs: {}, nonces: [] }; }
+const mockCid = (k: MercKind) => `${k}~${Math.random().toString(36).slice(2, 8).padEnd(6, '0')}`;
+const mockRoll = (k: MercKind, name: string, until: number) => ({ kind: k, name, until, hp: +(MERC_VIG[0] + Math.random() * (MERC_VIG[1] - MERC_VIG[0])).toFixed(3), pw: +(MERC_PW[0] + Math.random() * (MERC_PW[1] - MERC_PW[0])).toFixed(3) });
 function mockSave(b: MockBook) { try { localStorage.setItem(MOCK_KEY, JSON.stringify({ ...b, nonces: b.nonces.slice(-50) })); } catch { /* 무시 */ } }
 function mockState(b: MockBook): FState & Record<string, unknown> {
   const now = Date.now(), mercs: FState['mercs'] = {};
-  for (const k of MERC_KINDS) { const m = b.mercs[k]; if (m) mercs[k] = m; } // 174차: 끝난 계약도 준다 (r174 SQL과 같이 — 게임이 '기간 만료'로 보인다)
+  for (const [k, m] of Object.entries(b.mercs)) if (m && isCid(k) && m.until > now - 14 * 86400e3) mercs[k] = { name: m.name, until: m.until, kind: m.kind ?? kindOf(k), hp: m.hp ?? 1, pw: m.pw ?? MERC_SHARE }; // 174차: 끝난 계약도 준다 (r181: 끝난 지 2주까지)
   return { ok: true, n: b.n, lift: b.lift, miracle: b.miracle, rebirth: b.rebirth, mercs, admin: true, sale: false, now, price: F_PRICE, found: b.found ?? null } as FState & Record<string, unknown>;
 }
 function mockCall(fn: net.FeatherFn, a: Record<string, unknown>): Record<string, unknown> {
@@ -406,7 +416,30 @@ function mockCall(fn: net.FeatherFn, a: Record<string, unknown>): Record<string,
     if (b.n < cost * n) return { ok: false, error: 'feather', have: b.n, need: cost * n };
     b.n -= cost * n;
     if (what === 'lift') b.lift += 10 * n; else if (what === 'miracle') b.miracle += n; else if (what === 'rebirth') b.rebirth += n;
-    else if (isMerc(what)) { const nm = String(a.p_name ?? '').trim(); if (!nm || [...nm].length > 12 || /[<>{}\\]/.test(nm)) { b.n += cost; return { ok: false, error: 'name' }; } const old = b.mercs[what]; b.mercs[what] = { name: nm, until: Math.max(old?.until ?? 0, Date.now()) + 30 * 86400e3 }; }
+    else if (isMerc(what)) { // 181차: 살 때마다 새 계약 (번호 · 체력 몫 · 숨은 성능을 새로)
+      const nm = String(a.p_name ?? '').trim(); if (!nm || [...nm].length > 12 || /[<>{}\\]/.test(nm)) { b.n += cost; return { ok: false, error: 'name' }; }
+      if (Object.values(b.mercs).filter((m) => m.until > Date.now()).length >= 30) { b.n += cost; return { ok: false, error: 'many' }; }
+      const cid = mockCid(what); b.mercs[cid] = mockRoll(what, nm, Date.now() + 30 * 86400e3);
+      mockSave(b); return { ...mockState(b), cid };
+    }
+    mockSave(b); return mockState(b);
+  }
+  if (fn === 'hm_merc_extend') {
+    const cid = String(a.p_cid ?? ''), m = b.mercs[cid]; if (!m) return { ok: false, error: 'none' };
+    const cost = (F_PRICE as Record<string, number>)[m.kind ?? kindOf(cid)] ?? 0;
+    if (b.n < cost) return { ok: false, error: 'feather', have: b.n, need: cost };
+    b.n -= cost; m.until = Math.max(m.until, Date.now()) + 30 * 86400e3; mockSave(b); return mockState(b);
+  }
+  if (fn === 'hm_merc_rename') {
+    const cid = String(a.p_cid ?? ''), m = b.mercs[cid], nm = String(a.p_name ?? '').trim();
+    if (!nm || [...nm].length > 12 || /[<>{}\\]/.test(nm)) return { ok: false, error: 'name' };
+    if (!m || m.until <= Date.now()) return { ok: false, error: 'none' };
+    m.name = nm; mockSave(b); return mockState(b);
+  }
+  if (fn === 'hm_feather_discard') { // 181차 버리기 (우주새 깃털 자체는 못 버린다)
+    if (what === 'lift' || what === 'miracle' || what === 'rebirth') { const n = Math.min(q, b[what]); if (n < 1) return { ok: false, error: 'none' }; b[what] -= n; }
+    else if (isCid(what) && b.mercs[what]) delete b.mercs[what];
+    else return { ok: false, error: 'bad' };
     mockSave(b); return mockState(b);
   }
   if (fn === 'hm_feather_use') {
@@ -431,7 +464,7 @@ function mockTrade(fn: net.FeatherFn, b: ReturnType<typeof mockLoad>, a: Record<
   if (fn === 'hm_feather_trade_state') return { ...mockState(b), done: !!book[sig]?.done };
   const give = (a.p_give ?? {}) as Record<string, number>;
   for (const k of ['lift', 'miracle', 'rebirth'] as const) if ((Number(give[k]) || 0) > b[k]) return { ok: false, error: 'item' };
-  for (const k of MERC_KINDS) if ((Number(give[k]) || 0) > 0 && !((b.mercs[k]?.until ?? 0) > Date.now())) return { ok: false, error: 'merc' };
+  for (const k of Object.keys(give)) if (isCid(k) && (Number(give[k]) || 0) > 0 && !((b.mercs[k]?.until ?? 0) > Date.now())) return { ok: false, error: 'merc' };
   const o = book[sig];
   if (o?.done) return { ok: false, error: 'done' };
   if (!o) { book[sig] = { give }; put(); return { ok: true, wait: true }; }
@@ -447,11 +480,16 @@ export function onFeather(f: (s: FState | null) => void): () => void { subs.add(
 function norm(d: Record<string, unknown>): FState {
   const num = (v: unknown) => Math.max(0, Math.floor(Number(v) || 0));
   const mercs: FState['mercs'] = {};
-  const mm = (d.mercs && typeof d.mercs === 'object' ? d.mercs : {}) as Record<string, { name?: unknown; until?: unknown }>;
-  for (const k of MERC_KINDS) { const m = mm[k]; if (m && typeof m.name === 'string' && Number(m.until) > 0) mercs[k] = { name: m.name.slice(0, 24), until: Number(m.until) }; }
+  const mm = (d.mercs && typeof d.mercs === 'object' ? d.mercs : {}) as Record<string, { name?: unknown; until?: unknown; kind?: unknown; hp?: unknown; pw?: unknown }>;
+  for (const [k, m] of Object.entries(mm)) { // 181차: 계약 번호마다 (같은 권속도 여럿)
+    if (!isCid(k) || !m || typeof m.name !== 'string' || !(Number(m.until) > 0)) continue;
+    const kind = typeof m.kind === 'string' && isMerc(m.kind) ? m.kind : kindOf(k);
+    const hp = Number(m.hp), pw = Number(m.pw);
+    mercs[k] = { name: m.name.slice(0, 24), until: Number(m.until), kind, hp: hp >= MERC_VIG[0] && hp <= MERC_VIG[1] ? hp : 1, pw: pw >= MERC_PW[0] && pw <= MERC_PW[1] ? pw : MERC_SHARE };
+  }
   const pr = (d.price && typeof d.price === 'object' ? d.price : {}) as Record<string, unknown>;
   const price = { ...F_PRICE }; for (const k of Object.keys(F_PRICE) as (keyof typeof F_PRICE)[]) if (Number(pr[k]) > 0) price[k] = Number(pr[k]);
-  return { ok: d.ok !== false, error: typeof d.error === 'string' ? d.error : undefined, n: num(d.n), lift: num(d.lift), miracle: num(d.miracle), rebirth: num(d.rebirth), mercs, admin: !!d.admin, sale: !!d.sale, now: Number(d.now) || Date.now(), price, dup: !!d.dup, have: d.have === undefined ? undefined : num(d.have), need: d.need === undefined ? undefined : num(d.need), found: d.found === null || d.found === undefined ? null : Number(d.found) };
+  return { ok: d.ok !== false, error: typeof d.error === 'string' ? d.error : undefined, n: num(d.n), lift: num(d.lift), miracle: num(d.miracle), rebirth: num(d.rebirth), mercs, admin: !!d.admin, sale: !!d.sale, now: Number(d.now) || Date.now(), price, dup: !!d.dup, have: d.have === undefined ? undefined : num(d.have), need: d.need === undefined ? undefined : num(d.need), found: d.found === null || d.found === undefined ? null : Number(d.found), cid: typeof d.cid === 'string' && isCid(d.cid) ? d.cid : undefined };
 }
 async function call(fn: net.FeatherFn, args: Record<string, unknown> = {}): Promise<FState> {
   const d = MOCK ? mockCall(fn, args) : await net.featherRpc(fn, args);
@@ -472,8 +510,18 @@ const nonce = () => `${Date.now().toString(36)}${(nseq++).toString(36)}${Math.ra
 export function fBuy(what: FGood, qty = 1, name?: string): Promise<FState> { return call('hm_feather_buy', { p_what: what, p_qty: qty, p_name: name ?? null, p_nonce: nonce() }); }
 export function fUse(what: 'lift' | 'miracle' | 'rebirth'): Promise<FState> { return call('hm_feather_use', { p_what: what, p_nonce: nonce() }); }
 export function fFound(where: string): Promise<FState> { return call('hm_feather_found', { p_where: where.slice(0, 24) }); }
+/** 181차 권속 계약: 연장하기(30일 · 그 권속의 값) · 새 이름짓기 · 깃털 상품 버리기 (우주새 깃털 자체는 못 버린다) */
+export function fExtend(cid: string): Promise<FState> { return call('hm_merc_extend', { p_cid: cid, p_nonce: nonce() }); }
+export function fRename(cid: string, name: string): Promise<FState> { return call('hm_merc_rename', { p_cid: cid, p_name: name }); }
+export function fDiscard(what: string, qty = 1): Promise<FState> { return call('hm_feather_discard', { p_what: what, p_qty: qty, p_nonce: nonce() }); }
+/** 181차 거래 창: 상대가 올린 계약 한 장 (종류 · 이름 · 끝나는 때 — 숨은 성능은 오지 않는다) */
+export async function fPeek(peer: string, cid: string): Promise<{ kind: MercKind; name: string; until: number } | null> {
+  if (MOCK) { const m = mockLoad().mercs[cid]; return m ? { kind: m.kind ?? kindOf(cid), name: m.name, until: m.until } : { kind: kindOf(cid), name: '?', until: Date.now() + 86400e3 }; }
+  const d = await net.featherRpc('hm_merc_peek', { p_peer: peer, p_cid: cid });
+  return d.ok && typeof d.name === 'string' ? { kind: isMerc(String(d.kind)) ? (String(d.kind) as MercKind) : kindOf(cid), name: d.name.slice(0, 24), until: Number(d.until) || 0 } : null;
+}
 /** 177차 깃털 상품 거래: 이 거래에서 내가 줄 몫 · 받을 몫 (lift · miracle · rebirth) — 먼저 부른 쪽은 wait, 뒤에 부른 쪽이 두 장부를 함께 옮긴다 */
-export type FgBundle = Partial<Record<'lift' | 'miracle' | 'rebirth' | MercKind, number>>; // 179차: 권속 계약(1)도
+export type FgBundle = Record<string, number>; // 179차: 권속 계약(1)도 · 181차: 계약 번호(cid)마다 1
 export async function fTrade(peer: string, sig: string, give: FgBundle, get: FgBundle): Promise<'wait' | 'done' | 'none' | string> {
   const d = MOCK ? mockCall('hm_feather_trade', { p_peer: peer, p_sig: sig, p_give: give, p_get: get }) : await net.featherRpc('hm_feather_trade', { p_peer: peer, p_sig: sig, p_give: give, p_get: get });
   if ('n' in d) { cache = { ...norm(d), ok: true, error: undefined }; cacheAt = Date.now(); for (const f of subs) f(cache); }

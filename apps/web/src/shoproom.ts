@@ -349,6 +349,7 @@ export class ShopRoom {
     if (!walk && (!c.mode || (c.modeT -= dt) <= 0)) { const r = Math.random(); c.mode = r < 0.55 ? 'guard' : r < 0.85 ? 'doze' : 'lie'; c.modeT = 40 + Math.random() * 40; c.lie = c.mode === 'lie' ? (Math.random() < 0.5 ? -1 : 1) * Math.PI / 2 : 0; }
     const mode = walk ? null : c.mode;
     const doze = mode === 'doze' && !!c.dz;
+    const sd = mode === 'doze' && !doze && !!c.bare?.counts.sdoze, sl = mode === 'lie' && !!c.bare?.counts.sleep; // 181차: 선 채로 꾸벅 · 웅크려 누운 그림 (있으면 몸을 기울이거나 눕히지 않는다)
     if (mode === 'guard') { if ((c.lookT -= dt) <= 0) { c.lookT = 3 + Math.random() * 4; c.dir = (['s', 'sw', 'w', 'nw', 'n', 'ne', 'e', 'se'] as Dir[])[Math.floor(Math.random() * 8)]; } }
     else if (!walk) c.dir = dirFromTile(this.px - c.x, this.py - c.y, c.dir); // 둥지 쪽을 보고
     c.dozing = mode === 'doze' || mode === 'lie';
@@ -356,10 +357,13 @@ export class ShopRoom {
     c.s.visible = !!c.cs;
     const nod = (this.time % 5.4) < 3.8 ? 1 : 0;
     if (doze) applyFrame(c.s, frameOf(c.dz!, 'doze', c.dir, Math.min((c.dz!.counts.doze ?? 1) - 1, nod)), BODY_K);
+    else if (sd) applyFrame(c.s, frameOf(c.bare!, 'sdoze', c.dir, Math.min((c.bare!.counts.sdoze ?? 1) - 1, nod)), BODY_K);
+    else if (sl) applyFrame(c.s, frameOf(c.bare!, 'sleep', c.dir, Math.min((c.bare!.counts.sleep ?? 1) - 1, (this.time % 3.6) < 1.8 ? 0 : 1)), BODY_K);
     else if (c.cs) applyFrame(c.s, frameOf((mode === 'doze' || mode === 'lie') && c.bare ? c.bare : c.cs, walk ? 'walk' : 'idle', c.dir, walk ? Math.floor(c.anim) % (c.cs.counts.walk ?? 8) : 0), BODY_K);
-    c.s.rotation = mode === 'lie' ? c.lie : mode === 'doze' && !doze ? (nod ? 0.085 : 0.015) * (/w/.test(c.dir) ? -1 : 1) : 0; // 쭈그려 앉는 그림이 없는 몸 — 선 채로 꾸벅 · 누우면 몸을 눕힌다
+    c.s.rotation = sl || sd ? 0 : mode === 'lie' ? c.lie : mode === 'doze' && !doze ? (nod ? 0.085 : 0.015) * (/w/.test(c.dir) ? -1 : 1) : 0; // 쭈그려 앉는 그림이 없는 몸 — 선 채로 꾸벅 · 누우면 몸을 눕힌다
     const [x, y] = iso(c.x, c.y);
-    c.s.position.set(Math.round(x) + (mode === 'lie' ? -Math.sign(c.lie) * 21 * BODY_K : 0), Math.round(y) - (mode === 'lie' ? 13 * BODY_K : 0)); // 눕는 칸이 방 모서리라 몸을 반 칸 안쪽(둥지 곁)으로 — 바닥 밖으로 삐져나가던 것
+    const rl = mode === 'lie' && !sl; // 그림 없이 눕힌 몸만 옮긴다
+    c.s.position.set(Math.round(x) + (rl ? -Math.sign(c.lie) * 21 * BODY_K : 0), Math.round(y) - (rl ? 13 * BODY_K : sl ? 8 * BODY_K : 0)); // 눕는 칸이 방 모서리라 몸을 반 칸 안쪽(둥지 곁)으로 — 바닥 밖으로 삐져나가던 것
     c.s.zIndex = c.x + c.y + 0.009;
     const back = c.dir === 'ne' || c.dir === 'nw' || c.dir === 'n';
     this.compWing(c, x, y, back, walk, doze);

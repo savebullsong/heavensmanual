@@ -269,7 +269,27 @@ def doze(nod):
             'upper_arm.L': [('X', -44 + 4 * nod), ('Y', 12)], 'forearm.L': [('X', -28)], 'hand.L': [('X', 26)],
             'upper_arm.R': [('X', -42 + 4 * nod), ('Y', -12)], 'forearm.R': [('X', -30)], 'hand.R': [('X', 26)]}
 
-EXTRA = {'bow': BOW, 'stab': STAB, 'heavy': HEAVY, 'sit': [sit()], 'lotus': [lotus()], 'idle2': [idle2()], 'walk2': [walk2(f / 8) for f in range(8)], 'kick': KICK, 'ledge': [ledge()], 'doze': [doze(0), doze(1)]}
+def sdoze(nod):
+    """181차 권속: 선 채로 조는 자세 — 무릎을 살짝 풀고 한쪽에 몸을 싣고, 두 손을 배 앞에 모은 채 고개를 떨군다.
+    nod 0 = 고개가 반쯤 · 1 = 꾸벅 떨어짐 (어깨도 함께 처진다)"""
+    P = idle('u')
+    P.update({'thigh.L': [('X', -3)], 'shin.L': [('X', 9)], 'foot.L': [('X', -6)], 'thigh.R': [('X', 3)], 'shin.R': [('X', 5)], 'foot.R': [('X', -6)],
+              'hips': [('Z', 4)], 'spine': [('X', 5 + 5 * nod), ('Z', -3)], 'head': [('X', 22 + 26 * nod), ('Z', 6)],
+              'upper_arm.L': [('X', -14 + 3 * nod), ('Y', 9)], 'forearm.L': [('X', -44)], 'hand.L': [('X', 10)],
+              'upper_arm.R': [('X', -12 + 3 * nod), ('Y', -9)], 'forearm.R': [('X', -46)], 'hand.R': [('X', 10)]})
+    return P
+
+def sleep(b):
+    """181차 권속: 옆으로 누워 몸을 웅크리고 잔다 — 무릎을 굽혀 겹치고, 두 손은 얼굴 앞에 모으고, 고개를 가슴 쪽으로.
+    b 0 · 1 = 숨 (등이 조금 부풀었다 가라앉는다). 엉덩이를 발 기준점에 두어 몸이 그 칸 가운데에 눕는다"""
+    return {'thigh.L': [('X', -62)], 'shin.L': [('X', 84)], 'foot.L': [('X', -10)],
+            'thigh.R': [('X', -44), ('Y', -6)], 'shin.R': [('X', 72)], 'foot.R': [('X', -12)],
+            'hips': [], 'spine': [('X', 16 + 3 * b)], 'head': [('X', 16 + b)],
+            'upper_arm.L': [('X', -64), ('Y', 12)], 'forearm.L': [('X', -72)], 'hand.L': [('X', 16)],
+            'upper_arm.R': [('X', -52), ('Y', -10)], 'forearm.R': [('X', -84)], 'hand.R': [('X', 16)],
+            'roll': 90, '_center': True}
+
+EXTRA = {'bow': BOW, 'stab': STAB, 'heavy': HEAVY, 'sit': [sit()], 'lotus': [lotus()], 'idle2': [idle2()], 'walk2': [walk2(f / 8) for f in range(8)], 'kick': KICK, 'ledge': [ledge()], 'doze': [doze(0), doze(1)], 'sdoze': [sdoze(0), sdoze(1)], 'sleep': [sleep(0), sleep(1)]}
 
 def anims(mode):
     A = {'idle': [idle(mode)], 'walk': [walk(f / 8, mode) for f in range(8)], 'hit': hit(mode), 'fall': fall(mode)}

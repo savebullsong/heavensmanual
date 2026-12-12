@@ -6,7 +6,7 @@ import { SKIN_COLORS, HAIR_COLORS, TOP_COLORS, BOTTOM_COLORS, HAIR_STYLES, AURA_
 
 /** 화면 기준 8방향. 대각선 넷은 모든 동작, 상하좌우 넷(s·e·n·w)은 서기·걷기만 구워져 있다 */
 export type Dir = 'se' | 'sw' | 'ne' | 'nw' | 's' | 'e' | 'n' | 'w';
-export type Anim = 'idle' | 'walk' | 'hit' | 'fall' | 'punch' | 'swing' | 'shoot' | 'bow' | 'heavy' | 'sit' | 'lotus' | 'idle2' | 'walk2' | 'stab' | 'gest' | 'kick' | 'ledge' | 'doze'; // 155차 doze: 쭈그려 앉아 졸기 (2장면 — 고개 반쯤 · 꾸벅) // 128차 ledge: 섬 끝에 걸터앉기 // 83차 kick: 무에타이 앞차기 · 42차 gest: 주요 인물의 고유 동작
+export type Anim = 'idle' | 'walk' | 'hit' | 'fall' | 'punch' | 'swing' | 'shoot' | 'bow' | 'heavy' | 'sit' | 'lotus' | 'idle2' | 'walk2' | 'stab' | 'gest' | 'kick' | 'ledge' | 'doze' | 'sdoze' | 'sleep'; // 181차 권속: 선 채로 졸기 · 웅크려 누워 자기 // 155차 doze: 쭈그려 앉아 졸기 (2장면 — 고개 반쯤 · 꾸벅) // 128차 ledge: 섬 끝에 걸터앉기 // 83차 kick: 무에타이 앞차기 · 42차 gest: 주요 인물의 고유 동작
 export type Mode = 'u' | 'm' | 'g' | 'w';
 export const DIRS: Dir[] = ['se', 'sw', 'ne', 'nw', 's', 'e', 'n', 'w'];
 /** 상하좌우로 굽지 않은 동작(공격·맞음·쓰러짐)을 보여 줄 때 쓸 가까운 대각선 */
@@ -167,7 +167,7 @@ const COSTUMES = new Set(['raincoat', 'patient', 'parrot', 'robber']); // 강도
 const COSTUME_BARE = new Set(['raincoat', 'patient', 'parrot']);
 
 /** 동작 속도 (초당 장면 수)와 맞히는 장면 */
-export const ANIM_FPS: Record<Anim, number> = { idle: 1, walk: 9, hit: 16, fall: 11, punch: 22, swing: 19, shoot: 16, bow: 13, heavy: 15, sit: 1, lotus: 1, idle2: 1, walk2: 9, stab: 20, gest: 6, kick: 14, ledge: 1, doze: 1 };
+export const ANIM_FPS: Record<Anim, number> = { idle: 1, walk: 9, hit: 16, fall: 11, punch: 22, swing: 19, shoot: 16, bow: 13, heavy: 15, sit: 1, lotus: 1, idle2: 1, walk2: 9, stab: 20, gest: 6, kick: 14, ledge: 1, doze: 1, sdoze: 1, sleep: 1 };
 export const IMPACT: Partial<Record<Anim, number>> = { punch: 2, swing: 3, shoot: 1, bow: 3, heavy: 3, stab: 2, kick: 2 };
 /** 39차: 찌르는 무기 (단검 · 식칼 · 레이피어) — 휘두르지 않고 찌른다 */
 export const STABBERS = new Set(['dagger', 'knife', 'rapier']);
@@ -193,6 +193,60 @@ export function dirFromTile(di: number, dj: number, prev: Dir, eight = true, hol
 
 // ───────────────────────── 층 읽기 ─────────────────────────
 interface Layer { w: number; px: Uint8ClampedArray; meta: Record<string, number[] | null>; /** 이 층의 픽셀 밀도 (_px, 없으면 1) */ lp: number }
+/**
+ * 181차 동그란 눈: 구운 얼굴의 눈은 2배 그림에서 한 점, 3배 그림에서 가로 두 점(정면) · 세로 두 점(비스듬히)이라 가늘고 작았다.
+ * 불러올 때 눈 한 쪽을 2×2로 키운다 (곁의 살갗 점만 눈으로 — 몸의 테두리는 그대로). 정면은 바깥쪽 · 아래로, 비스듬히 보이면 얼굴 안쪽으로.
+ * 2 = 위 한 점에 작은 눈빛(흰 점)까지. 기본은 3배 그림(휴대폰 · 고해상도)만 눈빛까지 — 2배 그림은 눈빛이 회색 점처럼 흐려져 동그란 눈만.
+ * 시험: ?eyes=0 (예전 눈) · ?eyes=1 (동그란 눈) · ?eyes=2 (눈빛까지)
+ */
+const EYES_MODE: number = (() => { try { const v = new URLSearchParams(location.search).get('eyes'); return v === null ? -1 : Math.max(0, Math.min(2, Number(v) || 0)); } catch { return -1; } })();
+const EYES_ROUND = EYES_MODE !== 0;
+/** 사람 · 얼굴을 다듬은 NPC(두 글자) · 권속 서큐버스 · 아큐버스의 몸 (괴물의 눈은 그대로) */
+const EYE_BODY = /^b-(?:[mf]\d|c|[a-z]{2}|[a-z]\d|q|qr|j|i)-/;
+function roundEyes(L: Layer) {
+  const { px, w: W, meta } = L;
+  const at = (x: number, y: number) => (y * W + x) * 4;
+  const reg = (x: number, y: number) => (px[at(x, y) + 3] > 0 ? px[at(x, y)] >> 4 : -1);
+  for (const name in meta) {
+    const r = meta[name]; if (!r) continue;
+    const [fx, fy, fw, fh] = r;
+    const inR = (x: number, y: number) => x >= fx && y >= fy && x < fx + fw && y < fy + fh;
+    const eyes: [number, number][] = [];
+    for (let y = fy; y < fy + Math.min(fh, 60 * L.lp); y++) for (let x = fx; x < fx + fw; x++) if (reg(x, y) === 6) eyes.push([x, y]);
+    if (!eyes.length || eyes.length > 6) continue; // 눈이 없거나(뒷모습) 눈 구역이 큰 몸은 건드리지 않는다
+    // 이어진 점끼리 한 눈
+    const comps: [number, number][][] = [], seen = new Set<number>();
+    for (const e of eyes) {
+      const k0 = e[1] * W + e[0]; if (seen.has(k0)) continue;
+      const c: [number, number][] = [], st = [e]; seen.add(k0);
+      while (st.length) { const [x, y] = st.pop()!; c.push([x, y]); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, nk = ny * W + nx; if (!seen.has(nk) && inR(nx, ny) && reg(nx, ny) === 6) { seen.add(nk); st.push([nx, ny]); } } }
+      comps.push(c);
+    }
+    if (comps.some((c) => c.length > 2)) continue;
+    const skin = (x: number, y: number) => inR(x, y) && reg(x, y) === 1;
+    const paint = (x: number, y: number, from: [number, number], dim = 0) => { const i = at(x, y), j = at(from[0], from[1]); const lv = Math.max(0, (px[j] & 15) - dim); px[i] = px[i + 1] = px[i + 2] = 6 * 16 + lv; };
+    for (const c of comps) {
+      const cx = c.reduce((a, q) => a + q[0], 0) / c.length;
+      const other = comps.find((o) => o !== c);
+      const ox = other ? other.reduce((a, q) => a + q[0], 0) / other.length : null;
+      const x0 = Math.min(...c.map((q) => q[0])), x1 = Math.max(...c.map((q) => q[0])), y0 = Math.min(...c.map((q) => q[1])), y1 = Math.max(...c.map((q) => q[1]));
+      // 가로로 늘릴 쪽: 다른 눈과 멀어지는 쪽(정면) · 살갗이 이어지는 쪽 (비스듬히 — 얼굴 가장자리 밖으로 나가지 않게)
+      let dx = 0;
+      if (x1 === x0) {
+        const away = ox === null ? 0 : cx < ox ? -1 : 1;
+        const okL = skin(x0 - 1, y0) && skin(x0 - 1, y1), okR = skin(x0 + 1, y0) && skin(x0 + 1, y1);
+        dx = away && (away < 0 ? okL : okR) ? away : okR && !okL ? 1 : okL && !okR ? -1 : okR ? 1 : 0;
+        if (y1 > y0 && (reg(x0 - 1, y0) === -1 || reg(x0 + 1, y0) === -1)) dx = okL && reg(x0 + 1, y0) === -1 ? -1 : okR && reg(x0 - 1, y0) === -1 ? 1 : dx; // 실루엣 끝의 눈은 안쪽으로
+      }
+      const add: [number, number][] = [];
+      if (dx) for (let y = y0; y <= y1; y++) add.push([x0 + dx, y]);
+      const xs0 = Math.min(x0, x0 + dx), xs1 = Math.max(x1, x0 + dx);
+      if (y1 === y0) { const dy = skin(xs0, y0 + 1) || skin(xs1, y0 + 1) ? 1 : skin(xs0, y0 - 1) ? -1 : 0; if (dy) for (let x = xs0; x <= xs1; x++) add.push([x, y0 + dy]); }
+      for (const [x, y] of add) if (skin(x, y)) paint(x, y, c[0], y > y0 ? 1 : 0);
+      if (EYES_MODE === 2 || (EYES_MODE === -1 && L.lp >= 3)) { const hx = xs0, hy = Math.min(y0, ...add.map((q) => q[1])); const i = at(hx, hy); if (reg(hx, hy) === 6) { px[i] = px[i + 1] = px[i + 2] = 11 * 16 + 11; } } // 눈빛 (흰 점 — 왼쪽 위)
+    }
+  }
+}
 const layers = new Map<string, Promise<Layer | null>>();
 function loadLayer(key: string, dir = 'sprites'): Promise<Layer | null> {
   let p = layers.get(dir + '/' + key);
@@ -211,7 +265,9 @@ function loadLayer(key: string, dir = 'sprites'): Promise<Layer | null> {
         c.width = img.width; c.height = img.height;
         const g = c.getContext('2d', { willReadFrequently: true })!;
         g.drawImage(img, 0, 0);
-        return { w: img.width, px: g.getImageData(0, 0, img.width, img.height).data, meta, lp };
+        const L: Layer = { w: img.width, px: g.getImageData(0, 0, img.width, img.height).data, meta, lp };
+        if (EYES_ROUND && EYE_BODY.test(key)) roundEyes(L); // 181차: 사람 얼굴의 눈을 조금 동그랗게 (구운 그림은 그대로 — 불러올 때 고친다)
+        return L;
       } catch {
         return null;
       }

@@ -2345,6 +2345,9 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .menu-item.fg-item .price { color: #e8d8ff; font-variant-numeric: tabular-nums; }
 .menu-item.fg-item.dim .price { color: #8a7ea2; }
 .menu-item.fg-item .act.go { background: linear-gradient(135deg, #f0c870, #e0b437); }
+/* 181차 깃털 상품 버리기: 쓰기 · 부르기 단추 밑에 작게 (실수로 누르지 않게 눈에 덜 띄는 빛) */
+.menu-item.fg-item .act.fg-drop { grid-row: 3; margin-top: 4px; padding: 0 7px; font-size: 11px; color: #d8a49a; background: transparent; border: 1px solid rgba(216, 140, 120, 0.42); }
+.menu-item.fg-item .act.fg-drop:hover { color: #ffd6c8; border-color: #e08a7a; background: rgba(140, 50, 36, 0.35); }
 .menu-item.fg-item.down { filter: saturate(0.6); }
 .menu-item.fg-item.down .effect { color: #e08a7a; }
 .fg-sec { margin: 12px 2px 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #b8a8e8; text-transform: uppercase; }
@@ -2355,8 +2358,6 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .fg-name .fg-input:focus { border-color: #c8b8ff; box-shadow: 0 0 0 3px rgba(184, 168, 255, 0.22); }
 .fg-name .fg-note { display: block; color: #a89cc8; font-size: 12px; line-height: 1.5; }
 .fg-name .fg-err { min-height: 1.2em; margin: 4px 0 0; color: #ff9a8a; font-size: 12px; }
-.death .dmir { display: block; width: 100%; margin-top: 10px; padding: 11px 14px; font-weight: 700; color: #2a1a04; background: linear-gradient(135deg, #fff2c0, #f0c870 55%, #d8a040); border: 1px solid #fff0b8; border-radius: 6px; box-shadow: 0 0 18px rgba(255, 220, 140, 0.35); }
-.death .dmir:disabled { opacity: 0.6; }
 .death.rv-wait .death-box > button { opacity: 0.4; pointer-events: none; }
 .rv-ask { position: fixed; z-index: 45; left: 50%; bottom: 12%; transform: translateX(-50%); width: min(420px, 92vw); padding: 16px 18px; text-align: center; color: #fff6e6; background: linear-gradient(160deg, rgba(40, 30, 70, 0.97), rgba(20, 14, 10, 0.97)); border: 1px solid #f0c870; border-radius: 10px; box-shadow: 0 0 40px rgba(255, 220, 140, 0.35); animation: rvin 0.35s ease-out; }
 .rv-ask p { margin: 0 0 12px; line-height: 1.55; }

@@ -18,6 +18,8 @@ export interface SocialCtx {
   myName(): string;
   /** 지금 같은 구역(화면 안 실시간 방)에 있는가 */
   present(id: string): boolean;
+  /** 181차: 내 화면(1배 기준) 안이나 가장자리 조금 밖에 있는가 — 돈 · 물건 나눔은 이 사람들만 */
+  near?(id: string): boolean;
   nameOf(id: string): string;
   /** 지금 세계의 돈 (지옥 = 노전 · 그 밖 = 지갑) */
   /** 170차: unit = 보이는 돈 하나가 바트로 얼마인가의 거꾸로 (원 40 · 유로 0.026 · 지옥 노전 1) — 입력칸은 보이는 단위로 받는다 · int = 노전처럼 정수만 */
@@ -51,11 +53,31 @@ export type Offer = { items: { key: string; n: number }[]; money: number };
 
 let ctx: SocialCtx | null = null;
 let party: Party | null = null;
+/** 181차: 파티를 이 기기에 적어 둔다 — 다시 접속해도(새로 고침 · 끊김) 같은 파티로 돌아온다. 남은 사람의 파티도 그대로 (나간 사람 자리를 비워 두고 기다린다) */
+const PARTY_KEEP_MS = 12 * 3600e3, partyKey = () => `hm.party.v1.${ctx?.me() ?? ''}`; // 사람마다 (한 기기에 여러 계정 · 시험용 탭)
+function partySave() { try { if (party) localStorage.setItem(partyKey(), JSON.stringify({ party, at: Date.now(), me: ctx?.me() ?? '' })); else localStorage.removeItem(partyKey()); } catch { /* 저장 못 해도 그대로 */ } }
+function partyLoad(): Party | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(partyKey()) ?? 'null') as { party?: Party; at?: number; me?: string } | null;
+    if (!v?.party || !Array.isArray(v.party.members) || Date.now() - (v.at ?? 0) > PARTY_KEEP_MS) return null;
+    const me = ctx?.me() ?? '';
+    if (!me || v.me !== me || !v.party.members.some((m) => m.id === me)) return null; // 다른 계정 · 손님 번호가 바뀌었으면 버린다
+    return { id: String(v.party.id), leader: String(v.party.leader), members: v.party.members.slice(0, 3).map((m) => ({ id: String(m.id), name: String(m.name ?? '').slice(0, 24) })) };
+  } catch { return null; }
+}
+function setParty(p: Party | null) { party = p; partySave(); }
+/** 181차: 내가 떠난 파티 번호 (스스로 떠났거나 다른 파티로 옮겼다) — 그 파티 사람을 다시 만나면 '떠났다'고 알려 준다 (아직 파티를 되찾지 못한 채 다시 접속한 때와 헷갈리지 않게) */
+const leftKey = () => `hm.partyLeft.v1.${ctx?.me() ?? ''}`;
+function leftHas(pid: string): boolean { try { return (JSON.parse(localStorage.getItem(leftKey()) ?? '[]') as string[]).includes(pid); } catch { return false; } }
+function leftAdd(pid: string) { try { const a = (JSON.parse(localStorage.getItem(leftKey()) ?? '[]') as string[]).filter((x) => x !== pid); a.push(pid); localStorage.setItem(leftKey(), JSON.stringify(a.slice(-10))); } catch { /* 그대로 */ } }
 const fill = (s: string, m: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(m[k] ?? ''));
 
 export function initSocial(c: SocialCtx) {
   ctx = c;
   net.setSocial({ party: onParty, trade: onTrade, lootReq: () => undefined });
+  setTimeout(() => { if (!party) { const p0 = partyLoad(); if (p0) { party = p0; renderChip(); } } }, 1500); // 181차: 다시 접속하면 이 기기에 적어 둔 파티로 바로
+  // 181차: 파티 숨소리 — 8초마다 내가 든 파티를 같은 구역에 알린다 (다시 접속한 사람은 돌아오고 · 떠난 사람은 들킨다)
+  setInterval(() => { if (!ctx) return; if (!party) { const p0 = partyLoad(); if (p0) { party = p0; renderChip(); } } net.sendParty({ k: 'here', pid: party?.id ?? '', ...(party ? { party } : {}) }); }, 8000);
 }
 export function setLootReq(f: (from: string, id: number) => void) {
   if (!ctx) return;
@@ -92,11 +114,22 @@ export function partyInvite(id: string, name: string) {
 export function partyLeave() {
   if (!ctx || !party) return;
   net.sendParty({ k: 'leave', pid: party.id });
-  party = null;
+  leftAdd(party.id);
+  setParty(null);
   renderChip();
   ctx.toast(ctx.L().partyGone);
 }
-function broadcastRoster() { if (party) net.sendParty({ k: 'roster', party }); }
+function broadcastRoster() { if (party) { partySave(); net.sendParty({ k: 'roster', party }); } }
+/** 181차: 파티원이 떠났다 (떠난다고 말했거나 · 다시 만났을 때 다른 파티 · 파티 없음) — 알림과 아래 줄 둘 다 */
+function memberGone(id: string, name: string) {
+  if (!ctx || !party) return;
+  party.members = party.members.filter((m) => m.id !== id);
+  if (party.leader === id) party.leader = party.members[0]?.id ?? '';
+  const L = ctx.L();
+  ctx.toast(fill(L.partyLeft, { name: ctx.nameOf(id) || name }));
+  if (party.members.length <= 1) { setParty(null); ctx.feed(L.partyGone); } else partySave();
+  renderChip();
+}
 function onParty(p: Record<string, unknown>) {
   if (!ctx) return;
   const L = ctx.L(), me = ctx.me(), from = String(p.from ?? ''), name = String(p.name ?? '').slice(0, 24) || ctx.nameOf(from);
@@ -107,11 +140,24 @@ function onParty(p: Record<string, unknown>) {
       ask(fill(L.partyAsk, { name }), () => net.sendParty({ k: 'yes', to: from, name: ctx!.myName() }), () => net.sendParty({ k: 'no', to: from }));
       return;
     case 'hall': if (party && p.pid === party.id && from !== me) ctx.feed(fill(L.partyHall, { name }), 'good'); return; // 145차: 파티원이 찬송의 대회당으로 들어갔다
+    case 'here': { // 181차 숨소리
+      const pid = String(p.pid ?? '');
+      if (party && pid && party.members.some((m) => m.id === from) && pid !== party.id) { memberGone(from, name); return; } // 내 파티원이 다른 파티에 들었다 — 떠났다 (파티 없음은 다시 접속해 아직 되찾지 못한 때일 수 있어 기다린다)
+      if (party && pid === party.id && !party.members.some((m) => m.id === from)) { // 같은 파티 번호인데 내 명단에 없다 (내가 다시 접속하기 전에 들어온 사람) — 명단을 맞춘다
+        const r = p.party as Party | undefined;
+        if (r && Array.isArray(r.members) && r.members.some((m) => m?.id === me) && party.members.length < 3) { party.members.push({ id: from, name }); broadcastRoster(); renderChip(); }
+        return;
+      }
+      if (pid && (party ? party.id !== pid : leftHas(pid))) { const r = p.party as Party | undefined; if (r && Array.isArray(r.members) && r.members.some((m) => m?.id === me)) net.sendParty({ k: 'notin', pid, to: from }); } // 나는 그 파티를 떠났다(또는 다른 파티에 들었다) — 그쪽 명단에서 빼게
+      return;
+    }
+    case 'notin': if (p.to === me && party && p.pid === party.id && party.members.some((m) => m.id === from)) memberGone(from, name); return;
     case 'no': if (p.to === me) ctx.toast(fill(L.partyNo, { name: ctx.nameOf(from) })); return;
     case 'busy': if (p.to === me) ctx.toast(fill(L.partyBusy, { name: ctx.nameOf(from) })); return;
     case 'yes':
       if (p.to !== me) return;
-      if (!party) party = { id: `${me}-${Date.now().toString(36)}`, leader: me, members: [{ id: me, name: ctx.myName() }] };
+      if (!party) setParty({ id: `${me}-${Date.now().toString(36)}`, leader: me, members: [{ id: me, name: ctx.myName() }] });
+      if (!party) return;
       if (party.members.length >= 3) { ctx.toast(L.partyFull); return; }
       if (!party.members.some((m) => m.id === from)) party.members.push({ id: from, name });
       broadcastRoster(); renderChip();
@@ -123,19 +169,16 @@ function onParty(p: Record<string, unknown>) {
       const mine = r.members.some((m) => m?.id === me);
       if (mine) {
         const fresh = party?.id !== r.id;
-        party = { id: r.id, leader: String(r.leader), members: r.members.slice(0, 3).map((m) => ({ id: String(m.id), name: String(m.name ?? '').slice(0, 24) })) };
+        if (fresh && party) leftAdd(party.id); // 다른 파티로 옮겼다
+        setParty({ id: r.id, leader: String(r.leader), members: r.members.slice(0, 3).map((m) => ({ id: String(m.id), name: String(m.name ?? '').slice(0, 24) })) });
         renderChip();
         if (fresh) ctx.feed(L.partyYouJoined, 'good');
-      } else if (party?.id === r.id) { party = null; renderChip(); }
+      } else if (party?.id === r.id) { setParty(null); renderChip(); }
       return;
     }
     case 'leave':
       if (!party || p.pid !== party.id) return;
-      party.members = party.members.filter((m) => m.id !== from);
-      if (party.leader === from) party.leader = party.members[0]?.id ?? '';
-      ctx.feed(fill(L.partyLeft, { name: ctx.nameOf(from) || name }));
-      if (party.members.length <= 1) { party = null; ctx.toast(L.partyGone); }
-      renderChip();
+      memberGone(from, name); // 181차: 떠난 사람은 알림으로도 (아래 줄만으로는 놓치기 쉬웠다)
       return;
     case 'cash': {
       if (p.to !== me || !party || p.pid !== party.id) return;
@@ -165,13 +208,16 @@ function onParty(p: Record<string, unknown>) {
     }
   }
 }
-/** 주운 돈: 곁(같은 구역)에 있는 파티원과 똑같이 나눈다 — 나눴으면 true (내 몫은 이미 넣었다) */
-export function splitCash(amount: number, src?: string): boolean {
+/** 주운 돈 — 181차: 곁(화면 안 · 가장자리 조금 밖)의 파티원과 기여도대로. 괴물이 떨군 돈은 이미 기여한 사람마다 제 몫의 더미라서,
+ *  내 더미는 그대로 내 것 — 다만 그 괴물에 피해를 주지 않은 곁의 파티원이 있으면 1할을 그들에게 똑같이 (기여한 나는 9할).
+ *  cb = 그 판의 기여자들 (모르면 비어 있다 — 그럼 곁의 파티원은 모두 기여 없음). 나눴으면 true (내 몫은 이미 넣었다) */
+export function splitCash(amount: number, src?: string, cb?: string[]): boolean {
   if (!ctx || !party) return false;
-  const me = ctx.me();
-  const others = party.members.filter((m) => m.id !== me && ctx!.present(m.id));
+  const me = ctx.me(), near = (id: string) => (ctx!.near ? ctx!.near(id) : ctx!.present(id));
+  const contrib = new Set(cb ?? []);
+  const others = party.members.filter((m) => m.id !== me && near(m.id) && !contrib.has(m.id));
   if (!others.length) return false;
-  const each = Math.floor(amount / (others.length + 1));
+  const pool = Math.floor(amount * 0.1), each = Math.floor(pool / others.length);
   if (each <= 0) return false;
   // 79차: 서버가 확인한 더미에서 나온 돈이면 나눠 줄 몫도 서버에 적고 보낸다 (받는 쪽은 적힌 만큼만)
   const pid = party.id, myName = ctx.myName();
@@ -189,7 +235,7 @@ export function splitCash(amount: number, src?: string): boolean {
 export function rollLoot(key: string, n: number, src?: string): boolean {
   if (!ctx || !party) return false;
   const me = ctx.me();
-  const here = party.members.filter((m) => m.id === me || ctx!.present(m.id));
+  const here = party.members.filter((m) => m.id === me || (ctx!.near ? ctx!.near(m.id) : ctx!.present(m.id))); // 181차: 곁(화면 안 · 가장자리 조금 밖)의 파티원만
   if (here.length < 2) return false;
   const rolls = here.map((m) => ({ id: m.id, name: m.id === me ? ctx!.myName() : m.name, v: 1 + Math.floor(Math.random() * 100) }));
   let win = rolls[0];
@@ -458,4 +504,7 @@ function drawTrade() {
   }
 }
 /** 거래 상대가 구역을 떠났다 */
+/** 181차: 지금 거래하는 상대 (상대가 올린 권속 계약을 서버에서 읽어 올 때) · 그 뒤 창을 다시 그린다 */
+export function tradeWith(): string | null { return trade?.with ?? null; }
+export function tradeRedraw() { if (trade) drawTrade(); }
 export function tradePeerGone(id: string) { if (trade && trade.with === id) endTrade(ctx!.L().tradeGone); }

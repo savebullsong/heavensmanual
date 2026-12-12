@@ -34,6 +34,10 @@ export interface Save {
   banks?: Partial<Record<BankCity, number>>;
   bankAt?: BankCity;
   /** 156차(3) 윤회: 몇 번째 생 · 이 몸이 태어난 때(ms) · 병을 마지막으로 셈한 때 · 현실에서 죽어 상속 정산을 기다린다 · 막 다시 태어났다(독백 · 정산 문자) */
+  /** 181차 지옥에 떨어진 횟수 */
+  hellTrip?: number;
+  /** 181차 마지막 피로 한 줌을 받은 게임 날 (게임 하루 = 현실 2시간에 한 번) */
+  lastBitDay?: number;
   lives?: number; bornAt?: number; illChk?: number; estateDue?: boolean;
   /** 158차 생애: 이 몸의 처음 나이 · 정해진 죽음의 날 · 그 병 (태어날 때 정한다) */
   life?: { age0: number; end: number; ill: import('./i156b.ts').Illness };
@@ -128,9 +132,10 @@ export interface Save {
   /** 139차 마리오네트: 쓰러질 때까지 곁에 (다시 접속해도 · 환생하면 사라진다) */
   marion?: { key: string; frac: number };
   /** 173차 깃털 용병: 지금 곁에 부른 것 (지옥에서만 보인다 · 계약은 서버 장부) */
-  mercOut?: 'gate' | 'ration' | 'acubus';
+  /** 181차 곁의 권속 계약 번호 ('gate' · 'gate~a1b2c3') */
+  mercOut?: string;
   /** 173차 용병마다 체력 몫 · 쓰러졌나 · 마지막으로 잰 때 (돌려보냈다 다시 불러도 다친 그대로 — 쉬면 1분에 1할씩 찬다) */
-  mercHp?: Partial<Record<'gate' | 'ration' | 'acubus', { frac: number; dead?: boolean; at?: number }>>;
+  mercHp?: Record<string, { frac: number; dead?: boolean; at?: number }>;
   /** 60차 9층 템포의 소포: 다음 생의 나에게 하루 한 번 노잣돈 (pending = 부쳤지만 아직 다음 생이 오지 않음 · box = 다음 생 우체국에 도착) */
   tempo?: { pending: number; box: number; day?: string };
   /** 60차 3단계 11층 무명의 기록관: 싸우다 죽은 일(d) · 필드 보스(fb) · 층주(fl)를 쓰러뜨린 일 — 생을 건너도 남는다 · 열둘마다 보상(claimed = 받은 횟수) */
@@ -245,14 +250,15 @@ export interface Save {
   /** 174차: 헤비 더스팅 이상 무기가 강화에 실패해 영구히 줄어든 최대 내구 (%p · 물건 키마다) — 대장장이의 합련(동일 장비)으로 되돌린다 */
   duraLoss?: Record<string, number>;
   /** 174차 깃털 용병의 태도 (용병마다) */
-  mercStance?: Partial<Record<'gate' | 'ration' | 'acubus', 'atk' | 'def' | 'follow'>>;
+  mercStance?: Record<string, 'atk' | 'def' | 'follow'>;
   /** 174차: 마지막으로 본 용병 계약 (계약이 끝난 뒤에도 상점 · 소지품에 '기간 만료'로 남기려고) */
-  mercSeen?: Partial<Record<'gate' | 'ration' | 'acubus', { name: string; until: number }>>;
+  mercSeen?: Record<string, { name: string; until: number }>;
   /** 177차 계약하고 아직 처음 부르지 않은 권속 (첫 소환에 흐느낀다) · 계약 때 굴린 체력 몫 (0.86~1.14 · 연장해도 그대로) */
-  mercFirst?: Partial<Record<'gate' | 'ration' | 'acubus', number>>;
-  mercVig?: Partial<Record<'gate' | 'ration' | 'acubus', number>>;
+  mercFirst?: Record<string, number>;
+  /** 181차부터 쓰지 않는다 (체력 몫은 서버가 계약마다) */
+  mercVig?: Record<string, number>;
   /** 179차 권속이 물약을 마시기 시작하는 체력 몫 (0 = 마시지 않음 · 없으면 0.6) */
-  mercPot?: Partial<Record<'gate' | 'ration' | 'acubus', number>>;
+  mercPot?: Record<string, number>;
   /** 114차 기부: 기금마다 낸 돈(속 단위 바트) · 영수증 번호 */
   gifts?: Record<string, number>;
   giftN?: number;

@@ -31,7 +31,7 @@ export const X179: Record<Lang, T179> = {
     potAsk: '회복',
     potOff: '회복하지 않음',
     potAt: '체력 {p}% 아래에서',
-    potSub: '싸울 때 체력이 이 선 아래로 떨어지면 가방의 회복품을 쓴다. 즐겨찾기(★) 먼저, 없으면 가장 싼 것. 싸움 밖에선 저절로 차니 4할 아래에서만. 선은 주인처럼 6할까지.',
+    potSub: '체력이 떨어지면 주인님 가방에서 회복품을 사용해요.',
     potSet: {
       gate: ['알았어. 그때 챙길게.', '네 회복품엔 손 안 댈게.'],
       ration: ['그만큼 남으면 하나 꺼낼게.', '회복품은 네 거야. 안 건드려.'],
@@ -60,7 +60,7 @@ export const X179: Record<Lang, T179> = {
     potAsk: 'ฟื้นฟู',
     potOff: 'ไม่ฟื้นฟู',
     potAt: 'เมื่อพลังชีวิตต่ำกว่า {p}%',
-    potSub: 'ระหว่างสู้ ถ้าพลังชีวิตต่ำกว่าเส้นนี้จะใช้ของฟื้นฟูในกระเป๋า ใช้รายการโปรด (★) ก่อน ไม่มีก็ใช้ของที่ถูกที่สุด นอกการต่อสู้จะฟื้นเอง เลยใช้เฉพาะเมื่อต่ำกว่า 40% ตั้งได้สูงสุด 60% เท่ากับเจ้านาย',
+    potSub: 'ถ้าพลังชีวิตลดลง จะใช้ของฟื้นฟูจากกระเป๋าของนายท่านค่ะ',
     potSet: {
       gate: ['รู้แล้ว จะใช้ตอนนั้น', 'จะไม่แตะของฟื้นฟูของเจ้า'],
       ration: ['เหลือเท่านั้นเมื่อไหร่จะหยิบมาชิ้นนึง', 'ของฟื้นฟูเป็นของเจ้า ไม่แตะหรอก'],
@@ -89,7 +89,7 @@ export const X179: Record<Lang, T179> = {
     potAsk: 'Recovery',
     potOff: 'Never',
     potAt: 'Below {p}% health',
-    potSub: 'In a fight, she uses a recovery item from your bag when her health drops below this line — your ★ favorite first, otherwise the cheapest. Out of a fight she heals on her own, so only below 40%. Up to 60%, same as yours.',
+    potSub: 'When my health drops, I’ll use a recovery item from your bag, master.',
     potSet: {
       gate: ['Got it. I’ll patch up then.', 'I won’t touch your supplies.'],
       ration: ['When I’m that low, I’ll grab one.', 'The supplies are yours. Hands off.'],
