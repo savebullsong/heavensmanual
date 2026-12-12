@@ -1,6 +1,7 @@
 // 57차: 강남 거리 소품 — 쿼터뷰 입체로 (테헤란로 사진 기준: 은행나무 가로수와 쇠 덮개 · 가는 LED 가로등 · 유리 버스 쉼터 ·
 //   2호선 지하철 출입구 · 화강석 화단 · 돌 벤치 · 스테인리스 볼라드). 방콕의 줄무늬 차양 · 플라스틱 의자 · 노점 수레는 강남에 두지 않는다
 // 좌표: 칸 한가운데 바닥이 (cx, cy). i 한 칸 = 화면 (+32, +16), j 한 칸 = (−32, +16), 높이 1 = 위로 1점
+import { captureText, textLayer } from './textlayer.ts';
 import type { PropPic } from './propgfx.ts';
 
 type Pt = [number, number];
@@ -30,8 +31,9 @@ function make(w: number, h: number, ax: number, ay: number, draw: (g: G, P: P3) 
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const g = c.getContext('2d')!;
+  const texts = captureText(g); // 175차: 출구 번호 · EXIT 글씨는 고해상도 판으로
   draw(g, isoAt(ax, ay));
-  return { canvas: c, ax: ax / w, ay: ay / h };
+  return { canvas: c, ax: ax / w, ay: ay / h, txt: textLayer(texts) };
 }
 const hash = (a: number, b: number) => { let h = Math.imul(a + 1, 374761393) ^ Math.imul(b + 7, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 

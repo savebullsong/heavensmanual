@@ -1,13 +1,14 @@
 // 24차: 서울 달동네의 낮은 집 — 붉은 벽돌 벽, 비스듬한 함석·슬레이트 지붕(파랑·초록·주황), 쇠창살 낀 작은 창,
 // 지붕 위 파란 물탱크·연통·위성 안테나, 담벼락 빨랫줄, 문 앞 연탄. 맨 끝 '내 집'은 창에 노란 불빛과 문패.
 // 거리 상가(조립 그림 묶음)는 1층 높이가 정해져 있어 이런 낮은 집은 따로 점을 찍어 그린다.
+import { captureText, textLayer, TEXT_K, type TextLayer } from './textlayer.ts';
 import { TW, TH } from './gfx.ts';
 import type { Building } from './zone.ts';
 
 const hash = (a: number, b: number, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const shade = (hex: string, k: number) => { const n = parseInt(hex.slice(1), 16); const f = (v: number) => Math.max(0, Math.min(255, Math.round(v * k))).toString(16).padStart(2, '0'); return `#${f(n >> 16)}${f((n >> 8) & 255)}${f(n & 255)}`; };
 
-export function drawDalHouse(b: Building, night: boolean, home = false, salon = false, snow = false): { canvas: HTMLCanvasElement; x: number; y: number } {
+export function drawDalHouse(b: Building, night: boolean, home = false, salon = false, snow = false): { canvas: HTMLCanvasElement; x: number; y: number; txt?: TextLayer | null } {
   const { i0, j0, w, d } = b;
   const i1 = i0 + w, j1 = j0 + d;
   const wallH = 34, roofH = 16 + Math.min(w, d) * 3;
@@ -17,6 +18,7 @@ export function drawDalHouse(b: Building, night: boolean, home = false, salon = 
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d')!;
+  const texts = captureText(g); // 175차: 유내 미용실 간판 글씨는 3배 판으로
   const P = (x: number, y: number, z: number): [number, number] => [Math.round((x - y) * (TW / 2) - minX), Math.round((x + y) * (TH / 2) - z - minY)];
   const poly = (pts: [number, number][], fill: string) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); g.closePath(); g.fillStyle = fill; g.fill(); };
   const R = (x: number, y: number, ww: number, hh: number, col: string) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), ww, hh); };
@@ -112,5 +114,5 @@ export function drawDalHouse(b: Building, night: boolean, home = false, salon = 
     const cols = ['#e8e4dc', '#c8402a', '#3a6ab0', '#e0b437', '#8ab06a'];
     for (let k = 0; k < 4; k++) { const t = 0.15 + k * 0.22; const x = ax + (bx - ax) * t, y = ay + (by - ay) * t + 3; R(x - 2, y, 5, 7 - (k % 2) * 2, cols[Math.floor(hash(seed, 30 + k) * 5)]); }
   }
-  return { canvas: c, x: minX, y: minY };
+  return { canvas: c, x: minX, y: minY, txt: textLayer(texts, TEXT_K, 32) };
 }

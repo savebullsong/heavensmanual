@@ -1,4 +1,5 @@
 // 지형 · 건물 · 소품 · 차량 그래픽 (도트 느낌의 캔버스 그리기)
+import { captureText, textLayer, TEXT_K } from './textlayer.ts';
 import { type Zone, type Building, type Prop, tileAt, groundAt } from './zone.ts';
 import { ramp } from './raster.ts';
 
@@ -190,6 +191,7 @@ export function drawBuilding(b: Building, signText: string, night: boolean) {
   const c = document.createElement('canvas');
   c.width = Math.ceil(width) + 2; c.height = Math.ceil(height) + 2;
   const g = c.getContext('2d')!;
+  const texts = captureText(g); // 175차: 간판 글씨는 3배 판으로 따로
   const P = (x: number, y: number, z: number): [number, number] => [(x - y) * (TW / 2) - minX + 1, (x + y) * (TH / 2) - topY + h - z + 1];
   const quad = (pts: [number, number][], fill: string) => {
     g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
@@ -280,7 +282,7 @@ export function drawBuilding(b: Building, signText: string, night: boolean) {
   g.beginPath();
   const o = [P(i0, j0, h), P(i1, j0, h), P(i1, j0, 0), P(i1, j1, 0), P(i0, j1, 0), P(i0, j1, h)];
   g.moveTo(o[0][0], o[0][1]); for (const p of o.slice(1)) g.lineTo(p[0], p[1]); g.closePath(); g.stroke();
-  return { canvas: c, x: minX - 1, y: topY - h - 1 };
+  return { canvas: c, x: minX - 1, y: topY - h - 1, txt: textLayer(texts, TEXT_K, 32) };
 }
 
 const SIGN_COLORS: Record<string, string> = {

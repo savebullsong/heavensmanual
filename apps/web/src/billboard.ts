@@ -2,6 +2,7 @@ import { houseAdsOn } from './gamecfg.ts';
 // 83차 광고판 빌딩 — 강남 테헤란로 · 수쿰빗 아속
 // 1층은 유리 로비(광고 창구), 그 위로 어두운 유리 타워가 서고, 거리 쪽 면에 16:9 LED 전광판이 붙는다.
 // 108차: 전광판은 15초마다 바뀐다 — 1분 = 칸 넷: 첫 칸 유료 광고(60자리 = 매시 그 분) · 셋은 관리자 광고 10자리 차례 · 빈 칸은 기본 배너 (adAt)
+import { captureText, textLayer, TEXT_K, type TextLayer } from './textlayer.ts';
 import type { Building } from './zone.ts';
 import { frame } from './heavenworld.ts';
 import * as net from './net.ts';
@@ -56,9 +57,10 @@ export function drawAdStand(b: Building): { canvas: HTMLCanvasElement; x: number
   box(a0 - 0.12, j1 - 0.3, a1 + 0.12, j1 + 0.02, zt + 5, zt + 10, '#f6e2a0', '#d9b04a', '#b8902e'); // 금 관
   return { canvas: f.c, x: f.x, y: f.y };
 }
-export function drawBillboardTower(b: Building, face: 'L' | 'R', night: boolean, desk: string): { canvas: HTMLCanvasElement; x: number; y: number; screen: BBScreen } {
+export function drawBillboardTower(b: Building, face: 'L' | 'R', night: boolean, desk: string): { canvas: HTMLCanvasElement; x: number; y: number; screen: BBScreen; txt?: TextLayer | null } {
   const f = frame(b, BB_TOP + 16);
   const { g, Q, box, poly } = f;
+  const texts = captureText(g); // 175차: 1층 창구 글씨는 3배 판으로
   const i0 = b.i0, j0 = b.j0, i1 = b.i0 + b.w, j1 = b.j0 + b.d;
   const line = (a: [number, number], c: [number, number], col: string, w = 1) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(c[0], c[1]); g.stroke(); };
   const GF = 36, s = 0.75; // 1층 높이 · 타워가 물러난 폭
@@ -138,14 +140,30 @@ export function drawBillboardTower(b: Building, face: 'L' | 'R', night: boolean,
   // 빈 화면 (광고가 오기 전)
   poly([P3(0, zs0), P3(1, zs0), P3(1, zs1), P3(0, zs1)], '#05070a');
   const tl = P3(0, zs1);
-  return { canvas: f.c, x: f.x, y: f.y, screen: { ox: tl[0], oy: tl[1], ux, uy, vx: 0, vy: Hh } };
+  return { canvas: f.c, x: f.x, y: f.y, txt: textLayer(texts, TEXT_K, 32), screen: { ox: tl[0], oy: tl[1], ux, uy, vx: 0, vy: Hh } };
 }
 
 /** 광고 한 장을 전광판 평행사변형에 붙인다 (LED 알갱이 · 유리 반사까지) */
-export function paintScreen(cv: HTMLCanvasElement, s: BBScreen, src: CanvasImageSource) {
-  const g = cv.getContext('2d')!;
+/** 175차 광고 그림의 밀도 */
+export const AD_K = 3;
+/** 175차: 전광판 화면만 따로 K배 판으로 (건물 그림은 1배) — 판의 왼쪽은 건물 띠(32px)에 맞춘다. 반환 좌표는 건물 그림 안 */
+export function paintScreenHi(s: BBScreen, src: CanvasImageSource, K: number, into?: HTMLCanvasElement | null): { canvas: HTMLCanvasElement; x: number; y: number; k: number } {
+  const xs = [s.ox, s.ox + s.ux, s.ox + s.vx, s.ox + s.ux + s.vx], ys = [s.oy, s.oy + s.uy, s.oy + s.vy, s.oy + s.uy + s.vy];
+  const x0 = Math.floor((Math.min(...xs) - 1) / 32) * 32, y0 = Math.floor(Math.min(...ys) - 1), x1 = Math.ceil(Math.max(...xs) + 1), y1 = Math.ceil(Math.max(...ys) + 1);
+  const W = Math.max(1, x1 - x0) * K, H = Math.max(1, y1 - y0) * K;
+  const c = into && into.width === W && into.height === H ? into : document.createElement('canvas');
+  if (c.width !== W) c.width = W; if (c.height !== H) c.height = H;
+  const g = c.getContext('2d')!;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+  g.setTransform(K, 0, 0, K, -x0 * K, -y0 * K);
+  paintScreenOn(g, s, src);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  return { canvas: c, x: x0, y: y0, k: K };
+}
+export function paintScreen(cv: HTMLCanvasElement, s: BBScreen, src: CanvasImageSource) { paintScreenOn(cv.getContext('2d')!, s, src); }
+function paintScreenOn(g: CanvasRenderingContext2D, s: BBScreen, src: CanvasImageSource) {
   g.save();
-  g.setTransform(s.ux / AD_W, s.uy / AD_W, s.vx / AD_H, s.vy / AD_H, s.ox, s.oy);
+  g.transform(s.ux / AD_W, s.uy / AD_W, s.vx / AD_H, s.vy / AD_H, s.ox, s.oy); // 175차: 지금 변환 위에 (K배 판에도 그대로)
   g.imageSmoothingEnabled = true;
   g.drawImage(src, 0, 0, AD_W, AD_H);
   g.globalAlpha = 0.16; g.fillStyle = '#000000';
@@ -231,8 +249,9 @@ function fitText(g: CanvasRenderingContext2D, text: string, maxW: number, maxH: 
 }
 /** 광고 한 장을 그린다 (글자 광고 · 그림 광고 · 기본 배너) — 늘 불투명하게 */
 export function renderAd(a: { item?: AdItem; def?: number }, L: { bbDef: string[][]; bbTag: string }, img: HTMLImageElement | null): HTMLCanvasElement {
-  const c = document.createElement('canvas'); c.width = AD_W; c.height = AD_H;
+  const c = document.createElement('canvas'); c.width = AD_W * AD_K; c.height = AD_H * AD_K; // 175차: 광고 한 장은 3배로 (전광판에서 글씨가 늘어나 흐렸다) — 그리는 단위는 그대로 AD_W × AD_H
   const g = c.getContext('2d')!;
+  g.scale(AD_K, AD_K);
   if (a.item && a.item.kind === 'img' && img) {
     const k = Math.max(AD_W / img.width, AD_H / img.height), w = img.width * k, h = img.height * k;
     g.fillStyle = '#000'; g.fillRect(0, 0, AD_W, AD_H);

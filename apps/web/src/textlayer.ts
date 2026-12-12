@@ -12,7 +12,9 @@ export interface TextOp {
 }
 /** 글씨판: canvas는 K배 · (x, y)는 1배 그림 안의 왼쪽 위 */
 export interface TextLayer { canvas: HTMLCanvasElement; x: number; y: number; k: number }
-export const TEXT_K = 3;
+/** 글씨판 밀도: 화면이 그림을 키우는 배수(기기 해상도 × 확대)에 맞춘다 — 3~6 (world가 정한다) */
+export let TEXT_K = 3;
+export function setTextK(k: number) { TEXT_K = Math.min(6, Math.max(3, Math.ceil(k - 0.05))); }
 
 export type TextOps = TextOp[] & { release?: () => void };
 export function captureText(g: CanvasRenderingContext2D): TextOps {
@@ -69,7 +71,7 @@ export function textLayer(ops: TextOps, K = TEXT_K, alignX = 1): TextLayer | nul
   return { canvas: c, x: x0, y: y0, k: K };
 }
 /** 1배 그림을 K배로 (도트 그대로) 키운 위에 글씨를 쓴 한 장 — 작은 그림(가구 · 표지)에 (글씨가 없으면 null) */
-export function hiresWith(base: HTMLCanvasElement, ops: TextOps, K = TEXT_K): HTMLCanvasElement | null {
+export function hiresWith(base: HTMLCanvasElement, ops: TextOps, K = Math.min(4, TEXT_K)): HTMLCanvasElement | null { // 그림 전체를 키우니 4배까지
   ops.release?.();
   if (!ops.length) return null;
   const c = document.createElement('canvas'); c.width = base.width * K; c.height = base.height * K;

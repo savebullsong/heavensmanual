@@ -2912,7 +2912,7 @@ async function ferrisDate(mode: 'lover' | 'friend' | 'family' | 'alone') {
   el.innerHTML = '<canvas></canvas><p></p>';
   const p = el.querySelector('p')!;
   const cv = el.querySelector('canvas') as HTMLCanvasElement;
-  const W = Math.min(420, innerWidth - 24), H = Math.min(560, innerHeight - 140), dpr = Math.min(2, devicePixelRatio || 1);
+  const W = Math.min(420, innerWidth - 24), H = Math.min(560, innerHeight - 140), dpr = Math.min(3, devicePixelRatio || 1); // 175차
   cv.width = W * dpr; cv.height = H * dpr; cv.style.width = `${W}px`; cv.style.height = `${H}px`;
   const g = cv.getContext('2d')!; g.scale(dpr, dpr);
   document.body.appendChild(el);
@@ -3269,7 +3269,7 @@ function openAdPanel(bd: net.AdBoard, pay0: 'cash' | 'feather' = 'cash') {
     const g = prev.getContext('2d')!;
     const body = input.value.trim();
     const c2 = renderAd({ item: { id: 0, kind, body: kind === 'text' ? body || L.adTextPh : '', color } }, { bbDef: L.bbDef as unknown as string[][], bbTag: L.bbTag }, kind === 'img' ? imgEl : null);
-    g.clearRect(0, 0, AD_W, AD_H); g.drawImage(c2, 0, 0);
+    g.clearRect(0, 0, AD_W, AD_H); g.drawImage(c2, 0, 0, AD_W, AD_H); // 175차: 광고는 3배 그림
     if (kind === 'img' && !imgEl) drawAdGuide(g, L.adSafe); // 89차: 크기와 글씨 안전 영역(점선)
     const now = Date.now(), pl = pool(), late = pl.full || !!pl.push; // 173차: 자리가 차 있으면(또는 깃털이 현금 칸을 빼앗으면) 24시간 안에 시작
     q2<HTMLElement>('.up-when').textContent = late ? XA.waitNote.replace('{a}', fmtDay(now + 86400e3)) : L.doohWhen.replace('{a}', fmtDay(now)).replace('{b}', fmtDay(now + days * 86400e3));
@@ -12361,7 +12361,7 @@ function openFurnPlanner(where: PlaceWhere = world?.zone.interior?.kind === 'myh
   el.querySelector('.menu-head b')!.textContent = where === 'hut' ? L.planTitle : L.planTitleHome;
   el.querySelector('.store-line')!.textContent = defs.length ? L.planLine : where === 'hut' ? L.planEmpty : L.planEmptyHome;
   (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => el.remove();
-  const cv = el.querySelector('canvas') as HTMLCanvasElement, dpr = Math.min(2, devicePixelRatio || 1);
+  const cv = el.querySelector('canvas') as HTMLCanvasElement, dpr = Math.min(3, devicePixelRatio || 1); // 175차: 배치도 글씨
   cv.width = W * C * dpr; cv.height = H * C * dpr; cv.style.width = `${W * C}px`; cv.style.height = `${H * C}px`; cv.style.touchAction = 'none';
   const g = cv.getContext('2d')!; g.scale(dpr, dpr);
   const COL = ['#e8b8a8', '#a8c8e8', '#c8e0a8', '#e8d8a0', '#d0b8e8', '#a8e0d8', '#f0c890', '#b8c0c8'];
@@ -12974,7 +12974,7 @@ function planeWindow(line: string, towerLine: string) {
   el.innerHTML = '<canvas class="plane-win"></canvas><p></p>';
   const p = el.querySelector('p')!; p.textContent = line;
   const cv = el.querySelector('canvas') as HTMLCanvasElement;
-  const W = 240, H = 340, dpr = Math.min(2, devicePixelRatio || 1);
+  const W = 240, H = 340, dpr = Math.min(3, devicePixelRatio || 1); // 175차
   cv.width = W * dpr; cv.height = H * dpr; cv.style.width = `${W}px`; cv.style.height = `${H}px`;
   const g = cv.getContext('2d')!; g.scale(dpr, dpr);
   const clouds = Array.from({ length: 14 }, () => ({ x: Math.random() * W * 1.6, y: 40 + Math.random() * (H - 60), r: 26 + Math.random() * 50, v: 40 + Math.random() * 70, near: Math.random() < 0.4 }));
@@ -15767,8 +15767,9 @@ function setStance(s: Stance) {
 const lockChip = document.createElement('div');
 lockChip.className = 'lock-chip';
 lockChip.hidden = true;
-lockChip.innerHTML = `<span class="lc-ic">${'<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>'}</span><b></b><i class="lc-hp"><i></i></i><button class="lc-x" aria-label="release">✕</button>`;
+lockChip.innerHTML = `<span class="lc-ic">${'<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>'}</span><canvas class="lc-face" width="44" height="44" hidden></canvas><b></b><i class="lc-hp"><i></i></i><button class="lc-x" aria-label="release">✕</button>`;
 document.body.appendChild(lockChip);
+let lockFaceW: unknown = null, lockFaceOk = false;
 (lockChip.querySelector('.lc-x') as HTMLButtonElement).onclick = (e) => { e.stopPropagation(); world?.clearLock(); syncFightUi(); };
 function syncFightUi() {
   applyStance();
@@ -15787,6 +15788,10 @@ function syncFightUi() {
     if (sr && sr.width) { const top = famBottom !== null ? Math.round(famBottom + 5) : Math.round(underStat(sr, sr.left + 4 + (lockChip.offsetWidth || 180)) + 6), left = Math.round(sr.left + 4); if (lockChip.style.top !== `${top}px`) lockChip.style.top = `${top}px`; if (lockChip.style.left !== `${left}px`) lockChip.style.left = `${left}px`; lockChip.classList.add('under-stat'); }
     const b = lockChip.querySelector('b')!;
     if (b.textContent !== info.name) b.textContent = info.name;
+    // 175차: 대상의 얼굴 (사람은 머리 · 어깨, 괴물 · 짐승은 온몸) — 그림이 아직 없으면 과녁 표시 그대로
+    const fc = lockChip.querySelector('.lc-face') as HTMLCanvasElement;
+    if (info.w !== lockFaceW || !lockFaceOk) { lockFaceW = info.w ?? null; lockFaceOk = !!info.w && !!world?.drawThumb(info.w, fc); }
+    fc.hidden = !lockFaceOk; (lockChip.querySelector('.lc-ic') as HTMLElement).hidden = lockFaceOk; lockChip.classList.toggle('has-face', lockFaceOk);
     (lockChip.querySelector('.lc-hp > i') as HTMLElement).style.width = `${Math.round(info.hp * 100)}%`;
     lockChip.classList.toggle('fight', info.fight);
     lockChip.classList.toggle('talk', !!info.talk); // 151차: 말 걸 대상은 체력 막대 없이 이름만

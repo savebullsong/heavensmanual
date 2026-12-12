@@ -72,7 +72,7 @@ export function openTelescope(o: { L: TeleText; zones: string[]; start: string; 
   const head = el.querySelector('.menu-head b')!, say = el.querySelector('.tele-say')!;
   el.querySelector('.tele-hint')!.textContent = L.teleHint;
   const cv = el.querySelector('.tele-view') as HTMLCanvasElement;
-  const css = Math.min(340, innerWidth - 56), dpr = Math.min(2, devicePixelRatio || 1);
+  const css = Math.min(340, innerWidth - 56), dpr = Math.min(3, devicePixelRatio || 1); // 175차: 2 → 3 (3배 화면에서 글씨가 흐렸다)
   cv.width = Math.round(css * dpr); cv.height = Math.round(css * dpr); cv.style.width = cv.style.height = `${css}px`;
   let alive = true, idx = Math.max(0, o.zones.indexOf(o.start));
   (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => { alive = false; el.remove(); };

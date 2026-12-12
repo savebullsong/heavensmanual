@@ -1,11 +1,12 @@
 // 거리의 작은 것들 (점으로 직접 그린다): 전봇대·산프라품(정령의 집)·세워 둔 오토바이·화분·쓰레기통·울타리
 // 모두 1배 그림(거리·건물과 같은 밀도). 화면 근처만 그렸다가 멀어지면 버린다 (world.stream)
+import { captureText, textLayer, type TextLayer } from './textlayer.ts';
 import { HEAVEN_PROPS, heavenProp } from './heavenworld.ts';
 import { drawTableSet, drawCart } from './isoprop.ts';
 import { seoulProp } from './seoulprop.ts';
 import { BARRIER_KINDS, barrierProp } from './barrier.ts';
 import { HARBOUR_KINDS, harbourProp } from './harbourprop.ts';
-export interface PropPic { canvas: HTMLCanvasElement; ax: number; ay: number; top?: [number, number] }
+export interface PropPic { canvas: HTMLCanvasElement; ax: number; ay: number; top?: [number, number]; /** 175차 글씨는 고해상도 판으로 따로 (그림 왼쪽 위 기준) */ txt?: TextLayer | null }
 
 const cache = new Map<string, PropPic>();
 const hash = (a: number, b: number, c = 0) => {
@@ -18,9 +19,10 @@ function pic(w: number, h: number, ax: number, ay: number, draw: (R: (x: number,
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const g = c.getContext('2d')!;
+  const texts = captureText(g); // 175차
   const R = (x: number, y: number, ww: number, hh: number, col: string) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.round(ww), Math.round(hh)); };
   draw(R, g);
-  return { canvas: c, ax: ax / w, ay: ay / h, top };
+  return { canvas: c, ax: ax / w, ay: ay / h, top, txt: textLayer(texts) };
 }
 
 /** kind: pole | spirit | moto | plant | bin | stools | pushcart | fence (o = 방향) · v = 변형 번호 */

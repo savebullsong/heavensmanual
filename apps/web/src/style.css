@@ -2386,7 +2386,7 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .fam-card[hidden] { display: none; }
 @keyframes tf-in { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
 .fam-card.sel { border-color: #e0b437; box-shadow: 0 0 0 1px rgba(224, 180, 55, 0.35), 0 3px 12px rgba(0, 0, 0, 0.5); }
-.fam-card .tf-face { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 7px; background: radial-gradient(circle at 50% 35%, #2e3a26, #0a0e08 75%); border: 1px solid #4f8a48; image-rendering: pixelated; }
+.fam-card .tf-face { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 7px; background: radial-gradient(circle at 50% 38%, #6a7a58 0%, #2e3a26 45%, #0a0e08 80%); border: 1px solid #4f8a48; image-rendering: pixelated; }
 .fam-card .tf-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .fam-card .tf-top { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .fam-card .tf-name { flex: 1 1 auto; min-width: 0; font-size: 12.5px; font-weight: 700; color: #f2d27a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 1px #000; }
@@ -2401,3 +2401,8 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .fam-card.down { opacity: 0.72; }
 .fam-card.down .tf-face { filter: grayscale(0.85); }
 @media (max-width: 640px) { .fam-card { width: 182px; } .fam-card .tf-face { width: 32px; height: 32px; } }
+/* 175차 대상 창의 얼굴 (대상 칸과 같은 결) */
+.lock-chip .lc-face { flex: 0 0 auto; width: 32px; height: 32px; margin: -3px 0 -3px -4px; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #8a6a58 0%, #4a2e26 45%, #1a0c08 80%); border: 1px solid #a8483a; box-shadow: inset 0 0 0 1px rgba(255, 210, 180, 0.12); image-rendering: pixelated; } /* 어두운 괴물도 보이게 가운데를 밝게 */
+.lock-chip .lc-face[hidden], .lock-chip .lc-ic[hidden] { display: none; }
+.lock-chip.has-face { padding-left: 5px; }
+.lock-chip.talk .lc-face { border-color: #8a7a52; background: radial-gradient(circle at 50% 38%, #8a7e64 0%, #3e382c 45%, #100e0a 80%); }

@@ -50,7 +50,7 @@ function render(cv: HTMLCanvasElement, strokes: net.Stroke[]) {
 }
 function makeCanvas() {
   const cv = document.createElement('canvas');
-  const cssW = Math.min(560, innerWidth - 48), cssH = Math.round(cssW * H / W), dpr = Math.min(2, devicePixelRatio || 1);
+  const cssW = Math.min(560, innerWidth - 48), cssH = Math.round(cssW * H / W), dpr = Math.min(3, devicePixelRatio || 1); // 175차
   cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
   cv.style.width = `${cssW}px`; cv.style.height = `${cssH}px`;
   cv.className = 'scrawl-canvas';

@@ -2,6 +2,7 @@
  * 46차 천국의 건물: 성소의 언덕(구름 대성당 · 연화 불당 · 새벽빛 모스크)과 대리석 가게.
  * 모두 흰 대리석과 금. 그리는 자리는 heavenworld의 frame(건물 상자 + 높이)을 그대로 쓴다.
  */
+import { captureText, textLayer, TEXT_K } from './textlayer.ts';
 import type { Building } from './zone.ts';
 import { frame } from './heavenworld.ts';
 
@@ -274,6 +275,7 @@ export function drawMarbleShop(b: Building, name: string) {
   const { box } = f;
   const T = tools(f);
   const { g, Q, poly, onX, onY } = T;
+  const texts = captureText(g); // 175차: 이름 글씨는 3배 판으로
   const x0 = b.i0, y0 = b.j0, x1 = b.i0 + b.w, y1 = b.j0 + b.d;
   const tone = b.color ?? '#fbf9f4';
   const R = b.sign === 'right'; // 90차: 문이 오른쪽 면(+i)에 난 가게 (스타라이트 오락실 · 목욕탕 · 화장실)
@@ -327,7 +329,7 @@ export function drawMarbleShop(b: Building, name: string) {
   }
   // 정문 양옆 금 화분 (흰 꽃)
   for (const x of [cx - 1.25, cx + 1.25]) { const [px, py] = on(x, -0.25, 0); g.fillStyle = '#d9b44a'; g.fillRect(Math.round(px) - 3, Math.round(py) - 7, 6, 7); g.fillStyle = '#ffffff'; for (const [dx, dy] of [[-3, -9], [0, -11], [3, -9], [-1, -13], [2, -13]]) { g.beginPath(); g.arc(px + dx, py + dy, 2, 0, Math.PI * 2); g.fill(); } }
-  return { canvas: f.c, x: f.x, y: f.y };
+  return { canvas: f.c, x: f.x, y: f.y, txt: textLayer(texts, TEXT_K, 32) };
 }
 function mix(a: string, b: string, t: number) {
   const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
@@ -348,6 +350,7 @@ export function drawPalaceGate(b: Building, name: string) {
   const { box } = f;
   const T = tools(f);
   const { g, poly, onY, onX } = T;
+  const texts = captureText(g); // 175차: 이름 글씨는 3배 판으로
   const x0 = b.i0, y0 = b.j0, x1 = b.i0 + b.w, y1 = b.j0 + b.d;
   const cx = (x0 + x1) / 2;
   const W1 = '#ffffff', WL = '#f2f5f9', WR = '#d8e0ea', WD = '#c4cfdd'; // 흰 대리석: 윗면 · 왼쪽 앞 · 오른쪽 앞 · 그늘
@@ -451,7 +454,7 @@ export function drawPalaceGate(b: Building, name: string) {
   rail(xb + 0.14, true);
   for (const x of [xa - 0.25, xb + 0.25]) newel(x, stepFront(0) + 0.05, 0);
   void WD;
-  return { canvas: f.c, x: f.x, y: f.y };
+  return { canvas: f.c, x: f.x, y: f.y, txt: textLayer(texts, TEXT_K, 32) };
 }
 
 // ───────── 52차 천국 우주센터 ─────────
@@ -462,6 +465,7 @@ export function drawShipCenter(b: Building, name: string) {
   const { box } = f;
   const T = tools(f);
   const { g, Q, poly, onY, onX } = T;
+  const texts = captureText(g); // 175차: 이름 글씨는 3배 판으로
   const x0 = b.i0, y0 = b.j0, x1 = b.i0 + b.w, y1 = b.j0 + b.d;
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   box(x0, y0, x1, y1, 0, 5, '#e6e8ee', '#d4d8e0', '#c2c8d2');
@@ -491,5 +495,5 @@ export function drawShipCenter(b: Building, name: string) {
   g.fillStyle = '#f6e2a0'; g.font = 'bold 8px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   let label = name; const wmax = Math.hypot(sx1 - sx0, sy1 - sy0) - 6; while (label.length > 1 && g.measureText(label).width > wmax) label = label.slice(0, -1);
   g.fillText(label, 0, 0); g.restore();
-  return { canvas: f.c, x: f.x, y: f.y };
+  return { canvas: f.c, x: f.x, y: f.y, txt: textLayer(texts, TEXT_K, 32) };
 }

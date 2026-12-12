@@ -1,6 +1,7 @@
 // 35차 천국 1층: 현실 지도를 덮어 쓰던 천국을 버리고, 구름 위에 따로 지은 넓은 세계.
 // 서쪽 끝 우주새(도착) → 상점가(현실의 모든 가게 · 돈을 마음껏 꺼내는 은행) → 한가운데 거대한 천국 본청 →
 // 북쪽 놀이공원 · 남쪽 동물원 · 동쪽 휴양지(수영장 · 썬베드 · 호텔 · 오락실) → 동쪽 끝 우주선 기지(환생)까지 걸어서 간다.
+import { captureText, textLayer } from './textlayer.ts';
 import { TYPES, finalize, type Zone, type Building, type Prop } from './zone.ts';
 import { TW, TH, iso } from './gfx.ts';
 import type { PropPic } from './propgfx.ts';
@@ -985,9 +986,10 @@ function pic(w: number, h: number, ax: number, ay: number, draw: (R: (x: number,
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const g = c.getContext('2d')!;
+  const texts = captureText(g); // 175차: 동물원 표지 같은 글씨는 고해상도 판으로
   const R = (x: number, y: number, ww: number, hh: number, col: string) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.round(ww), Math.round(hh)); };
   draw(R, g);
-  return { canvas: c, ax: ax / w, ay: ay / h };
+  return { canvas: c, ax: ax / w, ay: ay / h, txt: textLayer(texts) };
 }
 /** 50차 동물 그림 도우미: 채운 다각형 + 윤곽선 · 다리 (위가 굵고 아래가 가는 기둥 + 발굽) · 무늬 얼룩 */
 function shape(g: CanvasRenderingContext2D, pts: [number, number][], fill: string, line: string) {

@@ -8,7 +8,7 @@ import { drawDalHouse } from './dalgfx.ts';
 import { snowGround, snowBuilding } from './snow.ts';
 import { drownedCanvas, monkLook, shoreF, shoreLine, shoreSkyCanvas, drawShoreChunk, capeRocks, drawCapeRock, SHORE_THINGS } from './border.ts';
 import { animalFrames } from './zooart.ts';
-import { drawBillboardTower, drawAdStand, drawHellStand, paintScreen, ensureAds, adAt, adImage, renderAd, BB_TOP, AD_W, AD_H, type BBScreen, type AdWhere } from './billboard.ts';
+import { drawBillboardTower, drawAdStand, drawHellStand, paintScreen, paintScreenHi, ensureAds, adAt, adImage, renderAd, BB_TOP, AD_W, AD_H, type BBScreen, type AdWhere } from './billboard.ts';
 import type { AdItem } from './net.ts';
 import { planMonitors, type MonSpec } from './streetads.ts';
 import { drawHeavenGround, drawHeavenPalace, drawAttraction, heavenMeta , ZOO_PENS, PALACE_TOP, palaceR, PALACE_BG, HCART_KINDS, TAXI_STOPS } from './heavenworld.ts';
@@ -72,7 +72,7 @@ import { SKIN_COLORS, HAIR_COLORS, HAIR_STYLES } from './character.ts';
 import { weatherHell } from './hellweather.ts';
 import { drawHellGround, hellGroundJob, type GroundJob, drawHellStructure, hellTint, hellProp, liquidInside, bloodLavaTile } from './hellgfx.ts';
 import { drawCosmicBird, drawCosmicBirdHeaven, COSMIC_TOP } from './ujusae.ts';
-import { SOI_SIGNS, SOI_ALIAS, BTS_STATIONS, LANDMARKS, soiSignCanvas, stationCanvas, neonGateCanvas, billboardCanvas, helixCanvas, fountainCanvas, parkSignCanvas, landmarkBuildingCanvas, landmarkTop, type Pic, type LandmarkBuild } from './landmarks.ts';
+import { LM_K, SOI_SIGNS, SOI_ALIAS, BTS_STATIONS, LANDMARKS, soiSignCanvas, stationCanvas, neonGateCanvas, billboardCanvas, helixCanvas, fountainCanvas, parkSignCanvas, landmarkBuildingCanvas, landmarkTop, type Pic, type LandmarkBuild } from './landmarks.ts';
 import { drawYuhwang } from './yuhwang.ts';
 import { drawLoanHouse, LOAN_TOP } from './loanhouse.ts';
 import { portraitUrl, type PortraitSlot } from './portraits.ts';
@@ -216,7 +216,7 @@ import { streetProp, type PropPic } from './propgfx.ts';
 import { HARBOUR_KINDS, HARBOUR_BOB } from './harbourprop.ts';
 import { snapToGround } from './bldsnap.ts';
 import { decorOf } from './decor.ts';
-import { type TextLayer } from './textlayer.ts';
+import { type TextLayer, setTextK, TEXT_K } from './textlayer.ts';
 import { canEnter, drawRoom, drawFurn, tvScreen, clerkLook, grandpaLook, roomKind as roomKindOf, plaqueArt, doorPlaqueArt, deptName, HPAL, PAWN_LOOK } from './interior.ts';
 import { HANG164 } from './temple164.ts'; // 164차 천장에 매단 향 · 등
 import { locustOn } from './locust164.ts'; // 164차 사막메뚜기 (하루 한 번 30분)
@@ -644,11 +644,11 @@ interface Coin { x: number; y: number; amount: number; sprite: Graphics; fromVic
 interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?: number; i?: string; /** 130차: 층주 · 필드 보스의 몫 (잠금 열쇠 · 그 판의 번호) — 이번 주기에 다른 판(채널)의 같은 보스 몫을 받은 이는 줍지 못한다 */ b?: string; k?: string; /** 79차: 방장이 서버에 적어 둔 더미 (주운 사람은 서버에 적힌 만큼 한 번만 받는다) */ s?: 1; /** 80차: 주인 없는 더미 (아무나 바로) */ f?: 1; /** 144차 2-2a: 서버가 떨군 더미 (줍기는 서버에게 묻는다) */ sv?: 1; /** 170차: 도둑맞은 돈을 돌려주는 더미 — 주인만 */ r?: 1 }
 /** 144차 2-2a: 서버가 몹을 알릴 때의 이름 (net.ts SRV와 같다) */
 const SRV = '~srv';
-interface BView { parts: Sprite[]; base: Texture; x: number; y: number; w: number; h: number; top: number; lx: number; ly: number; alpha?: Uint8Array; cv?: HTMLCanvasElement; b: Building; ghost?: { parts: Sprite[]; base: Texture; a: number; used: number }; /** 83차 광고판 전광판 (지금 붙은 광고 열쇠) */ bb?: { s: BBScreen; key: string }; /** 89차 거리 전광판 (면을 따라 자른 조각) */ mon?: Sprite[]; /** 96차 직원 전용 팻말 그림 */ signTex?: Texture; /** 115차: 거리 상가 그림(kit)으로 그린 건물 — 내 곁이면 1층으로 걷어낼 수 있다 */ kit?: boolean; /** 115차: 걷어낸 1층 그림 */ cut?: CutView }
+interface BView { parts: Sprite[]; base: Texture; x: number; y: number; w: number; h: number; top: number; lx: number; ly: number; alpha?: Uint8Array; cv?: HTMLCanvasElement; b: Building; ghost?: { parts: Sprite[]; base: Texture; a: number; used: number }; /** 83차 광고판 전광판 (지금 붙은 광고 열쇠) */ bb?: { s: BBScreen; key: string; /** 175차 화면만 따로 고해상도 판 */ hi?: { canvas: HTMLCanvasElement; tex: Texture } }; /** 89차 거리 전광판 (면을 따라 자른 조각) */ mon?: Sprite[]; /** 96차 직원 전용 팻말 그림 */ signTex?: Texture; /** 115차: 거리 상가 그림(kit)으로 그린 건물 — 내 곁이면 1층으로 걷어낼 수 있다 */ kit?: boolean; /** 115차: 걷어낸 1층 그림 */ cut?: CutView }
 /** 115차 건물 걷어내기: 내 곁 · 나를 가리는 건물의 1층 그림 (원래 높이 그림과 서로 엇갈려 나타나고 사라진다) */
 interface CutView { parts: Sprite[]; base: Texture; a: number; hold: number; used: number; /** 172차: 1층 그림이 나를 가려 비친 정도(1 = 그대로 · 0.35 = 비침)와 마지막으로 가린 때 — 오가며 깜박이지 않게 */ ok?: number; oAt?: number; x: number; y: number; w: number; h: number; cv: HTMLCanvasElement; alpha?: Uint8Array; top: number; ly: number }
 /** 89차 거리 전광판 그림 한 장 (테 포함) — 실제로 보이는 폭(약 110px)의 두 배 */
-const MON_CW = 224, MON_CH = 132, MON_BZ = 7;
+const MON_CW = 224, MON_CH = 132, MON_BZ = 7, MON_K = 3; // 175차: 화면 그림은 3배로 (조각 틀 · 변환은 1배 단위 그대로)
 interface Floater { obj: Container; t: number; vy: number; a?: number; T?: number } // 151차 a · T: 희미한 속삭임 (가장 짙을 때의 빛 · 처음 시간 — 천천히 나타났다 사라진다)
 type LabelRef = { kind: 'shop' } | { kind: 'b'; k: number } | { kind: 'w'; w: Walker } | null;
 
@@ -1434,6 +1434,7 @@ export class WorldScene {
   guardKills = 0;
   constructor(private app: Application, readonly zone: Zone, look: Look, private onEnterShop: () => void, private hooks: WorldHooks, hp = PLAYER_MAX_HP, opts: { realm?: Realm; bossDown?: boolean; /** 49차: 쓰러진 층주가 돌아오기까지 남은 초 (0 = 이미 돌아옴) */ bossIn?: number; chaser?: { monster: boolean; hp: number } | null; work?: string } = {}) {
     this.realm = opts.realm ?? (zone.hell ? 'hell' : 'real');
+    try { setTextK((app.renderer.resolution || 1) * this.wantZoom()); } catch { /* 처음엔 3배 */ } // 175차: 이 구역의 글씨판 밀도 (방 · 건물 · 소품을 그리기 전에)
     this.bossDown = !!opts.bossDown;
     if (this.bossDown && opts.bossIn !== undefined) this.bossBackT = Math.max(0, opts.bossIn);
     this.objects.sortableChildren = true;
@@ -1614,7 +1615,7 @@ export class WorldScene {
         // 35차 천국 1층의 소품(썬베드·파라솔·동물·분수·울타리)은 거리 소품 그림으로 · 128차 홍콩 부두 소품도
         const pp = streetProp(p.kind, (p.i * 7 + p.j * 3) % 3, p.o ?? 0);
         const tx = Texture.from(pp.canvas); tx.source.scaleMode = 'nearest';
-        pt = { tex: tx, ax: pp.ax, ay: pp.ay } as unknown as typeof pt;
+        pt = { tex: tx, ax: pp.ax, ay: pp.ay, txt: pp.txt, w: pp.canvas.width, h: pp.canvas.height } as unknown as typeof pt;
       }
       if (!pt) continue;
       const s = new Sprite(pt.tex);
@@ -1623,6 +1624,7 @@ export class WorldScene {
       s.position.set(x, y);
       s.zIndex = p.i + p.j + 0.99;
       this.objects.addChild(s);
+      { const q = pt as unknown as { txt?: TextLayer | null; w?: number; h?: number }; if (q.txt) this.propText(q.txt, x - pt.ax * (q.w ?? 0), y - pt.ay * (q.h ?? 0), s.zIndex); } // 175차 소품 글씨
       if ((p.kind as string) === 'telescope') this.teleSpots.push([p.i, p.j]); // 54차 망원경 (곁에 서면 들여다본다)
       if (p.kind === 'swimmer' || HARBOUR_BOB.has(p.kind)) this.bobbers.push({ s, y0: y, ph: (p.i * 1.7 + p.j * 0.9) % 6.28 }); // 128차 묶인 배 · 부표도 물결 따라 // 53차 물에 뜬 사람 · 튜브 · 매트가 물결 따라 오르내린다
       if (this.zone.heavenGen && ZOO_KINDS.has(p.kind)) { const pen = ZOO_PENS.find(([a, b]) => p.i > a && p.i < a + 5 && p.j > b && p.j < b + 6); const fr = animalFrames(p.kind); if (fr) { s.texture = fr.frames[0]; s.anchor.set(fr.ax, fr.ay); } if (pen) this.zooAnimals.push({ s, x: p.i + 0.5, y: p.j + 0.5, tx: p.i + 0.5, ty: p.j + 0.5, wait: Math.random() * 4, pen: [pen[0], pen[1]], sp: p.kind === 'flamingo' ? 0.5 : p.kind === 'elephant' || p.kind === 'panda' ? 0.3 : p.kind === 'giraffe' ? 0.45 : 0.4, ph: Math.random() * 6, frames: fr?.frames, rest: false }); } // 46차 걷는 동물 · 51차 걷는 동작
@@ -1793,7 +1795,7 @@ export class WorldScene {
     const e = z.edges;
     const inZone = (i: number, j: number) => i >= 0 && j >= 0 && i < z.W && j < z.H && (!e || (i >= e.i0 - 1 && i < e.i1 + 1)) && !this.heavenOut(i, j);
     const L = t();
-    const put = (pic: Pic, i: number, j: number, k = 0.5, bias = 0.9) => {
+    const put = (pic: Pic, i: number, j: number, k = 1 / LM_K, bias = 0.9) => { // 175차: 표지 그림은 LM_K배
       const tx = Texture.from(pic.canvas);
       const s = new Sprite(tx);
       s.anchor.set(pic.ax, pic.ay);
@@ -1837,6 +1839,7 @@ export class WorldScene {
       const d = stationCanvas(st, reach(-1), reach(1), false);
       const [bx, by] = iso(ci, jc);
       const parts = this.strips(tex(d.canvas), Math.round(bx + d.x), Math.round(by + d.y), Math.floor(ci + d.i0), Math.floor(jc + d.j0), d.w, d.d, 0.3);
+      parts.push(...this.textStripsAt(d.txt, Math.round(bx + d.x), Math.round(by + d.y), Math.floor(ci + d.i0), Math.floor(jc + d.j0), d.w, d.d, 0.301)); // 175차 역명판 글씨 (3배)
       for (const s of parts) this.cullAdd(s, s.x, s.y, s.x + s.width, s.y + s.height);
       this.stations.push({ parts, i0: ci - st.len / 2, i1: ci + st.len / 2, j0: jc - 7, j1: jc + 7 }); // 밑에 들어가면 역 전체가 함께 옅어진다
       for (const f of [-0.3, 0, 0.3]) glowAt(Math.round(ci + f * st.len), jc + 6, 0, -124, 0xffe2a0, 0.9);
@@ -2271,6 +2274,7 @@ export class WorldScene {
       s.eventMode = 'none';
       this.objects.addChild(s);
       sprites.push(s);
+      if (pp.txt) sprites.push(this.propText(pp.txt, x - pp.ax * pp.canvas.width, y - pp.ay * pp.canvas.height, s.zIndex)); // 175차 소품 글씨 (출구 번호 · 표지)
     }
     // 전선: 전봇대 꼭대기끼리 처지게 세 가닥 (사람·건물 위로 지나간다)
     let wires: Graphics | null = null;
@@ -2387,10 +2391,20 @@ export class WorldScene {
    */
   /** 그림 한 장을 세로 띠로 잘라 띠마다 앞뒤 순서를 준다 (바닥 사각형 i0·j0·w·d 기준) */
   /** 175차: 건물 간판 글씨판(3배)을 건물 띠와 같은 32px 띠로 잘라 바로 앞 순서에 (지나가는 사람 · 앞 건물에 가려지는 것도 그대로) */
-  private textStrips(txt: TextLayer | null | undefined, dx: number, dy: number, b: Building): Sprite[] {
+  /** 175차: 소품 글씨판 (그림 왼쪽 위 ox, oy 기준) — 같은 순서 바로 위에 */
+  private static txtTex = new WeakMap<TextLayer, Texture>(); // 소품 그림은 종류마다 한 번 그려 함께 쓴다 — 글씨판 텍스처도 하나로
+  private propText(txt: TextLayer, ox: number, oy: number, z: number): Sprite {
+    let tt = WorldScene.txtTex.get(txt);
+    if (!tt || tt.destroyed) { tt = Texture.from(txt.canvas); tt.source.scaleMode = 'linear'; WorldScene.txtTex.set(txt, tt); }
+    const s = new Sprite(tt); s.position.set(ox + txt.x, oy + txt.y); s.scale.set(1 / txt.k); s.zIndex = z + 0.0005; s.eventMode = 'none';
+    this.objects.addChild(s);
+    return s;
+  }
+  private textStrips(txt: TextLayer | null | undefined, dx: number, dy: number, b: Building): Sprite[] { return this.textStripsAt(txt, dx, dy, b.i0, b.j0, b.w, b.d, -0.199); }
+  private textStripsAt(txt: TextLayer | null | undefined, dx: number, dy: number, i0: number, j0: number, w: number, d: number, bias: number): Sprite[] {
     if (!txt) return [];
     const tt = Texture.from(txt.canvas); tt.source.scaleMode = 'linear';
-    return this.strips(tt, dx + txt.x, dy + txt.y, b.i0, b.j0, b.w, b.d, -0.199, txt.k);
+    return this.strips(tt, dx + txt.x, dy + txt.y, i0, j0, w, d, bias, txt.k);
   }
   private strips(base: Texture, dx: number, dy: number, i0: number, j0: number, bw: number, bd: number, bias = -0.2, k = 1): Sprite[] {
     const i1 = i0 + bw, j1 = j0 + bd;
@@ -2421,7 +2435,7 @@ export class WorldScene {
     const lmk = (b as { lmk?: LandmarkBuild }).lmk;
     const bbd = b.cat === 'billboard' ? drawBillboardTower(b, (b as { bb?: 'L' | 'R' }).bb ?? 'L', this.night === 1, dictFor(((sl) => (sl && sl !== 'zh' ? sl : lang()))(this.signLocal())).bbDesk) : null; // 83차 광고판 빌딩
     let viaKit = false; // 115차: 거리 상가 그림으로 그렸는가 (걷어낼 수 있는 건물)
-    const d = bbd ? { canvas: bbd.canvas, x: bbd.x, y: bbd.y } : b.cat === 'adstand' ? (this.zone.hell ? drawHellStand(b) : drawAdStand(b)) : lmk && this.realm === 'real' ? landmarkBuildingCanvas(b, lmk, this.night === 1) : dal ? drawDalHouse(b, this.night === 1, b.cat === 'home', !!b.yunae, snowy) : b.cat === 'palace' ? drawPalaceGate(b, this.nameOf(b) ?? '') : b.cat === 'shipctr' ? drawShipCenter(b, this.nameOf(b) ?? '') : b.cat === 'post' && this.realm === 'heaven' ? drawMarbleShop(b, this.nameOf(b) ?? '') : b.cat === 'attraction' ? drawAttraction(b) : b.cat === 'sanct' ? drawSanctum(b) : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel' || b.cat === 'hbath' || b.cat === 'hwc') && !this.zone.interior ? drawMarbleShop(b, this.nameOf(b)) : b.cat === 'ujusae' ? (hf ? drawYuhwang(b, hf) : this.realm === 'heaven' ? drawCosmicBirdHeaven(b) : drawCosmicBird(b, this.night === 1)) : b.cat === 'hbank' ? drawHellBank(b, hf || 1) : b.cat === 'hymnhall' ? drawHymnHall(b, hf || 13) : b.cat === 'atone' ? drawAtone(b, hf || 1) : b.cat === 'upgate' ? drawUpGate(b, hf || 4, this.upGateOpen()) : b.cat === 'staffdoor' ? drawStaffDoor(b, hf || 1, t().staffDoorSign) : b.cat === 'rebirth' ? drawRebirthGate(b) : b.cat === 'loan' ? drawLoanHouse(b) : hellTheme ? drawHellStructure(b, hellTheme, true) : kitOk ? ((viaKit = true), this.kitDraw(b)) : drawBuilding(b, this.signOf(b)[0], this.night === 1);
+    const d = bbd ? { canvas: bbd.canvas, x: bbd.x, y: bbd.y, txt: bbd.txt } : b.cat === 'adstand' ? (this.zone.hell ? drawHellStand(b) : drawAdStand(b)) : lmk && this.realm === 'real' ? landmarkBuildingCanvas(b, lmk, this.night === 1) : dal ? drawDalHouse(b, this.night === 1, b.cat === 'home', !!b.yunae, snowy) : b.cat === 'palace' ? drawPalaceGate(b, this.nameOf(b) ?? '') : b.cat === 'shipctr' ? drawShipCenter(b, this.nameOf(b) ?? '') : b.cat === 'post' && this.realm === 'heaven' ? drawMarbleShop(b, this.nameOf(b) ?? '') : b.cat === 'attraction' ? drawAttraction(b) : b.cat === 'sanct' ? drawSanctum(b) : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel' || b.cat === 'hbath' || b.cat === 'hwc') && !this.zone.interior ? drawMarbleShop(b, this.nameOf(b)) : b.cat === 'ujusae' ? (hf ? drawYuhwang(b, hf) : this.realm === 'heaven' ? drawCosmicBirdHeaven(b) : drawCosmicBird(b, this.night === 1)) : b.cat === 'hbank' ? drawHellBank(b, hf || 1) : b.cat === 'hymnhall' ? drawHymnHall(b, hf || 13) : b.cat === 'atone' ? drawAtone(b, hf || 1) : b.cat === 'upgate' ? drawUpGate(b, hf || 4, this.upGateOpen()) : b.cat === 'staffdoor' ? drawStaffDoor(b, hf || 1, t().staffDoorSign) : b.cat === 'rebirth' ? drawRebirthGate(b) : b.cat === 'loan' ? drawLoanHouse(b) : hellTheme ? drawHellStructure(b, hellTheme, true) : kitOk ? ((viaKit = true), this.kitDraw(b)) : drawBuilding(b, this.signOf(b)[0], this.night === 1);
     return { d, bbd, viaKit, night: this.night, low: this.low };
   }
   private makeBuilding(b: Building, pre?: BuildDraw): BView {
@@ -2459,7 +2473,7 @@ export class WorldScene {
   /** 96차: 직원 전용 팻말 — 화면 배율 × 기기 해상도만큼 큰 그림을 왼쪽 앞 벽면 기울기 그대로 붙인다 (건물 그림 해상도로 그린 글자가 늘어나 흐렸다).
    *  반 칸씩 잘라 조각마다 앞뒤 순서를 준다 (앞을 지나는 사람에게 가려지게) */
   private signFor(b: Building): { parts: Sprite[]; tex: Texture } {
-    const S = Math.min(4, Math.max(2, Math.ceil((this.app.renderer.resolution || 1) * Math.max(this.zoom, this.wantZoom()))));
+    const S = Math.min(6, Math.max(2, Math.ceil((this.app.renderer.resolution || 1) * Math.max(this.zoom, this.wantZoom())))); // 175차: 4 → 6
     const faceW = (b.w - 0.2) * (TW / 2);
     const art = staffSignArt(t().staffDoorSign, faceW, S);
     const j1 = b.j0 + b.d, a0 = b.i0 + 0.1 + (faceW - art.pw) / 2 / (TW / 2), lenI = art.pw / (TW / 2);
@@ -2504,8 +2518,8 @@ export class WorldScene {
     const N = Math.ceil(sp.len), out: Sprite[] = [];
     for (let k = 0; k < N; k++) {
       const f0 = k / N, fw = MON_CW / N;
-      const s = new Sprite(new Texture({ source: src, frame: new Rectangle(Math.round(f0 * MON_CW), 0, Math.round(fw), MON_CH) }));
-      s.setFromMatrix(new Matrix(ux / N / Math.round(fw), uy / N / Math.round(fw), 0, hpx / MON_CH, ox + ux * f0, oy + uy * f0 - zTop));
+      const s = new Sprite(new Texture({ source: src, frame: new Rectangle(Math.round(f0 * MON_CW) * MON_K, 0, Math.round(fw) * MON_K, MON_CH * MON_K) }));
+      s.setFromMatrix(new Matrix(ux / N / Math.round(fw) / MON_K, uy / N / Math.round(fw) / MON_K, 0, hpx / MON_CH / MON_K, ox + ux * f0, oy + uy * f0 - zTop));
       // 이 조각이 덮는 칸 가운데 가장 앞쪽(큰 i+j)보다 아주 조금 위 — 같은 건물의 벽 띠(-0.2)보다 앞, 그 앞을 지나는 것보다 뒤
       s.zIndex = (sp.face === 'L' ? sp.a + (k + 1) * (sp.len / N) + j1 : i1 + sp.a + sp.len - k * (sp.len / N)) - 0.19;
       s.eventMode = 'none';
@@ -2535,8 +2549,8 @@ export class WorldScene {
   }
   private ensureMonTex() {
     if (!this.monCv) {
-      this.monCv = document.createElement('canvas'); this.monCv.width = MON_CW; this.monCv.height = MON_CH;
-      this.monTex = Texture.from(this.monCv);
+      this.monCv = document.createElement('canvas'); this.monCv.width = MON_CW * MON_K; this.monCv.height = MON_CH * MON_K;
+      this.monTex = Texture.from(this.monCv); this.monTex.source.scaleMode = 'linear';
       this.monKey = '';
       this.paintMonitor(); // 첫 그림 (갱신 고리에서 광고로 바뀐다)
     }
@@ -2557,8 +2571,8 @@ export class WorldScene {
       const sa = Math.round(cuts[k] * MON_CW), sb = Math.round(cuts[k + 1] * MON_CW);
       if (sb <= sa) continue;
       const fa = sa / MON_CW, fb = sb / MON_CW, fw = sb - sa;
-      const s = new Sprite(new Texture({ source: src, frame: new Rectangle(sa, 0, fw, MON_CH) }));
-      s.setFromMatrix(new Matrix((ux * (fb - fa)) / fw, (uy * (fb - fa)) / fw, 0, hpx / MON_CH, ox + ux * fa, oy + uy * fa - (z1 - 1.5)));
+      const s = new Sprite(new Texture({ source: src, frame: new Rectangle(sa * MON_K, 0, fw * MON_K, MON_CH * MON_K) }));
+      s.setFromMatrix(new Matrix((ux * (fb - fa)) / fw / MON_K, (uy * (fb - fa)) / fw / MON_K, 0, hpx / MON_CH / MON_K, ox + ux * fa, oy + uy * fa - (z1 - 1.5)));
       const a = ox + ux * cuts[k], z = ox + ux * cuts[k + 1];
       s.zIndex = Math.min(key(a), key(z), a < cornerX && z > cornerX ? key(cornerX) : 1e9) - 0.2 + 0.01; s.eventMode = 'none';
       this.objects.addChild(s); this.adSprites.push(s);
@@ -2569,11 +2583,12 @@ export class WorldScene {
     const cv = this.monCv; if (!cv) return;
     const g = cv.getContext('2d')!;
     const B = MON_BZ, iw = MON_CW - B * 2, ih = MON_CH - B * 2;
+    g.setTransform(MON_K, 0, 0, MON_K, 0, 0); // 175차: 3배 판에 1배 단위로
     g.clearRect(0, 0, MON_CW, MON_CH);
     g.fillStyle = '#07090c'; g.fillRect(0, 0, MON_CW, MON_CH);
     g.fillStyle = '#2a3039'; g.fillRect(0, 0, MON_CW, 2); g.fillRect(0, 0, 2, MON_CH);
     g.fillStyle = '#14181e'; g.fillRect(2, MON_CH - 3, MON_CW - 2, 3);
-    if (ad) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(ad, 0, 0, AD_W, AD_H, B, B, iw, ih); }
+    if (ad) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(ad, 0, 0, ad.width, ad.height, B, B, iw, ih); } // 175차: 광고는 3배 그림 (원본 전체를)
     else { g.fillStyle = '#0d1a26'; g.fillRect(B, B, iw, ih); }
     g.globalAlpha = 0.14; g.fillStyle = '#000';
     for (let y = B + 1; y < B + ih; y += 2) g.fillRect(B, y, iw, 1);
@@ -2624,8 +2639,19 @@ export class WorldScene {
       v.bb.key = key;
       const L = t();
       const show = a.item?.kind === 'img' && !(im && im !== 'wait') ? { def: 0 } : a; // 그림이 오기 전 · 못 받으면 기본 배너
-      paintScreen(v.cv, v.bb.s, renderAd(show, { bbDef: L.bbDef as unknown as string[][], bbTag: L.bbTag }, im && im !== 'wait' ? im : null));
+      const ad = renderAd(show, { bbDef: L.bbDef as unknown as string[][], bbTag: L.bbTag }, im && im !== 'wait' ? im : null);
+      paintScreen(v.cv, v.bb.s, ad);
       v.base.source.update();
+      // 175차: 화면은 고해상도 판으로 한 겹 더 (1배 건물 그림 위에서 광고 글씨가 늘어나 흐렸다) — 건물 띠와 같은 32px 띠로 잘라 같은 앞뒤 순서에
+      const hi = paintScreenHi(v.bb.s, ad, Math.max(3, TEXT_K), v.bb.hi?.canvas);
+      if (v.bb.hi && v.bb.hi.canvas === hi.canvas && !v.bb.hi.tex.destroyed) v.bb.hi.tex.source.update();
+      else {
+        const tt = Texture.from(hi.canvas); tt.source.scaleMode = 'linear';
+        const parts = this.strips(tt, v.x + hi.x, v.y + hi.y, v.b.i0, v.b.j0, v.b.w, v.b.d, -0.199, hi.k);
+        const a0 = v.parts[0]?.alpha ?? 1; for (const q of parts) q.alpha = a0;
+        v.parts.push(...parts);
+        v.bb.hi = { canvas: hi.canvas, tex: tt };
+      }
     }
     // 89차 거리 전광판: 그림 한 장만 고친다
     if (this.monCv && this.monTex && !this.monTex.destroyed) {
@@ -3400,8 +3426,8 @@ export class WorldScene {
     if (!n) return;
     this.crowdSite = { i: f[0] + ox, j: f[1] + oy };
     // 현수막: 사옥 쪽(문 앞 칸)에 두 기둥 — 서울이니 한국어로만 (공고와 같은 규칙: 거리에 붙은 글은 그 나라 말)
-    const c = document.createElement('canvas'); c.width = 440; c.height = 168;
-    const g = c.getContext('2d')!;
+    const c = document.createElement('canvas'); c.width = 880; c.height = 336; // 175차: 2배 → 4배 (휴대폰에서 글씨가 흐렸다)
+    const g = c.getContext('2d')!; g.scale(2, 2);
     const pole = (x: number) => { g.fillStyle = '#5a5a5e'; g.fillRect(x - 3, 8, 6, 160); g.fillStyle = '#8a8a90'; g.fillRect(x - 3, 8, 2, 160); };
     pole(14); pole(426);
     g.fillStyle = '#b81c1c'; g.fillRect(14, 14, 412, 86);
@@ -3412,7 +3438,7 @@ export class WorldScene {
     g.fillText('임금 인상! 주주환원 금지! 회장 퇴임!', 220, 72, 396);
     g.strokeStyle = '#f2f2f2'; g.lineWidth = 2; g.beginPath(); g.moveTo(14, 14); g.lineTo(426, 14); g.stroke();
     const sp = new Sprite(Texture.from(c));
-    sp.anchor.set(0.5, 1); sp.scale.set(0.5);
+    sp.anchor.set(0.5, 1); sp.scale.set(0.25);
     const [bx, by] = iso(f[0] + 0.5, f[1] + 0.5);
     sp.position.set(Math.round(bx), Math.round(by));
     sp.zIndex = f[0] + f[1] + 0.2;
@@ -7654,7 +7680,7 @@ export class WorldScene {
     this.objects.addChild(tx);
     this.palaceBoard = tx;
     // 주민센터 명판: 창구 위 벽면에 붙인다 (3배 해상도)
-    const pa = plaqueArt(7, 3, false), ptx = Texture.from(pa.canvas); ptx.source.scaleMode = 'linear';
+    const pa = plaqueArt(7, Math.max(3, TEXT_K), false), ptx = Texture.from(pa.canvas); ptx.source.scaleMode = 'linear';
     const ps = new Sprite(ptx); ps.anchor.set(pa.ax, pa.ay); ps.scale.set(1 / pa.S); ps.skew.set(0, Math.atan2(16, 32));
     const [qx, qy] = iso(HPAL.board.i, HPAL.lobby); ps.position.set(qx, qy - 45); ps.zIndex = HPAL.board.i + HPAL.lobby + 0.5; ps.eventMode = 'none';
     this.objects.addChild(ps);
@@ -8006,12 +8032,15 @@ export class WorldScene {
    * 공고는 현실 한 시간마다 바뀌므로 2초마다 시각 · 내 일터를 보고 다시 세운다 (현실 거리에서만)
    */
   private jobSigns: { k: number; s: Sprite }[] = [];
+  private jobSignS = 3;
   private jobSignKey = '';
   private jobSignT = 0;
   private static jobSignTex: Record<string, Texture> = {};
   private jobSignTexture(label: string) {
-    const hit = WorldScene.jobSignTex[label]; if (hit) return hit;
-    const S = 3, W = 30, H = 36, cx = W / 2;
+    const S = Math.max(3, TEXT_K), key = `${label}|${S}`; // 175차: 화면 배율만큼 (3 → 6까지)
+    this.jobSignS = S;
+    const hit = WorldScene.jobSignTex[key]; if (hit) return hit;
+    const W = 30, H = 36, cx = W / 2;
     const c = document.createElement('canvas'); c.width = W * S; c.height = H * S;
     const g = c.getContext('2d')!; g.scale(S, S);
     // 바닥 그늘 · A자 다리 (뒤 다리는 어둡게)
@@ -8031,7 +8060,7 @@ export class WorldScene {
     g.fillStyle = '#3a3a40'; for (const [y, w] of [[16, 13], [19.2, 15], [22.4, 9]] as const) g.fillRect(cx - w / 2, y, w, 1);
     g.fillStyle = '#e0b437'; for (const [x, y] of [[3.8, 3.8], [26.2, 3.8], [3.8, 26.2], [26.2, 26.2]] as const) { g.beginPath(); g.arc(x, y, 0.65, 0, Math.PI * 2); g.fill(); }
     const tx = Texture.from(c); tx.source.scaleMode = 'linear';
-    WorldScene.jobSignTex[label] = tx;
+    WorldScene.jobSignTex[key] = tx;
     return tx;
   }
   private updateJobSigns(dt: number) {
@@ -8055,7 +8084,7 @@ export class WorldScene {
       // 문 앞 칸에서 건물 면을 따라 조금 비켜 세운다 (문 아이콘을 가리지 않게)
       const along = b.sign === 'right' ? [0, 0.45] : [0.45, 0];
       const [x, y] = iso(f[0] + 0.5 + along[0], f[1] + 0.5 + along[1]);
-      const s = new Sprite(tex); s.anchor.set(0.5, 1); s.scale.set(1 / 3); s.eventMode = 'none';
+      const s = new Sprite(tex); s.anchor.set(0.5, 1); s.scale.set(1 / this.jobSignS); s.eventMode = 'none';
       s.position.set(Math.round(x), Math.round(y + 2)); s.zIndex = f[0] + f[1] + 0.9 + along[0] + along[1];
       this.objects.addChild(s);
       this.jobSigns.push({ k, s });
@@ -9110,6 +9139,15 @@ export class WorldScene {
     // 머리 꼭대기: 몸통 줄(가운데값)의 3할 넘게 찬 첫 줄 — 세워 든 창 자루 · 뿔 끝 같은 가는 것은 건너뛴다
     const filled = cnt.filter((n) => n > 0).sort((p2, q) => p2 - q), med = filled[filled.length >> 1] ?? 1, th = Math.max(4, Math.round(med * 0.3));
     let top = cnt.findIndex((n) => n >= th); if (top < 0) top = 0;
+    // 175차 대상 창: 서 있는 몸(사람 · 해골 · 기사 · 선 벌레)은 머리 · 어깨, 낮고 넓은 몸(개 · 늑대 · 기는 벌레)은 머리만 잘라 내면 무엇인지 모른다 — 온몸을 칸에
+    const whole = (y1 - top) / Math.max(1, med) < 1.9;
+    if (whole) { // 온몸: 불투명한 네모를 칸 안에 (가운데 · 바닥 맞춤)
+      let x0 = W0, x1 = -1, yy0 = H0; for (let y = 0; y <= y1; y++) for (let x = 0; x < W0; x++) if (op(x, y)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < yy0) yy0 = y; }
+      const bw = x1 - x0 + 1, bh = y1 - yy0 + 1, sc = Math.min((c.width - 4) / bw, (c.height - 4) / bh);
+      const g = c.getContext('2d')!; g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = sc < 1;
+      g.drawImage(tmp, x0, yy0, bw, bh, Math.round((c.width - bw * sc) / 2), Math.round(c.height - 2 - bh * sc), Math.round(bw * sc), Math.round(bh * sc));
+      return true;
+    }
     const side = Math.max(10, Math.round((y1 - top) * 0.42));
     // 가로 가운데: 머리 높이 줄에서 가장 긴 덩어리의 가운데
     const hr = Math.min(y1, top + Math.round(side * 0.35));
@@ -16675,12 +16713,12 @@ export class WorldScene {
       .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
   }
   /** 고정 대상 알림 (화면 위에 작게): 이름 · 남은 체력 · 지금 싸우는 중인지 */
-  lockInfo(): { name: string; hp: number; fight: boolean; talk?: boolean } | null {
+  lockInfo(): { name: string; hp: number; fight: boolean; talk?: boolean; w?: Walker } | null {
     if (!this.lockOk(this.lock)) this.lock = null;
-    if (!this.lock) { if (!this.talkTgtOk(this.talkTgt)) { this.talkTgt = null; return null; } if (this.talkTgt.merc) return null; /* 175차: 권속은 왼쪽 권속 칸이 대신 (같은 이름 두 번 없이) */ return { name: this.npcName(this.talkTgt), hp: 1, fight: false, talk: true }; } // 151차 말 걸 대상
+    if (!this.lock) { if (!this.talkTgtOk(this.talkTgt)) { this.talkTgt = null; return null; } if (this.talkTgt.merc) return null; /* 175차: 권속은 왼쪽 권속 칸이 대신 (같은 이름 두 번 없이) */ return { name: this.npcName(this.talkTgt), hp: 1, fight: false, talk: true, w: this.talkTgt }; } // 151차 말 걸 대상
     if (!this.lockOk(this.lock)) { this.lock = null; return null; }
     const w = this.lock;
-    return { name: this.npcName(w), hp: Math.max(0, Math.min(1, w.hp / (w.maxHp || 1))), fight: this.player.target === w };
+    return { name: this.npcName(w), hp: Math.max(0, Math.min(1, w.hp / (w.maxHp || 1))), fight: this.player.target === w, w };
   }
   clearLock() { this.lock = null; this.talkTgt = null; }
   get fighting() { const tg = this.player?.target; return !!tg && tg.down <= 0; }
@@ -18114,7 +18152,7 @@ export class WorldScene {
     }
   }
   /** 101차: 세상 속 글씨(건물 이름표 · 이름 · 떠오르는 글자 · 길 표지)의 해상도 = 화면 밀도 × 확대 (확대한 만큼 흐려지던 것) */
-  private textRes() { return Math.min(4, Math.max(1, Math.ceil((this.app.renderer.resolution || 1) * Math.max(1, this.zoom)))); }
+  private textRes() { return Math.min(6, Math.max(1, Math.ceil((this.app.renderer.resolution || 1) * Math.max(1, this.zoom)))); } // 175차: 4 → 6 (휴대폰 배율 1.9 × 기기 3 = 5.7)
   private crisp<T extends Text>(tx: T): T { const r = this.textRes(); if (tx.resolution !== r) tx.resolution = r; tx.roundPixels = true; return tx; } // 104차: 화면 화소에 맞춰 선다 (반 화소에 걸려 흐려지던 것)
   /** 확대가 바뀌었거나 새로 생긴 글씨: 세상 층(두 겹까지)의 글씨를 지금 해상도로 */
   private crispT = 0;
@@ -18128,6 +18166,7 @@ export class WorldScene {
   }
   private crispAll() {
     const r = this.textRes();
+    setTextK((this.app.renderer.resolution || 1) * Math.max(this.zoom, this.wantZoom())); // 175차: 새로 그리는 글씨판도 지금 배율로
     const fix = (o: Container) => { if (o.label === 'px') return; if (o instanceof Text) { if (o.resolution !== r) o.resolution = r; o.roundPixels = true; return; } for (const c of o.children) if (c instanceof Text) { if (c.resolution !== r) c.resolution = r; c.roundPixels = true; } }; // 104차 화소에 맞춰
     for (const o of this.objects.children) fix(o as Container);
   }

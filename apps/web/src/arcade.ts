@@ -28,7 +28,7 @@ export function playArcade(kind: 0 | 1 | 2, L: ArcadeText): Promise<boolean> {
     (box.querySelector('.arc-how') as HTMLElement).textContent = L.how[kind];
     wrap.appendChild(box); document.body.appendChild(wrap);
     const cv = box.querySelector('.arc-cv') as HTMLCanvasElement;
-    const W = 320, H = 360, dpr = Math.min(2, devicePixelRatio || 1);
+    const W = 320, H = 360, dpr = Math.min(3, devicePixelRatio || 1); // 175차: 2 → 3
     cv.width = W * dpr; cv.height = H * dpr; cv.style.width = `${W}px`; cv.style.height = `${H}px`;
     const g = cv.getContext('2d')!; g.scale(dpr, dpr);
     let over = false, raf = 0, last = performance.now();

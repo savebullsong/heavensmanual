@@ -10,7 +10,7 @@ import { drawShore, drawShoreFurn, BULDA_LOOK, SHORE_THINGS } from './border.ts'
 import { menuFor, itemByKey } from './items.ts';
 import { furnishShowroom, furnishPlaced, getPlace } from './home.ts';
 import { lang } from './i18n.ts';
-import { captureText, textLayer, hiresWith, type TextLayer } from './textlayer.ts';
+import { captureText, textLayer, hiresWith, TEXT_K, type TextLayer } from './textlayer.ts';
 import { drawHellBuild } from './hellbuild.ts';
 import { drawFurn120, EXTRA120, drawStyleWalls, NOWIN120 } from './furn120.ts'; // 120차 업종별 가구 · 벽
 import { drawFurn164, EXTRA164, drawTempleWalls164 } from './temple164.ts'; // 164차 홍콩 중국식 사원 · 서울 한국식 법당
@@ -5012,7 +5012,7 @@ function plaqueGlyph(g: CanvasRenderingContext2D, v: number, col: string) {
     default: g.beginPath(); g.moveTo(-3.6, 2.8); g.quadraticCurveTo(-3.8, -3.8, 3.6, -3.6); g.quadraticCurveTo(1.2, -1.6, 2.6, -0.6); g.quadraticCurveTo(0, 0.2, 1.6, 1.3); g.quadraticCurveTo(-1, 2.3, -3.6, 2.8); g.fill(); // 천사 휴게실: 날개
   }
 }
-export function plaqueArt(v: number, S = 3, chains = true): { canvas: HTMLCanvasElement; ax: number; ay: number; S: number } {
+export function plaqueArt(v: number, S = Math.max(3, TEXT_K), chains = true): { canvas: HTMLCanvasElement; ax: number; ay: number; S: number } {
   const lg = lang(), txt = (HSIGN_NAMES[lg] ?? HSIGN_NAMES.en)[v] ?? '';
   const font = lg === 'th' ? '700 12px "Noto Sans Thai", "Leelawadee UI", "Sarabun", system-ui, sans-serif' : '700 12.5px "Noto Serif KR", "Noto Serif CJK KR", "Nanum Myeongjo", "AppleMyungjo", "Batang", Georgia, serif';
   const m = document.createElement('canvas').getContext('2d')!; m.font = font;

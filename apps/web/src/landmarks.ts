@@ -1,6 +1,7 @@
 // 21차: 수쿰빗의 이정표 — 소이 번호 간판, BTS 역사(나나·아속·프롬퐁), 구역 명소(나나 플라자·소이 카우보이·터미널 21·엠쿼티어 헬릭스·엠포리움·벤짜시리 공원)
 // 좌표는 전체 지도(bkk-sukhumvit-full) 기준 칸. 구역마다 origin 만큼 빼서 쓴다.
 // 소이 번호는 지도 자료(OSM)의 골목 입구와 실제 순서(북쪽 홀수 · 남쪽 짝수, 서→동)를 맞춰 붙였다. 몇 곳은 한 골목씩 어긋날 수 있다.
+import { captureText, textLayer, TEXT_K, type TextLayer } from './textlayer.ts';
 import { TW, TH } from './gfx.ts';
 import { parisBig } from './street.ts';
 
@@ -35,12 +36,14 @@ export const LANDMARKS: Landmark[] = [
 
 type Pt = [number, number];
 export interface Pic { canvas: HTMLCanvasElement; ax: number; ay: number }
+/** 175차: 명소 표지 그림의 밀도 (2 → 4: 휴대폰에서 글씨가 흐렸다) — 세울 때 1/LM_K로 줄인다 */
+export const LM_K = 4;
 const mk = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const THAI = '"Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif';
 
 /** 소이 간판: 방콕 거리의 파란 표지판 (흰 테 · 위 태국어 · 아래 영어). 두 배로 그려 반으로 줄여 쓴다. 기준점 = 기둥 밑 */
 export function soiSignCanvas(n: string): Pic {
-  const K = 2;
+  const K = LM_K;
   const c = mk(46 * K, 64 * K);
   const g = c.getContext('2d')!;
   g.scale(K, K);
@@ -84,7 +87,7 @@ function isoPen(g: CanvasRenderingContext2D, minX: number, minY: number) {
   return { P, poly, box };
 }
 
-export interface StationPic { canvas: HTMLCanvasElement; x: number; y: number; i0: number; j0: number; w: number; d: number }
+export interface StationPic { canvas: HTMLCanvasElement; x: number; y: number; i0: number; j0: number; w: number; d: number; txt?: TextLayer | null }
 /**
  * BTS 역사: 대로 위 고가 — 아래층 대합실(콘크리트 · 창 · 파란 역명판 · 연두 줄), 위층 승강장(양쪽 승강장 · 노란 선 · 연두 유리 난간),
  * 그 위로 은빛 아치 지붕(갈빗대). 대합실 양 끝에서 북·남 보도로 내려가는 계단.
@@ -100,6 +103,7 @@ export function stationCanvas(st: Station, north: number, south: number, night: 
   const minY = (i0 + jA) * (TH / 2) - ZR1 - 12, maxY = (i1 + jB) * (TH / 2) + 8;
   const c = mk(Math.ceil(maxX - minX), Math.ceil(maxY - minY));
   const g = c.getContext('2d')!;
+  const texts = captureText(g); // 175차: 역명판 글씨는 3배 판으로
   const { P, poly, box } = isoPen(g, minX, minY);
   const glass = night ? '#f6dc94' : '#5f7b90', green = '#7ab648', blue = '#1d4f9c';
   const line = (a: Pt, b: Pt) => { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
@@ -162,12 +166,12 @@ export function stationCanvas(st: Station, north: number, south: number, night: 
   g.closePath(); g.fill();
   // 남쪽 계단 (지붕보다 앞)
   stair(i0 + 3, true); stair(i1 - 5, true);
-  return { canvas: c, x: minX, y: minY, i0, j0: jA, w: L, d: jB - jA };
+  return { canvas: c, x: minX, y: minY, i0, j0: jA, w: L, d: jB - jA, txt: textLayer(texts, TEXT_K, 32) };
 }
 
 /** 네온 문: 두 기둥 위로 큰 간판 (밤에는 빛난다). 기준점 = 가운데 바닥 */
 export function neonGateCanvas(text: string, sub: string, night: boolean, hue: 'pink' | 'blue'): Pic {
-  const K = 2;
+  const K = LM_K;
   const c = mk(120 * K, 120 * K);
   const g = c.getContext('2d')!;
   g.scale(K, K);
@@ -191,7 +195,7 @@ export function neonGateCanvas(text: string, sub: string, night: boolean, hue: '
 
 /** 광고탑 (터미널 21 · 엠포리움): 기둥 위 넓은 판 */
 export function billboardCanvas(text: string, sub: string, style: 't21' | 'emporium', night: boolean): Pic {
-  const K = 2;
+  const K = LM_K;
   const c = mk(96 * K, 110 * K);
   const g = c.getContext('2d')!;
   g.scale(K, K);
@@ -216,7 +220,7 @@ export function billboardCanvas(text: string, sub: string, style: 't21' | 'empor
 
 /** 엠쿼티어 '더 헬릭스': 나선으로 감아 오르는 초록 정원 탑 (유리 심 · 흘러내리는 물) */
 export function helixCanvas(night: boolean): Pic {
-  const K = 2;
+  const K = LM_K;
   const c = mk(90 * K, 170 * K);
   const g = c.getContext('2d')!;
   g.scale(K, K);
@@ -239,7 +243,7 @@ export function helixCanvas(night: boolean): Pic {
 
 /** 벤짜시리 공원 호수의 분수 */
 export function fountainCanvas(): Pic {
-  const K = 2;
+  const K = LM_K;
   const c = mk(70 * K, 80 * K);
   const g = c.getContext('2d')!;
   g.scale(K, K);
@@ -258,7 +262,7 @@ export function fountainCanvas(): Pic {
 
 /** 공원 입구 표지 (초록 판 · 나무 기둥) */
 export function parkSignCanvas(text: string, sub: string): Pic {
-  const K = 2;
+  const K = LM_K;
   const c = mk(80 * K, 50 * K);
   const g = c.getContext('2d')!;
   g.scale(K, K);
@@ -290,7 +294,7 @@ function bakedLandmark(b: { i0: number; j0: number; w: number; d: number }, key:
   const oi = b.i0 + (b.w - ni) / 2, oj = b.j0 + (b.d - nj) / 2;
   return { canvas: c, x: Math.round((oi - oj) * (TW / 2) - art.ax), y: Math.round((oi + oj) * (TH / 2) - art.ay) };
 }
-export function landmarkBuildingCanvas(b: { i0: number; j0: number; w: number; d: number; h: number }, key: LandmarkBuild, night: boolean): { canvas: HTMLCanvasElement; x: number; y: number } {
+export function landmarkBuildingCanvas(b: { i0: number; j0: number; w: number; d: number; h: number }, key: LandmarkBuild, night: boolean): { canvas: HTMLCanvasElement; x: number; y: number; txt?: TextLayer | null } {
   if (key === 'arc') return bakedLandmark(b, 'arc', night, 9.53, 19.5);
   if (key === 'grandpalais') return bakedLandmark(b, 'gp', night, b.w, b.d);
   const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d;
@@ -300,6 +304,7 @@ export function landmarkBuildingCanvas(b: { i0: number; j0: number; w: number; d
   const c = document.createElement('canvas');
   c.width = Math.ceil(maxX - minX); c.height = Math.ceil(maxY - minY);
   const g = c.getContext('2d')!;
+  const texts = captureText(g); // 175차: 명소 간판 글씨는 3배 판으로
   const { P, poly, box } = isoPen(g, minX, minY);
   const lineS = (a: number, z0: number, z1: number, col: string, wd = 1) => { const p0 = P(a, j1, z0), p1 = P(a, j1, z1); g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); g.moveTo(...p0); g.lineTo(...p1); g.stroke(); };
   const lineE = (a: number, z0: number, z1: number, col: string, wd = 1) => { const p0 = P(i1, a, z0), p1 = P(i1, a, z1); g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); g.moveTo(...p0); g.lineTo(...p1); g.stroke(); };
@@ -336,7 +341,7 @@ export function landmarkBuildingCanvas(b: { i0: number; j0: number; w: number; d
     mallFacade(g, P, poly, text, { i0, i1, j0, j1, w, d, H }, key, night);
   }
   void glow;
-  return { canvas: c, x: minX, y: minY };
+  return { canvas: c, x: minX, y: minY, txt: textLayer(texts, TEXT_K, 32) };
 }
 
 /** 48차: 명소 건물 높이 (그림 위쪽 여백 계산에도 쓴다) */

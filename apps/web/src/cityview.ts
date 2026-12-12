@@ -147,7 +147,7 @@ export function openCityView(o: {
   el.querySelector('.city-hint')!.textContent = L.viewHint;
   const say = el.querySelector('.city-say') as HTMLElement;
   const cv = el.querySelector('.city-view') as HTMLCanvasElement;
-  const cssW = Math.min(600, innerWidth - 36), cssH = Math.round(Math.min(cssW * 0.6, innerHeight * 0.52)), dpr = Math.min(2, devicePixelRatio || 1);
+  const cssW = Math.min(600, innerWidth - 36), cssH = Math.round(Math.min(cssW * 0.6, innerHeight * 0.52)), dpr = Math.min(3, devicePixelRatio || 1); // 175차: 2 → 3 (3배 화면에서 글씨가 흐렸다)
   cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr); cv.style.width = `${cssW}px`; cv.style.height = `${cssH}px`;
   let alive = true;
   const close = () => { if (!alive) return; alive = false; el.remove(); o.onClose?.(); };

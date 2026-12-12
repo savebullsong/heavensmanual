@@ -717,7 +717,7 @@ export class ShopRoom {
     if (this.player.destroyed) return;
     if (!hold && this.thoughtHold && this.thoughtTx && !this.thoughtTx.destroyed) return;
     if (this.thoughtTx && !this.thoughtTx.destroyed) this.thoughtTx.destroy();
-    const h = new Text({ text, style: { fontFamily: 'system-ui, sans-serif', fontSize: 11.5, fontWeight: '600', fontStyle: 'italic', fill: '#d6dbf6', stroke: { color: '#140e0a', width: 3 }, letterSpacing: 0.2 } });
+    const h = this.crispNew(new Text({ text, style: { fontFamily: 'system-ui, sans-serif', fontSize: 11.5, fontWeight: '600', fontStyle: 'italic', fill: '#d6dbf6', stroke: { color: '#140e0a', width: 3 }, letterSpacing: 0.2 } }));
     h.anchor.set(0.5, 1); h.zIndex = 1e6 - 2; h.eventMode = 'none'; h.alpha = 0; h.resolution = 2;
     this.objects.addChild(h); this.thoughtTx = h;
     const t0 = performance.now(), T = 4600;
@@ -742,7 +742,7 @@ export class ShopRoom {
   }
   hearts() {
     for (let k = 0; k < 5; k++) {
-      const h = new Text({ text: '♥', style: { fontFamily: 'system-ui, sans-serif', fontSize: 14 + Math.random() * 6, fill: k % 2 ? '#ff6f9c' : '#ffb3cc', fontWeight: '800', stroke: { color: '#5a1830', width: 2 } } });
+      const h = this.crispNew(new Text({ text: '♥', style: { fontFamily: 'system-ui, sans-serif', fontSize: 14 + Math.random() * 6, fill: k % 2 ? '#ff6f9c' : '#ffb3cc', fontWeight: '800', stroke: { color: '#5a1830', width: 2 } } }));
       h.anchor.set(0.5); h.zIndex = 1e6 - 2; h.eventMode = 'none'; h.alpha = 0;
       this.objects.addChild(h);
       const t0 = performance.now() + k * 170, ox = (Math.random() - 0.5) * 18, sw = Math.random() * Math.PI * 2;
@@ -778,6 +778,9 @@ export class ShopRoom {
   }
   /** 40차: 가게 안도 시야를 당긴다 (거리와 같은 설정 · 방이 좁아 최대 1.6배) */
   private zoom = 1;
+  private textRes = 0;
+  private crispTexts(o: Container) { for (const c of o.children) { if (c instanceof Text) { if (c.resolution !== this.textRes) c.resolution = this.textRes; c.roundPixels = true; } else if ((c as Container).children?.length) this.crispTexts(c as Container); } }
+  private crispNew<T extends Text>(tx: T): T { if (this.textRes && tx.resolution !== this.textRes) tx.resolution = this.textRes; tx.roundPixels = true; return tx; }
   private zoomPref: string = (() => { try { return localStorage.getItem('heavensmanual.zoom') ?? 'auto'; } catch { return 'auto'; } })();
   setZoomPref(v: string) { this.zoomPref = v; }
   private wantZoom(): number {
@@ -952,7 +955,7 @@ export class ShopRoom {
     this.mutterT = 22 + Math.random() * 22;
     if (this.mutterBusy()) return;
     const line = this.mutterLines[Math.floor(Math.random() * this.mutterLines.length)];
-    const tx = new Text({ text: line, style: { fontFamily: 'system-ui, sans-serif', fontSize: 12, fontWeight: '700', fill: '#fff6d8', stroke: { color: '#1a1410', width: 3 }, wordWrap: true, wordWrapWidth: 220, align: 'center' } });
+    const tx = this.crispNew(new Text({ text: line, style: { fontFamily: 'system-ui, sans-serif', fontSize: 12, fontWeight: '700', fill: '#fff6d8', stroke: { color: '#1a1410', width: 3 }, wordWrap: true, wordWrapWidth: 220, align: 'center' } }));
     tx.anchor.set(0.5, 1);
     tx.position.set(this.hwang.x, this.hwang.y - this.hwang.height - 6);
     tx.zIndex = 1e6;
@@ -1032,6 +1035,8 @@ export class ShopRoom {
     const roomCx = (B.x0 + B.x1) / 2;
     // 좁은 화면: 플레이어와 방 가운데의 중간을 본다 (미스 황과 문이 함께 보이도록)
     const z = (this.zoom = this.wantZoom());
+    // 175차: 가게 안 글씨(이름표 · 혼잣말 · 하트)도 화면이 키우는 만큼의 해상도로 — 기본 해상도로 만든 글씨를 배율만큼 늘려 흐렸다
+    { const tr = Math.min(6, Math.max(1, Math.ceil((this.app.renderer.resolution || 1) * z))); if (tr !== this.textRes) { this.textRes = tr; this.crispTexts(this.root); } }
     this.camera.scale.set(z);
     const cx = follow(B.x0, B.x1, (sx + roomCx) / 2, vw / z), cy = follow(B.y0, B.y1, sy - 20, (vh - 40) / z);
     this.camera.position.set(Math.round(vw / 2 - cx * z), Math.round(vh / 2 - (cy - 16) * z));
