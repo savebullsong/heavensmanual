@@ -9252,7 +9252,7 @@ export class WorldScene {
     if (first) { // 177차 계약 뒤 첫 소환: 펼친 날개가 접히며 작아지고 — 자유를 잃었다며 흐느낀다
       this.wingShrink(w);
       const X = X177[lang()];
-      w.merc.sayQ = [{ text: X.firstLine, dur: 6.5, sob: 9.5 }, { text: X.firstSob, dur: 3.2, wait: 6.3 }];
+      w.merc.sayQ = [{ text: X.firstLine[sp.kind], dur: 6.5, sob: 9.5 }, { text: X.firstSob[sp.kind], dur: 3.2, wait: 6.3 }]; // 178차: 권속마다 조금씩 다른 첫마디
     } else w.merc.sayQ = [{ text: this.mercLine(w, 'hi'), dur: 0 }];
     return true;
   }

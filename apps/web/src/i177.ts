@@ -6,9 +6,9 @@ import type { Lang } from './i18n.ts';
 import type { MercKind } from './feather173.ts';
 
 export interface T177 {
-  /** 계약하고 처음 불렀을 때 (말풍선) */
-  firstLine: string;
-  firstSob: string;
+  /** 계약하고 처음 불렀을 때 (말풍선) — 178차: 권속마다 조금씩 다르게 */
+  firstLine: Record<MercKind, string>;
+  firstSob: Record<MercKind, string>;
   /** 싸우는 중에 말을 걸면 (권속의 말풍선) */
   busy: Record<MercKind, string[]>;
   /** 권속이 된 것에 대해 (대화하기에 섞인다) */
@@ -30,8 +30,12 @@ export interface T177 {
 
 export const X177: Record<Lang, T177> = {
   ko: {
-    firstLine: '이제부터 나는 권속이 되었어요. 나의 자유를 잃었습니다.',
-    firstSob: '(흐느낀다.)',
+    firstLine: {
+      gate: '이제부터 나는 네 권속이야. 관문 앞에 서 있던 내 자유는… 거기 두고 왔어.',
+      ration: '이제부터 나는 네 권속이야. 줄은 안 서도 되지만, 자유도 이제 없어.',
+      acubus: '이제부터 저는 권속이 되었어요. 천국에서 잃은 자유를, 여기서 한 번 더 잃었습니다.',
+    },
+    firstSob: { gate: '(창을 쥔 채 흐느낀다.)', ration: '(고개를 떨구고 흐느낀다.)', acubus: '(흐느낀다.)' },
     busy: {
       gate: ['말은 나중에. 지금 창 들고 있잖아.', '등 돌리지 마. 싸우는 중이야.', '얘기는 이거 끝내고.'],
       ration: ['줄 서. 지금은 싸우는 중이야.', '배급은 이따가. 지금은 채찍 시간이야.', '말 걸 틈이 어딨어.'],
@@ -57,8 +61,12 @@ export const X177: Record<Lang, T177> = {
     tradeFgWait: '깃털 상품 장부를 맞추는 중…',
   },
   th: {
-    firstLine: 'ต่อจากนี้ฉันกลายเป็นภูตรับใช้แล้วค่ะ ฉันสูญเสียอิสรภาพของฉันไปแล้ว',
-    firstSob: '(สะอื้น)',
+    firstLine: {
+      gate: 'ต่อจากนี้ข้าเป็นภูตรับใช้ของเจ้าแล้ว อิสรภาพที่เคยยืนเฝ้าประตูด่าน… ข้าทิ้งไว้ตรงนั้นแล้ว',
+      ration: 'ต่อจากนี้ข้าเป็นภูตรับใช้ของเจ้า ไม่ต้องต่อแถวแล้วก็จริง แต่อิสรภาพก็ไม่มีแล้วเหมือนกัน',
+      acubus: 'ต่อจากนี้ฉันกลายเป็นภูตรับใช้แล้วค่ะ อิสรภาพที่เสียไปบนสวรรค์ ฉันเสียมันอีกครั้งที่นี่',
+    },
+    firstSob: { gate: '(สะอื้นทั้งที่ยังกำหอก)', ration: '(ก้มหน้าสะอื้น)', acubus: '(สะอื้น)' },
     busy: {
       gate: ['ไว้คุยทีหลัง ตอนนี้ถือหอกอยู่', 'อย่าหันหลัง กำลังสู้อยู่', 'จบเรื่องนี้ก่อนค่อยคุย'],
       ration: ['ต่อแถวไป ตอนนี้กำลังสู้', 'แจกปันส่วนไว้ทีหลัง ตอนนี้เวลาของแส้', 'จะมีจังหวะคุยที่ไหนกัน'],
@@ -84,8 +92,12 @@ export const X177: Record<Lang, T177> = {
     tradeFgWait: 'กำลังตรวจสมุดบัญชีสินค้าขนนก…',
   },
   en: {
-    firstLine: 'From now on, I am a familiar. I have lost my freedom.',
-    firstSob: '(sobs)',
+    firstLine: {
+      gate: 'From now on I’m your familiar. The freedom I had standing at the gate… I left it there.',
+      ration: 'From now on I’m your familiar. No more queues, and no more freedom either.',
+      acubus: 'From now on, I am a familiar. The freedom I lost in Heaven, I have lost once more here.',
+    },
+    firstSob: { gate: '(sobs, still gripping the spear)', ration: '(sobs, head bowed)', acubus: '(sobs)' },
     busy: {
       gate: ['Talk later. I’m holding a spear.', 'Don’t turn your back. We’re fighting.', 'After this one.'],
       ration: ['Get in line. We’re fighting.', 'Rations later. Right now it’s whip time.', 'Where would I find a gap to chat?'],
