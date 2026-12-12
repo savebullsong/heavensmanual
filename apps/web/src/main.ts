@@ -533,6 +533,8 @@ const lsGet = (k: string) => { try { return localStorage.getItem(k); } catch { r
 const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* 그만 */ } };
 const COMPAT_KEY = 'heavensmanual.compat'; // 61차 후속: 빛 효과 단순하게 (on · off · 없으면 기기 시험 결과)
 const autoHealOn = () => lsGet(HEAL_KEY) === '1';
+/** 180차 권속 회복 선의 끝 — 주인의 자동 회복 선(최대 60%)과 같게 */
+const MERC_POT_MAX = 0.6;
 const autoHealPct = () => Math.max(10, Math.min(80, Number(lsGet(HEALPCT_KEY) ?? 30) || 30));
 // 89차 PC 기본 키: Q 줍기 · E 공격 대상 변경 · R 가까운 적 공격 · F 소비 단축키 · T 살펴보기 ('상호작용'은 없앴다 — 사람은 눌러서 말을 건다)
 type KeyAct = 'pick' | 'target' | 'attack' | 'heal' | 'inspect' | 'gearfn' | 'shot' | 'gif';
@@ -1991,7 +1993,7 @@ const hooks: WorldHooks = {
   mercPotion: (need) => mercPotion(need),
   mercTalk() { void mercTalk(); },
   mercFirstTake(k) { if (scene !== 'world' || !state.mercFirst?.[k]) return false; delete state.mercFirst[k]; save(state); return true; }, // 177차: 계약 뒤 처음 부를 때 (거리에서만 — 가게 안에서 부르면 나가서)
-  mercPotAt(k) { const v = state.mercPot?.[k]; return typeof v === 'number' ? Math.max(0, Math.min(0.9, v)) : 0.6; }, // 179차 대화에서 정한 물약 선 (0 = 마시지 않음 · 기본 6할)
+  mercPotAt(k) { const v = state.mercPot?.[k]; return typeof v === 'number' ? Math.max(0, Math.min(MERC_POT_MAX, v)) : MERC_POT_MAX; }, // 179차 대화에서 정한 회복 선 (0 = 쓰지 않음 · 기본 6할) · 180차 주인의 자동 회복처럼 6할이 끝 (전에 7 · 8할로 정해 둔 것도 6할로)
   mercVig(k) { const v = state.mercVig?.[k]; const m = fCache()?.mercs[k] ?? state.mercSeen?.[k]; return typeof v === 'number' && v >= MERC_VIG[0] && v <= MERC_VIG[1] ? v : vigOfName(k, m?.name ?? k); }, // 177차 계약마다 다른 체력 몫
   liftReady() { void liftPick(); },
   miraclePick(c) { void miracleOn(c); }, // 139차: 마리오네트도 쓰러질 때까지 곁에 (다시 접속해도)
@@ -9579,8 +9581,8 @@ async function mercTalk() {
     const Z9 = X179[lang()], potNow = hooks.mercPotAt?.(k) ?? 0.6, potName = (v: number) => (v > 0 ? Z9.potAt.replace('{p}', String(Math.round(v * 100))) : Z9.potOff);
     const c = await dlg.choose([X.mercTalk, `${Y.stanceAsk} (${Y.stanceName[mercStance(k)]})`, `${Z9.potAsk} (${potName(potNow)})`, X.mercSendAsk, X.mercBack]);
     if (c === 0) { await dlg.say(pick(Math.random() < 0.35 ? X177[lang()].famTalk[k] : L.talk)); continue; } // 177차: 권속이 된 것에 대한 말이 섞인다
-    if (c === 2) { // 179차 물약을 마시기 시작하는 선 (끄면 마시지 않는다)
-      const vs = [0, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8];
+    if (c === 2) { // 179차 회복품을 쓰기 시작하는 선 (끄면 쓰지 않는다)
+      const vs = [0, 0.2, 0.3, 0.4, 0.5, 0.6]; // 180차: 주인의 자동 회복 선(20~60%)과 같은 칸
       await dlg.say(Z9.potSub);
       const pc = await dlg.choose([...vs.map((v) => `${potName(v)}${Math.abs(v - potNow) < 1e-6 ? ' ✓' : ''}`), X.mercBack]);
       if (pc < 0 || pc >= vs.length) continue;

@@ -6,7 +6,7 @@ import type { MercKind } from './feather173.ts';
 
 export interface T179 {
   back: Record<MercKind, string[]>;
-  /** 대화 '물약' — 선 고르기 */
+  /** 대화 '회복' — 선 고르기 (주인의 자동 회복처럼 6할까지) */
   potAsk: string;
   potOff: string;
   potAt: string;
@@ -28,14 +28,14 @@ export const X179: Record<Lang, T179> = {
       ration: ['빠지자. 줄 바꿔.', '알았어, 따라가.', '배급은 여기까지.'],
       acubus: ['같이 가요!', '물러설게요.', '뒤는 제가 볼게요.'],
     },
-    potAsk: '물약',
-    potOff: '마시지 않음',
+    potAsk: '회복',
+    potOff: '회복하지 않음',
     potAt: '체력 {p}% 아래에서',
-    potSub: '싸울 때 체력이 이 선 아래로 떨어지면 가방의 회복 물약을 마신다. 싸움 밖에선 저절로 차니 4할 아래에서만.',
+    potSub: '싸울 때 체력이 이 선 아래로 떨어지면 가방의 회복품을 쓴다. 즐겨찾기(★) 먼저, 없으면 가장 싼 것. 싸움 밖에선 저절로 차니 4할 아래에서만. 선은 주인처럼 6할까지.',
     potSet: {
-      gate: ['알았어. 그때 마실게.', '네 물약엔 손 안 댈게.'],
-      ration: ['그만큼 남으면 한 병 꺼낼게.', '물약은 네 거야. 안 건드려.'],
-      acubus: ['그때 마실게요.', '물약은 아껴 둘게요.'],
+      gate: ['알았어. 그때 챙길게.', '네 회복품엔 손 안 댈게.'],
+      ration: ['그만큼 남으면 하나 꺼낼게.', '회복품은 네 거야. 안 건드려.'],
+      acubus: ['그때 챙길게요.', '회복품은 아껴 둘게요.'],
     },
     guard: {
       gate: ['자. 내가 서 있을게.', '관문지기는 원래 잘 안 자.'],
@@ -57,14 +57,14 @@ export const X179: Record<Lang, T179> = {
       ration: ['ถอยเถอะ เปลี่ยนแถว', 'รู้แล้ว ตามไป', 'แจกปันส่วนพอแค่นี้'],
       acubus: ['ไปด้วยกันค่ะ!', 'ฉันถอยนะคะ', 'ข้างหลังฉันดูให้ค่ะ'],
     },
-    potAsk: 'ยา',
-    potOff: 'ไม่ดื่ม',
+    potAsk: 'ฟื้นฟู',
+    potOff: 'ไม่ฟื้นฟู',
     potAt: 'เมื่อพลังชีวิตต่ำกว่า {p}%',
-    potSub: 'ระหว่างสู้ ถ้าพลังชีวิตต่ำกว่าเส้นนี้จะดื่มยาฟื้นฟูในกระเป๋า นอกการต่อสู้จะฟื้นเอง เลยดื่มเฉพาะเมื่อต่ำกว่า 40%',
+    potSub: 'ระหว่างสู้ ถ้าพลังชีวิตต่ำกว่าเส้นนี้จะใช้ของฟื้นฟูในกระเป๋า ใช้รายการโปรด (★) ก่อน ไม่มีก็ใช้ของที่ถูกที่สุด นอกการต่อสู้จะฟื้นเอง เลยใช้เฉพาะเมื่อต่ำกว่า 40% ตั้งได้สูงสุด 60% เท่ากับเจ้านาย',
     potSet: {
-      gate: ['รู้แล้ว จะดื่มตอนนั้น', 'จะไม่แตะยาของเจ้า'],
-      ration: ['เหลือเท่านั้นเมื่อไหร่จะหยิบขวดนึง', 'ยาเป็นของเจ้า ไม่แตะหรอก'],
-      acubus: ['จะดื่มตอนนั้นค่ะ', 'จะเก็บยาไว้ค่ะ'],
+      gate: ['รู้แล้ว จะใช้ตอนนั้น', 'จะไม่แตะของฟื้นฟูของเจ้า'],
+      ration: ['เหลือเท่านั้นเมื่อไหร่จะหยิบมาชิ้นนึง', 'ของฟื้นฟูเป็นของเจ้า ไม่แตะหรอก'],
+      acubus: ['จะใช้ตอนนั้นค่ะ', 'จะเก็บของฟื้นฟูไว้ค่ะ'],
     },
     guard: {
       gate: ['นอนเถอะ ข้ายืนเฝ้าเอง', 'คนเฝ้าประตูปกติไม่ค่อยนอนหรอก'],
@@ -86,14 +86,14 @@ export const X179: Record<Lang, T179> = {
       ration: ['Out of line. Let’s go.', 'Fine, I’m following.', 'Rations are over.'],
       acubus: ['Let’s go together!', 'I’ll fall back.', 'I’ll watch behind us.'],
     },
-    potAsk: 'Potions',
-    potOff: 'Never drink',
+    potAsk: 'Recovery',
+    potOff: 'Never',
     potAt: 'Below {p}% health',
-    potSub: 'In a fight, she drinks a healing potion from your bag when her health drops below this line. Out of a fight she heals on her own, so only below 40%.',
+    potSub: 'In a fight, she uses a recovery item from your bag when her health drops below this line — your ★ favorite first, otherwise the cheapest. Out of a fight she heals on her own, so only below 40%. Up to 60%, same as yours.',
     potSet: {
-      gate: ['Got it. I’ll drink then.', 'I won’t touch your potions.'],
-      ration: ['When I’m that low, I’ll take a bottle.', 'The potions are yours. Hands off.'],
-      acubus: ['I’ll drink then.', 'I’ll save the potions.'],
+      gate: ['Got it. I’ll patch up then.', 'I won’t touch your supplies.'],
+      ration: ['When I’m that low, I’ll grab one.', 'The supplies are yours. Hands off.'],
+      acubus: ['I’ll patch up then.', 'I’ll save the supplies.'],
     },
     guard: {
       gate: ['Sleep. I’ll stand.', 'Gatekeepers don’t sleep much anyway.'],
