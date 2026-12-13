@@ -44,7 +44,7 @@ export const FB: Record<string, FbDef> = {
   ferron: { regen: 209, hp: 10800, dmg: [34, 48], size: 1.55, passive: false, patterns: ['slam', 'pillars'], every: 6, loot: [['heartstone', 0.45]], shards: 3, deed: 'fbossHell', col: 0xff7a1a },
   // 48차 6~13층 필드 보스 (설정집의 핵심 공격 둘 · 전리품) — 층이 열리면
   irene: { regen: 255, hp: 13200, dmg: [36, 50], size: 1.9, passive: false, patterns: ['summon', 'ring'], every: 5.5, loot: [['twinshard', 0.45]], shards: 3, deed: 'fbossHell', col: 0xc8e0ff },
-  varg: { regen: 263, hp: 15300, dmg: [38, 54], size: 1.5, passive: false, patterns: ['pull', 'leap'], every: 5.5, loot: [['sunkgreaves', 0.25]], shards: 4, deed: 'fbossHell', col: 0x7ad0d0 },
+  varg: { regen: 263, hp: 15300, dmg: [38, 54], size: 2.6, passive: false, patterns: ['pull', 'leap'], every: 5.5, loot: [['sunkgreaves', 0.25]], shards: 4, deed: 'fbossHell', col: 0x7ad0d0 },
   ornel: { regen: 280, hp: 17000, dmg: [40, 56], size: 1.45, passive: false, patterns: ['charge', 'pillars'], every: 5, loot: [['blackantler', 0.45]], shards: 4, deed: 'fbossHell', col: 0x8a6a3a },
   temrok: { regen: 307, hp: 19700, dmg: [42, 58], size: 1.5, passive: false, patterns: ['ring', 'slam'], every: 5, loot: [['stilledhand', 0.45]], shards: 4, deed: 'fbossHell', col: 0xf2d27a },
   molden: { regen: 328, hp: 19600, dmg: [44, 60], size: 2.1, passive: false, patterns: ['rain', 'pillars'], every: 5, loot: [['rotcore', 0.45]], shards: 5, deed: 'fbossHell', col: 0xe0c84a },

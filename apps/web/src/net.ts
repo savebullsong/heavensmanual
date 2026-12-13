@@ -542,7 +542,8 @@ export interface MobHooks {
   /** 손님 → 방장: 이 몹을 때렸다 */
   hit(from: string, id: number, dmg: number, crit: boolean, kind: string): void;
   /** 방장 → 손님: 몹이 나를 쳤다 (144차: host = 보낸 이 — '~srv'면 서버 몫의 몹) */
-  strike(id: number, dmg: number, crit: boolean, kind: string, host?: string): void;
+  /** fam: 183차 서버 괴물이 내 권속을 쳤다 */
+  strike(id: number, dmg: number, crit: boolean, kind: string, host?: string, fam?: boolean): void;
   /** 방장 → 모두: 몹이 쓰러졌다 (by = 쓰러뜨린 사람) */
   kill(id: number, by: string, host?: string): void;
   /** 52차 방장 → 모두: 몹의 말풍선 · 필드 보스 예고 · 소매치기 */
@@ -945,7 +946,7 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
   ch.on('broadcast', { event: 'md' }, ({ payload }) => { if (payload?.h && ((payload.h === curHost && !isHost()) || fromSrv(payload.h)) && Array.isArray(payload.l)) mob?.desc(payload.h, payload.l); });
   ch.on('broadcast', { event: 'mq' }, ({ payload }) => { if (payload?.to === id && isHost() && Array.isArray(payload.ids)) mob?.req(String(payload.from), payload.ids.map(Number).filter(Number.isFinite)); });
   ch.on('broadcast', { event: 'mh' }, ({ payload }) => { if (payload?.to === id && isHost() && payload.from) mob?.hit(String(payload.from), num(payload.id, 0, 1e9), num(payload.dmg, 0, 2500), !!payload.crit, String(payload.kind ?? 'fist')); });
-  ch.on('broadcast', { event: 'mx' }, ({ payload }) => { if (payload?.to === id && (payload.h === curHost || fromSrv(payload.h))) mob?.strike(num(payload.id, 0, 1e9), num(payload.dmg, 0, 3000), !!payload.crit, String(payload.kind ?? 'fist'), String(payload.h)); });
+  ch.on('broadcast', { event: 'mx' }, ({ payload }) => { if (payload?.to === id && (payload.h === curHost || fromSrv(payload.h))) mob?.strike(num(payload.id, 0, 1e9), num(payload.dmg, 0, 3000), !!payload.crit, String(payload.kind ?? 'fist'), String(payload.h), payload.f === 1); });
   ch.on('broadcast', { event: 'mk' }, ({ payload }) => { if (payload?.h && (payload.h === curHost || fromSrv(payload.h))) mob?.kill(num(payload.id, 0, 1e9), String(payload.by ?? ''), String(payload.h)); });
   ch.on('broadcast', { event: 'lq' }, ({ payload }) => { if (payload?.to === id && isHost() && payload.from) social?.lootReq(String(payload.from), num(payload.id, 0, 1e15)); });
   ch.on('broadcast', { event: 'pt' }, ({ payload }) => { if (payload?.from && payload.from !== id && typeof payload === 'object') social?.party(payload as Record<string, unknown>); });

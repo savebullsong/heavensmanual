@@ -256,7 +256,7 @@ export const GUARDS: Record<string, GuardDef> = {
  *  1층 잿빛 망자(곡괭이) · 불씨 망자(머리가 타오르는 숯 몸, 낙인 쇠) · 걷는 해골 · 문지기 야크 / 층주 아쉬갈(숯 바위 거인, 성문 빗장)
  *  2층 프렛(국자) · 늪 망자(불어 터진 시체, 쇠갈고리 장대) · 탐식귀(두꺼비 거구, 몽둥이) / 층주 구르마(산 같은 배, 맨손)
  *  3층 흥정꾼(웃는 가면 상인, 고기 칼) · 빚쟁이 해골(멍에·족쇄, 빚 갈고리) · 살점 거간꾼(뚱뚱한 금붙이 상인, 고기 칼) / 층주 세라네 */
-export type MonsterBody = 'ash' | 'pret' | 'yak' | 'bones' | 'serane' | 'ashgal' | 'gurma' | 'cinder' | 'bloat' | 'glutton' | 'hawker' | 'debtor' | 'broker' | 'forgeknight' | 'maskfiend' | 'whisperer' | 'puppet' | 'marcion' | 'manette' | 'rokkb' | 'gulonb' | 'merkb' | 'ferronb' | 'mimic' | 'shardknight' | 'lilmir' | 'iren' | 'chainfiend' | 'drowned' | 'jailer' | 'dorkain' | 'glassspider' | 'varg' | 'shadowwolf' | 'hornhunter' | 'headless' | 'fenrza' | 'ornel' | 'tickbug' | 'loopwraith' | 'clockknight' | 'crovel' | 'temrok' | 'rotworm' | 'blackservant' | 'fallenknight' | 'morbia' | 'paperwraith' | 'blankfiend' | 'memcollector' | 'enochra' | 'ironmask' | 'dominion' | 'palacegiant' | 'thanator' | 'voidgiant' | 'formlessking' | 'molden' | 'insitor' | 'harden' | 'starveling' | 'doughfiend' | 'rationkeeper' | 'banchi' | 'ovenboar'; // 151차 14층 전용 몸 // 103차 13층 아래 계단 앞의 인시토르 · 95차 몰덴 전용 몸 // 60차 8·9층 · 59차 6·7층 · 48차: 필드 보스 전용 몸 · 43차: 5층 가면의 도시
+export type MonsterBody = 'ashmaw' | 'pactmaw' | 'ash' | 'pret' | 'yak' | 'bones' | 'serane' | 'ashgal' | 'gurma' | 'cinder' | 'bloat' | 'glutton' | 'hawker' | 'debtor' | 'broker' | 'forgeknight' | 'maskfiend' | 'whisperer' | 'puppet' | 'marcion' | 'manette' | 'rokkb' | 'gulonb' | 'merkb' | 'ferronb' | 'mimic' | 'shardknight' | 'lilmir' | 'iren' | 'chainfiend' | 'drowned' | 'jailer' | 'dorkain' | 'glassspider' | 'varg' | 'shadowwolf' | 'hornhunter' | 'headless' | 'fenrza' | 'ornel' | 'tickbug' | 'loopwraith' | 'clockknight' | 'crovel' | 'temrok' | 'rotworm' | 'blackservant' | 'fallenknight' | 'morbia' | 'paperwraith' | 'blankfiend' | 'memcollector' | 'enochra' | 'ironmask' | 'dominion' | 'palacegiant' | 'thanator' | 'voidgiant' | 'formlessking' | 'molden' | 'insitor' | 'harden' | 'starveling' | 'doughfiend' | 'rationkeeper' | 'banchi' | 'ovenboar'; // 151차 14층 전용 몸 // 103차 13층 아래 계단 앞의 인시토르 · 95차 몰덴 전용 몸 // 60차 8·9층 · 59차 6·7층 · 48차: 필드 보스 전용 몸 · 43차: 5층 가면의 도시
 export interface MonsterDef {
   /** 141차: 법관 (문지방 하르덴) — 먼저 덤비지 않고 말을 걸 수 있다 · 네 번째 말 뒤 덤빈다 */
   judge?: boolean;
@@ -285,7 +285,8 @@ const M = (key: string, body: MonsterBody, ko: string, th: string, en: string, s
   ({ key, body, name: { ko, th, en }, skin, cloth, glow, hp, dmg, speed, notice, atk, scale, notes, ...extra });
 export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   // 1층 재의 문턱 (26차 설정집): 재충 — 떼 지어 덤비는 작은 벌레 · 회색 망령 — 길을 잃게 하는 유령 · 뼈지기 — 거대한 뼈 몽둥이의 경비병 · 걷는 해골(우리 것)
-  M('ashbug', 'serane', '재충', 'หนอนเถ้า', 'Ash mite', '#5a5450', '#2e2a28', '#ff8a2a', 120, [5, 9], 1.45, 7, 0.7, 0.42, [2, 5], { weapon: null, swarm: 3 }), // 곁가지는 층 전체 8마리까지
+  // 183차 재충 리모델: 벌레가 아니라 악마 — 숯 판갑 지네 몸 · 판 틈의 잿불 · 치켜든 불 독침 꼬리 · 그을린 사람 해골 머리와 낫 같은 큰턱 (bakearach.py ashmaw)
+  M('ashbug', 'ashmaw', '재충', 'หนอนเถ้า', 'Ash mite', '#3a302a', '#2a221c', '#ff6a1a', 120, [5, 9], 1.45, 7, 0.7, 1.5, [2, 5], { weapon: null, swarm: 3, cols: { 4: '#3a2e26', 6: '#ffb43a', 10: '#cfc4b0', 13: '#2e2622', 14: '#5a4a3e', 15: '#0e0a08' } }), // 곁가지는 층 전체 8마리까지
   M('ashen', 'ash', '회색 망령', 'วิญญาณสีเทา', 'Gray wraith', '#9a9a9e', '#5a5a60', '#d8e0ff', 260, [8, 14], 1.0, 7, 1.0, 1, [3, 8], { weapon: null, ghost: true, cols: { 6: '#e8eeff', 12: '#c8d2ff' } }),
   M('bonewalker', 'bones', '걷는 해골', 'โครงกระดูกเดินได้', 'Walking bones', '#d8cfb8', '#3a3026', '#ff6a2a', 230, [9, 15], 1.2, 7, 0.9, 1, [4, 9], { weapon: 'femur' }),
   M('gateyak', 'yak', '뼈지기', 'ผู้เฝ้ากระดูก', 'Bone warden', '#6a6e76', '#3a2a22', '#e0b437', 520, [14, 22], 0.9, 5, 1.15, 1.12, [10, 18], { weapon: 'club', cols: { 13: '#e0d6bc', 14: '#c8bea4' } }),
@@ -298,7 +299,8 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   M('bogdead', 'bloat', '진흙거인', 'ยักษ์โคลน', 'Mud giant', '#5a4a32', '#3a2e1c', '#a8c05a', 980, [18, 28], 0.6, 5, 1.3, 1.5, [14, 26], { weapon: 'boathook', cols: { 4: '#2e2416', 10: '#6a5a3a' } }),
   M('gurma', 'gurma', '구르마', 'กูร์มา', 'Gurma', '#8a8a6a', '#4a3a26', '#e8f06a', 9300, [29, 40], 0.85, 9, 1.05, 1.45, [240, 300], /* 94차: 두 배로 세게 */ { regen: 159, boss: true, weapon: null, title: { ko: '굶주림의 군주', th: 'เจ้าแห่งความหิว', en: 'Lord of Hunger' } }),
   // 3층 피의 시장 (26차 설정집): 계약충 — 물건에 숨어드는 기생 악마 · 피상인 — 거짓 거래로 영혼을 속인다 · 가면도적 — 남의 모습으로 둔갑한다 · 빚쟁이 해골(우리 것)
-  M('pactworm', 'serane', '계약충', 'หนอนสัญญา', 'Pact worm', '#c8b48a', '#6a1a14', '#e0b437', 340, [12, 19], 1.25, 7, 0.85, 0.55, [6, 12], { weapon: null, cols: { 9: '#8a2a1e' } }),
+  // 183차 계약충 리모델: 똬리 튼 양피지빛 몸이 코브라처럼 사람 키만큼 곧추선다 — 얼굴 자리의 붉은 봉랍 · 칠성장어 입 · 펜촉 칼날 팔 (bakearach.py pactmaw)
+  M('pactworm', 'pactmaw', '계약충', 'หนอนสัญญา', 'Pact worm', '#d8c8a8', '#5a1a14', '#ff3a2a', 340, [12, 19], 1.25, 7, 0.85, 1.7, [6, 12], { weapon: null, cols: { 9: '#cbb98c', 10: '#e8dcc0', 12: '#8a1410', 13: '#1a1614', 14: '#8a6a2a', 15: '#1a1210' } }),
   M('haggler', 'hawker', '가면도적', 'โจรหน้ากาก', 'Masked thief', '#6a5a52', '#1a1414', '#c8281e', 380, [13, 20], 1.25, 6, 0.9, 1, [7, 14], { weapon: 'cleaver', cols: { 10: '#efe8dc', 14: '#c9a23e', 4: '#120e0e' } }),
   M('debtbones', 'debtor', '빚쟁이 해골', 'โครงกระดูกลูกหนี้', 'Debtor bones', '#c9b89a', '#6a5a3a', '#f2c84a', 360, [13, 21], 1.2, 7, 0.9, 1, [7, 13], { weapon: 'hook', cols: { 10: '#e8dcc0' } }),
   M('broker', 'broker', '피상인', 'พ่อค้าเลือด', 'Blood merchant', '#8a5a4a', '#2a1a12', '#f2c84a', 800, [19, 29], 0.9, 5, 1.1, 1.1, [15, 26], { weapon: 'cleaver', cols: { 14: '#c9a23e' } }),
@@ -342,7 +344,8 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   M('stillcitizen', 'debtor', '멈춘 시민', 'พลเมืองที่หยุดนิ่ง', 'Stilled citizen', '#a8a8b0', '#4a4e5a', '#c8d0e0', 1200, [18, 26], 0.6, 6, 1.0, 1, [22, 34], { weapon: null, meek: true, cols: { 10: '#c8c8d0', 14: '#8a8a90' } }),
   M('crovel', 'crovel', '크로벨', 'โครเวล', 'Crovel', '#d8ccc4', '#2a1a34', '#d8b048', 22800, [30, 40], 0.9, 9, 1.3, 1.55, [960, 1180], { regen: 283, boss: true, weapon: 'sealstaff', title: { ko: '멈춘 시간의 영주', th: 'เจ้าแห่งเวลาที่หยุดนิ่ง', en: 'Lord of Stopped Time' }, cols: { 2: '#a8a8ac', 3: '#2a1a34', 4: '#1a1420', 5: '#100c14', 12: '#d8b048', 14: '#c8a860', 15: '#1a1614', 9: '#c8e0ff', 7: '#d8a850', 6: '#8a3a3a' } }),
   // 60차 3단계 10층 부패의 궁정
-  M('rotworm', 'rotworm', '부패충', 'หนอนเน่า', 'Rot grub', '#c8b88a', '#3a4a2a', '#a8c84a', 460, [14, 20], 1.35, 8, 0.78, 1.05, [13, 19], { weapon: null, swarm: 3, cols: { 9: '#c8b88a', 7: '#3a4a2a', 3: '#8a7a50', 15: '#1a1410', 10: '#c8c0a0', 6: '#ff3a2a', 12: '#a8c84a' } }),
+  // 183차 부패충 리모델: 땅에 깔린 구더기 배(안에서 밀어내는 얼굴 · 손바닥 혹)의 앞쪽이 사람 상반신처럼 곧추선다 — 꿰맨 얼굴 · 작은 눈 여섯 · 갈고리 엄니 · 긴 팔의 검은 손톱 (bakearach.py rotmaw)
+  M('rotworm', 'rotworm', '부패충', 'หนอนเน่า', 'Rot grub', '#a89c84', '#2e2210', '#b8e83a', 460, [14, 20], 1.35, 8, 0.78, 1.8, [13, 19], { weapon: null, swarm: 3, cols: { 9: '#9a8a4e', 7: '#6e5e38', 4: '#2e2210', 15: '#0c0806', 10: '#cfc2a4', 6: '#e8ff5a', 12: '#b8e83a', 13: '#7a6650' } }),
   M('blackservant', 'blackservant', '검은 시종', 'คนรับใช้สีดำ', 'Black servant', '#d8d0c8', '#141216', '#ece8e2', 1700, [34, 48], 1.05, 8, 1.05, 1.06, [46, 68], { weapon: 'knife', cols: { 1: '#d8d0c8', 3: '#141216', 4: '#1a181c', 5: '#0e0c0e', 9: '#ece8e2', 10: '#f4f2ee', 14: '#c8ccd4', 15: '#2a1a1e', 7: '#5a6a2a', 2: '#0e0c10' } }),
   M('fallenknight', 'fallenknight', '타락기사', 'อัศวินตกต่ำ', 'Fallen knight', '#6a6458', '#4a1a1e', '#a8883a', 2500, [42, 60], 0.85, 8, 1.25, 1.12, [54, 80], { weapon: 'arming', cols: { 14: '#6a6458', 12: '#a8883a', 7: '#6a8a3a', 3: '#4a1a1e', 4: '#2a2420', 15: '#141210', 5: '#2a2420' } }),
   M('rotbones', 'bones', '부패한 해골', 'โครงกระดูกเน่า', 'Rotting bones', '#b8ac8a', '#3a4a2a', '#a8c84a', 820, [26, 36], 1.2, 7, 0.88, 1, [16, 28], { weapon: 'hook', cols: { 10: '#b8ac8a' } }),
@@ -385,7 +388,7 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   M('manette', 'manette', '마네트', 'มาเนตต์', 'Manette', '#a87a4a', '#5a2a4a', '#c83a3a', 11900, [36, 50], 0.8, 8, 1.2, 2.0, [950, 1200], { regen: 227, weapon: null, title: { ko: '실의 어미', th: 'มารดาแห่งเส้นด้าย', en: 'Mother of Threads' }, cols: { 13: '#a87a4a', 4: '#5a3a22', 10: '#f4f0ea', 12: '#c83a3a', 15: '#141014', 9: '#e8e0d0' } }),
   // 48차 6~13층 필드 보스 (설정집) — 층이 열리면 하루 한 번. 몸은 있는 것을 빌려 색과 크기로
   M('irene', 'iren', '이렌', 'ไอเรน', 'Iren', '#b8d8f0', '#8a90a8', '#c8e0ff', 13200, [36, 50], 1.0, 8, 1.0, 1.9, [1100, 1400], { regen: 255, weapon: 'rapier', title: { ko: '거울의 쌍생자', th: 'คู่แฝดแห่งกระจก', en: 'Mirror Twin' }, cols: { 9: '#f0f6ff', 14: '#d8dce4', 12: '#c8e8ff', 15: '#1a2030' } }), // 59차: 전용 몸 (수정 몸 · 은 가면 · 빛나는 금)
-  M('varg', 'varg', '바르그', 'วาร์ก', 'Varg', '#3a4a4a', '#2a3434', '#7ad0d0', 15300, [38, 54], 0.8, 8, 1.2, 1.5, [1250, 1550], { regen: 263, weapon: null, title: { ko: '침몰한 감옥', th: 'คุกที่จมลง', en: 'Sunken Prison' }, cols: { 3: '#26302e', 4: '#1a2220', 10: '#b8b098', 14: '#4a4e54', 13: '#5a321c', 6: '#7ad0d0', 15: '#101010', 12: '#7ad0d0' } }), // 59차: 전용 몸 (등에 감옥을 진 게)
+  M('varg', 'varg', '바르그', 'วาร์ก', 'Varg', '#3a4a4a', '#2a3434', '#7ad0d0', 15300, [38, 54], 0.8, 8, 1.2, 2.6, /* 183차: 1.5 → 2.6 (납작한 등딱지라 다른 필드 보스보다 작아 보였다) */ [1250, 1550], { regen: 263, weapon: null, title: { ko: '침몰한 감옥', th: 'คุกที่จมลง', en: 'Sunken Prison' }, cols: { 3: '#26302e', 4: '#1a2220', 10: '#b8b098', 14: '#4a4e54', 13: '#5a321c', 6: '#7ad0d0', 15: '#101010', 12: '#7ad0d0' } }), // 59차: 전용 몸 (등에 감옥을 진 게)
   M('ornel', 'ornel', '오르넬', 'ออร์เนล', 'Ornel', '#2a241e', '#1a1612', '#d89a3a', 17000, [40, 56], 1.05, 9, 1.05, 1.45, [1400, 1700], { regen: 280, weapon: null, title: { ko: '검은 뿌리사슴', th: 'กวางรากดำ', en: 'Black Root Stag' }, cols: { 3: '#2a241e', 4: '#1a1612', 13: '#14100c', 15: '#0a0806', 12: '#3a4a2a', 6: '#d89a3a' } }), // 60차: 전용 몸 (가지 뿔 사슴)
   M('temrok', 'temrok', '템록', 'เท็มร็อก', 'Temrok', '#8a6a3a', '#3a3430', '#f2d27a', 19700, [42, 58], 0.85, 8, 1.2, 1.5, [1550, 1900], { regen: 307, weapon: null, title: { ko: '열세 번째 종', th: 'ระฆังที่สิบสาม', en: 'Thirteenth Bell' }, cols: { 14: '#8a6a3a', 12: '#4a8a7a', 13: '#3a3430', 9: '#c9a23e', 15: '#140e0a', 10: '#a8904a', 4: '#d8ccb0' } }), // 60차: 전용 몸 (걷는 종)
   M('molden', 'molden', '몰덴', 'โมลเดน', 'Molden', '#6a5a2a', '#2a2410', '#e0c84a', 19600, [44, 60], 0.85, 8, 1.15, 1.75, [1700, 2100], { regen: 328, weapon: null, title: { ko: '금빛 부식수', th: 'ไม้ผุทองคำ', en: 'Gilded Rot' }, cols: { 1: '#2e2416', 13: '#33271a', 15: '#140f08', 7: '#4e5e22', 14: '#e0b84a', 12: '#ffe07a', 9: '#7a5a1e', 4: '#3a2a10', 6: '#ffe07a' } }), // 95차: 전용 몸 (구르마 몸을 빌리던 것 — 뿌리 다리 · 금 식기 박힌 썩은 고목 · 고개 숙인 꽃봉오리 머리). 몸이 커진 만큼 크기 2.1 → 1.75
@@ -429,6 +432,15 @@ const cache = new Map<number, Zone>();
 /** 위층 통행세와 속죄의 회당 목표 (노전). 층주를 피해 지나가는 값은 아주 비싸다 */
 export const TOLL: Record<number, number> = { 1: 10000, 2: 20000, 3: 30000, 4: 40000, 5: 50000, 6: 60000, 7: 70000, 8: 80000, 9: 90000, 10: 100000, 11: 110000, 12: 120000, 13: 130000, 14: 140000 }; // 60차 3단계: 14층 자리를 미리
 export const ATONE_GOAL: Record<number, number> = { 1: 11000, 2: 21000, 3: 31000, 4: 41000, 5: 51000, 6: 61000, 7: 71000, 8: 81000, 9: 91000, 10: 101000, 11: 111000, 12: 121000, 13: 131000, 14: 141000 };
+/**
+ * 183차 어그로(위협) — WoW · FF14 · 리니지처럼, 괴물은 '위협'이 가장 큰 적을 노린다. 악마에게는 사람도 권속도 적이다.
+ *  - 처음 알아챌 때: 알아채는 거리 안에서 가장 가까운 적(사람 · 권속)에게 위협 pull — 권속이 가까우면 권속부터
+ *  - 준 피해 1 = 위협 1 · 권속의 한 대는 fam배 (곁에서 막아 선다 — 탱커처럼)
+ *  - 싸우는 중 몸이 닿아 있으면(닿는 거리 + 0.6칸) 1초에 body씩 (몸으로 막는 위협)
+ *  - 지금 노리는 적보다 곁(닿는 거리 + 1칸)에선 melee배, 멀리서는 range배를 넘어야 돌아선다 (자꾸 바뀌지 않게)
+ *  - every초마다 cool만큼 식는다 · forget칸 넘게 멀어지거나 · 쓰러지거나 · 마을로 들어가면 잊는다
+ */
+export const AGGRO = { pull: 1, fam: 1.5, body: 2, melee: 1.1, range: 1.3, cool: 0.015, forget: 20, every: 0.5 } as const;
 /**
  * 4층부터: 마을의 결계(보호)가 주기적으로 걷힌다. 그동안 괴물이 마을로 몰려들고, 경비병은 휴전 협약대로 움직이지 않는다.
  * 모두에게 같은 시각에 일어나도록 실제 시계로 정한다 (층마다 어긋나게).

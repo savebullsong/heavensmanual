@@ -250,7 +250,9 @@ export interface Save {
   /** 174차: 헤비 더스팅 이상 무기가 강화에 실패해 영구히 줄어든 최대 내구 (%p · 물건 키마다) — 대장장이의 합련(동일 장비)으로 되돌린다 */
   duraLoss?: Record<string, number>;
   /** 174차 깃털 용병의 태도 (용병마다) */
-  mercStance?: Record<string, 'atk' | 'def' | 'follow'>;
+  /** 183차 권속 줍기 (계약 번호 → 켬) */
+  mercLoot?: Record<string, boolean>;
+  mercStance?: Record<string, 'mad' | 'atk' | 'def' | 'meek' | 'follow'>; // 183차: 'follow'(옛 따라만 다니기)는 맞는 성향으로 읽는다
   /** 174차: 마지막으로 본 용병 계약 (계약이 끝난 뒤에도 상점 · 소지품에 '기간 만료'로 남기려고) */
   mercSeen?: Record<string, { name: string; until: number }>;
   /** 177차 계약하고 아직 처음 부르지 않은 권속 (첫 소환에 흐느낀다) · 계약 때 굴린 체력 몫 (0.86~1.14 · 연장해도 그대로) */

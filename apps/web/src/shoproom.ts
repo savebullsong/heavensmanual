@@ -194,6 +194,24 @@ export class ShopRoom {
   onParrot?: () => void;
   onGoat?: () => void;
   onVampire?: () => void;
+  /** 183차 가게 안 조작: 살펴보기(돋보기를 든 다음 누른 것) · 곁에 데리고 온 권속을 눌렀다 */
+  onInspect?: (t: ShopTarget | 'comp') => void;
+  onComp?: () => void;
+  private inspecting = false;
+  get inspectOn() { return this.inspecting; }
+  setInspect(on: boolean) { this.inspecting = on; document.body.style.cursor = on ? 'zoom-in' : ''; }
+  /** 말을 걸 수 있는 것들 (대상 바꾸기 단추가 차례로 돈다) */
+  talkables(): (ShopTarget | 'comp')[] { const r: (ShopTarget | 'comp')[] = ['hwang', 'parrot']; if (this.comp?.cs) r.push('comp'); return r; }
+  /** 대상 바꾸기 · 키보드: 그것을 누른 것처럼 (이름표를 띄우고 걸어가 말을 건다) */
+  tapTarget(t: ShopTarget | 'comp') {
+    if (this.locked) return;
+    if (t === 'comp') { this.onComp?.(); return; }
+    this.showLabel(t, 2.2);
+    if (t === 'parrot') { this.crestT = 0.8; this.onParrot?.(); if (this.hellOn) { this.bpath = []; this.bwait = 3; this.bdir = dirFromTile(this.px - this.bx, this.py - this.by, this.bdir); } return; }
+    if (t === 'goat') { this.onGoat?.(); return; }
+    if (t === 'vampire') { this.onVampire?.(); return; }
+    this.goTo(t);
+  }
   private cage = new Sprite();
   /** 116차 볏짚 더미 · 그 위에서 자는 중인가 (누워 자는 몸 · 떠오르는 Z) */
   private straw = new Sprite();
@@ -751,6 +769,7 @@ export class ShopRoom {
   stop() {
     this.app.ticker.remove(this.tick);
     this.root.visible = false;
+    if (this.inspecting) this.setInspect(false); // 183차
   }
 
   /** 156차(3): 다시 태어나 떨어진다 — 천장 위에서 바닥으로 · 쿵(먼지) · 잠깐 엎어져 있다가 일어선다. onLand = 닿는 순간 */
@@ -866,6 +885,13 @@ export class ShopRoom {
     return 1.2;
   }
 
+  /** 183차: 곁의 권속을 눌렀나 */
+  private compHit(gx: number, gy: number): boolean {
+    const c = this.comp;
+    if (!c || !c.s.visible || c.s.destroyed) return false;
+    const b = c.s.getBounds();
+    return gx >= b.x - 3 && gx <= b.x + b.width + 3 && gy >= b.y - 3 && gy <= b.y + b.height + 3;
+  }
   private hit(gx: number, gy: number): ShopTarget | null {
     const { x, y } = this.toWorld(gx, gy);
     const inSprite = (s: Sprite, pad = 0) => {
@@ -893,12 +919,20 @@ export class ShopRoom {
     if (this.locked) return;
     const t = this.hit(gx, gy);
     if (t) this.showLabel(t, 0); else if (this.labelT <= 0) this.hideLabel();
-    document.body.style.cursor = t ? 'pointer' : '';
+    document.body.style.cursor = this.inspecting ? 'zoom-in' : t || this.compHit(gx, gy) ? 'pointer' : ''; // 183차 돋보기를 든 동안은 돋보기 손
   }
 
   private onTap(gx: number, gy: number) {
     if (this.locked) return;
     if (this.sleeping) { this.setSleep(false); this.onWake?.(); return; } // 116차: 누르면 볏짚에서 일어난다
+    if (this.inspecting) { // 183차: 돋보기 — 누른 것을 살펴보고 내려놓는다
+      const it = this.compHit(gx, gy) ? 'comp' : this.hit(gx, gy);
+      this.setInspect(false);
+      if (it && it !== 'comp') this.showLabel(it, 2.2);
+      this.onInspect?.(it ?? 'door');
+      return;
+    }
+    if (this.compHit(gx, gy)) { this.onComp?.(); return; } // 183차: 데리고 온 권속
     const t = this.hit(gx, gy);
     if (t) {
       this.showLabel(t, 2.2);

@@ -5,7 +5,8 @@
 import type { Lang } from './i18n.ts';
 import type { MercKind } from './feather173.ts';
 
-export type MercStance = 'atk' | 'def' | 'follow';
+/** 183차: 미친 · 공격 · 방어 · 맞는 성향 (예전 'follow'는 맞는 성향으로 읽는다) */
+export type MercStance = 'mad' | 'atk' | 'def' | 'meek';
 
 export interface T174 {
   /** 상점 줄: 같은 물건을 가지고 있으면 */
@@ -78,14 +79,14 @@ export const X174: Record<Lang, T174> = {
   ko: {
     own: '보유 {n}개',
     ownG: '보유 {n}g',
-    stanceName: { atk: '공격 성향', def: '방어 성향', follow: '따라만 다니기' },
-    stanceSub: { atk: '내가 치는 상대 · 나나 권속을 친 상대를 함께 친다', def: '나나 권속을 친 상대만 막아선다', follow: '싸우지 않고 곁에서 따라만 다닌다' },
-    stanceAsk: '태도 정하기',
+    stanceName: { mad: '미친 성향', atk: '공격 성향', def: '방어 성향', meek: '맞는 성향' },
+    stanceSub: { mad: '당신이 보이는 화면 안을 돌아다니며 스스로 싸워요 (경험치는 당신에게)', atk: '당신이 공격하는 상대를 공격해요 · 저나 당신을 공격하는 상대에게 반격해요', def: '저를 치는 상대에게만 반격해요', meek: '맞기만 하고 반격도 안 해요' },
+    stanceAsk: '성향 정하기',
     stanceNow: '지금: {s}',
     stanceLine: {
-      gate: { atk: '네가 겨누는 데로 창끝도 간다.', def: '먼저 찌르진 않아. 손대는 놈만.', follow: '창은 내려 둘게. 뒤에서 걸을게.' },
-      ration: { atk: '네가 줄 세우는 놈은 나도 세워.', def: '먼저 때리는 놈한테만 배급할게.', follow: '채찍 감아 둘게. 따라만 갈게.' },
-      acubus: { atk: '그대의 칼끝이 가리키는 곳으로.', def: '그대를 해하려는 손만 베겠습니다.', follow: '칼을 거두고 곁을 걷겠습니다.' },
+      gate: { mad: '관문은 닫혔어. 눈에 띄는 건 다 찌른다.', atk: '네가 겨누는 데로 창끝도 간다.', def: '먼저 찌르진 않아. 나한테 손대는 놈만.', meek: '창은 내려 둘게. 맞아도 그냥 걸을게.' },
+      ration: { mad: '오늘은 줄 없이 배급이야. 보이는 대로.', atk: '네가 줄 세우는 놈은 나도 세워.', def: '나를 때리는 놈한테만 배급할게.', meek: '채찍 감아 둘게. 맞아도 안 휘둘러.' },
+      acubus: { mad: '보이는 건 전부 베어 볼게요. 말리지 마세요.', atk: '당신의 칼끝이 가리키는 곳으로 갈게요.', def: '저를 해하려는 손만 벨게요.', meek: '칼을 거둘게요. 맞아도 참을게요.' },
     },
     dupWarn: '이미 보유하고 있습니다. 추가로 구매하시면 기간이 연장됩니다.',
     dupDays: '남은 기간 {a}일 → {b}일',
@@ -123,14 +124,14 @@ export const X174: Record<Lang, T174> = {
   th: {
     own: 'มี {n} ชิ้น',
     ownG: 'มี {n}g',
-    stanceName: { atk: 'สายบุก', def: 'สายป้องกัน', follow: 'ตามอย่างเดียว' },
-    stanceSub: { atk: 'ตีเป้าที่เราตี และใครที่ทำร้ายเราหรือภูตรับใช้', def: 'สู้เฉพาะคนที่ทำร้ายเราหรือภูตรับใช้ก่อน', follow: 'ไม่สู้ เดินตามข้าง ๆ อย่างเดียว' },
+    stanceName: { mad: 'สายคลั่ง', atk: 'สายบุก', def: 'สายป้องกัน', meek: 'สายโดนอย่างเดียว' },
+    stanceSub: { mad: 'เดินไปมาในหน้าจอที่คุณมองเห็น แล้วสู้เอง (ค่าประสบการณ์เป็นของคุณ)', atk: 'ตีเป้าที่คุณตี · โต้กลับใครที่ตีฉันหรือคุณ', def: 'โต้กลับเฉพาะคนที่ตีฉัน', meek: 'โดนตีอย่างเดียว ไม่โต้กลับ' },
     stanceAsk: 'กำหนดท่าที',
     stanceNow: 'ตอนนี้: {s}',
     stanceLine: {
-      gate: { atk: 'เจ้าเล็งไปทางไหน ปลายหอกก็ไปทางนั้น', def: 'ข้าไม่แทงก่อน แทงแค่คนที่แตะเจ้า', follow: 'ข้าจะลดหอกลง เดินตามข้างหลัง' },
-      ration: { atk: 'ใครที่เจ้าจัดแถว ข้าก็จัดด้วย', def: 'ข้าจะแจกให้แค่คนที่ตีก่อน', follow: 'ม้วนแส้เก็บแล้ว ตามไปอย่างเดียว' },
-      acubus: { atk: 'ไปตามที่ปลายดาบของท่านชี้', def: 'จะฟันเฉพาะมือที่คิดร้ายต่อท่าน', follow: 'เก็บดาบ แล้วเดินเคียงข้างท่าน' },
+      gate: { mad: 'ประตูด่านปิดแล้ว อะไรเข้าตาข้าแทงหมด', atk: 'เจ้าเล็งไปทางไหน ปลายหอกก็ไปทางนั้น', def: 'ข้าไม่แทงก่อน แทงแค่คนที่แตะข้า', meek: 'ข้าจะลดหอกลง โดนตีก็เดินต่อ' },
+      ration: { mad: 'วันนี้แจกไม่ต้องต่อแถว เห็นใครก็แจก', atk: 'ใครที่เจ้าจัดแถว ข้าก็จัดด้วย', def: 'ข้าจะแจกให้แค่คนที่ตีข้า', meek: 'ม้วนแส้เก็บแล้ว โดนตีก็ไม่ฟาด' },
+      acubus: { mad: 'เห็นอะไรฉันจะฟันหมดเลยนะคะ อย่าห้ามนะคะ', atk: 'ปลายดาบของคุณชี้ไปไหน ฉันจะไปที่นั่นค่ะ', def: 'จะฟันเฉพาะมือที่คิดร้ายต่อฉันค่ะ', meek: 'เก็บดาบแล้วค่ะ โดนตีก็จะทนค่ะ' },
     },
     dupWarn: 'มีอยู่แล้ว ถ้าซื้อเพิ่ม ระยะเวลาจะต่อออกไป',
     dupDays: 'เหลือ {a} วัน → {b} วัน',
@@ -168,14 +169,14 @@ export const X174: Record<Lang, T174> = {
   en: {
     own: 'Owned {n}',
     ownG: 'Owned {n}g',
-    stanceName: { atk: 'Aggressive', def: 'Defensive', follow: 'Follow only' },
-    stanceSub: { atk: 'Joins your fights and strikes anyone who hits you or the familiar', def: 'Only fights back against whoever hits you or the familiar', follow: 'Never fights — just walks at your side' },
+    stanceName: { mad: 'Berserk', atk: 'Aggressive', def: 'Defensive', meek: 'Punching bag' },
+    stanceSub: { mad: 'Roams the screen you can see and fights on its own (you get the experience)', atk: 'Attacks whatever you attack · strikes back at anyone who hits you or the familiar', def: 'Strikes back only at whoever hits the familiar', meek: 'Takes the hits and never strikes back' },
     stanceAsk: 'Set stance',
     stanceNow: 'Now: {s}',
     stanceLine: {
-      gate: { atk: 'Wherever you aim, the spear goes too.', def: 'I won’t stab first. Only whoever touches you.', follow: 'Spear down. I’ll walk behind.' },
-      ration: { atk: 'Whoever you line up, I line up too.', def: 'I only hand out to whoever hits first.', follow: 'Whip coiled. I’ll just follow.' },
-      acubus: { atk: 'Where your blade points, I go.', def: 'I will cut only the hand raised against you.', follow: 'I sheathe my sword and walk beside you.' },
+      gate: { mad: 'The gate’s shut. Anything I see gets the spear.', atk: 'Wherever you aim, the spear goes too.', def: 'I won’t stab first. Only whoever touches me.', meek: 'Spear down. I’ll take the hits and keep walking.' },
+      ration: { mad: 'No queue today. Rations for everyone in sight.', atk: 'Whoever you line up, I line up too.', def: 'I only hand out to whoever hits me.', meek: 'Whip coiled. Hit me if you like.' },
+      acubus: { mad: 'I’ll cut down everything I see. Please don’t stop me.', atk: 'Wherever your blade points, I’ll go.', def: 'I’ll cut only the hand raised against me.', meek: 'I’ll sheathe my sword. I’ll bear the blows.' },
     },
     dupWarn: 'You already have this one. Buying again extends the contract.',
     dupDays: '{a} days left → {b} days',
