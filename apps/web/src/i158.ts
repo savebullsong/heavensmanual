@@ -5,9 +5,9 @@ import type { Lang } from './i18n.ts';
 import type { Illness } from './i156b.ts';
 import type { IllGroup, Stage } from './life.ts';
 
-export type RoofCity = 'seoul' | 'bkk' | 'hk';
+export type RoofCity = 'seoul' | 'bkk' | 'hk' | 'nyc'; // 187차 뉴욕 옥상 바
 /** 158차 전망대 간판: 그 나라 말로만 (107차 · 120차 규칙) — 방콕은 태국어 위 · 영어 아래, 홍콩은 한자 위 · 영어 아래 */
-export const ROOF_SIGN: Record<RoofCity, [string, string?]> = { seoul: ['하늘마루 전망대'], bkk: ['สกายการ์เดน รูฟท็อปบาร์', 'SKY GARDEN ROOFTOP BAR'], hk: ['天台', 'CAUSEWAY BAY ROOFTOP'] };
+export const ROOF_SIGN: Record<RoofCity, [string, string?]> = { seoul: ['하늘마루 전망대'], bkk: ['สกายการ์เดน รูฟท็อปบาร์', 'SKY GARDEN ROOFTOP BAR'], hk: ['天台', 'CAUSEWAY BAY ROOFTOP'], nyc: ['UNION SQUARE ROOFTOP'] };
 export interface T158 {
   calTip: string;
   stage: Record<Stage, string>;
@@ -61,13 +61,14 @@ const ko: T158 = {
   checkBad: ['검사 결과가… 좋지 않습니다.', '{ill}입니다. 이미 많이 진행됐어요.', '할 수 있는 건 하겠습니다. 다만, 남은 시간을 소중히 쓰세요.'],
   checkOk: '특별한 이상은 없네요. 무리하지만 마세요.',
   consultHint: '혹시… 큰 병원에서 정밀 검사를 한번 받아 보세요.',
-  roofName: { seoul: '하늘마루 전망대', bkk: '스카이 가든 루프톱 바', hk: '코즈웨이베이 옥상 (天台)' },
-  roofSub: { seoul: '전망대 안내원', bkk: '바텐더', hk: '빨래 너는 할머니' },
-  roofIn: { seoul: '바람이 다르다. 도시가 발아래 펼쳐진다.', bkk: '뜨거운 바람. 발아래로 수쿰빗이 흐른다.', hk: '네온 철골 너머로 전차 종소리가 올라온다.' },
+  roofName: { seoul: '하늘마루 전망대', bkk: '스카이 가든 루프톱 바', hk: '코즈웨이베이 옥상 (天台)', nyc: '유니언스퀘어 루프톱' },
+  roofSub: { seoul: '전망대 안내원', bkk: '바텐더', hk: '빨래 너는 할머니', nyc: '바텐더' },
+  roofIn: { seoul: '바람이 다르다. 도시가 발아래 펼쳐진다.', bkk: '뜨거운 바람. 발아래로 수쿰빗이 흐른다.', hk: '네온 철골 너머로 전차 종소리가 올라온다.', nyc: '찬 바람 너머로 광장의 구호가 희미하게 올라온다. 옥상마다 나무 물탱크가 서 있다.' },
   roofTalk: {
     seoul: ['하늘마루 전망대에 오신 걸 환영합니다. 난간 앞 발자국 표시에 서면 바로 밑이 보여요.', '난간에 기대지는 마세요. 작년에도… 아니, 아무것도 아니에요.', '밤에는 큰길이 불빛 강처럼 흘러요.', '헬기장은 표시만 있어요. 진짜 헬기는 안 와요.'],
     bkk: ['สวัสดีครับ. 노을 질 때가 제일 예쁩니다.', '난간 쪽 자리는 사진 찍기 좋죠. 대신 마시고 나서는 가지 마세요.', '여기서 보면 고가 열차가 장난감 같아요.', '취한 손님이 난간 너머로 몸을 내밀 때가 제일 무서워요.'],
     hk: ['젊은이, 여긴 내 빨래 터야. 구경은 공짜고.', '난간이 낡았어. 기대지 마.', '전차 종소리가 여기까지 올라와. 땡땡.', '옛날엔 옥상마다 판잣집이 있었지. 다 사람 살던 데야.'],
+    nyc: ['어서 와요. 여기선 광장이 무대처럼 보여요. 오늘은 무슨 시위인지 맞혀 볼래요?', '난간 앞 발자국 표시에 서면 바로 밑이 보여요. 대신 한 잔 마신 뒤엔 가지 마세요.', '저기 저 물탱크들, 아직도 다 써요. 백 년 된 것도 있대요.', '밤엔 맨홀마다 김이 올라와요. 저 밑에 하얀 게 산다는 얘기, 들어 봤어요?', '눈 오는 날 여기서 보면, 이 도시도 잠깐은 조용해요.'],
   },
   roofDrink: '칵테일 한 잔 ({p})', roofDrank: ['차가운 잔이 손바닥에 닿는다. 도시가 조금 덜 무겁다.', '라임 향이 코끝을 스친다. 이 높이에서 마시니 다르다.'], roofListen: '이야기 듣기', roofBye: '괜찮아요',
   edge: ['난간이 허리께밖에 오지 않는다.', '바람이 세다. 발밑을 조심해야 한다.', '아래를 보면 다리가 풀린다.', '여기서 떨어지면…', '난간 너머로 몸을 내밀면 위험하다.'],
@@ -109,13 +110,14 @@ const th: T158 = {
   checkBad: ['ผลตรวจ… ไม่ค่อยดีครับ', 'เป็น{ill} ลุกลามไปมากแล้ว', 'เราจะทำเท่าที่ทำได้ แต่ขอให้ใช้เวลาที่เหลืออย่างมีค่านะครับ'],
   checkOk: 'ไม่มีอะไรผิดปกติครับ อย่าหักโหมก็พอ',
   consultHint: 'ลอง… ไปตรวจละเอียดที่โรงพยาบาลใหญ่ดูนะครับ',
-  roofName: { seoul: 'หอชมวิวฮานึลมารู', bkk: 'สกายการ์เดน รูฟท็อปบาร์', hk: 'ดาดฟ้าคอสเวย์เบย์ (天台)' },
-  roofSub: { seoul: 'พนักงานหอชมวิว', bkk: 'บาร์เทนเดอร์', hk: 'คุณยายตากผ้า' },
-  roofIn: { seoul: 'ลมต่างจากข้างล่าง เมืองแผ่อยู่ใต้เท้า', bkk: 'ลมร้อนพัดมา สุขุมวิทไหลอยู่ใต้เท้า', hk: 'เสียงกระดิ่งรถรางลอยขึ้นมาข้ามโครงนีออน' },
+  roofName: { seoul: 'หอชมวิวฮานึลมารู', bkk: 'สกายการ์เดน รูฟท็อปบาร์', hk: 'ดาดฟ้าคอสเวย์เบย์ (天台)' , nyc: 'ดาดฟ้ายูเนียนสแควร์' },
+  roofSub: { seoul: 'พนักงานหอชมวิว', bkk: 'บาร์เทนเดอร์', hk: 'คุณยายตากผ้า', nyc: 'บาร์เทนเดอร์' },
+  roofIn: { seoul: 'ลมต่างจากข้างล่าง เมืองแผ่อยู่ใต้เท้า', bkk: 'ลมร้อนพัดมา สุขุมวิทไหลอยู่ใต้เท้า', hk: 'เสียงกระดิ่งรถรางลอยขึ้นมาข้ามโครงนีออน', nyc: 'เสียงตะโกนจากลานลอยมาจาง ๆ กับลมหนาว หลังคาทุกหลังมีถังน้ำไม้ตั้งอยู่' },
   roofTalk: {
     seoul: ['ยินดีต้อนรับสู่หอชมวิวฮานึลมารูค่ะ ยืนตรงรอยเท้าหน้าราวกั้นจะเห็นข้างล่างพอดีค่ะ', 'อย่าพิงราวนะคะ ปีที่แล้วก็… เปล่าค่ะ ไม่มีอะไร', 'ตอนกลางคืนถนนใหญ่ไหลเป็นแม่น้ำแสงไฟ', 'ลานเฮลิคอปเตอร์มีแค่เครื่องหมายค่ะ ไม่มีเฮลิคอปเตอร์มาจริง'],
     bkk: ['สวัสดีครับ ตอนพระอาทิตย์ตกสวยที่สุด', 'ที่นั่งริมราวถ่ายรูปสวยครับ แต่ดื่มแล้วอย่าไปนะ', 'มองจากตรงนี้ รถไฟลอยฟ้าเหมือนของเล่น', 'ที่น่ากลัวที่สุดคือแขกเมาชะโงกตัวออกไปนอกราวกั้น'],
     hk: ['พ่อหนุ่ม ตรงนี้ลานตากผ้าของยาย ดูฟรี', 'ราวมันเก่าแล้ว อย่าพิง', 'เสียงกระดิ่งรถรางขึ้นมาถึงนี่ ติ๊ง ๆ', 'สมัยก่อนบนดาดฟ้าทุกตึกมีเพิงสังกะสี คนอยู่กันทั้งนั้น'],
+    nyc: ['ยินดีต้อนรับ จากตรงนี้ลานข้างล่างดูเหมือนเวที วันนี้ลองทายไหมว่าประท้วงเรื่องอะไร', 'ยืนบนรอยเท้าหน้าราวจะเห็นข้างล่างพอดี แต่ดื่มแล้วอย่าไปนะ', 'ถังน้ำพวกนั้นยังใช้อยู่ทุกใบ บางใบอายุร้อยปี', 'กลางคืนไอน้ำพุ่งจากทุกท่อ เคยได้ยินไหมว่าข้างล่างมีตัวขาว ๆ อยู่', 'วันหิมะตก มองจากตรงนี้ เมืองนี้ก็เงียบได้สักพัก'],
   },
   roofDrink: 'ค็อกเทลหนึ่งแก้ว ({p})', roofDrank: ['แก้วเย็นแตะฝ่ามือ เมืองดูหนักน้อยลงนิดหนึ่ง', 'กลิ่นมะนาวแตะปลายจมูก ดื่มบนความสูงนี้รสชาติต่างไป'], roofListen: 'ฟังเรื่องเล่า', roofBye: 'ไม่เป็นไร',
   edge: ['ราวกั้นสูงแค่เอว', 'ลมแรง ต้องระวังเท้า', 'มองลงไปแล้วขาอ่อน', 'ถ้าตกจากตรงนี้…', 'ชะโงกตัวพ้นราวไปอันตราย'],
@@ -157,13 +159,14 @@ const en: T158 = {
   checkBad: ['The results… aren\'t good.', 'It\'s {ill}. Already far along.', 'We\'ll do what we can. But please, spend the time you have well.'],
   checkOk: 'Nothing unusual. Just don\'t overdo it.',
   consultHint: 'Maybe… get a thorough checkup at a big hospital.',
-  roofName: { seoul: 'Haneulmaru Observatory', bkk: 'Sky Garden Rooftop Bar', hk: 'Causeway Bay Rooftop (天台)' },
-  roofSub: { seoul: 'Observatory guide', bkk: 'Bartender', hk: 'Grandma hanging laundry' },
-  roofIn: { seoul: 'The wind is different up here. The city spreads below your feet.', bkk: 'A hot wind. Sukhumvit flows beneath your feet.', hk: 'Tram bells rise past the neon frames.' },
+  roofName: { seoul: 'Haneulmaru Observatory', bkk: 'Sky Garden Rooftop Bar', hk: 'Causeway Bay Rooftop (天台)', nyc: 'Union Square Rooftop' },
+  roofSub: { seoul: 'Observatory guide', bkk: 'Bartender', hk: 'Grandma hanging laundry', nyc: 'Bartender' },
+  roofIn: { seoul: 'The wind is different up here. The city spreads below your feet.', bkk: 'A hot wind. Sukhumvit flows beneath your feet.', hk: 'Tram bells rise past the neon frames.', nyc: 'Faint chants rise from the square on the cold wind. Every roof has its wooden water tank.' },
   roofTalk: {
     seoul: ['Welcome to Haneulmaru Observatory. Stand on the footprints by the railing to see straight down.', 'Please don\'t lean on the railing. Last year… never mind.', 'At night the big road flows like a river of light.', 'The helipad is just paint. No helicopter ever comes.'],
     bkk: ['Sawasdee krub. Sunset is the best time up here.', 'The railing seats make great photos. Just don\'t go there after a few drinks.', 'From here the skytrain looks like a toy.', 'Scariest thing is a drunk guest leaning out over the railing.'],
     hk: ['Young one, this is my laundry spot. Looking is free.', 'The railing\'s old. Don\'t lean on it.', 'The tram bells reach all the way up here. Ding ding.', 'Every rooftop used to have a tin shack. People lived in all of them.'],
+    nyc: ['Welcome. From up here the square looks like a stage. Want to guess today\'s protest?', 'Stand on the footprints by the railing and you can see straight down. Just not after a drink.', 'Those water tanks are all still in use. Some are a hundred years old.', 'At night every manhole steams. Ever hear there\'s something white living down there?', 'On a snowy day, from up here, even this city goes quiet for a while.'],
   },
   roofDrink: 'A cocktail ({p})', roofDrank: ['The cold glass touches your palm. The city feels a little lighter.', 'A hint of lime. Drinking at this height tastes different.'], roofListen: 'Chat', roofBye: 'No thanks',
   edge: ['The railing only comes up to your waist.', 'The wind is strong. Watch your feet.', 'Looking down makes your legs go weak.', 'If you fell from here…', 'Leaning over the railing is dangerous.'],

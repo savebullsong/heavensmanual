@@ -20,6 +20,7 @@ export type Category =
   | 'billboard' // 83차 광고판 빌딩 (1층 광고 창구 · 거리 쪽 면의 전광판)
   | 'sanct' | 'cottage' | 'hhome' | 'airport' | 'hbath' | 'hwc' | 'adstand'; // 46차 천국: 성소(교회 · 불당 · 모스크) · 구름 위의 오두막 · 47차 오두막 안
 
+export interface NyInfo { park: { i0: number; j0: number; i1: number; j1: number }; south: { i: number; j: number }; north: { i: number; j: number }; statue: [number, number] | null; books: [number, number, number, number] | null }
 export interface Building {
   /** 31차: 지옥 좌판에 자리 잡은 장사꾼 (좌판 모양이 장사마다 다르다) */
   vend?: HellVendor;
@@ -30,8 +31,10 @@ export interface Building {
   color: string;
   hut?: boolean; // (예전) 지옥 마을의 오두막
   hk?: HellBuildKind; // 지옥의 집·덩어리 종류
-  estate?: 'bkk' | 'seoul' | 'hk'; // 35차: 사는 집 매물의 도시 · 116차 홍콩
+  estate?: 'bkk' | 'seoul' | 'hk' | 'nyc' | 'nycroom'; // 187차 뉴욕 콘도 · 스튜디오(룸) // 35차: 사는 집 매물의 도시 · 116차 홍콩
   yunae?: boolean; // 40차: 서울 달동네의 '유내 미용실' (지금은 다른 사람이 한다)
+  /** 187차 뉴욕 건물 (붉은 벽돌 · 브라운스톤 · 비상계단 · 옥상 나무 물탱크 · 영어 차양 간판) · 헌책방 */
+  ny?: 1; nybooks?: 1;
   kr?: 1; // 57차: 서울 건물 (줄무늬 차양·쇠창살 없이 유리·석재 · 빌딩은 더 높게)
   /** 113차: 홍콩 건물 (번체 간판 · 높은 집 · 파란 물탱크 없음) */
   zh?: 1;
@@ -47,7 +50,7 @@ export interface Building {
   /** 90차: 이 건물에 거는 광고 화면 (천국 · 지옥 등 손으로 정한 자리) — face L(+j) · R(+i), a 면을 따라 시작 칸, len 폭, z0 아래 높이(px) */
   mon?: { face: 'L' | 'R'; a: number; len: number; z0?: number };
   /** 158차: 도시마다 하나 — 옥상 전망대 (위에서 도심을 내려다본다 · 난간 앞 망원경은 추락 위험) */
-  citytop?: 'seoul' | 'bkk' | 'hk';
+  citytop?: 'seoul' | 'bkk' | 'hk' | 'nyc';
   /** 160차 파리: 오스만 양식 건물 (크림색 석회석 · 쇠 발코니 · 아연 망사르드 지붕 · 프랑스어 간판) */
   fr?: 1;
   /** 164차 파리: 길모퉁이 앞 모서리를 둥글게 깎은 건물 (돔 얹은 둥근 모서리) */
@@ -89,7 +92,9 @@ export interface Zone {
   /** 전체 지도에서 이 구역 (0,0)의 자리 (구역 사이 좌표를 맞춘다) */
   origin?: { i: number; j: number };
   /** 24차: 도시 (서울이면 간판·차·시계·화폐가 서울식) · 내 집으로 가는 골목 들머리 · 내 집 문 앞 */
-  city?: 'seoul' | 'hk' | 'paris';
+  city?: 'seoul' | 'hk' | 'paris' | 'nyc';
+  /** 187차 뉴욕 유니언스퀘어: 공원 테두리 · 남쪽 광장(시위) · 북쪽 광장 · 기마상 받침 · 헌책방 */
+  ny?: NyInfo;
   /** 160차 파리 (시험 구역): 에투알 광장(가운데 · 보행 광장 반지름 · 찻길 반지름) · 개선문 발자리 · 그랑 팔레 자리 · 폭동 흔적 · 샹젤리제 찻길 줄 */
   paris?: { etoile: { i: number; j: number }; rp: number; rr: number; arc: { i0: number; j0: number; w: number; d: number }; gp: { i0: number; j0: number; i1: number; j1: number } | null; riot: [number, number, string][]; champs: [number, number]; /** 167차 봉쇄선의 진압 경찰 자리 [i, j, 보는 쪽] · 최루탄을 쏘는 봉쇄선 가운데 */ police?: [number, number, string][]; lines?: [number, number, string][] };
   /** 113차 홍콩: 전차 선로(그릴 선) · 전차가 달리는 두 길 · 캐널 로드 고가(기둥 줄 · 고가 밑 길 칸) · 고가 밑 타소인 자리 · 자딘스 크레센트 노점 칸 · 헤네시 로드 가운데 줄 · 고가 밑을 가로지르는 찻길 띠 */
@@ -143,7 +148,9 @@ export interface InteriorInfo {
   loc?: 'th' | 'ko' | 'zh'; // 120차 현실 도시의 실내: 벽에 쓴 글은 그 나라 말로만 (방콕 태국어 · 서울 한국어 · 홍콩 한자와 영어)
   localName?: string; localName2?: string; // 120차 그 나라 말 간판 이름 (홍콩은 둘째 줄 영어)
   /** 158차 도시마다 하나의 전망대(옥상): 어느 도시 · 발아래 거리(그릴 때 쓴다 — 거리 구역과 이 건물의 가운데 칸) */
-  roof?: 'seoul' | 'bkk' | 'hk'; below?: { z: Zone; ci: number; cj: number; bi0: number; bj0: number; bi1: number; bj1: number };
+  /** 187차 뉴욕 14번가 스튜디오 (가구 딸린 원룸 — 가구 설치 단추를 띄우지 않는다) */
+  studio?: true;
+  roof?: 'seoul' | 'bkk' | 'hk'; /** 187차: 전망대의 도시 (말 · 간판) — 꾸밈(roof)과 다를 수 있다 (뉴욕 = 루프톱 바 꾸밈) */ roofCity?: 'seoul' | 'bkk' | 'hk' | 'nyc'; below?: { z: Zone; ci: number; cj: number; bi0: number; bj0: number; bi1: number; bj1: number };
   booth?: { i: number; j: number; front: { i: number; j: number } }; // 123차 지옥 로비 입구 반납 창구: 여직원이 서는 곳(철창 안) · 반납 구멍 앞 칸
 }
 /** 94차 층 끝 지형: 위층으로 오르는 산(up) · 아래층으로 내려가는 낭떠러지(down) — 시야 끝까지 이어 보이지만 걸어 들어갈 수 없다.
@@ -323,7 +330,7 @@ export interface HarbourInfo { piers: { i: number; j: number }[]; light: { i: nu
 export function decodeZone(json: {
   id: string; W: number; H: number; codes: string; types: string[]; tiles: string;
   buildings: Building[]; props: Prop[]; lanes: Lane[]; door: { i: number; j: number }; spawn: { i: number; j: number }; attribution?: string;
-  shop?: boolean; edges?: Zone['edges']; origin?: Zone['origin']; city?: Zone['city']; homeAlley?: Zone['homeAlley']; home?: Zone['home']; stations?: Zone['stations']; hk?: HkInfo; harbour?: HarbourInfo; paris?: Zone['paris'];
+  shop?: boolean; edges?: Zone['edges']; origin?: Zone['origin']; city?: Zone['city']; homeAlley?: Zone['homeAlley']; home?: Zone['home']; stations?: Zone['stations']; hk?: HkInfo; harbour?: HarbourInfo; paris?: Zone['paris']; ny?: Zone['ny'];
 }): Zone {
   const map = new Uint8Array(128);
   for (let k = 0; k < json.codes.length; k++) map[json.codes.charCodeAt(k)] = TI[json.types[k] as TileType] ?? 0;
@@ -333,8 +340,9 @@ export function decodeZone(json: {
   if (json.city === 'seoul') for (const b of json.buildings) if (!b.hut && b.cat !== 'home' && b.cat !== 'ujusae') b.kr = 1; // 57차
   if (json.city === 'seoul' && json.homeAlley) oldTown(tiles, json.W, json.H, json.buildings); // 114차 달동네 곁은 낮은 빌라
   if (json.city === 'hk') for (const b of json.buildings) b.zh = 1; // 113차
+  if (json.city === 'nyc') for (const b of json.buildings) if (b.cat !== 'ujusae') b.ny = 1; // 187차 뉴욕 건물
   if (json.city === 'paris') { for (const b of json.buildings) if (!(b as { lmk?: string }).lmk) b.fr = 1; parisCorners(json.buildings, json.W, json.H); } // 160차 오스만 양식 · 164차 둥근 모서리 · 유리 건물
-  const fz = finalize({ id: json.id, W: json.W, H: json.H, tiles, buildings: json.buildings, props: json.props, lanes, door: json.door, spawn: json.spawn, attribution: json.attribution, shop: json.shop ?? true, edges: json.edges, origin: json.origin, city: json.city, homeAlley: json.homeAlley, home: json.home, stations: json.stations, hk: json.hk, harbour: json.harbour, paris: json.paris });
+  const fz = finalize({ id: json.id, W: json.W, H: json.H, tiles, buildings: json.buildings, props: json.props, lanes, door: json.door, spawn: json.spawn, attribution: json.attribution, shop: json.shop ?? true, edges: json.edges, origin: json.origin, city: json.city, homeAlley: json.homeAlley, home: json.home, stations: json.stations, hk: json.hk, harbour: json.harbour, paris: json.paris, ny: json.ny });
   if (json.city === 'paris') parisDoors(fz); // 174차
   return fz;
 }

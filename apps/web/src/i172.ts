@@ -2,7 +2,7 @@
  * 172차 — 호스텔(2층 침대 다인실) · 보석 가게(현실 장신구)
  */
 import type { Lang } from './i18n.ts';
-import { WON_RATE, HKD_RATE, EUR_RATE } from './items.ts';
+import { WON_RATE, HKD_RATE, EUR_RATE, USD_RATE } from './items.ts';
 
 export interface T172 {
   /** 호스텔 안내 데스크 아래 줄 */
@@ -52,4 +52,4 @@ export const X172: Record<Lang, T172> = {
 };
 
 /** 호스텔 다인실 침대 하룻밤 값 (바트로 적고 도시 돈으로 바꿔 보인다 — 도시 돈으로 딱 떨어지게): 방콕 ฿350 · 서울 ₩26,000 · 홍콩 HK$210 · 파리 €34 (호텔은 어디서나 ฿1,500) */
-export const HOSTEL_FEE: Record<'bkk' | 'seoul' | 'hk' | 'paris', number> = { bkk: 350, seoul: 26000 / WON_RATE, hk: 210 / HKD_RATE, paris: 34 / EUR_RATE };
+export const HOSTEL_FEE: Record<'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc', number> = { bkk: 350, seoul: 26000 / WON_RATE, hk: 210 / HKD_RATE, paris: 34 / EUR_RATE, nyc: 68 / USD_RATE }; // 187차 뉴욕 다인실 $68

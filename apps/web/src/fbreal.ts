@@ -3,7 +3,8 @@
  *   zones: 나오는 구역 · every: 쓰러진 뒤 다시 나올 수 있기까지(밀리초) · chance: 그때마다 나올 확률 · window: 정해진 시간에만 (사막메뚜기 — locust164.ts)
  */
 export const FB_REAL: Record<string, { zones: string[]; every: number; chance: number; window?: true }> = {
-  locust: { zones: ['paris-champs'], every: 23 * 3600e3, chance: 1, window: true }, // 164차 파리 사막메뚜기: 하루 한 번 30분 (locust164.ts) — 잡히면 그날은 끝
+  locust: { zones: ['paris-champs'], every: 23 * 3600e3, chance: 1, window: true },
+  gator: { zones: ['nyc-union'], every: 3 * 3600e3, chance: 0.35 }, // 187차 뉴욕 하수구 흰 악어 (가끔 맨홀에서 기어 나온다) // 164차 파리 사막메뚜기: 하루 한 번 30분 (locust164.ts) — 잡히면 그날은 끝
   loting: { zones: ['hk-harbour'], every: 3 * 3600e3, chance: 0.3 }, // 128차 홍콩 부두의 로팅 (가끔 바다에서 올라온다)
   mafiaboss: { zones: ['bkk-soi8-17', 'bkk-soi20-33', 'bkk-nana', 'bkk-phromphong'], every: 2 * 3600e3, chance: 0.3 },
   bkkeater: { zones: ['bkk-nana', 'bkk-phromphong'], every: 6 * 3600e3, chance: 0.2 },

@@ -111,7 +111,7 @@ export function upperFloors(b: Building) {
   if (b.w * b.d <= 2) return 0; // 118차: 한두 칸짜리 조각 건물은 단층 (지도 자료의 쪼가리가 굴뚝처럼 높이 솟던 것 — 소이 카우보이 입구 등)
   const lv = Math.max(1, Math.round((b.h - 16) / 15));
   // 57차: 강남 빌딩(사무·주거·호텔)은 테헤란로처럼 높게 (방콕은 여덟 층까지)
-  const cap = b.citytop ? 18 : b.zh ? 14 : b.kr && !b.ghost && (b.cat === 'office' || b.cat === 'condo' || b.cat === 'hotel' || TOWER.has(kindOf(b))) ? 16 : 8; // 113차 홍콩은 가게 건물도 높다
+  const cap = b.citytop ? 18 : b.ny ? (b.cat === 'office' || b.cat === 'condo' || b.cat === 'hotel' || TOWER.has(kindOf(b)) ? 14 : 9) : b.zh ? 14 : b.kr && !b.ghost && (b.cat === 'office' || b.cat === 'condo' || b.cat === 'hotel' || TOWER.has(kindOf(b))) ? 16 : 8; // 113차 홍콩은 가게 건물도 높다
   return Math.max(0, Math.min(b.old ?? cap, cap, lv - 1)); // 114차 달동네 곁은 낮은 빌라
 }
 export function buildingTop(b: Building, low = false) {
@@ -128,6 +128,15 @@ function groundKind(b: Building, face: Face, k: number, n: number, onSign: boole
     if (onSign && (SHOP_GLASS.has(kd) || SHOP_SHUTTER.has(kd))) return 'glass';
     if (onSign) return k === Math.floor((n - 1) / 2) ? 'lobby' : r() < 0.35 ? 'glass' : 'wall';
     return r() < 0.25 ? 'glass' : 'wall';
+  }
+  if (b.ny) {
+    // 187차 뉴욕: 간판 면은 차양 단 가게(가운데 칸) · 통유리 · 로비, 옆면은 벽돌 벽에 가끔 셔터 내린 가게 (방콕처럼 셔터가 줄지어 있지 않게)
+    if (onSign && LOBBY.has(kd)) return k % 4 === 1 || k % 4 === 2 ? 'lobby' : 'glass';
+    if (onSign && (b.cat === 'condo' || b.cat === 'hotel') && !(b as { pois?: unknown[] }).pois?.length) return k === Math.floor((n - 1) / 2) ? 'lobby' : 'glass';
+    if (onSign) return k === Math.floor((n - 1) / 2) && !SHOP_GLASS.has(kd) ? 'shop' : 'glass';
+    if (b.cat === 'office' || TOWER.has(kd)) return 'glass';
+    const x = r();
+    return x < 0.1 ? 'shop' : x < 0.26 ? 'closed' : 'wall';
   }
   if (b.kr) {
     // 57차 강남: 줄무늬 차양(파라솔처럼 보이던 것)과 셔터 없이 — 간판 면은 통유리 가게 · 로비, 옆면은 유리와 석재 벽
@@ -150,6 +159,7 @@ function groundKind(b: Building, face: Face, k: number, n: number, onSign: boole
 function upperKind(b: Building, k: number, f: number, colRand: number): string {
   if (b.old) return colRand < 0.5 ? 'plain' : colRand < 0.78 ? 'balcony' : colRand < 0.9 ? 'ac' : 'wall'; // 114차 달동네 곁 빌라 (커튼월 · 쇠창살 없이)
   if (b.cat === 'office' || TOWER.has(kindOf(b))) return 'curtain';
+  if (b.ny) return colRand < 0.08 ? 'wall' : colRand < 0.26 ? 'ac' : 'plain'; // 187차 뉴욕 벽돌 건물: 반듯한 창 · 창에 낀 에어컨 (쇠창살 · 발코니 없이)
   if (b.kr) {
     // 57차 강남: 쇠창살 창 없이 — 커튼월 유리 건물이 많고, 나머지는 반듯한 창 (실외기는 드물게)
     const bh = (hash(b.i0, b.j0) % 100) / 100;
@@ -169,7 +179,7 @@ function upperKind(b: Building, k: number, f: number, colRand: number): string {
 /** low = '건물 낮추기': 1층(간판 있는 층)과 옥상 난간만 그려 거리가 보이게 */
 /** 107차 현실 간판: 방콕은 태국 간판, 서울은 한국 간판 (sign2 = 위층 가게 — 한국은 모퉁이 세로 간판) */
 export interface SignOpt {
-  style?: 'th' | 'ko' | 'zh'; sign2?: string;
+  style?: 'th' | 'ko' | 'zh' | 'us'; sign2?: string;
   /** 165차: 간판 면 가운데 실제로 보이는 구간 (면 시작에서 잰 칸 수) — 겹치거나 맞붙은 건물에 가린 부분에 간판이 걸려 반쯤 잘려 보이던 것 */
   seg?: [number, number];
   /** 165차: 1층만 남긴 그림(내 곁에서 걷어낸 건물) — 옥상 설비(물탱크 · 실외기 · 계단실)는 진짜 옥상에만 있으니 그리지 않는다 */
@@ -260,12 +270,13 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
     [x, y] = P(i, j1, roofZ); put(`p-${topKind}-L`, x, y);
   }
   g.putImageData(img, 0, 0);
+  if (b.ny && nU >= 3 && b.cat !== 'office' && !TOWER.has(kd) && !opt.cut) nyFireEscapes(g, P, b, nU); // 187차 뉴욕 비상계단
   if (kd === 'bank' || hasBank(b)) bankFacade(g, P, b, night); // 49차 은행 겉모습
   // 옥상 설비 (색 그대로)
   if (b.cat !== 'ujusae' && !temple && w >= 2 && d >= 2 && !opt.cut) {
     const items: [string, number, number][] = [];
     if (b.cat === 'office' || nU >= 6) items.push(['stair-0', i0 + Math.max(1, w * 0.35), j0 + Math.max(1, d * 0.4)]);
-    if (b.cat !== 'office' && !b.kr && !b.zh) items.push(['tank-0', i0 + 0.8 + r() * (w - 1.6), j0 + 0.8 + r() * Math.max(0.1, d * 0.4)]); // 57차: 강남 옥상엔 파란 물탱크가 없다
+    if (b.cat !== 'office' && !b.kr && !b.zh && !b.ny) items.push(['tank-0', i0 + 0.8 + r() * (w - 1.6), j0 + 0.8 + r() * Math.max(0.1, d * 0.4)]); // 57차: 강남 옥상엔 파란 물탱크가 없다
     for (let n = 0; n < Math.min(3, Math.floor((w * d) / 12)); n++) items.push(['acbox-0', i0 + 0.6 + r() * (w - 1.2), j0 + 0.6 + r() * (d - 1.2)]);
     items.sort((a, c2) => a[1] + a[2] - (c2[1] + c2[2]));
     for (const [key, x, y] of items) {
@@ -274,6 +285,8 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
       const [px, py] = P(x, y, roofZ);
       g.drawImage(props.img, m[0], m[1], m[2], m[3], px + m[4], py + m[5], m[2], m[3]);
     }
+    // 187차 뉴욕: 옥상의 나무 물탱크 (네 다리 위 둥근 통 · 쇠테 · 원뿔 지붕) — 사무 빌딩 · 낮은 집은 없다
+    if (b.ny && b.cat !== 'office' && !TOWER.has(kd) && nU >= 4 && w >= 3 && d >= 3 && hash(i0 + 5, j0 + 9) % 3 !== 0) nyWaterTower(g, P, i0 + 0.9 + r() * (w - 1.8), j0 + 0.9 + r() * (d - 1.8), roofZ, night);
     // 앞 난간이 설비 아래를 가린다
     const img2 = g.getImageData(0, 0, W, H);
     for (let j = j0; j < j1; j++) { const [x, y] = P(i1, j + 1, roofZ); putTo(img2.data, W, H, `p-${topKind}-R`, x, y, pal); }
@@ -407,6 +420,26 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
           g.fillStyle = '#fff2c4'; g.fillRect(Math.round(bx) - 1, Math.round(by) - 1, 2, 2);
         }
       }
+    } else if (opt.style === 'us') {
+      // 187차 뉴욕 차양 간판: 가게 앞을 덮는 천 차양(앞으로 기울어 나온 윗면 · 늘어진 앞단) — 앞단에 흰 글씨, 헌책방은 붉은 차양
+      const s0 = 0.08, s1 = Math.min(span - 0.08, Math.max(2.4, Math.min(span, 6))), zt = GPX - 6, zb = GPX - 22, out = 0.42;
+      const awnCol = b.nybooks ? '#9c1e1e' : ['#1f3f2e', '#7a1d22', '#1e2c4e', '#2a2a2e', '#5a2a4a', '#8a5a1e'][hs % 6];
+      const B2 = (s: number, z: number, o: number) => (left ? P(i0 + sa + s, j1 + o, z) : P(i1 + o, j1 - sa - s, z));
+      // 윗면 (벽에서 앞으로 내려오는 천)
+      quad([B2(s0, zt + 2, 0), B2(s1, zt + 2, 0), B2(s1, zb + 6, out), B2(s0, zb + 6, out)], mix(awnCol, '#000000', 0.12));
+      quad([B2(s0, zt, 0), B2(s1, zt, 0), B2(s1, zb + 7, out - 0.02), B2(s0, zb + 7, out - 0.02)], awnCol);
+      if (hs % 3 === 1) for (let s = s0 + 0.2; s < s1 - 0.1; s += 0.4) quad([B2(s, zt, 0), B2(s + 0.2, zt, 0), B2(s + 0.2, zb + 7, out - 0.02), B2(s, zb + 7, out - 0.02)], mix(awnCol, '#f2ede0', 0.75)); // 줄무늬 천 (셋에 하나)
+      // 앞단 (늘어진 띠) · 글씨
+      quad([B2(s0, zb + 7, out), B2(s1, zb + 7, out), B2(s1, zb - 1, out), B2(s0, zb - 1, out)], mix(awnCol, '#000000', 0.25));
+      quad([B2(s0, zb + 6, out), B2(s1, zb + 6, out), B2(s1, zb, out), B2(s0, zb, out)], awnCol);
+      const [tx0, ty0] = B2((s0 + s1) / 2, zb + 1, out);
+      g.save(); g.translate(tx0, ty0); g.transform(1, left ? 0.5 : -0.5, 0, 1, 0, 0);
+      let fs = 9; g.font = `700 ${fs}px Georgia, 'Times New Roman', serif`; const room = (s1 - s0) * 35 - 6;
+      let txt = signText.toUpperCase(); while (fs > 6 && g.measureText(txt).width > room) { fs -= 1; g.font = `700 ${fs}px Georgia, 'Times New Roman', serif`; }
+      if (g.measureText(txt).width > room) { while (txt.length > 1 && g.measureText(txt + '…').width > room) txt = txt.slice(0, -1); txt += '…'; }
+      g.textAlign = 'center'; g.fillStyle = night ? '#fff6dc' : '#f8f4ea'; g.fillText(txt, 0, 0); g.restore();
+      // 밤: 차양 밑 진열창 불빛
+      if (night) { const [lx, ly] = B2((s0 + s1) / 2, GPX - 40, 0.1); const rg = g.createRadialGradient(lx, ly, 0, lx, ly, 26); rg.addColorStop(0, 'rgba(255,220,150,0.28)'); rg.addColorStop(1, 'rgba(255,220,150,0)'); g.fillStyle = rg; g.fillRect(lx - 26, ly - 26, 52, 52); }
     } else {
       const z0 = GPX - 22, z1 = GPX - 5;
       const s0 = 0.15, s1 = Math.min(span - 0.15, Math.max(2.2, Math.min(span, 4.5)));
@@ -418,6 +451,61 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
   }
   if (b.mafia) mafiaDoor(g, P, i0 + w / 2, j1, night); // 100차 간판 없는 사무실의 철문
   return { canvas: c, x: minX, y: topY, txt: textLayer(texts, TEXT_K, 32) };
+}
+// ───────────────────────── 187차 뉴욕: 비상계단 · 옥상 나무 물탱크 ─────────────────────────
+type PFn = (x: number, y: number, z: number) => [number, number];
+/** 비상계단: 앞면(+j)과 옆면(+i)의 몇 칸 — 층마다 쇠 발판 · 난간 · 다음 층으로 비스듬한 사다리 (2층부터 위까지) */
+function nyFireEscapes(g: CanvasRenderingContext2D, P: PFn, b: Building, nU: number) {
+  const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d;
+  const iron = '#18181b', ironL = '#3a3a40', ironS = 'rgba(0,0,0,0.22)';
+  const line = (a: [number, number], c: [number, number], col: string, lw = 1) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(a[0] + 0.5, a[1] + 0.5); g.lineTo(c[0] + 0.5, c[1] + 0.5); g.stroke(); };
+  const poly = (pts: [number, number][], col: string) => { g.fillStyle = col; g.beginPath(); g.moveTo(...pts[0]); for (const p of pts.slice(1)) g.lineTo(...p); g.closePath(); g.fill(); };
+  const h = (a: number, c: number) => { let x = (a * 374761393 + c * 668265263) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) % 1000; };
+  const faces: ('L' | 'R')[] = [];
+  if (w >= 3) faces.push('L');
+  if (d >= 4 && h(i0, j0) % 2 === 0) faces.push('R');
+  for (const face of faces) {
+    const n = face === 'L' ? w : d;
+    const a = Math.max(0.3, Math.min(n - 2.3, 0.5 + (h(i0 + 3, j0 + (face === 'L' ? 1 : 2)) % 100) / 100 * (n - 2.6))), len = Math.min(2, n - a - 0.2);
+    const Q = (s: number, z: number, o: number): [number, number] => (face === 'L' ? P(i0 + s, j1 + o, z) : P(i1 + o, j1 - s, z));
+    const o = 0.34;
+    for (let f = 1; f < nU; f++) {
+      const z = GPX + f * UPX + 1;
+      poly([Q(a, z - 2, o), Q(a + len, z - 2, o), Q(a + len, z - 2, 0), Q(a, z - 2, 0)], ironS);
+      poly([Q(a, z, 0), Q(a + len, z, 0), Q(a + len, z, o), Q(a, z, o)], iron);
+      line(Q(a, z + 1, o), Q(a + len, z + 1, o), ironL);
+      line(Q(a, z + 12, o), Q(a + len, z + 12, o), iron); // 난간
+      for (let s = a; s <= a + len + 0.01; s += 0.25) line(Q(s, z, o), Q(s, z + 12, o), iron);
+      line(Q(a, z + 12, o), Q(a, z + 12, 0), iron); line(Q(a + len, z + 12, o), Q(a + len, z + 12, 0), iron);
+      // 다음 층으로 오르는 사다리 (번갈아 기울기)
+      if (f < nU - 1) { const [sa, sb] = f % 2 ? [a + 0.15, a + len - 0.35] : [a + len - 0.15, a + 0.35]; line(Q(sa, z, o - 0.1), Q(sb, z + UPX, o - 0.1), iron, 2); for (let t = 0.15; t < 1; t += 0.17) { const s = sa + (sb - sa) * t, zz = z + UPX * t; line(Q(s - 0.05, zz, o - 0.16), Q(s + 0.05, zz, o - 0.04), ironL); } }
+    }
+    // 맨 아래 발판의 접힌 사다리
+    const z1 = GPX + UPX + 1; line(Q(a + len - 0.2, z1, o - 0.05), Q(a + len - 0.2, z1 - 34, o - 0.05), iron, 2); line(Q(a + len - 0.05, z1, o - 0.05), Q(a + len - 0.05, z1 - 34, o - 0.05), iron, 2);
+    for (let zz = z1 - 6; zz > z1 - 34; zz -= 6) line(Q(a + len - 0.2, zz, o - 0.05), Q(a + len - 0.05, zz, o - 0.05), iron);
+  }
+}
+/** 옥상 나무 물탱크: 쇠 다리 넷 · 나무 통(세로 판자 · 쇠테 둘) · 원뿔 지붕 · 밤엔 어두운 실루엣 */
+function nyWaterTower(g: CanvasRenderingContext2D, P: PFn, x: number, y: number, roofZ: number, night: boolean) {
+  const [cx, cy] = P(x, y, roofZ);
+  const rx = 13, ry = 6.5, legH = 16, bodyH = 30;
+  const dim = (c: string) => (night ? mix(c, '#101420', 0.55) : c);
+  const wood = dim('#7a5638'), woodD = dim('#5a3e26'), woodL = dim('#9a7450'), hoop = dim('#2a2624'), roof = dim('#3a3430'), roofL = dim('#5a524a');
+  g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(cx, cy, rx + 3, ry + 1.5, 0, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = dim('#24221f'); g.lineWidth = 2;
+  for (const [dx, dy] of [[-rx + 3, -1], [rx - 3, -1], [-4, ry - 1], [4, -ry + 1]]) { g.beginPath(); g.moveTo(cx + dx, cy + dy); g.lineTo(cx + dx * 0.9, cy + dy - legH); g.stroke(); }
+  g.lineWidth = 1; g.beginPath(); g.moveTo(cx - rx + 3, cy - legH * 0.5); g.lineTo(cx + rx - 3, cy - legH * 0.5); g.stroke();
+  const by = cy - legH; // 통 밑
+  g.fillStyle = woodD; g.beginPath(); g.ellipse(cx, by, rx, ry, 0, 0, Math.PI); g.fill();
+  g.fillStyle = wood; g.fillRect(cx - rx, by - bodyH, rx * 2, bodyH);
+  for (let k = -rx + 2; k < rx; k += 3) { g.fillStyle = k < -rx / 3 ? woodL : k > rx / 2 ? woodD : wood; g.fillRect(cx + k, by - bodyH, 1, bodyH); }
+  g.fillStyle = woodD; g.fillRect(cx + rx * 0.55, by - bodyH, rx * 0.45, bodyH);
+  for (const t of [0.22, 0.72]) { g.strokeStyle = hoop; g.lineWidth = 1.5; g.beginPath(); g.ellipse(cx, by - bodyH * t, rx, ry, 0, 0, Math.PI); g.stroke(); }
+  const ty = by - bodyH;
+  g.fillStyle = woodL; g.beginPath(); g.ellipse(cx, ty, rx, ry, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = roof; g.beginPath(); g.moveTo(cx - rx - 1, ty); g.lineTo(cx, ty - 15); g.lineTo(cx + rx + 1, ty); g.ellipse(cx, ty, rx + 1, ry, 0, 0, Math.PI); g.fill();
+  g.fillStyle = roofL; g.beginPath(); g.moveTo(cx - rx - 1, ty); g.lineTo(cx, ty - 15); g.lineTo(cx - 2, ty + 2); g.closePath(); g.fill();
+  g.fillStyle = hoop; g.fillRect(cx - 1, ty - 18, 2, 4);
 }
 // ───────────────────────── 160차 파리: 오스만 양식 건물 ─────────────────────────
 // 구운 조각(frbld): 1층+중이층 · 위층 다섯(1층 창 · 귀족층 발코니 · 창 · 창 · 5층 발코니) · 처마 돌림띠 · 지붕창. 망사르드 지붕은 면으로 그린다.

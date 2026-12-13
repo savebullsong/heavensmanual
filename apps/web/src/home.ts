@@ -5,9 +5,11 @@ import type { Zone, Building, Furn } from './zone.ts';
 import { walkable, tileAt } from './zone.ts';
 import type { Lang } from './i18n.ts';
 
-export type EstateCity = 'bkk' | 'seoul' | 'hk';
+/** 187차 뉴욕: 콘도(nyc) · 14번가 스튜디오 한 칸(nycroom) — 비싼 동네는 방 한 칸도 사고판다 */
+export type EstateCity = 'bkk' | 'seoul' | 'hk' | 'nyc' | 'nycroom';
 /** 집값 (바트 셈 · 서울은 ₩1 = ฿1/40 이라 ₩3,500,000,000 = ฿87,500,000) */
-export const HOME_PRICE: Record<EstateCity, number> = { bkk: 1_200_000, seoul: 87_500_000, hk: 12_800_000 / 0.22 }; // 116차 홍콩: 코즈웨이베이 하버 뷰 HK$12,800,000 (HK$1 = ฿1/0.22 · 30평 남짓에 서울 강남의 3분의 2 값)
+export const HOME_PRICE: Record<EstateCity, number> = { bkk: 1_200_000, seoul: 87_500_000, hk: 12_800_000 / 0.22, nyc: 3_250_000 * 35, nycroom: 835_000 * 35 }; // 116차 홍콩: 코즈웨이베이 하버 뷰 HK$12,800,000 (HK$1 = ฿1/0.22 · 30평 남짓에 서울 강남의 3분의 2 값)
+// 187차 뉴욕 (USD $1 = ฿35): 유니언스퀘어 공원 쪽 투베드 콘도 $3,250,000 · 14번가 스튜디오 $835,000 (2025년 유니언스퀘어 스튜디오 실거래 $775,000~$869,000)
 
 type Slot = 'bed' | 'sofa' | 'tv' | 'table' | 'fridge' | 'washer' | 'shelf' | 'wardrobe' | 'mirror' | 'lamp' | 'rug' | 'plant' | 'treadmill' | 'safe' | 'lowtable' | 'punchbag';
 export interface FurnDef { key: string; slot: Slot; tier: number; price: number; name: Record<Lang, string> }
@@ -152,6 +154,8 @@ type Nm = { n: string; nko: string; nth: string; nen: string };
 const NAMES: Record<EstateCity, { home: Nm; furn: Nm; tools: Nm; dojo: Nm }> = {
   bkk: { home: { n: 'The Asok Residence', nko: '더 아속 레지던스', nth: 'ดิ อโศก เรสซิเดนซ์', nen: 'The Asok Residence' }, furn: { n: 'Baan Living', nko: '반 리빙 가구', nth: 'บ้านลิฟวิ่ง', nen: 'Baan Living Furniture' }, tools: { n: 'สินไทย ฮาร์ดแวร์', nko: '신타이 철물점', nth: 'สินไทย ฮาร์ดแวร์', nen: 'Sin Thai Hardware' } , dojo: { n: 'ค่ายมวยศิษย์อโศก', nko: '싯아속 무에타이 체육관', nth: 'ค่ายมวยศิษย์อโศก', nen: 'Sit Asok Muay Thai' } },
   seoul: { home: { n: '역삼 센트럴 하이츠', nko: '역삼 센트럴 하이츠', nth: 'ยอกซัม เซ็นทรัล ไฮทส์', nen: 'Yeoksam Central Heights' }, furn: { n: '논현 리빙 가구', nko: '논현 리빙 가구', nth: 'นนฮยอน ลิฟวิ่ง', nen: 'Nonhyeon Living Furniture' }, tools: { n: '역삼 철물점', nko: '역삼 철물점', nth: 'ร้านฮาร์ดแวร์ยอกซัม', nen: 'Yeoksam Hardware' } , dojo: { n: '역삼 태권도장', nko: '역삼 태권도장', nth: 'โรงฝึกเทควันโดยอกซัม', nen: 'Yeoksam Taekwondo' } },
+  nyc: { home: { n: 'Union Park Residences', nko: '유니언 파크 레지던스', nth: 'ยูเนียนพาร์ก เรสซิเดนซ์', nen: 'Union Park Residences' }, furn: { n: 'Brownstone Living', nko: '브라운스톤 리빙 가구', nth: 'บราวน์สโตน ลิฟวิ่ง', nen: 'Brownstone Living Furniture' }, tools: { n: 'Crosstown Hardware', nko: '크로스타운 철물점', nth: 'ร้านฮาร์ดแวร์ครอสทาวน์', nen: 'Crosstown Hardware' }, dojo: { n: 'Uppercut Boxing Club', nko: '어퍼컷 복싱 클럽', nth: 'ยิมมวยสากลอัปเปอร์คัต', nen: 'Uppercut Boxing Club' } },
+  nycroom: { home: { n: '14th Street Studios', nko: '14번가 스튜디오', nth: 'สตูดิโอถนนที่ 14', nen: '14th Street Studios' }, furn: { n: '', nko: '', nth: '', nen: '' }, tools: { n: '', nko: '', nth: '', nen: '' }, dojo: { n: '', nko: '', nth: '', nen: '' } },
   hk: { home: { n: '銅鑼灣海景閣 Causeway Harbour Court', nko: '코즈웨이 하버 코트', nth: 'คอสเวย์ ฮาร์เบอร์ คอร์ท', nen: 'Causeway Harbour Court' }, furn: { n: '利園傢俬 Lee Garden Living', nko: '리가든 리빙 가구', nth: 'ลีการ์เดน ลิฟวิ่ง', nen: 'Lee Garden Living' }, tools: { n: '永發五金 Wing Fat Hardware', nko: '윙팟 철물점', nth: 'ร้านฮาร์ดแวร์วิงฟัต', nen: 'Wing Fat Hardware' }, dojo: { n: '詠春拳館 Wing Chun Kwoon', nko: '영춘권 도장', nth: 'สำนักหมัดหย่งชุน', nen: 'Wing Chun Kwoon' } },
 };
 /** 건물 앞(간판 면)에 걸어 설 수 있는 칸이 있으면 그 면 */
@@ -165,7 +169,7 @@ function openFace(z: Zone, b: Building): 'left' | 'right' | null {
  * 아속(bkk-asok)과 강남(seoul-gangnam)에만
  */
 export function designateHomes(z: Zone) {
-  const city: EstateCity | null = z.id === 'bkk-asok' ? 'bkk' : z.id === 'seoul-gangnam' ? 'seoul' : z.id === 'hk-causeway' ? 'hk' : null; // 116차 홍콩에도 집 · 가구점 · 철물점 · 도장
+  const city: EstateCity | null = z.id === 'bkk-asok' ? 'bkk' : z.id === 'seoul-gangnam' ? 'seoul' : z.id === 'hk-causeway' ? 'hk' : z.id === 'nyc-union' ? 'nyc' : null; // 187차 뉴욕 // 116차 홍콩에도 집 · 가구점 · 철물점 · 도장
   if (!city || z.buildings.some((b) => b.cat === 'estate')) return;
   const d0 = z.door;
   type B = Building & { pois?: { t: string; n?: string; nko?: string; nth?: string; nen?: string }[]; estate?: EstateCity };
@@ -203,6 +207,17 @@ export function designateHomes(z: Zone) {
     dojo.b.cat = 'shop';
     dojo.b.sign = dojo.face!;
     dojo.b.pois = [{ t: 'dojo', ...NAMES[city].dojo }];
+  }
+  // 187차 뉴욕: 비싼 동네는 방 한 칸도 판다 — 콘도와 다른, 오래된 벽돌 건물 하나가 '14번가 스튜디오' (원룸 분양)
+  if (city === 'nyc') {
+    const room = free.filter((x) => x !== home && x !== shop && x !== tools && x !== dojo && x.b.w * x.b.d >= 16 && x.b.w * x.b.d <= 120 && x.dist >= 8 && x.dist <= 45 && x.b.cat !== 'office')
+      .sort((a, b) => Math.abs(a.dist - 15) - Math.abs(b.dist - 15) || a.k - b.k)[0];
+    if (room) {
+      room.b.cat = 'estate';
+      room.b.estate = 'nycroom';
+      room.b.sign = room.face!;
+      room.b.pois = [{ t: 'residence', ...NAMES.nycroom.home }];
+    }
   }
   // 40차: 서울 집 가까운 골목의 낮은 벽돌집 하나가 '유내 미용실' — 간판은 그대로인데, 지금은 유내를 모르는 사람이 가위를 든다
   if (city === 'seoul') {

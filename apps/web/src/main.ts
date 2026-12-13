@@ -4,6 +4,7 @@ import { savePng, recordGif, saveBlob, stamp } from './capture.ts'; // 151차
 import { X151 } from './i151.ts';
 import { X163 } from './i163.ts';
 import { X164 } from './i164.ts'; // 164차 파리 도시 체계
+import { X187 } from './i187.ts'; // 187차 뉴욕 유니언스퀘어
 import { X165 } from './i165.ts'; // 165차 택시 기사 · 난간 너머
 import { locustOn } from './locust164.ts'; // 164차 사막메뚜기
 import { FB_REAL } from './fbreal.ts'; // 166차: 서버와 같은 표
@@ -20,7 +21,7 @@ import { Dialog } from './dialog.ts';
 import { openLookPanel, lookPanelInsets, type WearOpt, type LookPick } from './lookpanel.ts';
 import { itemHint } from './itemhints.ts';
 import { NATIONS, CITIES, homeNationOf, nationById, nationName, isForeignIn, deviceNation, FOREIGN_WAGE, FOREIGN_INTEREST, VISA_FEE, VAT_RATE, type City as NatCity } from './nation.ts';
-import { WON_RATE, ITEMS, ARMOR_SLOT, STORES, menuFor, itemByKey, iconFor, itemIcon, itemGroup, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, HKD_RATE, EUR_RATE, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
+import { WON_RATE, ITEMS, ARMOR_SLOT, STORES, menuFor, itemByKey, iconFor, itemIcon, itemGroup, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, HKD_RATE, EUR_RATE, USD_RATE, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
 import * as net from './net.ts';
 import { renderAd, fitAdImage, AD_W, AD_H, drawAdGuide } from './billboard.ts';
 import { startGameCfg, bankRates, dropCfg, xchCfg, xchW, hungerCfg } from './gamecfg.ts';
@@ -498,15 +499,16 @@ const SEOUL_IDS = ['seoul-seocho', 'seoul-gangnam', 'seoul-yeoksam', 'seoul-rena
 // 113차: 홍콩은 작은 도시 — 코즈웨이베이 한 구역 (우주새 없음 · 처음 서는 곳은 헤네시 로드 백화점 사거리)
 const HK_IDS = ['hk-causeway', 'hk-harbour']; // 128차: 코즈웨이베이 북쪽 부두(피풍당) — 코즈웨이베이 북쪽 끝 줄로 걸어 올라간다
 const PARIS_IDS = ['paris-champs']; // 164차: 파리가 도시가 되었다 (비행편 · 유로 · 택시 · 날씨)
-const ALL_ZONES = [...ZONE_IDS, ...SEOUL_IDS, ...HK_IDS, ...PARIS_IDS];
+const NYC_IDS = ['nyc-union']; // 187차: 뉴욕 유니언스퀘어 한 구역 (우주새 · 집 · 스튜디오 · 옥상 바 · 날마다 바뀌는 시위)
+const ALL_ZONES = [...ZONE_IDS, ...SEOUL_IDS, ...HK_IDS, ...PARIS_IDS, ...NYC_IDS];
 /** 160차: 시험 구역 (관리자만). 지도 · 망원경 · 도시 목록에는 넣지 않는다 — 164차 파리가 도시로 나가 지금은 비었다 */
 const TEST_ZONES: string[] = [];
 const testZoneOk = (id: string) => TEST_ZONES.includes(id) && (!!net.account()?.admin || import.meta.env.DEV);
-const homeZone = () => (state.region === 'seoul' ? 'seoul-gangnam' : state.region === 'hk' ? 'hk-causeway' : state.region === 'paris' ? 'paris-champs' : 'bkk-asok');
+const homeZone = () => (state.region === 'seoul' ? 'seoul-gangnam' : state.region === 'hk' ? 'hk-causeway' : state.region === 'paris' ? 'paris-champs' : state.region === 'nyc' ? 'nyc-union' : 'bkk-asok');
 /** 164차: 우주새가 없는 도시 (홍콩 · 파리) — 하루 넘게 비워도 거리의 그 자리에서 · 자리를 잃으면 그 도시 첫 자리로 */
 const noUjusae = (r: string | undefined) => r === 'hk' || r === 'paris';
 /** 113차: 구역의 도시 (도시 표시가 없으면 방콕) */
-const cityOfZone = (z: { city?: string } | null | undefined): 'bkk' | 'seoul' | 'hk' | 'paris' => (z?.city === 'seoul' ? 'seoul' : z?.city === 'hk' ? 'hk' : z?.city === 'paris' ? 'paris' : 'bkk');
+const cityOfZone = (z: { city?: string } | null | undefined): 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' => (z?.city === 'seoul' ? 'seoul' : z?.city === 'hk' ? 'hk' : z?.city === 'paris' ? 'paris' : z?.city === 'nyc' ? 'nyc' : 'bkk');
 const zoneCache = new Map<string, Promise<Zone>>();
 function loadZone(id: string): Promise<Zone> {
   if (id === HEAVEN_ID) { let h = zoneCache.get(id); if (!h) zoneCache.set(id, (h = Promise.resolve(heavenZone()))); return h; } // 35차: 천국 1층은 구름 위에 따로 짓는다
@@ -1522,7 +1524,7 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
  * 관리자: 지옥 n층 휴식 마을로 바로 옮겨 간다 (지도 확인용). 지옥 밖(현실·천국·귀신)에서 왔으면 그 세계를 적어 두고
  * '원래 세계로' 단추로 돌아간다 — 환생이 아니라 시찰에서 돌아오는 것이라 몸·돈·업은 그대로다
  */
-function adminTeleport(to: number | 'back' | 'heaven' | 'bkk' | 'seoul' | 'hk' | 'paris' | 'goat' | 'border' | 'terrace' | 'hlobby' | 'home' | 'condo' | 'apt' | 'random') {
+function adminTeleport(to: number | 'back' | 'heaven' | 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'goat' | 'border' | 'terrace' | 'hlobby' | 'home' | 'condo' | 'apt' | 'random') {
   if (!net.account()?.admin || busy || dlg.isOpen) return;
   document.querySelector('.set-panel')?.remove();
   closeMenus();
@@ -1556,7 +1558,7 @@ function adminTeleport(to: number | 'back' | 'heaven' | 'bkk' | 'seoul' | 'hk' |
   }
   // 시찰을 떠나기 전 세계를 기억한다 (이미 시찰 중이면 처음 세계를 그대로)
   if (!state.adminTrip) state.adminTrip = realm() as 'real' | 'ghost' | 'heaven' | 'hell';
-  if (to === 'bkk' || to === 'seoul' || to === 'hk' || to === 'paris') { // 164차: 파리도 도시 이동 (그 도시에 사는 것으로)
+  if (to === 'bkk' || to === 'seoul' || to === 'hk' || to === 'paris' || to === 'nyc') { // 164차 · 187차 뉴욕: 파리도 도시 이동 (그 도시에 사는 것으로)
     // 25차: 관리자 도시 이동 — 그 도시의 우주새 문 앞 (현실로) · 113차 홍콩은 백화점 사거리
     state.region = to;
     if (realm() !== 'real') { setRealm('real'); delete state.adminTrip; }
@@ -1990,6 +1992,7 @@ const hooks: WorldHooks = {
   mallSpot(kind) { void mallSpot(kind); }, // 52차 실내 몰
   cab(where) { void (where === 'back' ? cabBack() : cabTalk('rank')); }, // 87차 택시 기사 · 89차 시내 어디든
   parisArrest() { void parisArrest(); }, // 169차 진압 경찰에게 연행
+  nyEvil() { const d = state.deeds ?? { good: 0, evil: 0 }; return (d.evil ?? 0) > (d.good ?? 0) + 5; }, // 187차 뉴욕 자경단원: 악업이 선업보다 뚜렷이 많은 사람만 노린다
   hk(role, name) { void hkTalk(role, name); }, // 113차 홍콩 거리 사람
   ward() { return (state.hkWard ?? 0) > Date.now(); }, // 113차 타소인
   cabHail() { void cabTalk('street'); }, // 89차 길에서 불러 세운 택시
@@ -2395,8 +2398,10 @@ let salesMet = false;
 async function salesTalk() {
   if (busy || dlg.isOpen || !salesAt) return;
   const at = salesAt, city = at.city, X = X125[lang()].sales, price = HOME_PRICE[city];
+  const NY = city === 'nyc' || city === 'nycroom' ? X187[lang()].sales : null; // 187차 뉴욕 콘도 · 14번가 스튜디오
+  const about = NY ? NY.about[city as 'nyc' | 'nycroom'] : X.about[city as 'bkk' | 'seoul' | 'hk'], unit = NY ? NY.unit[city as 'nyc' | 'nycroom'] : X.unit[city as 'bkk' | 'seoul' | 'hk'], unitShort = NY ? NY.unitShort[city as 'nyc' | 'nycroom'] : X.unitShort[city as 'bkk' | 'seoul' | 'hk'];
   const bal = () => Math.floor(state.bank ?? 0);
-  const fill = (s2: string) => s2.replace(/\{name\}/g, at.name).replace(/\{p\}/g, moneyText(price)).replace(/\{b\}/g, moneyText(bal())).replace(/\{r\}/g, moneyText(Math.max(0, bal() - price))).replace(/\{n\}/g, moneyText(Math.max(0, price - bal()))).replace(/\{unit\}/g, X.unitShort[city]);
+  const fill = (s2: string) => s2.replace(/\{name\}/g, at.name).replace(/\{p\}/g, moneyText(price)).replace(/\{b\}/g, moneyText(bal())).replace(/\{r\}/g, moneyText(Math.max(0, bal() - price))).replace(/\{n\}/g, moneyText(Math.max(0, price - bal()))).replace(/\{unit\}/g, unitShort);
   busy = true;
   dlg.open({ name: X.title, exit: true });
   if (!salesMet) { salesMet = true; for (const l of X.hello) { await dlg.say(fill(l)); if (dlg.cancelled) { endTalk(); return; } } }
@@ -2406,8 +2411,8 @@ async function salesTalk() {
     const short = bal() < price;
     const c = await dlg.choose([X.mAbout, X.mUnit, X.mPay, fill(short ? X.mShort : X.mBuy), X.mBye], short ? [3] : []);
     if (c < 0 || c === 4 || dlg.cancelled) { if (!dlg.cancelled) await dlg.say(pick(X.bye)); break; }
-    if (c === 0) { for (const l of X.about[city]) await dlg.say(fill(l)); }
-    else if (c === 1) { for (const l of X.unit[city]) await dlg.say(fill(l)); }
+    if (c === 0) { for (const l of about) await dlg.say(fill(l)); }
+    else if (c === 1) { for (const l of unit) await dlg.say(fill(l)); }
     else if (c === 2) { for (const l of X.pay) await dlg.say(fill(l)); await dlg.say(fill(X.payBal)); await dlg.say(fill(short ? X.payShort : X.payOk)); }
     else if (c === 3 && !short) {
       await dlg.say(fill(X.confirm));
@@ -2526,9 +2531,10 @@ async function openFurnStore(name: string) {
   // 47차: 천국 가구점의 가구는 구름 위 내 오두막에 놓인다 (집이 늘 있다) · 판매 탭에서 팔거나 철거
   const heaven = realm() === 'heaven';
   const homes = state.homes ?? {};
-  const hasHome = heaven || !!(homes.bkk || homes.seoul || homes.hk);
+  const hasHome = heaven || !!(homes.bkk || homes.seoul || homes.hk || homes.nyc); // 187차 뉴욕 콘도 (14번가 스튜디오는 가구가 딸려 있어 따로 놓지 않는다)
   const mine = () => (heaven ? (state.hfurn ??= []) : (state.furn ??= []));
-  el.querySelector('.store-line')!.textContent = heaven ? L.furnLineHeaven : hasHome ? L.furnLine : L.furnNoHome;
+  const noHomeLine = homes.nycroom ? X187[lang()].studioNoPlan : L.furnNoHome; // 187차: 14번가 스튜디오만 가진 사람 — '집이 없다'가 아니라 '가구가 딸린 원룸'
+  el.querySelector('.store-line')!.textContent = heaven ? L.furnLineHeaven : hasHome ? L.furnLine : noHomeLine;
   (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => el.remove();
   const list = el.querySelector('.menu-list')!;
   const tabs = el.querySelector('.store-tabs')!;
@@ -2583,7 +2589,7 @@ async function openFurnStore(name: string) {
       row.append(nm, ef, pr);
       row.onclick = () => {
         if (owned) return;
-        if (!hasHome) { toast(L.furnNoHome); return; }
+        if (!hasHome) { toast(noHomeLine); return; }
         if ((state.wallet ?? 0) < f.price) { toast(L.noMoney); return; }
         placeOf(heaven ? 'hut' : 'home'); // 59차: 예전 배치를 먼저 옮겨 두고 (새 가구가 저절로 놓이지 않게)
         state.wallet = (state.wallet ?? 0) - f.price;
@@ -2711,7 +2717,7 @@ const ROOF_DRINK = 350;
 let roofDrinkAt = 0;
 /** 개발용: 다음 주사위를 정해 둔다 (true 미끄러짐 · false 버팀) · 떨어진 뒤 살고 죽음 */
 let roofSlipForce: boolean | null = null, roofDeadForce: boolean | null = null;
-const roofCity = (): RoofCity => (world?.zone.interior?.roof ?? 'seoul') as RoofCity;
+const roofCity = (): RoofCity => (world?.zone.interior?.roofCity ?? world?.zone.interior?.roof ?? 'seoul') as RoofCity; // 187차 뉴욕
 async function roofTalk() {
   if (busy || dlg.isOpen || world?.zone.interior?.kind !== 'citytop') return;
   const X8 = X158[lang()], rc = roofCity();
@@ -2871,7 +2877,7 @@ function resumeRoofFall() {
 function localizeRoom(info: NonNullable<Zone['interior']>, outer: Zone) {
   if (outer.hell || outer.interior || realm() !== 'real' || !info.from.bd) return;
   const c = cityOfZone(outer);
-  if (c === 'paris') { const pp = mainPoi(info.from.bd); if (pp?.n) info.localName = pp.n; return; } // 164차 파리: 안쪽 간판도 프랑스어 가게 이름 그대로 (태국어로 옮겨 적던 것)
+  if (c === 'paris' || c === 'nyc') { const pp = mainPoi(info.from.bd); if (pp?.n) info.localName = pp.n; return; } // 187차 뉴욕: 영어 간판 그대로 // 164차 파리: 안쪽 간판도 프랑스어 가게 이름 그대로 (태국어로 옮겨 적던 것)
   const loc = c === 'hk' ? 'zh' : c === 'seoul' ? 'ko' : 'th';
   info.loc = loc;
   const bd = info.from.bd, pois = (bd as { pois?: Parameters<typeof signName>[0][] }).pois ?? [];
@@ -2914,7 +2920,7 @@ function openRoom(z: Zone, chaser: { monster: boolean; hp: number } | null, work
   joinNet(w); // 179차: 파티 · 길드는 같은 건물 안에서 함께 (혼자면 들어가지 않는다)
   if (!quiet) showPlace(z.interior!.name, '');
   if (z.interior!.kind === 'rebirth') void boothArrive(); // 123차: 지옥 로비 들머리 반납 창구
-  if (z.interior!.kind === 'citytop') setTimeout(() => { if (world?.zone.interior?.kind === 'citytop') world.thought(X158[lang()].roofIn[(world.zone.interior.roof ?? 'seoul') as RoofCity], 'rest'); }, 900); // 158차 옥상에 올라선 첫 숨
+  if (z.interior!.kind === 'citytop') setTimeout(() => { if (world?.zone.interior?.kind === 'citytop') world.thought(X158[lang()].roofIn[(world.zone.interior.roofCity ?? world.zone.interior.roof ?? 'seoul') as RoofCity], 'rest'); }, 900); // 158차 옥상에 올라선 첫 숨
   if (work) toast(t().workInside);
   else if (z.interior!.rest && !['terrace', 'goatroom', 'hhome', 'myhome'].includes(z.interior!.kind) && !restSeen.has(z.interior!.kind)) { restSeen.add(z.interior!.kind); toast(t().restRoom, 'good'); } // 59차: 같은 종류의 쉬는 곳은 한 번만 알린다 // 59차: 내 집 · 오두막은 들어갈 때마다 '쉬는 곳' 알림을 띄우지 않는다
 }
@@ -6572,7 +6578,8 @@ async function ghostParrot() {
  *  파리 = 프랑스 SMIC 시간당 €12.31 (2026-06-01부터) · 홍콩 = 법정 최저임금 HK$43.1 (2026-05-01부터) · 서울 = ₩10,320 (SEOUL_WAGE) */
 const PARIS_WAGE = 12.31 / EUR_RATE / WAGE_PER_HOUR;
 const HK_WAGE = 43.1 / HKD_RATE / WAGE_PER_HOUR;
-const jobMul = (city?: string) => (city === 'paris' ? PARIS_WAGE : city === 'hk' ? HK_WAGE : city === 'seoul' ? SEOUL_WAGE : 1); // 164차 파리 · 홍콩도 서울 쪽이던 것 → 170차: 그 나라 최저임금
+const NYC_WAGE = 17 / USD_RATE / WAGE_PER_HOUR; // 187차 뉴욕시 최저임금 $17.00 (2026)
+const jobMul = (city?: string) => (city === 'paris' ? PARIS_WAGE : city === 'nyc' ? NYC_WAGE : city === 'hk' ? HK_WAGE : city === 'seoul' ? SEOUL_WAGE : 1); // 164차 파리 · 홍콩도 서울 쪽이던 것 → 170차: 그 나라 최저임금
 /** 지금 서 있는 거리 (건물 안이면 바깥 거리) */
 function outerZone(): Zone | null { return world?.zone.interior ? street?.zone ?? null : world?.zone ?? null; }
 function isMyJob(z: Zone, b: Building) { const j = state.job; return !!j && j.z === z.id && j.i0 === b.i0 && j.j0 === b.j0; }
@@ -6643,7 +6650,7 @@ function jobTickWork(dt: number): 'go' | 'done' | 'none' {
     const n = j.owed; j.owed = 0; j.sec = 0;
     payJob(n, L.jobDone);
     if (j.kind === 'airport') { // 122차 공항: 8시간을 채우면 회사가 왕복 택시비를 내준다 (수수료 없이)
-      const fare = 2 * CAB_FARE[(j.city === 'seoul' || j.city === 'hk' || j.city === 'paris' ? j.city : 'bkk') as City];
+      const fare = 2 * CAB_FARE[(j.city === 'seoul' || j.city === 'hk' || j.city === 'paris' || j.city === 'nyc' ? j.city : 'bkk') as City];
       state.wallet = (state.wallet ?? 0) + fare; ecoLog('earn', 'work', fare);
       setTimeout(() => toast(TRAIT_TX[lang()].airportFare.replace('{n}', moneyText(fare)), 'good'), 700);
     }
@@ -6730,14 +6737,14 @@ function jobTarget(k: number): JobTarget | null {
     if (world?.zone.interior?.kind !== 'airport') return null;
     const city = hereCity(), mul = jobMul(city), po = airportPosting(city, mul);
     if (!po) return null;
-    return { zid: airportKey(city), i0: AIRPORT_K, j0: AIRPORT_K, key: `${airportKey(city)}:${AIRPORT_K},${AIRPORT_K}`, city, mul, po, pl: city === 'seoul' ? 'ko' : city === 'hk' || city === 'paris' ? 'en' : 'th', name: (l) => dictFor(l).airportOf[city], role: () => '' }; // 하는 일은 위 꼬리표(공항 지상직)에 한 번만
+    return { zid: airportKey(city), i0: AIRPORT_K, j0: AIRPORT_K, key: `${airportKey(city)}:${AIRPORT_K},${AIRPORT_K}`, city, mul, po, pl: city === 'seoul' ? 'ko' : city === 'hk' || city === 'paris' || city === 'nyc' ? 'en' : 'th', name: (l) => dictFor(l).airportOf[city], role: () => '' }; // 하는 일은 위 꼬리표(공항 지상직)에 한 번만
   }
   const z = outerZone(), b = z?.buildings[k];
   if (!z || !b) return null;
   const mul = jobMul(z.city), po = postingAt(z.id, b, mul);
   if (!po) return null;
   // 120차: 공고는 그 가게가 붙인 종이 — 그 나라 말로만 (서울 한국어 · 방콕 태국어 · 홍콩 영어)
-  const pl: Lang = cityOfZone(z) === 'seoul' ? 'ko' : cityOfZone(z) === 'hk' || cityOfZone(z) === 'paris' ? 'en' : 'th'; // 164차 파리 공고는 영어로 (프랑스어는 게임 언어에 없다)
+  const pl: Lang = cityOfZone(z) === 'seoul' ? 'ko' : cityOfZone(z) === 'hk' || cityOfZone(z) === 'paris' || cityOfZone(z) === 'nyc' ? 'en' : 'th'; // 164차 파리 공고는 영어로 (프랑스어는 게임 언어에 없다)
   return { zid: z.id, i0: b.i0, j0: b.j0, key: bKey(z.id, b), city: z.city ?? 'bkk', mul, po, pl, name: (l) => buildingName(b, l), role: (l) => buildingSub(b, l).replace(/\s*·?\s*\+\d+$/, '') }; // '+2'(같은 건물의 다른 가게 수)는 뺀다
 }
 /** 122차 특성이 이 공고에 미치는 것 (내 말로 한 줄) — 없으면 '' */
@@ -7075,7 +7082,7 @@ function symptomTick() {
 }
 function pickIllness(age: number): Illness { // 158차: 죽을 때의 나이 (노환은 쉰다섯이 넘어야)
   // 157차: 나라마다 많은 사인이 다르다 (한국 = 암 · 심장 · 폐렴 · 뇌혈관, 태국 = 뇌졸중 · 당뇨 · 신장 · 담관암(간흡충) · 뎅기열 · 결핵, 홍콩 = 암 · 폐렴 · 심장) — 대략의 무게
-  const c = state.region === 'seoul' ? 'kr' : state.region === 'hk' || state.region === 'paris' ? 'hk' : 'th', by = (kr: number, th: number, hk: number) => (c === 'kr' ? kr : c === 'th' ? th : hk);
+  const c = state.region === 'seoul' ? 'kr' : state.region === 'hk' || state.region === 'paris' || state.region === 'nyc' ? 'hk' : 'th', by = (kr: number, th: number, hk: number) => (c === 'kr' ? kr : c === 'th' ? th : hk);
   const w: [Illness, number][] = [['heart', by(14, 12, 13)], ['heartfail', by(5, 4, 5)], ['stroke', by(11, 16, 8)], ['aneurysm', 4], ['lung', by(11, 7, 12)], ['stomach', by(9, 3, 4)], ['liver', by(7, 7, 6)], ['cholangio', by(1, 8, 1)], ['pancreas', by(6, 3, 5)], ['colon', by(8, 5, 9)], ['leukemia', 3], ['pneumonia', by(10, 7, 13)], ['sepsis', by(4, 6, 4)], ['kidney', by(4, 7, 5)], ['diabetes', by(4, 8, 3)], ['cirrhosis', by(3, 5, 2)], ['tb', by(1, 4, 2)], ['dengue', by(0, 7, 1)], ['natural', age >= 55 ? 15 : 0]];
   let r = Math.random() * w.reduce((a, [, n]) => a + n, 0);
   for (const [k, n] of w) { if ((r -= n) < 0) return k; }
@@ -12809,7 +12816,7 @@ function openFurnPlanner(where: PlaceWhere = world?.zone.interior?.kind === 'myh
 }
 /** 오두막 · 내 집 안에 있을 때만 보이는 '가구 설치' 단추 (59차: 내 집에도) */
 setInterval(() => {
-  const inHut = scene === 'world' && (world?.zone.interior?.kind === 'hhome' || world?.zone.interior?.kind === 'myhome');
+  const inHut = scene === 'world' && (world?.zone.interior?.kind === 'hhome' || world?.zone.interior?.kind === 'myhome') && !world?.zone.interior?.studio; // 187차 스튜디오는 가구 딸린 원룸
   let b = document.querySelector('.furn-move-btn') as HTMLButtonElement | null;
   if (!inHut) { b?.remove(); return; }
   if (!b) { b = document.createElement('button'); b.className = 'furn-move-btn'; b.textContent = t().planBtn; b.onclick = () => openFurnPlanner(); document.body.appendChild(b); }
@@ -12837,7 +12844,7 @@ async function hutEvents() {
 // ───────────────────────── 47차 공항: 서울 ↔ 방콕 → 87차 택시 · 항공권 목록 ─────────────────────────
 // 거리 양 끝의 택시 승강장 기사에게 말을 걸면 공항 안으로 바로 간다 (기사는 공항 입구 안에서 기다린다) →
 // 항공사 카운터는 가게처럼 행선지 목록 (도시가 늘면 FLIGHTS에 한 줄) → 출입국 심사대로 걸어가면 건너간다
-type City = 'bkk' | 'seoul' | 'hk' | 'paris';
+type City = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc';
 // 118차 비즈니스석: 실제 편도 값 언저리 — 서울↔방콕 ₩1,200,000 · 방콕↔홍콩 ฿19,500(HK$4,300) · 서울↔홍콩 ₩1,050,000(HK$5,800). 내리면 한동안 체력이 두 배
 const FLIGHTS: { from: City; to: City; price: number; biz: number }[] = [
   { from: 'seoul', to: 'bkk', price: 9_500, biz: 30_000 }, // 바트 셈 (서울에서는 ₩380,000 · 비즈니스 ₩1,200,000)
@@ -12854,12 +12861,21 @@ const FLIGHTS: { from: City; to: City; price: number; biz: number }[] = [
   { from: 'paris', to: 'seoul', price: 790 / EUR_RATE, biz: 2_950 / EUR_RATE },
   { from: 'hk', to: 'paris', price: 5_900 / HKD_RATE, biz: 22_000 / HKD_RATE }, // HK$5,900 · HK$22,000
   { from: 'paris', to: 'hk', price: 720 / EUR_RATE, biz: 2_700 / EUR_RATE },
+  // 187차 뉴욕: 방콕 · 홍콩에서 열여섯 시간 언저리(직항 또는 한 번 갈아타기) · 서울에서 열네 시간 · 파리에서 여덟 시간 — 뉴욕에서는 달러로 딱 떨어지게
+  { from: 'bkk', to: 'nyc', price: 31_500, biz: 135_000 }, // ฿31,500 · ฿135,000
+  { from: 'nyc', to: 'bkk', price: 820 / USD_RATE, biz: 3_600 / USD_RATE },
+  { from: 'seoul', to: 'nyc', price: 33_750, biz: 140_000 }, // ₩1,350,000 · ₩5,600,000
+  { from: 'nyc', to: 'seoul', price: 900 / USD_RATE, biz: 3_900 / USD_RATE },
+  { from: 'hk', to: 'nyc', price: 6_900 / HKD_RATE, biz: 27_000 / HKD_RATE }, // HK$6,900 · HK$27,000
+  { from: 'nyc', to: 'hk', price: 880 / USD_RATE, biz: 3_700 / USD_RATE },
+  { from: 'paris', to: 'nyc', price: 480 / EUR_RATE, biz: 2_300 / EUR_RATE }, // €480 · €2,300
+  { from: 'nyc', to: 'paris', price: 520 / USD_RATE, biz: 2_600 / USD_RATE },
 ];
 /** 118차: 비즈니스석 덤 체력이 남는 시간 — 게임 하루(24시간) = 당신의 시간 2시간 */
 const BIZ_BUFF_MS = 2 * 3600e3;
 function bizBuff(): number { const b = state.flyBuff; return b && b.until > Date.now() && b.hp > 0 ? b.hp : 0; }
-const CAB_FARE: Record<City, number> = { bkk: 450, seoul: 1_750, hk: 280 / HKD_RATE, paris: 56 / EUR_RATE }; // 164차 파리 공항까지 €56 (정액) // 서울은 ₩70,000 · 113차 홍콩 공항까지 HK$280
-const hereCity = (): City => (state.region === 'seoul' ? 'seoul' : state.region === 'hk' ? 'hk' : state.region === 'paris' ? 'paris' : 'bkk');
+const CAB_FARE: Record<City, number> = { bkk: 450, seoul: 1_750, hk: 280 / HKD_RATE, paris: 56 / EUR_RATE, nyc: 85 / USD_RATE }; // 187차 뉴욕 공항(JFK)까지 정액 $70 + 할증 · 통행료 → $85 // 164차 파리 공항까지 €56 (정액) // 서울은 ₩70,000 · 113차 홍콩 공항까지 HK$280
+const hereCity = (): City => (state.region === 'seoul' ? 'seoul' : state.region === 'hk' ? 'hk' : state.region === 'paris' ? 'paris' : state.region === 'nyc' ? 'nyc' : 'bkk');
 function openAirport(city: City, out: { i: number; j: number }) {
   const name = t().airportOf[city];
   const b = { i0: out.i, j0: out.j, w: 1, d: 1, h: 0, cat: 'airport', att: city, color: '#ffffff', pois: [{ t: 'airport', n: name }] } as unknown as Building;
@@ -12925,7 +12941,7 @@ type CabKind = 'ujusae' | 'home' | 'bank' | 'mart' | 'pharmacy' | 'hardware' | '
 const CAB_ORDER: CabKind[] = ['ujusae', 'home', 'landmark', 'bank', 'mart', 'pharmacy', 'hardware', 'clinic', 'post', 'adhall', 'citytop', 'dept', 'cinema', 'temple', 'church', 'mosque', 'gurdwara', 'law', 'airport'];
 const CAB_MAJOR = new Set<CabKind>(['citytop', 'dept', 'cinema', 'temple', 'church', 'mosque', 'gurdwara', 'law', 'landmark']); // 164차 명소 (파리 개선문 · 그랑 팔레)
 type CabDest = { kind: CabKind; zone: string; k: number; dist: number; fare: number; /** 주요 시설: 건물 이름 */ name?: string };
-const CITY_IDS: Record<City, string[]> = { bkk: ZONE_IDS, seoul: SEOUL_IDS, hk: HK_IDS, paris: PARIS_IDS };
+const CITY_IDS: Record<City, string[]> = { bkk: ZONE_IDS, seoul: SEOUL_IDS, hk: HK_IDS, paris: PARIS_IDS, nyc: NYC_IDS };
 /** 건물 → 택시 행선지 종류 (들어갈 수 있는 곳만) */
 function cabKindOf(b: Building): CabKind | null {
   if ((b as { lmk?: string }).lmk) return 'landmark'; // 164차 파리 명소: 들어가지는 못해도 그 앞까지
@@ -12945,12 +12961,14 @@ function cabFareAir(city: City, dist: number) {
   const f = CAB_FARE[city] + dist * (city === 'bkk' ? 0.35 : 0.5);
   if (city === 'hk') return Math.round(f * HKD_RATE) / HKD_RATE; // 홍콩 달러 한 자리로
   if (city === 'paris') return Math.round(f * EUR_RATE) / EUR_RATE; // 164차 유로 한 자리로
+  if (city === 'nyc') return Math.round(f * USD_RATE) / USD_RATE; // 187차 달러 한 자리로
   return Math.round(f / 5) * 5;
 }
 function cabFare(city: City, dist: number) {
-  const f = city === 'seoul' ? 110 + dist * 0.5 : city === 'hk' ? 125 + dist * 0.5 : city === 'paris' ? 280 + dist * 0.6 : 50 + dist * 0.35; // 113차 홍콩 기본요금 HK$27.5 · 164차 파리 최저 €8 언저리
+  const f = city === 'seoul' ? 110 + dist * 0.5 : city === 'hk' ? 125 + dist * 0.5 : city === 'paris' ? 280 + dist * 0.6 : city === 'nyc' ? 350 + dist * 0.7 : 50 + dist * 0.35; // 187차 뉴욕 옐로캡: 기본 $3 + 할증 셋 — 짧게 타도 $10 언저리 // 113차 홍콩 기본요금 HK$27.5 · 164차 파리 최저 €8 언저리
   if (city === 'hk') return Math.max(27, Math.round(f * HKD_RATE)) / HKD_RATE; // 113차 홍콩 달러 한 자리로 (기본요금 HK$27)
   if (city === 'paris') return Math.max(8, Math.round(f * EUR_RATE * 2) / 2) / EUR_RATE; // 164차 파리 50센트 단위 (최저 €8)
+  if (city === 'nyc') return Math.max(10, Math.round(f * USD_RATE * 2) / 2) / USD_RATE; // 187차 50센트 단위 (최저 $10)
   return Math.max(5, Math.round(f / 5) * 5);
 }
 /** 지금 자리에서 종류마다 가장 가까운 곳 (이미 곁에 있는 곳은 뺀다) */
@@ -13035,7 +13053,7 @@ function cabIcon(kind: CabKind) {
 /** 택시 행선지 창 (고르면 그 행선지, 닫으면 null) */
 /** 90차 택시 기사의 소문: 행선지를 고르는 동안 한 줄 (도시 이야기 · 필드 보스 · 광고판) */
 function cabRumor(city: City): string {
-  const L = t(), pool = [...(city === 'hk' ? L.cabRumorHk : city === 'paris' ? X164[lang()].cabRumor : L.cabRumor[city]), ...L.cabRumorAny];
+  const L = t(), pool = [...(city === 'hk' ? L.cabRumorHk : city === 'paris' ? X164[lang()].cabRumor : city === 'nyc' ? X187[lang()].cabRumor : L.cabRumor[city]), ...L.cabRumorAny];
   const fb = city === 'bkk' ? Object.entries(state.fb ?? {}).find(([k, v]) => FB_REAL[k] && v.alive && !v.dead) : undefined; // 113차: 수쿰빗 필드 보스 소문은 방콕 기사만
   if (fb && Math.random() < 0.5) { const nm = (L.fbName as Record<string, string>)[fb[0]] ?? fb[0]; return L.cabRumorBoss.replace('{name}이(가)', nm + iGa(nm)).replace('{name}', nm).replace('{zone}', L.zones[fb[1].alive!.zone] ?? ''); }
   return pick(pool);
@@ -13245,7 +13263,7 @@ function ticketIcon(to: City, biz = false) {
   const c = document.createElement('canvas');
   c.width = c.height = 32; c.className = 'icon';
   const g = c.getContext('2d')!;
-  const band = to === 'bkk' ? '#6a2a78' : to === 'hk' ? '#1f7a72' : to === 'paris' ? '#1e3a6e' : '#2f6fb0';
+  const band = to === 'bkk' ? '#6a2a78' : to === 'hk' ? '#1f7a72' : to === 'paris' ? '#1e3a6e' : to === 'nyc' ? '#e0a81a' : '#2f6fb0'; // 187차 뉴욕은 옐로캡 노랑
   g.fillStyle = biz ? '#232028' : '#f6f1e4'; g.beginPath(); g.roundRect(2, 8, 28, 16, 2); g.fill(); // 118차: 비즈니스석은 검은 표에 금빛 테
   g.strokeStyle = biz ? '#d8b24a' : '#8a7a5a'; g.lineWidth = 1; g.stroke();
   g.fillStyle = biz ? '#d8b24a' : band; g.fillRect(2.5, 8.5, 27, 4);
@@ -13297,7 +13315,7 @@ async function immigration() {
   save(state); updateHud();
   busy = true;
   const biz = !!state.ticketBiz; // 118차
-  const el = planeWindow(biz ? L.flightBizLine : to === 'hk' ? L.flightLineHk : to === 'paris' ? X164[lang()].flightLine : L.flightLine[to === 'seoul' ? 0 : 1], L.flightTower); // 54차: 비행기 창밖 — 구름 사이로 천국의 지붕 빌딩이 잠깐 스친다
+  const el = planeWindow(biz ? L.flightBizLine : to === 'hk' ? L.flightLineHk : to === 'paris' ? X164[lang()].flightLine : to === 'nyc' ? X187[lang()].flightLine : L.flightLine[to === 'seoul' ? 0 : 1], L.flightTower); // 54차: 비행기 창밖 — 구름 사이로 천국의 지붕 빌딩이 잠깐 스친다
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('show'));
   await new Promise((r) => setTimeout(r, 6200));
@@ -13314,7 +13332,7 @@ async function immigration() {
   if (wNow && !wNow.zone.interior) openAirport(to, wNow.playerTile()); // 87차: 내린 곳은 그 도시 공항 안 (시내로는 입구의 택시로)
   await (world as WorldScene | null)?.dressed(3000);
   el.classList.remove('show'); setTimeout(() => el.remove(), 900);
-  toast(to === 'hk' ? L.landedHk : to === 'paris' ? X164[lang()].landed : L.landed[to === 'seoul' ? 0 : 1], 'good');
+  toast(to === 'hk' ? L.landedHk : to === 'paris' ? X164[lang()].landed : to === 'nyc' ? X187[lang()].landed : L.landed[to === 'seoul' ? 0 : 1], 'good');
   toast(L.arrivedAt.replace('{place}', L.airportOf[to]));
   if (biz) { const bw = world as WorldScene | null; bw?.setBuffHp(bizBuff()); paintOver(); toast(L.bizBuffOn, 'good'); }
   if (state.nation && !isForeignIn(state.nation, to)) toast(L.homeWelcome.replace('{n}', nationName(state.nation, lang())), 'good'); // 98차: 모국으로 돌아오면
@@ -14787,7 +14805,7 @@ function renderSettings() {
     const rb = el.querySelector('.tp-random') as HTMLButtonElement; rb.textContent = L.adminRandomBtn; rb.onclick = () => adminTeleport('random');
     const sel = el.querySelector('.tp-select') as HTMLSelectElement;
     const groups: [string, [string, string][]][] = [
-      [L.tripReal, [['city:bkk', `${L.regions.bkk} · ${L.shopName}`], ['city:seoul', `${L.regions.seoul} · ${L.shopName}`], ['city:hk', L.regions.hk], ['city:paris', X164[lang()].cityShort], ['home', L.adminHome], ['condo', L.adminCondo], ['apt', L.adminApt]]],
+      [L.tripReal, [['city:bkk', `${L.regions.bkk} · ${L.shopName}`], ['city:seoul', `${L.regions.seoul} · ${L.shopName}`], ['city:hk', L.regions.hk], ['city:paris', X164[lang()].cityShort], ['city:nyc', X187[lang()].cityShort], ['home', L.adminHome], ['condo', L.adminCondo], ['apt', L.adminApt]]],
       [L.tripHeaven, [['heaven', L.adminHeaven], ['terrace', L.adminTerrace]]],
       [L.tripHell, [...Array.from({ length: OPEN_FLOORS }, (_, k) => [`floor:${k + 1}`, L.adminFloor.replace('{n}', String(k + 1))] as [string, string]), ['hlobby', L.adminHellLobby], ['goat', L.adminGoat]]],
       [L.adminWorlds, [['border', L.adminBorder]]],
@@ -14801,7 +14819,7 @@ function renderSettings() {
     sel.onchange = () => {
       const v = sel.value; if (!v) return;
       if (v.startsWith('floor:')) adminTeleport(Number(v.slice(6)));
-      else if (v.startsWith('city:')) adminTeleport(v.slice(5) as 'bkk' | 'seoul' | 'hk' | 'paris');
+      else if (v.startsWith('city:')) adminTeleport(v.slice(5) as 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc');
       else adminTeleport(v as 'heaven' | 'goat' | 'border' | 'terrace' | 'hlobby' | 'home' | 'condo' | 'apt' | 'random');
     };
     // 34차: 관리자 도구 — 경제 통계 창 · 성능 표시 (켜고 끄기)
@@ -15202,7 +15220,7 @@ function updateHud() {
   const border = realm() === 'border'; // 24차: 경계에는 시계도 돈도 없다
   const zNow = world?.zone.interior ? street?.zone : world?.zone;
   const seoul = (!inHell() && scene === 'world' && zNow?.city === 'seoul') || (scene === 'shop' && state.region === 'seoul' && realm() === 'real');
-  setCurrency(realm() === 'heaven' ? (lang() === 'ko' ? 'won' : lang() === 'en' ? 'usd' : 'baht') : realm() === 'real' && state.region === 'seoul' ? 'won' : realm() === 'real' && state.region === 'hk' ? 'hkd' : realm() === 'real' && state.region === 'paris' ? 'eur' : 'baht'); // 113차 홍콩은 HK$ // 43차: 천국 돈은 쓰는 사람의 언어를 따른다
+  setCurrency(realm() === 'heaven' ? (lang() === 'ko' ? 'won' : lang() === 'en' ? 'usd' : 'baht') : realm() === 'real' && state.region === 'seoul' ? 'won' : realm() === 'real' && state.region === 'hk' ? 'hkd' : realm() === 'real' && state.region === 'paris' ? 'eur' : realm() === 'real' && state.region === 'nyc' ? 'usd' : 'baht'); // 113차 홍콩은 HK$ // 43차: 천국 돈은 쓰는 사람의 언어를 따른다
   const hkNow = !seoul && ((!inHell() && scene === 'world' && zNow?.city === 'hk') || (scene === 'shop' && state.region === 'hk' && realm() === 'real')); // 113차 홍콩 시각
   if (el) { // 154차: 체력 막대 밑에 아주 작게 — '7일 14:00 / 26°C' (게임 시각 · 도시마다 시차 없음 · 12일은 예배일 빛)
     el.hidden = border || !state.look;
@@ -16648,7 +16666,7 @@ const LOGIN_NOTE = 'heavensmanual.loginnote';
 /** 한 삶의 요약: 영격 · 있는 곳 */
 function lifeLine(s: Partial<typeof state>): string {
   const L = t(), W = L.lifeWhere, r = s.realm ?? 'real';
-  const where = r === 'hell' ? W.hell.replace('{n}', String(s.hell?.floor ?? 1)) : r === 'heaven' ? W.heaven : r === 'border' ? W.border : s.region === 'seoul' ? W.seoul : s.region === 'hk' ? W.hk : s.region === 'paris' ? W.paris : W.bkk;
+  const where = r === 'hell' ? W.hell.replace('{n}', String(s.hell?.floor ?? 1)) : r === 'heaven' ? W.heaven : r === 'border' ? W.border : s.region === 'seoul' ? W.seoul : s.region === 'hk' ? W.hk : s.region === 'paris' ? W.paris : s.region === 'nyc' ? W.nyc : W.bkk;
   return L.lifeLine.replace('{r}', String(s.soul?.rank ?? 1)).replace('{w}', where);
 }
 /** 이 기기에서 조금이라도 살았는가 (막 들어온 우주새 손님이 아닌가) */
@@ -16913,7 +16931,7 @@ setInterval(() => {
 // 가입한 사람: 받은 문자 수 (1분마다)
 setInterval(async () => { if (!net.account() || document.hidden) return; const n = await net.msgUnread(); if (n !== phoneUnread) { phoneUnread = n; renderHud(); } }, 60000);
 /** 124차: 휴대전화의 시각은 지금 있는 도시의 시각 하나로 (위 상태 줄과 문자 시각이 서로 달랐다 — 상태 줄은 방콕, 문자는 기기 시각) */
-const phoneTz = () => (state.region === 'seoul' ? 'Asia/Seoul' : state.region === 'hk' ? 'Asia/Hong_Kong' : state.region === 'paris' ? 'Europe/Paris' : 'Asia/Bangkok');
+const phoneTz = () => (state.region === 'seoul' ? 'Asia/Seoul' : state.region === 'hk' ? 'Asia/Hong_Kong' : state.region === 'paris' ? 'Europe/Paris' : state.region === 'nyc' ? 'America/New_York' : 'Asia/Bangkok');
 /** 154차: 문자 시각도 게임 시각 — 같은 날이면 시각, 아니면 날 ('7일') */
 const phoneTime = (at: number) => { const c = gameClock(at), now = gameClock(); return c.dayIdx === now.dayIdx ? c.label : dayName(c.day, lang()); };
 /**

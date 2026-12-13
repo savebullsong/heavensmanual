@@ -271,7 +271,7 @@ export interface Save {
   /** 36차: 바뀐 조작 안내를 보였다 */
   ctlHint?: number;
   /** 35차 내 집 (방콕 콘도 · 서울 아파트) — 통장처럼 다음 생에도 남는다 */
-  homes?: { bkk?: boolean; seoul?: boolean; hk?: boolean };
+  homes?: { bkk?: boolean; seoul?: boolean; hk?: boolean; /** 187차 뉴욕 콘도 · 14번가 스튜디오(룸) */ nyc?: boolean; nycroom?: boolean };
   /** 116차 일자리: 일터(구역 · 건물 자리) · 시급(바트 셈) · 하루 몫의 체력 소모 · 피로 · 받을 돈 · 오늘 일한 초 · 연달아 일하기 */
   job?: { z: string; i0: number; j0: number; k: number; name: string; kind: string; wage: number; drain: number; fat: number; owed: number; sec: number; last: number; ot?: boolean; city: string;
     /** 170차 후속: 마지막 출근(last)부터 이만큼(ms · 현실 3~7일) 안 나오면 해고될 수 있다 · 휴가를 알린 때와 사장의 답(좋게/나쁘게) · 급여가 들어갈 통장(나라) */
@@ -295,7 +295,7 @@ export interface Save {
   /** 47차: 천국 가구점에서 산 가구 (구름 위 내 오두막) */
   hfurn?: string[];
   /** 47차: 산 비행기 표 (가는 도시) */
-  ticket?: 'bkk' | 'seoul' | 'hk' | 'paris';
+  ticket?: 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc';
   /** 118차: 들고 있는 표가 비즈니스석인가 */
   ticketBiz?: boolean;
   /** 118차 비즈니스석에서 푹 자고 내린 힘: 남은 덤 체력 · 끝나는 시각 (맞거나 일하면 이것부터 닳는다) */
@@ -324,7 +324,7 @@ const KEY = 'heavensmanual.save.v2';
 /** 156차(3): 은행이 있는 나라 (도시) */
 export type BankCity = 'bkk' | 'seoul' | 'hk';
 /** 164차: 파리에는 아직 은행이 없다 — 파리에 가도 통장은 들고 온 나라의 것 그대로 (at) */
-export const bankCityOf = (region: string | undefined, at?: BankCity): BankCity => (region === 'seoul' ? 'seoul' : region === 'hk' ? 'hk' : region === 'paris' ? at ?? 'bkk' : 'bkk');
+export const bankCityOf = (region: string | undefined, at?: BankCity): BankCity => (region === 'seoul' ? 'seoul' : region === 'hk' ? 'hk' : region === 'paris' || region === 'nyc' ? at ?? 'bkk' : 'bkk'); // 187차 뉴욕도 아직 은행이 없다 (들고 온 통장 그대로)
 /** 156차(3): 사는 나라(region)가 바뀌었으면 통장을 바꿔 든다 — bank 는 늘 지금 나라 은행의 통장 (예전 저장은 지금 나라의 통장이 된다) */
 export function syncBank(s: Save) {
   const r = bankCityOf(s.region, s.bankAt), at = s.bankAt ?? r;

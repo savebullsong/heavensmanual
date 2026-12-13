@@ -33,6 +33,8 @@ export const BOSS_SK: Record<string, FbDef> = {
 export const FB: Record<string, FbDef> = {
   // 164차 파리 샹젤리제의 사막메뚜기: 하루 한 번 30분만 내려앉는다 — 현실 필드 보스 중 가장 세다 (로팅보다 한 걸음 위 · 강한 현실 장비 셋이 붙어야)
   //   뛰어올라 덮치고(leap) · 메뚜기 떼가 쏟아지고(rain) · 날개 떨림이 둥글게 번지고(ring) · 일직선으로 들이받는다(charge)
+  // 187차 뉴욕 유니언스퀘어의 하수구 흰 악어 (도시 전설): 로팅과 같은 단 — 달려들어 물고(charge) · 물고 비틀어 끌어당기고(pull) · 꼬리를 휘둘러 둘레를 친다(ring)
+  gator: { regen: 200, hp: 7400, dmg: [25, 37], size: 2.1, passive: true, patterns: ['charge', 'pull', 'ring'], every: 6, cash: [2500, 4600], loot: [['katana', 0.2], ['shinsakuto', 0.06], ['firstaid', 0.8], ['pfeed_nuts', 0.5]], deed: 'fbossDown', col: 0xe8e4d0 },
   locust: { regen: 260, hp: 9400, dmg: [30, 44], size: 2.6, passive: true, patterns: ['leap', 'rain', 'ring', 'charge'], every: 5.5, cash: [3400, 6200], loot: [['shinsakuto', 0.14], ['nihonto', 0.05], ['firstaid', 0.8], ['croissant', 0.6]], deed: 'fbossDown', col: 0xd8b83a },
   // 128차 홍콩 부두의 로팅 (물고기 인간): 현실 필드 보스 중 가장 세다 — 부두는 강해진 사람이 싸우러 오는 곳 (전투 시뮬: 강한 현실 장비 둘이면 100% · 보통 현실 장비 셋은 10% 안팎 · 혼자는 0%)
   loting: { regen: 210, hp: 7600, dmg: [26, 38], size: 1.3, passive: true, patterns: ['pull', 'leap', 'ring'], every: 6, cash: [2600, 4800], loot: [['katana', 0.22], ['shinsakuto', 0.07], ['firstaid', 0.8], ['pfeed_peas', 0.5]], deed: 'fbossDown', col: 0x7ac8e0 },

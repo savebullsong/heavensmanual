@@ -6,6 +6,7 @@ import { drawTableSet, drawCart } from './isoprop.ts';
 import { seoulProp } from './seoulprop.ts';
 import { BARRIER_KINDS, barrierProp } from './barrier.ts';
 import { HARBOUR_KINDS, harbourProp } from './harbourprop.ts';
+import { nycProp } from './nyc187.ts';
 export interface PropPic { canvas: HTMLCanvasElement; ax: number; ay: number; top?: [number, number]; /** 175차 글씨는 고해상도 판으로 따로 (그림 왼쪽 위 기준) */ txt?: TextLayer | null }
 
 const cache = new Map<string, PropPic>();
@@ -34,6 +35,7 @@ export function streetProp(kind: string, v: number, o = 0, night = false, hell =
   if (BARRIER_KINDS.has(kind)) { const bp = barrierProp(kind, v, o); cache.set(key, bp); return bp; } // 118차 길목 막기 (담장 · 방호벽 · 화단)
   if (HARBOUR_KINDS.has(kind)) { const hp = harbourProp(kind, o, night); if (hp) { cache.set(key, hp); return hp; } } // 128차 홍콩 부두 (배 · 테트라포드 · 등대 · 퍼걸러 …)
   let out: PropPic;
+  if (kind.startsWith('ny')) { const np = nycProp(kind, v, o, night); if (np) { cache.set(key, np); return np; } } // 187차 뉴욕 소품
   if (kind[0] === 'k' && kind.length > 3) { const sp = seoulProp(kind, v, o, night); if (sp) { cache.set(key, sp); return sp; } } // 57차 강남 소품
   if (kind === 'pole') {
     // 콘크리트 전봇대: 가로대·애자·변압기 통, 아래로 처진 전선 뭉치

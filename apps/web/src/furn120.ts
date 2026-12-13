@@ -19,6 +19,8 @@ export const EXTRA120: Record<string, number> = {
   pawnfront: 24, pawnwall: 6, // 123차 지옥 로비 반납 창구 (전당포 세 금빛 공 · 지붕)
   grilltable: 92, pizzaoven: 40, watchbench: 36, dressform: 8, grandclock: 14, wallcase: 6, phonewall: 6, fabricwall: 6, wineshelf: 8, sakeshelf: 10,
   towermodel: 30, renderwall: 4, // 125차 분양 사무소
+  nycmodel: 40, // 187차 뉴욕 공항 빌딩 숲 모형
+  pheater: 6, // 187차 뉴욕 옥상 야외 난로
   pastrycase: 8, cafebar: 22, cafefridge: 6, // 131차 카페: 유리 케이크 진열장 · 에스프레소 바 · 유리문 냉장고
   sushibar: 16, tower: 6, agentdesk: 22, globe: 8, fitting: 8, jbust: 18, eyetest: 20, pizzapass: 22, wallrack: 8, suitrack: 8, cuttable: 10, sewing: 22,
 };
@@ -434,6 +436,53 @@ export function drawFurn120(kind: string, c: FCtx): boolean {
       line(P(x0, y2, zg), P(x2, y2, zg), '#c9d4dc', 1); line(P(x2, y2, zg), P(x2, y0, zg), '#c9d4dc', 1);
       quadY(y2 + 0.003, x0 + 0.15, x0 + 0.5, base + 4, zg - 4, '#ffffff', 0.25); // 유리 반짝
       glow(cx, cy, zt + 6, 22, 'rgba(255,246,220,A)', lit(0.16));
+      break;
+    }
+    case 'pheater': {
+      // 187차 야외 난로: 둥근 받침 · 가는 은빛 기둥 · 위의 갓 · 갓 아래 붉게 달아오른 화구 (늘 따뜻한 빛)
+      const cx = (i + i1) / 2, cy = (j + j1) / 2;
+      disc(cx, cy, 0.5, 7, 3.5, '#3a3c40'); disc(cx, cy, 2, 6, 3, '#8a8e94');
+      const [px, py] = P(cx, cy, 2), [qx, qy] = P(cx, cy, h - 10);
+      g.fillStyle = '#b8bcc2'; g.fillRect(Math.round(px) - 1, Math.round(qy), 3, Math.round(py - qy)); g.fillStyle = '#e8ecf0'; g.fillRect(Math.round(px) - 1, Math.round(qy), 1, Math.round(py - qy));
+      g.fillStyle = '#ff7a2a'; g.fillRect(Math.round(qx) - 2, Math.round(qy) - 6, 5, 7); g.fillStyle = '#ffd08a'; g.fillRect(Math.round(qx) - 1, Math.round(qy) - 5, 2, 5);
+      const [hx, hy] = P(cx, cy, h - 2);
+      g.fillStyle = '#9aa0a8'; g.beginPath(); g.moveTo(hx - 11, hy + 4); g.lineTo(hx + 11, hy + 4); g.lineTo(hx + 3, hy - 2); g.lineTo(hx - 3, hy - 2); g.closePath(); g.fill();
+      g.fillStyle = '#d4d8de'; g.fillRect(Math.round(hx) - 11, Math.round(hy) + 3, 22, 2);
+      glow(cx, cy, h - 12, 26, 'rgba(255,150,70,A)', lit(0.28));
+      break;
+    }
+    case 'nycmodel': {
+      // 187차 뉴욕 공항: 섬 모양 받침 위 빌딩 숲 — 높이 다른 벽돌 · 유리 탑 여럿, 가운데 계단식 첨탑 하나 (아르데코), 둘레 강물 · 노란 점(택시)
+      const x0 = i + 0.1, x2 = i1 - 0.1, y0 = j + 0.1, y2 = j1 - 0.1, base = 10;
+      box(x0, y0, x2, y2, 0, base, '#2e3a48', '#26303c', '#1e2630');
+      top(x0 + 0.08, y0 + 0.08, x2 - 0.08, y2 - 0.08, base + 0.1, '#5a86a8'); // 강물
+      top(x0 + 0.3, y0 + 0.22, x2 - 0.3, y2 - 0.22, base + 0.3, '#8a8a84'); // 섬
+      const bw = (x2 - x0 - 0.6) / 4, bd = (y2 - y0 - 0.44) / 2;
+      const tall = [0.34, 0.62, 0.48, 0.3, 0.52, 0.4, 0.7, 0.36];
+      const cols: [string, string, string][] = [['#b0683e', '#9a5a36', '#7e4a2e'], ['#cfd8e0', '#a8b6c4', '#8c9cac'], ['#8a5a44', '#764c3a', '#5e3c2e'], ['#d8cfbe', '#c0b6a4', '#a69c8a']];
+      for (let r = 1; r >= 0; r--) for (let q = 0; q < 4; q++) {
+        if (r === 0 && q === 1) continue; // 첨탑 자리
+        const k = r * 4 + q, cx0 = x0 + 0.3 + q * bw + 0.06, cy0 = y0 + 0.22 + r * bd + 0.06, zt = base + (h - base) * tall[k], cc = cols[k % 4];
+        box(cx0, cy0, cx0 + bw - 0.12, cy0 + bd - 0.12, base, zt, cc[0], cc[1], cc[2]);
+        for (let z = base + 2.5, n = 0; z < zt - 1.5; z += 2.6, n++) quadY(cy0 + bd - 0.12 + 0.002, cx0 + 0.06, cx0 + bw - 0.18, z, z + 1.1, night && (n + k) % 3 ? '#ffe2a0' : 'rgba(40,52,66,0.55)');
+        if (k % 3 === 0) box(cx0 + bw * 0.3, cy0 + bd * 0.3, cx0 + bw * 0.55, cy0 + bd * 0.55, zt, zt + 2.2, '#8a6440', '#6e5034', '#56402a'); // 나무 물탱크
+      }
+      // 가운데 계단식 첨탑
+      const sx = x0 + 0.3 + bw + 0.06, sy = y0 + 0.22 + 0.06, sw = bw - 0.12, sd = bd - 0.12;
+      let zz = base, inset = 0;
+      for (const [hh, dd] of [[h * 0.5, 0], [h * 0.18, 0.08], [h * 0.12, 0.16], [h * 0.08, 0.24]] as const) {
+        inset = dd; box(sx + inset * sw, sy + inset * sd, sx + sw - inset * sw, sy + sd - inset * sd, zz, zz + hh, '#e4dccc', '#c8bea8', '#aca28c'); zz += hh;
+      }
+      const tipX = sx + sw / 2, tipY = sy + sd / 2;
+      line(P(tipX, tipY, zz), P(tipX, tipY, zz + 10), '#d8d4cc', 1);
+      dot(tipX, tipY, zz + 10, night ? '#ff5a4a' : '#e0dcd4', 2);
+      for (const [tx, ty] of [[x0 + 0.5, y2 - 0.32], [x2 - 0.8, y2 - 0.3], [x2 - 0.4, y0 + 0.9]] as const) dot(tx, ty, base + 0.4, '#f2c21a', 2, 1); // 택시
+      // 유리 덮개
+      const zg = h + 14;
+      quadY(y2, x0, x2, base, zg, '#dff0f6', 0.12); quadX(x2, y0, y2, base, zg, '#dff0f6', 0.1);
+      for (const [a, b] of [[x0, y2], [x2, y2], [x2, y0]] as const) line(P(a, b, base), P(a, b, zg), '#c9d4dc', 1);
+      line(P(x0, y2, zg), P(x2, y2, zg), '#c9d4dc', 1); line(P(x2, y2, zg), P(x2, y0, zg), '#c9d4dc', 1);
+      glow(tipX, tipY, zz + 4, 20, 'rgba(255,240,210,A)', lit(0.14));
       break;
     }
     case 'renderwall': {

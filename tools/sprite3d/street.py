@@ -510,7 +510,7 @@ def vehicle(model):
     if busy: model = 'taxi-paris'
     if model.startswith('sedan') or model.startswith('taxi'):
         col_ = {'sedan-white': '#ecebe6', 'sedan-black': '#1c1f24', 'sedan-silver': '#aeb2b8', 'sedan-red': '#a82a28', 'sedan-blue': '#2c4c7c',
-                'taxi-pink': '#e0569c', 'taxi-green': '#6ab43a', 'taxi-seoul': '#e8823a', 'taxi-hk': '#c4211c', 'taxi-paris': '#1c1f24'}[model]
+                'taxi-pink': '#e0569c', 'taxi-green': '#6ab43a', 'taxi-seoul': '#e8823a', 'taxi-hk': '#c4211c', 'taxi-paris': '#1c1f24', 'taxi-nyc': '#f2c21a'}[model]
         body = paint('body', col_, .3, .45)
         # 113차 홍콩 택시: 빨간 몸통 · 은빛 지붕
         roofm = paint('top', '#ecd23a', .3, .4) if model == 'taxi-green' else paint('top', '#cfd2d6', .25, .6) if model == 'taxi-hk' else None
@@ -523,6 +523,10 @@ def vehicle(model):
             box(.16, -.12, 1.4, .23, .12, 1.5, gl, bevel=0)
             mo = paint('mold', '#b8bcc2', .2, .9)
             for side in (-1, 1): box(-1.6, side * .785 - .004, .52, 1.6, side * .785 + .004, .56, mo, bevel=0)
+        if model == 'taxi-nyc':  # 187차 뉴욕 옐로캡: 노란 몸통 · 옆구리 검은 줄 · 지붕 표시등 (흰 바탕)
+            st = paint('st', '#161616', .5, .1)
+            for side in (-1, 1): box(-1.7, side * .785 - .004, .56, 1.72, side * .785 + .004, .62, st, bevel=0)
+            for side in (-1, 1): box(-.2, side * .785 - .005, .66, .5, side * .785 + .005, .78, paint('lg', '#1a1a1a', .5, .1), bevel=0)
         if model == 'taxi-green':  # 초록 · 노랑 두 색 택시: 창 아래 노란 띠
             y = paint('top', '#ecd23a', .3, .4)
             for side in (-1, 1): box(-1.7, side * .785 - .004, .7, 1.65, side * .785 + .004, .8, y, bevel=0)

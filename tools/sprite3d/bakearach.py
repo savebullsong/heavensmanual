@@ -76,7 +76,8 @@ SIZES = {
     'locust': dict(H=.24, BL=.92, SPAN=.46, LEG=.36, FRONT=.12, N=3),   # 164차 파리 필드 보스 사막메뚜기 (다리 여섯)
     'ashmaw': dict(H=.22, BL=.98, SPAN=.6, LEG=.4, FRONT=.14),    # 183차 1층 재충 (잿불 지네귀)
     'pactmaw': dict(H=.16, BL=.8, SPAN=.3, LEG=.2, FRONT=.1),  # 183차 3층 계약충 (봉랍 얼굴의 기생 악마)
-    'rotmaw': dict(H=.17, BL=1.1, SPAN=.36, LEG=.22, FRONT=.12),  # 183차 10층 부패충 (사람 얼굴의 썩은 구더기 악마) — b-rw-rotworm-u를 다시 굽는다
+    'rotmaw': dict(H=.17, BL=1.1, SPAN=.36, LEG=.22, FRONT=.12),
+    'gator': dict(H=.13, BL=.9, SPAN=.34, LEG=.18, FRONT=.46, N=2, TL=1.05),   # 187차 뉴욕 필드 보스 하수구 흰 악어 (네 다리 · 긴 꼬리 · 긴 주둥이)  # 183차 10층 부패충 (사람 얼굴의 썩은 구더기 악마) — b-rw-rotworm-u를 다시 굽는다
 }
 K = SIZES[ANIMAL]
 CRAB = ANIMAL == 'crab'
@@ -89,6 +90,21 @@ def arach_bones(k):
         'chest': ((0, 0, H), (0, yf * .7, H * .98), 'hips'),
         'head': ((0, yf * .7, H * .98), (0, yf - k['FRONT'], H * .9), 'chest'),
     }
+    if ANIMAL == 'gator':   # 187차 악어: 몸통 · 긴 주둥이(위턱 head · 아래턱 jaw) · 꼬리 셋 · 옆으로 벌린 짧은 다리 넷 (앞 l0 · 뒤 l1)
+        TL = k['TL']
+        B['head'] = ((0, yf, H * 1.02), (0, yf - k['FRONT'], H * .78), 'chest')
+        B['jaw'] = ((0, yf + .02, H * .8), (0, yf - k['FRONT'] * .96, H * .5), 'head')
+        B['t1'] = ((0, yb * .9, H * .98), (0, yb * .9 + TL * .34, H * .8), 'hips')
+        B['t2'] = ((0, yb * .9 + TL * .34, H * .8), (0, yb * .9 + TL * .68, H * .6), 't1')
+        B['t3'] = ((0, yb * .9 + TL * .68, H * .6), (0, yb * .9 + TL, H * .4), 't2')
+        for side, s_ in ((1, 'L'), (-1, 'R')):
+            for i, (y, kn, ft) in enumerate(((yf * .72, (.2, -.02, H * .78), (.27, -.09, 0)), (yb * .72, (.21, .03, H * .82), (.3, .1, 0)))):
+                base = V((side * .1, y, H * .92))
+                knee = V((side * kn[0], y + kn[1], kn[2]))
+                foot = V((side * ft[0], y + ft[1], .012))
+                B[f'l{i}a.{s_}'] = (tuple(base), tuple(knee), 'chest' if i == 0 else 'hips')
+                B[f'l{i}b.{s_}'] = (tuple(knee), tuple(foot), f'l{i}a.{s_}')
+        return B
     if ANIMAL == 'locust':   # 164차 메뚜기: 가슴에 붙은 다리 셋 — 앞다리는 앞으로 · 가운뎃다리는 옆으로 · 굵은 뒷다리는 무릎을 등 위로 높이 세우고 발은 뒤로
         legs = [  # (가슴 위 자리 y, 무릎 · 발의 (옆, 앞뒤, 높이))
             (yf * .5, (.12, -.1, H * .3), (.2, -.2, 0)),
@@ -597,7 +613,88 @@ def build_rotmaw():
             blob(P, b1 + V((0, -.01, .01)), (.022, .024, .012), bone, None, segs=6, rings=4)   # 손톱
     ob = finish(P); bind(ob, arm, leg_w(), subsurf=0)
 
-{'spider': build_spider, 'crab': build_crab, 'tick': build_tick, 'bell': build_bell, 'rot': build_rot, 'locust': build_locust, 'ashmaw': build_ashmaw, 'pactmaw': build_pactmaw, 'rotmaw': build_rotmaw}[ANIMAL]()
+def build_gator():
+    """187차 뉴욕 필드 보스 — 하수구의 흰 악어 (뉴욕 도시 전설: 변기로 버려진 새끼 악어가 하수도에서 햇빛 없이 자라 하얗게 바랬다).
+    상아빛 비늘 등 · 등줄기 따라 솟은 비늘판 세 줄 · 하수 이끼 얼룩 · 밝은 배 · 붉은 눈(색소 없는 눈) · 긴 주둥이와 삐져나온 이빨 · 굵은 꼬리 위 톱니 비늘.
+    구역: 등 3 · 배 9 · 비늘판 12 · 이빨·발톱 10 · 눈 6 · 입속 1 · 콧구멍·틈 15 · 이끼 얼룩 7"""
+    back, belly, scute, tooth, eye, mouth, dark, moss = rm('top', .7, .2), rm('gown', .75, .15), rm('crest', .6, .25), rm('bandage', .4, .5), rm('eye', .1, .9), rm('skin', .5, .3), rm('dark', .6, .2), rm('apron', .8, .1)
+    H, BL, TL = K['H'], K['BL'], K['TL']
+    yb, yf = BL * .5, -BL * .5
+    rnd = random.Random(187)
+    P = Part('ag.body')
+    # 몸통: 납작하고 넓은 몸 (위 비늘 · 아래 밝은 배)
+    a0, a1 = V((0, yf * 1.0, H * 1.0)), V((0, yb * .98, H * .98))
+    limb(P, a0, a1, [(0, .1, .07), (.2, .15, .085), (.55, .17, .09), (.85, .14, .085), (1, .1, .075)], back, None, segs=16)
+    limb(P, a0 + V((0, 0, -.035)), a1 + V((0, 0, -.035)), [(0, .09, .05), (.5, .155, .06), (1, .09, .05)], belly, None, segs=14)
+    # 꼬리: 엉덩이에서 땅 가까이 가늘어지며 · 위로 톱니 비늘 두 줄이 하나로
+    tp = [V((0, yb * .9, H * .98)), V((0, yb * .9 + TL * .34, H * .8)), V((0, yb * .9 + TL * .68, H * .6)), V((0, yb * .9 + TL, H * .4))]
+    rads = [.1, .075, .05, .012]
+    for k in range(3):
+        limb(P, tp[k], tp[k + 1], [(0, rads[k], rads[k] * .9), (1, rads[k + 1], rads[k + 1] * .9)], back, None, segs=12)
+        n = 5
+        for q in range(n):
+            c = tp[k] + (tp[k + 1] - tp[k]) * ((q + .5) / n); r = rads[k] + (rads[k + 1] - rads[k]) * ((q + .5) / n)
+            for sx in ((1, -1) if k == 0 else (0,)):
+                limb(P, c + V((sx * r * .45, 0, r * .7)), c + V((sx * r * .5, .01, r * .7 + .035 + r * .2)), [(0, .018, .03), (1, .003, .004)], scute, None, segs=4)
+    # 등줄기 비늘판 세 줄 (몸통)
+    for q in range(11):
+        t = q / 10; y = yf * .9 + (yb * .95 - yf * .9) * t
+        w = .17 * (1 - abs(t - .55) * .9)
+        for sx in (-1, 0, 1):
+            c = V((sx * w * .45, y, H * 1.0 + .07 + (0 if sx else .008)))
+            blob(P, c, (.022, .03, .016), scute, None, segs=8, rings=4)
+    # 하수 이끼 얼룩 (등 · 꼬리 위 군데군데)
+    for q in range(14):   # 몸통 위
+        t = rnd.uniform(0, 1); y = yf * .7 + (yb * .9 - yf * .7) * t
+        blob(P, V((rnd.uniform(-.1, .1), y, H + .082)), (rnd.uniform(.03, .05), rnd.uniform(.035, .065), .014), moss, None, segs=8, rings=3)
+    for q in range(6):   # 꼬리 위 (첫 마디 · 둘째 마디)
+        t = rnd.uniform(0, .62); c = tp[0] + (tp[2] - tp[0]) * t; r = .1 - .05 * (t / .62)
+        blob(P, c + V((rnd.uniform(-.3, .3) * r, 0, r * .86)), (r * .45, r * .8, .012), moss, None, segs=8, rings=3)
+    ob = finish(P); bind(ob, arm, autow({n: (bv(n, 0), bv(n, 1)) for n in ('hips', 'chest', 't1', 't2', 't3')}, ['hips', 'chest', 't1', 't2', 't3'], power=6), subsurf=0)
+    # 머리 (위턱): 납작하고 긴 주둥이 · 볼록한 눈두덩 · 콧구멍 혹 · 위 이빨
+    P = Part('ag.head')
+    h0, h1 = bv('head', 0), bv('head', 1)
+    limb(P, h0 + V((0, .04, .0)), h1, [(0, .1, .06), (.3, .085, .045), (.75, .055, .03), (1, .045, .025)], back, None, segs=14)
+    for sx in (1, -1):
+        e = h0 + V((sx * .055, -.07, .055))
+        blob(P, e, (.032, .036, .03), scute, None, segs=10, rings=6)
+        blob(P, e + V((sx * .012, -.012, .014)), (.016, .018, .014), eye, None, segs=8, rings=5)
+        blob(P, h1 + V((sx * .016, .02, .022)), (.012, .012, .01), dark, None, segs=6, rings=4)
+        for q in range(6):   # 위 이빨 (주둥이 옆으로 삐져나온다)
+            t = .25 + q * .12; c = h0 + (h1 - h0) * t
+            r = .085 - .04 * t
+            limb(P, c + V((sx * r * .92, 0, -.02)), c + V((sx * r * .98, 0, -.05)), [(0, .006, .006), (1, .001, .001)], tooth, None, segs=4)
+    blob(P, h1 + V((0, .015, .018)), (.035, .03, .022), back, None, segs=10, rings=6)
+    ob = finish(P); bind(ob, arm, rigid('head'), subsurf=0)
+    # 아래턱 · 입속 · 아래 이빨
+    P = Part('ag.jaw')
+    j0, j1 = bv('jaw', 0), bv('jaw', 1)
+    limb(P, j0, j1, [(0, .085, .035), (.5, .065, .028), (1, .04, .02)], belly, None, segs=12)
+    limb(P, j0 + V((0, -.02, .018)), j1 + V((0, .02, .012)), [(0, .06, .01), (1, .03, .008)], mouth, None, segs=10)
+    for sx in (1, -1):
+        for q in range(6):
+            t = .2 + q * .13; c = j0 + (j1 - j0) * t; r = .075 - .035 * t
+            limb(P, c + V((sx * r * .85, 0, .015)), c + V((sx * r * .9, 0, .045)), [(0, .006, .006), (1, .001, .001)], tooth, None, segs=4)
+    ob = finish(P); bind(ob, arm, rigid('jaw'), subsurf=0)
+    # 다리 넷: 짧고 굵게 옆으로 벌린 팔꿈치 · 넓은 발 · 발톱
+    P = Part('ag.legs')
+    for s_ in 'LR':
+        for i in range(2):
+            a0, a1 = bv(f'l{i}a.{s_}', 0), bv(f'l{i}a.{s_}', 1)
+            b1 = bv(f'l{i}b.{s_}', 1)
+            th = .045 if i == 0 else .055
+            limb(P, a0, a1, [(0, th * 1.1, th * 1.1), (1, th * .85, th * .85)], back, None, segs=10)
+            blob(P, a1, (th * .9, th * .9, th * .9), back, None, segs=8, rings=6)
+            limb(P, a1, b1, [(0, th * .8, th * .8), (1, th * .55, th * .5)], back, None, segs=10)
+            sd = 1 if s_ == 'L' else -1
+            blob(P, b1 + V((sd * .01, -.02, .006)), (.04, .05, .012), belly, None, segs=8, rings=4)
+            for q in range(4):
+                ang = math.radians(-60 + q * 35)
+                d = V((math.sin(ang) * sd, -math.cos(ang), 0))
+                limb(P, b1 + d * .03 + V((0, 0, .008)), b1 + d * .07 + V((0, 0, .004)), [(0, .007, .006), (1, .001, .001)], tooth, None, segs=4)
+    ob = finish(P); bind(ob, arm, leg_w(), subsurf=0)
+
+{'spider': build_spider, 'crab': build_crab, 'tick': build_tick, 'bell': build_bell, 'rot': build_rot, 'locust': build_locust, 'ashmaw': build_ashmaw, 'pactmaw': build_pactmaw, 'rotmaw': build_rotmaw, 'gator': build_gator}[ANIMAL]()
 
 # ───────── 자세 ─────────
 REST = {n: arm.data.bones[n].matrix_local.to_3x3().inverted() for n in BONES}
@@ -663,6 +760,28 @@ ANIMS = {
     ],
 }
 
+if ANIMAL == 'gator':   # 187차 악어: 다리는 대각선끼리 (팔꿈치를 옆으로 벌린 채) · 꼬리가 S자로 흔들린다 · 물기는 주둥이를 들어 아가리를 벌렸다가 덮친다
+    def tail(ph, amp=1.0):
+        a = 2 * math.pi * ph
+        return {'t1': [('Z', 8 * amp * math.sin(a))], 't2': [('Z', 13 * amp * math.sin(a - .8))], 't3': [('Z', 19 * amp * math.sin(a - 1.6))]}
+    def jaw(open_):
+        return {'jaw': [('X', open_)]}
+    ANIMS = {
+        'idle': [merge(gait(0, 0), tail(.1, .25), jaw(5), {'head': [('X', -3)]})],
+        'walk': [merge(gait(k / 8, 1.3), tail(k / 8), jaw(3), {'hips': [('Z', 4 * math.sin(k / 8 * 2 * math.pi))], 'chest': [('Z', -5 * math.sin(k / 8 * 2 * math.pi))]}) for k in range(8)],
+        'punch': [
+            merge(gait(.2, .25), tail(.3, .6), jaw(38), {'head': [('X', -18)], 'pitch': -5}),
+            merge(gait(.7, .35), tail(.6, .8), jaw(2), {'head': [('X', 8)], 'pitch': 6}),
+            merge(gait(.5, .2), tail(.8, .4), jaw(10), {'head': [('X', -2)]}),
+        ],
+        'hit': [merge(gait(.1, .3), tail(.25, 1.2), jaw(22), {'head': [('X', -14)], 'pitch': -4})],
+        'fall': [
+            merge({f'l{i}a.{s}': [('Y', (20 if s == 'L' else -20))] for i in range(2) for s in 'LR'}, tail(.2, 1.3), jaw(20), {'roll': 25}),
+            merge({f'l{i}a.{s}': [('Y', (45 if s == 'L' else -45))] for i in range(2) for s in 'LR'}, tail(.4, .8), jaw(30), {'roll': 85}),
+            merge({f'l{i}a.{s}': [('Y', (65 if s == 'L' else -65))] for i in range(2) for s in 'LR'}, {f'l{i}b.{s}': [('Y', (35 if s == 'L' else -35))] for i in range(2) for s in 'LR'}, tail(.5, .3), jaw(26), {'roll': 172}),
+        ],
+    }
+
 def idmode(on):
     for m in body.all_rmats():
         m.diffuse_color = body.id_color(int(m['rid'])) if on else body.id_color(int(m['rid']))
@@ -710,7 +829,7 @@ def pack(key, items):
     Image.fromarray(img, 'LA').save(f'{OUT}/{key}.png', optimize=True)
     json.dump(meta, open(f'{OUT}/{key}.json', 'w'), separators=(',', ':'))
 
-key = {'spider': 'b-sp-glassspider-u', 'crab': 'b-vg-varg-u', 'tick': 'b-tk-tickbug-u', 'bell': 'b-tb-temrok-u', 'rot': 'b-rw-rotworm-u', 'locust': 'b-lc-locust-u', 'ashmaw': 'b-am-ashmaw-u', 'pactmaw': 'b-pm-pactmaw-u', 'rotmaw': 'b-rw-rotworm-u'}[ANIMAL]
+key = {'gator': 'b-ag-gator-u', 'spider': 'b-sp-glassspider-u', 'crab': 'b-vg-varg-u', 'tick': 'b-tk-tickbug-u', 'bell': 'b-tb-temrok-u', 'rot': 'b-rw-rotworm-u', 'locust': 'b-lc-locust-u', 'ashmaw': 'b-am-ashmaw-u', 'pactmaw': 'b-pm-pactmaw-u', 'rotmaw': 'b-rw-rotworm-u'}[ANIMAL]
 only = job.get('only')
 jobs = [(f'{an}-{dn}-{i}', P, dd) for dn, dd in DIRS.items() for an, lst in ANIMS.items() for i, P in enumerate(lst) if not only or f'{an}-{dn}-{i}' in only]
 t0 = time.time()
