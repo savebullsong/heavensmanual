@@ -16021,6 +16021,9 @@ export class WorldScene {
     const L = t();
     const w = pd.w;
     if (pd.kind === 'pick') { this.doPick(w); return; } // 122차 소매치기
+    // 182차: 말 걸기 단추 · 말풍선 아이콘으로 고른 권속 — 내 권속은 대화창, 남의 권속은 누구의 권속인지만 (여기까지 내려와 없는 대사 줄을 읽다 멈추던 것)
+    if (w.merc) { if (pd.kind === 'look') { this.hooks.say(this.npcName(w), this.lookLine(w) ?? ''); return; } if (this.mercFighting(w)) { const a = X177[lang()].busy[w.merc.kind]; this.bubble(w, a[Math.floor(Math.random() * a.length)], true); return; } this.hooks.mercTalk?.(); return; }
+    if (w.kind === 'rmerc') { this.hooks.say(this.npcName(w), this.rmercLook(w)); return; }
     if (pd.kind === 'look' && this.hooks.inspectCard) { // 170차: 캐릭터 이미지 창
       const slot = this.charSlotOf(w);
       if (slot) { const txt = w.kwonsa ? t().kwonsaLook : this.lookLine(w) ?? this.npcSub(w) ?? ''; this.hooks.inspectCard(slot, this.npcName(w), txt); return; }
@@ -16211,7 +16214,7 @@ export class WorldScene {
       this.hooks.say(this.npcName(w), `${kind === 'suturer' ? L.suturerLook : w.gang === 'robber' ? L.robberLook : w.gang === 'mafia' ? L.mafiaLook : w.gang ? (this.gangText(w.gang, 'Look') as string) : w.tour ? L.touristLook : w.civ ? L.civ[w.civ].look : L.inspect[kind as 'passer' | 'thug']} ${cond}`);
       return;
     }
-    const lines = kind === 'suturer' ? L.suturerLines : w.gang === 'robber' ? L.robberLines : w.gang === 'mafia' ? L.mafiaLines : w.gang ? (this.gangText(w.gang, 'Lines') as string[]) : w.tour ? L.touristLines : L.lines[kind as 'passer' | 'thug'];
+    const lines = (kind === 'suturer' ? L.suturerLines : w.gang === 'robber' ? L.robberLines : w.gang === 'mafia' ? L.mafiaLines : w.gang ? (this.gangText(w.gang, 'Lines') as string[]) : w.tour ? L.touristLines : L.lines[kind as 'passer' | 'thug']) ?? L.lines.passer; // 182차: 대사 줄이 없는 종류도 멈추지 않게
     this.hooks.say(this.npcName(w), lines[Math.floor(Math.random() * lines.length)]);
     if (kind === 'thug' && Math.random() < 0.5) { w.target = this.player; w.firstBy ??= w; }
   }
