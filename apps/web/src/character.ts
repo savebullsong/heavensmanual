@@ -115,7 +115,7 @@ export function characterPixels(look: Look, facing: Facing, frame: number) {
   const cx = 16;
   const foot = FOOT_Y;
   // 키 기준점 (아이는 머리가 크고 몸이 짧다)
-  const k = child ? 0.66 : f ? 0.97 : 1;
+  const k = child ? 0.78 : f ? 0.97 : 1; // 192차 아이 키 0.66 → 0.78 (구운 그림 body.py 'c' h .78 과 같이)
   const Y = (y: number) => foot - (foot - y) * k; // 어른 기준 좌표 → 실제
   const U = (y: number) => Y(y) + bob; // 상체는 걸음에 따라 내려간다
   const headR = child ? { rx: 3.4, ry: 3.8 } : { rx: 3.2, ry: 3.8 };

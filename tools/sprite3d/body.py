@@ -65,7 +65,7 @@ TORSO = {
 BODY = {'x': dict(h=1.28, shoulder=.22, hipw=.105, arm=1.4, leg=1.12),   # 변신한 봉합자 (몸집이 크다)
         'm': dict(h=1.0, shoulder=.19, hipw=.095, arm=1.15, leg=1.0, stance=.05, legmass=1.3),
         'f': dict(h=.94, shoulder=.165, hipw=.092, arm=1.0, leg=.94, stance=.04, legmass=1.2),
-        'c': dict(h=.68, shoulder=.17, hipw=.09, arm=1.05, leg=1.0),
+        'c': dict(h=.78, shoulder=.17, hipw=.09, arm=1.05, leg=1.0),   # 192차: .68(대여섯 살) → .78(열 살 남짓) — 휴대폰에서 '줄어든 어른'처럼 너무 작게 보이던 것
         # 지옥 괴물 (2단계): 망자 · 프렛 · 야크
         'a': dict(h=.97, shoulder=.175, hipw=.088, arm=.9, leg=.88),
         'p': dict(h=1.36, shoulder=.15, hipw=.08, arm=1.05, leg=.9, neck=.13),
