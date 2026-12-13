@@ -730,9 +730,9 @@ function nycMenu(kind: string, cuisine: string | undefined, seed: string): { key
   return withNation(nycPrice(STORES[kind as keyof typeof STORES] ?? STORES.mart), kind, 'nyc'); // 187차: 철물점에 보위 나이프 복각품
 }
 /**
- * 188차: 우주새의 소비품(물 · 콜라 · 과자 · 밧줄 · 일기장 · 붕대)도 그 도시 물가로 — 뉴욕 · 파리 · 홍콩.
+ * 188차: 우주새의 소비품(물 · 콜라 · 과자 · 밧줄 · 일기장 · 붕대)도 그 도시 물가로 — 뉴욕 · 파리 · 홍콩 · 189차 서울.
  * 그 도시 편의점 · 약국에 같은 물건이 있으면 그 값, 없으면 방콕 값을 그 도시 물가로 (그 도시 가게 셈과 같게). 그 도시만의 물건(사과 · 베이글 …)은 처음 값 그대로.
- * 방콕 · 서울 · 지옥 · 천국 · 무기 · 방어구는 그대로
+ * 방콕 · 지옥 · 천국 · 무기 · 방어구는 그대로
  */
 export function ujuPrice(it: { key: string; cat: string; price: number; city?: string; hell?: boolean; heaven?: boolean }, city: string | undefined): number {
   if (it.cat !== 'goods' || it.city || it.hell || it.heaven || it.price <= 0) return it.price;
@@ -740,6 +740,7 @@ export function ujuPrice(it: { key: string; cat: string; price: number; city?: s
   if (city === 'nyc') return local([NY_MENUS.mart, NY_MENUS.pharmacy]) ?? nycPrice([it])[0].price;
   if (city === 'paris') return local([PARIS_MENUS.mart, PARIS_MENUS.pharmacy]) ?? parisPrice([it])[0].price;
   if (city === 'hk') return local([HK_MENUS.mart, HK_MENUS.pharmacy]) ?? hkPrice([it])[0].price;
+  if (city === 'seoul') { const w = it.price * WON_RATE * 1.6; return local([KR_MENUS.mart, KR_MENUS.pharmacy]) ?? W$(w >= 10_000 ? Math.round(w / 1000) * 1000 : Math.max(100, Math.round(w / 100) * 100)); } // 189차 서울 (편의점 값 · 그 밖은 ×1.6을 원으로 딱 떨어지게)
   return it.price;
 }
 /** 172차 나라마다 하나: 어느 도시의 어느 가게에서 파나 · 값(그 도시 돈으로 딱 떨어지게) */

@@ -3312,7 +3312,7 @@ async function adTalk() {
   clearTimeout(slow);
   if (!bd) { await dlg.say(L.adOff); endTalk(); return; }
   const cash = (n: number) => cashText(n, cityOfZone(world?.zone));
-  const XA = t173().ad, fp = bd.feather?.on ? bd.feather : null; // 173차: 깃털로도 (r173 서버)
+  const XA = t173().ad, fp = bd.feather?.on && fOnline() ? bd.feather : null; // 173차: 깃털로도 (r173 서버) · 189차: 미가입자에겐 깃털 결제를 보이지 않는다
   const info = fp ? [L.doohInfo[0], XA.info2.replace('{min}', cash(bd.cash?.base ?? bd.base)).replace('{fmin}', String(fp.base)), XA.info3] : L.doohInfo;
   for (const line of info) { await dlg.say(line.replace('{min}', cash(bd.min || bd.base))); if (dlg.cancelled) { endTalk(); return; } }
   const k = await dlg.choose([L.doohMake, L.doohMail, L.adOptBye]);
@@ -3369,7 +3369,7 @@ function openAdPanel(bd: net.AdBoard, pay0: 'cash' | 'feather' = 'cash') {
   (q2<HTMLButtonElement>('.menu-close')).onclick = () => { byUser = true; el.remove(); };
   const userCap = Math.max(0, bd.cap - bd.adminN), userN = Math.max(0, bd.list.length - bd.adminN);
   // 173차 돈 종류: 현금(은행) · 우주새 깃털 — 칸 · 최소 · 올림 폭이 따로다
-  const fp = bd.feather?.on ? bd.feather : null;
+  const fp = bd.feather?.on && fOnline() ? bd.feather : null; // 189차
   let pay: 'cash' | 'feather' = fp ? pay0 : 'cash';
   const pool = () => (pay === 'feather' && fp ? fp : bd.cash ?? { base: bd.base, step: bd.step, cap: userCap, n: userN, full: bd.full, min: bd.min, low: bd.low ?? null });
   const payBox = q2<HTMLElement>('.up-pay'), payBtns = payBox.querySelectorAll<HTMLButtonElement>('button');
@@ -8178,8 +8178,8 @@ function returnedGhost() {
 
 function pickItem(hell: boolean, start: ShopTab, heaven = false): Promise<{ it: ItemDef; sell: boolean; tab: ShopTab; steal?: boolean; ask?: 'talk'; fg?: FGood } | null> {
   const L = t();
-  const cats: ShopTab[] = heaven ? ['goods', 'armor', 'feather', 'sell'] : ['goods', 'weapon', 'armor', 'feather', 'sell']; // 173차: 깃털 상품 (미스 황 · 황혼 · 황색날개) // 55차: 묻기 탭은 없앴다 — 글상자 왼쪽 아래 '대화하기'로 // 무기와 방어구도 처음부터 · 팔기 · 21차 묻기(현실) · 48차 천국(황색날개): 칼은 없다
-  let cat: ShopTab = start;
+  const cats: ShopTab[] = (heaven ? ['goods', 'armor', 'feather', 'sell'] : ['goods', 'weapon', 'armor', 'feather', 'sell']).filter((c) => c !== 'feather' || fOnline()) as ShopTab[]; // 189차: 깃털 상품은 가입한 사람에게만 보인다 // 173차: 깃털 상품 (미스 황 · 황혼 · 황색날개) // 55차: 묻기 탭은 없앴다 — 글상자 왼쪽 아래 '대화하기'로 // 무기와 방어구도 처음부터 · 팔기 · 21차 묻기(현실) · 48차 천국(황색날개): 칼은 없다
+  let cat: ShopTab = start === 'feather' && !fOnline() ? 'goods' : start; // 189차
   return new Promise((resolve) => {
     const el = document.createElement('div');
     el.className = 'shop-menu';
@@ -10848,7 +10848,8 @@ function renderBag() {
   tabs.className = 'menu-tabs';
   // 74차: 장비 · 소비 · 휴대전화 — 창의 자리와 크기는 셋 다 같고, 장비를 고르면 마네킹 서랍만 왼쪽으로 열린다
   const shut = (then: () => void) => { const dr = el.querySelector('.eq-drawer.open'); if (!dr || matchMedia('(prefers-reduced-motion: reduce)').matches) { then(); return; } dr.classList.remove('open', 'still'); setTimeout(then, 240); };
-  for (const [k, label] of [['gear', L.bagGear], ['use', L.bagUse], ['feather', t173().bagTab], ['phone', L.phoneTab]] as const) {
+  if (bagTab === 'feather' && !fOnline()) bagTab = 'use'; // 189차: 미가입자에겐 깃털 칸이 없다
+  for (const [k, label] of ([['gear', L.bagGear], ['use', L.bagUse], ['feather', t173().bagTab], ['phone', L.phoneTab]] as const).filter(([k]) => k !== 'feather' || fOnline())) {
     const b = document.createElement('button');
     b.textContent = label;
     b.className = bagTab === k ? 'on' : '';

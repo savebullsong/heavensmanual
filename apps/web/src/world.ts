@@ -42,7 +42,7 @@ import { X158, ROOF_SIGN } from './i158.ts';
 import { X162, type FrRole, type X162Line } from './i162.ts';
 import { X187, PROTEST_SIGNS, PROTEST_CHANTS, PROTEST_CROWD, NY_CAUSE, protestAt, type NyRole, type ProtestKey } from './i187.ts';
 import { placardCanvas, type PlacardKind } from './nyc187.ts';
-import { bareTreeCanvas, bareSeason } from './winter188.ts'; // 188차 겨울 나목
+import { bareTreeCanvas, autumnTreeCanvas, leafSeason } from './winter188.ts'; // 188차 겨울 나목 · 189차 가을 단풍
 import { X163, MYNA_LINES } from './i163.ts';
 import { mynaCharSet, MYNA_SIZE } from './myna.ts';
 import { drawMic, drawShoulderCam, drawCamera, drawEasel, drawStool } from './paris162.ts';
@@ -1665,14 +1665,19 @@ export class WorldScene {
   /** 188차 겨울 나목: 서울 · 뉴욕 · 파리의 겨울엔 잎 진 나무 (같은 크기 · 같은 닻 — 가려짐 계산이 그대로) · 눈 오는 도시는 가지 위 눈 · 12월 샹젤리제는 전구 */
   private bareCache = new Map<string, { tex: Texture; ax: number; ay: number }>();
   private bareTree(pt: { tex: Texture; ax: number; ay: number }, plane: boolean, v: number): { tex: Texture; ax: number; ay: number } | null {
-    const se = bareSeason(this.zone.city, DEV_MONTH);
-    if (!se.bare || this.zone.hell || this.zone.heavenGen) return null;
-    const snow = this.season() === 'winter' && this.zone.city !== 'paris';
-    const key = `${plane ? 'p' : 't'}${v}:${snow ? 1 : 0}${se.lights ? 1 : 0}:${pt.tex.width}x${pt.tex.height}`;
+    const se = leafSeason(this.zone.city, DEV_MONTH);
+    if (!se.kind || this.zone.hell || this.zone.heavenGen) return null;
+    const snow = se.kind === 'bare' && this.season() === 'winter' && this.zone.city !== 'paris';
+    const key = `${se.kind}:${plane ? 'p' : 't'}${v}:${snow ? 1 : 0}${se.lights ? 1 : 0}${se.thin}:${pt.tex.width}x${pt.tex.height}`;
     let hit = this.bareCache.get(key);
     if (!hit) {
-      const cv = bareTreeCanvas(pt.tex.width, pt.tex.height, pt.ax, pt.ay, v * 97 + (plane ? 7 : 3), { snow, lights: se.lights, plane });
-      const tex = Texture.from(cv); tex.source.scaleMode = 'linear';
+      let cv: HTMLCanvasElement | null = null;
+      if (se.kind === 'autumn') { // 189차 가을 단풍: 그 나무 그림의 잎 색만 바꾼다
+        const f = pt.tex.frame, res = pt.tex.source.resource as CanvasImageSource | undefined;
+        if (!res) return null;
+        try { cv = autumnTreeCanvas(res, f.x, f.y, f.width, f.height, pt.ax, pt.ay, this.zone.city ?? 'nyc', v + (plane ? 1 : 0), se.thin); } catch { return null; }
+      } else cv = bareTreeCanvas(pt.tex.width, pt.tex.height, pt.ax, pt.ay, v * 97 + (plane ? 7 : 3), { snow, lights: se.lights, plane });
+      const tex = Texture.from(cv); tex.source.scaleMode = se.kind === 'autumn' ? 'nearest' : 'linear'; // 단풍은 원래 그림처럼 또렷한 점으로
       hit = { tex, ax: pt.ax, ay: pt.ay };
       this.bareCache.set(key, hit);
     }

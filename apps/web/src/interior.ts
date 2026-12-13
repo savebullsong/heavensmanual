@@ -30,7 +30,7 @@ export function setHeavenVisit(v: boolean) { heavenVisit = v; }
 let ownerVisit = false;
 export function setOwnerVisit(v: boolean) { ownerVisit = v; }
 /** 164차 파리에서 들어갈 수 있는 가게 (안쪽이 방콕 같지 않은 곳만) */
-const PARIS_IN188 = new Set(['furniture', 'hardware', 'dojo']);
+const PARIS_IN188 = new Set(['furniture', 'hardware', 'dojo', 'post_office', 'bank', 'lawyer', 'place_of_worship']); // 189차 우체국 · 은행 · 법률사무소 · 교회
 const PARIS_IN = new Set(['restaurant', 'cafe', 'bakery', 'pharmacy', 'clothes', 'shoes', 'bag', 'jewelry', 'optician', 'perfumery', 'cosmetics', 'beauty', 'books', 'theatre', 'hostel']); // 172차 호스텔
 export function canEnter(b: Building) {
   if (b.fr) return PARIS_IN.has(mainPoi(b)?.t ?? '') || b.cat === 'estate' || !!(b as { citytop?: string }).citytop || PARIS_IN188.has(mainPoi(b)?.t ?? ''); // 188차 파리 집 · 지붕 밑 방 · 옥상 · 가구점 · 철물점 · 사바트 클럽 // 160차 파리: 방콕식 가게 안이 열리지 않게 막았던 것 → 164차 유로 가게 (식당 · 카페 · 빵집 · 약국 · 옷 · 구두 · 보석 · 안경 · 향수 · 화장품 · 책방 · 극장) — 몰 · 학교는 아직
@@ -1526,7 +1526,8 @@ function drawCloudIsle(z: Zone): RoomDraw {
 const HELI = { x: (W: number) => W / 2 + 0.8, y: 5.9, r: 2.9 };
 function drawRooftop(z: Zone, night: boolean): RoomDraw {
   const info = z.interior!, W = z.W, H = z.H, rc = info.roof ?? 'seoul', rcity = info.roofCity ?? rc; // 188차: 꾸밈(rc)과 도시(rcity) — 뉴욕 벽돌 · 파리 석회암 벽과 함석 지붕
-  const MX = 620, TOP = 420, BOT = 760, DROP = 360, K = 0.42;
+  const paTop = rcity === 'paris'; // 189차 파리: 오스만 건물은 일곱 층 — 외벽이 일곱 층에서 길에 닿고(층마다 16), 길은 조금 더 가깝게(크게)
+  const MX = 620, TOP = 420, BOT = 760, DROP = paTop ? 6 + 16 * 7 : 360, K = paTop ? 0.6 : 0.42;
   const minX = (0 - H) * (TW / 2) - MX, maxX = W * (TW / 2) + MX;
   const minY = -TOP, maxY = (W + H) * (TH / 2) + BOT;
   const { c, g, P, poly, texts } = painter(minX, minY, maxX - minX, maxY - minY);
@@ -1554,6 +1555,14 @@ function drawRooftop(z: Zone, night: boolean): RoomDraw {
     const vis = (x: number, y: number) => x > -tw * 3 && x < c.width + tw * 3 && y > -th * 3 && y < c.height + th * 3;
     // 땅: 칸마다 같은 색으로 테두리까지 칠해 이음새를 없앤다
     g.lineWidth = 1;
+    // 189차: 구역 밖(지도 끝)도 하늘빛 빈칸 대신 안개 낀 도시 바닥으로 — 구역 끝 가까이 선 전망대(파리)에서 발아래 한쪽이 비어 보이던 것
+    { const out0 = night ? '#1e2026' : '#9a958a';
+      for (let sum = ci + cj - 2 * R; sum <= ci + cj + 2 * R; sum++) for (let si = Math.max(ci - R, sum - (cj + R)); si <= Math.min(ci + R, sum - (cj - R)); si++) {
+        const sj = sum - si; if (si >= 0 && sj >= 0 && si < S.W && sj < S.H) continue;
+        const [x, y] = Q(si, sj); if (!vis(x, y)) continue;
+        const fill = tint(out0, Math.max(0.55, far(si, sj)));
+        g.fillStyle = fill; g.strokeStyle = fill; g.beginPath(); g.moveTo(x, y); g.lineTo(x + tw, y + th); g.lineTo(x, y + th * 2); g.lineTo(x - tw, y + th); g.closePath(); g.fill(); g.stroke();
+      } }
     for (let sum = i0 + j0; sum <= i1 + j1; sum++) for (let si = Math.max(i0, sum - j1); si <= Math.min(i1, sum - j0); si++) {
       const sj = sum - si, t = S.tiles[sj * S.W + si];
       const [x, y] = Q(si, sj);
@@ -1675,6 +1684,7 @@ function drawRooftop(z: Zone, night: boolean): RoomDraw {
           if (rcity === 'paris') { // 188차 오스만 파사드: 층 띠(코니스) · 2층 · 5층에 길게 이어진 무쇠 발코니 · 창 위 작은 처마
             qf([fa.at(0, zz - 13.5), fa.at(fa.n, zz - 13.5), fa.at(fa.n, zz - 14.5), fa.at(0, zz - 14.5)], night ? '#2a2a34' : mixHex('#cfc3aa', '#000000', fa.dark));
             for (let u = 0; u < fa.n; u++) qf([fa.at(u + 0.22, zz - 1), fa.at(u + 0.78, zz - 1), fa.at(u + 0.78, zz - 2.2), fa.at(u + 0.22, zz - 2.2)], night ? '#30303a' : mixHex('#d8ccb4', '#000000', fa.dark));
+            if (row === 6) { qf([fa.at(0, zz + 4), fa.at(fa.n, zz + 4), fa.at(fa.n, zz - 12), fa.at(0, zz - 12)], night ? '#2a2418' : mixHex('#cfc3aa', '#000000', fa.dark)); for (let u = 0; u < fa.n; u++) { qf([fa.at(u + 0.08, zz + 3), fa.at(u + 0.92, zz + 3), fa.at(u + 0.92, zz - 7), fa.at(u + 0.08, zz - 7)], night ? (hsh(u, 9) < 0.7 ? '#ffd890' : '#3a3428') : mixHex('#3a4048', '#000000', fa.dark)); qf([fa.at(u + 0.04, zz - 7), fa.at(u + 0.96, zz - 7), fa.at(u + 0.96, zz - 10), fa.at(u + 0.04, zz - 10)], ['#7a1e22', '#1e4a3a', '#1e2a4a', '#2a2a2a'][Math.floor(hsh(u * 3, fa.dark * 9) * 4)]); } } // 1층 가게: 유리 진열창 · 천 차양 (밤엔 불 켜진 진열창)
             if (row === 1 || row === 4) { qf([fa.at(0, zz - 12.5), fa.at(fa.n, zz - 12.5), fa.at(fa.n, zz - 13.5), fa.at(0, zz - 13.5)], night ? '#1a1a20' : '#24221f'); for (let u = 0; u < fa.n; u += 0.12) { const a1 = fa.at(u, zz - 9), a2 = fa.at(u, zz - 12.5); f2.strokeStyle = night ? 'rgba(20,20,26,0.9)' : 'rgba(30,28,26,0.85)'; f2.lineWidth = 1; f2.beginPath(); f2.moveTo(a1[0], a1[1]); f2.lineTo(a2[0], a2[1]); f2.stroke(); } qf([fa.at(0, zz - 8.6), fa.at(fa.n, zz - 8.6), fa.at(fa.n, zz - 9.4), fa.at(0, zz - 9.4)], night ? '#1a1a20' : '#24221f'); }
           } else if (rcity === 'nyc') { // 188차 뉴욕 벽돌: 창 위 흰 상인방 · 세 칸마다 검은 비상계단 (층마다 발판 · 비스듬한 사다리)
             for (let u = 0; u < fa.n; u++) qf([fa.at(u + 0.12, zz - 0.5), fa.at(u + 0.88, zz - 0.5), fa.at(u + 0.88, zz - 2), fa.at(u + 0.12, zz - 2)], night ? '#3a3a40' : mixHex('#e8e2d4', '#000000', fa.dark));
@@ -1693,8 +1703,8 @@ function drawRooftop(z: Zone, night: boolean): RoomDraw {
     // 아래로 갈수록 지운다 (안개 속으로)
     f2.setTransform(1, 0, 0, 1, 0, 0);
     f2.globalCompositeOperation = 'destination-in';
-    const top0 = P(0, H - 1, 0)[1] - fy0, bot = P(W - 1, H - 1, -DROP * 0.9)[1] - fy0;
-    const mk = f2.createLinearGradient(0, top0, 0, bot); mk.addColorStop(0, 'rgba(0,0,0,1)'); mk.addColorStop(0.55, 'rgba(0,0,0,1)'); mk.addColorStop(0.8, 'rgba(0,0,0,0.6)'); mk.addColorStop(1, 'rgba(0,0,0,0)');
+    const top0 = P(0, H - 1, 0)[1] - fy0, bot = P(W - 1, H - 1, -DROP * (paTop ? 1 : 0.9))[1] - fy0;
+    const mk = f2.createLinearGradient(0, top0, 0, bot); mk.addColorStop(0, 'rgba(0,0,0,1)'); mk.addColorStop(paTop ? 0.9 : 0.55, 'rgba(0,0,0,1)'); mk.addColorStop(paTop ? 1 : 0.8, 'rgba(0,0,0,0.6)'); mk.addColorStop(1, paTop ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0)'); // 189차 파리: 낮은 건물이라 1층까지 보인다
     f2.fillStyle = mk; f2.fillRect(0, 0, fc.width, fc.height);
     f2.globalCompositeOperation = 'source-over';
     // 안개 빛을 살짝 입힌다 (아래쪽일수록)
