@@ -13,7 +13,7 @@ import { AD_W, AD_H, AD_SAFE_W, AD_SAFE_H, drawAdGuide } from './adguide.ts';
 import { FLOORS, MONSTERS, OPEN_FLOORS, fieldHpMul, BOSS_PAY } from './hell.ts';
 import { npcNames } from './npcnames.ts';
 import { HELL_LOOT, ITEMS, itemGroup, byItemGroup, realRareTable, type ItemDef } from './items.ts';
-import { DROP_DEFAULT, REAL_DROP_DEFAULT, BANK_DEFAULT, XCHW_DEFAULT, XCH_WON as WON, HUNGER_DEFAULT, dropDefaultAt } from './cfgdefaults.ts';
+import { DROP_DEFAULT, REAL_DROP_DEFAULT, BANK_DEFAULT, LIVRET_SCHED, XCHW_DEFAULT, XCH_WON as WON, HUNGER_DEFAULT, dropDefaultAt } from './cfgdefaults.ts';
 import { groundRow, snapToGround } from './bldsnap.ts';
 import type { Lang } from './i18n.ts';
 import { DEFAULTS, DOC_TITLE, CONTACT_DEFAULT, EFFECTIVE_DEFAULT, type LegalCfg, type LegalDoc, type Company } from './legaltext.ts';
@@ -539,7 +539,7 @@ function adminDrops() {
     type XC = { cashPerObol?: number; cashFeeRate?: number; cashFeeBase?: number; bahtPerObol?: number; obolFeeRate?: number; obolFeeBase?: number };
     type XW = Partial<Record<keyof typeof XCHW_DEFAULT, number>>;
     type CD = { rare?: number; rareBig?: number; weapon?: number; gun?: number; cashMul?: number; items?: Record<string, number> }; // 122차 현실 도시
-    let drops: { floors?: Record<string, FD>; cities?: Record<string, CD>; fbShard?: number; ujuFeather?: number } = {}, bank: { th?: number; kr?: number; fr?: number; us?: number; livret?: number; month?: string; xch?: XC; xchW?: XW } = {};
+    let drops: { floors?: Record<string, FD>; cities?: Record<string, CD>; fbShard?: number; ujuFeather?: number } = {}, bank: { th?: number; kr?: number; fr?: number; us?: number; livret?: number; livretFrom?: string; month?: string; xch?: XC; xchW?: XW } = {};
     try { [drops, bank] = await Promise.all([get('drops'), get('bank')]); } catch { stat.textContent = '불러오지 못했습니다.'; return; }
     stat.remove();
     const readers: (() => void)[] = [];
@@ -721,8 +721,9 @@ function adminDrops() {
     const bg = h('div', 'drop-grid');
     const iTh = numIn(bank.th, String(BANK_DEFAULT.th), '0.05'), iKr = numIn(bank.kr, String(BANK_DEFAULT.kr), '0.05');
     const iFr = numIn(bank.fr, String(BANK_DEFAULT.fr), '0.05'), iUs = numIn(bank.us, String(BANK_DEFAULT.us), '0.05'); // 190차
-    const iLv = numIn(bank.livret, String(BANK_DEFAULT.livret), '0.05'); // 191차 리브레 A (2월 1일 · 8월 1일)
-    for (const [lab, el] of [['태국 연 금리 %', iTh], ['한국 연 금리 %', iKr], ['유로존(파리) 연 금리 %', iFr], ['미국(뉴욕) 연 금리 %', iUs], ['파리 리브레 A 연 금리 % (비과세)', iLv]] as [string, HTMLElement][]) { const l = h('label', ''); l.append(h('span', '', lab), el); bg.append(l); }
+    const iLv = numIn(bank.livret, String(LIVRET_SCHED.filter(([f]) => f <= new Date().toISOString().slice(0, 10)).pop()?.[1] ?? BANK_DEFAULT.livret), '0.05'); // 191차 리브레 A (2월 1일 · 8월 1일) · 192차 비워 두면 일정대로
+    const iLvFrom = document.createElement('input'); iLvFrom.type = 'date'; iLvFrom.value = bank.livretFrom ?? ''; // 192차: 그 금리를 적용할 날 (비우면 저장한 날)
+    for (const [lab, el] of [['태국 연 금리 %', iTh], ['한국 연 금리 %', iKr], ['유로존(파리) 연 금리 %', iFr], ['미국(뉴욕) 연 금리 %', iUs], ['파리 리브레 A 연 금리 % (비과세 · 비우면 일정대로)', iLv], ['리브레 A 적용일', iLvFrom]] as [string, HTMLElement][]) { const l = h('label', ''); l.append(h('span', '', lab), el); bg.append(l); }
     card.append(h('h4', '', `현실 은행 금리 (지금 적용: ${bank.month ?? '기본값'})`), bg);
     const saveB = h('button', 'primary', '금리 저장'); const st2 = h('span', 'muted', '');
     saveB.onclick = async () => {
@@ -732,7 +733,7 @@ function adminDrops() {
       if (iKr.value.trim() !== '') data.kr = Math.max(0, Number(iKr.value) || 0);
       if (iFr.value.trim() !== '') data.fr = Math.max(0, Number(iFr.value) || 0);
       if (iUs.value.trim() !== '') data.us = Math.max(0, Number(iUs.value) || 0);
-      if (iLv.value.trim() !== '') data.livret = Math.max(0, Number(iLv.value) || 0);
+      if (iLv.value.trim() !== '') { data.livret = Math.max(0, Number(iLv.value) || 0); data.livretFrom = iLvFrom.value || `${month}-${String(d.getDate()).padStart(2, '0')}`; }
       if (bank.xch) data.xch = bank.xch; // 98차: 같은 'bank' 설정에 있는 환전 비율은 그대로 둔다
       if (bank.xchW) data.xchW = bank.xchW; // 102차 원화 환전도
       saveB.disabled = true; const j = await put('bank', data); if (j.ok) bank = data as typeof bank; st2.textContent = j.ok ? `저장했습니다 (${month}).` : '저장하지 못했습니다.'; saveB.disabled = false;

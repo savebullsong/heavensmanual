@@ -25,7 +25,7 @@ import { NATIONS, CITIES, homeNationOf, nationById, nationName, isForeignIn, dev
 import { WON_RATE, ITEMS, ARMOR_SLOT, STORES, menuFor, itemByKey, iconFor, itemIcon, itemGroup, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, HKD_RATE, EUR_RATE, USD_RATE, ujuPrice, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
 import * as net from './net.ts';
 import { renderAd, fitAdImage, AD_W, AD_H, drawAdGuide } from './billboard.ts';
-import { startGameCfg, bankRates, dropCfg, xchCfg, xchW, hungerCfg } from './gamecfg.ts';
+import { startGameCfg, bankRates, livretRateAt, livretNext, dropCfg, xchCfg, xchW, hungerCfg } from './gamecfg.ts';
 import { preloadPortrait, portraitUrl, type PortraitSlot, fullOf } from './portraits.ts';
 import { loadingShow, loadingProgress, loadingHide, loadingDrop, preloadLoadingArt, loadingOpen, loadingHiddenAt } from './loading.ts';
 import { sukhumvitTestZone, decodeZone, walkable, tileAt, buildingFront, designateMafia, sealPockets, type Zone, type Building, type InteriorInfo } from './zone.ts';
@@ -15603,7 +15603,15 @@ const REMIT: Record<BankCity, { send: number; foreign: number; margin: number }>
 };
 /** 환율 줄: 100 아래는 소수 둘째 자리까지 (฿39.05 — cashText 는 바트를 정수로 적는다) */
 const fx2 = (baht: number, c: BankCity) => { const v = baht * curRate(c), sym = c === 'seoul' ? '₩' : c === 'hk' ? 'HK$' : c === 'paris' ? '€' : c === 'nyc' ? '$' : '฿'; return sym + (v >= 100 ? Math.round(v).toLocaleString('en-US') : v.toFixed(2)); };
-const REMIT_FAST_MS = 10 * 60_000, REMIT_NORM_MS = 24 * 3600_000, BANK_ORDER: BankCity[] = ['seoul', 'bkk', 'hk', 'paris', 'nyc'];
+/** 192차: 일반 송금은 게임 시간으로 은행 영업일 4일 (예배일에는 은행도 쉰다 — 그날은 세지 않는다) · 급송은 게임 2시간 (현실 10분) */
+const GDAY_MS = 864e5 / GAME_SPEED;
+function remitDue(from: number, fast: boolean) {
+  if (fast) return from + REMIT_FAST_MS;
+  let t = from, n = 0;
+  for (let k = 0; n < 4 && k < 12; k++) { t += GDAY_MS; if (gameClock(t).day !== WORSHIP_DAY) n++; }
+  return t;
+}
+const REMIT_FAST_MS = 2 * 3600e3 / GAME_SPEED, BANK_ORDER: BankCity[] = ['seoul', 'bkk', 'hk', 'paris', 'nyc'];
 function remitFees(from: BankCity, baht: number, fast: boolean) {
   const f = REMIT[from], u = curRate(from), send = f.send / u, foreign = f.foreign / u, fastFee = fast ? f.send / u : 0;
   return { send, foreign, fastFee, margin: f.margin, debit: cents2(baht + send + foreign + fastFee), recv: cents2(baht * (1 - f.margin)) };
@@ -15630,7 +15638,7 @@ function remitSend(from: BankCity, to: BankCity, baht: number, fast: boolean): b
   if (fx.debit > cents2(acctBal(from))) { toast(R.short.replace('{n}', cashText(fx.debit, from))); return false; }
   bankPut(from, -fx.debit);
   if (from !== state.bankAt && !((state.banks?.[from] ?? 0) > 0.004)) delete state.banks?.[from];
-  const now = Date.now(), due = now + (fast ? REMIT_FAST_MS : REMIT_NORM_MS), ref = `FT${String(now).slice(-6)}${Math.floor(Math.random() * 90 + 10)}`;
+  const now = Date.now(), due = remitDue(now, fast), ref = `FT${String(now).slice(-6)}${Math.floor(Math.random() * 90 + 10)}`;
   (state.remits ??= []).push({ from, to, amt: fx.recv, at: now, due, ...(fast ? { fast: 1 as const } : {}), ref });
   (state.remitLog ??= []).push({ at: now, from, b: baht });
   state.remitLog = state.remitLog.filter((r) => now - r.at < 366 * DAY_MS);
@@ -15640,9 +15648,9 @@ function remitSend(from: BankCity, to: BankCity, baht: number, fast: boolean): b
   return true;
 }
 function remitEta(due: number) {
-  const R = X190[lang()].rm, d = new Date(due);
+  const R = X190[lang()].rm;
   if (due - Date.now() < 60_000) return R.etaNow;
-  return R.eta.replace('{t}', `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
+  return R.eta.replace('{t}', `${calShort(calendar(due), lang())} ${gameClock(due).label}`); // 192차: 게임 날짜 · 시각으로
 }
 /** 도착한 송금을 받는 나라 통장에 넣고 문자 (all: 죽어 정산할 때 — 보내는 중인 것 모두) */
 function remitTick(all = false) {
@@ -15700,21 +15708,29 @@ function remitView(box: HTMLElement, redraw: () => void) {
 }
 /** 파리 리브레 A: 보름(1일 · 16일) 번호 — 한 해 24개 */
 const quinz = (d = new Date()) => d.getFullYear() * 24 + d.getMonth() * 2 + (d.getDate() >= 16 ? 1 : 0);
+/** 보름 번호 → 그 보름이 시작하는 때 (1일 · 16일 정오) */
+const quinzStart = (q: number) => new Date(Math.floor(q / 24), Math.floor((q % 24) / 2), q % 2 ? 16 : 1, 12).getTime();
 const LV_CAP_EUR = 22_950, lvCap = () => LV_CAP_EUR / EUR_RATE;
 /** 지난 보름마다 그 보름의 가장 낮은 잔고에 이자를 쌓고, 12월 하반기가 끝나면(12월 31일) 한 번 붙인다 — 비과세 */
 function livretTick() {
   const lv = state.livret; if (!lv) return;
-  const now = quinz(); if (lv.q >= now) return;
-  const r = bankRates().livret / 100 / 24;
+  const now = quinz();
   let paid = 0;
-  for (let q = lv.q, n = 0; q < now && n < 96; q++, n++) {
-    lv.acc += lv.qmin * r;
-    if (q % 24 === 23) { paid += lv.acc; lv.bal += lv.acc; lv.acc = 0; }
-    lv.qmin = lv.bal;
+  if (lv.q < now) {
+    for (let q = lv.q, n = 0; q < now && n < 96; q++, n++) {
+      lv.acc += lv.qmin * (livretRateAt(quinzStart(q)) / 100 / 24); // 192차: 그 보름에 맞는 금리로 (2월 1일 · 8월 1일에 바뀐다)
+      if (q % 24 === 23) { paid += lv.acc; lv.bal += lv.acc; lv.acc = 0; }
+      lv.qmin = lv.bal;
+    }
+    lv.q = now; lv.qmin = lv.bal;
+    save(state);
   }
-  lv.q = now; lv.qmin = lv.bal;
-  save(state);
-  if (paid >= 0.01) { const V = X190[lang()].lv; smsIn(X156b[lang()].bankName.paris, pick(V.sms).replace('{n}', cashText(paid, 'paris')).replace('{b}', cashText(lv.bal, 'paris'))); }
+  const V = X190[lang()].lv, bank = X156b[lang()].bankName.paris;
+  if (paid >= 0.01) smsIn(bank, pick(V.sms).replace('{n}', cashText(paid, 'paris')).replace('{b}', cashText(lv.bal, 'paris')));
+  // 192차: 금리가 바뀌었으면 은행 문자 한 통 (리브레 A가 있는 영혼에게만)
+  const r = livretRateAt(Date.now());
+  if (lv.r === undefined) { lv.r = r; save(state); }
+  else if (lv.r !== r) { const from = lv.r; lv.r = r; save(state); smsIn(bank, pick(V.rateSms).replace('{a}', String(from)).replace('{b}', String(r))); }
 }
 let lvAmt = '';
 function livretView(box: HTMLElement, redraw: () => void) {
@@ -15722,7 +15738,9 @@ function livretView(box: HTMLElement, redraw: () => void) {
   const V = X190[lang()].lv, lv = state.livret, bal = lv?.bal ?? 0, room = Math.max(0, lvCap() - bal);
   const row = (a: string, b: string, cls = '') => `<div class="tx-row ${cls}"><span>${escHtml(a)}</span><b>${escHtml(b)}</b></div>`;
   const P = (n: number) => cashText(n, 'paris');
-  box.innerHTML = `<h4>${escHtml(V.tab)}</h4><p class="tx-none">${escHtml(V.desc.replace('{r}', String(bankRates().livret)).replace('{cap}', P(lvCap())))}</p>`
+  const nx = livretNext(Date.now()), nxd = nx ? new Date(`${nx.from}T12:00:00`) : null;
+  const nextLine = nx && nxd && nx.r !== bankRates().livret ? ` ${V.next.replace('{d}', lang() === 'ko' ? `${nxd.getFullYear()}년 ${nxd.getMonth() + 1}월 ${nxd.getDate()}일` : lang() === 'th' ? `${nxd.getDate()}/${nxd.getMonth() + 1}/${nxd.getFullYear()}` : nxd.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })).replace('{r}', String(nx.r))}` : '';
+  box.innerHTML = `<h4>${escHtml(V.tab)}</h4><p class="tx-none">${escHtml(V.desc.replace('{r}', String(bankRates().livret)).replace('{cap}', P(lvCap())) + nextLine)}</p>`
     + row(V.bal, P(bal), 'sum') + row(V.acc, P(lv?.acc ?? 0)) + row(V.room, P(room))
     + `<div class="bank-amt"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="${escHtml(V.amt)} (€)"></div><div class="bank-act"><button class="primary lv-put"></button><button class="lv-take"></button></div>`;
   const inp = box.querySelector('input') as HTMLInputElement; inp.value = lvAmt; inp.oninput = () => { lvAmt = inp.value; };
@@ -15733,7 +15751,7 @@ function livretView(box: HTMLElement, redraw: () => void) {
     const n = typedB(); if (!(n > 0)) return;
     if (n > cents2(state.wallet ?? 0)) { toast(V.noCash); return; }
     const cur = state.livret?.bal ?? 0; if (cur + n > lvCap() + 0.005) { toast(V.over.replace('{cap}', P(lvCap())).replace('{n}', P(Math.max(0, lvCap() - cur)))); return; }
-    const l = (state.livret ??= { bal: 0, acc: 0, q: quinz(), qmin: 0 }); // 새로 연 통장은 다음 보름부터 이자
+    const l = (state.livret ??= { bal: 0, acc: 0, q: quinz(), qmin: 0, r: livretRateAt(Date.now()) }); // 새로 연 통장은 다음 보름부터 이자
     l.bal += n; state.wallet = (state.wallet ?? 0) - n;
     lvAmt = ''; save(state); updateHud(); toast(V.putDone.replace('{n}', P(n)), 'good'); redraw();
   };

@@ -23,6 +23,7 @@ export interface T190 {
   lv: {
     tab: string; desc: string; bal: string; acc: string; room: string; put: string; take: string; amt: string;
     over: string; noCash: string; noBal: string; putDone: string; takeDone: string; sms: string[]; abroad: string;
+    /** 192차 다음 금리 변경 · 금리가 바뀐 날의 문자 */ next: string; rateSms: string[];
   };
 }
 
@@ -59,11 +60,11 @@ const ko: T190 = {
     ],
   },
   rm: {
-    tab: '송금', from: '보내는 통장', to: '받는 통장', here: '이 창구', web: '인터넷뱅킹', amt: '보낼 금액', norm: '일반 · 내일 도착', fast: '급송 · 10분',
+    tab: '송금', from: '보내는 통장', to: '받는 통장', here: '이 창구', web: '인터넷뱅킹', amt: '보낼 금액', norm: '일반 · 영업일 4일', fast: '급송 · 2시간',
     sendFee: '송금 수수료', foreignFee: '해외 은행 수수료 (중계 · 수취)', fastFee: '급송 수수료', margin: '환전 마진 {p}%', debit: '통장에서 빠질 돈', recv: '받는 통장에 들어갈 돈', rate: '적용 환율',
     cap: { seoul: '한국 외환 규정: 증빙 없이 건당 $5,000 · 해마다 $50,000까지', bkk: '태국: 하루 ฿2,000,000까지', hk: '홍콩: 하루 HK$1,500,000까지', paris: '', nyc: '' },
     go: '보내기', pending: '보내는 중', none: '보내는 중인 돈이 없습니다.', eta: '{t} 도착 예정', etaNow: '곧 도착',
-    note: '전신송금(SWIFT) — 수수료는 보내는 쪽이 모두 냅니다(OUR). 받은 돈은 그 나라 은행에서만 찾을 수 있습니다. 다른 나라 통장은 인터넷뱅킹으로 보낼 수 있습니다.',
+    note: '전신송금(SWIFT) — 수수료는 보내는 쪽이 모두 냅니다(OUR). 일반 송금은 은행 영업일로 4일 걸립니다 (예배일에는 은행도 쉽니다). 받은 돈은 그 나라 은행에서만 찾을 수 있고, 다른 나라 통장은 인터넷뱅킹으로 보낼 수 있습니다.',
     same: '보내는 통장과 받는 통장이 같습니다.', short: '통장 잔고가 모자랍니다 — 수수료까지 {n} 필요합니다.', tiny: '수수료를 빼면 보낼 돈이 남지 않습니다.',
     capPer: '건당 한도를 넘습니다 ({n}까지).', capDay: '오늘 한도를 넘습니다 (남은 한도 {n}).', capYear: '올해 한도를 넘습니다 (남은 한도 {n}).', done: '{to} 통장으로 {n} 송금 접수 — {eta}',
     arrive: [
@@ -83,6 +84,11 @@ const ko: T190 = {
       '[파리 은행] 리브레 A 이자 {n} 입금 — 비과세. 잔고 {b}. Bonne année !',
     ],
     abroad: '파리 리브레 A {n}',
+    next: '{d}부터 연 {r}%로 바뀝니다.',
+    rateSms: [
+      '[파리 은행] 오늘부터 리브레 A 금리가 연 {a}%에서 {b}%로 바뀌었습니다. 물가와 단기 금리를 따라 반년마다 다시 정해집니다.',
+      '[파리 은행] 리브레 A 금리 변경 안내: 연 {a}% → {b}%. 이자는 지금까지 그대로 셈하고, 오늘부터 새 금리로 쌓입니다.',
+    ],
   },
 };
 
@@ -119,11 +125,11 @@ const th: T190 = {
     ],
   },
   rm: {
-    tab: 'โอนเงิน', from: 'บัญชีต้นทาง', to: 'บัญชีปลายทาง', here: 'เคาน์เตอร์นี้', web: 'อินเทอร์เน็ตแบงก์กิ้ง', amt: 'จำนวนที่จะโอน', norm: 'ปกติ · ถึงพรุ่งนี้', fast: 'ด่วน · 10 นาที',
+    tab: 'โอนเงิน', from: 'บัญชีต้นทาง', to: 'บัญชีปลายทาง', here: 'เคาน์เตอร์นี้', web: 'อินเทอร์เน็ตแบงก์กิ้ง', amt: 'จำนวนที่จะโอน', norm: 'ปกติ · 4 วันทำการ', fast: 'ด่วน · 2 ชั่วโมง',
     sendFee: 'ค่าธรรมเนียมโอน', foreignFee: 'ค่าธรรมเนียมธนาคารต่างประเทศ (ตัวกลาง · ผู้รับ)', fastFee: 'ค่าบริการด่วน', margin: 'ส่วนต่างอัตราแลกเปลี่ยน {p}%', debit: 'เงินที่จะหักจากบัญชี', recv: 'เงินที่เข้าบัญชีปลายทาง', rate: 'อัตราที่ใช้',
     cap: { seoul: 'กฎเกาหลี: ไม่มีเอกสารประกอบ ครั้งละไม่เกิน $5,000 · ปีละ $50,000', bkk: 'ไทย: วันละไม่เกิน ฿2,000,000', hk: 'ฮ่องกง: วันละไม่เกิน HK$1,500,000', paris: '', nyc: '' },
     go: 'โอน', pending: 'กำลังโอน', none: 'ไม่มีเงินที่กำลังโอน', eta: 'ถึงประมาณ {t}', etaNow: 'ใกล้ถึงแล้ว',
-    note: 'โอนแบบ SWIFT — ผู้โอนจ่ายค่าธรรมเนียมทั้งหมด (OUR) เงินที่ได้รับถอนได้ที่ธนาคารของประเทศนั้นเท่านั้น บัญชีต่างประเทศโอนผ่านอินเทอร์เน็ตแบงก์กิ้งได้',
+    note: 'โอนแบบ SWIFT — ผู้โอนจ่ายค่าธรรมเนียมทั้งหมด (OUR) การโอนปกติใช้เวลา 4 วันทำการ (วันนมัสการธนาคารก็หยุด) เงินที่ได้รับถอนได้ที่ธนาคารของประเทศนั้นเท่านั้น บัญชีต่างประเทศโอนผ่านอินเทอร์เน็ตแบงก์กิ้งได้',
     same: 'บัญชีต้นทางกับปลายทางเป็นบัญชีเดียวกัน', short: 'ยอดในบัญชีไม่พอ — รวมค่าธรรมเนียมต้องใช้ {n}', tiny: 'หักค่าธรรมเนียมแล้วไม่เหลือเงินโอน',
     capPer: 'เกินวงเงินต่อครั้ง (ไม่เกิน {n})', capDay: 'เกินวงเงินวันนี้ (เหลือ {n})', capYear: 'เกินวงเงินปีนี้ (เหลือ {n})', done: 'รับเรื่องโอน {n} ไปบัญชี{to} — {eta}',
     arrive: [
@@ -143,6 +149,11 @@ const th: T190 = {
       '[ธนาคารปารีส] ดอกเบี้ย Livret A {n} เข้าแล้ว — ปลอดภาษี ยอด {b} Bonne année !',
     ],
     abroad: 'Livret A ที่ปารีส {n}',
+    next: 'ตั้งแต่ {d} เปลี่ยนเป็นปีละ {r}%',
+    rateSms: [
+      '[ธนาคารปารีส] ตั้งแต่วันนี้ ดอกเบี้ย Livret A เปลี่ยนจากปีละ {a}% เป็น {b}% กำหนดใหม่ทุกครึ่งปีตามเงินเฟ้อและดอกเบี้ยระยะสั้น',
+      '[ธนาคารปารีส] แจ้งเปลี่ยนดอกเบี้ย Livret A: ปีละ {a}% → {b}% ดอกเบี้ยที่ผ่านมาคิดตามเดิม ตั้งแต่วันนี้สะสมด้วยอัตราใหม่',
+    ],
   },
 };
 
@@ -179,11 +190,11 @@ const en: T190 = {
     ],
   },
   rm: {
-    tab: 'Wire', from: 'From account', to: 'To account', here: 'this counter', web: 'online banking', amt: 'Amount to send', norm: 'Standard · arrives tomorrow', fast: 'Urgent · 10 minutes',
+    tab: 'Wire', from: 'From account', to: 'To account', here: 'this counter', web: 'online banking', amt: 'Amount to send', norm: 'Standard · 4 business days', fast: 'Urgent · 2 hours',
     sendFee: 'Wire fee', foreignFee: 'Foreign bank charges (intermediary · receiving)', fastFee: 'Urgent fee', margin: 'FX margin {p}%', debit: 'Debited from the account', recv: 'Credited to the other account', rate: 'Rate applied',
     cap: { seoul: 'Korean FX rules: without documents, $5,000 per transfer · $50,000 a year', bkk: 'Thailand: up to ฿2,000,000 a day', hk: 'Hong Kong: up to HK$1,500,000 a day', paris: '', nyc: '' },
     go: 'Send', pending: 'In transit', none: 'Nothing in transit.', eta: 'arrives {t}', etaNow: 'arriving shortly',
-    note: 'SWIFT wire — the sender pays all charges (OUR). Money received can be withdrawn only in that country. Accounts abroad can send via online banking.',
+    note: 'SWIFT wire — the sender pays all charges (OUR). A standard wire takes 4 business days (banks close on worship day too). Money received can be withdrawn only in that country; accounts abroad can send via online banking.',
     same: 'The from and to accounts are the same.', short: 'Not enough in the account — {n} needed including fees.', tiny: 'Nothing is left to send after fees.',
     capPer: 'Over the per-transfer limit (up to {n}).', capDay: 'Over today\'s limit ({n} left).', capYear: 'Over this year\'s limit ({n} left).', done: 'Wire of {n} to your {to} account accepted — {eta}',
     arrive: [
@@ -203,6 +214,11 @@ const en: T190 = {
       '[Paris bank] Livret A interest {n} paid in — tax-free. Balance {b}. Bonne année !',
     ],
     abroad: 'Paris Livret A {n}',
+    next: 'Changes to {r}% a year from {d}.',
+    rateSms: [
+      '[Paris bank] From today the Livret A rate moves from {a}% to {b}% a year. It is reset every six months to follow inflation and short-term rates.',
+      '[Paris bank] Livret A rate change: {a}% → {b}% a year. Interest so far is counted at the old rate; from today it builds at the new one.',
+    ],
   },
 };
 

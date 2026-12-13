@@ -18,9 +18,9 @@ export interface FloorDrop {
 export interface CityDrop { /** 드랍 전용 물건 확률 (0~1) */ rare?: number; /** 마피아 · 해결사 */ rareBig?: number; /** 들고 있던 무기 */ weapon?: number; /** 권총 */ gun?: number; /** 쓰러진 사람이 떨구는 돈 배수 */ cashMul?: number; /** 드랍 전용 물건 뽑힐 비중 (0이면 빼고, 없던 것은 더한다) */ items?: Record<string, number> }
 export interface DropCfg { /** 122차 */ cities?: Record<string, CityDrop>; floors?: Record<string, FloorDrop>; /** 필드 보스 파편 하나하나가 떨어질 확률 */ fbShard?: number; /** 107차 13층 인시토르의 우주새 깃털 */ ujuFeather?: number }
 export interface XchCfg { cashPerObol?: number; cashFeeRate?: number; cashFeeBase?: number; bahtPerObol?: number; obolFeeRate?: number; obolFeeBase?: number }
-export interface BankCfg { /** 태국 연 금리 % */ th?: number; /** 한국 연 금리 % */ kr?: number; /** 190차 유로존(파리) · 미국(뉴욕) 연 금리 % */ fr?: number; us?: number; /** 191차 리브레 A 연 % */ livret?: number; /** 적용한 달 (YYYY-MM) */ month?: string; /** 98차 환전 비율 (현실 ↔ 지옥, 바트 — 102차부터 쓰지 않는다) */ xch?: XchCfg; /** 102차 환전 (원화 기준) */ xchW?: XchW }
+export interface BankCfg { /** 태국 연 금리 % */ th?: number; /** 한국 연 금리 % */ kr?: number; /** 190차 유로존(파리) · 미국(뉴욕) 연 금리 % */ fr?: number; us?: number; /** 191차 리브레 A 연 % · 192차 그 금리의 적용일 (YYYY-MM-DD) */ livret?: number; livretFrom?: string; /** 적용한 달 (YYYY-MM) */ month?: string; /** 98차 환전 비율 (현실 ↔ 지옥, 바트 — 102차부터 쓰지 않는다) */ xch?: XchCfg; /** 102차 환전 (원화 기준) */ xchW?: XchW }
 
-import { DROP_DEFAULT, REAL_DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT, XCHW_DEFAULT, XCH_WON, HUNGER_DEFAULT, dropDefaultAt, type XchW } from './cfgdefaults.ts';
+import { DROP_DEFAULT, REAL_DROP_DEFAULT, BANK_DEFAULT, LIVRET_SCHED, XCH_DEFAULT, XCHW_DEFAULT, XCH_WON, HUNGER_DEFAULT, dropDefaultAt, type XchW } from './cfgdefaults.ts';
 export { DROP_DEFAULT, REAL_DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT, XCHW_DEFAULT, HUNGER_DEFAULT };
 
 let drops: DropCfg = {};
@@ -49,7 +49,23 @@ export function realDropCfg(city: string) {
 }
 export function fbShardRate() { return num(drops.fbShard, DROP_DEFAULT.fbShard); }
 export function featherRate() { return num(drops.ujuFeather, DROP_DEFAULT.ujuFeather); } // 107차
-export function bankRates() { return { th: num(bank.th, BANK_DEFAULT.th), kr: num(bank.kr, BANK_DEFAULT.kr), fr: num(bank.fr, BANK_DEFAULT.fr), us: num(bank.us, BANK_DEFAULT.us), livret: num(bank.livret, BANK_DEFAULT.livret) }; } // 190차 유로존 · 미국
+export function bankRates() { return { th: num(bank.th, BANK_DEFAULT.th), kr: num(bank.kr, BANK_DEFAULT.kr), fr: num(bank.fr, BANK_DEFAULT.fr), us: num(bank.us, BANK_DEFAULT.us), livret: livretRateAt(Date.now()) }; }
+const ymd = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/** 192차: 그날의 리브레 A 금리 — 일정(LIVRET_SCHED)을 따르되, 관리자가 정한 금리는 그 적용일부터 (다음 일정이 오기 전까지) */
+export function livretRateAt(ms: number): number {
+  const d = ymd(ms); let r = LIVRET_SCHED[0][1], from = LIVRET_SCHED[0][0];
+  for (const [f, v] of LIVRET_SCHED) if (f <= d) { r = v; from = f; }
+  if (typeof bank.livret === 'number' && bank.livretFrom && bank.livretFrom <= d && bank.livretFrom >= from) r = bank.livret;
+  return r;
+}
+/** 192차: 다음 금리 변경 (오늘 뒤 첫 일정 · 관리자가 앞날로 정해 둔 것) — 없으면 null */
+export function livretNext(ms: number): { from: string; r: number } | null {
+  const d = ymd(ms), c: { from: string; r: number }[] = LIVRET_SCHED.filter(([f]) => f > d).map(([f, v]) => ({ from: f, r: v }));
+  if (typeof bank.livret === 'number' && bank.livretFrom && bank.livretFrom > d) c.push({ from: bank.livretFrom, r: bank.livret });
+  c.sort((a, b) => (a.from < b.from ? -1 : 1));
+  const n = c[0]; if (!n) return null;
+  return { from: n.from, r: livretRateAt(new Date(`${n.from}T12:00:00`).getTime()) };
+} // 190차 유로존 · 미국
 /** 102차 환전 (관리자가 원화로 적은 값 · 없거나 이상하면 기본값) */
 export function xchW() {
   const x: XchW = bank.xchW ?? {}, D = XCHW_DEFAULT, pos = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : d);

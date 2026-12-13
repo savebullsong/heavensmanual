@@ -39,7 +39,7 @@ export interface Save {
   remits?: { from: BankCity; to: BankCity; amt: number; at: number; due: number; fast?: 1; ref: string }[];
   remitLog?: { at: number; from: BankCity; b: number }[];
   /** 191차 파리 리브레 A(비과세 저축통장): 잔고 · 올해 쌓인 이자 · 지금 보름 번호 · 이 보름의 가장 낮은 잔고 (모두 바트) */
-  livret?: { bal: number; acc: number; q: number; qmin: number };
+  livret?: { bal: number; acc: number; q: number; qmin: number; /** 192차: 마지막으로 알린 금리 (바뀌면 문자) */ r?: number };
   /** 156차(3) 윤회: 몇 번째 생 · 이 몸이 태어난 때(ms) · 병을 마지막으로 셈한 때 · 현실에서 죽어 상속 정산을 기다린다 · 막 다시 태어났다(독백 · 정산 문자) */
   /** 181차 지옥에 떨어진 횟수 */
   hellTrip?: number;
