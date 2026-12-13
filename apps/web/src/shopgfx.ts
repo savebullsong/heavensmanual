@@ -472,7 +472,7 @@ export const PARROT_PERCH = { x: 9.05, y: COUNTER.y0 + 0.25, z: COUNTER.h + 9 };
  * 35차 다시: 카운터에 붙어 끼어 있던 것을 오른쪽 바닥 한가운데로 — 낮고 넓게(짐승 우리답게), 검은 쇠 바닥 테와 짙은 그림자로 바닥에 딛게,
  * 안의 물건은 모두 바닥에 눕혀 (세워 그린 물건 그림이 사람처럼 보이던 것)
  */
-export const CAGE = { x0: 11.55, x1: 13.8, y0: 8.35, y1: 9.95, h: 34 }; // 170차: 앞 오른쪽 바닥 · 184차: 남동쪽 끝(오른쪽 벽 선)으로 — 쪽문은 그대로 앞면(아래)
+export const CAGE = { x0: 11.57, x1: 13.82, y0: 10.2, y1: 11.8, h: 34 }; // 170차: 앞 오른쪽 바닥 · 184차: 남쪽 모서리(오른쪽 벽 선과 앞 선이 만나는 곳)에 붙여 — 쪽문은 방 안쪽을 보는 뒷면(위)
 export function drawCage(items: HTMLCanvasElement[], hell: boolean): { canvas: HTMLCanvasElement; x: number; y: number } {
   const { x0, x1, y0, y1, h } = CAGE;
   const pts: Pt[] = [];
@@ -504,8 +504,15 @@ export function drawCage(items: HTMLCanvasElement[], hell: boolean): { canvas: H
   };
   const rail = (ax: number, ay: number, bx: number, by: number, z: number, w: number, col: string) => line(g, ...at(ax, ay, z), ...at(bx, by, z), w, col);
   const post = (x: number, y: number, col: string, hi: string) => { const [px, py] = at(x, y, 0); R(g, px - 1, py - h - 1, 3, h + 2, col); R(g, px - 1, py - h - 1, 1, h + 2, hi); };
-  // 1) 뒤쪽 두 면 (어둡게)
-  bars(x0, y0, x1, y0, 18, ironD);
+  // 1) 뒤쪽 두 면 (어둡게) · 184차: 쪽문은 방 안쪽을 보는 뒷면 가운데 (우리가 남쪽 모서리에 붙어 앞면으로는 다가설 수 없다)
+  const doorA = 0.38, doorB = 0.62;
+  const dx0 = x0 + (x1 - x0) * doorA, dx1 = x0 + (x1 - x0) * doorB;
+  bars(x0, y0, x1, y0, 18, ironD, (k) => k / 18 > doorA + 0.02 && k / 18 < doorB - 0.02);
+  for (let k = 0; k <= 5; k++) { const [px, py] = at(dx0 + (dx1 - dx0) * (k / 5), y0 - 0.02, 0); R(g, px, py - h + 4, 1, h - 6, iron); }
+  rail(dx0, y0 - 0.02, dx1, y0 - 0.02, 3, 2, ironD); rail(dx0, y0 - 0.02, dx1, y0 - 0.02, h - 3, 2, ironD); rail(dx0, y0 - 0.02, dx1, y0 - 0.02, h * 0.5, 1, iron);
+  { const [p1x, p1y] = at(dx0, y0 - 0.02, 0); R(g, p1x - 1, p1y - h + 2, 2, h - 2, ironK); R(g, p1x - 2, p1y - 9, 3, 3, ironK); R(g, p1x - 2, p1y - h + 7, 3, 3, ironK); }
+  { const [p2x, p2y] = at(dx1, y0 - 0.02, 0); R(g, p2x - 1, p2y - h + 2, 2, h - 2, ironK); }
+  { const [lx, ly] = at(dx1, y0 - 0.03, h * 0.5); R(g, lx - 3, ly - 1, 6, 6, '#a8862e'); R(g, lx - 2, ly - 4, 4, 3, '#6e5418'); R(g, lx - 1, ly + 1, 1, 2, '#2a1c08'); } // 자물쇠 (안쪽에서 비쳐 보이는 뒷모습)
   bars(x0, y0, x0, y1, 10, ironD);
   rail(x0, y0, x1, y0, 2, 2, ironK); rail(x0, y0, x0, y1, 2, 2, ironK);
   rail(x0, y0, x1, y0, h * 0.5, 1, ironD); rail(x0, y0, x0, y1, h * 0.5, 1, ironD);
@@ -521,15 +528,9 @@ export function drawCage(items: HTMLCanvasElement[], hell: boolean): { canvas: H
     ellipse(g, ix, iy + 1, 7, 2, 'rgba(0,0,0,0.3)');
     g.drawImage(ic, Math.round(ix - 7), Math.round(iy - 6), 14, 8);
   });
-  // 4) 앞쪽 두 면 · 앞면 가운데 쪽문
-  const doorA = 0.38, doorB = 0.62;
+  // 4) 앞쪽 두 면 (184차: 쪽문은 뒷면으로 — 앞면은 창살만)
   bars(x1, y0, x1, y1, 10, iron);
-  bars(x0, y1, x1, y1, 18, ironL, (k) => k / 18 > doorA + 0.02 && k / 18 < doorB - 0.02);
-  const dx0 = x0 + (x1 - x0) * doorA, dx1 = x0 + (x1 - x0) * doorB;
-  for (let k = 0; k <= 5; k++) { const [px, py] = at(dx0 + (dx1 - dx0) * (k / 5), y1 + 0.02, 0); R(g, px, py - h + 4, 1, h - 6, ironL); }
-  rail(dx0, y1 + 0.02, dx1, y1 + 0.02, 3, 2, iron); rail(dx0, y1 + 0.02, dx1, y1 + 0.02, h - 3, 2, iron); rail(dx0, y1 + 0.02, dx1, y1 + 0.02, h * 0.5, 1, ironL);
-  { const [p1x, p1y] = at(dx0, y1 + 0.02, 0); R(g, p1x - 1, p1y - h + 2, 2, h - 2, ironD); R(g, p1x - 2, p1y - 9, 3, 3, ironK); R(g, p1x - 2, p1y - h + 7, 3, 3, ironK); }
-  { const [p2x, p2y] = at(dx1, y1 + 0.02, 0); R(g, p2x - 1, p2y - h + 2, 2, h - 2, ironD); }
+  bars(x0, y1, x1, y1, 18, ironL);
   // 5) 바닥 쇠테 · 모서리 기둥 · 가운데 가로대 · 지붕 창살과 테
   rail(x0, y1, x1, y1, 1, 3, ironK); rail(x1, y0, x1, y1, 1, 3, ironK);
   rail(x0, y1, x1, y1, h * 0.5, 1, ironL); rail(x1, y0, x1, y1, h * 0.5, 1, iron);
@@ -538,8 +539,7 @@ export function drawCage(items: HTMLCanvasElement[], hell: boolean): { canvas: H
   rail(x0, y0, x1, y0, h, 2, ironD); rail(x0, y0, x0, y1, h, 2, ironD);
   rail(x0, y1, x1, y1, h, 2, iron); rail(x1, y0, x1, y1, h, 2, iron);
   rail(x0, y1, x1, y1, h + 1, 1, ironL);
-  // 자물쇠
-  { const [lx, ly] = at(dx1, y1 + 0.03, h * 0.5); R(g, lx - 3, ly - 1, 6, 6, '#c8a040'); R(g, lx - 2, ly - 4, 4, 3, '#8a6a20'); R(g, lx - 1, ly - 3, 2, 1, '#2a1c08'); R(g, lx - 1, ly + 1, 1, 2, '#3a2810'); R(g, lx - 3, ly - 1, 1, 6, '#e8c860'); }
+  // 자물쇠는 뒷면 쪽문에 (184차)
   return { canvas: c, x: minX, y: minY };
 }
 
@@ -559,7 +559,9 @@ export { nightFactor };
  * 116차 볏짚 더미 (현실 우주새만): 예전 선인장 자리 — 카운터 끝 앞, 보관 우리만큼 넓게. 누르면 '잠자기' (담요 없이 1분에 1%씩 쉰다).
  * 낮게 쌓은 금빛 짚: 바닥 그늘 · 둥근 윗면 · 비죽 나온 짚 끝 · 흩어진 짚 몇 가닥
  */
-export const STRAW = { x0: 8.85, x1: 11.1, y0: 10.95, y1: 11.88, h: 17 }; // 170차: 보관 우리 오른쪽 구석 · 184차: 보관 우리 왼쪽 (앞 벽 선을 따라)
+export const STRAW = { x0: 9.05, x1: 11.3, y0: 10.75, y1: 11.68, h: 17 }; // 170차: 보관 우리 오른쪽 구석 · 184차: 보관 우리 왼쪽 (앞 선을 따라 — 바닥에 흩어진 짚까지 선 안에)
+/** 184차: 유황새의 알 둥지 한가운데 — 둥지는 볏짚보다 둥글고 넓어, 가운데를 안으로 당겨 바깥 테가 앞 선(j 12)에 맞닿게 (볏짚 자리 그대로면 밖으로 튀어나왔다) */
+export const NEST = { x: 10.05, y: 10.97 };
 export function drawStraw(): { canvas: HTMLCanvasElement; x: number; y: number } {
   const { x0, x1, y0, y1, h } = STRAW;
   const raw = (x: number, y: number, z: number): Pt => [(x - y) * 32, (x + y) * 16 - z];
@@ -612,8 +614,7 @@ export function drawStraw(): { canvas: HTMLCanvasElement; x: number; y: number }
  * 누운 몸이 둥지 '안'에 들게, 뒤쪽(그늘 · 뒤 테 · 안쪽 깔개 · 알)과 앞쪽(앞 테)을 따로 그린다 — 같은 자리 · 같은 크기
  */
 export function drawNest(): { back: HTMLCanvasElement; front: HTMLCanvasElement; x: number; y: number } {
-  const { x0, x1, y0, y1 } = STRAW;
-  const cxT = (x0 + x1) / 2, cyT = (y0 + y1) / 2;
+  const cxT = NEST.x, cyT = NEST.y;
   const CX = (cxT - cyT) * 32, CY = (cxT + cyT) * 16 + 3; // 바닥 한가운데 (화면 좌표 · 카운터에서 조금 앞으로)
   const RX = 42, RY = 19, HR = 12; // 바깥 테 반지름 (바닥) · 테 높이 — 140차 후속: 조금 작게 (뒤 테가 카운터 앞면에 덜 걸리게)
   const padX = 10, top = HR + 34, padB = 10;

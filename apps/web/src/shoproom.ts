@@ -6,7 +6,7 @@ import { toCanvas } from './raster.ts';
 import { iso } from './gfx.ts';
 import { t } from './i18n.ts';
 import { MISS_HWANG, HWANGHON, YELLOW_WING_LOOK, GOAT_LOOK, charSet, frameOf, applyFrame, BODY_K, artDensity, dirFromTile, turnedDir, auraFor, makeAuraSprite, type CharSet, type Dir, type Frame } from './sprites.ts';
-import { RW, RD, COUNTER, ROOM_BOUNDS, PARROT_PERCH, CAGE, STRAW, drawCage, drawStraw, drawNest, drawRoomBackground, drawCounterPieces, nightFactor } from './shopgfx.ts';
+import { RW, RD, COUNTER, ROOM_BOUNDS, PARROT_PERCH, CAGE, STRAW, NEST, drawCage, drawStraw, drawNest, drawRoomBackground, drawCounterPieces, nightFactor } from './shopgfx.ts';
 import { bangkokClock } from './clock.ts';
 import { wingTexture, foldWingTexture, foldSuccWingTexture, FOLD_ANCHOR, spadeTailTexture, SPADE_ANCHOR } from './heavengfx.ts';
 import { shopKitReady, counterStrips, type ShopKit } from './shopkit.ts';
@@ -39,9 +39,11 @@ const START_BACK: [number, number] = [2, RD - 2];
 const SPEED = 2.3;
 /** 유황새: 바닥에 선 큰 앵무새 (사람 키쯤), 베스크 자리와 말 거는 칸 */
 const BIRD_START = { x: 6.5, y: 7.5 }; // 35차: 앵무새는 가운데에서
-const CAGE_TILE: [number, number] = [12, 10]; // 35차: 보관 우리 왼쪽에 서는 칸 · 184차: 남동쪽 끝으로 옮긴 우리의 쪽문 앞
-const STRAW_TILE: [number, number] = [10, 10]; // 116차: 볏짚 앞에 서는 칸 · 184차: 볏짚이 앞 벽 선으로 가서 — 뒤(위)쪽 가운데
-const STRAW_BACK: [number, number] = [9, 10]; // 177차: 둥지 뒤(위쪽)에 서는 칸 — 184차: 왼쪽(문 · 옷걸이 쪽)에서 오면 여기로
+const CAGE_TILE: [number, number] = [12, 9]; // 35차: 보관 우리 왼쪽에 서는 칸 · 184차: 남쪽 모서리로 옮긴 우리의 뒷면 쪽문 앞 (방 안쪽)
+/** 116차 볏짚 · 177차 둥지 곁에 서는 칸들 — 184차: 앞 선으로 옮긴 볏짚(둥지)의 뒤(위)쪽 · 막힌 칸은 건너뛴다 (둥지는 (10,10)까지 덮는다) */
+const STRAW_TILES: [number, number][] = [[10, 10], [9, 10], [10, 9], [11, 9]];
+const STRAW_TILE: [number, number] = STRAW_TILES[0];
+let nestRoom = false; // 184차: 유황새 알 둥지 — 볏짚보다 넓어 (10,10) 칸까지 덮는다
 let strawRoom = true; // 116차: 볏짚은 현실 우주새에만 (천국에는 없다) · 140차: 지옥 유황새에는 같은 자리에 알 둥지 — 둘 다 '누울 자리'
 const BIRD_SPEED = 1.15;
 /** 유황새의 앵무새: 사람 키로 자라 두 발로 걷는 유황앵무 (사람 NPC처럼 가게 안을 돌아다닌다) */
@@ -71,8 +73,9 @@ function blocked(i: number, j: number) {
   if (j === 4 && i >= 10) return true; // 무기 유리장
   if (j === 6 && i >= 10) return true; // 탄약 상자 · 총 거치대
   if (i === 3 && j >= 4 && j <= 8) return true; // 옷걸이 둘 — 184차: 북동-남서로 돌려 양탄자 왼쪽 선에 나란히
-  if (j >= 8 && j <= 9 && i >= 11) return true; // 보관 우리 — 184차: 남동쪽 끝
-  if (strawRoom && j === 11 && (i === 9 || i === 10)) return true; // 116차 볏짚 · 140차 알 둥지 — 184차: 보관 우리 왼쪽 앞 벽 선
+  if (j >= 10 && i >= 11) return true; // 보관 우리 — 184차: 남쪽 모서리
+  if (strawRoom && j === 11 && (i === 9 || i === 10)) return true; // 116차 볏짚 · 140차 알 둥지 — 184차: 보관 우리 왼쪽 앞 선
+  if (nestRoom && j === 10 && i === 10) return true; // 184차: 둥지의 뒤 테
   if (vampRoom && i === 13 && j === 7) return true; // 88차 흡혈귀 자리
   return false;
 }
@@ -226,14 +229,14 @@ export class ShopRoom {
   setSleep(on: boolean) {
     this.sleeping = on;
     this.path = []; this.pending = null;
-    if (on) { const cx = (STRAW.x0 + STRAW.x1) / 2, cy = (STRAW.y0 + STRAW.y1) / 2; if (this.hellOn) { this.px = cx + 0.475; this.py = cy - 0.065; } else { this.px = cx - 0.005; this.py = cy + 0.035; } this.dir = 'se'; } // 140차: 둥지에서는 몸이 둥지 한가운데에 오게 (발 자리를 오른쪽 아래로) · 170차: 볏짚 자리에서 잰다
+    if (on) { const cx = (STRAW.x0 + STRAW.x1) / 2, cy = (STRAW.y0 + STRAW.y1) / 2; if (this.hellOn) { this.px = NEST.x + 0.475; this.py = NEST.y - 0.065; } else { this.px = cx - 0.005; this.py = cy + 0.035; } this.dir = 'se'; } // 140차: 둥지에서는 몸이 둥지 한가운데에 오게 (발 자리를 오른쪽 아래로) · 170차: 볏짚 자리에서 잰다
     else { this.px = this.strawFrom[0] + 0.5; this.py = this.strawFrom[1] + 0.5; for (const z of this.zzz) z.g.destroy(); this.zzz = []; } // 177차: 올라온 쪽으로 내려선다
   }
   /** 177차: 둥지 · 볏짚에 오르는 칸 — 앞(아래)쪽과 뒤(위)쪽 가운데 가까운 쪽. 흡혈귀 곁(위쪽)에서 누르면 보관 우리 밑으로 빙 돌아가던 것 */
   private strawFrom: [number, number] = STRAW_TILE;
   private strawSide(si: number, sj: number): [number, number] {
     let best: [number, number] = STRAW_TILE, bl = Infinity;
-    for (const t of [STRAW_TILE, STRAW_BACK, [STRAW_BACK[0] + 1, STRAW_BACK[1]]] as [number, number][]) {
+    for (const t of STRAW_TILES) {
       if (blocked(t[0], t[1])) continue;
       const p = t[0] === si && t[1] === sj ? [] : roomPath(si, sj, t[0], t[1]);
       if (p && p.length < bl) { bl = p.length; best = t; }
@@ -312,7 +315,7 @@ export class ShopRoom {
   /** 177차: 내가 둥지 · 볏짚에 누우면 권속이 곁의 빈 칸에 와서 쭈그려 존다 (사라지던 것) */
   private compDozeTile(): [number, number] | null {
     const pi = Math.floor(this.px), pj = Math.floor(this.py);
-    for (const [i, j] of [[STRAW_TILE[0] + 1, STRAW_TILE[1]], [STRAW_BACK[0] + 1, STRAW_BACK[1]], [STRAW_BACK[0], STRAW_BACK[1]], [STRAW_TILE[0], STRAW_TILE[1]], [STRAW_TILE[0] - 1, STRAW_TILE[1]]] as [number, number][]) if (!blocked(i, j) && !(i === pi && j === pj)) return [i, j];
+    for (const [i, j] of [[11, 9], [9, 10], [10, 9], [10, 10], [8, 11], [8, 10]] as [number, number][]) if (!blocked(i, j) && !(i === pi && j === pj)) return [i, j];
     return null;
   }
   private updateComp(dt: number, moving: boolean) {
@@ -471,7 +474,7 @@ export class ShopRoom {
     this.cage.zIndex = (CAGE.x0 + CAGE.x1 + CAGE.y0 + CAGE.y1) / 2 - 0.3; // 35차: 우리 한가운데 (앞에 선 사람은 앞으로, 뒤의 사람은 뒤로) · 170차: 자리에서 잰다
     this.objects.addChild(this.cage);
     { const d = drawStraw(); this.straw.texture = tex(d.canvas); this.straw.position.set(d.x, d.y); this.straw.zIndex = STRAW.x1 + STRAW.y0 + 0.4; /* 184차: 뒤쪽 오른 끝으로 잰다 (긴 볏짚 뒤에 선 사람이 앞에 그려지던 것) */ this.objects.addChild(this.straw); } // 116차
-    { const d = drawNest(); this.nestBack.texture = tex(d.back); this.nestFront.texture = tex(d.front); this.nestBack.position.set(d.x, d.y); this.nestFront.position.set(d.x, d.y); const sc = (STRAW.x0 + STRAW.x1 + STRAW.y0 + STRAW.y1) / 2; this.nestBack.zIndex = sc - 0.14; /* 140차 후속: 누운 몸보다 뒤 · 170차: 볏짚 자리에서 잰다 */ this.nestFront.zIndex = sc + 0.56; this.nestBack.visible = this.nestFront.visible = false; this.objects.addChild(this.nestBack, this.nestFront); } // 140차: 누운 몸(8.1 + 3.45)과 그 앞에 선 몸(7.5 + 4.5) 사이
+    { const d = drawNest(); this.nestBack.texture = tex(d.back); this.nestFront.texture = tex(d.front); this.nestBack.position.set(d.x, d.y); this.nestFront.position.set(d.x, d.y); const sc = NEST.x + NEST.y; /* 184차: 둥지 한가운데 */ this.nestBack.zIndex = sc - 0.14; /* 140차 후속: 누운 몸보다 뒤 · 170차: 볏짚 자리에서 잰다 */ this.nestFront.zIndex = sc + 0.56; this.nestBack.visible = this.nestFront.visible = false; this.objects.addChild(this.nestBack, this.nestFront); } // 140차: 누운 몸(8.1 + 3.45)과 그 앞에 선 몸(7.5 + 4.5) 사이
     this.redrawCage();
     // 유황새: 같은 앵무새가 사람 키만큼 자라 두 발로 가게 안을 걷는다
     this.birdShadow.ellipse(0, 0, 11, 4.5).fill({ color: 0x000000, alpha: 0.3 });
@@ -647,7 +650,7 @@ export class ShopRoom {
     this.dressKeeper(r === 'hell' ? 'hell' : r === 'heaven' ? 'heaven' : 'real');
     const wasHell = this.hellOn;
     this.hellOn = r === 'hell';
-    strawRoom = r === 'real' || r === 'hell'; // 116차: 볏짚은 현실 우주새 · 140차: 지옥 유황새는 알 둥지
+    strawRoom = r === 'real' || r === 'hell'; nestRoom = r === 'hell'; // 116차: 볏짚은 현실 우주새 · 140차: 지옥 유황새는 알 둥지
     this.straw.visible = r === 'real';
     this.nestBack.visible = this.nestFront.visible = r === 'hell';
     if (!strawRoom && this.sleeping) { this.setSleep(false); this.onWake?.(); }
@@ -986,7 +989,7 @@ export class ShopRoom {
     if (t === 'goat') { const [x, y] = iso(GOAT_SPOT[0], GOAT_SPOT[1]); return [x, y - 34]; }
     if (t === 'vampire') { const [x, y] = iso(VAMP_SPOT[0], VAMP_SPOT[1]); return [x, y - 30]; }
     if (t === 'cage') { const [x, y] = iso((CAGE.x0 + CAGE.x1) / 2, (CAGE.y0 + CAGE.y1) / 2); return [x, y - CAGE.h - 12]; }
-    if (t === 'straw') { const [x, y] = iso((STRAW.x0 + STRAW.x1) / 2, (STRAW.y0 + STRAW.y1) / 2); return [x, y - STRAW.h - 14]; }
+    if (t === 'straw') { const [x, y] = this.nestBack.visible ? iso(NEST.x, NEST.y) : iso((STRAW.x0 + STRAW.x1) / 2, (STRAW.y0 + STRAW.y1) / 2); return [x, y - STRAW.h - 14]; }
     if (t === 'parrot' && this.hellOn) { const [x, y] = iso(this.bx, this.by); return [x, y - 64]; }
     if (t === 'parrot') { const [x, y] = iso(PARROT_PERCH.x, PARROT_PERCH.y); return [x + 1, y - PARROT_PERCH.z - 20]; }
     const [x, y] = iso(1.6, RD);

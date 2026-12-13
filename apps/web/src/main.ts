@@ -5538,14 +5538,21 @@ async function talusLifeBet(): Promise<'stop' | 'win' | 'dead'> {
     return 'win';
   }
   h.notes -= all; ecoLog('spend', 'gamble', all, true);
-  // 누적 악업 0.1~0.3% (이번 생 · 모든 생 기록 모두) — 악업이 아직 없으면 0.1점
-  const p = 0.1 + Math.random() * 0.2;
-  const bump = (v: number) => Math.round((v + Math.max(0.1, v * p / 100)) * 10) / 10;
-  state.deeds = { ...(state.deeds ?? { good: 0, evil: 0 }), evil: bump(state.deeds?.evil ?? 0) };
-  if (state.deedsAll) state.deedsAll = { ...state.deedsAll, evil: bump(state.deedsAll.evil) };
+  // 184차 후속: 악행 비율(악행 ÷ (선행 + 악행) — 영혼 창에 보이는 %)이 정확히 0.10~0.30%p 오른다 (이번 생 · 모든 생 기록 모두 · 같은 폭)
+  //   비율 r → r + p 가 되는 악행 e' = (r + p) × 선행 ÷ (1 − r − p). 선행이 0이면 이미 100%(또는 기록 없음) — 바꾸지 않는다
+  const p = Math.round(10 + Math.random() * 20) / 100;
+  const lift = (d: { good: number; evil: number }) => {
+    const g = Math.max(0, d.good), e = Math.max(0, d.evil);
+    if (g <= 0) return d;
+    const r2 = e / (g + e) + p / 100;
+    if (r2 >= 0.9999) return d;
+    return { ...d, evil: Math.round((r2 * g / (1 - r2)) * 10000) / 10000 };
+  };
+  state.deeds = lift(state.deeds ?? { good: 0, evil: 0 });
+  if (state.deedsAll) state.deedsAll = lift(state.deedsAll);
   save(state); renderHud();
   await dlg.say(`${r} ${pick(X4.lifeLose).replace('{r}', odd ? L.talusOddW : L.talusEvenW)}`);
-  toast(X4.lifeKarma.replace('{p}', p.toFixed(1)), 'evil');
+  toast(X4.lifeKarma.replace('{p}', p.toFixed(2)), 'evil');
   return 'dead';
 }
 async function talkToTalus() {
