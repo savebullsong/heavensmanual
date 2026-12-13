@@ -199,7 +199,7 @@ interface Layer { w: number; px: Uint8ClampedArray; meta: Record<string, number[
  * 2 = 위 한 점에 작은 눈빛(흰 점)까지. 기본은 3배 그림(휴대폰 · 고해상도)만 눈빛까지 — 2배 그림은 눈빛이 회색 점처럼 흐려져 동그란 눈만.
  * 시험: ?eyes=0 (예전 눈) · ?eyes=1 (동그란 눈) · ?eyes=2 (눈빛까지)
  */
-const EYES_MODE: number = (() => { try { const v = new URLSearchParams(location.search).get('eyes'); return v === null ? -1 : Math.max(0, Math.min(2, Number(v) || 0)); } catch { return -1; } })();
+const EYES_MODE: number = (() => { try { const v = new URLSearchParams(location.search).get('eyes'); return v === null ? 0 : v === 'auto' ? -1 : Math.max(0, Math.min(2, Number(v) || 0)); } catch { return 0; } })(); // 182차: 보류 — 기본은 예전 눈 (?eyes=auto · 1 · 2 로만 시험)
 const EYES_ROUND = EYES_MODE !== 0;
 /** 사람 · 얼굴을 다듬은 NPC(두 글자) · 권속 서큐버스 · 아큐버스의 몸 (괴물의 눈은 그대로) */
 const EYE_BODY = /^b-(?:[mf]\d|c|[a-z]{2}|[a-z]\d|q|qr|j|i)-/;
