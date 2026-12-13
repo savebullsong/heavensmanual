@@ -5,6 +5,7 @@ import { X151 } from './i151.ts';
 import { X163 } from './i163.ts';
 import { X164 } from './i164.ts'; // 164차 파리 도시 체계
 import { X187 } from './i187.ts'; // 187차 뉴욕 유니언스퀘어
+import { X188 } from './i188.ts'; // 188차 파리 집 · 지붕 밑 방
 import { X165 } from './i165.ts'; // 165차 택시 기사 · 난간 너머
 import { locustOn } from './locust164.ts'; // 164차 사막메뚜기
 import { FB_REAL } from './fbreal.ts'; // 166차: 서버와 같은 표
@@ -21,7 +22,7 @@ import { Dialog } from './dialog.ts';
 import { openLookPanel, lookPanelInsets, type WearOpt, type LookPick } from './lookpanel.ts';
 import { itemHint } from './itemhints.ts';
 import { NATIONS, CITIES, homeNationOf, nationById, nationName, isForeignIn, deviceNation, FOREIGN_WAGE, FOREIGN_INTEREST, VISA_FEE, VAT_RATE, type City as NatCity } from './nation.ts';
-import { WON_RATE, ITEMS, ARMOR_SLOT, STORES, menuFor, itemByKey, iconFor, itemIcon, itemGroup, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, HKD_RATE, EUR_RATE, USD_RATE, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
+import { WON_RATE, ITEMS, ARMOR_SLOT, STORES, menuFor, itemByKey, iconFor, itemIcon, itemGroup, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, HKD_RATE, EUR_RATE, USD_RATE, ujuPrice, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
 import * as net from './net.ts';
 import { renderAd, fitAdImage, AD_W, AD_H, drawAdGuide } from './billboard.ts';
 import { startGameCfg, bankRates, dropCfg, xchCfg, xchW, hungerCfg } from './gamecfg.ts';
@@ -506,7 +507,7 @@ const TEST_ZONES: string[] = [];
 const testZoneOk = (id: string) => TEST_ZONES.includes(id) && (!!net.account()?.admin || import.meta.env.DEV);
 const homeZone = () => (state.region === 'seoul' ? 'seoul-gangnam' : state.region === 'hk' ? 'hk-causeway' : state.region === 'paris' ? 'paris-champs' : state.region === 'nyc' ? 'nyc-union' : 'bkk-asok');
 /** 164차: 우주새가 없는 도시 (홍콩 · 파리) — 하루 넘게 비워도 거리의 그 자리에서 · 자리를 잃으면 그 도시 첫 자리로 */
-const noUjusae = (r: string | undefined) => r === 'hk' || r === 'paris';
+const noUjusae = (_r: string | undefined) => false; // 188차: 홍콩(116차) · 파리(172차)에도 우주새가 생겼다 — 하루 넘게 비우면 어느 도시든 우주새 안에서 · 새 도시에 우주새가 없으면 여기에 이름을 넣는다
 /** 113차: 구역의 도시 (도시 표시가 없으면 방콕) */
 const cityOfZone = (z: { city?: string } | null | undefined): 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' => (z?.city === 'seoul' ? 'seoul' : z?.city === 'hk' ? 'hk' : z?.city === 'paris' ? 'paris' : z?.city === 'nyc' ? 'nyc' : 'bkk');
 const zoneCache = new Map<string, Promise<Zone>>();
@@ -517,7 +518,7 @@ function loadZone(id: string): Promise<Zone> {
   if (!p) {
     p = artUrl(`zones/${id}.json`).then((u) => fetch(u))
       .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-      .then((j) => { const z = decodeZone(j); if (z.city === 'paris') { sealPockets(z); return z; } designateHomes(z); markOwned(z); nameSeoulBanks(z, (i, k) => walkable(z, i, k)); designatePost(z as never, (i, k) => walkable(z, i, k)); designateWorship(z as never, (i, k) => walkable(z, i, k)); designateMafia(z); designateLaw(z as never, (i, k) => walkable(z, i, k)); tagLandmarks(z, LANDMARKS); designateCowboy(z, (i, k) => tileAt(z, i, k) === 'walk'); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); return z; }) // 35차: 아속·강남에 분양 중인 집과 가구점
+      .then((j) => { const z = decodeZone(j); if (z.city === 'paris') { designateHomes(z); markOwned(z); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); return z; } /* 188차 파리에도 집 · 지붕 밑 방 · 가구점 · 철물점 · 사바트 클럽 · 옥상 테라스 */ designateHomes(z); markOwned(z); nameSeoulBanks(z, (i, k) => walkable(z, i, k)); designatePost(z as never, (i, k) => walkable(z, i, k)); designateWorship(z as never, (i, k) => walkable(z, i, k)); designateMafia(z); designateLaw(z as never, (i, k) => walkable(z, i, k)); tagLandmarks(z, LANDMARKS); designateCowboy(z, (i, k) => tileAt(z, i, k) === 'walk'); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); return z; }) // 35차: 아속·강남에 분양 중인 집과 가구점
       .catch(() => { zoneCache.delete(id); return sukhumvitTestZone(); });
     zoneCache.set(id, p);
   }
@@ -2398,8 +2399,9 @@ let salesMet = false;
 async function salesTalk() {
   if (busy || dlg.isOpen || !salesAt) return;
   const at = salesAt, city = at.city, X = X125[lang()].sales, price = HOME_PRICE[city];
-  const NY = city === 'nyc' || city === 'nycroom' ? X187[lang()].sales : null; // 187차 뉴욕 콘도 · 14번가 스튜디오
-  const about = NY ? NY.about[city as 'nyc' | 'nycroom'] : X.about[city as 'bkk' | 'seoul' | 'hk'], unit = NY ? NY.unit[city as 'nyc' | 'nycroom'] : X.unit[city as 'bkk' | 'seoul' | 'hk'], unitShort = NY ? NY.unitShort[city as 'nyc' | 'nycroom'] : X.unitShort[city as 'bkk' | 'seoul' | 'hk'];
+  // 187차 뉴욕 콘도 · 14번가 스튜디오 · 188차 파리 오스만 아파트 · 지붕 밑 방 — 도시마다 따로 둔 상담 말
+  const EX = (city === 'nyc' || city === 'nycroom' ? X187[lang()].sales : city === 'paris' || city === 'parisroom' ? X188[lang()].sales : null) as { about: Record<string, string[]>; unit: Record<string, string[]>; unitShort: Record<string, string> } | null;
+  const about = EX ? EX.about[city] : X.about[city as 'bkk' | 'seoul' | 'hk'], unit = EX ? EX.unit[city] : X.unit[city as 'bkk' | 'seoul' | 'hk'], unitShort = EX ? EX.unitShort[city] : X.unitShort[city as 'bkk' | 'seoul' | 'hk'];
   const bal = () => Math.floor(state.bank ?? 0);
   const fill = (s2: string) => s2.replace(/\{name\}/g, at.name).replace(/\{p\}/g, moneyText(price)).replace(/\{b\}/g, moneyText(bal())).replace(/\{r\}/g, moneyText(Math.max(0, bal() - price))).replace(/\{n\}/g, moneyText(Math.max(0, price - bal()))).replace(/\{unit\}/g, unitShort);
   busy = true;
@@ -2531,9 +2533,9 @@ async function openFurnStore(name: string) {
   // 47차: 천국 가구점의 가구는 구름 위 내 오두막에 놓인다 (집이 늘 있다) · 판매 탭에서 팔거나 철거
   const heaven = realm() === 'heaven';
   const homes = state.homes ?? {};
-  const hasHome = heaven || !!(homes.bkk || homes.seoul || homes.hk || homes.nyc); // 187차 뉴욕 콘도 (14번가 스튜디오는 가구가 딸려 있어 따로 놓지 않는다)
+  const hasHome = heaven || !!(homes.bkk || homes.seoul || homes.hk || homes.nyc || homes.paris); // 188차 파리 오스만 아파트 // 187차 뉴욕 콘도 (14번가 스튜디오는 가구가 딸려 있어 따로 놓지 않는다)
   const mine = () => (heaven ? (state.hfurn ??= []) : (state.furn ??= []));
-  const noHomeLine = homes.nycroom ? X187[lang()].studioNoPlan : L.furnNoHome; // 187차: 14번가 스튜디오만 가진 사람 — '집이 없다'가 아니라 '가구가 딸린 원룸'
+  const noHomeLine = homes.nycroom ? X187[lang()].studioNoPlan : homes.parisroom ? X188[lang()].atticNoPlan : L.furnNoHome; // 187차: 14번가 스튜디오만 가진 사람 — '집이 없다'가 아니라 '가구가 딸린 원룸'
   el.querySelector('.store-line')!.textContent = heaven ? L.furnLineHeaven : hasHome ? L.furnLine : noHomeLine;
   (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => el.remove();
   const list = el.querySelector('.menu-list')!;
@@ -6412,8 +6414,8 @@ async function talkToHwang() {
     const it = picked.it, name = it.name[lang()];
     if (picked.steal) {
       // 20차: 우주새에서 훔치기 — 미스 황(황혼)은 몹시 화를 내고 내쫓는다. 걸리면 밖에서 대식자가 기다린다
-      const shelf = ITEMS.filter((x) => x.cat === it.cat && !x.store && !!x.hell === hell && onSale(x) && cityOk(x)).map((x) => ({ it: x, price: x.price }));
-      const ok = trySteal(it, it.price, shelf);
+      const shelf = ITEMS.filter((x) => x.cat === it.cat && !x.store && !!x.hell === hell && onSale(x) && cityOk(x)).map((x) => ({ it: x, price: hell ? x.price : ujuPrice(x, hereCity()) }));
+      const ok = trySteal(it, hell ? it.price : ujuPrice(it, hereCity()), shelf);
       if (ok) await dlg.say(L.stealSlip.replace('{item}', name));
       for (const line of (ok ? (hell ? L.hwFury : L.hwangFury) : (hell ? L.hwCaught : L.hwangCaught))) await dlg.say(line); // 31차: 못 훔쳤으면 '가져가라'는 말 없이
       state.grudge = true;
@@ -6438,21 +6440,22 @@ async function talkToHwang() {
       await dlg.say(L.sold.replace('{item}', sellShow(it).name[lang()]).replace('{n}', String(n)).replace('{p}', priceText(unit * n, hell)));
       continue;
     }
-    if (money() < it.price) { await dlg.say(heaven ? L.ywShopNoMoney : hell ? L.hwNoMoney : L.noMoney); continue; }
+    const unitP = hell || heaven ? it.price : ujuPrice(it, hereCity()); // 188차: 우주새 소비품은 그 도시 물가로 (보이는 값 = 내는 값)
+    if (money() < unitP) { await dlg.say(heaven ? L.ywShopNoMoney : hell ? L.hwNoMoney : L.noMoney); continue; }
     if (it.one && (state.bag?.[it.key] ?? 0) >= 1) { await dlg.say(t().oneOnly.replace('{item}', name)); continue; } // 79차
     // 회복하는 물건은 몇 개 살지 고른다
-    const most = it.one ? 1 : Math.min((it.cat === 'weapon' || it.cat === 'armor') && !isAmmo(it) ? 9 : 99, Math.floor(money() / it.price));
-    const n = needsConfirm(it) ? await askQty(it, it.price, most, 'buy') : 1; // 29차: 장비도 한 번 더 (누르자마자 돈이 사라지지 않게)
+    const most = it.one ? 1 : Math.min((it.cat === 'weapon' || it.cat === 'armor') && !isAmmo(it) ? 9 : 99, Math.floor(money() / unitP));
+    const n = needsConfirm(it) ? await askQty(it, unitP, most, 'buy') : 1; // 29차: 장비도 한 번 더 (누르자마자 돈이 사라지지 않게)
     if (n <= 0) continue;
     if (n === 1) {
       // 지옥에서 무기를 사는 건 당연한 일: '그걸로 뭘 하시려고요'는 현실에서만
       const line = heaven ? (it.cat === 'armor' ? L.ywShopPickArmor : L.ywShopPickGoods) : it.cat === 'weapon' ? (hell ? L.pickGoods : L.pickWeapon) : it.cat === 'armor' ? L.pickArmor : L.pickGoods;
       await dlg.say(line.replace('{item}', name).replace('{iyo}', iyo(name)));
     }
-    if (hell) hellState().notes -= it.price * n;
-    else state.wallet = (state.wallet ?? 0) - it.price * n;
-    ecoLog('spend', 'shop', it.price * n, hell);
-    shopSpend(it.price * n, hell); // 61차 후속 캐시백
+    if (hell) hellState().notes -= unitP * n;
+    else state.wallet = (state.wallet ?? 0) - unitP * n;
+    ecoLog('spend', 'shop', unitP * n, hell);
+    shopSpend(unitP * n, hell); // 61차 후속 캐시백
     for (let k = 0; k < n; k++) addToBag(it);
     bought += n;
     save(state);
@@ -6463,7 +6466,7 @@ async function talkToHwang() {
   // 88차: 처음 온 손님이 아무것도 사지 않고 돌아서면 미스 황이 한마디 — 이 말을 들어야 밖으로 나갈 수 있다
   if (firstVisit) {
     if (!bought) {
-      const cheap = Math.min(...ITEMS.filter((x) => !x.hell && !x.heaven && !x.store && x.cat === 'goods' && x.price > 0 && cityOk(x)).map((x) => x.price));
+      const cheap = Math.min(...ITEMS.filter((x) => !x.hell && !x.heaven && !x.store && x.cat === 'goods' && x.price > 0 && cityOk(x)).map((x) => ujuPrice(x, hereCity())));
       dlg.open({ name: L.clerk, portrait: 'miss-hwang' });
       for (const line of money() < cheap ? L.hwangBroke : L.hwangNoBuy) await dlg.say(line);
     }
@@ -8234,7 +8237,8 @@ function pickItem(hell: boolean, start: ShopTab, heaven = false): Promise<{ it: 
       }
       if (heaven) { for (const it of ywToday(cat)) list.appendChild(ownTag(itemRow(it, priceText(it.price, false), () => done({ it, sell: false, tab: cat }), money < it.price), it)); return; } // 48차: 천국에서는 훔치지 않는다
       const shelf = ITEMS.filter((x) => x.cat === cat && !x.store && !!x.hell === hell && onSale(x) && cityOk(x)); // 31차: 층 장비는 그 층에서만 · 127차: 앵무새 먹이는 그 도시 것만
-      for (const it of shelf) list.appendChild(withSteal(ownTag(itemRow(it, priceText(it.price, hell), () => done({ it, sell: false, tab: cat }), money < it.price), it), it, it.price, shelf.map((x) => ({ it: x, price: x.price })), () => done({ it, sell: false, tab: cat, steal: true })));
+      const up = (x: ItemDef) => (hell ? x.price : ujuPrice(x, hereCity())); // 188차 그 도시 물가
+      for (const it of shelf) list.appendChild(withSteal(ownTag(itemRow(it, priceText(up(it), hell), () => done({ it, sell: false, tab: cat }), money < up(it)), it), it, up(it), shelf.map((x) => ({ it: x, price: up(x) })), () => done({ it, sell: false, tab: cat, steal: true })));
     };
     render();
     dlg.setPanel(el);

@@ -42,6 +42,7 @@ import { X158, ROOF_SIGN } from './i158.ts';
 import { X162, type FrRole, type X162Line } from './i162.ts';
 import { X187, PROTEST_SIGNS, PROTEST_CHANTS, PROTEST_CROWD, NY_CAUSE, protestAt, type NyRole, type ProtestKey } from './i187.ts';
 import { placardCanvas, type PlacardKind } from './nyc187.ts';
+import { bareTreeCanvas, bareSeason } from './winter188.ts'; // 188차 겨울 나목
 import { X163, MYNA_LINES } from './i163.ts';
 import { mynaCharSet, MYNA_SIZE } from './myna.ts';
 import { drawMic, drawShoulderCam, drawCamera, drawEasel, drawStool } from './paris162.ts';
@@ -493,7 +494,7 @@ interface Walker {
   dara?: boolean; prince?: boolean; singsi?: boolean; subTitle?: string;
   /** 162차 파리 사람들: 역할 · 손에 든 것(마이크 · 어깨 카메라 · 사진기) · 몸짓 시계 */
   /** 187차 뉴욕 사람 (중립 일곱 · 시위대 · 연설자) · 손에 든 팻말 · 시위 주제 · 다음 말까지 */
-  ny?: NyRole; nyProp?: Sprite; nyKey?: ProtestKey; nyHome?: [number, number]; nyStep?: number;
+  ny?: NyRole; nyProp?: Sprite; nyKey?: ProtestKey; nyHome?: [number, number]; nyStep?: number; /** 188차 뉴욕 핫도그 · 꿀땅콩 수레 상인 */ nyCart?: true;
   fr?: FrRole; frProp?: Graphics; frT?: number; /** 172차 이산로지의 아내 셋 (0 · 1 · 2) */ frK?: number; /** 167차 진압 경찰이 늘 보는 쪽 · 복면이 최루가스를 피한 때 */ frDir?: Dir; gasT?: number;
   /** 163차 구관조: 우주새 앞 깡충 · 도심에 가만히 · 지붕 끝 (그 건물) */
   myna?: 'shop' | 'still' | 'roof'; mynaRoof?: Building;
@@ -1661,6 +1662,22 @@ export class WorldScene {
   }
 
   // ───────────────────────── 소품 · 바닥 · 건물 불러오기 ─────────────────────────
+  /** 188차 겨울 나목: 서울 · 뉴욕 · 파리의 겨울엔 잎 진 나무 (같은 크기 · 같은 닻 — 가려짐 계산이 그대로) · 눈 오는 도시는 가지 위 눈 · 12월 샹젤리제는 전구 */
+  private bareCache = new Map<string, { tex: Texture; ax: number; ay: number }>();
+  private bareTree(pt: { tex: Texture; ax: number; ay: number }, plane: boolean, v: number): { tex: Texture; ax: number; ay: number } | null {
+    const se = bareSeason(this.zone.city, DEV_MONTH);
+    if (!se.bare || this.zone.hell || this.zone.heavenGen) return null;
+    const snow = this.season() === 'winter' && this.zone.city !== 'paris';
+    const key = `${plane ? 'p' : 't'}${v}:${snow ? 1 : 0}${se.lights ? 1 : 0}:${pt.tex.width}x${pt.tex.height}`;
+    let hit = this.bareCache.get(key);
+    if (!hit) {
+      const cv = bareTreeCanvas(pt.tex.width, pt.tex.height, pt.ax, pt.ay, v * 97 + (plane ? 7 : 3), { snow, lights: se.lights, plane });
+      const tex = Texture.from(cv); tex.source.scaleMode = 'linear';
+      hit = { tex, ax: pt.ax, ay: pt.ay };
+      this.bareCache.set(key, hit);
+    }
+    return hit;
+  }
   private placeProps() {
     if (this.zone.hell) { this.placeHellProps(); return; }
     for (const p of this.zone.props) {
@@ -1672,6 +1689,7 @@ export class WorldScene {
         const tx = Texture.from(pp.canvas); tx.source.scaleMode = 'nearest';
         pt = { tex: tx, ax: pp.ax, ay: pp.ay, txt: pp.txt, w: pp.canvas.width, h: pp.canvas.height } as unknown as typeof pt;
       }
+      if (pt && (p.kind === 'tree' || p.kind === 'treefr') && !this.zone.interior && this.realm === 'real') { const bt = this.bareTree(pt, p.kind === 'treefr', (p.i * 7 + p.j * 3) % 3); if (bt) pt = bt as typeof pt; } // 188차 겨울 나목
       if (!pt) continue;
       const s = new Sprite(pt.tex);
       const [x, y] = iso(p.i + 0.5, p.j + 0.5);
@@ -2409,6 +2427,7 @@ export class WorldScene {
     return out;
   }
   private signOf0(b: Building): [string, SignOpt] {
+    if (b.fr && b.citytop) return [ROOF_SIGN.paris[0], {}]; // 188차 파리 지붕 테라스 (금빛 세리프)
     if (b.fr) return [mainPoi(b)?.n ?? '', {}]; // 160차 파리: 간판은 프랑스어 가게 이름 그대로 (금빛 세리프)
     if (b.ny && this.realm === 'real' && !this.zone.interior) { // 187차 뉴욕: 영어 차양 간판 (가게 이름 그대로 · 전망대는 그 간판)
       if (b.citytop) return [ROOF_SIGN.nyc[0], { style: 'us' }];
@@ -3170,6 +3189,19 @@ export class WorldScene {
   private setupStreetLife(props: Prop[]) {
     const lim = this.zone.edges;
     const inside = (i: number, j: number) => !lim || (i >= lim.i0 && i < lim.i1 && j >= lim.j0 && j < lim.j1);
+    if (this.zone.city === 'nyc') { // 188차 뉴욕: 방콕 노점 · 마사지 · 바 호객꾼 대신 — 은빛 수레마다 핫도그 · 꿀땅콩 상인 (가게 앞 호객은 없다)
+      for (const pr of props) {
+        if ((pr.kind as string) !== 'nycart' || !inside(pr.i, pr.j)) continue;
+        const spot = ([[1, 0], [0, 1], [-1, 0], [0, -1]] as [number, number][]).map(([a, b]) => [pr.i + a, pr.j + b] as [number, number]).find(([a, b]) => walkable(this.zone, a, b));
+        if (!spot) continue;
+        const r = Math.random();
+        const look: Look = { sex: 'm', build: 1 + Math.floor(r * 2), skin: Math.floor(r * 3), hair: [0, 1, 5][Math.floor(r * 3)], hairColor: 0, top: 0, bottom: 0, outfit: 'apron', cols: { 3: '#e8e4dc', 4: '#2a2c32', 5: '#1a1a1a', 9: '#c8302a' } } as Look;
+        const v = this.makeWalker(look, spot[0], spot[1], 'vendor', null, this.nyCoat([`cap${['#1e3a8a', '#c8302a', '#1a1a1e'][Math.floor(r * 3)]}`]));
+        v.vend = 'street'; v.nyCart = true; v.speed = 0; v.wait = 1e9; v.dir = dirFromTile(pr.i - spot[0], pr.j - spot[1], 'sw');
+        this.walkers.push(v);
+      }
+      return;
+    }
     let nv = 0;
     for (const pr of props) {
       if (pr.kind !== 'pushcart' || nv >= 16 || !inside(pr.i, pr.j)) continue;
@@ -7314,8 +7346,9 @@ export class WorldScene {
     if (kind === 'thug' && this.realm === 'real' && weak !== 'shade' && !gangIn && existing?.gang !== 'singsi') ({ weak, gang } = this.rollThug(spot)); // 128차: 정해서 부른 적(사자탈)은 그대로 · 사자탈은 다시 나와도 사자탈 (부두엔 늘 둘)
     // 19차: 현실 거리의 행인 넷에 하나는 외국인 관광객 (나나·소이 11 쪽은 더 많다)
     const paris = this.zone.city === 'paris'; // 161차 파리: 행인은 모두 유럽 · 세계의 관광객과 시민 차림 (방콕 시민 차림 · 삿갓 · 노점 없음)
-    const tourRate = paris ? 1 : this.zone.city === 'nyc' ? 0.45 : this.zone.id === 'bkk-nana' || this.zone.id === 'bkk-soi8-17' ? 0.34 : 0.24;
-    const tour = kind === 'passer' && this.realm === 'real' && !weak && Math.random() < tourRate ? ((paris ? ['w', 'w', 'w', 'w', 'b', 'a'] : ['w', 'w', 'b', 'a', 'a']) as ('w' | 'b' | 'a')[])[Math.floor(Math.random() * (paris ? 6 : 5))] : undefined;
+    const nycP = this.zone.city === 'nyc'; // 188차 뉴욕: 방콕 시민 차림(오토바이 기사 조끼 · 삿갓)이 섞이던 것 — 행인은 모두 세계의 시민 · 관광객 차림
+    const tourRate = paris || nycP ? 1 : this.zone.id === 'bkk-nana' || this.zone.id === 'bkk-soi8-17' ? 0.34 : 0.24;
+    const tour = kind === 'passer' && this.realm === 'real' && !weak && Math.random() < tourRate ? ((paris ? ['w', 'w', 'w', 'w', 'b', 'a'] : nycP ? ['w', 'w', 'b', 'b', 'a', 'a'] : ['w', 'w', 'b', 'a', 'a']) as ('w' | 'b' | 'a')[])[Math.floor(Math.random() * (paris || nycP ? 6 : 5))] : undefined;
     const lookOf = () => {
       if (!tour) return this.npcLook(kind, weak, gang);
       const key = `tour|${JSON.stringify(tour)}|${this.clothSeason()}`;
@@ -16689,6 +16722,7 @@ export class WorldScene {
     if (w.kind === 'vendor' && (w.vend === 'street' || w.vend === 'massage' || w.vend === 'bar')) {
       w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir);
       if (w.vend === 'street') {
+        if (w.nyCart) { const X = X187[lang()].cart; if (pd.kind === 'look') { this.hooks.say(this.npcName(w), X.look); return; } if (!w.bubble) this.bubble(w, X.lines[Math.floor(Math.random() * X.lines.length)]); this.hooks.store('food', X.name, 'nycart'); return; } // 188차 뉴욕 수레
         if (pd.kind === 'look') { this.hooks.say(this.npcName(w), L.streetVendorLook); return; }
         this.hooks.store('food', L.streetVendor, 'thai');
         return;
@@ -17102,6 +17136,7 @@ export class WorldScene {
     if (w.vend === 'succubus') return X170s[lang()][succRegion(this.zone.hell?.floor ?? 1)]; // 170차: 1~12층 관문 · 13층 아래 배급
     if (w.kind === 'vendor' && w.vend && w.vend in L.hvName) return L.hvName[w.vend as keyof typeof L.hvName][0];
     if (w.crowd) return w.crowd === 'strike' ? X124[lang()].strikeName : X124[lang()].racingName; // 124차
+    if (w.kind === 'vendor' && w.nyCart) return X187[lang()].cart.name; // 188차
     if (w.kind === 'vendor') return w.vend === 'street' ? L.streetVendor : w.vend === 'massage' ? L.massagePromoter : w.vend === 'bar' ? L.barPromoter : w.vend === 'butcher' ? L.vendorButcher : L.vendorJunk;
     if (w.tour) return L.tourist;
     if (w.civ) return L.civ[w.civ].name;
@@ -17181,6 +17216,7 @@ export class WorldScene {
     if (w.vend === 'succubus') return succRegion(this.zone.hell?.floor ?? 1) === 'ration' ? X170s[lang()].rationSub : X170s[lang()].gateSub; // 170차
     if (w.kind === 'vendor' && w.vend && w.vend in L.hvName) return L.hvName[w.vend as keyof typeof L.hvName][1];
     if (w.crowd) return ''; // 124차 거리의 무리는 이름 한 줄로
+    if (w.kind === 'vendor' && w.nyCart) return X187[lang()].cart.sub; // 188차
     if (w.kind === 'vendor') return w.vend === 'street' ? L.streetVendorSub : (w.vend === 'massage' || w.vend === 'bar') ? this.nameOf(this.zone.buildings[w.shopK ?? 0]) : w.vend === 'butcher' ? L.vendorButcherSub : L.vendorJunkSub;
     if (w.tour) return L.touristSub;
     if (w.civ) return CIV[w.civ].dmg >= 1.6 ? L.civStrong : L.npcSub.passer; // 42차: 건드리면 크게 맞서는 시민

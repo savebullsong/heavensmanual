@@ -69,6 +69,8 @@ export interface NyStrings {
   gang: Record<string, string[] | string>;
   sales: { about: Record<'nyc' | 'nycroom', string[]>; unit: Record<'nyc' | 'nycroom', string[]>; unitShort: Record<'nyc' | 'nycroom', string> };
   jobTag: string;
+  /** 188차 거리 수레 상인 (핫도그 · 꿀땅콩) */
+  cart: { name: string; sub: string; look: string; lines: string[] };
 }
 
 export const X187: Record<Lang, NyStrings> = {
@@ -226,6 +228,7 @@ export const X187: Record<Lang, NyStrings> = {
       },
     },
     jobTag: 'NOW HIRING',
+    cart: { name: '수레 상인', sub: '핫도그 · 꿀땅콩 수레', look: '은빛 수레 위 노랑 파랑 파라솔. 핫도그 굽는 연기에 꿀땅콩 볶는 단내가 섞인다.', lines: ['핫도그! 따뜻한 핫도그!', '양파 올려 줄까요? 머스터드는 공짜예요.', '이 추위엔 핫도그가 최고죠.', '땅콩 볶는 냄새 맡고 왔죠? 다들 그래요.', '시위대가 오면 장사가 잘돼요. 외치면 배고프거든.'] },
   },
   th: {
     airport: 'ท่าอากาศยานนานาชาตินิวยอร์ก', ticketCity: 'นิวยอร์ก', cityShort: 'นิวยอร์ก', zone: 'นิวยอร์ก · ยูเนียนสแควร์', lifeWhere: 'นิวยอร์ก',
@@ -381,6 +384,7 @@ export const X187: Record<Lang, NyStrings> = {
       },
     },
     jobTag: 'NOW HIRING',
+    cart: { name: 'พ่อค้ารถเข็น', sub: 'รถเข็นฮอทด็อก · ถั่วน้ำผึ้ง', look: 'ร่มสีเหลืองน้ำเงินบนรถเข็นสีเงิน ควันย่างฮอทด็อกปนกลิ่นหวานของถั่วคั่วน้ำผึ้ง', lines: ['ฮอทด็อก! ฮอทด็อกร้อน ๆ!', 'ใส่หอมใหญ่ไหม มัสตาร์ดฟรี', 'หนาว ๆ แบบนี้ต้องฮอทด็อก', 'ได้กลิ่นถั่วคั่วเลยมาใช่ไหม ใคร ๆ ก็เป็นแบบนั้น', 'ม็อบมาทีไรขายดี ตะโกนแล้วหิว'] },
   },
   en: {
     airport: 'New York International Airport', ticketCity: 'New York', cityShort: 'New York', zone: 'New York · Union Square', lifeWhere: 'New York',
@@ -536,5 +540,6 @@ export const X187: Record<Lang, NyStrings> = {
       },
     },
     jobTag: 'NOW HIRING',
+    cart: { name: 'Cart vendor', sub: 'Hot dogs · honey-roasted nuts', look: 'A yellow-and-blue umbrella over a silver cart. Hot dog smoke mixes with the sweet smell of honey-roasted nuts.', lines: ['Hot dogs! Hot dogs here!', 'Onions? Mustard’s free.', 'Cold like this, you need a hot dog.', 'Followed the nut smell, right? Everybody does.', 'Protests are good for business. Shouting makes people hungry.'] },
   },
 };

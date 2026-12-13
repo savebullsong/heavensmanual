@@ -8,15 +8,16 @@
 | 항목 | 기준 | 손댈 곳 |
 |---|---|---|
 | 구역 | 1~3구역으로 가볍게 (165차) | `tools/osm-convert/convert.mjs` → `tools/<city>-gen/fromosm.mjs` → `apps/web/public/zones/<id>.json` |
-| 처음 서는 자리 · 우주새 | 우주새 문 앞이 처음 자리. 우주새가 없는 도시는 `noUjusae` | `fromosm.mjs` (door) · `main.ts noUjusae` |
+| 처음 서는 자리 · 우주새 | 우주새 문 앞이 처음 자리. 우주새가 없는 도시만 `noUjusae`에 (지금은 없음 — 188차) | `fromosm.mjs` (door) · `main.ts noUjusae` |
 | 가게 이름 | 지도 이름은 모두 버리고, 업종에 맞는 이 세상에 없는 이름. 상표 · 실존 가게 이름은 쓰지 않는다 | `tools/<city>-gen/*names.mjs` |
 | 정부시설 | 이름 없는 건물로 (미표기) | `fromosm.mjs` |
 | 건물 양식 · 간판 | 그 도시 재료 · 색, 간판 언어(`signOf`) | `zone.ts` 표시 · `street.ts drawBuildingKit` · `world.ts signOf0` |
 | 고가 열차 기둥 | 변환기가 가운데 띠에 세우는 기둥(방콕 BTS)은 그 도시에 고가 열차가 없으면 뺀다 | `fromosm.mjs` |
 | 명소 · 소품 | 그 동네다운 소품 (뉴욕: 기마상 · 분수 · 1달러 책 수레 · 소화전 · 지하철 입구) | `decor.ts` · `propgfx.ts` · `<city>187.ts` |
-| 전망 · 추락 건물 | 도시마다 하나 (158차) — `CITYTOP` · `ROOF_SIGN` · `X158` 말 · 꾸밈 | `names.ts` · `i158.ts` · `interior.ts case 'citytop'` |
+| 전망 · 추락 건물 | 도시마다 하나 (158차) — `CITYTOP` · `ROOF_SIGN` · `X158` 말 · 꾸밈 · 내려다보는 파사드와 바닥(`drawRooftop` rcity) | `names.ts` · `i158.ts` · `interior.ts case 'citytop' · drawRooftop` |
 | 종교시설 | 그 지역 지도 자료에 있는 종류만 (165차) | `names.ts WORSHIP` |
 | 광고 디스플레이 | 모든 도시 (165차) | `world.ts` 모니터 정규식 (`/^(bkk\|seoul\|hk\|paris\|nyc)-/`) |
+| 관광 광고 배너 | 기본 배너는 전 세계 같다 — 새 나라가 열리면 그 나라 관광 배너 한 장을 더한다 (상표 · 공식 슬로건 대신 별명 · 풍경) (188차) | `billboard.ts HOUSE_ALL · houseBanner` · `admin.ts` 기본 배너 설명 |
 | 은행 · 우체국 · 약국/병원 · 법률사무소 | 도시마다 | `names.ts designatePost · LAW` · `state.ts bankCityOf` |
 | 맨홀 | 구역마다 개수 | `world.ts MANHOLES` |
 
@@ -25,7 +26,8 @@
 | 항목 | 기준 | 손댈 곳 |
 |---|---|---|
 | 지역 중립 NPC | 그 지역 특징을 가진 사람들 · 대사 풍부하게 (세 언어) (187차) | `world.ts setup<City>` · `i<차>.ts` |
-| 행인 차림 | 시민 · 관광객 · 계절옷 (`season()`) | `world.ts` |
+| 행인 차림 | 시민 · 관광객 · 계절옷 (`season()`). 다른 도시 차림(방콕 오토바이 기사 조끼 · 삿갓 등)이 섞이지 않게 (188차) | `world.ts` 행인 `tourRate` · `rollCiv` |
+| 노점 · 호객 | 그 도시다운 노점만 (뉴욕: 핫도그 수레). 방콕 마사지 · 바 호객꾼은 방콕에만 (188차) | `world.ts setupStreetLife` · `items.ts` 메뉴 |
 | 적대 NPC | 그 지역다운 거리의 적 · 이름 · 설명 · 대사(Taunt · Demand · GiveUp · Lines) (187차) | `world.ts rollThug · streetHostiles · gangText` |
 | 필드보스 | 그 지역다운 보스 하나 (187차) | `fbreal.ts` · `fboss.ts` · `sprites.ts MON16` · `spawnFieldBosses` |
 | 소매치기 | 그 나라 통계를 먼저 검토해 간격을 정한다 (169차) | `packages/shared/src/rules.ts PICK_EVENT_MIN` |
@@ -35,10 +37,12 @@
 
 | 항목 | 기준 | 손댈 곳 |
 |---|---|---|
-| 화폐 · 물가 | 그 지역 실제 화폐 · 자동 환전 (127차) | `items.ts` 환율 · 메뉴 · `main.ts setCurrency` |
+| 화폐 · 물가 | 그 지역 실제 화폐 · 자동 환전 (127차). 우주새 소비품도 그 도시 물가로 (188차) | `items.ts` 환율 · 메뉴 · `ujuPrice` · `main.ts setCurrency` |
 | 날씨 | 월별 평년 기온 · 눈 | `temp.ts NORMALS` · `world.ts season()` |
+| 계절 풍경 | 사계절 도시는 겨울에 잎 진 나무 (눈 오는 도시는 가지 위 눈 · 파리 12월은 가로수 전구) (188차) | `winter188.ts bareSeason · bareTreeCanvas` |
 | 주택 · 아파트 | 그 지역에서 살 수 있는 집 — 주방 · 침실 · 욕실을 갖춘다 (187차) | `home.ts designateHomes · HOME_PRICE · NAMES` · `interior.ts homeShell` |
-| 비싼 동네의 룸 | 건물 안의 방 한 칸도 판다 — 그래도 비싸게 (187차, 뉴욕 14번가 스튜디오 $835,000) | `home.ts` · `interior.ts studioShell` |
+| 비싼 동네의 룸 | 건물 안의 방 한 칸도 판다 — 그래도 비싸게 (187차 뉴욕 14번가 스튜디오 $835,000 · 188차 파리 지붕 밑 방 €105,000) | `home.ts` · `interior.ts studioShell · atticShell` |
+| 집 꾸밈 | 그 도시다운 집 (뉴욕 콘도 · 파리 오스만: 헤링본 쪽마루 · 대리석 벽난로 · 프랑스 창 · 무쇠 발코니) | `interior.ts homeShell(v) · 벽 장식` |
 | 분양 상담 | 단지 소개 · 남은 호실 · 값 | `main.ts salesTalk` · `i125.ts` (새 도시 문장은 그 차수 파일) |
 | 가구점 · 철물점 · 도장 | 도시마다 | `home.ts designateHomes` |
 | 그 나라 무기/방어구 | 거리 상점에서 하나 (172차) | `items.ts NATION_SHOP · nationGear` |

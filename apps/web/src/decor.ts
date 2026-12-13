@@ -180,19 +180,28 @@ function seoulStreet(z: Zone, put: (i: number, j: number, kind: Prop['kind'], o?
 /** 187차 뉴욕 거리: 차도에 붙은 보도를 따라 소화전 · 초록 철망 쓰레기통 · 신문함, 큰길가에 노점 손수레 몇 · 공원 남쪽 광장 모서리에 지하철 입구 둘 */
 function nycStreet(z: Zone, put: (i: number, j: number, kind: Prop['kind'], o?: number, gap?: number) => boolean) {
   const byRoad = (i: number, j: number) => ['road', 'soi', 'cross'].some((t) => tileAt(z, i + 1, j) === t || tileAt(z, i - 1, j) === t || tileAt(z, i, j + 1) === t || tileAt(z, i, j - 1) === t);
-  let carts = 0;
+  const ny = z.ny;
+  // 188차: 지하철 입구 둘 — 남쪽 광장(14번가) 끝 보도에서 서로 떨어진 두 곳 (먼저 놓아야 다른 소품에 자리를 뺏기지 않는다)
+  if (ny) {
+    const P = ny.park, cands: [number, number, number][] = [];
+    for (let j = P.j0; j <= P.j1; j++) for (let i = P.i0 - 6; i <= P.i0 + 6; i++) if (tileAt(z, i, j) === 'walk' && byRoad(i, j)) cands.push([i, j, h01(i, j, 188)]);
+    cands.sort((a, b) => a[2] - b[2]);
+    const got: [number, number][] = [];
+    for (const [i, j] of cands) { if (got.length >= 2) break; if (got.some(([a, b]) => Math.abs(a - i) + Math.abs(b - j) < 14)) continue; if (put(i, j, 'nysub' as Prop['kind'], 0, 1)) got.push([i, j]); }
+  }
+  // 188차: 핫도그 · 꿀땅콩 수레 — 공원 둘레 찻길 가 보도에 다섯까지 (서로 떨어지게 · 늘 같은 자리)
+  if (ny) {
+    const P = ny.park, cands: [number, number, number][] = [];
+    for (let j = P.j0 - 4; j <= P.j1 + 4; j++) for (let i = P.i0 - 4; i <= P.i1 + 4; i++) if (tileAt(z, i, j) === 'walk' && (tileAt(z, i, j + 1) === 'road' || tileAt(z, i, j - 1) === 'road' || tileAt(z, i + 1, j) === 'road' || tileAt(z, i - 1, j) === 'road')) cands.push([i, j, h01(i, j, 189)]);
+    cands.sort((a, b) => a[2] - b[2]);
+    const got: [number, number][] = [];
+    for (const [i, j] of cands) { if (got.length >= 5) break; if (got.some(([a, b]) => Math.abs(a - i) + Math.abs(b - j) < 12)) continue; if (put(i, j, 'nycart' as Prop['kind'], 0, 3)) got.push([i, j]); }
+  }
   for (let j = 2; j < z.H - 2; j++) for (let i = 2; i < z.W - 2; i++) {
     if (tileAt(z, i, j) !== 'walk' || !byRoad(i, j)) continue;
     const h = h01(i, j, 187);
     if (h < 0.018) put(i, j, 'nyhyd' as Prop['kind'], 0, 3);
     else if (h < 0.034) put(i, j, 'nybin' as Prop['kind'], 0, 3);
     else if (h < 0.044) put(i, j, 'nynews' as Prop['kind'], 0, 2);
-    else if (h > 0.994 && carts < 7 && (tileAt(z, i, j + 1) === 'road' || tileAt(z, i, j - 1) === 'road')) { if (put(i, j, 'nycart' as Prop['kind'], 0, 4)) carts++; }
-  }
-  const ny = z.ny;
-  if (ny) for (const [di, dj] of [[0, -1], [0, 1]] as const) {
-    // 남쪽 광장(14번가 쪽) 끝 보도: 공원 테두리 바로 바깥 · 위아래 모서리
-    const j0 = dj < 0 ? ny.park.j0 + 2 : ny.park.j1 - 2;
-    for (let r = 0; r < 6; r++) { const i = ny.park.i0 - 1 - r + di; if (tileAt(z, i, j0) === 'walk' && put(i, j0, 'nysub' as Prop['kind'], 0, 1)) break; }
   }
 }

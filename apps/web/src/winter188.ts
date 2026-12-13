@@ -1,0 +1,95 @@
+/**
+ * 188차 겨울 나목: 사계절 도시(서울 · 뉴욕 · 파리)는 겨울(11월 하순 ~ 3월 중순)에 거리 나무의 잎이 진다.
+ * 그림 칸의 크기 · 닻(발밑)은 여름 나무와 같게 — 가려짐(뒤에 선 사람 비치기) 계산이 그대로 맞는다.
+ *  · 서울 · 뉴욕: 짙은 갈색 가지 · 눈 오는 철이면 위로 향한 가지에 쌓인 눈
+ *  · 파리 샹젤리제 플라타너스: 얼룩덜룩한 밝은 껍질(위장 무늬) · 가지치기한 혹 · 12월 ~ 1월 초엔 가지마다 붉은빛 · 흰빛 작은 전구
+ */
+export interface BareOpts { snow: boolean; lights: boolean; plane: boolean }
+
+export function bareTreeCanvas(w: number, h: number, ax: number, ay: number, seed: number, o: BareOpts): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = Math.max(8, Math.round(w)); c.height = Math.max(8, Math.round(h));
+  const g = c.getContext('2d')!;
+  let s = (seed * 2654435761 + 1013904223) >>> 0;
+  const rnd = () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const bx = ax * c.width, by = ay * c.height;
+  // 발밑 그늘 (겨울 볕은 낮고 옅다)
+  g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(bx, by - 1, c.width * 0.16, c.width * 0.06, 0, 0, Math.PI * 2); g.fill();
+  const dark = o.plane ? '#6e6352' : '#463a30', mid = o.plane ? '#9a8e76' : '#5e5044', tip = o.plane ? '#8a7f6a' : '#6e6050';
+  const segs: { x0: number; y0: number; x1: number; y1: number; wd: number; dep: number; whip?: boolean }[] = [];
+  // 가지는 둥근 수관(타원) 안에서만 자란다 — 칸 가장자리에서 잘려 네모난 윤곽이 생기지 않게 (닿으면 거기서 짧게 멈춘다)
+  const ccx = bx, ccy = by - c.height * (o.plane ? 0.6 : 0.58), crx = c.width * 0.47, cry = c.height * (o.plane ? 0.38 : 0.4);
+  const inside = (x: number, y: number) => ((x - ccx) / crx) ** 2 + ((y - ccy) / cry) ** 2 <= 1 || (y > ccy && Math.abs(x - ccx) < crx * 0.8);
+  const fit = (x: number, y: number, ang: number, len: number) => { let L = len; while (L > 1.5 && !inside(x + Math.cos(ang) * L, y + Math.sin(ang) * L)) L *= 0.8; return L; };
+  const maxDep = o.plane ? 3 : 6;
+  const grow = (x: number, y: number, ang: number, len: number, wd: number, dep: number) => {
+    const L = fit(x, y, ang, len), x1 = x + Math.cos(ang) * L, y1 = y + Math.sin(ang) * L;
+    segs.push({ x0: x, y0: y, x1, y1, wd, dep });
+    const cut = L < len * 0.75; // 수관 끝에 닿았다
+    if (o.plane && (dep >= maxDep || cut)) { // 플라타너스 가지치기: 혹에서 가는 햇가지가 위로 몇 가닥
+      const n = 3 + Math.floor(rnd() * 3);
+      for (let k = 0; k < n; k++) { const a2 = -Math.PI / 2 + (k - (n - 1) / 2) * 0.28 + (rnd() - 0.5) * 0.2, l2 = fit(x1, y1, a2, c.height * (0.06 + rnd() * 0.06)); segs.push({ x0: x1, y0: y1, x1: x1 + Math.cos(a2) * l2, y1: y1 + Math.sin(a2) * l2, wd: 0.8, dep: dep + 1, whip: true }); }
+      return;
+    }
+    if (dep >= maxDep || L < 2.5 || cut) { // 잔가지 두셋
+      for (let k = 0; k < 2 + (rnd() < 0.5 ? 1 : 0); k++) { const a2 = ang + (rnd() - 0.5) * 1.3, l2 = fit(x1, y1, a2, 2 + rnd() * 4); segs.push({ x0: x1, y0: y1, x1: x1 + Math.cos(a2) * l2, y1: y1 + Math.sin(a2) * l2, wd: 0.6, dep: dep + 1 }); }
+      return;
+    }
+    const kids = dep === 0 ? (o.plane ? 4 : 3) : rnd() < 0.35 ? 3 : 2;
+    for (let k = 0; k < kids; k++) {
+      const spread = (o.plane ? 0.62 : 0.46) + rnd() * 0.32;
+      const a = ang + (k - (kids - 1) / 2) * spread + (rnd() - 0.5) * 0.35;
+      const lim = o.plane ? 0.55 : 0.2; // 플라타너스 굵은 가지는 비스듬히 위로
+      grow(x1, y1, Math.max(-Math.PI + lim, Math.min(-lim, a)), len * (0.62 + rnd() * 0.18), Math.max(0.6, wd * (0.6 + rnd() * 0.1)), dep + 1);
+    }
+  };
+  const trunkH = c.height * (o.plane ? 0.42 : 0.3);
+  grow(bx, by - 2, -Math.PI / 2 + (rnd() - 0.5) * 0.1, trunkH, Math.max(3, c.width * (o.plane ? 0.075 : 0.065)), 0);
+  g.lineCap = 'round';
+  for (const q of segs) {
+    g.strokeStyle = q.whip ? (o.plane ? '#8a7a62' : tip) : q.dep === 0 ? dark : q.dep <= 2 ? mid : tip;
+    g.globalAlpha = q.whip || q.dep >= 5 ? 0.8 : 1;
+    g.lineWidth = q.wd; g.beginPath(); g.moveTo(q.x0, q.y0); g.lineTo(q.x1, q.y1); g.stroke();
+  }
+  g.globalAlpha = 1;
+  // 줄기의 빛 받는 쪽 · 파리 플라타너스의 얼룩 껍질
+  const t0 = segs[0];
+  if (t0) {
+    g.strokeStyle = o.plane ? 'rgba(214,204,178,0.85)' : 'rgba(120,104,88,0.7)'; g.lineWidth = Math.max(1, t0.wd * 0.3);
+    g.beginPath(); g.moveTo(t0.x0 - t0.wd * 0.25, t0.y0); g.lineTo(t0.x1 - t0.wd * 0.2, t0.y1); g.stroke();
+    if (o.plane) for (let k = 0; k < 9; k++) { const u = rnd(), px = t0.x0 + (t0.x1 - t0.x0) * u + (rnd() - 0.5) * t0.wd * 0.6, py = t0.y0 + (t0.y1 - t0.y0) * u; g.fillStyle = k % 2 ? 'rgba(196,186,150,0.9)' : 'rgba(120,110,84,0.8)'; g.beginPath(); g.ellipse(px, py, 1.6 + rnd() * 1.4, 1 + rnd(), 0, 0, Math.PI * 2); g.fill(); }
+    if (o.plane) for (const q of segs) if (q.dep === 3 && rnd() < 0.6) { g.fillStyle = '#7e7360'; g.beginPath(); g.arc(q.x1, q.y1, Math.max(1.2, q.wd * 0.9), 0, Math.PI * 2); g.fill(); } // 가지치기 혹
+  }
+  // 쌓인 눈: 비스듬히 누운 굵은 가지 위
+  if (o.snow) {
+    g.strokeStyle = 'rgba(246,248,252,0.95)';
+    for (const q of segs) {
+      if (q.dep > 4 || q.dep === 0) continue;
+      const slope = Math.abs(q.y1 - q.y0) / Math.max(1, Math.abs(q.x1 - q.x0));
+      if (slope > 1.6) continue;
+      g.lineWidth = Math.max(1, q.wd * 0.55); g.beginPath(); g.moveTo(q.x0, q.y0 - q.wd * 0.45); g.lineTo(q.x1, q.y1 - q.wd * 0.45); g.stroke();
+    }
+    g.fillStyle = 'rgba(244,246,250,0.9)'; g.beginPath(); g.ellipse(bx, by - 1, c.width * 0.12, c.width * 0.04, 0, 0, Math.PI * 2); g.fill(); // 밑동의 눈
+  }
+  // 12월 샹젤리제: 가지를 따라 감은 작은 전구
+  if (o.lights) {
+    for (const q of segs) {
+      if (q.dep < 1) continue;
+      const len = Math.hypot(q.x1 - q.x0, q.y1 - q.y0), n = Math.max(1, Math.round(len / (q.whip ? 5 : 3.5)));
+      for (let k = 0; k < n; k++) {
+        const u = (k + 0.3 + rnd() * 0.4) / n, px = q.x0 + (q.x1 - q.x0) * u + (rnd() - 0.5) * 1.4, py = q.y0 + (q.y1 - q.y0) * u + (rnd() - 0.5) * 1.4;
+        g.fillStyle = 'rgba(255,196,120,0.22)'; g.beginPath(); g.arc(px, py, 2.4, 0, Math.PI * 2); g.fill();
+        g.fillStyle = rnd() < 0.3 ? '#ff6a5a' : '#fff2cc'; g.fillRect(Math.round(px), Math.round(py), 1, 1);
+      }
+    }
+  }
+  return c;
+}
+
+/** 지금 그 도시가 잎 진 철인가 (기기 날짜 · 개발 중엔 ?month=) */
+export function bareSeason(city: string | undefined, devMonth = 0, now = new Date()): { bare: boolean; lights: boolean } {
+  if (city !== 'seoul' && city !== 'nyc' && city !== 'paris') return { bare: false, lights: false };
+  const m = devMonth || now.getMonth() + 1, d = devMonth ? 15 : now.getDate();
+  const bare = m === 12 || m <= 2 || (m === 11 && d >= 20) || (m === 3 && d <= 15);
+  return { bare, lights: bare && city === 'paris' && (m === 12 || (m === 11 && d >= 20) || (m === 1 && d <= 8)) };
+}

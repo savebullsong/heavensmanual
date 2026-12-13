@@ -191,10 +191,10 @@ export function adBoardNow() { return board; }
 /** 지금 이 순간의 광고 (모두가 같은 순간에 같은 광고를 본다 — 서버 시각 기준) */
 /**
  * 116차 기본 배너 10 — 모든 곳(현실 · 천국 · 지옥 · 나라)에 같다: 0 게임 이름 · 1 이 자리에 광고를 · 2 회개하라 · 3 천국으로 오세요 · 4 서울 ·
- * 5 태국 · 6 종교행사(천국 의뢰) · 7 우주의 구원자(천국) · 8 홍콩 · 9 지옥군단병 모병 · 10 프랑스(163차). 관리자가 기본 배너를 끄면 0 · 1만 돈다
+ * 5 태국 · 6 종교행사(천국 의뢰) · 7 우주의 구원자(천국) · 8 홍콩 · 9 지옥군단병 모병 · 10 프랑스(163차) · 11 뉴욕(188차). 관리자가 기본 배너를 끄면 0 · 1만 돈다
  */
 export type AdWhere = 'bkk' | 'seoul' | 'hell' | 'heaven' | '';
-const HOUSE_ALL = [1, 5, 2, 7, 0, 8, 3, 6, 4, 9, 10]; // 163차 10 = 프랑스 (Dream big, Live slow · Explore France)
+const HOUSE_ALL = [1, 5, 2, 7, 0, 8, 3, 6, 4, 9, 10, 11]; // 163차 10 = 프랑스 (Dream big, Live slow · Explore France) · 188차 11 = 뉴욕 (The City That Never Sleeps)
 /**
  * 116차 옥외 디지털 광고(DOOH) 시간표 — 10분 = 15초 칸 40개. 칸 s의 광고는 board.list[s] (운영 광고가 앞, 유저 광고는 하루 입찰가 높은 순).
  * 한 광고가 10분에 한 번 · 24시간에 144번. 빈 칸은 기본 배너가 돌아가며 채운다 (10분마다 자리를 바꿔 같은 칸에 늘 같은 배너가 오지 않게).
@@ -442,6 +442,39 @@ function houseBanner(g: CanvasRenderingContext2D, k: number, l1: string, l2: str
     g.fillStyle = '#f7efdc'; g.font = `700 11px 'Helvetica Neue', Arial, ${FONT}`;
     let tx = 26; for (const ch of 'EXPLORE  FRANCE') { g.fillText(ch, tx, H - 19.5); tx += g.measureText(ch).width + 3.2; }
     g.fillStyle = '#2b4a98'; g.fillRect(26, H - 12, 8, 2); g.fillStyle = '#f4f1ea'; g.fillRect(34, H - 12, 8, 2); g.fillStyle = '#c8322e'; g.fillRect(42, H - 12, 8, 2);
+    void l1; void l2;
+  } else if (k === 11) { // 188차 뉴욕: 해 진 직후의 강 건너 빌딩 숲 · 아르데코 첨탑 · 물에 비친 불빛 · 노란 택시 불빛 줄 — 문구는 어느 말이든 그대로 (The City That Never Sleeps · NEW YORK)
+    const sky = g.createLinearGradient(0, 0, 0, H * 0.66);
+    sky.addColorStop(0, '#0c1230'); sky.addColorStop(0.5, '#2c2a5c'); sky.addColorStop(0.82, '#a8546a'); sky.addColorStop(1, '#f0a868');
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    stars(22, 0.2);
+    const base = H * 0.66;
+    const tower = (x: number, w: number, h: number, col: string) => { g.fillStyle = col; g.fillRect(x, base - h, w, h); for (let yy = base - h + 4; yy < base - 3; yy += 4) for (let xx = x + 2; xx < x + w - 2; xx += 3) if (r() < 0.42) { g.fillStyle = r() < 0.2 ? '#cfe2ff' : '#ffd890'; g.fillRect(xx, yy, 1, 2); } };
+    for (let x = -4; x < W; x += 9 + Math.floor(r() * 8)) tower(x, 8 + Math.floor(r() * 10), 18 + r() * 34, '#181a34');
+    for (let x = 4; x < W; x += 16 + Math.floor(r() * 12)) tower(x, 10 + Math.floor(r() * 12), 28 + r() * 46, '#101226');
+    // 아르데코 첨탑 (계단식 · 바늘)
+    const sx = W * 0.68; g.fillStyle = '#0c0e20';
+    g.fillRect(sx - 12, base - 74, 24, 74); g.fillRect(sx - 8, base - 92, 16, 18); g.fillRect(sx - 5, base - 104, 10, 12); g.fillRect(sx - 2, base - 112, 4, 8); g.fillRect(sx - 0.5, base - 128, 1, 16);
+    for (let yy = base - 70; yy < base - 4; yy += 5) for (let xx = sx - 10; xx < sx + 10; xx += 3) if (r() < 0.5) { g.fillStyle = '#ffd890'; g.fillRect(xx, yy, 1, 2); }
+    g.fillStyle = '#ffe6b0'; g.fillRect(sx - 6, base - 100, 12, 2); g.fillStyle = '#ff4a3a'; g.fillRect(sx - 1, base - 130, 2, 2);
+    // 강물: 비친 불빛 기둥
+    const wat = g.createLinearGradient(0, base, 0, H); wat.addColorStop(0, '#1a1c3a'); wat.addColorStop(1, '#0a0c1c'); g.fillStyle = wat; g.fillRect(0, base, W, H - base);
+    for (let n = 0; n < 70; n++) { const x = r() * W, y = base + 2 + r() * (H - base - 26); g.globalAlpha = 0.25 + r() * 0.5; g.fillStyle = r() < 0.3 ? '#cfe2ff' : '#ffc870'; g.fillRect(Math.floor(x), Math.floor(y), 2 + Math.floor(r() * 5), 1); }
+    g.globalAlpha = 1;
+    // 강가 길: 노란 택시 불빛 줄 · 붉은 뒷불
+    g.fillStyle = '#05060e'; g.fillRect(0, H - 24, W, 24);
+    for (let n = 0; n < 14; n++) { const x = r() * W, ln = 18 + r() * 40; g.fillStyle = n % 3 === 0 ? 'rgba(255,70,60,0.85)' : 'rgba(255,206,60,0.9)'; g.fillRect(Math.floor(x), H - 15 + (n % 2) * 4, Math.floor(ln), 1); }
+    const shade = g.createLinearGradient(0, 0, W * 0.55, 0); shade.addColorStop(0, 'rgba(8,8,24,0.5)'); shade.addColorStop(1, 'rgba(8,8,24,0)'); g.fillStyle = shade; g.fillRect(0, 0, W * 0.6, H);
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.shadowColor = 'rgba(8,6,20,0.6)'; g.shadowBlur = 4; g.shadowOffsetY = 1; g.fillStyle = '#f6f0e2';
+    g.font = `italic 400 26px Georgia, 'Times New Roman', 'Noto Serif', serif`; g.fillText('The City', 18, 42);
+    g.font = `400 26px Georgia, 'Times New Roman', 'Noto Serif', serif`; g.fillText('That Never Sleeps', 18, 72, W * 0.62);
+    g.shadowBlur = 0; g.shadowOffsetY = 0;
+    g.fillStyle = 'rgba(246,240,226,0.75)'; g.fillRect(18, 82, 92, 1);
+    g.fillStyle = 'rgba(6,6,18,0.55)'; g.fillRect(16, H - 48, 112, 20);
+    g.fillStyle = '#f6f0e2'; g.font = `700 11px 'Helvetica Neue', Arial, ${FONT}`;
+    let tx = 24; for (const ch of 'NEW  YORK') { g.fillText(ch, tx, H - 33.5); tx += g.measureText(ch).width + 3.4; }
+    g.fillStyle = '#f2c21a'; g.fillRect(24, H - 27, 26, 2);
     void l1; void l2;
   } else { // 9 지옥군단병 모병: 핏빛 선전 벽보 · 뻗는 빛살 · 뿔 투구 · 엇갈린 창 · 불티
     g.fillStyle = '#5a0606'; g.fillRect(0, 0, W, H);

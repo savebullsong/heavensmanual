@@ -145,8 +145,8 @@ export const ITEMS: ItemDef[] = [
   { key: 'apple', cat: 'goods', price: 46, heal: 46, city: 'paris', kg: 0.2, name: { ko: '사과', th: 'แอปเปิล', en: 'Apple' } }, // 174차 파리 우주새 €1.20
   // 187차 뉴욕: 노점 손수레의 꿀땅콩 봉지($4 — 우주새도 판다 · 앵무새가 받아먹는다) · 베이글 · 핫도그
   { key: 'pfeed_nuts', cat: 'goods', price: 140, heal: 140, use: 'birdfeed', city: 'nyc', kg: 0.1, name: { ko: '꿀땅콩 봉지', th: 'ถั่วเคลือบน้ำผึ้งถุง', en: 'Honey-roasted nuts' } },
-  { key: 'bagel', cat: 'goods', price: 157.5, heal: 157, kg: 0.15, name: { ko: '크림치즈 베이글', th: 'เบเกิลครีมชีส', en: 'Bagel with cream cheese' } },
-  { key: 'hotdog', cat: 'goods', price: 140, heal: 140, kg: 0.15, name: { ko: '노점 핫도그', th: 'ฮอทด็อกรถเข็น', en: 'Street-cart hot dog' } },
+  { key: 'bagel', cat: 'goods', price: 157.5, heal: 157, city: 'nyc', kg: 0.15, name: { ko: '크림치즈 베이글', th: 'เบเกิลครีมชีส', en: 'Bagel with cream cheese' } },
+  { key: 'hotdog', cat: 'goods', price: 140, heal: 140, city: 'nyc', kg: 0.15, name: { ko: '노점 핫도그', th: 'ฮอทด็อกรถเข็น', en: 'Street-cart hot dog' } },
   { key: 'bandage', cat: 'goods', price: 45, heal: 120, name: { ko: '붕대', th: 'ผ้าพันแผล', en: 'Bandage' } },
   // 무기 — 26차: 공격력은 좁은 폭(3~12)에 모으고(나중에 강화로 키운다), 값은 현실 값을 따른다. 파는 곳은 겹치지 않게 나눈다
   //  우주새: 식칼 · 단검 · 한손검 · 장검 · 대검 · 츠바이핸더 · 장인 장검 · 활 · 권총 · 저격총 셋
@@ -709,6 +709,7 @@ const NY_MENUS: Record<string, { key: string; price: number }[]> = {
   bakery: M(['bagel', U$(3.5)], ['croissant', U$(4.5)], ['cake', U$(6)], ['coffee', U$(3.5)]),
   mart: M(['water', U$(2.5)], ['cola', U$(3)], ['energydrink', U$(4)], ['bagel', U$(3.5)], ['noodle', U$(3)], ['chips', U$(3)], ['choco', U$(2.5)], ['pfeed_nuts', U$(4)], ['plaster', U$(6)], ['umbrella', U$(15)]),
   pharmacy: M(['painkiller', U$(9)], ['bandage', U$(8)], ['saline', U$(4)], ['stimpill', U$(12)], ['firstaid', U$(32)], ['water', U$(2.5)]),
+  cart: M(['hotdog', U$(4)], ['bagel', U$(3.5)], ['cola', U$(3)], ['water', U$(2)]), // 188차 거리 수레 (핫도그 · 베이글 · 음료)
 };
 /** 그 밖의 가게 · 나라 음식은 방콕 값을 뉴욕 물가로 (×1.8 · $10 넘으면 1달러 단위 · $100 넘으면 5달러 단위 · 그 밑은 50센트) */
 const nycPrice = (menu: { key: string; price: number }[], mul = 1.8) => menu.map((m) => { const e = m.price * USD_RATE * mul, r = e >= 100 ? Math.round(e / 5) * 5 : e >= 10 ? Math.round(e) : Math.max(1, Math.round(e * 2) / 2); return { key: m.key, price: r / USD_RATE }; });
@@ -717,6 +718,7 @@ function nycMenu(kind: string, cuisine: string | undefined, seed: string): { key
   if (kind === 'mart' || kind === 'pharmacy') return NY_MENUS[kind];
   if (kind === 'cafe') return /bake|bread|bagel/.test(nm) || cuisine === 'bakery' ? NY_MENUS.bakery : NY_MENUS.cafe;
   if (kind === 'food') {
+    if (cuisine === 'nycart') return NY_MENUS.cart; // 188차 거리 수레
     if (/slice|pizza/.test(nm) || cuisine === 'pizza') return NY_MENUS.pizza;
     if (/deli|bagel|halal|bodega/.test(nm) || cuisine === 'sandwich' || cuisine === 'bagel') return NY_MENUS.deli;
     if (/steak/.test(nm) || cuisine === 'steak_house') return NY_MENUS.steak;
@@ -726,6 +728,19 @@ function nycMenu(kind: string, cuisine: string | undefined, seed: string): { key
     return NY_MENUS[['diner', 'pizza', 'deli', 'diner'][h % 4]];
   }
   return withNation(nycPrice(STORES[kind as keyof typeof STORES] ?? STORES.mart), kind, 'nyc'); // 187차: 철물점에 보위 나이프 복각품
+}
+/**
+ * 188차: 우주새의 소비품(물 · 콜라 · 과자 · 밧줄 · 일기장 · 붕대)도 그 도시 물가로 — 뉴욕 · 파리 · 홍콩.
+ * 그 도시 편의점 · 약국에 같은 물건이 있으면 그 값, 없으면 방콕 값을 그 도시 물가로 (그 도시 가게 셈과 같게). 그 도시만의 물건(사과 · 베이글 …)은 처음 값 그대로.
+ * 방콕 · 서울 · 지옥 · 천국 · 무기 · 방어구는 그대로
+ */
+export function ujuPrice(it: { key: string; cat: string; price: number; city?: string; hell?: boolean; heaven?: boolean }, city: string | undefined): number {
+  if (it.cat !== 'goods' || it.city || it.hell || it.heaven || it.price <= 0) return it.price;
+  const local = (menus: { key: string; price: number }[][]) => { for (const m of menus) { const f = m.find((x) => x.key === it.key); if (f) return f.price; } return undefined; };
+  if (city === 'nyc') return local([NY_MENUS.mart, NY_MENUS.pharmacy]) ?? nycPrice([it])[0].price;
+  if (city === 'paris') return local([PARIS_MENUS.mart, PARIS_MENUS.pharmacy]) ?? parisPrice([it])[0].price;
+  if (city === 'hk') return local([HK_MENUS.mart, HK_MENUS.pharmacy]) ?? hkPrice([it])[0].price;
+  return it.price;
 }
 /** 172차 나라마다 하나: 어느 도시의 어느 가게에서 파나 · 값(그 도시 돈으로 딱 떨어지게) */
 const NATION_SHOP: Record<'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc', { kind: string; price: (base: number) => number }> = {

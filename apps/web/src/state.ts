@@ -271,7 +271,7 @@ export interface Save {
   /** 36차: 바뀐 조작 안내를 보였다 */
   ctlHint?: number;
   /** 35차 내 집 (방콕 콘도 · 서울 아파트) — 통장처럼 다음 생에도 남는다 */
-  homes?: { bkk?: boolean; seoul?: boolean; hk?: boolean; /** 187차 뉴욕 콘도 · 14번가 스튜디오(룸) */ nyc?: boolean; nycroom?: boolean };
+  homes?: { bkk?: boolean; seoul?: boolean; hk?: boolean; /** 187차 뉴욕 콘도 · 14번가 스튜디오(룸) */ nyc?: boolean; nycroom?: boolean; /** 188차 파리 오스만 아파트 · 지붕 밑 방 */ paris?: boolean; parisroom?: boolean };
   /** 116차 일자리: 일터(구역 · 건물 자리) · 시급(바트 셈) · 하루 몫의 체력 소모 · 피로 · 받을 돈 · 오늘 일한 초 · 연달아 일하기 */
   job?: { z: string; i0: number; j0: number; k: number; name: string; kind: string; wage: number; drain: number; fat: number; owed: number; sec: number; last: number; ot?: boolean; city: string;
     /** 170차 후속: 마지막 출근(last)부터 이만큼(ms · 현실 3~7일) 안 나오면 해고될 수 있다 · 휴가를 알린 때와 사장의 답(좋게/나쁘게) · 급여가 들어갈 통장(나라) */

@@ -31,7 +31,7 @@ export interface Building {
   color: string;
   hut?: boolean; // (예전) 지옥 마을의 오두막
   hk?: HellBuildKind; // 지옥의 집·덩어리 종류
-  estate?: 'bkk' | 'seoul' | 'hk' | 'nyc' | 'nycroom'; // 187차 뉴욕 콘도 · 스튜디오(룸) // 35차: 사는 집 매물의 도시 · 116차 홍콩
+  estate?: 'bkk' | 'seoul' | 'hk' | 'nyc' | 'nycroom' | 'paris' | 'parisroom'; // 188차 파리 오스만 아파트 · 지붕 밑 방 // 187차 뉴욕 콘도 · 스튜디오(룸) // 35차: 사는 집 매물의 도시 · 116차 홍콩
   yunae?: boolean; // 40차: 서울 달동네의 '유내 미용실' (지금은 다른 사람이 한다)
   /** 187차 뉴욕 건물 (붉은 벽돌 · 브라운스톤 · 비상계단 · 옥상 나무 물탱크 · 영어 차양 간판) · 헌책방 */
   ny?: 1; nybooks?: 1;
@@ -50,7 +50,7 @@ export interface Building {
   /** 90차: 이 건물에 거는 광고 화면 (천국 · 지옥 등 손으로 정한 자리) — face L(+j) · R(+i), a 면을 따라 시작 칸, len 폭, z0 아래 높이(px) */
   mon?: { face: 'L' | 'R'; a: number; len: number; z0?: number };
   /** 158차: 도시마다 하나 — 옥상 전망대 (위에서 도심을 내려다본다 · 난간 앞 망원경은 추락 위험) */
-  citytop?: 'seoul' | 'bkk' | 'hk' | 'nyc';
+  citytop?: 'seoul' | 'bkk' | 'hk' | 'nyc' | 'paris';
   /** 160차 파리: 오스만 양식 건물 (크림색 석회석 · 쇠 발코니 · 아연 망사르드 지붕 · 프랑스어 간판) */
   fr?: 1;
   /** 164차 파리: 길모퉁이 앞 모서리를 둥글게 깎은 건물 (돔 얹은 둥근 모서리) */
@@ -150,7 +150,11 @@ export interface InteriorInfo {
   /** 158차 도시마다 하나의 전망대(옥상): 어느 도시 · 발아래 거리(그릴 때 쓴다 — 거리 구역과 이 건물의 가운데 칸) */
   /** 187차 뉴욕 14번가 스튜디오 (가구 딸린 원룸 — 가구 설치 단추를 띄우지 않는다) */
   studio?: true;
-  roof?: 'seoul' | 'bkk' | 'hk'; /** 187차: 전망대의 도시 (말 · 간판) — 꾸밈(roof)과 다를 수 있다 (뉴욕 = 루프톱 바 꾸밈) */ roofCity?: 'seoul' | 'bkk' | 'hk' | 'nyc'; below?: { z: Zone; ci: number; cj: number; bi0: number; bj0: number; bi1: number; bj1: number };
+  /** 188차 파리 오스만 아파트 (벽 몰딩 · 벽난로 · 키 큰 창) */
+  haus?: true;
+  /** 188차 파리 지붕 밑 방 (기운 천장 · 둥근 창 · 지붕 창) */
+  attic?: true;
+  roof?: 'seoul' | 'bkk' | 'hk'; /** 187차: 전망대의 도시 (말 · 간판) — 꾸밈(roof)과 다를 수 있다 (뉴욕 = 루프톱 바 꾸밈) */ roofCity?: 'seoul' | 'bkk' | 'hk' | 'nyc' | 'paris'; below?: { z: Zone; ci: number; cj: number; bi0: number; bj0: number; bi1: number; bj1: number };
   booth?: { i: number; j: number; front: { i: number; j: number } }; // 123차 지옥 로비 입구 반납 창구: 여직원이 서는 곳(철창 안) · 반납 구멍 앞 칸
 }
 /** 94차 층 끝 지형: 위층으로 오르는 산(up) · 아래층으로 내려가는 낭떠러지(down) — 시야 끝까지 이어 보이지만 걸어 들어갈 수 없다.

@@ -1088,7 +1088,7 @@ function adminAds() {
   // 92차 기본 배너 켜고 끄기 (기본은 켜짐) → 116차: 모든 곳에 같은 열 장
   const house = h('div', 'sg-house');
   const hbox = h('input'); hbox.type = 'checkbox'; hbox.checked = true; hbox.id = 'sg-house-on';
-  const hlab = h('label', '', ' 기본 배너 켜기 — 광고가 없는 칸에 기본 배너 11장(게임 이름 · 이 자리에 광고를 · 회개하라 · 천국으로 오세요 · I SEOUL YOU · Amazing Thailand · 종교행사 · 우주의 구원자 · Only in Hong Kong · 지옥군단병 모병 · Explore France)을 모든 지역 · 나라에 똑같이 돌아가며 냅니다. 끄면 게임 이름 · 이 자리에 광고를만 나갑니다.'); hlab.setAttribute('for', 'sg-house-on');
+  const hlab = h('label', '', ' 기본 배너 켜기 — 광고가 없는 칸에 기본 배너 12장(게임 이름 · 이 자리에 광고를 · 회개하라 · 천국으로 오세요 · I SEOUL YOU · Amazing Thailand · 종교행사 · 우주의 구원자 · Only in Hong Kong · 지옥군단병 모병 · Explore France · The City That Never Sleeps)을 모든 지역 · 나라에 똑같이 돌아가며 냅니다. 끄면 게임 이름 · 이 자리에 광고를만 나갑니다.'); hlab.setAttribute('for', 'sg-house-on');
   const hstat = h('small', 'muted');
   house.append(hbox, hlab, hstat);
   void (async () => { try { const r = await fetch('api/config?key=ads', { headers: { 'x-admin-key': key } }); const j = await r.json(); if (j && typeof j === 'object' && j.house === false) hbox.checked = false; } catch { /* 읽지 못하면 켜짐으로 둔다 */ } })();

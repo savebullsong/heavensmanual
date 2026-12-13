@@ -243,7 +243,7 @@ export function designateLaw(z: { id: string; buildings: Building[]; door: { i: 
  * 158차 도시마다 하나의 옥상 전망대 (서울 강남 · 방콕 아속 · 홍콩 코즈웨이베이): 가게가 없는 넓은 건물 중 문 · 처음 서는 곳에서 가까운 것.
  * 고른 건물은 주변보다 우뚝하게 (서울 · 방콕 · 홍콩 모두 열아홉 층) — 높은 곳이어야 내려다볼 수 있고, 떨어질 수도 있다
  */
-const CITYTOP: Record<string, 'seoul' | 'bkk' | 'hk' | 'nyc'> = { 'seoul-gangnam': 'seoul', 'bkk-asok': 'bkk', 'hk-causeway': 'hk', 'nyc-union': 'nyc' }; // 187차 뉴욕 옥상 바
+const CITYTOP: Record<string, 'seoul' | 'bkk' | 'hk' | 'nyc' | 'paris'> = { 'seoul-gangnam': 'seoul', 'bkk-asok': 'bkk', 'hk-causeway': 'hk', 'nyc-union': 'nyc', 'paris-champs': 'paris' }; // 188차 파리 지붕 테라스 // 187차 뉴욕 옥상 바
 export function designateCityTop(z: { id: string; buildings: Building[]; door: { i: number; j: number }; spawn: { i: number; j: number } }, walk: (i: number, j: number) => boolean) {
   const c = CITYTOP[z.id];
   if (!c || z.buildings.some((x) => x.citytop)) return;
@@ -251,7 +251,8 @@ export function designateCityTop(z: { id: string; buildings: Building[]; door: {
   const okL = (x: B) => [0, 1, -1].some((d) => walk(x.i0 + Math.floor(x.w / 2) + d, x.j0 + x.d));
   const okR = (x: B) => [0, 1, -1].some((d) => walk(x.i0 + x.w, x.j0 + Math.floor(x.d / 2) + d));
   const dist = (x: B) => Math.min(Math.hypot(x.i0 + x.w / 2 - d0.i, x.j0 + x.d / 2 - d0.j), Math.hypot(x.i0 + x.w / 2 - s0.i, x.j0 + x.d / 2 - s0.j));
-  const cands0 = bs.filter((x) => !(x.pois ?? []).length && !x.mafia && !x.forest && !x.ghost && !x.estate && !x.old && !x.yunae && !(x as { landmark?: unknown }).landmark && ['generic', 'office', 'condo'].includes(x.cat) && x.w >= 5 && x.d >= 5 && x.w <= 14 && x.d <= 14 && x.w * x.d >= 35 && (okL(x) || okR(x)) && !bs.some((o) => o !== x && o.i0 < x.i0 + x.w && x.i0 < o.i0 + o.w && o.j0 < x.j0 + x.d && x.j0 < o.j0 + o.d)) // 165차: 바닥이 다른 건물과 겹친 건물은 뺀다 (1층만 남길 때 이웃 옥상 물탱크가 안에 보이던 것)
+  const paris = c === 'paris'; // 188차: 파리는 1층이 모두 가게 — 옷 가게(가장 흔하다) 한 곳의 위층을 옥상 테라스로
+  const cands0 = bs.filter((x) => (paris ? x.cat === 'shop' && (x.pois ?? []).length === 1 && (x.pois ?? [])[0].t === 'clothes' : !(x.pois ?? []).length) && !x.mafia && !x.forest && !x.ghost && !x.estate && !x.old && !x.yunae && !(x as { landmark?: unknown }).landmark && (paris || ['generic', 'office', 'condo'].includes(x.cat)) && x.w >= 5 && x.d >= 5 && x.w <= 14 && x.d <= 14 && x.w * x.d >= 35 && (okL(x) || okR(x)) && !bs.some((o) => o !== x && o.i0 < x.i0 + x.w && x.i0 < o.i0 + o.w && o.j0 < x.j0 + x.d && x.j0 < o.j0 + o.d)) // 165차: 바닥이 다른 건물과 겹친 건물은 뺀다 (1층만 남길 때 이웃 옥상 물탱크가 안에 보이던 것)
     .map((x) => [x, dist(x)] as const).filter(([, d]) => d >= 6 && d <= 80);
   // 167차: 문 앞이 큰길로 넓게 이어진 건물만 — 홍콩 전망대 문이 건물에 둘러싸인 마당(택시로만 닿는다)에 나 있고, 서울 · 방콕도 한 칸 골목 끝이었다.
   //   막힌 칸에서 잰 거리(체비쇼프)로 '세 칸 넘게 넓은 길'을 따라 큰길까지 닿는가 · 문 앞 둘레 11×11에 걸을 수 있는 칸이 넉넉한가
@@ -272,8 +273,9 @@ export function designateCityTop(z: { id: string; buildings: Building[]; door: {
   if (!pick) return;
   const b = pick.x;
   b.citytop = c;
-  if (b.cat === 'generic') b.cat = c === 'bkk' ? 'condo' : 'office';
-  b.h = Math.max(b.h, 16 + 15 * 19);
+  if (b.cat === 'generic' || paris) b.cat = c === 'bkk' ? 'condo' : 'office';
+  if (paris) { b.pois = []; b.h = Math.max(b.h, 16 + 15 * 7); } // 188차 파리: 오스만 지붕선(7층)을 넘지 않는다 — 탑으로 솟지 않게
+  else b.h = Math.max(b.h, 16 + 15 * 19);
   b.sign = pick.s.side;
 }
 /** 시험용: 마지막으로 고른 전망대 후보 (넓은 길 점수) */
