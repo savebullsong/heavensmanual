@@ -93,7 +93,7 @@ export const X173: Record<Lang, T173> = {
       ration: '지옥에서만 소환할 수 있다 · 30일 · 무기: 채찍. 내 능력치의 7~8할로 곁에서 싸운다. 체력은 계약마다 다르다. 내 영격 · 공격 · 방어에 따라 강해지거나 약해진다.',
       acubus: '지옥에서만 소환할 수 있다 · 30일 · 무기: 장검. 내 능력치의 7~8할로 곁에서 싸운다. 체력은 계약마다 다르다. 내 영격 · 공격 · 방어에 따라 강해지거나 약해진다.',
       rebirth: '천국 · 지옥에서 환생 로비를 거치지 않고 바로 다시 태어난다.',
-      miracle: '쓰러진 다른 사람 · 권속 · 인형 · 길들인 짐승을 그 자리에서 일으킨다. 나에게는 쓸 수 없다. 현실 · 지옥.',
+      miracle: '쓰러진 다른 사람 · 권속 · 인형 · 길들인 짐승을 쓰는 사람의 곁에서 일으킨다. 나에게는 쓸 수 없다. 현실 · 지옥.',
     },
     price: '깃털 {n}', soon: '준비 중', adminFree: '관리자 · 무료로 받기', adminQty: '깃털 {n}개 받기', adminGot: '깃털 {n}개를 받았다. (시험용)',
     shopLine: {
@@ -194,7 +194,7 @@ export const X173: Record<Lang, T173> = {
       ration: 'เรียกได้ในนรกเท่านั้น · 30 วัน · อาวุธ: แส้ สู้ข้างกายด้วยความสามารถ 70–80% ของเรา พลังชีวิตต่างกันไปในแต่ละสัญญา และแข็งแกร่งขึ้นหรืออ่อนลงตามระดับวิญญาณ พลังโจมตี และพลังป้องกันของเรา',
       acubus: 'เรียกได้ในนรกเท่านั้น · 30 วัน · อาวุธ: ดาบยาว สู้ข้างกายด้วยความสามารถ 70–80% ของเรา พลังชีวิตต่างกันไปในแต่ละสัญญา และแข็งแกร่งขึ้นหรืออ่อนลงตามระดับวิญญาณ พลังโจมตี และพลังป้องกันของเรา',
       rebirth: 'เกิดใหม่ทันทีจากสวรรค์หรือนรก โดยไม่ต้องผ่านล็อบบี้เกิดใหม่',
-      miracle: 'ปลุกร่างของผู้อื่น ภูตรับใช้ หุ่นเชิด และสัตว์ที่เลี้ยงไว้ที่ล้มอยู่ให้ลุกขึ้นตรงนั้น ใช้กับตัวเองไม่ได้ · โลกจริงและนรก',
+      miracle: 'ปลุกผู้อื่น ภูตรับใช้ หุ่นเชิด และสัตว์ที่เลี้ยงไว้ที่ล้มอยู่ให้ลุกขึ้นข้างกายผู้ใช้ ใช้กับตัวเองไม่ได้ · โลกจริงและนรก',
     },
     price: 'ขนนก {n}', soon: 'เร็วๆ นี้', adminFree: 'ผู้ดูแล · รับฟรี', adminQty: 'รับขนนก {n} เส้น', adminGot: 'ได้รับขนนก {n} เส้น (ทดสอบ)',
     shopLine: {
@@ -295,7 +295,7 @@ export const X173: Record<Lang, T173> = {
       ration: 'Summoned in Hell only · 30 days · weapon: whip. Fights beside you at 70–80% of your abilities. Health differs with each contract. Grows stronger or weaker with your soul rank, attack and defence.',
       acubus: 'Summoned in Hell only · 30 days · weapon: longsword. Fights beside you at 70–80% of your abilities. Health differs with each contract. Grows stronger or weaker with your soul rank, attack and defence.',
       rebirth: 'Be reborn straight from Heaven or Hell without passing through the rebirth lobby.',
-      miracle: 'Raises another fallen player, a familiar, a puppet or a tamed beast where they lie. Cannot be used on yourself. Earth and Hell.',
+      miracle: 'Raises another fallen player, a familiar, a puppet or a tamed beast at the user’s side. Cannot be used on yourself. Earth and Hell.',
     },
     price: '{n} feathers', soon: 'Coming soon', adminFree: 'Admin · take for free', adminQty: 'Take {n} feathers', adminGot: 'Received {n} feathers. (test)',
     shopLine: {

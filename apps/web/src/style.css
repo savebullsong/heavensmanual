@@ -1020,6 +1020,7 @@ body:has(.bag-panel) .load-chip, body:has(.chat-bar) .load-chip { display: none;
 .zl-artbg { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(22px) brightness(0.55) saturate(1.1); display: none; }
 .zl.has-art .zl-artbg { display: block; }
 .zl.has-art .zl-art { background: transparent no-repeat center / contain; animation: zlDrift 9s ease-out both; }
+.zl.again .zl-art { animation: none; } /* 185차: 곧바로 다시 덮일 때는 줌 없이 (커졌다 작아졌다 하던 것) */
 @keyframes zlDrift { from { transform: scale(1.04); } to { transform: scale(1); } }
 .zl-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(5,7,11,0.88) 0%, rgba(5,7,11,0.55) 18%, rgba(5,7,11,0) 42%); }
 .zl-box { position: absolute; left: 50%; bottom: max(7vh, 44px); width: min(560px, 82vw); transform: translateX(-50%); }
@@ -2435,10 +2436,22 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .lock-chip.has-face { padding-left: 5px; }
 .lock-chip.talk .lc-face { border-color: #8a7a52; background: radial-gradient(circle at 50% 38%, #8a7e64 0%, #3e382c 45%, #100e0a 80%); }
 
-/* 184차 파우더 더스팅 연출 — 강화 창 위를 어둡게 덮고 장비 그림을 크게 */
-.dust-stage { position: fixed; z-index: 40; pointer-events: auto; border-radius: 10px; overflow: hidden; opacity: 0; transition: opacity .24s ease;
-  background: radial-gradient(ellipse at 50% 44%, rgba(38, 44, 68, .96), rgba(8, 6, 14, .985) 70%); box-shadow: inset 0 0 0 1px rgba(184, 230, 236, .18); }
-.dust-stage.show { opacity: 1; }
-.dust-stage canvas { width: 100%; height: 100%; display: block; }
-.dust-stage .dust-cap { position: absolute; left: 0; right: 0; bottom: 18%; text-align: center; font-size: 13px; letter-spacing: .04em; color: rgba(214, 240, 246, .78); text-shadow: 0 1px 2px #000; transition: opacity .3s ease; }
-@media (prefers-reduced-motion: reduce) { .dust-stage { transition: none; } }
+/* 184차 파우더 더스팅 연출 — 185차: 강화 창 줄의 작은 장비 그림 위에 투명하게 얹는다 (그림은 원래 크기 그대로) */
+.dust-mini { position: fixed; z-index: 40; pointer-events: none; }
+.dust-mini canvas { width: 100%; height: 100%; display: block; }
+.icon.dust-ok { filter: brightness(1.35) drop-shadow(0 0 4px rgba(214, 248, 255, 0.9)); transition: filter 0.25s ease-out; }
+.icon.dust-dim { filter: brightness(0.55) saturate(0.6); transition: filter 0.3s ease-in; }
+
+/* 185차 대상 창(왼쪽, 영격창 밑): 권속 칸과 같은 카드 — 얼굴 | 이름 · × / 체력 막대(한 줄 전부)
+   좁은 화면에서 얼굴 · 이름 · 64px 막대 · × 를 한 줄에 넣다 보니 이름이 0칸으로 눌리고 막대와 ×가 테두리 밖으로 나가던 것 */
+.lock-chip.under-stat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "face name x" "face hp hp"; align-items: center; column-gap: 7px; row-gap: 4px;
+  width: 214px; max-width: calc(100vw - 20px); box-sizing: border-box; padding: 5px 7px 5px 5px; border-radius: 10px; }
+.lock-chip.under-stat .lc-face, .lock-chip.under-stat .lc-ic { grid-area: face; }
+.lock-chip.under-stat .lc-face { width: 36px; height: 36px; margin: 0; border-radius: 7px; }
+.lock-chip.under-stat .lc-ic { width: 36px; height: 36px; align-items: center; justify-content: center; border-radius: 7px; background: rgba(0, 0, 0, 0.3); }
+.lock-chip.under-stat b { grid-area: name; font-size: 12.5px; text-shadow: 0 1px 1px #000; }
+.lock-chip.under-stat .lc-x { grid-area: x; width: 18px; height: 18px; font-size: 9px; }
+.lock-chip.under-stat .lc-hp { grid-area: hp; display: block; width: auto; height: 9px; border-radius: 3px; border: 1px solid #000; box-shadow: 0 0 0 1px #5a2a1e, inset 0 1px 3px rgba(0, 0, 0, 0.7); }
+.lock-chip.under-stat .lc-hp > i { box-shadow: inset 0 1px 0 rgba(255, 220, 200, 0.45); }
+.lock-chip.under-stat.talk { grid-template-areas: "face name x"; }
+@media (max-width: 640px) { .lock-chip.under-stat { width: 182px; } .lock-chip.under-stat .lc-face, .lock-chip.under-stat .lc-ic { width: 32px; height: 32px; } }

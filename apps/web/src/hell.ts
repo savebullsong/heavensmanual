@@ -300,7 +300,7 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   M('gurma', 'gurma', '구르마', 'กูร์มา', 'Gurma', '#8a8a6a', '#4a3a26', '#e8f06a', 9300, [29, 40], 0.85, 9, 1.05, 1.45, [240, 300], /* 94차: 두 배로 세게 */ { regen: 159, boss: true, weapon: null, title: { ko: '굶주림의 군주', th: 'เจ้าแห่งความหิว', en: 'Lord of Hunger' } }),
   // 3층 피의 시장 (26차 설정집): 계약충 — 물건에 숨어드는 기생 악마 · 피상인 — 거짓 거래로 영혼을 속인다 · 가면도적 — 남의 모습으로 둔갑한다 · 빚쟁이 해골(우리 것)
   // 183차 계약충 리모델: 똬리 튼 양피지빛 몸이 코브라처럼 사람 키만큼 곧추선다 — 얼굴 자리의 붉은 봉랍 · 칠성장어 입 · 펜촉 칼날 팔 (bakearach.py pactmaw)
-  M('pactworm', 'pactmaw', '계약충', 'หนอนสัญญา', 'Pact worm', '#d8c8a8', '#5a1a14', '#ff3a2a', 340, [12, 19], 1.25, 7, 0.85, 1.7, [6, 12], { weapon: null, cols: { 9: '#cbb98c', 10: '#e8dcc0', 12: '#8a1410', 13: '#1a1614', 14: '#8a6a2a', 15: '#1a1210' } }),
+  M('pactworm', 'pactmaw', '피벌레', 'หนอนเลือด', 'Blood worm', /* 185차: 계약충 → 피벌레 */ '#d8c8a8', '#5a1a14', '#ff3a2a', 340, [12, 19], 1.25, 7, 0.85, 1.7, [6, 12], { weapon: null, cols: { 9: '#cbb98c', 10: '#e8dcc0', 12: '#8a1410', 13: '#1a1614', 14: '#8a6a2a', 15: '#1a1210' } }),
   M('haggler', 'hawker', '가면도적', 'โจรหน้ากาก', 'Masked thief', '#6a5a52', '#1a1414', '#c8281e', 380, [13, 20], 1.25, 6, 0.9, 1, [7, 14], { weapon: 'cleaver', cols: { 10: '#efe8dc', 14: '#c9a23e', 4: '#120e0e' } }),
   M('debtbones', 'debtor', '빚쟁이 해골', 'โครงกระดูกลูกหนี้', 'Debtor bones', '#c9b89a', '#6a5a3a', '#f2c84a', 360, [13, 21], 1.2, 7, 0.9, 1, [7, 13], { weapon: 'hook', cols: { 10: '#e8dcc0' } }),
   M('broker', 'broker', '피상인', 'พ่อค้าเลือด', 'Blood merchant', '#8a5a4a', '#2a1a12', '#f2c84a', 800, [19, 29], 0.9, 5, 1.1, 1.1, [15, 26], { weapon: 'cleaver', cols: { 14: '#c9a23e' } }),

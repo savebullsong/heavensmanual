@@ -73,7 +73,7 @@ export const HIRE: Record<string, HireRecord> = {
     ['นี่ก็… ที่ดินของฉันนะ', 'ไม่รู้เลยว่าดินมันหนักขนาดนี้'],
     ['This is… my land too.', 'I never knew dirt was this heavy.']),
   // ── 3층 피의 시장 (사기 · 기만)
-  pactworm: H('soldier', '계약서 갉기', '계약충', '깨알 같은 약관으로 보험금을 막던 설계사',
+  pactworm: H('soldier', '계약서 갉기', '피벌레', '깨알 같은 약관으로 보험금을 막던 설계사',
     ['작은 글씨… 읽어 보셨어야죠.', '이번 건 진짜였는데.'],
     ['ตัวหนังสือเล็กๆ… คุณควรอ่านนะ', 'ครั้งนี้ของจริงนะ'],
     ['The fine print… you should have read it.', 'This one was real, though.']),

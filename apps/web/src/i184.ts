@@ -36,7 +36,7 @@ export const X184: Record<Lang, T184> = {
     lifeLose: ['{r}. 틀렸어.', '…{r}. 미안하게 됐다.'],
     lifeDeath: '도박은 죽음으로 걷는 길이다.',
     lifeKarma: '목숨을 판돈으로 건 업 — 악행 비율이 {p}%p 올랐다.',
-    dustWorking: '파우더를 뿌리는 중…',
+    dustWorking: '더스팅 시도…',
     noneHeld: '소지하고 있지 않다.',
   },
   th: {
@@ -52,7 +52,7 @@ export const X184: Record<Lang, T184> = {
     lifeLose: ['{r} ผิดแล้ว', '…{r} เสียใจด้วย'],
     lifeDeath: 'การพนันคือทางเดินสู่ความตาย',
     lifeKarma: 'กรรมที่เอาชีวิตเป็นเดิมพัน — สัดส่วนบาปเพิ่มขึ้น {p} จุดเปอร์เซ็นต์',
-    dustWorking: 'กำลังโรยผง…',
+    dustWorking: 'กำลังลองโรยผง…',
     noneHeld: 'ไม่ได้พกติดตัวอยู่',
   },
   en: {
@@ -68,7 +68,7 @@ export const X184: Record<Lang, T184> = {
     lifeLose: ['{r}. Wrong.', '…{r}. Sorry about this.'],
     lifeDeath: 'Gambling is the road that walks to death.',
     lifeKarma: 'You staked your life — your share of evil deeds rose by {p} percentage points.',
-    dustWorking: 'Dusting the powder…',
+    dustWorking: 'Dusting…',
     noneHeld: 'You aren’t carrying that.',
   },
 };

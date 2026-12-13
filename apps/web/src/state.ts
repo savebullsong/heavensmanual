@@ -134,6 +134,8 @@ export interface Save {
   /** 173차 깃털 용병: 지금 곁에 부른 것 (지옥에서만 보인다 · 계약은 서버 장부) */
   /** 181차 곁의 권속 계약 번호 ('gate' · 'gate~a1b2c3') */
   mercOut?: string;
+  /** 185차: 마지막으로 권속을 부른 때 · 그 계약 (다른 권속은 30초 뒤에) */
+  mercCallAt?: number; mercCallK?: string;
   /** 173차 용병마다 체력 몫 · 쓰러졌나 · 마지막으로 잰 때 (돌려보냈다 다시 불러도 다친 그대로 — 쉬면 1분에 1할씩 찬다) */
   mercHp?: Record<string, { frac: number; dead?: boolean; at?: number }>;
   /** 60차 9층 템포의 소포: 다음 생의 나에게 하루 한 번 노잣돈 (pending = 부쳤지만 아직 다음 생이 오지 않음 · box = 다음 생 우체국에 도착) */

@@ -43,6 +43,9 @@ const BIRD_SVG = (() => {
 let el: HTMLDivElement | null = null;
 let fill: HTMLElement | null = null, bird: HTMLElement | null = null;
 let shownAt = 0, cur = 0;
+/** 185차: 마지막으로 걷은 때 · 그때의 그림 — 곧바로 다시 덮이면(층에 들어선 뒤 렉 덮개 등) 같은 그림을 줌 없이 그대로 (커졌다 작아졌다 하던 것) */
+let hiddenAt = -1e9, lastArt: string | null = null;
+export const loadingHiddenAt = () => hiddenAt;
 let filled: Promise<{ wide: string[]; tall: string[] }> | null = null;
 let next: string | null = null;
 
@@ -67,13 +70,30 @@ export async function preloadLoadingArt() {
 }
 
 const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+/** 한 장 그리기 (뒤에 숨은 탭은 그리지 않으니 0.1초면 넘어간다) */
+const frameOr = () => new Promise<void>((r) => { const t = setTimeout(r, 100); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
+/** 185차: 긴 멈칫(0.12초 넘는 한 장) 없이 0.5초가 지나면 가라앉은 것 — 느린 기기의 고른 20장도 통과 · 최대 max 밀리초 */
+async function settle(max: number) {
+  const t0 = performance.now();
+  let last = t0, calm = 0;
+  while (performance.now() - t0 < max) {
+    await frameOr();
+    const now = performance.now(), dt = now - last; last = now;
+    calm = dt < 120 ? calm + dt : 0;
+    if (calm >= 500) return;
+    if (el) loadingProgress(Math.min(0.96, cur + 0.01));
+  }
+}
 
 /** 화면을 덮고 막대를 0에서 시작한다. 덮개가 실제로 그려진 뒤에 돌아온다 (그 다음에 무거운 일을 하면 멈칫이 덮개 아래에 숨는다) */
 export async function loadingShow(title: string): Promise<void> {
   loadingDrop();
   const d = document.createElement('div');
   d.className = 'zl';
-  const art = next;
+  const again = performance.now() - hiddenAt < 3000;
+  const art = again && lastArt ? lastArt : next;
+  lastArt = art;
+  if (again) d.classList.add('again');
   d.innerHTML = `<div class="zl-artbg"></div><div class="zl-art"></div><div class="zl-shade"></div>
     <div class="zl-box">
       <div class="zl-name"></div>
@@ -113,6 +133,8 @@ export function loadingProgress(p: number) {
 export async function loadingHide(): Promise<void> {
   const d = el;
   if (!d) return;
+  await settle(4000); // 185차: 화면이 가라앉을 때까지 (그림을 처음 내려받는 멈칫이 덮개 아래에서 지나가게 — 걷자마자 렉 덮개가 다시 뜨던 것)
+  if (el !== d) return;
   loadingProgress(1);
   const wait = Math.max(320, 700 - (performance.now() - shownAt));
   await new Promise((r) => setTimeout(r, wait));
@@ -120,6 +142,7 @@ export async function loadingHide(): Promise<void> {
   d.classList.add('done');
   d.classList.remove('show');
   el = null; fill = null; bird = null;
+  hiddenAt = performance.now();
   setTimeout(() => d.remove(), 380);
 }
 /** 바로 치운다 (실패 · 취소) */

@@ -484,7 +484,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'bogpants', cat: 'armor', price: 700, def: 3, hell: true, sale: [2], sprite: 'workpants', icon: 'workpants', name: { ko: '늪가죽 바지', th: 'กางเกงหนังบึง', en: 'Bog-hide trousers' } },
   { key: 'bogboots', cat: 'armor', price: 600, def: 4, hell: true, sale: [2], sprite: 'boots', icon: 'boots', name: { ko: '늪가죽 장화', th: 'รองเท้าหนังบึง', en: 'Bog-hide boots' } },
   // 3층 피의 시장: 계약충 침 · 가면도적 단도 · 세라네 이빨 검 · 봉랍 조끼
-  { key: 'pactsting', cat: 'weapon', price: 900, atk: 6, hell: true, sale: [3], sprite: 'knife', icon: 'knife', name: { ko: '계약충 침', th: 'เหล็กในหนอนสัญญา', en: 'Pact-worm stinger' } },
+  { key: 'pactsting', cat: 'weapon', price: 900, atk: 6, hell: true, sale: [3], sprite: 'knife', icon: 'knife', name: { ko: '피벌레 침', th: 'เหล็กในหนอนเลือด', en: 'Blood-worm stinger' } },
   { key: 'thiefstiletto', cat: 'weapon', price: 4800, atk: 8, hell: true, sale: [3], sprite: 'rapier', icon: 'rapier', name: { ko: '가면도적의 단도', th: 'กริชโจรหน้ากาก', en: "Masked thief's stiletto" } },
   { key: 'serafang', cat: 'weapon', price: 8000, atk: 9, hell: true, sale: [3], sprite: 'saber', icon: 'saber', name: { ko: '세라네 이빨 검', th: 'ดาบฟันเซราเน', en: 'Serane-tooth saber' } },
   { key: 'waxpants', cat: 'armor', price: 2500, def: 4, hell: true, sale: [3], sprite: 'workpants', icon: 'workpants', name: { ko: '봉랍 무늬 바지', th: 'กางเกงลายครั่ง', en: 'Wax-sealed trousers' } },

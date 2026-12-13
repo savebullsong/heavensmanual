@@ -56,7 +56,7 @@ export const X183: Record<Lang, T183> = {
       acubus: '계약이 끝났어요. 다시 부르시려면 가방에서 연장해 주세요.',
     },
     expiredCall: '{m}와(과)의 계약 기간이 끝났다. 가방의 깃털 칸에서 연장하면 다시 부를 수 있다.',
-    lagTitle: '세계를 불러오는 중', lagSub: '처음 들어온 곳은 그림을 내려받느라 잠시 걸려요.',
+    lagTitle: '세계를 불러오는 중', lagSub: '잠시만 기다려주세요.', // 185차: 한 줄만
     lootAsk: '줍기', lootOn: '켬', lootOff: '끔',
     lootSub: '싸움이 없을 때 땅에 떨어진 돈과 물건을 주워 당신 가방에 넣어요. 미친 · 맞는 성향은 화면 안 넓게, 공격 성향은 그 절반, 방어 성향은 다시 그 절반 거리까지 다녀와요.',
     lootSet: {
@@ -97,7 +97,7 @@ export const X183: Record<Lang, T183> = {
       acubus: 'สัญญาหมดแล้วค่ะ ถ้าอยากเรียกอีก ต่อสัญญาในกระเป๋านะคะ',
     },
     expiredCall: 'สัญญากับ {m} หมดอายุแล้ว ต่อสัญญาที่ช่องขนนกในกระเป๋าเพื่อเรียกอีกครั้ง',
-    lagTitle: 'กำลังโหลดโลก', lagSub: 'ที่ที่เพิ่งเข้าครั้งแรกต้องดาวน์โหลดภาพ อาจใช้เวลาสักครู่',
+    lagTitle: 'กำลังโหลดโลก', lagSub: 'กรุณารอสักครู่',
     lootAsk: 'เก็บของ', lootOn: 'เปิด', lootOff: 'ปิด',
     lootSub: 'ตอนไม่มีการต่อสู้ จะเก็บเงินและของที่ตกอยู่ใส่กระเป๋าคุณ สายคลั่งและสายโดนอย่างเดียวไปได้กว้างทั่วหน้าจอ สายบุกครึ่งหนึ่ง สายป้องกันครึ่งหนึ่งของสายบุก',
     lootSet: {
@@ -138,7 +138,7 @@ export const X183: Record<Lang, T183> = {
       acubus: 'The contract has ended. If you’d like to call me again, please extend it from your bag.',
     },
     expiredCall: 'Your contract with {m} has ended. Extend it in the feather tab of your bag to call them again.',
-    lagTitle: 'Loading the world', lagSub: 'A place you enter for the first time takes a moment to download.',
+    lagTitle: 'Loading the world', lagSub: 'Please wait a moment.',
     lootAsk: 'Pick up', lootOn: 'on', lootOff: 'off',
     lootSub: 'When there is no fight, it picks up money and items on the ground into your bag. Berserk and Punching bag range across the screen, Aggressive half that, Defensive half again.',
     lootSet: {
