@@ -69,6 +69,11 @@ button.primary:hover { background: #e0b437; }
 .qty-overlay { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(8, 6, 4, 0.55); padding: 16px; }
 .qty-overlay .qty-panel { flex: 0 1 auto; width: min(380px, 100%); }
 .qty-ask { margin: 0; color: #eadfc8; font-size: 14px; text-align: center; white-space: pre-line; word-break: keep-all; }
+/* 184차 숫자 적기 (탈루스 홀짝 직접 입력) */
+.num-ask .num-in { width: 100%; box-sizing: border-box; padding: 9px 12px; font-size: 16px; text-align: center; color: #fff6d8; background: rgba(0, 0, 0, .45); border: 1px solid #6a4c2a; border-radius: 8px; font-variant-numeric: tabular-nums; }
+.num-ask .num-in:focus { outline: none; border-color: #e0b437; box-shadow: 0 0 0 2px rgba(224, 180, 55, .25); }
+.num-ask .num-err { min-height: 14px; color: #ff9a7a; font-size: 11.5px; text-align: center; }
+.num-ask .qty-quick button.go { color: #1a120c; background: linear-gradient(135deg, #f0c870, #e0b437); border-color: #f3d98a; font-weight: 700; }
 .store-tabs { padding: 0 8px; margin-top: 6px; border-bottom: 1px solid #4f3a28; }
 .store-tabs button.sell { margin-left: 0; }
 .nav-chip { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 16px; border: 1px solid #8a6a2a; background: rgba(26, 18, 10, 0.88); color: #ffe08a; font: 700 13px system-ui, sans-serif; cursor: pointer; }
@@ -1795,6 +1800,9 @@ body.opening .chat-key, body.opening .rot-key, body.opening .feed, body.opening-
 .tab-sleep-card p { margin: 0 0 16px; font-size: 13.5px; line-height: 1.6; color: #cdbfa6; word-break: keep-all; }
 .tab-sleep-card button { padding: 10px 18px; border-radius: 10px; border: 1px solid rgba(242, 210, 122, .55); background: linear-gradient(#3a2a18, #2a1e12); color: #f6e3b0; font-weight: 700; font-size: 14px; cursor: pointer; }
 .tab-sleep-card button:hover { filter: brightness(1.12); }
+/* 184차 다른 아이디로 로그인 — 둘째 단추는 테두리만 */
+.tab-sleep-card .ts-other { display: block; margin: 12px auto 0; padding: 8px 16px; background: transparent; border-color: rgba(242, 210, 122, .3); color: #d8c8a4; font-weight: 600; font-size: 13px; }
+.tab-sleep-card .ts-sub { display: block; margin-top: 8px; font-size: 11.5px; line-height: 1.5; color: #8f826c; word-break: keep-all; }
 
 /* 114차 총 수리비 (가진 만큼 수리 단추 아래 작게) */
 .repair-all .ra-total { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; opacity: 0.78; }
@@ -2426,3 +2434,11 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .lock-chip .lc-face[hidden], .lock-chip .lc-ic[hidden] { display: none; }
 .lock-chip.has-face { padding-left: 5px; }
 .lock-chip.talk .lc-face { border-color: #8a7a52; background: radial-gradient(circle at 50% 38%, #8a7e64 0%, #3e382c 45%, #100e0a 80%); }
+
+/* 184차 파우더 더스팅 연출 — 강화 창 위를 어둡게 덮고 장비 그림을 크게 */
+.dust-stage { position: fixed; z-index: 40; pointer-events: auto; border-radius: 10px; overflow: hidden; opacity: 0; transition: opacity .24s ease;
+  background: radial-gradient(ellipse at 50% 44%, rgba(38, 44, 68, .96), rgba(8, 6, 14, .985) 70%); box-shadow: inset 0 0 0 1px rgba(184, 230, 236, .18); }
+.dust-stage.show { opacity: 1; }
+.dust-stage canvas { width: 100%; height: 100%; display: block; }
+.dust-stage .dust-cap { position: absolute; left: 0; right: 0; bottom: 18%; text-align: center; font-size: 13px; letter-spacing: .04em; color: rgba(214, 240, 246, .78); text-shadow: 0 1px 2px #000; transition: opacity .3s ease; }
+@media (prefers-reduced-motion: reduce) { .dust-stage { transition: none; } }

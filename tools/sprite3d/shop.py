@@ -155,7 +155,7 @@ LAMPS = ((5.3, 2.0), (8.5, 2.0), (12.1, 4.7), (4.6, 9.95))
 GONDOLA = dict(x0=11.0, x1=13.4, y0=2.2, y1=2.85, h=40)
 VITRINE = dict(x0=10.9, x1=13.4, y0=4.4, y1=4.95, h=31)
 ARMS = dict(x0=10.9, x1=13.75, y0=6.2, y1=6.9)
-RACKS = ((3.3, 5.8, 9.4), (3.3, 5.8, 10.6))   # 옷걸이 (x0, x1, 가운데 y)
+RACKS = ((4.45, 6.35, 3.3), (6.65, 8.55, 3.3))   # 184차: 옷걸이 둘을 오른쪽으로 돌려(북동-남서 · j를 따라) 양탄자 왼쪽 선(i 3.6)에 나란히 (j0, j1, 가운데 i)
 
 def gbox_at(p, sx, sy, sz, m, band=None):
     me = bpy.data.meshes.new('i'); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
@@ -563,14 +563,16 @@ def arms():
         rod(b, b + (t - b) * .25, .028, wood2 if k % 2 else blk); rod(b + (t - b) * .25, b + (t - b) * .55, .03, blk); rod(b + (t - b) * .55, t, .01, mt)
         if k % 2 == 0: rod(b + (t - b) * .4 + Vector((0, -.02, 0)), b + (t - b) * .4 + Vector((0, -.12, -.02)), .016, blk)
 
-def clothes_rack(x0, x1, yc, seed):
-    """옷걸이 (바퀴 달린 쇠 봉) 에 옷이 빽빽하게"""
+def clothes_rack(x0, x1, yc, seed, along_j=False):
+    """옷걸이 (바퀴 달린 쇠 봉) 에 옷이 빽빽하게 · 184차 along_j: 봉이 j를 따라 (x0 · x1 = j 범위 · yc = 가운데 i)"""
     chrome = mat('rkc', '#c9ced6', .2, .95); blk = mat('rkw', '#1a1a1c', .5)
+    GG = (lambda a, b, z=0.0: G(b, a, z)) if along_j else G
+    bx = (lambda a0, a1, b0, b1, z0, z1, m, bevel=.008: gbox(b0, b1, a0, a1, z0, z1, m, bevel=bevel)) if along_j else gbox
     for xx in (x0, x1):
-        rod(G(xx, yc, 2), G(xx, yc, 46), .018, chrome)
-        rod(G(xx, yc - .3, 2), G(xx, yc + .3, 2), .016, chrome)
-        for d in (-.3, .3): ball(G(xx, yc + d, 1), .03, blk)
-    rod(G(x0, yc, 46), G(x1, yc, 46), .015, chrome)
+        rod(GG(xx, yc, 2), GG(xx, yc, 46), .018, chrome)
+        rod(GG(xx, yc - .3, 2), GG(xx, yc + .3, 2), .016, chrome)
+        for d in (-.3, .3): ball(GG(xx, yc + d, 1), .03, blk)
+    rod(GG(x0, yc, 46), GG(x1, yc, 46), .015, chrome)
     rs = random.Random(seed)
     cols = ['#2a3a5a', '#5a1a1c', '#e8e4da', '#3a4a2e', '#c9a23e', '#1e1e22', '#7a5a8a', '#b84a2e', '#4a6a8a', '#8a7a62', '#2f5a4a', '#d8b8a0']
     n = int((x1 - x0) / .085)
@@ -580,12 +582,12 @@ def clothes_rack(x0, x1, yc, seed):
         L = 18 + rs.random() * 12   # 옷 길이 (px)
         w = .2 + rs.random() * .07
         tilt = (rs.random() - .5) * .04
-        gbox(x - .014 + tilt, x + .014 + tilt, yc - w, yc + w, 46 - 2 - L, 46 - 2, mat('cl' + c, c, .85, tex='noise', scale=26))
-        rod(G(x, yc - .08, 44.5), G(x, yc, 46.5), .004, chrome); rod(G(x, yc + .08, 44.5), G(x, yc, 46.5), .004, chrome)
-        if rs.random() < .4: gbox(x - .016 + tilt, x + .016 + tilt, yc - w * .3, yc + w * .3, 46 - 2 - L * .55, 46 - 3, mat('cl2' + c, cols[(cols.index(c) + 3) % len(cols)], .85), bevel=0)
+        bx(x - .014 + tilt, x + .014 + tilt, yc - w, yc + w, 46 - 2 - L, 46 - 2, mat('cl' + c, c, .85, tex='noise', scale=26))
+        rod(GG(x, yc - .08, 44.5), GG(x, yc, 46.5), .004, chrome); rod(GG(x, yc + .08, 44.5), GG(x, yc, 46.5), .004, chrome)
+        if rs.random() < .4: bx(x - .016 + tilt, x + .016 + tilt, yc - w * .3, yc + w * .3, 46 - 2 - L * .55, 46 - 3, mat('cl2' + c, cols[(cols.index(c) + 3) % len(cols)], .85), bevel=0)
 
-def rack_a(): clothes_rack(RACKS[0][0], RACKS[0][1], RACKS[0][2], 7)
-def rack_b(): clothes_rack(RACKS[1][0], RACKS[1][1], RACKS[1][2], 8)
+def rack_a(): clothes_rack(RACKS[0][0], RACKS[0][1], RACKS[0][2], 7, True)
+def rack_b(): clothes_rack(RACKS[1][0], RACKS[1][1], RACKS[1][2], 8, True)
 
 PERCH = (9.05, 2.65, 24 + 9)   # 170차: 섬 카운터 오른쪽 끝
 def parrot(crest_up):
@@ -723,6 +725,14 @@ ONLY_PARROT = '--parrot' in sys.argv
 ONLY_ROOM = '--room' in sys.argv   # 116차: 방(낮 · 밤)만 다시 굽는다
 NO_PARROT = '--noparrot' in sys.argv   # 170차: 앵무새는 예전 그림을 옮겨 쓴다 (횃대 자리만큼 meta를 옮긴다)
 if '--fast' in sys.argv: sc.cycles.samples = 12
+if '--racks' in sys.argv:   # 184차: 옷걸이 둘만 다시 굽는다 (방 · 카운터 · 앵무새는 그대로)
+    lights(False)
+    for name, fn in (('shop-rack-a', rack_a), ('shop-rack-b', rack_b)):
+        objs = new_objs(fn)
+        save(name, render(f'{TMP}/{name}.png'), 410, 116)
+        for o in objs: o.hide_render = True
+    old = json.load(open(f'{OUT}/shop.json')); old.update(meta); json.dump(old, open(f'{OUT}/shop.json', 'w'))
+    print('[shop] racks', meta, flush=True); sys.exit(0)
 room_objs = [] if ONLY_PARROT else new_objs(lambda: room(False))
 for night in (() if ONLY_PARROT else (False, True)):
     if night:

@@ -709,9 +709,15 @@ export function sendPick(to: string, ok: boolean) { bsend('pp', { from: myId(), 
 export function sendPickPaid(to: string, n: number, hell: boolean) { bsend('pq', { from: myId(), to, n, h: hell ? 1 : 0 }); }
 // ───────── 173차 부활의 기적 (사람끼리): ask 쓰겠다 → yes/no → (쓴 사람 장부에서 뗀 뒤) go 살아나라 · fail ─────────
 export type ReviveKind = 'ask' | 'yes' | 'no' | 'go' | 'fail';
-let reviveHook: ((from: string, k: ReviveKind, id: string, name: string) => void) | null = null;
-export function setReviveHook(f: (from: string, k: ReviveKind, id: string, name: string) => void) { reviveHook = f; }
-export function sendRevive(to: string, k: ReviveKind, id: string, name?: string) { bsend('rv', { from: myId(), to, k, id, ...(name ? { n: name.slice(0, 24) } : {}) }); }
+/** 184차: 기적을 쓴 사람의 자리 (go 에 실어 보낸다 — 받은 쪽은 그 곁에서 일어선다) */
+export type ReviveAt = { z: string; x: number; y: number };
+let reviveHook: ((from: string, k: ReviveKind, id: string, name: string, at?: ReviveAt) => void) | null = null;
+export function setReviveHook(f: (from: string, k: ReviveKind, id: string, name: string, at?: ReviveAt) => void) { reviveHook = f; }
+export function sendRevive(to: string, k: ReviveKind, id: string, name?: string, at?: ReviveAt) { bsend('rv', { from: myId(), to, k, id, ...(name ? { n: name.slice(0, 24) } : {}), ...(at ? { a: [at.z.slice(0, 40), Math.round(at.x * 100) / 100, Math.round(at.y * 100) / 100] } : {}) }); }
+function rvAt(a: unknown): ReviveAt | undefined {
+  if (!Array.isArray(a) || a.length !== 3 || typeof a[0] !== 'string' || !Number.isFinite(a[1]) || !Number.isFinite(a[2])) return undefined;
+  return { z: a[0].slice(0, 40), x: Number(a[1]), y: Number(a[2]) };
+}
 
 /** 시험용 (?loopnet): 같은 브라우저의 탭끼리 BroadcastChannel로 서로 보이고 싸운다 (서버 없이 PvP 확인) */
 function loopChannel(name: string, key: string) {
@@ -952,7 +958,7 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
   ch.on('broadcast', { event: 'pt' }, ({ payload }) => { if (payload?.from && payload.from !== id && typeof payload === 'object') social?.party(payload as Record<string, unknown>); });
   ch.on('broadcast', { event: 'tr' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id) social?.trade(payload as Record<string, unknown>); });
   ch.on('broadcast', { event: 'pp' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id) pickHook?.picked(String(payload.from), !!payload.ok); }); // 122차
-  ch.on('broadcast', { event: 'rv' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id && ['ask', 'yes', 'no', 'go', 'fail'].includes(String(payload.k))) reviveHook?.(String(payload.from), payload.k as ReviveKind, String(payload.id ?? '').slice(0, 24), typeof payload.n === 'string' ? payload.n.slice(0, 24) : ''); }); // 173차
+  ch.on('broadcast', { event: 'rv' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id && ['ask', 'yes', 'no', 'go', 'fail'].includes(String(payload.k))) reviveHook?.(String(payload.from), payload.k as ReviveKind, String(payload.id ?? '').slice(0, 24), typeof payload.n === 'string' ? payload.n.slice(0, 24) : '', rvAt(payload.a)); }); // 173차 · 184차 쓴 사람 자리
   ch.on('broadcast', { event: 'pq' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id) pickHook?.paid(String(payload.from), num(payload.n, 0, 1e9), !!payload.h); });
   ch.on('broadcast', { event: 'ch' }, ({ payload }) => { if (payload?.from && payload.from !== id && typeof payload.t === 'string') chatHook?.(String(payload.from), payload.t.slice(0, 120)); }); // 91차 채팅
   ch.on('broadcast', { event: 'mv' }, ({ payload }) => { if (payload?.h && ((payload.h === curHost && !isHost()) || fromSrv(payload.h)) && typeof payload === 'object') mob?.event?.(payload.h, payload as Record<string, unknown>); });

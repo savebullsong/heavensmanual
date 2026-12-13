@@ -6,7 +6,7 @@ import { toCanvas } from './raster.ts';
 import { iso } from './gfx.ts';
 import { t } from './i18n.ts';
 import { MISS_HWANG, HWANGHON, YELLOW_WING_LOOK, GOAT_LOOK, charSet, frameOf, applyFrame, BODY_K, artDensity, dirFromTile, turnedDir, auraFor, makeAuraSprite, type CharSet, type Dir, type Frame } from './sprites.ts';
-import { RW, RD, COUNTER, ROOM_BOUNDS, PARROT_PERCH, CAGE, STRAW, drawCage, drawStraw, drawNest, drawRoomBackground, drawCounterPieces, drawLamp, nightFactor } from './shopgfx.ts';
+import { RW, RD, COUNTER, ROOM_BOUNDS, PARROT_PERCH, CAGE, STRAW, drawCage, drawStraw, drawNest, drawRoomBackground, drawCounterPieces, nightFactor } from './shopgfx.ts';
 import { bangkokClock } from './clock.ts';
 import { wingTexture, foldWingTexture, foldSuccWingTexture, FOLD_ANCHOR, spadeTailTexture, SPADE_ANCHOR } from './heavengfx.ts';
 import { shopKitReady, counterStrips, type ShopKit } from './shopkit.ts';
@@ -39,9 +39,9 @@ const START_BACK: [number, number] = [2, RD - 2];
 const SPEED = 2.3;
 /** 유황새: 바닥에 선 큰 앵무새 (사람 키쯤), 베스크 자리와 말 거는 칸 */
 const BIRD_START = { x: 6.5, y: 7.5 }; // 35차: 앵무새는 가운데에서
-const CAGE_TILE: [number, number] = [8, 9]; // 35차: 보관 우리 왼쪽에 서는 칸
-const STRAW_TILE: [number, number] = [12, 11]; // 116차: 볏짚 앞에 서는 칸
-const STRAW_BACK: [number, number] = [12, 8]; // 177차: 둥지 뒤(위쪽)에 서는 칸 — 흡혈귀 · 총 거치대 쪽에서 오면 여기로
+const CAGE_TILE: [number, number] = [12, 10]; // 35차: 보관 우리 왼쪽에 서는 칸 · 184차: 남동쪽 끝으로 옮긴 우리의 쪽문 앞
+const STRAW_TILE: [number, number] = [10, 10]; // 116차: 볏짚 앞에 서는 칸 · 184차: 볏짚이 앞 벽 선으로 가서 — 뒤(위)쪽 가운데
+const STRAW_BACK: [number, number] = [9, 10]; // 177차: 둥지 뒤(위쪽)에 서는 칸 — 184차: 왼쪽(문 · 옷걸이 쪽)에서 오면 여기로
 let strawRoom = true; // 116차: 볏짚은 현실 우주새에만 (천국에는 없다) · 140차: 지옥 유황새에는 같은 자리에 알 둥지 — 둘 다 '누울 자리'
 const BIRD_SPEED = 1.15;
 /** 유황새의 앵무새: 사람 키로 자라 두 발로 걷는 유황앵무 (사람 NPC처럼 가게 안을 돌아다닌다) */
@@ -70,9 +70,9 @@ function blocked(i: number, j: number) {
   if (j === 2 && i >= 11) return true; // 과자 진열대
   if (j === 4 && i >= 10) return true; // 무기 유리장
   if (j === 6 && i >= 10) return true; // 탄약 상자 · 총 거치대
-  if ((j === 9 || j === 10) && i >= 3 && i <= 5) return true; // 옷걸이 둘
-  if (j >= 8 && j <= 10 && i >= 9 && i <= 11) return true; // 보관 우리
-  if (strawRoom && (j === 9 || j === 10) && i >= 11) return true; // 116차 볏짚 · 140차 알 둥지
+  if (i === 3 && j >= 4 && j <= 8) return true; // 옷걸이 둘 — 184차: 북동-남서로 돌려 양탄자 왼쪽 선에 나란히
+  if (j >= 8 && j <= 9 && i >= 11) return true; // 보관 우리 — 184차: 남동쪽 끝
+  if (strawRoom && j === 11 && (i === 9 || i === 10)) return true; // 116차 볏짚 · 140차 알 둥지 — 184차: 보관 우리 왼쪽 앞 벽 선
   if (vampRoom && i === 13 && j === 7) return true; // 88차 흡혈귀 자리
   return false;
 }
@@ -167,7 +167,6 @@ export class ShopRoom {
   private kit: ShopKit | null = null;
   private customParrot: [Texture, Texture] | null = null;
   private counterSprites: Sprite[] = [];
-  private lampSprites: Sprite[] = [];
   /** 90차: 등불이 바닥에 번진 자리 (방을 고즈넉하게) · 등불 아래 떠도는 먼지 */
   private pools = new Container();
   private motes = new Graphics();
@@ -259,7 +258,7 @@ export class ShopRoom {
    * 174차 지옥 용병: 황혼의 가게 안에서도 곁을 따라다닌다 (거리에서 데리고 들어온 그대로 — 한두 걸음 뒤 · 길은 roomPath).
    * 싸우지 않는다 (가게 안은 싸움이 없다)
    */
-  private comp: { s: Sprite; wing: Sprite | null; tail: Sprite | null; cs: CharSet | null; /** 177차 조는 몸 (든 것 없이) */ dz: CharSet | null; /** 179차 든 것 없는 몸 (졸고 눕는 그림이 없는 권속이 졸고 누울 때) */ bare: CharSet | null; x: number; y: number; dir: Dir; path: [number, number][]; anim: number; rep: number; key: string; dozing: boolean; /** 179차 내가 잘 때: 지키기 · 졸기 · 눕기 */ mode?: 'guard' | 'doze' | 'lie'; modeT: number; lie: number; lookT: number } | null = null;
+  private comp: { s: Sprite; wing: Sprite | null; tail: Sprite | null; cs: CharSet | null; /** 177차 조는 몸 (든 것 없이) */ dz: CharSet | null; /** 179차 든 것 없는 몸 (졸고 눕는 그림이 없는 권속이 졸고 누울 때) */ bare: CharSet | null; x: number; y: number; dir: Dir; path: [number, number][]; anim: number; rep: number; key: string; dozing: boolean; /** 179차 내가 잘 때: 지키기 · 졸기 · 눕기 */ mode?: 'guard' | 'doze' | 'lie'; modeT: number; lie: number; lookT: number; /** 184차 기적으로 일어서는 중 (0 → 1) */ fade?: number } | null = null;
   setCompanion(spec: { look: Look; weapon: string | null; armor: string[]; wing?: 'angel' | 'succ'; wc?: [number, number, number, number] } | null) {
     const key = spec ? JSON.stringify(spec) : '';
     if (this.comp && this.comp.key === key) return;
@@ -277,6 +276,31 @@ export class ShopRoom {
     this.placeComp();
     void charSet(spec.look, spec.weapon, spec.armor, true).then((cs) => { if (this.comp === c && !s.destroyed) c.cs = cs; });
     void charSet(spec.look, null, [], true).then((cs) => { if (this.comp !== c || s.destroyed) return; c.bare = cs; if (cs.counts.doze) c.dz = cs; }); // 177차 내가 잘 때 곁에서 존다 · 179차 졸고 누울 땐 칼을 내려놓는다
+  }
+  /** 184차 부활의 기적: 가게 안에서 쓰면 권속이 내 곁에서 빛 속에 선 채로 서서히 (거리의 일어섬과 같은 금빛) */
+  private riseFx: { s: Sprite; t: number; x: number; y: number }[] = [];
+  compRise() {
+    const c = this.comp; if (!c) return;
+    c.fade = 0;
+    const [x, y] = iso(c.x, c.y);
+    for (const k of [0, 1]) {
+      const g = new Sprite(this.glow.texture); g.anchor.set(0.5); g.blendMode = 'add'; g.eventMode = 'none'; g.tint = k ? 0xffe9a8 : 0xfff6dc;
+      g.position.set(x, y - (k ? 6 : 22)); g.alpha = 0; this.topLayer.addChild(g);
+      this.riseFx.push({ s: g, t: k ? -0.12 : 0, x, y });
+    }
+  }
+  private updateRise(dt: number) {
+    const c = this.comp;
+    if (c && c.fade !== undefined && c.fade < 1) { c.fade = Math.min(1, c.fade + dt * 1.4); c.s.alpha = c.fade; if (c.wing) c.wing.alpha = c.fade; if (c.tail) c.tail.alpha = c.fade; }
+    this.riseFx = this.riseFx.filter((f) => {
+      f.t += dt;
+      const u = f.t / 1.5;
+      if (u >= 1) { f.s.destroy(); return false; }
+      if (u < 0) return true;
+      f.s.alpha = Math.sin(u * Math.PI) * 0.9;
+      f.s.scale.set(0.5 + u * 0.9, (0.5 + u * 0.9) * (f.s.y < f.y - 10 ? 1.4 : 0.45));
+      return true;
+    });
   }
   /** 내 곁의 빈 칸 하나에 세운다 (들어올 때 · 처음 데려올 때) */
   private placeComp() {
@@ -446,7 +470,7 @@ export class ShopRoom {
     // 29차: 데스크 앞 보관 우리 (맡긴 물건이 몇 개 보인다)
     this.cage.zIndex = (CAGE.x0 + CAGE.x1 + CAGE.y0 + CAGE.y1) / 2 - 0.3; // 35차: 우리 한가운데 (앞에 선 사람은 앞으로, 뒤의 사람은 뒤로) · 170차: 자리에서 잰다
     this.objects.addChild(this.cage);
-    { const d = drawStraw(); this.straw.texture = tex(d.canvas); this.straw.position.set(d.x, d.y); this.straw.zIndex = STRAW.x0 + STRAW.y0 + 0.4; this.objects.addChild(this.straw); } // 116차
+    { const d = drawStraw(); this.straw.texture = tex(d.canvas); this.straw.position.set(d.x, d.y); this.straw.zIndex = STRAW.x1 + STRAW.y0 + 0.4; /* 184차: 뒤쪽 오른 끝으로 잰다 (긴 볏짚 뒤에 선 사람이 앞에 그려지던 것) */ this.objects.addChild(this.straw); } // 116차
     { const d = drawNest(); this.nestBack.texture = tex(d.back); this.nestFront.texture = tex(d.front); this.nestBack.position.set(d.x, d.y); this.nestFront.position.set(d.x, d.y); const sc = (STRAW.x0 + STRAW.x1 + STRAW.y0 + STRAW.y1) / 2; this.nestBack.zIndex = sc - 0.14; /* 140차 후속: 누운 몸보다 뒤 · 170차: 볏짚 자리에서 잰다 */ this.nestFront.zIndex = sc + 0.56; this.nestBack.visible = this.nestFront.visible = false; this.objects.addChild(this.nestBack, this.nestFront); } // 140차: 누운 몸(8.1 + 3.45)과 그 앞에 선 몸(7.5 + 4.5) 사이
     this.redrawCage();
     // 유황새: 같은 앵무새가 사람 키만큼 자라 두 발로 가게 안을 걷는다
@@ -454,18 +478,14 @@ export class ShopRoom {
     this.bird.visible = this.birdShadow.visible = false;
     this.objects.addChild(this.birdShadow, this.bird);
     // (대부업자 베스크는 3층 피의 시장의 자기 대부소로 옮겼다)
-    // 매달린 등 두 개와 불빛
+    // 184차: 매달린 등은 걷었다 — 천장이 열려 있으니 보이지 않는 천장의 등에서 빛만 내려온다 (바닥의 빛 웅덩이 · 위에서 내려오는 엷은 빛줄기 · 떠도는 먼지)
     this.glow = new Sprite(tex(glowCanvas()));
+    const beamTex = tex(beamCanvas());
     for (const [gx2, gy2] of LAMPS) {
-      const lamp = new Sprite(tex(drawLamp()));
-      lamp.anchor.set(0.5, 1);
       const [lx, ly] = iso(gx2, gy2);
-      lamp.position.set(lx, ly - 50 - LAMP_UP);
-      this.topLayer.addChild(lamp);
-      this.lampSprites.push(lamp);
-      const glow = gx2 === LAMPS[0][0] && gy2 === LAMPS[0][1] ? this.glow : new Sprite(this.glow.texture);
-      glow.anchor.set(0.5);
-      glow.position.set(lx, ly - 52 - LAMP_UP);
+      const glow = new Sprite(beamTex);
+      glow.anchor.set(0.5, 1);
+      glow.position.set(lx, ly + 10);
       // 90차: 등 아래 바닥에 번지는 따뜻한 빛 웅덩이
       const pool = new Sprite(this.glow.texture); pool.anchor.set(0.5); pool.position.set(lx, ly + 6); pool.scale.set(0.95, 0.42); pool.blendMode = 'add'; pool.alpha = 0.5; pool.eventMode = 'none'; this.pools.addChild(pool);
       for (let q = 0; q < 7; q++) this.moteP.push([lx + (Math.random() - 0.5) * 60, ly - 40 - LAMP_UP + Math.random() * 70, Math.random() * 6.28, 0.3 + Math.random() * 0.5]);
@@ -521,21 +541,13 @@ export class ShopRoom {
       for (const st of counterStrips(pr.piece)) {
         const s = new Sprite(st.tex);
         s.position.set(st.x, st.y);
-        s.zIndex = Math.floor(st.sx / 32 + pr.gy) + 0.5 + pr.gy;
+        s.zIndex = pr.gx === undefined ? Math.floor(st.sx / 32 + pr.gy) + 0.5 + pr.gy : Math.floor(pr.gx - st.sx / 32) + 0.5 + pr.gx; // 184차: j를 따라 놓인 옷걸이는 띠마다 그 줄(j)로 잰다
         this.objects.addChild(s);
         this.counterSprites.push(s);
       }
     }
     this.parrot.anchor.set(0, 0);
-    for (const [n, lamp] of this.lampSprites.entries()) {
-      const [gx, gy] = LAMPS[n];
-      const [lx, ly] = iso(gx, gy);
-      lamp.texture = k.lamp.tex;
-      lamp.anchor.set(0, 0);
-      lamp.position.set(lx + k.lamp.x, ly + k.lamp.y - LAMP_UP); // 90차: 너무 낮게 내려와 있던 등을 천장 가까이로
-      const cord = new Graphics().moveTo(lx, ly + k.lamp.y - LAMP_UP).lineTo(lx, ly + k.lamp.y - 90).stroke({ color: 0x14100c, width: 1, alpha: 0.85 });
-      this.topLayer.addChildAt(cord, 0);
-    }
+    // 184차: 매달린 등(구운 등 · 줄)은 걷었다
     this.topLayer.addChildAt(this.clock, 0);
     this.refreshBackground();
   }
@@ -1074,6 +1086,7 @@ export class ShopRoom {
   }
   private update(dt: number) {
     this.time += dt;
+    this.updateRise(dt); // 184차
     this.updateKeeper(dt);
     this.updateMutter(dt);
     // 걷기
@@ -1153,7 +1166,7 @@ export class ShopRoom {
     // 밤에는 방이 조금 어둡고 등불이 밝다
     const { h, m } = bangkokClock();
     const nf = nightFactor(h, m);
-    for (const gl of this.glows) gl.alpha = 0.4 + nf * 0.3 + Math.sin(this.time * 3) * 0.03;
+    for (const gl of this.glows) gl.alpha = 0.22 + nf * 0.22 + Math.sin(this.time * 1.7) * 0.02; // 184차: 빛줄기 (등이 없으니 은은하게)
     for (const pl of this.pools.children) pl.alpha = 0.32 + nf * 0.3 + Math.sin(this.time * 2.2) * 0.02;
     // 90차: 등불 속을 천천히 떠도는 먼지
     this.motes.clear();
@@ -1169,6 +1182,22 @@ export class ShopRoom {
   }
 }
 
+/** 184차: 보이지 않는 천장에서 내려오는 엷은 빛줄기 (위는 사라지고 아래로 갈수록 넓고 밝다) */
+function beamCanvas() {
+  const W = 96, H = 170, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d')!, img = g.createImageData(W, H);
+  for (let y = 0; y < H; y++) {
+    const v = y / (H - 1), half = 9 + v * 36, a = Math.pow(v, 1.6) * (1 - Math.pow(Math.max(0, v - 0.86) / 0.14, 2)) * 0.5;
+    for (let x = 0; x < W; x++) {
+      const d = Math.abs(x - W / 2 + 0.5) / half, k = d >= 1 ? 0 : Math.pow(1 - d * d, 1.5);
+      const o = (y * W + x) * 4;
+      img.data[o] = 255; img.data[o + 1] = 214; img.data[o + 2] = 150; img.data[o + 3] = Math.round(255 * a * k);
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
 function glowCanvas() {
   const c = document.createElement('canvas');
   c.width = c.height = 300;

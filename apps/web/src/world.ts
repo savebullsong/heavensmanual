@@ -68,7 +68,7 @@ import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cui
 import * as sfx from './sfx.ts';
 import { X139 } from './i139.ts';
 import { X141 } from './i141.ts';
-import { MONSTERS, GUARDS, floorDef, GURMA_FULL, AGGRO, naveHp, NAVE_DMG, GURMA_RAGE_MAX, GURMA_RAGE_MS, gurmaRageDmg, gurmaRageSpd, fordWob, type MonsterDef, type GuardDef, raidState, RAID, FIELD_BOSS, floorCurve, knightMul, fieldHpMul, fieldDmgMul, BOSS_PAY, monsterToHit, monsterAC, guardToHit, GUARD_POW, cashFloorMul, OPEN_FLOORS } from './hell.ts';
+import { MONSTERS, GUARDS, floorDef, GURMA_FULL, AGGRO, luckNotes, type NoteLuck, naveHp, NAVE_DMG, GURMA_RAGE_MAX, GURMA_RAGE_MS, gurmaRageDmg, gurmaRageSpd, fordWob, type MonsterDef, type GuardDef, raidState, RAID, FIELD_BOSS, floorCurve, knightMul, fieldHpMul, fieldDmgMul, BOSS_PAY, monsterToHit, monsterAC, guardToHit, GUARD_POW, cashFloorMul, OPEN_FLOORS } from './hell.ts';
 import { rollLoot, ITEMS, iconFor, moneyText, rollRealRare } from './items.ts';
 import { drawHellBank, drawAtone, drawRebirthGate, drawUpGate, drawStaffDoor, staffSignArt, drawHymnHall } from './hellhalls.ts';
 import { vistaParts, VISTA_UP_SS, type VistaPart } from './hellvista.ts';
@@ -122,6 +122,8 @@ const MERC_KINDS: MercKind[] = ['gate', 'ration', 'acubus'];
 const MERC_POT_FIGHT = 0.6; // 181차: 싸울 때든 아니든 같은 선 (싸움 밖 4할 상한은 없앴다)
 /** 179차 주인이 쉴 때 권속: 지킨다 · 서서 존다 · (나머지) 누워 잔다 */
 const MERC_REST_P: [number, number] = [0.55, 0.3];
+/** 184차: 줍기를 켠 권속의 손이 닿는 거리 (칸) — 이 안의 더미는 싸우는 중에도 곧바로 집는다 */
+const FAM_REACH = 1.5;
 const DIRS8: Dir[] = ['sw', 'se', 'ne', 'nw', 's', 'e', 'n', 'w'];
 /** 173차 부활의 기적을 누른 쓰러진 몸 */
 export type CorpseRef = { kind: 'remote'; rid: string; name: string } | { kind: 'merc'; name: string; /** 175차: 쉬고 있는(곁에 없는) 쓰러진 권속 */ mk?: string } | { kind: 'marion'; key: string } | { kind: 'pet'; key: string; name: string };
@@ -9153,32 +9155,33 @@ export class WorldScene {
     if (q.pid !== undefined && !((q.owner === this.meId() || q.until === undefined) && this.pileOk(o))) return false;
     return !this.inRest(o.x, o.y) || this.inRest(this.player.x, this.player.y);
   }
-  /** 줍기가 켜진 권속이 지금 이 더미 곁(0.9칸)에 있다 — 내가 주운 것처럼 */
+  /** 줍기가 켜진 권속이 지금 이 더미 곁(184차: 팔 닿는 1.5칸 — 0.9칸이던 것)에 있다 — 내가 주운 것처럼 · 싸우는 중에도 손 닿는 것은 집는다 */
   private famAt(o: { x: number; y: number }): boolean {
     const f = this.mercWalker();
-    return !!f?.merc?.loot && f.down <= 0 && !f.sprite.destroyed && Math.hypot(o.x - f.x, o.y - f.y) < 0.9 && this.famLootOk(o as Coin);
+    return !!f?.merc?.loot && f.down <= 0 && !f.sprite.destroyed && Math.hypot(o.x - f.x, o.y - f.y) < FAM_REACH && this.famLootOk(o as Coin);
   }
   /** 줍기: 가장 가까운 더미로 걸어간다 (닿으면 updateLoot · 돈 줍기가 내 것으로 넣는다). 없으면 false */
   private famFetch(w: Walker, moving: boolean, dt: number): boolean {
     const m = w.merc!, p = this.player, R = this.famLootR(m.stance), wide = R > 6;
     const alive = (o: object | undefined) => !!o && (this.loots.includes(o as (typeof this.loots)[number]) || this.coins.includes(o as Coin));
     let o = m.fetch as ((typeof this.loots)[number] | Coin) | undefined;
-    if (o && (!alive(o) || !this.famLootOk(o) || Math.hypot(o.x - p.x, o.y - p.y) > R + 1.5)) { o = undefined; m.fetch = undefined; }
+    if (o && (!alive(o) || !this.famLootOk(o) || Math.hypot(o.x - p.x, o.y - p.y) > R + 1.5)) { o = undefined; m.fetch = undefined; m.fetchT = 0; } // 184차: 집었으면 곧바로 다음 것 (0.5초 쉬던 것)
     if (!o) {
       if ((m.fetchT = (m.fetchT ?? 0) - dt) > 0) return false;
-      m.fetchT = 0.5;
+      m.fetchT = 0.2;
       let bd = Infinity;
       for (const q of [...this.loots, ...this.coins]) {
         if (!this.famLootOk(q) || Math.hypot(q.x - p.x, q.y - p.y) > R || (wide && !this.onScreen(q.x, q.y, 20))) continue;
         if (Math.hypot(q.x - p.x, q.y - p.y) < 0.9) continue; // 내 발밑은 내가 줍는다
         const d = Math.hypot(q.x - w.x, q.y - w.y);
+        if (d < FAM_REACH) continue; // 184차: 손 닿는 것은 이미 집는다 (updateLoot)
         if (d < bd) { bd = d; o = q; }
       }
       if (!o) return false;
       m.fetch = o; m.fetchRe = 0;
     }
     if ((m.fetchRe = (m.fetchRe ?? 0) - dt) <= 0 || (!moving && !w.path.length)) {
-      m.fetchRe = 0.6;
+      m.fetchRe = 0.35;
       const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), Math.floor(o.x), Math.floor(o.y));
       if (!path) { m.fetch = undefined; return false; }
       w.path = path.slice(0, 40);
@@ -9397,7 +9400,7 @@ export class WorldScene {
     if (!this.famHere || this.dead) return false; // 174차: 지옥의 건물(상점 · 은행 · 회당) 안에도 함께 들어간다
     const old = this.mercWalker(); if (old) this.removeWalker(old);
     const p = this.player, st = this.mercStats(sp.hpv, sp.pw);
-    const spot = randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 2, ['walk', 'lot', 'park', 'soi', 'cross']) ?? [Math.floor(p.x), Math.floor(p.y)];
+    const spot = randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 2, ['walk', 'lot', 'park', 'soi', 'cross']) ?? this.besideMe(2); // 184차: 건물 안(바닥 칸)이면 내 곁의 아무 칸 (내 칸에 겹쳐 서던 것)
     this.prioDress = true; // 174차: 용병은 먼저 굽는다 (거리 사람들 뒤로 밀려 한참 안 보이던 것)
     const w = this.makeWalker(MERC_LOOK[sp.kind], spot[0], spot[1], 'marionette', MERC_WEAPON[sp.kind], MERC_WTINT[sp.kind]); // 174차: 무기 자세 몸 + 그 몸에 맞춘 무기 (찌르기 · 채찍 · 베기 동작이 몸으로)
     this.prioDress = false;
@@ -9449,12 +9452,17 @@ export class WorldScene {
     this.removeWalker(w);
     return frac;
   }
-  /** 쓰러진 용병을 일으킨다 (나와 함께 · 부활의 기적) — 곁에 없으면 false */
+  /** 184차: 내 곁의 걸을 수 있는 칸 하나 (바닥 종류는 가리지 않는다 — 건물 안 · 지옥 바닥도) · 없으면 내 칸 */
+  besideMe(r = 1): [number, number] {
+    const p = this.player, i0 = Math.floor(p.x), j0 = Math.floor(p.y), c: [number, number][] = [];
+    for (let a = i0 - r; a <= i0 + r; a++) for (let b = j0 - r; b <= j0 + r; b++) if ((a !== i0 || b !== j0) && walkable(this.zone, a, b)) c.push([a, b]);
+    return c.length ? c[Math.floor(Math.random() * c.length)] : [i0, j0];
+  }
+  /** 쓰러진 용병을 일으킨다 (나와 함께 · 부활의 기적) — 곁에 없으면 false · 184차: 쓰러진 자리가 아니라 늘 내 곁에서 일어선다 */
   mercRevive(frac = 1, guard = true): boolean {
     const w = this.mercWalker();
     if (!w) return false;
-    const p = this.player;
-    if (Math.hypot(w.x - p.x, w.y - p.y) > 6) { const to = randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 2, ['walk', 'lot', 'park', 'soi', 'cross']); if (to) { w.x = to[0] + 0.5; w.y = to[1] + 0.5; } }
+    { const to = this.besideMe(1); w.x = to[0] + 0.5; w.y = to[1] + 0.5; }
     w.down = 0; w.hp = Math.max(1, Math.round(w.maxHp * Math.min(1, frac))); w.act = null; w.pend = null; w.riseT = 0.5; w.sprite.rotation = 0; w.target = null; w.path = []; w.kb = undefined; w.fly = undefined;
     w.merc!.lowSaid = false;
     if (guard) w.riseWard = this.time + RISE_GUARD;
@@ -9569,8 +9577,15 @@ export class WorldScene {
   private noAtkSaid = 0;
   riseGuard(sec = RISE_GUARD) { this.riseUntil = this.time + sec; this.noAtkUntil = this.time + sec; }
   /** 쓰러진 그 자리에서 일어선다 (체력 몫) — 나 */
-  miracleRise(frac = 0.5) {
+  miracleRise(frac = 0.5, at?: { z: string; x: number; y: number }) {
     const p = this.player;
+    // 184차: 다른 사람이 써 준 기적이면 그 사람 곁에서 일어선다 (같은 구역일 때만 — 쓰러진 자리에서 일어서던 것)
+    if (at && at.z === this.zone.id && Number.isFinite(at.x) && Number.isFinite(at.y)) {
+      const i0 = Math.floor(at.x), j0 = Math.floor(at.y), c: [number, number][] = [];
+      for (let a = i0 - 1; a <= i0 + 1; a++) for (let b = j0 - 1; b <= j0 + 1; b++) if ((a !== i0 || b !== j0) && walkable(this.zone, a, b)) c.push([a, b]);
+      const to = c.length ? c[Math.floor(Math.random() * c.length)] : walkable(this.zone, i0, j0) ? [i0, j0] : null;
+      if (to) { p.x = to[0] + 0.5; p.y = to[1] + 0.5; }
+    }
     this.passFrom = null; this.passage = false; this.passFx = null;
     this.endPlunge(); this.brink = null;
     p.sprite.rotation = 0; p.seatDy = 0; p.sprite.alpha = 1; p.cloak = false;
@@ -9617,7 +9632,7 @@ export class WorldScene {
     if (c.kind !== 'marion' && c.kind !== 'pet') return false;
     const w = this.walkers.find((x) => x.corpseOf?.kind === c.kind && x.corpseOf.key === c.key && x.down > 0);
     if (!w) return false;
-    const at: [number, number] = [Math.floor(w.x), Math.floor(w.y)];
+    const at = this.besideMe(1); // 184차: 쓰러진 자리가 아니라 기적을 쓴 내 곁에서
     this.removeWalker(w);
     if (c.kind === 'pet') this.summonPet(c.key, frac, at); else this.summonMarionette(Number(c.key.slice(-1)) || 1, frac, true);
     const nw = c.kind === 'pet' ? this.walkers.find((x) => x.petKey === c.key && x.down <= 0 && !x.corpseOf) : this.walkers.find((x) => x.kind === 'marionette' && !x.petKey && !x.merc && !x.noeulAlly && x.down <= 0 && !x.corpseOf);
@@ -14090,10 +14105,13 @@ export class WorldScene {
   }
   private pileSeq = Math.floor(Math.random() * 1e6) * 1000;
   /** 나눔: 돈은 기여한 사람마다 한 무더기 (몹 둘레에 둥글게) · 물건은 비싼 순서로 기여 순위대로 */
-  private dealLoot(w: Walker, sh: { id: string; f: number }[], cash: number, notes: boolean, items: string[], life: number, lock?: { b: string; k: string }) {
+  /** 184차 노전 운 장부 (혼자 · 방장 기기의 괴물 — 서버 괴물은 서버가 같은 규칙으로) */
+  private luck = new Map<string, NoteLuck>();
+  private luckOf(id: string): NoteLuck { let st = this.luck.get(id); if (!st) { st = { deck: [], owe: 0, at: Date.now() }; this.luck.set(id, st); } return st; }
+  private dealLoot(w: Walker, sh: { id: string; f: number }[], cash: number, notes: boolean, items: string[], life: number, lock?: { b: string; k: string }, luck = false) {
     const piles: PileSpec[] = [];
     sh.forEach((s2, k) => {
-      const c = Math.round(cash * s2.f);
+      const c = luck ? luckNotes(cash * s2.f, this.luckOf(s2.id)) : Math.round(cash * s2.f); // 184차: 보통 괴물은 받는 사람마다 운 장부로
       if (c <= 0) return;
       const a = (k / Math.max(1, sh.length)) * Math.PI * 2 + 0.5, r = sh.length > 1 ? 0.5 + (k % 3) * 0.18 : 0;
       piles.push({ id: ++this.pileSeq, x: w.x + Math.cos(a) * r, y: w.y + Math.sin(a) * r * 0.8, o: s2.id, c, n: notes ? 1 : 0 });
@@ -14644,6 +14662,22 @@ export class WorldScene {
   restHeal(n: number) { const p = this.player; if (this.dead) return; p.hp = Math.min(this.hpCap(), p.hp + n); this.hooks.hp(p.hp, p.maxHp); }
   /** 116차: 굶어 죽는다 · 154차 목이 말라 · 피로로도 (이유는 main이 안다) */
   starve() { if (!this.dead) this.die('starve'); }
+  /** 184차 탈루스의 '목숨 걸기'에서 졌다: 탈루스가 산탄총을 쏜다 — 즉사 (총소리 · 번쩍임 · 쓰러짐) */
+  talusExecute() {
+    if (this.dead) return;
+    const p = this.player, w = this.walkers.find((x) => x.kind === 'talus' && !x.sprite.destroyed);
+    if (w) { w.dir = dirFromTile(p.x - w.x, p.y - w.y, w.dir, !!w.cs?.eight, 0.03); w.act = { anim: w.cs?.attack ?? 'shoot', t: 0 }; }
+    setTimeout(() => {
+      if (this.dead || this.objects.destroyed) return;
+      sfx.gunshot(this.spotOf(w ?? p)); sfx.gunshot(this.spotOf(w ?? p));
+      const [bx, by] = iso(p.x, p.y);
+      for (let k = 0; k < 22; k++) { const a = Math.random() * Math.PI * 2, v = 70 + Math.random() * 110; this.sparks.push({ x: bx, y: by - 26, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7 - 20, t: 0.24 + Math.random() * 0.14, col: k % 3 ? 0xa01818 : 0xffe0a0 }); }
+      this.shakeT = Math.max(this.shakeT, 0.45); this.shakeA = Math.max(this.shakeA, 9);
+      if (w) this.impactFx(w, p, true, 'gun');
+      p.hp = 0; this.hooks.hp(0, p.maxHp);
+      this.die('beaten');
+    }, 220);
+  }
   // ───── 154차 움직임 · 졸기: 피로는 움직이고 싸우고 일할 때만 쌓인다. 가만히 30초면 서서 꾸벅, 3분이면 주저앉아 존다 (느리게 풀린다) ─────
   private idleT = 0;
   private dozeNodT = 0;
@@ -17624,8 +17658,10 @@ export class WorldScene {
       if (w.insitor && Math.random() < featherRate()) { items.push('ujufeather'); this.hooks.notice(t().featherDrop); this.burst(w.x, w.y, 0xb8a8ff, 36); } // 107차 우주새 깃털 (백만에 하나)
       // 22차: 지옥 괴물의 노전도 폭을 넓혀 무작위로 (최소는 그대로, 최대는 약 1.8배) · 50차: 괴물마다 고친 노전 폭
       const nr = dc.cash[w.mdef.key] ?? [w.mdef.notes[0], Math.round(w.mdef.notes[1] * 1.8)];
-      const cash = Math.max(1, Math.round(rand(nr[0], Math.max(nr[0], nr[1])) * (w.mdef.boss || w.judge ? 1 : f * cashFloorMul(f)) * (w.elite ? 2.2 : 1) * (w.leader ? 4 : 1) * dc.cashMul * worth)); // 141차: 깊은 층 노전 줄이기
-      this.dealLoot(w, sh, cash, true, items, w.mdef.boss ? 300 : 180, bl?.lock);
+      const plain = !w.mdef.boss && !w.judge && !w.insitor && !w.fb && !w.elite && !w.leader; // 184차 노전 운: 보통 괴물만 — 평균(가운데 값)을 운 장부로 (0닢도 · 두 배 넘게도 · 40마리마다 평균과 같다) · 정예 · 우두머리는 예전처럼 (몇 배 큰 평균이 장부를 흔들어 40마리 맞춤이 어긋나던 것)
+      const cash = plain ? ((nr[0] + Math.max(nr[0], nr[1])) / 2) * f * cashFloorMul(f) * (w.elite ? 2.2 : 1) * (w.leader ? 4 : 1) * dc.cashMul * worth
+        : Math.max(1, Math.round(rand(nr[0], Math.max(nr[0], nr[1])) * (w.mdef.boss || w.judge ? 1 : f * cashFloorMul(f)) * (w.elite ? 2.2 : 1) * (w.leader ? 4 : 1) * dc.cashMul * worth)); // 141차: 깊은 층 노전 줄이기
+      this.dealLoot(w, sh, cash, true, items, w.mdef.boss ? 300 : 180, bl?.lock, plain);
       return;
     }
     if (w.weak === 'shade') { w.down = 2.5; return; } // 그림자는 흩어질 뿐 남기는 게 없다
@@ -19217,7 +19253,7 @@ export class WorldScene {
   /** 걷는 빠르기 (칸/초) — 59차: 곧장 다가설 때(closeIn)도 같은 빠르기를 쓰게 따로 뺐다 */
   private moveSpeed(w: Walker) {
     let speed = w.speed;
-    if (w.merc && this.player) { const p = this.player; speed = p.speed * (this.hooks.trait?.() === 'sprinter' ? 1.08 : 1) * (!w.target && Math.hypot(p.x - w.x, p.y - w.y) > 5 ? 1.15 : 1); } // 177차: 권속은 나와 같은 걸음 (멀어지면 조금 서둘러 따라붙는다)
+    if (w.merc && this.player) { const p = this.player; speed = p.speed * (this.hooks.trait?.() === 'sprinter' ? 1.08 : 1) * (!w.target && Math.hypot(p.x - w.x, p.y - w.y) > 5 ? 1.15 : 1) * (!w.target && w.merc.fetch ? 1.4 : 1); } // 184차: 주우러 갈 땐 종종걸음 · 177차: 권속은 나와 같은 걸음 (멀어지면 조금 서둘러 따라붙는다)
     if (w.isPlayer && this.kite && w.target) speed *= 0.72; // 49차: 시위를 당긴 채 걷는 동안은 늘 느리다 — 근접이 따라붙을 수 있게
     if (w.isPlayer && this.kite && w.act) speed *= 0.35; // 30차: 쏘는 동작 동안은 크게 느려진다 — 걸으며 쏘아도 무적이 아니게 (예전 0.8)
     if (w.flee > 0) speed = 1.9;

@@ -170,7 +170,8 @@ export class Dialog {
   }
 
   /** 마지막 줄 아래에 선택지를 띄운다 */
-  choose(options: string[], disabled: number[] = []): Promise<number> {
+  /** primary: 노랗게 칠할 선택지 (기본 첫째 · -1이면 없음) — 184차: 고르기 목록(성향 · 회복품 선 · 줍기)은 지금 고른 것을 칠한다 */
+  choose(options: string[], disabled: number[] = [], primary = 0): Promise<number> {
     if (this.dropped) return Promise.resolve(-1);
     options = options.map(wonify);
     this.nextEl.hidden = true;
@@ -184,7 +185,7 @@ export class Dialog {
       options.forEach((label, k) => {
         const b = document.createElement('button');
         b.textContent = wonify(label); // 126차: 선택지의 값도 그 도시 돈으로 (서울 치과가 바트로 뜨던 것)
-        if (k === 0) b.className = 'primary';
+        if (k === primary) b.className = 'primary';
         if (disabled.includes(k)) { b.disabled = true; b.className = 'off'; } // 34차: 고를 수 없는 선택지도 보여 준다 (조건이 모자람)
         b.onclick = () => {
           // 36차: 선택지가 막 떴을 때의 누르기는 대사를 넘기던 손가락 — 0.35초 동안은 고른 것으로 치지 않는다

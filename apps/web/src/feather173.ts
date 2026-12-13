@@ -164,7 +164,7 @@ export const X173: Record<Lang, T173> = {
     },
     mercTalk: '이야기하기', mercSendAsk: '돌려보내기', mercBack: '그대로 둔다', mercLater: '…',
     say: { name: ['계약서에 이름 칸이 비어 있어요. 불러 줄 이름을 적어 주세요.', '계약서에 이름 칸이 비었어. 불러 줄 이름을 적어.'], renew: ['다시 계약하면 남은 {d}일에 30일이 더해져요. 이름도 지금 고칠 수 있어요.', '다시 계약하면 남은 {d}일에 30일이 붙어. 이름도 지금 고쳐.'], qty: ['우주새가 장부에서 깃털을 바로 덜어 가요.', '우주새가 장부에서 깃털을 바로 덜어 가.'] }, sheets: '{n}장', liftOne: '지옥 엘리베이터 이용권',
-    soonLine: '우주새 깃털은 아직 팔지 않아요. 준비 중이에요.', mercFell: '{name}이(가) 쓰러졌다. 내가 쓰러졌다 일어설 때 함께 일어서거나, 부활의 기적으로 일으킨다.', noneHave: '{item}이(가) 없다.', deposit: '가방의 우주새 깃털 ×{n} — 장부에 넣기', mirRising: '빛이 내려오기를 기다린다…', mercWhere: '지옥에서 부르면 곁에 선다.', hp: '체력 {p}%',
+    soonLine: '우주새 깃털은 아직 팔지 않아요. 준비 중이에요.', mercFell: '{name}이(가) 쓰러졌다. 내가 쓰러졌다 일어설 때 함께 일어서거나, 부활의 기적으로 일으킨다.', noneHave: '{item}을(를) 소지하고 있지 않다.', deposit: '가방의 우주새 깃털 ×{n} — 장부에 넣기', mirRising: '빛이 내려오기를 기다린다…', mercWhere: '지옥에서 부르면 곁에 선다.', hp: '체력 {p}%',
     ad: {
       info2: '현실 화폐(은행)와 우주새 깃털로 낼 수 있어요. 최소 입찰가는 하루 {min} · 깃털 {fmin}개, 최대 기간은 3일이에요.',
       info3: '운영 광고가 먼저, 그다음 깃털 광고, 그다음 현금 광고예요. 현금 광고 다섯 자리는 깃털로도 빼앗지 못해요. 자리가 차 있으면 더 높게 부른 광고가 24시간 안에 들어가고, 밀려난 광고는 24시간 더 나간 뒤 남은 몫을 돌려받아요.',
@@ -265,7 +265,7 @@ export const X173: Record<Lang, T173> = {
     },
     mercTalk: 'คุยด้วย', mercSendAsk: 'ส่งกลับ', mercBack: 'ปล่อยไว้', mercLater: '…',
     say: { name: ['ช่องชื่อในสัญญายังว่างอยู่ค่ะ เขียนชื่อที่จะใช้เรียกได้เลย', 'ช่องชื่อในสัญญายังว่าง เขียนชื่อที่จะเรียกมา'], renew: ['ต่อสัญญาแล้วจะได้เพิ่ม 30 วันจากที่เหลือ {d} วันค่ะ จะเปลี่ยนชื่อตอนนี้ก็ได้', 'ต่อสัญญาแล้วจะบวกอีก 30 วันจาก {d} วันที่เหลือ จะเปลี่ยนชื่อก็เปลี่ยนตอนนี้'], qty: ['นกจักรวาลจะหักขนนกจากบัญชีทันทีค่ะ', 'นกจักรวาลหักขนนกจากบัญชีทันที'] }, sheets: '{n} ใบ', liftOne: 'บัตรลิฟต์นรก',
-    soonLine: 'ขนนกจักรวาลยังไม่เปิดขายค่ะ กำลังเตรียมอยู่', mercFell: '{name} ล้มลงแล้ว จะลุกขึ้นพร้อมเราเมื่อเราล้มแล้วลุก หรือใช้ปาฏิหาริย์คืนชีพ', noneHave: 'ไม่มี {item}', deposit: 'ขนนกจักรวาลในกระเป๋า ×{n} — ใส่บัญชี', mirRising: 'รอแสงลงมา…', mercWhere: 'เรียกในนรกแล้วจะมายืนข้างกาย', hp: 'พลังชีวิต {p}%',
+    soonLine: 'ขนนกจักรวาลยังไม่เปิดขายค่ะ กำลังเตรียมอยู่', mercFell: '{name} ล้มลงแล้ว จะลุกขึ้นพร้อมเราเมื่อเราล้มแล้วลุก หรือใช้ปาฏิหาริย์คืนชีพ', noneHave: 'ไม่ได้พก {item} อยู่', deposit: 'ขนนกจักรวาลในกระเป๋า ×{n} — ใส่บัญชี', mirRising: 'รอแสงลงมา…', mercWhere: 'เรียกในนรกแล้วจะมายืนข้างกาย', hp: 'พลังชีวิต {p}%',
     ad: {
       info2: 'จ่ายได้ทั้งเงินจริง (ธนาคาร) และขนนกจักรวาล ราคาประมูลขั้นต่ำวันละ {min} · ขนนก {fmin} เส้น ลงได้นานสุด 3 วัน',
       info3: 'โฆษณาของทีมงานมาก่อน ตามด้วยโฆษณาขนนก แล้วจึงโฆษณาเงินสด ช่องเงินสดห้าช่องขนนกแย่งไม่ได้ ถ้าช่องเต็ม โฆษณาที่ประมูลสูงกว่าจะได้ขึ้นภายใน 24 ชั่วโมง ส่วนโฆษณาที่ถูกแซงจะขึ้นต่ออีก 24 ชั่วโมงแล้วได้ส่วนที่เหลือคืน',
@@ -366,7 +366,7 @@ export const X173: Record<Lang, T173> = {
     },
     mercTalk: 'Talk', mercSendAsk: 'Send back', mercBack: 'Leave her', mercLater: '…',
     say: { name: ['The name line on the contract is still blank. Write the name you’ll call her by.', 'Name line’s blank. Write what you’ll call her.'], renew: ['Signing again adds 30 days to the {d} left. You can change her name now too.', 'Sign again and it’s 30 more days on top of {d}. Change the name now if you want.'], qty: ['The Cosmic Bird takes the feathers straight from your ledger.', 'The Cosmic Bird takes them straight from your ledger.'] }, sheets: '×{n}', liftOne: 'Hell elevator pass',
-    soonLine: 'Cosmic Bird feathers aren’t on sale yet. Coming soon.', mercFell: '{name} has fallen. She rises with you when you fall and get up, or with a Miracle of Resurrection.', noneHave: 'You have no {item}.', deposit: 'Cosmic Bird feather ×{n} in your bag — put it in the ledger', mirRising: 'Waiting for the light to come down…', mercWhere: 'Call her in Hell and she stands at your side.', hp: 'HP {p}%',
+    soonLine: 'Cosmic Bird feathers aren’t on sale yet. Coming soon.', mercFell: '{name} has fallen. She rises with you when you fall and get up, or with a Miracle of Resurrection.', noneHave: 'You aren’t carrying {item}.', deposit: 'Cosmic Bird feather ×{n} in your bag — put it in the ledger', mirRising: 'Waiting for the light to come down…', mercWhere: 'Call her in Hell and she stands at your side.', hp: 'HP {p}%',
     ad: {
       info2: 'You can pay in real money (bank) or Cosmic Bird feathers. The minimum bid is {min} or {fmin} feathers a day, for up to 3 days.',
       info3: 'House ads come first, then feather ads, then cash ads. Five cash slots can’t be taken by feathers. When slots are full, a higher bid gets in within 24 hours, and the outbid ad runs 24 more hours before getting the rest back.',

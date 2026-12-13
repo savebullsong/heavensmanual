@@ -472,7 +472,7 @@ export const PARROT_PERCH = { x: 9.05, y: COUNTER.y0 + 0.25, z: COUNTER.h + 9 };
  * 35차 다시: 카운터에 붙어 끼어 있던 것을 오른쪽 바닥 한가운데로 — 낮고 넓게(짐승 우리답게), 검은 쇠 바닥 테와 짙은 그림자로 바닥에 딛게,
  * 안의 물건은 모두 바닥에 눕혀 (세워 그린 물건 그림이 사람처럼 보이던 것)
  */
-export const CAGE = { x0: 9.0, x1: 11.25, y0: 8.6, y1: 10.2, h: 34 }; // 170차: 앞 오른쪽 바닥
+export const CAGE = { x0: 11.55, x1: 13.8, y0: 8.35, y1: 9.95, h: 34 }; // 170차: 앞 오른쪽 바닥 · 184차: 남동쪽 끝(오른쪽 벽 선)으로 — 쪽문은 그대로 앞면(아래)
 export function drawCage(items: HTMLCanvasElement[], hell: boolean): { canvas: HTMLCanvasElement; x: number; y: number } {
   const { x0, x1, y0, y1, h } = CAGE;
   const pts: Pt[] = [];
@@ -559,7 +559,7 @@ export { nightFactor };
  * 116차 볏짚 더미 (현실 우주새만): 예전 선인장 자리 — 카운터 끝 앞, 보관 우리만큼 넓게. 누르면 '잠자기' (담요 없이 1분에 1%씩 쉰다).
  * 낮게 쌓은 금빛 짚: 바닥 그늘 · 둥근 윗면 · 비죽 나온 짚 끝 · 흩어진 짚 몇 가닥
  */
-export const STRAW = { x0: 11.55, x1: 13.8, y0: 9.6, y1: 10.53, h: 17 }; // 170차: 보관 우리 오른쪽 구석
+export const STRAW = { x0: 8.85, x1: 11.1, y0: 10.95, y1: 11.88, h: 17 }; // 170차: 보관 우리 오른쪽 구석 · 184차: 보관 우리 왼쪽 (앞 벽 선을 따라)
 export function drawStraw(): { canvas: HTMLCanvasElement; x: number; y: number } {
   const { x0, x1, y0, y1, h } = STRAW;
   const raw = (x: number, y: number, z: number): Pt => [(x - y) * 32, (x + y) * 16 - z];

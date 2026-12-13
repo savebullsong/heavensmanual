@@ -446,6 +446,52 @@ export const AGGRO = { pull: 1, fam: 1.5, body: 2, melee: 1.1, range: 1.3, cool:
  * 모두에게 같은 시각에 일어나도록 실제 시계로 정한다 (층마다 어긋나게).
  * 69차: 마을이 있는 층(4~9층)만 · 한 시간에 한 번 3분 (10~13층은 마을이 없으니 결계도 없다) · 151차: 14층 마을도
  */
+/**
+ * 184차 노전 운 (괴물이 떨구는 노전의 출렁임): 평균 100닢인 곳에서 0닢 · 2닢이 나오기도 하고 200닢이 넘게 나오기도 한다.
+ * 그래도 오래 잡으면 평균과 '정확히' 같다 — 사람마다 카드 40장(배수) 한 벌을 섞어 한 장씩 뽑고, 한 벌이 끝날 때 장부를 맞춘다.
+ *  - 한 벌: 0배 6장(15%) · 0.02~0.12배 6장 · 0.3~0.7배 8장 · 1.1~1.6배 10장 · 1.8~2.2배 8장 · 2.4~2.6배 2장 → 합이 정확히 40이 되게 고른다
+ *  - 장부(owe): 받아야 할 평균(base)과 실제로 받은 것의 차. 괴물마다 평균이 달라 생긴 차와 반올림만 0배가 아닌 남은 장에 나눠 메우고, 한 벌의 마지막 장에서 마저 맞춘다
+ *  - 한 장이 너무 많이 주지 않게: 지금까지 받아야 할 것 + 남은 장들이 되갚을 수 있는 만큼까지 (마지막 장에서 갚을 길이 없어 남지 않게)
+ *  - 정예 · 우두머리는 장부에 넣지 않는다 (몇 배 큰 평균이 장부를 흔든다 — 예전처럼 폭 안에서 굴린다)
+ *  - 한 시간에 보통 100~300마리 — 40마리마다 평균과 같아지고(시험: 1만 5천 번 가운데 99.8%가 1닢 안) · 200마리 뒤 어긋남은 0.04% 아래
+ */
+export const LUCK_N = 40;
+export interface NoteLuck { deck: number[]; owe: number; at: number }
+const LUCK_TIERS: [number, number, number][] = [[6, 0, 0], [6, 0.02, 0.12], [8, 0.3, 0.7], [10, 1.1, 1.6], [8, 1.8, 2.2], [2, 2.4, 2.6]];
+/** 섞은 한 벌 (합 = LUCK_N) */
+export function luckDeck(rnd: () => number = Math.random): number[] {
+  const d: number[] = [];
+  for (const [n, a, b] of LUCK_TIERS) for (let k = 0; k < n; k++) d.push(a + (b - a) * rnd());
+  // 합을 정확히 40으로: 0이 아닌 카드를 같은 비율로 (2.6배 위로는 넘기지 않고 남는 몫은 나머지에)
+  for (let it = 0; it < 6; it++) {
+    const sum = d.reduce((x, y) => x + y, 0), free = d.filter((v) => v > 0 && v < 2.6).reduce((x, y) => x + y, 0);
+    if (Math.abs(sum - LUCK_N) < 1e-9 || free <= 0) break;
+    const k = (free + LUCK_N - sum) / free;
+    for (let i = 0; i < d.length; i++) if (d[i] > 0 && d[i] < 2.6) d[i] = Math.min(2.6, d[i] * k);
+  }
+  for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+  return d;
+}
+/** 평균 base닢을 받을 자리에서 이번에 받을 노전 (0일 수 있다) — st는 그 사람의 장부 */
+export function luckNotes(base: number, st: NoteLuck, rnd: () => number = Math.random, now = Date.now()): number {
+  if (!(base > 0)) return 0;
+  st.at = now;
+  if (!st.deck.length) st.deck = luckDeck(rnd);
+  const m = st.deck.pop()!;
+  // 메울 차 = 장부 + (남은 장 수 − 남은 배수의 합) × 지금 평균 — 남은 카드가 저절로 갚을 몫은 빼고, 괴물마다 평균이 달라 생긴 차와 반올림만.
+  //   그것을 0배가 아닌 남은 장에 나눠 메우고(0배 카드는 그대로 0), 한 벌의 마지막 장에서 마저 맞춘다
+  //   (184차 후속: 장부를 통째로 나눠 메우던 것 → 남은 큰 카드가 또 갚아 지나치게 메워져 마지막 장에서 수십 닢이 남던 것)
+  let nz = 1, rest = 0;
+  for (const v of st.deck) { rest += v; if (v > 0) nz++; }
+  const net = st.owe + base * (st.deck.length + 1 - (m + rest));
+  // 한 장에 너무 많이 주지 않는다: 지금까지 받아야 할 것 + 남은 장들이 0닢으로 되갚을 수 있는 만큼까지 (다음 괴물이 지금의 반만 돼도) — 마지막 장에서 갚을 길이 없어 남던 것
+  const cap = st.owe + base + base * 0.5 * st.deck.length;
+  const want = st.deck.length ? (m > 0 ? Math.min(cap, Math.max(0, base * m + net / nz)) : 0) : base + st.owe;
+  const pay = Math.max(0, Math.round(want));
+  st.owe += base - pay;
+  if (!Number.isFinite(st.owe)) st.owe = 0;
+  return pay;
+}
 export const RAID = { from: 4, to: 9, every: 60 * 60, length: 3 * 60 };
 /** 151차: 결계가 걷히는 층 — 마을이 있는 4~9층과 14층(반쪽빵 골목 굴뚝끝 마을 · 화덕지기) */
 export const raidFloor = (f: number) => (f >= RAID.from && f <= RAID.to) || f === 14;

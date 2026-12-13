@@ -1,7 +1,7 @@
 // 154차: 게임 시간(12일 · 예배일) · 몸의 눈금(굶주림 · 목마름 · 피로) · 졸기 · 각성 · 죽음의 이유
 import type { Lang } from './i18n.ts';
 
-export type DeathWhy = 'starve' | 'thirst' | 'fatigue' | 'drown' | 'fall' | 'burn' | 'thorn' | 'car' | 'beaten' | 'pk' | 'demon' | 'angel' | 'heat' | 'cold' | 'ill'; // 156차(2) 열사 · 동사 · 156차(3) 병사 (어떤 병인지는 i156b illWhy)
+export type DeathWhy = 'starve' | 'thirst' | 'fatigue' | 'drown' | 'fall' | 'burn' | 'thorn' | 'car' | 'beaten' | 'pk' | 'demon' | 'angel' | 'heat' | 'cold' | 'ill' | 'gamble'; // 184차 탈루스의 목숨 걸기 // 156차(2) 열사 · 동사 · 156차(3) 병사 (어떤 병인지는 i156b illWhy)
 
 export interface T154 {
   needH: string; needD: string; needF: string;
@@ -86,6 +86,7 @@ const ko: T154 = {
     pk: '당신은 살해당했습니다.',
     demon: '악마에게 징벌받았습니다.',
     angel: '천사에게 심판받았습니다.',
+    gamble: '도박은 죽음으로 걷는 길이다.',
   },
   hTime: '{h}시간',
 };
@@ -155,6 +156,7 @@ const th: T154 = {
     pk: 'คุณถูกฆาตกรรม',
     demon: 'คุณถูกปีศาจลงทัณฑ์',
     angel: 'คุณถูกทูตสวรรค์พิพากษา',
+    gamble: 'การพนันคือทางเดินสู่ความตาย',
   },
   hTime: '{h} ชม.',
 };
@@ -224,6 +226,7 @@ const en: T154 = {
     pk: 'You were murdered.',
     demon: 'You were punished by a demon.',
     angel: 'You were judged by an angel.',
+    gamble: 'Gambling is the road that walks to death.',
   },
   hTime: '{h}h',
 };
