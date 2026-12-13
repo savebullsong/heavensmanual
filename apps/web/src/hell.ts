@@ -149,6 +149,10 @@ export const HELL_PLAN: { floor: number; name: string; monsters: string[]; boss:
   { floor: 14, name: '봉인된 층계 아래 (준비 중)', monsters: [], boss: '?', land: '13층 부서진 대륙 끝에서 떨어진 별들이 닿는 곳이라고들 한다 — 올라가는 길은 13층 아래층 계단, 내려가는 길은 아직 이름이 없다' },
 ];
 export const floorDef = (f: number) => FLOORS[Math.max(1, Math.min(FLOORS.length, f)) - 1];
+/** 마을이 없는 층 (층계 대기소만) — 60차 3단계: 10~13층 · 147차: 14층은 다시 마을. 186차: 반딧불이도 이것으로 층을 고른다 — 층을 더하면 여기만 고치면 된다 */
+export const noVillage = (f: number) => f >= 10 && f <= 13;
+/** 186차: 지옥은 141층까지 늘어날 수 있다 (반딧불이가 고를 수 있는 층의 끝) */
+export const HELL_MAX_FLOOR = 141;
 
 /**
  * 휴식 마을의 경비병 (「지옥 13층 경비병 설정집」 B01~B03). 층주의 휴전 협약에 따라 마을을 지키는 중립 NPC.
@@ -593,7 +597,7 @@ export function hellZone(floor: number): Zone {
   const DC = { i: Math.round((DI + W * 0.86) / 2), j: Math.round((LJ + DJ) / 2) }; // 깊은 들판 한가운데 (길이 닿는 곳)
   const MC = { i: Math.round(W * 0.17), j: Math.round((LJ + MJ) / 2) }; // 광산 작업장
   // 깊은 층(4층부터)은 마을이 둘: 깊은 들판 북쪽 끝, 층주의 터 벽 앞에 작은 둘째 마을 — 쓰러지면 가까운 마을에서 일어나니, 일부러 쓰러져 건너오는 영혼들도 있다
-  const NOV = floor >= 10 && floor <= 13; // 147차: 14층은 다시 마을(굴뚝끝)이 있다 · 60차 3단계: 10~13층은 마을이 없다 — 층계 대기소만 (옛 마을 자리는 10층 악마 장터 · 11층 서고 · 12층 회관 · 13층 검은 옥좌)
+  const NOV = noVillage(floor); // 147차: 14층은 다시 마을(굴뚝끝)이 있다 · 60차 3단계: 10~13층은 마을이 없다 — 층계 대기소만 (옛 마을 자리는 10층 악마 장터 · 11층 서고 · 12층 회관 · 13층 검은 옥좌)
   const OP = floor >= 4 && T !== 'prison' && !NOV ? { i: Math.round(W * 0.74), j: LJ + 9 } : null; // 59차 7층: 둘째 마을 없음 (감옥섬에 갇혀 바다에 뛰어들면 늘 클라비스의 마을에서 깬다)
   const OR = 5;
   // 95차: 작은 마을(둘째 마을) 울타리 — 네모 대신 층마다 다른 모양 (4층 둥근 · 5층 팔각 · 6층 마름모 · 8층 숲속 빈터처럼 울퉁불퉁 · 9층 톱니바퀴)

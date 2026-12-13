@@ -81,6 +81,7 @@ import { t173, fMe, fBuy, fUse, fFound, fCache, fMock, onFeather, fgIcon, daysLe
 import { X183 } from './i183.ts';
 import { X184 } from './i184.ts';
 import { X185 } from './i185.ts';
+import { X186 } from './i186.ts';
 import { dustFx } from './dust184.ts'; // 184차 다른 아이디 · 탈루스 목숨 걸기 · 더스팅 연출 // 183차 깃털 칸 · 가방에서 연장 · 로딩 화면
 import { X181, X181b } from './i181.ts'; // 181차 권속 여러 계약 · 버리기 · 기적은 나에게 못 쓴다
 import { X177 } from './i177.ts'; // 177차 권속 · 깃털 상품 거래 · 남은 피로
@@ -5529,24 +5530,25 @@ function askNumber(ask: string, max: number, txt?: { ph: string; bad: string; ok
     setTimeout(() => inp.focus(), 50);
   });
 }
-/** 184차 탈루스의 '목숨 걸기': 가방의 노전 전부 · 홀/짝 한 번 — 맞히면 두 배, 틀리면 산탄총 (즉사 · 악업 0.1~0.3%) */
+/** 184차 탈루스의 '목숨 걸기' — 186차: 지갑의 노전 전부 · 주사위 하나 · 1~6 중 하나를 고른다 (1/6) — 맞히면 1.9배, 틀리면 산탄총 (즉사 · 악행 비율 0.1~0.3%p)
+ *  (홀짝은 반반이라 목숨을 걸기엔 무리수였다) */
 async function talusLifeBet(): Promise<'stop' | 'win' | 'dead'> {
-  const L = t(), X4 = X184[lang()], h = hellState();
+  const X4 = X184[lang()], X6 = X186[lang()], h = hellState();
   const all = Math.floor(h.notes);
   if (all <= 0) { await dlg.say(X4.lifeNone); return 'stop'; }
-  await dlg.say(X4.lifeAsk.replace('{n}', all.toLocaleString('en-US')));
+  await dlg.say(X6.lifeAsk.replace('{n}', all.toLocaleString('en-US')));
   const a = await dlg.choose([X4.lifeAll.replace('{n}', all.toLocaleString('en-US')), X4.lifeStop], [], -1); // 목숨이 걸린 고르기 — 어느 쪽도 노랗게 칠하지 않는다
   if (a !== 0) return 'stop';
-  await dlg.say(X4.lifePick);
-  const b = await dlg.choose([X4.lifeOdd, X4.lifeEven], [], -1);
-  if (b !== 0 && b !== 1) return 'stop';
-  const d1 = 1 + Math.floor(Math.random() * 6), d2 = 1 + Math.floor(Math.random() * 6), sum = d1 + d2, odd = sum % 2 === 1;
+  await dlg.say(X6.lifePick);
+  const b = await dlg.choose([1, 2, 3, 4, 5, 6].map((n) => X6.lifeNum.replace('{n}', String(n))), [], -1);
+  if (!(b >= 0 && b <= 5)) return 'stop';
+  const pickN = b + 1, die = 1 + Math.floor(Math.random() * 6);
   sfx.dice();
-  await dlg.say(X4.lifeRoll);
-  const r = L.talusRoll.replace('{a}', String(d1)).replace('{b}', String(d2)).replace('{s}', String(sum)).replace('{r}', odd ? L.talusOddW : L.talusEvenW);
-  if (odd === (b === 0)) {
-    h.notes += all; ecoLog('earn', 'gamble', all, true); save(state); renderHud();
-    await dlg.say(`${r} ${pick(X4.lifeWin).replace('{r}', odd ? L.talusOddW : L.talusEvenW).replace('{n}', (all * 2).toLocaleString('en-US'))}`);
+  await dlg.say(X6.lifeRoll);
+  if (die === pickN) {
+    const pay = Math.floor(all * 1.9), gain = pay - all;
+    h.notes += gain; ecoLog('earn', 'gamble', gain, true); save(state); renderHud();
+    await dlg.say(pick(X6.lifeWin).replace('{d}', String(die)).replace('{n}', pay.toLocaleString('en-US')));
     return 'win';
   }
   h.notes -= all; ecoLog('spend', 'gamble', all, true);
@@ -5563,7 +5565,7 @@ async function talusLifeBet(): Promise<'stop' | 'win' | 'dead'> {
   state.deeds = lift(state.deeds ?? { good: 0, evil: 0 });
   if (state.deedsAll) state.deedsAll = lift(state.deedsAll);
   save(state); renderHud();
-  await dlg.say(`${r} ${pick(X4.lifeLose).replace('{r}', odd ? L.talusOddW : L.talusEvenW)}`);
+  await dlg.say(pick(X6.lifeLose).replace('{d}', String(die)));
   toast(X4.lifeKarma.replace('{p}', p.toFixed(2)), 'evil');
   return 'dead';
 }
@@ -5576,7 +5578,8 @@ async function talkToTalus() {
   dlg.open({ name: L.talus, portrait: 'talus' });
   await dlg.say(L.talusGreet);
   for (;;) {
-    const c = await dlg.choose([L.talusOdd, L.talusEven, X4.lifeBtn, L.talusSnack.replace('{n}', String(TALUS_SNACK)), L.talusBye]);
+    const X6 = X186[lang()];
+    const c = await dlg.choose([X6.odd, X6.even, X4.lifeBtn, L.talusSnack.replace('{n}', String(TALUS_SNACK)), L.talusBye]);
     if (c === 4 || c < 0) break;
     if (c === 3) {
       if (h.notes < TALUS_SNACK) { await dlg.say(L.talusPoor); continue; }
@@ -5595,14 +5598,14 @@ async function talkToTalus() {
     if (h.notes < 1) { await dlg.say(L.talusPoor); continue; }
     // 184차: 5 · 10 · 50 · 100닢 · 직접 입력(1만 닢까지) — 가진 것보다 큰 판은 흐리게
     const amounts = [5, 10, 50, 100], max = Math.min(10000, Math.floor(h.notes));
-    const ci = await dlg.choose([...amounts.map((n) => L.talusBet.replace('{n}', String(n))), `${X4.oeCustom} · ${X4.oeCustomMax.replace('{max}', max.toLocaleString('en-US'))}`, L.talusBack], amounts.map((n, k) => (n > h.notes ? k : -1)).filter((k) => k >= 0));
+    const ci = await dlg.choose([...amounts.map((n) => `${L.talusBet.replace('{n}', String(n))} · ${X6.ifWin.replace('{p}', Math.floor(n * 1.9).toLocaleString('en-US'))}`), `${X4.oeCustom} · ${X4.oeCustomMax.replace('{max}', max.toLocaleString('en-US'))}`, L.talusBack], amounts.map((n, k) => (n > h.notes ? k : -1)).filter((k) => k >= 0));
     if (ci < 0 || ci > amounts.length) continue;
     const bet = ci === amounts.length ? await askNumber(X4.oeCustomAsk.replace('{max}', max.toLocaleString('en-US')), max) : amounts[ci];
     if (!(bet >= 1) || bet > h.notes) continue;
     const d1 = 1 + Math.floor(Math.random() * 6), d2 = 1 + Math.floor(Math.random() * 6), sum = d1 + d2, odd = sum % 2 === 1;
     sfx.dice();
     await dlg.say(L.talusRoll.replace('{a}', String(d1)).replace('{b}', String(d2)).replace('{s}', String(sum)).replace('{r}', odd ? L.talusOddW : L.talusEvenW));
-    if (odd === (c === 0)) { h.notes += bet; ecoLog('earn', 'gamble', bet, true); await dlg.say(L.talusWin.replace('{n}', bet.toLocaleString('en-US'))); }
+    if (odd === (c === 0)) { const pay = Math.floor(bet * 1.9), gain = pay - bet; h.notes += gain; ecoLog('earn', 'gamble', gain, true); await dlg.say(X6.win.replace('{b}', bet.toLocaleString('en-US')).replace('{p}', pay.toLocaleString('en-US'))); } // 186차: 1.9배 (건 것까지 1.9배를 돌려받는다)
     else { h.notes -= bet; ecoLog('spend', 'gamble', bet, true); await dlg.say(L.talusLose.replace('{n}', bet.toLocaleString('en-US'))); }
     save(state); renderHud();
   }
