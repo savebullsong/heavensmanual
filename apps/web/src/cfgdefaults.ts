@@ -14,8 +14,9 @@ export function dropDefaultAt(worth: number) {
   const q = Math.sqrt(Math.max(0, Number.isFinite(worth) ? worth : 1));
   return { item: DROP_DEFAULT.item * q, elite: DROP_DEFAULT.elite * q, shard: DROP_DEFAULT.shard * q };
 }
-/** 기본 금리: 태국 중앙은행 기준금리 1.00%(2026년 10월 28일 동결) · 한국은행 기준금리 3.00%(2026년 10월 22일 동결) — 관리자가 매달 바꾼다 */
-export const BANK_DEFAULT = { th: 1.0, kr: 3.0 };
+/** 기본 금리: 태국 중앙은행 기준금리 1.00%(2026년 10월 28일 동결) · 한국은행 기준금리 3.00%(2026년 10월 22일 동결)
+ *  · 190차 유로존(파리): 유럽중앙은행 예금금리 2.50%(2026년 9월 10일 인상) · 미국(뉴욕): 연준 목표 범위 4.00~4.25%의 하단 4.00%(2026년 12월 9일 인상) — 관리자가 매달 바꾼다 */
+export const BANK_DEFAULT = { th: 1.0, kr: 3.0, fr: 2.5, us: 4.0 };
 
 /**
  * 98차 환전 비율 기본값 (관리자 '드랍 · 금리 · 환율'에서 바꾼다)

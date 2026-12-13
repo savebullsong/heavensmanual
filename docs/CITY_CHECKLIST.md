@@ -19,6 +19,7 @@
 | 광고 디스플레이 | 모든 도시 (165차) | `world.ts` 모니터 정규식 (`/^(bkk\|seoul\|hk\|paris\|nyc)-/`) |
 | 관광 광고 배너 | 기본 배너는 전 세계 같다 — 새 나라가 열리면 그 나라 관광 배너 한 장을 더한다 (상표 · 공식 슬로건 대신 별명 · 풍경) (188차) | `billboard.ts HOUSE_ALL · houseBanner` · `admin.ts` 기본 배너 설명 |
 | 은행 · 우체국 · 약국/병원 · 법률사무소 | 도시마다 | `names.ts designatePost · LAW` · `state.ts bankCityOf` |
+| 그 나라 은행 통장 (190차) | 도시마다 — 그 나라 돈 · 기준금리 · 이자세 · 매달 세금(세수/GDP 비례) · 면제 한도 · 상속세 · 세금 문자 보낸 이 · 창구 한마디 | `state.ts BankCity · bankCityOf` · `i156b.ts TAX · nationalTax · X156b(bankName · natTax · natNone · taxSender · taxName)` · `cfgdefaults.ts BANK_DEFAULT` · `admin.ts 금리 칸` · `main.ts ccOf · taxFreeBaht · taxView` · `i190.ts teller` |
 | 맨홀 | 구역마다 개수 | `world.ts MANHOLES` |
 
 ## 2. 사람

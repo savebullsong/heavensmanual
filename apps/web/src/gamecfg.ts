@@ -18,7 +18,7 @@ export interface FloorDrop {
 export interface CityDrop { /** 드랍 전용 물건 확률 (0~1) */ rare?: number; /** 마피아 · 해결사 */ rareBig?: number; /** 들고 있던 무기 */ weapon?: number; /** 권총 */ gun?: number; /** 쓰러진 사람이 떨구는 돈 배수 */ cashMul?: number; /** 드랍 전용 물건 뽑힐 비중 (0이면 빼고, 없던 것은 더한다) */ items?: Record<string, number> }
 export interface DropCfg { /** 122차 */ cities?: Record<string, CityDrop>; floors?: Record<string, FloorDrop>; /** 필드 보스 파편 하나하나가 떨어질 확률 */ fbShard?: number; /** 107차 13층 인시토르의 우주새 깃털 */ ujuFeather?: number }
 export interface XchCfg { cashPerObol?: number; cashFeeRate?: number; cashFeeBase?: number; bahtPerObol?: number; obolFeeRate?: number; obolFeeBase?: number }
-export interface BankCfg { /** 태국 연 금리 % */ th?: number; /** 한국 연 금리 % */ kr?: number; /** 적용한 달 (YYYY-MM) */ month?: string; /** 98차 환전 비율 (현실 ↔ 지옥, 바트 — 102차부터 쓰지 않는다) */ xch?: XchCfg; /** 102차 환전 (원화 기준) */ xchW?: XchW }
+export interface BankCfg { /** 태국 연 금리 % */ th?: number; /** 한국 연 금리 % */ kr?: number; /** 190차 유로존(파리) · 미국(뉴욕) 연 금리 % */ fr?: number; us?: number; /** 적용한 달 (YYYY-MM) */ month?: string; /** 98차 환전 비율 (현실 ↔ 지옥, 바트 — 102차부터 쓰지 않는다) */ xch?: XchCfg; /** 102차 환전 (원화 기준) */ xchW?: XchW }
 
 import { DROP_DEFAULT, REAL_DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT, XCHW_DEFAULT, XCH_WON, HUNGER_DEFAULT, dropDefaultAt, type XchW } from './cfgdefaults.ts';
 export { DROP_DEFAULT, REAL_DROP_DEFAULT, BANK_DEFAULT, XCH_DEFAULT, XCHW_DEFAULT, HUNGER_DEFAULT };
@@ -49,7 +49,7 @@ export function realDropCfg(city: string) {
 }
 export function fbShardRate() { return num(drops.fbShard, DROP_DEFAULT.fbShard); }
 export function featherRate() { return num(drops.ujuFeather, DROP_DEFAULT.ujuFeather); } // 107차
-export function bankRates() { return { th: num(bank.th, BANK_DEFAULT.th), kr: num(bank.kr, BANK_DEFAULT.kr) }; }
+export function bankRates() { return { th: num(bank.th, BANK_DEFAULT.th), kr: num(bank.kr, BANK_DEFAULT.kr), fr: num(bank.fr, BANK_DEFAULT.fr), us: num(bank.us, BANK_DEFAULT.us) }; } // 190차 유로존 · 미국
 /** 102차 환전 (관리자가 원화로 적은 값 · 없거나 이상하면 기본값) */
 export function xchW() {
   const x: XchW = bank.xchW ?? {}, D = XCHW_DEFAULT, pos = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : d);

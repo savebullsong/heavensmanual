@@ -36,6 +36,7 @@ import { X168 } from './i168.ts';
 import { X169, X169d, COP_STATION, PARIS_FINE_EUR } from './i169.ts';
 import { load, save, freezeSaves, syncBank, bankCityOf, type Slot, type Stash, type BankCity } from './state.ts';
 import { X156b, nationalTax, REBIRTH_LEVY, TAX, type Illness, type TaxKey } from './i156b.ts';
+import { X190 } from './i190.ts';
 import { X157 } from './i157.ts';
 import { fieldHpMul, cashFloorMul, hellZone, hymnNave, OPEN_FLOORS, floorDef, MONSTERS, GUARDS, TOLL, ATONE_GOAL, GURMA_FULL, GURMA_NAP_MS, setRaidForce, FLOORS, FIELD_BOSS, FLOOR_PAIN } from './hell.ts';
 import type { HellVendor } from './zone.ts';
@@ -169,6 +170,7 @@ if (!state.look && !state.region) state.region = defaultRegion();
 if (state.look && !state.nation) { state.nation = state.region === 'seoul' ? 'kr' : 'th'; state.natNoticed = false; }
 // 156차(3): 예전 통장은 지금 나라 은행의 통장 · 이 몸이 태어난 때를 모르면 오늘부터 (병은 오늘부터 센다)
 syncBank(state);
+if (state.bankMigNote) setTimeout(() => bankMigText(), 6000); // 190차: 파리 · 뉴욕 통장 이관 문자
 if (state.look && !state.bornAt) state.bornAt = Date.now();
 ensureLife(); // 158차: 예전 몸에도 생애를 정해 준다 (태어난 때부터 1~3년)
 if (state.natNoticed === false) setTimeout(() => { if (!state.nation) return; toast(t().natNoticed.replace('{n}', nationName(state.nation, lang())), 'good'); state.natNoticed = true; save(state); }, 5200);
@@ -15580,6 +15582,19 @@ function openStore(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept
 /** 170차 후속: 바트를 센트(0.01)로 내림 — 가진 돈보다 넘치지 않게 */
 const cents2 = (n: number) => Math.floor(n * 100 + 1e-6) / 100;
 // ───────────────────────── 은행: 통장 돈은 죽어도 남는다 ─────────────────────────
+/** 190차: 은행 창구 첫마디 — 파리 · 뉴욕은 그 도시 은행원 한마디를 앞에 (규칙 줄은 그대로) */
+function bankGreet() {
+  const bc = bankCityOf(state.region, state.bankAt), base = X156b[lang()].bankLine;
+  return bc === 'paris' || bc === 'nyc' ? `${pick(X190[lang()].teller[bc])} ${base}` : base;
+}
+/** 190차: 업데이트 뒤 처음 한 번 — 들고 온 통장을 파리 · 뉴욕 은행으로 옮겼다는 문자 */
+function bankMigText() {
+  const n = state.bankMigNote; if (!n) return;
+  delete state.bankMigNote;
+  const X = X156b[lang()], to = n.to as 'paris' | 'nyc';
+  const body = (pick(X190[lang()].migSms[to]) + X190[lang()].migTail[to]).replace('{from}', X.bankName[n.from]).replace('{bal}', cashText(n.bal, to)).replace('{r}', String(bankRates()[ccOf(to)])); // 기준금리 (외국인 절반은 은행 창에서 따로 알린다)
+  smsIn(X.bankName[to], body);
+}
 function openBank(name: string) {
   if (trait() === 'devil') { toast(TRAIT_TX[lang()].devilBank, 'evil'); return; } // 122차 인간의 탈을 쓴 악마: 은행을 쓸 수 없다
   if (realm() === 'heaven') { void heavenBank(name); return; } // 35차: 천국 은행은 꺼내 가기만 한다 (얼마든지)
@@ -15587,10 +15602,10 @@ function openBank(name: string) {
   const msgs = settleBank();
   const c = bankCountry(), rate = bankRates()[c];
   bankPanel({
-    name, line: msgs.length ? msgs.join(' ') : X156b[lang()].bankLine, handLabel: L.wallet, bookLabel: L.bankBook, // 156차(3): 맡긴 나라의 은행에서만
+    name, line: msgs.length ? msgs.join(' ') : bankGreet(), handLabel: L.wallet, bookLabel: L.bankBook, // 156차(3): 맡긴 나라의 은행에서만
     hand: () => cents2(state.wallet ?? 0), book: () => cents2(state.bank ?? 0), fmt: (n) => moneyText(n), unit: () => wonRate(), cents: true, // 170차 후속: 센트까지
     quick: [100, 1000, 10000],
-    note: L.bankRateNote.replace('{r}', String(rate)).replace('{c}', c === 'kr' ? L.bankKr : L.bankTh) + (bankForeign() ? L.bankForeign : '') + bankAbroadNote(),
+    note: L.bankRateNote.replace('{r}', String(rate)).replace('{c}', ccName(c)) + (bankForeign() ? L.bankForeign : '') + bankAbroadNote(),
     move: (dir, n) => {
       if (dir === 1 && n > cents2(state.wallet ?? 0)) { toast(L.noMoney); return false; }
       if (dir === -1 && n > cents2(state.bank ?? 0)) { toast(L.bankShort); return false; }
@@ -15619,17 +15634,20 @@ const MONTH_MS = 30 * 24 * 3600 * 1000;
 const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 const monthsBetween = (a: string, b: string) => { const [y1, m1] = a.split('-').map(Number), [y2, m2] = b.split('-').map(Number); return (y2 - y1) * 12 + (m2 - m1); };
 /** 이 영혼이 사는 나라의 금리 (방콕 = 태국 · 서울 = 한국) */
-const bankCountry = (): 'th' | 'kr' => { const bc = bankCityOf(state.region, state.bankAt); return bc === 'seoul' ? 'kr' : bc === 'hk' ? (state.nation === 'kr' ? 'kr' : 'th') : 'th'; }; // 164차: 파리엔 은행이 없어 들고 온 통장의 나라로 // 113차 홍콩 은행: 국제 지점 — 모국 금리 (외국인이라 이자는 절반)
+/** 190차: 그 도시 은행의 금리 나라 — 서울 = 한국 · 파리 = 유로존 · 뉴욕 = 미국 · 홍콩 = 모국(국제 지점 — 113차) · 그 밖 = 태국 */
+type BankCc = 'th' | 'kr' | 'fr' | 'us';
+const ccOf = (city: BankCity): BankCc => (city === 'seoul' ? 'kr' : city === 'paris' ? 'fr' : city === 'nyc' ? 'us' : city === 'hk' ? (state.nation === 'kr' ? 'kr' : state.nation === 'fr' ? 'fr' : state.nation === 'us' ? 'us' : 'th') : 'th');
+const bankCountry = (): BankCc => ccOf(bankCityOf(state.region, state.bankAt));
+const ccName = (c: BankCc) => { const L = t(), R = X190[lang()].rateC; return c === 'kr' ? L.bankKr : c === 'fr' ? R.fr : c === 'us' ? R.us : L.bankTh; };
 /** 98차: 이 나라 은행에서 외국인(비거주자)인가 */
 function bankForeign() { return isForeignIn(state.nation, bankCityOf(state.region, state.bankAt)); }
 const INVEST_MIN = 1000, INVEST_MAX_N = 3;
 /** 156차(4): 그 나라 통장의 금리 (외국인 비거주자면 절반 — 98차) */
 function rateOf(city: BankCity) {
-  const cc: 'th' | 'kr' = city === 'seoul' ? 'kr' : city === 'hk' ? (state.nation === 'kr' ? 'kr' : 'th') : 'th';
-  return bankRates()[cc] * (isForeignIn(state.nation, city) ? FOREIGN_INTEREST : 1);
+  return bankRates()[ccOf(city)] * (isForeignIn(state.nation, city) ? FOREIGN_INTEREST : 1);
 }
 /** 156차(4): 면제 한도 (바트로) */
-const taxFreeBaht = (city: BankCity) => (city === 'seoul' ? TAX.seoul.exemptLocal / WON_RATE : city === 'hk' ? TAX.hk.exemptLocal / HKD_RATE : TAX.bkk.exemptLocal);
+const taxFreeBaht = (city: BankCity) => TAX[city].exemptLocal / (city === 'seoul' ? WON_RATE : city === 'hk' ? HKD_RATE : city === 'paris' ? EUR_RATE : city === 'nyc' ? USD_RATE : 1); // 190차 파리 € · 뉴욕 $
 /** 156차(4) 한 달 치 세금: 이번 달 이자에 이자 세금 + 면제 한도를 넘는 잔고에 그 나라 세금들 → 항목 · 합계 (잔고를 넘지 않는다) */
 function taxFor(city: BankCity, bal: number, gain: number): { items: [TaxKey, number][]; total: number } {
   const tx = TAX[city], items: [TaxKey, number][] = [];
@@ -15699,7 +15717,7 @@ function taxView(box: HTMLElement) {
   const log = (state.taxLog ?? []).slice(-12).reverse();
   h += log.length ? log.map((r) => row(`${r.ym} · ${X.bankName[r.city]}${r.inv ? ` · ${X157[lang()].taxHistInv}` : ''}`, cashText(r.total, r.city))).join('') : `<p class="tx-none">${escHtml(X.taxHistNone)}</p>`;
   h += `<h4>${escHtml(X.taxCmp)}</h4><table class="tx-cmp"><tr><th></th><th>${escHtml(X.taxCmpInt)}</th><th>${escHtml(X.taxCmpLife)}</th><th>${escHtml(X.taxCmpFree)}</th></tr>`;
-  for (const c of ['seoul', 'bkk', 'hk'] as BankCity[]) {
+  for (const c of ['seoul', 'bkk', 'hk', 'paris', 'nyc'] as BankCity[]) { // 190차 파리 · 뉴욕
     const tx = TAX[c], life = tx.life.reduce((a, [, r]) => a + r, 0);
     h += `<tr class="${c === here ? 'on' : ''}"><td>${escHtml(X.bankName[c])}</td><td>${tx.int > 0 ? pct(tx.int) : escHtml(X.taxCmpNone)}</td><td>${pct(life)}</td><td>${escHtml(cashText(taxFreeBaht(c), c))}</td></tr>`;
   }

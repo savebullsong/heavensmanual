@@ -33,6 +33,8 @@ export interface Save {
   /** 156차(3): 다른 나라 은행에 맡긴 돈 (바트 단위) — 그 나라 은행에서만 찾는다 · bank 가 어느 나라 통장인지 */
   banks?: Partial<Record<BankCity, number>>;
   bankAt?: BankCity;
+  /** 190차: 파리 · 뉴욕 은행이 생긴 뒤 한 번 옮겼다 · 옮긴 통장을 알릴 문자 (보내면 지운다) */
+  bankMig190?: 1; bankMigNote?: { from: BankCity; to: BankCity; bal: number };
   /** 156차(3) 윤회: 몇 번째 생 · 이 몸이 태어난 때(ms) · 병을 마지막으로 셈한 때 · 현실에서 죽어 상속 정산을 기다린다 · 막 다시 태어났다(독백 · 정산 문자) */
   /** 181차 지옥에 떨어진 횟수 */
   hellTrip?: number;
@@ -322,11 +324,23 @@ export type Slot = 'weapon' | 'offhand' | 'head' | 'top' | 'body' | 'hands' | 'l
 // v2: 작은 캐릭터와 '처음 모습' 시나리오로 바뀌어 예전 저장은 새로 시작한다
 const KEY = 'heavensmanual.save.v2';
 /** 156차(3): 은행이 있는 나라 (도시) */
-export type BankCity = 'bkk' | 'seoul' | 'hk';
-/** 164차: 파리에는 아직 은행이 없다 — 파리에 가도 통장은 들고 온 나라의 것 그대로 (at) */
-export const bankCityOf = (region: string | undefined, at?: BankCity): BankCity => (region === 'seoul' ? 'seoul' : region === 'hk' ? 'hk' : region === 'paris' || region === 'nyc' ? at ?? 'bkk' : 'bkk'); // 187차 뉴욕도 아직 은행이 없다 (들고 온 통장 그대로)
+export type BankCity = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc'; // 190차 파리(유로) · 뉴욕(달러) 은행
+/** 190차: 사는 도시의 은행 — 서울 · 홍콩 · 파리 · 뉴욕은 그 도시, 그 밖(방콕 · 지옥 · 천국에서 돌아온 직후 등)은 방콕 (at 은 예전 호출과 맞추려 남겨 둔다) */
+export const bankCityOf = (region: string | undefined, _at?: BankCity): BankCity => (region === 'seoul' || region === 'hk' || region === 'paris' || region === 'nyc' ? region : 'bkk');
 /** 156차(3): 사는 나라(region)가 바뀌었으면 통장을 바꿔 든다 — bank 는 늘 지금 나라 은행의 통장 (예전 저장은 지금 나라의 통장이 된다) */
 export function syncBank(s: Save) {
+  // 190차: 파리 · 뉴욕에 은행이 생겼다 — 업데이트 뒤 처음 한 번(부팅 때), 파리 · 뉴욕에 머물며 들고 온 통장을 쓰던 영혼은
+  // 그 통장을 그 도시 은행으로 옮겨 준다 (예전처럼 그 자리에서 찾을 수 있게 — 다른 나라 통장으로 밀려나 발이 묶이지 않게). 일하던 가게의 급여 통장도 함께
+  if (!s.bankMig190) {
+    s.bankMig190 = 1;
+    const reg = s.region;
+    if ((reg === 'paris' || reg === 'nyc') && s.bankAt && s.bankAt !== reg && !s.estateDue) { // 죽어서 정산을 기다리는 영혼은 옮기지 않는다 (들고 온 나라 상속세 그대로 — 소급해 무거워지지 않게)
+      const from = s.bankAt, bal = s.bank ?? 0;
+      s.bankAt = reg;
+      if (s.job && s.job.city === reg && (s.job.bk ?? from) === from) s.job.bk = reg;
+      if (bal >= 1) s.bankMigNote = { from, to: reg, bal };
+    }
+  }
   const r = bankCityOf(s.region, s.bankAt), at = s.bankAt ?? r;
   if (at !== r) {
     const b = (s.banks ??= {});

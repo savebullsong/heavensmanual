@@ -97,13 +97,13 @@ export function bareSeason(city: string | undefined, devMonth = 0, now = new Dat
 /**
  * 189차 가을 단풍 (10월 10일 ~ 11월 19일): 여름 나무 그림의 잎(초록 픽셀)만 그 도시의 단풍 색으로 바꾼다 — 줄기 · 그늘은 그대로.
  *  · 서울: 은행나무 노랑 · 느티나무 주황갈색 · 단풍나무 빨강
- *  · 뉴욕: 주엽나무 노랑 · 참나무 주황 · 붉은 단풍
+ *  · 뉴욕: 주엽나무 노랑 · 참나무 갈색 (190차: 빨강 · 주황을 빼고 차분하게)
  *  · 파리 플라타너스: 누런 갈색 (그루마다 조금씩 다르게)
  * 11월이면 잎이 성글어지고(군데군데 빈다) 발밑에 떨어진 잎이 쌓인다
  */
 const AUTUMN: Record<string, [string, string, string][]> = {
   seoul: [['#8a6a10', '#e0b020', '#ffe070'], ['#7a3a14', '#c8702a', '#f0a050'], ['#6a1414', '#c0302a', '#f06048']],
-  nyc: [['#8a7018', '#d8b030', '#f4d868'], ['#7a3010', '#d0642a', '#f49a4a'], ['#5a1418', '#b02a2a', '#e8604a']],
+  nyc: [['#7a6418', '#c4a038', '#e8cc72'], ['#6e5a1a', '#b09434', '#d8c070'], ['#5a3c18', '#94682e', '#c49a5a'], ['#4e3416', '#86602c', '#b48c52']], // 190차: 차분하게 — 주엽나무 노랑 둘 · 참나무 갈색 둘 (빨강 뺌)
   paris: [['#6a5018', '#b88a30', '#e0c070'], ['#5e4416', '#a87a2a', '#d8b060'], ['#6e5a20', '#c09a3a', '#e8cc78']],
 };
 const hexRgb = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -113,7 +113,7 @@ export function autumnTreeCanvas(src: CanvasImageSource, fx: number, fy: number,
   c.width = Math.max(1, Math.round(fw)); c.height = Math.max(1, Math.round(fh));
   const g = c.getContext('2d', { willReadFrequently: true })!;
   g.drawImage(src, fx, fy, fw, fh, 0, 0, fw, fh);
-  const pal = (AUTUMN[city] ?? AUTUMN.nyc)[v % 3].map(hexRgb);
+  const set = AUTUMN[city] ?? AUTUMN.nyc, pal = set[v % set.length].map(hexRgb); // 190차: 도시마다 색 수가 다르다
   const im = g.getImageData(0, 0, c.width, c.height), d = im.data;
   let s = (v * 2654435761 + 7) >>> 0;
   const rnd = () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
