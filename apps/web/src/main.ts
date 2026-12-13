@@ -171,6 +171,7 @@ if (state.look && !state.nation) { state.nation = state.region === 'seoul' ? 'kr
 // 156차(3): 예전 통장은 지금 나라 은행의 통장 · 이 몸이 태어난 때를 모르면 오늘부터 (병은 오늘부터 센다)
 syncBank(state);
 if (state.bankMigNote) setTimeout(() => bankMigText(), 6000); // 190차: 파리 · 뉴욕 통장 이관 문자
+setTimeout(() => { remitTick(); livretTick(); }, 7000); setInterval(() => { if (state.remits?.length) remitTick(); }, 20_000); // 191차: 송금 도착 · 리브레 A 이자
 if (state.look && !state.bornAt) state.bornAt = Date.now();
 ensureLife(); // 158차: 예전 몸에도 생애를 정해 준다 (태어난 때부터 1~3년)
 if (state.natNoticed === false) setTimeout(() => { if (!state.nation) return; toast(t().natNoticed.replace('{n}', nationName(state.nation, lang())), 'good'); state.natNoticed = true; save(state); }, 5200);
@@ -5812,6 +5813,8 @@ function settleEstate(side: 'heaven' | 'hell') {
   if (!state.estateDue) return;
   delete state.estateDue;
   for (const v of state.invest ?? []) v.est ??= side; // 157차: 넣어 둔 투자는 찾을 때 정산한다 (죽기 직전에 예금을 투자로 돌려 상속세를 피하던 구멍)
+  remitTick(true); // 191차: 보내는 중이던 돈은 받는 나라 통장에 들어간 것으로 (송금으로 상속세를 피하는 구멍을 막는다)
+  livretTick(); { const lv = state.livret; if (lv) { delete state.livret; const tot = lv.bal + lv.acc; if (tot > 0) bankPut('paris', tot); } } // 191차: 죽으면 리브레 A는 닫혀 파리 통장으로 — 프랑스 상속세
   syncBank(state);
   const here = state.bankAt ?? bankCityOf(state.region, state.bankAt);
   const accts: [BankCity, number][] = [[here, state.bank ?? 0], ...(Object.entries(state.banks ?? {}) as [BankCity, number][])];
@@ -15582,6 +15585,165 @@ function openStore(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept
 /** 170차 후속: 바트를 센트(0.01)로 내림 — 가진 돈보다 넘치지 않게 */
 const cents2 = (n: number) => Math.floor(n * 100 + 1e-6) / 100;
 // ───────────────────────── 은행: 통장 돈은 죽어도 남는다 ─────────────────────────
+// ───────────────────────── 191차 해외 송금 (SWIFT 전신송금 · OUR) · 파리 리브레 A ─────────────────────────
+/** 그 나라 돈 1단위 = 바트 몇 (cashText 와 같은 비율) */
+const curRate = (c: BankCity) => (c === 'seoul' ? WON_RATE : c === 'hk' ? HKD_RATE : c === 'paris' ? EUR_RATE : c === 'nyc' ? USD_RATE : 1);
+/** 보내는 나라 은행의 수수료(그 나라 돈) · 환전 마진 — 2026년 은행 공시 수준
+ *  서울: 창구 송금수수료+전신료 약 ₩18,000 · 중계 · 수취 약 ₩20,000 · 환율 우대 50% 기준 마진 1%
+ *  방콕: 송금 ฿400 + 해외 은행 ฿750 (보내는 쪽이 모두 내면 ฿1,150)
+ *  홍콩: 전신송금 HK$100~250 → HK$150 · 해외 은행 HK$120
+ *  파리: 유로존 밖 송금 €9~25 → €20 · 해외 은행 €15 · 환율 마진 2% 안팎
+ *  뉴욕: 해외 송금 수수료 중앙값 $45 · 받는 쪽 $15 */
+const REMIT: Record<BankCity, { send: number; foreign: number; margin: number }> = {
+  seoul: { send: 18_000, foreign: 20_000, margin: 0.01 },
+  bkk: { send: 400, foreign: 750, margin: 0.015 },
+  hk: { send: 150, foreign: 120, margin: 0.015 },
+  paris: { send: 20, foreign: 15, margin: 0.02 },
+  nyc: { send: 45, foreign: 15, margin: 0.015 },
+};
+/** 환율 줄: 100 아래는 소수 둘째 자리까지 (฿39.05 — cashText 는 바트를 정수로 적는다) */
+const fx2 = (baht: number, c: BankCity) => { const v = baht * curRate(c), sym = c === 'seoul' ? '₩' : c === 'hk' ? 'HK$' : c === 'paris' ? '€' : c === 'nyc' ? '$' : '฿'; return sym + (v >= 100 ? Math.round(v).toLocaleString('en-US') : v.toFixed(2)); };
+const REMIT_FAST_MS = 10 * 60_000, REMIT_NORM_MS = 24 * 3600_000, BANK_ORDER: BankCity[] = ['seoul', 'bkk', 'hk', 'paris', 'nyc'];
+function remitFees(from: BankCity, baht: number, fast: boolean) {
+  const f = REMIT[from], u = curRate(from), send = f.send / u, foreign = f.foreign / u, fastFee = fast ? f.send / u : 0;
+  return { send, foreign, fastFee, margin: f.margin, debit: cents2(baht + send + foreign + fastFee), recv: cents2(baht * (1 - f.margin)) };
+}
+/** 남은 한도 (바트): 한국 — 증빙 없이 건당 $5,000 · 해마다 $50,000 / 태국 — 하루 ฿2,000,000 / 홍콩 — 하루 HK$1,500,000 */
+function remitRoom(from: BankCity): { per?: number; day?: number; year?: number } {
+  const now = Date.now(), log = (state.remitLog ?? []).filter((r) => r.from === from);
+  const sum = (ms: number) => log.filter((r) => now - r.at < ms).reduce((a, r) => a + r.b, 0);
+  if (from === 'seoul') return { per: 5000 / USD_RATE, year: Math.max(0, 50000 / USD_RATE - sum(365 * DAY_MS)) };
+  if (from === 'bkk') return { day: Math.max(0, 2_000_000 - sum(DAY_MS)) };
+  if (from === 'hk') return { day: Math.max(0, 1_500_000 / HKD_RATE - sum(DAY_MS)) };
+  return {};
+}
+/** 그 나라 통장 잔고 (지금 나라면 state.bank) */
+const acctBal = (c: BankCity) => { syncBank(state); return c === state.bankAt ? state.bank ?? 0 : state.banks?.[c] ?? 0; };
+function remitSend(from: BankCity, to: BankCity, baht: number, fast: boolean): boolean {
+  const R = X190[lang()].rm;
+  if (from === to) { toast(R.same); return false; }
+  const fx = remitFees(from, baht, fast), room = remitRoom(from);
+  if (!(fx.recv > 0) || baht <= 0) { toast(R.tiny); return false; }
+  if (room.per !== undefined && baht > room.per + 1e-6) { toast(R.capPer.replace('{n}', cashText(room.per, from))); return false; }
+  if (room.day !== undefined && baht > room.day + 1e-6) { toast(R.capDay.replace('{n}', cashText(room.day, from))); return false; }
+  if (room.year !== undefined && baht > room.year + 1e-6) { toast(R.capYear.replace('{n}', cashText(room.year, from))); return false; }
+  if (fx.debit > cents2(acctBal(from))) { toast(R.short.replace('{n}', cashText(fx.debit, from))); return false; }
+  bankPut(from, -fx.debit);
+  if (from !== state.bankAt && !((state.banks?.[from] ?? 0) > 0.004)) delete state.banks?.[from];
+  const now = Date.now(), due = now + (fast ? REMIT_FAST_MS : REMIT_NORM_MS), ref = `FT${String(now).slice(-6)}${Math.floor(Math.random() * 90 + 10)}`;
+  (state.remits ??= []).push({ from, to, amt: fx.recv, at: now, due, ...(fast ? { fast: 1 as const } : {}), ref });
+  (state.remitLog ??= []).push({ at: now, from, b: baht });
+  state.remitLog = state.remitLog.filter((r) => now - r.at < 366 * DAY_MS);
+  ecoLog('spend', 'service', fx.debit - fx.recv);
+  save(state);
+  toast(R.done.replace('{to}', X156b[lang()].bankName[to]).replace('{n}', cashText(fx.recv, to)).replace('{eta}', remitEta(due)), 'good');
+  return true;
+}
+function remitEta(due: number) {
+  const R = X190[lang()].rm, d = new Date(due);
+  if (due - Date.now() < 60_000) return R.etaNow;
+  return R.eta.replace('{t}', `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
+}
+/** 도착한 송금을 받는 나라 통장에 넣고 문자 (all: 죽어 정산할 때 — 보내는 중인 것 모두) */
+function remitTick(all = false) {
+  const list = state.remits; if (!list?.length) return;
+  const now = Date.now(), X = X156b[lang()], R = X190[lang()].rm;
+  const done = list.filter((r) => all || r.due <= now);
+  if (!done.length) return;
+  state.remits = list.filter((r) => !done.includes(r));
+  if (!state.remits.length) delete state.remits;
+  for (const r of done) {
+    bankPut(r.to, r.amt);
+    if (!all) smsIn(X.bankName[r.to], pick(R.arrive).replace('{bank}', X.bankName[r.to]).replace('{n}', cashText(r.amt, r.to)).replace('{from}', X.bankName[r.from]).replace('{ref}', r.ref), r.due);
+  }
+  save(state); renderHud();
+}
+/** 은행 창 '송금' 탭 — 고른 것은 창을 다시 그려도 남는다 */
+const rmPick: { from?: BankCity; to?: BankCity; fast: boolean; amt: string } = { fast: false, amt: '' };
+function remitView(box: HTMLElement, redraw: () => void) {
+  const R = X190[lang()].rm, X = X156b[lang()], here = bankCityOf(state.region, state.bankAt);
+  const has = (c: BankCity) => acctBal(c) >= 0.01;
+  if (!rmPick.from || !has(rmPick.from)) rmPick.from = has(here) ? here : BANK_ORDER.find(has) ?? here;
+  const from = rmPick.from;
+  const home = (nationById(state.nation)?.home ?? 'bkk') as BankCity;
+  if (!rmPick.to || rmPick.to === from) rmPick.to = home !== from ? home : BANK_ORDER.find((c) => c !== from)!;
+  const to = rmPick.to;
+  const row = (a: string, b: string, cls = '') => `<div class="tx-row ${cls}"><span>${escHtml(a)}</span><b>${escHtml(b)}</b></div>`;
+  box.innerHTML = `<h4>${escHtml(R.from)}</h4><div class="inv-kinds rm-pick rm-from"></div><h4>${escHtml(R.to)}</h4><div class="inv-kinds rm-pick rm-to"></div>
+    <div class="bank-amt rm-amt"><input type="number" inputmode="decimal" min="0" step="0.01"></div><div class="inv-kinds rm-pick rm-speed"></div>
+    <div class="rm-sum"></div><p class="tx-none rm-cap"></p><button class="primary b-go rm-go"></button><div class="rm-pend"></div><p class="tx-none">${escHtml(R.note)}</p>`;
+  const chip = (wrap: Element, label: string, on: boolean, fn: () => void, dis = false) => { const b = document.createElement('button'); b.textContent = label; b.classList.toggle('on', on); b.disabled = dis; b.onclick = fn; wrap.appendChild(b); };
+  const fw = box.querySelector('.rm-from')!, tw = box.querySelector('.rm-to')!, sw = box.querySelector('.rm-speed')!;
+  for (const c of BANK_ORDER) if (has(c) || c === here) chip(fw, `${X.bankName[c]} ${cashText(acctBal(c), c)} · ${c === here ? R.here : R.web}`, c === from, () => { rmPick.from = c; rmPick.amt = ''; redraw(); });
+  for (const c of BANK_ORDER) if (c !== from) chip(tw, X.bankName[c], c === to, () => { rmPick.to = c; redraw(); });
+  chip(sw, R.norm, !rmPick.fast, () => { rmPick.fast = false; redraw(); });
+  chip(sw, R.fast, rmPick.fast, () => { rmPick.fast = true; redraw(); });
+  const inp = box.querySelector('.rm-amt input') as HTMLInputElement, u = curRate(from);
+  inp.placeholder = `${R.amt} (${cashText(0, from).replace(/[\d.,\s]/g, '')})`; inp.value = rmPick.amt;
+  const sumEl = box.querySelector('.rm-sum') as HTMLElement, go = box.querySelector('.rm-go') as HTMLButtonElement;
+  const paint = () => {
+    rmPick.amt = inp.value;
+    const v = Number(inp.value), baht = v > 0 ? Math.round((v / u) * 100) / 100 : 0, fx = remitFees(from, baht, rmPick.fast);
+    const ud = curRate(to), per = (ud / u) * (1 - fx.margin); // 보내는 돈 1단위에 받는 돈 — 1보다 작으면 거꾸로 (받는 돈 1단위에 드는 보내는 돈)
+    const rateTxt = per >= 1 ? `${fx2(1 / u, from)} = ${fx2((1 / u) * (1 - fx.margin), to)}` : `${fx2(1 / ud, to)} = ${fx2(1 / ud / (1 - fx.margin), from)}`;
+    sumEl.innerHTML = row(R.sendFee, cashText(fx.send, from)) + row(R.foreignFee, cashText(fx.foreign, from)) + (rmPick.fast ? row(R.fastFee, cashText(fx.fastFee, from)) : '')
+      + row(R.margin.replace('{p}', String(+(fx.margin * 100).toFixed(1))), rateTxt)
+      + row(R.debit, baht > 0 ? cashText(fx.debit, from) : '—', 'sum') + row(R.recv, baht > 0 ? cashText(fx.recv, to) : '—', 'sum');
+    go.disabled = !(baht > 0);
+  };
+  inp.oninput = paint; paint();
+  (box.querySelector('.rm-cap') as HTMLElement).textContent = R.cap[from]; (box.querySelector('.rm-cap') as HTMLElement).hidden = !R.cap[from];
+  go.textContent = R.go;
+  go.onclick = () => { const v = Number(inp.value); if (!(v > 0)) return; if (remitSend(from, to, Math.round((v / u) * 100) / 100, rmPick.fast)) { rmPick.amt = ''; updateHud(); redraw(); } };
+  const pend = box.querySelector('.rm-pend') as HTMLElement, list = state.remits ?? [];
+  pend.innerHTML = `<h4>${escHtml(R.pending)}</h4>` + (list.length ? list.map((r) => row(`${X.bankName[r.from]} → ${X.bankName[r.to]} · ${remitEta(r.due)}`, cashText(r.amt, r.to))).join('') : `<p class="tx-none">${escHtml(R.none)}</p>`);
+}
+/** 파리 리브레 A: 보름(1일 · 16일) 번호 — 한 해 24개 */
+const quinz = (d = new Date()) => d.getFullYear() * 24 + d.getMonth() * 2 + (d.getDate() >= 16 ? 1 : 0);
+const LV_CAP_EUR = 22_950, lvCap = () => LV_CAP_EUR / EUR_RATE;
+/** 지난 보름마다 그 보름의 가장 낮은 잔고에 이자를 쌓고, 12월 하반기가 끝나면(12월 31일) 한 번 붙인다 — 비과세 */
+function livretTick() {
+  const lv = state.livret; if (!lv) return;
+  const now = quinz(); if (lv.q >= now) return;
+  const r = bankRates().livret / 100 / 24;
+  let paid = 0;
+  for (let q = lv.q, n = 0; q < now && n < 96; q++, n++) {
+    lv.acc += lv.qmin * r;
+    if (q % 24 === 23) { paid += lv.acc; lv.bal += lv.acc; lv.acc = 0; }
+    lv.qmin = lv.bal;
+  }
+  lv.q = now; lv.qmin = lv.bal;
+  save(state);
+  if (paid >= 0.01) { const V = X190[lang()].lv; smsIn(X156b[lang()].bankName.paris, pick(V.sms).replace('{n}', cashText(paid, 'paris')).replace('{b}', cashText(lv.bal, 'paris'))); }
+}
+let lvAmt = '';
+function livretView(box: HTMLElement, redraw: () => void) {
+  livretTick();
+  const V = X190[lang()].lv, lv = state.livret, bal = lv?.bal ?? 0, room = Math.max(0, lvCap() - bal);
+  const row = (a: string, b: string, cls = '') => `<div class="tx-row ${cls}"><span>${escHtml(a)}</span><b>${escHtml(b)}</b></div>`;
+  const P = (n: number) => cashText(n, 'paris');
+  box.innerHTML = `<h4>${escHtml(V.tab)}</h4><p class="tx-none">${escHtml(V.desc.replace('{r}', String(bankRates().livret)).replace('{cap}', P(lvCap())))}</p>`
+    + row(V.bal, P(bal), 'sum') + row(V.acc, P(lv?.acc ?? 0)) + row(V.room, P(room))
+    + `<div class="bank-amt"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="${escHtml(V.amt)} (€)"></div><div class="bank-act"><button class="primary lv-put"></button><button class="lv-take"></button></div>`;
+  const inp = box.querySelector('input') as HTMLInputElement; inp.value = lvAmt; inp.oninput = () => { lvAmt = inp.value; };
+  const typedB = () => { const v = Number(inp.value); return v > 0 ? Math.round((v / EUR_RATE) * 100) / 100 : 0; };
+  const put = box.querySelector('.lv-put') as HTMLButtonElement, take = box.querySelector('.lv-take') as HTMLButtonElement;
+  put.textContent = V.put; take.textContent = V.take;
+  put.onclick = () => {
+    const n = typedB(); if (!(n > 0)) return;
+    if (n > cents2(state.wallet ?? 0)) { toast(V.noCash); return; }
+    const cur = state.livret?.bal ?? 0; if (cur + n > lvCap() + 0.005) { toast(V.over.replace('{cap}', P(lvCap())).replace('{n}', P(Math.max(0, lvCap() - cur)))); return; }
+    const l = (state.livret ??= { bal: 0, acc: 0, q: quinz(), qmin: 0 }); // 새로 연 통장은 다음 보름부터 이자
+    l.bal += n; state.wallet = (state.wallet ?? 0) - n;
+    lvAmt = ''; save(state); updateHud(); toast(V.putDone.replace('{n}', P(n)), 'good'); redraw();
+  };
+  take.onclick = () => {
+    const n = typedB(), l = state.livret; if (!(n > 0) || !l) return;
+    if (n > cents2(l.bal)) { toast(V.noBal); return; }
+    l.bal = cents2(l.bal - n); l.qmin = Math.min(l.qmin, l.bal); state.wallet = (state.wallet ?? 0) + n; // 뺀 돈은 그 보름 이자가 없다
+    lvAmt = ''; save(state); updateHud(); toast(V.takeDone.replace('{n}', P(n)), 'good'); redraw();
+  };
+}
 /** 190차: 은행 창구 첫마디 — 파리 · 뉴욕은 그 도시 은행원 한마디를 앞에 (규칙 줄은 그대로) */
 function bankGreet() {
   const bc = bankCityOf(state.region, state.bankAt), base = X156b[lang()].bankLine;
@@ -15599,6 +15761,7 @@ function openBank(name: string) {
   if (trait() === 'devil') { toast(TRAIT_TX[lang()].devilBank, 'evil'); return; } // 122차 인간의 탈을 쓴 악마: 은행을 쓸 수 없다
   if (realm() === 'heaven') { void heavenBank(name); return; } // 35차: 천국 은행은 꺼내 가기만 한다 (얼마든지)
   const L = t();
+  remitTick(); livretTick(); // 191차
   const msgs = settleBank();
   const c = bankCountry(), rate = bankRates()[c];
   bankPanel({
@@ -15616,6 +15779,7 @@ function openBank(name: string) {
       return true;
     },
     invest: true,
+    tabs: [{ k: 'rm', label: X190[lang()].rm.tab, render: remitView }, ...(bankCityOf(state.region, state.bankAt) === 'paris' ? [{ k: 'lv', label: X190[lang()].lv.tab, render: livretView }] : [])], // 191차 해외 송금 · 파리 리브레 A
     tax: taxView, // 156차(4) 세금 탭
     extra: (box) => { const b = document.createElement('button'); b.className = 'b-ask b-gift'; b.textContent = L.giftDesk; b.onclick = () => openDonate('bank', name); box.appendChild(b); }, // 114차 기부 창구
   });
@@ -15625,10 +15789,11 @@ function openBank(name: string) {
 function bankAbroadNote() {
   const X = X156b[lang()];
   const rows = (Object.entries(state.banks ?? {}) as [BankCity, number][]).filter(([, n]) => n >= 1).map(([c, n]) => `${X.bankName[c]} ${cashText(n, c)}`);
+  if ((state.livret?.bal ?? 0) >= 1 && bankCityOf(state.region, state.bankAt) !== 'paris') rows.push(X190[lang()].lv.abroad.replace('{n}', cashText(state.livret!.bal, 'paris'))); // 191차
   return rows.length ? ` · ${X.bankAbroad.replace('{list}', rows.join(X.bankAbroadSep))}` : '';
 }
 /** 156차(3): 모든 나라 은행의 예금 합 (바트) */
-const bankTotal = () => (state.bank ?? 0) + Object.values(state.banks ?? {}).reduce((a, n) => a + (n ?? 0), 0);
+const bankTotal = () => (state.bank ?? 0) + Object.values(state.banks ?? {}).reduce((a, n) => a + (n ?? 0), 0) + (state.livret?.bal ?? 0) + (state.remits ?? []).reduce((a, r) => a + r.amt, 0); // 191차 리브레 A · 보내는 중인 돈도
 // ───────────────────────── 50차 은행: 맡기기 · 찾기 탭 · 현실 금리 이자 · 지옥 보관료 · 한 달 투자 ─────────────────────────
 const MONTH_MS = 30 * 24 * 3600 * 1000;
 const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -15914,6 +16079,8 @@ interface BankUi {
   tax?: (box: HTMLElement) => void;
   /** 아래에 덧붙이는 것 (지옥: 은행원에게 묻기) */
   extra?: (box: HTMLElement, close: () => void) => void;
+  /** 191차: 따로 그리는 탭 (송금 · 리브레 A) — 찾기 탭 뒤에 */
+  tabs?: { k: string; label: string; render: (box: HTMLElement, redraw: () => void) => void }[];
 }
 /** 은행 창: 맡기기 · 찾기 (· 투자) 탭. 금액은 100 · 1,000 · 10,000 단추로 더해 가고 '전부'는 그 탭의 최대로, '초기화'로 비운다 */
 function bankPanel(cfg: BankUi) {
@@ -15947,10 +16114,10 @@ function bankPanel(cfg: BankUi) {
   const go = el.querySelector('.b-go') as HTMLButtonElement;
   const note = el.querySelector('.bank-note') as HTMLElement;
   const inv = el.querySelector('.bank-inv') as HTMLElement;
-  let tab: 'in' | 'out' | 'inv' | 'tax' = 'in';
+  let tab: string = 'in'; // 'in' | 'out' | 'inv' | 'tax' | 191차 따로 그리는 탭(cfg.tabs)
   const tabs = el.querySelector('.store-tabs')!;
   const tabBtn: Record<string, HTMLButtonElement> = {};
-  for (const [k, label] of [['in', L.bankTabIn], ['out', L.bankTabOut], ...(cfg.invest ? [['inv', L.bankTabInv]] : []), ...(cfg.tax ? [['tax', X156b[lang()].taxTab]] : [])] as [typeof tab, string][]) {
+  for (const [k, label] of [['in', L.bankTabIn], ['out', L.bankTabOut], ...(cfg.tabs ?? []).map((x) => [x.k, x.label]), ...(cfg.invest ? [['inv', L.bankTabInv]] : []), ...(cfg.tax ? [['tax', X156b[lang()].taxTab]] : [])] as [string, string][]) {
     const b = document.createElement('button'); b.textContent = label; b.onclick = () => { tab = k; amt.value = ''; draw(); }; tabs.appendChild(b); tabBtn[k] = b;
   }
   const maxFor = () => (tab === 'out' || tab === 'inv' ? cfg.book() : cfg.hand()); // 116차: 투자는 통장에서 (지갑을 보던 것)
@@ -15973,9 +16140,9 @@ function bankPanel(cfg: BankUi) {
     for (const [k, b] of Object.entries(tabBtn)) b.classList.toggle('on', k === tab);
     kinds.hidden = tab !== 'inv';
     { // 156차(4) 세금 탭: 금액 칸 · 단추는 숨기고 세금 보기만
-      const tx = tab === 'tax', tb = el.querySelector('.bank-tax') as HTMLElement;
+      const cust = cfg.tabs?.find((x) => x.k === tab), tx = tab === 'tax' || !!cust, tb = el.querySelector('.bank-tax') as HTMLElement;
       for (const q of ['.bank-amt', '.bank-quick', '.b-go', '.bank-note'] as const) (el.querySelector(q) as HTMLElement).hidden = tx;
-      tb.hidden = !tx; if (tx) cfg.tax?.(tb);
+      tb.hidden = !tx; if (tab === 'tax') cfg.tax?.(tb); else if (cust) { tb.innerHTML = ''; cust.render(tb, draw); } // 191차
     }
     for (const [k, b] of Object.entries(kBtn)) b.classList.toggle('on', k === ik);
     el.querySelector('.b-wallet')!.textContent = cfg.fmt(cfg.hand());

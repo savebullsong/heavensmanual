@@ -10,6 +10,20 @@ export interface T190 {
   migTail: { paris: string; nyc: string };
   /** 은행 창구에 들어설 때 그 도시 은행원 한마디 (bankLine 앞에 붙는다) */
   teller: { paris: string[]; nyc: string[] };
+  /** 191차 해외 송금 */
+  rm: {
+    tab: string; from: string; to: string; here: string; web: string; amt: string; norm: string; fast: string;
+    sendFee: string; foreignFee: string; fastFee: string; margin: string; debit: string; recv: string; rate: string;
+    cap: { seoul: string; bkk: string; hk: string; paris: string; nyc: string };
+    go: string; pending: string; none: string; eta: string; etaNow: string; note: string;
+    same: string; short: string; tiny: string; capPer: string; capDay: string; capYear: string; done: string;
+    arrive: string[];
+  };
+  /** 191차 파리 리브레 A (비과세 저축통장) */
+  lv: {
+    tab: string; desc: string; bal: string; acc: string; room: string; put: string; take: string; amt: string;
+    over: string; noCash: string; noBal: string; putDone: string; takeDone: string; sms: string[]; abroad: string;
+  };
 }
 
 const ko: T190 = {
@@ -43,6 +57,32 @@ const ko: T190 = {
       '현금을 그렇게 들고 다니시면 14번가에서 금방 가벼워집니다. 맡기세요.',
       '잔돈은 팁으로 두셔도 됩니다 — 농담입니다. 은행은 팁을 받지 않습니다. 아직은요.',
     ],
+  },
+  rm: {
+    tab: '송금', from: '보내는 통장', to: '받는 통장', here: '이 창구', web: '인터넷뱅킹', amt: '보낼 금액', norm: '일반 · 내일 도착', fast: '급송 · 10분',
+    sendFee: '송금 수수료', foreignFee: '해외 은행 수수료 (중계 · 수취)', fastFee: '급송 수수료', margin: '환전 마진 {p}%', debit: '통장에서 빠질 돈', recv: '받는 통장에 들어갈 돈', rate: '적용 환율',
+    cap: { seoul: '한국 외환 규정: 증빙 없이 건당 $5,000 · 해마다 $50,000까지', bkk: '태국: 하루 ฿2,000,000까지', hk: '홍콩: 하루 HK$1,500,000까지', paris: '', nyc: '' },
+    go: '보내기', pending: '보내는 중', none: '보내는 중인 돈이 없습니다.', eta: '{t} 도착 예정', etaNow: '곧 도착',
+    note: '전신송금(SWIFT) — 수수료는 보내는 쪽이 모두 냅니다(OUR). 받은 돈은 그 나라 은행에서만 찾을 수 있습니다. 다른 나라 통장은 인터넷뱅킹으로 보낼 수 있습니다.',
+    same: '보내는 통장과 받는 통장이 같습니다.', short: '통장 잔고가 모자랍니다 — 수수료까지 {n} 필요합니다.', tiny: '수수료를 빼면 보낼 돈이 남지 않습니다.',
+    capPer: '건당 한도를 넘습니다 ({n}까지).', capDay: '오늘 한도를 넘습니다 (남은 한도 {n}).', capYear: '올해 한도를 넘습니다 (남은 한도 {n}).', done: '{to} 통장으로 {n} 송금 접수 — {eta}',
+    arrive: [
+      '[{bank}] 해외 송금 입금 {n} — 보낸 곳 {from}. 수수료는 보낸 쪽에서 모두 냈습니다(OUR). 전신 번호 {ref}.',
+      '[{bank}] {from}에서 보낸 {n} — 방금 통장에 들어왔습니다. 전신 번호 {ref}.',
+      '[{bank}] 입금 알림: 해외 송금 {n} ({from}). 환전은 보낸 은행 환율로 끝났습니다. 참조 {ref}.',
+    ],
+  },
+  lv: {
+    tab: '리브레 A', amt: '금액',
+    desc: '나라가 금리를 정하는 프랑스의 비과세 저축통장입니다. 연 {r}% · 이자에도 잔고에도 세금이 없습니다. 넣는 돈은 {cap}까지. 이자는 보름(1일 · 16일) 단위로 셈해 12월 31일에 한 번 붙습니다 — 넣은 돈은 다음 보름부터 이자가 붙고, 뺀 돈은 그 보름 이자가 없습니다.',
+    bal: '리브레 A 잔고', acc: '올해 쌓인 이자 (12월 31일에 붙음)', room: '더 넣을 수 있는 돈', put: '넣기', take: '빼기',
+    over: '넣는 돈은 {cap}까지입니다 (남은 한도 {n}).', noCash: '지갑의 돈이 모자랍니다.', noBal: '리브레 A 잔고가 모자랍니다.',
+    putDone: '리브레 A에 {n} 넣었습니다.', takeDone: '리브레 A에서 {n} 뺐습니다.',
+    sms: [
+      '[파리 은행] 리브레 A 이자 {n} — 12월 31일자로 붙었습니다. 세금은 한 푼도 떼지 않았습니다. 새해 금리는 2월 1일에 바뀝니다.',
+      '[파리 은행] 리브레 A 이자 {n} 입금 — 비과세. 잔고 {b}. Bonne année !',
+    ],
+    abroad: '파리 리브레 A {n}',
   },
 };
 
@@ -78,6 +118,32 @@ const th: T190 = {
       'เศษเงินทิ้งไว้เป็นทิปก็ได้ — ล้อเล่นครับ ธนาคารไม่รับทิป ยังไม่รับ',
     ],
   },
+  rm: {
+    tab: 'โอนเงิน', from: 'บัญชีต้นทาง', to: 'บัญชีปลายทาง', here: 'เคาน์เตอร์นี้', web: 'อินเทอร์เน็ตแบงก์กิ้ง', amt: 'จำนวนที่จะโอน', norm: 'ปกติ · ถึงพรุ่งนี้', fast: 'ด่วน · 10 นาที',
+    sendFee: 'ค่าธรรมเนียมโอน', foreignFee: 'ค่าธรรมเนียมธนาคารต่างประเทศ (ตัวกลาง · ผู้รับ)', fastFee: 'ค่าบริการด่วน', margin: 'ส่วนต่างอัตราแลกเปลี่ยน {p}%', debit: 'เงินที่จะหักจากบัญชี', recv: 'เงินที่เข้าบัญชีปลายทาง', rate: 'อัตราที่ใช้',
+    cap: { seoul: 'กฎเกาหลี: ไม่มีเอกสารประกอบ ครั้งละไม่เกิน $5,000 · ปีละ $50,000', bkk: 'ไทย: วันละไม่เกิน ฿2,000,000', hk: 'ฮ่องกง: วันละไม่เกิน HK$1,500,000', paris: '', nyc: '' },
+    go: 'โอน', pending: 'กำลังโอน', none: 'ไม่มีเงินที่กำลังโอน', eta: 'ถึงประมาณ {t}', etaNow: 'ใกล้ถึงแล้ว',
+    note: 'โอนแบบ SWIFT — ผู้โอนจ่ายค่าธรรมเนียมทั้งหมด (OUR) เงินที่ได้รับถอนได้ที่ธนาคารของประเทศนั้นเท่านั้น บัญชีต่างประเทศโอนผ่านอินเทอร์เน็ตแบงก์กิ้งได้',
+    same: 'บัญชีต้นทางกับปลายทางเป็นบัญชีเดียวกัน', short: 'ยอดในบัญชีไม่พอ — รวมค่าธรรมเนียมต้องใช้ {n}', tiny: 'หักค่าธรรมเนียมแล้วไม่เหลือเงินโอน',
+    capPer: 'เกินวงเงินต่อครั้ง (ไม่เกิน {n})', capDay: 'เกินวงเงินวันนี้ (เหลือ {n})', capYear: 'เกินวงเงินปีนี้ (เหลือ {n})', done: 'รับเรื่องโอน {n} ไปบัญชี{to} — {eta}',
+    arrive: [
+      '[{bank}] เงินโอนจากต่างประเทศเข้า {n} — จาก{from} ผู้โอนจ่ายค่าธรรมเนียมทั้งหมด (OUR) เลขอ้างอิง {ref}',
+      '[{bank}] เงิน {n} ที่โอนจาก{from} เข้าบัญชีแล้ว เลขอ้างอิง {ref}',
+      '[{bank}] แจ้งเงินเข้า: โอนต่างประเทศ {n} ({from}) แลกเงินตามอัตราของธนาคารต้นทางแล้ว อ้างอิง {ref}',
+    ],
+  },
+  lv: {
+    tab: 'Livret A', amt: 'จำนวน',
+    desc: 'บัญชีออมทรัพย์ปลอดภาษีของฝรั่งเศสที่รัฐเป็นผู้กำหนดดอกเบี้ย ปีละ {r}% · ไม่มีภาษีทั้งดอกเบี้ยและยอดเงิน ฝากได้ไม่เกิน {cap} ดอกเบี้ยคิดทีละครึ่งเดือน (วันที่ 1 · 16) และเข้าบัญชีครั้งเดียววันที่ 31 ธันวาคม — เงินที่ฝากเริ่มได้ดอกเบี้ยในครึ่งเดือนถัดไป เงินที่ถอนจะไม่ได้ดอกเบี้ยของครึ่งเดือนนั้น',
+    bal: 'ยอด Livret A', acc: 'ดอกเบี้ยสะสมปีนี้ (เข้า 31 ธ.ค.)', room: 'ฝากเพิ่มได้อีก', put: 'ฝาก', take: 'ถอน',
+    over: 'ฝากได้ไม่เกิน {cap} (เหลือ {n})', noCash: 'เงินในกระเป๋าไม่พอ', noBal: 'ยอด Livret A ไม่พอ',
+    putDone: 'ฝาก {n} เข้า Livret A แล้ว', takeDone: 'ถอน {n} จาก Livret A แล้ว',
+    sms: [
+      '[ธนาคารปารีส] ดอกเบี้ย Livret A {n} เข้าบัญชีวันที่ 31 ธันวาคม ไม่หักภาษีแม้แต่สตางค์เดียว อัตราใหม่จะเปลี่ยนวันที่ 1 กุมภาพันธ์',
+      '[ธนาคารปารีส] ดอกเบี้ย Livret A {n} เข้าแล้ว — ปลอดภาษี ยอด {b} Bonne année !',
+    ],
+    abroad: 'Livret A ที่ปารีส {n}',
+  },
 };
 
 const en: T190 = {
@@ -111,6 +177,32 @@ const en: T190 = {
       'Carry that much cash down 14th Street and you will be lighter by the corner. Leave it with us.',
       'You can leave the change as a tip — kidding. Banks do not take tips. Not yet.',
     ],
+  },
+  rm: {
+    tab: 'Wire', from: 'From account', to: 'To account', here: 'this counter', web: 'online banking', amt: 'Amount to send', norm: 'Standard · arrives tomorrow', fast: 'Urgent · 10 minutes',
+    sendFee: 'Wire fee', foreignFee: 'Foreign bank charges (intermediary · receiving)', fastFee: 'Urgent fee', margin: 'FX margin {p}%', debit: 'Debited from the account', recv: 'Credited to the other account', rate: 'Rate applied',
+    cap: { seoul: 'Korean FX rules: without documents, $5,000 per transfer · $50,000 a year', bkk: 'Thailand: up to ฿2,000,000 a day', hk: 'Hong Kong: up to HK$1,500,000 a day', paris: '', nyc: '' },
+    go: 'Send', pending: 'In transit', none: 'Nothing in transit.', eta: 'arrives {t}', etaNow: 'arriving shortly',
+    note: 'SWIFT wire — the sender pays all charges (OUR). Money received can be withdrawn only in that country. Accounts abroad can send via online banking.',
+    same: 'The from and to accounts are the same.', short: 'Not enough in the account — {n} needed including fees.', tiny: 'Nothing is left to send after fees.',
+    capPer: 'Over the per-transfer limit (up to {n}).', capDay: 'Over today\'s limit ({n} left).', capYear: 'Over this year\'s limit ({n} left).', done: 'Wire of {n} to your {to} account accepted — {eta}',
+    arrive: [
+      '[{bank}] Incoming wire {n} — from {from}. All charges paid by the sender (OUR). Ref {ref}.',
+      '[{bank}] {n} sent from {from} has just landed in your account. Ref {ref}.',
+      '[{bank}] Credit alert: international wire {n} ({from}). Converted at the sending bank\'s rate. Ref {ref}.',
+    ],
+  },
+  lv: {
+    tab: 'Livret A', amt: 'Amount',
+    desc: 'France\'s tax-free savings account, with its rate set by the state. {r}% a year · no tax on the interest or the balance. Deposits up to {cap}. Interest is counted by fortnight (1st · 16th) and paid once on 31 December — money paid in earns from the next fortnight; money taken out earns nothing for that fortnight.',
+    bal: 'Livret A balance', acc: 'Interest earned this year (paid 31 Dec)', room: 'Room left to deposit', put: 'Deposit', take: 'Withdraw',
+    over: 'Deposits are capped at {cap} ({n} left).', noCash: 'Not enough cash in your wallet.', noBal: 'Not enough in the Livret A.',
+    putDone: 'Deposited {n} into the Livret A.', takeDone: 'Withdrew {n} from the Livret A.',
+    sms: [
+      '[Paris bank] Livret A interest of {n} was credited on 31 December. Not a cent of tax taken. The new rate is set on 1 February.',
+      '[Paris bank] Livret A interest {n} paid in — tax-free. Balance {b}. Bonne année !',
+    ],
+    abroad: 'Paris Livret A {n}',
   },
 };
 

@@ -871,6 +871,20 @@ body:has(.bag-panel) .load-chip, body:has(.chat-bar) .load-chip { display: none;
 .bank-tax .tx-row.sum { border-bottom: 0; }
 .bank-tax .tx-row.sum span, .bank-tax .tx-row.sum b { font-weight: 800; color: #ffe2a0; }
 .bank-tax .tx-none { margin: 2px 0; font-size: 12px; color: #8a7a62; }
+/* 191차 해외 송금 · 리브레 A (은행 창의 따로 그리는 탭) */
+.bank-tax .rm-pick { padding: 2px 0 4px; }
+.bank-tax .rm-pick button { white-space: normal; line-height: 1.25; padding: 6px 8px; }
+.bank-tax .rm-from button { flex: 1 1 100%; text-align: left; font-variant-numeric: tabular-nums; }
+.bank-tax .rm-to button { flex: 1 1 28%; }
+.bank-tax .rm-speed button { flex: 1 1 40%; }
+.bank-tax .bank-amt { margin: 4px 0 2px; }
+.bank-tax .rm-sum { margin: 4px 0 2px; }
+.bank-tax .rm-go { margin: 6px 0 2px; }
+.bank-tax .rm-go:disabled { opacity: 0.45; }
+.bank-tax .rm-cap[hidden] { display: none; }
+.bank-tax .bank-act { margin-top: 4px; }
+.bank-panel .store-tabs { flex-wrap: wrap; row-gap: 3px; } /* 탭이 여섯 개(파리) — 한 줄에 들도록 조이고, 그래도 넘치면(영어 · 태국어) 다음 줄로 */
+.bank-panel .store-tabs button { padding: 5px 7px; font-size: 13px; flex: 0 1 auto; }
 .bank-tax .tx-cmp { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
 .bank-tax .tx-cmp th { font-weight: 700; color: #b9a580; text-align: right; padding: 3px 4px; font-size: 11px; }
 .bank-tax .tx-cmp td { text-align: right; padding: 4px; color: #e9dcc0; border-top: 1px solid rgba(255, 230, 180, 0.1); }
