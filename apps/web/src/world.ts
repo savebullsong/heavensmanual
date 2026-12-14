@@ -10,6 +10,7 @@ import { drownedCanvas, monkLook, shoreF, shoreLine, shoreSkyCanvas, drawShoreCh
 import { animalFrames } from './zooart.ts';
 import { drawBillboardTower, drawAdStand, drawHellStand, paintScreen, paintScreenHi, ensureAds, adAt, adImage, renderAd, BB_TOP, AD_W, AD_H, type BBScreen, type AdWhere } from './billboard.ts';
 import type { AdItem } from './net.ts';
+import { colyDown } from './net.ts';
 import { planMonitors, type MonSpec } from './streetads.ts';
 import { drawHeavenGround, drawHeavenPalace, drawAttraction, heavenMeta , ZOO_PENS, PALACE_TOP, palaceR, PALACE_BG, HCART_KINDS, TAXI_STOPS } from './heavenworld.ts';
 import { drawSanctum, drawMarbleShop, SANCT_TOP, drawPalaceGate, drawShipCenter } from './heavensanct.ts';
@@ -1753,6 +1754,7 @@ export class WorldScene {
     }
     if (!this.zone.city) this.placeDeck(); // 57차: 서울 2호선은 땅 밑 — 고가 상판 없음 (113차: 홍콩은 캐널 로드 고가를 따로)
     if (!this.zone.interior) { if (this.zone.city === 'seoul') this.placeSeoulLandmarks(); else if (this.zone.city === 'hk') this.placeHk(); else this.placeLandmarks(); }
+    if (!this.zone.interior) this.placeShopGlow(); // 196차 우주새 진열창 · 유리문의 불빛
     this.placeOpenFences(); // 130차
   }
 
@@ -1886,6 +1888,17 @@ export class WorldScene {
     for (const st of this.zone.stations ?? []) {
       const nm = L.krStations[st.key as keyof typeof L.krStations];
       if (nm) this.landmarkSpots.push({ i: st.i, j: st.j, r: 18, name: nm[0], sub: nm[1], t: 0 });
+    }
+  }
+  /** 196차: 우주새 1층 불빛 — 현실은 밤에 진열창 · 유리문이 따뜻하게 (지옥은 늘 · 창을 막은 층이 많아 유리문만) */
+  private placeShopGlow() {
+    const b = this.zone.buildings.find((x) => x.cat === 'ujusae');
+    if (!b || this.realm === 'heaven') return;
+    const j1 = b.j0 + b.d;
+    for (const [ii, k] of (this.zone.hell ? [[b.i0 + 1.5, 0.42]] : [[b.i0 + 0.6, 0.5], [b.i0 + 1.5, 0.46]]) as [number, number][]) {
+      const gl = new Sprite(this.glowTex()); gl.anchor.set(0.5); gl.scale.set(k); gl.tint = 0xffc070;
+      const [x, y] = iso(ii, j1 + 0.12); gl.position.set(x, y - 20); gl.blendMode = 'add';
+      this.lights.addChild(gl); this.glows.push({ s: gl, i: Math.floor(ii), j: j1 });
     }
   }
   private placeLandmarks() {
@@ -2548,7 +2561,7 @@ export class WorldScene {
     return { d, bbd, viaKit, night: this.night, low: this.low };
   }
   private makeBuilding(b: Building, pre?: BuildDraw): BView {
-    if (!bldArtLoad && (b.cat === 'ujusae' || b.cat === 'loan')) loadBuildingArt().then((any) => { if (any && !this.root.destroyed) this.clearBuildings(); }); // 바꾼 건물 그림이 오면 다시 세운다
+    if (!bldArtLoad && b.cat === 'loan') loadBuildingArt().then((any) => { if (any && !this.root.destroyed) this.clearBuildings(); }); // 바꾼 건물 그림이 오면 다시 세운다
     const hellTheme = this.zone.hell ? floorDef(this.zone.hell.floor).theme : null;
     const hf = this.zone.hell?.floor ?? 0;
     // 24차 서울 달동네: 낮은 벽돌집과 내 집은 따로 그린다
@@ -2563,7 +2576,7 @@ export class WorldScene {
     // 17차: 지옥 건물마다 층의 흔적 (1층 화산재 · 2층 이끼와 진흙 · 3층 핏빛과 홍등). 유황새는 따로 그린다, 환생 로비는 홀로 멀쩡하다
     if (hf && b.cat !== 'ujusae' && b.cat !== 'rebirth' && b.cat !== 'upgate' && b.hk !== 'capsule') d = { ...d, canvas: weatherHell(d.canvas, hf, b.i0 * 31 + b.j0 * 17, { lanterns: !['carcass', 'bonepile', 'guts', 'idol', 'smithy'].includes(b.hk ?? '') }) };
     // 관리자가 갈아 끼운 그림 (같은 크기 또는 2배)
-    const art0 = b.cat === 'ujusae' && hf ? BLD_ART[`bld-hell-${hf}`] : b.cat === 'ujusae' && this.realm === 'heaven' ? BLD_ART['bld-ujusae-heaven'] : b.cat === 'ujusae' ? (this.night === 1 ? BLD_ART['bld-ujusae-night'] ?? BLD_ART['bld-ujusae'] : BLD_ART['bld-ujusae']) : b.cat === 'loan' ? BLD_ART['bld-loan'] : undefined;
+    const art0 = b.cat === 'loan' ? BLD_ART['bld-loan'] : undefined; // 196차: 우주새 · 유황새는 새 기본 그림만 (올린 도트 그림은 크기가 기본 그림과 같거나 정확히 두 배일 때만 쓰였는데, 맞지 않아 모두 그냥 버려지고 있었다)
     const k = art0 ? (art0.width === d.canvas.width * 2 && art0.height === d.canvas.height * 2 ? 2 : art0.width === d.canvas.width && art0.height === d.canvas.height ? 1 : 0) : 0;
     const art = art0 && k ? snappedArt(art0, d.canvas, k) : art0; // 76차: 아래쪽 투명 줄 때문에 떠 보이던 것 — 기본 그림의 땅 줄에 붙인다
     if (art && k === 2) { const c1 = document.createElement('canvas'); c1.width = d.canvas.width; c1.height = d.canvas.height; const g1 = c1.getContext('2d')!; g1.imageSmoothingEnabled = false; g1.drawImage(art, 0, 0, c1.width, c1.height); d = { ...d, canvas: c1 }; }
@@ -14261,7 +14274,8 @@ export class WorldScene {
   }
   /** 손님: 오래(2.5초) 소식이 없는 거울은 걷는다 · 모르는 번호는 모아서 묻는다 */
   private guestTick() {
-    for (const [id, w] of this.mirrors) if (this.time - w.mirror!.seen > 3) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); this.mirrors.delete(id); }
+    const down = colyDown(); // 196차: 서버와 끊긴 사이(배포로 다시 시작 · 망 끊김) 서버 몹은 지우지 않고 그 자리에 멈춰 둔다 — 다시 이어지면 같은 번호로 이어받는다
+    for (const [id, w] of this.mirrors) { if (down && w.srv) { w.mirror!.seen = this.time; continue; } if (this.time - w.mirror!.seen > 3) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); this.mirrors.delete(id); } }
     if (this.askIds.size && this.time > this.reqT) { this.reqT = this.time + 1.2; this.mobOut?.req([...this.askIds]); this.askIds.clear(); }
     if (this.srvAsk.size && this.time > this.srvReqT) { this.srvReqT = this.time + 1.2; this.mobOut?.req([...this.srvAsk], SRV); this.srvAsk.clear(); } // 144차
   }

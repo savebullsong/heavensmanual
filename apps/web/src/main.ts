@@ -1303,14 +1303,18 @@ async function enterWorld(at: 'door' | [number, number] = 'door', zoneId?: strin
   if (inHell()) { enterHell(hellState().floor, 'shop'); return; }
   const zidH = realm() === 'heaven' ? HEAVEN_ID : zid; // 35차: 천국은 현실 지도가 아니라 천국 1층
   if (realm() === 'heaven' && zoneId !== HEAVEN_ID) at = 'door';
+  // 196차: 새 세계를 세워야 하면(필드로 로그인 · 다른 구역 · 다른 세계) 로딩 화면부터 — 지도 · 그림을 처음 받는 멈칫이 덮개 아래에서 지나가게
+  const want0 = realm() === 'ghost' ? 'ghost' : realm() === 'heaven' ? 'heaven' : 'real';
+  const cover = !loadingOpen() && (!world || !!world.zone.hell || world.realm !== want0 || world.zone.id !== zidH) ? loadingShow(t().zones[zidH] ?? (zidH === HEAVEN_ID ? t().zones['heaven-1'] ?? '' : zidH)) : null;
   shop.stop();
   scene = 'world';
   setIndoor(false);
   hud.hidden = true;
-  ui.hidden = false;
-  ui.className = 'scene loading';
-  ui.textContent = t().loading;
-  const [zone] = await Promise.all([loadZone(zidH), streetReady, zidH.startsWith('paris-') ? parisReady() : null]);
+  if (cover) await cover;
+  else { ui.hidden = false; ui.className = 'scene loading'; ui.textContent = t().loading; }
+  let zone: Zone;
+  try { [zone] = await Promise.all([loadZone(zidH), streetReady, zidH.startsWith('paris-') ? parisReady() : null]); } catch (e) { if (cover) loadingDrop(); throw e; } // 지도를 못 받으면 덮개를 치운다
+  if (cover) loadingProgress(0.5);
   ui.hidden = true;
   ui.textContent = '';
   ui.className = '';
@@ -1334,6 +1338,7 @@ async function enterWorld(at: 'door' | [number, number] = 'door', zoneId?: strin
   world.start();
   renderHud();
   showStance(want !== 'ghost');
+  if (cover) { loadingProgress(0.86); void (async () => { for (let k = 0; k < 3; k++) await new Promise<void>((r) => requestAnimationFrame(() => r())); await loadingHide(); })(); } // 196차: 첫 땅 조각이 덮개 아래에서 그려진 뒤 걷는다
   for (const nb of [zone.edges?.w, zone.edges?.e, zone.edges?.n, zone.edges?.s]) if (nb) loadZone(nb); // 이웃 구역은 미리
   if (pendingEater && want === 'real') { pendingEater = false; setTimeout(() => world?.sendEater(), 1500); }
   if (pendingGuide !== null && want === 'real' && zone.id === homeZone()) { world.setGuide(pendingGuide); pendingGuide = null; }
@@ -1459,7 +1464,11 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   const pass = passing;
   passing = null;
   const fx = pass ?? (how === 'fall' || how === 'drop' || how === 'down' || how === 'teleport' ? hellFall(how === 'fall' || how === 'drop') : how === 'nave' || how === 'naveOut' || how === 'naveUp' ? loadFx(how === 'nave' || how === 'naveUp' ? t().hymnHallName : t().hellPlace.replace('{n}', '13').replace('{name}', floorDef(13).name[lang()])) : how === 'lift' ? loadFx(t().hellPlace.replace('{n}', String(floor)).replace('{name}', floorDef(Math.max(1, Math.min(floorCap(), floor))).name[lang()])) : null); // 173차 엘리베이터 이용권: 로딩 화면으로 // 145차 대회당 안팎은 로딩 화면으로
+  // 196차: 층을 새로 세워야 하는데 덮개가 없으면(올라오기 · 다시 열기 · 유황새에서 나오기 · 씻김 · 정벌) 로딩 화면부터 — 멈칫이 덮개 아래에서 지나가게
+  const fNew = Math.max(1, Math.min(floorCap(), floor));
+  const fx2 = !fx && !loadingOpen() && (!world || !world.zone.hell || world.zone.hell.floor !== fNew || how === 'nave' || how === 'naveUp' || how === 'naveOut') ? loadFx(t().hellPlace.replace('{n}', String(fNew)).replace('{name}', floorDef(fNew).name[lang()])) : null;
   if (fx) await fx.covered;
+  if (fx2) await fx2.covered;
   if (how === 'shop') restInShop();
   workLine = ''; // 하던 일은 이 세계에 두고 간다 ('일하는 중'이 따라오지 않게)
   const f = Math.max(1, Math.min(floorCap(), floor)); // 147차: 개발 중에는 아직 잠긴 14층도 (__hm.h147.open)
@@ -1527,6 +1536,7 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   joinNet(w);
   if (pass) { hud.hidden = false; world?.wakeUp(2.8); } // 42차: 어둠이 걷히면 염소대왕의 방 바닥에서 눈을 뜬다
   void fx?.done();
+  if (fx2) { loadingProgress(0.86); void (async () => { for (let k = 0; k < 3; k++) await new Promise<void>((r) => requestAnimationFrame(() => r())); fx2.done(); })(); } // 196차
   // 100차: 지전이 와 있으면 알린다 (지옥 은행 창구에서 받는다)
   if (!state.crusade && net.account()) void net.remitWaiting().then((n) => { if (n > 0 && world === w) setTimeout(() => toast(t().remitWaiting.replace('{n}', String(n)), 'good'), 3200); });
   // 69차: 12층에 처음 내려서면 지옥 군주의 신전으로 가는 길을 표시해 준다 (한 번만 · 칩의 ✕로 끈다)

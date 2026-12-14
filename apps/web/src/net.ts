@@ -789,6 +789,9 @@ let colyPick: { want?: number; party?: string[]; need?: number } = {}; // 146차
 /** 개발용: 전용 서버에서 받은 것 세기 */
 export const colyStat: Record<string, number> = {};
 let colyCh = 0, colyKey = '';
+/** 196차: 전용 서버와 끊긴 때 (0 = 이어져 있다) — 배포로 서버가 다시 시작하는 사이 서버 몹을 지우지 않고 멈춰 둔다 (60초까지) */
+let colyLost = 0;
+export function colyDown(): boolean { return netMode === 'coly' && colyLost > 0 && Date.now() - colyLost < 60_000; }
 /** 143차: 실시간 서버 판 (me.v) — 2 = 2-1단계(괴물 장부 · 서버 심판) */
 let colyVer = 1;
 let colyCounts = new Map<number, number>();
@@ -840,7 +843,7 @@ function colyChannel(key: string, id: string) {
       }
       if (!r) r = await client.joinOrCreate('zone', opts);
       if (closed) { void r.leave(); return; }
-      room = r; tries = 0;
+      room = r; tries = 0; colyLost = 0;
       const cnt = (t: string) => { if (import.meta.env.DEV) colyStat[t] = (colyStat[t] ?? 0) + 1; };
       r.onMessage('me', (m: { since: number; ch: number; v?: number }) => {
         cnt('me');
@@ -863,7 +866,7 @@ function colyChannel(key: string, id: string) {
       r.onMessage('mr', (m: { l?: unknown[] }) => { cnt('mr'); if (Array.isArray(m?.l)) mob?.restore?.(m.l); }); // 143차 2-1: 서버가 넘겨준 괴물 장부
       r.onLeave(() => {
         if (closed || room !== r) return;
-        room = null;
+        room = null; colyLost = Date.now(); // 196차: 끊겼다 — 서버 몹은 그 자리에 멈춰 기다린다 (지우지 않는다)
         for (const k of Object.keys(state)) { delete state[k]; fire('presence', 'leave', { key: k }); }
         // 끊겼다 (서버 다시 시작 · 망 끊김) — 잠깐 뒤 다시 들어간다
         setTimeout(() => { if (!closed) void connect(() => undefined); }, Math.min(15000, 1500 * ++tries));
