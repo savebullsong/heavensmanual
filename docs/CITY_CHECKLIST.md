@@ -65,6 +65,18 @@
 | 서버 | 거리의 적을 서버가 굴릴지 (기본은 끔) | `net.ts STREET_CITIES` · 서버 `StreetSim` |
 | 세 언어 | ko · th · en — 기기 언어가 먼저 | `i18n*.ts` · 그 차수 파일 |
 
+## 4-1. 같은 도시에 구역을 하나 더 붙일 때 (194차 뉴욕 매디슨스퀘어)
+
+| 항목 | 기준 | 손댈 곳 |
+|---|---|---|
+| 좌표 맞추기 | 변환기가 내는 `geo`(위도·경도 기준점 · 회전)로 두 구역의 칸을 같은 땅에 맞춘다 — `origin`은 첫 구역 기준의 칸 차이 | `tools/osm-convert/convert.mjs geo` · `tools/<city>-gen/<zone>.mjs` |
+| 경계 잇기 | 양쪽 `edges`에 서로의 id, 건너가는 줄에 걸을 칸이 없으면 가까운 걸을 칸으로 | `main.ts crossEdge` |
+| 구역 목록 | 도시 구역 목록에 넣으면 택시 행선지 · 망원경 · 서버 구역이 함께 따라온다 | `main.ts <CITY>_IDS` |
+| 구역 이름 | 세 언어 | `i18n16.ts zones` |
+| 구역 성격 | 첫 구역만의 것(시위 · 우주새 · 집 · 옥상 바 · 악어)은 새 구역에 옮기지 않는다 — 필요하면 `quiet` 같은 표시로 끈다 | `zone.ts NyInfo` · `world.ts` |
+| 맨홀 · 종교 시설 | 맨홀 수는 구역마다, 종교 시설은 지도 자료에 있는 것만 | `world.ts MANHOLES` · `names.ts` |
+| 상호 | 실제 상호를 쓰지 않는다 — 이름 짓기는 첫 구역과 겹치지 않게 | `tools/<city>-gen/*names.mjs makeNamer(avoid)` |
+
 ## 5. 마무리 점검
 
 - 타입 검사 · 빌드 (`npx tsc --noEmit -p .` · `npx vite build`)

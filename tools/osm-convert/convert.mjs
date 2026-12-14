@@ -411,6 +411,7 @@ const zone = {
   v: 2, id: ZONE_ID, W, H, tileMeters: TILE_M, codes: CODES, types: TYPES, tiles: tileStr,
   buildings, props, lanes, door, spawn: door,
   ...(LINES ? { lines } : {}),
+  geo: { lat0, lon0, theta, minX, minY }, // 194차: 같은 도시의 다른 지도와 칸을 맞출 때 (뉴욕 유니언스퀘어 ↔ 매디슨스퀘어)
   attribution: '© OpenStreetMap contributors (ODbL)',
 };
 writeFileSync(outFile, JSON.stringify(zone));

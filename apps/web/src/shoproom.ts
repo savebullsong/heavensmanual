@@ -1,6 +1,7 @@
 // 우주새 상점 안 — 거리와 같은 축척의 등각 방. 첫 장면이고, 미스 황을 눌러 말을 건다
 import { Application, Assets, ColorMatrixFilter, Container, Graphics, Matrix, Sprite, Text, Texture } from 'pixi.js';
 import { portraitUrl } from './portraits.ts';
+import { viewBand, followIn } from './safearea.ts';
 import { parrotPixels, type Look } from './character.ts';
 import { toCanvas } from './raster.ts';
 import { iso } from './gfx.ts';
@@ -895,7 +896,7 @@ export class ShopRoom {
   setZoomPref(v: string) { this.zoomPref = v; }
   private wantZoom(): number {
     const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-    if (coarse) return Math.min(1.2, this.zoomPref !== 'auto' ? Math.max(1, Number(this.zoomPref) || 1) : 1.2); // 47차 후속: 휴대폰 실내는 1.2배까지
+    if (coarse) return Math.min(1.4, this.zoomPref !== 'auto' ? Math.max(1, Number(this.zoomPref) || 1) : 1.4); // 47차 후속: 휴대폰 실내는 1.2배까지 · 194차: 1.4배 (카메라가 방 경계까지 따라가 보여 준다)
     if (this.zoomPref !== 'auto') return Math.max(1, Math.min(1.6, Number(this.zoomPref) || 1));
     return 1.2;
   }
@@ -1155,17 +1156,18 @@ export class ShopRoom {
     if (this.labelT > 0) { this.labelT -= dt; if (this.labelT <= 0) this.hideLabel(); }
     if (this.labelFor) { const [lx, ly] = this.labelAnchor(this.labelFor); this.label.position.set(Math.round(lx), Math.round(ly)); }
     // 카메라: 방이 화면에 들어오면 방 가운데, 아니면 플레이어를 따라가되 방 밖은 보이지 않게
+    // 194차: 방 경계까지 — 보이는 띠(위 막대 아래 · 휴대폰 아래 단추 위) 안에서, 나를 거의 그대로 따라간다
+    //   (예전엔 나와 방 가운데의 중간을 봐서, 벽 끝까지 걸어가도 왼쪽 벽 · 앞쪽 끝이 화면 밖이었다)
     const vw = this.app.screen.width - this.insets.right, vh = this.app.screen.height - this.insets.bottom;
     const B = ROOM_BOUNDS;
-    const follow = (lo: number, hi: number, p: number, span: number) => (hi - lo <= span ? (lo + hi) / 2 : Math.max(lo + span / 2, Math.min(hi - span / 2, p)));
     const roomCx = (B.x0 + B.x1) / 2;
-    // 좁은 화면: 플레이어와 방 가운데의 중간을 본다 (미스 황과 문이 함께 보이도록)
     const z = (this.zoom = this.wantZoom());
     // 175차: 가게 안 글씨(이름표 · 혼잣말 · 하트)도 화면이 키우는 만큼의 해상도로 — 기본 해상도로 만든 글씨를 배율만큼 늘려 흐렸다
     { const tr = Math.min(6, Math.max(1, Math.ceil((this.app.renderer.resolution || 1) * z))); if (tr !== this.textRes) { this.textRes = tr; this.crispTexts(this.root); } }
     this.camera.scale.set(z);
-    const cx = follow(B.x0, B.x1, (sx + roomCx) / 2, vw / z), cy = follow(B.y0, B.y1, sy - 20, (vh - 40) / z);
-    this.camera.position.set(Math.round(vw / 2 - cx * z), Math.round(vh / 2 - (cy - 16) * z));
+    const band = viewBand(vw, vh), bandH = Math.max(160, vh - band.top - band.bot);
+    const cx = followIn(B.x0, B.x1, sx + (roomCx - sx) * 0.15, vw / z), cy = followIn(B.y0, B.y1, sy - 30, bandH / z);
+    this.camera.position.set(Math.round(vw / 2 - cx * z), Math.round(band.top + bandH / 2 - cy * z));
     // 밤에는 방이 조금 어둡고 등불이 밝다
     const { h, m } = bangkokClock();
     const nf = nightFactor(h, m);

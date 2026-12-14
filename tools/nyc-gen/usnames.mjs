@@ -43,9 +43,9 @@ const PAT = {
   shop: [SU((x) => `${x} Goods`), WO((x) => `${x} General Store`)],
 };
 /** 구역 하나의 이름 짓기 — 같은 이름은 두 번 주지 않고, 같은 업종 안에서는 성 · 이름 · 낱말도 겹치지 않게 돌린다 */
-export function makeNamer() {
-  const used = new Set(), count = {}, bases = {};
-  let salt = 0;
+export function makeNamer(avoid = [], salt0 = 0) { // 194차: 다른 구역에서 이미 쓴 이름은 피한다 (매디슨스퀘어 ↔ 유니언스퀘어)
+  const used = new Set(avoid), count = {}, bases = {};
+  let salt = salt0;
   return (t) => {
     const pats = PAT[t] ?? PAT.shop;
     const seen = (bases[t] ??= new Set());

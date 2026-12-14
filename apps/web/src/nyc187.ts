@@ -125,6 +125,28 @@ export function nycProp(kind: string, v: number, o: number, night: boolean): Pro
         for (const [x, y] of [[8, 45], [52, 45]] as [number, number][]) { R(x - 1, y - 26, 2, 14, dim('#1e4a32')); ell(g, x, y - 29, 4.5, 4.5, night ? '#7affa8' : '#3aa86a'); ell(g, x - 1.2, y - 30.4, 1.6, 1.6, night ? '#e8fff0' : '#9ae0b8'); }
         R(18, 16, 24, 5, dim('#1a1a1a')); R(18, 16, 24, 1, dim('#ffffff', 0.2));
       });
+    case 'nytable': // 194차 보행 광장 탁자: 초록 철제 둥근 탁자 · 의자 둘 (o 1: 베이지 파라솔 · o 2: 의자 하나가 비스듬히 밀려나 있다)
+      return pic(44, 70, 22, 60, (R, g) => {
+        ell(g, 22, 60, 17, 5, 'rgba(0,0,0,0.24)');
+        const iron = dim('#2d5a3c'), dark = dim('#1f4029'), hi = dim('#4f8a62');
+        const chair = (x: number, y: number, back: -1 | 1) => { // 등받이 쪽(back): -1 왼쪽 · 1 오른쪽
+          R(x - 4, y - 8, 8, 2, iron); R(x - 4, y - 8, 8, 1, hi); // 앉는 판
+          R(x - 4, y - 6, 1, 7, dark); R(x + 3, y - 6, 1, 7, dark); R(x - 1, y - 6, 1, 6, dark); // 다리
+          const bx = back < 0 ? x - 5 : x + 4; R(bx, y - 17, 1, 11, iron); R(bx + (back < 0 ? 1 : -1), y - 17, 1, 1, hi);
+          for (let k = 0; k < 3; k++) R(back < 0 ? x - 5 : x + 1, y - 16 + k * 3, 4, 1, iron); // 등받이 살
+        };
+        chair(9, o === 2 ? 60 : 57, -1);
+        // 탁자: 둥근 철판 (가장자리 구멍 무늬) · 가운데 다리 · 십자 발
+        R(21, 42, 2, 14, dark); R(15, 55, 14, 2, dark); R(20, 54, 4, 2, iron);
+        ell(g, 22, 41, 11, 4, iron); ell(g, 22, 40.4, 11, 3.6, hi); ell(g, 22, 40.6, 9, 2.8, iron);
+        for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; R(22 + Math.cos(a) * 8.2, 40.6 + Math.sin(a) * 2.6, 1, 1, dark); }
+        chair(o === 2 ? 38 : 35, o === 2 ? 52 : 57, 1);
+        if (o === 1) { // 베이지 파라솔
+          R(21, 8, 2, 34, dim('#6a6a66'));
+          poly(g, [[22, 3], [2, 17], [42, 17]], dim('#e4d8bc')); poly(g, [[22, 3], [2, 17], [12, 17]], dim('#d2c4a4')); poly(g, [[22, 3], [32, 17], [42, 17]], dim('#d2c4a4'));
+          R(2, 17, 40, 2, dim('#bcae8e'));
+        } else ell(g, 25, 39.6, 2.2, 1.2, dim('#f4f0e6')); // 빈 종이컵 하나
+      });
     case 'nycart': // 노점 손수레 (핫도그 · 땅콩): 은빛 상자 · 노랑 파랑 줄무늬 파라솔
       return pic(40, 64, 20, 58, (R, g) => {
         ell(g, 20, 58, 16, 4, 'rgba(0,0,0,0.28)');

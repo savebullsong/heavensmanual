@@ -16,6 +16,7 @@ import { drawSanctum, drawMarbleShop, SANCT_TOP, drawPalaceGate, drawShipCenter 
 import { foldWingTexture, foldSuccWingTexture, FOLD_ANCHOR, wingTexture, cloudTexture, cloudStairTexture, heavenTowerTexture, terraceSkyTexture, hellPortalTexture, bedTexture, BED_ANCHOR, sleepBedTexture, SLEEP_ANCHOR, batWingTexture, hornTexture, devilTailTexture, succWingTexture, spadeTailTexture, SPADE_ANCHOR, demonArmTexture, ARM_PIVOT } from './heavengfx.ts';
 import { hellDecor } from './hellprops.ts';
 import { smithyChimney, puppetEyes } from './hellbuild.ts';
+import { viewBand, followIn } from './safearea.ts';
 import { Application, BlurFilter, ColorMatrixFilter, Container, Graphics, Matrix, Rectangle, RenderTexture, Sprite, Text, Texture, TilingSprite } from 'pixi.js';
 import { type Look } from './character.ts';
 import { beastHand } from './passgfx.ts';
@@ -8307,8 +8308,11 @@ export class WorldScene {
     this.criminalT = v;
   }
   private chaserDue: { t: number; monster: boolean; hp: number; w?: Walker; stay?: number; n?: number; pk?: 1 | 2; dmg?: number; speed?: number } | null = null;
+  /** 194차: 이 실내 방 그림이 차지하는 자리 (카메라가 방 경계까지 보이게 — 방 밖은 보이지 않게) */
+  private roomBox: { x0: number; y0: number; x1: number; y1: number } | null = null;
   private setupInterior(chaser: { monster: boolean; hp: number } | null) {
     const info = this.zone.interior!;
+    this.roomBox = null;
     // 밤이면 창밖이 어둡고 실내등이 따뜻하다 (들어갈 때의 방콕 시각)
     const { h: hh, m: mm } = bangkokClock();
     const nightIn = this.realm === 'hell' || (this.realm !== 'heaven' && nightFactor(hh, mm) > 0.5);
@@ -8318,6 +8322,7 @@ export class WorldScene {
       const rs = new Sprite(tex(room.canvas));
       rs.position.set(room.x, room.y);
       this.ground.addChild(rs);
+      this.roomBox = { x0: room.x, y0: room.y, x1: room.x + room.canvas.width, y1: room.y + room.canvas.height }; // 194차
       if (room.txt) { // 175차: 벽 · 바닥의 글씨(출발 안내판 · 국 이름 · 번호 …)는 3배 판을 1/3로 얹는다 — 1배 글씨가 휴대폰에서 5배로 늘어나 흐렸다
         const tt = Texture.from(room.txt.canvas); tt.source.scaleMode = 'linear';
         const ts = new Sprite(tt); ts.position.set(room.x + room.txt.x, room.y + room.txt.y); ts.scale.set(1 / room.txt.k);
@@ -10651,7 +10656,7 @@ export class WorldScene {
   }
   private setupNyc() {
     const z = this.zone, N = z.ny;
-    if (!N || z.interior || this.realm !== 'real') return;
+    if (!N || z.interior || this.realm !== 'real' || N.quiet) return; // 194차: 매디슨스퀘어는 조용한 공원 — 시위 · 팻말은 유니언스퀘어에만
     this.nyPeople = []; this.nyCrowd = []; this.nyProtest = null;
     const P = N.park, taken = new Set<string>();
     // 일곱 사람 (반정부 시위대는 셋이 한 무리): 공원 길 여기저기 — 늘 같은 자리에서 시작한다
@@ -18508,7 +18513,7 @@ export class WorldScene {
     this.cutscene = false;
   }
   /** 157차 공사 중인 맨홀: 도시마다 세 곳 (구역마다 몇 개인지) — 그 칸은 막혀 있고, 누르면 곁에 선다 */
-  private static readonly MANHOLES: Record<string, number> = { 'bkk-soi20-33': 1, 'bkk-asok': 1, 'bkk-nana': 1, 'seoul-gangnam': 2, 'seoul-yeoksam': 1, 'hk-causeway': 2, 'hk-harbour': 1, 'nyc-union': 2 }; // 187차 뉴욕: 김이 오르는 공사 맨홀 둘
+  private static readonly MANHOLES: Record<string, number> = { 'bkk-soi20-33': 1, 'bkk-asok': 1, 'bkk-nana': 1, 'seoul-gangnam': 2, 'seoul-yeoksam': 1, 'hk-causeway': 2, 'hk-harbour': 1, 'nyc-union': 2, 'nyc-madison': 1 }; // 194차 매디슨스퀘어 하나 // 187차 뉴욕: 김이 오르는 공사 맨홀 둘
   private manholes: [number, number][] = [];
   private setupManholes(dec: Prop[] = []) {
     this.manholes = [];
@@ -20313,6 +20318,20 @@ export class WorldScene {
       this.vistaLook += (want - this.vistaLook) * Math.min(1, realDt * 2.2);
       lift += this.vistaLook;
     }
+    // 194차: 실내는 방 경계까지 정확히 — 보이는 띠(위 막대 아래 · 휴대폰 아래 단추 위)에 방이 들어오면 방 가운데,
+    //   크면 지금 보던 자리를 따르되 방 밖(검은 빈칸)은 보이지 않게 · 벽 끝에 다가가면 그 벽의 경계가 화면 안에 (염소대왕의 방은 거인을 보는 시선 그대로)
+    if (this.zone.interior && this.roomBox && this.zone.interior.kind !== 'goatroom') {
+      const B = this.roomBox, zr = this.wantZoom(), band = viewBand(vw, vh), bandH = Math.max(160, vh - band.top - band.bot);
+      // 내 둘레는 늘 보이게 (가로 R · 위 Ru · 아래 Rd) — 벽에 다가가면 그 벽까지 화면에 들어온다
+      const hw = vw / 2 / zr, R = Math.min(hw * 0.9, 150);
+      cpx = Math.max(px + R - hw, Math.min(px - R + hw, cpx));
+      cpx = followIn(B.x0, B.x1, cpx, vw / zr);
+      const base = vh / 2 + 20 + lift; // 화면 y = base + (세계 y - cpy) × 배율
+      const up = (base - band.top) / zr, down = (vh - band.bot - base) / zr, Ru = Math.min(up * 0.9, 170), Rd = Math.min(down * 0.9, 110);
+      cpy = Math.max(py + Rd - down, Math.min(py - Ru + up, cpy));
+      if ((B.y1 - B.y0) * zr <= bandH) cpy = (B.y0 + B.y1) / 2 - (band.top + bandH / 2 - base) / zr;
+      else cpy = Math.max(B.y1 - down, Math.min(B.y0 + up, cpy));
+    }
     const zw = this.wantZoom();
     if (zw !== this.zoom) { this.zoom = zw; this.camera.scale.set(zw); this.lights.scale.set(zw); this.talkLayer.scale.set(zw); this.cullT = 0; this.crispT = 0; if (this.zone.buildings.some((q) => q.cat === 'staffdoor')) this.clearBuildings(); } // 96차: 팻말 해상도를 새 배율에 맞춘다
     const z = this.zoom;
@@ -20371,7 +20390,7 @@ export class WorldScene {
     this.updateFires(dt); // 46차
     this.updateSmoke(dt); // 160차 파리 연기
     if (this.zone.paris && this.realm === 'real' && !this.zone.interior) this.updateParis(dt); // 162차 파리 사람들
-    if (this.zone.ny && this.realm === 'real' && !this.zone.interior) this.updateNyc(dt); // 187차 뉴욕 시위 · 팻말
+    if (this.zone.ny && !this.zone.ny.quiet && this.realm === 'real' && !this.zone.interior) this.updateNyc(dt); // 187차 뉴욕 시위 · 팻말
     if (this.zooAnimals.length) this.updateZoo(dt); // 46차
     if (this.pods.length) this.updatePod(dt); // 92차 회당 부활 칸 문 · 93차 샤워존
     if (this.zone.hell && !this.zone.interior && this.hooks.dropList) { this.dropPollT -= dt; if (this.dropPollT <= 0) { this.dropPollT = 8; void this.syncDrops(); } }

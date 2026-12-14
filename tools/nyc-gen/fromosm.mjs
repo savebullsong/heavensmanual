@@ -136,7 +136,8 @@ const M = 6;
 const json = {
   v: 2, id: 'nyc-union', W, H, tileMeters: full.tileMeters, codes: full.codes, types: full.types, tiles,
   buildings: list, props, lanes, door, spawn: door, shop: true, city: 'nyc',
-  edges: { w: null, e: null, c: door.j, i0: M, i1: W - M, j0: M, j1: H - M },
+  edges: { w: null, e: 'nyc-madison', c: door.j, i0: M, i1: W - M, j0: M, j1: H - M }, // 194차: 동쪽(북쪽) 끝으로 걸어 나가면 매디슨스퀘어
+  origin: { i: 0, j: 0 }, // 194차: 매디슨스퀘어(origin i 146 · j −31)와 칸을 맞춘다
   ny: { park, south, north, statue: statue ? [statue.i, statue.j] : null, books: books ? [books.i0, books.j0, books.w, books.d] : null },
   attribution: full.attribution,
 };
