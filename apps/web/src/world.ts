@@ -1754,6 +1754,7 @@ export class WorldScene {
     }
     if (!this.zone.city) this.placeDeck(); // 57차: 서울 2호선은 땅 밑 — 고가 상판 없음 (113차: 홍콩은 캐널 로드 고가를 따로)
     if (!this.zone.interior) { if (this.zone.city === 'seoul') this.placeSeoulLandmarks(); else if (this.zone.city === 'hk') this.placeHk(); else this.placeLandmarks(); }
+    if (!this.zone.interior) this.placeShopGlow(); // 197차 우주새 진열창 · 유리문의 불빛
     this.placeOpenFences(); // 130차
   }
 
@@ -1887,6 +1888,19 @@ export class WorldScene {
     for (const st of this.zone.stations ?? []) {
       const nm = L.krStations[st.key as keyof typeof L.krStations];
       if (nm) this.landmarkSpots.push({ i: st.i, j: st.j, r: 18, name: nm[0], sub: nm[1], t: 0 });
+    }
+  }
+  /** 197차: 우주새 1층 불빛 — 현실은 밤에 진열창 · 유리문이 따뜻하게 (지옥은 늘 · 창을 막은 층이 많아 유리문만) · 문은 가운데 칸 */
+  private placeShopGlow() {
+    const b = this.zone.buildings.find((x) => x.cat === 'ujusae');
+    if (!b || this.realm === 'heaven') return;
+    const j1 = b.j0 + b.d, dc = b.i0 + Math.floor(b.w / 2) + 0.5;
+    const spots: [number, number][] = this.zone.hell ? [[dc, 0.4]] : [[dc, 0.36]]; // 셋이 겹치면 불난 듯 번져 보여 작게
+    if (!this.zone.hell) { if (dc - b.i0 > 1) spots.push([b.i0 + (dc - 0.45 - b.i0) / 2, 0.34]); if (b.i0 + b.w - dc > 1) spots.push([dc + 0.45 + (b.i0 + b.w - dc - 0.45) / 2, 0.34]); }
+    for (const [ii, k] of spots) {
+      const gl = new Sprite(this.glowTex()); gl.anchor.set(0.5); gl.scale.set(k); gl.tint = 0xffc070;
+      const [x, y] = iso(ii, j1 + 0.12); gl.position.set(x, y - 20); gl.blendMode = 'add';
+      this.lights.addChild(gl); this.glows.push({ s: gl, i: Math.floor(ii), j: j1 });
     }
   }
   private placeLandmarks() {
@@ -2545,11 +2559,11 @@ export class WorldScene {
     const lmk = (b as { lmk?: LandmarkBuild }).lmk;
     const bbd = b.cat === 'billboard' ? drawBillboardTower(b, (b as { bb?: 'L' | 'R' }).bb ?? 'L', this.night === 1, dictFor(((sl) => (sl && sl !== 'zh' ? sl : lang()))(this.signLocal())).bbDesk) : null; // 83차 광고판 빌딩
     let viaKit = false; // 115차: 거리 상가 그림으로 그렸는가 (걷어낼 수 있는 건물)
-    const d = bbd ? { canvas: bbd.canvas, x: bbd.x, y: bbd.y, txt: bbd.txt } : b.cat === 'adstand' ? (this.zone.hell ? drawHellStand(b) : drawAdStand(b)) : lmk && this.realm === 'real' ? landmarkBuildingCanvas(b, lmk, this.night === 1) : dal ? drawDalHouse(b, this.night === 1, b.cat === 'home', !!b.yunae, snowy) : b.cat === 'palace' ? drawPalaceGate(b, this.nameOf(b) ?? '') : b.cat === 'shipctr' ? drawShipCenter(b, this.nameOf(b) ?? '') : b.cat === 'post' && this.realm === 'heaven' ? drawMarbleShop(b, this.nameOf(b) ?? '') : b.cat === 'attraction' ? drawAttraction(b) : b.cat === 'sanct' ? drawSanctum(b) : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel' || b.cat === 'hbath' || b.cat === 'hwc') && !this.zone.interior ? drawMarbleShop(b, this.nameOf(b)) : b.cat === 'ujusae' ? (hf ? drawYuhwang(b, hf) : this.realm === 'heaven' ? drawCosmicBirdHeaven(b) : drawCosmicBird(b, this.night === 1)) : b.cat === 'hbank' ? drawHellBank(b, hf || 1) : b.cat === 'hymnhall' ? drawHymnHall(b, hf || 13) : b.cat === 'atone' ? drawAtone(b, hf || 1) : b.cat === 'upgate' ? drawUpGate(b, hf || 4, this.upGateOpen()) : b.cat === 'staffdoor' ? drawStaffDoor(b, hf || 1, t().staffDoorSign) : b.cat === 'rebirth' ? drawRebirthGate(b) : b.cat === 'loan' ? drawLoanHouse(b) : hellTheme ? drawHellStructure(b, hellTheme, true) : kitOk ? ((viaKit = true), this.kitDraw(b)) : drawBuilding(b, this.signOf(b)[0], this.night === 1);
+    const d = bbd ? { canvas: bbd.canvas, x: bbd.x, y: bbd.y, txt: bbd.txt } : b.cat === 'adstand' ? (this.zone.hell ? drawHellStand(b) : drawAdStand(b)) : lmk && this.realm === 'real' ? landmarkBuildingCanvas(b, lmk, this.night === 1) : dal ? drawDalHouse(b, this.night === 1, b.cat === 'home', !!b.yunae, snowy) : b.cat === 'palace' ? drawPalaceGate(b, this.nameOf(b) ?? '') : b.cat === 'shipctr' ? drawShipCenter(b, this.nameOf(b) ?? '') : b.cat === 'post' && this.realm === 'heaven' ? drawMarbleShop(b, this.nameOf(b) ?? '') : b.cat === 'attraction' ? drawAttraction(b) : b.cat === 'sanct' ? drawSanctum(b) : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel' || b.cat === 'hbath' || b.cat === 'hwc') && !this.zone.interior ? drawMarbleShop(b, this.nameOf(b)) : b.cat === 'ujusae' ? (hf ? drawYuhwang(b, hf, t().hellShop) : this.realm === 'heaven' ? drawCosmicBirdHeaven(b, t().shopName) : drawCosmicBird(b, this.night === 1, t().shopName)) : b.cat === 'hbank' ? drawHellBank(b, hf || 1) : b.cat === 'hymnhall' ? drawHymnHall(b, hf || 13) : b.cat === 'atone' ? drawAtone(b, hf || 1) : b.cat === 'upgate' ? drawUpGate(b, hf || 4, this.upGateOpen()) : b.cat === 'staffdoor' ? drawStaffDoor(b, hf || 1, t().staffDoorSign) : b.cat === 'rebirth' ? drawRebirthGate(b) : b.cat === 'loan' ? drawLoanHouse(b) : hellTheme ? drawHellStructure(b, hellTheme, true) : kitOk ? ((viaKit = true), this.kitDraw(b)) : drawBuilding(b, this.signOf(b)[0], this.night === 1);
     return { d, bbd, viaKit, night: this.night, low: this.low };
   }
   private makeBuilding(b: Building, pre?: BuildDraw): BView {
-    if (!bldArtLoad && (b.cat === 'ujusae' || b.cat === 'loan')) loadBuildingArt().then((any) => { if (any && !this.root.destroyed) this.clearBuildings(); }); // 바꾼 건물 그림이 오면 다시 세운다
+    if (!bldArtLoad && b.cat === 'loan') loadBuildingArt().then((any) => { if (any && !this.root.destroyed) this.clearBuildings(); }); // 바꾼 건물 그림이 오면 다시 세운다
     const hellTheme = this.zone.hell ? floorDef(this.zone.hell.floor).theme : null;
     const hf = this.zone.hell?.floor ?? 0;
     // 24차 서울 달동네: 낮은 벽돌집과 내 집은 따로 그린다
@@ -2564,7 +2578,7 @@ export class WorldScene {
     // 17차: 지옥 건물마다 층의 흔적 (1층 화산재 · 2층 이끼와 진흙 · 3층 핏빛과 홍등). 유황새는 따로 그린다, 환생 로비는 홀로 멀쩡하다
     if (hf && b.cat !== 'ujusae' && b.cat !== 'rebirth' && b.cat !== 'upgate' && b.hk !== 'capsule') d = { ...d, canvas: weatherHell(d.canvas, hf, b.i0 * 31 + b.j0 * 17, { lanterns: !['carcass', 'bonepile', 'guts', 'idol', 'smithy'].includes(b.hk ?? '') }) };
     // 관리자가 갈아 끼운 그림 (같은 크기 또는 2배)
-    const art0 = b.cat === 'ujusae' && hf ? BLD_ART[`bld-hell-${hf}`] : b.cat === 'ujusae' && this.realm === 'heaven' ? BLD_ART['bld-ujusae-heaven'] : b.cat === 'ujusae' ? (this.night === 1 ? BLD_ART['bld-ujusae-night'] ?? BLD_ART['bld-ujusae'] : BLD_ART['bld-ujusae']) : b.cat === 'loan' ? BLD_ART['bld-loan'] : undefined;
+    const art0 = b.cat === 'loan' ? BLD_ART['bld-loan'] : undefined; // 197차: 우주새 · 유황새는 새 기본 그림(3×2)만 — 올린 도트 그림은 크기가 기본 그림과 같거나 정확히 두 배일 때만 쓰였는데, 맞지 않아 모두 버려지고 있었다
     const k = art0 ? (art0.width === d.canvas.width * 2 && art0.height === d.canvas.height * 2 ? 2 : art0.width === d.canvas.width && art0.height === d.canvas.height ? 1 : 0) : 0;
     const art = art0 && k ? snappedArt(art0, d.canvas, k) : art0; // 76차: 아래쪽 투명 줄 때문에 떠 보이던 것 — 기본 그림의 땅 줄에 붙인다
     if (art && k === 2) { const c1 = document.createElement('canvas'); c1.width = d.canvas.width; c1.height = d.canvas.height; const g1 = c1.getContext('2d')!; g1.imageSmoothingEnabled = false; g1.drawImage(art, 0, 0, c1.width, c1.height); d = { ...d, canvas: c1 }; }

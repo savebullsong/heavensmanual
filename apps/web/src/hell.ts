@@ -907,28 +907,28 @@ export function hellZone(floor: number): Zone {
   type Slot = [number, number, number, number, number, Building['cat'], HellBuildKind?, ('left' | 'right')?];
   // 17차: 들어갈 수 없는 집은 없앴다. 대신 층마다 다른 조형물 — 1층 재의 악마상(엎드려 비는 영혼들) · 2층 굶주린 아가리 · 3층 피의 저울
   const LAYOUT: Record<Theme, Slot[]> = {
-    ash: [[-1, -10, 2, 2, 58, 'ujusae', undefined, 'left'], [6, -10, 3, 3, 60, 'hbank', undefined, 'left'], [-10, -7, 3, 3, 64, 'atone', undefined, 'left'], [-11, 3, 3, 3, 150, 'generic', 'idol'],
+    ash: [[-1, -10, 3, 2, 58, 'ujusae', undefined, 'left'], [6, -10, 3, 3, 60, 'hbank', undefined, 'left'], [-10, -7, 3, 3, 64, 'atone', undefined, 'left'], [-11, 3, 3, 3, 150, 'generic', 'idol'],
       [5, 5, 2, 1, 30, 'generic', 'butcher'], [8, 4, 2, 1, 30, 'generic', 'butcher'], [-6, 9, 2, 1, 26, 'generic', 'stall'], [-2, 9, 2, 1, 26, 'generic', 'stall'], [9, -2, 1, 2, 26, 'generic', 'stall'], [2, 9, 2, 1, 26, 'generic', 'stall']],
-    swamp: [[-1, -7, 2, 2, 58, 'ujusae', undefined, 'left'], [4, -8, 3, 3, 58, 'hbank', undefined, 'left'], [-8, -6, 3, 3, 60, 'atone', undefined, 'left'], [-7, 2, 3, 3, 46, 'generic', 'idol'],
+    swamp: [[-1, -7, 3, 2, 58, 'ujusae', undefined, 'left'], [4, -8, 3, 3, 58, 'hbank', undefined, 'left'], [-8, -6, 3, 3, 60, 'atone', undefined, 'left'], [-7, 2, 3, 3, 46, 'generic', 'idol'],
       [-4, 6, 2, 1, 24, 'generic', 'stall'], [6, 0, 1, 2, 24, 'generic', 'stall']],
     // 49차: 3~5층 마을을 넓히고(반지름 11) 은행 · 회당 · 대부소 · 조형물을 키웠다 (우주새 자리 그림 칸은 그대로 2×2)
-    market: [[-1, -9, 2, 2, 58, 'ujusae', undefined, 'left'], [4, -9, 4, 3, 70, 'loan', undefined, 'left'], [-9, -9, 3, 3, 60, 'hbank', undefined, 'left'], [-9, 2, 3, 3, 60, 'atone', undefined, 'left'],
+    market: [[-1, -9, 3, 2, 58, 'ujusae', undefined, 'left'], [4, -9, 4, 3, 70, 'loan', undefined, 'left'], [-9, -9, 3, 3, 60, 'hbank', undefined, 'left'], [-9, 2, 3, 3, 60, 'atone', undefined, 'left'],
       [4, 4, 2, 1, 28, 'generic', 'butcher'], [-4, 7, 2, 1, 24, 'generic', 'stall'], [7, -2, 1, 2, 24, 'generic', 'stall'], [-4, -3, 3, 3, 84, 'generic', 'idol']],
     // 4층 용광로: 대부소 없이 · 쇠를 두드리는 대장간 노점 · 가운데 큰 모루 조형물
-    forge: [[-1, -9, 2, 2, 58, 'ujusae', undefined, 'left'], [5, -9, 3, 3, 60, 'hbank', undefined, 'left'], [-9, -9, 3, 3, 60, 'atone', undefined, 'left'],
+    forge: [[-1, -9, 3, 2, 58, 'ujusae', undefined, 'left'], [5, -9, 3, 3, 60, 'hbank', undefined, 'left'], [-9, -9, 3, 3, 60, 'atone', undefined, 'left'],
       [4, 4, 2, 1, 28, 'generic', 'butcher'], [-4, 7, 2, 1, 24, 'generic', 'stall'], [7, -2, 1, 2, 24, 'generic', 'stall'], [-9, 2, 1, 2, 24, 'generic', 'stall'], [-4, -3, 3, 3, 84, 'generic', 'idol']], // 44차: 칼드렉의 대장간은 서쪽 광산으로
     // 43차 5층: 가운데 큰 가면 조형물 · 인형술사 마리의 작은 공방 (수백 개의 인형이 진열되었다)
-    mask: [[-1, -9, 2, 2, 58, 'ujusae', undefined, 'left'], [5, -9, 3, 3, 60, 'hbank', undefined, 'left'], [-9, -9, 3, 3, 60, 'atone', undefined, 'left'],
+    mask: [[-1, -9, 3, 2, 58, 'ujusae', undefined, 'left'], [5, -9, 3, 3, 60, 'hbank', undefined, 'left'], [-9, -9, 3, 3, 60, 'atone', undefined, 'left'],
       [4, 4, 2, 1, 28, 'generic', 'butcher'], [-4, 7, 2, 1, 24, 'generic', 'stall'], [7, -2, 1, 2, 24, 'generic', 'stall'], [-9, 2, 1, 2, 24, 'generic', 'stall'], [-4, -3, 3, 3, 96, 'generic', 'idol']], // 44차: 마리의 공방은 들판 구석에 숨었다
     // 59차 6층: 가운데 깨진 큰 거울 조형물 · 7층: 가운데 거대한 자물쇠와 사슬 조형물
-    mirror: [[-1, -9, 2, 2, 58, 'ujusae', undefined, 'left'], [5, -9, 3, 3, 60, 'hbank', undefined, 'left'], [-9, -9, 3, 3, 60, 'atone', undefined, 'left'],
+    mirror: [[-1, -9, 3, 2, 58, 'ujusae', undefined, 'left'], [5, -9, 3, 3, 60, 'hbank', undefined, 'left'], [-9, -9, 3, 3, 60, 'atone', undefined, 'left'],
       [4, 4, 2, 1, 28, 'generic', 'butcher'], [-4, 7, 2, 1, 24, 'generic', 'stall'], [7, -2, 1, 2, 24, 'generic', 'stall'], [-9, 2, 1, 2, 24, 'generic', 'stall'], [-4, -3, 3, 3, 120, 'generic', 'idol']],
-    prison: [[-1, -9, 2, 2, 58, 'ujusae', undefined, 'left'], [5, -9, 3, 3, 60, 'hbank', undefined, 'left'], [-9, -9, 3, 3, 60, 'atone', undefined, 'left'],
+    prison: [[-1, -9, 3, 2, 58, 'ujusae', undefined, 'left'], [5, -9, 3, 3, 60, 'hbank', undefined, 'left'], [-9, -9, 3, 3, 60, 'atone', undefined, 'left'],
       [4, 4, 2, 1, 28, 'generic', 'butcher'], [-4, 7, 2, 1, 24, 'generic', 'stall'], [7, -2, 1, 2, 24, 'generic', 'stall'], [-9, 2, 1, 2, 24, 'generic', 'stall'], [-4, -3, 3, 3, 104, 'generic', 'idol']],
     // 60차 8층: 가운데 사슴뿔과 머리뼈로 쌓은 사냥 토템 · 9층: 가운데 무너진 시계탑
-    forest: [[-1, -9, 2, 2, 58, 'ujusae', undefined, 'left'], [5, -9, 3, 3, 60, 'hbank', undefined, 'left'], [-9, -9, 3, 3, 60, 'atone', undefined, 'left'],
+    forest: [[-1, -9, 3, 2, 58, 'ujusae', undefined, 'left'], [5, -9, 3, 3, 60, 'hbank', undefined, 'left'], [-9, -9, 3, 3, 60, 'atone', undefined, 'left'],
       [4, 4, 2, 1, 28, 'generic', 'butcher'], [-4, 7, 2, 1, 24, 'generic', 'stall'], [7, -2, 1, 2, 24, 'generic', 'stall'], [-9, 2, 1, 2, 24, 'generic', 'stall'], [-4, -3, 3, 3, 130, 'generic', 'idol']],
-    clock: [[-1, -9, 2, 2, 58, 'ujusae', undefined, 'left'], [5, -9, 3, 3, 60, 'hbank', undefined, 'left'], [-9, -9, 3, 3, 60, 'atone', undefined, 'left'],
+    clock: [[-1, -9, 3, 2, 58, 'ujusae', undefined, 'left'], [5, -9, 3, 3, 60, 'hbank', undefined, 'left'], [-9, -9, 3, 3, 60, 'atone', undefined, 'left'],
       [4, 4, 2, 1, 28, 'generic', 'butcher'], [-4, 7, 2, 1, 24, 'generic', 'stall'], [7, -2, 1, 2, 24, 'generic', 'stall'], [-9, 2, 1, 2, 24, 'generic', 'stall'], [-4, -3, 3, 3, 170, 'generic', 'idol']],
     // 60차 3단계 (마을 없음 — 유황새는 위층 길 계단 대기소에 · 속죄의 제단은 아래층 계단 대기소에): 10층 악마 장터와 몰로의 고물상 · 11층 거대한 서고 · 12층 레갈의 깃발 회관 · 13층 검은 옥좌
     rot: [[4, 4, 2, 1, 28, 'generic', 'butcher'], [-4, 7, 2, 1, 24, 'generic', 'stall'], [7, -2, 1, 2, 24, 'generic', 'stall'], [-9, 2, 1, 2, 24, 'generic', 'stall'], [5, -8, 1, 2, 24, 'generic', 'stall'], [-4, -3, 3, 3, 110, 'generic', 'idol'], [-10, -9, 4, 3, 64, 'generic', 'junkyard']],
@@ -949,13 +949,13 @@ export function hellZone(floor: number): Zone {
     const want: Record<number, [number, number]> = { 10: [C.i + 7, C.j + 4], 11: [SD.i + 4, SD.j - 2], 12: [C.i + 6, C.j + 3], 13: [SU.i + 6, SU.j + 2] }; // 13층: 위층 문을 가리지 않게 대기소 동쪽
     const [ti, tj] = want[floor] ?? [SU.i + 2, SU.j - 1];
     const okAt = (i0: number, j0: number) => {
-      for (let j = j0 - 1; j <= j0 + 3; j++) for (let i = i0 - 1; i <= i0 + 2; i++) { const t2 = at(i, j); if (t2 === TI.block || t2 === TI.water || t2 < 0) return false; }
-      return !buildings.some((b) => i0 - 1 < b.i0 + b.w && i0 + 3 > b.i0 && j0 - 1 < b.j0 + b.d && j0 + 3 > b.j0);
+      for (let j = j0 - 1; j <= j0 + 3; j++) for (let i = i0 - 1; i <= i0 + 3; i++) { const t2 = at(i, j); if (t2 === TI.block || t2 === TI.water || t2 < 0) return false; } // 197차 3×2
+      return !buildings.some((b) => i0 - 1 < b.i0 + b.w && i0 + 4 > b.i0 && j0 - 1 < b.j0 + b.d && j0 + 3 > b.j0);
     };
     let best: [number, number] = [SU.i + 2, SU.j - 1], bd = Infinity;
     for (let j0 = tj - 6; j0 <= tj + 6; j0++) for (let i0 = ti - 6; i0 <= ti + 6; i0++) { if (!okAt(i0, j0)) continue; const d = Math.hypot(i0 - ti, j0 - tj); if (d < bd) { bd = d; best = [i0, j0]; } }
-    shop = { i0: best[0], j0: best[1], w: 2, d: 2, h: 58, cat: 'ujusae', sign: 'left', color: '#3a2a2a' };
-    for (let j = best[1]; j <= best[1] + 3; j++) for (let i = best[0] - 1; i <= best[0] + 2; i++) if (at(i, j) === TI.park || at(i, j) === TI.lot) set(i, j, j >= best[1] + 2 ? 'walk' : 'lot');
+    shop = { i0: best[0], j0: best[1], w: 3, d: 2, h: 58, cat: 'ujusae', sign: 'left', color: '#3a2a2a' };
+    for (let j = best[1]; j <= best[1] + 3; j++) for (let i = best[0] - 1; i <= best[0] + 3; i++) if (at(i, j) === TI.park || at(i, j) === TI.lot) set(i, j, j >= best[1] + 2 ? 'walk' : 'lot');
     buildings.push(shop);
     // 142차: 13층 속죄의 회당은 위층 대기소(쉼터) 서쪽으로 — 아래층 대기소 곁이면 되살아나 문을 나서자마자 14층 문 앞(인시토르의 자리)이었다
     let ag: [number, number] = [SD.i - 6, SD.j - 1];

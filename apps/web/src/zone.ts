@@ -250,7 +250,27 @@ export function inFoot(f: [number, number][], x: number, y: number): boolean {
   }
   return inn;
 }
+/**
+ * 197차: 우주새를 2×2에서 3×2(앞면이 긴 직사각형)로 — 오른쪽(+i) 한 줄이 비어 있으면 넓힌다 (문 칸 i0+1은 그대로).
+ * 막혔으면(건물 · 찻길 · 물 · 소품) 그대로 둔다 — 어느 지도를 다시 만들어도 같은 규칙이라 지도 파일은 고치지 않는다
+ */
+export function widenShop(z: { W: number; H: number; tiles: Uint8Array; buildings: Building[]; props: Prop[] }): boolean {
+  const b = z.buildings.find((x) => x.cat === 'ujusae');
+  if (!b || b.w !== 2 || b.d !== 2) return false;
+  const i = b.i0 + 2;
+  if (i >= z.W) return false;
+  for (let j = b.j0; j < b.j0 + b.d; j++) {
+    if (j < 0 || j >= z.H) return false;
+    const t = TYPES[z.tiles[j * z.W + i]];
+    if (t !== 'lot' && t !== 'walk' && t !== 'park' && t !== 'block') return false;
+    if (z.buildings.some((o) => o !== b && i >= o.i0 && i < o.i0 + o.w && j >= o.j0 && j < o.j0 + o.d)) return false;
+    if (z.props.some((p) => p.i === i && p.j === j)) return false;
+  }
+  b.w = 3;
+  return true;
+}
 export function finalize(z: Omit<Zone, 'blocked'>): Zone {
+  if (!z.interior) widenShop(z as unknown as Parameters<typeof widenShop>[0]); // 197차 우주새 3×2
   const blocked = new Uint8Array(z.W * z.H);
   for (let k = 0; k < blocked.length; k++) {
     const t = TYPES[z.tiles[k]];

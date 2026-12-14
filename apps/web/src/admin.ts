@@ -16,6 +16,7 @@ import { HELL_LOOT, ITEMS, itemGroup, byItemGroup, realRareTable, type ItemDef }
 import { DROP_DEFAULT, REAL_DROP_DEFAULT, BANK_DEFAULT, LIVRET_SCHED, XCHW_DEFAULT, XCH_WON as WON, HUNGER_DEFAULT, dropDefaultAt } from './cfgdefaults.ts';
 import { groundRow, snapToGround } from './bldsnap.ts';
 import type { Lang } from './i18n.ts';
+import { t as tr } from './i18n.ts';
 import { DEFAULTS, DOC_TITLE, CONTACT_DEFAULT, EFFECTIVE_DEFAULT, type LegalCfg, type LegalDoc, type Company } from './legaltext.ts';
 import type { PageLang } from './abouttext.ts';
 
@@ -77,23 +78,23 @@ const NAMES0: Partial<Record<PortraitSlot, { name: string; where: string }>> = {
   'sprite-vendor-hotel': { name: '지옥 지옥호텔 지배인', where: '지옥 휴식 마을 좌판 앞 · 붉은 조끼 · 서 있는 모습 (왼쪽 아래를 봄 · 오른쪽 아래는 좌우 뒤집기 · 장사 차림까지 그려 넣기)' },
   'sprite-vendor-smith': { name: '지옥 대장장이', where: '지옥 휴식 마을 좌판 앞 · 그을린 가죽 앞치마 · 망치 (4층은 칼드렉 전용 몸) · 서 있는 모습 (왼쪽 아래를 봄 · 오른쪽 아래는 좌우 뒤집기 · 장사 차림까지 그려 넣기)' },
   'sprite-talus': { name: '탈루스', where: '지옥 2층 들판 · 산탄총을 든 채 서 있는 모습 (왼쪽 아래를 봄 · 오른쪽 아래는 좌우 뒤집기 · 총을 쏠 때는 구운 그림)' },
-  'bld-ujusae': { name: '우주새 건물 · 낮', where: '현실·천국의 우주새 · 땅 타일 2×2장 위' },
-  'bld-ujusae-night': { name: '우주새 건물 · 밤', where: '창에 불이 켜진 밤 모습 (비워 두면 낮 그림을 밤에도 씀)' },
-  'bld-ujusae-heaven': { name: '우주새 건물 · 천국', where: '천국의 우주새 (늘 낮) · 땅 타일 2×2장 위 · 비워 두면 볕에 바랜 흰·금빛 기본 그림' },
+  'bld-ujusae': { name: '우주새 건물 · 낮', where: '현실·천국의 우주새 · 땅 타일 3×2장 위 — 197차부터 게임에 쓰지 않음 (새 기본 그림)' },
+  'bld-ujusae-night': { name: '우주새 건물 · 밤', where: '창에 불이 켜진 밤 모습 (비워 두면 낮 그림을 밤에도 씀) — 197차부터 게임에 쓰지 않음 (새 기본 그림)' },
+  'bld-ujusae-heaven': { name: '우주새 건물 · 천국', where: '천국의 우주새 (늘 낮) · 땅 타일 3×2장 위 · 비워 두면 볕에 바랜 흰·금빛 기본 그림 — 197차부터 게임에 쓰지 않음 (새 기본 그림)' },
   'bld-loan': { name: '베스크 대부소', where: '지옥 3층 피의 시장 마을 · 땅 타일 3×2장 위' },
-  'bld-hell-1': { name: '유황새 · 지옥 1층', where: '재의 문턱 마을 (그을음·재 더미) · 땅 타일 2×2장 위' },
-  'bld-hell-2': { name: '유황새 · 지옥 2층', where: '굶주림의 늪 마을 (진흙·이끼·판자 창) · 땅 타일 2×2장 위' },
-  'bld-hell-3': { name: '유황새 · 지옥 3층', where: '피의 시장 마을 (금 간 벽·봉랍·붉은 등롱) · 땅 타일 2×2장 위' },
-  'bld-hell-4': { name: '유황새 · 지옥 4층', where: '비명의 용광로 마을 (그을음·쇳물빛 실금·쇠사슬·찌꺼기 더미) · 땅 타일 2×2장 위' },
-  'bld-hell-5': { name: '유황새 · 지옥 5층', where: '가면의 도시 마을 (분칠한 흰 벽·벽에 걸린 가면·흰 종이 등불) · 땅 타일 2×2장 위' },
-  'bld-hell-6': { name: '유황새 · 지옥 6층', where: '거울 미궁 마을 (은박 거울 벽·수은 웅덩이·유리 조각) · 땅 타일 2×2장 위' },
-  'bld-hell-7': { name: '유황새 · 지옥 7층', where: '사슬의 감옥해 마을 (젖은 검은 돌·녹물·쇠창살·사슬) · 땅 타일 2×2장 위' },
-  'bld-hell-8': { name: '유황새 · 지옥 8층', where: '검은 사냥숲 마을 (젖은 검은 벽·검은 이끼·처마의 짐승 가죽·사슴뿔·빛버섯 그루터기) · 땅 타일 2×2장 위' },
-  'bld-hell-9': { name: '유황새 · 지옥 9층', where: '멈춘 시간의 도시 마을 (먼지 앉은 벽·놋쇠 푸른 녹·처마 밑 멈춘 벽시계·떠오르다 멈춘 먼지) · 땅 타일 2×2장 위' },
-  'bld-hell-10': { name: '유황새 · 지옥 10층', where: '부패의 궁정 (곰팡이 꽃·썩은 금박·얼룩진 연회 식탁보·잡동사니 자루·파리 떼·녹은 초) · 땅 타일 2×2장 위' },
-  'bld-hell-11': { name: '유황새 · 지옥 11층', where: '무명의 서고 (이름 칸이 빈 벽보·흘러내린 먹물·책 더미·처마의 종이 쪽지·큰 깃펜) · 땅 타일 2×2장 위' },
-  'bld-hell-12': { name: '유황새 · 지옥 12층', where: '왕관 없는 황궁 (벗겨진 금칠·갈라진 대리석·망한 나라의 깃발 셋·비스듬한 왕관 간판·바랜 붉은 융단) · 땅 타일 2×2장 위' },
-  'bld-hell-13': { name: '유황새 · 지옥 13층', where: '심연의 옥좌 (빛을 먹은 검은 벽·보랏빛 금·떠오른 돌조각·별 부스러기·보랏빛 등롱) · 땅 타일 2×2장 위' },
+  'bld-hell-1': { name: '유황새 · 지옥 1층', where: '재의 문턱 마을 (그을음·재 더미) · 땅 타일 3×2장 위 — 197차부터 게임에 쓰지 않음 (새 기본 그림)' },
+  'bld-hell-2': { name: '유황새 · 지옥 2층', where: '굶주림의 늪 마을 (진흙·이끼·판자 창) · 땅 타일 3×2장 위 — 197차부터 게임에 쓰지 않음 (새 기본 그림)' },
+  'bld-hell-3': { name: '유황새 · 지옥 3층', where: '피의 시장 마을 (금 간 벽·봉랍·붉은 등롱) · 땅 타일 3×2장 위 — 197차부터 게임에 쓰지 않음 (새 기본 그림)' },
+  'bld-hell-4': { name: '유황새 · 지옥 4층', where: '비명의 용광로 마을 (그을음·쇳물빛 실금·쇠사슬·찌꺼기 더미) · 땅 타일 3×2장 위 — 197차부터 게임에 쓰지 않음 (새 기본 그림)' },
+  'bld-hell-5': { name: '유황새 · 지옥 5층', where: '가면의 도시 마을 (분칠한 흰 벽·벽에 걸린 가면·흰 종이 등불) · 땅 타일 3×2장 위 — 197차부터 게임에 쓰지 않음 (새 기본 그림)' },
+  'bld-hell-6': { name: '유황새 · 지옥 6층', where: '거울 미궁 마을 (은박 거울 벽·수은 웅덩이·유리 조각) · 땅 타일 3×2장 위 — 197차부터 게임에 쓰지 않음 (새 기본 그림)' },
+  'bld-hell-7': { name: '유황새 · 지옥 7층', where: '사슬의 감옥해 마을 (젖은 검은 돌·녹물·쇠창살·사슬) · 땅 타일 3×2장 위 — 197차부터 게임에 쓰지 않음 (새 기본 그림)' },
+  'bld-hell-8': { name: '유황새 · 지옥 8층', where: '검은 사냥숲 마을 (젖은 검은 벽·검은 이끼·처마의 짐승 가죽·사슴뿔·빛버섯 그루터기) · 땅 타일 3×2장 위 — 197차부터 게임에 쓰지 않음 (새 기본 그림)' },
+  'bld-hell-9': { name: '유황새 · 지옥 9층', where: '멈춘 시간의 도시 마을 (먼지 앉은 벽·놋쇠 푸른 녹·처마 밑 멈춘 벽시계·떠오르다 멈춘 먼지) · 땅 타일 3×2장 위 — 197차부터 게임에 쓰지 않음 (새 기본 그림)' },
+  'bld-hell-10': { name: '유황새 · 지옥 10층', where: '부패의 궁정 (곰팡이 꽃·썩은 금박·얼룩진 연회 식탁보·잡동사니 자루·파리 떼·녹은 초) · 땅 타일 3×2장 위 — 197차부터 게임에 쓰지 않음 (새 기본 그림)' },
+  'bld-hell-11': { name: '유황새 · 지옥 11층', where: '무명의 서고 (이름 칸이 빈 벽보·흘러내린 먹물·책 더미·처마의 종이 쪽지·큰 깃펜) · 땅 타일 3×2장 위 — 197차부터 게임에 쓰지 않음 (새 기본 그림)' },
+  'bld-hell-12': { name: '유황새 · 지옥 12층', where: '왕관 없는 황궁 (벗겨진 금칠·갈라진 대리석·망한 나라의 깃발 셋·비스듬한 왕관 간판·바랜 붉은 융단) · 땅 타일 3×2장 위 — 197차부터 게임에 쓰지 않음 (새 기본 그림)' },
+  'bld-hell-13': { name: '유황새 · 지옥 13층', where: '심연의 옥좌 (빛을 먹은 검은 벽·보랏빛 금·떠오른 돌조각·별 부스러기·보랏빛 등롱) · 땅 타일 3×2장 위 — 197차부터 게임에 쓰지 않음 (새 기본 그림)' },
   'load-w1': { name: '가로 그림 1', where: 'PC · 태블릿 · 가로로 든 휴대폰 — 꼭 1920×1080 px' },
   'load-w2': { name: '가로 그림 2', where: 'PC · 태블릿 · 가로로 든 휴대폰 — 꼭 1920×1080 px' },
   'load-w3': { name: '가로 그림 3', where: 'PC · 태블릿 · 가로로 든 휴대폰 — 꼭 1920×1080 px' },
@@ -127,8 +128,8 @@ function dotSpec(slot: PortraitSlot): Promise<DotSpec | null> {
     try {
       // 건물: 게임이 그리는 그림을 그대로 (그림의 왼쪽 위가 같은 자리에 놓인다)
       if (slot === 'bld-ujusae' || slot === 'bld-ujusae-night' || slot === 'bld-ujusae-heaven' || slot === 'bld-loan' || slot.startsWith('bld-hell-')) {
-        const b = { i0: 0, j0: 0, w: slot === 'bld-loan' ? 3 : 2, d: 2, h: 60, cat: slot === 'bld-loan' ? 'loan' : 'ujusae', color: '#000000' } as Building;
-        const d = slot === 'bld-loan' ? drawLoanHouse(b) : slot.startsWith('bld-hell-') ? drawYuhwang(b, Number(slot.slice(9))) : slot === 'bld-ujusae-heaven' ? drawCosmicBirdHeaven(b) : drawCosmicBird(b, slot === 'bld-ujusae-night');
+        const b = { i0: 0, j0: 0, w: 3, d: 2, h: 60, cat: slot === 'bld-loan' ? 'loan' : 'ujusae', color: '#000000' } as Building;
+        const d = slot === 'bld-loan' ? drawLoanHouse(b) : slot.startsWith('bld-hell-') ? drawYuhwang(b, Number(slot.slice(9)), tr().hellShop) : slot === 'bld-ujusae-heaven' ? drawCosmicBirdHeaven(b, tr().shopName) : drawCosmicBird(b, slot === 'bld-ujusae-night', tr().shopName);
         return { canvas: d.canvas, w: d.canvas.width, h: d.canvas.height, bld: { x: d.x, y: d.y, w: b.w, d: b.d, walls: slot === 'bld-loan' ? undefined : [60, 94] } };
       }
       if (slot === 'sprite-miss-hwang' || slot === 'sprite-hwanghon' || slot === 'sprite-besk' || slot === 'sprite-talus' || slot === 'sprite-bulda' || slot === 'sprite-maskgirl' || slot.startsWith('sprite-yunae-') || slot.startsWith('sprite-vendor-')) {

@@ -8,7 +8,7 @@
 | 항목 | 기준 | 손댈 곳 |
 |---|---|---|
 | 구역 | 1~3구역으로 가볍게 (165차) | `tools/osm-convert/convert.mjs` → `tools/<city>-gen/fromosm.mjs` → `apps/web/public/zones/<id>.json` |
-| 처음 서는 자리 · 우주새 | 우주새 문 앞이 처음 자리. 우주새가 없는 도시만 `noUjusae`에 (지금은 없음 — 188차) | `fromosm.mjs` (door) · `main.ts noUjusae` |
+| 처음 서는 자리 · 우주새 | 우주새 문 앞이 처음 자리. 우주새가 없는 도시만 `noUjusae`에 (지금은 없음 — 188차). 197차: 우주새 바닥은 3×2 (앞면이 긴 직사각형 · 문은 가운데 칸) — 지도는 2×2로 두면 `zone.ts widenShop`이 오른쪽 한 줄이 비었을 때 넓힌다. 자리가 없으면 마을 밖에 둬도 된다 | `fromosm.mjs` (door) · `main.ts noUjusae` · `zone.ts widenShop` |
 | 가게 이름 | 지도 이름은 모두 버리고, 업종에 맞는 이 세상에 없는 이름. 상표 · 실존 가게 이름은 쓰지 않는다 | `tools/<city>-gen/*names.mjs` |
 | 정부시설 | 이름 없는 건물로 (미표기) | `fromosm.mjs` |
 | 건물 양식 · 간판 | 그 도시 재료 · 색, 간판 언어(`signOf`) | `zone.ts` 표시 · `street.ts drawBuildingKit` · `world.ts signOf0` |
