@@ -936,12 +936,12 @@ function adminNet() {
     // 166차 4-5a: 현실 거리의 적 — 서버가 움직임 · 170차: 도시마다 따로 켠다 (파리부터 시험)
     const stBox = h('div', 'srv-mobs');
     stBox.append(h('h4', '', '거리의 적 — 서버가 움직임 (도시별)'));
-    const CITY: [string, string][] = [['bkk', '방콕'], ['seoul', '서울'], ['hk', '홍콩'], ['paris', '파리']];
+    const CITY: [string, string][] = [['bkk', '방콕'], ['seoul', '서울'], ['hk', '홍콩'], ['paris', '파리'], ['nyc', '뉴욕']]; // 195차 뉴욕 (유니언스퀘어 · 매디슨스퀘어)
     const curSt = cur.srvmobs?.street;
     const stRow = h('div', 'st-cities');
     const stBoxes = CITY.map(([c, name]) => {
       const l = h('label', 'hg-on'); const i = h('input') as HTMLInputElement; i.type = 'checkbox'; i.value = c;
-      i.checked = curSt === true || (Array.isArray(curSt) && curSt.includes(c));
+      i.checked = curSt === true ? c !== 'nyc' : Array.isArray(curSt) && curSt.includes(c); // 195차: 예전 '모든 도시'(true)는 뉴욕 앞의 네 도시
       l.append(i, h('span', '', ` ${name}`)); stRow.append(l);
       return i;
     });
@@ -961,7 +961,7 @@ function adminNet() {
       const u = url.value.trim().replace(/\/$/, '');
       if (u && !/^https:\/\/[a-z0-9.-]+$/i.test(u)) { st2.textContent = ' 주소는 https:// 로 시작하는 서버 주소만 넣을 수 있습니다.'; return; }
       const picked = flBoxes.filter((i) => i.checked).map((i) => Number(i.value));
-      const data: NC = { mode: rCo.checked ? 'coly' : 'sb', ...(u ? { url: u } : {}), srvmobs: { mode: smAll.checked ? 'all' : smFl.checked && picked.length ? 'floors' : 'off', floors: picked, ...(() => { const on = stBoxes.filter((i) => i.checked).map((i) => i.value); return on.length === CITY.length ? { street: true as const } : on.length ? { street: on } : {}; })() } };
+      const data: NC = { mode: rCo.checked ? 'coly' : 'sb', ...(u ? { url: u } : {}), srvmobs: { mode: smAll.checked ? 'all' : smFl.checked && picked.length ? 'floors' : 'off', floors: picked, ...(() => { const on = stBoxes.filter((i) => i.checked).map((i) => i.value); return on.length ? { street: on } : {}; })() } }; // 195차: 다 골라도 목록으로 (true는 예전 네 도시만 뜻한다)
       saveB.disabled = true; st2.textContent = ' 저장 중…';
       try {
         const r = await fetch('api/config', { method: 'POST', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: JSON.stringify({ key: 'net', data }) });

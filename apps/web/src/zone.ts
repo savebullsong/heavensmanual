@@ -20,11 +20,13 @@ export type Category =
   | 'billboard' // 83차 광고판 빌딩 (1층 광고 창구 · 거리 쪽 면의 전광판)
   | 'sanct' | 'cottage' | 'hhome' | 'airport' | 'hbath' | 'hwc' | 'adstand'; // 46차 천국: 성소(교회 · 불당 · 모스크) · 구름 위의 오두막 · 47차 오두막 안
 
-export interface NyInfo { park: { i0: number; j0: number; i1: number; j1: number }; south: { i: number; j: number }; north: { i: number; j: number }; statue: [number, number] | null; books: [number, number, number, number] | null; /** 194차: 시위 없는 조용한 공원 (매디슨스퀘어) */ quiet?: 1; /** 194차: 쐐기 땅의 석조 마천루 (i0 · j0 · w · d) */ wedge?: [number, number, number, number] | null }
+export interface NyInfo { park: { i0: number; j0: number; i1: number; j1: number }; south: { i: number; j: number }; north: { i: number; j: number }; statue: [number, number] | null; books: [number, number, number, number] | null; /** 194차: 시위 없는 조용한 공원 (매디슨스퀘어) */ quiet?: 1; /** 194차: 쐐기 땅의 석조 마천루 (i0 · j0 · w · d) */ wedge?: [number, number, number, number] | null; /** 195차 공원 개 놀이터: 철책 테두리 네모(끝 칸 포함) · 문 칸 · 문 바깥 보도 칸 */ dogrun?: { i0: number; j0: number; i1: number; j1: number; gate: [number, number]; out: [number, number] } | null }
 export interface Building {
   /** 31차: 지옥 좌판에 자리 잡은 장사꾼 (좌판 모양이 장사마다 다르다) */
   vend?: HellVendor;
   i0: number; j0: number; w: number; d: number; // 바닥 사각형 (타일)
+  /** 195차: 사각형이 아닌 바닥 (타일 좌표 다각형, 볼록) — 있으면 막는 칸 · 그림 · 앞뒤 순서가 이 모양을 따른다 (매디슨스퀘어 쐐기 빌딩) */
+  foot?: [number, number][];
   h: number; // 높이 px
   cat: Category;
   sign?: 'left' | 'right'; // 간판 면: left = +j 면, right = +i 면
@@ -239,6 +241,15 @@ export function groundAt(z: Zone, i: number, j: number): TileType {
   return t === 'void' ? fillTile(mi, mj) : t;
 }
 
+/** 195차: 점이 다각형 바닥 안인가 (짝홀 규칙) */
+export function inFoot(f: [number, number][], x: number, y: number): boolean {
+  let inn = false;
+  for (let a = 0, b = f.length - 1; a < f.length; b = a++) {
+    const [xa, ya] = f[a], [xb, yb] = f[b];
+    if (ya > y !== yb > y && x < ((xb - xa) * (y - ya)) / (yb - ya) + xa) inn = !inn;
+  }
+  return inn;
+}
 export function finalize(z: Omit<Zone, 'blocked'>): Zone {
   const blocked = new Uint8Array(z.W * z.H);
   for (let k = 0; k < blocked.length; k++) {
@@ -256,6 +267,7 @@ export function finalize(z: Omit<Zone, 'blocked'>): Zone {
     for (let j = b.j0; j < b.j0 + b.d; j++)
       for (let i = b.i0; i < b.i0 + b.w; i++) {
         if (i < 0 || j < 0 || i >= z.W || j >= z.H) continue;
+        if (b.foot && !inFoot(b.foot, i + 0.5, j + 0.5)) continue; // 195차: 다각형 바닥은 그 안의 칸만
         const t = TYPES[z.tiles[j * z.W + i]];
         if (t !== 'road' && t !== 'cross' && t !== 'median') blocked[j * z.W + i] = 1;
       }
@@ -672,6 +684,15 @@ export function findPath(z: Zone, si: number, sj: number, ti: number, tj: number
 /** 건물 앞 걸을 수 있는 칸 (간판 면 가운데 → 없으면 앞쪽 두 면 → 뒤쪽) — 가게 출입 · 89차 택시가 내려 주는 자리 */
 export function buildingFront(z: Zone, b: Building): [number, number] | null {
   const near = (spot: [number, number]) => [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1], [1, 1]].map(([a, c]) => [spot[0] + a, spot[1] + c] as [number, number]).find(([a, c]) => walkable(z, a, c)) ?? null;
+  if (b.foot) { // 195차 다각형 바닥(쐐기 빌딩): 바닥과 맞닿은 걸을 수 있는 칸 중 화면 앞쪽 끝(뾰족한 코 앞)
+    let best: [number, number] | null = null, bs = -1e9;
+    for (let j = b.j0 - 1; j <= b.j0 + b.d; j++) for (let i = b.i0 - 1; i <= b.i0 + b.w; i++) {
+      if (!walkable(z, i, j) || inFoot(b.foot, i + 0.5, j + 0.5)) continue;
+      if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => inFoot(b.foot!, i + a + 0.5, j + c + 0.5))) continue;
+      if (i + j > bs) { bs = i + j; best = [i, j]; }
+    }
+    if (best) return best;
+  }
   if (b.mafia) return near([b.i0 + Math.floor(b.w / 2), b.j0 + b.d]); // 100차 간판 없는 사무실: 골목 쪽 철문
   if (b.sign) {
     const at = near(b.sign === 'right' ? [b.i0 + b.w, b.j0 + Math.floor(b.d / 2)] : [b.i0 + Math.floor(b.w / 2), b.j0 + b.d]);

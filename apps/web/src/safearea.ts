@@ -20,3 +20,20 @@ export function viewBand(vw: number, vh: number): { top: number; bot: number } {
 export function followIn(lo: number, hi: number, p: number, span: number) {
   return hi - lo <= span ? (lo + hi) / 2 : Math.max(lo + span / 2, Math.min(hi - span / 2, p));
 }
+
+// 195차: 휴대폰 실내 '방 전체' 단추 — 누르고 있는 동안(짧게 누르면 3초) 방 전체가 띠 안에 들어오게 물러선다
+export const peek = { want: false, k: 0, /** 가게 안 · 건물 안 — 방이 띠보다 커서 단추가 쓸모 있는가 */ shop: false, room: false };
+let peekT = 0;
+/** 물러서는 정도 (0 = 평소 · 1 = 방 전체) — 카메라가 프레임마다 부른다 (같은 프레임에 두 번 불러도 한 번만 움직인다) */
+export function peekK(): number {
+  const now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - peekT) / 1000));
+  peekT = now;
+  const to = peek.want ? 1 : 0;
+  peek.k += (to - peek.k) * Math.min(1, dt * 9);
+  if (Math.abs(to - peek.k) < 0.004) peek.k = to;
+  return peek.k;
+}
+/** 방 전체가 띠에 들어가는 배율 (가장자리 4% 여유) */
+export function fitZoom(roomW: number, roomH: number, vw: number, bandH: number): number {
+  return Math.min((vw * 0.96) / Math.max(1, roomW), (bandH * 0.96) / Math.max(1, roomH));
+}

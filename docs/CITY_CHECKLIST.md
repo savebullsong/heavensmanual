@@ -76,6 +76,8 @@
 | 구역 성격 | 첫 구역만의 것(시위 · 우주새 · 집 · 옥상 바 · 악어)은 새 구역에 옮기지 않는다 — 필요하면 `quiet` 같은 표시로 끈다 | `zone.ts NyInfo` · `world.ts` |
 | 맨홀 · 종교 시설 | 맨홀 수는 구역마다, 종교 시설은 지도 자료에 있는 것만 | `world.ts MANHOLES` · `names.ts` |
 | 상호 | 실제 상호를 쓰지 않는다 — 이름 짓기는 첫 구역과 겹치지 않게 | `tools/<city>-gen/*names.mjs makeNamer(avoid)` |
+| 사각형이 아닌 건물 | 명소의 실제 윤곽(OSM way)을 칸 좌표로 옮겨 `foot`(볼록 다각형)으로 — 막는 칸 · 누르기 · 앞뒤 순서 · 문 앞이 그 모양을 따른다. 이름은 실제 이름 대신 지어 붙인다 (195차 쐐기 빌딩) | `tools/nyc-gen/footprint.mjs` · `zone.ts inFoot · buildingFront` · `world.ts footKey` · `landmarks.ts` · `names.ts LMK164` |
+| 서버 거리의 적 | 새 구역은 서버 sync 목록에, 새 도시는 `STREET_CITIES`에 — 예전 설정 `street: true`는 그때의 네 도시만 뜻하니 새 도시는 관리자가 따로 골라야 켜진다 (배포하자마자 저절로 켜지지 않게). 도시 고유의 적(종류 · 체력 · 무기 · 겉옷 · 시비 규칙)은 서버 `StreetSim`에도 | 서버 `tools/sync-vendor.mts` · `src/sim/StreetSim.ts` · `net.ts` · `admin.ts` |
 
 ## 5. 마무리 점검
 

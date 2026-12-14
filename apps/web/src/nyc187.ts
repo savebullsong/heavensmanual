@@ -147,6 +147,35 @@ export function nycProp(kind: string, v: number, o: number, night: boolean): Pro
           R(2, 17, 40, 2, dim('#bcae8e'));
         } else ell(g, 25, 39.6, 2.2, 1.2, dim('#f4f0e6')); // 빈 종이컵 하나
       });
+    case 'nyfence': // 195차 개 놀이터 철책: 검은 쇠 창살 (o 0: i축을 따라 · 1: j축 · 2~5: 모서리 — 이웃 쪽으로 반씩 이어진다)
+    case 'nydogsign': // 195차 개 놀이터 문 곁 표지판: 철책(o 0 · 1) 위에 초록 판 · 흰 개 그림
+      return pic(44, 56, 22, 42, (R, g) => {
+        const iron = dim('#1b1d1c'), hi = dim('#3d4240');
+        // 한 칸을 가로지르는 철책 조각: 축 a (0 = i · 1 = j), t0 ~ t1 (−1 ~ 1, 칸 가운데 = 0)
+        const seg = (a: 0 | 1, t0: number, t1: number) => {
+          const P = (t: number, h: number): [number, number] => [22 + (a === 0 ? 16 : -16) * t, 42 + 8 * t - h];
+          const line = (p: [number, number], q: [number, number], col: string, w = 1.2) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); };
+          line(P(t0, 2), P(t1, 2), iron, 1.4); line(P(t0, 17), P(t1, 17), iron, 1.4); line(P(t0, 17.8), P(t1, 17.8), hi, 0.6);
+          const n = Math.max(1, Math.round((t1 - t0) * 6));
+          for (let k = 0; k <= n; k++) { const t = t0 + ((t1 - t0) * k) / n, [x, y] = P(t, 0); R(x - 0.5, y - 20, 1, 20, iron); R(x - 0.5, y - 21, 1, 1, hi); }
+        };
+        const post = () => { R(21, 19, 2, 23, iron); R(21, 19, 1, 23, hi); R(20, 17, 4, 2, iron); };
+        ell(g, 22, 42, 14, 3, 'rgba(0,0,0,0.14)');
+        if (o <= 1) seg(o as 0 | 1, -1, 1);
+        else { const c = o - 2, east = c & 1, south = c & 2; seg(0, east ? -1 : 0, east ? 0 : 1); seg(1, south ? -1 : 0, south ? 0 : 1); post(); }
+        if (kind === 'nydogsign') { // 초록 표지판 · 흰 개 그림 (글씨 없이)
+          R(21, 4, 2, 38, dim('#2a2c2a'));
+          R(12, 2, 20, 15, dim('#1f5a36')); R(12, 2, 20, 1, dim('#3a8a58')); R(13, 3, 18, 13, dim('#246640'));
+          const W = dim('#f2f0e8');
+          R(16, 8, 10, 3, W); R(24, 5, 3, 4, W); R(26, 6, 2, 1, W); R(16, 11, 1, 3, W); R(19, 11, 1, 3, W); R(22, 11, 1, 3, W); R(25, 11, 1, 3, W); R(14, 6, 2, 1, W); R(15, 7, 1, 1, W);
+        }
+      });
+    case 'nybowl': // 195차 개 물그릇: 스테인리스 큰 그릇 · 물 (곁에 고무 공 하나)
+      return pic(28, 20, 14, 14, (R, g) => {
+        ell(g, 14, 14, 10, 4, 'rgba(0,0,0,0.22)');
+        ell(g, 13, 12, 8, 3.6, dim('#9aa2a8')); ell(g, 13, 11.2, 8, 3.2, dim('#d8dee2')); ell(g, 13, 11.4, 6.4, 2.4, dim('#6a9ab8')); ell(g, 11.5, 10.8, 2, 0.8, dim('#cfe6f4'));
+        ell(g, 23, 13, 2.6, 2.6, dim('#e8c22a')); R(22, 11, 1, 1, dim('#fff2a8'));
+      });
     case 'nycart': // 노점 손수레 (핫도그 · 땅콩): 은빛 상자 · 노랑 파랑 줄무늬 파라솔
       return pic(40, 64, 20, 58, (R, g) => {
         ell(g, 20, 58, 16, 4, 'rgba(0,0,0,0.28)');

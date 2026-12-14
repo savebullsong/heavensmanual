@@ -59,12 +59,13 @@ export function livretRateAt(ms: number): number {
   return r;
 }
 /** 192차: 다음 금리 변경 (오늘 뒤 첫 일정 · 관리자가 앞날로 정해 둔 것) — 없으면 null */
-export function livretNext(ms: number): { from: string; r: number } | null {
-  const d = ymd(ms), c: { from: string; r: number }[] = LIVRET_SCHED.filter(([f]) => f > d).map(([f, v]) => ({ from: f, r: v }));
-  if (typeof bank.livret === 'number' && bank.livretFrom && bank.livretFrom > d) c.push({ from: bank.livretFrom, r: bank.livret });
+export function livretNext(ms: number): { from: string; r: number; est: boolean } | null {
+  const d = ymd(ms), c: { from: string; r: number; est: boolean }[] = LIVRET_SCHED.filter(([f]) => f > d).map(([f, v, e]) => ({ from: f, r: v, est: e === 'est' }));
+  const admin = typeof bank.livret === 'number' && bank.livretFrom && bank.livretFrom > d ? bank.livretFrom : null;
+  if (admin) c.push({ from: admin, r: bank.livret as number, est: false });
   c.sort((a, b) => (a.from < b.from ? -1 : 1));
   const n = c[0]; if (!n) return null;
-  return { from: n.from, r: livretRateAt(new Date(`${n.from}T12:00:00`).getTime()) };
+  return { from: n.from, r: livretRateAt(new Date(`${n.from}T12:00:00`).getTime()), est: n.est && admin !== n.from }; // 195차: 관리자가 같은 날로 정해 두면 공식 값
 } // 190차 유로존 · 미국
 /** 102차 환전 (관리자가 원화로 적은 값 · 없거나 이상하면 기본값) */
 export function xchW() {

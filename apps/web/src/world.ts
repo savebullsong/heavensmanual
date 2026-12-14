@@ -16,7 +16,9 @@ import { drawSanctum, drawMarbleShop, SANCT_TOP, drawPalaceGate, drawShipCenter 
 import { foldWingTexture, foldSuccWingTexture, FOLD_ANCHOR, wingTexture, cloudTexture, cloudStairTexture, heavenTowerTexture, terraceSkyTexture, hellPortalTexture, bedTexture, BED_ANCHOR, sleepBedTexture, SLEEP_ANCHOR, batWingTexture, hornTexture, devilTailTexture, succWingTexture, spadeTailTexture, SPADE_ANCHOR, demonArmTexture, ARM_PIVOT } from './heavengfx.ts';
 import { hellDecor } from './hellprops.ts';
 import { smithyChimney, puppetEyes } from './hellbuild.ts';
-import { viewBand, followIn } from './safearea.ts';
+import { viewBand, followIn, peek, peekK, fitZoom } from './safearea.ts';
+import { X195 } from './i195.ts';
+import { USD_RATE } from './items.ts';
 import { Application, BlurFilter, ColorMatrixFilter, Container, Graphics, Matrix, Rectangle, RenderTexture, Sprite, Text, Texture, TilingSprite } from 'pixi.js';
 import { type Look } from './character.ts';
 import { beastHand } from './passgfx.ts';
@@ -26,7 +28,7 @@ import { FB, BOSS_SK, FB_HIT, BOSS_HIT, SPLASH, FORMLESS_BODIES, type FbDef, typ
 import { GRETE_LOOK, CLAVIS_LOOK, FIREFLY_LOOK, LUKA_LOOK, TEMPO_LOOK, MOLLO_LOOK, DEMON_MERCHANT_LOOKS, NAMELESS_LOOK, REGAL_LOOK, STARCOUNTER_LOOK, OREMET_LOOK, DOG_LOOKS, GOAT_LOOK, MISS_HWANG, HWANGHON, TALUS_LOOK, MASKGIRL_LOOK, YELLOW_WING_LOOK, KALDREK_LOOK, OBOLO_LOOK, NOEUL_LOOK, MARI_LOOK, yunaeLook, PONCHO_DEMON, REAPER_LOOK, charSet, frameOf, artDensity, mirrorFrameOf, applyFrame, dirFromTile, turnedDir, DIRS, auraFor, makeAuraSprite, ANIM_FPS, IMPACT, TWO, type CharSet, type Dir, type Anim, type Frame, BODY_K } from './sprites.ts';
 import { warmFires } from './warm183.ts';
 import { HELL_TEMP, COLD_AT } from './temp.ts';
-import { parisDoors, type Zone, type Building, type Lane, type Prop, type HellVendor, type HellInfo, type Furn, findPath, pathStats, pathStraight, walkable, randomWalkTileNear, tileAt, groundAt, TYPES, buildingFront, sealPockets } from './zone.ts';
+import { parisDoors, inFoot, type Zone, type Building, type Lane, type Prop, type HellVendor, type HellInfo, type Furn, findPath, pathStats, pathStraight, walkable, randomWalkTileNear, tileAt, groundAt, TYPES, buildingFront, sealPockets } from './zone.ts';
 import { iso, TW, TH, drawBuilding, drawGroundChunk, buildingHeight } from './gfx.ts';
 import { drawTramPart, drawDeckRow, drawDeckShadow, drawPier, altarPic, stoolPic, stallPic, DECK, TRAM_LIVERY, type HkPic } from './hkgfx.ts';
 import { beyondOf } from './beyond.ts';
@@ -495,6 +497,8 @@ interface Walker {
   dara?: boolean; prince?: boolean; singsi?: boolean; subTitle?: string;
   /** 162차 파리 사람들: 역할 · 손에 든 것(마이크 · 어깨 카메라 · 사진기) · 몸짓 시계 */
   /** 187차 뉴욕 사람 (중립 일곱 · 시위대 · 연설자) · 손에 든 팻말 · 시위 주제 · 다음 말까지 */
+  /** 195차 매디슨스퀘어 개 놀이터 · 개 산책 도우미 (pro 도우미 · owner 견주 · run 놀이터 개 · leash 끌려가는 개 · loose 줄 풀린 개) — name: 개 이름 번호 */
+  dog195?: { role: 'pro' | 'owner' | 'run' | 'leash' | 'loose'; name: number; follow?: boolean; spot?: [number, number]; t?: number };
   ny?: NyRole; nyProp?: Sprite; nyKey?: ProtestKey; nyHome?: [number, number]; nyStep?: number; /** 188차 뉴욕 핫도그 · 꿀땅콩 수레 상인 */ nyCart?: true;
   fr?: FrRole; frProp?: Graphics; frT?: number; /** 172차 이산로지의 아내 셋 (0 · 1 · 2) */ frK?: number; /** 167차 진압 경찰이 늘 보는 쪽 · 복면이 최루가스를 피한 때 */ frDir?: Dir; gasT?: number;
   /** 163차 구관조: 우주새 앞 깡충 · 도심에 가만히 · 지붕 끝 (그 건물) */
@@ -1298,6 +1302,22 @@ function doorFaceAt(b: Building, f: [number, number]): [number, number] {
   if ((f[0] === b.i0 + b.w || (b.frDoor?.[0] === 'R' && f[0] === b.i0 + b.w + 1)) && f[1] >= b.j0 && f[1] < b.j0 + b.d) return [b.i0 + b.w, f[1] + 0.5];
   return b.sign === 'right' && f[0] === b.i0 + b.w ? [b.i0 + b.w, f[1] + 0.5] : [f[0] + 0.5, f[1] + 0.5];
 }
+/** 195차: 다각형 바닥의 앞 모서리 깊이 (i + j) — 화면 x마다. 볼록이라 띠 양 끝의 작은 값이 그 띠의 깊이 */
+function footKey(foot: [number, number][]) {
+  const cs = foot.map(([i, j]) => i - j), lo = Math.min(...cs), hi = Math.max(...cs);
+  return (sx: number) => {
+    const c = Math.max(lo, Math.min(hi, sx / (TW / 2)));
+    let best = -1e9;
+    for (let a = 0, b = foot.length - 1; a < foot.length; b = a++) {
+      const ca = cs[a], cb = cs[b];
+      if ((c < Math.min(ca, cb)) || (c > Math.max(ca, cb))) continue;
+      const t = cb === ca ? 0 : (c - ca) / (cb - ca), i = foot[a][0] + (foot[b][0] - foot[a][0]) * t, j = foot[a][1] + (foot[b][1] - foot[a][1]) * t;
+      if (i + j > best) best = i + j;
+    }
+    return best;
+  };
+}
+
 export class WorldScene {
   /** 46차: 다음에 여는 성소가 예배 중인지 · 비워 둘 내 자리 */
   static svcNext: { on: boolean; seat: [number, number] | null } | null = null;
@@ -1574,7 +1594,7 @@ export class WorldScene {
       if (this.realm === 'real') { this.setupStreetLife(decProps); for (let n = 0; n < (this.zone.id === 'seoul-gangnam' || this.zone.city === 'hk' || this.zone.city === 'paris' || this.zone.city === 'nyc' ? 26 : 10); n++) this.spawnNpc('passer'); this.setupCrowds(); } // 58차 · 124차 거리의 무리: 강남역~신논현은 최대 번화가 — 행인을 더 // 19차: 사람이 더 북적이게 · 42차: 시민을 더
       if (paris) { if (this.realm === 'real') { this.setupParis(); this.setupEtoile(); this.setupTaxiRanks(); this.spawnFieldBosses(); } /* 164차 파리 택시 승강장 · 사막메뚜기 · 162차 파리 사람들 — 아래 방콕 · 서울 · 홍콩 거리 생활은 건너뛴다 */ } else {
       const nyc = this.zone.city === 'nyc'; // 187차 뉴욕: 염소 · 들개 떼는 없다 — 시위 · 지역 사람 · 하수구 흰 악어
-      if (nyc && this.realm === 'real') this.setupNyc();
+      if (nyc && this.realm === 'real') { this.setupNyc(); this.setupDogRun(); } // 195차 매디슨스퀘어 개 놀이터 · 산책 도우미
       if (this.realm === 'real' && !nyc && Math.random() < 0.7) this.spawnGoat(); // 24차: 떠도는 염소 (구역마다 있을 수도, 없을 수도)
       if (this.realm === 'real' && !this.zone.city && this.zone.id.startsWith('bkk-') && Math.random() < 0.35) this.spawnMyna(); // 163차 구관조 (방콕에 드물게)
       if (this.realm === 'real' && this.zone.city !== 'hk' && this.zone.city !== 'paris' && !nyc && Math.random() < 0.75) this.spawnDogs(); // 48차: 들개 무리 (113차: 코즈웨이베이 한복판엔 들개 떼가 없다)
@@ -2495,10 +2515,10 @@ export class WorldScene {
     const tt = Texture.from(txt.canvas); tt.source.scaleMode = 'linear';
     return this.strips(tt, dx + txt.x, dy + txt.y, i0, j0, w, d, bias, txt.k);
   }
-  private strips(base: Texture, dx: number, dy: number, i0: number, j0: number, bw: number, bd: number, bias = -0.2, k = 1): Sprite[] {
+  private strips(base: Texture, dx: number, dy: number, i0: number, j0: number, bw: number, bd: number, bias = -0.2, k = 1, foot?: [number, number][]): Sprite[] {
     const i1 = i0 + bw, j1 = j0 + bd;
-    const cornerX = (i1 - j1) * (TW / 2);
-    const key = (sx: number) => (sx < cornerX ? 2 * j1 + sx / (TW / 2) : 2 * i1 - sx / (TW / 2));
+    const cornerX = foot ? -1e9 : (i1 - j1) * (TW / 2);
+    const key = foot ? footKey(foot) : (sx: number) => (sx < cornerX ? 2 * j1 + sx / (TW / 2) : 2 * i1 - sx / (TW / 2));
     const parts: Sprite[] = [];
     // k = 그림 밀도 (2 = 관리자가 올린 2배 그림: 띠도 두 배로 잘라 반으로 줄여 놓는다)
     const W = base.source.width, H = base.source.height, SW = 32 * k;
@@ -2550,7 +2570,7 @@ export class WorldScene {
     else if (art && k === 1) d = { ...d, canvas: art };
     const base = tex(art && k ? art : d.canvas);
     const W = d.canvas.width, H = d.canvas.height;
-    const parts = this.strips(base, d.x, d.y, b.i0, b.j0, b.w, b.d, -0.2, k === 2 ? 2 : 1);
+    const parts = this.strips(base, d.x, d.y, b.i0, b.j0, b.w, b.d, -0.2, k === 2 ? 2 : 1, b.foot);
     if (!(art && k)) parts.push(...this.textStrips((d as { txt?: TextLayer | null }).txt, d.x, d.y, b)); // 175차 간판 글씨 (3배 판)
     const top = bbd ? BB_TOP + 24 : lmk && this.realm === 'real' ? landmarkTop(b.h, lmk) + 40 : dal ? 34 + 16 + Math.min(b.w, b.d) * 3 : b.cat === 'palace' ? b.h + 40 : b.cat === 'shipctr' ? b.h + 70 : b.cat === 'post' && this.realm === 'heaven' ? b.h + 30 : b.cat === 'attraction' ? b.h + 30 : b.cat === 'sanct' ? (SANCT_TOP[(b as { att?: string }).att ?? 'church'] ?? 260) + 20 : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel') ? b.h + 30 : b.cat === 'ujusae' ? COSMIC_TOP : b.cat === 'loan' ? LOAN_TOP : b.cat === 'hbank' ? b.h + 26 + 16 + 18 + 40 : b.cat === 'hymnhall' ? b.h + 46 + 78 + 66 + 20 : b.cat === 'atone' ? b.h + 26 + 86 : b.cat === 'rebirth' ? b.h + 4 : hellTheme ? b.h : kitOk ? buildingTop(b, this.low) : buildingHeight(b.h);
     const [lx] = iso(b.i0 + b.w / 2, b.j0 + b.d / 2);
@@ -8309,6 +8329,8 @@ export class WorldScene {
   }
   private chaserDue: { t: number; monster: boolean; hp: number; w?: Walker; stay?: number; n?: number; pk?: 1 | 2; dmg?: number; speed?: number } | null = null;
   /** 194차: 이 실내 방 그림이 차지하는 자리 (카메라가 방 경계까지 보이게 — 방 밖은 보이지 않게) */
+  /** 195차 '방 전체'로 물러선 배율 (평소엔 null) */
+  private peekZ: number | null = null;
   private roomBox: { x0: number; y0: number; x1: number; y1: number } | null = null;
   private setupInterior(chaser: { monster: boolean; hp: number } | null) {
     const info = this.zone.interior!;
@@ -10774,6 +10796,210 @@ export class WorldScene {
     const h = w.nyHome ?? w.home;
     const to = randomWalkTileNear(this.zone, h[0], h[1], 4, ['walk', 'park']);
     if (to) { const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), to[0], to[1]); if (path) w.path = path.slice(0, 40); }
+  }
+  // ───────────────────────── 195차 매디슨스퀘어 개 놀이터 · 개 산책 도우미 ─────────────────────────
+  /** 놀이터(철책 안 개 · 견주)와 공원 둘레를 도는 산책 도우미(줄에 묶인 개 넷~여섯). 줄 엉킴 · 줄 풀린 개 찾아 주기 */
+  private dr195: {
+    pro: Walker | null; leash: Walker[]; run: Walker[]; owners: Walker[]; ropes: Graphics;
+    loop: [number, number][]; step: number; wait: number; sayT: number;
+    tangle: number; tangleCD: number; tick: number; lost: Walker | null; lostT: number; lostCD: number; shoutT: number;
+    cols: number[];
+  } | null = null;
+  /** 개 털빛 (떠돌이 개 몸을 빌려 색만 바꾼다): 골든 · 검정 래브라도 · 초콜릿 · 회색 허스키 · 비글 · 크림 · 진갈색 */
+  private static readonly PET_COLS: Look['cols'][] = [
+    { 3: '#d6a256', 9: '#eccb8a', 12: '#d6a256', 15: '#1a1612', 6: '#120e0a', 1: '#c0606a' },
+    { 3: '#201c19', 9: '#36302b', 12: '#201c19', 15: '#0a0808', 6: '#080606', 1: '#b05860' },
+    { 3: '#5e3c26', 9: '#7c5638', 12: '#5e3c26', 15: '#140e0a', 6: '#0e0a06', 1: '#b85a62' },
+    { 3: '#7e848c', 9: '#e8e8ea', 12: '#7e848c', 15: '#1a1a1e', 6: '#101014', 1: '#c0606a' },
+    { 3: '#b8864e', 9: '#f0ebe0', 12: '#2a221c', 15: '#1a1612', 6: '#120e0a', 1: '#c0606a' },
+    { 3: '#e6dcc8', 9: '#f6f0e4', 12: '#e6dcc8', 15: '#2a2420', 6: '#141010', 1: '#c8686e' },
+    { 3: '#4a3426', 9: '#d8c0a0', 12: '#4a3426', 15: '#120e0a', 6: '#0a0806', 1: '#b85a62' },
+  ];
+  /** 개발 확인용: 산책 도우미가 늘 나온다 */
+  static forceDogPro = false;
+  private petLook(): Look { const c = WorldScene.PET_COLS[Math.floor(Math.random() * WorldScene.PET_COLS.length)]; return { ...DOG_LOOKS[0], cols: { ...c } } as Look; }
+  private setupDogRun() {
+    const z = this.zone, R = z.ny?.dogrun, P = z.ny?.park;
+    if (!R || !P || z.interior || this.realm !== 'real') return;
+    const clk = bangkokClock(), night = nightFactor(clk.h, clk.m) > 0.5, rnd = (n: number) => Math.floor(Math.random() * n); // 처음 세울 땐 this.night가 아직 정해지지 않았다 (−1) — 시계로 직접
+    const names = Array.from({ length: X195.ko.dogNames.length }, (_, k) => k).sort(() => Math.random() - 0.5);
+    const inner = (): [number, number] | null => { for (let n = 0; n < 40; n++) { const i = R.i0 + 1 + rnd(R.i1 - R.i0 - 1), j = R.j0 + 1 + rnd(R.j1 - R.j0 - 1); if (walkable(z, i, j)) return [i, j]; } return null; };
+    const ropes = new Graphics(); this.objects.addChild(ropes);
+    const D = this.dr195 = { pro: null, leash: [], run: [], owners: [], ropes, loop: [], step: 0, wait: 2, sayT: 6, tangle: 0, tangleCD: 140 + Math.random() * 120, tick: 0, lost: null, lostT: 0, lostCD: 200 + Math.random() * 160, shoutT: 0, cols: [] } as NonNullable<typeof this.dr195>;
+    const pet = (at: [number, number], role: 'run' | 'leash') => {
+      const w = this.makeWalker(this.petLook(), at[0], at[1], 'soul');
+      w.dog195 = { role, name: names.pop() ?? rnd(15) }; w.size = 0.72 + Math.random() * 0.3; w.speed = 0.85 + Math.random() * 0.3; w.maxHp = w.hp = 99999; w.wait = Math.random() * 3; w.home = [at[0], at[1]];
+      this.walkers.push(w); return w;
+    };
+    // 놀이터: 낮엔 넷~여섯 · 밤엔 없거나 하나 (견주는 철책 곁에 선다)
+    const nRun = night ? rnd(2) : 4 + rnd(3);
+    for (let k = 0; k < nRun; k++) { const at = inner(); if (at) D.run.push(pet(at, 'run')); }
+    const nOwn = !D.run.length ? 0 : night ? 1 : 2 + rnd(2);
+    for (let k = 0; k < nOwn; k++) {
+      let at: [number, number] | null = null;
+      for (let n = 0; n < 40 && !at; n++) { const side = rnd(4), i = side === 0 ? R.i0 + 1 : side === 1 ? R.i1 - 1 : R.i0 + 1 + rnd(R.i1 - R.i0 - 1), j = side === 2 ? R.j0 + 1 : side === 3 ? R.j1 - 1 : R.j0 + 1 + rnd(R.j1 - R.j0 - 1); if (walkable(z, i, j) && !this.walkers.some((o) => Math.floor(o.x) === i && Math.floor(o.y) === j)) at = [i, j]; }
+      if (!at) continue;
+      const { look, armor } = this.nyLookOf('protester');
+      const w = this.makeWalker(look, at[0], at[1], 'soul', null, this.nyCoat(armor));
+      w.dog195 = { role: 'owner', name: D.run[k % D.run.length].dog195!.name }; w.speed = 0; w.maxHp = w.hp = 99999; w.wait = 2 + Math.random() * 6; w.home = [at[0], at[1]];
+      w.dir = dirFromTile((R.i0 + R.i1) / 2 - at[0], (R.j0 + R.j1) / 2 - at[1], 'sw');
+      this.walkers.push(w); D.owners.push(w);
+    }
+    // 산책 도우미: 낮에만 (열에 여덟 번) — 공원 둘레 보도를 돌며 놀이터 문 앞도 지난다
+    if (night || (!WorldScene.forceDogPro && Math.random() > 0.85)) return;
+    const nearWalk = (i: number, j: number, r = 9): [number, number] | null => {
+      for (let d = 0; d <= r; d++) for (let a = -d; a <= d; a++) for (let b = -d; b <= d; b++) { if (Math.max(Math.abs(a), Math.abs(b)) !== d) continue; const ii = Math.round(i) + a, jj = Math.round(j) + b; if (walkable(z, ii, jj) && tileAt(z, ii, jj) === 'walk') return [ii, jj]; }
+      return null;
+    };
+    D.loop = ([[P.i0 + 3, P.j0 + 3], [P.i1 - 3, P.j0 + 3], [P.i1 - 3, P.j1 - 3], R.out, [P.i0 + 3, P.j1 - 3]] as [number, number][]).map(([i, j]) => nearWalk(i, j)).filter((x): x is [number, number] => !!x);
+    if (D.loop.length < 3) return;
+    D.step = rnd(D.loop.length);
+    const st = D.loop[D.step];
+    const { look } = this.nyLookOf('protester');
+    const pro = this.makeWalker(look, st[0], st[1], 'soul', null, ['vest#e8742a', `cap${['#1e3a8a', '#1a1a1e', '#2a5a3a'][rnd(3)]}`]);
+    pro.dog195 = { role: 'pro', name: 0 }; pro.speed = 0.62; pro.maxHp = pro.hp = 99999; pro.home = [st[0], st[1]];
+    this.walkers.push(pro); D.pro = pro;
+    const nL = 4 + rnd(3), LEASH = [0xc8302a, 0x2a5ac8, 0x2a9a4a, 0xe84a8a, 0xe8942a, 0x1a1a1a, 0x8a4ac8];
+    for (let k = 0; k < nL; k++) { const at = randomWalkTileNear(z, st[0], st[1], 2, ['walk', 'park', 'cross']) ?? st; const d = pet(at, 'leash'); d.speed = 1.05; D.leash.push(d); D.cols.push(LEASH[k % LEASH.length]); }
+  }
+  /** 놀이터 개 · 견주 (산책 도우미와 줄에 묶인 개는 updateDogRun이 함께 굴린다) */
+  private thinkDog195(w: Walker, moving: boolean, dt: number) {
+    const R = this.zone.ny?.dogrun, d = w.dog195!, near = Math.hypot(this.player.x - w.x, this.player.y - w.y), X = X195[lang()];
+    if (!R || w.target) return;
+    if (d.role === 'run') {
+      if (!w.bubble && near < 10 && Math.random() < dt * 0.045) this.bubble(w, X.dogBark[Math.floor(Math.random() * X.dogBark.length)]);
+      if (moving) return;
+      if ((w.wait -= dt) > 0) return;
+      const zoom = Math.random() < 0.22; // 이따금 미친 듯이 뛴다 — 다른 개가 따라붙기도
+      for (let n = 0; n < 12; n++) {
+        const i = R.i0 + 1 + Math.floor(Math.random() * (R.i1 - R.i0 - 1)), j = R.j0 + 1 + Math.floor(Math.random() * (R.j1 - R.j0 - 1));
+        if (!walkable(this.zone, i, j) || (!zoom && Math.hypot(i - w.x, j - w.y) > 3.5)) continue;
+        const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), i, j);
+        if (!path) continue;
+        w.path = path.slice(0, 16); w.speed = zoom ? 1.65 : 0.8 + Math.random() * 0.25;
+        if (zoom) { const mate = this.dr195?.run.find((o) => o !== w && !o.path.length && Math.random() < 0.6); if (mate) { const p2 = findPath(this.zone, Math.floor(mate.x), Math.floor(mate.y), i, j); if (p2) { mate.path = p2.slice(0, 16); mate.speed = 1.6; mate.wait = 2; } } }
+        break;
+      }
+      w.wait = 1.2 + Math.random() * 3.4;
+      return;
+    }
+    if (d.role === 'owner') {
+      if (near < 2.6) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir);
+      if ((w.wait -= dt) > 0) return;
+      w.wait = 4 + Math.random() * 6;
+      const mine = this.dr195?.run.find((o) => o.dog195?.name === d.name);
+      if (mine && near >= 2.6) w.dir = dirFromTile(mine.x - w.x, mine.y - w.y, w.dir);
+      if (!w.bubble && near < 10 && Math.random() < 0.45) { this.bubble(w, this.dogFill(X.ownerSay[Math.floor(Math.random() * X.ownerSay.length)], d.name)); w.wait = 14 + Math.random() * 18; }
+    }
+  }
+  private dogFill(s: string, name: number) { const N = X195[lang()].dogNames; return s.split('{dog}').join(N[name % N.length]); }
+  private dogPick<T>(a: T[]): T { return a[Math.floor(Math.random() * a.length)]; }
+  /** 줄을 다시 매거나 놓친 개를 데려왔을 때 */
+  private dogReattach(d: Walker, byMe: boolean) {
+    const D = this.dr195; if (!D || !D.pro) return;
+    const X = X195[lang()];
+    d.dog195!.role = 'leash'; d.dog195!.follow = false; d.speed = 1.05; d.path = [];
+    if (!D.leash.includes(d)) { D.leash.push(d); D.cols.push(D.cols[D.leash.length - 1] ?? 0xc8302a); }
+    D.lost = null; D.lostCD = 240 + Math.random() * 200; D.wait = 3;
+    this.bubble(D.pro, this.dogFill(this.dogPick(byMe ? X.lostBack : X.lostSelf), d.dog195!.name), true);
+    if (byMe) this.hooks.thanks(Math.round((20 + Math.random() * 25) / USD_RATE)); // 사례: $20~45
+  }
+  private updateDogRun(dt: number) {
+    const D = this.dr195; if (!D) return;
+    const z = this.zone, X = X195[lang()], pro = D.pro, P = this.player;
+    D.ropes.clear();
+    if (!pro || pro.sprite.destroyed) { if (pro) { for (const d of D.leash) this.removeWalker(d); D.leash = []; D.pro = null; } return; }
+    const nearMe = Math.hypot(P.x - pro.x, P.y - pro.y);
+    D.tick -= dt;
+    const tick = D.tick <= 0; if (tick) D.tick = 0.35;
+    if (!pro.target) {
+      if (D.lost) { // 줄 풀린 개: 도우미는 멈춰 서서 부르고, 개는 그 둘레를 맴돌다 나를 따라오거나 혼자 돌아온다
+        const d = D.lost, dd = d.dog195!;
+        pro.path = [];
+        if ((D.shoutT -= dt) <= 0) { D.shoutT = 6 + Math.random() * 4; if (nearMe < 30) this.bubble(pro, this.dogFill(this.dogPick(X.lostShout), dd.name), true); }
+        const toMe = Math.hypot(P.x - d.x, P.y - d.y), toPro = Math.hypot(pro.x - d.x, pro.y - d.y);
+        if (!dd.follow && toMe < 1.7 && !this.dead) { dd.follow = true; this.bubble(d, this.dogPick(X.followStart), true); }
+        if (toPro < 2.6 && (dd.follow || D.lostT <= 0)) this.dogReattach(d, !!dd.follow);
+        else if (tick) {
+          if (dd.follow) { if (toMe > 1.4) { const path = findPath(z, Math.floor(d.x), Math.floor(d.y), Math.floor(P.x), Math.floor(P.y)); if (path) { d.path = path.slice(0, Math.max(1, path.length - 1)).slice(0, 24); d.speed = toMe > 4 ? 1.5 : 1.15; } } else d.path = []; }
+          else if ((D.lostT -= 0.35) <= 0) { const path = findPath(z, Math.floor(d.x), Math.floor(d.y), Math.floor(pro.x), Math.floor(pro.y)); if (path) { d.path = path.slice(0, 60); d.speed = 1.2; } }
+          else if (!d.path.length && Math.random() < 0.12) { const c = dd.spot ?? [Math.floor(d.x), Math.floor(d.y)], to = randomWalkTileNear(z, c[0], c[1], 4, ['walk', 'park', 'cross']); if (to) { const path = findPath(z, Math.floor(d.x), Math.floor(d.y), to[0], to[1]); if (path) { d.path = path.slice(0, 12); d.speed = 1.1; } } if (!d.bubble && Math.hypot(P.x - d.x, P.y - d.y) < 12 && Math.random() < 0.5) this.bubble(d, this.dogPick(X.looseBark)); }
+        }
+      } else if (D.tangle > 0) { // 줄 엉킴: 개들이 도우미 둘레를 맴돌고 도우미는 매듭과 씨름한다
+        pro.path = [];
+        D.tangle -= dt;
+        if ((D.shoutT -= dt) <= 0) { D.shoutT = 7 + Math.random() * 4; if (nearMe < 14) this.bubble(pro, this.dogFill(this.dogPick(X.tangleSay), this.dogPick(D.leash).dog195!.name), true); }
+        if (D.tangle <= 0) { this.bubble(pro, this.dogFill(this.dogPick(X.tangleSelf), this.dogPick(D.leash).dog195!.name), true); D.tangleCD = 170 + Math.random() * 170; D.wait = 2; }
+      } else { // 걷기: 꼭짓점마다 잠깐 서서 개들이 냄새를 맡게 한다
+        if (!pro.path.length && (D.wait -= dt) <= 0) {
+          D.step = (D.step + 1) % D.loop.length;
+          const [ti, tj] = D.loop[D.step], path = findPath(z, Math.floor(pro.x), Math.floor(pro.y), ti, tj);
+          if (path) pro.path = path.slice(0, 260);
+          D.wait = 3 + Math.random() * 5;
+        }
+        if ((D.sayT -= dt) <= 0) { D.sayT = 9 + Math.random() * 11; if (nearMe < 12 && D.leash.length) this.bubble(pro, this.dogFill(this.dogPick(X.proSay), this.dogPick(D.leash).dog195!.name)); }
+        if (D.leash.length >= 3 && (D.tangleCD -= dt) <= 0) { D.tangle = 24 + Math.random() * 16; D.shoutT = 0.5; pro.path = []; }
+        else if (D.leash.length >= 2 && (D.lostCD -= dt) <= 0 && nearMe < 28 && !this.dead) {
+          // 하나가 목줄을 빠져나가 멀리 달아난다 (12칸 넘게)
+          const d = this.dogPick(D.leash);
+          let to: [number, number] | null = null;
+          for (let n = 0; n < 20 && !to; n++) { const c = randomWalkTileNear(z, Math.floor(pro.x), Math.floor(pro.y), 24, ['walk', 'park']); if (c && Math.hypot(c[0] - pro.x, c[1] - pro.y) > 12) to = c; }
+          const path = to ? findPath(z, Math.floor(d.x), Math.floor(d.y), to[0], to[1]) : null;
+          if (to && path) {
+            const k = D.leash.indexOf(d); D.leash.splice(k, 1); D.cols.splice(k, 1);
+            d.dog195!.role = 'loose'; d.dog195!.follow = false; d.dog195!.spot = to; d.path = path.slice(0, 80); d.speed = 1.5;
+            D.lost = d; D.lostT = 140 + Math.random() * 40; D.shoutT = 0.4; pro.path = [];
+          } else D.lostCD = 60;
+        }
+      }
+    }
+    // 줄에 묶인 개: 도우미 둘레 제자리로 (엉켰을 땐 바짝 붙어 맴돈다) · 너무 멀어지면 끌려온다
+    const n = D.leash.length;
+    D.leash.forEach((d, k) => {
+      if (d.sprite.destroyed) return;
+      const dist = Math.hypot(d.x - pro.x, d.y - pro.y);
+      if (dist > 5.5) { const at = randomWalkTileNear(z, Math.floor(pro.x), Math.floor(pro.y), 1, ['walk', 'park', 'cross']); if (at) { d.x = at[0] + 0.5; d.y = at[1] + 0.5; d.path = []; } return; }
+      if (!tick) return;
+      if (D.tangle > 0) { if (!d.path.length && Math.random() < 0.5) { const to = randomWalkTileNear(z, Math.floor(pro.x), Math.floor(pro.y), 1, ['walk', 'park', 'cross']); if (to) { const path = findPath(z, Math.floor(d.x), Math.floor(d.y), to[0], to[1]); if (path) { d.path = path.slice(0, 4); d.speed = 0.9; } } } return; }
+      const a = (k / Math.max(1, n)) * Math.PI * 2 + 0.6, r = 1.1 + (k % 2) * 0.5, ti = Math.floor(pro.x + Math.cos(a) * r), tj = Math.floor(pro.y + Math.sin(a) * r);
+      if (Math.hypot(d.x - (ti + 0.5), d.y - (tj + 0.5)) < 0.9) return;
+      if (!walkable(z, ti, tj)) return;
+      const path = findPath(z, Math.floor(d.x), Math.floor(d.y), ti, tj);
+      if (path) { d.path = path.slice(0, 20); d.speed = dist > 2.6 ? 1.55 : 1.05; }
+      if (!d.bubble && Math.random() < 0.012 && Math.hypot(P.x - d.x, P.y - d.y) < 9) this.bubble(d, this.dogPick(X.dogBark));
+    });
+    // 줄: 도우미의 손 → 개의 목 (살짝 처지게 · 엉켰을 땐 한 매듭으로 모였다가 갈라진다)
+    const [hx0, hy0] = iso(pro.x, pro.y), hx = hx0 + 5, hy = hy0 - 19 * bk(pro);
+    const [kx0, ky0] = iso(pro.x + 0.45, pro.y + 0.45), kx = kx0, ky = ky0 - 7;
+    let zi = pro.x + pro.y;
+    D.leash.forEach((d, k) => {
+      if (d.sprite.destroyed) return;
+      const [dx0, dy0] = iso(d.x, d.y), dx = dx0 + (d.dir === 'e' || d.dir === 'se' || d.dir === 'ne' ? 3 : -3), dy = dy0 - 9 * bk(d);
+      zi = Math.max(zi, d.x + d.y);
+      const col = D.cols[k] ?? 0xc8302a;
+      if (D.tangle > 0) D.ropes.moveTo(hx, hy).lineTo(kx + ((k % 3) - 1) * 1.5, ky + ((k % 2) * 2 - 1)).lineTo(dx, dy).stroke({ width: 1.1, color: col, alpha: 0.95 });
+      else D.ropes.moveTo(hx, hy).quadraticCurveTo((hx + dx) / 2, Math.max(hy, dy) + 5, dx, dy).stroke({ width: 1.1, color: col, alpha: 0.95 });
+    });
+    D.ropes.zIndex = zi + 0.6;
+  }
+  /** 말 걸기 · 살펴보기 */
+  private dogTalk195(w: Walker, kind: 'talk' | 'look') {
+    const X = X195[lang()], d = w.dog195!, D = this.dr195, nm = this.npcName(w);
+    if (d.role === 'pro' || d.role === 'owner') { if (!w.path.length) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); }
+    if (kind === 'look') { this.hooks.say(nm, d.role === 'pro' ? X.proLook : d.role === 'owner' ? this.dogPick(X.ownerLook) : this.dogFill(this.dogPick(X.dogLook), d.name)); return; }
+    if (d.role === 'pro') {
+      if (D?.lost) { this.hooks.say(nm, this.dogFill(X.lostTalk, D.lost.dog195!.name)); return; }
+      if (D && D.tangle > 0) { // 함께 풀어 준다 — 사례 $6~15
+        D.tangle = 0; D.tangleCD = 200 + Math.random() * 160; D.wait = 2;
+        this.hooks.say(nm, this.dogFill(this.dogPick(X.tangleThanks), this.dogPick(D.leash).dog195!.name));
+        this.hooks.thanks(Math.round((6 + Math.random() * 9) / USD_RATE));
+        return;
+      }
+      this.hooks.say(nm, this.dogPick(X.proTalk)); return;
+    }
+    if (d.role === 'owner') { this.hooks.say(nm, this.dogFill(this.dogPick(X.ownerTalk), d.name)); return; }
+    if (d.role === 'loose' && !d.follow) { d.follow = true; this.hooks.say(nm, this.dogPick(X.followStart)); return; }
+    this.hooks.say(nm, this.dogPick(X.dogTalk));
   }
   /** 말을 걸거나 살펴보았을 때 — 시위대는 그 주제의 사연을 내 언어로 · 지역 사람은 저마다의 말 */
   private nycTalk(w: Walker, kind: 'talk' | 'look') {
@@ -14277,7 +14503,7 @@ export class WorldScene {
   /** 168차 4-5d: 서버에 알리는 지갑 · 부적 (1 = 20 넘게 — 소매치기가 노린다 · 2 = 100 넘게 — 수금원이 온다 · 4 = 타소인 — 둘 다 붙지 않는다) */
   private walletFlags() {
     const c = this.hooks.cash();
-    return (c > 20 ? 1 : 0) | (c > 100 ? 2 : 0) | (this.hooks.ward?.() ? 4 : 0);
+    return (c > 20 ? 1 : 0) | (c > 100 ? 2 : 0) | (this.hooks.ward?.() ? 4 : 0) | (this.zone.city === 'nyc' && this.hooks.nyEvil?.() ? 8 : 0); // 195차 8: 뉴욕 자경단원이 노리는 사람 (악업이 뚜렷이 많다)
   }
   private descLook(d: MobDescIn): Look {
     const g = d.l as unknown as { gen?: number; sd?: number; fbl?: string };
@@ -15573,7 +15799,7 @@ export class WorldScene {
       let hitB = false;
       for (let z = 0; z <= h && !hitB; z += 4) {
         const fx = (wx / (TW / 2) + (wy + z) / (TH / 2)) / 2, fy = ((wy + z) / (TH / 2) - wx / (TW / 2)) / 2;
-        if (fx >= b.i0 && fx <= b.i0 + b.w && fy >= b.j0 && fy <= b.j0 + b.d) hitB = true;
+        if (fx >= b.i0 && fx <= b.i0 + b.w && fy >= b.j0 && fy <= b.j0 + b.d && (!b.foot || inFoot(b.foot, fx, fy))) hitB = true; // 195차 다각형 바닥
       }
       if (!hitB) continue;
       // 61차: 상자(바닥 × 가장 높은 곳)만 보면 낮은 날개채 위 · 지붕 너머의 빈 하늘까지 건물로 잡혀, 그 뒤의 땅을 눌렀는데
@@ -15627,7 +15853,7 @@ export class WorldScene {
     opts.push({ label: L.act.look, act: () => this.approach(w, 'look') });
     if (w.kind === 'caged' && this.hooks.hasHeavenFood()) opts.push({ label: L.feedBtn, act: () => this.feedCaged(w) }); // 52차 먹이 주기
     if (this.canPick(w)) opts.push({ label: TRAIT_TX[lang()].pickBtn, danger: true, act: () => this.approach(w, 'pick') }); // 122차 소매치기 (현실 행인 · 지옥 영혼 · 장사꾼)
-    if (w.kind === 'passer' || w.kind === 'angel' || w.kind === 'yellowwing' || w.kind === 'noeul' || w.kind === 'officer' || (w.kind === 'soul' && !w.dara && !w.prince && !w.myna) || w.kind === 'vendor' || w.kind === 'fighter' || w.kind === 'muay') opts.push({ label: L.act.force, danger: true, act: () => this.attack(w) });
+    if (w.kind === 'passer' || w.kind === 'angel' || w.kind === 'yellowwing' || w.kind === 'noeul' || w.kind === 'officer' || (w.kind === 'soul' && !w.dara && !w.prince && !w.myna && !(w.dog195 && w.dog195.role !== 'pro' && w.dog195.role !== 'owner')) || w.kind === 'vendor' || w.kind === 'fighter' || w.kind === 'muay') opts.push({ label: L.act.force, danger: true, act: () => this.attack(w) });
     this.hooks.menu(this.npcName(w), this.npcSub(w), opts, sx * this.zoom + this.camera.x, (sy - 44 * BODY_K) * this.zoom + this.camera.y);
   }
   // ───── 122차 소매치기 (NPC): 기본 10% · 도벽 20%. 현실에서 실패하면 대식자, 성공해도 범죄 표시 · 지옥은 경비병이 보면 덤빈다 ─────
@@ -16624,6 +16850,7 @@ export class WorldScene {
       if (slot) { const txt = w.kwonsa ? t().kwonsaLook : this.lookLine(w) ?? this.npcSub(w) ?? ''; this.hooks.inspectCard(slot, this.npcName(w), txt); return; }
     }
     if (w.kwonsa) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); w.path = []; w.wait = 4; const LK = t(); this.hooks.say(LK.kwonsaName, pd.kind === 'look' ? LK.kwonsaLook : this.lineOf(w, LK.kwonsaTalk), 'kwonsa'); return; }
+    if (w.dog195 && (pd.kind === 'talk' || pd.kind === 'look')) { this.dogTalk195(w, pd.kind); return; } // 195차
     if (w.ny) { this.nycTalk(w, pd.kind); return; } // 187차 뉴욕 사람들
     if (w.fr) { this.parisTalk(w, pd.kind); return; } // 162차 파리 사람들
     if (w.myna) { const X3 = X163[lang()]; if (pd.kind === 'look') this.hooks.say(X3.mynaName, w.myna === 'roof' ? `${X3.mynaLook} ${X3.mynaRoof}` : X3.mynaLook); else { const ln = MYNA_LINES[Math.floor(Math.random() * MYNA_LINES.length)]; this.bubble(w, ln); this.hooks.say(X3.mynaName, ln); } return; } // 163차 구관조: 영어 한마디
@@ -17099,6 +17326,7 @@ export class WorldScene {
   }
   private npcName(w: Walker) {
     if (w.myna) return X163[lang()].mynaName; // 163차
+    if (w.dog195) { const X = X195[lang()], r = w.dog195.role; return r === 'pro' ? X.names.pro : r === 'owner' ? X.names.owner : X.dogNames[w.dog195.name % X.dogNames.length]; } // 195차
     if (w.ny) return X187[lang()].names[w.ny]; // 187차 뉴욕 사람들
     if (w.fr) return X162[lang()].name[w.fr]; // 162차 파리 사람들 (말을 바꾸면 이름도 따라 바뀐다)
     if (w.pawn) return LB[lang()].pawnClerk; // 123차
@@ -17177,6 +17405,7 @@ export class WorldScene {
   }
   private npcSub(w: Walker) {
     if (w.myna) return X163[lang()].mynaSub; // 163차
+    if (w.dog195) { const S = X195[lang()].subs, r = w.dog195.role; return r === 'loose' && w.dog195.follow ? S.follow : S[r]; } // 195차
     if (w.ny) return (w.ny === 'protester' || w.ny === 'speaker') && w.nyKey ? X187[lang()].theme[w.nyKey].name : ''; // 187차: 시위대는 그 시위의 주제 (지역 사람은 이름만)
     if (w.fr) return w.fr === 'owner' ? w.subTitle ?? '' : X162[lang()].sub[w.fr]; // 162차: 가게 주인은 그 가게 이름
     if (w.subTitle) return w.subTitle; // 128차
@@ -20331,9 +20560,16 @@ export class WorldScene {
       cpy = Math.max(py + Rd - down, Math.min(py - Ru + up, cpy));
       if ((B.y1 - B.y0) * zr <= bandH) cpy = (B.y0 + B.y1) / 2 - (band.top + bandH / 2 - base) / zr;
       else cpy = Math.max(B.y1 - down, Math.min(B.y0 + up, cpy));
-    }
-    const zw = this.wantZoom();
-    if (zw !== this.zoom) { this.zoom = zw; this.camera.scale.set(zw); this.lights.scale.set(zw); this.talkLayer.scale.set(zw); this.cullT = 0; this.crispT = 0; if (this.zone.buildings.some((q) => q.cat === 'staffdoor')) this.clearBuildings(); } // 96차: 팻말 해상도를 새 배율에 맞춘다
+      // 195차: '방 전체' 단추 — 방 전체가 띠에 들어오는 배율로 물러서며 방 가운데를 본다
+      const zf = Math.min(zr, fitZoom(B.x1 - B.x0, B.y1 - B.y0, vw, bandH)), pk = peekK();
+      peek.room = zf < zr * 0.97;
+      if (peek.room && pk > 0) {
+        const zp = zr + (zf - zr) * pk, fy = (B.y0 + B.y1) / 2 - (band.top + bandH / 2 - base) / zp;
+        cpx += ((B.x0 + B.x1) / 2 - cpx) * pk; cpy += (fy - cpy) * pk; this.peekZ = zp;
+      } else this.peekZ = null;
+    } else { this.peekZ = null; peek.room = false; }
+    const zw = this.peekZ ?? this.wantZoom();
+    if (zw !== this.zoom) { this.zoom = zw; this.camera.scale.set(zw); this.lights.scale.set(zw); this.talkLayer.scale.set(zw); this.cullT = 0; if (this.peekZ === null) { this.crispT = 0; if (this.zone.buildings.some((q) => q.cat === 'staffdoor')) this.clearBuildings(); } } // 96차: 팻말 해상도를 새 배율에 맞춘다
     const z = this.zoom;
     { const rs = this.app.renderer.resolution || 1; this.camera.position.set(Math.round((vw / 2 - cpx * z + shx) * rs) / rs, Math.round((vh / 2 - cpy * z + 20 + shy + lift) * rs) / rs); } // 101차: 기기 화소에 맞춘다 (배율 2.625 같은 휴대폰에서 글자가 번지던 것)
     this.lights.position.copyFrom(this.camera.position);
@@ -20391,6 +20627,7 @@ export class WorldScene {
     this.updateSmoke(dt); // 160차 파리 연기
     if (this.zone.paris && this.realm === 'real' && !this.zone.interior) this.updateParis(dt); // 162차 파리 사람들
     if (this.zone.ny && !this.zone.ny.quiet && this.realm === 'real' && !this.zone.interior) this.updateNyc(dt); // 187차 뉴욕 시위 · 팻말
+    if (this.dr195) this.updateDogRun(dt); // 195차
     if (this.zooAnimals.length) this.updateZoo(dt); // 46차
     if (this.pods.length) this.updatePod(dt); // 92차 회당 부활 칸 문 · 93차 샤워존
     if (this.zone.hell && !this.zone.interior && this.hooks.dropList) { this.dropPollT -= dt; if (this.dropPollT <= 0) { this.dropPollT = 8; void this.syncDrops(); } }
@@ -20449,6 +20686,7 @@ export class WorldScene {
     if (w.stiffBoss && !w.target && w.down <= 0) { if (!moving) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (!w.bubble && Math.random() < dt * 0.06) { const ls = t().stiffBossTaunt; this.bubble(w, ls[Math.floor(Math.random() * ls.length)]); } return; } // 47차: 떼먹은 사장은 먼저 덤비지 않고 비웃는다
     if (w.fb && this.thinkFieldBoss(w, moving, dt)) return;
     if (w.myna) { this.thinkMyna(w, moving, dt); return; } // 163차 구관조
+    if (w.dog195) { this.thinkDog195(w, moving, dt); return; } // 195차 개 놀이터 · 산책 도우미
     if (w.ny) { this.thinkNy(w, moving, dt); return; } // 187차 뉴욕 사람들 (시위대 · 지역 사람)
     if (w.fr) { this.thinkFr(w, moving, dt); return; } // 162차 파리 사람들 (방콕 거리의 혼잣말 · 시비는 건너뛴다)
     if (!w.bubble && !w.target && w.down <= 0) this.mutter(w, dt); // 50차: 혼잣말

@@ -1,7 +1,7 @@
 // 우주새 상점 안 — 거리와 같은 축척의 등각 방. 첫 장면이고, 미스 황을 눌러 말을 건다
 import { Application, Assets, ColorMatrixFilter, Container, Graphics, Matrix, Sprite, Text, Texture } from 'pixi.js';
 import { portraitUrl } from './portraits.ts';
-import { viewBand, followIn } from './safearea.ts';
+import { viewBand, followIn, peek, peekK, fitZoom } from './safearea.ts';
 import { parrotPixels, type Look } from './character.ts';
 import { toCanvas } from './raster.ts';
 import { iso } from './gfx.ts';
@@ -1161,12 +1161,16 @@ export class ShopRoom {
     const vw = this.app.screen.width - this.insets.right, vh = this.app.screen.height - this.insets.bottom;
     const B = ROOM_BOUNDS;
     const roomCx = (B.x0 + B.x1) / 2;
-    const z = (this.zoom = this.wantZoom());
-    // 175차: 가게 안 글씨(이름표 · 혼잣말 · 하트)도 화면이 키우는 만큼의 해상도로 — 기본 해상도로 만든 글씨를 배율만큼 늘려 흐렸다
-    { const tr = Math.min(6, Math.max(1, Math.ceil((this.app.renderer.resolution || 1) * z))); if (tr !== this.textRes) { this.textRes = tr; this.crispTexts(this.root); } }
-    this.camera.scale.set(z);
     const band = viewBand(vw, vh), bandH = Math.max(160, vh - band.top - band.bot);
-    const cx = followIn(B.x0, B.x1, sx + (roomCx - sx) * 0.15, vw / z), cy = followIn(B.y0, B.y1, sy - 30, bandH / z);
+    // 195차: '방 전체' 단추 — 평소 배율과 방 전체가 들어오는 배율 사이를 부드럽게
+    const z0 = this.wantZoom(), zf = Math.min(z0, fitZoom(B.x1 - B.x0, B.y1 - B.y0, vw, bandH)), pk = peekK();
+    peek.shop = zf < z0 * 0.97;
+    const z = (this.zoom = z0 + (zf - z0) * (peek.shop ? pk : 0));
+    // 175차: 가게 안 글씨(이름표 · 혼잣말 · 하트)도 화면이 키우는 만큼의 해상도로 — 기본 해상도로 만든 글씨를 배율만큼 늘려 흐렸다 (물러서는 동안은 다시 굽지 않는다)
+    if (!pk) { const tr = Math.min(6, Math.max(1, Math.ceil((this.app.renderer.resolution || 1) * z))); if (tr !== this.textRes) { this.textRes = tr; this.crispTexts(this.root); } }
+    this.camera.scale.set(z);
+    const cx0 = followIn(B.x0, B.x1, sx + (roomCx - sx) * 0.15, vw / z0), cy0 = followIn(B.y0, B.y1, sy - 30, bandH / z0);
+    const k = peek.shop ? pk : 0, cx = cx0 + (roomCx - cx0) * k, cy = cy0 + ((B.y0 + B.y1) / 2 - cy0) * k;
     this.camera.position.set(Math.round(vw / 2 - cx * z), Math.round(band.top + bandH / 2 - cy * z));
     // 밤에는 방이 조금 어둡고 등불이 밝다
     const { h, m } = bangkokClock();

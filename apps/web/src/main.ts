@@ -38,6 +38,8 @@ import { load, save, freezeSaves, syncBank, bankCityOf, type Slot, type Stash, t
 import { X156b, nationalTax, REBIRTH_LEVY, TAX, type Illness, type TaxKey } from './i156b.ts';
 import { X190 } from './i190.ts';
 import { X194 } from './i194.ts';
+import { X195 } from './i195.ts';
+import { peek } from './safearea.ts';
 import { X157 } from './i157.ts';
 import { fieldHpMul, cashFloorMul, hellZone, hymnNave, OPEN_FLOORS, floorDef, MONSTERS, GUARDS, TOLL, ATONE_GOAL, GURMA_FULL, GURMA_NAP_MS, setRaidForce, FLOORS, FIELD_BOSS, FLOOR_PAIN } from './hell.ts';
 import type { HellVendor } from './zone.ts';
@@ -15763,7 +15765,7 @@ function livretView(box: HTMLElement, redraw: () => void) {
   const row = (a: string, b: string, cls = '') => `<div class="tx-row ${cls}"><span>${escHtml(a)}</span><b>${escHtml(b)}</b></div>`;
   const P = (n: number) => cashText(n, 'paris');
   const nx = livretNext(Date.now()), nxd = nx ? new Date(`${nx.from}T12:00:00`) : null;
-  const nextLine = nx && nxd && nx.r !== bankRates().livret ? ` ${V.next.replace('{d}', lang() === 'ko' ? `${nxd.getFullYear()}년 ${nxd.getMonth() + 1}월 ${nxd.getDate()}일` : lang() === 'th' ? `${nxd.getDate()}/${nxd.getMonth() + 1}/${nxd.getFullYear()}` : nxd.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })).replace('{r}', String(nx.r))}` : '';
+  const nextLine = nx && nxd && nx.r !== bankRates().livret ? ` ${(nx.est ? V.nextEst : V.next).replace('{d}', lang() === 'ko' ? `${nxd.getFullYear()}년 ${nxd.getMonth() + 1}월 ${nxd.getDate()}일` : lang() === 'th' ? `${nxd.getDate()}/${nxd.getMonth() + 1}/${nxd.getFullYear()}` : nxd.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })).replace('{r}', String(nx.r))}` : '';
   box.innerHTML = `<h4>${escHtml(V.tab)}</h4><p class="tx-none">${escHtml(V.desc.replace('{r}', String(bankRates().livret)).replace('{cap}', P(lvCap())) + nextLine)}</p>`
     + row(V.bal, P(bal), 'sum') + row(V.acc, P(lv?.acc ?? 0)) + row(V.room, P(room))
     + `<div class="bank-amt"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="${escHtml(V.amt)} (€)"></div><div class="bank-act"><button class="primary lv-put"></button><button class="lv-take"></button></div>`;
@@ -16245,6 +16247,25 @@ function targetAct() {
 document.body.appendChild(stanceBox);
 stanceBox.hidden = true;
 (stanceBox.querySelector('.st-hand') as HTMLButtonElement).onclick = () => inspectToggle();
+// 195차 휴대폰 실내 '방 전체' 단추: 누르고 있는 동안 방 전체 (짧게 누르면 3초) — 방이 화면보다 클 때만 보인다
+{
+  const ROOM_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="8.5" y="8.5" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+  const b = document.createElement('button'); b.className = 'st-room'; b.setAttribute('aria-label', 'whole room'); b.innerHTML = `${ROOM_SVG}<small></small>`;
+  stanceBox.appendChild(b);
+  let t0 = 0, tm = 0;
+  const on = (v: boolean) => { peek.want = v; b.classList.toggle('on', v); };
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); clearTimeout(tm); t0 = performance.now(); on(true); try { b.setPointerCapture(e.pointerId); } catch { /* 없어도 된다 */ } });
+  const up = () => { if (!peek.want) return; if (performance.now() - t0 < 320) { clearTimeout(tm); tm = window.setTimeout(() => on(false), 3000); } else on(false); };
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', () => on(false));
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+  setInterval(() => {
+    const coarse = matchMedia('(pointer: coarse)').matches;
+    const ok = coarse && !stanceBox.hidden && !busy && !dlg.isOpen && (scene === 'shop' ? peek.shop : scene === 'world' && !!world?.zone.interior && peek.room);
+    stanceBox.classList.toggle('peek-ok', ok);
+    (b.querySelector('small') as HTMLElement).textContent = X195[lang()].roomBtn;
+    if (!ok && peek.want) { clearTimeout(tm); on(false); }
+  }, 300);
+}
 /** 80차: 상호작용(전투모드) 단추 → 살펴보기 — 누르면 돋보기를 들고, 다음에 누르는 사람 · 괴물 · 건물 · 땅을 살펴본다 (한 번 보면 내려놓는다) */
 function inspectToggle(force?: boolean) {
   if (scene === 'shop') { // 183차: 가게 안에서도 돋보기

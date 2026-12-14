@@ -1251,6 +1251,11 @@ body.room-ui .stance .st-pick, body.room-ui .stance .st-sword { opacity: 0.42; f
 .stance .st-hand { right: 84px; bottom: 70px; }
 .stance[data-mode="talk"] .st-hand { border-color: #f2d27a; color: #fff2c8; box-shadow: 0 0 0 1px #1a100a, 0 0 12px rgba(242, 210, 122, 0.55), inset 0 -5px 9px rgba(0, 0, 0, 0.55); }
 .stance .st-pick { right: 16px; bottom: 98px; }
+/* 195차 휴대폰 실내 '방 전체' (누르고 있는 동안) — 방이 화면보다 클 때만 */
+.stance .st-room { display: none; right: 146px; bottom: 112px; width: 44px; height: 44px; color: #d8e6f2; border-color: #5a7a96; }
+.stance.peek-ok .st-room { display: flex; }
+.stance .st-room small { font-size: 8px; }
+.stance .st-room.on { border-color: #9ad0ff; color: #f2faff; box-shadow: 0 0 0 1px #0a1018, 0 0 14px rgba(140, 200, 255, 0.7), inset 0 -5px 9px rgba(0, 0, 0, 0.5); }
 .stance .st-pick:active { border-color: #8fd07a; color: #d8f4cc; }
 .stance button svg { flex: 0 0 auto; }
 .quick-slot { right: calc(max(14px, env(safe-area-inset-right)) + 162px) !important; bottom: max(16px, env(safe-area-inset-bottom)); width: 54px; height: 54px; border-radius: 12px; background: linear-gradient(180deg, rgba(40, 28, 18, 0.9), rgba(16, 11, 8, 0.9)); border: 2px solid #8a6a3a; box-shadow: inset 0 1px 0 rgba(255, 220, 150, 0.14), 0 4px 10px rgba(0, 0, 0, 0.5); }

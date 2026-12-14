@@ -23,7 +23,7 @@ export interface T190 {
   lv: {
     tab: string; desc: string; bal: string; acc: string; room: string; put: string; take: string; amt: string;
     over: string; noCash: string; noBal: string; putDone: string; takeDone: string; sms: string[]; abroad: string;
-    /** 192차 다음 금리 변경 · 금리가 바뀐 날의 문자 */ next: string; rateSms: string[];
+    /** 192차 다음 금리 변경 · 금리가 바뀐 날의 문자 */ next: string; /** 195차 공식 발표 전 전망 */ nextEst: string; rateSms: string[];
   };
 }
 
@@ -85,6 +85,7 @@ const ko: T190 = {
     ],
     abroad: '파리 리브레 A {n}',
     next: '{d}부터 연 {r}%로 바뀝니다.',
+    nextEst: '{d}부터 연 {r}% 안팎이 될 전망입니다. 공식 발표 전이라 달라질 수 있습니다.',
     rateSms: [
       '[파리 은행] 오늘부터 리브레 A 금리가 연 {a}%에서 {b}%로 바뀌었습니다. 물가와 단기 금리를 따라 반년마다 다시 정해집니다.',
       '[파리 은행] 리브레 A 금리 변경 안내: 연 {a}% → {b}%. 이자는 지금까지 그대로 셈하고, 오늘부터 새 금리로 쌓입니다.',
@@ -150,6 +151,7 @@ const th: T190 = {
     ],
     abroad: 'Livret A ที่ปารีส {n}',
     next: 'ตั้งแต่ {d} เปลี่ยนเป็นปีละ {r}%',
+    nextEst: 'คาดว่าตั้งแต่ {d} จะอยู่ราวปีละ {r}% ยังไม่ประกาศอย่างเป็นทางการ อาจเปลี่ยนได้',
     rateSms: [
       '[ธนาคารปารีส] ตั้งแต่วันนี้ ดอกเบี้ย Livret A เปลี่ยนจากปีละ {a}% เป็น {b}% กำหนดใหม่ทุกครึ่งปีตามเงินเฟ้อและดอกเบี้ยระยะสั้น',
       '[ธนาคารปารีส] แจ้งเปลี่ยนดอกเบี้ย Livret A: ปีละ {a}% → {b}% ดอกเบี้ยที่ผ่านมาคิดตามเดิม ตั้งแต่วันนี้สะสมด้วยอัตราใหม่',
@@ -215,6 +217,7 @@ const en: T190 = {
     ],
     abroad: 'Paris Livret A {n}',
     next: 'Changes to {r}% a year from {d}.',
+    nextEst: 'Expected to be around {r}% a year from {d} — not officially announced yet, so it may change.',
     rateSms: [
       '[Paris bank] From today the Livret A rate moves from {a}% to {b}% a year. It is reset every six months to follow inflation and short-term rates.',
       '[Paris bank] Livret A rate change: {a}% → {b}% a year. Interest so far is counted at the old rate; from today it builds at the new one.',

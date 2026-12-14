@@ -278,7 +278,7 @@ export function parkSignCanvas(text: string, sub: string): Pic {
 // ───────────────────────── 47차 명소 리모델링: 건물 자체를 명소답게 ─────────────────────────
 // 터미널 21(공항 터미널 콘셉트 — 유리 커튼월 · 출발 안내판 띠 · 비행기 · 'DEPARTURE' 차양) · 엠포리움(크림색 석재 · 금빛 세로 지느러미 · 유리 아트리움)
 // · 엠쿼티어(유리 상자 · 나선형 녹색 테라스 '헬릭스'). 건물 칸(i0, j0, w, d)과 높이(h)는 지도 그대로 쓰고 겉만 바꾼다
-export type LandmarkBuild = 't21' | 'emporium' | 'emquartier' | 'emqtower' | 'arc' | 'grandpalais';
+export type LandmarkBuild = 't21' | 'emporium' | 'emquartier' | 'emqtower' | 'arc' | 'grandpalais' | 'nywedge'; // 195차 매디슨스퀘어 쐐기 빌딩 (삼각형 바닥)
 const bakedCv = new Map<string, HTMLCanvasElement>();
 /** 160차 파리: 구운 명소 그림 (개선문 · 그랑 팔레) — 블렌더 원점 = 발자리 뒤 모서리(i0, j0) 바닥. 구운 발자리가 칸보다 조금 작으면 가운데로 */
 function bakedLandmark(b: { i0: number; j0: number; w: number; d: number }, key: string, night: boolean, ni: number, nj: number) {
@@ -294,7 +294,8 @@ function bakedLandmark(b: { i0: number; j0: number; w: number; d: number }, key:
   const oi = b.i0 + (b.w - ni) / 2, oj = b.j0 + (b.d - nj) / 2;
   return { canvas: c, x: Math.round((oi - oj) * (TW / 2) - art.ax), y: Math.round((oi + oj) * (TH / 2) - art.ay) };
 }
-export function landmarkBuildingCanvas(b: { i0: number; j0: number; w: number; d: number; h: number }, key: LandmarkBuild, night: boolean): { canvas: HTMLCanvasElement; x: number; y: number; txt?: TextLayer | null } {
+export function landmarkBuildingCanvas(b: { i0: number; j0: number; w: number; d: number; h: number; foot?: [number, number][] }, key: LandmarkBuild, night: boolean): { canvas: HTMLCanvasElement; x: number; y: number; txt?: TextLayer | null } {
+  if (key === 'nywedge') return wedgeTower(b, night);
   if (key === 'arc') return bakedLandmark(b, 'arc', night, 9.53, 19.5);
   if (key === 'grandpalais') return bakedLandmark(b, 'gp', night, b.w, b.d);
   const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d;
@@ -503,4 +504,101 @@ function mallFacade(g: CanvasRenderingContext2D, P: PFn, poly: (p: Pt[], f: stri
     for (let k = 0; k < 4; k++) { const [x, y] = P(a0 + 1 + k * ((i1 - a0) / 4), j1 + 0.9, z + 6); g.fillStyle = k % 2 ? '#f2b8c8' : '#f2d24a'; g.fillRect(x, y - 2, 2, 2); }
   }
   void text;
+}
+
+
+/** 195차: 볼록 바닥을 바깥으로 d칸 넓힌 바닥 (처마 · 돌림띠) — faces()와 같은 돌림 방향을 가정 */
+function growFoot(foot: Foot, d: number): Foot {
+  const n = foot.length, nrm = (a: [number, number], b: [number, number]): [number, number] => { const x = b[1] - a[1], y = -(b[0] - a[0]), l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+  return foot.map((v, k) => {
+    const n1 = nrm(foot[(k - 1 + n) % n], v), n2 = nrm(v, foot[(k + 1) % n]);
+    let mx = n1[0] + n2[0], my = n1[1] + n2[1]; const ml = Math.hypot(mx, my) || 1; mx /= ml; my /= ml;
+    const c = Math.max(0.35, mx * n1[0] + my * n1[1]);
+    return [v[0] + (mx * d) / c, v[1] + (my * d) / c] as [number, number];
+  });
+}
+/**
+ * 195차 매디슨스퀘어 쐐기 빌딩 — 두 큰길이 엇갈려 남은 삼각형 땅을 꽉 채운 22층 석조 마천루 (이름 · 간판 없이)
+ * · 아래 네 층: 줄눈 깊은 거친 석회석, 1층은 기둥 사이 유리 진열창
+ * · 몸통: 연한 테라코타 벽에 층마다 창, 다섯 칸마다 살짝 내민 내닫이창 줄
+ * · 꼭대기 세 층: 짙은 장식 띠와 작은 창, 깊이 내민 처마 · 옥상의 승강기 기계실
+ * 보이는 면은 빗변(브로드웨이 쪽)과 둥근 코뿐이다 — 윗면이 삼각형이라 모양이 읽힌다
+ */
+function wedgeTower(b: { i0: number; j0: number; w: number; d: number; h: number; foot?: [number, number][] }, night: boolean) {
+  const foot: Foot = b.foot ?? [[b.i0, b.j0], [b.i0 + b.w, b.j0], [b.i0 + b.w, b.j0 + b.d], [b.i0, b.j0 + b.d]];
+  const H = b.h, eave = growFoot(foot, 0.34), band = growFoot(foot, 0.14);
+  const xs = eave.map((p) => p[0]), ys = eave.map((p) => p[1]);
+  const i0 = Math.min(...xs), i1 = Math.max(...xs), j0 = Math.min(...ys), j1 = Math.max(...ys);
+  const minX = Math.floor((i0 - j1) * (TW / 2) - 10), maxX = Math.ceil((i1 - j0) * (TW / 2) + 10);
+  const minY = Math.floor((i0 + j0) * (TH / 2) - H - 40), maxY = Math.ceil((i1 + j1) * (TH / 2) + 8);
+  const c = document.createElement('canvas'); c.width = maxX - minX; c.height = maxY - minY;
+  const g = c.getContext('2d')!;
+  const { P, poly, box } = isoPen(g, minX, minY);
+  const h01 = (a: number, z: number) => { let h = (Math.round(a * 100) * 374761393 + Math.round(z) * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const F = faces(foot);
+  const along = (f: (typeof F)[number], u: number): [number, number] => { const L = Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]) || 1, q = u / L; return [f.a[0] + (f.b[0] - f.a[0]) * q, f.a[1] + (f.b[1] - f.a[1]) * q]; };
+  const quad = (f: (typeof F)[number], u0: number, u1: number, z0: number, z1: number, col: string) => { const [a0, b0] = along(f, u0), [a1, b1] = along(f, u1); poly([P(a0, b0, z0), P(a1, b1, z0), P(a1, b1, z1), P(a0, b0, z1)], col); };
+  const lineZ = (f: (typeof F)[number], z: number, col: string, wd = 1) => { const p0 = P(f.a[0], f.a[1], z), p1 = P(f.b[0], f.b[1], z); g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke(); };
+  const len = (f: (typeof F)[number]) => Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]);
+  // 돌 빛 (밤엔 아래에서 비추는 따뜻한 조명)
+  const S = night ? '#a39478' : '#dccfb6', E = night ? '#857862' : '#c4b79c';
+  const BASE_TOP = 62, CAP = H - 50, EAVE = H - 8;
+  // 몸통
+  prism(P, poly, foot, 0, EAVE, S, E);
+  if (night) { // 바닥에서 올려 비추는 빛 — 아래가 밝고 위로 갈수록 어둡다
+    for (const f of F) { const [x0, y0] = P(f.a[0], f.a[1], 0), [, y1] = P(f.a[0], f.a[1], H * 0.7); const gr = g.createLinearGradient(x0, y0, x0, y1); gr.addColorStop(0, 'rgba(255,214,150,0.30)'); gr.addColorStop(1, 'rgba(255,214,150,0)'); poly([P(f.a[0], f.a[1], 0), P(f.b[0], f.b[1], 0), P(f.b[0], f.b[1], EAVE), P(f.a[0], f.a[1], EAVE)], gr); }
+  }
+  for (const f of F) {
+    const L = len(f), sh = (1 - f.t) * 0.1; // 동쪽으로 돌수록 그늘
+    if (L < 0.05) continue;
+    // ── 1층: 기둥 사이 진열창 (밤엔 불빛)
+    const piers = Math.max(1, Math.round(L / 1.35));
+    for (let k = 0; k < piers; k++) {
+      const u0 = (k / piers) * L + 0.13, u1 = ((k + 1) / piers) * L - 0.13;
+      if (u1 - u0 < 0.12) continue;
+      quad(f, u0, u1, 1.5, 13.5, night ? (h01(u0 + f.a[0], 1) < 0.8 ? '#f6d79a' : '#4a4436') : `rgb(${58 - sh * 80},${70 - sh * 80},${84 - sh * 80})`);
+      if (!night) quad(f, u0, u0 + (u1 - u0) * 0.35, 9, 13.5, 'rgba(210,228,240,0.28)'); // 하늘 비침
+      quad(f, u0, u1, 13.5, 14.6, night ? '#3a3328' : '#6a6050');
+    }
+    lineZ(f, 16, 'rgba(60,50,36,0.55)', 2); // 1층 위 돌림띠
+    // ── 2~4층: 거친 돌 줄눈 · 작은 창
+    for (let z = 20; z < BASE_TOP; z += 4.6) lineZ(f, z, night ? 'rgba(40,30,20,0.22)' : 'rgba(90,74,52,0.20)');
+    const cols = Math.max(1, Math.floor((L - 0.5) / 0.62));
+    const c0 = (L - (cols - 1) * 0.62) / 2;
+    for (let fl = 0; fl < 3; fl++) { const z0 = 22 + fl * 13.5; for (let k = 0; k < cols; k++) { const u = c0 + k * 0.62; quad(f, u - 0.15, u + 0.15, z0 + 2, z0 + 10, night && h01(u + f.a[1], z0) > 0.5 ? '#ffd88a' : night ? '#262a32' : '#4e5764'); } }
+    // 아래 단 꼭대기 돌림띠 (내민 띠 — 넓힌 바닥으로)
+    // ── 몸통: 층마다 창, 다섯 칸마다 내닫이창 줄 (빛 · 그늘)
+    for (let k = 0; k < cols; k += 5) { const u = c0 + k * 0.62; if (u + 0.9 > L) break; quad(f, u + 0.05, u + 1.2, BASE_TOP + 4, CAP - 2, night ? 'rgba(255,230,180,0.07)' : 'rgba(255,250,236,0.16)'); quad(f, u + 1.2, u + 1.3, BASE_TOP + 4, CAP - 2, 'rgba(60,46,30,0.16)'); }
+    for (let z0 = BASE_TOP + 6; z0 + 11 < CAP; z0 += 14.5) {
+      lineZ(f, z0 - 1.5, night ? 'rgba(40,30,20,0.12)' : 'rgba(120,100,70,0.14)');
+      for (let k = 0; k < cols; k++) {
+        const u = c0 + k * 0.62, lit = night && h01(u * 3 + f.a[0], z0) > 0.58;
+        quad(f, u - 0.16, u + 0.16, z0 + 2, z0 + 10.5, lit ? (h01(u, z0 + 1) > 0.5 ? '#ffdc94' : '#f4c878') : night ? '#262a33' : h01(u, z0) > 0.85 ? '#6a7584' : '#4c5562');
+        if (!night) quad(f, u - 0.16, u - 0.02, z0 + 6.5, z0 + 10.5, 'rgba(220,234,244,0.22)');
+        quad(f, u - 0.18, u + 0.18, z0 + 1, z0 + 2, night ? 'rgba(30,24,16,0.5)' : 'rgba(150,130,98,0.9)'); // 창턱
+      }
+    }
+    // ── 꼭대기 세 층: 짙은 장식 띠 · 둥근 머리 창 · 처마 아래 이빨 장식
+    quad(f, 0, L, CAP, CAP + 4, night ? '#6c604c' : '#a8987a');
+    for (let fl = 0; fl < 3; fl++) {
+      const z0 = CAP + 6 + fl * 12;
+      for (let k = 0; k < cols; k++) { const u = c0 + k * 0.62; quad(f, u - 0.13, u + 0.13, z0 + 2, z0 + 8, night && h01(u, z0 + 7) > 0.6 ? '#ffd890' : night ? '#22262e' : '#454e5a'); if (fl === 2) quad(f, u - 0.09, u + 0.09, z0 + 8, z0 + 9.5, night ? '#22262e' : '#454e5a'); }
+    }
+    for (let u = 0.1; u < L - 0.05; u += 0.24) quad(f, u, u + 0.12, EAVE - 3, EAVE - 0.5, night ? 'rgba(30,24,16,0.45)' : 'rgba(110,92,66,0.55)');
+  }
+  // 아래 단 위 내민 돌림띠 · 꼭대기 장식 띠 아래 얇은 띠
+  prism(P, poly, band, BASE_TOP, BASE_TOP + 3.5, night ? '#968a70' : '#e6dcc6', night ? '#7c705a' : '#cfc3a8');
+  prism(P, poly, band, CAP - 1.5, CAP + 1, night ? '#968a70' : '#e6dcc6', night ? '#7c705a' : '#cfc3a8');
+  // 처마: 그늘진 밑면 → 깊이 내민 돌 처마 → 지붕
+  prism(P, poly, eave, EAVE, EAVE + 1.5, night ? '#4a4234' : '#7a6e58', night ? '#40392c' : '#6c614c');
+  prism(P, poly, eave, EAVE + 1.5, H, night ? '#9c8f74' : '#e2d7c0', night ? '#857a62' : '#cbbfa4', night ? '#5e5648' : '#9c9282');
+  // 지붕 난간 안쪽 선 · 승강기 기계실
+  { const inner = growFoot(foot, -0.25); g.strokeStyle = night ? 'rgba(20,16,12,0.5)' : 'rgba(90,80,64,0.6)'; g.lineWidth = 1; g.beginPath(); inner.forEach(([a, bb], k) => { const p = P(a, bb, H); if (k) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath(); g.stroke(); }
+  {
+    const fi = foot.reduce((m, p) => Math.min(m, p[0]), 1e9), fj0 = foot.reduce((m, p) => Math.min(m, p[1]), 1e9);
+    const bi = fi + 1.4, bj = fj0 + 1.6;
+    box(bi, bi + 2.4, bj, bj + 3.2, H, H + 16, night ? '#5a5244' : '#b4a88e', night ? '#4a4336' : '#a29678', night ? '#3e382e' : '#8e8468');
+    box(bi + 0.6, bi + 1.6, bj + 0.8, bj + 2.0, H + 16, H + 22, night ? '#4a4336' : '#9c907a', night ? '#3e382e' : '#8a7e66', night ? '#342e26' : '#776c58');
+  }
+  return { canvas: c, x: minX, y: minY, txt: null as TextLayer | null };
 }
