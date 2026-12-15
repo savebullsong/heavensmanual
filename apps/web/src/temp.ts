@@ -52,6 +52,7 @@ export const HELL_TEMP: Record<number, [number, number]> = {
   12: [-28, -18], // 왕관 없는 황궁: 바람 부는 폐허
   13: [-60, -49], // 심연의 옥좌: 극한 추위
   14: [27, 36],   // 반쪽빵 골목: 화덕 열기
+  15: [34, 44],   // 213차 갈라진 우물터: 물을 빼앗긴 마른 땡볕 (예전엔 빠져 있어 15층에만 더위가 없었다 — 층주의 우물 속은 축축하고 서늘하다)
 };
 /** 지옥 층의 지금 기온 (47분 주기로 천천히 오르내린다 · 층마다 다른 박자) */
 export function hellTemp(floor: number, now = Date.now()): number | null {

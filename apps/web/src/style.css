@@ -2645,3 +2645,7 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 
 /* 207차 15층 갈증 금: 화면 가장자리의 마른 흙 금 (게임 화면 위 · 상태창 아래 · 누르기는 통과) */
 .thirst-cracks { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9; pointer-events: none; }
+/* 213차: 앱이 얼어 있던 동안을 셈하는 짧은 사이 — 화면을 살짝 덮고 한 줄 (누름은 막는다) */
+.catch-cover { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-start; justify-content: center; padding-top: 62vh; box-sizing: border-box; background: rgba(8, 6, 4, 0.42); animation: catchIn 0.25s ease-out; }
+.catch-cover span { padding: 9px 16px 10px; border: 1px solid rgba(201, 162, 62, 0.45); border-radius: 18px; background: rgba(22, 15, 10, 0.88); color: #ead6aa; font-size: 13px; letter-spacing: 0.01em; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45); max-width: 86vw; text-align: center; word-break: keep-all; }
+@keyframes catchIn { from { opacity: 0; } }

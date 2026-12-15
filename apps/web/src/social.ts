@@ -47,6 +47,8 @@ export interface SocialCtx {
   bagNote?(): string;
   /** 177차 거래할 수 있는 물건인가 (상대가 보낸 칸도 걸러 낸다) */
   tradable?(key: string): boolean;
+  /** 213차 같은 방의 파티원이 14층 배급 창에 반쪽빵을 돌려주었다 (until = 사다리가 다시 올라가는 때) */
+  rationOpen?(until: number, name: string): void;
 }
 interface Party { id: string; leader: string; members: { id: string; name: string }[] }
 export type Offer = { items: { key: string; n: number }[]; money: number };
@@ -84,6 +86,8 @@ export function setLootReq(f: (from: string, id: number) => void) {
   net.setSocial({ party: onParty, trade: onTrade, lootReq: f });
 }
 export function partyNow() { return party; }
+/** 213차: 14층 배급 창에 반쪽빵을 돌려주었다 — 같은 방의 파티원에게도 사다리를 (언제까지) */
+export function partyRation(until: number) { if (party && party.members.length > 1 && ctx) net.sendParty({ k: 'ration', pid: party.id, until, name: ctx.myName() }); }
 
 // ───────── 묻는 작은 창 (20초 안에 답이 없으면 거절) ─────────
 function ask(text: string, yes: () => void, no: () => void) {
@@ -140,6 +144,7 @@ function onParty(p: Record<string, unknown>) {
       ask(fill(L.partyAsk, { name }), () => net.sendParty({ k: 'yes', to: from, name: ctx!.myName() }), () => net.sendParty({ k: 'no', to: from }));
       return;
     case 'hall': if (party && p.pid === party.id && from !== me) ctx.feed(fill(L.partyHall, { name }), 'good'); return; // 145차: 파티원이 찬송의 대회당으로 들어갔다
+    case 'ration': if (party && p.pid === party.id && from !== me && party.members.some((m) => m.id === from)) ctx.rationOpen?.(Number(p.until) || 0, name); return; // 213차
     case 'here': { // 181차 숨소리
       const pid = String(p.pid ?? '');
       if (party && pid && party.members.some((m) => m.id === from) && pid !== party.id) { memberGone(from, name); return; } // 내 파티원이 다른 파티에 들었다 — 떠났다 (파티 없음은 다시 접속해 아직 되찾지 못한 때일 수 있어 기다린다)

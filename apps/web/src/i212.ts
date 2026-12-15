@@ -31,8 +31,6 @@ export const X212: Record<Lang, {
   gretePitchEgg: string[]; greteEggNo: string[]; greteSoldEgg: string[]; greteSoldEggMany: string[];
   /** 천국 섬의 암탉 모이가 계란을 먹을 때 · 구경꾼(황색날개 · 업 · 난이) · 1분 안에 또 떨군 계란 */
   henEats: string[]; ywEgg: string[]; upEgg: string[]; nanEgg: string[]; henFull: string[];
-  /** 212차 회복 물건이 유난히 잘 · 덜 들었을 때 (머리 위) */
-  healGood: string[]; healWeak: string[];
 }> = {
   ko: {
     drowsyCrit: [
@@ -75,8 +73,6 @@ export const X212: Record<Lang, {
     runCry: ['위층이다! 이제 살았다!', '여기서부터는 내 발로 간다!', '마을까지만 가면 돼!', '물 냄새가 나!', '나는 안 멈춰!', '저기 불빛이다!', '한 번만 더 달리면…', '누가 날 기다리고 있을지도 몰라!', '이번 층은 다를 거야!', '뒤처지면 끝이야, 뛰어!'],
     runDie: ['안 돼, 여기서…', '한 층만… 더…', '왜 하필 문 앞에서…', '아직 마을도 못 봤는데…', '살려… 줘…', '이렇게 금방…', '괜히 올라왔어…', '다음엔… 기다릴게…', '발이… 안 움직여…', '빛이… 멀어진다…'],
     naveUsher: '대회당 문지기',
-    healGood: ['몸에 쫙 퍼진다!', '이번 건 잘 들었다!', '기운이 확 돈다!', '평소보다 훨씬 낫다!', '속까지 따뜻해진다!'],
-    healWeak: ['별로 안 든다…', '맛만 봤다…', '오늘은 약발이 없다…', '조금 나아진 것 같기도…', '이게 다야?'],
     greteGreet: ['(속삭임) 발소리 줄여요. 대왕님 귀는 잠들어도 깨어 있어요.', '(아주 작게) 오늘은 사슬이 조금 헐거워요. 기분 탓이겠죠.', '(속삭임) 또 왔네요. …사실 기다렸어요. 말하지 마요.', '(속삭임) 손에 그을음 묻었죠? 저도 그래요. 굴뚝 청소 당번이었거든요.', '(아주 작게) 대왕님이 방금 제 이름을 잊으셨어요. 오늘은 운이 좋은 날이에요.', '(속삭임) 계란 냄새 나죠? 대왕님 아침상 치운 지 얼마 안 됐어요.'],
     greteStory: ['어릴 적엔 달걀로 점을 쳤어요. 물에 흰자를 떨구면 앞날이 보였죠. 제 앞날은 늘 뿌옇게 퍼졌어요. 이제 알겠네요, 왜 그랬는지.', "제 고양이 이름은 '아니'였어요. 누가 부르면 늘 '아니'라고 대답하는 셈이었죠. 재판 때 그게 꽤 불리했어요.", '대왕님은 일요일마다 제게 노래를 시키세요. 찬송가만 빼고요. 저는 찬송가밖에 몰라요. 그래서 일요일마다 혼나요.', '장작더미 위에서 마지막으로 본 건 하늘이 아니었어요. 구경 온 이웃들 얼굴이었죠. 빵 굽던 아주머니도 있었어요. 그 빵 맛은 아직 기억나요.', '사슬 고리 하나에 하루씩 새겨요. 손톱으로요. 고리가 모자라서 요즘은 그 위에 겹쳐 새겨요.', '여기 오는 사람들은 다 대왕님만 봐요. 저를 보는 사람은 처음이에요. …그게 얼마나 이상한 기분인지 몰라요.'],
     greteFarewell: ['(속삭임) 계란 껍질은 버리지 말고 가져가요. 여기 흔적 남기면 안 돼요.', '가요. 대왕님 하품이 끝났어요.', '(아주 작게) 다음엔 파란색 얘기를 해 줘요. 그건 아직 기억하고 싶어요.', '조심해요. 위층은 여기보다 착한 척을 더 잘해요.', '(속삭임) …고마워요. 들어 준 거요.'],
@@ -137,8 +133,6 @@ export const X212: Record<Lang, {
     runCry: ['ชั้นบนแล้ว! รอดแล้ว!', 'จากนี้ข้าเดินเองได้!', 'ไปให้ถึงหมู่บ้านก็พอ!', 'ได้กลิ่นน้ำ!', 'ข้าไม่หยุดหรอก!', 'มีแสงไฟอยู่ตรงนั้น!', 'วิ่งอีกนิดเดียว…', 'อาจมีใครรอข้าอยู่ก็ได้!', 'ชั้นนี้ต้องไม่เหมือนเดิม!', 'ช้าไม่ได้ วิ่ง!'],
     runDie: ['ไม่นะ ตรงนี้เหรอ…', 'อีกชั้นเดียว… อีก…', 'ทำไมต้องหน้าประตู…', 'ยังไม่ทันเห็นหมู่บ้านเลย…', 'ช่วย… ด้วย…', 'เร็วขนาดนี้เลยเหรอ…', 'ไม่น่าขึ้นมาเลย…', 'คราวหน้า… จะรอ…', 'ขา… ไม่ขยับ…', 'แสง… ไกลออกไป…'],
     naveUsher: 'ผู้เฝ้าประตูหอใหญ่',
-    healGood: ['ซึมไปทั่วตัวเลย!', 'อันนี้ได้ผลดีมาก!', 'มีแรงขึ้นมาทันที!', 'ดีกว่าปกติเยอะ!', 'อุ่นไปถึงข้างใน!'],
-    healWeak: ['ไม่ค่อยได้ผล…', 'ได้แค่ชิมรส…', 'วันนี้ยาไม่ขึ้น…', 'ดูเหมือนจะดีขึ้นนิดหน่อย…', 'แค่นี้เหรอ?'],
     greteGreet: ['(กระซิบ) เบาเสียงฝีเท้าหน่อย หูของราชาตื่นอยู่แม้ตอนหลับ', '(เบามาก) วันนี้โซ่หลวมขึ้นนิดหน่อย คงคิดไปเอง', '(กระซิบ) มาอีกแล้ว …จริงๆ ก็รออยู่ อย่าบอกใครนะ', '(กระซิบ) มือเปื้อนเขม่าใช่ไหม ฉันก็เหมือนกัน เวรทำความสะอาดปล่องไฟน่ะ', '(เบามาก) ราชาเพิ่งลืมชื่อฉันไปเมื่อกี้ วันนี้โชคดี', '(กระซิบ) ได้กลิ่นไข่ใช่ไหม เพิ่งเก็บโต๊ะอาหารเช้าของราชาไปเอง'],
     greteStory: ['ตอนเด็กฉันทำนายด้วยไข่ หยดไข่ขาวลงน้ำแล้วจะเห็นอนาคต อนาคตของฉันฟุ้งเป็นหมอกทุกที ตอนนี้รู้แล้วว่าทำไม', "แมวของฉันชื่อ 'ไม่' ใครเรียกก็เหมือนมันตอบว่า 'ไม่' ตลอด ตอนขึ้นศาลเรื่องนั้นทำให้ฉันเสียเปรียบพอดู", 'ทุกวันอาทิตย์ราชาให้ฉันร้องเพลง ยกเว้นเพลงสวด ฉันรู้แต่เพลงสวด เลยโดนดุทุกวันอาทิตย์', 'สิ่งสุดท้ายที่ฉันเห็นบนกองฟืนไม่ใช่ท้องฟ้า แต่เป็นหน้าเพื่อนบ้านที่มาดู ป้าที่อบขนมปังก็อยู่ด้วย ฉันยังจำรสขนมปังนั้นได้', 'ฉันสลักห่วงโซ่หนึ่งห่วงต่อหนึ่งวัน ด้วยเล็บ ห่วงไม่พอ ช่วงนี้เลยสลักซ้อนทับ', 'คนที่มาที่นี่มองแต่ราชา คุณเป็นคนแรกที่มองฉัน …ไม่รู้หรอกว่ามันรู้สึกแปลกแค่ไหน'],
     greteFarewell: ['(กระซิบ) เปลือกไข่อย่าทิ้งไว้ เอาไปด้วย ห้ามทิ้งร่องรอยไว้ที่นี่', 'ไปเถอะ ราชาหาวเสร็จแล้ว', '(เบามาก) คราวหน้าเล่าเรื่องสีฟ้าให้ฟังหน่อย อันนั้นยังอยากจำไว้', 'ระวังนะ ชั้นบนเก่งเรื่องแกล้งทำเป็นคนดีกว่าที่นี่', '(กระซิบ) …ขอบคุณนะ ที่ฟัง'],
@@ -199,8 +193,6 @@ export const X212: Record<Lang, {
     runCry: ["We're up! We made it!", 'From here I walk on my own!', 'Just reach the village!', 'I can smell water!', "I'm not stopping!", "There's a light over there!", 'Just one more run…', 'Maybe someone is waiting for me!', 'This floor will be different!', "Fall behind and you're done, run!"],
     runDie: ['No, not here…', 'One more floor… just one…', 'Right at the gate…', "Didn't even see the village…", 'Help… me…', 'So soon…', 'Should have stayed below…', "Next time… I'll wait…", "My legs… won't move…", 'The light… is fading…'],
     naveUsher: 'Hall doorkeeper',
-    healGood: ['It spreads right through you!', 'That one really worked!', 'A rush of strength!', 'Much better than usual!', 'Warm all the way down!'],
-    healWeak: ['Barely did anything…', 'Just a taste…', 'Not much kick today…', 'Maybe a little better…', 'That\'s it?'],
     greteGreet: ['(whispering) Quiet your steps. The King\'s ears stay awake even when he sleeps.', '(very softly) The chain is a little loose today. Probably my imagination.', '(whispering) You came again. …I was waiting, honestly. Don\'t tell anyone.', '(whispering) Soot on your hands? Mine too. I had chimney duty.', '(very softly) The King just forgot my name. It\'s a lucky day.', '(whispering) Smell the eggs? I only just cleared the King\'s breakfast.'],
     greteStory: ['As a child I read fortunes in eggs. Drop the white in water and you see the future. Mine always spread into fog. Now I know why.', "My cat was called 'No'. Whenever anyone called, it was as if it answered 'No'. At my trial, that did not help.", 'Every Sunday the King makes me sing. Anything but hymns. Hymns are all I know. So every Sunday I am punished.', 'The last thing I saw from the pyre was not the sky. It was the neighbours who came to watch. The baker woman was there too. I still remember her bread.', 'I scratch one day into each link of the chain. With my nails. I ran out of links, so now I scratch over the old ones.', 'Everyone who comes here looks at the King. You are the first who looks at me. …You have no idea how strange that feels.'],
     greteFarewell: ['(whispering) Take the eggshells with you. We can\'t leave traces here.', 'Go. The King\'s yawn is over.', '(very softly) Next time, tell me about blue. That one I still want to remember.', 'Be careful. The floors above are better at pretending to be kind.', '(whispering) …Thank you. For listening.'],

@@ -362,7 +362,7 @@ export function evilNameColor(ev = 0): string {
 type MobDescIn = { i: number; k: string; l: Look; w: string | null; ar: string[]; s: number; hp: number; m?: string; fb?: string; g?: Walker['gang']; wk?: Walker['weak']; t?: Walker['tour']; c?: Civ; mo?: number; x: number; y: number; sp?: number; rd?: number; gd?: string; po?: number; rf?: number; tu?: number; fa?: number; fs?: number; mu?: Walker['muay']; bt?: number; /** 서버: 직원 문 경비병 · 붙는 중 · 인시토르 · 덤비기 전 */ sg?: number; du?: number; ins?: number; uh?: number; /** 163차 파리 여기사 · 복면 */ fr?: string; /** 169차 서버의 화난 택시 기사 */ cab?: number };
 /** 212차: 악마 · 적의 휘두르는 소리 · 맞히는 소리 크기 (나 · 권속 = 1) */
 const FOE_SWING_VOL = 0.55, FOE_HIT_VOL = 0.72;
-export interface NetPos { x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; /** 186차 엘리베이터 이용권: 승강기 자리 [i, j, 단계(0 내려옴 · 1 기다림 · 2 탐 · 3 그냥 감 · 4 내림)] — 남의 화면에도 승강기가 보인다 */ lf?: [number, number, number]; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) */ st?: 'sit' | 'lotus' | 'doze'; /** 174차 곁의 깃털 용병 [종류 0·1·2, x, y(반 칸), 방향, 체력 %, 쓰러짐 1, 휘두른 수 %100] · 이름 */ /** 183차: 서버 괴물이 권속도 노린다 — 이 기기가 권속 맞음('mx' f)을 안다 (옛 기기에 권속 맞음이 주인 맞음으로 가지 않게) */ fa?: 1; mc?: [number, number, number, number, number, number, number]; mn?: string }
+export interface NetPos { x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; /** 186차 엘리베이터 이용권: 승강기 자리 [i, j, 단계(0 내려옴 · 1 기다림 · 2 탐 · 3 그냥 감 · 4 내림)] — 남의 화면에도 승강기가 보인다 */ lf?: [number, number, number]; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 213차 공격 필드(건물 밖 · 안전한 곳 밖)에 서 있다 — 망이 끊기면 서버가 몸을 2분 남긴다 */ fz?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) */ st?: 'sit' | 'lotus' | 'doze'; /** 174차 곁의 깃털 용병 [종류 0·1·2, x, y(반 칸), 방향, 체력 %, 쓰러짐 1, 휘두른 수 %100] · 이름 */ /** 183차: 서버 괴물이 권속도 노린다 — 이 기기가 권속 맞음('mx' f)을 안다 (옛 기기에 권속 맞음이 주인 맞음으로 가지 않게) */ fa?: 1; mc?: [number, number, number, number, number, number, number]; mn?: string }
 interface Walker {
   /** 183차 어그로: 적마다 쌓인 위협 · 다시 셀 때까지 (hell.ts AGGRO — 서버 HellSim과 같은 규칙) */
   thr?: Map<Walker, number>; thrT?: number;
@@ -563,7 +563,7 @@ interface Walker {
   warnGate?: boolean; // 93차: 닫힌 위층 문을 넘으려는 이를 막아선 문지기
   flock?: boolean; // 93차: 위층 문이 열려 우르르 올라가는 영혼
   /** 212차 위층: 계단 대기소에서 뛰쳐나가 악마 떼에 쓰러지는 지친 영혼 (내 기기의 장면 · 체력이 낮다) */
-  runUp?: { t: number; foe: Walker | null; reT: number; idle: number };
+  runUp?: { t: number; foe: Walker | null; reT: number; idle: number; /** 213차 그림을 기다린 초 */ wait?: number };
   /** 212차: 서서히 나타나는 데 걸리는 초 */
   fadeIn?: number;
   /** 212차: 13층 찬송의 대회당 문지기 (대회당 건물 번호) */
@@ -572,6 +572,8 @@ interface Walker {
   wave?: number;
   /** 212차: 문으로 뛰어간 지 몇 초 · 마지막으로 자리를 옮긴 때 (막혀 서 있으면 곧 사라진다) */
   flockT?: number; flockAt?: [number, number, number];
+  /** 213차: 그림이 구워지면 달려갈 길 (그동안은 제자리 · 보이지 않는다) */
+  flockGo?: [number, number][];
   /** 94차: 정해진 길을 걷는다 (위층 계단을 오르는 나 · 영혼) — 막힌 칸도 지나고, fade 거리 동안 흐려지며, 끝나면 done */
   climb?: { pts: [number, number][]; k: number; speed: number; fade: number; done?: () => void; gone?: number };
   napEnd?: number; // 94차: 배부른 구르마가 깨는 때
@@ -772,6 +774,8 @@ export interface WorldHooks {
   cabHail?(): void;
   /** 87차: 누른 쪽으로 걷지 못하고 서 있었다 — 그때 형편 한 줄 (관리자 정보 서랍에 남긴다) */
   stuck?(line: string): void;
+  /** 213차: 층주가 없는 층주의 터에 들어섰다 — 돌아오는 정각을 알린다 */
+  bossAwayNote?(): void;
   /** 55차 현실 PK: 오늘 해친 사람 수 (처음 친 사람이면 하나 더한다) */
   pkVictim?(rid: string): number;
   /** 55차: 대식자에게 쓰러졌다 — 장비 하나를 떨굴지 (떨굴 열쇠, 없으면 null) */
@@ -786,7 +790,7 @@ export interface WorldHooks {
   money(n: number): void;
   /** 35차 소매치기가 지갑에서 빼 간다 — 실제로 빠진 돈 */
   /** 168차 why: interest = 사채 수금원의 이자 (알림 글이 다르다) */
-  stolen(n: number, why?: 'pick' | 'interest'): number;
+  stolen(n: number, why?: 'pick' | 'interest', quiet?: boolean): number; // 213차 quiet: 알림은 돌아온 뒤 한 번에 (자리 비움 · 끊긴 동안)
   deed(key: DeedKey, opt?: { floor?: number; share?: number }): void;
   /** 94차: 지옥에서 영혼(사람)을 쓰러뜨렸다 — 그 수만큼 죽음으로 쌓은 씻김이 지워진다 */
   hellKill?(): void;
@@ -3860,7 +3864,7 @@ export class WorldScene {
         if (!w.cs || !w.sprite.visible || w.sprite.alpha < 0.5) { w.aggroCool = 6; return; } // 56차: 그림이 안 보이는 소매치기는 훔치지 못한다 (보이지 않는 손)
         const wallet = this.hooks.cash();
         const want = Math.min(900, Math.max(wallet > 20 ? 8 : 0, Math.round(wallet * (0.04 + Math.random() * 0.05))));
-        const got = want > 0 ? this.hooks.stolen(want) : 0;
+        const got = want > 0 ? this.hooks.stolen(want, 'pick', this.awayNow()) : 0;
         w.pick = { stolen: (w.pick?.stolen ?? 0) + got, flee: 14 };
         if (got > 0) { w.barT = 6; this.showLabel({ kind: 'w', w }, 3); } // 56차: 누가 훔쳤는지 보이게 (이름표 · 체력 막대)
         this.bubble(w, pick(this.gangText('pickpocket', 'Demand') as string[]));
@@ -7119,7 +7123,7 @@ export class WorldScene {
     setTimeout(() => { if (pr && !pr.sprite.destroyed) this.bubble(pr, line); }, 700);
   }
   /** 147차 14층 배급 창: 반쪽빵을 돌려준 사람에게 위층 문이 열린다 (층주가 쓰러졌을 때와 같은 그림) */
-  openGateNow(sec?: number) { if (this.bossDown) return; this.bossDown = true; if (sec) this.gateCloseT = sec; this.drawFeatures(); } // 208차: 14층 배급 창 — 5분 뒤 닫힌다
+  openGateNow(sec?: number) { if (this.bossDown) return; this.bossDown = true; if (sec) this.gateCloseT = sec; if (this.gateOpenV === false) { this.gateOpenV = true; this.clearBuildings(); } this.drawFeatures(); } // 208차: 14층 배급 창 — 5분 뒤 닫힌다 · 213차: 들어올 때 닫혀 있던 사다리 그림 · 이름표도 내려온 것으로
   /** 147차 두미의 구름맛 빵: 곁(4칸)의 깨어 있는 구르마에게 — 10초 동안 잠든다 (서버 구르마면 서버가 모두에게) */
   cloudFeed(): 'none' | 'asleep' | 'ok' {
     const p = this.player, g = this.walkers.find((x) => x.mdef?.key === 'gurma' && x.down <= 0 && Math.hypot(x.x - p.x, x.y - p.y) < 4.5);
@@ -7570,8 +7574,10 @@ export class WorldScene {
       const cap = srv ? Math.max(1, Math.min(1500, Number(ev.mx) || 900)) : 900, floor = srv ? Math.max(0, Math.min(50, Number(ev.mn) || 8)) : 8;
       const wallet = this.hooks.cash();
       const want = Math.min(cap, Math.max(wallet > 20 ? floor : 0, Math.round(wallet * pct)));
-      const got = want > 0 ? this.hooks.stolen(want, srv && m.gang === 'collector' ? 'interest' : 'pick') : 0;
+      const away = this.awayNow(); // 213차: 창을 내린 동안 털렸으면 돌아와 한 번에 알린다
+      const got = want > 0 ? this.hooks.stolen(want, srv && m.gang === 'collector' ? 'interest' : 'pick', away) : 0;
       if (got > 0) this.float(this.player, `−${moneyText(got)}`, '#ff8a6a');
+      if (got > 0 && away) this.awayLog.stolen += got;
       if (srv) this.mobOut?.srv?.('sv', { a: 'stolen', id, n: Math.max(0, got) });
       return;
     }
@@ -11232,6 +11238,7 @@ export class WorldScene {
     this.bubble(g, t().gurmaFull);
     this.bossDown = true;
     this.drawFeatures();
+    if (this.zone.hell?.exit === 'ford' && !this.zone.interior) this.flockRun(2 + Math.floor(Math.random() * 4)); // 213차: 잠든 틈에 몇이 살금살금 여울을 건넌다
   }
   /** 146차: 구르마가 먹고 깼다 — 더부룩이 한 겹 더 (서버 구르마면 서버가 센 겹을 그대로) */
   private gurmaRageUp(w: Walker, n?: number) {
@@ -14330,16 +14337,24 @@ export class WorldScene {
     if (!inside) { this.awayIn = false; return; }
     this.awayT -= dt;
     if (this.awayIn && this.awayT > 0) return;
+    const first = !this.awayIn;
     this.awayIn = true; this.awayT = 40;
     const L = X208[lang()].bossAway;
     this.bubble(p, L[Math.floor(Math.random() * L.length)]);
+    if (first) this.hooks.bossAwayNote?.(); // 213차: 들어설 때 한 번 — 몇 시에 돌아오는지
   }
   // ───── 93차 위층으로 가는 거대한 문: 이 영혼이 층주가 쓰러지는 걸 봤으면(또는 쓰러뜨렸으면) 열려 있다 ─────
   private gateOpenV: boolean | null = null;
   upGateOpen(): boolean { if (this.gateOpenV === null) this.gateOpenV = !!this.hooks.gateOpen?.(); return this.gateOpenV; }
   /** 층주가 쓰러졌다: 문이 열리는 소리 · 흙먼지 · 흔들림 → 열린 문 그림 · 영혼들이 우르르 몰려간다 */
   openUpGate() {
-    const h = this.zone.hell; if (!h || h.exit !== 'gate' || this.zone.interior) return;
+    const h = this.zone.hell; if (!h || this.zone.interior || h.nave) return;
+    if (h.exit !== 'gate') { // 213차: 문이 없는 층(1층 골목 · 2층 여울 · 3 · 7층 나루)도 층주가 쓰러지면 영혼들이 우르르 위층 길로 (예전엔 문이 있는 층만이라 2층에서 아무도 안 올라갔다)
+      if (this.time - this.flockRanAt < 60) return;
+      this.flockRanAt = this.time;
+      this.flockRun();
+      return;
+    }
     if (this.gateOpenV) return;
     this.gateOpenV = true;
     if (h.well) { this.clearBuildings(); return; } // 208차 15층: 안내 없이 — 우물 속 모래가 꺼지고 문 표시만 생긴다
@@ -14349,10 +14364,14 @@ export class WorldScene {
     for (let k = -2; k <= 2; k++) this.burst(h.up.i + 0.5 + k, h.up.j + 0.6, 0xc8b89a, 14);
     this.clearBuildings();
     this.hooks.notice(h.lad ? t().ladderOpened : t().gateOpened.replace('{n}', String(h.floor - 1))); // 150차 14층: 문이 아니라 사다리
-    // 영혼들이 우르르 — 층주의 터 둘레에서 나타나 문으로 걸어가 사라진다
-    // 212차: 몇이 올라갈지는 그때그때 (4~16) · 뛰어서 간다 (예전엔 열둘이 천천히 걸어 한 줄로 뭉쳐 서 있는 것처럼 보였다)
-    const n = 4 + Math.floor(Math.random() * 13);
-    let due = 0; for (let k = 0; k < n; k++) { setTimeout(() => this.spawnFlock(), due); due += 120 + Math.random() * 320; }
+    this.flockRun();
+  }
+  private flockRanAt = -999;
+  /** 영혼들이 우르르 — 층주의 터 둘레에서 나타나 위층 길(문 · 사다리 · 여울 · 나루)로 뛰어가 사라진다
+   *  212차: 몇이 올라갈지는 그때그때 (4~16) · 뛰어서 간다 (예전엔 열둘이 천천히 걸어 한 줄로 뭉쳐 서 있는 것처럼 보였다) */
+  private flockRun(n = 4 + Math.floor(Math.random() * 13)) {
+    const z = this.zone;
+    let due = 0; for (let k = 0; k < n; k++) { setTimeout(() => { if (this.zone === z && this.running) this.spawnFlock(); }, due); due += 120 + Math.random() * 320; }
   }
   // ───── 212차 위층의 악마 떼: 아래층 층주가 쓰러져 문이 열린 동안, 올라오는 계단 대기소 밖에 악마들이 기다린다 ─────
   //   서버가 굴리는 층은 서버(HellSim)가 떼를 세우고, 여기서는 함께 올라온 지친 영혼이 뛰쳐나가다 쓰러지는 장면만 (내 기기 · 낮은 체력)
@@ -14379,7 +14398,9 @@ export class WorldScene {
     const h = this.zone.hell, sd = h?.safes?.find((q) => q.kind === 'stairDown');
     if (!h || !sd || this.dead) return;
     const sp = randomWalkTileNear(this.zone, sd.i, sd.j, Math.max(1, sd.r - 1), ['walk', 'lot', 'park', 'soi', 'cross']) ?? [h.down.i, h.down.j - 1];
+    this.prioDress = true; // 213차: 먼저 굽는다
     const w = this.makeWalker(this.npcLook('soul'), sp[0], sp[1], 'soul');
+    this.prioDress = false;
     w.runUp = { t: 0, foe: null, reT: 0, idle: 0 };
     w.maxHp = w.hp = 18 + Math.floor(Math.random() * 14); // 지친 영혼은 한 대면 쓰러진다
     w.speed = 2.2 + Math.random() * 0.9; w.wait = 1e9;
@@ -14390,6 +14411,7 @@ export class WorldScene {
   /** 뛰쳐나간다 — 대기소 밖에서 가장 가까운 악마 쪽으로 (악마가 없으면 들판으로 흩어져 사라진다) */
   private thinkRunUp(w: Walker, moving: boolean, dt: number) {
     const r = w.runUp!, h = this.zone.hell!;
+    if (!w.cs && (r.wait = (r.wait ?? 0) + dt) < 5) return; // 213차: 몸이 그려진 뒤에 뛰쳐나간다
     r.t += dt;
     if (w.fadeIn !== undefined) { w.sprite.alpha = Math.min(1, w.sprite.alpha + dt / w.fadeIn); if (w.sprite.alpha >= 1) w.fadeIn = undefined; }
     if (r.foe && (r.foe.down > 0 || r.foe.sprite.destroyed)) r.foe = null;
@@ -14435,9 +14457,12 @@ export class WorldScene {
   private spawnFlock() {
     const h = this.zone.hell; if (!h || this.zone.interior) return;
     const sp = randomWalkTileNear(this.zone, h.boss.i, h.boss.j + 2, 6, ['walk', 'lot', 'park', 'soi', 'cross']); if (!sp) return;
-    const w = this.makeWalker(this.npcLook('soul'), sp[0], sp[1], 'soul');
     const path = findPath(this.zone, sp[0], sp[1], h.up.i, h.up.j); if (!path) return;
-    w.path = path; w.speed = 2.5 + Math.random() * 1.1; w.flock = true; w.flockT = 0; w.wait = 1e9; w.maxHp = w.hp = 99999; // 212차: 달려간다
+    this.prioDress = true; // 213차: 먼저 굽는다
+    const w = this.makeWalker(this.npcLook('soul'), sp[0], sp[1], 'soul');
+    this.prioDress = false;
+    // 213차: 몸이 그려진 뒤에 뛰기 시작한다 (예전엔 그림을 굽는 2~3초 동안 보이지 않은 채 달려, 문 앞에서야 나타났다)
+    w.flockGo = path; w.speed = 2.5 + Math.random() * 1.1; w.flock = true; w.flockT = 0; w.wait = 1e9; w.maxHp = w.hp = 99999; // 212차: 달려간다
     this.walkers.push(w);
     if (Math.random() < 0.4) { const ls = [...t().flockCry, ...X212[lang()].flockCry]; this.bubble(w, ls[Math.floor(Math.random() * ls.length)]); }
   }
@@ -14948,6 +14973,7 @@ export class WorldScene {
       c: this.criminalT > 0 ? 1 : undefined,
       k: this.dead ? 1 : undefined,
       sf: this.safeSpot() ? 1 : undefined,
+      fz: this.attackField() ? 1 : undefined, // 213차
       cb: this.combatT < 10 ? 1 : undefined,
       af: typeof document !== 'undefined' && document.visibilityState === 'hidden' ? 1 : undefined,
       qt: this.gear.quiet ? Math.round(this.gear.quiet * 100) / 100 : undefined, // 144차 4-3
@@ -16686,7 +16712,9 @@ export class WorldScene {
   /** 창을 내려 둔 동안 맞은 수 · 그중 치명타 · 잃은 체력 (돌아오면 한 번 알린다) */
   private awayLog = { n: 0, c: 0, dmg: 0, stolen: 0 };
   /** 창을 내렸다(자리 비움) — 이 기기의 화면이 보이지 않는다 */
-  awayNow() { return typeof document !== 'undefined' && document.visibilityState === 'hidden'; }
+  awayNow() { return this.awayForce || (typeof document !== 'undefined' && document.visibilityState === 'hidden'); }
+  /** 213차: 앱이 얼어 있던 동안을 뒤늦게 셈하는 중 — 화면은 보이지만 그동안의 일이라 무방비로 맞는다 */
+  private awayForce = false;
   /** 잠든 몸: 조는 중(서서 꾸벅 · 주저앉아 · 앉은 채) · 현실의 노숙(누워 잔다). 지옥의 덮고 쉬기는 깨어 있다 */
   private asleepNow() { return this.camp ? this.realm === 'real' : this.activity().doze > 0; }
   /** 공격 필드인가 — 건물 밖이고 안전한 곳(마을 · 문 앞) 밖 */
@@ -16712,9 +16740,81 @@ export class WorldScene {
     return [dmg, crit];
   }
   /** 창을 내렸다 — 세던 것을 비운다 */
-  awayBegin() { this.awayLog = { n: 0, c: 0, dmg: 0, stolen: 0 }; this.hidLast = 0; }
+  awayBegin() { this.awayLog = { n: 0, c: 0, dmg: 0, stolen: 0 }; this.hidLast = 0; this.hidT0 = performance.now(); this.hidDone = 0; }
   /** 돌아왔다 — 자리를 비운 사이 맞은 것 (한 번만) */
-  awayEnd() { const r = this.awayLog; this.awayLog = { n: 0, c: 0, dmg: 0, stolen: 0 }; this.hidLast = 0; return r; }
+  awayEnd() { const r = this.awayLog; this.awayLog = { n: 0, c: 0, dmg: 0, stolen: 0 }; this.hidLast = 0; this.hidT0 = 0; this.hidDone = 0; return r; }
+  /** 213차: 창을 내린 때 · 그동안 1초 펌프로 실제로 움직인 초 — 아이폰처럼 앱이 통째로 얼면 펌프도 멈춘다 (돌아와 모자란 만큼 셈한다) */
+  private hidT0 = 0; private hidDone = 0;
+  /**
+   * 213차: 돌아왔다 — 앱이 얼어 있던 동안(1초 펌프가 돌지 못한 몫, 많아야 2분 = 구역에서 나가기 전까지) 이 기기가 굴리는 적이 그만큼 움직여 무방비인 나를 친다.
+   * 한 프레임에 8ms씩 나눠 셈한다 (화면이 멈추지 않게) · 쓰러지면 거기서 멈춘다. 셈한 초를 돌려준다
+   */
+  catchUp(maxS = 120): Promise<number> {
+    if (!this.hidT0) return Promise.resolve(0);
+    const missed = Math.min(maxS, (performance.now() - this.hidT0) / 1000) - this.hidDone, p = this.player;
+    if (!(missed > 1.5) || !this.running || this.dead || this.passage || this.zone.interior || this.safeAt(p.x, p.y)) return Promise.resolve(0); // 안전한 곳이면 셈할 것이 없다
+    // 곁(18칸)에 이 기기가 굴리는 적이 없으면 셈할 것이 없다 (서버가 굴리는 층은 서버가 끊긴 몸을 쳤다)
+    if (!this.walkers.some((w) => w.down <= 0 && !w.mirror && !w.sprite.destroyed && this.foeNpc(w) && Math.hypot(w.x - p.x, w.y - p.y) < 18)) return Promise.resolve(0);
+    const z = this.zone, tk = this.app.ticker, was = tk.started;
+    let left = missed;
+    this.awayForce = true;
+    tk.stop(); // 그리는 동안 셈이 밀리지 않게 — 화면은 잠깐 멈춘다 (main이 오래 걸리면 덮개를 띄운다)
+    // 조각 사이에 숨을 돌린다 — setTimeout(0)은 브라우저가 늦추기도 해서(아이폰 사파리 · WebKit) MessageChannel로 곧바로 다음 조각
+    const mc = typeof MessageChannel === 'function' ? new MessageChannel() : null;
+    return new Promise((done) => {
+      const next = () => { if (mc) mc.port2.postMessage(0); else setTimeout(slice, 0); };
+      if (mc) mc.port1.onmessage = () => slice();
+      const slice = () => {
+        const t0 = performance.now();
+        try {
+          while (left > 0.001 && performance.now() - t0 < 40) {
+            if (!this.running || this.dead || this.passage || this.zone !== z) { left = 0; break; }
+            const d = Math.min(0.05, left); left -= d; this.update(d, 0);
+          }
+        } catch (e) { this.tickError(e); left = 0; }
+        if (left > 0.001) { next(); return; }
+        this.awayForce = false;
+        if (was && this.running) tk.start();
+        if (mc) { mc.port1.onmessage = null; mc.port1.close(); }
+        done(missed - Math.max(0, left));
+      };
+      slice();
+    });
+  }
+  /**
+   * 213차: 망이 끊긴 동안 서버가 적어 둔 것 (휴대폰을 내려 앱이 얼었다) — 맞은 것(l)은 차례로 무방비 셈(회피 · 피해 감소 · 치명타 세 배) ·
+   * 털린 것(pk)은 지갑에서 (서버가 센 액수, 지갑에 있는 만큼만). 끊긴 때부터의 차례(t)대로 · 쓰러지면 거기서 멈춘다
+   */
+  awayQueueIn(l: { id: number; dmg: number; kind: string; t: number }[], pk: { n: number; g?: 1; t: number }[]) {
+    const r = { n: 0, c: 0, dmg: 0, stolen: 0, died: false };
+    const p = this.player;
+    if (!p || this.dead) return r;
+    const ev = [...l.map((h) => ({ t: Number(h.t) || 0, h, k: null as null | { n: number; g?: 1 } })), ...pk.map((k) => ({ t: Number(k.t) || 0, h: null as null | { dmg: number; kind: string }, k }))].sort((a, b) => a.t - b.t);
+    const crit0 = foeCritChance(true);
+    for (const e of ev) {
+      if (this.dead) break;
+      if (e.k) {
+        const want = Math.max(0, Math.min(1500, Math.round(Number(e.k.n) || 0), this.hooks.cash()));
+        const got = want > 0 ? this.hooks.stolen(want, e.k.g ? 'interest' : 'pick', true) : 0;
+        r.stolen += Math.max(0, got);
+        continue;
+      }
+      const h = e.h!;
+      const [k0, flag] = String(h.kind ?? '').split(':');
+      void k0;
+      if (!this.rollHits(4)) continue; // 피했다 (이 몸의 회피 그대로)
+      let dmg = Math.max(1, Math.round(Number(h.dmg) || 0) - (this.gear.dr ?? 0)), crit = false;
+      if (flag === 'g') dmg = Math.min(dmg, Math.max(0, p.hp - 1)); // 경비병은 죽이지 않는다
+      else if (Math.random() * 100 < crit0) { crit = true; dmg = Math.round(dmg * CRIT_MULTIPLIER); }
+      if (!(dmg > 0)) continue;
+      p.hp -= dmg; r.n++; r.dmg += dmg; if (crit) r.c++;
+      if (p.hp <= 0) { p.hp = 0; r.died = true; break; } // 쓰러졌다 — 남은 것은 셈하지 않는다
+    }
+    if (r.dmg > 0) { p.hurtT = 0.3; this.meHurtAt = this.time; this.float(p, `-${Math.round(r.dmg)}`, '#ff6a5a'); this.hooks.hp(Math.max(0, p.hp), p.maxHp); }
+    if (r.stolen > 0) this.float(p, `−${moneyText(r.stolen)}`, '#ff8a6a');
+    if (r.died) this.die('beaten');
+    return r;
+  }
   /** 창을 내린 동안: 그림(requestAnimationFrame)이 멈춰 이 기기가 굴리는 적도 얼었다 — 1초마다 그만큼 세상을 움직인다 (많아야 3초씩) ·
    *  쓰러진 뒤에는 멈춘다 (돌아와서 쓰러지는 장면을 보게) */
   private hidLast = 0;
@@ -16722,6 +16822,7 @@ export class WorldScene {
     const now = performance.now();
     const sec = this.hidLast ? Math.min(3, (now - this.hidLast) / 1000) : 1;
     this.hidLast = now;
+    this.hidDone += sec; // 213차: 펌프가 셈한 몫 (돌아와 모자란 만큼만 catchUp)
     if (!this.running || this.passage || this.dead) return;
     let left = sec;
     try { while (left > 0.001) { const d = Math.min(0.05, left); left -= d; this.update(d, d); if (this.passage || this.dead) break; } } catch (e) { this.tickError(e); }
@@ -16774,12 +16875,11 @@ export class WorldScene {
     }
   }
   heal(n: number, luck = 1) {
-    const p = this.player;
+    const p = this.player, before = p.hp;
     p.hp = Math.min(this.hpCap(), p.hp + n);
-    const Z = X212[lang()]; // 212차: 회복 물건이 유난히 잘 · 덜 들었을 때
-    if (luck >= HEAL_GOOD) this.float(p, Z.healGood[Math.floor(Math.random() * Z.healGood.length)], '#c4ff8a');
-    else if (luck <= HEAL_WEAK) this.float(p, Z.healWeak[Math.floor(Math.random() * Z.healWeak.length)], '#a4b09a');
-    else this.float(p, t().healed, '#8fe08a');
+    // 213차: '회복' 글자 대신 실제로 찬 수치 (권속처럼 +N) — 212차의 잘 · 덜 들었을 때는 글 대신 빛깔로 (밝은 연두 · 흐린 회록)
+    const gain = Math.max(0, Math.round(p.hp - before));
+    this.float(p, `+${gain}`, luck >= HEAL_GOOD ? '#c4ff8a' : luck <= HEAL_WEAK ? '#a4b09a' : '#8affa0');
     this.hooks.hp(p.hp, p.maxHp);
   }
   setInsets(right: number, bottom: number) {
@@ -19276,7 +19376,7 @@ export class WorldScene {
       if (Math.hypot(from.x - to.x, from.y - to.y) <= 3.2 && !this.inRest(from.x, from.y)) { to.evadeT = 0; to.sprite.alpha = to.mdef?.ghost ? 0.72 : 1; to.target = from; to.firstBy ??= from; to.path = []; to.repathT = 0; }
       else { if (from.isPlayer && Math.random() < 0.6) this.float(to, t().evadeTxt, '#cfd8ea'); return; }
     } // 91차: 자리로 돌아가는 괴물은 맞지 않는다 · 97차: 사람의 손에만 (경비병 · 싸우는 영혼의 몽둥이는 닿는다)
-    if (to.isPlayer && this.hooks.shielded?.()) return;
+    if (to.isPlayer && this.hooks.shielded?.() && !this.awayForce) return; // 213차: 얼어 있던 동안을 셈하는 것은 지난 일 (로고가 떠도 맞는다)
     if (to.isPlayer && this.invisible && from !== to) return; // 114차: 투명해지기 전에 휘두른 주먹도 닿지 않는다
     if (to.isPlayer && from.muay === 'm' && from !== to) { // 83차: 고수는 사람을 죽이지 않는다 — 한 줌 남기고 멈춘다
       dmg = Math.min(dmg, Math.max(0, Math.floor(to.hp) - 1));
@@ -22280,6 +22380,11 @@ export class WorldScene {
     if (w.dumpAngel) { if (!w.bubble && Math.random() < dt * 0.09 && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 10) this.bubble(w, this.dumpLine()); return; } // 47차: 한숨 쉬며 혼잣말
     if (w.runUp) { this.thinkRunUp(w, moving, dt); return; } // 212차
     if (w.flock) { // 93차: 열린 위층 문으로 몰려가 사라지는 영혼
+      if (w.flockGo) { // 213차: 그림이 다 구워지면 출발 (6초 넘게 못 구우면 그냥)
+        w.flockT = (w.flockT ?? 0) + dt;
+        if (!w.cs && w.flockT < 6) return;
+        w.path = w.flockGo; w.flockGo = undefined; w.flockT = 0;
+      }
       const h = this.zone.hell;
       const v = this.vistaUp;
       if (h && v?.stair && !w.climb && Math.hypot(w.x - h.up.i - 0.5, w.y - h.up.j - 0.5) < 1.6) { // 94차: 문을 지나 계단을 타고 산 위 빛 속으로
