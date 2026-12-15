@@ -771,6 +771,8 @@ export interface WorldHooks {
   /** 94차: 지옥에서 영혼(사람)을 쓰러뜨렸다 — 그 수만큼 죽음으로 쌓은 씻김이 지워진다 */
   hellKill?(): void;
   hp(hp: number, max: number): void;
+  /** 207차: 괴물 · 사람에게 맞았다 (경비병 제압은 빼고) — 대화 중이면 대화가 끊긴다 */
+  struck?(): void;
   died(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'starve' | 'drown' | 'burn' | 'thorn' | 'heat' | 'cold' | 'ill' | 'fall'): void; // 157차 fall = 추락사 (13층 심연 · 맨홀) // 156차(2) heat · cold = 열사 · 동사 (더위 · 추위 주사위) · 156차(3) ill = 드문 병사 // 154차 drown · burn · thorn = 지옥의 깊은 물 · 불길 · 가시밭 (죽음의 이유를 따로 보인다 — 처리는 suicide와 같다) // 50차 suicide = 지옥의 물 · 위험한 길에서 스스로 (씻김 횟수에 들지 않는다)
   menu(title: string, sub: string, options: { label: string; danger?: boolean; act: () => void }[], x: number, y: number): void;
   say(name: string, text: string, portrait?: PortraitSlot): void;
@@ -1206,7 +1208,7 @@ const NY_FLAG_COLS = ['#7a3ac8', '#e83a6a', '#2a8ad8', '#f2c21a', '#3aa858', '#e
 /** 49차: 층주가 다시 오기까지 (실제 시간 30분) */
 export const BOSS_BACK_S = 30 * 60;
 /** 49차: 멀리서 치는 괴물 무기 — 맞으면 잠시 묶인다 */
-const REACH_NPC = new Set(['spear', 'boathook', 'whip', 'hook', 'chainmace', 'chainladle']);
+const REACH_NPC = new Set(['spear', 'boathook', 'whip', 'hook', 'chainmace', 'chainladle', 'wellspear']);
 const RANGED = 5;
 const FLAME = 3.2; // 25차: 불길이 닿는 거리 (화염방사기 · 불씨귀)
 /** 141차 12층 법관 문지방 하르덴: 다시 법정에 서기까지 · 순수한 에틸라 파우더 · 하르덴의 망토가 떨어질 확률 */
@@ -15585,6 +15587,7 @@ export class WorldScene {
     if (flag === 'g') dmg = Math.min(dmg, Math.max(0, p.hp - 1)); // 134차: 경비병은 죽이지 않는다 (거울이 없어도)
     if (!this.rollHits(4)) { if (!this.splash) return; dmg = Math.max(1, Math.round(dmg * this.splash)); } // 126차: 범위 공격은 빗나가도 스친다
     p.hp -= dmg; p.hurtT = 0.18; this.combatT = 0; this.meHurtAt = this.time;
+    if (flag !== 'g') this.hooks.struck?.(); // 207차
     this.hooks.hp(Math.max(0, p.hp), p.maxHp);
     if (p.hp <= 0) this.die('beaten');
   }
@@ -16007,6 +16010,7 @@ export class WorldScene {
       p.hp -= dmg;
       p.hurtT = 0.18;
       this.combatT = 0; this.meHurtAt = this.time;
+      this.hooks.struck?.(); // 207차
       this.hooks.hp(Math.max(0, p.hp), p.maxHp);
       if (p.hp <= 0) this.die('beaten');
     }
@@ -19030,7 +19034,7 @@ export class WorldScene {
     if (to.merc) dmg = Math.max(1, dmg - to.merc.dr); // 173차 용병: 내 피해 감소의 7할
     to.hp -= dmg;
     to.hurtT = 0.18;
-    if (to.isPlayer) this.meHurtAt = this.time; // 198차
+    if (to.isPlayer) { this.meHurtAt = this.time; if (!from.gdef && !from.hguard && dmg > 0) this.hooks.struck?.(); } // 198차 · 207차: 대화 중에 맞으면 대화가 끊긴다 (경비병 제압은 빼고)
     // 26차 회색 망령: 맞으면 가끔 가던 길을 잃는다 (누른 길이 지워진다)
     if (to.isPlayer && from.mdef?.ghost && to.path.length && Math.random() < 0.3) { to.path = []; this.kite = false; this.float(to, t().lostWay, '#c8d2ff'); }
     if (to.kind === 'dog' && to.hp > 0 && to.hp < to.maxHp * 0.3 && !to.flee && Math.random() < 0.6) { to.flee = 8; to.target = null; to.path = []; to.act = null; to.pend = null; this.bubble(to, t().dogYelp[Math.floor(Math.random() * t().dogYelp.length)]); if (from.isPlayer) this.player.target = null; return; } // 48차: 다친 개는 깨갱 달아난다

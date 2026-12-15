@@ -165,7 +165,7 @@ export const HELL_MAX_FLOOR = 141;
  * 한 명 한 명이 그 층의 층주만큼 강하다 (누구든 칠 수 있다). 쓰러뜨려도 보상·카르마·영격은 없다.
  */
 export interface GuardDef {
-  key: string; body: 'warden1' | 'warden2' | 'warden3' | 'warden4' | 'warden5' | 'shardknight' | 'jailer' | 'hornhunter' | 'clockknight' | 'ovenward'; weapon: string | null; // 44차: 4층 쇠모루지기 · 5층 가면파수꾼 (층마다 겹치지 않게)
+  key: string; body: 'warden1' | 'warden2' | 'warden3' | 'warden4' | 'warden5' | 'shardknight' | 'jailer' | 'hornhunter' | 'clockknight' | 'ovenward' | 'wellward'; weapon: string | null; // 44차: 4층 쇠모루지기 · 5층 가면파수꾼 (층마다 겹치지 않게)
   name: Record<Lang, string>; line: Record<Lang, string>; look: Record<Lang, string>;
   cols: Record<number, string>; hp: number; dmg: [number, number]; atk: number; speed: number;
   /** push = 곤봉으로 내려쳐 밀어냄 · mud = 진흙 파문으로 느리게 · seal = 붉은 봉인 낙인 */
@@ -260,11 +260,11 @@ export const GUARDS: Record<string, GuardDef> = {
   },
   // 206차 15층: 두레지기 — 밑 빠진 두레박을 투구처럼 쓴 마른 가죽 갑옷 · 끝에 쇠갈고리를 단 긴 창 · 허리에 빈 물주머니 셋 (마을이 옮겨 가면 함께 걷는다)
   wellward: {
-    key: 'wellward', body: 'jailer', weapon: 'spear',
+    key: 'wellward', body: 'wellward', weapon: 'wellspear',
     name: { ko: '두레지기', th: 'ผู้เฝ้าถังตัก', en: 'Bucket Warden' },
     line: { ko: '여기엔 물이 없다. 그러니 싸울 까닭도 없다.', th: 'ที่นี่ไม่มีน้ำ จึงไม่มีเหตุให้ต้องสู้กัน', en: 'There is no water here. So there is nothing to fight over.' },
     look: { ko: '물 빠진 논바닥처럼 갈라진 가죽 갑옷. 밑 빠진 나무 두레박을 투구처럼 눌러썼고, 구멍 난 바닥으로 마른 눈이 내다본다. 긴 창 끝에 쇠갈고리, 허리에 빈 물주머니 셋.', th: 'เกราะหนังแตกระแหงเหมือนท้องนาที่น้ำแห้ง สวมถังตักไม้ก้นทะลุแทนหมวก ดวงตาแห้งผากมองลอดรูก้นถังออกมา ปลายหอกยาวมีตะขอเหล็ก ที่เอวห้อยถุงน้ำเปล่าสามใบ', en: 'Leather armour cracked like a drained rice field. A bottomless wooden bucket is jammed on like a helmet, and dry eyes peer out through the hole. A long spear tipped with an iron hook; three empty water-skins at the belt.' },
-    cols: { 3: '#7a6448', 4: '#4a3a2a', 14: '#8a7a64', 12: '#e8d8a0', 13: '#6a4a2a', 9: '#c8b898', 15: '#1a140e', 6: '#f0d890' },
+    cols: { 1: '#8a6a50', 3: '#7a6448', 4: '#4a3a2a', 5: '#2a2018', 6: '#f0d890', 9: '#8a6a48', 10: '#b8a888', 12: '#e8d8a0', 13: '#6a4a2a', 14: '#8a7a64', 15: '#1a140e' },
     hp: 17800, dmg: [64, 86], atk: 1.0, speed: 0.6, special: 'push', // 15층: 14층 화덕지기보다 한 걸음 위
   },
 
@@ -274,7 +274,7 @@ export const GUARDS: Record<string, GuardDef> = {
  *  1층 잿빛 망자(곡괭이) · 불씨 망자(머리가 타오르는 숯 몸, 낙인 쇠) · 걷는 해골 · 문지기 야크 / 층주 아쉬갈(숯 바위 거인, 성문 빗장)
  *  2층 프렛(국자) · 늪 망자(불어 터진 시체, 쇠갈고리 장대) · 탐식귀(두꺼비 거구, 몽둥이) / 층주 구르마(산 같은 배, 맨손)
  *  3층 흥정꾼(웃는 가면 상인, 고기 칼) · 빚쟁이 해골(멍에·족쇄, 빚 갈고리) · 살점 거간꾼(뚱뚱한 금붙이 상인, 고기 칼) / 층주 세라네 */
-export type MonsterBody = 'galsoe' | 'bucketcat' | 'ashmaw' | 'pactmaw' | 'ash' | 'pret' | 'yak' | 'bones' | 'serane' | 'ashgal' | 'gurma' | 'cinder' | 'bloat' | 'glutton' | 'hawker' | 'debtor' | 'broker' | 'forgeknight' | 'maskfiend' | 'whisperer' | 'puppet' | 'marcion' | 'manette' | 'rokkb' | 'gulonb' | 'merkb' | 'ferronb' | 'mimic' | 'shardknight' | 'lilmir' | 'iren' | 'chainfiend' | 'drowned' | 'jailer' | 'dorkain' | 'glassspider' | 'varg' | 'shadowwolf' | 'hornhunter' | 'headless' | 'fenrza' | 'ornel' | 'tickbug' | 'loopwraith' | 'clockknight' | 'crovel' | 'temrok' | 'rotworm' | 'blackservant' | 'fallenknight' | 'morbia' | 'paperwraith' | 'blankfiend' | 'memcollector' | 'enochra' | 'ironmask' | 'dominion' | 'palacegiant' | 'thanator' | 'voidgiant' | 'formlessking' | 'molden' | 'insitor' | 'harden' | 'starveling' | 'doughfiend' | 'rationkeeper' | 'banchi' | 'ovenboar'; // 151차 14층 전용 몸 // 103차 13층 아래 계단 앞의 인시토르 · 95차 몰덴 전용 몸 // 60차 8·9층 · 59차 6·7층 · 48차: 필드 보스 전용 몸 · 43차: 5층 가면의 도시
+export type MonsterBody = 'galsoe' | 'bucketcat' | 'parchmouth' | 'cracklurk' | 'waterbailiff' | 'saltgolem' | 'wellbones' | 'dryseeker' | 'ashmaw' | 'pactmaw' | 'ash' | 'pret' | 'yak' | 'bones' | 'serane' | 'ashgal' | 'gurma' | 'cinder' | 'bloat' | 'glutton' | 'hawker' | 'debtor' | 'broker' | 'forgeknight' | 'maskfiend' | 'whisperer' | 'puppet' | 'marcion' | 'manette' | 'rokkb' | 'gulonb' | 'merkb' | 'ferronb' | 'mimic' | 'shardknight' | 'lilmir' | 'iren' | 'chainfiend' | 'drowned' | 'jailer' | 'dorkain' | 'glassspider' | 'varg' | 'shadowwolf' | 'hornhunter' | 'headless' | 'fenrza' | 'ornel' | 'tickbug' | 'loopwraith' | 'clockknight' | 'crovel' | 'temrok' | 'rotworm' | 'blackservant' | 'fallenknight' | 'morbia' | 'paperwraith' | 'blankfiend' | 'memcollector' | 'enochra' | 'ironmask' | 'dominion' | 'palacegiant' | 'thanator' | 'voidgiant' | 'formlessking' | 'molden' | 'insitor' | 'harden' | 'starveling' | 'doughfiend' | 'rationkeeper' | 'banchi' | 'ovenboar'; // 151차 14층 전용 몸 // 103차 13층 아래 계단 앞의 인시토르 · 95차 몰덴 전용 몸 // 60차 8·9층 · 59차 6·7층 · 48차: 필드 보스 전용 몸 · 43차: 5층 가면의 도시
 export interface MonsterDef {
   /** 141차: 법관 (문지방 하르덴) — 먼저 덤비지 않고 말을 걸 수 있다 · 네 번째 말 뒤 덤빈다 */
   judge?: boolean;
@@ -426,15 +426,16 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   M('banchi', 'banchi', '빵지기 반치', 'บันชิ ผู้เฝ้าขนมปัง', 'Banchi the Bread-Keeper', '#c8b8a0', '#e8e0cc', '#ff8a2a', 30500, [23, 31], 0.9, 10, 1.4, 1.85, [1650, 1980], { regen: 375, boss: true, weapon: 'peel', title: { ko: '반달의 제빵사', th: 'คนอบขนมปังแห่งจันทร์ครึ่งเสี้ยว', en: 'Baker of the Half-Moon' }, cols: { 3: '#a89a80', 4: '#2a2018', 5: '#141010', 7: '#d8d0bc', 9: '#f2ece0', 10: '#f2ead8', 11: '#e8dcc0', 12: '#ff8a2a', 13: '#6a4a2a', 15: '#100c0a' } }),
   M('ovenboar', 'ovenboar', '화덕멧돼지', 'หมูป่าเตาอบ', 'Oven boar', '#3a2e28', '#1a1412', '#ff7a2a', 26800, [58, 77], 1.0, 10, 1.25, 1.75, [2900, 3500], { regen: 405, weapon: null, title: { ko: '검댕등', th: 'หลังเขม่า', en: 'Sootback' }, cols: { 1: '#30261f', 2: '#0e0a08', 5: '#2a2018', 9: '#6a4a3e', 10: '#d8cfb8', 12: '#ff7a2a', 13: '#0e0a08', 14: '#6a6460', 15: '#0a0808' } }),
   // 206차 15층 갈라진 우물터 (내부 설정: 들판의 악마는 지옥에 취업한 영혼 — 생전의 죄와 닮은 일에 배치되어 몸이 일의 모양으로 굳었다)
-  //   마른입(빈 국자를 든 목마른 망자 · 둘씩) · 갈라귀(갈라진 흙 판갑을 두른 긴 몸 · 사람 머리뼈) · 물세 징수꾼(물값 장부) · 소금덩이(마른 우물 바닥의 소금이 엉겨 사람 꼴이 된 것) · 우물 해골
+  //   207차: 들판 악마 여섯 · 경비병도 전용 몸 (206차엔 다른 층 몸을 색만 바꿔 빌렸다)
+//   마른입(빈 국자를 든 목마른 망자 · 둘씩) · 갈라귀(갈라진 흙 판갑을 두른 긴 몸 · 사람 머리뼈) · 물세 징수꾼(물값 장부) · 소금덩이(마른 우물 바닥의 소금이 엉겨 사람 꼴이 된 것) · 우물 해골
   //   + 물 찾는 망자(먼저 덤비지 않는다) / 층주 우물주 갈쇠(전용 몸 · 사슬 끝에 무쇠 바가지) / 필드보스 두레박메기(전용 몸 · 등에 물통을 진 거대한 메기 · 톱니 박힌 두레박을 휘두른다)
   //   난이도: 14층보다 조금 세게 — 한 마리 평균 체력 +4~6% · 피해 +5% 안팎 · 층주 체력 +7% · 필드보스 +7%
-  M('parchmouth', 'pret', '마른입', 'ปากแห้งผาก', 'Parchmouth', '#b0957a', '#6a5440', '#f2dcb0', 1520, [17, 23], 1.12, 9, 1.15, 1.08, [40, 56], { weapon: 'ladle', swarm: 2, cols: { 6: '#f8e8c0', 10: '#d8c4a0', 12: '#f2dcb0', 15: '#140e0a' } }),
-  M('cracklurk', 'ashmaw', '갈라귀', 'ปีศาจรอยแยก', 'Crack lurker', '#8a6a4a', '#5a4230', '#ffd27a', 2950, [46, 62], 0.95, 8, 1.3, 1.95, [74, 104], { jit: 0.06, weapon: null, cols: { 4: '#6a5038', 6: '#ffe0a0', 10: '#d8c4a0', 13: '#4a3626', 14: '#9a7a58', 15: '#140e0a' } }),
-  M('waterbailiff', 'broker', '물세 징수꾼', 'ผู้เก็บภาษีน้ำ', 'Water-tax bailiff', '#8a7262', '#2e2a26', '#d8b060', 2780, [50, 67], 0.95, 9, 1.2, 1.1, [74, 102], { weapon: 'ledger', cols: { 3: '#3a3430', 4: '#2a2620', 9: '#5a4a3a', 10: '#e8dcc0', 13: '#6a4a2a', 14: '#9aa8b0', 15: '#0e0c0a' } }),
-  M('saltgolem', 'bloat', '소금덩이', 'ก้อนเกลือ', 'Salt hulk', '#d8d0c0', '#a89c88', '#c8e8f0', 3900, [60, 80], 0.62, 8, 1.55, 1.55, [86, 120], { weapon: 'boathook', cols: { 4: '#8a8070', 10: '#f2eee4', 12: '#c8e8f0', 13: '#5a4a38', 15: '#2a2620' } }),
-  M('wellbones', 'bones', '우물 해골', 'โครงกระดูกในบ่อ', 'Well bones', '#c8b898', '#4a3a2a', '#e8d8a0', 1180, [34, 46], 1.2, 7, 0.88, 1, [22, 34], { weapon: 'hook', cols: { 10: '#cfc0a0' } }),
-  M('dryseeker', 'debtor', '물 찾는 망자', 'ผู้ตายที่ตามหาน้ำ', 'Water-seeking dead', '#a8987e', '#5a4a3a', '#d8e8f0', 1300, [20, 28], 0.6, 6, 1.0, 1, [28, 42], { weapon: null, meek: true, cols: { 10: '#d8ccb0', 14: '#7a7a74' } }),
+  M('parchmouth', 'parchmouth', '마른입', 'ปากแห้งผาก', 'Parchmouth', '#b0957a', '#6a5440', '#f2dcb0', 1520, [17, 23], 1.12, 9, 1.15, 1.08, [40, 56], { weapon: 'ladle', swarm: 2, cols: { 1: '#b0957a', 2: '#3a3028', 3: '#6a5440', 4: '#4a3a2c', 5: '#3a2c20', 9: '#8a5a4a', 10: '#c8a888', 11: '#2a120c', 12: '#f2dcb0', 13: '#6a4a2a', 15: '#140e0a' } }),
+  M('cracklurk', 'cracklurk', '갈라귀', 'ปีศาจรอยแยก', 'Crack lurker', '#8a6a4a', '#5a4230', '#ffd27a', 2950, [46, 62], 0.95, 8, 1.3, 1.95, [74, 104], { jit: 0.06, weapon: null, cols: { 1: '#8a6a4a', 3: '#7a2a2a', 4: '#5a4230', 5: '#3a2a1c', 10: '#d8c4a0', 12: '#ffb85a', 13: '#4a3626', 14: '#b8963a', 15: '#24160c' } }),
+  M('waterbailiff', 'waterbailiff', '물세 징수꾼', 'ผู้เก็บภาษีน้ำ', 'Water-tax bailiff', '#8a7262', '#2e2a26', '#d8b060', 2780, [50, 67], 0.95, 9, 1.2, 1.1, [74, 102], { weapon: 'ledger', cols: { 1: '#d8c0a4', 2: '#1a1612', 3: '#2a2a30', 4: '#3a3430', 5: '#1a1612', 6: '#1a1210', 9: '#6a5a48', 10: '#e8dcc0', 12: '#b82a24', 13: '#6a4a2a', 14: '#c8a24a', 15: '#0e0c0a' } }),
+  M('saltgolem', 'saltgolem', '소금덩이', 'ก้อนเกลือ', 'Salt hulk', '#d8d0c0', '#a89c88', '#c8e8f0', 3900, [60, 80], 0.62, 8, 1.55, 1.55, [86, 120], { weapon: 'boathook', cols: { 1: '#a8b4b8', 3: '#e8e4da', 4: '#c8c2b4', 5: '#8a8070', 7: '#5a4a38', 9: '#c8b4a0', 10: '#8a7a5a', 12: '#c8e8f0', 13: '#6a4a2a', 15: '#2a2620' } }),
+  M('wellbones', 'wellbones', '우물 해골', 'โครงกระดูกในบ่อ', 'Well bones', '#c8b898', '#4a3a2a', '#e8d8a0', 1180, [34, 46], 1.2, 7, 0.88, 1, [22, 34], { weapon: 'hook', cols: { 1: '#cfc0a0', 7: '#5a6a3a', 10: '#8a7a5a', 12: '#9ad8e8', 14: '#6a5a4a', 15: '#140e0a' } }),
+  M('dryseeker', 'dryseeker', '물 찾는 망자', 'ผู้ตายที่ตามหาน้ำ', 'Water-seeking dead', '#a8987e', '#5a4a3a', '#d8e8f0', 1300, [20, 28], 0.6, 6, 1.0, 1, [28, 42], { weapon: null, meek: true, cols: { 1: '#a8987e', 2: '#2a241e', 3: '#8a7e68', 4: '#5a4a3a', 5: '#3a2e22', 7: '#c8a058', 10: '#7a6a50', 12: '#d8e8f0', 13: '#6a4a2a', 14: '#6a645a', 15: '#140e0a' } }),
   M('galsoe', 'galsoe', '우물주 갈쇠', 'กัลเซ เจ้าแห่งบ่อน้ำ', 'Galsoe, Lord of the Well', '#5a4a3a', '#2a2620', '#9ad8e8', 32800, [24, 33], 0.9, 10, 1.4, 1.9, [1780, 2120], { regen: 392, boss: true, weapon: 'chainladle', title: { ko: '마지막 한 바가지', th: 'ทัพพีสุดท้าย', en: 'The Last Ladleful' }, cols: { 1: '#8a6e52', 2: '#3a3632', 3: '#3c3a4e', 4: '#2a2620', 5: '#1e1812', 6: '#0e1418', 7: '#e8e2d4', 9: '#b8ae98', 10: '#8a7a5a', 12: '#9ad8e8', 13: '#4a3020', 14: '#5e5a54', 15: '#141210' } }),
   M('bucketcat', 'bucketcat', '두레박메기', 'ปลาดุกถังตัก', 'Bucket catfish', '#5a5448', '#8a7e64', '#c8e8f0', 28600, [61, 81], 0.95, 10, 1.25, 1.85, [3050, 3650], { regen: 422, weapon: null, title: { ko: '마른 바닥의 수염', th: 'หนวดแห่งก้นบ่อแห้ง', en: 'Whiskers of the Dry Bed' }, cols: { 1: '#4a4636', 2: '#2a2820', 3: '#7a6a4a', 5: '#2a261e', 9: '#a89e84', 10: '#9a8a70', 11: '#5a2a22', 12: '#c8e8f0', 13: '#6a4a2e', 14: '#5a5a56', 15: '#121010' } }),
   // 103차 13층 → 14층 계단 앞: 인시토르, 깨우는 자 — 층주만큼 세다 (체력 · 피해는 world가 따로 정한다 · 들판 악마 셈에서 빠진다)

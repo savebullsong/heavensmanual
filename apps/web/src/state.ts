@@ -95,6 +95,8 @@ export interface Save {
   /** 44차 화살통: 시위에 걸지 않은 다른 화살 종류 (종류 → 개수) */
   quiver?: Record<string, number>;
   hp?: number;
+  /** 207차: 마지막으로 무언가 마신 때 (15층 갈증 금) */
+  drankAt?: number;
   /** 이번 생의 선행·악행 (천국·지옥 심판은 이번 생으로) */
   deeds?: { good: number; evil: number };
   /** 모든 생에 걸쳐 쌓인 선행·악행 (영혼의 기록) */

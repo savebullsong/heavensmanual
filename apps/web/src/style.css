@@ -2605,3 +2605,6 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .sand-veil i:nth-child(3) { top: 62%; animation-duration: 1.6s; }
 @keyframes sandDrift { from { transform: translateX(0) } to { transform: translateX(28%) } }
 @keyframes grainDrift { from { transform: translate(0, 0) } to { transform: translate(46px, 3px) } }
+
+/* 207차 15층 갈증 금: 화면 가장자리의 마른 흙 금 (게임 화면 위 · 상태창 아래 · 누르기는 통과) */
+.thirst-cracks { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9; pointer-events: none; }
