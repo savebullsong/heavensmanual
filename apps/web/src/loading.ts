@@ -101,7 +101,8 @@ export async function loadingShow(title: string): Promise<void> {
         <div class="zl-bulb"><i></i></div>
         <div class="zl-tube"><div class="zl-fill"><i></i></div><div class="zl-ticks"></div><div class="zl-bird">${BIRD_SVG}</div></div>
       </div>
-    </div>`;
+    </div>
+    <a class="zl-osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Map data © OpenStreetMap contributors</a>`; // 199차: 지도 출처 — 게임 화면 구석 대신 불러오는 화면(게임 켤 때 · 구역 옮길 때마다)에 (OSMF 출처 표기 지침: 게임은 시작 화면 · 크레딧에 둘 수 있다)
   (d.querySelector('.zl-name') as HTMLElement).textContent = title;
   const artEl = d.querySelector('.zl-art') as HTMLElement;
   // 59차: 그림은 잘리지 않게 통째로(contain) — 남는 자리는 같은 그림을 흐리게 깔아 채운다 (휴대폰에서 가로 그림의 허리만 보이던 것)

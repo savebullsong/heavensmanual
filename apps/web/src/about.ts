@@ -49,6 +49,7 @@ document.body.innerHTML = `
           <a class="ab-leave" href="./leave"></a>
         </div>
         <p class="ab-copy">© ${new Date().getFullYear()} Heaven’s Manual</p>
+        <p class="ab-copy ab-osm">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL)</p>
       </footer>
     </article>
   </main>

@@ -110,6 +110,7 @@ body.ab-signed .ab-foot { opacity: 1; }
 .ab-links a:hover { color: #7a5312; border-bottom-color: #b8862e; }
 .ab-links .k { color: #8b7656; margin-right: 2px; }
 .ab-copy { margin: 4px 0 0; font-size: 11.5px; color: #8b7656; letter-spacing: 0.04em; }
+.ab-osm a { color: inherit; text-decoration: none; border-bottom: 1px dotted rgba(139, 118, 86, 0.6); } /* 199차 지도 출처 */
 
 /* ── 세로 · 작은 화면 ── */
 @media (max-width: 600px) {
