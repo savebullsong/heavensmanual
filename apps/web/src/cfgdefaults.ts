@@ -5,7 +5,7 @@
  * rare = 드랍 전용 물건(59차) 확률 · rareBig = 마피아 · 해결사 · weapon = 들고 있던 무기(32차) · gun = 권총 · cashMul = 쓰러진 사람이 떨구는 돈 배수
  */
 export const REAL_DROP_DEFAULT = { rare: 0.006, rareBig: 0.012, weapon: 0.015, gun: 0.006, cashMul: 1 };
-export const DROP_DEFAULT = { item: 0.05, elite: 0.1, shard: 0.012, shardBoss: 0.25, cashMul: 1, fbShard: 0.6, ujuFeather: 0.000001 }; // 107차 ujuFeather: 13층 인시토르가 우주새 깃털을 떨굴 확률 (0.0001%)
+export const DROP_DEFAULT = { item: 0.05, elite: 0.1, shard: 0.012, shardBoss: 0.07, /* 208차: 층주 파편 25% → 7% (층주가 한 시간마다 다시 선다) */ cashMul: 1, fbShard: 0.6, ujuFeather: 0.000001 }; // 107차 ujuFeather: 13층 인시토르가 우주새 깃털을 떨굴 확률 (0.0001%)
 /**
  * 137차 층마다의 기본 확률 — 관리자가 비워 둔 칸에만 쓴다: 기본값 × √(그 층 들판 악마의 체력 몫, hell.ts fieldHpMul).
  * 관리자가 적은 숫자는 곱하지 않고 그대로 한 마리당 확률이 된다 (예전엔 적은 숫자에도 √체력 몫을 곱해 4층 5%가 실제 3.7%였다). 층주 파편 · 노전 배수는 층과 무관

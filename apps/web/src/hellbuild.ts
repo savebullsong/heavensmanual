@@ -1020,6 +1020,7 @@ export function drawHellBuild(b: Building, kind: HellBuildKind, theme: Theme): {
   if (kind === 'idol') return theme === 'bakery' ? breadScale(b) : theme === 'ash' ? demonIdol(b) : theme === 'swamp' ? hungryMaw(b) : theme === 'forge' ? greatAnvil(b) : theme === 'mask' ? maskIdol(b) : theme === 'mirror' ? mirrorIdol(b) : theme === 'prison' ? lockIdol(b) : theme === 'forest' ? huntIdol(b) : theme === 'clock' ? clockIdol(b) : theme === 'rot' ? rotIdol(b) : theme === 'abyss' ? abyssIdol(b) : bloodScale(b);
   if (kind === 'capsule') return capsulePod(b);
   if (kind === 'well14') return well14(b);
+  if (kind === 'upwell') return linkWell(b, 15); // 208차 15층 → 14층 우물
   if (kind === 'bigwell') return bigWell(b); // 206차 15층
   if (kind === 'drywell') return dryWell(b);
   if (kind === 'cistern') return cistern(b);
@@ -3184,23 +3185,80 @@ function naveLadder(b: Building) {
   return { canvas: cv.c, x: cv.minX, y: cv.minY };
 }
 
-/** 148차 14층 북쪽 끝: 봉인된 우물 (15층) — 그을린 돌 테두리 · 위에 무쇠 뚜껑을 사슬로 묶었다 · 도르래 틀 · 끊긴 두레박줄 · 뚜껑 틈으로 차가운 빛 */
-function well14(b: Building) {
-  const Hw = b.h, top = Hw + 20;
-  const cv = canvasFor(b, top, 12);
+/** 208차 14층 ↔ 15층을 잇는 두 우물 (한 쌍 — 같은 팔각 돌 우물틀 · 앞돌에 같은 도르래 바퀴 무늬를 새겼다)
+ *  14층(그을린 돌 · 밀가루 먼지): 봉인을 풀어 무쇠 뚜껑을 옆에 세워 두었다 — 늘 열려 있다. 바닥 모를 어둠 아래 15층의 마른 모랫빛이 희미하고 먼지가 올라온다.
+ *  15층(사암 · 소금): 층주가 쓰러지기 전엔 모래가 꽉 들어찬 마른 우물(줄은 끊겼다) — 쓰러지면 모래가 꺼져 내려 구멍이 뚫리고, 위쪽 14층 화덕 불빛이 비친다 (b.n = 1) */
+function linkWell(b: Building, side: 14 | 15) {
+  const open = side === 14 || b.n === 1;
+  const Hw = b.h, top = Hw + 52;
+  const cv = canvasFor(b, top, 14);
   const { P, poly, R, line, finish, g } = cv;
-  const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d, ci = (i0 + i1) / 2, cj = (j0 + j1) / 2;
-  box(cv, i0 + 0.2, i1 - 0.2, j0 + 0.2, j1 - 0.2, 0, 18, '#2a2220', '#4a3a32', '#3a2c26');
-  for (let z = 4; z < 18; z += 5) { line(P(i0 + 0.2, j1 - 0.2, z), P(i1 - 0.2, j1 - 0.2, z), 1, '#2a1e18'); line(P(i1 - 0.2, j0 + 0.2, z), P(i1 - 0.2, j1 - 0.2, z), 1, '#24180f'); }
-  poly([P(i0 + 0.3, j0 + 0.3, 19), P(i1 - 0.3, j0 + 0.3, 19), P(i1 - 0.3, j1 - 0.3, 19), P(i0 + 0.3, j1 - 0.3, 19)], '#1a1614'); // 무쇠 뚜껑
-  { const [x, y] = P(ci, cj, 19); g.strokeStyle = 'rgba(160,200,220,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 14, y + 1); g.lineTo(x + 12, y - 2); g.stroke(); } // 뚜껑 틈의 찬 빛
-  for (const [a, c] of [[i0 + 0.3, j0 + 0.3], [i1 - 0.3, j1 - 0.3]] as [number, number][]) { const [x0, y0] = P(a, c, 19), [x1, y1] = P(ci, cj, 21); for (let k = 0; k <= 6; k++) { const t2 = k / 6; R(x0 + (x1 - x0) * t2 - 1, y0 + (y1 - y0) * t2 - 1, 2, 2, k % 2 ? '#5a524a' : '#3a342e'); } } // 묶은 사슬
-  for (const a of [i0 + 0.25, i1 - 0.25]) line(P(a, cj, 18), P(a, cj, Hw - 6), 3, '#3a2a20'); // 도르래 기둥
-  line(P(i0 + 0.15, cj, Hw - 6), P(i1 - 0.15, cj, Hw - 6), 3, '#4a3626');
-  { const [x, y] = P(ci, cj, Hw - 6); g.fillStyle = '#2a2420'; g.beginPath(); g.arc(x, y + 3, 5, 0, Math.PI * 2); g.fill(); line([x, y + 8], [x + 1, y + 26], 1, '#8a7a5a'); } // 도르래 · 끊긴 줄
+  const { i0, j0, w, d } = b, ci = i0 + w / 2, cj = j0 + d / 2, r = Math.min(w, d) / 2 - 0.12, h = 24, seed = i0 * 31 + j0 * 7;
+  const ST = side === 14 ? ['#4a4038', '#352d27', '#5c5046'] : [SAND[0], SAND[1], SAND[2]];
+  const DUST = side === 14 ? '#d8d0bc' : '#eee6d4';
+  const pt = (a: number, rr: number, z: number) => P(ci + Math.cos(a) * rr, cj + Math.sin(a) * rr, z);
+  const N = 8, A = (k: number) => (k / N) * Math.PI * 2 + Math.PI / 8;
+  { const [x, y] = P(ci, cj, 0); g.fillStyle = 'rgba(16,10,6,0.4)'; g.beginPath(); g.ellipse(x + 3, y + 3, r * 70, r * 35, 0, 0, Math.PI * 2); g.fill(); }
+  // 안쪽 벽 (뒤쪽 반이 보인다) — 위에서 들여다본 우물 속
+  const ri = r * 0.7;
+  for (let k = 0; k < N; k++) {
+    const a0 = A(k), a1 = A(k + 1), am = (a0 + a1) / 2;
+    if (Math.sin(am) + Math.cos(am) > 0.2) continue;
+    poly([pt(a0, ri, h), pt(a1, ri, h), pt(a1, ri, h - 16), pt(a0, ri, h - 16)], shade(ST[1], 0.55));
+    line(pt(a0, ri, h - 6), pt(a1, ri, h - 6), 1, shade(ST[1], 0.4));
+  }
+  // 구멍: 열렸으면 바닥 모를 어둠 · 닫혔으면(15층) 꽉 들어찬 마른 모래
+  { const hole = Array.from({ length: N }, (_, k) => pt(A(k), ri, h - 15));
+    if (open) poly(hole, '#040303');
+    else { poly(Array.from({ length: N }, (_, k) => pt(A(k), ri, h - 4)), '#b89c74'); for (let k = 0; k < 6; k++) { const a = hash3(seed, k, 1) * 6.28, q = hash3(seed, k, 2) * ri * 0.8; line(pt(a, q, h - 4), pt(a + 0.5, q * 0.7, h - 4), 1, '#6e5638'); } } }
+  // 바깥 옆면 (앞쪽 반) — 돌 두 켜 · 줄눈 · 금
+  for (let k = 0; k < N; k++) {
+    const a0 = A(k), a1 = A(k + 1), am = (a0 + a1) / 2;
+    if (Math.sin(am) + Math.cos(am) < -0.2) continue;
+    const lit = Math.cos(am - 2.4) * 0.5 + 0.5, col = shade(ST[1], 0.7 + lit * 0.45);
+    poly([pt(a0, r, 0), pt(a1, r, 0), pt(a1, r, h), pt(a0, r, h)], col);
+    line(pt(a0, r, h / 2), pt(a1, r, h / 2), 1, shade(col, 0.6));
+    line(pt((a0 + a1) / 2, r, 0), pt((a0 + a1) / 2, r, h / 2), 1, shade(col, 0.62));
+    line(pt(a0 + 0.12, r, h / 2), pt(a0 + 0.12, r, h), 1, shade(col, 0.62));
+    if (hash3(seed, k, 3) < 0.45) line(pt(am + 0.1, r, h * 0.62), pt(am + 0.2, r, h * 0.9), 1, shade(col, 0.5)); // 금
+    if (side === 14 && hash3(seed, k, 4) < 0.6) R(pt(am, r, h * 0.3)[0] - 3, pt(am, r, h * 0.3)[1], 6, 4, 'rgba(10,8,6,0.55)'); // 그을음
+  }
+  // 앞돌의 도르래 바퀴 무늬 (두 우물이 한 쌍이라는 표시 — 글은 없다)
+  { const am = Math.PI / 4, [x, y] = pt(am, r, h * 0.55); g.strokeStyle = shade(ST[1], 0.42); g.lineWidth = 1.3; g.beginPath(); g.ellipse(x, y, 5, 4.2, 0, 0, Math.PI * 2); g.stroke(); for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; line([x, y], [x + Math.cos(a) * 4.4, y + Math.sin(a) * 3.6], 1, shade(ST[1], 0.42)); } }
+  // 윗돌 (팔각 테 · 돌마다 결)
+  for (let k = 0; k < N; k++) { const a0 = A(k), a1 = A(k + 1); poly([pt(a0, r + 0.04, h), pt(a1, r + 0.04, h), pt(a1, ri, h), pt(a0, ri, h)], k % 2 ? ST[0] : shade(ST[0], 0.9)); line(pt(a0, r + 0.04, h), pt(a0, ri, h), 1, shade(ST[0], 0.6)); }
+  for (let k = 0; k < 7; k++) { const a = hash3(seed, k, 5) * 6.28, [x, y] = pt(a, (r + ri) / 2, h); R(x - 2, y - 1, 3 + (k % 3), 1, DUST); } // 밀가루 먼지 · 소금
+  // 도르래 틀: 기둥 둘 · 감긴 줄 굴대 · 손잡이
+  const pz = h + 44;
+  for (const a of [ci - r * 0.98, ci + r * 0.98]) { box(cv, a - 0.1, a + 0.1, cj - 0.1, cj + 0.1, h - 2, pz, side === 14 ? '#3a2c22' : '#6a4a2e', side === 14 ? '#4e3c2e' : '#7a5838', side === 14 ? '#2e221a' : '#4a3220'); line(P(a - 0.1, cj + 0.1, pz - 10), P(a + 0.1, cj + 0.1, pz - 14), 1, '#20160e'); }
+  box(cv, ci - r * 0.98 + 0.1, ci + r * 0.98 - 0.1, cj - 0.07, cj + 0.07, pz - 6, pz + 2, side === 14 ? '#4a3a2c' : '#7a5838', side === 14 ? '#5a4836' : '#8a6844', side === 14 ? '#3a2c20' : '#5a4028');
+  for (let k = 0; k < 7; k++) { const x0 = ci - 0.42 + k * 0.12; line(P(x0, cj + 0.07, pz - 5), P(x0 + 0.06, cj + 0.07, pz + 1), 2, open ? '#a8865a' : '#8a7050'); } // 굴대에 감긴 줄
+  { const [x, y] = P(ci + r * 0.98 + 0.1, cj, pz - 2); line([x, y], [x + 8, y + 2], 2, '#3a3a3c'); line([x + 8, y + 2], [x + 8, y + 11], 2, '#3a3a3c'); R(x + 6, y + 10, 4, 5, '#5a4028'); } // 손잡이
+  // 줄 · 두레박: 열렸으면 줄이 어둠 속으로 곧게 늘어지고 테두리 안에 두레박 머리가 보인다 · 닫혔으면(15층) 끊긴 줄이 대롱거린다
+  { const [x, y] = P(ci, cj, pz - 4);
+    if (open) { line([x, y], [x, y + 46], 2, '#a8865a'); line([x - 1, y], [x - 1, y + 46], 1, '#6a5034'); const [bx, by] = P(ci, cj, h - 3); poly([[bx - 7, by - 6], [bx + 7, by - 6], [bx + 6, by + 2], [bx - 6, by + 2]], '#5a3e26'); R(bx - 7, by - 6, 14, 2, '#3a3a3c'); line([bx - 7, by - 6], [x, y + 30], 1, '#3a3a3c'); line([bx + 7, by - 6], [x, y + 30], 1, '#3a3a3c'); }
+    else { line([x, y], [x + 1, y + 14], 2, '#8a7050'); for (let q = 0; q < 4; q++) line([x + 1, y + 14], [x - 2 + q * 2, y + 19 + q], 1, '#8a7050'); } }
+  // 14층: 봉인을 풀어 옆에 세워 둔 무쇠 뚜껑 · 끊긴 사슬
+  if (side === 14) {
+    const lx = ci + r + 0.2, ly = cj + 0.1;
+    poly([P(lx, ly - 0.55, 0), P(lx, ly + 0.55, 0), P(lx - 0.08, ly + 0.5, 30), P(lx - 0.08, ly - 0.5, 30)], '#24201e');
+    line(P(lx + 0.01, ly - 0.45, 6), P(lx - 0.06, ly + 0.4, 26), 1, '#4a4440');
+    for (let k = 0; k < 6; k++) { const [x, y] = P(ci - r - 0.25 + k * 0.1, cj + r + 0.15 + (k % 2) * 0.05, 0); g.strokeStyle = '#4a4440'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(x, y - 1, 2.6, 1.6, k % 2 ? 0 : 1.2, 0, Math.PI * 2); g.stroke(); }
+  } else if (!open) { // 15층 닫힌 우물 곁: 모래에 반쯤 묻힌 빈 두레박
+    const [x, y] = P(ci - r - 0.15, cj + r * 0.5, 0); poly([[x - 7, y - 3], [x + 6, y - 8], [x + 9, y - 2], [x - 4, y + 3]], '#5a3e26'); R(x - 6, y - 4, 2, 6, '#3a2a1a'); R(x - 9, y + 1, 18, 3, '#b89c74');
+  }
   finish();
+  // 열린 우물 속 빛 (14층: 아래 15층의 마른 모랫빛 · 15층: 위쪽 14층 화덕 불빛) + 피어오르는 먼지
+  if (open) {
+    const [x, y] = P(ci, cj, h - 15), col = side === 14 ? '200,176,128' : '255,140,60', gr = g.createRadialGradient(x, y, 0, x, y, 22);
+    gr.addColorStop(0, `rgba(${col},0.55)`); gr.addColorStop(1, `rgba(${col},0)`);
+    g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, 22, 11, 0, 0, Math.PI * 2); g.fill();
+    for (let k = 0; k < 9; k++) { const px = x - 12 + hash3(seed, k, 7) * 24, py = y - 4 - hash3(seed, k, 8) * 40; g.fillStyle = `rgba(${col},${0.35 + hash3(seed, k, 9) * 0.4})`; g.fillRect(Math.round(px), Math.round(py), 1, 1); }
+  }
   return { canvas: cv.c, x: cv.minX, y: cv.minY };
 }
+/** 148차 14층 북쪽 끝 우물 — 208차: 15층 우물과 한 쌍으로 다시 지었다 */
+function well14(b: Building) { return linkWell(b, 14); }
 
 // ───────── 206차 15층 갈라진 우물터 ─────────
 const SAND = ['#c2ac86', '#a48c68', '#786048'], MUDC = '#2a1c12'; // 사암 (불빛에 붉어지니 조금 노랗고 밝게)

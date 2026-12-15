@@ -193,6 +193,8 @@ export interface Save {
     floor: number; cleared: number[]; notes: number; met?: boolean;
     /** 49차: 층마다 쓰러진 층주가 엘리베이터로 돌아오는 시각(ms) */
     bossBack?: Record<number, number>;
+    /** 208차: 층마다 위층 문이 닫히는 때 (층주를 쓰러뜨린 뒤 5분 · 15층 우물 10분 · 14층 배급 창도 5분) */
+    gateUntil?: Record<number, number>;
     /** 지옥 은행에 맡긴 노전 (쓰러져도 남는다) */
     bank?: number;
     /** 50차: 보관료를 마지막으로 뗀 때(ms) · 지난번 들른 뒤로 빠진 보관료 · 오르멧에게 베여 빠진 몫 (다음에 은행에 가면 보인다) */

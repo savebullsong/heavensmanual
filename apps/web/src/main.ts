@@ -16,7 +16,7 @@ import { realTemp, hellTemp, indoorTemp, weakHvac, heatSev, coldSev, strain as t
 import './canvasfix.ts'; // 29차: 맨 먼저 — 2D 캔버스를 메모리 쪽에
 import { Application, UPDATE_PRIORITY } from 'pixi.js';
 import './style.css';
-import { WorldScene, twinsAtHome, mercShopLook, ATK_INTERVAL, BOSS_BACK_S, SEOUL_WAGE, WAGE_PER_HOUR, type WorldHooks, type Stance, type RemoteInfo, type MercSpec, type CorpseRef, setGfxCompat, gfxCompat, gfxSelfTest, fireflyFloor, gkPatrolFloor, setInvadeForce } from './world.ts';
+import { WorldScene, twinsAtHome, mercShopLook, ATK_INTERVAL, SEOUL_WAGE, WAGE_PER_HOUR, type WorldHooks, type Stance, type RemoteInfo, type MercSpec, type CorpseRef, setGfxCompat, gfxCompat, gfxSelfTest, fireflyFloor, gkPatrolFloor, setInvadeForce } from './world.ts';
 import { ShopRoom, type ShopTarget } from './shoproom.ts';
 import { Dialog } from './dialog.ts';
 import { openLookPanel, lookPanelInsets, type WearOpt, type LookPick } from './lookpanel.ts';
@@ -44,6 +44,7 @@ import { X200 } from './i200.ts';
 import { lodgeTier, LODGE_FEE, LUX_REST_MIN } from './lodge.ts';
 import { peek } from './safearea.ts';
 import { X157 } from './i157.ts';
+import { gateOpenMs, bossReturnAt, CLOUD_NAP_MS } from './hell.ts';
 import { fieldHpMul, cashFloorMul, hellZone, hymnNave, OPEN_FLOORS, floorDef, MONSTERS, GUARDS, TOLL, ATONE_GOAL, GURMA_FULL, GURMA_NAP_MS, setRaidForce, FLOORS, FIELD_BOSS, FLOOR_PAIN, wellSite, wellDay, wellMoveIn, setWellForce } from './hell.ts';
 import type { HellVendor } from './zone.ts';
 import { interiorZone, roomKind as roomKindOf, canEnter, voidZone, drawFurn, setAdminVisit, setOwnerVisit, setHeavenVisit, streetSeller, MALL_FLOORS, setMallFloor, getMallFloor, isMall, deptName } from './interior.ts';
@@ -56,6 +57,7 @@ import { X201, localLines, localStreet } from './i201.ts';
 import { X203 } from './i203.ts';
 import { X206 } from './i206.ts';
 import { X207 } from './i207.ts';
+import { X208 } from './i208.ts';
 import { ThirstCracks } from './thirstcracks.ts';
 import { duskSlot, dirIndex, setDuskForce } from './well15.ts';
 import { flightMap } from './flightmap.ts';
@@ -658,7 +660,8 @@ const seoulCash = () => (state.nextLife?.region ?? state.region ?? 'bkk') as str
 const inHell = () => realm() === 'hell';
 const hellState = () => (state.hell ??= { floor: 1, cleared: [], notes: 0 });
 /** 95차: 이 층의 층주가 지금 쓰러져 있나 (쓰러뜨린 · 쓰러지는 걸 본 뒤 엘리베이터로 돌아오기 전까지). 위층 문 · 길 안내 · 나룻배는 이때만 열린다 */
-const bossDownNow = (f: number) => (hellState().bossBack?.[f] ?? 0) > Date.now();
+/** 위층 문이 열려 있는가 — 208차: 층주를 쓰러뜨린 뒤 5분(15층 우물 10분) · 예전 저장(문 닫는 때가 없으면)은 층주가 돌아오기 전까지 */
+const bossDownNow = (f: number) => { const h = hellState(), g = h.gateUntil?.[f]; return g !== undefined ? g > Date.now() : (h.bossBack?.[f] ?? 0) > Date.now(); };
 
 // ───────────────────────── 세계마다 봉인되는 물건 ─────────────────────────
 /** 지금 가방(장착 포함)을 그 세계의 우주새에 봉인한다 */
@@ -1545,7 +1548,7 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   if (world && world.zone !== zone) { world.destroy(); world = null; net.leaveZone(); }
   if (how === 'fall') state.hp = hpTop();
   if (!world) {
-    world = new WorldScene(app, zone, bodyLook(), () => enterShop(true), hooks, state.hp ?? maxHp(), { realm: 'hell', bossDown: how !== 'nave' && bossDownNow(f), bossIn: how !== 'nave' && bossDownNow(f) ? Math.max(0, ((h.bossBack?.[f] ?? 0) - Date.now()) / 1000) : undefined }); // 49차: 쓰러진 층주는 30분 뒤 엘리베이터로 돌아온다 (95차: 돌아와 있으면 문 · 길 안내도 닫힌다)
+    world = new WorldScene(app, zone, bodyLook(), () => enterShop(true), hooks, state.hp ?? maxHp(), { realm: 'hell', bossDown: how !== 'nave' && bossDownNow(f), bossIn: how !== 'nave' && (h.bossBack?.[f] ?? 0) > Date.now() ? ((h.bossBack?.[f] ?? 0) - Date.now()) / 1000 : undefined, gateIn: how !== 'nave' && bossDownNow(f) ? ((h.gateUntil?.[f] ?? h.bossBack?.[f] ?? 0) - Date.now()) / 1000 : undefined }); // 49차: 쓰러진 층주는 30분 뒤 엘리베이터로 돌아온다 (95차: 돌아와 있으면 문 · 길 안내도 닫힌다)
     app.stage.addChild(world.root);
   }
   const w = world;
@@ -1560,6 +1563,7 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   if (how === 'teleport') w.doorReady(); // 104차: 순간이동으로 문 앞에 서면 곧바로 들어갈 수 있게 (89차 잠깐 가림은 가게에서 나올 때만)
   else if (how === 'shop') { /* 151차: 유황새에서 나오면 그 문 앞 그대로 — 아래 마지막 줄(쉼터)로 흘러가 10~13층에선 층계 대기소로 옮겨지던 것 */ }
   else if (how === 'up' && f === 13) { const hb = zone.buildings.find((b) => b.cat === 'hymnhall'), fr = hb ? buildingFront(zone, hb) : null; if (fr) w.placeNear(fr[0], fr[1], hp); else w.placeNear(zh.down.i, zh.down.j - 1, hp); } // 147차: 14층 사다리로 올라오면 대회당 문 앞 (계단은 대회당이 덮었다)
+  else if (how === 'up' && f === 14) { const wb = zone.buildings.find((b) => b.hk === 'well14'), fr = wb ? buildingFront(zone, wb) : null; if (fr) w.placeNear(fr[0], fr[1], hp); else w.placeNear(zh.down.i, zh.down.j - 1, hp); } // 208차: 15층 우물에서 뛰어 14층 북쪽 우물로 나온다
   else if (how === 'up') w.placeNear(zh.down.i, zh.down.j - 1, hp); // 아래층에서 올라오면: 남쪽 끝 계단 머리
   else if (how === 'down') w.placeNear(zh.up.i, zh.up.j + (zh.exit === 'ford' ? 6 : f === 14 ? -2 : 2), hp); // 위층에서 내려오면: 이 층의 위층 길 들머리 · 148차 14층은 남북이 뒤집혀 사다리 북쪽
   else if (how === 'nave' && zh.nave) w.placeNear(zh.nave.enter.i, zh.nave.enter.j, hp); // 145차 대회당 안쪽: 남쪽 큰 문 안
@@ -2244,7 +2248,8 @@ const hooks: WorldHooks = {
   enterBuilding(k, out, chaser, work) {
     if (world?.zone.buildings[k]?.hk === 'ration') { void rationWindow(); return; } // 147차 14층 배급 창
     if (world?.zone.buildings[k]?.hk === 'naveladder') { void naveLadderDown(); return; } // 148차 대회당 제단 뒤 사다리 문
-    if (world?.zone.buildings[k]?.hk === 'well14') { void well14Jump(); return; } // 148차 14층 북쪽 우물 → 206차: 15층으로 뛰어내린다
+    if (world?.zone.buildings[k]?.hk === 'well14') { void well14Jump(k); return; } // 148차 14층 북쪽 우물 → 206차: 15층으로 뛰어내린다
+    if (world?.zone.buildings[k]?.hk === 'upwell') { void upWellJump(k); return; } // 208차 15층 우물 → 14층 (층주가 쓰러진 뒤 10분)
     { const hk = world?.zone.buildings[k]?.hk; if (hk === 'bigwell') { void wellJump(k); return; } if (hk === 'drywell') { toast(pick(X206[lang()].dryTap)); return; } if (hk === 'watertax') { void taxTalk(); return; } } // 206차 15층
     if (world?.zone.buildings[k]?.cat === 'hymnhall') { void enterNave(); return; } // 145차 13층 찬송의 대회당 — 문을 열면 인시토르의 안쪽 (인스턴트)
     enterInterior(k, out, chaser, !!work);
@@ -2259,7 +2264,7 @@ const hooks: WorldHooks = {
     const h = hellState();
     const first = !h.cleared.includes(floor);
     if (first) h.cleared.push(floor);
-    (h.bossBack ??= {})[floor] = Date.now() + BOSS_BACK_S * 1000; // 49차
+    { const now = Date.now(); (h.bossBack ??= {})[floor] = bossReturnAt(now, floor); (h.gateUntil ??= {})[floor] = now + gateOpenMs(floor); } // 49차 · 208차: 문은 5분(15층 우물 10분) · 층주는 문이 닫힌 뒤 다음 정각에
     if (killer === 'me') addRecord('fl', String(floor)); // 60차 3단계
     save(state);
     // 44차: 그 층의 모두가 보는 큰 글 (몹을 나눠 보는 영혼들은 모두 같은 순간에) · 위층 길에 빛이 켜진다
@@ -2271,7 +2276,7 @@ const hooks: WorldHooks = {
     el.querySelector('small')!.textContent = L.bossFallFloor.replace('{f}', String(floor));
     el.querySelector('h2')!.textContent = L.bossFallTitle.replace('{boss}이(가)', boss + iGa(boss)).replace('{boss}', boss);
     el.querySelector('.bf-by')!.textContent = killer === 'me' ? L.bossFallMe : killer ? L.bossFallBy.replace('{name}', killer) : L.bossFallSomeone;
-    el.querySelector('.bf-path')!.textContent = first ? L.bossFallPath : L.bossFallAgain; // 49차: 다시 온 층주를 또 쓰러뜨리면 길 이야기 대신 돌아올 때를
+    el.querySelector('.bf-path')!.textContent = floor === 15 ? '' : first ? L.bossFallPath : X208[lang()].bossFallAgain; // 208차: 15층은 안내 없이 (우물에 문 표시만) · 다시 오는 때는 다음 정각 // 49차: 다시 온 층주를 또 쓰러뜨리면 길 이야기 대신 돌아올 때를
     document.body.appendChild(el);
     requestAnimationFrame(() => el.classList.add('show'));
     setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 900); }, 5200);
@@ -2389,7 +2394,7 @@ const hooks: WorldHooks = {
     toast(t().hellKillWash.replace('{left}', String(washLeft(f))), 'evil');
   },
   gurmaWake() { const h = hellState(); h.fed = 0; delete h.gurmaNap; save(state); toast(t().gurmaWokeToast); },
-  bossBack(floor) { const h = hellState(); if ((h.bossBack?.[floor] ?? 0) > Date.now()) { h.bossBack![floor] = Date.now(); save(state); } }, // 95차: 화면의 엘리베이터와 저장된 시각을 맞춘다
+  bossBack(floor) { const h = hellState(), now = Date.now(); let ch = false; if ((h.bossBack?.[floor] ?? 0) > now) { h.bossBack![floor] = now; ch = true; } if ((h.gateUntil?.[floor] ?? 0) > now) { h.gateUntil![floor] = now; ch = true; } if (ch) save(state); }, // 208차: 층주가 돌아오면 문 닫는 때도 함께 // 95차: 화면의 엘리베이터와 저장된 시각을 맞춘다
   beskDebt() { return state.debt ?? 0; },
   karmaPct() { const d = state.deeds ?? { good: 0, evil: 0 }; const tot = d.good + d.evil; return tot > 0 ? (d.evil / tot) * 100 : 0; },
   hasHeavenFood() { return realm() === 'heaven' && !!heavenFoodKey(); },
@@ -4223,11 +4228,11 @@ async function rationWindow() {
   if (c !== 0 || dlg.cancelled) { dlg.close(); busy = false; return; }
   bag.halfloaf = n - RATION_NEED;
   const h = hellState();
-  (h.bossBack ??= {})[f] = Date.now() + BOSS_BACK_S * 1000;
+  (h.gateUntil ??= {})[f] = Date.now() + gateOpenMs(f); // 208차: 층주가 쓰러졌을 때만큼 (5분) — 층주는 그대로 있다
   save(state);
   await dlg.say(pick(L.rationDone));
   dlg.close(); busy = false;
-  world?.openGateNow();
+  world?.openGateNow(gateOpenMs(f) / 1000);
   toast(L.rationGate, 'good');
 }
 type NaveHow = 'pub' | 'pt' | 'guild';
@@ -4971,14 +4976,26 @@ async function wellOut() {
     fx.done();
   } finally { busy = false; }
 }
-/** 14층 북쪽 우물: 봉인이 풀렸다 — 뛰어내리면 15층 */
-async function well14Jump() {
-  if (busy || dlg.isOpen || !inHell()) return;
+/** 14층 북쪽 우물: 봉인이 풀렸다 — 뛰어내리면 15층 (208차: 묻지 않고 곧바로 · 안내 없이 문 표시만) */
+async function well14Jump(k: number) {
+  const w = world, b = w?.zone.buildings[k];
+  if (!w || !b || busy || dlg.isOpen || !inHell() || hellState().floor !== 14 || w.isDead) return;
   if (state.crusade) { toast(t().crusadeStayFloor); return; }
-  const X = X206[lang()];
-  if (!(await confirmBox(X.well14Ask, X.well14Yes))) return;
-  if (!inHell() || hellState().floor !== 14) return;
+  busy = true;
+  try { await w.wellJump(b); } finally { busy = false; }
+  if (world !== w || !inHell() || hellState().floor !== 14) return;
   await enterHell(15, 'down');
+}
+/** 208차 15층 → 14층 우물: 층주가 쓰러지기 전엔 모래가 들어찬 마른 우물 — 쓰러진 뒤 10분 동안 구멍이 뚫려 뛰어내리면 14층 북쪽 우물로 나온다 */
+async function upWellJump(k: number) {
+  const w = world, b = w?.zone.buildings[k];
+  if (!w || !b || busy || dlg.isOpen || !inHell() || hellState().floor !== 15 || w.isDead) return;
+  if (!bossDownNow(15) && !adminPass()) { toast(pick(X206[lang()].dryTap)); return; }
+  if (state.crusade) { toast(t().crusadeStayFloor); return; }
+  busy = true;
+  try { await w.wellJump(b); } finally { busy = false; }
+  if (world !== w || !inHell() || hellState().floor !== 15) return;
+  enterHell(14, 'up');
 }
 /** 15층 마을이 옮겨 가는 때를 지켜본다 — 1분 전 땅이 울리고, 게임 날이 바뀌면 결계가 풀리며 모래바람 속에 마을이 다른 우물로 */
 let wellWarned = -1, wellMoving = false, shiftAt: [number, number] | null = null;
@@ -10882,12 +10899,12 @@ function useFromBag(k: string, el: HTMLElement) {
   if (!on && !worldOk(it)) { toast(L.otherWorldItem); return; }
   if (k === 'tembra' || k === 'tshard' || k === 'tpowder') { toast(L.ethToSmith); return; } // 88차: 재료는 대장장이에게 (정제)
   if (it.use === 'ethyla') { el.remove(); openEthylaUse(); return; } // 88차: 순수한 가루는 여기서 뿌린다
-  if (it.use === 'cloud') { // 147차 구름맛 빵: 2층 구르마 곁에서만 · 10초 낮잠 (그 10초만 여울이 열린다 — 깨면 더부룩이 한 겹)
+  if (it.use === 'cloud') { // 147차 구름맛 빵: 2층 구르마 곁에서만 · 30초 낮잠 (208차: 10초 → 30초 · 그동안만 여울이 열린다 — 깨면 더부룩이 한 겹)
     if (!world || !inHell() || hellState().floor !== 2) { toast(L.cloudNoGurma); return; }
     const r0 = world.cloudFeed();
     if (r0 === 'none') { toast(L.cloudNoGurma); return; }
     if (r0 === 'asleep') { toast(L.cloudAsleep); return; }
-    takeBread(k); hellState().gurmaNap = Date.now() + 10_000; save(state); toast(L.cloudFed, 'good'); redraw(); return;
+    takeBread(k); hellState().gurmaNap = Date.now() + CLOUD_NAP_MS; save(state); toast(L.cloudFed, 'good'); redraw(); return;
   }
   if (it.use === 'tear') { // 147차 눈물 젖은 빵: 하루 한 번 — 흑백 교회 안에서 조용히 먹는다 · 3시간 동안 신앙 +1
     const today = Math.floor(Date.now() / 864e5);
@@ -18040,7 +18057,7 @@ net.setPickHooks({
  * 다른 채널로 옮겨 같은 보스를 잡아도 경험치 · 노전 · 물건이 없다 (같은 판의 더미는 그대로 줍는다 — kid가 같다)
  */
 function bossLockUntil(b: string): number {
-  if (b.startsWith('boss:')) return Date.now() + (BOSS_BACK_S - 60) * 1000; // 층주: 엘리베이터로 다시 오기 조금 전까지
+  if (b.startsWith('boss:')) return bossReturnAt(Date.now(), Number(b.slice(5)) || 1) - 60_000; // 층주: 엘리베이터로 다시 오기 조금 전까지 (208차: 다음 정각)
   if (b.startsWith('judge:')) return Date.now() + (60 * 60 - 60) * 1000; // 141차 법관: 다시 법정에 서기(한 시간) 조금 전까지
   const k = b.slice(3);
   if (FB_REAL[k]) return Date.now() + Math.max(60000, FB_REAL[k].every - 60000); // 현실 필드 보스: 다시 나올 수 있기 조금 전까지

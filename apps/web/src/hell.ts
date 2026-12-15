@@ -541,6 +541,13 @@ export function raidState(floor: number, nowMs = Date.now()): { on: boolean; lef
 /** 2층 층주 구르마가 배불러 잠드는 먹이 수 */
 export const GURMA_FULL = 1000; // 94차: 100 → 1000 (100 · 200개씩 여러 번 먹여 쌓는다)
 /** 94차: 배부른 구르마가 자는 시간 — 이 동안만 여울을 건널 수 있다 */
+/** 208차 구름맛 빵: 2층 구르마가 자는 시간 (10초 → 30초) */
+export const CLOUD_NAP_MS = 30_000;
+// 208차 층주 주기 — 쓰러뜨리면 위층 문이 5분 열린다 (15층 우물은 10분) · 문이 닫힌 뒤 다음 정각에야 층주가 다시 선다 (한 시간에 한 번 · 그 사이엔 층주가 없다)
+export const gateOpenMs = (floor: number) => (floor === 15 ? 10 : 5) * 60_000;
+export const bossReturnAt = (downAt: number, floor: number) => Math.ceil((downAt + gateOpenMs(floor)) / 3600e3) * 3600e3;
+/** 208차 층주 몫 (자주 다시 서니 크게 줄였다): 물건 둘을 늘 주던 것 → 첫째 30% · 둘째 8% · 에틸라 원석 6% → 1.5% (파편은 cfgdefaults DROP_DEFAULT.shardBoss 25% → 7%) */
+export const BOSS_DROP = { item1: 0.3, item2: 0.08, tembra: 0.015 };
 export const GURMA_NAP_MS = 30_000; // 146차: 3분 → 30초 (깨는 소리를 듣고 건너던 사람이 뛰어야 한다)
 /** 146차: 먹고 깬 구르마의 '더부룩' — 깰 때마다 한 겹(최대 3겹), 마지막으로 깬 뒤 10분 동안. 겹마다 한 대 +30% · 걸음 +12% */
 /**
@@ -1062,7 +1069,12 @@ export function hellZone(floor: number, site?: number): Zone {
   const dAnchor = shop ?? buildings.find((b) => b.hk === 'bakehouse') ?? buildings.find((b) => b.hk === 'watertax') ?? null; // 147차 14층: 우주새 상점이 없다 — 굴뚝끝 빵집 문이 마을의 문
   const door = dAnchor ? { i: dAnchor.i0 + 1, j: dAnchor.j0 + dAnchor.d } : { i: C.i, j: C.j + 2 };
   // 93차: 위층으로 가는 거대한 문 — 위층 길(U) 바로 뒤에 선다 (U는 문턱 칸). 층주가 쓰러지면 열린다 (그림은 층마다: 4층 용암 디딤돌 · 5층 가면 · 6층 거울 · 8층 숲 · 9층 태엽 · 10층 성벽 · 11층 책장 · 12층 해골 · 13층 우주빛 계단)
-  if (exit === 'gate') {
+  if (exit === 'gate' && WELL) {
+    // 208차 15층: 위층(14층)으로 가는 길은 문이 아니라 우물 — 14층 북쪽 우물과 한 쌍. 층주가 쓰러지기 전엔 모래가 들어찬 마른 우물 (문 표시 없음)
+    //   (206차의 수문 그림은 hellhalls TH9['well']에 남겨 두었다 — 다른 층의 위층 문으로 쓸 것)
+    buildings.push({ i0: U.i - 1, j0: U.j, w: 2, d: 2, h: 70, cat: 'generic', color: '#3a3026', hk: 'upwell' }); // 문턱(U) 칸 위 — 뒤쪽 먼 경치에 걸치지 않게
+    for (let j = U.j; j <= U.j + 3; j++) for (let i = U.i - 2; i <= U.i + 2; i++) if (at(i, j) !== TI.water) set(i, j, 'walk'); // 우물 자리와 앞 마당
+  } else if (exit === 'gate') {
     // 94차: 건물 대신 산을 타고 오르는 계단 — 문은 계단 첫 줄(세 칸 너비)에 선 문짝 · 바위 문설주만 (그 뒤로 계단이 산 위로 이어 보인다)
     buildings.push({ i0: U.i - 1, j0: U.j - 1, w: 3, d: 1, h: 150, cat: 'upgate', color: '#1a1414' });
     for (let j = U.j; j <= U.j + 2; j++) for (let i = U.i - 2; i <= U.i + 2; i++) if (at(i, j) !== TI.water) set(i, j, 'walk'); // 문 앞 마당
@@ -1663,7 +1675,7 @@ export function hellZone(floor: number, site?: number): Zone {
     ? { kind: 'up', ci: U.i, at: EDGE - 1, rx: 44, rows: 26, stair: false, city: true, wob: wobble(U.i, 44, 5, floor * 17 + 3, 2) }
     : exit === 'ferry' // 95차 나루터 층: 지도 끝 너머로 바다가 열두 줄 펼쳐지고 그 너머 먼 기슭에서 계단이 산을 오른다 (예전엔 부두 바로 뒤에 산이 솟아 부두가 절벽에 걸쳐 보였다)
       ? { kind: 'up', ci: U.i, at: -1, rx: 30, rows: 30, stair: true, sea: 12, wob: new Array(61).fill(0) }
-      : { kind: 'up', ci: U.i, at: U.j - 1, rx: 30, rows: 28, stair: T !== 'bakery', wob: wobble(U.i, 30, 3, floor * 17 + 3, 3) }; // 147차 14층: 산 계단 대신 굴뚝 사다리(문 그림)
+      : { kind: 'up', ci: U.i, at: U.j - 1, rx: 30, rows: 28, stair: T !== 'bakery' && T !== 'well', wob: wobble(U.i, 30, 3, floor * 17 + 3, 3) }; // 147차 14층: 산 계단 대신 굴뚝 사다리(문 그림) · 208차 15층: 우물로 오른다 (산 계단 없음)
   const downAt = D.j + 1;
   const vistaDown: VistaPlan = { kind: 'down', ci: D.i, at: downAt, rx: 24, rows: H - downAt + 16, stair: floor < OPEN_FLOORS && floor !== 13, wob: wobble(D.i, 24, 3, floor * 23 + 9, 2) }; // 145차: 13층 계단은 대회당이 덮는다
   const inUp = (i: number, j: number) => { const c = i - vistaUp.ci; return Math.abs(c) <= vistaUp.rx && j <= vistaUp.at - vistaUp.wob[c + vistaUp.rx]; };
@@ -1674,7 +1686,7 @@ export function hellZone(floor: number, site?: number): Zone {
   }
   for (let n = props.length - 1; n >= 0; n--) { const q = props[n]; if (inUp(q.i, q.j) || (inDown(q.i, q.j) && Math.abs(q.i - D.i) > 1) || (q.kind === 'crag' && Math.abs(q.i - U.i) <= 7 && q.j <= U.j + 8)) props.splice(n, 1); } // 계단 앞을 가리던 바위 뿔도 치운다
   for (let n = buildings.length - 1; n >= 0; n--) {
-    const q = buildings[n]; if (q.cat === 'upgate' || q.cat === 'rebirth') continue;
+    const q = buildings[n]; if (q.cat === 'upgate' || q.cat === 'rebirth' || q.hk === 'upwell') continue;
     let hit = false;
     for (let j = q.j0; j < q.j0 + q.d && !hit; j++) for (let i = q.i0; i < q.i0 + q.w && !hit; i++) if (inUp(i, j) || inDown(i, j)) hit = true;
     if (hit) buildings.splice(n, 1);
