@@ -300,19 +300,19 @@ export const X210: Record<Lang, {
   nyGunName: string; nyGunLook: string; nyGunLines: string[];
 }> = {
   ko: {
-    brinkVoid: ['벼랑 끝이다. 아래엔 바닥이 없다.', '바람이 아래에서 올라온다. 한 발만 더 내디디면…'],
+    brinkVoid: ['깊은 어둠이다. 아무것도 보이지 않는다.', '바람이 아래에서 올라온다. 한 발만 더 내디디면…'],
     nyGunName: '무장 갱단원',
     nyGunLook: '허리춤에 권총을 찔러 넣었다. 손이 자꾸 그쪽으로 간다.',
     nyGunLines: ['손 보이게 해. 천천히.', '여기서 뛰면 등에 구멍 난다.', '지갑. 지금.', '영웅 놀이 하지 마라.', '오늘 운 나쁜 날인 줄 알아.'],
   },
   th: {
-    brinkVoid: ['ขอบหน้าผา ข้างล่างไม่มีพื้น', 'ลมพัดขึ้นมาจากข้างล่าง อีกก้าวเดียว…'],
+    brinkVoid: ['ความมืดลึก มองไม่เห็นอะไรเลย', 'ลมพัดขึ้นมาจากข้างล่าง อีกก้าวเดียว…'],
     nyGunName: 'สมาชิกแก๊งพกปืน',
     nyGunLook: 'เหน็บปืนพกไว้ที่เอว มือคอยเลื่อนไปทางนั้นตลอด',
     nyGunLines: ['ยกมือให้เห็น ช้า ๆ', 'วิ่งตรงนี้ หลังเป็นรูแน่', 'กระเป๋าตังค์ เดี๋ยวนี้', 'อย่ามาทำเป็นฮีโร่', 'ถือว่าวันนี้ดวงซวยละกัน'],
   },
   en: {
-    brinkVoid: ['The edge. There is no bottom below.', 'Wind rises from below. One more step…'],
+    brinkVoid: ['Deep darkness. Nothing can be seen.', 'Wind rises from below. One more step…'],
     nyGunName: 'Armed gangster',
     nyGunLook: 'A pistol tucked in the waistband. The hand keeps drifting toward it.',
     nyGunLines: ['Hands where I can see them. Slow.', 'Run and you get a hole in your back.', 'Wallet. Now.', 'Don’t play hero.', 'Bad day to be you.'],

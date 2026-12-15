@@ -250,6 +250,10 @@ export const ITEMS: ItemDef[] = [
   // 154차 각성: 마시면(먹으면) 피로가 절반만 쌓인다 — 커피 · 에너지 드링크 10분 · 각성제 20분 (main FAT_SLOW)
   { key: 'energydrink', cat: 'goods', price: 15, heal: 20, store: 'mart', name: { ko: '에너지 드링크', th: 'เครื่องดื่มชูกำลัง', en: 'Energy drink' } },
   { key: 'stimpill', cat: 'goods', price: 60, heal: 10, store: 'pharmacy', name: { ko: '각성제', th: 'ยาเม็ดคาเฟอีน', en: 'Stimulant pills' } },
+  // 211차: 카페의 커피 세 가지 (에스프레소 · 아메리카노 · 라테) — 마시면 한동안 피로가 절반만 쌓인다 (AWAKE_MIN)
+  { key: 'espresso', cat: 'goods', price: 55, heal: 30, store: 'cafe', now: true, name: { ko: '에스프레소', th: 'เอสเปรสโซ', en: 'Espresso' } },
+  { key: 'americano', cat: 'goods', price: 65, heal: 35, store: 'cafe', now: true, name: { ko: '아메리카노', th: 'อเมริกาโน่', en: 'Americano' } },
+  { key: 'latte', cat: 'goods', price: 75, heal: 40, store: 'cafe', now: true, name: { ko: '카페라테', th: 'ลาเต้', en: 'Caffè latte' } },
   { key: 'thaitea', cat: 'goods', price: 45, heal: 30, store: 'cafe', now: true, name: { ko: '타이 밀크티', th: 'ชาไทย', en: 'Thai milk tea' } },
   { key: 'cake', cat: 'goods', price: 80, heal: 60, store: 'cafe', now: true, name: { ko: '케이크', th: 'เค้ก', en: 'Cake' } },
   // 지옥 (유황새 · 노전) — 단검·둔기·장병기·검 네 갈래
@@ -527,6 +531,10 @@ export const ITEMS: ItemDef[] = [
   { key: 'hsalve', cat: 'goods', price: 12, heal: 180, hell: true, store: 'hmed', icon: 'bandage', name: { ko: '유황 연고', th: 'ขี้ผึ้งกำมะถัน', en: 'Sulfur salve' } },
   { key: 'hstitch', cat: 'goods', price: 28, heal: 360, hell: true, store: 'hmed', icon: 'bandage', name: { ko: '망자의 실 꿰매기', th: 'ด้ายเย็บของผู้ตาย', en: 'Dead man’s stitches' } },
   { key: 'hbitter', cat: 'goods', price: 60, heal: 700, hell: true, store: 'hmed', icon: 'painkiller', name: { ko: '쓴 약 한 병', th: 'ยาขมหนึ่งขวด', en: 'Vial of bitter cure' } },
+  // 211차 지옥의 피로 방지 (마을이 있는 층의 장사꾼만): 지옥 커피 — 유황새의 황혼 · 지옥 에너지 드링크 — 물장수 · 수면방해제 — 약장수
+  { key: 'hcoffee', cat: 'goods', price: 20, heal: 80, hell: true, name: { ko: '지옥 커피', th: 'กาแฟนรก', en: 'Hell coffee' } },
+  { key: 'henergy', cat: 'goods', price: 25, heal: 60, hell: true, store: 'hwater', name: { ko: '지옥 에너지 드링크', th: 'เครื่องดื่มชูกำลังนรก', en: 'Hell energy drink' } },
+  { key: 'hnosleep', cat: 'goods', price: 70, heal: 20, hell: true, store: 'hmed', name: { ko: '수면방해제', th: 'ยากันหลับ', en: 'Sleep-breaker pills' } },
   { key: 'hbonebow', cat: 'weapon', price: 2000, atk: 3, ranged: true, note: 'needsArrows', hell: true, store: 'harms', sprite: 'bow', icon: 'bow', name: { ko: '뼈활', th: 'ธนูกระดูก', en: 'Bone bow' } },
   { key: 'hlongbow', cat: 'weapon', price: 5000, atk: 4, ranged: true, note: 'needsArrows', hell: true, store: 'harms', sprite: 'bow', icon: 'bow', name: { ko: '힘줄 장궁', th: 'ธนูยาวเอ็น', en: 'Sinew longbow' } },
   { key: 'hmatchlock', cat: 'weapon', price: 28_000, atk: 9, ranged: true, note: 'needsAmmo', hell: true, store: 'harms', sprite: 'pistol', icon: 'pistol', name: { ko: '유황 화승총', th: 'ปืนคาบชุดกำมะถัน', en: 'Sulfur matchlock' } },
@@ -610,11 +618,27 @@ for (const it of ITEMS) if (it.cat === 'weapon' && it.note !== 'arrows' && it.no
 //  끼니(가게 음식·컵라면·도시락) 24×√값 · 과자·음료·카페 13×√값 · 약 32×√값  →  컵라면 ฿15 = 93 · 팟타이 ฿60 = 186 · 붕대 ฿45 = 215 · 구급상자 ฿250 = 506
 {
   const MED = new Set(['plaster', 'painkiller', 'bandage', 'firstaid']);
-  const SNACK = new Set(['water', 'cola', 'chips', 'choco', 'saline', 'energydrink', 'stimpill']); // 154차: 각성 물건은 회복이 적다
+  const SNACK = new Set(['water', 'cola', 'chips', 'choco', 'saline', 'energydrink', 'stimpill', 'espresso']); // 154차: 각성 물건은 회복이 적다
   for (const it of ITEMS) if (it.cat === 'goods' && it.heal && !it.hell && !it.store?.startsWith('talus')) {
     const f = MED.has(it.key) ? 32 : SNACK.has(it.key) || it.store === 'cafe' ? 13 : 24;
     it.heal = Math.round(f * Math.sqrt(it.price));
   }
+}
+/**
+ * 154차 · 211차 각성: 먹거나 마시면 이 분(현실 분) 동안 피로가 절반만 쌓인다 — 겹쳐 마시면 이어 붙는다.
+ * 현실: 카페 커피 셋 · 커피 · 카페 크렘 · 에너지 드링크 · 각성제(약국 · 병원) · 차는 조금 · 지옥: 지옥 커피 · 지옥 에너지 드링크 · 수면방해제
+ */
+export const AWAKE_MIN: Record<string, number> = { coffee: 10, espresso: 12, americano: 10, latte: 8, cafecreme: 8, hkmilktea: 6, thaitea: 5, matcha: 5, energydrink: 10, stimpill: 20, hcoffee: 10, henergy: 10, hnosleep: 20 };
+/** 각성 물건의 갈래 (먹을 때 한 마디 · 살펴보기 힌트) */
+export function awakeKind(key: string): 'cup' | 'tea' | 'can' | 'pill' | 'hcup' | 'hcan' | 'hpill' | null {
+  if (!AWAKE_MIN[key]) return null;
+  if (key === 'hcoffee') return 'hcup';
+  if (key === 'henergy') return 'hcan';
+  if (key === 'hnosleep') return 'hpill';
+  if (key === 'energydrink') return 'can';
+  if (key === 'stimpill') return 'pill';
+  if (key === 'hkmilktea' || key === 'thaitea' || key === 'matcha') return 'tea';
+  return 'cup';
 }
 // 회복은 말로, 무기·방어구는 숫자로 (17차: 공격력·방어력 표시)
 /** 거리 가게 진열 (우주새 물건도 가게 가격으로 판다) */
@@ -643,7 +667,7 @@ export const MENUS: Record<string, { key: string; price: number }[]> = {
   mexican: M(['taco', 150], ['burrito', 220], ['cola', 35], ['water', 15]),
   middle_eastern: M(['kebab', 150], ['hummus', 180], ['water', 15]),
   chicken: M(['friedchicken', 120], ['fries', 80], ['cola', 35]),
-  coffee: M(['coffee', 65], ['thaitea', 45], ['cake', 80], ['water', 10]),
+  coffee: M(['espresso', 55], ['americano', 65], ['latte', 75], ['thaitea', 45], ['cake', 80], ['water', 10]), // 211차: 카페는 커피 세 가지
   bakery: M(['croissant', 90], ['cake', 80], ['coffee', 65]),
   donut: M(['donut', 45], ['coffee', 65]),
   icecream: M(['icecream', 80], ['water', 10]),
@@ -658,7 +682,7 @@ const KR_MENUS: Record<string, { key: string; price: number }[]> = {
   chinese: M(['jjajang', W$(7000)], ['jjamppong', W$(8000)], ['friedrice', W$(8000)], ['dimsum', W$(7000)], ['water', W$(1000)]),
   bbq: M(['samgyeop', W$(16000)], ['naengmyeon', W$(11000)], ['kimchistew', W$(8000)], ['cola', W$(2000)]),
   chicken: M(['friedchicken', W$(20000)], ['fries', W$(4000)], ['cola', W$(2000)]),
-  cafe: M(['coffee', W$(4500)], ['cake', W$(6500)], ['croissant', W$(4000)], ['water', W$(1000)]),
+  cafe: M(['espresso', W$(4000)], ['americano', W$(4500)], ['latte', W$(5000)], ['cake', W$(6500)], ['croissant', W$(4000)], ['water', W$(1000)]),
   mart: M(['water', W$(1000)], ['cola', W$(2000)], ['energydrink', W$(1500)], ['noodle', W$(1500)], ['samgak', W$(1500)], ['bananamilk', W$(1700)], ['ricebox', W$(5000)], ['chips', W$(2000)], ['choco', W$(2000)], ['plaster', W$(3000)], ['umbrella', W$(10000)]),
   pharmacy: M(['painkiller', W$(3000)], ['bandage', W$(4500)], ['saline', W$(2000)], ['stimpill', W$(6000)], ['firstaid', W$(25000)], ['water', W$(1000)]),
 };
@@ -671,10 +695,10 @@ const HK_MENUS: Record<string, { key: string; price: number }[]> = {
   roast: M(['charsiu', H$(52)], ['wonton', H$(45)], ['lemontea', H$(22)], ['water', H$(8)]),
   dimsum: M(['dimsum', H$(32)], ['congee', H$(38)], ['hkmilktea', H$(22)]),
   bakery: M(['eggtart', H$(10)], ['polobun', H$(16)], ['hkmilktea', H$(22)]),
-  cafe: M(['coffee', H$(38)], ['hkmilktea', H$(26)], ['eggtart', H$(12)], ['water', H$(8)]),
+  cafe: M(['espresso', H$(30)], ['americano', H$(36)], ['latte', H$(40)], ['hkmilktea', H$(26)], ['eggtart', H$(12)], ['water', H$(8)]),
   mart: M(['water', H$(8)], ['lemontea', H$(9)], ['cola', H$(9)], ['energydrink', H$(12)], ['noodle', H$(10)], ['fishball', H$(15)], ['chips', H$(12)], ['choco', H$(10)], ['plaster', H$(20)], ['umbrella', H$(59)]),
   pharmacy: M(['painkiller', H$(25)], ['bandage', H$(32)], ['saline', H$(12)], ['stimpill', H$(40)], ['firstaid', H$(180)], ['water', H$(8)]),
-  street: M(['fishball', H$(15)], ['eggwaffle', H$(28)], ['lemontea', H$(10)]),
+  street: M(['fishball', H$(15)], ['eggwaffle', H$(28)], ['lemontea', H$(10)], ['energydrink', H$(12)]),
   hawker: M(['umbrella', H$(40)], ['poncho', H$(25)], ['tee_white', H$(39)], ['tee_black', H$(39)]),
 };
 /** 164차 파리 가게 메뉴 (값은 유로로 딱 떨어지게) — 브라스리 · 비스트로 · 식탁(테이블) · 카페 · 불랑제리 · 크레프리 · 마트 · 약국.
@@ -684,7 +708,7 @@ const PARIS_MENUS: Record<string, { key: string; price: number }[]> = {
   brasserie: M(['croquemonsieur', E$(12)], ['onionsoup', E$(11)], ['steakfrites', E$(24)], ['quiche', E$(10)], ['cafecreme', E$(4.5)]),
   bistro: M(['steakfrites', E$(22)], ['onionsoup', E$(10)], ['quiche', E$(9)], ['cafecreme', E$(4)]),
   table: M(['steakfrites', E$(26)], ['croquemonsieur', E$(13)], ['onionsoup', E$(12)], ['macaron', E$(3)]),
-  cafe: M(['cafecreme', E$(4.5)], ['coffee', E$(3.5)], ['croissant', E$(2.2)], ['painchoc', E$(2.5)], ['crepe', E$(7)], ['water', E$(3)]),
+  cafe: M(['espresso', E$(2.2)], ['cafecreme', E$(4.5)], ['americano', E$(3.5)], ['croissant', E$(2.2)], ['painchoc', E$(2.5)], ['crepe', E$(7)], ['water', E$(3)]),
   bakery: M(['croissant', E$(1.3)], ['painchoc', E$(1.5)], ['jambonbeurre', E$(5.5)], ['quiche', E$(4.5)], ['macaron', E$(2.2)]),
   creperie: M(['crepe', E$(7.5)], ['cafecreme', E$(4)], ['cola', E$(4)]),
   mart: M(['water', E$(1)], ['cola', E$(2)], ['energydrink', E$(2.5)], ['jambonbeurre', E$(4.5)], ['noodle', E$(2.5)], ['chips', E$(2.5)], ['choco', E$(2)], ['plaster', E$(4)], ['umbrella', E$(12)]),
@@ -713,13 +737,13 @@ const NY_MENUS: Record<string, { key: string; price: number }[]> = {
   pizza: M(['pizza', U$(4)], ['cola', U$(3)], ['water', U$(2.5)]),
   deli: M(['bagel', U$(4.5)], ['sandwich', U$(11)], ['hotdog', U$(4)], ['coffee', U$(2.5)], ['water', U$(2)]),
   steak: M(['steak', U$(58)], ['fries', U$(9)], ['cola', U$(4)], ['water', U$(3)]),
-  cafe: M(['coffee', U$(5.5)], ['bagel', U$(5)], ['cake', U$(7)], ['croissant', U$(4.5)], ['water', U$(3)]),
+  cafe: M(['espresso', U$(3.5)], ['americano', U$(5)], ['latte', U$(6)], ['bagel', U$(5)], ['cake', U$(7)], ['croissant', U$(4.5)], ['water', U$(3)]),
   bakery: M(['bagel', U$(3.5)], ['croissant', U$(4.5)], ['cake', U$(6)], ['coffee', U$(3.5)]),
   mart: M(['water', U$(2.5)], ['cola', U$(3)], ['energydrink', U$(4)], ['bagel', U$(3.5)], ['noodle', U$(3)], ['chips', U$(3)], ['choco', U$(2.5)], ['pfeed_nuts', U$(4)], ['plaster', U$(6)], ['umbrella', U$(15)]),
   pharmacy: M(['painkiller', U$(9)], ['bandage', U$(8)], ['saline', U$(4)], ['stimpill', U$(12)], ['firstaid', U$(32)], ['water', U$(2.5)]),
-  cart: M(['hotdog', U$(4)], ['bagel', U$(3.5)], ['cola', U$(3)], ['water', U$(2)]), // 188차 거리 수레 (핫도그 · 베이글 · 음료)
+  cart: M(['hotdog', U$(4)], ['bagel', U$(3.5)], ['cola', U$(3)], ['energydrink', U$(4)], ['water', U$(2)]), // 188차 거리 수레 (핫도그 · 베이글 · 음료)
   truck1: M(['burger', U$(12)], ['fries', U$(5)], ['cola', U$(3)], ['water', U$(2)]), // 198차 버거 트럭
-  truck2: M(['coffee', U$(3.5)], ['bagel', U$(3.5)], ['cake', U$(5)], ['croissant', U$(4)], ['water', U$(2)]), // 198차 커피 트럭
+  truck2: M(['americano', U$(3.5)], ['latte', U$(5)], ['espresso', U$(3)], ['bagel', U$(3.5)], ['cake', U$(5)], ['croissant', U$(4)], ['water', U$(2)]), // 198차 커피 트럭 · 211차 커피 세 가지
 };
 /** 그 밖의 가게 · 나라 음식은 방콕 값을 뉴욕 물가로 (×1.8 · $10 넘으면 1달러 단위 · $100 넘으면 5달러 단위 · 그 밑은 50센트) */
 const nycPrice = (menu: { key: string; price: number }[], mul = 1.8) => menu.map((m) => { const e = m.price * USD_RATE * mul, r = e >= 100 ? Math.round(e / 5) * 5 : e >= 10 ? Math.round(e) : Math.max(1, Math.round(e * 2) / 2); return { key: m.key, price: r / USD_RATE }; });
@@ -811,7 +835,7 @@ export const STORES: Record<'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'd
   mart: [{ key: 'water', price: 10 }, { key: 'cola', price: 17 }, { key: 'energydrink', price: 15 }, { key: 'noodle', price: 15 }, { key: 'ricebox', price: 39 }, { key: 'chips', price: 30 }, { key: 'choco', price: 35 }, { key: 'plaster', price: 25 }, { key: 'umbrella', price: 200 }],
   pharmacy: [{ key: 'painkiller', price: 30 }, { key: 'bandage', price: 45 }, { key: 'saline', price: 20 }, { key: 'stimpill', price: 60 }, { key: 'firstaid', price: 250 }, { key: 'water', price: 10 }],
   food: [{ key: 'padthai', price: 60 }, { key: 'khaoman', price: 50 }, { key: 'noodlesoup', price: 50 }, { key: 'water', price: 10 }],
-  cafe: [{ key: 'coffee', price: 65 }, { key: 'thaitea', price: 45 }, { key: 'cake', price: 80 }, { key: 'water', price: 10 }],
+  cafe: [{ key: 'espresso', price: 55 }, { key: 'americano', price: 65 }, { key: 'latte', price: 75 }, { key: 'thaitea', price: 45 }, { key: 'cake', price: 80 }, { key: 'water', price: 10 }],
   // 17차: 우주새와 다른 무기를 파는 거리 상인
   // 26차: 현실 값 · 겹치지 않게 (식칼은 우주새)
   tools: ['pipe', 'hammer', 'sickle', 'crowbar', 'shovel', 'hatchet', 'wrench', 'machete', 'boltcutter', 'sledge', 'fireaxe', 'blanket', 'poncho', 'raincoatlong'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })).concat([{ key: 'water', price: 10 }]), // 잡화점·철물점·수리점: 공구와 농기구
@@ -2030,6 +2054,42 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       if (key === 'noodlesoup') { for (let k = 0; k < 4; k++) R(10 + k * 3, 17, 1, 4, '#f2e2b0'); R(18, 16, 3, 2, '#5a9a4a'); }
       break;
     }
+    case 'espresso': // 211차 에스프레소: 받침 위 작고 두툼한 흰 잔 · 진한 갈색 위 황금빛 크레마
+      E(16, 25, 11, 3.5, '#f2eee4'); E(16, 24.5, 8.5, 2.6, '#e2ddd0');
+      P([[10, 15], [22, 15], [21, 24], [11, 24]], '#f6f2ea'); R(10, 15, 2, 9, '#ffffff'); R(20, 16, 2, 8, '#dcd6ca');
+      E(16, 15, 6, 1.8, '#3a1e10'); E(16, 14.8, 4.5, 1.2, '#c8823a'); R(14, 14, 2, 1, '#e8b066');
+      R(22, 17, 3, 1, '#f6f2ea'); R(24, 17, 1, 4, '#f6f2ea'); R(22, 20, 3, 1, '#f6f2ea');
+      R(13, 8, 1, 3, '#d8d2c6'); R(17, 6, 1, 4, '#d8d2c6'); R(15, 10, 1, 2, '#d8d2c6');
+      break;
+    case 'americano': // 211차 아메리카노: 종이 컵 · 검은 뚜껑 · 갈색 컵 홀더 · 김
+      P([[9, 9], [23, 9], [21, 29], [11, 29]], '#f4f0e6'); R(8, 7, 16, 3, '#1e1a18'); R(10, 5, 12, 2, '#2e2a28'); R(19, 6, 2, 1, '#4a4642');
+      P([[10, 15], [22, 15], [21.4, 22], [10.6, 22]], '#8a5a32'); R(11, 17, 10, 1, '#6a4224'); R(11, 20, 10, 1, '#6a4224');
+      R(12, 1, 1, 3, '#d8d2c6'); R(15, 0, 1, 4, '#d8d2c6'); R(18, 1, 1, 3, '#d8d2c6');
+      break;
+    case 'latte': // 211차 카페라테: 유리잔 · 우유 층 · 커피 층 · 위에 흰 거품과 잎 무늬
+      P([[10, 6], [22, 6], [21, 29], [11, 29]], '#e8eef0'); P([[10.8, 8], [21.2, 8], [20.4, 28], [11.6, 28]], '#f2ece0');
+      P([[11.2, 15], [20.8, 15], [20.4, 22], [11.6, 22]], '#c8945a'); P([[11.6, 22], [20.4, 22], [20.2, 28], [11.8, 28]], '#a86a3a');
+      E(16, 9, 4.8, 1.6, '#fbf8f0'); R(15, 8, 2, 2, '#c8945a'); R(14, 9, 1, 1, '#c8945a'); R(17, 9, 1, 1, '#c8945a');
+      R(11, 8, 1, 20, '#ffffff');
+      break;
+    case 'hcoffee': // 211차 지옥 커피: 금 간 검은 돌잔 · 붉게 끓는 커피 · 유황 김
+      E(16, 26, 11, 3, '#2a1a16');
+      P([[8, 12], [24, 12], [22, 26], [10, 26]], '#2e2624'); R(8, 12, 2, 14, '#4a3e3a'); Ln(13, 25, 15, 16, 1, '#6a5a54'); Ln(19, 24, 20, 18, 1, '#6a5a54');
+      E(16, 12, 8, 2.4, '#5a1a0e'); E(16, 11.8, 5, 1.4, '#c8402a'); R(15, 11, 2, 1, '#ffb04a');
+      R(24, 15, 3, 2, '#2e2624'); R(26, 15, 2, 6, '#2e2624'); R(24, 20, 3, 2, '#2e2624');
+      R(12, 4, 1, 4, '#e8d84a'); R(16, 2, 1, 5, '#f2e070'); R(19, 5, 1, 3, '#e8d84a');
+      break;
+    case 'henergy': // 211차 지옥 에너지 드링크: 뼈빛 캔 · 붉은 띠 · 검은 뿔 문양
+      R(11, 3, 10, 2, '#8a7a6a'); R(10, 5, 12, 23, '#e8dcc0'); R(10, 5, 3, 23, '#f6eed8'); R(19, 5, 3, 23, '#b8a888');
+      R(10, 12, 12, 9, '#9a1a12'); P([[12, 20], [14, 13], [16, 17], [18, 13], [20, 20], [16, 18]], '#1a0e0c'); R(15, 15, 2, 1, '#ff8a3a');
+      R(11, 27, 10, 2, '#6a5a4a');
+      break;
+    case 'hnosleep': // 211차 수면방해제: 검은 유리병 · 감긴 눈에 그은 붉은 줄 표 · 핏빛 알약 셋
+      R(12, 4, 8, 3, '#6a1a14'); R(11, 7, 10, 2, '#2a2224');
+      P([[9, 9], [23, 9], [24, 28], [8, 28]], '#1e1a1e'); R(9, 9, 2, 19, '#3a343a');
+      R(10, 14, 12, 8, '#e8dcc8'); Ln(12, 18, 20, 18, 1, '#2a2224'); R(12, 17, 1, 1, '#2a2224'); R(19, 17, 1, 1, '#2a2224'); Ln(11, 21, 21, 15, 1, '#c8281e');
+      for (const [x, y] of [[4, 26], [27, 24], [26, 29]] as const) E(x, y, 1.6, 1.2, '#b82a1e');
+      break;
     case 'coffee': case 'thaitea':
       P([[9, 7], [23, 7], [21, 28], [11, 28]], key === 'coffee' ? '#7a4a2a' : '#e8873a'); R(8, 5, 16, 3, '#f4f0e6'); R(15, 1, 2, 5, '#c94a3a');
       R(11, 18, 10, 4, '#f4f0e6');
@@ -2308,7 +2368,7 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
 /** 먹을 수 있는 지옥 물건 (2층 층주 구르마가 받아먹는다). 붕대는 먹지 않는다 */
 export const HELL_FOOD = ['lethe', 'ashcake', 'bloodfruit', 'bulgogichips', 'hjerky', 'hskewer', 'hstew'];
 /** 93차: 구르마는 먹을 수 있는 것이면 다 받아먹는다 (예전엔 위 일곱 가지만 — 마늘 · 양파 · 괴물이 떨군 빵 · 현실 음식은 안 먹어 '줘도 안 먹는' 일이 생겼다). 약 · 붕대 · 편지는 빼고 */
-const NOT_FOOD = new Set(['bandage', 'hbandage', 'plaster', 'painkiller', 'firstaid', 'saline', 'featherbalm', 'h13letter', 'stimpill']);
+const NOT_FOOD = new Set(['bandage', 'hbandage', 'plaster', 'painkiller', 'firstaid', 'saline', 'featherbalm', 'h13letter', 'stimpill', 'hnosleep']);
 /** 94차 방어구 재질: 천 · 가죽 · 사슬 · 판금 — 무게가 확연히 다르다 (장신구는 null) */
 export type ArmorMat = 'cloth' | 'leather' | 'chain' | 'plate';
 const MAT_KEY: Record<string, ArmorMat> = {

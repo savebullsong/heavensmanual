@@ -3,7 +3,7 @@
  * 숫자로 적지 않는다. 돋보기를 들고 물건을 누르면 너무 곧바르지 않은 한두 마디로만 짐작하게 한다.
  */
 import type { Lang } from './i18n.ts';
-import type { ItemDef } from './items.ts';
+import { awakeKind, type ItemDef } from './items.ts';
 
 type L3 = Record<Lang, string>;
 const H: Record<string, L3> = {
@@ -87,10 +87,21 @@ const USE: Record<NonNullable<ItemDef['use']>, L3> = {
   birdfeed: { ko: '우주새 앵무새가 좋아하는 먹이다. 사람이 먹으면 기분만 조금 좋아진다.', th: 'อาหารที่นกแก้วของร้านนกจักรวาลชอบ คนกินแล้วก็แค่อารมณ์ดีขึ้นนิดหน่อย', en: 'Food the Cosmic Bird parrot loves. A person who eats it only feels a little happier.' },
   ethyla: { ko: '장비를 더스팅하면 무언가 달라질 것 같다. 맨손으로 만지면 안 될 것 같은 빛이다.', th: 'ดัสติ้งอุปกรณ์แล้วน่าจะมีอะไรเปลี่ยนไป แสงแบบนี้ไม่น่าเอามือเปล่าแตะ', en: 'Dust gear with it and something might change. Not a glow you should touch bare-handed.' },
 };
+/** 211차 피로 방지 물건: 한동안 몸이 덜 지친다는 것을 넌지시 */
+const AWAKE_HINT: Record<'cup' | 'tea' | 'can' | 'pill' | 'hcup' | 'hcan' | 'hpill', L3> = {
+  cup: { ko: '한 잔이면 한동안 눈꺼풀이 가벼울 것 같다.', th: 'แก้วเดียวน่าจะทำให้เปลือกตาเบาไปพักหนึ่ง', en: 'One cup and your eyelids might stay light for a while.' },
+  tea: { ko: '진하게 우렸다. 졸음을 조금은 밀어낼 것 같다.', th: 'ชงเข้มข้น น่าจะไล่ความง่วงได้นิดหน่อย', en: 'Steeped strong. It might push the drowsiness back a little.' },
+  can: { ko: '캔에 번개가 그려져 있다. 지친 몸을 한동안 속일 수 있을 것 같다.', th: 'กระป๋องมีรูปสายฟ้า น่าจะหลอกร่างกายที่ล้าได้สักพัก', en: 'A lightning bolt on the can. It could fool a tired body for a while.' },
+  pill: { ko: '작은 알약인데 효과는 오래갈 것 같다. 자주 먹을 건 못 된다.', th: 'เม็ดเล็ก แต่ดูออกฤทธิ์นาน ไม่ใช่ของที่ควรกินบ่อย', en: 'Tiny pills, but they look long-lasting. Not something to take often.' },
+  hcup: { ko: '유황 김이 오른다. 마시면 한동안 졸 틈이 없을 것 같다.', th: 'ไอกำมะถันลอยขึ้น ดื่มแล้วคงไม่มีเวลาง่วงไปพักหนึ่ง', en: 'Sulfur steam rises. Drink it and there may be no room to doze for a while.' },
+  hcan: { ko: '캔 속에서 무언가 끓는다. 지친 다리를 한동안 붙잡아 줄 것 같다.', th: 'มีอะไรเดือดอยู่ในกระป๋อง น่าจะประคองขาที่ล้าได้สักพัก', en: 'Something boils inside. It might hold up tired legs for a while.' },
+  hpill: { ko: '꿈을 지우는 약이라고 한다. 한 알이면 오래 깨어 있을 것 같다.', th: 'ว่ากันว่าเป็นยาลบความฝัน เม็ดเดียวน่าจะตื่นได้นาน', en: 'They say it erases dreams. One pill and you might stay awake a long time.' },
+};
 /** 살펴보기 힌트 (강화한 물건은 바탕 물건의 힌트) */
 export function itemHint(it: ItemDef, l: Lang): string {
   const k = (it.base ?? it.key).replace(/^hv:/, '');
   if (H[k]) return H[k][l];
+  { const ak = awakeKind(k); if (ak) return AWAKE_HINT[ak][l]; } // 211차: 피로 방지 (숫자는 먹을 때만)
   if (it.cape) { const fx = (['swift', 'quiet', 'regen', 'hazard'] as const).filter((f) => it.cape![f]); if (fx.length) return fx.map((f) => CAPE[f][l]).join(' '); }
   if (it.note === 'arrows') return it.arrowFx ? ARROW[it.arrowFx][l] : PLAIN_ARROW[l];
   // 123차 종합 점검: 숨은 기능을 하나씩 (여럿이면 이어서)
