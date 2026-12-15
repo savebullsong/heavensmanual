@@ -4,6 +4,8 @@ import { mirror, tileAt, FILL_CELL, type Zone, type Building, type Lane, type Be
 
 /** 거울에 비추지 않는 건물: 하나뿐이어야 하는 곳 (우주새 · 내 집 · 지옥의 관청 · 좌판 · 우상) */
 const ONLY_ONE = new Set(['foodtruck', 'ujusae', 'home', 'loan', 'hbank', 'atone', 'rebirth', 'terrace', 'goatroom', 'hymnhall']); // 145차 찬송의 대회당
+/** 210차: 지옥의 하나뿐인 구조물 (드나드는 곳 · 층의 상징) — 지도 밖 거울에 비추지 않는다 (14층 북쪽 우물이 바다 건너에 하나 더 보이던 것) */
+const ONLY_ONE_HK = new Set(['well14', 'upwell', 'bigwell', 'drywell', 'cistern', 'watertax', 'ration', 'naveladder', 'navedoor', 'smithy', 'mineshaft', 'puppetidol', 'puppetshop', 'apostle', 'demontemple', 'chaingiant', 'abyssshard', 'bakehouse', 'capsule', 'sealstair']);
 /** 가장자리에서 이만큼 안쪽 건물까지 비춘다 (휴대폰 세로 화면의 반보다 넉넉히) */
 const DEPTH = 48;
 const COLORS = ['#bfb39f', '#9b968c', '#c7a88a', '#d4d8d6', '#a89c8a', '#b8b0a2'];
@@ -32,7 +34,7 @@ export function beyondOf(z: Zone, m: number): { beyond: Beyond; ghosts: Building
   const ghosts: Building[] = fillers.slice();
   const lo = m, hiI = W - m, hiJ = H - m;
   for (const b of [...z.buildings, ...fillers]) {
-    if (ONLY_ONE.has(b.cat) || b.vend || b.hk === 'idol' || b.hk === 'stall' || b.hk === 'butcher' || (b as { lmk?: string }).lmk) continue; // 164차: 파리 명소(개선문 · 그랑 팔레)는 비추지 않는다 — 색이 없는 명소를 일반 건물로 그리다 멈췄다
+    if (ONLY_ONE.has(b.cat) || (b.hk && ONLY_ONE_HK.has(b.hk)) || b.vend || b.hk === 'idol' || b.hk === 'stall' || b.hk === 'butcher' || (b as { lmk?: string }).lmk) continue; // 164차: 파리 명소(개선문 · 그랑 팔레)는 비추지 않는다 — 색이 없는 명소를 일반 건물로 그리다 멈췄다
     const xs: (0 | 1 | 2)[] = [0], ys: (0 | 1 | 2)[] = [0];
     if (b.i0 < lo + DEPTH) xs.push(1);
     if (b.i0 + b.w > hiI - DEPTH) xs.push(2);

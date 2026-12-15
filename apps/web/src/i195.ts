@@ -45,7 +45,7 @@ export interface T195 {
 }
 
 const ko: T195 = {
-  roomBtn: '방 전체',
+  roomBtn: '전체 보기',
   names: { pro: '개 산책 도우미', owner: '견주' },
   subs: { pro: '개 여러 마리의 줄을 한 손에 쥐었다', owner: '개 놀이터에 나온 사람', run: '놀이터의 개', leash: '산책 중인 개', loose: '줄이 풀린 개', follow: '나를 따라오는 개' },
   dogNames: ['비스킷', '루나', '맥스', '벨라', '찰리', '쿠퍼', '데이지', '피클', '와플', '올리브', '버스터', '윈스턴', '로지', '베일리', '도넛'],
@@ -128,7 +128,7 @@ const ko: T195 = {
 };
 
 const th: T195 = {
-  roomBtn: 'ทั้งห้อง',
+  roomBtn: 'ดูทั้งห้อง',
   names: { pro: 'คนรับจ้างพาหมาเดิน', owner: 'เจ้าของหมา' },
   subs: { pro: 'กำสายจูงหมาหลายตัวไว้ในมือเดียว', owner: 'คนที่พาหมามาสนาม', run: 'หมาในสนาม', leash: 'หมาที่กำลังเดินเล่น', loose: 'หมาที่หลุดสาย', follow: 'หมาที่เดินตามฉัน' },
   dogNames: ['บิสกิต', 'ลูน่า', 'แม็กซ์', 'เบลล่า', 'ชาร์ลี', 'คูเปอร์', 'เดซี่', 'พิกเคิล', 'วาฟเฟิล', 'โอลีฟ', 'บัสเตอร์', 'วินสตัน', 'โรซี่', 'เบลีย์', 'โดนัท'],
@@ -211,7 +211,7 @@ const th: T195 = {
 };
 
 const en: T195 = {
-  roomBtn: 'Whole room',
+  roomBtn: 'View all',
   names: { pro: 'Dog walker', owner: 'Dog owner' },
   subs: { pro: 'Holding a fistful of leashes', owner: 'Out at the dog run', run: 'Dog at the run', leash: 'Out for a walk', loose: 'Off the leash', follow: 'Following you' },
   dogNames: ['Biscuit', 'Luna', 'Max', 'Bella', 'Charlie', 'Cooper', 'Daisy', 'Pickle', 'Waffles', 'Olive', 'Buster', 'Winston', 'Rosie', 'Bailey', 'Donut'],
