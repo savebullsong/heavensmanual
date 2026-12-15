@@ -178,3 +178,14 @@ header button { grid-column: 2; grid-row: 1; }
 .bk-row .kind { color: #c9a23e; font-size: 12px; }
 .bk-row .size { color: #8a7a62; font-size: 12px; font-variant-numeric: tabular-nums; }
 .st-cities { display: flex; gap: 14px; flex-wrap: wrap; margin: 4px 0 6px; }
+/* 200차 임대 상가 */
+.rent-admin { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+.rent-sec h3, .rent-card h3 { margin: 0 0 4px; font-size: 15px; }
+.rent-rep { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px; background: rgba(200, 60, 40, 0.12); margin-bottom: 4px; font-size: 13px; }
+.rent-rep.done { opacity: 0.5; }
+.rent-card { padding: 12px; border-radius: 10px; border: 1px solid rgba(0, 0, 0, 0.12); background: rgba(255, 255, 255, 0.04); }
+.rent-card p { margin: 4px 0; font-size: 13px; }
+.rent-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 8px 0; }
+.rent-item { display: flex; flex-direction: column; gap: 3px; padding: 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.06); font-size: 12px; overflow-wrap: anywhere; }
+.rent-item img { width: 64px; height: 64px; image-rendering: pixelated; border-radius: 4px; }
+.rent-item a { font-size: 11px; }

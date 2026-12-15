@@ -115,7 +115,7 @@ const NAMES = new Proxy(NAMES0 as Record<PortraitSlot, { name: string; where: st
 void FULL_CHARS;
 const isLoad = (s: PortraitSlot) => (LOAD_SLOTS as readonly string[]).includes(s);
 
-type Tab = 'portraits' | 'fulls' | 'history' | 'backup' | 'sprites' | 'loading' | 'chars' | 'lines' | 'letters' | 'drops' | 'hunger' | 'ads' | 'legal' | 'net'; // 83차 광고판 · 88차 약관 · 117차 굶주림
+type Tab = 'portraits' | 'fulls' | 'history' | 'backup' | 'sprites' | 'loading' | 'chars' | 'lines' | 'letters' | 'drops' | 'hunger' | 'ads' | 'legal' | 'net' | 'rentals'; // 200차 임대 상가 // 83차 광고판 · 88차 약관 · 117차 굶주림
 const isSprite = (s: PortraitSlot) => (SPRITE_SLOTS as readonly string[]).includes(s);
 
 /** 도트 칸의 지금 기본 그림 (게임이 구운 그림 그대로) */
@@ -226,13 +226,13 @@ async function loadOverrides() {
   }
 }
 
-async function showSlots(tab: Tab = location.hash === '#fulls' ? 'fulls' : location.hash === '#history' ? 'history' : location.hash === '#backup' ? 'backup' : location.hash === '#sprites' ? 'sprites' : location.hash === '#loading' ? 'loading' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : location.hash === '#hunger' ? 'hunger' : location.hash === '#ads' ? 'ads' : location.hash === '#legal' ? 'legal' : location.hash === '#net' ? 'net' : 'portraits') {
+async function showSlots(tab: Tab = location.hash === '#fulls' ? 'fulls' : location.hash === '#history' ? 'history' : location.hash === '#backup' ? 'backup' : location.hash === '#sprites' ? 'sprites' : location.hash === '#loading' ? 'loading' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : location.hash === '#hunger' ? 'hunger' : location.hash === '#ads' ? 'ads' : location.hash === '#legal' ? 'legal' : location.hash === '#net' ? 'net' : location.hash === '#rentals' ? 'rentals' : 'portraits') {
   await loadOverrides();
   void syncNpcNames(); // 123차: 어느 탭으로 열어도 한 번
   root.innerHTML = '';
   const head = h('header');
   const tabs = h('nav', 'tabs');
-  for (const [k, label] of [['portraits', '캐릭터 이미지 · 반신'], ['fulls', '주요 인물 · 전신'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지'], ['drops', '드랍 · 금리 · 환율'], ['hunger', '굶주림 · 탈수'], ['ads', '광고판'], ['legal', '약관 · 회사 정보'], ['net', '실시간 서버'], ['history', '업데이트 기록'], ['backup', '게임 백업']] as [Tab, string][]) {
+  for (const [k, label] of [['portraits', '캐릭터 이미지 · 반신'], ['fulls', '주요 인물 · 전신'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지'], ['drops', '드랍 · 금리 · 환율'], ['hunger', '굶주림 · 탈수'], ['ads', '광고판'], ['legal', '약관 · 회사 정보'], ['net', '실시간 서버'], ['rentals', '임대 상가'], ['history', '업데이트 기록'], ['backup', '게임 백업']] as [Tab, string][]) {
     const b = h('button', k === tab ? 'tab on' : 'tab', label);
     b.onclick = () => { history.replaceState(null, '', `#${k}`); showSlots(k); };
     tabs.append(b);
@@ -244,6 +244,8 @@ async function showSlots(tab: Tab = location.hash === '#fulls' ? 'fulls' : locat
       ? '지옥 층마다 물건 · 에틸라 파편이 떨어질 확률, 악마마다 떨어뜨리는 노전, 보상 물건(뽑힐 비중이 클수록 자주)을 고칩니다. 비워 두면 기본값. 저장하면 10분 안에 모든 접속자에게 적용됩니다. 아래에서 현실 은행 금리(한 달에 한 번)와 현실 ↔ 지옥 환전 비율도 바꿉니다.'
       : tab === 'net'
       ? '실시간 통신(서로 보이기 · 싸움 · 괴물 · 채팅)을 어디로 보낼지 정합니다. Supabase(지금)와 전용 서버(Colyseus Cloud)는 서로 이어지지 않아, 바꾸는 동안 두 쪽 사람은 서로 보이지 않습니다. 저장하면 10분 안에, 각자 다음 구역에 들어갈 때부터 적용됩니다. 이 기기만 시험하려면 게임 주소 뒤에 ?net=coly (되돌리기 ?net=sb).'
+      : tab === 'rentals'
+      ? 'CENTRAUM 임대 상가: 계약된 가게마다 간판 · 주인 · 남은 기간 · 진열한 상품(외부 링크 · 게임 상품)과 들어온 입찰 · 신고를 봅니다. 문제가 있는 가게는 \'상점 비우기\'로 간판 · 소개 · 상품을 지웁니다 (계약은 그대로 · 게임 상품은 주인의 보관 우리로 돌아갑니다).'
       : tab === 'legal'
       ? '게임 설정 \'Heaven\'s Manual 정보\'의 이용약관 · 개인정보처리방침 페이지(/terms · /privacy)에 들어가는 회사 정보와 글입니다. 회사 정보는 두 문서에 함께 쓰입니다. 글 칸을 비워 두면 기본 글이 나가고, 기본 글 속 {company} 같은 칸은 위 회사 정보로 채워집니다. 저장하면 바로 반영됩니다. 법률 전문가에게 한 번 확인받는 것을 권합니다.'
       : tab === 'ads'
@@ -276,6 +278,7 @@ async function showSlots(tab: Tab = location.hash === '#fulls' ? 'fulls' : locat
   if (tab === 'ads') { root.appendChild(adminAds()); return; }
   if (tab === 'legal') { root.appendChild(adminLegal()); return; }
   if (tab === 'net') { root.appendChild(adminNet()); return; }
+  if (tab === 'rentals') { root.appendChild(adminRentals()); return; } // 200차
   if (tab === 'lines') { root.appendChild(linesCard()); return; }
   if (tab === 'history') { root.appendChild(adminHistory()); return; }
   if (tab === 'backup') { root.appendChild(adminBackup()); return; }
@@ -1619,3 +1622,60 @@ async function shrink(f: File, long = 0): Promise<Blob> {
 }
 
 if (key) showSlots(); else showLogin();
+
+/** 200차 임대 상가: 모든 상가의 상품 · 입찰 · 신고 */
+function adminRentals() {
+  const card = h('section', 'card rentals');
+  const stat = h('p', 'status', '불러오는 중…');
+  const box = h('div', 'rent-admin');
+  card.append(stat, box);
+  type R = { id: string; owner?: string; ownerName?: string; name?: string; until?: string; price?: number; shop?: { intro?: string; greet?: string[]; tabs?: string[]; items?: { name: string; price: string; link: string; img?: string }[]; gitems?: { key: string; qty: number; pb: number; name: string; cage: string }[] }; at?: string };
+  const act = async (body: Record<string, unknown>) => {
+    const r = await fetch('api/rentals', { method: 'POST', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (r.status === 401) { showLogin('다시 로그인해 주세요.'); return false; }
+    const j = await r.json().catch(() => ({})); return !!j.ok;
+  };
+  const load = async () => {
+    box.innerHTML = '';
+    let j: { rentals?: R[]; bids?: { rental: string; who: string; amount: number; at: string }[]; reports?: { id: number; rental: string; who?: string; reason: string; at: string; done: boolean }[]; error?: string } = {};
+    try { const r = await fetch('api/rentals', { headers: { 'x-admin-key': key } }); if (r.status === 401) { showLogin('다시 로그인해 주세요.'); return; } j = await r.json(); } catch { stat.textContent = '서버에 연결할 수 없습니다.'; return; }
+    if (j.error) { stat.textContent = j.error === 'config' ? '서버 설정(MAILER_SECRET)이 없습니다.' : j.error.startsWith('db') ? 'DB에 임대 상가 장부가 아직 없습니다 (DB 적용 전).' : `오류: ${j.error}`; return; }
+    const rs = j.rentals ?? [], bids = j.bids ?? [], reps = j.reports ?? [];
+    stat.textContent = `계약된 상가 ${rs.length}곳 · 열린 입찰 ${bids.length}건 · 처리 안 한 신고 ${reps.filter((x) => !x.done).length}건`;
+    if (reps.length) {
+      const sec = h('div', 'rent-sec'); sec.append(h('h3', '', '신고'));
+      for (const x of reps) {
+        const row = h('div', 'rent-rep' + (x.done ? ' done' : ''));
+        row.append(h('span', '', `#${x.id} · ${new Date(x.at).toLocaleString('ko-KR')} · ${x.rental} · ${x.who ?? '?'} — ${x.reason}`));
+        if (!x.done) { const b = h('button', '', '처리함'); b.onclick = async () => { b.disabled = true; if (await act({ act: 'done', report: x.id })) row.classList.add('done'); else b.disabled = false; }; row.append(b); }
+        sec.append(row);
+      }
+      box.append(sec);
+    }
+    for (const r of rs) {
+      const art = h('article', 'rent-card');
+      art.append(h('h3', '', `${r.name || '(간판 이름 없음)'} — ${r.id}`));
+      art.append(h('small', 'muted', `주인 ${r.owner ?? '?'}${r.ownerName ? ` (${r.ownerName})` : ''} · ${r.until ? new Date(r.until).toLocaleString('ko-KR') + '까지' : ''} · 다음 30일 깃털 ${r.price ?? 100}`));
+      const bb = bids.filter((b) => b.rental === r.id); if (bb.length) art.append(h('p', '', '입찰: ' + bb.map((b) => `${b.who} 깃털 ${b.amount}`).join(' · ')));
+      if (r.shop?.intro) art.append(h('p', '', '소개: ' + r.shop.intro));
+      if (r.shop?.greet?.length) art.append(h('p', 'muted', '인사: ' + r.shop.greet.join(' / ')));
+      if (r.shop?.tabs?.length) art.append(h('p', 'muted', '탭: ' + r.shop.tabs.join(', ')));
+      const grid = h('div', 'rent-items');
+      for (const it of r.shop?.items ?? []) {
+        const c = h('div', 'rent-item');
+        if (it.img && /^data:image\/(png|jpeg|webp);base64,/.test(it.img)) { const im = document.createElement('img'); im.src = it.img; im.alt = ''; c.append(im); }
+        c.append(h('b', '', it.name), h('span', '', it.price));
+        if (it.link) { const a2 = document.createElement('a'); a2.href = it.link; a2.target = '_blank'; a2.rel = 'noopener noreferrer nofollow'; a2.textContent = it.link; c.append(a2); }
+        grid.append(c);
+      }
+      for (const g of r.shop?.gitems ?? []) grid.append(Object.assign(h('div', 'rent-item game'), { textContent: `게임 상품 · ${g.name || g.key} ×${g.qty} · 개당 ฿${g.pb} · ${g.cage === 'hell' ? '지옥' : '현실'} 우리` }));
+      if (grid.childElementCount) art.append(grid);
+      const row = h('div', 'actions'); const wipe = h('button', 'danger', '상점 비우기');
+      wipe.onclick = async () => { if (!confirm(`${r.id} 상가의 간판 이름 · 소개 · 상품을 지울까요? (계약 · 가구 · 직원은 그대로, 게임 상품은 주인의 보관 우리로)`)) return; wipe.disabled = true; if (await act({ act: 'wipe', id: r.id })) await load(); else wipe.disabled = false; };
+      row.append(wipe); art.append(row);
+      box.append(art);
+    }
+  };
+  void load();
+  return card;
+}

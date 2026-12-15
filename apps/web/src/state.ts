@@ -301,6 +301,16 @@ export interface Save {
   furn?: string[];
   /** 47차: 천국 가구점에서 산 가구 (구름 위 내 오두막) */
   hfurn?: string[];
+  /** 200차 상가 가구 (같은 것을 여러 개 · 계약한 상가에 놓는다 — 놓인 자리는 서버의 상가 장부) */
+  sfurn?: string[];
+  /** 200차 거주지 이름 (건물 관리에서 바꾼다 — 입장 표지에 보인다): 'hut' = 구름 위 오두막 · 그 밖은 도시 집 열쇠 */
+  homeNames?: Record<string, string>;
+  /** 200차 집을 산 값 (바트 셈 — 시세와 견준다) */
+  homePaid?: Record<string, number>;
+  /** 200차 구름 위 오두막에 들어가 본 적 있다 (건물 관리 단추가 생긴다) */
+  hutIn?: boolean;
+  /** 200차 CENTRAUM 문자로 계약 만료를 알린 날 (상가 열쇠 → 남은 날) */
+  rentWarn?: Record<string, number>;
   /** 47차: 산 비행기 표 (가는 도시) */
   ticket?: 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc';
   /** 118차: 들고 있는 표가 비즈니스석인가 */

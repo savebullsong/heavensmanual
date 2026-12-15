@@ -18,7 +18,7 @@ export type Category =
   | 'shipctr' | 'post' // 52차 천국 우주센터(안으로 들어가면 환생 로비) · 우체국(현실 · 천국 — 기원 편지의 답장)
   | 'dtemple' // 69차 지옥 12층: 지옥 군주의 신전 (안으로 들어간다)
   | 'billboard' // 83차 광고판 빌딩 (1층 광고 창구 · 거리 쪽 면의 전광판)
-  | 'sanct' | 'cottage' | 'hhome' | 'thome' | 'airport' | 'hbath' | 'hwc' | 'adstand'
+  | 'sanct' | 'cottage' | 'hhome' | 'thome' | 'rental' | 'centraum' | 'airport' | 'hbath' | 'hwc' | 'adstand'
   | 'foodtruck'; // 198차 뉴욕 푸드트럭 (찻길 가에 세운 차 — 장사꾼은 보도 쪽 창 앞) // 46차 천국: 성소(교회 · 불당 · 모스크) · 구름 위의 오두막 · 47차 오두막 안
 
 export interface NyInfo { park: { i0: number; j0: number; i1: number; j1: number }; south: { i: number; j: number }; north: { i: number; j: number }; statue: [number, number] | null; books: [number, number, number, number] | null; /** 194차: 시위 없는 조용한 공원 (매디슨스퀘어) */ quiet?: 1; /** 194차: 쐐기 땅의 석조 마천루 (i0 · j0 · w · d) */ wedge?: [number, number, number, number] | null; /** 195차 공원 개 놀이터: 철책 테두리 네모(끝 칸 포함) · 문 칸 · 문 바깥 보도 칸 */ dogrun?: { i0: number; j0: number; i1: number; j1: number; gate: [number, number]; out: [number, number] } | null }
@@ -30,6 +30,10 @@ export interface Building {
   ft?: { kind: 0 | 1 | 2; serve: [number, number]; along: 'i' | 'j'; side: [number, number] };
   /** 198차 숙소 등급을 정해 둔 건물 (0 고급 호텔 · 1 중급 호텔 · 2 저렴한 숙소) — 지도에 그 등급이 없던 도시에 새로 연 곳 */
   lodge?: 0 | 1 | 2;
+  /** 200차 임대 매물(빈 1층 상가) — 계약 장부의 열쇠 '구역:i0,j0' */
+  rent?: string;
+  /** 200차 분양 사무소 CENTRAUM (그 도시) */
+  centraum?: string;
   /** 195차: 사각형이 아닌 바닥 (타일 좌표 다각형, 볼록) — 있으면 막는 칸 · 그림 · 앞뒤 순서가 이 모양을 따른다 (매디슨스퀘어 쐐기 빌딩) */
   foot?: [number, number][];
   h: number; // 높이 px
@@ -136,6 +140,8 @@ export interface InteriorInfo {
   mallFloor?: number; // 52차 엠쿼티어 · 엠포리움 안: 몇 층 (0 = 지하 푸드홀 · 1 · 2)
   kind: string; // temple · church · mosque · gurdwara · bank · clinic · pharmacy · mart · food · cafe · bar · salon · massage · laundry · lobby · shop
   rest: boolean; // 쉬는 곳 (싸움 불가 · 빠른 회복)
+  /** 200차 임대 상가 열쇠 ('구역:i0,j0') · 계약된 가게면 주인 기기 아이디 · 직원 모습 (주인이 고른) */
+  rent?: string; rentOwner?: string | null; staffLook?: import('./character.ts').Look;
   name: string;
   floor: string; wall: string; trim: string;
   exit: { i: number; j: number }; // 나가는 문 (이 칸을 밟으면 거리로)
@@ -402,6 +408,49 @@ export function placeFoodTrucks(tiles: Uint8Array, W: number, H: number, buildin
     buildings.push({ i0, j0, w: c.along === 'i' ? 2 : 1, d: c.along === 'j' ? 2 : 1, h: 46, cat: 'foodtruck', color: '#e8e4dc', ft: { kind: (Math.floor(c.h * 3) % 3) as 0 | 1 | 2, serve: [c.i, c.j], along: c.along, side: c.side } });
     for (const [a, b] of c.t) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) occ.add((b + dj) * W + a + di);
     got.push({ i: c.i, j: c.j });
+  }
+}
+/** 200차 임대 매물: 구역마다 몇 개 (큰 도시는 많게 · 작은 구역은 적게) — 지도 그림 · 렉과 상관없다 (건물 하나의 간판만 바뀐다) */
+const RENT_N: Record<string, number> = {
+  'bkk-nana': 3, 'bkk-soi8-17': 3, 'bkk-asok': 3, 'bkk-soi20-33': 3, 'bkk-phromphong': 3,
+  'seoul-seocho': 3, 'seoul-gangnam': 3, 'seoul-yeoksam': 3, 'seoul-renaissance': 3,
+  'hk-causeway': 3, 'paris-champs': 4, 'nyc-union': 3, 'nyc-flatiron': 3, 'nyc-madison': 2,
+};
+/** 200차 CENTRAUM 사무실이 있는 구역 → 도시 이름 */
+const CENTRAUM_AT: Record<string, string> = { 'bkk-asok': 'BANGKOK', 'seoul-gangnam': 'SEOUL', 'hk-causeway': 'HONG KONG', 'paris-champs': 'PARIS', 'nyc-union': 'NEW YORK' };
+const RENT_SIGN: Record<string, string> = { bkk: 'ให้เช่า', seoul: '임대 매물', hk: '吉舖招租', paris: 'À LOUER', nyc: 'FOR LEASE' };
+/** 흔한 업종(같은 구역에 셋 넘게) 가게 중에서 고른다 — 문 앞에 걸어 닿을 수 있고 · 서로 12칸 넘게 떨어지게 */
+const RENT_KEEP = new Set(['lawyer', 'dojo', 'hairdresser', 'bar', 'nightclub', 'bank', 'pharmacy', 'chemist', 'clinic', 'hospital', 'doctors', 'dentist', 'hardware', 'post_office', 'place_of_worship', 'mall', 'department_store', 'furniture', 'hotel', 'motel', 'guest_house', 'hostel', 'apartment_hotel', 'cinema', 'theatre', 'police', 'school', 'ownedhome', 'residence', 'rental', 'centraum', 'convenience', 'supermarket']);
+export function designateRentals(z: Zone) {
+  if (z.interior || z.hell || z.buildings.some((b) => b.rent || b.centraum)) return;
+  const n = RENT_N[z.id] ?? 0, cityName = CENTRAUM_AT[z.id];
+  if (!n && !cityName) return;
+  type P = { t: string; n?: string; nko?: string; nth?: string; nen?: string };
+  const poisOf = (b: Building) => ((b as { pois?: P[] }).pois ?? []);
+  const count = new Map<string, number>();
+  for (const b of z.buildings) { const t = poisOf(b)[0]?.t; if (t) count.set(t, (count.get(t) ?? 0) + 1); }
+  const h01 = (a: number, c: number) => { let x = Math.imul(a + 7, 374761393) ^ Math.imul(c + 3, 668265263); x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
+  const CATS = new Set(['shop', 'restaurant', 'office', 'generic', 'condo']);
+  const ok = (b: Building) => { const p = poisOf(b), x = b as { lmk?: string; yunae?: boolean; sales?: boolean; estate?: string; citytop?: string }; return p.length === 1 && !RENT_KEEP.has(p[0].t) && CATS.has(b.cat) && !x.lmk && !x.citytop && !x.yunae && !x.sales && !x.estate && !b.mafia && !b.hut && !b.lodge && b.w * b.d >= 12 && b.w * b.d <= 140; };
+  const front = (b: Building) => { const s0 = b.sign; if (!s0) b.sign = 'left'; const f = buildingFront(z, b); b.sign = s0; return f; };
+  const cands = z.buildings.map((b, k) => ({ b, k, f: ok(b) ? front(b) : null })).filter((x) => x.f && (count.get(poisOf(x.b)[0].t) ?? 0) >= 3)
+    .map((x) => ({ ...x, s: (count.get(poisOf(x.b)[0].t) ?? 0) + h01(x.b.i0, x.b.j0) * 2 - x.b.h / 120 })).sort((a, c) => c.s - a.s);
+  const taken: [number, number][] = [];
+  const far = (f: [number, number], d: number) => taken.every(([a, c]) => Math.hypot(a - f[0], c - f[1]) > d);
+  const set = (b: Building, p: P) => { (b as { pois?: P[] }).pois = [p]; b.sign ??= 'left'; };
+  if (cityName) { // 분양 사무소: 처음 서는 자리에서 가까운 넓은 가게 하나
+    const d0 = z.door;
+    const c = cands.filter((x) => x.b.w * x.b.d >= 30).sort((a, c2) => Math.hypot(a.f![0] - d0.i, a.f![1] - d0.j) - Math.hypot(c2.f![0] - d0.i, c2.f![1] - d0.j))[0];
+    if (c) { c.b.centraum = cityName; set(c.b, { t: 'centraum', n: `CENTRAUM ${cityName}` }); taken.push(c.f!); }
+  }
+  const city = z.city ?? 'bkk';
+  let got = 0;
+  for (const c of cands) {
+    if (got >= n) break;
+    if (c.b.centraum || !far(c.f!, 12)) continue;
+    c.b.rent = `${z.id}:${c.b.i0},${c.b.j0}`;
+    set(c.b, { t: 'rental', n: RENT_SIGN[city] ?? 'FOR LEASE', nko: '임대 매물', nth: 'ให้เช่า', nen: 'For lease' });
+    taken.push(c.f!); got++;
   }
 }
 /** 198차 숙소 등급 짐작 (이름 · 종류 · 크기 · 높이): 0 고급 · 1 중급 · 2 저렴 — 들어갈 수 있는지는 lodge.ts 의 lodgeTier 가 본다 */

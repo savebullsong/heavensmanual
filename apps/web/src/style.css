@@ -2475,3 +2475,96 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .lock-chip.under-stat .lc-hp > i { box-shadow: inset 0 1px 0 rgba(255, 220, 200, 0.45); }
 .lock-chip.under-stat.talk { grid-template-areas: "face name x"; }
 @media (max-width: 640px) { .lock-chip.under-stat { width: 182px; } .lock-chip.under-stat .lc-face, .lock-chip.under-stat .lc-ic { width: 32px; height: 32px; } }
+
+/* ───────── 200차 CENTRAUM · 임대 상가 · 건물 관리 · 이민 패스트 트랙 ───────── */
+.store-sub { margin: 2px 12px 8px; font-size: 12px; color: #b8ab90; line-height: 1.45; }
+.menu-cat { margin: 10px 12px 4px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #c9a23e; }
+.store-panel.rent-panel, .store-panel.bld-panel, .store-panel.rshop-menu, .store-panel.immig-panel { width: min(440px, calc(100vw - 24px)); }
+.store-panel.rent-map { width: min(600px, calc(100vw - 24px)); }
+/* 빈 매물 줄: 번호 · 이름 · 넓이 · 계약 단추 */
+.rent-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; margin: 0 10px 6px; padding: 8px 10px; border-radius: 8px; background: linear-gradient(180deg, rgba(28, 36, 64, 0.55), rgba(20, 24, 40, 0.55)); border: 1px solid #2e3a5e; }
+.rent-row.leased { background: rgba(42, 31, 24, 0.6); border-color: #4f3a28; }
+.rent-row.focus { box-shadow: 0 0 0 2px #e0452a inset; }
+.rent-no { width: 30px; height: 30px; padding: 0; border-radius: 50%; background: #2f8a7a; border: 1px solid #1e6a5c; color: #fff; font-weight: 700; }
+.rent-row.leased .rent-no { background: #d8c89a; border-color: #a8925a; color: #5a4a2a; }
+.rent-tx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rent-tx b { color: #f2ead6; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rent-tx small { color: #b8ab90; font-size: 11.5px; }
+.rent-go { padding: 7px 10px; border-radius: 8px; font-size: 12.5px; white-space: nowrap; }
+/* 약도 */
+.rmap-wrap { margin: 8px 10px; padding: 8px; border-radius: 10px; background: #fbf8f1; border: 1px solid #c9a23e; overflow: auto; display: flex; justify-content: center; }
+.rmap-wrap canvas { display: block; border-radius: 4px; }
+.rmap-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 14px 4px; font-size: 12px; color: #e2d8c0; }
+.rmap-legend span::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; border-radius: 3px; }
+.rmap-legend .lg-here::before { background: #e0452a; border-radius: 50%; box-shadow: 0 0 0 2px #fff inset; }
+.rmap-legend .lg-office::before { background: #1c2440; box-shadow: 0 0 0 1px #e8d08a inset; }
+.rmap-legend .lg-vac::before { background: #2f8a7a; }
+.rmap-legend .lg-lease::before { background: #d8c89a; }
+/* 상가 안 단추 (가게 메뉴 · 가게 관리) */
+.rent-btns { position: fixed; left: 12px; bottom: 150px; z-index: 30; display: flex; flex-direction: column; gap: 6px; }
+.rent-btns button { padding: 8px 12px; border-radius: 10px; background: rgba(20, 26, 46, 0.9); color: #f2e2a8; border: 1px solid #c9a23e; font-size: 13px; text-align: left; }
+/* 가게 메뉴 (손님) */
+.rshop-item { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 10px; align-items: center; margin: 0 10px 6px; padding: 8px; border-radius: 8px; background: rgba(42, 31, 24, 0.75); border: 1px solid #4f3a28; }
+.rshop-img { width: 56px; height: 56px; border-radius: 6px; background: #1a1410; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.rshop-img img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.rshop-img .icon { width: 40px; height: 40px; image-rendering: pixelated; }
+.rshop-tx { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rshop-tx b { color: #f2ead6; font-size: 14px; overflow-wrap: anywhere; }
+.rshop-tx small { color: #d8b86a; font-size: 12px; }
+.rshop-go { padding: 7px 10px; border-radius: 8px; font-size: 12.5px; white-space: nowrap; }
+/* 건물 관리 */
+.bld-list { padding-bottom: 8px; }
+.bld-card { margin: 0 10px 8px; padding: 10px 12px; border-radius: 10px; background: rgba(42, 31, 24, 0.75); border: 1px solid #4f3a28; }
+.bld-card h4 { margin: 0 0 3px; color: #f2ead6; font-size: 15px; font-weight: 700; }
+.bld-card > p { margin: 0; color: #b8ab90; font-size: 12px; line-height: 1.5; }
+.bld-card.bld-shop { background: linear-gradient(180deg, rgba(28, 36, 64, 0.6), rgba(42, 31, 24, 0.7)); border-color: #3a4670; }
+.bld-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.bld-btns button { padding: 7px 10px; border-radius: 8px; font-size: 12.5px; }
+.bld-btns button.warn { background: rgba(120, 30, 30, 0.5); border-color: #8a3a32; color: #f2c8c0; }
+.bld-note { margin: 4px 14px 10px; color: #b8ab90; font-size: 12px; line-height: 1.5; }
+.bld-sub { margin: 6px 0 0; color: #a89c84; font-size: 11.5px; line-height: 1.45; }
+.bld-warn { margin: 6px 0 0; padding: 6px 8px; border-radius: 6px; background: rgba(160, 60, 30, 0.22); color: #f2c8a0; font-size: 12px; }
+.bld-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.bld-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 2px; border-radius: 14px; background: rgba(0, 0, 0, 0.25); border: 1px dashed #5a4630; color: #a89c84; font-size: 11.5px; }
+.bld-chip.on { border-style: solid; border-color: #8a6a3a; color: #f2e2c0; }
+.bld-chip .icon { width: 22px; height: 22px; }
+.bld-chip i { font-style: normal; }
+.bld-visitor { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; padding: 6px 8px; border-radius: 6px; background: rgba(0, 0, 0, 0.25); color: #f2ead6; font-size: 13px; }
+.bld-visitor button { padding: 4px 8px; font-size: 12px; }
+#hud .hud-menu > .to-bld svg { color: #e8d08a; }
+/* 직원 · 메뉴 편집 (가운데 창) */
+.shop-menu.staff-ed, .shop-menu.menu-ed { position: relative; width: min(460px, calc(100vw - 24px)); max-height: calc(100vh - 60px); overflow-y: auto; flex: none; }
+.staff-body, .menu-ed-body { padding: 6px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+.st-row { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 8px; align-items: center; color: #d8ccb0; font-size: 12.5px; }
+.st-seg { display: flex; flex-wrap: wrap; gap: 5px; }
+.st-seg button { min-width: 34px; padding: 6px 9px; border-radius: 8px; font-size: 12.5px; }
+.st-seg button.on { background: #c9a23e; color: #241a0e; border-color: #e8d08a; }
+.st-seg button.sw { width: 30px; min-width: 30px; height: 26px; padding: 0; background: var(--sw); }
+.st-seg button.sw.on { box-shadow: 0 0 0 2px #f2e2a8, 0 0 0 4px #241a0e; }
+.st-field { display: flex; flex-direction: column; gap: 4px; color: #d8ccb0; font-size: 12.5px; }
+.st-field textarea, .st-field input, .me-fields input, .me-fields select { width: 100%; box-sizing: border-box; padding: 7px 9px; border-radius: 7px; background: #1a1410; border: 1px solid #4f3a28; color: #f2ead6; font: inherit; font-size: 13px; resize: vertical; }
+.st-save { margin-top: 4px; padding: 10px; border-radius: 10px; font-size: 14px; }
+.menu-ed-body h4 { margin: 8px 0 0; color: #e0b437; font-size: 13px; }
+.me-item { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 8px; border-radius: 8px; background: rgba(42, 31, 24, 0.75); border: 1px solid #4f3a28; }
+.me-item.game { grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; }
+.me-img { width: 64px; height: 64px; padding: 0; border-radius: 6px; background: #1a1410; border: 1px dashed #8a6a3a; color: #c9a23e; font-size: 24px; overflow: hidden; }
+.me-img img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.me-fields { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.me-gname { color: #f2ead6; font-size: 12.5px; overflow-wrap: anywhere; }
+.me-del { padding: 5px 8px; font-size: 12px; }
+.me-add { padding: 9px; border-radius: 8px; border-style: dashed; color: #e8d08a; }
+.cage-pick .menu-list { padding: 4px 0 8px; }
+/* 이민 패스트 트랙 */
+.immig-panel .menu-list h4 { margin: 10px 12px 6px; color: #e0b437; font-size: 13px; }
+.im-cities { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; margin: 0 10px; }
+.im-city { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 8px; text-align: left; font-size: 12.5px; }
+.im-city.on { background: #c9a23e; color: #241a0e; border-color: #e8d08a; }
+.im-city .icon { width: 28px; height: 28px; flex: none; }
+.im-city:disabled { opacity: 0.5; }
+.im-bank { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; gap: 6px; align-items: center; margin: 0 10px 6px; color: #e2d8c0; font-size: 12.5px; }
+.im-bank input { width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 7px; background: #1a1410; border: 1px solid #4f3a28; color: #f2ead6; font-size: 13px; }
+.im-bank button { padding: 6px 8px; font-size: 12px; }
+.immig-panel .bld-sub { margin: 8px 12px 0; }
+.im-go { margin: 8px 10px 12px; width: calc(100% - 20px); padding: 11px; border-radius: 10px; font-size: 14px; }
+.hs-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.hs-row button { padding: 6px 10px; font-size: 12.5px; }

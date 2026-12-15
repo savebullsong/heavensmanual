@@ -21,6 +21,7 @@ import { viewBand, followIn, peek, peekK, fitZoom } from './safearea.ts';
 import { X195 } from './i195.ts';
 import { X198 } from './i198.ts';
 import { X200 } from './i200.ts';
+import { X200R } from './i200r.ts';
 import { USD_RATE } from './items.ts';
 import { Application, BlurFilter, ColorMatrixFilter, Container, Graphics, Matrix, Rectangle, RenderTexture, Sprite, Text, Texture, TilingSprite } from 'pixi.js';
 import { type Look } from './character.ts';
@@ -7539,6 +7540,8 @@ export class WorldScene {
 
   // ───────────────────────── 건물 안 ─────────────────────────
   private clerkW: Walker | null = null;
+  /** 200차 상가 직원의 랜덤 인사 (주인이 적은 것 · 없으면 기본) */
+  rentGreet: string[] = [];
   // ───── 46차 천국 예배 ─────
   private serviceOn = false;
   private serviceSeat: [number, number] | null = null;
@@ -8629,8 +8632,9 @@ export class WorldScene {
     } else     if (info.kind === 'goatroom' && info.clerk) { const gk = this.placeGoatKing(info.clerk.i, info.clerk.j); this.setupGoatFx(gk); this.placeChanger(13, 2); this.spawnGrete(gk, false); } // 32차: 뒤 모서리 흑요석 단 한가운데의 옥좌 · 33차: 오른쪽 벽가 환전 탁자 뒤의 환전상
     else if (info.clerk) {
       const herald = this.realm === 'heaven' && info.kind === 'clinic' && !this.grandpa; // 151차 천국의 헤럴드 의원: 대머리 의사 헤럴드
-      const w = this.makeWalker(herald ? HERALD_LOOK : this.grandpa ? grandpaLook(info.kind === 'rebirth') : info.kind === 'home' ? yunaeLook((info.age ?? 1) as 0 | 1 | 2) : info.heaven ? this.npcLook('angel') : clerkLook(info.kind === 'citytop' ? `citytop-${info.roof ?? 'seoul'}` : info.kind === 'temple' && info.style ? `temple${info.style}` : info.kind, info.from.b), info.clerk.i, info.clerk.j, 'clerk');
+      const w = this.makeWalker(herald ? HERALD_LOOK : this.grandpa ? grandpaLook(info.kind === 'rebirth') : info.kind === 'home' ? yunaeLook((info.age ?? 1) as 0 | 1 | 2) : info.heaven ? this.npcLook('angel') : info.staffLook ?? clerkLook(info.kind === 'citytop' ? `citytop-${info.roof ?? 'seoul'}` : info.kind === 'temple' && info.style ? `temple${info.style}` : info.kind, info.from.b), info.clerk.i, info.clerk.j, 'clerk');
       if (herald) w.title = X151[lang()].heraldName;
+      if (info.kind === 'rental' || info.kind === 'centraum') { w.mut = info.kind === 'rental' && info.rentOwner ? 'rstaff' : 'centraum'; w.title = w.mut === 'centraum' ? X200R[lang()].staffName : undefined; } // 200차
       if (info.heaven) this.giveWings(w, 0xf4efe4); // 52차 천국 우체국의 천사
       w.dir = 'sw';
       w.wait = 1e9;
@@ -13894,6 +13898,18 @@ export class WorldScene {
   setLook(look: Look) {
     this.dress(this.player, look, this.gear.weapon, this.gear.armor);
   }
+  /** 200차 임대 상가: 주인이 고른 직원 모습을 바로 입힌다 (없으면 null — 직원을 뺀다 · 다시 두면 계산대 자리에 선다) */
+  restaff(look: Look | null) {
+    const c = this.clerkW;
+    if (!look) { if (c) { this.removeWalker(c); this.clerkW = null; } return; }
+    if (c && !c.sprite.destroyed) { c.look = look; this.dress(c, look, null, []); return; }
+    const at = this.zone.interior?.clerk ?? { i: Math.floor(this.zone.W / 2), j: 3 };
+    const w2 = this.makeWalker(look, at.i, at.j, 'clerk'); w2.dir = 'sw'; w2.wait = 1e9; this.walkers.push(w2); this.clerkW = w2;
+  }
+  /** 200차 이민 패스트 트랙: 공항 안에서 심사대까지 걸어간다 */
+  walkToTile(i: number, j: number) { this.player.target = null; return this.walkTo(i, j); }
+  /** 200차 상가 직원 · CENTRAUM 직원이 손님에게 한마디 */
+  clerkBubble(s: string) { const c = this.clerkW; if (c && !c.sprite.destroyed) this.bubble(c, s); }
   /** 34차 관리자 성능 표시: 장면에 올라간 것들의 수 */
   perfInfo() {
     let sprites = 0;
@@ -19381,6 +19397,7 @@ export class WorldScene {
     const M = { ...(t().mutter as Record<string, string[]>), ...(t().mutter53 as Record<string, string[]>), ...(t().mutter54 as Record<string, string[]>), ...(t().mutter90 as Record<string, string[]>), ...(t().mutter92 as Record<string, string[]>), ...(t().mutter99 as Record<string, string[]>), ...(t().mutter100 as Record<string, string[]>) };
     if (M.hpetition) M.hpetition = [...M.hpetition, ...X163[lang()].petition2]; // 163차 민원인 혼잣말 더
     M.hbuild = X200[lang()].bldBark; // 200차 하계국 건설부 팀장
+    M.centraum = this.zone.interior?.kind === 'centraum' ? X200R[lang()].officeHi.map((s) => s.replace('{city}', this.zone.interior?.name.replace(/^CENTRAUM\s*/i, '') ?? '')) : X200R[lang()].vacantBark; M.rstaff = this.rentGreet; // 200차 CENTRAUM 직원 · 상가 직원
     if (key === 'soul' && this.realm !== 'hell') return; // 92차: '여기가 몇 층이었지' 같은 지옥 영혼의 말은 지옥에서만
     const pool = M[w.mut ? w.mut : w.vendMut ? w.vendMut : w.kind === 'clerk' ? (this.zone.interior?.kind === 'atone' ? 'ahigh' : `clerk_${this.realm}`) : w.kind === 'guard' && this.zone.hell ? 'hguard' : key];
     if (!pool?.length) return;
@@ -19408,6 +19425,7 @@ export class WorldScene {
     const M = { ...(t().mutter as Record<string, string[]>), ...(t().mutter53 as Record<string, string[]>), ...(t().mutter54 as Record<string, string[]>), ...(t().mutter90 as Record<string, string[]>), ...(t().mutter92 as Record<string, string[]>), ...(t().mutter99 as Record<string, string[]>), ...(t().mutter100 as Record<string, string[]>) };
     if (M.hpetition) M.hpetition = [...M.hpetition, ...X163[lang()].petition2]; // 163차 민원인 혼잣말 더
     M.hbuild = X200[lang()].bldBark; // 200차 하계국 건설부 팀장
+    M.centraum = this.zone.interior?.kind === 'centraum' ? X200R[lang()].officeHi.map((s) => s.replace('{city}', this.zone.interior?.name.replace(/^CENTRAUM\s*/i, '') ?? '')) : X200R[lang()].vacantBark; M.rstaff = this.rentGreet; // 200차 CENTRAUM 직원 · 상가 직원
     const groups = new Map<string, Walker[]>();
     for (const w of this.walkers) if (w.mut) { const g = groups.get(w.mut) ?? []; g.push(w); groups.set(w.mut, g); }
     for (const [key, ws] of groups) {

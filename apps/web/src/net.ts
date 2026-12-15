@@ -713,6 +713,20 @@ export function sendPickPaid(to: string, n: number, hell: boolean) { bsend('pq',
 export type ReviveKind = 'ask' | 'yes' | 'no' | 'go' | 'fail';
 /** 184차: 기적을 쓴 사람의 자리 (go 에 실어 보낸다 — 받은 쪽은 그 곁에서 일어선다) */
 export type ReviveAt = { z: string; x: number; y: number };
+/** 200차 임대 상가: 주인이 손님을 내보낸다 (받는 쪽 기기가 보낸 이가 그 상가 주인인지 다시 본다) */
+let kickHook: ((from: string, shop: string) => void) | null = null;
+export function setKickHook(f: (from: string, shop: string) => void) { kickHook = f; }
+export function sendKick(to: string, shop: string) { bsend('kk', { from: myId(), to, s: shop.slice(0, 48) }); }
+/** 200차 임대 상가 · CENTRAUM 장부 (tools/sql/r200_rentals.sql) — 함수가 없으면 'off' (DB 적용 전) */
+export async function rentRpc(fn: string, args: Record<string, unknown> = {}, tok = true): Promise<Record<string, unknown>> {
+  const a = account();
+  if (tok && !a) return { ok: false, error: 'login' };
+  try {
+    const { data, error } = await sb.rpc(fn, { ...(tok ? { p_token: a!.token } : { p_token: a?.token ?? null }), ...args });
+    if (error) return { ok: false, error: noFn(error) ? 'off' : 'net' };
+    return data && typeof data === 'object' ? (data as Record<string, unknown>) : { ok: false, error: 'net' };
+  } catch { return { ok: false, error: 'net' }; }
+}
 let reviveHook: ((from: string, k: ReviveKind, id: string, name: string, at?: ReviveAt) => void) | null = null;
 export function setReviveHook(f: (from: string, k: ReviveKind, id: string, name: string, at?: ReviveAt) => void) { reviveHook = f; }
 export function sendRevive(to: string, k: ReviveKind, id: string, name?: string, at?: ReviveAt) { bsend('rv', { from: myId(), to, k, id, ...(name ? { n: name.slice(0, 24) } : {}), ...(at ? { a: [at.z.slice(0, 40), Math.round(at.x * 100) / 100, Math.round(at.y * 100) / 100] } : {}) }); }
@@ -963,6 +977,7 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
   ch.on('broadcast', { event: 'pt' }, ({ payload }) => { if (payload?.from && payload.from !== id && typeof payload === 'object') social?.party(payload as Record<string, unknown>); });
   ch.on('broadcast', { event: 'tr' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id) social?.trade(payload as Record<string, unknown>); });
   ch.on('broadcast', { event: 'pp' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id) pickHook?.picked(String(payload.from), !!payload.ok); }); // 122차
+  ch.on('broadcast', { event: 'kk' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id && typeof payload.s === 'string') kickHook?.(String(payload.from), payload.s.slice(0, 48)); }); // 200차
   ch.on('broadcast', { event: 'rv' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id && ['ask', 'yes', 'no', 'go', 'fail'].includes(String(payload.k))) reviveHook?.(String(payload.from), payload.k as ReviveKind, String(payload.id ?? '').slice(0, 24), typeof payload.n === 'string' ? payload.n.slice(0, 24) : '', rvAt(payload.a)); }); // 173차 · 184차 쓴 사람 자리
   ch.on('broadcast', { event: 'pq' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id) pickHook?.paid(String(payload.from), num(payload.n, 0, 1e9), !!payload.h); });
   ch.on('broadcast', { event: 'ch' }, ({ payload }) => { if (payload?.from && payload.from !== id && typeof payload.t === 'string') chatHook?.(String(payload.from), payload.t.slice(0, 120)); }); // 91차 채팅

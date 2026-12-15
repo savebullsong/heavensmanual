@@ -8,11 +8,13 @@ import { TW, TH } from './gfx.ts';
 import { BESK_LOOK, YELLOW_WING_LOOK } from './sprites.ts';
 import { drawShore, drawShoreFurn, BULDA_LOOK, SHORE_THINGS } from './border.ts';
 import { menuFor, itemByKey } from './items.ts';
-import { furnishShowroom, furnishPlaced, getPlace } from './home.ts';
+import { furnishShowroom, furnishPlaced, getPlace, SHOP_W, SHOP_H } from './home.ts';
 import { lang } from './i18n.ts';
 import { captureText, textLayer, hiresWith, TEXT_K, type TextLayer } from './textlayer.ts';
 import { drawHellBuild } from './hellbuild.ts';
 import { drawFurn120, EXTRA120, drawStyleWalls, NOWIN120 } from './furn120.ts'; // 120차 업종별 가구 · 벽
+import { drawFurn200, EXTRA200 } from './furn200.ts'; // 200차 욕조 · 진열장 · CENTRAUM
+import { rentalOf, staffLook, centraumLook } from './rental.ts';
 import { drawFurn164, EXTRA164, drawTempleWalls164 } from './temple164.ts'; // 164차 홍콩 중국식 사원 · 서울 한국식 법당
 export { BESK_LOOK };
 
@@ -33,6 +35,7 @@ export function setOwnerVisit(v: boolean) { ownerVisit = v; }
 const PARIS_IN188 = new Set(['furniture', 'hardware', 'dojo', 'post_office', 'bank', 'lawyer', 'place_of_worship']); // 189차 우체국 · 은행 · 법률사무소 · 교회
 const PARIS_IN = new Set(['restaurant', 'cafe', 'bakery', 'pharmacy', 'clothes', 'shoes', 'bag', 'jewelry', 'optician', 'perfumery', 'cosmetics', 'beauty', 'books', 'theatre', 'hostel', 'hotel']); // 172차 호스텔 · 198차 호텔
 export function canEnter(b: Building) {
+  if (b.rent || b.centraum) return true; // 200차 임대 매물 · CENTRAUM
   if (b.fr) return PARIS_IN.has(mainPoi(b)?.t ?? '') || b.cat === 'estate' || !!(b as { citytop?: string }).citytop || PARIS_IN188.has(mainPoi(b)?.t ?? ''); // 188차 파리 집 · 지붕 밑 방 · 옥상 · 가구점 · 철물점 · 사바트 클럽 // 160차 파리: 방콕식 가게 안이 열리지 않게 막았던 것 → 164차 유로 가게 (식당 · 카페 · 빵집 · 약국 · 옷 · 구두 · 보석 · 안경 · 향수 · 화장품 · 책방 · 극장) — 몰 · 학교는 아직
   const p = mainPoi(b);
   if ((b as { citytop?: string }).citytop) return true; // 158차 전망대
@@ -100,6 +103,8 @@ export const HPAL = {
 export const DEPT_SIZE: Record<number, [number, number]> = { 5: [12, 10], 6: [16, 13], 8: [13, 10] };
 
 export function roomKind(b: Building): string {
+  if (b.rent) return 'rental'; // 200차 임대 매물 (빈 상가 · 계약한 가게)
+  if (b.centraum) return 'centraum'; // 200차 분양 사무소
   if ((b as { citytop?: string }).citytop) return 'citytop'; // 158차 도시마다 하나의 전망대 (옥상)
   if (isMall(b)) return 'mall'; // 52차 엠쿼티어 · 엠포리움 실내 몰
   if (b.cat === 'loan') return 'loan'; // 지옥 3층 베스크 대부소
@@ -166,7 +171,7 @@ const SIZE: Record<string, [number, number]> = {
   mall: [24, 16], // 52차 실내 몰 (층마다)
   hpalace: [34, 72], // 53차: 민원실(앞) · 왼쪽 벽을 따라 끝없이 긴 복도(문 열 · 벽의 작은 명판) · 복도 끝 승강기 홀 (국은 문을 열고 들어가는 방)
   hdept: [14, 11], hprison: [16, 11], // 52차 아주 넓게 (민원실 → 긴 복도 · 좌우 번갈아 방 여덟 → 승강기 홀) · 51차 천국의 지붕 빌딩 1층 (주민센터 · 긴 복도 · 하늘 승강기 · 국 다섯 · 화장실 · 구내식당)
-   hhome: [20, 13], thome: [14, 11], airport: [24, 16], // 87차 공항 넓게 · 200차 쌍둥이네
+   hhome: [20, 13], thome: [14, 11], rental: [SHOP_W, SHOP_H], centraum: [16, 12], airport: [24, 16], // 87차 공항 넓게 · 200차 쌍둥이네
   temple: [13, 11], church: [13, 11], mosque: [12, 11], gurdwara: [12, 11], bank: [14, 11], clinic: [12, 10], pharmacy: [9, 8],
   mart: [11, 9], food: [12, 10], cafe: [10, 9], bar: [10, 9], salon: [9, 8], ysalon: [10, 9], massage: [10, 9], laundry: [9, 8], lobby: [11, 9], shop: [9, 8], loan: [14, 10],
   hostel: [12, 11], // 172차 호스텔 다인실
@@ -183,6 +188,9 @@ const LOOKS: Record<string, { floor: string; wall: string; trim: string }> = {
   dtemple: { floor: 'obsidian', wall: '#221a20', trim: '#8a1a14' }, // 69차 흑요석 바닥
   adhall: { floor: 'marble', wall: '#262a32', trim: '#d8b24a' }, // 83차 광고 창구 (짙은 벽 · 금빛 띠)
   sales: { floor: 'marble', wall: '#f4f1ea', trim: '#b8902e' }, // 125차 분양 사무소 (흰 대리석 · 상아 벽 · 금빛 띠)
+  centraum: { floor: 'marble', wall: '#eef0f4', trim: '#1c2440' }, // 200차 CENTRAUM (흰 대리석 · 서늘한 흰 벽 · 남색 띠)
+  rental: { floor: 'pale', wall: '#efebe3', trim: '#8a8478' }, // 200차 임대 상가 (밝은 바닥 · 흰 벽 · 회색 띠 — 주인이 가구로 채운다)
+  thome: { floor: 'wood', wall: '#fbf3e4', trim: '#e0a868' }, // 200차 쌍둥이네 오두막 (원목 · 크림 벽 · 살굿빛 띠)
   law: { floor: 'wood', wall: '#ebe3d2', trim: '#5a1e24' }, // 125차 법률사무소 (상아 벽 · 짙은 포도주빛 띠 · 원목 바닥)
   mafia: { floor: 'dark', wall: '#2c2420', trim: '#8a6a2a' }, // 100차 간판 없는 사무실 (짙은 나무 벽 · 놋쇠 띠)
   cinema: { floor: 'dark', wall: '#2a1a1e', trim: '#b8902e' }, // 89차 영화관 (짙은 자줏빛 벽 · 금빛 띠)
@@ -281,6 +289,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
   const seats: [number, number][] = [];
   const mid = Math.floor(W / 2);
   let clerk = { i: W - 4, j: 1 }, counter = { i: W - 4, j: 3 };
+  let staff: Look | undefined, noClerk = false, rentOwner: string | null = null; // 200차 임대 상가 · CENTRAUM
   const x1 = W - 2, y1 = H - 2; // 마지막 바닥 칸
   switch (kind) {
     case 'mart':
@@ -820,9 +829,42 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(9, 14, 1, 1, 44, apBkk ? 'potpalm' : 'plant', 1); F(21, 11, 1, 1, 44, apBkk ? 'potpalm' : 'plant');
       break;
     }
+    case 'rental': { // 200차 임대 상가: 계약 전엔 빈 가게(이삿짐 상자 · 사다리 · 페인트 통 · 임대 안내판 · CENTRAUM 직원) · 계약하면 주인이 놓은 상가 가구 · 고른 직원
+      const r = rentalOf(b.rent);
+      rentOwner = r?.owned ? r.ownerNet : null;
+      if (!r?.owned) {
+        F(1, 1, 1, 1, 22, 'movebox'); F(2, 1, 1, 1, 22, 'movebox'); F(x1, 1, 1, 1, 22, 'movebox'); F(1, 4, 1, 1, 60, 'ladder');
+        F(x1, y1 - 1, 1, 1, 14, 'bucket'); F(mid + 2, y1 - 1, 1, 1, 40, 'leaseboard', 1); F(3, 3, 5, 4, 1, 'rug', 2);
+        clerk = { i: mid, j: 3 }; counter = { i: mid, j: 5 }; staff = centraumLook(Math.floor(Math.random() * 1000));
+      } else {
+        const placed = (r.shop.place ?? {}) as Record<string, [number, number]>;
+        const taken = furnishPlaced(placed, W, H, F, true);
+        if (r.shop.staff) {
+          staff = staffLook(r.shop.staff, b.i0 + b.j0);
+          const ct = taken.find((t) => t.kind === 'counter');
+          const free = (ci: number, cj: number) => ci >= 1 && cj >= 1 && ci < W - 1 && cj < H - 1 && !taken.some((t) => t.h > 2 && ci >= t.i && ci < t.i + t.w && cj >= t.j && cj < t.j + t.d);
+          const spots: [number, number][] = ct ? [[ct.i + Math.floor(ct.w / 2), ct.j - 1], [ct.i + Math.floor(ct.w / 2), ct.j + 1], [ct.i - 1, ct.j]] : [];
+          spots.push([mid, 3], [mid - 2, 3], [mid + 2, 4], [3, 3]);
+          const s = spots.find(([ci, cj]) => free(ci, cj)) ?? [mid, 3];
+          clerk = { i: s[0], j: s[1] }; counter = ct && s[1] === ct.j - 1 ? { i: s[0], j: ct.j + 1 } : { i: s[0], j: s[1] + 1 };
+        } else noClerk = true;
+      }
+      break;
+    }
+    case 'centraum': { // 200차 CENTRAUM 분양 사무소: 뒤 벽 가득 남색 판(글자 · 도시 · 구호) · 오른쪽 벽 약도 판 · 가운데 상담 책상 · 왼쪽 벽 팸플릿 꽂이 · 기다리는 소파 · 화분
+      F(2, 1, 8, 1, 86, 'centraumwall'); F(11, 1, 4, 1, 62, 'citymapboard');
+      F(4, 6, 8, 4, 1, 'rug', 2);
+      F(6, 4, 4, 1, 22, 'agentdesk'); clerk = { i: 8, j: 3 }; counter = { i: 8, j: 5 };
+      F(7, 5, 1, 1, 14, 'chair', 1); F(9, 5, 1, 1, 14, 'chair', 1); seats.push([7, 5], [9, 5]);
+      F(1, 3, 1, 3, 44, 'brochures');
+      F(x1, 6, 1, 3, 14, 'homesofa', 1); F(x1 - 1, 7, 1, 1, 10, 'ctable'); seats.push([x1, 7]);
+      F(1, 1, 1, 1, 44, 'potpalm'); F(x1, y1, 1, 1, 44, 'potpalm'); F(1, y1, 1, 1, 24, 'orchid'); F(x1, 3, 1, 1, 46, 'lamp');
+      staff = centraumLook(Math.floor(Math.random() * 1000));
+      break;
+    }
     case 'thome': { // 200차 쌍둥이네 오두막: 구름 침대 둘 · 장난감 상자 · 그림 이젤 · 낮은 탁자와 작은 의자 둘 · 깔개 · 장난감 선반
       F(W - 4, 1, 2, 3, 12, 'cbed'); F(W - 7, 1, 2, 3, 12, 'cbed');
-      F(1, 1, 2, 1, 18, 'toybox'); F(4, 1, 2, 1, 40, 'shelf', 3);
+      F(1, 1, 2, 1, 18, 'toybox'); F(4, 1, 2, 1, 34, 'drawers', 0);
       F(3, 4, 5, 4, 1, 'rug', 4); F(4, 5, 2, 1, 14, 'table', 2); F(4, 6, 1, 1, 10, 'chair'); F(5, 6, 1, 1, 10, 'chair', 1);
       F(1, 4, 1, 1, 40, 'kiddraw'); F(1, 6, 1, 1, 40, 'kiddraw', 1);
       F(x1, 6, 1, 1, 30, 'plant'); F(1, y1, 1, 1, 40, 'lamp'); F(x1, y1, 1, 1, 18, 'toybox', 1);
@@ -1090,7 +1132,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
     // 28차: 내 집의 유내 — 거리에서 정해 둔 시절을 따른다. 20대(1)면 방은 비어 있다 (대문 앞에 나가 있거나, 그 사람 만나러 갔다)
     booth: kind === 'rebirth' ? { i: mid + 3, j: y1 - 1.9, front: { i: mid + 4, j: y1 - 1 } } : undefined, // 123차 반납 창구 (여직원은 뒤판 바로 앞 · 철창 뒤)
     roof: kind === 'citytop' ? ((['nyc', 'paris'].includes((b as { citytop?: string }).citytop ?? 'seoul') ? 'bkk' : (b as { citytop?: string }).citytop ?? 'seoul') as 'seoul' | 'bkk' | 'hk') : undefined, roofCity: kind === 'citytop' ? ((b as { citytop?: string }).citytop as 'seoul' | 'bkk' | 'hk' | 'nyc' | 'paris' | undefined) : undefined, // 158차 · 187차 뉴욕은 꾸밈은 루프톱 바, 말은 뉴욕
-    kind, style, heaven: hvRoom || kind === 'hdept' || kind === 'hprison' || undefined, studio: (kind === 'myhome' && (b.estate === 'nycroom' || b.estate === 'parisroom')) || undefined, haus: (kind === 'myhome' && b.estate === 'paris') || undefined, attic: (kind === 'myhome' && b.estate === 'parisroom') || undefined, mallFloor: kind === 'mall' ? mallFloor : undefined, rest: REST_ROOMS.has(kind), name, ...look, exit, exitW, clerk: kind === 'myhome' || kind === 'hhome' || kind === 'condo' || hAge === 3 ? undefined : clerk, counter: kind === 'myhome' || kind === 'hhome' || kind === 'condo' || hAge === 3 ? undefined : counter, furn, age: hAge,
+    kind, style, heaven: hvRoom || kind === 'hdept' || kind === 'hprison' || undefined, studio: (kind === 'myhome' && (b.estate === 'nycroom' || b.estate === 'parisroom')) || undefined, haus: (kind === 'myhome' && b.estate === 'paris') || undefined, attic: (kind === 'myhome' && b.estate === 'parisroom') || undefined, mallFloor: kind === 'mall' ? mallFloor : undefined, rest: REST_ROOMS.has(kind), name, ...look, exit, exitW, clerk: kind === 'myhome' || kind === 'hhome' || kind === 'condo' || hAge === 3 || noClerk ? undefined : clerk, counter: kind === 'myhome' || kind === 'hhome' || kind === 'condo' || hAge === 3 || noClerk ? undefined : counter, staffLook: staff, rent: b.rent, rentOwner, furn, age: hAge,
     dept, doors: kind === 'hpalace' ? HPAL.doors.map((d) => ({ i: 1, j: d.j, dept: d.dept })) : undefined, wallI: kind === 'hpalace' ? HPAL.hallW + 1 : undefined,
     from: { b: k, out, bd: b }, store: kind === 'bank' ? 'bank' : kind === 'furnshop' ? 'furniture' : ['mart', 'pharmacy', 'food', 'cafe'].includes(kind) ? kind : streetSeller(b), cuisine: cuisineOf(b), seats: kind === 'hchurch' || kind === 'htemple' || kind === 'hpalace' || kind === 'cinema' ? seats : seats.filter(([i, j]) => tiles[j * W + i] === TI.walk), // 46차: 성소는 의자 · 방석 위가 자리
   };
@@ -1128,12 +1170,12 @@ function studioShell(F: (i: number, j: number, w: number, d: number, h: number, 
 function homeShell(W: number, H: number, F: (i: number, j: number, w: number, d: number, h: number, kind: string, v?: number) => void, v: number) {
   // 욕실 (안쪽 i 10..12 × j 1..4)
   F(10, 1, 3, 4, 1, 'tiles');
-  F(9, 1, 1, 5, 46, 'iwall', 0); F(13, 1, 1, 5, 46, 'iwall', 0);
-  F(10, 5, 1, 1, 46, 'iwall', 1); F(12, 5, 1, 1, 46, 'iwall', 1);
+  // 200차: 벽은 네 토막만 — 옆벽 둘(j 1..4) · 앞벽 둘(모서리까지, 가운데 한 칸이 문). 예전엔 옆벽이 앞줄까지 내려와 앞 토막과 겹쳐 기둥처럼 보였다
+  F(9, 1, 1, 4, 46, 'iwall', 0); F(13, 1, 1, 4, 46, 'iwall', 0);
+  F(9, 5, 2, 1, 46, 'iwall', 1); F(12, 5, 2, 1, 46, 'iwall', 1);
   F(10, 1, 1, 2, 60, 'shower'); F(11, 1, 1, 1, 60, 'vanity'); F(12, 1, 1, 1, 30, 'toilet');
   F(12, 3, 1, 1, 26, 'towelrack');
-  // 침실 앞 반쪽 벽
-  F(14, 6, 2, 1, 46, 'iwall', 1);
+  // 200차: 침실 앞 반쪽 벽은 없앤다 — 거실에서 침실로 바로 걸어 들어간다 (예전엔 테라스 유리문 틈으로만 들어갈 수 있어 막힌 방처럼 보였다)
   // 테라스 (안쪽 i 14..17 × j 8..10) — 유리 미닫이는 가운데 한 칸이 열려 있다
   F(14, 8, 5, 4, 1, 'deck', v);
   F(14, 7, 2, 1, 52, 'gdoor', 1); F(17, 7, 2, 1, 52, 'gdoor', 1);
@@ -2414,7 +2456,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
   }
   const { i, j, w, d, h } = f;
   const i1 = i + w, j1 = j + d;
-  const extra = EXTRA120[f.kind] ?? EXTRA164[f.kind] ?? (f.kind === 'bossdesk' ? 26 : f.kind === 'clonepod' || f.kind === 'podshell' ? 30 : f.kind === 'labconsole' ? 18 : f.kind === 'flattv' ? 52 : f.kind === 'potpalm' ? 26 : f.kind === 'lounger' ? 8 : f.kind === 'hut' || f.kind === 'hut2' ? 44 : f.kind === 'hcross' ? 30 : f.kind === 'lampstand' ? 12 : f.kind === 'kbed' ? 34 : f.kind === 'drawers' ? 16 : f.kind === 'flattv' ? 14 : f.kind === 'homesofa' ? 14 : f.kind === 'vbed' ? 24 : f.kind === 'plamp' ? 30 : f.kind === 'salonchair' && f.v === 9 ? 30 : f.kind === 'ivstand' || f.kind === 'hooddryer' ? 16 : f.kind === 'gkbrazier' ? 40 : f.kind === 'gkdesk' ? 20 : f.kind === 'xchdesk' ? 30 : f.kind === 'altar' ? 64 : f.kind === 'skyelev' ? 24 : f.kind === 'pwall' ? 12 : f.kind === 'rhscreens' ? 10 : f.kind === 'cellbars' || f.kind === 'glasswall' ? 6 : f.kind === 'hsign' ? 40 : f.kind === 'sinks' ? 40 : f.kind === 'rgate' ? 46 : f.kind === 'cpillar' ? 30 : f.kind === 'checkin' ? 40 : f.kind === 'ethurn' ? 14 : f.kind === 'gasrange' ? 36 : f.kind === 'cscreen' ? 12 : f.kind === 'cposters' ? 6 : f.kind === 'popcorn' ? 18 : f.kind === 'cseats' ? 4 : f.kind === 'ethshelf' ? 10 : f.kind === 'taxisign' ? 14 : f.kind === 'yakstatue' ? 30 : f.kind === 'hanokgate' || f.kind === 'junkmodel' ? 30 : f.kind === 'orchid' ? 16 : f.kind === 'immig' ? 32 : f.kind === 'salonchair' || f.kind === 'candle' || f.kind === 'fan' || f.kind === 'lamp' || f.kind === 'cooler' ? 18 : 14);
+  const extra = EXTRA120[f.kind] ?? EXTRA164[f.kind] ?? EXTRA200[f.kind] ?? (f.kind === 'bossdesk' ? 26 : f.kind === 'clonepod' || f.kind === 'podshell' ? 30 : f.kind === 'labconsole' ? 18 : f.kind === 'flattv' ? 52 : f.kind === 'potpalm' ? 26 : f.kind === 'lounger' ? 8 : f.kind === 'hut' || f.kind === 'hut2' ? 44 : f.kind === 'hcross' ? 30 : f.kind === 'lampstand' ? 12 : f.kind === 'kbed' ? 34 : f.kind === 'drawers' ? 16 : f.kind === 'flattv' ? 14 : f.kind === 'homesofa' ? 14 : f.kind === 'vbed' ? 24 : f.kind === 'plamp' ? 30 : f.kind === 'salonchair' && f.v === 9 ? 30 : f.kind === 'ivstand' || f.kind === 'hooddryer' ? 16 : f.kind === 'gkbrazier' ? 40 : f.kind === 'gkdesk' ? 20 : f.kind === 'xchdesk' ? 30 : f.kind === 'altar' ? 64 : f.kind === 'skyelev' ? 24 : f.kind === 'pwall' ? 12 : f.kind === 'rhscreens' ? 10 : f.kind === 'cellbars' || f.kind === 'glasswall' ? 6 : f.kind === 'hsign' ? 40 : f.kind === 'sinks' ? 40 : f.kind === 'rgate' ? 46 : f.kind === 'cpillar' ? 30 : f.kind === 'checkin' ? 40 : f.kind === 'ethurn' ? 14 : f.kind === 'gasrange' ? 36 : f.kind === 'cscreen' ? 12 : f.kind === 'cposters' ? 6 : f.kind === 'popcorn' ? 18 : f.kind === 'cseats' ? 4 : f.kind === 'ethshelf' ? 10 : f.kind === 'taxisign' ? 14 : f.kind === 'yakstatue' ? 30 : f.kind === 'hanokgate' || f.kind === 'junkmodel' ? 30 : f.kind === 'orchid' ? 16 : f.kind === 'immig' ? 32 : f.kind === 'salonchair' || f.kind === 'candle' || f.kind === 'fan' || f.kind === 'lamp' || f.kind === 'cooler' ? 18 : 14);
   const minX = (i - j1) * (TW / 2) - 4, maxX = (i1 - j) * (TW / 2) + 4;
   const minY = (i + j) * (TH / 2) - h - extra, maxY = (i1 + j1) * (TH / 2) + 4;
   const { c, g, P, poly, texts } = painter(minX, minY, maxX - minX, maxY - minY);
@@ -5071,7 +5113,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       for (let n = 0; n < 14; n++) { const [lx, ly] = P(i + 0.2 + ((n * 37) % 60) / 100, j + 0.2 + ((n * 53) % 60) / 100, 12 + ((n * 7) % (h - 8))); g.fillStyle = n % 2 ? '#3a7a32' : '#5a9a42'; g.fillRect(Math.round(lx) - 2, Math.round(ly) - 2, 5, 4); }
       break;
     }
-    default: { const fc = { g, P, poly, box, B3, i, j, i1, j1, w, d, h, v: f.v ?? 0, night, info }; if (!drawFurn120(f.kind, fc) && !drawFurn164(f.kind, fc)) B3(i, j, i1, j1, 0, h, info.trim); } // 120차 · 164차
+    default: { const fc = { g, P, poly, box, B3, i, j, i1, j1, w, d, h, v: f.v ?? 0, night, info }; if (!drawFurn120(f.kind, fc) && !drawFurn164(f.kind, fc) && !drawFurn200(f.kind, fc)) B3(i, j, i1, j1, 0, h, info.trim); } // 120차 · 164차 · 200차
   }
   const im = g.getImageData(0, 0, c.width, c.height);
   for (let k2 = 3; k2 < im.data.length; k2 += 4) im.data[k2] = im.data[k2] > 200 ? 255 : im.data[k2] < 30 ? 0 : im.data[k2];

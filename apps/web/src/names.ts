@@ -12,6 +12,7 @@ type B = Building & { pois?: Poi[] };
 
 // 업종 [한국어, 태국어, 영어]
 const TYPES: Record<string, [string, string, string]> = {
+  rental: ['임대 매물', 'ให้เช่า', 'For lease'], rentshop: ['상가', 'ร้านค้า', 'Shop'], centraum: ['분양 사무소', 'สำนักงานเช่า', 'Leasing office'], // 200차 CENTRAUM
   convenience: ['편의점', 'ร้านสะดวกซื้อ', 'Convenience store'], supermarket: ['슈퍼마켓', 'ซูเปอร์มาร์เก็ต', 'Supermarket'],
   massage: ['마사지', 'ร้านนวด', 'Massage'], hairdresser: ['미용실', 'ร้านทำผม', 'Hair salon'], beauty: ['네일·뷰티', 'ร้านเสริมสวย', 'Beauty salon'],
   tailor: ['양복점', 'ร้านตัดสูท', 'Tailor'], clothes: ['옷가게', 'ร้านเสื้อผ้า', 'Clothing store'], laundry: ['세탁소', 'ร้านซักรีด', 'Laundry'],
@@ -49,6 +50,7 @@ const TYPES: Record<string, [string, string, string]> = {
 const LI: Record<Lang, number> = { ko: 0, th: 1, en: 2 };
 /** 113차 홍콩 간판의 업종 글자 (번체 — 홍콩에서 실제로 쓰는 말: 便利店 · 髮型屋 · 找換店 · 傢俬 …) */
 const ZH: Record<string, string> = {
+  rental: '吉舖招租', rentshop: '商舖', centraum: '租務中心',
   convenience: '便利店', supermarket: '超級市場', massage: '按摩', hairdresser: '髮型屋', beauty: '美容', tailor: '洋服', clothes: '時裝', laundry: '洗衣',
   mall: '商場', department_store: '百貨公司', bakery: '餅店', optician: '眼鏡', books: '書店', gift: '禮品', shoes: '鞋店', computer: '電腦', mobile_phone: '手機',
   electronics: '電器', hardware: '五金', travel_agency: '旅行社', chemist: '藥房', jewelry: '珠寶金行', florist: '花店', furniture: '傢俬', residence: '新樓盤',
@@ -129,7 +131,7 @@ export function buildingSub(b: Building, l: Lang): string {
 }
 
 /** 일할 수 있는 업종 (시급은 방콕 최저임금) */
-const NO_WORK = new Set(['place_of_worship', 'school', 'kindergarten', 'library', 'post_office']);
+const NO_WORK = new Set(['place_of_worship', 'school', 'kindergarten', 'library', 'post_office', 'rental', 'rentshop', 'centraum']); // 200차: 임대 상가 · 분양 사무소에서는 일하지 않는다
 export function canWork(b: Building) {
   // 43차: 내 집(서울 옛집 · 산 집)과 유내 미용실에서는 일하지 않는다
   if (b.cat === 'home' || b.cat === 'estate' || (b as { yunae?: boolean }).yunae) return false;

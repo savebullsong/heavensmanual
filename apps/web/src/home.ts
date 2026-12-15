@@ -10,9 +10,34 @@ export type EstateCity = 'bkk' | 'seoul' | 'hk' | 'nyc' | 'nycroom' | 'paris' | 
 /** 집값 (바트 셈 · 서울은 ₩1 = ฿1/40 이라 ₩3,500,000,000 = ฿87,500,000) */
 export const HOME_PRICE: Record<EstateCity, number> = { bkk: 1_200_000, seoul: 87_500_000, hk: 12_800_000 / 0.22, nyc: 3_250_000 * 35, nycroom: 835_000 * 35, paris: 2_350_000 / 0.026, parisroom: 105_000 / 0.026 }; // 188차 파리 8구 샹젤리제 언저리: 오스만 아파트 130m² 남짓 €2,350,000(㎡당 €18,000 — 8구 평균 €12,000대의 윗자리) · 7층 하녀방 9m² €105,000 (손본 것 · 같은 동네 €86,000~110,000) // 116차 홍콩: 코즈웨이베이 하버 뷰 HK$12,800,000 (HK$1 = ฿1/0.22 · 30평 남짓에 서울 강남의 3분의 2 값)
 // 187차 뉴욕 (USD $1 = ฿35): 유니언스퀘어 공원 쪽 투베드 콘도 $3,250,000 · 14번가 스튜디오 $835,000 (2025년 유니언스퀘어 스튜디오 실거래 $775,000~$869,000)
+/**
+ * 200차 집 시세: 한 달(UTC 달력)에 한 번, 도시마다 다르게 정해진 오르내림 — 평균 +1.5%, 한 달에 −2% ~ +5%.
+ * 처음 달(2026년 12월)은 분양가 그대로. 같은 달이면 누가 보든 같은 값 (기기 · 서버 없이 셈만으로)
+ */
+const MKT0 = 2026 * 12 + 11;
+export const monthIdx = (at = Date.now()) => { const d = new Date(at); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
+function mktU(city: string, m: number) { let x = 2166136261; for (const ch of `${city}:${m}`) { x ^= ch.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; } x = Math.imul(x ^ (x >>> 15), 2246822507) >>> 0; return ((x ^ (x >>> 13)) >>> 0) / 4294967296; }
+export const mktStep = (city: string, m: number) => 0.015 + (mktU(city, m) - 0.5) * 0.07;
+export function marketFactor(city: EstateCity, at = Date.now()) { let f = 1; for (let m = MKT0 + 1, m1 = monthIdx(at); m <= m1; m++) f *= 1 + mktStep(city, m); return f; }
+export const marketPrice = (city: EstateCity, at = Date.now()) => Math.round(HOME_PRICE[city] * marketFactor(city, at));
+/** 지난달보다 몇 % (이번 달의 오르내림) — 처음 달은 0 */
+export const marketMove = (city: EstateCity, at = Date.now()) => (monthIdx(at) > MKT0 ? mktStep(city, monthIdx(at)) : 0);
+/** 집을 팔 때 중개 수수료 */
+export const SALE_FEE = 0.02;
 
-type Slot = 'bed' | 'sofa' | 'tv' | 'table' | 'fridge' | 'washer' | 'shelf' | 'wardrobe' | 'mirror' | 'lamp' | 'rug' | 'plant' | 'treadmill' | 'safe' | 'lowtable' | 'punchbag';
-export interface FurnDef { key: string; slot: Slot; tier: number; price: number; name: Record<Lang, string> }
+type Slot = 'bed' | 'sofa' | 'tv' | 'table' | 'fridge' | 'washer' | 'shelf' | 'wardrobe' | 'mirror' | 'lamp' | 'rug' | 'plant' | 'treadmill' | 'safe' | 'lowtable' | 'punchbag'
+  | 'bath' | 'kitchen' | 'dining' | 'counter' | 'hanger' | 'display' | 'deco'; // 200차 욕실 · 주방 · 식탁 세트 · 상가 가구
+/** 조각 하나 [첫 칸에서 i, j, 너비, 깊이, 높이px, 그림 종류, 변형] */
+type Piece = [number, number, number, number, number, string, number];
+export interface FurnDef {
+  key: string; slot: Slot; tier: number; price: number; name: Record<Lang, string>;
+  /** 200차: 'shop' = 상가 가구 (계약한 상가에만 놓고, 같은 것을 여러 개 산다) */
+  use?: 'shop';
+  /** 200차 가구점의 묶음 (세트 · 욕실 · 주방 · 식탁 · 계산대 · 행거 · 진열대) */
+  cat?: 'set' | 'bath' | 'kitchen' | 'dining' | 'counter' | 'hanger' | 'display';
+  /** 200차 여러 조각으로 된 세트: 첫 조각이 자리의 기준 · at 은 처음 자리 */
+  pieces?: Piece[]; at?: [number, number];
+}
 const N = (ko: string, th: string, en: string) => ({ ko, th, en });
 export const FURN: FurnDef[] = [
   { key: 'mattress', slot: 'bed', tier: 1, price: 4500, name: N('바닥 매트리스', 'ที่นอนปูพื้น', 'Floor mattress') },
@@ -36,12 +61,52 @@ export const FURN: FurnDef[] = [
   { key: 'treadmill', slot: 'treadmill', tier: 1, price: 45000, name: N('러닝머신', 'ลู่วิ่ง', 'Treadmill') },
   { key: 'punchbag', slot: 'punchbag', tier: 1, price: 6000, name: N('샌드백', 'กระสอบทราย', 'Punching bag') },
   { key: 'safe', slot: 'safe', tier: 1, price: 95000, name: N('대형 금고', 'ตู้เซฟขนาดใหญ่', 'Large safe') },
+  // ── 200차 집 세트: 욕실 · 주방 크기별 셋 · 식탁과 의자 묶음 (깔린 타일 위에 놓이는 열린 욕실)
+  { key: 'bathL', slot: 'bath', tier: 1, cat: 'bath', price: 180000, name: N('큰 욕실 세트 (욕조 · 샤워 · 세면대 · 변기)', 'ชุดห้องน้ำใหญ่ (อ่าง · ฝักบัว · อ่างล้างหน้า · ส้วม)', 'Large bathroom set (tub · shower · vanity · toilet)'),
+    at: [1, 7], pieces: [[0, 0, 4, 3, 1, 'tiles', 0], [0, 0, 2, 1, 18, 'tub', 0], [3, 0, 1, 2, 60, 'shower', 0], [0, 2, 1, 1, 60, 'vanity', 0], [3, 2, 1, 1, 30, 'toilet', 0], [2, 2, 1, 1, 26, 'towelrack', 0]] },
+  { key: 'bathM', slot: 'bath', tier: 1, cat: 'bath', price: 85000, name: N('보통 욕실 세트 (샤워 · 세면대 · 변기)', 'ชุดห้องน้ำกลาง (ฝักบัว · อ่างล้างหน้า · ส้วม)', 'Standard bathroom set (shower · vanity · toilet)'),
+    at: [1, 8], pieces: [[0, 0, 3, 2, 1, 'tiles', 0], [0, 0, 1, 1, 60, 'shower', 0], [1, 0, 1, 1, 60, 'vanity', 0], [2, 0, 1, 1, 30, 'toilet', 0]] },
+  { key: 'bathS', slot: 'bath', tier: 1, cat: 'bath', price: 32000, name: N('아주 작은 욕실 세트 (샤워 · 변기)', 'ชุดห้องน้ำเล็กมาก (ฝักบัว · ส้วม)', 'Tiny bathroom set (shower · toilet)'),
+    at: [1, 9], pieces: [[0, 0, 2, 2, 1, 'tiles', 0], [0, 0, 1, 1, 60, 'shower', 0], [1, 0, 1, 1, 30, 'toilet', 0]] },
+  { key: 'kitchenL', slot: 'kitchen', tier: 1, cat: 'kitchen', price: 240000, name: N('큰 주방 세트 (조리대 · 냉장고 · 아일랜드)', 'ชุดครัวใหญ่ (เคาน์เตอร์ · ตู้เย็น · ไอส์แลนด์)', 'Large kitchen set (counter · fridge · island)'),
+    at: [2, 3], pieces: [[0, 0, 4, 1, 24, 'kitchen', 1], [4, 0, 1, 1, 56, 'fridge', 0], [1, 2, 2, 1, 22, 'island', 1]] },
+  { key: 'kitchenM', slot: 'kitchen', tier: 1, cat: 'kitchen', price: 120000, name: N('보통 주방 세트 (조리대 · 냉장고)', 'ชุดครัวกลาง (เคาน์เตอร์ · ตู้เย็น)', 'Standard kitchen set (counter · fridge)'),
+    at: [2, 3], pieces: [[0, 0, 3, 1, 24, 'kitchen', 1], [3, 0, 1, 1, 56, 'fridge', 0]] },
+  { key: 'kitchenS', slot: 'kitchen', tier: 1, cat: 'kitchen', price: 45000, name: N('작은 주방 세트 (두 칸 조리대)', 'ชุดครัวเล็ก (เคาน์เตอร์สองช่อง)', 'Compact kitchen set (two-unit counter)'),
+    at: [2, 3], pieces: [[0, 0, 2, 1, 24, 'kitchen', 0]] },
+  { key: 'dining4', slot: 'dining', tier: 1, cat: 'dining', price: 26000, name: N('4인 식탁 세트', 'ชุดโต๊ะอาหาร 4 ที่นั่ง', 'Four-seat dining set'),
+    at: [6, 5], pieces: [[0, 0, 2, 1, 16, 'table', 1], [0, -1, 1, 1, 12, 'chair', 0], [1, -1, 1, 1, 12, 'chair', 1], [0, 1, 1, 1, 12, 'chair', 0], [1, 1, 1, 1, 12, 'chair', 1]] },
+  { key: 'dining6', slot: 'dining', tier: 2, cat: 'dining', price: 58000, name: N('6인 대리석 식탁 세트', 'ชุดโต๊ะอาหารหินอ่อน 6 ที่นั่ง', 'Six-seat marble dining set'),
+    at: [5, 5], pieces: [[0, 0, 3, 1, 16, 'mtable', 1], [0, -1, 1, 1, 12, 'chair', 0], [1, -1, 1, 1, 12, 'chair', 1], [2, -1, 1, 1, 12, 'chair', 0], [0, 1, 1, 1, 12, 'chair', 1], [1, 1, 1, 1, 12, 'chair', 0], [2, 1, 1, 1, 12, 'chair', 1]] },
+  // ── 200차 상가 가구: 계산대 · 물건 종류별 행거와 진열대 · 손님 자리 (같은 것을 여러 개)
+  { key: 'scounter', slot: 'counter', tier: 1, cat: 'counter', use: 'shop', price: 18000, name: N('계산대', 'เคาน์เตอร์คิดเงิน', 'Checkout counter'), at: [5, 3], pieces: [[0, 0, 3, 1, 22, 'counter', 0]] },
+  { key: 'slongcounter', slot: 'counter', tier: 2, cat: 'counter', use: 'shop', price: 34000, name: N('긴 바 카운터', 'เคาน์เตอร์บาร์ยาว', 'Long bar counter'), at: [4, 3], pieces: [[0, 0, 5, 1, 22, 'counter', 0]] },
+  { key: 'shanger', slot: 'hanger', tier: 1, cat: 'hanger', use: 'shop', price: 4500, name: N('옷 행거', 'ราวแขวนเสื้อ', 'Clothing rack'), at: [2, 5], pieces: [[0, 0, 1, 2, 40, 'rack', 0]] },
+  { key: 'shangerw', slot: 'hanger', tier: 2, cat: 'hanger', use: 'shop', price: 7500, name: N('긴 옷 행거', 'ราวแขวนเสื้อยาว', 'Long clothing rack'), at: [2, 5], pieces: [[0, 0, 1, 3, 40, 'rack', 1]] },
+  { key: 'sshoes', slot: 'hanger', tier: 1, cat: 'hanger', use: 'shop', price: 9000, name: N('신발 진열대', 'ชั้นวางรองเท้า', 'Shoe rack'), at: [1, 5], pieces: [[0, 0, 1, 2, 34, 'shoerack', 0]] },
+  { key: 'sshelf', slot: 'display', tier: 1, cat: 'display', use: 'shop', price: 8500, name: N('벽 선반 진열대', 'ชั้นวางติดผนัง', 'Wall shelf'), at: [1, 1], pieces: [[0, 0, 3, 1, 44, 'shelf', 3]] },
+  { key: 'sglass', slot: 'display', tier: 2, cat: 'display', use: 'shop', price: 26000, name: N('유리 진열장 (보석 · 시계)', 'ตู้โชว์กระจก (เครื่องประดับ · นาฬิกา)', 'Glass case (jewelry · watches)'), at: [5, 6], pieces: [[0, 0, 2, 1, 28, 'glasscase', 0]] },
+  { key: 'sisland', slot: 'display', tier: 1, cat: 'display', use: 'shop', price: 14000, name: N('가운데 진열 탁자', 'โต๊ะวางสินค้ากลางร้าน', 'Center display table'), at: [6, 5], pieces: [[0, 0, 2, 2, 22, 'island', 0]] },
+  { key: 'sbakery', slot: 'display', tier: 1, cat: 'display', use: 'shop', price: 6000, name: N('빵 · 과자 진열대', 'ชั้นโชว์ขนม', 'Pastry display'), at: [8, 6], pieces: [[0, 0, 2, 1, 18, 'display', 0]] },
+  { key: 'scooler', slot: 'display', tier: 1, cat: 'display', use: 'shop', price: 22000, name: N('음료 냉장고', 'ตู้แช่เครื่องดื่ม', 'Drinks cooler'), at: [12, 1], pieces: [[0, 0, 1, 1, 56, 'fridge', 1]] },
+  { key: 'scafe', slot: 'dining', tier: 1, cat: 'dining', use: 'shop', price: 7000, name: N('손님 테이블 (의자 둘)', 'โต๊ะลูกค้า (เก้าอี้สองตัว)', 'Guest table (two chairs)'), at: [3, 8], pieces: [[0, 0, 1, 1, 18, 'bistro', 0], [-1, 0, 1, 1, 12, 'chair', 0], [1, 0, 1, 1, 12, 'chair', 1]] },
+  { key: 'splant', slot: 'deco', tier: 1, cat: 'display', use: 'shop', price: 2500, name: N('큰 화분', 'กระถางต้นไม้ใหญ่', 'Large potted plant'), at: [12, 8], pieces: [[0, 0, 1, 1, 44, 'potpalm', 0]] },
+  { key: 'srug', slot: 'deco', tier: 1, cat: 'display', use: 'shop', price: 12000, name: N('매장 깔개', 'พรมหน้าร้าน', 'Shop floor rug'), at: [5, 5], pieces: [[0, 0, 3, 3, 1, 'rug', 2]] },
 ];
-export const furnByKey = (k: string) => FURN.find((f) => f.key === k);
+/** 200차 여러 개 산 상가 가구는 'shanger~2' 처럼 번호를 붙여 따로 놓는다 */
+export const baseKey = (k: string) => k.split('~')[0];
+/** 가진 가구 목록(같은 것이 여럿일 수 있다) → 놓을 수 있는 하나하나의 열쇠 */
+export function instKeys(own: string[]): string[] {
+  const n = new Map<string, number>(), out: string[] = [];
+  for (const k of own) { const c = (n.get(k) ?? 0) + 1; n.set(k, c); out.push(c === 1 ? k : `${k}~${c}`); }
+  return out;
+}
+export const furnByKey = (k: string) => { const b = baseKey(k); return FURN.find((f) => f.key === b); };
 
 /** 방(W×H) 안의 자리마다 가구 한 점 — [i, j, w, d, 높이px, 그림 종류, 변형] (뒤 두 벽은 i=0 · j=0, 나가는 문은 앞 가운데) */
 function spotOf(f: FurnDef, W: number, H: number): [number, number, number, number, number, string, number][] {
   const x1 = W - 2, y1 = H - 2;
+  if (f.pieces) { const [ai, aj] = f.at ?? [1, 1]; return f.pieces.map((p) => [p[0] + ai, p[1] + aj, p[2], p[3], p[4], p[5], p[6]]); } // 200차 세트
   switch (f.slot) {
     case 'bed': return [[W - 4, 1, 2, 3, f.tier === 1 ? 4 : 16, f.tier === 1 ? 'futon' : f.tier === 3 ? 'kbed' : 'vbed', 0]];
     case 'sofa': return [[4, 5, 1, 3, 14, 'homesofa', f.tier === 2 ? 1 : 0]];
@@ -59,6 +124,7 @@ function spotOf(f: FurnDef, W: number, H: number): [number, number, number, numb
     case 'treadmill': return [[9, 8, 2, 1, 26, 'treadmill', 0]];
     case 'punchbag': return [[12, 8, 1, 1, 60, 'punchbag', 0]];
     case 'safe': return [[14, 4, 1, 1, 26, 'safe', 0]]; // 56차: 침실 안 (오른쪽 앞은 테라스)
+    default: return [[1, 1, 1, 1, 12, 'plant', 0]];
   }
 }
 /** 가진 가구 중 자리마다 가장 좋은 것 */
@@ -71,7 +137,7 @@ export function bestFurn(owned: string[]): FurnDef[] {
 export const HUT_W = 20, HUT_H = 13;
 /** 오두막에서 가구를 둘 수 없는 붙박이 자리 [i, j, w, d, 이름 열쇠] — 부엌 · 욕실(벽 포함) · 침실 반쪽 벽 · 테라스 */
 export function hutFixed(W = HUT_W, H = HUT_H): [number, number, number, number, 'kitchen' | 'bath' | 'wall' | 'terrace'][] {
-  return [[1, 1, 3, 1, 'kitchen'], [9, 1, 5, 5, 'bath'], [14, 6, 2, 1, 'wall'], [14, 7, W - 15, H - 8, 'terrace']];
+  return [[1, 1, 3, 1, 'kitchen'], [9, 1, 5, 5, 'bath'], [14, 7, W - 15, H - 8, 'terrace']];
 }
 /** 옮긴 자리가 벽 밖 · 붙박이 · 문 앞 · 다른 가구와 겹치면 그 가구는 제자리로 (예전 14×11 오두막에서 옮겨 둔 자리도 여기서 걸러진다) */
 export function cleanHutPos(owned: string[], pos: Record<string, [number, number]>, W = HUT_W, H = HUT_H) {
@@ -102,22 +168,25 @@ export function furnRects(f: FurnDef, i: number, j: number, W = HUT_W, H = HUT_H
 export function defaultAnchor(f: FurnDef, W = HUT_W, H = HUT_H): [number, number] { const s = spotOf(f, W, H)[0]; return [s[0], s[1]]; }
 const ov = (a: { i: number; j: number; w: number; d: number }, b: { i: number; j: number; w: number; d: number }) => a.i < b.i + b.w && b.i < a.i + a.w && a.j < b.j + b.d && b.j < a.j + a.d;
 /** 놓을 수 있나: 벽 안 · 붙박이(부엌 · 욕실 · 테라스) 밖 · 문 매트와 그 앞 칸 비움 · 다른 가구와 안 겹침 (깔개는 깔개끼리만 겹치지 않으면 된다) */
-export function placeFits(rs: PRect[], taken: PRect[], W = HUT_W, H = HUT_H) {
-  const fixed = hutFixed(W, H), di = Math.floor(W / 2), dj = H - 2;
+export type Fixed = [number, number, number, number, string][];
+/** 200차 상가: 붙박이 없이 빈 바닥 (문 앞만 비운다) */
+export const SHOP_W = 14, SHOP_H = 11;
+export function placeFits(rs: PRect[], taken: PRect[], W = HUT_W, H = HUT_H, fixedIn?: Fixed) {
+  const fixed = fixedIn ?? hutFixed(W, H), di = Math.floor(W / 2), dj = H - 2;
   return rs.every((r) => r.i >= 1 && r.j >= 1 && r.i + r.w <= W - 1 && r.j + r.d <= H - 1
     && !fixed.some((x) => ov(r, { i: x[0], j: x[1], w: x[2], d: x[3] }))
     && !ov(r, { i: di, j: dj - 1, w: 1, d: 2 })
     && !taken.some((t) => (t.h <= 2) === (r.h <= 2) && ov(r, t)));
 }
 /** 설치한 가구만 방에 놓는다 (부엌은 처음부터 붙박이) — 놓인 조각들을 돌려준다 */
-export function furnishPlaced(place: Place, W: number, H: number, put: (i: number, j: number, w: number, d: number, h: number, kind: string, v?: number) => void) {
-  put(1, 1, 3, 1, 24, 'kitchen', 0);
+export function furnishPlaced(place: Place, W: number, H: number, put: (i: number, j: number, w: number, d: number, h: number, kind: string, v?: number) => void, shop = false) {
+  if (!shop) put(1, 1, 3, 1, 24, 'kitchen', 0);
   const taken: PRect[] = [];
   for (const [k, a] of Object.entries(place)) {
     const f = furnByKey(k);
-    if (!f || !a) continue;
+    if (!f || !a || (shop ? f.use !== 'shop' : f.use === 'shop')) continue; // 200차 상가 가구는 상가에만 · 집 가구는 집에만
     const rs = furnRects(f, a[0], a[1], W, H);
-    if (!placeFits(rs, taken, W, H)) continue;
+    if (!placeFits(rs, taken, W, H, shop ? [] : undefined)) continue;
     taken.push(...rs);
     for (const r of rs) put(r.i, r.j, r.w, r.d, r.h, r.kind, r.v);
   }
