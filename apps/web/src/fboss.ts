@@ -12,6 +12,30 @@ export const FB_HIT = 2.4, BOSS_HIT = 2.6;
 /** 126차 범위 공격(보스 기술 · 불길)은 빗나가도 이만큼 스친다 */
 export const SPLASH = 0.3;
 /**
+ * 201차 기술이 겹치지 않게: 표식이 다 떨어지기까지 걸리는 초(돌진은 몸이 닿기까지) — 이 동안(+ 숨 돌릴 틈 PAT_GAP)은
+ * 같은 보스도, 곁(18칸)의 다른 보스도 새 기술을 시작하지 않는다. 예전엔 공대 인시토르처럼 자주 쓰는 보스 · 곁에 선 두 보스의 붉은 표식이 한꺼번에 깔렸다
+ */
+export const PAT_DUR: Record<FbPattern, number> = { ring: 1.25, charge: 1.4, pull: 1.3, leap: 1.15, coins: 1.3, pillars: 1.15, summon: 1.0, rain: 2.1, slam: 0.95 };
+export const PAT_GAP = 0.6, PAT_NEAR = 18;
+/** 201차: 다음 기술 — 바로 전에 쓴 기술은 고르지 않는다 (기술이 하나뿐이면 그것) */
+export function pickPattern(def: FbDef, last?: string, rnd: () => number = Math.random): FbPattern {
+  const pool = def.patterns.length > 1 && last ? def.patterns.filter((p) => p !== last) : def.patterns;
+  return pool[Math.floor(rnd() * pool.length)] ?? def.patterns[0];
+}
+/**
+ * 201차: 여러 곳에 떨어지는 기술(동전 · 기둥 · 재의 비)의 자리 — 첫 자리는 노리는 사람 발밑, 나머지는 서로 · avoid(이미 깔린 표식)와 겹치지 않게.
+ * 넓이 안에서 자리를 못 찾으면 조금 넓혀 보고, 그래도 없으면 그 하나는 빼고 떨어뜨린다
+ */
+export function spreadSpots(cx: number, cy: number, n: number, spread: number, r: number, avoid: [number, number, number][] = [], rnd: () => number = Math.random): [number, number][] {
+  const out: [number, number][] = [[cx, cy]];
+  const ok = (x: number, y: number) => out.every(([a, b]) => Math.hypot(x - a, y - b) >= 2 * r + 0.3) && avoid.every(([a, b, rr]) => Math.hypot(x - a, y - b) >= r + rr + 0.3);
+  for (let k = 0; k < n; k++) for (let tries = 0; tries < 36; tries++) {
+    const s = spread * (tries < 12 ? 1 : tries < 24 ? 1.3 : 1.6), x = cx + (rnd() - 0.5) * s, y = cy + (rnd() - 0.5) * s;
+    if (ok(x, y)) { out.push([x, y]); break; }
+  }
+  return out;
+}
+/**
  * 45차 층주의 기술 (필드 보스와 같은 틀). 1층 아쉬갈은 환생 전 마지막 관문 — 기술 여덟, 체력이 반 아래면 성을 내어 더 자주 쓴다.
  * hp · loot · deed는 쓰지 않는다 (층주 값은 MONSTERS)
  */

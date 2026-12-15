@@ -121,7 +121,13 @@ export const rBid = (id: string, amount: number, myNet: string, myName: string) 
 export const rExtend = (id: string) => act('hm_rental_extend', { p_id: id, p_nonce: nonce() });
 export async function rEnd(id: string): Promise<RRes> { const d = await act('hm_rental_end', { p_id: id }); if (d.ok) put(null, id); return d; }
 export const rReport = (id: string, reason: string) => act('hm_rental_report', { p_id: id, p_reason: reason.slice(0, 300) });
-export const rGAdd = (id: string, key: string, cage: 'real' | 'hell', qty: number, pb: number, tab: number, name: string, cur: 'cash' | 'note' = 'cash') => act('hm_rental_gitem_add', { p_id: id, p_key: key, p_cage: cage, p_qty: qty, p_pb: pb, p_tab: tab, p_name: name, p_cur: cur });
+export const rGAdd = async (id: string, key: string, cage: 'real' | 'hell', qty: number, pb: number, tab: number, name: string, cur: 'cash' | 'note' = 'cash') => {
+  const base = { p_id: id, p_key: key, p_cage: cage, p_qty: qty, p_pb: pb, p_tab: tab, p_name: name };
+  const res = await act('hm_rental_gitem_add', { ...base, p_cur: cur });
+  // 201차: 서버 DB가 아직 200차 함수(p_cur 없음)이면 현실 돈 상품은 예전 식으로 올린다 — 노전 값은 DB 적용 뒤부터
+  if (!res.ok && res.error === 'off' && cur === 'cash' && !MOCK) return act('hm_rental_gitem_add', base);
+  return res;
+};
 export const rGDel = (id: string, gid: string) => act('hm_rental_gitem_del', { p_id: id, p_gid: gid });
 export async function rBuy(id: string, gid: string, qty: number, myName: string): Promise<RRes> { const d = await call('hm_rental_buy', { p_id: id, p_gid: gid, p_qty: qty, p_name: myName, p_nonce: nonce() }); listAt = 0; return { ...(d as RRes), ok: d.ok !== false }; }
 export async function rMail(): Promise<Mail[]> {

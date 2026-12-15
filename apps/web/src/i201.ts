@@ -13,7 +13,7 @@ interface T201 {
   endBack: string; endNoBack: string;
   /** 노숙 계절 대사 (어른 · 아이) */
   rough: Record<Season, string[]>; roughKid: Record<Season, string[]>;
-  /** 하수구 흰 악어 */
+  /** 하수구 흰 악어 — 말을 하지 않는다: 몸짓만 괄호 속 설명으로 (201차 다시) */
   gatorIdle: string[]; gatorFight: string[]; gatorHurt: string[];
   /** 싸움을 피하는 행인 — 필드 보스 · 무기 싸움 */
   panicBoss: string[]; panicArmed: string[];
@@ -52,9 +52,9 @@ const KO: T201 = {
     winter: ['엄마, 저 아저씨 춥겠다.', '눈사람 되면 어떡해?'], spring: ['아저씨 꽃구경하다 잠들었어?'], summer: ['엄마, 저 사람 더워서 자는 거야?'], autumn: ['낙엽 이불이다!'],
     hot: ['엄마, 바닥 뜨겁지 않아?'], rain: ['비 맞으면 감기 걸리는데…'], cool: ['저 사람 이불 없어?'],
   },
-  gatorIdle: ['…쉬익. 위는 너무 밝아.', '배수구 냄새가 그리워.', '누가 날 변기에 버렸지. 기억하고 있어.', '쥐는 질려. 다른 게 먹고 싶어.', '여긴 내 구역이야. 맨홀 뚜껑 세 개만큼.'],
-  gatorFight: ['물러서, 털 난 것.', '이빨 하나에 한 입이야.', '하수구로 끌고 내려가 주지.', '쉬이이익!', '네 냄새, 잊지 않아.'],
-  gatorHurt: ['…비늘이 깨졌어.', '물… 물이 필요해.', '아래로… 아래로 가야 해.'],
+  gatorIdle: ['(악어가 하수구 냄새를 맡는다)', '(악어가 눈만 내놓고 지켜본다)', '(악어가 꼬리를 천천히 끈다)', '(악어가 맨홀 뚜껑 곁에 몸을 붙인다)', '(악어가 쉭 하고 숨을 내뱉는다)'],
+  gatorFight: ['(악어가 노려본다)', '(악어가 이빨을 드러낸다)', '(악어가 몸을 낮춘다)', '(악어가 쉭쉭거린다)', '(악어가 꼬리로 바닥을 친다)'],
+  gatorHurt: ['(악어의 비늘이 갈라졌다)', '(악어가 숨을 거칠게 몰아쉰다)', '(악어가 하수구 쪽으로 눈을 돌린다)'],
   panicBoss: ['꺄아악! 괴물이다!', '뛰어! 저리 가!', '경찰 불러! 아니, 군대를 불러!', '애들 데리고 도망가!', '저게 뭐야, 저게 뭐냐고!', '살려 주세요!'],
   panicArmed: ['칼이다! 피해!', '무기 들었어, 저리 가!', '싸움 났다, 비켜요!', '어머, 어머! 저쪽으로 가!', '휘말리면 끝이야, 돌아가!', '누가 경찰 좀 불러요!'],
   gForm: { title: '게임 상품 진열', qty: '수량', price: '한 개 값', cur: '받을 돈', cash: '현실 돈', note: '노전', tab: '분류', go: '진열하기', noteHint: '노전으로 팔린 값은 지옥 은행 통장으로 들어옵니다.', cashHint: '현실 돈으로 팔린 값은 이 도시 은행 통장으로 들어옵니다.', stock: '진열하면 보관 우리에서 빠지고, 내리면 남은 수량이 돌아옵니다. 팔리면 수수료 {fee}%를 뗍니다.' },
@@ -92,9 +92,9 @@ const TH: T201 = {
     winter: ['แม่ คุณลุงคนนั้นหนาวแน่เลย'], spring: ['คุณลุงหลับตอนดูดอกไม้เหรอ'], summer: ['แม่ เขาร้อนจนหลับเหรอ'], autumn: ['ผ้าห่มใบไม้!'],
     hot: ['แม่ พื้นไม่ร้อนเหรอ'], rain: ['โดนฝนเดี๋ยวก็ไม่สบาย'], cool: ['เขาไม่มีผ้าห่มเหรอ'],
   },
-  gatorIdle: ['…ฟู่ ข้างบนสว่างเกินไป', 'คิดถึงกลิ่นท่อระบายน้ำ', 'มีคนทิ้งข้าลงชักโครก ข้าจำได้', 'กินหนูจนเบื่อแล้ว', 'ที่นี่เขตข้า กว้างเท่าฝาท่อสามฝา'],
-  gatorFight: ['ถอยไป เจ้าตัวมีขน', 'ฟันซี่เดียวก็หนึ่งคำ', 'จะลากลงท่อไปด้วยกัน', 'ฟู่ววว!', 'กลิ่นแก ข้าจำไว้แล้ว'],
-  gatorHurt: ['…เกล็ดแตกแล้ว', 'น้ำ… ต้องการน้ำ', 'ต้องลงไป… ลงไปข้างล่าง'],
+  gatorIdle: ['(จระเข้ดมกลิ่นท่อระบายน้ำ)', '(จระเข้โผล่แค่ตาเฝ้ามอง)', '(จระเข้ลากหางช้า ๆ)', '(จระเข้แนบตัวข้างฝาท่อ)', '(จระเข้พ่นลมฟู่)'],
+  gatorFight: ['(จระเข้จ้องเขม็ง)', '(จระเข้แยกเขี้ยว)', '(จระเข้ย่อตัวต่ำ)', '(จระเข้ขู่ฟู่ ๆ)', '(จระเข้ฟาดหางกับพื้น)'],
+  gatorHurt: ['(เกล็ดจระเข้แตก)', '(จระเข้หอบหายใจแรง)', '(จระเข้หันไปมองทางท่อ)'],
   panicBoss: ['กรี๊ด! สัตว์ประหลาด!', 'วิ่ง! หนีไป!', 'เรียกตำรวจ! ไม่สิ เรียกทหาร!', 'พาเด็ก ๆ หนีไป!', 'นั่นมันอะไรน่ะ!', 'ช่วยด้วย!'],
   panicArmed: ['มีด! หลบไป!', 'มีอาวุธ ถอยไป!', 'ตีกันแล้ว หลีกหน่อย!', 'ตายแล้ว ไปทางนั้น!', 'โดนลูกหลงตายแน่ อ้อมไป!', 'ใครก็ได้เรียกตำรวจ!'],
   gForm: { title: 'วางสินค้าในเกม', qty: 'จำนวน', price: 'ราคาต่อชิ้น', cur: 'รับเป็น', cash: 'เงินโลกจริง', note: 'โอบอล', tab: 'หมวด', go: 'วางขาย', noteHint: 'ขายได้เป็นโอบอล เงินเข้าบัญชีธนาคารนรก', cashHint: 'ขายได้เป็นเงินจริง เงินเข้าบัญชีธนาคารเมืองนี้', stock: 'วางขายแล้วของจะออกจากกรงเก็บของ ถ้าเอาลงจะคืนจำนวนที่เหลือ เมื่อขายได้หักค่าธรรมเนียม {fee}%' },
@@ -132,9 +132,9 @@ const EN: T201 = {
     winter: ['Mom, that man must be cold.'], spring: ['Did he fall asleep looking at flowers?'], summer: ['Is he sleeping because it\'s hot?'], autumn: ['A leaf blanket!'],
     hot: ['Isn\'t the ground hot?'], rain: ['He\'ll get sick in the rain…'], cool: ['Doesn\'t he have a blanket?'],
   },
-  gatorIdle: ['…hsss. It\'s too bright up here.', 'I miss the smell of the drains.', 'Somebody flushed me. I remember.', 'I\'m sick of rats.', 'This is my turf. Three manhole covers wide.'],
-  gatorFight: ['Back off, furry thing.', 'One tooth, one bite.', 'I\'ll drag you down the drain.', 'Hssssss!', 'I won\'t forget your smell.'],
-  gatorHurt: ['…my scales cracked.', 'Water… I need water.', 'Down… I have to get down.'],
+  gatorIdle: ['(The gator sniffs at the drain)', '(The gator watches with only its eyes showing)', '(The gator drags its tail slowly)', '(The gator presses against a manhole cover)', '(The gator lets out a hiss)'],
+  gatorFight: ['(The gator glares)', '(The gator bares its teeth)', '(The gator crouches low)', '(The gator hisses)', '(The gator slaps its tail on the ground)'],
+  gatorHurt: ['(The gator\'s scales crack)', '(The gator breathes hard)', '(The gator eyes the drain)'],
   panicBoss: ['Aaah! A monster!', 'Run! Get away!', 'Call the police! No — call the army!', 'Grab the kids and run!', 'What is that thing?!', 'Help!'],
   panicArmed: ['A knife! Get back!', 'He\'s armed — move!', 'Fight! Out of the way!', 'Oh no — this way!', 'Don\'t get caught in it, go around!', 'Someone call the police!'],
   gForm: { title: 'List a game item', qty: 'Quantity', price: 'Price each', cur: 'Paid in', cash: 'Cash', note: 'Obols', tab: 'Category', go: 'List it', noteHint: 'Sales in obols go to your Hell bank account.', cashHint: 'Cash sales go to this city\'s bank account.', stock: 'Listed items leave your storage cage; unlisting returns what\'s left. Sales carry a {fee}% fee.' },

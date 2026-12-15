@@ -29,7 +29,7 @@ import { type Look } from './character.ts';
 import { beastHand } from './passgfx.ts';
 import { DOT_VENDORS, hellVendorLook, GOAT_KING_WALK, type DotVendor } from './sprites.ts';
 import { dropCfg, realDropCfg, fbShardRate, featherRate } from './gamecfg.ts';
-import { FB, BOSS_SK, FB_HIT, BOSS_HIT, SPLASH, FORMLESS_BODIES, type FbDef, type FbPattern } from './fboss.ts';
+import { FB, BOSS_SK, FB_HIT, BOSS_HIT, SPLASH, FORMLESS_BODIES, PAT_DUR, PAT_GAP, PAT_NEAR, pickPattern, spreadSpots, type FbDef, type FbPattern } from './fboss.ts';
 import { GRETE_LOOK, CLAVIS_LOOK, FIREFLY_LOOK, LUKA_LOOK, TEMPO_LOOK, MOLLO_LOOK, DEMON_MERCHANT_LOOKS, NAMELESS_LOOK, REGAL_LOOK, STARCOUNTER_LOOK, OREMET_LOOK, DOG_LOOKS, GOAT_LOOK, MISS_HWANG, HWANGHON, TALUS_LOOK, MASKGIRL_LOOK, YELLOW_WING_LOOK, KALDREK_LOOK, OBOLO_LOOK, NOEUL_LOOK, MARI_LOOK, yunaeLook, PONCHO_DEMON, REAPER_LOOK, charSet, frameOf, artDensity, mirrorFrameOf, applyFrame, dirFromTile, turnedDir, DIRS, auraFor, makeAuraSprite, ANIM_FPS, IMPACT, TWO, type CharSet, type Dir, type Anim, type Frame, BODY_K } from './sprites.ts';
 import { warmFires } from './warm183.ts';
 import { HELL_TEMP, COLD_AT } from './temp.ts';
@@ -492,6 +492,8 @@ interface Walker {
   sayT?: number; panicAt?: { x: number; y: number; boss: boolean };
   fb?: string; // 31차 필드 보스 열쇠 (mafiaboss · bkkeater · rokk · gulon · merk · ferron)
   fbT?: number; // 다음 큰 공격까지
+  /** 201차 바로 전에 쓴 기술 · 그 기술이 다 떨어지는 때(this.time) — 기술이 겹치지 않게 */
+  fbLast?: string; fbBusy?: number;
   evadeT?: number; // 91차: 자리로 돌아가는 동안(쫓기를 그만둔 괴물) — 맞지 않고 몸을 추스른다
   dash?: { fx: number; fy: number; tx: number; ty: number; t: number }; // 돌진 중
   helped?: boolean; // 29차: 행인과 싸우던 이 적을 내가 거들었다 (쓰러지면 선행)
@@ -6629,7 +6631,7 @@ export class WorldScene {
   private thinkFieldBoss(w: Walker, moving: boolean, dt: number): boolean {
     const def = FB[w.fb!];
     const p = this.player;
-    if (w.fb === 'gator' && this.realm === 'real') this.gatorSpeak(w, dt); // 201차: 하수구 흰 악어가 말을 한다
+    if (w.fb === 'gator' && this.realm === 'real') this.gatorSpeak(w, dt); // 201차: 하수구 흰 악어의 몸짓 (말은 하지 않는다 — 괄호 속 설명)
     const tg = w.target; // 97차: 내가 마을에 있어도, 싸우는 영혼과 싸우던 보스까지 돌아가던 것 — 노리는 상대의 자리로 본다
     if (tg && (this.inRest(tg.x, tg.y) || (Math.hypot(w.x - w.home[0], w.y - w.home[1]) > 18 && Math.hypot(tg.x - w.x, tg.y - w.y) > 3.7) || (tg === p && this.dead))) { // 101차: 바로 앞에서 맞서는 상대는 놓지 않는다
       this.leash(w, this.playerSide(tg));
@@ -6700,7 +6702,7 @@ export class WorldScene {
       }
     }
   }
-  /** 201차 하수구 흰 악어의 말: 거닐 땐 혼잣말 · 싸울 땐 위협 · 다치면 신음 (곁에 있을 때만 들린다) */
+  /** 201차 하수구 흰 악어의 몸짓: 거닐 땐 냄새를 맡거나 지켜보고 · 싸울 땐 노려보고 · 다치면 숨을 몰아쉰다 (곁에 있을 때만 · 괄호 속 설명) */
   private gatorSpeak(w: Walker, dt: number) {
     if ((w.sayT = (w.sayT ?? 2 + Math.random() * 4) - dt) > 0 || w.down > 0) return;
     const p = this.player, near = Math.hypot(p.x - w.x, p.y - w.y) < 12;
@@ -6776,10 +6778,14 @@ export class WorldScene {
     this.splash = 0;
     if (this.player.hp < hp0) { this.shakeT = Math.max(this.shakeT, 0.25); this.shakeA = Math.max(this.shakeA, 4); } // 130차: 막았거나 닿지 않았으면 흔들지 않는다
   }
-  private fbCast(w: Walker) {
+  /** 201차: 지금 땅에 깔린 보스 기술 (곁의 다른 보스는 이게 끝나야 시작한다) */
+  private fbLocks: { w: Walker; x: number; y: number; until: number }[] = [];
+  /** 기술 하나 — 다 떨어지기까지 걸리는 초를 돌려준다 */
+  private fbCast(w: Walker): number {
     const def = this.skillDef(w)!;
     const p = this.player;
-    const pat = def.patterns[Math.floor(Math.random() * def.patterns.length)];
+    const pat = pickPattern(def, w.fbLast); // 201차: 같은 기술을 잇따라 쓰지 않는다
+    w.fbLast = pat;
     const col = def.col;
     const inside = (x: number, y: number, r: number) => Math.hypot(p.x - x, p.y - y) <= r;
     w.path = [];
@@ -6834,9 +6840,8 @@ export class WorldScene {
         this.burst(tx, ty, col, 26);
       });
     } else if (pat === 'coins' || pat === 'pillars') {
-      const spots: [number, number][] = [[p.x, p.y]];
-      for (let k = 0; k < (pat === 'coins' ? 5 : 3); k++) spots.push([p.x + (Math.random() - 0.5) * 6, p.y + (Math.random() - 0.5) * 6]);
       const r = pat === 'coins' ? 1.0 : 1.2;
+      const spots = spreadSpots(p.x, p.y, pat === 'coins' ? 5 : 3, 6, r); // 201차: 자리끼리 겹치지 않게
       share(spots.map(([x, y]) => [x, y, r]), pat === 'coins' ? 1.3 : 1.15, pat === 'coins' ? 0.9 : 1.15);
       this.fbMark((g) => { for (const [x, y] of spots) this.fbRing(g, x, y, r, col); }, pat === 'coins' ? 1.3 : 1.15, () => {
         if (spots.some(([x, y]) => inside(x, y, r))) this.fbHitPlayer(w, pat === 'coins' ? 0.9 : 1.15);
@@ -6847,7 +6852,7 @@ export class WorldScene {
       const live = this.walkers.filter((x) => x.kid && x.summoned && x.down <= 0).length;
       const n = Math.max(0, Math.min(3, 6 - live));
       const spots: [number, number][] = [];
-      for (let k = 0; k < n; k++) { const to = randomWalkTileNear(this.zone, Math.floor(w.x), Math.floor(w.y), 3, ['lot', 'walk', 'soi', 'park']); if (to) spots.push(to); }
+      for (let k = 0; k < n * 4 && spots.length < n; k++) { const to = randomWalkTileNear(this.zone, Math.floor(w.x), Math.floor(w.y), 3, ['lot', 'walk', 'soi', 'park']); if (to && spots.every(([x, y]) => Math.hypot(x - to[0], y - to[1]) >= 1.5)) spots.push(to); } // 201차: 같은 칸에 둘이 일어나지 않게
       share(spots.map(([x, y]) => [x + 0.5, y + 0.5, 0.7]), 1.0, 0);
       this.fbMark((g) => { for (const [x, y] of spots) this.fbRing(g, x + 0.5, y + 0.5, 0.7, col); }, 1.0, () => {
         const m = MONSTERS[w.mdef?.key === 'ashgal' ? 'ashen' : floorDef(this.zone.hell?.floor ?? 1).monsters[0]];
@@ -6862,8 +6867,7 @@ export class WorldScene {
       });
     } else if (pat === 'rain') {
       // 하늘에서 불붙은 재가 쏟아진다: 내 둘레 일곱 곳에 차례로 떨어진다
-      const spots: [number, number][] = [[p.x, p.y]];
-      for (let k = 0; k < 6; k++) spots.push([p.x + (Math.random() - 0.5) * 7, p.y + (Math.random() - 0.5) * 7]);
+      const spots = spreadSpots(p.x, p.y, 6, 7, 1.1); // 201차: 떨어지는 자리끼리 겹치지 않게
       spots.forEach(([x, y], k) => {
         this.fbMark((g) => this.fbRing(g, x, y, 1.1, col), 1.0 + k * 0.18, () => { if (inside(x, y, 1.1)) this.fbHitPlayer(w, 0.7); this.burst(x, y, col, 10); });
         share([[x, y, 1.1]], 1.0 + k * 0.18, 0.7);
@@ -6874,6 +6878,7 @@ export class WorldScene {
       this.fbMark((g) => this.fbRing(g, cx, cy, 2.3, col), 0.95, () => { if (inside(cx, cy, 2.3)) this.fbHitPlayer(w, 1.4); this.burst(cx, cy, col, 18); });
       share([[cx, cy, 2.3]], 0.95, 1.4);
     }
+    return PAT_DUR[pat];
   }
   /** 불티·먼지 */
   private burst(x: number, y: number, col: number, n: number) {
@@ -6986,7 +6991,14 @@ export class WorldScene {
       // 45차: 기술 있는 층주는 체력이 반 아래면 성을 낸다 (더 자주 · 몸에 불길)
       const rage = !w.fb && w.hp < w.maxHp * 0.5;
       if (rage && !w.raged) { w.raged = true; this.bubble(w, (t().bossRage as Record<string, string>)[w.mdef?.key ?? ''] ?? '!'); if (w.target === this.player || Math.hypot(this.player.x - w.x, this.player.y - w.y) < 12) { this.shakeT = Math.max(this.shakeT, 0.6); this.shakeA = Math.max(this.shakeA, 7); } this.burst(w.x, w.y, sk.col, 40); sfx.gateOpen(); } // 130차: 멀리서 남이 싸우는 층주가 성을 내도 내 화면은 흔들리지 않는다
-      if (w.fbT <= 0 && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 9) { this.fbCast(w); w.fbT = sk.every * (rage ? 0.62 : 1) * (0.8 + Math.random() * 0.4); }
+      if (w.fbT <= 0 && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 9) {
+        // 201차: 내 기술이 아직 떨어지는 중이거나 · 곁의 다른 보스 기술이 깔려 있으면 조금 뒤로 (붉은 표식이 겹치지 않게)
+        if ((w.fbBusy ?? 0) > this.time || this.fbLocks.some((l) => l.w !== w && l.until > this.time && Math.hypot(l.x - w.x, l.y - w.y) < PAT_NEAR)) { w.fbT = 0.3; continue; }
+        const dur = this.fbCast(w);
+        w.fbBusy = this.time + dur + PAT_GAP;
+        this.fbLocks = this.fbLocks.filter((l) => l.until > this.time && l.w !== w); this.fbLocks.push({ w, x: w.x, y: w.y, until: w.fbBusy });
+        w.fbT = sk.every * (rage ? 0.62 : 1) * (0.8 + Math.random() * 0.4);
+      }
     }
   }
   /** 쓰러뜨렸다: 돈 · 희귀 전리품 · (지옥) 템브라 파편 · 경험치. 다시 나오는 때는 main이 정한다 */
@@ -7522,6 +7534,10 @@ export class WorldScene {
     if (w.down > 0 || w.bubble || (w.barkT ?? 0) > this.time || Math.random() > 0.38) return;
     if (w.cabAngry?.cab || (w.kind === 'thug' && w.title === t().cabDriver)) return; // 169차: 택시 기사는 제 말(요금 · 맞은 말)만 — 불량배 말('이 동네 처음이지?')을 하던 것
     w.barkT = this.time + 4 + Math.random() * 4;
+    if (w.fb && w.fb !== 'mafiaboss') { // 201차: 사람이 아닌 필드 보스는 사람 말(불량배 말)을 하지 않는다 — 악어는 몸짓만 괄호 속 설명으로
+      if (w.fb === 'gator') { const Y = X201[lang()], pool = hitter ? Y.gatorFight : Y.gatorHurt; this.bubble(w, pool[Math.floor(Math.random() * pool.length)]); }
+      return;
+    }
     const L = t() as unknown as Record<string, string[] | Record<string, string[]>>;
     const crook = w.kind === 'thug';
     const g = w.weak === 'drunk' ? 'drunk' : w.gang ?? (crook ? 'thug' : 'civ');
