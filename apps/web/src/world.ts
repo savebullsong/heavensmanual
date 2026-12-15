@@ -29,7 +29,7 @@ import { type Look } from './character.ts';
 import { beastHand } from './passgfx.ts';
 import { DOT_VENDORS, hellVendorLook, GOAT_KING_WALK, type DotVendor } from './sprites.ts';
 import { dropCfg, realDropCfg, fbShardRate, featherRate } from './gamecfg.ts';
-import { FB, BOSS_SK, FB_HIT, BOSS_HIT, SPLASH, FORMLESS_BODIES, PAT_DUR, PAT_GAP, PAT_NEAR, pickPattern, spreadSpots, type FbDef, type FbPattern } from './fboss.ts';
+import { FB, BOSS_SK, FB_HIT, BOSS_HIT, SPLASH, FORMLESS_BODIES, PAT_GAP, PAT_NEAR, pickPattern, spreadSpots, SKILLS, planSkill, skillHit, packPlan, unpackPlan, patDur, type FbDef, type FbPattern, type SkPlan, type SkFx, type SkMo, type SkillSpec } from './fboss.ts';
 import { GRETE_LOOK, CLAVIS_LOOK, FIREFLY_LOOK, LUKA_LOOK, TEMPO_LOOK, MOLLO_LOOK, DEMON_MERCHANT_LOOKS, NAMELESS_LOOK, REGAL_LOOK, STARCOUNTER_LOOK, OREMET_LOOK, DOG_LOOKS, GOAT_LOOK, MISS_HWANG, HWANGHON, TALUS_LOOK, MASKGIRL_LOOK, YELLOW_WING_LOOK, KALDREK_LOOK, OBOLO_LOOK, NOEUL_LOOK, MARI_LOOK, yunaeLook, PONCHO_DEMON, REAPER_LOOK, charSet, frameOf, artDensity, mirrorFrameOf, applyFrame, dirFromTile, turnedDir, DIRS, auraFor, makeAuraSprite, ANIM_FPS, IMPACT, TWO, type CharSet, type Dir, type Anim, type Frame, BODY_K } from './sprites.ts';
 import { warmFires } from './warm183.ts';
 import { HELL_TEMP, COLD_AT } from './temp.ts';
@@ -307,6 +307,11 @@ function tex(c: HTMLCanvasElement): Texture {
   return tx;
 }
 
+/** 201차 예전 기술의 몸짓 · 예비 시간 (표식이 깔리는 동안) */
+const LEGACY_MO: Partial<Record<FbPattern, SkMo>> = { ring: 'stomp', charge: 'lunge', pull: 'rear', leap: 'stomp', coins: 'throw', slam: 'swing', pillars: 'stomp', summon: 'cast', rain: 'cast' };
+const PAT_WIND: Partial<Record<FbPattern, number>> = { ring: 1.25, charge: 1.1, pull: 1.3, leap: 1.15, coins: 1.3, slam: 0.95, pillars: 1.15, summon: 1.0, rain: 1.0 };
+const SK_MOS = new Set<string>(['swing', 'tail', 'spin', 'rear', 'stomp', 'lunge', 'cast', 'throw']);
+const SK_FXS = new Set<string>(['slash', 'tail', 'fire', 'water', 'dust', 'ash', 'gold', 'thread', 'chain', 'frost', 'rot', 'paper', 'void', 'star', 'steam', 'flour', 'bullet', 'root', 'bell', 'clock', 'acid', 'swarm', 'spear', 'glass', 'bite', 'bog', 'ink']);
 /** 201차 우주새 간판은 그 도시 말로만 (예전엔 보는 사람의 언어 — 방콕 간판에 한국어가 걸렸다) */
 const COSMIC_LOCAL: Record<string, string> = { seoul: '우주새', bkk: 'นกจักรวาล', hk: '宇宙鳥', paris: 'Oiseau Cosmique', nyc: 'Cosmic Bird' };
 /** 201차 황색날개 날개의 흰 가장자리 */
@@ -494,6 +499,8 @@ interface Walker {
   fbT?: number; // 다음 큰 공격까지
   /** 201차 바로 전에 쓴 기술 · 그 기술이 다 떨어지는 때(this.time) — 기술이 겹치지 않게 */
   fbLast?: string; fbBusy?: number;
+  /** 201차 보스의 몸짓: 표식이 깔리는 동안(wind) 젖히고 · 웅크리고, 떨어지는 순간부터 rel 초 휘두르고 · 돌고 · 내리찍는다 (face 노리는 쪽 · 라디안) */
+  bmo?: { k: SkMo; t: number; wind: number; rel: number; face: number; hit?: boolean };
   evadeT?: number; // 91차: 자리로 돌아가는 동안(쫓기를 그만둔 괴물) — 맞지 않고 몸을 추스른다
   dash?: { fx: number; fy: number; tx: number; ty: number; t: number }; // 돌진 중
   helped?: boolean; // 29차: 행인과 싸우던 이 적을 내가 거들었다 (쓰러지면 선행)
@@ -6784,7 +6791,7 @@ export class WorldScene {
   private fbCast(w: Walker): number {
     const def = this.skillDef(w)!;
     const p = this.player;
-    const pat = pickPattern(def, w.fbLast); // 201차: 같은 기술을 잇따라 쓰지 않는다
+    const pat = pickPattern(def, w.fbLast, Math.random, Math.hypot(p.x - w.x, p.y - w.y)); // 201차: 같은 기술을 잇따라 쓰지 않고 · 닿는 기술부터
     w.fbLast = pat;
     const col = def.col;
     const inside = (x: number, y: number, r: number) => Math.hypot(p.x - x, p.y - y) <= r;
@@ -6799,6 +6806,9 @@ export class WorldScene {
     const shoutKey = w.fb ?? w.mdef?.key ?? '';
     const shouts = (w.fb ? (L.fbShout as Record<string, string[]>)[shoutKey] : (L.bossShout as Record<string, string[]>)[shoutKey]) ?? null;
     if (shouts?.length) this.bubble(w, shouts[def.patterns.indexOf(pat)] ?? shouts[0]);
+    const spec = SKILLS[pat];
+    if (spec) { this.castSkill(w, def, spec, share); return patDur(pat); } // 201차: 보스마다 제 기술
+    this.startMotion(w, LEGACY_MO[pat] ?? 'cast', PAT_WIND[pat] ?? 1.1, 0.35, Math.atan2(p.y - w.y, p.x - w.x)); // 201차: 예전 기술에도 몸짓
     if (pat === 'ring') {
       const cx = w.x, cy = w.y;
       this.fbMark((g) => this.fbRing(g, cx, cy, 3.2, col), 1.25, () => { if (inside(cx, cy, 3.2)) this.fbHitPlayer(w, 1.2); this.burst(cx, cy, col, 22); });
@@ -6878,7 +6888,269 @@ export class WorldScene {
       this.fbMark((g) => this.fbRing(g, cx, cy, 2.3, col), 0.95, () => { if (inside(cx, cy, 2.3)) this.fbHitPlayer(w, 1.4); this.burst(cx, cy, col, 18); });
       share([[cx, cy, 2.3]], 0.95, 1.4);
     }
-    return PAT_DUR[pat];
+    return patDur(pat);
+  }
+  // ───────────────────────── 201차 보스마다 제 기술: 표식 · 몸짓 · 효과 · 타는 땅 ─────────────────────────
+  /** 혼자 · 방장 기기의 보스: 표의 기술을 단계마다 땅에 깐다 (손님에게도 나눈다) */
+  private castSkill(w: Walker, def: FbDef, spec: SkillSpec, share: (rings: [number, number, number][], dur: number, mult: number, line?: [number, number, number, number]) => void) {
+    void share;
+    const p = this.player;
+    const plan = planSkill(spec, w.x, w.y, p.x, p.y, (x, y) => walkable(this.zone, Math.floor(x), Math.floor(y)) && !this.inRest(x, y));
+    const first = plan.stages[0]?.at ?? 1, last = plan.stages.reduce((m, st) => Math.max(m, st.at), first);
+    this.startMotion(w, spec.mo, first, Math.max(0.35, last - first + 0.3), plan.face);
+    plan.stages.forEach((st, k) => {
+      if (this.netRole === 'host' && this.mobOut?.event) { // 52차: 손님도 같은 표식을 본다
+        w.nid ??= ++this.nidSeq;
+        this.mobOut.event({ e: 'warn', sk: 1, id: w.nid, d: st.at, c: def.col, fx: st.fx ?? spec.fx, ...(k === 0 ? { mo: spec.mo, fc: Math.round(plan.face * 1000), rl: Math.round((last - first + 0.3) * 100) } : {}), dmg: Math.round(rand(def.dmg[0], def.dmg[1]) * st.mult * FB_HIT), ...packPlan(st) });
+      }
+      const dash = st.dash; // 돌진은 표식이 떨어지는 그 틀에 (게임 시간 — 느린 기기에서도 몸과 판정이 같이 간다)
+      this.skillStage(w, st, def.col, st.fx ?? spec.fx, (frac) => this.fbHitPlayer(w, st.mult * frac), (frac) => { const fw = this.mercWalker(); if (fw) this.hit(w, fw, Math.round(rand(def.dmg[0], def.dmg[1]) * st.mult * frac * FB_HIT), false, 'blunt'); },
+        dash ? () => { if (w.down <= 0 && !w.sprite.destroyed) w.dash = { fx: dash[0], fy: dash[1], tx: dash[2], ty: dash[3], t: 0 }; } : undefined);
+    });
+  }
+  /** 땅에 한 단계를 깔고, 떨어질 때 맞았는지 본다 (hit: 내 몸 · fam: 내 권속 — frac 1 = 온전히, 타는 땅은 조금씩) */
+  private skillStage(src: Walker | undefined, st: SkPlan, col: number, fx: SkFx, hit: (frac: number) => void, fam?: (frac: number) => void, onFire?: () => void) {
+    this.fbMark((g) => this.drawPlan(g, st, col), st.at, () => {
+      onFire?.();
+      const p = this.player;
+      const me = skillHit(st, p.x, p.y);
+      this.skillFx(st, fx, col, src);
+      if (me) {
+        if (st.pull) this.dragTo(p, st.pull[0], st.pull[1]);
+        if (st.knock) this.pushFrom(p, st.knock[0], st.knock[1], st.knock[2]);
+        if (st.slow) p.slowT = Math.max(p.slowT ?? 0, Math.min(5, st.slow));
+        hit(1);
+      }
+      const fw = fam ? this.mercWalker() : null;
+      if (fw && fw.down <= 0 && skillHit(st, fw.x, fw.y)) fam!(1);
+      if (st.burn) this.skBurns.push({ st, until: this.time + st.burn, next: this.time + 0.5, col, fx, hit });
+    });
+  }
+  private dragTo(p: Walker, cx: number, cy: number) {
+    const d = Math.hypot(p.x - cx, p.y - cy);
+    for (let k = 0; k < 10 && d > 1.6; k++) { const nx = p.x + ((cx - p.x) / d) * 0.4, ny = p.y + ((cy - p.y) / d) * 0.4; if (!walkable(this.zone, Math.floor(nx), Math.floor(ny)) || Math.hypot(nx - cx, ny - cy) < 1.5) break; p.x = nx; p.y = ny; }
+    p.path = []; this.kite = false;
+  }
+  /** 밀려난다 (벽에 막히면 거기서 멈춘다) */
+  private pushFrom(p: Walker, cx: number, cy: number, n: number) {
+    const d = Math.hypot(p.x - cx, p.y - cy) || 1, ux = (p.x - cx) / d, uy = (p.y - cy) / d;
+    for (let k = 0; k < Math.ceil(n / 0.25); k++) { const nx = p.x + ux * 0.25, ny = p.y + uy * 0.25; if (!walkable(this.zone, Math.floor(nx), Math.floor(ny)) || this.inRest(nx, ny)) break; p.x = nx; p.y = ny; }
+    p.path = []; this.kite = false;
+  }
+  /** 표식: 원 · 도넛 · 부채꼴 · 줄 (땅에 비스듬히 — iso) */
+  private drawPlan(g: Graphics, st: SkPlan, col: number) {
+    const fillA = 0.3, line = { color: col, width: 2, alpha: 0.9 };
+    for (const [x, y, r] of st.c) this.fbRing(g, x, y, r, col);
+    for (const [x, y, rin, rout] of st.d) {
+      const [sx, sy] = iso(x, y);
+      g.ellipse(sx, sy, rout * 45.25, rout * 22.6).fill({ color: col, alpha: fillA }).ellipse(sx, sy, rin * 45.25, rin * 22.6).cut();
+      g.ellipse(sx, sy, rout * 45.25, rout * 22.6).stroke(line).ellipse(sx, sy, rin * 45.25, rin * 22.6).stroke({ ...line, alpha: 0.6 });
+    }
+    for (const [x, y, r, a, h, inner] of st.f) {
+      const pts: number[] = [], n = Math.max(6, Math.ceil((h * 2 * 180) / Math.PI / 8));
+      for (let k = 0; k <= n; k++) { const q = a - h + (2 * h * k) / n; pts.push(...iso(x + Math.cos(q) * r, y + Math.sin(q) * r)); }
+      if (inner > 0) for (let k = n; k >= 0; k--) { const q = a - h + (2 * h * k) / n; pts.push(...iso(x + Math.cos(q) * inner, y + Math.sin(q) * inner)); }
+      else pts.push(...iso(x, y));
+      g.poly(pts).fill({ color: col, alpha: fillA }).stroke(line);
+    }
+    for (const [x0, y0, x1, y1, w] of st.l) {
+      const d = Math.hypot(x1 - x0, y1 - y0) || 1, nx = (-(y1 - y0) / d) * (w / 2), ny = ((x1 - x0) / d) * (w / 2);
+      g.poly([...iso(x0 + nx, y0 + ny), ...iso(x1 + nx, y1 + ny), ...iso(x1 - nx, y1 - ny), ...iso(x0 - nx, y0 - ny)]).fill({ color: col, alpha: fillA }).stroke(line);
+    }
+  }
+  /** 타는 · 썩는 땅 (머무르면 0.5초마다 조금씩) */
+  private skBurns: { st: SkPlan; until: number; next: number; col: number; fx: SkFx; hit: (frac: number) => void; g?: Graphics }[] = [];
+  /** 효과 입자 (원 · 연기) · 휘두름 궤적 */
+  private skPuffs: { x: number; y: number; vx: number; vy: number; t: number; T: number; r: number; col: number; grow: number }[] = [];
+  private skSweeps: { x: number; y: number; r: number; a: number; h: number; t: number; T: number; col: number; core: number; wd: number; rev: boolean; sp?: number }[] = [];
+  private skStreaks: { x0: number; y0: number; x1: number; y1: number; t: number; T: number; col: number; wd: number; dots: boolean; drop?: number }[] = [];
+  private skWaves: { x: number; y: number; r0: number; r1: number; t: number; T: number; col: number }[] = [];
+  private skG = new Graphics();
+  /** 떨어지는 순간의 모습 — 기술마다 다르다 */
+  private skillFx(st: SkPlan, fx: SkFx, col: number, src?: Walker) {
+    const PAL: Partial<Record<SkFx, [number, number, number]>> = {
+      fire: [0xff7a1a, 0xffd27a, 0x8a2a0a], ash: [0x9a8e84, 0xffa04a, 0x4a423c], water: [0x7ac8e0, 0xe8f6ff, 0x2a6a8a], dust: [0xb8a888, 0xe8dcc0, 0x6a5a44], tail: [0xe8e4d0, 0xffffff, 0x8a8678],
+      slash: [0xfff2c8, 0xffffff, 0xc8a040], glass: [0xc8e0ff, 0xffffff, 0x6a8ab8], frost: [0xc8eaff, 0xffffff, 0x7aa8d8], gold: [0xf2c84a, 0xfff0b0, 0x8a6a1a], thread: [0xf2eee6, 0xffffff, 0x9a948a],
+      chain: [0x9aa0a8, 0xe0e4e8, 0x4a4e54], rot: [0xc8b84a, 0xe8e0a0, 0x5a5a1a], acid: [0xa8e04a, 0xe8ffb0, 0x4a6a1a], bog: [0x7a8a3a, 0xb8c87a, 0x3a3a1a], paper: [0xf4f0e6, 0xffffff, 0x8a8478],
+      ink: [0x2a2a3a, 0xf4f0e6, 0x0a0a14], void: [0x7a4aff, 0xd8c8ff, 0x1a0a3a], star: [0xfff2a0, 0xffffff, 0x7a6aff], steam: [0xf2f2f2, 0xffffff, 0xa8a8a8], flour: [0xf2ead8, 0xffffff, 0xb8ae98],
+      bullet: [0xffd27a, 0xfff6d8, 0x8a6a3a], root: [0x5a4030, 0x8a6a4a, 0x2a1a10], bell: [0xf2d27a, 0xfff6d0, 0x8a6a2a], clock: [0xd8b048, 0xfff0c0, 0x5a4a20], swarm: [0x8a7a2a, 0xd8b83a, 0x3a3010],
+      spear: [0xffd04a, 0xfff6d8, 0x8a6a20], bite: [0xc83a2a, 0xffd8c8, 0x5a1a10],
+    };
+    const [c0, c1, c2] = PAL[fx] ?? [col, 0xffffff, col];
+    const puff = (x: number, y: number, n: number, sp: number, rise: number, life = 0.6, r = 3, cs: number[] = [c0, c1]) => {
+      const [sx, sy] = iso(x, y);
+      for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, v = sp * (0.3 + Math.random() * 0.7), T = life * (0.7 + Math.random() * 0.6); this.skPuffs.push({ x: sx + (Math.random() - 0.5) * 10, y: sy - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.5 - rise, t: T, T, r: r * (0.6 + Math.random() * 0.8), col: cs[k % cs.length], grow: rise > 0 ? 1.6 : 0.4 }); }
+    };
+    const chip = (x: number, y: number, n: number, sp: number, cs: number[] = [c0, c1, c2]) => { const [sx, sy] = iso(x, y); for (let k = 0; k < n; k++) { const a = Math.PI + Math.random() * Math.PI, v = sp * (0.4 + Math.random()); this.sparks.push({ x: sx, y: sy - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 60, t: 0.3 + Math.random() * 0.25, col: cs[k % cs.length] }); } };
+    const flameAt = (x: number, y: number, h: number, n: number) => { const [sx, sy] = iso(x, y); for (let k = 0; k < n; k++) { const T = 0.45 + Math.random() * 0.35; this.fires.push({ x: sx + (Math.random() - 0.5) * 26, y: sy - 2, vx: (Math.random() - 0.5) * 30, vy: -h * (0.7 + Math.random() * 0.6), t: T, T, d: k * 0.01, r: 0.9 + Math.random() * 0.7 }); } };
+    const heavy = fx === 'bell' || fx === 'dust' || fx === 'root' || fx === 'fire' || fx === 'void' || fx === 'star' || fx === 'ash';
+    // 부채꼴: 휘두른 궤적이 부채를 가로질러 지나간다 (꼬리는 굵게 · 반대로)
+    for (const [x, y, r, a, h] of st.f) {
+      const sweep = !st.pull && fx !== 'fire' && fx !== 'water' && fx !== 'steam' && fx !== 'rot' && fx !== 'bite' && fx !== 'ash';
+      if (sweep) this.skSweeps.push({ x, y, r: r * 0.86, a, h, t: 0, T: fx === 'tail' ? 0.3 : fx === 'chain' ? 0.28 : 0.22, col: c0, core: c1, wd: fx === 'tail' ? 1.7 : fx === 'chain' ? 1.3 : 1, rev: fx === 'tail' });
+      if (fx === 'bite') for (const rev of [false, true]) this.skSweeps.push({ x, y, r: r * 0.9, a, h, t: 0, T: 0.12, col: c0, core: c1, wd: 1.5, rev, sp: 0.5 }); // 아가리: 위아래 턱이 가운데로 닫힌다
+      if (st.pull) { // 빨아들인다: 부채 끝에서 입(보스) 쪽으로 쓸려 들어온다
+        const [sx, sy] = iso(x, y);
+        for (let k = 0; k < Math.round(10 + r * 4); k++) { const q = a + (Math.random() * 2 - 1) * h, R = r * (0.55 + Math.random() * 0.45), [px, py] = iso(x + Math.cos(q) * R, y + Math.sin(q) * R), T = 0.32 + Math.random() * 0.12; this.skPuffs.push({ x: px, y: py - 8, vx: (sx - px) / T * 0.9, vy: (sy - 12 - py + 8) / T * 0.9, t: T, T, r: 2.2 + Math.random() * 1.6, col: k % 3 ? c0 : c1, grow: -0.4 }); }
+      }
+      const n = Math.ceil(h * 4);
+      for (let k = 0; k <= n; k++) {
+        const q = a - h + (2 * h * k) / n;
+        if (fx === 'fire') { // 불길이 부채를 따라 뻗는다 (화염방사기와 같은 불덩이)
+          const [ax, ay] = iso(x + Math.cos(q) * 0.8, y + Math.sin(q) * 0.8), [bx, by] = iso(x + Math.cos(q) * r, y + Math.sin(q) * r);
+          if (k % 2 === 0) this.jets.push({ x0: ax, y0: ay - 18, x1: bx, y1: by - 10, t: 0.35, w: 1.1 });
+          for (let j = 0; j < 6; j++) { const T = 0.35 + Math.random() * 0.25, go = T * 0.7; this.fires.push({ x: ax, y: ay - 18, vx: (bx - ax) / go + (Math.random() - 0.5) * 30, vy: (by - 10 - ay + 18) / go, t: T, T, d: j * 0.02, r: 0.9 + Math.random() * 0.6 }); }
+        } else if (fx === 'ash') { // 걷어찬 재: 발끝에서 앞으로 쏟아지고 · 끝에서 불티가 인다
+          const [ax, ay] = iso(x + Math.cos(q) * 0.6, y + Math.sin(q) * 0.6);
+          for (let j = 0; j < 6; j++) { const R = r * (0.45 + Math.random() * 0.55), [bx, by] = iso(x + Math.cos(q) * R, y + Math.sin(q) * R), T = 0.5 + Math.random() * 0.3; this.skPuffs.push({ x: ax, y: ay - 10, vx: (bx - ax) / T * 1.4, vy: (by - ay) / T * 1.4 - 10, t: T, T, r: 4 + Math.random() * 3, col: j % 2 ? c2 : c0, grow: 1.5 }); }
+          if (k % 2 === 0) flameAt(x + Math.cos(q) * r * 0.8, y + Math.sin(q) * r * 0.8, 50, 2);
+        } else if (fx === 'water' || fx === 'steam' || fx === 'rot') { for (let j = 1; j <= 3; j++) puff(x + Math.cos(q) * r * (j / 3), y + Math.sin(q) * r * (j / 3), 3, fx === 'water' ? 40 : 24, fx === 'steam' ? 30 : fx === 'rot' ? 12 : 8, 0.55, fx === 'water' ? 2.6 : 4.5); if (fx === 'water') chip(x + Math.cos(q) * r, y + Math.sin(q) * r, 3, 50); }
+        else chip(x + Math.cos(q) * r * 0.9, y + Math.sin(q) * r * 0.9, 1, 40);
+      }
+    }
+    // 원: 솟거나 · 튀거나 · 떨어지거나
+    for (const [x, y, r] of st.c) {
+      if (fx === 'fire') { flameAt(x, y, 120 + r * 30, Math.round(10 + r * 8)); this.burst(x, y, 0xffa040, 10); }
+      else if (fx === 'star') { const [sx, sy] = iso(x, y); this.skStreaks.push({ x0: sx + 40, y0: sy - 260, x1: sx, y1: sy, t: 0, T: 0.18, col: c1, wd: 3, dots: false }); chip(x, y, 16, 90); puff(x, y, 8, 50, 10, 0.5, 3); }
+      else if (fx === 'void') { const [sx, sy] = iso(x, y); for (let k = 0; k < 18; k++) { const a = Math.random() * Math.PI * 2, R = 40 + Math.random() * 40; this.skPuffs.push({ x: sx + Math.cos(a) * R, y: sy + Math.sin(a) * R * 0.5, vx: -Math.cos(a) * R * 2.4, vy: -Math.sin(a) * R * 1.2, t: 0.4, T: 0.4, r: 2.5, col: k % 2 ? c0 : c1, grow: -0.5 }); } }
+      else if (fx === 'root') { const [sx, sy] = iso(x, y); for (let k = 0; k < 5; k++) { const ox = (Math.random() - 0.5) * r * 50, oy = (Math.random() - 0.5) * r * 22; this.skStreaks.push({ x0: sx + ox, y0: sy + oy, x1: sx + ox + (Math.random() - 0.5) * 8, y1: sy + oy - 26 - Math.random() * 18, t: 0, T: 0.5, col: k % 2 ? c0 : c2, wd: 4, dots: false }); } chip(x, y, 8, 50); }
+      else if (fx === 'water') { chip(x, y, Math.round(10 + r * 8), 70); puff(x, y, 8, 30, 50, 0.6, 3); }
+      else if (fx === 'bell' || fx === 'gold' || fx === 'clock') { this.skWaves.push({ x, y, r0: r * 0.3, r1: r * 1.15, t: 0, T: 0.35, col: c1 }); chip(x, y, 10, 60); }
+      else if (fx === 'ink') { puff(x, y, 22, 60, 6, 0.9, 6, [c0, c2]); this.skWaves.push({ x, y, r0: r, r1: r * 0.2, t: 0, T: 0.4, col: c1 }); }
+      else if (fx === 'rot' || fx === 'acid' || fx === 'bog' || fx === 'swarm' || fx === 'paper' || fx === 'flour' || fx === 'ash' || fx === 'steam') puff(x, y, Math.round(8 + r * 6), fx === 'swarm' ? 70 : 40, fx === 'swarm' ? 4 : 18, 0.7, fx === 'paper' ? 3 : 4.5);
+      else { chip(x, y, Math.round(8 + r * 6), 70); if (fx === 'dust' || fx === 'chain' || fx === 'thread') puff(x, y, 6, 40, 6, 0.6, 4); }
+    }
+    // 도넛: 물결 · 종소리가 둘레로 번진다
+    for (const [x, y, rin, rout] of st.d) {
+      this.skWaves.push({ x, y, r0: rin, r1: rout, t: 0, T: 0.35, col: c1 });
+      const n = Math.round(rout * 4);
+      if (fx === 'fire') for (let k = 0; k < n * 2; k++) { const a = (k / (n * 2)) * Math.PI * 2, R = rin + (rout - rin) * (0.25 + Math.random() * 0.6); flameAt(x + Math.cos(a) * R, y + Math.sin(a) * R, 70 + Math.random() * 50, 2); }
+      for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2, R = (rin + rout) / 2; if (fx === 'water' || fx === 'dust') puff(x + Math.cos(a) * R, y + Math.sin(a) * R, 2, 30, 10, 0.5, 3.5); else chip(x + Math.cos(a) * R, y + Math.sin(a) * R, 1, 40); }
+    }
+    // 줄: 총알 · 창 · 실 · 사슬 · 갈라지는 땅 · 불이 지나간 자국
+    for (const [x0, y0, x1, y1, wd] of st.l) {
+      const [ax, ay] = iso(x0, y0), [bx, by] = iso(x1, y1), lift = fx === 'bullet' || fx === 'spear' || fx === 'glass' ? 26 : 2;
+      if (fx === 'ash' && wd >= 1.4) { // 빗장: 숯빛 들보가 위에서 통째로 떨어져 박힌다 (불티 · 재가 줄을 따라 튄다)
+        this.skStreaks.push({ x0: ax, y0: ay - 4, x1: bx, y1: by - 4, t: 0, T: 0.55, col: c2, wd: wd * 11, dots: false, drop: 90 });
+        this.skStreaks.push({ x0: ax, y0: ay - 6, x1: bx, y1: by - 6, t: 0, T: 0.4, col: c1, wd: 2.2, dots: false, drop: 90 });
+      } else this.skStreaks.push({ x0: ax, y0: ay - lift, x1: bx, y1: by - lift, t: 0, T: fx === 'bullet' ? 0.12 : fx === 'thread' || fx === 'chain' ? 0.6 : 0.3, col: fx === 'ash' || fx === 'dust' ? c2 : c1, wd: fx === 'bullet' ? 1.4 : fx === 'spear' ? 3 : Math.max(1.5, wd * 3), dots: fx === 'chain' });
+      const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.round(L));
+      for (let k = 0; k <= n; k++) { const q = k / n, x = x0 + (x1 - x0) * q, y = y0 + (y1 - y0) * q; if (fx === 'ash' || fx === 'gold') { chip(x, y, 2, 40); if (st.burn) flameAt(x, y, 40, 2); if (fx === 'ash' && wd >= 1.4) puff(x, y, 3, 46, 8, 0.7, 5, [c0, c2]); } else if (fx === 'dust' || fx === 'root' || fx === 'flour' || fx === 'bog') puff(x, y, fx === 'flour' ? 4 : 2, fx === 'flour' ? 34 : 20, fx === 'bog' ? 14 : 6, 0.55, fx === 'flour' ? 5 : 4); else if (fx === 'water') puff(x, y, 2, 30, 20, 0.5, 3); }
+    }
+    if (heavy && src && Math.hypot(this.player.x - src.x, this.player.y - src.y) < 14) { this.shakeT = Math.max(this.shakeT, 0.18); this.shakeA = Math.max(this.shakeA, 3); }
+    const sp = src ? this.spotOf(src) : undefined;
+    if (sp) { if (fx === 'fire') sfx.flame(sp); else if (fx === 'bullet') sfx.gunshot(sp); else sfx.impact(fx === 'slash' || fx === 'glass' || fx === 'spear' ? 'blade' : fx === 'chain' || fx === 'thread' || fx === 'tail' ? 'whip' : 'blunt', sp, true, fx === 'glass' || fx === 'frost' ? 'glass' : fx === 'chain' || fx === 'bell' || fx === 'clock' || fx === 'spear' || fx === 'slash' ? 'metal' : fx === 'root' ? 'wood' : fx === 'ash' ? 'ash' : 'monster', 0.9); }
+  }
+  /** 매 틀: 타는 땅 · 효과 입자 · 휘두름 궤적 · 물결 (방장 · 손님 · 혼자 모두) */
+  private tickSkills(dt: number) {
+    const p = this.player;
+    if ((this.fires.length || this.jets.length) && !this.fireG.parent) { this.fireG.zIndex = 1e6 - 3; this.objects.addChild(this.fireG); } // 불길 그림판 (화염방사기와 같은 것)
+    for (let k = this.skBurns.length - 1; k >= 0; k--) {
+      const b = this.skBurns[k];
+      if (this.time >= b.until) { this.skBurns.splice(k, 1); continue; }
+      if (this.time >= b.next) { b.next += 0.5; if (!this.dead && !this.invisible && skillHit(b.st, p.x, p.y)) b.hit(0.22); }
+      // 타는 자리에서 불티 · 연기 (부채 · 원 · 줄을 고르게)
+      if (Math.random() < dt * 14) {
+        const pick = (): [number, number] | null => {
+          const all = b.st.c.length + b.st.f.length + b.st.l.length; if (!all) return null;
+          let n = Math.floor(Math.random() * all);
+          if (n < b.st.c.length) { const [x, y, r] = b.st.c[n], a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * r; return [x + Math.cos(a) * d, y + Math.sin(a) * d]; }
+          n -= b.st.c.length;
+          if (n < b.st.f.length) { const [x, y, r, a, h, i] = b.st.f[n], q = a + (Math.random() * 2 - 1) * h, d = i + Math.sqrt(Math.random()) * (r - i); return [x + Math.cos(q) * d, y + Math.sin(q) * d]; }
+          n -= b.st.f.length; const [x0, y0, x1, y1] = b.st.l[n], q = Math.random(); return [x0 + (x1 - x0) * q, y0 + (y1 - y0) * q];
+        };
+        const at = pick();
+        if (at) {
+          const [sx, sy] = iso(at[0], at[1]);
+          if (b.fx === 'fire' || b.fx === 'ash' || b.fx === 'gold' || b.fx === 'steam') { const T = 0.5 + Math.random() * 0.3; this.fires.push({ x: sx, y: sy - 2, vx: (Math.random() - 0.5) * 16, vy: -50 - Math.random() * 40, t: T, T, d: 0, r: 0.6 + Math.random() * 0.4 }); }
+          else this.skPuffs.push({ x: sx, y: sy - 2, vx: (Math.random() - 0.5) * 10, vy: -14 - Math.random() * 10, t: 0.8, T: 0.8, r: 3 + Math.random() * 2, col: b.col, grow: 1 });
+        }
+      }
+    }
+    if (!this.skPuffs.length && !this.skSweeps.length && !this.skStreaks.length && !this.skWaves.length && !this.skBurns.length) { if (this.skG.parent) this.skG.clear(); return; }
+    if (!this.skG.parent) { this.skG.zIndex = 1e6 - 3; this.objects.addChild(this.skG); }
+    const g = this.skG; g.clear();
+    // 타는 · 썩는 땅의 바닥빛
+    for (const b of this.skBurns) { const a = Math.min(1, (b.until - this.time) / 0.6) * (0.16 + 0.05 * Math.sin(this.time * 9)); const gg = g; for (const [x, y, r] of b.st.c) { const [sx, sy] = iso(x, y); gg.ellipse(sx, sy, r * 45.25, r * 22.6).fill({ color: b.col, alpha: a }); } for (const [x, y, r, aa, h, i] of b.st.f) { const pts: number[] = []; for (let k = 0; k <= 10; k++) { const q = aa - h + (2 * h * k) / 10; pts.push(...iso(x + Math.cos(q) * r, y + Math.sin(q) * r)); } if (i > 0) for (let k = 10; k >= 0; k--) { const q = aa - h + (2 * h * k) / 10; pts.push(...iso(x + Math.cos(q) * i, y + Math.sin(q) * i)); } else pts.push(...iso(x, y)); gg.poly(pts).fill({ color: b.col, alpha: a }); } for (const [x0, y0, x1, y1, w] of b.st.l) { const d = Math.hypot(x1 - x0, y1 - y0) || 1, nx = (-(y1 - y0) / d) * (w / 2), ny = ((x1 - x0) / d) * (w / 2); gg.poly([...iso(x0 + nx, y0 + ny), ...iso(x1 + nx, y1 + ny), ...iso(x1 - nx, y1 - ny), ...iso(x0 - nx, y0 - ny)]).fill({ color: b.col, alpha: a }); } }
+    for (let k = this.skWaves.length - 1; k >= 0; k--) {
+      const v = this.skWaves[k]; v.t += dt; if (v.t >= v.T) { this.skWaves.splice(k, 1); continue; }
+      const q = v.t / v.T, R = v.r0 + (v.r1 - v.r0) * q, [sx, sy] = iso(v.x, v.y);
+      g.ellipse(sx, sy, R * 45.25, R * 22.6).stroke({ color: v.col, width: 3 * (1 - q) + 1, alpha: 0.9 * (1 - q) });
+    }
+    for (let k = this.skSweeps.length - 1; k >= 0; k--) {
+      const w = this.skSweeps[k]; w.t += dt; if (w.t >= w.T + 0.28) { this.skSweeps.splice(k, 1); continue; }
+      const prog = 1 - (1 - Math.min(1, w.t / w.T)) ** 2, fade = w.t > w.T ? 1 - (w.t - w.T) / 0.28 : 1, n = 18;
+      // 칼날이 지나간 자리: 초승달 — 머리(지금 끝)가 굵고 꼬리가 가늘다 · 땅에 그림자 · 뒤로 바람 줄
+      const a0 = w.rev ? w.a + w.h : w.a - w.h, span = (w.rev ? -2 : 2) * w.h * prog * (w.sp ?? 1);
+      const tail0 = Math.max(0, prog - 0.75) / prog || 0; // 궤적이 길어지면 꼬리부터 사라진다
+      const outer: number[] = [], inner: number[] = [];
+      for (let j = 0; j <= n; j++) {
+        const q = tail0 + (1 - tail0) * (j / n), a = a0 + span * q, thick = (0.12 + 0.62 * ((q - tail0) / (1 - tail0 || 1))) * w.wd;
+        outer.push(...iso(w.x + Math.cos(a) * w.r, w.y + Math.sin(a) * w.r));
+        inner.unshift(...iso(w.x + Math.cos(a) * (w.r - thick), w.y + Math.sin(a) * (w.r - thick)));
+      }
+      const lift = 16;
+      const shift = (arr: number[]) => arr.map((v2, k2) => (k2 % 2 ? v2 - lift : v2));
+      g.poly([...outer, ...inner]).fill({ color: 0x000000, alpha: 0.16 * fade }); // 땅에 비친 그림자 (밝은 바닥에서도 보이게)
+      g.poly([...shift(outer), ...shift(inner)]).fill({ color: w.col, alpha: 0.72 * fade }).stroke({ color: w.core, width: 2, alpha: 0.95 * fade });
+      for (const f of [0.78, 0.6]) { // 바람 줄 (궤적 안쪽으로 따라오는 가는 선)
+        const pts: number[] = [];
+        for (let j = 0; j <= 10; j++) { const q = Math.max(tail0, 0.35) + (1 - Math.max(tail0, 0.35)) * (j / 10), a = a0 + span * q; pts.push(...shift(iso(w.x + Math.cos(a) * w.r * f, w.y + Math.sin(a) * w.r * f))); }
+        g.poly(pts, false).stroke({ color: w.core, width: 1.2, alpha: 0.5 * fade * f });
+      }
+    }
+    for (let k = this.skStreaks.length - 1; k >= 0; k--) {
+      const s2 = this.skStreaks[k]; s2.t += dt; if (s2.t >= s2.T) { this.skStreaks.splice(k, 1); continue; }
+      const q = s2.t / s2.T;
+      if (s2.drop) { const dy = -s2.drop * Math.max(0, 1 - q * 6), a = q < 0.2 ? 1 : 1 - (q - 0.2) / 0.8; g.moveTo(s2.x0, s2.y0 + dy).lineTo(s2.x1, s2.y1 + dy).stroke({ color: s2.col, width: s2.wd, alpha: a, cap: 'round' }); continue; } // 위에서 통째로 떨어진다
+      const grow = Math.min(1, q * 4), x1 = s2.x0 + (s2.x1 - s2.x0) * grow, y1 = s2.y0 + (s2.y1 - s2.y0) * grow;
+      g.moveTo(s2.x0, s2.y0).lineTo(x1, y1).stroke({ color: s2.col, width: s2.wd, alpha: 1 - q });
+      if (s2.dots) { const L = Math.hypot(x1 - s2.x0, y1 - s2.y0), n = Math.floor(L / 9); for (let j = 0; j <= n; j++) { const qq = n ? j / n : 0; g.circle(s2.x0 + (x1 - s2.x0) * qq, s2.y0 + (y1 - s2.y0) * qq, 2.2).stroke({ color: s2.col, width: 1.2, alpha: 1 - q }); } }
+    }
+    for (let k = this.skPuffs.length - 1; k >= 0; k--) {
+      const f = this.skPuffs[k]; f.t -= dt; if (f.t <= 0) { this.skPuffs.splice(k, 1); continue; }
+      const a = 1 - f.t / f.T;
+      f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 0.94; f.vy *= 0.94;
+      g.circle(f.x, f.y, Math.max(0.6, f.r * (1 + f.grow * a))).fill({ color: f.col, alpha: (1 - a) * 0.75 });
+    }
+  }
+  /** 몸짓을 시작한다 (표식이 깔리는 동안 wind 초 · 떨어지면 rel 초) */
+  private startMotion(w: Walker, k: SkMo, wind: number, rel: number, face: number) {
+    w.bmo = { k, t: 0, wind: Math.max(0.2, wind), rel: Math.max(0.2, rel), face };
+    w.dir = dirFromTile(Math.cos(face), Math.sin(face), w.dir);
+  }
+  /** 매 틀: 몸짓에 따라 몸을 옮기고 · 기울이고 · 늘이고 · 돌린다 — 위치에 더할 화면 [dx, dy] */
+  private motionOffset(w: Walker, dt: number): [number, number] {
+    const m = w.bmo!; m.t += dt;
+    const s = w.size ?? 1, sp = w.sprite;
+    if (m.t >= m.wind + m.rel || w.down > 0) { w.bmo = undefined; sp.rotation = 0; return [0, 0]; }
+    const [ux0, uy0] = [(Math.cos(m.face) - Math.sin(m.face)) * 32, (Math.cos(m.face) + Math.sin(m.face)) * 16], L = Math.hypot(ux0, uy0) || 1, ux = ux0 / L, uy = uy0 / L;
+    const side = ux >= 0 ? 1 : -1;
+    const ease = (q: number) => 1 - (1 - q) * (1 - q);
+    if (m.t < m.wind) { // 예비 동작
+      const q = ease(Math.min(1, m.t / m.wind)), tr = (Math.random() - 0.5) * 1.6 * q;
+      switch (m.k) {
+        case 'swing': case 'throw': sp.rotation = -0.16 * q * side; sp.scale.y *= 1 - 0.05 * q; return [-ux * 6 * s * q, -uy * 6 * s * q];
+        case 'tail': { if (q > 0.35) w.dir = dirFromTile(-Math.cos(m.face), -Math.sin(m.face), w.dir); sp.rotation = 0.1 * q * side; return [-ux * 3 * s * q, -uy * 3 * s * q]; } // 등을 돌린다
+        case 'spin': sp.scale.y *= 1 - 0.1 * q; sp.scale.x *= 1 + 0.06 * q; return [tr, 0];
+        case 'rear': sp.scale.y *= 1 + 0.06 * q; sp.rotation = -0.08 * q * side; return [-ux * 4 * s * q, -7 * s * q];
+        case 'stomp': sp.scale.y *= 1 + 0.07 * q; return [tr * 0.5, -14 * s * q];
+        case 'lunge': sp.scale.y *= 1 - 0.1 * q; sp.scale.x *= 1 + 0.07 * q; return [-ux * 5 * s * q + tr, -uy * 5 * s * q];
+        case 'cast': return [tr * 1.2, -3 * s * q + tr * 0.6];
+      }
+    }
+    const r = Math.min(1, (m.t - m.wind) / m.rel), bump = Math.sin(Math.min(1, r * 2.2) * Math.PI);
+    switch (m.k) {
+      case 'swing': sp.rotation = (-0.16 + 0.36 * Math.min(1, r * 3)) * side * (1 - r); sp.scale.x *= 1 + 0.08 * bump; return [ux * 10 * s * bump, uy * 10 * s * bump];
+      case 'throw': sp.rotation = 0.2 * side * bump; return [ux * 8 * s * bump, uy * 8 * s * bump];
+      case 'tail': { const D8 = ['sw', 'w', 'nw', 'n', 'ne', 'e', 'se', 's'] as const, i0 = D8.indexOf(dirFromTile(-Math.cos(m.face), -Math.sin(m.face), w.dir) as typeof D8[number]); if (i0 >= 0) w.dir = D8[(i0 + Math.round(Math.min(1, r * 2.5) * 4 * side) + 8) % 8]; sp.rotation = 0.14 * side * bump; return [ux * 4 * s * bump, uy * 4 * s * bump]; } // 꼬리가 반 바퀴 쓸고 다시 앞을 본다
+      case 'spin': { const D8 = ['s', 'se', 'e', 'ne', 'n', 'nw', 'w', 'sw'] as const; w.dir = D8[Math.floor(m.t / 0.06) % 8]; return [0, -Math.abs(Math.sin(r * Math.PI * 6)) * 3 * s]; }
+      case 'rear': sp.rotation = 0.06 * side * bump; return [ux * 6 * s * bump + (Math.random() - 0.5) * 2 * (1 - r), -7 * s * (1 - Math.min(1, r * 3)) + (Math.random() - 0.5) * 1.5 * (1 - r)];
+      case 'stomp': { const drop = Math.min(1, r * 6); if (!m.hit && drop >= 1) { m.hit = true; w.squashT = 0.13; } return [0, -14 * s * (1 - drop)]; }
+      case 'lunge': sp.scale.x *= 1 + 0.1 * bump; return [0, 0];
+      case 'cast': sp.scale.x *= 1 + 0.05 * bump; sp.scale.y *= 1 + 0.05 * bump; return [0, 0];
+    }
+    return [0, 0];
   }
   /** 불티·먼지 */
   private burst(x: number, y: number, col: number, n: number) {
@@ -6942,7 +7214,17 @@ export class WorldScene {
       if (srv) this.mobOut?.srv?.('sv', { a: 'stolen', id, n: Math.max(0, got) });
       return;
     }
+    if (ev.e === 'warn' && ev.sk) { // 201차 보스마다 제 기술: 부채꼴 · 도넛 · 줄 · 타는 땅 · 밀치기 · 몸짓
+      const dur = Math.max(0.3, Math.min(3, Number(ev.d) || 1)), col = Number(ev.c) || 0xff4a2a, dmg = Math.max(0, Math.min(400, Number(ev.dmg) || 0));
+      const st = unpackPlan(ev, dur), fx = (SK_FXS.has(String(ev.fx)) ? String(ev.fx) : 'dust') as SkFx;
+      if (m && typeof ev.mo === 'string' && SK_MOS.has(ev.mo)) this.startMotion(m, ev.mo as SkMo, dur, Math.max(0.3, Math.min(3, (Number(ev.rl) || 35) / 100)), (Number(ev.fc) || 0) / 1000);
+      const srv = this.srvFrom(host);
+      this.skillStage(m, st, col, fx, (frac) => { if (!dmg) return; this.splash = SPLASH; this.mobStrikeIn(id, Math.max(1, Math.round(dmg * frac)), false, 'blunt', host); this.splash = 0; },
+        srv && dmg ? (frac) => { this.splash = SPLASH; this.famStrikeIn(id, Math.max(1, Math.round(dmg * frac)), false, 'blunt', host); this.splash = 0; } : undefined);
+      return;
+    }
     if (ev.e === 'warn') {
+      if (m && typeof ev.mo === 'string' && SK_MOS.has(ev.mo)) this.startMotion(m, ev.mo as SkMo, Math.max(0.3, Math.min(3, Number(ev.d) || 1)), 0.35, Math.atan2(this.player.y - m.y, this.player.x - m.x)); // 201차 예전 기술의 몸짓
       const rings = (Array.isArray(ev.r) ? ev.r : []).map((r) => (Array.isArray(r) ? [Number(r[0]) / 100, Number(r[1]) / 100, Number(r[2]) / 100] : null)).filter(Boolean) as [number, number, number][];
       const line = Array.isArray(ev.l) && ev.l.length === 4 ? (ev.l as number[]).map((v) => Number(v) / 100) : null;
       const col = Number(ev.c) || 0xff4a2a, dur = Math.max(0.3, Math.min(3, Number(ev.d) || 1)), dmg = Math.max(0, Math.min(400, Number(ev.dmg) || 0));
@@ -20514,6 +20796,7 @@ export class WorldScene {
     if (this.kerb) this.updateKerberos(dt);
     if (this.guide) this.updateGuide(dt);
     if (this.fbHold > 0 && this.time > this.fbHold && !this.srvMobs) { this.fbHold = -1; this.spawnFieldBosses(); } // 4-5b: 서버 방 소식이 늦다 — 기다리던 필드 보스는 내 기기가
+    this.tickSkills(dt); // 201차 보스 기술의 효과 · 타는 땅
     if (this.netRole !== 'guest' && (this.fbWarns.length || this.walkers.some((w) => w.fb || (w.mdef?.boss && BOSS_SK[w.mdef.key])))) this.updateFieldBosses(dt);
     if (this.zone.hell?.floor === 12 && (this.hardenT -= dt) <= 0) { this.hardenT = 1.2; this.hardenHunt(); } // 183차
     else if (this.netRole === 'guest' && this.fbWarns.length) this.tickFbWarns(dt); // 52차
@@ -20681,6 +20964,7 @@ export class WorldScene {
       } else if (w.lie && w.down <= 0 && !w.act && !w.cs?.counts.sleep) w.sprite.rotation = w.lie; // 179차 권속이 드러누워 잔다 (181차: 누운 그림이 있으면 그 그림으로 — 눕히지 않는다)
       else if (w.nodRot && w.down <= 0 && !w.act) w.sprite.rotation = w.nodRot; // 163차 서서 꾸벅 (기울기)
       else if (w.sprite.rotation && w.down <= 0 && w.ascendT === undefined && !(w.isPlayer && this.load.crawl && !w.act && !this.dead)) w.sprite.rotation = 0; // 130차: 뛰어내리는 왕자는 앞으로 기울어진 채
+      if (w.bmo) { const [mx, my] = this.motionOffset(w, dt); lx += mx; ly += my; } // 201차 보스의 몸짓 (젖히고 · 휘두르고 · 돌고 · 내리찍는다)
       const hov = w.drift ? 14 + Math.sin(this.time * 2.1 + w.home[0]) * 3 : 0; // 55차: 땅에서 한 뼘 떠서 둥둥
       if (w.hshadow) { w.hshadow.position.set(sx, sy); w.hshadow.zIndex = w.x + w.y - 0.2; w.hshadow.alpha = w.sprite.alpha * (0.85 - Math.sin(this.time * 2.1 + w.home[0]) * 0.1); w.hshadow.scale.set(1 - Math.sin(this.time * 2.1 + w.home[0]) * 0.06); }
       const rot = !!w.lie && !w.cs?.counts.sleep, lieX = rot ? -Math.sign(w.lie!) * 21 * bk(w) : 0, lieY = rot ? -4 * bk(w) : 0; // 179차: 눕힌 몸을 그 칸 가운데에 (181차 누운 그림은 구울 때 이미 가운데)
