@@ -22798,7 +22798,7 @@ export class WorldScene {
   }
   private updateKeys() {
     const k = this.keyDir;
-    if (!k.on || this.dead || this.workIn || this.cutscene || this.time < k.next) return;
+    if (!k.on || this.dead || this.workIn || this.cutscene || this.awayForce || this.time < k.next) return; // 213차: 얼어 있던 동안을 셈하는 사이엔 걷지 않는다
     if (this.camp) this.campStop(); // 52차: 쉬다가 방향키를 누르면 일어난다
     this.endRestSit();
     k.next = this.time + 0.12;
