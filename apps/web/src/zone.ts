@@ -72,6 +72,14 @@ export interface Building {
   frDoor?: ['L' | 'R', number] | null;
   /** 203차: 문 아이콘이 서는 칸(buildingFront)을 마주한 앞 면의 칸 — 1층 그림의 그 칸에 현관(로비)을 그린다 (null: 앞 두 면에 문이 없다) */
   door?: ['L' | 'R', number] | null;
+  /** 204차: 뒤쪽(화면에 안 보이는) 면으로만 드나들던 건물을 보이는 곳으로 옮긴 문 앞 칸 (passDoors) — buildingFront 가 먼저 본다 */
+  frontAt?: [number, number];
+  /** 204차: 그 문이 앞을 막은 이웃 건물의 보이는 면에 났다 — 문 아이콘을 세울 자리 (면 위 한 점) */
+  viaSpot?: [number, number];
+  /** 204차: 이 건물 1층에 뒤 건물로 들어가는 통로 문을 더 그린다 (면 · 칸) */
+  doorsX?: ['L' | 'R', number][];
+  /** 204차: 내 보이는 면에 낸 문 (앞이 소품으로 막혀 몇 칸 너머가 문 앞인 건물) — doorBay 가 먼저 본다 */
+  doorOwn?: ['L' | 'R', number];
 }
 /** 지옥: 초가집 · 감옥 · 뼈집 · 대형 짐승 시체 · 뼈 무더기 · 내장 더미 */
 export type HellBuildKind = 'thatch' | 'prison' | 'bonehouse' | 'carcass' | 'bonepile' | 'guts' | 'butcher' | 'stall' | 'burnt' | 'idol' | 'smithy' | 'maskhouse' | 'puppetshop' | 'mineshaft' | 'puppetidol' | 'mirrorhall' | 'cellblock' | 'chaingiant' | 'hunthut' | 'clockhouse' | 'kennel' | 'oldpost' | 'junkyard' | 'library' | 'flaghall' | 'demontemple' | 'apostle' | 'lordstatue' | 'dragonbones' | 'edgeseat' | 'rothall' | 'bookstack' | 'palaceruin' | 'abyssshard' | 'sealstair' | 'navewall' | 'navepillar' | 'pew' | 'hymnorgan' | 'navedoor' | 'bakehouse' | 'ration' | 'ovenrow' | 'naveladder' | 'well14' | 'capsule'; // 145차 찬송의 대회당 안쪽 (무너진 벽 · 기둥 · 신도석 · 확성기 오르간 · 나가는 문) · // 34차 smithy = 4층 칼드렉의 대장간 · 43차 5층: 안과 밖이 다른 집 · 인형술사 마리의 공방
@@ -563,17 +571,86 @@ export function decodeZone(json: {
   if (json.city === 'paris') { for (const b of json.buildings) if (!(b as { lmk?: string }).lmk) b.fr = 1; parisCorners(json.buildings, json.W, json.H); } // 160차 오스만 양식 · 164차 둥근 모서리 · 유리 건물
   const fz = finalize({ id: json.id, W: json.W, H: json.H, tiles, buildings: json.buildings, props: json.props, lanes, door: json.door, spawn: json.spawn, attribution: json.attribution, shop: json.shop ?? true, edges: json.edges, origin: json.origin, city: json.city, homeAlley: json.homeAlley, home: json.home, stations: json.stations, hk: json.hk, harbour: json.harbour, paris: json.paris, ny: json.ny });
   addLodges(fz); // 198차: 도시에 없던 숙소 등급을 연다 (홍콩 중급 · 저렴 · 파리 고급 · 중급)
-  if (json.city === 'paris') parisDoors(fz); // 174차
+  if (json.city || json.id.startsWith('bkk')) passDoors(fz); // 204차 뒤쪽 문을 보이는 곳으로 (파리는 그 안에서 parisDoors 도 · 174차)
   return fz;
 }
 
 /** 203차: 문 앞 칸이 붙은 앞 면의 칸 (파리 parisDoors 와 같은 셈 — 바로 앞이 막혀 한 칸 더 나간 칸도) · 뒤쪽 두 면이면 null */
 export function doorBay(z: Zone, b: Building): ['L' | 'R', number] | null {
+  if (b.doorOwn) return b.doorOwn; // 204차
+  if (b.viaSpot) return null; // 204차: 문은 앞 건물의 통로에
   const f = buildingFront(z, b);
   if (!f) return null;
   if ((f[1] === b.j0 + b.d || f[1] === b.j0 + b.d + 1) && f[0] >= b.i0 && f[0] < b.i0 + b.w) return ['L', f[0] - b.i0];
   if ((f[0] === b.i0 + b.w || f[0] === b.i0 + b.w + 1) && f[1] >= b.j0 && f[1] < b.j0 + b.d) return ['R', f[1] - b.j0];
   return null;
+}
+/** 204차: 뒤쪽 두 면(화면에 안 보이는 면)으로만 드나들던 이름 있는 건물의 문을 보이는 곳으로 옮긴다.
+ *  1) 내 보이는 면 바로 앞이 소품(벤치 · 자판기 등)으로 막혔으면 그 한 칸 너머를 문 앞으로 — 문은 내 면에.
+ *  2) 보이는 두 면이 앞 건물에 딱 붙었으면 앞 건물(그 앞 건물까지 3겹)의 보이는 면에 통로 문을 내고 그 앞 칸을 문 앞으로 — 도심의 안쪽 건물로 들어가는 통로처럼.
+ *  가까운 칸(내 바닥에서 걸음 수) · 겹이 얕은 쪽 · 그 면 가운데 쪽을 고른다. 6칸보다 멀면 옮기지 않는다 (예전처럼 뒤쪽 문).
+ *  다른 건물의 문 앞 칸과 겹치지 않게. 소품이 놓인 뒤 world 가 한 번 더 부른다 (그때 맞춰 다시 고른다). */
+export function passDoors(z: Zone) {
+  const W = z.W, H = z.H;
+  for (const b of z.buildings) { delete b.frontAt; delete b.viaSpot; delete b.doorsX; delete b.doorOwn; delete b.door; } // b.door(그림의 현관 칸)도 새 문 앞으로 다시 (world 가 그릴 때 doorBay 로)
+  if (z.city === 'paris') parisDoors(z);
+  const owner = new Int32Array(W * H).fill(-1);
+  z.buildings.forEach((b, k) => { if (b.foot) return; for (let j = Math.max(0, b.j0); j < Math.min(H, b.j0 + b.d); j++) for (let i = Math.max(0, b.i0); i < Math.min(W, b.i0 + b.w); i++) owner[j * W + i] = k; });
+  const fronts = z.buildings.map((b) => buildingFront(z, b));
+  const used = new Set<number>(); for (const f of fronts) if (f) used.add(f[1] * W + f[0]);
+  const onFace = (b: Building, f: [number, number]) => ((f[1] === b.j0 + b.d || f[1] === b.j0 + b.d + 1) && f[0] >= b.i0 && f[0] < b.i0 + b.w) || ((f[0] === b.i0 + b.w || f[0] === b.i0 + b.w + 1) && f[1] >= b.j0 && f[1] < b.j0 + b.d);
+  const named = (b: Building) => !!b.sign || !!b.citytop || !!(b as { pois?: unknown[] }).pois?.length;
+  const hostOk = (b: Building) => !b.foot && b.cat !== 'ujusae' && !(b as { lmk?: string }).lmk && !b.hut && !(b as { glass?: 1 }).glass;
+  const free = (i: number, j: number) => walkable(z, i, j) && !used.has(j * W + i);
+  const propOnly = (i: number, j: number) => i >= 0 && j >= 0 && i < W && j < H && owner[j * W + i] < 0 && !['block', 'void', 'water', 'hill'].includes(tileAt(z, i, j)); // 건물 · 물 · 지도 밖이 아닌 칸 (막혔다면 소품)
+  // 보이는 두 면의 칸: [면, 몇째 칸, 바로 앞 칸 i, j, 바깥쪽 한 걸음 di, dj]
+  const faces = (b: Building) => { const r: ['L' | 'R', number, number, number, number, number][] = []; for (let i = b.i0; i < b.i0 + b.w; i++) r.push(['L', i - b.i0, i, b.j0 + b.d, 0, 1]); for (let j = b.j0; j < b.j0 + b.d; j++) r.push(['R', j - b.j0, b.i0 + b.w, j, 1, 0]); return r; };
+  const spotOf = (h: Building, face: 'L' | 'R', bay: number): [number, number] => face === 'L' ? [h.i0 + bay + 0.5, h.j0 + h.d] : [h.i0 + h.w, h.j0 + bay + 0.5];
+  const own: [Building, 'L' | 'R', number][] = [];
+  z.buildings.forEach((a, ka) => {
+    const f = fronts[ka];
+    if (!f || a.foot || a.cat === 'ujusae' || a.hut || !named(a) || (a as { lmk?: string }).lmk) return;
+    if (onFace(a, f)) return;
+    const dist = (i: number, j: number) => Math.max(a.i0 - i, 0, i - (a.i0 + a.w - 1)) + Math.max(a.j0 - j, 0, j - (a.j0 + a.d - 1));
+    let best: { s: number; host: number; face: 'L' | 'R'; bay: number; at: [number, number] } | null = null;
+    const offer = (s: number, host: number, face: 'L' | 'R', bay: number, at: [number, number]) => { if (!best || s < best.s) best = { s, host, face, bay, at }; };
+    // 1) 내 면 — 바로 앞이 소품으로 막혔으면 그 너머(3칸까지) 첫 빈 칸
+    for (const [face, bay, i, j, di, dj] of faces(a)) {
+      for (let t = 0; t < 3; t++) {
+        const x = i + di * t, y = j + dj * t;
+        if (!propOnly(x, y)) break;
+        if (t > 0 && free(x, y)) { offer(t * 0.6 + Math.abs(bay - (face === 'L' ? a.w : a.d) / 2) * 0.05, ka, face, bay, [x, y]); break; }
+        if (!z.blocked[y * W + x]) break; // (t = 0 칸이 비었으면 buildingFront 가 이미 골랐다)
+      }
+    }
+    // 2) 앞을 막은 건물 → 그 앞 건물 (4겹까지) — 그 건물의 보이는 면에 통로 문
+    let ring = new Set<number>([ka]); const seen = new Set<number>([ka]);
+    for (let depth = 1; depth <= 4; depth++) {
+      const next = new Set<number>();
+      for (const kb of ring) for (const [, , i, j] of faces(z.buildings[kb])) { if (i >= W || j >= H) continue; const o = owner[j * W + i]; if (o >= 0 && !seen.has(o)) { seen.add(o); next.add(o); } }
+      for (const kh of next) {
+        const h = z.buildings[kh];
+        if (!hostOk(h)) continue;
+        for (const [face, bay, i, j] of faces(h)) {
+          if (i >= W || j >= H || !free(i, j)) continue;
+          const d = dist(i, j);
+          if (d > 10) continue;
+          offer(1 + d + depth * 0.6 + Math.abs(bay - (face === 'L' ? h.w : h.d) / 2) * 0.05, kh, face, bay, [i, j]);
+        }
+      }
+      if (best || !next.size) break; // 가장 얕은 겹에서 찾았으면 거기서
+      ring = next;
+    }
+    if (!best) return;
+    const bb = best as { s: number; host: number; face: 'L' | 'R'; bay: number; at: [number, number] };
+    used.add(bb.at[1] * W + bb.at[0]);
+    a.frontAt = bb.at;
+    const h = z.buildings[bb.host];
+    a.viaSpot = spotOf(h, bb.face, bb.bay);
+    if (bb.host !== ka) (h.doorsX ??= []).push([bb.face, bb.bay]);
+    else { a.doorOwn = [bb.face, bb.bay]; own.push([a, bb.face, bb.bay]); }
+  });
+  if (z.city === 'paris') { parisDoors(z); for (const [a, face, bay] of own) a.frDoor = [face, bay]; } // 옮긴 문 앞으로 frDoor 를 다시 (이웃 면에 낸 통로면 null)
 }
 /** 174차 파리: 건물마다 실제 문 앞 칸(buildingFront)이 앞 두 면 가운데 어디에 붙어 있는지 — 그 칸에만 문을 그린다 (뒤쪽 면이면 그림의 문 없음) */
 export function parisDoors(z: Zone) {
@@ -895,6 +972,7 @@ export function findPath(z: Zone, si: number, sj: number, ti: number, tj: number
 
 /** 건물 앞 걸을 수 있는 칸 (간판 면 가운데 → 없으면 앞쪽 두 면 → 뒤쪽) — 가게 출입 · 89차 택시가 내려 주는 자리 */
 export function buildingFront(z: Zone, b: Building): [number, number] | null {
+  if (b.frontAt) return b.frontAt; // 204차: 보이는 곳으로 옮긴 문 (passDoors)
   const near = (spot: [number, number]) => [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1], [1, 1]].map(([a, c]) => [spot[0] + a, spot[1] + c] as [number, number]).find(([a, c]) => walkable(z, a, c)) ?? null;
   if (b.foot) { // 195차 다각형 바닥(쐐기 빌딩): 바닥과 맞닿은 걸을 수 있는 칸 중 화면 앞쪽 끝(뾰족한 코 앞)
     let best: [number, number] | null = null, bs = -1e9;

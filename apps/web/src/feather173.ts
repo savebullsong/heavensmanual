@@ -96,7 +96,7 @@ export const X173: Record<Lang, T173> = {
       acubus: '지옥에서만 소환할 수 있다 · 30일 · 무기: 장검. 내 능력치의 7~8할로 곁에서 싸운다. 체력은 계약마다 다르다. 내 영격 · 공격 · 방어에 따라 강해지거나 약해진다.',
       rebirth: '천국 · 지옥에서 환생 로비를 거치지 않고 바로 다시 태어난다.',
       miracle: '쓰러진 다른 사람 · 권속 · 인형 · 길들인 짐승을 쓰는 사람의 곁에서 일으킨다. 나에게는 쓸 수 없다. 현실 · 지옥.',
-      immig: '현실에서만 · 가방에서 쓴다. 옮겨 갈 도시 · 국적 · 옮길 예금을 고르면, 예금은 수수료 없이 그 도시 통장으로 옮기고 전용 심사대로 바로 떠난다 (입국 수수료 포함). 국적과 상관없이 어느 도시에서든 살 수 있다.',
+      immig: '현실에서만 · 가방에서 쓴다. 옮겨 갈 도시 · 국적 · 옮길 예금을 고르면, 예금은 수수료 없이 그 도시 통장으로 옮기고 전용 심사대로 바로 떠난다 (입국 수수료 포함). 국적과 상관없이 어느 도시에서든 살 수 있다. 쓰지 않은 것은 거래 창에서 다른 사람에게 넘길 수 있다.',
     },
     price: '깃털 {n}', soon: '준비 중', adminFree: '관리자 · 무료로 받기', adminQty: '깃털 {n}개 받기', adminGot: '깃털 {n}개를 받았다. (시험용)',
     shopLine: {
@@ -198,7 +198,7 @@ export const X173: Record<Lang, T173> = {
       acubus: 'เรียกได้ในนรกเท่านั้น · 30 วัน · อาวุธ: ดาบยาว สู้ข้างกายด้วยความสามารถ 70–80% ของเรา พลังชีวิตต่างกันไปในแต่ละสัญญา และแข็งแกร่งขึ้นหรืออ่อนลงตามระดับวิญญาณ พลังโจมตี และพลังป้องกันของเรา',
       rebirth: 'เกิดใหม่ทันทีจากสวรรค์หรือนรก โดยไม่ต้องผ่านล็อบบี้เกิดใหม่',
       miracle: 'ปลุกผู้อื่น ภูตรับใช้ หุ่นเชิด และสัตว์ที่เลี้ยงไว้ที่ล้มอยู่ให้ลุกขึ้นข้างกายผู้ใช้ ใช้กับตัวเองไม่ได้ · โลกจริงและนรก',
-      immig: 'ใช้ได้ในโลกจริงเท่านั้น · ใช้จากกระเป๋า เลือกเมืองที่จะย้ายไป สัญชาติ และเงินฝากที่จะโอน เงินฝากโอนเข้าบัญชีเมืองนั้นโดยไม่เสียค่าธรรมเนียม แล้วออกเดินทางผ่านช่องตรวจพิเศษทันที (รวมค่าธรรมเนียมเข้าประเทศ) อยู่เมืองไหนก็ได้ไม่ว่าจะถือสัญชาติอะไร',
+      immig: 'ใช้ได้ในโลกจริงเท่านั้น · ใช้จากกระเป๋า เลือกเมืองที่จะย้ายไป สัญชาติ และเงินฝากที่จะโอน เงินฝากโอนเข้าบัญชีเมืองนั้นโดยไม่เสียค่าธรรมเนียม แล้วออกเดินทางผ่านช่องตรวจพิเศษทันที (รวมค่าธรรมเนียมเข้าประเทศ) อยู่เมืองไหนก็ได้ไม่ว่าจะถือสัญชาติอะไร ใบที่ยังไม่ใช้ส่งต่อให้คนอื่นได้ทางหน้าต่างแลกเปลี่ยน',
     },
     price: 'ขนนก {n}', soon: 'เร็วๆ นี้', adminFree: 'ผู้ดูแล · รับฟรี', adminQty: 'รับขนนก {n} เส้น', adminGot: 'ได้รับขนนก {n} เส้น (ทดสอบ)',
     shopLine: {
@@ -300,7 +300,7 @@ export const X173: Record<Lang, T173> = {
       acubus: 'Summoned in Hell only · 30 days · weapon: longsword. Fights beside you at 70–80% of your abilities. Health differs with each contract. Grows stronger or weaker with your soul rank, attack and defence.',
       rebirth: 'Be reborn straight from Heaven or Hell without passing through the rebirth lobby.',
       miracle: 'Raises another fallen player, a familiar, a puppet or a tamed beast at the user’s side. Cannot be used on yourself. Earth and Hell.',
-      immig: 'Earth only · used from your bag. Pick the city to move to, your nationality and the savings to bring — savings move to that city’s bank with no fee and you leave at once through the dedicated desk (entry fee included). You can live in any city whatever your nationality.',
+      immig: 'Earth only · used from your bag. Pick the city to move to, your nationality and the savings to bring — savings move to that city’s bank with no fee and you leave at once through the dedicated desk (entry fee included). You can live in any city whatever your nationality. Unused ones can be handed to others in the trade window.',
     },
     price: '{n} feathers', soon: 'Coming soon', adminFree: 'Admin · take for free', adminQty: 'Take {n} feathers', adminGot: 'Received {n} feathers. (test)',
     shopLine: {
@@ -470,7 +470,7 @@ function mockTrade(fn: net.FeatherFn, b: ReturnType<typeof mockLoad>, a: Record<
   const put = () => { try { localStorage.setItem(KEY, JSON.stringify(book)); } catch { /* 무시 */ } };
   if (fn === 'hm_feather_trade_state') return { ...mockState(b), done: !!book[sig]?.done };
   const give = (a.p_give ?? {}) as Record<string, number>;
-  for (const k of ['lift', 'miracle', 'rebirth'] as const) if ((Number(give[k]) || 0) > b[k]) return { ok: false, error: 'item' };
+  for (const k of ['lift', 'miracle', 'rebirth', 'immig'] as const) if ((Number(give[k]) || 0) > (b[k] ?? 0)) return { ok: false, error: 'item' }; // 204차 immig
   for (const k of Object.keys(give)) if (isCid(k) && (Number(give[k]) || 0) > 0 && !((b.mercs[k]?.until ?? 0) > Date.now())) return { ok: false, error: 'merc' };
   const o = book[sig];
   if (o?.done) return { ok: false, error: 'done' };

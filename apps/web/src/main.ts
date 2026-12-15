@@ -16466,10 +16466,10 @@ function updateHud() {
 /** 177차: 우주새 깃털(가방에 남은 낱개까지)은 거래할 수 없다 */
 const tradable = (k: string) => k !== 'ujufeather';
 /** 177차 거래 창의 깃털 상품 (서버 장부 · 로그인한 사람만) — 우주새 깃털 자체는 넣지 않는다 */
-const FG_TRADE = ['lift', 'miracle', 'rebirth'] as const;
+const FG_TRADE = ['lift', 'miracle', 'rebirth', 'immig'] as const; // 204차 이민 패스트 트랙도
 /** 179차: 권속 계약도 거래 창에 · 181차: 계약 번호마다 ('fg:gate~a1b2c3' · 한 칸에 하나 — 남은 기간 · 체력 몫 · 숨은 성능을 그대로 넘긴다) */
 const fgMerc = (g: string): boolean => isCid(g);
-function fgHave(key: string): number { const s = fCache(), g = key.slice(3); if (!s) return 0; if (fgMerc(g)) return mercLive(g) && state.mercOut !== g ? 1 : 0; return g === 'lift' || g === 'miracle' || g === 'rebirth' ? s[g] : 0; }
+function fgHave(key: string): number { const s = fCache(), g = key.slice(3); if (!s) return 0; if (fgMerc(g)) return mercLive(g) && state.mercOut !== g ? 1 : 0; return g === 'lift' || g === 'miracle' || g === 'rebirth' || g === 'immig' ? s[g] : 0; }
 function fgBag(): { key: string; n: number; name: string }[] { const s = fCache(); if (!s || (!net.account() && !fMock())) return []; return [...FG_TRADE.filter((g) => s[g] > 0).map((g) => ({ key: 'fg:' + g, n: s[g], name: fgUnitName('fg:' + g) })), ...contractsOf().filter(([k]) => mercLive(k) && state.mercOut !== k).map(([k]) => ({ key: 'fg:' + k, n: 1, name: fgUnitName('fg:' + k) }))]; } // 곁의 권속은 돌려보낸 뒤에
 /** 181차 거래 창: 상대가 올린 계약 (내 장부에 없는 번호) — 서버에서 종류 · 이름 · 남은 기간만 읽어 와 둔다 */
 const peekMem = new Map<string, { kind: MercKind; name: string; until: number } | 'wait' | 'none'>();
@@ -16486,7 +16486,7 @@ function fgUnitName(key: string): string {
     if (!m) return X181[lang()].peekWait.replace('{kind}', t173().merc[kd].kind);
     return T.contract.replace('{kind}', t173().merc[kd].kind).replace('{name}', m.name).replace('{d}', String(daysLeft(m.until)));
   }
-  return g === 'lift' ? t173().liftOne : g === 'miracle' || g === 'rebirth' ? t173().name[g] : '';
+  return g === 'lift' ? t173().liftOne : g === 'miracle' || g === 'rebirth' || g === 'immig' ? t173().name[g] : '';
 }
 /** 179차: 거래로 권속 계약을 넘겼다 — 곁의 권속은 돌아가고 이 기기에 적어 둔 그 계약의 것(체력 · 태도 · 첫 소환 · 본 계약 · 회복 선)은 지운다 */
 function fgMercGone(k: string) {
@@ -16522,7 +16522,7 @@ initSocial({
   take: (key, n) => { if (key.startsWith('fg:')) { const g = key.slice(3); if (fgMerc(g)) fgMercGone(g); void fMe(); return true; } const b = state.bag ?? {}; if ((b[key] ?? 0) < n) return false; b[key] -= n; if (b[key] <= 0) delete b[key]; if (document.querySelector('.bag-panel')) renderBag(); renderQuick(); return true; },
   has: (key, n) => { if (key.startsWith('fg:')) return fgHave(key) >= n; const eq = new Set(Object.values(state.equip ?? {})); return ((state.bag ?? {})[key] ?? 0) - (eq.has(key) ? 1 : 0) >= n; },
   itemName: (key) => (key.startsWith('fg:') ? fgUnitName(key) : itemByKey(key)?.name[lang()] ?? ''),
-  icon: (key) => { if (key.startsWith('fg:')) { const g = key.slice(3); return g === 'lift' || g === 'miracle' || g === 'rebirth' ? fgIcon(g) : fgMerc(g) ? fgIcon(kindOf(g)) : null; } const it = itemByKey(key); try { return it ? iconFor(it) : null; } catch { return null; } }, // 170차 거래 창
+  icon: (key) => { if (key.startsWith('fg:')) { const g = key.slice(3); return g === 'lift' || g === 'miracle' || g === 'rebirth' || g === 'immig' ? fgIcon(g) : fgMerc(g) ? fgIcon(kindOf(g)) : null; } const it = itemByKey(key); try { return it ? iconFor(it) : null; } catch { return null; } }, // 170차 거래 창
   lang: () => lang(),
   toast: (s, tone) => toast(s, tone ?? ''),
   feed: (s, tone) => feed(s, 'party', tone ?? ''),

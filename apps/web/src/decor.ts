@@ -1,6 +1,6 @@
 // 거리 꾸밈 (지도 파일에 넣지 않고, 존을 불러올 때 위치마다 같은 결과가 나오게 만든다)
 // 전봇대와 전선 · 산프라품 · 세워 둔 오토바이 · 가게 앞 화분 · 식당 앞 플라스틱 의자 · 노점 손수레 · 쓰레기통. 걸음을 막지 않는다
-import { tileAt, type Zone, type Prop, type Building } from './zone.ts';
+import { tileAt, buildingFront, type Zone, type Prop, type Building } from './zone.ts';
 import { mainPoi, kindOf } from './names.ts';
 import { barrierProps } from './barrier.ts';
 
@@ -121,10 +121,12 @@ export function decorOf(z: Zone): Decor {
   // 203차 방콕 가로수: 큰길 보도에 드문드문 (비나무 · 라차프륵 · 가끔 신목 보리수) — 서로 여덟 칸 넘게 · 전봇대 · 수레와 겹치지 않게
   if (!z.city && !z.heavenGen) {
     const trees: [number, number][] = [];
+    const doorNear = new Set<number>(); // 204차: 문 앞 칸 곁엔 심지 않는다 (나무가 현관을 가린다)
+    for (const b of z.buildings) { if (!b.sign && !mainPoi(b)) continue; const f = buildingFront(z, b); if (f) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) doorNear.add((f[1] + dj) * z.W + f[0] + di); }
     for (let j = 2; j < z.H - 2; j++) for (let i = 2; i < z.W - 2; i++) {
       if (tileAt(z, i, j) !== 'walk' || h01(i, j, 41) > 0.06) continue;
       const byRoad = tileAt(z, i + 1, j) === 'road' || tileAt(z, i - 1, j) === 'road' || tileAt(z, i, j + 1) === 'road' || tileAt(z, i, j - 1) === 'road';
-      if (!byRoad || trees.some(([a, b]) => Math.abs(a - i) + Math.abs(b - j) < 9)) continue;
+      if (!byRoad || doorNear.has(j * z.W + i) || trees.some(([a, b]) => Math.abs(a - i) + Math.abs(b - j) < 9)) continue;
       if (put(i, j, 'ctree' as Prop['kind'], 0, 2)) trees.push([i, j]);
     }
   }

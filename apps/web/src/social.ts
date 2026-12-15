@@ -322,7 +322,7 @@ function onTrade(p: Record<string, unknown>) {
       if (hasFg(t0.mine, t0.theirs)) { // 177차: 상대가 적어 둔 깃털 상품 장부와 맞으면 두 사람 몫을 한 번에 옮긴다
         const r = ctx!.fgSettle ? await ctx!.fgSettle(from, `${t0.tid}|${sig}`, fgPart(t0.mine), fgPart(t0.theirs)) : 'off';
         if (trade !== t0) return;
-        if (r !== 'done' && r !== 'none') { net.sendTrade({ k: 'fail', to: from }); endTrade(fgFailText()); return; }
+        if (r !== 'done') { net.sendTrade({ k: 'fail', to: from }); endTrade(fgFailText()); return; } // 204차: 깃털 상품을 올렸는데 장부가 '없음'이면 (장부가 그 상품을 모른다) 돈 · 물건만 넘어가지 않게 멈춘다
       }
       swap(t0.mine, t0.theirs);
       net.sendTrade({ k: 'ack', to: from, sig });
@@ -363,7 +363,7 @@ function maybeCommit() {
       const r = ctx!.fgSettle ? await ctx!.fgSettle(t0.with, fs, fgPart(t0.mine), fgPart(t0.theirs)) : 'off';
       t0.verifying = false;
       if (trade !== t0) return;
-      if (r !== 'wait' && r !== 'none' && r !== 'done') { net.sendTrade({ k: 'cancel', to: t0.with }); endTrade(fgFailText()); return; }
+      if (r !== 'wait' && r !== 'done') { net.sendTrade({ k: 'cancel', to: t0.with }); endTrade(fgFailText()); return; } // 204차 'none'도 멈춘다
       if (r === 'wait') { t0.fgSig = fs; t0.fgTimer = window.setTimeout(() => { if (trade === t0) void fgRescue(t0); }, 20000); }
     } else t0.verifying = false;
     net.sendTrade({ k: 'commit', to: t0.with, sig });

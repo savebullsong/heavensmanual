@@ -123,6 +123,7 @@ export const FR_MANSARD = 54;
 /** 203차: 문 아이콘이 서는 칸(b.door)엔 들어가는 문이 보이게 — 벽 · 셔터 · 창만 있던 칸이면 현관(로비)으로 (가게 차양 · 유리 가게 앞은 그대로) */
 function groundKind(b: Building, face: Face, k: number, n: number, onSign: boolean, r: () => number): string {
   const g = groundKind0(b, face, k, n, onSign, r);
+  if (b.doorsX?.some(([f, q]) => f === face && q === k)) return g === 'lobby' || g === 'wooddoor' ? g : 'lobby'; // 204차: 뒤 건물로 들어가는 통로 문
   if (!b.door || b.door[0] !== face || b.door[1] !== k) return g;
   if (g === 'lobby' || g === 'shop' || g === 'wooddoor' || (g === 'glass' && onSign && SHOP_GLASS.has(kindOf(b)))) return g;
   return 'lobby';
@@ -260,11 +261,14 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
   // 앞 두 면: 먼 칸부터 가까운 칸으로, 칸마다 아래층부터
   const leftSign = b.sign === 'left', rightSign = b.sign === 'right';
   const colRand = (k: number, f: Face) => (hash(k * 3 + (f === 'L' ? 1 : 2), i0 + j0) % 1000) / 1000;
+  const doorBays: [Face, number, string][] = []; // 204차: 실제 드나드는 칸 (현관 표시를 덧그린다)
   // 오른쪽 면 (x = i1, j 증가 = 가까워짐)
   for (let j = j0; j < j1; j++) {
     const k = j - j0, cr = colRand(k, 'R');
     let [x, y] = P(i1, j + 1, 0);
-    put(`g-${groundKind(b, 'R', k, d, rightSign, r)}-R`, x, y, winMode());
+    const gk = groundKind(b, 'R', k, d, rightSign, r);
+    if (isDoorBay(b, 'R', k)) doorBays.push(['R', k, gk]); // 204차
+    put(`g-${gk}-R`, x, y, winMode());
     for (let f = 0; f < nU; f++) { [x, y] = P(i1, j + 1, GPX + f * UPX); put(`u-${upperKind(b, k, f, cr)}-R`, x, y, winMode()); }
     [x, y] = P(i1, j + 1, roofZ); put(`p-${topKind}-R`, x, y);
   }
@@ -272,11 +276,14 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
   for (let i = i0; i < i1; i++) {
     const k = i - i0, cr = colRand(k, 'L');
     let [x, y] = P(i, j1, 0);
-    put(`g-${groundKind(b, 'L', k, w, leftSign, r)}-L`, x, y, winMode());
+    const gk = groundKind(b, 'L', k, w, leftSign, r);
+    if (isDoorBay(b, 'L', k)) doorBays.push(['L', k, gk]); // 204차
+    put(`g-${gk}-L`, x, y, winMode());
     for (let f = 0; f < nU; f++) { [x, y] = P(i, j1, GPX + f * UPX); put(`u-${upperKind(b, k, f, cr)}-L`, x, y, winMode()); }
     [x, y] = P(i, j1, roofZ); put(`p-${topKind}-L`, x, y);
   }
   g.putImageData(img, 0, 0);
+  for (const [f, k, gk] of doorBays) if (gk !== 'shop' && gk !== 'wooddoor') doorMark(g, P, b, f, k, night, !!b.doorsX?.some(([ff, q]) => ff === f && q === k)); // 204차 현관 · 통로 문
   if (b.ny && nU >= 3 && b.cat !== 'office' && !TOWER.has(kd) && !opt.cut) nyFireEscapes(g, P, b, nU); // 187차 뉴욕 비상계단
   if (kd === 'bank' || hasBank(b)) bankFacade(g, P, b, night); // 49차 은행 겉모습
   // 옥상 설비 (색 그대로)
@@ -525,6 +532,7 @@ const FR_SERIF = "'Cormorant Garamond', 'Playfair Display', Didot, 'Bodoni 72', 
 function frGround(b: Building, face: Face, k: number, n: number, onSign: boolean, r: () => number): string {
   const riot = (b as { riot?: number }).riot ?? 0, kd = kindOf(b);
   // 174차: 문은 실제로 드나드는 칸 하나에만 (zone.ts parisDoors) — 예전엔 면마다 무작위 칸에 문을 그려 문 아이콘 · 간판과 어긋났다
+  if (b.doorsX?.some(([f, q]) => f === face && q === k)) return 'frdoor'; // 204차: 뒤 건물로 들어가는 통로 문
   if (b.frDoor !== undefined) { if (b.frDoor && b.frDoor[0] === face && b.frDoor[1] === k) return 'frdoor'; }
   else { const doorAt = n >= 3 ? (hash(b.i0 + (face === 'L' ? 1 : 7), b.j0) % Math.max(1, n - 2)) + 1 : -1; if (k === doorAt) return 'frdoor'; }
   const x = r();
@@ -877,6 +885,40 @@ function signColor(kd: string): string | null {
  * 49차 은행 겉모습: 간판 면 1층을 화강암 기둥과 높은 유리문 · 남색 처마 띠와 금줄로, 한쪽 끝에 불 켜진 ATM 두 대.
  * (지붕 위는 그대로 — 거리의 다른 건물과 높이가 맞게)
  */
+/** 204차: 이 칸이 실제 문인가 (문 아이콘이 서는 칸 · 뒤 건물로 들어가는 통로 문) */
+function isDoorBay(b: Building, f: Face, k: number) { return (!!b.door && b.door[0] === f && b.door[1] === k) || !!b.doorsX?.some(([ff, q]) => ff === f && q === k); }
+/** 204차: 문 칸에 덧그리는 현관 — 굵은 문틀 · 두 짝 문(낮엔 어두운 안 · 밤엔 따뜻한 빛) · 손잡이 · 짧은 차양 · 문 앞 디딤돌 (밤엔 바닥에 번지는 빛).
+ *  통로 문(뒤 건물로 들어가는 문)은 문 안쪽 끝에 밝은 출구가 보이는 긴 복도로. 유리 외벽 · 벽 칸 어디에 나도 문으로 읽히게. */
+function doorMark(g: CanvasRenderingContext2D, P: Proj, b: Building, f: Face, k: number, night: boolean, pass: boolean) {
+  const i1 = b.i0 + b.w, j1 = b.j0 + b.d;
+  const A = (t: number, z: number, out = 0): [number, number] => (f === 'L' ? P(b.i0 + k + t, j1 + out, z) : P(i1 + out, b.j0 + k + t, z));
+  const quad = (t0: number, t1: number, z0: number, z1: number, fill: string) => poly(g, [A(t0, z0), A(t1, z0), A(t1, z1), A(t0, z1)], fill);
+  const H = 52; // 문 높이 (1층 100px 의 절반 남짓)
+  // 바닥: 디딤돌 · 밤엔 번지는 빛
+  poly(g, [A(0.2, 0), A(0.8, 0), A(0.86, 0, 0.32), A(0.14, 0, 0.32)], night ? '#8a8072' : '#a39a8c');
+  poly(g, [A(0.2, 0), A(0.8, 0), A(0.8, 0, 0.06), A(0.2, 0, 0.06)], night ? '#6a6258' : '#7f776b');
+  if (night) poly(g, [A(0.22, 0, 0.32), A(0.78, 0, 0.32), A(0.95, 0, 0.9), A(0.05, 0, 0.9)], 'rgba(255,214,140,0.22)');
+  // 문틀
+  quad(0.16, 0.84, 0, H + 4, '#262a30');
+  if (pass) { // 통로: 어두운 복도 · 끝의 밝은 출구 · 양옆 벽선
+    quad(0.21, 0.79, 0, H, night ? '#3a3226' : '#1c2026');
+    quad(0.36, 0.64, 6, H - 16, night ? '#ffe2a8' : '#c9d2d8');
+    poly(g, [A(0.21, 0), A(0.36, 6), A(0.36, H - 16), A(0.21, H)], night ? '#4a3e2e' : '#2a3038');
+    poly(g, [A(0.79, 0), A(0.64, 6), A(0.64, H - 16), A(0.79, H)], night ? '#2e271e' : '#15181c');
+    quad(0.36, 0.64, 6, 8, night ? '#d8b47a' : '#8a949c');
+  } else { // 두 짝 유리문
+    quad(0.21, 0.79, 0, H, night ? '#ffdc98' : '#2c3640');
+    quad(0.23, 0.49, 3, H - 3, night ? '#fff0c8' : '#3e5262');
+    quad(0.51, 0.77, 3, H - 3, night ? '#f6dfa8' : '#36495a');
+    quad(0.49, 0.51, 0, H, '#262a30');
+    quad(0.42, 0.45, 20, 32, '#d8c070'); quad(0.55, 0.58, 20, 32, '#d8c070');
+    if (!night) quad(0.25, 0.3, 8, H - 8, 'rgba(255,255,255,0.18)'); // 유리 반사 한 줄
+  }
+  // 차양: 벽에서 조금 나온 판 (위 · 앞 테)
+  poly(g, [A(0.08, H + 6), A(0.92, H + 6), A(0.92, H + 4, 0.38), A(0.08, H + 4, 0.38)], '#3a4048');
+  poly(g, [A(0.08, H + 4, 0.38), A(0.92, H + 4, 0.38), A(0.92, H + 1, 0.38), A(0.08, H + 1, 0.38)], '#23272c');
+  if (night) poly(g, [A(0.4, H + 1, 0.36), A(0.6, H + 1, 0.36), A(0.6, H, 0.3), A(0.4, H, 0.3)], '#fff2c8');
+}
 function bankFacade(g: CanvasRenderingContext2D, P: Proj, b: Building, night: boolean) {
   const left = b.sign !== 'right';
   const span = left ? b.w : b.d;

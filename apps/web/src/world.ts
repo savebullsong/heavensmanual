@@ -33,7 +33,7 @@ import { FB, BOSS_SK, FB_HIT, BOSS_HIT, SPLASH, FORMLESS_BODIES, PAT_GAP, PAT_NE
 import { GRETE_LOOK, CLAVIS_LOOK, FIREFLY_LOOK, LUKA_LOOK, TEMPO_LOOK, MOLLO_LOOK, DEMON_MERCHANT_LOOKS, NAMELESS_LOOK, REGAL_LOOK, STARCOUNTER_LOOK, OREMET_LOOK, DOG_LOOKS, GOAT_LOOK, MISS_HWANG, HWANGHON, TALUS_LOOK, MASKGIRL_LOOK, YELLOW_WING_LOOK, KALDREK_LOOK, OBOLO_LOOK, NOEUL_LOOK, MARI_LOOK, yunaeLook, PONCHO_DEMON, REAPER_LOOK, charSet, frameOf, artDensity, mirrorFrameOf, applyFrame, dirFromTile, turnedDir, DIRS, auraFor, makeAuraSprite, ANIM_FPS, IMPACT, TWO, type CharSet, type Dir, type Anim, type Frame, BODY_K } from './sprites.ts';
 import { warmFires } from './warm183.ts';
 import { HELL_TEMP, COLD_AT } from './temp.ts';
-import { parisDoors, doorBay, inFoot, type Zone, type Building, type Lane, type Prop, type HellVendor, type HellInfo, type Furn, findPath, pathStats, pathStraight, walkable, randomWalkTileNear, tileAt, groundAt, TYPES, buildingFront, sealPockets } from './zone.ts';
+import { passDoors, doorBay, inFoot, type Zone, type Building, type Lane, type Prop, type HellVendor, type HellInfo, type Furn, findPath, pathStats, pathStraight, walkable, randomWalkTileNear, tileAt, groundAt, TYPES, buildingFront, sealPockets } from './zone.ts';
 import { iso, TW, TH, drawBuilding, drawGroundChunk, buildingHeight } from './gfx.ts';
 import { drawTramPart, drawDeckRow, drawDeckShadow, drawPier, altarPic, stoolPic, stallPic, DECK, TRAM_LIVERY, type HkPic } from './hkgfx.ts';
 import { beyondOf } from './beyond.ts';
@@ -1339,8 +1339,9 @@ function mirrorWalking(o: { vel?: number; hold?: number }, dist: number | undefi
   return (o.hold ?? 0) > 0;
 }
 function doorFaceAt(b: Building, f: [number, number]): [number, number] {
-  if ((f[1] === b.j0 + b.d || (b.frDoor?.[0] === 'L' && f[1] === b.j0 + b.d + 1)) && f[0] >= b.i0 && f[0] < b.i0 + b.w) return [f[0] + 0.5, b.j0 + b.d];
-  if ((f[0] === b.i0 + b.w || (b.frDoor?.[0] === 'R' && f[0] === b.i0 + b.w + 1)) && f[1] >= b.j0 && f[1] < b.j0 + b.d) return [b.i0 + b.w, f[1] + 0.5];
+  if (b.viaSpot) return b.viaSpot; // 204차: 앞 건물에 낸 통로 문
+  if ((f[1] === b.j0 + b.d || f[1] === b.j0 + b.d + 1) && f[0] >= b.i0 && f[0] < b.i0 + b.w) return [f[0] + 0.5, b.j0 + b.d]; // 204차: 한 칸 너머 문 앞도 (파리만이 아니라 — 203차부터 그 칸에 현관을 그린다)
+  if ((f[0] === b.i0 + b.w || f[0] === b.i0 + b.w + 1) && f[1] >= b.j0 && f[1] < b.j0 + b.d) return [b.i0 + b.w, f[1] + 0.5];
   return b.sign === 'right' && f[0] === b.i0 + b.w ? [b.i0 + b.w, f[1] + 0.5] : [f[0] + 0.5, f[1] + 0.5];
 }
 /** 195차: 다각형 바닥의 앞 모서리 깊이 (i + j) — 화면 x마다. 볼록이라 띠 양 끝의 작은 값이 그 띠의 깊이 */
@@ -1720,7 +1721,7 @@ export class WorldScene {
     this.sparkG.eventMode = 'none';
     this.objects.addChild(this.label, this.bars, this.door, this.talkIcon, this.sparkG);
     // 174차 파리 문 전수조사: 택시 승강장 · 노점 같은 것이 문 앞 칸을 막으면 드나드는 칸이 옮겨 간다 — 모두 놓인 뒤 문(frDoor)을 다시 맞추고 문 앞 기억을 지운다 (건물 그림은 이 뒤에 그린다)
-    if (this.zone.city === 'paris' && !this.zone.interior && this.realm === 'real') { parisDoors(this.zone); this.fronts.clear(); }
+    if ((this.zone.city || this.zone.id.startsWith('bkk')) && !this.zone.interior && this.realm === 'real') { passDoors(this.zone); this.fronts.clear(); } // 204차: 뒤쪽 문을 보이는 곳으로 (파리 parisDoors 도 그 안에서)
     this.update(0);
     this.stream(true);
   }
@@ -16972,6 +16973,15 @@ export class WorldScene {
       if (f && (whole || this.nearDoor(f, wx, wy))) {
         const n = this.nameOf(b); if (n) this.hooks.place(n, this.subOf(b));
         this.rippleAt(f[0], f[1]); this.interact(kbRaw); return;
+      }
+    }
+    if (kb !== null && this.zone.buildings[kb].doorsX) { // 204차: 앞 건물에 낸 통로 문을 누르면 — 그 뒤 건물의 이름 · 문 앞으로
+      const { wx, wy } = this.toWorld(gx, gy), h = this.zone.buildings[kb];
+      const kv = this.zone.buildings.findIndex((a) => !!a.viaSpot && !!a.frontAt && ((a.viaSpot[1] === h.j0 + h.d && a.viaSpot[0] > h.i0 && a.viaSpot[0] < h.i0 + h.w) || (a.viaSpot[0] === h.i0 + h.w && a.viaSpot[1] > h.j0 && a.viaSpot[1] < h.j0 + h.d)) && this.nearDoor(a.frontAt, wx, wy));
+      if (kv >= 0) {
+        const a = this.zone.buildings[kv], f = this.frontCached(kv), n = this.nameOf(a);
+        if (n) this.hooks.place(n, this.subOf(a));
+        if (f) { this.cancelActs(); if (this.walkTo(f[0], f[1])) { this.rippleAt(f[0], f[1]); return; } }
       }
     }
     if (kb !== null) {
