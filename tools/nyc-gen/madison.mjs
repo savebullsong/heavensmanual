@@ -194,14 +194,14 @@ if (!door) throw new Error('처음 자리가 없다');
 const tiles = T.map((r) => r.join('')).join('');
 const M = 6;
 // 유니언스퀘어와 칸 맞추기: 유니언 네모(원본 i 92 · j 138)의 칸 = 이 네모의 칸 − 31 (두 지도의 위경도로 잰 값). 유니언 동쪽 끝(i 153) ↔ 이 구역 서쪽 끝(i 7)
-const origin = { i: 146, j: -31 };
+const origin = { i: 250, j: -31 }; // 199차: 사이에 플랫아이언 구역(걷는 너비 102칸)이 들어와 동쪽으로 104칸 옮겼다
 // 이웃 표지 줄: 파크 애비뉴 사우스 (유니언스퀘어 동쪽 큰길과 이어진다)
 let cRow = Math.round(H / 2);
 { let best = 0; for (let j = 0; j < H; j++) { let n = 0; for (let i = 0; i < W; i++) if (tileAt(i, j) === 'm') n++; if (n > best && j > H / 2) { best = n; cRow = j; } } }
 const json = {
   v: 2, id: 'nyc-madison', W, H, tileMeters: full.tileMeters, codes: full.codes, types: full.types, tiles,
   buildings: list, props, lanes, door, spawn: door, shop: false, city: 'nyc',
-  edges: { w: 'nyc-union', e: null, c: cRow, i0: M, i1: W - M, j0: M, j1: H - M },
+  edges: { w: 'nyc-flatiron', e: null, c: cRow, i0: M, i1: W - M, j0: M, j1: H - M },
   origin,
   ny: { park, south: { i: park.i0 + 2, j: Math.round((park.j0 + park.j1) / 2) }, north: { i: park.i1 - 2, j: Math.round((park.j0 + park.j1) / 2) }, statue: null, books: null, quiet: 1, wedge: wedge ? [wedge.i0, wedge.j0, wedge.w, wedge.d] : null, dogrun },
   attribution: full.attribution,

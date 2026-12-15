@@ -508,7 +508,7 @@ const SEOUL_IDS = ['seoul-seocho', 'seoul-gangnam', 'seoul-yeoksam', 'seoul-rena
 // 113차: 홍콩은 작은 도시 — 코즈웨이베이 한 구역 (우주새 없음 · 처음 서는 곳은 헤네시 로드 백화점 사거리)
 const HK_IDS = ['hk-causeway', 'hk-harbour']; // 128차: 코즈웨이베이 북쪽 부두(피풍당) — 코즈웨이베이 북쪽 끝 줄로 걸어 올라간다
 const PARIS_IDS = ['paris-champs']; // 164차: 파리가 도시가 되었다 (비행편 · 유로 · 택시 · 날씨)
-const NYC_IDS = ['nyc-union', 'nyc-madison']; // 187차: 뉴욕 유니언스퀘어 한 구역 (우주새 · 집 · 스튜디오 · 옥상 바 · 날마다 바뀌는 시위) · 194차: 북쪽 매디슨스퀘어 (조용한 공원 · 쐐기 땅의 석조 마천루 · 광장 탁자)
+const NYC_IDS = ['nyc-union', 'nyc-flatiron', 'nyc-madison']; // 199차: 그 사이 플랫아이언(17~22번가) // 187차: 뉴욕 유니언스퀘어 한 구역 (우주새 · 집 · 스튜디오 · 옥상 바 · 날마다 바뀌는 시위) · 194차: 북쪽 매디슨스퀘어 (조용한 공원 · 쐐기 땅의 석조 마천루 · 광장 탁자)
 const ALL_ZONES = [...ZONE_IDS, ...SEOUL_IDS, ...HK_IDS, ...PARIS_IDS, ...NYC_IDS];
 /** 160차: 시험 구역 (관리자만). 지도 · 망원경 · 도시 목록에는 넣지 않는다 — 164차 파리가 도시로 나가 지금은 비었다 */
 const TEST_ZONES: string[] = [];

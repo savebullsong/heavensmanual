@@ -18837,7 +18837,7 @@ export class WorldScene {
     this.cutscene = false;
   }
   /** 157차 공사 중인 맨홀: 도시마다 세 곳 (구역마다 몇 개인지) — 그 칸은 막혀 있고, 누르면 곁에 선다 */
-  private static readonly MANHOLES: Record<string, number> = { 'bkk-soi20-33': 1, 'bkk-asok': 1, 'bkk-nana': 1, 'seoul-gangnam': 2, 'seoul-yeoksam': 1, 'hk-causeway': 2, 'hk-harbour': 1, 'nyc-union': 2, 'nyc-madison': 1 }; // 194차 매디슨스퀘어 하나 // 187차 뉴욕: 김이 오르는 공사 맨홀 둘
+  private static readonly MANHOLES: Record<string, number> = { 'bkk-soi20-33': 1, 'bkk-asok': 1, 'bkk-nana': 1, 'seoul-gangnam': 2, 'seoul-yeoksam': 1, 'hk-causeway': 2, 'hk-harbour': 1, 'nyc-union': 2, 'nyc-flatiron': 1, 'nyc-madison': 1 }; // 194차 매디슨스퀘어 하나 · 199차 플랫아이언 하나 // 187차 뉴욕: 김이 오르는 공사 맨홀 둘
   private manholes: [number, number][] = [];
   private setupManholes(dec: Prop[] = []) {
     this.manholes = [];

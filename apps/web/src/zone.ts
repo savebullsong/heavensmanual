@@ -373,7 +373,7 @@ export interface HarbourInfo { piers: { i: number; j: number }[]; light: { i: nu
  * 보도 쪽이 화면에서 보이는 면(+i · +j)인 자리를 먼저 — 손님 창과 장사꾼이 보이게. 거리 서버도 같은 지도를 쓰니 막힌 칸이 같다
  */
 export function placeFoodTrucks(tiles: Uint8Array, W: number, H: number, buildings: Building[], props: Prop[], lanes: Lane[], ny: NyInfo | undefined, edges: Zone['edges'] | undefined) {
-  if (!ny || buildings.some((b) => b.cat === 'foodtruck')) return; // 같은 지도 자료를 다시 풀어도 한 번만
+  if ((!ny && !edges) || buildings.some((b) => b.cat === 'foodtruck')) return; // 같은 지도 자료를 다시 풀어도 한 번만 · 199차: 공원 없는 거리 구역(플랫아이언)은 걷는 범위 전체에서
   const T = (i: number, j: number) => (i < 0 || j < 0 || i >= W || j >= H ? 'void' : TYPES[tiles[j * W + i]]);
   const occ = new Set<number>();
   for (const b of buildings) for (let j = b.j0 - 1; j <= b.j0 + b.d; j++) for (let i = b.i0 - 1; i <= b.i0 + b.w; i++) occ.add(j * W + i);
@@ -381,7 +381,7 @@ export function placeFoodTrucks(tiles: Uint8Array, W: number, H: number, buildin
   const lane = (i: number, j: number) => lanes.some((l) => l.j === j && i >= Math.min(l.i0, l.i1) - 1 && i <= Math.max(l.i0, l.i1) + 1);
   const inside = (i: number, j: number) => !edges || (i >= edges.i0 + 2 && i < edges.i1 - 2 && j >= edges.j0 + 2 && j < edges.j1 - 2);
   const h01 = (i: number, j: number) => { let h = Math.imul(i + 13, 374761393) ^ Math.imul(j + 7, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-  const P = ny.park, cands: { i: number; j: number; t: [number, number][]; along: 'i' | 'j'; side: [number, number]; vis: number; h: number }[] = [];
+  const P = ny?.park ?? { i0: edges!.i0 + 9, j0: edges!.j0 + 9, i1: edges!.i1 - 10, j1: edges!.j1 - 10 }, cands: { i: number; j: number; t: [number, number][]; along: 'i' | 'j'; side: [number, number]; vis: number; h: number }[] = [];
   for (let j = P.j0 - 7; j <= P.j1 + 7; j++) for (let i = P.i0 - 7; i <= P.i1 + 7; i++) {
     if (T(i, j) !== 'walk' || !inside(i, j)) continue;
     for (const [di, dj] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as [number, number][]) {

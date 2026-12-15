@@ -6,7 +6,7 @@
 // - A의 바깥 테두리(선 너머) ← B의 같은 자리 (땅 칸 · 건물 · 소품 · 차선)
 // - B의 바깥 테두리(선 이쪽) ← A의 같은 자리
 // 홍콩 부두(손으로 줄여 그린 지도)는 원본 좌표가 없어, 부두의 남쪽 끝 줄 = 코즈웨이베이 북쪽 걷는 줄로 겹쳐 놓고 같은 일을 한다.
-// 뉴욕 유니언스퀘어 ↔ 매디슨스퀘어는 실제로 네 블록이 비어 있어(지도 없음) 여기서 맞추지 않는다 — 그 사이 지도를 받아 새로 잇는다.
+// 뉴욕: 199차에 유니언스퀘어 ↔ 매디슨스퀘어 사이 네 블록(플랫아이언)을 새 지도로 이었다.
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const DIR = process.argv[2] ?? 'apps/web/public/zones';
@@ -14,6 +14,7 @@ const PAIRS = [
   ['bkk-nana', 'bkk-soi8-17', 'i'], ['bkk-soi8-17', 'bkk-asok', 'i'], ['bkk-asok', 'bkk-soi20-33', 'i'], ['bkk-soi20-33', 'bkk-phromphong', 'i'],
   ['seoul-seocho', 'seoul-gangnam', 'i'], ['seoul-gangnam', 'seoul-yeoksam', 'i'], ['seoul-yeoksam', 'seoul-renaissance', 'i'],
   ['hk-harbour', 'hk-causeway', 'j', { i: 0, j: -54 }, { i: 0, j: 0 }], // 부두 줄 60 = 코즈웨이베이 줄 6
+  ['nyc-union', 'nyc-flatiron', 'i'], ['nyc-flatiron', 'nyc-madison', 'i'], // 199차: 사이 구역(플랫아이언)이 생겨 셋이 한 줄로 이어진다 (변환한 지도가 달라 한 칸 안팎 어긋날 수 있다)
 ];
 const NO_COPY = new Set(['ujusae', 'rebirth', 'palace', 'upgate', 'home', 'station']);
 const zs = new Map();
@@ -76,28 +77,27 @@ function apply(dst, oD, src, oS, R) {
     props.push(np); padd++;
   }
   dst.props = props;
-  // 차선: 네모 안에서 차도가 아닌 칸에 닿으면 거기서 자른다 (가로 차선만 — 차는 i 방향으로만 달린다)
+  // 세로로 맞추는 곳(홍콩): src의 차선 중 네모 줄에 있는 것을 먼저 옮겨 오고 (아래에서 함께 자른다)
+  const all = [...(dst.lanes ?? [])];
+  if (R.addLanes) for (const l of src.lanes ?? []) {
+    const gj = l.j + oS.j;
+    if (gj < r.j0 || gj >= r.j1) continue;
+    const nj = gj - oD.j, i0 = Math.max(0, l.i0 + oS.i - oD.i), i1 = Math.min(dst.W - 1, l.i1 + oS.i - oD.i);
+    if (i1 - i0 < 3 || all.some((x) => x.j === nj && x.dir === l.dir && x.i0 <= i1 && x.i1 >= i0)) continue;
+    all.push({ ...l, j: nj, i0, i1 });
+  }
+  // 차선: 네모 안에서 차도가 아닌 칸(건물 밑 등)에 닿으면 거기서 끊는다 (차는 i 방향으로만 달린다)
   const lanes = [];
-  for (const l of dst.lanes ?? []) {
+  for (const l of all) {
     const gj = l.j + oD.j;
     if (gj < r.j0 || gj >= r.j1) { lanes.push(l); continue; }
-    let a = l.i0, b = l.i1;
-    // 선에서 바깥쪽으로 훑어 처음 막히는 칸에서 자른다
     let seg = null;
-    for (let i = a; i <= b; i++) {
+    for (let i = l.i0; i <= l.i1; i++) {
       const ok = ROADISH.has(dst.tiles[l.j * dst.W + i]) || !inR(i + oD.i, gj);
       if (ok) { if (!seg) seg = { ...l, i0: i, i1: i }; else seg.i1 = i; }
       else if (seg) { if (seg.i1 - seg.i0 >= 3) lanes.push(seg); seg = null; }
     }
     if (seg && seg.i1 - seg.i0 >= 3) lanes.push(seg);
-  }
-  // 세로로 맞추는 곳(홍콩): src의 차선 중 네모 줄에 있는 것을 옮겨 온다
-  if (R.addLanes) for (const l of src.lanes ?? []) {
-    const gj = l.j + oS.j;
-    if (gj < r.j0 || gj >= r.j1) continue;
-    const nj = gj - oD.j, i0 = Math.max(0, l.i0 + oS.i - oD.i), i1 = Math.min(dst.W - 1, l.i1 + oS.i - oD.i);
-    if (i1 - i0 < 3 || lanes.some((x) => x.j === nj && x.dir === l.dir && x.i0 <= i1 && x.i1 >= i0)) continue;
-    lanes.push({ ...l, j: nj, i0, i1 });
   }
   dst.lanes = lanes;
   return { tiles: changed, removed, added, props: padd };
