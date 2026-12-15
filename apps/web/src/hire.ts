@@ -187,7 +187,7 @@ export const HIRE: Record<string, HireRecord> = {
     ['โดนจับแล้ว… ได้พักสักที', 'รอบหน้าขอเป็นนักล่าบ้าง'],
     ['Caught… I can finally rest.', 'Next round I want to be the hunter.']),
   // ── 9층 멈춘 시간의 도시 (남의 시간을 빼앗음)
-  tickbug: H('soldier', '초침 갉기', '초침충', '야근을 당연하게 시키던 팀장',
+  tickbug: H('soldier', '초침 갉기', '시간을 낭비한 벌레', '야근을 당연하게 시키던 팀장',
     ['오 분만… 오 분만 더.', '퇴근 시간이… 언제였지.'],
     ['อีกห้านาที… ห้านาทีเดียว', 'เวลาเลิกงาน… กี่โมงนะ'],
     ['Five minutes… just five more.', 'Quitting time… when was it?']),

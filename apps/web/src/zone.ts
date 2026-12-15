@@ -18,13 +18,18 @@ export type Category =
   | 'shipctr' | 'post' // 52차 천국 우주센터(안으로 들어가면 환생 로비) · 우체국(현실 · 천국 — 기원 편지의 답장)
   | 'dtemple' // 69차 지옥 12층: 지옥 군주의 신전 (안으로 들어간다)
   | 'billboard' // 83차 광고판 빌딩 (1층 광고 창구 · 거리 쪽 면의 전광판)
-  | 'sanct' | 'cottage' | 'hhome' | 'airport' | 'hbath' | 'hwc' | 'adstand'; // 46차 천국: 성소(교회 · 불당 · 모스크) · 구름 위의 오두막 · 47차 오두막 안
+  | 'sanct' | 'cottage' | 'hhome' | 'airport' | 'hbath' | 'hwc' | 'adstand'
+  | 'foodtruck'; // 198차 뉴욕 푸드트럭 (찻길 가에 세운 차 — 장사꾼은 보도 쪽 창 앞) // 46차 천국: 성소(교회 · 불당 · 모스크) · 구름 위의 오두막 · 47차 오두막 안
 
 export interface NyInfo { park: { i0: number; j0: number; i1: number; j1: number }; south: { i: number; j: number }; north: { i: number; j: number }; statue: [number, number] | null; books: [number, number, number, number] | null; /** 194차: 시위 없는 조용한 공원 (매디슨스퀘어) */ quiet?: 1; /** 194차: 쐐기 땅의 석조 마천루 (i0 · j0 · w · d) */ wedge?: [number, number, number, number] | null; /** 195차 공원 개 놀이터: 철책 테두리 네모(끝 칸 포함) · 문 칸 · 문 바깥 보도 칸 */ dogrun?: { i0: number; j0: number; i1: number; j1: number; gate: [number, number]; out: [number, number] } | null }
 export interface Building {
   /** 31차: 지옥 좌판에 자리 잡은 장사꾼 (좌판 모양이 장사마다 다르다) */
   vend?: HellVendor;
   i0: number; j0: number; w: number; d: number; // 바닥 사각형 (타일)
+  /** 198차 푸드트럭: 종류(0 핫도그 · 1 버거 · 2 커피) · 장사꾼이 서는 보도 칸 · 차가 놓인 방향(i 또는 j로 길다) · 보도 쪽(손님 창이 난 면) */
+  ft?: { kind: 0 | 1 | 2; serve: [number, number]; along: 'i' | 'j'; side: [number, number] };
+  /** 198차 숙소 등급을 정해 둔 건물 (0 고급 호텔 · 1 중급 호텔 · 2 저렴한 숙소) — 지도에 그 등급이 없던 도시에 새로 연 곳 */
+  lodge?: 0 | 1 | 2;
   /** 195차: 사각형이 아닌 바닥 (타일 좌표 다각형, 볼록) — 있으면 막는 칸 · 그림 · 앞뒤 순서가 이 모양을 따른다 (매디슨스퀘어 쐐기 빌딩) */
   foot?: [number, number][];
   h: number; // 높이 px
@@ -363,6 +368,71 @@ function oldTown(tiles: Uint8Array, W: number, H: number, bs: Building[]) {
 
 export interface HarbourInfo { piers: { i: number; j: number }[]; light: { i: number; j: number }; breakwater: { i0: number; i1: number }; gun: { i: number; j: number }; island: { i: number; j: number }; plaza: { i: number; j: number } }
 /** 변환기가 만든 JSON(v2)을 읽는다 */
+/**
+ * 198차 뉴욕 푸드트럭: 공원(광장) 둘레 찻길 가에 넷까지 — 차가 다니는 줄(lanes)이 아닌 찻길 칸 두 개에 길이 방향으로 세운다 (늘 같은 자리).
+ * 보도 쪽이 화면에서 보이는 면(+i · +j)인 자리를 먼저 — 손님 창과 장사꾼이 보이게. 거리 서버도 같은 지도를 쓰니 막힌 칸이 같다
+ */
+export function placeFoodTrucks(tiles: Uint8Array, W: number, H: number, buildings: Building[], props: Prop[], lanes: Lane[], ny: NyInfo | undefined, edges: Zone['edges'] | undefined) {
+  if (!ny || buildings.some((b) => b.cat === 'foodtruck')) return; // 같은 지도 자료를 다시 풀어도 한 번만
+  const T = (i: number, j: number) => (i < 0 || j < 0 || i >= W || j >= H ? 'void' : TYPES[tiles[j * W + i]]);
+  const occ = new Set<number>();
+  for (const b of buildings) for (let j = b.j0 - 1; j <= b.j0 + b.d; j++) for (let i = b.i0 - 1; i <= b.i0 + b.w; i++) occ.add(j * W + i);
+  for (const p of props) occ.add(p.j * W + p.i);
+  const lane = (i: number, j: number) => lanes.some((l) => l.j === j && i >= Math.min(l.i0, l.i1) - 1 && i <= Math.max(l.i0, l.i1) + 1);
+  const inside = (i: number, j: number) => !edges || (i >= edges.i0 + 2 && i < edges.i1 - 2 && j >= edges.j0 + 2 && j < edges.j1 - 2);
+  const h01 = (i: number, j: number) => { let h = Math.imul(i + 13, 374761393) ^ Math.imul(j + 7, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const P = ny.park, cands: { i: number; j: number; t: [number, number][]; along: 'i' | 'j'; side: [number, number]; vis: number; h: number }[] = [];
+  for (let j = P.j0 - 7; j <= P.j1 + 7; j++) for (let i = P.i0 - 7; i <= P.i1 + 7; i++) {
+    if (T(i, j) !== 'walk' || !inside(i, j)) continue;
+    for (const [di, dj] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as [number, number][]) {
+      const ri = i + di, rj = j + dj, along: 'i' | 'j' = dj !== 0 ? 'i' : 'j';
+      const t: [number, number][] = along === 'i' ? [[ri, rj], [ri + 1, rj]] : [[ri, rj], [ri, rj + 1]];
+      if (!t.every(([a, b]) => T(a, b) === 'road' && !lane(a, b) && !occ.has(b * W + a) && inside(a, b))) continue;
+      const side: [number, number] = [-di, -dj]; // 트럭에서 보도 쪽
+      cands.push({ i, j, t, along, side, vis: side[0] > 0 || side[1] > 0 ? 0 : 1, h: h01(i, j) });
+    }
+  }
+  cands.sort((a, b) => a.vis - b.vis || a.h - b.h);
+  const got: { i: number; j: number }[] = [];
+  for (const c of cands) {
+    if (got.length >= 4) break;
+    if (got.some((g) => Math.abs(g.i - c.i) + Math.abs(g.j - c.j) < 14)) continue;
+    if (c.t.some(([a, b]) => occ.has(b * W + a))) continue;
+    const i0 = Math.min(c.t[0][0], c.t[1][0]), j0 = Math.min(c.t[0][1], c.t[1][1]);
+    buildings.push({ i0, j0, w: c.along === 'i' ? 2 : 1, d: c.along === 'j' ? 2 : 1, h: 46, cat: 'foodtruck', color: '#e8e4dc', ft: { kind: (Math.floor(c.h * 3) % 3) as 0 | 1 | 2, serve: [c.i, c.j], along: c.along, side: c.side } });
+    for (const [a, b] of c.t) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) occ.add((b + dj) * W + a + di);
+    got.push({ i: c.i, j: c.j });
+  }
+}
+/** 198차 숙소: 지도 자료에 그 등급이 없는 도시엔 이름 없는 건물 하나를 그 등급 숙소로 연다 (이름은 지어낸 것 — 실제 상호 아님) */
+const LODGE_ADD: Record<string, { tier: 0 | 1 | 2; t: string; n: string; nko: string; nth: string; nen?: string; min: number; max: number }[]> = {
+  'hk-causeway': [
+    { tier: 1, t: 'hotel', n: '海燈酒店 Harbour Lantern Hotel', nen: 'Harbour Lantern Hotel', nko: '하버 랜턴 호텔', nth: 'โรงแรมฮาร์เบอร์แลนเทิร์น', min: 30, max: 140 },
+    { tier: 2, t: 'guest_house', n: '金哩賓館 Golden Mile Guesthouse', nen: 'Golden Mile Guesthouse', nko: '골든 마일 게스트하우스', nth: 'เกสต์เฮาส์โกลเดนไมล์', min: 10, max: 60 },
+  ],
+  'paris-champs': [
+    { tier: 0, t: 'hotel', n: 'Hôtel Lumière Étoile', nko: '오텔 뤼미에르 에투알', nth: 'โฮเต็ลลูมิแยร์เอตวล', min: 70, max: 400 },
+    { tier: 1, t: 'hotel', n: 'Hôtel des Tilleuls', nko: '오텔 데 티욀', nth: 'โฮเต็ลเดทิเยิล', min: 30, max: 120 },
+  ],
+};
+export function addLodges(z: Zone) {
+  const add = LODGE_ADD[z.id];
+  if (!add || z.interior || z.buildings.some((b) => b.lodge !== undefined)) return;
+  const d0 = z.door, used = new Set<Building>();
+  for (const L of add) {
+    const cands = z.buildings.filter((b) => !used.has(b) && !(b as { pois?: unknown[] }).pois?.length && !(b as { lmk?: string }).lmk && !b.citytop && !b.hut && !b.foot
+      && (b.cat === 'condo' || b.cat === 'office' || b.cat === 'generic' || b.cat === 'shop') && b.w * b.d >= L.min && b.w * b.d <= L.max && b.h >= 60)
+      .map((b) => ({ b, f: (() => { const s0 = b.sign; if (!s0) b.sign = 'left'; const f = buildingFront(z, b); b.sign = s0; return f; })() }))
+      .filter((x) => !!x.f && Math.hypot(x.f[0] - d0.i, x.f[1] - d0.j) > 10)
+      .sort((a, b) => Math.hypot(a.f![0] - d0.i, a.f![1] - d0.j) - Math.hypot(b.f![0] - d0.i, b.f![1] - d0.j));
+    const c = cands[L.tier === 0 ? 0 : Math.min(cands.length - 1, 2)];
+    if (!c) continue;
+    used.add(c.b);
+    c.b.sign ??= 'left';
+    c.b.lodge = L.tier;
+    (c.b as { pois?: { t: string; n?: string; nko?: string; nth?: string; nen?: string }[] }).pois = [{ t: L.t, n: L.n, nko: L.nko, nth: L.nth, ...(L.nen ? { nen: L.nen } : {}) }];
+  }
+}
 export function decodeZone(json: {
   id: string; W: number; H: number; codes: string; types: string[]; tiles: string;
   buildings: Building[]; props: Prop[]; lanes: Lane[]; door: { i: number; j: number }; spawn: { i: number; j: number }; attribution?: string;
@@ -376,9 +446,11 @@ export function decodeZone(json: {
   if (json.city === 'seoul') for (const b of json.buildings) if (!b.hut && b.cat !== 'home' && b.cat !== 'ujusae') b.kr = 1; // 57차
   if (json.city === 'seoul' && json.homeAlley) oldTown(tiles, json.W, json.H, json.buildings); // 114차 달동네 곁은 낮은 빌라
   if (json.city === 'hk') for (const b of json.buildings) b.zh = 1; // 113차
-  if (json.city === 'nyc') for (const b of json.buildings) if (b.cat !== 'ujusae') b.ny = 1; // 187차 뉴욕 건물
+  if (json.city === 'nyc') for (const b of json.buildings) if (b.cat !== 'ujusae' && b.cat !== 'foodtruck') b.ny = 1; // 187차 뉴욕 건물
+  if (json.city === 'nyc') placeFoodTrucks(tiles, json.W, json.H, json.buildings, json.props, lanes, json.ny, json.edges); // 198차
   if (json.city === 'paris') { for (const b of json.buildings) if (!(b as { lmk?: string }).lmk) b.fr = 1; parisCorners(json.buildings, json.W, json.H); } // 160차 오스만 양식 · 164차 둥근 모서리 · 유리 건물
   const fz = finalize({ id: json.id, W: json.W, H: json.H, tiles, buildings: json.buildings, props: json.props, lanes, door: json.door, spawn: json.spawn, attribution: json.attribution, shop: json.shop ?? true, edges: json.edges, origin: json.origin, city: json.city, homeAlley: json.homeAlley, home: json.home, stations: json.stations, hk: json.hk, harbour: json.harbour, paris: json.paris, ny: json.ny });
+  addLodges(fz); // 198차: 도시에 없던 숙소 등급을 연다 (홍콩 중급 · 저렴 · 파리 고급 · 중급)
   if (json.city === 'paris') parisDoors(fz); // 174차
   return fz;
 }

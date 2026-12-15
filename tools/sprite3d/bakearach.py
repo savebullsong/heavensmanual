@@ -68,9 +68,9 @@ rm = body.rmat
 
 # ───────── 59차 뼈대: 몸통(배 hips · 머리가슴 chest · 머리 head) + 다리 여덟(넓적 a · 종아리 b) — 앞 = -Y, 왼쪽 = +X ─────────
 SIZES = {
-    'spider': dict(H=.27, BL=.62, SPAN=.62, LEG=.45, FRONT=.14),
+    'spider': dict(H=.3, BL=.68, SPAN=.72, LEG=.5, FRONT=.16),   # 198차 유리거미: 다리가 더 길고 높이 선다
     'crab': dict(H=.3, BL=.56, SPAN=.66, LEG=.42, FRONT=.16),
-    'tick': dict(H=.2, BL=.5, SPAN=.5, LEG=.36, FRONT=.1),     # 60차 9층 초침충
+    'tick': dict(H=.24, BL=.62, SPAN=.58, LEG=.42, FRONT=.12),     # 60차 9층 초침충 → 198차 시간을 낭비한 벌레 (더 크고 · 앞다리 낫)
     'bell': dict(H=.5, BL=.6, SPAN=.74, LEG=.5, FRONT=.12),   # 60차 9층 필드 보스 템록
     'rot': dict(H=.2, BL=.74, SPAN=.5, LEG=.3, FRONT=.1),     # 60차 3단계 10층 부패충
     'locust': dict(H=.24, BL=.92, SPAN=.46, LEG=.36, FRONT=.12, N=3),   # 164차 파리 필드 보스 사막메뚜기 (다리 여섯)
@@ -129,6 +129,9 @@ def arach_bones(k):
             base = V((side * .06 * (1.6 if CRAB else 1), y * .6, H))
             knee = base + out * k['SPAN'] * .55 + V((0, 0, H * (.9 if not CRAB else .45)))
             foot = base + out * k['SPAN'] + V((0, 0, -H + .012))
+            if ANIMAL == 'tick' and i == 0:   # 198차 시간을 낭비한 벌레: 앞다리 둘은 땅을 딛지 않고 낫처럼 치켜든다 (시계바늘 낫)
+                knee = base + V((side * .13, -.08, H * 1.6))
+                foot = knee + V((side * .03, -.3, -H * .75))
             B[f'l{i}a.{s}'] = (tuple(base), tuple(knee), 'chest')
             B[f'l{i}b.{s}'] = (tuple(knee), tuple(foot), f'l{i}a.{s}')
         if CRAB:   # 바르그의 집게발 둘 (앞쪽으로 접혀 든다)
@@ -162,28 +165,61 @@ def leg_w():
     return w
 
 def build_spider():
-    """6층 유리거미: 몸통이 금 간 유리 공 — 안에서 서늘한 빛이 일렁인다. 다리는 가늘고 긴 거울 바늘, 무릎마다 유리 가시.
-    머리가슴엔 붉은 눈 여덟, 큰 독니 둘. 구역: 유리 몸 9 · 속빛 12 · 다리 14 · 가시 10 · 눈 6 · 독니 15 · 금 15"""
-    glass, core, legm, spike, eye, fang = rm('gown', .05, .95, .2), rm('crest', .2, .8), rm('metal', .2, .85, .9), rm('bandage', .1, .9), rm('eye', .2, .5), rm('dark', .4, .4)
+    """198차 유리거미 (6층 거울 미궁): 남의 얼굴로 살던 자 — 깨진 유리 배 속에 사람의 얼굴 하나가 안에서 유리를 누르고 있다(입을 벌린 채).
+    배에는 깨진 거울 조각이 가시처럼 삐죽삐죽 박혔고, 속빛이 일렁인다. 머리가슴엔 붉은 눈이 열둘(셋째 줄까지), 낫 같은 독니 둘은 핏빛.
+    다리는 길고 가는 거울 바늘 — 무릎마다 유리 가시, 끝은 깨진 유리 송곳. 구역: 유리 몸 9 · 속빛 12 · 다리 14 · 가시 · 금 10 · 눈 6 · 독니 15 · 얼굴 1"""
+    glass, core, legm, spike, eye, fang, face = rm('gown', .05, .95, .2), rm('crest', .2, .8), rm('metal', .2, .85, .9), rm('bandage', .1, .9), rm('eye', .1, .8), rm('dark', .4, .4), rm('skin', .6, .2)
     H, BL = K['H'], K['BL']
     yb, yf = BL * .5, -BL * .5
+    rnd = __import__('random').Random(66)
     P = Part('sp.body')
-    blob(P, V((0, yb * .55, H * 1.25)), (.2, .25, .18), glass, None, segs=16, rings=12)   # 배 (유리 공)
-    blob(P, V((0, yb * .55, H * 1.25)), (.12, .16, .1), core, None, segs=10, rings=8)    # 속빛 (겉 유리 안쪽)
-    blob(P, V((0, yf * .35, H * 1.05)), (.13, .14, .1), glass, None, segs=14, rings=10)   # 머리가슴
-    for k in range(6):   # 배의 금 (가는 선)
-        a = k / 6 * math.tau
-        limb(P, V((math.cos(a) * .19, yb * .55 + math.sin(a) * .23, H * 1.3)), V((math.cos(a + .5) * .13, yb * .55 + math.sin(a + .5) * .17, H * 1.48)), [(0, .006, .006), (1, .004, .004)], fang, None, segs=3)
+    ac = V((0, yb * .55, H * 1.3))
+    blob(P, ac, (.22, .28, .2), glass, None, segs=18, rings=14)   # 배 (유리 공)
+    blob(P, ac, (.14, .18, .12), core, None, segs=12, rings=8)    # 속빛
+    # 안에서 유리를 누르는 사람 얼굴 — 배 꼭대기(위에서 내려다보는 쪽)에 눌려 비친다 · 입을 벌리고 두 손바닥을 유리에 댔다
+    fc = ac + V((0, .03, .19))
+    blob(P, fc, (.1, .122, .05), face, None, segs=14, rings=9)
+    for sx in (1, -1):
+        blob(P, fc + V((sx * .04, -.04, .04)), (.026, .028, .014), fang, None, segs=8, rings=5)   # 꺼진 눈
+        blob(P, fc + V((sx * .13, -.03, -.025)), (.042, .05, .022), face, None, segs=8, rings=5)  # 유리에 댄 손바닥
+        for f_ in range(3):
+            blob(P, fc + V((sx * (.12 + f_ * .02), -.09, -.02)), (.009, .024, .011), face, None, segs=5, rings=3)   # 손가락
+    blob(P, fc + V((0, .008, .045)), (.012, .018, .012), face, None, segs=6, rings=4)   # 코
+    blob(P, fc + V((0, .058, .038)), (.03, .038, .014), fang, None, segs=8, rings=5)   # 벌린 입
+    # 깨져 뚫린 구멍 — 속빛이 새어 나온다
+    hc_ = ac + V((.12, .12, .1))
+    blob(P, hc_, (.06, .06, .05), core, None, segs=10, rings=7)
+    for k in range(16):   # 박힌 거울 조각 (가시)
+        a = rnd.uniform(0, math.tau); el = rnd.uniform(-.2, 1.2)
+        n = V((math.cos(a) * math.cos(el), math.sin(a) * math.cos(el) * 1.25, math.sin(el))).normalized()
+        q = ac + V((n.x * .21, n.y * .27, n.z * .19))
+        if n.z > .62 and abs(n.x) < .5: continue   # 얼굴 자리는 비워 둔다
+        limb(P, q - n * .01, q + n * rnd.uniform(.1, .2), [(0, .03, .008), (1, .001, .001)], spike, None, segs=3)
+    for k in range(9):   # 배의 금
+        a = k / 9 * math.tau
+        limb(P, ac + V((math.cos(a) * .21, math.sin(a) * .26, .06)), ac + V((math.cos(a + .5) * .15, math.sin(a + .5) * .2, .18)), [(0, .005, .005), (1, .003, .003)], spike, None, segs=3)
+    blob(P, V((0, yf * .35, H * 1.08)), (.15, .16, .11), glass, None, segs=14, rings=10)   # 머리가슴
+    for k in range(5):   # 머리가슴의 거울 가시
+        a = -1 + k * .5
+        q = V((math.sin(a) * .1, yf * .35 + .02, H * 1.08 + math.cos(a) * .08))
+        limb(P, q, q + V((math.sin(a) * .05, .02, .07)), [(0, .014, .005), (1, .001, .001)], spike, None, segs=3)
     ob = finish(P); bind(ob, arm, body_w, subsurf=1)
     P = Part('sp.face')
-    for k in range(8):   # 눈 여덟 (두 줄)
-        x = (k % 4 - 1.5) * .026; z = H * (1.12 if k < 4 else 1.06)
-        blob(P, V((x * 1.3, yf * .35 - .125, z)), (.016, .01, .016), eye, None, segs=6, rings=4)
-    for sx in (1, -1):   # 독니
-        limb(P, V((sx * .04, yf * .35 - .12, H * .98)), V((sx * .03, yf * .35 - .18, H * .7)), [(0, .02, .02), (1, .004, .004)], fang, None, segs=6)
+    for k in range(12):   # 눈 열둘 (세 줄 · 가운데 둘이 크다)
+        row, col = k // 4, k % 4
+        x = (col - 1.5) * .03; z = H * (1.17 - row * .05)
+        r = .022 if (row == 0 and col in (1, 2)) else .014
+        blob(P, V((x * 1.2, yf * .35 - .14 + row * .01, z)), (r, r * .65, r), eye, None, segs=6, rings=4)
+    for sx in (1, -1):   # 낫 같은 독니 (굽어 안으로)
+        a0 = V((sx * .045, yf * .35 - .13, H * 1.0)); a1 = a0 + V((sx * .015, -.06, -.08)); a2 = a1 + V((-sx * .03, -.02, -.07))
+        limb(P, a0, a1, [(0, .026, .026), (1, .016, .016)], fang, None, segs=6); limb(P, a1, a2, [(0, .016, .016), (1, .002, .002)], fang, None, segs=6)
     ob = finish(P); bind(ob, arm, lambda co: {'head': 1.0}, subsurf=0)
     P = Part('sp.legs')
-    leg8(P, [legm], .018, spike)
+    leg8(P, [legm], .017, spike)
+    for s_ in 'LR':   # 다리 끝의 깨진 유리 송곳
+        for i in range(4):
+            b1 = bv(f'l{i}b.{s_}', 1)
+            limb(P, b1 + V((0, 0, .05)), b1, [(0, .012, .004), (1, .001, .001)], spike, None, segs=3)
     ob = finish(P); bind(ob, arm, leg_w(), subsurf=0)
 
 def build_crab():
@@ -246,37 +282,80 @@ def build_crab():
         ob = finish(P); bind(ob, arm, autow({n: (bv(n, 0), bv(n, 1)) for n in (f'claw.{s}', f'pincer.{s}')}, [f'claw.{s}', f'pincer.{s}'], power=8), subsurf=0)
 
 def build_tick():
-    """60차 9층 초침충: 놋쇠 딱정벌레 — 등딱지가 회중시계 뚜껑(가운데 시계판 · 숫자 눈금 · 멈춘 바늘), 다리는 끝이 뾰족한 시계바늘,
-    머리엔 태엽 감는 꼭지 같은 더듬이 둘. 구역: 놋쇠 14 · 시계판 9 · 눈금·바늘 15 · 톱니 12 · 다리 13 · 눈 6"""
-    brass, face, dark, gear, legm, eye = rm('metal', .35, .75, .85), rm('gown', .6, .15), rm('dark', .5, .3), rm('crest', .35, .75, .85), rm('wood', .4, .6, .8), rm('eye', .2, .6)
+    """198차 시간을 낭비한 벌레 (9층 · 예전 초침충): 남의 시간을, 제 시간을 허투루 쓴 자가 벌레가 된 것.
+    배는 금 간 모래시계 — 유리 두 알 속 검은 모래가 위에서 아래로 새고, 놋쇠 기둥이 비틀려 있다. 등은 녹슨 톱니가 드러난 놋쇠 판.
+    머리는 사람의 해골 — 움푹 꺼진 눈구멍 속 붉은 불씨, 턱 대신 길게 뻗은 시침 · 분침 두 쌍. 앞다리 둘은 낫처럼 치켜든 시계바늘(톱날),
+    뒤의 여섯 다리는 가늘고 긴 초침. 구역: 놋쇠 14 · 유리 9 · 모래 · 어둠 15 · 톱니 12 · 바늘 13 · 뼈 10 · 눈 6"""
+    brass, glass, dark, gear, hand, bone, eye = rm('metal', .4, .7, .85), rm('gown', .05, .9), rm('dark', .6, .2), rm('crest', .35, .75, .85), rm('wood', .35, .7, .85), rm('bandage', .6, .2), rm('eye', .1, .9)
     H, BL = K['H'], K['BL']
     yb, yf = BL * .5, -BL * .5
+    rnd = __import__('random').Random(198)
     P = Part('tk.body')
-    blob(P, V((0, yb * .3, H * 1.25)), (.19, .23, .1), brass, None, segs=18, rings=10)   # 시계 뚜껑 등딱지
-    c = V((0, yb * .3, H * 1.25 + .095))
-    limb(P, c + V((0, 0, -.006)), c + V((0, 0, .006)), [(0, .13, .15), (1, .13, .15)], face, None, segs=20, caps=(True, True))
-    for k in range(12):
-        a = k / 12 * math.tau
-        blob(P, c + V((math.cos(a) * .11, math.sin(a) * .125, .008)), (.008, .008, .004), dark, None, segs=4, rings=3)
-    limb(P, c + V((0, 0, .01)), c + V((.0, -.1, .012)), [(0, .008, .006), (1, .003, .003)], dark, None, segs=3)
-    limb(P, c + V((0, 0, .01)), c + V((.07, .03, .012)), [(0, .008, .006), (1, .003, .003)], dark, None, segs=3)
-    blob(P, V((0, yf * .4, H * 1.1)), (.1, .1, .07), brass, None, segs=14, rings=8)   # 머리가슴
-    for sx in (1, -1):
-        blob(P, V((sx * .05, yf * .4 - .08, H * 1.15)), (.02, .015, .018), eye, None, segs=6, rings=4)
-        a0 = V((sx * .03, yf * .4 - .06, H * 1.2)); a1 = a0 + V((sx * .05, -.1, .1))
-        limb(P, a0, a1, [(0, .008, .008), (1, .006, .006)], brass, None, segs=4)
-        limb(P, a1 + V((0, 0, -.012)), a1 + V((0, 0, .012)), [(0, .02, .02), (1, .02, .02)], gear, None, segs=10, caps=(True, True))
+    # 모래시계 배: 유리 알 둘 (뒤쪽이 아래 · 앞쪽이 위로 기울었다) · 가는 목 · 놋쇠 받침 둘 · 비틀린 기둥 넷
+    c0, c1 = V((0, yb * .78, H * 1.05)), V((0, yb * .22, H * 1.45))
+    blob(P, c0, (.12, .13, .12), glass, None, segs=16, rings=12)
+    blob(P, c1, (.1, .11, .1), glass, None, segs=16, rings=12)
+    limb(P, c0 + (c1 - c0) * .45, c0 + (c1 - c0) * .55, [(0, .03, .03), (1, .03, .03)], glass, None, segs=10)
+    blob(P, c0 + V((0, 0, -.03)), (.09, .1, .07), dark, None, segs=12, rings=8)   # 아래 알에 쌓인 검은 모래
+    limb(P, c1 + V((0, 0, -.06)), c0 + V((0, 0, .02)), [(0, .006, .006), (1, .006, .006)], dark, None, segs=5)   # 새는 모래 줄기
+    blob(P, c1 + V((0, 0, .035)), (.05, .055, .03), dark, None, segs=10, rings=6)   # 위 알에 남은 모래 (거의 다 샜다)
+    for c, r in ((c0 + V((0, .1, -.08)), .12), (c1 + V((0, -.08, .09)), .1)):
+        limb(P, c + V((0, 0, -.012)), c + V((0, 0, .012)), [(0, r, r * 1.05), (1, r, r * 1.05)], brass, None, segs=14, caps=(True, True))
+    for k in range(4):   # 비틀린 놋쇠 기둥 (위 받침 ↔ 아래 받침)
+        a = k / 4 * math.tau + .4
+        p0 = c0 + V((0, .1, -.08)) + V((math.cos(a) * .11, math.sin(a) * .11, 0)); p1 = c1 + V((0, -.08, .09)) + V((math.cos(a + .6) * .09, math.sin(a + .6) * .09, 0))
+        m = (p0 + p1) / 2 + V((math.cos(a + 1.2) * .03, math.sin(a + 1.2) * .03, 0))
+        limb(P, p0, m, [(0, .008, .008), (1, .007, .007)], brass, None, segs=5); limb(P, m, p1, [(0, .007, .007), (1, .008, .008)], brass, None, segs=5)
+    for k in range(5):   # 유리의 금
+        a = rnd.uniform(0, math.tau); q = c0 + V((math.cos(a) * .12, math.sin(a) * .13, rnd.uniform(-.05, .08)))
+        limb(P, q, q + V((rnd.uniform(-.05, .05), rnd.uniform(-.05, .05), rnd.uniform(-.05, .05))), [(0, .004, .004), (1, .002, .002)], bone, None, segs=3)
+    # 등 · 가슴: 놋쇠 판 겹 · 드러난 톱니
+    blob(P, V((0, yf * .2, H * 1.18)), (.12, .13, .08), brass, None, segs=14, rings=8)
+    for k in range(3):
+        g0 = V(((k - 1) * .06, yf * .2 + (k % 2) * .03, H * 1.18 + .07))
+        limb(P, g0 + V((0, 0, -.008)), g0 + V((0, 0, .008)), [(0, .035, .035), (1, .035, .035)], gear, None, segs=12, caps=(True, True))
+        for t in range(8):
+            a = t / 8 * math.tau
+            blob(P, g0 + V((math.cos(a) * .04, math.sin(a) * .04, 0)), (.008, .008, .008), gear, None, segs=4, rings=3)
+    for k in range(6):   # 등의 녹 · 쇳가시
+        a = rnd.uniform(-1.2, 1.2); q = V((math.sin(a) * .1, yf * .2 + rnd.uniform(-.08, .08), H * 1.2 + math.cos(a) * .06))
+        limb(P, q, q + V((math.sin(a) * .04, rnd.uniform(-.02, .02), .05)), [(0, .01, .01), (1, .001, .001)], hand, None, segs=4)
     ob = finish(P); bind(ob, arm, body_w, subsurf=0)
-    P = Part('tk.legs')   # 시계바늘 다리 (납작하고 끝이 뾰족)
+    # 머리: 사람 해골 (앞으로 숙였다) · 눈구멍의 붉은 불 · 이빨 · 바늘 턱 두 쌍
+    P = Part('tk.head')
+    hc = V((0, yf * .72, H * 1.12))
+    blob(P, hc, (.088, .094, .082), bone, None, segs=14, rings=10)
+    blob(P, hc + V((0, -.055, -.035)), (.05, .04, .03), bone, None, segs=10, rings=6)   # 위턱
+    for sx in (1, -1):
+        blob(P, hc + V((sx * .03, -.06, .012)), (.024, .016, .024), dark, None, segs=8, rings=6)   # 눈구멍
+        blob(P, hc + V((sx * .03, -.074, .012)), (.009, .006, .009), eye, None, segs=6, rings=4)   # 불씨
+    blob(P, hc + V((0, -.083, -.012)), (.012, .006, .014), dark, None, segs=6, rings=4)   # 콧구멍
+    for k in range(6):   # 이빨
+        blob(P, hc + V(((k - 2.5) * .012, -.084, -.045)), (.005, .004, .009), bone, None, segs=4, rings=3)
+    for sx in (1, -1):   # 턱 대신 시침 · 분침 (끝이 뾰족한 화살)
+        for ln, dz in ((.2, -.04), (.14, -.02)):
+            a0 = hc + V((sx * .03, -.07, -.05 + dz * .3)); a1 = a0 + V((sx * .05, -ln, dz))
+            limb(P, a0, a1, [(0, .014, .006), (.7, .02, .006), (.85, .006, .004), (1, .001, .001)], hand, None, segs=4)
+    ob = finish(P); bind(ob, arm, lambda co: {'head': 1.0}, subsurf=0)
+    # 다리: 앞 둘은 톱날 낫 (넓은 시계바늘 · 톱니 날) · 뒤 여섯은 가늘고 긴 초침
+    P = Part('tk.legs')
     for s_ in 'LR':
         for i in range(4):
             a0, a1 = bv(f'l{i}a.{s_}', 0), bv(f'l{i}a.{s_}', 1)
             b1 = bv(f'l{i}b.{s_}', 1)
-            limb(P, a0, a1, [(0, .022, .01), (1, .018, .008)], legm, None, segs=6)
-            blob(P, a1, (.018, .018, .018), gear, None, segs=6, rings=4)
-            limb(P, a1, b1, [(0, .02, .008), (.6, .028, .008), (1, .002, .002)], legm, None, segs=6)
+            if i == 0:
+                limb(P, a0, a1, [(0, .022, .016), (1, .02, .014)], brass, None, segs=6)
+                blob(P, a1, (.024, .024, .024), gear, None, segs=8, rings=5)
+                limb(P, a1, b1, [(0, .016, .036), (.3, .014, .06), (.75, .01, .048), (1, .002, .003)], hand, None, segs=4)
+                dv = (b1 - a1)
+                for t in range(6):   # 낫 안쪽 톱니
+                    q = a1 + dv * (.2 + t * .12)
+                    limb(P, q, q + V((0, .025, -.02)), [(0, .006, .006), (1, .001, .001)], hand, None, segs=3)
+            else:
+                limb(P, a0, a1, [(0, .014, .008), (1, .012, .007)], hand, None, segs=5)
+                blob(P, a1, (.014, .014, .014), gear, None, segs=6, rings=4)
+                limb(P, a1, b1, [(0, .012, .006), (.6, .016, .006), (1, .001, .001)], hand, None, segs=5)
     ob = finish(P); bind(ob, arm, leg_w(), subsurf=0)
-
 
 def build_locust():
     """164차 파리 필드 보스 사막메뚜기 (떼를 이룬 무리 빛깔): 노란 몸 · 검은 무늬 · 등에 접은 갈색 점박이 앞날개 · 큰 겹눈 · 짧은 더듬이 ·
@@ -699,7 +778,7 @@ def build_gator():
 # ───────── 자세 ─────────
 REST = {n: arm.data.bones[n].matrix_local.to_3x3().inverted() for n in BONES}
 AX = {'X': V((1, 0, 0)), 'Y': V((0, 1, 0)), 'Z': V((0, 0, 1))}
-CONTACT = [(f'l{i}b.{s}', 'tail', .006) for i in range(NL) for s in 'LR'] + [('hips', 'head', .05), ('chest', 'tail', .05)]
+CONTACT = [(f'l{i}b.{s}', 'tail', .006) for i in range(NL) for s in 'LR' if not (ANIMAL == 'tick' and i == 0)] + [('hips', 'head', .05), ('chest', 'tail', .05)]
 def pose(P, dirdeg):
     for pb in arm.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0)
     for bn, rots in P.items():

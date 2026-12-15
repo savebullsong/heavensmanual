@@ -134,7 +134,7 @@ export const HELL_PLAN: { floor: number; name: string; monsters: string[]; boss:
   { floor: 6, name: '거울 미궁', monsters: ['유리거미', '모방귀', '파편기사'], boss: '릴미르' },
   { floor: 7, name: '사슬의 감옥해', monsters: ['사슬귀', '익사망령', '검은 간수'], boss: '도르카인' },
   { floor: 8, name: '검은 사냥숲', monsters: ['그림자늑대', '뿔사냥꾼', '목 없는 기사'], boss: '펜르자' },
-  { floor: 9, name: '멈춘 시간의 도시', monsters: ['초침충', '반복망령', '시계기사'], boss: '크로벨' },
+  { floor: 9, name: '멈춘 시간의 도시', monsters: ['시간을 낭비한 벌레', '반복망령', '시계기사'], boss: '크로벨' },
   { floor: 10, name: '부패의 궁정', monsters: ['부패충', '검은 시종', '타락기사'], boss: '모르비아' },
   { floor: 11, name: '무명의 서고', monsters: ['종이망령', '백지귀', '기억수집가'], boss: '에노크라' },
   { floor: 12, name: '왕관 없는 황궁', monsters: ['철면병', '지배귀', '황궁거인'], boss: '타나토르' },
@@ -268,6 +268,8 @@ export interface MonsterDef {
   skin: string; cloth: string; glow: string; // 살·옷·빛나는 곳 색
   hp: number; dmg: [number, number]; speed: number; notice: number; atk: number; scale: number; notes: [number, number];
   boss?: boolean; weapon?: string | null;
+  /** 198차: 개체마다 발 빠르기가 조금씩 다르다 (±jit — 0.07이면 0.93 ~ 1.07배) */
+  jit?: number;
   /** 25차: 불을 뿜는다 — 몇 칸 떨어진 곳에서 불길로 공격한다 (불씨귀) */
   flame?: boolean;
   /** 이름 뒤에 붙는 칭호 (살펴보기) */
@@ -290,7 +292,7 @@ const M = (key: string, body: MonsterBody, ko: string, th: string, en: string, s
 export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   // 1층 재의 문턱 (26차 설정집): 재충 — 떼 지어 덤비는 작은 벌레 · 회색 망령 — 길을 잃게 하는 유령 · 뼈지기 — 거대한 뼈 몽둥이의 경비병 · 걷는 해골(우리 것)
   // 183차 재충 리모델: 벌레가 아니라 악마 — 숯 판갑 지네 몸 · 판 틈의 잿불 · 치켜든 불 독침 꼬리 · 그을린 사람 해골 머리와 낫 같은 큰턱 (bakearach.py ashmaw)
-  M('ashbug', 'ashmaw', '재충', 'หนอนเถ้า', 'Ash mite', '#3a302a', '#2a221c', '#ff6a1a', 120, [5, 9], 1.45, 7, 0.7, 1.5, [2, 5], { weapon: null, swarm: 3, cols: { 4: '#3a2e26', 6: '#ffb43a', 10: '#cfc4b0', 13: '#2e2622', 14: '#5a4a3e', 15: '#0e0a08' } }), // 곁가지는 층 전체 8마리까지
+  M('ashbug', 'ashmaw', '재충', 'หนอนเถ้า', 'Ash mite', '#3a302a', '#2a221c', '#ff6a1a', 120, [5, 9], 1.58, 7, 0.7, 1.5, [2, 5], { jit: 0.07, weapon: null, swarm: 3, cols: { 4: '#3a2e26', 6: '#ffb43a', 10: '#cfc4b0', 13: '#2e2622', 14: '#5a4a3e', 15: '#0e0a08' } }), // 곁가지는 층 전체 8마리까지
   M('ashen', 'ash', '회색 망령', 'วิญญาณสีเทา', 'Gray wraith', '#9a9a9e', '#5a5a60', '#d8e0ff', 260, [8, 14], 1.0, 7, 1.0, 1, [3, 8], { weapon: null, ghost: true, cols: { 6: '#e8eeff', 12: '#c8d2ff' } }),
   M('bonewalker', 'bones', '걷는 해골', 'โครงกระดูกเดินได้', 'Walking bones', '#d8cfb8', '#3a3026', '#ff6a2a', 230, [9, 15], 1.2, 7, 0.9, 1, [4, 9], { weapon: 'femur' }),
   M('gateyak', 'yak', '뼈지기', 'ผู้เฝ้ากระดูก', 'Bone warden', '#6a6e76', '#3a2a22', '#e0b437', 520, [14, 22], 0.9, 5, 1.15, 1.12, [10, 18], { weapon: 'club', cols: { 13: '#e0d6bc', 14: '#c8bea4' } }),
@@ -298,7 +300,7 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   M('ashgal', 'ashgal', '아쉬갈', 'อัชกัล', 'Ashgal', '#4a4440', '#2a2220', '#ff6a1a', 9000, [26, 36], 1.0, 9, 1.1, 1.75, [400, 600], { regen: 300, // 45차: 환생 전 마지막 관문 — 체력 2400 → 8000 · 더 크게 · 기술 여덟(world BOSS_SK) · 126차 혼자 못 잡는 보스 = 막강한 회복력: 1초에 300씩 차서(끝 장비 +11의 초당 피해 260으로도 못 깎는다) 여럿이 쳐야 깎인다 · 피해는 막강하게(×0.75 대신 명중이 높다)
     boss: true, weapon: 'gatebar', title: { ko: '재의 문지기', th: 'ผู้เฝ้าประตูเถ้า', en: 'Gatekeeper of Ash' }, cols: { 13: '#3a2a1e', 14: '#5a5652', 15: '#120c0a' } }),
   // 2층 굶주림의 늪 (26차 설정집): 늪충 — 진흙 속에서 튀어나온다 · 탐식귀 — 주변을 삼킨다 · 진흙거인 — 거대한 몸으로 길을 막는다
-  M('mudworm', 'serane', '늪충', 'หนอนบึง', 'Mud worm', '#4a5a32', '#2a3018', '#c8e05a', 300, [10, 17], 1.05, 6, 0.95, 0.72, [5, 11], { weapon: null }),
+  M('mudworm', 'serane', '늪충', 'หนอนบึง', 'Mud worm', '#4a5a32', '#2a3018', '#c8e05a', 300, [10, 17], 1.45, 6, 0.95, 0.72, [5, 11], { jit: 0.07, weapon: null }),
   M('glutton', 'glutton', '탐식귀', 'ผีตะกละ', 'Glutton', '#5f7a4a', '#c9b27a', '#e0b437', 640, [16, 25], 0.85, 5, 1.15, 1.1, [12, 22], { weapon: 'club', cols: { 4: '#3a2a1a' } }),
   M('bogdead', 'bloat', '진흙거인', 'ยักษ์โคลน', 'Mud giant', '#5a4a32', '#3a2e1c', '#a8c05a', 980, [18, 28], 0.6, 5, 1.3, 1.5, [14, 26], { weapon: 'boathook', cols: { 4: '#2e2416', 10: '#6a5a3a' } }),
   M('gurma', 'gurma', '구르마', 'กูร์มา', 'Gurma', '#8a8a6a', '#4a3a26', '#e8f06a', 9300, [29, 40], 0.85, 9, 1.05, 1.45, [240, 300], /* 94차: 두 배로 세게 */ { regen: 159, boss: true, weapon: null, title: { ko: '굶주림의 군주', th: 'เจ้าแห่งความหิว', en: 'Lord of Hunger' } }),
@@ -318,7 +320,7 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   M('barkan', 'forgeknight', '바르칸', 'บาร์คาน', 'Barkan', '#2a2422', '#5a0e10', '#ff4a1a', 12900, [34, 48], 0.9, 8, 1.05, 1.6, [520, 640], { regen: 192, boss: true, weapon: 'chainmace', title: { ko: '용광로의 장군', th: 'แม่ทัพแห่งเตาหลอม', en: 'General of the Furnace' }, cols: { 13: '#7a1014', 14: '#5a5250', 15: '#0a0606' } }),
   M('serane', 'serane', '세라네', 'เซราเน', 'Serane', '#5e1a20', '#360a0e', '#e0281e', 11800, [30, 42], 0.8, 6, 1.0, 1.85, [380, 460], { regen: 178, boss: true, weapon: null, title: { ko: '붉은 시장의 주인', th: 'เจ้าตลาดแดง', en: 'Master of the Red Market' } }),
   // 59차 6층 거울 미궁: 유리거미(떼) · 모방귀(선량한 척 다가와 찌른다) · 파편기사(대검) · 거울 해골 · 길 잃은 반영(먼저 덤비지 않는다) / 층주 릴미르, 깨진 거울의 여왕
-  M('glassspider', 'glassspider', '유리거미', 'แมงมุมแก้ว', 'Glass spider', '#a8b8c8', '#c8d8f0', '#ff6ab0', 760, [22, 32], 1.4, 8, 0.85, 1.35, [26, 44], { weapon: null, swarm: 2, cols: { 9: '#c8d8f0', 14: '#a8b8c8', 10: '#e8f0ff', 6: '#ff3a5a', 12: '#ff6ab0', 15: '#1a1a20' } }),
+  M('glassspider', 'glassspider', '유리거미', 'แมงมุมแก้ว', 'Glass spider', '#a8b8c8', '#c8d8f0', '#ff6ab0', 760, [22, 32], 1.66, 8, 0.85, 1.35, [26, 44], { jit: 0.07, weapon: null, swarm: 2, cols: { 9: '#a7bcd4', 14: '#a8b8c8', 10: '#eef4ff', 6: '#ff2a44', 12: '#ff5aa0', 15: '#4a0a16', 1: '#d49a86' } }),
   M('mimic', 'mimic', '모방귀', 'ผีเลียนแบบ', 'Mimic', '#c8ccd4', '#5a5650', '#dce8ff', 1350, [28, 40], 1.1, 7, 0.95, 1.0, [30, 48], { weapon: null, feign: true, cols: { 9: '#e8f0ff', 4: '#4a4640', 12: '#dce8ff', 15: '#1a1a20' } }),
   M('shardknight', 'shardknight', '파편기사', 'อัศวินเศษกระจก', 'Shard knight', '#8a8e96', '#2a2c34', '#e8f4ff', 1700, [32, 46], 0.9, 7, 1.15, 1.06, [34, 52], { weapon: 'greatsword', cols: { 14: '#9aa2ac', 9: '#e0eaf8', 4: '#626a74', 3: '#3e424c', 12: '#e8f4ff', 15: '#1a1c22' } }),
   M('mirrorbones', 'bones', '거울 해골', 'โครงกระดูกกระจก', 'Mirror bones', '#e8ecf4', '#3a4050', '#c8e0ff', 600, [18, 28], 1.25, 7, 0.88, 1, [12, 20], { weapon: 'hook', cols: { 10: '#f4f8ff' } }), // 해골은 층마다 우리 것
@@ -334,14 +336,14 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   // 60차 8층 검은 사냥숲: 그림자늑대(떼) · 뿔사냥꾼(창) · 목 없는 기사(대검) · 사냥 해골 · 쫓기는 망자(먼저 덤비지 않는다) / 층주 펜르자, 사냥의 여왕
   // 114차 후속 몹별 체감 조사: 떼로 오는 것(8층 그림자늑대 · 9층 초침충 · 10층 부패충)은 한 무리를 다 잡는 동안 받는 피해가 그 층 다른 악마의 4~5배였다(늑대 한 대 72~101, 셋이 0.8초마다) → 한 마리를 가볍고 여리게(늑대 한 대 31~43).
   //   8층 뿔사냥꾼 · 목 없는 기사는 한 대가 9~11층 기사보다 컸다(87~125) → 75~106으로 7층과 9층 사이에
-  M('shadowwolf', 'shadowwolf', '그림자늑대', 'หมาป่าเงา', 'Shadow wolf', '#16161c', '#24242a', '#e8f0ff', 810, [13, 18], 1.45, 9, 0.8, 1.15, [22, 34], { weapon: null, swarm: 3, cols: { 3: '#16161c', 9: '#24242a', 12: '#4a4a58', 15: '#0a0a0c', 6: '#e8f0ff', 10: '#d8d0c0', 1: '#5a1a1a' } }),
+  M('shadowwolf', 'shadowwolf', '그림자늑대', 'หมาป่าเงา', 'Shadow wolf', '#16161c', '#24242a', '#e8f0ff', 810, [13, 18], 1.82, 9, 0.8, 1.35, [22, 34], { jit: 0.06, weapon: null, swarm: 3, cols: { 3: '#16161c', 9: '#24242a', 12: '#4a4a58', 15: '#0a0a0c', 6: '#e8f0ff', 10: '#d8d0c0', 1: '#5a1a1a' } }),
   M('hornhunter', 'hornhunter', '뿔사냥꾼', 'นักล่าเขากวาง', 'Horned hunter', '#5a4a40', '#5a4430', '#ff4a2a', 1900, [31, 43], 1.05, 10, 1.05, 1.08, [44, 66], { weapon: 'spear', cols: { 2: '#4a3e34', 4: '#2a221a', 5: '#1a1410', 10: '#d8ccb4', 12: '#ff4a2a', 13: '#3a2a1a', 15: '#0a0808' } }),
   M('headless', 'headless', '목 없는 기사', 'อัศวินไร้หัว', 'Headless knight', '#2a2a2c', '#5a1a1a', '#ff8a2a', 2100, [32, 44], 0.9, 8, 1.2, 1.08, [46, 70], { weapon: 'greatsword', cols: { 14: '#4a4c50', 15: '#121214', 12: '#ff8a2a', 9: '#6a6c70', 4: '#2a2a2c', 5: '#1a1a1c' } }),
   M('huntbones', 'bones', '사냥 해골', 'โครงกระดูกนักล่า', 'Hunting bones', '#c8bca4', '#3a3024', '#8aff6a', 700, [22, 32], 1.2, 7, 0.88, 1, [14, 24], { weapon: 'hook', cols: { 10: '#c8bca4' } }),
   M('hunted', 'ash', '쫓기는 망자', 'ผู้ตายที่ถูกไล่ล่า', 'The hunted', '#8a7a68', '#4a3e30', '#e8d8a0', 1100, [18, 26], 1.3, 6, 1.0, 1, [20, 32], { weapon: null, meek: true, cols: { 6: '#e8d8a0' } }),
   M('fenrza', 'fenrza', '펜르자', 'เฟนร์ซา', 'Fenrza', '#e0d0c8', '#1e1c1e', '#ffd04a', 19900, [33, 45], 1.0, 9, 1.3, 1.55, [860, 1060], { regen: 258, boss: true, weapon: 'spear', title: { ko: '사냥의 여왕', th: 'ราชินีแห่งการล่า', en: 'Queen of the Hunt' }, cols: { 2: '#d8dce0', 3: '#1e1c1e', 4: '#141214', 5: '#0e0c0c', 10: '#3a3a3e', 9: '#e8e0cc', 12: '#ffd04a', 7: '#a8201a', 13: '#3a2a1a', 6: '#6a8aa8' } }),
   // 60차 9층 멈춘 시간의 도시: 초침충(떼) · 반복망령(반쯤 비친다) · 시계기사(망치) · 시계 해골 · 멈춘 시민(먼저 덤비지 않는다) / 층주 크로벨, 멈춘 시간의 영주
-  M('tickbug', 'tickbug', '초침충', 'แมลงเข็มวินาที', 'Second-hand bug', '#a8823a', '#6a5a3a', '#ff4a2a', 510, [14, 20], 1.5, 8, 0.75, 1.05, [14, 22], { weapon: null, swarm: 3, cols: { 14: '#a8823a', 9: '#f0e8d0', 15: '#2a2016', 12: '#d8b048', 13: '#6a5a3a', 6: '#ff4a2a' } }),
+  M('tickbug', 'tickbug', '시간을 낭비한 벌레', 'แมลงผลาญเวลา', 'Time-wasted bug', '#a8823a', '#6a5a3a', '#ff4a2a', 510, [14, 20], 1.78, 8, 0.75, 1.2, [14, 22], { jit: 0.08, weapon: null, swarm: 3, cols: { 14: '#8a6a2e', 9: '#86a2a6', 15: '#120c08', 12: '#7a5426', 13: '#2e2622', 10: '#d8cfb8', 6: '#ff3a1a' } }),
   M('loopwraith', 'loopwraith', '반복망령', 'วิญญาณวนซ้ำ', 'Looping wraith', '#141218', '#5a6070', '#e8dcb0', 1500, [30, 44], 0.95, 8, 1.0, 1.06, [42, 62], { weapon: null, ghost: true, cols: { 3: '#5a6070', 4: '#4a5060', 12: '#e8dcb0', 15: '#1a1814', 9: '#c8e0ff', 7: '#d8a850', 14: '#a8904a' } }),
   M('clockknight', 'clockknight', '시계기사', 'อัศวินนาฬิกา', 'Clock knight', '#a8823a', '#4a1a1a', '#d8b048', 2300, [40, 56], 0.85, 8, 1.25, 1.1, [50, 74], { weapon: 'maul', cols: { 14: '#a8823a', 12: '#d8b048', 9: '#f0e8d0', 15: '#2a2016', 4: '#3a2a1a', 5: '#2a2016' } }),
   M('clockbones', 'bones', '시계 해골', 'โครงกระดูกนาฬิกา', 'Clockwork bones', '#d8ccb0', '#3a3024', '#d8b048', 760, [24, 34], 1.2, 7, 0.88, 1, [15, 26], { weapon: 'hook', cols: { 10: '#d8ccb0' } }),
@@ -349,7 +351,7 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   M('crovel', 'crovel', '크로벨', 'โครเวล', 'Crovel', '#d8ccc4', '#2a1a34', '#d8b048', 22800, [30, 40], 0.9, 9, 1.3, 1.55, [960, 1180], { regen: 283, boss: true, weapon: 'sealstaff', title: { ko: '멈춘 시간의 영주', th: 'เจ้าแห่งเวลาที่หยุดนิ่ง', en: 'Lord of Stopped Time' }, cols: { 2: '#a8a8ac', 3: '#2a1a34', 4: '#1a1420', 5: '#100c14', 12: '#d8b048', 14: '#c8a860', 15: '#1a1614', 9: '#c8e0ff', 7: '#d8a850', 6: '#8a3a3a' } }),
   // 60차 3단계 10층 부패의 궁정
   // 183차 부패충 리모델: 땅에 깔린 구더기 배(안에서 밀어내는 얼굴 · 손바닥 혹)의 앞쪽이 사람 상반신처럼 곧추선다 — 꿰맨 얼굴 · 작은 눈 여섯 · 갈고리 엄니 · 긴 팔의 검은 손톱 (bakearach.py rotmaw)
-  M('rotworm', 'rotworm', '부패충', 'หนอนเน่า', 'Rot grub', '#a89c84', '#2e2210', '#b8e83a', 460, [14, 20], 1.35, 8, 0.78, 1.8, [13, 19], { weapon: null, swarm: 3, cols: { 9: '#9a8a4e', 7: '#6e5e38', 4: '#2e2210', 15: '#0c0806', 10: '#cfc2a4', 6: '#e8ff5a', 12: '#b8e83a', 13: '#7a6650' } }),
+  M('rotworm', 'rotworm', '부패충', 'หนอนเน่า', 'Rot grub', '#a89c84', '#2e2210', '#b8e83a', 460, [14, 20], 1.72, 8, 0.78, 1.8, [13, 19], { jit: 0.07, weapon: null, swarm: 3, cols: { 9: '#9a8a4e', 7: '#6e5e38', 4: '#2e2210', 15: '#0c0806', 10: '#cfc2a4', 6: '#e8ff5a', 12: '#b8e83a', 13: '#7a6650' } }),
   M('blackservant', 'blackservant', '검은 시종', 'คนรับใช้สีดำ', 'Black servant', '#d8d0c8', '#141216', '#ece8e2', 1700, [34, 48], 1.05, 8, 1.05, 1.06, [46, 68], { weapon: 'knife', cols: { 1: '#d8d0c8', 3: '#141216', 4: '#1a181c', 5: '#0e0c0e', 9: '#ece8e2', 10: '#f4f2ee', 14: '#c8ccd4', 15: '#2a1a1e', 7: '#5a6a2a', 2: '#0e0c10' } }),
   M('fallenknight', 'fallenknight', '타락기사', 'อัศวินตกต่ำ', 'Fallen knight', '#6a6458', '#4a1a1e', '#a8883a', 2500, [42, 60], 0.85, 8, 1.25, 1.12, [54, 80], { weapon: 'arming', cols: { 14: '#6a6458', 12: '#a8883a', 7: '#6a8a3a', 3: '#4a1a1e', 4: '#2a2420', 15: '#141210', 5: '#2a2420' } }),
   M('rotbones', 'bones', '부패한 해골', 'โครงกระดูกเน่า', 'Rotting bones', '#b8ac8a', '#3a4a2a', '#a8c84a', 820, [26, 36], 1.2, 7, 0.88, 1, [16, 28], { weapon: 'hook', cols: { 10: '#b8ac8a' } }),
@@ -373,7 +375,7 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   //   악마 신전 앞 고문터를 거닐며 형벌을 지켜본다 — 네 번 말을 걸면 덤빈다 (고문하던 악마들도 함께). 층주의 다섯 배 (world: 체력은 층주 타나토르 × 5)
   M('harden', 'harden', '문지방 하르덴', 'ฮาร์เดนแห่งธรณีประตู', 'Harden of the Threshold', '#d6ccc2', '#141218', '#e8a030', 27200, [24, 32], 0.85, 9, 1.35, 1.4, [5000, 5800], { regen: 690, weapon: 'sealstaff', judge: true, title: { ko: '열두 층의 법관', th: 'ตุลาการแห่งสิบสองชั้น', en: 'Judge of the Twelve Floors' }, cols: { 1: '#d6ccc2', 2: '#16141a', 3: '#141218', 4: '#0e0c10', 5: '#0a0a0c', 6: '#e8a030', 7: '#b04c4c', 9: '#cfc8bc', 10: '#2e282e', 12: '#b8923a', 13: '#5a4c56', 14: '#d8b048', 15: '#0a080a' } }), // 141차: 전용 몸 (검은 법복 · 개의 귀 · 작은 뿔 · 개 꼬리 · 봉인 지팡이) · 노전은 층주의 두 배쯤 (한 시간에 한 번)
   // 13층 심연의 옥좌 — 무형귀는 다른 괴물의 몸을 빌려 모습이 바뀌고 · 심연의 그림자는 마주친 사람의 모습을 흡수한다 (world)
-  M('formless', 'whisperer', '무형귀', 'ปีศาจไร้รูป', 'Formless fiend', '#1a1424', '#0e0a14', '#9a6aff', 2400, [46, 62], 1.0, 9, 1.2, 1.08, [64, 92], { weapon: null }),
+  M('formless', 'whisperer', '무형귀', 'ปีศาจไร้รูป', 'Formless fiend', '#1a1424', '#0e0a14', '#9a6aff', 2400, [46, 62], 1.74, 9, 1.2, 1.08, [64, 92], { jit: 0.07, weapon: null }),
   M('voidgiant', 'voidgiant', '공허거인', 'ยักษ์แห่งความว่างเปล่า', 'Void giant', '#0a080e', '#0a080e', '#8a4aff', 3600, [56, 76], 0.72, 8, 1.45, 1.55, [78, 112], { weapon: null, cols: { 1: '#0a080e', 15: '#0a080e', 12: '#8a4aff', 3: '#000000', 9: '#f4f0ff', 14: '#2a2434' } }),
   M('abyssshadow', 'ash', '심연의 그림자', 'เงาแห่งห้วงลึก', 'Abyss shadow', '#141020', '#0a0810', '#c8a8ff', 2600, [48, 66], 1.05, 9, 1.2, 1, [68, 96], { weapon: null }),
   M('formlessking', 'formlessking', '무형왕', 'ราชาไร้รูป', 'The Formless King', '#141020', '#141020', '#9a6aff', 29400, [23, 31], 0.95, 10, 1.35, 1.7, [1450, 1760], { regen: 364, boss: true, weapon: 'saber', title: { ko: '심연의 지배자', th: 'ผู้ปกครองห้วงลึก', en: 'Ruler of the Abyss' }, cols: { 3: '#141020', 4: '#0a0810', 14: '#5a5a68', 12: '#9a6aff', 15: '#06040a', 6: '#c8a8ff', 9: '#3a3050', 1: '#06040a' } }),
@@ -385,7 +387,7 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   // 43차 5층 가면의 도시: 가면귀(웃는 얼굴로 다가와 찌른다) · 속삭임꾼(소문을 퍼뜨려 둘레의 괴물을 부른다) · 인형병사(쓰러져도 실에 끌려 한 번 다시 선다) · 가면 쓴 해골(우리 것)
   M('maskfiend', 'maskfiend', '가면귀', 'ผีหน้ากาก', 'Mask fiend', '#efe8dc', '#8a8680', '#d84a5a', 1250, [26, 38], 1.15, 7, 0.95, 1, [24, 40], { weapon: 'rapier', feign: true, cols: { 10: '#f2eee6', 15: '#0e0c0c', 12: '#d84a5a', 9: '#141214', 14: '#b8a070', 4: '#1a1818' } }),
   M('whisperer', 'whisperer', '속삭임꾼', 'นักกระซิบ', 'Whisperer', '#8a9078', '#3a4430', '#c8a040', 900, [18, 28], 1.3, 9, 0.85, 1, [18, 32], { weapon: null, rumor: true, cols: { 9: '#2a3020', 15: '#1a0a0a', 10: '#e8e0c8', 12: '#c8a040', 4: '#1e221a' } }),
-  M('puppetsoldier', 'puppet', '인형병사', 'ทหารหุ่นเชิด', 'Puppet soldier', '#b88a5a', '#a8281e', '#e0b437', 1400, [28, 40], 0.9, 8, 1.05, 1.05, [26, 42], { weapon: 'saber', revive: true, cols: { 13: '#b88a5a', 4: '#6a4a2a', 10: '#f2eee6', 12: '#d8483a', 15: '#141214', 14: '#e0b437', 9: '#d8d4cc' } }),
+  M('puppetsoldier', 'puppet', '인형병사', 'ทหารหุ่นเชิด', 'Puppet soldier', '#b88a5a', '#a8281e', '#e0b437', 1400, [28, 40], 1.42, 8, 1.05, 1.05, [26, 42], { jit: 0.06, weapon: 'saber', revive: true, cols: { 13: '#b88a5a', 4: '#6a4a2a', 10: '#f2eee6', 12: '#d8483a', 15: '#141214', 14: '#e0b437', 9: '#d8d4cc' } }),
   M('maskbones', 'bones', '가면 쓴 해골', 'โครงกระดูกสวมหน้ากาก', 'Masked bones', '#e8e2d4', '#2a2430', '#d84a5a', 520, [16, 26], 1.25, 7, 0.88, 1, [9, 16], { weapon: 'hook', cols: { 10: '#f2eee6' } }), // 해골은 층마다 우리 것
   M('marcion', 'marcion', '마르시온', 'มาร์ซิออน', 'Marcion', '#d8d0c8', '#141016', '#a82030', 14100, [38, 52], 0.9, 9, 1.5, 1.55, [600, 760], { regen: 209, boss: true, weapon: 'sealstaff', title: { ko: '천 개의 가면을 가진 자', th: 'ผู้มีหน้ากากพันหน้า', en: 'He of a Thousand Masks' }, cols: { 9: '#3a1a2a', 10: '#ece6da', 14: '#d8b048', 12: '#a82030', 15: '#08060a', 4: '#100c10', 5: '#0a080a' } }),
   // 43차 5층 필드 보스: 마네트, 실의 어미 — 도자기 가면을 쓴 거대한 목각 인형 (손끝의 검은 실로 작은 인형을 부린다)

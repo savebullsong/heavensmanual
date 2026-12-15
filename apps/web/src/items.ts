@@ -333,6 +333,8 @@ export const ITEMS: ItemDef[] = [
   // 59차 그레테 (염소대왕의 시녀): 대왕의 사냥총은 단 하나 · 은 탄환은 앞치마 주머니에서
   { key: 'gkrifle', cat: 'weapon', price: 666_000, atk: 16, ranged: true, note: 'needsRifle', range: 10, rate: 1.75, hell: true, store: 'grete', sprite: 'rifle', icon: 'rifle', wtint: '#2a1c14#c8a050', name: { ko: '염소대왕의 사냥총', th: 'ปืนล่าสัตว์ของราชาแพะ', en: "The Goat King's hunting rifle" } },
   { key: 'gkshells', cat: 'weapon', price: 1_200, note: 'rifleammo', hell: true, store: 'grete', icon: 'rifleammo', name: { ko: '은 탄환 10발', th: 'กระสุนเงิน 10 นัด', en: 'Silver rounds ×10' } },
+  // 198차 그레테의 삶은 계란: 지옥에서 사지만 현실 · 천국에서도 먹는다 (천국에서는 맛이 없다)
+  { key: 'boiledegg', cat: 'goods', price: 30, heal: 300, hell: true, cross: true, store: 'grete', icon: 'boiledegg', kg: 0.06, name: { ko: '삶은 계란', th: 'ไข่ต้ม', en: 'Boiled egg' } },
   // 59차 7층 사슬의 감옥해: 클라비스의 감옥문 열쇠 (문 하나에 하나 · 자물쇠가 먹는다) · 괴물이 떨군 잠긴 쇠상자 (클라비스가 열어 준다)
   { key: 'prisonkey', cat: 'goods', price: 240, hell: true, store: 'clavis', icon: 'key', name: { ko: '감옥문 열쇠', th: 'กุญแจประตูคุก', en: 'Prison-gate key' } },
   { key: 'lockbox', cat: 'goods', price: 900, hell: true, floor: 7, store: 'drop', icon: 'lockbox', name: { ko: '잠긴 쇠상자', th: 'หีบเหล็กที่ถูกล็อก', en: 'Locked iron box' } },
@@ -710,6 +712,8 @@ const NY_MENUS: Record<string, { key: string; price: number }[]> = {
   mart: M(['water', U$(2.5)], ['cola', U$(3)], ['energydrink', U$(4)], ['bagel', U$(3.5)], ['noodle', U$(3)], ['chips', U$(3)], ['choco', U$(2.5)], ['pfeed_nuts', U$(4)], ['plaster', U$(6)], ['umbrella', U$(15)]),
   pharmacy: M(['painkiller', U$(9)], ['bandage', U$(8)], ['saline', U$(4)], ['stimpill', U$(12)], ['firstaid', U$(32)], ['water', U$(2.5)]),
   cart: M(['hotdog', U$(4)], ['bagel', U$(3.5)], ['cola', U$(3)], ['water', U$(2)]), // 188차 거리 수레 (핫도그 · 베이글 · 음료)
+  truck1: M(['burger', U$(12)], ['fries', U$(5)], ['cola', U$(3)], ['water', U$(2)]), // 198차 버거 트럭
+  truck2: M(['coffee', U$(3.5)], ['bagel', U$(3.5)], ['cake', U$(5)], ['croissant', U$(4)], ['water', U$(2)]), // 198차 커피 트럭
 };
 /** 그 밖의 가게 · 나라 음식은 방콕 값을 뉴욕 물가로 (×1.8 · $10 넘으면 1달러 단위 · $100 넘으면 5달러 단위 · 그 밑은 50센트) */
 const nycPrice = (menu: { key: string; price: number }[], mul = 1.8) => menu.map((m) => { const e = m.price * USD_RATE * mul, r = e >= 100 ? Math.round(e / 5) * 5 : e >= 10 ? Math.round(e) : Math.max(1, Math.round(e * 2) / 2); return { key: m.key, price: r / USD_RATE }; });
@@ -719,6 +723,9 @@ function nycMenu(kind: string, cuisine: string | undefined, seed: string): { key
   if (kind === 'cafe') return /bake|bread|bagel/.test(nm) || cuisine === 'bakery' ? NY_MENUS.bakery : NY_MENUS.cafe;
   if (kind === 'food') {
     if (cuisine === 'nycart') return NY_MENUS.cart; // 188차 거리 수레
+    if (cuisine === 'nytruck0') return NY_MENUS.cart; // 198차 핫도그 트럭
+    if (cuisine === 'nytruck1') return NY_MENUS.truck1;
+    if (cuisine === 'nytruck2') return NY_MENUS.truck2;
     if (/slice|pizza/.test(nm) || cuisine === 'pizza') return NY_MENUS.pizza;
     if (/deli|bagel|halal|bodega/.test(nm) || cuisine === 'sandwich' || cuisine === 'bagel') return NY_MENUS.deli;
     if (/steak/.test(nm) || cuisine === 'steak_house') return NY_MENUS.steak;
@@ -2043,6 +2050,12 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       Ln(16, 10, 16, 27, 1, '#7a3a20'); Ln(11, 12, 10, 25, 1, '#8a4224'); Ln(21, 12, 22, 25, 1, '#8a4224');
       P([[14.5, 10], [17.5, 10], [17, 4], [15, 4]], '#c8a060'); R(15.5, 3, 1, 2, '#8a6a3a');
       for (const x of [13, 15, 17, 19]) Ln(x, 27, x + (x < 16 ? -1 : 1), 30, 1, '#c8b890');
+      break;
+    case 'boiledegg': // 198차 삶은 계란: 껍질째 하나 (금 간 자리) · 반으로 가른 하나 (노른자)
+      E(12.5, 25, 8, 2.2, 'rgba(0,0,0,0.22)'); E(23, 26.5, 7, 2, 'rgba(0,0,0,0.22)');
+      E(12, 16, 7.2, 9.2, '#b8a890'); E(12, 15.6, 6.6, 8.6, '#efe4d0'); E(10, 12.5, 2.4, 3.6, '#fbf6ec'); E(14.5, 19.5, 3, 3.4, '#e2d4bc');
+      Ln(8, 15, 11, 17, 1, '#a89878'); Ln(11, 17, 13, 15, 1, '#a89878'); Ln(13, 15, 16, 18, 1, '#a89878');
+      E(23, 23, 6.6, 4.6, '#d8d0c4'); E(23, 22.5, 6, 4, '#fbf9f2'); E(23, 22.6, 3, 2.3, '#e8a628'); E(22.3, 22, 1.2, 0.9, '#f8d070');
       break;
     case 'cake':
       P([[4, 20], [16, 12], [28, 20], [16, 26]], '#f4e6d0'); P([[4, 20], [16, 26], [16, 29], [4, 23]], '#d9a87a'); P([[16, 26], [28, 20], [28, 23], [16, 29]], '#c9905a');

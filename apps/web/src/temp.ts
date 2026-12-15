@@ -3,8 +3,8 @@
 // 더위(33°C 넘게) → 갈증: 가방의 물을 마시고 몸에 뿌린다. 물이 없으면 주사위만큼 체력이 깎인다.
 // 추위(0°C 밑으로) → 오한: 담요를 덮거나 불 곁으로 가야 한다. 못 하면 주사위만큼 체력이 깎인다.
 // 둘 다 피로가 더 쌓인다 (12 ~ 28°C를 벗어난 만큼). 세게 덥고 추울수록 자주 찾아온다.
-// 154차: 하루의 오르내림은 게임 시각(현실 2시간 = 하루)을, 계절은 사용자의 현실 달력을 따른다 (같은 날 같은 시각엔 모두 같은 값).
-import { gameClock } from './clock.ts';
+// 154차: 하루의 오르내림은 게임 시각(현실 2시간 = 하루)을 따른다 · 198차: 계절도 게임 달력(윤회력)을 따른다 (같은 날 같은 시각엔 모두 같은 값).
+import { gameClock, calendar } from './clock.ts';
 
 export type TempCity = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc';
 export const T_MIN = -66, T_MAX = 66;
@@ -22,9 +22,9 @@ const NORMALS: Record<TempCity, [number, number][]> = {
 
 function hash(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 100000) / 100000; }
 
-/** 현실 도시의 지금 기온: 그달 평년값(사용자의 현실 달력) + 하루의 오르내림(게임 시각 — 새벽 6시 가장 낮고 오후 3시 가장 높다) + 게임 날마다 ±2.5°C */
+/** 현실 도시의 지금 기온: 그달 평년값(198차: 게임 달력) + 하루의 오르내림(게임 시각 — 새벽 6시 가장 낮고 오후 3시 가장 높다) + 게임 날마다 ±2.5°C */
 export function realTemp(city: TempCity, now = Date.now()): number {
-  const d = new Date(now), mo = d.getMonth(), day = d.getDate(), dim = new Date(d.getFullYear(), mo + 1, 0).getDate();
+  const c = calendar(now), mo = c.mo - 1, day = c.d, dim = 30; // 198차: 계절은 게임 달력 (한 달 30일)
   // 달 사이를 부드럽게 (그달 15일이 평년값 그대로)
   const f = (day - 15) / dim, mo2 = (mo + (f >= 0 ? 1 : 11)) % 12, w = Math.abs(f);
   const [hi1, lo1] = NORMALS[city][mo], [hi2, lo2] = NORMALS[city][mo2];

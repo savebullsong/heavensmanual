@@ -61,7 +61,7 @@ const KIND_OF: Record<string, JobKind> = {
 };
 /** 공고가 붙지 않는 곳: 중요한 시설(광고판 빌딩 · 병원 · 관청) · 종교시설 · 학교 · 우주새 · 집 */
 const NO_POST_T = new Set(['place_of_worship', 'school', 'kindergarten', 'library', 'post_office', 'advertising', 'hospital', 'townhall', 'police', 'fire_station', 'embassy', 'courthouse', 'government', 'residence', 'ownedhome', 'home']);
-const NO_POST_CAT = new Set(['billboard', 'ujusae', 'home', 'estate', 'palace', 'sanct', 'hbank', 'atone', 'rebirth', 'loan', 'terrace', 'attraction']);
+const NO_POST_CAT = new Set(['foodtruck', 'billboard', 'ujusae', 'home', 'estate', 'palace', 'sanct', 'hbank', 'atone', 'rebirth', 'loan', 'terrace', 'attraction']);
 export function jobKindOf(b: Building): JobKind {
   return KIND_OF[kindOf(b)] ?? 'shop';
 }

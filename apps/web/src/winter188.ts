@@ -4,6 +4,8 @@
  *  · 서울 · 뉴욕: 짙은 갈색 가지 · 눈 오는 철이면 위로 향한 가지에 쌓인 눈
  *  · 파리 샹젤리제 플라타너스: 얼룩덜룩한 밝은 껍질(위장 무늬) · 가지치기한 혹 · 12월 ~ 1월 초엔 가지마다 붉은빛 · 흰빛 작은 전구
  */
+import { seasonDate } from './clock.ts';
+
 export interface BareOpts { snow: boolean; lights: boolean; plane: boolean }
 
 export function bareTreeCanvas(w: number, h: number, ax: number, ay: number, seed: number, o: BareOpts): HTMLCanvasElement {
@@ -87,9 +89,9 @@ export function bareTreeCanvas(w: number, h: number, ax: number, ay: number, see
 }
 
 /** 지금 그 도시가 잎 진 철인가 (기기 날짜 · 개발 중엔 ?month=) */
-export function bareSeason(city: string | undefined, devMonth = 0, now = new Date()): { bare: boolean; lights: boolean } {
+export function bareSeason(city: string | undefined, devMonth = 0): { bare: boolean; lights: boolean } {
   if (city !== 'seoul' && city !== 'nyc' && city !== 'paris') return { bare: false, lights: false };
-  const m = devMonth || now.getMonth() + 1, d = devMonth ? 15 : now.getDate();
+  const sd = seasonDate(), m = devMonth || sd.m, d = devMonth ? 15 : sd.d; // 198차: 게임 달력
   const bare = m === 12 || m <= 2 || (m === 11 && d >= 20) || (m === 3 && d <= 15);
   return { bare, lights: bare && city === 'paris' && (m === 12 || (m === 11 && d >= 20) || (m === 1 && d <= 8)) };
 }
@@ -138,11 +140,11 @@ export function autumnTreeCanvas(src: CanvasImageSource, fx: number, fy: number,
 }
 
 /** 그 도시 나무의 철: 잎 진 철 · 단풍 철 · 그 밖 (사계절 도시만) — thin: 11월 단풍은 잎이 성글다 */
-export function leafSeason(city: string | undefined, devMonth = 0, now = new Date()): { kind: 'bare' | 'autumn' | ''; thin: number; lights: boolean } {
-  const b = bareSeason(city, devMonth, now);
+export function leafSeason(city: string | undefined, devMonth = 0): { kind: 'bare' | 'autumn' | ''; thin: number; lights: boolean } {
+  const b = bareSeason(city, devMonth);
   if (b.bare) return { kind: 'bare', thin: 0, lights: b.lights };
   if (city !== 'seoul' && city !== 'nyc' && city !== 'paris') return { kind: '', thin: 0, lights: false };
-  const m = devMonth || now.getMonth() + 1, d = devMonth ? 15 : now.getDate();
+  const sd = seasonDate(), m = devMonth || sd.m, d = devMonth ? 15 : sd.d;
   if ((m === 10 && d >= 10) || m === 11) return { kind: 'autumn', thin: m === 11 ? 0.28 : 0, lights: false };
   return { kind: '', thin: 0, lights: false };
 }

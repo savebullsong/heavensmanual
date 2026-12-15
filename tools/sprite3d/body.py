@@ -24,7 +24,7 @@ def _crescent(P, grip, d, up, side, metal, n=18):
     loft(P, rings, metal, None, segs=8, caps=(True, True))
 
 
-MELEE = ['pipe', 'hammer', 'knife', 'shovel', 'bat', 'hatchet', 'dagger', 'sword', 'needle', 'arming', 'umbrella', 'sickle', 'crowbar', 'wrench', 'machete', 'metalbat', 'saber', 'rapier', 'katana', 'whip', 'chainwhip', 'twinmoon', 'peel']   # 150차 반달 쌍검(두 손에 한 자루씩) · 반치의 밀판   # 80차 쇠사슬 채찍 · 35차 채찍 · 20차: arming = 한손검 · 26차 현실 무기
+MELEE = ['pipe', 'hammer', 'knife', 'shovel', 'bat', 'hatchet', 'dagger', 'sword', 'needle', 'arming', 'umbrella', 'sickle', 'crowbar', 'wrench', 'machete', 'metalbat', 'saber', 'rapier', 'katana', 'whip', 'chainwhip', 'twinmoon', 'peel', 'picket', 'flagpole']   # 150차 반달 쌍검(두 손에 한 자루씩) · 반치의 밀판   # 80차 쇠사슬 채찍 · 35차 채찍 · 20차: arming = 한손검 · 26차 현실 무기
 TWO = ['sledge', 'fireaxe', 'greatsword', 'maul', 'boltcutter', 'spear']   # 35차 장창   # 16차 양손 무기 (heavy 동작) · 26차 볼트 커터
 ARMOR = ['helmet', 'cap', 'visor', 'ngob', 'greathelm', 'hornhelm', 'skullhelm', 'maskhelm', 'crown', 'feathercap', 'skirt', 'jacket', 'vest', 'gloves', 'workpants', 'shinguard', 'boots', 'shield', 'mask', 'trench', 'firesuit', 'combatcoat', 'hauberk', 'platecoat']   # 40차: 긴 겉옷(무릎까지 덮는 큰 갑옷)   # 25차: 검은 마스크 (헬멧 자리)   # 20차: 왼팔의 둥근 방패
 WEAPONS = MELEE + ['pistol']
@@ -1671,6 +1671,30 @@ class Doll:
             limb(P, grip - d * .06, grip + d * .36, [(0, .017, .017), (1, .015, .015)], wood, None, segs=8)
             h = grip + d * .33
             limb(P, h - up * .02, h + up * .12, [(0, .008, .05), (1, .006, .065)], metal, None, segs=6)
+        elif name in ('picket', 'flagpole'):   # 198차 시위 팻말 · 깃발: 나무 막대를 쥐고 판(깃발)을 머리 위로 세워 든다 — 휘두르면 판으로 내리친다
+            board = rmat('metal', .95, .04)   # 판 · 천 빛 = 무기 빛(wtint 쇠빛 자리) — 사람마다 다른 색
+            ink = rmat('dark', .95, .04)
+            ax = (Vector((0, -.22, 1.0))).normalized()   # 거의 곧게 위로 (조금 앞으로)
+            fw = Vector((0, -1, 0)); fw = (fw - ax * ax.dot(fw)).normalized(); sd = ax.cross(fw).normalized()
+            limb(P, grip - ax * .1, grip + ax * (1.1 if name == 'picket' else 1.26), [(0, .013, .013), (1, .012, .012)], wood, None, segs=6)
+            if name == 'picket':
+                b0, b1 = grip + ax * .7, grip + ax * 1.08
+                limb(P, b0, b1, [(0, .23, .009), (1, .23, .009)], board, None, segs=4)
+                for ln, (t, n_) in enumerate(((.98, 6), (.88, 5), (.79, 4))):   # 손글씨 세 줄 (앞 · 뒤)
+                    for k in range(n_):
+                        if (k * 7 + ln * 3) % 5 == 4: continue   # 띄어쓰기
+                        x = (k - (n_ - 1) / 2) * .062
+                        for sg in (1, -1):
+                            blob(P, grip + ax * t + sd * x + fw * sg * .012, (.021, .021, .024), ink, None, segs=6, rings=4)
+            else:
+                top = grip + ax * 1.22
+                rings = []
+                for k in range(9):
+                    t = k / 8
+                    c = top - ax * (.17 + .025 * math.sin(t * 5.5)) + sd * (.02 + t * .5) + fw * .03 * math.sin(t * 6.3)
+                    rings.append((c, fw, ax, .17, .008))
+                loft(P, rings, board, None, segs=4)
+                blob(P, top + ax * .015, (.022, .022, .022), metal, None, segs=6, rings=4)   # 깃대 끝 꼭지
         elif name == 'peel':   # 150차 반치의 밀판: 긴 나무 자루 + 넓은 판 (가장자리가 그을렸고 가운데 반달 낙인)
             char = rmat('dark', .9, .05); mark = rmat('crest', .4, .5)
             limb(P, grip - d * .32, grip + d * .9, [(0, .02, .02), (1, .022, .022)], wood, None, segs=8)

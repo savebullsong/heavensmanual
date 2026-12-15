@@ -29,7 +29,7 @@ export interface T156b {
   illWhy: Record<Illness, string>;
   /** 156차(4) 매달 세금: 탭 · 다음 달 예상 · 납부 내역 · 나라별 비교 · 문자 */
   taxTab: string; taxNext: string; taxNextNone: string; taxHist: string; taxHistNone: string;
-  taxCmp: string; taxCmpInt: string; taxCmpLife: string; taxCmpFree: string; taxCmpNone: string; taxTotal: string;
+  taxRate: string; taxCmp: string; taxCmpInt: string; taxCmpLife: string; taxCmpFree: string; taxCmpNone: string; taxTotal: string;
   taxSmsHead: string; taxSender: Record<BC, string>;
   taxName: Record<'int' | 'inc' | 'hlt' | 'pen' | 'ss' | 'mpf', Record<BC, string>>;
   taxLineNote: string;
@@ -119,7 +119,7 @@ const ko: T156b = {
     cholangio: '당신은 담관암으로 사망했습니다.',
   },
   taxTab: '세금', taxNext: '다음 달 예상 세금', taxNextNone: '다음 달에 낼 세금이 없습니다. (잔고 {x}까지는 면제)', taxHist: '세금 납부 내역', taxHistNone: '아직 낸 세금이 없습니다.',
-  taxCmp: '나라별 비교', taxCmpInt: '이자·투자 수익 세금', taxCmpLife: '매달 세금 (잔고)', taxCmpFree: '면제 한도', taxCmpNone: '없음', taxTotal: '합계',
+  taxRate: '세율', taxCmp: '나라별 비교', taxCmpInt: '이자·투자 수익 세금', taxCmpLife: '매달 세금 (잔고)', taxCmpFree: '면제 한도', taxCmpNone: '없음', taxTotal: '합계',
   taxSmsHead: '[{ym}] {bank} 통장에서 세금 {total} 출금', taxSender: { seoul: '국세청', bkk: '태국 국세청', hk: '홍콩 세무국', paris: '프랑스 국세청', nyc: '미국 국세청' },
   taxName: {
     int: { seoul: '이자소득세(지방세 포함)', bkk: '이자 원천징수세', hk: '이자 세금', paris: '이자 단일세(PFU · 소득세 + 사회보장세)', nyc: '이자 소득세(연방 · 뉴욕주 · 뉴욕시)' },
@@ -216,7 +216,7 @@ const th: T156b = {
     cholangio: 'คุณเสียชีวิตด้วยมะเร็งท่อน้ำดี',
   },
   taxTab: 'ภาษี', taxNext: 'ภาษีที่คาดว่าจะถูกหักเดือนหน้า', taxNextNone: 'เดือนหน้าไม่มีภาษีต้องจ่าย (ยอดไม่เกิน {x} ได้รับยกเว้น)', taxHist: 'ประวัติการเสียภาษี', taxHistNone: 'ยังไม่เคยเสียภาษี',
-  taxCmp: 'เทียบแต่ละประเทศ', taxCmpInt: 'ภาษีดอกเบี้ย/กำไรลงทุน', taxCmpLife: 'ภาษีรายเดือน (จากยอดเงิน)', taxCmpFree: 'ยอดยกเว้น', taxCmpNone: 'ไม่มี', taxTotal: 'รวม',
+  taxRate: 'อัตราภาษี', taxCmp: 'เทียบแต่ละประเทศ', taxCmpInt: 'ภาษีดอกเบี้ย/กำไรลงทุน', taxCmpLife: 'ภาษีรายเดือน (จากยอดเงิน)', taxCmpFree: 'ยอดยกเว้น', taxCmpNone: 'ไม่มี', taxTotal: 'รวม',
   taxSmsHead: '[{ym}] หักภาษีจากบัญชี{bank} {total}', taxSender: { seoul: 'กรมสรรพากรเกาหลี', bkk: 'กรมสรรพากร', hk: 'กรมสรรพากรฮ่องกง', paris: 'กรมสรรพากรฝรั่งเศส', nyc: 'กรมสรรพากรสหรัฐฯ' },
   taxName: {
     int: { seoul: 'ภาษีดอกเบี้ย (รวมภาษีท้องถิ่น)', bkk: 'ภาษีหัก ณ ที่จ่ายดอกเบี้ย', hk: 'ภาษีดอกเบี้ย', paris: 'ภาษีเหมาจ่ายดอกเบี้ย (PFU · ภาษีเงินได้ + เงินสมทบสังคม)', nyc: 'ภาษีดอกเบี้ย (รัฐบาลกลาง · รัฐ · นคร)' },
@@ -313,7 +313,7 @@ const en: T156b = {
     cholangio: 'You died of bile duct cancer.',
   },
   taxTab: 'Taxes', taxNext: 'Estimated tax next month', taxNextNone: 'No tax due next month (balances up to {x} are exempt).', taxHist: 'Tax payment history', taxHistNone: 'No taxes paid yet.',
-  taxCmp: 'By country', taxCmpInt: 'Interest & gains tax', taxCmpLife: 'Monthly tax (balance)', taxCmpFree: 'Exempt up to', taxCmpNone: 'none', taxTotal: 'Total',
+  taxRate: 'Tax rate', taxCmp: 'By country', taxCmpInt: 'Interest & gains tax', taxCmpLife: 'Monthly tax (balance)', taxCmpFree: 'Exempt up to', taxCmpNone: 'none', taxTotal: 'Total',
   taxSmsHead: '[{ym}] Tax of {total} debited from your {bank} account', taxSender: { seoul: 'Korea National Tax Service', bkk: 'Thai Revenue Department', hk: 'HK Inland Revenue Department', paris: 'French tax office', nyc: 'US tax office' },
   taxName: {
     int: { seoul: 'Interest income tax (incl. local)', bkk: 'Interest withholding tax', hk: 'Interest tax', paris: 'Flat tax on interest (PFU · income tax + social levies)', nyc: 'Interest income tax (federal · state · city)' },

@@ -189,14 +189,7 @@ function nycStreet(z: Zone, put: (i: number, j: number, kind: Prop['kind'], o?: 
     const got: [number, number][] = [];
     for (const [i, j] of cands) { if (got.length >= 2) break; if (got.some(([a, b]) => Math.abs(a - i) + Math.abs(b - j) < 14)) continue; if (put(i, j, 'nysub' as Prop['kind'], 0, 1)) got.push([i, j]); }
   }
-  // 188차: 핫도그 · 꿀땅콩 수레 — 공원 둘레 찻길 가 보도에 다섯까지 (서로 떨어지게 · 늘 같은 자리)
-  if (ny) {
-    const P = ny.park, cands: [number, number, number][] = [];
-    for (let j = P.j0 - 4; j <= P.j1 + 4; j++) for (let i = P.i0 - 4; i <= P.i1 + 4; i++) if (tileAt(z, i, j) === 'walk' && (tileAt(z, i, j + 1) === 'road' || tileAt(z, i, j - 1) === 'road' || tileAt(z, i + 1, j) === 'road' || tileAt(z, i - 1, j) === 'road')) cands.push([i, j, h01(i, j, 189)]);
-    cands.sort((a, b) => a[2] - b[2]);
-    const got: [number, number][] = [];
-    for (const [i, j] of cands) { if (got.length >= 5) break; if (got.some(([a, b]) => Math.abs(a - i) + Math.abs(b - j) < 12)) continue; if (put(i, j, 'nycart' as Prop['kind'], 0, 3)) got.push([i, j]); }
-  }
+  // 198차: 핫도그 · 꿀땅콩 수레는 푸드트럭으로 바뀌었다 (zone.ts placeFoodTrucks — 찻길 가에 세운다)
   for (let j = 2; j < z.H - 2; j++) for (let i = 2; i < z.W - 2; i++) {
     if (tileAt(z, i, j) !== 'walk' || !byRoad(i, j)) continue;
     const h = h01(i, j, 187);

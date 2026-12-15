@@ -528,6 +528,124 @@ export function heavenPad(dur = 7) {
   }
   noise(o, t + 1, dur - 1, 'highpass', 5000, 7000, 0.5, 0.05, 2.5);
 }
+// ───────── 198차: 가호 · 부활 · 기도 응답 — 천국에서 흔히 울리는 '딩' (chime) 과 다른, 경건한 소리 ─────────
+// 성당 종 한 번 (낮은 울림 · 단3도 · 5도가 섞인 종의 부분음, 맥놀이) + 먼 합창 '아—' (포먼트 셋) + 파이프오르간 페달음, 그리고 돌로 된 성당의 잔향.
+// 종의 부분음 비율(험 · 프라임 · 티어스 · 퀸트 · 노미널 · 상위음)은 실제 교회 종의 것을 따른다.
+let churchVerb: { c: BaseAudioContext; n: ConvolverNode } | null = null;
+function church(): AudioNode {
+  const c = ctx!;
+  if (!churchVerb || churchVerb.c !== c) {
+    const sr = c.sampleRate, len = Math.round(sr * 4.2), buf = c.createBuffer(2, len, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let k = 0; k < len; k++) {
+        const x = k / sr, early = x < 0.09 && Math.random() < 0.012 ? 1.6 : 1; // 돌벽에서 먼저 튕겨 오는 몇 줄기
+        d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / len, 2.4) * Math.exp(-x * 0.9) * early;
+      }
+    }
+    const n = c.createConvolver(); n.buffer = buf;
+    const g = c.createGain(); g.gain.value = 0.55; n.connect(g).connect(master!);
+    churchVerb = { c, n };
+  }
+  return churchVerb.n;
+}
+/** 같은 소리를 바로(dry) · 성당 잔향(wet) 두 갈래로 */
+function holyOut(vol: number, wet = 0.8) {
+  const o = out({ pan: 0, vol: 1 }, vol);
+  const w = ctx!.createGain(); w.gain.value = wet; o.connect(w).connect(church());
+  return o;
+}
+function bellPartial(o: AudioNode, t: number, f: number, dur: number, peak: number) {
+  for (const d of [1, 1.0026]) { // 맥놀이 — 종이 완전히 둥글지 않아서 '우웅—우웅' 울린다
+    const os = ctx!.createOscillator(); os.type = 'sine'; os.frequency.setValueAtTime(f * d, t);
+    const g = ctx!.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak * (d === 1 ? 1 : 0.55), t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    os.connect(g).connect(o); os.start(t); os.stop(t + dur + 0.05);
+  }
+}
+/** 성당 종 한 번 (f = 험 음) */
+function churchBell(o: AudioNode, t: number, f: number, peak: number, len = 1) {
+  ([[1, 5.5, 0.5], [2, 4, 0.42], [2.4, 3.2, 0.3], [3, 2.6, 0.16], [4, 2.2, 0.26], [5.04, 1.5, 0.1], [6.7, 1.1, 0.06], [8.2, 0.8, 0.04]] as const)
+    .forEach(([r, d, k]) => bellPartial(o, t, f * r, d * len, peak * k));
+  noise(o, t, 0.12, 'bandpass', f * 6, f * 3, 2, peak * 0.35, 0.002); // 추가 종을 때리는 쇳소리
+}
+/** 먼 합창 한 목소리 '아—' : 톱니파 → 모음 포먼트 셋 · 느린 비브라토 */
+function choirVoice(o: AudioNode, t: number, dur: number, f: number, peak: number, rise = 1.1) {
+  const c = ctx!, os = c.createOscillator(); os.type = 'sawtooth'; os.frequency.setValueAtTime(f, t);
+  const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 4.6 + Math.random() * 0.8; lg.gain.value = f * 0.006; lfo.connect(lg).connect(os.frequency);
+  os.detune.setValueAtTime((Math.random() - 0.5) * 14, t);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + rise);
+  g.gain.setValueAtTime(peak, t + dur * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  for (const [ff, q, k] of [[760, 7, 1], [1150, 8, 0.55], [2850, 10, 0.18]] as const) {
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = ff; bp.Q.value = q;
+    const kg = c.createGain(); kg.gain.value = k;
+    os.connect(bp).connect(kg).connect(g);
+  }
+  g.connect(o);
+  os.start(t); lfo.start(t); os.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+}
+export type Bless = 'ward' | 'rise' | 'answer' | 'shield' | 'soft';
+/**
+ * 198차 가호의 소리.
+ * ward: 신앙의 가호가 내린다 — 낮은 종 한 번, 그 위로 합창이 차오른다 (3초)
+ * shield: 지옥에서 빛의 막이 한 대를 막는다 — 종을 짧게 (합창 없이) · 같은 소리가 겹치지 않게
+ * rise: 부활 · 씻기어 올라감 — 종 두 번(낮게 · 5도 위로) + 오르간 페달 + 4성 합창 (5초)
+ * answer: 기도가 들렸다 — 작은 종 하나와 짧은 합창
+ * soft: 천국으로 건너갈 때 — 아주 멀리서 합창과 작은 종
+ */
+let lastBless = 0;
+export function blessing(kind: Bless = 'ward') {
+  if (!ready()) return;
+  const now = ctx!.currentTime;
+  if (now - lastBless < (kind === 'shield' ? 0.6 : 0.25)) return; // 여러 번 겹쳐 울리면 경건함이 사라진다
+  lastBless = now;
+  const t = now + 0.02;
+  if (kind === 'shield') {
+    const o = holyOut(0.9, 0.9);
+    churchBell(o, t, 196, 0.18, 0.55);
+    return;
+  }
+  if (kind === 'answer') {
+    const o = holyOut(0.8);
+    churchBell(o, t, 233, 0.16, 0.8);
+    for (const [f, k] of [[233.1, 0.05], [349.2, 0.04], [466.2, 0.03]] as const) choirVoice(o, t + 0.2, 2.6, f, k, 0.8);
+    return;
+  }
+  if (kind === 'soft') {
+    const o = holyOut(0.55, 1);
+    for (const [f, k] of [[196, 0.04], [293.7, 0.035], [392, 0.03], [493.9, 0.018]] as const) choirVoice(o, t, 4.2, f, k, 1.6);
+    churchBell(o, t + 0.6, 392, 0.08, 0.9);
+    return;
+  }
+  if (kind === 'ward') {
+    const o = holyOut(0.85);
+    churchBell(o, t, 147, 0.24);
+    for (const [f, k] of [[146.8, 0.06], [220, 0.05], [293.7, 0.045], [370, 0.03], [440, 0.025]] as const) choirVoice(o, t + 0.12, 3.2, f, k, 0.9);
+    noise(o, t + 0.4, 2.6, 'highpass', 6000, 9000, 0.5, 0.025, 1.2); // 빛이 내려앉는 숨결
+    return;
+  }
+  // rise: 부활
+  const o = holyOut(0.9);
+  churchBell(o, t, 110, 0.26, 1.2);
+  churchBell(o, t + 1.1, 164.8, 0.2, 1);
+  for (const [f, k] of [[55, 0.09], [82.4, 0.05]] as const) swell(o, t, 5.2, 'triangle', f, k, 1.4); // 오르간 페달
+  for (const [f, k] of [[220, 0.055], [277.2, 0.045], [329.6, 0.045], [440, 0.035], [554.4, 0.02]] as const) choirVoice(o, t + 0.3, 4.8, f, k, 1.3);
+  noise(o, t + 0.8, 3.6, 'highpass', 6000, 9000, 0.5, 0.03, 1.6);
+}
+/** 198차(시험): 가호의 소리를 WAV로 */
+export async function renderBlessing(kind: Bless): Promise<Blob> {
+  const sr = 44100, oc = new OfflineAudioContext(2, Math.round(sr * 7), sr);
+  const keep = { ctx, master, noiseBuf };
+  ctx = oc as unknown as AudioContext;
+  master = oc.createGain(); master.gain.value = 0.55;
+  const comp = oc.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; master.connect(comp).connect(oc.destination);
+  noiseBuf = oc.createBuffer(1, sr, sr); const d = noiseBuf.getChannelData(0); for (let k = 0; k < sr; k++) d[k] = Math.random() * 2 - 1;
+  offline = true; lastBless = -9;
+  try { blessing(kind); } finally { offline = false; ({ ctx, master, noiseBuf } = keep); lastBless = 0; }
+  return wavOf(await oc.startRendering());
+}
 /** 천국의 문이 열린다: 묵직한 문 소리 위로 맑은 종 */
 export function gateOpen() {
   if (!ready()) return;

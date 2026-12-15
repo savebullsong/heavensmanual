@@ -35,6 +35,8 @@ export function calendar(at?: number): Calendar {
   const di = gameClock(at).dayIdx, yi = Math.floor(di / YEAR_DAYS), inY = di - yi * YEAR_DAYS;
   return { y: yi + 1, mo: Math.floor(inY / MONTH_DAYS) + 1, d: (inY % MONTH_DAYS) + 1 };
 }
+/** 198차: 계절은 게임 달력(윤회력)의 달 · 날 — 예전엔 기기의 현실 달력이라 게임은 5월인데 뉴욕에 눈이 쌓였다 (한 해 = 현실 30일 · 한 달 = 현실 2.5일) */
+export function seasonDate(at?: number): { m: number; d: number } { const c = calendar(at); return { m: c.mo, d: c.d }; }
 /** 화면 줄에 쓰는 짧은 날짜 (그 나라 습관대로: 3월 17일 · 17/3 · 3/17) */
 export function calShort(c: Calendar, lang: 'ko' | 'th' | 'en') { return lang === 'ko' ? `${c.mo}월 ${c.d}일` : lang === 'th' ? `${c.d}/${c.mo}` : `${c.mo}/${c.d}`; }
 /** 게임 1년 = 현실 30일 (나이 · 생애 단계) */

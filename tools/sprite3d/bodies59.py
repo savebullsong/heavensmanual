@@ -301,9 +301,28 @@ def iren(self, g):
 
 
 # ─────────────────────────── 7층 사슬의 감옥해 ───────────────────────────
+def _helix(P, a, b, r, turns, m, link=.03, lr=.009, ph=0.0, rf=None):
+    """198차: 두 점(뼈) 둘레를 감아 도는 쇠사슬 — 엇갈린 고리를 나선을 따라 (rf: 앞뒤 반지름이 다르면)"""
+    ax = (b - a); L = ax.length
+    if L < 1e-6: return
+    ax = ax / L
+    ref = Vector((0, -1, 0)) if abs(ax.dot(Vector((0, -1, 0)))) < .9 else Vector((1, 0, 0))
+    u = (ref - ax * ax.dot(ref)).normalized(); v = ax.cross(u).normalized()
+    rf = rf or r
+    n = max(4, int(turns * math.tau * max(r, rf) / link))
+    for k in range(n):
+        t = (k + .5) / n
+        th = ph + t * turns * math.tau
+        c = a + ax * (L * t) + u * (math.sin(th) * rf) + v * (math.cos(th) * r)
+        rx, ry = (lr * 1.6, lr * .7) if k % 2 else (lr * .7, lr * 1.6)
+        blob(P, c, (rx, ry, lr * 1.9), m, None, segs=6, rings=4)
+
+
 def chainfiend(self, g):
-    """사슬귀: 사슬에 묶인 채 죽어 사슬과 한 몸이 된 죄수 — 깡마르고 굽은 잿빛 몸을 쇠사슬이 X자로 감고,
-    두 손목의 쇠고랑에서 끊긴 사슬이 늘어진다. 입은 꿰맨 가죽띠로 막혔다. 구역: 살 1 · 사슬 14 · 넝마 4 · 가죽 13 · 눈 12 · 어둠 15"""
+    """198차 사슬귀: 사슬에 묶인 채 죽어 사슬과 한 몸이 된 죄수 — 이제는 온몸이 사슬에 칭칭 감겼다.
+    몸통은 목부터 허리까지 나선으로 감긴 굵은 사슬, 팔 · 다리마다 감아 오른 사슬, 얼굴은 눈을 가린 사슬 두 바퀴와 입을 막은 가죽띠,
+    목엔 쇠고리 · 가슴엔 커다란 자물쇠. 감긴 틈으로만 잿빛 살이 보인다. 두 손목의 쇠고랑에서 끊긴 사슬과 쇠공이 늘어진다.
+    구역: 살 1 · 사슬 14 · 넝마 4 · 가죽 13 · 눈 12 · 어둠 15"""
     s, V = self.s, self.V
     flesh = rmat('skin', .85, .1); iron = rmat('metal', .45, .6, .8); rag = rmat('bottom', .95, .05); leather = rmat('wood', .7, .2)
     eye = rmat('crest', .2, .7); dark = rmat('dark', .9, .05)
@@ -312,16 +331,36 @@ def chainfiend(self, g):
     self.torso(g, flesh, rag, hem=1.0, grow=.86)
     self.arms(g, None); self.hands(g)
     self.head(g, face=False)
+    B = self.bones
+    # 몸통: 목밑에서 허리까지 나선 (몸통 둘레를 따라 — 앞뒤 반지름이 다르다)
     P = Part(g + '.chains')
-    for (x0, z0), (x1, z1) in (((-.15, 1.42), (.16, 1.0)), ((.15, 1.42), (-.16, 1.0))):   # 가슴의 X자 사슬
-        for k in range(8):
-            t = (k + .5) / 8
-            x = x0 + (x1 - x0) * t; z = z0 + (z1 - z0) * t
-            rx, ry, cy = self.torso_r(z, .92, .004)
-            y = cy - math.sqrt(max(0.0, 1 - (x / max(rx / s, .001)) ** 2 * .9)) * ry
-            blob(P, V(x, y / s - .01, z), (.022 * s, .011 * s, .028 * s) if k % 2 else (.011 * s, .022 * s, .028 * s), iron, None, segs=6, rings=4)
-    self.torso_band(P, 1.0, iron, grow=.98, h=.03, add=.012)
+    n_ = 120
+    for k in range(n_):
+        t = (k + .5) / n_
+        z = 1.42 - .44 * t
+        th = t * 4.6 * math.tau
+        rx, ry, cy = self.torso_r(z, .92, .006)
+        c = Vector((math.cos(th) * (rx + .01), cy + math.sin(th) * (ry + .01), z * s))
+        lr = .017 * s
+        rr = (lr * 1.6, lr * .7) if k % 2 else (lr * .7, lr * 1.6)
+        blob(P, c, (rr[0], rr[1], lr * 1.9), iron, None, segs=6, rings=4)
+    for k in range(10):   # 목의 쇠고리
+        a = k / 10 * math.tau
+        blob(P, V(math.cos(a) * .065, math.sin(a) * .06, 1.43), (.016 * s, .016 * s, .02 * s), iron, None, segs=6, rings=4)
+    lk = V(0, -.175, 1.2)   # 가슴의 큰 자물쇠
+    limb(P, lk + Vector((0, 0, -.055 * s)), lk + Vector((0, 0, .055 * s)), [(0, .07 * s, .03 * s), (1, .07 * s, .03 * s)], iron, None, segs=8)
+    blob(P, lk + Vector((0, -.022 * s, 0)), (.008 * s, .004 * s, .014 * s), dark, None, segs=6, rings=4)
+    for k in range(7):   # 자물쇠 고리
+        a = k / 6 * math.pi
+        blob(P, lk + Vector((math.cos(a) * .045 * s, 0, .07 * s + math.sin(a) * .04 * s)), (.012 * s, .012 * s, .012 * s), iron, None, segs=5, rings=3)
     ob = finish(P); bind(ob, self.arm, sw, subsurf=0); self.add(g, ob)
+    # 팔 · 다리: 뼈마다 감아 오른 사슬 (뼈에 붙어 함께 움직인다)
+    for k in 'LR':
+        for bn, r, turns, ph in ((f'upper_arm.{k}', .052, 3.2, 0.0), (f'forearm.{k}', .045, 3.0, 1.3), (f'thigh.{k}', .072, 4.0, .4), (f'shin.{k}', .056, 4.2, 2.1)):
+            a, b = B[bn][0], B[bn][1]
+            P = Part(f'{g}.wrap.{bn}')
+            _helix(P, a, b, (r + .006) * s, turns, iron, link=.036 * s, lr=.0145 * s, ph=ph)
+            ob = finish(P); bind(ob, self.arm, rigid(bn), subsurf=0); self.add(g, ob)
     for k in 'LR':   # 손목 쇠고랑 + 늘어진 사슬
         def cuff(P, c, d, k=k):
             n = d.normalized()
@@ -332,14 +371,17 @@ def chainfiend(self, g):
         _hold(self, g, k, 'cuff', cuff)
     P = Part(g + '.face')
     hc0, hs = _head_tools(self)
-    for sx in (1, -1):
-        blob(P, hs(V(sx * .033, -.1, 1.64)), (.012 * s, .006 * s, .008 * s), eye, None, segs=8, rings=4)
+    for sx in (1, -1):   # 사슬 틈으로 새는 눈빛
+        blob(P, hs(V(sx * .033, -.104, 1.615)), (.01 * s, .005 * s, .005 * s), eye, None, segs=8, rings=4)
+    for zz, rr in ((1.645, 1.0), (1.69, .96)):   # 눈을 가린 사슬 두 바퀴
+        for k in range(16):
+            a = k / 16 * math.tau
+            blob(P, hs(V(math.cos(a) * .112 * rr, math.sin(a) * .124 * rr - .006, zz)), (.016 * s, .016 * s, .019 * s) if k % 2 else (.02 * s, .014 * s, .015 * s), iron, None, segs=6, rings=4)
     limb(P, hs(V(-.095, -.02, 1.57)), hs(V(0, -.112, 1.57)), [(0, .022 * s, .012 * s), (1, .022 * s, .012 * s)], leather, None, segs=6)   # 입을 막은 가죽띠
     limb(P, hs(V(0, -.112, 1.57)), hs(V(.095, -.02, 1.57)), [(0, .022 * s, .012 * s), (1, .022 * s, .012 * s)], leather, None, segs=6)
     for k in range(5):
         blob(P, hs(V(-.04 + k * .02, -.112, 1.57)), (.003 * s, .003 * s, .012 * s), dark, None, segs=4, rings=3)   # 꿰맨 실
     ob = finish(P); bind(ob, self.arm, lambda co: {'head': 1.0}, subsurf=0); self.add(g, ob)
-
 
 def drowned(self, g):
     """익사망령: 감옥섬 사이 검은 바다에 빠져 죽은 죄수 — 불어 터진 푸른 잿빛 몸, 젖어 들러붙은 넝마,

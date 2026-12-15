@@ -2,6 +2,7 @@
 //   2호선 지하철 출입구 · 화강석 화단 · 돌 벤치 · 스테인리스 볼라드). 방콕의 줄무늬 차양 · 플라스틱 의자 · 노점 수레는 강남에 두지 않는다
 // 좌표: 칸 한가운데 바닥이 (cx, cy). i 한 칸 = 화면 (+32, +16), j 한 칸 = (−32, +16), 높이 1 = 위로 1점
 import { captureText, textLayer } from './textlayer.ts';
+import { seasonDate } from './clock.ts';
 import type { PropPic } from './propgfx.ts';
 
 type Pt = [number, number];
@@ -40,7 +41,7 @@ const hash = (a: number, b: number) => { let h = Math.imul(a + 1, 374761393) ^ M
 /** 서울의 계절 (가로수): 0 봄 · 1 여름 · 2 가을(단풍) · 3 겨울(맨가지) — 59차: 사용자 기준 봄여름 초록 · 가을 단풍 · 겨울 가지만 */
 export function seoulLeaf(): number {
   let m = 11;
-  try { m = new Date().getMonth() + 1; } catch { /* 기기 시각 */ } // 154차: 계절은 사용자의 현실 달력 (기기 날짜)
+  m = seasonDate().m; // 198차: 계절은 게임 달력 (154차엔 기기 날짜)
   if (m >= 3 && m <= 5) return 0;
   if (m >= 6 && m <= 8) return 1;
   if (m >= 9 && m <= 11) return 2;
