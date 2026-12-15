@@ -69,7 +69,7 @@ export const FURN: FurnDef[] = [
   { key: 'bathS', slot: 'bath', tier: 1, cat: 'bath', price: 32000, name: N('아주 작은 욕실 세트 (샤워 · 변기)', 'ชุดห้องน้ำเล็กมาก (ฝักบัว · ส้วม)', 'Tiny bathroom set (shower · toilet)'),
     at: [1, 9], pieces: [[0, 0, 2, 2, 1, 'tiles', 0], [0, 0, 1, 1, 60, 'shower', 0], [1, 0, 1, 1, 30, 'toilet', 0]] },
   { key: 'kitchenL', slot: 'kitchen', tier: 1, cat: 'kitchen', price: 240000, name: N('큰 주방 세트 (조리대 · 냉장고 · 아일랜드)', 'ชุดครัวใหญ่ (เคาน์เตอร์ · ตู้เย็น · ไอส์แลนด์)', 'Large kitchen set (counter · fridge · island)'),
-    at: [2, 3], pieces: [[0, 0, 4, 1, 24, 'kitchen', 1], [4, 0, 1, 1, 56, 'fridge', 0], [1, 2, 2, 1, 22, 'island', 1]] },
+    at: [2, 3], pieces: [[0, 0, 4, 1, 24, 'kitchen', 1], [4, 0, 1, 1, 56, 'fridge', 0], [1, 2, 2, 1, 24, 'kitchen', 0]] }, // 아일랜드 조리대
   { key: 'kitchenM', slot: 'kitchen', tier: 1, cat: 'kitchen', price: 120000, name: N('보통 주방 세트 (조리대 · 냉장고)', 'ชุดครัวกลาง (เคาน์เตอร์ · ตู้เย็น)', 'Standard kitchen set (counter · fridge)'),
     at: [2, 3], pieces: [[0, 0, 3, 1, 24, 'kitchen', 1], [3, 0, 1, 1, 56, 'fridge', 0]] },
   { key: 'kitchenS', slot: 'kitchen', tier: 1, cat: 'kitchen', price: 45000, name: N('작은 주방 세트 (두 칸 조리대)', 'ชุดครัวเล็ก (เคาน์เตอร์สองช่อง)', 'Compact kitchen set (two-unit counter)'),
@@ -277,8 +277,15 @@ export function designateHomes(z: Zone) {
   if (!city || z.buildings.some((b) => b.cat === 'estate')) return;
   const d0 = z.door;
   type B = Building & { pois?: { t: string; n?: string; nko?: string; nth?: string; nen?: string }[]; estate?: EstateCity };
-  const free = (z.buildings as B[]).map((b, k) => ({ b, k, dist: Math.hypot(b.i0 + b.w / 2 - d0.i, b.j0 + b.d / 2 - d0.j), face: openFace(z, b) }))
-    .filter((x) => !x.b.pois?.length && !x.b.hut && x.b.cat !== 'ujusae' && x.b.cat !== 'home' && x.face && x.b.h >= 30);
+  const all = (z.buildings as B[]).map((b, k) => ({ b, k, dist: Math.hypot(b.i0 + b.w / 2 - d0.i, b.j0 + b.d / 2 - d0.j), face: openFace(z, b) }));
+  let free = all.filter((x) => !x.b.pois?.length && !x.b.hut && x.b.cat !== 'ujusae' && x.b.cat !== 'home' && x.face && x.b.h >= 30);
+  // 200차: 아속처럼 우주새 둘레에 '이름 없는 건물'이 없는 구역 — 흔한 업종(같은 구역에 넷 넘게) 가게 가운데서 고른다 (예전엔 집 · 가구점이 아예 생기지 않았다)
+  if (!free.some((x) => x.b.w * x.b.d >= 36 && x.b.h >= 70 && x.dist >= 9 && x.dist <= 40)) {
+    const cnt = new Map<string, number>(); for (const x of all) { const t = x.b.pois?.[0]?.t; if (t) cnt.set(t, (cnt.get(t) ?? 0) + 1); }
+    const KEEP = new Set(['bank', 'pharmacy', 'chemist', 'clinic', 'hospital', 'convenience', 'supermarket', 'place_of_worship', 'post_office', 'mall', 'department_store', 'hotel', 'cinema', 'police', 'school']);
+    free = all.filter((x) => x.b.pois?.length === 1 && (cnt.get(x.b.pois[0].t) ?? 0) >= 4 && !KEEP.has(x.b.pois[0].t) && !(x.b as { lmk?: string }).lmk && !x.b.hut && (x.b.cat === 'shop' || x.b.cat === 'restaurant' || x.b.cat === 'office' || x.b.cat === 'generic') && x.face && x.b.h >= 30)
+      .map((x) => ({ ...x, dist: x.dist * 0.45 })); // 거리 기준을 넓힌다 (같은 '가까움' 셈으로 40칸 → 89칸)
+  }
   const home = free.filter((x) => x.b.w * x.b.d >= 36 && x.b.h >= 70 && x.dist >= 9 && x.dist <= 40).sort((a, b) => Math.abs(a.dist - 18) - Math.abs(b.dist - 18) || a.k - b.k)[0];
   if (home) {
     home.b.cat = 'estate';

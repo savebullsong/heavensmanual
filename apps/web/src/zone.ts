@@ -421,9 +421,10 @@ const CENTRAUM_AT: Record<string, string> = { 'bkk-asok': 'BANGKOK', 'seoul-gang
 const RENT_SIGN: Record<string, string> = { bkk: 'ให้เช่า', seoul: '임대 매물', hk: '吉舖招租', paris: 'À LOUER', nyc: 'FOR LEASE' };
 /** 흔한 업종(같은 구역에 셋 넘게) 가게 중에서 고른다 — 문 앞에 걸어 닿을 수 있고 · 서로 12칸 넘게 떨어지게 */
 const RENT_KEEP = new Set(['lawyer', 'dojo', 'hairdresser', 'bar', 'nightclub', 'bank', 'pharmacy', 'chemist', 'clinic', 'hospital', 'doctors', 'dentist', 'hardware', 'post_office', 'place_of_worship', 'mall', 'department_store', 'furniture', 'hotel', 'motel', 'guest_house', 'hostel', 'apartment_hotel', 'cinema', 'theatre', 'police', 'school', 'ownedhome', 'residence', 'rental', 'centraum', 'convenience', 'supermarket']);
-export function designateRentals(z: Zone) {
+/** nMax: 시험 — 이 구역에 최대 몇 곳까지 둘 수 있나 (기본은 RENT_N) */
+export function designateRentals(z: Zone, nMax?: number) {
   if (z.interior || z.hell || z.buildings.some((b) => b.rent || b.centraum)) return;
-  const n = RENT_N[z.id] ?? 0, cityName = CENTRAUM_AT[z.id];
+  const n = nMax ?? RENT_N[z.id] ?? 0, cityName = CENTRAUM_AT[z.id];
   if (!n && !cityName) return;
   type P = { t: string; n?: string; nko?: string; nth?: string; nen?: string };
   const poisOf = (b: Building) => ((b as { pois?: P[] }).pois ?? []);

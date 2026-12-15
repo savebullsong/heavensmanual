@@ -1665,7 +1665,7 @@ function adminRentals() {
         const c = h('div', 'rent-item');
         if (it.img && /^data:image\/(png|jpeg|webp);base64,/.test(it.img)) { const im = document.createElement('img'); im.src = it.img; im.alt = ''; c.append(im); }
         c.append(h('b', '', it.name), h('span', '', it.price));
-        if (it.link) { const a2 = document.createElement('a'); a2.href = it.link; a2.target = '_blank'; a2.rel = 'noopener noreferrer nofollow'; a2.textContent = it.link; c.append(a2); }
+        if (it.link && /^https:\/\/[^\s]+$/.test(it.link)) { const a2 = document.createElement('a'); a2.href = it.link; a2.target = '_blank'; a2.rel = 'noopener noreferrer nofollow'; a2.textContent = it.link; c.append(a2); }
         grid.append(c);
       }
       for (const g of r.shop?.gitems ?? []) grid.append(Object.assign(h('div', 'rent-item game'), { textContent: `게임 상품 · ${g.name || g.key} ×${g.qty} · 개당 ฿${g.pb} · ${g.cage === 'hell' ? '지옥' : '현실'} 우리` }));

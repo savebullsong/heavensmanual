@@ -13075,6 +13075,8 @@ const dateText = (at: number) => { const d = new Date(at); return lang() === 'ko
 function applyRentals(z: Zone): boolean {
   type P0 = { t: string; n?: string; nko?: string; nth?: string; nen?: string };
   let changed = false;
+  // 지도 자료가 바뀌어 고른 건물이 달라져도, 이미 계약된 상가는 그 자리 그대로 (주인의 가게가 사라지지 않게)
+  for (const r of rCache()?.list ?? []) { const at = rentAt(r.id); if (!r.owned || at?.zone !== z.id) continue; const b = z.buildings.find((x) => x.i0 === at.i && x.j0 === at.j); if (b && !b.rent && !b.centraum && b.cat !== 'estate' && b.cat !== 'ujusae') { b.rent = r.id; b.sign ??= 'left'; changed = true; } }
   for (const b of z.buildings) {
     if (!b.rent) continue;
     const bb = b as Building & { pois?: P0[]; rentP0?: P0 };
@@ -13097,7 +13099,7 @@ async function rentalDoor(k: number, out: { i: number; j: number }, chaser: { mo
   const b = world?.zone.buildings[k];
   if (!b?.rent || busy) return;
   busy = true;
-  await rList(15000);
+  await Promise.race([rList(15000), new Promise((res) => setTimeout(res, 3500))]); // 장부가 늦으면 아는 대로 (문 앞에서 멈춰 서지 않게)
   const r = rentalOf(b.rent);
   if (r?.owned && !r.mine && !adminPass()) {
     const peers = await net.peekZone(rentNetKey(k), 1600).catch(() => []);
@@ -13448,7 +13450,7 @@ async function rentMailTick() {
     if (d <= 3 && d >= 1 && seen !== d && (d === 3 || d === 1)) { (state.rentWarn ??= {})[r.id] = d; save(state); smsIn(X.smsFrom, X.soonMail.replace('{shop}', shopLabel(r)).replace('{d}', String(d))); }
   }
 }
-setInterval(() => { if (!document.hidden) void rentMailTick(); }, 60000);
+setInterval(() => { if (!document.hidden) void rentMailTick(); }, 120000); // 2분마다 (판 값 · 입찰 알림은 몇 분 늦어도 된다)
 setTimeout(() => { void rList(0).then(() => rentMailTick()); }, 6000);
 // ── 건물 관리: 천국 / 현실 / 상가 / 인테리어 ──
 const ownsHome = () => Object.values(state.homes ?? {}).some(Boolean);
@@ -13456,7 +13458,7 @@ const ownsHome = () => Object.values(state.homes ?? {}).some(Boolean);
 function bldShow() {
   if (scene !== 'world' || inHell() || realm() === 'ghost') return false;
   if (realm() === 'heaven') return !!state.hutIn;
-  return ownsHome() || !!myRental() || !!myBidRental() || !!state.hutIn;
+  return ownsHome() || !!myRental() || !!myBidRental(); // 현실: 집이나 상가(입찰 포함)가 있어야
 }
 const BLD_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20.5V9.2L12 4l8 5.2v11.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.2 20.5v-5.8h5.6v5.8M2.8 20.5h18.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8 11.2h2.2M13.8 11.2H16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 /** 글 한 줄 적기 (그만두면 null) */
