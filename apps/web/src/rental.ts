@@ -7,9 +7,10 @@ import * as net from './net.ts';
 import type { Look } from './character.ts';
 import { SKIN_COLORS, HAIR_COLORS } from './character.ts';
 
-export const RENT_DAYS = 30, RENT_CAP = 10, SALE_CUT = 0.03, IMG_PX = 96, MAX_EXT = 12, MAX_G = 12;
+export const RENT_DAYS = 30, RENT_CAP = 10, SALE_CUT = 0.03, IMG_PX = 96, MAX_EXT = 3, MAX_G = 7; // 201차: 외부 상품 3줄 · 게임 상품 7줄
 /** 손님에게 보이는 게임 상품 한 줄 (값은 바트 셈 — 서버가 수량을 센다) */
-export interface GItem { id: string; key: string; cage: 'real' | 'hell'; qty: number; pb: number; tab: number; name: string }
+/** cur: 201차 값의 돈 — cash = 현실 돈(바트 셈, 보일 때 그 도시 돈) · note = 노전 (팔린 값은 지옥 은행으로) */
+export interface GItem { id: string; key: string; cage: 'real' | 'hell'; qty: number; pb: number; tab: number; name: string; cur: 'cash' | 'note' }
 /** 외부 상품 홍보 한 줄 (그림 · 이름 · 가격 표시 · 링크) */
 export interface XItem { id: string; tab: number; name: string; price: string; link: string; img: string }
 export interface Staff { sex: 'f' | 'm'; style: 0 | 1 | 2; skin: number; hair: number; hairColor: number }
@@ -33,7 +34,7 @@ export function normShop(o: unknown): Shop {
   const staff: Staff | null = st ? { sex: st.sex === 'm' ? 'm' : 'f', style: int(st.style, 0, 2) as 0 | 1 | 2, skin: int(st.skin, 0, 2), hair: int(st.hair, 0, 5), hairColor: int(st.hairColor, 0, 3) } : null;
   const tabs = Array.isArray(s.tabs) ? s.tabs.map((x) => str(x, 12).trim()).filter(Boolean).slice(0, 4) : [];
   const items: XItem[] = Array.isArray(s.items) ? (s.items as Record<string, unknown>[]).slice(0, MAX_EXT).map((x, k) => ({ id: str(x?.id, 16) || `x${k}`, tab: int(x?.tab, 0, 3), name: str(x?.name, 40), price: str(x?.price, 24), link: safeLink(x?.link), img: safeImg(x?.img) })).filter((x) => x.name) : [];
-  const gitems: GItem[] = Array.isArray(s.gitems) ? (s.gitems as Record<string, unknown>[]).slice(0, MAX_G).map((x) => ({ id: str(x?.id, 16), key: str(x?.key, 40), cage: x?.cage === 'hell' ? 'hell' as const : 'real' as const, qty: int(x?.qty, 0, 999), pb: Math.max(0, Number(x?.pb) || 0), tab: int(x?.tab, 0, 3), name: str(x?.name, 40) })).filter((x) => x.id && x.key && x.qty > 0) : [];
+  const gitems: GItem[] = Array.isArray(s.gitems) ? (s.gitems as Record<string, unknown>[]).slice(0, MAX_G).map((x) => ({ id: str(x?.id, 16), key: str(x?.key, 40), cage: x?.cage === 'hell' ? 'hell' as const : 'real' as const, qty: int(x?.qty, 0, 999), pb: Math.max(0, Number(x?.pb) || 0), tab: int(x?.tab, 0, 3), name: str(x?.name, 40), cur: x?.cur === 'note' ? 'note' as const : 'cash' as const })).filter((x) => x.id && x.key && x.qty > 0) : [];
   const place: Record<string, [number, number]> = {};
   if (s.place && typeof s.place === 'object') for (const [k, v] of Object.entries(s.place as Record<string, unknown>).slice(0, 60)) if (/^[a-zA-Z0-9]{1,24}(~\d{1,2})?$/.test(k) && Array.isArray(v) && v.length === 2) place[k] = [int(v[0], 0, 40), int(v[1], 0, 40)];
   return { staff, intro: str(s.intro, 200), greet: Array.isArray(s.greet) ? s.greet.map((x) => str(x, 40).trim()).filter(Boolean).slice(0, 6) : [], tabs, items, gitems, place };
@@ -62,10 +63,10 @@ function mockCall(fn: string, a: Record<string, unknown>): Record<string, unknow
   switch (fn) {
     case 'hm_rental_list': return done({ ok: true, open: false, min: 100, now, list: Object.entries(b.rows).map(([k, r]) => mRow(k, r)) });
     case 'hm_rental_take': if (Object.keys(b.rows).length) return { ok: false, error: 'one' }; b.rows[id] = { name: '', until: now + RENT_DAYS * 864e5, price: 100, shop: {} }; return done({ ok: true, rental: mRow(id, b.rows[id]) });
-    case 'hm_rental_save': { const r = b.rows[id]; if (!r) return { ok: false, error: 'owner' }; r.name = str(a.p_name, 24); r.shop = { ...normShop(a.p_shop), gitems: r.shop.gitems ?? [] }; return done({ ok: true, rental: mRow(id, r) }); }
+    case 'hm_rental_save': { const r = b.rows[id]; if (!r) return { ok: false, error: 'owner' }; if (((a.p_shop as Shop)?.items?.length ?? 0) > MAX_EXT) return { ok: false, error: 'manyx' }; r.name = str(a.p_name, 24); r.shop = { ...normShop(a.p_shop), gitems: r.shop.gitems ?? [] }; return done({ ok: true, rental: mRow(id, r) }); }
     case 'hm_rental_extend': { const r = b.rows[id]; if (!r) return { ok: false, error: 'owner' }; if (r.until > now + 30 * 864e5) return { ok: false, error: 'early' }; r.until += RENT_DAYS * 864e5; return done({ ok: true, rental: mRow(id, r) }); }
-    case 'hm_rental_end': { const r = b.rows[id]; if (!r) return { ok: false, error: 'owner' }; for (const g of r.shop.gitems ?? []) b.mail.push({ id: now + Math.random(), kind: 'return', data: { key: g.key, cage: g.cage, qty: g.qty, name: g.name }, at: now }); delete b.rows[id]; return done({ ok: true }); }
-    case 'hm_rental_gitem_add': { const r = b.rows[id]; if (!r) return { ok: false, error: 'owner' }; const gi = r.shop.gitems ?? (r.shop.gitems = []); if (gi.length >= MAX_G) return { ok: false, error: 'many' }; const gid = 'g' + Math.random().toString(36).slice(2, 10); gi.push({ id: gid, key: String(a.p_key), cage: a.p_cage === 'hell' ? 'hell' : 'real', qty: int(a.p_qty, 1, 999), pb: Number(a.p_pb) || 1, tab: int(a.p_tab, 0, 3), name: str(a.p_name, 40) }); return done({ ok: true, gid, rental: mRow(id, r) }); }
+    case 'hm_rental_end': { const r = b.rows[id]; if (!r) return { ok: false, error: 'owner' }; for (const g of r.shop.gitems ?? []) b.mail.push({ id: now + Math.random(), kind: 'return', data: { key: g.key, cage: g.cage, qty: g.qty, name: g.name }, at: now }); const days = Math.min(60, Math.floor((r.until - now) / 864e5)), back = Math.max(0, Math.floor(r.price * days / 30)); delete b.rows[id]; return done({ ok: true, back, days }); }
+    case 'hm_rental_gitem_add': { const r = b.rows[id]; if (!r) return { ok: false, error: 'owner' }; const gi = r.shop.gitems ?? (r.shop.gitems = []); if (gi.length >= MAX_G) return { ok: false, error: 'many' }; const gid = 'g' + Math.random().toString(36).slice(2, 10); gi.push({ id: gid, key: String(a.p_key), cage: a.p_cage === 'hell' ? 'hell' : 'real', qty: int(a.p_qty, 1, 999), pb: Number(a.p_pb) || 1, tab: int(a.p_tab, 0, 3), name: str(a.p_name, 40), cur: a.p_cur === 'note' ? 'note' : 'cash' }); return done({ ok: true, gid, rental: mRow(id, r) }); }
     case 'hm_rental_gitem_del': { const r = b.rows[id]; if (!r) return { ok: false, error: 'owner' }; const gi = r.shop.gitems ?? [], k = gi.findIndex((g) => g.id === a.p_gid); if (k < 0) return { ok: false, error: 'none' }; const [g] = gi.splice(k, 1); return done({ ok: true, key: g.key, cage: g.cage, qty: g.qty, rental: mRow(id, r) }); }
     case 'hm_rental_mail_take': { const m = b.mail; b.mail = []; return done({ ok: true, mail: m }); }
     case 'hm_rental_report': return { ok: true };
@@ -120,7 +121,7 @@ export const rBid = (id: string, amount: number, myNet: string, myName: string) 
 export const rExtend = (id: string) => act('hm_rental_extend', { p_id: id, p_nonce: nonce() });
 export async function rEnd(id: string): Promise<RRes> { const d = await act('hm_rental_end', { p_id: id }); if (d.ok) put(null, id); return d; }
 export const rReport = (id: string, reason: string) => act('hm_rental_report', { p_id: id, p_reason: reason.slice(0, 300) });
-export const rGAdd = (id: string, key: string, cage: 'real' | 'hell', qty: number, pb: number, tab: number, name: string) => act('hm_rental_gitem_add', { p_id: id, p_key: key, p_cage: cage, p_qty: qty, p_pb: pb, p_tab: tab, p_name: name });
+export const rGAdd = (id: string, key: string, cage: 'real' | 'hell', qty: number, pb: number, tab: number, name: string, cur: 'cash' | 'note' = 'cash') => act('hm_rental_gitem_add', { p_id: id, p_key: key, p_cage: cage, p_qty: qty, p_pb: pb, p_tab: tab, p_name: name, p_cur: cur });
 export const rGDel = (id: string, gid: string) => act('hm_rental_gitem_del', { p_id: id, p_gid: gid });
 export async function rBuy(id: string, gid: string, qty: number, myName: string): Promise<RRes> { const d = await call('hm_rental_buy', { p_id: id, p_gid: gid, p_qty: qty, p_name: myName, p_nonce: nonce() }); listAt = 0; return { ...(d as RRes), ok: d.ok !== false }; }
 export async function rMail(): Promise<Mail[]> {

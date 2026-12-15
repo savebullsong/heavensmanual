@@ -433,16 +433,49 @@ export function designateRentals(z: Zone, nMax?: number) {
   const h01 = (a: number, c: number) => { let x = Math.imul(a + 7, 374761393) ^ Math.imul(c + 3, 668265263); x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
   const CATS = new Set(['shop', 'restaurant', 'office', 'generic', 'condo']);
   const ok = (b: Building) => { const p = poisOf(b), x = b as { lmk?: string; yunae?: boolean; sales?: boolean; estate?: string; citytop?: string }; return p.length === 1 && !RENT_KEEP.has(p[0].t) && CATS.has(b.cat) && !x.lmk && !x.citytop && !x.yunae && !x.sales && !x.estate && !b.mafia && !b.hut && !b.lodge && b.w * b.d >= 12 && b.w * b.d <= 140; };
-  const front = (b: Building) => { const s0 = b.sign; if (!s0) b.sign = 'left'; const f = buildingFront(z, b); b.sign = s0; return f; };
-  const cands = z.buildings.map((b, k) => ({ b, k, f: ok(b) ? front(b) : null })).filter((x) => x.f && (count.get(poisOf(x.b)[0].t) ?? 0) >= 3)
-    .map((x) => ({ ...x, s: (count.get(poisOf(x.b)[0].t) ?? 0) + h01(x.b.i0, x.b.j0) * 2 - x.b.h / 120 })).sort((a, c) => c.s - a.s);
+  // 201차: 문(간판 면)이 화면에서 보이는 건물로 — 앞쪽 두 면(왼쪽 = j 끝 · 오른쪽 = i 끝) 중 문 앞에 걸어 닿고, 그 앞을 높은 건물이 가리지 않는 면.
+  // 구석에 문이 있고 앞 건물에 간판이 가리던 상가가 있었다. 건물 높이 지도로 '앞에 서서 간판을 덮는 칸'을 센다 (한 칸 앞으로 갈 때 화면은 16px 내려간다)
+  // 그려지는 높이(px): 1층 100 + 위층 52씩 + 난간 20 (street.ts upperFloors · buildingTop 과 같은 셈 — 지도 자료의 h 는 그대로 px가 아니다)
+  const drawnH = (b: Building) => { const x = b as { fr?: boolean }; if (x.fr) return b.w * b.d <= 2 ? 120 : 120 + 5 * 52 + 54; if (b.cat === 'ujusae') return 172; if (b.w * b.d <= 2) return 120; return 120 + 52 * Math.max(0, Math.min(10, Math.max(1, Math.round((b.h - 16) / 15)) - 1)); };
+  const HG = new Float32Array(z.W * z.H);
+  for (const b of z.buildings) { const h = drawnH(b); for (let j = Math.max(0, b.j0); j < Math.min(z.H, b.j0 + b.d); j++) for (let i = Math.max(0, b.i0); i < Math.min(z.W, b.i0 + b.w); i++) HG[j * z.W + i] = Math.max(HG[j * z.W + i], h); }
+  const hidden = (b: Building, face: 'left' | 'right') => { // 간판 면에서 가려지는 몫 (0 ~ 1)
+    const pts: [number, number][] = [];
+    if (face === 'left') for (let t = 0.5; t < b.w; t += 1) pts.push([b.i0 + t, b.j0 + b.d]); else for (let t = 0.5; t < b.d; t += 1) pts.push([b.i0 + b.w, b.j0 + t]);
+    let cov = 0;
+    for (const [px, py] of pts) {
+      let hit = false;
+      for (let dq = 1; dq <= 22 && !hit; dq++) for (const ds of [-0.5, 0, 0.5]) { // 앞으로 dq 칸 · 화면 옆으로 반 칸씩
+        const q = px + py + dq, sx = px - py + ds, a = Math.floor((q + sx) / 2), c = Math.floor((q - sx) / 2);
+        if (a < 0 || c < 0 || a >= z.W || c >= z.H || (a >= b.i0 && a < b.i0 + b.w && c >= b.j0 && c < b.j0 + b.d)) continue;
+        if (HG[c * z.W + a] > dq * 16 + 80) { hit = true; break; } // 간판(1층 위쪽 · 약 80px)을 덮을 만큼 높은가
+      }
+      if (hit) cov++;
+    }
+    return pts.length ? cov / pts.length : 1;
+  };
+  const faceOf = (b: Building) => { // 보이는 면 하나 고르기: 그 면 가운데 앞(바로 곁)에 걸어 닿아야 한다
+    let best: { face: 'left' | 'right'; f: [number, number]; hid: number } | null = null;
+    for (const face of ['left', 'right'] as const) {
+      const s0 = b.sign; b.sign = face; const f = buildingFront(z, b); b.sign = s0;
+      if (!f) continue;
+      const onFace = face === 'left' ? f[1] >= b.j0 + b.d && f[0] >= b.i0 - 1 && f[0] <= b.i0 + b.w : f[0] >= b.i0 + b.w && f[1] >= b.j0 - 1 && f[1] <= b.j0 + b.d;
+      if (!onFace) continue; // 뒤쪽 면으로 돌아 들어가는 문 — 보이지 않는다
+      const hid = hidden(b, face) + (b.sign && b.sign !== face ? 0.05 : 0); // 원래 간판 면이면 조금 더 좋게
+      if (!best || hid < best.hid) best = { face, f, hid };
+    }
+    return best;
+  };
+  const cands = z.buildings.map((b, k) => { const fc = ok(b) ? faceOf(b) : null; return { b, k, f: fc?.f ?? null, face: fc?.face ?? 'left', hid: fc?.hid ?? 1 }; })
+    .filter((x) => x.f && (count.get(poisOf(x.b)[0].t) ?? 0) >= 3)
+    .map((x) => ({ ...x, s: (count.get(poisOf(x.b)[0].t) ?? 0) + h01(x.b.i0, x.b.j0) * 2 - x.b.h / 120 - (x.hid > 0.34 ? 100 : x.hid * 6) })).sort((a, c) => c.s - a.s); // 가려진 면은 맨 뒤로
   const taken: [number, number][] = [];
   const far = (f: [number, number], d: number) => taken.every(([a, c]) => Math.hypot(a - f[0], c - f[1]) > d);
-  const set = (b: Building, p: P) => { (b as { pois?: P[] }).pois = [p]; b.sign ??= 'left'; };
-  if (cityName) { // 분양 사무소: 처음 서는 자리에서 가까운 넓은 가게 하나
-    const d0 = z.door;
-    const c = cands.filter((x) => x.b.w * x.b.d >= 30).sort((a, c2) => Math.hypot(a.f![0] - d0.i, a.f![1] - d0.j) - Math.hypot(c2.f![0] - d0.i, c2.f![1] - d0.j))[0];
-    if (c) { c.b.centraum = cityName; set(c.b, { t: 'centraum', n: `CENTRAUM ${cityName}` }); taken.push(c.f!); }
+  const set = (b: Building, p: P, face: 'left' | 'right') => { (b as { pois?: P[] }).pois = [p]; b.sign = face; }; // 201차: 보이는 면에 간판 · 문
+  if (cityName) { // 분양 사무소: 처음 서는 자리에서 가까운 넓은 가게 하나 (201차: 간판이 보이는 곳 중에서)
+    const d0 = z.door, big = cands.filter((x) => x.b.w * x.b.d >= 30), seen = big.filter((x) => x.hid <= 0.34);
+    const c = (seen.length ? seen : big).sort((a, c2) => Math.hypot(a.f![0] - d0.i, a.f![1] - d0.j) - Math.hypot(c2.f![0] - d0.i, c2.f![1] - d0.j))[0];
+    if (c) { c.b.centraum = cityName; set(c.b, { t: 'centraum', n: `CENTRAUM ${cityName}` }, c.face); taken.push(c.f!); }
   }
   const city = z.city ?? 'bkk';
   let got = 0;
@@ -450,7 +483,7 @@ export function designateRentals(z: Zone, nMax?: number) {
     if (got >= n) break;
     if (c.b.centraum || !far(c.f!, 12)) continue;
     c.b.rent = `${z.id}:${c.b.i0},${c.b.j0}`;
-    set(c.b, { t: 'rental', n: RENT_SIGN[city] ?? 'FOR LEASE', nko: '임대 매물', nth: 'ให้เช่า', nen: 'For lease' });
+    set(c.b, { t: 'rental', n: RENT_SIGN[city] ?? 'FOR LEASE', nko: '임대 매물', nth: 'ให้เช่า', nen: 'For lease' }, c.face);
     taken.push(c.f!); got++;
   }
 }

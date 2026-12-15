@@ -79,6 +79,18 @@
 | 사각형이 아닌 건물 | 명소의 실제 윤곽(OSM way)을 칸 좌표로 옮겨 `foot`(볼록 다각형)으로 — 막는 칸 · 누르기 · 앞뒤 순서 · 문 앞이 그 모양을 따른다. 이름은 실제 이름 대신 지어 붙인다 (195차 쐐기 빌딩) | `tools/nyc-gen/footprint.mjs` · `zone.ts inFoot · buildingFront` · `world.ts footKey` · `landmarks.ts` · `names.ts LMK164` |
 | 서버 거리의 적 | 새 구역은 서버 sync 목록에, 새 도시는 `STREET_CITIES`에 — 예전 설정 `street: true`는 그때의 네 도시만 뜻하니 새 도시는 관리자가 따로 골라야 켜진다 (배포하자마자 저절로 켜지지 않게). 도시 고유의 적(종류 · 체력 · 무기 · 겉옷 · 시비 규칙)은 서버 `StreetSim`에도 | 서버 `tools/sync-vendor.mts` · `src/sim/StreetSim.ts` · `net.ts` · `admin.ts` |
 
+## 4-2. 201차 도시마다 따로 적을 것
+
+| 항목 | 기준 | 손댈 곳 |
+|---|---|---|
+| 우주새 간판 | 그 도시 말로만 (보는 사람 언어가 아니다) | `world.ts COSMIC_LOCAL` |
+| 미스 황 첫 마디 | 그 도시 이야기 두세 줄 (방콕 · 서울은 원래 묶음) | `i201.ts hello` · `main.ts shopHello` |
+| 방콕 말 거르기 | 수쿰빗 · 소이 · 툭툭 · 바트 같은 말은 다른 도시에서 걸러진다 — 새 도시에도 그 도시만의 말이 있으면 같은 식으로 | `i201.ts localLines · localStreet(STREET)` |
+| 떨어진 돈 | 그 나라 지폐 빛깔 · 무늬 (지폐를 밟으면 안 되는 나라는 동전) | `world.ts cashLook PAL` |
+| 노숙 계절 대사 | 그 도시 기후의 철 (사계절 · 우기 · 건기 …) | `world.ts roughSeason` · `i201.ts rough` |
+| CENTRAUM | 사무실 구역 · 도시 이름 · 임대 간판 글 · 구역마다 매물 수 (문 면이 화면에서 보이는 건물로 저절로 고른다) | `zone.ts CENTRAUM_AT · RENT_SIGN · RENT_N` |
+| 택시 가구점 | 분양 단지 곁 가구점이 있으면 택시 행선지에 저절로 | `home.ts designateHomes` |
+
 ## 5. 마무리 점검
 
 - 타입 검사 · 빌드 (`npx tsc --noEmit -p .` · `npx vite build`)

@@ -460,7 +460,7 @@ export class ShopRoom {
     this.hwang.zIndex = HWANG.x + HWANG.y;
     this.objects.addChild(this.hwang);
     // 48차: 천국에서는 황색날개가 카운터 뒤에 — 금빛 날개를 등에 단다
-    this.kWings = new Sprite(wingTexture(0xf2c42a));
+    this.kWings = new Sprite(wingTexture(0xf2c42a, 0xfbf8f0)); // 201차: 안쪽 노랑 · 가장자리 흰빛
     this.kWings.anchor.set(0.5, 0.62); this.kWings.scale.set(0.5 * BODY_K); this.kWings.position.set(hx, hy - 27 * BODY_K); this.kWings.zIndex = HWANG.x + HWANG.y - 0.002; this.kWings.visible = false;
     this.objects.addChild(this.kWings);
     // 카운터 끝 횃대 위의 앵무새

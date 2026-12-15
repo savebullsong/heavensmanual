@@ -1150,7 +1150,7 @@ function hashStr(t: string) { let h = 0; for (let n = 0; n < t.length; n++) h = 
 function atticShell(F: (i: number, j: number, w: number, d: number, h: number, kind: string, v?: number) => void) {
   F(1, 1, 2, 1, 24, 'kitchen', 0); F(3, 1, 1, 1, 40, 'fridge', 0);
   F(7, 1, 3, 2, 1, 'tiles');
-  F(6, 1, 1, 2, 46, 'iwall', 0); F(7, 3, 1, 1, 46, 'iwall', 1); F(9, 3, 1, 1, 46, 'iwall', 1);
+  F(6, 1, 1, 2, 46, 'twall', 2 + 8); F(7, 3, 1, 1, 46, 'twall', 1 + 4); F(9, 3, 1, 1, 46, 'twall', 1); // 201차: 얇은 칸막이 (타일 경계선 위 · 모서리 맞닿게)
   F(7, 1, 1, 2, 60, 'shower'); F(8, 1, 1, 1, 60, 'vanity'); F(9, 1, 1, 1, 30, 'toilet');
   F(8, 4, 2, 3, 16, 'vbed', 0); F(7, 4, 1, 1, 48, 'lamp', 0);
   F(1, 3, 2, 1, 16, 'table', 1); F(2, 4, 1, 1, 12, 'chair', 0);
@@ -1161,7 +1161,7 @@ function atticShell(F: (i: number, j: number, w: number, d: number, h: number, k
 function studioShell(F: (i: number, j: number, w: number, d: number, h: number, kind: string, v?: number) => void) {
   F(1, 1, 3, 1, 24, 'kitchen', 0); F(4, 1, 1, 1, 56, 'fridge', 0); F(5, 1, 1, 1, 24, 'washer', 0);
   F(9, 1, 3, 3, 1, 'tiles');
-  F(8, 1, 1, 4, 46, 'iwall', 0); F(9, 4, 1, 1, 46, 'iwall', 1); F(11, 4, 1, 1, 46, 'iwall', 1);
+  F(8, 1, 1, 3, 46, 'twall', 2 + 8); F(9, 4, 1, 1, 46, 'twall', 1 + 4); F(11, 4, 1, 1, 46, 'twall', 1); // 201차: 얇은 칸막이
   F(9, 1, 1, 2, 60, 'shower'); F(10, 1, 1, 1, 60, 'vanity'); F(11, 1, 1, 1, 30, 'toilet'); F(11, 3, 1, 1, 26, 'towelrack');
   F(10, 5, 2, 3, 16, 'vbed', 0); F(8, 5, 1, 2, 58, 'wardrobe', 0); F(9, 5, 1, 1, 48, 'lamp', 0);
   F(3, 3, 2, 1, 16, 'table', 1); F(3, 4, 1, 1, 12, 'chair', 0); F(4, 4, 1, 1, 12, 'chair', 1);
@@ -1170,9 +1170,10 @@ function studioShell(F: (i: number, j: number, w: number, d: number, h: number, 
 function homeShell(W: number, H: number, F: (i: number, j: number, w: number, d: number, h: number, kind: string, v?: number) => void, v: number) {
   // 욕실 (안쪽 i 10..12 × j 1..4)
   F(10, 1, 3, 4, 1, 'tiles');
-  // 200차: 벽은 네 토막만 — 옆벽 둘(j 1..4) · 앞벽 둘(모서리까지, 가운데 한 칸이 문). 예전엔 옆벽이 앞줄까지 내려와 앞 토막과 겹쳐 기둥처럼 보였다
-  F(9, 1, 1, 4, 46, 'iwall', 0); F(13, 1, 1, 4, 46, 'iwall', 0);
-  F(9, 5, 2, 1, 46, 'iwall', 1); F(12, 5, 2, 1, 46, 'iwall', 1);
+  // 201차: 벽은 방 바깥벽 끝 두께(0.12)의 얇은 칸막이 — 칸 가운데가 아니라 욕실 바닥 경계선 위에 세우고, 모서리 쪽 끝을 두께만큼 늘려 맞닿게 한다
+  // (예전엔 칸 가운데에 굵게 서서 옆벽과 앞벽 사이가 0.4칸 떠 따로 놀았다). 막힌 칸은 그대로 욕실 바깥 — 욕실 안 걷는 자리는 줄지 않는다
+  F(9, 1, 1, 4, 46, 'twall', 2 + 8); F(13, 1, 1, 4, 46, 'twall', 0 + 8);
+  F(10, 5, 1, 1, 46, 'twall', 1 + 4); F(12, 5, 1, 1, 46, 'twall', 1 + 8);
   F(10, 1, 1, 2, 60, 'shower'); F(11, 1, 1, 1, 60, 'vanity'); F(12, 1, 1, 1, 30, 'toilet');
   F(12, 3, 1, 1, 26, 'towelrack');
   // 200차: 침실 앞 반쪽 벽은 없앤다 — 거실에서 침실로 바로 걸어 들어간다 (예전엔 테라스 유리문 틈으로만 들어갈 수 있어 막힌 방처럼 보였다)
@@ -4743,6 +4744,16 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       break;
     }
     // ───────── 56차 콘도 · 아파트 구조 ─────────
+    case 'twall': {
+      // 201차 얇은 칸막이: v 아래 두 비트 = 어느 선(0 왼 · 1 뒤 · 2 오른 · 3 앞), 그 위 두 비트 = 늘릴 끝(1 시작 · 2 끝) — 두께 0.12 (방 바깥벽 끝과 같다)
+      const col = info.wall ?? '#eae6de', tr = info.trim ?? '#5a6a7a', T = 0.06, vv = f.v ?? 0, o = vv & 3, e = vv >> 2;
+      const s0 = e & 1 ? T : 0, s1 = e & 2 ? T : 0;
+      const [a0, b0, a2, b2] = o === 0 ? [i - T, j - s0, i + T, j1 + s1] : o === 2 ? [i1 - T, j - s0, i1 + T, j1 + s1] : o === 1 ? [i - s0, j - T, i1 + s1, j + T] : [i - s0, j1 - T, i1 + s1, j1 + T];
+      box(a0, b0, a2, b2, 0, h, mixHex(col, '#ffffff', 0.25), mixHex(col, '#000000', 0.04), mixHex(col, '#000000', 0.16));
+      box(a0 - 0.008, b0 - 0.008, a2 + 0.008, b2 + 0.008, 0, 4, mixHex(tr, '#ffffff', 0.2), tr, mixHex(tr, '#000000', 0.2));
+      box(a0 - 0.012, b0 - 0.012, a2 + 0.012, b2 + 0.012, h - 2, h, mixHex(tr, '#ffffff', 0.3), mixHex(tr, '#ffffff', 0.1), tr);
+      break;
+    }
     case 'iwall': {
       // 방 안 벽 (허리 위까지 — 너머가 보이게 잘라 낸 높이): 벽 색 · 아래 걸레받이 · 위 몰딩
       const col = info.wall ?? '#eae6de', tr = info.trim ?? '#5a6a7a';

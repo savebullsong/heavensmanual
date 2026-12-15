@@ -1,19 +1,26 @@
 // 천국 그림: 천사·황색날개의 날개 (2배 밀도로 그려 반으로 줄임), 화면 가장자리를 흐르는 구름
 import { Texture } from 'pixi.js';
 
-const wingCache = new Map<number, Texture>();
+const wingCache = new Map<string, Texture>();
 /** 34차: 펼친 두 날개 한 쌍 — 어깨에서 위로 솟은 날개뼈(손목)를 지나 바깥으로 뻗고, 깃은 아래로 드리운다.
  *  뒤 칼깃(첫째 깃, 가장 길고 어둡게) → 둘째 깃 → 덮깃(짧은 비늘) → 날개뼈 띠 순서로 겹친다. 깃 끝은 뾰족하게 */
-export function wingTexture(color: number): Texture {
-  const hit = wingCache.get(color);
+/** edge: 201차 두 빛깔 날개 (황색날개 — 초상화처럼 안쪽 깃은 노랗고 바깥 칼깃 · 날개뼈 띠 · 맨 위 덮깃은 흰빛) */
+export function wingTexture(color: number, edge?: number): Texture {
+  const ck = `${color}|${edge ?? ''}`;
+  const hit = wingCache.get(ck);
   if (hit) return hit;
   const W = 156, H = 136, cx = W / 2, ay = Math.round(H * 0.62); // 기준점(어깨) = (cx, ay) · 47차: 머리 위로 솟았다가 허리 아래까지 늘어지는 큰 날개
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d')!;
   const rgb = [(color >> 16) & 255, (color >> 8) & 255, color & 255];
-  const col = (k: number) => `rgb(${Math.min(255, Math.round(rgb[0] * k))},${Math.min(255, Math.round(rgb[1] * k))},${Math.min(255, Math.round(rgb[2] * k))})`;
+  const ergb = edge !== undefined ? [(edge >> 16) & 255, (edge >> 8) & 255, edge & 255] : rgb;
+  const colOf = (c: number[], k: number) => `rgb(${Math.min(255, Math.round(c[0] * k))},${Math.min(255, Math.round(c[1] * k))},${Math.min(255, Math.round(c[2] * k))})`;
+  let cur = rgb; // 지금 그리는 깃의 바탕 빛깔
+  const col = (k: number) => colOf(cur, k);
   const lerp = (a: [number, number], b: [number, number], t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  /** 201차: 안쪽 깃은 밑동이 진하고 끝으로 갈수록 흰빛이 돈다 (두 빛깔 날개일 때만) */
+  let fade = 0;
   /** 깃 하나: 밑동 b에서 각도 th(아래가 0, 바깥이 +) 쪽으로 길이 L, 폭 w — 끝이 뾰족한 잎 모양 */
   const feather = (b: [number, number], sd: number, th: number, L: number, w: number, k: number) => {
     const dx = Math.sin(th) * sd, dy = Math.cos(th);
@@ -27,8 +34,14 @@ export function wingTexture(color: number): Texture {
     g.lineTo(...m(0.86, 0.36));
     g.quadraticCurveTo(...m(0.5, 0.6), ...m(0, 0.5));
     g.closePath();
-    g.fillStyle = col(k); g.fill();
-    g.strokeStyle = col(k * 0.68); g.lineWidth = 1.4; g.stroke();
+    if (fade > 0) {
+      const gr = g.createLinearGradient(b[0], b[1], tip[0], tip[1]);
+      const mix = (t2: number) => `rgb(${Math.round(Math.min(255, cur[0] * k) * (1 - t2) + ergb[0] * t2)},${Math.round(Math.min(255, cur[1] * k) * (1 - t2) + ergb[1] * t2)},${Math.round(Math.min(255, cur[2] * k) * (1 - t2) + ergb[2] * t2)})`;
+      gr.addColorStop(0, mix(0)); gr.addColorStop(0.55, mix(fade * 0.25)); gr.addColorStop(1, mix(fade));
+      g.fillStyle = gr;
+    } else g.fillStyle = col(k);
+    g.fill();
+    g.strokeStyle = edge !== undefined && cur === ergb ? colOf(rgb, 0.82) : col(k * 0.68); g.lineWidth = 1.4; g.stroke(); // 흰 깃의 결은 노란 그늘로
     // 깃대 (밝은 가는 줄)
     g.strokeStyle = col(k * 1.08); g.lineWidth = 0.9;
     g.beginPath(); g.moveTo(...m(0.08, 0)); g.lineTo(...m(0.78, 0)); g.stroke();
@@ -38,15 +51,21 @@ export function wingTexture(color: number): Texture {
     const Wr: [number, number] = [cx + sd * 26, ay - 66]; // 날개뼈 손목 — 머리 위로 높이 솟는다
     const T: [number, number] = [cx + sd * 50, ay - 44]; // 첫째 깃이 붙는 바깥 끝
     // 1) 첫째 깃 (칼깃): 손목에서 바깥 끝까지 — 길게 아래로 늘어지고, 바깥 것일수록 살짝 벌어진다 (허리 아래까지)
-    for (let f = 0; f < 7; f++) { const t = f / 6; feather(lerp(Wr, T, t), sd, 0.06 + t * 0.34, 60 + t * 22, 9, 0.78 + t * 0.06); }
+    const two = edge !== undefined;
+    cur = two ? ergb : rgb; fade = 0; // 두 빛깔: 바깥 칼깃은 흰빛
+    for (let f = 0; f < 7; f++) { const t = f / 6; feather(lerp(Wr, T, t), sd, 0.06 + t * 0.34, 60 + t * 22, 9, two ? 0.97 - (1 - t) * 0.05 : 0.78 + t * 0.06); }
     // 2) 둘째 깃: 어깨에서 손목까지, 아래로 곧게 (어깨 쪽은 짧게 · 손목 쪽은 길게)
-    for (let f = 0; f < 7; f++) { const t = 0.1 + (f / 6) * 0.9; feather(lerp(S, Wr, t), sd, 0.02 + t * 0.1, 22 + t * 44, 10, 0.88); }
-    // 3) 덮깃: 날개뼈 바로 밑의 짧은 비늘 깃 두 줄
-    for (let f = 0; f < 7; f++) { const t = f / 6; const b = t < 0.6 ? lerp(S, Wr, 0.25 + t / 0.6 * 0.75) : lerp(Wr, T, (t - 0.6) / 0.4 * 0.7); feather([b[0], b[1] + 3], sd, 0.1 + t * 0.35, 18, 9, 0.97); }
-    for (let f = 0; f < 6; f++) { const t = f / 5; const b = lerp(S, Wr, 0.35 + t * 0.65); feather([b[0] + sd * 1, b[1] + 1], sd, 0.12 + t * 0.2, 10, 8, 1.04); }
+    cur = rgb; fade = two ? 0.62 : 0;
+    for (let f = 0; f < 7; f++) { const t = 0.1 + (f / 6) * 0.9; feather(lerp(S, Wr, t), sd, 0.02 + t * 0.1, 22 + t * 44, 10, two ? 1.02 : 0.88); }
+    // 3) 덮깃: 날개뼈 바로 밑의 짧은 비늘 깃 두 줄 (두 빛깔: 아랫줄은 진한 노랑 · 맨 윗줄은 흰빛)
+    fade = 0;
+    for (let f = 0; f < 7; f++) { const t = f / 6; const b = t < 0.6 ? lerp(S, Wr, 0.25 + t / 0.6 * 0.75) : lerp(Wr, T, (t - 0.6) / 0.4 * 0.7); feather([b[0], b[1] + 3], sd, 0.1 + t * 0.35, 18, 9, two ? 1.06 : 0.97); }
+    cur = two ? ergb : rgb;
+    for (let f = 0; f < 6; f++) { const t = f / 5; const b = lerp(S, Wr, 0.35 + t * 0.65); feather([b[0] + sd * 1, b[1] + 1], sd, 0.12 + t * 0.2, 10, 8, two ? 1 : 1.04); }
     // 4) 날개뼈 띠: 어깨 → 손목 → 바깥 끝 (둥글고 굵게)
     g.lineCap = 'round'; g.lineJoin = 'round';
-    g.strokeStyle = col(0.7); g.lineWidth = 8;
+    cur = edge !== undefined ? ergb : rgb; // 두 빛깔: 날개뼈 띠도 흰빛 (그늘은 노란 결)
+    g.strokeStyle = edge !== undefined ? colOf(rgb, 0.9) : col(0.7); g.lineWidth = 8;
     g.beginPath(); g.moveTo(...S); g.quadraticCurveTo(cx + sd * 8, ay - 52, ...Wr); g.quadraticCurveTo(cx + sd * 44, ay - 66, ...T); g.stroke();
     g.strokeStyle = col(1.06); g.lineWidth = 5.5;
     g.beginPath(); g.moveTo(...S); g.quadraticCurveTo(cx + sd * 8, ay - 52, ...Wr); g.quadraticCurveTo(cx + sd * 44, ay - 66, ...T); g.stroke();
@@ -61,7 +80,7 @@ export function wingTexture(color: number): Texture {
   g.putImageData(im, 0, 0);
   const t = Texture.from(c);
   t.source.scaleMode = Math.min(2, window.devicePixelRatio || 1) >= 2 ? 'nearest' : 'linear';
-  wingCache.set(color, t);
+  wingCache.set(ck, t);
   return t;
 }
 

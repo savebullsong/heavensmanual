@@ -2568,3 +2568,11 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .im-go { margin: 8px 10px 12px; width: calc(100% - 20px); padding: 11px; border-radius: 10px; font-size: 14px; }
 .hs-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .hs-row button { padding: 6px 10px; font-size: 12.5px; }
+/* 201차: 게임 상품 진열 양식 (한 장에 수량 · 받을 돈 · 값 · 분류) · 분류 단추 */
+.cage-pick .menu-list { max-height: 34vh; overflow-y: auto; }
+.cage-pick .menu-item.on { background: rgba(201, 162, 62, 0.22); border-color: #c9a23e; }
+.cage-pick .gform { border-top: 1px solid #4f3a24; }
+.cage-pick .gform h4 { margin: 8px 0 2px; color: #f2dc98; font-size: 13px; }
+.cage-pick .gform input { width: 100%; box-sizing: border-box; padding: 7px 9px; border-radius: 7px; background: #1a1410; border: 1px solid #4f3a24; color: #f2ead6; font-size: 13px; }
+.me-tabs { margin-top: 2px; }
+.me-tabs button { min-width: 0; padding: 5px 9px; font-size: 12px; }
