@@ -1020,6 +1020,10 @@ export function drawHellBuild(b: Building, kind: HellBuildKind, theme: Theme): {
   if (kind === 'idol') return theme === 'bakery' ? breadScale(b) : theme === 'ash' ? demonIdol(b) : theme === 'swamp' ? hungryMaw(b) : theme === 'forge' ? greatAnvil(b) : theme === 'mask' ? maskIdol(b) : theme === 'mirror' ? mirrorIdol(b) : theme === 'prison' ? lockIdol(b) : theme === 'forest' ? huntIdol(b) : theme === 'clock' ? clockIdol(b) : theme === 'rot' ? rotIdol(b) : theme === 'abyss' ? abyssIdol(b) : bloodScale(b);
   if (kind === 'capsule') return capsulePod(b);
   if (kind === 'well14') return well14(b);
+  if (kind === 'bigwell') return bigWell(b); // 206차 15층
+  if (kind === 'drywell') return dryWell(b);
+  if (kind === 'cistern') return cistern(b);
+  if (kind === 'watertax') return waterTax(b);
   if (kind === 'naveladder') return naveLadder(b);
   if (kind === 'bakehouse') return bakeHouse(b);
   if (kind === 'ration') return rationWindow(b);
@@ -3194,6 +3198,141 @@ function well14(b: Building) {
   for (const a of [i0 + 0.25, i1 - 0.25]) line(P(a, cj, 18), P(a, cj, Hw - 6), 3, '#3a2a20'); // 도르래 기둥
   line(P(i0 + 0.15, cj, Hw - 6), P(i1 - 0.15, cj, Hw - 6), 3, '#4a3626');
   { const [x, y] = P(ci, cj, Hw - 6); g.fillStyle = '#2a2420'; g.beginPath(); g.arc(x, y + 3, 5, 0, Math.PI * 2); g.fill(); line([x, y + 8], [x + 1, y + 26], 1, '#8a7a5a'); } // 도르래 · 끊긴 줄
+  finish();
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+
+// ───────── 206차 15층 갈라진 우물터 ─────────
+const SAND = ['#c2ac86', '#a48c68', '#786048'], MUDC = '#2a1c12'; // 사암 (불빛에 붉어지니 조금 노랗고 밝게)
+/** 둥근 돌 테두리 (cx, cy 칸 가운데 · r 칸 · 높이 h) — 사암 돌을 한 줄씩 쌓았다 (앞쪽 반만 옆면이 보인다) · 돌마다 금 */
+function wellRing(cv: Cv, cx: number, cy: number, r: number, h: number, seed: number) {
+  const { P, poly, line } = cv;
+  const N = 28, pt = (a: number, rr: number, z: number) => P(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, z);
+  for (let k = 0; k < N; k++) { // 옆면 (앞쪽 반)
+    const a0 = (k / N) * Math.PI * 2, a1 = ((k + 1) / N) * Math.PI * 2, am = (a0 + a1) / 2;
+    if (Math.sin(am) + Math.cos(am) < -0.2) continue;
+    const lit = Math.cos(am - 2.4) * 0.5 + 0.5, col = shade(SAND[1], 0.72 + lit * 0.4);
+    poly([pt(a0, r, 0), pt(a1, r, 0), pt(a1, r, h), pt(a0, r, h)], col);
+    for (let z = h / 3; z < h - 1; z += h / 3) line(pt(a0, r, z), pt(a1, r, z), 1, shade(col, 0.6));
+    if (hash3(k, seed, 3) < 0.5) line(pt(am, r, h * 0.2), pt(am + 0.04, r, h * 0.7), 1, shade(col, 0.55));
+    line(pt(a0, r, (k % 2) * h / 3), pt(a0, r, (k % 2) * h / 3 + h / 3), 1, shade(col, 0.62));
+  }
+  for (let k = 0; k < N; k++) { const a0 = (k / N) * Math.PI * 2, a1 = ((k + 1) / N) * Math.PI * 2; poly([pt(a0, r, h), pt(a1, r, h), pt(a1, r * 0.74, h), pt(a0, r * 0.74, h)], k % 2 ? SAND[0] : shade(SAND[0], 0.92)); line(pt(a0, r, h), pt(a0, r * 0.74, h), 1, '#6e5640'); } // 윗돌
+}
+const hash3 = (a: number, b: number, c: number) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+/** 15층 네 우물 터의 큰 우물: 둥근 사암 테두리 두 겹 · 검은 우물 구멍(오늘 마을의 우물만 밑바닥에서 찬 물빛이 비친다) · 두 기둥 위 큰 도르래 바퀴 · 
+ *  마을 우물은 굵은 밧줄이 구멍 속으로 늘어졌다(뛰어내리는 우물) · 나머지는 끊긴 줄 · 기둥에 못 박은 물세 고지(붉은 도장) · 발치의 마른 돌 물통 */
+function bigWell(b: Building) {
+  const live = (b.n ?? 0) >= 10;
+  const Hw = b.h, top = Hw + 60;
+  const cv = canvasFor(b, top, 16);
+  const { P, poly, R, line, finish, g } = cv;
+  const { i0, j0, w, d } = b, ci = i0 + w / 2, cj = j0 + d / 2, rr = Math.min(w, d) / 2 - 0.1;
+  // 둘레 판석 마당 그림자
+  { const [x, y] = P(ci, cj, 0); g.fillStyle = 'rgba(20,12,6,0.35)'; g.beginPath(); g.ellipse(x, y + 2, rr * 64, rr * 32, 0, 0, Math.PI * 2); g.fill(); }
+  wellRing(cv, ci, cj, rr, 10, i0 * 7 + j0);
+  wellRing(cv, ci, cj, rr * 0.78, 22, i0 * 3 + j0 + 1);
+  // 구멍: 검은 어둠 · 가장자리 이끼 대신 하얀 소금 · 마을 우물은 아주 깊은 곳에 찬 물빛
+  { const [x, y] = P(ci, cj, 22); g.fillStyle = '#050403'; g.beginPath(); g.ellipse(x, y, rr * 0.58 * 64 * 0.9, rr * 0.58 * 32 * 0.9, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(232,224,210,0.55)'; g.beginPath(); g.ellipse(x, y - 1, rr * 0.58 * 58, rr * 0.58 * 27, 0, Math.PI * 1.05, Math.PI * 1.95); g.lineWidth = 1; g.strokeStyle = 'rgba(232,224,210,0.5)'; g.stroke();
+    if (live) R(x - 3, y + 3, 6, 1, '#bfeaf4'); }
+  // 기둥 둘 · 가로대 · 도르래 바퀴
+  const pz = Hw + 30;
+  for (const a of [ci - rr * 0.95, ci + rr * 0.95]) { box(cv, a - 0.12, a + 0.12, cj - 0.12, cj + 0.12, 10, pz, '#5a4028', '#7a5838', '#4a3220'); for (let z = 24; z < pz; z += 18) line(P(a - 0.12, cj + 0.12, z), P(a + 0.12, cj + 0.12, z - 2), 1, '#3a2614'); }
+  box(cv, ci - rr - 0.1, ci + rr + 0.1, cj - 0.1, cj + 0.1, pz, pz + 7, '#6a4a2e', '#7a5838', '#4a3220');
+  { const [x, y] = P(ci, cj, pz + 3); g.strokeStyle = '#3a2614'; g.lineWidth = 3; g.beginPath(); g.arc(x, y + 12, 13, 0, Math.PI * 2); g.stroke(); g.strokeStyle = '#7a5838'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y + 12, 13, 0, Math.PI * 2); g.stroke();
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 + 0.3; line([x, y + 12], [x + Math.cos(a) * 12, y + 12 + Math.sin(a) * 12], 1.5, '#5a4028'); }
+    R(x - 2, y + 10, 4, 4, '#2a2420');
+    if (live) { line([x - 13, y + 12], [x - 12, y + 70], 2, '#a8865a'); line([x - 12, y + 70], [x - 12, y + 92], 2, '#6a5034'); for (let z = 0; z < 5; z++) R(x - 14, y + 20 + z * 14, 4, 2, '#8a6a44'); } // 굵은 밧줄이 구멍 속으로
+    else { line([x - 13, y + 12], [x - 14, y + 32], 2, '#8a6a44'); for (let q = 0; q < 4; q++) line([x - 14, y + 32], [x - 17 + q * 2, y + 38 + q], 1, '#8a6a44'); } // 끊긴 줄 (풀린 끝)
+  }
+  // 물세 고지: 기둥에 못 박은 종이 · 붉은 도장
+  { const [x, y] = P(ci + rr * 0.95, cj + 0.13, Hw * 0.7); R(x - 6, y - 10, 12, 14, '#d8ccb0'); for (let k = 0; k < 4; k++) R(x - 4, y - 7 + k * 3, 8 - (k % 2) * 3, 1, '#5a4a3a'); R(x + 1, y + 1, 4, 3, '#a8281e'); R(x - 1, y - 11, 2, 2, '#3a3a3a'); }
+  // 발치의 마른 돌 물통 (깨진 귀퉁이)
+  box(cv, ci + rr * 0.25, ci + rr * 0.95, cj + rr + 0.05, cj + rr + 0.45, 0, 8, '#8a7458', SAND[1], SAND[2]);
+  { const [x, y] = P(ci + rr * 0.6, cj + rr + 0.25, 8); R(x - 10, y - 2, 18, 3, MUDC); line(P(ci + rr * 0.9, cj + rr + 0.45, 8), P(ci + rr * 0.8, cj + rr + 0.45, 2), 1, '#3a2a1a'); }
+  finish();
+  if (live) { const [x, y] = P(ci, cj, 22), gr = g.createRadialGradient(x, y + 3, 0, x, y + 3, 15); gr.addColorStop(0, 'rgba(140,210,230,0.5)'); gr.addColorStop(1, 'rgba(140,210,230,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y + 2, 15, 7, 0, 0, Math.PI * 2); g.fill(); } // 마을 우물: 밑바닥에서 찬 물빛 (반투명이라 테두리 뒤에)
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+/** 15층 들판의 마른 우물: 반쯤 무너진 작은 돌 우물 · 쪼개진 나무 뚜껑이 비스듬히 걸쳤다 · 부러진 기둥 하나 · 곁에 뒹구는 빈 두레박 */
+function dryWell(b: Building) {
+  const Hw = b.h, top = Hw + 30;
+  const cv = canvasFor(b, top, 12);
+  const { P, poly, R, line, finish, g } = cv;
+  const { i0, j0, w, d } = b, ci = i0 + w / 2, cj = j0 + d / 2, rr = Math.min(w, d) / 2 - 0.15, seed = i0 * 13 + j0 * 7;
+  wellRing(cv, ci, cj, rr, 16, seed);
+  { const [x, y] = P(ci, cj, 16); g.fillStyle = '#070504'; g.beginPath(); g.ellipse(x, y, rr * 0.74 * 58, rr * 0.74 * 28, 0, 0, Math.PI * 2); g.fill(); }
+  // 무너진 앞 돌 몇 개 (테두리 한쪽이 낮다)
+  for (let k = 0; k < 4; k++) { const a = 0.6 + k * 0.28, [x, y] = P(ci + Math.cos(a) * (rr + 0.25 + k * 0.08), cj + Math.sin(a) * (rr + 0.25), 0); R(x - 4, y - 4, 8, 4, k % 2 ? SAND[1] : SAND[0]); R(x - 4, y, 8, 1, '#3a2a1a'); }
+  // 쪼개진 뚜껑 (판자 셋 중 둘만)
+  const lid = hash3(seed, 1, 2) < 0.6;
+  if (lid) for (let k = 0; k < 2; k++) { const a0 = ci - rr * 0.6 + k * 0.32; poly([P(a0, cj - rr * 0.6, 17 + k), P(a0 + 0.28, cj - rr * 0.6, 17 + k), P(a0 + 0.32, cj + rr * 0.55, 13 + k * 2), P(a0 + 0.04, cj + rr * 0.55, 13 + k * 2)], k ? '#6a5236' : '#7a6040'); }
+  // 부러진 기둥
+  const pi = ci + rr * 0.9;
+  box(cv, pi - 0.1, pi + 0.1, cj - 0.1, cj + 0.1, 16, 16 + Hw * 0.8, '#4a3420', '#6a4a2e', '#3a2818');
+  { const [x, y] = P(pi, cj, 16 + Hw * 0.8); line([x - 4, y], [x + 1, y - 6], 2, '#6a4a2e'); line([x + 1, y - 6], [x + 4, y - 1], 2, '#6a4a2e'); }
+  // 곁에 뒹구는 빈 두레박
+  { const [x, y] = P(ci - rr - 0.2, cj + rr * 0.6, 0); poly([[x - 7, y - 3], [x + 6, y - 8], [x + 9, y - 2], [x - 4, y + 3]], '#5a3e26'); R(x - 6, y - 4, 2, 6, '#3a2a1a'); g.fillStyle = '#1a120a'; g.beginPath(); g.ellipse(x + 8, y - 5, 2, 3.5, 0.5, 0, Math.PI * 2); g.fill(); }
+  finish();
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+/** 15층 깨진 돌 물탱크: 네모난 사암 수조 — 바닥엔 갈라진 진흙만 · 벽마다 물이 줄며 남긴 흰 줄 · 한 귀퉁이가 무너졌다 · 녹슨 쇠 수도꼭지 */
+function cistern(b: Building) {
+  const Hw = b.h, top = Hw + 16;
+  const cv = canvasFor(b, top, 12);
+  const { P, poly, R, line, finish } = cv;
+  const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d, hz = Hw * 0.55;
+  const t = 0.22;
+  box(cv, i0 + 0.05, i1 - 0.05, j0 + 0.05, j0 + 0.05 + t, 0, hz, SAND[0], SAND[1], SAND[2]); // 뒤 벽
+  box(cv, i0 + 0.05, i0 + 0.05 + t, j0 + 0.05, j1 - 0.05, 0, hz, SAND[0], SAND[1], SAND[2]); // 왼 벽
+  poly([P(i0 + 0.27, j0 + 0.27, 3), P(i1 - 0.27, j0 + 0.27, 3), P(i1 - 0.27, j1 - 0.27, 3), P(i0 + 0.27, j1 - 0.27, 3)], '#7a6046'); // 바닥 진흙
+  for (let k = 0; k < 7; k++) { const a = i0 + 0.4 + hash3(i0, j0, k) * (w - 0.8), c = j0 + 0.4 + hash3(j0, i0, k + 9) * (d - 0.8); line(P(a, c, 3), P(a + 0.25, c + 0.12, 3), 1, MUDC); line(P(a, c, 3), P(a - 0.1, c + 0.3, 3), 1, MUDC); }
+  for (const z of [hz * 0.4, hz * 0.7]) { line(P(i0 + 0.27, j0 + 0.27, z), P(i1 - 0.1, j0 + 0.27, z), 1, '#e2d6be'); line(P(i0 + 0.27, j0 + 0.27, z), P(i0 + 0.27, j1 - 0.1, z), 1, '#e2d6be'); } // 물자국
+  box(cv, i1 - 0.05 - t, i1 - 0.05, j0 + 0.05, j1 - 0.05, 0, hz, SAND[0], SAND[1], SAND[2]); // 오른 벽
+  // 앞 벽: 한 귀퉁이가 무너졌다
+  box(cv, i0 + 0.05, i0 + w * 0.55, j1 - 0.05 - t, j1 - 0.05, 0, hz, SAND[0], SAND[1], SAND[2]);
+  box(cv, i0 + w * 0.55, i1 - 0.05, j1 - 0.05 - t, j1 - 0.05, 0, hz * 0.35, SAND[0], SAND[1], SAND[2]);
+  for (let k = 0; k < 5; k++) { const [x, y] = P(i0 + w * (0.62 + k * 0.08), j1 + 0.15 + (k % 2) * 0.15, 0); R(x - 3, y - 3, 6, 3, k % 2 ? SAND[1] : SAND[0]); }
+  for (let z = hz / 3; z < hz; z += hz / 3) line(P(i0 + 0.05, j1 - 0.05, z), P(i0 + w * 0.55, j1 - 0.05, z), 1, '#6e5640');
+  { const [x, y] = P(i0 + w * 0.3, j1 - 0.05, hz * 0.3); R(x - 1, y - 2, 6, 2, '#6a4a3a'); R(x + 4, y - 2, 2, 4, '#5a3a2a'); R(x + 4, y + 2, 2, 1, '#3a2a1a'); } // 녹슨 꼭지
+  finish();
+  return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
+/** 15층 마을의 재정국 물세 출장소: 낮고 두꺼운 흙벽돌 관청 · 쇠창살 창구(장부와 저울) · 지붕 위 큰 쇠 물통(비었다 — 두드리면 울린다) · 
+ *  처마의 재정국 휘장(물방울을 꿴 동전) · 앞에 줄 세우는 밧줄 울타리 · 벽에 붙은 물값 고지들 */
+function waterTax(b: Building) {
+  const Hw = b.h, top = Hw + 80;
+  const cv = canvasFor(b, top, 16);
+  const { P, poly, R, line, finish, g } = cv;
+  const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d, hz = Hw * 0.62, jm = (j0 + j1) / 2;
+  box(cv, i0 + 0.05, i1 - 0.05, j0 + 0.05, j1 - 0.05, 0, hz, '#8a7256', '#a8906e', '#7a6248');
+  for (let z = 9; z < hz; z += 9) { line(P(i0 + 0.05, j1 - 0.05, z), P(i1 - 0.05, j1 - 0.05, z), 1, '#7e6650'); line(P(i1 - 0.05, j1 - 0.05, z), P(i1 - 0.05, j0 + 0.05, z), 1, '#5e4a38'); }
+  for (let k = 0; k < 14; k++) { const a = i0 + 0.2 + hash3(i0, k, 4) * (w - 0.4), z = 6 + hash3(j0, k, 5) * (hz - 12); line(P(a, j1 - 0.05, z), P(a + 0.08, j1 - 0.05, z - 6), 1, '#5a4634'); } // 흙벽 금
+  box(cv, i0 - 0.1, i1 + 0.1, j0 - 0.1, j1 + 0.1, hz, hz + 6, '#6e5640', '#5a4634', '#4a3828'); // 평지붕 처마
+  // 지붕 위 큰 쇠 물통 (네 다리 · 둥근 몸 · 녹 줄)
+  { const cx = i0 + w * 0.72, cy = jm, z0 = hz + 6;
+    for (const [a, c] of [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) box(cv, cx + a - 0.05, cx + a + 0.05, cy + c - 0.05, cy + c + 0.05, z0, z0 + 14, '#3a3a3c', '#4a4a4e', '#2a2a2c');
+    const [x, y] = P(cx, cy, z0 + 14); for (let z = 0; z < 30; z++) { g.fillStyle = z < 2 ? '#2a2a2c' : z % 8 === 0 ? '#5a3a2a' : z > 26 ? '#6a6e72' : '#4e5256'; g.beginPath(); g.ellipse(x, y - z, 22, 11, 0, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#7a7e82'; g.beginPath(); g.ellipse(x, y - 30, 22, 11, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#3a3c3e'; g.beginPath(); g.ellipse(x, y - 30, 6, 3, 0, 0, Math.PI * 2); g.fill();
+    for (let k = 0; k < 4; k++) R(x - 14 + k * 9, y - 20 + (k % 2) * 6, 2, 8, '#7a4a2a'); }
+  // 쇠창살 창구 (앞면 가운데) · 장부 · 저울
+  { const a0 = i0 + w * 0.28, a1 = i0 + w * 0.62;
+    poly([P(a0, j1 - 0.04, hz * 0.3), P(a1, j1 - 0.04, hz * 0.3), P(a1, j1 - 0.04, hz * 0.78), P(a0, j1 - 0.04, hz * 0.78)], '#140e0a');
+    g.fillStyle = 'rgba(255,190,110,0.3)'; { const [x, y] = P((a0 + a1) / 2, j1 - 0.04, hz * 0.5); g.fillRect(x - 18, y - 6, 36, 10); }
+    for (let k = 0; k <= 8; k++) { const a = a0 + ((a1 - a0) * k) / 8; line(P(a, j1 - 0.02, hz * 0.3), P(a, j1 - 0.02, hz * 0.78), 1, '#6a6a6e'); }
+    box(cv, a0 - 0.05, a1 + 0.05, j1 - 0.05, j1 + 0.25, hz * 0.28, hz * 0.32, '#6a5034', '#5a4028', '#4a3220'); // 창턱
+    { const [x, y] = P(a0 + 0.3, j1 + 0.1, hz * 0.32); R(x - 6, y - 3, 12, 3, '#e8dcc0'); R(x - 6, y - 3, 12, 1, '#a8281e'); } // 펼친 장부
+    { const [x, y] = P(a1 - 0.3, j1 + 0.1, hz * 0.32); line([x, y], [x, y - 10], 1, '#c8a050'); line([x - 6, y - 10], [x + 6, y - 10], 1, '#c8a050'); R(x - 8, y - 9, 4, 2, '#c8a050'); R(x + 4, y - 9, 4, 2, '#c8a050'); } } // 빈 저울
+  // 문 (앞면 오른쪽) · 처마의 휘장 (물방울을 꿴 동전)
+  poly([P(i0 + w * 0.72, j1 - 0.04, 0), P(i0 + w * 0.9, j1 - 0.04, 0), P(i0 + w * 0.9, j1 - 0.04, hz * 0.62), P(i0 + w * 0.72, j1 - 0.04, hz * 0.62)], '#2a1c12');
+  line(P(i0 + w * 0.72, j1 - 0.03, hz * 0.62), P(i0 + w * 0.9, j1 - 0.03, hz * 0.62), 2, '#5a4028');
+  { const [x, y] = P(i0 + w * 0.15, j1 + 0.05, hz - 4); g.fillStyle = '#c9a23e'; g.beginPath(); g.arc(x, y, 8, 0, Math.PI * 2); g.fill(); g.fillStyle = '#7a5a1e'; g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#9ad8e8'; g.beginPath(); g.moveTo(x, y - 4); g.quadraticCurveTo(x + 4, y + 1, x, y + 3); g.quadraticCurveTo(x - 4, y + 1, x, y - 4); g.fill(); R(x - 1, y - 1, 1, 2, '#e8f8fc'); }
+  // 벽에 붙은 물값 고지 (옆면)
+  for (let k = 0; k < 3; k++) { const [x, y] = P(i1 - 0.04, j0 + 0.5 + k * 0.6, hz * (0.45 + (k % 2) * 0.12)); R(x - 4, y - 6, 8, 9, k === 1 ? '#c8bca0' : '#d8ccb0'); R(x - 2, y - 4, 4, 1, '#5a4a3a'); R(x - 2, y - 2, 3, 1, '#5a4a3a'); R(x + 1, y + 1, 2, 2, '#a8281e'); }
+  // 줄 세우는 밧줄 울타리 (앞마당)
+  for (let k = 0; k < 4; k++) { const a = i0 + 0.3 + k * 0.9, [x, y] = P(a, j1 + 0.55, 0); R(x - 1, y - 14, 2, 14, '#5a4028'); R(x - 2, y - 15, 4, 2, '#c9a23e'); if (k < 3) { const [x2, y2] = P(a + 0.9, j1 + 0.55, 0); g.strokeStyle = '#8a3a2a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y - 11); g.quadraticCurveTo((x + x2) / 2, (y + y2) / 2 - 6, x2, y2 - 11); g.stroke(); } }
   finish();
   return { canvas: cv.c, x: cv.minX, y: cv.minY };
 }

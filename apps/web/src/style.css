@@ -964,12 +964,10 @@ body:has(.bag-panel) .load-chip, body:has(.chat-bar) .load-chip { display: none;
 .tele-panel .tele-hint { margin: 4px 0 0; font-size: 11px; opacity: 0.6; text-align: center; }
 /* 54차 비행기 창 */
 .plane-cover { background: radial-gradient(ellipse at center, #cfc9bd 0%, #a8a194 70%, #7e786c 100%) !important; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
-.plane-cover .plane-win { filter: drop-shadow(0 6px 14px rgba(0,0,0,0.35)); }
 /* 203차 비행기 창 옆 좌석 화면 (지도 위로 비행기가 날아간다) — 좁은 화면에선 아래로, 낮은 화면에선 창을 줄인다 */
 .plane-cover .plane-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 22px; max-width: 96vw; }
-.plane-cover .plane-win { height: min(340px, 46vh) !important; width: auto !important; }
 .flight-map { padding: 7px; border-radius: 12px; background: linear-gradient(#2a2a2e, #161618); box-shadow: 0 8px 18px rgba(0,0,0,0.38), inset 0 1px 0 rgba(255,255,255,0.12); }
-.flight-map canvas { display: block; border-radius: 5px; width: min(320px, 86vw) !important; height: auto !important; }
+.flight-map canvas { display: block; border-radius: 5px; width: min(420px, 90vw) !important; height: auto !important; } /* 206차: 창문 없이 좌석 화면만 — 조금 크게 */
 .plane-cover p { color: #2a2620 !important; text-shadow: none !important; max-width: 300px; text-align: center; }
 .plane-cover.show p { opacity: 1; } /* 203차: 비행 글(창밖 풍경 · 탑)이 늘 투명이라 보이지 않던 것 */
 /* 54차 오두막 가구 옮기기 */
@@ -2590,3 +2588,20 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .cage-pick .gform input { width: 100%; box-sizing: border-box; padding: 7px 9px; border-radius: 7px; background: #1a1410; border: 1px solid #4f3a24; color: #f2ead6; font-size: 13px; }
 .me-tabs { margin-top: 2px; }
 .me-tabs button { min-width: 0; padding: 5px 9px; font-size: 12px; }
+
+/* 206차 15층: 마을이 옮겨 갈 때의 모래바람 덮개 (결계가 풀리는 동안 짧게) — 흙빛 안개 · 옆으로 휩쓸려 가는 모래 구름 셋 · 가는 모래 줄 (글은 덮개 위로) */
+.sand-veil { position: fixed; inset: 0; z-index: 21; pointer-events: none; opacity: 0; overflow: hidden; transition: opacity .55s ease-in;
+  background: radial-gradient(ellipse at 50% 58%, rgba(198,162,112,0.74), rgba(132,96,58,0.88) 58%, rgba(62,42,24,0.95)); }
+.sand-veil.on { opacity: 1; }
+.sand-veil.off { opacity: 0; transition: opacity 1.2s ease-out; }
+.sand-veil::before { content: ''; position: absolute; inset: -20% -40%; opacity: .5;
+  background: repeating-linear-gradient(-4deg, rgba(244,224,184,0) 0 9px, rgba(244,224,184,0.28) 11px, rgba(244,224,184,0) 14px 23px);
+  animation: grainDrift .45s linear infinite; filter: blur(.6px); }
+.sand-veil i { position: absolute; left: -70%; width: 240%; height: 46%; filter: blur(10px);
+  background: radial-gradient(ellipse 22% 60% at 20% 50%, rgba(232,204,158,0.62), transparent 70%), radial-gradient(ellipse 18% 50% at 55% 40%, rgba(206,170,120,0.55), transparent 70%), radial-gradient(ellipse 26% 55% at 85% 60%, rgba(236,212,170,0.5), transparent 70%);
+  animation: sandDrift 1.7s linear infinite; }
+.sand-veil i:nth-child(1) { top: -6%; animation-duration: 1.4s; }
+.sand-veil i:nth-child(2) { top: 30%; animation-duration: 2.1s; opacity: .8; }
+.sand-veil i:nth-child(3) { top: 62%; animation-duration: 1.6s; }
+@keyframes sandDrift { from { transform: translateX(0) } to { transform: translateX(28%) } }
+@keyframes grainDrift { from { transform: translate(0, 0) } to { transform: translate(46px, 3px) } }

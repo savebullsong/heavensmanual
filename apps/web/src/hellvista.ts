@@ -30,7 +30,7 @@ const mix = (a: RGB, b: RGB, k: number): RGB => [a[0] + (b[0] - a[0]) * k, a[1] 
 const mul = (a: RGB, k: number): RGB => [a[0] * k, a[1] * k, a[2] * k];
 const css = (c: RGB, a = 1) => `rgba(${Math.max(0, Math.min(255, Math.round(c[0])))},${Math.max(0, Math.min(255, Math.round(c[1])))},${Math.max(0, Math.min(255, Math.round(c[2])))},${a})`;
 
-type Deco = 'embers' | 'swamp' | 'blood' | 'lava' | 'masks' | 'shards' | 'cells' | 'trees' | 'gears' | 'mold' | 'paper' | 'ruins' | 'stars';
+type Deco = 'embers' | 'swamp' | 'blood' | 'lava' | 'masks' | 'shards' | 'cells' | 'trees' | 'gears' | 'mold' | 'paper' | 'ruins' | 'stars' | 'dry';
 interface Pal { rock: RGB; top: RGB; haze: RGB; deep: RGB; step: RGB; riser: RGB; crack?: RGB; light: RGB; low: RGB; deco: Deco }
 const PAL: Record<Theme, Pal> = {
   ash: { rock: [78, 70, 66], top: [104, 96, 88], haze: [40, 26, 22], deep: [12, 6, 6], step: [104, 98, 90], riser: [54, 50, 48], crack: [255, 112, 36], light: [255, 222, 176], low: [255, 96, 36], deco: 'embers' },
@@ -46,6 +46,7 @@ const PAL: Record<Theme, Pal> = {
   archive: { rock: [100, 84, 62], top: [124, 108, 82], haze: [30, 24, 18], deep: [8, 6, 4], step: [146, 124, 92], riser: [82, 62, 42], light: [255, 242, 208], low: [224, 194, 134], deco: 'paper' },
   palace: { rock: [62, 54, 58], top: [80, 72, 76], haze: [24, 14, 18], deep: [6, 4, 6], step: [184, 174, 164], riser: [112, 102, 98], crack: [206, 166, 64], light: [255, 232, 204], low: [206, 64, 44], deco: 'ruins' },
   abyss: { rock: [30, 26, 44], top: [44, 38, 68], haze: [10, 8, 18], deep: [2, 2, 6], step: [92, 62, 176], riser: [52, 32, 104], crack: [146, 116, 255], light: [232, 222, 255], low: [124, 94, 236], deco: 'stars' },
+  well: { rock: [124, 98, 72], top: [156, 128, 96], haze: [70, 52, 34], deep: [16, 10, 6], step: [150, 124, 96], riser: [92, 72, 54], crack: [44, 30, 18], light: [255, 236, 200], low: [222, 172, 112], deco: 'dry' }, // 206차 15층: 바싹 마른 흙벽 · 옛 물자국
   bakery: { rock: [58, 40, 32], top: [76, 58, 48], haze: [34, 20, 12], deep: [8, 4, 2], step: [96, 74, 58], riser: [52, 36, 28], crack: [255, 128, 40], light: [255, 222, 168], low: [255, 132, 52], deco: 'embers' }, // 147차 14층: 그을린 벽돌 · 화덕 불티
 };
 /** 95차 나루터 층 바다 빛 (지도 안 바다와 이어지게) */
@@ -425,6 +426,14 @@ export function vistaParts(plan: VistaPlan, floor: number, theme: Theme, mapH: n
       if (deco === 'embers' && r(5) < 0.07) { const [x, y] = topP(r(6), r(7)); dot(x, y, 2, 1, '#ff8a3a'); G(x, y, 8, [255, 120, 40], 0.4); }
       if (deco === 'embers' && r(26) < 0.3) for (let q = 0; q < 3; q++) { const [x, y] = topP(r(27 + q), r(30 + q)); dot(x, y, 1, 1, tint([170, 160, 150], 1)); } // 쌓인 재
       if (deco === 'blood' && fH > 10 && r(8) < 0.22) { for (let q = 0; q < 3; q++) { const u = r(9 + q); const [x, y] = atF(u, fT(u) - 1); g.fillStyle = css([110, 8, 6], 0.9); g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(scale)), Math.round(Math.min(fT(u) - fB(u), 6 + r(12 + q) * 16) * scale)); } }
+      if (deco === 'dry') {
+        // 206차 15층: 물이 빠진 흙벽 — 옛 수면이 남긴 흰 물자국 띠 · 벽을 타고 내려가는 마른 금 · 꼭대기의 갈라진 틈과 하얀 소금 가루 · 드러난 마른 뿌리
+        if (fH > 12 && r(70) < 0.55) { const k = 0.35 + r(71) * 0.4; g.strokeStyle = tint([226, 214, 190], 1); g.lineWidth = Math.max(1, scale); g.beginPath(); const [ax, ay] = onF(0.02, k), [bx, by] = onF(0.98, k); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }
+        if (fH > 14 && r(72) < 0.16) { let u = 0.2 + r(73) * 0.6, k = 0.96; g.strokeStyle = css([34, 22, 12], 0.85); g.lineWidth = Math.max(1, scale); g.beginPath(); let [x, y] = onF(u, k); g.moveTo(x, y); for (let q = 0; q < 8 && k > 0.2; q++) { k -= 0.1; u = Math.max(0.05, Math.min(0.95, u + (hash(i + q, j, seed + 74) - 0.5) * 0.22)); [x, y] = onF(u, k); g.lineTo(x, y); } g.stroke(); }
+        if (r(75) < 0.3) { const [x, y] = topP(r(76), r(77)); g.strokeStyle = css([40, 28, 18], 0.8); g.lineWidth = Math.max(1, scale); g.beginPath(); g.moveTo(x - 4 * scale, y); g.lineTo(x, y + 1.5 * scale); g.lineTo(x + 3 * scale, y - 1 * scale); g.lineTo(x + 6 * scale, y + 1 * scale); g.stroke(); }
+        if (r(78) < 0.35) for (let q = 0; q < 4; q++) { const [x, y] = topP(r(79 + q), r(84 + q)); dot(x, y, 1, 1, tint([232, 226, 214], 1)); }
+        if (fH > 18 && r(89) < 0.07) { const [x, y] = onF(0.3 + r(90) * 0.4, 0.92); g.strokeStyle = tint([70, 50, 32], 1); g.lineWidth = Math.max(1, scale); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 4 * scale, y + 6 * scale, x + 1 * scale, y + 12 * scale); g.moveTo(x, y); g.quadraticCurveTo(x - 3 * scale, y + 5 * scale, x - 5 * scale, y + 9 * scale); g.stroke(); }
+      }
       if (deco === 'swamp') {
         if (r(13) < 0.4) for (let q = 0; q < 3; q++) { const [x, y] = topP(r(14 + q), r(17 + q)); dot(x, y - 2 * scale, 1, 3, tint([86, 112, 52], 1)); }
         if (r(20) < 0.08) { // 죽은 나무

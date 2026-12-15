@@ -525,6 +525,7 @@ const HELL: Record<Theme, { pal: [string, string, string]; seal1: Seal; seal2: S
   palace: { pal: ['#6a6460', '#948c86', '#2a2624'], seal1: 'gild', seal2: 'cloth', side: 'stone', band: '#3a1830', logo: '#f0c858', rough: -0.08 },
   abyss: { pal: ['#1a1622', '#2e2838', '#06040a'], seal1: 'frost', seal2: 'crystal', side: 'stone', band: '#0e0a16', logo: '#c8aaff', rough: 0.1 },
   bakery: { pal: ['#3a2e28', '#5a4a40', '#1a1412'], seal1: 'flour', seal2: 'shutter', side: 'brick', band: '#2a1e18', logo: '#f0c878', rough: -0.1 },
+  well: { pal: ['#6e5a46', '#9a8266', '#3a2e24'], seal1: 'board', seal2: 'shutter', side: 'stone', band: '#3a2e24', logo: '#e8d8b0', rough: 0.03 }, // 206차 15층 (유황새는 없다 — 표만 채운다)
 };
 /** 층의 험한 정도 (0 ~ 1): 깊을수록 · 층의 날씨가 거칠수록 */
 export function hellRuin(floor: number): number {

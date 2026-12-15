@@ -300,6 +300,31 @@ export const HIRE: Record<string, HireRecord> = {
     ['불 꺼지면… 빵도 끝이야.', '탄 쪽은 내가 먹을게.'],
     ['ถ้าไฟดับ… ขนมปังก็จบ', 'ส่วนที่ไหม้ ฉันกินเอง'],
     ['When the fire dies… so does the bread.', 'I’ll eat the burnt end.']),
+  // ── 15층 갈라진 우물터 (가뭄 때 물을 가두고 목마름을 판 죄)
+  parchmouth: H('soldier', '빈 국자 들고 줄 서기', '입술이 갈라 터진 마른 몸', '우물 앞에 줄을 세워 놓고 한 국자씩 덜어 팔던 물장수',
+    ['…한 모금만.', '국자가 또 비었네.'],
+    ['…ขอแค่อึกเดียว', 'ทัพพีว่างอีกแล้ว'],
+    ['…Just one sip.', 'The ladle’s empty again.']),
+  cracklurk: H('sergeant', '갈라진 땅 밑 지키기 (조장)', '갈라진 흙 판갑을 두른 긴 몸', '저수지 둑을 일부러 허물어 이웃 논을 말려 사들인 지주',
+    ['땅이… 또 갈라진다.', '물길은 내가 돌렸지.'],
+    ['ดิน… แตกอีกแล้ว', 'ทางน้ำน่ะ ฉันเป็นคนเบี่ยงเอง'],
+    ['The ground… it’s splitting again.', 'I was the one who turned the stream.']),
+  waterbailiff: H('sergeant', '물세 걷기 (조장)', '물값 장부를 끼고 다니는 몸', '가뭄 든 해에 우물세를 세 배로 올린 고을 아전',
+    ['장부에… 한 줄 남았는데.', '세금은 내셔야죠. 물이 없어도.'],
+    ['ในบัญชี… ยังเหลืออีกบรรทัด', 'ภาษีก็ต้องจ่ายนะ ต่อให้ไม่มีน้ำ'],
+    ['One line… left in the ledger.', 'Tax is tax. Water or no water.']),
+  saltgolem: H('soldier', '마른 우물 바닥 지키기', '소금이 엉겨 굳은 몸', '짠물을 단물이라 속여 팔던 우물 주인',
+    ['짜다… 그래도 물이야.', '단물이라고… 했잖아.'],
+    ['เค็ม… แต่ก็ยังเป็นน้ำ', 'ก็บอกแล้วว่าน้ำจืด'],
+    ['Salty… but it’s still water.', 'I told them it was sweet.']),
+  wellbones: H('soldier', '두레박줄 감기 (고참)', '바싹 마른 뼈', '우물 밑바닥에서 마지막 물을 긁다 줄이 끊긴 고참',
+    ['줄… 줄 좀 내려 줘.', '바닥에 아직 조금….'],
+    ['เชือก… หย่อนเชือกลงมาหน่อย', 'ที่ก้นบ่อยังเหลืออยู่นิดหน่อย…'],
+    ['The rope… lower the rope.', 'There’s still a little at the bottom….']),
+  dryseeker: H('soldier', '마른 우물 들여다보기', '빈 바가지를 든 몸', '이웃 우물에 흙을 메워 제 우물 물값을 올린 사람',
+    ['여긴… 말랐어.', '다음 우물엔 있겠지.'],
+    ['ที่นี่… แห้งแล้ว', 'บ่อถัดไปคงจะมี'],
+    ['This one’s… dry.', 'The next well will have some.']),
 };
 
 /** 151차: 취업을 후회하는 영혼의 말 — 다시 태어날 길을 스스로 닫았다 */
@@ -308,7 +333,7 @@ export const REGRET: Record<Lang, string[]> = {
   th: ['ฉันเกิดใหม่ได้แท้ๆ….', 'ช่องเกิดใหม่… ตอนนั้นน่าจะไป', 'ในสัญญาเขียนว่า \'ถาวร\' นี่นะ', 'นึกว่ามาที่นี่แล้วจะสบาย', 'ขออีกครั้ง… เป็นคน', 'ประตูสวรรค์… น่าจะได้ดูสักครั้ง', 'ไม่นึกว่าตราประทับสำนักงานกลางจะหนักขนาดนี้', 'ชาติหน้าคงไม่ได้เห็นหน้าแม่แล้ว'],
   en: ['I could have been born again….', 'The rebirth window… I should have gone.', 'The contract did say \'permanent.\'', 'I thought it would be easier down here.', 'Just once more… as a person.', 'Heaven’s gate… I should have at least looked.', 'Never knew a hiring stamp could weigh this much.', 'I won’t see my mother’s face in the next life.'],
 };
-const REGRET_KEYS = ['ashbug', 'ashen', 'bonewalker', 'glutton', 'broker', 'haggler', 'hammerman', 'ironclad', 'puppetsoldier', 'whisperer', 'mimic', 'shardknight', 'lostreflection', 'jailer', 'chaindead', 'hunted', 'tickbug', 'loopwraith', 'stillcitizen', 'blackservant', 'fallenknight', 'feastghost', 'memcollector', 'lostname', 'ironmask', 'palacebones', 'courtier', 'voidgiant', 'starveling', 'rationkeeper', 'ovenbones'];
+const REGRET_KEYS = ['ashbug', 'ashen', 'bonewalker', 'glutton', 'broker', 'haggler', 'hammerman', 'ironclad', 'puppetsoldier', 'whisperer', 'mimic', 'shardknight', 'lostreflection', 'jailer', 'chaindead', 'hunted', 'tickbug', 'loopwraith', 'stillcitizen', 'blackservant', 'fallenknight', 'feastghost', 'memcollector', 'lostname', 'ironmask', 'palacebones', 'courtier', 'voidgiant', 'starveling', 'parchmouth', 'dryseeker', 'wellbones', 'rationkeeper', 'ovenbones'];
 for (const k of REGRET_KEYS) if (HIRE[k]) HIRE[k].regret = true;
 
 /**
@@ -330,6 +355,7 @@ export const LORDS: Record<string, LordRecord> = {
   enochra: { origin: 'human', era: '고대 이집트', past: '신전의 서기장. 파라오의 명으로 비석과 기록에서 이름들을 깎아 냈다 — 나중엔 명령 없이도. 무명의 서고는 그가 지운 이름들로 지은 집이다.' },
   thanator: { origin: 'made', by: '지옥의 주인', past: '왕관 없는 황궁의 빈 옥좌를 지키라고 빚은 폭군의 그림자. 아무도 그 위에 앉지 못하게 하는 것이 일이다.' },
   formlessking: { origin: 'made', by: '지옥의 주인', past: '심연의 옥좌가 처음 생길 때 함께 났다. 정해진 모양이 없어 무엇이든 될 수 있지만, 아무것도 되지 않기로 했다.' },
+  galsoe: { origin: 'human', era: '11세기 대가뭄 (사막 대상로의 우물 고을)', past: '고을에 하나 남은 깊은 우물의 우물지기. 가뭄이 들자 우물에 뚜껑을 덮고 자물쇠를 채웠다. 물 한 바가지에 곡식 한 말, 다음엔 밭문서, 마지막엔 사람을 받았다. 그해 마지막 밤, 그는 우물 뚜껑 위에서 열쇠를 쥔 채 목말라 죽었다. 사도가 그 손가락을 하나씩 펴 열쇠를 꺼냈고, 열쇠는 갈고리가 되었다. 지금은 층의 모든 물을 우물 밑바닥에 가둬 두고 그 위에서 잔다.' },
   banchi: { origin: 'human', era: '14세기 대기근 (1315~1317년 북유럽)', past: '구호 빵을 굽던 제빵 길드장. 배급 빵마다 절반을 덜어 내 몰래 팔았다. 반달 모양 빵 자국은 그가 칼로 빵을 가르던 자리다. 지금도 화덕 앞을 떠나지 못한다.' },
 };
 

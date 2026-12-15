@@ -140,6 +140,18 @@ export function hellGroundJob(z: Zone, theme: Theme, i0: number, j0: number): Gr
     if (bd < 4.2 && side > 0) return 4;
     return 0;
   };
+  // 206차 15층: 마른 진흙의 거북등 갈라짐 — 화면 점(Y는 두 배로 눌러 땅에 눕게) 격자마다 씨앗 하나, 가장 가까운 두 씨앗까지 거리의 차(작을수록 금 한가운데)
+  const mudCrack = (X: number, Yp: number, cw: number, seed: number): number => {
+    const cx = Math.floor(X / cw), cy = Math.floor(Yp / cw);
+    let d1 = 1e9, d2 = 1e9;
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+      const gx = cx + ox, gy = cy + oy, sx = (gx + 0.12 + hash(gx, gy, seed) * 0.76) * cw, sy = (gy + 0.12 + hash(gx, gy, seed + 1) * 0.76) * cw;
+      const d = (X - sx) * (X - sx) + (Yp - sy) * (Yp - sy);
+      if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+    }
+    return Math.sqrt(d2) - Math.sqrt(d1);
+  };
+  const rgn = theme === 'well' ? z.hell?.region : undefined; // 206차: 15층 우물 밑바닥(2)은 젖은 진흙
   const row = (py: number) => {
     const Y = py + minY;
     // 이 줄에서 마름모 안에 드는 x 범위만 (밖의 점은 건너뛴다)
@@ -276,6 +288,16 @@ export function hellGroundJob(z: Zone, theme: Theme, i0: number, j0: number): Gr
           bloodLava(X, Yp, n1, n2, n3, grain);
           if (edge < 0.05) set(edge < 0.025 ? '#ff7a6a' : '#e0281e');
         }
+      } else if (best === 3 && theme === 'well') {
+        // 206차 15층: 모래 먼지가 앉은 넓적한 사암 판석 (줄눈마다 고운 흙 · 판마다 금 하나쯤)
+        const u = fi * 2 + (Math.floor(fj * 2) % 2) * 0.5, du = u - Math.floor(u), dv = fj * 2 - Math.floor(fj * 2), id = hash(Math.floor(u), Math.floor(fj * 2), 6);
+        if (du < 0.06 || dv < 0.08) set('#5a4634');
+        else {
+          lerp('#a8906c', '#8c7456', id * 0.8 + n1 * 0.3);
+          if (du < 0.16 || dv < 0.2) shade(1.1); else if (du > 0.9 || dv > 0.88) shade(0.82);
+          if (Math.abs(du - 0.3 - id * 0.4) < 0.02 && dv > 0.3) shade(0.7);
+          if (grain < 0.02) set('#c8b494');
+        }
       } else if (best === 3) {
         // 돌길(1·3층) · 널빤지 길(2층): 칸을 셋으로 나눈 돌·판자에 모서리 빛과 그림자
         if (theme === 'swamp') {
@@ -300,6 +322,11 @@ export function hellGroundJob(z: Zone, theme: Theme, i0: number, j0: number): Gr
         if (pu < 0.14) set(theme === 'ash' ? '#a8321a' : theme === 'swamp' ? '#101814' : theme === 'mirror' ? '#c8d0dc' : theme === 'prison' ? '#05070a' : theme === 'forest' ? '#06080a' : theme === 'clock' ? '#3a4048' : theme === 'rot' ? '#2a2410' : theme === 'archive' ? '#0a0a18' : theme === 'palace' ? '#1a1e24' : theme === 'abyss' ? '#4a2a9a' : '#3a0404');
         else { lerp('#4a3424', '#34241a', hash(Math.floor(u), 2, 3) + n1 * 0.3); if (pu < 0.26) shade(1.15); if (pu > 0.88) shade(0.75); }
         if ((theme === 'market' || theme === 'forge' || theme === 'prison' || theme === 'clock') && ((fi * 6) % 1 < 0.18)) set(theme === 'prison' ? '#2a2e30' : theme === 'clock' ? '#6a5a3a' : '#3a3a3a'); // 쇠 창살 다리
+      } else if (best === 6 && theme === 'well') {
+        // 206차 15층: 끝이 보이지 않는 마른 낭떠러지 — 가장자리 흙벽 빛이 곧 칠흑으로 꺼진다 · 아주 드문 먼지 알갱이
+        lerp('#070504', '#0d0907', n1);
+        if (second !== 6 && edge < 0.45) lerp('#4a3826', '#0a0705', edge / 0.45);
+        if (grain < 0.0012) set('#3a2e22');
       } else if (best === 6) {
         lerp(theme === 'swamp' ? '#20221a' : theme === 'market' ? '#2a1816' : theme === 'forge' ? '#161212' : theme === 'mask' ? '#2a2830' : theme === 'mirror' ? '#3a3e48' : theme === 'prison' ? '#16191b' : theme === 'forest' ? '#12160c' : theme === 'clock' ? '#2a2a2e' : theme === 'rot' ? '#1e1c0e' : theme === 'archive' ? '#1e1c1a' : theme === 'palace' ? '#2a2620' : theme === 'abyss' ? '#0c0a12' : '#221e1c', theme === 'swamp' ? '#16180f' : theme === 'market' ? '#1c100e' : theme === 'forge' ? '#0c0a0a' : theme === 'mask' ? '#1a181e' : theme === 'mirror' ? '#2a2e36' : theme === 'prison' ? '#0e1012' : theme === 'forest' ? '#0a0c06' : theme === 'clock' ? '#1c1c20' : theme === 'rot' ? '#141208' : theme === 'archive' ? '#141210' : theme === 'palace' ? '#1c1a16' : theme === 'abyss' ? '#06040a' : '#161312', n1);
       } else if (theme === 'ash') {
@@ -445,6 +472,36 @@ export function hellGroundJob(z: Zone, theme: Theme, i0: number, j0: number): Gr
           if (grain < 0.005) set('#c8a040'); else if (grain < 0.007) set('#6a1a22');
         }
         if (second === 2 && edge < 0.2) shade(0.7 + edge * 1.5);
+      } else if (theme === 'well') {
+        // 206차 15층 갈라진 우물터: 거북등처럼 갈라진 마른 진흙(가장자리가 말려 올라 밝다) · 하얀 소금 얼룩 · 마른 개울 바닥(고운 모래 물결 · 자갈)
+        //   우물 밑바닥(층주의 자리)만 젖었다 — 검게 번들거리는 진흙 · 고인 물웅덩이에 비친 희미한 빛
+        const ri = Math.max(0, Math.min(ZW - 1, Math.floor(fi))), rj = Math.max(0, Math.min(ZH - 1, Math.floor(fj)));
+        if (rgn && rgn[rj * ZW + ri] === 2) {
+          lerp('#120e0a', '#221a12', n1);
+          if (n3 > 0.66) { lerp('#16222a', '#34505a', (n3 - 0.66) * 3); if (Math.abs(Math.sin(X * 0.2 + Yp * 0.03)) < 0.06) set('#6a96a6'); } // 웅덩이
+          else if (n2 > 0.6) shade(1.25); // 번들거림
+          if (grain < 0.003) set('#8ab8c8');
+        } else if (best === 1) {
+          lerp('#d6cebe', '#ebe5d8', n1);
+          const gp = mudCrack(X, Yp, 30, 71);
+          if (gp < 1.1) set('#a49884'); else if (gp < 2.2) shade(0.92);
+          if (grain < 0.025) set(grain < 0.008 ? '#fffdf8' : '#c8c0b0'); // 소금 결정
+        } else if (best === 4) {
+          lerp('#8a7456', '#9c8666', n1);
+          if (Math.sin(X * 0.11 + Yp * 0.045 + n2 * 6) > 0.84) shade(1.1); // 물이 빠지며 남긴 모래 물결
+          const pb = hash(X >> 1, Y >> 1, 17);
+          if (pb < 0.012) set('#5a4a3a'); else if (pb < 0.022) set('#c8b898'); // 자갈
+        } else {
+          lerp('#8a6a4c', '#9e7e5c', n1 * 1.1 - 0.05);
+          if (n2 > 0.66) shade(0.9);
+          const gp = mudCrack(X, Yp, 26, 61);
+          if (gp < 1.25) set(gp < 0.6 ? '#1e140c' : '#3a281a'); // 갈라진 틈
+          else if (gp < 2.3) shade(0.74);
+          else if (gp < 4.4) shade(1.13); // 말려 올라간 가장자리
+          else { const g2 = mudCrack(X, Yp, 9, 67); if (g2 < 0.7 && n3 > 0.35) shade(0.86); } // 잔금
+          if (grain < 0.008) set('#b89c78');
+        }
+        if (second === 6 && edge < 0.22) shade(0.5 + edge * 2.2); // 낭떠러지 쪽으로 어두워진다
       } else if (theme === 'bakery') {
         // 147차 14층 반쪽빵 골목: 식은 재 더미(검은 숯 · 드문 불씨) · 그을린 벽돌 골목(줄눈에 밀가루) · 재와 밀가루가 섞인 잿빛 바닥
         if (best === 1) { lerp('#2a2420', '#3a322c', n1); if (n2 > 0.6) shade(0.72); const ch = hash(X, Y >> 1, 23); if (ch < 0.04) set('#141010'); else if (ch < 0.046) set('#ff6a1a'); else if (grain < 0.004) set('#8a7a6a'); }
@@ -683,6 +740,7 @@ export function drawHellStructure(b: Building, theme: Theme, night: boolean): { 
 
 /** 지옥 화면 위 붉은 어둠의 세기 (깊을수록 짙다) */
 export function hellTint(floor: number) {
+  if (floor === 15) return { color: 0x2c200c, alpha: 0.36 }; // 206차 15층: 붉은 기운 대신 메마른 흙먼지 빛
   return { color: [0x2a0a06, 0x12200c, 0x2a0408, 0x2e1404][Math.min(3, floor - 1)], alpha: 0.32 + Math.min(3, floor) * 0.04 };
 }
 

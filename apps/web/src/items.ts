@@ -26,7 +26,7 @@ export interface ItemDef {
   /** 54차 짐꾼 가방 · 리어카: 가지고 있으면 무게 한도가 는다 (리어카는 걸음이 조금 느려진다) */
   carry?: number; slow?: number;
   name: Record<Lang, string>;
-  store?: 'jewel' | 'nation' | 'dumi' | 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star' | 'peddler'; // 88차 peddler: 3층 잡상인만 (마늘 · 양파) // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
+  store?: 'jewel' | 'nation' | 'dumi' | 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'chansaem' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star' | 'peddler'; // 88차 peddler: 3층 잡상인만 (마늘 · 양파) // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
   now?: boolean; // 가게에서 바로 먹는다 (가방에 넣지 않음)
   hell?: boolean; // 지옥의 우주새(황혼)에서만, 노전으로 판다
   /** 45차 천국의 물건: 천국(과 노을과의 지옥 정벌)에서만 쓴다 · 현실·지옥에서 팔리지 않는다 · 환생하면 사라진다 */
@@ -393,6 +393,12 @@ export const ITEMS: ItemDef[] = [
   { key: 'tearbread', cat: 'goods', price: 10000, hell: true, store: 'dumi', use: 'tear', one: true, icon: 'cake', kg: 0.2, name: { ko: '눈물 젖은 빵', th: 'ขนมปังชุ่มน้ำตา', en: 'Tear-soaked bread' } },
   { key: 'halfloaf', cat: 'goods', price: 30, hell: true, floor: 14, store: 'drop', icon: 'cake', kg: 0.1, name: { ko: '빼돌린 반쪽빵', th: 'ขนมปังครึ่งก้อนที่ถูกยักยอก', en: 'Skimmed half-loaf' } }, // 147차: 배급 창에 돌려주면 문이 열린다 (먹을 수 없다)
   { key: 'burntcrust', cat: 'goods', price: 140, heal: 1700, hell: true, floor: 14, store: 'drop', icon: 'cake', name: { ko: '탄 빵 껍질', th: 'เปลือกขนมปังไหม้', en: 'Burnt bread crust' } },
+  // 206차 15층 갈라진 우물터: 물은 찬샘만 판다 (하루 한 병) · 우물 바닥물은 두레박메기의 물통이 터질 때 수십 개 · 들판 악마가 아주 드물게
+  { key: 'dregwater', cat: 'goods', price: 160, heal: 1150, hell: true, floor: 15, store: 'drop', icon: 'water', name: { ko: '우물 바닥물', th: 'น้ำก้นบ่อ', en: 'Well-bottom water' } },
+  { key: 'chansaemwater', cat: 'goods', price: 2400, heal: 3200, hell: true, floor: 15, store: 'chansaem', icon: 'water', name: { ko: '찬샘물', th: 'น้ำจากตาน้ำเย็น', en: 'Cold-spring water' } },
+  { key: 'saltcrust', cat: 'goods', price: 150, heal: 1800, hell: true, floor: 15, store: 'drop', icon: 'cake', name: { ko: '소금 앉은 마른 떡', th: 'ขนมแห้งเกาะเกลือ', en: 'Salt-crusted dry cake' } },
+  { key: 'sawpail', cat: 'weapon', price: 2_700_000, atk: 20, two: true, hell: true, floor: 15, store: 'drop', sprite: 'maul', icon: 'maul', wtint: '#4a3a2a#c8d8e0', name: { ko: '톱니 두레', th: 'ถังตักฟันเลื่อย', en: 'Saw-toothed pail' } },
+  { key: 'dripring', cat: 'armor', price: 900_000, def: 3, wear: 'ring', hell: true, floor: 15, store: 'drop', icon: 'ring', tint: '#9ad8e8', name: { ko: '마르지 않는 이슬 반지', th: 'แหวนน้ำค้างไม่เหือด', en: 'Ring of the never-drying dew' } },
   { key: 'fallenstar', cat: 'armor', price: 780_000, def: 6, wear: 'neck', hell: true, floor: 13, store: 'drop', icon: 'amulet', tint: '#c8d0ff', name: { ko: '떨어진 별 조각', th: 'เศษดาวที่ร่วงหล่น', en: 'Shard of a fallen star' } },
   { key: 'starsilk', cat: 'armor', price: 900_000, def: 4, hell: true, floor: 13, store: 'drop', clothes: { part: 'top', col: '#6b4fb0' }, icon: 'tee', tint: '#6b4fb0', name: { ko: '꺼진 별빛 비단 속셔츠', th: 'เสื้อในไหมแสงดาวดับ', en: 'Dead-starlight silk undershirt' } }, // 122차 13층 상의 (드랍으로만)
   { key: 'thronetear', cat: 'armor', price: 2_700_000, def: 5, wear: 'ear', hell: true, store: 'drop', icon: 'earring', tint: '#c8a040', name: { ko: '빈 왕좌의 귀걸이', th: 'ต่างหูแห่งบัลลังก์ว่าง', en: 'Earring of the Empty Throne' } },
@@ -2367,14 +2373,15 @@ export const FLOOR_LOOT: Record<number, [string, number][]> = {
   11: [['inkbread', 8], ['parchmentrobe', 0.27], ['quillspear', 0.25], ['erasedtag', 0.2], ['inkshirt', 0.32]], // 122차 상의
   12: [['royalcrumb', 8], ['gildedplate', 0.26], ['usurperblade', 0.24], ['nationseal', 0.18], ['gildedboots', 0.26]], // 124차 신발
   13: [['starcrust', 8], ['abysscore', 0.8], ['abyssmail', 0.24], ['voidsaber', 0.22], ['fallenstar', 0.16], ['starsilk', 0.28]],
-  14: [['burntcrust', 8], ['halfloaf', 7], ['twinmoon', 0.2], ['halfmoonpendant', 0.16]], // 147차 14층 반쪽빵 골목 (반쪽빵은 괴물이 따로 떨군다) // 122차 상의
+  14: [['burntcrust', 8], ['halfloaf', 7], ['twinmoon', 0.2], ['halfmoonpendant', 0.16]],
+  15: [['saltcrust', 8], ['dregwater', 1.2], ['sawpail', 0.2], ['dripring', 0.15]], // 206차 15층: 물은 아주 드물게 // 147차 14층 반쪽빵 골목 (반쪽빵은 괴물이 따로 떨군다) // 122차 상의
 };
 /** 25차: 깊을수록 무기·방어구가 잘 나온다 (층마다 장비 무게 +35%) */
 const gearW = (k: string, w: number, f: number) => { const it = ITEMS.find((x) => x.key === k); return it && (it.atk || it.def) ? w * (1 + 0.35 * (f - 1)) : w; };
 /** 31차: 그 층에서 파는 층 장비도 그 층 괴물이 가끔 떨어뜨린다 · 다른 층 전용 장비(예전 공통이던 흑철 검 등)는 그 층에서만 */
 const saleLoot = (f: number): [string, number][] => ITEMS.filter((x) => x.hell && x.sale?.includes(f) && !x.shopOnly && (x.cat === 'weapon' || x.cat === 'armor')).map((x) => [x.key, 2]);
 const commonFor = (f: number) => COMMON_LOOT.filter(([k]) => { const it = ITEMS.find((x) => x.key === k); return !it?.sale || it.sale.includes(f); });
-export const HELL_LOOT: Record<number, [string, number][]> = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((f) => [f, [...FLOOR_LOOT[f], ...saleLoot(f), ...commonFor(f)].map(([k, w]) => [k, gearW(k, w, f)] as [string, number])]));
+export const HELL_LOOT: Record<number, [string, number][]> = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((f) => [f, [...FLOOR_LOOT[f], ...saleLoot(f), ...commonFor(f)].map(([k, w]) => [k, gearW(k, w, f)] as [string, number])]));
 export function rollLoot(floor: number, rnd = Math.random, over?: Record<string, number>): string {
   let t = HELL_LOOT[floor] ?? COMMON_LOOT;
   // 50차: 관리자가 고친 무게 (0이면 빼고, 없던 물건은 더한다)

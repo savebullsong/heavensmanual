@@ -344,7 +344,7 @@ export function drawRebirthGate(b: Building) {
  * 9층 맞물린 톱니 · 10층 내리닫이 쇠창살 · 11층 책장(열리면 안으로 돈다) · 12층 해골 얼굴(턱이 떨어진다) · 13층 보랏빛 소용돌이(열리면 별가루만)
  */
 export function drawUpGate(b: Building, floor: number, open: boolean) {
-  const TH9: Record<number, string> = { 4: 'forge', 5: 'mask', 6: 'mirror', 8: 'forest', 9: 'clock', 10: 'rot', 11: 'archive', 12: 'palace', 13: 'abyss', 14: 'bakery' };
+  const TH9: Record<number, string> = { 4: 'forge', 5: 'mask', 6: 'mirror', 8: 'forest', 9: 'clock', 10: 'rot', 11: 'archive', 12: 'palace', 13: 'abyss', 14: 'bakery', 15: 'well' };
   const th = TH9[floor] ?? 'rot';
   const JH = th === 'forest' ? 120 : 150, FH = 116;
   const LAD_TOP = 1000; // 150차 14층 하늘 사다리: 그림 높이 (끝은 연기와 어둠에 녹아 보이지 않는다)
@@ -514,6 +514,23 @@ export function drawUpGate(b: Building, floor: number, open: boolean) {
     });
     // 문설주: 청동 띠 두른 돌 + 꼭대기 작은 진자 시계
     jambs('#4a4234', (x) => { for (const z of [28, 70, 112]) front(x - 0.24, x + 0.24, z, z + 4, GD, y + 0.01); const [cx, cy] = P(x, y + 0.02, JH + 8); g.fillStyle = GDD; g.beginPath(); g.arc(cx, cy, 8, 0, Math.PI * 2); g.fill(); g.fillStyle = '#ece2c8'; g.beginPath(); g.arc(cx, cy, 6, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#2a2018'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + 3, cy - 3); g.stroke(); });
+  } else if (th === 'well') {
+    // 206차 15층: 말라 버린 수문 — 14층 우물에서 흘러내리던 물길 끝. 사암을 쌓은 문설주(물이 줄며 남긴 흰 띠) 사이에 굵은 널빤지를 쇠띠로 묶은 수문짝 ·
+    //   가로보 위 큰 쇠 바퀴(감는 손잡이) · 닫혀 있으면 사슬과 물방울 동전을 새긴 자물쇠, 문짝 밑으로 마른 진흙이 굳었다. 이기면 수문짝이 가로보 밑까지 감겨 올라간다
+    jambs('#9a8266', (x) => { for (const z of [JH * 0.35, JH * 0.62]) front(x - 0.2, x + 0.2, z, z + 2, '#e2d6be', y + 0.01); });
+    front(L1, R0, FH, FH + 14, '#7a6248'); front(L1, R0, FH + 14, FH + 17, '#9a8266');
+    { const [wx, wy] = P(m, y + 0.02, FH + 34); g.strokeStyle = '#2e2a26'; g.lineWidth = 4; g.beginPath(); g.arc(wx, wy, 15, 0, Math.PI * 2); g.stroke(); g.strokeStyle = '#6a6460'; g.lineWidth = 1.5; g.beginPath(); g.arc(wx, wy, 15, 0, Math.PI * 2); g.stroke();
+      for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2 + (open ? 0.4 : 0); line([wx, wy], [wx + Math.cos(a) * 14, wy + Math.sin(a) * 14], 2, '#3a3632'); }
+      R(wx - 3, wy - 3, 6, 6, '#4a4440'); line([wx + 15, wy], [wx + 24, wy - 6], 2, '#5a4028'); R(wx + 23, wy - 9, 4, 6, '#7a5838'); }
+    const lift = open ? FH - 26 : 0, plank = '#6a4e32';
+    for (let x = L1 + 0.02, k = 0; x < R0 - 0.02; x += 0.3, k++) { front(x, Math.min(R0 - 0.02, x + 0.28), lift, FH, k % 2 ? plank : shade(plank, 1.12)); line(P(x, y + 0.01, lift + 4), P(x + 0.02, y + 0.01, FH - 6), 1, shade(plank, 0.7)); }
+    for (const z of [lift + 14, (lift + FH) / 2, FH - 14]) { front(L1, R0, z, z + 5, '#3a3a3c', y + 0.015); for (let x = L1 + 0.15; x < R0; x += 0.55) { const [rx, ry] = P(x, y + 0.02, z + 2.5); R(rx - 1, ry - 1, 2, 2, '#8a8680'); } }
+    if (!open) {
+      for (let t2 = 0; t2 < 12; t2++) { const [x, yy] = P(L1 + rnd() * (R0 - L1), y + 0.05, 0); g.fillStyle = '#5a4430'; g.beginPath(); g.ellipse(x, yy, 6 + rnd() * 6, 2.5, 0, 0, Math.PI * 2); g.fill(); } // 문짝 밑에 굳은 진흙
+      const a = P(L1 + 0.1, y + 0.03, FH * 0.55), c = P(R0 - 0.1, y + 0.03, FH * 0.45); g.strokeStyle = '#2a2826'; g.lineWidth = 5; g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo((a[0] + c[0]) / 2, (a[1] + c[1]) / 2 + 12, c[0], c[1]); g.stroke(); g.strokeStyle = '#5a5652'; g.lineWidth = 2; g.stroke();
+      const [lx, ly] = P(m, y + 0.04, FH * 0.42); g.fillStyle = '#4a4440'; g.fillRect(lx - 9, ly - 4, 18, 15); g.strokeStyle = '#7a746e'; g.lineWidth = 3; g.beginPath(); g.arc(lx, ly - 5, 6, Math.PI, 0); g.stroke();
+      g.fillStyle = '#c9a23e'; g.beginPath(); g.arc(lx, ly + 3, 4.5, 0, Math.PI * 2); g.fill(); g.fillStyle = '#9ad8e8'; g.beginPath(); g.moveTo(lx, ly); g.quadraticCurveTo(lx + 2.5, ly + 3.5, lx, ly + 5.5); g.quadraticCurveTo(lx - 2.5, ly + 3.5, lx, ly); g.fill();
+    } else { const [gx, gy] = P(m, y - 0.4, 20); glow(gx, gy, 60, 'rgba(160,210,230,0.18)'); } // 열리면 위층(14층 우물)에서 서늘한 바람과 희미한 물빛
   } else if (th === 'rot') {
     // 10층: 곰팡이 핀 성벽 문설주(총안) · 돌 가로보 · 내리닫이 쇠창살. 열리면 창살이 가로보 밑까지 들려 올라간다
     jambs('#4e4434', (x) => { for (const dx of [-0.16, 0.08]) front(x + dx, x + dx + 0.1, JH, JH + 12, '#5e5444', y + 0.01); });
