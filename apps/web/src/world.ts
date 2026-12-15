@@ -33,7 +33,7 @@ import { FB, BOSS_SK, FB_HIT, BOSS_HIT, SPLASH, FORMLESS_BODIES, PAT_GAP, PAT_NE
 import { GRETE_LOOK, CLAVIS_LOOK, FIREFLY_LOOK, LUKA_LOOK, TEMPO_LOOK, MOLLO_LOOK, DEMON_MERCHANT_LOOKS, NAMELESS_LOOK, REGAL_LOOK, STARCOUNTER_LOOK, OREMET_LOOK, DOG_LOOKS, GOAT_LOOK, MISS_HWANG, HWANGHON, TALUS_LOOK, MASKGIRL_LOOK, YELLOW_WING_LOOK, KALDREK_LOOK, OBOLO_LOOK, NOEUL_LOOK, MARI_LOOK, yunaeLook, PONCHO_DEMON, REAPER_LOOK, charSet, frameOf, artDensity, mirrorFrameOf, applyFrame, dirFromTile, turnedDir, DIRS, auraFor, makeAuraSprite, ANIM_FPS, IMPACT, TWO, type CharSet, type Dir, type Anim, type Frame, BODY_K } from './sprites.ts';
 import { warmFires } from './warm183.ts';
 import { HELL_TEMP, COLD_AT } from './temp.ts';
-import { parisDoors, inFoot, type Zone, type Building, type Lane, type Prop, type HellVendor, type HellInfo, type Furn, findPath, pathStats, pathStraight, walkable, randomWalkTileNear, tileAt, groundAt, TYPES, buildingFront, sealPockets } from './zone.ts';
+import { parisDoors, doorBay, inFoot, type Zone, type Building, type Lane, type Prop, type HellVendor, type HellInfo, type Furn, findPath, pathStats, pathStraight, walkable, randomWalkTileNear, tileAt, groundAt, TYPES, buildingFront, sealPockets } from './zone.ts';
 import { iso, TW, TH, drawBuilding, drawGroundChunk, buildingHeight } from './gfx.ts';
 import { drawTramPart, drawDeckRow, drawDeckShadow, drawPier, altarPic, stoolPic, stallPic, DECK, TRAM_LIVERY, type HkPic } from './hkgfx.ts';
 import { beyondOf } from './beyond.ts';
@@ -51,6 +51,8 @@ import { X162, type FrRole, type X162Line } from './i162.ts';
 import { X187, PROTEST_SIGNS, PROTEST_CHANTS, PROTEST_CROWD, NY_CAUSE, protestAt, type NyRole, type ProtestKey } from './i187.ts';
 import { placardCanvas, type PlacardKind } from './nyc187.ts';
 import { bareTreeCanvas, autumnTreeCanvas, leafSeason } from './winter188.ts'; // 188차 겨울 나목 · 189차 가을 단풍
+import { cityTreePic } from './citytree.ts'; // 203차 도시 가로수 (서울 은행나무 방식)
+import { seoulProp } from './seoulprop.ts';
 import { X163, MYNA_LINES } from './i163.ts';
 import { mynaCharSet, MYNA_SIZE } from './myna.ts';
 import { drawMic, drawShoulderCam, drawCamera, drawEasel, drawStool } from './paris162.ts';
@@ -1411,6 +1413,7 @@ export class WorldScene {
   private glows: { s: Sprite; i: number; j: number }[] = [];
   // 기둥·가로등·나무·고가 상판 (플레이어를 가리면 비친다). 상자는 objects 좌표
   private tall: { o: Container; x0: number; y0: number; x1: number; y1: number; z: number }[] = [];
+  private tallDirty = false;
   /** 172차: 비친 건물 조각 → 지금 비친 정도 (1 = 그대로 · 0.28 = 가장 옅게) · 마지막으로 나를 가린 때 */
   private faded = new Map<Container, number>();
   private fadeSeen = new Map<Container, number>();
@@ -1744,6 +1747,26 @@ export class WorldScene {
     }
     return hit;
   }
+  /** 203차 도시 가로수: 서울은 은행나무(제 철을 스스로 그린다) · 뉴욕 · 파리 · 방콕 · 홍콩은 그 거리의 나무 — 잎 진 철(겨울)이면 null (예전 나목 그림을 쓴다) · 단풍 철엔 잎 색만 바꾼다 */
+  private treeTex = new Map<string, { tex: Texture; ax: number; ay: number }>();
+  private cityTree(i: number, j: number): { tex: Texture; ax: number; ay: number } | null {
+    const city = this.zone.city ?? 'bkk';
+    const v = (((i * 73856093) ^ (j * 19349663)) >>> 0) % 6;
+    const se = city === 'seoul' ? { kind: '' as const, thin: 0 } : leafSeason(city, DEV_MONTH);
+    if (se.kind === 'bare' || this.zone.hell || this.zone.heavenGen) return null;
+    const key = `${city}:${v}:${se.kind}:${se.thin}:${this.zone.harbour ? 1 : 0}`;
+    let hit = this.treeTex.get(key);
+    if (!hit) {
+      const pp = city === 'seoul' ? seoulProp('ktree', v, 0, false) : cityTreePic(city, v, { harbour: !!this.zone.harbour });
+      if (!pp) return null;
+      let cv = pp.canvas;
+      if (se.kind === 'autumn') { try { cv = autumnTreeCanvas(pp.canvas, 0, 0, pp.canvas.width, pp.canvas.height, pp.ax, pp.ay, city, v, se.thin); } catch { /* 그대로 */ } }
+      const tex = Texture.from(cv); tex.source.scaleMode = 'nearest';
+      hit = { tex, ax: pp.ax, ay: pp.ay };
+      this.treeTex.set(key, hit);
+    }
+    return hit;
+  }
   private placeProps() {
     if (this.zone.hell) { this.placeHellProps(); return; }
     for (const p of this.zone.props) {
@@ -1755,7 +1778,7 @@ export class WorldScene {
         const tx = Texture.from(pp.canvas); tx.source.scaleMode = 'nearest';
         pt = { tex: tx, ax: pp.ax, ay: pp.ay, txt: pp.txt, w: pp.canvas.width, h: pp.canvas.height } as unknown as typeof pt;
       }
-      if (pt && (p.kind === 'tree' || p.kind === 'treefr') && !this.zone.interior && this.realm === 'real') { const bt = this.bareTree(pt, p.kind === 'treefr', (p.i * 7 + p.j * 3) % 3); if (bt) pt = bt as typeof pt; } // 188차 겨울 나목
+      if (pt && (p.kind === 'tree' || p.kind === 'treefr') && !this.zone.interior && this.realm === 'real') { const ct = this.cityTree(p.i, p.j); const bt = ct ? null : this.bareTree(pt, p.kind === 'treefr', (p.i * 7 + p.j * 3) % 3); if (ct) pt = ct as typeof pt; else if (bt) pt = bt as typeof pt; } // 188차 겨울 나목 · 203차 도시 가로수
       if (!pt) continue;
       const s = new Sprite(pt.tex);
       const [x, y] = iso(p.i + 0.5, p.j + 0.5);
@@ -2357,7 +2380,8 @@ export class WorldScene {
     for (let cj = K.d0; cj <= K.d1; cj++) for (let ci = K.c0; ci <= K.c1; ci++) keep.add(`${ci},${cj}`);
     for (const [key, s] of this.chunks) if (!keep.has(key)) { s.destroy({ texture: s.texture !== Texture.EMPTY, textureSource: s.texture !== Texture.EMPTY }); this.chunks.delete(key); }
     for (const key of want) if (!this.dViews.has(key) && (this.dIndex.has(key) || this.wIndex.has(key))) this.dViews.set(key, perf('decor', () => this.makeDecor(key)));
-    for (const [key, v] of this.dViews) if (!keep.has(key)) { for (const s of v.sprites) s.destroy(); v.wires?.destroy(); this.dViews.delete(key); }
+    for (const [key, v] of this.dViews) if (!keep.has(key)) { for (const s of v.sprites) s.destroy(); v.wires?.destroy(); this.dViews.delete(key); this.tallDirty = true; }
+    if (this.tallDirty) { this.tallDirty = false; this.tall = this.tall.filter((t) => !t.o.destroyed); } // 203차: 걷어 낸 가로수는 비침 목록에서도
     const wantB = new Set<number>();
     const missB: { k: number; d: number }[] = [];
     for (let cj = d0 - 1; cj <= d1; cj++)
@@ -2431,6 +2455,7 @@ export class WorldScene {
       s.eventMode = 'none';
       this.objects.addChild(s);
       sprites.push(s);
+      if ((p.kind as string) === 'ctree') { const w = s.width, h = s.height, x0 = x - w * pp.ax, y0 = y - h * pp.ay; this.addTall(s, x0, y0, x0 + w, y0 + h); } // 203차 가로수 뒤를 지나면 비친다
       if (pp.txt) sprites.push(this.propText(pp.txt, x - pp.ax * pp.canvas.width, y - pp.ay * pp.canvas.height, s.zIndex)); // 175차 소품 글씨 (출구 번호 · 표지)
     }
     // 전선: 전봇대 꼭대기끼리 처지게 세 가닥 (사람·건물 위로 지나간다)
@@ -2481,6 +2506,7 @@ export class WorldScene {
     return this.zone.city === 'seoul' || /^seoul-/.test(this.zone.id) ? 'ko' : /^bkk-/.test(this.zone.id) ? 'th' : null;
   }
   private signOf(b: Building): [string, SignOpt] {
+    if (b.door === undefined) b.door = !b.fr && !b.foot && !this.zone.hell && b.cat !== 'ujusae' && interactive(b) ? doorBay(this.zone, b) : null; // 203차: 문 아이콘 칸에 현관을 그린다 (1층 그림이 먼저 이것을 본다)
     const [s, o] = this.signOf0(b), seg = this.signSeg(b);
     return [s, seg ? { ...o, seg } : o];
   }

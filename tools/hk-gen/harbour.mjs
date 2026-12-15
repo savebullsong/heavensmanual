@@ -2,7 +2,9 @@
 //   node tools/hk-gen/harbour.mjs apps/web/public/zones/hk-harbour.json
 // 사용자가 올린 지도(Hong_Kong_Pier.osm)의 땅 모양을 줄여 손으로 옮겼다 (그대로 바꾸면 고가 · 터널 입구가 땅을 다 덮는다):
 // - 남쪽 끝: 코즈웨이베이에서 올라오는 보도 → 글로스터 로드(告士打道, 왕복 6차로 · 가운데 분리대) → 물가 산책로
-// - 서쪽: 바다로 튀어나온 켈렛 섬(奇力島 · 요트 클럽) — 서쪽은 요트 정박장(널빤지 부잔교), 북쪽 끝에서 서쪽 방파제가 북으로
+// - 서쪽: 바다로 튀어나온 켈렛 섬(奇力島 · 요트 클럽) — 북쪽 끝에서 서쪽 방파제가 북으로
+// - 203차 더 서쪽: 완차이 물가 끝 부두 — 컨테이너 바(시프런트 덱 · 이름은 지어냈다) · 파라솔 탁자 · 원뿔 나무 화분 · 바위 둔 둑 ·
+//   들머리의 계단식 돌 좌석과 파란 칠 길 · 자판기 (사진: 완차이 임시 해변 산책로 · 홍힝 로드 · 부두 끝 컨테이너 바)
 // - 서쪽 방파제 끝에서 동쪽으로 휘어 가는 긴 방파제(테트라포드 · 끝에 등대) — 그 안이 피풍당(避風塘, 배들이 빽빽이 묶인 물)
 // - 가운데 물가: 공중 부두 둘(삼판 배가 붙는다) · 정오의 대포(午炮) 뜰
 // - 동쪽: 활력 피풍당 주제구역 — 넓은 광장 · 검은 퍼걸러 · 파란 고리 조형물 · 굽은 그늘막 · 안내 키오스크
@@ -34,9 +36,13 @@ for (let j = 40; j <= 46; j++) for (let i = 18; i <= 46; i++) set(i, j, 'w'); //
 for (const [ci, cj, r] of [[21, 23, 2.5], [43, 23, 2.5], [44, 34, 2]]) for (let j = cj - 3; j <= cj + 3; j++) for (let i = ci - 3; i <= ci + 3; i++) if (Math.hypot(i - ci, j - cj) <= r && at(i, j) === '.') set(i, j, 'p');
 buildings.push({ i0: 23, j0: 25, w: 18, d: 11, h: 46, cat: 'generic', color: '#dfe3e2' }); // 요트 클럽 (흰 2층 · 유리)
 for (let j = 25; j < 36; j++) for (let i = 23; i < 41; i++) set(i, j, 'b');
-// 정박장 (섬 서쪽): 널빤지 부잔교 셋 + 남북 등뼈
-for (const j of [26, 33, 40]) for (let i = 6; i <= 16; i++) set(i, j, 'w');
-for (let j = 26; j <= 46; j++) set(7, j, 'w');
+// 203차 완차이 물가 끝 부두 (섬 서쪽 · 예전 요트 정박장 자리): 산책로에서 북으로 뻗은 너른 둑 · 끝에 컨테이너 바
+const PIER = { i0: 4, i1: 14, j0: 15, j1: 46 };
+for (let j = PIER.j0; j <= PIER.j1; j++) for (let i = PIER.i0; i <= PIER.i1; i++) set(i, j, 'w');
+for (const [i, j] of [[4, 15], [14, 15], [4, 16]]) set(i, j, '~'); // 둑 끝 모서리를 둥글게
+const DECK = { i0: 6, j0: 23, w: 7, d: 5 };
+buildings.push({ i0: DECK.i0, j0: DECK.j0, w: DECK.w, d: DECK.d, h: 150, cat: 'bar', color: '#f2f2ec', lmk: 'hkstation', pois: [{ t: 'bar', n: 'Seafront Deck' }] });
+for (let j = DECK.j0; j < DECK.j0 + DECK.d; j++) for (let i = DECK.i0; i < DECK.i0 + DECK.w; i++) set(i, j, 'b');
 // 서쪽 방파제: 섬 북쪽 끝에서 북으로
 for (let j = 8; j <= 18; j++) for (let i = 30; i <= 32; i++) set(i, j, 's');
 
@@ -97,7 +103,15 @@ for (let t = 0; boats.length < 54 && t < 6000; t++) {
 }
 // 부두 곁 삼판 배 · 정박장 요트
 for (const p of PIERS) for (const [di, dj] of [[-3, 4], [3, 7], [-3, 9]]) { const i = p.i + di, j = p.j0 + dj; if (water(i, j)) put(i, j, 'pboat', 1 + 2 * ((i + j) % 2)); }
-for (const j of [24, 28, 31, 35, 38, 42]) for (const i of [10, 14]) if (water(i, j)) put(i, j, 'pboat', 2 * (4 + ((i + j) % 4)));
+// 203차 부두: 둑 서쪽 · 북쪽 끝 물가엔 바위 · 동쪽(섬 사이 물길)엔 드문드문 / 끝의 파라솔 탁자 · 둑길의 원뿔 나무 화분과 나무 · 들머리의 계단 좌석 · 자판기
+for (let j = PIER.j0; j <= PIER.j1 - 1; j++) { if (water(PIER.i0 - 1, j)) put(PIER.i0 - 1, j, 'prock', j % 5); if (j % 3 === 0 && water(PIER.i1 + 1, j)) put(PIER.i1 + 1, j, 'prock', (j + 2) % 5); }
+for (let i = PIER.i0; i <= PIER.i1; i++) if (water(i, PIER.j0 - 1)) put(i, PIER.j0 - 1, 'prock', i % 5);
+for (const [i, j] of [[5, 21], [5, 26], [5, 29]]) if (water(i - 1, j)) put(i - 1, j, 'prock', (i + j) % 5);
+for (const [i, j, v] of [[6, 17, 0], [9, 17, 1], [12, 17, 2], [7, 20, 1], [11, 20, 0]]) put(i, j, 'pumb', v);
+for (const [i, j, o] of [[5, 31, 1], [13, 31, 1], [5, 36, 1], [13, 36, 1], [5, 41, 1], [13, 41, 1]]) put(i, j, 'pplanter', o + 2 * ((i + j) % 3));
+for (const [i, j] of [[5, 33], [13, 38], [5, 44], [13, 44]]) put(i, j, 'tree');
+put(9, 48, 'pstep', 0);
+put(17, 48, 'pvend', 0);
 // 바깥 바다의 부표
 for (const [i, j] of [[60, 2], [100, 3], [130, 1], [160, 6], [12, 6]]) if (water(i, j)) put(i, j, 'pbuoy', 0);
 // 정오의 대포

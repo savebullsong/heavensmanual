@@ -120,7 +120,14 @@ export function buildingTop(b: Building, low = false) {
 /** 160차: 망사르드 지붕 높이 (처마 위 아연 경사면 + 완만한 윗면) */
 export const FR_MANSARD = 54;
 
+/** 203차: 문 아이콘이 서는 칸(b.door)엔 들어가는 문이 보이게 — 벽 · 셔터 · 창만 있던 칸이면 현관(로비)으로 (가게 차양 · 유리 가게 앞은 그대로) */
 function groundKind(b: Building, face: Face, k: number, n: number, onSign: boolean, r: () => number): string {
+  const g = groundKind0(b, face, k, n, onSign, r);
+  if (!b.door || b.door[0] !== face || b.door[1] !== k) return g;
+  if (g === 'lobby' || g === 'shop' || g === 'wooddoor' || (g === 'glass' && onSign && SHOP_GLASS.has(kindOf(b)))) return g;
+  return 'lobby';
+}
+function groundKind0(b: Building, face: Face, k: number, n: number, onSign: boolean, r: () => number): string {
   if (b.cat === 'ujusae') return onSign && k === Math.floor(n / 2) ? 'wooddoor' : 'wood';
   const kd = kindOf(b);
   if (b.old) {
@@ -1275,7 +1282,54 @@ export function drawGroundKit(z: Zone, i0: number, j0: number, clip?: { i0: numb
   g.setLineDash([]);
   if (z.hk) paintTramRails(g, z.hk.tram, i0, i1, j0, j1, S); // 113차 홍콩 전차 선로
   paintHill(g, z, i0, i1, j0, j1, S); // 35차 달동네 산비탈 · 축대 · 골목 계단
+  if (z.city === 'hk') paintSeawall(g, z, i0, i1, j0, j1, S); // 203차 홍콩 물가: 땅과 바다가 만나는 곳의 돌 호안
   return { canvas: c, x: minX, y: minY };
+}
+
+/**
+ * 203차 홍콩 물가의 호안(護岸): 땅이 물보다 한 길 높다 — 물 칸 쪽에서 본 땅 끝에 돌벽 면을 세운다.
+ *  · 보이는 면(물이 땅의 앞쪽 +i · +j 에 있을 때): 화강석 덮개돌 · 벽면(왼쪽 면 밝게 · 오른쪽 면 어둡게) · 이끼 낀 물때 줄 · 물에 닿는 흰 물결
+ *  · 안 보이는 면(물이 땅의 뒤쪽): 땅 끝 덮개돌 한 줄과 물에 진 그늘만
+ *  벽은 물 칸이 속한 덩어리에서 그린다 (땅 칸을 다 깐 뒤 — 이웃 칸에 덮이지 않게)
+ */
+function paintSeawall(g: CanvasRenderingContext2D, z: Zone, i0: number, i1: number, j0: number, j1: number, S: (x: number, y: number) => [number, number]) {
+  const wet = (i: number, j: number) => groundAt(z, i, j) === 'water';
+  const land = (i: number, j: number) => { const t = groundAt(z, i, j); return t !== 'water' && t !== 'void'; };
+  const H = 11;
+  const face = (a: [number, number], b: [number, number], lit: boolean, seed: number) => {
+    const [ax, ay] = S(a[0], a[1]), [bx, by] = S(b[0], b[1]);
+    const quad = (z0: number, z1: number, col: string) => { g.beginPath(); g.moveTo(ax, ay + z0); g.lineTo(bx, by + z0); g.lineTo(bx, by + z1); g.lineTo(ax, ay + z1); g.closePath(); g.fillStyle = col; g.fill(); };
+    quad(0, H, lit ? '#8d8a82' : '#6c6a64');
+    quad(0, 2, lit ? '#c4c0b4' : '#a6a298'); // 덮개돌
+    quad(H - 4, H - 1, lit ? '#4e5a4a' : '#3e483c'); // 물때 · 이끼
+    quad(H - 1, H + 1, 'rgba(18,32,44,0.55)'); // 물에 진 벽 그늘
+    g.strokeStyle = lit ? 'rgba(60,58,54,0.5)' : 'rgba(40,38,36,0.5)'; g.lineWidth = 1; // 돌 이음매
+    for (let k = 1; k < 4; k++) { const t = (k + (seed % 2) * 0.5) / 4, x = ax + (bx - ax) * t, y = ay + (by - ay) * t; g.beginPath(); g.moveTo(Math.round(x) + 0.5, y + 2); g.lineTo(Math.round(x) + 0.5, y + (k % 2 ? 6 : H - 4)); g.stroke(); }
+    g.fillStyle = 'rgba(255,255,255,0.55)'; // 벽에 부딪는 물결
+    for (let k = 0; k < 3; k++) { const t = ((seed * 7 + k * 5) % 10) / 10, x = ax + (bx - ax) * t, y = ay + (by - ay) * t + H + 1; g.fillRect(Math.round(x), Math.round(y), 3, 1); }
+  };
+  // 물가 턱돌: 땅 끝을 따라 낮은 화강석 턱 (윗면 · 이쪽을 보는 앞면) — 물이 뒤에 있는 물가도 땅이 높아 보이게
+  const KH = 8, KD = 0.18;
+  const kerb = (pts: [number, number][], front: [number, number][], top: string, side: string) => {
+    const P2 = (q: [number, number], z: number): [number, number] => { const [x, y] = S(q[0], q[1]); return [x, y - z]; };
+    const fill = (qs: [number, number][], col: string) => { g.beginPath(); qs.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fillStyle = col; g.fill(); };
+    fill([...front.map((q) => P2(q, 0)), ...front.slice().reverse().map((q) => P2(q, KH))], side);
+    fill(pts.map((q) => P2(q, KH)), top);
+    g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1; const [x0, y0] = P2(pts[0], KH), [x1, y1] = P2(pts[1], KH); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+  };
+  const shadowBand = (a: [number, number], b: [number, number]) => { const [ax, ay] = S(a[0], a[1]), [bx, by] = S(b[0], b[1]); g.strokeStyle = 'rgba(10,24,36,0.32)'; g.lineWidth = 4; g.beginPath(); g.moveTo(ax, ay - KH - 2); g.lineTo(bx, by - KH - 2); g.stroke(); g.fillStyle = 'rgba(255,255,255,0.5)'; for (let k = 0; k < 2; k++) { const t = 0.2 + k * 0.45; g.fillRect(Math.round(ax + (bx - ax) * t), Math.round(ay + (by - ay) * t - KH - 7), 4, 1); } }; // 물 쪽: 턱 그늘 · 잔물결
+  const lip = (a: [number, number], b: [number, number]) => {
+    shadowBand(a, b);
+    if (a[1] === b[1]) kerb([a, b, [b[0], b[1] + KD], [a[0], a[1] + KD]], [[a[0], a[1] + KD], [b[0], b[1] + KD]], '#cfcbbf', '#9c988e'); // 땅이 앞(+j): 턱의 앞면은 +j
+    else kerb([a, b, [b[0] + KD, b[1]], [a[0] + KD, a[1]]], [[a[0] + KD, a[1]], [b[0] + KD, b[1]]], '#c4c0b4', '#86827a'); // 땅이 앞(+i): 앞면은 +i
+  };
+  for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
+    if (!wet(i, j)) continue;
+    if (land(i, j - 1)) face([i, j], [i + 1, j], true, i * 3 + j); // 땅이 이 물 칸의 뒤(-j): 땅의 앞 왼쪽 면이 보인다
+    if (land(i - 1, j)) face([i, j + 1], [i, j], false, i + j * 5); // 땅이 뒤(-i): 땅의 앞 오른쪽 면
+    if (land(i, j + 1)) lip([i, j + 1], [i + 1, j + 1]); // 땅이 앞(+j): 벽은 땅에 가려 안 보이고 덮개돌 줄만
+    if (land(i + 1, j)) lip([i + 1, j], [i + 1, j + 1]);
+  }
 }
 
 /** 113차 홍콩 전차 선로: 선 하나가 선로 하나 (궤간 1,067 mm ≈ 0.36칸) — 바닥에 박힌 홈 레일 둘과 그 사이의 짙은 길바닥 */

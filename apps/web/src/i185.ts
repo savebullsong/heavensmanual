@@ -9,7 +9,7 @@ export interface T185 {
   /** 다른 권속은 앞 권속을 부른 지 30초 뒤 */
   callWait: string;
   /** 깃털 상품을 고르면 가게 주인이 설명한다 [현실 미스 황 · 지옥 황혼] */
-  fgTalk: Record<'feather' | 'lift' | 'gate' | 'ration' | 'acubus' | 'rebirth' | 'miracle', [string, string]>;
+  fgTalk: Record<'feather' | 'lift' | 'gate' | 'ration' | 'acubus' | 'rebirth' | 'miracle' | 'immig', [string, string]>;
   /** 클라비스 직접 입력 */
   clavisCustom: string; clavisAsk: string; clavisMax: string; clavisBad: string; clavisOk: string;
 }
@@ -27,6 +27,7 @@ export const X185: Record<Lang, T185> = {
       acubus: ['아큐버스예요. 지옥에서만 부를 수 있고 30일 계약이에요. 장검을 들고, 주인 힘의 7~8할로 곁에서 싸워요.', '아큐버스. 지옥에서만 불러. 30일 계약이고, 장검을 들고 네 힘의 7~8할로 곁에서 싸워.'],
       rebirth: ['천국이나 지옥에서 환생 로비를 거치지 않고 곧바로 다시 태어나게 해 줘요.', '천국이든 지옥이든, 환생 로비 줄을 건너뛰고 곧장 다시 태어나.'],
       miracle: ['쓰러진 다른 분이나 권속 · 인형 · 길들인 짐승을 쓰는 분 곁에서 일으켜요. 자기 자신에게는 못 써요. 현실과 지옥에서요.', '쓰러진 남이나 권속 · 인형 · 길들인 짐승을 쓰는 네 곁에서 일으켜. 너 자신한텐 안 먹혀. 현실이랑 지옥에서만.'],
+      immig: ['이민 패스트 트랙이에요. 몇 장 사 두셨다가 가방에서 쓰시면 돼요. 쓸 때 옮겨 갈 도시와 국적, 가져갈 예금을 고르시고요 — 예금은 수수료 없이 옮겨 드리고, 공항에선 전용 심사대로 바로 나가세요. 참, 국적이 어디든 어느 도시에서나 사실 수 있어요. 국적은 일당 · 이자 · 입국 수수료에만 붙어요.', '이민 패스트 트랙. 몇 장 사 두고 가방에서 써. 쓸 때 갈 도시 · 국적 · 들고 갈 예금을 골라. 예금은 수수료 없이 옮겨 주고, 공항에선 전용 심사대로 바로 빠져. 국적이 어디든 어느 도시에서든 살 수 있어.'],
     },
     clavisCustom: '감옥문 열쇠 · 개수 직접 입력', clavisAsk: '열쇠 몇 개를 살까. (1 ~ {max}개)', clavisMax: '최대 {max}개', clavisBad: '1개에서 {max}개 사이로 적어야 한다.', clavisOk: '사기',
   },
@@ -42,6 +43,7 @@ export const X185: Record<Lang, T185> = {
       acubus: ['อคิวบัสค่ะ เรียกได้ในนรกเท่านั้น สัญญา 30 วัน ถือดาบยาว สู้ข้างกายด้วยพลัง 70–80% ของเจ้านายค่ะ', 'อคิวบัส เรียกได้แค่ในนรก สัญญา 30 วัน ถือดาบยาว สู้ข้างตัวด้วยพลัง 70–80% ของเจ้า'],
       rebirth: ['ทำให้เกิดใหม่ได้ทันทีจากสวรรค์หรือนรก โดยไม่ต้องผ่านล็อบบี้เกิดใหม่ค่ะ', 'จะสวรรค์หรือนรกก็ตาม ข้ามคิวล็อบบี้เกิดใหม่แล้วเกิดใหม่ทันที'],
       miracle: ['ปลุกผู้อื่น ภูตรับใช้ หุ่นเชิด หรือสัตว์ที่เลี้ยงไว้ที่ล้มอยู่ให้ลุกขึ้นข้างกายผู้ใช้ค่ะ ใช้กับตัวเองไม่ได้ ใช้ได้ในโลกจริงและนรกค่ะ', 'ปลุกคนอื่น ภูตรับใช้ หุ่นเชิด หรือสัตว์เลี้ยงที่ล้มให้ลุกข้างตัวเจ้า ใช้กับตัวเองไม่ได้ ได้แค่โลกจริงกับนรก'],
+      immig: ['ฟาสต์แทร็กย้ายถิ่นค่ะ ซื้อเก็บไว้หลายใบได้ แล้วใช้จากกระเป๋า ตอนใช้ให้เลือกเมืองที่จะย้ายไป สัญชาติ และเงินฝากที่จะเอาไปด้วย เงินฝากโอนให้ไม่เสียค่าธรรมเนียม ที่สนามบินออกทางช่องตรวจพิเศษได้เลย อ้อ ถือสัญชาติอะไรก็อยู่เมืองไหนก็ได้นะคะ สัญชาติมีผลแค่ค่าแรง ดอกเบี้ย และค่าธรรมเนียมเข้าเมืองค่ะ', 'ฟาสต์แทร็กย้ายถิ่น ซื้อเก็บไว้แล้วใช้จากกระเป๋า ตอนใช้เลือกเมือง สัญชาติ เงินฝากที่จะเอาไป เงินฝากโอนให้ฟรี ที่สนามบินเดินออกช่องพิเศษได้เลย สัญชาติไหนก็อยู่ได้ทุกเมือง'],
     },
     clavisCustom: 'กุญแจประตูคุก · ใส่จำนวนเอง', clavisAsk: 'จะซื้อกุญแจกี่ดอก (1 ~ {max} ดอก)', clavisMax: 'สูงสุด {max} ดอก', clavisBad: 'ต้องใส่ระหว่าง 1 ถึง {max} ดอก', clavisOk: 'ซื้อ',
   },
@@ -57,6 +59,7 @@ export const X185: Record<Lang, T185> = {
       acubus: ['The Accubus. She can only be called in Hell, on a 30-day contract. She bears a longsword and fights at your side with 70–80% of your strength.', 'Accubus. Hell only. Thirty days. Longsword, fights beside you at seventy, eighty percent of what you’ve got.'],
       rebirth: ['It lets you be reborn at once from Heaven or Hell, without going through the rebirth lobby.', 'Heaven or Hell, you skip the rebirth lobby queue and come straight back.'],
       miracle: ['It raises another fallen person, a familiar, a puppet or a tamed beast at the user’s side. It can’t be used on yourself — Earth and Hell only.', 'Raises someone else, a familiar, a puppet or a tamed beast right beside you. Not on yourself. Earth and Hell only.'],
+      immig: ['The immigration fast track. Buy a few and use one from your bag. When you do, pick the city you’re moving to, your nationality and the savings you’ll bring — the savings move with no fee, and at the airport you walk straight through the dedicated desk. And whatever your nationality, you can live in any city. Nationality only touches your wage, interest and entry fees.', 'Immigration fast track. Stock up, use one from the bag. Pick the city, your nationality, the savings you’re taking — moved free, and you skip the queue at the airport. Any nationality can live in any city.'],
     },
     clavisCustom: 'Prison-gate keys · enter amount', clavisAsk: 'How many keys? (1 – {max})', clavisMax: 'Max {max}', clavisBad: 'Enter between 1 and {max} keys.', clavisOk: 'Buy',
   },

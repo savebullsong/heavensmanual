@@ -1,5 +1,6 @@
 // 거리의 작은 것들 (점으로 직접 그린다): 전봇대·산프라품(정령의 집)·세워 둔 오토바이·화분·쓰레기통·울타리
 // 모두 1배 그림(거리·건물과 같은 밀도). 화면 근처만 그렸다가 멀어지면 버린다 (world.stream)
+import { cityTreePic } from './citytree.ts';
 import { captureText, textLayer, type TextLayer } from './textlayer.ts';
 import { HEAVEN_PROPS, heavenProp } from './heavenworld.ts';
 import { drawTableSet, drawCart } from './isoprop.ts';
@@ -37,6 +38,7 @@ export function streetProp(kind: string, v: number, o = 0, night = false, hell =
   let out: PropPic;
   if (kind.startsWith('ny')) { const np = nycProp(kind, v, o, night); if (np) { cache.set(key, np); return np; } } // 187차 뉴욕 소품
   if (kind[0] === 'k' && kind.length > 3) { const sp = seoulProp(kind, v, o, night); if (sp) { cache.set(key, sp); return sp; } } // 57차 강남 소품
+  if (kind === 'ctree') { const tp = cityTreePic(o === 1 || o === 2 ? 'hk' : 'bkk', v, { harbour: o === 2 }); if (tp) return tp; } // 203차 거리 꾸밈 가로수 (o: 0 방콕 · 1 홍콩 · 2 홍콩 부두) — 철마다 그림이 달라 여기선 담아 두지 않는다 (citytree 가 달마다 담는다)
   if (kind === 'pole') {
     // 콘크리트 전봇대: 가로대·애자·변압기 통, 아래로 처진 전선 뭉치
     out = pic(40, 124, 20, 120, (R) => {

@@ -113,7 +113,8 @@ export function interactive(b: Building) {
   return b.cat === 'ujusae' || !!b.citytop || !!mainPoi(b);
 }
 /** 간판·이름표에 쓰는 이름 (누를 수 없는 건물은 빈칸) */
-const LMK164: Record<string, Record<Lang, string>> = { arc: { ko: '개선문', th: 'ประตูชัยฝรั่งเศส', en: 'Arc de Triomphe' }, grandpalais: { ko: '그랑 팔레', th: 'กรองด์ปาเล', en: 'Grand Palais' }, nywedge: { ko: '쐐기 빌딩', th: 'ตึกรูปลิ่ม', en: 'The Wedge Building' } }; // 195차 매디슨스퀘어 쐐기 빌딩 (실제 이름 대신)
+// 203차 hkstation: 홍콩 물가 컨테이너 바 (지어낸 이름)
+const LMK164: Record<string, Record<Lang, string>> = { hkstation: { ko: '시프런트 덱', th: 'ซีฟรอนต์ เด็ค', en: 'Seafront Deck' }, arc: { ko: '개선문', th: 'ประตูชัยฝรั่งเศส', en: 'Arc de Triomphe' }, grandpalais: { ko: '그랑 팔레', th: 'กรองด์ปาเล', en: 'Grand Palais' }, nywedge: { ko: '쐐기 빌딩', th: 'ตึกรูปลิ่ม', en: 'The Wedge Building' } }; // 195차 매디슨스퀘어 쐐기 빌딩 (실제 이름 대신)
 export function buildingName(b: Building, l: Lang): string {
   if (b.citytop) return X158[l].roofName[b.citytop]; // 158차 옥상 전망대
   const lm = (b as { lmk?: string }).lmk; // 164차 파리 명소 (택시 행선지)

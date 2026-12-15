@@ -87,7 +87,7 @@ export const X187: Record<Lang, NyStrings> = {
       '팁은 20%가 기본이에요. 15%면 기사가 한숨 쉬어요.',
       '겨울엔 눈이 와도 사람들이 안 멈춰요. 커피 들고 그냥 걸어요.',
       '밤에 공원 가로질러 가지 마세요. 혼자 떠드는 사람은 대개 괜찮은데, 조용히 다가오는 사람은 아니에요.',
-      '저 위에 물탱크 보이죠? 나무로 만든 거예요. 아직도 저걸로 물을 받아요.',
+      '뉴욕 옥상엔 아직도 나무로 짠 둥근 물탱크가 서 있어요. 백 년 된 방식인데, 그 물로 씻고 마셔요.', // 203차: 가리키지 않고 무엇인지 알게
     ],
     apSign: '뉴욕 국제공항', immigSign: '출국 심사', taxiSign: '택시 TAXI',
     names: {
@@ -243,7 +243,7 @@ export const X187: Record<Lang, NyStrings> = {
       'ทิปพื้นฐานคือ 20% ถ้าให้ 15% คนขับจะถอนหายใจ',
       'หน้าหนาวหิมะตก คนก็ไม่หยุดนะ ถือกาแฟเดินต่อไปเฉยเลย',
       'กลางคืนอย่าเดินตัดสวน คนที่พูดคนเดียวส่วนใหญ่ไม่เป็นไร แต่คนที่เดินเข้ามาเงียบ ๆ น่ะไม่ใช่',
-      'เห็นถังน้ำบนหลังคาไหม ทำจากไม้นะ ทุกวันนี้ยังใช้เก็บน้ำอยู่เลย',
+      'บนดาดฟ้าในนิวยอร์กยังมีถังน้ำไม้ทรงกลมตั้งอยู่นะครับ วิธีเก่าร้อยปี แต่ยังใช้น้ำนั้นอาบและดื่มกันอยู่',
     ],
     apSign: 'ท่าอากาศยานนานาชาตินิวยอร์ก', immigSign: 'ตรวจคนเข้าเมืองขาออก', taxiSign: 'แท็กซี่ TAXI',
     names: {
@@ -399,7 +399,7 @@ export const X187: Record<Lang, NyStrings> = {
       'Twenty percent is the standard tip. Fifteen and the driver sighs.',
       'In winter it snows and nobody stops. They just walk with their coffee.',
       'Don’t cut through the park at night. The ones talking to themselves are usually fine. The quiet ones walking toward you aren’t.',
-      'See the tank up on the roof? It’s wood. They still store water in those.',
+      'New York roofs still have round wooden water tanks on them. A hundred-year-old system, and people still wash and drink from them.',
     ],
     apSign: 'New York International Airport', immigSign: 'Departures — Passport Control', taxiSign: 'TAXI',
     names: {

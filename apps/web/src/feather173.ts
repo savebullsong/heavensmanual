@@ -9,10 +9,10 @@ import type { Lang } from './i18n.ts';
 import { lang } from './i18n.ts';
 import * as net from './net.ts';
 
-export type FGood = 'feather' | 'lift' | 'gate' | 'ration' | 'acubus' | 'rebirth' | 'miracle';
+export type FGood = 'feather' | 'lift' | 'gate' | 'ration' | 'acubus' | 'rebirth' | 'miracle' | 'immig';
 export type MercKind = 'gate' | 'ration' | 'acubus';
 export const MERC_KINDS: MercKind[] = ['gate', 'ration', 'acubus'];
-export const FGOODS: FGood[] = ['feather', 'lift', 'gate', 'ration', 'acubus', 'rebirth', 'miracle'];
+export const FGOODS: FGood[] = ['feather', 'lift', 'gate', 'ration', 'acubus', 'rebirth', 'miracle', 'immig']; // 203차 이민 패스트 트랙 (현실 가게에서만 보인다)
 export const isMerc = (g: string): g is MercKind => g === 'gate' || g === 'ration' || g === 'acubus';
 /** 181차 권속 계약 번호: 'gate~a1b2c3' (예전 계약은 'gate' 그대로) — 같은 권속도 여러 계약 */
 export const isCid = (s: string): boolean => /^(gate|ration|acubus)(~[a-z0-9]{1,12})?$/.test(s);
@@ -23,15 +23,17 @@ export interface FMerc { name: string; until: number; kind: MercKind; hp: number
 export interface FState {
   ok: boolean; error?: string;
   n: number; lift: number; miracle: number; rebirth: number;
+  /** 203차 이민 패스트 트랙 (장) */
+  immig: number;
   /** 181차 계약 번호 → 계약 */
   mercs: Record<string, FMerc>;
   admin: boolean; sale: boolean; now: number;
-  price: { lift: number; liftN: number; gate: number; ration: number; acubus: number; rebirth: number; miracle: number; days: number };
+  price: { lift: number; liftN: number; gate: number; ration: number; acubus: number; rebirth: number; miracle: number; immig: number; days: number };
   dup?: boolean; have?: number; need?: number; found?: number | null;
   /** 181차 방금 산 계약의 번호 */
   cid?: string;
 }
-export const F_PRICE: FState['price'] = { lift: 20, liftN: 10, gate: 100, ration: 120, acubus: 150, rebirth: 100, miracle: 5, days: 30 };
+export const F_PRICE: FState['price'] = { lift: 20, liftN: 10, gate: 100, ration: 120, acubus: 150, rebirth: 100, miracle: 5, immig: 50, days: 30 };
 /** 권속의 몫: 내 공격 · 방어의 7할 (177차: 체력은 따로 — mercHpOf) · 181차: 계약마다 7~8할 (FMerc.pw) — 이것은 모를 때의 값 */
 export const MERC_SHARE = 0.75;
 export const MERC_PW: [number, number] = [0.7, 0.8];
@@ -85,7 +87,7 @@ const M = (o: MercLines) => o;
 export const X173: Record<Lang, T173> = {
   ko: {
     tab: '깃털 상품', bagTab: '깃털', mine: '우주새 깃털 {n}개', loading: '우주새가 장부를 펼치는 중…',
-    name: { feather: '우주새 깃털', lift: '지옥 엘리베이터 이용권 10장', gate: '관문 서큐버스 권속', ration: '배급 서큐버스 권속', acubus: '아큐버스 권속', rebirth: '즉시 환생권', miracle: '부활의 기적' },
+    name: { feather: '우주새 깃털', lift: '지옥 엘리베이터 이용권 10장', gate: '관문 서큐버스 권속', ration: '배급 서큐버스 권속', acubus: '아큐버스 권속', rebirth: '즉시 환생권', miracle: '부활의 기적', immig: '이민 패스트 트랙' },
     desc: {
       feather: '우주새의 장부에 적히는 깃털. 깃털 상품은 이것으로만 산다.',
       lift: '지옥에서 쓰면 관리자 엘리베이터가 곁에 내려앉는다. 가 본 층 어디로든 · 한 번에 한 장.',
@@ -94,6 +96,7 @@ export const X173: Record<Lang, T173> = {
       acubus: '지옥에서만 소환할 수 있다 · 30일 · 무기: 장검. 내 능력치의 7~8할로 곁에서 싸운다. 체력은 계약마다 다르다. 내 영격 · 공격 · 방어에 따라 강해지거나 약해진다.',
       rebirth: '천국 · 지옥에서 환생 로비를 거치지 않고 바로 다시 태어난다.',
       miracle: '쓰러진 다른 사람 · 권속 · 인형 · 길들인 짐승을 쓰는 사람의 곁에서 일으킨다. 나에게는 쓸 수 없다. 현실 · 지옥.',
+      immig: '현실에서만 · 가방에서 쓴다. 옮겨 갈 도시 · 국적 · 옮길 예금을 고르면, 예금은 수수료 없이 그 도시 통장으로 옮기고 전용 심사대로 바로 떠난다 (입국 수수료 포함). 국적과 상관없이 어느 도시에서든 살 수 있다.',
     },
     price: '깃털 {n}', soon: '준비 중', adminFree: '관리자 · 무료로 받기', adminQty: '깃털 {n}개 받기', adminGot: '깃털 {n}개를 받았다. (시험용)',
     shopLine: {
@@ -186,7 +189,7 @@ export const X173: Record<Lang, T173> = {
   },
   th: {
     tab: 'สินค้าขนนก', bagTab: 'ขนนก', mine: 'ขนนกจักรวาล {n} เส้น', loading: 'นกจักรวาลกำลังเปิดสมุดบัญชี…',
-    name: { feather: 'ขนนกจักรวาล', lift: 'บัตรลิฟต์นรก 10 ใบ', gate: 'ภูตรับใช้ซัคคิวบัสประตูด่าน', ration: 'ภูตรับใช้ซัคคิวบัสแจกปันส่วน', acubus: 'ภูตรับใช้แอคคิวบัส', rebirth: 'บัตรเกิดใหม่ทันที', miracle: 'ปาฏิหาริย์คืนชีพ' },
+    name: { feather: 'ขนนกจักรวาล', lift: 'บัตรลิฟต์นรก 10 ใบ', gate: 'ภูตรับใช้ซัคคิวบัสประตูด่าน', ration: 'ภูตรับใช้ซัคคิวบัสแจกปันส่วน', acubus: 'ภูตรับใช้แอคคิวบัส', rebirth: 'บัตรเกิดใหม่ทันที', miracle: 'ปาฏิหาริย์คืนชีพ', immig: 'ฟาสต์แทร็กย้ายถิ่น' },
     desc: {
       feather: 'ขนนกที่จดไว้ในสมุดบัญชีของนกจักรวาล ใช้ซื้อสินค้าขนนกได้อย่างเดียว',
       lift: 'ใช้ในนรกแล้วลิฟต์ของผู้คุมจะลงมาข้างตัว ไปชั้นไหนก็ได้ที่เคยไป · ครั้งละหนึ่งใบ',
@@ -195,6 +198,7 @@ export const X173: Record<Lang, T173> = {
       acubus: 'เรียกได้ในนรกเท่านั้น · 30 วัน · อาวุธ: ดาบยาว สู้ข้างกายด้วยความสามารถ 70–80% ของเรา พลังชีวิตต่างกันไปในแต่ละสัญญา และแข็งแกร่งขึ้นหรืออ่อนลงตามระดับวิญญาณ พลังโจมตี และพลังป้องกันของเรา',
       rebirth: 'เกิดใหม่ทันทีจากสวรรค์หรือนรก โดยไม่ต้องผ่านล็อบบี้เกิดใหม่',
       miracle: 'ปลุกผู้อื่น ภูตรับใช้ หุ่นเชิด และสัตว์ที่เลี้ยงไว้ที่ล้มอยู่ให้ลุกขึ้นข้างกายผู้ใช้ ใช้กับตัวเองไม่ได้ · โลกจริงและนรก',
+      immig: 'ใช้ได้ในโลกจริงเท่านั้น · ใช้จากกระเป๋า เลือกเมืองที่จะย้ายไป สัญชาติ และเงินฝากที่จะโอน เงินฝากโอนเข้าบัญชีเมืองนั้นโดยไม่เสียค่าธรรมเนียม แล้วออกเดินทางผ่านช่องตรวจพิเศษทันที (รวมค่าธรรมเนียมเข้าประเทศ) อยู่เมืองไหนก็ได้ไม่ว่าจะถือสัญชาติอะไร',
     },
     price: 'ขนนก {n}', soon: 'เร็วๆ นี้', adminFree: 'ผู้ดูแล · รับฟรี', adminQty: 'รับขนนก {n} เส้น', adminGot: 'ได้รับขนนก {n} เส้น (ทดสอบ)',
     shopLine: {
@@ -287,7 +291,7 @@ export const X173: Record<Lang, T173> = {
   },
   en: {
     tab: 'Feather goods', bagTab: 'Feathers', mine: '{n} Cosmic Bird feathers', loading: 'The Cosmic Bird is opening its ledger…',
-    name: { feather: 'Cosmic Bird feather', lift: 'Hell elevator pass ×10', gate: 'Gate Succubus familiar', ration: 'Ration Succubus familiar', acubus: 'Accubus familiar', rebirth: 'Instant rebirth pass', miracle: 'Miracle of Resurrection' },
+    name: { feather: 'Cosmic Bird feather', lift: 'Hell elevator pass ×10', gate: 'Gate Succubus familiar', ration: 'Ration Succubus familiar', acubus: 'Accubus familiar', rebirth: 'Instant rebirth pass', miracle: 'Miracle of Resurrection', immig: 'Immigration fast track' },
     desc: {
       feather: 'A feather written into the Cosmic Bird’s ledger. Feather goods can only be bought with these.',
       lift: 'Use it in Hell and the wardens’ elevator settles beside you. Any floor you have visited · one pass per ride.',
@@ -296,6 +300,7 @@ export const X173: Record<Lang, T173> = {
       acubus: 'Summoned in Hell only · 30 days · weapon: longsword. Fights beside you at 70–80% of your abilities. Health differs with each contract. Grows stronger or weaker with your soul rank, attack and defence.',
       rebirth: 'Be reborn straight from Heaven or Hell without passing through the rebirth lobby.',
       miracle: 'Raises another fallen player, a familiar, a puppet or a tamed beast at the user’s side. Cannot be used on yourself. Earth and Hell.',
+      immig: 'Earth only · used from your bag. Pick the city to move to, your nationality and the savings to bring — savings move to that city’s bank with no fee and you leave at once through the dedicated desk (entry fee included). You can live in any city whatever your nationality.',
     },
     price: '{n} feathers', soon: 'Coming soon', adminFree: 'Admin · take for free', adminQty: 'Take {n} feathers', adminGot: 'Received {n} feathers. (test)',
     shopLine: {
@@ -392,7 +397,7 @@ export const t173 = (): T173 => X173[lang()];
 // ───────── 장부 (서버 · 시험용) ─────────
 const MOCK = (() => { try { return import.meta.env.DEV && new URLSearchParams(location.search).has('fmock'); } catch { return false; } })();
 const MOCK_KEY = 'hm.fmock.v1';
-interface MockBook { n: number; lift: number; miracle: number; rebirth: number; mercs: Record<string, Partial<FMerc> & { name: string; until: number }>; found?: number; nonces: string[] }
+interface MockBook { n: number; lift: number; miracle: number; rebirth: number; immig?: number; mercs: Record<string, Partial<FMerc> & { name: string; until: number }>; found?: number; nonces: string[] }
 function mockLoad(): MockBook { try { const v = JSON.parse(localStorage.getItem(MOCK_KEY) ?? 'null'); if (v && typeof v.n === 'number') return { nonces: [], ...v }; } catch { /* 새로 */ } return { n: 0, lift: 0, miracle: 0, rebirth: 0, mercs: {}, nonces: [] }; }
 const mockCid = (k: MercKind) => `${k}~${Math.random().toString(36).slice(2, 8).padEnd(6, '0')}`;
 const mockRoll = (k: MercKind, name: string, until: number) => ({ kind: k, name, until, hp: +(MERC_VIG[0] + Math.random() * (MERC_VIG[1] - MERC_VIG[0])).toFixed(3), pw: +(MERC_PW[0] + Math.random() * (MERC_PW[1] - MERC_PW[0])).toFixed(3) });
@@ -400,7 +405,7 @@ function mockSave(b: MockBook) { try { localStorage.setItem(MOCK_KEY, JSON.strin
 function mockState(b: MockBook): FState & Record<string, unknown> {
   const now = Date.now(), mercs: FState['mercs'] = {};
   for (const [k, m] of Object.entries(b.mercs)) if (m && isCid(k) && m.until > now - 14 * 86400e3) mercs[k] = { name: m.name, until: m.until, kind: m.kind ?? kindOf(k), hp: m.hp ?? 1, pw: m.pw ?? MERC_SHARE }; // 174차: 끝난 계약도 준다 (r181: 끝난 지 2주까지)
-  return { ok: true, n: b.n, lift: b.lift, miracle: b.miracle, rebirth: b.rebirth, mercs, admin: true, sale: false, now, price: F_PRICE, found: b.found ?? null } as FState & Record<string, unknown>;
+  return { ok: true, n: b.n, lift: b.lift, miracle: b.miracle, rebirth: b.rebirth, immig: b.immig ?? 0, mercs, admin: true, sale: false, now, price: F_PRICE, found: b.found ?? null } as FState & Record<string, unknown>;
 }
 function mockCall(fn: net.FeatherFn, a: Record<string, unknown>): Record<string, unknown> {
   const b = mockLoad();
@@ -415,7 +420,7 @@ function mockCall(fn: net.FeatherFn, a: Record<string, unknown>): Record<string,
     const n = isMerc(what) ? 1 : q;
     if (b.n < cost * n) return { ok: false, error: 'feather', have: b.n, need: cost * n };
     b.n -= cost * n;
-    if (what === 'lift') b.lift += 10 * n; else if (what === 'miracle') b.miracle += n; else if (what === 'rebirth') b.rebirth += n;
+    if (what === 'lift') b.lift += 10 * n; else if (what === 'miracle') b.miracle += n; else if (what === 'rebirth') b.rebirth += n; else if (what === 'immig') b.immig = (b.immig ?? 0) + n;
     else if (isMerc(what)) { // 181차: 살 때마다 새 계약 (번호 · 체력 몫 · 숨은 성능을 새로)
       const nm = String(a.p_name ?? '').trim(); if (!nm || [...nm].length > 12 || /[<>{}\\]/.test(nm)) { b.n += cost; return { ok: false, error: 'name' }; }
       if (Object.values(b.mercs).filter((m) => m.until > Date.now()).length >= 30) { b.n += cost; return { ok: false, error: 'many' }; }
@@ -438,11 +443,13 @@ function mockCall(fn: net.FeatherFn, a: Record<string, unknown>): Record<string,
   }
   if (fn === 'hm_feather_discard') { // 181차 버리기 (우주새 깃털 자체는 못 버린다)
     if (what === 'lift' || what === 'miracle' || what === 'rebirth') { const n = Math.min(q, b[what]); if (n < 1) return { ok: false, error: 'none' }; b[what] -= n; }
+    else if (what === 'immig') { const n = Math.min(q, b.immig ?? 0); if (n < 1) return { ok: false, error: 'none' }; b.immig = (b.immig ?? 0) - n; }
     else if (isCid(what) && b.mercs[what]) delete b.mercs[what];
     else return { ok: false, error: 'bad' };
     mockSave(b); return mockState(b);
   }
   if (fn === 'hm_feather_use') {
+    if (what === 'immig') { if ((b.immig ?? 0) <= 0) return { ok: false, error: 'none' }; b.immig = (b.immig ?? 0) - 1; mockSave(b); return mockState(b); }
     if (what !== 'lift' && what !== 'miracle' && what !== 'rebirth') return { ok: false, error: 'bad' };
     if (b[what] <= 0) return { ok: false, error: 'none' };
     b[what]--; mockSave(b); return mockState(b);
@@ -489,7 +496,7 @@ function norm(d: Record<string, unknown>): FState {
   }
   const pr = (d.price && typeof d.price === 'object' ? d.price : {}) as Record<string, unknown>;
   const price = { ...F_PRICE }; for (const k of Object.keys(F_PRICE) as (keyof typeof F_PRICE)[]) if (Number(pr[k]) > 0) price[k] = Number(pr[k]);
-  return { ok: d.ok !== false, error: typeof d.error === 'string' ? d.error : undefined, n: num(d.n), lift: num(d.lift), miracle: num(d.miracle), rebirth: num(d.rebirth), mercs, admin: !!d.admin, sale: !!d.sale, now: Number(d.now) || Date.now(), price, dup: !!d.dup, have: d.have === undefined ? undefined : num(d.have), need: d.need === undefined ? undefined : num(d.need), found: d.found === null || d.found === undefined ? null : Number(d.found), cid: typeof d.cid === 'string' && isCid(d.cid) ? d.cid : undefined };
+  return { ok: d.ok !== false, error: typeof d.error === 'string' ? d.error : undefined, n: num(d.n), lift: num(d.lift), miracle: num(d.miracle), rebirth: num(d.rebirth), immig: num(d.immig), mercs, admin: !!d.admin, sale: !!d.sale, now: Number(d.now) || Date.now(), price, dup: !!d.dup, have: d.have === undefined ? undefined : num(d.have), need: d.need === undefined ? undefined : num(d.need), found: d.found === null || d.found === undefined ? null : Number(d.found), cid: typeof d.cid === 'string' && isCid(d.cid) ? d.cid : undefined };
 }
 async function call(fn: net.FeatherFn, args: Record<string, unknown> = {}): Promise<FState> {
   const d = MOCK ? mockCall(fn, args) : await net.featherRpc(fn, args);
@@ -508,7 +515,7 @@ export async function fMe(maxAge = 0): Promise<FState> {
 let nseq = 0;
 const nonce = () => `${Date.now().toString(36)}${(nseq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 export function fBuy(what: FGood, qty = 1, name?: string): Promise<FState> { return call('hm_feather_buy', { p_what: what, p_qty: qty, p_name: name ?? null, p_nonce: nonce() }); }
-export function fUse(what: 'lift' | 'miracle' | 'rebirth'): Promise<FState> { return call('hm_feather_use', { p_what: what, p_nonce: nonce() }); }
+export function fUse(what: 'lift' | 'miracle' | 'rebirth' | 'immig'): Promise<FState> { return call('hm_feather_use', { p_what: what, p_nonce: nonce() }); }
 export function fFound(where: string): Promise<FState> { return call('hm_feather_found', { p_where: where.slice(0, 24) }); }
 /** 181차 권속 계약: 연장하기(30일 · 그 권속의 값) · 새 이름짓기 · 깃털 상품 버리기 (우주새 깃털 자체는 못 버린다) */
 export function fExtend(cid: string): Promise<FState> { return call('hm_merc_extend', { p_cid: cid, p_nonce: nonce() }); }
@@ -611,6 +618,32 @@ function drawIcon(k: FGood): HTMLCanvasElement {
     g.strokeStyle = '#c08a2a'; g.lineWidth = 1; g.beginPath(); g.moveTo(-10, -3); g.lineTo(-5, 1); g.lineTo(-1, -4); g.lineTo(3, 1); g.lineTo(8, -4); g.lineTo(11, -1); g.stroke();
     g.restore();
     for (const [x, y, r] of [[20, 20, 5], [78, 28, 4], [72, 80, 3.4]] as const) star(g, x, y, r, 0.9);
+  } else if (k === 'immig') { // 203차 이민 패스트 트랙: 남색 여권 · 금박 문장 · 비스듬히 찍힌 붉은 도장 · 위로 날아오르는 비행기
+    glow(g, 50, 50, 40, 'rgba(150,190,255,.28)');
+    g.save(); g.translate(46, 52); g.rotate(-0.14);
+    g.fillStyle = 'rgba(10,14,30,.35)'; g.fillRect(-22, -28, 48, 62);
+    const pg = g.createLinearGradient(-24, -30, 24, 30); pg.addColorStop(0, '#2a3f78'); pg.addColorStop(1, '#141f44');
+    g.fillStyle = pg; g.strokeStyle = '#0a1028'; g.lineWidth = 1.4;
+    g.beginPath(); g.roundRect(-24, -30, 46, 60, 4); g.fill(); g.stroke();
+    g.fillStyle = '#e8e2cf'; g.fillRect(19, -27, 3, 54); // 속지 가장자리
+    g.strokeStyle = '#d9b45a'; g.lineWidth = 1.6; g.beginPath(); g.arc(-1, -4, 10, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(-1, -14); g.lineTo(-1, 6); g.moveTo(-11, -4); g.lineTo(9, -4); g.stroke();
+    g.beginPath(); g.ellipse(-1, -4, 4.5, 10, 0, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#d9b45a'; g.fillRect(-13, 14, 24, 2.4); g.fillRect(-9, 19, 16, 1.8);
+    g.restore();
+    g.save(); g.translate(64, 66); g.rotate(0.32); // 도장
+    g.strokeStyle = 'rgba(214,40,52,.92)'; g.lineWidth = 2.2; g.beginPath(); g.ellipse(0, 0, 15, 10, 0, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 1; g.beginPath(); g.ellipse(0, 0, 11.5, 7, 0, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = 'rgba(214,40,52,.92)'; g.font = '900 8px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FAST', 0, 0.5);
+    g.restore();
+    g.save(); g.translate(72, 22); g.rotate(-0.6); // 비행기
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#2a3f78'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(-12, 0); g.lineTo(10, -1.6); g.quadraticCurveTo(14, 0, 10, 1.6); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(0, -1); g.lineTo(-5, -10); g.lineTo(-1.5, -10); g.lineTo(5, -1); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(0, 1); g.lineTo(-5, 10); g.lineTo(-1.5, 10); g.lineTo(5, 1); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(-10, -0.5); g.lineTo(-13, -5); g.lineTo(-11, -5); g.lineTo(-7, -0.5); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.2; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(40, 40); g.quadraticCurveTo(52, 30, 64, 28); g.stroke(); g.setLineDash([]);
   } else if (k === 'miracle') {
     glow(g, 48, 48, 44, 'rgba(255,236,170,.55)');
     g.strokeStyle = 'rgba(255,230,150,.75)'; g.lineWidth = 1.4;

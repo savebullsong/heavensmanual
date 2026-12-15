@@ -1254,7 +1254,7 @@ function drawAirportWalls(g: CanvasRenderingContext2D, P: (x: number, y: number,
     const y0 = H - 4.3, y2 = H - 1.4;
     onL(y0, y2, 38, 62, '#1c2030'); onL(y0, y2, 61, 63, gold); onL(y0, y2, 37, 38, gold);
     const [tx, ty] = P(1, (y0 + y2) / 2, 57);
-    g.save(); g.translate(tx, ty); g.transform(1, -0.5, 0, 1, 0, 0); g.fillStyle = bkk ? '#f2d27a' : '#ffffff'; g.font = '700 7px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(bkk ? 'แลกเงิน  EXCHANGE' : hk ? '找換  EXCHANGE' : pa ? 'CHANGE  EXCHANGE' : ny ? 'CURRENCY EXCHANGE' : '환전  EXCHANGE', 0, 0); // 187차 뉴욕은 영어 한 줄 g.restore();
+    g.save(); g.translate(tx, ty); g.transform(1, -0.5, 0, 1, 0, 0); g.fillStyle = bkk ? '#f2d27a' : '#ffffff'; g.font = '700 7px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(bkk ? 'แลกเงิน  EXCHANGE' : hk ? '找換  EXCHANGE' : pa ? 'CHANGE  EXCHANGE' : ny ? 'CURRENCY EXCHANGE' : '환전  EXCHANGE', 0, 0); g.restore(); // 187차 뉴욕은 영어 한 줄 · 203차: 주석에 먹혀 빠졌던 restore — 시세판 통화 줄 · 빛 숫자 · 천장 조명이 허공으로 밀려 그려졌다
     const cur = bkk ? ['KRW', 'USD', 'JPY'] : hk ? ['THB', 'KRW', 'USD'] : pa ? ['USD', 'GBP', 'THB'] : ['THB', 'USD', 'JPY'];
     cur.forEach((c, r) => {
       const z = 49 - r * 4.6, [cx, cy] = P(1, y2 - 0.25, z);

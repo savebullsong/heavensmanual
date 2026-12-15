@@ -70,6 +70,8 @@ export interface Building {
   glass?: 1;
   /** 174차 파리: 실제로 드나드는 문이 있는 면(L = j0+d 쪽 · R = i0+w 쪽)과 그 면의 몇째 칸 — 그림의 문 · 문 아이콘을 여기에 (예전엔 그림의 문이 무작위 칸이라 문 아이콘과 어긋났다) */
   frDoor?: ['L' | 'R', number] | null;
+  /** 203차: 문 아이콘이 서는 칸(buildingFront)을 마주한 앞 면의 칸 — 1층 그림의 그 칸에 현관(로비)을 그린다 (null: 앞 두 면에 문이 없다) */
+  door?: ['L' | 'R', number] | null;
 }
 /** 지옥: 초가집 · 감옥 · 뼈집 · 대형 짐승 시체 · 뼈 무더기 · 내장 더미 */
 export type HellBuildKind = 'thatch' | 'prison' | 'bonehouse' | 'carcass' | 'bonepile' | 'guts' | 'butcher' | 'stall' | 'burnt' | 'idol' | 'smithy' | 'maskhouse' | 'puppetshop' | 'mineshaft' | 'puppetidol' | 'mirrorhall' | 'cellblock' | 'chaingiant' | 'hunthut' | 'clockhouse' | 'kennel' | 'oldpost' | 'junkyard' | 'library' | 'flaghall' | 'demontemple' | 'apostle' | 'lordstatue' | 'dragonbones' | 'edgeseat' | 'rothall' | 'bookstack' | 'palaceruin' | 'abyssshard' | 'sealstair' | 'navewall' | 'navepillar' | 'pew' | 'hymnorgan' | 'navedoor' | 'bakehouse' | 'ration' | 'ovenrow' | 'naveladder' | 'well14' | 'capsule'; // 145차 찬송의 대회당 안쪽 (무너진 벽 · 기둥 · 신도석 · 확성기 오르간 · 나가는 문) · // 34차 smithy = 4층 칼드렉의 대장간 · 43차 5층: 안과 밖이 다른 집 · 인형술사 마리의 공방
@@ -565,6 +567,14 @@ export function decodeZone(json: {
   return fz;
 }
 
+/** 203차: 문 앞 칸이 붙은 앞 면의 칸 (파리 parisDoors 와 같은 셈 — 바로 앞이 막혀 한 칸 더 나간 칸도) · 뒤쪽 두 면이면 null */
+export function doorBay(z: Zone, b: Building): ['L' | 'R', number] | null {
+  const f = buildingFront(z, b);
+  if (!f) return null;
+  if ((f[1] === b.j0 + b.d || f[1] === b.j0 + b.d + 1) && f[0] >= b.i0 && f[0] < b.i0 + b.w) return ['L', f[0] - b.i0];
+  if ((f[0] === b.i0 + b.w || f[0] === b.i0 + b.w + 1) && f[1] >= b.j0 && f[1] < b.j0 + b.d) return ['R', f[1] - b.j0];
+  return null;
+}
 /** 174차 파리: 건물마다 실제 문 앞 칸(buildingFront)이 앞 두 면 가운데 어디에 붙어 있는지 — 그 칸에만 문을 그린다 (뒤쪽 면이면 그림의 문 없음) */
 export function parisDoors(z: Zone) {
   for (const b of z.buildings) {

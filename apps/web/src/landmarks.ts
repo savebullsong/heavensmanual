@@ -278,7 +278,7 @@ export function parkSignCanvas(text: string, sub: string): Pic {
 // ───────────────────────── 47차 명소 리모델링: 건물 자체를 명소답게 ─────────────────────────
 // 터미널 21(공항 터미널 콘셉트 — 유리 커튼월 · 출발 안내판 띠 · 비행기 · 'DEPARTURE' 차양) · 엠포리움(크림색 석재 · 금빛 세로 지느러미 · 유리 아트리움)
 // · 엠쿼티어(유리 상자 · 나선형 녹색 테라스 '헬릭스'). 건물 칸(i0, j0, w, d)과 높이(h)는 지도 그대로 쓰고 겉만 바꾼다
-export type LandmarkBuild = 't21' | 'emporium' | 'emquartier' | 'emqtower' | 'arc' | 'grandpalais' | 'nywedge'; // 195차 매디슨스퀘어 쐐기 빌딩 (삼각형 바닥)
+export type LandmarkBuild = 't21' | 'emporium' | 'emquartier' | 'emqtower' | 'arc' | 'grandpalais' | 'nywedge' | 'hkstation'; // 203차 홍콩 완차이 물가의 컨테이너 바 // 195차 매디슨스퀘어 쐐기 빌딩 (삼각형 바닥)
 const bakedCv = new Map<string, HTMLCanvasElement>();
 /** 160차 파리: 구운 명소 그림 (개선문 · 그랑 팔레) — 블렌더 원점 = 발자리 뒤 모서리(i0, j0) 바닥. 구운 발자리가 칸보다 조금 작으면 가운데로 */
 function bakedLandmark(b: { i0: number; j0: number; w: number; d: number }, key: string, night: boolean, ni: number, nj: number) {
@@ -296,6 +296,7 @@ function bakedLandmark(b: { i0: number; j0: number; w: number; d: number }, key:
 }
 export function landmarkBuildingCanvas(b: { i0: number; j0: number; w: number; d: number; h: number; foot?: [number, number][] }, key: LandmarkBuild, night: boolean): { canvas: HTMLCanvasElement; x: number; y: number; txt?: TextLayer | null } {
   if (key === 'nywedge') return wedgeTower(b, night);
+  if (key === 'hkstation') return hkStation(b, night);
   if (key === 'arc') return bakedLandmark(b, 'arc', night, 9.53, 19.5);
   if (key === 'grandpalais') return bakedLandmark(b, 'gp', night, b.w, b.d);
   const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d;
@@ -349,6 +350,7 @@ export function landmarkBuildingCanvas(b: { i0: number; j0: number; w: number; d
 export function landmarkTop(h: number, key: LandmarkBuild) {
   if (key === 'arc') return 850;
   if (key === 'grandpalais') return Math.max(h, 300);
+  if (key === 'hkstation') return 150;
   return key === 't21' ? Math.max(h, 190) : key === 'emporium' ? 118 : key === 'emquartier' ? 124 : key === 'emqtower' ? 176 : Math.max(h, 120);
 }
 
@@ -601,4 +603,94 @@ function wedgeTower(b: { i0: number; j0: number; w: number; d: number; h: number
     box(bi + 0.6, bi + 1.6, bj + 0.8, bj + 2.0, H + 16, H + 22, night ? '#4a4336' : '#9c907a', night ? '#3e382e' : '#8a7e66', night ? '#342e26' : '#776c58');
   }
   return { canvas: c, x: minX, y: minY, txt: null as TextLayer | null };
+}
+
+/**
+ * 203차 홍콩 완차이 물가 끝 부두의 컨테이너 바 (가게 이름은 지어낸 것 — 시프런트 덱 · 海旁台):
+ *  흰 컨테이너를 ㄱ자로 둘러 1층을 만들고 그 위가 난간 두른 옥상 덱 (파라솔 · 푸른 오두막 컨테이너) · 앞엔 열린 바 컨테이너 (덮개를 들어 올린 주문 창) ·
+ *  컨테이너 옆면의 그림 (바다 물결 · 주황 해) · 동쪽 쇠 계단 · 앞 모서리의 원뿔 다듬은 나무 화분 · 밤엔 줄 전구와 간판 불
+ */
+function hkStation(b: { i0: number; j0: number; w: number; d: number; h: number }, night: boolean) {
+  const { i0, j0, w, d } = b, i1 = i0 + w, j1 = j0 + d;
+  const H = 150;
+  const minX = Math.floor((i0 - j1) * (TW / 2) - 16), maxX = Math.ceil((i1 - j0) * (TW / 2) + 16);
+  const minY = Math.floor((i0 + j0) * (TH / 2) - H - 30), maxY = Math.ceil((i1 + j1) * (TH / 2) + 10);
+  const c = document.createElement('canvas'); c.width = maxX - minX; c.height = maxY - minY;
+  const g = c.getContext('2d')!;
+  const texts = captureText(g);
+  const { P, poly, box } = isoPen(g, minX, minY);
+  const CH = 44; // 컨테이너 높이 (2.6 m)
+  const W1 = '#f2f2ec', W2 = '#dcdcd4', W3 = '#c4c4bc';
+  // 골판 (남쪽 · 동쪽 면의 세로 주름)
+  const ribS = (a0: number, a1: number, jj: number, z0: number, z1: number, col: string) => { g.strokeStyle = col; g.lineWidth = 1; for (let a = a0 + 0.1; a < a1 - 0.05; a += 0.14) { const p0 = P(a, jj, z0 + 2), p1 = P(a, jj, z1 - 2); g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke(); } };
+  const ribE = (ii: number, a0: number, a1: number, z0: number, z1: number, col: string) => { g.strokeStyle = col; g.lineWidth = 1; for (let a = a0 + 0.1; a < a1 - 0.05; a += 0.14) { const p0 = P(ii, a, z0 + 2), p1 = P(ii, a, z1 - 2); g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke(); } };
+  const container = (a0: number, a1: number, b0: number, b1: number, z0: number, top: string, south: string, east: string, rib: string) => {
+    box(a0, a1, b0, b1, z0, z0 + CH, top, south, east);
+    ribS(a0, a1, b1, z0, z0 + CH, rib); ribE(a1, b0, b1, z0, z0 + CH, rib);
+    poly([P(a0, b1, z0 + CH - 2), P(a1, b1, z0 + CH - 2), P(a1, b1, z0 + CH), P(a0, b1, z0 + CH)], 'rgba(0,0,0,0.12)'); // 윗 테두리
+    poly([P(a0, b1, z0), P(a1, b1, z0), P(a1, b1, z0 + 2), P(a0, b1, z0 + 2)], 'rgba(0,0,0,0.18)');
+  };
+  // 바닥 데크 (나무 널)
+  box(i0, i1, j0, j1, 0, 4, '#b48a5a', '#8a6440', '#7a5634');
+  g.strokeStyle = 'rgba(90,60,30,0.45)'; g.lineWidth = 1; for (let a = i0 + 0.25; a < i1; a += 0.25) { const p0 = P(a, j0, 4), p1 = P(a, j1, 4); g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke(); }
+  // 뒤 줄 컨테이너 둘 (북쪽) · 왼쪽 컨테이너 (서쪽)
+  container(i0, i0 + 3.4, j0, j0 + 1, 4, W1, W2, W3, 'rgba(120,120,110,0.35)');
+  container(i0 + 3.5, i1 - 0.2, j0, j0 + 1, 4, W1, W2, W3, 'rgba(120,120,110,0.35)');
+  container(i0, i0 + 1, j0 + 1, j1 - 0.7, 4, '#e8f0f6', '#cfdde8', '#bccbd8', 'rgba(90,110,130,0.35)');
+  // 그림: 뒤 컨테이너 남쪽 면 — 푸른 물결 셋 · 주황 해 / 동쪽 컨테이너 — 노랑 · 분홍 둥근 무늬
+  for (let k = 0; k < 3; k++) {
+    const col = ['#2a6ad8', '#3ab4d0', '#8ad0f0'][k];
+    g.fillStyle = col; g.beginPath();
+    for (let s2 = 0; s2 <= 20; s2++) { const u = i0 + 0.2 + (3.0 * s2) / 20, [x, y] = P(u, j0 + 1, 8 + k * 8 + Math.sin(s2 * 0.8 + k) * 4); if (s2) g.lineTo(x, y); else g.moveTo(x, y); }
+    for (let s2 = 20; s2 >= 0; s2--) { const u = i0 + 0.2 + (3.0 * s2) / 20, [x, y] = P(u, j0 + 1, 6 + k * 6); g.lineTo(x, y); }
+    g.closePath(); g.fill();
+  }
+  { const [x, y] = P(i0 + 2.6, j0 + 1, 34); g.fillStyle = '#f2843a'; g.beginPath(); g.ellipse(x, y, 7, 7, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#ffc06a'; g.beginPath(); g.ellipse(x - 2, y - 2, 3, 3, 0, 0, Math.PI * 2); g.fill(); }
+  for (const [a, z, col, r] of [[i0 + 4.2, 30, '#f2c832', 6], [i0 + 5.0, 16, '#ec6a8a', 8], [i0 + 5.8, 34, '#4ac0a0', 5]] as [number, number, string, number][]) { const [x, y] = P(a, j0 + 1, z); g.fillStyle = col; g.beginPath(); g.ellipse(x, y + 2, r, r, 0, 0, Math.PI * 2); g.fill(); }
+  // 옥상 덱 (ㄱ자 컨테이너 위) · 유리 난간 · 푸른 오두막 컨테이너 · 파라솔 둘
+  box(i0, i1 - 0.2, j0, j0 + 1, 48, 51, '#c89a64', '#9a7446', '#8a6638');
+  box(i0, i0 + 1, j0 + 1, j1 - 0.7, 48, 51, '#c89a64', '#9a7446', '#8a6638');
+  container(i0, i0 + 2.2, j0, j0 + 1, 51, '#2a6ac8', '#1e58b0', '#1a4c98', 'rgba(10,30,70,0.35)');
+  poly([P(i0, j0 + 1, 64), P(i0 + 2.2, j0 + 1, 64), P(i0 + 2.2, j0 + 1, 70), P(i0, j0 + 1, 70)], '#f2f2ec'); // 흰 띠
+  const sign = (s: string, a: number, z: number, size: number, col: string) => { const [x, y] = P(a, j0 + 1, z); g.save(); g.translate(x, y); g.transform(1, 0.5, 0, 1, 0, 0); g.font = `900 ${size}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; if (night) { g.shadowColor = col; g.shadowBlur = 6; } g.fillStyle = col; g.fillText(s, 0, 0); g.restore(); };
+  sign('海旁台', i0 + 1.1, 80, 11, night ? '#ffe9a8' : '#ffffff');
+  sign('SEAFRONT DECK', i0 + 1.1, 67, 5.5, '#1e58b0');
+  const railS = (a0: number, a1: number, jj: number) => { poly([P(a0, jj, 51), P(a1, jj, 51), P(a1, jj, 66), P(a0, jj, 66)], 'rgba(170,214,236,0.38)'); g.strokeStyle = '#d8dee2'; g.lineWidth = 1.6; const p0 = P(a0, jj, 66), p1 = P(a1, jj, 66); g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke(); for (let a = a0; a <= a1 + 0.01; a += 0.6) { const q0 = P(a, jj, 51), q1 = P(a, jj, 66); g.beginPath(); g.moveTo(q0[0], q0[1]); g.lineTo(q1[0], q1[1]); g.stroke(); } };
+  const railE = (ii: number, b0: number, b1: number) => { poly([P(ii, b0, 51), P(ii, b1, 51), P(ii, b1, 66), P(ii, b0, 66)], 'rgba(150,200,226,0.38)'); g.strokeStyle = '#c8d0d4'; g.lineWidth = 1.6; const p0 = P(ii, b0, 66), p1 = P(ii, b1, 66); g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke(); for (let a = b0; a <= b1 + 0.01; a += 0.6) { const q0 = P(ii, a, 51), q1 = P(ii, a, 66); g.beginPath(); g.moveTo(q0[0], q0[1]); g.lineTo(q1[0], q1[1]); g.stroke(); } };
+  const parasol = (a: number, bb: number) => {
+    const [px, py] = P(a, bb, 51), [tx, ty] = P(a, bb, 96);
+    g.fillStyle = '#5a4a3a'; g.fillRect(Math.round(px) - 1, Math.round(ty), 2, Math.round(py - ty));
+    g.fillStyle = '#efe4cc'; g.beginPath(); g.moveTo(tx, ty - 8); g.lineTo(tx + 24, ty + 5); g.lineTo(tx, ty + 11); g.lineTo(tx - 24, ty + 5); g.closePath(); g.fill();
+    g.fillStyle = '#d8c8a6'; g.beginPath(); g.moveTo(tx, ty - 8); g.lineTo(tx + 24, ty + 5); g.lineTo(tx, ty + 11); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(120,100,70,0.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(tx - 24, ty + 5); g.lineTo(tx, ty + 11); g.lineTo(tx + 24, ty + 5); g.stroke();
+    box(a - 0.25, a + 0.25, bb - 0.25, bb + 0.25, 51, 62, '#e8e2d4', '#c8c0ae', '#b4ac9a'); // 작은 탁자
+  };
+  parasol(i0 + 3.4, j0 + 0.5); parasol(i0 + 5.4, j0 + 0.5);
+  railS(i0 + 1, i1 - 0.2, j0 + 1); railE(i1 - 0.2, j0, j0 + 1); railE(i0 + 1, j0 + 1, j1 - 0.7); railS(i0, i0 + 1, j1 - 0.7);
+  // 동쪽 쇠 계단: 땅에서 옥상 덱으로 (북쪽으로 오른다)
+  { const sa = i1 - 0.55, b0 = j0 + 2.9, b1 = j0 + 1.05;
+    for (let k = 0; k <= 10; k++) { const t = k / 10, bb = b0 + (b1 - b0) * t, z = 4 + 47 * t; box(sa - 0.32, sa + 0.32, bb - 0.08, bb + 0.08, z, z + 2, '#9aa0a4', '#6e7478', '#5e6468'); }
+    g.strokeStyle = '#3a3e42'; g.lineWidth = 2; for (const off of [-0.34, 0.34]) { const p0 = P(sa + off, b0, 4), p1 = P(sa + off, b1, 51); g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke(); const q0 = P(sa + off, b0, 18), q1 = P(sa + off, b1, 66); g.lineWidth = 1.2; g.beginPath(); g.moveTo(q0[0], q0[1]); g.lineTo(q1[0], q1[1]); g.stroke(); g.lineWidth = 2; } }
+  // 앞의 바 컨테이너: 남쪽 면을 열어 덮개를 들어 올렸다 (주문 창 · 따뜻한 불빛 · 술병 선반 · 계산대)
+  const ba0 = i0 + 1.8, ba1 = i0 + 5.0, bb0 = j0 + 2.4, bb1 = j0 + 3.4;
+  container(ba0, ba1, bb0, bb1, 4, '#f6f2e8', '#e6e2d6', '#d2cec2', 'rgba(130,120,100,0.35)');
+  poly([P(ba0 + 0.3, bb1, 18), P(ba1 - 0.3, bb1, 18), P(ba1 - 0.3, bb1, 42), P(ba0 + 0.3, bb1, 42)], night ? '#ffcf86' : '#5a3e2a');
+  for (let k = 0; k < 2; k++) poly([P(ba0 + 0.4, bb1, 26 + k * 8), P(ba1 - 0.4, bb1, 26 + k * 8), P(ba1 - 0.4, bb1, 27 + k * 8), P(ba0 + 0.4, bb1, 27 + k * 8)], '#3a2a1e'); // 선반
+  for (let k = 0; k < 12; k++) { const a = ba0 + 0.5 + k * 0.2, z = 27 + (k % 2) * 8, [x, y] = P(a, bb1, z); g.fillStyle = ['#3a7a4a', '#b8862a', '#e8e2d0', '#7a2a2a'][k % 4]; g.fillRect(Math.round(x), Math.round(y) - 4, 2, 4); }
+  box(ba0 + 0.3, ba1 - 0.3, bb1, bb1 + 0.25, 4, 18, '#d8c8a8', '#b49a72', '#9a8260'); // 계산대
+  poly([P(ba0 + 0.2, bb1, 44), P(ba1 - 0.2, bb1, 44), P(ba1 - 0.2, bb1 + 0.7, 52), P(ba0 + 0.2, bb1 + 0.7, 52)], '#e8e4da'); // 들어 올린 덮개
+  poly([P(ba0 + 0.2, bb1 + 0.7, 52), P(ba1 - 0.2, bb1 + 0.7, 52), P(ba1 - 0.2, bb1 + 0.7, 50), P(ba0 + 0.2, bb1 + 0.7, 50)], '#b8b4aa');
+  sign('海旁台  SEAFRONT DECK', (ba0 + ba1) / 2, 48, 6, night ? '#ffe9a8' : '#2a3a5a');
+  // 앞 모서리 화분: 원뿔로 다듬은 나무 둘씩
+  const planter = (a: number, bb: number) => {
+    box(a - 0.42, a + 0.42, bb - 0.3, bb + 0.3, 4, 16, '#b0aca2', '#8e8a80', '#7a766e');
+    for (const off of [-0.2, 0.2]) { const [x, y] = P(a + off, bb, 16); g.fillStyle = '#1e4a26'; g.beginPath(); g.moveTo(x, y - 30); g.lineTo(x + 8, y); g.lineTo(x - 8, y); g.closePath(); g.fill(); g.fillStyle = '#2e6a34'; g.beginPath(); g.moveTo(x, y - 30); g.lineTo(x - 8, y); g.lineTo(x - 1, y); g.closePath(); g.fill(); g.fillStyle = '#4a8a46'; for (let k = 0; k < 6; k++) g.fillRect(Math.round(x - 4 + (k % 3) * 2), Math.round(y - 6 - k * 4), 2, 1); }
+  };
+  planter(i0 + 1.5, j1 - 0.35); planter(i1 - 0.6, j1 - 0.35);
+  // 밤: 파라솔 사이 · 덱 난간을 따라 줄 전구
+  if (night) {
+    const bulbs = (a: [number, number, number], bq: [number, number, number]) => { const n = 12; for (let k = 0; k <= n; k++) { const t = k / n, x = a[0] + (bq[0] - a[0]) * t, y = a[1] + (bq[1] - a[1]) * t, z = a[2] + (bq[2] - a[2]) * t - Math.sin(t * Math.PI) * 6; const [sx, sy] = P(x, y, z); g.fillStyle = 'rgba(255,214,140,0.3)'; g.beginPath(); g.arc(sx, sy, 3, 0, Math.PI * 2); g.fill(); g.fillStyle = '#fff2c8'; g.fillRect(Math.round(sx), Math.round(sy), 1, 1); } };
+    bulbs([i0 + 2.2, j0 + 1, 92], [i0 + 3.4, j0 + 0.5, 92]); bulbs([i0 + 3.4, j0 + 0.5, 92], [i0 + 5.4, j0 + 0.5, 92]); bulbs([i0 + 5.4, j0 + 0.5, 92], [i1 - 0.2, j0 + 1, 70]);
+  }
+  return { canvas: c, x: minX, y: minY, txt: textLayer(texts, TEXT_K, 32) };
 }

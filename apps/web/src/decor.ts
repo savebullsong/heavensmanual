@@ -118,6 +118,16 @@ export function decorOf(z: Zone): Decor {
       if (carts.some(([a, b]) => Math.abs(a - i) + Math.abs(b - j) < 9)) continue;
       if (put(i, j, 'pushcart', roadI ? 1 : 0, 1)) carts.push([i, j]);
     }
+  // 203차 방콕 가로수: 큰길 보도에 드문드문 (비나무 · 라차프륵 · 가끔 신목 보리수) — 서로 여덟 칸 넘게 · 전봇대 · 수레와 겹치지 않게
+  if (!z.city && !z.heavenGen) {
+    const trees: [number, number][] = [];
+    for (let j = 2; j < z.H - 2; j++) for (let i = 2; i < z.W - 2; i++) {
+      if (tileAt(z, i, j) !== 'walk' || h01(i, j, 41) > 0.06) continue;
+      const byRoad = tileAt(z, i + 1, j) === 'road' || tileAt(z, i - 1, j) === 'road' || tileAt(z, i, j + 1) === 'road' || tileAt(z, i, j - 1) === 'road';
+      if (!byRoad || trees.some(([a, b]) => Math.abs(a - i) + Math.abs(b - j) < 9)) continue;
+      if (put(i, j, 'ctree' as Prop['kind'], 0, 2)) trees.push([i, j]);
+    }
+  }
   // 4) 쓰레기통: 보도 드문드문
   for (let j = 1; j < z.H - 1; j++)
     for (let i = 1; i < z.W - 1; i++) {

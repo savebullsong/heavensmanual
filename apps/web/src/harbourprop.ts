@@ -3,11 +3,12 @@
 //   pgun 정오의 대포(午炮) · pperg 검은 퍼걸러와 나무 평상 · pring 파란 고리 조형물 · pshelt 굽은 살 그늘막 · pkiosk 물결 무늬 안내 키오스크
 //   prail 물가 난간 (o = 0: i 방향 · 1: j 방향) · pbuoy 주황 부표
 import type { PropPic } from './propgfx.ts';
+import { HARBOUR203, harbour203 } from './harbour203.ts';
 
 type Pt = [number, number];
 type G = CanvasRenderingContext2D;
 type P3 = (i: number, j: number, z?: number) => Pt;
-export const HARBOUR_KINDS = new Set(['pboat', 'ptetra', 'plight', 'pgun', 'pperg', 'pring', 'pshelt', 'pkiosk', 'prail', 'pbuoy']);
+export const HARBOUR_KINDS = new Set(['pboat', 'ptetra', 'plight', 'pgun', 'pperg', 'pring', 'pshelt', 'pkiosk', 'prail', 'pbuoy', ...HARBOUR203]); // 203차 완차이 물가 소품
 /** 물결 따라 오르내리는 것 (배 · 부표) */
 export const HARBOUR_BOB = new Set(['pboat', 'pbuoy']);
 
@@ -52,7 +53,7 @@ export function harbourProp(kind: string, o: number, night: boolean): PropPic | 
   if (kind === 'pkiosk') return kiosk();
   if (kind === 'prail') return rail(o);
   if (kind === 'pbuoy') return buoy();
-  return null;
+  return harbour203(kind, o, night);
 }
 
 /** 배 한 척. 몸통 윤곽(배 길이 방향 = u)을 위 · 아래 두 겹으로 잇고, 보이는 옆면만 칠한다 */
