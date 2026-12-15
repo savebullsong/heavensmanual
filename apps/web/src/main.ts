@@ -582,7 +582,7 @@ function whiteWatch() {
     if (hits < 2) return;
     app.ticker.remove(f);
     setGfxCompat(true); lsSet(COMPAT_AUTO_KEY, '1');
-    toast(({ ko: '화면이 하얗게 나와 빛 효과를 단순하게 바꿨습니다. (영혼 설정 → 빛 효과에서 되돌릴 수 있습니다)', th: 'หน้าจอขาวโพลน จึงเปลี่ยนแสงเป็นแบบเรียบง่าย (เปลี่ยนกลับได้ที่ ตั้งค่าวิญญาณ → แสง)', en: 'The screen was washing out white, so lighting was simplified. (Change it back in Soul settings → Lighting.)' } as const)[lang()]);
+    toast(({ ko: '화면이 하얗게 나와 빛 효과를 단순하게 바꿨습니다. (설정 → 빛 효과에서 되돌릴 수 있습니다)', th: 'หน้าจอขาวโพลน จึงเปลี่ยนเอฟเฟกต์แสงเป็นแบบเรียบง่าย (เปลี่ยนกลับได้ที่ ตั้งค่า → เอฟเฟกต์แสง)', en: 'The screen was washing out white, so light effects were simplified. (Change it back in Settings → Light effects.)' } as const)[lang()]);
   };
   app.ticker.add(f, undefined, UPDATE_PRIORITY.UTILITY); // 그리기(LOW) 뒤에 — 방금 그린 화면이 아직 남아 있을 때 읽는다
 }
@@ -13103,7 +13103,7 @@ async function cabDests(city: City, fromAirport = false): Promise<CabDest[]> {
     if (dist < 9) return; // 이미 곁이다
     const d: CabDest = { kind, zone: zone.id, k, dist, fare: fromAirport ? cabFareAir(city, dist) : cabFare(city, dist) };
     if (CAB_MAJOR.has(kind)) { const b = zone.buildings[k]; if (b) d.name = buildingName(b, lang()); majors.push(d); return; } // 162차 주요 시설은 모두
-    if (kind.startsWith('lodge')) { const b = zone.buildings[k]; if (b) d.name = buildingName(b, lang()); } // 198차 숙소는 이름까지
+    if (kind.startsWith('lodge')) { const b = zone.buildings[k]; const pn = (b as Building & { pois?: { n?: string }[] } | undefined)?.pois?.[0]?.n; if (b && pn && !(/\d/.test(pn) && /gil|-ro\b|dong|\bsoi\b|street/i.test(pn))) d.name = buildingName(b, lang()); } // 주소 같은 이름은 빼고 // 198차 숙소는 이름까지 (이름 없는 건물은 '호텔'만 되풀이하지 않게 이름을 빼고)
     const sc = dist + pen;
     if (!best.has(kind) || sc < (score.get(kind) ?? Infinity)) { score.set(kind, sc); best.set(kind, d); }
   };

@@ -31,7 +31,7 @@ let ownerVisit = false;
 export function setOwnerVisit(v: boolean) { ownerVisit = v; }
 /** 164차 파리에서 들어갈 수 있는 가게 (안쪽이 방콕 같지 않은 곳만) */
 const PARIS_IN188 = new Set(['furniture', 'hardware', 'dojo', 'post_office', 'bank', 'lawyer', 'place_of_worship']); // 189차 우체국 · 은행 · 법률사무소 · 교회
-const PARIS_IN = new Set(['restaurant', 'cafe', 'bakery', 'pharmacy', 'clothes', 'shoes', 'bag', 'jewelry', 'optician', 'perfumery', 'cosmetics', 'beauty', 'books', 'theatre', 'hostel']); // 172차 호스텔
+const PARIS_IN = new Set(['restaurant', 'cafe', 'bakery', 'pharmacy', 'clothes', 'shoes', 'bag', 'jewelry', 'optician', 'perfumery', 'cosmetics', 'beauty', 'books', 'theatre', 'hostel', 'hotel']); // 172차 호스텔 · 198차 호텔
 export function canEnter(b: Building) {
   if (b.fr) return PARIS_IN.has(mainPoi(b)?.t ?? '') || b.cat === 'estate' || !!(b as { citytop?: string }).citytop || PARIS_IN188.has(mainPoi(b)?.t ?? ''); // 188차 파리 집 · 지붕 밑 방 · 옥상 · 가구점 · 철물점 · 사바트 클럽 // 160차 파리: 방콕식 가게 안이 열리지 않게 막았던 것 → 164차 유로 가게 (식당 · 카페 · 빵집 · 약국 · 옷 · 구두 · 보석 · 안경 · 향수 · 화장품 · 책방 · 극장) — 몰 · 학교는 아직
   const p = mainPoi(b);
@@ -48,7 +48,8 @@ export function canEnter(b: Building) {
   if (!p || b.cat === 'ujusae') return false;
   // 간판이 없어도 들어갈 수 있는 곳: 종교시설·병원·은행
   // 32차: 물건을 파는 곳·은행은 반드시 안으로 들어가서 산다 (문 앞에서 사던 버그)
-  return !!b.sign || ['place_of_worship', 'hospital', 'clinic', 'bank', 'fitness_centre', 'fitness_center', 'sports_centre', 'gym', 'dojo', 'martial_arts'].includes(p.t) || !!storeOf(b) || hasBank(b); // 45차: 헬스장 · 도장은 간판이 없어도 들어간다
+  // 198차: 숙소(호텔 · 모텔 · 게스트하우스 · 호스텔)는 간판이 없어도 로비에 들어간다 — 택시가 숙소로 데려다주고 피로를 풀 곳이 도시마다 있어야 한다
+  return !!b.sign || ['place_of_worship', 'hospital', 'clinic', 'bank', 'fitness_centre', 'fitness_center', 'sports_centre', 'gym', 'dojo', 'martial_arts', 'hotel', 'motel', 'guest_house', 'hostel', 'apartment_hotel'].includes(p.t) || !!storeOf(b) || hasBank(b); // 45차: 헬스장 · 도장은 간판이 없어도 들어간다
 }
 
 /** 17차: 우주새와 다른 무기를 파는 거리 상인 — 철물점·수리점(공구) · 백화점·쇼핑몰(주방칼·운동용품) */

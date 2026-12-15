@@ -404,23 +404,50 @@ export function placeFoodTrucks(tiles: Uint8Array, W: number, H: number, buildin
     got.push({ i: c.i, j: c.j });
   }
 }
+/** 198차 숙소 등급 짐작 (이름 · 종류 · 크기 · 높이): 0 고급 · 1 중급 · 2 저렴 — 들어갈 수 있는지는 lodge.ts 의 lodgeTier 가 본다 */
+export function lodgeGuess(b: Building, hostel = false): 0 | 1 | 2 {
+  if (b.lodge !== undefined) return b.lodge;
+  if (hostel) return 2;
+  const ps = (b as { pois?: { t: string; n?: string; nen?: string }[] }).pois ?? [];
+  const t0 = ps[0]?.t ?? '';
+  const nm = `${ps[0]?.n ?? ''} ${ps[0]?.nen ?? ''}`.toLowerCase();
+  if (t0 === 'guest_house' || t0 === 'motel' || t0 === 'hostel' || /\binn\b|motel|모텔|여관|guest ?house|hostel/.test(nm) || b.w * b.d < 20 || b.h < 100) return 2;
+  if (b.h >= 300 || (b.h >= 200 && b.w * b.d >= 90)) return 0;
+  return 1;
+}
 /** 198차 숙소: 지도 자료에 그 등급이 없는 도시엔 이름 없는 건물 하나를 그 등급 숙소로 연다 (이름은 지어낸 것 — 실제 상호 아님) */
-const LODGE_ADD: Record<string, { tier: 0 | 1 | 2; t: string; n: string; nko: string; nth: string; nen?: string; min: number; max: number }[]> = {
+const LODGE_ADD: Record<string, { tier: 0 | 1 | 2; t: string; n: string; nko: string; nth: string; nen?: string; min: number; max: number; swap?: boolean }[]> = {
   'hk-causeway': [
     { tier: 1, t: 'hotel', n: '海燈酒店 Harbour Lantern Hotel', nen: 'Harbour Lantern Hotel', nko: '하버 랜턴 호텔', nth: 'โรงแรมฮาร์เบอร์แลนเทิร์น', min: 30, max: 140 },
     { tier: 2, t: 'guest_house', n: '金哩賓館 Golden Mile Guesthouse', nen: 'Golden Mile Guesthouse', nko: '골든 마일 게스트하우스', nth: 'เกสต์เฮาส์โกลเดนไมล์', min: 10, max: 60 },
   ],
+  'nyc-union': [
+    { tier: 1, t: 'hotel', n: 'Hotel Tessaline', nko: '호텔 테살린', nth: 'โรงแรมเทสซาลีน', min: 30, max: 140 },
+  ],
   'paris-champs': [
-    { tier: 0, t: 'hotel', n: 'Hôtel Lumière Étoile', nko: '오텔 뤼미에르 에투알', nth: 'โฮเต็ลลูมิแยร์เอตวล', min: 70, max: 400 },
-    { tier: 1, t: 'hotel', n: 'Hôtel des Tilleuls', nko: '오텔 데 티욀', nth: 'โฮเต็ลเดทิเยิล', min: 30, max: 120 },
+    // 파리 지도는 건물마다 1층 가게가 있다 — 흔한 업종(옷 · 화장품 · 안경 · 향수 · 구두) 하나뿐인 건물 하나를 호텔로 (오스만 건물의 호텔도 대개 1층이 로비)
+    { tier: 0, t: 'hotel', n: 'Hôtel Lumière Étoile', nko: '오텔 뤼미에르 에투알', nth: 'โฮเต็ลลูมิแยร์เอตวล', min: 70, max: 400, swap: true },
+    { tier: 1, t: 'hotel', n: 'Hôtel des Tilleuls', nko: '오텔 데 티욀', nth: 'โฮเต็ลเดทิเยิล', min: 30, max: 120, swap: true },
   ],
 };
 export function addLodges(z: Zone) {
+  // 한 호텔이 건물 조각 여럿으로 된 곳(같은 이름): 조각마다 등급이 갈리지 않게 가장 큰 조각의 등급으로 (작은 조각이 '저렴한 숙소'로 잡히던 것)
+  if (!z.interior) {
+    const by = new Map<string, Building[]>();
+    for (const b of z.buildings) { const p = (b as { pois?: { t: string; n?: string }[] }).pois?.[0]; if (!p?.n || !/hotel|motel|guest_house|hostel|apartment_hotel/.test(p.t)) continue; const g = by.get(p.n); if (g) g.push(b); else by.set(p.n, [b]); }
+    for (const g of by.values()) {
+      if (g.length < 2 || g.some((b) => b.lodge !== undefined)) continue;
+      const big = g.reduce((a, b) => (b.w * b.d > a.w * a.d ? b : a));
+      const t = lodgeGuess(big, (big as { pois?: { t: string }[] }).pois?.[0]?.t === 'hostel');
+      for (const b of g) b.lodge = t;
+    }
+  }
   const add = LODGE_ADD[z.id];
   if (!add || z.interior || z.buildings.some((b) => b.lodge !== undefined)) return;
   const d0 = z.door, used = new Set<Building>();
   for (const L of add) {
-    const cands = z.buildings.filter((b) => !used.has(b) && !(b as { pois?: unknown[] }).pois?.length && !(b as { lmk?: string }).lmk && !b.citytop && !b.hut && !b.foot
+    const SWAP = new Set(['clothes', 'cosmetics', 'optician', 'perfumery', 'shoes']);
+    const cands = z.buildings.filter((b) => !used.has(b) && (!(b as { pois?: { t: string }[] }).pois?.length || (L.swap && (b as { pois?: { t: string }[] }).pois?.length === 1 && SWAP.has((b as { pois?: { t: string }[] }).pois?.[0]?.t ?? ''))) && !(b as { lmk?: string }).lmk && !b.citytop && !b.hut && !b.foot
       && (b.cat === 'condo' || b.cat === 'office' || b.cat === 'generic' || b.cat === 'shop') && b.w * b.d >= L.min && b.w * b.d <= L.max && b.h >= 60)
       .map((b) => ({ b, f: (() => { const s0 = b.sign; if (!s0) b.sign = 'left'; const f = buildingFront(z, b); b.sign = s0; return f; })() }))
       .filter((x) => !!x.f && Math.hypot(x.f[0] - d0.i, x.f[1] - d0.j) > 10)

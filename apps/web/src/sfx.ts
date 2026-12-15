@@ -603,31 +603,31 @@ export function blessing(kind: Bless = 'ward') {
   lastBless = now;
   const t = now + 0.02;
   if (kind === 'shield') {
-    const o = holyOut(0.9, 0.9);
+    const o = holyOut(1.4, 0.9);
     churchBell(o, t, 196, 0.18, 0.55);
     return;
   }
   if (kind === 'answer') {
-    const o = holyOut(0.8);
+    const o = holyOut(1.5);
     churchBell(o, t, 233, 0.16, 0.8);
     for (const [f, k] of [[233.1, 0.05], [349.2, 0.04], [466.2, 0.03]] as const) choirVoice(o, t + 0.2, 2.6, f, k, 0.8);
     return;
   }
   if (kind === 'soft') {
-    const o = holyOut(0.55, 1);
+    const o = holyOut(1.1, 1);
     for (const [f, k] of [[196, 0.04], [293.7, 0.035], [392, 0.03], [493.9, 0.018]] as const) choirVoice(o, t, 4.2, f, k, 1.6);
     churchBell(o, t + 0.6, 392, 0.08, 0.9);
     return;
   }
   if (kind === 'ward') {
-    const o = holyOut(0.85);
+    const o = holyOut(1.4);
     churchBell(o, t, 147, 0.24);
     for (const [f, k] of [[146.8, 0.06], [220, 0.05], [293.7, 0.045], [370, 0.03], [440, 0.025]] as const) choirVoice(o, t + 0.12, 3.2, f, k, 0.9);
     noise(o, t + 0.4, 2.6, 'highpass', 6000, 9000, 0.5, 0.025, 1.2); // 빛이 내려앉는 숨결
     return;
   }
   // rise: 부활
-  const o = holyOut(0.9);
+  const o = holyOut(1.25);
   churchBell(o, t, 110, 0.26, 1.2);
   churchBell(o, t + 1.1, 164.8, 0.2, 1);
   for (const [f, k] of [[55, 0.09], [82.4, 0.05]] as const) swell(o, t, 5.2, 'triangle', f, k, 1.4); // 오르간 페달
