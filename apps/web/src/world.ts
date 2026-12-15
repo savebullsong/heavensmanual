@@ -84,8 +84,9 @@ import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cui
 import * as sfx from './sfx.ts';
 import { X139 } from './i139.ts';
 import { X141 } from './i141.ts';
-import { gateOpenMs, bossReturnAt, BOSS_DROP, CLOUD_NAP_MS } from './hell.ts';
+import { gateOpenMs, bossReturnAt, BOSS_DROP, CLOUD_NAP_MS, HALFLOAF_DROP } from './hell.ts';
 import { X208 } from './i208.ts';
+import { X209, type Promo } from './i209.ts';
 import { MONSTERS, GUARDS, floorDef, FLOORS, noVillage, HELL_MAX_FLOOR, GURMA_FULL, AGGRO, luckNotes, type NoteLuck, naveHp, NAVE_DMG, GURMA_RAGE_MAX, GURMA_RAGE_MS, gurmaRageDmg, gurmaRageSpd, fordWob, type MonsterDef, type GuardDef, raidState, RAID, FIELD_BOSS, floorCurve, knightMul, fieldHpMul, fieldDmgMul, BOSS_PAY, monsterToHit, monsterAC, guardToHit, GUARD_POW, cashFloorMul, OPEN_FLOORS } from './hell.ts';
 import { rollLoot, ITEMS, iconFor, moneyText, rollRealRare } from './items.ts';
 import { drawHellBank, drawAtone, drawRebirthGate, drawUpGate, drawStaffDoor, staffSignArt, drawHymnHall } from './hellhalls.ts';
@@ -3344,6 +3345,7 @@ export class WorldScene {
       this.walkers.push(v);
       nv++;
     }
+    if (this.zone.city === 'paris') return; // 209차: 파리엔 가게 앞 호객원이 없다 (방콕식 '해피아워! 맥주 한 병 70!'을 외쳤다)
     let np = 0;
     for (let k = 0; k < this.zone.buildings.length && np < 30; k++) {
       const b = this.zone.buildings[k];
@@ -6660,14 +6662,37 @@ export class WorldScene {
   }
   // ── 떠도는 황혼: 한 시간에 5분, 들판 아무 데나 (모두에게 같은 시각 · 같은 자리) — 물만 빼고 판다
   private duskHour = -1;
+  /** 황혼이 좌판을 펴는 자리 (그 시간의 씨앗으로 — 모두에게 같다) */
+  private duskSpotOf(seed: number): [number, number] | null {
+    const h = this.zone.hell; if (!h?.well) return null;
+    const sp = h.spawns.filter(([i, j]) => !this.inWellLair(i + 0.5, j + 0.5) && !this.nearRest(i + 0.5, j + 0.5, 6));
+    return sp.length ? sp[Math.floor(seed * sp.length) % sp.length] : null;
+  }
+  /** 209차 15층 그을린 일기장: 황혼 곁으로 — 지금 좌판을 폈으면 그 곁, 아니면 다음에 펼 자리 (on · 다음에 펴는 때 at) */
+  duskJump(): { on: boolean; at: number } | null {
+    const h = this.zone.hell; if (!h?.well || this.zone.interior || this.dead) return null;
+    const now = Date.now();
+    let sl = duskSlot(now);
+    if (!sl.on && now >= sl.end) sl = duskSlot((Math.floor(now / 3600e3) + 1) * 3600e3); // 이번 시간 좌판은 끝났다 — 다음 시간
+    const cur = this.walkers.find((x) => x.kind === 'dusk' && !x.sprite.destroyed);
+    const on = !!cur || (sl.on && now >= sl.start && now < sl.end);
+    const spot: [number, number] | null = cur ? [Math.floor(cur.x), Math.floor(cur.y)] : this.duskSpotOf(sl.seed);
+    if (!spot) return null;
+    const p = this.player;
+    p.path = []; p.target = null; this.kite = false; p.climb = undefined;
+    this.placeNear(spot[0] + 1, spot[1] + 1);
+    p.sprite.alpha = 1;
+    if (this.wellLairOn) { this.wellLairOn = false; this.darkSig = ''; }
+    return { on, at: sl.start };
+  }
   private duskTick() {
     const h = this.zone.hell; if (!h?.well) return;
     const sl = duskSlot(), cur = this.walkers.find((x) => x.kind === 'dusk');
     if (!sl.on) { if (cur) { if (Math.hypot(this.player.x - cur.x, this.player.y - cur.y) < 18) this.hooks.notice(X206[lang()].duskGone); this.burst(cur.x, cur.y, 0xffb04a, 18); this.removeWalker(cur); } return; }
     if (cur) return;
-    const sp = h.spawns.filter(([i, j]) => !this.inWellLair(i + 0.5, j + 0.5) && !this.nearRest(i + 0.5, j + 0.5, 6));
-    if (!sp.length) return;
-    const [i, j] = sp[Math.floor(sl.seed * sp.length) % sp.length];
+    const at = this.duskSpotOf(sl.seed);
+    if (!at) return;
+    const [i, j] = at;
     const w = this.makeWalker(HWANGHON_LOOK, i, j, 'dusk');
     w.maxHp = w.hp = 99999; w.speed = 0; w.wait = 0; w.dir = 'sw';
     const g = new Sprite(this.glowTex()); g.anchor.set(0.5); g.blendMode = 'add'; g.eventMode = 'none'; g.tint = 0xffb04a; this.objects.addChild(g); w.ffGlow = g;
@@ -17986,8 +18011,9 @@ export class WorldScene {
         this.hooks.store('food', L.streetVendor, 'thai');
         return;
       }
-      const lines = w.vend === 'massage' ? L.massageLines : w.cowboy ? X124[lang()].cowboyLines : L.barLines;
-      if (pd.kind === 'look') { this.hooks.say(this.npcName(w), w.vend === 'massage' ? L.massageLook : w.cowboy ? X124[lang()].cowboyLook : L.barLook); return; }
+      const pr = this.promoOf(); // 209차: 서울 · 홍콩 호객원은 그 도시 말로
+      const lines = w.vend === 'massage' ? pr?.massageLines ?? L.massageLines : w.cowboy ? X124[lang()].cowboyLines : pr?.barLines ?? L.barLines;
+      if (pd.kind === 'look') { this.hooks.say(this.npcName(w), w.vend === 'massage' ? pr?.massageLook ?? L.massageLook : w.cowboy ? X124[lang()].cowboyLook : pr?.barLook ?? L.barLook); return; }
       this.hooks.say(this.npcName(w), lines[Math.floor(Math.random() * lines.length)]);
       const k = w.shopK;
       if (k !== undefined && canEnter(this.zone.buildings[k])) this.goEnter(k); // 손을 잡아끈다: 가게 문 앞으로
@@ -19344,6 +19370,7 @@ export class WorldScene {
       for (let n = floorBoss ? (Math.random() < BOSS_DROP.item1 ? 1 : 0) + (Math.random() < BOSS_DROP.item2 ? 1 : 0) : w.insitor || w.judge ? 2 : Math.random() < (w.elite ? dc.elite : dc.item) ? 1 : 0; n > 0; n--) items.push(rollLoot(f, Math.random, dc.items));
       if (Math.random() < (w.mdef.boss ? dc.shardBoss : dc.shard)) items.push('tshard'); // 30차 에틸라 파편 (50차: 기본 1.2% · 층주 25%)
       if (w.mdef.boss && Math.random() < (floorBoss ? BOSS_DROP.tembra : 0.06)) items.push('tembra'); // 88차: 층주는 낮은 확률로 에틸라 원석도 (208차: 6% → 1.5%)
+      if (f === 14 && !w.mdef.boss && !w.insitor && !w.judge && Math.random() < HALFLOAF_DROP) items.push('halfloaf'); // 209차: 14층 들판 악마는 빼돌린 반쪽빵을 따로 (배급 창)
       if (f === 7) { if (w.mdef.boss) items.push('prisonkey', 'prisonkey'); else if (Math.random() < (w.elite || w.leader ? 0.18 : 0.08)) items.push('prisonkey'); } // 76차: 7층 감옥섬 괴물은 가끔 감옥문 열쇠를 (열둘에 하나쯤 · 사나운 것 · 우두머리는 더 자주 · 층주는 둘)
       if (w.leader) { for (let n = 0; n < 2; n++) items.push(rollLoot(f, Math.random, dc.items)); if (Math.random() < 0.25) items.push('tshard'); } // 54차 무리 우두머리의 작은 보물
       if (w.judge) { // 141차 법관: 순수한 에틸라 파우더(높은 확률) · 하르덴의 망토(아주 드물게)
@@ -20182,6 +20209,8 @@ export class WorldScene {
     this.bubble(w, this.lineOf(w, pool));
   }
   /** 201차: 이 도시에 맞는 줄만 (현실 · 방콕 밖에서 방콕 말을 거른다) */
+  /** 209차: 이 도시의 마사지 · 바 호객원 말 (방콕은 기본 말 그대로) */
+  private promoOf(): Promo | undefined { const c = this.realm === 'real' ? this.zone.city : undefined; return c === 'seoul' || c === 'hk' ? X209[lang()].promo[c] : undefined; }
   private localL(lines: readonly string[]) { return this.realm === 'real' ? localLines(lines, this.zone.city ?? 'bkk') : [...lines]; }
   /** 52차: 그 사람 몫의 혼잣말 하나 (몫이 정해졌으면 그 안에서) */
   private lineOf(w: Walker, pool: string[]) {
@@ -21801,9 +21830,11 @@ export class WorldScene {
       // 19차: 지나가는 사람을 부른다 (가까이 올수록 자주). 바 호객원은 밤에 더 바쁘다 · 21차: 천국의 천사는 공짜 음식을 권한다
       const d = Math.hypot(this.player.x - w.x, this.player.y - w.y);
       if (d < 9 && !w.bubble && Math.random() < dt * (w.vend === 'bar' ? 0.06 + nf * 0.2 : w.vend === 'massage' || w.vend === 'heaven' ? 0.14 : 0.05)) {
-        const L = t();
-        const c0 = w.vend === 'massage' ? L.massageCalls : w.cowboy ? X124[lang()].cowboyCalls : w.vend === 'bar' ? L.barCalls : w.cart ? L.hcartCalls : w.vend === 'heaven' ? L.heavenVendorCalls : L.streetCalls;
-        const lc = w.cowboy ? c0 : this.localL(c0), c = lc.length ? lc : c0; // 201차: 다른 도시 노점은 팟타이를 외치지 않는다
+        const L = t(), Z = X209[lang()], pr = this.promoOf();
+        // 209차: 뉴욕 푸드트럭은 트럭마다 제 말을 (예전엔 방콕 노점의 '망고 찹쌀밥!') · 서울 · 홍콩 호객원은 그 도시 말로
+        const c0 = w.nyTruck !== undefined ? Z.truckCalls[w.nyTruck] ?? L.streetCalls : w.vend === 'massage' ? pr?.massageCalls ?? L.massageCalls : w.cowboy ? X124[lang()].cowboyCalls : w.vend === 'bar' ? pr?.barCalls ?? L.barCalls : w.cart ? L.hcartCalls : w.vend === 'heaven' ? L.heavenVendorCalls : L.streetCalls;
+        const own = w.cowboy || w.nyTruck !== undefined || (!!pr && (w.vend === 'massage' || w.vend === 'bar'));
+        const lc = own ? c0 : this.localL(c0), c = lc.length ? lc : c0; // 201차: 다른 도시 노점은 팟타이를 외치지 않는다
         this.bubble(w, c[Math.floor(Math.random() * c.length)]);
       }
       if (d < 4) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir);

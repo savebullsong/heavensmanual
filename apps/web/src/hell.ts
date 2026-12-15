@@ -548,6 +548,8 @@ export const gateOpenMs = (floor: number) => (floor === 15 ? 10 : 5) * 60_000;
 export const bossReturnAt = (downAt: number, floor: number) => Math.ceil((downAt + gateOpenMs(floor)) / 3600e3) * 3600e3;
 /** 208차 층주 몫 (자주 다시 서니 크게 줄였다): 물건 둘을 늘 주던 것 → 첫째 30% · 둘째 8% · 에틸라 원석 6% → 1.5% (파편은 cfgdefaults DROP_DEFAULT.shardBoss 25% → 7%) */
 export const BOSS_DROP = { item1: 0.3, item2: 0.08, tembra: 0.015 };
+/** 209차 14층 빼돌린 반쪽빵: 들판 악마마다 따로 15% (배급 창에 30개를 돌려주면 문이 열린다) — 예전엔 일반 물건표에 섞여 한 마리당 0.14%뿐이라 30개에 2만 마리가 넘었다 */
+export const HALFLOAF_DROP = 0.15;
 export const GURMA_NAP_MS = 30_000; // 146차: 3분 → 30초 (깨는 소리를 듣고 건너던 사람이 뛰어야 한다)
 /** 146차: 먹고 깬 구르마의 '더부룩' — 깰 때마다 한 겹(최대 3겹), 마지막으로 깬 뒤 10분 동안. 겹마다 한 대 +30% · 걸음 +12% */
 /**

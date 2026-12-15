@@ -58,6 +58,7 @@ import { X203 } from './i203.ts';
 import { X206 } from './i206.ts';
 import { X207 } from './i207.ts';
 import { X208 } from './i208.ts';
+import { X209 } from './i209.ts';
 import { ThirstCracks } from './thirstcracks.ts';
 import { duskSlot, dirIndex, setDuskForce } from './well15.ts';
 import { flightMap } from './flightmap.ts';
@@ -10681,11 +10682,28 @@ async function readDiary(k: string) {
   busy = false;
   world.endFight(); // 198차: 일기장으로 빠져나오면 싸움은 끝났다
   if (world.zone.interior) dropInterior();
+  if (inHell() && hellState().floor === 15 && world?.zone.hell?.well) { await diaryDusk(); return; } // 209차: 15층엔 유황새가 없다 — 떠도는 황혼 곁으로 (지금 펴 있거나, 다음에 펼 자리)
   if (inHell()) { const h = hellState(), f = hellShopFloor(h.floor); if (f !== h.floor) { h.floor = f; save(state); } } // 179차: 유황새가 없는 층(14층 반쪽빵 골목)에서 쓰면 가까운 위층의 유황새로 — 가게를 나서면 그 층 (14층으로 다시 나오던 것)
   enterShop(false);
 }
+/** 209차 15층 그을린 일기장: 황혼이 좌판을 편 곳 — 지금 없으면 다음에 펼 자리로 (몇 분 뒤인지 알린다) */
+async function diaryDusk() {
+  const w = world; if (!w) return;
+  const X = X209[lang()];
+  busy = true;
+  let r: { on: boolean; at: number } | null = null;
+  try {
+    const fx = loadFx(X.diaryFx);
+    await fx.covered;
+    if (world === w) r = w.duskJump();
+    fx.done();
+  } finally { busy = false; }
+  if (!r) { toast(t().diaryNo); return; }
+  if (r.on) toast(pick(X.duskHere), 'good');
+  else toast(pick(X.duskSoon).replace('{m}', String(Math.max(1, Math.ceil((r.at - Date.now()) / 60_000)))), 'good');
+}
 /** 179차 유황새가 있는 가장 가까운 층 (그 층에 없으면 위로 — 14층 반쪽빵 골목 → 13층) */
-function hellShopFloor(f: number) { let g = f; while (g > 1 && (floorDef(g).theme === 'bakery' || floorDef(g).theme === 'well')) g--; return g; } // 206차: 15층에도 유황새가 없다
+function hellShopFloor(f: number) { let g = f; while (g > 1 && (floorDef(g).theme === 'bakery' || floorDef(g).theme === 'well')) g--; return g; } // 206차: 15층에도 유황새가 없다 (209차: 15층 일기장은 황혼 곁으로 — diaryDusk)
 let bagDrop: string | null = null; // 버리기를 묻고 있는 물건
 let bagSort = false; // 61차 후속: 소비품 순서 바꾸는 중
 /**
