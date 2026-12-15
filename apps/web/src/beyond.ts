@@ -33,8 +33,9 @@ export function beyondOf(z: Zone, m: number): { beyond: Beyond; ghosts: Building
   // 2) 거울: 건물을 가장자리 너머로 뒤집어 비춘다 (모서리 쪽은 두 번)
   const ghosts: Building[] = fillers.slice();
   const lo = m, hiI = W - m, hiJ = H - m;
+  const holes: [number, number, number, number][] = []; // 212차: 비추지 않은 건물의 바닥 — 거울에는 곁의 땅으로 (groundAt)
   for (const b of [...z.buildings, ...fillers]) {
-    if (ONLY_ONE.has(b.cat) || (b.hk && ONLY_ONE_HK.has(b.hk)) || b.vend || b.hk === 'idol' || b.hk === 'stall' || b.hk === 'butcher' || (b as { lmk?: string }).lmk) continue; // 164차: 파리 명소(개선문 · 그랑 팔레)는 비추지 않는다 — 색이 없는 명소를 일반 건물로 그리다 멈췄다
+    if (ONLY_ONE.has(b.cat) || (b.hk && ONLY_ONE_HK.has(b.hk)) || b.vend || b.hk === 'idol' || b.hk === 'stall' || b.hk === 'butcher' || (b as { lmk?: string }).lmk) { if (b.i0 < lo + DEPTH || b.j0 < lo + DEPTH || b.i0 + b.w > hiI - DEPTH || b.j0 + b.d > hiJ - DEPTH) holes.push([b.i0, b.j0, b.w, b.d]); continue; } // 164차: 파리 명소(개선문 · 그랑 팔레)는 비추지 않는다 — 색이 없는 명소를 일반 건물로 그리다 멈췄다
     const xs: (0 | 1 | 2)[] = [0], ys: (0 | 1 | 2)[] = [0];
     if (b.i0 < lo + DEPTH) xs.push(1);
     if (b.i0 + b.w > hiI - DEPTH) xs.push(2);
@@ -60,7 +61,7 @@ export function beyondOf(z: Zone, m: number): { beyond: Beyond; ghosts: Building
       lanes.push({ j, ...mi(l, x), dir: (x ? -l.dir : l.dir) as 1 | -1 });
     }
   }
-  return { beyond: { m, lanes }, ghosts };
+  return { beyond: { m, lanes, ...(holes.length ? { holes } : {}) }, ghosts };
 }
 
 /** 거울에 비친 칸이 지도 안의 어느 칸인가 (그림 확인용) */

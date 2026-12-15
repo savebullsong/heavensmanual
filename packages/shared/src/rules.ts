@@ -230,8 +230,11 @@ export const CRIT_MULTIPLIER = 2;
 export const FOE_CRIT = 5;
 /** 212차: 공격 필드에서 자리 비움(창을 내림) · 조는 사람 · 노숙하며 잠든 사람은 무방비 — 적대 NPC의 치명타 확률 3배 */
 export const DROWSY_CRIT_MUL = 3;
-/** 212차: 졸다가 맞아 깬 뒤에도 잠이 덜 깬 채인 초 (이 동안도 무방비) */
-export const GROGGY_S = 2;
+/** 212차: 회복 물건의 효과 배수 — 50~150% 사이 삼각 분포 (두 주사위의 합처럼 가운데가 잦고 양 끝은 드물다 · 평균은 정확히 100%)
+ *  80~120%가 64% · 50~70%와 130~150%가 저마다 8% */
+export function healRoll(rnd: () => number = Math.random): number { return 0.5 + (rnd() + rnd()) * 0.5; }
+/** 212차: 이만큼 넘게 · 아래로 나오면 '잘 들었다' · '별로 안 든다'를 띄운다 */
+export const HEAL_GOOD = 1.3, HEAL_WEAK = 0.7;
 export function foeCritChance(drowsy: boolean): number { return FOE_CRIT * (drowsy ? DROWSY_CRIT_MUL : 1); }
 
 /** 민첩 → 회피율(%) = 민첩 × 0.4, 최대 40 */

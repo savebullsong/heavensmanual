@@ -135,7 +135,7 @@ export interface Zone {
   /** 32차: 지도 밖(갈 수 없는 곳)까지 그린다 — 그리기 전용. 가장자리 m칸 안쪽을 거울삼아 바깥을 비춘다 (빈 땅은 지어낸 골목·건물로) */
   beyond?: Beyond;
 }
-export interface Beyond { m: number; lanes: Lane[] }
+export interface Beyond { m: number; lanes: Lane[]; /** 212차: 거울에 비추지 않는 건물(하나뿐인 곳)의 바닥 [i0, j0, w, d] — 지도 밖 거울에는 곁의 땅으로 (14층 우물 자리가 바다 건너에 검은 얼룩으로 남던 것) */ holes?: [number, number, number, number][] }
 export interface HkInfo {
   tram: [number, number][][];
   routes: [number, number][][];
@@ -260,10 +260,26 @@ export function fillTile(i: number, j: number): TileType {
   return a < 2 || b < 2 ? 'soi' : 'block';
 }
 /** 그리기용 땅: 지도 안은 tileAt 그대로, 밖(과 비어 있는 땅)은 거울에 비친 땅 */
+/** 212차: 지도 밖 칸이 비추는 지도 안의 칸 — 비추지 않은 건물(하나뿐인 곳)의 바닥은 둘레의 가장 가까운 땅으로 (14층 우물 자리가 바다 건너 검은 얼룩으로 남던 것) */
+export function beyondSrc(z: Zone, i: number, j: number): [number, number] {
+  const b = z.beyond!;
+  let mi = mirror(z.W, b.m, i), mj = mirror(z.H, b.m, j);
+  if ((mi !== i || mj !== j) && b.holes) {
+    for (const [i0, j0, w, d] of b.holes) {
+      if (mi < i0 || mi >= i0 + w || mj < j0 || mj >= j0 + d) continue;
+      const c: [number, number, number][] = [[i0 - 1, mj, mi - i0 + 1], [i0 + w, mj, i0 + w - mi], [mi, j0 - 1, mj - j0 + 1], [mi, j0 + d, j0 + d - mj]];
+      c.sort((x, y) => x[2] - y[2]);
+      const ok = c.find(([a, e]) => a >= 0 && e >= 0 && a < z.W && e < z.H && TYPES[z.tiles[e * z.W + a]] !== 'block' && TYPES[z.tiles[e * z.W + a]] !== 'void');
+      if (ok) { mi = ok[0]; mj = ok[1]; }
+      break;
+    }
+  }
+  return [mi, mj];
+}
 export function groundAt(z: Zone, i: number, j: number): TileType {
   const b = z.beyond;
   if (!b) return tileAt(z, i, j);
-  const mi = mirror(z.W, b.m, i), mj = mirror(z.H, b.m, j);
+  const [mi, mj] = beyondSrc(z, i, j);
   const t = TYPES[z.tiles[mj * z.W + mi]];
   return t === 'void' ? fillTile(mi, mj) : t;
 }

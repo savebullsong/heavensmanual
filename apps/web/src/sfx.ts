@@ -149,7 +149,10 @@ function slot(big = false): boolean {
   return true;
 }
 /** 휘두르는 바람 소리 (맨손은 짧고 가볍게, 둔기는 낮고 굵게, 칼은 높고 날카롭게) */
+/** 212차 시험: 소리를 낼 때마다 (이름 · 종류 · 크기) — 개발 서버의 시험만 붙인다 */
+export const tap: { on?: (name: string, kind: string, vol: number) => void } = {};
 export function swing(kind: HitKind, s: Spot) {
+  tap.on?.('swing', kind, s.vol);
   if (!ready() || kind === 'gun' || !slot()) return;
   const t = ctx!.currentTime, o = out(s, 1);
   if (kind === 'fist') noise(o, t, 0.12, 'bandpass', jit(700), jit(1500), 1.2, 0.25, 0.03);
@@ -208,6 +211,7 @@ function creak(o: AudioNode, t: number, dur: number, f: number, peak: number) {
 
 /** 맞는 소리 = 무기 층 + 몸 층. 치명타는 한 겹 더 묵직하게. pitch = 사람마다 다른 높낮이 */
 export function impact(kind: HitKind, s: Spot, crit = false, body: Body = 'flesh', pitch = 1, size = 1) {
+  tap.on?.('impact', kind, s.vol);
   if (!ready() || !slot(crit || size > 1.3)) return;
   const t = ctx!.currentTime, o = out(s, crit ? 1.25 : 1);
   // 19차: 큰 몸일수록 둔탁하게 — 낮게 깔리는 쿵 소리와 먹먹한 울림을 더하고, 몸 소리 높이를 낮춘다

@@ -1,6 +1,6 @@
 // 지옥 (2단계): 1~3층. 층마다 새 지도·일반 괴물·층주 1명. 휴식 공간 = 울타리 마을 안 황혼의 유황새.
 // 지도는 층 번호로 정해진 씨앗에서 만든다 (모두에게 같은 지도).
-import { TYPES, finalize, type Zone, type Building, type HellBuildKind, type Prop, type TileType , type HellVendor, type VistaPlan } from './zone.ts';
+import { TYPES, finalize, walkable, type Zone, type Building, type HellBuildKind, type Prop, type TileType , type HellVendor, type VistaPlan } from './zone.ts';
 import type { Lang } from './i18n.ts';
 import { toHit } from '../../../packages/shared/src/rules.ts';
 
@@ -546,6 +546,31 @@ export const CLOUD_NAP_MS = 30_000;
 // 208차 층주 주기 — 쓰러뜨리면 위층 문이 5분 열린다 (15층 우물은 10분) · 문이 닫힌 뒤 다음 정각에야 층주가 다시 선다 (한 시간에 한 번 · 그 사이엔 층주가 없다)
 export const gateOpenMs = (floor: number) => (floor === 15 ? 10 : 5) * 60_000;
 export const bossReturnAt = (downAt: number, floor: number) => Math.ceil((downAt + gateOpenMs(floor)) / 3600e3) * 3600e3;
+/** 212차 위층의 악마 떼: 아래층 층주가 쓰러져 문이 열린 동안, 올라오는 계단 대기소(stairDown) 밖에 몇 마리가 기다리나 (2층 10 · 14층 20) */
+export const gateWaveCount = (floor: number) => Math.min(20, 9 + Math.floor(floor * 0.8));
+/** 212차: 악마 떼가 기다리는 자리 — 계단 대기소에서 걸어 닿는 땅 중 울타리 2~6칸 밖 (서로 1.6칸 넘게 떨어져) · 서버 HellSim과 내 기기가 같은 규칙 */
+export function gateWaveSpots(z: Zone, n: number, rnd: () => number = Math.random): [number, number][] {
+  const h = z.hell, sd = h?.safes?.find((q) => q.kind === 'stairDown');
+  if (!h || !sd) return [];
+  const inSafe = (i: number, j: number) => (h.safes ?? []).some((q) => Math.abs(i - q.i) <= q.r && Math.abs(j - q.j) <= q.r);
+  const inVil = (i: number, j: number) => [...(h.villages ?? [h.rest])].some((r) => Math.abs(i - r.i) < r.r + 2 && Math.abs(j - r.j) < r.r + 2);
+  const R = sd.r + 6, seen = new Set<number>(), q: [number, number][] = [[sd.i, sd.j]], ring: [number, number][] = [];
+  seen.add(sd.j * z.W + sd.i);
+  while (q.length) { // 대기소에서 걸어서 닿는 칸만 (벽 너머 · 물 건너는 빼고)
+    const [i, j] = q.shift()!;
+    const d = Math.max(Math.abs(i - sd.i), Math.abs(j - sd.j));
+    if (d >= sd.r + 2 && !inSafe(i, j) && !inVil(i, j)) ring.push([i, j]);
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const ni = i + a, nj = j + b;
+      if (ni < 0 || nj < 0 || ni >= z.W || nj >= z.H || Math.max(Math.abs(ni - sd.i), Math.abs(nj - sd.j)) > R || seen.has(nj * z.W + ni) || !walkable(z, ni, nj)) continue;
+      seen.add(nj * z.W + ni); q.push([ni, nj]);
+    }
+  }
+  for (let k = ring.length - 1; k > 0; k--) { const r = Math.floor(rnd() * (k + 1)); [ring[k], ring[r]] = [ring[r], ring[k]]; }
+  const out: [number, number][] = [];
+  for (const t of ring) { if (out.length >= n) break; if (out.every((o) => Math.hypot(o[0] - t[0], o[1] - t[1]) > 1.6)) out.push(t); }
+  return out;
+}
 /** 208차 층주 몫 (자주 다시 서니 크게 줄였다): 물건 둘을 늘 주던 것 → 첫째 30% · 둘째 8% · 에틸라 원석 6% → 1.5% (파편은 cfgdefaults DROP_DEFAULT.shardBoss 25% → 7%) */
 export const BOSS_DROP = { item1: 0.3, item2: 0.08, tembra: 0.015 };
 /** 209차 14층 빼돌린 반쪽빵: 들판 악마마다 따로 15% (배급 창에 30개를 돌려주면 문이 열린다) — 예전엔 일반 물건표에 섞여 한 마리당 0.14%뿐이라 30개에 2만 마리가 넘었다 */
@@ -1029,7 +1054,7 @@ export function hellZone(floor: number, site?: number): Zone {
     abyss: [[-2, -2, 4, 4, 210, 'generic', 'idol']],
     // 147차 14층 굴뚝끝 (빵집 마을): 우주새 상점 · 황혼 없음 — 빵집 · 은행 · 속죄의 회당 · 배급 창 · 가운데 반쪽빵 저울
     // 206차 15층 (우주새 · 황혼 없음 · 물장수 없음): 재정국 물세 출장소 · 은행 · 속죄의 회당 · 좌판 넷 — 가운데 큰 우물은 네 우물 터 모두에 따로 선다
-    well: [[-2, -10, 5, 3, 66, 'generic', 'watertax', 'left'], [5, -9, 3, 3, 60, 'hbank', undefined, 'left'], [-10, -9, 3, 3, 60, 'atone', undefined, 'left'],
+    well: [[-8, -5, 5, 3, 66, 'generic', 'watertax', 'left'], // 212차: 북쪽 문 바로 안쪽(-2, -10)에서 서북쪽으로 — 문을 통째로 막고 있었다 [5, -9, 3, 3, 60, 'hbank', undefined, 'left'], [-10, -9, 3, 3, 60, 'atone', undefined, 'left'],
       [5, 4, 2, 1, 24, 'generic', 'stall'], [-6, 6, 2, 1, 24, 'generic', 'stall'], [7, -2, 1, 2, 24, 'generic', 'stall'], [-9, 2, 1, 2, 24, 'generic', 'stall']],
     bakery: [[-2, -10, 5, 3, 64, 'generic', 'bakehouse', 'left'], [5, -9, 3, 3, 60, 'hbank', undefined, 'left'], [-10, -9, 3, 3, 60, 'atone', undefined, 'left'],
       [-9, 2, 2, 2, 34, 'generic', 'ration'], [4, 4, 2, 1, 24, 'generic', 'stall'], [-4, 7, 2, 1, 24, 'generic', 'stall'], [7, -2, 1, 2, 24, 'generic', 'stall'], [-3, -3, 3, 3, 96, 'generic', 'idol']],

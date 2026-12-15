@@ -1,7 +1,7 @@
 // 지옥의 바닥과 구조물: 파일 없이 한 칸씩 점을 찍어 그린다 (재 · 용암 · 늪 · 핏물 · 돌 · 판자)
 import { drawHellBuild } from './hellbuild.ts';
 import { TW, TH, iso } from './gfx.ts';
-import { tileAt, mirror, type Zone, type Building, type TileType } from './zone.ts';
+import { tileAt, beyondSrc, type Zone, type Building, type TileType } from './zone.ts';
 import type { Theme } from './hell.ts';
 
 const CHUNK = 24;
@@ -80,7 +80,8 @@ export function hellGroundJob(z: Zone, theme: Theme, i0: number, j0: number): Gr
   const bm = z.beyond?.m;
   const hz = z.hell?.hazard; // 50차 위험한 길: 7 화염길 · 8 용암길 · 9 가시밭길
   const fm = flatMask(z);
-  const cls = (i: number, j: number) => { const ii = bm !== undefined ? mirror(ZW, bm, i) : i < 0 ? 0 : i >= ZW ? ZW - 1 : i, jj = bm !== undefined ? mirror(ZH, bm, j) : j < 0 ? 0 : j >= ZH ? ZH - 1 : j; const q = jj * ZW + ii, hk = hz ? hz[q] : 0; return hk ? 6 + hk : fm[q] ? 0 : CLASS_OF[TYPE_IDX[tiles[q]] ?? 'lot']; }; // 32차: 지도 밖은 거울
+  const cls = (i: number, j: number) => { const [ii, jj] = bm !== undefined ? beyondSrc(z, i, j) : [i < 0 ? 0 : i >= ZW ? ZW - 1 : i, j < 0 ? 0 : j >= ZH ? ZH - 1 : j]; // 212차: 비추지 않은 건물 바닥은 곁의 땅으로
+  const q = jj * ZW + ii, hk = hz ? hz[q] : 0; return hk ? 6 + hk : fm[q] ? 0 : CLASS_OF[TYPE_IDX[tiles[q]] ?? 'lot']; }; // 32차: 지도 밖은 거울
   const sc = new Float32Array(10);
   let r = 0, gg = 0, b = 0;
   const set = (h: string) => { const v = hexc(h); r = v[0]; gg = v[1]; b = v[2]; };

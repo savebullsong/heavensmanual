@@ -43,7 +43,7 @@ export function canEnter(b: Building) {
   if (b.cat === 'home' || b.cat === 'estate') return true; // 24차 내 집 · 35차 사는 집
   if (b.cat === 'palace') return true; // 46차 천국 본청
   if (b.cat === 'dtemple') return true; // 69차 12층 지옥 군주의 신전
-  if (b.hk === 'ration' || b.hk === 'naveladder' || b.hk === 'well14') return true; // 147차 14층 배급 창 (반쪽빵을 돌려준다)
+  if (b.hk === 'ration' || b.hk === 'naveladder' || b.hk === 'well14' || b.hk === 'watertax') return true; // 212차 15층 물세 출장소도 // 147차 14층 배급 창 (반쪽빵을 돌려준다)
   if (b.cat === 'billboard') return true; // 83차 광고판 빌딩 1층 광고 창구
   if (b.mafia) return true; // 100차 간판 없는 범죄조직 사무실
   if (b.cat === 'shipctr' || b.cat === 'hbath' || b.cat === 'hwc') return true; // 90차
@@ -126,6 +126,8 @@ export function roomKind(b: Building): string {
   if (b.cat === 'shipctr') return 'spacectr'; // 90차 천국 우주센터: 천사들이 일하는 관제실 (환생 로비는 지붕 빌딩 승강기로)
   if (b.cat === 'hbath') return 'hbath'; // 90차 천국 대중목욕탕
   if (b.cat === 'hwc') return 'hwcbig'; // 90차 천국 큰 공중화장실
+  if (b.hk === 'watertax') return 'htax'; // 212차 15층 재정국 물세 출장소 — 들어가면 안의 서기가 답한다 (예전엔 문 앞에서 건물이 답했다)
+  if (b.hk === 'ration') return 'hration'; // 212차 14층 배급 창 — 안쪽 쇠창살 창구의 배급관이 답한다
   if (b.cat === 'hbank' || b.cat === 'atone' || b.cat === 'rebirth' || b.cat === 'terrace' || b.cat === 'home' || b.cat === 'goatroom') return b.cat; // 31차 goatroom = 지옥 142층 염소대왕의 방 // 지옥 은행 · 속죄의 회당 · 지옥 로비 · 천국 환생의 테라스
   const k = kindOf(b);
   if (k === 'place_of_worship' || b.cat === 'worship') {
@@ -182,6 +184,7 @@ const SIZE: Record<string, [number, number]> = {
   spacectr: [18, 13], books: [12, 10], hbath: [20, 15], hwcbig: [14, 10], // 90차 우주센터 관제실 · 서점 · 대중목욕탕 · 큰 화장실
   dtemple: [17, 24], // 69차 지옥 군주의 신전 (긴 회랑)
   citytop: [16, 13], // 158차 옥상 전망대
+  htax: [15, 11], hration: [13, 10], // 212차
   hbank: [16, 12], atone: [19, 16], myhome: [20, 13], furnshop: [12, 10], hardware: [12, 10], arcade: [13, 10], rebirth: [31, 21], /* 123차: 앞쪽에 반납 창구 들머리 네 줄 */ terrace: [23, 16], home: [11, 9], gym: [13, 11], dojo: [13, 11], condo: [20, 13], dept: [26, 20], goatroom: [17, 17],
 };
 const LOOKS: Record<string, { floor: string; wall: string; trim: string }> = {
@@ -215,6 +218,7 @@ const LOOKS: Record<string, { floor: string; wall: string; trim: string }> = {
   massage: { floor: 'wood', wall: '#e2d6c0', trim: '#6a4a2a' }, laundry: { floor: 'pale', wall: '#dce6ee', trim: '#3a6a9a' },
   lobby: { floor: 'marble', wall: '#e6ddd0', trim: '#8a6a3a' }, shop: { floor: 'wood', wall: '#e6e0d4', trim: '#5a5a5a' },
   loan: { floor: 'dark', wall: '#3a2420', trim: '#8a6a2a' },
+  htax: { floor: 'stone', wall: '#2a2826', trim: '#4a8a9a' }, hration: { floor: 'dark', wall: '#2c221a', trim: '#c07a2e' }, // 212차 15층 물세 출장소: 마른 돌 · 물빛 띠 · 14층 배급 창: 그을린 벽 · 화덕빛 띠
   hbank: { floor: 'obsidian', wall: '#2c2422', trim: '#b08a3a' }, atone: { floor: 'labtile', wall: '#5a5c60', trim: '#6a2a22' }, // 84차 지옥 은행: 흑요석 바닥 · 그을린 벽 · 금빛 띠
   rebirth: { floor: 'marble', wall: '#dfe3e6', trim: '#56687a' },
   terrace: { floor: 'cloud', wall: '#f6f2ea', trim: '#c9a23e' },
@@ -665,6 +669,34 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(mid - 1, 4, 3, y1 - 4, 1, 'rug', 0);
       F(x1, 3, 1, 1, 40, 'lampstand'); F(x1, 6, 1, 1, 20, 'candle');
       F(1, y1, 1, 1, 18, 'coinsacks', 1); F(2, y1, 1, 1, 14, 'coinsacks', 2); F(x1, y1, 1, 1, 18, 'coinsacks', 1);
+      break;
+    case 'htax':
+      // 212차 15층 재정국 물세 출장소 (자주 오는 창구): 뒤 벽 가운데 재정국 문장 · 양쪽 구석 커다란 물 탱크(계량기) · 물세 장부 서가 · 청동 화로 둘
+      //   쇠창살 창구(가운데가 서기) · 왼쪽 벽 물 허가증 서랍 · 물통 · 기다리는 긴 의자 둘 · 번호표 · 낸 물세 자루 · 문 앞까지 융단
+      F(1, 1, 2, 2, 74, 'watertank'); F(x1 - 1, 1, 2, 2, 74, 'watertank', 1);
+      F(mid - 1, 1, 3, 1, 74, 'lawcrest');
+      F(3, 1, 2, 1, 58, 'ledgers', 3); F(mid + 2, 1, 2, 1, 22, 'notestack');
+      F(mid - 2, 1, 1, 1, 30, 'gkbrazier'); F(mid + 4, 1, 1, 1, 30, 'gkbrazier', 1);
+      F(2, 3, W - 4, 1, 30, 'teller', 2); clerk = { i: mid, j: 2 }; counter = { i: mid, j: 4 };
+      F(1, 4, 1, 3, 54, 'poboxes');
+      F(2, 4, 1, 1, 40, 'lampstand'); F(x1 - 1, 4, 1, 1, 40, 'lampstand');
+      F(mid - 1, 5, 3, y1 - 5, 1, 'rug', 0);
+      F(2, 7, 2, 1, 12, 'pew'); F(x1 - 2, 7, 2, 1, 12, 'pew'); seats.push([2, 8], [3, 8], [x1 - 2, 8]);
+      F(x1, 5, 1, 1, 14, 'bucket'); F(x1, 6, 1, 1, 14, 'bucket'); F(1, y1, 1, 1, 14, 'bucket');
+      F(x1, y1 - 1, 1, 1, 30, 'qticket'); F(x1, y1, 1, 1, 18, 'coinsacks', 1);
+      break;
+    case 'hration':
+      // 212차 14층 배급 창 (빵 굴뚝 마을): 쇠창살 창구 안 배급관 · 뒤 벽 배급 장부 · 반쪽빵 진열장 · 밀가루 궤짝 · 화덕빛 화로 둘
+      //   왼쪽 벽 배급 명부 서랍 · 오른쪽 궤짝 더미 · 기다리는 긴 의자 · 번호표 · 등 둘 · 문 앞까지 융단
+      F(1, 1, 3, 1, 44, 'crates'); F(mid - 1, 1, 3, 1, 58, 'ledgers', 3); F(x1 - 2, 1, 3, 1, 26, 'pastrycase');
+      F(4, 1, 1, 1, 30, 'gkbrazier'); F(x1 - 3, 1, 1, 1, 30, 'gkbrazier', 1);
+      F(2, 3, W - 4, 1, 30, 'teller', 2); clerk = { i: mid, j: 2 }; counter = { i: mid, j: 4 };
+      F(1, 4, 1, 3, 54, 'poboxes', 1);
+      F(2, 4, 1, 1, 40, 'lampstand'); F(x1 - 1, 4, 1, 1, 40, 'lampstand');
+      F(mid - 1, 5, 3, y1 - 5, 1, 'rug', 0);
+      F(2, 6, 2, 1, 12, 'pew'); seats.push([2, 7], [3, 7]);
+      F(x1, 5, 1, 1, 24, 'crates', 1); F(x1, 6, 1, 1, 8, 'baskets'); F(1, y1, 1, 1, 8, 'baskets');
+      F(x1, y1 - 1, 1, 1, 30, 'qticket');
       break;
     case 'hbank':
       // 84차 지옥 은행 (리모델링 — 자주 오는 곳): 뒤 벽 가운데 거대한 원형 금고문 · 양옆 청동 화로 · 장부 서가 · 지전 수레 · 쇠 금고
@@ -5175,6 +5207,8 @@ export function clerkLook(kind: string, seed: number): Look {
   if (kind === 'sales') return { sex: 'f', build: 1, skin: seed % 3 === 2 ? 1 : 0, hair: seed % 2 ? 3 : 2, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: '#e8c8aa', 10: '#e8c8aa', 2: '#2a1e1a', 3: '#1e2a44', 9: '#1e2a44', 4: '#1e2a44', 5: '#141212' } }; // 125차 분양 상담 실장 (남색 정장)
   if (kind === 'law') return { sex: seed % 2 ? 'f' : 'm', build: 1, skin: seed % 3 === 2 ? 1 : 0, hair: seed % 2 ? 3 : 0, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: '#262e42', 4: '#20283a', 5: '#141212', 10: '#f2f0ea', 12: '#5a1a22', 14: '#6a1e28', 15: '#1e1c22' } }; // 125차 변호사 (남색 정장 · 흰 셔츠 · 포도주빛 넥타이)
   if (kind === 'mafia') return { sex: 'm', build: 2, skin: seed % 2, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: '#f0ece4', 4: '#1a1a1e', 5: '#0e0c0c', 10: '#2a2a2e', 12: '#7a1a1a', 14: '#d9b44a', 15: '#08080a' } }; // 100차 간판 없는 사무실의 두목 (흰 양복 · 검은 셔츠 · 금 넥타이핀)
+  if (kind === 'htax') return { sex: 'm', build: 0, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: '#a8a49c', 10: '#a8a49c', 2: '#3a4448', 3: '#2a3438', 4: '#1c2226', 9: '#2a3438', 5: '#101418' } }; // 212차 물세과 서기: 마른 잿빛 피부 · 물빛 도는 짙은 제복
+  if (kind === 'hration') return { sex: 'f', build: 1, skin: 0, hair: 3, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: '#b8a494', 10: '#b8a494', 2: '#3a2a20', 3: '#6a4a2e', 4: '#2a201a', 9: '#6a4a2e', 5: '#140e0a' } }; // 212차 배급관: 그을린 손 · 밀가루 묻은 갈색 앞치마
   if (kind === 'hbank') return { sex: 'm', build: 0, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 1: '#9a948c', 10: '#9a948c', 2: '#2a2622', 3: '#1e1c1c', 4: '#1a1818', 9: '#1e1c1c', 5: '#0e0c0c' } }; // 잿빛 피부의 은행원
   if (kind === 'ysalon') return YSALON_LOOK; // 40차: 유내 미용실의 지금 원장 — 단발 파마 머리, 검은 가운
   if (kind === 'dtemple') return { sex: 'm', build: 2, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'raincoat', cols: { 1: '#6a5a5a', 10: '#6a5a5a', 8: '#1a0e10', 3: '#140c0e', 4: '#140c0e', 5: '#0a0608' } }; // 69차 두건 쓴 신전지기
