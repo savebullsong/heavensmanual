@@ -389,7 +389,8 @@ function layerKeys0(look: Look, weapon: string | null, armorIn: string[] = []): 
   // 우비·환자복·앵무새 옷 차림이라도 몸 방어구(재킷·조끼·작업 바지)를 입으면 그 옷 대신 방어구가 보인다
   const costume = COSTUMES.has(o) && !(!child && armor.some((p) => PER_BUILD.has(p)));
   let base: string;
-  if (child) { base = 'b-c-casual-w'; mode = 'w'; }
+  if (child && look.kid) { base = 'b-kc-casual-w'; mode = 'w'; } // 200차 어린 아이
+  else if (child) { base = 'b-c-casual-w'; mode = 'w'; }
   else if (o === 'apron' && sex === 'f' && !w) { base = 'b-f1-apron-w'; mode = 'w'; }
   else if (o === 'mafia') { if (mode === 'u') mode = 'm'; base = `b-${sex}1-mafia-${mode}`; } // 마피아 정장 (머리카락은 보인다)
   // 맨손이면 맨손 몸을 써야 주먹질 장면이 있다 (무기 자세 몸에는 휘두르기만 있어 공격 동작이 비었다)
@@ -398,7 +399,7 @@ function layerKeys0(look: Look, weapon: string | null, armorIn: string[] = []): 
   else if (o === 'casualS' || o === 'casualM') base = `b-${sex}1-${o === 'casualM' && sex !== 'f' ? 'casualS' : o}-${mode}`; // 115차 홍콩 여름: 반팔 · 반바지 / 미니스커트 (체형 1 하나)
   else base = `b-${sex}${build}-casual-${mode}`;
   const style = HAIR_STYLES[look.hair] ?? 'short';
-  const hair = costume ? null : child ? `h-c-${style}` : `h-${sex}-${style}`;
+  const hair = costume ? null : child ? `h-${look.kid ? 'kc' : 'c'}-${style}` : `h-${sex}-${style}`;
   const arm: { key: string; piece: string; tint?: string }[] = [];
   if (mode !== 'w') {
     const ab = costume ? 1 : build;

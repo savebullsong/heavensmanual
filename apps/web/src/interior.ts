@@ -112,6 +112,7 @@ export function roomKind(b: Building): string {
   if (b.cat === 'post') return 'post'; // 52차 우체국 (기원 편지의 답장)
   if (b.cat === 'palace') return 'hpalace'; // 46차 천국 본청 안 (생명책 · 저울 · 접수 천사)
   if (b.cat === 'hdept' || b.cat === 'hprison') return b.cat; // 53차 지붕 빌딩의 국 방 · 지하 감옥
+  if (b.cat === 'thome') return 'thome'; // 200차 쌍둥이네 오두막
   if (b.cat === 'hhome') return 'hhome'; // 47차 구름 위 내 오두막 안 (천국 가구 · 침대에서 자기)
   if (b.cat === 'airport') return 'airport'; // 47차 공항 (표 사기 · 출입국 심사대)
   if (b.cat === 'dtemple') return 'dtemple'; // 69차
@@ -154,7 +155,7 @@ export function roomKind(b: Building): string {
 }
 
 /** 쉬는 곳: 종교시설·은행·병원·약국 (싸움 불가 · 빠른 회복) */
-export const REST_ROOMS = new Set(['mafia', 'condo', 'hhome', 'hpalace', 'hdept', 'hprison', 'hchurch', 'htemple', 'hmosque', 'cloudisle', 'home', 'myhome', 'temple', 'church', 'mosque', 'gurdwara', 'bank', 'clinic', 'pharmacy', 'hbank', 'atone', 'rebirth', 'terrace', 'goatroom']);
+export const REST_ROOMS = new Set(['mafia', 'condo', 'hhome', 'thome', 'hpalace', 'hdept', 'hprison', 'hchurch', 'htemple', 'hmosque', 'cloudisle', 'home', 'myhome', 'temple', 'church', 'mosque', 'gurdwara', 'bank', 'clinic', 'pharmacy', 'hbank', 'atone', 'rebirth', 'terrace', 'goatroom']);
 
 /** 84차: 천국 거리의 가게 · 은행 · 병원 실내는 흰 대리석 · 상아빛 벽 · 금빛 띠 (오락실 · 바는 제 색) */
 const HEAVEN_RETONE = new Set(['bank', 'mart', 'food', 'cafe', 'pharmacy', 'salon', 'shop', 'massage', 'gym', 'dept', 'hardware', 'furnshop', 'lobby', 'laundry', 'clinic', 'books']); // 90차: 천국 서점도
@@ -165,7 +166,7 @@ const SIZE: Record<string, [number, number]> = {
   mall: [24, 16], // 52차 실내 몰 (층마다)
   hpalace: [34, 72], // 53차: 민원실(앞) · 왼쪽 벽을 따라 끝없이 긴 복도(문 열 · 벽의 작은 명판) · 복도 끝 승강기 홀 (국은 문을 열고 들어가는 방)
   hdept: [14, 11], hprison: [16, 11], // 52차 아주 넓게 (민원실 → 긴 복도 · 좌우 번갈아 방 여덟 → 승강기 홀) · 51차 천국의 지붕 빌딩 1층 (주민센터 · 긴 복도 · 하늘 승강기 · 국 다섯 · 화장실 · 구내식당)
-   hhome: [20, 13], airport: [24, 16], // 87차 공항 넓게
+   hhome: [20, 13], thome: [14, 11], airport: [24, 16], // 87차 공항 넓게 · 200차 쌍둥이네
   temple: [13, 11], church: [13, 11], mosque: [12, 11], gurdwara: [12, 11], bank: [14, 11], clinic: [12, 10], pharmacy: [9, 8],
   mart: [11, 9], food: [12, 10], cafe: [10, 9], bar: [10, 9], salon: [9, 8], ysalon: [10, 9], massage: [10, 9], laundry: [9, 8], lobby: [11, 9], shop: [9, 8], loan: [14, 10],
   hostel: [12, 11], // 172차 호스텔 다인실
@@ -817,6 +818,15 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(17, 13, 4, 1, 12, 'bench'); for (let ii = 17; ii < 21; ii++) seats.push([ii, 13]);
       F(x1, 11, 1, 1, 44, 'atm'); F(x1, 12, 1, 1, 44, 'atm');
       F(9, 14, 1, 1, 44, apBkk ? 'potpalm' : 'plant', 1); F(21, 11, 1, 1, 44, apBkk ? 'potpalm' : 'plant');
+      break;
+    }
+    case 'thome': { // 200차 쌍둥이네 오두막: 구름 침대 둘 · 장난감 상자 · 그림 이젤 · 낮은 탁자와 작은 의자 둘 · 깔개 · 장난감 선반
+      F(W - 4, 1, 2, 3, 12, 'cbed'); F(W - 7, 1, 2, 3, 12, 'cbed');
+      F(1, 1, 2, 1, 18, 'toybox'); F(4, 1, 2, 1, 40, 'shelf', 3);
+      F(3, 4, 5, 4, 1, 'rug', 4); F(4, 5, 2, 1, 14, 'table', 2); F(4, 6, 1, 1, 10, 'chair'); F(5, 6, 1, 1, 10, 'chair', 1);
+      F(1, 4, 1, 1, 40, 'kiddraw'); F(1, 6, 1, 1, 40, 'kiddraw', 1);
+      F(x1, 6, 1, 1, 30, 'plant'); F(1, y1, 1, 1, 40, 'lamp'); F(x1, y1, 1, 1, 18, 'toybox', 1);
+      clerk = { i: 6, j: 3 }; counter = { i: 6, j: 4 };
       break;
     }
     case 'hhome': { // 47차: 천국에서 산 가구가 놓인다. 침대를 안 샀으면 구름 침대 하나 (여기서 잔다)
@@ -2904,6 +2914,23 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       box(cx2 - 0.2, cy2 - 0.18, cx2 + 0.2, cy2 + 0.18, 74, 88, G, GD, mixHex(GD, '#000000', 0.2)); // 머리
       { const [fx, fy] = P(cx2, cy2 + 0.18, 82); g.fillStyle = '#f6f0e0'; g.fillRect(Math.round(fx) - 4, Math.round(fy) - 1, 2, 3); g.fillRect(Math.round(fx) + 2, Math.round(fy) - 1, 2, 3); g.fillStyle = '#b8282a'; g.fillRect(Math.round(fx) - 3, Math.round(fy) - 6, 2, 2); g.fillRect(Math.round(fx) + 1, Math.round(fy) - 6, 2, 2); }
       { const [tx, ty] = P(cx2, cy2, 88); g.fillStyle = AU; g.beginPath(); g.moveTo(tx - 7, ty); g.lineTo(tx + 7, ty); g.lineTo(tx, ty - h + 82); g.closePath(); g.fill(); g.fillStyle = AD; g.fillRect(Math.round(tx) - 7, Math.round(ty) - 2, 14, 2); for (let k = 1; k < 4; k++) g.fillRect(Math.round(tx) - 6 + k, Math.round(ty) - 4 - k * 5, 12 - k * 2, 1); }
+      break;
+    }
+    case 'toybox': { // 200차 장난감 상자: 나무 상자 · 위에 쌓인 색 블록 (v1 = 굴러다니는 공 하나 더)
+      box(i + 0.1, j + 0.15, i1 - 0.1, j1 - 0.1, 0, h, '#c8945a', '#a87440', '#8a5c30');
+      B3(i + 0.06, j + 0.1, i1 - 0.06, j1 - 0.05, h, h + 2, '#b07a44');
+      const cols = ['#e85a4a', '#4a8ae8', '#f2c84a', '#5ac87a', '#c86ae8'];
+      for (let k = 0; k < 5; k++) { const x = i + 0.25 + (k % 3) * 0.5, y = j + 0.35 + Math.floor(k / 3) * 0.3, z = h + 2 + Math.floor(k / 3) * 7; B3(x, y, x + 0.28, y + 0.28, z, z + 7, cols[k]); }
+      if (f.v === 1) { const [bx, by] = P(i + 0.5, j1 + 0.1, 5); g.fillStyle = '#e85a4a'; g.beginPath(); g.arc(bx, by, 5, 0, Math.PI * 2); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(Math.round(bx) - 4, Math.round(by) - 1, 8, 2); }
+      break;
+    }
+    case 'kiddraw': { // 200차 그림 이젤: 나무 다리 셋 · 크레용 그림 한 장 (v0 노을 언니 · v1 구름과 해)
+      for (const [x0, y0] of [[i + 0.2, j + 0.75], [i + 0.8, j + 0.75], [i + 0.5, j + 0.25]] as const) B3(x0, y0, x0 + 0.08, y0 + 0.08, 0, h - 4, '#8a5c30');
+      const [ax, ay] = P(i + 0.5, j + 0.6, h - 6);
+      g.fillStyle = '#fbf8f0'; g.fillRect(Math.round(ax) - 9, Math.round(ay) - 22, 18, 16); g.strokeStyle = '#c8b898'; g.lineWidth = 1; g.strokeRect(Math.round(ax) - 9 + 0.5, Math.round(ay) - 22 + 0.5, 17, 15);
+      g.lineWidth = 1.2;
+      if (f.v === 1) { g.strokeStyle = '#f2b02a'; g.beginPath(); g.arc(ax + 4, ay - 17, 3, 0, Math.PI * 2); g.stroke(); g.strokeStyle = '#7ab8e8'; g.beginPath(); g.moveTo(ax - 7, ay - 10); g.quadraticCurveTo(ax - 4, ay - 14, ax - 1, ay - 10); g.quadraticCurveTo(ax + 2, ay - 13, ax + 5, ay - 9); g.stroke(); }
+      else { g.strokeStyle = '#e8907a'; g.beginPath(); g.arc(ax, ay - 17, 2.6, 0, Math.PI * 2); g.stroke(); g.strokeStyle = '#d8b84a'; g.beginPath(); g.moveTo(ax - 2, ay - 14); g.lineTo(ax - 7, ay - 17); g.moveTo(ax + 2, ay - 14); g.lineTo(ax + 7, ay - 17); g.stroke(); g.strokeStyle = '#c86a7a'; g.beginPath(); g.moveTo(ax, ay - 14); g.lineTo(ax - 3, ay - 8); g.lineTo(ax + 3, ay - 8); g.closePath(); g.stroke(); }
       break;
     }
     case 'cbed': { // 47차 구름 침대: 뭉게구름 받침 · 흰 매트 · 금빛 머리판 · 베개 둘 · 얇은 이불

@@ -163,9 +163,9 @@ def _frames_for(spec):
 def key_for(spec):
     if D.monster: return f"b-{D.mkey}-{spec['outfit']}-{spec.get('mode', 'm')}" if spec['kind'] == 'base' else f"w-{D.mkey}-{spec['weapon']}"
     if spec['kind'] == 'armor': return f"a-{D.sex}{job.get('build', 1)}-{spec['piece']}-{spec['mode']}"
-    who = 'c' if D.child else f"{D.sex}{job.get('build', 1)}" if spec['kind'] == 'base' else D.sex
+    who = ('kc' if D.child == 'kid' else 'c') if D.child else f"{D.sex}{job.get('build', 1)}" if spec['kind'] == 'base' else D.sex
     if spec['kind'] == 'base': return f"b-{who}-{spec['outfit']}-{spec['mode']}"
-    if spec['kind'] == 'hair': return f"h-{'c' if D.child else D.sex}-{spec['style']}"
+    if spec['kind'] == 'hair': return f"h-{('kc' if D.child == 'kid' else 'c') if D.child else D.sex}-{spec['style']}"
     return f"w-{D.sex}-{spec['weapon']}"
 
 # 43차 crisp: 손으로 찍은 도트처럼 — 음영을 몇 단으로 끊고, 3D 눈 자리에 또렷한 눈 픽셀을 찍는다 (보이는 쪽 눈만, 살 위에만)

@@ -16,7 +16,7 @@ import { realTemp, hellTemp, indoorTemp, weakHvac, heatSev, coldSev, strain as t
 import './canvasfix.ts'; // 29차: 맨 먼저 — 2D 캔버스를 메모리 쪽에
 import { Application, UPDATE_PRIORITY } from 'pixi.js';
 import './style.css';
-import { WorldScene, mercShopLook, ATK_INTERVAL, BOSS_BACK_S, SEOUL_WAGE, WAGE_PER_HOUR, type WorldHooks, type Stance, type RemoteInfo, type MercSpec, type CorpseRef, setGfxCompat, gfxCompat, gfxSelfTest, fireflyFloor, gkPatrolFloor, setInvadeForce } from './world.ts';
+import { WorldScene, twinsAtHome, mercShopLook, ATK_INTERVAL, BOSS_BACK_S, SEOUL_WAGE, WAGE_PER_HOUR, type WorldHooks, type Stance, type RemoteInfo, type MercSpec, type CorpseRef, setGfxCompat, gfxCompat, gfxSelfTest, fireflyFloor, gkPatrolFloor, setInvadeForce } from './world.ts';
 import { ShopRoom, type ShopTarget } from './shoproom.ts';
 import { Dialog } from './dialog.ts';
 import { openLookPanel, lookPanelInsets, type WearOpt, type LookPick } from './lookpanel.ts';
@@ -40,6 +40,7 @@ import { X190 } from './i190.ts';
 import { X194 } from './i194.ts';
 import { X195 } from './i195.ts';
 import { X198 } from './i198.ts';
+import { X200 } from './i200.ts';
 import { lodgeTier, LODGE_FEE, LUX_REST_MIN } from './lodge.ts';
 import { peek } from './safearea.ts';
 import { X157 } from './i157.ts';
@@ -1189,7 +1190,7 @@ function hpTop() { return maxHp() * capFrac(); }
 /** 31차 수쿰빗 필드 보스가 나올 수 있는 구역 · 다시 나올 때까지의 시간 · 구역을 열 때 나올 확률 */
 /** 179차 건물 안을 함께 쓰는 방 키: 바깥 구역 · 건물 번호 · 방 종류(몰은 층까지) · 파티(먼저) 또는 길드 — 혼자면 null (인스턴트).
  *  나만의 방(내 집 · 오두막 · 환생 로비 · 지하 감옥 · 지옥 정벌 중)은 늘 혼자 */
-const SOLO_ROOMS = new Set(['rebirth', 'home', 'myhome', 'hhome', 'prison', 'hlobby']);
+const SOLO_ROOMS = new Set(['rebirth', 'home', 'myhome', 'hhome', 'thome', 'prison', 'hlobby']); // 200차 쌍둥이네
 /** 181차: 지금 들어가 있는 건물 안 방 키 ('' = 혼자) — 건물 안에서 파티 · 길드가 바뀌면 바로 다시 잡는다 (다음 입장까지 기다리던 것) */
 let roomKeyNow = '';
 function roomRecheck() {
@@ -1976,6 +1977,7 @@ const hooks: WorldHooks = {
     toast(t().ywLostToast);
   },
   hutDoor(which) { void hutDoor(which); },
+  cityDev() { void cityDevTalk(); }, // 200차 하계국 건설부 팀장
   palaceSpot(kind) { void palaceSpot(kind); }, // 52차 주민센터 번호표 · 창구 · 배식대
   deptDoor(dept) { void enterDept(dept); }, // 53차 지붕 빌딩 복도의 문
   discard(name) { openDiscard(name); }, // 53차 쓰레기장 천사
@@ -3014,6 +3016,7 @@ function leaveInterior(force = false) {
     })();
     return;
   }
+  if (!force && world.zone.interior.kind === 'thome') { if (busy) { world.stayInside(); return; } void roomSwap(isleZone, twinsOut); return; } // 200차 쌍둥이네 오두막을 나서면 그 집 문 앞
   if (!force && world.zone.interior.kind === 'hhome') { if (busy) { world.stayInside(); return; } void roomSwap(isleZone, { i: 4, j: 6 }); return; } // 47차: 오두막을 나서면 섬의 문 앞
   if (!force && world.zone.interior.kind === 'hdept') { if (busy) { world.stayInside(); return; } void roomSwap(palaceZone, deptBack ?? undefined); return; } // 53차: 국 방을 나서면 지붕 빌딩 복도의 그 문 앞
   if (!force && world.zone.interior.kind === 'airport') { world.stayInside(); if (!busy && !dlg.isOpen) void cabBack(); return; } // 87차: 공항 출구 = 입구 안에서 기다리는 택시
@@ -12762,6 +12765,24 @@ function isleZone() {
   const b = { i0: isleOut.i, j0: isleOut.j, w: 1, d: 1, h: 0, cat: 'cottage', att: 'isle', color: '#ffffff' } as unknown as Building;
   return interiorZone(b, -6, { ...isleOut }, t().cottageName);
 }
+/** 200차 쌍둥이네 오두막 안 (나오면 그 집 문 앞으로) */
+let twinsOut: { i: number; j: number } = { i: 12, j: 8 };
+function thomeZone() {
+  const b = { i0: isleOut.i, j0: isleOut.j, w: 1, d: 1, h: 0, cat: 'thome', color: '#ffffff' } as unknown as Building;
+  return interiorZone(b, -8, { ...isleOut }, X200[lang()].twinsHut);
+}
+/** 200차 하계국 건설부 팀장: 현실에 새 도시를 의뢰하고 싶으면 이메일로 */
+async function cityDevTalk() {
+  if (busy || dlg.isOpen) return;
+  const X = X200[lang()];
+  busy = true;
+  dlg.open({ name: X.bldName, exit: true });
+  for (const line of X.bldTalk) { await dlg.say(line); if (dlg.cancelled) { endTalk(); return; } }
+  const c = await dlg.choose([`✉ ${X.bldMail}`, X.bldCopy, t().ywNo]);
+  if (c === 0 && !dlg.cancelled) location.href = `mailto:${X.bldMail}`;
+  else if (c === 1 && !dlg.cancelled) { try { await navigator.clipboard.writeText(X.bldMail); toast(X.bldCopied, 'good'); } catch { toast(X.bldMail); } }
+  endTalk();
+}
 function hhomeZone() {
   setPlace(placeOf('hut')); // 59차: 가구 설치에서 놓은 자리
   const b = { i0: isleOut.i, j0: isleOut.j, w: 1, d: 1, h: 0, cat: 'hhome', color: '#ffffff' } as unknown as Building;
@@ -12799,7 +12820,15 @@ async function hutDoor(which: 'mine' | 'twins') {
   const L = t();
   busy = true;
   dlg.open({ name: which === 'mine' ? L.hutMine : L.hutTwins, monologue: which === 'mine' });
-  if (which === 'twins') { await dlg.say(L.hutTwinsLocked); dlg.close(); busy = false; return; }
+  if (which === 'twins') { // 200차: 쌍둥이네도 들어가 볼 수 있다 (집에 있으면 둘이 반긴다)
+    const X = X200[lang()], home = twinsAtHome();
+    await dlg.say(home ? X.twinsIn : X.twinsAway);
+    const c = await dlg.choose([X.twinsEnter, L.ywNo]);
+    const go = c === 0 && !dlg.cancelled;
+    dlg.close(); busy = false;
+    if (go) { const p = world?.playerTile(); if (p) twinsOut = { i: p.i, j: p.j }; void roomSwap(thomeZone); }
+    return;
+  }
   // 47차: 들어간다 (예전엔 문 앞에서 쉬는 장면이 화면 덮개 밑에 깔려 눌리지 않았다 — 무한 로딩처럼 보이던 것)
   const c = await dlg.choose([L.hutEnterBtn, L.ywNo]);
   const go = c === 0 && !dlg.cancelled;
@@ -13550,11 +13579,18 @@ async function twinsTalk() {
   dlg.open({ name: `${L.twinBoy} · ${L.twinGirl}` });
   { // 54차: 숨긴 물건 묻기 · 술래잡기 끼기
     const hid = state.twinHid;
-    const opts = [L.twinJoinTag, ...(hid && !hid.told ? [L.twinWhere] : []), L.twinJustTalk];
+    const X = X200[lang()], isle = world?.zone.interior?.kind === 'cloudisle'; // 200차: 술래잡기 대신 놀이 셋 (섬에서만)
+    const opts = [...(isle ? [X.playAsk] : []), ...(hid && !hid.told ? [L.twinWhere] : []), L.twinJustTalk];
     const c = await dlg.choose(opts);
     if (dlg.cancelled || c < 0) { endTalk(); return; }
     if (opts[c] === L.twinWhere && hid) { for (const line of L.twinConfess) await dlg.say(line.replaceAll('{sib}', sib)); hid.told = true; save(state); endTalk(); return; }
-    if (opts[c] === L.twinJoinTag) { await dlg.say(pick(L.twinTagYes).replaceAll('{sib}', sib)); endTalk(); world?.startTag(); return; }
+    if (opts[c] === X.playAsk) {
+      await dlg.say(X.playPick);
+      const g = await dlg.choose([...X.gameNames.map((n, k) => `${n} — ${X.gameRules[k]}`), X.gameNo]);
+      if (dlg.cancelled || g < 0 || g > 2) { endTalk(); return; }
+      await dlg.say(pick(L.twinTagYes).replaceAll('{sib}', sib).replace('60', g === 2 ? '90' : '60'));
+      endTalk(); world?.startPlay(g as 0 | 1 | 2); return;
+    }
   }
   const conv = pick(L.twinTalk);
   for (const line of conv) await dlg.say(line.replaceAll('{sib}', sib));

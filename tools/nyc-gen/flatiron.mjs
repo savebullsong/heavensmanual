@@ -1,4 +1,4 @@
-// 199차: 유니언스퀘어(17번가쯤) ↔ 매디슨스퀘어(21~22번가) 사이 빈 네 블록을 잇는 구역 — 플랫아이언 (브로드웨이 · 파크 애비뉴 사우스 · 17~22번가)
+// 199차 · 200차 이름: 레이디스 마일 (Ladies' Mile — 15~24번가 옛 백화점 거리 · 플랫아이언 빌딩은 매디슨스퀘어 구역에 있어 헷갈리지 않게) — 유니언스퀘어(17번가쯤) ↔ 매디슨스퀘어(21~22번가) 사이 빈 네 블록을 잇는 구역 (브로드웨이 · 파크 애비뉴 사우스 · 17~22번가)
 //   사용자가 올린 지도 둘(40.7415,-73.9845 · 40.7360,-73.9935 둘레)과 예전 두 지도를 합쳐 한 번에 변환했다:
 //   python3 merge.py mid.osm Union_Square.osm 40.7415_-73.9845.osm madison_square.osm
 //   node tools/osm-convert/convert.mjs mid.osm /tmp/nyc3/mid-full.json --id nyc-flatiron --align "Park Avenue South" --keep-right --lines

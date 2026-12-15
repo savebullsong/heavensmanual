@@ -27,6 +27,10 @@ def mat(name, hexcol, rough=0.7, spec=0.25, metal=0.0, emit=None):
     return m
 
 # ───────── 뼈대 ─────────
+def kid_z(z):
+    """200차 어린 아이 몸: 어른 비율의 높이(z)를 아이 비율로 — 다리(엉덩이 .93 아래)는 .85배로 짧게, 그 위(몸통 · 팔 · 머리)는 그만큼 내린다"""
+    return z * (.72 / .93) if z <= .93 else z - .21
+
 def skeleton(p):
     """p: 체형 값. 남자 기준 키 1.75m. 왼쪽 = +X, 앞 = -Y"""
     s = p['h']; sw = p['shoulder']; hw = p['hipw']
@@ -47,8 +51,9 @@ def skeleton(p):
         B[f'shin.{k}'] = ((side * (hw + .005 + sp * .55), 0, .50), (side * (hw + .005 + sp), .02, .08), f'thigh.{k}')
         B[f'foot.{k}'] = ((side * (hw + .005 + sp), .02, .08), (side * (hw + .005 + sp), -.11, .03), f'shin.{k}')
     out = {}
+    kz = (lambda v: (v[0], v[1], kid_z(v[2]))) if p.get('kid') else (lambda v: v)
     for n, (a, b, par) in B.items():
-        out[n] = (Vector(a) * s, Vector(b) * s, par)
+        out[n] = (Vector(kz(a)) * s, Vector(kz(b)) * s, par)
     return out
 
 def make_armature(bones):

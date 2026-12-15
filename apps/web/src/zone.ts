@@ -18,7 +18,7 @@ export type Category =
   | 'shipctr' | 'post' // 52차 천국 우주센터(안으로 들어가면 환생 로비) · 우체국(현실 · 천국 — 기원 편지의 답장)
   | 'dtemple' // 69차 지옥 12층: 지옥 군주의 신전 (안으로 들어간다)
   | 'billboard' // 83차 광고판 빌딩 (1층 광고 창구 · 거리 쪽 면의 전광판)
-  | 'sanct' | 'cottage' | 'hhome' | 'airport' | 'hbath' | 'hwc' | 'adstand'
+  | 'sanct' | 'cottage' | 'hhome' | 'thome' | 'airport' | 'hbath' | 'hwc' | 'adstand'
   | 'foodtruck'; // 198차 뉴욕 푸드트럭 (찻길 가에 세운 차 — 장사꾼은 보도 쪽 창 앞) // 46차 천국: 성소(교회 · 불당 · 모스크) · 구름 위의 오두막 · 47차 오두막 안
 
 export interface NyInfo { park: { i0: number; j0: number; i1: number; j1: number }; south: { i: number; j: number }; north: { i: number; j: number }; statue: [number, number] | null; books: [number, number, number, number] | null; /** 194차: 시위 없는 조용한 공원 (매디슨스퀘어) */ quiet?: 1; /** 194차: 쐐기 땅의 석조 마천루 (i0 · j0 · w · d) */ wedge?: [number, number, number, number] | null; /** 195차 공원 개 놀이터: 철책 테두리 네모(끝 칸 포함) · 문 칸 · 문 바깥 보도 칸 */ dogrun?: { i0: number; j0: number; i1: number; j1: number; gate: [number, number]; out: [number, number] } | null }

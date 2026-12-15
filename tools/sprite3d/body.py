@@ -65,7 +65,8 @@ TORSO = {
 BODY = {'x': dict(h=1.28, shoulder=.22, hipw=.105, arm=1.4, leg=1.12),   # 변신한 봉합자 (몸집이 크다)
         'm': dict(h=1.0, shoulder=.19, hipw=.095, arm=1.15, leg=1.0, stance=.05, legmass=1.3),
         'f': dict(h=.94, shoulder=.165, hipw=.092, arm=1.0, leg=.94, stance=.04, legmass=1.2),
-        'c': dict(h=.78, shoulder=.17, hipw=.09, arm=1.05, leg=1.0),   # 192차: .68(대여섯 살) → .78(열 살 남짓) — 휴대폰에서 '줄어든 어른'처럼 너무 작게 보이던 것
+        'c': dict(h=.78, shoulder=.17, hipw=.09, arm=1.05, leg=1.0),
+        'kc': dict(h=.72, shoulder=.158, hipw=.088, arm=1.0, leg=1.05, kid=1),   # 200차 천국 쌍둥이(예닐곱 살): 다리가 짧고(엉덩이 .93→.79) 머리가 크다(hk 1.46) — 어른을 줄인 '소인'이 아니게   # 192차: .68(대여섯 살) → .78(열 살 남짓) — 휴대폰에서 '줄어든 어른'처럼 너무 작게 보이던 것
         # 지옥 괴물 (2단계): 망자 · 프렛 · 야크
         'a': dict(h=.97, shoulder=.175, hipw=.088, arm=.9, leg=.88),
         'p': dict(h=1.36, shoulder=.15, hipw=.08, arm=1.05, leg=.9, neck=.13),
@@ -207,17 +208,17 @@ BUILD = [.9, 1.0, 1.14]   # 마름 · 보통 · 건장 (뼈 위치는 같고 굵
 class Doll:
     def __init__(self, sex, build=1, child=False, monster=False):
         self.mkey = (monster if isinstance(monster, str) else 'x') if monster else None
-        key = self.mkey or ('c' if child else sex)
+        key = self.mkey or ('kc' if child == 'kid' else 'c' if child else sex)
         self.sex = sex; self.child = child; self.p = p = BODY[key]; self.s = s = p['h']
         self.bw = MONSTER_BW.get(self.mkey) or BUILD[build]
         self.bones = skeleton(p)
         self.arm = make_armature(self.bones)
         self.groups = {}   # 이름 → [객체]
         self.torso_key = 'f' if (sex == 'f' and not child) else 'm'
-        self.hk = 1.30 if child else MONSTER_HK[self.mkey] if monster else 1.12   # 머리 크기 (아이는 더 크게)
+        self.hk = 1.56 if child == 'kid' else 1.30 if child else MONSTER_HK[self.mkey] if monster else 1.12   # 머리 크기 (아이는 더 크게 · 200차 어린 아이는 더)
         self.monster = monster
 
-    def V(self, x, y, z): return Vector((x, y, z)) * self.s
+    def V(self, x, y, z): return Vector((x, y, kid_z(z) if self.p.get('kid') else z)) * self.s
     def add(self, group, ob):
         self.groups.setdefault(group, []).append(ob); ob.hide_render = True
         return ob
@@ -228,7 +229,8 @@ class Doll:
         rings = [(self.V(0, cy, z), Vector((0, -1, 0)), Vector((1, 0, 0)), rx * s * w, ry * s * (w * .5 + .5)) for z, rx, ry, cy in TORSO[self.torso_key]]
         if extra: rings = extra(rings)
         P = Part(group)
-        loft(P, rings, m_top, None, segs=14, matfn=lambda z: m_bot if z < hem * s else m_top)
+        hz = (kid_z(hem) if self.p.get('kid') else hem) * s   # 200차 어린 아이 몸: 윗옷 · 아랫도리 경계도 같이 내린다
+        loft(P, rings, m_top, None, segs=14, matfn=lambda z: m_bot if z < hz else m_top)
         ob = finish(P); bind(ob, self.arm, lambda co: {'spine': smooth(co.z, .98 * s, 1.12 * s), 'hips': 1 - smooth(co.z, .98 * s, 1.12 * s)})
         return self.add(group, ob)
 
@@ -1558,7 +1560,9 @@ class Doll:
 
     # ── 머리카락 ──
     def hair(self, style):
-        g = 'h.' + style; s = self.s; hm = rmat('hair', .45, .5); V = self.V
+        # 200차 어린 아이 몸: 머리카락은 어른 좌표로 짓고(자르는 높이들이 어른 좌표라서) 다 지은 뒤 몸과 같이 내린다
+        kid = bool(self.p.get('kid'))
+        g = 'h.' + style; s = self.s; hm = rmat('hair', .45, .5); V = (lambda x, y, z: Vector((x, y, z)) * s) if kid else self.V
         P = Part(g)
         hc = V(0, .008, 1.632)
         R = (.101 * s, .114 * s, .128 * s)
@@ -1604,7 +1608,10 @@ class Doll:
             blob(P, V(.01, -.074, 1.7), (.07 * s, .032 * s, .028 * s), hm, None, segs=10, rings=6)
             for sx in (1, -1):
                 limb(P, V(sx * .085, -.04, 1.63), V(sx * .09, -.05, 1.53), [(0, .01 * s, .01 * s), (1, .005 * s, .005 * s)], hm, None, segs=4)
-        ob = finish(P); self.scale_head(ob); bind(ob, self.arm, lambda co: {'head': 1.0})
+        ob = finish(P)
+        if kid:
+            for v in ob.data.vertices: v.co.z -= .21 * s
+        self.scale_head(ob); bind(ob, self.arm, lambda co: {'head': 1.0})
         return self.add(g, ob)
 
     # ── 무기 (오른손) ──

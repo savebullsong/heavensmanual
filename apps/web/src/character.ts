@@ -20,6 +20,8 @@ export interface Look {
   bottom: number;
   outfit?: Outfit;
   child?: boolean;
+  /** 200차 어린 아이 몸 (천국 쌍둥이 — 다리가 짧고 머리가 크다 · 구운 그림 'd') */
+  kid?: boolean;
   aura?: boolean; // 드물게 나타나는 광채
   /** 구역 번호 → 색 (지옥 괴물·파샤르처럼 정해진 색을 덮어쓸 때) */
   cols?: Record<number, string>;

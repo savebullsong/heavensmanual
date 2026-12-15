@@ -20,6 +20,7 @@ import { smithyChimney, puppetEyes } from './hellbuild.ts';
 import { viewBand, followIn, peek, peekK, fitZoom } from './safearea.ts';
 import { X195 } from './i195.ts';
 import { X198 } from './i198.ts';
+import { X200 } from './i200.ts';
 import { USD_RATE } from './items.ts';
 import { Application, BlurFilter, ColorMatrixFilter, Container, Graphics, Matrix, Rectangle, RenderTexture, Sprite, Text, Texture, TilingSprite } from 'pixi.js';
 import { type Look } from './character.ts';
@@ -71,7 +72,7 @@ const SCORCH_KINDS = new Set(['carburnt', 'carflip', 'dumpfire', 'scootpile', 'b
 /** 167차: 거울(방장 · 서버의 몹)을 얼마나 늦게 이어 그리나 — 소식 간격 0.2초 + 흔들림 여유 */
 const MIRROR_LAG = 0.36;
 const cityOfZone = (z: { city?: string } | null | undefined): 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' => (z?.city === 'seoul' ? 'seoul' : z?.city === 'hk' ? 'hk' : z?.city === 'paris' ? 'paris' : z?.city === 'nyc' ? 'nyc' : 'bkk');
-import { bangkokClock, nightFactor, seasonDate } from './clock.ts';
+import { bangkokClock, nightFactor, seasonDate, gameClock } from './clock.ts';
 import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cuisineOf, storeOf, kindOf as bKindOf, mainPoi, signName, signNameZh2, type Poi, type StoreKind } from './names.ts';
 import * as sfx from './sfx.ts';
 import { X139 } from './i139.ts';
@@ -250,6 +251,13 @@ import { pickEventMin, pickEventSec, carHit, isDanger, DANGER_SPEED, enhDmgMul, 
 const DEV_MONTH = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('month')) || 0 : 0;
 let GFX_COMPAT = false;
 export function setGfxCompat(v: boolean) { GFX_COMPAT = v; }
+/** 200차: 쌍둥이가 집 안에 있는가 — 밤(게임 시각 21~7시)엔 늘 집, 낮엔 10분 토막마다 열에 셋쯤 (섬과 쌍둥이네 오두막이 같은 답을 쓴다) */
+export function twinsAtHome(now = Date.now()) {
+  const h = gameClock(now).h;
+  if (h >= 21 || h < 7) return true;
+  const slot = Math.floor(now / 600_000); let x = Math.imul(slot ^ 0x9e3779b9, 2654435761) >>> 0; x ^= x >>> 15;
+  return x % 10 < 3;
+}
 export function gfxCompat() { return GFX_COMPAT; }
 /**
  * 61차 후속: 처음 한 번, 이 기기 그래픽이 '빛'을 제대로 그리는지 작은 그림으로 시험한다.
@@ -572,6 +580,8 @@ interface Walker {
   deathStyle?: 'near' | 'mid' | 'far' | 'split';
   /** 47차 쌍둥이 술래잡기: 술래인가 · 잠깐 내게 와서 노는 시간 */
   tagIt?: boolean; tagNear?: number;
+  /** 200차 하계국 건설부 팀장 천사 (말을 걸면 도시 개발 의뢰 안내) */
+  cityDev?: boolean;
   /** 47차 쓰레기장을 맡은 천사 */
   dumpAngel?: boolean;
   /** 47차 일당을 떼먹은 사장 (1 = 평범 · 2 = 아주 셈) — 내가 방을 나가기 전까지 칼 표시가 뜬다 · 떼인 돈 */
@@ -760,7 +770,9 @@ export interface WorldHooks {
   buffGet?(): number;
   nav(label: string | null): void;
   wear(kind: 'weapon' | 'armor'): void; // 30차 내구도
-  hutDoor(which: 'mine' | 'twins'): void; // 46차 구름 위 오두막 문 앞
+  hutDoor(which: 'mine' | 'twins'): void;
+  /** 200차 하계국 건설부 팀장에게 말을 걸었다 */
+  cityDev?: () => void; // 46차 구름 위 오두막 문 앞
   /** 52차 천국의 지붕 빌딩: 번호표 기계 앞 · 창구 앞 · 배식대 앞에 섰을 때 */
   palaceSpot(kind: 'ticket' | 'counter' | 'buffet' | 'scrawl'): void;
   deptDoor(dept: number): void; // 53차: 지붕 빌딩 복도의 문 → 그 국의 방
@@ -5666,12 +5678,42 @@ export class WorldScene {
     if (best) { c.tx = best[0] + 0.5; c.ty = best[1] + 0.5; }
     c.flee = dur; c.wait = 1.5 + Math.random() * 2;
   }
+  /** 200차: 천국 섬 바닥에 버린 삶은 계란 (모이가 먹으러 간다) · 먹은 뒤 루시를 쫓는 남은 시간 */
+  private henEgg: { x: number; y: number; n?: number; sprite: Container; gone?: boolean; tag?: Text } | null = null;
+  private henRageT = 0;
+  private henEat() {
+    const c = this.chicken, l = this.henEgg; if (!c || !l) return;
+    this.henEgg = null;
+    const k = this.loots.indexOf(l as never);
+    if (k >= 0) { if ((l.n ?? 1) > 1) { l.n! -= 1; if (l.tag) l.tag.text = l.n! > 1 ? `×${l.n}` : ''; } else { l.tag?.destroy(); l.sprite.destroy({ children: true }); this.loots.splice(k, 1); } }
+    const X = X200[lang()], pick1 = (a: string[]) => a[Math.floor(Math.random() * a.length)];
+    this.hooks.notice(X.henEats);
+    setTimeout(() => {
+      if (this.chicken !== c || c.s.destroyed) return;
+      this.henRageT = 60; this.hooks.notice(X.henRage);
+      const yw = this.walkers.find((x) => x.kind === 'yellowwing'), up = this.walkers.find((x) => x.twin === 'boy'), nan = this.walkers.find((x) => x.twin === 'girl');
+      if (yw) this.bubble(yw, pick1(X.ywEgg));
+      setTimeout(() => { if (up && !up.sprite.destroyed) this.bubble(up, pick1(X.upEgg)); }, 900);
+      setTimeout(() => { if (nan && !nan.sprite.destroyed) this.bubble(nan, pick1(X.nanEgg)); }, 1800);
+    }, 1400);
+  }
   private updateChicken(dt: number) {
     const c = this.chicken; if (!c || c.s.destroyed) return;
     c.cool -= dt;
+    // 200차: 계란으로 → 먹고 나면 1분 동안 루시를 쫓는다
+    const goat = this.henRageT > 0 || this.henEgg ? this.walkers.find((x) => x.kind === 'goat' && x.henChase) : undefined;
+    if (this.henEgg) {
+      const l = this.henEgg;
+      if (l.gone || !this.loots.includes(l as never)) this.henEgg = null;
+      else { c.tx = l.x; c.ty = l.y; c.flee = Math.max(c.flee, 0.3); if (Math.hypot(l.x - c.x, l.y - c.y) < 0.4) this.henEat(); }
+    } else if (this.henRageT > 0) {
+      this.henRageT -= dt;
+      if (goat) { c.tx = goat.x; c.ty = goat.y; c.flee = Math.max(c.flee, 0.3); }
+      if (this.henRageT <= 0) { this.hooks.notice(X200[lang()].henCalm); if (goat) { goat.restT = 3; goat.path = []; } c.flee = 0; c.tx = c.x; c.ty = c.y; c.wait = 2; }
+    }
     // 103차: 사람이 바로 곁(1.2칸)에 오면 퍼덕 (서울 옛 동네 · 천국 모두)
     const p = this.player;
-    if (c.flee <= 0 && c.cool <= 0 && Math.hypot(p.x - c.x, p.y - c.y) < 1.2) { this.scareHen(p.x, p.y, 0.8); c.cool = 3; }
+    if (!this.henEgg && this.henRageT <= 0 && c.flee <= 0 && c.cool <= 0 && Math.hypot(p.x - c.x, p.y - c.y) < 1.2) { this.scareHen(p.x, p.y, 0.8); c.cool = 3; }
     const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy);
     let hop = 0;
     if (c.flee > 0) c.flee -= dt;
@@ -5714,6 +5756,18 @@ export class WorldScene {
     const c = this.chicken;
     w.target = null;
     if (!c) return;
+    if (this.play && this.play.kind === 0) return; // 200차 염소 괴롭히기 중 (updatePlay가 몬다)
+    if (this.henRageT > 0) { // 200차 계란을 먹은 모이가 루시를 쫓는다 — 루시는 달아난다
+      w.restT = 0;
+      w.repathT -= dt;
+      if (Math.hypot(c.x - w.x, c.y - w.y) < 4 && (w.repathT <= 0 || !moving)) {
+        w.repathT = 0.5;
+        const s = this.fleeSpot(w.x, w.y, c.x, c.y, 6);
+        if (s) { const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), s[0], s[1]); if (path?.length) w.path = path; }
+        if (!w.bubble && Math.random() < 0.2) this.bubble(w, t().goatBleat[Math.floor(Math.random() * t().goatBleat.length)]);
+      }
+      return;
+    }
     if ((w.restT ?? 0) > 0) { w.restT! -= dt; w.path = []; if (!w.bubble && Math.random() < dt * 0.12) this.bubble(w, t().goatBleat[Math.floor(Math.random() * t().goatBleat.length)]); return; }
     const d = Math.hypot(c.x - w.x, c.y - w.y);
     if (d < 1.25 && c.flee <= 0) { this.scareHen(w.x, w.y); if (Math.random() < 0.35) { w.restT = 1.5 + Math.random() * 3; w.path = []; } return; }
@@ -7507,62 +7561,191 @@ export class WorldScene {
   get seated() { return !!this.seat; }
   playerTile() { return { i: Math.floor(this.player.x), j: Math.floor(this.player.y) }; }
   // ───── 46차 쌍둥이 (노을이 부모천사) ─────
-  private spawnTwins() {
+  private spawnTwins(bi = 7, bj = 5, gi = 8, gj = 6) {
     const mk = (sex: 'm' | 'f', i: number, j: number, which: 'boy' | 'girl') => {
       const look: Look = sex === 'm'
-        ? { sex: 'm', build: 0, skin: 1, hair: 1, hairColor: 0, top: 0, bottom: 0, cols: { 2: '#2a1e18', 3: '#8ab8e8', 4: '#e8e2d4', 5: '#6a4a32' } }
-        : { sex: 'f', build: 0, skin: 1, hair: 4, hairColor: 0, top: 0, bottom: 0, cols: { 2: '#2a1e18', 3: '#f2a8bc', 4: '#f6f0e8', 5: '#c86a7a' } };
+        ? { sex: 'm', build: 0, skin: 1, hair: 1, hairColor: 0, top: 0, bottom: 0, child: true, kid: true, cols: { 2: '#2a1e18', 3: '#8ab8e8', 4: '#e8e2d4', 5: '#6a4a32' } }
+        : { sex: 'f', build: 0, skin: 1, hair: 4, hairColor: 0, top: 0, bottom: 0, child: true, kid: true, cols: { 2: '#2a1e18', 3: '#f2a8bc', 4: '#f6f0e8', 5: '#c86a7a' } }; // 200차: 어른을 줄인 몸 → 어린 아이 몸 (다리가 짧고 머리가 크다)
       const w = this.makeWalker(look, i, j, 'soul');
-      w.size = 0.62; w.speed = 1.5; w.maxHp = w.hp = 99999; w.twin = which; w.wait = 1 + Math.random() * 2; w.home = [i, j];
+      w.size = 1.0; w.speed = 1.5; w.maxHp = w.hp = 99999; w.twin = which; // 200차: 어린 아이 몸은 그 자체로 작다 (예전 0.62 = 어른 몸을 줄인 것) w.wait = 1 + Math.random() * 2; w.home = [i, j];
       this.walkers.push(w);
       return w;
     };
-    mk('m', 7, 5, 'boy'); mk('f', 8, 6, 'girl');
+    mk('m', bi, bj, 'boy'); mk('f', gi, gj, 'girl');
   }
-  /** 54차 쌍둥이 술래잡기에 끼기: 60초 — 술래는 셋 중 누구든, 닿으면 넘어간다. 끝날 때 술래인 사람이 진다 */
-  private tagGame: { it: Walker; t: number; hold: number } | null = null;
-  startTag() {
+  // ───── 200차 쌍둥이 놀이 (54차 술래잡기 대신 — 규칙이 한눈에 보이는 셋) ─────
+  //  0 염소 괴롭히기: 루시가 도망다닌다, 먼저 닿는 사람이 이긴다 · 1 닭 괴롭히기: 모이가 도망다닌다 · 2 구름 던지기: 공격 단추로 구름공, 세 대 맞으면 탈락
+  private play: { kind: 0 | 1 | 2; t: number; hold: number; hits: Map<Walker, number>; out: Set<Walker>; throwT: Map<Walker, number>; barkT: number } | null = null;
+  private balls: { s: Graphics; x: number; y: number; dx: number; dy: number; by: Walker; life: number }[] = [];
+  get playing() { return this.play?.kind ?? -1; }
+  /** 하위 호환 (예전 이름) */
+  startTag() { this.startPlay(0); }
+  startPlay(kind: 0 | 1 | 2) {
     const tw = this.walkers.filter((x) => x.twin);
-    if (tw.length < 2 || this.tagGame) return;
-    const all = [this.player, ...tw];
-    this.tagGame = { it: all[Math.floor(Math.random() * all.length)], t: 60, hold: 2 };
-    for (const x of tw) { x.tagNear = 0; x.path = []; x.speed = 2.1; }
-    const L = t(); this.hooks.notice(this.tagGame.it === this.player ? L.tagYouIt : L.tagTwinIt.replace('{n}', this.tagGame.it.twin === 'boy' ? L.twinBoy : L.twinGirl));
+    if (tw.length < 2 || this.play || this.zone.interior?.kind !== 'cloudisle') return;
+    if (kind === 0 && !this.walkers.some((x) => x.kind === 'goat' && x.henChase)) return;
+    if (kind === 1 && !this.chicken) return;
+    this.henRageT = 0;
+    this.play = { kind, t: kind === 2 ? 90 : 60, hold: 1.5, hits: new Map(), out: new Set(), throwT: new Map(), barkT: 2 };
+    for (const x of tw) { x.tagNear = 0; x.path = []; x.speed = kind === 2 ? 1.6 : 2.15; x.wait = 0; this.play.throwT.set(x, 1.5 + Math.random()); }
+    const X = X200[lang()];
+    this.hooks.notice(X.gameStart.replace('{game}', X.gameNames[kind]) + ' — ' + X.gameRules[kind]);
   }
-  private updateTag(dt: number) {
-    const g = this.tagGame!, p = this.player, L = t();
-    g.t -= dt; g.hold -= dt;
+  private twinName(w: Walker) { const L = t(); return w.twin === 'boy' ? L.twinBoy : L.twinGirl; }
+  private endPlay(winner: Walker | null) {
+    const g = this.play; if (!g) return;
+    this.play = null;
+    for (const b of this.balls) b.s.destroy(); this.balls = [];
+    const X = X200[lang()], p = this.player, sib = p.look.sex === 'f' ? '누나' : '형아';
     const tw = this.walkers.filter((x) => x.twin);
-    if (g.t <= 0 || !tw.length || this.zone.interior?.kind !== 'cloudisle') {
-      this.tagGame = null;
-      const lost = g.it === p;
-      this.hooks.notice(lost ? L.tagLose : L.tagWin.replace('{n}', g.it.twin === 'boy' ? L.twinBoy : L.twinGirl));
-      for (const x of tw) this.bubble(x, (lost ? L.tagTwinWin : L.tagTwinLose)[Math.floor(Math.random() * 3)].replaceAll('{sib}', p.look.sex === 'f' ? '누나' : '형아'));
+    for (const x of tw) { x.speed = 1.5; x.path = []; x.wait = 1; }
+    if (g.kind === 0 || g.kind === 1) {
+      const goat = this.walkers.find((x) => x.kind === 'goat' && x.henChase); if (goat) { goat.restT = 2; goat.path = []; }
+      if (!winner) this.hooks.notice(X.gameTimeUp);
+      else if (winner === p) this.hooks.notice(g.kind === 0 ? X.gameGoatWin : X.gameHenWin);
+      else this.hooks.notice((g.kind === 0 ? X.gameGoatLose : X.gameHenLose).replace('{n}', this.twinName(winner)));
+    } else {
+      if (winner === p) this.hooks.notice(X.cloudWin);
+      else if (winner) this.hooks.notice(X.cloudLose.replace('{n}', this.twinName(winner)));
+      else this.hooks.notice(X.gameTimeUp);
+    }
+    for (const x of tw) this.bubble(x, (x === winner ? X.twinWinBark : X.twinLoseBark)[Math.floor(Math.random() * 4)].replaceAll('{sib}', sib));
+  }
+  /** 멀리 달아날 칸 (from 에서 먼 쪽 · 섬 안) */
+  private fleeSpot(x: number, y: number, fx: number, fy: number, r = 7): [number, number] | null {
+    let best: [number, number] | null = null, bd = -1;
+    for (let k = 0; k < 18; k++) {
+      const ti = Math.floor(x + (Math.random() - 0.5) * r * 2), tj = Math.floor(y + (Math.random() - 0.5) * r * 2);
+      if (!walkable(this.zone, ti, tj)) continue;
+      const d = Math.hypot(ti + 0.5 - fx, tj + 0.5 - fy) - Math.hypot(ti + 0.5 - x, tj + 0.5 - y) * 0.25;
+      if (d > bd) { bd = d; best = [ti, tj]; }
+    }
+    return best;
+  }
+  private updatePlay(dt: number) {
+    const g = this.play!, p = this.player, X = X200[lang()], sib = p.look.sex === 'f' ? '누나' : '형아';
+    const tw = this.walkers.filter((x) => x.twin);
+    if (this.zone.interior?.kind !== 'cloudisle' || tw.length < 2) { this.play = null; for (const b of this.balls) b.s.destroy(); this.balls = []; return; }
+    g.t -= dt; g.hold -= dt; g.barkT -= dt;
+    if (g.t <= 0) {
+      if (g.kind === 2) { // 시간이 다 되면 가장 덜 맞은 사람
+        const alive = [p, ...tw].filter((a) => !g.out.has(a)).sort((a, b) => (g.hits.get(a) ?? 0) - (g.hits.get(b) ?? 0));
+        this.endPlay(alive.length && (alive.length < 2 || (g.hits.get(alive[0]) ?? 0) < (g.hits.get(alive[1]) ?? 0)) ? alive[0] : null);
+      } else this.endPlay(null);
       return;
     }
     if (g.hold > 0) return;
-    for (const a of [p, ...tw]) if (a !== g.it && Math.hypot(a.x - g.it.x, a.y - g.it.y) < 0.85) { // 닿았다 — 술래가 넘어간다
-      const was = g.it; g.it = a; g.hold = 1.4;
-      if (a === p) { this.float(p, L.tagYouItShort, '#ffd27a'); this.bubble(was, L.twinTag[Math.floor(Math.random() * L.twinTag.length)]); }
-      else { this.bubble(a, L.twinCaught[Math.floor(Math.random() * L.twinCaught.length)]); a.path = []; }
-      break;
+    if (g.kind === 0 || g.kind === 1) {
+      // 쫓기는 짐승의 자리
+      const goat = g.kind === 0 ? this.walkers.find((x) => x.kind === 'goat' && x.henChase) : null, hen = g.kind === 1 ? this.chicken : null;
+      if (!goat && !hen) { this.endPlay(null); return; }
+      const ax = goat ? goat.x : hen!.x, ay = goat ? goat.y : hen!.y;
+      for (const a of [p, ...tw]) if (Math.hypot(a.x - ax, a.y - ay) < (goat ? 0.95 : 0.8)) { this.endPlay(a); return; }
+      // 쌍둥이가 쫓는다 (조금 앞질러 길목으로)
+      for (const w of tw) {
+        w.repathT -= dt;
+        if (w.repathT > 0 && w.path.length) continue;
+        w.repathT = 0.5 + Math.random() * 0.3;
+        const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), Math.floor(ax), Math.floor(ay));
+        if (path) w.path = path;
+        if (g.barkT <= 0 && !w.bubble && Math.random() < 0.5) { g.barkT = 3 + Math.random() * 3; this.bubble(w, X.twinChaseBark[Math.floor(Math.random() * 4)]); }
+      }
+      // 가장 가까운 쫓는 이에게서 달아난다 (숨이 차면 잠깐 선다 — 그래서 잡을 수 있다)
+      const chasers = [p, ...tw]; let near = chasers[0], nd = 1e9;
+      for (const c of chasers) { const d = Math.hypot(c.x - ax, c.y - ay); if (d < nd) { nd = d; near = c; } }
+      if (goat) {
+        goat.target = null;
+        if ((goat.restT ?? 0) > 0) { goat.restT! -= dt; goat.path = []; return; }
+        goat.repathT -= dt;
+        if (nd < 4 && (goat.repathT <= 0 || !goat.path.length)) {
+          goat.repathT = 0.6;
+          const s = this.fleeSpot(goat.x, goat.y, near.x, near.y, 6);
+          if (s) { const path = findPath(this.zone, Math.floor(goat.x), Math.floor(goat.y), s[0], s[1]); if (path?.length) goat.path = path; }
+          if (Math.random() < 0.16) { goat.restT = 0.9 + Math.random() * 0.6; if (!goat.bubble) this.bubble(goat, t().goatBleat[Math.floor(Math.random() * t().goatBleat.length)]); }
+        }
+      } else if (hen && hen.flee <= 0.2 && nd < 3.2) this.scareHen(near.x, near.y, 1.0);
+      return;
     }
+    // 2 구름 던지기: 쌍둥이도 던진다 (조금 떨어져서 노리고, 맞으면 비틀)
     for (const w of tw) {
+      if (g.out.has(w)) continue;
+      const foes = [p, ...tw].filter((a) => a !== w && !g.out.has(a));
+      if (!foes.length) break;
+      const tg = foes.reduce((a, b) => (Math.hypot(a.x - w.x, a.y - w.y) < Math.hypot(b.x - w.x, b.y - w.y) ? a : b));
+      const d = Math.hypot(tg.x - w.x, tg.y - w.y);
       w.repathT -= dt;
-      if (w.repathT > 0 && w.path.length) continue;
-      w.repathT = g.it === w ? 0.4 : 0.8;
-      let ti: number, tj: number;
-      if (g.it === w) { const prey = Math.random() < 0.6 ? p : tw.find((x) => x !== w) ?? p; ti = Math.floor(prey.x); tj = Math.floor(prey.y); }
-      else { const ax = w.x + (w.x - g.it.x) * 2 + (Math.random() - 0.5) * 4, ay = w.y + (w.y - g.it.y) * 2 + (Math.random() - 0.5) * 4; ti = Math.max(2, Math.min(this.zone.W - 3, Math.floor(ax))); tj = Math.max(5, Math.min(this.zone.H - 3, Math.floor(ay))); }
-      const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), ti, tj);
-      if (path) w.path = path;
+      if (w.repathT <= 0 || !w.path.length) { // 4~6칸을 두고 돌아다닌다
+        w.repathT = 0.9 + Math.random() * 0.8;
+        const want = d < 3.5 ? this.fleeSpot(w.x, w.y, tg.x, tg.y, 4) : d > 6.5 ? [Math.floor(tg.x + (Math.random() - 0.5) * 3), Math.floor(tg.y + (Math.random() - 0.5) * 3)] as [number, number] : [Math.floor(w.x + (Math.random() - 0.5) * 4), Math.floor(w.y + (Math.random() - 0.5) * 4)] as [number, number];
+        if (want && walkable(this.zone, want[0], want[1])) { const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), want[0], want[1]); if (path) w.path = path; }
+      }
+      const tt = (g.throwT.get(w) ?? 1) - dt; g.throwT.set(w, tt);
+      if (tt <= 0 && d < 8) {
+        g.throwT.set(w, 1.3 + Math.random() * 1.4);
+        // 맞힐 자리를 조금 앞질러 (가는 쪽) — 그래도 피할 수 있게 흔들림
+        const lead = tg.path.length ? 0.6 : 0, nx = tg.path[0] ? tg.path[0][0] + 0.5 - tg.x : 0, ny = tg.path[0] ? tg.path[0][1] + 0.5 - tg.y : 0, nl = Math.hypot(nx, ny) || 1;
+        this.throwCloud(w, tg.x + (nx / nl) * lead + (Math.random() - 0.5) * 0.8, tg.y + (ny / nl) * lead + (Math.random() - 0.5) * 0.8);
+        if (!w.bubble && Math.random() < 0.35) this.bubble(w, X.twinThrowBark[Math.floor(Math.random() * 4)].replaceAll('{sib}', sib));
+      }
     }
+    // 구름공이 날아간다 · 맞으면 한 대
+    for (let k = this.balls.length - 1; k >= 0; k--) {
+      const b = this.balls[k];
+      b.life -= dt;
+      const nx = b.x + b.dx * dt, ny = b.y + b.dy * dt;
+      let gone = b.life <= 0 || !walkable(this.zone, Math.floor(nx), Math.floor(ny));
+      if (!gone) for (const a of [p, ...tw]) {
+        if (a === b.by || g.out.has(a) || Math.hypot(a.x - nx, a.y - ny) > 0.55) continue;
+        gone = true;
+        const n = (g.hits.get(a) ?? 0) + 1; g.hits.set(a, n);
+        this.burst(a.x, a.y, 0xffffff, 10);
+        if (a === p) { this.float(p, X.cloudHitMe.replace('{n}', String(n)), '#e8f4ff'); try { sfx.thud(sfx.spot(0, 0)); } catch { /* 무시 */ } }
+        else if (!a.bubble) this.bubble(a, X.twinHitBark[Math.floor(Math.random() * 4)]);
+        if (n >= 3) {
+          g.out.add(a);
+          if (a === p) this.hooks.notice(X.cloudOutMe);
+          else { this.hooks.notice(X.cloudOutTwin.replace('{n}', this.twinName(a))); a.path = []; a.wait = 99; }
+        }
+        break;
+      }
+      if (gone) { this.burst(b.x, b.y, 0xf4f8ff, 6); b.s.destroy(); this.balls.splice(k, 1); continue; }
+      b.x = nx; b.y = ny;
+      const [sx, sy] = iso(b.x, b.y);
+      b.s.position.set(sx, sy - 26 - Math.sin((1 - b.life / 1.7) * Math.PI) * 6); b.s.zIndex = b.x + b.y + 0.6;
+    }
+    const alive = [p, ...tw].filter((a) => !g.out.has(a));
+    if (alive.length <= 1) this.endPlay(alive[0] ?? null);
+  }
+  /** 구름공 하나 (by 가 (tx, ty) 쪽으로 곧게) */
+  private throwCloud(by: Walker, tx: number, ty: number) {
+    let dx = tx - by.x, dy = ty - by.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+    const s = new Graphics();
+    s.ellipse(0, 9, 6, 2.4).fill({ color: 0x6a7a9a, alpha: 0.25 });
+    s.circle(-3, 0, 4.2).fill(0xf8fbff); s.circle(3, -1, 4.8).fill(0xffffff); s.circle(0, -3.5, 4).fill(0xffffff); s.circle(1.5, 1.5, 3.6).fill({ color: 0xe2ecf8 });
+    s.eventMode = 'none'; this.objects.addChild(s);
+    const v = 6.2;
+    this.balls.push({ s, x: by.x + dx * 0.4, y: by.y + dy * 0.4, dx: dx * v, dy: dy * v, by, life: 1.7 });
+    by.dir = dirFromTile(dx, dy, by.dir);
+    try { sfx.swing('fist', sfx.spot(0, 0)); } catch { /* 무시 */ }
+  }
+  /** 공격 단추로 던지기 (바라보는 쪽 · 가장 가까운 쌍둥이 쪽으로 조금 맞춰 준다) */
+  private throwMine() {
+    const g = this.play; if (!g || g.kind !== 2 || g.out.has(this.player) || g.hold > 0) return;
+    const p = this.player, cool = g.throwT.get(p) ?? 0; if (cool > performance.now()) return;
+    g.throwT.set(p, performance.now() + 450);
+    const DV: Record<string, [number, number]> = { se: [1, 0], sw: [0, 1], ne: [0, -1], nw: [-1, 0], s: [0.71, 0.71], n: [-0.71, -0.71], e: [0.71, -0.71], w: [-0.71, 0.71] };
+    let [dx, dy] = DV[p.dir] ?? [1, 0];
+    const tw = this.walkers.filter((x) => x.twin && !g.out.has(x));
+    let best: Walker | null = null, bs = 0.82;
+    for (const x of tw) { const ex = x.x - p.x, ey = x.y - p.y, l = Math.hypot(ex, ey) || 1; const c = (ex * dx + ey * dy) / l; if (l < 9 && c > bs) { bs = c; best = x; } }
+    if (best) { const l = Math.hypot(best.x - p.x, best.y - p.y) || 1; dx = (best.x - p.x) / l; dy = (best.y - p.y) / l; }
+    this.throwCloud(p, p.x + dx * 4, p.y + dy * 4);
   }
   /** 쌍둥이: 내 오두막 둘레를 쫓아다니며 장난 · 가끔 내게 달려와 한마디 */
   private thinkTwin(w: Walker, moving: boolean, dt: number) {
     const p = this.player;
     if (this.twinMonoUntil > performance.now()) return; // 128차: 둘이 번갈아 혼잣말하는 동안
-    if (!w.bubble && Math.random() < dt * 0.05) { const b = t().twinBark, sib = this.player.look.sex === 'f' ? '누나' : '형아'; this.bubble(w, b[Math.floor(Math.random() * b.length)].replaceAll('{sib}', sib)); }
+    if (!w.bubble && Math.random() < dt * 0.05) { const b = [...t().twinBark, ...X200[lang()].twinBark2], sib = this.player.look.sex === 'f' ? '누나' : '형아'; this.bubble(w, b[Math.floor(Math.random() * b.length)].replaceAll('{sib}', sib)); } // 200차 말 더
     // 47차: 둘이 술래잡기하며 뛰어논다 — 오빠(업이)가 먼저 술래, 잡으면 술래가 바뀐다. 가끔 내게 달려온다
     const o = this.walkers.find((x) => x.twin && x !== w);
     if (o && !w.tagNear) {
@@ -8432,9 +8615,17 @@ export class WorldScene {
     this.grandpa = (info.kind === 'terrace' || info.kind === 'rebirth') && (this.forceGrandpa ?? Math.random() < 0.1); // 123차: 열에 한 번쯤 (전에는 0.14)
     if (info.kind === 'cloudisle' && info.clerk) { // 46차 구름 위의 오두막: 데려다준 황색날개 · 옆집 쌍둥이
       const yw = this.makeYellowWing(info.clerk.i, info.clerk.j); yw.wait = 1e9; yw.speed = 0; yw.dir = 'sw';
-      this.spawnTwins();
-      if (Math.random() < 0.14 || WorldScene.forceTwinMono) { WorldScene.forceTwinMono = false; this.twinMono(); } // 128차: 드물게 쌍둥이가 번갈아 혼잣말
+      if (!twinsAtHome() || WorldScene.forceTwinMono) { // 200차: 집에 있을 땐 섬에 없다 (쌍둥이네 오두막에 들어가면 만난다)
+        this.spawnTwins();
+        if (Math.random() < 0.14 || WorldScene.forceTwinMono) { WorldScene.forceTwinMono = false; this.twinMono(); } // 128차: 드물게 쌍둥이가 번갈아 혼잣말
+      }
       this.setupIsleHen(); // 103차 검은 염소와 암탉
+    } else if (info.kind === 'thome') { // 200차 쌍둥이네 오두막 안: 집에 있으면 둘이 방 안을 오간다
+      if (twinsAtHome()) {
+        this.spawnTwins(5, 4, 8, 5);
+        for (const x of this.walkers.filter((q) => q.twin)) { x.tagNear = 1e9; x.speed = 1.1; }
+        setTimeout(() => { const x = this.walkers.find((q) => q.twin); if (x && !x.sprite.destroyed) this.bubble(x, X200[lang()].twinsHome[Math.floor(Math.random() * 4)].replaceAll('{sib}', this.player.look.sex === 'f' ? '누나' : '형아')); }, 1200);
+      }
     } else     if (info.kind === 'goatroom' && info.clerk) { const gk = this.placeGoatKing(info.clerk.i, info.clerk.j); this.setupGoatFx(gk); this.placeChanger(13, 2); this.spawnGrete(gk, false); } // 32차: 뒤 모서리 흑요석 단 한가운데의 옥좌 · 33차: 오른쪽 벽가 환전 탁자 뒤의 환전상
     else if (info.clerk) {
       const herald = this.realm === 'heaven' && info.kind === 'clinic' && !this.grandpa; // 151차 천국의 헤럴드 의원: 대머리 의사 헤럴드
@@ -8599,6 +8790,10 @@ export class WorldScene {
           const [mut, title] = desk[dv] ?? desk[0];
           if (c) { c.mut = mut; c.title = title; c.job = mut; }
           for (const i of [7, 10]) angel(i, 1, 'sw', mut, title);
+          if (dv === 10) { // 200차 하계국 건설부 팀장: 창구 옆에 서서 도시 개발 의뢰를 받는다 (말풍선으로 부른다)
+            const X = X200[lang()]; angel(this.zone.W - 3, 6, 'sw', 'hbuild', X.bldTitle);
+            const b = this.walkers[this.walkers.length - 1]; if (b?.mut === 'hbuild') { b.cityDev = true; b.job = 'hbuild'; }
+          }
         }
       } else {
         // 감옥: 간수 천사 · 다른 칸의 갇힌 영혼 둘
@@ -10273,6 +10468,7 @@ export class WorldScene {
     const l = this.loots[before];
     if (!l) return;
     l.n = n; l.discard = true; l.hold = true;
+    if (key === 'boiledegg' && this.zone.interior?.kind === 'cloudisle' && this.chicken && !this.play) this.henEgg = l; // 200차 모이가 먹으러 온다
     if (n > 1) { const tag = new Text({ text: `×${n}`, style: { fontFamily: 'sans-serif', fontSize: 9, fill: 0xffffff, stroke: { color: 0x000000, width: 3 }, fontWeight: '700' } }); tag.anchor.set(0, 1); tag.position.set(5, -2); l.sprite.addChild(tag); }
   }
   /** 주워 가러 온 이: 물건에 닿으면 집어 들고 한마디 */
@@ -16964,7 +17160,7 @@ export class WorldScene {
     if (w.twin && pd.kind === 'talk') { for (const x of this.walkers) if (x.twin) { x.path = []; x.wait = 6; x.dir = dirFromTile(this.player.x - x.x, this.player.y - x.y, x.dir); } this.hooks.twinsTalk(); return; } // 46차 쌍둥이
     if (w.kind === 'noeul' && pd.kind === 'talk') { w.path = []; w.wait = 8; w.watchT = 40; w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); this.hooks.heavenAct('noeul'); return; }
     if (w.kind === 'yellowwing' && pd.kind === 'talk') { w.path = []; w.wait = 6; w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); this.hooks.heavenAct('yellowwing'); return; }
-    if (w.kind === 'goat') { this.hooks.say(L.goatName, pd.kind === 'look' ? L.goatTag : L.goatTalk); return; }
+    if (w.kind === 'goat') { if (w.henChase) { const X = X200[lang()]; this.hooks.say(X.goatName, pd.kind === 'look' ? X.goatLook : t().goatBleat[Math.floor(Math.random() * t().goatBleat.length)]); return; } this.hooks.say(L.goatName, pd.kind === 'look' ? L.goatTag : L.goatTalk); return; }
     if (w.kind === 'dog') { this.hooks.say(L.dogName, pd.kind === 'look' ? L.dogLook : L.dogGrowl[0]); return; }
     if (w.kind === 'goatking') { w.path = []; w.dir = this.player.x - w.x - (this.player.y - w.y) >= 0 ? 'e' : 'w'; if (pd.kind === 'look') this.hooks.say(L.gkName, L.gkLook); else this.hooks.goatKing(); return; }
     if (w.kind === 'changer') { w.path = []; if (pd.kind === 'look') this.hooks.say(L.xchName, L.xchSub); else this.hooks.changer(); return; }
@@ -16976,6 +17172,7 @@ export class WorldScene {
     if (w.bankGuard) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const ls = Math.random() < 0.65 ? t().bankGuardTips : t().bankGuardLines; this.hooks.say(L.bankGuard, pd.kind === 'look' ? L.bankGuardLook : ls[Math.floor(Math.random() * ls.length)]); return; } // 49차 은행 경비원 · 52차 이용 팁
     if (w.kind === 'gkwalk') { w.path = []; w.wait = 12; w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (pd.kind === 'look') this.hooks.say(L.gkName, L.gkWalkLook); else this.hooks.goatKingWalk(); return; } // 48차: 층을 거니는 염소대왕
     if (w.dumpAngel) { if (pd.kind === 'talk') { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); this.hooks.discard(this.npcName(w)); return; } this.hooks.say(this.npcName(w), L.dumpLook); return; } // 47차 쓰레기장 천사 · 53차: 말을 걸면 버리기
+    if (w.cityDev) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (pd.kind === 'look') this.hooks.say(X200[lang()].bldName, X200[lang()].bldTitle); else this.hooks.cityDev?.(); return; } // 200차
     if (w.mut && pd.kind === 'talk') { const pool = ({ ...(t().mutter as Record<string, string[]>), ...(t().mutter53 as Record<string, string[]>), ...(t().mutter54 as Record<string, string[]>), ...(t().mutter90 as Record<string, string[]>), ...(t().mutter92 as Record<string, string[]>), ...(t().mutter99 as Record<string, string[]>), ...(t().mutter100 as Record<string, string[]>), ...(t().mutter113 as Record<string, string[]>) })[w.mut] ?? []; if (pool.length) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); this.hooks.say(this.npcName(w), w.lines && !w.lines.length ? t().palaceBusy : this.lineOf(w, pool)); return; } } // 51차 · 52차 몫의 말
     if (w.kind === 'angel' || w.kind === 'officer' || w.kind === 'yellowwing' || w.kind === 'noeul') {
       if (pd.kind === 'look') { this.hooks.say(this.npcName(w), this.npcSub(w)); return; }
@@ -17412,7 +17609,7 @@ export class WorldScene {
     if (w.kind === 'clerk' && this.zone.interior?.kind === 'home') return L.yunae;
     if (w.kind === 'yunae') return L.yunae;
     if (w.cards) return L.angel;
-    if (w.kind === 'goat') return L.goatName;
+    if (w.kind === 'goat') return w.henChase ? X200[lang()].goatName : L.goatName; // 200차 천국 섬의 검은염소 루시
     if (w.kind === 'dog') return L.dogName;
     if (w.kind === 'goatking' || w.kind === 'gkwalk') return L.gkName;
     if (w.bankGuard) return L.bankGuard;
@@ -17733,6 +17930,7 @@ export class WorldScene {
   attackNearest(): 'start' | 'mash' | 'none' | 'fail' | 'talk' {
     const p = this.player;
     if (this.dead || this.realm === 'ghost') return 'none';
+    if (this.play?.kind === 2) { this.throwMine(); return 'start'; } // 200차 구름 던지기
     const cur = p.target && p.target.down <= 0 ? p.target : null;
     if (cur) { this.mashTap(cur); return 'mash'; }
     let w: Walker | null = null;
@@ -19182,6 +19380,7 @@ export class WorldScene {
     if (!key) return;
     const M = { ...(t().mutter as Record<string, string[]>), ...(t().mutter53 as Record<string, string[]>), ...(t().mutter54 as Record<string, string[]>), ...(t().mutter90 as Record<string, string[]>), ...(t().mutter92 as Record<string, string[]>), ...(t().mutter99 as Record<string, string[]>), ...(t().mutter100 as Record<string, string[]>) };
     if (M.hpetition) M.hpetition = [...M.hpetition, ...X163[lang()].petition2]; // 163차 민원인 혼잣말 더
+    M.hbuild = X200[lang()].bldBark; // 200차 하계국 건설부 팀장
     if (key === 'soul' && this.realm !== 'hell') return; // 92차: '여기가 몇 층이었지' 같은 지옥 영혼의 말은 지옥에서만
     const pool = M[w.mut ? w.mut : w.vendMut ? w.vendMut : w.kind === 'clerk' ? (this.zone.interior?.kind === 'atone' ? 'ahigh' : `clerk_${this.realm}`) : w.kind === 'guard' && this.zone.hell ? 'hguard' : key];
     if (!pool?.length) return;
@@ -19208,6 +19407,7 @@ export class WorldScene {
   private dealLines() {
     const M = { ...(t().mutter as Record<string, string[]>), ...(t().mutter53 as Record<string, string[]>), ...(t().mutter54 as Record<string, string[]>), ...(t().mutter90 as Record<string, string[]>), ...(t().mutter92 as Record<string, string[]>), ...(t().mutter99 as Record<string, string[]>), ...(t().mutter100 as Record<string, string[]>) };
     if (M.hpetition) M.hpetition = [...M.hpetition, ...X163[lang()].petition2]; // 163차 민원인 혼잣말 더
+    M.hbuild = X200[lang()].bldBark; // 200차 하계국 건설부 팀장
     const groups = new Map<string, Walker[]>();
     for (const w of this.walkers) if (w.mut) { const g = groups.get(w.mut) ?? []; g.push(w); groups.set(w.mut, g); }
     for (const [key, ws] of groups) {
@@ -20006,7 +20206,7 @@ export class WorldScene {
     else if (w.kind === 'thug' && w.stalk) speed = w.weak ? 0.85 : w.pev ? 1.75 : 1.3; // 172차 이벤트의 도둑은 사람 사이를 빠르게 비집고 온다 (나보다는 느리게 — 걸어가면 피한다)
     if (w.mdef && w.target) speed = w.mdef.speed * (w.spdK ?? 1) * 1.35 * gurmaRageSpd(this.rageOf(w));
     if (w.gdef && w.target) speed = w.gdef.speed * 2.4;
-    if (w.kind === 'goat') speed = w.henChase ? 1.3 : w.flee > 0 ? 5.2 : w.target ? 2.1 : 0.85; // 103차 암탉을 쫓는 염소는 암탉(놀라면 2.6)보다 느리게
+    if (w.kind === 'goat') speed = w.henChase ? (this.henRageT > 0 ? 2.5 : this.play?.kind === 0 ? 2.45 : 1.3) : w.flee > 0 ? 5.2 : w.target ? 2.1 : 0.85; // 103차 암탉을 쫓는 염소는 암탉(놀라면 2.6)보다 느리게 · 200차 쫓길 때(계란 · 놀이)는 빠르게
     if (w.kind === 'dog') speed = w.flee > 0 ? 3.4 : w.target ? 2.05 : 0.9; // 나(2.3)보다 조금 느리다 — 달아나면 산다 // 죽기 직전의 염소는 믿기지 않게 빠르다
     if (!w.isPlayer && w.target === this.player && this.kite && w.flee <= 0) speed *= 1.25; // 49차: 쏘며 물러나는 나를 쫓는 것들은 조금 더 빨리 따라붙는다 (그냥 달아나면 여전히 산다)
     if (w.slowT && w.slowT > 0) speed *= 0.5;
@@ -20738,7 +20938,7 @@ export class WorldScene {
       if (d && p.x > d.i0 && p.x < d.i1 && p.y > d.j0 && p.y < d.j1) { this.pastT += dt; if (this.pastT > 30 && !this.pastShown) { this.pastShown = true; const k = this.hooks.pastItem(); if (k) { const pile = this.zone.props.filter((q) => (q.kind as string) === 'junkpile' && Math.hypot(q.i - p.x, q.j - p.y) < 7)[0]; const [x, y] = pile ? [pile.i + 0.2, pile.j + 1.1] : [p.x + 1.5, p.y + 0.5]; const n0 = this.loots.length; this.dropLoot(x, y, k, 900); const l = this.loots[n0]; if (l) { l.past = true; this.burst(l.x, l.y, 0xfff0a0, 14); this.hooks.notice(t().pastGlint); } } } }
     }
     if (this.arrowsDown.length) this.updateArrowsDown(dt);
-    if (this.tagGame) this.updateTag(dt);
+    if (this.play) this.updatePlay(dt);
     if (this.svcFx) this.updateSvcFx(dt);
     if (!this.zone.interior && !this.zone.hell && !this.zone.heavenGen && this.season() === 'winter') this.updateSteps(dt);
     if (this.bobbers.length) { const tt = performance.now() / 1000; for (const f of this.bobbers) if (!f.s.destroyed) f.s.y = f.y0 + Math.sin(tt * 1.7 + f.ph) * 1.3; }
@@ -20830,7 +21030,7 @@ export class WorldScene {
     if (w.kind === 'luka' || w.kind === 'tempo') { w.target = null; if (Math.hypot(this.player.x - w.x, this.player.y - w.y) < 5) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (!w.bubble && Math.random() < dt * 0.04) { const c = w.kind === 'luka' ? t().lukaIdle : t().tempoIdle; this.bubble(w, c[Math.floor(Math.random() * c.length)]); } return; } // 60차
     if (w.kind === 'firefly') { this.thinkFirefly(w, moving, dt); return; } // 60차
     if (w.kind === 'clavis') { w.target = null; if (Math.hypot(this.player.x - w.x, this.player.y - w.y) < 5) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (!w.bubble && Math.random() < dt * 0.04) { const c = t().clavisIdle; this.bubble(w, c[Math.floor(Math.random() * c.length)]); } return; }
-    if (w.twin && this.tagGame) return; // 54차 술래잡기 중 (updateTag가 움직인다)
+    if (w.twin && this.play) return; // 200차 놀이 중 (updatePlay가 움직인다)
     if (w.twin) { this.thinkTwin(w, moving, dt); return; } // 46차
     if (w.kind === 'noeul') { this.thinkNoeul(w, moving, dt); return; }
     if (w.kind === 'caged') { this.thinkCaged(w, moving, dt); return; }
