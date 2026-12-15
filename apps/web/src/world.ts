@@ -88,6 +88,7 @@ import { gateOpenMs, bossReturnAt, BOSS_DROP, CLOUD_NAP_MS, HALFLOAF_DROP } from
 import { X208 } from './i208.ts';
 import { X209, type Promo } from './i209.ts';
 import { X210, X210_CITY, NATIVE } from './i210.ts';
+import { X212 } from './i212.ts';
 import type { City } from './nation.ts';
 import { MONSTERS, GUARDS, floorDef, FLOORS, noVillage, HELL_MAX_FLOOR, GURMA_FULL, AGGRO, luckNotes, type NoteLuck, naveHp, NAVE_DMG, GURMA_RAGE_MAX, GURMA_RAGE_MS, gurmaRageDmg, gurmaRageSpd, fordWob, type MonsterDef, type GuardDef, raidState, RAID, FIELD_BOSS, floorCurve, knightMul, fieldHpMul, fieldDmgMul, BOSS_PAY, monsterToHit, monsterAC, guardToHit, GUARD_POW, cashFloorMul, OPEN_FLOORS } from './hell.ts';
 import { rollLoot, ITEMS, iconFor, moneyText, rollRealRare } from './items.ts';
@@ -256,7 +257,7 @@ import { HANG164 } from './temple164.ts'; // 164차 천장에 매단 향 · 등
 import { locustOn } from './locust164.ts'; // 164차 사막메뚜기 (하루 한 번 30분)
 import { X164b } from './i164.ts';
 import { X165 } from './i165.ts';
-import { pickEventMin, pickEventSec, carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, toHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats } from '../../../packages/shared/src/rules.ts';
+import { foeCritChance, GROGGY_S, pickEventMin, pickEventSec, carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, toHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats } from '../../../packages/shared/src/rules.ts';
 
 /** 61차 후속: 빛 효과 단순하게 (슬림젯 등 일부 브라우저에서 가산 혼합 · 화면 필터가 화면을 하얗게 번쩍이게 할 때) */
 /** 115차 개발 서버 시험용: 주소 ?month=7 로 홍콩 옷의 달을 바꿔 본다 (배포판에선 늘 0 — 실제 달) */
@@ -692,6 +693,8 @@ interface Walker {
   insitor?: boolean;
   /** 145차: 서버에서 온 이(경비병 · 영혼 · 몹)가 나를 마지막으로 친 때 (this.time) */
   hitMeT?: number;
+  /** 212차: 서버 몹(거울)을 마지막으로 친 것이 내 권속인가 — 권속이 쓰러뜨린 것은 내 화면을 흔들지 않는다 */
+  famHitT?: number; meHitT?: number;
   netActRef?: unknown; netActN?: number;
   blockT?: number; // 59차: 적에게 막혀 선 시간
   barT: number;
@@ -15768,7 +15771,9 @@ export class WorldScene {
     if (m) m.hitMeT = this.time; // 145차: 나를 친 서버 경비병 · 영혼 · 몹은 잠시 적으로 (칼 표시 · 대상 · 자동 반격)
     if (m && m.down <= 0) { this.hit(m, p, dmg, crit, k); return; }
     if (flag === 'g') dmg = Math.min(dmg, Math.max(0, p.hp - 1)); // 134차: 경비병은 죽이지 않는다 (거울이 없어도)
-    if (!this.rollHits(4)) { if (!this.splash) return; dmg = Math.max(1, Math.round(dmg * this.splash)); } // 126차: 범위 공격은 빗나가도 스친다
+    let grazed = false;
+    if (!this.rollHits(4)) { if (!this.splash) return; dmg = Math.max(1, Math.round(dmg * this.splash)); grazed = true; } // 126차: 범위 공격은 빗나가도 스친다
+    if (flag !== 'g' && !grazed) [dmg, crit] = this.foeCrit(dmg, crit); // 212차: 거울이 아직 없어도 (막 들어왔다) 무방비면 세 배
     p.hp -= dmg; p.hurtT = 0.18; this.combatT = 0; this.meHurtAt = this.time;
     if (flag !== 'g') this.hooks.struck?.(); // 207차
     this.hooks.hp(Math.max(0, p.hp), p.maxHp);
@@ -15803,7 +15808,10 @@ export class WorldScene {
     if (!w && boss && this.zone.hell && boss === this.zone.hell.floor && !this.bossDown && by !== this.myNetId) this.bossFellAway(boss, by); // 210차: 층주를 못 본 곳(멀리 · 들판)에서도
     if (!w || !!w.srv !== srv) return;
     if (this.player.target === w) this.player.target = null;
-    if (by === this.myNetId) { w.down = 0; w.hp = 0; this.knockDown(w, this.player); return; }
+    if (by === this.myNetId) { // 서버는 권속의 몫도 주인(나)의 것으로 알린다 — 마지막 한 대가 권속이면 흔들림 · 멈칫 없이 권속 쪽에서 날아간다 (212차)
+      const fam = (w.famHitT ?? -1) > (w.meHitT ?? -1) ? this.mercWalker() : null;
+      w.down = 0; w.hp = 0; this.knockDown(w, this.player, fam && fam.down <= 0 ? fam : undefined); return;
+    }
     if (w.down > 0) { if (w.mdef?.boss && this.zone.hell && !this.bossDown) this.bossFellAway(this.zone.hell.floor, by); return; } // 210차: 거울이 먼저 누웠어도 (스냅샷이 'mk'보다 먼저 와도) 큰 글은 뜬다
     w.down = 999; w.hp = 0; w.act = { anim: 'fall', t: 0 };
     sfx.thud(this.spotOf(w));
@@ -16546,6 +16554,54 @@ export class WorldScene {
     if (this.dozeSat) this.sleepyUntil = this.time + 600;
     this.dozeSat = false; this.dozeNodT = 0;
     if (!this.hopT && !this.leapS) p.seatDy = 0;
+  }
+  // ───── 212차 무방비: 공격 필드(건물 밖 · 안전한 곳 밖)에서 자리 비움 · 조는 사람 · 노숙하며 잠든 사람은 적대 NPC의 치명타가 세 배 ─────
+  /** 졸다 맞아 깬 뒤 이때까지는 잠이 덜 깬 채 (GROGGY_S초) */
+  private grogUntil = -1;
+  private drowsyFxT = -9;
+  /** 창을 내려 둔 동안 맞은 수 · 그중 치명타 · 잃은 체력 (돌아오면 한 번 알린다) */
+  private awayLog = { n: 0, c: 0, dmg: 0 };
+  /** 창을 내렸다(자리 비움) — 이 기기의 화면이 보이지 않는다 */
+  awayNow() { return typeof document !== 'undefined' && document.visibilityState === 'hidden'; }
+  /** 잠든 몸: 조는 중(서서 꾸벅 · 주저앉아 · 앉은 채) · 현실의 노숙(누워 잔다). 지옥의 덮고 쉬기는 깨어 있다 */
+  private asleepNow() { return this.camp ? this.realm === 'real' : this.activity().doze > 0; }
+  /** 공격 필드인가 — 건물 밖이고 안전한 곳(마을 · 문 앞) 밖 */
+  private attackField() { const p = this.player; return !this.dead && !this.zone.interior && !this.safeAt(p.x, p.y); }
+  /** 무방비인가 (시험 · 알림용) */
+  drowsy() { return this.attackField() && (this.awayNow() || this.asleepNow() || this.time < this.grogUntil); }
+  /** 사람을 해치려 드는 NPC — 괴물 · 필드 보스 · 거리의 적 · 대식자 · 개 등. 내 편(권속 · 노을 · 마리오네트) · 대련 · 경비병 · 치안 천사 · 진압 경찰 · 고수 · 직원 문 경비병은 아니다 */
+  private foeNpc(w: Walker) {
+    return !w.isPlayer && w.kind !== 'remote' && w.kind !== 'marionette' && w.kind !== 'guard' && !w.merc && !w.noeulAlly && !w.spar && !w.gdef && !w.hguard && w.reinf === undefined && w.fr !== 'cop' && w.muay !== 'm' && !w.staffGuard;
+  }
+  /** 적대 NPC의 한 대가 나에게 닿는다: 치명타(5% · 무방비면 15%)를 굴리고 · 졸다 맞으면 2초는 잠이 덜 깬 채 · 자리 비움이면 세어 둔다 */
+  private foeCrit(dmg: number, crit: boolean): [number, boolean] {
+    const field = this.attackField(), away = this.awayNow();
+    const asleep = field && (away || this.asleepNow());
+    const dz = asleep || (field && this.time < this.grogUntil);
+    if (!crit && Math.random() * 100 < foeCritChance(dz)) { crit = true; dmg = Math.round(dmg * CRIT_MULTIPLIER); }
+    if (asleep && !away) this.grogUntil = this.time + GROGGY_S; // 맞아 깬다 — 잠이 덜 깬 2초 (잠이 덜 깬 채 맞는 것은 늘리지 않는다)
+    if (away) { this.awayLog.n++; this.awayLog.dmg += dmg; if (crit) this.awayLog.c++; }
+    else if (dz && crit && this.time - this.drowsyFxT > 1.6) {
+      this.drowsyFxT = this.time;
+      const Z = X212[lang()], ls = this.camp && this.realm === 'real' ? Z.sleepCrit : Z.drowsyCrit;
+      this.float(this.player, ls[Math.floor(Math.random() * ls.length)], '#ffb49a');
+    }
+    return [dmg, crit];
+  }
+  /** 창을 내렸다 — 세던 것을 비운다 */
+  awayBegin() { this.awayLog = { n: 0, c: 0, dmg: 0 }; this.hidLast = 0; }
+  /** 돌아왔다 — 자리를 비운 사이 맞은 것 (한 번만) */
+  awayEnd() { const r = this.awayLog; this.awayLog = { n: 0, c: 0, dmg: 0 }; this.hidLast = 0; return r; }
+  /** 창을 내린 동안: 그림(requestAnimationFrame)이 멈춰 이 기기가 굴리는 적도 얼었다 — 1초마다 그만큼 세상을 움직인다 (많아야 3초씩) ·
+   *  쓰러진 뒤에는 멈춘다 (돌아와서 쓰러지는 장면을 보게) */
+  private hidLast = 0;
+  hiddenStep() {
+    const now = performance.now();
+    const sec = this.hidLast ? Math.min(3, (now - this.hidLast) / 1000) : 1;
+    this.hidLast = now;
+    if (!this.running || this.passage || this.dead) return;
+    let left = sec;
+    try { while (left > 0.001) { const d = Math.min(0.05, left); left -= d; this.update(d, d); if (this.passage || this.dead) break; } } catch (e) { this.tickError(e); }
   }
   // ───── 153차 기온: 불 곁 · 갈증(물을 마시고 몸에 뿌린다) · 오한(입김) · 주사위로 깎이는 체력 ─────
   private heatSpots: { i: number; j: number; r: number }[] = [];
@@ -19075,6 +19131,7 @@ export class WorldScene {
   /** 126차: 지금 맞히는 것이 범위 공격(보스 기술의 표식 · 불길)이면 빗나가도 이만큼은 스친다 */
   private splash = 0;
   private hit(from: Walker, to: Walker, dmg: number, crit = false, kind?: sfx.HitKind) {
+    let grazed = false; // 212차: 빗나갔지만 범위 공격에 스쳤다
     if (to.emerging) to.emerging = false;
     if (to.kind === 'goatking' || to.kind === 'gkwalk' || to.kind === 'grete' || (to.kind === 'reflection' && !to.target)) return; // 80차: 염소대왕 · 그레테는 손을 들면 둘이 함께 치고(goatWrath), 거울 속 인간은 결투로
     if (to.fr === 'cop') { if (from.isPlayer) this.copStruck(to); return; } // 167차 진압 경찰: 방패에 막힌다 — 대신 최루탄이 날아온다
@@ -19143,8 +19200,11 @@ export class WorldScene {
       // 126차: 빗나가도 스치는 것은 범위 공격만 — 보스 기술의 표식(this.splash) · 불씨귀의 불길 (예전엔 지옥 악마의 모든 주먹이 10~35% 스쳤다)
       const gz = this.splash || (from.mdef?.flame ? SPLASH : 0);
       if (gz <= 0 || dmg <= 0) return;
-      dmg = Math.max(1, Math.round(dmg * gz)); crit = false;
+      dmg = Math.max(1, Math.round(dmg * gz)); crit = false; grazed = true;
     } // 31차: 헛방 — 글자 없이 (휘두름만 있고 타격음·번쩍임·움찔이 없다)
+    // 212차: 적대 NPC의 치명타 (5%) — 공격 필드에서 자리 비움 · 조는 · 노숙하며 잠든 사람에게는 무방비라 세 배 (스친 것은 아니다)
+    if (to.isPlayer && from !== to && dmg > 0 && !grazed && this.foeNpc(from)) [dmg, crit] = this.foeCrit(dmg, crit);
+    if (to.mirror && from !== to) { if (from.merc) to.famHitT = this.time; else if (from.isPlayer) to.meHitT = this.time; } // 212차
     if (to.isPlayer) this.lastHitBy = from.kind === 'remote' ? (from.rid ?? null) : null;
     // 30차 내구도: 내가 때리면 무기가, 맞으면 입은 방어구가 닳는다
     if (from.gang === 'collector' && to.isPlayer && dmg > 0 && Math.random() < 0.55) { const want = Math.min(1500, Math.max(5, Math.round(this.hooks.cash() * (0.02 + Math.random() * 0.03)))); const got = this.hooks.cash() > 0 ? this.hooks.stolen(want, 'interest') : 0; if (got > 0) { from.pick = { stolen: (from.pick?.stolen ?? 0) + got, flee: 0 }; this.float(to, `−${moneyText(got)}`, '#ff8a6a'); if (!from.bubble) { const il = from.besk ? t().beskCollectHit : (this.gangText('collector', 'Interest') as string[]); this.bubble(from, il[Math.floor(Math.random() * il.length)]); } } } // 48차: 맞을 때마다 '이자'를 떼 간다 — 쓰러뜨리면 고스란히 떨어진다
@@ -19256,7 +19316,7 @@ export class WorldScene {
       if (from.hguard && to.hp <= 1) { this.heavenSubdue(from); return; }
       if (to.hp <= 0) { this.die('beaten'); return; }
       // 19차 자동 반격: 싸우는 상대가 없으면 나를 친 자에게 곧바로 맞선다 (말 걸러 가던 길·가게 가던 길은 멈춘다)
-      if (this.autoCounter && !to.target && !from.isPlayer && !from.gdef && from.down <= 0 && this.realm !== 'heaven' && this.realm !== 'ghost' && !this.zone.interior?.rest && !this.fleeing()) this.attack(from); // 61차: 멈추고 달아나는 중엔 다시 붙잡지 않는다
+      if (this.autoCounter && !this.awayNow() && !to.target && !from.isPlayer && !from.gdef && from.down <= 0 && this.realm !== 'heaven' && this.realm !== 'ghost' && !this.zone.interior?.rest && !this.fleeing()) this.attack(from); // 61차: 멈추고 달아나는 중엔 다시 붙잡지 않는다
       return;
     }
     // 114차 경계의 해변: 누구에게든 손을 들면 가부좌한 완성자들이 일어선다 · 경계에서의 폭력도 악업 (맞은 이마다 한 번)
@@ -19383,19 +19443,20 @@ export class WorldScene {
     }
   }
 
-  private knockDown(w: Walker, by: Walker) {
+  /** src: 실제로 마지막 한 대를 친 몸 (212차 — 서버가 내 것으로 알린 권속의 일격: 흔들림 · 멈칫 없이, 권속 쪽에서 날아간다) */
+  private knockDown(w: Walker, by: Walker, src?: Walker) {
     sfx.thud(this.spotOf(w));
     if (!w.isPlayer && !w.standAt && (w.kind === 'clerk' || NAMED_PK.has(w.kind) || (!w.mdef && !w.gdef && this.anchored(w)))) w.standAt = [w.x, w.y]; // 81차: 자리에 서 있던 이는 일어나면 그 자리로
     {
       // 24차 손맛 → 43차: 어떤 공격이든(주먹·칼·총·활·불길) 마지막 일격은 화끈하게 — 길게 멈칫, 하얗게 번쩍, 크게 흔들리고,
       // 몸이 포물선을 그리며 두어 칸 날아가 굴러떨어진다 (땅에 닿을 때 한 번 더 쿵 · 먼지). 큰 몸(층주·필드 보스·염소)은 덜 날아간다
-      const mine = by.isPlayer, heavy = !!(w.mdef?.boss || w.judge || w.fb || w.kind === 'goat' || w.kind === 'goatking');
+      const mine = by.isPlayer && !src?.merc, heavy = !!(w.mdef?.boss || w.judge || w.fb || w.kind === 'goat' || w.kind === 'goatking'); // 212차: 권속의 일격은 남의 싸움처럼
       // 45차 후속: 남의 싸움(경비병·다른 영혼·노을·마리오네트)으로 내 화면이 흔들리고 멈칫하던 것 — 내가 치거나 내가 쓰러질 때만
       if (mine || w.isPlayer) {
         if (w.isPlayer) this.hitStop = Math.max(this.hitStop, 0.12); else this.freeze(0.2); // 101차: 쓰러뜨리는 멈칫도 간격을 둔다 (떼를 쓸 때 연달아 멈추지 않게)
         this.shakeT = Math.max(this.shakeT, mine ? 0.42 : 0.2); this.shakeA = Math.max(this.shakeA, mine ? (heavy ? 12 : 9) : 4);
       }
-      const dx = w.x - by.x, dy = w.y - by.y, d = Math.hypot(dx, dy) || 1;
+      const hitter = src ?? by, dx = w.x - hitter.x, dy = w.y - hitter.y, d = Math.hypot(dx, dy) || 1;
       // 46차 후속: 쓰러지는 모습을 무작위로 — 가까이(0.5칸) · 중간(1.3칸) · 멀리(2.6칸, 높이 솟아 크게 돈다) · 두 동강(지옥 괴물만, 현실엔 없다)
       // 큰 몸(층주 · 필드 보스 · 염소)과 나 자신은 예전처럼 조금만. 남이 쓰러뜨린 것은 조금 덜 날아간다
       const canSplit = !!(this.zone.hell && w.mdef && !w.mdef.boss && !w.judge && !w.fb && !w.mirror && !(w.mdef.revive && !w.revived));

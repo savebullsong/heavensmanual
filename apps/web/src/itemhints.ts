@@ -13,6 +13,8 @@ const H: Record<string, L3> = {
   halfmoonpendant: { ko: '화덕에 찍힌 반달 자국을 그대로 떠낸 펜던트. 걸고 있으면 빈틈이 반쯤 보일 것 같다.', th: 'จี้ที่ถอดแบบรอยครึ่งจันทร์บนเตาอบ สวมไว้แล้วเหมือนจะมองเห็นช่องโหว่ได้ครึ่งหนึ่ง', en: 'A pendant cast straight from the half-moon scorch on an oven. Wearing it, you half-see the gaps in a guard.' },
   // 107차 우주새 깃털
   ujufeather: { ko: '빛에 비추면 깃털 너머로 별이 비친다. 무게가 없는데, 어쩐지 함부로 내려놓을 수가 없다.', th: 'พอส่องกับแสง ดวงดาวก็ลอดผ่านขนนกออกมา ไม่มีน้ำหนักเลย แต่กลับวางลงไม่ได้ง่าย ๆ', en: 'Hold it to the light and stars show through it. It weighs nothing, yet somehow you can’t bring yourself to put it down.' },
+  // 212차: 꽝 복권 다발 — 거리의 적이 지니고 다니던 것 (팔 데는 있다)
+  lottobundle: { ko: '고무줄로 묶인 꽝 복권 석 장. 누군가 끝까지 믿었던 숫자들이다. 쓸 데는 없지만, 이런 것도 사 가는 상인은 있다.', th: 'ลอตเตอรี่ไม่ถูกรางวัลสามใบมัดหนังยางไว้ เป็นตัวเลขที่ใครบางคนเชื่อจนวินาทีสุดท้าย ใช้ทำอะไรไม่ได้ แต่ก็ยังมีพ่อค้ารับซื้อ', en: 'Three losing tickets held with a rubber band. Numbers someone believed in to the end. Useless, but some merchant will still buy them.' },
   // 123차: 9층 멈춘 손목 시계 · 두목의 인장 반지
   h9watch: { ko: '바늘은 멈췄는데 손목에서 초침 소리가 난다. 차고 있으면 손이 조금 빨리 나갈 것 같다.', th: 'เข็มหยุดเดินแล้ว แต่ยังได้ยินเสียงเข็มวินาทีที่ข้อมือ สวมไว้แล้วมือน่าจะออกเร็วขึ้นนิดหน่อย', en: 'The hands have stopped, yet something ticks at your wrist. Wear it and your hands might strike a little quicker.' },
   signetring: { ko: '두목의 인장이 거꾸로 새겨져 있다. 끼고 있으면 손끝이 대담해질 것 같다.', th: 'ตราของหัวหน้าสลักกลับด้านไว้ สวมแล้วปลายนิ้วน่าจะกล้าขึ้น', en: "The boss's seal, carved in reverse. Wear it and your fingertips grow bolder." },

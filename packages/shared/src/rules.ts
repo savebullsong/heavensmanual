@@ -226,6 +226,13 @@ export function hellShieldChance(fai: number): number { return Math.max(0, fai) 
 export function hellSaveChance(fai: number): number { return Math.max(0, fai) * 0.03; }
 export const HELL_SAVE_COOLDOWN_MIN = 30;
 export const CRIT_MULTIPLIER = 2;
+/** 212차: 적대 NPC(괴물 · 필드 보스 · 거리의 적 · 대식자 등)가 사람을 칠 때의 치명타 확률(%) — 예전엔 0이었다 (거울 속 인간만 따로) */
+export const FOE_CRIT = 5;
+/** 212차: 공격 필드에서 자리 비움(창을 내림) · 조는 사람 · 노숙하며 잠든 사람은 무방비 — 적대 NPC의 치명타 확률 3배 */
+export const DROWSY_CRIT_MUL = 3;
+/** 212차: 졸다가 맞아 깬 뒤에도 잠이 덜 깬 채인 초 (이 동안도 무방비) */
+export const GROGGY_S = 2;
+export function foeCritChance(drowsy: boolean): number { return FOE_CRIT * (drowsy ? DROWSY_CRIT_MUL : 1); }
 
 /** 민첩 → 회피율(%) = 민첩 × 0.4, 최대 40 */
 /**

@@ -263,6 +263,12 @@ function renderChip() {
 export function refreshParty() { if (party) renderChip(); }
 
 // ───────── 거래 ─────────
+/** 212차: 거래 창에서 마지막으로 누른 입력 (mouse · touch · pen) · 손가락으로 한 번 누른 칸 (두 번 누르기를 알아보려고 — 창을 다시 그려도 남게) */
+let tradePT = '';
+let tradeTap: { key: string; zone: 'bag' | 'mine' | 'theirs'; t: number } | null = null;
+let tradeTipT = 0;
+/** 이 기기가 손가락이 먼저인가 (머리글 안내 글 고르기) */
+const fingerFirst = () => tradePT === 'touch' || tradePT === 'pen' || (typeof matchMedia !== 'undefined' && matchMedia('(hover: none)').matches);
 let trade: { with: string; name: string; mine: Offer; theirs: Offer; myLock: boolean; theirLock: string | null; el: HTMLElement; verifying?: boolean; changed?: Set<string>; changedAt?: number; pick?: string | null; /** 177차 거래 창마다 다른 번호 (깃털 상품 장부 서명) · 장부를 적어 두고 상대를 기다리는 중 */ tid: string; fgSig?: string; fgTimer?: number } | null = null;
 /** 177차 깃털 상품: 'fg:lift' → lift */
 const isFg = (k: string) => k.startsWith('fg:');
@@ -412,6 +418,37 @@ function drawTrade() {
   const x = mk('button', 'menu-close', '✕'); x.onclick = () => { net.sendTrade({ k: 'cancel', to: tr.with }); endTrade(L.tradeCanceled); };
   head.append(mk('b', '', fill(L.tradeTitle, { name: tr.name })), x); el.appendChild(head);
   // 두 사람의 칸 (상대 · 나) — 12칸 · 돈
+  // 212차 휴대폰: 마우스를 올려 이름을 보는 것(PC)이 없다 — 손가락으로 한 번 누르면 그 칸 위에 이름이 뜨고, 두 번 누르면 올리기 · 내리기.
+  //   PC(마우스)는 예전대로 한 번 누르면 바로 (이름은 마우스를 올리면). 손가락인지는 누른 그때의 입력으로 (터치 화면 노트북도)
+  if (!el.dataset.pt) { el.dataset.pt = '1'; el.addEventListener('pointerdown', (e) => { tradePT = e.pointerType; }, true); }
+  const tipFor = (sl: HTMLElement, key: string, n: number, zone: 'bag' | 'mine' | 'theirs') => {
+    el.querySelector('.t2-tip')?.remove(); el.querySelectorAll('.t2-slot.sel').forEach((x) => x.classList.remove('sel'));
+    sl.classList.add('sel');
+    const tip = mk('div', 't2-tip'); tip.append(mk('b', '', ctx!.itemName(key) + (n > 1 ? ` ×${n}` : '')));
+    if (zone === 'mine' && !tr.myLock) tip.append(mk('span', '', X.slotTwice)); // 가방 쪽은 머리글에 이미 적혀 있다 (중복 표기 없음)
+    el.appendChild(tip);
+    const r = sl.getBoundingClientRect(), pr = el.getBoundingClientRect();
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    const ox = pr.left + el.clientLeft - el.scrollLeft, oy = pr.top + el.clientTop - el.scrollTop; // 창 안(테두리 안 · 스크롤 포함)의 자리
+    let left = r.left - ox + r.width / 2 - tw / 2;
+    left = Math.max(el.scrollLeft + 4, Math.min(el.scrollLeft + el.clientWidth - tw - 4, left));
+    let top = r.top - oy - th - 7;
+    if (top < el.scrollTop + 2) { top = r.bottom - oy + 7; tip.classList.add('below'); } // 위에 자리가 없으면 아래로
+    tip.style.left = `${Math.round(left)}px`; tip.style.top = `${Math.round(top)}px`;
+    const arrow = r.left - ox + r.width / 2 - left; tip.style.setProperty('--ax', `${Math.round(Math.max(10, Math.min(tw - 10, arrow)))}px`);
+    clearTimeout(tradeTipT); tradeTipT = window.setTimeout(() => { if (tip.isConnected) { tip.remove(); sl.classList.remove('sel'); } }, 2600);
+  };
+  /** 손가락이면: 같은 칸을 0.45초 안에 두 번 → act · 한 번이면 이름만. 마우스면 곧장 act */
+  const tapAct = (sl: HTMLElement, key: string, n: number, zone: 'bag' | 'mine' | 'theirs', act: (() => void) | null) => {
+    sl.onclick = () => {
+      const touch = tradePT === 'touch' || tradePT === 'pen';
+      if (!touch) { if (act) act(); else ctx!.toast(ctx!.itemName(key) + (n > 1 ? ` ×${n}` : '')); return; }
+      const now = performance.now(), lt = tradeTap;
+      if (act && lt && lt.key === key && lt.zone === zone && now - lt.t < 450) { tradeTap = null; el.querySelector('.t2-tip')?.remove(); act(); return; }
+      tradeTap = { key, zone, t: now };
+      tipFor(sl, key, n, zone);
+    };
+  };
   const slot = (key: string | null, n: number, opts: { mine?: boolean; changed?: boolean } = {}) => {
     const sl = mk('button', 't2-slot' + (key ? '' : ' empty') + (opts.changed ? ' changed' : ''));
     if (!key) { sl.disabled = true; return sl; }
@@ -419,8 +456,8 @@ function drawTrade() {
     if (n > 1) sl.appendChild(mk('span', 'n', String(n)));
     sl.title = ctx!.itemName(key) + (n > 1 ? ` ×${n}` : '') + (opts.mine ? ` — ${X.slotTap}` : '');
     sl.setAttribute('aria-label', sl.title);
-    if (opts.mine) sl.onclick = () => { const k = tr.mine.items.findIndex((m) => m.key === key); if (k >= 0) { tr.mine.items.splice(k, 1); sendOffer(); } };
-    else sl.onclick = () => ctx!.toast(ctx!.itemName(key) + (n > 1 ? ` ×${n}` : ''));
+    if (opts.mine) tapAct(sl, key, n, 'mine', () => { if (tr.myLock) return; const k = tr.mine.items.findIndex((m) => m.key === key); if (k >= 0) { tr.mine.items.splice(k, 1); sendOffer(); } });
+    else tapAct(sl, key, n, 'theirs', null);
     return sl;
   };
   const side = (who: 'theirs' | 'mine') => {
@@ -451,11 +488,11 @@ function drawTrade() {
   el.appendChild(offers);
   // 내 가방: 누르면 수량을 묻고 올린다 (이미 올린 만큼은 빼고 보인다)
   const bagBox = mk('div', 't2-bag');
-  const bh = mk('div', 't2-bh'); bh.append(mk('b', '', X.bag), mk('span', '', X.bagHint)); bagBox.appendChild(bh); // 지갑 잔액은 화면 위 정보 줄에 이미 있다 (중복 표기 없음)
+  const bh = mk('div', 't2-bh'); bh.append(mk('b', '', X.bag), mk('span', '', fingerFirst() ? X.bagHintTouch : X.bagHint)); bagBox.appendChild(bh); // 212차: 휴대폰은 한 번 · 두 번 // 지갑 잔액은 화면 위 정보 줄에 이미 있다 (중복 표기 없음)
   const bag = ctx.bag().map((b) => ({ ...b, n: b.n - (tr.mine.items.find((m) => m.key === b.key)?.n ?? 0) })).filter((b) => b.n > 0);
   const bg = mk('div', 't2-grid bag');
   if (!bag.length) bg.appendChild(mk('i', 't2-none', X.nothing));
-  for (const b of bag) { const sl = slot(b.key, b.n); sl.onclick = () => { if (tr.myLock) return; if (!tr.mine.items.some((m) => m.key === b.key) && tr.mine.items.length >= 12) { ctx!.toast(X.full); return; } if (b.n === 1) { addItem(b.key, 1); return; } askQty(b.key, b.n); }; bg.appendChild(sl); }
+  for (const b of bag) { const sl = slot(b.key, b.n); tapAct(sl, b.key, b.n, 'bag', () => { if (tr.myLock) return; if (!tr.mine.items.some((m) => m.key === b.key) && tr.mine.items.length >= 12) { ctx!.toast(X.full); return; } if (b.n === 1) { addItem(b.key, 1); return; } askQty(b.key, b.n); }); bg.appendChild(sl); }
   bagBox.appendChild(bg);
   const note = ctx.bagNote?.(); if (note) bagBox.appendChild(mk('p', 't2-note', note)); // 177차: 우주새 깃털은 거래할 수 없다 · 깃털 상품은 된다
   el.appendChild(bagBox);
@@ -500,11 +537,13 @@ function drawTrade() {
     q.appendChild(card);
     q.onclick = (e) => { if (e.target === q) q.remove(); };
     document.body.appendChild(q);
-    setTimeout(() => { inp.focus(); inp.select(); }, 30);
+    if (tradePT !== 'touch' && tradePT !== 'pen') setTimeout(() => { inp.focus(); inp.select(); }, 30); // 212차: 휴대폰은 자판이 카드를 가리지 않게 (− + · 1 · 10 · 전부로 고른다)
   }
 }
 /** 거래 상대가 구역을 떠났다 */
 /** 181차: 지금 거래하는 상대 (상대가 올린 권속 계약을 서버에서 읽어 올 때) · 그 뒤 창을 다시 그린다 */
+/** 212차 시험(개발 서버만): 상대 없이 거래 창을 연다 · 상대 쪽 칸에 물건을 올려 본다 */
+export function tradeDev(name: string, theirs: { key: string; n: number }[] = []) { openTrade('g-dev', name, 'dev'); if (trade) { trade.theirs.items = theirs; drawTrade(); } }
 export function tradeWith(): string | null { return trade?.with ?? null; }
 export function tradeRedraw() { if (trade) drawTrade(); }
 export function tradePeerGone(id: string) { if (trade && trade.with === id) endTrade(ctx!.L().tradeGone); }
