@@ -728,6 +728,11 @@ function drawParisGlass(b: Building, signText: string, night: boolean, low: bool
   // 174차: 회전문도 실제 문 칸에 (오른쪽 면이면 오른쪽 면에)
   if (b.frDoor && b.frDoor[0] === 'R') { const dm = j0 + b.frDoor[1] + 0.5; faceR(dm - 0.45, dm + 0.45, 0, 52, '#20242a'); faceR(dm - 0.38, dm + 0.38, 2, 48, night ? '#ffe6b0' : '#b8c8d0'); faceR(dm - 0.02, dm + 0.02, 2, 48, '#20242a'); }
   else if (b.frDoor !== null) { const dm = b.frDoor ? i0 + b.frDoor[1] + 0.5 : i0 + w / 2; faceL(dm - 0.45, dm + 0.45, 0, 52, '#20242a'); faceL(dm - 0.38, dm + 0.38, 2, 48, night ? '#ffe6b0' : '#b8c8d0'); faceL(dm - 0.02, dm + 0.02, 2, 48, '#20242a'); }
+  // 205차: 뒤 건물로 들어가는 통로 문 (유리 건물에도) — 짙은 틀 · 안쪽 끝이 밝은 복도
+  for (const [f, k] of b.doorsX ?? []) {
+    const dm = (f === 'R' ? j0 : i0) + k + 0.5, face = f === 'R' ? faceR : faceL;
+    face(dm - 0.42, dm + 0.42, 0, 54, '#20242a'); face(dm - 0.36, dm + 0.36, 0, 50, night ? '#3a3226' : '#1c2026'); face(dm - 0.14, dm + 0.14, 6, 36, night ? '#ffe2a8' : '#c9d2d8');
+  }
   // 가게 이름 띠 (상표 없이 가게 이름만 — 흰 가는 글씨)
   faceL(i0 + 0.15, i1 - 0.15, GPX - 16, GPX - 4, '#1e2228');
   if (signText) { const [sx, sy] = P(i0 + w / 2, j1, GPX - 10); g.save(); g.translate(sx, sy); g.transform(1, 0.5, 0, 1, 0, 0); g.fillStyle = night ? '#fff4dc' : '#f4f2ee'; g.font = `500 8px 'Helvetica Neue', Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(signText.toUpperCase().split('').join(' ').slice(0, 40), 0, 0); g.restore(); }

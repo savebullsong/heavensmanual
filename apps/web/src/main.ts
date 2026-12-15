@@ -6753,7 +6753,14 @@ const NYC_WAGE = 17 / USD_RATE / WAGE_PER_HOUR; // 187차 뉴욕시 최저임금
 const jobMul = (city?: string) => (city === 'paris' ? PARIS_WAGE : city === 'nyc' ? NYC_WAGE : city === 'hk' ? HK_WAGE : city === 'seoul' ? SEOUL_WAGE : 1); // 164차 파리 · 홍콩도 서울 쪽이던 것 → 170차: 그 나라 최저임금
 /** 지금 서 있는 거리 (건물 안이면 바깥 거리) */
 function outerZone(): Zone | null { return world?.zone.interior ? street?.zone ?? null : world?.zone ?? null; }
-function isMyJob(z: Zone, b: Building) { const j = state.job; return !!j && j.z === z.id && j.i0 === b.i0 && j.j0 === b.j0; }
+function isMyJob(z: Zone, b: Building) {
+  const j = state.job;
+  if (!j || j.z !== z.id) return false;
+  if (j.i0 === b.i0 && j.j0 === b.j0) return !!mainPoi(b) || !z.buildings.some((x) => x.movedFrom?.[0] === b.i0 && x.movedFrom?.[1] === b.j0); // 205차: 가게가 떠난 옛 건물은 일터가 아니다
+  const m = b.movedFrom; // 205차 지도 고치기: 갇힌 건물에서 옮겨 온 가게 — 일터를 새 자리로
+  if (m && j.i0 === m[0] && j.j0 === m[1]) { j.i0 = b.i0; j.j0 = b.j0; j.k = z.buildings.indexOf(b); save(state); return true; }
+  return false;
+}
 function jobOptFor(k: number): { post?: { lo: number; hi: number }; mine?: { wage: number } } | null {
   const z = outerZone(), b = z?.buildings[k];
   if (!z || !b || realm() !== 'real') return null;

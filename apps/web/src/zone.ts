@@ -80,6 +80,10 @@ export interface Building {
   doorsX?: ['L' | 'R', number][];
   /** 204차: 내 보이는 면에 낸 문 (앞이 소품으로 막혀 몇 칸 너머가 문 앞인 건물) — doorBay 가 먼저 본다 */
   doorOwn?: ['L' | 'R', number];
+  /** 205차 지도 고치기: 이웃 구역 건물이 구역 끝에 걸쳐 보인다 — 이 구역에선 문이 없다 (문은 이웃 구역에서 · 간판은 그대로) */
+  noDoor?: 1;
+  /** 205차 지도 고치기: 갇힌 건물에서 이 건물로 옮겨 온 가게의 예전 자리 (그 가게에서 일하던 사람의 일터를 옮겨 준다) */
+  movedFrom?: [number, number];
 }
 /** 지옥: 초가집 · 감옥 · 뼈집 · 대형 짐승 시체 · 뼈 무더기 · 내장 더미 */
 export type HellBuildKind = 'thatch' | 'prison' | 'bonehouse' | 'carcass' | 'bonepile' | 'guts' | 'butcher' | 'stall' | 'burnt' | 'idol' | 'smithy' | 'maskhouse' | 'puppetshop' | 'mineshaft' | 'puppetidol' | 'mirrorhall' | 'cellblock' | 'chaingiant' | 'hunthut' | 'clockhouse' | 'kennel' | 'oldpost' | 'junkyard' | 'library' | 'flaghall' | 'demontemple' | 'apostle' | 'lordstatue' | 'dragonbones' | 'edgeseat' | 'rothall' | 'bookstack' | 'palaceruin' | 'abyssshard' | 'sealstair' | 'navewall' | 'navepillar' | 'pew' | 'hymnorgan' | 'navedoor' | 'bakehouse' | 'ration' | 'ovenrow' | 'naveladder' | 'well14' | 'capsule'; // 145차 찬송의 대회당 안쪽 (무너진 벽 · 기둥 · 신도석 · 확성기 오르간 · 나가는 문) · // 34차 smithy = 4층 칼드렉의 대장간 · 43차 5층: 안과 밖이 다른 집 · 인형술사 마리의 공방
@@ -338,6 +342,12 @@ function cornerOk(z: Zone, walkable: (z: Zone, i: number, j: number) => boolean,
  * 집 · 우체국 · 성소 같은 지정이 바뀌지 않게(산 집이 다른 건물로 옮겨 가지 않게) 지정을 모두 마친 뒤에 부른다
  */
 export function sealPockets(z: Zone): Zone {
+  const m = pocketMask(z);
+  if (m) for (let k = 0; k < m.length; k++) if (m[k]) z.blocked[k] = 1;
+  return z;
+}
+/** 갇힌 작은 틈(80칸 이하 · 큰 길 덩어리와 이어지지 않은 · 우주새 문 · 처음 서는 곳이 아닌) — sealPockets 가 막을 칸 (205차: passDoors 가 문 앞으로 고르지 않게 함께 쓴다) */
+export function pocketMask(z: Zone): Uint8Array | null {
   const { W, H, blocked: B } = z, N = W * H, comp = new Int32Array(N).fill(-1), sizes: number[] = [];
   const st: number[] = [];
   for (let k0 = 0; k0 < N; k0++) {
@@ -356,11 +366,12 @@ export function sealPockets(z: Zone): Zone {
     }
     sizes.push(n);
   }
-  if (sizes.length < 2) return z;
+  if (sizes.length < 2) return null;
   const keep = new Set<number>([sizes.indexOf(Math.max(...sizes))]);
   for (const s0 of [z.door, z.spawn]) if (s0 && s0.i >= 0 && s0.j >= 0 && s0.i < W && s0.j < H && comp[s0.j * W + s0.i] >= 0) keep.add(comp[s0.j * W + s0.i]);
-  for (let k = 0; k < N; k++) if (comp[k] >= 0 && !keep.has(comp[k]) && sizes[comp[k]] <= 80) B[k] = 1;
-  return z;
+  const m = new Uint8Array(N);
+  for (let k = 0; k < N; k++) if (comp[k] >= 0 && !keep.has(comp[k]) && sizes[comp[k]] <= 80) m[k] = 1;
+  return m;
 }
 
 /** 114차: 달동네 곁 낮추기 — 산비탈(hill) 칸에서 잰 거리로 서울 건물의 위층 상한을 정한다 (구역 끝 빌딩 숲의 유리 탑이 집 문 앞을 덮던 것) */
@@ -600,8 +611,9 @@ export function passDoors(z: Zone) {
   const used = new Set<number>(); for (const f of fronts) if (f) used.add(f[1] * W + f[0]);
   const onFace = (b: Building, f: [number, number]) => ((f[1] === b.j0 + b.d || f[1] === b.j0 + b.d + 1) && f[0] >= b.i0 && f[0] < b.i0 + b.w) || ((f[0] === b.i0 + b.w || f[0] === b.i0 + b.w + 1) && f[1] >= b.j0 && f[1] < b.j0 + b.d);
   const named = (b: Building) => !!b.sign || !!b.citytop || !!(b as { pois?: unknown[] }).pois?.length;
-  const hostOk = (b: Building) => !b.foot && b.cat !== 'ujusae' && !(b as { lmk?: string }).lmk && !b.hut && !(b as { glass?: 1 }).glass;
-  const free = (i: number, j: number) => walkable(z, i, j) && !used.has(j * W + i);
+  const hostOk = (b: Building) => !b.foot && b.cat !== 'ujusae' && !(b as { lmk?: string }).lmk && !b.hut && !b.noDoor; // 205차: 파리 유리 건물도 (통로 문을 그린다)
+  const pocket = pocketMask(z); // 205차: 갇힌 틈(나중에 막힌다)은 문 앞으로 고르지 않는다
+  const free = (i: number, j: number) => walkable(z, i, j) && !used.has(j * W + i) && !pocket?.[j * W + i];
   const propOnly = (i: number, j: number) => i >= 0 && j >= 0 && i < W && j < H && owner[j * W + i] < 0 && !['block', 'void', 'water', 'hill'].includes(tileAt(z, i, j)); // 건물 · 물 · 지도 밖이 아닌 칸 (막혔다면 소품)
   // 보이는 두 면의 칸: [면, 몇째 칸, 바로 앞 칸 i, j, 바깥쪽 한 걸음 di, dj]
   const faces = (b: Building) => { const r: ['L' | 'R', number, number, number, number, number][] = []; for (let i = b.i0; i < b.i0 + b.w; i++) r.push(['L', i - b.i0, i, b.j0 + b.d, 0, 1]); for (let j = b.j0; j < b.j0 + b.d; j++) r.push(['R', j - b.j0, b.i0 + b.w, j, 1, 0]); return r; };
@@ -609,8 +621,8 @@ export function passDoors(z: Zone) {
   const own: [Building, 'L' | 'R', number][] = [];
   z.buildings.forEach((a, ka) => {
     const f = fronts[ka];
-    if (!f || a.foot || a.cat === 'ujusae' || a.hut || !named(a) || (a as { lmk?: string }).lmk) return;
-    if (onFace(a, f)) return;
+    if (a.foot || a.cat === 'ujusae' || a.hut || a.noDoor || !named(a) || (a as { lmk?: string }).lmk) return;
+    if (f && onFace(a, f)) return; // (문 앞 칸이 아예 없는 건물 — 사방이 막힌 — 도 통로를 찾는다 · 205차)
     const dist = (i: number, j: number) => Math.max(a.i0 - i, 0, i - (a.i0 + a.w - 1)) + Math.max(a.j0 - j, 0, j - (a.j0 + a.d - 1));
     let best: { s: number; host: number; face: 'L' | 'R'; bay: number; at: [number, number] } | null = null;
     const offer = (s: number, host: number, face: 'L' | 'R', bay: number, at: [number, number]) => { if (!best || s < best.s) best = { s, host, face, bay, at }; };
@@ -634,7 +646,7 @@ export function passDoors(z: Zone) {
         for (const [face, bay, i, j] of faces(h)) {
           if (i >= W || j >= H || !free(i, j)) continue;
           const d = dist(i, j);
-          if (d > 10) continue;
+          if (d > 12) continue; // 205차: 파리 15칸 깊이 건물 너머까지
           offer(1 + d + depth * 0.6 + Math.abs(bay - (face === 'L' ? h.w : h.d) / 2) * 0.05, kh, face, bay, [i, j]);
         }
       }
@@ -972,6 +984,7 @@ export function findPath(z: Zone, si: number, sj: number, ti: number, tj: number
 
 /** 건물 앞 걸을 수 있는 칸 (간판 면 가운데 → 없으면 앞쪽 두 면 → 뒤쪽) — 가게 출입 · 89차 택시가 내려 주는 자리 */
 export function buildingFront(z: Zone, b: Building): [number, number] | null {
+  if (b.noDoor) return null; // 205차: 이웃 구역 건물 (문은 그 구역에)
   if (b.frontAt) return b.frontAt; // 204차: 보이는 곳으로 옮긴 문 (passDoors)
   const near = (spot: [number, number]) => [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1], [1, 1]].map(([a, c]) => [spot[0] + a, spot[1] + c] as [number, number]).find(([a, c]) => walkable(z, a, c)) ?? null;
   if (b.foot) { // 195차 다각형 바닥(쐐기 빌딩): 바닥과 맞닿은 걸을 수 있는 칸 중 화면 앞쪽 끝(뾰족한 코 앞)

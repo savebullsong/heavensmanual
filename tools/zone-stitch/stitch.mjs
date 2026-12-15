@@ -123,4 +123,5 @@ for (const [a, b, axis, ova, ovb] of PAIRS) {
   }
 }
 for (const [id, z] of zs) writeFileSync(`${DIR}/${id}.json`, JSON.stringify(z));
+console.log('다음: npx tsx tools/zone-fix/doors205.mts — 205차 문 고치기를 다시 입힌다 (겹친 칸을 맞추면 경계 건물의 noDoor 가 지워질 수 있다)');
 console.log('written', [...zs.keys()].join(' '));
