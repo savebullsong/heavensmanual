@@ -45,7 +45,7 @@ export const X216: Record<Lang, T216> = {
       '총소리가 나면 다들 우물로 뛰어. 그래서 나는 반대쪽에 서 있지.',
     ],
     imOptShop: '물건을 본다',
-    imOptBarter: '물과 탄을 바꾼다 (우물 바닥물 1 → 저격총탄 2발)',
+    imOptBarter: '물과 탄을 바꾼다 (우물 바닥물 1 → 겹낙인 권총탄 2발)',
     imOptStory: '어떻게 여기까지 왔어?',
     imOptBye: '다음에',
     imStory: [
@@ -121,7 +121,7 @@ export const X216: Record<Lang, T216> = {
       'พอได้ยินเสียงปืน ทุกคนวิ่งไปทางบ่อ ฉันเลยยืนอยู่ฝั่งตรงข้าม',
     ],
     imOptShop: 'ดูของ',
-    imOptBarter: 'แลกน้ำกับกระสุน (น้ำก้นบ่อ 1 → กระสุนไรเฟิล 2 นัด)',
+    imOptBarter: 'แลกน้ำกับกระสุน (น้ำก้นบ่อ 1 → กระสุนปืนพกตีตราสองชั้น 2 นัด)',
     imOptStory: 'มาถึงที่นี่ได้ยังไง',
     imOptBye: 'ไว้คราวหน้า',
     imStory: [
@@ -197,7 +197,7 @@ export const X216: Record<Lang, T216> = {
       'When guns go off, everyone runs to the well. So I stand on the other side.',
     ],
     imOptShop: 'See his goods',
-    imOptBarter: 'Trade water for rounds (Well-bottom water 1 → rifle rounds 2)',
+    imOptBarter: 'Trade water for rounds (Well-bottom water 1 → double-branded pistol rounds 2)',
     imOptStory: 'How did you end up here?',
     imOptBye: 'Another time',
     imStory: [

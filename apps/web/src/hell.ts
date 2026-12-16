@@ -2199,3 +2199,12 @@ const SOFT = new Set(['mudworm', 'pactworm', 'rotworm', 'ashbug', 'tickbug', 'do
 export function armorMulOf(key: string): number { return HARD.has(key) ? 1.6 : SOFT.has(key) ? 0.6 : 1; }
 /** 몹을 쓰러뜨린 경험치의 몫 (경험치 = 10 × 몫): 체력 × 0.044 × (1 + 0.06 × (층 − 1)) — 서버(HellSim)도 이것으로 */
 export function xpMultOf(maxHp: number, f: number): number { return Math.max(0.1, Math.round(mobXp(maxHp, f)) / 10); }
+
+// ───────────────────────── 218차 총기 단계 드랍 ─────────────────────────
+/** 그 단계 층의 사나운 놈 0.3% · 층주 4% — T1(1~12층) 수제 파이프총 · 신호탄총 / T2(13~24층) 섬광탄 · 성수탄 한 줌 (서버 HellSim도 이것으로) */
+export const GUN_DROP: Record<number, string[]> = { 1: ['pipegun', 'flaregun'], 2: ['flashbang', 'holybox'] };
+export function gunDropAt(f: number, elite: boolean, boss: boolean, r: () => number = Math.random): string | null {
+  const list = GUN_DROP[f <= 12 ? 1 : f <= 24 ? 2 : 0];
+  if (!list || !(r() < (boss ? 0.04 : elite ? 0.003 : 0))) return null;
+  return list[Math.floor(r() * list.length)] ?? null;
+}

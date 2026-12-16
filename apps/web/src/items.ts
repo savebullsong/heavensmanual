@@ -1,6 +1,7 @@
 // 우주새 상품: 소비품 · 무기 · 방어구 (브랜드 실명 없음, 가격은 바트)
 import { weaponArt } from './weaponart.ts';
 import { t, type Lang } from './i18n.ts';
+import { ROUND_DMG, THROW_DMG, THROW_RAD } from '../../../packages/shared/src/rules.ts';
 
 export type ItemCat = 'goods' | 'weapon' | 'armor';
 export interface ItemDef {
@@ -12,7 +13,7 @@ export interface ItemDef {
   def?: number; // 방어력
   /** 48차: 한 묶음에 든 화살 수 (화살은 생계형 — 큰 묶음으로 싸게) */
   qty?: number;
-  note?: 'rope' | 'needsAmmo' | 'ammo' | 'needsArrows' | 'arrows' | 'fuel' | 'needsRifle' | 'rifleammo';
+  note?: 'rope' | 'needsAmmo' | 'ammo' | 'needsArrows' | 'arrows' | 'fuel' | 'needsRifle' | 'rifleammo' | 'needsShell';
   /** 44차 화살 종류의 효과: pierce 꿰뚫기(층주·필드 보스·경비병에게 1.3배) · fire 불붙이기(3초 동안 타오른다) · slow 붙잡기(느려진다) · drain 거머리(준 피해의 2할을 되찾는다) */
   arrowFx?: 'pierce' | 'fire' | 'slow' | 'drain';
   /** 26차: 쏘는 거리(칸, 없으면 5) · 쏘는 간격 배수 (저격총) */
@@ -26,7 +27,7 @@ export interface ItemDef {
   /** 54차 짐꾼 가방 · 리어카: 가지고 있으면 무게 한도가 는다 (리어카는 걸음이 조금 느려진다) */
   carry?: number; slow?: number;
   name: Record<Lang, string>;
-  store?: 'jewel' | 'nation' | 'dumi' | 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'chansaem' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star' | 'peddler' | 'gift'; // 214차 gift: 어디서도 팔지 않고 사건으로만 받는다 (서큐버스의 레오타드) // 88차 peddler: 3층 잡상인만 (마늘 · 양파) // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
+  store?: 'jewel' | 'nation' | 'dumi' | 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'chansaem' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star' | 'peddler' | 'gift' | 'smuggler'; // 214차 gift: 어디서도 팔지 않고 사건으로만 받는다 (서큐버스의 레오타드) // 88차 peddler: 3층 잡상인만 (마늘 · 양파) // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
   now?: boolean; // 가게에서 바로 먹는다 (가방에 넣지 않음)
   hell?: boolean; // 지옥의 우주새(황혼)에서만, 노전으로 판다
   /** 45차 천국의 물건: 천국(과 노을과의 지옥 정벌)에서만 쓴다 · 현실·지옥에서 팔리지 않는다 · 환생하면 사라진다 */
@@ -50,7 +51,7 @@ export interface ItemDef {
   costume?: 'patient' | 'parrot' | 'raincoat';
   /** 98차 처음 옷 (새 생을 시작할 때 고르는 상의 · 하의) */
   starter?: boolean;
-  use?: 'cloud' | 'tear' | 'diary' | 'marionette' | 'wear' | 'tame' | 'letter' | 'ethyla' | 'birdfeed'; // 127차 birdfeed: 앵무새 먹이 (174차: 사람이 먹으면 값만큼 체력이 차고 머리 위로 하트) // 88차 ethyla: 순수한 에틸라 파우더 — 장비를 골라 뿌린다
+  use?: 'cloud' | 'tear' | 'diary' | 'marionette' | 'wear' | 'tame' | 'letter' | 'ethyla' | 'birdfeed' | 'throw'; // 127차 birdfeed: 앵무새 먹이 (174차: 사람이 먹으면 값만큼 체력이 차고 머리 위로 하트) // 88차 ethyla: 순수한 에틸라 파우더 — 장비를 골라 뿌린다
   /** 88차: 근접 무기에 불이 붙어 있다 — 맞은 상대가 3초 동안 탄다 (노을의 냄비) */
   burn?: boolean;
   /** 88차: 세는 단위 (g = 그램 — 미정제 에틸라 파우더) */
@@ -93,6 +94,14 @@ export interface ItemDef {
   city?: 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc';
   /** 146차: 지니면(장비하면) 치명타 확률이 이만큼 (퍼센트 포인트 — 1 = +1%) */
   crit?: number;
+  /** 218차 총: 지옥에서 쏘는 유황 낙인 탄의 갈래(p 권총 · r 소총 · s 산탄) · 이 총이 받는 가장 높은 탄 단계 · 한 발 배수 · f 불(신호탄총) */
+  gun?: { c: 'p' | 'r' | 's'; t: number; m: number; f?: 'fire' };
+  /** 218차 유황 낙인 탄 한 발 (가방에 낱발로 · 총에 저절로 들어간다): 갈래 · 단계 · holy 흐릿한 악마에게 1.5배 */
+  rnd?: { c: 'p' | 'r' | 's'; t: number; holy?: boolean };
+  /** 218차 던지는 것 (지옥에서 · 장비 활용 · G): 불 · 파편 · 섬광 */
+  thr?: 'fire' | 'frag' | 'flash';
+  /** 218차 한 줌: 가방에 들어가면 낱개 n개로 풀린다 (성수탄 한 줌 → 성수탄 12발) */
+  pack?: { k: string; n: number };
   /** 146차 쌍검: 두 손에 한 자루씩 — 방패를 들 수 없고, 번갈아 휘둘러 공격 간격이 0.78배 */
   dual?: boolean;
 }
@@ -192,7 +201,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'greatsword', cat: 'weapon', price: 30000, atk: 9, two: true, name: { ko: '대검', th: 'ดาบใหญ่', en: 'Greatsword' } },
   { key: 'zweihander', cat: 'weapon', price: 45000, atk: 9, two: true, sprite: 'greatsword', icon: 'greatsword', name: { ko: '츠바이핸더', th: 'ดาบสองมือซไวฮันเดอร์', en: 'Zweihänder' } },
   // 총 (우주새만): 권총 · 저격총 셋 — 공격력은 크게 다르지 않고, 저격총은 멀리서(8칸) 천천히 쏜다
-  { key: 'pistol', cat: 'weapon', price: 68000, atk: 9, ranged: true, note: 'needsAmmo', name: { ko: '권총', th: 'ปืนพก', en: 'Pistol' } },
+  { key: 'pistol', cat: 'weapon', price: 68000, atk: 9, ranged: true, gun: { c: 'p', t: 1, m: 1 }, note: 'needsAmmo', name: { ko: '권총', th: 'ปืนพก', en: 'Pistol' } },
   { key: 'ammo', cat: 'weapon', price: 2400, note: 'ammo', name: { ko: '권총탄 12발', th: 'กระสุนปืนพก 12 นัด', en: 'Pistol rounds ×12' } },
   // 35차 현실 최고급 장비: 현실엔 강화가 없다 — 대신 값이 뛸수록 단계별로 강하다 (지옥 강화 +10을 덮을 만큼)
   { key: 'whip', cat: 'weapon', price: 3200, atk: 4, reach: 2.4, store: 'antique', name: { ko: '가죽 채찍', th: 'แส้หนัง', en: 'Leather bullwhip' } },
@@ -204,11 +213,11 @@ export const ITEMS: ItemDef[] = [
   { key: 'meteorblade', cat: 'weapon', price: 6000000, atk: 16, sprite: 'sword', icon: 'sword', store: 'antique', name: { ko: '운석철 장검', th: 'ดาบยาวเหล็กอุกกาบาต', en: 'Meteoric-iron longsword' } },
   { key: 'legendblade', cat: 'weapon', price: 15000000, atk: 18, sprite: 'katana', icon: 'katana', store: 'antique', name: { ko: '전설의 명검', th: 'ดาบในตำนาน', en: 'Legendary blade' } },
   { key: 'skycleaver', cat: 'weapon', price: 40000000, atk: 20, sprite: 'greatsword', icon: 'greatsword', store: 'antique', name: { ko: '천하제일검', th: 'ดาบอันดับหนึ่งใต้หล้า', en: 'Peerless greatsword' } },
-  { key: 'amrifle', cat: 'weapon', price: 2200000, atk: 14, ranged: true, note: 'needsRifle', range: 9.5, rate: 2.1, sprite: 'rifle', icon: 'rifle', name: { ko: '대물 저격총', th: 'ปืนต่อต้านยุทโธปกรณ์', en: 'Anti-materiel rifle' } },
-  { key: 'sorifle', cat: 'weapon', price: 9000000, atk: 17, ranged: true, note: 'needsRifle', range: 10, rate: 1.8, sprite: 'rifle', icon: 'rifle', name: { ko: '특수작전 저격총', th: 'ปืนซุ่มยิงหน่วยรบพิเศษ', en: 'Special-ops sniper rifle' } },
-  { key: 'rifle', cat: 'weapon', price: 100000, atk: 10, ranged: true, note: 'needsRifle', range: 8, rate: 1.9, name: { ko: '저격총', th: 'ปืนไรเฟิลซุ่มยิง', en: 'Sniper rifle' } },
-  { key: 'milrifle', cat: 'weapon', price: 450000, atk: 11, ranged: true, note: 'needsRifle', range: 8.5, rate: 1.8, sprite: 'rifle', icon: 'rifle', name: { ko: '군용 저격총', th: 'ปืนซุ่มยิงทางทหาร', en: 'Military sniper rifle' } },
-  { key: 'toprifle', cat: 'weapon', price: 800000, atk: 12, ranged: true, note: 'needsRifle', range: 9, rate: 1.7, sprite: 'rifle', icon: 'rifle', name: { ko: '최상급 저격총', th: 'ปืนซุ่มยิงชั้นยอด', en: 'Elite sniper rifle' } },
+  { key: 'amrifle', cat: 'weapon', price: 2200000, atk: 14, ranged: true, gun: { c: 'r', t: 2, m: 3.6 }, note: 'needsRifle', range: 9.5, rate: 2.1, sprite: 'rifle', icon: 'rifle', name: { ko: '대물 저격총', th: 'ปืนต่อต้านยุทโธปกรณ์', en: 'Anti-materiel rifle' } },
+  { key: 'sorifle', cat: 'weapon', price: 9000000, atk: 17, ranged: true, gun: { c: 'r', t: 2, m: 3.8 }, note: 'needsRifle', range: 10, rate: 1.8, sprite: 'rifle', icon: 'rifle', name: { ko: '특수작전 저격총', th: 'ปืนซุ่มยิงหน่วยรบพิเศษ', en: 'Special-ops sniper rifle' } },
+  { key: 'rifle', cat: 'weapon', price: 100000, atk: 10, ranged: true, gun: { c: 'r', t: 1, m: 3 }, note: 'needsRifle', range: 8, rate: 1.9, name: { ko: '저격총', th: 'ปืนไรเฟิลซุ่มยิง', en: 'Sniper rifle' } },
+  { key: 'milrifle', cat: 'weapon', price: 450000, atk: 11, ranged: true, gun: { c: 'r', t: 1, m: 3.2 }, note: 'needsRifle', range: 8.5, rate: 1.8, sprite: 'rifle', icon: 'rifle', name: { ko: '군용 저격총', th: 'ปืนซุ่มยิงทางทหาร', en: 'Military sniper rifle' } },
+  { key: 'toprifle', cat: 'weapon', price: 800000, atk: 12, ranged: true, gun: { c: 'r', t: 2, m: 3.4 }, note: 'needsRifle', range: 9, rate: 1.7, sprite: 'rifle', icon: 'rifle', name: { ko: '최상급 저격총', th: 'ปืนซุ่มยิงชั้นยอด', en: 'Elite sniper rifle' } },
   { key: 'rifleammo', cat: 'weapon', price: 3000, note: 'rifleammo', name: { ko: '저격총탄 10발', th: 'กระสุนไรเฟิล 10 นัด', en: 'Rifle rounds ×10' } },
   // 17차 활: 소리 없이 멀리서. 활과 화살이 공격력을 반씩 (민첩이 더해진다)
   // 59차 초보용 활: 아주 싸고 약하다 (사거리는 사냥 활과 같다) — 활을 처음 쥐는 영혼용
@@ -346,8 +355,8 @@ export const ITEMS: ItemDef[] = [
   { key: 'rotdagger', cat: 'weapon', price: 110_000, atk: 13, hell: true, store: 'craft', sprite: 'dagger', icon: 'dagger', tint: '#5a6a2a', wtint: '#6a7a3a#b8e04a', name: { ko: '부식의 단검', th: 'มีดสั้นผุกร่อน', en: 'Rot dagger' } },
   { key: 'abyssblade', cat: 'weapon', price: 900_000, atk: 19, two: true, hell: true, store: 'craft', sprite: 'greatsword', tint: '#0e0c12', wtint: '#141018#7a4aff', name: { ko: '심연의 대검', th: 'ดาบใหญ่ห้วงลึก', en: 'Abyss greatsword' } },
   // 59차 그레테 (염소대왕의 시녀): 대왕의 사냥총은 단 하나 · 은 탄환은 앞치마 주머니에서
-  { key: 'gkrifle', cat: 'weapon', price: 666_000, atk: 16, ranged: true, note: 'needsRifle', range: 10, rate: 1.75, hell: true, store: 'grete', sprite: 'rifle', icon: 'rifle', wtint: '#2a1c14#c8a050', name: { ko: '염소대왕의 사냥총', th: 'ปืนล่าสัตว์ของราชาแพะ', en: "The Goat King's hunting rifle" } },
-  { key: 'gkshells', cat: 'weapon', price: 1_200, note: 'rifleammo', hell: true, store: 'grete', icon: 'rifleammo', name: { ko: '은 탄환 10발', th: 'กระสุนเงิน 10 นัด', en: 'Silver rounds ×10' } },
+  { key: 'gkrifle', cat: 'weapon', price: 666_000, atk: 16, ranged: true, gun: { c: 'r', t: 2, m: 3.5 }, note: 'needsRifle', range: 10, rate: 1.75, hell: true, store: 'grete', sprite: 'rifle', icon: 'rifle', wtint: '#2a1c14#c8a050', name: { ko: '염소대왕의 사냥총', th: 'ปืนล่าสัตว์ของราชาแพะ', en: "The Goat King's hunting rifle" } },
+  { key: 'gkshells', cat: 'goods', price: 120, rnd: { c: 'r', t: 0, holy: true }, kg: 0.06, hell: true, store: 'grete', icon: 'brandr', tint: '#d8dde2', name: { ko: '은 탄환', th: 'กระสุนเงิน', en: 'Silver round' } }, // 218차: 낱발 · 흐릿한 악마에게 1.5배
   // 198차 그레테의 삶은 계란: 지옥에서 사지만 현실 · 천국에서도 먹는다 (천국에서는 맛이 없다)
   { key: 'boiledegg', cat: 'goods', price: 30, heal: 300, hell: true, cross: true, store: 'grete', icon: 'boiledegg', kg: 0.06, name: { ko: '삶은 계란', th: 'ไข่ต้ม', en: 'Boiled egg' } },
   // 59차 7층 사슬의 감옥해: 클라비스의 감옥문 열쇠 (문 하나에 하나 · 자물쇠가 먹는다) · 괴물이 떨군 잠긴 쇠상자 (클라비스가 열어 준다)
@@ -554,14 +563,32 @@ export const ITEMS: ItemDef[] = [
   { key: 'hnosleep', cat: 'goods', price: 70, heal: 20, hell: true, store: 'hmed', name: { ko: '수면방해제', th: 'ยากันหลับ', en: 'Sleep-breaker pills' } },
   { key: 'hbonebow', cat: 'weapon', price: 2000, atk: 3, ranged: true, note: 'needsArrows', hell: true, store: 'harms', sprite: 'bow', icon: 'bow', name: { ko: '뼈활', th: 'ธนูกระดูก', en: 'Bone bow' } },
   { key: 'hlongbow', cat: 'weapon', price: 5000, atk: 4, ranged: true, note: 'needsArrows', hell: true, store: 'harms', sprite: 'bow', icon: 'bow', name: { ko: '힘줄 장궁', th: 'ธนูยาวเอ็น', en: 'Sinew longbow' } },
-  { key: 'hmatchlock', cat: 'weapon', price: 28_000, atk: 9, ranged: true, note: 'needsAmmo', hell: true, store: 'harms', sprite: 'pistol', icon: 'pistol', name: { ko: '유황 화승총', th: 'ปืนคาบชุดกำมะถัน', en: 'Sulfur matchlock' } },
+  { key: 'hmatchlock', cat: 'weapon', price: 28_000, atk: 9, ranged: true, gun: { c: 'p', t: 0, m: 1 }, note: 'needsAmmo', hell: true, store: 'harms', sprite: 'pistol', icon: 'pistol', name: { ko: '유황 화승총', th: 'ปืนคาบชุดกำมะถัน', en: 'Sulfur matchlock' } },
   { key: 'harrows', cat: 'weapon', price: 45, qty: 100, atk: 3, note: 'arrows', hell: true, store: 'harms', icon: 'arrows', name: { ko: '흑요석 화살 100대', th: 'ลูกธนูหินออบซิเดียน 100 ดอก', en: 'Obsidian arrows ×100' } },
   // 44차 화살 종류 (지옥 무기상): 뼈 화살(꿰뚫기) · 유황 불화살(불) · 봉랍 화살(붙잡기) · 거머리 화살(되찾기)
   { key: 'boneharrows', cat: 'weapon', price: 100, qty: 100, atk: 5, note: 'arrows', arrowFx: 'pierce', hell: true, store: 'harms', icon: 'arrows', tint: '#e8dcc0', name: { ko: '뼈 화살 100대', th: 'ลูกธนูกระดูก 100 ดอก', en: 'Bone arrows ×100' } },
   { key: 'brimarrows', cat: 'weapon', price: 175, qty: 100, atk: 4, note: 'arrows', arrowFx: 'fire', hell: true, store: 'harms', icon: 'arrows', tint: '#ffb020', name: { ko: '유황 불화살 100대', th: 'ลูกธนูไฟกำมะถัน 100 ดอก', en: 'Brimstone arrows ×100' } },
   { key: 'sealarrows', cat: 'weapon', price: 150, qty: 100, atk: 3, note: 'arrows', arrowFx: 'slow', hell: true, store: 'harms', icon: 'arrows', tint: '#c8281e', name: { ko: '봉랍 화살 100대', th: 'ลูกธนูตราครั่ง 100 ดอก', en: 'Waxseal arrows ×100' } },
   { key: 'leecharrows', cat: 'weapon', price: 225, qty: 100, atk: 3, note: 'arrows', arrowFx: 'drain', hell: true, store: 'harms', icon: 'arrows', tint: '#6a8a3a', name: { ko: '거머리 화살 100대', th: 'ลูกธนูปลิง 100 ดอก', en: 'Leech arrows ×100' } },
-  { key: 'hshot', cat: 'weapon', price: 150, note: 'ammo', hell: true, store: 'harms', icon: 'ammo', name: { ko: '유황 탄환 12발', th: 'กระสุนกำมะถัน 12 นัด', en: 'Sulfur shot ×12' } },
+  { key: 'hshot', cat: 'goods', price: 13, rnd: { c: 'p', t: 0 }, kg: 0.03, hell: true, store: 'harms', icon: 'brandp', tint: '#8a7a52', name: { ko: '유황 탄환', th: 'กระสุนกำมะถัน', en: 'Sulfur shot' } }, // 218차: 낱발 (옛 화승총의 탄 · 낙인 없는 가장 약한 탄)
+  // ── 218차 총기 경제: 1층 밀수꾼 파를로(T1) · 15층 이마도(T2) · 드랍만(엘리트 0.3% · 층주 4%) ──
+  { key: 'rustrevolver', cat: 'weapon', price: 36_000, atk: 8, ranged: true, gun: { c: 'p', t: 1, m: 1 }, note: 'needsAmmo', range: 6, kg: 1.2, hell: true, store: 'smuggler', sprite: 'pistol', icon: 'revolver', wtint: '#6a5446#4a2a1a', name: { ko: '녹슨 리볼버', th: 'ลูกโม่สนิมเขรอะ', en: 'Rusty revolver' } },
+  { key: 'huntshotgun', cat: 'weapon', price: 52_000, atk: 10, ranged: true, gun: { c: 's', t: 1, m: 0.4 }, note: 'needsShell', range: 5, rate: 2.1, kg: 3.2, hell: true, store: 'smuggler', sprite: 'rifle', icon: 'shotgun', wtint: '#3c3c40#8a5a30', name: { ko: '사냥용 산탄총', th: 'ปืนลูกซองล่าสัตว์', en: 'Hunting shotgun' } },
+  { key: 'pipegun', cat: 'weapon', price: 18_000, atk: 6, ranged: true, gun: { c: 'p', t: 1, m: 0.8 }, note: 'needsAmmo', range: 5, rate: 2, kg: 1.4, hell: true, store: 'drop', sprite: 'pistol', icon: 'pipegun', wtint: '#7a7064#5a3a22', name: { ko: '수제 파이프총', th: 'ปืนท่อประกอบเอง', en: 'Homemade pipe gun' } },
+  { key: 'flaregun', cat: 'weapon', price: 22_000, atk: 5, ranged: true, gun: { c: 'p', t: 1, m: 0.7, f: 'fire' }, note: 'needsAmmo', range: 7, rate: 2.2, kg: 1, hell: true, store: 'drop', sprite: 'pistol', icon: 'flaregun', wtint: '#d8561e#2a2020', name: { ko: '신호탄총', th: 'ปืนพลุสัญญาณ', en: 'Flare gun' } },
+  { key: 'semi9', cat: 'weapon', price: 120_000, atk: 10, ranged: true, gun: { c: 'p', t: 2, m: 1 }, note: 'needsAmmo', range: 7, rate: 1.25, kg: 1, hell: true, store: 'smuggler', sprite: 'pistol', icon: 'semi9', wtint: '#2c2e33#16161a', name: { ko: '9mm 반자동 권총', th: 'ปืนพกกึ่งอัตโนมัติ 9 มม.', en: '9mm semi-auto pistol' } },
+  { key: 'pumpshot', cat: 'weapon', price: 165_000, atk: 12, ranged: true, gun: { c: 's', t: 2, m: 0.4 }, note: 'needsShell', range: 5, rate: 1.8, kg: 3.4, hell: true, store: 'smuggler', sprite: 'rifle', icon: 'shotgun', tint: '#22242a', wtint: '#26282c#2a2a30', name: { ko: '펌프 산탄총', th: 'ปืนลูกซองแบบปั๊ม', en: 'Pump shotgun' } },
+  { key: 'b1p', cat: 'goods', price: 670, rnd: { c: 'p', t: 1 }, kg: 0.02, hell: true, store: 'smuggler', icon: 'brandp', name: { ko: '낙인 권총탄', th: 'กระสุนปืนพกตีตรา', en: 'Branded pistol round' } },
+  { key: 'b1s', cat: 'goods', price: 1_070, rnd: { c: 's', t: 1 }, kg: 0.04, hell: true, store: 'smuggler', icon: 'brands', name: { ko: '낙인 산탄', th: 'กระสุนลูกซองตีตรา', en: 'Branded shell' } },
+  { key: 'b1r', cat: 'goods', price: 2_000, rnd: { c: 'r', t: 1 }, kg: 0.05, hell: true, store: 'smuggler', icon: 'brandr', name: { ko: '낙인 소총탄', th: 'กระสุนไรเฟิลตีตรา', en: 'Branded rifle round' } },
+  { key: 'b2p', cat: 'goods', price: 960, rnd: { c: 'p', t: 2 }, kg: 0.02, hell: true, store: 'smuggler', icon: 'brandp', tint: '#ffd27a', name: { ko: '겹낙인 권총탄', th: 'กระสุนปืนพกตีตราสองชั้น', en: 'Double-branded pistol round' } },
+  { key: 'b2s', cat: 'goods', price: 1_540, rnd: { c: 's', t: 2 }, kg: 0.04, hell: true, store: 'smuggler', icon: 'brands', tint: '#ffd27a', name: { ko: '겹낙인 산탄', th: 'กระสุนลูกซองตีตราสองชั้น', en: 'Double-branded shell' } },
+  { key: 'b2r', cat: 'goods', price: 2_900, rnd: { c: 'r', t: 2 }, kg: 0.05, hell: true, store: 'smuggler', icon: 'brandr', tint: '#ffd27a', name: { ko: '겹낙인 소총탄', th: 'กระสุนไรเฟิลตีตราสองชั้น', en: 'Double-branded rifle round' } },
+  { key: 'holyround', cat: 'goods', price: 1_400, rnd: { c: 'p', t: 2, holy: true }, kg: 0.02, hell: true, store: 'drop', icon: 'holyround', name: { ko: '성수탄', th: 'กระสุนน้ำมนต์', en: 'Holy-water round' } },
+  { key: 'holybox', cat: 'goods', price: 16_800, pack: { k: 'holyround', n: 12 }, kg: 0.24, hell: true, store: 'drop', icon: 'holyround', tint: '#bfe6ff', name: { ko: '성수탄 한 줌 (12발)', th: 'กระสุนน้ำมนต์หนึ่งกำ (12 นัด)', en: 'Handful of holy-water rounds (×12)' } },
+  { key: 'molotov', cat: 'goods', price: 16_000, use: 'throw', thr: 'fire', kg: 0.6, hell: true, store: 'smuggler', icon: 'molotov', name: { ko: '화염병', th: 'ระเบิดขวด', en: 'Molotov cocktail' } },
+  { key: 'frag', cat: 'goods', price: 23_000, use: 'throw', thr: 'frag', kg: 0.45, hell: true, store: 'smuggler', icon: 'grenade', name: { ko: '파편 수류탄', th: 'ระเบิดมือสะเก็ด', en: 'Fragmentation grenade' } },
+  { key: 'flashbang', cat: 'goods', price: 9_000, use: 'throw', thr: 'flash', kg: 0.35, hell: true, store: 'drop', icon: 'flashbang', name: { ko: '섬광탄', th: 'ระเบิดแสง', en: 'Flashbang' } },
   { key: 'hjerky', cat: 'goods', price: 3, heal: 60, hell: true, store: 'hmeat', icon: 'chips', name: { ko: '말린 고기', th: 'เนื้อแห้ง', en: 'Dried meat' } }, // 78차: 같은 값이면 같은 회복 (망각의 물 · 재떡과 맞춤)
   { key: 'hskewer', cat: 'goods', price: 5, heal: 100, hell: true, store: 'hmeat', icon: 'ricebox', name: { ko: '고기 꼬치', th: 'เนื้อเสียบไม้', en: 'Meat skewer' } },
   { key: 'hstew', cat: 'goods', price: 10, heal: 220, hell: true, store: 'hmeat', icon: 'noodle', name: { ko: '뼈국', th: 'ซุปกระดูก', en: 'Bone broth' } },
@@ -861,10 +888,10 @@ export const STORES: Record<'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'd
   antique: ['whip', 'gladius', 'cutlass', 'saber', 'rapier', 'katana', 'spear', 'shinsakuto', 'nihonto', 'meisterblade', 'treasureblade', 'meteorblade', 'legendblade', 'skycleaver'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), // 기념품·골동품 가게: 진열장의 칼
 };
 
-const EFFECT: Record<Lang, { heal: string[]; atkN: string; defN: string; rope: string; needsAmmo: string; ammo: string; two: string; ranged: string; needsArrows: string; arrows: string; fuel: string; cross: string; steal: string; needsRifle: string; rifleammo: string }> = {
-  ko: { heal: ['조금 회복', '회복', '많이 회복', '크게 회복'], atkN: '공격력 {n}', defN: '방어력 {n}', rope: '추락을 한 번 막아 줌', needsAmmo: '탄약 필요', ammo: '권총에 넣는 탄약', two: '양손 · 느리지만 묵직하게 내려찍음', ranged: '원거리 · 힘 대신 민첩이 피해를 올림', needsArrows: '화살 필요', arrows: '활에 메기는 화살', fuel: '세 칸 앞까지 불길 · 연료는 하루 5분', cross: '현실로도 가져간다', steal: '현실·지옥에서 훔치기 +{n}%', needsRifle: '저격총탄 필요 · 8칸 밖에서 천천히', rifleammo: '저격총에 넣는 탄약' },
-  th: { heal: ['ฟื้นฟูเล็กน้อย', 'ฟื้นฟู', 'ฟื้นฟูมาก', 'ฟื้นฟูมหาศาล'], atkN: 'พลังโจมตี {n}', defN: 'พลังป้องกัน {n}', rope: 'กันตกจากที่สูงได้หนึ่งครั้ง', needsAmmo: 'ต้องใช้กระสุน', ammo: 'กระสุนสำหรับปืนพก', two: 'สองมือ · ช้าแต่ฟาดลงหนักหน่วง', ranged: 'ระยะไกล · ความเสียหายเพิ่มตามความว่องไว (แทนพละกำลัง)', needsArrows: 'ต้องใช้ลูกธนู', arrows: 'ลูกธนูสำหรับธนู', fuel: 'พ่นไฟไกลสามช่อง · เชื้อเพลิงวันละ 5 นาที', cross: 'พากลับไปโลกจริงได้', steal: 'ขโมยในโลกจริง·นรก +{n}%', needsRifle: 'ต้องใช้กระสุนไรเฟิล · ยิงช้าจากระยะ 8 ช่อง', rifleammo: 'กระสุนสำหรับปืนไรเฟิล' },
-  en: { heal: ['Heals a little', 'Heals', 'Heals a lot', 'Heals greatly'], atkN: 'Attack {n}', defN: 'Defense {n}', rope: 'Saves you from one fall', needsAmmo: 'Needs ammo', ammo: 'Rounds for the pistol', two: 'Two-handed · slow, crushing overhead blows', ranged: 'Ranged · damage grows with Agility instead of Strength', needsArrows: 'Needs arrows', arrows: 'Arrows for the bow', fuel: 'Flames three tiles out · 5 minutes of fuel a day', cross: 'Comes with you to the real world', steal: 'Stealing +{n}% in reality and hell', needsRifle: 'Needs rifle rounds · slow shots from 8 tiles', rifleammo: 'Rounds for the sniper rifle' },
+const EFFECT: Record<Lang, { heal: string[]; atkN: string; defN: string; rope: string; needsAmmo: string; ammo: string; two: string; ranged: string; needsArrows: string; arrows: string; fuel: string; cross: string; steal: string; needsRifle: string; rifleammo: string; needsShell: string }> = {
+  ko: { heal: ['조금 회복', '회복', '많이 회복', '크게 회복'], atkN: '공격력 {n}', defN: '방어력 {n}', rope: '추락을 한 번 막아 줌', needsAmmo: '탄약 필요', ammo: '권총에 넣는 탄약', two: '양손 · 느리지만 묵직하게 내려찍음', ranged: '원거리 · 힘 대신 민첩이 피해를 올림', needsArrows: '화살 필요', arrows: '활에 메기는 화살', fuel: '세 칸 앞까지 불길 · 연료는 하루 5분', cross: '현실로도 가져간다', steal: '현실·지옥에서 훔치기 +{n}%', needsShell: '산탄 필요 · 지옥에서만 · 붙어서 쏠수록 많이 박힌다', needsRifle: '저격총탄 필요 · 8칸 밖에서 천천히', rifleammo: '저격총에 넣는 탄약' },
+  th: { heal: ['ฟื้นฟูเล็กน้อย', 'ฟื้นฟู', 'ฟื้นฟูมาก', 'ฟื้นฟูมหาศาล'], atkN: 'พลังโจมตี {n}', defN: 'พลังป้องกัน {n}', rope: 'กันตกจากที่สูงได้หนึ่งครั้ง', needsAmmo: 'ต้องใช้กระสุน', ammo: 'กระสุนสำหรับปืนพก', two: 'สองมือ · ช้าแต่ฟาดลงหนักหน่วง', ranged: 'ระยะไกล · ความเสียหายเพิ่มตามความว่องไว (แทนพละกำลัง)', needsArrows: 'ต้องใช้ลูกธนู', arrows: 'ลูกธนูสำหรับธนู', fuel: 'พ่นไฟไกลสามช่อง · เชื้อเพลิงวันละ 5 นาที', cross: 'พากลับไปโลกจริงได้', steal: 'ขโมยในโลกจริง·นรก +{n}%', needsShell: 'ต้องใช้กระสุนลูกซอง · ใช้ได้แค่ในนรก · ยิ่งใกล้ยิ่งโดนเยอะ', needsRifle: 'ต้องใช้กระสุนไรเฟิล · ยิงช้าจากระยะ 8 ช่อง', rifleammo: 'กระสุนสำหรับปืนไรเฟิล' },
+  en: { heal: ['Heals a little', 'Heals', 'Heals a lot', 'Heals greatly'], atkN: 'Attack {n}', defN: 'Defense {n}', rope: 'Saves you from one fall', needsAmmo: 'Needs ammo', ammo: 'Rounds for the pistol', two: 'Two-handed · slow, crushing overhead blows', ranged: 'Ranged · damage grows with Agility instead of Strength', needsArrows: 'Needs arrows', arrows: 'Arrows for the bow', fuel: 'Flames three tiles out · 5 minutes of fuel a day', cross: 'Comes with you to the real world', steal: 'Stealing +{n}% in reality and hell', needsShell: 'Needs shells · hell only · the closer, the more pellets hit', needsRifle: 'Needs rifle rounds · slow shots from 8 tiles', rifleammo: 'Rounds for the sniper rifle' },
 };
 
 export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
@@ -876,8 +903,21 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
   if (it.def && !skipStats) parts.push(E.defN.replace('{n}', String(it.def)));
   if (it.two) parts.push(E.two);
   if (it.reach && !it.ranged) parts.push(({ ko: '닿는 거리 {n}칸 · 맞으면 잠깐 묶인다', th: 'ระยะเอื้อม {n} ช่อง · โดนแล้วถูกรัดไว้ครู่หนึ่ง', en: 'Reach {n} tiles · a hit binds briefly' } as Record<Lang, string>)[l].replace('{n}', String(it.reach))); // 80차: 채찍 · 창이 멀리서 닿는 것을 처음으로 적었다
-  if (it.ranged && it.key !== 'pistol' && it.note !== 'fuel' && it.note !== 'needsRifle') parts.push(E.ranged);
+  if (it.ranged && !it.gun && it.key !== 'pistol' && it.note !== 'fuel' && it.note !== 'needsRifle') parts.push(E.ranged); // 218차: 총은 영격 · 민첩과 상관없다 (지옥)
   if (it.note) parts.push(E[it.note]);
+  { // 218차 총 · 탄 · 던지는 것
+    const C = { p: { ko: '권총탄', th: 'กระสุนปืนพก', en: 'pistol rounds' }, r: { ko: '소총탄', th: 'กระสุนไรเฟิล', en: 'rifle rounds' }, s: { ko: '산탄', th: 'กระสุนลูกซอง', en: 'shells' } } as const;
+    const TIER = { ko: ['낙인 없는', '낙인', '겹낙인'], th: ['ไม่ตีตรา', 'ตีตรา', 'ตีตราสองชั้น'], en: ['unbranded', 'branded', 'double-branded'] } as const;
+    if (it.gun) parts.push(({ ko: `지옥에서는 ${TIER.ko[it.gun.t]} ${C[it.gun.c].ko}까지 · 한 발 ×${it.gun.m}${it.gun.c === 's' ? ' × 여덟 알' : ''}`, th: `ในนรกใช้${C[it.gun.c].th}ได้ถึงขั้น${TIER.th[it.gun.t]} · นัดละ ×${it.gun.m}${it.gun.c === 's' ? ' × 8 เม็ด' : ''}`, en: `In hell: ${C[it.gun.c].en} up to ${TIER.en[it.gun.t]} · ×${it.gun.m} per shot${it.gun.c === 's' ? ' × 8 pellets' : ''}` } as Record<Lang, string>)[l]);
+    if (it.gun?.f === 'fire') parts.push(({ ko: '맞은 악마가 3초 동안 탄다', th: 'ปีศาจที่โดนไหม้ 3 วินาที', en: 'Sets the demon alight for 3s' } as Record<Lang, string>)[l]);
+    if (it.rnd) parts.push(({ ko: `지옥의 총에 저절로 들어간다 · 한 발 피해 ${ROUND_DMG[it.rnd.t].toLocaleString()} (악마의 방어 · 회피를 무시)`, th: `ใส่ปืนในนรกเอง · ความเสียหายนัดละ ${ROUND_DMG[it.rnd.t].toLocaleString()} (ไม่สนเกราะ · การหลบของปีศาจ)`, en: `Loads itself into hell's guns · ${ROUND_DMG[it.rnd.t].toLocaleString()} per round (ignores demon armor and evasion)` } as Record<Lang, string>)[l]);
+    if (it.rnd?.holy) parts.push(({ ko: '흐릿한 악마(화살에 약한 것)에게 1.5배', th: 'แรงขึ้น 1.5 เท่ากับปีศาจเลือนราง (ที่แพ้ธนู)', en: '×1.5 against wispy demons (the ones weak to arrows)' } as Record<Lang, string>)[l]);
+    if (it.pack) parts.push(({ ko: '가방에 넣으면 {n}발로 풀린다', th: 'ใส่กระเป๋าแล้วแตกเป็น {n} นัด', en: 'Breaks into {n} rounds in your bag' } as Record<Lang, string>)[l].replace('{n}', String(it.pack.n)));
+    if (it.thr) parts.push(it.thr === 'flash'
+      ? ({ ko: `지옥에서 던진다 · 반경 ${THROW_RAD.flash}칸 악마의 눈을 4초 멀게 한다`, th: `ขว้างในนรก · ปีศาจในรัศมี ${THROW_RAD.flash} ช่องตาบอด 4 วินาที`, en: `Thrown in hell · blinds demons within ${THROW_RAD.flash} tiles for 4s` } as Record<Lang, string>)[l]
+      : ({ ko: `지옥에서 던진다 · 반경 ${THROW_RAD[it.thr]}칸 모두에게 ${THROW_DMG[it.thr].toLocaleString()}${it.thr === 'fire' ? ' · 불이 붙는다' : ''}`, th: `ขว้างในนรก · ทุกตัวในรัศมี ${THROW_RAD[it.thr]} ช่องโดน ${THROW_DMG[it.thr].toLocaleString()}${it.thr === 'fire' ? ' · ติดไฟ' : ''}`, en: `Thrown in hell · ${THROW_DMG[it.thr].toLocaleString()} to everything within ${THROW_RAD[it.thr]} tiles${it.thr === 'fire' ? ' · sets them alight' : ''}` } as Record<Lang, string>)[l]);
+    if (it.gun || it.rnd || it.thr) parts.push(({ ko: '지옥 상인은 산 값의 15%만 쳐준다', th: 'พ่อค้านรกรับซื้อแค่ 15% ของราคาซื้อ', en: 'Hell merchants pay only 15% of the price' } as Record<Lang, string>)[l]);
+  }
   if (it.arrowFx) parts.push(({ pierce: { ko: '꿰뚫기: 층주·필드 보스·경비병에게 1.3배', th: 'ทะลวง: แรงขึ้น 1.3 เท่ากับเจ้าชั้น บอสสนาม และยาม', en: 'Pierce: ×1.3 vs floor lords, field bosses, guards' },
     fire: { ko: '불붙이기: 3초 동안 타오른다', th: 'ติดไฟ: ไหม้ 3 วินาที', en: 'Ignite: burns for 3s' },
     slow: { ko: '붙잡기: 2.5초 동안 느려진다', th: 'ตรึง: ช้าลง 2.5 วินาที', en: 'Bind: slows for 2.5s' },
@@ -1888,6 +1928,55 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       Ln(3, 30, 20, 13, 3, '#2e2a28'); Ln(4, 28, 19, 13, 1, '#5a5652');
       E(23, 9, 7, 7, '#4a505a'); E(21, 7, 3, 3, '#7c8492');
       for (const [x, y] of [[23, 0], [31, 9], [23, 18], [15, 9], [29, 3], [29, 15], [17, 3]] as [number, number][]) R(x - 1, y, 2, 2, '#9aa3ad');
+      break;
+    // ── 218차 총기 경제: 총 · 낙인 탄 · 던지는 것 ──
+    case 'revolver': { // 녹슨 리볼버: 둥근 실린더 · 긴 총열 · 녹 얼룩 · 나무 손잡이
+      R(4, 10, 22, 3, '#4a3c34'); R(4, 10, 22, 1, '#6e5a4a'); R(26, 9, 2, 2, '#4a3c34');
+      E(13, 14, 4, 3.4, '#3e3029'); for (const x of [10, 13, 16]) R(x, 13, 2, 2, '#1e1814'); R(11, 12, 5, 1, '#7a6250');
+      P([[9, 16], [17, 16], [15, 20], [14, 27], [7, 27], [8, 20]], '#6a3a20'); R(9, 21, 4, 1, '#8a5030'); R(9, 24, 4, 1, '#8a5030');
+      P([[15, 17], [19, 17], [19, 21], [15, 20]], '#2a221e'); R(20, 11, 2, 1, '#9a4e2a'); R(6, 11, 3, 1, '#9a4e2a'); R(23, 12, 2, 1, '#8a4424');
+      break;
+    }
+    case 'pipegun': // 수제 파이프총: 배관 토막 · 철사로 감은 손잡이
+      R(3, 11, 25, 4, '#6e665c'); R(3, 11, 25, 1, '#9a9184'); E(4, 13, 1.5, 2, '#2a2622'); R(27, 10, 2, 6, '#5a524a');
+      P([[12, 15], [18, 15], [16, 28], [10, 28]], '#5a3a22'); for (let y = 17; y < 27; y += 2) R(10, y, 7, 1, '#a8a49a');
+      R(18, 15, 3, 4, '#3a342e'); R(6, 9, 3, 2, '#5a524a');
+      break;
+    case 'flaregun': // 신호탄총: 주황 몸통 · 굵은 총구
+      P([[5, 9], [26, 9], [27, 16], [14, 16], [13, 27], [6, 27], [8, 16], [5, 16]], '#d8561e');
+      R(5, 9, 21, 2, '#f08a40'); E(26, 12.5, 3, 3.5, '#b8441a'); E(26, 12.5, 1.6, 2, '#2a1a14'); R(7, 19, 5, 7, '#2a2020'); P([[14, 16], [18, 16], [18, 21], [14, 20]], '#1a1414');
+      break;
+    case 'semi9': // 9mm 반자동: 각진 슬라이드 · 톱니 · 짧은 몸
+      R(5, 9, 22, 5, '#2c2e33'); R(5, 9, 22, 1, '#50545c'); for (let x = 7; x < 13; x += 2) R(x, 10, 1, 3, '#16171a'); R(24, 13, 3, 1, '#1a1b1e');
+      P([[8, 14], [20, 14], [19, 17], [15, 17], [14, 27], [7, 27]], '#1e2024'); R(9, 18, 4, 8, '#2e3036'); P([[15, 17], [19, 17], [18, 21], [15, 21]], '#101114');
+      break;
+    case 'shotgun': { // 산탄총: 두 총열 · 나무 개머리 · 펌프 손잡이 (tint면 펌프)
+      const pump = !!tint;
+      P([[2, 19], [9, 16], [11, 21], [3, 24]], pump ? '#2a2a2e' : '#8a5a30'); R(9, 14, 8, 5, pump ? '#26282c' : '#3c3c40');
+      R(17, 13, 14, 2, '#1e1e22'); R(17, 15, 14, 2, '#2c2c30'); R(17, 13, 14, 1, '#4a4a50');
+      R(20, 17, 7, 3, pump ? '#3a3a42' : '#6a4426'); if (pump) for (let x = 21; x < 27; x += 2) R(x, 17, 1, 3, '#1a1a1e');
+      R(12, 19, 3, 4, '#1e1e22');
+      break;
+    }
+    case 'brandp': case 'brands': case 'brandr': case 'holyround': { // 낙인 탄: 탄피 셋 · 붉은 유황 낙인 (겹낙인은 금빛 테)
+      const tall = key === 'brandr' ? 14 : key === 'brands' ? 11 : 10, wide = key === 'brands' ? 5 : 4;
+      const hull = key === 'brands' ? '#a8281e' : key === 'holyround' ? '#c8d4dc' : '#c9963a', tip = key === 'brands' ? '#c9963a' : key === 'holyround' ? '#7ab8e0' : '#b0703a';
+      for (let k = 0; k < 3; k++) { const x = 6 + k * (wide + 3), y = 28 - tall - (k === 1 ? 2 : 0); R(x, y, wide, tall, hull); R(x, y - 3, wide, 3, tip); R(x, y, 1, tall, 'rgba(255,255,255,0.35)'); R(x, y + tall - 3, wide, 2, '#6a4a22'); }
+      E(25, 8, 5, 5, tint ?? '#3a0e0a'); E(25, 8, 3.6, 3.6, key === 'holyround' ? '#dff4ff' : '#ff6a2a'); R(23, 7, 5, 2, key === 'holyround' ? '#7ab8e0' : '#3a0e0a'); R(24, 6, 2, 5, key === 'holyround' ? '#7ab8e0' : '#3a0e0a');
+      break;
+    }
+    case 'molotov': // 화염병: 갈색 병 · 헝겊 심지 · 불꽃
+      P([[11, 12], [19, 12], [21, 16], [21, 29], [9, 29], [9, 16]], '#5a3a1a'); R(10, 18, 3, 9, '#8a5a2a'); R(12, 8, 6, 5, '#4a2e14');
+      R(11, 22, 10, 6, 'rgba(200,120,40,0.45)'); P([[13, 8], [17, 8], [19, 3], [15, 5], [13, 1], [12, 5]], '#e8d8b0');
+      E(16, 3, 3, 3, '#ff8a2a'); E(16, 2.5, 1.6, 2, '#ffe07a');
+      break;
+    case 'grenade': // 파편 수류탄: 홈 파인 몸 · 안전손잡이 · 고리
+      E(15, 19, 8, 9, '#3e4a32'); for (let y = 12; y < 27; y += 3) R(8, y, 15, 1, '#2a3222'); for (let x = 10; x < 22; x += 3) R(x, 11, 1, 16, '#2a3222');
+      E(13, 16, 2.5, 3, '#5e6c4a'); R(12, 6, 7, 5, '#6a6e72'); P([[19, 7], [27, 10], [26, 13], [19, 10]], '#8a8e92'); E(9, 7, 3, 3, '#8a8e92'); E(9, 7, 1.6, 1.6, '#1a1a1a');
+      break;
+    case 'flashbang': // 섬광탄: 흰 원통 · 구멍 줄 · 은빛 뚜껑
+      R(9, 9, 14, 19, '#d8dcdf'); R(9, 9, 3, 19, '#f2f4f5'); for (let y = 12; y < 26; y += 4) for (let x = 12; x < 22; x += 3) R(x, y, 2, 2, '#5a6068');
+      R(10, 5, 12, 4, '#9aa2aa'); P([[21, 6], [28, 9], [27, 12], [21, 9]], '#b8c0c8'); E(15, 18, 13, 13, 'rgba(255,255,220,0.12)');
       break;
     case 'pistol':
       P([[4, 9], [28, 9], [28, 15], [13, 15], [12, 26], [5, 26], [7, 15], [4, 15]], '#25272b');

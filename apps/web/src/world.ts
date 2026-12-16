@@ -65,6 +65,7 @@ import { X169, COP_LAST, COP_ARREST } from './i169.ts';
 import { X159 } from './i159.ts';
 import { X160 } from './i160.ts';
 import { X217, WEEK_ARMOR, FORGE_FX, type ForgeKey } from './i217.ts';
+import { X218 } from './i218.ts';
 import { X130 } from './i130.ts';
 import { X131 } from './i131.ts';
 import { X173, MERC_SHARE, RISE_GUARD, mercHpOf, famPw, FAM_HP_OWNER, type MercKind } from './feather173.ts';
@@ -85,7 +86,7 @@ import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cui
 import * as sfx from './sfx.ts';
 import { X139 } from './i139.ts';
 import { X141 } from './i141.ts';
-import { gateOpenMs, bossReturnAt, BOSS_DROP, CLOUD_NAP_MS, HALFLOAF_DROP, gateWaveCount, gateWaveSpots, weakOf, armorMulOf, xpMultOf, type Weak } from './hell.ts';
+import { gateOpenMs, bossReturnAt, BOSS_DROP, CLOUD_NAP_MS, HALFLOAF_DROP, gateWaveCount, gateWaveSpots, weakOf, armorMulOf, xpMultOf, gunDropAt, type Weak } from './hell.ts';
 import { X208 } from './i208.ts';
 import { X209, type Promo } from './i209.ts';
 import { X210, X210_CITY, NATIVE } from './i210.ts';
@@ -261,7 +262,7 @@ import { HANG164 } from './temple164.ts'; // 164차 천장에 매단 향 · 등
 import { locustOn } from './locust164.ts'; // 164차 사막메뚜기 (하루 한 번 30분)
 import { X164b } from './i164.ts';
 import { X165 } from './i165.ts';
-import { foeCritChance, healRoll, HEAL_GOOD, HEAL_WEAK, pickEventMin, pickEventSec, carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, toHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats, armored, mobArmor, mobXp, floorXph } from '../../../packages/shared/src/rules.ts';
+import { foeCritChance, healRoll, HEAL_GOOD, HEAL_WEAK, pickEventMin, pickEventSec, carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, toHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats, armored, mobArmor, mobXp, floorXph, pelletsAt, GUN_PVP, GUN_PVP_CAP, THROW_DMG, THROW_RAD } from '../../../packages/shared/src/rules.ts';
 
 /** 61차 후속: 빛 효과 단순하게 (슬림젯 등 일부 브라우저에서 가산 혼합 · 화면 필터가 화면을 하얗게 번쩍이게 할 때) */
 /** 115차 개발 서버 시험용: 주소 ?month=7 로 홍콩 옷의 달을 바꿔 본다 (배포판에선 늘 0 — 실제 달) */
@@ -1099,7 +1100,7 @@ export interface WorldHooks {
   karmaPct(): number;
   fed(who: 'animal' | 'sinner' | 'monster'): boolean;
 }
-export interface Gear { /** 217차 육격: 현실의 몸이 한 대에 더하는 것 (육격 하나마다 +1.5) */ bump?: number; /** 88차: 불붙은 근접 무기 (노을의 냄비) — 맞은 상대가 탄다 */ burn?: boolean; /** 146차: 장신구가 더하는 치명타 (퍼센트 포인트) */ crit?: number; /** 50차 등 칸: 위험 지형 피해를 줄이는 비율 · 괴물이 알아채는 거리를 줄이는 비율 */ hazard?: number; quiet?: number; /** 44차 시위에 건 화살의 효과 */ arrowFx?: 'pierce' | 'fire' | 'slow' | 'drain'; atk: number; /** 101차 든 무기의 강화 단계 (악마에게 주는 한 대 배수) */ wenh?: number; def: number; dr?: number; /** 42차: 강화 3단계마다 공격 간격이 짧아진다 (0.98 · 0.96 …) */ haste?: number; ranged: boolean; /** 122차 격투선수 지망생: 맨손이면 발차기가 섞인다 */ kick?: boolean; /** 31차: 쏘는 무기인데 화살·탄약·연료가 없다 (휘둘러 치지 않는다) */ dry?: boolean; flame?: boolean; range?: number; rate?: number; /** 35차: 채찍·창 — 근접인데 이만큼 떨어져서 때린다 */ reach?: number; weapon: string | null; armor: string[] }
+export interface Gear { /** 218차 지옥의 총: 다음 탄 한 발의 피해 · 총 배수 · 갈래 · 성수 · 불 (탄이 없거나 지옥이 아니면 없다) */ gun?: { rd: number; m: number; c: 'p' | 'r' | 's'; holy: boolean; fire: boolean }; /** 217차 육격: 현실의 몸이 한 대에 더하는 것 (육격 하나마다 +1.5) */ bump?: number; /** 88차: 불붙은 근접 무기 (노을의 냄비) — 맞은 상대가 탄다 */ burn?: boolean; /** 146차: 장신구가 더하는 치명타 (퍼센트 포인트) */ crit?: number; /** 50차 등 칸: 위험 지형 피해를 줄이는 비율 · 괴물이 알아채는 거리를 줄이는 비율 */ hazard?: number; quiet?: number; /** 44차 시위에 건 화살의 효과 */ arrowFx?: 'pierce' | 'fire' | 'slow' | 'drain'; atk: number; /** 101차 든 무기의 강화 단계 (악마에게 주는 한 대 배수) */ wenh?: number; def: number; dr?: number; /** 42차: 강화 3단계마다 공격 간격이 짧아진다 (0.98 · 0.96 …) */ haste?: number; ranged: boolean; /** 122차 격투선수 지망생: 맨손이면 발차기가 섞인다 */ kick?: boolean; /** 31차: 쏘는 무기인데 화살·탄약·연료가 없다 (휘둘러 치지 않는다) */ dry?: boolean; flame?: boolean; range?: number; rate?: number; /** 35차: 채찍·창 — 근접인데 이만큼 떨어져서 때린다 */ reach?: number; weapon: string | null; armor: string[] }
 
 /** 87차 택시 기사 차림 (서울: 남색 점퍼 · 방콕: 하늘색 셔츠) */
 function cabLook(seoul: boolean, hk = false, paris = false, nyc = false): Look {
@@ -19717,6 +19718,8 @@ export class WorldScene {
       this.lastMyHit = { to, at: this.time };
       if (this.comboUntil > this.time && (to.mdef?.boss || to.fb)) { this.comboUntil = 0; dmg = Math.round(dmg * 1.5); crit = true; this.float(to, t().comboHit, '#e8eef8'); }
     }
+    // 218차: 총이 사람을 칠 때는 절반, 그리고 한 발이 그 사람 최대 체력의 2할을 넘지 않는다
+    if (from.isPlayer && kind === 'gun' && this.gear.gun && this.zone.hell && (to.kind === 'remote' || to.isPlayer === false && !!to.rid)) dmg = Math.max(1, Math.round(Math.min(dmg * GUN_PVP, (to.maxHp || 1000) * GUN_PVP_CAP)));
     // 217차 몹 방어: 나 · 권속 · 곁에서 싸우는 것이 지옥의 괴물 · 필드 보스를 칠 때 — 들어가는 피해 = 한 대² ÷ (한 대 + 방어). 총은 방어를 무시한다 · 약점이면 방어가 절반
     if (dmg > 0 && from !== to && this.zone.hell && (to.mdef || to.fb || to.insitor) && (from.isPlayer || from.merc || from.kind === 'marionette' || from.noeulAlly) && !(from.isPlayer && kind === 'gun')) {
       const wk = this.weakKind(from, kind), weak = !!wk && !!to.mdef && weakOf(to.mdef.key) === wk;
@@ -20124,7 +20127,8 @@ export class WorldScene {
       const items: string[] = [];
       const floorBoss = !!w.mdef.boss && !w.insitor; // 208차: 층주는 한 시간에 한 번씩 다시 서니 몫을 크게 줄였다 (물건 둘 → 30% · 8%)
       for (let n = floorBoss ? (Math.random() < BOSS_DROP.item1 ? 1 : 0) + (Math.random() < BOSS_DROP.item2 ? 1 : 0) : w.insitor || w.judge ? 2 : Math.random() < (w.elite ? dc.elite : dc.item) ? 1 : 0; n > 0; n--) items.push(rollLoot(f, Math.random, dc.items));
-      if (Math.random() < (w.mdef.boss ? dc.shardBoss : dc.shard)) items.push('tshard'); // 30차 에틸라 파편 (50차: 기본 1.2% · 층주 25%)
+      if (Math.random() < (w.mdef.boss ? dc.shardBoss : dc.shard)) items.push('tshard');
+      { const gd = gunDropAt(f, !!w.elite, floorBoss); if (gd) items.push(gd); } // 218차 총기 단계 드랍 (사나운 놈 0.3% · 층주 4%) // 30차 에틸라 파편 (50차: 기본 1.2% · 층주 25%)
       if (w.mdef.boss && Math.random() < (floorBoss ? BOSS_DROP.tembra : 0.06)) items.push('tembra'); // 88차: 층주는 낮은 확률로 에틸라 원석도 (208차: 6% → 1.5%)
       if (f === 14 && !w.mdef.boss && !w.insitor && !w.judge && Math.random() < HALFLOAF_DROP) items.push('halfloaf'); // 209차: 14층 들판 악마는 빼돌린 반쪽빵을 따로 (배급 창)
       if (f === 7) { if (w.mdef.boss) items.push('prisonkey', 'prisonkey'); else if (Math.random() < (w.elite || w.leader ? 0.18 : 0.08)) items.push('prisonkey'); } // 76차: 7층 감옥섬 괴물은 가끔 감옥문 열쇠를 (열둘에 하나쯤 · 사나운 것 · 우두머리는 더 자주 · 층주는 둘)
@@ -21606,12 +21610,15 @@ export class WorldScene {
       if (ranged && !this.hooks.useAmmo()) { this.gear.ranged = false; this.gear.dry = true; w.target = null; w.path = []; this.kite = false; return; } // 31차: 다 쏘면 멈춘다 (예전엔 붙어서 활로 때렸다)
       if (ranged && this.gear.weapon === 'bow' && !this.zone.interior && Math.random() < 0.35) { const tx = tg.x, ty = tg.y; setTimeout(() => this.dropArrow(tx + (Math.random() - 0.5) * 1.4, ty + (Math.random() - 0.5) * 1.4), 380); } // 54차: 쏜 화살 셋에 하나꼴은 땅에 박혀 다시 줍는다
       // 근접은 힘, 원거리(권총·활)는 민첩이 공격력에 더해진다
-      const raw = (rand(4, 8) + this.gear.atk * 3 + statDamage(this.stats, ranged) + (this.gear.bump ?? 0)) * (two ? 1.35 : 1) * (1 + FORGE_FX.pack * this.forgeT('pack') * (this.partyN - 1)); // 217차 bump: 현실 육격의 한 대 · 위조 '무리 사냥'
+      // 218차 지옥의 총: 한 발의 피해는 탄의 단계 × 총의 배수 (영격 · 힘 · 민첩 · 치명타와 상관없이) · 산탄은 가까울수록 알이 많이 박힌다 · 성수 · 은탄은 흐릿한 악마에게 1.5배
+      const hg = ranged && this.zone.hell ? this.gear.gun : undefined;
+      const raw = hg ? hg.rd * hg.m * (hg.c === 's' ? pelletsAt(Math.hypot(tg.x - w.x, tg.y - w.y)) : 1) * (hg.holy && tg.mdef && weakOf(tg.mdef.key) === 'arrow' ? 1.5 : 1)
+        : (rand(4, 8) + this.gear.atk * 3 + statDamage(this.stats, ranged) + (this.gear.bump ?? 0)) * (two ? 1.35 : 1) * (1 + FORGE_FX.pack * this.forgeT('pack') * (this.partyN - 1)); // 217차 bump: 현실 육격의 한 대 · 위조 '무리 사냥'
       // 104차 보스급(층주 · 필드 보스 · 인시토르)에게: 화살 −30% · 창 · 채찍처럼 멀리서 치는 근접 −20% · 바로 붙어 치는 양손 근접 +10%
       const bossy = !!(tg.mdef?.boss || tg.fb || tg.insitor), reachW = !ranged && (this.gear.reach ?? MELEE) > MELEE + 0.3;
       const bossMul = !bossy ? 1 : ranged ? (this.gear.weapon === 'bow' ? 0.7 : 1) : reachW ? 0.8 : two ? 1.1 : 1;
       let dmg = Math.round(raw * this.enhVs(tg) * bossMul); // 55차: 근접 힘 × 1.3 · 원거리 민첩 × 1.8 · 101차: 강화 배수 (사람끼리는 그대로)
-      const crit = Math.random() * 100 < this.myCrit(); // 217차 현실은 몸의 신앙(1)으로 · 78차: 신앙이 가장 크게 · 민첩 조금 · 146차 장신구
+      const crit = !hg && Math.random() * 100 < this.myCrit(); // 218차: 총은 치명타가 없다 · 217차 현실은 몸의 신앙(1)으로 · 78차: 신앙이 가장 크게 · 민첩 조금 · 146차 장신구
       if (crit) dmg *= CRIT_MULTIPLIER;
       this.startAttack(w, tg, dmg, crit);
       if (two && w.pend) w.pend.splash = raw; // 104차 양손 근접(양손창 포함): 앞쪽 부채꼴의 다른 적에게도 10%
@@ -21717,6 +21724,7 @@ export class WorldScene {
     // 160차 악마의 방어: 영혼이 악마 · 지옥의 필드 보스를 칠 때도 주사위 (불길은 빼고 — 불줄은 닿는 대로 탄다). 헛방이면 휘두르는 소리만, 옅은 '헛방' 글자
     // 217차 총: 악마의 회피를 무시하지만 늘 2%는 빗나가고, 움직이며 쏘면 열에 일곱은 빗나간다 (멈춰서 쏠 것)
     const gunShot = w.isPlayer && ranged && !flame && this.kindOf(w) === 'gun';
+    if (gunShot && this.zone.hell) this.gunNoise(w.x, w.y); // 218차: 총소리가 12칸 밖까지 들린다
     if (gunShot && Math.random() < (w.path.length > 0 || this.keyDir.on || this.runningNow() ? 0.7 : 0.02)) {
       this.slowNext = 0;
       if (this.time - this.missTxtAt > 0.6) { this.missTxtAt = this.time; this.float(tg, w.path.length > 0 || this.keyDir.on ? X217[lang()].gunMoveMiss : X160[lang()].miss, '#a8b0bc'); }
@@ -21875,6 +21883,86 @@ export class WorldScene {
   setPack(n: number) { this.partyN = Math.max(1, Math.min(3, Math.round(n))); } // 파티는 셋까지
   setWeek(f: number[]) { this.weekF = f.slice(); }
   forgeT(k: ForgeKey): number { return this.forge[k] ?? 0; }
+  // ───────── 218차 던지는 것 · 총소리 ─────────
+  private throws: { g: Graphics; x0: number; y0: number; x1: number; y1: number; t: number; dur: number; kind: 'fire' | 'frag' | 'flash' }[] = [];
+  /** 던진다: 고른 적 → 내가 치던 적 → 7칸 안의 가장 가까운 적 → 바라보는 쪽 세 칸 앞 (7칸까지만 날아간다) */
+  throwItem(kind: 'fire' | 'frag' | 'flash', _key: string): 'ok' | 'safe' | 'none' {
+    const p = this.player;
+    if (this.dead || !this.zone.hell || this.zone.interior || !p) return 'none';
+    if (this.safeAt(p.x, p.y)) return 'safe';
+    const foe = (w: Walker | null | undefined): w is Walker => !!w && (!!w.mdef || !!w.fb || !!w.insitor) && w.down <= 0 && w.hp > 0;
+    let tg: Walker | null = this.lockOk(this.lock) && foe(this.lock) ? this.lock : foe(p.target) ? p.target : null;
+    if (!tg) { let bd = 7.5; for (const w of this.walkers) { if (!foe(w)) continue; const d = Math.hypot(w.x - p.x, w.y - p.y); if (d < bd) { bd = d; tg = w; } } }
+    const DV: Record<string, [number, number]> = { se: [1, 0], sw: [0, 1], ne: [0, -1], nw: [-1, 0], s: [0.71, 0.71], n: [-0.71, -0.71], e: [0.71, -0.71], w: [-0.71, 0.71] };
+    let [x1, y1] = tg ? [tg.x, tg.y] : [p.x + (DV[p.dir] ?? [1, 0])[0] * 3, p.y + (DV[p.dir] ?? [1, 0])[1] * 3];
+    const d = Math.hypot(x1 - p.x, y1 - p.y);
+    if (d > 7) { x1 = p.x + ((x1 - p.x) / d) * 7; y1 = p.y + ((y1 - p.y) / d) * 7; }
+    const g = new Graphics();
+    if (kind === 'fire') { g.roundRect(-2.6, -4.5, 5.2, 9, 1.6).fill(0x6a3a1a).stroke({ width: 1, color: 0x1a0a04, alpha: 0.8 }); g.rect(-1.2, -7, 2.4, 3).fill(0xe8d8b0); g.circle(0, -8.5, 2.6).fill(0xff8a2a); g.circle(0, -8.8, 1.3).fill(0xffe07a); }
+    else if (kind === 'flash') { g.roundRect(-2.6, -4.2, 5.2, 8.4, 1.2).fill(0xd8dcdf).stroke({ width: 1, color: 0x2a2e34, alpha: 0.8 }); g.rect(-2.6, -5.2, 5.2, 1.6).fill(0x9aa2aa); }
+    else { g.circle(0, 0, 4).fill(0x3e4a32).stroke({ width: 1, color: 0x10140c, alpha: 0.85 }); g.circle(-1.2, -1.2, 1.3).fill(0x6e7c58); g.rect(-1, -6, 2, 2.4).fill(0x8a8e92); }
+    g.zIndex = 1e7;
+    this.objects.addChild(g);
+    this.throws.push({ g, x0: p.x, y0: p.y, x1, y1, t: 0, dur: 0.45 + Math.min(7, d) * 0.035, kind });
+    if (tg) p.dir = dirFromTile(tg.x - p.x, tg.y - p.y, p.dir, !!p.cs?.eight, 0.03);
+    p.act = { anim: p.cs?.attack ?? 'punch', t: 0 };
+    sfx.swing('fist', this.spotOf(p));
+    this.combatT = 0;
+    return 'ok';
+  }
+  /** 터진 자리: 땅에 번지는 고리 · 불은 잠시 남아 일렁인다 */
+  private booms: { g: Graphics; t: number; dur: number; kind: 'fire' | 'frag' | 'flash' }[] = [];
+  private boomFx(kind: 'fire' | 'frag' | 'flash', x: number, y: number, rad: number) {
+    const [sx, sy] = iso(x, y), rx = rad * 45, ry = rad * 22.6, g = new Graphics();
+    if (kind === 'flash') { g.ellipse(0, 0, rx * 1.3, ry * 1.3).fill({ color: 0xfffbe8, alpha: 0.85 }); g.ellipse(0, 0, rx * 0.5, ry * 0.5).fill({ color: 0xffffff, alpha: 1 }); }
+    else if (kind === 'fire') { g.ellipse(0, 0, rx, ry).fill({ color: 0xff5a10, alpha: 0.55 }); g.ellipse(0, 0, rx * 0.68, ry * 0.68).fill({ color: 0xffa030, alpha: 0.6 }); g.ellipse(0, 0, rx * 0.32, ry * 0.32).fill({ color: 0xffe07a, alpha: 0.7 }); }
+    else { g.ellipse(0, 0, rx, ry).fill({ color: 0x2a1a10, alpha: 0.55 }); g.ellipse(0, 0, rx, ry).stroke({ width: 3, color: 0xffb040, alpha: 0.9 }); g.ellipse(0, 0, rx * 0.45, ry * 0.45).fill({ color: 0xfff0b0, alpha: 0.9 }); }
+    g.position.set(sx, sy); g.zIndex = kind === 'flash' ? 1e7 : -1e5; g.scale.set(0.3);
+    this.objects.addChild(g);
+    this.booms.push({ g, t: 0, dur: kind === 'fire' ? 3 : kind === 'flash' ? 0.45 : 0.7, kind });
+  }
+  private tickThrows(dt: number) {
+    for (let k = this.booms.length - 1; k >= 0; k--) {
+      const b = this.booms[k];
+      b.t += dt;
+      const f = b.t / b.dur;
+      b.g.scale.set(Math.min(1, 0.3 + b.t / 0.14 * 0.7));
+      b.g.alpha = b.kind === 'fire' ? Math.max(0, (1 - f) * (0.75 + 0.25 * Math.sin(this.time * 22))) : Math.max(0, 1 - f);
+      if (f >= 1) { b.g.destroy(); this.booms.splice(k, 1); }
+    }
+    for (let k = this.throws.length - 1; k >= 0; k--) {
+      const q = this.throws[k];
+      q.t += dt;
+      const f = Math.min(1, q.t / q.dur), x = q.x0 + (q.x1 - q.x0) * f, y = q.y0 + (q.y1 - q.y0) * f, [sx, sy] = iso(x, y);
+      q.g.position.set(sx, sy - 10 - Math.sin(Math.PI * f) * 34);
+      q.g.rotation += dt * 14;
+      if (f < 1) continue;
+      q.g.destroy(); this.throws.splice(k, 1);
+      if (!this.dead && this.zone.hell) this.explode(q.kind, q.x1, q.y1);
+    }
+  }
+  /** 터진다: 반경 안의 악마 모두 (파편 · 불은 방어를 무시하는 피해 · 섬광은 4초 눈멀게) — 사람은 다치지 않는다 */
+  private explode(kind: 'fire' | 'frag' | 'flash', x: number, y: number) {
+    const rad = THROW_RAD[kind], dmg = THROW_DMG[kind], p = this.player, spot = this.spotOf({ x, y } as Walker);
+    if (kind === 'flash') { sfx.boom(spot); this.burst(x, y, 0xfffbe0, 40); this.burst(x, y, 0xffffff, 24); }
+    else if (kind === 'fire') { sfx.flame(spot); sfx.thud(spot); this.burst(x, y, 0xff6a1a, 36); this.burst(x, y, 0xffc040, 22); }
+    else { sfx.boom(spot); this.burst(x, y, 0x8a8a80, 30); this.burst(x, y, 0xffb040, 26); }
+    this.boomFx(kind, x, y, rad);
+    if (Math.hypot(p.x - x, p.y - y) < 10) { this.shakeT = Math.max(this.shakeT, kind === 'flash' ? 0.25 : 0.4); this.shakeA = Math.max(this.shakeA, kind === 'flash' ? 3 : 6); }
+    for (const m of [...this.walkers]) {
+      if (!(m.mdef || m.fb || m.insitor) || m.down > 0 || m.hp <= 0 || Math.hypot(m.x - x, m.y - y) > rad) continue;
+      if (kind === 'flash') { if (!m.mirror) { m.atkT = Math.max(m.atkT, 4); m.slowT = Math.max(m.slowT ?? 0, 4); m.path = []; } this.float(m, X218[lang()].blind, '#fff6c8'); continue; }
+      this.hit(p, m, dmg, false, 'gun');
+      if (kind === 'fire' && !m.mirror && m.down <= 0) { m.burnT = 3; m.burnDps = Math.max(2, dmg * 0.04); }
+    }
+    this.gunNoise(x, y);
+  }
+  /** 총소리 · 폭음: 12칸 안의 한가로운 악마가 몰려온다 (층주 · 필드 보스 · 법관 · 먼저 치지 않는 것은 그대로) */
+  private gunNoise(x: number, y: number) {
+    const p = this.player;
+    if (this.dead || !p) return;
+    for (const m of this.walkers) if (m.mdef && !m.mirror && m.down <= 0 && !m.target && !m.mdef.boss && !m.fb && !m.insitor && !m.judge && !m.untilHit && Math.hypot(m.x - x, m.y - y) < 12) { m.target = p; m.repathT = 0; }
+  }
   setCritFai(f: number | null) { this.critFai = f; }
   /** 217차: 들어오는 한 대 — 영격의 피해 감소(사람끼리는 절반) 뒤 장비의 피해 감소 */
   private drIn(dmg: number, pvp = false): number { return Math.max(1, Math.round(dmg * (1 - (pvp ? this.soulDRp / 2 : this.soulDRp))) - (this.gear.dr ?? 0)); }
@@ -22073,6 +22161,7 @@ export class WorldScene {
     if (this.netRole !== 'guest' && (this.fbWarns.length || this.walkers.some((w) => w.fb || (w.mdef?.boss && BOSS_SK[w.mdef.key])))) this.updateFieldBosses(dt);
     if (this.zone.hell?.floor === 12 && (this.hardenT -= dt) <= 0) { this.hardenT = 1.2; this.hardenHunt(); } // 183차
     else if (this.netRole === 'guest' && this.fbWarns.length) this.tickFbWarns(dt); // 52차
+    if (this.throws.length || this.booms.length) this.tickThrows(dt); // 218차 던진 것 · 터진 자리
     if (this.netRole === 'host') this.hostTick(dt);
     if (this.netRole === 'guest' || this.srvMobs) this.guestTick(); // 144차: 서버 몹의 거울은 역할과 상관없이 걷고 묻는다
     this.updateLandmarks(dt);

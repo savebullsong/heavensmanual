@@ -454,3 +454,20 @@ export function addBodyExp(lv: number, exp: number, gained: number) {
 }
 /** 육격 하나마다: 체력 +50 · 한 대 +1.5 · 방어 +1 · 들 수 있는 짐 +2kg · 노동 피로 −3% (30%까지) — 드라마틱하지 않게 */
 export const BODY_HP = 50, BODY_HIT = 1.5, BODY_DEF = 1, BODY_CARRY = 2, BODY_LABOR = 0.03;
+
+// ───────────────────────── 218차 총기 경제 ─────────────────────────
+/**
+ * 지옥에서 총은 '유황 낙인 탄'만 쏜다 — 한 발의 피해는 탄의 단계가 정하고(영격 · 힘 · 치명타와 상관없이), 총은 배수만 곱한다.
+ * T0 옛 유황 탄(화승총 · 은 탄환) · T1 1~12층 · T2 13~24층 — 단계 보통 몹 체력의 ⅙ (검토서 7장)
+ */
+export const ROUND_DMG = [24, 1100, 1800];
+/** 산탄: 한 발에 여덟 알 · 1.5칸 안은 다 박히고 멀어질수록 덜 (5칸이면 셋) */
+export const PELLETS = 8;
+export function pelletsAt(d: number): number { return Math.max(2, Math.min(PELLETS, Math.round(PELLETS - Math.max(0, d - 1.5) * 1.5))); }
+/** 총이 사람을 칠 때: 피해 절반, 그리고 한 발이 상대 최대 체력의 2할을 넘지 않는다 */
+export const GUN_PVP = 0.5, GUN_PVP_CAP = 0.2;
+/** 던지는 것: 화염병(T1) · 파편 수류탄(T2) — 단계 몹 체력의 세 배를 반경 안 모두에게 · 섬광탄은 피해 없이 눈을 멀게 한다 */
+export const THROW_DMG = { fire: 19000, frag: 32000, flash: 0 } as const;
+export const THROW_RAD = { fire: 2.2, frag: 2.6, flash: 3.2 } as const;
+/** 총 · 탄 · 던지는 것은 지옥 상인에게 팔면 산 값의 15%만 */
+export const GUN_RESALE = 0.15;
