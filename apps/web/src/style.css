@@ -44,6 +44,8 @@ button.primary:hover { background: #e0b437; }
 .dlg-side .talk-btn i { width: 16px; height: 13px; border-radius: 7px 7px 7px 2px; background: #f2d27a; box-shadow: inset 0 -2px 0 #b8902a; position: relative; }
 .dlg-side .talk-btn i::after { content: '…'; position: absolute; inset: -5px 0 0; color: #3a2814; font-size: 12px; text-align: center; font-style: normal; }
 .dlg-panel { position: absolute; right: max(10px, calc(50% - 490px)); bottom: 168px; width: min(430px, calc(100vw - 20px)); max-height: calc(100vh - 240px); display: flex; }
+/* 219차 PC: 탭을 바꿀 때마다 창 높이가 바뀌어 탭 줄이 위아래로 움직이던 것 — 위 줄을 고정하고, 물건이 적으면 아래만 줄어든다 (모바일은 그대로) */
+@media (min-width: 641px) and (min-height: 521px) { .dlg-panel { top: 72px; bottom: auto; } }
 
 /* 상품 창 */
 .shop-menu { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; background: rgba(20, 14, 10, 0.97); border: 2px solid #8a6a3a; border-radius: 6px; box-shadow: inset 0 0 0 2px #24190f; }
@@ -2703,3 +2705,52 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .lock-chip.under-stat.talk { grid-template-areas: "face name weak x"; }
 .lock-chip.under-stat .lc-weak { grid-area: weak; }
 .lock-chip.under-stat .lc-weak[hidden] { display: none; }
+
+/* ───────── 219차 팔기 창: 맨 위 전체 · 팔기 / 물품마다 체크 · 위아래 수량 ───────── */
+.sell-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 6px 8px; margin-bottom: 4px; background: rgb(24, 17, 12); border-bottom: 1px solid #4a3424; }
+.sell-bar .sb-all { display: inline-flex; align-items: center; gap: 7px; padding: 5px 9px; background: transparent; border: 1px solid #5a4430; border-radius: 5px; color: #e8dcc4; font-size: 13px; }
+.sell-bar .sb-all i, .sell-row .sr-chk { width: 18px; height: 18px; border-radius: 4px; border: 2px solid #8a6a3a; background: rgba(0, 0, 0, 0.35); position: relative; flex: 0 0 auto; padding: 0; }
+.sell-bar .sb-all.on i, .sell-row.on .sr-chk { background: #e0b437; border-color: #e0b437; }
+.sell-bar .sb-all.on i::after, .sell-row.on .sr-chk::after { content: ''; position: absolute; left: 4px; top: 0px; width: 5px; height: 10px; border: solid #1a120a; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.sell-bar .sb-sum { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; font-variant-numeric: tabular-nums; text-align: right; min-width: 0; }
+.sell-bar .sb-sum b { color: #f2e6c8; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.sell-bar .sb-sum small { color: #e0b437; font-size: 11.5px; white-space: nowrap; }
+.sell-bar .sb-go { padding: 6px 12px; white-space: nowrap; font-weight: 800; letter-spacing: 0.06em; background: linear-gradient(180deg, #7a2a1e, #4a160e); border: 1px solid #c8503e; color: #ffe8d0; border-radius: 5px; }
+.sell-bar .sb-go:disabled { opacity: 0.4; filter: grayscale(0.6); }
+.sell-row { display: flex; align-items: center; gap: 7px; margin: 0 0 5px; }
+.sell-row > .menu-item { flex: 1; min-width: 0; }
+.sell-row.on > .menu-item { border-color: #c9a23e; box-shadow: inset 0 0 0 1px rgba(224, 180, 55, 0.35); }
+.sell-row .sr-qty { flex: 0 0 34px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.sell-row .sr-qty button { width: 32px; height: 20px; padding: 0; font-size: 10px; line-height: 1; border-radius: 4px; touch-action: none; }
+.sell-row .sr-qty b { font-size: 13px; font-variant-numeric: tabular-nums; color: #f2e6c8; min-height: 16px; line-height: 16px; }
+.sell-row:not(.on) .sr-qty b { color: #7a6a52; }
+.soul-ail .ail-row { padding: 4px 9px; } /* 219차: 한 줄로 짧게 */
+
+/* 219차 실내 전체 보기: 위 가운데 '돌아가기' */
+.room-back { position: fixed; left: 50%; top: 66px; transform: translateX(-50%); z-index: 30; padding: 7px 16px; border-radius: 18px; background: rgba(14, 20, 28, 0.86); border: 1px solid #5a7a96; color: #e8f2fa; font-size: 13.5px; font-weight: 700; letter-spacing: 0.02em; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
+.room-back[hidden] { display: none; }
+/* 219차 전화 특가 줄: 선반 맨 위 · 모서리 띠 */
+.menu-item.deal-row { position: relative; margin-top: 9px; border-color: #c9a23e; background: linear-gradient(90deg, rgba(122, 42, 30, 0.42), rgba(42, 31, 24, 0.8) 60%); box-shadow: inset 0 0 0 1px rgba(224, 180, 55, 0.35); }
+.menu-item.deal-row .deal-tag { position: absolute; top: -9px; right: 10px; padding: 1px 9px; border-radius: 9px; background: linear-gradient(180deg, #8a2e1e, #5a1a10); border: 1px solid #e0b437; color: #ffe8c8; font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; line-height: 16px; pointer-events: none; }
+/* 219차 관리자 순간이동 창: 네 갈래 탭 · 칩 격자 · 찾기 */
+.tp-panel { width: min(400px, calc(100vw - 16px)); }
+.tp-panel .tp-tabs { display: flex; gap: 4px; padding: 8px 8px 0; border-bottom: 1px solid #4a3424; }
+.tp-panel .tp-tab { flex: 1; padding: 6px 4px; font-size: 13px; border-radius: 6px 6px 0 0; border: 1px solid #4f3a28; border-bottom: 0; background: rgba(42, 31, 24, 0.6); color: #b8a888; }
+.tp-panel .tp-tab.on { background: linear-gradient(180deg, #4a3418, #2a1e10); color: #f2d27a; border-color: #8a6a3a; font-weight: 700; }
+.tp-panel .tp-tools { padding: 8px 8px 0; }
+.tp-panel .tp-tools[hidden] { display: none; }
+.tp-panel .tp-find { width: 100%; box-sizing: border-box; padding: 7px 10px; border-radius: 6px; border: 1px solid #5a4430; background: rgba(0, 0, 0, 0.35); color: #f2e6c8; font-size: 13.5px; outline: none; }
+.tp-panel .tp-find:focus { border-color: #c9a23e; }
+.tp-panel .tp-list { padding: 4px 8px 8px; overflow-y: auto; }
+.tp-panel .tp-sec { margin: 10px 2px 5px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; color: #c9a23e; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+.tp-panel .tp-sec::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(201, 162, 62, 0.45), transparent); }
+.tp-panel .tp-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+.tp-panel .tp-grid.floors .tp-chip { min-width: 52px; text-align: center; }
+.tp-panel .tp-chip { padding: 6px 10px; border-radius: 6px; border: 1px solid #4f3a28; background: rgba(42, 31, 24, 0.8); color: #e8dcc4; font-size: 13px; line-height: 1.2; }
+.tp-panel .tp-chip:hover { border-color: #c9a23e; color: #fff2c8; }
+.tp-panel .tp-chip.key { border-color: #8a6a3a; color: #f2d27a; }
+.tp-panel .tp-chip.dark { background: rgba(16, 12, 14, 0.9); border-color: #6a3a3a; color: #e8b8a8; }
+.tp-panel .tp-chip.on { background: linear-gradient(180deg, #5a4018, #3a2810); border-color: #e0b437; color: #fff2c8; }
+.tp-panel .tp-foot { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #4a3424; }
+.tp-panel .tp-foot:empty { display: none; }
+.hud-menu .to-tp { color: #9ad0ff; }

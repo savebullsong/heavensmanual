@@ -35,6 +35,7 @@ export function setOwnerVisit(v: boolean) { ownerVisit = v; }
 const PARIS_IN188 = new Set(['furniture', 'hardware', 'dojo', 'post_office', 'bank', 'lawyer', 'place_of_worship']); // 189차 우체국 · 은행 · 법률사무소 · 교회
 const PARIS_IN = new Set(['restaurant', 'cafe', 'bakery', 'pharmacy', 'clothes', 'shoes', 'bag', 'jewelry', 'optician', 'perfumery', 'cosmetics', 'beauty', 'books', 'theatre', 'hostel', 'hotel']); // 172차 호스텔 · 198차 호텔
 export function canEnter(b: Building) {
+  if (b.mafia) return true; // 219차: 파리처럼 간판을 뗀 가게(b.fr)도 철문으로 들어간다 — 파리 갈래보다 먼저
   if (b.rent || b.centraum) return true; // 200차 임대 매물 · CENTRAUM
   if (b.fr) return PARIS_IN.has(mainPoi(b)?.t ?? '') || b.cat === 'estate' || !!(b as { citytop?: string }).citytop || PARIS_IN188.has(mainPoi(b)?.t ?? ''); // 188차 파리 집 · 지붕 밑 방 · 옥상 · 가구점 · 철물점 · 사바트 클럽 // 160차 파리: 방콕식 가게 안이 열리지 않게 막았던 것 → 164차 유로 가게 (식당 · 카페 · 빵집 · 약국 · 옷 · 구두 · 보석 · 안경 · 향수 · 화장품 · 책방 · 극장) — 몰 · 학교는 아직
   const p = mainPoi(b);

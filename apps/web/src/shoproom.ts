@@ -1088,8 +1088,32 @@ export class ShopRoom {
     this.objects.addChild(tx);
     this.mutterText = tx; this.mutterLeft = 4.2;
   }
+  // 219차: 휴대폰 이동 패드 · PC 방향키로 가게 안을 걷는다 (예전엔 누른 곳으로만 걸었다 — 실내에서 왼쪽 패드가 사라져 보였다)
+  private kd = { x: 0, y: 0, on: false, next: 0 };
+  setKeyDir(x: number, y: number) {
+    const k = this.kd, was = k.on;
+    k.x = x; k.y = y; k.on = !!(x || y);
+    if (was && !k.on) this.path = this.path.slice(0, 1); // 손을 떼면 지금 칸까지만
+  }
+  private updateKeys() {
+    const k = this.kd;
+    if (!k.on || this.locked || this.time < k.next) return;
+    k.next = this.time + 0.12;
+    if (this.sleeping) { this.setSleep(false); this.onWake?.(); return; }
+    // 화면 방향 → 바닥 칸 방향 (칸 하나 = 화면 가로 64 · 세로 32)
+    const n = Math.hypot(k.x, k.y) || 1, ux = k.x / n, uy = k.y / n;
+    const fi = (ux / 32 + uy / 16) / 2, fj = (uy / 16 - ux / 32) / 2, m = Math.hypot(fi, fj) || 1;
+    const si = Math.floor(this.px), sj = Math.floor(this.py);
+    for (const r of [1.6, 1.0]) {
+      const ti = Math.floor(this.px + (fi / m) * r), tj = Math.floor(this.py + (fj / m) * r);
+      if (ti === si && tj === sj) continue;
+      const p = roomPath(si, sj, ti, tj);
+      if (p && p.length <= 3) { this.path = p; this.pending = null; return; }
+    }
+  }
   private update(dt: number) {
     this.time += dt;
+    this.updateKeys(); // 219차
     this.updateRise(dt); // 184차
     this.updateKeeper(dt);
     this.updateMutter(dt);

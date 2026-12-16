@@ -13,8 +13,8 @@ export function hudBottom(): number {
 }
 /** 보이는 띠: 위 · 아래 여백 (휴대폰은 아래 모서리의 이동 패드 · 공격 단추 높이만큼 비운다) */
 export function viewBand(vw: number, vh: number): { top: number; bot: number } {
-  const phone = Math.min(vw, vh) < 600;
-  return { top: hudBottom() + 6, bot: phone ? 190 : 24 };
+  const phone = Math.min(vw, vh) < 600, land = vw > vh * 1.2;
+  return { top: hudBottom() + 6, bot: phone && !land ? 190 : phone ? 36 : 24 }; // 219차: 가로 휴대폰은 패드 · 단추가 양 모서리에 있어 가운데 아래가 비어 있다 — 190을 비우면 방이 위로 몰리고 아래가 텅 빈 검은 화면이었다
 }
 /** 한 축: 방이 띠보다 작으면 가운데, 크면 목표를 따라가되 방 밖은 보이지 않게 (lo~hi: 방, span: 띠 길이 / 배율) */
 export function followIn(lo: number, hi: number, p: number, span: number) {
@@ -35,5 +35,6 @@ export function peekK(): number {
 }
 /** 방 전체가 띠에 들어가는 배율 (가장자리 4% 여유) */
 export function fitZoom(roomW: number, roomH: number, vw: number, bandH: number): number {
-  return Math.min((vw * 0.96) / Math.max(1, roomW), (bandH * 0.96) / Math.max(1, roomH));
+  const phone = typeof innerWidth === 'number' && Math.min(innerWidth, innerHeight) < 600, k = phone ? 0.86 : 0.96; // 219차: 휴대폰은 여백을 더 (방 전체가 화면에 꽉 차 커 보이던 것)
+  return Math.min((vw * k) / Math.max(1, roomW), (bandH * k) / Math.max(1, roomH));
 }

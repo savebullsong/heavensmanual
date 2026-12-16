@@ -458,9 +458,11 @@ export const BODY_HP = 50, BODY_HIT = 1.5, BODY_DEF = 1, BODY_CARRY = 2, BODY_LA
 // ───────────────────────── 218차 총기 경제 ─────────────────────────
 /**
  * 지옥에서 총은 '유황 낙인 탄'만 쏜다 — 한 발의 피해는 탄의 단계가 정하고(영격 · 힘 · 치명타와 상관없이), 총은 배수만 곱한다.
- * T0 옛 유황 탄(화승총 · 은 탄환) · T1 1~12층 · T2 13~24층 — 단계 보통 몹 체력의 ⅙ (검토서 7장)
+ * T0 화승총 납탄(219차: 24 → 520 — 수백 년 전 총의 한 발 · 화승총만 쏜다) · T1 1~12층 · T2 13~24층 — 단계 보통 몹 체력의 ⅙ (검토서 7장)
  */
-export const ROUND_DMG = [24, 1100, 1800];
+export const ROUND_DMG = [520, 1100, 1800];
+/** 219차 화승총: 열에 한둘은 불발 (탄만 사라진다) */
+export const MATCH_MISFIRE = 0.15;
 /** 산탄: 한 발에 여덟 알 · 1.5칸 안은 다 박히고 멀어질수록 덜 (5칸이면 셋) */
 export const PELLETS = 8;
 export function pelletsAt(d: number): number { return Math.max(2, Math.min(PELLETS, Math.round(PELLETS - Math.max(0, d - 1.5) * 1.5))); }

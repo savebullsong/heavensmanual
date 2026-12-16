@@ -66,6 +66,7 @@ import { X159 } from './i159.ts';
 import { X160 } from './i160.ts';
 import { X217, WEEK_ARMOR, FORGE_FX, type ForgeKey } from './i217.ts';
 import { X218 } from './i218.ts';
+import { X219 } from './i219.ts';
 import { X130 } from './i130.ts';
 import { X131 } from './i131.ts';
 import { X173, MERC_SHARE, RISE_GUARD, mercHpOf, famPw, FAM_HP_OWNER, type MercKind } from './feather173.ts';
@@ -262,7 +263,7 @@ import { HANG164 } from './temple164.ts'; // 164차 천장에 매단 향 · 등
 import { locustOn } from './locust164.ts'; // 164차 사막메뚜기 (하루 한 번 30분)
 import { X164b } from './i164.ts';
 import { X165 } from './i165.ts';
-import { foeCritChance, healRoll, HEAL_GOOD, HEAL_WEAK, pickEventMin, pickEventSec, carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, toHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats, armored, mobArmor, mobXp, floorXph, pelletsAt, GUN_PVP, GUN_PVP_CAP, THROW_DMG, THROW_RAD } from '../../../packages/shared/src/rules.ts';
+import { foeCritChance, healRoll, HEAL_GOOD, HEAL_WEAK, pickEventMin, pickEventSec, carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, toHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats, armored, mobArmor, mobXp, floorXph, pelletsAt, GUN_PVP, GUN_PVP_CAP, THROW_DMG, THROW_RAD, MATCH_MISFIRE } from '../../../packages/shared/src/rules.ts';
 
 /** 61차 후속: 빛 효과 단순하게 (슬림젯 등 일부 브라우저에서 가산 혼합 · 화면 필터가 화면을 하얗게 번쩍이게 할 때) */
 /** 115차 개발 서버 시험용: 주소 ?month=7 로 홍콩 옷의 달을 바꿔 본다 (배포판에선 늘 0 — 실제 달) */
@@ -823,7 +824,7 @@ export interface WorldHooks {
   /** 207차: 괴물 · 사람에게 맞았다 (경비병 제압은 빼고) — 대화 중이면 대화가 끊긴다 */
   struck?(): void;
   /** 216차: 몸에 닿은 한 대 — 무기를 든 이(부상) · 벌레와 짐승 · 더러운 악마(열병) */
-  bodyHit?(k: { armed: boolean; beast: boolean; dirty: boolean }, dmg: number, maxHp: number): void;
+  bodyHit?(k: { armed: boolean; beast: boolean; dirty: boolean; venom?: boolean }, dmg: number, maxHp: number): void;
   /** 217차 위조 '마지막 숨': 쓰러질 한 대를 체력 1로 버틸 수 있나 (쓰면 셈한다) */
   lastBreath?(): boolean;
   /** 217차 도감: 지옥 괴물을 쓰러뜨렸다 (내가 거든 것만) */
@@ -1100,7 +1101,7 @@ export interface WorldHooks {
   karmaPct(): number;
   fed(who: 'animal' | 'sinner' | 'monster'): boolean;
 }
-export interface Gear { /** 218차 지옥의 총: 다음 탄 한 발의 피해 · 총 배수 · 갈래 · 성수 · 불 (탄이 없거나 지옥이 아니면 없다) */ gun?: { rd: number; m: number; c: 'p' | 'r' | 's'; holy: boolean; fire: boolean }; /** 217차 육격: 현실의 몸이 한 대에 더하는 것 (육격 하나마다 +1.5) */ bump?: number; /** 88차: 불붙은 근접 무기 (노을의 냄비) — 맞은 상대가 탄다 */ burn?: boolean; /** 146차: 장신구가 더하는 치명타 (퍼센트 포인트) */ crit?: number; /** 50차 등 칸: 위험 지형 피해를 줄이는 비율 · 괴물이 알아채는 거리를 줄이는 비율 */ hazard?: number; quiet?: number; /** 44차 시위에 건 화살의 효과 */ arrowFx?: 'pierce' | 'fire' | 'slow' | 'drain'; atk: number; /** 101차 든 무기의 강화 단계 (악마에게 주는 한 대 배수) */ wenh?: number; def: number; dr?: number; /** 42차: 강화 3단계마다 공격 간격이 짧아진다 (0.98 · 0.96 …) */ haste?: number; ranged: boolean; /** 122차 격투선수 지망생: 맨손이면 발차기가 섞인다 */ kick?: boolean; /** 31차: 쏘는 무기인데 화살·탄약·연료가 없다 (휘둘러 치지 않는다) */ dry?: boolean; flame?: boolean; range?: number; rate?: number; /** 35차: 채찍·창 — 근접인데 이만큼 떨어져서 때린다 */ reach?: number; weapon: string | null; armor: string[] }
+export interface Gear { /** 219차: 이승의 총 (힘 · 민첩 · 육격 보정 없이 공격력 × 5) */ realGun?: boolean; /** 218차 지옥의 총: 다음 탄 한 발의 피해 · 총 배수 · 갈래 · 성수 · 불 (탄이 없거나 지옥이 아니면 없다) */ gun?: { rd: number; m: number; c: 'p' | 'r' | 's' | 'm'; holy: boolean; fire: boolean }; /** 217차 육격: 현실의 몸이 한 대에 더하는 것 (육격 하나마다 +1.5) */ bump?: number; /** 88차: 불붙은 근접 무기 (노을의 냄비) — 맞은 상대가 탄다 */ burn?: boolean; /** 146차: 장신구가 더하는 치명타 (퍼센트 포인트) */ crit?: number; /** 50차 등 칸: 위험 지형 피해를 줄이는 비율 · 괴물이 알아채는 거리를 줄이는 비율 */ hazard?: number; quiet?: number; /** 44차 시위에 건 화살의 효과 */ arrowFx?: 'pierce' | 'fire' | 'slow' | 'drain'; atk: number; /** 101차 든 무기의 강화 단계 (악마에게 주는 한 대 배수) */ wenh?: number; def: number; dr?: number; /** 42차: 강화 3단계마다 공격 간격이 짧아진다 (0.98 · 0.96 …) */ haste?: number; ranged: boolean; /** 122차 격투선수 지망생: 맨손이면 발차기가 섞인다 */ kick?: boolean; /** 31차: 쏘는 무기인데 화살·탄약·연료가 없다 (휘둘러 치지 않는다) */ dry?: boolean; flame?: boolean; range?: number; rate?: number; /** 35차: 채찍·창 — 근접인데 이만큼 떨어져서 때린다 */ reach?: number; weapon: string | null; armor: string[] }
 
 /** 87차 택시 기사 차림 (서울: 남색 점퍼 · 방콕: 하늘색 셔츠) */
 function cabLook(seoul: boolean, hk = false, paris = false, nyc = false): Look {
@@ -1151,6 +1152,8 @@ export const SEOUL_WAGE = 10320 / 40 / WAGE_PER_HOUR;
 export const RUN_MUL = 1.5;
 /** 216차: 벌레와 짐승 (맞으면 아주 드물게 열병) · 더럽게 생긴 악마 (조금 더 자주) */
 const BEAST216 = new Set(['ashbug', 'mudworm', 'pactworm', 'glassspider', 'shadowwolf', 'tickbug', 'rotworm', 'ovenboar', 'bucketcat', 'cracklurk', 'serane']);
+/** 219차: 독이 있는 것 (물리면 드물게 중독 — 나보다 강할수록) */
+const VENOM219 = new Set(['ashbug', 'tickbug', 'rotworm', 'pactworm', 'glassspider', 'cracklurk', 'leechmother', 'serane', 'morbia']);
 const DIRTY216 = new Set(['glutton', 'bogdead', 'gurma', 'nullmaw', 'rotbones', 'morbia', 'doughfiend', 'starveling', 'drownedwraith', 'drownbones', 'feastghost', 'wellbones']);
 export const ATK_INTERVAL = 0.62; // 6차: 더 빠르게 · 114차: 영혼 창의 초당 피해도 이것으로
 const HGUARD_MAX = 6; // 81차: 한꺼번에 내려오는 싸우는 치안 천사의 최대 수
@@ -1756,6 +1759,7 @@ export class WorldScene {
       // 124차: 사람 · 괴물 위를 누른 채 있으면 '길게 눌러 걷기'로 바꾸지 않는다 — 손가락을 조금 오래 댄 탭이 그쪽으로 걸어가기가 되어,
       // 총 · 활을 든 채 몹을 누르면 쏘지 않고 걸어가 붙어서 쏘던 것 (끌어서 움직이면 그때는 걷는다)
       this.touchTap = e.pointerType !== 'mouse';
+      if (this.aimTh) { this.press = null; this.tapDownW = null; return; } // 219차: 던질 곳을 고르는 동안은 길게 눌러 걷지 않는다
       const dw = this.walkerAt(e.global.x, e.global.y, true), onW = !!dw;
       this.tapDownW = dw && !dw.isPlayer && dw.down <= 0 ? { w: dw, t: this.time } : null; // 144차 후속: 누른 순간 손가락 아래에 있던 것 (움직이는 몹은 뗄 때 이미 비켜나 있다)
       this.press = { id: e.pointerId, x: e.global.x, y: e.global.y, sx: e.global.x, sy: e.global.y, t0: this.time, hold: false, next: 0, onW };
@@ -1778,7 +1782,7 @@ export class WorldScene {
       this.tapCheck(e.global.x, e.global.y, had);
     });
     // 45차: PC 우클릭 — 겹친 몹 가운데 커서 아래의 적을 골라 친다 (같은 자리를 다시 우클릭하면 그 뒤의 적으로)
-    this.root.on('rightclick', (e) => { this.touchTap = false; if (!this.pickFoeAt(e.global.x, e.global.y, true)) this.pickTalkAt(e.global.x, e.global.y); }); // 151차: 적이 아니면 말 걸 대상으로 고른다
+    this.root.on('rightclick', (e) => { this.touchTap = false; if (this.aimTh) { this.aimEnd(false); return; } if (!this.pickFoeAt(e.global.x, e.global.y, true)) this.pickTalkAt(e.global.x, e.global.y); }); // 151차: 적이 아니면 말 걸 대상으로 고른다
     this.label.label = 'px'; // 101차: 화소 맞춤 판 (crispAll이 건드리지 않는다)
     this.label.addChild(this.labelBg, this.labelText);
     this.label.visible = false;
@@ -17585,6 +17589,7 @@ export class WorldScene {
     return w.kind === 'thug' || (w.kind === 'goat' && !w.henChase) || w.kind === 'dog' || w.kind === 'suturer' || (!!w.mdef && !w.asleep) || w.target === this.player;
   }
   private onHover(gx: number, gy: number) {
+    if (this.aimTh) { const [x, y] = this.tileAtScreen(gx, gy); this.aimTh.x = x; this.aimTh.y = y; this.aimDraw(); document.body.style.cursor = 'crosshair'; return; } // 219차: 원이 커서를 따라다닌다
     const w = this.walkerAt(gx, gy);
     const door = this.zone.interior?.kind === 'hpalace' && !w ? this.doorAtScreen(gx, gy) : null; // 53차: 문에 마우스를 대면 국 이름
     this.showDoorTag(door);
@@ -17655,6 +17660,30 @@ export class WorldScene {
     else if (this.realm === 'real') { this.markCrime(); this.sendEater(); } // 현실: 대식자가 잡으러 온다
   }
   /** 36차: 말을 걸 수 있는 사람 (적·쓰러진 이·다른 유저·차는 아니다) */
+  /** 219차 관리자 순간이동: 지금 구역의 이름 있는 사람 · 문 있는 건물 (이름이 같은 것은 하나만) */
+  adminSpots(): { k: 'npc' | 'bld'; name: string; i: number; j: number }[] {
+    const out: { k: 'npc' | 'bld'; name: string; i: number; j: number }[] = [], seen = new Set<string>(), p = this.player;
+    const GENERIC = new Set(['passer', 'thug', 'soul', 'monster', 'remote', 'rmerc', 'caged', 'marionette', 'sleeper', 'dog', 'goat']);
+    for (const w of this.walkers) {
+      if (w === p || w.isPlayer || w.mdef || w.merc || w.rmerc || w.gang || w.weak || w.tour || w.civ || w.crowd || w.mirror) continue;
+      if (GENERIC.has(w.kind) && !w.fr && !w.ny && !w.title && !w.pawn && !w.twin && !w.taxi && !w.myna && !w.dog195 && !w.fb && !w.bankGuard && !w.cards) continue;
+      if (!w.fb && !this.talkable(w)) continue;
+      const name = this.npcName(w);
+      if (!name || seen.has('n' + name)) continue;
+      seen.add('n' + name);
+      out.push({ k: 'npc', name, i: Math.floor(w.x), j: Math.floor(w.y) });
+    }
+    for (const b of this.zone.buildings) {
+      if (b.noDoor || !(interactive(b) || b.mafia || b.hk)) continue;
+      const name = this.nameOf(b);
+      if (!name || seen.has('b' + name + b.i0)) continue;
+      const f = buildingFront(this.zone, b);
+      if (!f) continue;
+      seen.add('b' + name + b.i0);
+      out.push({ k: 'bld', name, i: f[0], j: f[1] });
+    }
+    return out;
+  }
   private talkable(w: Walker) {
     if (this.fighting) return false; // 89차: 싸우는 동안에는 누구에게도 말을 걸지 않는다 (말풍선도 뜨지 않는다)
     if (w.isPlayer || w.down > 0 || w.kind === 'remote' || w.invader || w.kind === 'oremet' || w.hguard || w.gunEater || w.newClerk) return false; // 81차: 싸우러 온 치안 천사 · 총을 든 대식자 · 계산대로 가는 중인 새 직원은 말을 걸 수 없다
@@ -17858,7 +17887,8 @@ export class WorldScene {
     if (this.seat) { if (!this.player.bubble) this.bubble(this.player, this.eatWant?.seated ? t().eatStay : t().svcStay); return; } // 46차: 예배 중에는 가만히 · 53차: 먹는 중이면 먹는 중이라고
     if (this.riding) return; // 46차: 놀이기구를 타는 동안
     { const u = this.promoAt(gx, gy); if (u) { if (this.talkLockNote()) return; this.hooks.promo(u); return; } } // 47차: 홍보 말풍선을 누르면 그 사람의 프로필 · 132차: 싸우는 중엔 열지 않는다
-    if (this.dead) return;
+    if (this.dead) { if (this.aimTh) this.aimEnd(false); return; }
+    if (this.aimTh) { this.aimTap(gx, gy); return; } // 219차 던질 곳
     if (this.aimMir) { const c = this.corpseAt(gx, gy); this.miracleAim(false); this.hooks.miraclePick?.(c ? this.corpseRef(c) : null); return; } // 173차 부활의 기적: 쓰러진 몸 고르기
     { const k = this.jobSignAt(gx, gy); if (k !== null && !this.working?.on && !this.workIn) { this.hooks.jobPost?.(k); return; } } // 117차: 구인 표지를 누르면 공고
     const L = t();
@@ -21613,7 +21643,7 @@ export class WorldScene {
       // 218차 지옥의 총: 한 발의 피해는 탄의 단계 × 총의 배수 (영격 · 힘 · 민첩 · 치명타와 상관없이) · 산탄은 가까울수록 알이 많이 박힌다 · 성수 · 은탄은 흐릿한 악마에게 1.5배
       const hg = ranged && this.zone.hell ? this.gear.gun : undefined;
       const raw = hg ? hg.rd * hg.m * (hg.c === 's' ? pelletsAt(Math.hypot(tg.x - w.x, tg.y - w.y)) : 1) * (hg.holy && tg.mdef && weakOf(tg.mdef.key) === 'arrow' ? 1.5 : 1)
-        : (rand(4, 8) + this.gear.atk * 3 + statDamage(this.stats, ranged) + (this.gear.bump ?? 0)) * (two ? 1.35 : 1) * (1 + FORGE_FX.pack * this.forgeT('pack') * (this.partyN - 1)); // 217차 bump: 현실 육격의 한 대 · 위조 '무리 사냥'
+        : (rand(4, 8) + this.gear.atk * 3 + (this.gear.realGun ? this.gear.atk * 2 : statDamage(this.stats, ranged) + (this.gear.bump ?? 0))) * (two ? 1.35 : 1) * (1 + FORGE_FX.pack * this.forgeT('pack') * (this.partyN - 1)); // 217차 bump: 현실 육격의 한 대 · 위조 '무리 사냥'
       // 104차 보스급(층주 · 필드 보스 · 인시토르)에게: 화살 −30% · 창 · 채찍처럼 멀리서 치는 근접 −20% · 바로 붙어 치는 양손 근접 +10%
       const bossy = !!(tg.mdef?.boss || tg.fb || tg.insitor), reachW = !ranged && (this.gear.reach ?? MELEE) > MELEE + 0.3;
       const bossMul = !bossy ? 1 : ranged ? (this.gear.weapon === 'bow' ? 0.7 : 1) : reachW ? 0.8 : two ? 1.1 : 1;
@@ -21725,6 +21755,11 @@ export class WorldScene {
     // 217차 총: 악마의 회피를 무시하지만 늘 2%는 빗나가고, 움직이며 쏘면 열에 일곱은 빗나간다 (멈춰서 쏠 것)
     const gunShot = w.isPlayer && ranged && !flame && this.kindOf(w) === 'gun';
     if (gunShot && this.zone.hell) this.gunNoise(w.x, w.y); // 218차: 총소리가 12칸 밖까지 들린다
+    if (gunShot && this.zone.hell && this.gear.gun?.c === 'm' && Math.random() < MATCH_MISFIRE) { // 219차 화승총: 불발 (탄만 사라진다)
+      this.slowNext = 0; this.burst(w.x, w.y, 0x8a8478, 10);
+      if (this.time - this.missTxtAt > 0.6) { this.missTxtAt = this.time; this.float(w, X219[lang()].matchMisfire[Math.floor(Math.random() * 3)], '#b8b0a0'); }
+      return;
+    }
     if (gunShot && Math.random() < (w.path.length > 0 || this.keyDir.on || this.runningNow() ? 0.7 : 0.02)) {
       this.slowNext = 0;
       if (this.time - this.missTxtAt > 0.6) { this.missTxtAt = this.time; this.float(tg, w.path.length > 0 || this.keyDir.on ? X217[lang()].gunMoveMiss : X160[lang()].miss, '#a8b0bc'); }
@@ -21890,11 +21925,24 @@ export class WorldScene {
     const p = this.player;
     if (this.dead || !this.zone.hell || this.zone.interior || !p) return 'none';
     if (this.safeAt(p.x, p.y)) return 'safe';
+    const [x, y] = this.autoThrowSpot();
+    return this.throwAt(kind, x, y);
+  }
+  /** 던질 첫 자리: 고른 적 → 내가 치던 적 → 7칸 안의 가장 가까운 적 → 바라보는 쪽 세 칸 앞 */
+  private autoThrowSpot(): [number, number] {
+    const p = this.player;
     const foe = (w: Walker | null | undefined): w is Walker => !!w && (!!w.mdef || !!w.fb || !!w.insitor) && w.down <= 0 && w.hp > 0;
     let tg: Walker | null = this.lockOk(this.lock) && foe(this.lock) ? this.lock : foe(p.target) ? p.target : null;
     if (!tg) { let bd = 7.5; for (const w of this.walkers) { if (!foe(w)) continue; const d = Math.hypot(w.x - p.x, w.y - p.y); if (d < bd) { bd = d; tg = w; } } }
     const DV: Record<string, [number, number]> = { se: [1, 0], sw: [0, 1], ne: [0, -1], nw: [-1, 0], s: [0.71, 0.71], n: [-0.71, -0.71], e: [0.71, -0.71], w: [-0.71, 0.71] };
-    let [x1, y1] = tg ? [tg.x, tg.y] : [p.x + (DV[p.dir] ?? [1, 0])[0] * 3, p.y + (DV[p.dir] ?? [1, 0])[1] * 3];
+    return tg ? [tg.x, tg.y] : [p.x + (DV[p.dir] ?? [1, 0])[0] * 3, p.y + (DV[p.dir] ?? [1, 0])[1] * 3];
+  }
+  /** 그 자리로 던진다 (7칸까지만 날아간다) */
+  private throwAt(kind: 'fire' | 'frag' | 'flash', tx: number, ty: number): 'ok' | 'safe' | 'none' {
+    const p = this.player;
+    if (this.dead || !this.zone.hell || this.zone.interior || !p) return 'none';
+    if (this.safeAt(p.x, p.y)) return 'safe';
+    let x1 = tx, y1 = ty;
     const d = Math.hypot(x1 - p.x, y1 - p.y);
     if (d > 7) { x1 = p.x + ((x1 - p.x) / d) * 7; y1 = p.y + ((y1 - p.y) / d) * 7; }
     const g = new Graphics();
@@ -21904,11 +21952,72 @@ export class WorldScene {
     g.zIndex = 1e7;
     this.objects.addChild(g);
     this.throws.push({ g, x0: p.x, y0: p.y, x1, y1, t: 0, dur: 0.45 + Math.min(7, d) * 0.035, kind });
-    if (tg) p.dir = dirFromTile(tg.x - p.x, tg.y - p.y, p.dir, !!p.cs?.eight, 0.03);
+    if (d > 0.2) p.dir = dirFromTile(x1 - p.x, y1 - p.y, p.dir, !!p.cs?.eight, 0.03);
     p.act = { anim: p.cs?.attack ?? 'punch', t: 0 };
     sfx.swing('fist', this.spotOf(p));
     this.combatT = 0;
     return 'ok';
+  }
+  // ───────── 219차 던질 곳 고르기 ─────────
+  // 단축키 · 가방에서 고르면 바로 날아가지 않고 땅에 원이 뜬다 (터지는 넓이 그대로).
+  // 마우스: 원이 커서를 따라다니고 누르면 그 자리로 · 손가락: 누른 곳으로 원이 옮겨 가고, 원 안을 한 번 더 누르면 던진다
+  // 같은 것을 한 번 더 고르면 원 자리로 · Esc · 오른쪽 단추는 그만둔다 · 일곱 칸 밖은 일곱 칸에 멈추고 붉게
+  private aimTh: { kind: 'fire' | 'frag' | 'flash'; key: string; g: Graphics; x: number; y: number; has: () => boolean; done: (r: 'ok' | 'safe' | 'cancel') => void } | null = null;
+  get throwAiming() { return !!this.aimTh; }
+  get aimKey() { return this.aimTh?.key ?? ''; }
+  aimThrow(kind: 'fire' | 'frag' | 'flash', key: string, has: () => boolean, done: (r: 'ok' | 'safe' | 'cancel') => void): 'aim' | 'safe' | 'none' {
+    const p = this.player;
+    if (this.dead || !this.zone.hell || this.zone.interior || !p) return 'none';
+    if (this.safeAt(p.x, p.y)) return 'safe';
+    this.aimEnd(false);
+    const [x, y] = this.autoThrowSpot(), g = new Graphics();
+    g.zIndex = -1e5 + 3; g.eventMode = 'none';
+    this.objects.addChild(g);
+    this.aimTh = { kind, key, g, x, y, has, done };
+    this.aimDraw();
+    return 'aim';
+  }
+  private aimClamp(x: number, y: number): [number, number, boolean] {
+    const p = this.player, d = Math.hypot(x - p.x, y - p.y);
+    return d > 7 ? [p.x + ((x - p.x) / d) * 7, p.y + ((y - p.y) / d) * 7, true] : [x, y, false];
+  }
+  private aimDraw() {
+    const a = this.aimTh;
+    if (!a) return;
+    const [x, y, far] = this.aimClamp(a.x, a.y), rad = THROW_RAD[a.kind], rx = rad * 45, ry = rad * 22.6, g = a.g;
+    const col = far ? 0xff5a3c : a.kind === 'flash' ? 0xfff0c0 : a.kind === 'fire' ? 0xff9a3a : 0xffcf5a;
+    const pulse = 0.75 + 0.25 * Math.sin(this.time * 6);
+    g.clear();
+    g.ellipse(0, 0, rx, ry).fill({ color: col, alpha: 0.09 + 0.05 * pulse }).stroke({ width: 2, color: col, alpha: 0.55 + 0.35 * pulse });
+    g.ellipse(0, 0, rx * 0.62, ry * 0.62).stroke({ width: 1, color: col, alpha: 0.28 });
+    for (const [cx, cy] of [[rx, 0], [-rx, 0], [0, ry], [0, -ry]] as const) g.moveTo(cx * 0.86, cy * 0.86).lineTo(cx * 1.1, cy * 1.1).stroke({ width: 2, color: col, alpha: 0.85 });
+    g.ellipse(0, 0, 3, 1.6).fill({ color: col, alpha: 0.95 });
+    const [sx, sy] = iso(x, y);
+    g.position.set(sx, sy);
+  }
+  /** 던진다(true) · 그만둔다(false) */
+  aimEnd(go: boolean) {
+    const a = this.aimTh;
+    if (!a) return;
+    this.aimTh = null;
+    a.g.destroy();
+    document.body.style.cursor = '';
+    if (!go || !a.has()) { a.done('cancel'); return; }
+    const [x, y] = this.aimClamp(a.x, a.y), r = this.throwAt(a.kind, x, y);
+    a.done(r === 'ok' ? 'ok' : r === 'safe' ? 'safe' : 'cancel');
+  }
+  private tileAtScreen(gx: number, gy: number): [number, number] {
+    const { wx, wy } = this.toWorld(gx, gy);
+    return [(wx / (TW / 2) + wy / (TH / 2)) / 2, (wy / (TH / 2) - wx / (TW / 2)) / 2];
+  }
+  /** 화면을 눌렀다 — 마우스는 그 자리로 던지고, 손가락은 원 안이면 던지고 밖이면 원을 옮긴다 */
+  private aimTap(gx: number, gy: number) {
+    const a = this.aimTh!;
+    const [x, y] = this.tileAtScreen(gx, gy);
+    if (!this.touchTap) { a.x = x; a.y = y; this.aimEnd(true); return; }
+    const [cx, cy] = this.aimClamp(a.x, a.y);
+    if (Math.hypot(x - cx, y - cy) <= Math.max(1, THROW_RAD[a.kind])) { this.aimEnd(true); return; }
+    a.x = x; a.y = y; this.aimDraw();
   }
   /** 터진 자리: 땅에 번지는 고리 · 불은 잠시 남아 일렁인다 */
   private booms: { g: Graphics; t: number; dur: number; kind: 'fire' | 'frag' | 'flash' }[] = [];
@@ -21992,8 +22101,8 @@ export class WorldScene {
     return this.run216 && !!p && !this.dead && p.down <= 0 && !p.climb && !this.riding && !this.leaping && (p.path.length > 0 || this.keyDir.on);
   }
   /** 216차: 나를 친 이의 갈래 — 무기를 들었나 (부상) · 벌레와 짐승인가 · 더러운 악마인가 (열병) */
-  private hitSort(from: Walker): { armed: boolean; beast: boolean; dirty: boolean } {
-    if (from.mdef) { const k = from.mdef.key, wp = from.mdef.weapon; return { armed: !!wp && wp !== 'ledger', beast: BEAST216.has(k), dirty: DIRTY216.has(k) }; }
+  private hitSort(from: Walker): { armed: boolean; beast: boolean; dirty: boolean; venom?: boolean } {
+    if (from.mdef) { const k = from.mdef.key, wp = from.mdef.weapon; return { armed: !!wp && wp !== 'ledger', beast: BEAST216.has(k), dirty: DIRTY216.has(k), venom: VENOM219.has(k) }; }
     if (from.fb || from.gdef || from.hguard) return { armed: true, beast: false, dirty: false };
     if (from.kind === 'dog') return { armed: false, beast: true, dirty: false };
     if (from.kind === 'goat') return { armed: false, beast: true, dirty: false };
@@ -22162,6 +22271,7 @@ export class WorldScene {
     if (this.zone.hell?.floor === 12 && (this.hardenT -= dt) <= 0) { this.hardenT = 1.2; this.hardenHunt(); } // 183차
     else if (this.netRole === 'guest' && this.fbWarns.length) this.tickFbWarns(dt); // 52차
     if (this.throws.length || this.booms.length) this.tickThrows(dt); // 218차 던진 것 · 터진 자리
+    if (this.aimTh) { if (this.dead || !this.zone.hell || this.zone.interior || this.aimTh.g.destroyed) this.aimEnd(false); else this.aimDraw(); } // 219차 던질 곳의 원 (내가 움직이면 일곱 칸 끝도 따라온다)
     if (this.netRole === 'host') this.hostTick(dt);
     if (this.netRole === 'guest' || this.srvMobs) this.guestTick(); // 144차: 서버 몹의 거울은 역할과 상관없이 걷고 묻는다
     this.updateLandmarks(dt);
