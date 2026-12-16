@@ -10,6 +10,8 @@ export interface T213 {
   rationPartyNote: string[];
   /** 앱이 얼어 있던 동안을 셈하는 짧은 사이 (화면을 살짝 덮는다) */
   catchUp: string[];
+  /** 위층 계단 대기소 안에서 목격자를 기다리는 지친 영혼의 혼잣말 */
+  soulWait: string[];
 }
 
 export const X213: Record<Lang, T213> = {
@@ -31,6 +33,18 @@ export const X213: Record<Lang, T213> = {
       '배급관이 장부에 파티 이름까지 적는다. 같이 오르라는 뜻이다.',
     ],
     catchUp: ['자리를 비운 사이에 벌어진 일을 따라잡는 중…', '눈을 비비는 사이, 그동안의 일이 한꺼번에 밀려온다…', '없는 동안 흘러간 시간을 되감는 중…'],
+    soulWait: [
+      '밖에 뭐가 잔뜩 서 있어. 숨소리가 들려.',
+      '누가 먼저 나가면… 그다음에 갈게.',
+      '아래층 문이 다시 닫히기 전에 여기까지는 왔는데.',
+      '울타리 밖으로 한 발만 나가면 끝이야. 알아.',
+      '누구라도 좋으니 지켜봐 줘. 아무도 모르게 사라지긴 싫어.',
+      '저것들, 우리가 나오기만 기다리고 있어.',
+      '여기 있으면 안 맞아. 여기 있으면 굶을 뿐이지.',
+      '올라오기만 하면 끝날 줄 알았어.',
+      '발이 안 떨어져. 조금만 더 있다가.',
+      '누가 오는 소리 들리면 그때 같이 뛰자.',
+    ],
   },
   th: {
     bossBackAt: [
@@ -50,6 +64,18 @@ export const X213: Record<Lang, T213> = {
       'เจ้าหน้าที่จดชื่อปาร์ตี้ลงสมุดด้วย ให้ขึ้นไปพร้อมกัน',
     ],
     catchUp: ['กำลังตามเรื่องที่เกิดขึ้นตอนไม่อยู่…', 'ขยี้ตาไม่ทันไร เรื่องทั้งหมดก็ถาโถมเข้ามา…', 'กำลังย้อนเวลาที่ผ่านไปตอนไม่อยู่…'],
+    soulWait: [
+      'ข้างนอกมีอะไรยืนอยู่เต็มไปหมด ได้ยินเสียงหายใจด้วย',
+      'ถ้ามีใครออกไปก่อน… เดี๋ยวฉันตามไป',
+      'มาถึงตรงนี้ได้ก่อนประตูชั้นล่างจะปิดอีกรอบ',
+      'ก้าวออกนอกรั้วไปก้าวเดียวก็จบแล้ว รู้อยู่',
+      'ใครก็ได้ช่วยมองไว้หน่อย ไม่อยากหายไปโดยไม่มีใครรู้',
+      'พวกนั้นรอให้เราออกไปอยู่',
+      'อยู่ตรงนี้ไม่โดนตี แค่หิวตายเท่านั้นเอง',
+      'นึกว่าขึ้นมาได้แล้วจะจบ',
+      'ขามันไม่ยอมขยับ ขออีกแป๊บ',
+      'ถ้าได้ยินเสียงใครมา ค่อยวิ่งไปพร้อมกัน',
+    ],
   },
   en: {
     bossBackAt: [
@@ -69,5 +95,17 @@ export const X213: Record<Lang, T213> = {
       'The clerk writes your party into the ledger. Climb together.',
     ],
     catchUp: ['Catching up on what happened while you were away…', 'You rub your eyes and it all comes at once…', 'Rewinding the time you were gone…'],
+    soulWait: [
+      'There are a lot of them out there. I can hear them breathing.',
+      'If someone goes first… I will follow.',
+      'We made it this far before the gate below shut again.',
+      'One step past the fence and it is over. I know.',
+      'Someone, anyone, just watch. I do not want to vanish with nobody knowing.',
+      'They are waiting for us to come out.',
+      'In here nothing hits you. In here you just starve.',
+      'I thought climbing up would be the end of it.',
+      'My feet will not move. Just a little longer.',
+      'When we hear someone coming, we run together.',
+    ],
   },
 };

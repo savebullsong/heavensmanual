@@ -567,3 +567,12 @@ n85-w-ck-spear
 n85-w-im-spear
 n85-w-p-skewer
 n85-w-z-greatsword
+n214leo1#0
+n214leo1#1
+n214leo1#2
+n214leo0#0
+n214leo0#1
+n214leo0#2
+n214leo2#0
+n214leo2#1
+n214leo2#2

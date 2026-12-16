@@ -2059,6 +2059,8 @@ function flipNS(z: Zone): Zone {
   for (const b of buildings) for (let j = b.j0; j < b.j0 + b.d; j++) for (let i = b.i0; i < b.i0 + b.w; i++) if (i >= 0 && j >= 0 && i < W && j < H) inB[j * W + i] = 1;
   const gone = new Uint8Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (tiles[k] === TI.block && !inB[k] && (j > up0.j || j < wj)) { tiles[k] = TI.water; gone[k] = 1; } }
+  // 213차: 우물 뒤로 지도 끝까지 이어지던 옛 내려가는 길(세 칸 너비)은 우물 뒤 세 줄만 남기고 끊는다 — 길은 보이는데 더 갈 수 없던 것 (지도 밖 거울에도 길이 이어져 보였다)
+  for (let j = 0; j < wj - 3; j++) for (let i = wi - 4; i <= wi + 5; i++) { if (i < 0 || i >= W) continue; const k = j * W + i; if (tiles[k] !== TI.water && !inB[k]) { tiles[k] = TI.water; gone[k] = 1; } }
   // ② 둑길 (두 칸 너비 · 들머리 jA부터 세 줄 · 한 칸 동쪽으로 꺾여 세 줄) → 끝의 디딤터 (여섯 칸 · 네 귀를 깎았다) → 디딤터 남쪽 끝 줄에 사다리 (두 칸).
   //   대기소 한가운데에서 보면 사다리 밑동이 화면 왼쪽 아래 끝(남서)에 걸리고, 줄기는 화면 위 끝까지 솟는다 (게임 기본 배율 1.2 · 1209×860 화면 기준)
   const ci = up0.i, jA = up0.j + 1, jJ = jA + 3, jL = Math.min(H - 10, jA + 6), jT = jL + 3, cL = ci + 1;

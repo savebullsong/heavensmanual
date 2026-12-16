@@ -26,7 +26,7 @@ export interface ItemDef {
   /** 54차 짐꾼 가방 · 리어카: 가지고 있으면 무게 한도가 는다 (리어카는 걸음이 조금 느려진다) */
   carry?: number; slow?: number;
   name: Record<Lang, string>;
-  store?: 'jewel' | 'nation' | 'dumi' | 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'chansaem' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star' | 'peddler'; // 88차 peddler: 3층 잡상인만 (마늘 · 양파) // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
+  store?: 'jewel' | 'nation' | 'dumi' | 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'chansaem' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star' | 'peddler' | 'gift'; // 214차 gift: 어디서도 팔지 않고 사건으로만 받는다 (서큐버스의 레오타드) // 88차 peddler: 3층 잡상인만 (마늘 · 양파) // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
   now?: boolean; // 가게에서 바로 먹는다 (가방에 넣지 않음)
   hell?: boolean; // 지옥의 우주새(황혼)에서만, 노전으로 판다
   /** 45차 천국의 물건: 천국(과 노을과의 지옥 정벌)에서만 쓴다 · 현실·지옥에서 팔리지 않는다 · 환생하면 사라진다 */
@@ -39,7 +39,13 @@ export interface ItemDef {
   ranged?: boolean; // 멀리서 쏜다 (권총·활) — 민첩이 공격력에 더해진다
   /** 30차: 가방에서 '읽기' — diary = 가장 가까운 우주새로 (현실은 그 도시의 우주새 · 지옥은 그 층의 유황새) */
   /** 56차 옷 가게의 옷: 입으면 윗옷(구역 3) · 바지(구역 4) 색이 바뀐다 (방어력 없음 · 벗은 옷은 소지품으로) */
-  clothes?: { part: 'top' | 'bottom'; col: string };
+  clothes?: { part: 'top' | 'bottom'; col: string; /** 214차 한 벌로 다리까지 (레오타드의 스타킹) — 하의를 입으면 하의가 덮는다 */ legs?: string };
+  /** 214차 여성 캐릭터만 입는다 */
+  femOnly?: boolean;
+  /** 214차 입으면 몸이 이 차림 (레오타드 몸 — 공단 윗몸 · 비치는 스타킹) */
+  wearAs?: 'leotard';
+  /** 214차 장비 활용: 입고 있으면 춤을 출 수 있다 */
+  dance?: boolean;
   /** 104차 처음 차림 한 벌(환자복 · 앵무새 옷 · 우비): 상의 칸에 입으면 몸 전체가 그 차림 — 벗으면 평상복 */
   costume?: 'patient' | 'parrot' | 'raincoat';
   /** 98차 처음 옷 (새 생을 시작할 때 고르는 상의 · 하의) */
@@ -404,6 +410,8 @@ export const ITEMS: ItemDef[] = [
   { key: 'sawpail', cat: 'weapon', price: 2_700_000, atk: 20, two: true, hell: true, floor: 15, store: 'drop', sprite: 'maul', icon: 'maul', wtint: '#4a3a2a#c8d8e0', name: { ko: '톱니 두레', th: 'ถังตักฟันเลื่อย', en: 'Saw-toothed pail' } },
   { key: 'dripring', cat: 'armor', price: 900_000, def: 3, wear: 'ring', hell: true, floor: 15, store: 'drop', icon: 'ring', tint: '#9ad8e8', name: { ko: '마르지 않는 이슬 반지', th: 'แหวนน้ำค้างไม่เหือด', en: 'Ring of the never-drying dew' } },
   { key: 'fallenstar', cat: 'armor', price: 780_000, def: 6, wear: 'neck', hell: true, floor: 13, store: 'drop', icon: 'amulet', tint: '#c8d0ff', name: { ko: '떨어진 별 조각', th: 'เศษดาวที่ร่วงหล่น', en: 'Shard of a fallen star' } },
+  // 214차 서큐버스의 레오타드: 서큐버스 곁에서 444번 쉬면 선물로 (어느 층의 서큐버스든 · 444번마다, 지니고 있지 않으면) — 여성만 · 몸에 붙는 진홍 공단 레오타드와 비치는 검은 스타킹 · 춤
+  { key: 'succleotard', cat: 'armor', price: 4_440, def: 6, kg: 0.3, hell: true, store: 'gift', keep: true, femOnly: true, dance: true, one: true, wearAs: 'leotard', clothes: { part: 'top', col: '#5e0a1c', legs: '#141018' }, icon: 'leotard', tint: '#5e0a1c', name: { ko: '서큐버스의 레오타드', th: 'ชุดลีโอตาร์ดของซัคคิวบัส', en: "Succubus's Leotard" } },
   { key: 'starsilk', cat: 'armor', price: 900_000, def: 4, hell: true, floor: 13, store: 'drop', clothes: { part: 'top', col: '#6b4fb0' }, icon: 'tee', tint: '#6b4fb0', name: { ko: '꺼진 별빛 비단 속셔츠', th: 'เสื้อในไหมแสงดาวดับ', en: 'Dead-starlight silk undershirt' } }, // 122차 13층 상의 (드랍으로만)
   { key: 'thronetear', cat: 'armor', price: 2_700_000, def: 5, wear: 'ear', hell: true, store: 'drop', icon: 'earring', tint: '#c8a040', name: { ko: '빈 왕좌의 귀걸이', th: 'ต่างหูแห่งบัลลังก์ว่าง', en: 'Earring of the Empty Throne' } },
   { key: 'starlessring', cat: 'armor', price: 3_600_000, def: 5, wear: 'ring', hell: true, store: 'drop', icon: 'ring', tint: '#3a2a6a', name: { ko: '별 없는 반지', th: 'แหวนไร้ดาว', en: 'Starless ring' } },
@@ -870,7 +878,9 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
   if (it.cross) parts.push(E.cross);
   if (it.smug) parts.push(({ ko: '밀수품 · 현실과 지옥 어디서든 쓴다 · 세계를 건너도 남는다 · 천국에선 못 쓴다', th: 'ของเถื่อน · ใช้ได้ทั้งโลกจริงและนรก · ข้ามโลกก็ยังติดตัว · ใช้บนสวรรค์ไม่ได้', en: 'Contraband · usable in both the real world and Hell · stays with you across worlds · useless in Heaven' } as Record<Lang, string>)[l]);
   // 99차: 등 칸의 숨은 효과(회복 · 걸음 · 불길 · 눈치)는 적지 않는다 — 살펴보기 힌트(itemhints.ts)로만
-  if (it.costume) parts.push(({ ko: '한 벌 · 입으면 차림이 바뀌고, 벗으면 평상복', th: 'ชุดเดียวทั้งตัว · ใส่แล้วเปลี่ยนทั้งชุด ถอดแล้วเป็นชุดลำลอง', en: 'One piece · wear it to change your whole outfit; take it off for casual clothes' } as Record<Lang, string>)[l]);
+  if (it.femOnly) parts.push(({ ko: '여성만 입을 수 있다 · 입고 있으면 장비 활용에서 춤을 춘다', th: 'ผู้หญิงเท่านั้นที่ใส่ได้ · ใส่แล้วเต้นได้จากเมนูใช้อุปกรณ์', en: 'Women only · while worn, dance from Gear actions' } as Record<Lang, string>)[l]); // 214차
+  if (it.clothes?.legs) parts.push(({ ko: '한 벌 · 다리는 비치는 검은 스타킹 (하의를 입으면 가려진다)', th: 'ชุดเดียว · ขาเป็นถุงน่องดำแบบซีทรู (ใส่กางเกงแล้วจะถูกบัง)', en: 'One piece · sheer black stockings (hidden under bottoms)' } as Record<Lang, string>)[l]);
+  else if (it.costume) parts.push(({ ko: '한 벌 · 입으면 차림이 바뀌고, 벗으면 평상복', th: 'ชุดเดียวทั้งตัว · ใส่แล้วเปลี่ยนทั้งชุด ถอดแล้วเป็นชุดลำลอง', en: 'One piece · wear it to change your whole outfit; take it off for casual clothes' } as Record<Lang, string>)[l]);
   else if (it.clothes) parts.push(({ ko: it.clothes.part === 'top' ? '입으면 윗옷이 바뀐다' : '입으면 바지가 바뀐다', th: it.clothes.part === 'top' ? 'ใส่แล้วเปลี่ยนเสื้อ' : 'ใส่แล้วเปลี่ยนกางเกง', en: it.clothes.part === 'top' ? 'Changes your top when worn' : 'Changes your trousers when worn' } as Record<Lang, string>)[l]);
   if (it.carry) parts.push(({ ko: '가지고 있으면 무게 한도 +{n}', th: 'มีติดตัวแล้วรับน้ำหนักได้ +{n}', en: 'Carry limit +{n} while you have it' } as Record<Lang, string>)[l].replace('{n}', String(it.carry))); // 54차
   if (it.slow) parts.push(({ ko: '걸음이 {n}% 느려진다', th: 'เดินช้าลง {n}%', en: 'Walk {n}% slower' } as Record<Lang, string>)[l].replace('{n}', String(Math.round(it.slow * 100))));
@@ -2206,6 +2216,24 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       g.globalCompositeOperation = 'source-over';
       E(10, 16.5, 3.4, 2.3, '#efe6d2'); E(22, 16.5, 3.4, 2.3, '#efe6d2');
       R(10, 16, 2, 2, '#1a1418'); R(21, 16, 2, 2, '#1a1418');
+      break;
+    }
+    // 214차 서큐버스의 레오타드: 어깨를 드러낸 진홍 공단 — 하트 모양으로 파인 가슴선 · 높이 파인 다리선 · 레이스 단 · 공단 목띠와 금구슬 · 비치는 검은 스타킹 한 자락
+    case 'leotard': {
+      const C = tint ?? '#5e0a1c', D = shade(C, -0.42), DD = shade(C, -0.62), H = shade(C, 0.36), HH = shade(C, 0.66);
+      // 비치는 검은 스타킹 두 다리 (허리까지 — 레오타드 옆으로 높이 드러난다) · 무릎께에 살빛이 비친다 · 굽 높은 검은 구두
+      const S = '#0e0a0e', SH = '#3a2a32', SL = '#a07a80';
+      P([[10.2, 15], [14.6, 17], [14, 23], [13.4, 30], [11.6, 30], [11, 23]], S); P([[17.4, 17], [21.8, 15], [21, 23], [20.4, 30], [18.6, 30], [18, 23]], S);
+      R(12, 18, 1, 11, SH); R(19, 18, 1, 11, SH); R(12, 21, 1, 2, SL); R(19, 21, 1, 2, SL);
+      R(10, 30, 4, 2, '#050305'); R(18, 30, 4, 2, '#050305'); R(13, 31, 1, 1, '#050305'); R(21, 31, 1, 1, '#050305');
+      // 공단 레오타드: 어깨를 드러낸 하트 가슴선 · 잘록한 허리 · 높이 파인 다리선
+      P([[10, 7.4], [11.4, 5.8], [13.4, 5.6], [16, 7.8], [18.6, 5.6], [20.6, 5.8], [22, 7.4], [21.4, 10], [19.4, 13], [22.4, 16], [17, 21], [15, 21], [9.6, 16], [12.6, 13], [10.6, 10]], C);
+      P([[22, 7.4], [21.4, 10], [19.4, 13], [22.4, 16], [17, 21], [16.4, 21], [20.6, 16], [18.2, 13], [20, 10], [20.6, 6.4]], D); // 오른쪽 그늘
+      Ln(12, 8, 14, 14, 1, H); R(12, 8, 1, 1, HH); R(13, 16, 1, 1, H); // 공단의 윤
+      for (const [x, y] of [[11, 16], [12, 17], [13, 18], [14, 19], [21, 16], [20, 17], [19, 18], [18, 19]] as const) R(x, y, 1, 1, shade(C, 0.5)); // 다리선 레이스 단
+      Ln(11, 6, 13, 6, 1, DD); Ln(14, 6.4, 16, 8, 1, DD); Ln(16, 8, 18, 6.4, 1, DD); Ln(19, 6, 21, 6, 1, DD);
+      // 공단 목띠 · 금구슬
+      E(16, 2.8, 3.6, 1.3, C); R(14, 2, 4, 1, DD); E(16, 4.4, 1, 1, '#efc63a');
       break;
     }
     // 76차 상의 · 하의 칸의 옷 (천 색 = tint): 티셔츠 · 깃 셔츠 · 바지

@@ -52,6 +52,9 @@ for sex in 'mf':
     jobs.append({'sex': sex, 'build': 1, 'scale': 3, 'sets': [{'kind': 'weapon', 'weapon': 'chainwhip', 'extra': []}], 'tag': f'n82chainwhip{sex}'})
     for o in ('raincoat', 'patient', 'parrot'):
         jobs.append({'sex': sex, 'build': 1, 'scale': 3, 'sets': [{'kind': 'base', 'outfit': o, 'mode': 'm', 'extra': MX}, {'kind': 'base', 'outfit': o, 'mode': 'g'}, {'kind': 'base', 'outfit': o, 'mode': 'u', 'extra': ['sit', 'lotus']}], 'tag': f'n82{o}{sex}'})
+# 214차 서큐버스의 레오타드 (여자 몸 · 체형마다): 맨손(앉기 · 가부좌 · 발차기 · 졸기) · 무기 든 자세(덧 동작) · 쏘는 자세(활)
+for b in (1, 0, 2):
+    jobs.append({'sex': 'f', 'build': b, 'scale': 3, 'sets': [{'kind': 'base', 'outfit': 'leotard', 'mode': 'u', 'extra': ['sit', 'lotus', 'kick', 'doze']}, {'kind': 'base', 'outfit': 'leotard', 'mode': 'm', 'extra': MX}, {'kind': 'base', 'outfit': 'leotard', 'mode': 'g', 'extra': ['bow']}], 'tag': f'n214leo{b}'})
 # 57차: 한 번 끊겨도 잃는 게 한 벌뿐이게 — job을 세트 하나씩 쪼갠다 (tag#n)
 _split = []
 for j in jobs:

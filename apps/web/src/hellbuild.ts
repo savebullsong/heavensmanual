@@ -3098,7 +3098,8 @@ function bakeHouse(b: Building) {
   finish();
   return { canvas: cv.c, x: cv.minX, y: cv.minY };
 }
-/** 배급 창: 작은 벽돌 초소 · 앞면에 쇠창살 달린 반달 창구 · 창턱에 빈 저울 · 위에 '반' 자 간판 (반쪽빵을 돌려주는 곳) */
+/** 배급 창: 작은 벽돌 초소 · 앞면 왼쪽에 쇠창살 달린 반달 창구 · 창턱에 빈 저울 · 위에 '반' 자 간판 (반쪽빵을 돌려주는 곳)
+ *  213차: 212차에 안으로 들어가게 되면서 문이 없던 것 — 앞면 오른쪽(문 앞 칸 쪽)에 쇠띠 두른 나무 문 · 문 위 등잔 */
 function rationWindow(b: Building) {
   const Hw = b.h, top = Hw + 30;
   const cv = canvasFor(b, top, 12);
@@ -3107,7 +3108,17 @@ function rationWindow(b: Building) {
   box(cv, i0 + 0.1, i1 - 0.1, j0 + 0.1, j1 - 0.1, 0, Hw, '#2a2220', BRICK[1], BRICK[2]);
   brickLines(cv, i0 + 0.1, i1 - 0.1, j1 - 0.1, 0, Hw, 'l', '#2a140e');
   box(cv, i0, i1, j0, j1, Hw, Hw + 4, '#1a1412', '#2a1e18', '#1e1612');
-  const [x, y] = P((i0 + i1) / 2, j1 - 0.1, Hw * 0.42);
+  // 문 (앞면 오른쪽 — 문 앞 칸이 이쪽): 돌 문틀 · 쇠띠 두 줄 · 둥근 손잡이 · 문지방
+  { const a0 = i0 + w * 0.56, a1 = i0 + w * 0.88, dh = Hw * 0.72, jf = j1 - 0.09;
+    poly([P(a0 - 0.05, jf, 0), P(a1 + 0.05, jf, 0), P(a1 + 0.05, jf, dh + 3), P(a0 - 0.05, jf, dh + 3)], '#3a3230'); // 문틀
+    poly([P(a0, jf + 0.01, 0), P(a1, jf + 0.01, 0), P(a1, jf + 0.01, dh), P(a0, jf + 0.01, dh)], '#3a2416');
+    for (let k = 1; k < 4; k++) { const a = a0 + ((a1 - a0) * k) / 4; line(P(a, jf + 0.02, 1), P(a, jf + 0.02, dh - 1), 1, '#2a180e'); } // 널빤지 틈
+    for (const z of [dh * 0.25, dh * 0.75]) poly([P(a0, jf + 0.02, z - 1.5), P(a1, jf + 0.02, z - 1.5), P(a1, jf + 0.02, z + 1.5), P(a0, jf + 0.02, z + 1.5)], '#4a4442'); // 쇠띠
+    { const [hx, hy] = P(a0 + (a1 - a0) * 0.22, jf + 0.03, dh * 0.48); g.fillStyle = '#8a7a5a'; g.beginPath(); g.arc(hx, hy, 1.8, 0, Math.PI * 2); g.fill(); } // 손잡이
+    poly([P(a0 - 0.08, jf, 0), P(a1 + 0.08, jf, 0), P(a1 + 0.08, jf + 0.18, 0), P(a0 - 0.08, jf + 0.18, 0)], '#4a3e38'); // 문지방
+    const [lx, ly] = P((a0 + a1) / 2, jf + 0.02, dh + 7); R(lx - 1, ly - 3, 2, 4, '#3a2a1a'); g.fillStyle = 'rgba(255,170,80,0.9)'; g.beginPath(); g.arc(lx, ly + 2, 1.8, 0, Math.PI * 2); g.fill(); // 문 위 등잔
+    g.fillStyle = 'rgba(255,150,60,0.16)'; g.beginPath(); g.ellipse(lx, ly + 4, 9, 6, 0, 0, Math.PI * 2); g.fill(); }
+  const [x, y] = P(i0 + w * 0.3, j1 - 0.1, Hw * 0.42);
   g.fillStyle = '#0a0606'; g.beginPath(); g.ellipse(x, y, 11, 10, 0, Math.PI, 0); g.lineTo(x + 11, y + 4); g.lineTo(x - 11, y + 4); g.closePath(); g.fill();
   g.fillStyle = 'rgba(255,150,60,0.35)'; g.beginPath(); g.ellipse(x, y + 2, 8, 5, 0, Math.PI, 0); g.fill(); // 안쪽 등잔 빛
   for (let k = -2; k <= 2; k++) line([x + k * 4, y - Math.sqrt(Math.max(0, 100 - (k * 4) ** 2)) + 1], [x + k * 4, y + 4], 1, '#5a5048');
@@ -3116,7 +3127,7 @@ function rationWindow(b: Building) {
   const [sx, sy] = P((i0 + i1) / 2, j1, Hw + 10);
   R(sx - 9, sy - 9, 18, 12, '#3a2414'); R(sx - 7, sy - 7, 14, 8, '#d8b070');
   g.fillStyle = '#3a2414'; g.beginPath(); g.arc(sx, sy - 3, 3, Math.PI * 0.5, Math.PI * 1.5); g.fill(); // 반달 (반쪽빵)
-  poly([P(i0 + 0.1, j1 - 0.1, 0), P(i1 - 0.1, j1 - 0.1, 0), P(i1 - 0.1, j1 + 0.25, 0), P(i0 + 0.1, j1 + 0.25, 0)], 'rgba(232,224,204,0.25)'); // 흘린 밀가루
+  poly([P(i0 + 0.1, j1 - 0.1, 0), P(i0 + w * 0.5, j1 - 0.1, 0), P(i0 + w * 0.5, j1 + 0.25, 0), P(i0 + 0.1, j1 + 0.25, 0)], 'rgba(232,224,204,0.25)'); // 흘린 밀가루 (창구 앞)
   finish();
   return { canvas: cv.c, x: cv.minX, y: cv.minY };
 }

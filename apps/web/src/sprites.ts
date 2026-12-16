@@ -299,9 +299,38 @@ function ramp(h: string): Uint8ClampedArray {
   }
   return out;
 }
+const sstep = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** 214차 공단(레오타드): 그늘은 더 깊고, 빛 받는 곳에 분홍빛 도는 날카로운 윤이 선다 */
+function satinRamp(h: string): Uint8ClampedArray {
+  const c = hex(h), out = new Uint8ClampedArray(48);
+  const hl = [Math.min(1, c[0] * 1.35 + 0.46), Math.min(1, c[1] * 1.2 + 0.24), Math.min(1, c[2] * 1.2 + 0.25)];
+  const cool = [0.8, 0.84, 1.12];
+  for (let lv = 0; lv < 16; lv++) {
+    const f = lv / 11, g = Math.pow(Math.min(f, 1.2), 2.1), sh = sstep(0.8, 1.36, f) * 0.55;
+    for (let k = 0; k < 3; k++) {
+      let v = c[k] * g;
+      if (f < 1) v = v * (1 - (1 - f) * 0.45) + v * cool[k] * (1 - f) * 0.45;
+      v += (hl[k] - v) * sh;
+      out[lv * 3 + k] = Math.round(Math.max(0, Math.min(1, v)) * 255);
+    }
+  }
+  return out;
+}
+/** 214차 비치는 스타킹: 가장자리 · 그늘은 검고, 빛을 받아 천이 얇게 펴진 곳으로 살빛이 비친다 (끝에 아주 엷은 윤) */
+function sheerRamp(h: string, skin: string): Uint8ClampedArray {
+  const a = ramp(h), b = ramp(skin), out = new Uint8ClampedArray(48);
+  for (let lv = 0; lv < 16; lv++) {
+    const f = lv / 11, t = 0.04 + 0.2 * sstep(0.35, 1.1, f), gl = sstep(1.0, 1.36, f) * 0.12;
+    for (let k = 0; k < 3; k++) {
+      const v = a[lv * 3 + k] + (b[lv * 3 + k] - a[lv * 3 + k]) * t;
+      out[lv * 3 + k] = Math.round(v + (255 - v) * gl);
+    }
+  }
+  return out;
+}
 function palette(look: Look): Uint8ClampedArray[] {
   const o = look.outfit ?? 'casual';
-  const shoe = o === 'raincoat' ? '#2d342e' : o === 'patient' ? '#d6d2c8' : o === 'apron' ? '#3a2418' : o === 'parrot' ? '#8f7f70' : '#3a332e';
+  const shoe = o === 'raincoat' ? '#2d342e' : o === 'patient' ? '#d6d2c8' : o === 'apron' ? '#3a2418' : o === 'parrot' ? '#8f7f70' : o === 'leotard' ? '#141016' : '#3a332e';
   const cols: Record<number, string> = {
     ...FIXED,
     1: SKIN_COLORS[look.skin] ?? SKIN_COLORS[0],
@@ -312,8 +341,8 @@ function palette(look: Look): Uint8ClampedArray[] {
     // 몇 구역만 정해 준 모습(취객의 붉은 얼굴, 천국의 흰 옷 등)은 나머지를 기본색으로 채운다
     ...(look.cols ?? {}),
   };
-  const pal: Uint8ClampedArray[] = [];
-  for (let k = 0; k < 16; k++) pal.push(ramp(cols[k] ?? '#ff00ff'));
+  const pal: Uint8ClampedArray[] = [], fab = look.fabric;
+  for (let k = 0; k < 16; k++) pal.push(fab?.[k] === 'satin' ? satinRamp(cols[k] ?? '#ff00ff') : fab?.[k] === 'sheer' ? sheerRamp(cols[k] ?? '#ff00ff', cols[1]) : ramp(cols[k] ?? '#ff00ff')); // 214차 공단 · 비치는 천
   return pal;
 }
 
@@ -396,6 +425,7 @@ function layerKeys0(look: Look, weapon: string | null, armorIn: string[] = []): 
   else if (o === 'mafia') { if (mode === 'u') mode = 'm'; base = `b-${sex}1-mafia-${mode}`; } // 마피아 정장 (머리카락은 보인다)
   // 맨손이면 맨손 몸을 써야 주먹질 장면이 있다 (무기 자세 몸에는 휘두르기만 있어 공격 동작이 비었다)
   else if (costume) base = `b-${sex}1-${o}-${mode === 'u' && !COSTUME_BARE.has(o) ? 'm' : mode}`;
+  else if (o === 'leotard' && sex === 'f') base = `b-f${build}-leotard-${mode}`; // 214차 서큐버스의 레오타드 (여자 몸만 · 체형마다 · 머리카락은 보인다)
   else if (o === 'casualL' || o === 'padding') base = `b-${sex}${build}-${o}-${mode}`; // 39차 서울 봄·가을 긴소매 · 겨울 롱패딩 (머리카락은 보인다)
   else if (o === 'casualS' || o === 'casualM') base = `b-${sex}1-${o === 'casualM' && sex !== 'f' ? 'casualS' : o}-${mode}`; // 115차 홍콩 여름: 반팔 · 반바지 / 미니스커트 (체형 1 하나)
   else base = `b-${sex}${build}-casual-${mode}`;
@@ -425,7 +455,7 @@ const MAX_SETS = 32; // 오래 안 쓴 것부터 놓아준다 (거리 사람은 
 /** prio = 주인공·가게 주인처럼 바로 보여야 하는 사람 — 쉬어 가지 않고 한 번에 합친다 (31차: 3배 그림은 거리 사람들 뒤로 밀려 늦게 나타나던 것) */
 export function charSet(look: Look, weapon: string | null = null, armor: string[] = [], prio = false): Promise<CharSet> {
   const keys = layerKeys(look, weapon, armor);
-  const id = JSON.stringify([keys, look.skin, look.hairColor, look.top, look.bottom, look.outfit ?? 'casual', look.cols ?? null]);
+  const id = JSON.stringify([keys, look.skin, look.hairColor, look.top, look.bottom, look.outfit ?? 'casual', look.cols ?? null, look.fabric ?? null]);
   let p = sets.get(id);
   if (import.meta.env.DEV) { const st = ((globalThis as { __sets?: { hit: number; miss: number; size: number; keys: string[] } }).__sets ??= { hit: 0, miss: 0, size: 0, keys: [] }); if (p) st.hit++; else { st.miss++; st.keys.push((look.outfit ?? 'casual') + (weapon ? ':' + weapon : '')); } st.size = sets.size; }
   if (p) { sets.delete(id); sets.set(id, p); return p; }

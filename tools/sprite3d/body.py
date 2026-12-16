@@ -368,6 +368,39 @@ class Doll:
                 ob = finish(P); bind(ob, self.arm, lambda co: {'spine': 1.0}); self.add(g, ob)
             else:
                 self.legs(g, bot, skin, bare_below=skin, foot=.85, sole=False)
+        elif name == 'leotard':
+            # 214차 서큐버스의 레오타드 (여자 몸만): 몸에 감기는 공단 레오타드(구역 3 — 게임이 공단 빛을 입힌다)
+            #   어깨를 드러낸 가슴선 · 엉덩이 옆으로 높이 파인 다리선 · 목에 감는 공단 띠와 작은 금구슬
+            #   (목 뒤로 묶는 가는 끈은 2배 도트에서 검은 금으로만 보여 뺐다)
+            #   다리는 허리까지 비치는 검은 스타킹(구역 4 — 게임이 살빛을 섞는다) · 굽 높은 검은 구두(구역 5). 팔은 맨살
+            skin = rmat('skin', .6, .3); top = rmat('top', .3, .6); bot = rmat('bottom', .42, .45); shoe = rmat('shoe', .22, .75)
+            s = self.s; w = self.bw
+            T = list(TORSO[self.torso_key])
+            mid = lambda a, b, t=.5: tuple(a[k] + (b[k] - a[k]) * t for k in range(4))
+            # 다리선 · 가슴선이 계단지지 않게 고리를 더 넣는다 (엉덩이 .83~.98 사이 둘, 가슴 위 1.31~1.39 사이 하나)
+            T = sorted([T[0], mid(T[0], T[1]), T[1], mid(T[1], T[2]), T[2]] + T[3:6] + [mid(T[6], T[7])] + T[6:], key=lambda r: r[0])
+            rings = [(self.V(0, cy, z), Vector((0, -1, 0)), Vector((1, 0, 0)), rx * s * w, ry * s * (w * .5 + .5)) for z, rx, ry, cy in T]
+            P = Part(g)
+            loft(P, rings, top, None, segs=18)
+            bi, si = P.mat_index(bot), P.mat_index(skin)
+            for f in P.bm.faces:
+                c = f.calc_center_median(); zz = c.z / s; ax = abs(c.x) / (s * w); back = c.y > 0
+                if zz < .985:   # 하이컷: 앞뒤 가운데만 천이 내려오고 옆은 스타킹 (뒤는 조금 넉넉히)
+                    if ax > .03 + (zz - .83) / .15 * .16 + (.035 if back else 0): f.material_index = bi
+                elif zz > (1.375 if back else 1.338):   # 가슴선: 앞은 가슴 위로 · 뒤는 어깨뼈 아래까지
+                    f.material_index = si
+            ob = finish(P); bind(ob, self.arm, lambda co: {'spine': smooth(co.z, .98 * s, 1.12 * s), 'hips': 1 - smooth(co.z, .98 * s, 1.12 * s)}); self.add(g, ob)
+            P = Part(g + '.choker')
+            limb(P, self.V(0, .005, 1.458), self.V(0, .005, 1.488), [(0, .0575 * s * w, .0555 * s), (1, .0565 * s * w, .0545 * s)], top, None, segs=16, caps=(False, False))
+            blob(P, self.V(0, -.058, 1.468), (.009 * s, .007 * s, .009 * s), rmat('crest', .3, .6), None, segs=8, rings=5)
+            ob = finish(P); bind(ob, self.arm, lambda co: {'neck': 1.0}); self.add(g, ob)
+            self.head(g); self.arms(g, None); self.hands(g)
+            self.legs(g, bot, shoe, foot=.86, sole=False)
+            for k in 'LR':   # 가는 굽 (발뒤꿈치 아래)
+                an = self.bones[f'shin.{k}'][1]
+                P = Part(f'{g}.heel.{k}')
+                limb(P, Vector((an.x, .045 * s, .045 * s)), Vector((an.x, .052 * s, -.002 * s)), [(0, .014 * s, .016 * s), (1, .006 * s, .007 * s)], shoe, None, segs=6)
+                ob = finish(P); bind(ob, self.arm, rigid(f'foot.{k}')); self.add(g, ob)
         elif name == 'casualL':
             # 39차 서울 봄·가을: 긴소매 윗옷(손목까지) · 긴 바지 · 운동화
             top = rmat('top', .85, .15); bot = rmat('bottom', .8, .15); shoe = rmat('shoe', .5, .4)

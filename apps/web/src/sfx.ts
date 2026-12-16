@@ -679,6 +679,13 @@ export function step(heavy = false) {
   const t = ctx!.currentTime, o = out({ pan: (Math.random() - 0.5) * 0.6, vol: 0.6 }, 1);
   noise(o, t, heavy ? 0.16 : 0.1, 'lowpass', heavy ? 380 : 700, 120, 0.9, heavy ? 0.5 : 0.3, 0.003);
 }
+/** 214차 춤의 구두굽 소리 (딱 — 높고 짧게 · 마디 첫 박은 조금 세게) */
+export function heelTap(accent = false) {
+  if (!ready()) return;
+  const t = ctx!.currentTime, o = out({ pan: (Math.random() - 0.5) * 0.4, vol: accent ? 0.5 : 0.36 }, 1);
+  noise(o, t, 0.035, 'bandpass', 3200, 2400, 4, accent ? 0.5 : 0.34, 0.001);
+  tone(o, t, 0.05, 'triangle', jit(1500), 900, 0.07);
+}
 /** 검은 문이 열리고 닫힌다 (삐걱 · 쿵) */
 export function doorCreak(close = false) {
   if (!ready()) return;

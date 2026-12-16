@@ -293,6 +293,8 @@ export interface Save {
   jobOff?: number; jobBan?: Record<string, number>; jobTry?: Record<string, number>;
   /** 116차 피로 누적 구간(일) · 굶주림 구간 (0~1, 체력 막대의 위쪽 몫) · 마지막으로 먹은 뒤 접속한 초 */
   fatigue?: number; hunger?: number; mealT?: number;
+  /** 214차 서큐버스 곁에서 쉰 횟수 (생을 넘어 · 444번마다 서큐버스의 레오타드) */
+  succRest?: number;
   /** 153차 탈수 구간 (0~1 · 끼니마다 물 하나가 없으면) · 마지막으로 마신 뒤 접속한 초 · 기온 안내를 한 번 보였다 */
   thirst?: number; drinkT?: number; tempHint?: number;
   /** 156차: 미리 먹어 둔 끼니 (음식 · 마실 것 — 개수, 한 끼만큼까지) · 끼니 시계는 mealT 하나 (drinkT는 옛 저장의 것) */
