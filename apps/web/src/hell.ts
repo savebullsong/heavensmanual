@@ -2,7 +2,7 @@
 // 지도는 층 번호로 정해진 씨앗에서 만든다 (모두에게 같은 지도).
 import { TYPES, finalize, walkable, type Zone, type Building, type HellBuildKind, type Prop, type TileType , type HellVendor, type VistaPlan } from './zone.ts';
 import type { Lang } from './i18n.ts';
-import { toHit } from '../../../packages/shared/src/rules.ts';
+import { toHit, mobXp } from '../../../packages/shared/src/rules.ts';
 
 /**
  * 46차 기준점 — 층마다 괴물이 얼마나 센가 (6층부터 새 층을 만들 때 이 곡선 위에 얹는다)
@@ -2174,3 +2174,28 @@ export function hymnNave(): Zone {
   });
   return naveCache;
 }
+
+// ───────────────────────── 217차 몹 약점 · 단단함 · 경험치 ─────────────────────────
+/** 약점: 이 갈래로 치면 몹 방어가 절반 — 화살 · 베기 · 둔기 · 주먹 (총은 방어를 아예 무시하니 약점이 따로 없다) */
+export type Weak = 'arrow' | 'blade' | 'blunt' | 'fist';
+const WEAK: Record<string, Weak> = {
+  // 뼈와 갑옷은 둔기에 부서진다
+  bonewalker: 'blunt', mirrorbones: 'blunt', drownbones: 'blunt', huntbones: 'blunt', clockbones: 'blunt', rotbones: 'blunt', inkbones: 'blunt', palacebones: 'blunt', maskbones: 'blunt', ovenbones: 'blunt', wellbones: 'blunt', debtbones: 'blunt', chainbones: 'blunt',
+  ironclad: 'blunt', shardknight: 'blunt', headless: 'blunt', clockknight: 'blunt', fallenknight: 'blunt', ironmask: 'blunt', argon: 'blunt', puppetsoldier: 'blunt', jailer: 'blunt', hammerman: 'blunt', palacegiant: 'blunt', saltgolem: 'blunt', glassspider: 'blunt', gateyak: 'blunt',
+  ashgal: 'blunt', barkan: 'blunt', lilmir: 'blunt', dorkain: 'blunt', crovel: 'blunt', thanator: 'blunt', harden: 'blunt',
+  // 살과 가죽은 날에 갈라진다
+  ashbug: 'blade', mudworm: 'blade', pactworm: 'blade', shadowwolf: 'blade', tickbug: 'blade', rotworm: 'blade', ovenboar: 'blade', bucketcat: 'blade', cracklurk: 'blade', serane: 'blade',
+  glutton: 'blade', bogdead: 'blade', nullmaw: 'blade', doughfiend: 'blade', mimic: 'blade', gurma: 'blade', hornhunter: 'blade', chainfiend: 'blade', cinderimp: 'blade', morbia: 'blade', banchi: 'blade', galsoe: 'blade', rationkeeper: 'blade', varg: 'blade', temrok: 'blade', rokk: 'blade', gulon: 'blade',
+  // 흐릿한 것 · 멀리서 노리는 것 · 춤추듯 피하는 것은 화살로 꿰뚫는다
+  ashen: 'arrow', lostreflection: 'arrow', drownedwraith: 'arrow', loopwraith: 'arrow', paperwraith: 'arrow', starveling: 'arrow', whisperer: 'arrow', formless: 'arrow', nomel: 'arrow', abyssshadow: 'arrow', maskfiend: 'arrow', irene: 'arrow', manette: 'arrow', blankfiend: 'arrow',
+  fenrza: 'arrow', formlessking: 'arrow', marcion: 'arrow', insitor: 'arrow', voidgiant: 'arrow', dominion: 'arrow', memcollector: 'arrow', enochra: 'arrow',
+  // 빚진 자 · 굶은 자 · 사람이었던 것은 맨주먹에 무너진다
+  haggler: 'fist', broker: 'fist', chaindead: 'fist', stillcitizen: 'fist', courtier: 'fist', feastghost: 'fist', hunted: 'fist', lostname: 'fist', blackservant: 'fist', parchmouth: 'fist', waterbailiff: 'fist', dryseeker: 'fist', merk: 'fist', ferron: 'fist', ornel: 'fist', molden: 'fist',
+};
+export function weakOf(key: string): Weak { return WEAK[key] ?? (['blade', 'blunt', 'arrow', 'fist'] as const)[[...key].reduce((s, c) => s + c.charCodeAt(0), 0) % 4]; }
+/** 단단한 놈(갑옷 · 쇠 · 소금 · 큰 몸) 방어 × 1.6 · 무른 놈(벌레 · 반죽 · 부푼 살) × 0.6 */
+const HARD = new Set(['ironclad', 'shardknight', 'headless', 'clockknight', 'fallenknight', 'ironmask', 'argon', 'jailer', 'hammerman', 'palacegiant', 'saltgolem', 'barkan', 'thanator', 'harden', 'puppetsoldier', 'voidgiant']);
+const SOFT = new Set(['mudworm', 'pactworm', 'rotworm', 'ashbug', 'tickbug', 'doughfiend', 'nullmaw', 'glutton', 'bogdead', 'starveling', 'mimic', 'serane']);
+export function armorMulOf(key: string): number { return HARD.has(key) ? 1.6 : SOFT.has(key) ? 0.6 : 1; }
+/** 몹을 쓰러뜨린 경험치의 몫 (경험치 = 10 × 몫): 체력 × 0.044 × (1 + 0.06 × (층 − 1)) — 서버(HellSim)도 이것으로 */
+export function xpMultOf(maxHp: number, f: number): number { return Math.max(0.1, Math.round(mobXp(maxHp, f)) / 10); }

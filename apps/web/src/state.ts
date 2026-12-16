@@ -50,6 +50,20 @@ export interface Save {
   life?: { age0: number; end: number; ill: import('./i156b.ts').Illness };
   /** 158차 떨어져 다친 몸: 최대 체력에서 잠기는 몫 (병원에서 치료하면 0) */
   inj?: number;
+  /** 217차 육격: 이 몸의 격 (현실에서만 힘을 쓴다 · 새 몸은 1) · 경험치 · 오늘(현실 날) 갈래마다 받은 육격 경험치 */
+  body?: { lv: number; exp: number; day?: string; got?: Partial<Record<'fight' | 'labor' | 'gym' | 'give' | 'home' | 'run', number>> };
+  /** 217차 위조 (Forgery): 고친 줄(단계 1~3) · 쓴 차례 수 · 세 후보를 정하는 씨앗 */
+  forge?: { has: Partial<Record<import('./i217.ts').ForgeKey, number>>; spent: number; seed: number };
+  /** 217차 기록: 환생 돌파(걸어 오른 가장 긴 길) · 지옥 정벌(가장 깊이) · 지금 지옥행의 걸어 오르기(가장 깊었던 층) */
+  recs?: { climb?: { a: number; b: number; n: number }; crusade?: number; trip?: { deep: number } };
+  /** 217차 도감: 괴물마다 쓰러뜨린 수 (내가 한 대라도 친 것) */
+  dex?: Record<string, number>;
+  /** 217차 쉬어 간 몸: 남은 덤 경험치 · 마지막으로 접속해 있던 때 */
+  rest?: number; seenAt?: number;
+  /** 217차 위조 '마지막 숨': 쓴 게임 날 · 그날 쓴 수 */
+  breath?: { d: number; n: number };
+  /** 217차: 바뀐 것을 알렸다 (0 = 알릴 차례) */
+  w217?: 0 | 1;
   /** 216차 열병: 걸린 때 (3분 동안 체력이 천천히 깎이고, 그 뒤엔 나을 때까지 피로가 1.5배) · 중독: 오염된 물을 마신 때 (1분) */
   ill216?: { at: number }; poison?: { at: number };
   /** 216차 되사기: 지옥 상인에게 판 물건 — 게임 하루 뒤 그 층 잡상인에게 (판 값의 두 배) */
@@ -106,7 +120,7 @@ export interface Save {
   /** 모든 생에 걸쳐 쌓인 선행·악행 (영혼의 기록) */
   deedsAll?: { good: number; evil: number };
   // 영혼 (환생해도 남는다)
-  soul?: { rank: number; exp: number; stats?: { str: number; agi: number; vit: number; fai: number } };
+  soul?: { rank: number; exp: number; stats?: { str: number; agi: number; vit: number; fai: number }; /** 217차: 새 레벨 곡선으로 옮겼다 */ c217?: 1 };
   // 비회원: 처음 거리로 나선 뒤 지난 시간(초)과 미스 황의 전화
   streetSecs?: number;
   called?: boolean;

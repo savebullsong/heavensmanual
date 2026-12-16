@@ -18,11 +18,15 @@ assert.equal(hellNeed(8).e, 81);
 assert.deepEqual(judge({ good: 0, evil: 3 }), { world: 'hell', floor: 3 });
 assert.deepEqual(judge({ good: 4, evil: 6 }), { world: 'hell', floor: 3 });
 assert.equal(evilRatio({ good: 1, evil: 3 }), 75);
-const up = addSoulExp(1, 0, 800);
+// 217차 곡선: 영격 1 → 2 에 10,033 (약 2시간) · 10 → 11 에 40,572 · 1000 넘어서는 0.4%씩
+const up = addSoulExp(1, 0, soulExpToNext(1));
+assert.equal(soulExpToNext(1), 10033);
 assert.equal(up.rank, 2);
 assert.equal(up.statPoints, 2);
-assert.equal(addSoulExp(1, 0, 799).rank, 1);
-assert.equal(soulExpToNext(10), 40095);
+assert.equal(addSoulExp(1, 0, soulExpToNext(1) - 1).rank, 1);
+assert.equal(soulExpToNext(10), 40572);
+assert.ok(soulExpToNext(1001) > soulExpToNext(1000));
+assert.equal(applyDeed({ good: 0, evil: 0 }, 'hellMonster', { floor: 0.6 }).exp, 6, '217차: 체력에 비례한 몫은 소수');
 // 행위
 let r = applyDeed({ good: 0, evil: 0 }, 'thugDown');
 assert.deepEqual(r, { deeds: { good: 0, evil: 0 }, exp: 30 }); // 29차: 적대 NPC 처치는 경험치만 (선행 아님)

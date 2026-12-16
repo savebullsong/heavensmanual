@@ -86,6 +86,8 @@ export function setLootReq(f: (from: string, id: number) => void) {
   net.setSocial({ party: onParty, trade: onTrade, lootReq: f });
 }
 export function partyNow() { return party; }
+/** 217차 파티 경험치: 곁(같은 구역 · 화면 가까이)에 있는 파티원 수 — 나를 넣어서 (파티가 없으면 1) */
+export function partyHere(): number { if (!ctx || !party) return 1; const me = ctx.me(); return Math.max(1, party.members.filter((m) => m.id === me || (ctx!.near ? ctx!.near(m.id) : ctx!.present(m.id))).length); }
 /** 213차: 14층 배급 창에 반쪽빵을 돌려주었다 — 같은 방의 파티원에게도 사다리를 (언제까지) */
 export function partyRation(until: number) { if (party && party.members.length > 1 && ctx) net.sendParty({ k: 'ration', pid: party.id, until, name: ctx.myName() }); }
 

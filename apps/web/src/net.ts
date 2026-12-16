@@ -1052,16 +1052,16 @@ export function leaveZone() {
 //   구역마다 로비(lobby:<구역>)가 하나 — 그 구역 모든 채널 사람이 '몇 채널에 있는지'만 한 번 적어 둔다 (위치 · 싸움은 채널 방에서).
 //   들어올 때 로비를 읽어: 고른 채널 → 파티원이 있는 채널 → 정원이 안 찬 가장 앞 채널 → 새 채널.
 //   채널마다 방장 · 괴물이 따로다. 1채널은 예전 방 이름 그대로 (옛 판 사람과도 만난다)
-/** 한 채널 정원 — 넘으면 다음 사람부터 다음 채널로 (파티원 곁으로 갈 때는 +3까지) */
-export const CH_CAP = (() => { try { const v = Number(new URLSearchParams(location.search).get('chcap')); return import.meta.env.DEV && v >= 1 ? v : 12; } catch { return 12; } })();
-/** 139차 세계마다 정원 — 지옥 12 · 현실 20 (구역마다) · 천국 30 · 노을과 가는 정벌 1 (서버 ZoneRoom capOf와 같다 · 시험용 ?chcap= 은 모두에) */
+/** 한 채널 정원 — 넘으면 다음 사람부터 다음 채널로 (파티원 곁으로 갈 때는 +3까지) · 시험용 ?chcap= (개발 판만 · 0이면 쓰지 않음) */
+const CH_TEST = (() => { try { const v = Number(new URLSearchParams(location.search).get('chcap')); return import.meta.env.DEV && v >= 1 ? v : 0; } catch { return 0; } })();
+/** 139차 세계마다 정원 — 217차: 지옥 24 · 현실 24 (구역마다) · 천국 30 · 13층 대회당 공대 12 (셋씩 네 파티) · 노을과 가는 정벌 1 (서버 ZoneRoom capOf와 같다) */
 export function chCap(base: string): number {
-  if (CH_CAP !== 12) return CH_CAP;
+  if (CH_TEST) return CH_TEST;
   if (base.includes('~solo~')) return 1;
   if (base.startsWith('hell-13nave~')) return 12; // 145차 대회당 안쪽 · 146차 공대 12인까지
   if (base.includes('~heaven')) return 30;
-  if (base.startsWith('hell-')) return 12;
-  return 20;
+  if (base.startsWith('hell-')) return 24;
+  return 24;
 }
 let lobby: RealtimeChannel | null = null;
 let myCh = 1;

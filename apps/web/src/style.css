@@ -2663,3 +2663,43 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .catch-cover { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-start; justify-content: center; padding-top: 62vh; box-sizing: border-box; background: rgba(8, 6, 4, 0.42); animation: catchIn 0.25s ease-out; }
 .catch-cover span { padding: 9px 16px 10px; border: 1px solid rgba(201, 162, 62, 0.45); border-radius: 18px; background: rgba(22, 15, 10, 0.88); color: #ead6aa; font-size: 13px; letter-spacing: 0.01em; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45); max-width: 86vw; text-align: center; word-break: keep-all; }
 @keyframes catchIn { from { opacity: 0; } }
+
+/* ───────── 217차: 육격 막대 · 현실에서 잠든 영혼 · 위조 (Forgery) · 기록 · 대상 창의 약점 ───────── */
+.soul-exp.body-exp { padding-top: 0; color: #d8b894; }
+.xpbar.body > i { background: linear-gradient(#f2c38a, #c07a3e); }
+.soul-asleep { margin: 2px 12px 6px; padding: 6px 9px; font-size: 11.5px; line-height: 1.5; color: #a8987c; background: rgba(30, 22, 16, 0.7); border-left: 2px solid #6a5034; border-radius: 3px; font-style: italic; }
+.stat-row.rec-row em { color: #e8d2a0; font-size: 12.5px; }
+.soul-forge { display: block; width: calc(100% - 20px); margin: 8px 10px 0; padding: 9px; background: linear-gradient(180deg, #2c2418, #1c160e); border: 1px solid #6a5634; color: #e8d6a8; letter-spacing: 0.04em; font-weight: 700; }
+.soul-forge.ready { border-color: #c89a3a; color: #ffe2a0; box-shadow: 0 0 0 1px rgba(200, 154, 58, 0.35), 0 0 14px rgba(224, 170, 60, 0.28); animation: forge-glow 2.4s ease-in-out infinite; }
+@keyframes forge-glow { 50% { box-shadow: 0 0 0 1px rgba(200, 154, 58, 0.55), 0 0 22px rgba(240, 190, 80, 0.42); } }
+.forge-panel { position: fixed; z-index: 19; right: 12px; top: 66px; width: min(380px, calc(100vw - 24px)); max-height: calc(100vh - 90px); overflow-y: auto; background:
+  radial-gradient(120% 60% at 50% 0%, rgba(120, 86, 40, 0.18), transparent 60%),
+  repeating-linear-gradient(0deg, rgba(255, 240, 200, 0.018) 0 1px, transparent 1px 22px),
+  linear-gradient(180deg, #1c150d, #120d08); }
+.forge-panel > * { flex-shrink: 0; }
+.forge-panel .menu-head { align-items: center; padding: 8px 10px; position: sticky; top: 0; z-index: 2; background: rgb(24, 18, 11); box-shadow: 0 1px 0 #4a3a22; }
+.forge-panel .menu-head b { color: #e8c070; letter-spacing: 0.06em; font-family: Georgia, 'Noto Serif KR', serif; }
+.forge-panel .fg-intro { margin: 10px 12px 6px; font-size: 12.5px; line-height: 1.6; color: #c9b892; font-family: Georgia, 'Noto Serif KR', serif; }
+.forge-panel .fg-sub { margin: 12px 12px 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; color: #b89a62; text-transform: uppercase; }
+.forge-panel .fg-pick { display: flex; flex-direction: column; gap: 7px; padding: 0 10px; }
+.forge-panel .fg-card { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; text-align: left; padding: 10px 12px 10px 14px; background: linear-gradient(180deg, #2a2116, #1d170f); border: 1px solid #6b5533; border-radius: 4px; color: #efe0bc; box-shadow: inset 0 0 0 1px rgba(255, 220, 150, 0.04); transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s; }
+.forge-panel .fg-card::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 2px 2px 0; background: linear-gradient(#d8a448, #8a5a22); }
+.forge-panel .fg-card:hover { transform: translateY(-1px); border-color: #c8963c; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 220, 150, 0.08); }
+.forge-panel .fg-card.deeper::before { background: linear-gradient(#f0cf7a, #b07a2a); }
+.forge-panel .fg-card b { font-size: 14.5px; color: #f6e6c0; font-family: Georgia, 'Noto Serif KR', serif; }
+.forge-panel .fg-card i { font-style: normal; font-weight: 800; font-size: 12px; color: #1a120a; background: linear-gradient(#f0cc78, #c4923c); border-radius: 3px; padding: 1px 7px; align-self: center; letter-spacing: 0.06em; }
+.forge-panel .fg-card small { grid-column: 1 / -1; font-size: 12px; line-height: 1.45; color: #c8b690; }
+.forge-panel .fg-have { display: flex; flex-direction: column; gap: 5px; padding: 0 10px; }
+.forge-panel .fg-row { grid-template-columns: 1fr auto; }
+.forge-panel .fg-row em { font-style: normal; font-weight: 800; color: #e8c070; letter-spacing: 0.06em; }
+.forge-panel .fg-row small { grid-column: 1 / -1; font-size: 11.5px; line-height: 1.45; color: #bfb194; }
+.forge-panel .fg-none { margin: 0 2px; font-size: 12px; color: #8f826a; font-style: italic; }
+.forge-panel .fg-foot { margin: 12px 12px 14px; font-size: 11.5px; color: #9c8c6c; text-align: center; letter-spacing: 0.02em; }
+.lock-chip .lc-weak { flex: 0 0 auto; font-style: normal; font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px; color: #2a1a06; background: linear-gradient(#ffe2a0, #d8a448); box-shadow: 0 0 0 1px rgba(90, 60, 20, 0.6); white-space: nowrap; }
+#hud .medal.body .rk { color: #ffd6a8; text-shadow: 0 0 8px rgba(255, 160, 80, 0.5), 0 2px 0 #3a1a08; }
+#hud .medal.body small { color: #d8a878; }
+/* 217차: 대상 창 — 약점 표는 이름 줄 오른쪽 (닫기 단추 앞) */
+.lock-chip.under-stat { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "face name weak x" "face hp hp hp"; }
+.lock-chip.under-stat.talk { grid-template-areas: "face name weak x"; }
+.lock-chip.under-stat .lc-weak { grid-area: weak; }
+.lock-chip.under-stat .lc-weak[hidden] { display: none; }

@@ -1,12 +1,15 @@
 // Heaven's Manual — 게임 규칙 (클라이언트와 서버가 함께 쓰는 판정 코드)
 // 기준 문서: 통합 기획서 v1, 3장 영혼 시스템
 
+import { SOUL_NEED, FLOOR_XPH, MOB_ARMOR, DEEP_GROWTH, BODY_NEED } from './curve217.ts';
+
 export const STAT_KEYS = ['str', 'agi', 'vit', 'fai'] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
 export type Stats = Record<StatKey, number>;
 
 /** 스탯 한 개의 최대치 */
-export const STAT_MAX = 99;
+/** 217차: 스탯 상한을 없앴다 (예전 99) — 레벨 제한 없이 영구히 오른다. 숫자로는 화면 · 서버가 받는 끝만 남긴다 */
+export const STAT_MAX = 99999;
 /** 영격이 1 오를 때 받는 스탯 포인트 */
 export const POINTS_PER_RANK = 2;
 /** 지옥 층 수 */
@@ -69,8 +72,13 @@ export function judge(d: Deeds): Afterlife {
  * 불량배 한 명(30)을 기준으로 영격 2까지 27명, 영격 10까지 누적 129,010
  */
 export function soulExpToNext(rank: number): number {
-  return Math.round(800 * Math.pow(rank, 1.7));
+  // 217차: 시간으로 짠 곡선 (tools/balance/curve217.py) — 2레벨 약 2시간 · 10레벨 약 30 · 50레벨 약 416 · 100레벨 약 1,857 · 그 뒤 100레벨마다 한 레벨 43 · 46 · 49 … 시간
+  const r = Math.max(1, Math.floor(rank));
+  if (r <= SOUL_NEED.length) return SOUL_NEED[r - 1];
+  return Math.round(SOUL_NEED[SOUL_NEED.length - 1] * Math.pow(1.004, r - SOUL_NEED.length));
 }
+/** 217차 이전의 곡선 (800 × n^1.7) — 옛 저장의 '이 레벨에서 간 만큼'을 새 곡선으로 옮길 때만 */
+export function soulExpToNextOld(rank: number): number { return Math.round(800 * Math.pow(Math.max(1, rank), 1.7)); }
 
 /** 영혼 경험치를 더하고, 오른 영격 수와 남은 경험치를 돌려준다 */
 export function addSoulExp(rank: number, exp: number, gained: number) {
@@ -156,7 +164,8 @@ export const fmtKarma = (n: number) => String(Math.round(n * 10) / 10);
 /** 행위 하나를 기록에 더한다. 지옥 괴물은 층수를 곱한다 */
 export function applyDeed(d: Deeds, key: DeedKey, opt: { floor?: number; share?: number } = {}): { deeds: Deeds; exp: number } {
   const rule: DeedRule = DEED_TABLE[key];
-  const full = key === 'hellMonster' ? rule.exp * Math.max(1, opt.floor ?? 1) : rule.exp;
+  // 217차: 괴물의 몫(floor)은 체력에 비례하는 소수 (hell.ts xpMultOf — 경험치 = 10 × 몫) · 지옥 필드 보스는 그 층 사냥 15분어치 (floor = 층)
+  const full = key === 'hellMonster' ? Math.max(1, Math.round(rule.exp * Math.max(0.1, opt.floor ?? 1))) : key === 'fbossHell' && opt.floor ? Math.max(rule.exp, Math.round(floorXph(opt.floor) / 4)) : rule.exp;
   // share: 함께 싸우다 경비병이 마무리한 괴물은 내가 준 피해만큼만 (0~1)
   const exp = opt.share !== undefined ? Math.round(full * Math.max(0, Math.min(1, opt.share))) : full;
   const deeds = { ...d };
@@ -176,8 +185,8 @@ export const HP_PER_RANK = 8;
 /** 62차: 타고난 체력 — 몸마다 901~999에서 하나 (세상은 공평하지 않다). 정해지지 않았으면 예전처럼 1000 */
 export const HP_BORN_MIN = 901, HP_BORN_MAX = 999;
 export function rollBornHp(rand: () => number = Math.random): number { return HP_BORN_MIN + Math.floor(rand() * (HP_BORN_MAX - HP_BORN_MIN + 1)); }
-export function maxHp(vit: number, rank = 1, born = 1000): number {
-  return born + vit * HP_PER_VIT + Math.max(0, rank - 1) * HP_PER_RANK;
+export function maxHp(vit: number, rank = 1, born = 1000, plus = 0): number {
+  return born + vit * HP_PER_VIT + Math.max(0, rank - 1) * HP_PER_RANK + plus; // 217차 plus: 현실의 육격이 더하는 체력
 }
 /** 체력이 25% 이하로 떨어지면 위험 상태 */
 export const DANGER_RATIO = 0.25;
@@ -416,3 +425,32 @@ export function pickEventSec(meanMin: number, r: number = Math.random()): number
   const m = meanMin * 60;
   return Math.max(m * 0.25, -Math.log(1 - Math.min(0.999, Math.max(0, r))) * m);
 }
+
+// ───────────────────────── 217차 개편: 영격 · 육격 · 몹 방어 · 피해 감소 ─────────────────────────
+/** 영격 4마다 방어 +1 (천국 · 지옥에서만) */
+export function levelDef(rank: number): number { return Math.floor(Math.max(0, rank) / 4); }
+/** 영격이 주는 피해 감소 = 영격 ÷ (영격 + 1500) — 100 6% · 400 21% · 1000 40% (끝없이 오르지만 무적은 없다). 사람끼리는 절반 */
+export function soulDR(rank: number): number { const r = Math.max(0, rank); return r / (r + 1500); }
+/** 몹 방어: 들어가는 피해 = 한 대² ÷ (한 대 + 방어) — 약한 한 대는 거의 안 박히고, 센 한 대는 거의 다 박힌다 */
+export function armored(hit: number, armor: number): number { return armor > 0 && hit > 0 ? (hit * hit) / (hit + armor) : hit; }
+/** 층마다 보통 몹의 방어 (16층부터는 몹과 함께 자란다) */
+export function mobArmor(f: number): number { const k = Math.max(1, Math.round(f)); return k <= MOB_ARMOR.length ? MOB_ARMOR[k - 1] : MOB_ARMOR[MOB_ARMOR.length - 1] * deepGrowth(k) / deepGrowth(MOB_ARMOR.length); }
+/** 16층부터 몹이 강해지는 배수 (15층 = 1): 층마다 3% (72층까지) · 2.5% (108층까지) · 2% (그 뒤) */
+export function deepGrowth(f: number): number { const k = Math.max(1, Math.round(f)); return k <= DEEP_GROWTH.length ? DEEP_GROWTH[k - 1] : DEEP_GROWTH[DEEP_GROWTH.length - 1] * Math.pow(1.02, k - DEEP_GROWTH.length); }
+/** 몹 경험치: 체력 × 0.044 × (1 + 0.06 × (층 − 1)) — 체력에 비례해 어느 층의 어느 몹이든 '들인 시간'만큼 · 깊을수록 조금 더 */
+export const XP_PER_HP = 0.044;
+export function mobXp(hp: number, f: number): number { return Math.max(1, Math.round(Math.max(0, hp) * XP_PER_HP * (1 + 0.06 * (Math.max(1, f) - 1)))); }
+/** 그 층에 맞는 영격이 사냥으로 버는 시간당 경험치 — 필드 보스 · 습격처럼 '몇 분어치'로 주는 몫 */
+export function floorXph(f: number): number { const k = Math.max(1, Math.round(f)); return k <= FLOOR_XPH.length ? FLOOR_XPH[k - 1] : FLOOR_XPH[FLOOR_XPH.length - 1] * deepGrowth(k) / deepGrowth(FLOOR_XPH.length); }
+/** 파티로 잡으면 한 사람당 경험치 +10% (나 말고 한 명마다 · 셋까지) — 나눠 받아도 덜 줄어든다 */
+export function partyXpMul(n: number): number { return 1 + 0.1 * Math.max(0, Math.min(3, n) - 1); }
+
+/** 육격(몸의 격): 현실의 살아 있는 몸에만. 상한은 없지만 아주 느리다 — 육격 10에 닿는 시간 = 영격 100에 닿는 시간 */
+export function bodyNeed(lv: number): number { const k = Math.max(1, Math.floor(lv)); return k <= BODY_NEED.length ? BODY_NEED[k - 1] : Math.round(BODY_NEED[BODY_NEED.length - 1] * Math.pow(1.01, k - BODY_NEED.length)); }
+export function addBodyExp(lv: number, exp: number, gained: number) {
+  let l = Math.max(1, lv), e = exp + gained, ups = 0;
+  while (e >= bodyNeed(l)) { e -= bodyNeed(l); l++; ups++; }
+  return { lv: l, exp: e, ups };
+}
+/** 육격 하나마다: 체력 +50 · 한 대 +1.5 · 방어 +1 · 들 수 있는 짐 +2kg · 노동 피로 −3% (30%까지) — 드라마틱하지 않게 */
+export const BODY_HP = 50, BODY_HIT = 1.5, BODY_DEF = 1, BODY_CARRY = 2, BODY_LABOR = 0.03;
