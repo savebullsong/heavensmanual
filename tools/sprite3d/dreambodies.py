@@ -892,3 +892,5 @@ from bodies206 import NEW206   # 206차: 15층 우물주 갈쇠 · 두레박메�
 NEW.update(NEW206)
 from bodies170 import NEW170   # 170차: 13층 아래 배급 서큐버스 (미니 레이스 원피스 · 바닥까지 끌리는 트인 겉옷)
 NEW.update(NEW170)
+from bodies216 import NEW216   # 216차: 15층 밀수꾼 이마도 (너덜너덜한 흙빛 겉옷 · 헝클어진 머리 · 짧은 수염)
+NEW.update(NEW216)

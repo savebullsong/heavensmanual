@@ -820,6 +820,8 @@ export interface WorldHooks {
   hp(hp: number, max: number): void;
   /** 207차: 괴물 · 사람에게 맞았다 (경비병 제압은 빼고) — 대화 중이면 대화가 끊긴다 */
   struck?(): void;
+  /** 216차: 몸에 닿은 한 대 — 무기를 든 이(부상) · 벌레와 짐승 · 더러운 악마(열병) */
+  bodyHit?(k: { armed: boolean; beast: boolean; dirty: boolean }, dmg: number, maxHp: number): void;
   died(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'starve' | 'drown' | 'burn' | 'thorn' | 'heat' | 'cold' | 'ill' | 'fall'): void; // 157차 fall = 추락사 (13층 심연 · 맨홀) // 156차(2) heat · cold = 열사 · 동사 (더위 · 추위 주사위) · 156차(3) ill = 드문 병사 // 154차 drown · burn · thorn = 지옥의 깊은 물 · 불길 · 가시밭 (죽음의 이유를 따로 보인다 — 처리는 suicide와 같다) // 50차 suicide = 지옥의 물 · 위험한 길에서 스스로 (씻김 횟수에 들지 않는다)
   menu(title: string, sub: string, options: { label: string; danger?: boolean; act: () => void }[], x: number, y: number): void;
   say(name: string, text: string, portrait?: PortraitSlot): void;
@@ -1139,6 +1141,11 @@ export const WAGE_PER_HOUR = 400 / 8;
 /** 32차: 쓰러진 사람이 든 무기를 떨어뜨릴 보통 확률 (25%는 너무 잦다 — 5%, 총은 2%) */
 // 42차: 주운 배트를 팔아 큰돈을 버는 게 너무 쉬웠다 (5% → 1.5%) · 122차: 무기 · 권총 드랍 확률은 도시마다 관리자 설정(gamecfg realDropCfg · 기본 1.5% · 0.6%)
 export const SEOUL_WAGE = 10320 / 40 / WAGE_PER_HOUR;
+/** 216차 달리기: 1.5배 */
+export const RUN_MUL = 1.5;
+/** 216차: 벌레와 짐승 (맞으면 아주 드물게 열병) · 더럽게 생긴 악마 (조금 더 자주) */
+const BEAST216 = new Set(['ashbug', 'mudworm', 'pactworm', 'glassspider', 'shadowwolf', 'tickbug', 'rotworm', 'ovenboar', 'bucketcat', 'cracklurk', 'serane']);
+const DIRTY216 = new Set(['glutton', 'bogdead', 'gurma', 'nullmaw', 'rotbones', 'morbia', 'doughfiend', 'starveling', 'drownedwraith', 'drownbones', 'feastghost', 'wellbones']);
 export const ATK_INTERVAL = 0.62; // 6차: 더 빠르게 · 114차: 영혼 창의 초당 피해도 이것으로
 const HGUARD_MAX = 6; // 81차: 한꺼번에 내려오는 싸우는 치안 천사의 최대 수
 /** 81차: PK를 켜면 칠 수 있게 된 이름 있는 이들 (맞서지 않고 움찔 · 쓰러지면 1분 뒤 그 자리에서 일어난다) */
@@ -1168,6 +1175,7 @@ const HOME_REST = 3;
 const SCRIBE_LOOK: Look = { ...DEMON_MERCHANT_LOOKS[0], cols: { ...DEMON_MERCHANT_LOOKS[0].cols, 1: '#a4a4ae', 3: '#4c5870', 4: '#3e4048', 5: '#2c2c34', 7: '#6a6458', 10: '#efe6d0', 12: '#b8a070', 13: '#8a6a3a' } };
 // 109차 파를로: 전용 몸 — 크림 베이지 정장 · 흰 셔츠 · 갈색 바탕에 푸른 줄 넥타이 · 검은 곱슬머리 · 짙은 콧수염 · 입에 문 담배 (연기는 cigFx)
 const PARLO_LOOK: Look = { sex: 'm', build: 2, skin: 1, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'parlo', cols: { 1: '#c99a72', 2: '#16110e', 3: '#cdbb9c', 4: '#bba98a', 5: '#4a3022', 6: '#2a1a12', 9: '#f2efe6', 10: '#f4f0e8', 11: '#ff6a2a', 12: '#9a7452', 14: '#4a7ab8', 15: '#2a1e18' } };
+const IMADO_LOOK: Look = { sex: 'm', build: 1, skin: 1, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'imado', cols: { 1: '#c8996e', 2: '#2b1f17', 3: '#6b4e33', 4: '#5a4631', 5: '#76573a', 6: '#1a1210', 7: '#6a4428', 9: '#9c8662', 10: '#6e5638', 14: '#8e806c', 15: '#3a2618' } }; // 216차 15층 밀수꾼 이마도 (사용자 그림: 흙빛 겉옷 · 짙은 갈색 천 두 줄 · 가죽 허리띠)
 /** 109차 파를로 담배 끝(불씨)의 자리 — 발 기준, 바라보는 쪽마다 (구운 그림에서 잰 값. 등진 ne · n은 머리 뒤라 반대편을 본떠 짐작) */
 const PARLO_TIP: Record<Dir, [number, number]> = { se: [5, -39], sw: [-2, -37.5], s: [2, -37.5], e: [4.6, -41], w: [-4.8, -38.5], nw: [-5.4, -40.5], ne: [2, -40.5], n: [-2, -40.5] };
 /** 128차 홍콩 부두: 괴이한 싱시(붉은 사자 머리 · 금 비늘 탈 몸 · 초록 테 · 흰 수염) · 로팅(푸른 비늘 · 흰 배) · 다라 · 천국의 왕자(금박 옷 · 남빛 망토) */
@@ -10085,6 +10093,12 @@ export class WorldScene {
         this.walkers.push(w);
         continue;
       }
+      if (v.kind === 'imado') { // 216차 15층 밀수꾼 이마도: 마을 가장자리에 서서 우물 쪽을 흘끔거린다
+        const w = this.makeWalker(IMADO_LOOK, v.i, v.j, 'vendor');
+        w.vend = 'imado'; w.dir = 'se'; w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 99999;
+        this.walkers.push(w);
+        continue;
+      }
       if (v.kind === 'parlo') { // 100차 1층 밀수업자 파를로: 덩치 큰 인간 영혼 — 검은 곱슬머리 · 크림색 폴로 셔츠 · 청바지 (마을 귀퉁이에 서서 손님을 본다)
         const w = this.makeWalker(PARLO_LOOK, v.i, v.j, 'vendor');
         w.vend = 'parlo'; w.dir = 'sw'; w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 99999;
@@ -16204,6 +16218,7 @@ export class WorldScene {
     p.hp -= dmg; p.hurtT = 0.18; this.combatT = 0; this.meHurtAt = this.time;
     if (flag !== 'g') this.hooks.struck?.(); // 207차
     this.hooks.hp(Math.max(0, p.hp), p.maxHp);
+    if (dmg > 0) this.hooks.bodyHit?.({ armed: flag === 'g' || k0 === 'blade' || k0 === 'blunt' || k0 === 'gun', beast: false, dirty: false }, dmg, p.maxHp); // 216차: 거울이 아직 없는 서버 몹 (무기 갈래로만)
     if (p.hp <= 0) this.die('beaten');
   }
   /** 183차: 서버 괴물이 내 권속을 쳤다 — 권속의 체력은 내 기기가 셈한다 (회피 · 피해 감소는 hit()이 권속 몫으로) */
@@ -17120,6 +17135,19 @@ export class WorldScene {
     return false;
   }
   /** 더위 · 추위로 체력이 깎인다 (주사위) — 1 밑으로는 깎지 않는다 · 실제로 깎인 양 */
+  /** 216차: 달리기 · 열병 · 중독으로 천천히 깎이는 체력 — 최대 체력의 floor 아래로는 내리지 않는다 (자리를 비운 사이 죽지 않게) */
+  bodyDrain(n: number, floor: number, col = '#e8c0a0'): number {
+    const p = this.player;
+    if (this.dead || !(n > 0) || !p) return 0;
+    const min = p.maxHp * floor;
+    if (p.hp <= min) return 0;
+    const before = p.hp;
+    p.hp = Math.max(min, p.hp - n);
+    const lost = before - p.hp;
+    if (lost > 0) { this.drainAcc += lost; if (this.drainAcc >= 8) { this.float(p, `-${Math.round(this.drainAcc)}`, col); this.drainAcc = 0; } this.hooks.hp(p.hp, p.maxHp); }
+    return lost;
+  }
+  private drainAcc = 0;
   envHurt(n: number, kind: 'heat' | 'cold') {
     const p = this.player;
     if (this.dead || !(n > 0)) return 0;
@@ -18722,7 +18750,7 @@ export class WorldScene {
     if (w.kind === 'vendor') {
       w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir);
       const hv = (w.vend ?? 'junk') as HellVendor;
-      if (pd.kind === 'look') { this.hooks.say(this.npcName(w), hv === 'butcher' ? L.butcherLook : hv === 'junk' ? L.junkLook : L.hvLook[hv as keyof typeof L.hvLook] ?? L.junkLook, hv === 'parlo' ? 'parlo' : undefined); return; } // 109차: 파를로를 살펴보면 그림과 함께
+      if (pd.kind === 'look') { this.hooks.say(this.npcName(w), hv === 'butcher' ? L.butcherLook : hv === 'junk' ? L.junkLook : L.hvLook[hv as keyof typeof L.hvLook] ?? L.junkLook, hv === 'parlo' ? 'parlo' : hv === 'imado' ? 'imado' : undefined); return; } // 109차: 파를로를 살펴보면 그림과 함께
       this.hooks.vendor(hv);
       return;
     }
@@ -19061,6 +19089,7 @@ export class WorldScene {
     if (w.judge) return 'harden';
     if (w.ferum) return 'ferum';
     if (w.vend === 'parlo') return 'parlo';
+    if (w.vend === 'imado') return 'imado'; // 216차
     if (w.tail?.kind === 'accubus') return 'accubus';
     if (w.noeulAlly || w.kind === 'noeul') return 'noeul';
     const K: Partial<Record<string, PortraitSlot>> = { yellowwing: 'yellow-wing', goatking: 'goat-king', gkwalk: 'goat-king', changer: 'changer', grete: 'grete', clavis: 'clavis', luka: 'luka', tempo: 'tempo', firefly: 'firefly', mollo: 'mollo', nameless: 'nameless', regal: 'regal', starcounter: 'starcounter', talus: 'talus', maskgirl: 'maskgirl', pashar: 'pashar', yunae: 'yunae' };
@@ -19825,6 +19854,7 @@ export class WorldScene {
       if (this.buffHp > 0 && left > 0) { const a = Math.min(this.buffHp, left); this.buffHp -= a; to.hp += a; left -= a; this.hooks.buff?.(this.buffHp); } // 118차: 그다음 비즈니스석 덤 체력
       if (this.joyHp > 0 && left > 0) { const a = Math.min(this.joyHp, left); this.joyHp -= a; to.hp += a; left -= a; this.hooks.joy?.(this.joyHp); } // 139차: 그다음 천국 음식의 임시 체력
       this.hooks.hp(Math.max(0, to.hp), to.maxHp);
+      if (dmg > 0 && from !== to) this.hooks.bodyHit?.(this.hitSort(from), dmg, to.maxHp); // 216차 부상 · 열병
       if (from.gdef && to.hp <= 1) { this.evict(from); return; }
       if (from.hguard && to.hp <= 1) { this.heavenSubdue(from); return; }
       if (to.hp <= 0) { this.die('beaten'); return; }
@@ -21554,7 +21584,7 @@ export class WorldScene {
     if (w.isPlayer) {
       // 양손 무기: 한 번 내려찍는 데 더 오래 걸리지만 훨씬 묵직하다
       const two = !ranged && TWO.has(this.gear.weapon ?? '');
-      w.atkT = ATK_INTERVAL * (two ? 1.6 : 1) * (ranged ? this.gear.rate ?? 1 : 1) * (this.gear.haste ?? 1); // 저격총은 천천히 · 42차 강화 공속
+      w.atkT = ATK_INTERVAL * (two ? 1.6 : 1) * (ranged ? this.gear.rate ?? 1 : 1) * (this.gear.haste ?? 1) * (1 + Math.min(0.1, this.inj216 * 0.2)); // 저격총은 천천히 · 42차 강화 공속 · 216차 부상: 손이 조금 굼뜨다 (최대 +10%)
       this.swingN++; this.lastSwing = this.time; this.lastSwingInt = w.atkT; // 143차: 평타 캔슬 셈 · 다시 붙을 때 쿨타임을 지키는 기준
       if (ranged && !this.hooks.useAmmo()) { this.gear.ranged = false; this.gear.dry = true; w.target = null; w.path = []; this.kite = false; return; } // 31차: 다 쏘면 멈춘다 (예전엔 붙어서 활로 때렸다)
       if (ranged && this.gear.weapon === 'bow' && !this.zone.interior && Math.random() < 0.35) { const tx = tg.x, ty = tg.y; setTimeout(() => this.dropArrow(tx + (Math.random() - 0.5) * 1.4, ty + (Math.random() - 0.5) * 1.4), 380); } // 54차: 쏜 화살 셋에 하나꼴은 땅에 박혀 다시 줍는다
@@ -21805,6 +21835,26 @@ export class WorldScene {
     const here = walkable(this.zone, Math.floor(w.x), Math.floor(w.y));
     return walkable(this.zone, Math.floor(fx), Math.floor(fy)) || (!here && w.isPlayer) ? [fx, fy] : [w.x, w.y];
   }
+  /** 216차 달리기: 누르고 있는 동안 (달릴 수 있는지는 main이 정한다 — 체력 · 부상 · 무게) · 부상의 몫 (걸음 · 손놀림) */
+  private run216 = false;
+  private inj216 = 0;
+  setRun(on: boolean) { this.run216 = on; }
+  setInjury(f: number) { this.inj216 = Math.max(0, f); }
+  hpNow() { return this.player?.hp ?? 0; }
+  hpMax() { return this.player?.maxHp ?? 1; }
+  /** 지금 정말 뛰고 있나 (누르고 있고 · 움직이는 중) */
+  runningNow(): boolean {
+    const p = this.player;
+    return this.run216 && !!p && !this.dead && p.down <= 0 && !p.climb && !this.riding && !this.leaping && (p.path.length > 0 || this.keyDir.on);
+  }
+  /** 216차: 나를 친 이의 갈래 — 무기를 들었나 (부상) · 벌레와 짐승인가 · 더러운 악마인가 (열병) */
+  private hitSort(from: Walker): { armed: boolean; beast: boolean; dirty: boolean } {
+    if (from.mdef) { const k = from.mdef.key, wp = from.mdef.weapon; return { armed: !!wp && wp !== 'ledger', beast: BEAST216.has(k), dirty: DIRTY216.has(k) }; }
+    if (from.fb || from.gdef || from.hguard) return { armed: true, beast: false, dirty: false };
+    if (from.kind === 'dog') return { armed: false, beast: true, dirty: false };
+    if (from.kind === 'goat') return { armed: false, beast: true, dirty: false };
+    return { armed: !!from.weapon, beast: false, dirty: false };
+  }
   /** 걷는 빠르기 (칸/초) — 59차: 곧장 다가설 때(closeIn)도 같은 빠르기를 쓰게 따로 뺐다 */
   private moveSpeed(w: Walker) {
     let speed = w.speed;
@@ -21826,6 +21876,8 @@ export class WorldScene {
     if (!w.isPlayer && w.target === this.player && this.kite && w.flee <= 0) speed *= 1.25; // 49차: 쏘며 물러나는 나를 쫓는 것들은 조금 더 빨리 따라붙는다 (그냥 달아나면 여전히 산다)
     if (w.slowT && w.slowT > 0) speed *= 0.5;
     if (w.isPlayer && this.gasT > 0) speed *= 0.72; // 167차 최루가스 속
+    if (w.isPlayer && this.runningNow()) speed *= RUN_MUL; // 216차 달리기 (누르고 있는 동안)
+    if (w.isPlayer && this.inj216 > 0) speed *= 1 - Math.min(0.15, this.inj216 * 0.3); // 216차 부상: 걸음이 조금 무겁다 (최대 −15%)
     return speed;
   }
   private stepWalker(w: Walker, dt: number) {
@@ -22100,7 +22152,7 @@ export class WorldScene {
       if (!w.isPlayer && !moving && !w.act && w.down <= 0 && w.cs?.counts.gest) { w.gestT = (w.gestT ?? 3 + Math.random() * 5) - dt; if (w.gestT <= 0) { w.act = { anim: 'gest', t: 0 }; w.gestT = 7 + Math.random() * 9; } }
       if (!w.isPlayer && w.down <= 0 && !w.mirror && !w.rmerc) this.think(w, moving, dt, nf);
       if (w.sprite.destroyed) continue;
-      w.anim = moving && !w.drift ? w.anim + (w.mirror || w.rmerc ? Math.min(((w.mirror ? w.mirror.vel : w.rmerc!.vel) ?? 0) * dt, 4.5 * dt) : dt * (w.flee > 0 ? 1.9 : w.speed)) * 8.5 * (w.isPlayer ? Math.max(0.35, this.load.speed) : 1) : 0; // 174차: 거울(서버 · 방장의 몹 · 경비병 · NPC)은 실제로 옮긴 거리만큼 발을 옮긴다 — 서 있는 경비병(빠르기 0)을 서버가 움직이면 발이 멈춘 채 미끄러졌다 // 55차: 떠 다니는 이는 걷지 않는다 // 48차: 무거우면 발걸음도 느리다 (미끄러지지 않게)
+      w.anim = moving && !w.drift ? w.anim + (w.mirror || w.rmerc ? Math.min(((w.mirror ? w.mirror.vel : w.rmerc!.vel) ?? 0) * dt, 4.5 * dt) : dt * (w.flee > 0 ? 1.9 : w.speed)) * 8.5 * (w.isPlayer ? Math.max(0.35, this.load.speed) * (this.runningNow() ? RUN_MUL : 1) : 1) : 0; // 174차: 거울(서버 · 방장의 몹 · 경비병 · NPC)은 실제로 옮긴 거리만큼 발을 옮긴다 — 서 있는 경비병(빠르기 0)을 서버가 움직이면 발이 멈춘 채 미끄러졌다 // 55차: 떠 다니는 이는 걷지 않는다 // 48차: 무거우면 발걸음도 느리다 (미끄러지지 않게)
       this.pose(w, moving && !w.drift, dt);
       if (w.isPlayer && this.load.crawl && !w.act && w.down <= 0 && !this.dead && !w.fly) { // 48차: 누운 그림 대신 짐에 짓눌려 허리를 숙이고 끌듯이 걷는다
         const lean = /e/.test(w.dir) ? 0.2 : /w/.test(w.dir) ? -0.2 : 0;

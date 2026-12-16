@@ -59,6 +59,10 @@ export interface ItemDef {
   smug?: 'hell' | 'real';
   /** 30차 템브라 강화: '+n' 단계와 바탕 물건 (강화한 것은 'hsword+4' 같은 열쇠로 따로 쌓인다) */
   enh?: number; base?: string;
+  /** 216차 생존 능력 (입고 있으면): 열기 피해 −N · 15층 갈증 금이 번지는 시간 +N · 열병 · 중독에 걸릴 확률 −N · 달릴 때 체력 소모 −N */
+  heatRes?: number; thirstSlow?: number; sickRes?: number; runEff?: number;
+  /** 216차 치료: 부상을 N만큼 덜어 준다 (일반 음식으로는 낫지 않는다) · 열병 · 중독을 낫게 한다 · 오염된 물 (마시면 중독) */
+  injHeal?: number; cure?: 'ill' | 'poison'; foul?: boolean;
   dr?: number; // 피해 감소 (17차: 방어력은 회피만 올린다. 피해를 줄이는 건 이 값이 있는 물건뿐)
   floor?: number; // 20차: 지옥 그 층의 괴물만 떨어뜨리는 고유 물건 (가게에서 팔지 않는다)
   /** 31차: 유황새(황혼)가 이 층들에서만 판다 (없으면 모든 층 — 기본적이거나 약한 공통 장비). 그 층 괴물도 가끔 떨어뜨린다 */
@@ -153,7 +157,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'pfeed_nuts', cat: 'goods', price: 140, heal: 140, use: 'birdfeed', city: 'nyc', kg: 0.1, name: { ko: '꿀땅콩 봉지', th: 'ถั่วเคลือบน้ำผึ้งถุง', en: 'Honey-roasted nuts' } },
   { key: 'bagel', cat: 'goods', price: 157.5, heal: 157, city: 'nyc', kg: 0.15, name: { ko: '크림치즈 베이글', th: 'เบเกิลครีมชีส', en: 'Bagel with cream cheese' } },
   { key: 'hotdog', cat: 'goods', price: 140, heal: 140, city: 'nyc', kg: 0.15, name: { ko: '노점 핫도그', th: 'ฮอทด็อกรถเข็น', en: 'Street-cart hot dog' } },
-  { key: 'bandage', cat: 'goods', price: 45, heal: 120, name: { ko: '붕대', th: 'ผ้าพันแผล', en: 'Bandage' } },
+  { key: 'bandage', cat: 'goods', price: 45, heal: 120, injHeal: 0.1, name: { ko: '붕대', th: 'ผ้าพันแผล', en: 'Bandage' } },
   // 무기 — 26차: 공격력은 좁은 폭(3~12)에 모으고(나중에 강화로 키운다), 값은 현실 값을 따른다. 파는 곳은 겹치지 않게 나눈다
   //  우주새: 식칼 · 단검 · 한손검 · 장검 · 대검 · 츠바이핸더 · 장인 장검 · 활 · 권총 · 저격총 셋
   //  잡화점·철물점(tools): 망치 · 낫 · 쇠파이프 · 쇠지렛대 · 삽 · 손도끼 · 파이프 렌치 · 마체테 · 볼트 커터 · 오함마 · 소방도끼
@@ -248,13 +252,14 @@ export const ITEMS: ItemDef[] = [
   { key: 'plaster', cat: 'goods', price: 25, heal: 30, store: 'mart', name: { ko: '반창고', th: 'พลาสเตอร์ยา', en: 'Plasters' } },
   { key: 'painkiller', cat: 'goods', price: 30, heal: 60, store: 'pharmacy', name: { ko: '진통제', th: 'ยาแก้ปวด', en: 'Painkillers' } },
   { key: 'saline', cat: 'goods', price: 20, heal: 25, store: 'pharmacy', name: { ko: '전해질 음료', th: 'เกลือแร่', en: 'Rehydration salts' } },
-  { key: 'firstaid', cat: 'goods', price: 250, heal: 300, store: 'pharmacy', name: { ko: '구급상자', th: 'ชุดปฐมพยาบาล', en: 'First-aid kit' } },
+  { key: 'firstaid', cat: 'goods', price: 250, heal: 300, injHeal: 0.2, store: 'pharmacy', name: { ko: '구급상자', th: 'ชุดปฐมพยาบาล', en: 'First-aid kit' } },
   { key: 'padthai', cat: 'goods', price: 60, heal: 150, store: 'food', now: true, name: { ko: '팟타이', th: 'ผัดไทย', en: 'Pad thai' } },
   { key: 'khaoman', cat: 'goods', price: 50, heal: 130, store: 'food', now: true, name: { ko: '카오만까이', th: 'ข้าวมันไก่', en: 'Chicken rice' } },
   { key: 'noodlesoup', cat: 'goods', price: 50, heal: 120, store: 'food', now: true, name: { ko: '국수', th: 'ก๋วยเตี๋ยว', en: 'Noodle soup' } },
   { key: 'coffee', cat: 'goods', price: 65, heal: 35, store: 'cafe', now: true, name: { ko: '커피', th: 'กาแฟ', en: 'Coffee' } },
   // 154차 각성: 마시면(먹으면) 피로가 절반만 쌓인다 — 커피 · 에너지 드링크 10분 · 각성제 20분 (main FAT_SLOW)
   { key: 'energydrink', cat: 'goods', price: 15, heal: 20, store: 'mart', name: { ko: '에너지 드링크', th: 'เครื่องดื่มชูกำลัง', en: 'Energy drink' } },
+  { key: 'coldmed', cat: 'goods', price: 35, heal: 20, cure: 'ill', store: 'pharmacy', icon: 'painkiller', name: { ko: '감기약', th: 'ยาแก้หวัดลดไข้', en: 'Cold & fever tablets' } }, // 216차 열병을 낫게 한다
   { key: 'stimpill', cat: 'goods', price: 60, heal: 10, store: 'pharmacy', name: { ko: '각성제', th: 'ยาเม็ดคาเฟอีน', en: 'Stimulant pills' } },
   // 211차: 카페의 커피 세 가지 (에스프레소 · 아메리카노 · 라테) — 마시면 한동안 피로가 절반만 쌓인다 (AWAKE_MIN)
   { key: 'espresso', cat: 'goods', price: 55, heal: 30, store: 'cafe', now: true, name: { ko: '에스프레소', th: 'เอสเปรสโซ', en: 'Espresso' } },
@@ -406,9 +411,11 @@ export const ITEMS: ItemDef[] = [
   // 206차 15층 갈라진 우물터: 물은 찬샘만 판다 (하루 한 병) · 우물 바닥물은 두레박메기의 물통이 터질 때 수십 개 · 들판 악마가 아주 드물게
   { key: 'dregwater', cat: 'goods', price: 160, heal: 1150, hell: true, floor: 15, store: 'drop', icon: 'water', name: { ko: '우물 바닥물', th: 'น้ำก้นบ่อ', en: 'Well-bottom water' } },
   { key: 'chansaemwater', cat: 'goods', price: 2400, heal: 3200, hell: true, floor: 15, store: 'chansaem', icon: 'water', name: { ko: '찬샘물', th: 'น้ำจากตาน้ำเย็น', en: 'Cold-spring water' } },
+  { key: 'dewshirt', cat: 'armor', price: 900_000, def: 3, hell: true, floor: 15, store: 'drop', clothes: { part: 'top', col: '#9ab4b6' }, icon: 'tee', tint: '#9ab4b6', heatRes: 0.3, thirstSlow: 0.2, name: { ko: '응로복', th: 'เสื้อน้ำค้างเกาะ', en: 'Dewbound shirt' } }, // 216차 15층 드문 상의 (凝露服 · 이슬이 맺힌 듯 엷은 회청빛)
+  { key: 'foulwater', cat: 'goods', price: 40, heal: 300, hell: true, floor: 15, store: 'drop', icon: 'water', tint: '#8a9a5a', foul: true, name: { ko: '오염된 물', th: 'น้ำปนเปื้อน', en: 'Fouled water' } }, // 216차 15층: 갈증은 풀리지만 1분 동안 중독
   { key: 'saltcrust', cat: 'goods', price: 150, heal: 1800, hell: true, floor: 15, store: 'drop', icon: 'cake', name: { ko: '소금 앉은 마른 떡', th: 'ขนมแห้งเกาะเกลือ', en: 'Salt-crusted dry cake' } },
   { key: 'sawpail', cat: 'weapon', price: 2_700_000, atk: 20, two: true, hell: true, floor: 15, store: 'drop', sprite: 'maul', icon: 'maul', wtint: '#4a3a2a#c8d8e0', name: { ko: '톱니 두레', th: 'ถังตักฟันเลื่อย', en: 'Saw-toothed pail' } },
-  { key: 'dripring', cat: 'armor', price: 900_000, def: 3, wear: 'ring', hell: true, floor: 15, store: 'drop', icon: 'ring', tint: '#9ad8e8', name: { ko: '마르지 않는 이슬 반지', th: 'แหวนน้ำค้างไม่เหือด', en: 'Ring of the never-drying dew' } },
+  { key: 'dripring', cat: 'armor', price: 900_000, def: 3, wear: 'ring', thirstSlow: 0.15, hell: true, floor: 15, store: 'drop', icon: 'ring', tint: '#9ad8e8', name: { ko: '마르지 않는 이슬 반지', th: 'แหวนน้ำค้างไม่เหือด', en: 'Ring of the never-drying dew' } },
   { key: 'fallenstar', cat: 'armor', price: 780_000, def: 6, wear: 'neck', hell: true, floor: 13, store: 'drop', icon: 'amulet', tint: '#c8d0ff', name: { ko: '떨어진 별 조각', th: 'เศษดาวที่ร่วงหล่น', en: 'Shard of a fallen star' } },
   // 214차 서큐버스의 레오타드: 서큐버스 곁에서 444번 쉬면 선물로 (어느 층의 서큐버스든 · 444번마다, 지니고 있지 않으면) — 여성만 · 몸에 붙는 진홍 공단 레오타드와 비치는 검은 스타킹 · 춤
   { key: 'succleotard', cat: 'armor', price: 4_440, def: 6, kg: 0.3, hell: true, store: 'gift', keep: true, femOnly: true, dance: true, one: true, wearAs: 'leotard', clothes: { part: 'top', col: '#5e0a1c', legs: '#141018' }, icon: 'leotard', tint: '#5e0a1c', name: { ko: '서큐버스의 레오타드', th: 'ชุดลีโอตาร์ดของซัคคิวบัส', en: "Succubus's Leotard" } },
@@ -536,8 +543,10 @@ export const ITEMS: ItemDef[] = [
   // 22차 지옥 휴게소: 물장수 · 약장수 · 무기상(원거리)
   { key: 'hmurky', cat: 'goods', price: 2, heal: 40, hell: true, store: 'hwater', icon: 'water', name: { ko: '탁한 물', th: 'น้ำขุ่น', en: 'Murky water' } },
   { key: 'hboiled', cat: 'goods', price: 6, heal: 130, hell: true, store: 'hwater', icon: 'water', name: { ko: '끓인 강물', th: 'น้ำแม่น้ำต้มสุก', en: 'Boiled river water' } }, // 78차: 같은 값이면 같은 회복 (망각의 물 · 재떡과 맞춤)
-  { key: 'hsalve', cat: 'goods', price: 12, heal: 180, hell: true, store: 'hmed', icon: 'bandage', name: { ko: '유황 연고', th: 'ขี้ผึ้งกำมะถัน', en: 'Sulfur salve' } },
-  { key: 'hstitch', cat: 'goods', price: 28, heal: 360, hell: true, store: 'hmed', icon: 'bandage', name: { ko: '망자의 실 꿰매기', th: 'ด้ายเย็บของผู้ตาย', en: 'Dead man’s stitches' } },
+  { key: 'hsalve', cat: 'goods', price: 12, heal: 180, injHeal: 0.15, hell: true, store: 'hmed', icon: 'bandage', name: { ko: '유황 연고', th: 'ขี้ผึ้งกำมะถัน', en: 'Sulfur salve' } },
+  { key: 'hstitch', cat: 'goods', price: 28, heal: 360, injHeal: 0.35, hell: true, store: 'hmed', icon: 'bandage', name: { ko: '망자의 실 꿰매기', th: 'ด้ายเย็บของผู้ตาย', en: 'Dead man’s stitches' } },
+  { key: 'hfeverbrew', cat: 'goods', price: 90, heal: 60, cure: 'ill', hell: true, store: 'hmed', icon: 'painkiller', name: { ko: '해열 탕약', th: 'ยาต้มแก้ไข้', en: 'Fever-breaking brew' } }, // 216차 열병을 낫게 한다
+  { key: 'hantidote', cat: 'goods', price: 120, heal: 40, cure: 'poison', hell: true, store: 'hmed', icon: 'painkiller', name: { ko: '뱀이빨 해독제', th: 'ยาแก้พิษเขี้ยวงู', en: 'Snake-fang antidote' } }, // 216차 중독을 푼다
   { key: 'hbitter', cat: 'goods', price: 60, heal: 700, hell: true, store: 'hmed', icon: 'painkiller', name: { ko: '쓴 약 한 병', th: 'ยาขมหนึ่งขวด', en: 'Vial of bitter cure' } },
   // 211차 지옥의 피로 방지 (마을이 있는 층의 장사꾼만): 지옥 커피 — 유황새의 황혼 · 지옥 에너지 드링크 — 물장수 · 수면방해제 — 약장수
   { key: 'hcoffee', cat: 'goods', price: 20, heal: 80, hell: true, name: { ko: '지옥 커피', th: 'กาแฟนรก', en: 'Hell coffee' } },
@@ -613,7 +622,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'sealplate', cat: 'armor', price: 18_000, def: 12, hell: true, sale: [3], sprite: 'platecoat', icon: 'platecoat', tint: '#6a1414', name: { ko: '봉랍 판금 장의', th: 'ชุดเกราะแผ่นครั่งประทับ', en: 'Sealing-wax plate robe' } },
   { key: 'slagplate', cat: 'armor', price: 32_000, def: 13, hell: true, sale: [4], sprite: 'platecoat', icon: 'platecoat', tint: '#3a2a22', name: { ko: '쇳물 판금 갑주', th: 'ชุดเกราะแผ่นน้ำเหล็ก', en: 'Slag plate armor' } },
   { key: 'thornplate', cat: 'armor', price: 144_000, def: 15, hell: true, floor: 4, store: 'drop', sprite: 'platecoat', icon: 'platecoat', tint: '#1e1a1a', name: { ko: '가시 기사의 장갑', th: 'เกราะอัศวินหนาม', en: "Thorn knight's plate" } },
-  { key: 'blackmask', cat: 'armor', price: 18450, def: 1, hell: true, store: 'maskgirl', sprite: 'mask', icon: 'blackmask', cross: true, steal: 0.02, name: { ko: '검은 마스크', th: 'หน้ากากผ้าสีดำ', en: 'Black mask' } },
+  { key: 'blackmask', cat: 'armor', price: 18450, def: 1, hell: true, store: 'maskgirl', sprite: 'mask', icon: 'blackmask', cross: true, steal: 0.02, sickRes: 0.25, name: { ko: '검은 마스크', th: 'หน้ากากผ้าสีดำ', en: 'Black mask' } },
   { key: 'flamer', cat: 'weapon', price: 99999, atk: 22, ranged: true, note: 'fuel', hell: true, store: 'maskgirl', name: { ko: '화염방사기', th: 'เครื่องพ่นไฟ', en: 'Flamethrower' } },
 ];
 /**
@@ -841,7 +850,7 @@ export function menuFor(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 
 export const STORES: Record<'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept' | 'antique' | 'clothes' | 'jewel', { key: string; price: number }[]> = {
   clothes: ITEMS.filter((x) => x.store === 'clothes').map((x) => ({ key: x.key, price: x.price })), // 56차 옷 가게
   mart: [{ key: 'water', price: 10 }, { key: 'cola', price: 17 }, { key: 'energydrink', price: 15 }, { key: 'noodle', price: 15 }, { key: 'ricebox', price: 39 }, { key: 'chips', price: 30 }, { key: 'choco', price: 35 }, { key: 'plaster', price: 25 }, { key: 'umbrella', price: 200 }],
-  pharmacy: [{ key: 'painkiller', price: 30 }, { key: 'bandage', price: 45 }, { key: 'saline', price: 20 }, { key: 'stimpill', price: 60 }, { key: 'firstaid', price: 250 }, { key: 'water', price: 10 }],
+  pharmacy: [{ key: 'painkiller', price: 30 }, { key: 'bandage', price: 45 }, { key: 'coldmed', price: 35 }, { key: 'saline', price: 20 }, { key: 'stimpill', price: 60 }, { key: 'firstaid', price: 250 }, { key: 'water', price: 10 }],
   food: [{ key: 'padthai', price: 60 }, { key: 'khaoman', price: 50 }, { key: 'noodlesoup', price: 50 }, { key: 'water', price: 10 }],
   cafe: [{ key: 'espresso', price: 55 }, { key: 'americano', price: 65 }, { key: 'latte', price: 75 }, { key: 'thaitea', price: 45 }, { key: 'cake', price: 80 }, { key: 'water', price: 10 }],
   // 17차: 우주새와 다른 무기를 파는 거리 상인
@@ -884,6 +893,16 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
   else if (it.clothes) parts.push(({ ko: it.clothes.part === 'top' ? '입으면 윗옷이 바뀐다' : '입으면 바지가 바뀐다', th: it.clothes.part === 'top' ? 'ใส่แล้วเปลี่ยนเสื้อ' : 'ใส่แล้วเปลี่ยนกางเกง', en: it.clothes.part === 'top' ? 'Changes your top when worn' : 'Changes your trousers when worn' } as Record<Lang, string>)[l]);
   if (it.carry) parts.push(({ ko: '가지고 있으면 무게 한도 +{n}', th: 'มีติดตัวแล้วรับน้ำหนักได้ +{n}', en: 'Carry limit +{n} while you have it' } as Record<Lang, string>)[l].replace('{n}', String(it.carry))); // 54차
   if (it.slow) parts.push(({ ko: '걸음이 {n}% 느려진다', th: 'เดินช้าลง {n}%', en: 'Walk {n}% slower' } as Record<Lang, string>)[l].replace('{n}', String(Math.round(it.slow * 100))));
+  // 216차 생존 능력 · 치료
+  { const pc = (v: number) => String(Math.round(v * 100));
+    if (it.heatRes) parts.push(({ ko: '열기 피해 −{n}%', th: 'ความเสียหายจากความร้อน −{n}%', en: 'Heat damage −{n}%' } as Record<Lang, string>)[l].replace('{n}', pc(it.heatRes)));
+    if (it.thirstSlow) parts.push(({ ko: '15층 갈증 금이 {n}% 더디게 번진다', th: 'รอยแตกกระหายน้ำชั้น 15 ลามช้าลง {n}%', en: 'Floor 15 thirst cracks spread {n}% slower' } as Record<Lang, string>)[l].replace('{n}', pc(it.thirstSlow)));
+    if (it.sickRes) parts.push(({ ko: '열병 · 중독에 걸릴 확률 −{n}%', th: 'โอกาสเป็นไข้ · พิษ −{n}%', en: 'Fever · poison chance −{n}%' } as Record<Lang, string>)[l].replace('{n}', pc(it.sickRes)));
+    if (it.runEff) parts.push(({ ko: '달릴 때 체력 소모 −{n}%', th: 'วิ่งแล้วเสียพลังน้อยลง −{n}%', en: 'Running drains {n}% less HP' } as Record<Lang, string>)[l].replace('{n}', pc(it.runEff)));
+    if (it.injHeal) parts.push(({ ko: '부상 −{n}%', th: 'บาดเจ็บ −{n}%', en: 'Injury −{n}%' } as Record<Lang, string>)[l].replace('{n}', pc(it.injHeal)));
+    if (it.cure === 'ill') parts.push(({ ko: '열병을 낫게 한다', th: 'รักษาไข้', en: 'Cures fever' } as Record<Lang, string>)[l]);
+    if (it.cure === 'poison') parts.push(({ ko: '중독을 푼다', th: 'ถอนพิษ', en: 'Cures poison' } as Record<Lang, string>)[l]);
+    if (it.foul) parts.push(({ ko: '갈증은 풀리지만 1분 동안 중독된다', th: 'ดับกระหายได้ แต่ติดพิษ 1 นาที', en: 'Quenches thirst, but poisons you for 1 min' } as Record<Lang, string>)[l]); }
   if (it.haste) parts.push(({ ko: '공격 속도 +{n}%', th: 'ความเร็วโจมตี +{n}%', en: 'Attack speed +{n}%' } as Record<Lang, string>)[l].replace('{n}', String(Math.round(it.haste * 100)))); // 79차
   if (it.enhW) parts.push((it.enh ? ({ ko: '쓰고 있으면 가방 무게 −{n}', th: 'สวมอยู่แล้วกระเป๋าเบาลง −{n}', en: 'While worn, bag weight −{n}' } as Record<Lang, string>)[l].replace('{n}', String(-it.enhW * it.enh)) : ({ ko: '무게 0 · 강화할 때마다 쓰고 있으면 가방 무게 −{n}', th: 'น้ำหนัก 0 · ตีบวกแต่ละขั้น สวมแล้วกระเป๋าเบาลง −{n}', en: 'Weightless · each upgrade lightens your bag by {n} while worn' } as Record<Lang, string>)[l].replace('{n}', String(-it.enhW))));
   if (it.sprite === 'skirt') parts.push(({ ko: '입으면 치마가 보인다 (긴 겉옷을 걸치면 가려진다)', th: 'ใส่แล้วเห็นกระโปรง (เสื้อคลุมยาวจะบังไว้)', en: 'Shows as a skirt (hidden under long coats)' } as Record<Lang, string>)[l]);
@@ -2401,7 +2420,7 @@ const NOT_FOOD = new Set(['bandage', 'hbandage', 'plaster', 'painkiller', 'first
 export type ArmorMat = 'cloth' | 'leather' | 'chain' | 'plate';
 const MAT_KEY: Record<string, ArmorMat> = {
   // 천: 옷 · 가운 · 외투 · 망토 · 장갑 · 치마 · 모자
-  stabshirt: 'cloth', trenchcoat: 'cloth', labcoat: 'cloth', raincoatlong: 'cloth', hjeoksam: 'cloth', hpants: 'cloth', workpants: 'cloth', gloves: 'cloth', blankcloak: 'cloth', butlercoat: 'cloth', parchmentrobe: 'cloth', inkshirt: 'cloth', starsilk: 'cloth', jailcoat: 'cloth', threadmail: 'cloth',
+  dewshirt: 'cloth', stabshirt: 'cloth', trenchcoat: 'cloth', labcoat: 'cloth', raincoatlong: 'cloth', hjeoksam: 'cloth', hpants: 'cloth', workpants: 'cloth', gloves: 'cloth', blankcloak: 'cloth', butlercoat: 'cloth', parchmentrobe: 'cloth', inkshirt: 'cloth', starsilk: 'cloth', jailcoat: 'cloth', threadmail: 'cloth',
   h10skirt: 'cloth', h11feathercap: 'cloth', hvrobe: 'cloth', hvjeoksam: 'cloth', blanket: 'cloth', poncho: 'cloth', wrapcoat: 'cloth', hshroud: 'cloth', hfeather: 'cloth', hvshawl: 'cloth', hvgloves: 'cloth', hvsandals: 'cloth', starcloak: 'cloth', blackmask: 'cloth', tacpants: 'cloth',
   // 가죽: 가죽옷 · 조끼 · 장화 · 짐승 가죽 · 뼈와 도자기 가면처럼 가벼운 굳은 것
   jacket: 'leather', leathercoat: 'leather', hvest: 'leather', ashhidecoat: 'leather', sealvest: 'leather', bloodvest: 'leather', ashshell: 'leather', ashpants: 'leather', bogpants: 'leather', bogboots: 'leather', banquetboots: 'leather', waxpants: 'leather', slagpants: 'leather', mossboots: 'leather', hboots: 'leather', boots: 'leather', tacboots: 'leather', tacgloves: 'leather',
@@ -2462,7 +2481,7 @@ export const FLOOR_LOOT: Record<number, [string, number][]> = {
   12: [['royalcrumb', 8], ['gildedplate', 0.26], ['usurperblade', 0.24], ['nationseal', 0.18], ['gildedboots', 0.26]], // 124차 신발
   13: [['starcrust', 8], ['abysscore', 0.8], ['abyssmail', 0.24], ['voidsaber', 0.22], ['fallenstar', 0.16], ['starsilk', 0.28]],
   14: [['burntcrust', 8], ['halfloaf', 7], ['twinmoon', 0.2], ['halfmoonpendant', 0.16]],
-  15: [['saltcrust', 8], ['dregwater', 1.2], ['sawpail', 0.2], ['dripring', 0.15]], // 206차 15층: 물은 아주 드물게 // 147차 14층 반쪽빵 골목 (반쪽빵은 괴물이 따로 떨군다) // 122차 상의
+  15: [['saltcrust', 8], ['dregwater', 1.2], ['foulwater', 1.6], ['sawpail', 0.2], ['dripring', 0.15], ['dewshirt', 0.18]], // 216차 오염된 물 · 응로복 // 206차 15층: 물은 아주 드물게 // 147차 14층 반쪽빵 골목 (반쪽빵은 괴물이 따로 떨군다) // 122차 상의
 };
 /** 25차: 깊을수록 무기·방어구가 잘 나온다 (층마다 장비 무게 +35%) */
 const gearW = (k: string, w: number, f: number) => { const it = ITEMS.find((x) => x.key === k); return it && (it.atk || it.def) ? w * (1 + 0.35 * (f - 1)) : w; };

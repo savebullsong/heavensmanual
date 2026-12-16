@@ -87,5 +87,5 @@ export function tempBand(T: number): TempBand {
 export const tempText = (T: number) => `${Math.round(T) < 0 ? '−' : ''}${Math.abs(Math.round(T))}°C`;
 
 /** 마실 것 (끼니마다 물 하나 · 탈수를 푼다) — 맹물 쪽(갈증에 마시고 몸에 뿌린다)은 WATERISH */
-export const DRINK = new Set(['water', 'cola', 'energydrink', 'saline', 'coffee', 'espresso', 'americano', 'latte', 'hcoffee', 'henergy', 'cafecreme', 'thaitea', 'matcha', 'lassi', 'hkmilktea', 'lemontea', 'bananamilk', 'bubbletea', 'lethe', 'ethwater', 'hmurky', 'hboiled', 'bogroot', 'lanternwine', 'milkhoney', 'hnectar', 'dregwater', 'chansaemwater']); // 206차 15층 우물 바닥물 · 찬샘물
-export const WATERISH = new Set(['water', 'saline', 'hmurky', 'hboiled', 'lethe', 'ethwater', 'bogroot', 'dregwater', 'chansaemwater']);
+export const DRINK = new Set(['water', 'cola', 'energydrink', 'saline', 'coffee', 'espresso', 'americano', 'latte', 'hcoffee', 'henergy', 'cafecreme', 'thaitea', 'matcha', 'lassi', 'hkmilktea', 'lemontea', 'bananamilk', 'bubbletea', 'lethe', 'ethwater', 'hmurky', 'hboiled', 'bogroot', 'lanternwine', 'milkhoney', 'hnectar', 'dregwater', 'foulwater', 'chansaemwater']); // 206차 15층 우물 바닥물 · 찬샘물
+export const WATERISH = new Set(['water', 'saline', 'hmurky', 'hboiled', 'lethe', 'ethwater', 'bogroot', 'dregwater', 'foulwater', 'chansaemwater']);

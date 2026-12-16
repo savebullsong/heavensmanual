@@ -1391,6 +1391,16 @@ export function hellZone(floor: number, site?: number): Zone {
     vendors.push({ i: sucAt[0], j: sucAt[1], kind: 'succubus' });
     if (inV(sucAt[0] - 1, sucAt[1] - 1, 1) && !taken(sucAt[0] - 1, sucAt[1] - 1)) props.push({ i: sucAt[0] - 1, j: sucAt[1] - 1, kind: 'tent' });
   }
+  // 216차 15층 밀수꾼 이마도: 마을 가장자리 (난수를 쓰지 않는 자리 찾기 — 다른 것들의 자리가 바뀌지 않게)
+  if (WELL) {
+    let best: [number, number] | null = null;
+    for (let rr = 4; rr <= VR - 2 && !best; rr++) for (let k = 0; k < 24 && !best; k++) {
+      const a = Math.PI * 0.25 + (k / 24) * Math.PI * 2, i = Math.round(C.i + Math.cos(a) * rr), j = Math.round(C.j + Math.sin(a) * rr);
+      if (!inV(i, j, 1) || taken(i, j) || Math.abs(i - door.i) + Math.abs(j - door.j) < 3 || vendors.some((v) => Math.abs(v.i - i) + Math.abs(v.j - j) < 3) || hidden(i, j)) continue;
+      best = [i, j];
+    }
+    if (best) vendors.push({ i: best[0], j: best[1], kind: 'imado' });
+  }
   // 앉거나 누운 영혼들: 모닥불 둘레와 좌판 앞, 담 밑 (1층 많이 · 깊을수록 지쳐 누운 이가 많다)
   const souls: { i: number; j: number; pose: 'sit' | 'lie' | 'stand'; d: number; pray?: boolean }[] = [];
   const idol = buildings.find((b) => b.hk === 'idol')!;
