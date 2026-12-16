@@ -7532,6 +7532,11 @@ export class WorldScene {
     }
   }
   /** 52차 손님: 방장이 보낸 일 — 몹의 말풍선 · 필드 보스 예고 · 소매치기 */
+  /** 처치 몫(lx: 공적 · 경험치 · 필드 보스) · 습격 기여(lr) — 213차: 끊긴 동안 받은 몫도 돌아와 이 길로 */
+  private rewardEv(ev: Record<string, unknown>) {
+    if (ev.e === 'lr') { this.raidReward(Math.max(0, Math.min(1e6, Number(ev.c) || 0)), Math.max(1, Math.min(200, Number(ev.m) || 1)), Math.max(0.01, Math.min(1, Number(ev.s) || 1))); return; }
+    if (typeof ev.b === 'string' && this.hooks.bossClaim && !this.hooks.bossClaim(ev.b.slice(0, 40), String(ev.kid ?? '').slice(0, 60))) return; const sv = Math.max(0.01, Math.min(1, Number(ev.s) || 1)), k = String(ev.k ?? ''); if (k === 'hellMonster') this.hooks.deed('hellMonster', { floor: Math.max(1, Math.min(200, Number(ev.m) || 1)), ...(sv < 0.995 ? { share: sv } : {}) }); else if (k && k in DEED_TABLE) this.hooks.deed(k as DeedKey); if (ev.fb) this.hooks.fbossDown(String(ev.fb), true);
+  }
   mobEvent(host: string, ev: Record<string, unknown>) {
     if (!this.srvFrom(host) && (this.netRole !== 'guest' || host !== this.netHost)) return; // 144차: 서버의 나눔 · 줍기 · 경험치는 역할과 상관없이
     const id = Number(ev.id) || 0;
@@ -7544,9 +7549,9 @@ export class WorldScene {
     if (this.srvFrom(host) && ev.e === 'fbn') { this.srvFbNews(String(ev.k ?? ''), String(ev.a ?? ''), Number(ev.x) / 100, Number(ev.y) / 100); return; } // 166차 4-5b
     if (this.srvFrom(host) && ev.e === 'rov') { if (this.zone.hell) this.hooks.notice(t().raidOver); return; } // 2-2b(5) 서버의 습격이 끝났다 (증원이 다 쓸었다)
     if (this.srvFrom(host) && ev.e === 'tal') { if (m) this.talusShotAt(m); return; } // 2-2b(5) 서버의 탈루스가 쐈다 (쓰러뜨림은 서버의 mk) // 144차 2-2b: 서버 층주의 일
-    if (ev.e === 'lx' && ev.to === this.myNetId && !this.dead) { if (typeof ev.b === 'string' && this.hooks.bossClaim && !this.hooks.bossClaim(ev.b.slice(0, 40), String(ev.kid ?? '').slice(0, 60))) return; const sv = Math.max(0.01, Math.min(1, Number(ev.s) || 1)), k = String(ev.k ?? ''); if (k === 'hellMonster') this.hooks.deed('hellMonster', { floor: Math.max(1, Math.min(200, Number(ev.m) || 1)), ...(sv < 0.995 ? { share: sv } : {}) }); else if (k && k in DEED_TABLE) this.hooks.deed(k as DeedKey); if (ev.fb) this.hooks.fbossDown(String(ev.fb), true); return; }
+    if (ev.e === 'lx' && ev.to === this.myNetId && !this.dead) { this.rewardEv(ev); return; }
     if (ev.e === 'rx') { const f = this.zone.hell?.floor; if (f && this.raid && Number(ev.c) === this.raidCycle(f)) this.endRaidEarly(f, false); return; } // 139차: 방장 기기에서 습격이 일찍 끝났다
-    if (ev.e === 'lr' && ev.to === this.myNetId && !this.dead) { this.raidReward(Math.max(0, Math.min(1e6, Number(ev.c) || 0)), Math.max(1, Math.min(200, Number(ev.m) || 1)), Math.max(0.01, Math.min(1, Number(ev.s) || 1))); return; }
+    if (ev.e === 'lr' && ev.to === this.myNetId && !this.dead) { this.rewardEv(ev); return; }
     if (ev.e === 'say' && m && typeof ev.s === 'string') { if (this.showBubbles) { m.bubble?.destroy(); m.bubble = this.talkText(ev.s.slice(0, 120), 12); m.bubbleT = Math.min(4.2, 1.6 + Math.max(0, ev.s.length - 12) * 0.07); } return; }
     // 169차 서버의 거리의 적이 행인에게 시비를 건다 — 행인은 내 기기(방장 · 혼자)에 있다: 고른 행인 자리를 알리고, 서버가 친 피해를 그 행인에게
     if (this.srvFrom(host) && ev.e === 'brw') { this.srvBrawlStart(m); return; }
@@ -16785,14 +16790,20 @@ export class WorldScene {
    * 213차: 망이 끊긴 동안 서버가 적어 둔 것 (휴대폰을 내려 앱이 얼었다) — 맞은 것(l)은 차례로 무방비 셈(회피 · 피해 감소 · 치명타 세 배) ·
    * 털린 것(pk)은 지갑에서 (서버가 센 액수, 지갑에 있는 만큼만). 끊긴 때부터의 차례(t)대로 · 쓰러지면 거기서 멈춘다
    */
-  awayQueueIn(l: { id: number; dmg: number; kind: string; t: number }[], pk: { n: number; g?: 1; t: number }[]) {
-    const r = { n: 0, c: 0, dmg: 0, stolen: 0, died: false };
+  awayQueueIn(l: { id: number; dmg: number; kind: string; t: number }[], pk: { n: number; g?: 1; t: number }[], rw: { ev: Record<string, unknown>; t: number }[] = []) {
+    const r = { n: 0, c: 0, dmg: 0, stolen: 0, died: false, rw: 0 };
     const p = this.player;
     if (!p || this.dead) return r;
-    const ev = [...l.map((h) => ({ t: Number(h.t) || 0, h, k: null as null | { n: number; g?: 1 } })), ...pk.map((k) => ({ t: Number(k.t) || 0, h: null as null | { dmg: number; kind: string }, k }))].sort((a, b) => a.t - b.t);
+    type E = { t: number; h?: { dmg: number; kind: string }; k?: { n: number; g?: 1 }; w?: Record<string, unknown> };
+    const ev: E[] = [...l.map((h) => ({ t: Number(h.t) || 0, h })), ...pk.map((k) => ({ t: Number(k.t) || 0, k })), ...rw.filter((x) => x && typeof x.ev === 'object').map((x) => ({ t: Number(x.t) || 0, w: x.ev }))].sort((a, b) => a.t - b.t);
     const crit0 = foeCritChance(true);
     for (const e of ev) {
       if (this.dead) break;
+      if (e.w) { // 213차 후속: 끊긴 동안 받은 몫 (쓰러지기 전에 받은 것만)
+        const w = e.w;
+        if ((w.e === 'lx' || w.e === 'lr') && String(w.to ?? '') === this.myNetId) { this.rewardEv(w); r.rw++; }
+        continue;
+      }
       if (e.k) {
         const want = Math.max(0, Math.min(1500, Math.round(Number(e.k.n) || 0), this.hooks.cash()));
         const got = want > 0 ? this.hooks.stolen(want, e.k.g ? 'interest' : 'pick', true) : 0;
@@ -16800,12 +16811,11 @@ export class WorldScene {
         continue;
       }
       const h = e.h!;
-      const [k0, flag] = String(h.kind ?? '').split(':');
-      void k0;
-      if (!this.rollHits(4)) continue; // 피했다 (이 몸의 회피 그대로)
-      let dmg = Math.max(1, Math.round(Number(h.dmg) || 0) - (this.gear.dr ?? 0)), crit = false;
+      const flag = String(h.kind ?? '').split(':')[1];
+      let dmg = Math.max(1, Math.round(Number(h.dmg) || 0) - (this.gear.dr ?? 0)), crit = false, grazed = false;
+      if (!this.rollHits(4)) { if (flag !== 's') continue; dmg = Math.max(1, Math.round(dmg * SPLASH)); grazed = true; } // 피했다 (이 몸의 회피 그대로) · 213차 후속: 범위 공격(:s)은 피해도 스친다
       if (flag === 'g') dmg = Math.min(dmg, Math.max(0, p.hp - 1)); // 경비병은 죽이지 않는다
-      else if (Math.random() * 100 < crit0) { crit = true; dmg = Math.round(dmg * CRIT_MULTIPLIER); }
+      else if (!grazed && Math.random() * 100 < crit0) { crit = true; dmg = Math.round(dmg * CRIT_MULTIPLIER); }
       if (!(dmg > 0)) continue;
       p.hp -= dmg; r.n++; r.dmg += dmg; if (crit) r.c++;
       if (p.hp <= 0) { p.hp = 0; r.died = true; break; } // 쓰러졌다 — 남은 것은 셈하지 않는다

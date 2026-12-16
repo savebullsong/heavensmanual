@@ -699,8 +699,11 @@ let social: SocialHooks | null = null;
 /** 213차: 망이 끊긴 동안(휴대폰을 내려 앱이 얼었다) 공격 필드에 남은 몸이 맞은 것 · 털린 것 — 다시 이어지면 서버가 한꺼번에 ('aq') */
 export interface AwayHitIn { id: number; dmg: number; kind: string; t: number }
 export interface AwayPickIn { id: number; n: number; g?: 1; t: number }
-let awayQ: ((q: { l: AwayHitIn[]; pk: AwayPickIn[] }) => void) | null = null;
-export function onAwayQueue(f: (q: { l: AwayHitIn[]; pk: AwayPickIn[] }) => void) { awayQ = f; }
+/** 213차 후속: 끊긴 동안 받은 몫 (처치 몫 lx · 습격 기여 lr — 서버가 보낸 'mv' 그대로) */
+export interface AwayRewardIn { ev: Record<string, unknown>; t: number }
+export type AwayQ = { l: AwayHitIn[]; pk: AwayPickIn[]; rw: AwayRewardIn[] };
+let awayQ: ((q: AwayQ) => void) | null = null;
+export function onAwayQueue(f: (q: AwayQ) => void) { awayQ = f; }
 export function setSocial(h: SocialHooks) { social = h; }
 export function sendParty(p: Record<string, unknown>) { bsend('pt', { ...p, from: myId() }); }
 export function sendTrade(p: Record<string, unknown>) { bsend('tr', { ...p, from: myId() }); }
@@ -882,7 +885,7 @@ function colyChannel(key: string, id: string) {
       r.onMessage('pl', (p: { id: string }) => { cnt('pl'); if (!p?.id) return; colyRefreshSoon(key); delete state[p.id]; fire('presence', 'leave', { key: p.id }); });
       r.onMessage('host', () => { /* 방장은 들어온 때(since)로 같이 고른다 */ });
       r.onMessage('b', (m: { e: string; p: unknown }) => { cnt('b'); if (m && typeof m.e === 'string') fire('broadcast', m.e, { payload: m.p }); });
-      r.onMessage('aq', (m: { l?: unknown; pk?: unknown }) => { cnt('aq'); if (m && typeof m === 'object') awayQ?.({ l: Array.isArray(m.l) ? (m.l as AwayHitIn[]).slice(0, 400) : [], pk: Array.isArray(m.pk) ? (m.pk as AwayPickIn[]).slice(0, 40) : [] }); }); // 213차: 끊긴 동안 맞은 것 · 털린 것
+      r.onMessage('aq', (m: { l?: unknown; pk?: unknown; rw?: unknown }) => { cnt('aq'); if (m && typeof m === 'object') awayQ?.({ l: Array.isArray(m.l) ? (m.l as AwayHitIn[]).slice(0, 400) : [], pk: Array.isArray(m.pk) ? (m.pk as AwayPickIn[]).slice(0, 40) : [], rw: Array.isArray(m.rw) ? (m.rw as AwayRewardIn[]).slice(0, 40) : [] }); }); // 213차: 끊긴 동안 맞은 것 · 털린 것 · 받은 몫
       r.onMessage('mr', (m: { l?: unknown[] }) => { cnt('mr'); if (Array.isArray(m?.l)) mob?.restore?.(m.l); }); // 143차 2-1: 서버가 넘겨준 괴물 장부
       r.onLeave(() => {
         if (closed || room !== r) return;

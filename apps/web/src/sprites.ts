@@ -602,7 +602,12 @@ async function build0(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, pr
 
 /** 장면 하나 (없으면 서 있는 장면) */
 export function frameOf(cs: CharSet, anim: Anim, dir: Dir, i: number): Frame | undefined {
-  if (cs.hold2 && (anim === 'idle' || anim === 'walk')) anim = anim === 'idle' ? 'idle2' : 'walk2';
+  if (cs.hold2 && (anim === 'idle' || anim === 'walk')) {
+    // 213차: 두 손 자세가 그 방향에 없으면 그 방향의 보통 자세로 — 2배 그림의 긴 겉옷(전투 코트 · 트렌치 · 방화복 · 판금 코트 · 사슬 갑옷)에는
+    //   두 손 걷기의 위 · 아래 장면이 없어, 양손 무기를 들면 북쪽 · 남쪽으로 걸어도 대각선을 보며 걸었다
+    const a2: Anim = anim === 'idle' ? 'idle2' : 'walk2';
+    if (cs.frames.has(`${a2}-${dir}-0`) || !cs.frames.has(`${anim}-${dir}-0`)) anim = a2;
+  }
   const n = cs.counts[anim];
   if (!n) return cs.frames.get(`idle-${dir}-0`) ?? cs.frames.get(`idle-${DIAG[dir] ?? dir}-0`);
   const k = Math.max(0, Math.min(n - 1, i));
