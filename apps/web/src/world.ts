@@ -91,6 +91,7 @@ import { X210, X210_CITY, NATIVE } from './i210.ts';
 import { X212 } from './i212.ts';
 import { X213 } from './i213.ts';
 import { X214 } from './i214.ts';
+import { DANCE_BEAT, startDanceMusic, stopDanceMusic, danceMusicTime } from './dancemusic.ts';
 import type { City } from './nation.ts';
 import { MONSTERS, GUARDS, floorDef, FLOORS, noVillage, HELL_MAX_FLOOR, GURMA_FULL, AGGRO, luckNotes, type NoteLuck, naveHp, NAVE_DMG, GURMA_RAGE_MAX, GURMA_RAGE_MS, gurmaRageDmg, gurmaRageSpd, fordWob, type MonsterDef, type GuardDef, raidState, RAID, FIELD_BOSS, floorCurve, knightMul, fieldHpMul, fieldDmgMul, BOSS_PAY, monsterToHit, monsterAC, guardToHit, GUARD_POW, cashFloorMul, OPEN_FLOORS } from './hell.ts';
 import { rollLoot, ITEMS, iconFor, moneyText, rollRealRare } from './items.ts';
@@ -349,7 +350,6 @@ export type Stance = 'talk' | 'hostile' | 'all';
 /** 214차 춤 (서큐버스의 레오타드): 한 박 0.48초 — 동작 몇 가지를 씨앗대로 이어 춘다 (같은 씨앗이면 남의 화면에서도 같은 순서) */
 type DanceMove = 'step' | 'sway' | 'spin' | 'hop' | 'kick' | 'pump' | 'twirl' | 'shimmy';
 interface DanceSt { t: number; seed: number; face: Dir; r: () => number; mv: DanceMove; prev?: DanceMove; mt: number; md: number; heartT: number; beatAct: number; burst?: boolean; /** 구두굽 소리를 낸 박 */ tap: number }
-const DANCE_BEAT = 0.48;
 const DANCE_RING: Dir[] = ['s', 'sw', 'w', 'nw', 'n', 'ne', 'e', 'se'];
 const DANCE_LEN: Record<DanceMove, number> = { step: 4, sway: 4, spin: 2, hop: 4, kick: 4, pump: 4, twirl: 3, shimmy: 4 };
 const DANCE_W: Record<DanceMove, number> = { step: 3, sway: 3, spin: 2, hop: 2, kick: 2, pump: 2, twirl: 2, shimmy: 2 };
@@ -4679,7 +4679,9 @@ export class WorldScene {
     if (this.combatT < OUT_OF_COMBAT_S || this.hzKind) return 'fight';
     p.path = []; p.target = null; this.kite = false;
     this.endRestSit(); this.endDoze(p);
-    this.danceBegin(p, (Math.floor(Math.random() * 0x7fffffff) | 1));
+    const seed = Math.floor(Math.random() * 0x7fffffff) | 1;
+    this.danceBegin(p, seed);
+    startDanceMusic(seed); // 215차 반주 — 춤은 반주의 박 시계를 따른다
     this.bubble(p, X214[lang()].danceSelf[Math.floor(Math.random() * X214[lang()].danceSelf.length)]);
     this.danceTalkT = 3 + Math.random() * 3;
     return 'ok';
@@ -4688,6 +4690,7 @@ export class WorldScene {
     const p = this.player;
     if (!p?.dance) return;
     this.danceEnd(p);
+    stopDanceMusic(); // 215차: 마지막 화음을 끊고 멈춘다
   }
   private danceBegin(w: Walker, seed: number) {
     w.dance = { t: 0, seed, face: w.dir, r: danceRng(seed), mv: 'step', mt: 0, md: DANCE_LEN.step * DANCE_BEAT, heartT: 0.35, beatAct: -1, tap: -1 };
@@ -4709,7 +4712,9 @@ export class WorldScene {
   /** 한 프레임의 춤: 바라보는 쪽 · 제자리걸음 · 들썩임(seatDy) · 몸 기울기(nodRot) · 발차기 · 하트 */
   private danceTick(w: Walker, dt: number) {
     const d = w.dance!;
-    d.t += dt; d.mt += dt;
+    const mt = w.isPlayer ? danceMusicTime() : null; // 215차: 내 춤은 반주의 박 시계로 (구두굽 · 돌기가 반주에 맞는다) — 소리가 없으면 화면 시계로
+    const step = mt !== null && Math.abs(mt - d.t) < 1 ? Math.max(0, Math.min(0.25, mt - d.t)) : dt; // 1초 넘게 어긋나면(소리가 멈췄다 다시 났다) 박을 버리고 화면 시계로
+    d.t += step; d.mt += step;
     if (d.mt >= d.md) { d.mt -= d.md; this.danceNext(w); }
     const q = d.mt / d.md, bt = d.mt / DANCE_BEAT, bi = Math.floor(bt), bp = bt - bi;
     const fi = Math.max(0, DANCE_RING.indexOf(d.face)), turn = (k: number) => DANCE_RING[(((fi + k) % 8) + 8) % 8];
@@ -17236,6 +17241,7 @@ export class WorldScene {
   destroyed = false;
   destroy() {
     this.destroyed = true;
+    if (this.player?.dance) stopDanceMusic(false); // 215차: 춤추던 채 장면을 떠나면 반주도 (끊는 화음 없이)
     for (const l of this.loots) if (l.death) this.hooks.lostItem(l.key, l.n ?? 1); // 45차: 떨군 채 떠나면 그 물건은 보관 우리로
     this.loots = [];
     if (this.guide) this.hooks.nav(null); // 30차: 구역을 떠나면 길 안내 칩도 끈다

@@ -20,7 +20,13 @@ let mode: BgmMode = (() => {
 let indoor = false;
 /** 103차: 다른 소리(13층의 찬송)가 강제로 울리는 동안 배경 소리를 거의 끈다 */
 let duckK = 1;
-export function duckBgm(on: boolean) { duckK = on ? 0.05 : 1; void apply(); }
+/** 215차: 까닭마다 따로 줄인다 (찬송 0.05 · 춤 반주 0.2) — 하나가 끝나도 다른 것이 남아 있으면 그만큼은 줄인 채로 */
+const ducks = new Map<string, number>();
+export function duckBgm(on: boolean, why: 'hymn' | 'dance' = 'hymn') {
+  if (on) ducks.set(why, why === 'dance' ? 0.2 : 0.05); else ducks.delete(why);
+  duckK = Math.min(1, ...ducks.values());
+  void apply();
+}
 /** 43차: 배경 소리 음량 (0~1, 영혼 설정의 막대) */
 const VKEY = 'heavensmanual.bgmvol';
 let vol = (() => { try { const v = parseFloat(localStorage.getItem(VKEY) ?? ''); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; } catch { return 1; } })();
