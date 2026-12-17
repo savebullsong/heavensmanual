@@ -9,13 +9,13 @@ import type { Lang } from './i18n.ts';
 import { lang } from './i18n.ts';
 import * as net from './net.ts';
 
-export type FGood = 'feather' | 'lift' | 'gate' | 'ration' | 'acubus' | 'rebirth' | 'miracle' | 'immig';
-export type MercKind = 'gate' | 'ration' | 'acubus';
-export const MERC_KINDS: MercKind[] = ['gate', 'ration', 'acubus'];
-export const FGOODS: FGood[] = ['feather', 'lift', 'gate', 'ration', 'acubus', 'rebirth', 'miracle', 'immig']; // 203차 이민 패스트 트랙 (현실 가게에서만 보인다)
-export const isMerc = (g: string): g is MercKind => g === 'gate' || g === 'ration' || g === 'acubus';
+export type FGood = 'feather' | 'lift' | 'gate' | 'ration' | 'acubus' | 'magwi' | 'rebirth' | 'miracle' | 'immig';
+export type MercKind = 'gate' | 'ration' | 'acubus' | 'magwi'; // 228차 마귀: 원거리 (활)
+export const MERC_KINDS: MercKind[] = ['gate', 'ration', 'acubus', 'magwi'];
+export const FGOODS: FGood[] = ['feather', 'lift', 'gate', 'ration', 'acubus', 'magwi', 'rebirth', 'miracle', 'immig']; // 203차 이민 패스트 트랙 (현실 가게에서만 보인다)
+export const isMerc = (g: string): g is MercKind => g === 'gate' || g === 'ration' || g === 'acubus' || g === 'magwi';
 /** 181차 권속 계약 번호: 'gate~a1b2c3' (예전 계약은 'gate' 그대로) — 같은 권속도 여러 계약 */
-export const isCid = (s: string): boolean => /^(gate|ration|acubus)(~[a-z0-9]{1,12})?$/.test(s);
+export const isCid = (s: string): boolean => /^(gate|ration|acubus|magwi)(~[a-z0-9]{1,12})?$/.test(s);
 export const kindOf = (cid: string): MercKind => (cid.split('~')[0] as MercKind);
 
 /** 181차: 계약마다 굴린 체력 몫(hp 0.6~1.4) · 숨은 성능(pw 0.70~0.80 — 보여 주지 않는다) */
@@ -28,12 +28,13 @@ export interface FState {
   /** 181차 계약 번호 → 계약 */
   mercs: Record<string, FMerc>;
   admin: boolean; sale: boolean; now: number;
-  price: { lift: number; liftN: number; gate: number; ration: number; acubus: number; rebirth: number; miracle: number; immig: number; days: number };
+  price: { lift: number; liftN: number; gate: number; ration: number; acubus: number; magwi: number; rebirth: number; miracle: number; immig: number; days: number };
   dup?: boolean; have?: number; need?: number; found?: number | null;
   /** 181차 방금 산 계약의 번호 */
   cid?: string;
 }
-export const F_PRICE: FState['price'] = { lift: 20, liftN: 10, gate: 100, ration: 120, acubus: 150, rebirth: 100, miracle: 5, immig: 50, days: 30 };
+export const F_PRICE: FState['price'] = { lift: 20, liftN: 10, gate: 50, ration: 70, acubus: 90, magwi: 100, // 228차 값 내림 · 마귀
+  rebirth: 100, miracle: 5, immig: 50, days: 30 };
 /** 권속의 몫: 내 공격 · 방어의 7할 (177차: 체력은 따로 — mercHpOf) · 181차: 계약마다 7~8할 (FMerc.pw) — 이것은 모를 때의 값 */
 export const MERC_SHARE = 0.75;
 export const MERC_PW: [number, number] = [0.7, 0.8];
@@ -90,13 +91,14 @@ const M = (o: MercLines) => o;
 export const X173: Record<Lang, T173> = {
   ko: {
     tab: '깃털 상품', bagTab: '깃털', mine: '우주새 깃털 {n}개', loading: '우주새가 장부를 펼치는 중…',
-    name: { feather: '우주새 깃털', lift: '지옥 엘리베이터 이용권 10장', gate: '관문 서큐버스 권속', ration: '배급 서큐버스 권속', acubus: '아큐버스 권속', rebirth: '즉시 환생권', miracle: '부활의 기적', immig: '이민 패스트 트랙' },
+    name: { feather: '우주새 깃털', lift: '지옥 엘리베이터 이용권 10장', gate: '관문 서큐버스 권속', ration: '배급 서큐버스 권속', acubus: '아큐버스 권속', magwi: '마귀 권속', rebirth: '즉시 환생권', miracle: '부활의 기적', immig: '이민 패스트 트랙' },
     desc: {
       feather: '우주새의 장부에 적히는 깃털. 깃털 상품은 이것으로만 산다.',
       lift: '지옥에서 쓰면 관리자 엘리베이터가 곁에 내려앉는다. 가 본 층 어디로든 · 한 번에 한 장.',
       gate: '지옥에서만 소환할 수 있다 · 30일 · 무기: 긴 창. 내 능력치의 7~8할로 곁에서 싸운다. 체력은 계약마다 다르다. 내 영격 · 공격 · 방어에 따라 강해지거나 약해진다.',
       ration: '지옥에서만 소환할 수 있다 · 30일 · 무기: 채찍. 내 능력치의 7~8할로 곁에서 싸운다. 체력은 계약마다 다르다. 내 영격 · 공격 · 방어에 따라 강해지거나 약해진다.',
       acubus: '지옥에서만 소환할 수 있다 · 30일 · 무기: 장검. 내 능력치의 7~8할로 곁에서 싸운다. 체력은 계약마다 다르다. 내 영격 · 공격 · 방어에 따라 강해지거나 약해진다.',
+      magwi: '지옥에서만 소환할 수 있다 · 30일 · 무기: 활 (원거리). 내 공격 · 방어의 8할로 떨어져서 쏜다. 가방의 화살을 함께 쓴다 — 비싼 화살부터. 적이 붙으면 물러서며 쏜다.',
       rebirth: '천국 · 지옥에서 환생 로비를 거치지 않고 바로 다시 태어난다.',
       miracle: '쓰러진 다른 사람 · 권속 · 인형 · 길들인 짐승을 쓰는 사람의 곁에서 일으킨다. 나에게는 쓸 수 없다. 현실 · 지옥.',
       immig: '현실에서만 · 가방에서 쓴다. 옮겨 갈 도시 · 국적 · 옮길 예금을 고르면, 예금은 수수료 없이 그 도시 통장으로 옮기고 전용 심사대로 바로 떠난다 (입국 수수료 포함). 국적과 상관없이 어느 도시에서든 살 수 있다. 쓰지 않은 것은 거래 창에서 다른 사람에게 넘길 수 있다.',
@@ -167,6 +169,17 @@ export const X173: Record<Lang, T173> = {
         bye: ['부르면 올게요. 이젠 그게 제 일이니까요.', '조심히 가요. 정말 조심히요.'],
         idle: ['여긴 별이 안 보여요.', '당신 그림자가 길어졌어요. 좀 쉬어요.', '날개에 재가 앉았어요. 털어 줄래요?', '위를 올려다보는 버릇이 아직 안 없어졌어요.'],
         names: ['세라', '엘린', '하루', '아델', '미레', '루미엘', '셀레네', '아리아', '오델', '시온', '노엘', '클라라', '유리엘', '비비안', '에스텔', '리안', '솔레', '아마야', '이네스', '페리', '하늘', '새벽'] }),
+      magwi: M({ kind: '마귀', sub: '깃털로 맺은 계약 · 천궁대에서 밀려난 궁수 천사', look: '천궁대 전투조 시험에 세 번 떨어진 궁수 천사. 상아빛 은 갑옷에 금테, 흐트러진 짙은 갈색 올림머리, 머리 위의 고리. 활은 누구보다 오래 들고 다녔다.',
+        hi: ['불렀어요? …네, 화살은 있어요. 당신 가방에.', '지옥이네요. 바람이 한쪽으로만 불어서 오히려 쏘기 편해요.', '천궁대는 저 없어도 잘 돌아가요. 그래서 왔어요.', '오늘은 맞힐 거예요. 아마.'],
+        go: ['거리 벌릴게요. 붙으면 못 쏴요.', '겨눴어요. …쐈어요.', '앞은 맡길게요. 저는 뒤에서요.', '빗나가도 한 번 더 쏘면 돼요. 늘 그래 왔어요.'],
+        low: ['날개에 불똥이 앉았어요…', '시위가 미끄러워요. 피 때문에요.'],
+        pot: ['가방에서 하나 빌렸어요. 화살 다음으로 소중한 거요.', '쓰네요. 양궁장 물은 미지근했는데.'],
+        down: ['결국 또… 기록판 맨 아래네요.', '먼저 쉴게요. 깨워 주면 이번엔 맞힐게요.'],
+        up: ['다시 왔어요. 시위부터 다시 걸게요.', '깨워 줬네요. 저를요. 고마워요.'],
+        talk: ['천궁대 기록판에 제 이름은 한 번도 없었어요. 여기선 기록판이 없어서 좋아요.', '화살은 비싼 것부터 써요. 제 실력을 화살이 메워 줘야 하니까요.', '전투조 동기들은 지금쯤 지옥 경계에 있대요. 저는 지옥 한가운데 있고요. 누가 더 앞이에요?', '상관님은 저를 \'거기 양궁장\'이라고 불렀어요. 당신은 이름을 불러 줘서 좋아요.', '천국을 떠날 땐 아무도 배웅 안 왔어요. 우체국 천사가 편지 하나 줬어요. 빈 봉투였어요.', '쏘다가 멈추면 사람들이 웃었어요. 여기선 멈추면 죽죠. 차라리 그게 공평해요.', '이직하려고 했는데, 결국 이게 이직이네요. 지옥 파견직.'],
+        bye: ['부르면 올게요. 화살 넉넉히 챙겨 두세요.', '조심히 가요. 뒤는 제가 못 봐 드리니까요.'],
+        idle: ['여긴 과녁이 많네요. 움직이는 거라 문제지만.', '화살 몇 대 남았는지 세고 있어요. 습관이에요.', '날개 깃털이 또 빠졌어요. 지옥 공기 탓으로 할게요.', '시위를 오래 당기고 있으면 생각이 조용해져요.'],
+        names: ['마귀', '아리엘', '세피라', '루네', '에스텔', '노라', '미카', '셀린', '오로라', '하니엘', '이리스', '레나', '솔라', '피오나', '엘라', '다니', '카야', '리브', '시엘', '모아'] }),
     },
     mercTalk: '이야기하기', mercSendAsk: '돌려보내기', mercBack: '그대로 둔다', mercLater: '…',
     say: { name: ['계약서에 이름 칸이 비어 있어요. 불러 줄 이름을 적어 주세요.', '계약서에 이름 칸이 비었어. 불러 줄 이름을 적어.'], renew: ['다시 계약하면 남은 {d}일에 30일이 더해져요. 이름도 지금 고칠 수 있어요.', '다시 계약하면 남은 {d}일에 30일이 붙어. 이름도 지금 고쳐.'], qty: ['우주새가 장부에서 깃털을 바로 덜어 가요.', '우주새가 장부에서 깃털을 바로 덜어 가.'] }, sheets: '{n}장', liftOne: '지옥 엘리베이터 이용권',
@@ -192,13 +205,14 @@ export const X173: Record<Lang, T173> = {
   },
   th: {
     tab: 'สินค้าขนนก', bagTab: 'ขนนก', mine: 'ขนนกจักรวาล {n} เส้น', loading: 'นกจักรวาลกำลังเปิดสมุดบัญชี…',
-    name: { feather: 'ขนนกจักรวาล', lift: 'บัตรลิฟต์นรก 10 ใบ', gate: 'ภูตรับใช้ซัคคิวบัสประตูด่าน', ration: 'ภูตรับใช้ซัคคิวบัสแจกปันส่วน', acubus: 'ภูตรับใช้แอคคิวบัส', rebirth: 'บัตรเกิดใหม่ทันที', miracle: 'ปาฏิหาริย์คืนชีพ', immig: 'ฟาสต์แทร็กย้ายถิ่น' },
+    name: { feather: 'ขนนกจักรวาล', lift: 'บัตรลิฟต์นรก 10 ใบ', gate: 'ภูตรับใช้ซัคคิวบัสประตูด่าน', ration: 'ภูตรับใช้ซัคคิวบัสแจกปันส่วน', acubus: 'ภูตรับใช้แอคคิวบัส', magwi: 'ภูตรับใช้มากวี', rebirth: 'บัตรเกิดใหม่ทันที', miracle: 'ปาฏิหาริย์คืนชีพ', immig: 'ฟาสต์แทร็กย้ายถิ่น' },
     desc: {
       feather: 'ขนนกที่จดไว้ในสมุดบัญชีของนกจักรวาล ใช้ซื้อสินค้าขนนกได้อย่างเดียว',
       lift: 'ใช้ในนรกแล้วลิฟต์ของผู้คุมจะลงมาข้างตัว ไปชั้นไหนก็ได้ที่เคยไป · ครั้งละหนึ่งใบ',
       gate: 'เรียกได้ในนรกเท่านั้น · 30 วัน · อาวุธ: หอกยาว สู้ข้างกายด้วยความสามารถ 70–80% ของเรา พลังชีวิตต่างกันไปในแต่ละสัญญา และแข็งแกร่งขึ้นหรืออ่อนลงตามระดับวิญญาณ พลังโจมตี และพลังป้องกันของเรา',
       ration: 'เรียกได้ในนรกเท่านั้น · 30 วัน · อาวุธ: แส้ สู้ข้างกายด้วยความสามารถ 70–80% ของเรา พลังชีวิตต่างกันไปในแต่ละสัญญา และแข็งแกร่งขึ้นหรืออ่อนลงตามระดับวิญญาณ พลังโจมตี และพลังป้องกันของเรา',
       acubus: 'เรียกได้ในนรกเท่านั้น · 30 วัน · อาวุธ: ดาบยาว สู้ข้างกายด้วยความสามารถ 70–80% ของเรา พลังชีวิตต่างกันไปในแต่ละสัญญา และแข็งแกร่งขึ้นหรืออ่อนลงตามระดับวิญญาณ พลังโจมตี และพลังป้องกันของเรา',
+      magwi: 'เรียกได้ในนรกเท่านั้น · 30 วัน · อาวุธ: ธนู (ระยะไกล) ยิงจากระยะห่างด้วยพลังโจมตีและป้องกัน 80% ของฉัน ใช้ลูกธนูในกระเป๋าร่วมกัน — แพงก่อน ศัตรูประชิดจะถอยพลางยิง',
       rebirth: 'เกิดใหม่ทันทีจากสวรรค์หรือนรก โดยไม่ต้องผ่านล็อบบี้เกิดใหม่',
       miracle: 'ปลุกผู้อื่น ภูตรับใช้ หุ่นเชิด และสัตว์ที่เลี้ยงไว้ที่ล้มอยู่ให้ลุกขึ้นข้างกายผู้ใช้ ใช้กับตัวเองไม่ได้ · โลกจริงและนรก',
       immig: 'ใช้ได้ในโลกจริงเท่านั้น · ใช้จากกระเป๋า เลือกเมืองที่จะย้ายไป สัญชาติ และเงินฝากที่จะโอน เงินฝากโอนเข้าบัญชีเมืองนั้นโดยไม่เสียค่าธรรมเนียม แล้วออกเดินทางผ่านช่องตรวจพิเศษทันที (รวมค่าธรรมเนียมเข้าประเทศ) อยู่เมืองไหนก็ได้ไม่ว่าจะถือสัญชาติอะไร ใบที่ยังไม่ใช้ส่งต่อให้คนอื่นได้ทางหน้าต่างแลกเปลี่ยน',
@@ -269,6 +283,17 @@ export const X173: Record<Lang, T173> = {
         bye: ['เรียกเมื่อไหร่ก็จะมาค่ะ ตอนนี้นั่นคืองานของฉัน', 'ไปดีๆ นะคะ ระวังตัวจริงๆ นะ'],
         idle: ['ที่นี่มองไม่เห็นดาวเลย', 'เงาคุณยาวขึ้นแล้ว พักบ้างนะคะ', 'เถ้ามาเกาะปีกแล้ว ช่วยปัดให้หน่อยได้ไหม', 'ฉันยังติดนิสัยแหงนมองขึ้นข้างบนอยู่เลย'],
         names: ['เซรา', 'เอลิน', 'ฮารุ', 'อาเดล', 'มิเร', 'ลูมิเอล', 'เซเลเน', 'อาเรีย', 'โอเดล', 'ซีออน', 'โนเอล', 'คลารา', 'ยูริเอล', 'วิเวียน', 'เอสเตล', 'เลียน', 'โซเล', 'อามายา', 'อิเนส', 'เพรี', 'ฟ้า', 'รุ่ง'] }),
+      magwi: M({ kind: 'มากวี', sub: 'สัญญาขนนก · เทวดานักธนูที่ถูกเขี่ยออกจากกองธนูสวรรค์', look: 'เทวดานักธนูที่สอบหน่วยรบกองธนูสวรรค์ตกสามครั้ง เกราะเงินสีงาช้างขลิบทอง ผมมวยสีน้ำตาลเข้มยุ่ง ๆ และวงแหวนเหนือศีรษะ ถือธนูมานานกว่าใคร',
+        hi: ['เรียกเหรอ …ค่ะ ลูกธนูมี อยู่ในกระเป๋าคุณ', 'นรกสินะ ลมพัดไปทางเดียว ยิงง่ายกว่าอีก', 'กองธนูไม่มีฉันก็ไปได้ดี เลยมานี่', 'วันนี้จะยิงโดน อาจจะนะ'],
+        go: ['จะเว้นระยะ ประชิดแล้วยิงไม่ได้', 'เล็งแล้ว …ยิงแล้ว', 'ข้างหน้าฝากด้วย ฉันอยู่ข้างหลัง', 'พลาดก็ยิงอีกที ทำแบบนี้มาตลอด'],
+        low: ['สะเก็ดไฟเกาะปีก…', 'สายธนูลื่น เพราะเลือด'],
+        pot: ['ยืมจากกระเป๋าหนึ่งขวด สำคัญรองจากลูกธนู', 'ขมจัง น้ำที่สนามยิงธนูยังแค่อุ่น ๆ'],
+        down: ['สุดท้ายก็… ท้ายกระดานอีกแล้ว', 'ขอพักก่อน ปลุกแล้วคราวนี้จะยิงโดน'],
+        up: ['กลับมาแล้ว ขอขึ้นสายใหม่ก่อน', 'ปลุกฉันด้วย ฉันเนี่ยนะ ขอบคุณค่ะ'],
+        talk: ['ชื่อฉันไม่เคยขึ้นกระดานกองธนูเลย ที่นี่ไม่มีกระดาน ดีจัง', 'ใช้ลูกธนูแพงก่อน ฝีมือฉันต้องให้ลูกธนูช่วย', 'เพื่อนรุ่นหน่วยรบอยู่แนวนรกตอนนี้ ฉันอยู่กลางนรก ใครอยู่หน้ากว่ากัน', 'ผู้บังคับบัญชาเรียกฉันว่า \'นั่นสนามยิง\' คุณเรียกชื่อ ดีกว่า', 'ตอนออกจากสวรรค์ไม่มีใครมาส่ง เทวดาไปรษณีย์ให้จดหมายฉบับหนึ่ง ซองเปล่า', 'ยิงแล้วชะงักคนเคยหัวเราะ ที่นี่ชะงักแล้วตาย แบบนี้ยุติธรรมกว่า', 'ตั้งใจจะย้ายงาน สุดท้ายนี่แหละย้ายงาน ส่งตัวไปนรก'],
+        bye: ['เรียกแล้วจะมา เตรียมลูกธนูไว้เยอะ ๆ', 'ไปดี ๆ นะ ข้างหลังฉันดูให้ไม่ได้แล้ว'],
+        idle: ['ที่นี่เป้าเยอะดี แต่มันขยับได้นี่สิ', 'นับลูกธนูที่เหลืออยู่ นิสัยน่ะ', 'ขนปีกร่วงอีกแล้ว โทษอากาศนรกละกัน', 'ง้างสายนาน ๆ แล้วความคิดเงียบลง'],
+        names: ['มากวี', 'แอเรียล', 'เซฟิรา', 'ลูเน', 'เอสเทล', 'นอรา', 'มิกา', 'เซลีน', 'ออโรรา', 'ฮานีเอล', 'ไอริส', 'เลนา', 'โซลา', 'ฟิโอนา', 'เอลลา', 'ดานี', 'คายา', 'ลีฟ', 'ซีเอล', 'โมอา'] }),
     },
     mercTalk: 'คุยด้วย', mercSendAsk: 'ส่งกลับ', mercBack: 'ปล่อยไว้', mercLater: '…',
     say: { name: ['ช่องชื่อในสัญญายังว่างอยู่ค่ะ เขียนชื่อที่จะใช้เรียกได้เลย', 'ช่องชื่อในสัญญายังว่าง เขียนชื่อที่จะเรียกมา'], renew: ['ต่อสัญญาแล้วจะได้เพิ่ม 30 วันจากที่เหลือ {d} วันค่ะ จะเปลี่ยนชื่อตอนนี้ก็ได้', 'ต่อสัญญาแล้วจะบวกอีก 30 วันจาก {d} วันที่เหลือ จะเปลี่ยนชื่อก็เปลี่ยนตอนนี้'], qty: ['นกจักรวาลจะหักขนนกจากบัญชีทันทีค่ะ', 'นกจักรวาลหักขนนกจากบัญชีทันที'] }, sheets: '{n} ใบ', liftOne: 'บัตรลิฟต์นรก',
@@ -294,13 +319,14 @@ export const X173: Record<Lang, T173> = {
   },
   en: {
     tab: 'Feather goods', bagTab: 'Feathers', mine: '{n} Cosmic Bird feathers', loading: 'The Cosmic Bird is opening its ledger…',
-    name: { feather: 'Cosmic Bird feather', lift: 'Hell elevator pass ×10', gate: 'Gate Succubus familiar', ration: 'Ration Succubus familiar', acubus: 'Accubus familiar', rebirth: 'Instant rebirth pass', miracle: 'Miracle of Resurrection', immig: 'Immigration fast track' },
+    name: { feather: 'Cosmic Bird feather', lift: 'Hell elevator pass ×10', gate: 'Gate Succubus familiar', ration: 'Ration Succubus familiar', acubus: 'Accubus familiar', magwi: 'Magwi familiar', rebirth: 'Instant rebirth pass', miracle: 'Miracle of Resurrection', immig: 'Immigration fast track' },
     desc: {
       feather: 'A feather written into the Cosmic Bird’s ledger. Feather goods can only be bought with these.',
       lift: 'Use it in Hell and the wardens’ elevator settles beside you. Any floor you have visited · one pass per ride.',
       gate: 'Summoned in Hell only · 30 days · weapon: long spear. Fights beside you at 70–80% of your abilities. Health differs with each contract. Grows stronger or weaker with your soul rank, attack and defence.',
       ration: 'Summoned in Hell only · 30 days · weapon: whip. Fights beside you at 70–80% of your abilities. Health differs with each contract. Grows stronger or weaker with your soul rank, attack and defence.',
       acubus: 'Summoned in Hell only · 30 days · weapon: longsword. Fights beside you at 70–80% of your abilities. Health differs with each contract. Grows stronger or weaker with your soul rank, attack and defence.',
+      magwi: 'Summoned in Hell only · 30 days · weapon: bow (ranged). Shoots from a distance at 80% of your attack and defense. Shares the arrows in your bag — priciest first. Backs off and shoots when enemies close in.',
       rebirth: 'Be reborn straight from Heaven or Hell without passing through the rebirth lobby.',
       miracle: 'Raises another fallen player, a familiar, a puppet or a tamed beast at the user’s side. Cannot be used on yourself. Earth and Hell.',
       immig: 'Earth only · used from your bag. Pick the city to move to, your nationality and the savings to bring — savings move to that city’s bank with no fee and you leave at once through the dedicated desk (entry fee included). You can live in any city whatever your nationality. Unused ones can be handed to others in the trade window.',
@@ -371,6 +397,17 @@ export const X173: Record<Lang, T173> = {
         bye: ['Call and I’ll come. That’s my work now.', 'Go carefully. Really carefully.'],
         idle: ['You can’t see the stars here.', 'Your shadow’s grown long. Rest a little.', 'Ash has settled on my wings. Brush it off for me?', 'I still catch myself looking up.'],
         names: ['Sera', 'Elin', 'Haru', 'Adele', 'Mire', 'Lumiel', 'Selene', 'Aria', 'Odel', 'Sion', 'Noel', 'Clara', 'Uriel', 'Vivian', 'Estelle', 'Lian', 'Sole', 'Amaya', 'Ines', 'Peri', 'Sky', 'Dawn'] }),
+      magwi: M({ kind: 'Magwi', sub: 'Feather contract · an archer angel pushed out of the Sky Archers', look: 'An archer angel who failed the Sky Archers\' combat test three times. Ivory-silver armor with gold trim, a messy dark-brown bun, a ring above her head. She has carried a bow longer than anyone.',
+        hi: ['You called? …Yes, I have arrows. In your bag.', 'Hell, then. The wind only blows one way — easier to shoot, honestly.', 'The Archers run fine without me. So here I am.', 'I\'ll hit today. Probably.'],
+        go: ['Keeping my distance. I can\'t shoot up close.', 'Aimed. …Shot.', 'You take the front. I\'ll be behind.', 'If I miss, I shoot again. Always have.'],
+        low: ['Embers on my wings…', 'The string\'s slippery. Blood.'],
+        pot: ['Borrowed one from your bag. Second only to arrows.', 'Bitter. The water at the range was just lukewarm.'],
+        down: ['Bottom of the board again…', 'I\'ll rest first. Wake me and this time I\'ll hit.'],
+        up: ['I\'m back. Let me restring first.', 'You woke me. Me. Thank you.'],
+        talk: ['My name was never on the Archers\' board. No board down here. I like that.', 'I use the priciest arrows first. They have to make up for my aim.', 'My year is on the Hell frontier now. I\'m in the middle of hell. Who\'s further forward?', 'My commander called me \'you, range\'. You use my name. Better.', 'Nobody saw me off when I left heaven. A post-office angel gave me a letter. Empty envelope.', 'When I froze mid-shot, people laughed. Down here, freeze and you die. That\'s fairer.', 'I meant to change jobs. Turns out this is the job change. Posted to hell.'],
+        bye: ['I\'ll come when called. Keep plenty of arrows.', 'Go carefully. I can\'t watch your back now.'],
+        idle: ['Lots of targets here. Problem is they move.', 'Counting the arrows left. Habit.', 'Lost another feather. I\'ll blame hell\'s air.', 'Hold the draw long enough and your thoughts go quiet.'],
+        names: ['Magwi', 'Ariel', 'Sephira', 'Rune', 'Estelle', 'Nora', 'Mika', 'Celine', 'Aurora', 'Haniel', 'Iris', 'Lena', 'Sola', 'Fiona', 'Ella', 'Dani', 'Kaya', 'Liv', 'Ciel', 'Moa'] }),
     },
     mercTalk: 'Talk', mercSendAsk: 'Send back', mercBack: 'Leave her', mercLater: '…',
     say: { name: ['The name line on the contract is still blank. Write the name you’ll call her by.', 'Name line’s blank. Write what you’ll call her.'], renew: ['Signing again adds 30 days to the {d} left. You can change her name now too.', 'Sign again and it’s 30 more days on top of {d}. Change the name now if you want.'], qty: ['The Cosmic Bird takes the feathers straight from your ledger.', 'The Cosmic Bird takes them straight from your ledger.'] }, sheets: '×{n}', liftOne: 'Hell elevator pass',
@@ -662,13 +699,13 @@ function drawIcon(k: FGood): HTMLCanvasElement {
     g.restore();
     star(g, 74, 22, 6.5, 0.95); star(g, 24, 70, 4, 0.8);
   } else if (isMerc(k)) {
-    const P = { gate: { bg: ['#3a0e1a', '#12080c'], mem: '#5a1424', bone: '#1a1218', ring: '#c8c4cc' }, ration: { bg: ['#2a0c14', '#0e080a'], mem: '#5a1422', bone: '#140a0e', ring: '#8a8490' }, acubus: { bg: ['#f4efe2', '#c8b88a'], mem: '', bone: '', ring: '#ffd65a' } }[k];
+    const P = { gate: { bg: ['#3a0e1a', '#12080c'], mem: '#5a1424', bone: '#1a1218', ring: '#c8c4cc' }, ration: { bg: ['#2a0c14', '#0e080a'], mem: '#5a1422', bone: '#140a0e', ring: '#8a8490' }, acubus: { bg: ['#f4efe2', '#c8b88a'], mem: '', bone: '', ring: '#ffd65a' }, magwi: { bg: ['#e8eef8', '#9aa8c8'], mem: '', bone: '', ring: '#e8c860' } }[k];
     // 둥근 문장 바탕
     const bg = g.createRadialGradient(44, 40, 6, 48, 48, 44); bg.addColorStop(0, P.bg[0]); bg.addColorStop(1, P.bg[1]);
     g.fillStyle = bg; g.beginPath(); g.arc(48, 48, 40, 0, Math.PI * 2); g.fill();
     g.strokeStyle = P.ring; g.lineWidth = 2.4; g.beginPath(); g.arc(48, 48, 40, 0, Math.PI * 2); g.stroke();
-    g.strokeStyle = k === 'acubus' ? 'rgba(160,120,40,.5)' : 'rgba(255,255,255,.12)'; g.lineWidth = 1; g.beginPath(); g.arc(48, 48, 35, 0, Math.PI * 2); g.stroke();
-    if (k === 'acubus') { featherWing(g, 46, 50, 1.05); g.save(); g.scale(-1, 1); featherWing(g, -50, 50, 1.05); g.restore(); }
+    g.strokeStyle = k === 'acubus' || k === 'magwi' ? 'rgba(160,120,40,.5)' : 'rgba(255,255,255,.12)'; g.lineWidth = 1; g.beginPath(); g.arc(48, 48, 35, 0, Math.PI * 2); g.stroke();
+    if (k === 'acubus' || k === 'magwi') { featherWing(g, 46, 50, 1.05); g.save(); g.scale(-1, 1); featherWing(g, -50, 50, 1.05); g.restore(); }
     else { batWing(g, 46, 48, 0.95, P.mem, P.bone); g.save(); g.scale(-1, 1); batWing(g, -50, 48, 0.95, P.mem, P.bone); g.restore(); }
     // 무기 (가운데를 가로지르는)
     g.save(); g.translate(48, 50);
@@ -687,6 +724,15 @@ function drawIcon(k: FGood): HTMLCanvasElement {
       g.bezierCurveTo(14, 6, 20, -12, 4, -14); g.bezierCurveTo(-12, -16, -14, 0, 0, 2); g.bezierCurveTo(10, 4, 14, -6, 6, -8); g.stroke();
       g.strokeStyle = '#8a4a34'; g.lineWidth = 1; g.beginPath(); g.moveTo(6, -8); g.quadraticCurveTo(22, -20, 30, -30); g.stroke();
       g.fillStyle = '#ff4a3a'; g.beginPath(); g.arc(30, -30, 2.2, 0, Math.PI * 2); g.fill();
+    } else if (k === 'magwi') { // 228차 활: 상아빛 긴 활 · 금 끝 · 시위 · 걸린 화살 (흰 깃)
+      g.rotate(0.5);
+      g.strokeStyle = '#e8dcc0'; g.lineWidth = 4; g.beginPath(); g.moveTo(-4, -40); g.quadraticCurveTo(-26, 0, -4, 40); g.stroke();
+      g.strokeStyle = '#c8a26a'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-5, -38); g.quadraticCurveTo(-24, 0, -5, 38); g.stroke();
+      g.fillStyle = '#ffd65a'; for (const y of [-41, 41]) { g.beginPath(); g.arc(-4, y, 2.4, 0, Math.PI * 2); g.fill(); }
+      g.strokeStyle = 'rgba(250,250,250,.9)'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(-4, -40); g.lineTo(8, 0); g.lineTo(-4, 40); g.stroke();
+      g.strokeStyle = '#8a6a3e'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(8, 0); g.lineTo(-34, 0); g.stroke();
+      g.fillStyle = '#e8eef6'; g.beginPath(); g.moveTo(-34, 0); g.lineTo(-27, -3.4); g.lineTo(-27, 3.4); g.closePath(); g.fill();
+      g.fillStyle = '#f6f4ee'; g.fillRect(4, -3, 6, 2); g.fillRect(4, 1, 6, 2);
     } else { // 장검: 금빛 날밑 · 흰 날
       g.rotate(0.78);
       const bl = g.createLinearGradient(-5, 0, 5, 0); bl.addColorStop(0, '#c8ccd8'); bl.addColorStop(0.5, '#ffffff'); bl.addColorStop(1, '#aab0c0');
@@ -695,7 +741,7 @@ function drawIcon(k: FGood): HTMLCanvasElement {
       g.fillStyle = '#e0b450'; g.fillRect(-13, 14, 26, 4.5); g.fillStyle = '#7a5a2a'; g.fillRect(-2.6, 18, 5.2, 14); g.fillStyle = '#ffd65a'; g.beginPath(); g.arc(0, 34, 3.6, 0, Math.PI * 2); g.fill();
     }
     g.restore();
-    if (k === 'acubus') { g.strokeStyle = '#ffd65a'; g.lineWidth = 2.6; g.beginPath(); g.ellipse(48, 14, 13, 4.2, 0, 0, Math.PI * 2); g.stroke(); glow(g, 48, 14, 16, 'rgba(255,220,110,.4)'); }
+    if (k === 'acubus' || k === 'magwi') { g.strokeStyle = '#ffd65a'; g.lineWidth = 2.6; g.beginPath(); g.ellipse(48, 14, 13, 4.2, 0, 0, Math.PI * 2); g.stroke(); glow(g, 48, 14, 16, 'rgba(255,220,110,.4)'); }
     else { g.fillStyle = P.ring; for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(48 + sx * 9, 16); g.quadraticCurveTo(48 + sx * 16, 10, 48 + sx * 13, 3); g.quadraticCurveTo(48 + sx * 12, 11, 48 + sx * 6, 15); g.closePath(); g.fill(); } }
   }
   return c;

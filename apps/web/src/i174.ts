@@ -86,7 +86,7 @@ export const X174: Record<Lang, T174> = {
     stanceLine: {
       gate: { mad: '관문은 닫혔어. 눈에 띄는 건 다 찌른다.', atk: '네가 겨누는 데로 창끝도 간다.', def: '먼저 찌르진 않아. 나한테 손대는 놈만.', meek: '창은 내려 둘게. 맞아도 그냥 걸을게.' },
       ration: { mad: '오늘은 줄 없이 배급이야. 보이는 대로.', atk: '네가 줄 세우는 놈은 나도 세워.', def: '나를 때리는 놈한테만 배급할게.', meek: '채찍 감아 둘게. 맞아도 안 휘둘러.' },
-      acubus: { mad: '보이는 건 전부 베어 볼게요. 말리지 마세요.', atk: '당신의 칼끝이 가리키는 곳으로 갈게요.', def: '저를 해하려는 손만 벨게요.', meek: '칼을 거둘게요. 맞아도 참을게요.' },
+      magwi: { mad: '보이는 건 다 쏠게요. 맞든 안 맞든요.', atk: '당신이 겨누는 쪽으로 쏠게요. 빗나가도 탓하지 마세요.', def: '당신을 건드리는 것만 쏠게요.', meek: '활을 내릴게요. 맞는 건… 익숙해요.' }, acubus: { mad: '보이는 건 전부 베어 볼게요. 말리지 마세요.', atk: '당신의 칼끝이 가리키는 곳으로 갈게요.', def: '저를 해하려는 손만 벨게요.', meek: '칼을 거둘게요. 맞아도 참을게요.' },
     },
     dupWarn: '이미 보유하고 있습니다. 추가로 구매하시면 기간이 연장됩니다.',
     dupDays: '남은 기간 {a}일 → {b}일',
@@ -131,7 +131,7 @@ export const X174: Record<Lang, T174> = {
     stanceLine: {
       gate: { mad: 'ประตูด่านปิดแล้ว อะไรเข้าตาข้าแทงหมด', atk: 'เจ้าเล็งไปทางไหน ปลายหอกก็ไปทางนั้น', def: 'ข้าไม่แทงก่อน แทงแค่คนที่แตะข้า', meek: 'ข้าจะลดหอกลง โดนตีก็เดินต่อ' },
       ration: { mad: 'วันนี้แจกไม่ต้องต่อแถว เห็นใครก็แจก', atk: 'ใครที่เจ้าจัดแถว ข้าก็จัดด้วย', def: 'ข้าจะแจกให้แค่คนที่ตีข้า', meek: 'ม้วนแส้เก็บแล้ว โดนตีก็ไม่ฟาด' },
-      acubus: { mad: 'เห็นอะไรฉันจะฟันหมดเลยนะคะ อย่าห้ามนะคะ', atk: 'ปลายดาบของคุณชี้ไปไหน ฉันจะไปที่นั่นค่ะ', def: 'จะฟันเฉพาะมือที่คิดร้ายต่อฉันค่ะ', meek: 'เก็บดาบแล้วค่ะ โดนตีก็จะทนค่ะ' },
+      magwi: { mad: 'เห็นอะไรก็ยิงหมด โดนไม่โดนอีกเรื่อง', atk: 'คุณเล็งทางไหนฉันยิงทางนั้น พลาดก็อย่าว่ากันนะ', def: 'จะยิงแค่สิ่งที่แตะต้องคุณ', meek: 'ลดธนูแล้วค่ะ โดนตี… ชินแล้ว' }, acubus: { mad: 'เห็นอะไรฉันจะฟันหมดเลยนะคะ อย่าห้ามนะคะ', atk: 'ปลายดาบของคุณชี้ไปไหน ฉันจะไปที่นั่นค่ะ', def: 'จะฟันเฉพาะมือที่คิดร้ายต่อฉันค่ะ', meek: 'เก็บดาบแล้วค่ะ โดนตีก็จะทนค่ะ' },
     },
     dupWarn: 'มีอยู่แล้ว ถ้าซื้อเพิ่ม ระยะเวลาจะต่อออกไป',
     dupDays: 'เหลือ {a} วัน → {b} วัน',
@@ -176,7 +176,7 @@ export const X174: Record<Lang, T174> = {
     stanceLine: {
       gate: { mad: 'The gate’s shut. Anything I see gets the spear.', atk: 'Wherever you aim, the spear goes too.', def: 'I won’t stab first. Only whoever touches me.', meek: 'Spear down. I’ll take the hits and keep walking.' },
       ration: { mad: 'No queue today. Rations for everyone in sight.', atk: 'Whoever you line up, I line up too.', def: 'I only hand out to whoever hits me.', meek: 'Whip coiled. Hit me if you like.' },
-      acubus: { mad: 'I’ll cut down everything I see. Please don’t stop me.', atk: 'Wherever your blade points, I’ll go.', def: 'I’ll cut only the hand raised against me.', meek: 'I’ll sheathe my sword. I’ll bear the blows.' },
+      magwi: { mad: 'I\'ll shoot anything I see. Hit or miss.', atk: 'I\'ll shoot where you aim. Don\'t blame me if I miss.', def: 'I\'ll only shoot what touches you.', meek: 'Bow down. Getting hit… I\'m used to it.' }, acubus: { mad: 'I’ll cut down everything I see. Please don’t stop me.', atk: 'Wherever your blade points, I’ll go.', def: 'I’ll cut only the hand raised against me.', meek: 'I’ll sheathe my sword. I’ll bear the blows.' },
     },
     dupWarn: 'You already have this one. Buying again extends the contract.',
     dupDays: '{a} days left → {b} days',

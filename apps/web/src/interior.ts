@@ -47,7 +47,7 @@ export function canEnter(b: Building) {
   if (b.hk === 'ration' || b.hk === 'naveladder' || b.hk === 'well14' || b.hk === 'watertax') return true; // 212차 15층 물세 출장소도 // 147차 14층 배급 창 (반쪽빵을 돌려준다)
   if (b.cat === 'billboard') return true; // 83차 광고판 빌딩 1층 광고 창구
   if (b.mafia) return true; // 100차 간판 없는 범죄조직 사무실
-  if (b.cat === 'shipctr' || b.cat === 'hbath' || b.cat === 'hwc') return true; // 90차
+  if (b.cat === 'shipctr' || b.cat === 'hbath' || b.cat === 'hwc' || b.cat === 'skyfort') return true; // 90차 · 228차 천궁대
   if (isMall(b)) return true; // 52차 실내 몰
   if (!p || b.cat === 'ujusae') return false;
   // 간판이 없어도 들어갈 수 있는 곳: 종교시설·병원·은행
@@ -126,6 +126,7 @@ export function roomKind(b: Building): string {
   if (b.mafia) return 'mafia'; // 100차 간판 없는 사무실
   if (b.cat === 'shipctr') return 'spacectr'; // 90차 천국 우주센터: 천사들이 일하는 관제실 (환생 로비는 지붕 빌딩 승강기로)
   if (b.cat === 'hbath') return 'hbath'; // 90차 천국 대중목욕탕
+  if (b.cat === 'skyfort') return 'skyfort'; // 228차 천궁대 (궁수 천사들의 병영 · 양궁장)
   if (b.cat === 'hwc') return 'hwcbig'; // 90차 천국 큰 공중화장실
   if (b.hk === 'watertax') return 'htax'; // 212차 15층 재정국 물세 출장소 — 들어가면 안의 서기가 답한다 (예전엔 문 앞에서 건물이 답했다)
   if (b.hk === 'ration') return 'hration'; // 212차 14층 배급 창 — 안쪽 쇠창살 창구의 배급관이 답한다
@@ -182,6 +183,7 @@ const SIZE: Record<string, [number, number]> = {
   law: [13, 11], // 125차 법률사무소
   sales: [15, 12], // 125차 분양 사무소
   mafia: [13, 10], // 100차 간판 없는 범죄조직 사무실
+  skyfort: [24, 16], // 228차 천궁대
   spacectr: [18, 13], books: [12, 10], hbath: [20, 15], hwcbig: [14, 10], // 90차 우주센터 관제실 · 서점 · 대중목욕탕 · 큰 화장실
   dtemple: [17, 24], // 69차 지옥 군주의 신전 (긴 회랑)
   citytop: [16, 13], // 158차 옥상 전망대
@@ -200,6 +202,7 @@ const LOOKS: Record<string, { floor: string; wall: string; trim: string }> = {
   cinema: { floor: 'dark', wall: '#2a1a1e', trim: '#b8902e' }, // 89차 영화관 (짙은 자줏빛 벽 · 금빛 띠)
   spacectr: { floor: 'pale', wall: '#eef1f6', trim: '#3a6ab0' }, books: { floor: 'wood', wall: '#efe4d0', trim: '#7a4a24' }, // 90차
   hostel: { floor: 'wood', wall: '#ece2cf', trim: '#2f6a6a' }, // 172차 호스텔 (크림 벽 · 청록 띠 · 나무 바닥)
+  skyfort: { floor: 'marble', wall: '#f4f0e6', trim: '#2f4f8f' }, // 228차 천궁대 (상아 대리석 · 남청 띠)
   hbath: { floor: 'pale', wall: '#f4ecdc', trim: '#c9a23e' }, hwcbig: { floor: 'marble', wall: '#f6f6f2', trim: '#c9a23e' }, // 90차 목욕탕 (나무 벽 · 흰 타일) · 화장실 (대리석)
   hchurch: { floor: 'marble', wall: '#f6f2ea', trim: '#c9a23e' }, htemple: { floor: 'temple', wall: '#faf2e2', trim: '#c9a23e' }, hmosque: { floor: 'prayer', wall: '#f8f6f0', trim: '#2a8a80' }, // 46차 천국 성소
   cloudisle: { floor: 'cloud', wall: '#f6f2ea', trim: '#c9a23e' }, // 46차 구름 위 오두막
@@ -443,6 +446,17 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(x1 - 2, 7, 3, 1, 26, 'counter', 4); clerk = { i: x1 - 1, j: 6 }; counter = { i: x1 - 1, j: 8 };
       F(3, 7, 3, 1, 12, 'bench'); seats.push([3, 7], [4, 7]);
       F(x1, 3, 1, 1, 30, 'plant'); F(1, y1, 1, 1, 30, 'plant');
+      break;
+    case 'skyfort':
+      // 228차 천궁대 병영: 뒤 벽 남청 깃발(금 날개 문장) · 왼쪽 반은 훈련장(벽 앞 과녁 넷 — 궁수 천사들이 쏜다) · 왼쪽 벽 활 걸이 · 화살 통
+      //   오른쪽 반은 양궁장 '천사 지키기' — 안쪽에 과녁 둘, 앞쪽 접수대에 마귀가 선다 (clerk)
+      F(1, 1, W - 2, 1, 76, 'skybanner');
+      for (const a of [2, 5, 8, 11]) F(a, 2, 1, 1, 34, 'atarget', a);
+      F(1, 4, 1, 6, 48, 'bowrack', 1);
+      F(2, y1, 2, 1, 18, 'arrowbin'); F(9, y1, 2, 1, 18, 'arrowbin', 1);
+      F(16, 2, 1, 1, 34, 'atarget', 21); F(20, 2, 1, 1, 34, 'atarget', 22);
+      F(17, y1 - 2, 4, 1, 26, 'counter', 4); clerk = { i: 19, j: y1 - 3 }; counter = { i: 19, j: y1 - 1 };
+      F(x1, 4, 1, 1, 30, 'plant'); F(14, y1, 1, 1, 30, 'plant');
       break;
     case 'hbath':
       // 90차 천국 대중목욕탕: 뒤 벽 구름산 벽화 · 그 앞 커다란 온탕(김이 오르고, 영혼들이 몸을 담그고 있다) · 왼쪽 벽 씻는 자리(낮은 의자 · 수도꼭지 · 거울) ·
@@ -2655,6 +2669,55 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       const cov = ['#f2e8d0', '#2a5a8a', '#a8323a', '#3a7a4a', '#e8c04a', '#6a3a7a'];
       for (let k = 0; k < 6; k++) { const a = i + 0.2 + (k % 3) * 0.55, b2 = j + 0.25 + Math.floor(k / 3) * 0.75, n = 2 + ((k + (f.v ?? 0)) % 3); for (let q = 0; q < n; q++) box(a, b2, a + 0.42, b2 + 0.55, 14 + q * 2, 16 + q * 2, cov[(k + q) % cov.length], mixHex(cov[(k + q) % cov.length], '#000000', 0.2), '#f2f0e8'); }
       box(i1 - 0.55, j + 0.3, i1 - 0.35, j + 0.95, 14, 26, '#e8c04a', '#c8a02a', '#f2f0e8');
+      break;
+    }
+    case 'skybanner': {
+      // 228차 천궁대 뒤 벽: 상아 돌벽 · 금 띠 · 남청 깃발(금 날개 문장 · 아래 금술) 여러 장
+      const y = j1 - 0.6;
+      poly([P(i, y, 0), P(i1, y, 0), P(i1, y, h), P(i, y, h)], '#f2ede2');
+      for (let z = 8; z < h; z += 9) poly([P(i, y + 0.004, z), P(i1, y + 0.004, z), P(i1, y + 0.004, z + 0.6), P(i, y + 0.004, z + 0.6)], '#ddd4c2', 0.7);
+      poly([P(i, y + 0.006, h - 6), P(i1, y + 0.006, h - 6), P(i1, y + 0.006, h - 3), P(i, y + 0.006, h - 3)], '#c9a23e');
+      for (let a = i + 1.2; a < i1 - 0.8; a += 2.6) {
+        const z0 = 14, z1 = h - 10, aa = a + 0.9;
+        poly([P(a, y + 0.01, z1), P(aa, y + 0.01, z1), P(aa, y + 0.01, z0 + 6), P((a + aa) / 2, y + 0.01, z0), P(a, y + 0.01, z0 + 6)], '#22407e');
+        poly([P(a + 0.06, y + 0.012, z1 - 2), P(aa - 0.06, y + 0.012, z1 - 2), P(aa - 0.06, y + 0.012, z1 - 3), P(a + 0.06, y + 0.012, z1 - 3)], '#c9a23e');
+        const [cx, cy] = P((a + aa) / 2, y + 0.015, (z0 + z1) / 2 + 4);
+        g.fillStyle = '#e8c04a'; g.beginPath(); g.moveTo(cx, cy + 3); g.quadraticCurveTo(cx - 9, cy - 1, cx - 11, cy - 8); g.quadraticCurveTo(cx - 5, cy - 4, cx, cy - 1); g.quadraticCurveTo(cx + 5, cy - 4, cx + 11, cy - 8); g.quadraticCurveTo(cx + 9, cy - 1, cx, cy + 3); g.fill();
+        g.fillStyle = '#fff2c0'; g.beginPath(); g.arc(cx, cy - 4, 2.2, 0, Math.PI * 2); g.fill();
+        const [tx, ty] = P((a + aa) / 2, y + 0.015, z0 - 1); g.fillStyle = '#c9a23e'; g.fillRect(Math.round(tx) - 1, Math.round(ty), 2, 4);
+      }
+      break;
+    }
+    case 'atarget': {
+      // 228차 과녁: 나무 다리 셋 · 짚 둥근 판 (흰 · 검정 · 파랑 · 빨강 · 금 고리) · 박힌 화살 몇 개
+      const cx0 = i + 0.5, cy0 = j + 0.55;
+      for (const [dx, dy] of [[-0.25, 0.2], [0.25, 0.2], [0, -0.15]] as const) { const [ax, ay] = P(cx0 + dx, cy0 + dy, 0), [bx, by] = P(cx0, cy0 - 0.05, 22); g.strokeStyle = '#7a5a36'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }
+      const [ox, oy] = P(cx0, cy0, h - 12);
+      const R = [[15, '#efe6d0'], [12, '#2a2a2e'], [9, '#3a6ab8'], [6, '#c83a2e'], [3, '#f0c84a']] as const;
+      g.fillStyle = '#c8b080'; g.beginPath(); g.ellipse(ox + 1.5, oy + 1.5, 16, 16, 0, 0, Math.PI * 2); g.fill();
+      for (const [r, c] of R) { g.fillStyle = c; g.beginPath(); g.ellipse(ox, oy, r, r, 0, 0, Math.PI * 2); g.fill(); }
+      let sd = (f.v ?? 0) * 7919 + 13; const rr = () => ((sd = (sd * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+      for (let k = 0; k < 3; k++) { const ax = ox + (rr() - 0.5) * 16, ay = oy + (rr() - 0.5) * 16; g.strokeStyle = '#8a6a3e'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax + 6, ay + 4); g.stroke(); g.fillStyle = '#f4f2ee'; g.fillRect(Math.round(ax + 5), Math.round(ay + 3), 3, 2); }
+      break;
+    }
+    case 'bowrack': {
+      // 228차 활 걸이 (왼쪽 벽 · +i 쪽을 본다): 나무 틀 · 걸린 긴 활 여럿 (금 끝) · 화살 묶음
+      B3(i + 0.1, j + 0.05, i + 0.4, j1 - 0.05, 0, h, '#a8865a');
+      const n = Math.max(3, Math.round(d * 1.2));
+      for (let k = 0; k < n; k++) {
+        const y0 = j + 0.3 + (k / n) * (d - 0.5);
+        const [ax, ay] = P(i + 0.42, y0, h - 6), [bx, by] = P(i + 0.42, y0, 8), [mx, my] = P(i + 0.62, y0, (h - 6 + 8) / 2);
+        g.strokeStyle = k % 2 ? '#e8dcc0' : '#c8a26a'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, ay); g.quadraticCurveTo(mx + 6, my, bx, by); g.stroke();
+        g.strokeStyle = 'rgba(240,240,240,0.8)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+        g.fillStyle = '#e8c04a'; g.fillRect(Math.round(ax) - 1, Math.round(ay) - 1, 2, 2); g.fillRect(Math.round(bx) - 1, Math.round(by) - 1, 2, 2);
+      }
+      break;
+    }
+    case 'arrowbin': {
+      // 228차 화살 통: 나무 통 · 꽂힌 흰 깃 화살 다발
+      box(i + 0.15, j + 0.2, i1 - 0.15, j1 - 0.2, 0, h - 6, '#b8905e', '#9a7446', '#84623a');
+      let sd = (f.v ?? 0) * 31 + 7; const rr = () => ((sd = (sd * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+      for (let k = 0; k < 16; k++) { const [x0, y0] = P(i + 0.3 + rr() * (w - 0.6), j + 0.35 + rr() * (d - 0.7), h - 6), lx = (rr() - 0.5) * 4; g.strokeStyle = '#8a6a3e'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + lx, y0 - 9); g.stroke(); g.fillStyle = k % 3 ? '#f6f4ee' : '#dfe8f6'; g.fillRect(Math.round(x0 + lx) - 1, Math.round(y0 - 12), 3, 4); }
       break;
     }
     case 'bathmural': {

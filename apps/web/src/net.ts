@@ -1261,8 +1261,13 @@ export function guildPing(key: string | null, onPing: () => void) {
   const ch = sb.channel(`hmg:${key}`, { config: { broadcast: { self: false } } });
   gch = ch; gKey = key;
   ch.on('broadcast', { event: 'p' }, () => { if (gch === ch) gPing?.(); });
+  ch.on('broadcast', { event: 'lb' }, ({ payload }) => { if (gch === ch && payload && typeof payload === 'object') gLib?.(payload as Record<string, unknown>); }); // 228차 해방 결속
   ch.subscribe((st) => { if (gch === ch) gReady = st === 'SUBSCRIBED'; });
 }
+/** 228차 해방 결속: 같은 결사 채널로 '결속했다 · 풀었다 · 아직 있다'를 주고받는다 (명단은 접속한 사람끼리만) */
+let gLib: ((p: Record<string, unknown>) => void) | null = null;
+export function setGuildLibHook(f: (p: Record<string, unknown>) => void) { gLib = f; }
+export function guildLibSend(p: Record<string, unknown>) { if (gch && gReady) { try { void gch.send({ type: 'broadcast', event: 'lb', payload: p }); } catch { /* 무시 */ } } }
 /** 새 말을 남겼다고 길드원 기기에 알린다 (말은 담지 않는다) */
 export function guildPingSend() { if (gch && gReady) { try { void gch.send({ type: 'broadcast', event: 'p', payload: {} }); } catch { /* 무시 */ } } }
 

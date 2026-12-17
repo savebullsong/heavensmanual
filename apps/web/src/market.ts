@@ -18,7 +18,7 @@ export type MRes = { ok: boolean; error?: string; [k: string]: unknown };
 
 const num = (v: unknown, d = 0) => { const x = Number(v); return Number.isFinite(x) ? x : d; };
 const str = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f<>]/g, '').slice(0, n) : '');
-const MERCS = new Set(['gate', 'ration', 'acubus']);
+const MERCS = new Set(['gate', 'ration', 'acubus', 'magwi']);
 export function normStall(o: unknown): Stall | null {
   if (!o || typeof o !== 'object') return null;
   const s = o as Record<string, unknown>;

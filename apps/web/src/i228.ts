@@ -11,6 +11,19 @@ export interface T228 {
   tpMafia: string;
   /** 더스팅이 잠든다 · 깨어난다 (물건 이름 없이) — {w}: 천국에서는 · 현실에서는 */
   dustOff: string; dustOn: string; dustHeaven: string; dustReal: string;
+  /** 택시 천사 목록: 갈래 · 값 */
+  /** 천궁대 · 마귀 */
+  magwiName: string; magwiTitle: string; magwiLook: string; archerTitle: string; archerLook: string; archerLines: string[];
+  magwiHi: string[]; magwiTalk: string[]; magwiOpts: [string, string, string]; magwiGameIntro: string[]; magwiAfter: string[]; magwiBest: string[];
+  /** 마귀 권속: 화살이 떨어졌다 */
+  magwiDry: string[];
+  /** 해방 결속 탭 */
+  libTab: string; libDesc: string; libCount: string; libWarn: string; libMe: string; libEmpty: string; libJoin: string; libOff: string; libJoined: string; libLeft: string; libFull: string; libNoSoc: string; libBondOff: string;
+  /** 결사원끼리는 일반 결속 불가 */
+  bondNoComrade: string;
+  /** 해방 결사 단속: 수배 까닭 · 감찰국 직원 이름표 · 말 */
+  wantedCell: string; inspTitle: string; raidInsp: string[]; raidLegion: string[]; raidFlee: string[]; raidGone: string;
+  htStop: string; htArmy: string; htTown: string; htSanct: string; htFun: string; htSpot: string; htView: string; htFree: string;
 }
 
 export const X228: Record<Lang, T228> = {
@@ -23,6 +36,30 @@ export const X228: Record<Lang, T228> = {
     reportTip: '신고',
     tpMafia: '마피아 사무실',
     dustOff: '{w} 에틸라 더스팅이 작동하지 않는다. 가진 것의 빛들이 숨을 멎었다.', dustOn: '지옥의 공기에 에틸라 더스팅이 다시 숨을 쉰다.', dustHeaven: '천국에서는', dustReal: '현실에서는',
+    magwiName: '마귀', magwiTitle: '천궁대 양궁장 관리병',
+    magwiLook: '천궁대 소속 병사. 활을 들고 있지만 쏘는 모습을 본 사람은 드물다. 날개 끝 깃털이 몇 개 빠져 있다.',
+    archerTitle: '천궁대 궁수', archerLook: '시위를 당긴 채 숨을 고르는 궁수 천사. 과녁의 금 고리만 본다.',
+    archerLines: ['조용히. 지금 숨 고르는 중이야.', '바람이 없으니 핑계도 없지.', '금 고리 세 번 연속이면 오늘은 끝.', '팔꿈치 높이 봐. 내가 아니라 과녁을.', '천궁대에 들어오면 손끝이 먼저 늙어.', '마귀? 그 애는 양궁장 담당이야. 말 걸어 봐, 심심해할 거야.', '오늘 밤 경계 근무 순번이 나야. 잠은 다음 생에.', '지옥 놈들은 정면으로 안 와. 늘 비스듬히 와.', '활은 무기가 아니야. 약속이지. 쏘면 끝까지 간다는.'],
+    magwiHi: ['…아, 손님이네. 양궁장 맞아요. 저는 마귀. 여기 지키는 사람.', '어서 와요. 오늘 처음 온 사람이에요. 아니, 이번 주에.', '천궁대 양궁장이에요. 쏘는 건 손님이 하고, 줍는 건 제가 해요.', '아, 또 무시하러 온 거 아니죠? …농담이에요. 반은.'],
+    magwiTalk: ['저 원래는 전투조였어요. 시험에서 세 번 떨어지고 여기로 왔어요. 다들 잘됐다고 했어요. 저만 빼고.', '동기들은 이번 달에 지옥 경계로 파견 갔어요. 저는 과녁 줄 세우고요. 줄은 잘 세워요, 진짜로.', '상관님이 제 이름을 한 번도 제대로 불러 준 적이 없어요. 늘 \'거기 양궁장\'.', '천국은 다 행복하다고 하잖아요. 그건 위층 얘기예요. 1층 군부대는 그냥… 근무예요.', '이직 생각해요. 우체국에서 편지 분류하는 천사 뽑는대요. 활 대신 도장 들면 되잖아요.', '제가 쏘면 바람이 꼭 반대로 불어요. 천국인데 바람이 왜 불어요? 저 쏠 때만.', '날개 깃털 빠진 거 보이죠? 스트레스래요. 천사도 털 빠져요.', '다들 제가 못 쏘는 줄 알아요. 맞아요. 근데 과녁 보는 눈은 제일 좋아요. 그건 아무도 안 물어봐요.', '여기 기록판 1등 이름은 다 손님들이에요. 천궁대 이름은 하나도 없어요. 웃기죠.', '언젠가 전투조로 돌아갈 거예요. 아마. 아마도요.', '지옥 악마들 그림, 제가 직접 그렸어요. 과녁용으로. 그림은 칭찬받았어요. 그림만.'],
+    magwiOpts: ['대화하기', '게임 참가 — 천사 지키기', '나가기'],
+    magwiGameIntro: ['천사 지키기예요. 뒤에 천사 셋이 서 있어요. 손님은 움직이면 안 돼요.', '쏠 방향을 누르면 화살이 나가요. 악마를 누르는 게 아니라 방향이에요.', '악마가 뒷줄까지 오면 천사가 한 명씩 사라져요. 셋 다 사라지면 끝.', '가로질러 지나가는 놈은 천사를 안 쳐요. 맞히면 점수가 더 커요. 날개 달린 지원군은 쏘지 말고 들여보내요 — 천사가 하나 돌아와요.'],
+    magwiAfter: ['…잘 쐈어요. 저보다는요. 그건 기준이 낮은 거지만.', '수고했어요. 화살은 제가 주울게요. 늘 그렇듯.', '기록판에 이름 올라갔는지 봐요. 저는 안 볼게요.', '다시 해요? 저는 여기 있어요. 어디 안 가요. 갈 데가 없어요.'],
+    magwiBest: ['기록판 맨 위네요. …축하해요. 진심이에요.', '와. 그 점수면 전투조 들어가요. 저 대신 가 줄래요?'],
+    magwiDry: ['화살이 없어요. 가방에 화살 좀 넣어 주세요.', '…시위만 당기고 있어요. 쏠 게 없어요.', '빈 화살통이에요. 이번엔 진짜 제 탓 아니에요.'],
+    libTab: '해방 결속',
+    libDesc: '결속을 선택한 해방결사원들은 결속 계약과 같이 지옥에서 모든 것을 공유한다. 최대 12명이 가능하다. 이 경우 다른 결속계약은 즉시 해지된다. 인스턴트 지역에 같이 입장한다. 4인 이상의 결속이 유지될 경우 불순세력으로 규정되며 감찰국과 군단병에 의해서 해체될 것이다. 해방 결속은 부활장소를 공유하지 않는다.',
+    libCount: '해방 결속 {n}/{m}명', libWarn: '불순세력 — 감찰국이 지켜본다', libMe: '나', libEmpty: '아직 해방 결속한 결사원이 없다.',
+    libJoin: '결속하기', libOff: '결속해제', libJoined: '해방 결속에 이름을 올렸다.', libLeft: '해방 결속을 풀었다.',
+    libFull: '해방 결속은 열두 명까지다.', libNoSoc: '해방 결사에 들어야 해방 결속을 할 수 있다.', libBondOff: '해방 결속을 맺어 다른 결속 계약이 해지됐다.',
+    wantedCell: '감찰국 직원이 빠져나가 보고했다 — 불순세력으로 수배됐다. 다음에 죽을 때까지 지옥의 모든 경비병이 덮친다.',
+    inspTitle: '감찰국 단속반',
+    raidInsp: ['불순세력 확인. 셋을 넘겼군.', '감찰국이다. 그 자리에서 흩어져.', '넷 이상 모이면 계약 위반이야. 몰랐다고는 못 하지.', '이름 적는다. 하나, 둘, 셋, 넷…', '해방? 웃기지 마. 장부에 올라갈 뿐이야.', '결사 따위로 지옥이 바뀔 것 같나.', '군단, 앞으로. 나는 기록만 한다.'],
+    raidLegion: ['군단 출동. 무리부터 흩어 놓는다.', '감찰국 명령이다. 모인 놈들을 쳐라!', '셋을 넘긴 놈들이 여기 있다!', '불순세력 해체 작전 개시.'],
+    raidFlee: ['보고하러 간다. 다들 이름 외워 둬라.', '본청에 올린다! 길 비켜!', '이 장부만 넘기면 끝이야.'],
+    raidGone: '감찰국 단속반이 모두 쓰러졌다 — 보고는 올라가지 않았다.',
+    bondNoComrade: '같은 해방 결사원끼리는 결속 계약을 맺을 수 없다 — 해방 결사 창의 해방 결속을 쓴다.',
+    htStop: '정류장', htArmy: '군부대', htTown: '거리', htSanct: '성소', htFun: '놀이공원', htSpot: '명소', htView: '구름섬 전망대', htFree: '무료',
   },
   th: {
     bldNoneAll: 'ยังไม่มีอาคาร เมื่อมีกระท่อมบนเมฆ บ้านในโลกจริง หรือร้านเช่า จะจัดการได้ที่นี่',
@@ -33,6 +70,30 @@ export const X228: Record<Lang, T228> = {
     reportTip: 'รายงาน',
     tpMafia: 'สำนักงานมาเฟีย',
     dustOff: '{w}ดัสติ้งเอทิลาไม่ทำงาน แสงของสิ่งที่ถืออยู่หยุดหายใจ', dustOn: 'ในอากาศนรก ดัสติ้งเอทิลากลับมาหายใจอีกครั้ง', dustHeaven: 'บนสวรรค์', dustReal: 'ในโลกจริง',
+    magwiName: 'มากวี', magwiTitle: 'ผู้ดูแลสนามยิงธนู กองธนูสวรรค์',
+    magwiLook: 'ทหารสังกัดกองธนูสวรรค์ ถือธนูอยู่แต่แทบไม่มีใครเคยเห็นเธอยิง ขนปลายปีกหลุดไปหลายเส้น',
+    archerTitle: 'นักธนูกองธนูสวรรค์', archerLook: 'เทวดานักธนูที่ง้างสายค้างไว้และกำลังผ่อนลมหายใจ มองแต่วงทองของเป้า',
+    archerLines: ['เงียบหน่อย กำลังผ่อนลมหายใจ', 'ไม่มีลม ก็ไม่มีข้ออ้าง', 'วงทองสามครั้งติดวันนี้ก็พอ', 'ดูระดับข้อศอก ดูเป้า ไม่ใช่ดูฉัน', 'เข้ากองธนูแล้วปลายนิ้วแก่ก่อนเพื่อน', 'มากวี? เขาดูแลสนามยิง ลองคุยดู เขาคงเหงา', 'คืนนี้ฉันเข้าเวรยาม นอนไว้ชาติหน้า', 'พวกนรกไม่เคยมาตรง ๆ มาเฉียงเสมอ', 'ธนูไม่ใช่อาวุธ เป็นคำสัญญา ยิงแล้วต้องไปให้สุด'],
+    magwiHi: ['…อ้าว มีแขก สนามยิงธนูค่ะ ฉันชื่อมากวี เป็นคนเฝ้าที่นี่', 'เชิญค่ะ คุณเป็นคนแรกของวันนี้ ไม่สิ ของสัปดาห์นี้', 'สนามยิงธนูกองธนูสวรรค์ค่ะ คุณยิง ฉันเก็บลูก', 'ไม่ได้มาดูถูกกันอีกใช่ไหม …ล้อเล่นค่ะ ครึ่งหนึ่ง'],
+    magwiTalk: ['เดิมฉันอยู่หน่วยรบ สอบตกสามครั้งเลยถูกส่งมาที่นี่ ใคร ๆ ก็ว่าดีแล้ว ยกเว้นฉัน', 'เพื่อนรุ่นเดียวกันไปประจำแนวนรกเดือนนี้ ส่วนฉันเรียงแถวเป้า เรียงเก่งนะ จริง ๆ', 'ผู้บังคับบัญชาไม่เคยเรียกชื่อฉันถูกสักครั้ง เรียกแต่ \'นั่นสนามยิง\'', 'ใคร ๆ ว่าสวรรค์มีแต่ความสุข นั่นเรื่องชั้นบน ค่ายทหารชั้นหนึ่งก็แค่… งาน', 'คิดจะย้ายงานค่ะ ไปรษณีย์รับเทวดาคัดแยกจดหมาย ถือตราประทับแทนธนูก็ได้นี่', 'พอฉันยิง ลมพัดสวนทุกที สวรรค์ทำไมมีลม มีแต่ตอนฉันยิง', 'เห็นขนปีกหลุดไหม เขาว่าเครียด เทวดาก็ขนร่วงค่ะ', 'ใคร ๆ คิดว่าฉันยิงไม่เก่ง ก็จริง แต่ตาดูเป้าของฉันดีที่สุด ไม่มีใครถามเรื่องนั้นเลย', 'ชื่อที่หนึ่งบนกระดานเป็นแขกทั้งนั้น ไม่มีชื่อกองธนูเลยสักชื่อ ตลกดี', 'สักวันจะกลับหน่วยรบ อาจจะนะ อาจจะ', 'รูปปีศาจนรกพวกนั้นฉันวาดเองไว้เป็นเป้า ได้รับคำชม เฉพาะรูป'],
+    magwiOpts: ['คุย', 'เล่นเกม — ปกป้องเทวดา', 'ออก'],
+    magwiGameIntro: ['ปกป้องเทวดาค่ะ ข้างหลังมีเทวดาสามองค์ คุณขยับไม่ได้', 'แตะทิศที่จะยิงแล้วลูกธนูจะออกไป ไม่ต้องแตะตัวปีศาจ แตะทิศทาง', 'ถ้าปีศาจถึงแถวหลัง เทวดาจะหายไปทีละองค์ หายครบสามก็จบ', 'ตัวที่วิ่งตัดผ่านไม่ทำร้ายเทวดา ยิงโดนได้คะแนนมากกว่า กองหนุนมีปีกอย่ายิง ปล่อยเข้ามา เทวดาจะกลับมาหนึ่งองค์'],
+    magwiAfter: ['…ยิงดีค่ะ ดีกว่าฉันนะ ถึงมาตรฐานจะต่ำก็เถอะ', 'เหนื่อยหน่อยนะคะ ลูกธนูเดี๋ยวฉันเก็บ เหมือนทุกที', 'ไปดูว่าชื่อขึ้นกระดานไหม ฉันจะไม่ดู', 'เล่นอีกไหม ฉันอยู่ตรงนี้ ไม่ไปไหน ไม่มีที่ไป'],
+    magwiBest: ['ขึ้นอันดับหนึ่งแล้ว …ยินดีด้วยค่ะ จริงใจนะ', 'ว้าว คะแนนขนาดนี้เข้าหน่วยรบได้เลย ไปแทนฉันไหม'],
+    magwiDry: ['ลูกธนูหมดแล้ว ใส่ลูกธนูในกระเป๋าหน่อย', '…ง้างสายเปล่า ไม่มีอะไรให้ยิง', 'กระบอกธนูว่าง คราวนี้ไม่ใช่ความผิดฉันจริง ๆ'],
+    libTab: 'พันธะปลดแอก',
+    libDesc: 'สมาชิกสมาคมปลดแอกที่เลือกพันธะ จะแบ่งปันทุกอย่างในนรกเหมือนสัญญาพันธะ ได้สูงสุด 12 คน และสัญญาพันธะอื่นจะถูกยกเลิกทันที เข้าพื้นที่อินสแตนซ์ด้วยกัน ถ้าพันธะ 4 คนขึ้นไปยังคงอยู่ จะถูกนับเป็นกลุ่มก่อความไม่สงบและถูกสำนักตรวจการกับทหารกองพลสลาย พันธะปลดแอกไม่แบ่งจุดคืนชีพ',
+    libCount: 'พันธะปลดแอก {n}/{m} คน', libWarn: 'กลุ่มก่อความไม่สงบ — สำนักตรวจการจับตา', libMe: 'ฉัน', libEmpty: 'ยังไม่มีสมาชิกที่เข้าพันธะปลดแอก',
+    libJoin: 'เข้าพันธะ', libOff: 'ยกเลิกพันธะ', libJoined: 'ลงชื่อในพันธะปลดแอกแล้ว', libLeft: 'ยกเลิกพันธะปลดแอกแล้ว',
+    libFull: 'พันธะปลดแอกได้ถึง 12 คน', libNoSoc: 'ต้องอยู่ในสมาคมปลดแอกก่อนจึงเข้าพันธะได้', libBondOff: 'เข้าพันธะปลดแอกแล้ว สัญญาพันธะอื่นถูกยกเลิก',
+    wantedCell: 'เจ้าหน้าที่สำนักตรวจการหนีไปรายงานได้ — ถูกหมายจับฐานกลุ่มก่อความไม่สงบ ผู้คุมทุกคนในนรกจะไล่ล่าจนกว่าจะตายครั้งถัดไป',
+    inspTitle: 'หน่วยปราบสำนักตรวจการ',
+    raidInsp: ['ยืนยันกลุ่มก่อความไม่สงบ เกินสามคนแล้ว', 'สำนักตรวจการ แยกย้ายเดี๋ยวนี้', 'รวมกันเกินสี่คนผิดสัญญา จะบอกว่าไม่รู้ไม่ได้', 'จดชื่อแล้ว หนึ่ง สอง สาม สี่…', 'ปลดแอก? อย่าตลก แค่ได้ขึ้นบัญชีเท่านั้น', 'คิดว่าสมาคมแค่นี้จะเปลี่ยนนรกได้หรือ', 'กองพล เดินหน้า ฉันแค่จดบันทึก'],
+    raidLegion: ['กองพลออกปฏิบัติการ สลายกลุ่มก่อน', 'คำสั่งสำนักตรวจการ ตีพวกที่รวมตัว!', 'พวกเกินสามคนอยู่ที่นี่!', 'เริ่มปฏิบัติการสลายกลุ่มก่อความไม่สงบ'],
+    raidFlee: ['ไปรายงานละ จำชื่อไว้ให้ดี', 'จะส่งขึ้นสำนักใหญ่! หลีกทาง!', 'ส่งบัญชีนี้เสร็จก็จบ'],
+    raidGone: 'หน่วยปราบสำนักตรวจการล้มหมดแล้ว — รายงานไม่ได้ส่งขึ้นไป',
+    bondNoComrade: 'สมาชิกสมาคมปลดแอกเดียวกันทำสัญญาพันธะกันไม่ได้ — ใช้พันธะปลดแอกในหน้าสมาคม',
+    htStop: 'ป้ายจอด', htArmy: 'ค่ายทหาร', htTown: 'ย่านเมือง', htSanct: 'ศาสนสถาน', htFun: 'สวนสนุก', htSpot: 'จุดชมวิว', htView: 'จุดชมวิวเกาะเมฆ', htFree: 'ฟรี',
   },
   en: {
     bldNoneAll: 'You own no buildings yet. Once you have a hut above the clouds, a home in the real world or a shop, you manage them here.',
@@ -43,5 +104,29 @@ export const X228: Record<Lang, T228> = {
     reportTip: 'Report',
     tpMafia: 'Mafia office',
     dustOff: '{w}, Ethyla dusting does not work. The lights on what you carry have stopped breathing.', dustOn: 'In the air of hell, the Ethyla dusting breathes again.', dustHeaven: 'In heaven', dustReal: 'In the living world',
+    magwiName: 'Magwi', magwiTitle: 'Range keeper, Sky Archers',
+    magwiLook: 'A soldier of the Sky Archers. She carries a bow, but few have ever seen her shoot. A few feathers are missing from her wingtips.',
+    archerTitle: 'Sky Archer', archerLook: 'An angel archer holding the draw, steadying her breath. She sees only the gold ring.',
+    archerLines: ['Quiet. I\'m breathing.', 'No wind, no excuses.', 'Three golds in a row and I\'m done for the day.', 'Watch the elbow. The target, not me.', 'Join the Archers and your fingertips age first.', 'Magwi? She runs the range. Go talk to her, she\'ll be bored.', 'I\'ve got the night watch. Sleep is for the next life.', 'Hell\'s lot never come straight. Always at an angle.', 'A bow isn\'t a weapon. It\'s a promise. Once it flies, it goes all the way.'],
+    magwiHi: ['…Oh, a visitor. Yes, this is the range. I\'m Magwi. I keep it.', 'Welcome. You\'re the first today. No — this week.', 'Sky Archers\' range. You shoot, I pick up.', 'You\'re not here to look down on me too, right? …Joking. Half.'],
+    magwiTalk: ['I was in the combat squad. Failed the test three times and ended up here. Everyone said it worked out. Everyone but me.', 'My year went to the Hell frontier this month. I line up targets. I\'m good at lines. Really.', 'My commander has never once said my name right. It\'s always \'you, range\'.', 'They say heaven is all happiness. That\'s upstairs. The barracks on the first floor are just… duty.', 'I\'m thinking of quitting. The post office is hiring angels to sort letters. A stamp instead of a bow. Why not.', 'Whenever I shoot, the wind blows the wrong way. Why is there wind in heaven? Only when I shoot.', 'See my wingtips? Stress, they say. Angels shed too.', 'Everyone thinks I can\'t shoot. True. But I read a target better than anyone. Nobody ever asks about that.', 'Every name at the top of the board is a visitor. Not one Archer. Funny, right?', 'One day I\'ll go back to the combat squad. Maybe. Probably maybe.', 'I painted those hell demons myself. For targets. They praised the paintings. Only the paintings.'],
+    magwiOpts: ['Talk', 'Play — Guard the Angels', 'Leave'],
+    magwiGameIntro: ['Guard the Angels. Three angels stand behind you. You can\'t move.', 'Tap the direction you want to shoot. Not the demon — the direction.', 'If a demon reaches the back line, an angel disappears. Lose all three and it\'s over.', 'The ones crossing the field won\'t hurt the angels — hit them for more points. Winged reinforcements: don\'t shoot, let them in and an angel comes back.'],
+    magwiAfter: ['…Nice shooting. Better than me. Which isn\'t saying much.', 'Good work. I\'ll get the arrows. As always.', 'Go see if your name made the board. I won\'t look.', 'Again? I\'m here. Not going anywhere. Nowhere to go.'],
+    magwiBest: ['Top of the board. …Congratulations. I mean it.', 'Wow. With that score you\'d make the combat squad. Want to go instead of me?'],
+    magwiDry: ['Out of arrows. Put some in your bag, please.', '…I\'m drawing an empty string. Nothing to shoot.', 'Empty quiver. Not my fault this time, really.'],
+    libTab: 'Liberation Bond',
+    libDesc: 'Comrades who choose the bond share everything in Hell, just like a bond pact. Up to 12 may join, and any other bond pact ends at once. They enter instanced areas together. If a bond of four or more is kept, it is declared a subversive faction and will be broken up by the Inspectorate and the legionaries. The Liberation Bond does not share respawn points.',
+    libCount: 'Liberation Bond {n}/{m}', libWarn: 'Subversive — the Inspectorate is watching', libMe: 'me', libEmpty: 'No comrade has joined the Liberation Bond yet.',
+    libJoin: 'Join the bond', libOff: 'Leave the bond', libJoined: 'Your name is on the Liberation Bond.', libLeft: 'You left the Liberation Bond.',
+    libFull: 'The Liberation Bond holds twelve at most.', libNoSoc: 'Join a Liberation Society first.', libBondOff: 'You joined the Liberation Bond — your other bond pact has ended.',
+    wantedCell: 'An Inspectorate officer got away and filed the report — you are wanted as a subversive faction. Every guard in hell will come for you until you next die.',
+    inspTitle: 'Inspectorate squad',
+    raidInsp: ['Subversive faction confirmed. More than three.', 'Inspectorate. Disperse where you stand.', 'Four or more is a breach of contract. You can\'t say you didn\'t know.', 'Taking names. One, two, three, four…', 'Liberation? Don\'t make me laugh. You\'re just going in the ledger.', 'You think a society will change hell?', 'Legion, forward. I only keep the record.'],
+    raidLegion: ['Legion deployed. Break up the crowd first.', 'Inspectorate orders. Hit the ones gathered here!', 'The ones over three are here!', 'Operation: dissolve the subversives. Begin.'],
+    raidFlee: ['Off to report. Remember those names.', 'Sending it up to headquarters! Out of my way!', 'Hand in this ledger and it\'s over.'],
+    raidGone: 'The Inspectorate squad is down — no report went up.',
+    bondNoComrade: 'Comrades of the same Liberation Society cannot make a bond pact — use the Liberation Bond in the society window.',
+    htStop: 'Stop', htArmy: 'Barracks', htTown: 'Town', htSanct: 'Sanctum', htFun: 'Park ride', htSpot: 'Sight', htView: 'Cloud-isle lookout', htFree: 'Free',
   },
 };

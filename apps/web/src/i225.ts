@@ -9,8 +9,8 @@ export interface T225 {
   chatEmpty: string; chatPh: string; chatSend: string; chatRoom: string; chatSlow: string; chatNew: string;
   famBond: string; famBondOff: string; famInst: string; famInstOff: string;
   respawnShared: string;
-  stallNoHit: string; stallDown: string; stallOff: string; stallOuch: Record<'gate' | 'ration' | 'acubus', string[]>;
-  stallFar: string; stallKilled: string; stallKilledNoOwner: string; stallSomeone: string; stallWake: Record<'gate' | 'ration' | 'acubus', string[]>; stallCalm: Record<'gate' | 'ration' | 'acubus', string[]>;
+  stallNoHit: string; stallDown: string; stallOff: string; stallOuch: Record<'gate' | 'ration' | 'acubus' | 'magwi', string[]>;
+  stallFar: string; stallKilled: string; stallKilledNoOwner: string; stallSomeone: string; stallWake: Record<'gate' | 'ration' | 'acubus' | 'magwi', string[]>; stallCalm: Record<'gate' | 'ration' | 'acubus' | 'magwi', string[]>;
   bondRespawnBtn: string; bondRecOff: string; bondDeath: string;
   whUsage: string; whMenu: string; whTo: string; whFrom: string; whOff: string; whGuest: string; whSlow: string; whNoRoute: string; whSelf: string; whNoReply: string; whBad: string;
 }
@@ -28,6 +28,7 @@ export const X225: Record<Lang, T225> = {
     respawnShared: '결속의 부활 장소 — {name}이(가) 있는 속죄의 회당에서 깨어났다.',
     stallNoHit: '마을 안에서 장사하는 권속에게는 손을 댈 수 없다.', stallDown: '쓰러졌다', stallOff: '아직 판매 권속을 칠 수 없다 — 곧 열린다.',
     stallOuch: {
+      magwi: ['장사하는 궁수를 치다니. 활은 내려놨는데요.', '아파요. 기록판에도 안 남는 상처네요.', '값은 말로 깎아 주세요.', '주인님께 말할 거예요. …들어 줄진 모르지만.'],
       gate: ['문지기를 치는 놈은 처음 보는군.', '물건은 안 판다. 이제는.', '내 주인이 이걸 알면…', '방패도 없이 장사하라더니.'],
       ration: ['배급표는 없다고!', '이 빵은 네 것이 아니야.', '아야, 장부가 찢어진다!', '줄 서서 사라니까!'],
       acubus: ['장사하는 날개를 치다니, 촌스럽게.', '값을 깎으려면 말로 해.', '흥, 깃털 하나 안 떨어진다.', '주인님께 이를 거야.'],
@@ -35,11 +36,13 @@ export const X225: Record<Lang, T225> = {
     stallFar: '닿지 않는다 — 그 권속 곁에 서야 칠 수 있다.',
     stallKilled: '{by}이(가) {owner}의 권속 {m}을(를) 쓰러뜨렸다.', stallKilledNoOwner: '{by}이(가) 장사하던 권속 {m}을(를) 쓰러뜨렸다.', stallSomeone: '판매 권속',
     stallWake: {
+      magwi: ['…좋아요. 오늘은 맞힐게요.', '시위 걸었어요. 도망가요, 지금.', '판매 끝. 지금부터는 양궁장이에요.'],
       gate: ['문지기를 깨웠군. 후회할 거다.', '장사는 끝났다. 이제 지킨다.', '창은 팔지 않는다. 쓴다.'],
       ration: ['줄도 안 서고 손부터?', '배급은 끝났어. 매만 남았지.', '장부에 네 이름을 적어 둘게.'],
       acubus: ['어머, 손님이 아니었네.', '흠집 내면 값이 오르는 거 알아?', '날개 펴게 만들다니, 예의가 없구나.'],
     },
     stallCalm: {
+      magwi: ['…갔네요. 화살 주우러 가야겠어요.', '다시 장사할게요. 활은 무릎에 두고요.'],
       gate: ['…다시 자리를 지킨다.', '물건은 아직 그대로다.'],
       ration: ['어디까지 셌더라.', '자, 다시 장사.'],
       acubus: ['머리가 다 헝클어졌잖아.', '다음 손님은 지갑부터 꺼내 줘.'],
@@ -60,6 +63,7 @@ export const X225: Record<Lang, T225> = {
     respawnShared: 'จุดคืนชีพของพันธะ — ตื่นขึ้นที่หอไถ่บาปที่ {name} อยู่',
     stallNoHit: 'บริวารที่ค้าขายในหมู่บ้าน แตะต้องไม่ได้', stallDown: 'ล้มลงแล้ว', stallOff: 'ยังตีบริวารค้าขายไม่ได้ — อีกไม่นาน',
     stallOuch: {
+      magwi: ['ตีนักธนูที่ขายของเนี่ยนะ วางธนูไปแล้วนะ', 'เจ็บค่ะ แผลที่ไม่ขึ้นกระดานด้วย', 'ต่อราคาด้วยปากเถอะ', 'จะบอกเจ้านาย …จะฟังไหมไม่รู้'],
       gate: ['ไม่เคยเห็นใครกล้าตีผู้เฝ้าประตู', 'ไม่ขายแล้ว ตอนนี้น่ะ', 'ถ้านายท่านรู้เข้า…', 'สั่งให้ขายของทั้งที่ไม่มีโล่'],
       ration: ['ไม่มีบัตรปันส่วนนะ!', 'ขนมปังนี่ไม่ใช่ของเจ้า', 'โอ๊ย สมุดบัญชีจะขาด!', 'บอกให้เข้าแถวซื้อไง!'],
       acubus: ['ตีปีกที่ค้าขายอยู่ บ้านนอกจริง', 'จะต่อราคาก็พูดดี ๆ', 'หึ ขนสักเส้นก็ไม่ร่วง', 'จะฟ้องนายท่าน'],
@@ -67,11 +71,13 @@ export const X225: Record<Lang, T225> = {
     stallFar: 'ไม่ถึง — ต้องยืนใกล้บริวารตัวนั้นจึงจะตีได้',
     stallKilled: '{by} ล้ม {m} บริวารของ {owner} ลงแล้ว', stallKilledNoOwner: '{by} ล้มบริวารค้าขาย {m} ลงแล้ว', stallSomeone: 'บริวารค้าขาย',
     stallWake: {
+      magwi: ['…ก็ได้ วันนี้จะยิงให้โดน', 'ขึ้นสายแล้ว หนีไปซะตอนนี้', 'ปิดร้าน ต่อจากนี้คือสนามยิงธนู'],
       gate: ['ปลุกผู้เฝ้าประตูซะแล้ว จะเสียใจ', 'เลิกขายแล้ว ตอนนี้เฝ้าอย่างเดียว', 'หอกไม่ได้มีไว้ขาย มีไว้ใช้'],
       ration: ['ไม่เข้าแถวแต่ลงมือก่อนเลยเหรอ', 'ปันส่วนหมดแล้ว เหลือแต่ไม้เรียว', 'จะจดชื่อเจ้าไว้ในบัญชี'],
       acubus: ['อ้าว ไม่ใช่ลูกค้าหรอกเหรอ', 'รู้ไหม ทำรอยไว้ราคาขึ้นนะ', 'ทำให้ต้องกางปีก ไม่มีมารยาทเลย'],
     },
     stallCalm: {
+      magwi: ['…ไปแล้ว ต้องไปเก็บลูกธนู', 'ขายต่อละ วางธนูไว้บนตัก'],
       gate: ['…กลับมาเฝ้าที่เดิม', 'ของยังอยู่ครบ'],
       ration: ['นับถึงไหนแล้วนะ', 'เอาล่ะ ขายต่อ'],
       acubus: ['ผมยุ่งหมดแล้ว', 'ลูกค้าคนต่อไป หยิบกระเป๋าเงินออกมาก่อนนะ'],
@@ -92,6 +98,7 @@ export const X225: Record<Lang, T225> = {
     respawnShared: 'Your bond\'s revival place — you woke in the Hall of Atonement where {name} stands.',
     stallNoHit: 'You can\'t lay a hand on a familiar trading inside a village.', stallDown: 'Down', stallOff: 'Trading familiars can\'t be struck yet — soon.',
     stallOuch: {
+      magwi: ['Hitting an archer who\'s selling? I put my bow down.', 'Ow. A wound that won\'t even make the board.', 'Haggle with words, please.', 'I\'ll tell my owner. …Whether they listen, who knows.'],
       gate: ['First fool I\'ve seen hit a gatekeeper.', 'Not selling. Not anymore.', 'If my master hears of this…', 'Sell, they said. No shield, they said.'],
       ration: ['No ration card, I said!', 'This bread isn\'t yours.', 'Ow — you\'ll tear the ledger!', 'Queue up and buy, like everyone!'],
       acubus: ['Striking a trading wing? How provincial.', 'Haggle with words, darling.', 'Hmph. Not one feather fell.', 'I\'m telling my master.'],
@@ -99,11 +106,13 @@ export const X225: Record<Lang, T225> = {
     stallFar: 'Out of reach — stand by that familiar to strike it.',
     stallKilled: '{by} struck down {owner}\'s familiar {m}.', stallKilledNoOwner: '{by} struck down the trading familiar {m}.', stallSomeone: 'a trading familiar',
     stallWake: {
+      magwi: ['…Fine. Today I hit.', 'String\'s on. Run, now.', 'Shop\'s closed. This is a range now.'],
       gate: ['You woke a gatekeeper. You\'ll regret it.', 'Shop\'s closed. Now I guard.', 'The spear isn\'t for sale. It\'s for use.'],
       ration: ['No queue, just fists?', 'Rations are over. Only the switch is left.', 'I\'m writing your name in the ledger.'],
       acubus: ['Oh — not a customer after all.', 'Scratch me and the price goes up, you know.', 'Making me spread my wings? How rude.'],
     },
     stallCalm: {
+      magwi: ['…Gone. I should go pick up the arrows.', 'Back to selling. Bow on my lap.'],
       gate: ['…Back to my post.', 'The goods are all still here.'],
       ration: ['Where was I counting?', 'Right. Back to business.'],
       acubus: ['My hair is a mess now.', 'Next customer: wallet first, please.'],

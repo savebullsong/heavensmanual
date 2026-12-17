@@ -42,7 +42,7 @@ import { renderAd, fitAdImage, AD_W, AD_H, drawAdGuide } from './billboard.ts';
 import { startGameCfg, bankRates, livretRateAt, livretNext, dropCfg, xchCfg, xchW, hungerCfg } from './gamecfg.ts';
 import { preloadPortrait, portraitUrl, type PortraitSlot, fullOf } from './portraits.ts';
 import { loadingShow, loadingProgress, loadingHide, loadingDrop, preloadLoadingArt, loadingOpen, loadingHiddenAt } from './loading.ts';
-import { sukhumvitTestZone, decodeZone, walkable, tileAt, buildingFront, MAFIA_ZONES, designateMafia, designateRentals, sealPockets, type Zone, type Building, type InteriorInfo } from './zone.ts';
+import { sukhumvitTestZone, decodeZone, walkable, tileAt, buildingFront, randomWalkTileNear, MAFIA_ZONES, designateMafia, designateRentals, sealPockets, type Zone, type Building, type InteriorInfo } from './zone.ts';
 import { streetReady, parisReady } from './street.ts';
 import { ARRIVALS, rollArrival, arrivalLook, SKIN_COLORS, HAIR_COLORS, HAIR_STYLES, type Arrival, type Look, type Outfit } from './character.ts';
 import { t, lang, setLang, LANGS, dictFor, type Lang } from './i18n.ts';
@@ -125,6 +125,7 @@ import { featherSvg } from './feather.ts';
 import { initSocial, setLootReq, partyInvite, partyLeave, tradeInvite, splitCash, rollLoot, refreshParty, tradePeerGone, partyNow, tradeWith, tradeRedraw, tradeDev, partyRation, partyHere, bondNow, bondChat, bondUnreadN, bondSeen, bondPosOf, bondSay, bondPosSend, bondIn, onBondChange, type BondMsg } from './social.ts';
 import { X225 } from './i225.ts';
 import { X228 } from './i228.ts';
+import { openArchery } from './archery.ts';
 import { hellPassage, heavenPassage, borderPassage, type Passage } from './passage.ts';
 import { artUrl } from './art.ts';
 import { openScrawl } from './scrawl.ts';
@@ -1393,7 +1394,7 @@ async function shopInspect(tg: ShopTarget | 'comp') {
     const k = state.mercOut, m = k ? mercLive(k) : null;
     if (!m) return;
     const X = t173();
-    await openCharCard(m.kind === 'acubus' ? 'accubus' : m.kind === 'ration' ? 'rsuccubus' : 'succubus', m.name, X.merc[m.kind].look);
+    await openCharCard(m.kind === 'magwi' ? 'magwi' : m.kind === 'acubus' ? 'accubus' : m.kind === 'ration' ? 'rsuccubus' : 'succubus', m.name, X.merc[m.kind].look);
     return;
   }
   if (tg === 'goat') { void npcSay(L.goatName, L.goatTag); return; }
@@ -1408,7 +1409,7 @@ function shopCompTalk() {
   world?.mercCalm(); // 210차: 가게 안은 싸움 밖 — 성향 · 회복 · 줍기 설정을 그대로 연다 (한 마디만 하고 끝나던 것)
   if (world?.mercWalker()?.merc) { void mercTalk(); return; }
   const L = t173().merc[m.kind];
-  void npcSay(m.name, pick(Math.random() < 0.5 ? L.idle : L.hi), m.kind === 'acubus' ? 'accubus' : m.kind === 'ration' ? 'rsuccubus' : 'succubus');
+  void npcSay(m.name, pick(Math.random() < 0.5 ? L.idle : L.hi), m.kind === 'magwi' ? 'magwi' : m.kind === 'acubus' ? 'accubus' : m.kind === 'ration' ? 'rsuccubus' : 'succubus');
 }
 /** 183차 가게 안의 대상 바꾸기: 미스 황 → 앵무새 → 권속 차례로 (누른 것처럼 걸어가 말을 건다) */
 let shopTgtAt = -1;
@@ -2414,7 +2415,11 @@ const hooks: WorldHooks = {
   reflEnd(win) { reflEnd(win); },
   reflPotions: () => reflPotions(),
   friendly: (rid, info) => isFriendly(rid, info),
-  bondMate: (rid) => bondMateId(rid), // 225차 결속끼리는 쳐도 범죄가 아니다
+  magwi: () => void magwiTalk(), // 228차 천궁대 양궁장
+  famArrow: () => famArrowTake(), // 228차 마귀 권속: 가방의 화살 (비싼 것부터)
+  famArrowLeft: () => famArrowPool().length > 0,
+  bondMate: (rid) => bondMateId(rid) || libMateId(rid), // 225차 결속끼리는 쳐도 범죄가 아니다 · 228차 해방 결속도
+  cellInfo: () => (myGid !== undefined ? { gid: myGid, bound: (rid: string) => libMateId(rid), meBound: libOn() } : null), // 228차 해방 결사 단속
   inspectDone: () => (stanceBox.querySelector('.st-hand') as HTMLElement).classList.remove('on'),
   gateAsk() { return gateAsk(); },
   seaAsk() { return seaAsk(); },
@@ -4470,19 +4475,20 @@ const sleepMs = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // ───────── 220차 밀수품(총 · 폭약) 단속 ─────────
 // 고위 악마(층주 · 필드 보스)에게 쓰거나 · 경비병 앞에서 쓰거나 · 여럿이 한꺼번에 쓰면 감찰국 수배 — 다음에 죽을 때까지 경비병이 덮친다.
-// 수배 중에 쓰러지면 지옥 은행이 벌금(은행 잔고의 5% · 적어도 10만)을 압류하고, 모자라면 남은 벌금을 입금할 때마다 절반씩 떼어 간다. 잡히지 않고 환생하면 풀린다.
+// 수배 중에 쓰러지면 지옥 은행이 벌금(228차: 은행 잔고의 1% · 적어도 3천)을 압류하고, 모자라면 남은 벌금을 입금할 때마다 절반씩 떼어 간다. 잡히지 않고 환생하면 풀린다.
 let noiseNow = 0, lawSyncAt = 0, lawWorld: unknown = null;
-const FINE_MIN = 100_000, FINE_RATE = 0.05;
+const FINE_MIN = 3000, FINE_RATE = 0.01; // 228차: 은행 계좌의 1% · 적어도 3천 닢 (예전 5% · 10만)
 function wantedSet(why: string) {
   if (!inHell()) return;
   if (state.crusade) { net.sendSrv('sv', { a: 'wtd', on: 0 }); return; } // 정벌 중엔 감찰국이 따로 묻지 않는다 (서버의 수배도 거둔다)
   const h = hellState();
   if (h.wanted) return;
-  const w = why === 'boss' || why === 'group' ? why : 'guard';
+  if (world?.zone.hell?.nave) return; // 228차: 인스턴트 공간은 수배 예외
+  const w = why === 'boss' || why === 'group' || why === 'cell' ? why : 'guard';
   h.wanted = { at: Date.now(), why: w }; save(state);
   world?.setWanted(true);
   net.sendSrv('sv', { a: 'wtd', on: 1 }); lawSyncAt = Date.now();
-  toast(X220[lang()].wanted[w as 'boss'], 'evil', 6000); sfx.siren(sfx.spot(0, 0), 1.4);
+  toast(w === 'cell' ? X228[lang()].wantedCell : X220[lang()].wanted[w as 'boss'], 'evil', 6000); sfx.siren(sfx.spot(0, 0), 1.4); // 228차 'cell': 해방 결사 단속을 놓쳤다
   lawPaint();
 }
 /** 수배 중에 쓰러졌다: 벌금 (압류 · 빚) — 죽음 창에 붙일 한 줄 */
@@ -6578,7 +6584,57 @@ if (import.meta.env.DEV) (window as unknown as { __g222: unknown }).__g222 = { /
   st: () => ({ myGuild, gUnread, n: gChat.length }),
 };
 /** 길드 창: 대화(길드원 · 접속 수) · 길드원(목록 · 접속 · 내 이름을 눌러 탈퇴) · 초대(길드장 · 아이디나 이름) · 길드 찾기(무작위 · 가입 신청 · 받은 초대) */
-type GuildTab = 'chat' | 'members' | 'invite' | 'find';
+type GuildTab = 'chat' | 'members' | 'lib' | 'invite' | 'find';
+// ───────────────────────── 228차 해방 결속: 결사원 가운데 '결속하기'를 누른 이들 — 결속 계약처럼 지옥에서 모든 것을 나눈다 (서로 범죄 아님 · 자리 · 인스턴트 함께)
+//   최대 열둘 · 결속하면 다른 결속 계약은 곧바로 풀린다 · 넷 넘게 함께 다니면 불순세력 (감찰국 · 군단병) · 부활 장소는 나누지 않는다
+//   명단은 결사 채널(실시간)로 접속한 사람끼리 주고받는다 — 45초마다 '아직 있다', 2분 동안 소식이 없으면 명단에서 흐려진다
+const LIB_MAX = 12, LIB_BEAT = 45_000, LIB_STALE = 120_000;
+const libKey = () => (myGid !== undefined ? `heavensmanual.lib.${myGid}` : '');
+function libOn(): boolean { const k = libKey(); if (!k) return false; try { return localStorage.getItem(k) === '1'; } catch { return false; } }
+function libSet(on: boolean) { const k = libKey(); if (!k) return; try { if (on) localStorage.setItem(k, '1'); else localStorage.removeItem(k); } catch { /* 그만 */ } }
+const libMap = new Map<string, { id: string; name: string; at: number }>();
+let libBeatAt = 0, libEchoAt = 0;
+function libMe() { const a = net.account(); return { k: 'on', id: net.myId(), u: a?.username ?? '', n: a?.name || a?.username || '' }; }
+function libLive() { const now = Date.now(); return [...libMap.entries()].filter(([, v]) => now - v.at < LIB_STALE); }
+function libMateId(rid: string): boolean { return !!rid && libOn() && libLive().some(([, v]) => v.id === rid); }
+net.setGuildLibHook((p) => {
+  const u = String(p.u ?? '').slice(0, 40), me = net.account()?.username;
+  if (!u || u === me) return;
+  if (p.k === 'off') { libMap.delete(u); guildPanelRedraw?.(); return; }
+  if (p.k !== 'on') return;
+  const fresh = !libMap.has(u);
+  libMap.set(u, { id: String(p.id ?? '').slice(0, 60), name: String(p.n ?? u).slice(0, 24), at: Date.now() });
+  if (fresh && libOn() && Date.now() - libEchoAt > 8000) { libEchoAt = Date.now(); net.guildLibSend(libMe()); } // 막 들어온 이에게 나도 있다고
+  if (fresh) guildPanelRedraw?.();
+});
+setInterval(() => { if (libOn() && Date.now() - libBeatAt > LIB_BEAT) { libBeatAt = Date.now(); net.guildLibSend(libMe()); } }, 5000);
+function libJoin(): string {
+  const X = X228[lang()];
+  if (myGid === undefined) return X.libNoSoc;
+  if (libLive().length + 1 > LIB_MAX) return X.libFull;
+  if (bondNow()) { partyLeave(); toast(X.libBondOff, 'evil'); } // 다른 결속 계약은 곧바로 해지
+  libSet(true); libBeatAt = Date.now(); net.guildLibSend(libMe());
+  return '';
+}
+function libLeave() { libSet(false); const a = net.account(); net.guildLibSend({ k: 'off', u: a?.username ?? '' }); }
+function drawLibBond(list: HTMLElement, redraw: () => void) {
+  const X = X228[lang()], on = libOn(), live = libLive();
+  const d = document.createElement('p'); d.className = 'guild-notice lib-desc'; d.textContent = X.libDesc; list.appendChild(d);
+  const n = live.length + (on ? 1 : 0);
+  const head = document.createElement('div'); head.className = 'lib-head'; head.textContent = X.libCount.replace('{n}', String(n)).replace('{m}', String(LIB_MAX)); if (n >= 4) { head.classList.add('warn'); head.textContent += ` · ${X.libWarn}`; } list.appendChild(head);
+  const ul = document.createElement('div'); ul.className = 'lib-list';
+  const row = (name: string, me: boolean) => { const r = document.createElement('div'); r.className = 'lib-row' + (me ? ' me' : ''); r.textContent = name; ul.appendChild(r); };
+  if (on) row(`${net.account()?.name || net.account()?.username || ''} · ${X.libMe}`, true);
+  for (const [, v] of live.sort((a, b) => a[1].name.localeCompare(b[1].name))) row(v.name, false);
+  if (!ul.childElementCount) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = X.libEmpty; ul.appendChild(p); }
+  list.appendChild(ul);
+  const bt = document.createElement('div'); bt.className = 'lib-btns';
+  const join = document.createElement('button'); join.className = 'primary'; join.textContent = X.libJoin; join.disabled = on;
+  join.onclick = () => { const why = libJoin(); if (why) toast(why, 'evil'); else toast(X.libJoined, 'good'); redraw(); };
+  const off = document.createElement('button'); off.textContent = X.libOff; off.disabled = !on;
+  off.onclick = () => { libLeave(); toast(X.libLeft); redraw(); };
+  bt.append(join, off); list.appendChild(bt);
+}
 let guildTab: GuildTab = 'chat';
 let guildDraw = 0;
 async function openGuild(tab: GuildTab = guildTab) {
@@ -6596,7 +6652,7 @@ async function openGuild(tab: GuildTab = guildTab) {
   const mk = (k: GuildTab, label: string) => { const b = document.createElement('button'); b.textContent = label; b.dataset.k = k; b.onclick = () => { guildTab = k; void draw(); }; tabs.appendChild(b); return b; };
   const bChat = mk('chat', X.tabChat); bChat.className = 'g-chat-tab';
   { const n = document.createElement('i'); n.className = 'g-on'; bChat.appendChild(n); } // 지금 접속 수
-  const bMem = mk('members', X.tabMembers), bInv = mk('invite', X.tabInvite); mk('find', X.tabFind);
+  const bMem = mk('members', X.tabMembers), bLib = mk('lib', X228[lang()].libTab), bInv = mk('invite', X.tabInvite); mk('find', X.tabFind);
   let query = '', random = false, selMe = false;
   const note = (txt: string, cls = 'cage-note') => { const p = document.createElement('p'); p.className = cls; p.textContent = txt; list.appendChild(p); return p; };
   // 222차 후속: 서버의 새 결과를 받은 뒤에 다시 그린다 (예전 결과로 먼저 그려 '가입한다' · '탈퇴'를 눌러도 화면이 그대로였다)
@@ -6611,7 +6667,7 @@ async function openGuild(tab: GuildTab = guildTab) {
     const inG = !!myGuild, leader = myGuild?.role === 'leader';
     if (!inG && guildTab !== 'find') guildTab = 'find';
     if (guildTab === 'invite' && !leader) guildTab = 'members';
-    bChat.hidden = bMem.hidden = !inG; bInv.hidden = !leader;
+    bChat.hidden = bMem.hidden = bLib.hidden = !inG; bInv.hidden = !leader;
     (tabs as HTMLElement).hidden = !inG; // 길드가 없으면 '길드 찾기' 하나뿐 — 탭 줄 없이
     for (const b of tabs.querySelectorAll('button')) b.classList.toggle('on', (b as HTMLElement).dataset.k === guildTab);
     (bChat.querySelector('.g-on') as HTMLElement).textContent = inG ? String(gOnlineList().length) : '';
@@ -6620,6 +6676,7 @@ async function openGuild(tab: GuildTab = guildTab) {
     list.innerHTML = '';
     if (!net.account()) { note(L.guildLogin, 'bag-empty'); return; }
     if (guildTab === 'chat') { drawGuildChat(list); return; }
+    if (guildTab === 'lib') { drawLibBond(list, () => void draw()); return; } // 228차 해방 결속
     const m = gMine;
     if (guildTab === 'members' && m?.guild) {
       const g = m.guild, role = m.role ?? 'member', boss = role !== 'member', members = m.members ?? [];
@@ -11629,7 +11686,7 @@ function contractsOf(kind?: MercKind): [string, FMerc][] {
   const now = Date.now();
   return Object.entries(fCache()?.mercs ?? {}).filter(([, m]) => !kind || m.kind === kind).sort((a, b) => MERC_ORDER.indexOf(a[1].kind) - MERC_ORDER.indexOf(b[1].kind) || +(b[1].until > now) - +(a[1].until > now) || a[1].name.localeCompare(b[1].name) || a[0].localeCompare(b[0]));
 }
-const MERC_ORDER: MercKind[] = ['gate', 'ration', 'acubus'];
+const MERC_ORDER: MercKind[] = ['gate', 'ration', 'acubus', 'magwi'];
 /** 174차: 계약이 끝난 용병 — 장부가 끝난 것까지 주거나(r174), 이 기기가 전에 본 것 */
 function mercGoneOf(k: string): { name: string; until: number } | null {
   if (mercLive(k)) return null;
@@ -11747,7 +11804,7 @@ async function mercTalk() {
   const kd = kindOf(k), L = X.merc[kd], m = fCache()?.mercs[k];
   busy = true;
   if (scene === 'shop') shop.lock(true); // 210차: 가게 안에서도 같은 대화 (걷지 않게)
-  dlg.open({ name: w.merc.name, portrait: kd === 'acubus' ? 'accubus' : kd === 'ration' ? 'rsuccubus' : 'succubus', exit: true });
+  dlg.open({ name: w.merc.name, portrait: kd === 'magwi' ? 'magwi' : kd === 'acubus' ? 'accubus' : kd === 'ration' ? 'rsuccubus' : 'succubus', exit: true });
   await dlg.say(`${pick(L.hi)}${m ? ` (${L.kind})` : ''}`); // 183차: 남은 날은 대화에서 뺐다 (가방 · 상점에서 본다)
   const Y = X174[lang()];
   for (;;) {
@@ -14620,25 +14677,147 @@ async function lifebookPeekTalk() {
   }
   await dlg.say(L.lifebookClose);
 }
-/** 53차 천국 택시 천사: 정류장 넷(시작 지점 · 천국의 지붕 빌딩 앞 · 종교시설 구역 · 쓰레기장) 사이를 안고 난다 — 값은 없다 */
+// 228차 시험 손잡이 (개발 중에만)
+if (import.meta.env.DEV) (window as unknown as { __m228: unknown }).__m228 = {
+  taxi: (n = 0) => { busy = false; void heavenTaxi(n); }, magwi: () => { busy = false; void magwiTalk(); }, arch: () => { busy = false; void playArchery(); },
+  lib: () => openGuild('lib'), libOn: () => libOn(), arrows: () => famArrowPool(), fam: () => world?.mercWalker()?.merc ?? null,
+  rent: (id: string) => { const r = rentalOf(id); if (r) openShopMenu(r, 'hello'); },
+  soul: () => renderSoul(),
+};
+/** 228차 마귀 권속의 화살: 시위에 건 것과 화살통 것을 함께 — 한 대 값(묶음 값 ÷ 묶음 수)이 비싼 것부터 */
+function famArrowPool(): [string, number][] {
+  const out: [string, number][] = [];
+  if ((state.arrows ?? 0) > 0 && state.arrowKey) out.push([state.arrowKey, state.arrows ?? 0]);
+  for (const [k, n] of Object.entries(state.quiver ?? {})) if (n > 0 && k !== state.arrowKey) out.push([k, n]);
+  const unit = (k: string) => { const it = itemByKey(k); return (it?.price ?? 0) / Math.max(1, it?.qty ?? 1); };
+  return out.filter(([k]) => { const it = itemByKey(k); return !!it && worldOk(it); }).sort((a, b) => unit(b[0]) - unit(a[0]));
+}
+let famArrowSaveAt = 0;
+function famArrowTake(): { atk: number } | null {
+  const k = famArrowPool()[0]?.[0];
+  if (!k) return null;
+  if (k === state.arrowKey && (state.arrows ?? 0) > 0) { state.arrows = (state.arrows ?? 0) - 1; if ((state.arrows ?? 0) <= 0) nockNext(true); }
+  else if (state.quiver?.[k]) { state.quiver[k] -= 1; if (state.quiver[k] <= 0) delete state.quiver[k]; }
+  renderAmmo();
+  if (Date.now() - famArrowSaveAt > 5000) { famArrowSaveAt = Date.now(); save(state); }
+  return { atk: itemByKey(k)?.atk ?? 0 };
+}
+/** 228차 천궁대 양궁장의 마귀: 대화하기 (자기 신세 · 천국 불만 · 이직 고민) · 게임 참가 '천사 지키기' */
+async function magwiTalk() {
+  if (busy || dlg.isOpen || !world) return;
+  busy = true;
+  const X = X228[lang()];
+  dlg.open({ name: X.magwiName, portrait: 'magwi', exit: true });
+  await dlg.say(pick(X.magwiHi));
+  let said = '';
+  for (;;) {
+    if (dlg.cancelled) break;
+    const c = await dlg.choose([...X.magwiOpts]);
+    if (c === 0) { const pool = X.magwiTalk.filter((l) => l !== said); said = pick(pool.length ? pool : X.magwiTalk); await dlg.say(said); continue; }
+    if (c === 1) {
+      for (const l of X.magwiGameIntro) { await dlg.say(l); if (dlg.cancelled) break; }
+      if (dlg.cancelled) break;
+      endTalk();
+      await playArchery();
+      return;
+    }
+    break;
+  }
+  endTalk();
+}
+const ARCH_BEST = 'heavensmanual.archbest';
+async function playArchery() {
+  busy = true;
+  let best = 0; try { best = Number(localStorage.getItem(ARCH_BEST)) || 0; } catch { /* 그만 */ }
+  const X = X228[lang()];
+  const last = await openArchery({
+    lang: lang(), best,
+    sfx: { shoot: () => sfx.swing('blade', sfx.spot(0, 0)), hit: () => sfx.impact('blade', sfx.spot(0, 0), false), lose: () => sfx.thud(sfx.spot(0, 0)) },
+    onEnd: async (score) => {
+      if (score > best) { best = score; try { localStorage.setItem(ARCH_BEST, String(best)); } catch { /* 그만 */ } }
+      const top = (v: unknown) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object').map((x) => ({ n: String((x as { n?: unknown }).n ?? '?').slice(0, 24), s: Math.max(0, Math.floor(Number((x as { s?: unknown }).s) || 0)) })) : null);
+      if (score > 0 && net.account()) {
+        const r = await net.marketRpc('hm_archery_submit', { p_score: Math.floor(score), p_name: myNick() || net.account()?.username || '' });
+        if (r.ok) return { list: top(r.top), best: Math.max(best, Number(r.best) || 0) };
+      }
+      const r2 = await net.marketRpc('hm_archery_top', { p_n: 10 }, false);
+      return { list: r2.error ? null : top(r2), best };
+    },
+  });
+  busy = false;
+  world?.magwiSay(last >= best && last > 0 ? pick(X.magwiBest) : pick(X.magwiAfter));
+}
+/** 53차 천국 택시 천사 — 228차: 정류장 여섯뿐이던 것을 택시 목록처럼 (정류장 · 큰 건물 · 성소 · 놀이기구 · 광장 · 전망대 · 천궁대) — 값은 없다 */
+interface HTaxiDest { name: string; i: number; j: number; kind: 'stop' | 'bld' | 'spot'; tag: string }
+function heavenTaxiDests(stop: number): HTaxiDest[] {
+  const L = t(), X = X228[lang()], w = world, hm = heavenMeta();
+  const out: HTaxiDest[] = [];
+  if (!w || !w.zone.heavenGen) return out;
+  const z = w.zone, bs = z.buildings, here = TAXI_STOPS[stop];
+  const poi = (b: Building) => (b as Building & { pois?: { t: string }[] }).pois?.[0]?.t;
+  const att = (b: Building) => (b as Building & { att?: string }).att;
+  TAXI_STOPS.forEach((st, n) => { if (n !== stop) out.push({ name: L.taxiStopName[st.key], i: st.i, j: st.j, kind: 'stop', tag: X.htStop }); });
+  const bld = (b: Building | undefined, tag: string, name?: string) => { if (!b) return; const f = buildingFront(z, b); if (f) out.push({ name: name ?? buildingName(b, lang()), i: f[0], j: f[1], kind: 'bld', tag }); };
+  bld(bs.find((b) => b.cat === 'skyfort'), X.htArmy);
+  bld(bs.find((b) => poi(b) === 'bank'), X.htTown);
+  if (hm) bld(bs[hm.post], X.htTown);
+  bld(bs.find((b) => b.cat === 'hotel'), X.htTown);
+  for (const tt of ['department_store', 'furniture', 'amusement_arcade']) bld(bs.find((b) => poi(b) === tt), X.htTown);
+  bld(bs.find((b) => b.cat === 'hbath'), X.htTown); bld(bs.find((b) => b.cat === 'hwc'), X.htTown);
+  if (hm) for (const k of ['church', 'temple', 'mosque'] as const) bld(bs[hm.sancts[k]], X.htSanct);
+  for (const a of ['ferris', 'carousel', 'coaster']) bld(bs.find((b) => b.cat === 'attraction' && att(b) === a), X.htFun);
+  for (const [name, i0, j0] of [[L.placePlaza, 110, 58], [X.htView, 141, 12]] as [string, number, number][]) { const at = randomWalkTileNear(z, i0, j0, 4, ['park', 'walk', 'lot']); if (at) out.push({ name, i: at[0], j: at[1], kind: 'spot', tag: X.htSpot }); }
+  // 정류장 곁(4칸)의 곳은 빼고 · 같은 이름은 하나만
+  const seen = new Set<string>();
+  return out.filter((d) => { if (seen.has(d.name) || (here && d.kind !== 'stop' && Math.hypot(d.i - here.i, d.j - here.j) < 4)) return false; seen.add(d.name); return true; });
+}
+function openHeavenTaxiMenu(stop: number): Promise<HTaxiDest | null> {
+  closeMenus();
+  document.querySelector('.store-panel')?.remove();
+  const L = t(), X = X228[lang()];
+  const el = document.createElement('div');
+  el.className = 'store-panel shop-menu cab-panel htaxi-panel';
+  el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><p class="store-line"></p><div class="menu-list"></div>`;
+  el.querySelector('.menu-head b')!.textContent = L.taxiAngel;
+  el.querySelector('.store-line')!.textContent = pick(L.htaxiGreet);
+  const list = el.querySelector('.menu-list')!;
+  panelAt(el);
+  const me = world?.playerTile() ?? { i: 0, j: 0 };
+  return new Promise((res) => {
+    let done = false;
+    const finish = (d: HTaxiDest | null) => { if (done) return; done = true; el.remove(); res(d); };
+    (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => finish(null);
+    const mo = new MutationObserver(() => { if (!el.isConnected) { mo.disconnect(); finish(null); } });
+    mo.observe(document.body, { childList: true });
+    const ds = heavenTaxiDests(stop).sort((a, b) => (a.kind === 'stop' ? 0 : 1) - (b.kind === 'stop' ? 0 : 1) || Math.hypot(a.i - me.i, a.j - me.j) - Math.hypot(b.i - me.i, b.j - me.j));
+    for (const d of ds) {
+      const row = document.createElement('button'); row.className = 'menu-item';
+      const ic = document.createElement('span'); ic.className = 'htaxi-ic ' + d.kind; ic.textContent = d.kind === 'stop' ? '✦' : d.kind === 'spot' ? '◈' : '◆';
+      const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = d.name;
+      const m = Math.hypot(d.i - me.i, d.j - me.j) * 3, far = m >= 950 ? `${(m / 1000).toFixed(1)} km` : `${Math.max(50, Math.round(m / 50) * 50)} m`;
+      const ef = document.createElement('span'); ef.className = 'effect'; ef.textContent = `${d.tag} · ${far}`;
+      const pr = document.createElement('span'); pr.className = 'price'; pr.textContent = X.htFree;
+      row.append(ic, nm, ef, pr);
+      row.onclick = () => finish(d);
+      list.appendChild(row);
+    }
+  });
+}
 async function heavenTaxi(stop: number) {
   if (busy || dlg.isOpen || !world) return;
   busy = true;
   const L = t();
+  const to = await openHeavenTaxiMenu(stop);
+  if (!to || !world || !world.zone.heavenGen) { busy = false; return; }
   dlg.open({ name: L.taxiAngel, exit: true });
-  await dlg.say(pick(L.htaxiGreet));
-  const others = TAXI_STOPS.map((s, n) => ({ s, n })).filter((x) => x.n !== stop);
-  const c = await dlg.choose([...others.map((x) => L.taxiStopName[x.s.key]), L.taxiTo.no]);
-  if (c < 0 || c >= others.length || dlg.cancelled) { endTalk(); return; }
   await dlg.say(pick(L.htaxiFly));
   dlg.close();
-  const to = others[c].s;
-  const fx = loadFx(L.taxiStopName[to.key]);
+  const fx = loadFx(to.name);
   await fx.covered;
   world?.flyTo(to.i, to.j);
   fx.done();
   snapPos(); save(state);
-  toast(L.htaxiArrive.replace('{place}', L.taxiStopName[to.key]));
+  toast(L.htaxiArrive.replace('{place}', to.name));
   busy = false;
 }
 /** 53차 천국 1층 길 묻기 — 셋이 나눠 안다: 황색날개(가게 · 은행 · 우체국 · 호텔 · 오락실) · 노을(지붕 빌딩 · 성소 · 우주센터 · 쓰레기장) · 아큐버스(놀이공원 · 동물원 · 광장) */
@@ -15577,7 +15756,7 @@ async function stallMercTalk(id: number) {
   if (!s) { toast(X.none); void stallZoneSync(true); return; }
   const kd = s.merc ?? 'gate', me = net.account()?.username;
   busy = true;
-  dlg.open({ name: s.mname || X.stallSub, portrait: kd === 'acubus' ? 'accubus' : kd === 'ration' ? 'rsuccubus' : 'succubus', exit: true });
+  dlg.open({ name: s.mname || X.stallSub, portrait: kd === 'magwi' ? 'magwi' : kd === 'acubus' ? 'accubus' : kd === 'ration' ? 'rsuccubus' : 'succubus', exit: true });
   if (me && s.user === me) {
     await dlg.say(pick(X.ownerHi[kd]));
     await dlg.say(stallBubble(s));
@@ -18897,6 +19076,7 @@ initSocial({
   present: (id) => !!world?.hasRemote(id),
   near: (id) => !!world?.remoteNear(id), // 181차 나눔은 곁(화면 안 · 가장자리 조금 밖)의 파티원만
   nameOf: (id) => world?.remoteName(id) ?? '',
+  comradeBlock: (id) => (myGid !== undefined && world?.remoteGid(id) === myGid ? X228[lang()].bondNoComrade : ''), // 228차
   cur: () => inHell()
     ? { label: t().notesLabel, get: () => hellState().notes, add: (n) => { hellState().notes = Math.max(0, hellState().notes + n); updateHud(); }, fmt: (n) => priceText(n, true), unit: 1, int: true }
     : { label: t().wallet, get: () => state.wallet ?? 0, add: (n) => { state.wallet = Math.max(0, (state.wallet ?? 0) + n); updateHud(); }, fmt: (n) => moneyText(n), unit: wonRate(), int: false }, // 170차: 거래 입력칸은 보이는 단위로
@@ -18968,7 +19148,7 @@ function renderSoul() {
     <div class="soul-exp"><span></span><i class="xpbar"><i style="width:${Math.min(100, (soul.exp / need) * 100)}%"></i></i></div>
     <div class="soul-points"></div><div class="soul-stats"></div><div class="soul-commit" hidden><button class="sc-undo"></button><button class="sc-ok"></button></div><div class="soul-karma"></div>`;
   // 228차: 머리말은 '영격 9 · 육격 1' (현실의 산 몸) · 그 밖엔 '영격 9' — '영혼 · 영격'이 현실에서도 떠 육격과 헷갈렸다
-  el.querySelector('.menu-head b')!.textContent = livingBody() && state.look ? `${L.rank} ${soul.rank} · ${X217[lang()].bodyRow} ${(state.body ?? { lv: 1 }).lv}` : `${L.rank} ${soul.rank}`;
+  el.querySelector('.menu-head b')!.textContent = livingBody() && state.look ? `${L.rank} ${soul.rank} · ${X217[lang()].bodyShort} ${(state.body ?? { lv: 1 }).lv}` : `${L.rank} ${soul.rank}`;
   { // 158차 생애 단계 · 나이: 제목 줄 오른쪽 (닫기 단추 앞) — 살아 있는 몸이면 '장년 · 43세', 죽은 뒤면 '향년 43세'
     // 159차: 나이는 현실의 살아 있는 몸에만 — 천국 · 지옥 · 경계에서는 붙이지 않는다 (영혼에는 나이가 없다 · 158차의 '향년'도 걷었다)
     const X8 = X158[lang()], a = ageNow(), live = realm() === 'real' && !!state.look;

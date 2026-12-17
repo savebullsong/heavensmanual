@@ -21,6 +21,8 @@ export interface SocialCtx {
   /** 181차: 내 화면(1배 기준) 안이나 가장자리 조금 밖에 있는가 — 돈 · 물건 나눔은 이 사람들만 */
   near?(id: string): boolean;
   nameOf(id: string): string;
+  /** 228차: 같은 해방 결사원이면 까닭 한 줄 (결사원끼리는 일반 결속을 맺지 못한다 — 해방 결속으로) · 아니면 '' */
+  comradeBlock?(id: string): string;
   /** 지금 세계의 돈 (지옥 = 노전 · 그 밖 = 지갑) */
   /** 170차: unit = 보이는 돈 하나가 바트로 얼마인가의 거꾸로 (원 40 · 유로 0.026 · 지옥 노전 1) — 입력칸은 보이는 단위로 받는다 · int = 노전처럼 정수만 */
   cur(): { label: string; get(): number; add(n: number): void; fmt(n: number): string; unit: number; int: boolean };
@@ -120,6 +122,7 @@ export function partyInvite(id: string, name: string) {
   const L = ctx.L();
   if (party && party.members.length >= 3) { ctx.toast(L.partyFull); return; }
   if (party?.members.some((m) => m.id === id)) return;
+  { const why = ctx.comradeBlock?.(id); if (why) { ctx.toast(why, 'evil'); return; } } // 228차
   net.sendParty({ k: 'ask', to: id, name: ctx.myName(), pid: party?.id ?? '' });
   askedTo.set(id, Date.now());
   ctx.toast(fill(L.partySent, { name }));
@@ -152,6 +155,7 @@ function onParty(p: Record<string, unknown>) {
     case 'ask':
       if (p.to !== me) return;
       if (party) { net.sendParty({ k: 'busy', to: from }); return; }
+      if (ctx.comradeBlock?.(from)) { net.sendParty({ k: 'no', to: from }); return; } // 228차: 결사원끼리는 일반 결속 불가 (옛 판이 보낸 요청도)
       ask(fill(L.partyAsk, { name }), () => { saidYes.set(from, Date.now()); net.sendParty({ k: 'yes', to: from, name: ctx!.myName() }); }, () => net.sendParty({ k: 'no', to: from }));
       return;
     case 'hall': if (party && p.pid === party.id && from !== me) ctx.feed(fill(L.partyHall, { name }), 'good'); return; // 145차: 파티원이 찬송의 대회당으로 들어갔다

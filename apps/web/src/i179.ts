@@ -26,7 +26,7 @@ export const X179: Record<Lang, T179> = {
     back: {
       gate: ['물러서자.', '따라갈게.', '등 뒤는 내가 볼게.'],
       ration: ['빠지자. 줄 바꿔.', '알았어, 따라가.', '배급은 여기까지.'],
-      acubus: ['같이 가요!', '물러설게요.', '뒤는 제가 볼게요.'],
+      magwi: ['따라갈게요!', '물러날게요.', '뒤에서 쏠게요.'], acubus: ['같이 가요!', '물러설게요.', '뒤는 제가 볼게요.'],
     },
     potAsk: '회복',
     potOff: '회복하지 않음',
@@ -35,17 +35,17 @@ export const X179: Record<Lang, T179> = {
     potSet: {
       gate: ['알았어. 그때 챙길게.', '네 회복품엔 손 안 댈게.'],
       ration: ['그만큼 남으면 하나 꺼낼게.', '회복품은 네 거야. 안 건드려.'],
-      acubus: ['그때 챙길게요.', '회복품은 아껴 둘게요.'],
+      magwi: ['그때 챙길게요. 화살 다음으로요.', '회복품은 아껴 둘게요.'], acubus: ['그때 챙길게요.', '회복품은 아껴 둘게요.'],
     },
     guard: {
       gate: ['자. 내가 서 있을게.', '관문지기는 원래 잘 안 자.'],
       ration: ['눈 붙여. 둘레는 내가 볼게.', '쉬어. 오늘 배급은 끝났어.'],
-      acubus: ['쉬세요. 제가 지킬게요.', '눈 감아도 돼요. 여기 있을게요.'],
+      magwi: ['쉬세요. 시위는 제가 당기고 있을게요.', '눈 감아도 돼요. 오는 건 다 제가 볼게요.'], acubus: ['쉬세요. 제가 지킬게요.', '눈 감아도 돼요. 여기 있을게요.'],
     },
     lie: {
       gate: ['…관문도 가끔은 닫혀.', '오 분만.'],
       ration: ['배고프면 깨워.', '줄 서는 꿈이나 꿀래.'],
-      acubus: ['천국에선 구름 위에서 잤는데…', '조금만… 조금만요.'],
+      magwi: ['양궁장 바닥보다 여기가 더 따뜻하네요…', '오 분만요. 진짜 오 분만.'], acubus: ['천국에선 구름 위에서 잤는데…', '조금만… 조금만요.'],
     },
     contract: '{kind} 계약 · {name} (남은 {d}일)',
     contractGone: '{name}의 계약을 넘겼다.',
@@ -55,7 +55,7 @@ export const X179: Record<Lang, T179> = {
     back: {
       gate: ['ถอยกัน', 'จะตามไป', 'ข้างหลังข้าดูให้'],
       ration: ['ถอยเถอะ เปลี่ยนแถว', 'รู้แล้ว ตามไป', 'แจกปันส่วนพอแค่นี้'],
-      acubus: ['ไปด้วยกันค่ะ!', 'ฉันถอยนะคะ', 'ข้างหลังฉันดูให้ค่ะ'],
+      magwi: ['ตามไปค่ะ!', 'ถอยค่ะ', 'จะยิงจากข้างหลัง'], acubus: ['ไปด้วยกันค่ะ!', 'ฉันถอยนะคะ', 'ข้างหลังฉันดูให้ค่ะ'],
     },
     potAsk: 'ฟื้นฟู',
     potOff: 'ไม่ฟื้นฟู',
@@ -64,17 +64,17 @@ export const X179: Record<Lang, T179> = {
     potSet: {
       gate: ['รู้แล้ว จะใช้ตอนนั้น', 'จะไม่แตะของฟื้นฟูของเจ้า'],
       ration: ['เหลือเท่านั้นเมื่อไหร่จะหยิบมาชิ้นนึง', 'ของฟื้นฟูเป็นของเจ้า ไม่แตะหรอก'],
-      acubus: ['จะใช้ตอนนั้นค่ะ', 'จะเก็บของฟื้นฟูไว้ค่ะ'],
+      magwi: ['ถึงตอนนั้นจะหยิบค่ะ รองจากลูกธนู', 'จะเก็บยาฟื้นไว้'], acubus: ['จะใช้ตอนนั้นค่ะ', 'จะเก็บของฟื้นฟูไว้ค่ะ'],
     },
     guard: {
       gate: ['นอนเถอะ ข้ายืนเฝ้าเอง', 'คนเฝ้าประตูปกติไม่ค่อยนอนหรอก'],
       ration: ['หลับตาเถอะ รอบ ๆ ข้าดูให้', 'พักเถอะ วันนี้แจกปันส่วนจบแล้ว'],
-      acubus: ['พักเถอะค่ะ ฉันจะเฝ้าเอง', 'หลับตาได้ค่ะ ฉันอยู่ตรงนี้'],
+      magwi: ['พักเถอะ ฉันง้างสายรอไว้', 'หลับตาได้เลย อะไรมาฉันจะเห็นก่อน'], acubus: ['พักเถอะค่ะ ฉันจะเฝ้าเอง', 'หลับตาได้ค่ะ ฉันอยู่ตรงนี้'],
     },
     lie: {
       gate: ['…ประตูด่านก็ปิดบ้างเหมือนกัน', 'ห้านาที'],
       ration: ['หิวแล้วปลุกด้วย', 'ขอฝันว่าได้ต่อแถวหน่อย'],
-      acubus: ['บนสวรรค์ฉันเคยนอนบนเมฆ…', 'แป๊บเดียว… แป๊บเดียวค่ะ'],
+      magwi: ['อุ่นกว่าพื้นสนามยิงธนูอีก…', 'ห้านาทีนะ ห้านาทีจริง ๆ'], acubus: ['บนสวรรค์ฉันเคยนอนบนเมฆ…', 'แป๊บเดียว… แป๊บเดียวค่ะ'],
     },
     contract: 'สัญญา{kind} · {name} (เหลือ {d} วัน)',
     contractGone: 'ส่งต่อสัญญาของ {name} แล้ว',
@@ -84,7 +84,7 @@ export const X179: Record<Lang, T179> = {
     back: {
       gate: ['Fall back.', 'I’m with you.', 'I’ll watch your back.'],
       ration: ['Out of line. Let’s go.', 'Fine, I’m following.', 'Rations are over.'],
-      acubus: ['Let’s go together!', 'I’ll fall back.', 'I’ll watch behind us.'],
+      magwi: ['Coming!', 'Falling back.', 'I\'ll shoot from behind.'], acubus: ['Let’s go together!', 'I’ll fall back.', 'I’ll watch behind us.'],
     },
     potAsk: 'Recovery',
     potOff: 'Never',
@@ -93,17 +93,17 @@ export const X179: Record<Lang, T179> = {
     potSet: {
       gate: ['Got it. I’ll patch up then.', 'I won’t touch your supplies.'],
       ration: ['When I’m that low, I’ll grab one.', 'The supplies are yours. Hands off.'],
-      acubus: ['I’ll patch up then.', 'I’ll save the supplies.'],
+      magwi: ['I\'ll take one then. After arrows.', 'I\'ll save the potions.'], acubus: ['I’ll patch up then.', 'I’ll save the supplies.'],
     },
     guard: {
       gate: ['Sleep. I’ll stand.', 'Gatekeepers don’t sleep much anyway.'],
       ration: ['Close your eyes. I’ll watch around.', 'Rest. Rations are done for today.'],
-      acubus: ['Rest. I’ll keep watch.', 'You can close your eyes. I’m here.'],
+      magwi: ['Rest. I\'ll keep the string drawn.', 'Close your eyes. I\'ll see whatever comes.'], acubus: ['Rest. I’ll keep watch.', 'You can close your eyes. I’m here.'],
     },
     lie: {
       gate: ['…even the gate closes sometimes.', 'Five minutes.'],
       ration: ['Wake me if you’re hungry.', 'I’ll dream about queues.'],
-      acubus: ['In Heaven I slept on clouds…', 'Just a little… just a little.'],
+      magwi: ['Warmer than the range floor…', 'Five minutes. Really, just five.'], acubus: ['In Heaven I slept on clouds…', 'Just a little… just a little.'],
     },
     contract: '{kind} contract · {name} ({d} days left)',
     contractGone: 'You handed over {name}’s contract.',
