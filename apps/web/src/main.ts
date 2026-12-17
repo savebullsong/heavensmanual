@@ -8405,7 +8405,7 @@ function ateFood(it: ItemDef | null | undefined, auto = false, how: 'manual' | '
       const v = Math.max(0, lvl - step);
       if (kind === 'h') state.hunger = v < 1e-9 ? 0 : v; else state.thirst = v < 1e-9 ? 0 : v;
       if (!quiet) toast(withItem(kind === 'h' ? (how === 'repay' ? X.hungerAuto : X.hungerManual) : (how === 'repay' ? X.thirstAuto : X.thirstManual), it.name[lang()]), how === 'manual' ? 'good' : undefined, MEAL_TOAST_MS);
-    } else if (how === 'manual') { const fa = (state.fedAhead ??= {}); fa[kind] = Math.min(need, (fa[kind] ?? 0) + 1); } // 156차: 미리 먹어 두면 다음 끼니에 그만큼 덜 꺼낸다 (예전엔 음식 · 물 시계를 따로 늦춰 두 시계가 어긋났다)
+    } else if (how === 'manual') { const fa = (state.fedAhead ??= {}), was = fa[kind] ?? 0; fa[kind] = Math.min(need, was + 1); if (!quiet && hungerOn()) { const Y = X228[lang()]; toast(was >= need ? (kind === 'd' ? Y.aheadFullD : Y.aheadFullH) : kind === 'd' ? Y.aheadD : Y.aheadH, 'good', MEAL_TOAST_MS); } } // 228차: 미리 마시면(먹으면) 눈금이 비고 한 줄로 알린다 (예전엔 아무 표시 없이 다음 끼니에만 셈해 '마셔도 안 풀린다'로 보였다) // 156차: 미리 먹어 두면 다음 끼니에 그만큼 덜 꺼낸다 (예전엔 음식 · 물 시계를 따로 늦춰 두 시계가 어긋났다)
   };
   if (isFood(it)) one('h'); else if (isDrink(it)) { one('d'); drankNow(quiet); } else if (!slow) return;
   if (it.foul) poisonStart(); // 216차 오염된 물
@@ -8621,9 +8621,10 @@ function paintAil() {
 /** 154차 몸의 눈금 셋 — 짙은 칸 = 잠긴 칸(체력이 그만큼 잠김) · 옅은 부분 = 지금 칸이 차오르는 중 */
 function needsState() {
   const hc = hungerCfg(), on = hungerOn(), f = state.fatigue ?? 0, fl = fatLock();
+  const need = trait() === 'obese' ? 5 : 1, ahead = (k: 'h' | 'd') => Math.max(0, 1 - Math.min(need, state.fedAhead?.[k] ?? 0) / need); // 228차: 미리 먹고 마신 몫만큼 차오르는 칸을 비운다 (다음 끼니에 그만큼 덜 꺼낸다)
   return {
-    h: { lock: on ? state.hunger ?? 0 : 0, prog: on ? Math.min(1, (state.mealT ?? 0) / hc.mealSec) * H_STEP : 0, on, n: HUNGER_N },
-    d: { lock: on ? state.thirst ?? 0 : 0, prog: on ? Math.min(1, (state.mealT ?? 0) / hc.mealSec) * D_STEP : 0, on, n: THIRST_N }, // 156차: 음식과 같은 시계
+    h: { lock: on ? state.hunger ?? 0 : 0, prog: on ? Math.min(1, (state.mealT ?? 0) / hc.mealSec) * H_STEP * ahead('h') : 0, on, n: HUNGER_N },
+    d: { lock: on ? state.thirst ?? 0 : 0, prog: on ? Math.min(1, (state.mealT ?? 0) / hc.mealSec) * D_STEP * ahead('d') : 0, on, n: THIRST_N }, // 156차: 음식과 같은 시계
     f: { lock: fl, prog: Math.max(0, f - fl), on: true, n: FATIGUE_N },
   };
 }
@@ -14683,6 +14684,7 @@ if (import.meta.env.DEV) (window as unknown as { __m228: unknown }).__m228 = {
   lib: () => openGuild('lib'), libOn: () => libOn(), arrows: () => famArrowPool(), fam: () => world?.mercWalker()?.merc ?? null,
   rent: (id: string) => { const r = rentalOf(id); if (r) openShopMenu(r, 'hello'); },
   soul: () => renderSoul(),
+  needs: () => ({ n: needsState(), fa: state.fedAhead ?? null, th: state.thirst ?? 0, mealT: state.mealT ?? 0 }), use: (k: string) => { (state.bag ??= {})[k] = ((state.bag ?? {})[k] ?? 0) + 1; useReadyAt = 0; return useItem(k); },
 };
 /** 228차 마귀 권속의 화살: 시위에 건 것과 화살통 것을 함께 — 한 대 값(묶음 값 ÷ 묶음 수)이 비싼 것부터 */
 function famArrowPool(): [string, number][] {

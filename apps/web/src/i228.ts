@@ -15,6 +15,8 @@ export interface T228 {
   /** 천궁대 · 마귀 */
   magwiName: string; magwiTitle: string; magwiLook: string; archerTitle: string; archerLook: string; archerLines: string[];
   magwiHi: string[]; magwiTalk: string[]; magwiOpts: [string, string, string]; magwiGameIntro: string[]; magwiAfter: string[]; magwiBest: string[];
+  /** 미리 마셨다 · 먹었다 (잠긴 칸이 없을 때) */
+  aheadD: string; aheadH: string; aheadFullD: string; aheadFullH: string;
   /** 마귀 권속: 화살이 떨어졌다 */
   magwiDry: string[];
   /** 해방 결속 탭 */
@@ -46,6 +48,7 @@ export const X228: Record<Lang, T228> = {
     magwiGameIntro: ['천사 지키기예요. 뒤에 천사 셋이 서 있어요. 손님은 움직이면 안 돼요.', '쏠 방향을 누르면 화살이 나가요. 악마를 누르는 게 아니라 방향이에요.', '악마가 뒷줄까지 오면 천사가 한 명씩 사라져요. 셋 다 사라지면 끝.', '가로질러 지나가는 놈은 천사를 안 쳐요. 맞히면 점수가 더 커요. 날개 달린 지원군은 쏘지 말고 들여보내요 — 천사가 하나 돌아와요.'],
     magwiAfter: ['…잘 쐈어요. 저보다는요. 그건 기준이 낮은 거지만.', '수고했어요. 화살은 제가 주울게요. 늘 그렇듯.', '기록판에 이름 올라갔는지 봐요. 저는 안 볼게요.', '다시 해요? 저는 여기 있어요. 어디 안 가요. 갈 데가 없어요.'],
     magwiBest: ['기록판 맨 위네요. …축하해요. 진심이에요.', '와. 그 점수면 전투조 들어가요. 저 대신 가 줄래요?'],
+    aheadD: '미리 마셔 두었다 — 다음 끼니 때까지 목마름 칸이 차오르지 않는다.', aheadH: '미리 먹어 두었다 — 다음 끼니 때까지 굶주림 칸이 차오르지 않는다.', aheadFullD: '이미 넉넉히 마셔 두었다. 목이 더 마르지 않는다.', aheadFullH: '이미 넉넉히 먹어 두었다. 배가 더 부르지는 않다.',
     magwiDry: ['화살이 없어요. 가방에 화살 좀 넣어 주세요.', '…시위만 당기고 있어요. 쏠 게 없어요.', '빈 화살통이에요. 이번엔 진짜 제 탓 아니에요.'],
     libTab: '해방 결속',
     libDesc: '결속을 선택한 해방결사원들은 결속 계약과 같이 지옥에서 모든 것을 공유한다. 최대 12명이 가능하다. 이 경우 다른 결속계약은 즉시 해지된다. 인스턴트 지역에 같이 입장한다. 4인 이상의 결속이 유지될 경우 불순세력으로 규정되며 감찰국과 군단병에 의해서 해체될 것이다. 해방 결속은 부활장소를 공유하지 않는다.',
@@ -80,6 +83,7 @@ export const X228: Record<Lang, T228> = {
     magwiGameIntro: ['ปกป้องเทวดาค่ะ ข้างหลังมีเทวดาสามองค์ คุณขยับไม่ได้', 'แตะทิศที่จะยิงแล้วลูกธนูจะออกไป ไม่ต้องแตะตัวปีศาจ แตะทิศทาง', 'ถ้าปีศาจถึงแถวหลัง เทวดาจะหายไปทีละองค์ หายครบสามก็จบ', 'ตัวที่วิ่งตัดผ่านไม่ทำร้ายเทวดา ยิงโดนได้คะแนนมากกว่า กองหนุนมีปีกอย่ายิง ปล่อยเข้ามา เทวดาจะกลับมาหนึ่งองค์'],
     magwiAfter: ['…ยิงดีค่ะ ดีกว่าฉันนะ ถึงมาตรฐานจะต่ำก็เถอะ', 'เหนื่อยหน่อยนะคะ ลูกธนูเดี๋ยวฉันเก็บ เหมือนทุกที', 'ไปดูว่าชื่อขึ้นกระดานไหม ฉันจะไม่ดู', 'เล่นอีกไหม ฉันอยู่ตรงนี้ ไม่ไปไหน ไม่มีที่ไป'],
     magwiBest: ['ขึ้นอันดับหนึ่งแล้ว …ยินดีด้วยค่ะ จริงใจนะ', 'ว้าว คะแนนขนาดนี้เข้าหน่วยรบได้เลย ไปแทนฉันไหม'],
+    aheadD: 'ดื่มไว้ล่วงหน้าแล้ว — ช่องความกระหายจะไม่เพิ่มจนถึงมื้อถัดไป', aheadH: 'กินไว้ล่วงหน้าแล้ว — ช่องความหิวจะไม่เพิ่มจนถึงมื้อถัดไป', aheadFullD: 'ดื่มไว้พอแล้ว ไม่กระหายไปกว่านี้', aheadFullH: 'กินไว้พอแล้ว ไม่อิ่มไปกว่านี้',
     magwiDry: ['ลูกธนูหมดแล้ว ใส่ลูกธนูในกระเป๋าหน่อย', '…ง้างสายเปล่า ไม่มีอะไรให้ยิง', 'กระบอกธนูว่าง คราวนี้ไม่ใช่ความผิดฉันจริง ๆ'],
     libTab: 'พันธะปลดแอก',
     libDesc: 'สมาชิกสมาคมปลดแอกที่เลือกพันธะ จะแบ่งปันทุกอย่างในนรกเหมือนสัญญาพันธะ ได้สูงสุด 12 คน และสัญญาพันธะอื่นจะถูกยกเลิกทันที เข้าพื้นที่อินสแตนซ์ด้วยกัน ถ้าพันธะ 4 คนขึ้นไปยังคงอยู่ จะถูกนับเป็นกลุ่มก่อความไม่สงบและถูกสำนักตรวจการกับทหารกองพลสลาย พันธะปลดแอกไม่แบ่งจุดคืนชีพ',
@@ -114,6 +118,7 @@ export const X228: Record<Lang, T228> = {
     magwiGameIntro: ['Guard the Angels. Three angels stand behind you. You can\'t move.', 'Tap the direction you want to shoot. Not the demon — the direction.', 'If a demon reaches the back line, an angel disappears. Lose all three and it\'s over.', 'The ones crossing the field won\'t hurt the angels — hit them for more points. Winged reinforcements: don\'t shoot, let them in and an angel comes back.'],
     magwiAfter: ['…Nice shooting. Better than me. Which isn\'t saying much.', 'Good work. I\'ll get the arrows. As always.', 'Go see if your name made the board. I won\'t look.', 'Again? I\'m here. Not going anywhere. Nowhere to go.'],
     magwiBest: ['Top of the board. …Congratulations. I mean it.', 'Wow. With that score you\'d make the combat squad. Want to go instead of me?'],
+    aheadD: 'You drank ahead — the thirst gauge won\'t fill until the next meal.', aheadH: 'You ate ahead — the hunger gauge won\'t fill until the next meal.', aheadFullD: 'You\'ve already drunk plenty ahead.', aheadFullH: 'You\'ve already eaten plenty ahead.',
     magwiDry: ['Out of arrows. Put some in your bag, please.', '…I\'m drawing an empty string. Nothing to shoot.', 'Empty quiver. Not my fault this time, really.'],
     libTab: 'Liberation Bond',
     libDesc: 'Comrades who choose the bond share everything in Hell, just like a bond pact. Up to 12 may join, and any other bond pact ends at once. They enter instanced areas together. If a bond of four or more is kept, it is declared a subversive faction and will be broken up by the Inspectorate and the legionaries. The Liberation Bond does not share respawn points.',
