@@ -1123,7 +1123,11 @@ async function boot() {
   else if (awayDay && !noUjusae(state.region)) { enterShop(false); setTimeout(() => { if (scene === 'shop' && !busy && !dlg.isOpen) void talkToHwang(); }, 1200); } // 113차: 홍콩엔 우주새가 없다 — 하루 넘게 비워도 거리의 그 자리에서
   else if (realm() === 'hell') enterHell(hellState().floor, 'resume');
   else if (realm() === 'border') enterBorder('resume');
-  else if (pos && (state.look || realm() !== 'real')) resumeAt(pos);
+  else if (pos && (state.look || realm() !== 'real')) { // 228차 후속: 가게 안에서 일하다 껐으면 그사이도 일했다 — 다 채웠거나 지쳤으면 그 가게 안에서 꾸벅 졸며 쉬고 있다
+    const wr = pos.work && realm() === 'real' ? workAwaySettle() : null;
+    if (state.job?.away && !pos.work) { delete state.job.away; delete state.job.awaySec; }
+    if (wr && wr.r !== 'go') { resumeAt({ ...pos, work: undefined }); restWhenInside(); } else resumeAt(pos);
+  }
   else if (realm() === 'ghost' || realm() === 'heaven') enterWorld(realm() === 'heaven' ? 'door' : undefined);
   else if ((firstTime && !state.openingSeen) || params.has('opening')) void runOpening(); // 62차: 처음 온 사람은 오프닝 (?opening 이면 언제든 다시)
   else if (noUjusae(state.region) && state.look) void enterWorld('door'); // 113차: 홍콩에서 자리를 잃었으면 백화점 사거리로 · 164차 파리는 샹젤리제 첫 자리로
@@ -1147,8 +1151,8 @@ async function boot() {
   setInterval(jobWatch, 60_000); setTimeout(jobWatch, 9000); // 170차 후속: 다른 나라 · 오래 안 나옴
   setInterval(refreshParty, 3000); // 69차: 파티원이 곁(같은 구역)에 있는지
   setInterval(() => { snapPos(); state.played = (state.played ?? 0) + 4; state.seen = Date.now(); if (scene === 'world' && !document.hidden) ecoDay().t += 4; save(state); }, 4000);
-  addEventListener('pagehide', () => { world?.payWorkSoFar(); snapPos(); save(state); });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { world?.payWorkSoFar(); save(state); if (net.account()) void net.pushSave(state); } }); // 48차: 일하다 앱을 나가도 번 돈은 지갑에
+  addEventListener('pagehide', () => { if (!state.job?.away) workAwayMark(); world?.payWorkSoFar(); snapPos(); save(state); }); // 228차 후속: 일하던 중이면 그때를 적어 둔다
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { workAwayMark(); world?.payWorkSoFar(); save(state); if (net.account()) void net.pushSave(state); } }); // 48차: 일하다 앱을 나가도 번 돈은 지갑에
   // 130차: 앱을 내리면 그 자리에 멈추고 멈춘 자리를 곧장 알린다 — 다른 사람 눈에 계속 걷다가 돌아오면 순간이동하던 것
   // 131차 나가기 규칙: 잠깐 내리면 그 자리에 멈춘 채 '자리 비움'(남들 눈에) · 2분 넘게 내려 두면 구역에서 나간 것으로 (몸은 안전한 곳이면 바로, 밖이면 5초 · 싸우는 중엔 30초 남는다) · 돌아오면 다시 들어온다
   //   마지막으로 내린 때의 자리(안전한 곳인가 · 싸우는 중이었나)를 적어 두고, 다음 접속 때 로고 뒤에 알린다
@@ -1172,7 +1176,9 @@ async function boot() {
     setTimeout(() => { if (document.visibilityState === 'visible') net.setAway(false); }, 1200);
     if (awayTimer) { clearTimeout(awayTimer); awayTimer = 0; }
     // 212차: 자리를 비운 사이 맞은 것 · 213차: 아이폰처럼 앱이 통째로 얼어 1초 펌프도 멈췄으면, 모자란 만큼(많아야 2분) 이 기기의 적을 마저 움직인 뒤에 알린다
-    if (hidPump) { clearInterval(hidPump); hidPump = 0; const w = world; if (w) { const cov = setTimeout(() => catchCover(true), 250); void w.catchUp().then(() => { clearTimeout(cov); catchCover(false); if (world === w) awayToast(w.awayEnd()); }); } }
+    const settleWork = () => { if (!state.job?.away) return; if (!world?.isWorkingInside) { delete state.job.away; delete state.job.awaySec; return; } const r = workAwaySettle(); if (r && r.r !== 'go') { world.stopWorkInside(); world.restAfterWork(); } }; // 228차 후속: 비운 사이에도 일했다
+    if (hidPump) { clearInterval(hidPump); hidPump = 0; const w = world; if (w) { const cov = setTimeout(() => catchCover(true), 250); void w.catchUp().then(() => { clearTimeout(cov); catchCover(false); if (world === w) { awayToast(w.awayEnd()); settleWork(); } }); } }
+    else settleWork();
     if (state.lastExit) { delete state.lastExit; save(state); } // 돌아왔다 — 끈 것이 아니다
     if (awayDropped) { awayDropped = false; if (scene === 'world' && world && !world.zone.interior) { for (const id of world.leaveChannel()) tradePeerGone(id); refreshParty(); joinNet(world); renderChanChip(); } } // 나가 있던 동안의 사람들은 지우고 새로 받는다
   });
@@ -8138,24 +8144,63 @@ function jobTickWork(dt: number): 'go' | 'done' | 'none' {
   laborBody217 += gainBodyBit(BODY_LABOR_SEC * dt, 'labor'); // 217차: 일하는 몸도 자란다
   // 154차: 일하는 동안의 피로는 1초마다 몸의 눈금이 쌓는다 (jobFatMul — 업종의 고됨 · 연달아 일하기 · 냉난방이 약한 가게는 기온으로)
   if ((state.fatigue ?? 0) >= FATIGUE_CAP - 1e-6 && j.sec < SHIFT_SEC) { toast(L.jobTired.replace('{p}', String(Math.round((state.fatigue ?? 0) * 100))), 'evil'); save(state); return 'none'; } // 쓰러지기 직전 — 손을 놓는다 (받을 돈은 남는다)
-  if (j.sec >= SHIFT_SEC) { // 하루 8시간을 채웠다: 일당 · 16시간(현실 80분) 문이 닫힌다 · 연달아 일했으면 피로 30% 더
-    const n = j.owed; j.owed = 0; j.sec = 0;
-    payJob(n, L.jobDone);
-    if (laborBody217 > 0) { const g = laborBody217; laborBody217 = 0; setTimeout(() => toast(X217[lang()].bodyExp.replace('{n}', String(g)), 'good'), 1400); } // 217차
-    if (j.kind === 'airport') { // 122차 공항: 8시간을 채우면 회사가 왕복 택시비를 내준다 (수수료 없이)
-      const fare = 2 * CAB_FARE[(j.city === 'seoul' || j.city === 'hk' || j.city === 'paris' || j.city === 'nyc' ? j.city : 'bkk') as City];
-      state.wallet = (state.wallet ?? 0) + fare; ecoLog('earn', 'work', fare);
-      setTimeout(() => toast(TRAIT_TX[lang()].airportFare.replace('{n}', moneyText(fare)), 'good'), 700);
-    }
-    if (j.ot) { state.fatigue = Math.min(FATIGUE_CAP, (state.fatigue ?? 0) + OT_END_FAT); setTimeout(() => toast(L.jobDoneOt, 'evil'), 900); }
-    j.ot = false;
-    state.jobOff = Date.now() + OFF_MS;
-    save(state); lockTick();
-    return 'done';
-  }
+  if (j.sec >= SHIFT_SEC) { jobShiftDone(); return 'done'; } // 하루 8시간을 채웠다
   jobSaveT -= dt;
   if (jobSaveT <= 0) { jobSaveT = 4; save(state); lockTick(); }
   return 'go';
+}
+/** 하루 8시간을 채웠다: 일당 · 16시간(현실 80분) 문이 닫힌다 · 연달아 일했으면 피로 30% 더 — 228차 후속: 자리를 비운 사이에 채웠으면 그때(at)부터 닫힌다 */
+function jobShiftDone(at = Date.now()) {
+  const j = state.job; if (!j) return;
+  const L = t();
+  const n = j.owed; j.owed = 0; j.sec = 0; delete j.away; delete j.awaySec;
+  payJob(n, L.jobDone);
+  if (laborBody217 > 0) { const g = laborBody217; laborBody217 = 0; setTimeout(() => toast(X217[lang()].bodyExp.replace('{n}', String(g)), 'good'), 1400); } // 217차
+  if (j.kind === 'airport') { // 122차 공항: 8시간을 채우면 회사가 왕복 택시비를 내준다 (수수료 없이)
+    const fare = 2 * CAB_FARE[(j.city === 'seoul' || j.city === 'hk' || j.city === 'paris' || j.city === 'nyc' ? j.city : 'bkk') as City];
+    state.wallet = (state.wallet ?? 0) + fare; ecoLog('earn', 'work', fare);
+    setTimeout(() => toast(TRAIT_TX[lang()].airportFare.replace('{n}', moneyText(fare)), 'good'), 700);
+  }
+  if (j.ot) { state.fatigue = Math.min(FATIGUE_CAP, (state.fatigue ?? 0) + OT_END_FAT); setTimeout(() => toast(L.jobDoneOt, 'evil'), 900); }
+  j.ot = false;
+  state.jobOff = at + OFF_MS;
+  save(state); lockTick();
+}
+// ───── 228차 후속: 자리를 비워도(앱을 내리거나 · 끄거나) 하던 일은 이어진다 ─────
+//   내린 때와 그때까지 일한 몫을 적어 두고, 돌아오면 그사이 모자란 만큼을 마저 셈한다 (얼지 않은 기기는 1초 펌프가 이미 셈한 몫을 뺀다)
+//   남은 근무만큼 일하고(시급 · 피로 · 육격) — 8시간을 채웠으면 일당을 받고, 그 뒤로는 꾸벅 졸며 쉰다 (지쳐 손을 놓았어도 쉰다)
+function workAwayMark() {
+  const j = state.job;
+  if (!j || realm() !== 'real' || !world?.isWorkingInside) return;
+  j.away = Date.now(); j.awaySec = j.sec;
+  save(state);
+}
+function workAwaySettle(): { r: 'go' | 'done' | 'tired'; workS: number; restS: number } | null {
+  const j = state.job;
+  if (!j || !j.away) return null;
+  const at = j.away, worked = Math.max(0, j.sec - (j.awaySec ?? j.sec));
+  delete j.away; delete j.awaySec;
+  const sec = Math.max(0, (Date.now() - at) / 1000 - worked); // 펌프 · 따라잡기가 이미 셈한 몫은 빼고
+  if (sec < 3) { save(state); return null; }
+  const perS = (FAT_PER_H * jobFatMul()) / 3600, f0 = state.fatigue ?? 0, room = Math.max(0, FATIGUE_CAP - f0);
+  let workS = Math.min(sec, Math.max(0, SHIFT_SEC - j.sec)), tired = false;
+  if (perS > 0 && workS * perS > room) { workS = room / perS; tired = true; } // 쓰러지기 직전에 손을 놓는다 (켜 둔 때와 같다)
+  j.sec += workS; j.owed += (j.wage / JOB_HOUR_SEC) * workS; j.last = Math.min(Date.now(), at + (worked + workS) * 1000); // 마지막으로 일한 때 (다 채운 뒤 오래 비웠으면 그만큼은 결근으로 센다)
+  state.fatigue = Math.min(FATIGUE_CAP, f0 + workS * perS);
+  laborBody217 += gainBodyBit(BODY_LABOR_SEC * workS, 'labor');
+  let r: 'go' | 'done' | 'tired' = tired ? 'tired' : 'go';
+  if (j.sec >= SHIFT_SEC - 1e-6) { jobShiftDone(at + (worked + workS) * 1000); r = 'done'; }
+  const restS = r === 'go' ? 0 : Math.max(0, sec - workS);
+  if (restS > 0) state.fatigue = Math.max(0, (state.fatigue ?? 0) - (DOZE_SIT_H * restS) / 3600); // 그 뒤로는 꾸벅 졸며 쉬었다
+  save(state); lockTick();
+  const Y = X228[lang()], gh = (s0: number) => { const m = Math.round((s0 / JOB_HOUR_SEC) * 60), h = Math.floor(m / 60), mm = m % 60; return h && mm ? Y.hm.replace('{h}', String(h)).replace('{m}', String(mm)) : h ? Y.hOnly.replace('{h}', String(h)) : Y.mOnly.replace('{m}', String(Math.max(1, mm))); };
+  setTimeout(() => toast(r === 'go' ? Y.awayWorkGo.replace('{t}', gh(workS)).replace('{n}', moneyText(j.owed)) : (r === 'done' ? Y.awayWorkDone : Y.awayWorkTired).replace('{t}', gh(workS)).replace('{r}', gh(restS)), r === 'tired' ? 'evil' : 'good', 6000), r === 'done' ? 2200 : 600);
+  return { r, workS, restS };
+}
+/** 들어선 가게 안에서 (불러온 뒤) 꾸벅 졸며 쉰다 */
+function restWhenInside(tries = 0) {
+  if (world && scene === 'world' && world.zone.interior && !busy) { world.restAfterWork(); return; }
+  if (tries < 60) setTimeout(() => restWhenInside(tries + 1), 400);
 }
 /** 문자 한 통 (휴대전화 문자 탭에 남고, 화면 위에 잠깐) */
 function smsIn(from: string, body: string, at = Date.now(), quiet = false) {
@@ -10818,6 +10863,13 @@ function hapList(list: Element, redraw: () => void) {
       save(state); world?.setGear(gear()); renderQuick();
       redraw();
     }, !mats.length);
+    { // 228차 후속: 오른쪽 칸은 더스팅 줄처럼 두 줄로 작게 (최대 내구 · 동일 장비) — 한 줄로 길게 붙여 이름이 한 글자씩 접히던 것
+      row.classList.add('eth-row', 'hap-row');
+      const pr = row.querySelector('.price') as HTMLElement | null;
+      const l1 = document.createElement('b'); l1.className = 'eth-try'; l1.textContent = X.hapMax.replace('{p}', String(duraCapPct(it.key)));
+      const l2 = document.createElement('small'); l2.className = 'eth-dura' + (mats.length ? '' : ' low'); l2.textContent = X.hapMat.replace('{n}', String(mats.length));
+      pr?.replaceChildren(l1, l2);
+    }
     markWorn(row, it.key);
     list.appendChild(row);
   }
@@ -14715,6 +14767,7 @@ async function lifebookPeekTalk() {
 // 228차 시험 손잡이 (개발 중에만)
 if (import.meta.env.DEV) (window as unknown as { __m228: unknown }).__m228 = {
   taxi: (n = 0) => { busy = false; void heavenTaxi(n); }, magwi: () => { busy = false; void magwiTalk(); }, arch: () => { busy = false; void playArchery(); },
+  hap: () => openSmith(undefined, undefined, 'hap'), work: (sec = 0) => { const j = state.job; if (j) { j.away = Date.now() - sec * 1000; j.awaySec = j.sec; } return workAwaySettle(); }, rest: () => world?.restAfterWork(),
   lib: () => openGuild('lib'), libOn: () => libOn(), libFake: (n: string, z = '', f = 0, nm = '', ago = 0) => { libMap.set(`u-${n}`, { id: `id-${n}`, name: n, at: Date.now() - ago, z, f, nm }); guildPanelRedraw?.(); }, libJoin: () => libJoin(), arrows: () => famArrowPool(), fam: () => world?.mercWalker()?.merc ?? null,
   rent: (id: string) => { const r = rentalOf(id); if (r) openShopMenu(r, 'hello'); },
   soul: () => renderSoul(),
@@ -18003,7 +18056,7 @@ function craftList(list: Element, redraw: () => void) {
     list.appendChild(row);
   }
 }
-function openSmith(title?: string, hello?: string, start?: 'repair' | 'refine') {
+function openSmith(title?: string, hello?: string, start?: 'repair' | 'refine' | 'hap') {
   enhMsg = null; // 44차: 대장간을 새로 열면 지난 결과 글은 지운다
   closeMenus();
   document.querySelector('.store-panel')?.remove();
@@ -20962,7 +21015,9 @@ function npcCall(who: 'goatking') {
  * 우주새(지옥에선 유황새) · 염소대왕(지옥에서만) · 황색날개 · 노을(천국에서만) — 받으면 한두 마디, 안 받으면 그만
  */
 // ───────── 219차 전화 특가: 미스 황(현실) · 황혼(지옥)이 전화로 알린 물건을 두 시간 판다 ─────────
-const DEAL_MS = 2 * 3600_000, DEAL_GAP_S = 75 * 60;
+const DEAL_MS = 2 * 3600_000, DEAL_GAP_S = 4 * 3600; // 228차 후속: 특가 전화가 너무 잦았다 — 거리에서 75분 → 4시간 · 하루에 한 번까지 (현실 · 지옥 따로)
+/** 오늘 이 세계(현실 · 지옥)의 특가 전화를 아직 안 했나 */
+const dealDayOk = (hell: boolean) => state.dealDay?.[hell ? 'hell' : 'real'] !== dayKey();
 function dealNow(hell: boolean): { it: ItemDef; mul: number; left: number } | null {
   const d = state.callDeal;
   if (!d || d.w !== (hell ? 'hell' : 'real') || Date.now() >= d.until) return null;
@@ -20981,7 +21036,7 @@ setInterval(() => { // 거리에서 75분을 보내면 (특가가 없을 때) �
   const r = realm();
   if ((r !== 'real' && r !== 'hell') || crusading()) return;
   state.dealS = (state.dealS ?? 0) + 1;
-  if (state.dealS < DEAL_GAP_S || dealNow(r === 'hell') || !contactOk() || document.querySelector('.phone')) return;
+  if (state.dealS < DEAL_GAP_S || dealNow(r === 'hell') || !dealDayOk(r === 'hell') || !contactOk() || document.querySelector('.phone')) return;
   state.dealS = 0;
   npcRing(true);
 }, 1000);
@@ -20990,7 +21045,8 @@ function npcRing(dealCall = false) {
   const cs = phoneContacts().filter((c) => c !== 'yunae' && (c === 'ujusae' || (c === 'goatking' || c === 'grete' ? r === 'hell' : r === 'heaven')));
   if (!cs.length) return;
   const who = dealCall ? 'ujusae' : pick(cs);
-  const hellD = inHell(), deal = who === 'ujusae' && (r === 'real' || r === 'hell') && !crusading() && !dealNow(hellD) && (dealCall || Math.random() < 0.6) ? dealPick(hellD) : null; // 219차 특가 전화
+  const hellD = inHell(), deal = who === 'ujusae' && (r === 'real' || r === 'hell') && !crusading() && !dealNow(hellD) && dealDayOk(hellD) && (dealCall || Math.random() < 0.25) ? dealPick(hellD) : null; // 219차 특가 전화 · 228차 후속: 하루 한 번 · 접속 전화에 실리는 것은 넷에 하나
+  if (deal) { (state.dealDay ??= {})[hellD ? 'hell' : 'real'] = dayKey(); save(state); } // 받든 안 받든 오늘의 특가 전화는 이것으로
   const name = phoneName(who);
   const pool0 = (L.phoneRings as Record<string, string[]>)[who === 'ujusae' && inHell() ? 'yuhwang' : who];
   const pool = who === 'ujusae' && !inHell() ? localLines(pool0, state.region ?? 'bkk') : pool0; // 201차: 우주새 전화도 내가 사는 도시 이야기

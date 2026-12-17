@@ -2034,6 +2034,7 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .menu-item.eth-row .price .eth-dura { margin-top: 3px; font-size: 11.5px; font-weight: 400; color: #c8b48a; font-variant-numeric: tabular-nums; }
 .menu-item.eth-row .name .eth-where { background: rgba(140, 170, 220, 0.14); border-color: rgba(140, 170, 220, 0.45); color: #b8cbe8; }
 .menu-item.eth-row .price .eth-dura.low { color: #ff8a6a; }
+.menu-item.eth-row.hap-row { grid-template-columns: 32px minmax(0, 1fr) auto; } /* 228차 후속 합련: 오른쪽 두 줄은 글 길이만큼 (태국어 · 영어가 길어도 넘치지 않게) */
 
 /* 144차 후속: 휴대폰 세로 화면의 위쪽 — 한 줄에 상태 · 소지품 · 설정, 그 아래 왼쪽에 노전(채팅 단추가 그 오른쪽에 붙는다) · 오른쪽에 결정 단추 */
 @media (max-width: 520px) and (orientation: portrait) {

@@ -157,6 +157,8 @@ export interface MercSpec { kind: MercKind; /** 181차 계약 번호 */ cid: str
 /** 228차 마귀: 공격 · 방어 몫 (주인의 8할 — 계약의 숨은 몫과 상관없이) · 붙으면 물러서는 거리 */
 /** 228차 후속: 자동 반격이 맞서는 거리의 여유 (무기가 닿는 거리 + 이만큼 — 밀려난 상대까지) */
 const AUTO_PAD = 2;
+/** 228차 후속: 자동 반격을 시작한 자리에서 상대가 이만큼(무기가 닿는 거리 + 4칸) 넘게 가면 놓는다 */
+const AUTO_LEASH = 4;
 /** 228차 후속: 마귀의 공격 · 방어는 주인과 같게(10할 — 예전 8할은 너무 약했다) · 보스급(층주 · 필드 보스 · 인시토르)에는 화살이 덜 박힌다 (내 활과 같은 −30%) */
 const MAGWI_SHARE = 1, MAGWI_BOSS = 0.7, MAGWI_BACK = 2.4;
 export const MERC_WEAPON: Record<MercKind, string> = { gate: 'spear', ration: 'whip', acubus: 'sword', magwi: 'bow' };
@@ -7227,8 +7229,13 @@ export class WorldScene {
     if (h) {
       const field = h.spawns.filter(([i, j]) => !this.nearRest(i + 0.5, j + 0.5, 12) && this.regionAt(i, j) === 0); // 44차: 필드 보스는 마을과 같은 들판에만
       if (!field.length) return null;
-      const day = Math.floor(Date.now() / 86400000);
-      return field[(day * 7 + h.floor * 13 + key.length) % field.length];
+      // 228차 후속: 날마다 정해진 한 자리 → 들판 어디서든 무작위 (그 둘레 몇 칸까지 흔들어 · 마을 12칸 밖)
+      for (let k = 0; k < 12; k++) {
+        const [i0, j0] = field[Math.floor(Math.random() * field.length)];
+        const t0 = randomWalkTileNear(this.zone, i0, j0, 5, ['lot', 'walk', 'park', 'soi']);
+        if (t0 && !this.nearRest(t0[0] + 0.5, t0[1] + 0.5, 12) && this.regionAt(t0[0], t0[1]) === 0) return t0;
+      }
+      return field[Math.floor(Math.random() * field.length)];
     }
     const p = this.player;
     if (this.zone.harbour) { // 128차 로팅: 물에 맞닿은 칸 (방파제 · 부두 머리 · 물가) — 내게서 조금 떨어진 곳에서 바다를 가르고 올라온다
@@ -7240,10 +7247,17 @@ export class WorldScene {
         const i = e.i0 + Math.floor(Math.random() * (e.i1 - e.i0)), j = e.j0 + Math.floor(Math.random() * (e.j1 - e.j0));
         if (!walkable(this.zone, i, j) || !nearSea(i, j)) continue;
         const d = Math.hypot(i - p.x, j - p.y);
-        if (d > 12 && d < 40) return [i, j];
+        if (d > 12) return [i, j]; // 228차 후속: 물가 어디서든 (내 곁 12~40칸 → 12칸 밖 어디든)
         if (d > 8) any ??= [i, j];
       }
       if (any) return any; // 멀어도 물가에서 (찻길 한가운데로 올라오지 않게)
+    }
+    // 228차 후속: 늘 내 곁(12~26칸)에서 나오던 것 → 구역 어디서든 무작위 (내 눈앞 12칸 안은 빼고) · 못 찾으면 예전처럼 곁에서
+    const e = this.zone.edges;
+    if (e) for (let k = 0; k < 60; k++) {
+      const i = e.i0 + Math.floor(Math.random() * Math.max(1, e.i1 - e.i0)), j = e.j0 + Math.floor(Math.random() * Math.max(1, e.j1 - e.j0));
+      const t0 = randomWalkTileNear(this.zone, i, j, 6, key === 'gator' ? ['soi', 'road', 'cross'] : ['walk', 'soi', 'lot', 'park']);
+      if (t0 && Math.hypot(t0[0] - p.x, t0[1] - p.y) > 12) return t0;
     }
     if (key === 'gator') for (let k = 0; k < 80; k++) { // 187차: 찻길 · 골목의 맨홀 (내게서 조금 떨어진 곳)
       const t0 = randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 30, ['soi', 'road', 'cross']);
@@ -10055,7 +10069,7 @@ export class WorldScene {
     if (this.workIn && !this.dead) {
       const w = this.workIn;
       const r = this.jobStep(dt, w.job.drain); // 116차
-      if (r !== 'go') { this.stopWorkInside(); if (r === 'done') this.sitAfterWork(); return; }
+      if (r !== 'go') { this.stopWorkInside(); if (r === 'done') this.restAfterWork(); return; } // 228차 후속: 8시간을 채우면 주저앉아 곧바로 꾸벅 졸며 쉰다
       this.workTick -= dt;
       if (this.workTick <= 0) { this.workTick = 1; this.hooks.work({ name: w.name, earned: w.earned }); }
       // 118차: 대부분은 계산대 자리에 서 있고, 가끔 가게 안을 한두 군데 돌고 다시 계산대로 (손님이 계산대 앞에 서면 그쪽을 본다)
@@ -16181,7 +16195,7 @@ export class WorldScene {
     if (role === prev) return;
     this.netRole = role;
     this.sentSig.clear();
-    this.hostOff = NaN;
+    this.hostOff = NaN; this.mirHt[1] = undefined;
     if (role === 'guest') {
       // 손님이 되었다: 내 기기가 만든 몹은 걷어 내고 방장의 것을 비춘다
       for (const w of this.walkers.slice()) if (this.isShared(w)) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); }
@@ -16393,7 +16407,7 @@ export class WorldScene {
     if (on) this.fbHold = 0;
     if (this.srvMobs === on) return;
     this.srvMobs = on;
-    this.srvOff = NaN; this.srvAsk.clear();
+    this.srvOff = NaN; this.srvAsk.clear(); this.mirHt[0] = undefined;
     if (!this.zone.hell) { // 166차 4-5a 현실 거리: 거리의 적(골목에 나온 불량배 · 강도 · 마피아 …)만 서버가 — 행인 · 필드 보스 · 파리 복면 · 수금원 · 화난 택시 기사는 그대로
       if (on) {
         for (const w of this.walkers.slice()) if (w.kind === 'muay' && w.muay === 'm' && !w.fr && !w.mirror) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); } // 170차: 무에타이 고수도 서버가
@@ -16563,7 +16577,13 @@ export class WorldScene {
     const now = performance.now() / 1000;
     let off = srv ? this.srvOff : this.hostOff;
     if (typeof ht === 'number' && Number.isFinite(ht)) {
-      const s0 = now - ht; if (Number.isNaN(off) || s0 < off) off = s0; else off += Math.min(0.05, (s0 - off) * 0.02); if (srv) this.srvOff = off; else this.hostOff = off;
+      const s0 = now - ht, j0 = srv ? 0 : 1;
+      // 228차 후속: 서버가 다시 켜졌다(시계가 처음부터) · 몇 초째 늦게만 온다 — 예전 시계 차이를 버리고 다시 잡는다. 예전엔 0.05초씩만 따라가
+      //   그린 시각이 소식을 늘 앞질러 몹이 0.2초마다 툭툭 끊기며 걷고, 예전 시각의 자리를 쥔 몹은 그 자리에 멈춰 사라진 듯했다 (6층 결계 습격 · 배포 뒤)
+      const back = this.mirHt[j0] !== undefined && ht < this.mirHt[j0]! - 1;
+      if (!Number.isNaN(off) && (back || s0 - off > 3)) { off = s0; this.mirJit[j0] = 0; this.mirLag[j0] = MIRROR_LAG; for (const w of this.mirrors.values()) if (!!w.srv === srv && w.mirror) { w.mirror.buf = []; w.mirror.pv = undefined; } }
+      this.mirHt[j0] = ht;
+      if (Number.isNaN(off) || s0 < off) off = s0; else off += Math.min(0.05, (s0 - off) * 0.02); if (srv) this.srvOff = off; else this.hostOff = off;
       // 228차: 소식이 늦게 오는 정도(흔들림)를 잡아 두고 — 가장 늦은 것을 붙들었다가 천천히 놓는다 (폰 · 먼 망에서 몹이 버벅이며 걷던 것)
       const j = srv ? 0 : 1; this.mirJit[j] = Math.max(Math.min(1.2, s0 - off), this.mirJit[j] * 0.997);
     }
@@ -16712,6 +16732,8 @@ export class WorldScene {
    */
   /** 228차: 거울의 늦춤 — 흔들림이 없으면 0.36초, 소식이 들쭉날쭉하면 그만큼 더 늦게 (1초까지) 그려 그 사이를 늘 잇는다. 한 그림에 한 번, 천천히 옮긴다 */
   private mirJit: [number, number] = [0, 0];
+  /** 228차 후속: 마지막으로 받은 소식의 시각 (서버 · 방장) — 시계가 뒤로 가면(다시 켜짐) 다시 잡는다 */
+  private mirHt: [number | undefined, number | undefined] = [undefined, undefined];
   private mirLag: [number, number] = [MIRROR_LAG, MIRROR_LAG];
   private mirLagT = -1;
   private mirrorLag(j: 0 | 1): number {
@@ -17220,7 +17242,7 @@ export class WorldScene {
       this.hit(from, p, dmg, crit, (['fist', 'blunt', 'blade', 'gun'].includes(kind) ? kind : 'fist') as sfx.HitKind);
       if (fx === 'slow') p.slowT = Math.max(p.slowT ?? 0, 1.2); // 49차: 창·채찍에 묶였다
       // 공격 태세가 '적대'나 '모두'면 바로 반격
-      if (!p.target && this.stance !== 'talk' && !this.working?.on && !this.noHands() && this.autoCounter && !this.awayNow() && !this.fleeing() && this.counterNear(from)) { p.target = from; this.autoTgt = from; } // 228차 후속: 자동 반격 설정 · 달아나는 중 · 닿는 거리를 지킨다
+      if (!p.target && this.stance !== 'talk' && !this.working?.on && !this.noHands() && this.autoCounter && !this.awayNow() && !this.fleeing() && this.counterNear(from)) { p.target = from; this.autoTgt = from; this.autoAt = [p.x, p.y]; } // 228차 후속: 자동 반격 설정 · 달아나는 중 · 닿는 거리를 지킨다
     } else {
       p.hp -= dmg;
       p.hurtT = 0.18;
@@ -18967,8 +18989,10 @@ export class WorldScene {
   private autoHit(from: Walker) {
     if (!this.autoCounter || this.player.target || this.awayNow() || this.fleeing() || !this.counterNear(from)) return;
     this.attack(from);
-    if (this.player.target === from) this.autoTgt = from;
+    if (this.player.target === from) { this.autoTgt = from; this.autoAt = [this.player.x, this.player.y]; }
   }
+  /** 228차 후속: 자동 반격을 시작한 자리 — 상대가 이 둘레(무기가 닿는 거리 + 4칸)에 있는 동안은 끝까지 맞선다 (한 걸음 물러섰다 · 밀려났다고 멈추지 않게) · 그 밖으로 가면 놓는다 (쫓아가며 사냥하지 않게) */
+  private autoAt: [number, number] = [0, 0];
   /** 19차: 구역 끝 너머를 눌렀다 → 끝 칸까지 걸어가면 이웃 구역으로 */
   private edgeWant: 'w' | 'e' | 'n' | 's' | null = null;
   private moveToScreen(gx: number, gy: number, fx = true) {
@@ -20265,6 +20289,12 @@ export class WorldScene {
   }
   /** 116차: 하루 일을 마치면 그 자리에 주저앉아 쉰다 (누르거나 움직이면 일어난다) */
   private restSit = false;
+  /** 228차 후속: 일을 마치고(또는 지쳐 손을 놓고) 주저앉아 곧바로 꾸벅 졸며 쉰다 — 앉은 졸음 (피로가 빨리 풀린다 · 누르면 일어난다) */
+  restAfterWork() {
+    if (this.dead || !this.player) return;
+    this.sitAfterWork();
+    this.seatedPrev = true; this.idleT = 90; this.seatDoze = true; this.dozeNodT = 0; this.dozeZT = 1.2;
+  }
   private sitAfterWork() {
     const p = this.player;
     p.path = []; p.target = null; p.act = null;
@@ -22244,7 +22274,7 @@ export class WorldScene {
     const flame = this.flames(w);
     const ranged = w.isPlayer ? this.gear.ranged : w.weapon === 'pistol' || flame || !!w.spar?.ranged || !!w.shooter;
     const reach = flame ? (w.isPlayer ? FLAME_P : FLAME) : ranged ? (w.isPlayer ? this.gear.range ?? RANGED : RANGED) : w.isPlayer ? this.gear.reach ?? MELEE : w.spar?.reach ?? MELEE;
-    if (w.isPlayer && this.autoTgt) { if (this.autoTgt !== tg) this.autoTgt = null; else if (dist > reach + AUTO_PAD) { w.target = null; w.path = []; this.autoTgt = null; return; } } // 228차 후속: 자동 반격은 쫓지 않는다
+    if (w.isPlayer && this.autoTgt) { if (this.autoTgt !== tg) this.autoTgt = null; else if (Math.hypot(tg.x - this.autoAt[0], tg.y - this.autoAt[1]) > reach + AUTO_LEASH) { w.target = null; w.path = []; this.autoTgt = null; return; } } // 228차 후속: 자동 반격은 시작한 자리 둘레에서만 (멀리 쫓아가지 않는다 · 잠깐 물러선다고 멈추지도 않는다)
     // 불량배는 자기 골목에서 너무 멀어지면 포기한다
     if (w.kind === 'thug' && Math.hypot(w.x - w.home[0], w.y - w.home[1]) > (this.gangZone() ? 22 : 14)) { w.target = null; w.path = []; return; }
     // 27차: 맞선 행인도 자리에서 12칸 넘게는 쫓지 않는다

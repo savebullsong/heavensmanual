@@ -70,6 +70,8 @@ export interface Save {
   callDeal?: { w: 'real' | 'hell'; k: string; mul: number; until: number };
   /** 219차: 특가 전화까지 거리에서 보낸 초 */
   dealS?: number;
+  /** 228차 후속: 특가 전화를 건 날 (현실 · 지옥 따로 — 하루에 한 번까지) */
+  dealDay?: { real?: string; hell?: string };
   /** 216차 열병: 걸린 때 (3분 동안 체력이 천천히 깎이고, 그 뒤엔 나을 때까지 피로가 1.5배) · 중독: 오염된 물을 마신 때 (1분) */
   ill216?: { at: number }; poison?: { at: number };
   /** 216차 되사기: 지옥 상인에게 판 물건 — 게임 하루 뒤 그 층 잡상인에게 (판 값의 두 배) */
@@ -316,7 +318,9 @@ export interface Save {
   /** 116차 일자리: 일터(구역 · 건물 자리) · 시급(바트 셈) · 하루 몫의 체력 소모 · 피로 · 받을 돈 · 오늘 일한 초 · 연달아 일하기 */
   job?: { z: string; i0: number; j0: number; k: number; name: string; kind: string; wage: number; drain: number; fat: number; owed: number; sec: number; last: number; ot?: boolean; city: string;
     /** 170차 후속: 마지막 출근(last)부터 이만큼(ms · 현실 3~7일) 안 나오면 해고될 수 있다 · 휴가를 알린 때와 사장의 답(좋게/나쁘게) · 급여가 들어갈 통장(나라) */
-    grace?: number; leave?: { at: number; ok: boolean }; bk?: BankCity };
+    grace?: number; leave?: { at: number; ok: boolean }; bk?: BankCity;
+    /** 228차 후속: 일하던 중에 자리를 비운 때 · 그때까지 일한 초 (돌아오면 그사이를 셈한다) */
+    away?: number; awaySec?: number };
   /** 116차: 하루 일을 마친 뒤 다시 일할 수 있는 시각 · 그만둔 가게(다시 받지 않는 때까지) · 이번 공고에 떨어진 가게(공고 시각) */
   jobOff?: number; jobBan?: Record<string, number>; jobTry?: Record<string, number>;
   /** 116차 피로 누적 구간(일) · 굶주림 구간 (0~1, 체력 막대의 위쪽 몫) · 마지막으로 먹은 뒤 접속한 초 */
