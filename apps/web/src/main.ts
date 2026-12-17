@@ -14988,7 +14988,7 @@ async function rentMailTick() {
     } else if (m.kind === 'return') {
       const cage = d.cage === 'hell' ? 'hell' : 'real', k = String(d.key ?? ''), q = Math.max(0, Math.floor(Number(d.qty) || 0));
       if (k && q && itemByKey(k)) { const v = ((state.vault ??= {})[cage] ??= { bag: {}, ammo: 0 }); v.bag[k] = (v.bag[k] ?? 0) + q; dirty = true; }
-      smsIn(X.smsFrom, X.returnMail.replace('{item}', String(d.name || itemByKey(k)?.name[lang()] || k)).replace('{q}', String(q)).replace('{cage}', cage === 'hell' ? X.cageHell : X.cageReal), m.at);
+      if (d.stall !== 'merc') smsIn(X.smsFrom, X.returnMail.replace('{item}', String(d.name || itemByKey(k)?.name[lang()] || k)).replace('{q}', String(q)).replace('{cage}', cage === 'hell' ? X.cageHell : X.cageReal), m.at); // 224차: 권속 판매가 끝나 돌아온 물건은 권속의 문자가 함께 알린다 (두 번 알리지 않게)
     } else if (m.kind === 'bid') smsIn(X.smsFrom, X.bidMail.replace('{shop}', shop).replace('{n}', String(d.amount)), m.at);
     else if (m.kind === 'outbid') smsIn(X.smsFrom, X.outbidMail.replace('{shop}', shop).replace('{n}', String(d.amount)).replace('{back}', String(d.back)), m.at);
     else if (m.kind === 'won') smsIn(X.smsFrom, X.wonMail.replace('{n}', String(d.amount)), m.at);
@@ -15388,15 +15388,15 @@ function marketMail(m: { kind: string; data: Record<string, unknown>; at: number
       if (d.dead && mk && contractsOf().some(([k]) => k === mk)) { mercSet(mk, 0, true); tx += ' ' + withName(X.mercDownNote, mn); } // 224차: 습격당한 권속은 쓰러진다 (게임 여섯 시간 뒤 스스로 일어선다) — 물건은 모두 돌아왔다
       smsIn(X.smsFrom, tx, m.at);
       if (state.mercSell) { delete state.mercSell; save(state); }
-    } else if (why === 'sold') smsIn(X.smsFrom, X.soldOut.replace('{item}', nm), m.at);
+    } else if (why === 'sold') smsIn(X.smsFrom, withItem(X.soldOut, nm), m.at);
     void stallSync(); void stallZoneSync(true);
     return false;
   }
   const XR0 = XR(), shop = String(d.shop || '') || shopLabel(rentalOf(String(d.rental ?? '')));
   if (m.kind === 'consign') { smsIn(XR0.smsFrom, X.smsCons.replace('{from}', String(d.from || '?')).replace('{item}', nm).replace('{q}', String(d.qty)).replace('{p}', stallPrice({ cur: d.cur === 'note' ? 'note' : 'cash', pb: Number(d.pb) || 0 })).replace('{fee}', String(d.fee)).replace('{shop}', shop), m.at); return false; }
   if (m.kind === 'conspull') { smsIn(XR0.smsFrom, X.pullMail.replace('{from}', String(d.from || '?')).replace('{shop}', shop).replace('{item}', nm).replace('{q}', String(d.qty ?? 0)), m.at); void rList(0); return false; } // 224차: 맡긴 사람이 진열 중인 상품을 거둬 갔다
-  if (m.kind === 'consok') { smsIn(XR0.smsFrom, X.consOk.replace('{shop}', shop).replace('{item}', nm).replace('{q}', String(d.qty)).replace('{fee}', String(d.fee)), m.at); return false; }
-  if (m.kind === 'consno') { const why = String(d.why ?? 'no') as 'no' | 'time' | 'off'; smsIn(XR0.smsFrom, (X.consNo[why] ?? X.consNo.no).replace('{shop}', shop).replace('{item}', nm), m.at); return false; }
+  if (m.kind === 'consok') { smsIn(XR0.smsFrom, X.consOk.replace('{shop}이(가)', shop + iGa(shop)).replace('{shop}', shop).replace('{item}', nm).replace('{q}', String(d.qty)).replace('{fee}', String(d.fee)), m.at); return false; }
+  if (m.kind === 'consno') { const why = String(d.why ?? 'no') as 'no' | 'time' | 'off'; smsIn(XR0.smsFrom, (X.consNo[why] ?? X.consNo.no).replace('{shop}이(가)', shop + iGa(shop)).replace('{shop}', shop).replace('{item}을(를)', nm + eulReul(nm)).replace('{item}', nm), m.at); return false; }
   if (m.kind === 'conssale') { // 맡긴 상품이 팔렸다: 수수료를 뗀 몫 (현실 돈은 그 상가 도시의 통장 · 노전은 지옥 은행) — 장터 몫(SALE_CUT)도 뗀다
     const amt = Number(d.amount) || 0, note = d.cur === 'note', city = rentCityOf(String(d.rental ?? ''));
     const net2 = note ? Math.floor(amt * (1 - SALE_CUT)) : Math.floor(amt * (1 - SALE_CUT) * 100) / 100;
