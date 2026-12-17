@@ -256,9 +256,11 @@ export interface GuildMember { username: string; name: string; rank: number; rol
 export interface GuildMine {
   guild: { id: number; name: string; emblem: Emblem; notice: string; at: string } | null;
   role?: GuildRole; members?: GuildMember[]; requests?: { username: string; name: string; rank: number }[]; applied?: number[]; /** 78차 서버 시각 (ms) */ now?: number;
+  /** 222차 후속: 받은 초대 (길드가 없을 때) · 알림 방 열쇠 · 마지막 대화 번호 · 보낸 초대 (길드장) */
+  invites?: { id: number; name: string; emblem: Emblem; members: number; by: string }[]; chan?: string; lastchat?: number; invited?: { username: string; name: string; at: number }[];
 }
 export interface GuildRow { id: number; name: string; emblem: Emblem; members: number; power: number; leader: string }
-type GuildRes = 'ok' | 'login' | 'name' | 'bad' | 'already' | 'taken' | 'leader' | 'nope' | 'full' | 'many' | 'net' | 'money';
+type GuildRes = 'ok' | 'login' | 'name' | 'bad' | 'already' | 'taken' | 'leader' | 'nope' | 'full' | 'many' | 'net' | 'money' | 'off';
 /** 78차: 서버가 생성비 · 문장비를 저장본에서 뺐으면 남은 노전 (아직 옛 서버면 undefined — 그때는 기기에서 뺀다) */
 export let guildPaid: number | undefined;
 async function guildCall(fn: string, args: Record<string, unknown>): Promise<GuildRes> {
@@ -1137,52 +1139,58 @@ export async function pickChannel(base: string, opt: { want?: number; party?: st
   return myCh;
 }
 
-// ───────── 222차 길드 대화 · 지금 접속 (구역과 상관없이 길드원끼리 — Supabase 실시간 방 하나) ─────────
-// 방 이름은 길드 번호와 세운 시각으로 만든다 (길드 찾기 목록엔 세운 시각이 없다 — 밖에서 이름을 짐작해 엿듣기 어렵게)
-export interface GuildMsg { u: string; n: string; t: string; at: number }
-export interface GuildPres { u: string; n: string; w: string }
-export interface GuildLiveHooks { msg(m: GuildMsg): void; sync(list: GuildPres[]): void; join(p: GuildPres): void }
-let gch: RealtimeChannel | null = null, gKey = '', gMe: GuildPres | null = null, gHooks: GuildLiveHooks | null = null, gReady = 0;
-function gRead(): GuildPres[] {
-  if (!gch) return [];
+// ───────── 222차 길드 대화 (222차 후속: 서버가 잠근다) ─────────
+// 말은 서버 함수(hm_guild_say · hm_guild_chat)로만 쓰고 읽는다 — 길드원이 아니면 쓰지도 읽지도 못한다.
+// 실시간 방(길드원에게만 서버가 알려 준 열쇠)은 '새 말이 있다'는 신호만 나른다 (말 · 이름 · 있는 곳은 담기지 않는다)
+export interface GuildMsg { id: number; u: string; n: string; t: string; at: number }
+let gChatOff = false;
+export const guildChatOn = () => !!account() && !gChatOff;
+export async function guildSay(text: string): Promise<{ r: 'ok'; id: number; at: number } | { r: 'off' | 'slow' | 'nope' | 'bad' | 'login' | 'net' }> {
+  const a = account(); if (!a) return { r: 'login' };
   try {
-    const st = gch.presenceState() as Record<string, { u?: string; n?: string; w?: string }[]>;
-    return Object.values(st).map((v) => v[v.length - 1]).filter((x): x is { u: string; n?: string; w?: string } => !!x && typeof x.u === 'string')
-      .map((x) => ({ u: x.u.slice(0, 32), n: String(x.n ?? x.u).slice(0, 24), w: String(x.w ?? '').slice(0, 40) }));
-  } catch { return []; }
+    const { data, error } = await sb.rpc('hm_guild_say', { p_token: a.token, p_text: text.slice(0, 120) });
+    if (error) { if (missingFn(error.message)) gChatOff = true; return { r: gChatOff ? 'off' : 'net' }; }
+    if (data?.ok) return { r: 'ok', id: Number(data.id) || 0, at: Number(data.at) || Date.now() };
+    const e = String(data?.error ?? 'bad'); return { r: (['slow', 'nope', 'bad', 'login'].includes(e) ? e : 'bad') as 'slow' };
+  } catch { return { r: 'net' }; }
 }
-/** 길드 방에 든다 (key = null 이면 나온다 — 길드를 떠났거나 로그아웃) */
-export function guildLive(key: string | null, me: GuildPres | null, hooks: GuildLiveHooks) {
-  gHooks = hooks;
-  if (key && key === gKey && gch) { if (me) guildWhere(me.w, me.n); return; }
+/** p_after 다음 말들 (null = 읽지 못했다) */
+export async function guildChat(after: number): Promise<GuildMsg[] | null> {
+  const a = account(); if (!a || gChatOff) return null;
+  try {
+    const { data, error } = await sb.rpc('hm_guild_chat', { p_token: a.token, p_after: Math.max(0, Math.floor(after)) });
+    if (error) { if (missingFn(error.message)) gChatOff = true; return null; }
+    if (!data?.ok || !Array.isArray(data.list)) return null;
+    return (data.list as Record<string, unknown>[]).map((x) => ({ id: Number(x.id) || 0, u: String(x.u ?? '').slice(0, 32), n: String(x.n ?? '').slice(0, 24), t: String(x.t ?? '').slice(0, 120), at: Number(x.at) || Date.now() })).filter((m) => m.id > 0 && m.t);
+  } catch { return null; }
+}
+/** 초대 (길드장): 아이디나 이름 — 맞은 사람의 이름을 돌려준다 */
+export async function guildInvite(who: string): Promise<{ r: 'ok'; name: string } | { r: string }> {
+  const a = account(); if (!a) return { r: 'login' };
+  try {
+    const { data, error } = await sb.rpc('hm_guild_invite', { p_token: a.token, p_who: who.slice(0, 40) });
+    if (error) return { r: missingFn(error.message) ? 'off' : 'net' };
+    return data?.ok ? { r: 'ok', name: String(data.name ?? who).slice(0, 24) } : { r: String(data?.error ?? 'bad') };
+  } catch { return { r: 'net' }; }
+}
+export const guildInviteCancel = (username: string) => guildCall('hm_guild_invite_cancel', { p_username: username });
+export const guildInviteAnswer = (id: number, yes: boolean) => guildCall('hm_guild_invite_answer', { p_guild: id, p_yes: yes });
+/** 무작위 찾기: 자리가 남은 길드 여덟 */
+export async function guildRandom(): Promise<GuildRow[] | null> {
+  try { const { data, error } = await sb.rpc('hm_guild_random'); return error ? null : (data ?? []); } catch { return null; }
+}
+let gch: RealtimeChannel | null = null, gKey = '', gReady = false, gPing: (() => void) | null = null;
+/** 길드 알림 방 (key = 서버가 길드원에게만 준 열쇠 · null = 나온다) */
+export function guildPing(key: string | null, onPing: () => void) {
+  gPing = onPing;
+  if (key && key === gKey && gch) return;
   if (gch) { try { void sb.removeChannel(gch); } catch { /* 무시 */ } }
-  gch = null; gKey = ''; gMe = null;
-  if (!key || !me || LOOP) return;
-  const id = myId();
-  const ch = sb.channel(`hmg:${key}`, { config: { presence: { key: id }, broadcast: { self: false } } });
-  gch = ch; gKey = key; gMe = { ...me }; gReady = 0;
-  ch.on('presence', { event: 'sync' }, () => { if (gch === ch) gHooks?.sync(gRead()); });
-  ch.on('presence', { event: 'join' }, ({ newPresences }) => {
-    if (gch !== ch || !gReady || Date.now() - gReady < 4000) return; // 처음 들어갈 때 이미 있던 사람은 '접속' 알림 없이
-    for (const p of (newPresences ?? []) as { u?: string; n?: string; w?: string }[]) if (p?.u && p.u !== id) gHooks?.join({ u: String(p.u).slice(0, 32), n: String(p.n ?? p.u).slice(0, 24), w: String(p.w ?? '').slice(0, 40) });
-  });
-  ch.on('broadcast', { event: 'gm' }, ({ payload }) => {
-    if (gch !== ch || !payload || typeof payload.t !== 'string' || typeof payload.u !== 'string' || payload.u === id) return;
-    gHooks?.msg({ u: payload.u.slice(0, 32), n: String(payload.n ?? payload.u).slice(0, 24), t: payload.t.slice(0, 120), at: Date.now() });
-  });
-  ch.subscribe((st) => { if (st === 'SUBSCRIBED' && gch === ch && gMe) { gReady = Date.now(); try { void ch.track(gMe); } catch { /* 무시 */ } } });
+  gch = null; gKey = ''; gReady = false;
+  if (!key || LOOP) return;
+  const ch = sb.channel(`hmg:${key}`, { config: { broadcast: { self: false } } });
+  gch = ch; gKey = key;
+  ch.on('broadcast', { event: 'p' }, () => { if (gch === ch) gPing?.(); });
+  ch.subscribe((st) => { if (gch === ch) gReady = st === 'SUBSCRIBED'; });
 }
-/** 지금 있는 곳(층 · 구역 이름)이 바뀌면 길드원에게 */
-export function guildWhere(w: string, n?: string) {
-  if (!gch || !gMe) return;
-  const nw = w.slice(0, 40), nn = (n ?? gMe.n).slice(0, 24);
-  if (nw === gMe.w && nn === gMe.n) return;
-  gMe = { ...gMe, w: nw, n: nn };
-  if (gReady) { try { void gch.track(gMe); } catch { /* 무시 */ } }
-}
-/** 길드 대화 보내기 (false = 길드 방에 아직 들지 못했다) */
-export function guildSay(text: string): boolean {
-  if (!gch || !gMe || !gReady) return false;
-  try { void gch.send({ type: 'broadcast', event: 'gm', payload: { u: myId(), n: gMe.n, t: text.slice(0, 120) } }); return true; } catch { return false; }
-}
-export const guildLiveOn = () => !!gch && !!gReady;
+/** 새 말을 남겼다고 길드원 기기에 알린다 (말은 담지 않는다) */
+export function guildPingSend() { if (gch && gReady) { try { void gch.send({ type: 'broadcast', event: 'p', payload: {} }); } catch { /* 무시 */ } } }

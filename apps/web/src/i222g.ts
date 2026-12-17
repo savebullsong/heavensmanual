@@ -12,9 +12,18 @@ export interface T222G {
   join: string; joinAt: string;
   /** 아래 소식 줄의 앞머리 */
   tag: string;
-  /** 초대 */
-  invite: string; inviteAsk: string; inviteYes: string; inviteNo: string;
-  inviteSent: string; inviteDeclined: string; inviteHas: string; inviteDone: string; inviteJoined: string; inviteFail: string; inviteFull: string;
+  /** 222차 후속 탭: 길드원 · 초대(길드장) · 길드 찾기 */
+  tabMembers: string; tabInvite: string; tabFind: string;
+  /** 길드원 탭: 내 이름을 눌러 탈퇴 */
+  leaveMine: string; leaveHint: string; onlineN: string;
+  /** 초대 탭 (아이디나 이름) */
+  invPh: string; invBtn: string; invSent: string; invErr: Record<string, string>; invList: string; invNone: string; invCancel: string; invNote: string;
+  /** 받은 초대 */
+  gotInv: string; gotInvBy: string; invYes: string; invNo: string; invJoined: string; invNew: string;
+  /** 길드 찾기: 무작위 */
+  random: string; randomNote: string;
+  /** 12층 레갈: 길드 찾기 */
+  regalFind: string;
   /** 다른 길드원이 보낸 말이 쌓였다 (단추 점) */
   unread: string;
   /** 222차 위층으로 뛰쳐나간 지친 영혼이 맞고도 아직 서 있을 때 (2~3대 만에 쓰러진다) */
@@ -37,17 +46,14 @@ export const X222G: Record<Lang, T222G> = {
     join: '길드원 {name} 접속',
     joinAt: '길드원 {name} 접속 · {w}',
     tag: '[길드] ',
-    invite: '길드로 부르기',
-    inviteAsk: '{name}이(가) 〈{g}〉 길드로 부른다. 들어갈까?',
-    inviteYes: '들어간다',
-    inviteNo: '사양한다',
-    inviteSent: '{name}에게 길드로 들어오라고 했다.',
-    inviteDeclined: '{name}이(가) 사양했다.',
-    inviteHas: '{name}은(는) 이미 다른 길드에 있다.',
-    inviteDone: '{name}이(가) 길드에 들어왔다.',
-    inviteJoined: '〈{g}〉 길드에 들어갔다.',
-    inviteFail: '길드에 들이지 못했다 — {why}',
-    inviteFull: '길드가 꽉 찼다 (열두 명).',
+    tabMembers: '길드원', tabInvite: '초대', tabFind: '길드 찾기',
+    leaveMine: '탈퇴', leaveHint: '내 이름을 누르면 탈퇴할 수 있다.', onlineN: '지금 접속 {n}명',
+    invPh: '아이디나 이름', invBtn: '초대', invSent: '{name}에게 초대를 보냈다. 7일 안에 답이 온다.',
+    invErr: { nouser: '그런 사람을 찾지 못했다.', ambig: '같은 이름이 여럿이다 — 아이디로 적어 보자.', self: '나 자신은 부를 수 없다.', already: '이미 다른 길드에 있는 사람이다.', full: '길드가 꽉 찼다 (열두 명).', many: '보낸 초대가 너무 많다 (열둘까지).', leader: '길드장만 초대할 수 있다.', off: '초대가 아직 열리지 않았다. 잠시 뒤 다시.', net: '연결이 끊겼다. 잠시 뒤 다시.', bad: '뭔가 잘못됐다.' },
+    invList: '보낸 초대 {n}', invNone: '보낸 초대가 없다.', invCancel: '거두기', invNote: '초대는 7일 동안 남는다. 받은 사람은 길드 단추나 12층 레갈에게서 답한다.',
+    gotInv: '받은 초대', gotInvBy: '{by}의 초대 · {n}/12명', invYes: '들어간다', invNo: '사양', invJoined: '〈{g}〉 길드에 들어갔다.', invNew: '〈{g}〉 길드에서 초대가 왔다 — 길드 단추에서 답할 수 있다.',
+    random: '무작위', randomNote: '자리가 남은 길드를 아무렇게나 여덟.',
+    regalFind: '길드를 찾고 싶다',
     unread: '새 길드 대화',
     setVib: '진동',
     runHurt: ['윽… 아직이야!', '안 넘어져, 안 넘어진다고!', '피가… 그래도 간다!', '저리 가, 저리 가!', '한 대쯤이야…!', '마을, 마을만…', '팔이… 팔이 안 올라가…', '여기서 멈추면 끝이야!', '누가 좀… 아무나!', '아직 걸을 수 있어…'],
@@ -65,17 +71,14 @@ export const X222G: Record<Lang, T222G> = {
     join: '{name} คนในกิลด์เข้ามาแล้ว',
     joinAt: '{name} คนในกิลด์เข้ามาแล้ว · {w}',
     tag: '[กิลด์] ',
-    invite: 'ชวนเข้ากิลด์',
-    inviteAsk: '{name} ชวนเข้ากิลด์ 〈{g}〉 จะเข้าไหม?',
-    inviteYes: 'เข้า',
-    inviteNo: 'ไม่ล่ะ',
-    inviteSent: 'ชวน {name} เข้ากิลด์แล้ว',
-    inviteDeclined: '{name} ปฏิเสธ',
-    inviteHas: '{name} อยู่กิลด์อื่นแล้ว',
-    inviteDone: '{name} เข้ากิลด์แล้ว',
-    inviteJoined: 'เข้ากิลด์ 〈{g}〉 แล้ว',
-    inviteFail: 'รับเข้ากิลด์ไม่ได้ — {why}',
-    inviteFull: 'กิลด์เต็มแล้ว (สิบสองคน)',
+    tabMembers: 'สมาชิก', tabInvite: 'ชวน', tabFind: 'หากิลด์',
+    leaveMine: 'ออก', leaveHint: 'แตะชื่อตัวเองเพื่อออกจากกิลด์', onlineN: 'ออนไลน์ {n} คน',
+    invPh: 'ไอดีหรือชื่อ', invBtn: 'ชวน', invSent: 'ส่งคำชวนถึง {name} แล้ว ตอบได้ภายใน 7 วัน',
+    invErr: { nouser: 'หาคนนี้ไม่เจอ', ambig: 'มีชื่อนี้หลายคน ลองใช้ไอดี', self: 'ชวนตัวเองไม่ได้', already: 'คนนี้อยู่กิลด์อื่นแล้ว', full: 'กิลด์เต็มแล้ว (สิบสองคน)', many: 'ส่งคำชวนมากเกินไป (สูงสุดสิบสอง)', leader: 'หัวหน้ากิลด์เท่านั้นที่ชวนได้', off: 'ยังชวนไม่ได้ ลองใหม่อีกสักครู่', net: 'การเชื่อมต่อขาด ลองใหม่อีกสักครู่', bad: 'มีบางอย่างผิดพลาด' },
+    invList: 'คำชวนที่ส่ง {n}', invNone: 'ยังไม่ได้ส่งคำชวน', invCancel: 'ถอน', invNote: 'คำชวนอยู่ได้ 7 วัน ผู้รับตอบได้ที่ปุ่มกิลด์หรือเรกัลชั้น 12',
+    gotInv: 'คำชวนที่ได้รับ', gotInvBy: 'ชวนโดย {by} · {n}/12 คน', invYes: 'เข้า', invNo: 'ไม่ล่ะ', invJoined: 'เข้ากิลด์ 〈{g}〉 แล้ว', invNew: 'กิลด์ 〈{g}〉 ส่งคำชวนมา ตอบได้ที่ปุ่มกิลด์',
+    random: 'สุ่ม', randomNote: 'สุ่มกิลด์ที่ยังมีที่ว่างแปดกิลด์',
+    regalFind: 'อยากหากิลด์',
     unread: 'แชตกิลด์ใหม่',
     setVib: 'การสั่น',
     runHurt: ['อึก… ยังไม่จบ!', 'ข้าไม่ล้มหรอก!', 'เลือด… แต่ก็ต้องไป!', 'ถอยไป ถอยไป!', 'แค่นี้เอง…!', 'หมู่บ้าน ขอแค่หมู่บ้าน…', 'แขน… ยกไม่ขึ้น…', 'หยุดตรงนี้ก็จบกัน!', 'ใครก็ได้… ช่วยที!', 'ยังเดินไหว…'],
@@ -93,17 +96,14 @@ export const X222G: Record<Lang, T222G> = {
     join: 'Guildmate {name} is online',
     joinAt: 'Guildmate {name} is online · {w}',
     tag: '[Guild] ',
-    invite: 'Invite to guild',
-    inviteAsk: '{name} invites you to the guild 〈{g}〉. Join?',
-    inviteYes: 'Join',
-    inviteNo: 'Decline',
-    inviteSent: 'You asked {name} to join your guild.',
-    inviteDeclined: '{name} declined.',
-    inviteHas: '{name} already belongs to a guild.',
-    inviteDone: '{name} joined the guild.',
-    inviteJoined: 'You joined 〈{g}〉.',
-    inviteFail: 'Could not take them in — {why}',
-    inviteFull: 'The guild is full (twelve).',
+    tabMembers: 'Members', tabInvite: 'Invite', tabFind: 'Find',
+    leaveMine: 'Leave', leaveHint: 'Tap your own name to leave the guild.', onlineN: '{n} online',
+    invPh: 'ID or name', invBtn: 'Invite', invSent: 'Invitation sent to {name}. They have 7 days to answer.',
+    invErr: { nouser: 'No one by that name.', ambig: 'Several people share that name — try their ID.', self: "You can't invite yourself.", already: 'They already belong to a guild.', full: 'The guild is full (twelve).', many: 'Too many invitations out (twelve at most).', leader: 'Only the guild leader can invite.', off: 'Invitations are not open yet. Try again shortly.', net: 'Connection lost. Try again shortly.', bad: 'Something went wrong.' },
+    invList: 'Invitations sent {n}', invNone: 'No invitations sent.', invCancel: 'Withdraw', invNote: 'Invitations last 7 days. They answer from the guild button or Regal on floor 12.',
+    gotInv: 'Invitations', gotInvBy: 'from {by} · {n}/12', invYes: 'Join', invNo: 'Decline', invJoined: 'You joined 〈{g}〉.', invNew: '〈{g}〉 invited you — answer from the guild button.',
+    random: 'Random', randomNote: 'Eight guilds with room, picked at random.',
+    regalFind: 'I want to find a guild',
     unread: 'New guild chat',
     setVib: 'Vibration',
     runHurt: ['Ugh… not yet!', "I'm not going down!", 'Bleeding… still going!', 'Get back, get back!', 'Just one hit…!', 'The village, just the village…', "My arm… I can't lift it…", 'If I stop here, it is over!', 'Someone… anyone!', 'I can still walk…'],

@@ -2793,3 +2793,15 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .gchat-form input:focus { outline: none; border-color: #c9a23e; }
 .gchat-form .g-mini { flex: 0 0 auto; padding: 6px 14px; font-size: 13px; }
 .feed-line.gchat b { color: #9fd8a8; }
+/* 222차 후속 길드 창: 대화 탭의 접속 수 · 내 이름을 눌러 탈퇴 · 무작위 찾기 · 받은 초대 */
+.guild-panel .menu-tabs button .g-on { display: inline-block; margin-left: 5px; min-width: 16px; padding: 0 5px; border-radius: 999px; font-style: normal; font-size: 10.5px; line-height: 16px; font-weight: 800; color: #10240f; background: linear-gradient(#b8f0a8, #6cc46a); box-shadow: 0 0 0 1px rgba(20, 60, 20, 0.6); vertical-align: 1px; }
+.guild-panel .menu-tabs button .g-on:empty { display: none; }
+.guild-panel .menu-tabs[hidden] { display: none; }
+.guild-row.pick { cursor: pointer; }
+.guild-row.pick:hover { background: rgba(62, 46, 32, 0.85); }
+.guild-row.sel { box-shadow: inset 0 0 0 1px rgba(224, 120, 100, 0.6); background: rgba(70, 34, 30, 0.75); }
+.guild-hint { margin: 6px 4px 2px; font-size: 11.5px; color: #a89a80; text-align: center; }
+.guild-search .g-rand { flex: 0 0 auto; white-space: nowrap; }
+.guild-search .g-rand.on { border-color: #c9a23e; color: #ffe2a0; box-shadow: inset 0 0 0 1px rgba(224, 180, 55, 0.45); }
+.guild-row.invite { box-shadow: inset 0 0 0 1px rgba(140, 200, 150, 0.35); background: rgba(34, 52, 36, 0.7); }
+.guild-panel .gchat-form { margin-bottom: 2px; }

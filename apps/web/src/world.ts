@@ -23757,6 +23757,13 @@ export class WorldScene {
     else p.path = [[ai, aj]];
     this.stuckAt = [p.x, p.y];
   }
+  /** 222차 후속: 손가락이 떨어졌다는 신호를 못 받은 '길게 눌러 걷기'를 버린다 (pointercancel · 창 전환 · 화면 꺼짐) — 벽에 닿을 때까지 저절로 걷던 것 */
+  dropPress(id?: number) {
+    if (!this.press || (id !== undefined && this.press.id !== id)) return;
+    const was = this.press.hold;
+    this.press = null;
+    if (was) this.player.path = this.player.path.slice(0, 1);
+  }
   setKeyDir(x: number, y: number) {
     const k = this.keyDir;
     const was = k.on;

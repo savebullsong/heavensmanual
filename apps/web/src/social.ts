@@ -136,12 +136,8 @@ function memberGone(id: string, name: string) {
   if (party.members.length <= 1) { setParty(null); ctx.feed(L.partyGone); } else partySave();
   renderChip();
 }
-/** 222차 길드로 부르기 — 파티 길(같은 방 사람끼리)을 빌려 쓴다 ('gu-' 로 시작하는 말 · 나에게 온 것만) */
-let guildHook: ((p: Record<string, unknown>) => void) | null = null;
-export function setGuildPartyHook(f: (p: Record<string, unknown>) => void) { guildHook = f; }
 function onParty(p: Record<string, unknown>) {
   if (!ctx) return;
-  if (typeof p.k === 'string' && p.k.startsWith('gu-')) { if (p.to === ctx.me()) guildHook?.(p); return; }
   const L = ctx.L(), me = ctx.me(), from = String(p.from ?? ''), name = String(p.name ?? '').slice(0, 24) || ctx.nameOf(from);
   switch (p.k) {
     case 'ask':
