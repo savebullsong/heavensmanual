@@ -32,7 +32,9 @@ export interface T219 {
   /** 밀수꾼들의 같은 선택지 */
   optShop: string;
   /** 팔기 창: 전체 · 팔기 · 여럿을 팔았다 · 수량 */
-  sellAll: string; sellGo: string; sellCount: string; soldMany: string; qtyUp: string; qtyDown: string;
+  sellAll: string; sellGo: string; sellCount: string; soldMany: string;
+  /** 220차 사기 창 (깃털 상품은 하나씩) */
+  buyGo: string; boughtMany: string; buyShort: string; qtyUp: string; qtyDown: string;
 }
 
 export const X219: Record<Lang, T219> = {
@@ -81,7 +83,7 @@ export const X219: Record<Lang, T219> = {
     matchMisfire: ['불씨가 꺼졌다. 화약만 피식 탄다.', '심지가 젖었다. 한 박자 늦게 연기만 난다.', '방아쇠가 헛돈다. 수백 년 묵은 총이다.'],
     smithNoGun: '총은 망치로 고치는 물건이 아니다. 밀수꾼에게 새로 사라.',
     optShop: '물건을 본다',
-    sellAll: '전체', sellGo: '선택한 것 팔기', sellCount: '총 {n}개 물품', soldMany: '{k}가지, 모두 {n}개. {p}에 사들일게요.', qtyUp: '하나 더', qtyDown: '하나 덜',
+    sellAll: '전체', sellGo: '선택한 것 팔기', buyGo: '선택한 것 사기', boughtMany: '{k}가지, 모두 {n}개. 봉투에 담아 드릴게요.', buyShort: '돈이 {p} 모자라요.', sellCount: '총 {n}개 물품', soldMany: '{k}가지, 모두 {n}개. {p}에 사들일게요.', qtyUp: '하나 더', qtyDown: '하나 덜',
   },
   th: {
     ail: {
@@ -128,7 +130,7 @@ export const X219: Record<Lang, T219> = {
     matchMisfire: ['ไฟชนวนดับ ดินปืนแค่ฟู่', 'สายชนวนชื้น ช้าไปจังหวะเดียวได้แค่ควัน', 'ไกปืนหมุนฟรี ปืนอายุหลายร้อยปี'],
     smithNoGun: 'ปืนไม่ใช่ของที่ซ่อมด้วยค้อน ไปซื้อใหม่จากคนลักลอบ',
     optShop: 'ดูของ',
-    sellAll: 'ทั้งหมด', sellGo: 'ขายที่เลือก', sellCount: 'รวม {n} ชิ้น', soldMany: '{k} อย่าง รวม {n} ชิ้น รับซื้อที่ {p} นะคะ', qtyUp: 'เพิ่มหนึ่ง', qtyDown: 'ลดหนึ่ง',
+    sellAll: 'ทั้งหมด', sellGo: 'ขายที่เลือก', buyGo: 'ซื้อที่เลือก', boughtMany: '{k} อย่าง รวม {n} ชิ้น ใส่ถุงให้นะคะ', buyShort: 'เงินขาดอีก {p} ค่ะ', sellCount: 'รวม {n} ชิ้น', soldMany: '{k} อย่าง รวม {n} ชิ้น รับซื้อที่ {p} นะคะ', qtyUp: 'เพิ่มหนึ่ง', qtyDown: 'ลดหนึ่ง',
   },
   en: {
     ail: {
@@ -175,6 +177,6 @@ export const X219: Record<Lang, T219> = {
     matchMisfire: ['The match went out. The powder only fizzes.', 'Damp fuse. A beat late, just smoke.', 'The trigger spins loose. This gun is centuries old.'],
     smithNoGun: 'Guns aren\'t mended with a hammer. Buy a new one from a smuggler.',
     optShop: 'See the goods',
-    sellAll: 'All', sellGo: 'Sell selected', sellCount: '{n} items in all', soldMany: "{k} kinds, {n} in all. I'll take them for {p}.", qtyUp: 'One more', qtyDown: 'One fewer',
+    sellAll: 'All', sellGo: 'Sell selected', buyGo: 'Buy selected', boughtMany: "{k} kinds, {n} in all. I'll bag them for you.", buyShort: "You're {p} short.", sellCount: '{n} items in all', soldMany: "{k} kinds, {n} in all. I'll take them for {p}.", qtyUp: 'One more', qtyDown: 'One fewer',
   },
 };

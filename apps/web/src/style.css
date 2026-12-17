@@ -2754,3 +2754,17 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .tp-panel .tp-foot { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #4a3424; }
 .tp-panel .tp-foot:empty { display: none; }
 .hud-menu .to-tp { color: #9ad0ff; }
+/* 220차 사기 창 (팔기 창과 같은 모양) */
+.buy-bar .sb-go { background: linear-gradient(180deg, #2e5a32, #183a1c); border-color: #5aa060; color: #e8ffe8; }
+.buy-bar .sb-sum small.short { color: #ff7a6a; }
+.sell-row.buy-row > .steal-row { flex: 1; min-width: 0; margin: 0; }
+.sell-row.buy-row.none { opacity: 0.55; }
+.sell-row.buy-row > .menu-item.deal-row { margin-top: 9px; }
+/* 220차 수배 · 소란도 칩 (장소 이름 곁) */
+#hud .hud-time .law-chip { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; vertical-align: middle; }
+#hud .hud-time .law-chip[hidden] { display: none; }
+#hud .law-chip .lc-w { height: 16px; padding: 0 7px; font-size: 10px; font-weight: 800; line-height: 14px; letter-spacing: 0.04em; color: #ffe8e0; background: linear-gradient(180deg, #a3221a, #6e1410); border: 1px solid #e0503a; border-radius: 9px; box-shadow: 0 0 6px rgba(224, 70, 50, 0.55); animation: lcPulse 1.6s ease-in-out infinite; white-space: nowrap; }
+#hud .law-chip .lc-n { position: relative; display: inline-flex; align-items: center; height: 16px; padding: 0 7px; border-radius: 8px; border: 1px solid rgba(232, 150, 70, 0.6); background: rgba(40, 22, 12, 0.7); overflow: hidden; font-style: normal; white-space: nowrap; }
+#hud .law-chip .lc-n span { position: relative; z-index: 1; font-size: 10px; font-weight: 700; color: #ffd8a8; font-variant-numeric: tabular-nums; }
+#hud .law-chip .lc-n u { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--n) * 1%); background: linear-gradient(90deg, rgba(200, 110, 40, 0.35), rgba(230, 70, 40, 0.6)); text-decoration: none; transition: width 0.6s ease; }
+@keyframes lcPulse { 0%, 100% { box-shadow: 0 0 4px rgba(224, 70, 50, 0.4); } 50% { box-shadow: 0 0 10px rgba(255, 90, 60, 0.85); } }

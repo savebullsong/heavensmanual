@@ -219,6 +219,8 @@ export interface Save {
     bossBack?: Record<number, number>;
     /** 208차: 층마다 위층 문이 닫히는 때 (층주를 쓰러뜨린 뒤 5분 · 15층 우물 10분 · 14층 배급 창도 5분) */
     gateUntil?: Record<number, number>;
+    /** 220차 밀수품: 감찰국 수배 (다음에 죽을 때까지 · 잡히지 않고 환생하면 풀린다) · 다 못 낸 벌금 (은행에 넣을 때마다 절반씩) · 층주 근무 중에 직원 둘을 치운 층 (그 층의 내려가는 길이 열린다) */
+    wanted?: { at: number; why: string }; fineDebt?: number; staffClr?: { f: number; until: number };
     /** 지옥 은행에 맡긴 노전 (쓰러져도 남는다) */
     bank?: number;
     /** 50차: 보관료를 마지막으로 뗀 때(ms) · 지난번 들른 뒤로 빠진 보관료 · 오르멧에게 베여 빠진 몫 (다음에 은행에 가면 보인다) */
