@@ -681,7 +681,8 @@ interface Walker {
   merc?: { kind: MercKind; /** 181차 계약 번호 · 체력 몫 · 숨은 성능 */ cid: string; hpv: number; pw: number; name: string; dr: number; rate: number; potT: number; idleT: number; lowSaid?: boolean; hpT: number; /** 174차 태도 */ stance: MercStance; /** 174차 용병을 친 것 (방어) */ hitBy?: { w: Walker; t: number }; /** 174차 휘두른 수 (남의 화면에 치는 동작) */ atkN: number; /** 177차 몸이 그려지면 할 말 (첫 소환의 흐느낌 등) · 그 말을 띄울 시간 · 다음 말 */ sayQ?: { text: string; dur: number; wait?: number; sob?: number }[]; /** 179차 주인을 따라 물러서는 남은 초 */ backT?: number; /** 179차 주인이 쉴 때: 지키기 · 서서 졸기 · 누워 자기 · 다시 정하기까지 · 둘레 보기 */ restMode?: 'guard' | 'doze' | 'lie'; /** 210차 한마디 뒤 눕는 때 */ lieDue?: number; /** 210차 쫓는 상대에게 가까워지고 있나 (나무 · 바위 · 용암 건너편에 막혀 제자리걸음하던 것) */ chase?: { w: Walker; d: number; t: number }; /** 210차 닿지 못해 한동안 쫓지 않는 상대 */ skip?: Map<Walker, number>; restT?: number; lookT?: number; /** 183차 미친 성향: 다음 서성일 때까지 */ roamT?: number; /** 183차 줍기: 켜짐 · 주우러 가는 더미 · 다시 찾을 때까지 · 길 다시 */ loot?: boolean; fetch?: object; fetchT?: number; fetchRe?: number;  /** 175차 싸움이 끝나고 지난 초 (주인과 같은 빠르기로 찬다) */ combatT?: number; /** 185차 멀리 · 길 끊김 살피기 */ farT?: number; cutN?: number; /** 186차 엘리베이터에 함께 탄 중 · 탄 자리 */ ride?: boolean; rideFrom?: [number, number]; /** 220차 위험한 땅 피하기 · 막힘 살피기 */ dodgeT?: number; hzT?: number; stuck?: { x: number; y: number; t: number }; reT?: number; /** 222차 곁에서 치지 못하고 노려본 초 · 둘레로 돌아 들어갔나 */ eng?: { w: Walker; t: number; side?: boolean } };
   /** 174차 남의 깃털 용병 (rid = 주인 · 주인 기기가 알린 자리 · 휘두른 수 · 이름) */
   /** 223차 판매를 맡은 권속 (주인이 나가 있어도 그 자리에서 졸며 판다 — 서버 장부의 가판 번호 · 말풍선 · 이름) */
-  stallM?: { id: number; text: string; name: string; kind: MercKind; mine: boolean; lieT: number; safe: number; hp: number; hitAt?: number; hx: number; hy: number; owner: string; awake?: boolean; atkT?: number; farT?: number };
+  stallM?: { id: number; text: string; name: string; kind: MercKind; mine: boolean; lieT: number; safe: number; hp: number; hitAt?: number; hx: number; hy: number; owner: string; awake?: boolean; atkT?: number; farT?: number;
+    /** 227차 다른 사람 화면에도: 휘두른 수 · 저주 수 · 알린 때 / 받은 자리 · 받은 때 · 본 수 */ sw?: number; hxN?: number; sendT?: number; netT?: number; rx?: number; ry?: number; swSeen?: number; hxSeen?: number };
   rmerc?: { rid: string; kind: MercKind; name: string; tx: number; ty: number; d: Dir; n: number; h: number; dn: boolean; dist?: number; /** 175차 걷는 중 · 빠르기 · 걸음 이어 가기 */ mv?: boolean; vel?: number; hold?: number };
   /** 173차 부활 뒤 이때(this.time)까지 맞지 않고 치지 않는다 */
   riseWard?: number;
@@ -900,6 +901,8 @@ export interface WorldHooks {
   bondMate?(rid: string): boolean;
   /** 225차 마을 밖에서 장사하는 남의 권속을 쳤다 — 서버가 센 남은 체력 (0~1) · 쓰러졌나 · 그만 쳐야 하나 */
   stallHit?(id: number, dmg: number, reach: number): Promise<{ hp?: number; dead?: boolean; stop?: string } | null>;
+  /** 227차 판매 권속이 맞서 싸우는 모습을 같은 구역에 (내가 친 권속) */
+  stallMercOut?(p: { id: number; x: number; y: number; d: string; aw: 0 | 1; sw: number; hx: number; hp: number; tg: string }): void;
   /** 80차: 살펴보기 한 번이 끝났다 (돋보기 단추를 끈다) */
   inspectDone?(): void;
   /** 114차 후속: 링크가 걸린 광고를 눌렀다 */
@@ -10911,17 +10914,13 @@ export class WorldScene {
   /** 226차 판매 권속의 반격: 깨어 일어나 무기를 들고 — 곁이면 베고(1.15초마다), 제 자리에서 6칸까지는 쫓고, 멀리서 치는 자(9칸 안)에게는 저주를 던진다 */
   private stallFight(w: Walker, dt: number) {
     const m = w.stallM!, p = this.player;
-    if (!m.awake) {
-      m.awake = true; w.still = undefined; w.nodRot = undefined; w.lie = undefined; w.dozeF = undefined;
-      this.dress(w, MERC_LOOK[m.kind], MERC_WEAPON[m.kind], MERC_WTINT[m.kind]);
-      w.speed = 2.6; m.atkT = 0.6; m.farT = 1.6;
-      if (!w.bubble) { const n = X225[lang()].stallWake[m.kind]; this.bubble(w, n[Math.floor(Math.random() * n.length)]); }
-    }
+    if (!m.awake) { this.stallWake(w); m.atkT = 0.6; m.farT = 1.6; }
     w.target = null; w.path = [];
     m.atkT = (m.atkT ?? 0) - dt; m.farT = (m.farT ?? 0) - dt;
     const d = Math.hypot(p.x - w.x, p.y - w.y);
     if (!w.act) w.dir = dirFromTile(p.x - w.x, p.y - w.y, w.dir);
-    if (d <= MELEE + 0.15) { if (m.atkT <= 0 && !w.act && !w.pend) { m.atkT = 1.15; const [dmg, crit] = this.stallBlow(m.kind, 1); this.startAttack(w, p, dmg, crit); } return; }
+    this.stallSend(w, dt);
+    if (d <= MELEE + 0.15) { if (m.atkT <= 0 && !w.act && !w.pend) { m.atkT = 1.15; const [dmg, crit] = this.stallBlow(m.kind, 1); this.startAttack(w, p, dmg, crit); m.sw = (m.sw ?? 0) + 1; m.sendT = 0; } return; }
     if (!w.act) { // 제 자리에서 6칸까지만 쫓는다 (장사 자리를 오래 비우지 않는다)
       const ux = (p.x - w.x) / d, uy = (p.y - w.y) / d;
       if (Math.hypot(w.x + ux * 0.3 - m.hx, w.y + uy * 0.3 - m.hy) < 6) this.closeIn(w, p, dt, MELEE);
@@ -10932,7 +10931,40 @@ export class WorldScene {
       const [dmg] = this.stallBlow(m.kind, 0.6);
       this.burst(p.x, p.y, STALL_HEX[m.kind], 12);
       this.hit(w, p, dmg, false, 'fist');
+      m.sw = (m.sw ?? 0) + 1; m.hxN = (m.hxN ?? 0) + 1; m.sendT = 0;
     }
+  }
+  /** 227차: 판매 권속이 깨어나 무기를 든다 (내가 쳤을 때 · 남이 친 모습을 받았을 때) */
+  private stallWake(w: Walker) {
+    const m = w.stallM!;
+    m.awake = true; w.still = undefined; w.nodRot = undefined; w.lie = undefined; w.dozeF = undefined;
+    this.dress(w, MERC_LOOK[m.kind], MERC_WEAPON[m.kind], MERC_WTINT[m.kind]);
+    w.speed = 2.6;
+    if (!w.bubble) { const n = X225[lang()].stallWake[m.kind]; this.bubble(w, n[Math.floor(Math.random() * n.length)]); }
+  }
+  /** 227차: 내가 굴리는 반격을 같은 구역에 (0.22초마다 · 휘두르면 바로) */
+  private stallSend(w: Walker, dt: number) {
+    const m = w.stallM!;
+    if ((m.sendT = (m.sendT ?? 0) - dt) > 0) return;
+    m.sendT = 0.22;
+    this.hooks.stallMercOut?.({ id: m.id, x: Math.round(w.x * 100) / 100, y: Math.round(w.y * 100) / 100, d: w.dir, aw: 1, sw: m.sw ?? 0, hx: m.hxN ?? 0, hp: m.hp, tg: this.myNetId });
+  }
+  /** 227차: 다른 사람이 친 판매 권속의 모습 — 그 사람 기기가 알린 자리 · 휘두름 · 저주 · 체력 (내가 직접 싸우는 중이면 내 셈이 먼저) */
+  stallMercIn(from: string, p: { id: number; x: number; y: number; d: string; aw: 0 | 1; sw: number; hx: number; hp: number; tg: string }) {
+    const w = this.walkers.find((x) => x.stallM?.id === p.id);
+    if (!w || !w.stallM || w.down > 0) return;
+    const m = w.stallM;
+    if (this.time - (m.hitAt ?? -99) < 12) return;
+    if (!p.aw) { m.netT = -99; return; } // 고요해졌다 — 제자리로 걸어가 다시 존다 (thinkStallMerc)
+    if (!m.awake) this.stallWake(w);
+    m.netT = this.time; m.rx = p.x; m.ry = p.y;
+    if (!w.act && /^(n|s|e|w|ne|nw|se|sw)$/.test(p.d)) w.dir = p.d as Dir;
+    if (p.sw !== m.swSeen) { if (m.swSeen !== undefined && !w.act) w.act = { anim: w.cs?.attack ?? 'punch', t: 0 }; m.swSeen = p.sw; }
+    if (p.hx !== m.hxSeen) {
+      if (m.hxSeen !== undefined) { const tg = p.tg === this.myNetId ? this.player : this.walkers.find((x) => x.kind === 'remote' && x.rid === (p.tg || from)); if (tg) this.burst(tg.x, tg.y, STALL_HEX[m.kind], 12); }
+      m.hxSeen = p.hx;
+    }
+    m.hp = p.hp; w.hp = Math.max(1, p.hp * w.maxHp); w.barT = 5;
   }
   /** 판매 권속 한 대: 그 층 들판 악마의 한 대를 잣대로 (권속마다 조금씩) — 8%는 치명타 */
   private stallBlow(kind: MercKind, mul: number): [number, boolean] {
@@ -10955,9 +10987,15 @@ export class WorldScene {
     w.path = [];
     if (w.down > 0) return;
     if (!m.mine && this.time - (m.hitAt ?? -99) < 12 && !this.dead && !this.zone.interior) { this.stallFight(w, dt); return; } // 226차 반격: 맞은 뒤 12초 동안 친 사람(나)에게 맞선다
+    if (this.time - (m.netT ?? -99) < 1.5 && m.rx !== undefined && m.ry !== undefined) { // 227차: 다른 사람과 싸우는 모습 — 그 사람 기기가 알린 자리로
+      const dd = Math.hypot(m.rx - w.x, m.ry - w.y);
+      if (dd > 6) { w.x = m.rx; w.y = m.ry; } else if (dd > 0.08 && !w.act) this.closeIn(w, { x: m.rx, y: m.ry } as Walker, dt, 0.05);
+      return;
+    }
     if (m.awake) { // 반격이 끝났다 — 제자리로 걸어가 다시 존다
       if (Math.hypot(m.hx - w.x, m.hy - w.y) > 0.2 && !w.act) { this.closeIn(w, { x: m.hx, y: m.hy } as Walker, dt, 0.1); return; }
       m.awake = false; w.speed = 0; w.x = m.hx; w.y = m.hy; w.target = null; w.pend = null;
+      if ((m.sw ?? 0) > 0 || (m.sendT ?? 0) !== 0) { this.hooks.stallMercOut?.({ id: m.id, x: m.hx, y: m.hy, d: w.dir, aw: 0, sw: m.sw ?? 0, hx: m.hxN ?? 0, hp: m.hp, tg: this.myNetId }); m.sendT = 0; } // 227차: 고요해졌다 — 다른 사람 화면에서도 제자리로
       w.still = 'doze'; w.dozeF = undefined; this.poseDress(w, MERC_LOOK[m.kind], [], 'doze'); m.lieT = 20 + Math.random() * 30;
       if (!w.bubble) { const n = X225[lang()].stallCalm[m.kind]; this.bubble(w, n[Math.floor(Math.random() * n.length)]); }
     }

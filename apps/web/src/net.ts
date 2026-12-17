@@ -717,6 +717,11 @@ export function sendChat(text: string) { bsend('ch', { from: myId(), t: text.sli
 export interface StallKill { from: string; id: number; by: string; owner: string; m: string }
 let stallKillHook: ((k: StallKill) => void) | null = null;
 export function setStallKillHook(f: (k: StallKill) => void) { stallKillHook = f; }
+// 227차: 판매 권속이 맞서 싸우는 모습 — 치는 사람 기기가 굴리고 같은 구역 사람들에게 알린다 (보이는 것만 · 체력은 서버가 센다)
+export interface StallMercNet { id: number; x: number; y: number; d: string; aw: 0 | 1; sw: number; hx: number; hp: number; tg: string }
+let stallMercHook: ((from: string, p: StallMercNet) => void) | null = null;
+export function setStallMercHook(f: (from: string, p: StallMercNet) => void) { stallMercHook = f; }
+export function sendStallMerc(p: StallMercNet) { bsend('sm', { from: myId(), ...p }); }
 export function sendStallKill(k: Omit<StallKill, 'from'>) { bsend('sk', { from: myId(), id: k.id, by: k.by.slice(0, 24), owner: k.owner.slice(0, 24), m: k.m.slice(0, 24) }); }
 // ───────── 225차 방을 넘는 말: 귓속말 · 결속 (Colyseus 서버가 받을 사람에게만) ─────────
 export interface DmHooks { whisper(from: string, text: string, nick: string): void; whisperAck(ok: boolean, to: string, text: string, why: string): void; bond(from: string, p: Record<string, unknown>): void }
@@ -940,7 +945,7 @@ function colyChannel(key: string, id: string) {
       r.onMessage('pr', (p: { id: string; info: unknown; pos: unknown; since: number }) => { cnt('pr'); if (!p?.id) return; if (!state[p.id]) colyRefreshSoon(key); state[p.id] = [{ info: p.info, pos: p.pos, since: p.since }]; fire('presence', 'sync', {}); });
       r.onMessage('pl', (p: { id: string }) => { cnt('pl'); if (!p?.id) return; colyRefreshSoon(key); delete state[p.id]; fire('presence', 'leave', { key: p.id }); });
       r.onMessage('host', () => { /* 방장은 들어온 때(since)로 같이 고른다 */ });
-      r.onMessage('b', (m: { e: string; p: unknown }) => { cnt('b'); if (m && typeof m.e === 'string') fire('broadcast', m.e, { payload: m.p }); });
+      r.onMessage('b', (m: { e: string; p: unknown }) => { cnt('b'); if (m && typeof m.e === 'string') cnt('b:' + m.e.slice(0, 8)); if (m && typeof m.e === 'string') fire('broadcast', m.e, { payload: m.p }); });
       r.onMessage('aq', (m: { l?: unknown; pk?: unknown; rw?: unknown }) => { cnt('aq'); if (m && typeof m === 'object') awayQ?.({ l: Array.isArray(m.l) ? (m.l as AwayHitIn[]).slice(0, 400) : [], pk: Array.isArray(m.pk) ? (m.pk as AwayPickIn[]).slice(0, 40) : [], rw: Array.isArray(m.rw) ? (m.rw as AwayRewardIn[]).slice(0, 40) : [] }); }); // 213차: 끊긴 동안 맞은 것 · 털린 것 · 받은 몫
       r.onMessage('mr', (m: { l?: unknown[] }) => { cnt('mr'); if (Array.isArray(m?.l)) mob?.restore?.(m.l); }); // 143차 2-1: 서버가 넘겨준 괴물 장부
       r.onLeave(() => {
@@ -1051,6 +1056,11 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
   ch.on('broadcast', { event: 'wh' }, ({ payload }) => dmFire('wh', payload)); // 225차 귓속말 (전령 방이 없을 때의 길)말
   ch.on('broadcast', { event: 'whr' }, ({ payload }) => dmFire('whr', payload));
   ch.on('broadcast', { event: 'bd' }, ({ payload }) => dmFire('bd', payload)); // 225차 결속
+  ch.on('broadcast', { event: 'sm' }, ({ payload }) => { // 227차
+    const q = payload as Record<string, unknown> | null;
+    if (!q || !q.from || q.from === id || !(Number(q.id) > 0) || !Number.isFinite(Number(q.x)) || !Number.isFinite(Number(q.y))) return;
+    stallMercHook?.(String(q.from), { id: Number(q.id), x: Number(q.x), y: Number(q.y), d: String(q.d ?? 'sw').slice(0, 2), aw: q.aw ? 1 : 0, sw: Number(q.sw) || 0, hx: Number(q.hx) || 0, hp: Math.max(0, Math.min(1, Number(q.hp) || 0)), tg: String(q.tg ?? '').slice(0, 64) });
+  });
   ch.on('broadcast', { event: 'sk' }, ({ payload }) => { if (payload?.from && payload.from !== id && Number(payload.id) > 0) stallKillHook?.({ from: String(payload.from), id: Number(payload.id), by: String(payload.by ?? '').slice(0, 24), owner: String(payload.owner ?? '').slice(0, 24), m: String(payload.m ?? '').slice(0, 24) }); }); // 226차
   ch.on('broadcast', { event: 'ch' }, ({ payload }) => { if (payload?.from && payload.from !== id && typeof payload.t === 'string') chatHook?.(String(payload.from), payload.t.slice(0, 120)); }); // 91차 채팅
   ch.on('broadcast', { event: 'mv' }, ({ payload }) => { if (payload?.h && ((payload.h === curHost && !isHost()) || fromSrv(payload.h)) && typeof payload === 'object') mob?.event?.(payload.h, payload as Record<string, unknown>); });

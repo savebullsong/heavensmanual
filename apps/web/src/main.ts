@@ -2299,6 +2299,7 @@ const hooks: WorldHooks = {
   immig() { void immigration(); },
   promo(username) { promoTap(username); },
   stallMerc(id) { void stallMercTalk(id); }, // 223차 판매를 맡은 권속
+  stallMercOut(p) { net.sendStallMerc(p); }, // 227차 판매 권속의 반격을 같은 구역에
   async stallHit(id, dmg, reach) { // 225차 마을 밖에서 장사하는 남의 권속을 친다 (체력은 서버가 센다) · 226차 서버가 내 자리를 본다
     const r = await stallHit(id, dmg, reach), X = X225[lang()];
     if (r.ok) {
@@ -11224,6 +11225,7 @@ function stallKillLine(by: string, owner: string, m: string) {
   s0 = s0.replace('{by}이(가)', by + iGa(by)).replace('{by}', by).replace('{m}을(를)', mm + eulReul(mm)).replace('{m}', mm);
   return s0;
 }
+net.setStallMercHook((from, p) => world?.stallMercIn(from, p)); // 227차 다른 사람이 친 판매 권속의 모습
 net.setStallKillHook((k) => { // 같은 구역의 누군가가 판매 권속을 쓰러뜨렸다
   const w = world?.stallMercFell(k.id);
   const by = world?.remoteName(k.from) || k.by || '?';
@@ -11298,7 +11300,7 @@ if (import.meta.env.DEV) (window as unknown as { __m225: unknown }).__m225 = { /
   invite: (id: string, name: string) => partyInvite(id, name), bond: () => bondNow(), open: (tab: BondTab = 'chat') => openBond(tab), whisper: (tx: string) => whisperCmd(tx),
   famBlocked: () => famBlocked(), atone: () => bondAtone(), posOf: (id: string) => bondPosOf(id), postOn: () => net.postOn(), loadCap: () => loadCap(), revive: () => reviveAtAtone(),
   enterAtone: () => { const w = world; const a = w?.nearestAtone(); if (!w || !a) return false; w.placeNear(a.spot[0], a.spot[1], maxHp()); enterInterior(a.k, { i: a.spot[0], j: a.spot[1] }, null, false); return a.k; },
-  mercCall: (k: string) => mercCall(k), mercOut: () => state.mercOut ?? null, stalls: () => void stallZoneSync(true),
+  mercCall: (k: string) => mercCall(k), mercOut: () => state.mercOut ?? null, stalls: () => void stallZoneSync(true), netStat: () => ({ ...net.colyStat }),
 };
 /** 채팅줄의 귓속말 명령이면 처리하고 true (아니면 false — 보통 말로) */
 function whisperCmd(text: string): boolean {
