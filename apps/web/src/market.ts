@@ -7,6 +7,8 @@ export interface Stall {
   id: number; kind: 'board' | 'merc'; key: string; cage: 'real' | 'hell'; qty: number; pb: number; cur: 'cash' | 'note';
   name: string; seller: string; user: string;
   zone?: string | null; x?: number | null; y?: number | null; merc?: MercKind | null; mname?: string | null; mk?: string | null; safe: number; until?: number | null;
+  /** 225차 판매를 맡은 권속의 남은 체력 몫 (0~1 · 마을 밖이면 다른 영혼이 칠 수 있다) */
+  hp: number;
 }
 export interface ConsAsk { id: number; rental: string; from: string; key: string; cage: 'real' | 'hell'; qty: number; pb: number; cur: 'cash' | 'note'; name: string; fee: number; at: number }
 export interface ConsMine { id: number; rental: string; shop: string; key: string; cage: 'real' | 'hell'; qty: number; left: number; pb: number; cur: 'cash' | 'note'; name: string; fee: number; state: 'ask' | 'on'; at: number }
@@ -26,7 +28,7 @@ export function normStall(o: unknown): Stall | null {
     id, kind: s.kind === 'merc' ? 'merc' : 'board', key, cage: s.cage === 'hell' ? 'hell' : 'real', qty, pb: num(s.pb), cur: s.cur === 'note' ? 'note' : 'cash',
     name: str(s.name, 40), seller: str(s.seller, 24), user: str(s.user, 32),
     zone: typeof s.zone === 'string' ? s.zone : null, x: s.x == null ? null : num(s.x), y: s.y == null ? null : num(s.y),
-    merc: typeof s.merc === 'string' && MERCS.has(s.merc) ? (s.merc as MercKind) : null, mname: str(s.mname, 24) || null, mk: str(s.mk, 40) || null, safe: Math.floor(num(s.safe)), until: s.until == null ? null : num(s.until),
+    merc: typeof s.merc === 'string' && MERCS.has(s.merc) ? (s.merc as MercKind) : null, mname: str(s.mname, 24) || null, mk: str(s.mk, 40) || null, safe: Math.floor(num(s.safe)), hp: s.hp == null ? 1 : Math.max(0, Math.min(1, num(s.hp))), until: s.until == null ? null : num(s.until),
   };
 }
 let nseq = 0;
@@ -60,6 +62,14 @@ export async function stallOf(username: string): Promise<Stall | null | undefine
 export async function stallZone(zone: string): Promise<Stall[] | null> {
   const r = offCheck(await net.marketRpc('hm_stall_zone', { p_zone: zone }, false));
   return r.ok && Array.isArray(r.list) ? (r.list as unknown[]).map(normStall).filter((x): x is Stall => !!x) : null;
+}
+/** 225차 마을 밖에서 장사하는 남의 권속을 친다 — 체력은 서버가 센다. 'nohit' = 아직 서버에 없다 (장터 전체를 끄지 않는다) */
+let hitOff = false;
+export async function stallHit(id: number, dmg: number): Promise<{ ok: boolean; hp?: number; dead?: boolean; error?: string }> {
+  if (hitOff) return { ok: false, error: 'nohit' };
+  const r = await net.marketRpc('hm_stall_hit', { p_id: id, p_dmg: Math.max(1, Math.round(dmg)) });
+  if (r.error === 'off') { hitOff = true; return { ok: false, error: 'nohit' }; }
+  return { ok: !!r.ok, hp: typeof r.hp === 'number' ? r.hp : undefined, dead: !!r.dead, error: typeof r.error === 'string' ? r.error : undefined };
 }
 export const stallBuy = async (id: number, qty: number, myName: string) => offCheck(await net.marketRpc('hm_stall_buy', { p_id: id, p_qty: qty, p_name: myName, p_nonce: nonce() }));
 

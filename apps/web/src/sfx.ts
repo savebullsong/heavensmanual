@@ -911,3 +911,11 @@ export function molotov(s: Spot) {
   noise(o, t + 0.05, 0.7, 'lowpass', jit(800), 240, 0.8, 0.75, 0.03);
   noise(o, t + 0.08, 0.5, 'bandpass', jit(1700), 900, 1.2, 0.3, 0.03);
 }
+
+/** 225차 귓속말 · 결속의 말이 닿았다: 아주 작은 두 음 (전투 소리에 묻히지 않을 만큼만) */
+export function whisper() {
+  if (!ready()) return;
+  const t = ctx!.currentTime, o = out({ pan: 0, vol: 0.5 }, 1);
+  tone(o, t, 0.2, 'sine', 988, 990, 0.09);
+  tone(o, t + 0.1, 0.32, 'sine', 1319, 1321, 0.075);
+}

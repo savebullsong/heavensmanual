@@ -67,7 +67,13 @@ function partyLoad(): Party | null {
     return { id: String(v.party.id), leader: String(v.party.leader), members: v.party.members.slice(0, 3).map((m) => ({ id: String(m.id), name: String(m.name ?? '').slice(0, 24) })) };
   } catch { return null; }
 }
-function setParty(p: Party | null) { party = p; partySave(); }
+function setParty(p: Party | null) {
+  if ((party?.id ?? '') !== (p?.id ?? '')) { bondLog.length = 0; bondUnread = 0; bondPos.clear(); } // 225차: 다른 결속이 되면 예전 결속의 말 · 자리는 지운다
+  party = p; partySave();
+}
+/** 225차: 내가 묻고 · 내가 받아들인 사람만 (남이 꾸민 '받아들였다' · 명단으로 결속에 끌려 들어가지 않게 — 결속끼리는 쳐도 범죄가 아니다) */
+const askedTo = new Map<string, number>(), saidYes = new Map<string, number>();
+const recent = (m: Map<string, number>, id: string, ms: number) => Date.now() - (m.get(id) ?? 0) < ms;
 /** 181차: 내가 떠난 파티 번호 (스스로 떠났거나 다른 파티로 옮겼다) — 그 파티 사람을 다시 만나면 '떠났다'고 알려 준다 (아직 파티를 되찾지 못한 채 다시 접속한 때와 헷갈리지 않게) */
 const leftKey = () => `hm.partyLeft.v1.${ctx?.me() ?? ''}`;
 function leftHas(pid: string): boolean { try { return (JSON.parse(localStorage.getItem(leftKey()) ?? '[]') as string[]).includes(pid); } catch { return false; } }
@@ -115,17 +121,19 @@ export function partyInvite(id: string, name: string) {
   if (party && party.members.length >= 3) { ctx.toast(L.partyFull); return; }
   if (party?.members.some((m) => m.id === id)) return;
   net.sendParty({ k: 'ask', to: id, name: ctx.myName(), pid: party?.id ?? '' });
+  askedTo.set(id, Date.now());
   ctx.toast(fill(L.partySent, { name }));
 }
 export function partyLeave() {
   if (!ctx || !party) return;
   net.sendParty({ k: 'leave', pid: party.id });
+  bondDm({ k: 'leave' }); // 225차: 다른 곳의 결속에게도
   leftAdd(party.id);
   setParty(null);
   renderChip();
   ctx.toast(ctx.L().partyGone);
 }
-function broadcastRoster() { if (party) { partySave(); net.sendParty({ k: 'roster', party }); } }
+function broadcastRoster() { if (party) { partySave(); net.sendParty({ k: 'roster', party }); bondDm({ k: 'roster', party }); } } // 225차: 다른 곳의 결속에게도
 /** 181차: 파티원이 떠났다 (떠난다고 말했거나 · 다시 만났을 때 다른 파티 · 파티 없음) — 알림과 아래 줄 둘 다 */
 function memberGone(id: string, name: string) {
   if (!ctx || !party) return;
@@ -133,6 +141,7 @@ function memberGone(id: string, name: string) {
   if (party.leader === id) party.leader = party.members[0]?.id ?? '';
   const L = ctx.L();
   ctx.toast(fill(L.partyLeft, { name: ctx.nameOf(id) || name }));
+  bondPos.delete(id);
   if (party.members.length <= 1) { setParty(null); ctx.feed(L.partyGone); } else partySave();
   renderChip();
 }
@@ -143,16 +152,20 @@ function onParty(p: Record<string, unknown>) {
     case 'ask':
       if (p.to !== me) return;
       if (party) { net.sendParty({ k: 'busy', to: from }); return; }
-      ask(fill(L.partyAsk, { name }), () => net.sendParty({ k: 'yes', to: from, name: ctx!.myName() }), () => net.sendParty({ k: 'no', to: from }));
+      ask(fill(L.partyAsk, { name }), () => { saidYes.set(from, Date.now()); net.sendParty({ k: 'yes', to: from, name: ctx!.myName() }); }, () => net.sendParty({ k: 'no', to: from }));
       return;
     case 'hall': if (party && p.pid === party.id && from !== me) ctx.feed(fill(L.partyHall, { name }), 'good'); return; // 145차: 파티원이 찬송의 대회당으로 들어갔다
+    case 'say': if (party && p.pid === party.id && from !== me && party.members.some((m) => m.id === from) && typeof p.t === 'string') bondHeard(from, name, p.t); return; // 225차: 서버 길이 없을 때 같은 방의 결속 대화
     case 'ration': if (party && p.pid === party.id && from !== me && party.members.some((m) => m.id === from)) ctx.rationOpen?.(Number(p.until) || 0, name); return; // 213차
     case 'here': { // 181차 숨소리
       const pid = String(p.pid ?? '');
       if (party && pid && party.members.some((m) => m.id === from) && pid !== party.id) { memberGone(from, name); return; } // 내 파티원이 다른 파티에 들었다 — 떠났다 (파티 없음은 다시 접속해 아직 되찾지 못한 때일 수 있어 기다린다)
-      if (party && pid === party.id && !party.members.some((m) => m.id === from)) { // 같은 파티 번호인데 내 명단에 없다 (내가 다시 접속하기 전에 들어온 사람) — 명단을 맞춘다
+      if (party && pid === party.id) { // 같은 결속인데 내 명단에 없는 사람이 있다 (내가 다시 접속하기 전에 들어온 사람) — 225차: 내 명단에 이미 있는 사람이 알려 준 명단으로만 맞춘다 (새로 온 이가 스스로 들어왔다고 하는 것은 믿지 않는다)
         const r = p.party as Party | undefined;
-        if (r && Array.isArray(r.members) && r.members.some((m) => m?.id === me) && party.members.length < 3) { party.members.push({ id: from, name }); broadcastRoster(); renderChip(); }
+        if (party.members.some((m) => m.id === from) && r && Array.isArray(r.members) && r.members.some((m) => m?.id === me)) {
+          const add = r.members.filter((m) => m && typeof m.id === 'string' && !party!.members.some((x) => x.id === m.id));
+          if (add.length && party.members.length + add.length <= 3) { for (const m of add) party.members.push({ id: String(m.id), name: String(m.name ?? '').slice(0, 24) }); partySave(); renderChip(); }
+        }
         return;
       }
       if (pid && (party ? party.id !== pid : leftHas(pid))) { const r = p.party as Party | undefined; if (r && Array.isArray(r.members) && r.members.some((m) => m?.id === me)) net.sendParty({ k: 'notin', pid, to: from }); } // 나는 그 파티를 떠났다(또는 다른 파티에 들었다) — 그쪽 명단에서 빼게
@@ -162,7 +175,8 @@ function onParty(p: Record<string, unknown>) {
     case 'no': if (p.to === me) ctx.toast(fill(L.partyNo, { name: ctx.nameOf(from) })); return;
     case 'busy': if (p.to === me) ctx.toast(fill(L.partyBusy, { name: ctx.nameOf(from) })); return;
     case 'yes':
-      if (p.to !== me) return;
+      if (p.to !== me || !recent(askedTo, from, 40_000)) return; // 225차: 내가 묻지 않은 '받아들였다'는 버린다
+      askedTo.delete(from);
       if (!party) setParty({ id: `${me}-${Date.now().toString(36)}`, leader: me, members: [{ id: me, name: ctx.myName() }] });
       if (!party) return;
       if (party.members.length >= 3) { ctx.toast(L.partyFull); return; }
@@ -174,6 +188,8 @@ function onParty(p: Record<string, unknown>) {
       const r = p.party as Party | undefined;
       if (!r || typeof r.id !== 'string' || !Array.isArray(r.members)) return;
       const mine = r.members.some((m) => m?.id === me);
+      const known = !!party?.members.some((m) => m.id === from) || recent(saidYes, from, 60_000); // 225차: 내 결속의 사람 · 방금 내가 받아들인 사람의 명단만
+      if (!known) return;
       if (mine) {
         const fresh = party?.id !== r.id;
         if (fresh && party) leftAdd(party.id); // 다른 파티로 옮겼다
@@ -253,19 +269,8 @@ export function rollLoot(key: string, n: number, src?: string): boolean {
   onParty({ k: 'roll', pid: party.id, item: key, n, rolls, win: win.id, from: me });
   return true;
 }
-function renderChip() {
-  document.querySelector('.party-chip')?.remove();
-  if (!ctx || !party) return;
-  const L = ctx.L(), me = ctx.me();
-  const el = document.createElement('div');
-  el.className = 'party-chip';
-  const h = document.createElement('b'); h.textContent = `${L.partyTitle} ${party.members.length}/3`;
-  el.appendChild(h);
-  for (const m of party.members) { const s = document.createElement('span'); s.textContent = m.id === me ? ctx.myName() : m.name; if (m.id === party.leader) s.className = 'lead'; if (m.id !== me && !ctx.present(m.id)) s.classList.add('away'); el.appendChild(s); }
-  const x = document.createElement('button'); x.textContent = L.partyLeave; x.onclick = () => partyLeave();
-  el.appendChild(x);
-  document.body.appendChild(el);
-}
+/** 225차: 결속은 위쪽 '결속' 단추 · 창으로 (예전 파티 칩은 지웠다) — 바뀌면 알린다 */
+function renderChip() { document.querySelector('.party-chip')?.remove(); bondHook?.('roster'); }
 /** 구역을 옮겼을 때 · 사람이 오가면 칩의 '곁에 있음' 표시를 다시 */
 export function refreshParty() { if (party) renderChip(); }
 
@@ -554,3 +559,56 @@ export function tradeDev(name: string, theirs: { key: string; n: number }[] = []
 export function tradeWith(): string | null { return trade?.with ?? null; }
 export function tradeRedraw() { if (trade) drawTrade(); }
 export function tradePeerGone(id: string) { if (trade && trade.with === id) endTrade(ctx!.L().tradeGone); }
+
+// ───────── 225차 결속: 방을 넘는 대화 · 서로의 자리 · 부활 장소 (Colyseus 서버가 결속에게만 건넨다) ─────────
+export interface BondMsg { from: string; name: string; t: string; at: number; mine?: boolean }
+export interface BondPos { z: string; f: number; nm?: string; at: number; rs?: { z: string; k: number; i: number; j: number } }
+const bondLog: BondMsg[] = [];
+let bondUnread = 0;
+const bondPos = new Map<string, BondPos>();
+let bondHook: ((what: 'say' | 'pos' | 'roster') => void) | null = null;
+export function onBondChange(f: (what: 'say' | 'pos' | 'roster') => void) { bondHook = f; }
+/** 결속 중인가 (둘 이상) */
+export function bondNow(): Party | null { return party && party.members.length > 1 ? party : null; }
+export function bondChat(): readonly BondMsg[] { return bondLog; }
+export function bondUnreadN() { return bondUnread; }
+export function bondSeen() { bondUnread = 0; }
+export function bondPosOf(id: string): BondPos | null { return bondPos.get(id) ?? null; }
+function bondMates(): string[] { const me = ctx?.me() ?? ''; return party ? party.members.map((m) => m.id).filter((id) => id !== me) : []; }
+function bondDm(p: Record<string, unknown>): boolean {
+  if (!ctx || !party) return false;
+  const to = bondMates();
+  return to.length ? net.sendDm(to, 'bd', { ...p, pid: party.id, name: ctx.myName() }) : false;
+}
+function logPush(m: BondMsg) { bondLog.push(m); if (bondLog.length > 60) bondLog.splice(0, bondLog.length - 60); }
+function bondHeard(from: string, name: string, t: string) {
+  logPush({ from, name, t: t.slice(0, 120), at: Date.now() });
+  bondUnread++;
+  bondHook?.('say');
+}
+/** 결속에게 말한다: 'ok' 어디에 있든 · 'room' 서버 길이 없어 같은 방에만 · 'none' 결속이 아니다 */
+export function bondSay(text: string): 'ok' | 'room' | 'none' {
+  if (!ctx || !party || !bondNow()) return 'none';
+  const t = text.slice(0, 120);
+  logPush({ from: ctx.me(), name: ctx.myName(), t, at: Date.now(), mine: true });
+  if (bondDm({ k: 'say', t })) return 'ok';
+  net.sendParty({ k: 'say', pid: party.id, t, name: ctx.myName() });
+  return 'room';
+}
+/** 내 자리를 결속에게 (구역 · 지옥 층 · 속죄의 회당 안이면 그 회당 = 부활 장소) */
+export function bondPosSend(pos: Omit<BondPos, 'at'>) { return bondNow() ? bondDm({ k: 'pos', z: pos.z, f: pos.f, nm: pos.nm ?? '', ...(pos.rs ? { rs: pos.rs } : {}) }) : false; }
+/** net 의 'bd' (방을 넘어 온 결속 말) */
+export function bondIn(from: string, p: Record<string, unknown>) {
+  if (!ctx) return;
+  if (p.k === 'roster') { onParty({ ...p, from }); return; } // 다른 곳에서 명단이 바뀌었다 (나를 넣은 새 명단이면 그 결속으로)
+  if (!party || p.pid !== party.id || !party.members.some((m) => m.id === from)) return;
+  const name = String(p.name ?? '').slice(0, 24) || party.members.find((m) => m.id === from)?.name || ctx.nameOf(from);
+  if (p.k === 'say' && typeof p.t === 'string') { bondHeard(from, name, p.t); return; }
+  if (p.k === 'leave') { onParty({ ...p, k: 'leave', pid: party.id, from }); return; }
+  if (p.k === 'pos' && typeof p.z === 'string') {
+    const rs0 = p.rs as { z?: unknown; k?: unknown; i?: unknown; j?: unknown } | undefined;
+    const rs = rs0 && typeof rs0.z === 'string' && Number.isInteger(rs0.k) && Number.isFinite(Number(rs0.i)) && Number.isFinite(Number(rs0.j)) ? { z: rs0.z.slice(0, 40), k: Number(rs0.k), i: Number(rs0.i), j: Number(rs0.j) } : undefined;
+    bondPos.set(from, { z: p.z.slice(0, 40), f: Math.max(0, Math.min(200, Math.floor(Number(p.f) || 0))), nm: typeof p.nm === 'string' ? p.nm.replace(/[\u0000-\u001f]/g, '').slice(0, 48) : '', at: Date.now(), ...(rs ? { rs } : {}) });
+    bondHook?.('pos');
+  }
+}

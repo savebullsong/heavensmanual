@@ -24,13 +24,13 @@ export const X213: Record<Lang, T213> = {
       (tm, m) => `바닥에 굴러다니는 근무표 쪼가리: "${tm} 복귀". ${m}분 남았다.`,
     ],
     rationParty: [
-      (n) => `${n} 님이 배급 창에 반쪽빵을 돌려주었다. 파티에게도 사다리가 내려온다.`,
+      (n) => `${n} 님이 배급 창에 반쪽빵을 돌려주었다. 결속에게도 사다리가 내려온다.`,
       (n) => `${n} 님 덕에 배급관이 사다리 줄을 풀었다. 지금이다.`,
       (n) => `${n} 님이 빵 서른 개를 창구에 밀어 넣었다. 하늘에서 사다리가 덜컹 내려온다.`,
     ],
     rationPartyNote: [
-      '곁에 있는 파티원에게도 사다리가 내려간다.',
-      '배급관이 장부에 파티 이름까지 적는다. 같이 오르라는 뜻이다.',
+      '곁에 있는 결속원에게도 사다리가 내려간다.',
+      '배급관이 장부에 결속 이름까지 적는다. 같이 오르라는 뜻이다.',
     ],
     catchUp: ['자리를 비운 사이에 벌어진 일을 따라잡는 중…', '눈을 비비는 사이, 그동안의 일이 한꺼번에 밀려온다…', '없는 동안 흘러간 시간을 되감는 중…'],
     soulWait: [
@@ -55,13 +55,13 @@ export const X213: Record<Lang, T213> = {
       (tm, m) => `เศษตารางเวรบนพื้นเขียนว่า "กลับ ${tm}" เหลืออีก ${m} นาที`,
     ],
     rationParty: [
-      (n) => `${n} คืนขนมปังครึ่งก้อนให้ช่องแจกแล้ว บันไดลงมาให้ทั้งปาร์ตี้`,
+      (n) => `${n} คืนขนมปังครึ่งก้อนให้ช่องแจกแล้ว บันไดลงมาให้ทั้งพันธะ`,
       (n) => `เพราะ ${n} เจ้าหน้าที่แจกเสบียงจึงปลดเชือกบันได ไปตอนนี้เลย`,
       (n) => `${n} ดันขนมปังสามสิบก้อนเข้าช่อง บันไดหล่นลงมาจากฟ้าดังโครม`,
     ],
     rationPartyNote: [
-      'เพื่อนร่วมปาร์ตี้ที่อยู่ใกล้ ๆ ก็ได้บันไดเหมือนกัน',
-      'เจ้าหน้าที่จดชื่อปาร์ตี้ลงสมุดด้วย ให้ขึ้นไปพร้อมกัน',
+      'เพื่อนร่วมพันธะที่อยู่ใกล้ ๆ ก็ได้บันไดเหมือนกัน',
+      'เจ้าหน้าที่จดชื่อพันธะลงสมุดด้วย ให้ขึ้นไปพร้อมกัน',
     ],
     catchUp: ['กำลังตามเรื่องที่เกิดขึ้นตอนไม่อยู่…', 'ขยี้ตาไม่ทันไร เรื่องทั้งหมดก็ถาโถมเข้ามา…', 'กำลังย้อนเวลาที่ผ่านไปตอนไม่อยู่…'],
     soulWait: [
@@ -86,13 +86,13 @@ export const X213: Record<Lang, T213> = {
       (tm, m) => `A scrap of duty roster on the floor: "back ${tm}". ${m} min left.`,
     ],
     rationParty: [
-      (n) => `${n} handed the half loaves back at the ration window. The ladder comes down for the party too.`,
+      (n) => `${n} handed the half loaves back at the ration window. The ladder comes down for your bond too.`,
       (n) => `Thanks to ${n}, the ration clerk let the ladder rope go. Now is the time.`,
       (n) => `${n} pushed thirty loaves through the window. A ladder clatters down from the sky.`,
     ],
     rationPartyNote: [
-      'The ladder comes down for party members nearby as well.',
-      'The clerk writes your party into the ledger. Climb together.',
+      'The ladder comes down for bond mates nearby as well.',
+      'The clerk writes your bond into the ledger. Climb together.',
     ],
     catchUp: ['Catching up on what happened while you were away…', 'You rub your eyes and it all comes at once…', 'Rewinding the time you were gone…'],
     soulWait: [

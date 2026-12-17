@@ -21,7 +21,7 @@ export function forgeOffer(turn: number, seed: number, has: Partial<Record<Forge
 /** 위조의 효과 (단계마다) */
 export const FORGE_FX = {
   thirst: 0.03, // 치명타가 들어가면 최대 체력의 3%를 되찾는다
-  pack: 0.03, // 곁의 파티원 한 명마다 피해 +3%
+  pack: 0.03, // 곁의 결속원 한 명마다 피해 +3%
   bone: [0, 0.25, 0.45, 0.6], // 부상이 덜 깊다
   hellborn: 0.2, // 지옥의 더위 · 추위를 덜 탄다
   clean: 0.25, // 병 · 중독에 걸릴 확률이 준다
@@ -111,7 +111,7 @@ export const X217: Record<Lang, T217> = {
     forgeHave: '고쳐 쓴 줄',
     forge: {
       thirst: { name: '피의 갈증', desc: (n) => `치명타가 들어가면 최대 체력의 ${n * 3}%를 되찾는다` },
-      pack: { name: '무리 사냥', desc: (n) => `곁의 파티원 한 명마다 피해 +${n * 3}%` },
+      pack: { name: '무리 사냥', desc: (n) => `곁의 결속원 한 명마다 피해 +${n * 3}%` },
       breath: { name: '마지막 숨', desc: (n) => `쓰러질 한 대를 체력 1로 버틴다 — 게임 하루에 ${n}번` },
       bone: { name: '질긴 뼈', desc: (n) => `부상이 ${[0, 25, 45, 60][n]}% 덜 깊다` },
       hellborn: { name: '지옥 체질', desc: (n) => `지옥의 더위 · 추위를 ${n * 20}% 덜 탄다` },
@@ -165,7 +165,7 @@ export const X217: Record<Lang, T217> = {
     forgeHave: 'บรรทัดที่แก้แล้ว',
     forge: {
       thirst: { name: 'กระหายเลือด', desc: (n) => `ตีคริติคอลแล้วได้พลังชีวิตคืน ${n * 3}% ของสูงสุด` },
-      pack: { name: 'ล่าเป็นฝูง', desc: (n) => `ความเสียหาย +${n * 3}% ต่อเพื่อนปาร์ตี้ที่อยู่ใกล้หนึ่งคน` },
+      pack: { name: 'ล่าเป็นฝูง', desc: (n) => `ความเสียหาย +${n * 3}% ต่อเพื่อนร่วมพันธะที่อยู่ใกล้หนึ่งคน` },
       breath: { name: 'ลมหายใจสุดท้าย', desc: (n) => `รอดจากหมัดที่จะทำให้ล้มด้วยพลังชีวิต 1 — วันละ ${n} ครั้ง (เวลาในเกม)` },
       bone: { name: 'กระดูกเหนียว', desc: (n) => `บาดเจ็บตื้นลง ${[0, 25, 45, 60][n]}%` },
       hellborn: { name: 'ร่างนรก', desc: (n) => `ทนร้อนหนาวในนรกได้ดีขึ้น ${n * 20}%` },
@@ -219,7 +219,7 @@ export const X217: Record<Lang, T217> = {
     forgeHave: 'Forged lines',
     forge: {
       thirst: { name: 'Bloodthirst', desc: (n) => `Critical hits restore ${n * 3}% of max HP` },
-      pack: { name: 'Pack Hunter', desc: (n) => `+${n * 3}% damage for each party member nearby` },
+      pack: { name: 'Pack Hunter', desc: (n) => `+${n * 3}% damage for each bond mate nearby` },
       breath: { name: 'Last Breath', desc: (n) => `Survive a killing blow at 1 HP — ${n}× per game day` },
       bone: { name: 'Tough Bones', desc: (n) => `Injuries ${[0, 25, 45, 60][n]}% shallower` },
       hellborn: { name: 'Hellborn', desc: (n) => `Feel hell's heat and cold ${n * 20}% less` },

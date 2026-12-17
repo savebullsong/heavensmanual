@@ -33,7 +33,7 @@ import { X221 } from './i221.ts';
 import { X222 } from './i222.ts';
 import { X222G } from './i222g.ts';
 import { X223 } from './i223.ts';
-import { stallPut, stallTake, stallMine, stallOf, stallZone, stallBuy, consAsk, consList, consAnswer, consPull, marketKnown, type Stall, type MRes } from './market.ts';
+import { stallPut, stallTake, stallMine, stallOf, stallZone, stallBuy, stallHit, consAsk, consList, consAnswer, consPull, marketKnown, type Stall, type MRes } from './market.ts';
 import { X217, FORGE_FX, FORGE_MAX, FORGE_EVERY, forgeSlots, forgeOffer, weekFloors, REST_PER_GH, REST_CAP, GAME_HOUR_MS, DEX_REVEAL, BODY_DAY_CAP, BODY_GYM_MIN, BODY_LABOR_SEC, BODY_RUN_SEC, BODY_HOME, type ForgeKey, type BodySrc } from './i217.ts';
 import { NATIONS, CITIES, homeNationOf, nationById, nationName, isForeignIn, deviceNation, FOREIGN_WAGE, FOREIGN_INTEREST, VISA_FEE, VAT_RATE, type City as NatCity } from './nation.ts';
 import { WON_RATE, AWAKE_MIN, awakeKind, ITEMS, ARMOR_SLOT, STORES, menuFor, itemByKey, iconFor, itemIcon, itemGroup, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, HKD_RATE, EUR_RATE, USD_RATE, ujuPrice, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
@@ -122,7 +122,8 @@ import { X181, X181b } from './i181.ts'; // 181차 권속 여러 계약 · 버�
 import { X177 } from './i177.ts'; // 177차 권속 · 깃털 상품 거래 · 남은 피로
 import { X179 } from './i179.ts'; // 179차 권속 물약 선 · 잠 · 계약 거래
 import { featherSvg } from './feather.ts';
-import { initSocial, setLootReq, partyInvite, tradeInvite, splitCash, rollLoot, refreshParty, tradePeerGone, partyNow, tradeWith, tradeRedraw, tradeDev, partyRation, partyHere } from './social.ts';
+import { initSocial, setLootReq, partyInvite, partyLeave, tradeInvite, splitCash, rollLoot, refreshParty, tradePeerGone, partyNow, tradeWith, tradeRedraw, tradeDev, partyRation, partyHere, bondNow, bondChat, bondUnreadN, bondSeen, bondPosOf, bondSay, bondPosSend, bondIn, onBondChange, type BondMsg } from './social.ts';
+import { X225 } from './i225.ts';
 import { hellPassage, heavenPassage, borderPassage, type Passage } from './passage.ts';
 import { artUrl } from './art.ts';
 import { openScrawl } from './scrawl.ts';
@@ -2298,6 +2299,15 @@ const hooks: WorldHooks = {
   immig() { void immigration(); },
   promo(username) { promoTap(username); },
   stallMerc(id) { void stallMercTalk(id); }, // 223차 판매를 맡은 권속
+  async stallHit(id, dmg) { // 225차 마을 밖에서 장사하는 남의 권속을 친다 (체력은 서버가 센다)
+    const r = await stallHit(id, dmg), X = X225[lang()];
+    if (r.ok) { if (r.dead) setTimeout(() => void stallZoneSync(true), 2500); return { hp: r.hp, dead: r.dead }; }
+    if (r.error === 'nohit') { if (Date.now() - stallOffSaid > 8000) { stallOffSaid = Date.now(); toast(X.stallOff); } return { stop: 'off' }; }
+    if (r.error === 'gone') { void stallZoneSync(true); return { stop: 'gone' }; }
+    if (r.error === 'safe' || r.error === 'mine') { toast(X.stallNoHit); return { stop: r.error }; }
+    if (r.error === 'login') { toast(X223[lang()].err.login); return { stop: 'login' }; }
+    return null; // 망이 잠깐 끊겼다 — 계속 친다
+  },
   bed(room) { void bedAsk(room); },
   accDate(key) { accDate(key); },
   twinsTalk() { void twinsTalk(); },
@@ -2386,6 +2396,7 @@ const hooks: WorldHooks = {
   reflEnd(win) { reflEnd(win); },
   reflPotions: () => reflPotions(),
   friendly: (rid, info) => isFriendly(rid, info),
+  bondMate: (rid) => bondMateId(rid), // 225차 결속끼리는 쳐도 범죄가 아니다
   inspectDone: () => (stanceBox.querySelector('.st-hand') as HTMLElement).classList.remove('on'),
   gateAsk() { return gateAsk(); },
   seaAsk() { return seaAsk(); },
@@ -10287,7 +10298,10 @@ function featherRelief() {
 }
 function loadCap() {
   const st = combatStats(); // 217차: 현실은 몸의 힘 (육격 하나마다 +2kg) · 천국 · 지옥은 영혼의 힘 (위조 '짐꾼')
-  return Math.round((50 + st.str * 3 + st.vit * 1.5 + combatRank() * 0.5 + carryBonus().carry + (livingBody() ? (bodyLv() - 1) * BODY_CARRY : FORGE_FX.porter * forgeT('porter'))) * 10) / 10; // 48차: 기본 30 → 50 (장비 한 벌에 소비품 여러 가지를 들어도 눕지 않게)
+  // 225차 무게 개편: 60 + 40·log₂(1 + 영격/10) + 4√힘 + 2.5√생명력 + 1.5√민첩 — 영격이 오를수록 꾸준히 늘되 완만해지고, 스탯은 제곱근(몰빵해도 폭주하지 않는다).
+  //   영격 1000: 힘 몰빵 509 · 민첩 몰빵 400 · 힘체 절반 533 · 민체 절반 457kg (예전 50 + 힘×3 + 생명력×1.5 + 영격×0.5 는 6,548 대 554 — 근접이 소비품을 수만 개 들었다)
+  const core = 60 + 40 * Math.log2(1 + Math.max(1, combatRank()) / 10) + 4 * Math.sqrt(Math.max(0, st.str)) + 2.5 * Math.sqrt(Math.max(0, st.vit)) + 1.5 * Math.sqrt(Math.max(0, st.agi));
+  return Math.round((core + carryBonus().carry + (livingBody() ? (bodyLv() - 1) * BODY_CARRY : FORGE_FX.porter * forgeT('porter'))) * 10) / 10;
 }
 /** 54차 짐꾼 가방 · 리어카: 가지고 있는 것 중 이 세계에서 쓸 수 있는 것마다 한 번씩 (같은 것 여럿은 하나로) */
 function carryBonus() {
@@ -11012,6 +11026,261 @@ function isFriendly(rid: string, info?: RemoteInfo): boolean {
   if (partyNow()?.members.some((m) => m.id === rid)) return true;
   return myGid !== undefined && info?.gid === myGid;
 }
+// ───────────────────────── 225차 결속 (예전 파티): 위쪽 단추 · 대화 · 계약 관리 · 서로의 자리 · 부활 장소 · 권속은 혼자 하는 이의 도구 ─────────────────────────
+const BOND_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8.3" r="4.7"/><circle cx="8.2" cy="14.9" r="4.7"/><circle cx="15.8" cy="14.9" r="4.7"/></svg>';
+/** 결속한 사람인가 (나 빼고) — 서로 쳐도 · 훔쳐도 범죄가 아니다 */
+function bondMateId(id: string): boolean { const b = bondNow(); return !!b && !!id && id !== net.myId() && b.members.some((m) => m.id === id); }
+/** 권속의 계약이 발휘되지 않는 때: 결속 중 · 결속이나 길드로 들어온 인스턴트(13층 찬송의 대회당 안쪽) */
+function famBlocked(): 'bond' | 'inst' | '' {
+  if (bondNow()) return 'bond';
+  if (world?.zone.hell?.nave && (naveOwner === 'pt' || naveOwner.startsWith('g'))) return 'inst';
+  return '';
+}
+/** 곁의 권속을 강제로 물린다 (체력 몫은 적어 둔다 — 다시 부를 때 그대로) */
+function famGuard() {
+  const why = famBlocked(), k = state.mercOut;
+  if (!why || !k) return;
+  const w = world?.mercWalker(), name = w?.merc?.name ?? fCache()?.mercs[k]?.name ?? '';
+  if (w && world) { const down = w.down > 0, fr = world.dismissMerc(); if (fr !== null) mercSet(k, fr, down); }
+  delete state.mercOut; save(state); shopMercSync();
+  const X = X225[lang()];
+  toast(name ? withName(why === 'bond' ? X.famBondOff : X.famInstOff, name) : why === 'bond' ? X.famBond : X.famInst);
+}
+setInterval(famGuard, 2000);
+type BondTab = 'chat' | 'pact';
+let bondTab: BondTab = 'chat', bondRedraw: ((what: 'say' | 'pos' | 'roster') => void) | null = null;
+let bondTimes: number[] = [], bondRoomTold = false;
+function closeBond() { document.querySelector('.bond-panel')?.remove(); bondRedraw = null; }
+/** 위쪽 '결속' 단추 (결속한 동안만 · 길드 단추 왼쪽) — 새 말이 있으면 빨간 점 */
+function syncBondBtn() {
+  const menu = hud.querySelector('.hud-menu'), bag = hud.querySelector('.to-bag');
+  let b = hud.querySelector('.to-bond') as HTMLButtonElement | null;
+  if (!bondNow() || !menu || !bag) { b?.remove(); return; }
+  if (!b) { b = document.createElement('button'); b.className = 'to-bond'; b.type = 'button'; b.onclick = () => { if (document.querySelector('.bond-panel')) { closeBond(); return; } openBond(bondUnreadN() > 0 ? 'chat' : bondTab); }; }
+  const before = hud.querySelector('.to-guild') ?? bag;
+  if (b.parentElement !== menu || b.nextElementSibling !== before) before.before(b);
+  const X = X225[lang()];
+  if (b.dataset.l !== lang()) { b.dataset.l = lang(); b.innerHTML = `${BOND_SVG}<small>${escHtml(X.bondBtn)}</small>`; }
+  b.title = X.pactMembers.replace('{n}', String(bondNow()!.members.length));
+  b.classList.toggle('ph-new', bondUnreadN() > 0);
+}
+/** 결속한 사람이 어디 있는가 (나 · 곁 · 받은 자리) */
+function bondWhere(id: string, mine: boolean): { text: string; on: boolean; atone: boolean } {
+  const X = X225[lang()];
+  if (mine) return { text: placeName(), on: true, atone: inHell() && world?.zone.interior?.kind === 'atone' };
+  const here = !!world?.hasRemote(id), p = bondPosOf(id);
+  if (!p) return { text: here ? X.whereHere : X.whereUnknown, on: here, atone: false };
+  const age = Date.now() - p.at, atone = !!p.rs && age < 90_000;
+  if (here) return { text: X.whereHere, on: true, atone };
+  const zone = p.f > 0 && /^hell/.test(p.z) ? X.hellFloor.replace('{f}', String(p.f)) : p.nm || X.whereUnknown;
+  if (age > 60_000) return { text: X.whereAgo.replace('{zone}', zone).replace('{m}', String(Math.max(1, Math.round(age / 60_000)))), on: false, atone: false };
+  return { text: X.whereFar.replace('{zone}', zone), on: true, atone };
+}
+function bondChatRow(m: BondMsg) {
+  const row = document.createElement('div'); row.className = 'gchat-row' + (m.mine ? ' me' : '');
+  if (!m.mine) { const who = document.createElement('b'); who.textContent = m.name; row.appendChild(who); }
+  const tx = document.createElement('span'); tx.textContent = m.t;
+  const tm = document.createElement('small'); const d = new Date(m.at); tm.textContent = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  row.append(tx, tm);
+  return row;
+}
+/** 결속 창: 대화 · 계약 관리 */
+function openBond(tab: BondTab = bondTab) {
+  if (!bondNow()) return;
+  bondTab = tab;
+  closeMenus();
+  document.querySelector('.store-panel')?.remove();
+  const X = X225[lang()], L = t();
+  const el = document.createElement('div');
+  el.className = 'store-panel shop-menu guild-panel bond-panel';
+  el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><div class="menu-tabs store-tabs"></div><div class="menu-list"></div>`;
+  el.querySelector('.menu-head b')!.textContent = X.bondTitle;
+  (el.querySelector('.menu-close') as HTMLButtonElement).onclick = closeBond;
+  const list = el.querySelector('.menu-list') as HTMLElement, tabs = el.querySelector('.store-tabs')!;
+  let picking = false, typed = '';
+  const mk = (k: BondTab, label: string) => { const b = document.createElement('button'); b.textContent = label; b.dataset.k = k; b.onclick = () => { bondTab = k; picking = false; draw(); }; tabs.appendChild(b); return b; };
+  const bChat = mk('chat', X.tabChat); bChat.className = 'g-chat-tab';
+  mk('pact', X.tabPact);
+  let log: HTMLElement | null = null;
+  const fillLog = () => {
+    if (!log) return;
+    const msgs = bondChat();
+    if (!msgs.length) { const p = document.createElement('p'); p.className = 'gchat-empty'; p.textContent = X.chatEmpty; log.replaceChildren(p); }
+    else log.replaceChildren(...msgs.map(bondChatRow));
+    log.scrollTop = log.scrollHeight;
+    bondSeen(); syncBondBtn(); bChat.classList.remove('ph-new');
+  };
+  const note = (txt: string, cls: string) => { const p = document.createElement('p'); p.className = cls; p.textContent = txt; list.appendChild(p); return p; };
+  const draw = () => {
+    const bd = bondNow();
+    if (!bd) { closeBond(); return; }
+    const inp0 = list.querySelector('.gchat-form input') as HTMLInputElement | null, focused = !!inp0 && document.activeElement === inp0;
+    if (inp0) typed = inp0.value;
+    for (const b of tabs.querySelectorAll('button')) b.classList.toggle('on', (b as HTMLElement).dataset.k === bondTab);
+    bChat.classList.toggle('ph-new', bondUnreadN() > 0 && bondTab !== 'chat');
+    el.classList.toggle('chat-on', bondTab === 'chat');
+    list.innerHTML = ''; log = null;
+    if (bondTab === 'chat') {
+      log = document.createElement('div'); log.className = 'gchat-log';
+      const form = document.createElement('form'); form.className = 'gchat-form';
+      const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 120; inp.placeholder = X.chatPh; inp.enterKeyHint = 'send'; inp.autocomplete = 'off'; inp.value = typed;
+      const send = document.createElement('button'); send.type = 'submit'; send.className = 'g-mini primary'; send.textContent = X.chatSend;
+      send.onpointerdown = (e) => e.preventDefault(); // 보내기를 눌러도 글자판이 내려가지 않게
+      inp.onkeydown = (e) => e.stopPropagation(); // 게임 단축키로 새지 않게
+      form.append(inp, send);
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const text = chatClean(inp.value);
+        if (!text) return;
+        const now = Date.now();
+        bondTimes = bondTimes.filter((x) => now - x < 20000);
+        if ((bondTimes.length && now - bondTimes[bondTimes.length - 1] < 1200) || bondTimes.length >= 6) { toast(X.chatSlow); return; }
+        bondTimes.push(now);
+        const r = bondSay(text);
+        if (r === 'none') { closeBond(); return; }
+        if (r === 'room' && !bondRoomTold) { bondRoomTold = true; toast(X.chatRoom); }
+        inp.value = ''; typed = '';
+        fillLog();
+      };
+      list.append(log, form);
+      fillLog();
+      if (focused) inp.focus();
+      return;
+    }
+    // 계약 관리
+    note(X.pactDesc, 'bond-pact');
+    note(X.pactMembers.replace('{n}', String(bd.members.length)), 'guild-sec');
+    const me = net.myId();
+    for (const m of bd.members) {
+      const mine = m.id === me, w = bondWhere(m.id, mine);
+      const row = document.createElement('div'); row.className = 'guild-row' + (mine ? ' me' : '') + (w.on ? ' on' : ' off');
+      const dot = document.createElement('i'); dot.className = 'gr-dot' + (w.on ? ' on' : '');
+      const tx = document.createElement('span'); tx.className = 'gr-name';
+      const tb = document.createElement('b'); tb.textContent = mine ? net.account()?.name || m.name : m.name;
+      const ts = document.createElement('small'); ts.textContent = w.text;
+      tx.append(tb, ts);
+      row.append(dot, tx);
+      if (w.atone) { const a = document.createElement('em'); a.className = 'bond-atone'; a.textContent = X.atoneTag; row.appendChild(a); }
+      const tag = mine ? X.me : m.id === bd.leader ? X.leader : '';
+      if (tag) { const e = document.createElement('em'); e.className = 'gr-role'; e.textContent = tag; row.appendChild(e); }
+      list.appendChild(row);
+    }
+    const acts = document.createElement('div'); acts.className = 'bond-acts';
+    const add = document.createElement('button'); add.className = 'g-mini' + (picking ? ' on' : ''); add.textContent = X.addPact;
+    add.onclick = () => { picking = !picking; draw(); };
+    const end = document.createElement('button'); end.className = 'g-mini danger'; end.textContent = X.endPact;
+    end.onclick = async () => { if (await confirmBox(X.endAsk, X.endYes)) { partyLeave(); closeBond(); syncBondBtn(); } };
+    acts.append(add, end);
+    list.appendChild(acts);
+    if (picking) {
+      if (bd.members.length >= 3) { note(X.pickFull, 'bond-full'); return; }
+      note(X.pickTitle, 'guild-sec');
+      const cands = (world?.remotesHere() ?? []).filter((r) => !bd.members.some((m) => m.id === r.id));
+      if (!cands.length) { note(X.pickNone, 'gchat-empty'); return; }
+      for (const c of cands.slice(0, 12)) {
+        const row = document.createElement('div'); row.className = 'guild-row';
+        const tx = document.createElement('span'); tx.className = 'gr-name';
+        const tb = document.createElement('b'); tb.textContent = c.name;
+        tx.appendChild(tb);
+        if (c.lv) { const ts = document.createElement('small'); ts.textContent = `${L.rank} ${c.lv}`; tx.appendChild(ts); }
+        const go = document.createElement('button'); go.className = 'g-mini primary'; go.textContent = L.actParty;
+        go.onclick = () => { partyInvite(c.id, c.name); picking = false; draw(); };
+        row.append(tx, go);
+        list.appendChild(row);
+      }
+    }
+  };
+  bondRedraw = (what) => {
+    if (!document.body.contains(el)) { bondRedraw = null; return; }
+    if (what === 'say' && bondTab === 'chat') { fillLog(); return; }
+    if (what === 'say') { bChat.classList.toggle('ph-new', bondUnreadN() > 0); return; }
+    if (what === 'pos' && bondTab === 'chat') return;
+    draw();
+  };
+  draw();
+  panelAt(el);
+}
+/** 내 자리를 결속에게 (구역이 바뀌면 바로 · 아니면 15초마다) — 속죄의 회당 안이면 그 회당이 결속의 부활 장소 */
+let bondPosSig = '', bondPosAt = 0, stallOffSaid = 0;
+function bondPosTick() {
+  if (!bondNow()) { bondPosSig = ''; return; }
+  const oz = outerZone(), it = world?.zone.interior;
+  const rs = it?.kind === 'atone' && inHell() && oz && world && !world.isDead ? { z: oz.id, k: it.from.b, i: it.from.out.i, j: it.from.out.j } : undefined;
+  const pos = { z: scene === 'world' ? oz?.id ?? world?.zone.id ?? '' : scene, f: inHell() ? hellState().floor : 0, nm: placeName().slice(0, 48), ...(rs ? { rs } : {}) };
+  const sig = JSON.stringify(pos);
+  if (sig === bondPosSig && Date.now() - bondPosAt < 15_000) return;
+  if (bondPosSend(pos)) { bondPosSig = sig; bondPosAt = Date.now(); }
+}
+setInterval(bondPosTick, 1500);
+/** 결속의 부활 장소: 같은 층에서 결속한 사람이 속죄의 회당 안에 있으면 그 회당 (90초 안에 받은 자리만) */
+function bondAtone(): { k: number; spot: [number, number]; name: string } | null {
+  const bd = bondNow();
+  if (!bd || !world || !inHell() || world.zone.interior) return null;
+  const me = net.myId();
+  for (const m of bd.members) {
+    if (m.id === me) continue;
+    const p = bondPosOf(m.id);
+    if (!p?.rs || Date.now() - p.at > 90_000 || p.rs.z !== world.zone.id) continue;
+    const a = world.atoneAt(p.rs.k);
+    if (a) return { ...a, name: m.name };
+  }
+  return null;
+}
+onBondChange((what) => {
+  if (what === 'say') {
+    const m = bondChat()[bondChat().length - 1];
+    if (m && !m.mine) { feed(m.t, 'bond', '', `${m.name} `); sfx.whisper(); }
+    if (document.querySelector('.bond-panel') && bondTab === 'chat') bondSeen();
+  }
+  if (what === 'roster') { bondPosSig = ''; famGuard(); if (!bondNow()) closeBond(); }
+  syncBondBtn();
+  bondRedraw?.(what);
+});
+// ───── 225차 귓속말: /귓속말 아이디 할 말 · /귓 · /w · /r(답장) — 서버가 그 사람에게만 건넨다 ─────
+let whLast = '';
+net.setDmHooks({
+  whisper(from, text, nick) {
+    whLast = from;
+    const X = X225[lang()], who = nick && nick.toLowerCase() !== from.toLowerCase() ? `${nick}(${from})` : from;
+    feed(X.whFrom.replace('{who}', who).replace('{t}', text), 'wh');
+    sfx.whisper();
+  },
+  whisperAck(ok, to, text, why) {
+    const X = X225[lang()];
+    if (ok) { feed(X.whTo.replace('{id}', to).replace('{t}', text), 'wh'); return; }
+    feed(why === 'guest' ? X.whGuest : why === 'slow' ? X.whSlow : why === 'self' ? X.whSelf : X.whOff.replace('{id}', to || '?'), 'wh', 'evil');
+  },
+  bond(from, p) { bondIn(from, p); },
+});
+if (import.meta.env.DEV) (window as unknown as { __m225: unknown }).__m225 = { // 시험용
+  invite: (id: string, name: string) => partyInvite(id, name), bond: () => bondNow(), open: (tab: BondTab = 'chat') => openBond(tab), whisper: (tx: string) => whisperCmd(tx),
+  famBlocked: () => famBlocked(), atone: () => bondAtone(), posOf: (id: string) => bondPosOf(id), postOn: () => net.postOn(), loadCap: () => loadCap(), revive: () => reviveAtAtone(),
+  enterAtone: () => { const w = world; const a = w?.nearestAtone(); if (!w || !a) return false; w.placeNear(a.spot[0], a.spot[1], maxHp()); enterInterior(a.k, { i: a.spot[0], j: a.spot[1] }, null, false); return a.k; },
+  mercCall: (k: string) => mercCall(k), mercOut: () => state.mercOut ?? null, stalls: () => void stallZoneSync(true),
+};
+/** 채팅줄의 귓속말 명령이면 처리하고 true (아니면 false — 보통 말로) */
+function whisperCmd(text: string): boolean {
+  const m = /^\/(귓속말|귓말|귓|w|whisper|กระซิบ|r|답장|ตอบ)(?:\s+(.*))?$/i.exec(text);
+  if (!m) return false;
+  const X = X225[lang()], cmd = m[1].toLowerCase(), rest = (m[2] ?? '').trim();
+  let to = '', msg = '';
+  if (cmd === 'r' || cmd === '답장' || cmd === 'ตอบ') {
+    if (!whLast) { feed(X.whNoReply, 'wh', 'evil'); return true; }
+    to = whLast; msg = rest;
+  } else {
+    if (!rest) { feed(X.whUsage, 'wh'); return true; }
+    const sp = rest.search(/\s/);
+    to = sp < 0 ? rest : rest.slice(0, sp); msg = sp < 0 ? '' : rest.slice(sp + 1).trim();
+  }
+  to = to.replace(/^@/, '').replace(/[:：]$/, '').toLowerCase();
+  msg = msg.replace(/^[:：]\s*/, '');
+  if (!msg) { feed(X.whBad, 'wh', 'evil'); return true; }
+  if (!net.account()) { feed(X.whGuest, 'wh', 'evil'); return true; }
+  if (!/^[a-z0-9_]{1,40}$/.test(to)) { feed(X.whOff.replace('{id}', to.slice(0, 24) || '?'), 'wh', 'evil'); return true; }
+  if (to === net.myId().toLowerCase()) { feed(X.whSelf, 'wh', 'evil'); return true; }
+  if (!net.sendDm(to, 'wh', { t: msg, n: net.account()?.name ?? '' })) feed(X.whNoRoute, 'wh', 'evil');
+  return true;
+}
 function myInfo(): RemoteInfo {
   const g = gear();
   const acc = net.account();
@@ -11289,7 +11558,7 @@ function famDownLeft(k: string): number { const h = state.mercHp?.[k]; return h?
 /** 곁에 둘 용병 (지옥 · 장부가 확인한 계약 · 쓰러지지 않음) */
 function mercSpec(): MercSpec | null {
   const k = state.mercOut;
-  if (!k || !inHell() || state.crusade) return null;
+  if (!k || !inHell() || state.crusade || famBlocked()) return null; // 225차: 결속 중 · 결속/길드 인스턴트에서는 계약이 발휘되지 않는다
   const m = mercLive(k);
   if (!m) return null;
   return { kind: m.kind, cid: k, hpv: m.hp, pw: m.pw, name: m.name, frac: mercFrac(k), dead: !!state.mercHp?.[k]?.dead, stance: mercStance(k), loot: !!state.mercLoot?.[k] };
@@ -11354,6 +11623,7 @@ function mercCall(k: string) {
   if (!inHell() || !world) { toast(X.hellOnly); return; }
   if (state.mercSell?.k === k) { toast(withName(X223[lang()].mercBusy, state.mercSell.name || m.name)); return; } // 223차: 판매를 맡은 권속은 거둬야 부른다
   if (state.crusade) { toast(X.crusade); return; }
+  { const fb = famBlocked(); if (fb) { toast(fb === 'bond' ? X225[lang()].famBond : X225[lang()].famInst); return; } } // 225차 권속은 혼자 하는 이의 도구
   if (world.isDead) { toast(X.stillDead); return; }
   if (state.mercHp?.[k]?.dead) { const left = famDownLeft(k); if (left > 0) { toast(`${withName(X.mercFell, m.name)} ${X217[lang()].famWaitLeft.replace('{m}', String(Math.ceil(left / 60_000)))}`); return; } mercSet(k, 0.5); save(state); } // 217차: 여섯 시간이 지났으면 반쯤 일어선 채로 온다
   const cur = state.mercOut;
@@ -12925,16 +13195,16 @@ function renderQuick() {
 const feedBox = document.createElement('div');
 feedBox.className = 'feed';
 document.body.appendChild(feedBox);
-function feed(text: string, kind: 'chat' | 'party' | 'gchat' = 'party', tone: '' | 'good' | 'evil' = '', who?: string) {
+function feed(text: string, kind: 'chat' | 'party' | 'gchat' | 'wh' | 'bond' = 'party', tone: '' | 'good' | 'evil' = '', who?: string) {
   text = wonify(text);
   const last = feedBox.lastElementChild as HTMLElement | null;
   if (!who && last && !last.classList.contains('out') && last.textContent === text) return; // 같은 소식이 바로 위에 있으면 또 쌓지 않는다
   const el = document.createElement('div');
-  el.className = `feed-line ${kind === 'gchat' ? 'chat gchat' : kind} ${tone}`; // 222차 길드 대화는 초록 이름
+  el.className = `feed-line ${kind === 'gchat' || kind === 'wh' || kind === 'bond' ? `chat ${kind}` : kind} ${tone}`; // 222차 길드 대화는 초록 이름 · 225차 귓속말 · 결속
   if (who) { const b = document.createElement('b'); b.textContent = who; el.append(b, document.createTextNode(text)); } else el.textContent = text;
   feedBox.appendChild(el);
   while (feedBox.children.length > 6) feedBox.firstElementChild?.remove();
-  const stay = kind === 'chat' || kind === 'gchat' ? 9000 : 3400;
+  const stay = kind === 'wh' ? 14000 : kind === 'chat' || kind === 'gchat' || kind === 'bond' ? 9000 : 3400; // 225차 귓속말은 조금 더 오래
   setTimeout(() => el.classList.add('out'), stay);
   setTimeout(() => el.remove(), stay + 700);
 }
@@ -13026,6 +13296,7 @@ function openChat() {
     e.preventDefault();
     const text = chatClean(inp.value);
     if (!text) { inp.value = ''; closeChat(); return; }
+    if (text[0] === '/' && whisperCmd(text)) { inp.value = ''; chatDraft = ''; closeChat(); return; } // 225차 귓속말 (/귓속말 아이디 할 말 · /r)
     const now = Date.now();
     chatTimes = chatTimes.filter((x) => now - x < 20000);
     if ((chatTimes.length && now - chatTimes[chatTimes.length - 1] < 1200) || chatTimes.length >= 6) { feed(L.chatSlow, 'party', 'evil'); return; } // 도배 막기: 1.2초에 하나 · 20초에 여섯
@@ -13044,6 +13315,7 @@ function openChat() {
   window.visualViewport?.addEventListener('scroll', chatViewport);
   chatViewport();
   inp.focus();
+  try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch { /* 무시 */ } // 225차: 귓속말 단추로 열면 아이디 뒤에서 바로 쓴다
 }
 chatKey.onclick = (e) => { e.stopPropagation(); openChat(); };
 
@@ -15041,7 +15313,7 @@ async function stallZoneSync(force = false) {
   const ls = await stallZone(zid);
   if (!ls || world !== w || w.zone.id !== zid) return;
   const me = net.account()?.username ?? '';
-  w.setStallMercs(ls.filter((s) => s.x != null && s.y != null && s.merc).map((s) => ({ id: s.id, x: s.x!, y: s.y!, kind: s.merc!, name: s.mname || X223[lang()].stallSub, text: stallBubble(s), mine: !!me && s.user === me })));
+  w.setStallMercs(ls.filter((s) => s.x != null && s.y != null && s.merc).map((s) => ({ id: s.id, x: s.x!, y: s.y!, kind: s.merc!, name: s.mname || X223[lang()].stallSub, text: stallBubble(s), mine: !!me && s.user === me, safe: s.safe, hp: s.hp })));
 }
 setInterval(() => { if (!document.hidden) void stallZoneSync(); }, 5_000);
 
@@ -15125,9 +15397,9 @@ function pickSell(o: { title: string; note?: string; fee?: boolean; vault?: bool
   el.appendChild(box); document.body.appendChild(el);
 }
 if (import.meta.env.DEV) (window as unknown as { __m223: unknown }).__m223 = { // 시험용: 서버 없이 장터 화면
-  board: (key = 'meat', qty = 5, pb = 120) => { myStalls = [{ id: 1, kind: 'board', key, cage: inHell() ? 'hell' : 'real', qty, pb, cur: inHell() ? 'note' : 'cash', name: '', seller: myNick() || '나', user: net.account()?.username ?? 'me', safe: 0 }]; applyPromo(); },
-  mercs: () => { const w = world; if (!w) return; const t0 = w.playerTile(), p = { x: t0.i + 0.5, y: t0.j + 0.5 }; w.setStallMercs([{ id: 7, x: p.x + 2, y: p.y + 1, kind: 'acubus', name: '엘라', text: '🏷 고기 ×4 · 300닢', mine: false }, { id: 8, x: p.x - 2, y: p.y + 2, kind: 'ration', name: '라티온', text: '🏷 붕대 ×12 · 80닢', mine: true }]); },
-  card: (key = 'meat') => { const el = document.createElement('div'); el.className = 'store-panel shop-menu stall-card'; el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><div class="menu-list"></div>`; panelAt(el); drawStallRow(el, el.querySelector('.menu-list') as HTMLElement, { id: 3, kind: 'board', key, cage: 'real', qty: 6, pb: 150, cur: 'cash', name: '', seller: '흑월', user: 'a1', safe: 0 }, () => void 0); },
+  board: (key = 'meat', qty = 5, pb = 120) => { myStalls = [{ id: 1, kind: 'board', key, cage: inHell() ? 'hell' : 'real', qty, pb, cur: inHell() ? 'note' : 'cash', name: '', seller: myNick() || '나', user: net.account()?.username ?? 'me', safe: 0, hp: 1 }]; applyPromo(); },
+  mercs: () => { const w = world; if (!w) return; const t0 = w.playerTile(), p = { x: t0.i + 0.5, y: t0.j + 0.5 }; w.setStallMercs([{ id: 7, x: p.x + 2, y: p.y + 1, kind: 'acubus', name: '엘라', text: '🏷 고기 ×4 · 300닢', mine: false, safe: 2, hp: 1 }, { id: 8, x: p.x - 2, y: p.y + 2, kind: 'ration', name: '라티온', text: '🏷 붕대 ×12 · 80닢', mine: true, safe: 2, hp: 1 }]); },
+  card: (key = 'meat') => { const el = document.createElement('div'); el.className = 'store-panel shop-menu stall-card'; el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><div class="menu-list"></div>`; panelAt(el); drawStallRow(el, el.querySelector('.menu-list') as HTMLElement, { id: 3, kind: 'board', key, cage: 'real', qty: 6, pb: 150, cur: 'cash', name: '', seller: '흑월', user: 'a1', safe: 0, hp: 1 }, () => void 0); },
   sell: () => pickSell({ title: X223[lang()].pickTitle, go: X223[lang()].go, confirm: async () => false }),
   cons: () => pickSell({ title: X223[lang()].consTitle.replace('{shop}', '노랑 상점'), go: X223[lang()].consBtn, fee: true, note: X223[lang()].consNote, confirm: async () => false }),
   guide: async () => { busy = true; dlg.open({ name: t().clerk, portrait: 'miss-hwang' }); void dlg.say('어디로 가세요?'); const r = await openCityGuide(); dlg.close(); busy = false; return r; },
@@ -15381,10 +15653,10 @@ function marketMail(m: { kind: string; data: Record<string, unknown>; at: number
     return amt > 0;
   }
   if (m.kind === 'stallend') {
-    const why = String(d.why ?? 'sold') as 'sold' | 'field' | 'barrier' | 'time';
+    const why = String(d.why ?? 'sold') as 'sold' | 'field' | 'barrier' | 'time' | 'pk';
     if (d.kind === 'merc') {
       const mn = String(d.mname || ''), mk = String(d.mk || state.mercSell?.k || '');
-      let tx = withName((X.mercEnd[why] ?? X.mercEnd.sold).replace('{item}', nm).replace('{lost}', String(d.lost ?? 0)).replace('{back}', String(d.back ?? 0)), mn);
+      let tx = withName((X.mercEnd[why] ?? X.mercEnd.sold).replace('{by}', String(d.by || '?').slice(0, 24)).replace('{item}', nm).replace('{lost}', String(d.lost ?? 0)).replace('{back}', String(d.back ?? 0)), mn);
       if (d.dead && mk && contractsOf().some(([k]) => k === mk)) { mercSet(mk, 0, true); tx += ' ' + withName(X.mercDownNote, mn); } // 224차: 습격당한 권속은 쓰러진다 (게임 여섯 시간 뒤 스스로 일어선다) — 물건은 모두 돌아왔다
       smsIn(X.smsFrom, tx, m.at);
       if (state.mercSell) { delete state.mercSell; save(state); }
@@ -16957,9 +17229,11 @@ function reviveAtAtone(): boolean {
   if (!world) return false;
   // 123차: 여럿이 한꺼번에 살아나도 저마다 자기 회당(방 = 혼자의 인스턴트)에서 눈을 뜬다. 거리를 거치는 한순간도 남에게 보이지 않게
   netHold = true;
+  let shared: ReturnType<typeof bondAtone> = null;
   try {
     if (world.zone.interior) leaveInterior(true);
-    const a = world.nearestAtone();
+    shared = bondAtone(); // 225차: 결속한 사람이 속죄의 회당 안에 있으면 그 회당에서 (부활 장소를 함께 쓴다)
+    const a = shared ?? world.nearestAtone();
     if (!a) return false;
     world.placeNear(a.spot[0], a.spot[1], maxHp());
     busy = false;
@@ -16971,6 +17245,7 @@ function reviveAtAtone(): boolean {
   if (world.zone.interior?.kind !== 'atone') return true;
   world.atoneRevive(t().atoneShower);
   sfx.sparkle();
+  if (shared) toast(withName(X225[lang()].respawnShared, shared.name), 'good');
   return true;
 }
 // ───────────────────────── 지옥 마을: 은행 · 속죄의 회당 · 장사꾼 ─────────────────────────
@@ -17804,6 +18079,7 @@ function renderHud() {
     `; // 199차: 지도 출처(© OpenStreetMap)는 불러오는 화면 · 소개 페이지로 옮겼다 (게임 화면 아래 가운데에서 늘 가리던 것)
   (hud.querySelector('.to-bag') as HTMLButtonElement).onclick = toggleBag;
   syncGuildBtn(); // 222차 길드 단추
+  syncBondBtn(); // 225차 결속 단추
   { const bb = hud.querySelector('.to-bld') as HTMLButtonElement | null; if (bb) bb.onclick = () => { if (document.querySelector('.bld-panel')) { document.querySelector('.bld-panel')?.remove(); return; } openBuildings(); }; } // 200차 건물 관리
   const chb = hud.querySelector('.ch-chip') as HTMLButtonElement | null; // 129차 채널
   if (chb) { chb.onclick = () => void openChannels(); renderChanChip(); }
@@ -19841,7 +20117,8 @@ function personMenu(id: string, info: RemoteInfo, x: number, y: number, attack: 
   const name = info.member ? info.nick || info.name : L.guestName;
   const opts: { label: string; danger?: boolean; act: () => void }[] = [];
   if (info.member) opts.push({ label: L.act.look, act: () => showProfile(info.name) }); // 47차: 살펴보기 = 그 사람의 프로필 카드
-  opts.push({ label: L.actParty, act: () => partyInvite(id, name) }); // 69차 파티 (세 명까지)
+  if (!bondMateId(id)) opts.push({ label: L.actParty, act: () => partyInvite(id, name) }); // 69차 파티 → 225차 결속 (세 명까지 · 이미 결속한 사람에겐 없다)
+  if (info.member && net.account() && info.name !== net.account()?.username) opts.push({ label: X225[lang()].whMenu, act: () => { chatDraft = `${lang() === 'ko' ? '/귓속말' : '/w'} ${info.name} `; openChat(); } }); // 225차 귓속말
   opts.push({ label: L.actTrade, act: () => tradeInvite(id, name) }); // 69차 거래
   if (realm() === 'real' || realm() === 'hell') opts.push({ label: TRAIT_TX[lang()].pickBtn, danger: true, act: () => pickPeer(id, name) }); // 122차 소매치기
   opts.push({ label: L.act.force, danger: true, act: attack });
@@ -19878,9 +20155,10 @@ function pickPeer(id: string, name: string) {
   if (where === 'far') { toast(TT.pickFar); return; }
   if (Date.now() - (pickTried.get(id) ?? 0) < 60_000) { toast(TT.pickCool); return; }
   pickTried.set(id, Date.now());
-  recordDeed('pickpocket');
+  const mate = bondMateId(id); // 225차 결속끼리의 절도는 범죄가 아니다 (악행 · 경비병 없이)
+  if (!mate) recordDeed('pickpocket');
   const ok = Math.random() < pickChance(trait());
-  world.pickCrime(!ok);
+  if (!mate) world.pickCrime(!ok);
   net.sendPick(id, ok);
   if (!ok) { toast(TT.pickFail, 'evil'); save(state); return; }
   pickWait.set(id, name);

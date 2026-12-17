@@ -1,0 +1,74 @@
+// 225차 글자: 결속(예전 파티) — 대화 · 계약 관리 · 자리 · 부활 장소 공유 · 권속은 혼자 하는 이의 도구 · 귓속말
+import type { Lang } from './i18n.ts';
+
+export interface T225 {
+  bondBtn: string; bondTitle: string; tabChat: string; tabPact: string;
+  pactDesc: string; pactMembers: string; addPact: string; endPact: string; endAsk: string; endYes: string; endNo: string;
+  pickTitle: string; pickNone: string; pickFull: string; leader: string; me: string;
+  whereHere: string; whereFar: string; whereUnknown: string; whereAgo: string; atoneTag: string; hellFloor: string;
+  chatEmpty: string; chatPh: string; chatSend: string; chatRoom: string; chatSlow: string; chatNew: string;
+  famBond: string; famBondOff: string; famInst: string; famInstOff: string;
+  respawnShared: string;
+  stallNoHit: string; stallDown: string; stallOff: string; stallOuch: Record<'gate' | 'ration' | 'acubus', string[]>;
+  whUsage: string; whMenu: string; whTo: string; whFrom: string; whOff: string; whGuest: string; whSlow: string; whNoRoute: string; whSelf: string; whNoReply: string; whBad: string;
+}
+
+export const X225: Record<Lang, T225> = {
+  ko: {
+    bondBtn: '결속', bondTitle: '결속', tabChat: '대화', tabPact: '계약 관리',
+    pactDesc: '결속계약을 맺은 자들은 지옥에서 동행이 가능하다. 전리품 공유, 불공정한 거래, 절도, 폭력도 상호간에 범죄로 취급되지 않는다. 서로의 위치를 알 수 있다. 단 3인만이 계약이 가능하며 그 이상의 인원을 만들 경우 무장세력으로 규정되고 군단병에 의해서 해체될 것이다. 결속계약이 진행되는 동안 권속의 계약은 발휘되지 않는다. 결속은 1명이 부활장소에 위치한 경우, 다른 인원이 사망하면 그 장소에서 부활한다. 즉 리스폰 장소가 공유된다.',
+    pactMembers: '계약한 자 {n}/3', addPact: '추가 계약', endPact: '계약 해지', endAsk: '결속 계약을 해지할까? 남은 자들의 결속은 그대로 이어진다.', endYes: '해지한다', endNo: '그만둔다',
+    pickTitle: '누구와 계약할까 — 곁의 영혼', pickNone: '곁에 계약할 영혼이 없다. 같은 곳에 있는 영혼에게만 제안할 수 있다.', pickFull: '결속은 세 명까지다. 더 늘리면 무장세력이 된다.', leader: '처음 맺은 자', me: '나',
+    whereHere: '곁에 있다', whereFar: '{zone}', whereUnknown: '어디 있는지 아직 모른다', whereAgo: '{zone} · {m}분 전', atoneTag: '부활 장소', hellFloor: '지옥 {f}층',
+    chatEmpty: '아직 나눈 말이 없다. 어디에 있든 결속에게 닿는다.', chatPh: '결속에게 할 말', chatSend: '보내기', chatRoom: '서버 길이 닫혀 같은 곳의 결속에게만 전했다.', chatSlow: '말이 너무 빠르다. 잠시 뒤에.', chatNew: '결속 · {name}: {t}',
+    famBond: '결속계약이 진행되는 동안 권속의 계약은 발휘되지 않는다.', famBondOff: '{name}이(가) 물러났다 — 결속계약이 진행되는 동안 권속의 계약은 발휘되지 않는다.',
+    famInst: '결속 · 길드로 들어온 인스턴트에서는 권속의 계약이 발휘되지 않는다.', famInstOff: '{name}이(가) 물러났다 — 결속 · 길드로 들어온 인스턴트에서는 권속을 부를 수 없다.',
+    respawnShared: '결속의 부활 장소 — {name}이(가) 있는 속죄의 회당에서 깨어났다.',
+    stallNoHit: '마을 안에서 장사하는 권속에게는 손을 댈 수 없다.', stallDown: '쓰러졌다', stallOff: '아직 판매 권속을 칠 수 없다 — 곧 열린다.',
+    stallOuch: {
+      gate: ['문지기를 치는 놈은 처음 보는군.', '물건은 안 판다. 이제는.', '내 주인이 이걸 알면…', '방패도 없이 장사하라더니.'],
+      ration: ['배급표는 없다고!', '이 빵은 네 것이 아니야.', '아야, 장부가 찢어진다!', '줄 서서 사라니까!'],
+      acubus: ['장사하는 날개를 치다니, 촌스럽게.', '값을 깎으려면 말로 해.', '흥, 깃털 하나 안 떨어진다.', '주인님께 이를 거야.'],
+    },
+    whUsage: '귓속말: /귓속말 아이디 할 말  ·  답장: /r 할 말', whMenu: '귓속말', whTo: '→ {id}: {t}', whFrom: '{who}의 귓속말: {t}', whOff: '{id}에게 닿지 않았다 — 지금 접속해 있지 않다.', whGuest: '귓속말은 가입한 영혼끼리만 할 수 있다.',
+    whSlow: '귓속말이 너무 잦다. 잠시 뒤에.', whNoRoute: '귓속말 길이 아직 열리지 않았다 — 서버에 이어진 뒤에 다시.', whSelf: '자기에게는 귓속말할 수 없다.', whNoReply: '답할 귓속말이 아직 없다.', whBad: '아이디 뒤에 할 말을 적어야 한다.',
+  },
+  th: {
+    bondBtn: 'พันธะ', bondTitle: 'พันธะ', tabChat: 'สนทนา', tabPact: 'จัดการสัญญา',
+    pactDesc: 'ผู้ที่ทำสัญญาพันธะร่วมเดินทางในนรกได้ การแบ่งของที่ได้ การค้าที่ไม่เป็นธรรม การขโมย และความรุนแรงระหว่างกันไม่ถือเป็นอาชญากรรม รู้ตำแหน่งของกันและกันได้ ทำสัญญาได้เพียง 3 คน หากมีมากกว่านั้นจะถูกนับเป็นกองกำลังติดอาวุธและถูกทหารกองพลยุบเสีย ระหว่างสัญญาพันธะ สัญญาบริวารจะไม่มีผล หากคนหนึ่งอยู่ที่จุดคืนชีพ เมื่ออีกคนตาย จะคืนชีพที่จุดนั้น คือใช้จุดเกิดใหม่ร่วมกัน',
+    pactMembers: 'ผู้ทำสัญญา {n}/3', addPact: 'ทำสัญญาเพิ่ม', endPact: 'ยกเลิกสัญญา', endAsk: 'ยกเลิกสัญญาพันธะไหม? คนที่เหลือยังคงพันธะต่อไป', endYes: 'ยกเลิก', endNo: 'ไม่ทำ',
+    pickTitle: 'ทำสัญญากับใคร — วิญญาณใกล้ ๆ', pickNone: 'ไม่มีวิญญาณให้ทำสัญญาใกล้ ๆ เสนอได้เฉพาะคนที่อยู่ที่เดียวกัน', pickFull: 'พันธะมีได้สามคน มากกว่านั้นจะเป็นกองกำลังติดอาวุธ', leader: 'ผู้เริ่มสัญญา', me: 'ฉัน',
+    whereHere: 'อยู่ใกล้ ๆ', whereFar: '{zone}', whereUnknown: 'ยังไม่รู้ว่าอยู่ที่ไหน', whereAgo: '{zone} · {m} นาทีก่อน', atoneTag: 'จุดคืนชีพ', hellFloor: 'นรกชั้น {f}',
+    chatEmpty: 'ยังไม่มีบทสนทนา ข้อความถึงพันธะได้ทุกที่', chatPh: 'พูดกับพันธะ', chatSend: 'ส่ง', chatRoom: 'เส้นทางเซิร์ฟเวอร์ปิดอยู่ ส่งถึงพันธะที่อยู่ที่เดียวกันเท่านั้น', chatSlow: 'พูดเร็วเกินไป รอสักครู่', chatNew: 'พันธะ · {name}: {t}',
+    famBond: 'ระหว่างสัญญาพันธะ สัญญาบริวารจะไม่มีผล', famBondOff: '{name} ถอยไปแล้ว — ระหว่างสัญญาพันธะ สัญญาบริวารจะไม่มีผล',
+    famInst: 'ในอินสแตนซ์ที่เข้ามาแบบพันธะหรือกิลด์ สัญญาบริวารไม่มีผล', famInstOff: '{name} ถอยไปแล้ว — ในอินสแตนซ์แบบพันธะหรือกิลด์เรียกบริวารไม่ได้',
+    respawnShared: 'จุดคืนชีพของพันธะ — ตื่นขึ้นที่หอไถ่บาปที่ {name} อยู่',
+    stallNoHit: 'บริวารที่ค้าขายในหมู่บ้าน แตะต้องไม่ได้', stallDown: 'ล้มลงแล้ว', stallOff: 'ยังตีบริวารค้าขายไม่ได้ — อีกไม่นาน',
+    stallOuch: {
+      gate: ['ไม่เคยเห็นใครกล้าตีผู้เฝ้าประตู', 'ไม่ขายแล้ว ตอนนี้น่ะ', 'ถ้านายท่านรู้เข้า…', 'สั่งให้ขายของทั้งที่ไม่มีโล่'],
+      ration: ['ไม่มีบัตรปันส่วนนะ!', 'ขนมปังนี่ไม่ใช่ของเจ้า', 'โอ๊ย สมุดบัญชีจะขาด!', 'บอกให้เข้าแถวซื้อไง!'],
+      acubus: ['ตีปีกที่ค้าขายอยู่ บ้านนอกจริง', 'จะต่อราคาก็พูดดี ๆ', 'หึ ขนสักเส้นก็ไม่ร่วง', 'จะฟ้องนายท่าน'],
+    },
+    whUsage: 'กระซิบ: /w ไอดี ข้อความ  ·  ตอบ: /r ข้อความ', whMenu: 'กระซิบ', whTo: '→ {id}: {t}', whFrom: 'กระซิบจาก {who}: {t}', whOff: '{id} ไม่ได้ออนไลน์อยู่ตอนนี้', whGuest: 'กระซิบได้เฉพาะวิญญาณที่สมัครแล้ว',
+    whSlow: 'กระซิบถี่เกินไป รอสักครู่', whNoRoute: 'ทางกระซิบยังไม่เปิด — ลองใหม่หลังเชื่อมเซิร์ฟเวอร์', whSelf: 'กระซิบถึงตัวเองไม่ได้', whNoReply: 'ยังไม่มีกระซิบให้ตอบ', whBad: 'ต้องเขียนข้อความหลังไอดี',
+  },
+  en: {
+    bondBtn: 'Bond', bondTitle: 'Bond', tabChat: 'Talk', tabPact: 'Pact',
+    pactDesc: 'Those bound by a bond pact may travel together in Hell. Shared spoils, unfair trades, theft and violence between them are not counted as crimes. They can know where each other is. Only three may make a pact; any more are declared an armed faction and will be broken up by the legionaries. While the bond pact lasts, familiar contracts do not take effect. If one of the bond stands at a place of revival, the others rise there when they die — the respawn point is shared.',
+    pactMembers: 'Bound {n}/3', addPact: 'Add to pact', endPact: 'End pact', endAsk: 'End your bond pact? The others stay bound.', endYes: 'End it', endNo: 'Keep it',
+    pickTitle: 'Bind with whom — souls nearby', pickNone: 'No soul nearby to bind with. You can only offer to souls in the same place.', pickFull: 'A bond holds three. Any more is an armed faction.', leader: 'First to bind', me: 'me',
+    whereHere: 'Nearby', whereFar: '{zone}', whereUnknown: 'Whereabouts unknown yet', whereAgo: '{zone} · {m} min ago', atoneTag: 'Revival place', hellFloor: 'Hell floor {f}',
+    chatEmpty: 'Nothing said yet. Your words reach your bond wherever they are.', chatPh: 'Say to your bond', chatSend: 'Send', chatRoom: 'The server route is closed — only bond mates in the same place heard it.', chatSlow: 'Too fast. Wait a moment.', chatNew: 'Bond · {name}: {t}',
+    famBond: 'While the bond pact lasts, familiar contracts do not take effect.', famBondOff: '{name} withdrew — familiar contracts do not take effect while the bond pact lasts.',
+    famInst: 'Familiar contracts do not take effect in an instance entered as a bond or guild.', famInstOff: '{name} withdrew — no familiars in an instance entered as a bond or guild.',
+    respawnShared: 'Your bond\'s revival place — you woke in the Hall of Atonement where {name} stands.',
+    stallNoHit: 'You can\'t lay a hand on a familiar trading inside a village.', stallDown: 'Down', stallOff: 'Trading familiars can\'t be struck yet — soon.',
+    stallOuch: {
+      gate: ['First fool I\'ve seen hit a gatekeeper.', 'Not selling. Not anymore.', 'If my master hears of this…', 'Sell, they said. No shield, they said.'],
+      ration: ['No ration card, I said!', 'This bread isn\'t yours.', 'Ow — you\'ll tear the ledger!', 'Queue up and buy, like everyone!'],
+      acubus: ['Striking a trading wing? How provincial.', 'Haggle with words, darling.', 'Hmph. Not one feather fell.', 'I\'m telling my master.'],
+    },
+    whUsage: 'Whisper: /w id message  ·  Reply: /r message', whMenu: 'Whisper', whTo: '→ {id}: {t}', whFrom: '{who} whispers: {t}', whOff: '{id} is not online right now.', whGuest: 'Only registered souls can whisper.',
+    whSlow: 'Whispering too often. Wait a moment.', whNoRoute: 'The whisper route is not open yet — try again once connected to the server.', whSelf: 'You can\'t whisper to yourself.', whNoReply: 'No whisper to reply to yet.', whBad: 'Write your message after the id.',
+  },
+};

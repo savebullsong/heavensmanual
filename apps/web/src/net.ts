@@ -713,6 +713,55 @@ export function sendTrade(p: Record<string, unknown>) { bsend('tr', { ...p, from
 let chatHook: ((from: string, text: string) => void) | null = null;
 export function setChatHook(f: (from: string, text: string) => void) { chatHook = f; }
 export function sendChat(text: string) { bsend('ch', { from: myId(), t: text.slice(0, 120) }); }
+// ───────── 225차 방을 넘는 말: 귓속말 · 결속 (Colyseus 서버가 받을 사람에게만) ─────────
+export interface DmHooks { whisper(from: string, text: string, nick: string): void; whisperAck(ok: boolean, to: string, text: string, why: string): void; bond(from: string, p: Record<string, unknown>): void }
+let dmHooks: DmHooks | null = null;
+export function setDmHooks(h: DmHooks) { dmHooks = h; }
+/** 보냈으면 true (전령 방 · 서버 구역 방에 이어져 있을 때만 — 옛 길 · 끊김이면 false) */
+export function sendDm(to: string | string[], e: 'wh' | 'bd', p: Record<string, unknown>): boolean {
+  const list = Array.isArray(to) ? to : [to];
+  if (post) { try { post.send('dm', { to: list, e, p }); return true; } catch { /* 끊김 — 구역 방으로 */ } }
+  const c = channel as unknown as { dm?: (to: string[], e: string, p: unknown) => boolean } | null;
+  return !!c?.dm?.(list, e, p);
+}
+/** 받은 방을 넘는 말 (전령 방 · 구역 방 어느 쪽이든) */
+function dmFire(e: string, payload: any) {
+  if (!payload || typeof payload !== 'object') return;
+  const me = myId().toLowerCase();
+  if (e === 'whr') { dmHooks?.whisperAck(!!payload.ok, String(payload.to ?? ''), String(payload.t ?? ''), String(payload.why ?? '')); return; }
+  const from = String(payload.from ?? '');
+  if (!from || from.toLowerCase() === me) return;
+  if (e === 'wh' && typeof payload.t === 'string') dmHooks?.whisper(from, payload.t.slice(0, 120), String(payload.n ?? '').slice(0, 24));
+  else if (e === 'bd') dmHooks?.bond(from, payload as Record<string, unknown>);
+}
+// 225차 전령 방: 로그인한 동안 늘 하나 이어 둔다 — 구역을 옮기거나 건물 안에 혼자 있어도(구역 방이 없다) 귓속말 · 결속의 말이 닿게
+let post: any = null, postUser = '', postBusy = false, postTries = 0, postRetryT = 0;
+function postDrop() { const r = post; post = null; postUser = ''; try { void r?.leave(); } catch { /* 무시 */ } }
+function postRetry() { if (postRetryT) return; postRetryT = window.setTimeout(() => { postRetryT = 0; postEnsure(); }, Math.min(60_000, 3000 * 2 ** Math.min(5, postTries))); }
+/** 이어져 있지 않으면 잇는다 (로그인 · 로그아웃 · 계정 바뀜도 맞춘다) */
+export function postEnsure() {
+  const acc = account(), u = acc?.username ?? '';
+  if (netMode !== 'coly' || LOOP || !u || !acc?.token) { if (post) postDrop(); return; }
+  if (post && postUser === u) return;
+  if (post) postDrop();
+  if (postBusy) return;
+  postBusy = true;
+  void (async () => {
+    try {
+      const { Client } = await import('@colyseus/sdk');
+      const client = new Client(colyUrl);
+      client.auth.token = acc.token;
+      const r: any = await client.joinOrCreate('post', { id: u });
+      if ((account()?.username ?? '') !== u || post) { void r.leave(); return; }
+      post = r; postUser = u; postTries = 0;
+      r.onMessage('b', (m: { e?: unknown; p?: unknown }) => { if (m && typeof m.e === 'string') dmFire(m.e, m.p); });
+      r.onMessage('*', () => undefined);
+      r.onLeave(() => { if (post !== r) return; post = null; postUser = ''; postTries++; postRetry(); });
+    } catch { postTries++; postRetry(); } finally { postBusy = false; }
+  })();
+}
+export function postOn(): boolean { return !!post; }
+if (typeof window !== 'undefined') window.setInterval(() => postEnsure(), 30_000);
 // ───────── 122차 소매치기 (사람끼리): 훔친 쪽은 '손을 댔다'만 알리고, 털린 쪽 기기가 제 주머니에서 약 1%를 떼어 되알린다 ─────────
 export interface PickHooks { picked(from: string, ok: boolean): void; paid(from: string, n: number, hell: boolean): void }
 let pickHook: PickHooks | null = null;
@@ -914,6 +963,8 @@ function colyChannel(key: string, id: string) {
     subscribe(cb: (s: string) => void) { void connect(cb); return ch; },
     track(m: { info?: unknown; pos?: unknown }) { mine = { info: m.info, pos: m.pos }; try { room?.send('t', mine); } catch { /* 끊김 */ } },
     send(m: { event: string; payload: unknown }) { try { room?.send('b', { e: m.event, p: m.payload }); } catch { /* 끊김 */ } },
+    /** 225차: 방을 넘는 말 (귓속말 · 결속) — 서버가 받을 사람에게만 건넨다. 방이 없으면 false */
+    dm(to: string[], e: string, p: unknown): boolean { if (!room) return false; try { room.send('dm', { to, e, p }); return true; } catch { return false; } },
     /** 143차 2-1: 서버에만 적는 괴물 장부 */
     ml(m: unknown) { try { room?.send('ml', m); } catch { /* 끊김 */ } },
     /** 135차: 들어온 때를 지금으로 — 서버가 고쳐 모두에게 알리고 'me'로 돌려준다 (since는 서버 시계라 내가 고치면 남과 어긋난다) */
@@ -925,6 +976,7 @@ function colyChannel(key: string, id: string) {
 
 export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetPos; alone?: boolean } | null, onPeer: (id: string, info: RemoteInfo | null, pos: NetPos | null) => void, onLeave: (id: string) => void, hooks?: PvpHooks, mobHooks?: MobHooks) {
   pvp = hooks ?? null;
+  postEnsure(); // 225차 전령 방
   dropZoneChannel(); // 129차: 채널 로비는 남긴다 (방금 고른 채널을 적어 둔 곳)
   mob = mobHooks ?? null;
   joinedAt = Date.now();
@@ -991,6 +1043,9 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
   ch.on('broadcast', { event: 'kk' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id && typeof payload.s === 'string') kickHook?.(String(payload.from), payload.s.slice(0, 48)); }); // 200차
   ch.on('broadcast', { event: 'rv' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id && ['ask', 'yes', 'no', 'go', 'fail'].includes(String(payload.k))) reviveHook?.(String(payload.from), payload.k as ReviveKind, String(payload.id ?? '').slice(0, 24), typeof payload.n === 'string' ? payload.n.slice(0, 24) : '', rvAt(payload.a)); }); // 173차 · 184차 쓴 사람 자리
   ch.on('broadcast', { event: 'pq' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id) pickHook?.paid(String(payload.from), num(payload.n, 0, 1e9), !!payload.h); });
+  ch.on('broadcast', { event: 'wh' }, ({ payload }) => dmFire('wh', payload)); // 225차 귓속말 (전령 방이 없을 때의 길)말
+  ch.on('broadcast', { event: 'whr' }, ({ payload }) => dmFire('whr', payload));
+  ch.on('broadcast', { event: 'bd' }, ({ payload }) => dmFire('bd', payload)); // 225차 결속
   ch.on('broadcast', { event: 'ch' }, ({ payload }) => { if (payload?.from && payload.from !== id && typeof payload.t === 'string') chatHook?.(String(payload.from), payload.t.slice(0, 120)); }); // 91차 채팅
   ch.on('broadcast', { event: 'mv' }, ({ payload }) => { if (payload?.h && ((payload.h === curHost && !isHost()) || fromSrv(payload.h)) && typeof payload === 'object') mob?.event?.(payload.h, payload as Record<string, unknown>); });
   let lastPos = '';

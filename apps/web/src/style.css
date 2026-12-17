@@ -2844,3 +2844,21 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .guide-panel .gd-go { align-self: flex-start; margin-top: auto; padding: 4px 12px; font-size: 12.5px; background: linear-gradient(#e0b84a, #b8902a); color: #1c140d; border-color: #f0cf6a; font-weight: 700; }
 .guide-panel .gd-far { margin-top: auto; font-style: normal; font-size: 11.5px; color: #8fb6d8; }
 @media (max-width: 420px) { .guide-panel .gd-map { width: 104px !important; height: 68px !important; } }
+
+/* ───── 225차 결속 (예전 파티) · 귓속말 ───── */
+#hud .hud-menu > button.to-bond svg { color: #a9cff0; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.75)); }
+#hud .hud-menu > button.to-bond.ph-new { position: relative; }
+#hud .hud-menu > button.to-bond.ph-new::after { content: ''; position: absolute; top: 3px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: #ff4a3a; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5); }
+.bond-panel .gchat-row b { color: #a9cff0; }
+.bond-panel .gchat-row.me { background: rgba(34, 52, 74, 0.95); box-shadow: 0 0 0 1px rgba(120, 170, 220, 0.42); }
+.bond-pact { margin: 4px 2px 8px; padding: 10px 12px 11px; font-size: 12.5px; line-height: 1.62; color: #dcd2bc; background: linear-gradient(180deg, rgba(20, 16, 12, 0.55), rgba(32, 24, 18, 0.45)); border: 1px solid rgba(169, 207, 240, 0.18); border-left: 2px solid #7fa9cf; border-radius: 3px; word-break: keep-all; overflow-wrap: anywhere; font-family: inherit; }
+.bond-panel .guild-row.off { opacity: 0.72; }
+.bond-panel .guild-row .gr-dot.on { background: #8fd0a0; box-shadow: 0 0 5px rgba(143, 208, 160, 0.7); }
+.bond-panel .guild-row .gr-role { white-space: nowrap; }
+.bond-atone { flex: none; font-style: normal; font-size: 10.5px; padding: 1px 6px; border-radius: 3px; color: #f4ecd8; background: rgba(122, 52, 40, 0.75); box-shadow: inset 0 0 0 1px rgba(240, 170, 120, 0.4); white-space: nowrap; }
+.bond-acts { display: flex; gap: 6px; justify-content: flex-end; margin: 8px 2px 2px; }
+.bond-acts .g-mini.on { background: rgba(127, 169, 207, 0.25); border-color: #7fa9cf; }
+.bond-full { margin: 8px 4px 2px; font-size: 12px; line-height: 1.5; color: #f0b8a8; }
+.feed-line.bond b { color: #a9cff0; }
+.feed-line.wh { color: #f3c6ee; background: rgba(36, 14, 34, 0.5); }
+.feed-line.wh.evil { color: rgba(255, 200, 186, 0.96); background: rgba(40, 12, 10, 0.5); }
