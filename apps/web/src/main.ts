@@ -30,6 +30,8 @@ import { X218 } from './i218.ts';
 import { X219 } from './i219.ts';
 import { X220 } from './i220.ts';
 import { X221 } from './i221.ts';
+import { X222 } from './i222.ts';
+import { X222G } from './i222g.ts';
 import { X217, FORGE_FX, FORGE_MAX, FORGE_EVERY, forgeSlots, forgeOffer, weekFloors, REST_PER_GH, REST_CAP, GAME_HOUR_MS, DEX_REVEAL, BODY_DAY_CAP, BODY_GYM_MIN, BODY_LABOR_SEC, BODY_RUN_SEC, BODY_HOME, type ForgeKey, type BodySrc } from './i217.ts';
 import { NATIONS, CITIES, homeNationOf, nationById, nationName, isForeignIn, deviceNation, FOREIGN_WAGE, FOREIGN_INTEREST, VISA_FEE, VAT_RATE, type City as NatCity } from './nation.ts';
 import { WON_RATE, AWAKE_MIN, awakeKind, ITEMS, ARMOR_SLOT, STORES, menuFor, itemByKey, iconFor, itemIcon, itemGroup, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, HKD_RATE, EUR_RATE, USD_RATE, ujuPrice, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
@@ -54,7 +56,7 @@ import { X200 } from './i200.ts';
 import { lodgeTier, LODGE_FEE, LUX_REST_MIN } from './lodge.ts';
 import { peek } from './safearea.ts';
 import { X157 } from './i157.ts';
-import { gateOpenMs, bossReturnAt, CLOUD_NAP_MS, weakOf } from './hell.ts';
+import { gateOpenMs, bossReturnAt, CLOUD_NAP_MS, weakOf, staffGuardKey } from './hell.ts';
 import { fieldHpMul, cashFloorMul, hellZone, hymnNave, OPEN_FLOORS, floorDef, MONSTERS, GUARDS, TOLL, ATONE_GOAL, GURMA_FULL, GURMA_NAP_MS, setRaidForce, FLOORS, FIELD_BOSS, FLOOR_PAIN, wellSite, wellDay, wellMoveIn, setWellForce } from './hell.ts';
 import type { HellVendor } from './zone.ts';
 import { interiorZone, roomKind as roomKindOf, canEnter, voidZone, drawFurn, setAdminVisit, setOwnerVisit, setHeavenVisit, streetSeller, MALL_FLOORS, setMallFloor, getMallFloor, isMall, deptName } from './interior.ts';
@@ -118,7 +120,7 @@ import { X181, X181b } from './i181.ts'; // 181차 권속 여러 계약 · 버�
 import { X177 } from './i177.ts'; // 177차 권속 · 깃털 상품 거래 · 남은 피로
 import { X179 } from './i179.ts'; // 179차 권속 물약 선 · 잠 · 계약 거래
 import { featherSvg } from './feather.ts';
-import { initSocial, setLootReq, partyInvite, tradeInvite, splitCash, rollLoot, refreshParty, tradePeerGone, partyNow, tradeWith, tradeRedraw, tradeDev, partyRation, partyHere } from './social.ts';
+import { initSocial, setLootReq, setGuildPartyHook, partyInvite, tradeInvite, splitCash, rollLoot, refreshParty, tradePeerGone, partyNow, tradeWith, tradeRedraw, tradeDev, partyRation, partyHere } from './social.ts';
 import { hellPassage, heavenPassage, borderPassage, type Passage } from './passage.ts';
 import { artUrl } from './art.ts';
 import { openScrawl } from './scrawl.ts';
@@ -618,6 +620,10 @@ const PAD_KEY = 'heavensmanual.movepad'; // 48차: 휴대폰 이동 패드 (기�
 const BUB_KEY = 'heavensmanual.bubbles'; // 50차: 머리 위 말풍선 보기 (기본 켬)
 // 88차 화면 꺼짐 막기 (Screen Wake Lock): 게임을 보고 있는 동안 휴대폰 화면이 저절로 꺼지지 않게 — 다른 앱에 갔다 오면 다시 건다 · 설정에서 끈다
 const WAKE_KEY = 'heavensmanual.wake';
+// 222차: 진동 (화면 설정에서 끈다 · 기본 켬) — 휴대폰을 울리는 곳은 모두 buzz() 를 거친다
+const VIB_KEY = 'heavensmanual.vibrate';
+const vibOn = () => lsGet(VIB_KEY) !== '0';
+function buzz(p: number | number[]) { if (!vibOn()) return; try { navigator.vibrate?.(p); } catch { /* 진동 없음 */ } }
 const wakeOn = () => lsGet(WAKE_KEY) !== '0';
 let wakeLock: { release: () => Promise<void> } | null = null;
 async function keepAwake() {
@@ -2521,7 +2527,7 @@ const hooks: WorldHooks = {
   famTapped() { if (!famFrameOn()) { try { localStorage.setItem('hm.famFrame', '1'); } catch { /* 무시 */ } famCardTick(); } }, // 220차: 권속을 누르면 숨긴 칸이 다시 (예전엔 누른 뒤 8초만 보였다)
   staffDuel(won, hard) { void staffDuelEnd(won, !!hard); },
   wanted(why) { wantedSet(why); }, // 220차 감찰국 수배
-  lowerGate(until, join) { const left = Math.max(1, Math.round((until - Date.now()) / 1000)), tt = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; toast((join ? X221[lang()].openJoin : X221[lang()].open).replace('{t}', tt), 'good', 5200); if (!join) sfx.gateOpen(); }, // 221차: 아래층 문이 열렸다
+  lowerGate(until, join) { const left = Math.max(1, Math.round((until - Date.now()) / 1000)), tt = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; const W14 = inHell() && hellState().floor === 14; toast((W14 ? (join ? X222[lang()].wellOpenJoin : X222[lang()].wellOpen) : join ? X221[lang()].openJoin : X221[lang()].open).replace('{t}', tt), 'good', 5200); if (!join) sfx.gateOpen(); }, // 221차: 아래층 문이 열렸다
   staffPass() { return staffPassNow(); },
   wantedNow() { return !!state.hell?.wanted && inHell(); },
   noise(lv) { if (lv !== noiseNow) { noiseNow = lv; lawPaint(); } },
@@ -4400,6 +4406,7 @@ function hellAct(kind: 'up' | 'down' | 'pashar' | 'talus' | 'pawn' | 'ladder') {
   // 221차: 남쪽 끝 내려가는 길은 아래층 층주가 쓰러져 그 문이 열린 동안만 (5분 · 아래층이 15층이면 10분) — 아니면 직원 통로(경비병)로
   //   도우러 온 층주가 서 있으면 닫힌 채 (220차)
   if (world?.helpersUp()) { toast(X220[lang()].gateHeld, 'evil'); return; }
+  if (h.floor === 14) { well14Tap(); return; } // 222차: 14층의 내려가는 길은 북쪽 우물 (경비병)
   if (world?.zone.hell?.staff) {
     if (h.floor + 1 > OPEN_FLOORS) { toast(L.hellDeeper); return; }
     if (lowerOpenUntil() <= Date.now()) { toast(pick(X221[lang()].shut)); return; }
@@ -4480,8 +4487,8 @@ function staffClearedHere(): boolean { const c = state.hell?.staffClr; return !!
 /** 220차: 층주가 근무 중일 때 내려가려는 영혼 — 직원이 막아선다 (설득 · 뇌물 · 싸움 — 무엇을 고르든 무작위, 싸움이 가장 잦다) */
 async function staffDutyTalk(name: string) {
   if (!inHell() || busy || dlg.isOpen || !world) return;
-  const X = X220[lang()], L = t(), h = hellState(), f = h.floor;
-  const gk = floorDef(f).guard, gd = gk ? GUARDS[gk] : null;
+  const X = X220[lang()], L = sgT(), h = hellState(), f = h.floor;
+  const gk = staffGuardKey(f), gd = gk ? GUARDS[gk] : null;
   busy = true;
   const end = () => { dlg.close(); busy = false; };
   dlg.open({ name: name || (gd ? gd.name[lang()] : L.sgTitle) });
@@ -4706,7 +4713,8 @@ async function staffGuardTalk(name: string) {
   if (!inHell() || busy || dlg.isOpen) return;
   if (staffPassNow()) return; // 221차: 직원 둘을 치웠다 — 직원 통로로 곧장
   if (world?.bossOnDuty() && !state.crusade && hellState().floor + 1 <= OPEN_FLOORS && !(hellState().floor === 13 && hellState().insitor !== 'won')) { void staffDutyTalk(name); return; } // 220차 · 221차: 층주가 근무 중이면 협상은 없다 — 치우고 지나갈 뿐
-  const L = t(), h = hellState(), f = h.floor, to = f + 1;
+  if (hellState().floor === 14 && lowerOpenUntil() > Date.now()) { void well14Go(); return; } // 222차: 15층 층주가 쓰러져 우물이 열렸다 — 경비병도 막지 않는다
+  const L = sgT(), h = hellState(), f = h.floor, to = f + 1;
   busy = true;
   const end = () => { dlg.close(); busy = false; };
   dlg.open({ name });
@@ -4768,23 +4776,44 @@ async function staffGuardTalk(name: string) {
   end();
   staffGoDown(to);
 }
-/** 직원 전용 통로로 아래층에 — 녹슨 사다리 (위층 문 앞 마당에서 깬다) */
+/** 222차: 직원 문 경비병의 말 — 14층은 우물 경비병 (직원 통로 대신 우물) */
+function sgT(): ReturnType<typeof t> {
+  const L = t();
+  if (!inHell() || hellState().floor !== 14) return L;
+  const W = X222[lang()];
+  return { ...L, sgTitle: W.title, sgTollQ: W.tollQ, sgOpen: W.open, sgGoBtn: W.goBtn, sgDuelWin: W.duelWin };
+}
+/** 222차 14층: 북쪽 우물을 눌렀다 · 내려가는 길(hellAct down) — 경비병을 치웠거나 · 15층 층주가 쓰러져 열렸거나 · 관리자면 뛰어내린다. 아니면 경비병에게 */
+function well14Tap() {
+  if (!world || !inHell() || hellState().floor !== 14) return;
+  if (adminPass() || lowerOpenUntil() > Date.now() || staffClearedHere()) { void well14Go(); return; }
+  if (!world.approachStaff()) toast(pick(X222[lang()].guarded), 'evil');
+}
+async function well14Go() {
+  const k = world?.zone.buildings.findIndex((b) => b.hk === 'well14') ?? -1;
+  if (k < 0) return;
+  if (lowerOpenUntil() > Date.now() && !adminPass()) toast(X222[lang()].wellGo);
+  delete hellState().staffClr;
+  await well14Jump(k, true);
+}
+/** 직원 전용 통로로 아래층에 — 녹슨 사다리 (위층 문 앞 마당에서 깬다) · 222차: 14층은 우물로 뛰어내린다 */
 function staffGoDown(to: number) {
   if (!inHell() || hellState().floor !== to - 1) return;
+  if (to === 15) { void well14Go(); return; }
   sfx.doorSlide();
   toast(t().sgGoBtn);
   setTimeout(() => { if (inHell() && hellState().floor === to - 1 && !busy) enterHell(to, 'down'); }, 500);
 }
 /** 결투가 끝났다: 이기면 경비병이 약속대로 문을 연다 (갈지 묻는다) · 지면 쫓겨난다 */
 async function staffDuelEnd(won: boolean, hard = false) {
-  const L = t(), f = hellState().floor;
+  const L = sgT(), f = hellState().floor;
   if (hard) { // 220차 · 221차: 층주 근무 중의 직원 둘 — 이기면 직원 통로가 빈다 (10분 · 수배되지 않는다)
     if (!won) { toast(X220[lang()].staffLose, 'evil'); return; }
     hellState().staffClr = { f, until: Date.now() + 10 * 60_000 }; save(state);
     sfx.doorSlide();
     if (busy || dlg.isOpen) { toast(X220[lang()].staffWin, 'good', 4200); return; }
     busy = true;
-    const gk = floorDef(f).guard, gd = gk ? GUARDS[gk] : null;
+    const gk = staffGuardKey(f), gd = gk ? GUARDS[gk] : null;
     dlg.open({ name: gd ? gd.name[lang()] : L.sgTitle });
     await dlg.say(X220[lang()].staffWin);
     const c = await dlg.choose([L.sgGoBtn, L.sgBye]);
@@ -4795,7 +4824,7 @@ async function staffDuelEnd(won: boolean, hard = false) {
   if (!won) { toast(L.sgDuelLose); return; }
   if (busy || dlg.isOpen) return;
   busy = true;
-  const gk = floorDef(f).guard, gd = gk ? GUARDS[gk] : null;
+  const gk = staffGuardKey(f), gd = gk ? GUARDS[gk] : null;
   dlg.open({ name: gd ? gd.name[lang()] : L.sgTitle });
   await dlg.say(L.sgDuelWin);
   const c = await dlg.choose([L.sgGoBtn, L.sgBye]);
@@ -5309,10 +5338,11 @@ async function wellOut() {
   } finally { busy = false; }
 }
 /** 14층 북쪽 우물: 봉인이 풀렸다 — 뛰어내리면 15층 (208차: 묻지 않고 곧바로 · 안내 없이 문 표시만) */
-async function well14Jump(k: number) {
+async function well14Jump(k: number, pass = false) {
   const w = world, b = w?.zone.buildings[k];
   if (!w || !b || busy || dlg.isOpen || !inHell() || hellState().floor !== 14 || w.isDead) return;
   if (state.crusade) { toast(t().crusadeStayFloor); return; }
+  if (!pass) { well14Tap(); return; } // 222차: 우물 경비병을 거쳐서
   busy = true;
   try { await w.wellJump(b); } finally { busy = false; }
   if (world !== w || !inHell() || hellState().floor !== 14) return;
@@ -6276,7 +6306,7 @@ async function talkToRegal() {
     if (c === 3) { await dlg.say(L.regalStory[lore++ % L.regalStory.length]); continue; }
     if (!net.account()) { await dlg.say(L.regalNoLogin); continue; }
     if (c === 2) { await dlg.say(L.regalMineLine); endTalk(); void openGuild('mine'); return; }
-    const mine = await net.guildMine(); myGid = mine?.guild?.id ?? undefined;
+    const mine = await net.guildMine(); noteGuild(mine);
     if (!mine) { await dlg.say(L.guildErr.net); continue; }
     if (c === 0) {
       if (mine.guild) { await dlg.say(L.regalHasGuild.replace('{g}', mine.guild.name)); continue; }
@@ -6304,6 +6334,7 @@ async function talkToRegal() {
 let guildClock = 0; // 78차: 서버 시각 − 내 시각 (접속 기록을 서버 시계로 잰다)
 function guildOnline(x: { username: string; role: net.GuildRole; me: boolean; seen?: number | null; where?: string }): { on: boolean; ago: number; where: string } {
   if (x.me) return { on: true, ago: 0, where: '' };
+  { const lv = gOnline.get(x.username); if (lv) return { on: true, ago: 0, where: lv.w }; } // 222차: 길드 방에 지금 든 사람 (1분마다 적는 접속 기록보다 빠르다)
   // 78차: 서버 접속 기록이 오면 그것으로 — 3분 안이면 접속 중 (1분마다 기록한다)
   if (x.seen !== undefined) {
     if (!x.seen) return { on: false, ago: 99999, where: '' };
@@ -6319,10 +6350,174 @@ function guildOnline(x: { username: string; role: net.GuildRole; me: boolean; se
   return { on, ago: on ? 0 : 6 + ((h >>> 10) % 600) * (1 + ((h >>> 20) % 3)), where: on ? places[(h >>> 8) % places.length] : '' };
 }
 function guildAgo(min: number) { const L = t(); return min < 60 ? L.guildAgoM.replace('{n}', String(min)) : min < 1440 ? L.guildAgoH.replace('{n}', String(Math.floor(min / 60))) : L.guildAgoD.replace('{n}', String(Math.floor(min / 1440))); }
+// ───────── 222차 길드: 소지품 왼쪽 길드 단추 · 길드 대화 · 지금 접속 · 마주친 사람을 길드로 부르기 ─────────
+type MyGuild = { id: number; name: string; emblem: net.Emblem; at: string; role: net.GuildRole; reqs: number };
+let myGuild: MyGuild | null = null, guildUser = '', guildAt = 0;
+/** 길드 방에 지금 든 길드원 (username → 이름 · 있는 곳) */
+let gOnline = new Map<string, net.GuildPres>();
+/** 길드 대화 (이 기기에 길드마다 최근 60마디) · 읽지 않은 수 */
+let gChat: net.GuildMsg[] = [];
+let gUnread = 0;
+const gChatKey = (id: number) => `heavensmanual.gchat.${id}`;
+function gChatLoad() {
+  gChat = [];
+  if (!myGuild) return;
+  try { const v = JSON.parse(localStorage.getItem(gChatKey(myGuild.id)) ?? '[]'); if (Array.isArray(v)) gChat = v.filter((m) => m && typeof m.t === 'string' && typeof m.u === 'string').slice(-60); } catch { /* 무시 */ }
+}
+function gChatSave() { if (!myGuild) return; try { localStorage.setItem(gChatKey(myGuild.id), JSON.stringify(gChat.slice(-60))); } catch { /* 무시 */ } }
+/** 서버가 알려 준 내 길드를 적어 둔다 (null = 서버에 닿지 못했다 — 그대로 둔다) */
+function noteGuild(m: net.GuildMine | null) {
+  if (!m) return;
+  const g = m.guild, prev = myGuild;
+  myGid = g?.id ?? undefined;
+  myGuild = g ? { id: g.id, name: g.name, emblem: g.emblem, at: g.at, role: m.role ?? 'member', reqs: m.role && m.role !== 'member' ? (m.requests?.length ?? 0) : 0 } : null;
+  if (prev?.id !== myGuild?.id) { gChatLoad(); gUnread = 0; gOnline = new Map(); }
+  guildLiveSync();
+  syncGuildBtn();
+}
+/** 길드 방 이름: 번호 + 세운 시각의 지문 */
+function guildRoomKey(g: MyGuild) { let h = 2166136261; for (const ch of `${g.id}:${g.at}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return `${g.id}-${h.toString(36)}`; }
+function guildLiveSync() {
+  const a = net.account();
+  let where = ''; try { where = placeName(); } catch { /* 무시 */ }
+  net.guildLive(a && myGuild ? guildRoomKey(myGuild) : null, a && myGuild ? { u: a.username, n: a.name || a.username, w: where } : null, {
+    msg: gotGuildMsg,
+    sync: (l) => { gOnline = new Map(l.filter((p) => p.u !== a?.username).map((p) => [p.u, p])); guildLiveLine(); },
+    join: (p) => { if (p.u === net.account()?.username) return; const X = X222G[lang()]; feed(p.w ? X.joinAt.replace('{name}', p.n).replace('{w}', p.w) : X.join.replace('{name}', p.n), 'party', 'good'); },
+  });
+}
+/** 소지품 단추 왼쪽의 길드 단추 (길드에 든 때만) — 문장 · '길드' · 새 대화나 가입 신청이 있으면 빨간 점 */
+function syncGuildBtn() {
+  const menu = hud.querySelector('.hud-menu'), bag = hud.querySelector('.to-bag');
+  let b = hud.querySelector('.to-guild') as HTMLButtonElement | null;
+  if (!myGuild || !menu || !bag || !net.account()) { b?.remove(); return; }
+  if (!b) { b = document.createElement('button'); b.className = 'to-guild'; b.type = 'button'; b.onclick = () => { if (document.querySelector('.guild-panel')) { document.querySelector('.guild-panel')?.remove(); return; } void openGuild(gUnread > 0 ? 'chat' : 'mine'); }; }
+  if (b.parentElement !== menu || b.nextElementSibling !== bag) bag.before(b);
+  const X = X222G[lang()], sig = `${myGuild.id}|${JSON.stringify(myGuild.emblem)}|${lang()}`;
+  if (b.dataset.sig !== sig) { b.dataset.sig = sig; b.replaceChildren(drawEmblem(myGuild.emblem, 20)); const sm = document.createElement('small'); sm.textContent = X.btn; b.appendChild(sm); }
+  b.title = gUnread > 0 ? `${myGuild.name} · ${X.unread}` : myGuild.name;
+  b.classList.toggle('ph-new', gUnread > 0 || myGuild.reqs > 0);
+}
+const gHeard = new Map<string, number[]>();
+function gotGuildMsg(m: net.GuildMsg) {
+  const text = chatClean(m.t);
+  if (!text || !myGuild) return;
+  const now = Date.now(), hs = (gHeard.get(m.u) ?? []).filter((x) => now - x < 20000); // 받는 쪽도 도배를 거른다
+  if ((hs.length && now - hs[hs.length - 1] < 800) || hs.length >= 8) return;
+  hs.push(now); gHeard.set(m.u, hs);
+  const msg = { u: m.u, n: chatClean(m.n) || m.u, t: text, at: now };
+  gChat.push(msg); if (gChat.length > 60) gChat.splice(0, gChat.length - 60); gChatSave();
+  const log = document.querySelector('.guild-panel.chat-on .gchat-log') as HTMLElement | null;
+  if (log) { log.querySelector('.gchat-empty')?.remove(); log.appendChild(gChatRow(msg)); log.scrollTop = log.scrollHeight; }
+  else { gUnread++; syncGuildBtn(); document.querySelector('.guild-panel .g-chat-tab')?.classList.add('ph-new'); }
+  feed(text, 'gchat', '', `${X222G[lang()].tag}${msg.n} `);
+}
+function gChatRow(m: net.GuildMsg) {
+  const mine = m.u === net.account()?.username;
+  const row = document.createElement('div'); row.className = 'gchat-row' + (mine ? ' me' : '');
+  const who = document.createElement('b'); who.textContent = mine ? '' : m.n;
+  const tx = document.createElement('span'); tx.textContent = m.t;
+  const tm = document.createElement('small'); const d = new Date(m.at); tm.textContent = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  if (!mine) row.appendChild(who);
+  row.append(tx, tm);
+  return row;
+}
+/** 대화 탭 머리: 지금 접속한 길드원 (이름 · 있는 곳) */
+function guildLiveLine() {
+  const el = document.querySelector('.guild-panel.chat-on .guild-live') as HTMLElement | null;
+  if (!el) return;
+  const X = X222G[lang()], ls = [...gOnline.values()];
+  el.replaceChildren();
+  const h = document.createElement('b'); h.textContent = ls.length ? X.liveN.replace('{n}', String(ls.length)) : X.liveNone; el.appendChild(h);
+  for (const p of ls.slice(0, 11)) { const c = document.createElement('span'); c.className = 'gl-chip'; c.textContent = p.w ? `${p.n} · ${p.w}` : p.n; el.appendChild(c); }
+}
+let gTimes: number[] = [];
+function drawGuildChat(list: HTMLElement) {
+  const X = X222G[lang()];
+  gUnread = 0; syncGuildBtn();
+  const live = document.createElement('div'); live.className = 'guild-live';
+  const log = document.createElement('div'); log.className = 'gchat-log';
+  if (!gChat.length) { const p = document.createElement('p'); p.className = 'gchat-empty'; p.textContent = X.chatEmpty; log.appendChild(p); }
+  for (const m of gChat) log.appendChild(gChatRow(m));
+  const form = document.createElement('form'); form.className = 'gchat-form';
+  const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 120; inp.placeholder = X.chatPh; inp.enterKeyHint = 'send'; inp.autocomplete = 'off';
+  const send = document.createElement('button'); send.type = 'submit'; send.className = 'g-mini primary'; send.textContent = X.chatSend;
+  send.onpointerdown = (e) => e.preventDefault(); // 보내기를 눌러도 글자판이 내려가지 않게
+  inp.onkeydown = (e) => e.stopPropagation(); // 게임 단축키로 새지 않게
+  form.append(inp, send);
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const text = chatClean(inp.value);
+    if (!text) return;
+    const now = Date.now();
+    gTimes = gTimes.filter((x) => now - x < 20000);
+    if ((gTimes.length && now - gTimes[gTimes.length - 1] < 1200) || gTimes.length >= 6) { toast(X.chatSlow); return; }
+    if (!net.guildSay(text)) { toast(X.chatOff); return; }
+    gTimes.push(now);
+    const a = net.account();
+    const msg = { u: a?.username ?? '', n: a?.name || a?.username || '', t: text, at: now };
+    gChat.push(msg); if (gChat.length > 60) gChat.splice(0, gChat.length - 60); gChatSave();
+    log.querySelector('.gchat-empty')?.remove(); log.appendChild(gChatRow(msg)); log.scrollTop = log.scrollHeight;
+    inp.value = '';
+  };
+  list.append(live, log, form);
+  guildLiveLine();
+  requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+  if (!coarse()) inp.focus(); // 휴대폰은 글자판이 화면을 덮지 않게 누를 때만
+}
+if (import.meta.env.DEV) (window as unknown as { __g222: unknown }).__g222 = { // 시험용: 서버 없이 길드 단추 · 대화
+  fake: (role: net.GuildRole = 'leader', reqs = 0) => noteGuild({ guild: { id: 77, name: '검은 등불', emblem: randEmblem(), notice: '', at: '2026-12-01' }, role, requests: Array.from({ length: reqs }, (_, k) => ({ username: `u${k}`, name: `지원자${k}`, rank: 9 })), members: [] }),
+  none: () => noteGuild({ guild: null }),
+  msg: (n: string, tx: string) => gotGuildMsg({ u: `u-${n}`, n, t: tx, at: Date.now() }),
+  live: (l: net.GuildPres[]) => { gOnline = new Map(l.map((p) => [p.u, p])); guildLiveLine(); },
+  st: () => ({ myGuild, gUnread, n: gChat.length }),
+};
+/** 길드로 부르기: 길드장 · 간부가 마주친(같은 방의) 사람에게 — 받은 쪽이 들어간다고 하면 그 자리에서 신청 → 부른 쪽이 받아들인다 */
+const guildPend = new Map<string, { username: string; name: string; at: number }>();
+function guildInvite(id: string, username: string, name: string) {
+  if (!myGuild) return;
+  const X = X222G[lang()], a = net.account();
+  guildPend.set(id, { username, name, at: Date.now() });
+  net.sendParty({ k: 'gu-ask', to: id, gid: myGuild.id, g: myGuild.name, name: a?.name || a?.username || '' });
+  toast(X.inviteSent.replace('{name}', name));
+}
+let guildAsking = false, guildAskGid = 0;
+setGuildPartyHook((p) => void (async () => {
+  const X = X222G[lang()], from = String(p.from ?? ''), name = chatClean(String(p.name ?? '')) || world?.remoteName(from) || t().guestName;
+  if (p.k === 'gu-ask') {
+    if (!net.account()) return;
+    if (myGuild) { net.sendParty({ k: 'gu-has', to: from }); return; }
+    const gid = Math.floor(Number(p.gid) || 0);
+    if (gid <= 0 || guildAsking) return;
+    guildAsking = true;
+    const ok = await confirmBox(X.inviteAsk.replace('{name}', name).replace('{g}', chatClean(String(p.g ?? '')).slice(0, 16)), X.inviteYes);
+    guildAsking = false;
+    if (!ok) { net.sendParty({ k: 'gu-no', to: from }); return; }
+    const r = await net.guildApply(gid);
+    if (r !== 'ok' && r !== 'already') { toast(X.inviteFail.replace('{why}', guildErrText(r))); net.sendParty({ k: 'gu-no', to: from }); return; }
+    guildAskGid = gid;
+    net.sendParty({ k: 'gu-yes', to: from, gid });
+    return;
+  }
+  if (p.k === 'gu-in') { guildAskGid = 0; toast(X.inviteJoined.replace('{g}', chatClean(String(p.g ?? ''))), 'good'); refreshMyGuild(); return; }
+  if (p.k === 'gu-fail') { const g = guildAskGid; guildAskGid = 0; toast(X.inviteFail.replace('{why}', guildErrText(String(p.why ?? 'bad')))); if (g) void net.guildCancel(g); return; } // 받아들여지지 못한 신청은 거둔다
+  const pd = guildPend.get(from);
+  if (!pd) return;
+  if (p.k === 'gu-no') { guildPend.delete(from); toast(X.inviteDeclined.replace('{name}', pd.name)); return; }
+  if (p.k === 'gu-has') { guildPend.delete(from); toast(X.inviteHas.replace('{name}', pd.name)); return; }
+  if (p.k === 'gu-yes') {
+    guildPend.delete(from);
+    if (!myGuild || Math.floor(Number(p.gid) || 0) !== myGuild.id || Date.now() - pd.at > 180_000) return;
+    const r = await net.guildDecide(pd.username, true); // 서버가 내 자리(길드장 · 간부) · 정원을 다시 본다
+    if (r === 'ok') { toast(X.inviteDone.replace('{name}', pd.name), 'good'); net.sendParty({ k: 'gu-in', to: from, g: myGuild.name }); refreshMyGuild(); }
+    else { toast(X.inviteFail.replace('{why}', r === 'full' ? X.inviteFull : guildErrText(r))); net.sendParty({ k: 'gu-fail', to: from, why: r }); }
+  }
+})());
 /** 길드 창: 내 길드(구성원 · 신청 · 공지) · 길드 찾기(가입 신청) — 어디서나 연다 */
-let guildTab: 'mine' | 'rank' = 'mine';
+let guildTab: 'mine' | 'chat' | 'rank' = 'mine';
 let guildDraw = 0;
-async function openGuild(tab: 'mine' | 'rank' = guildTab) {
+async function openGuild(tab: 'mine' | 'chat' | 'rank' = guildTab) {
+  if (tab === 'chat' && !myGuild) tab = 'mine';
   guildTab = tab;
   closeMenus();
   document.querySelector('.store-panel')?.remove();
@@ -6334,23 +6529,28 @@ async function openGuild(tab: 'mine' | 'rank' = guildTab) {
   (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => el.remove();
   const list = el.querySelector('.menu-list') as HTMLElement;
   const tabs = el.querySelector('.store-tabs')!;
-  const bMine = document.createElement('button'), bRank = document.createElement('button');
-  bMine.textContent = L.guildTabMine; bRank.textContent = L.guildTabRank;
-  bMine.onclick = () => { guildTab = 'mine'; void draw(); }; bRank.onclick = () => { guildTab = 'rank'; void draw(); };
-  tabs.append(bMine, bRank);
+  const bMine = document.createElement('button'), bRank = document.createElement('button'), bChat = document.createElement('button');
+  bMine.textContent = L.guildTabMine; bRank.textContent = L.guildTabRank; bChat.textContent = X222G[lang()].tabChat; bChat.className = 'g-chat-tab';
+  bMine.onclick = () => { guildTab = 'mine'; void draw(); }; bRank.onclick = () => { guildTab = 'rank'; void draw(); }; bChat.onclick = () => { guildTab = 'chat'; void draw(); };
+  tabs.append(bMine, bChat, bRank); // 222차: 길드원끼리의 대화 (길드에 든 때만 보인다)
   let query = '';
   const note = (txt: string, cls = 'cage-note') => { const p = document.createElement('p'); p.className = cls; p.textContent = txt; list.appendChild(p); return p; };
   const act = async (f: () => Promise<string>, done?: string) => { const r = await f(); if (r === 'ok') { if (done) toast(done, 'good'); } else toast(guildErrText(r)); void draw(); };
   const draw = async () => {
     const my = ++guildDraw;
-    bMine.classList.toggle('on', guildTab === 'mine'); bRank.classList.toggle('on', guildTab === 'rank');
+    if (guildTab === 'chat' && !myGuild) guildTab = 'mine';
+    bMine.classList.toggle('on', guildTab === 'mine'); bRank.classList.toggle('on', guildTab === 'rank'); bChat.classList.toggle('on', guildTab === 'chat');
+    bChat.hidden = !myGuild; bChat.classList.toggle('ph-new', gUnread > 0);
+    el.classList.toggle('chat-on', guildTab === 'chat');
     list.innerHTML = '';
     if (!net.account()) { note(L.guildLogin, 'bag-empty'); return; }
+    if (guildTab === 'chat') { drawGuildChat(list); bChat.classList.remove('ph-new'); return; } // 222차
     note(L.guildLoading, 'bag-empty');
     if (guildTab === 'mine') {
-      const m = await net.guildMine(); myGid = m?.guild?.id ?? undefined;
+      const m = await net.guildMine(); noteGuild(m);
       if (m?.now) guildClock = m.now - Date.now();
       if (my !== guildDraw) return;
+      bChat.hidden = !myGuild;
       list.innerHTML = '';
       if (!m) { note(L.guildErr.net, 'bag-empty'); return; }
       if (!m.guild) {
@@ -6420,7 +6620,7 @@ async function openGuild(tab: 'mine' | 'rank' = guildTab) {
       list.appendChild(lv);
       return;
     }
-    const [rows, m] = await Promise.all([net.guildList(query), net.guildMine()]); myGid = m?.guild?.id ?? undefined;
+    const [rows, m] = await Promise.all([net.guildList(query), net.guildMine()]); noteGuild(m);
     if (my !== guildDraw) return;
     list.innerHTML = '';
     const sr = document.createElement('div'); sr.className = 'guild-search';
@@ -10725,8 +10925,15 @@ function gear() {
 /** 실시간으로 남에게 보이는 나 */
 /** 80차: 내 길드 번호 (PK에서 같은 길드를 치지 않게 · 남에게도 알린다) — 로그인 뒤 한 번, 길드 창을 열 때마다 새로 */
 let myGid: number | undefined;
-function refreshMyGuild() { if (!net.account()) { myGid = undefined; return; } void net.guildMine().then((m) => { myGid = m?.guild?.id ?? undefined; }).catch(() => undefined); }
+function refreshMyGuild() {
+  const a = net.account();
+  guildUser = a?.username ?? ''; guildAt = Date.now();
+  if (!a) { myGid = undefined; if (myGuild) { myGuild = null; guildLiveSync(); syncGuildBtn(); } return; }
+  void net.guildMine().then(noteGuild).catch(() => undefined);
+}
 setTimeout(refreshMyGuild, 4000);
+// 222차: 로그인 · 로그아웃을 알아채고, 2분마다 (가입 신청 · 내보내짐 · 받아들여짐이 단추에 보이게)
+setInterval(() => { const u = net.account()?.username ?? ''; if (u !== guildUser || (u && document.visibilityState === 'visible' && Date.now() - guildAt > 120_000)) refreshMyGuild(); }, 15_000);
 /** 80차: 같은 파티 · 같은 길드 사람인가 */
 function isFriendly(rid: string, info?: RemoteInfo): boolean {
   if (partyNow()?.members.some((m) => m.id === rid)) return true;
@@ -12077,7 +12284,7 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
     gh.style.transform = `translate(${r.left}px, ${r.top}px) scale(1.12)`;
     document.body.appendChild(gh); d.ghost = gh;
     d.src.classList.add('lifted'); el.classList.add('dragging');
-    try { navigator.vibrate?.(12); } catch { /* 진동 없음 */ }
+    buzz(12);
   };
   const endDrag = () => {
     if (!drag) return;
@@ -12643,16 +12850,16 @@ function renderQuick() {
 const feedBox = document.createElement('div');
 feedBox.className = 'feed';
 document.body.appendChild(feedBox);
-function feed(text: string, kind: 'chat' | 'party' = 'party', tone: '' | 'good' | 'evil' = '', who?: string) {
+function feed(text: string, kind: 'chat' | 'party' | 'gchat' = 'party', tone: '' | 'good' | 'evil' = '', who?: string) {
   text = wonify(text);
   const last = feedBox.lastElementChild as HTMLElement | null;
   if (!who && last && !last.classList.contains('out') && last.textContent === text) return; // 같은 소식이 바로 위에 있으면 또 쌓지 않는다
   const el = document.createElement('div');
-  el.className = `feed-line ${kind} ${tone}`;
+  el.className = `feed-line ${kind === 'gchat' ? 'chat gchat' : kind} ${tone}`; // 222차 길드 대화는 초록 이름
   if (who) { const b = document.createElement('b'); b.textContent = who; el.append(b, document.createTextNode(text)); } else el.textContent = text;
   feedBox.appendChild(el);
   while (feedBox.children.length > 6) feedBox.firstElementChild?.remove();
-  const stay = kind === 'chat' ? 9000 : 3400;
+  const stay = kind === 'chat' || kind === 'gchat' ? 9000 : 3400;
   setTimeout(() => el.classList.add('out'), stay);
   setTimeout(() => el.remove(), stay + 700);
 }
@@ -16098,8 +16305,7 @@ function showHellDeath(suicide: boolean | 'oremet' = false, why?: DeathWhy) {
     dropped > 0 ? (deeper || rise ? L.hellDeathDropLeft.replace('{f}', String(h.floor)) : L.hellDeathDrop).replace('{n}', dropped.toLocaleString('en-US')) : '', // 45차: 층을 떠나면 '10분 안에 주울 수 있다'는 맞지 않는다
     lost ? L.hellDeathItem2.replace('{item}', itemByKey(lost).name[lang()] + (lostN > 1 ? ` ×${lostN}` : '')) : '',
     held ? withItem(L.ethHold, itemByKey(held).name[lang()]) : '',
-    (h.bank ?? 0) > 0 ? L.hellDeathBank.replace('{n}', Math.floor(h.bank ?? 0).toLocaleString('en-US')) : '',
-    fineLine,
+    fineLine, // 222차: '은행에 맡긴 노전은 그대로다'는 지웠다
   ].filter(Boolean).join(' ');
   const btn = el.querySelector('button')!;
   { const XD = X169d[lang()]; btn.textContent = deeper || rise ? XD.respawnAt.replace('{n}', String(deeper || rise)) : XD.respawn; } // 169차: 지옥은 '리스폰하기' (다른 층에서 깨어나면 그 층을 함께)
@@ -17004,6 +17210,7 @@ function renderHud() {
     <div class="hud-menu">${live}${bldShow() ? `<button class="to-bld" title="${X200R[lang()].bmBtn}">${BLD_SVG}<small>${X200R[lang()].bmBtn}</small></button>` : ''}<button class="to-bag" title="${L.bag}">${BAG_SVG}<small>${L.bag}</small></button>${net.account()?.admin ? `<button class="to-tp" title="${X219[lang()].tpTitle}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="6.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="10" r="1.9" fill="currentColor"/><path d="M10 1.5v4M10 14.5v4M1.5 10h4M14.5 10h4" stroke="currentColor" stroke-width="1.8"/></svg><small>TP</small></button>` : ''}${gearFns().length && scene === 'world' ? `<button class="to-fn" title="${L.fnMenu}">${FN_SVG}<small>${L.fnMenu}</small></button>` : ''}<button class="to-set" aria-label="${L.settings}" title="${L.settings}">${SET_SVG.replace('width="16" height="16"', 'width="20" height="20"')}<small>${L.setShort}</small></button></div>
     `; // 199차: 지도 출처(© OpenStreetMap)는 불러오는 화면 · 소개 페이지로 옮겼다 (게임 화면 아래 가운데에서 늘 가리던 것)
   (hud.querySelector('.to-bag') as HTMLButtonElement).onclick = toggleBag;
+  syncGuildBtn(); try { net.guildWhere(placeName()); } catch { /* 무시 */ } // 222차 길드 단추 · 길드원에게 알리는 지금 있는 곳
   { const bb = hud.querySelector('.to-bld') as HTMLButtonElement | null; if (bb) bb.onclick = () => { if (document.querySelector('.bld-panel')) { document.querySelector('.bld-panel')?.remove(); return; } openBuildings(); }; } // 200차 건물 관리
   const chb = hud.querySelector('.ch-chip') as HTMLButtonElement | null; // 129차 채널
   if (chb) { chb.onclick = () => void openChannels(); renderChanChip(); }
@@ -17058,7 +17265,7 @@ function renderSettings() {
   el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close" aria-label="${L.close}">✕</button></div>
     <section class="set-sec set-acc"><h4 class="h-acc"></h4><div class="acc"></div><div class="set-row"><span class="lbl l-promo"></span><div class="seg s-promo"></div></div><p class="note n-promo"></p></section>
     <section class="set-sec set-lang"><h4 class="h-lang"></h4><div class="seg s-lang wide"></div></section>
-    <section class="set-sec"><h4 class="h-screen"></h4><div class="set-row"><span class="lbl l-zoom"></span><div class="seg s-zoom"></div></div><div class="set-row"><span class="lbl l-ping"></span><div class="seg s-ping"></div></div><div class="set-row"><span class="lbl l-wake"></span><div class="seg s-wake"></div></div><div class="set-row"><span class="lbl l-pad"></span><div class="seg s-pad"></div></div><div class="set-row"><span class="lbl l-bub"></span><div class="seg s-bub"></div></div><div class="set-row"><span class="lbl l-low"></span><div class="seg s-low"></div></div><div class="set-row"><span class="lbl l-myid"></span><div class="seg s-myid"></div></div><div class="set-row"><span class="lbl l-glow"></span><div class="seg s-glow"></div></div><p class="note n-glow"></p></section>
+    <section class="set-sec"><h4 class="h-screen"></h4><div class="set-row"><span class="lbl l-zoom"></span><div class="seg s-zoom"></div></div><div class="set-row"><span class="lbl l-ping"></span><div class="seg s-ping"></div></div><div class="set-row"><span class="lbl l-wake"></span><div class="seg s-wake"></div></div><div class="set-row"><span class="lbl l-vib"></span><div class="seg s-vib"></div></div><div class="set-row"><span class="lbl l-pad"></span><div class="seg s-pad"></div></div><div class="set-row"><span class="lbl l-bub"></span><div class="seg s-bub"></div></div><div class="set-row"><span class="lbl l-low"></span><div class="seg s-low"></div></div><div class="set-row"><span class="lbl l-myid"></span><div class="seg s-myid"></div></div><div class="set-row"><span class="lbl l-glow"></span><div class="seg s-glow"></div></div><p class="note n-glow"></p></section>
     <section class="set-sec"><h4 class="h-fight"></h4><div class="set-row"><span class="lbl l-counter"></span><div class="seg s-counter"></div></div><p class="note n-counter"></p>
       <div class="set-row"><span class="lbl l-heal"></span><div class="seg s-heal"></div></div><div class="set-row"><span class="lbl l-healpct"></span><div class="seg s-healpct"></div></div><p class="note n-heal"></p></section>
     <section class="set-sec set-sound"><h4 class="h-sound"></h4>
@@ -17127,6 +17334,7 @@ function renderSettings() {
   el.querySelector('.h-screen')!.textContent = L.setScreen;
   el.querySelector('.l-ping')!.textContent = L.setShopPing;
   el.querySelector('.l-wake')!.textContent = L.setWake; // 88차 화면 켜 두기
+  el.querySelector('.l-vib')!.textContent = X222G[lang()].setVib; // 222차 진동
   el.querySelector('.l-pad')!.textContent = L.setMovePad;
   el.querySelector('.l-bub')!.textContent = L.setBubbles; // 50차
   // 39차 시야: 자동(휴대폰 1.6배 · 태블릿 1.3배 · PC 1배) 또는 직접
@@ -17146,6 +17354,7 @@ function renderSettings() {
   seg(el.querySelector('.s-bub')!, ['on', 'off'], L.onOff, () => (lsGet(BUB_KEY) === '0' ? 'off' : 'on'), (v) => { lsSet(BUB_KEY, v === 'on' ? '1' : '0'); world?.setBubbles(v === 'on'); });
   seg(el.querySelector('.s-pad')!, ['on', 'off'], L.onOff, () => (lsGet(PAD_KEY) === '0' ? 'off' : 'on'), (v) => { lsSet(PAD_KEY, v === 'on' ? '1' : '0'); applyPad(); });
   seg(el.querySelector('.s-wake')!, ['on', 'off'], L.onOff, () => (wakeOn() ? 'on' : 'off'), (v) => { lsSet(WAKE_KEY, v === 'on' ? '1' : '0'); void keepAwake(); });
+  seg(el.querySelector('.s-vib')!, ['on', 'off'], L.onOff, () => (vibOn() ? 'on' : 'off'), (v) => { lsSet(VIB_KEY, v === 'on' ? '1' : '0'); if (v === 'on') buzz(30); else { try { navigator.vibrate?.(0); } catch { /* 무시 */ } } }); // 222차: 켜면 짧게 한 번 울려 알린다 · 끄면 울리던 것도 멈춘다
   seg(el.querySelector('.s-ping')!, ['on', 'off'], L.onOff, () => (lsGet(PING_KEY) === '0' ? 'off' : 'on'), (v) => { lsSet(PING_KEY, v === 'on' ? '1' : '0'); world?.setShopPing(v === 'on'); });
   seg(el.querySelector('.s-glow')!, ['normal', 'simple'], L.glowOpts, () => (gfxCompat() ? 'simple' : 'normal'), (v) => { lsSet(COMPAT_KEY, v === 'simple' ? 'on' : 'off'); lsSet(COMPAT_AUTO_KEY, ''); setGfxCompat(v === 'simple'); if (v === 'normal') toast(L.glowNext); });
   // 115차 건물 걷어내기: 내 곁만(기본 — 건물은 원래 높이, 나를 가리는 건물만 1층) · 모두 1층(예전 '건물 낮추기')
@@ -17644,7 +17853,7 @@ function updateHud() {
     const bare = inHell() && !border;
     money?.classList.toggle('bare', bare);
     if (money && menu && bagBtn) {
-      if (bare && money.parentElement !== menu) bagBtn.before(money);
+      if (bare && money.parentElement !== menu) (hud.querySelector('.to-guild') ?? bagBtn).before(money); // 222차: 길드 단추가 있으면 노전 · 길드 · 소지품 차례
       else if (!bare && money.parentElement === menu) menu.before(money);
     }
   }
@@ -17929,8 +18138,7 @@ function renderSoul() {
     fb.onclick = () => openForge();
     el.appendChild(fb);
   }
-  // 60차 3단계: 지옥 길드 (어디서나 가입 · 관리 · 순위 — 세우고 문장을 새기는 건 12층 레갈만)
-  if (net.account()) { const gb = document.createElement('button'); gb.className = 'soul-guild'; gb.textContent = L.guildBtn; gb.onclick = () => { el.remove(); void openGuild('mine'); }; el.appendChild(gb); }
+  // 222차: 길드 단추는 영격 창에서 뺐다 — 길드에 들면 소지품 단추 왼쪽에 길드 단추가 선다 (길드 찾기 · 세우기는 12층 레갈)
   document.body.appendChild(el);
   const hudBottom = document.getElementById('hud')?.getBoundingClientRect().bottom ?? 56;
   el.style.top = `${Math.round(hudBottom + 6)}px`;
@@ -18869,10 +19077,10 @@ function syncFightUi() {
     if (b.textContent !== info.name) b.textContent = info.name;
     { // 217차 도감: 서른 마리를 쓰러뜨린 괴물은 대상 창에 약점이 보인다 (그 전엔 쓰러뜨린 수만 — 누르고 있으면)
       const X = X217[lang()], mk = inHell() ? (info.w as unknown as { mdef?: { key: string } } | undefined)?.mdef?.key : undefined, seen = mk ? state.dex?.[mk] ?? 0 : 0, show = !!mk && seen >= DEX_REVEAL;
-      const wk = lockChip.querySelector('.lc-weak') as HTMLElement, txt = show ? X.weakName[weakOf(mk!)] : '';
+      const wk = lockChip.querySelector('.lc-weak') as HTMLElement, txt = show ? X.weakTag.replace('{w}', X.weakName[weakOf(mk!)]) : ''; // 222차: '둔기' → '둔기 약점' (무슨 약점인지 한눈에)
       if (wk.textContent !== txt) wk.textContent = txt;
       wk.hidden = !show;
-      const tip = mk ? `${X.dexLine.replace('{n}', String(seen))}${show ? ` · ${X.dexWeak.replace('{w}', txt)}` : ''}` : '';
+      const tip = mk ? `${X.dexLine.replace('{n}', String(seen))}${show ? ` · ${X.dexWeak.replace('{w}', X.weakName[weakOf(mk)])}` : ''}` : '';
       if (lockChip.title !== tip) lockChip.title = tip;
     }
     // 175차: 대상의 얼굴 (사람은 머리 · 어깨, 괴물 · 짐승은 온몸) — 그림이 아직 없으면 과녁 표시 그대로
@@ -19008,6 +19216,7 @@ function personMenu(id: string, info: RemoteInfo, x: number, y: number, attack: 
   if (info.member) opts.push({ label: L.act.look, act: () => showProfile(info.name) }); // 47차: 살펴보기 = 그 사람의 프로필 카드
   opts.push({ label: L.actParty, act: () => partyInvite(id, name) }); // 69차 파티 (세 명까지)
   opts.push({ label: L.actTrade, act: () => tradeInvite(id, name) }); // 69차 거래
+  if (info.member && net.account() && myGuild && myGuild.role !== 'member' && info.gid === undefined) opts.push({ label: X222G[lang()].invite, act: () => guildInvite(id, info.name, name) }); // 222차 길드로 부르기 (길드장 · 간부)
   if (realm() === 'real' || realm() === 'hell') opts.push({ label: TRAIT_TX[lang()].pickBtn, danger: true, act: () => pickPeer(id, name) }); // 122차 소매치기
   opts.push({ label: L.act.force, danger: true, act: attack });
   if (info.member && net.account()) opts.push({ label: L.report, danger: true, act: () => reportMenu(info.name, x, y) });
@@ -19409,7 +19618,7 @@ function phoneCall(kind: 'first' | 'real' | 'hell' = 'first') {
   el.querySelector('span')!.textContent = L.ring;
   const ans = el.querySelector('.ans') as HTMLButtonElement, dec = el.querySelector('.dec') as HTMLButtonElement;
   ans.textContent = L.answer; dec.textContent = L.decline;
-  try { navigator.vibrate?.([300, 200, 300, 200, 300]); } catch { /* 무시 */ }
+  buzz([300, 200, 300, 200, 300]);
   ans.onclick = async () => {
     el.remove();
     busy = true;
@@ -19516,7 +19725,7 @@ function npcCall(who: 'goatking') {
   el.querySelector('span')!.textContent = L.ring;
   const ans = el.querySelector('.ans') as HTMLButtonElement, dec = el.querySelector('.dec') as HTMLButtonElement;
   ans.textContent = L.answer; dec.textContent = L.decline;
-  try { navigator.vibrate?.([300, 200, 300]); } catch { /* 무시 */ }
+  buzz([300, 200, 300]);
   ans.onclick = async () => {
     el.remove(); busy = true;
     dlg.open({ name, portrait: 'goat-king' });
@@ -19572,7 +19781,7 @@ function npcRing(dealCall = false) {
   el.querySelector('span')!.textContent = L.ring;
   const ans = el.querySelector('.ans') as HTMLButtonElement, dec = el.querySelector('.dec') as HTMLButtonElement;
   ans.textContent = L.answer; dec.textContent = L.decline;
-  try { navigator.vibrate?.([300, 200, 300]); } catch { /* 무시 */ }
+  buzz([300, 200, 300]);
   const gone = setTimeout(() => el.remove(), 25000); // 한참 안 받으면 끊긴다
   ans.onclick = async () => {
     clearTimeout(gone); el.remove(); busy = true;

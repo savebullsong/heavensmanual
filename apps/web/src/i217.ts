@@ -58,6 +58,8 @@ export const BODY_GYM_MIN = 3, BODY_LABOR_SEC = 1 / 24, BODY_RUN_SEC = 0.1, BODY
 
 export interface T217 {
   weakHit: string;
+  /** 222차: 약점을 맞힐 때 작은 글씨로 '무슨 약점' ({w} = weakName) — 대상 창의 약점 표도 같은 말 */
+  weakTag: string;
   gunMoveMiss: string;
   weakName: Record<Weak, string>;
   /** 도감 — 쓰러뜨린 수 · 약점 (30마리부터) */
@@ -87,6 +89,7 @@ export interface T217 {
 export const X217: Record<Lang, T217> = {
   ko: {
     weakHit: '약점!',
+    weakTag: '{w} 약점',
     gunMoveMiss: '흔들려서 빗나갔다',
     weakName: { arrow: '화살', blade: '날붙이', blunt: '둔기', fist: '맨주먹' },
     dexLine: '쓰러뜨린 수 {n}', dexWeak: '약점: {w}', dexLearn: '{name}의 약점을 알아냈다 — {w}에 무너진다.',
@@ -140,6 +143,7 @@ export const X217: Record<Lang, T217> = {
   },
   th: {
     weakHit: 'จุดอ่อน!',
+    weakTag: 'แพ้{w}',
     gunMoveMiss: 'มือสั่น กระสุนพลาด',
     weakName: { arrow: 'ธนู', blade: 'ของมีคม', blunt: 'ของทื่อ', fist: 'มือเปล่า' },
     dexLine: 'ล้มไปแล้ว {n} ตัว', dexWeak: 'จุดอ่อน: {w}', dexLearn: 'รู้จุดอ่อนของ {name} แล้ว — แพ้{w}',
@@ -193,6 +197,7 @@ export const X217: Record<Lang, T217> = {
   },
   en: {
     weakHit: 'Weak spot!',
+    weakTag: 'weak to {w}',
     gunMoveMiss: 'Shaky hands — missed',
     weakName: { arrow: 'arrows', blade: 'blades', blunt: 'blunt weapons', fist: 'bare fists' },
     dexLine: 'Felled {n}', dexWeak: 'Weakness: {w}', dexLearn: 'You have learned the weakness of {name} — it breaks to {w}.',

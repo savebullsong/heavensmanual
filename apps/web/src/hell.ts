@@ -267,8 +267,35 @@ export const GUARDS: Record<string, GuardDef> = {
     cols: { 1: '#8a6a50', 3: '#7a6448', 4: '#4a3a2a', 5: '#2a2018', 6: '#f0d890', 9: '#8a6a48', 10: '#b8a888', 12: '#e8d8a0', 13: '#6a4a2a', 14: '#8a7a64', 15: '#1a140e' },
     hp: 17800, dmg: [64, 86], atk: 1.0, speed: 0.6, special: 'push', // 15층: 14층 화덕지기보다 한 걸음 위
   },
-
+  // 222차: 마을이 없는 10 · 11 · 12층의 직원 전용 문 경비병 (그 층엔 마을 경비병이 없어 직원 문 앞이 비어 있었다 — 내려가는 길이 막혔던 것)
+  rotwarden: {
+    key: 'rotwarden', body: 'warden3', weapon: 'sealstaff',
+    name: { ko: '궁정 문지기', th: 'ผู้เฝ้าประตูวัง', en: 'Court Doorkeeper' },
+    line: { ko: '연회는 끝나지 않는다. 문지기의 근무도.', th: 'งานเลี้ยงไม่มีวันจบ เวรของคนเฝ้าประตูก็เช่นกัน', en: 'The feast never ends. Neither does the doorkeeper’s shift.' },
+    look: { ko: '곰팡이 핀 보랏빛 제복에 녹슨 금단추. 봉인 지팡이 끝에서 단내 섞인 썩은 냄새가 피어오른다. 장갑 낀 손가락이 쉬지 않고 열쇠 꾸러미를 센다.', th: 'เครื่องแบบสีม่วงขึ้นรา กระดุมทองขึ้นสนิม กลิ่นหวานเน่าลอยจากปลายไม้เท้าตราประทับ นิ้วในถุงมือนับพวงกุญแจไม่หยุด', en: 'A mildewed violet livery with rusted gilt buttons. A sweet, rotten smell rises from the tip of his seal staff. Gloved fingers never stop counting the key ring.' },
+    cols: { 1: '#4a2a3a', 3: '#2a1e26', 4: '#1a1418', 14: '#8a7a3a', 13: '#3a2418', 12: '#9ad04a', 6: '#c8f08a', 15: '#0e0a0c', 10: '#4a2a3a' },
+    hp: 11800, dmg: [46, 62], atk: 1.0, speed: 0.6, special: 'seal', // 10층: 9층 태엽 경비 바로 위
+  },
+  inkwarden: {
+    key: 'inkwarden', body: 'warden5', weapon: 'spear',
+    name: { ko: '서고 문지기', th: 'ผู้เฝ้าหอจดหมายเหตุ', en: 'Archive Doorkeeper' },
+    line: { ko: '이름을 묻지 마라. 여기선 이름부터 지워진다.', th: 'อย่าถามชื่อ ที่นี่ชื่อถูกลบก่อนอย่างอื่น', en: 'Don’t ask names. Here, names are the first thing erased.' },
+    look: { ko: '먹물에 절은 양피지 망토. 얼굴 대신 빈 대출 카드가 붙어 있다. 창대에는 지워진 이름들이 손톱으로 긁혀 있다.', th: 'เสื้อคลุมหนังแกะชุ่มหมึก แทนใบหน้ามีบัตรยืมว่างเปล่าติดอยู่ ด้ามหอกมีรอยเล็บขูดชื่อที่ถูกลบ', en: 'A parchment cloak soaked in ink. Where a face should be, a blank library card is pinned. Erased names are scratched into the spear shaft.' },
+    cols: { 1: '#d8ccb0', 3: '#2a2630', 4: '#1a1820', 5: '#0e0c10', 9: '#e8dcc0', 10: '#c8bca0', 14: '#3a3440', 13: '#5a4a3a', 7: '#a89878', 15: '#0e0c10' },
+    hp: 13000, dmg: [50, 68], atk: 1.0, speed: 0.6, special: 'seal', // 11층
+  },
+  throneguard: {
+    key: 'throneguard', body: 'shardknight', weapon: 'spear',
+    name: { ko: '황궁 근위', th: 'องครักษ์วังหลวง', en: 'Palace Guard' },
+    line: { ko: '황제가 없어도 근위는 선다. 그게 근위다.', th: 'ไม่มีจักรพรรดิ องครักษ์ก็ยังยืน นั่นแหละองครักษ์', en: 'Emperor or no emperor, the guard stands. That is what a guard is.' },
+    look: { ko: '금박이 벗겨진 판금 갑옷에 핏빛 망토. 투구 꼭대기의 왕관 장식만 뜯겨 나가 있다. 창끝이 늘 옥좌 쪽을 향한다.', th: 'เกราะเหล็กที่แผ่นทองหลุดลอก ผ้าคลุมสีเลือด มงกุฎประดับบนหมวกถูกดึงหลุดไป ปลายหอกหันไปทางบัลลังก์เสมอ', en: 'Plate armor with its gilt peeling, a blood-red cloak. Only the crown ornament on the helm has been torn away. The spear tip always points toward the throne.' },
+    cols: { 14: '#c8a040', 9: '#f4e0a0', 3: '#7a1e24', 4: '#4a1418', 12: '#ffd060', 15: '#1a1010', 6: '#ffd060' },
+    hp: 14200, dmg: [54, 74], atk: 1.0, speed: 0.6, special: 'push', // 12층
+  },
 };
+/** 222차: 직원 전용 문(14층은 우물) 경비병의 종류 — 그 층 경비병, 마을이 없는 10~12층은 따로 */
+const STAFF_GUARD: Record<number, string> = { 10: 'rotwarden', 11: 'inkwarden', 12: 'throneguard' };
+export function staffGuardKey(f: number): string | undefined { const g = (floorDef(f) as { guard?: string }).guard ?? STAFF_GUARD[f]; return g && GUARDS[g] ? g : undefined; }
 
 /** 괴물: 몸 + 색. 일반 괴물은 모두 무기를 든다. 16차부터 층마다 몸이 다르다:
  *  1층 잿빛 망자(곡괭이) · 불씨 망자(머리가 타오르는 숯 몸, 낙인 쇠) · 걷는 해골 · 문지기 야크 / 층주 아쉬갈(숯 바위 거인, 성문 빗장)
@@ -2107,7 +2134,7 @@ function flipNS(z: Zone): Zone {
     ...z, tiles, buildings, props, door: pt(z.door), spawn: pt(z.spawn), thin: flipArr(z.thin),
     hell: {
       ...h, rest: pt(h.rest), up, down: { i: wi + 1, j: wj + 2 }, boss: pt(h.boss), pashar: h.pashar ? pt(h.pashar) : undefined, talus: h.talus ? pt(h.talus) : undefined,
-      spawns: h.spawns.map(pr), staff: h.staff ? { ...h.staff, door: pt(h.staff.door) } as typeof h.staff : undefined, vista: undefined,
+      spawns: h.spawns.map(pr), staff: { i: wi + 1, j: wj + 2, door: { i: wi, j: wj + 2 } } /* 222차: 우물 경비병 — 우물 바로 앞 (치우거나 · 15층 층주가 쓰러져 우물이 열린 동안에만 뛰어내린다) */, vista: undefined,
       souls: h.souls.map(pt), vendors: h.vendors.map(pt), posts: h.posts.map(pr), villages: h.villages?.map(pt), safes: h.safes?.map(pt),
       region, hazard, deep: undefined, dark,
       gates: h.gates?.map((g) => ({ ...g, j: fj(g.j), a: pr(g.a), b: pr(g.b) })), giant: h.giant ? pt(h.giant) : undefined,

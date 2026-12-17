@@ -129,6 +129,9 @@ function groundKind(b: Building, face: Face, k: number, n: number, onSign: boole
   return 'lobby';
 }
 function groundKind0(b: Building, face: Face, k: number, n: number, onSign: boolean, r: () => number): string {
+  // 222차 간판 없는 철문(범죄조직 사무실): 가게 차양 · 유리 가게 없이 콘크리트 벽 · 옆면엔 내린 셔터만 — 맞붙은 앞 건물이 흐려지면
+  // 옆면에 그려져 있던 줄무늬 차양(그릴 때마다 주사위로 바뀌던 것)이 철문 오른쪽에 파라솔처럼 깨져 비쳤다
+  if (b.mafia) return face === 'L' ? 'wall' : k % 3 === 1 ? 'closed' : 'wall';
   if (b.cat === 'ujusae') return onSign && k === Math.floor(n / 2) ? 'wooddoor' : 'wood';
   const kd = kindOf(b);
   if (b.old) {
