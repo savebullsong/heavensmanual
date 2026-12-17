@@ -6392,11 +6392,13 @@ function noteGuild(m: net.GuildMine | null) {
   syncGuildBtn();
   guildPanelRefresh();
 }
-function refreshMyGuild() {
+function refreshMyGuild() { void refreshMyGuildNow(); }
+/** 서버에서 내 길드를 새로 받아 적어 둔 뒤에 끝난다 (가입 · 탈퇴 · 받아들이기 뒤 창을 그 결과로 다시 그리려고) */
+async function refreshMyGuildNow() {
   const a = net.account();
   guildUser = a?.username ?? ''; guildAt = Date.now();
   if (!a) { myGid = undefined; gMine = null; if (myGuild) { myGuild = null; net.guildPing(null, () => undefined); } syncGuildBtn(); return; }
-  void net.guildMine().then(noteGuild).catch(() => undefined);
+  try { noteGuild(await net.guildMine()); } catch { /* 무시 */ }
 }
 /** 길드 대화 받기 (신호가 왔거나 · 대화 탭이 열려 있거나 · 서버의 마지막 번호가 내 것보다 크다) */
 let gFetching = false;
@@ -6510,7 +6512,9 @@ function guildPanelRefresh() {
   if (!el) { guildPanelRedraw = null; return; }
   const tab = el.querySelector('.g-chat-tab') as HTMLElement | null;
   if (tab) { tab.hidden = !myGuild; const n = tab.querySelector('.g-on'); if (n) n.textContent = String(gOnlineList().length); }
-  if (!el.classList.contains('chat-on') && !document.activeElement?.closest('.guild-panel')) guildPanelRedraw?.();
+  // 글을 쓰는 중(입력 칸에 커서)일 때만 미룬다 — 예전엔 방금 누른 단추에 초점이 남아 있어도 미뤄서, '가입한다'를 눌러도 창이 그대로였다
+  const ae = document.activeElement as HTMLElement | null;
+  if (!el.classList.contains('chat-on') && !(ae && ae.closest('.guild-panel') && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA'))) guildPanelRedraw?.();
 }
 if (import.meta.env.DEV) (window as unknown as { __g222: unknown }).__g222 = { // 시험용: 서버 없이 길드 단추 · 창
   fake: (role: net.GuildRole = 'leader', reqs = 0) => {
@@ -6547,7 +6551,13 @@ async function openGuild(tab: GuildTab = guildTab) {
   const bMem = mk('members', X.tabMembers), bInv = mk('invite', X.tabInvite); mk('find', X.tabFind);
   let query = '', random = false, selMe = false;
   const note = (txt: string, cls = 'cage-note') => { const p = document.createElement('p'); p.className = cls; p.textContent = txt; list.appendChild(p); return p; };
-  const act = async (f: () => Promise<string>, done?: string) => { const r = await f(); if (r === 'ok') { if (done) toast(done, 'good'); } else toast(guildErrText(r)); refreshMyGuild(); void draw(); };
+  // 222차 후속: 서버의 새 결과를 받은 뒤에 다시 그린다 (예전 결과로 먼저 그려 '가입한다' · '탈퇴'를 눌러도 화면이 그대로였다)
+  let busy = false;
+  const act = async (f: () => Promise<string>, done?: string) => {
+    if (busy) return; busy = true;
+    try { const r = await f(); if (r === 'ok') { if (done) toast(done, 'good'); } else toast(guildErrText(r)); await refreshMyGuildNow(); } finally { busy = false; }
+    void draw();
+  };
   const draw = async () => {
     const my = ++guildDraw;
     const inG = !!myGuild, leader = myGuild?.role === 'leader';
@@ -6673,7 +6683,7 @@ async function openGuild(tab: GuildTab = guildTab) {
         const sm = document.createElement('small'); sm.textContent = X.gotInvBy.replace('{by}', v.by || '?').replace('{n}', String(v.members));
         tx.append(b, sm);
         const yes = document.createElement('button'); yes.className = 'g-mini primary'; yes.textContent = X.invYes;
-        yes.onclick = async () => { const r = await net.guildInviteAnswer(v.id, true); if (r === 'ok') { toast(X.invJoined.replace('{g}', v.name), 'good'); guildTab = 'chat'; } else toast(guildErrText(r)); refreshMyGuild(); };
+        yes.onclick = async () => { yes.disabled = no.disabled = true; await act(() => net.guildInviteAnswer(v.id, true), X.invJoined.replace('{g}', v.name)); if (myGuild) { guildTab = 'chat'; void draw(); } };
         const no = document.createElement('button'); no.className = 'g-mini'; no.textContent = X.invNo; no.onclick = () => act(() => net.guildInviteAnswer(v.id, false));
         row.append(drawEmblem(v.emblem, 32), tx, yes, no); list.appendChild(row);
       }
