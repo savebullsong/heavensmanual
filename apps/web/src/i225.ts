@@ -10,6 +10,8 @@ export interface T225 {
   famBond: string; famBondOff: string; famInst: string; famInstOff: string;
   respawnShared: string;
   stallNoHit: string; stallDown: string; stallOff: string; stallOuch: Record<'gate' | 'ration' | 'acubus', string[]>;
+  stallFar: string; stallKilled: string; stallKilledNoOwner: string; stallSomeone: string; stallWake: Record<'gate' | 'ration' | 'acubus', string[]>; stallCalm: Record<'gate' | 'ration' | 'acubus', string[]>;
+  bondRespawnBtn: string; bondRecOff: string; bondDeath: string;
   whUsage: string; whMenu: string; whTo: string; whFrom: string; whOff: string; whGuest: string; whSlow: string; whNoRoute: string; whSelf: string; whNoReply: string; whBad: string;
 }
 
@@ -30,6 +32,19 @@ export const X225: Record<Lang, T225> = {
       ration: ['배급표는 없다고!', '이 빵은 네 것이 아니야.', '아야, 장부가 찢어진다!', '줄 서서 사라니까!'],
       acubus: ['장사하는 날개를 치다니, 촌스럽게.', '값을 깎으려면 말로 해.', '흥, 깃털 하나 안 떨어진다.', '주인님께 이를 거야.'],
     },
+    stallFar: '닿지 않는다 — 그 권속 곁에 서야 칠 수 있다.',
+    stallKilled: '{by}이(가) {owner}의 권속 {m}을(를) 쓰러뜨렸다.', stallKilledNoOwner: '{by}이(가) 장사하던 권속 {m}을(를) 쓰러뜨렸다.', stallSomeone: '판매 권속',
+    stallWake: {
+      gate: ['문지기를 깨웠군. 후회할 거다.', '장사는 끝났다. 이제 지킨다.', '창은 팔지 않는다. 쓴다.'],
+      ration: ['줄도 안 서고 손부터?', '배급은 끝났어. 매만 남았지.', '장부에 네 이름을 적어 둘게.'],
+      acubus: ['어머, 손님이 아니었네.', '흠집 내면 값이 오르는 거 알아?', '날개 펴게 만들다니, 예의가 없구나.'],
+    },
+    stallCalm: {
+      gate: ['…다시 자리를 지킨다.', '물건은 아직 그대로다.'],
+      ration: ['어디까지 셌더라.', '자, 다시 장사.'],
+      acubus: ['머리가 다 헝클어졌잖아.', '다음 손님은 지갑부터 꺼내 줘.'],
+    },
+    bondRespawnBtn: '결속의 회당에서 깨어나기 ({n}층)', bondDeath: '쓰러졌다… 결속한 {name}이(가) 있는 {where}속죄의 회당에서 깨어난다.', bondRecOff: '결속의 부활로 층을 건넜다 — 이번 지옥 길의 기록은 남지 않는다.',
     whUsage: '귓속말: /귓속말 아이디 할 말  ·  답장: /r 할 말', whMenu: '귓속말', whTo: '→ {id}: {t}', whFrom: '{who}의 귓속말: {t}', whOff: '{id}에게 닿지 않았다 — 지금 접속해 있지 않다.', whGuest: '귓속말은 가입한 영혼끼리만 할 수 있다.',
     whSlow: '귓속말이 너무 잦다. 잠시 뒤에.', whNoRoute: '귓속말 길이 아직 열리지 않았다 — 서버에 이어진 뒤에 다시.', whSelf: '자기에게는 귓속말할 수 없다.', whNoReply: '답할 귓속말이 아직 없다.', whBad: '아이디 뒤에 할 말을 적어야 한다.',
   },
@@ -49,6 +64,19 @@ export const X225: Record<Lang, T225> = {
       ration: ['ไม่มีบัตรปันส่วนนะ!', 'ขนมปังนี่ไม่ใช่ของเจ้า', 'โอ๊ย สมุดบัญชีจะขาด!', 'บอกให้เข้าแถวซื้อไง!'],
       acubus: ['ตีปีกที่ค้าขายอยู่ บ้านนอกจริง', 'จะต่อราคาก็พูดดี ๆ', 'หึ ขนสักเส้นก็ไม่ร่วง', 'จะฟ้องนายท่าน'],
     },
+    stallFar: 'ไม่ถึง — ต้องยืนใกล้บริวารตัวนั้นจึงจะตีได้',
+    stallKilled: '{by} ล้ม {m} บริวารของ {owner} ลงแล้ว', stallKilledNoOwner: '{by} ล้มบริวารค้าขาย {m} ลงแล้ว', stallSomeone: 'บริวารค้าขาย',
+    stallWake: {
+      gate: ['ปลุกผู้เฝ้าประตูซะแล้ว จะเสียใจ', 'เลิกขายแล้ว ตอนนี้เฝ้าอย่างเดียว', 'หอกไม่ได้มีไว้ขาย มีไว้ใช้'],
+      ration: ['ไม่เข้าแถวแต่ลงมือก่อนเลยเหรอ', 'ปันส่วนหมดแล้ว เหลือแต่ไม้เรียว', 'จะจดชื่อเจ้าไว้ในบัญชี'],
+      acubus: ['อ้าว ไม่ใช่ลูกค้าหรอกเหรอ', 'รู้ไหม ทำรอยไว้ราคาขึ้นนะ', 'ทำให้ต้องกางปีก ไม่มีมารยาทเลย'],
+    },
+    stallCalm: {
+      gate: ['…กลับมาเฝ้าที่เดิม', 'ของยังอยู่ครบ'],
+      ration: ['นับถึงไหนแล้วนะ', 'เอาล่ะ ขายต่อ'],
+      acubus: ['ผมยุ่งหมดแล้ว', 'ลูกค้าคนต่อไป หยิบกระเป๋าเงินออกมาก่อนนะ'],
+    },
+    bondRespawnBtn: 'ตื่นที่หอไถ่บาปของพันธะ (ชั้น {n})', bondDeath: 'ล้มลงแล้ว… จะตื่นที่หอไถ่บาป{where}ที่ {name} คู่พันธะอยู่', bondRecOff: 'ข้ามชั้นด้วยการคืนชีพของพันธะ — การเดินทางในนรกรอบนี้จะไม่ถูกบันทึก',
     whUsage: 'กระซิบ: /w ไอดี ข้อความ  ·  ตอบ: /r ข้อความ', whMenu: 'กระซิบ', whTo: '→ {id}: {t}', whFrom: 'กระซิบจาก {who}: {t}', whOff: '{id} ไม่ได้ออนไลน์อยู่ตอนนี้', whGuest: 'กระซิบได้เฉพาะวิญญาณที่สมัครแล้ว',
     whSlow: 'กระซิบถี่เกินไป รอสักครู่', whNoRoute: 'ทางกระซิบยังไม่เปิด — ลองใหม่หลังเชื่อมเซิร์ฟเวอร์', whSelf: 'กระซิบถึงตัวเองไม่ได้', whNoReply: 'ยังไม่มีกระซิบให้ตอบ', whBad: 'ต้องเขียนข้อความหลังไอดี',
   },
@@ -68,6 +96,19 @@ export const X225: Record<Lang, T225> = {
       ration: ['No ration card, I said!', 'This bread isn\'t yours.', 'Ow — you\'ll tear the ledger!', 'Queue up and buy, like everyone!'],
       acubus: ['Striking a trading wing? How provincial.', 'Haggle with words, darling.', 'Hmph. Not one feather fell.', 'I\'m telling my master.'],
     },
+    stallFar: 'Out of reach — stand by that familiar to strike it.',
+    stallKilled: '{by} struck down {owner}\'s familiar {m}.', stallKilledNoOwner: '{by} struck down the trading familiar {m}.', stallSomeone: 'a trading familiar',
+    stallWake: {
+      gate: ['You woke a gatekeeper. You\'ll regret it.', 'Shop\'s closed. Now I guard.', 'The spear isn\'t for sale. It\'s for use.'],
+      ration: ['No queue, just fists?', 'Rations are over. Only the switch is left.', 'I\'m writing your name in the ledger.'],
+      acubus: ['Oh — not a customer after all.', 'Scratch me and the price goes up, you know.', 'Making me spread my wings? How rude.'],
+    },
+    stallCalm: {
+      gate: ['…Back to my post.', 'The goods are all still here.'],
+      ration: ['Where was I counting?', 'Right. Back to business.'],
+      acubus: ['My hair is a mess now.', 'Next customer: wallet first, please.'],
+    },
+    bondRespawnBtn: 'Wake at your bond\'s hall (floor {n})', bondDeath: 'You fell… you will wake in the {where}Hall of Atonement where your bond {name} stands.', bondRecOff: 'You crossed floors through your bond\'s revival — this hell run won\'t be recorded.',
     whUsage: 'Whisper: /w id message  ·  Reply: /r message', whMenu: 'Whisper', whTo: '→ {id}: {t}', whFrom: '{who} whispers: {t}', whOff: '{id} is not online right now.', whGuest: 'Only registered souls can whisper.',
     whSlow: 'Whispering too often. Wait a moment.', whNoRoute: 'The whisper route is not open yet — try again once connected to the server.', whSelf: 'You can\'t whisper to yourself.', whNoReply: 'No whisper to reply to yet.', whBad: 'Write your message after the id.',
   },

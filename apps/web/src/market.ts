@@ -63,13 +63,22 @@ export async function stallZone(zone: string): Promise<Stall[] | null> {
   const r = offCheck(await net.marketRpc('hm_stall_zone', { p_zone: zone }, false));
   return r.ok && Array.isArray(r.list) ? (r.list as unknown[]).map(normStall).filter((x): x is Stall => !!x) : null;
 }
-/** 225차 마을 밖에서 장사하는 남의 권속을 친다 — 체력은 서버가 센다. 'nohit' = 아직 서버에 없다 (장터 전체를 끄지 않는다) */
-let hitOff = false;
-export async function stallHit(id: number, dmg: number): Promise<{ ok: boolean; hp?: number; dead?: boolean; error?: string }> {
-  if (hitOff) return { ok: false, error: 'nohit' };
-  const r = await net.marketRpc('hm_stall_hit', { p_id: id, p_dmg: Math.max(1, Math.round(dmg)) });
-  if (r.error === 'off') { hitOff = true; return { ok: false, error: 'nohit' }; }
-  return { ok: !!r.ok, hp: typeof r.hp === 'number' ? r.hp : undefined, dead: !!r.dead, error: typeof r.error === 'string' ? r.error : undefined };
+/** 225차 마을 밖에서 장사하는 남의 권속을 친다 — 체력은 서버가 센다. 226차: 실시간 서버가 아는 내 자리로 '정말 곁에 있나'를 본다 (Vercel 함수 api/stallhit)
+ *  'nohit' = 아직 열리지 않았다 (DB 적용 전 · 함수가 없다) — 장터 전체를 끄지 않는다 */
+let hitOff = 0;
+export async function stallHit(id: number, dmg: number, reach: number): Promise<{ ok: boolean; hp?: number; dead?: boolean; by?: string; owner?: string; mname?: string; error?: string }> {
+  if (Date.now() < hitOff) return { ok: false, error: 'nohit' };
+  const a = net.account();
+  if (!a) return { ok: false, error: 'login' };
+  try {
+    const r = await fetch('/api/stallhit', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${a.token}` }, body: JSON.stringify({ id, dmg: Math.max(1, Math.round(dmg)), reach: Math.round(reach * 10) / 10 }), signal: AbortSignal.timeout(9000) });
+    if (r.status === 404 || r.status === 503) { hitOff = Date.now() + 60_000; return { ok: false, error: 'nohit' }; }
+    const d = (await r.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!d) return { ok: false, error: 'net' };
+    if (d.error === 'off' || d.error === 'config') { hitOff = Date.now() + 60_000; return { ok: false, error: 'nohit' }; }
+    const str = (v: unknown) => (typeof v === 'string' ? v.slice(0, 24) : undefined);
+    return { ok: !!d.ok, hp: typeof d.hp === 'number' ? d.hp : undefined, dead: !!d.dead, by: str(d.by), owner: str(d.owner), mname: str(d.mname), error: typeof d.error === 'string' ? d.error : undefined };
+  } catch { return { ok: false, error: 'net' }; }
 }
 export const stallBuy = async (id: number, qty: number, myName: string) => offCheck(await net.marketRpc('hm_stall_buy', { p_id: id, p_qty: qty, p_name: myName, p_nonce: nonce() }));
 

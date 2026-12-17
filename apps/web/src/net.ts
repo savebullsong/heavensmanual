@@ -713,6 +713,11 @@ export function sendTrade(p: Record<string, unknown>) { bsend('tr', { ...p, from
 let chatHook: ((from: string, text: string) => void) | null = null;
 export function setChatHook(f: (from: string, text: string) => void) { chatHook = f; }
 export function sendChat(text: string) { bsend('ch', { from: myId(), t: text.slice(0, 120) }); }
+// 226차: 마을 밖 판매 권속을 쓰러뜨렸다 — 같은 구역 사람들에게 (누가 쳤는지는 서버가 고쳐 쓴다)
+export interface StallKill { from: string; id: number; by: string; owner: string; m: string }
+let stallKillHook: ((k: StallKill) => void) | null = null;
+export function setStallKillHook(f: (k: StallKill) => void) { stallKillHook = f; }
+export function sendStallKill(k: Omit<StallKill, 'from'>) { bsend('sk', { from: myId(), id: k.id, by: k.by.slice(0, 24), owner: k.owner.slice(0, 24), m: k.m.slice(0, 24) }); }
 // ───────── 225차 방을 넘는 말: 귓속말 · 결속 (Colyseus 서버가 받을 사람에게만) ─────────
 export interface DmHooks { whisper(from: string, text: string, nick: string): void; whisperAck(ok: boolean, to: string, text: string, why: string): void; bond(from: string, p: Record<string, unknown>): void }
 let dmHooks: DmHooks | null = null;
@@ -1046,6 +1051,7 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
   ch.on('broadcast', { event: 'wh' }, ({ payload }) => dmFire('wh', payload)); // 225차 귓속말 (전령 방이 없을 때의 길)말
   ch.on('broadcast', { event: 'whr' }, ({ payload }) => dmFire('whr', payload));
   ch.on('broadcast', { event: 'bd' }, ({ payload }) => dmFire('bd', payload)); // 225차 결속
+  ch.on('broadcast', { event: 'sk' }, ({ payload }) => { if (payload?.from && payload.from !== id && Number(payload.id) > 0) stallKillHook?.({ from: String(payload.from), id: Number(payload.id), by: String(payload.by ?? '').slice(0, 24), owner: String(payload.owner ?? '').slice(0, 24), m: String(payload.m ?? '').slice(0, 24) }); }); // 226차
   ch.on('broadcast', { event: 'ch' }, ({ payload }) => { if (payload?.from && payload.from !== id && typeof payload.t === 'string') chatHook?.(String(payload.from), payload.t.slice(0, 120)); }); // 91차 채팅
   ch.on('broadcast', { event: 'mv' }, ({ payload }) => { if (payload?.h && ((payload.h === curHost && !isHost()) || fromSrv(payload.h)) && typeof payload === 'object') mob?.event?.(payload.h, payload as Record<string, unknown>); });
   let lastPos = '';

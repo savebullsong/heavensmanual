@@ -1593,7 +1593,7 @@ function worldFade(kind: 'hell' | 'heaven' | 'roof', long: boolean, text?: strin
 
 /** 42차: 죽은 뒤 건너가는 장면이 화면을 덮고 있으면, 다음 세계로 들어가는 쪽이 그것을 걷는다 */
 let passing: Passage | null = null;
-async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | 'shop' | 'resume' | 'teleport' | 'wash' | 'crusade' | 'nave' | 'naveOut' | 'naveUp' | 'lift' | 'shift', goat?: { reason: GkWhy; want: number } | null) {
+async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | 'shop' | 'resume' | 'teleport' | 'wash' | 'crusade' | 'nave' | 'naveOut' | 'naveUp' | 'lift' | 'shift' | 'bond', goat?: { reason: GkWhy; want: number } | null) {
   hellAreaLabel = null; // 44차: 새 층에선 구역 이름을 다시
   const upFromCh = net.channelNow(); // 213차: 떠나는 채널 번호 (열린 문으로 오르면 같은 번호로)
   const pass = passing;
@@ -2299,9 +2299,18 @@ const hooks: WorldHooks = {
   immig() { void immigration(); },
   promo(username) { promoTap(username); },
   stallMerc(id) { void stallMercTalk(id); }, // 223차 판매를 맡은 권속
-  async stallHit(id, dmg) { // 225차 마을 밖에서 장사하는 남의 권속을 친다 (체력은 서버가 센다)
-    const r = await stallHit(id, dmg), X = X225[lang()];
-    if (r.ok) { if (r.dead) setTimeout(() => void stallZoneSync(true), 2500); return { hp: r.hp, dead: r.dead }; }
+  async stallHit(id, dmg, reach) { // 225차 마을 밖에서 장사하는 남의 권속을 친다 (체력은 서버가 센다) · 226차 서버가 내 자리를 본다
+    const r = await stallHit(id, dmg, reach), X = X225[lang()];
+    if (r.ok) {
+      if (r.dead) { // 226차: 누가 누구의 권속을 쓰러뜨렸는지 — 나와 같은 구역 사람들에게
+        const by = r.by || myNick() || t().guestName, owner = r.owner || '', m = r.mname || '';
+        net.sendStallKill({ id, by, owner, m });
+        feed(stallKillLine(by, owner, m), 'party', 'evil');
+        setTimeout(() => void stallZoneSync(true), 2500);
+      }
+      return { hp: r.hp, dead: r.dead };
+    }
+    if (r.error === 'far' || r.error === 'zone' || r.error === 'where' || r.error === 'stale') { if (Date.now() - stallOffSaid > 4000) { stallOffSaid = Date.now(); toast(X.stallFar); } return { stop: 'far' }; }
     if (r.error === 'nohit') { if (Date.now() - stallOffSaid > 8000) { stallOffSaid = Date.now(); toast(X.stallOff); } return { stop: 'off' }; }
     if (r.error === 'gone') { void stallZoneSync(true); return { stop: 'gone' }; }
     if (r.error === 'safe' || r.error === 'mine') { toast(X.stallNoHit); return { stop: r.error }; }
@@ -5539,7 +5548,13 @@ function rec217(f: number, how: string, wasHell: boolean) {
   if (!wasHell || !r.trip) r.trip = { deep: f };
   const tr = r.trip;
   if (how === 'lift' || how === 'teleport' || how === 'wash') { if (how === 'lift' && tr.deep > f) setTimeout(() => toast(X.recLiftOff), 1600); r.trip = { deep: f }; return; } // 걸어 오른 길이 끊긴다 — 여기서 다시 센다
+  if (how === 'bond') { // 226차 결속의 부활로 위 · 아래층을 건넜다 — 이번 지옥 길(다시 들어오거나 엘리베이터 · 씻김으로 끊기기 전까지)의 기록은 남기지 않는다
+    tr.deep = Math.max(tr.deep, f);
+    if (!tr.aid) { tr.aid = true; setTimeout(() => toast(X225[lang()].bondRecOff), 2600); }
+    return;
+  }
   if (how === 'up' || how === 'naveUp') {
+    if (tr.aid) return; // 226차: 결속의 도움으로 건넌 길
     const n = tr.deep - f;
     if (n > 0 && n > (r.climb?.n ?? 0)) { r.climb = { a: tr.deep, b: f, n }; setTimeout(() => toast(X.recClimbNew.replace('{a}', String(tr.deep)).replace('{b}', String(f)).replace('{n}', String(n)), 'good'), 1800); }
     return;
@@ -11202,6 +11217,19 @@ function openBond(tab: BondTab = bondTab) {
 }
 /** 내 자리를 결속에게 (구역이 바뀌면 바로 · 아니면 15초마다) — 속죄의 회당 안이면 그 회당이 결속의 부활 장소 */
 let bondPosSig = '', bondPosAt = 0, stallOffSaid = 0;
+/** 226차 '백야가 흑월의 권속 엘라를 쓰러뜨렸다' (받침에 맞춘 조사) */
+function stallKillLine(by: string, owner: string, m: string) {
+  const X = X225[lang()], mm = m || X.stallSomeone;
+  let s0 = (owner ? X.stallKilled : X.stallKilledNoOwner).replace('{owner}', owner);
+  s0 = s0.replace('{by}이(가)', by + iGa(by)).replace('{by}', by).replace('{m}을(를)', mm + eulReul(mm)).replace('{m}', mm);
+  return s0;
+}
+net.setStallKillHook((k) => { // 같은 구역의 누군가가 판매 권속을 쓰러뜨렸다
+  const w = world?.stallMercFell(k.id);
+  const by = world?.remoteName(k.from) || k.by || '?';
+  feed(stallKillLine(by, w?.owner || k.owner, w?.name || k.m), 'party', 'evil');
+  setTimeout(() => void stallZoneSync(true), 2500);
+});
 function bondPosTick() {
   if (!bondNow()) { bondPosSig = ''; return; }
   const oz = outerZone(), it = world?.zone.interior;
@@ -11212,6 +11240,20 @@ function bondPosTick() {
   if (bondPosSend(pos)) { bondPosSig = sig; bondPosAt = Date.now(); }
 }
 setInterval(bondPosTick, 1500);
+/** 226차 결속의 부활 장소가 위 · 아래층에만 있다 → 그 층 (같은 층에 있으면 0 — bondAtone 이 맡는다 · 정벌 중 · 대회당 안쪽은 0) */
+function bondHop(): { f: number; name: string } | null {
+  const bd = bondNow();
+  if (!bd || !world || !inHell() || state.crusade || bondAtone()) return null;
+  const f = hellState().floor, me = net.myId();
+  for (const m of bd.members) {
+    if (m.id === me) continue;
+    const p = bondPosOf(m.id);
+    if (!p?.rs || Date.now() - p.at > 90_000 || Math.abs(p.f - f) !== 1 || p.rs.z !== `hell-${p.f}`) continue;
+    if (p.f < 1 || p.f > floorCap()) continue;
+    return { f: p.f, name: m.name };
+  }
+  return null;
+}
 /** 결속의 부활 장소: 같은 층에서 결속한 사람이 속죄의 회당 안에 있으면 그 회당 (90초 안에 받은 자리만) */
 function bondAtone(): { k: number; spot: [number, number]; name: string } | null {
   const bd = bondNow();
@@ -15313,7 +15355,7 @@ async function stallZoneSync(force = false) {
   const ls = await stallZone(zid);
   if (!ls || world !== w || w.zone.id !== zid) return;
   const me = net.account()?.username ?? '';
-  w.setStallMercs(ls.filter((s) => s.x != null && s.y != null && s.merc).map((s) => ({ id: s.id, x: s.x!, y: s.y!, kind: s.merc!, name: s.mname || X223[lang()].stallSub, text: stallBubble(s), mine: !!me && s.user === me, safe: s.safe, hp: s.hp })));
+  w.setStallMercs(ls.filter((s) => s.x != null && s.y != null && s.merc).map((s) => ({ id: s.id, x: s.x!, y: s.y!, kind: s.merc!, name: s.mname || X223[lang()].stallSub, text: stallBubble(s), mine: !!me && s.user === me, safe: s.safe, hp: s.hp, owner: s.seller })));
 }
 setInterval(() => { if (!document.hidden) void stallZoneSync(); }, 5_000);
 
@@ -15398,7 +15440,7 @@ function pickSell(o: { title: string; note?: string; fee?: boolean; vault?: bool
 }
 if (import.meta.env.DEV) (window as unknown as { __m223: unknown }).__m223 = { // 시험용: 서버 없이 장터 화면
   board: (key = 'meat', qty = 5, pb = 120) => { myStalls = [{ id: 1, kind: 'board', key, cage: inHell() ? 'hell' : 'real', qty, pb, cur: inHell() ? 'note' : 'cash', name: '', seller: myNick() || '나', user: net.account()?.username ?? 'me', safe: 0, hp: 1 }]; applyPromo(); },
-  mercs: () => { const w = world; if (!w) return; const t0 = w.playerTile(), p = { x: t0.i + 0.5, y: t0.j + 0.5 }; w.setStallMercs([{ id: 7, x: p.x + 2, y: p.y + 1, kind: 'acubus', name: '엘라', text: '🏷 고기 ×4 · 300닢', mine: false, safe: 2, hp: 1 }, { id: 8, x: p.x - 2, y: p.y + 2, kind: 'ration', name: '라티온', text: '🏷 붕대 ×12 · 80닢', mine: true, safe: 2, hp: 1 }]); },
+  mercs: () => { const w = world; if (!w) return; const t0 = w.playerTile(), p = { x: t0.i + 0.5, y: t0.j + 0.5 }; w.setStallMercs([{ id: 7, x: p.x + 2, y: p.y + 1, kind: 'acubus', name: '엘라', text: '🏷 고기 ×4 · 300닢', mine: false, safe: 2, hp: 1, owner: '흑월' }, { id: 8, x: p.x - 2, y: p.y + 2, kind: 'ration', name: '라티온', text: '🏷 붕대 ×12 · 80닢', mine: true, safe: 2, hp: 1, owner: '나' }]); },
   card: (key = 'meat') => { const el = document.createElement('div'); el.className = 'store-panel shop-menu stall-card'; el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><div class="menu-list"></div>`; panelAt(el); drawStallRow(el, el.querySelector('.menu-list') as HTMLElement, { id: 3, kind: 'board', key, cage: 'real', qty: 6, pb: 150, cur: 'cash', name: '', seller: '흑월', user: 'a1', safe: 0, hp: 1 }, () => void 0); },
   sell: () => pickSell({ title: X223[lang()].pickTitle, go: X223[lang()].go, confirm: async () => false }),
   cons: () => pickSell({ title: X223[lang()].consTitle.replace('{shop}', '노랑 상점'), go: X223[lang()].consBtn, fee: true, note: X223[lang()].consNote, confirm: async () => false }),
@@ -17173,7 +17215,12 @@ function showHellDeath(suicide: boolean | 'oremet' = false, why?: DeathWhy) {
     fineLine, // 222차: '은행에 맡긴 노전은 그대로다'는 지웠다
   ].filter(Boolean).join(' ');
   const btn = el.querySelector('button')!;
-  { const XD = X169d[lang()]; btn.textContent = deeper || rise ? XD.respawnAt.replace('{n}', String(deeper || rise)) : XD.respawn; } // 169차: 지옥은 '리스폰하기' (다른 층에서 깨어나면 그 층을 함께)
+  const hopTo = !deeper && !rise && !world?.zone.hell?.nave ? bondHop() : null, hop = hopTo?.f ?? 0; // 226차: 결속한 사람이 위 · 아래층 회당에 있으면 그 층으로
+  { const XD = X169d[lang()]; btn.textContent = deeper || rise ? XD.respawnAt.replace('{n}', String(deeper || rise)) : hop ? X225[lang()].bondRespawnBtn.replace('{n}', String(hop)) : XD.respawn; } // 169차: 지옥은 '리스폰하기' (다른 층에서 깨어나면 그 층을 함께)
+  { // 226차: 결속의 회당에서 깨어날 때는 '가까운 부활장소' 대신 그 사람 · 그 층을
+    const same = !deeper && !rise && !hop && !world?.zone.hell?.nave ? bondAtone() : null, who = hopTo?.name ?? same?.name;
+    if (who) { const c = el.querySelector('.cause')!, line = X225[lang()].bondDeath.replace('{where}', hop ? X225[lang()].hellFloor.replace('{f}', String(hop)) + ' ' : '').replace('{name}이(가)', who + iGa(who)).replace('{name}', who); c.textContent = (c.textContent ?? '').replace(L.hellDeath, line); }
+  }
   // 173차 부활의 기적: 그 자리에서 (층을 옮기는 죽음 · 대회당 안쪽은 빼고) — 떨군 노전 · 물건은 그대로 바닥에 (일어나 줍는다) · 용병도 함께
   if (!deeper && !rise && !world?.zone.hell?.nave && fOnline()) {
     deathWinEl = el;
@@ -17195,10 +17242,11 @@ function showHellDeath(suicide: boolean | 'oremet' = false, why?: DeathWhy) {
     { const k = state.mercOut; if (k && state.mercHp?.[k]?.dead && famDownLeft(k) <= 0) { mercSet(k, 1); save(state); } } // 173차: 용병은 나와 함께 일어선다 · 217차: 쓰러진 지 게임 여섯 시간이 지났을 때만
     if (deeper) { pullWarned = 0; enterHell(deeper, 'drop'); return; }
     if (rise) { sfx.blessing('rise'); enterHell(rise, 'wash'); return; }
+    if (hop && bondHop()?.f === hop) { void enterHell(hop, 'bond').then(() => { if (world && !reviveAtAtone()) { const v = world.nearestVillage(); world.placeNear(v.i, v.j, maxHp()); } renderHud(); }); return; } // 226차 결속의 회당 (위 · 아래층)
     // 145차: 찬송의 대회당 안쪽에서 쓰러졌으면 13층으로 나와 그 층 회당에서 깨어난다 (안쪽엔 회당이 없다)
     if (world.zone.hell?.nave) { void leaveNave('dead').then(() => { if (world && !reviveAtAtone()) { const v = world.nearestVillage(); world.placeNear(v.i, v.j, maxHp()); } renderHud(); }); return; }
     // 148차 시험: 죽은 자리에서 사제의 부활 캡슐이 마을(속죄의 회당)보다 가까우면 캡슐에서 깨어난다 (상점은 없지만 층주까지 다시 걷지 않는다)
-    if (reviveAtCapsule()) { renderHud(); return; }
+    if (!bondAtone() && reviveAtCapsule()) { renderHud(); return; } // 226차: 결속의 회당이 있으면 캡슐보다 그곳
     // 88차: 쓰러진 자리에서 가장 가까운 속죄의 회당에서 깨어난다 (부활 원 위 · 사제의 에틸라 샤워). 회당이 없는 곳이면 예전처럼 가까운 마을
     if (!reviveAtAtone()) { const v = world.nearestVillage(); world.placeNear(v.i, v.j, maxHp()); }
     renderHud();

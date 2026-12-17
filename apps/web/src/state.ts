@@ -55,7 +55,7 @@ export interface Save {
   /** 217차 위조 (Forgery): 고친 줄(단계 1~3) · 쓴 차례 수 · 세 후보를 정하는 씨앗 */
   forge?: { has: Partial<Record<import('./i217.ts').ForgeKey, number>>; spent: number; seed: number };
   /** 217차 기록: 환생 돌파(걸어 오른 가장 긴 길) · 지옥 정벌(가장 깊이) · 지금 지옥행의 걸어 오르기(가장 깊었던 층) */
-  recs?: { climb?: { a: number; b: number; n: number }; crusade?: number; trip?: { deep: number } };
+  recs?: { climb?: { a: number; b: number; n: number }; crusade?: number; trip?: { deep: number; aid?: boolean } }; // 226차 aid = 결속의 부활로 층을 건넌 길 (기록하지 않는다)
   /** 217차 도감: 괴물마다 쓰러뜨린 수 (내가 한 대라도 친 것) */
   dex?: Record<string, number>;
   /** 217차 쉬어 간 몸: 남은 덤 경험치 · 마지막으로 접속해 있던 때 */
