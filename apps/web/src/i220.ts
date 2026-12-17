@@ -21,10 +21,8 @@ export interface T220 {
   heavyNote: string;
   /** 층주가 근무 중일 때 직원 문: 공통 거절 · 층마다 거절(위층 번호 = 지금 층) · 층마다 싸움 대사 */
   staffNo: string[]; staffNoF: Record<number, string[]>; staffFightF: Record<number, string>;
-  optPersuade: string; optBribe: string; optFight: string; optLeave: string;
-  persuadeOk: string[]; persuadeNo: string[]; persuadeFight: string[];
-  bribeAsk: string; bribePay: string; bribeNo: string; bribeOk: string[]; bribeFight: string[]; bribePoor: string;
-  staffWin: string; staffCleared: string; staffLose: string; staffUseStairs: string;
+  optFight: string; optLeave: string;
+  staffWin: string; staffCleared: string; staffLose: string;
 }
 
 export const X220: Record<Lang, T220> = {
@@ -88,18 +86,10 @@ export const X220: Record<Lang, T220> = {
       14: '우물 바닥에 닿고 싶으면 먼저 바닥을 쳐 봐.',
       15: '여기서 더 내려갈 데는 없다. 땅속으로 박아 주지.',
     },
-    optPersuade: '직원 설득', optBribe: '직원 뇌물', optFight: '직원과 전투', optLeave: '그만둔다',
-    persuadeOk: ['…말이 통하는 영혼이군. 층주가 고개 돌리실 때 얼른 가.', '좋아, 오늘만이다. 아무도 못 본 거다.'],
-    persuadeNo: ['말은 잘하네. 그래도 안 돼.', '그런 얘긴 퇴근하고 해.'],
-    persuadeFight: ['말이 많다. 입부터 다물게 해 주지.', '설득? 주먹으로 들어 주마.', '층주 근무 시간에 떠드는 놈은 패도 된다고 배웠다.'],
-    bribeAsk: '{p}이면… 잠깐 눈을 감아 줄 수도 있지.', bribePay: '낸다 ({p})', bribeNo: '안 낸다',
-    bribeOk: ['못 본 걸로 하지. 빨리 가.', '고맙게 받지. 층주한텐 바람 소리였다고 하겠다.'],
-    bribeFight: ['뇌물? 감찰국에 넘기기 전에 혼쭐부터 내 주지.', '층주 앞에서 돈을 흔들어? 간이 부었군.', '돈은 시체에서 줍는 게 더 편하지.'],
-    bribePoor: '그 돈으론 눈꺼풀 하나도 안 움직인다.',
-    staffWin: '직원 둘이 쓰러졌다 — 아래층으로 내려가는 문이 비었다.',
-    staffCleared: '직원이 없는 틈 — 아래층으로 내려간다.',
+    optFight: '직원과 전투', optLeave: '그만둔다',
+    staffWin: '…직원 둘이 다 쓰러졌다. 직원 통로가 비었다.',
+    staffCleared: '직원이 없는 틈 — 직원 통로로 내려간다.',
     staffLose: '직원들에게 밀려났다. 층주의 근무는 계속된다.',
-    staffUseStairs: '직원들은 아직 쓰러져 있다 — 직원 통로 말고 아래층으로 내려가는 길로 가자.',
   },
   th: {
     wanted: {
@@ -161,18 +151,10 @@ export const X220: Record<Lang, T220> = {
       14: 'อยากถึงก้นบ่อ ต้องตกถึงก้นก่อน',
       15: 'ไม่มีที่ให้ลงต่อแล้ว จะตอกลงดินให้',
     },
-    optPersuade: 'เกลี้ยกล่อมพนักงาน', optBribe: 'ติดสินบนพนักงาน', optFight: 'สู้กับพนักงาน', optLeave: 'เลิก',
-    persuadeOk: ['…วิญญาณที่คุยรู้เรื่อง ตอนเจ้าชั้นหันหน้าไปก็รีบไป', 'ได้ วันนี้วันเดียว ไม่มีใครเห็น'],
-    persuadeNo: ['พูดเก่งนะ แต่ไม่ได้', 'เรื่องแบบนั้นเอาไว้คุยหลังเลิกงาน'],
-    persuadeFight: ['พูดมาก จะปิดปากให้ก่อน', 'เกลี้ยกล่อม? ฟังด้วยกำปั้นแล้วกัน', 'สอนมาว่าใครพูดมากเวลาเจ้าชั้นทำงาน ตีได้'],
-    bribeAsk: '{p} ละก็… หลับตาให้สักครู่ได้', bribePay: 'จ่าย ({p})', bribeNo: 'ไม่จ่าย',
-    bribeOk: ['ถือว่าไม่เห็น รีบไป', 'ขอบคุณ จะบอกเจ้าชั้นว่าเป็นเสียงลม'],
-    bribeFight: ['สินบน? ก่อนส่งให้สำนักตรวจการ ขอสั่งสอนก่อน', 'โบกเงินต่อหน้าเจ้าชั้น? ใจกล้านัก', 'เก็บเงินจากศพง่ายกว่า'],
-    bribePoor: 'เงินแค่นั้นเปลือกตายังไม่ขยับ',
-    staffWin: 'พนักงานทั้งสองล้มลง — ประตูลงชั้นล่างว่างแล้ว',
-    staffCleared: 'ไม่มีพนักงานเฝ้า — ลงชั้นล่าง',
+    optFight: 'สู้กับพนักงาน', optLeave: 'เลิก',
+    staffWin: '…พนักงานทั้งสองล้มหมดแล้ว ทางพนักงานว่าง',
+    staffCleared: 'ไม่มีพนักงานเฝ้า — ลงทางพนักงาน',
     staffLose: 'ถูกพนักงานผลักออกมา เจ้าชั้นยังทำงานต่อ',
-    staffUseStairs: 'พนักงานยังนอนอยู่ — ไม่ต้องใช้ทางพนักงาน ไปทางลงชั้นล่างเลย',
   },
   en: {
     wanted: {
@@ -234,17 +216,9 @@ export const X220: Record<Lang, T220> = {
       14: 'Want to touch the bottom of the well? Hit rock bottom first.',
       15: 'There’s nowhere lower. I’ll drive you into the ground.',
     },
-    optPersuade: 'Talk the staff round', optBribe: 'Bribe the staff', optFight: 'Fight the staff', optLeave: 'Give up',
-    persuadeOk: ['…a soul who listens. Go while the floor lord looks away.', 'Fine, today only. Nobody saw anything.'],
-    persuadeNo: ['Nice speech. Still no.', 'Save that talk for after my shift.'],
-    persuadeFight: ['Too much talk. I’ll shut your mouth first.', 'Persuade me? I’ll listen with my fists.', 'I was taught you can beat anyone chattering during the floor lord’s shift.'],
-    bribeAsk: 'For {p}… I might close my eyes a moment.', bribePay: 'Pay ({p})', bribeNo: 'Don’t pay',
-    bribeOk: ['Didn’t see you. Go quickly.', 'Much obliged. I’ll tell the floor lord it was the wind.'],
-    bribeFight: ['A bribe? You get a lesson before the Inspectorate gets you.', 'Waving money in front of the floor lord? Bold.', 'Easier to take the money off a corpse.'],
-    bribePoor: 'That much won’t move an eyelid.',
-    staffWin: 'Both staff are down — the way to the floor below is clear.',
-    staffCleared: 'No staff at the door — going down.',
+    optFight: 'Fight the staff', optLeave: 'Give up',
+    staffWin: '…Both staff are down. The staff passage is clear.',
+    staffCleared: 'No staff at the door — down the staff passage.',
     staffLose: 'The staff pushed you back. The floor lord’s shift goes on.',
-    staffUseStairs: 'The staff are still down — skip the staff passage and take the way down.',
   },
 };

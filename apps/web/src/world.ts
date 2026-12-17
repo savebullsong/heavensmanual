@@ -68,6 +68,7 @@ import { X217, WEEK_ARMOR, FORGE_FX, type ForgeKey } from './i217.ts';
 import { X218 } from './i218.ts';
 import { X219 } from './i219.ts';
 import { X220 } from './i220.ts';
+import { X221 } from './i221.ts';
 import { X130 } from './i130.ts';
 import { X131 } from './i131.ts';
 import { X173, MERC_SHARE, RISE_GUARD, mercHpOf, famPw, FAM_HP_OWNER, type MercKind } from './feather173.ts';
@@ -374,6 +375,8 @@ export function evilNameColor(ev = 0): string {
 }
 /** 42차: t = 가는 곳(길의 끝), v = 걷는 빠르기 — 위치를 0.2초마다 보내지 않고 목적지만 보낸다 (받는 쪽이 길을 찾아 걷게 한다) */
 /** 방장이 알리는 몹 생김새 (descOf) */
+/** 52차 · 78차 · 116차 덮고 쉬는 담요 더미 (내 것 · 221차: 남의 것도) */
+type CampV = { c: Container; body: Graphics; glow: Graphics; puffs: { g: Graphics; t: number; x: number }[]; t: number; puffT: number; lie?: boolean };
 type MobDescIn = { i: number; k: string; l: Look; w: string | null; ar: string[]; s: number; hp: number; m?: string; fb?: string; g?: Walker['gang']; wk?: Walker['weak']; t?: Walker['tour']; c?: Civ; mo?: number; x: number; y: number; sp?: number; rd?: number; gd?: string; po?: number; rf?: number; tu?: number; fa?: number; fs?: number; mu?: Walker['muay']; bt?: number; /** 서버: 직원 문 경비병 · 붙는 중 · 인시토르 · 덤비기 전 */ sg?: number; du?: number; ins?: number; uh?: number; /** 163차 파리 여기사 · 복면 */ fr?: string; /** 169차 서버의 화난 택시 기사 */ cab?: number; /** 220차 도우러 온 다른 층의 층주(그 층) · 군단병 */ hb?: number; lg?: number };
 /** 212차: 악마 · 적의 휘두르는 소리 · 맞히는 소리 크기 (나 · 권속 = 1) */
 const FOE_SWING_VOL = 0.55, FOE_HIT_VOL = 0.72;
@@ -387,7 +390,7 @@ const SOULRUN = new Map<number, SoulRun>();
 export function soulRunOf(floor: number) { return SOULRUN.get(floor) ?? null; }
 /** 목격자: 계단 대기소에서 이만큼(칸) 안에 들어선 사람 */
 const SOUL_WITNESS = 16;
-export interface NetPos { x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; /** 214차 춤추는 중 (안무의 씨앗) — 남의 화면에서도 같은 춤 */ dn?: number; /** 186차 엘리베이터 이용권: 승강기 자리 [i, j, 단계(0 내려옴 · 1 기다림 · 2 탐 · 3 그냥 감 · 4 내림)] — 남의 화면에도 승강기가 보인다 */ lf?: [number, number, number]; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 213차 공격 필드(건물 밖 · 안전한 곳 밖)에 서 있다 — 망이 끊기면 서버가 몸을 2분 남긴다 */ fz?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) */ st?: 'sit' | 'lotus' | 'doze'; /** 174차 곁의 깃털 용병 [종류 0·1·2, x, y(반 칸), 방향, 체력 %, 쓰러짐 1, 휘두른 수 %100] · 이름 */ /** 183차: 서버 괴물이 권속도 노린다 — 이 기기가 권속 맞음('mx' f)을 안다 (옛 기기에 권속 맞음이 주인 맞음으로 가지 않게) */ fa?: 1; mc?: [number, number, number, number, number, number, number]; mn?: string }
+export interface NetPos { x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; /** 214차 춤추는 중 (안무의 씨앗) — 남의 화면에서도 같은 춤 */ dn?: number; /** 186차 엘리베이터 이용권: 승강기 자리 [i, j, 단계(0 내려옴 · 1 기다림 · 2 탐 · 3 그냥 감 · 4 내림)] — 남의 화면에도 승강기가 보인다 */ lf?: [number, number, number]; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 213차 공격 필드(건물 밖 · 안전한 곳 밖)에 서 있다 — 망이 끊기면 서버가 몸을 2분 남긴다 */ fz?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) */ st?: 'sit' | 'lotus' | 'doze'; /** 174차 곁의 깃털 용병 [종류 0·1·2, x, y(반 칸), 방향, 체력 %, 쓰러짐 1, 휘두른 수 %100] · 이름 */ /** 183차: 서버 괴물이 권속도 노린다 — 이 기기가 권속 맞음('mx' f)을 안다 (옛 기기에 권속 맞음이 주인 맞음으로 가지 않게) */ fa?: 1; mc?: [number, number, number, number, number, number, number]; mn?: string; /** 221차: 담요 · 망토를 덮고 쉰다 [천 색, 누웠다(현실 노숙) 1, 신문지 1] — 남의 화면에도 그 담요 더미로 */ cp?: [number, number, number] }
 interface Walker {
   /** 183차 어그로: 적마다 쌓인 위협 · 다시 셀 때까지 (hell.ts AGGRO — 서버 HellSim과 같은 규칙) */
   thr?: Map<Walker, number>; thrT?: number;
@@ -590,6 +593,8 @@ interface Walker {
   helperOf?: number; legion?: boolean; hardDmg?: [number, number]; staffExtra?: boolean;
   /** 220차: 지금 폭약에 맞는 중 (이 한 대로 쓰러지면 전리품도 함께 터진다 — 이 기기의 악마) */
   boomHit?: boolean;
+  /** 221차: 남이 덮고 쉬는 담요 더미 (그 사람이 알린 cp) */
+  campV?: CampV; campSig?: string;
   duel?: boolean; // 93차: 내려가려고 경비병과 붙는 중
   warnGate?: boolean; // 93차: 닫힌 위층 문을 넘으려는 이를 막아선 문지기
   flock?: boolean; // 93차: 위층 문이 열려 우르르 올라가는 영혼
@@ -1081,6 +1086,9 @@ export interface WorldHooks {
   staffDuel?(won: boolean, hard?: boolean): void;
   /** 220차 밀수품: 수배됐다(왜) · 수배 중인가 · 소란도 · 곁의 파티원 아이디 · 폭발로 전리품이 탔다 */
   wanted?(why: string): void;
+  /** 221차: 아래층 문이 열렸다 (이 층의 내려가는 길 — 그 문이 닫히는 때) · 직원 문을 눌렀다 (치운 뒤면 main이 내려보낸다 → true) */
+  lowerGate?(until: number, join: boolean): void;
+  staffPass?(): boolean;
   wantedNow?(): boolean;
   noise?(lv: number): void;
   partyMates?(): string[];
@@ -4555,7 +4563,9 @@ export class WorldScene {
   /** 48차: 한 시간에 한 번 황색날개가 날아와 곁에 내린다 (따라다니던 중이면 그 자리에서) */
   /** 52차 등 칸 쉬기 → 78차: 앉아서 망토 · 판초 · 담요를 머리까지 뒤집어쓴다 — 캐릭터는 담요에 가려 보이지 않고(갑옷을 벗은 듯 보이던 것),
    *  담요가 숨 쉬듯 들썩이고 김이 피어오른다 (몸을 데우는 중). 피가 더 빨리 찬다 (움직이거나 싸움이 붙으면 일어난다) */
-  private camp: { c: Container; body: Graphics; glow: Graphics; puffs: { g: Graphics; t: number; x: number }[]; t: number; puffT: number; lie?: boolean } | null = null;
+  private camp: CampV | null = null;
+  /** 221차: 덮은 것 (남에게 알린다) — [색, 누웠다, 신문지] */
+  private campNet: [number, number, number] | null = null;
   campStart(color: number, paper = false): 'ok' | 'fight' | 'here' {
     // 116차 현실의 노숙: 담요 · 신문지 망토 · 외투를 덮고 누워서 잔다 (실내도 된다 · 우주새 안은 가게 장면이라 여기 오지 않는다)
     const lie = this.realm === 'real';
@@ -4564,7 +4574,14 @@ export class WorldScene {
     const p = this.player;
     p.path = []; p.target = null;
     this.endRestSit();
-    if (lie) { this.camp = this.lieDown(color, paper); p.sprite.visible = false; return 'ok'; }
+    this.campNet = [color & 0xffffff, lie ? 1 : 0, paper ? 1 : 0];
+    if (lie) { this.camp = this.lieDown(color, paper, p); p.sprite.visible = false; return 'ok'; }
+    this.camp = this.sitCamp(color, p);
+    p.sprite.visible = false;
+    return 'ok';
+  }
+  /** 78차 앉아서 머리까지 뒤집어쓴 담요 더미 — 221차: 남의 몸에도 (그 사람의 자리에) */
+  private sitCamp(color: number, at: Walker): CampV {
     const c = new Container(); c.eventMode = 'none';
     const shade = (k: number) => { const r = (color >> 16) & 255, g0 = (color >> 8) & 255, b = color & 255, f = (v: number) => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))); return (f(r) << 16) | (f(g0) << 8) | f(b); };
     const D = shade(-0.42), DD = shade(-0.6), H = shade(0.22), HH = shade(0.4);
@@ -4589,17 +4606,14 @@ export class WorldScene {
     // 담요 틈으로 보이는 어둠 (얼굴 자리)
     body.ellipse(-1, -37, 3.4, 2.4).fill({ color: 0x120c08, alpha: 0.8 });
     c.addChild(glow, body);
-    const [x, y] = iso(p.x, p.y);
-    c.position.set(x, y + 2); c.zIndex = p.x + p.y + 0.02;
+    const [x, y] = iso(at.x, at.y);
+    c.position.set(x, y + 2); c.zIndex = at.x + at.y + 0.02;
     this.objects.addChild(c);
-    this.camp = { c, body, glow, puffs: [], t: 0, puffT: 0.4 };
-    p.sprite.visible = false;
-    return 'ok';
+    return { c, body, glow, puffs: [], t: 0, puffT: 0.4 };
   }
   /** 숨 쉬듯 들썩임 · 피어오르는 김 · 일렁이는 온기 */
   /** 116차: 담요를 덮고 누운 사람 — 발치부터 어깨까지 덮고, 베개 쪽으로 머리와 머리칼이 보인다. 숨 쉴 때 이불이 들썩이고 Z가 떠오른다 */
-  private lieDown(color: number, paper: boolean): { c: Container; body: Graphics; glow: Graphics; puffs: { g: Graphics; t: number; x: number }[]; t: number; puffT: number; lie?: boolean } {
-    const p = this.player;
+  private lieDown(color: number, paper: boolean, p: Walker): CampV {
     const shade = (k: number) => { const r = (color >> 16) & 255, g0 = (color >> 8) & 255, b = color & 255, f = (v: number) => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))); return (f(r) << 16) | (f(g0) << 8) | f(b); };
     const D = shade(-0.38), DD = shade(-0.58), H = shade(0.25);
     const skin = parseInt((SKIN_COLORS[p.look.skin] ?? SKIN_COLORS[0]).slice(1), 16), hair = parseInt((HAIR_COLORS[p.look.hairColor] ?? HAIR_COLORS[0]).slice(1), 16);
@@ -4632,11 +4646,37 @@ export class WorldScene {
   }
   private updateCamp(dt: number) {
     const cp = this.camp; if (!cp) return;
-    cp.t += dt;
     this.player.sprite.visible = false;
+    if (cp.lie) this.roughTalk(dt); // 198차: 지나가던 사람이 한마디
+    this.animCamp(cp, dt);
+  }
+  /** 221차: 남이 덮고 쉬는 담요 더미 — 알린 대로 짓고 · 허물고 · 그 사람 자리에서 숨 쉬게 */
+  private remoteCamp(r: Walker, cp: [number, number, number] | undefined) {
+    const sig = cp ? cp.join(',') : '';
+    if (sig === (r.campSig ?? '')) return;
+    if (r.campV && !r.campV.c.destroyed) r.campV.c.destroy({ children: true });
+    r.campV = undefined; r.campSig = sig;
+    if (!cp) { if (!r.sprite.destroyed && r.down <= 0) r.sprite.visible = true; return; }
+    const color = Math.max(0, Math.min(0xffffff, Math.round(Number(cp[0]) || 0x8a5a4a)));
+    r.campV = cp[1] ? this.lieDown(color, !!cp[2], r) : this.sitCamp(color, r);
+    r.sprite.visible = false;
+  }
+  private updateRemoteCamps(dt: number) {
+    for (const r of this.walkers) {
+      const v = r.campV;
+      if (!v || r.kind !== 'remote') continue;
+      if (r.sprite.destroyed || v.c.destroyed) { if (!v.c.destroyed) v.c.destroy({ children: true }); r.campV = undefined; r.campSig = ''; continue; }
+      r.sprite.visible = false;
+      const [x, y] = iso(r.x, r.y);
+      v.c.position.set(x, y + (v.lie ? 1 : 2)); v.c.zIndex = r.x + r.y + 0.02;
+      this.animCamp(v, dt);
+    }
+  }
+  /** 숨 쉬듯 들썩임 · 피어오르는 김 (앉은 담요) · 떠오르는 Z (누운 노숙) */
+  private animCamp(cp: CampV, dt: number) {
+    cp.t += dt;
     if (cp.lie) { // 116차: 누워 자는 숨결 · 떠오르는 Z
       cp.body.scale.set(1, 1 + Math.sin(cp.t * 1.3) * 0.02);
-      this.roughTalk(dt); // 198차: 지나가던 사람이 한마디
       cp.puffT -= dt;
       if (cp.puffT <= 0 && cp.puffs.length < 3) {
         cp.puffT = 1.4 + Math.random() * 0.8;
@@ -4695,7 +4735,7 @@ export class WorldScene {
   }
   campStop() {
     if (!this.camp) return;
-    this.camp.c.destroy({ children: true }); this.camp = null;
+    this.camp.c.destroy({ children: true }); this.camp = null; this.campNet = null;
     if (!this.working?.on && !this.dead) this.player.sprite.visible = true;
   }
   get camping() { return !!this.camp; }
@@ -7744,6 +7784,7 @@ export class WorldScene {
     if (ev.e === 'lp' && Array.isArray(ev.l)) { const l = (ev.l as Record<string, unknown>[]).map((q) => ({ id: Number(q.id), x: Number(q.x) / 100, y: Number(q.y) / 100, o: String(q.o ?? ''), c: q.c ? Math.max(0, Math.min(1e7, Number(q.c))) : undefined, n: Number(q.n) ? 1 : 0, i: typeof q.i === 'string' ? q.i : undefined, ...(q.s ? { s: 1 as const } : {}), ...(q.r ? { r: 1 as const } : {}), ...(q.sv && this.srvFrom(host) ? { sv: 1 as const } : {}), ...(typeof q.b === 'string' ? { b: q.b.slice(0, 40), k: String(q.k ?? '').slice(0, 60) } : {}) })).filter((q) => Number.isFinite(q.id) && Number.isFinite(q.x) && (q.c || (q.i && ITEMS.some((it) => it.key === q.i)))); this.placePiles(l, Math.max(30, Math.min(900, Number(ev.life) || 180))); return; }
     if (ev.e === 'lt') { this.lootTaken(Number(ev.id), String(ev.by ?? '')); return; }
     if (ev.e === 'say' && this.srvFrom(host)) { this.srvSay(m, String(ev.k ?? ''), ev); return; } // 144차 4-2: 서버 몹의 한마디
+    if (this.srvFrom(host) && ev.e === 'lgo') { this.lowerGateSet(Number(ev.u) || 0, true); return; } // 221차: 아래층 층주가 쓰러져 문이 열렸다 — 이 층의 내려가는 길
     if (this.srvFrom(host) && ev.e === 'wtd') { if (ev.to === this.myNetId && this.zone.hell) this.hooks.wanted?.(String(ev.why ?? 'guard').slice(0, 8)); return; } // 220차 감찰국 수배
     if (this.srvFrom(host) && ev.e === 'bml') { const x = Number(ev.x) / 100, y = Number(ev.y) / 100; if (Number.isFinite(x) && Number.isFinite(y) && Math.hypot(this.player.x - x, this.player.y - y) < 16) { this.burst(x, y, 0x8a7a6a, 18); this.float({ x, y } as Walker, X220[lang()].boomLoot, '#d8b894'); } return; } // 220차 폭발한 전리품
     if (this.srvFrom(host) && (ev.e === 'gs' || ev.e === 'gw' || ev.e === 'mask' || ev.e === 'mpull' || ev.e === 'jw' || ev.e === 'jdn' || ev.e === 'tqs' || ev.e === 'sgw' || ev.e === 'insd' || ev.e === 'insu')) { this.srvBossEv(m, ev); return; }
@@ -13654,6 +13695,85 @@ export class WorldScene {
       g.moveTo(ax, ay).lineTo(bx, by).stroke({ color: 0xf2d48a, width: 1.6, alpha: Math.min(0.85, a * 1.6), cap: 'round' });
     }
   }
+  // ───── 221차 아래층 층주가 쓰러져 문이 열린 동안 — 이 층의 내려가는 길(남쪽 끝 계단)이 열리고 빛난다 ─────
+  private lowerGateAt = 0;
+  private downGlow: { ground: Graphics; air: Graphics; label: Text; pts: [number, number][]; acc: number; sec: number; born: number } | null = null;
+  /** 아래층 문이 닫히는 때 (지금 열려 있지 않으면 0) */
+  lowerGateUntil(): number { return this.lowerGateAt > Date.now() ? this.lowerGateAt : 0; }
+  /** 서버(lgo) · 내가 본 것(아래층 층주를 쓰러뜨리고 올라왔다)으로 — 새로 열렸으면 main에 알린다 */
+  lowerGateSet(u: number, tell: boolean) {
+    const now = Date.now();
+    if (!(u > now) || u > now + 20 * 60_000 || u <= this.lowerGateAt) return;
+    const fresh = this.lowerGateAt <= now;
+    this.lowerGateAt = u;
+    if (fresh && tell && this.zone.hell && !this.zone.interior && this.zone.hell.staff) this.hooks.lowerGate?.(u, this.time < 8); // 들어서자마자면 '이미 열려 있다'
+  }
+  /** 남쪽 끝 계단 구덩이에서 빛기둥 · 불티가 솟고, 대기소에서 계단 머리까지 아래로 흐르는 빛 화살 · 남은 시간 */
+  private updateDownGlow(dt: number) {
+    const h = this.zone.hell;
+    const open = !!h && !this.zone.interior && !!h.staff && !h.nave && this.lowerGateAt > Date.now();
+    if (!open) { if (this.downGlow) { this.downGlow.ground.destroy(); this.downGlow.air.destroy(); this.downGlow.label.destroy(); this.downGlow = null; } return; }
+    const D = h.down;
+    if (!this.downGlow || this.downGlow.ground.destroyed) {
+      const sd = h.safes?.find((q) => q.kind === 'stairDown');
+      const a = this.nearestWalkable(sd ? sd.i : D.i, sd ? sd.j - Math.max(2, sd.r - 1) : D.j - 7) ?? [D.i, D.j - 7];
+      const b = this.nearestWalkable(D.i, D.j) ?? [D.i, D.j];
+      const path = findPath(this.zone, a[0], a[1], b[0], b[1]) ?? [];
+      const pts: [number, number][] = [[a[0], a[1]], ...path.map(([i, j]) => [i, j] as [number, number])];
+      const ground = new Graphics(); ground.blendMode = 'add'; ground.zIndex = 0.62; ground.eventMode = 'none';
+      const air = new Graphics(); air.blendMode = 'add'; air.zIndex = D.i + D.j + 8; air.eventMode = 'none';
+      const label = this.crisp(new Text({ text: '', style: { fontFamily: 'system-ui, sans-serif', fontSize: 13, fontWeight: '800', fill: '#ffe6b0', stroke: { color: '#1a0c06', width: 4 }, letterSpacing: 0.5 } }));
+      label.anchor.set(0.5, 1); label.zIndex = 1e6 - 4; label.eventMode = 'none';
+      this.objects.addChild(ground, air, label);
+      this.downGlow = { ground, air, label, pts, acc: 1, sec: -1, born: this.time };
+    }
+    const dg = this.downGlow;
+    dg.acc += dt;
+    if (dg.acc < 1 / 30) return;
+    dg.acc = 0;
+    const T = this.time, age = T - dg.born, rise = Math.min(1, age / 1.2); // 처음 열린 순간: 아래에서부터 1.2초에 걸쳐 차오른다
+    const [cx, cy] = iso(D.i + 0.5, D.j + 2.2); // 구덩이 입 가운데
+    // ① 땅: 대기소에서 계단 머리까지 — 아래(남)로 흐르는 빛 화살 ▼
+    const g = dg.ground; g.clear();
+    const n = dg.pts.length;
+    dg.pts.forEach(([i, j], k) => {
+      const [x, y] = iso(i + 0.5, j + 0.5);
+      const flow = (T * 2.2 - k * 0.55) % 1; const pulse = Math.max(0, 1 - Math.abs(flow - 0.5) * 3);
+      const near = 0.55 + 0.45 * (k / Math.max(1, n - 1)); // 계단에 가까울수록 밝게
+      g.ellipse(x, y, 26, 12).fill({ color: 0xffb456, alpha: (0.2 + 0.18 * pulse) * near * rise });
+      g.ellipse(x, y, 11, 5).fill({ color: 0xfff0c8, alpha: (0.18 + 0.3 * pulse) * near * rise });
+      if (k + 1 < n) { // 다음 칸 쪽을 가리키는 갈매기 표 (흐르며 밝아졌다 어두워진다)
+        const [nx, ny] = iso(dg.pts[k + 1][0] + 0.5, dg.pts[k + 1][1] + 0.5), dx = nx - x, dy = ny - y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, px = -uy, py = ux;
+        const tip: [number, number] = [x + ux * 7, y + uy * 7], s = 9;
+        g.moveTo(tip[0] - ux * s + px * s * 0.9, tip[1] - uy * s + py * s * 0.9).lineTo(tip[0], tip[1]).lineTo(tip[0] - ux * s - px * s * 0.9, tip[1] - uy * s - py * s * 0.9).stroke({ color: 0xffd080, width: 5, alpha: (0.15 + 0.3 * pulse) * near * rise, cap: 'round', join: 'round' });
+        g.moveTo(tip[0] - ux * s + px * s * 0.9, tip[1] - uy * s + py * s * 0.9).lineTo(tip[0], tip[1]).lineTo(tip[0] - ux * s - px * s * 0.9, tip[1] - uy * s - py * s * 0.9).stroke({ color: 0xfff6dc, width: 2.2, alpha: (0.45 + 0.55 * pulse) * near * rise, cap: 'round', join: 'round' });
+      }
+    });
+    // 계단 머리의 고리 (숨 쉬듯)
+    const br = 0.5 + 0.5 * Math.sin(T * 2.4);
+    g.ellipse(cx, cy - 6, 96, 42).fill({ color: 0xffa648, alpha: (0.1 + 0.06 * br) * rise }); // 구덩이 둘레의 넓은 온기
+    g.ellipse(cx, cy - 6, 58 + br * 6, 26 + br * 3).stroke({ color: 0xffd890, width: 3, alpha: 0.75 * rise });
+    g.ellipse(cx, cy - 6, 70 + ((T * 30) % 26), 31 + ((T * 30) % 26) * 0.45).stroke({ color: 0xffe6b0, width: 1.6, alpha: 0.5 * (1 - ((T * 30) % 26) / 26) * rise }); // 퍼져 나가는 물결
+    g.ellipse(cx, cy - 6, 44, 20).fill({ color: 0xffb050, alpha: (0.22 + 0.1 * br) * rise });
+    // ② 공중: 구덩이에서 솟는 빛기둥 · 불티
+    const a = dg.air; a.clear();
+    const H = 170 * rise, SL = 10; // 빛기둥: 아래가 짙고 위로 갈수록 옅어진다 (조각을 쌓아 그러데이션)
+    for (let s = 0; s < 5; s++) {
+      const w = 84 - s * 15, al = (0.05 + 0.03 * s) * (0.85 + 0.15 * Math.sin(T * 3 + s)), col = s < 2 ? 0xff9a48 : s < 4 ? 0xffd08a : 0xfff4dc;
+      for (let k = 0; k < SL; k++) { const f = 1 - k / SL; a.rect(cx - w / 2, cy - 8 - (H * (k + 1)) / SL, w, H / SL + 0.5).fill({ color: col, alpha: al * f * f * rise }); }
+    }
+    for (let s = 0; s < 3; s++) { const ox = Math.sin(T * 0.9 + s * 2.1) * 18, w = 4 + s; a.rect(cx + ox - w / 2, cy - 8 - H * 0.9, w, H * 0.9).fill({ color: 0xfff6e0, alpha: 0.14 * rise }); }
+    for (let k = 0; k < 22; k++) {
+      const ph = (T * (26 + (k % 5) * 4) + k * 37) % 170, ex = cx + Math.sin(k * 12.9898 + T * 0.7) * (16 + (k % 4) * 9), ey = cy - 6 - ph;
+      const fade = 1 - ph / 170;
+      a.rect(ex - 1, ey - 1, k % 3 === 0 ? 3 : 2, k % 3 === 0 ? 3 : 2).fill({ color: k % 2 ? 0xffd27a : 0xff8a3a, alpha: 0.85 * fade * rise });
+    }
+    // ③ 남은 시간
+    const left = Math.max(0, Math.ceil((this.lowerGateAt - Date.now()) / 1000));
+    if (left !== dg.sec) { dg.sec = left; dg.label.text = X221[lang()].glow.replace('{t}', `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`); }
+    dg.label.position.set(Math.round(cx), Math.round(cy - 20 - H - 6 + Math.sin(T * 2) * 2));
+    dg.label.alpha = rise;
+  }
   /** 44차: 층주가 쓰러지면 층주의 자리에서 위층 길까지 빛이 켜진다 (쓰러진 순간엔 층주 쪽에서부터 차례로 번진다) */
   private litPath: { g: Graphics; pts: [number, number][]; t: number } | null = null;
   private makeLitPath(reveal: boolean) {
@@ -14847,13 +14967,15 @@ export class WorldScene {
   }
   /** 서버 몹 방에서 직원 문 경비병과 붙는 중 (지는 것은 내 체력으로 내가 안다) */
   private sgDuelSrv = false;
+  /** 221차: 그 싸움이 층주 근무 중의 직원 둘인가 */
+  private sgDuelHard = false;
   /** 꾸밈 그림이 한 번 어긋났다 (한 번만 알린다) */
   private fxErr = false;
   /** 93차: 내려가려고 직원 전용 문 경비병과 붙는다 (넘어지는 쪽이 진다 — 경비병은 죽이지 않는다) */
   staffDuel(hard = false) {
     if (this.srvMobs) { // 서버의 경비병 (나만의 것)
       const g = this.walkers.find((w) => w.staffGuard && w.srv && w.down <= 0); if (!g || this.dead) return false;
-      this.sgDuelSrv = true; g.duel = true; g.target = this.player; this.guardHostAt = this.time;
+      this.sgDuelSrv = true; this.sgDuelHard = hard; g.duel = true; g.target = this.player; this.guardHostAt = this.time;
       this.mobOut?.srv?.('sv', { a: 'sgd', ...(hard ? { hard: 1 } : {}) }); // 220차 hard: 층주가 근무 중 — 직원 둘이 층주의 절반 세기로
       return true;
     }
@@ -15369,6 +15491,7 @@ export class WorldScene {
       ft: p.act && p.act.anim !== 'fall' && p.target && p.target !== p ? [Math.round(p.target.x), Math.round(p.target.y)] : undefined, // 136차
       sh: this.time - this.shotT < 1.2 ? [this.shotN, Math.round(this.shotAt[0] * 10) / 10, Math.round(this.shotAt[1] * 10) / 10, this.shotK] : undefined,
       ...(this.mercNet() ?? {}), // 174차 곁의 깃털 용병 (남의 화면에도)
+      cp: this.camp && this.campNet && !p.path.length ? this.campNet : undefined, // 221차: 덮고 쉬는 담요 (남의 화면에도)
       lf: this.liftS ? [this.liftS.e.i, this.liftS.e.j, LIFT_PH.indexOf(this.liftS.ph)] : undefined, // 186차
     };
   }
@@ -16656,6 +16779,7 @@ export class WorldScene {
       if (pos.dn && !pos.m && !pos.k) this.danceBegin(r, pos.dn); // 214차 남의 춤
       if (pos.st && !pos.m) { r.still = pos.st; this.poseDress(r, info.look, info.armor ?? [], pos.st); } // 155차: 앉은 · 조는 사람은 그 자세로 (앉을 땐 맨몸 · 졸 땐 든 것만 내려놓는다)
       this.walkers.push(r);
+      if (pos.cp && !pos.m && !pos.k) this.remoteCamp(r, pos.cp); // 221차: 덮고 쉬는 사람은 처음부터 담요 더미로
       this.syncRmerc(id, pos); // 174차
       this.syncRlift(id, pos.lf); // 186차
       if (pos.lf && LIFT_PH[pos.lf[2]] === 'arrive') r.cloak = true;
@@ -16669,6 +16793,7 @@ export class WorldScene {
       if (st !== r.still && r.rinfo) { r.still = st; if (st) this.poseDress(r, r.rinfo.look, r.rinfo.armor ?? [], st); else this.dress(r, r.rinfo.look, r.rinfo.weapon, r.rinfo.armor); }
       const dn = pos.dn && !pos.m && !pos.k ? pos.dn : undefined; // 214차 남의 춤: 같은 씨앗이면 같은 안무
       if (dn !== r.dance?.seed) { if (dn) this.danceBegin(r, dn); else if (r.dance) this.danceEnd(r); }
+      this.remoteCamp(r, pos.cp && !pos.m && !pos.k && Array.isArray(pos.cp) ? pos.cp : undefined); // 221차: 담요를 덮고 쉰다 · 일어났다
       if (pos.a && pos.a !== r.rpos?.a) r.act = { anim: pos.a, t: 0 };
       // 136차: 치거나 쏘는 동안은 표적을 본다 (도망가며 쏠 때 돌아보는 것 — 예전엔 남의 화면에서 걷는 쪽으로 쏘았다) · 쏜 것은 화살 · 총알 · 불길로 그린다
       if (pos.ft) { r.faceAt = [pos.ft[0] + 0.5, pos.ft[1] + 0.5]; r.faceT = 0.7; }
@@ -16840,6 +16965,7 @@ export class WorldScene {
     const k = this.walkers.findIndex((w) => w.rid === id);
     if (k < 0) return;
     const r = this.walkers[k];
+    this.remoteCamp(r, undefined); // 221차: 덮고 쉬던 담요도 걷는다
     // 싸우다 나가면 몸이 30초 남는다 (그동안 맞으면 쓰러진다 — 지금은 이 기기 안에서만)
     // 131차 나가기 규칙: 안전한 곳에서 나가면 바로 사라진다 · 밖이면 5초 · 싸우는 중(그 사람이 알린 것 · 나와 싸우던 것 · 범죄자)이면 30초
     const fighting = this.recentAttacker(id) || this.struckFirst.has(id) || this.player.target === r || r.rpos?.c || r.rpos?.cb;
@@ -18673,7 +18799,7 @@ export class WorldScene {
     if (b.hk === 'navedoor') { this.cancelActs(); const ex = this.zone.hell?.nave?.exit; if (ex) { this.walkTo(ex.i, ex.j); this.naveExitWant = true; } return; } // 145차 대회당 안쪽: 나가는 문
     if (b.cat === 'rebirth') { this.cancelActs(); this.hooks.hellAct('up'); return; } // 1층 골목 끝: 지옥 로비 (통행·손들 장면은 main)
     if (b.cat === 'upgate') { this.cancelActs(); this.hooks.hellAct(this.zone.hell?.lad ? 'ladder' : 'up'); return; } // 150차 14층 사다리: 둑길을 걸어가서 오른다 · 93차: 위층으로 가는 거대한 문 (열렸으면 오르고, 닫혔으면 문지기가 막는다)
-    if (b.cat === 'staffdoor') { if (this.invisible) { this.cancelActs(); this.hooks.hellAct('down'); return; } if (this.pressDeepDoor()) return; const g = this.walkers.find((w) => w.staffGuard && w.down <= 0); if (g) this.approach(g, 'talk'); return; } // 93차: 직원 전용 문 — 앞의 경비병에게 (94차 후속: 관리자 투명은 바로 지나간다)
+    if (b.cat === 'staffdoor') { if (this.invisible) { this.cancelActs(); this.hooks.hellAct('down'); return; } if (this.pressDeepDoor()) return; if (this.hooks.staffPass?.()) { this.cancelActs(); return; } /* 221차: 직원 둘을 치웠다 — 문으로 바로 */ const g = this.walkers.find((w) => w.staffGuard && w.down <= 0); if (g) this.approach(g, 'talk'); return; } // 93차: 직원 전용 문 — 앞의 경비병에게 (94차 후속: 관리자 투명은 바로 지나간다)
     const opts: { label: string; act: () => void }[] = [];
     if (canEnter(b) && this.realm === 'real') opts.push({ label: L.goInside, act: () => this.goEnter(k) });
     else {
@@ -21637,7 +21763,7 @@ export class WorldScene {
       if (w.pend && w.act.t >= w.pend.at) this.landHit(w);
     } else if (w.pend) this.landHit(w);
     const cs = w.cs;
-    w.sprite.visible = !!cs && !w.cloak; // 49차 cloak: 엘리베이터 안에서 문이 열리기 전
+    w.sprite.visible = !!cs && !w.cloak && !w.campV; // 49차 cloak: 엘리베이터 안에서 문이 열리기 전 · 221차: 담요를 덮고 쉬는 남의 몸
     if (!cs) return;
     const downed = w.down > 0 || (w.isPlayer && this.dead);
     let anim: Anim = moving ? 'walk' : 'idle';
@@ -22236,8 +22362,6 @@ export class WorldScene {
     }
     if (this.wantedOn && this.srvMobs) this.guardHostAt = Math.max(this.guardHostAt, this.time + 2); // 서버의 경비병이 덮친다 — 맞서 칠 수 있게
   }
-  /** 220차: 직원 문 경비병에게 걸어가 말을 건다 (보이면) */
-  approachStaff(): boolean { const g = this.walkers.find((w) => w.staffGuard && !w.staffExtra && w.down <= 0); if (!g || this.dead) return false; this.cancelActs(); this.approach(g, 'talk'); return true; }
   /** 도우러 온 층주가 아직 서 있다 (모두 쓰러지기 전엔 위 · 아래 문이 열리지 않는다) */
   helpersUp(): boolean { return this.walkers.some((w) => w.helperOf && w.down <= 0 && w.hp > 0); }
   /** 220차: 이 층의 층주가 근무 중인가 (쓰러져 문이 열려 있지도 · 다음 정각을 기다리지도 않는다) */
@@ -22825,6 +22949,7 @@ export class WorldScene {
     this.combatT += dt;
     if (this.camp && this.combatT < 0.5) this.campStop(); // 52차: 싸움이 붙으면 일어난다
     if (this.camp) this.updateCamp(dt); // 78차
+    this.updateRemoteCamps(dt); // 221차: 남이 덮고 쉬는 담요
     if (p.dance && (p.path.length || p.target || this.keyDir.on || this.dead || this.combatT < 0.5 || this.seat || this.riding || this.working?.on || this.workIn || this.liftS || this.camp || this.cutscene || p.down > 0 || this.stun > 0)) this.danceStop(); // 214차: 움직이거나 · 맞거나 · 치면 멈춘다
     if (p.dance) this.danceTalk(dt);
     if (this.danceFx.length) this.updateDanceFx(dt);
@@ -23056,12 +23181,13 @@ export class WorldScene {
     if (this.zone.hell?.nave) this.watchNave(); // 145차 찬송의 대회당 안쪽 (13층 들판의 계단 앞 일은 대회당으로 옮겼다)
     if (this.sgDuelSrv && (this.dead || this.player.hp <= Math.max(1, this.player.maxHp * 0.05))) { // 서버의 직원 문 경비병에게 졌다 (내 체력은 내가 안다)
       this.sgDuelSrv = false;
-      const g = this.walkers.find((w) => w.staffGuard && w.srv); if (g) { g.duel = false; g.target = null; if (this.player.target === g) this.player.target = null; }
+      for (const g of this.walkers) if (g.staffGuard && g.srv) { g.duel = false; g.target = null; if (this.player.target === g) this.player.target = null; } // 221차: 둘째 직원까지
       this.mobOut?.srv?.('sv', { a: 'sgl' });
-      this.hooks.staffDuel?.(false);
+      this.hooks.staffDuel?.(false, this.sgDuelHard); this.sgDuelHard = false;
     }
     if (this.zone.hell?.dark && this.netRole === 'solo' && (this.lurkT -= dt) <= 0) { this.lurkT = 20; this.spawnLurkers(); } // 103차: 혼자일 때도 쓰러진 숨은 악마가 (아무도 안 볼 때) 제자리에
     this.updateLitPath(dt);
+    this.updateDownGlow(dt); // 221차 아래층 문이 열린 동안 내려가는 길
     if (this.zone.hell) this.updateSafeLine(dt); // 213차 층계 대기소의 금
     this.updateBeyondLife(dt);
     if (this.gjob) {

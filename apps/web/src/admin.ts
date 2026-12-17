@@ -910,7 +910,7 @@ function adminNet() {
     };
     void check(); url.onchange = () => void check();
     // 144차 4-5: 지옥 괴물 — 서버가 움직임 (끔 / 층 고르기 / 모두)
-    const sm: SM = { mode: cur.srvmobs?.mode === 'all' || cur.srvmobs?.mode === 'floors' ? cur.srvmobs.mode : 'off', floors: Array.isArray(cur.srvmobs?.floors) ? cur.srvmobs!.floors.filter((f) => f >= 1 && f <= 13) : [] };
+    const sm: SM = { mode: cur.srvmobs?.mode === 'all' || cur.srvmobs?.mode === 'floors' ? cur.srvmobs.mode : 'off', floors: Array.isArray(cur.srvmobs?.floors) ? cur.srvmobs!.floors.filter((f) => f >= 1 && f <= 15) : [] };
     const smBox = h('div', 'srv-mobs');
     smBox.append(h('h4', '', '지옥 괴물 — 서버가 움직임'));
     const smPick = (v: SM['mode'], label: string) => {
@@ -919,10 +919,10 @@ function adminNet() {
     };
     const [s1, smOff] = smPick('off', '끔 — 지금처럼 방장 기기가 움직임');
     const [s2, smFl] = smPick('floors', '층 고르기');
-    const [s3, smAll] = smPick('all', '모두 (지옥 1~13층)');
+    const [s3, smAll] = smPick('all', '모두 (지옥 1~15층)');
     const fl = h('div', 'srv-floors');
     const flBoxes: HTMLInputElement[] = [];
-    for (let f = 1; f <= 13; f++) {
+    for (let f = 1; f <= 15; f++) {
       const l = h('label', 'srv-floor'); const i = h('input') as HTMLInputElement; i.type = 'checkbox'; i.value = String(f); i.checked = sm.floors.includes(f);
       l.append(i, h('span', '', `${f}층`)); fl.append(l); flBoxes.push(i);
     }
@@ -931,7 +931,7 @@ function adminNet() {
       for (const i of flBoxes) i.disabled = !smFl.checked;
       fl.classList.toggle('off', !smFl.checked);
       const picked = flBoxes.filter((i) => i.checked).map((i) => Number(i.value));
-      const what = smAll.checked ? '지옥 1~13층 모두' : smFl.checked ? (picked.length ? picked.map((f) => `${f}층`).join(' · ') : '고른 층 없음 (끔과 같음)') : '';
+      const what = smAll.checked ? '지옥 1~15층 모두' : smFl.checked ? (picked.length ? picked.map((f) => `${f}층`).join(' · ') : '고른 층 없음 (끔과 같음)') : '';
       smSum.textContent = !what || (smFl.checked && !picked.length)
         ? '꺼져 있습니다 — 들판 괴물은 지금처럼 각 방의 방장 기기가 움직입니다.'
         : `${what}: 들판 괴물을 서버가 움직입니다. 방장 기기가 나가도 괴물이 끊기지 않고, 모두에게 같은 자리 · 같은 체력으로 보입니다. 경비병 · 싸우는 영혼 · 층주 · 필드 보스 · 법관 · 숨은 악마 · 습격은 아직 방장 기기가 맡습니다. 전용 서버 길일 때만 켜집니다.`;

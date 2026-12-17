@@ -592,16 +592,16 @@ const SRVMOBS_KEY = 'heavensmanual.srvmobs';
 export function parseSrvMobs(v: unknown): SrvMobsCfg {
   const o = (v && typeof v === 'object' ? v : {}) as { mode?: unknown; floors?: unknown };
   const mode = o.mode === 'all' || o.mode === 'floors' ? o.mode : 'off';
-  const floors = Array.isArray(o.floors) ? [...new Set(o.floors.map(Number).filter((f) => Number.isInteger(f) && f >= 1 && f <= 13))].sort((a, b) => a - b) : [];
+  const floors = Array.isArray(o.floors) ? [...new Set(o.floors.map(Number).filter((f) => Number.isInteger(f) && f >= 1 && f <= 15))].sort((a, b) => a - b) : [];
   const st = (o as { street?: unknown }).street;
   const cities = Array.isArray(st) ? STREET_CITIES.filter((c) => st.includes(c)) : [];
   const street: true | StreetCity[] | undefined = st === true ? true : cities.length ? cities : undefined; // 195차: 다 골라도 목록 그대로 (true는 예전 네 도시)
   return { mode, floors, ...(street ? { street } : {}) };
 }
 let srvMobsCfg: SrvMobsCfg = (() => { try { return parseSrvMobs(JSON.parse(localStorage.getItem(SRVMOBS_KEY) ?? 'null')); } catch { return parseSrvMobs(null); } })();
-/** 이 지옥 층은 서버가 괴물을 움직이는가 (전용 서버 길일 때만 · 1~13층) */
+/** 이 지옥 층은 서버가 괴물을 움직이는가 (전용 서버 길일 때만 · 221차: 1~15층 — 14 · 15층도 서버가 돌린다 (147 · 206차에 서버는 이미 알았다)) */
 export function srvSimFor(floor: number) {
-  if (netMode !== 'coly' || !(floor >= 1 && floor <= 13)) return false;
+  if (netMode !== 'coly' || !(floor >= 1 && floor <= 15)) return false;
   if (srvSimDevice) return true;
   return srvMobsCfg.mode === 'all' || (srvMobsCfg.mode === 'floors' && srvMobsCfg.floors.includes(floor));
 }

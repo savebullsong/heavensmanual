@@ -29,6 +29,7 @@ import { X216, type T216 } from './i216.ts';
 import { X218 } from './i218.ts';
 import { X219 } from './i219.ts';
 import { X220 } from './i220.ts';
+import { X221 } from './i221.ts';
 import { X217, FORGE_FX, FORGE_MAX, FORGE_EVERY, forgeSlots, forgeOffer, weekFloors, REST_PER_GH, REST_CAP, GAME_HOUR_MS, DEX_REVEAL, BODY_DAY_CAP, BODY_GYM_MIN, BODY_LABOR_SEC, BODY_RUN_SEC, BODY_HOME, type ForgeKey, type BodySrc } from './i217.ts';
 import { NATIONS, CITIES, homeNationOf, nationById, nationName, isForeignIn, deviceNation, FOREIGN_WAGE, FOREIGN_INTEREST, VISA_FEE, VAT_RATE, type City as NatCity } from './nation.ts';
 import { WON_RATE, AWAKE_MIN, awakeKind, ITEMS, ARMOR_SLOT, STORES, menuFor, itemByKey, iconFor, itemIcon, itemGroup, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, HKD_RATE, EUR_RATE, USD_RATE, ujuPrice, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
@@ -2520,6 +2521,8 @@ const hooks: WorldHooks = {
   famTapped() { if (!famFrameOn()) { try { localStorage.setItem('hm.famFrame', '1'); } catch { /* 무시 */ } famCardTick(); } }, // 220차: 권속을 누르면 숨긴 칸이 다시 (예전엔 누른 뒤 8초만 보였다)
   staffDuel(won, hard) { void staffDuelEnd(won, !!hard); },
   wanted(why) { wantedSet(why); }, // 220차 감찰국 수배
+  lowerGate(until, join) { const left = Math.max(1, Math.round((until - Date.now()) / 1000)), tt = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; toast((join ? X221[lang()].openJoin : X221[lang()].open).replace('{t}', tt), 'good', 5200); if (!join) sfx.gateOpen(); }, // 221차: 아래층 문이 열렸다
+  staffPass() { return staffPassNow(); },
   wantedNow() { return !!state.hell?.wanted && inHell(); },
   noise(lv) { if (lv !== noiseNow) { noiseNow = lv; lawPaint(); } },
   partyMates() { const p = partyNow(), me = net.myId(); return p && p.members.length > 1 ? p.members.map((m) => m.id).filter((id) => id !== me) : []; },
@@ -4394,17 +4397,16 @@ function hellAct(kind: 'up' | 'down' | 'pashar' | 'talus' | 'pawn' | 'ladder') {
     return;
   }
   // 93차: 남쪽 끝 계단은 아래층에서 '올라오는' 계단 — 내려가는 것은 직원 전용 문 앞 경비병에게 말을 걸어서만 (계단 문이 열리는 게 아니다)
-  // 220차: 층주가 근무 중이면 직원이 막는다 — 직원 둘을 치웠으면 이 내려가는 길로 · 도우러 온 층주가 서 있으면 닫힌 채
+  // 221차: 남쪽 끝 내려가는 길은 아래층 층주가 쓰러져 그 문이 열린 동안만 (5분 · 아래층이 15층이면 10분) — 아니면 직원 통로(경비병)로
+  //   도우러 온 층주가 서 있으면 닫힌 채 (220차)
   if (world?.helpersUp()) { toast(X220[lang()].gateHeld, 'evil'); return; }
-  const insitorBar = h.floor === 13 && h.insitor !== 'won'; // 13층은 대회당의 그것을 먼저 (예전 그대로 — 경비병이 일러 준다)
-  if (staffClearedHere() && !insitorBar) {
-    if (h.floor + 1 > OPEN_FLOORS) { toast(h.floor === 15 ? X206[lang()].hell16Sealed : L.hell14Sealed); return; }
+  if (world?.zone.hell?.staff) {
+    if (h.floor + 1 > OPEN_FLOORS) { toast(L.hellDeeper); return; }
+    if (lowerOpenUntil() <= Date.now()) { toast(pick(X221[lang()].shut)); return; }
     const to4 = h.floor + 1;
-    void moveAsk(L.moveDown.replace('{n}', String(to4))).then((ok) => { if (ok && inHell() && hellState().floor === to4 - 1 && !busy) { delete hellState().staffClr; toast(X220[lang()].staffCleared); enterHell(to4, 'down'); } });
+    void moveAsk(L.moveDown.replace('{n}', String(to4))).then((ok) => { if (ok && inHell() && hellState().floor === to4 - 1 && !busy && lowerOpenUntil() > Date.now()) { toast(X221[lang()].go); enterHell(to4, 'down'); } });
     return;
   }
-  if (world?.zone.hell?.staff && world.bossOnDuty() && h.floor + 1 <= OPEN_FLOORS && !insitorBar) { if (!world.approachStaff()) void staffDutyTalk(''); return; } // 층주 근무 중: 직원에게 걸어가 말을 건다 (안 보이면 그 자리에서)
-  if (world?.zone.hell?.staff) { toast(L.sgUseGuard); return; }
   if (h.floor + 1 > OPEN_FLOORS) { toast(h.floor === 15 ? X206[lang()].hell16Sealed : h.floor === 14 ? L.hell15Sealed : h.floor === 13 ? L.hell14Sealed : L.hellDeeper); return; } // 206차: 15층 아래 갈라진 틈은 봉인 · 147차: 14층 우물은 아직 봉인 // 60차 3단계: 13층 아래는 봉인된 계단
   // 95차: 가 본 적 없는 층으로도 내려갈 수 있다 (25차 '가 본 층까지만' 제한을 풀었다)
   const to = h.floor + 1;
@@ -4465,6 +4467,7 @@ function lawPaint() {
 }
 /** 1초마다: 월드에 수배를 알리고 · 서버 방엔 10초마다 (새 방에 들어서면 곧) */
 function lawSync() {
+  if (inHell() && world) { const f = hellState().floor, g = state.hell?.gateUntil?.[f + 1] ?? 0; if (g > Date.now()) world.lowerGateSet(g, false); } // 221차: 아래층 층주를 쓰러뜨리고 올라왔다 — 그 문이 열린 동안 이 층의 내려가는 길도
   const on = !!state.hell?.wanted && inHell() && scene === 'world';
   world?.setWanted(on);
   if (!on) return;
@@ -4483,26 +4486,21 @@ async function staffDutyTalk(name: string) {
   const end = () => { dlg.close(); busy = false; };
   dlg.open({ name: name || (gd ? gd.name[lang()] : L.sgTitle) });
   await dlg.say(pick([...X.staffNo, ...(X.staffNoF[f] ?? [])]));
-  const c = await dlg.choose([X.optPersuade, X.optBribe, X.optFight, X.optLeave]);
-  if (c < 0 || c === 3 || dlg.cancelled) { end(); return; }
-  type Out = 'go' | 'no' | 'fight';
-  let out: Out = 'fight';
-  if (c === 0) { const r = Math.random(); out = r < 0.15 ? 'go' : r < 0.35 ? 'no' : 'fight'; await dlg.say(pick(out === 'go' ? X.persuadeOk : out === 'no' ? X.persuadeNo : X.persuadeFight)); }
-  else if (c === 1) {
-    const price = STAFF_TOLL * (5 + f * 3); // 층주가 보는 앞의 뇌물: 8천 ~ 5만 (내려갈수록 비싸다)
-    const fmt = L.obolFmt.replace('{n}', price.toLocaleString('en-US'));
-    await dlg.say(X.bribeAsk.replace('{p}', fmt));
-    const c2 = await dlg.choose([X.bribePay.replace('{p}', fmt), X.bribeNo]);
-    if (c2 !== 0 || dlg.cancelled) { await dlg.say(pick(X.persuadeNo)); end(); return; }
-    if (Math.floor(h.notes) < price) { await dlg.say(X.bribePoor); end(); return; }
-    if (Math.random() < 0.35) { h.notes -= price; ecoLog('spend', 'fee', price, true); save(state); renderHud(); out = 'go'; await dlg.say(pick(X.bribeOk)); }
-    else { out = 'fight'; await dlg.say(pick(X.bribeFight)); }
-  } else out = 'fight';
-  if (out === 'no' || dlg.cancelled) { end(); return; }
-  if (out === 'go') { end(); staffGoDown(f + 1); return; }
+  const c = await dlg.choose([X.optFight, X.optLeave]); // 221차: 층주가 근무 중이면 설득 · 뇌물은 통하지 않는다 — 일방적으로 치우고 직원 통로로
+  if (c !== 0 || dlg.cancelled) { end(); return; }
   end();
   world.staffDuel(true);
 }
+/** 221차: 직원 둘을 치운 뒤(10분 · 이 층) — 직원 통로로 곧장 내려간다 (경비병에게 말을 걸거나 직원 문을 누르면) */
+function staffPassNow(): boolean {
+  if (!staffClearedHere() || busy || dlg.isOpen) return false;
+  const f = hellState().floor;
+  if (f + 1 > OPEN_FLOORS) return false;
+  void moveAsk(t().moveDown.replace('{n}', String(f + 1))).then((ok) => { if (ok && inHell() && hellState().floor === f && !busy && staffClearedHere()) { delete hellState().staffClr; toast(X220[lang()].staffCleared); staffGoDown(f + 1); } });
+  return true;
+}
+/** 221차: 이 층의 내려가는 길이 열려 있는 때 — 서버가 알린 아래층 문(lgo) · 내가 본 아래층 층주의 쓰러짐 */
+function lowerOpenUntil(): number { const f = hellState().floor; return Math.max(world?.lowerGateUntil() ?? 0, state.hell?.gateUntil?.[f + 1] ?? 0); }
 /**
  * 93차 층계 대기소 경비병 — 내려가는 길은 계단 문이 아니라 '직원 전용 통로'. 경비병이 무작위로 묻고, 답에 따라
  * 공짜로 보내 주거나(free) · 1,000닢을 받거나(toll) · 붙자고 하거나(fight) · 그냥 쫓아낸다(no)
@@ -4706,8 +4704,8 @@ function insitorWon() {
 
 async function staffGuardTalk(name: string) {
   if (!inHell() || busy || dlg.isOpen) return;
-  if (staffClearedHere()) { toast(X220[lang()].staffUseStairs); return; } // 220차: 직원을 치웠다 — 직원 통로가 아니라 내려가는 길로
-  if (world?.bossOnDuty() && !state.crusade && hellState().floor + 1 <= OPEN_FLOORS && !(hellState().floor === 13 && hellState().insitor !== 'won')) { void staffDutyTalk(name); return; } // 220차: 층주가 근무 중
+  if (staffPassNow()) return; // 221차: 직원 둘을 치웠다 — 직원 통로로 곧장
+  if (world?.bossOnDuty() && !state.crusade && hellState().floor + 1 <= OPEN_FLOORS && !(hellState().floor === 13 && hellState().insitor !== 'won')) { void staffDutyTalk(name); return; } // 220차 · 221차: 층주가 근무 중이면 협상은 없다 — 치우고 지나갈 뿐
   const L = t(), h = hellState(), f = h.floor, to = f + 1;
   busy = true;
   const end = () => { dlg.close(); busy = false; };
@@ -4780,10 +4778,18 @@ function staffGoDown(to: number) {
 /** 결투가 끝났다: 이기면 경비병이 약속대로 문을 연다 (갈지 묻는다) · 지면 쫓겨난다 */
 async function staffDuelEnd(won: boolean, hard = false) {
   const L = t(), f = hellState().floor;
-  if (hard) { // 220차: 층주 근무 중의 직원 둘 — 이기면 그 층의 내려가는 길이 열린다 (수배되지 않는다)
+  if (hard) { // 220차 · 221차: 층주 근무 중의 직원 둘 — 이기면 직원 통로가 빈다 (10분 · 수배되지 않는다)
     if (!won) { toast(X220[lang()].staffLose, 'evil'); return; }
     hellState().staffClr = { f, until: Date.now() + 10 * 60_000 }; save(state);
-    toast(X220[lang()].staffWin, 'good', 4200); sfx.doorSlide();
+    sfx.doorSlide();
+    if (busy || dlg.isOpen) { toast(X220[lang()].staffWin, 'good', 4200); return; }
+    busy = true;
+    const gk = floorDef(f).guard, gd = gk ? GUARDS[gk] : null;
+    dlg.open({ name: gd ? gd.name[lang()] : L.sgTitle });
+    await dlg.say(X220[lang()].staffWin);
+    const c = await dlg.choose([L.sgGoBtn, L.sgBye]);
+    dlg.close(); busy = false;
+    if (c === 0 && !dlg.cancelled && staffClearedHere()) { delete hellState().staffClr; save(state); staffGoDown(f + 1); }
     return;
   }
   if (!won) { toast(L.sgDuelLose); return; }
@@ -9531,12 +9537,13 @@ function sellBoard(list: Element, hell: boolean, after: (msg: string) => void) {
       const v = Math.max(0, Math.min(free, Math.round(n)));
       qty.set(it.key, v); num.textContent = String(v);
       row.classList.toggle('on', v > 0); chk.setAttribute('aria-pressed', String(v > 0));
-      up.disabled = v >= free; dn.disabled = v <= 0;
+      up.disabled = v >= free; dn.disabled = free <= 0; dn.title = v <= 0 ? X221[lang()].qtyMax : X.qtyDown; // 221차: 0에서 ▼ → 최대 수량
       paint();
     };
     // 누르고 있으면 빨라진다 (탄 수백 발도 금방)
     const hold = (d: number) => (e: PointerEvent) => {
       e.preventDefault(); e.stopPropagation();
+      if (d < 0 && (qty.get(it.key) ?? 0) <= 0) { set(free); return; } // 221차: 0에서 아래 단추 — 가진 만큼 한꺼번에 (누르고 있어도 다시 줄지 않게 여기서 멈춘다)
       set((qty.get(it.key) ?? 0) + d);
       let n = 0, tm = 0;
       const step = () => { n++; set((qty.get(it.key) ?? 0) + d * (n > 20 ? 10 : n > 8 ? 3 : 1)); tm = window.setTimeout(step, n > 8 ? 60 : 120); };
@@ -17062,7 +17069,7 @@ function renderSettings() {
       <div class="set-row"><span class="lbl l-monvol"></span><input type="range" class="vol r-mon" min="0" max="100" step="5"><b class="vol-n v-mon"></b></div>
     </section>
     ${matchMedia('(pointer: coarse)').matches ? '' : '<section class="set-sec set-keys"><h4 class="h-keys"></h4><div class="keys"></div><p class="note n-keys"></p></section>'}
-    ${net.account()?.admin ? `<section class="set-sec set-admin"><h4 class="h-admin"></h4><div class="set-row"><span class="lbl l-inv"></span><div class="seg s-inv"></div></div><div class="set-row"><span class="lbl l-rnd"></span><button class="tp-random"></button></div><div class="set-row"><span class="lbl l-tp"></span><select class="tp-select"></select></div><div class="set-row"><span class="lbl l-tools"></span><div class="tp-more"><button class="tp-eco"></button><button class="tp-perf"></button></div></div><div class="set-row"><span class="lbl l-trait"></span><select class="tr-select"></select></div>${state.adminTrip && state.adminTrip !== realm() ? '<div class="set-row"><span class="lbl"></span><button class="tp-back"></button></div>' : ''}<p class="note n-admin"></p></section>` : ''}
+    ${net.account()?.admin ? `<section class="set-sec set-admin"><h4 class="h-admin"></h4><div class="set-row"><span class="lbl l-inv"></span><div class="seg s-inv"></div></div><div class="set-row"><span class="lbl l-tools"></span><div class="tp-more"><button class="tp-eco"></button><button class="tp-perf"></button></div></div><div class="set-row"><span class="lbl l-trait"></span><select class="tr-select"></select></div><p class="note n-admin"></p></section>` : ''}
     <section class="set-sec set-app"><h4 class="h-app"></h4><div class="app-box"></div></section>
     <section class="set-sec set-about"><h4 class="h-about"></h4><div class="about-box"></div></section>`;
   el.querySelector('.menu-head b')!.textContent = L.settings;
@@ -17199,12 +17206,9 @@ function renderSettings() {
       net.nudge();
       toast(v === 'on' ? L.invisibleOn : L.invisibleOff);
     });
-    const back = el.querySelector<HTMLButtonElement>('.tp-back');
-    if (back) { back.textContent = L.adminBack.replace('{w}', state.adminTrip === 'heaven' ? L.tripHeaven : state.adminTrip === 'ghost' ? L.tripGhost : state.adminTrip === 'hell' ? L.tripHell : L.tripReal); back.onclick = () => adminTeleport('back'); }
+    // 221차: 순간이동(드롭다운 · 무작위 · 돌아가기)은 상태창의 관리자 순간이동 단추 하나로 옮겼다 (219차 창에 모두 있다)
     // 25차: 도시 이동 (현실의 우주새 문 앞으로)
     // 79차: 도트 3배 시험 설정은 없앴다 (2배 그림 하나로)
-    // 50차: 순간이동은 드롭다운 하나로 — 현실 · 천국 · 지옥 · 그 밖 (고르면 바로 간다)
-    el.querySelector('.l-tp')!.textContent = L.adminTpAll;
     { // 122차: 관리자 시험 — 이번 생의 특성을 바로 바꾼다 (타고난 체력이 특성의 폭을 벗어나면 그 안에서 다시)
       const TT = TRAIT_TX[lang()], ts = el.querySelector('.tr-select') as HTMLSelectElement;
       el.querySelector('.l-trait')!.textContent = TT.adminLbl;
@@ -17221,28 +17225,6 @@ function renderSettings() {
         toast(TT.adminSet.replace('{t}', traitName()), 'good');
       };
     }
-    // 104차: 무작위 순간이동은 드롭다운 위의 단추 하나로 (누를 때마다 지금 구역의 다른 곳)
-    el.querySelector('.l-rnd')!.textContent = L.adminRandomLbl;
-    const rb = el.querySelector('.tp-random') as HTMLButtonElement; rb.textContent = L.adminRandomBtn; rb.onclick = () => adminTeleport('random');
-    const sel = el.querySelector('.tp-select') as HTMLSelectElement;
-    const groups: [string, [string, string][]][] = [
-      [L.tripReal, [['city:bkk', `${L.regions.bkk} · ${L.shopName}`], ['city:seoul', `${L.regions.seoul} · ${L.shopName}`], ['city:hk', L.regions.hk], ['city:paris', X164[lang()].cityShort], ['city:nyc', X187[lang()].cityShort], ['home', L.adminHome], ['condo', L.adminCondo], ['apt', L.adminApt]]],
-      [L.tripHeaven, [['heaven', L.adminHeaven], ['terrace', L.adminTerrace]]],
-      [L.tripHell, [...Array.from({ length: OPEN_FLOORS }, (_, k) => [`floor:${k + 1}`, L.adminFloor.replace('{n}', String(k + 1))] as [string, string]), ['hlobby', L.adminHellLobby], ['goat', L.adminGoat]]],
-      [L.adminWorlds, [['border', L.adminBorder]]],
-    ];
-    const ph = document.createElement('option'); ph.value = ''; ph.textContent = L.adminTpPick; sel.appendChild(ph);
-    for (const [label, opts] of groups) {
-      const og = document.createElement('optgroup'); og.label = label;
-      for (const [v, txt] of opts) { const o = document.createElement('option'); o.value = v; o.textContent = txt; og.appendChild(o); }
-      sel.appendChild(og);
-    }
-    sel.onchange = () => {
-      const v = sel.value; if (!v) return;
-      if (v.startsWith('floor:')) adminTeleport(Number(v.slice(6)));
-      else if (v.startsWith('city:')) adminTeleport(v.slice(5) as 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc');
-      else adminTeleport(v as 'heaven' | 'goat' | 'border' | 'terrace' | 'hlobby' | 'home' | 'condo' | 'apt' | 'random');
-    };
     // 34차: 관리자 도구 — 경제 통계 창 · 성능 표시 (켜고 끄기)
     el.querySelector('.l-tools')!.textContent = L.adminTools;
     const be = el.querySelector('.tp-eco') as HTMLButtonElement; be.textContent = L.ecoTitle; be.onclick = () => { el.remove(); openEcoStats(); };
