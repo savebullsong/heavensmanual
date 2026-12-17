@@ -13650,8 +13650,13 @@ export class WorldScene {
         w.burnT -= dt; w.burnAcc = (w.burnAcc ?? 0) + dt;
         const [x, y0] = iso(w.x, w.y), y = y0 - 30 * bk(w), fade = Math.min(1, w.burnT / 0.6);
         // 228차 후속: 몸을 감싸고 타오르는 불길 (예전엔 머리 위 작은 점 셋이라 불탄다는 느낌이 없었다) · 불티가 오른다
-        top.ellipse(x, y + 8, 13, 16).fill({ color: 0xff6a1a, alpha: 0.16 * fade });
-        for (let k = 0; k < 5; k++) { const ph = (this.time * 2.6 + k * 0.37) % 1, fx = x - 9 + k * 4.5 + Math.sin(this.time * 9 + k) * 1.5, fy = y + 14 - ph * 26, r = (1 - ph) * 3.6 + 1.2; top.ellipse(fx, fy, r, r * 1.6).fill({ color: ph < 0.35 ? 0xfff0a0 : ph < 0.7 ? 0xffa030 : 0xff4a14, alpha: (1 - ph * 0.7) * 0.85 * fade }); }
+        top.ellipse(x, y + 8, 12, 15).fill({ color: 0xff6a1a, alpha: 0.14 * fade });
+        const tongue = (bx: number, by: number, r: number, h: number, col: number, al: number) => top.poly([bx - r, by, bx - r * 0.55, by - h * 0.55, bx - r * 0.1, by - h * 0.85, bx, by - h, bx + r * 0.25, by - h * 0.7, bx + r * 0.6, by - h * 0.45, bx + r, by]).fill({ color: col, alpha: al }).circle(bx, by, r).fill({ color: col, alpha: al });
+        for (let k = 0; k < 5; k++) { // 혀처럼 날름거리는 불꽃 다섯 (바깥 주황 · 안 노랑 · 심지 흰빛) — 저마다 다른 빠르기로 높이가 출렁인다
+          const ph = (this.time * 1.7 + k * 0.29) % 1, bx = x - 8 + k * 4 + Math.sin(this.time * 7 + k * 1.7) * 1.2, by = y + 13 - ph * 9;
+          const h = (8 + 4.5 * Math.sin(this.time * 11 + k * 2.1)) * (1 - ph * 0.45) * fade, r = 2.5 * (1 - ph * 0.35);
+          tongue(bx, by, r, h, 0xff4a14, 0.72 * fade); tongue(bx, by + 0.5, r * 0.58, h * 0.62, 0xffb030, 0.9 * fade); top.circle(bx, by, r * 0.3).fill({ color: 0xfff0a0, alpha: 0.95 * fade });
+        }
         if (Math.random() < dt * 9) this.sparks.push({ x: x + (Math.random() - 0.5) * 16, y: y + 4 - Math.random() * 16, vx: (Math.random() - 0.5) * 24, vy: -40 - Math.random() * 40, t: 0.3 + Math.random() * 0.3, col: Math.random() < 0.5 ? 0xffc040 : 0xff6a1a });
         if (w.burnVis) { if (w.burnT <= 0) w.burnVis = false; } // 서버 괴물: 피해는 서버가 셈한다 (불길만)
         else if (w.burnAcc >= 0.5) {
