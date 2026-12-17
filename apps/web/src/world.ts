@@ -150,6 +150,8 @@ export const MERC_LOOK: Record<MercKind, Look> = {
 export interface MercSpec { kind: MercKind; /** 181차 계약 번호 */ cid: string; /** 181차 계약의 체력 몫 (0.6~1.4) · 숨은 성능 (0.70~0.80) */ hpv: number; pw: number; name: string; frac: number; /** 쓰러져 있다 (나와 함께 일어서거나 부활의 기적을 기다린다) */ dead?: boolean; /** 174차 태도 */ stance?: MercStance; /** 183차 줍기 (켜면 성향마다 다른 거리 안의 더미를 주워 온다) */ loot?: boolean }
 /** 174차 용병이 든 무기 (무기 자세 몸 · 그 몸에 맞춰 구운 무기 층) */
 /** 228차 마귀: 공격 · 방어 몫 (주인의 8할 — 계약의 숨은 몫과 상관없이) · 붙으면 물러서는 거리 */
+/** 228차 후속: 자동 반격이 맞서는 거리의 여유 (무기가 닿는 거리 + 이만큼 — 밀려난 상대까지) */
+const AUTO_PAD = 2;
 const MAGWI_SHARE = 0.8, MAGWI_BACK = 2.4;
 export const MERC_WEAPON: Record<MercKind, string> = { gate: 'spear', ration: 'whip', acubus: 'sword', magwi: 'bow' };
 /** 174차 용병 무기의 빛 ('wtint#쇠#나무' — 몸의 색과 따로): 채찍은 밤색 가죽 · 장검은 은빛 날에 금빛 자루 (몸 색을 따라 막대처럼 보이던 것) */
@@ -17200,7 +17202,7 @@ export class WorldScene {
       this.hit(from, p, dmg, crit, (['fist', 'blunt', 'blade', 'gun'].includes(kind) ? kind : 'fist') as sfx.HitKind);
       if (fx === 'slow') p.slowT = Math.max(p.slowT ?? 0, 1.2); // 49차: 창·채찍에 묶였다
       // 공격 태세가 '적대'나 '모두'면 바로 반격
-      if (!p.target && this.stance !== 'talk' && !this.working?.on && !this.noHands()) p.target = from;
+      if (!p.target && this.stance !== 'talk' && !this.working?.on && !this.noHands() && this.autoCounter && !this.awayNow() && !this.fleeing() && this.counterNear(from)) { p.target = from; this.autoTgt = from; } // 228차 후속: 자동 반격 설정 · 달아나는 중 · 닿는 거리를 지킨다
     } else {
       p.hp -= dmg;
       p.hurtT = 0.18;
@@ -18934,6 +18936,20 @@ export class WorldScene {
   private autoCounter = true;
   setAutoCounter(v: boolean) {
     this.autoCounter = v;
+    if (!v && this.autoTgt && this.player?.target === this.autoTgt) { this.player.target = null; this.player.path = []; }
+    this.autoTgt = null;
+  }
+  /** 228차 후속: 자동 반격으로 잡은 상대 — 제자리에서만 맞선다 (쫓아가지 않는다 · 권속처럼 혼자 걸어 다니며 싸우던 것) */
+  private autoTgt: Walker | null = null;
+  /** 내 무기가 닿는 거리 */
+  private myReach() { return this.flames(this.player) ? FLAME_P : this.gear.ranged ? this.gear.range ?? RANGED : this.gear.reach ?? MELEE; }
+  /** 자동 반격은 무기가 닿는 곳(밀려난 만큼 2칸 여유)에 선 상대에게만 */
+  private counterNear(w: Walker) { return Math.hypot(w.x - this.player.x, w.y - this.player.y) <= this.myReach() + AUTO_PAD; }
+  /** 자동 반격: 싸우는 상대가 없을 때 나를 친 자에게 — 제자리에서 */
+  private autoHit(from: Walker) {
+    if (!this.autoCounter || this.player.target || this.awayNow() || this.fleeing() || !this.counterNear(from)) return;
+    this.attack(from);
+    if (this.player.target === from) this.autoTgt = from;
   }
   /** 19차: 구역 끝 너머를 눌렀다 → 끝 칸까지 걸어가면 이웃 구역으로 */
   private edgeWant: 'w' | 'e' | 'n' | 's' | null = null;
@@ -19977,6 +19993,7 @@ export class WorldScene {
 
   /** 공격 시작 (행인은 강제 공격) */
   private attack(w: Walker) {
+    this.autoTgt = null; // 내가 고른 상대는 끝까지 쫓는다 (자동 반격은 autoHit 이 다시 표시한다)
     if (this.realm === 'ghost' || w.kind === 'pashar') return;
     if (this.invisible) { this.bubble(this.player, t().invisibleNoFight); return; } // 투명한 관리자는 싸우지 않는다
     if (this.noAtkUntil > this.time) { if (this.time - this.noAtkSaid > 1.2) { this.noAtkSaid = this.time; this.float(this.player, X173[lang()].noAtk, '#f2e6a8'); } return; } // 173차
@@ -20480,7 +20497,7 @@ export class WorldScene {
       if (to.hp <= 0 && this.zone.hell && this.hooks.lastBreath?.()) { to.hp = 1; this.hooks.hp(1, to.maxHp); this.burst(to.x, to.y, 0xffd88a, 10); } // 217차 위조 '마지막 숨' (지옥에서)
       if (to.hp <= 0) { this.die('beaten'); return; }
       // 19차 자동 반격: 싸우는 상대가 없으면 나를 친 자에게 곧바로 맞선다 (말 걸러 가던 길·가게 가던 길은 멈춘다)
-      if (this.autoCounter && !this.awayNow() && !to.target && !from.isPlayer && !from.gdef && from.down <= 0 && this.realm !== 'heaven' && this.realm !== 'ghost' && !this.zone.interior?.rest && !this.fleeing()) this.attack(from); // 61차: 멈추고 달아나는 중엔 다시 붙잡지 않는다
+      if (!from.isPlayer && !from.gdef && from.down <= 0 && this.realm !== 'heaven' && this.realm !== 'ghost' && !this.zone.interior?.rest) this.autoHit(from); // 61차: 멈추고 달아나는 중엔 다시 붙잡지 않는다
       return;
     }
     // 114차 경계의 해변: 누구에게든 손을 들면 가부좌한 완성자들이 일어선다 · 경계에서의 폭력도 악업 (맞은 이마다 한 번)
@@ -22194,6 +22211,7 @@ export class WorldScene {
     const flame = this.flames(w);
     const ranged = w.isPlayer ? this.gear.ranged : w.weapon === 'pistol' || flame || !!w.spar?.ranged || !!w.shooter;
     const reach = flame ? (w.isPlayer ? FLAME_P : FLAME) : ranged ? (w.isPlayer ? this.gear.range ?? RANGED : RANGED) : w.isPlayer ? this.gear.reach ?? MELEE : w.spar?.reach ?? MELEE;
+    if (w.isPlayer && this.autoTgt) { if (this.autoTgt !== tg) this.autoTgt = null; else if (dist > reach + AUTO_PAD) { w.target = null; w.path = []; this.autoTgt = null; return; } } // 228차 후속: 자동 반격은 쫓지 않는다
     // 불량배는 자기 골목에서 너무 멀어지면 포기한다
     if (w.kind === 'thug' && Math.hypot(w.x - w.home[0], w.y - w.home[1]) > (this.gangZone() ? 22 : 14)) { w.target = null; w.path = []; return; }
     // 27차: 맞선 행인도 자리에서 12칸 넘게는 쫓지 않는다
