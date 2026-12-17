@@ -102,7 +102,7 @@ export const X174: Record<Lang, T174> = {
     dustLoss: '{item}의 내구도가 조금 감소했다 — 대장장이의 합련으로 되돌릴 수 있다.',
     hapTab: '합련',
     hapTitle: '합련(合鍊)',
-    hapRule: '헤비 더스팅 무기는 강화에 실패할 경우 낮은 확률로, 오버더스팅부터는 모든 장비가 도전할 때마다 절반의 확률로 최대 내구가 1%씩 감소함. 복구를 위해서 동일 장비가 필요함.',
+    hapRule: '헤비 더스팅 무기는 강화에 실패할 경우 낮은 확률로, 오버더스팅부터는 모든 장비가 실패할 때마다 절반의 확률로 최대 내구가 1%씩 감소함(한계 없음 — 0%가 되면 박살). 복구를 위해서 동일 장비가 필요함.',
     hapNone: '합련으로 되돌릴 장비가 없다.',
     hapMax: '최대 내구 {p}%',
     hapMat: '동일 장비 {n}개',
@@ -147,7 +147,7 @@ export const X174: Record<Lang, T174> = {
     dustLoss: 'ความทนทานของ {item} ลดลงเล็กน้อย — ช่างตีเหล็กหลอมรวมคืนได้',
     hapTab: 'หลอมรวม',
     hapTitle: 'หลอมรวม (合鍊)',
-    hapRule: 'อาวุธเฮฟวี่ดัสติ้งถ้าเสริมพลังล้มเหลว มีโอกาสต่ำที่ความทนทานจะลดลง และตั้งแต่โอเวอร์ดัสติ้ง อุปกรณ์ทุกชิ้นมีโอกาสครึ่งหนึ่งที่จะเสียความทนทานสูงสุด 1% ทุกครั้งที่ลอง ต้องใช้อุปกรณ์ชนิดเดียวกันในการฟื้นฟู',
+    hapRule: 'อาวุธเฮฟวี่ดัสติ้งถ้าเสริมพลังล้มเหลว มีโอกาสต่ำที่ความทนทานจะลดลง และตั้งแต่โอเวอร์ดัสติ้ง ทุกครั้งที่ล้มเหลว อุปกรณ์ทุกชิ้นมีโอกาสครึ่งหนึ่งที่จะเสียความทนทานสูงสุด 1% (ไม่มีขีดจำกัด — ถึง 0% จะแตกละเอียด) ต้องใช้อุปกรณ์ชนิดเดียวกันในการฟื้นฟู',
     hapNone: 'ไม่มีอุปกรณ์ที่ต้องหลอมรวมคืน',
     hapMax: 'ทนทานสูงสุด {p}%',
     hapMat: 'ชนิดเดียวกัน {n} ชิ้น',
@@ -192,7 +192,7 @@ export const X174: Record<Lang, T174> = {
     dustLoss: '{item} lost a little durability — a smith’s Fusion can restore it.',
     hapTab: 'Fusion',
     hapTitle: 'Fusion (合鍊)',
-    hapRule: 'A Heavy Dusting weapon that fails an enhancement may, at low odds, lose durability — and from Overdusting on, any gear has a 50% chance to lose 1% max durability on every attempt. Restoring it requires an identical piece of gear.',
+    hapRule: 'A Heavy Dusting weapon that fails an enhancement may, at low odds, lose durability — and from Overdusting on, any gear has a 50% chance to lose 1% max durability on every failure (no limit — at 0% it shatters). Restoring it requires an identical piece of gear.',
     hapNone: 'No gear needs Fusion.',
     hapMax: 'Max dur. {p}%',
     hapMat: 'Identical ×{n}',
@@ -216,4 +216,4 @@ export const X174: Record<Lang, T174> = {
 /** 174차 더스팅 구간: 라이트 1~3 · 모더레이트 4~6 · 헤비 7~9 · 오버 10~12 · 포화 13 이상 (0이면 없음) */
 export function dustTierOf(enh: number): number { return enh <= 0 ? -1 : enh <= 3 ? 0 : enh <= 6 ? 1 : enh <= 9 ? 2 : enh <= 12 ? 3 : 4; }
 /** 헤비 더스팅 이상 무기가 강화에 실패하면: 10분의 1 확률로 최대 내구 1%p 영구 감소 · 합련 한 번에 12%p 복구 */
-export const DUST_LOSS_P = 0.1, DUST_LOSS_PT = 1, HAP_RESTORE = 12, DUST_LOSS_CAP = 95;
+export const DUST_LOSS_P = 0.1, DUST_LOSS_PT = 1, HAP_RESTORE = 12, DUST_LOSS_CAP = 100; // 228차 후속: 한계 없이 (예전 95) — 100이면 최대 내구 0% · 박살

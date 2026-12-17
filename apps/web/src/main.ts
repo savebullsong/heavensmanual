@@ -10480,13 +10480,18 @@ function enhFloor(it: ItemDef) { return Math.max(1, Math.ceil(duraMax(it) * 0.01
 const OVER_DUST_ENH = 10;
 /** 35차: 예전 셈(최대 140~180)으로 닳은 값을 새 최대에 맞춰 늘린다. 예전에 망가진 무기는 박살 직전(5%)으로 되살려 고칠 기회를 준다 */
 function migrateDura() {
-  if ((state.duraV ?? 1) >= 2) return;
-  state.duraV = 2;
+  if ((state.duraV ?? 1) >= 3) return;
+  if ((state.duraV ?? 1) >= 2) { // 228차 후속: 이제 0%면 방어구 · 장신구도 박살난다 — 예전 규칙으로 부서져 있던 것은 1%로 되살려 고칠 기회를 준다 (35차 무기처럼)
+    state.duraV = 3;
+    for (const [k, v] of Object.entries(state.dura ?? {})) { const it = itemByKey(k); if (it && v <= 0) state.dura![k] = Math.max(1, Math.ceil(duraMax(it) * 0.01)); }
+    return;
+  }
+  state.duraV = 3;
   for (const [k, v] of Object.entries(state.dura ?? {})) {
     const it = itemByKey(k);
     if (!it) { delete state.dura![k]; continue; }
     const old = it.cat === 'armor' ? 160 : it.two ? 180 : it.ranged ? 160 : 140, max = duraMax(it);
-    state.dura![k] = v <= 0 && it.cat === 'weapon' ? Math.max(1, Math.round(max * 0.05)) : Math.round((Math.max(0, v) / old) * max);
+    state.dura![k] = v <= 0 && it.cat === 'weapon' ? Math.max(1, Math.round(max * 0.05)) : v <= 0 ? Math.max(1, Math.ceil(max * 0.01)) : Math.round((Math.max(0, v) / old) * max);
   }
 }
 /**
@@ -10506,22 +10511,20 @@ function wear(kind: 'weapon' | 'armor') {
   const now = was - 1;
   (state.dura ??= {})[k] = now;
   if (it.hell && inHell()) { const f = hellState().floor; if ((state.duraFloor?.[k] ?? 0) < f) (state.duraFloor ??= {})[k] = f; } // 114차: 닳은 가장 깊은 층 (수리비 상한)
-  const L = t();
-  if (it.cat === 'weapon') {
-    if (now <= 0) { shatterWeapon(k); return; }
-    if ([0.2, 0.1, 0.03].some((f) => now === Math.max(1, Math.floor(max * f)))) duraAlert(it, now, max);
-    return;
-  }
-  if (now === Math.floor(max * 0.2)) toast(L.duraLow.replace('{item}', it.name[lang()]));
-  if (now === 0) { toast(L.duraBroken.replace('{item}', it.name[lang()]), 'evil'); world?.setGear(gear()); renderAmmo(); }
+  // 228차 후속: 무기 · 방어구 · 장신구 모두 0%면 박살난다 (예전엔 방어구 · 장신구는 '부서짐'으로 남아 고칠 수 있었다) — 20% · 10% · 3%에 그림 알림
+  if (now <= 0) { shatterWeapon(k); return; }
+  if ([0.2, 0.1, 0.03].some((f) => now === Math.max(1, Math.floor(max * f)))) duraAlert(it, now, max);
 }
-/** 35차: 무기가 박살난다 — 손에서 사라지고 가방에 '박살난 무기'가 남는다. 같은 무기가 더 있으면 새것을 꺼내 든다 */
+/** 35차: 무기가 박살난다 — 손에서 사라지고 가방에 '박살난 무기'가 남는다. 같은 무기가 더 있으면 새것을 꺼내 든다
+ *  228차 후속: 방어구 · 장신구도 같다 (0%면 박살) — 낀 칸이 둘인데(반지 두 칸) 남은 것이 하나면 한 칸만 빈다 */
 function shatterWeapon(k: string) {
   const it = itemByKey(k);
-  const bag = (state.bag ??= {});
+  const bag = (state.bag ??= {}), eq = (state.equip ??= {});
+  const slots = (Object.entries(eq) as [Slot, string][]).filter(([, v]) => v === k).map(([sl]) => sl);
   bag[k] = Math.max(0, (bag[k] ?? 1) - 1);
   const spare = bag[k] > 0;
-  if (spare) state.dura![k] = duraMax(it); else { delete bag[k]; delete state.dura![k]; if (state.equip?.weapon === k) delete state.equip.weapon; }
+  if (spare) { state.dura![k] = duraMax(it); while (slots.length > bag[k]) delete eq[slots.pop()!]; }
+  else { delete bag[k]; delete state.dura![k]; delete state.duraLoss?.[k]; for (const sl of slots) delete eq[sl]; }
   delete state.duraFloor?.[k];
   const wk = `wreck:${k}`;
   bag[wk] = (bag[wk] ?? 0) + 1;
@@ -10982,8 +10985,8 @@ function openEthylaUse() {
         bagTake('epure', 1);
         world?.ethylaDust();
         const ok = Math.random() < Math.min(odds2, ethOdds(next, wpn, acc));
-        // 228차 후속: 오버더스팅부터는 성공 · 실패와 상관없이 도전마다 절반의 확률로 최대 내구 1%p (강화된 물건에도 그대로 옮겨 간다)
-        const overLost = over && Math.random() < OVER_LOSS_P && (state.duraLoss?.[it.key] ?? 0) < DUST_LOSS_CAP;
+        // 228차 후속: 오버더스팅(+10)부터는 실패할 때마다 절반의 확률로 최대 내구 1%p — 한계 없이 줄고, 0%가 되면 박살난다 (합련으로 되돌린다)
+        const overLost = over && !ok && Math.random() < OVER_LOSS_P;
         if (overLost) (state.duraLoss ??= {})[it.key] = Math.min(DUST_LOSS_CAP, (state.duraLoss?.[it.key] ?? 0) + DUST_LOSS_PT);
         await dustFx(row.querySelector('.icon') as HTMLElement, ok, row.querySelector('.eth-try') as HTMLElement | null, X184[lang()].dustWorking); // 185차: 가방 줄의 작은 그림 위에서 그대로 // 184차: 장비 그림 위로 가루 · 가운데 빛이 번져 번쩍(성공) · 후드득 흩어짐(실패) — 끝난 뒤 한꺼번에 결과 (알림 · +N · 남은 가루)
         list.classList.remove('eth-busy');
@@ -11002,17 +11005,20 @@ function openEthylaUse() {
           if (state.dura?.[it.key] !== undefined) { state.dura[nk] = state.dura[it.key]; if (state.duraFloor?.[it.key]) state.duraFloor[nk] = state.duraFloor[it.key]; if (!(state.bag![it.key] > 0)) { delete state.dura[it.key]; delete state.duraFloor?.[it.key]; } }
           if (state.duraLoss?.[it.key]) { state.duraLoss[nk] = Math.max(state.duraLoss[nk] ?? 0, state.duraLoss[it.key]); if (!(state.bag![it.key] > 0)) delete state.duraLoss[it.key]; } // 174차: 줄어든 최대 내구도 함께
           world?.ethylaGlow();
-          enhBanner(withItem(L.enhOk, itemByKey(nk).name[lang()]) + ` · ${dustName(next)}` + (next % 3 === 0 && isHandWeapon(it) ? ' ' + L.enhHasteUp.replace('{p}', String(Math.round((1 - enhHaste(next)) * 100))) : '') + (overLost ? ' ' + X228[lang()].overLoss.replace('{p}', String(duraCapPct(nk))) : ''), 'good');
+          enhBanner(withItem(L.enhOk, itemByKey(nk).name[lang()]) + ` · ${dustName(next)}` + (next % 3 === 0 && isHandWeapon(it) ? ' ' + L.enhHasteUp.replace('{p}', String(Math.round((1 - enhHaste(next)) * 100))) : ''), 'good');
         } else { // 142차: 실패할 때마다 내구도 13% — 0%면 무기는 박살나고 방어구 · 장신구는 고치기 전까지 못 쓴다
           // 174차: 헤비 더스팅(+7) 이상 무기는 실패하면 열에 하나꼴로 최대 내구가 1%p 영구히 준다 (대장장이 합련으로 되돌린다)
           // 228차 후속: 오버더스팅(+10)부터는 위에서 도전마다 1%p — 헤비 더스팅(+7~+9) 무기의 열에 하나는 그대로
           const lost = !over && wpn && (it.enh ?? 0) >= 7 && Math.random() < DUST_LOSS_P && (state.duraLoss?.[it.key] ?? 0) < DUST_LOSS_CAP;
           if (lost) (state.duraLoss ??= {})[it.key] = Math.min(DUST_LOSS_CAP, (state.duraLoss?.[it.key] ?? 0) + DUST_LOSS_PT);
           const lossNote = lost ? ' ' + withItem(X174[lang()].dustLoss, it.name[lang()]) : overLost ? ' ' + X228[lang()].overLoss.replace('{p}', String(duraCapPct(it.key))) : '';
+          if ((state.duraLoss?.[it.key] ?? 0) >= DUST_LOSS_CAP) { shatterWeapon(it.key); enhBanner(withItem(X228[lang()].overGone, it.name[lang()]), 'evil'); } // 228차 후속: 최대 내구가 0%까지 줄었다 — 박살
+          else {
           const [cutN, cutP] = enhFailRoll(it), fl = enhFloor(it), now = Math.max(fl, duraOf(it.key) - cutN); // 228차 후속: 1~13% 무작위 · 마지막 실패는 1%를 남긴다 (예전엔 0% — 무기는 박살 · 방어구는 부서졌다)
           (state.dura ??= {})[it.key] = now;
           if (now <= fl) enhBanner(withItem(X228[lang()].enhFailLast, it.name[lang()]) + lossNote, 'evil');
           else enhBanner(withItem(X2.enhFailDura, it.name[lang()]).replace('{c}', String(cutP)).replace('{d}', String(dPct(it.key))) + lossNote, 'evil');
+          }
         }
         busyNow = false;
         save(state); world?.setGear(gear()); renderQuick();
@@ -14697,6 +14703,7 @@ if (import.meta.env.DEV) (window as unknown as { __m228: unknown }).__m228 = {
   lib: () => openGuild('lib'), libOn: () => libOn(), arrows: () => famArrowPool(), fam: () => world?.mercWalker()?.merc ?? null,
   rent: (id: string) => { const r = rentalOf(id); if (r) openShopMenu(r, 'hello'); },
   soul: () => renderSoul(),
+  shatter: (k: string) => { shatterWeapon(k); return { bag: state.bag?.[k] ?? 0, eq: { ...state.equip }, dura: state.dura?.[k] ?? null, wreck: state.bag?.[`wreck:${k}`] ?? 0 }; }, dura: () => ({ ...state.dura }),
   needs: () => ({ n: needsState(), fa: state.fedAhead ?? null, th: state.thirst ?? 0, mealT: state.mealT ?? 0 }), use: (k: string) => { (state.bag ??= {})[k] = ((state.bag ?? {})[k] ?? 0) + 1; useReadyAt = 0; return useItem(k); },
 };
 /** 228차 마귀 권속의 화살: 시위에 건 것과 화살통 것을 함께 — 한 대 값(묶음 값 ÷ 묶음 수)이 비싼 것부터 */
@@ -17125,7 +17132,7 @@ async function bedAsk(room: string) {
   if (go) await sleepScene(pick(L.dreamLines), true);
 }
 /** 잠드는 장면: 화면이 천천히 덮이고 한 줄이 떴다가 깬다 (대화창을 덮개 밑에 두지 않는다) */
-/** 59차: 잠들 때 — 그곳의 꿈 한 줄 뒤에 몽롱한 혼잣말 한두 줄 (누르면 넘어간다). look: 천국은 밝게 · 지옥은 검붉게 */
+/** 59차: 잠들 때 — 그곳의 꿈 한 줄 (없으면 몽롱한 혼잣말 한 줄 · 누르면 넘어간다). look: 천국은 밝게 · 지옥은 검붉게 */
 async function sleepScene(text: string, look: boolean | 'heaven' | 'hell' | 'dark', heal = true) {
   busy = true;
   actStreak = 0; // 177차: 잠을 잤으면 '쉬지 않고 몸을 쓴 시간'도 처음부터 (안 그러면 일어나자마자 피로가 두 배로 쌓였다)
@@ -17136,8 +17143,7 @@ async function sleepScene(text: string, look: boolean | 'heaven' | 'hell' | 'dar
   const p = el.querySelector('p')!;
   document.body.appendChild(el);
   const mc = realm() === 'real' ? hereCityOfRoom() : state.region ?? 'bkk', mono = L.sleepMono.map((x) => localStreet(x, mc)), a = pick(mono); // 201차: 사는 도시의 거리 이름으로 (뉴욕에서 '수쿰빗 어디쯤'이라 하던 것)
-  let b = pick(mono); for (let n = 0; n < 5 && b === a; n++) b = pick(mono);
-  const lines = [text || a, ...(text ? [a] : []), ...(Math.random() < 0.4 ? [b] : [])];
+  const lines = [text || a]; // 228차 후속: 한 줄만 (예전엔 그곳의 꿈 한 줄 뒤에 혼잣말 한두 줄이 더 떴다)
   let skip: (() => void) | null = null;
   el.onclick = () => skip?.();
   const wait = (ms: number) => new Promise<void>((r) => { const tm = setTimeout(r, ms); skip = () => { clearTimeout(tm); r(); }; });
