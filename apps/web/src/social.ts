@@ -52,7 +52,12 @@ export interface SocialCtx {
   /** 213차 같은 방의 파티원이 14층 배급 창에 반쪽빵을 돌려주었다 (until = 사다리가 다시 올라가는 때) */
   rationOpen?(until: number, name: string): void;
 }
-interface Party { id: string; leader: string; members: { id: string; name: string }[] }
+export interface Party { id: string; leader: string; members: { id: string; name: string }[] }
+/** 228차 후속 해방 결속: 결사원 가운데 결속한 이들 (main 이 명단을 준다) — 일반 결속이 없을 때 전리품 나눔 · 곁의 동료 셈에 쓴다 */
+let libParty: (() => Party | null) | null = null;
+export function setLibParty(f: () => Party | null) { libParty = f; }
+/** 전리품을 나누는 무리: 일반 결속 → 해방 결속 (둘은 함께 맺을 수 없다) */
+const lootParty = (): Party | null => party ?? libParty?.() ?? null;
 export type Offer = { items: { key: string; n: number }[]; money: number };
 
 let ctx: SocialCtx | null = null;
@@ -95,7 +100,7 @@ export function setLootReq(f: (from: string, id: number) => void) {
 }
 export function partyNow() { return party; }
 /** 217차 파티 경험치: 곁(같은 구역 · 화면 가까이)에 있는 파티원 수 — 나를 넣어서 (파티가 없으면 1) */
-export function partyHere(): number { if (!ctx || !party) return 1; const me = ctx.me(); return Math.max(1, party.members.filter((m) => m.id === me || (ctx!.near ? ctx!.near(m.id) : ctx!.present(m.id))).length); }
+export function partyHere(): number { const pt = lootParty(); if (!ctx || !pt) return 1; const me = ctx.me(); return Math.min(3, Math.max(1, pt.members.filter((m) => m.id === me || (ctx!.near ? ctx!.near(m.id) : ctx!.present(m.id))).length)); } // 228차 후속: 해방 결속도 · 셋까지 (무리 사냥 · 경험치 덤은 일반 결속의 최대와 같게)
 /** 213차: 14층 배급 창에 반쪽빵을 돌려주었다 — 같은 방의 파티원에게도 사다리를 (언제까지) */
 export function partyRation(until: number) { if (party && party.members.length > 1 && ctx) net.sendParty({ k: 'ration', pid: party.id, until, name: ctx.myName() }); }
 
@@ -208,7 +213,8 @@ function onParty(p: Record<string, unknown>) {
       memberGone(from, name); // 181차: 떠난 사람은 알림으로도 (아래 줄만으로는 놓치기 쉬웠다)
       return;
     case 'cash': {
-      if (p.to !== me || !party || p.pid !== party.id) return;
+      const pt = lootParty();
+      if (p.to !== me || !pt || p.pid !== pt.id || !pt.members.some((m) => m.id === from)) return;
       const n0 = Math.max(0, Math.min(1e7, Math.floor(Number(p.amt) || 0)));
       if (!n0) return;
       const who = ctx.nameOf(from) || name;
@@ -219,11 +225,13 @@ function onParty(p: Record<string, unknown>) {
       return;
     }
     case 'roll': {
-      if (!party || p.pid !== party.id) return;
-      const rolls = Array.isArray(p.rolls) ? (p.rolls as { id: string; name: string; v: number }[]).slice(0, 3) : [];
+      const pt = lootParty();
+      if (!pt || p.pid !== pt.id) return;
+      const rolls = Array.isArray(p.rolls) ? (p.rolls as { id: string; name: string; v: number }[]).slice(0, 12) : []; // 228차 후속: 해방 결속은 열둘까지
       const key = String(p.item ?? ''), n = Math.max(1, Math.min(99, Number(p.n) || 1)), win = String(p.win ?? '');
       if (!ctx.itemName(key)) return;
-      const list = rolls.map((r) => `${String(r.name).slice(0, 24)} ${Math.max(1, Math.min(100, Number(r.v) || 1))}`).join(' · ');
+      const top = [...rolls].sort((a, b) => (Number(b.v) || 0) - (Number(a.v) || 0)); // 228차 후속: 높은 눈부터 넷 · 나머지는 '+N' (열둘이 굴리면 줄이 너무 길다)
+      const list = top.slice(0, 4).map((r) => `${String(r.name).slice(0, 24)} ${Math.max(1, Math.min(100, Number(r.v) || 1))}`).join(' · ') + (top.length > 4 ? ` · +${top.length - 4}` : '');
       const wname = rolls.find((r) => r.id === win)?.name ?? '';
       ctx.feed(fill(win === me ? L.partyRollWin : L.partyRoll, { list, name: wname, item: ctx.itemName(key) + (n > 1 ? ` ×${n}` : '') }), win === me ? 'good' : '');
       if (win === me && from !== me) {
@@ -239,6 +247,7 @@ function onParty(p: Record<string, unknown>) {
  *  내 더미는 그대로 내 것 — 다만 그 괴물에 피해를 주지 않은 곁의 파티원이 있으면 1할을 그들에게 똑같이 (기여한 나는 9할).
  *  cb = 그 판의 기여자들 (모르면 비어 있다 — 그럼 곁의 파티원은 모두 기여 없음). 나눴으면 true (내 몫은 이미 넣었다) */
 export function splitCash(amount: number, src?: string, cb?: string[]): boolean {
+  const party = lootParty(); // 228차 후속: 해방 결속도 나눈다
   if (!ctx || !party) return false;
   const me = ctx.me(), near = (id: string) => (ctx!.near ? ctx!.near(id) : ctx!.present(id));
   const contrib = new Set(cb ?? []);
@@ -260,6 +269,7 @@ export function splitCash(amount: number, src?: string, cb?: string[]): boolean 
 }
 /** 주운 물건: 곁에 파티원이 있으면 주사위 — 정했으면 true (내가 이겼으면 이미 넣었다) */
 export function rollLoot(key: string, n: number, src?: string): boolean {
+  const party = lootParty(); // 228차 후속: 해방 결속도 주사위
   if (!ctx || !party) return false;
   const me = ctx.me();
   const here = party.members.filter((m) => m.id === me || (ctx!.near ? ctx!.near(m.id) : ctx!.present(m.id))); // 181차: 곁(화면 안 · 가장자리 조금 밖)의 파티원만

@@ -122,7 +122,7 @@ import { X181, X181b } from './i181.ts'; // 181차 권속 여러 계약 · 버�
 import { X177 } from './i177.ts'; // 177차 권속 · 깃털 상품 거래 · 남은 피로
 import { X179 } from './i179.ts'; // 179차 권속 물약 선 · 잠 · 계약 거래
 import { featherSvg } from './feather.ts';
-import { initSocial, setLootReq, partyInvite, partyLeave, tradeInvite, splitCash, rollLoot, refreshParty, tradePeerGone, partyNow, tradeWith, tradeRedraw, tradeDev, partyRation, partyHere, bondNow, bondChat, bondUnreadN, bondSeen, bondPosOf, bondSay, bondPosSend, bondIn, onBondChange, type BondMsg } from './social.ts';
+import { initSocial, setLibParty, setLootReq, partyInvite, partyLeave, tradeInvite, splitCash, rollLoot, refreshParty, tradePeerGone, partyNow, tradeWith, tradeRedraw, tradeDev, partyRation, partyHere, bondNow, bondChat, bondUnreadN, bondSeen, bondPosOf, bondSay, bondPosSend, bondIn, onBondChange, type BondMsg } from './social.ts';
 import { X225 } from './i225.ts';
 import { X228 } from './i228.ts';
 import { openArchery } from './archery.ts';
@@ -6592,9 +6592,22 @@ const LIB_MAX = 12, LIB_BEAT = 45_000, LIB_STALE = 120_000;
 const libKey = () => (myGid !== undefined ? `heavensmanual.lib.${myGid}` : '');
 function libOn(): boolean { const k = libKey(); if (!k) return false; try { return localStorage.getItem(k) === '1'; } catch { return false; } }
 function libSet(on: boolean) { const k = libKey(); if (!k) return; try { if (on) localStorage.setItem(k, '1'); else localStorage.removeItem(k); } catch { /* 그만 */ } }
-const libMap = new Map<string, { id: string; name: string; at: number }>();
+/** 228차 후속: 결속한 결사원의 자리도 (구역 · 지옥 층 · 곳 이름) — 45초마다 · 구역을 옮기면 곧바로 */
+const libMap = new Map<string, { id: string; name: string; at: number; z?: string; f?: number; nm?: string }>();
 let libBeatAt = 0, libEchoAt = 0;
-function libMe() { const a = net.account(); return { k: 'on', id: net.myId(), u: a?.username ?? '', n: a?.name || a?.username || '' }; }
+let libZoneSent = '';
+function libMe() { const a = net.account(), z = world?.zone.id ?? ''; libZoneSent = z; return { k: 'on', id: net.myId(), u: a?.username ?? '', n: a?.name || a?.username || '', z, f: inHell() ? hellState().floor : 0, nm: placeName() }; }
+/** 228차 후속: 해방 결속을 전리품 나눔 무리로 — 지옥에서만 (설명 글 그대로) · 일반 결속이 없을 때 (둘은 함께 맺을 수 없다) */
+setLibParty(() => (libOn() && myGid !== undefined && inHell() ? { id: `lib:${myGid}`, leader: '', members: [{ id: net.myId(), name: net.account()?.name || net.account()?.username || '' }, ...libLive().map(([, v]) => ({ id: v.id, name: v.name }))] } : null));
+/** 결속한 결사원이 어디 있는가 (곁 · 받은 자리 · 오래됐으면 몇 분 전) */
+function libWhere(v: { id: string; at: number; z?: string; f?: number; nm?: string }): { text: string; on: boolean } {
+  const X = X225[lang()];
+  if (world?.hasRemote(v.id)) return { text: X.whereHere, on: true };
+  if (!v.z) return { text: X.whereUnknown, on: false };
+  const zone = (v.f ?? 0) > 0 && /^hell/.test(v.z) ? X.hellFloor.replace('{f}', String(v.f)) : v.nm || X.whereUnknown, age = Date.now() - v.at;
+  if (age > 60_000) return { text: X.whereAgo.replace('{zone}', zone).replace('{m}', String(Math.max(1, Math.round(age / 60_000)))), on: false };
+  return { text: X.whereFar.replace('{zone}', zone), on: true };
+}
 function libLive() { const now = Date.now(); return [...libMap.entries()].filter(([, v]) => now - v.at < LIB_STALE); }
 function libMateId(rid: string): boolean { return !!rid && libOn() && libLive().some(([, v]) => v.id === rid); }
 net.setGuildLibHook((p) => {
@@ -6603,11 +6616,12 @@ net.setGuildLibHook((p) => {
   if (p.k === 'off') { libMap.delete(u); guildPanelRedraw?.(); return; }
   if (p.k !== 'on') return;
   const fresh = !libMap.has(u);
-  libMap.set(u, { id: String(p.id ?? '').slice(0, 60), name: String(p.n ?? u).slice(0, 24), at: Date.now() });
+  const clean = (x: unknown, n: number) => (typeof x === 'string' ? x.replace(/[\u0000-\u001f]/g, '').slice(0, n) : '');
+  libMap.set(u, { id: String(p.id ?? '').slice(0, 60), name: String(p.n ?? u).slice(0, 24), at: Date.now(), z: clean(p.z, 40), f: Math.max(0, Math.min(200, Math.floor(Number(p.f) || 0))), nm: clean(p.nm, 48) });
   if (fresh && libOn() && Date.now() - libEchoAt > 8000) { libEchoAt = Date.now(); net.guildLibSend(libMe()); } // 막 들어온 이에게 나도 있다고
-  if (fresh) guildPanelRedraw?.();
+  if (fresh || (guildTab === 'lib' && document.querySelector('.guild-panel'))) guildPanelRedraw?.(); // 228차 후속: 결속 탭이 열려 있으면 자리도 곧바로
 });
-setInterval(() => { if (libOn() && Date.now() - libBeatAt > LIB_BEAT) { libBeatAt = Date.now(); net.guildLibSend(libMe()); } }, 5000);
+setInterval(() => { if (libOn() && (Date.now() - libBeatAt > LIB_BEAT || ((world?.zone.id ?? '') !== libZoneSent && Date.now() - libBeatAt > 5000))) { libBeatAt = Date.now(); net.guildLibSend(libMe()); } }, 5000); // 228차 후속: 구역을 옮기면 곧바로 (5초에 한 번까지)
 function libJoin(): string {
   const X = X228[lang()];
   if (myGid === undefined) return X.libNoSoc;
@@ -6623,9 +6637,10 @@ function drawLibBond(list: HTMLElement, redraw: () => void) {
   const n = live.length + (on ? 1 : 0);
   const head = document.createElement('div'); head.className = 'lib-head'; head.textContent = X.libCount.replace('{n}', String(n)).replace('{m}', String(LIB_MAX)); if (n >= 4) { head.classList.add('warn'); head.textContent += ` · ${X.libWarn}`; } list.appendChild(head);
   const ul = document.createElement('div'); ul.className = 'lib-list';
-  const row = (name: string, me: boolean) => { const r = document.createElement('div'); r.className = 'lib-row' + (me ? ' me' : ''); r.textContent = name; ul.appendChild(r); };
-  if (on) row(`${net.account()?.name || net.account()?.username || ''} · ${X.libMe}`, true);
-  for (const [, v] of live.sort((a, b) => a[1].name.localeCompare(b[1].name))) row(v.name, false);
+  // 228차 후속: 이름 · 어디 있는지 (곁에 있다 · 지옥 N층 · 몇 분 전) — 곁이면 밝게
+  const row = (name: string, me: boolean, where: { text: string; on: boolean }) => { const r = document.createElement('div'); r.className = 'lib-row' + (me ? ' me' : '') + (where.on ? ' on' : ''); const b = document.createElement('b'); b.textContent = name; const w = document.createElement('small'); w.textContent = where.text; r.append(b, w); ul.appendChild(r); };
+  if (on) row(`${net.account()?.name || net.account()?.username || ''} · ${X.libMe}`, true, { text: placeName(), on: true });
+  for (const [, v] of live.sort((a, b) => a[1].name.localeCompare(b[1].name))) row(v.name, false, libWhere(v));
   if (!ul.childElementCount) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = X.libEmpty; ul.appendChild(p); }
   list.appendChild(ul);
   const bt = document.createElement('div'); bt.className = 'lib-btns';
@@ -14700,7 +14715,7 @@ async function lifebookPeekTalk() {
 // 228차 시험 손잡이 (개발 중에만)
 if (import.meta.env.DEV) (window as unknown as { __m228: unknown }).__m228 = {
   taxi: (n = 0) => { busy = false; void heavenTaxi(n); }, magwi: () => { busy = false; void magwiTalk(); }, arch: () => { busy = false; void playArchery(); },
-  lib: () => openGuild('lib'), libOn: () => libOn(), arrows: () => famArrowPool(), fam: () => world?.mercWalker()?.merc ?? null,
+  lib: () => openGuild('lib'), libOn: () => libOn(), libFake: (n: string, z = '', f = 0, nm = '', ago = 0) => { libMap.set(`u-${n}`, { id: `id-${n}`, name: n, at: Date.now() - ago, z, f, nm }); guildPanelRedraw?.(); }, libJoin: () => libJoin(), arrows: () => famArrowPool(), fam: () => world?.mercWalker()?.merc ?? null,
   rent: (id: string) => { const r = rentalOf(id); if (r) openShopMenu(r, 'hello'); },
   soul: () => renderSoul(),
   shatter: (k: string) => { shatterWeapon(k); return { bag: state.bag?.[k] ?? 0, eq: { ...state.equip }, dura: state.dura?.[k] ?? null, wreck: state.bag?.[`wreck:${k}`] ?? 0 }; }, dura: () => ({ ...state.dura }),
