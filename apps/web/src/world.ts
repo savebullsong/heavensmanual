@@ -6181,8 +6181,10 @@ export class WorldScene {
       const a = this.arrowsDown[k];
       a.t -= dt;
       const got = !this.dead && Math.hypot(a.x - p.x, a.y - p.y) < 0.75;
-      if (got) { this.hooks.arrowBack?.(); this.float(p, t().arrowBack, '#e8e2d4'); }
-      if (got || a.t <= 0) { a.g.destroy(); this.arrowsDown.splice(k, 1); }
+      // 224차: 줍기가 켜진 권속도 싸우지 않을 때 손 닿는 화살을 줍는다 (다른 더미보다 나중 — famFetch)
+      const f = got ? undefined : this.mercWalker(), fGot = !!f?.merc?.loot && !this.dead && f.down <= 0 && !f.target && !f.sprite.destroyed && Math.hypot(a.x - f.x, a.y - f.y) < FAM_REACH && this.famLootOk(a as unknown as Coin);
+      if (got || fGot) { this.hooks.arrowBack?.(); this.float(got ? p : f!, t().arrowBack, '#e8e2d4'); if (fGot && f!.merc!.fetch === a) f!.merc!.fetch = undefined; }
+      if (got || fGot || a.t <= 0) { a.g.destroy(); this.arrowsDown.splice(k, 1); }
     }
   }
   /** 54차 서울 겨울: 눈 덮인 땅을 걸으면 발자국이 남고 천천히 지워진다 (나 · 행인 · 누구든) */
@@ -10708,7 +10710,7 @@ export class WorldScene {
   /** 줍기: 가장 가까운 더미로 걸어간다 (닿으면 updateLoot · 돈 줍기가 내 것으로 넣는다). 없으면 false */
   private famFetch(w: Walker, moving: boolean, dt: number): boolean {
     const m = w.merc!, p = this.player, R = this.famLootR(m.stance), wide = R > 6;
-    const alive = (o: object | undefined) => !!o && (this.loots.includes(o as (typeof this.loots)[number]) || this.coins.includes(o as Coin));
+    const alive = (o: object | undefined) => !!o && (this.loots.includes(o as (typeof this.loots)[number]) || this.coins.includes(o as Coin) || this.arrowsDown.includes(o as (typeof this.arrowsDown)[number]));
     let o = m.fetch as ((typeof this.loots)[number] | Coin) | undefined;
     if (o && (!alive(o) || !this.famLootOk(o) || Math.hypot(o.x - p.x, o.y - p.y) > R + 1.5)) { o = undefined; m.fetch = undefined; m.fetchT = 0; } // 184차: 집었으면 곧바로 다음 것 (0.5초 쉬던 것)
     if (!o) {
@@ -10721,6 +10723,12 @@ export class WorldScene {
         const d = Math.hypot(q.x - w.x, q.y - w.y);
         if (d < FAM_REACH) continue; // 184차: 손 닿는 것은 이미 집는다 (updateLoot)
         if (d < bd) { bd = d; o = q; }
+      }
+      if (!o) for (const a of this.arrowsDown) { // 224차: 땅에 박힌 화살은 맨 나중 — 주울 다른 것이 없고 싸우지 않을 때만
+        if (Math.hypot(a.x - p.x, a.y - p.y) > R || (wide && !this.onScreen(a.x, a.y, 20)) || Math.hypot(a.x - p.x, a.y - p.y) < 0.9 || !this.famLootOk(a as unknown as Coin)) continue;
+        const d = Math.hypot(a.x - w.x, a.y - w.y);
+        if (d < FAM_REACH) continue; // 손 닿는 것은 updateArrowsDown 이 집는다
+        if (d < bd) { bd = d; o = a as unknown as Coin; }
       }
       if (!o) return false;
       m.fetch = o; m.fetchRe = 0;
@@ -14634,9 +14642,11 @@ export class WorldScene {
   }
   /** 휴식 공간 안인가 (싸움 불가, 괴물은 못 들어옴) */
   /** 223차 권속 판매 자리의 위험: 0 안전(현실 · 층계 대기소 같은 결계 밖 안전 구역은 아님) · 1 마을(결계가 풀릴 수 있다) · 2 들판 */
+  /** 224차 권속 판매 자리: 0 안전(1~3층 마을 · 층계 대기소 · 광산 작업장 — 괴물이 못 들어온다) · 1 4층 아래 마을(결계 해제 · 마을 이동) · 2 마을 밖(악마가 다닌다) */
   stallSafeAt(x: number, y: number): 0 | 1 | 2 {
-    if (!this.zone.hell) return 0;
-    if (this.inRest(x, y) || this.inSafe(x, y)) return 1;
+    const h = this.zone.hell;
+    if (!h || this.inSafe(x, y)) return 0;
+    if (this.inRest(x, y)) return h.floor <= 3 ? 0 : 1;
     return 2;
   }
   private inRest(x: number, y: number) {

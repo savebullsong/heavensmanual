@@ -1,4 +1,5 @@
 -- 223차: 관리자 '편지·신고' · 판매가판(말풍선) · 권속에게 판매 맡기기 · 상가 판매 의뢰
+-- 224차: 권속이 죽어도 물건은 사라지지 않는다 · 1~3층 마을 안전 · 상가 게임 상품 열 줄 · 지옥 물건은 노전 · 맡긴 사람의 철회
 -- 표는 RLS를 켜고 정책 없이 — 읽기 · 쓰기는 hm_* 함수(security definer)로만.
 -- 값: 현실 돈(cash)은 바트 셈, 지옥 돈(note)은 노전. 판 값은 판 사람 우편함(hm_rental_mail)으로 — 기기가 가져가며 지갑에 넣는다.
 
@@ -29,8 +30,8 @@ create table if not exists public.hm_stalls (
   key text not null, cage text not null check (cage in ('real', 'hell')),
   qty int not null check (qty >= 0), pb numeric not null, cur text not null check (cur in ('cash', 'note')),
   name text not null default '', seller text not null default '',
-  zone text, x real, y real, merc text, mname text,
-  safe smallint not null default 0,          -- 0 안전 · 1 결계가 풀릴 수 있는 마을 · 2 안전하지 않은 들판
+  zone text, x real, y real, merc text, mname text, mk text,   -- mk: 권속 계약 번호 (쓰러지면 그 권속을 눕힌다)
+  safe smallint not null default 0,          -- 0 안전(1~3층 마을 · 층계 대기소) · 1 결계 해제 · 마을 이동이 있는 4층 아래 마을 · 2 악마가 다니는 마을 밖
   until timestamptz, checked_at timestamptz not null default now(), created_at timestamptz not null default now(),
   unique (player, kind)
 );
@@ -39,23 +40,23 @@ alter table public.hm_stalls enable row level security;
 
 create or replace function public.hm_stall_row(s hm_stalls) returns jsonb language sql stable security definer set search_path to 'public' as $$
   select jsonb_build_object('id', s.id, 'kind', s.kind, 'key', s.key, 'cage', s.cage, 'qty', s.qty, 'pb', s.pb, 'cur', s.cur, 'name', s.name, 'seller', s.seller,
-    'user', (select username from players where id = s.player), 'zone', s.zone, 'x', s.x, 'y', s.y, 'merc', s.merc, 'mname', s.mname, 'safe', s.safe,
+    'user', (select username from players where id = s.player), 'zone', s.zone, 'x', s.x, 'y', s.y, 'merc', s.merc, 'mname', s.mname, 'mk', s.mk, 'safe', s.safe,
     'until', case when s.until is null then null else floor(extract(epoch from s.until) * 1000) end)
 $$;
 
--- 가판을 거둔다 (남은 물건은 판 사람 우편함으로 · 반은 잃을 수 있다)
-create or replace function public.hm_stall_close(p_id bigint, p_why text, p_lose boolean) returns void language plpgsql security definer set search_path to 'public' as $$
-declare s hm_stalls%rowtype; back int; lost int := 0;
+-- 가판을 거둔다: 남은 물건은 모두 판 사람 우편함으로 (보관 우리) — 224차: 권속이 쓰러져도 물건은 하나도 사라지지 않는다
+create or replace function public.hm_stall_close(p_id bigint, p_why text, p_dead boolean) returns void language plpgsql security definer set search_path to 'public' as $$
+declare s hm_stalls%rowtype;
 begin
   delete from hm_stalls where id = p_id returning * into s;
   if not found then return; end if;
-  back := s.qty;
-  if p_lose and back > 0 then lost := ceil(back / 2.0)::int; back := back - lost; end if;
-  if back > 0 then perform hm_rental_post(s.player, 'return', jsonb_build_object('key', s.key, 'cage', s.cage, 'qty', back, 'name', s.name, 'stall', s.kind)); end if;
-  perform hm_rental_post(s.player, 'stallend', jsonb_build_object('kind', s.kind, 'why', p_why, 'key', s.key, 'name', s.name, 'back', back, 'lost', lost, 'mname', s.mname, 'zone', s.zone));
+  if s.qty > 0 then perform hm_rental_post(s.player, 'return', jsonb_build_object('key', s.key, 'cage', s.cage, 'qty', s.qty, 'name', s.name, 'stall', s.kind)); end if;
+  perform hm_rental_post(s.player, 'stallend', jsonb_build_object('kind', s.kind, 'why', p_why, 'key', s.key, 'name', s.name, 'back', s.qty, 'lost', 0, 'dead', coalesce(p_dead, false),
+    'mname', s.mname, 'merc', s.merc, 'mk', s.mk, 'zone', s.zone));
 end $$;
 
--- 권속 판매의 위험: 안전하지 않은 곳(들판 한 시간에 15% · 결계가 풀릴 수 있는 마을 한 시간에 3%)은 지난번 본 뒤의 시간만큼 · 기한이 지나면 거둔다
+-- 권속 판매의 위험 (지난번 본 뒤의 시간만큼): 마을 밖은 악마가 덮친다 (한 시간에 15%) · 4층 아래 마을은 결계 해제 · 마을 이동 틈에 (한 시간에 3%)
+-- 덮치면 권속이 쓰러지고 판매가 끝난다 — 물건은 모두 돌려준다. 1~3층 마을 · 층계 대기소는 안전. 기한이 지나면 거둔다
 create or replace function public.hm_stall_check(p_id bigint) returns boolean language plpgsql security definer set search_path to 'public' as $$
 declare s hm_stalls%rowtype; hrs double precision; rate double precision; p double precision;
 begin
@@ -67,33 +68,34 @@ begin
   if hrs < 0.02 then return true; end if;
   rate := case when s.safe >= 2 then 0.15 else 0.03 end;
   p := 1 - power(1 - rate, hrs);
-  if random() < p then perform hm_stall_close(s.id, case when s.safe >= 2 then 'field' else 'barrier' end, true); return false; end if;
+  if random() < p then perform hm_stall_close(s.id, case when s.safe >= 2 then 'field' else 'barrier' end, true); return false; end if; -- 권속이 쓰러진다
   update hm_stalls set checked_at = now() where id = s.id;
   return true;
 end $$;
 
 -- 내놓기: 판매가판(board)은 프로필의 SNS · 링크가 비어 있을 때만 (셋 중 하나) · 권속 판매(merc)는 자리와 권속
 create or replace function public.hm_stall_put(p_token text, p_kind text, p_key text, p_cage text, p_qty int, p_pb numeric, p_cur text, p_name text, p_seller text,
-  p_zone text default null, p_x real default null, p_y real default null, p_merc text default null, p_mname text default null, p_safe int default 0, p_hours int default 72)
+  p_zone text default null, p_x real default null, p_y real default null, p_merc text default null, p_mname text default null, p_safe int default 0, p_hours int default 72, p_mk text default null)
 returns jsonb language plpgsql security definer set search_path to 'public' as $$
 declare me uuid; cur text; s hm_stalls%rowtype; pr jsonb;
 begin
   me := case when coalesce(p_token, '') = '' then null else hm_player_of(p_token) end;
   if me is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
   if p_kind not in ('board', 'merc') then return jsonb_build_object('ok', false, 'error', 'bad'); end if;
-  cur := case when p_cur = 'note' then 'note' else 'cash' end;
+  cur := case when p_cage = 'hell' then 'note' else 'cash' end; -- 224차: 지옥 물건은 노전 · 현실 물건은 현실 돈 (물건이 정한다)
   if p_key !~ '^[a-zA-Z0-9_\-:]{1,40}$' or p_cage not in ('real', 'hell') or p_qty is null or p_qty < 1 or p_qty > 999 or p_pb is null or p_pb < 1 or p_pb > 1e10 then return jsonb_build_object('ok', false, 'error', 'bad'); end if;
   if exists (select 1 from hm_stalls where player = me and kind = p_kind) then return jsonb_build_object('ok', false, 'error', 'have'); end if;
   if p_kind = 'board' then
     select profile into pr from players where id = me;
     if coalesce(btrim(pr->>'contact'), '') <> '' or coalesce(btrim(pr->>'link'), '') <> '' then return jsonb_build_object('ok', false, 'error', 'profile'); end if;
   else
-    if p_zone is null or p_zone !~ '^[a-z0-9\-]{2,40}$' or p_x is null or p_y is null or p_merc not in ('gate', 'ration', 'acubus') then return jsonb_build_object('ok', false, 'error', 'bad'); end if;
+    if p_zone is null or p_zone !~ '^[a-z0-9\-]{2,40}$' or p_x is null or p_y is null or p_merc not in ('gate', 'ration', 'acubus') or p_cage <> 'hell'
+      or coalesce(p_mk, '') !~ '^[a-zA-Z0-9_~:\-]{1,40}$' then return jsonb_build_object('ok', false, 'error', 'bad'); end if;
   end if;
-  insert into hm_stalls(player, kind, key, cage, qty, pb, cur, name, seller, zone, x, y, merc, mname, safe, until)
+  insert into hm_stalls(player, kind, key, cage, qty, pb, cur, name, seller, zone, x, y, merc, mname, mk, safe, until)
     values (me, p_kind, p_key, p_cage, p_qty, case when cur = 'note' then round(p_pb) else round(p_pb, 2) end, cur, left(coalesce(p_name, ''), 40), left(coalesce(p_seller, ''), 24),
       case when p_kind = 'merc' then p_zone end, case when p_kind = 'merc' then p_x end, case when p_kind = 'merc' then p_y end,
-      case when p_kind = 'merc' then p_merc end, case when p_kind = 'merc' then left(coalesce(p_mname, ''), 24) end,
+      case when p_kind = 'merc' then p_merc end, case when p_kind = 'merc' then left(coalesce(p_mname, ''), 24) end, case when p_kind = 'merc' then p_mk end,
       case when p_kind = 'merc' then greatest(0, least(2, coalesce(p_safe, 0))) else 0 end,
       now() + make_interval(hours => greatest(1, least(72, coalesce(p_hours, 72)))))
     returning * into s;
@@ -216,7 +218,7 @@ begin
   select * into r from hm_rentals where id = p_rental;
   if not found or r.owner is null then return jsonb_build_object('ok', false, 'error', 'none'); end if;
   if r.owner = me then return jsonb_build_object('ok', false, 'error', 'self'); end if;
-  cur := case when p_cur = 'note' then 'note' else 'cash' end;
+  cur := case when p_cage = 'hell' then 'note' else 'cash' end; -- 224차: 지옥 물건은 노전 (지옥 은행) · 현실 물건은 그 도시 돈 (현실 은행)
   if p_key !~ '^[a-zA-Z0-9_\-:]{1,40}$' or p_cage not in ('real', 'hell') or p_qty is null or p_qty < 1 or p_qty > 999 or p_pb is null or p_pb < 1 or p_pb > 1e10 or p_fee is null or p_fee < 1 or p_fee > 90 then return jsonb_build_object('ok', false, 'error', 'bad'); end if;
   select count(*) into n from hm_consign where by_player = me and state = 'ask';
   if n >= 3 then return jsonb_build_object('ok', false, 'error', 'many'); end if;
@@ -240,11 +242,17 @@ begin
   return jsonb_build_object('ok', true,
     'inbox', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'rental', c.rental, 'from', c.by_name, 'key', c.key, 'cage', c.cage, 'qty', c.qty, 'pb', c.pb, 'cur', c.cur, 'name', c.name, 'fee', c.fee, 'at', floor(extract(epoch from c.at) * 1000)) order by c.id)
       from hm_consign c join hm_rentals r on r.id = c.rental where c.state = 'ask' and r.owner = me), '[]'::jsonb),
-    'mine', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'rental', c.rental, 'shop', r.name, 'key', c.key, 'qty', c.qty, 'pb', c.pb, 'cur', c.cur, 'name', c.name, 'fee', c.fee, 'state', c.state, 'at', floor(extract(epoch from c.at) * 1000)) order by c.id desc)
-      from hm_consign c left join hm_rentals r on r.id = c.rental where c.by_player = me and c.state in ('ask', 'on')), '[]'::jsonb));
+    'mine', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'rental', c.rental, 'shop', r.name, 'key', c.key, 'cage', c.cage, 'qty', c.qty, 'pb', c.pb, 'cur', c.cur, 'name', c.name, 'fee', c.fee, 'state', c.state,
+        'left', case when c.state = 'on' then coalesce((select (g->>'qty')::int from jsonb_array_elements(coalesce(r.shop->'gitems', '[]'::jsonb)) g where g->>'id' = c.gid limit 1), 0) else c.qty end,
+        'at', floor(extract(epoch from c.at) * 1000)) order by c.id desc)
+      from hm_consign c left join hm_rentals r on r.id = c.rental where c.by_player = me and c.state in ('ask', 'on')), '[]'::jsonb),
+    -- 224차: 내 상가에 진열 중인 맡은 상품 (주인이 건물 관리에서 돌려줄 수 있다)
+    'held', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'rental', c.rental, 'gid', c.gid, 'from', c.by_name, 'key', c.key, 'cage', c.cage, 'pb', c.pb, 'cur', c.cur, 'name', c.name, 'fee', c.fee,
+        'qty', coalesce((select (g->>'qty')::int from jsonb_array_elements(coalesce(r.shop->'gitems', '[]'::jsonb)) g where g->>'id' = c.gid limit 1), 0)) order by c.id)
+      from hm_consign c join hm_rentals r on r.id = c.rental where c.state = 'on' and r.owner = me), '[]'::jsonb));
 end $$;
 
--- 주인의 답: 수락하면 그 상가의 게임 상품으로 (상가의 진열 한도 일곱 줄까지) · 거절하면 물건을 돌려준다
+-- 주인의 답: 수락하면 그 상가의 게임 상품으로 (224차: 진열 한도 열 줄까지) · 거절하면 물건을 돌려준다
 create or replace function public.hm_consign_answer(p_token text, p_cid bigint, p_yes boolean)
 returns jsonb language plpgsql security definer set search_path to 'public' as $$
 declare me uuid; c hm_consign%rowtype; r hm_rentals%rowtype; gi jsonb; v_gid text;
@@ -264,7 +272,7 @@ begin
     return jsonb_build_object('ok', true);
   end if;
   gi := coalesce(r.shop->'gitems', '[]'::jsonb);
-  if jsonb_array_length(gi) >= 7 then return jsonb_build_object('ok', false, 'error', 'many'); end if;
+  if jsonb_array_length(gi) >= 10 then return jsonb_build_object('ok', false, 'error', 'many'); end if;
   v_gid := 'c' || substr(md5(random()::text || clock_timestamp()::text), 1, 8);
   gi := gi || jsonb_build_array(jsonb_build_object('id', v_gid, 'key', c.key, 'cage', c.cage, 'qty', c.qty, 'pb', c.pb, 'cur', c.cur, 'tab', 0, 'name', c.name,
     'cons', c.id, 'fee', c.fee, 'by', c.by_player::text, 'byName', c.by_name));
@@ -286,6 +294,55 @@ begin
   if not found or c.state <> 'ask' then return jsonb_build_object('ok', false, 'error', 'gone'); end if;
   update hm_consign set state = 'back' where id = c.id;
   return jsonb_build_object('ok', true, 'key', c.key, 'cage', c.cage, 'qty', c.qty);
+end $$;
+
+-- 224차: 맡긴 사람이 진열 중인 상품을 거둔다 (건물 관리) — 남은 수량을 기기로 돌려주고 주인에게 알린다
+create or replace function public.hm_consign_pull(p_token text, p_cid bigint)
+returns jsonb language plpgsql security definer set search_path to 'public' as $$
+declare me uuid; c hm_consign%rowtype; r hm_rentals%rowtype; g jsonb; rest jsonb := '[]'::jsonb; hit jsonb;
+begin
+  me := case when coalesce(p_token, '') = '' then null else hm_player_of(p_token) end;
+  if me is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
+  select * into c from hm_consign where id = p_cid and by_player = me;
+  if not found then return jsonb_build_object('ok', false, 'error', 'gone'); end if;
+  if c.state = 'ask' then return hm_consign_cancel(p_token, p_cid); end if;
+  if c.state <> 'on' then return jsonb_build_object('ok', false, 'error', 'gone'); end if;
+  perform hm_rental_settle(c.rental); -- 계약이 끝났으면 이미 우편으로 돌아간다
+  select * into c from hm_consign where id = p_cid for update;
+  if c.state <> 'on' then return jsonb_build_object('ok', false, 'error', 'gone'); end if;
+  select * into r from hm_rentals where id = c.rental for update;
+  if not found then return jsonb_build_object('ok', false, 'error', 'gone'); end if;
+  for g in select * from jsonb_array_elements(coalesce(r.shop->'gitems', '[]'::jsonb)) loop
+    if g->>'id' = c.gid and hit is null then hit := g; else rest := rest || jsonb_build_array(g); end if;
+  end loop;
+  update hm_consign set state = 'back' where id = c.id;
+  if hit is null then return jsonb_build_object('ok', false, 'error', 'gone'); end if;
+  update hm_rentals set shop = jsonb_set(shop, '{gitems}', rest), updated_at = now() where id = r.id;
+  perform hm_rental_post(r.owner, 'conspull', jsonb_build_object('rental', r.id, 'shop', r.name, 'key', c.key, 'name', c.name, 'qty', (hit->>'qty')::int, 'from', c.by_name));
+  return jsonb_build_object('ok', true, 'key', c.key, 'cage', c.cage, 'qty', (hit->>'qty')::int);
+end $$;
+
+-- 224차: 주인이 게임 상품을 올린다 — 진열 열 줄까지 · 값은 물건의 세계가 정한다 (지옥 물건 노전 · 현실 물건 현실 돈)
+create or replace function public.hm_rental_gitem_add(p_token text, p_id text, p_key text, p_cage text, p_qty integer, p_pb numeric, p_tab integer, p_name text, p_cur text default 'cash'::text)
+returns jsonb language plpgsql security definer set search_path to 'public' as $$
+declare me uuid; r hm_rentals%rowtype; gi jsonb; n int; gid text; cur text;
+begin
+  me := case when coalesce(p_token, '') = '' then null else hm_player_of(p_token) end;
+  if me is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
+  perform hm_rental_settle(p_id);
+  select * into r from hm_rentals where id = p_id for update;
+  if not found or r.owner is distinct from me then return jsonb_build_object('ok', false, 'error', 'owner'); end if;
+  cur := case when p_cage = 'hell' then 'note' else 'cash' end;
+  if p_key !~ '^[a-zA-Z0-9_\-]{1,40}$' or p_cage not in ('real', 'hell') or p_qty is null or p_qty < 1 or p_qty > 999 or p_pb is null or p_pb < 1 or p_pb > 1e10 then return jsonb_build_object('ok', false, 'error', 'bad'); end if;
+  gi := coalesce(r.shop->'gitems', '[]'::jsonb);
+  n := jsonb_array_length(gi);
+  if n >= 10 then return jsonb_build_object('ok', false, 'error', 'many'); end if;
+  gid := 'g' || substr(md5(random()::text || clock_timestamp()::text), 1, 8);
+  gi := gi || jsonb_build_array(jsonb_build_object('id', gid, 'key', p_key, 'cage', p_cage, 'qty', p_qty, 'pb', case when cur = 'note' then round(p_pb) else round(p_pb, 2) end, 'cur', cur,
+    'tab', greatest(0, least(3, coalesce(p_tab, 0))), 'name', left(coalesce(p_name, ''), 40)));
+  update hm_rentals set shop = jsonb_set(shop, '{gitems}', gi), updated_at = now() where id = p_id;
+  select * into r from hm_rentals where id = p_id;
+  return jsonb_build_object('ok', true, 'gid', gid, 'rental', hm_rental_row(r, me));
 end $$;
 
 -- 맡긴 상품이 팔리면: 상가 주인에겐 수수료 몫, 맡긴 사람에겐 나머지 (둘 다 우편함)
@@ -369,13 +426,13 @@ end $$;
 
 revoke all on function public.hm_report_admin_list(text) from public;
 revoke all on function public.hm_report_admin_done(text, bigint, boolean) from public;
-revoke all on function public.hm_stall_row(hm_stalls) from public;
-revoke all on function public.hm_stall_close(bigint, text, boolean) from public;
-revoke all on function public.hm_stall_check(bigint) from public;
-revoke all on function public.hm_consign_sweep() from public;
+revoke all on function public.hm_stall_row(hm_stalls) from public, anon, authenticated; -- 안쪽에서만 쓴다 (손님이 직접 부르지 못하게)
+revoke all on function public.hm_stall_close(bigint, text, boolean) from public, anon, authenticated; -- 안쪽에서만 쓴다 (손님이 직접 부르지 못하게)
+revoke all on function public.hm_stall_check(bigint) from public, anon, authenticated; -- 안쪽에서만 쓴다 (손님이 직접 부르지 못하게)
+revoke all on function public.hm_consign_sweep() from public, anon, authenticated; -- 안쪽에서만 쓴다 (손님이 직접 부르지 못하게)
 grant execute on function public.hm_report_admin_list(text) to anon, authenticated;
 grant execute on function public.hm_report_admin_done(text, bigint, boolean) to anon, authenticated;
-grant execute on function public.hm_stall_put(text, text, text, text, int, numeric, text, text, text, text, real, real, text, text, int, int) to anon, authenticated;
+grant execute on function public.hm_stall_put(text, text, text, text, int, numeric, text, text, text, text, real, real, text, text, int, int, text) to anon, authenticated;
 grant execute on function public.hm_stall_take(text, text) to anon, authenticated;
 grant execute on function public.hm_stall_mine(text) to anon, authenticated;
 grant execute on function public.hm_stall_of(text) to anon, authenticated;
@@ -386,3 +443,4 @@ grant execute on function public.hm_consign_ask(text, text, text, text, int, num
 grant execute on function public.hm_consign_list(text) to anon, authenticated;
 grant execute on function public.hm_consign_answer(text, bigint, boolean) to anon, authenticated;
 grant execute on function public.hm_consign_cancel(text, bigint) to anon, authenticated;
+grant execute on function public.hm_consign_pull(text, bigint) to anon, authenticated;

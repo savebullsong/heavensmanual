@@ -6,10 +6,12 @@ import type { MercKind } from './feather173.ts';
 export interface Stall {
   id: number; kind: 'board' | 'merc'; key: string; cage: 'real' | 'hell'; qty: number; pb: number; cur: 'cash' | 'note';
   name: string; seller: string; user: string;
-  zone?: string | null; x?: number | null; y?: number | null; merc?: MercKind | null; mname?: string | null; safe: number; until?: number | null;
+  zone?: string | null; x?: number | null; y?: number | null; merc?: MercKind | null; mname?: string | null; mk?: string | null; safe: number; until?: number | null;
 }
 export interface ConsAsk { id: number; rental: string; from: string; key: string; cage: 'real' | 'hell'; qty: number; pb: number; cur: 'cash' | 'note'; name: string; fee: number; at: number }
-export interface ConsMine { id: number; rental: string; shop: string; key: string; qty: number; pb: number; cur: 'cash' | 'note'; name: string; fee: number; state: 'ask' | 'on'; at: number }
+export interface ConsMine { id: number; rental: string; shop: string; key: string; cage: 'real' | 'hell'; qty: number; left: number; pb: number; cur: 'cash' | 'note'; name: string; fee: number; state: 'ask' | 'on'; at: number }
+/** 224차: 내 상가에 진열 중인 맡은 상품 (주인) */
+export interface ConsHeld { id: number; rental: string; gid: string; from: string; key: string; cage: 'real' | 'hell'; qty: number; pb: number; cur: 'cash' | 'note'; name: string; fee: number }
 export type MRes = { ok: boolean; error?: string; [k: string]: unknown };
 
 const num = (v: unknown, d = 0) => { const x = Number(v); return Number.isFinite(x) ? x : d; };
@@ -24,7 +26,7 @@ export function normStall(o: unknown): Stall | null {
     id, kind: s.kind === 'merc' ? 'merc' : 'board', key, cage: s.cage === 'hell' ? 'hell' : 'real', qty, pb: num(s.pb), cur: s.cur === 'note' ? 'note' : 'cash',
     name: str(s.name, 40), seller: str(s.seller, 24), user: str(s.user, 32),
     zone: typeof s.zone === 'string' ? s.zone : null, x: s.x == null ? null : num(s.x), y: s.y == null ? null : num(s.y),
-    merc: typeof s.merc === 'string' && MERCS.has(s.merc) ? (s.merc as MercKind) : null, mname: str(s.mname, 24) || null, safe: Math.floor(num(s.safe)), until: s.until == null ? null : num(s.until),
+    merc: typeof s.merc === 'string' && MERCS.has(s.merc) ? (s.merc as MercKind) : null, mname: str(s.mname, 24) || null, mk: str(s.mk, 40) || null, safe: Math.floor(num(s.safe)), until: s.until == null ? null : num(s.until),
   };
 }
 let nseq = 0;
@@ -41,9 +43,9 @@ export async function marketOn(): Promise<boolean> {
 }
 const offCheck = (r0: Record<string, unknown>): MRes => { const r = r0 as MRes; if (r.error === 'off') onState = false; else if (r.ok) onState = true; return r; };
 
-export async function stallPut(a: { kind: 'board' | 'merc'; key: string; cage: 'real' | 'hell'; qty: number; pb: number; cur: 'cash' | 'note'; name: string; seller: string; zone?: string; x?: number; y?: number; merc?: MercKind; mname?: string; safe?: number; hours?: number }): Promise<MRes & { stall?: Stall | null }> {
+export async function stallPut(a: { kind: 'board' | 'merc'; key: string; cage: 'real' | 'hell'; qty: number; pb: number; cur: 'cash' | 'note'; name: string; seller: string; zone?: string; x?: number; y?: number; merc?: MercKind; mname?: string; mk?: string; safe?: number; hours?: number }): Promise<MRes & { stall?: Stall | null }> {
   const r = offCheck(await net.marketRpc('hm_stall_put', { p_kind: a.kind, p_key: a.key, p_cage: a.cage, p_qty: a.qty, p_pb: a.pb, p_cur: a.cur, p_name: a.name, p_seller: a.seller,
-    p_zone: a.zone ?? null, p_x: a.x ?? null, p_y: a.y ?? null, p_merc: a.merc ?? null, p_mname: a.mname ?? null, p_safe: a.safe ?? 0, p_hours: a.hours ?? 72 }));
+    p_zone: a.zone ?? null, p_x: a.x ?? null, p_y: a.y ?? null, p_merc: a.merc ?? null, p_mname: a.mname ?? null, p_safe: a.safe ?? 0, p_hours: a.hours ?? 72, p_mk: a.mk ?? null }));
   return { ...r, stall: normStall(r.stall) };
 }
 export const stallTake = async (kind: 'board' | 'merc') => offCheck(await net.marketRpc('hm_stall_take', { p_kind: kind }));
@@ -63,14 +65,17 @@ export const stallBuy = async (id: number, qty: number, myName: string) => offCh
 
 export const consAsk = async (a: { rental: string; key: string; cage: 'real' | 'hell'; qty: number; pb: number; cur: 'cash' | 'note'; name: string; fee: number; myName: string }) =>
   offCheck(await net.marketRpc('hm_consign_ask', { p_rental: a.rental, p_key: a.key, p_cage: a.cage, p_qty: a.qty, p_pb: a.pb, p_cur: a.cur, p_name: a.name, p_fee: a.fee, p_myname: a.myName }));
-export async function consList(): Promise<{ inbox: ConsAsk[]; mine: ConsMine[] } | null> {
+export async function consList(): Promise<{ inbox: ConsAsk[]; mine: ConsMine[]; held: ConsHeld[] } | null> {
   const r = offCheck(await net.marketRpc('hm_consign_list'));
   if (!r.ok) return null;
-  const inbox = (Array.isArray(r.inbox) ? r.inbox : []) as Record<string, unknown>[], mine = (Array.isArray(r.mine) ? r.mine : []) as Record<string, unknown>[];
+  const inbox = (Array.isArray(r.inbox) ? r.inbox : []) as Record<string, unknown>[], mine = (Array.isArray(r.mine) ? r.mine : []) as Record<string, unknown>[], held = (Array.isArray(r.held) ? r.held : []) as Record<string, unknown>[];
   return {
     inbox: inbox.map((c) => ({ id: num(c.id), rental: str(c.rental, 60), from: str(c.from, 24), key: str(c.key, 40), cage: c.cage === 'hell' ? 'hell' : 'real', qty: Math.floor(num(c.qty)), pb: num(c.pb), cur: c.cur === 'note' ? 'note' : 'cash', name: str(c.name, 40), fee: Math.floor(num(c.fee)), at: num(c.at) } as ConsAsk)).filter((c) => c.id > 0),
-    mine: mine.map((c) => ({ id: num(c.id), rental: str(c.rental, 60), shop: str(c.shop, 24), key: str(c.key, 40), qty: Math.floor(num(c.qty)), pb: num(c.pb), cur: c.cur === 'note' ? 'note' : 'cash', name: str(c.name, 40), fee: Math.floor(num(c.fee)), state: c.state === 'on' ? 'on' : 'ask', at: num(c.at) } as ConsMine)).filter((c) => c.id > 0),
+    mine: mine.map((c) => ({ id: num(c.id), rental: str(c.rental, 60), shop: str(c.shop, 24), key: str(c.key, 40), cage: c.cage === 'hell' ? 'hell' as const : 'real' as const, qty: Math.floor(num(c.qty)), left: Math.floor(num(c.left, num(c.qty))), pb: num(c.pb), cur: c.cur === 'note' ? 'note' : 'cash', name: str(c.name, 40), fee: Math.floor(num(c.fee)), state: c.state === 'on' ? 'on' : 'ask', at: num(c.at) } as ConsMine)).filter((c) => c.id > 0),
+    held: held.map((c) => ({ id: num(c.id), rental: str(c.rental, 60), gid: str(c.gid, 16), from: str(c.from, 24), key: str(c.key, 40), cage: c.cage === 'hell' ? 'hell' as const : 'real' as const, qty: Math.floor(num(c.qty)), pb: num(c.pb), cur: c.cur === 'note' ? 'note' as const : 'cash' as const, name: str(c.name, 40), fee: Math.floor(num(c.fee)) })).filter((c) => c.id > 0 && !!c.gid),
   };
 }
 export const consAnswer = async (cid: number, yes: boolean) => offCheck(await net.marketRpc('hm_consign_answer', { p_cid: cid, p_yes: yes }));
 export const consCancel = async (cid: number) => offCheck(await net.marketRpc('hm_consign_cancel', { p_cid: cid }));
+/** 224차: 맡긴 사람이 거둔다 (답을 기다리는 것 · 진열 중인 것 모두) — 남은 수량이 기기로 돌아온다 */
+export const consPull = async (cid: number) => offCheck(await net.marketRpc('hm_consign_pull', { p_cid: cid }));

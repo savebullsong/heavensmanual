@@ -7,7 +7,7 @@ import * as net from './net.ts';
 import type { Look } from './character.ts';
 import { SKIN_COLORS, HAIR_COLORS } from './character.ts';
 
-export const RENT_DAYS = 30, RENT_CAP = 10, SALE_CUT = 0.03, IMG_PX = 96, MAX_EXT = 3, MAX_G = 7; // 201차: 외부 상품 3줄 · 게임 상품 7줄
+export const RENT_DAYS = 30, RENT_CAP = 10, SALE_CUT = 0.03, IMG_PX = 96, MAX_EXT = 3, MAX_G = 10; // 201차: 외부 상품 3줄 · 게임 상품 7줄 → 224차: 게임 상품 10줄
 /** 손님에게 보이는 게임 상품 한 줄 (값은 바트 셈 — 서버가 수량을 센다) */
 /** cur: 201차 값의 돈 — cash = 현실 돈(바트 셈, 보일 때 그 도시 돈) · note = 노전 (팔린 값은 지옥 은행으로) */
 export interface GItem { id: string; key: string; cage: 'real' | 'hell'; qty: number; pb: number; tab: number; name: string; cur: 'cash' | 'note'; /** 223차 맡은 상품 (판매 의뢰): 맡긴 사람 이름 · 수수료 % */ byName?: string; fee?: number }
@@ -20,7 +20,7 @@ export interface Rental {
   until: number | null; price: number; shop: Shop; top: number | null; topMine: boolean; myBid: number | null;
 }
 export interface RList { open: boolean; min: number; now: number; list: Rental[] }
-export interface Mail { id: number; kind: 'sale' | 'return' | 'bid' | 'outbid' | 'won' | 'lost' | 'ended' | 'stall' | 'stallend' | 'consign' | 'consok' | 'consno' | 'conssale'; data: Record<string, unknown>; at: number } // 223차 장터 소식
+export interface Mail { id: number; kind: 'sale' | 'return' | 'bid' | 'outbid' | 'won' | 'lost' | 'ended' | 'stall' | 'stallend' | 'consign' | 'consok' | 'consno' | 'conssale' | 'conspull'; data: Record<string, unknown>; at: number } // 223차 장터 소식
 export type RRes = { ok: boolean; error?: string; rental?: Rental; n?: number; need?: number; have?: number; left?: number; [k: string]: unknown };
 
 const str = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f<>]/g, '').slice(0, n) : '');

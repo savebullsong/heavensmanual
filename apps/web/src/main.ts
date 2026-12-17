@@ -33,7 +33,7 @@ import { X221 } from './i221.ts';
 import { X222 } from './i222.ts';
 import { X222G } from './i222g.ts';
 import { X223 } from './i223.ts';
-import { stallPut, stallTake, stallMine, stallOf, stallZone, stallBuy, consAsk, consList, consAnswer, consCancel, marketKnown, type Stall, type MRes } from './market.ts';
+import { stallPut, stallTake, stallMine, stallOf, stallZone, stallBuy, consAsk, consList, consAnswer, consPull, marketKnown, type Stall, type MRes } from './market.ts';
 import { X217, FORGE_FX, FORGE_MAX, FORGE_EVERY, forgeSlots, forgeOffer, weekFloors, REST_PER_GH, REST_CAP, GAME_HOUR_MS, DEX_REVEAL, BODY_DAY_CAP, BODY_GYM_MIN, BODY_LABOR_SEC, BODY_RUN_SEC, BODY_HOME, type ForgeKey, type BodySrc } from './i217.ts';
 import { NATIONS, CITIES, homeNationOf, nationById, nationName, isForeignIn, deviceNation, FOREIGN_WAGE, FOREIGN_INTEREST, VISA_FEE, VAT_RATE, type City as NatCity } from './nation.ts';
 import { WON_RATE, AWAKE_MIN, awakeKind, ITEMS, ARMOR_SLOT, STORES, menuFor, itemByKey, iconFor, itemIcon, itemGroup, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, HKD_RATE, EUR_RATE, USD_RATE, ujuPrice, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
@@ -136,6 +136,9 @@ import { startHymn, stopHymn } from './hymn.ts';
 import { healRoll, CRIT_MULTIPLIER, karmaDropChance, DONATION_DAILY_CAP, enhDmgMul, enhOddsFor, hellEntryShare, rebirthShare, faithDropMul, hellSaveChance, HELL_SAVE_COOLDOWN_MIN, critChance, agiDodge, statDamage, applyDeed, karmaPoints, fmtKarma, armorClass, addSoulExp, judge, evilRatio, HELL_START, prayerAnswerChance, restRegenPerMinute, isDanger, DEED_TABLE, newStats, soulExpToNext, maxHp as maxHpFor, enhOdds, fmtOdds, resurrectionChance, RESURRECTION_COOLDOWN_H, POINTS_PER_RANK, STAT_KEYS, STAT_MAX, ROUND_DMG, GUN_RESALE, levelDef, soulDR, addBodyExp, bodyNeed, soulExpToNextOld, partyXpMul, BODY_HP, BODY_HIT, BODY_DEF, BODY_CARRY, BODY_LABOR, type DeedKey, type StatKey } from '../../../packages/shared/src/rules.ts';
 
 const state = load();
+/** 224차: 대리 판매로 맡긴 것 · 맡은 것의 수 (건물 관리 단추를 띄운다) — 일찍 선언해 둔다 (켜는 중에 renderHud 가 먼저 불릴 수 있다) */
+let consCount = 0;
+let myStalls: Stall[] = []; // 223차 내 판매가판 · 권속 판매 (머리 위 말풍선이 켜는 중에도 읽는다)
 // 123차: 로그아웃(또는 세션 만료)된 계정의 삶이 기기에 남아 손님처럼 이어지던 것 — 그 삶은 서버에 있으니 기기를 비우고 처음 화면(오프닝 문)부터
 {
   let last = '';
@@ -9035,7 +9038,7 @@ function dropped(): boolean {
   return true;
 }
 
-/** 되팔 때 값: 산 값의 4할 (적어도 1) · 100차: 강화한 장비는 조금 더 (enhSellMul) · 105차: 지옥 장비는 강화 한 단계마다 +30,000닢 · 밀수품은 smugSell */
+/** 되팔 때 값: 산 값의 4할 (적어도 1 · 224차: 지옥 층 고유 드랍 장비는 2할 5푼) · 100차: 강화한 장비는 조금 더 (enhSellMul) · 105차: 지옥 장비는 강화 한 단계마다 +30,000닢 · 밀수품은 smugSell */
 const sellPrice0 = (it: ItemDef) => (inHell() && (it.gun || it.rnd || it.thr || it.pack) ? Math.max(1, Math.floor(it.price * GUN_RESALE)) : it.smug ? smugSell(it) : isAmmo(it) ? Math.max(1, Math.floor(it.price * 0.4 * ammoSellLot(it) / ammoBundle(it))) : gearSellBase(it));
 /** 217차 위조 '흥정꾼': 지옥 상인에게 팔 때 단계마다 +6% */
 const sellPrice = (it: ItemDef) => (inHell() && forgeT('haggle') ? Math.floor(sellPrice0(it) * (1 + FORGE_FX.haggle * forgeT('haggle'))) : sellPrice0(it));
@@ -9044,7 +9047,10 @@ const sellPrice = (it: ItemDef) => (inHell() && forgeT('haggle') ? Math.floor(se
  * 실제로 든 가루(+7 무기 평균 15.5번)에는 못 미치니 강화해서 되파는 돈벌이 고리는 없다. 현실 장비는 강화가 없어(35차) 웃돈도 없다
  */
 const ENH_SELL_STEP = 30_000;
-function gearSellBase(it: ItemDef) { return Math.max(1, Math.floor(it.price * 0.4 * enhSellMul(it.enh ?? 0))) + (it.hell && !it.heaven ? ENH_SELL_STEP * Math.max(0, it.enh ?? 0) : 0); }
+/** 224차: 지옥 괴물이 떨어뜨리는 층 고유 장비(가게에서 팔지 않는 것)는 되팔 값이 책정가의 2할 5푼 — 아주 드물게 나와 한 번에 너무 크게 들어오던 것 (예: 그림자 늑대 가죽 312,000 → 195,000닢) */
+const DROP_RESALE = 0.25;
+const dropGear = (it: ItemDef) => !!it.hell && it.store === 'drop' && (it.cat === 'weapon' || it.cat === 'armor');
+function gearSellBase(it: ItemDef) { return Math.max(1, Math.floor(it.price * (dropGear(it) ? DROP_RESALE : 0.4) * enhSellMul(it.enh ?? 0))) + (it.hell && !it.heaven ? ENH_SELL_STEP * Math.max(0, it.enh ?? 0) : 0); }
 /**
  * 100차 강화한 장비의 되팔 값 배수: 1 + 0.15n + 0.01n² (많아야 4배)
  * +1 1.16 · +3 1.54 · +6 2.26 · +9 3.16 · +12 4 — 에틸라에 든 값(+3 3병 · +6 14.5병 · +9 124.5병, 한 병 30,000닢)에는 한참 못 미친다
@@ -11346,7 +11352,7 @@ function mercCall(k: string) {
   const m = mercLive(k);
   if (!m) { const g = mercGoneOf(k); if (g) toast(withWa(X174[lang()].expiredCall, g.name)); return; } // 174차 계약이 끝났다
   if (!inHell() || !world) { toast(X.hellOnly); return; }
-  if (state.mercSell?.k === k) { toast(X223[lang()].mercBusy.replace('{name}', state.mercSell.name || m.name)); return; } // 223차: 판매를 맡은 권속은 거둬야 부른다
+  if (state.mercSell?.k === k) { toast(withName(X223[lang()].mercBusy, state.mercSell.name || m.name)); return; } // 223차: 판매를 맡은 권속은 거둬야 부른다
   if (state.crusade) { toast(X.crusade); return; }
   if (world.isDead) { toast(X.stillDead); return; }
   if (state.mercHp?.[k]?.dead) { const left = famDownLeft(k); if (left > 0) { toast(`${withName(X.mercFell, m.name)} ${X217[lang()].famWaitLeft.replace('{m}', String(Math.ceil(left / 60_000)))}`); return; } mercSet(k, 0.5); save(state); } // 217차: 여섯 시간이 지났으면 반쯤 일어선 채로 온다
@@ -14967,16 +14973,17 @@ async function rentMailTick() {
   const X = XR(), mail = await rMail();
   let dirty = false;
   for (const m of mail) {
-    if (m.kind === 'stall' || m.kind === 'stallend' || m.kind === 'consign' || m.kind === 'consok' || m.kind === 'consno' || m.kind === 'conssale') { if (marketMail(m)) dirty = true; continue; } // 223차 장터
+    if (m.kind === 'stall' || m.kind === 'stallend' || m.kind === 'consign' || m.kind === 'consok' || m.kind === 'consno' || m.kind === 'conssale' || m.kind === 'conspull') { if (marketMail(m)) dirty = true; continue; } // 223차 장터 · 224차 맡긴 사람이 거둠
     const d = m.data as Record<string, string | number | undefined>, shop = String(d.shop ?? d.name ?? '') || shopLabel(null);
     if (m.kind === 'sale' && d.cur === 'note') { // 201차: 노전으로 팔린 값은 지옥 은행으로
       const amt = Number(d.amount) || 0, net2 = Math.floor(amt * (1 - SALE_CUT)), Y = X201[lang()];
       if (net2 > 0) { const h = hellState(); h.bank = (h.bank ?? 0) + net2; ecoLog('earn', 'shop', net2, true); dirty = true; }
+      if (d.cons) { smsIn(X.smsFrom, X223[lang()].consSaleOwner.replace('{cut}', String(Math.round(SALE_CUT * 100))).replace('{shop}', shop).replace('{item}', String(d.name || itemByKey(String(d.key))?.name[lang()] || d.key)).replace('{q}', String(d.qty)).replace('{n}', Y.noteFmt.replace('{n}', net2.toLocaleString('en-US'))), m.at); continue; } // 224차 맡은 지옥 물건의 수수료 (노전 · 지옥 은행)
       smsIn(X.smsFrom, Y.soldNote.replace('{shop}', shop).replace('{item}', String(d.name || itemByKey(String(d.key))?.name[lang()] || d.key)).replace('{q}', String(d.qty)).replace('{fee}', String(Math.round(SALE_CUT * 100))).replace('{n}', Y.noteFmt.replace('{n}', net2.toLocaleString('en-US'))), m.at);
     } else if (m.kind === 'sale') {
       const amt = Number(d.amount) || 0, net2 = Math.floor(amt * (1 - SALE_CUT) * 100) / 100, city = rentCityOf(String(d.rental ?? ''));
       if (net2 > 0) { bankPut(city, net2); ecoLog('earn', 'shop', net2); dirty = true; }
-      if (d.cons) { smsIn(X.smsFrom, X223[lang()].consSaleOwner.replace('{shop}', shop).replace('{item}', String(d.name || itemByKey(String(d.key))?.name[lang()] || d.key)).replace('{q}', String(d.qty)).replace('{n}', cashText(net2, city)), m.at); continue; } // 223차 맡은 상품의 수수료
+      if (d.cons) { smsIn(X.smsFrom, X223[lang()].consSaleOwner.replace('{cut}', String(Math.round(SALE_CUT * 100))).replace('{shop}', shop).replace('{item}', String(d.name || itemByKey(String(d.key))?.name[lang()] || d.key)).replace('{q}', String(d.qty)).replace('{n}', cashText(net2, city)), m.at); continue; } // 223차 맡은 상품의 수수료
       smsIn(X.smsFrom, X.soldMail.replace('{shop}', shop).replace('{item}', String(d.name || itemByKey(String(d.key))?.name[lang()] || d.key)).replace('{q}', String(d.qty)).replace('{fee}', String(Math.round(SALE_CUT * 100))).replace('{n}', cashText(net2, city)).replace('{city}', X156b[lang()].bankName[city]), m.at);
     } else if (m.kind === 'return') {
       const cage = d.cage === 'hell' ? 'hell' : 'real', k = String(d.key ?? ''), q = Math.max(0, Math.floor(Number(d.qty) || 0));
@@ -15001,7 +15008,6 @@ setInterval(() => { if (!document.hidden) void rentMailTick(); }, 120000); // 2�
 setTimeout(() => { void rList(0).then(() => rentMailTick()); }, 6000);
 // ───────── 223차 장터: 판매가판(말풍선) · 권속 판매(주인이 나가도) · 상가 판매 의뢰 ─────────
 /** 내 가판들 (서버 장부 — 판매가판 · 권속 판매) */
-let myStalls: Stall[] = [];
 const myBoard = () => myStalls.find((s) => s.kind === 'board') ?? null;
 const myMercStall = () => myStalls.find((s) => s.kind === 'merc') ?? null;
 /** 가판 값 (현실 돈은 보는 도시 돈 · 지옥은 닢) */
@@ -15020,6 +15026,8 @@ async function stallSync() {
   if (!myMercStall() && state.mercSell) { delete state.mercSell; save(state); } // 권속이 판매를 마쳤다 (다 팔림 · 습격 · 기한)
 }
 setTimeout(() => void stallSync(), 7000);
+setTimeout(() => void consCountSync(), 9000); // 224차 대리 판매
+setInterval(() => { if (!document.hidden && net.account() && marketKnown() !== false) void consCountSync(); }, 120_000);
 setInterval(() => { if (!document.hidden && net.account() && marketKnown() !== false) void stallSync(); }, 45_000);
 /** 이 구역에 판매를 맡은 권속들 (주인이 나가 있어도) — 구역에 들어설 때 · 1분마다 */
 let stallZoneAt = 0, stallZoneId = '';
@@ -15038,22 +15046,35 @@ async function stallZoneSync(force = false) {
 setInterval(() => { if (!document.hidden) void stallZoneSync(); }, 5_000);
 
 /** 소지품에서 팔 물건 하나 → 수량 · 개당 값 (+ 덧붙일 줄) — 확인하면 confirm (성공하면 소지품에서 뺀다) */
-function pickSell(o: { title: string; note?: string; fee?: boolean; go: string; confirm: (x: { key: string; q: number; pb: number; cur: 'cash' | 'note'; name: string; fee: number }) => Promise<boolean> }) {
-  const X = X223[lang()], hell = inHell(), cur: 'cash' | 'note' = hell ? 'note' : 'cash';
-  const rows = Object.entries(state.bag ?? {}).filter(([k, n]) => n > 0 && !k.startsWith('ammo:') && k !== 'arrows20' && !!itemByKey(k) && !itemByKey(k)!.one).map(([key, n]) => ({ key, n }));
+function pickSell(o: { title: string; note?: string; fee?: boolean; vault?: boolean; go: string; confirm: (x: { key: string; q: number; pb: number; cur: 'cash' | 'note'; cage: 'real' | 'hell'; name: string; fee: number }) => Promise<boolean> }) {
+  const X = X223[lang()];
+  // 224차: 물건이 어느 세계 것인지가 값을 정한다 — 지옥 물건은 노전(지옥 은행) · 현실 물건은 이 도시 돈(현실 은행). 판매 의뢰는 보관 우리의 물건도 고른다
+  type Src = 'bag' | 'real' | 'hell';
+  const here: 'real' | 'hell' = inHell() ? 'hell' : 'real';
+  const okKey = (k: string) => !k.startsWith('ammo:') && k !== 'arrows20' && !!itemByKey(k) && !itemByKey(k)!.one;
+  const rows: { key: string; n: number; src: Src; cage: 'real' | 'hell' }[] = Object.entries(state.bag ?? {}).filter(([k, n]) => n > 0 && okKey(k)).map(([key, n]) => ({ key, n, src: 'bag' as Src, cage: here }));
+  if (o.vault) for (const cage of ['real', 'hell'] as const) { const v = state.vault?.[cage]; if (!v) continue; for (const [k, n] of Object.entries(v.bag)) { const free = n - (v.lost?.[k] ?? 0); if (free > 0 && okKey(k)) rows.push({ key: k, n: free, src: cage, cage }); } }
+  const have = (r: (typeof rows)[number]) => r.src === 'bag' ? (state.bag?.[r.key] ?? 0) : (state.vault?.[r.src]?.bag[r.key] ?? 0) - (state.vault?.[r.src]?.lost?.[r.key] ?? 0);
+  const take = (r: (typeof rows)[number], q: number) => {
+    if (r.src === 'bag') { bagTake(r.key, q); return; }
+    const v = state.vault?.[r.src]; if (!v) return;
+    v.bag[r.key] = (v.bag[r.key] ?? 0) - q; if (v.bag[r.key] <= 0) delete v.bag[r.key];
+  };
   const el = document.createElement('div'); el.className = 'qty-overlay';
   const box = document.createElement('div'); box.className = 'shop-menu menu-ed cage-pick sell-pick';
   box.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><div class="menu-list"></div><div class="menu-ed-body gform"></div>`;
   box.querySelector('.menu-head b')!.textContent = o.title;
   (box.querySelector('.menu-close') as HTMLButtonElement).onclick = () => el.remove();
   const list = box.querySelector('.menu-list') as HTMLElement, form = box.querySelector('.gform') as HTMLElement;
-  const city = hereCityOfRoom(), rate = curRate(city) || 1, unit = hell ? X201[lang()].noteFmt.replace('{n}', '').trim() : cashText(1 / rate, city).replace(/[\d.,\s]/g, '');
+  const city = hereCityOfRoom(), rate = curRate(city) || 1;
   let sel: (typeof rows)[number] | null = null, fee = 10;
+  const curOf = () => (sel?.cage === 'hell' ? 'note' : 'cash') as 'cash' | 'note';
+  const unitOf = () => curOf() === 'note' ? X201[lang()].noteFmt.replace('{n}', '').trim() : cashText(1 / rate, city).replace(/[\d.,\s]/g, '');
   const qIn = document.createElement('input'), pIn = document.createElement('input');
   for (const i2 of [qIn, pIn]) { i2.type = 'number'; i2.inputMode = 'numeric'; i2.min = '1'; i2.step = '1'; i2.onkeydown = (e) => e.stopPropagation(); }
   const sum = document.createElement('p'); sum.className = 'bld-sub sell-sum';
-  const pbOf = () => { const p = Number(pIn.value); return cur === 'note' ? Math.round(p) : Math.max(1, Math.round(p / rate * 100) / 100); };
-  const drawSum = () => { const q = Math.floor(Number(qIn.value)), p = Number(pIn.value); sum.textContent = q >= 1 && p >= 1 ? `${X.total.replace('{n}', stallPrice({ cur, pb: pbOf() * q }))}${o.fee ? ` · ${X.feeNote.replace('{fee}', String(fee)).replace('{mine}', String(100 - fee))}` : ''}` : ''; };
+  const pbOf = () => { const p = Number(pIn.value); return curOf() === 'note' ? Math.round(p) : Math.max(1, Math.round(p / rate * 100) / 100); };
+  const drawSum = () => { const q = Math.floor(Number(qIn.value)), p = Number(pIn.value); sum.textContent = q >= 1 && p >= 1 ? `${X.total.replace('{n}', stallPrice({ cur: curOf(), pb: pbOf() * q }))}${o.fee ? ` · ${X.feeNote.replace('{fee}', String(fee)).replace('{mine}', String(100 - fee))}` : ''}` : ''; };
   qIn.oninput = drawSum; pIn.oninput = drawSum;
   const drawForm = () => {
     form.innerHTML = '';
@@ -15061,13 +15082,14 @@ function pickSell(o: { title: string; note?: string; fee?: boolean; go: string; 
     const row = (lb: string, ctl: HTMLElement) => { const d = document.createElement('div'); d.className = 'st-row'; const s2 = document.createElement('span'); s2.textContent = lb; d.append(s2, ctl); form.appendChild(d); };
     qIn.max = String(sel.n); qIn.placeholder = X.qtyPh.replace('{max}', sel.n.toLocaleString('en-US')); if (sel.n === 1) qIn.value = '1';
     row(X.qty, qIn);
-    pIn.placeholder = X.pricePh; row(`${X.price} (${unit})`, pIn);
+    pIn.placeholder = X.pricePh; row(`${X.price} (${unitOf()})`, pIn);
     if (o.fee) { // 상가 판매 의뢰: 수수료 %
       const seg = document.createElement('div'); seg.className = 'st-seg fee-seg';
       for (const v of [5, 10, 15, 20, 30]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${v}%`; b.classList.toggle('on', fee === v); b.onclick = () => { fee = v; for (const c of seg.children) c.classList.toggle('on', c === b); drawSum(); }; seg.appendChild(b); }
       row(X.fee, seg);
     }
     form.appendChild(sum); drawSum();
+    if (o.vault) { const p = document.createElement('p'); p.className = 'bld-sub sell-cur'; p.textContent = curOf() === 'note' ? X.noteHint : X.cashHint; form.appendChild(p); }
     if (o.note) { const p = document.createElement('p'); p.className = 'bld-sub'; p.textContent = o.note; form.appendChild(p); }
     const go = document.createElement('button'); go.className = 'primary st-save'; go.textContent = o.go;
     go.onclick = async () => {
@@ -15075,25 +15097,27 @@ function pickSell(o: { title: string; note?: string; fee?: boolean; go: string; 
       const q = Math.floor(Number(qIn.value)), p = Number(pIn.value);
       if (!(q >= 1 && q <= sel.n)) { toast(X.qtyBad.replace('{max}', String(sel.n))); qIn.focus(); return; }
       if (!(p >= 1 && p <= 1e9)) { toast(X.err.bad); pIn.focus(); return; }
-      if ((state.bag?.[sel.key] ?? 0) < q) { toast(X.err.stock.replace('{left}', String(state.bag?.[sel.key] ?? 0))); return; }
+      if (have(sel) < q) { toast(X.err.stock.replace('{left}', String(Math.max(0, have(sel))))); return; }
       go.disabled = true;
-      const ok = await o.confirm({ key: sel.key, q, pb: pbOf(), cur, name: itemByKey(sel.key)!.name[lang()], fee });
+      const ok = await o.confirm({ key: sel.key, q, pb: pbOf(), cur: curOf(), cage: sel.cage, name: itemByKey(sel.key)!.name[lang()], fee });
       go.disabled = false;
       if (!ok) return;
-      bagTake(sel.key, q); save(state); renderHud(); renderQuick(); applyLoad();
+      take(sel, q); save(state); renderHud(); renderQuick(); applyLoad();
       el.remove();
     };
     form.appendChild(go);
   };
   if (!rows.length) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = X.pickNone; list.appendChild(p); form.hidden = true; }
+  let lastSrc: Src | null = null;
   for (const x of rows) {
+    if (o.vault && x.src !== lastSrc) { lastSrc = x.src; const h = document.createElement('p'); h.className = 'guild-sec sell-src'; h.textContent = x.src === 'bag' ? X.srcBag : x.src === 'hell' ? X.srcVaultHell : X.srcVaultReal; list.appendChild(h); }
     const it = itemByKey(x.key)!;
     const b = document.createElement('button'); b.className = 'menu-item';
     const ic = iconFor(it); ic.className = 'icon';
     const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = it.name[lang()];
     const ef = document.createElement('span'); ef.className = 'effect'; ef.textContent = `×${x.n}`;
     b.append(ic, nm, ef);
-    b.onclick = () => { sel = x; qIn.value = ''; pIn.value = ''; for (const c of list.children) c.classList.toggle('on', c === b); drawForm(); setTimeout(() => (x.n > 1 ? qIn : pIn).focus(), 30); };
+    b.onclick = () => { sel = x; qIn.value = ''; pIn.value = ''; for (const c of list.querySelectorAll('.menu-item')) c.classList.toggle('on', c === b); drawForm(); setTimeout(() => (x.n > 1 ? qIn : pIn).focus(), 30); };
     list.appendChild(b);
   }
   drawForm();
@@ -15109,14 +15133,16 @@ if (import.meta.env.DEV) (window as unknown as { __m223: unknown }).__m223 = { /
   guide: async () => { busy = true; dlg.open({ name: t().clerk, portrait: 'miss-hwang' }); void dlg.say('어디로 가세요?'); const r = await openCityGuide(); dlg.close(); busy = false; return r; },
   cab: () => void openCabMenu(hereCity(), 'rank'),
   set: () => renderSettings(),
+  stallCard: (u: string) => openStallCard(u), mercTalk: () => mercTalk(), mercStall: (id: number) => stallMercTalk(id), mercsNow: () => (world as unknown as { walkers: { stallM?: { id: number }; x: number; y: number }[] } | null)?.walkers.filter((w) => w.stallM).map((w) => ({ id: w.stallM!.id, x: w.x, y: w.y })) ?? [], mail: () => rentMailTick(), bld: (k: 0 | 1 | 2 | 3 | 4) => openBuildings(k), zone: () => stallZoneSync(true), consN: () => consCountSync().then(() => consCount),
+  mine: () => myStalls, st: () => ({ wallet: state.wallet, notes: state.hell?.notes, hbank: state.hell?.bank, bag: { ...(state.bag ?? {}) }, vault: JSON.parse(JSON.stringify(state.vault ?? {})), banks: state.banks, mercHp: state.mercHp, mercOut: state.mercOut, mercSell: state.mercSell }),
 };
 /** 판매가판 걸기 (프로필): SNS · 링크가 비어 있어야 */
 function stallBoardMake(after: () => void) {
   const X = X223[lang()];
   if (!net.account()) { toast(X.err.login); return; }
   if (realm() !== 'real' && realm() !== 'hell') { toast(X.mercSellNo); return; }
-  pickSell({ title: X.pickTitle, go: X.go, confirm: async (x) => {
-    const r = await stallPut({ kind: 'board', key: x.key, cage: inHell() ? 'hell' : 'real', qty: x.q, pb: x.pb, cur: x.cur, name: x.name, seller: myNick() });
+  pickSell({ title: X.pickTitle, go: X.go, note: X.oneItem, confirm: async (x) => {
+    const r = await stallPut({ kind: 'board', key: x.key, cage: x.cage, qty: x.q, pb: x.pb, cur: x.cur, name: x.name, seller: myNick() });
     if (!r.ok) { toast(mErr(r)); return false; }
     if (r.stall) myStalls = [...myStalls.filter((s) => s.kind !== 'board'), r.stall];
     applyPromo(); net.nudge();
@@ -15246,9 +15272,9 @@ async function mercSellStart(): Promise<boolean> {
   if (c !== 0) return false;
   endTalk();
   const at = { x: Math.round(mw.x * 10) / 10, y: Math.round(mw.y * 10) / 10 }, name = mw.merc.name, zone = w.zone.id;
-  pickSell({ title: `${name} · ${X.pickTitle}`, go: X.go, note: safe === 2 ? X.unsafeField : safe === 1 ? X.unsafeVillage : X.safeHere, confirm: async (x) => {
+  pickSell({ title: `${name} · ${X.pickTitle}`, go: X.go, note: `${X.oneItem} ${safe === 2 ? X.unsafeField : safe === 1 ? X.unsafeVillage : X.safeHere}`, confirm: async (x) => {
     if (world !== w || state.mercOut !== k) { toast(X.mercGone); return false; }
-    const r = await stallPut({ kind: 'merc', key: x.key, cage: 'hell', qty: x.q, pb: x.pb, cur: 'note', name: x.name, seller: myNick(), zone, x: at.x, y: at.y, merc: kd, mname: name, safe, hours: 72 });
+    const r = await stallPut({ kind: 'merc', key: x.key, cage: 'hell', qty: x.q, pb: x.pb, cur: 'note', name: x.name, seller: myNick(), zone, x: at.x, y: at.y, merc: kd, mname: name, mk: k, safe, hours: 72 });
     if (!r.ok) { toast(mErr(r)); return false; }
     if (r.stall) myStalls = [...myStalls.filter((s) => s.kind !== 'merc'), r.stall];
     // 권속은 곁을 떠나 그 자리에 앉는다 (돌려보내기와 같지만 말없이)
@@ -15256,7 +15282,7 @@ async function mercSellStart(): Promise<boolean> {
     if (fr !== null) mercSet(k, fr, !!cw?.down);
     delete state.mercOut; state.mercSell = { k, id: r.stall?.id ?? 0, zone, name }; save(state);
     shopMercSync();
-    toast(X.selling.replace('{name}', name), 'good');
+    toast(withName(X.selling, name), 'good'); // 224차: 받침에 맞춘 이(가) (엘라이(가) → 엘라가)
     void stallZoneSync(true);
     return true;
   } });
@@ -15266,56 +15292,78 @@ async function mercSellStart(): Promise<boolean> {
 function consignStart(r: Rental) {
   const X = X223[lang()];
   if (!net.account()) { toast(X.err.login); return; }
-  pickSell({ title: X.consTitle.replace('{shop}', shopLabel(r)), go: X.consBtn, fee: true, note: X.consNote, confirm: async (x) => {
-    const res = await consAsk({ rental: r.id, key: x.key, cage: 'real', qty: x.q, pb: x.pb, cur: 'cash', name: x.name, fee: x.fee, myName: myNick() });
+  pickSell({ title: X.consTitle.replace('{shop}', shopLabel(r)), go: X.consBtn, fee: true, vault: true, note: `${X.oneItem} ${X.consNote}`, confirm: async (x) => {
+    const res = await consAsk({ rental: r.id, key: x.key, cage: x.cage, qty: x.q, pb: x.pb, cur: x.cur, name: x.name, fee: x.fee, myName: myNick() });
     if (!res.ok) { toast(mErr(res)); return false; }
     toast(X.consSent, 'good');
     return true;
   } });
 }
-/** 판매 의뢰 창: 들어온 의뢰(주인 — 수락 · 거절) · 내가 맡긴 것(손님 — 답을 기다리는 것은 거두기) */
+/** 판매 의뢰 창 (문자 · 주인 대화에서 열린다) — 건물 관리의 '대리 판매' 탭과 같은 내용 */
 async function openConsign() {
   const X = X223[lang()];
   document.querySelector('.cons-panel')?.remove();
   const el = document.createElement('div'); el.className = 'store-panel shop-menu cons-panel';
   el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><div class="menu-list"></div>`;
-  el.querySelector('.menu-head b')!.textContent = X.inboxTitle;
+  el.querySelector('.menu-head b')!.textContent = X.consTab;
   (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => el.remove();
-  const list = el.querySelector('.menu-list') as HTMLElement;
   panelAt(el);
+  await consignView(el.querySelector('.menu-list') as HTMLElement);
+}
+/** 224차: 맡긴 것 · 맡은 것이 있는가 — 상가 · 집이 없어도 건물 관리 단추를 띄운다 (대리 판매를 거둘 수 있게) */
+async function consCountSync() { if (!net.account() || marketKnown() === false) return; const d = await consList(); if (!d) return; const n = d.inbox.length + d.held.length + d.mine.length; if (n !== consCount) { consCount = n; renderHud(); } }
+/** 224차 대리 판매 (건물 관리 탭 · 의뢰 창): 들어온 의뢰(주인 — 수락 · 거절) · 내 상가에 진열 중인 맡은 상품(주인 — 돌려준다) · 내가 맡긴 것(손님 — 답을 기다리는 것도, 진열 중인 것도 거둔다) */
+async function consignView(list: HTMLElement) {
+  const X = X223[lang()];
   const draw = async () => {
-    list.innerHTML = '';
+    const wait = document.createElement('p'); wait.className = 'cab-wait'; wait.textContent = '…';
+    if (!list.children.length) list.appendChild(wait);
     const d = await consList();
-    if (!el.isConnected) return;
+    if (!list.isConnected) return;
+    list.innerHTML = '';
     if (!d) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = marketKnown() === false ? X.off : X.err.net; list.appendChild(p); return; }
+    const n = d.inbox.length + d.held.length + d.mine.length; if (n !== consCount) { consCount = n; renderHud(); }
     const sec = (tx: string) => { const h = document.createElement('p'); h.className = 'guild-sec'; h.textContent = tx; list.appendChild(h); };
+    const empty = (tx: string) => { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = tx; list.appendChild(p); };
     const line = (it: { key: string; name: string; qty: number; pb: number; cur: 'cash' | 'note'; fee: number }, sub: string) => {
       const row = document.createElement('div'); row.className = 'guild-row cons-row';
       const ii = itemByKey(it.key); if (ii) { const ic = iconFor(ii); ic.className = 'icon'; row.appendChild(ic); }
-      const tx = document.createElement('span'); tx.className = 'gr-name'; const b = document.createElement('b'); b.textContent = `${ii?.name[lang()] ?? it.name} ×${it.qty}`; const sm = document.createElement('small'); sm.textContent = `${stallPrice(it)} · ${it.fee}% · ${sub}`; tx.append(b, sm);
+      const tx = document.createElement('span'); tx.className = 'gr-name'; const b = document.createElement('b'); b.textContent = `${ii?.name[lang()] ?? it.name} ×${it.qty}`;
+      const sm = document.createElement('small'); sm.textContent = `${stallPrice(it)} · ${X.feeShort.replace('{fee}', String(it.fee))} · ${sub}`; tx.append(b, sm);
       row.appendChild(tx); list.appendChild(row); return row;
     };
-    sec(X.inboxTitle);
-    if (!d.inbox.length) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = X.inboxNone; list.appendChild(p); }
-    for (const c of d.inbox) {
-      const row = line(c, `${c.from} · ${shopLabel(rentalOf(c.rental))}`);
-      const ok = document.createElement('button'); ok.className = 'g-mini primary'; ok.textContent = X.accept;
-      const no = document.createElement('button'); no.className = 'g-mini'; no.textContent = X.decline;
-      const ans = async (yes: boolean) => { ok.disabled = no.disabled = true; const r = await consAnswer(c.id, yes); toast(r.ok ? (yes ? X.accepted : X.declined) : mErr(r), r.ok ? 'good' : undefined); await rList(0); void draw(); };
-      ok.onclick = () => void ans(true); no.onclick = () => void ans(false);
-      row.append(ok, no);
+    const mini = (row: HTMLElement, label: string, primary: boolean, fn: (b: HTMLButtonElement) => Promise<void>) => { const b = document.createElement('button'); b.className = 'g-mini' + (primary ? ' primary' : ''); b.textContent = label; b.onclick = () => { b.disabled = true; void fn(b); }; row.appendChild(b); return b; };
+    const owner = !!myRental();
+    if (owner || d.inbox.length) {
+      sec(X.inboxTitle);
+      if (!d.inbox.length) empty(X.inboxNone);
+      for (const c of d.inbox) {
+        const row = line(c, `${c.from} · ${shopLabel(rentalOf(c.rental))}`);
+        const ans = async (yes: boolean) => { const r = await consAnswer(c.id, yes); toast(r.ok ? (yes ? X.accepted : X.declined) : mErr(r), r.ok ? 'good' : undefined); await rList(0); void draw(); };
+        mini(row, X.accept, true, () => ans(true)); mini(row, X.decline, false, () => ans(false));
+      }
+    }
+    if (d.held.length) {
+      sec(X.heldTitle);
+      for (const c of d.held) {
+        const row = line(c, `${c.from} · ${shopLabel(rentalOf(c.rental))}`);
+        mini(row, X.giveBack, false, async () => { const r = await rGDel(c.rental, c.gid); toast(r.ok ? X.gaveBack : mErr(r as MRes), r.ok ? 'good' : undefined); await rList(0); void draw(); });
+      }
     }
     if (d.mine.length) {
       sec(X.mineTitle);
       for (const c of d.mine) {
-        const row = line(c, `${c.shop || shopLabel(rentalOf(c.rental))} · ${c.state === 'on' ? X.mineOn : X.mineAsk}`);
-        if (c.state === 'ask') {
-          const wd = document.createElement('button'); wd.className = 'g-mini'; wd.textContent = X.withdraw;
-          wd.onclick = async () => { wd.disabled = true; const r = await consCancel(c.id); if (!r.ok) { toast(mErr(r)); void draw(); return; } const key = String(r.key ?? ''), q = Math.floor(Number(r.qty) || 0); stallGiveBack(key, r.cage === 'hell' ? 'hell' : 'real', q); toast(X.withdrawn, 'good'); void draw(); };
-          row.appendChild(wd);
-        }
+        const row = line({ ...c, qty: c.state === 'on' ? c.left : c.qty }, `${c.shop || shopLabel(rentalOf(c.rental))} · ${c.state === 'on' ? X.mineOn : X.mineAsk}`);
+        mini(row, X.withdraw, false, async () => {
+          const r = await consPull(c.id);
+          if (!r.ok) { toast(mErr(r)); void draw(); return; }
+          const key = String(r.key ?? ''), q = Math.floor(Number(r.qty) || 0), inBag = stallGiveBack(key, r.cage === 'hell' ? 'hell' : 'real', q);
+          toast(X.withdrawn.replace('{item}', itemByKey(key)?.name[lang()] ?? c.name).replace('{q}', String(q)).replace('{where}', inBag ? X.toBag : X.toVault), 'good');
+          await rList(0); void draw();
+        });
       }
     }
+    if (!owner && !n) empty(X.consEmpty);
   };
   await draw();
 }
@@ -15335,7 +15383,10 @@ function marketMail(m: { kind: string; data: Record<string, unknown>; at: number
   if (m.kind === 'stallend') {
     const why = String(d.why ?? 'sold') as 'sold' | 'field' | 'barrier' | 'time';
     if (d.kind === 'merc') {
-      smsIn(X.smsFrom, (X.mercEnd[why] ?? X.mercEnd.sold).replace('{name}', String(d.mname || '')).replace('{item}', nm).replace('{lost}', String(d.lost ?? 0)).replace('{back}', String(d.back ?? 0)), m.at);
+      const mn = String(d.mname || ''), mk = String(d.mk || state.mercSell?.k || '');
+      let tx = withName((X.mercEnd[why] ?? X.mercEnd.sold).replace('{item}', nm).replace('{lost}', String(d.lost ?? 0)).replace('{back}', String(d.back ?? 0)), mn);
+      if (d.dead && mk && contractsOf().some(([k]) => k === mk)) { mercSet(mk, 0, true); tx += ' ' + withName(X.mercDownNote, mn); } // 224차: 습격당한 권속은 쓰러진다 (게임 여섯 시간 뒤 스스로 일어선다) — 물건은 모두 돌아왔다
+      smsIn(X.smsFrom, tx, m.at);
       if (state.mercSell) { delete state.mercSell; save(state); }
     } else if (why === 'sold') smsIn(X.smsFrom, X.soldOut.replace('{item}', nm), m.at);
     void stallSync(); void stallZoneSync(true);
@@ -15343,13 +15394,14 @@ function marketMail(m: { kind: string; data: Record<string, unknown>; at: number
   }
   const XR0 = XR(), shop = String(d.shop || '') || shopLabel(rentalOf(String(d.rental ?? '')));
   if (m.kind === 'consign') { smsIn(XR0.smsFrom, X.smsCons.replace('{from}', String(d.from || '?')).replace('{item}', nm).replace('{q}', String(d.qty)).replace('{p}', stallPrice({ cur: d.cur === 'note' ? 'note' : 'cash', pb: Number(d.pb) || 0 })).replace('{fee}', String(d.fee)).replace('{shop}', shop), m.at); return false; }
+  if (m.kind === 'conspull') { smsIn(XR0.smsFrom, X.pullMail.replace('{from}', String(d.from || '?')).replace('{shop}', shop).replace('{item}', nm).replace('{q}', String(d.qty ?? 0)), m.at); void rList(0); return false; } // 224차: 맡긴 사람이 진열 중인 상품을 거둬 갔다
   if (m.kind === 'consok') { smsIn(XR0.smsFrom, X.consOk.replace('{shop}', shop).replace('{item}', nm).replace('{q}', String(d.qty)).replace('{fee}', String(d.fee)), m.at); return false; }
   if (m.kind === 'consno') { const why = String(d.why ?? 'no') as 'no' | 'time' | 'off'; smsIn(XR0.smsFrom, (X.consNo[why] ?? X.consNo.no).replace('{shop}', shop).replace('{item}', nm), m.at); return false; }
   if (m.kind === 'conssale') { // 맡긴 상품이 팔렸다: 수수료를 뗀 몫 (현실 돈은 그 상가 도시의 통장 · 노전은 지옥 은행) — 장터 몫(SALE_CUT)도 뗀다
     const amt = Number(d.amount) || 0, note = d.cur === 'note', city = rentCityOf(String(d.rental ?? ''));
     const net2 = note ? Math.floor(amt * (1 - SALE_CUT)) : Math.floor(amt * (1 - SALE_CUT) * 100) / 100;
     if (net2 > 0) { if (note) { const h = hellState(); h.bank = (h.bank ?? 0) + net2; ecoLog('earn', 'shop', net2, true); } else { bankPut(city, net2); ecoLog('earn', 'shop', net2); } }
-    smsIn(XR0.smsFrom, X.consSale.replace('{shop}', shop).replace('{item}', nm).replace('{q}', String(d.qty)).replace('{fee}', String(d.fee)).replace('{n}', note ? stallPrice({ cur: 'note', pb: net2 }) : cashText(net2, city)), m.at);
+    smsIn(XR0.smsFrom, X.consSale.replace('{cut}', String(Math.round(SALE_CUT * 100))).replace('{shop}', shop).replace('{item}', nm).replace('{q}', String(d.qty)).replace('{fee}', String(d.fee)).replace('{n}', note ? stallPrice({ cur: 'note', pb: net2 }) : cashText(net2, city)), m.at);
     return net2 > 0;
   }
   return false;
@@ -15359,7 +15411,7 @@ const ownsHome = () => Object.values(state.homes ?? {}).some(Boolean);
 /** 단추가 보이는가: 지옥에는 없다 · 천국은 오두막에 들어가 본 뒤 · 현실은 집이나 상가(입찰 포함)가 있을 때 */
 function bldShow() {
   if (scene !== 'world' || inHell() || realm() === 'ghost') return false;
-  return !!state.hutIn || ownsHome() || !!myRental() || !!myBidRental(); // 201차: 천국에 있든 현실에 있든 — 오두막 · 집 · 상가(입찰 포함) 중 하나라도 있으면
+  return !!state.hutIn || ownsHome() || !!myRental() || !!myBidRental() || consCount > 0; // 224차: 대리 판매로 맡긴 것만 있어도 · 201차: 천국에 있든 현실에 있든 — 오두막 · 집 · 상가(입찰 포함) 중 하나라도 있으면
 }
 const BLD_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20.5V9.2L12 4l8 5.2v11.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.2 20.5v-5.8h5.6v5.8M2.8 20.5h18.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8 11.2h2.2M13.8 11.2H16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 /** 글 한 줄 적기 (그만두면 null) */
@@ -15399,13 +15451,13 @@ async function renameHome(key: string, after: () => void) {
 const hutLabel = () => state.homeNames?.hut || XR().hutName;
 const estName = (c: EstateCity) => state.homeNames?.[c] || ({ bkk: 'The Asok Residence', seoul: '역삼 센트럴 하이츠', hk: 'Causeway Harbour Court', nyc: 'Union Park Residences', nycroom: '14th Street Studios', paris: 'Résidence du Rond-Point', parisroom: 'Les Mansardes' } as Record<EstateCity, string>)[c];
 const estCity = (c: EstateCity): City => (c === 'nycroom' ? 'nyc' : c === 'parisroom' ? 'paris' : c);
-function openBuildings(tab0?: 0 | 1 | 2 | 3) {
+function openBuildings(tab0?: 0 | 1 | 2 | 3 | 4) {
   if (inHell()) { toast(XR().hellNo); return; }
   closeMenus();
   document.querySelector('.store-panel')?.remove();
   document.querySelector('.bag-panel')?.remove();
   const X = XR();
-  let tab: 0 | 1 | 2 | 3 = tab0 ?? (realm() === 'heaven' ? 0 : myRental() || myBidRental() ? 2 : ownsHome() ? 1 : 0);
+  let tab: 0 | 1 | 2 | 3 | 4 = tab0 ?? (realm() === 'heaven' ? 0 : myRental() || myBidRental() ? 2 : ownsHome() ? 1 : consCount > 0 ? 4 : 0);
   const el = document.createElement('div');
   el.className = 'store-panel shop-menu bld-panel';
   el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><div class="menu-tabs store-tabs"></div><div class="menu-list bld-list"></div>`;
@@ -15418,8 +15470,9 @@ function openBuildings(tab0?: 0 | 1 | 2 | 3) {
   const note = (s: string) => { const p = document.createElement('p'); p.className = 'bld-note'; p.textContent = s; list.appendChild(p); };
   const draw = () => {
     tabs.innerHTML = '';
-    X.tabs.forEach((nm, k) => { const b = document.createElement('button'); b.textContent = nm; b.classList.toggle('on', tab === k); b.onclick = () => { tab = k as 0 | 1 | 2 | 3; draw(); }; tabs.appendChild(b); });
+    [...X.tabs, X223[lang()].consTab].forEach((nm, k) => { const b = document.createElement('button'); b.textContent = nm; b.classList.toggle('on', tab === k); b.onclick = () => { tab = k as 0 | 1 | 2 | 3 | 4; draw(); }; tabs.appendChild(b); }); // 224차: 대리 판매 (맡긴 것 거두기 · 맡은 것 돌려주기)
     list.innerHTML = '';
+    if (tab === 4) { void consignView(list); return; }
     if (tab === 0) { // 천국
       if (!state.hutIn) { note(X.hutNotYet); return; }
       const c = card(hutLabel(), state.homeNames?.hut ? X.hutName : '');
@@ -15661,12 +15714,10 @@ function pickCageItem(r: Rental, tabNames: string[], after: () => void) {
     const row = (lb: string, ctl: HTMLElement) => { const d = document.createElement('div'); d.className = 'st-row'; const s2 = document.createElement('span'); s2.textContent = lb; d.append(s2, ctl); form.appendChild(d); };
     qIn.max = String(sel.n); qIn.placeholder = Y1.qtyPh.replace('{max}', sel.n.toLocaleString('en-US')); if (sel.n === 1) qIn.value = '1';
     row(Y.qty, qIn);
-    const cs = document.createElement('div'); cs.className = 'st-seg';
-    for (const [k, lb] of [['cash', Y.cash], ['note', Y.note]] as const) { const b = document.createElement('button'); b.type = 'button'; b.textContent = lb; b.classList.toggle('on', cur === k); b.onclick = () => { cur = k; drawForm(); }; cs.appendChild(b); }
-    row(Y.cur, cs);
+    cur = sel.cage === 'hell' ? 'note' : 'cash'; // 224차: 지옥 물건은 노전(지옥 은행) · 현실 물건은 이 도시 돈(현실 은행) — 고르지 않는다
     pIn.placeholder = Y1.pricePh; row(`${Y.price} (${cur === 'note' ? Y1.noteFmt.replace('{n}', '').trim() : unit})`, pIn);
     if (tabNames.length) row(Y.tab, tabBtns(tabNames, tab, (k) => { tab = k; }));
-    const hint = document.createElement('p'); hint.className = 'bld-sub'; hint.textContent = `${Y.stock.replace('{fee}', String(Math.round(SALE_CUT * 100)))} ${cur === 'note' ? Y.noteHint : Y.cashHint}`; form.appendChild(hint);
+    const hint = document.createElement('p'); hint.className = 'bld-sub'; hint.textContent = `${Y.stock.replace('{fee}', String(Math.round(SALE_CUT * 100)))} ${cur === 'note' ? X223[lang()].noteHint : X223[lang()].cashHint}`; form.appendChild(hint);
     const go = document.createElement('button'); go.className = 'primary st-save'; go.textContent = Y.go;
     go.onclick = async () => {
       if (!sel) return;
