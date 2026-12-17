@@ -167,6 +167,8 @@ export interface Save {
   /** 173차 깃털 용병: 지금 곁에 부른 것 (지옥에서만 보인다 · 계약은 서버 장부) */
   /** 181차 곁의 권속 계약 번호 ('gate' · 'gate~a1b2c3') */
   mercOut?: string;
+  /** 223차 판매를 맡긴 권속 (계약 번호 · 가판 번호 · 구역 · 이름) — 거둬야 다시 부른다 */
+  mercSell?: { k: string; id: number; zone: string; name: string };
   /** 185차: 마지막으로 권속을 부른 때 · 그 계약 (다른 권속은 30초 뒤에) */
   mercCallAt?: number; mercCallK?: string;
   /** 173차 용병마다 체력 몫 · 쓰러졌나 · 마지막으로 잰 때 (돌려보냈다 다시 불러도 다친 그대로 — 쉬면 1분에 1할씩 찬다) */

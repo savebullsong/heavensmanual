@@ -2805,3 +2805,42 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .guild-search .g-rand.on { border-color: #c9a23e; color: #ffe2a0; box-shadow: inset 0 0 0 1px rgba(224, 180, 55, 0.45); }
 .guild-row.invite { box-shadow: inset 0 0 0 1px rgba(140, 200, 150, 0.35); background: rgba(34, 52, 36, 0.7); }
 .guild-panel .gchat-form { margin-bottom: 2px; }
+/* ───── 223차 장터 · 안내 ───── */
+/* 프로필의 판매가판 줄 (링크 아래) */
+.f-prof .p-stall { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 2px 0 4px; padding: 7px 9px; border-radius: 6px; background: linear-gradient(rgba(255,233,168,0.10), rgba(176,122,24,0.10)); box-shadow: inset 0 0 0 1px rgba(224,180,55,0.38); }
+.f-prof .p-stall .pst-lbl { font-size: 12px; font-weight: 700; color: #f2d27a; letter-spacing: 0.02em; }
+.f-prof .p-stall .icon { width: 26px; height: 26px; image-rendering: pixelated; }
+.f-prof .p-stall .pst-tx { flex: 1 1 8em; min-width: 0; font-size: 13px; color: #f2e8d4; overflow-wrap: anywhere; }
+.f-prof .p-stall .pst-btn { margin-left: auto; padding: 5px 12px; font-size: 13px; }
+.f-prof input:disabled { opacity: 0.45; cursor: not-allowed; }
+/* 팔 물건 고르기 · 수수료 */
+.sell-pick .sell-sum { color: #f2d27a; font-weight: 600; }
+.sell-pick .fee-seg button { min-width: 3.2em; }
+/* 다른 사람의 판매가판 · 판매를 맡은 권속 */
+.stall-card { max-width: min(380px, calc(100vw - 20px)); }
+.stall-card .stall-row { box-shadow: inset 0 0 0 1px rgba(224,180,55,0.35); background: linear-gradient(rgba(255,233,168,0.07), rgba(0,0,0,0)); }
+.stall-card .stall-mine { margin-left: auto; color: #a89a80; font-size: 12px; }
+.stall-card .stall-desc { font-size: 12px; color: #cfc2a6; margin: 6px 4px 2px; line-height: 1.45; }
+.rshop-item .cons-tag { display: block; margin-top: 2px; font-style: normal; font-size: 11px; color: #9fd8a8; }
+/* 판매 의뢰 창 */
+.cons-panel .cons-row .icon { width: 28px; height: 28px; flex: 0 0 auto; image-rendering: pixelated; }
+.cons-panel .cons-row { align-items: center; }
+.sp-leave.sp-cons { margin-top: 6px; }
+/* 미스 황의 도시 안내: 부동산 목록처럼 — 약도 · 이름 · 거리 · 길 안내 */
+.guide-panel { flex: 1; display: flex; flex-direction: column; min-height: 0; background: rgba(20, 14, 10, 0.97); border: 2px solid #8a6a3a; border-radius: 6px; box-shadow: inset 0 0 0 2px #24190f; }
+.guide-panel .gd-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px 8px; border-bottom: 1px solid #4a3424; }
+.guide-panel .gd-head b { font-size: 15px; color: #f2d27a; letter-spacing: 0.02em; }
+.guide-panel .gd-back { padding: 3px 12px; font-size: 13px; }
+.guide-panel .gd-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 8px 10px; overscroll-behavior: contain; }
+.guide-panel .gd-sec { margin: 10px 2px 6px; font-size: 12px; font-weight: 700; color: #c9a23e; letter-spacing: 0.04em; border-bottom: 1px dashed rgba(201,162,62,0.35); padding-bottom: 3px; }
+.guide-panel .gd-card { display: flex; gap: 10px; align-items: stretch; margin-bottom: 8px; padding: 7px; border-radius: 7px; background: linear-gradient(135deg, rgba(58,44,30,0.95), rgba(36,26,18,0.95)); box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 0 0 1px rgba(138,106,58,0.45); }
+.guide-panel .gd-card.rent { box-shadow: 0 0 0 1px rgba(224,180,55,0.6), 0 0 12px rgba(224,180,55,0.08) inset; }
+.guide-panel .gd-map { flex: 0 0 auto; border-radius: 5px; box-shadow: 0 0 0 1px rgba(0,0,0,0.6); }
+.guide-panel .gd-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.guide-panel .gd-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.guide-panel .gd-top .icon, .guide-panel .gd-top canvas { width: 22px; height: 22px; flex: 0 0 auto; }
+.guide-panel .gd-top b { font-size: 14px; color: #f6ecd6; line-height: 1.25; overflow-wrap: anywhere; word-break: keep-all; }
+.guide-panel .gd-info small { font-size: 11.5px; color: #bfb194; line-height: 1.35; }
+.guide-panel .gd-go { align-self: flex-start; margin-top: auto; padding: 4px 12px; font-size: 12.5px; background: linear-gradient(#e0b84a, #b8902a); color: #1c140d; border-color: #f0cf6a; font-weight: 700; }
+.guide-panel .gd-far { margin-top: auto; font-style: normal; font-size: 11.5px; color: #8fb6d8; }
+@media (max-width: 420px) { .guide-panel .gd-map { width: 104px !important; height: 68px !important; } }

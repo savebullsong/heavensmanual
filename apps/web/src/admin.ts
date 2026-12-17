@@ -234,7 +234,7 @@ async function showSlots(tab: Tab = location.hash === '#fulls' ? 'fulls' : locat
   root.innerHTML = '';
   const head = h('header');
   const tabs = h('nav', 'tabs');
-  for (const [k, label] of [['portraits', '캐릭터 이미지 · 반신'], ['fulls', '주요 인물 · 전신'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지'], ['drops', '드랍 · 금리 · 환율'], ['hunger', '굶주림 · 탈수'], ['ads', '광고판'], ['legal', '약관 · 회사 정보'], ['net', '실시간 서버'], ['rentals', '임대 상가'], ['history', '업데이트 기록'], ['backup', '게임 백업']] as [Tab, string][]) {
+  for (const [k, label] of [['portraits', '캐릭터 이미지 · 반신'], ['fulls', '주요 인물 · 전신'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지·신고'], ['drops', '드랍 · 금리 · 환율'], ['hunger', '굶주림 · 탈수'], ['ads', '광고판'], ['legal', '약관 · 회사 정보'], ['net', '실시간 서버'], ['rentals', '임대 상가'], ['history', '업데이트 기록'], ['backup', '게임 백업']] as [Tab, string][]) {
     const b = h('button', k === tab ? 'tab on' : 'tab', label);
     b.onclick = () => { history.replaceState(null, '', `#${k}`); showSlots(k); };
     tabs.append(b);
@@ -1255,7 +1255,47 @@ function adminLetters() {
   };
   more.onclick = () => void load();
   void load();
-  return card;
+  // 223차 '편지·신고': 게임 안에서 사람을 신고한 것 (프로필 · 말풍선의 신고) — 위에 따로 · 처리했다고 표시
+  const wrap = h('div', 'letters-wrap');
+  const rep = h('section', 'card reports');
+  const rstat = h('p', 'status', '신고를 불러오는 중…');
+  const rlist = h('div', 'report-list');
+  rep.append(h('h3', '', '사람 신고'), rstat, rlist);
+  const rone = (x: { id: number; who?: string; target: string; reason: string; at: string; done: boolean }) => {
+    const box = h('article', 'letter report' + (x.done ? ' answered' : ''));
+    const meta = h('small', '', `#${x.id} · ${new Date(x.at).toLocaleString('ko-KR')} · 신고한 사람 ${x.who || '?'} → 대상 ${x.target}`);
+    const body = h('p', 'body', x.reason || '(사유 없음)');
+    const row = h('div', 'actions');
+    const tg = h('button', x.done ? '' : 'primary', x.done ? '처리 취소' : '처리했음');
+    const st = h('span', 'muted', x.done ? '처리됨' : '');
+    tg.onclick = async () => {
+      tg.disabled = true;
+      try {
+        const r = await fetch('api/letters', { method: 'POST', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: JSON.stringify({ report: x.id, done: !x.done }) });
+        const j = await r.json().catch(() => ({}));
+        if (j.ok) { x.done = !x.done; box.classList.toggle('answered', x.done); tg.textContent = x.done ? '처리 취소' : '처리했음'; tg.className = x.done ? '' : 'primary'; st.textContent = x.done ? '처리됨' : ''; }
+        else st.textContent = '바꾸지 못했습니다.';
+      } catch { st.textContent = '서버에 연결할 수 없습니다.'; }
+      tg.disabled = false;
+    };
+    row.append(tg, st);
+    box.append(meta, body, row);
+    return box;
+  };
+  void (async () => {
+    try {
+      const r = await fetch('api/letters?reports=1', { headers: { 'x-admin-key': key } });
+      if (r.status === 401) { showLogin('다시 로그인해 주세요.'); return; }
+      const j = await r.json();
+      if (j.error) { rstat.textContent = j.error === 'missing' ? '신고 목록은 DB 적용 뒤에 보입니다.' : '불러오지 못했습니다.'; return; }
+      const arr = (j.reports ?? []) as Parameters<typeof rone>[0][];
+      rstat.textContent = `최근 신고 ${arr.length}건 · 처리 안 한 신고 ${j.open ?? 0}건`;
+      if (!arr.length) rlist.append(h('p', 'muted', '아직 신고가 없습니다.'));
+      for (const x of arr) rlist.append(rone(x));
+    } catch { rstat.textContent = '서버에 연결할 수 없습니다.'; }
+  })();
+  wrap.append(rep, card);
+  return wrap;
 }
 
 /** 도트 칸: 지금 그림(확대) · 정확한 크기 · 밑그림 내려받기 · 같은 크기 PNG만 올리기 */

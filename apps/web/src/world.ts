@@ -70,6 +70,7 @@ import { X219 } from './i219.ts';
 import { X220 } from './i220.ts';
 import { X221 } from './i221.ts';
 import { X222 } from './i222.ts';
+import { X223 } from './i223.ts';
 import { X222G } from './i222g.ts';
 import { X130 } from './i130.ts';
 import { X131 } from './i131.ts';
@@ -362,7 +363,7 @@ const DANCE_LEN: Record<DanceMove, number> = { step: 4, sway: 4, spin: 2, hop: 4
 const DANCE_W: Record<DanceMove, number> = { step: 3, sway: 3, spin: 2, hop: 2, kick: 2, pump: 2, twirl: 2, shimmy: 2 };
 function danceRng(seed: number) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) >>> 0; let x = a; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
 const HEART_COLS = [0xff5c9a, 0xff8fbf, 0xe8306a, 0xffb3d1, 0xff6f8f];
-export interface RemoteInfo { name: string; nick?: string; look: Look; weapon: string | null; armor: string[]; member: boolean; hidden?: boolean; /** 55차: 영격 · 최대 체력 · 공격력 (PK 대식자의 힘) */ lv?: number; mhp?: number; atk?: number; /** 47차 홍보 말풍선 (소개 글) */ promo?: string; /** 80차 길드 번호 (같은 길드는 PK로 칠 수 없다) */ gid?: number; /** 98차 국적 */ nat?: string; /** 114차 이번 윤회의 악행 (이름이 천천히 붉어진다) */ ev?: number; /** 161차 현실의 살아 있는 몸의 나이 (프로필 카드의 생애 단계 · 천국 · 지옥에선 없다) */ age?: number }
+export interface RemoteInfo { name: string; nick?: string; look: Look; weapon: string | null; armor: string[]; member: boolean; hidden?: boolean; /** 55차: 영격 · 최대 체력 · 공격력 (PK 대식자의 힘) */ lv?: number; mhp?: number; atk?: number; /** 47차 홍보 말풍선 (소개 글) */ promo?: string; /** 223차 판매가판 (말풍선 · 누르면 상품) */ sl?: string; /** 80차 길드 번호 (같은 길드는 PK로 칠 수 없다) */ gid?: number; /** 98차 국적 */ nat?: string; /** 114차 이번 윤회의 악행 (이름이 천천히 붉어진다) */ ev?: number; /** 161차 현실의 살아 있는 몸의 나이 (프로필 카드의 생애 단계 · 천국 · 지옥에선 없다) */ age?: number }
 const bk = (w: { size?: number }) => (w.size ?? 1) * BODY_K;
 /** 114차: 경비병이 싸움을 알아채는 거리 · 달아난 이를 단념하는 거리 (칸) */
 const GUARD_SIGHT = 14, GUARD_GIVEUP = 18;
@@ -676,6 +677,8 @@ interface Walker {
   /** 173차 깃털 용병: 종류 · 이름 · 피해 감소 · 공격 간격 · 물약 대기 · 한마디 대기 · 낮은 체력 말 했나 · 손에 든 무기 */
   merc?: { kind: MercKind; /** 181차 계약 번호 · 체력 몫 · 숨은 성능 */ cid: string; hpv: number; pw: number; name: string; dr: number; rate: number; potT: number; idleT: number; lowSaid?: boolean; hpT: number; /** 174차 태도 */ stance: MercStance; /** 174차 용병을 친 것 (방어) */ hitBy?: { w: Walker; t: number }; /** 174차 휘두른 수 (남의 화면에 치는 동작) */ atkN: number; /** 177차 몸이 그려지면 할 말 (첫 소환의 흐느낌 등) · 그 말을 띄울 시간 · 다음 말 */ sayQ?: { text: string; dur: number; wait?: number; sob?: number }[]; /** 179차 주인을 따라 물러서는 남은 초 */ backT?: number; /** 179차 주인이 쉴 때: 지키기 · 서서 졸기 · 누워 자기 · 다시 정하기까지 · 둘레 보기 */ restMode?: 'guard' | 'doze' | 'lie'; /** 210차 한마디 뒤 눕는 때 */ lieDue?: number; /** 210차 쫓는 상대에게 가까워지고 있나 (나무 · 바위 · 용암 건너편에 막혀 제자리걸음하던 것) */ chase?: { w: Walker; d: number; t: number }; /** 210차 닿지 못해 한동안 쫓지 않는 상대 */ skip?: Map<Walker, number>; restT?: number; lookT?: number; /** 183차 미친 성향: 다음 서성일 때까지 */ roamT?: number; /** 183차 줍기: 켜짐 · 주우러 가는 더미 · 다시 찾을 때까지 · 길 다시 */ loot?: boolean; fetch?: object; fetchT?: number; fetchRe?: number;  /** 175차 싸움이 끝나고 지난 초 (주인과 같은 빠르기로 찬다) */ combatT?: number; /** 185차 멀리 · 길 끊김 살피기 */ farT?: number; cutN?: number; /** 186차 엘리베이터에 함께 탄 중 · 탄 자리 */ ride?: boolean; rideFrom?: [number, number]; /** 220차 위험한 땅 피하기 · 막힘 살피기 */ dodgeT?: number; hzT?: number; stuck?: { x: number; y: number; t: number }; reT?: number; /** 222차 곁에서 치지 못하고 노려본 초 · 둘레로 돌아 들어갔나 */ eng?: { w: Walker; t: number; side?: boolean } };
   /** 174차 남의 깃털 용병 (rid = 주인 · 주인 기기가 알린 자리 · 휘두른 수 · 이름) */
+  /** 223차 판매를 맡은 권속 (주인이 나가 있어도 그 자리에서 졸며 판다 — 서버 장부의 가판 번호 · 말풍선 · 이름) */
+  stallM?: { id: number; text: string; name: string; kind: MercKind; mine: boolean; lieT: number };
   rmerc?: { rid: string; kind: MercKind; name: string; tx: number; ty: number; d: Dir; n: number; h: number; dn: boolean; dist?: number; /** 175차 걷는 중 · 빠르기 · 걸음 이어 가기 */ mv?: boolean; vel?: number; hold?: number };
   /** 173차 부활 뒤 이때(this.time)까지 맞지 않고 치지 않는다 */
   riseWard?: number;
@@ -1045,6 +1048,8 @@ export interface WorldHooks {
   immig(): void;
   /** 47차 홍보 말풍선을 눌렀다 (그 사람의 프로필) */
   promo(username: string): void;
+  /** 223차 판매를 맡은 권속에게 말을 걸었다 (그 자리에서 사기 · 내 권속이면 거두기) */
+  stallMerc?(id: number): void;
   /** 47차 침대 곁에 섰다 (구름 위 오두막 · 현실의 집) */
   bed(room: string): void;
   /** 46차 아큐버스(연인)와 데이트 장소에 머물렀다 */
@@ -5980,14 +5985,15 @@ export class WorldScene {
     if ((cur?.text ?? null) === text && (cur?.user ?? '') === user) return;
     this.myPromo = text ? { text, user } : null;
   }
-  private promoTag(text: string) {
+  private promoTag(text: string, sale = false) {
     const o = new Container(); o.eventMode = 'none'; o.zIndex = 9e5 - 2;
-    const tx = new Text({ text, style: { fontFamily: 'system-ui, sans-serif', fontSize: 10, fontWeight: '600', fill: '#2a2216', wordWrap: true, wordWrapWidth: 140, breakWords: true, lineHeight: 13 } });
+    const tx = new Text({ text, style: { fontFamily: 'system-ui, sans-serif', fontSize: 10, fontWeight: sale ? '700' : '600', fill: sale ? '#3a2208' : '#2a2216', wordWrap: true, wordWrapWidth: 140, breakWords: true, lineHeight: 13 } });
     tx.anchor.set(0.5, 1);
     const w = Math.min(152, Math.ceil(tx.width) + 14), h = Math.ceil(tx.height) + 8;
     const g = new Graphics();
-    g.roundRect(-w / 2, -h, w, h, 7).fill({ color: 0xfffbf0, alpha: 0.95 }).stroke({ color: 0xe0b437, width: 1.5 });
-    g.poly([-5, 0, 5, 0, 0, 7]).fill(0xfffbf0);
+    // 223차 판매가판: 금빛 바탕 · 짙은 금 테 — 소개 글 말풍선과 한눈에 다르게 (누르면 상품)
+    g.roundRect(-w / 2, -h, w, h, 7).fill({ color: sale ? 0xffe9a8 : 0xfffbf0, alpha: 0.96 }).stroke({ color: sale ? 0xb07a18 : 0xe0b437, width: sale ? 2 : 1.5 });
+    g.poly([-5, 0, 5, 0, 0, 7]).fill(sale ? 0xffe9a8 : 0xfffbf0);
     tx.position.set(0, -4);
     o.addChild(g, tx);
     return o;
@@ -5995,11 +6001,14 @@ export class WorldScene {
   private updatePromos() {
     const want = new Map<Walker, { text: string; user: string }>();
     if (this.myPromo && !this.dead && !this.invisible) want.set(this.player, this.myPromo);
-    for (const w of this.walkers) if (w.kind === 'remote' && w.rinfo?.promo && w.down <= 0 && !w.rinfo.hidden) want.set(w, { text: w.rinfo.promo, user: w.rinfo.name });
+    for (const w of this.walkers) {
+      if (w.kind === 'remote' && (w.rinfo?.sl || w.rinfo?.promo) && w.down <= 0 && !w.rinfo.hidden) want.set(w, w.rinfo.sl ? { text: w.rinfo.sl, user: `§b:${w.rinfo.name}` } : { text: w.rinfo.promo!, user: w.rinfo.name }); // 223차: 판매가판이 소개 글보다 먼저
+      else if (w.stallM && !w.sprite.destroyed) want.set(w, { text: w.stallM.text, user: `§m:${w.stallM.id}` }); // 223차 판매를 맡은 권속
+    }
     for (const [w, pr] of this.promos) { const n = want.get(w); if (!n || n.text !== pr.text || w.sprite.destroyed) { pr.o.destroy({ children: true }); this.promos.delete(w); } }
     for (const [w, n] of want) {
       let pr = this.promos.get(w);
-      if (!pr) { pr = { o: this.promoTag(n.text), text: n.text, user: n.user }; this.objects.addChild(pr.o); this.promos.set(w, pr); }
+      if (!pr) { pr = { o: this.promoTag(n.text, n.user.startsWith('§')), text: n.text, user: n.user }; this.objects.addChild(pr.o); this.promos.set(w, pr); }
       pr.o.position.set(Math.round(w.sprite.x), Math.round(w.sprite.y - 74 * BODY_K - (w.bubble ? 30 : 0)));
       pr.o.visible = w.sprite.visible;
     }
@@ -10833,6 +10842,34 @@ export class WorldScene {
     };
   }
   mercWalker(): Walker | null { return this.walkers.find((x) => !!x.merc) ?? null; }
+  // ───── 223차 판매를 맡은 권속: 서버 장부의 자리에서 졸거나 누워 판다 (주인이 나가 있어도) ─────
+  setStallMercs(list: { id: number; x: number; y: number; kind: MercKind; name: string; text: string; mine: boolean }[]) {
+    const want = new Map(list.map((s) => [s.id, s]));
+    for (const w of this.walkers.slice()) if (w.stallM && !want.has(w.stallM.id)) { this.removeWalker(w); }
+    for (const s of list) {
+      const have = this.walkers.find((w) => w.stallM?.id === s.id);
+      if (have) { have.stallM!.text = s.text; have.stallM!.name = s.name; have.stallM!.mine = s.mine; continue; }
+      const i = Math.floor(s.x), j = Math.floor(s.y);
+      if (i < 0 || j < 0 || i >= this.zone.W || j >= this.zone.H) continue;
+      this.prioDress = true;
+      const w = this.makeWalker(MERC_LOOK[s.kind], i, j, 'sleeper', MERC_WEAPON[s.kind], MERC_WTINT[s.kind]);
+      this.prioDress = false;
+      w.x = s.x; w.y = s.y; w.speed = 0; w.wait = 1e9; w.home = [i, j]; w.dir = 'se';
+      w.stallM = { id: s.id, text: s.text, name: s.name, kind: s.kind, mine: s.mine, lieT: 20 + Math.random() * 40 };
+      this.mercWings(w, s.kind);
+      w.still = 'doze'; w.dozeF = undefined; this.poseDress(w, MERC_LOOK[s.kind], [], 'doze');
+      if (Math.random() < 0.5) w.lie = (Math.random() < 0.5 ? -1 : 1) * Math.PI / 2; // 반은 드러누워 잔다
+      this.walkers.push(w);
+    }
+  }
+  private thinkStallMerc(w: Walker, dt: number) {
+    const m = w.stallM!;
+    w.path = [];
+    // 졸다가 · 눕다가 (40~80초마다 바꾼다) — 손님이 곁에 오면 고개를 든다
+    if ((m.lieT -= dt) <= 0) { m.lieT = 40 + Math.random() * 40; w.lie = w.lie ? undefined : (Math.random() < 0.5 ? -1 : 1) * Math.PI / 2; w.nodRot = undefined; }
+    if (!w.lie && !w.cs?.counts.doze && !w.cs?.counts.sdoze) w.nodRot = ((this.time + w.home[0]) % 5.4 < 3.8 ? 0.085 : 0.015) * (/w/.test(w.dir) ? -1 : 1);
+    if ((w.dozeZT = (w.dozeZT ?? 1.2) - dt) <= 0) { w.dozeZT = (w.lie ? 1.6 : 2.4) + Math.random() * 1.2; if (Math.hypot(this.player.x - w.x, this.player.y - w.y) < 16) this.float(w, w.lie ? 'Zz' : 'z', '#cfc8ff'); }
+  }
   /** 179차: 건물에서 나와 바깥 세계로 돌아올 때 — 바깥에 남겨 둔 권속의 옛 몸을 거두고 곧 장부대로 다시 세운다 (조용히 · 내 곁에) */
   mercResume() { const w = this.mercWalker(); if (w) this.removeWalker(w); this.mercSyncT = 0; }
   /** 179차 권속의 영격 · 명중 · 회피 등급: 주인의 7할 아래 (MERC_SHARE — 내림) */
@@ -14596,6 +14633,12 @@ export class WorldScene {
     return w;
   }
   /** 휴식 공간 안인가 (싸움 불가, 괴물은 못 들어옴) */
+  /** 223차 권속 판매 자리의 위험: 0 안전(현실 · 층계 대기소 같은 결계 밖 안전 구역은 아님) · 1 마을(결계가 풀릴 수 있다) · 2 들판 */
+  stallSafeAt(x: number, y: number): 0 | 1 | 2 {
+    if (!this.zone.hell) return 0;
+    if (this.inRest(x, y) || this.inSafe(x, y)) return 1;
+    return 2;
+  }
   private inRest(x: number, y: number) {
     const h = this.zone.hell;
     if (!h) return false;
@@ -18963,6 +19006,7 @@ export class WorldScene {
       return;
     }
     if (pd.kind === 'look') { const s0 = this.lookLine(w); if (s0) { this.hooks.say(this.npcName(w), s0); return; } } // 53차: 살펴보기는 인물 · 하는 일마다 제 문장
+    if (w.stallM) { if (pd.kind === 'talk') { if (!w.stallM.mine) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); this.hooks.stallMerc?.(w.stallM.id); } return; } // 223차 판매를 맡은 권속
     if (w.pawn) { this.hooks.hellAct('pawn'); return; } // 123차 반납 창구
     if (w.kind === 'pashar') { this.hooks.hellAct('pashar'); return; }
     if (w.kind === 'clerk') { this.hooks.clerk(); return; }
@@ -19196,6 +19240,7 @@ export class WorldScene {
     if (w.preach !== undefined) return M.preach;
     if (w.cart) return M.cart;
     if (w.vend === 'heaven') return M.hvendor;
+    if (w.stallM) return X223[lang()].stallLook; // 223차
     if (w.kind === 'sleeper') return M.sleeper;
     if (w.kind === 'changer') return M.changer;
     if (w.muay) return w.muay === 'm' ? L.muayLook : L.muayFLook; // 83차
@@ -19497,6 +19542,7 @@ export class WorldScene {
     if (w.kind === 'yellowwing') return L.yellowWing;
     if (w.kind === 'noeul') return L.noeulName;
     if (w.kind === 'caged') return w.cage?.kind === 'sinner' ? L.zooSinner : w.cage?.kind === 'beast' ? L.zooBeast : L.zooDemon;
+    if (w.stallM) return w.stallM.name; // 223차
     if (w.kind === 'sleeper') return L.sleeper;
     if (w.taxi) return L.taxiAngel;
     if (w.preach !== undefined) return faithAngel(roomKindOf(this.zone.buildings[w.preach]), lang()) ?? L.preachAngel; // 124차: 모스크 예배천사 · 절 법회천사 · 교회 예식천사
@@ -19581,6 +19627,7 @@ export class WorldScene {
     if (w.kind === 'yellowwing') return L.ywSubParent;
     if (w.kind === 'noeul') return L.noeulSubArch;
     if (w.kind === 'caged') return w.cage?.kind === 'sinner' ? L.zooSinnerSub : w.cage?.kind === 'beast' ? L.zooBeastSub : L.zooDemonSub;
+    if (w.stallM) return X223[lang()].stallSub; // 223차
     if (w.kind === 'sleeper') return L.sleeperSub;
     if (w.taxi && w.taxiStop !== undefined) return L.taxiStopName[TAXI_STOPS[w.taxiStop].key];
     if (w.taxi) return L.taxiAngelSub[w.look?.sex === 'f' ? 1 : 0];
@@ -23194,7 +23241,7 @@ export class WorldScene {
     if (this.stiffMark) this.updateStiffMark(); // 47차 떼먹은 사장의 칼 표시
     if (this.myTag) this.updateMyTag(); // 116차 내 아이디
     this.updateJobSigns(dt); // 117차 구인 표지
-    if (this.myPromo || this.promos.size || this.walkers.some((w) => w.rinfo?.promo)) this.updatePromos(); // 47차 홍보 말풍선
+    if (this.myPromo || this.promos.size || this.walkers.some((w) => w.rinfo?.promo || w.rinfo?.sl || w.stallM)) this.updatePromos(); // 47차 홍보 말풍선 · 223차 판매가판 · 판매를 맡은 권속
     this.drawFx(dt);
     this.updateDoor(p);
     if (this.crowdSite) this.updateCrowds(dt); // 124차 거리의 무리
@@ -23328,6 +23375,7 @@ export class WorldScene {
     if (w.preach !== undefined) { this.thinkPreacher(w, dt); return; }
     if (w.ethPreach) { this.thinkEthPreach(w, moving, dt); return; } // 88차
     if (w.ethEat) { if (!w.bubble && Math.random() < dt * 0.025 && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 9) { const ls = t().ethEatShout; this.bubble(w, ls[Math.floor(Math.random() * ls.length)]); } return; }
+    if (w.stallM) { this.thinkStallMerc(w, dt); return; } // 223차
     if (w.kind === 'sleeper') return;
     if (w.kind === 'goat') { this.thinkGoat(w, moving, dt); return; }
     if (w.kind === 'dog') { this.thinkDog(w, moving, dt); return; }

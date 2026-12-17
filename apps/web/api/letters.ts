@@ -29,7 +29,12 @@ export async function GET(req: Request) {
   if (!authorized(req)) return json({ error: 'denied' }, 401);
   const secret = process.env.MAILER_SECRET ?? '';
   if (!secret) return json({ error: 'config' }, 503);
-  const before = Number(new URL(req.url).searchParams.get('before') ?? '') || null;
+  const sp = new URL(req.url).searchParams;
+  if (sp.get('reports')) { // 223차: 사람 신고 (편지·신고 탭)
+    const r = await rpc('hm_report_admin_list', { p_secret: secret });
+    return json(typeof r.error === 'string' && /404/.test(r.error) ? { error: 'missing' } : r);
+  }
+  const before = Number(sp.get('before') ?? '') || null;
   return json(await rpc('hm_letter_admin_list', { p_secret: secret, p_before: before }));
 }
 
@@ -37,8 +42,13 @@ export async function POST(req: Request) {
   if (!authorized(req)) return json({ error: 'denied' }, 401);
   const secret = process.env.MAILER_SECRET ?? '';
   if (!secret) return json({ error: 'config' }, 503);
-  let b: { id?: number; reply?: string; del?: boolean };
+  let b: { id?: number; reply?: string; del?: boolean; report?: number; done?: boolean };
   try { b = await req.json(); } catch { return json({ error: 'bad' }, 400); }
+  if (b.report !== undefined) { // 223차: 신고를 처리했다고 표시 · 취소
+    const rid = Number(b.report);
+    if (!Number.isFinite(rid) || rid <= 0) return json({ error: 'bad' }, 400);
+    return json(await rpc('hm_report_admin_done', { p_secret: secret, p_id: rid, p_done: !!b.done }));
+  }
   const id = Number(b.id);
   if (!Number.isFinite(id) || id <= 0) return json({ error: 'bad' }, 400);
   if (b.del) return json(await rpc('hm_letter_admin_delete', { p_secret: secret, p_id: id }));

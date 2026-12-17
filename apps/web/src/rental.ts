@@ -10,7 +10,7 @@ import { SKIN_COLORS, HAIR_COLORS } from './character.ts';
 export const RENT_DAYS = 30, RENT_CAP = 10, SALE_CUT = 0.03, IMG_PX = 96, MAX_EXT = 3, MAX_G = 7; // 201차: 외부 상품 3줄 · 게임 상품 7줄
 /** 손님에게 보이는 게임 상품 한 줄 (값은 바트 셈 — 서버가 수량을 센다) */
 /** cur: 201차 값의 돈 — cash = 현실 돈(바트 셈, 보일 때 그 도시 돈) · note = 노전 (팔린 값은 지옥 은행으로) */
-export interface GItem { id: string; key: string; cage: 'real' | 'hell'; qty: number; pb: number; tab: number; name: string; cur: 'cash' | 'note' }
+export interface GItem { id: string; key: string; cage: 'real' | 'hell'; qty: number; pb: number; tab: number; name: string; cur: 'cash' | 'note'; /** 223차 맡은 상품 (판매 의뢰): 맡긴 사람 이름 · 수수료 % */ byName?: string; fee?: number }
 /** 외부 상품 홍보 한 줄 (그림 · 이름 · 가격 표시 · 링크) */
 export interface XItem { id: string; tab: number; name: string; price: string; link: string; img: string }
 export interface Staff { sex: 'f' | 'm'; style: 0 | 1 | 2; skin: number; hair: number; hairColor: number }
@@ -20,7 +20,7 @@ export interface Rental {
   until: number | null; price: number; shop: Shop; top: number | null; topMine: boolean; myBid: number | null;
 }
 export interface RList { open: boolean; min: number; now: number; list: Rental[] }
-export interface Mail { id: number; kind: 'sale' | 'return' | 'bid' | 'outbid' | 'won' | 'lost' | 'ended'; data: Record<string, unknown>; at: number }
+export interface Mail { id: number; kind: 'sale' | 'return' | 'bid' | 'outbid' | 'won' | 'lost' | 'ended' | 'stall' | 'stallend' | 'consign' | 'consok' | 'consno' | 'conssale'; data: Record<string, unknown>; at: number } // 223차 장터 소식
 export type RRes = { ok: boolean; error?: string; rental?: Rental; n?: number; need?: number; have?: number; left?: number; [k: string]: unknown };
 
 const str = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f<>]/g, '').slice(0, n) : '');
@@ -34,7 +34,7 @@ export function normShop(o: unknown): Shop {
   const staff: Staff | null = st ? { sex: st.sex === 'm' ? 'm' : 'f', style: int(st.style, 0, 2) as 0 | 1 | 2, skin: int(st.skin, 0, 2), hair: int(st.hair, 0, 5), hairColor: int(st.hairColor, 0, 3) } : null;
   const tabs = Array.isArray(s.tabs) ? s.tabs.map((x) => str(x, 12).trim()).filter(Boolean).slice(0, 4) : [];
   const items: XItem[] = Array.isArray(s.items) ? (s.items as Record<string, unknown>[]).slice(0, MAX_EXT).map((x, k) => ({ id: str(x?.id, 16) || `x${k}`, tab: int(x?.tab, 0, 3), name: str(x?.name, 40), price: str(x?.price, 24), link: safeLink(x?.link), img: safeImg(x?.img) })).filter((x) => x.name) : [];
-  const gitems: GItem[] = Array.isArray(s.gitems) ? (s.gitems as Record<string, unknown>[]).slice(0, MAX_G).map((x) => ({ id: str(x?.id, 16), key: str(x?.key, 40), cage: x?.cage === 'hell' ? 'hell' as const : 'real' as const, qty: int(x?.qty, 0, 999), pb: Math.max(0, Number(x?.pb) || 0), tab: int(x?.tab, 0, 3), name: str(x?.name, 40), cur: x?.cur === 'note' ? 'note' as const : 'cash' as const })).filter((x) => x.id && x.key && x.qty > 0) : [];
+  const gitems: GItem[] = Array.isArray(s.gitems) ? (s.gitems as Record<string, unknown>[]).slice(0, MAX_G).map((x) => ({ id: str(x?.id, 16), key: str(x?.key, 40), cage: x?.cage === 'hell' ? 'hell' as const : 'real' as const, qty: int(x?.qty, 0, 999), pb: Math.max(0, Number(x?.pb) || 0), tab: int(x?.tab, 0, 3), name: str(x?.name, 40), cur: x?.cur === 'note' ? 'note' as const : 'cash' as const , ...(typeof x?.byName === 'string' || x?.by ? { byName: str(x?.byName, 24) || '?', fee: int(x?.fee, 1, 90, 10) } : {})})).filter((x) => x.id && x.key && x.qty > 0) : [];
   const place: Record<string, [number, number]> = {};
   if (s.place && typeof s.place === 'object') for (const [k, v] of Object.entries(s.place as Record<string, unknown>).slice(0, 60)) if (/^[a-zA-Z0-9]{1,24}(~\d{1,2})?$/.test(k) && Array.isArray(v) && v.length === 2) place[k] = [int(v[0], 0, 40), int(v[1], 0, 40)];
   return { staff, intro: str(s.intro, 200), greet: Array.isArray(s.greet) ? s.greet.map((x) => str(x, 40).trim()).filter(Boolean).slice(0, 6) : [], tabs, items, gitems, place };

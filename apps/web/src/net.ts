@@ -1194,3 +1194,14 @@ export function guildPing(key: string | null, onPing: () => void) {
 }
 /** 새 말을 남겼다고 길드원 기기에 알린다 (말은 담지 않는다) */
 export function guildPingSend() { if (gch && gReady) { try { void gch.send({ type: 'broadcast', event: 'p', payload: {} }); } catch { /* 무시 */ } } }
+
+/** 223차 장터(판매가판 · 권속 판매 · 판매 의뢰) 서버 함수 — 함수가 없으면 { ok:false, error:'off' } (DB 적용 전). tok=false 면 토큰 없이 */
+export async function marketRpc(fn: string, args: Record<string, unknown> = {}, tok = true): Promise<Record<string, unknown>> {
+  const a = account();
+  if (tok && !a) return { ok: false, error: 'login' };
+  try {
+    const { data, error } = await sb.rpc(fn, tok ? { p_token: a!.token, ...args } : args);
+    if (error) return { ok: false, error: noFn(error) ? 'off' : 'net' };
+    return data && typeof data === 'object' ? (data as Record<string, unknown>) : { ok: false, error: 'net' };
+  } catch { return { ok: false, error: 'net' }; }
+}
