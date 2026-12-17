@@ -123,6 +123,8 @@ export const FR_MANSARD = 54;
 /** 203차: 문 아이콘이 서는 칸(b.door)엔 들어가는 문이 보이게 — 벽 · 셔터 · 창만 있던 칸이면 현관(로비)으로 (가게 차양 · 유리 가게 앞은 그대로) */
 function groundKind(b: Building, face: Face, k: number, n: number, onSign: boolean, r: () => number): string {
   const g = groundKind0(b, face, k, n, onSign, r);
+  // 228차 뉴욕 벽돌 건물: 문 칸을 유리 로비(검푸른 판 · 베이지 차양)로 바꾸면 벽돌 벽에 상자가 붙은 듯 떠 보였다 — 벽돌 칸 그대로 두고 doorMark 가 문을 그린다
+  if (b.ny && !b.glass && g !== 'glass' && g !== 'shop' && isDoorBay(b, face, k)) return g;
   if (b.doorsX?.some(([f, q]) => f === face && q === k)) return g === 'lobby' || g === 'wooddoor' ? g : 'lobby'; // 204차: 뒤 건물로 들어가는 통로 문
   if (!b.door || b.door[0] !== face || b.door[1] !== k) return g;
   if (g === 'lobby' || g === 'shop' || g === 'wooddoor' || (g === 'glass' && onSign && SHOP_GLASS.has(kindOf(b)))) return g;

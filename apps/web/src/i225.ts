@@ -18,13 +18,13 @@ export interface T225 {
 export const X225: Record<Lang, T225> = {
   ko: {
     bondBtn: '결속', bondTitle: '결속', tabChat: '대화', tabPact: '계약 관리',
-    pactDesc: '결속계약을 맺은 자들은 지옥에서 동행이 가능하다. 전리품 공유, 불공정한 거래, 절도, 폭력도 상호간에 범죄로 취급되지 않는다. 서로의 위치를 알 수 있다. 단 3인만이 계약이 가능하며 그 이상의 인원을 만들 경우 무장세력으로 규정되고 군단병에 의해서 해체될 것이다. 결속계약이 진행되는 동안 권속의 계약은 발휘되지 않는다. 결속은 1명이 부활장소에 위치한 경우, 다른 인원이 사망하면 그 장소에서 부활한다. 즉 리스폰 장소가 공유된다.',
+    pactDesc: '결속계약을 맺은 자들은 지옥에서 동행이 가능하다. 전리품 공유, 불공정한 거래, 절도, 폭력도 상호간에 범죄로 취급되지 않는다. 서로의 위치를 알 수 있다. 단 3인만이 계약이 가능하며 그 이상의 인원을 만들 경우 불순세력으로 규정되고 감찰국과 군단병에 의해서 해체될 것이다. 결속계약이 진행되는 동안 권속의 계약은 발휘되지 않는다. 결속은 1명이 부활장소에 위치한 경우, 다른 인원이 사망하면 그 장소에서 부활한다. 즉 리스폰 장소가 공유된다.',
     pactMembers: '계약한 자 {n}/3', addPact: '추가 계약', endPact: '계약 해지', endAsk: '결속 계약을 해지할까? 남은 자들의 결속은 그대로 이어진다.', endYes: '해지한다', endNo: '그만둔다',
     pickTitle: '누구와 계약할까 — 곁의 영혼', pickNone: '곁에 계약할 영혼이 없다. 같은 곳에 있는 영혼에게만 제안할 수 있다.', pickFull: '결속은 세 명까지다. 더 늘리면 무장세력이 된다.', leader: '처음 맺은 자', me: '나',
     whereHere: '곁에 있다', whereFar: '{zone}', whereUnknown: '어디 있는지 아직 모른다', whereAgo: '{zone} · {m}분 전', atoneTag: '부활 장소', hellFloor: '지옥 {f}층',
     chatEmpty: '아직 나눈 말이 없다. 어디에 있든 결속에게 닿는다.', chatPh: '결속에게 할 말', chatSend: '보내기', chatRoom: '서버 길이 닫혀 같은 곳의 결속에게만 전했다.', chatSlow: '말이 너무 빠르다. 잠시 뒤에.', chatNew: '결속 · {name}: {t}',
     famBond: '결속계약이 진행되는 동안 권속의 계약은 발휘되지 않는다.', famBondOff: '{name}이(가) 물러났다 — 결속계약이 진행되는 동안 권속의 계약은 발휘되지 않는다.',
-    famInst: '결속 · 길드로 들어온 인스턴트에서는 권속의 계약이 발휘되지 않는다.', famInstOff: '{name}이(가) 물러났다 — 결속 · 길드로 들어온 인스턴트에서는 권속을 부를 수 없다.',
+    famInst: '결속 · 결사로 들어온 인스턴트에서는 권속의 계약이 발휘되지 않는다.', famInstOff: '{name}이(가) 물러났다 — 결속 · 결사로 들어온 인스턴트에서는 권속을 부를 수 없다.',
     respawnShared: '결속의 부활 장소 — {name}이(가) 있는 속죄의 회당에서 깨어났다.',
     stallNoHit: '마을 안에서 장사하는 권속에게는 손을 댈 수 없다.', stallDown: '쓰러졌다', stallOff: '아직 판매 권속을 칠 수 없다 — 곧 열린다.',
     stallOuch: {
@@ -56,7 +56,7 @@ export const X225: Record<Lang, T225> = {
     whereHere: 'อยู่ใกล้ ๆ', whereFar: '{zone}', whereUnknown: 'ยังไม่รู้ว่าอยู่ที่ไหน', whereAgo: '{zone} · {m} นาทีก่อน', atoneTag: 'จุดคืนชีพ', hellFloor: 'นรกชั้น {f}',
     chatEmpty: 'ยังไม่มีบทสนทนา ข้อความถึงพันธะได้ทุกที่', chatPh: 'พูดกับพันธะ', chatSend: 'ส่ง', chatRoom: 'เส้นทางเซิร์ฟเวอร์ปิดอยู่ ส่งถึงพันธะที่อยู่ที่เดียวกันเท่านั้น', chatSlow: 'พูดเร็วเกินไป รอสักครู่', chatNew: 'พันธะ · {name}: {t}',
     famBond: 'ระหว่างสัญญาพันธะ สัญญาบริวารจะไม่มีผล', famBondOff: '{name} ถอยไปแล้ว — ระหว่างสัญญาพันธะ สัญญาบริวารจะไม่มีผล',
-    famInst: 'ในอินสแตนซ์ที่เข้ามาแบบพันธะหรือกิลด์ สัญญาบริวารไม่มีผล', famInstOff: '{name} ถอยไปแล้ว — ในอินสแตนซ์แบบพันธะหรือกิลด์เรียกบริวารไม่ได้',
+    famInst: 'ในอินสแตนซ์ที่เข้ามาแบบพันธะหรือสมาคม สัญญาบริวารไม่มีผล', famInstOff: '{name} ถอยไปแล้ว — ในอินสแตนซ์แบบพันธะหรือสมาคมเรียกบริวารไม่ได้',
     respawnShared: 'จุดคืนชีพของพันธะ — ตื่นขึ้นที่หอไถ่บาปที่ {name} อยู่',
     stallNoHit: 'บริวารที่ค้าขายในหมู่บ้าน แตะต้องไม่ได้', stallDown: 'ล้มลงแล้ว', stallOff: 'ยังตีบริวารค้าขายไม่ได้ — อีกไม่นาน',
     stallOuch: {
@@ -82,13 +82,13 @@ export const X225: Record<Lang, T225> = {
   },
   en: {
     bondBtn: 'Bond', bondTitle: 'Bond', tabChat: 'Talk', tabPact: 'Pact',
-    pactDesc: 'Those bound by a bond pact may travel together in Hell. Shared spoils, unfair trades, theft and violence between them are not counted as crimes. They can know where each other is. Only three may make a pact; any more are declared an armed faction and will be broken up by the legionaries. While the bond pact lasts, familiar contracts do not take effect. If one of the bond stands at a place of revival, the others rise there when they die — the respawn point is shared.',
+    pactDesc: 'Those bound by a bond pact may travel together in Hell. Shared spoils, unfair trades, theft and violence between them are not counted as crimes. They can know where each other is. Only three may make a pact; any more are declared a subversive faction and will be broken up by the Inspectorate and the legionaries. While the bond pact lasts, familiar contracts do not take effect. If one of the bond stands at a place of revival, the others rise there when they die — the respawn point is shared.',
     pactMembers: 'Bound {n}/3', addPact: 'Add to pact', endPact: 'End pact', endAsk: 'End your bond pact? The others stay bound.', endYes: 'End it', endNo: 'Keep it',
     pickTitle: 'Bind with whom — souls nearby', pickNone: 'No soul nearby to bind with. You can only offer to souls in the same place.', pickFull: 'A bond holds three. Any more is an armed faction.', leader: 'First to bind', me: 'me',
     whereHere: 'Nearby', whereFar: '{zone}', whereUnknown: 'Whereabouts unknown yet', whereAgo: '{zone} · {m} min ago', atoneTag: 'Revival place', hellFloor: 'Hell floor {f}',
     chatEmpty: 'Nothing said yet. Your words reach your bond wherever they are.', chatPh: 'Say to your bond', chatSend: 'Send', chatRoom: 'The server route is closed — only bond mates in the same place heard it.', chatSlow: 'Too fast. Wait a moment.', chatNew: 'Bond · {name}: {t}',
     famBond: 'While the bond pact lasts, familiar contracts do not take effect.', famBondOff: '{name} withdrew — familiar contracts do not take effect while the bond pact lasts.',
-    famInst: 'Familiar contracts do not take effect in an instance entered as a bond or guild.', famInstOff: '{name} withdrew — no familiars in an instance entered as a bond or guild.',
+    famInst: 'Familiar contracts do not take effect in an instance entered as a bond or society.', famInstOff: '{name} withdrew — no familiars in an instance entered as a bond or society.',
     respawnShared: 'Your bond\'s revival place — you woke in the Hall of Atonement where {name} stands.',
     stallNoHit: 'You can\'t lay a hand on a familiar trading inside a village.', stallDown: 'Down', stallOff: 'Trading familiars can\'t be struck yet — soon.',
     stallOuch: {

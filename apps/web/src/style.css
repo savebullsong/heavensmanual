@@ -254,6 +254,8 @@ body:has(> .dlg:not([hidden])) .toasts { bottom: calc(var(--dlg-h, 150px) + 34px
 .soul-panel > * { flex-shrink: 0; } /* 140차: 창이 화면보다 길면 줄이 눌려 겹치지 않고 스크롤된다 ('남은 포인트'가 '힘' 줄 밑에 깔리던 것) */
 .soul-panel .menu-head b, .store-panel .menu-head b { color: #e0b437; }
 .soul-exp { display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: 12px; color: #b8a888; }
+.soul-exp > span { flex: 0 0 96px; width: 96px; white-space: nowrap; overflow: hidden; } /* 228차: 이름 칸 폭을 정해 막대 길이가 언어마다 같다 (넘치면 fitText 가 글자를 줄인다) */
+.soul-exp > .xpbar { flex: 1 1 auto; }
 .xpbar { flex: 1; height: 6px; background: #2a1d14; border: 1px solid #5a4424; border-radius: 2px; overflow: hidden; }
 .xpbar > i { display: block; height: 100%; background: linear-gradient(#a8c8ff, #6a8ed8); }
 .soul-points { padding: 2px 12px; font-size: 12px; color: #e0b437; min-height: 4px; }
@@ -2862,3 +2864,14 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .feed-line.bond b { color: #a9cff0; }
 .feed-line.wh { color: #f3c6ee; background: rgba(36, 14, 34, 0.5); }
 .feed-line.wh.evil { color: rgba(255, 200, 186, 0.96); background: rgba(40, 12, 10, 0.5); }
+
+/* 228차 임대 상점: 손님 목록 위의 [매장 소개] [판매 의뢰] · 머리줄의 작은 신고 아이콘 · 직원 없는 가게의 알림 */
+.rshop-acts { display: flex; gap: 6px; padding: 0 12px 8px; flex-wrap: wrap; }
+.rshop-acts button { font-size: 12px; padding: 5px 10px; border-radius: 6px; border: 1px solid #5a4424; background: #241a12; color: #e8d6b0; cursor: pointer; }
+.rshop-acts button.on { background: #4a3618; border-color: #c9a24a; color: #ffe6a8; }
+.report-ico { width: 24px; height: 24px; padding: 0; margin-left: auto; margin-right: 6px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; border: 1px solid transparent; background: transparent; color: #9a8a6c; cursor: pointer; opacity: 0.75; }
+.report-ico:hover { opacity: 1; color: #e88a6a; border-color: #5a3424; }
+.tm-head { position: relative; }
+.tm-head .report-ico { position: absolute; top: 0; right: 0; margin: 0; }
+.tm-head:has(.report-ico) { padding-right: 30px; }
+.rent-shut { display: inline-block; padding: 6px 12px; border-radius: 8px; background: rgba(20, 14, 10, 0.82); border: 1px solid #5a4424; color: #d8c49a; font-size: 12px; }

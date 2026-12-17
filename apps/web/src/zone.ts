@@ -592,6 +592,7 @@ export function decodeZone(json: {
   const tiles = new Uint8Array(json.W * json.H);
   for (let k = 0; k < tiles.length; k++) tiles[k] = map[json.tiles.charCodeAt(k)];
   const lanes = widenMainWalks(tiles, json.W, json.H, json.lanes, json.buildings);
+  treesOffWalls(tiles, json.W, json.H, json.buildings, json.props); // 228차: 건물 벽에 붙은 나무를 떼어 놓는다 (모든 도시)
   if (json.city === 'seoul') for (const b of json.buildings) if (!b.hut && b.cat !== 'home' && b.cat !== 'ujusae') b.kr = 1; // 57차
   if (json.city === 'seoul' && json.homeAlley) oldTown(tiles, json.W, json.H, json.buildings); // 114차 달동네 곁은 낮은 빌라
   if (json.city === 'hk') for (const b of json.buildings) b.zh = 1; // 113차
@@ -599,9 +600,49 @@ export function decodeZone(json: {
   if (json.city === 'nyc') placeFoodTrucks(tiles, json.W, json.H, json.buildings, json.props, lanes, json.ny, json.edges); // 198차
   if (json.city === 'paris') { for (const b of json.buildings) if (!(b as { lmk?: string }).lmk) b.fr = 1; parisCorners(json.buildings, json.W, json.H); } // 160차 오스만 양식 · 164차 둥근 모서리 · 유리 건물
   const fz = finalize({ id: json.id, W: json.W, H: json.H, tiles, buildings: json.buildings, props: json.props, lanes, door: json.door, spawn: json.spawn, attribution: json.attribution, shop: json.shop ?? true, edges: json.edges, origin: json.origin, city: json.city, homeAlley: json.homeAlley, home: json.home, stations: json.stations, hk: json.hk, harbour: json.harbour, paris: json.paris, ny: json.ny });
+  gymSigns(fz); // 228차: 간판 없던 헬스장 · 도장에 간판
   addLodges(fz); // 198차: 도시에 없던 숙소 등급을 연다 (홍콩 중급 · 저렴 · 파리 고급 · 중급)
   if (json.city || json.id.startsWith('bkk')) passDoors(fz); // 204차 뒤쪽 문을 보이는 곳으로 (파리는 그 안에서 parisDoors 도 · 174차)
   return fz;
+}
+
+/** 228차 헬스장 · 도장의 간판: 45차부터 간판이 없어도 들어갈 수 있게 했지만, 간판을 달지 않아 어느 건물이 체육관인지 보이지 않았다 (방콕 · 서울 사무 빌딩 안의 헬스장).
+ *  대표 가게가 체육관이고 간판이 없으면 길에 트인 면(남서 · 남동 중 더 트인 쪽)에 단다 — 뉴욕 nySigns 와 같은 셈 */
+const GYM_KINDS = new Set(['fitness_centre', 'fitness_center', 'sports_centre', 'gym', 'dojo', 'martial_arts']);
+function gymSigns(z: Zone) {
+  const occ = new Set<number>(); for (const o of z.buildings) for (let j = o.j0; j < o.j0 + o.d; j++) for (let i = o.i0; i < o.i0 + o.w; i++) occ.add(i * 4096 + j);
+  const sc = (i: number, j: number) => (occ.has(i * 4096 + j) ? 0 : walkable(z, i, j) ? 2 : 1);
+  for (const b of z.buildings) {
+    const p = (b as { pois?: { t: string }[] }).pois?.[0];
+    if (!p || !GYM_KINDS.has(p.t) || b.sign || b.citytop || b.foot || b.mafia) continue;
+    let l = 0, r = 0;
+    for (let i = b.i0; i < b.i0 + b.w; i++) l += sc(i, b.j0 + b.d);
+    for (let j = b.j0; j < b.j0 + b.d; j++) r += sc(b.i0 + b.w, j);
+    if (!l && !r) continue;
+    b.sign = l > r || (l === r && b.w >= b.d) ? 'left' : 'right';
+  }
+}
+
+/** 228차 건물에 붙은 나무: 줄기가 건물 발자국에서 1.6칸 안이면 수관이 벽을 덮어 벽에 매달린 듯 보였다 (뉴욕 공원 곁 · 서울 · 홍콩 가로수).
+ *  3칸 안의 빈 공원 · 보도 · 빈터 중 건물에서 1.6칸 넘게 떨어진 가장 가까운 칸으로 옮기고, 그런 칸이 없으면 뺀다 */
+const TREE_KINDS = new Set(['tree', 'treefr']);
+const TREE_GAP = 1.6;
+function treesOffWalls(tiles: Uint8Array, W: number, H: number, bs: Building[], props: Prop[]) {
+  const gap = (i: number, j: number) => { let d = 99; for (const b of bs) { const cx = i + 0.5, cy = j + 0.5; d = Math.min(d, Math.max(Math.max(b.i0 - cx, 0, cx - (b.i0 + b.w)), Math.max(b.j0 - cy, 0, cy - (b.j0 + b.d)))); if (d < TREE_GAP) break; } return d; };
+  const ok = new Set([TI.park, TI.walk, TI.lot]);
+  const taken = new Set(props.map((q) => q.j * W + q.i));
+  for (let k = props.length - 1; k >= 0; k--) {
+    const p = props[k];
+    if (!TREE_KINDS.has(p.kind as string) || gap(p.i, p.j) >= TREE_GAP) continue;
+    let best: [number, number] | null = null, bd = 99;
+    for (let dj = -3; dj <= 3; dj++) for (let di = -3; di <= 3; di++) {
+      const i = p.i + di, j = p.j + dj, d = Math.hypot(di, dj);
+      if (d >= bd || i < 1 || j < 1 || i >= W - 1 || j >= H - 1 || !ok.has(tiles[j * W + i]) || taken.has(j * W + i) || gap(i, j) < TREE_GAP) continue;
+      best = [i, j]; bd = d;
+    }
+    taken.delete(p.j * W + p.i);
+    if (best) { p.i = best[0]; p.j = best[1]; taken.add(best[1] * W + best[0]); } else props.splice(k, 1);
+  }
 }
 
 /** 203차: 문 앞 칸이 붙은 앞 면의 칸 (파리 parisDoors 와 같은 셈 — 바로 앞이 막혀 한 칸 더 나간 칸도) · 뒤쪽 두 면이면 null */

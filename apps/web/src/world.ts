@@ -72,6 +72,7 @@ import { X221 } from './i221.ts';
 import { X222 } from './i222.ts';
 import { X223 } from './i223.ts';
 import { X225 } from './i225.ts';
+import { X228 } from './i228.ts';
 import { X222G } from './i222g.ts';
 import { X130 } from './i130.ts';
 import { X131 } from './i131.ts';
@@ -3117,7 +3118,10 @@ export class WorldScene {
         dist = Math.hypot(dx, dy);
         // 내 앞(더 가까운 쪽)에 선 세로 띠가 내 둘레 화면을 덮을 때만 — 내 뒤 · 옆의 높은 건물은 하늘을 그대로 둔다
         const cover = v.x < X1 && v.x + v.w > X0 && v.y < Y1 && v.y + v.h > Y0 && v.parts.some((q) => q.zIndex > depth + 0.5 && q.x < X1 && q.x + q.width > X0 && q.y < Y1 && q.y + q.height > Y0);
-        want = dist < 2.2 || cover;
+        // 228차: 내가 그 건물의 보이는 앞(남서 면 j1 · 남동 면 i1 바깥)에 서 있으면 걷어내지 않는다 — 문 앞에 다가가면 그 건물만 1층으로 꺼져
+        //   곁 건물의 옆벽이 검게 드러나고 지붕이 낮게 깨져 보였다 (뉴욕 벽돌 줄). 걷어내기는 내가 건물 뒤에 가렸을 때만
+        const front = p.y >= b.j0 + b.d - 0.05 || p.x >= b.i0 + b.w - 0.05;
+        want = !front && (dist < 2.2 || cover);
         soon = dist < 6; // 120차: 곧 다가갈 건물 — 남는 시간에 1층 그림을 미리
       }
       const c = v.cut;
@@ -10702,7 +10706,7 @@ export class WorldScene {
     if (this.zone.interior) return null;
     let best: Walker | null = null, bd = Infinity;
     for (const o of this.walkers) {
-      if (!o.mdef || o.down > 0 || o.asleep || o.untilHit || o.mdef.boss || o.fb || o.judge || o.insitor || (o.evadeT ?? 0) > 0) continue;
+      if (!o.mdef || o.down > 0 || o.asleep || (o.untilHit && !o.mdef.meek) || o.mdef.boss || o.fb || o.judge || o.insitor || (o.evadeT ?? 0) > 0) continue; // 228차: 먼저 덤비지 않는 악마(meek)도 미친 성향은 친다 — 고문하던 악마 · 법관 · 기다리는 필드 보스는 그대로 두고
       if (this.inRest(o.x, o.y) || !this.onScreen(o.x, o.y) || !this.mercCanHit(o, w, 16)) continue;
       const d = Math.hypot(o.x - w.x, o.y - w.y);
       if (d < bd) { bd = d; best = o; }
@@ -16492,7 +16496,11 @@ export class WorldScene {
     //   144차: 서버 시계는 방장 기기 시계와 다르다 — 따로 잡는다
     const now = performance.now() / 1000;
     let off = srv ? this.srvOff : this.hostOff;
-    if (typeof ht === 'number' && Number.isFinite(ht)) { const s0 = now - ht; if (Number.isNaN(off) || s0 < off) off = s0; else off += Math.min(0.05, (s0 - off) * 0.02); if (srv) this.srvOff = off; else this.hostOff = off; }
+    if (typeof ht === 'number' && Number.isFinite(ht)) {
+      const s0 = now - ht; if (Number.isNaN(off) || s0 < off) off = s0; else off += Math.min(0.05, (s0 - off) * 0.02); if (srv) this.srvOff = off; else this.hostOff = off;
+      // 228차: 소식이 늦게 오는 정도(흔들림)를 잡아 두고 — 가장 늦은 것을 붙들었다가 천천히 놓는다 (폰 · 먼 망에서 몹이 버벅이며 걷던 것)
+      const j = srv ? 0 : 1; this.mirJit[j] = Math.max(Math.min(1.2, s0 - off), this.mirJit[j] * 0.997);
+    }
     const st = typeof ht === 'number' && Number.isFinite(ht) ? ht : now - (Number.isNaN(off) ? 0 : off);
     for (const raw of l) {
       if (!Array.isArray(raw)) continue;
@@ -16635,6 +16643,22 @@ export class WorldScene {
    * 예전엔 가장 늦게 온 자리로 '거리/0.2초' 빠르기로 달려가, 소식이 몰려오면 휙 · 늦으면 멈칫했다 (몹 순간이동).
    * 그린 자리와 이을 자리가 벌어지면 1/12초 안팎으로 부드럽게 메우고, 6칸 넘게(다시 나타남 · 문) 벌어질 때만 곧장 옮긴다
    */
+  /** 228차: 거울의 늦춤 — 흔들림이 없으면 0.36초, 소식이 들쭉날쭉하면 그만큼 더 늦게 (1초까지) 그려 그 사이를 늘 잇는다. 한 그림에 한 번, 천천히 옮긴다 */
+  private mirJit: [number, number] = [0, 0];
+  private mirLag: [number, number] = [MIRROR_LAG, MIRROR_LAG];
+  private mirLagT = -1;
+  private mirrorLag(j: 0 | 1): number {
+    if (this.mirLagT !== this.time) {
+      const dt = this.mirLagT < 0 ? 0 : Math.min(0.1, Math.max(0, this.time - this.mirLagT));
+      this.mirLagT = this.time;
+      for (const k of [0, 1] as const) {
+        const want = Math.max(MIRROR_LAG, Math.min(1, 0.3 + this.mirJit[k]));
+        const cur = this.mirLag[k];
+        this.mirLag[k] = want > cur ? Math.min(want, cur + 0.25 * dt) : Math.max(want, cur - 0.06 * dt); // 늘릴 땐 조금 빨리 (그린 몹이 살짝 느려질 뿐) · 줄일 땐 아주 천천히
+      }
+    }
+    return this.mirLag[j];
+  }
   private moveMirror(w: Walker, dt: number) {
     const m = w.mirror!;
     if (w.pendSay) { if (this.time > w.pendSay.until || w.down > 0) w.pendSay = undefined; else if (w.cs && w.sprite.visible) { const tx = w.pendSay.text; w.pendSay = undefined; this.bubble(w, tx); } } // 166차
@@ -16644,7 +16668,7 @@ export class WorldScene {
       const off = w.srv ? this.srvOff : this.hostOff; // 144차
       // 167차: 0.2초 늦게 → 0.36초 늦게. 소식이 0.2초마다 오는데 기다림도 0.2초라 조금만 늦게 와도 그린 자리가 소식을 앞질러
       //   멈췄다 · 갔다를 되풀이했다 (지옥의 싸우는 영혼 · 몹이 절름거리며 찔끔찔끔 나아가던 것). 그래도 늦으면 막 걷던 빠르기로 0.15초까지 이어 간다
-      const rt = performance.now() / 1000 - (Number.isNaN(off) ? 0 : off) - MIRROR_LAG;
+      const rt = performance.now() / 1000 - (Number.isNaN(off) ? 0 : off) - this.mirrorLag(w.srv ? 0 : 1);
       while (buf.length >= 2 && buf[1].t <= rt) m.pv = buf.shift();
       const a = buf[0];
       if (rt <= a.t) { gx = a.x; gy = a.y; }
@@ -18147,8 +18171,8 @@ export class WorldScene {
   }
   /** 36차: 말을 걸 수 있는 사람 (적·쓰러진 이·다른 유저·차는 아니다) */
   /** 219차 관리자 순간이동: 지금 구역의 이름 있는 사람 · 문 있는 건물 (이름이 같은 것은 하나만) */
-  adminSpots(): { k: 'npc' | 'bld'; name: string; i: number; j: number }[] {
-    const out: { k: 'npc' | 'bld'; name: string; i: number; j: number }[] = [], seen = new Set<string>(), p = this.player;
+  adminSpots(): { k: 'npc' | 'bld'; name: string; i: number; j: number; mafia?: boolean }[] {
+    const out: { k: 'npc' | 'bld'; name: string; i: number; j: number; mafia?: boolean }[] = [], seen = new Set<string>(), p = this.player;
     const GENERIC = new Set(['passer', 'thug', 'soul', 'monster', 'remote', 'rmerc', 'caged', 'marionette', 'sleeper', 'dog', 'goat']);
     for (const w of this.walkers) {
       if (w === p || w.isPlayer || w.mdef || w.merc || w.rmerc || w.gang || w.weak || w.tour || w.civ || w.crowd || w.mirror) continue;
@@ -18161,12 +18185,12 @@ export class WorldScene {
     }
     for (const b of this.zone.buildings) {
       if (b.noDoor || !(interactive(b) || b.mafia || b.hk)) continue;
-      const name = this.nameOf(b);
+      const name = b.mafia ? X228[lang()].tpMafia : this.nameOf(b); // 228차: 마피아 사무실은 그 이름으로 (손님 눈엔 '간판 없는 철문')
       if (!name || seen.has('b' + name + b.i0)) continue;
       const f = buildingFront(this.zone, b);
       if (!f) continue;
       seen.add('b' + name + b.i0);
-      out.push({ k: 'bld', name, i: f[0], j: f[1] });
+      out.push({ k: 'bld', name, i: f[0], j: f[1], ...(b.mafia ? { mafia: true } : {}) });
     }
     return out;
   }
@@ -20296,7 +20320,7 @@ export class WorldScene {
     // 30차 내구도: 내가 때리면 무기가, 맞으면 입은 방어구가 닳는다
     if (from.gang === 'collector' && to.isPlayer && dmg > 0 && Math.random() < 0.55) { const want = Math.min(1500, Math.max(5, Math.round(this.hooks.cash() * (0.02 + Math.random() * 0.03)))); const got = this.hooks.cash() > 0 ? this.hooks.stolen(want, 'interest') : 0; if (got > 0) { from.pick = { stolen: (from.pick?.stolen ?? 0) + got, flee: 0 }; this.float(to, `−${moneyText(got)}`, '#ff8a6a'); if (!from.bubble) { const il = from.besk ? t().beskCollectHit : (this.gangText('collector', 'Interest') as string[]); this.bubble(from, il[Math.floor(Math.random() * il.length)]); } } } // 48차: 맞을 때마다 '이자'를 떼 간다 — 쓰러뜨리면 고스란히 떨어진다
     if (to.untilHit && to.judge && !to.mirror && !from.mdef) { this.judgeWrath(to, from); } // 141차: 법관은 맞으면 일어선다 (손님이 쳐도) — 고문하던 악마들도 함께
-    else if (to.untilHit && from.isPlayer) { if (to.judge) { to.untilHit = false; } else { to.untilHit = false; to.target = from; to.firstBy ??= from; const ag = to.mdef?.meek ? t().meekAngry : t().torturerAngry; this.bubble(to, ag[Math.floor(Math.random() * ag.length)]); } } // 48차: 고문하던 괴물은 맞고서야 돌아선다
+    else if (to.untilHit && (from.isPlayer || (from.merc && !!to.mdef?.meek))) { if (to.judge) { to.untilHit = false; } else { to.untilHit = false; to.target = from; to.firstBy ??= from.merc ? this.player : from; const ag = to.mdef?.meek ? t().meekAngry : t().torturerAngry; this.bubble(to, ag[Math.floor(Math.random() * ag.length)]); } } // 48차: 고문하던 괴물은 맞고서야 돌아선다
     if (from.isPlayer && to.stiffBoss && !to.firstBy) { to.firstBy = from; to.wait = 0; to.target = from; this.hooks.deed('firstStrike'); this.markCrime(); this.bubble(to, t().stiffBossFight[Math.floor(Math.random() * t().stiffBossFight.length)]); } // 47차: 사장을 먼저 치면 악행
     if (from.isPlayer && from !== to && this.gear.weapon) this.hooks.wear('weapon');
     if (to.isPlayer && from !== to && dmg > 0) this.hooks.wear('armor');

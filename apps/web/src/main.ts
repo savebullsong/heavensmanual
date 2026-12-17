@@ -124,6 +124,7 @@ import { X179 } from './i179.ts'; // 179차 권속 물약 선 · 잠 · 계약 �
 import { featherSvg } from './feather.ts';
 import { initSocial, setLootReq, partyInvite, partyLeave, tradeInvite, splitCash, rollLoot, refreshParty, tradePeerGone, partyNow, tradeWith, tradeRedraw, tradeDev, partyRation, partyHere, bondNow, bondChat, bondUnreadN, bondSeen, bondPosOf, bondSay, bondPosSend, bondIn, onBondChange, type BondMsg } from './social.ts';
 import { X225 } from './i225.ts';
+import { X228 } from './i228.ts';
 import { hellPassage, heavenPassage, borderPassage, type Passage } from './passage.ts';
 import { artUrl } from './art.ts';
 import { openScrawl } from './scrawl.ts';
@@ -1723,6 +1724,8 @@ function adminGoZone(zid: string, spot?: 'mafia') {
   });
 }
 let devTp = false;
+/** 228차 관리자 순간이동: 같은 이름 칩을 누른 횟수 (누를 때마다 다음 곳) */
+const tpCycle = new Map<string, number>();
 function openAdminTp() {
   if (!net.account()?.admin && !(import.meta.env.DEV && devTp)) return;
   const old = document.querySelector('.tp-panel'); if (old) { old.remove(); return; }
@@ -1752,7 +1755,7 @@ function openAdminTp() {
         g.appendChild(chip(`${L.shopName}`, () => adminTeleport(c), 'key'));
         const short = (zid: string) => { const n = L.zones[zid] ?? zid, k = n.lastIndexOf(' · '); return k >= 0 ? n.slice(k + 3) : n; }; // 도시 이름은 머리줄에 한 번만
         for (const zid of ids) g.appendChild(chip(short(zid), () => adminGoZone(zid)));
-        for (const zid of ids) if (MAFIA_ZONES.includes(zid)) g.appendChild(chip(`${L.mafiaDoor} · ${short(zid)}`, () => adminGoZone(zid, 'mafia'), 'dark'));
+        for (const zid of ids) if (MAFIA_ZONES.includes(zid)) g.appendChild(chip(`${X228[lang()].tpMafia} · ${short(zid)}`, () => adminGoZone(zid, 'mafia'), 'dark')); // 228차: '간판 없는 철문'은 손님 눈의 이름 — 관리자 창에선 마피아 사무실
         if (c === 'seoul') { g.appendChild(chip(L.adminHome.split(' · ').pop() ?? L.adminHome, () => adminTeleport('home'))); g.appendChild(chip(L.adminApt, () => adminTeleport('apt'))); }
         if (c === 'bkk') g.appendChild(chip(L.adminCondo, () => adminTeleport('condo')));
       }
@@ -1783,7 +1786,12 @@ function openAdminTp() {
             if (!xs.length) continue;
             const h = document.createElement('div'); h.className = 'tp-sec'; h.textContent = `${lb} · ${xs.length}`; body.appendChild(h);
             const g = document.createElement('div'); g.className = 'tp-grid'; body.appendChild(g);
-            for (const s of xs) g.appendChild(chip(s.name, () => { if (!world) return; world.placeNear(s.i, s.j, state.hp ?? maxHp()); }, k === 'bld' && s.name === L.mafiaDoor ? 'dark' : ''));
+            // 228차: 이름이 같은 곳(체인점 · 한 시설의 여러 동)은 칩 하나로 — '×3'을 붙이고, 누를 때마다 다음 곳으로
+            const by = new Map<string, typeof xs>(); for (const s of xs) { const a = by.get(s.name); if (a) a.push(s); else by.set(s.name, [s]); }
+            for (const [nm, ss] of by) {
+              const b = chip(ss.length > 1 ? `${nm} ×${ss.length}` : nm, () => { if (!world) return; const n = tpCycle.get(nm) ?? 0, s = ss[n % ss.length]; tpCycle.set(nm, n + 1); world.placeNear(s.i, s.j, state.hp ?? maxHp()); }, k === 'bld' && ss[0].mafia ? 'dark' : '');
+              if (k === 'bld' && ss[0].mafia) g.prepend(b); else g.appendChild(b);
+            }
           }
           if (!body.childElementCount) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = X.tpNone; body.appendChild(p); }
         };
@@ -3444,6 +3452,11 @@ function healFull() {
 // ───────────────────────── 45차: 헬스장 · 도장 운동 ─────────────────────────
 const TRAIN_FEE = 200, TRAIN_MIN = 60, TRAIN_CAP = 180; // 한 번 ฿200 · 한 시간 · 하루 세 시간 (217차: 1분 = 육격 경험치 3)
 let training: { kind: 'gym' | 'dojo'; left: number; sec: number; swing: number; gained: number; chip: HTMLElement; id: number } | null = null;
+/** 228차: 폭이 정해진 칸의 글자가 넘치면 글자 크기를 줄여 한 줄에 맞춘다 (max → min px) */
+function fitText(el: HTMLElement, max: number, min: number) {
+  el.style.fontSize = `${max}px`;
+  for (let f = max; f > min && el.scrollWidth > el.clientWidth + 0.5; f -= 0.5) el.style.fontSize = `${f - 0.5}px`;
+}
 /** 영혼 경험치를 조금 더한다 (영격이 오르면 알린다) */
 function gainSoulExp(n: number) {
   const soul = state.soul ?? { rank: 1, exp: 0 };
@@ -5537,6 +5550,7 @@ function openForge(fromSoul = false) {
   document.body.appendChild(el);
   const hudBottom = document.getElementById('hud')?.getBoundingClientRect().bottom ?? 56;
   el.style.top = `${Math.round(hudBottom + 6)}px`;
+  el.style.maxHeight = `calc(100dvh - ${Math.round(hudBottom + 16)}px)`; // 228차: 위를 내린 만큼 키를 줄인다 (창 아래가 화면 밖으로 잘렸다)
   el.style.maxHeight = `calc(100vh - ${Math.round(hudBottom + 20)}px)`;
 }
 /** 기록: 환생 돌파(엘리베이터 표 없이 계단 · 층주의 문으로 걸어 올라온 가장 긴 길) · 지옥 정벌(천국에서 내려가 닿은 가장 깊은 층) */
@@ -6471,7 +6485,8 @@ function syncGuildBtn() {
   const inv = !myGuild ? (gMine?.invites?.length ?? 0) : 0;
   if ((!myGuild && !inv) || !menu || !bag || !net.account()) { b?.remove(); return; }
   if (!b) { b = document.createElement('button'); b.className = 'to-guild'; b.type = 'button'; b.onclick = () => { if (document.querySelector('.guild-panel')) { document.querySelector('.guild-panel')?.remove(); return; } void openGuild(!myGuild ? 'find' : gUnread > 0 ? 'chat' : myGuild.reqs > 0 ? 'members' : 'chat'); }; }
-  if (b.parentElement !== menu || b.nextElementSibling !== bag) bag.before(b);
+  const at = hud.querySelector('.to-bld') ?? bag; // 228차: 건물 관리가 늘 소지품 왼쪽 — 길드는 그 왼쪽
+  if (b.parentElement !== menu || b.nextElementSibling !== at) at.before(b);
   const X = X222G[lang()], em = myGuild?.emblem ?? gMine?.invites?.[0]?.emblem, sig = `${myGuild?.id ?? 'inv'}|${JSON.stringify(em)}|${lang()}`;
   if (b.dataset.sig !== sig) { b.dataset.sig = sig; b.replaceChildren(drawEmblem(em, 20)); const sm = document.createElement('small'); sm.textContent = X.btn; b.appendChild(sm); }
   b.title = myGuild ? (gUnread > 0 ? `${myGuild.name} · ${X.unread}` : myGuild.name) : X.gotInv;
@@ -9332,8 +9347,8 @@ function dustRealmNote() {
   dustWas = here;
   const its = [...new Set(Object.values(state.equip ?? {}).filter(Boolean) as string[])].map((k) => itemByKey(k)).filter((it) => it && (it.enh ?? 0) > 0 && worldOk(it));
   if (!its.length) return;
-  const names = its.slice(0, 2).map((it) => it.name[lang()]).join(', ') + (its.length > 2 ? ' …' : '');
-  toast((here ? X219[lang()].dustWake : X219[lang()].dustSleep).replace('{item}', names), here ? 'good' : undefined);
+  const X = X228[lang()]; // 228차: 물건을 늘어놓지 않고 한 줄로 — 천국 · 현실에서는 숨을 멎는다
+  toast(here ? X.dustOn : X.dustOff.replace('{w}', realm() === 'heaven' ? X.dustHeaven : X.dustReal), here ? 'good' : undefined);
 }
 setInterval(dustRealmNote, 1500);
 function sellable(hell: boolean) {
@@ -11073,7 +11088,7 @@ function syncBondBtn() {
   let b = hud.querySelector('.to-bond') as HTMLButtonElement | null;
   if (!bondNow() || !menu || !bag) { b?.remove(); return; }
   if (!b) { b = document.createElement('button'); b.className = 'to-bond'; b.type = 'button'; b.onclick = () => { if (document.querySelector('.bond-panel')) { closeBond(); return; } openBond(bondUnreadN() > 0 ? 'chat' : bondTab); }; }
-  const before = hud.querySelector('.to-guild') ?? bag;
+  const before = hud.querySelector('.to-guild') ?? hud.querySelector('.to-bld') ?? bag;
   if (b.parentElement !== menu || b.nextElementSibling !== before) before.before(b);
   const X = X225[lang()];
   if (b.dataset.l !== lang()) { b.dataset.l = lang(); b.innerHTML = `${BOND_SVG}<small>${escHtml(X.bondBtn)}</small>`; }
@@ -13079,6 +13094,7 @@ function sortRow(k: string, it: ItemDef, n: number, list: HTMLElement, saveOrder
 function bagPlace(el: HTMLElement, prevW: number) {
   const hudBottom = document.getElementById('hud')?.getBoundingClientRect().bottom ?? 56;
   el.style.top = `${Math.round(hudBottom + 6)}px`;
+  el.style.maxHeight = `calc(100dvh - ${Math.round(hudBottom + 16)}px)`; // 228차: 위를 내린 만큼 키를 줄인다 (창 아래가 화면 밖으로 잘렸다)
   el.style.height = `min(600px, calc(100vh - ${Math.round(hudBottom + 20)}px))`;
   el.style.maxHeight = 'none';
   if (!prevW || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -13505,7 +13521,7 @@ function closeMenus() {
   document.querySelector('.target-menu')?.remove();
 }
 
-function openTargetMenu(title: string, sub: string, options: { label: string; danger?: boolean; act: () => void }[], x: number, y: number) {
+function openTargetMenu(title: string, sub: string, options: { label: string; danger?: boolean; icon?: 'report'; act: () => void }[], x: number, y: number) {
   closeMenus();
   const el = document.createElement('div');
   el.className = 'target-menu';
@@ -13516,6 +13532,7 @@ function openTargetMenu(title: string, sub: string, options: { label: string; da
   h.querySelector('span')!.textContent = sub;
   el.appendChild(h);
   for (const o of options) {
+    if (o.icon === 'report') { h.appendChild(reportIcon(o.label, () => { el.remove(); o.act(); })); continue; } // 228차: 신고는 글자 없이 머리줄의 작은 아이콘
     const b = document.createElement('button');
     b.textContent = wonify(o.label); // 126차: 어느 메뉴든 값은 그 도시 돈으로 (가게마다 바트로 뜨던 것)
     if (o.danger) b.className = 'danger';
@@ -15153,8 +15170,8 @@ async function rentalTalk() {
     endTalk(); return;
   }
   const shopName = r.name || buildingName(info.from.bd!, lang());
-  dlg.open({ name: shopName, exit: true });
   if (r.mine) {
+    dlg.open({ name: shopName, exit: true });
     await dlg.say(pick(X.ownerHi));
     const oo = [...X.ownerOpts]; oo.splice(2, 0, X223[lang()].smsConsBtn); // 223차: 들어온 판매 의뢰
     const c = dlg.cancelled ? -1 : await dlg.choose(oo);
@@ -15164,27 +15181,28 @@ async function rentalTalk() {
     else if (c === 2) void openConsign();
     return;
   }
-  await dlg.say(pick(r.shop.greet?.length ? r.shop.greet : X.greetDefault));
-  for (;;) {
-    if (dlg.cancelled) break;
-    const so = [...X.staffOpts]; so.splice(3, 0, X223[lang()].consBtn); // 223차: 판매를 의뢰한다 (나가기 앞)
-    const c0 = await dlg.choose(so);
-    if (c0 === 3) { endTalk(); consignStart(r); return; }
-    const c = c0 > 3 ? c0 - 1 : c0;
-    if (c === 0) { await dlg.say(r.shop.intro || X.introDefault.replace('{shop}', shopName)); continue; }
-    if (c === 1) { endTalk(); openShopMenu(r); return; }
-    if (c === 2) {
-      await dlg.say(X.reportAsk);
-      const w = dlg.cancelled ? -1 : await dlg.choose([...X.reportWhy, t().ywNo]);
-      if (w >= 0 && w < 4) { const res = await rReport(r.id, X.reportWhy[w]); await dlg.say(res.ok ? X.reportOk : rentErr(res)); }
-      continue;
-    }
-    break;
-  }
+  // 228차: 손님이 직원에게 말을 걸면 여느 가게처럼 — 인사(정해 둔 것이나 기본)와 함께 상품 목록이 바로 뜬다 ('메뉴 보기'를 걷었다).
+  //   매장 소개 · 판매 의뢰는 목록 위의 단추로, 신고는 머리줄의 작은 아이콘으로
+  endTalk();
+  openShopMenu(r, pick(r.shop.greet?.length ? r.shop.greet : X.greetDefault));
+}
+/** 228차: 신고 아이콘 (깃발 · 글자 없이) */
+const REPORT_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>';
+function reportIcon(tip: string, act: () => void): HTMLButtonElement {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'report-ico'; b.innerHTML = REPORT_SVG; b.title = tip; b.setAttribute('aria-label', tip);
+  b.onclick = (e) => { e.stopPropagation(); act(); };
+  return b;
+}
+async function rentReport(r: Rental) {
+  const X = XR(), shopName = shopLabel(r);
+  dlg.open({ name: shopName, exit: true });
+  await dlg.say(X.reportAsk);
+  const w = dlg.cancelled ? -1 : await dlg.choose([...X.reportWhy, t().ywNo]);
+  if (w >= 0 && w < 4) { const res = await rReport(r.id, X.reportWhy[w]); await dlg.say(res.ok ? X.reportOk : rentErr(res)); }
   endTalk();
 }
 /** 가게 메뉴 (손님 · 주인 모두): 위의 분류 탭 · 외부 상품(그림 · 이름 · 가격 · 문의 · 구매 링크) · 게임 상품(보관 우리로) */
-function openShopMenu(r0: Rental) {
+function openShopMenu(r0: Rental, hello?: string) {
   closeMenus();
   document.querySelector('.store-panel')?.remove();
   const X = XR();
@@ -15194,6 +15212,17 @@ function openShopMenu(r0: Rental) {
   el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><p class="store-line"></p><div class="menu-tabs store-tabs"></div><div class="menu-list"></div>`;
   el.querySelector('.menu-head b')!.textContent = shopLabel(r);
   const intro = el.querySelector('.store-line') as HTMLElement; intro.textContent = r.shop.intro ?? ''; intro.hidden = !r.shop.intro;
+  if (!r.mine) { // 228차 손님: 인사 한 줄 · [매장 소개] [판매 의뢰] · 머리줄의 작은 신고 아이콘
+    const XX = X228[lang()], shopName = shopLabel(r);
+    intro.textContent = hello ?? r.shop.intro ?? ''; intro.hidden = !intro.textContent;
+    el.querySelector('.menu-head')!.insertBefore(reportIcon(XX.reportTip, () => { el.remove(); void rentReport(rentalOf(r0.id) ?? r); }), el.querySelector('.menu-close'));
+    const acts = document.createElement('div'); acts.className = 'rshop-acts';
+    const ib = document.createElement('button'); ib.type = 'button'; ib.textContent = X.staffOpts[0];
+    ib.onclick = () => { const on = ib.classList.toggle('on'); intro.textContent = on ? (r.shop.intro || X.introDefault.replace('{shop}', shopName)) : (hello ?? ''); intro.hidden = !intro.textContent; };
+    const cb = document.createElement('button'); cb.type = 'button'; cb.textContent = X223[lang()].consBtn; cb.onclick = () => { el.remove(); consignStart(rentalOf(r0.id) ?? r); };
+    acts.append(ib, cb);
+    intro.after(acts);
+  }
   (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => el.remove();
   const tabs = el.querySelector('.store-tabs') as HTMLElement, list = el.querySelector('.menu-list') as HTMLElement;
   let tab = -1;
@@ -15264,7 +15293,7 @@ async function buyGameItem(r: Rental, gid: string, redraw: () => void) {
   toast(X.buyOk.replace('{item}', gi.name || it.name[lang()]).replace('{q}', String(q)).replace('{cage}', cage === 'hell' ? X.cageHell : X.cageReal), 'good');
   await rList(0); redraw();
 }
-/** 상가 안 단추: 201차 — 주인은 건물 관리로 (왼쪽 단추 없음). 손님은 직원이 없는 가게에서만 '가게 메뉴' (직원이 있으면 직원에게 말을 걸어서) */
+/** 상가 안 알림: 201차 — 주인은 건물 관리로 (왼쪽 단추 없음). 228차: 직원이 없는 가게에 든 손님에게 '아무것도 팔지 않는다' (직원이 있으면 직원에게 말을 걸어서 목록) */
 setInterval(() => {
   const info = scene === 'world' ? world?.zone.interior : undefined, r = info?.kind === 'rental' && info.rent ? rentalOf(info.rent) : null;
   let box = document.querySelector('.rent-btns') as HTMLElement | null;
@@ -15273,7 +15302,7 @@ setInterval(() => {
   if (box?.dataset.k === key) return;
   box?.remove();
   box = document.createElement('div'); box.className = 'rent-btns'; box.dataset.k = key;
-  const m = document.createElement('button'); m.textContent = XR().menuBtn; m.onclick = () => openShopMenu(rentalOf(r.id) ?? r); box.appendChild(m);
+  const m = document.createElement('span'); m.className = 'rent-shut'; m.textContent = X228[lang()].noStaffShut; box.appendChild(m); // 228차: 직원이 없는 가게는 아무것도 팔지 않는다 (예전 '가게 메뉴' 단추를 걷었다)
   document.body.appendChild(box);
 }, 800);
 /** 주인이 손님을 내보냈다 (보낸 이가 지금 가게의 주인일 때만) */
@@ -15367,9 +15396,11 @@ function pickSell(o: { title: string; note?: string; fee?: boolean; vault?: bool
   // 224차: 물건이 어느 세계 것인지가 값을 정한다 — 지옥 물건은 노전(지옥 은행) · 현실 물건은 이 도시 돈(현실 은행). 판매 의뢰는 보관 우리의 물건도 고른다
   type Src = 'bag' | 'real' | 'hell';
   const here: 'real' | 'hell' = inHell() ? 'hell' : 'real';
-  const okKey = (k: string) => !k.startsWith('ammo:') && k !== 'arrows20' && !!itemByKey(k) && !itemByKey(k)!.one;
-  const rows: { key: string; n: number; src: Src; cage: 'real' | 'hell' }[] = Object.entries(state.bag ?? {}).filter(([k, n]) => n > 0 && okKey(k)).map(([key, n]) => ({ key, n, src: 'bag' as Src, cage: here }));
-  if (o.vault) for (const cage of ['real', 'hell'] as const) { const v = state.vault?.[cage]; if (!v) continue; for (const [k, n] of Object.entries(v.bag)) { const free = n - (v.lost?.[k] ?? 0); if (free > 0 && okKey(k)) rows.push({ key: k, n: free, src: cage, cage }); } }
+  // 228차: 천국 물건은 현실 · 지옥에서 팔리지 않는다. 값의 돈(과 팔리지 않았을 때 돌아갈 우리)은 내가 선 세계가 아니라 물건이 정한다 — 지옥 물건은 노전 · 현실 물건은 이 도시 돈
+  const okKey = (k: string) => !k.startsWith('ammo:') && k !== 'arrows20' && !!itemByKey(k) && !itemByKey(k)!.one && !itemByKey(k)!.heaven;
+  const cageOf = (k: string): 'real' | 'hell' => (itemByKey(k)?.hell ? 'hell' : 'real');
+  const rows: { key: string; n: number; src: Src; cage: 'real' | 'hell' }[] = Object.entries(state.bag ?? {}).filter(([k, n]) => n > 0 && okKey(k)).map(([key, n]) => ({ key, n, src: 'bag' as Src, cage: cageOf(key) }));
+  if (o.vault) for (const cage of ['real', 'hell'] as const) { const v = state.vault?.[cage]; if (!v) continue; for (const [k, n] of Object.entries(v.bag)) { const free = n - (v.lost?.[k] ?? 0); if (free > 0 && okKey(k)) rows.push({ key: k, n: free, src: cage, cage: cageOf(k) }); } }
   const have = (r: (typeof rows)[number]) => r.src === 'bag' ? (state.bag?.[r.key] ?? 0) : (state.vault?.[r.src]?.bag[r.key] ?? 0) - (state.vault?.[r.src]?.lost?.[r.key] ?? 0);
   const take = (r: (typeof rows)[number], q: number) => {
     if (r.src === 'bag') { bagTake(r.key, q); return; }
@@ -15725,8 +15756,9 @@ function marketMail(m: { kind: string; data: Record<string, unknown>; at: number
 // ── 건물 관리: 천국 / 현실 / 상가 / 인테리어 ──
 const ownsHome = () => Object.values(state.homes ?? {}).some(Boolean);
 /** 단추가 보이는가: 지옥에는 없다 · 천국은 오두막에 들어가 본 뒤 · 현실은 집이나 상가(입찰 포함)가 있을 때 */
-function bldShow() {
-  if (scene !== 'world' || inHell() || realm() === 'ghost') return false;
+/** 가진 건물(오두막 · 집 · 상가 · 입찰 · 맡긴 대리 판매)이 있나 — 228차: 단추는 늘 서고, 이것은 창 안에서 '없다'를 가른다 (any = 어디서든) */
+function bldShow(any = false) {
+  if (!any && (scene !== 'world' || inHell() || realm() === 'ghost')) return false;
   return !!state.hutIn || ownsHome() || !!myRental() || !!myBidRental() || consCount > 0; // 224차: 대리 판매로 맡긴 것만 있어도 · 201차: 천국에 있든 현실에 있든 — 오두막 · 집 · 상가(입찰 포함) 중 하나라도 있으면
 }
 const BLD_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20.5V9.2L12 4l8 5.2v11.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.2 20.5v-5.8h5.6v5.8M2.8 20.5h18.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8 11.2h2.2M13.8 11.2H16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
@@ -15768,7 +15800,7 @@ const hutLabel = () => state.homeNames?.hut || XR().hutName;
 const estName = (c: EstateCity) => state.homeNames?.[c] || ({ bkk: 'The Asok Residence', seoul: '역삼 센트럴 하이츠', hk: 'Causeway Harbour Court', nyc: 'Union Park Residences', nycroom: '14th Street Studios', paris: 'Résidence du Rond-Point', parisroom: 'Les Mansardes' } as Record<EstateCity, string>)[c];
 const estCity = (c: EstateCity): City => (c === 'nycroom' ? 'nyc' : c === 'parisroom' ? 'paris' : c);
 function openBuildings(tab0?: 0 | 1 | 2 | 3 | 4) {
-  if (inHell()) { toast(XR().hellNo); return; }
+  const viewOnly = inHell(); // 228차: 어디서든 연다 — 지옥에서는 보기만 (예전엔 '지옥에서는 관리할 수 없다'로 막았다)
   closeMenus();
   document.querySelector('.store-panel')?.remove();
   document.querySelector('.bag-panel')?.remove();
@@ -15782,12 +15814,15 @@ function openBuildings(tab0?: 0 | 1 | 2 | 3 | 4) {
   const tabs = el.querySelector('.store-tabs') as HTMLElement, list = el.querySelector('.bld-list') as HTMLElement;
   const off = onRental(() => { if (el.isConnected) draw(); else off(); });
   const card = (title: string, sub: string, cls = '') => { const c = document.createElement('div'); c.className = 'bld-card ' + cls; const h4 = document.createElement('h4'); h4.textContent = title; c.appendChild(h4); if (sub) { const p = document.createElement('p'); p.textContent = sub; c.appendChild(p); } list.appendChild(c); return c; };
-  const btns = (c: HTMLElement, items: [string, () => void, boolean?, string?][]) => { const row = document.createElement('div'); row.className = 'bld-btns'; for (const [lb, fn, dis, cls] of items) { const b = document.createElement('button'); b.textContent = lb; b.disabled = !!dis; if (cls) b.className = cls; b.onclick = fn; row.appendChild(b); } c.appendChild(row); return row; };
+  const btns = (c: HTMLElement, items: [string, () => void, boolean?, string?][]) => { if (viewOnly) return document.createElement('div'); const row = document.createElement('div'); row.className = 'bld-btns'; for (const [lb, fn, dis, cls] of items) { const b = document.createElement('button'); b.textContent = lb; b.disabled = !!dis; if (cls) b.className = cls; b.onclick = fn; row.appendChild(b); } c.appendChild(row); return row; };
   const note = (s: string) => { const p = document.createElement('p'); p.className = 'bld-note'; p.textContent = s; list.appendChild(p); };
   const draw = () => {
     tabs.innerHTML = '';
-    [...X.tabs, X223[lang()].consTab].forEach((nm, k) => { const b = document.createElement('button'); b.textContent = nm; b.classList.toggle('on', tab === k); b.onclick = () => { tab = k as 0 | 1 | 2 | 3 | 4; draw(); }; tabs.appendChild(b); }); // 224차: 대리 판매 (맡긴 것 거두기 · 맡은 것 돌려주기)
     list.innerHTML = '';
+    if (!bldShow(true)) { tabs.hidden = true; note(X228[lang()].bldNoneAll); return; } // 228차: 가진 건물이 하나도 없으면 탭 없이 한 줄
+    tabs.hidden = false;
+    if (viewOnly) note(X228[lang()].bldHellView);
+    [...X.tabs, X223[lang()].consTab].forEach((nm, k) => { const b = document.createElement('button'); b.textContent = nm; b.classList.toggle('on', tab === k); b.onclick = () => { tab = k as 0 | 1 | 2 | 3 | 4; draw(); }; tabs.appendChild(b); }); // 224차: 대리 판매 (맡긴 것 거두기 · 맡은 것 돌려주기)
     if (tab === 4) { void consignView(list); return; }
     if (tab === 0) { // 천국
       if (!state.hutIn) { note(X.hutNotYet); return; }
@@ -15883,6 +15918,7 @@ function editStaff(r0: Rental) {
     seg('', [X.staffOn, X.staffOff], st ? 0 : 1, (k) => { st = k === 0 ? (st ?? { sex: Math.random() < 0.5 ? 'f' : 'm', style: 0, skin: 0, hair: 2, hairColor: 0 }) : null; });
     if (!st) { const p = document.createElement('p'); p.className = 'bld-sub'; p.textContent = X.staffNoneNote; body.appendChild(p); }
     else {
+      { const p = document.createElement('p'); p.className = 'bld-sub'; p.textContent = X228[lang()].staffWage; body.appendChild(p); } // 228차
       const s = st;
       seg(L.sex, [X.sexF, X.sexM], s.sex === 'f' ? 0 : 1, (k) => { s.sex = k === 0 ? 'f' : 'm'; });
       seg(X.style, [...X.styles], s.style, (k) => { s.style = k as 0 | 1 | 2; });
@@ -16012,7 +16048,7 @@ const gPriceText = (gi: Pick<GItem, 'cur' | 'pb'>, n = gi.pb) => gi.cur === 'not
 function pickCageItem(r: Rental, tabNames: string[], after: () => void) {
   const X = XR(), Y = X201[lang()].gForm, Y1 = X201[lang()];
   const rows: { cage: 'real' | 'hell'; key: string; n: number }[] = [];
-  for (const cage of ['real', 'hell'] as const) { const v = state.vault?.[cage]; if (!v) continue; for (const [k, n] of Object.entries(v.bag)) { const free = n - (v.lost?.[k] ?? 0); if (free > 0 && !k.startsWith('ammo:') && k !== 'arrows20' && itemByKey(k)) rows.push({ cage, key: k, n: free }); } }
+  for (const cage of ['real', 'hell'] as const) { const v = state.vault?.[cage]; if (!v) continue; for (const [k, n] of Object.entries(v.bag)) { const free = n - (v.lost?.[k] ?? 0); if (free > 0 && !k.startsWith('ammo:') && k !== 'arrows20' && itemByKey(k) && !itemByKey(k).heaven) rows.push({ cage, key: k, n: free }); } }
   const el = document.createElement('div'); el.className = 'qty-overlay';
   const box = document.createElement('div'); box.className = 'shop-menu menu-ed cage-pick';
   box.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><div class="menu-list"></div><div class="menu-ed-body gform"></div>`;
@@ -16030,7 +16066,7 @@ function pickCageItem(r: Rental, tabNames: string[], after: () => void) {
     const row = (lb: string, ctl: HTMLElement) => { const d = document.createElement('div'); d.className = 'st-row'; const s2 = document.createElement('span'); s2.textContent = lb; d.append(s2, ctl); form.appendChild(d); };
     qIn.max = String(sel.n); qIn.placeholder = Y1.qtyPh.replace('{max}', sel.n.toLocaleString('en-US')); if (sel.n === 1) qIn.value = '1';
     row(Y.qty, qIn);
-    cur = sel.cage === 'hell' ? 'note' : 'cash'; // 224차: 지옥 물건은 노전(지옥 은행) · 현실 물건은 이 도시 돈(현실 은행) — 고르지 않는다
+    cur = itemByKey(sel.key)?.hell ? 'note' : 'cash'; // 228차: 우리가 아니라 물건이 정한다 (현실 우리에 든 지옥 물건도 노전) · 224차: 지옥 물건은 노전(지옥 은행) · 현실 물건은 이 도시 돈(현실 은행) — 고르지 않는다
     pIn.placeholder = Y1.pricePh; row(`${Y.price} (${cur === 'note' ? Y1.noteFmt.replace('{n}', '').trim() : unit})`, pIn);
     if (tabNames.length) row(Y.tab, tabBtns(tabNames, tab, (k) => { tab = k; }));
     const hint = document.createElement('p'); hint.className = 'bld-sub'; hint.textContent = `${Y.stock.replace('{fee}', String(Math.round(SALE_CUT * 100)))} ${cur === 'note' ? X223[lang()].noteHint : X223[lang()].cashHint}`; form.appendChild(hint);
@@ -16044,7 +16080,7 @@ function pickCageItem(r: Rental, tabNames: string[], after: () => void) {
       const v = state.vault?.[sel.cage]; const have = (v?.bag[sel.key] ?? 0) - (v?.lost?.[sel.key] ?? 0);
       if (!v || have < q) { toast(X.err.stock.replace('{left}', String(Math.max(0, have)))); return; }
       go.disabled = true; go.textContent = X.saving;
-      const res = await rGAdd(r.id, sel.key, sel.cage, q, pb, tab, it.name[lang()], cur);
+      const res = await rGAdd(r.id, sel.key, cur === 'note' ? 'hell' : 'real', q, pb, tab, it.name[lang()], cur); // 228차: 서버는 이 갈래로 돈을 정한다 — 꺼내는 것은 고른 우리에서
       go.disabled = false; go.textContent = Y.go;
       if (!res.ok) { toast(rentErr(res)); return; }
       v.bag[sel.key] -= q; if (v.bag[sel.key] <= 0) delete v.bag[sel.key];
@@ -17303,6 +17339,7 @@ function panelAt(el: HTMLElement) {
   document.body.appendChild(el);
   const hudBottom = document.getElementById('hud')?.getBoundingClientRect().bottom ?? 56;
   el.style.top = `${Math.round(hudBottom + 6)}px`;
+  el.style.maxHeight = `calc(100dvh - ${Math.round(hudBottom + 16)}px)`; // 228차: 위를 내린 만큼 키를 줄인다 (창 아래가 화면 밖으로 잘렸다)
 }
 /** 지옥 은행: 노전을 맡기고 찾는다 (맡긴 노전은 쓰러져도 남는다). 50차: 이자는 없고 서른 날마다 1%씩 '보관료'로 사라진다 — 물으면 은행원이 그렇게 말한다 */
 let hbankOpening = false;
@@ -17673,8 +17710,9 @@ function openHellStore(kind: Exclude<HellVendor, 'clavis' | 'reflection' | 'luka
     if (mode === 'back') { buybackList(list, draw); return; } // 216차 되사기
     if (kind === 'medic' && (state.inj ?? 0) >= 0.01) medicFixRow(list, draw); // 216차 무면허 치료
     const of = (st: ItemDef['store']) => ITEMS.filter((x) => x.store === st).map((x): [ItemDef, number] => [x, x.price]);
+    // 228차: 대장간에서 보스 재료로만 만드는 장비(craft · 심장석 대검 · 심연의 대검 등)와 별을 세는 자의 장식(star · 돈으로 못 사는 값 1)은 들이지 않는다 — 48차 '어디서도 팔지 않는다'가 새어 5만 닢 남짓에 팔렸다
     // 88차 잡상인: 무슨 물건이든 전문성 없이 시세대로 싸게 들여와 빨리 넘긴다 — 날마다 물건 넷과 값(시세 −15% ~ +35%)이 바뀐다 · 3층은 마늘과 양파를 늘 둔다
-    const odd = ITEMS.filter((x) => x.hell && !x.floor && !AWAKE_MIN[x.key] && x.store !== 'drop' && x.store !== 'gift' && x.store !== 'maskgirl' && x.store !== 'grete' && x.store !== 'clavis' && x.store !== 'luka' && x.store !== 'firefly' && x.store !== 'peddler' && x.store !== 'smuggler' && !x.gun && !x.rnd && !x.thr && !x.pack && x.note !== 'ammo' && x.note !== 'arrows' && !x.bloodFloor).sort((a, b) => ((a.key.charCodeAt(1) * 31 + day * 17 + h.floor * 7 + a.price) % 13) - ((b.key.charCodeAt(1) * 31 + day * 17 + h.floor * 7 + b.price) % 13)).slice(0, 4);
+    const odd = ITEMS.filter((x) => x.hell && !x.floor && !AWAKE_MIN[x.key] && x.store !== 'drop' && x.store !== 'gift' && x.store !== 'maskgirl' && x.store !== 'grete' && x.store !== 'clavis' && x.store !== 'luka' && x.store !== 'firefly' && x.store !== 'peddler' && x.store !== 'smuggler' && x.store !== 'craft' && x.store !== 'star' && !x.gun && !x.rnd && !x.thr && !x.pack && x.note !== 'ammo' && x.note !== 'arrows' && !x.bloodFloor).sort((a, b) => ((a.key.charCodeAt(1) * 31 + day * 17 + h.floor * 7 + a.price) % 13) - ((b.key.charCodeAt(1) * 31 + day * 17 + h.floor * 7 + b.price) % 13)).slice(0, 4);
     if (h.floor === 3) odd.unshift(itemByKey('hgarlic'), itemByKey('honion'));
     const quote = (x: ItemDef) => { let q = 2166136261; for (const ch of `${x.key}|${day}|${h.floor}`) q = Math.imul(q ^ ch.charCodeAt(0), 16777619); return 0.85 + ((q >>> 0) % 1000) / 1000 * 0.5; };
     const stock: [ItemDef, number][] =
@@ -18125,7 +18163,7 @@ function renderHud() {
       </div>
     </div>
     <div class="hud-money"><span class="wallet"></span></div>
-    <div class="hud-menu">${live}${bldShow() ? `<button class="to-bld" title="${X200R[lang()].bmBtn}">${BLD_SVG}<small>${X200R[lang()].bmBtn}</small></button>` : ''}<button class="to-bag" title="${L.bag}">${BAG_SVG}<small>${L.bag}</small></button>${net.account()?.admin ? `<button class="to-tp" title="${X219[lang()].tpTitle}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="6.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="10" r="1.9" fill="currentColor"/><path d="M10 1.5v4M10 14.5v4M1.5 10h4M14.5 10h4" stroke="currentColor" stroke-width="1.8"/></svg><small>TP</small></button>` : ''}${gearFns().length && scene === 'world' ? `<button class="to-fn" title="${L.fnMenu}">${FN_SVG}<small>${L.fnMenu}</small></button>` : ''}<button class="to-set" aria-label="${L.settings}" title="${L.settings}">${SET_SVG.replace('width="16" height="16"', 'width="20" height="20"')}<small>${L.setShort}</small></button></div>
+    <div class="hud-menu">${live}<button class="to-bld" title="${X200R[lang()].bmBtn}">${BLD_SVG}<small>${X200R[lang()].bmBtn}</small></button><button class="to-bag" title="${L.bag}">${BAG_SVG}<small>${L.bag}</small></button>${net.account()?.admin ? `<button class="to-tp" title="${X219[lang()].tpTitle}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="6.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="10" r="1.9" fill="currentColor"/><path d="M10 1.5v4M10 14.5v4M1.5 10h4M14.5 10h4" stroke="currentColor" stroke-width="1.8"/></svg><small>TP</small></button>` : ''}${gearFns().length && scene === 'world' ? `<button class="to-fn" title="${L.fnMenu}">${FN_SVG}<small>${L.fnMenu}</small></button>` : ''}<button class="to-set" aria-label="${L.settings}" title="${L.settings}">${SET_SVG.replace('width="16" height="16"', 'width="20" height="20"')}<small>${L.setShort}</small></button></div>
     `; // 199차: 지도 출처(© OpenStreetMap)는 불러오는 화면 · 소개 페이지로 옮겼다 (게임 화면 아래 가운데에서 늘 가리던 것)
   (hud.querySelector('.to-bag') as HTMLButtonElement).onclick = toggleBag;
   syncGuildBtn(); // 222차 길드 단추
@@ -18380,6 +18418,7 @@ function renderSettings() {
   document.body.appendChild(el);
   const hudBottom = document.getElementById('hud')?.getBoundingClientRect().bottom ?? 56;
   el.style.top = `${Math.round(hudBottom + 6)}px`;
+  el.style.maxHeight = `calc(100dvh - ${Math.round(hudBottom + 16)}px)`; // 228차: 위를 내린 만큼 키를 줄인다 (창 아래가 화면 밖으로 잘렸다)
   el.style.maxHeight = `calc(100vh - ${Math.round(hudBottom + 20)}px)`;
 }
 declare const __BUILD__: string;
@@ -18928,7 +18967,8 @@ function renderSoul() {
   el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><div class="soul-ail"></div>
     <div class="soul-exp"><span></span><i class="xpbar"><i style="width:${Math.min(100, (soul.exp / need) * 100)}%"></i></i></div>
     <div class="soul-points"></div><div class="soul-stats"></div><div class="soul-commit" hidden><button class="sc-undo"></button><button class="sc-ok"></button></div><div class="soul-karma"></div>`;
-  el.querySelector('.menu-head b')!.textContent = `${L.soulTitle} · ${L.rank} ${soul.rank}`;
+  // 228차: 머리말은 '영격 9 · 육격 1' (현실의 산 몸) · 그 밖엔 '영격 9' — '영혼 · 영격'이 현실에서도 떠 육격과 헷갈렸다
+  el.querySelector('.menu-head b')!.textContent = livingBody() && state.look ? `${L.rank} ${soul.rank} · ${X217[lang()].bodyRow} ${(state.body ?? { lv: 1 }).lv}` : `${L.rank} ${soul.rank}`;
   { // 158차 생애 단계 · 나이: 제목 줄 오른쪽 (닫기 단추 앞) — 살아 있는 몸이면 '장년 · 43세', 죽은 뒤면 '향년 43세'
     // 159차: 나이는 현실의 살아 있는 몸에만 — 천국 · 지옥 · 경계에서는 붙이지 않는다 (영혼에는 나이가 없다 · 158차의 '향년'도 걷었다)
     const X8 = X158[lang()], a = ageNow(), live = realm() === 'real' && !!state.look;
@@ -18942,13 +18982,14 @@ function renderSoul() {
     for (const a of ails) { const row = document.createElement('div'); row.className = `ail-row ail-${a.kind}`; row.innerHTML = '<b></b><em></em>'; row.querySelector('b')!.textContent = a.name; row.querySelector('em')!.textContent = a.desc; box.appendChild(row); }
   }
   el.querySelector('.soul-exp span')!.textContent = L.soulExp;
+  requestAnimationFrame(() => { for (const sp of el.querySelectorAll<HTMLElement>('.soul-exp > span')) fitText(sp, 12, 8); }); // 228차: 이름 칸은 폭이 정해져 있다 — 넘치면 글자를 줄여 막대 길이가 언어마다 같게
   { // 217차 육격: 현실의 살아 있는 몸에서만 (영혼 창의 영격 막대 바로 아래)
     const X = X217[lang()];
     if (livingBody() && state.look) {
       const b = state.body ?? { lv: 1, exp: 0 }, need = bodyNeed(b.lv);
       const row = document.createElement('div'); row.className = 'soul-exp body-exp';
       row.innerHTML = `<span></span><i class="xpbar body"><i style="width:${Math.min(100, (b.exp / need) * 100)}%"></i></i>`;
-      row.querySelector('span')!.textContent = `${X.bodyRow} ${b.lv}`;
+      row.querySelector('span')!.textContent = X228[lang()].realExp; // 228차: 격은 머리말에 — 여기는 '현실 경험치'
       row.title = `${X.bodyTip} (${Math.floor(b.exp).toLocaleString()} / ${need.toLocaleString()})`;
       el.querySelector('.soul-exp')!.after(row);
       const note = document.createElement('p'); note.className = 'soul-asleep'; note.textContent = X.soulAsleep;
@@ -19088,6 +19129,7 @@ function renderSoul() {
   document.body.appendChild(el);
   const hudBottom = document.getElementById('hud')?.getBoundingClientRect().bottom ?? 56;
   el.style.top = `${Math.round(hudBottom + 6)}px`;
+  el.style.maxHeight = `calc(100dvh - ${Math.round(hudBottom + 16)}px)`; // 228차: 위를 내린 만큼 키를 줄인다 (창 아래가 화면 밖으로 잘렸다)
   el.style.maxHeight = `calc(100vh - ${Math.round(hudBottom + 20)}px)`;
   hpPreviewRefresh(); // 123차: 생명력을 골라 두면 체력 막대가 미리 보인다
 }
@@ -19142,6 +19184,7 @@ function openStore(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept
   document.body.appendChild(el);
   const hudBottom = document.getElementById('hud')?.getBoundingClientRect().bottom ?? 56;
   el.style.top = `${Math.round(hudBottom + 6)}px`;
+  el.style.maxHeight = `calc(100dvh - ${Math.round(hudBottom + 16)}px)`; // 228차: 위를 내린 만큼 키를 줄인다 (창 아래가 화면 밖으로 잘렸다)
 }
 
 /** 170차 후속: 바트를 센트(0.01)로 내림 — 가진 돈보다 넘치지 않게 */
@@ -20165,14 +20208,14 @@ function padKnob(x: number, y: number) { (movePad.firstElementChild as HTMLEleme
 function personMenu(id: string, info: RemoteInfo, x: number, y: number, attack: () => void) {
   const L = t();
   const name = info.member ? info.nick || info.name : L.guestName;
-  const opts: { label: string; danger?: boolean; act: () => void }[] = [];
+  const opts: { label: string; danger?: boolean; icon?: 'report'; act: () => void }[] = [];
   if (info.member) opts.push({ label: L.act.look, act: () => showProfile(info.name) }); // 47차: 살펴보기 = 그 사람의 프로필 카드
   if (!bondMateId(id)) opts.push({ label: L.actParty, act: () => partyInvite(id, name) }); // 69차 파티 → 225차 결속 (세 명까지 · 이미 결속한 사람에겐 없다)
   if (info.member && net.account() && info.name !== net.account()?.username) opts.push({ label: X225[lang()].whMenu, act: () => { chatDraft = `${lang() === 'ko' ? '/귓속말' : '/w'} ${info.name} `; openChat(); } }); // 225차 귓속말
   opts.push({ label: L.actTrade, act: () => tradeInvite(id, name) }); // 69차 거래
   if (realm() === 'real' || realm() === 'hell') opts.push({ label: TRAIT_TX[lang()].pickBtn, danger: true, act: () => pickPeer(id, name) }); // 122차 소매치기
   opts.push({ label: L.act.force, danger: true, act: attack });
-  if (info.member && net.account()) opts.push({ label: L.report, danger: true, act: () => reportMenu(info.name, x, y) });
+  if (info.member && net.account()) opts.push({ label: L.report, danger: true, icon: 'report', act: () => reportMenu(info.name, x, y) });
   opts.push({ label: L.act.close, act: () => undefined });
   openTargetMenu(name, info.nat && nationById(info.nat) ? `${nationName(info.nat, lang())} · ${L.playerSub}` : L.playerSub, opts, x, y); // 98차: 그 사람의 국적
 }
