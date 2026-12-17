@@ -679,7 +679,7 @@ export function sendMobSnap(l: unknown[], t?: number) { bsend('ms', { h: myId(),
 export function sendMobDesc(l: unknown[]) { bsend('md', { h: myId(), l }); }
 export function sendMobReq(ids: number[], to = curHost) { bsend('mq', { from: myId(), to, ids: ids.slice(0, 80) }); }
 /** 4-4: ally = 곁에서 싸우는 것(마리오네트 · 짐승 · 노을)의 한 대 — 서버가 층의 상한으로 본다 (내 한 대는 계정 저장본의 장비로) */
-export function sendMobHit(id: number, dmg: number, crit: boolean, kind: string, to = curHost, ally: boolean | 2 = false, cb?: string) { bsend('mh', { from: myId(), to, id, dmg, crit, kind, ...(ally ? { a: ally === 2 ? 2 : 1 } : {}), ...(cb ? { cb } : {}) }); } // 220차 cb: 밀수품의 한 대 (g 총 · b 폭약 · f 섬광) // 173차: 2 = 깃털 용병 (서버가 내 한 대의 7할까지 받는다)
+export function sendMobHit(id: number, dmg: number, crit: boolean, kind: string, to = curHost, ally: boolean | 2 = false, cb?: string, fx?: string) { bsend('mh', { from: myId(), to, id, dmg, crit, kind, ...(ally ? { a: ally === 2 ? 2 : 1 } : {}), ...(cb ? { cb } : {}), ...(fx ? { fx } : {}) }); } // 220차 cb: 밀수품의 한 대 (g 총 · b 폭약 · f 섬광) // 173차: 2 = 깃털 용병 (서버가 내 한 대의 7할까지 받는다)
 export function sendMobStrike(to: string, id: number, dmg: number, crit: boolean, kind: string) { bsend('mx', { h: myId(), to, id, dmg, crit, kind }); }
 export function sendMobKill(id: number, by: string) { bsend('mk', { h: myId(), id, by }); }
 export function sendMobEvent(ev: Record<string, unknown>) { bsend('mv', { ...ev, h: myId() }); }

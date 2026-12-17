@@ -2463,7 +2463,7 @@ const hooks: WorldHooks = {
       if (!r) { toast((state.ammo ?? 0) > 0 || (state.rifle ?? 0) > 0 ? X218[lang()].realMisfire : X218[lang()].noRounds); ammoGear(); return false; }
       const bag = state.bag!; bag[r.k] -= 1; if (bag[r.k] <= 0) delete bag[r.k];
       if (r.n <= 1) ammoGear(); // 이 단계가 다 떨어졌다 — 다음 탄(낮은 단계)으로 한 발의 셈을 바꾼다
-      renderAmmo();
+      renderAmmo(); bagSoon();
       return true;
     }
     if (wi?.note === 'fuel') {
@@ -2472,25 +2472,25 @@ const hooks: WorldHooks = {
       const day = today();
       state.flamer = state.flamer?.d === day ? state.flamer : { d: day, used: 0 };
       state.flamer.used = Math.min(FLAMER_SEC, state.flamer.used + FLAME_BURST);
-      renderAmmo();
+      renderAmmo(); bagSoon();
       return true;
     }
     if (wi?.note === 'needsArrows') {
       if ((state.arrows ?? 0) <= 0 && !nockNext()) { toast(t().noArrows); return false; }
       state.arrows = (state.arrows ?? 0) - 1;
       if (state.arrows <= 0) nockNext(); // 86차: 마지막 한 발을 쏘면 화살통의 다음 화살을 곧바로 건다
-      renderAmmo();
+      renderAmmo(); bagSoon();
       return true;
     }
     if (wi?.note === 'needsRifle') {
       if ((state.rifle ?? 0) <= 0) { toast(t().noRifleAmmo); return false; }
       state.rifle = (state.rifle ?? 0) - 1;
-      renderAmmo();
+      renderAmmo(); bagSoon();
       return true;
     }
     if ((state.ammo ?? 0) <= 0) { toast(t().noAmmo); return false; }
     state.ammo = (state.ammo ?? 0) - 1;
-    renderAmmo();
+    renderAmmo(); bagSoon();
     return true;
   },
   hellAct(kind) {
@@ -14715,14 +14715,21 @@ function famArrowPool(): [string, number][] {
   return out.filter(([k]) => { const it = itemByKey(k); return !!it && worldOk(it); }).sort((a, b) => unit(b[0]) - unit(a[0]));
 }
 let famArrowSaveAt = 0;
-function famArrowTake(): { atk: number } | null {
+/** 228차 후속: 싸우는 동안 화살 · 탄이 줄면 열어 둔 소지품을 곧 다시 그린다 (0.45초에 한 번 · 수량 창이 떠 있으면 건너뛴다 — 보던 탭 · 자리는 renderBag 이 지킨다) */
+let bagSoonT = 0;
+function bagSoon() {
+  if (bagSoonT || !document.querySelector('.bag-panel')) return;
+  bagSoonT = window.setTimeout(() => { bagSoonT = 0; if (document.querySelector('.bag-panel') && !document.querySelector('.qty-overlay')) renderBag(); }, 450);
+}
+function famArrowTake(): { atk: number; fx?: string } | null {
   const k = famArrowPool()[0]?.[0];
   if (!k) return null;
   if (k === state.arrowKey && (state.arrows ?? 0) > 0) { state.arrows = (state.arrows ?? 0) - 1; if ((state.arrows ?? 0) <= 0) nockNext(true); }
   else if (state.quiver?.[k]) { state.quiver[k] -= 1; if (state.quiver[k] <= 0) delete state.quiver[k]; }
-  renderAmmo();
+  renderAmmo(); bagSoon(); // 228차 후속: 열어 둔 소지품에도 곧바로 (닫았다 열어야 줄어든 게 보였다)
   if (Date.now() - famArrowSaveAt > 5000) { famArrowSaveAt = Date.now(); save(state); }
-  return { atk: itemByKey(k)?.atk ?? 0 };
+  const it = itemByKey(k);
+  return { atk: it?.atk ?? 0, fx: it?.arrowFx }; // 228차 후속: 화살의 효과도 (불 · 붙잡기 · 거머리 · 꿰뚫기)
 }
 /** 228차 천궁대 양궁장의 마귀: 대화하기 (자기 신세 · 천국 불만 · 이직 고민) · 게임 참가 '천사 지키기' */
 async function magwiTalk() {
@@ -19266,10 +19273,11 @@ function renderSoul() {
     kd.appendChild(wk);
   }
   { const d = traitDef(trait()); if (d) { // 122차 환생 특성 — 이름(빛깔은 이로움 · 해로움 · 양날)과 하는 일 한 줄
-    const tr = document.createElement('div'); tr.className = `stat-row soft trait-row tone-${d.tone}`; tr.innerHTML = '<b></b><em></em><small></small>';
-    const TT = TRAIT_TX[lang()];
-    tr.querySelector('b')!.textContent = TT.row; tr.querySelector('em')!.textContent = d.name[lang()]; tr.querySelector('small')!.textContent = d.desc[lang()];
-    tr.title = TT.tip; kd.appendChild(tr);
+    // 228차 후속: 한 줄로 — 특성 · 이름 · 하는 일 (길면 줄임표 · 누르면 펼쳐 다 보인다)
+    const tr = document.createElement('div'); tr.className = `stat-row soft trait-row tone-${d.tone}`; tr.innerHTML = '<b></b><span class="tr-line"><em></em><small></small></span>';
+    const TT = TRAIT_TX[lang()], desc = d.desc[lang()].replace(/[.。]\s*$/, '');
+    tr.querySelector('b')!.textContent = TT.row; tr.querySelector('em')!.textContent = d.name[lang()]; tr.querySelector('small')!.textContent = desc;
+    tr.title = `${d.name[lang()]} — ${d.desc[lang()]}\n${TT.tip}`; tr.onclick = () => tr.classList.toggle('open'); kd.appendChild(tr);
   } }
   { const bh = document.createElement('div'); bh.className = 'stat-row soft born-hp'; bh.innerHTML = '<b></b><em></em>'; bh.querySelector('b')!.textContent = L.bornHpRow; bh.querySelector('em')!.textContent = String(bornHp()); bh.title = L.bornHpTip; kd.appendChild(bh); } // 62차: 타고난 체력
   kd.append(...atRows); kd.appendChild(ac); kd.appendChild(cr); // 타고난 체력 · 공격 · 방어 · 치명타
