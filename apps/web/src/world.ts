@@ -7855,6 +7855,7 @@ export class WorldScene {
     if (this.srvFrom(host) && ev.e === 'fbn') { this.srvFbNews(String(ev.k ?? ''), String(ev.a ?? ''), Number(ev.x) / 100, Number(ev.y) / 100); return; } // 166차 4-5b
     if (this.srvFrom(host) && ev.e === 'gwv') { this.gateWaveNotice(Number(ev.u) || 0, Number(ev.bb) || 0); return; } // 213차: 아래층 문이 열려 위층 악마 떼가 섰다 (지친 영혼은 목격자를 기다린다)
     if (this.srvFrom(host) && ev.e === 'rov') { if (this.zone.hell) this.hooks.notice(t().raidOver); return; } // 2-2b(5) 서버의 습격이 끝났다 (증원이 다 쓸었다)
+    if (this.srvFrom(host) && ev.e === 'afx') { if (m && m.down <= 0) { const b = Math.min(3, Number(ev.b) || 0), sl = Math.min(3, Number(ev.s) || 0); if (b > 0) { m.burnT = Math.max(m.burnT ?? 0, b); m.burnVis = true; } if (sl > 0) m.slowT = Math.max(m.slowT ?? 0, sl); } return; } // 228차 후속 3-2: 누가 쏜 불화살 · 봉랍 화살이든 서버 괴물의 불길 · 발밑 봉랍이 모두에게 보인다
     if (this.srvFrom(host) && ev.e === 'tal') { if (m) this.talusShotAt(m); return; } // 2-2b(5) 서버의 탈루스가 쐈다 (쓰러뜨림은 서버의 mk) // 144차 2-2b: 서버 층주의 일
     if (ev.e === 'lx' && ev.to === this.myNetId && !this.dead) { this.rewardEv(ev); return; }
     if (ev.e === 'rx') { const f = this.zone.hell?.floor; if (f && this.raid && Number(ev.c) === this.raidCycle(f)) this.endRaidEarly(f, false); return; } // 139차: 방장 기기에서 습격이 일찍 끝났다
