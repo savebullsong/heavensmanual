@@ -894,3 +894,5 @@ from bodies170 import NEW170   # 170차: 13층 아래 배급 서큐버스 (미�
 NEW.update(NEW170)
 from bodies216 import NEW216   # 216차: 15층 밀수꾼 이마도 (너덜너덜한 흙빛 겉옷 · 헝클어진 머리 · 짧은 수염)
 NEW.update(NEW216)
+from bodies228 import NEW228   # 228차: 천궁대 궁수 천사 마귀 (상아 판금 · 겹 치마 · 올림머리)
+NEW.update(NEW228)

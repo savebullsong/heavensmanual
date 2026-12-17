@@ -449,13 +449,13 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       break;
     case 'skyfort':
       // 228차 천궁대 병영: 뒤 벽 남청 깃발(금 날개 문장) · 왼쪽 반은 훈련장(벽 앞 과녁 넷 — 궁수 천사들이 쏜다) · 왼쪽 벽 활 걸이 · 화살 통
-      //   오른쪽 반은 양궁장 '천사 지키기' — 안쪽에 과녁 둘, 앞쪽 접수대에 마귀가 선다 (clerk)
+      //   오른쪽 반은 양궁장 '천사 지키기' — 안쪽에 과녁 둘, 앞쪽 접수대 앞에 마귀가 선다 (clerk)
       F(1, 1, W - 2, 1, 76, 'skybanner');
       for (const a of [2, 5, 8, 11]) F(a, 2, 1, 1, 34, 'atarget', a);
       F(1, 4, 1, 6, 48, 'bowrack', 1);
       F(2, y1, 2, 1, 18, 'arrowbin'); F(9, y1, 2, 1, 18, 'arrowbin', 1);
       F(16, 2, 1, 1, 34, 'atarget', 21); F(20, 2, 1, 1, 34, 'atarget', 22);
-      F(17, y1 - 2, 4, 1, 26, 'counter', 4); clerk = { i: 19, j: y1 - 3 }; counter = { i: 19, j: y1 - 1 };
+      F(17, y1 - 4, 4, 1, 26, 'counter', 4); clerk = { i: 19, j: y1 - 3 }; counter = { i: 19, j: y1 - 1 }; // 228차 후속: 마귀가 접수대 앞에 선다 (뒤에 서면 접수대에 가려 날개만 보였다)
       F(x1, 4, 1, 1, 30, 'plant'); F(14, y1, 1, 1, 30, 'plant');
       break;
     case 'hbath':

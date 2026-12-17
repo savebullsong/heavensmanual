@@ -10467,9 +10467,17 @@ function duraMax(it: ItemDef) {
 const duraCapPct = (k: string) => 100 - Math.min(DUST_LOSS_CAP, state.duraLoss?.[k] ?? 0);
 function duraOf(k: string) { const it = itemByKey(k); return it ? Math.min(duraMax(it), state.dura?.[k] ?? duraMax(it)) : 0; }
 function broken(k: string) { return (state.dura?.[k] ?? 1) <= 0; }
-/** 142차: 에틸라 강화가 실패할 때마다 깎이는 내구 — 최대 내구의 13% */
+/** 142차: 에틸라 강화가 실패할 때마다 깎이는 내구 — 228차 후속: 최대 내구의 1~13% 중 무작위 (경고 · 붉은 표시는 가장 많이 깎이는 13%로 셈한다) */
 const ENH_FAIL_DURA = 0.13;
 function enhFailCut(it: ItemDef) { return Math.max(1, Math.round(duraMax(it) * ENH_FAIL_DURA)); }
+/** 228차 후속: 이번 실패에 깎일 몫 (1~13% 고르게) — [깎인 내구, 깎인 %] */
+function enhFailRoll(it: ItemDef): [number, number] { const pct = 1 + Math.floor(Math.random() * 13); return [Math.max(1, Math.round(duraMax(it) * pct / 100)), pct]; }
+/** 228차 후속: 오버더스팅 도전마다 최대 내구 1%p가 줄 확률 */
+const OVER_LOSS_P = 0.5;
+/** 228차 후속: 더스팅이 남기는 마지막 내구 — 최대 내구의 1% (실패해도 이 밑으로는 깎지 않는다 · 여기까지 닳으면 수리하기 전엔 더스팅할 수 없다) */
+function enhFloor(it: ItemDef) { return Math.max(1, Math.ceil(duraMax(it) * 0.01)); }
+/** 228차 후속: 오버더스팅(+10)부터는 도전할 때마다(성공해도) 최대 내구가 1%p 영구히 준다 — 대장장이 합련으로 되돌린다 */
+const OVER_DUST_ENH = 10;
 /** 35차: 예전 셈(최대 140~180)으로 닳은 값을 새 최대에 맞춰 늘린다. 예전에 망가진 무기는 박살 직전(5%)으로 되살려 고칠 기회를 준다 */
 function migrateDura() {
   if ((state.duraV ?? 1) >= 2) return;
@@ -10960,18 +10968,23 @@ function openEthylaUse() {
       const row = itemRow(it, '', async () => {
         if (busyNow) return;
         if (broken(it.key)) { enhBanner(withItem(X2.enhBroken, it.name[lang()]), 'info'); return; } // 142차: 부서진 것은 먼저 고친다
+        if (duraOf(it.key) <= enhFloor(it)) { enhBanner(withItem(X228[lang()].enhFloor, it.name[lang()]), 'evil'); return; } // 228차 후속: 1%까지 닳았다 — 수리하기 전엔 더스팅하지 않는다
         if ((state.bag?.epure ?? 0) < 1) { enhBanner(L.enhNoPure, 'info'); return; }
         const odds2 = ethOdds(next, wpn, acc); // 101차: 창이 열린 사이 마을로 걸어 들어왔을 수 있다
-        const cut = enhFailCut(it), last = duraOf(it.key) <= cut; // 142차: 이번에 실패하면 0%가 된다 — 미리 알린다
-        const warn = last ? ' ' + (wpn ? X2.enhWarnShatter : X2.enhWarnBreak).replace('{d}', String(dPct(it.key))) : '';
+        const cut = enhFailCut(it), last = duraOf(it.key) - cut <= enhFloor(it); // 228차 후속: 이번에 실패하면 1%만 남는다 — 미리 알린다
+        const over = (it.enh ?? 0) >= OVER_DUST_ENH;
+        const warn = (last ? ' ' + X228[lang()].enhWarnLast.replace('{d}', String(dPct(it.key))) : '') + (over ? ' ' + X228[lang()].overWarn : '');
         if (!(await confirmBox(withItem(L.enhAsk, it.name[lang()]).replace('{n}', String(next)).replace('{p}', fmtOdds(odds2)) + warn, L.enhGo))) return;
-        if (broken(it.key)) return;
+        if (broken(it.key) || duraOf(it.key) <= enhFloor(it)) return;
         if ((state.bag?.epure ?? 0) < 1) return;
         busyNow = true;
         list.classList.add('eth-busy'); // 가루가 내려앉는 동안은 다른 줄을 누르지 못하게 (흐리게)
         bagTake('epure', 1);
         world?.ethylaDust();
         const ok = Math.random() < Math.min(odds2, ethOdds(next, wpn, acc));
+        // 228차 후속: 오버더스팅부터는 성공 · 실패와 상관없이 도전마다 절반의 확률로 최대 내구 1%p (강화된 물건에도 그대로 옮겨 간다)
+        const overLost = over && Math.random() < OVER_LOSS_P && (state.duraLoss?.[it.key] ?? 0) < DUST_LOSS_CAP;
+        if (overLost) (state.duraLoss ??= {})[it.key] = Math.min(DUST_LOSS_CAP, (state.duraLoss?.[it.key] ?? 0) + DUST_LOSS_PT);
         await dustFx(row.querySelector('.icon') as HTMLElement, ok, row.querySelector('.eth-try') as HTMLElement | null, X184[lang()].dustWorking); // 185차: 가방 줄의 작은 그림 위에서 그대로 // 184차: 장비 그림 위로 가루 · 가운데 빛이 번져 번쩍(성공) · 후드득 흩어짐(실패) — 끝난 뒤 한꺼번에 결과 (알림 · +N · 남은 가루)
         list.classList.remove('eth-busy');
         const base = it.base ?? it.key;
@@ -10989,17 +11002,17 @@ function openEthylaUse() {
           if (state.dura?.[it.key] !== undefined) { state.dura[nk] = state.dura[it.key]; if (state.duraFloor?.[it.key]) state.duraFloor[nk] = state.duraFloor[it.key]; if (!(state.bag![it.key] > 0)) { delete state.dura[it.key]; delete state.duraFloor?.[it.key]; } }
           if (state.duraLoss?.[it.key]) { state.duraLoss[nk] = Math.max(state.duraLoss[nk] ?? 0, state.duraLoss[it.key]); if (!(state.bag![it.key] > 0)) delete state.duraLoss[it.key]; } // 174차: 줄어든 최대 내구도 함께
           world?.ethylaGlow();
-          enhBanner(withItem(L.enhOk, itemByKey(nk).name[lang()]) + ` · ${dustName(next)}` + (next % 3 === 0 && isHandWeapon(it) ? ' ' + L.enhHasteUp.replace('{p}', String(Math.round((1 - enhHaste(next)) * 100))) : ''), 'good');
+          enhBanner(withItem(L.enhOk, itemByKey(nk).name[lang()]) + ` · ${dustName(next)}` + (next % 3 === 0 && isHandWeapon(it) ? ' ' + L.enhHasteUp.replace('{p}', String(Math.round((1 - enhHaste(next)) * 100))) : '') + (overLost ? ' ' + X228[lang()].overLoss.replace('{p}', String(duraCapPct(nk))) : ''), 'good');
         } else { // 142차: 실패할 때마다 내구도 13% — 0%면 무기는 박살나고 방어구 · 장신구는 고치기 전까지 못 쓴다
           // 174차: 헤비 더스팅(+7) 이상 무기는 실패하면 열에 하나꼴로 최대 내구가 1%p 영구히 준다 (대장장이 합련으로 되돌린다)
-          const lost = wpn && (it.enh ?? 0) >= 7 && Math.random() < DUST_LOSS_P && (state.duraLoss?.[it.key] ?? 0) < DUST_LOSS_CAP;
+          // 228차 후속: 오버더스팅(+10)부터는 위에서 도전마다 1%p — 헤비 더스팅(+7~+9) 무기의 열에 하나는 그대로
+          const lost = !over && wpn && (it.enh ?? 0) >= 7 && Math.random() < DUST_LOSS_P && (state.duraLoss?.[it.key] ?? 0) < DUST_LOSS_CAP;
           if (lost) (state.duraLoss ??= {})[it.key] = Math.min(DUST_LOSS_CAP, (state.duraLoss?.[it.key] ?? 0) + DUST_LOSS_PT);
-          const lossNote = lost ? ' ' + withItem(X174[lang()].dustLoss, it.name[lang()]) : '';
-          const now = Math.max(0, duraOf(it.key) - enhFailCut(it));
+          const lossNote = lost ? ' ' + withItem(X174[lang()].dustLoss, it.name[lang()]) : overLost ? ' ' + X228[lang()].overLoss.replace('{p}', String(duraCapPct(it.key))) : '';
+          const [cutN, cutP] = enhFailRoll(it), fl = enhFloor(it), now = Math.max(fl, duraOf(it.key) - cutN); // 228차 후속: 1~13% 무작위 · 마지막 실패는 1%를 남긴다 (예전엔 0% — 무기는 박살 · 방어구는 부서졌다)
           (state.dura ??= {})[it.key] = now;
-          if (now <= 0 && wpn) { shatterWeapon(it.key); enhBanner(withItem(X2.enhFailShatter, it.name[lang()]), 'evil'); }
-          else if (now <= 0) { enhBanner(withItem(X2.enhFailBroken, it.name[lang()]) + lossNote, 'evil'); }
-          else enhBanner(withItem(X2.enhFailDura, it.name[lang()]).replace('{d}', String(dPct(it.key))) + lossNote, 'evil');
+          if (now <= fl) enhBanner(withItem(X228[lang()].enhFailLast, it.name[lang()]) + lossNote, 'evil');
+          else enhBanner(withItem(X2.enhFailDura, it.name[lang()]).replace('{c}', String(cutP)).replace('{d}', String(dPct(it.key))) + lossNote, 'evil');
         }
         busyNow = false;
         save(state); world?.setGear(gear()); renderQuick();
@@ -11010,7 +11023,7 @@ function openEthylaUse() {
         const [oa, ob] = L.enhOdds.split(' · '); // '+{n} 도전' · '{p}%' (태국어 · 영어도 같은 꼴)
         const pr = row.querySelector('.price') as HTMLElement | null;
         const l1 = document.createElement('b'); l1.className = 'eth-try'; l1.textContent = (ob === undefined ? L.enhOdds : oa).replace('{n}', String(next)).replace('{p}', fmtOdds(odds));
-        const dd = document.createElement('small'); dd.className = 'eth-dura' + (duraOf(it.key) <= enhFailCut(it) ? ' low' : '');
+        const dd = document.createElement('small'); dd.className = 'eth-dura' + (duraOf(it.key) - enhFailCut(it) <= enhFloor(it) ? ' low' : '');
         dd.textContent = (ob === undefined ? '' : ob.replace('{n}', String(next)).replace('{p}', fmtOdds(odds)) + ' · ') + X2.enhDura.replace('{d}', String(dPct(it.key)));
         pr?.replaceChildren(l1, dd);
         if (where) { const wt = document.createElement('i'); wt.className = 'worn-tag eth-where'; wt.textContent = where; row.querySelector('.name')?.appendChild(wt); }

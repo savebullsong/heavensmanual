@@ -139,7 +139,12 @@ const RSUCC_LOOK: Look = { sex: 'f', build: 1, skin: 0, hair: 3, hairColor: 0, t
 const succLook = (floor: number): Look => (floor >= 13 ? RSUCC_LOOK : SUCCUBUS_LOOK[floor] ?? SUCCUBUS_LOOK[1]);
 /** 173차 깃털 용병의 모습: 관문 서큐버스(1층 빛깔 — 컨셉 그대로) · 배급 서큐버스 · 아큐버스(천국 1층과 같은 몸 · 금빛 눈) */
 /** 228차 천사 마귀: 흐트러진 짙은 갈색 올림머리 · 상아빛 은 갑옷에 금테 (아큐버스 옷을 빌려 빛만 바꾼다) — 천궁대 양궁장 · 원거리 권속 */
-export const MAGWI_LOOK: Look = { sex: 'f', build: 1, skin: 0, hair: 5, hairColor: 1, top: 0, bottom: 0, outfit: 'accubus', cols: { 2: '#d6d4dc', 3: '#efe9dc', 4: '#f8f4ec', 5: '#c8b88e', 6: '#c9a23e', 12: '#e8c860', 14: '#b8902e' } };
+/** 228차 후속: 마귀 전용 몸 (사용자 그림 — 짙은 갈색 올림머리 · 상아 판금과 금실 · 짙은 회색 깃 · 소매 · 안 치마 · 타이츠 · 금빛 고리) — 예전엔 아큐버스 몸에 색만 바꿨다 */
+export const MAGWI_LOOK: Look = { sex: 'f', build: 1, skin: 0, hair: 5, hairColor: 1, top: 0, bottom: 0, outfit: 'magwi', cols: { 2: '#3a2a22', 3: '#ece4d4', 4: '#f2ede2', 5: '#e6dece', 6: '#4a3628', 7: '#3c3c44', 9: '#55545c', 10: '#ece4d0', 12: '#f2d278', 14: '#c9a23e', 15: '#45454e' } };
+/** 천궁대 궁수 천사 넷의 머리 빛 (검정 · 밝은 갈색 · 잿빛 은 · 밤색) */
+const ARCHER_HAIR = ['#2a2220', '#8a6a4a', '#c9c2b4', '#5a3a26'];
+/** 마귀의 활: 활대는 상아, 끝 · 손잡이 쇠는 금 (wtint#쇠#나무) */
+const MAGWI_BOW = 'wtint#c9a23e#efe6d2';
 export const MERC_LOOK: Record<MercKind, Look> = {
   gate: SUCCUBUS_LOOK[1],
   ration: RSUCC_LOOK,
@@ -155,7 +160,7 @@ const AUTO_PAD = 2;
 const MAGWI_SHARE = 0.8, MAGWI_BACK = 2.4;
 export const MERC_WEAPON: Record<MercKind, string> = { gate: 'spear', ration: 'whip', acubus: 'sword', magwi: 'bow' };
 /** 174차 용병 무기의 빛 ('wtint#쇠#나무' — 몸의 색과 따로): 채찍은 밤색 가죽 · 장검은 은빛 날에 금빛 자루 (몸 색을 따라 막대처럼 보이던 것) */
-const MERC_WTINT: Record<MercKind, string[]> = { gate: [], ration: ['wtint#a8acb4#8a5432'], acubus: ['wtint#e4e8f0#d0a040'], magwi: ['wtint#f4ecd8#c9a23e'] };
+const MERC_WTINT: Record<MercKind, string[]> = { gate: [], ration: ['wtint#a8acb4#8a5432'], acubus: ['wtint#e4e8f0#d0a040'], magwi: [MAGWI_BOW] };
 /** 174차 우주새(황혼) 가게 안에서 곁을 따라다니는 용병의 모습 — 몸 · 무기 · 무기 빛 · 날개(아큐버스는 흰 깃 · 서큐버스는 박쥐 날개와 꼬리) */
 export type MercShopLook = { look: Look; weapon: string; armor: string[]; wing: 'angel' | 'succ'; wc: [number, number, number, number] };
 export function mercShopLook(k: MercKind): MercShopLook {
@@ -9901,16 +9906,17 @@ export class WorldScene {
     // 228차 천궁대: 양궁장 접수대의 마귀(창구) · 훈련장의 궁수 천사 넷 (과녁을 향해 번갈아 쏜다)
     if (info.kind === 'skyfort') {
       const X = X228[lang()], c = this.clerkW;
-      if (c) { this.prioDress = true; this.dress(c, MAGWI_LOOK, 'bow', ['wtint#f4ecd8#c9a23e']); this.prioDress = false; this.giveWings(c, 0xf8f4ec); c.magwi = true; c.title = X.magwiTitle; c.dir = 'sw'; }
+      if (c) { this.prioDress = true; this.dress(c, MAGWI_LOOK, 'bow', [MAGWI_BOW]); this.prioDress = false; this.giveWings(c, 0xf8f4ec); c.magwi = true; c.title = X.magwiTitle; c.dir = 'sw'; }
       [2, 5, 8, 11].forEach((a, k) => {
         if (!walkable(this.zone, a, 7)) return;
-        const look = { ...this.npcLook('angel'), outfit: 'accubus', cols: { 2: '#e6e2ea', 3: '#f6f2ea', 4: '#faf6ee', 5: '#d8ccb0', 6: '#c9a23e', 12: '#e8c860', 14: '#c9a23e' } } as Look;
+        // 228차 후속: 궁수 천사들도 마귀와 같은 천궁대 갑주 — 남청 · 은빛으로 (상아 · 금의 마귀가 한눈에 우두머리) · 머리 빛은 저마다
+        const look: Look = { ...MAGWI_LOOK, cols: { ...MAGWI_LOOK.cols, 2: ARCHER_HAIR[k], 3: '#cdd4de', 4: '#e2e6ee', 5: '#cdd4de', 7: '#2f3f5f', 9: '#3e4d6c', 12: '#ecdca4', 14: '#aeb8c6' } };
         this.prioDress = true;
         const w2 = this.makeWalker(look, a, 7, 'angel');
-        this.dress(w2, look, 'bow', ['wtint#e8dcc0#a8865a']);
+        this.dress(w2, look, 'bow', ['wtint#aeb8c6#ddd2bc']);
         this.prioDress = false;
         w2.x = a + 0.5; w2.y = 7.5; w2.dir = dirFromTile(0, -1, 'ne'); w2.wait = 1e9; w2.speed = 0; w2.maxHp = w2.hp = 99999; w2.skyArcher = { k, t: 1 + k * 0.9 }; w2.title = X.archerTitle;
-        this.giveWings(w2, 0xf6f2ea);
+        { const fw = new Sprite(foldWingTexture(0xf6f2ea)); fw.anchor.set(FOLD_ANCHOR[0], FOLD_ANCHOR[1]); fw.scale.set(0.5); this.objects.addChild(fw); w2.wings = fw; w2.wingK = 1; w2.wingFold = true; } // 228차 후속: 과녁 앞에선 날개를 등에 접는다 (펼친 날개가 몸을 다 가렸다 · 쏠 때 반쯤 퍼덕인다)
         this.walkers.push(w2);
       });
     }

@@ -395,6 +395,7 @@ function layerKeys0(look: Look, weapon: string | null, armorIn: string[] = []): 
   // 174차 깃털 용병: 무기를 든 서큐버스 셋은 무기 자세(m)의 몸 + 그 몸에 맞춰 구운 무기 층 (관문 = 장창을 두 손으로 · 내려찍기 · 배급 = 가는 가죽 채찍 · 아큐버스 = 장검)
   if (o === 'succubus' && weapon === 'spear') return { base: 'b-q-succubus-m', hair: null, weapon: 'w-q-spear', armor: [] as { key: string; piece: string }[], mode: 'm' as Mode, two: true };
   if (o === 'rsuccubus' && weapon === 'whip') return { base: 'b-qr-rsuccubus-m', hair: null, weapon: 'w-qr-lash', armor: [] as { key: string; piece: string }[], mode: 'm' as Mode };
+  if (o === 'magwi') return { base: 'b-ma-magwi-g', hair: null, weapon: weapon ? 'w-ma-bow' : null, armor: [] as { key: string; piece: string }[], mode: 'g' as Mode }; // 228차 천궁대 궁수 천사 마귀: 전용 몸(상아 판금 · 겹 치마 · 올림머리 · 고리) — 늘 활을 든다 (당기는 장면까지)
   if (o === 'accubus' && weapon === 'sword' && look.sex !== 'm') return { base: 'b-j-accubus-m', hair: null, weapon: 'w-j-sword', armor: [] as { key: string; piece: string }[], mode: 'm' as Mode };
   if (o === 'succubus') return { base: 'b-q-succubus-w', hair: null, weapon: null, armor: [] as { key: string; piece: string }[], mode: 'w' as Mode };
   if (o === 'rsuccubus') return { base: 'b-qr-rsuccubus-w', hair: null, weapon: null, armor: [] as { key: string; piece: string }[], mode: 'w' as Mode }; // 170차 배급 서큐버스 (13층 아래) · 174차 겉옷을 걷고 미니스커트

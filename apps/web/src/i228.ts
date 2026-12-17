@@ -15,6 +15,8 @@ export interface T228 {
   /** 천궁대 · 마귀 */
   magwiName: string; magwiTitle: string; magwiLook: string; archerTitle: string; archerLook: string; archerLines: string[];
   magwiHi: string[]; magwiTalk: string[]; magwiOpts: [string, string, string]; magwiGameIntro: string[]; magwiAfter: string[]; magwiBest: string[];
+  /** 더스팅 내구 1% 바닥 · 오버더스팅 영구 내구 */
+  enhFloor: string; enhWarnLast: string; enhFailLast: string; overWarn: string; overLoss: string;
   /** 미리 마셨다 · 먹었다 (잠긴 칸이 없을 때) */
   aheadD: string; aheadH: string; aheadFullD: string; aheadFullH: string;
   /** 마귀 권속: 화살이 떨어졌다 */
@@ -48,6 +50,7 @@ export const X228: Record<Lang, T228> = {
     magwiGameIntro: ['천사 지키기예요. 뒤에 천사 셋이 서 있어요. 손님은 움직이면 안 돼요.', '쏠 방향을 누르면 화살이 나가요. 악마를 누르는 게 아니라 방향이에요.', '악마가 뒷줄까지 오면 천사가 한 명씩 사라져요. 셋 다 사라지면 끝.', '가로질러 지나가는 놈은 천사를 안 쳐요. 맞히면 점수가 더 커요. 날개 달린 지원군은 쏘지 말고 들여보내요 — 천사가 하나 돌아와요.'],
     magwiAfter: ['…잘 쐈어요. 저보다는요. 그건 기준이 낮은 거지만.', '수고했어요. 화살은 제가 주울게요. 늘 그렇듯.', '기록판에 이름 올라갔는지 봐요. 저는 안 볼게요.', '다시 해요? 저는 여기 있어요. 어디 안 가요. 갈 데가 없어요.'],
     magwiBest: ['기록판 맨 위네요. …축하해요. 진심이에요.', '와. 그 점수면 전투조 들어가요. 저 대신 가 줄래요?'],
+    enhFloor: '{item}의 내구가 1%뿐이다. 가루를 더 견디지 못한다 — 대장장이에게 먼저 수리하자.', enhWarnLast: '남은 내구 {d}% — 실패하면 내구 1%만 남을 수 있고, 그러면 수리하기 전까지 더스팅할 수 없다.', enhFailLast: '가루가 흩어지고 {item}이(가) 간신히 버텼다 — 내구 1%. 수리하기 전엔 더스팅할 수 없다.', overWarn: '오버더스팅 — 성공해도 실패해도 절반의 확률로 최대 내구가 1% 준다.', overLoss: '최대 내구 1% 감소(최대 {p}%) — 대장장이의 합련으로 되돌린다.',
     aheadD: '미리 마셔 두었다 — 다음 끼니 때까지 목마름 칸이 차오르지 않는다.', aheadH: '미리 먹어 두었다 — 다음 끼니 때까지 굶주림 칸이 차오르지 않는다.', aheadFullD: '이미 넉넉히 마셔 두었다. 목이 더 마르지 않는다.', aheadFullH: '이미 넉넉히 먹어 두었다. 배가 더 부르지는 않다.',
     magwiDry: ['화살이 없어요. 가방에 화살 좀 넣어 주세요.', '…시위만 당기고 있어요. 쏠 게 없어요.', '빈 화살통이에요. 이번엔 진짜 제 탓 아니에요.'],
     libTab: '해방 결속',
@@ -83,6 +86,7 @@ export const X228: Record<Lang, T228> = {
     magwiGameIntro: ['ปกป้องเทวดาค่ะ ข้างหลังมีเทวดาสามองค์ คุณขยับไม่ได้', 'แตะทิศที่จะยิงแล้วลูกธนูจะออกไป ไม่ต้องแตะตัวปีศาจ แตะทิศทาง', 'ถ้าปีศาจถึงแถวหลัง เทวดาจะหายไปทีละองค์ หายครบสามก็จบ', 'ตัวที่วิ่งตัดผ่านไม่ทำร้ายเทวดา ยิงโดนได้คะแนนมากกว่า กองหนุนมีปีกอย่ายิง ปล่อยเข้ามา เทวดาจะกลับมาหนึ่งองค์'],
     magwiAfter: ['…ยิงดีค่ะ ดีกว่าฉันนะ ถึงมาตรฐานจะต่ำก็เถอะ', 'เหนื่อยหน่อยนะคะ ลูกธนูเดี๋ยวฉันเก็บ เหมือนทุกที', 'ไปดูว่าชื่อขึ้นกระดานไหม ฉันจะไม่ดู', 'เล่นอีกไหม ฉันอยู่ตรงนี้ ไม่ไปไหน ไม่มีที่ไป'],
     magwiBest: ['ขึ้นอันดับหนึ่งแล้ว …ยินดีด้วยค่ะ จริงใจนะ', 'ว้าว คะแนนขนาดนี้เข้าหน่วยรบได้เลย ไปแทนฉันไหม'],
+    enhFloor: 'ความทนทานของ {item} เหลือแค่ 1% ทนผงต่อไม่ไหวแล้ว — ซ่อมกับช่างตีเหล็กก่อน', enhWarnLast: 'ความทนทานเหลือ {d}% — ถ้าล้มเหลวอาจเหลือ 1% และจะดัสติ้งไม่ได้จนกว่าจะซ่อม', enhFailLast: 'ผงกระจายหายไป {item} ประคองตัวไว้ได้ — ความทนทาน 1% ดัสติ้งไม่ได้จนกว่าจะซ่อม', overWarn: 'โอเวอร์ดัสติ้ง — สำเร็จหรือล้มเหลว มีโอกาสครึ่งหนึ่งที่ความทนทานสูงสุดลด 1%', overLoss: 'ความทนทานสูงสุดลด 1% (สูงสุด {p}%) — ช่างตีเหล็กหลอมรวมคืนได้',
     aheadD: 'ดื่มไว้ล่วงหน้าแล้ว — ช่องความกระหายจะไม่เพิ่มจนถึงมื้อถัดไป', aheadH: 'กินไว้ล่วงหน้าแล้ว — ช่องความหิวจะไม่เพิ่มจนถึงมื้อถัดไป', aheadFullD: 'ดื่มไว้พอแล้ว ไม่กระหายไปกว่านี้', aheadFullH: 'กินไว้พอแล้ว ไม่อิ่มไปกว่านี้',
     magwiDry: ['ลูกธนูหมดแล้ว ใส่ลูกธนูในกระเป๋าหน่อย', '…ง้างสายเปล่า ไม่มีอะไรให้ยิง', 'กระบอกธนูว่าง คราวนี้ไม่ใช่ความผิดฉันจริง ๆ'],
     libTab: 'พันธะปลดแอก',
@@ -118,6 +122,7 @@ export const X228: Record<Lang, T228> = {
     magwiGameIntro: ['Guard the Angels. Three angels stand behind you. You can\'t move.', 'Tap the direction you want to shoot. Not the demon — the direction.', 'If a demon reaches the back line, an angel disappears. Lose all three and it\'s over.', 'The ones crossing the field won\'t hurt the angels — hit them for more points. Winged reinforcements: don\'t shoot, let them in and an angel comes back.'],
     magwiAfter: ['…Nice shooting. Better than me. Which isn\'t saying much.', 'Good work. I\'ll get the arrows. As always.', 'Go see if your name made the board. I won\'t look.', 'Again? I\'m here. Not going anywhere. Nowhere to go.'],
     magwiBest: ['Top of the board. …Congratulations. I mean it.', 'Wow. With that score you\'d make the combat squad. Want to go instead of me?'],
+    enhFloor: '{item} is down to 1% durability. It can’t take any more powder — get it repaired by a smith first.', enhWarnLast: 'Only {d}% durability left — if this fails, it may drop to 1%, and then you can’t dust it again until it’s repaired.', enhFailLast: 'The powder scattered and {item} barely held — 1% durability. No more dusting until it’s repaired.', overWarn: 'Overdusting — success or failure, there’s a 50% chance max durability drops by 1%.', overLoss: 'Max durability −1% (now {p}%) — a smith’s Fusion restores it.',
     aheadD: 'You drank ahead — the thirst gauge won\'t fill until the next meal.', aheadH: 'You ate ahead — the hunger gauge won\'t fill until the next meal.', aheadFullD: 'You\'ve already drunk plenty ahead.', aheadFullH: 'You\'ve already eaten plenty ahead.',
     magwiDry: ['Out of arrows. Put some in your bag, please.', '…I\'m drawing an empty string. Nothing to shoot.', 'Empty quiver. Not my fault this time, really.'],
     libTab: 'Liberation Bond',
