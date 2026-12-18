@@ -39,6 +39,8 @@ export interface BlOrder {
   to?: BlCity; zid2?: string; amb?: 'ok' | 'ambush' | 'betray'; fought?: boolean; fare?: number;
   /** 234차 해외 배송: 화물(겉모습 · 값이 조금씩 다르다 — i234 BL_CARGO_MUL) · 받는 이(거래처 가게 · 길의 조직원) · 거래처 가게 번호 · 이름 */
   cargo?: number; recv?: 'shop' | 'field'; b2?: number; bn2?: string;
+  /** 235차 표적의 등급 (0 약함 · 1 보통 · 2 강함 · 3 부하를 거느림) */
+  tier?: number;
   /** 234차 범죄의 순간에 고른 것: force 덮침 · scare 겁만 · defend 겁이 안 먹혀 맞섬 · steal 훔침 · paid 값을 치름 · raid 습격 · warn 귀띔 · extort 갈취 · own 내 돈으로 */
   how?: 'force' | 'scare' | 'defend' | 'steal' | 'paid' | 'raid' | 'warn' | 'extort' | 'own';
 }
@@ -64,9 +66,17 @@ export const BL_DUE_ABROAD_MS = 3 * GAME_DAY_MS;
 export const BL_FIRST_MS = 12 * 60e3;
 /** 계급: 조직원 → 행동대장(3) → 언더보스(8) → 보스(15) → 이사(25) → 회장(40) — 해낸 지령 수 */
 export const BL_RANK_AT = [0, 3, 8, 15, 25, 40];
-export const BL_RANK_MUL = [1, 1.35, 1.8, 2.4, 3.2, 4.5];
-/** 지령 값 (바트 기준 · 도시마다 그 나라 돈으로 보인다) */
-export const BL_PAY: Record<BlKind, number> = { hit: 32_000, steal: 22_000, raid: 48_000, collect: 18_000, courier: 26_000, abroad: 60_000 }; // 232차 해외 배송 (+ 비행기표 값)
+export const BL_RANK_MUL = [1, 1.15, 1.3, 1.5, 1.75, 2.1]; // 235차: 계급이 올라도 크게 뛰지 않게 (예전 4.5배까지)
+/**
+ * 지령 값 (방콕 바트 기준 — 235차: 도시 물가를 곱한다 · i234 DONATE_LOCAL과 같은 배수). 교통비를 쓰고 조금 남는 만큼 — 위험한 일일수록 더.
+ *   덮쳐서 해낸 표적(악행 1.2)을 면죄부로 지우면(฿6,000) 남는 것이 거의 없다 — 피를 안 보는 길(겁주기 · 값 치르기 · 귀띔 · 내 돈)이 조금 남는다.
+ *   235차 예전 값: 표적 32,000 · 털기 22,000 · 습격 48,000 · 수금 18,000 · 운반 26,000 · 해외 60,000
+ */
+export const BL_PAY: Record<BlKind, number> = { hit: 7_000, steal: 4_000, raid: 12_000, collect: 2_500, courier: 3_500, abroad: 18_000 }; // 232차 해외 배송 (+ 비행기표 값)
+/** 235차 표적의 등급: 약함(혼자 · 겁 많음) · 보통 · 강함(몸이 단단하고 총이나 도끼) · 부하를 거느림(둘셋) — 오는 몫 · 보수 배수 · 체력 */
+export const BL_HIT_P = [0.3, 0.3, 0.2, 0.2], BL_HIT_MUL = [0.55, 1, 1.6, 2.1], BL_HIT_HP = [380, 680, 1450, 820];
+/** 235차 가방 운반도 넷에 하나 남짓은 넘기는 순간 다른 조직이 덮친다 */
+export const BL_COURIER_AMB = 0.3;
 /** 지령 종류마다의 범죄 (231차: 해내면 두 배로 붙었다 → 234차: 범죄를 고른 순간 한 번만 — main blSuccess) */
 export const BL_CRIME: Record<BlKind, DeedKey> = { hit: 'rob', steal: 'steal', raid: 'rob', collect: 'extort', courier: 'extort', abroad: 'extort' };
 /** 털 가게에서 훔치기 확률 */

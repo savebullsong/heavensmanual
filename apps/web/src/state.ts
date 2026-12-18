@@ -249,6 +249,8 @@ export interface Save {
     booth?: { bag: Record<string, number>; equip: Partial<Record<Slot, string>>; ammo?: number; arrows?: number; rifle?: number; quiver?: Record<string, number> };
     /** 속죄의 회당에 층마다 바친 노전 (다 차면 위층으로) */
     atone?: Record<number, number>;
+    /** 235차: 0.1이 되기 전에 모아 둔 헌금 (죄의 무게로 값이 바뀌니 층의 헌금과 따로 센다) */
+    atoneCarry?: number;
     /** 102차 이번 지옥길에서 쓰러진 횟수(스스로 목숨을 끊은 것은 빼고) · 층주의 문으로 처음 올라간 층 — 환생 환전의 몫 */
     died?: number; upFrom?: number[];
     /** 103차 13층 → 14층 계단 앞의 인시토르: met = 처음 장면을 봤다 · won = 쓰러뜨렸다(또는 14층에서 올라왔다 — 다시 나오지 않는다) */

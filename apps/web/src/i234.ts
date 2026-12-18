@@ -3,8 +3,8 @@
  *
  * 속죄의 규칙 (rules atoneApply): 선행은 먼저 이번 생의 악행을 지우고, 없으면 선행으로 쌓인다. 이름의 붉은 빛 = 이번 생의 악행.
  * 기부는 한도 없이 그 도시의 기부 값마다 0.1 · 지옥은 노전 1,000닢마다 0.1. 돈을 쏟아부으면 면죄부가 된다.
- * 도시의 정의: 붉은 이름(10 이상)을 알아본 그 나라의 수호자가 찾아온다 — 방콕 끄라비끄라봉 무사 · 서울 암행어사와 역졸 · 홍콩 떠돌이 협객 ·
- *   파리 거리의 기사(샹젤리제 여기사도) · 두바이 베두인 수호자 · 뉴욕은 예전 그대로 자경단원.
+ * 도시의 정의 (235차): 거리마다 둘이 제 둘레를 돈다 — 붉은 이름(10 이상)이 일곱 칸 안에 들면 덤빈다. 옛사람이 아니라 오늘의 거리에서 옛 차림을 한 사람들이고,
+ *   이름은 차림의 별명뿐 (신분을 밝히는 말은 하지 않는다): 방콕 붉은 허리띠 · 서울 수문장 · 홍콩 검은 장삼 · 파리 쇠 투구 · 두바이 흰 칸두라. 뉴욕은 자경단원 · 샹젤리제는 여기사.
  * 장부회: 범죄의 순간마다 고른다 — 조직원이라고 악행이 저절로 붙지 않는다. 조직원이 마피아에게 맞으면 가끔 장부회 식구가 달려온다.
  * 실존 인물 · 실제 조직 · 상표는 쓰지 않는다.
  */
@@ -23,15 +23,12 @@ export const BL_SCARE_P = 0.55, BL_SCARE_PAY = 0.6, BL_WARN_PAY = 0.5;
 export const BL_BUY_COST = 0.35, BL_OWN_COST = 0.4;
 /** 장부회 식구가 달려올 몫 · 다시 오기까지 (현실 분) */
 export const BL_ALLY_P = 0.4, BL_ALLY_GAP_MIN = 4;
-/** 정의의 수호자: 붉은 이름이면 몇 분마다 한 번 (단계마다 오는 몫) */
-export const JUS_GAP_MIN: [number, number] = [4, 8];
-export const JUS_P = [0, 0.3, 0.55, 0.8, 1];
 
 export interface T234 {
   toastErase: string; helpCount: string;
   redRow: string; redVal: string; redTip: string; tierName: string[];
   giftNote: string; giftEvil: string; giftCarry: string; giftCarryToast: string; giftClean: string;
-  atoneNote: string; atoneEvil: string;
+  atoneNote: string; atoneEvil: string; atoneCarry: string;
   // ── 기도 · 경전 ──
   prayBtn: string; readBtn: string; devoWaitBtn: string; devoWait: string;
   prayTitle: string; readTitle: string; prayStage: string[]; readPage: string; minute: string;
@@ -41,7 +38,7 @@ export interface T234 {
   serveBtn: string; hserveBtn: string; serveYes: string; serveLine: string; serveBegin: string; serveFin: string;
   serveAwayGo: string; serveAwayDone: string; serveAwayTired: string;
   // ── 도시의 정의 ──
-  jus: Record<JusCity, { tag: string; aide?: string; come: string[]; fight: string[]; gone: string[] }>;
+  jus: Record<JusCity, { tag: string; come: string[]; fight: string[]; gone: string[] }>;
   jusToast: string; knightSees: string[];
   // ── 장부회 식구 ──
   allyTag: string; allyCome: string[]; allyDone: string[]; allyToast: string;
@@ -59,6 +56,8 @@ export interface T234 {
   odd: string[];
   /** 결속 · 해방 결속: 나눔 거리(화면 곁) 안에 있다 */
   bondNear: string; bondSameZone: string;
+  /** 235차 표적의 등급을 문자에 한 줄 (약함 · 보통 · 강함 · 부하) · 부하의 이름표 */
+  hitTier: string[]; bgTag: string;
   /** 소지품 잠금 (길게 눌러) · 회당 헌금 입력 · 수량 직접 입력 */
   lockOn: string; lockOff: string; lockDrop: string; lockTag: string; atoneGo: string; atoneUnit: string; qtyType: string;
 }
@@ -69,13 +68,14 @@ export const X234: Record<Lang, T234> = {
     redRow: '이름의 빛', redVal: '{tier} · 쓰러질 때 장비 떨굼 {p}%',
     redTip: '이번 생의 악행이 이름에 붉게 배어 있습니다. 다른 사람 눈에는 이름이 이만큼 붉게 보이고, 쓰러질 때 장비를 떨굴 확률도 따라 오릅니다. 10을 넘으면 도시의 정의를 지키는 이들이 알아봅니다.\n기부 · 기도 · 경전 · 봉사 같은 선행은 먼저 이번 생의 악행을 지웁니다.',
     tierName: ['노을빛', '눈에 띄게 붉음', '짙게 붉음', '핏빛'],
-    giftNote: '이 도시에서는 {u}마다 0.1 — 이번 생의 악행이 남아 있으면 먼저 지우고, 없으면 선행으로 쌓인다. 한도는 없다.',
+    giftNote: '이 도시에서는 지금 {u}마다 0.1 — 죄가 무거울수록 값도 무겁다. 이번 생의 악행이 남아 있으면 먼저 지우고, 없으면 선행으로 쌓인다. 한도는 없다.',
     giftEvil: '이번 생의 악행 {n} · 다 지우려면 {m}',
     giftCarry: '모인 기부 {c} · 다음 0.1까지 {r}',
     giftCarryToast: '기부가 모였다 · 다음 0.1까지 {r}',
     giftClean: '이번 생의 악행은 없다 · 기부는 선행으로 쌓인다',
-    atoneNote: '노전 1,000닢마다 0.1 — 이번 생의 악행부터 지운다.',
+    atoneNote: '지금은 노전 {u}닢마다 0.1 — 죄가 무거울수록 값도 무겁다. 이번 생의 악행부터 지운다.',
     atoneEvil: '이번 생의 악행 {n} · 다 지우려면 {m}닢',
+    atoneCarry: '헌금이 모였다 · 다음 0.1까지 {r}닢',
     prayBtn: '기도한다 · 5분', readBtn: '경전을 읽는다 · 5분', devoWaitBtn: '{what} · {d}일 뒤',
     devoWait: '다음 {what}까지 게임 시간으로 {d}일 남았다.',
     prayTitle: '기도', readTitle: '경전 읽기',
@@ -102,37 +102,37 @@ export const X234: Record<Lang, T234> = {
     serveAwayTired: '자리를 비운 동안 {t} 봉사하다 지쳐 손을 놓았다. 그 뒤로 {r} 쉬었다.',
     jus: {
       bkk: {
-        tag: '끄라비끄라봉 무사',
-        come: ['붉은 이름이로군. 스승께서 가르치셨지 — 칼은 약한 이를 위해 드는 거라고.', '와이크루는 끝났다. 이제 네 차례다.', '이 골목 사람들이 네 이름을 무서워한다. 오늘 그걸 끝내지.', '머리띠를 묶었다. 물러서지 않겠다는 뜻이다.'],
-        fight: ['칼끝을 봐라!', '발이 무겁군.', '한 번 더!', '무릎을 꿇으면 멈추지.'],
-        gone: ['오늘은 여기까지. 이름을 씻고 다시 만나자.', '스승께 보고하러 간다.'],
+        tag: '붉은 허리띠',
+        come: ['공연은 끝났어. 이건 진짜야.', '(크라비를 손목으로 천천히 돌린다.)', '관광객들은 박수를 쳤지. 너는 칠 틈이 없을 거야.', '그 이름, 이 골목에선 안 돼.'],
+        fight: ['칼끝 봐.', '발이 무겁네.', '한 번 더.', '무대보다 쉽군.'],
+        gone: ['오늘 공연은 여기까지.', '…다음 회차에 보자.'],
       },
       seoul: {
-        tag: '암행어사', aide: '역졸',
-        come: ['암행어사 출두요!', '마패를 보아라. 네 죄를 아느냐!', '역졸들은 저 붉은 이름을 포박하라!', '해진 도포 속에도 나라의 법은 있다.'],
-        fight: ['게 섰거라!', '육모방망이 맛을 보아라!', '어디로 달아나느냐!', '오라를 받아라!'],
-        gone: ['오늘은 물러가나, 장부에 네 이름은 적어 둔다.', '역졸들, 돌아가자.'],
+        tag: '수문장',
+        come: ['거기, 멈추시오.', '교대 시간은 아직이오. 그러니 내가 지키오.', '(칼집에 손을 얹고 한 걸음 나선다.)', '그 이름으로는 이 길을 못 지나가오.'],
+        fight: ['물러서시오!', '자세가 엉망이오.', '아직이오!', '북이 울릴 때까지 버티시오.'],
+        gone: ['교대할 시간이오.', '오늘은 여기까지 지키겠소.'],
       },
       hk: {
-        tag: '떠돌이 협객',
-        come: ['강호에도 도리가 있다. 네 이름엔 그게 없군.', '붉은 이름이 골목을 더럽히는구나.', '칼은 남을 지키라고 배우는 것이다.', '찻값은 내가 낸다. 대신 한 판 붙자.'],
-        fight: ['보법이 엉망이군.', '버드나무 잎처럼 — 가볍게.', '아직 멀었다.', '그 칼은 누구를 위해 쥐었나?'],
-        gone: ['오늘은 칼을 거둔다. 도리를 배우거든 다시 보자.', '강물은 흘러간다. 나도 간다.'],
+        tag: '검은 장삼',
+        come: ['촬영은 쉬는 시간이야. 칼은 진짜고.', '(장삼 소매를 천천히 걷어 올린다.)', '대역 없이 하지.', '그 이름, 이 골목이 싫어해.'],
+        fight: ['보법이 엉망이군.', '가볍게, 버드나무 잎처럼.', '아직 멀었어.', '컷은 없어.'],
+        gone: ['오늘 촬영 끝.', '…다음 장면에서 보자.'],
       },
       paris: {
-        tag: '거리의 기사',
-        come: ['붉은 이름의 자여, 검을 뽑아라.', '이 거리는 아직 기사를 잊지 않았다.', '약한 이를 지키겠다고 맹세했다. 너로부터.', '투구를 쓰면 얼굴은 필요 없지. 네 이름만 보면 된다.'],
-        fight: ['방패 뒤로 숨지 마라!', '맹세는 무겁다. 이 검처럼.', '아직이다!', '물러서라, 죄인이여.'],
-        gone: ['오늘은 검을 거둔다. 그 이름을 씻고 오라.', '맹세를 지켰다. 이만.'],
+        tag: '쇠 투구',
+        come: ['축제는 어제 끝났소. 갑옷은 그대로요.', '(투구 안에서 숨소리만 들린다.)', '그 이름은 이 거리에 어울리지 않소.', '검을 뽑으시오.'],
+        fight: ['방어가 허술하오!', '이 갑옷, 생각보다 무겁지 않소.', '아직이오!', '물러서시오.'],
+        gone: ['오늘은 검을 거두겠소.', '…투구가 덥군.'],
       },
       dubai: {
-        tag: '베두인 수호자',
-        come: ['사막은 붉은 이름을 기억한다.', '손님을 해치는 자는 우리의 손님이 아니다.', '모래바람이 네 이름을 불어 왔다.', '할아버지의 칸자르다. 오늘 처음으로 뽑는다.'],
-        fight: ['모래 위에서 버텨 봐라!', '발이 꼬이는군.', '아직 해가 높다!', '무릎을 꿇으면 물을 주지.'],
-        gone: ['오늘은 여기까지다. 사막은 오래 기다린다.', '낙타가 기다린다. 나는 간다.'],
+        tag: '흰 칸두라',
+        come: ['사파리 손님은 받지. 그 이름은 안 받아.', '(허리의 칸자르를 고쳐 찬다.)', '모래가 네 이름을 싫어해.', '낙타는 쉬는 중이야. 나는 아니고.'],
+        fight: ['모래 위에선 버티기 힘들지.', '발이 꼬이는군.', '아직 해가 높아.', '물이라도 줄까? 무릎을 꿇으면.'],
+        gone: ['손님이 기다려. 오늘은 여기까지.', '…모래가 가라앉았군.'],
       },
     },
-    jusToast: '{who}이(가) 붉은 이름을 알아봤다.',
+    jusToast: '{who}이(가) 당신의 이름을 노려본다.',
     knightSees: ['붉은 이름! 거기 서라!', '그 이름의 빛, 멀리서도 보인다.', '맹세에 따라 — 너를 막는다.'],
     allyTag: '검은 장부회',
     allyCome: ['장부에 적힌 식구는 우리가 챙긴다.', '어디서 감히 우리 식구를.', '보스가 보내셨어. 뒤로 빠져.', '이 골목은 장부가 정리한다.'],
@@ -172,6 +172,7 @@ export const X234: Record<Lang, T234> = {
       '네 서류는 좀 이상해. 태어난 날이 여러 개야. …뭐, 장부가 알아서 하겠지.',
     ],
     bondNear: '결속 거리 유지 중', bondSameZone: '{zone} · 같은 거리',
+    hitTier: ['혼자 다니고 겁이 많다더군.', '', '조심해. 손이 맵고 연장도 든다.', '부하를 둘셋 끼고 다닌다. 쉽지 않을 거야.'], bgTag: '부하',
     lockOn: '{item} — 잠갔다. 팔기 · 거래 · 맡기기 목록에 뜨지 않는다.', lockOff: '{item} — 잠금을 풀었다.', lockDrop: '잠긴 물건은 버릴 수 없다. 길게 눌러 잠금을 푼다.', lockTag: '잠김',
     atoneGo: '{n}닢 바치기', atoneUnit: '1,000닢씩', qtyType: '눌러서 수량 입력',
   },
@@ -180,13 +181,14 @@ export const X234: Record<Lang, T234> = {
     redRow: 'สีของชื่อ', redVal: '{tier} · โอกาสทำอุปกรณ์หล่นเมื่อล้ม {p}%',
     redTip: 'ความชั่วในชาตินี้ซึมเป็นสีแดงอยู่บนชื่อ คนอื่นจะเห็นชื่อของคุณแดงเท่านี้ และโอกาสทำอุปกรณ์หล่นเมื่อล้มก็สูงขึ้นตาม เกิน 10 เมื่อไร ผู้พิทักษ์ความยุติธรรมของเมืองจะจำได้\nความดีอย่างการบริจาค · สวดมนต์ · อ่านคัมภีร์ · อาสาช่วยงาน จะลบความชั่วในชาตินี้ก่อน',
     tierName: ['สีแสงสนธยา', 'แดงจนสังเกตได้', 'แดงเข้ม', 'สีเลือด'],
-    giftNote: 'ในเมืองนี้ทุก {u} ได้ 0.1 — ถ้ายังมีความชั่วในชาตินี้จะลบก่อน ถ้าไม่มีจะสะสมเป็นความดี ไม่มีขีดจำกัด',
+    giftNote: 'ตอนนี้ในเมืองนี้ทุก {u} ได้ 0.1 — บาปยิ่งหนักราคายิ่งแพง ถ้ายังมีความชั่วในชาตินี้จะลบก่อน ถ้าไม่มีจะสะสมเป็นความดี ไม่มีขีดจำกัด',
     giftEvil: 'ความชั่วในชาตินี้ {n} · ลบให้หมดต้องใช้ {m}',
     giftCarry: 'เงินบริจาคที่สะสม {c} · อีก {r} ถึง 0.1 ถัดไป',
     giftCarryToast: 'เงินบริจาคสะสมแล้ว · อีก {r} ถึง 0.1 ถัดไป',
     giftClean: 'ชาตินี้ไม่มีความชั่ว · การบริจาคจะสะสมเป็นความดี',
-    atoneNote: 'ทุก 1,000 เหรียญได้ 0.1 — ลบความชั่วในชาตินี้ก่อน',
+    atoneNote: 'ตอนนี้ทุก {u} เหรียญได้ 0.1 — บาปยิ่งหนักราคายิ่งแพง ลบความชั่วในชาตินี้ก่อน',
     atoneEvil: 'ความชั่วในชาตินี้ {n} · ลบให้หมดต้องใช้ {m} เหรียญ',
+    atoneCarry: 'เงินถวายสะสมแล้ว · อีก {r} เหรียญถึง 0.1 ถัดไป',
     prayBtn: 'สวดมนต์ · 5 นาที', readBtn: 'อ่านคัมภีร์ · 5 นาที', devoWaitBtn: '{what} · อีก {d} วัน',
     devoWait: 'อีก {d} วันตามเวลาในเกมจึงจะ{what}ได้อีก',
     prayTitle: 'สวดมนต์', readTitle: 'อ่านคัมภีร์',
@@ -213,37 +215,37 @@ export const X234: Record<Lang, T234> = {
     serveAwayTired: 'ระหว่างที่ไม่อยู่ ช่วยงานไป {t} แล้วหมดแรงจนต้องวางมือ หลังจากนั้นพักไป {r}',
     jus: {
       bkk: {
-        tag: 'นักรบกระบี่กระบอง',
-        come: ['ชื่อแดงสินะ อาจารย์สอนไว้ว่า ดาบมีไว้เพื่อปกป้องคนอ่อนแอ', 'ไหว้ครูจบแล้ว ถึงตาเจ้า', 'คนในซอยนี้กลัวชื่อของเจ้า วันนี้จะจบเรื่องนั้นเสีย', 'ผูกมงคลแล้ว หมายความว่าจะไม่ถอย'],
-        fight: ['ดูปลายดาบ!', 'เท้าหนักนะ', 'อีกครั้ง!', 'คุกเข่าเมื่อไรจะหยุด'],
-        gone: ['วันนี้พอแค่นี้ ไปล้างชื่อแล้วค่อยเจอกันใหม่', 'จะไปรายงานอาจารย์'],
+        tag: 'ผ้าคาดเอวแดง',
+        come: ['การแสดงจบแล้ว นี่ของจริง', '(หมุนกระบี่ช้า ๆ ด้วยข้อมือ)', 'นักท่องเที่ยวปรบมือกันใหญ่ แกคงไม่มีจังหวะปรบหรอก', 'ชื่อนั้น ซอยนี้ไม่รับ'],
+        fight: ['ดูปลายดาบ', 'เท้าหนักนะ', 'อีกที', 'ง่ายกว่าบนเวทีอีก'],
+        gone: ['รอบนี้พอแค่นี้', '…เจอกันรอบหน้า'],
       },
       seoul: {
-        tag: 'ราชทูตลับ', aide: 'ผู้ช่วยราชทูต',
-        come: ['ราชทูตลับมาถึงแล้ว!', 'ดูป้ายม้านี่ รู้ความผิดของตัวเองไหม!', 'ผู้ช่วย จับตัวชื่อแดงนั่นไว้!', 'แม้ในเสื้อคลุมขาด ๆ ก็ยังมีกฎหมายของแผ่นดิน'],
-        fight: ['หยุดอยู่ตรงนั้น!', 'ลองกระบองหกเหลี่ยมดูสิ!', 'จะหนีไปไหน!', 'ยอมให้มัดเสีย!'],
-        gone: ['วันนี้ถอยไปก่อน แต่ชื่อเจ้าจดไว้ในบัญชีแล้ว', 'ผู้ช่วย กลับกันเถอะ'],
+        tag: 'ทหารเฝ้าประตู',
+        come: ['ตรงนั้น หยุดก่อน', 'ยังไม่ถึงเวลาเปลี่ยนเวร ข้าจึงยังเฝ้าอยู่', '(วางมือบนฝักดาบแล้วก้าวออกมาหนึ่งก้าว)', 'ชื่อนั้นผ่านทางนี้ไม่ได้'],
+        fight: ['ถอยไป!', 'ท่ายืนเละเทะ', 'ยังไม่จบ!', 'ทนไว้จนกว่ากลองจะดัง'],
+        gone: ['ได้เวลาเปลี่ยนเวรแล้ว', 'วันนี้เฝ้าเพียงเท่านี้'],
       },
       hk: {
-        tag: 'จอมยุทธ์พเนจร',
-        come: ['ยุทธภพก็มีคุณธรรม ชื่อเจ้าไม่มีสิ่งนั้น', 'ชื่อแดงทำให้ตรอกนี้สกปรก', 'ดาบเรียนไว้เพื่อปกป้องผู้อื่น', 'ค่าน้ำชาข้าจ่ายเอง แลกกันสักกระบวน'],
-        fight: ['ท่าเท้าเละเทะ', 'เบาเหมือนใบหลิว', 'ยังห่างไกล', 'ถือดาบนั้นเพื่อใคร?'],
-        gone: ['วันนี้เก็บดาบ เรียนรู้คุณธรรมแล้วค่อยพบกันใหม่', 'สายน้ำไหลไป ข้าก็ไปเช่นกัน'],
+        tag: 'เสื้อคลุมดำ',
+        come: ['กองถ่ายพักอยู่ ดาบน่ะของจริง', '(พับแขนเสื้อคลุมขึ้นช้า ๆ)', 'ไม่ใช้ตัวแสดงแทน', 'ชื่อนั้น ตรอกนี้ไม่ชอบ'],
+        fight: ['ท่าเท้าเละเทะ', 'เบา ๆ เหมือนใบหลิว', 'ยังห่างไกล', 'ไม่มีคัต'],
+        gone: ['ถ่ายเสร็จสำหรับวันนี้', '…เจอกันฉากหน้า'],
       },
       paris: {
-        tag: 'อัศวินแห่งท้องถนน',
-        come: ['ผู้มีชื่อแดง ชักดาบออกมา', 'ถนนสายนี้ยังไม่ลืมอัศวิน', 'ข้าสาบานว่าจะปกป้องผู้อ่อนแอ จากเจ้า', 'สวมหมวกเกราะแล้วไม่ต้องเห็นหน้า เห็นชื่อเจ้าก็พอ'],
-        fight: ['อย่าหลบหลังโล่!', 'คำสาบานหนักเหมือนดาบเล่มนี้', 'ยังไม่จบ!', 'ถอยไป คนบาป'],
-        gone: ['วันนี้เก็บดาบ ไปล้างชื่อนั้นแล้วค่อยมา', 'รักษาคำสาบานแล้ว ลาก่อน'],
+        tag: 'หมวกเหล็ก',
+        come: ['เทศกาลจบไปเมื่อวาน เกราะยังอยู่', '(ได้ยินเพียงเสียงหายใจในหมวกเกราะ)', 'ชื่อนั้นไม่เข้ากับถนนสายนี้', 'ชักดาบออกมา'],
+        fight: ['การป้องกันหละหลวม!', 'เกราะนี้ไม่หนักอย่างที่คิด', 'ยังไม่จบ!', 'ถอยไป'],
+        gone: ['วันนี้ขอเก็บดาบ', '…ในหมวกร้อนจัง'],
       },
       dubai: {
-        tag: 'ผู้พิทักษ์เบดูอิน',
-        come: ['ทะเลทรายจดจำชื่อแดง', 'ผู้ที่ทำร้ายแขก ไม่ใช่แขกของเรา', 'ลมทรายพัดชื่อเจ้ามาถึงที่นี่', 'คันจาร์ของปู่ วันนี้ชักออกเป็นครั้งแรก'],
-        fight: ['ลองยืนบนทรายดูสิ!', 'เท้าพันกันแล้ว', 'ตะวันยังสูง!', 'คุกเข่าเมื่อไรจะให้น้ำ'],
-        gone: ['วันนี้พอแค่นี้ ทะเลทรายรอได้นาน', 'อูฐรออยู่ ข้าไปละ'],
+        tag: 'กันดูราขาว',
+        come: ['ลูกค้าซาฟารีน่ะรับ ชื่อนั้นไม่รับ', '(จัดคันจาร์ที่เอวให้เข้าที่)', 'ทรายไม่ชอบชื่อของแก', 'อูฐพักอยู่ ข้าไม่ได้พัก'],
+        fight: ['บนทรายยืนยากนะ', 'เท้าพันกันแล้ว', 'ตะวันยังสูง', 'จะเอาน้ำไหม ถ้าคุกเข่า'],
+        gone: ['ลูกค้ารออยู่ วันนี้พอแค่นี้', '…ทรายสงบแล้ว'],
       },
     },
-    jusToast: '{who}จำชื่อแดงของคุณได้',
+    jusToast: '{who}จ้องชื่อของคุณ',
     knightSees: ['ชื่อแดง! หยุดอยู่ตรงนั้น!', 'สีของชื่อนั้น มองเห็นได้แต่ไกล', 'ตามคำสาบาน — ข้าจะขวางเจ้า'],
     allyTag: 'สมาคมบัญชีดำ',
     allyCome: ['คนในบัญชีเราดูแลเอง', 'กล้าดียังไงมาแตะคนของเรา', 'บอสส่งมา ถอยไปข้างหลัง', 'ซอยนี้บัญชีจะจัดการเอง'],
@@ -283,6 +285,7 @@ export const X234: Record<Lang, T234> = {
       'เอกสารของแกแปลก ๆ วันเกิดมีหลายวัน …ช่างเถอะ บัญชีคงจัดการเอง',
     ],
     bondNear: 'อยู่ในระยะผูกพัน', bondSameZone: '{zone} · ถนนเดียวกัน',
+    hitTier: ['ได้ยินว่าเดินคนเดียวและขี้ขลาด', '', 'ระวังหน่อย มือหนักและพกอาวุธ', 'มีลูกน้องสองสามคนตามติด ไม่ง่ายแน่'], bgTag: 'ลูกน้อง',
     lockOn: '{item} — ล็อกแล้ว จะไม่ขึ้นในรายการขาย · แลกเปลี่ยน · ฝาก', lockOff: '{item} — ปลดล็อกแล้ว', lockDrop: 'ของที่ล็อกไว้ทิ้งไม่ได้ กดค้างเพื่อปลดล็อก', lockTag: 'ล็อก',
     atoneGo: 'ถวาย {n} เหรียญ', atoneUnit: 'ทีละ 1,000 เหรียญ', qtyType: 'คลิกเพื่อพิมพ์จำนวน',
   },
@@ -291,13 +294,14 @@ export const X234: Record<Lang, T234> = {
     redRow: 'Colour of your name', redVal: '{tier} · {p}% chance to drop gear when you fall',
     redTip: 'The evil of this life has soaked red into your name. Others see it this red, and your chance of dropping gear when you fall rises with it. Past 10, the city\u2019s guardians of justice will recognise it.\nGood deeds \u2014 giving, praying, reading scripture, serving \u2014 erase this life\u2019s evil first.',
     tierName: ['Dusk-tinged', 'Noticeably red', 'Deep red', 'Blood red'],
-    giftNote: 'In this city, every {u} counts 0.1 \u2014 it erases this life\u2019s evil first, and once none is left it builds up as good deeds. No limit.',
+    giftNote: 'In this city, every {u} counts 0.1 right now \u2014 the heavier the sin, the higher the price. It erases this life\u2019s evil first, and once none is left it builds up as good deeds. No limit.',
     giftEvil: 'This life\u2019s evil {n} \u00b7 {m} to erase it all',
     giftCarry: 'Donations gathered {c} \u00b7 {r} to the next 0.1',
     giftCarryToast: 'Your donation is gathering \u00b7 {r} to the next 0.1',
     giftClean: 'No evil in this life \u00b7 donations count as good deeds',
-    atoneNote: 'Every 1,000 obols counts 0.1 \u2014 this life\u2019s evil goes first.',
+    atoneNote: 'Right now every {u} obols counts 0.1 \u2014 the heavier the sin, the higher the price. This life\u2019s evil goes first.',
     atoneEvil: 'This life\u2019s evil {n} \u00b7 {m} obols to erase it all',
+    atoneCarry: 'Your offering is gathering \u00b7 {r} obols to the next 0.1',
     prayBtn: 'Pray \u00b7 5 min', readBtn: 'Read scripture \u00b7 5 min', devoWaitBtn: '{what} \u00b7 in {d} days',
     devoWait: '{d} more in-game days until you can {what} again.',
     prayTitle: 'Prayer', readTitle: 'Scripture',
@@ -324,37 +328,37 @@ export const X234: Record<Lang, T234> = {
     serveAwayTired: 'While you were away, you volunteered for {t} until you were spent, then rested for {r}.',
     jus: {
       bkk: {
-        tag: 'Krabi-krabong warrior',
-        come: ['A red name. My master taught me a blade is raised for the weak.', 'The wai khru is done. Your turn.', 'The people of this soi fear your name. Today that ends.', 'I\u2019ve tied my headband. It means I won\u2019t step back.'],
-        fight: ['Watch the tip!', 'Heavy feet.', 'Again!', 'Kneel and I\u2019ll stop.'],
-        gone: ['Enough for today. Wash that name, then we\u2019ll meet again.', 'I go to report to my master.'],
+        tag: 'Red Sash',
+        come: ['The show\u2019s over. This part\u2019s real.', '(He turns the krabi slowly on his wrist.)', 'The tourists clapped. You won\u2019t get the chance.', 'That name doesn\u2019t pass in this soi.'],
+        fight: ['Watch the tip.', 'Heavy feet.', 'Again.', 'Easier than the stage.'],
+        gone: ['That\u2019s the show for today.', '\u2026Catch the next one.'],
       },
       seoul: {
-        tag: 'Secret royal inspector', aide: 'Inspector\u2019s runner',
-        come: ['The royal inspector is here!', 'Behold the horse tablet. Do you know your crime?', 'Runners, seize that red name!', 'Even under a frayed robe, the law of the land stands.'],
-        fight: ['Halt there!', 'Taste the six-sided club!', 'Where do you think you\u2019re going?', 'Submit to the rope!'],
-        gone: ['I withdraw today, but your name is in my ledger.', 'Runners, we go.'],
+        tag: 'Gatekeeper',
+        come: ['You there. Halt.', 'The changing of the guard isn\u2019t yet. So I keep watch.', '(He rests a hand on his scabbard and steps forward.)', 'That name doesn\u2019t pass this way.'],
+        fight: ['Stand back!', 'Your stance is a mess.', 'Not yet!', 'Hold out till the drum sounds.'],
+        gone: ['Time to change the guard.', 'That\u2019s my watch done for today.'],
       },
       hk: {
-        tag: 'Wandering swordsman',
-        come: ['Even the jianghu has its code. Your name has none.', 'A red name, soiling this lane.', 'One learns the blade to protect others.', 'I\u2019ll pay for the tea. In return, one bout.'],
-        fight: ['Your footwork is a mess.', 'Light, like a willow leaf.', 'Not yet.', 'For whom do you hold that blade?'],
-        gone: ['I sheathe my blade today. Learn the code, then we\u2019ll meet again.', 'The river flows on. So do I.'],
+        tag: 'Black Robe',
+        come: ['The shoot\u2019s on break. The blade isn\u2019t a prop.', '(He slowly rolls up his robe sleeves.)', 'No stunt double.', 'This lane doesn\u2019t like that name.'],
+        fight: ['Sloppy footwork.', 'Light, like a willow leaf.', 'Not even close.', 'There\u2019s no cut.'],
+        gone: ['That\u2019s a wrap for today.', '\u2026See you next scene.'],
       },
       paris: {
-        tag: 'Knight of the street',
-        come: ['You with the red name \u2014 draw your sword.', 'This street has not forgotten its knights.', 'I swore to protect the weak. From you.', 'With the helm on I need no face. Your name is enough.'],
-        fight: ['Don\u2019t hide behind your guard!', 'An oath is heavy. Like this blade.', 'Not yet!', 'Stand back, sinner.'],
-        gone: ['I sheathe my sword today. Come back with that name washed.', 'My oath is kept. Farewell.'],
+        tag: 'Iron Helm',
+        come: ['The festival ended yesterday. The armour stayed on.', '(Only breathing comes from inside the helm.)', 'That name doesn\u2019t suit this street.', 'Draw your sword.'],
+        fight: ['Your guard is loose!', 'This armour isn\u2019t as heavy as it looks.', 'Not yet!', 'Stand back.'],
+        gone: ['I sheathe my sword for today.', '\u2026Hot in here.'],
       },
       dubai: {
-        tag: 'Bedouin guardian',
-        come: ['The desert remembers red names.', 'One who harms guests is no guest of ours.', 'The sandstorm carried your name here.', 'My grandfather\u2019s khanjar. Today I draw it for the first time.'],
-        fight: ['Hold your ground on the sand!', 'Your feet are tangling.', 'The sun is still high!', 'Kneel and I\u2019ll give you water.'],
-        gone: ['Enough for today. The desert waits a long time.', 'My camel waits. I go.'],
+        tag: 'White Kandura',
+        come: ['I take safari guests. Not that name.', '(He resettles the khanjar at his waist.)', 'The sand doesn\u2019t like your name.', 'The camels are resting. I\u2019m not.'],
+        fight: ['Hard to stand on sand.', 'Your feet are tangling.', 'The sun\u2019s still high.', 'Want water? Kneel first.'],
+        gone: ['Guests are waiting. Enough for today.', '\u2026The sand has settled.'],
       },
     },
-    jusToast: 'A {who} has recognised your red name.',
+    jusToast: '{who} glares at your name.',
     knightSees: ['A red name! Stand where you are!', 'The colour of that name shows from afar.', 'By my oath \u2014 I stand in your way.'],
     allyTag: 'Black Ledger',
     allyCome: ['Family in the ledger, we look after.', 'Who dares touch one of ours?', 'The boss sent us. Step back.', 'The ledger will tidy up this alley.'],
@@ -394,6 +398,7 @@ export const X234: Record<Lang, T234> = {
       'Your papers are odd. Several birthdays. \u2026Well, the ledger will sort it out.',
     ],
     bondNear: 'Within bond range', bondSameZone: '{zone} \u00b7 same street',
+    hitTier: ['Walks alone, scares easily, I hear.', '', 'Careful. Heavy hands, and armed.', 'Keeps two or three men close. This won\u2019t be easy.'], bgTag: 'Bodyguard',
     lockOn: '{item} \u2014 locked. It won\u2019t show in sell, trade or storage lists.', lockOff: '{item} \u2014 unlocked.', lockDrop: 'Locked items can\u2019t be dropped. Long-press to unlock.', lockTag: 'Locked',
     atoneGo: 'Offer {n}', atoneUnit: '1,000 at a time', qtyType: 'Click to type an amount',
   },
