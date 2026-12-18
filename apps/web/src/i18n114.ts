@@ -2,7 +2,7 @@
 export const more114 = {
   ko: {
     karmaAllTip: '지금까지 거쳐 온 모든 생의 선행 · 악행. 괄호 안은 이번 생에 더한 만큼입니다.',
-    karmaDropped: '악업에 짓눌려 {item}을(를) 떨구었다.',
+    karmaDropped: '이름에 밴 핏빛이 무거워 {item}을(를) 떨구었다.',
     guardLost: ['…놓쳤군.', '멀리도 달아났군.', '쫓을 것까진 없다.'],
     guardLookTail: '다른 영혼을 먼저 치는 것을 보면 경고 뒤 제압한다. 보지 못한 싸움과 달아난 자는 쫓지 않는다.',
     giftBtn: '기부하기',
@@ -84,7 +84,7 @@ export const more114 = {
   },
   th: {
     karmaAllTip: 'ความดี · ความชั่วของทุกชาติที่ผ่านมา ตัวเลขในวงเล็บคือส่วนที่เพิ่มในชาตินี้',
-    karmaDropped: 'กรรมชั่วกดทับจนทำ {item} หล่น',
+    karmaDropped: 'คราบเลือดบนชื่อถ่วงจนทำ {item} หล่น',
     guardLost: ['…หลุดไปแล้ว', 'หนีไปไกลเลย', 'ไม่ต้องตามแล้ว'],
     guardLookTail: 'ถ้าเห็นใครทำร้ายวิญญาณอื่นก่อน จะเตือนแล้วจับกุม ไม่ตามเรื่องที่ไม่ได้เห็นหรือคนที่หนีไปแล้ว',
     giftBtn: 'บริจาค',
@@ -162,7 +162,7 @@ export const more114 = {
   },
   en: {
     karmaAllTip: 'Good and evil across every life so far. The number in brackets is what this life added.',
-    karmaDropped: 'Weighed down by your evil, you dropped your {item}.',
+    karmaDropped: 'The blood on your name weighs you down. You dropped your {item}.',
     guardLost: ['…Gone.', 'Ran far, that one.', 'Not worth the chase.'],
     guardLookTail: 'Anyone seen striking another soul first is warned, then subdued. Fights they did not see, and those who flee, are let go.',
     giftBtn: 'Donate',

@@ -850,6 +850,13 @@ body:has(.bag-panel) .load-chip, body:has(.chat-bar) .load-chip { display: none;
 .letter-panel .letter-card p { margin: 4px 0 0; white-space: pre-wrap; line-height: 1.55; color: #eadfc8; }
 .letter-panel .letter-card .letter-reply { margin-top: 8px; padding-top: 6px; border-top: 1px dashed #5a4424; color: #d8c49a; font-style: italic; }
 .atone-panel .letter-open { margin: 8px 12px 12px; }
+/* 233차 이름의 핏빛 — 값은 남의 화면에 보이는 그 이름 색으로 (영혼 창 · 기부 창 · 속죄의 회당) */
+.stat-row.stain-row em { font-size: 13px; }
+.stain-line { margin: 2px 12px 4px; font-size: 12px; line-height: 1.45; }
+.stain-line[hidden] { display: none; }
+.gift-panel .stain-line { margin: 4px 0 0; }
+.atone-panel .atone-serve { border-color: #7a3a2a; }
+.atone-panel .atone-serve + .letter-open { margin-top: 0; }
 /* 50차 관리자 순간이동 드롭다운 */
 .set-admin .tp-select { flex: 1; min-width: 0; padding: 6px 8px; background: #1d1510; color: #eadfc8; border: 1px solid #5a4424; border-radius: 6px; font: inherit; font-size: 14px; }
 .set-admin .tp-select optgroup { color: #c9a23e; }

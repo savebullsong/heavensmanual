@@ -122,6 +122,9 @@ export const DEED_TABLE = {
   readScripture: { kind: 'good', points: 1, exp: 10, note: '종교시설에서 읽기 5분 (하루 1번)' },
   hellAtone: { kind: 'good', points: 1, exp: 10, note: '지옥 속죄의 회당에 노전 1,000닢을 바칠 때마다' },
   feed: { kind: 'good', points: 1, exp: 3, note: '천국 동물원의 동물 · 우리 안의 인간 · 괴물에게 먹이 주기 (하루 3번) — 52차' },
+  // 233차 봉사: 하루 한 번 — 현실 종교시설(스님 · 관리인이 맡기는 일) · 지옥 속죄의 회당(대사제가 맡기는 일). 몸을 쓰니 피로가 쌓인다
+  serve: { kind: 'good', points: 4, exp: 20, note: '현실 종교시설 봉사 (하루 한 번 · 233차)' },
+  hellServe: { kind: 'good', points: 4, exp: 20, note: '지옥 속죄의 회당 봉사 (하루 한 번 · 233차)' },
   // 악행
   firstStrike: { kind: 'evil', points: 2, exp: 10, note: '먼저 공격하기' },
   extort: { kind: 'evil', points: 3, exp: 30, note: '갈취 성공' },
@@ -158,6 +161,14 @@ export const karmaPoints = (key: DeedKey) => Math.round(DEED_TABLE[key].points *
  */
 export const KARMA_DROP_FULL = 100;
 export const karmaDropChance = (evil: number) => (evil <= 0 ? 0 : evil >= KARMA_DROP_FULL ? 1 : Math.pow(evil / KARMA_DROP_FULL, 1.5));
+/**
+ * 233차 이름의 핏빛: 이번 생에 남을 해친 만큼(악행) 이름에 핏빛이 밴다 — 남의 화면에서 이름 색 · 쓰러질 때 장비를 떨굴 확률(karmaDropChance)은 이 핏빛으로.
+ * 선행은 그 점수의 STAIN_WASH배만큼 핏빛을 지운다 (기부 ฿100 = 선행 0.2 = 핏빛 −0.4). 장부의 악행(심판 · 지옥 깊이 · 장부회 가입)은 지워지지 않는다.
+ * 단계 (이름 색은 100에서 가장 붉다): 10 노을빛 · 30 눈에 띔 · 60 짙음 · 100 핏빛
+ */
+export const STAIN_WASH = 2;
+export const STAIN_TIERS = [10, 30, 60, 100] as const;
+export const stainTier = (s: number) => STAIN_TIERS.filter((x) => s >= x).length;
 /** 0.6 · 2 · 12.4 처럼 보이게 */
 export const fmtKarma = (n: number) => String(Math.round(n * 10) / 10);
 
