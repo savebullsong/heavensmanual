@@ -1,6 +1,6 @@
 /**
- * 233차: 이름의 핏빛 — 이번 생의 악행이 이름에 붉게 밴다. 현실 · 지옥의 기부와 선행(봉사 포함)이 그 두 배를 씻는다
- *   현실: 종교시설 '봉사한다' (하루 한 번 · 스님 · 관리인이 맡기는 일) · 지옥: 속죄의 회당 '회당 일을 거든다' (하루 한 번 · 대사제)
+ * 233차: 이름의 붉은 빛 — 이번 생의 악행이 이름에 붉게 밴다 (단계 알림) · 봉사를 맡기는 이들의 말과 일
+ *   234차: 선행이 악행을 먼저 지우는 속죄의 규칙으로 (i234.ts) — 봉사는 무급 8시간 (현실 종교시설 스님 · 관리인 · 지옥 속죄의 회당 대사제)
  */
 import type { Lang } from './i18n.ts';
 
@@ -8,28 +8,22 @@ export type FaithKind = 'temple' | 'church' | 'mosque' | 'gurdwara';
 /** [맡기는 말, 하는 일, 끝맺는 말] */
 type Task = [string, string, string];
 export interface T233 {
-  row: string; rowVal: string; rowTip: string;
-  toastWash: string; clean: string;
+  clean: string;
   /** 단계에 닿았다 (1 노을빛 · 2 눈에 띔 · 3 짙음 · 4 핏빛) */
   tierUp: string[];
   /** 한 단계 옅어졌다 — 새 단계 0 · 1 · 2 · 3 */
   tierDown: string[];
-  giftStain: string; atoneStain: string;
-  serveBtn: string; serveDone: string; serveTired: string; serveYes: string; serveNo: string; serveNoLine: string[];
+  serveTired: string; serveNo: string; serveNoLine: string[];
   serveHi: Record<FaithKind, string[]>;
   /** 붉은 이름을 알아본 말 — 단계 1~4 */
   serveSees: string[][];
   serveTask: Record<FaithKind, Task[]>;
-  hserveBtn: string; hserveDone: string; hserveNoLine: string[];
+  hserveNoLine: string[];
   hserveHi: string[]; hserveSees: string[][]; hserveTask: Task[];
 }
 
 export const X233: Record<Lang, T233> = {
   ko: {
-    row: '이름의 핏빛',
-    rowVal: '{n} · 쓰러질 때 장비 떨굼 {p}%',
-    rowTip: '이번 생에 남을 해친 만큼 이름에 밴 빛입니다. 다른 사람 눈에는 이름이 이만큼 붉게 보이고, 쓰러질 때 장비를 떨굴 확률도 이 빛을 따라 오릅니다.\n기부 · 기도 · 봉사 같은 선행은 그 점수의 두 배만큼 핏빛을 지웁니다. 다만 장부에 적힌 악행(심판)은 지워지지 않습니다.',
-    toastWash: '핏빛 −{n}',
     clean: '이름에서 핏빛이 모두 빠졌다. 장부의 줄은 남았어도, 이름은 다시 제 빛이다.',
     tierUp: [
       '이름 끝에 붉은 기가 돌기 시작했다. 아직은 노을빛이다.',
@@ -43,12 +37,8 @@ export const X233: Record<Lang, T233> = {
       '이름이 한 꺼풀 옅어졌다. 아직 붉지만 눈을 찌르지는 않는다.',
       '핏빛이 조금 빠졌다. 그래도 이름은 여전히 짙게 붉다.',
     ],
-    giftStain: '이름의 핏빛 {n} · {u}마다 {w}씩 빠진다',
-    atoneStain: '이름의 핏빛 {n} · 1,000닢을 바칠 때마다 {w}씩 빠진다',
-    serveBtn: '봉사한다 (하루 한 번)',
-    serveDone: '오늘은 이미 봉사했다. 내일 다시 오자.',
     serveTired: '몸이 너무 지쳤다. 먼저 쉬어야 손이 제대로 움직인다.',
-    serveYes: '거든다', serveNo: '다음에',
+    serveNo: '다음에',
     serveNoLine: ['"괜찮습니다. 문은 늘 열려 있어요."', '"다음에 오세요. 할 일은 기다려 줍니다."', '"오늘 들러 주신 것만으로도 충분합니다."'],
     serveHi: {
       temple: [
@@ -109,8 +99,6 @@ export const X233: Record<Lang, T233> = {
         ['"양파 껍질 좀 까 주세요. 눈물 나는 건 덤이에요."', '양파를 까다 눈물이 흐른다. 옆에서 같이 까던 소년도 울고, 둘이 마주 보고 웃는다.', '"여기서 흘리는 눈물은 다 양파 탓으로 해요." 관리인이 앞치마를 건넨다.'],
       ],
     },
-    hserveBtn: '회당 일을 거든다 (하루 한 번)',
-    hserveDone: '오늘 회당 일은 다 했다. 대사제가 내일 다시 오라며 손을 젓는다.',
     hserveNoLine: ['"그럼 다음에 오게. 재는 기다려 주니."', '"억지로 하는 속죄는 무게가 없네."', '"마음이 서면 오게. 회당은 문을 닫지 않네."'],
     hserveHi: [
       '대사제가 재 묻은 소매를 턴다. "손이 남는가. 그럼 이리 오게."',
@@ -133,10 +121,6 @@ export const X233: Record<Lang, T233> = {
     ],
   },
   th: {
-    row: 'คราบเลือดบนชื่อ',
-    rowVal: '{n} · โอกาสทำอุปกรณ์หล่นเมื่อล้ม {p}%',
-    rowTip: 'สีที่ซึมเข้าไปในชื่อตามที่ทำร้ายผู้อื่นในชาตินี้ คนอื่นจะเห็นชื่อของคุณแดงเท่านี้ และโอกาสทำอุปกรณ์หล่นเมื่อล้มก็สูงขึ้นตามสีนี้\nความดีอย่างการบริจาค · การสวดมนต์ · การอาสาช่วยงาน จะลบคราบเลือดได้สองเท่าของแต้มความดีนั้น แต่ความชั่วที่จดไว้ในบัญชี (การพิพากษา) จะไม่ถูกลบ',
-    toastWash: 'คราบเลือด −{n}',
     clean: 'คราบเลือดหลุดออกจากชื่อจนหมด แม้เส้นในบัญชียังอยู่ แต่ชื่อก็กลับมาเป็นสีเดิมแล้ว',
     tierUp: [
       'ปลายชื่อเริ่มมีสีแดงเรื่อ ตอนนี้ยังเป็นแค่สีแสงสนธยา',
@@ -150,12 +134,8 @@ export const X233: Record<Lang, T233> = {
       'ชื่อจางลงไปชั้นหนึ่ง ยังแดงอยู่ แต่ไม่แสบตาแล้ว',
       'คราบเลือดหลุดไปบ้าง แต่ชื่อก็ยังแดงเข้มอยู่ดี',
     ],
-    giftStain: 'คราบเลือดบนชื่อ {n} · ทุก {u} ลดลง {w}',
-    atoneStain: 'คราบเลือดบนชื่อ {n} · ถวายทุก 1,000 เหรียญ ลดลง {w}',
-    serveBtn: 'อาสาช่วยงาน (วันละครั้ง)',
-    serveDone: 'วันนี้ช่วยงานไปแล้ว พรุ่งนี้ค่อยมาใหม่',
     serveTired: 'ร่างกายเหนื่อยเกินไป ต้องพักก่อนมือถึงจะขยับได้ดี',
-    serveYes: 'ช่วย', serveNo: 'ไว้คราวหน้า',
+    serveNo: 'ไว้คราวหน้า',
     serveNoLine: ['"ไม่เป็นไร ประตูเปิดอยู่เสมอ"', '"มาใหม่คราวหน้านะ งานรอได้"', '"แค่แวะมาวันนี้ก็พอแล้ว"'],
     serveHi: {
       temple: [
@@ -216,8 +196,6 @@ export const X233: Record<Lang, T233> = {
         ['"ช่วยปอกหอมใหญ่หน่อย น้ำตาไหลแถมให้ฟรี"', 'ปอกหอมจนน้ำตาไหล เด็กชายที่ปอกอยู่ข้าง ๆ ก็ร้องไห้ ทั้งสองมองหน้ากันแล้วหัวเราะ', '"น้ำตาที่ไหลที่นี่ ให้โทษหอมใหญ่ทั้งหมด" ผู้ดูแลยื่นผ้ากันเปื้อนให้'],
       ],
     },
-    hserveBtn: 'ช่วยงานในโถงไถ่บาป (วันละครั้ง)',
-    hserveDone: 'วันนี้ช่วยงานโถงครบแล้ว มหาสมณะโบกมือให้กลับมาใหม่พรุ่งนี้',
     hserveNoLine: ['"งั้นมาใหม่คราวหน้า ขี้เถ้ารอได้"', '"การไถ่บาปที่ฝืนทำไม่มีน้ำหนัก"', '"ใจพร้อมเมื่อไรก็มา โถงไม่เคยปิดประตู"'],
     hserveHi: [
       'มหาสมณะปัดแขนเสื้อที่เปื้อนขี้เถ้า "มือว่างอยู่หรือ งั้นมานี่"',
@@ -240,10 +218,6 @@ export const X233: Record<Lang, T233> = {
     ],
   },
   en: {
-    row: 'Blood on your name',
-    rowVal: '{n} · {p}% chance to drop gear when you fall',
-    rowTip: 'How much the harm you did in this life has soaked into your name. Others see your name this red, and your chance of dropping gear when you fall rises with it.\nGood deeds — giving, praying, serving — wash away twice their worth. The evil written in the ledger (judgment) is never erased.',
-    toastWash: 'Blood −{n}',
     clean: 'The last of the blood has left your name. The line in the ledger stays, but your name is its own colour again.',
     tierUp: [
       'A reddish tinge creeps into the end of your name. For now, it is only the colour of dusk.',
@@ -257,12 +231,8 @@ export const X233: Record<Lang, T233> = {
       'Your name has faded a layer. Still red, but it no longer stings the eye.',
       'Some of the blood has washed out. Your name is still a deep red.',
     ],
-    giftStain: 'Blood on your name {n} · −{w} for every {u}',
-    atoneStain: 'Blood on your name {n} · −{w} for every 1,000 obols offered',
-    serveBtn: 'Volunteer (once a day)',
-    serveDone: 'You already served today. Come back tomorrow.',
     serveTired: 'You are too worn out. Rest first, or your hands will not keep up.',
-    serveYes: 'Help out', serveNo: 'Another time',
+    serveNo: 'Another time',
     serveNoLine: ['"That\u2019s all right. The door is always open."', '"Come another day. The work will wait."', '"Stopping by today is enough."'],
     serveHi: {
       temple: [
@@ -323,8 +293,6 @@ export const X233: Record<Lang, T233> = {
         ['"Peel some onions, please. The tears come free."', 'Tears run as you peel. The boy peeling beside you is crying too, and you look at each other and laugh.', '"Every tear shed here, we blame on the onions." The caretaker hands you an apron.'],
       ],
     },
-    hserveBtn: 'Help in the hall (once a day)',
-    hserveDone: 'You\u2019ve done today\u2019s work in the hall. The high priest waves you off until tomorrow.',
     hserveNoLine: ['"Then come another time. The ash will wait."', '"Atonement done grudgingly weighs nothing."', '"Come when your heart is ready. The hall never closes its doors."'],
     hserveHi: [
       'The high priest brushes ash from his sleeve. "Hands to spare? Then come here."',

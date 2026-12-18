@@ -135,8 +135,14 @@ export interface Save {
   deeds?: { good: number; evil: number };
   /** 모든 생에 걸쳐 쌓인 선행·악행 (영혼의 기록) */
   deedsAll?: { good: number; evil: number };
-  /** 233차 이름의 핏빛: 이번 생의 악행 중 아직 씻지 않은 만큼 (이름 색 · 쓰러질 때 장비 떨굼) — 선행이 두 배로 씻는다 · 없으면 이번 생의 악행에서 시작 */
-  stain?: number;
+  /** 234차 기부: 0.1이 되기 전에 모아 둔 몫 (바트) · 돕기 · 남을 치던 유저 처치를 센 수 (다섯 번에 0.1) */
+  giftCarry?: number; helpN?: number;
+  /** 234차 잠근 물건 (길게 눌러) — 팔기 · 거래 · 맡기기 목록에 뜨지 않고 버릴 수 없다 */
+  locks?: Record<string, 1>;
+  /** 234차 기도 · 경전 읽기를 마친 때 (게임 12일에 한 번 · 현실만) */
+  devo?: { pray?: number; read?: number };
+  /** 234차 봉사: 무급 8시간 (현실 종교시설 · 지옥 속죄의 회당) — 어디서(구역 · 건물) · 이번 몫의 초 · 맡은 일 · 하는 중인가 · 자리를 비운 때 */
+  serve?: { z: string; k: number; name: string; deed: 'serve' | 'hellServe'; kind: string; task: number; sec: number; last: number; on?: boolean; away?: number; awaySec?: number };
   // 영혼 (환생해도 남는다)
   soul?: { rank: number; exp: number; stats?: { str: number; agi: number; vit: number; fai: number }; /** 217차: 새 레벨 곡선으로 옮겼다 */ c217?: 1 };
   // 비회원: 처음 거리로 나선 뒤 지난 시간(초)과 미스 황의 전화
@@ -382,7 +388,7 @@ export interface Save {
   seen?: number;
   played?: number;
   /** 하루에 한도가 있는 선행 (기도 3 · 읽기 1 · 기부 20) */
-  daily?: { d: string; pray: number; read: number; donate: number; /** 45차: 오늘 운동한 분 (헬스장 · 도장) */ train?: number; /** 54차 도장 대련에서 이겼다 */ sparWon?: boolean; /** 59차 6층 거울 속 인간과 오늘 싸웠다 */ refl?: boolean; /** 233차 오늘 봉사했다 (현실 종교시설 · 지옥 속죄의 회당) */ serve?: boolean; hserve?: boolean };
+  daily?: { d: string; pray: number; read: number; donate: number; /** 45차: 오늘 운동한 분 (헬스장 · 도장) */ train?: number; /** 54차 도장 대련에서 이겼다 */ sparWon?: boolean; /** 59차 6층 거울 속 인간과 오늘 싸웠다 */ refl?: boolean; };
 }
 export interface Stash { bag: Record<string, number>; ammo: number; /** 45차: 쓰러져 떨군 채 우리로 온 것 (되찾을 때 원가의 절반) */ lost?: Record<string, number> }
 export type Slot = 'weapon' | 'offhand' | 'head' | 'top' | 'body' | 'hands' | 'legs' | 'shins' | 'feet' | 'back' | 'ring' | 'ring2' | 'neck' | 'ear'; // 76차: 상의 · 반지 두 개 // 50차: 등(망토·외투·판초·담요) · 장신구 셋 (몸에 그리지 않는다)

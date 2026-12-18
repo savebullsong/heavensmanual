@@ -111,20 +111,24 @@ export const DEED_TABLE = {
   shadeDown: { kind: 'none', points: 0, exp: 8, note: '천국의 그림자(미련)를 흩음 (29차: 경험치만)' },
   robberDown: { kind: 'none', points: 0, exp: 45, note: '강도 처치 (29차: 경험치만)' },
   gangDown: { kind: 'none', points: 0, exp: 60, note: '범죄조직원(마피아) 처치 (29차: 경험치만)' },
-  helpNpc: { kind: 'good', points: 3, exp: 40, note: '적대 행인에게 맞서는 사람을 도와 그 적을 쓰러뜨림 (29차)' },
+  // 234차: 돕기도 결국 살생 — 다섯 번 도와야 0.1 (HELP_EVERY) · 경험치는 매번
+  helpNpc: { kind: 'good', points: 0.5, exp: 40, note: '적대 행인에게 맞서는 사람을 도와 그 적을 쓰러뜨림 — 다섯 번에 0.1 (234차)' },
   // 31차 필드 보스: 경험치만 (설정집: 처치가 카르마 회복이나 상승 시련을 대신하지 않는다)
   fbossDown: { kind: 'none', points: 0, exp: 300, note: '수쿰빗 필드 보스(마피아 두목) 처치' },
   fbossFinal: { kind: 'none', points: 0, exp: 900, note: '수쿰빗 최후 보스(방콕의 대식자) 처치' },
   fbossHell: { kind: 'none', points: 0, exp: 500, note: '지옥 필드 보스 처치' },
-  criminalUserDown: { kind: 'good', points: 8, exp: 80, note: '범죄 표시가 된 유저 처치' },
-  donate100: { kind: 'good', points: 1, exp: 5, note: '병원·학교 기부 ฿100마다 (하루 20점까지)' },
-  pray: { kind: 'good', points: 1, exp: 5, note: '종교시설 기도 (하루 3번)' },
-  readScripture: { kind: 'good', points: 1, exp: 10, note: '종교시설에서 읽기 5분 (하루 1번)' },
-  hellAtone: { kind: 'good', points: 1, exp: 10, note: '지옥 속죄의 회당에 노전 1,000닢을 바칠 때마다' },
+  // 234차: 남을 치던 유저를 쓰러뜨린 것도 살생 — 돕기와 같이 센다 (다섯 번에 0.1). 붉은 이름이라도 남을 치지 않던 사람을 죽이면 살해
+  criminalUserDown: { kind: 'good', points: 0.5, exp: 80, note: '남을 치던(범죄 표시) 유저 처치 — 돕기와 함께 다섯 번에 0.1 (234차)' },
+  // 234차: 기부는 한도 없이 · 대신 비싸게 — 그 도시의 기부 값(방콕 ฿500 · rules DONATE_UNIT)마다 0.1. 악행이 있으면 먼저 지운다 (돈을 쏟아부으면 면죄부)
+  donate: { kind: 'good', points: 0.5, exp: 5, note: '기부 — 그 도시의 기부 값(방콕 ฿500)마다 0.1 · 한도 없음 (234차)' },
+  // 234차: 기도 · 경전 읽기는 현실에서만 · 각각 게임 12일에 한 번 · 5분 — 이번 생 악행의 1% (없으면 선행의 1% · 적어도 0.1)
+  pray: { kind: 'good', points: 0.5, exp: 5, note: '종교시설 기도 5분 (게임 12일에 한 번 · 악행의 1%)' },
+  readScripture: { kind: 'good', points: 0.5, exp: 10, note: '종교시설에서 경전 5쪽 읽기 5분 (게임 12일에 한 번 · 악행의 1%)' },
+  hellAtone: { kind: 'good', points: 0.5, exp: 10, note: '지옥 속죄의 회당에 노전 1,000닢을 바칠 때마다 0.1 (234차)' },
   feed: { kind: 'good', points: 1, exp: 3, note: '천국 동물원의 동물 · 우리 안의 인간 · 괴물에게 먹이 주기 (하루 3번) — 52차' },
-  // 233차 봉사: 하루 한 번 — 현실 종교시설(스님 · 관리인이 맡기는 일) · 지옥 속죄의 회당(대사제가 맡기는 일). 몸을 쓰니 피로가 쌓인다
-  serve: { kind: 'good', points: 4, exp: 20, note: '현실 종교시설 봉사 (하루 한 번 · 233차)' },
-  hellServe: { kind: 'good', points: 4, exp: 20, note: '지옥 속죄의 회당 봉사 (하루 한 번 · 233차)' },
+  // 233차 봉사 → 234차: 노동처럼 8시간 (무급 · 되풀이 가능) — 현실 종교시설(스님 · 관리인이 맡기는 일) · 지옥 속죄의 회당(대사제가 맡기는 일)
+  serve: { kind: 'good', points: 1, exp: 20, note: '현실 종교시설 봉사 — 무급 8시간을 채울 때마다 0.2 (234차 · 접속하지 않아도 이어진다)' },
+  hellServe: { kind: 'good', points: 1, exp: 20, note: '지옥 속죄의 회당 봉사 — 무급 8시간을 채울 때마다 0.2 (234차)' },
   // 악행
   firstStrike: { kind: 'evil', points: 2, exp: 10, note: '먼저 공격하기' },
   extort: { kind: 'evil', points: 3, exp: 30, note: '갈취 성공' },
@@ -145,8 +149,23 @@ export type DeedKey = keyof typeof DEED_TABLE;
 
 /** 같은 상대에게서 다시 경험치를 받으려면 기다려야 하는 시간(분) — 짜고 치는 반복 방지 */
 export const SAME_TARGET_COOLDOWN_MIN = 60;
-/** 하루에 기부로 얻을 수 있는 선행 점수 상한 — 돈으로 카르마를 사는 것 방지 */
-export const DONATION_DAILY_CAP = 20;
+/**
+ * 234차 속죄의 규칙: 선행은 먼저 이번 생의 악행을 지우고, 지울 악행이 없으면 선행으로 쌓인다 (모든 윤회의 기록도 같은 만큼).
+ * 기부 한도는 없다 — 그 도시의 기부 값마다 0.1 (방콕 ฿500 · 서울 ₩40,000 · 홍콩 HK$300 · 파리 €50 · 뉴욕 $100 · 두바이 AED 150 — 그 도시 물가로).
+ * 지옥은 속죄의 회당에 노전 1,000닢마다 0.1. 돈을 쏟아부으면 면죄부가 된다.
+ */
+export const DONATE_UNIT_BKK = 500;
+export const ATONE_UNIT = 1000;
+/** 돕기 · 남을 치던 유저 처치: 다섯 번에 0.1 */
+export const HELP_EVERY = 5;
+/** 기도 · 경전 읽기: 이번 생 악행의 1% (없으면 선행의 1%) · 적어도 0.1 · 5분 · 게임 12일에 한 번 */
+export const DEVOTE_PCT = 0.01, DEVOTE_MIN = 0.1;
+/** 선행 a를 이번 생(과 모든 윤회)의 기록에 — 악행부터 지운다 */
+export function atoneApply(d: Deeds, a: number): { deeds: Deeds; erased: number; added: number } {
+  const e = Math.min(Math.max(0, d.evil), Math.max(0, a)), g = Math.max(0, a - e);
+  const r2 = (x: number) => Math.round(x * 100) / 100;
+  return { deeds: { good: r2(d.good + g), evil: r2(d.evil - e) }, erased: r2(e), added: r2(g) };
+}
 
 /**
  * 선행·악행은 아주 조금씩 쌓인다 (17차): 표의 점수 × 0.2 (소수 첫째 자리까지)
@@ -162,11 +181,10 @@ export const karmaPoints = (key: DeedKey) => Math.round(DEED_TABLE[key].points *
 export const KARMA_DROP_FULL = 100;
 export const karmaDropChance = (evil: number) => (evil <= 0 ? 0 : evil >= KARMA_DROP_FULL ? 1 : Math.pow(evil / KARMA_DROP_FULL, 1.5));
 /**
- * 233차 이름의 핏빛: 이번 생에 남을 해친 만큼(악행) 이름에 핏빛이 밴다 — 남의 화면에서 이름 색 · 쓰러질 때 장비를 떨굴 확률(karmaDropChance)은 이 핏빛으로.
- * 선행은 그 점수의 STAIN_WASH배만큼 핏빛을 지운다 (기부 ฿100 = 선행 0.2 = 핏빛 −0.4). 장부의 악행(심판 · 지옥 깊이 · 장부회 가입)은 지워지지 않는다.
- * 단계 (이름 색은 100에서 가장 붉다): 10 노을빛 · 30 눈에 띔 · 60 짙음 · 100 핏빛
+ * 233차 이름의 핏빛 → 234차: 이번 생의 악행이 곧 이름의 붉은 빛 (선행이 악행을 먼저 지우니 따로 셀 것이 없다).
+ * 단계 (이름 색은 100에서 가장 붉다): 10 노을빛 · 30 눈에 띔 · 60 짙음 · 100 핏빛 — 10부터 '붉은 이름' (도시의 정의 NPC · 뉴욕 자경단이 노린다)
  */
-export const STAIN_WASH = 2;
+export const RED_NAME = 10;
 export const STAIN_TIERS = [10, 30, 60, 100] as const;
 export const stainTier = (s: number) => STAIN_TIERS.filter((x) => s >= x).length;
 /** 0.6 · 2 · 12.4 처럼 보이게 */

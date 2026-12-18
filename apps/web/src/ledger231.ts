@@ -7,7 +7,9 @@
  * 가입: 사무실의 언더보스에게 (이번 생의 악행 BL_JOIN_EVIL 이상) · 조직원으로 들어와 지령을 해낼 때마다 오른다.
  * 지령: 가입한 뒤 게임 12일(현실 하루)에 한 번, 내가 있는 도시의 보스가 문자로 — 게임 이틀(현실 네 시간) 안에.
  *   표적 습격 · 가게 털기 · 가게 습격 · 상납금 수금 · 서류 가방 운반. 지령을 하는 동안은 대식자가 오지 않는다.
- *   해내면 통장으로 큰돈 · 그 범죄의 악행이 두 배로 붙는다. 장부는 환생해도 남는다.
+ *   해내면 통장으로 큰돈. 장부는 환생해도 남는다.
+ *   234차: 범죄의 순간마다 고른다 — 조직원이라고 악행이 저절로 붙지 않는다 (덮치기 · 털기 · 습격 · 갈취를 고르면 그 범죄의 악행 한 번,
+ *   겁만 주거나 · 값을 치르거나 · 귀띔하거나 · 내 돈으로 채우면 악행 없이 — 보수는 조금 덜). 운반 · 해외 배송은 무엇을 나르는지 모르니 악행이 없다.
  * 탈퇴: 가입한 사무실(아무 사무실이든)에서 모두를 쓰러뜨린다 — 그 뒤 현실에서 죽을 때까지 몇 명씩 찾아온다.
  * 실존 인물 · 실제 조직 · 상표는 쓰지 않는다.
  */
@@ -35,6 +37,10 @@ export interface BlOrder {
   spared?: boolean;
   /** 232차 해외 배송: 행선지 도시 · 그 도시에서 받을 사람이 선 구역 · 넘기는 순간(평온 · 매복 · 가짜) · 싸움을 이겼나 · 보수에 얹는 표값(바트) */
   to?: BlCity; zid2?: string; amb?: 'ok' | 'ambush' | 'betray'; fought?: boolean; fare?: number;
+  /** 234차 해외 배송: 화물(겉모습 · 값이 조금씩 다르다 — i234 BL_CARGO_MUL) · 받는 이(거래처 가게 · 길의 조직원) · 거래처 가게 번호 · 이름 */
+  cargo?: number; recv?: 'shop' | 'field'; b2?: number; bn2?: string;
+  /** 234차 범죄의 순간에 고른 것: force 덮침 · scare 겁만 · defend 겁이 안 먹혀 맞섬 · steal 훔침 · paid 값을 치름 · raid 습격 · warn 귀띔 · extort 갈취 · own 내 돈으로 */
+  how?: 'force' | 'scare' | 'defend' | 'steal' | 'paid' | 'raid' | 'warn' | 'extort' | 'own';
 }
 export interface BlState {
   rank: number; ok: number; fail: number;
@@ -61,7 +67,7 @@ export const BL_RANK_AT = [0, 3, 8, 15, 25, 40];
 export const BL_RANK_MUL = [1, 1.35, 1.8, 2.4, 3.2, 4.5];
 /** 지령 값 (바트 기준 · 도시마다 그 나라 돈으로 보인다) */
 export const BL_PAY: Record<BlKind, number> = { hit: 32_000, steal: 22_000, raid: 48_000, collect: 18_000, courier: 26_000, abroad: 60_000 }; // 232차 해외 배송 (+ 비행기표 값)
-/** 해내면 이 범죄의 악행을 두 번 더 (일반 범죄의 두 배) */
+/** 지령 종류마다의 범죄 (231차: 해내면 두 배로 붙었다 → 234차: 범죄를 고른 순간 한 번만 — main blSuccess) */
 export const BL_CRIME: Record<BlKind, DeedKey> = { hit: 'rob', steal: 'steal', raid: 'rob', collect: 'extort', courier: 'extort', abroad: 'extort' };
 /** 털 가게에서 훔치기 확률 */
 export const BL_STEAL_MUL = 1.6;

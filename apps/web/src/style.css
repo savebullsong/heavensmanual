@@ -855,6 +855,7 @@ body:has(.bag-panel) .load-chip, body:has(.chat-bar) .load-chip { display: none;
 .stain-line { margin: 2px 12px 4px; font-size: 12px; line-height: 1.45; }
 .stain-line[hidden] { display: none; }
 .gift-panel .stain-line { margin: 4px 0 0; }
+.gift-panel .bank-note { white-space: pre-line; }
 .atone-panel .atone-serve { border-color: #7a3a2a; }
 .atone-panel .atone-serve + .letter-open { margin-top: 0; }
 /* 50차 관리자 순간이동 드롭다운 */
@@ -2937,3 +2938,33 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .archery .arch-btns { display: flex; gap: 8px; }
 .archery .arch-btns button { flex: 1; padding: 10px 0; border-radius: 8px; border: 1px solid #8a6a3a; background: #fbf4e2; color: #3a2e1e; font-size: 14px; }
 .archery .arch-btns button.primary { background: linear-gradient(180deg, #e8c860, #c9a23e); color: #2a1e08; font-weight: 700; }
+/* 234차 기도 · 경전 읽기 5분 — 화면 아래 가운데의 작은 판 (단계 · 몇 분째 · 막대 · 그 쪽의 글귀) */
+.devo-panel { position: fixed; z-index: 19; left: 50%; bottom: 150px; transform: translate(-50%, 12px); width: min(360px, calc(100vw - 32px)); box-sizing: border-box; padding: 12px 14px 11px; background: linear-gradient(180deg, rgba(34, 25, 18, 0.96), rgba(20, 14, 10, 0.96)); border: 1px solid #6a5232; border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 230, 170, 0.08); color: #eadfc8; opacity: 0; transition: opacity 0.25s, transform 0.25s; display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; align-items: center; }
+.devo-panel.show { opacity: 1; transform: translate(-50%, 0); }
+.devo-panel .dv-title { font-size: 12px; color: #c9a23e; letter-spacing: 0.08em; }
+.devo-panel .dv-stage { grid-column: 1; font-size: 15px; line-height: 1.35; }
+.devo-panel .dv-stop { grid-column: 2; grid-row: 1 / span 2; padding: 5px 12px; font-size: 13px; }
+.devo-panel .dv-bar { grid-column: 1 / -1; display: block; height: 4px; margin-top: 2px; background: #2a1f18; border-radius: 2px; overflow: hidden; }
+.devo-panel .dv-bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #a8822a, #f2d98a); transition: width 0.25s linear; }
+.devo-panel .dv-quote { grid-column: 1 / -1; margin: 3px 0 0; font-size: 13px; line-height: 1.5; color: #d8ccb0; font-style: italic; }
+.devo-panel .dv-quote:empty { display: none; }
+.devo-panel.devo-pray .dv-bar > i { background: linear-gradient(90deg, #8a6a9a, #e8d4f2); }
+/* 234차 소지품 잠금: 왼쪽 아래 작은 자물쇠 · 잠글 만큼 누르면 테두리가 금빛으로 */
+.bg-tile .lk { position: absolute; left: 3px; bottom: 2px; display: flex; color: #f2d27a; filter: drop-shadow(0 1px 1px #000); pointer-events: none; }
+.bg-tile.locked { box-shadow: inset 0 0 0 1px rgba(242, 210, 122, 0.35); }
+.bg-tile.lock-ready { box-shadow: inset 0 0 0 2px #f2d27a, 0 0 10px rgba(242, 210, 122, 0.45); transition: box-shadow 0.15s; }
+/* 234차 PC: 사기 · 팔기 수량을 눌러 직접 */
+.sell-row .sr-qty b.typable { cursor: text; border-radius: 3px; padding: 0 3px; }
+.sell-row .sr-qty b.typable:hover { background: rgba(242, 230, 200, 0.12); }
+.sell-row .sr-qty .qty-in { width: 34px; height: 18px; box-sizing: border-box; padding: 0 2px; font: inherit; font-size: 12px; text-align: center; color: #f2e6c8; background: #160f0b; border: 1px solid #c9a23e; border-radius: 3px; -moz-appearance: textfield; }
+.sell-row .sr-qty .qty-in::-webkit-inner-spin-button, .sell-row .sr-qty .qty-in::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+/* 234차 속죄의 회당: 직접 적는 칸 · 최소 단위 위아래 · 바치기 */
+.atone-panel .atone-qty { display: grid; grid-template-columns: 1fr 30px auto; grid-template-rows: auto auto; gap: 4px 8px; align-items: stretch; margin: 10px 12px 4px; }
+.atone-panel .atone-qty:empty { display: none; }
+.atone-panel .aq-in { grid-row: 1; grid-column: 1; min-width: 0; height: 42px; box-sizing: border-box; padding: 0 12px; font: inherit; font-size: 18px; font-variant-numeric: tabular-nums; text-align: right; color: #f2e6c8; background: #160f0b; border: 1px solid #5a4424; border-radius: 6px; -moz-appearance: textfield; }
+.atone-panel .aq-in:focus { outline: none; border-color: #c9a23e; box-shadow: 0 0 0 2px rgba(201, 162, 62, 0.2); }
+.atone-panel .aq-in::-webkit-inner-spin-button, .atone-panel .aq-in::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.atone-panel .aq-step { grid-row: 1; grid-column: 2; display: grid; grid-template-rows: 1fr 1fr; gap: 2px; }
+.atone-panel .aq-step button { padding: 0; font-size: 10px; line-height: 1; border-radius: 4px; touch-action: none; }
+.atone-panel .aq-go { grid-row: 1; grid-column: 3; height: 42px; padding: 0 14px; white-space: nowrap; }
+.atone-panel .aq-unit { grid-row: 2; grid-column: 1 / -1; font-size: 11px; color: #8a7a62; text-align: left; }

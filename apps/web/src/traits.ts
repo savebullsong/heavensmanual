@@ -44,7 +44,7 @@ export const TRAITS: TraitDef[] = [
     desc: { ko: '하루(당신의 날짜)마다 은행 잔고의 1%가 빚 갚는 데 빠져나간다.', th: 'ทุกวัน (ตามวันที่ของคุณ) เงิน 1% ในบัญชีธนาคารถูกหักไปใช้หนี้', en: 'Each day (your date) 1% of your bank balance goes to paying debts.' } },
   { key: 'philanthropist', tone: 'mix', group: 'soul',
     name: { ko: '자선사업가', th: 'นักการกุศล', en: 'Philanthropist' },
-    desc: { ko: '하루(당신의 날짜)마다 은행 잔고의 10%를 저절로 기부한다. 기부한 만큼 선행(฿100마다 1점 · 하루 50점까지).', th: 'ทุกวัน (ตามวันที่ของคุณ) บริจาค 10% ของเงินในธนาคารโดยอัตโนมัติ ได้กรรมดีตามที่บริจาค (ทุก ฿100 = 1 แต้ม · วันละไม่เกิน 50)', en: 'Each day (your date) 10% of your bank balance is donated automatically. Good deeds for what you give (1 per ฿100, up to 50 a day).' } },
+    desc: { ko: '하루(당신의 날짜)마다 은행 잔고의 10%를 저절로 기부한다. 기부한 만큼 선행 (은행이 있는 도시의 기부 값마다 0.1 — 이번 생의 악행부터 지운다).', th: 'ทุกวัน (ตามวันที่ของคุณ) บริจาค 10% ของเงินในธนาคารโดยอัตโนมัติ ได้กรรมดีตามที่บริจาค (ทุกค่าบริจาคของเมืองที่มีธนาคาร = 0.1 — ลบความชั่วในชาตินี้ก่อน)', en: 'Each day (your date) 10% of your bank balance is donated automatically. Good deeds for what you give (0.1 per donation unit of your bank\u2019s city \u2014 this life\u2019s evil is erased first).' } },
   { key: 'interpreter', tone: 'good', group: 'work',
     name: { ko: '통역사', th: 'ล่าม', en: 'Interpreter' },
     desc: { ko: '외국 도시에서 일해도 취업 허가 수수료를 떼이지 않는다.', th: 'ทำงานในเมืองต่างประเทศได้โดยไม่ถูกหักค่าใบอนุญาตทำงาน', en: 'No work-permit cut from your wages in foreign cities.' } },
