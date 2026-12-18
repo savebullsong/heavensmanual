@@ -1029,6 +1029,12 @@ body:has(.bag-panel) .load-chip, body:has(.chat-bar) .load-chip { display: none;
 .sp-bub.in { align-self: flex-start; background: #2c3038; border-bottom-left-radius: 5px; }
 .sp-bub.out { align-self: flex-end; background: #2f7bf0; color: #fff; border-bottom-right-radius: 5px; }
 .sp-bub.can { cursor: pointer; } .sp-bub.can:hover { filter: brightness(1.15); }
+/* 236차 문자 안의 단추 (검은 장부회 일감 맡기 · 회비 보내기) — 받은 말풍선 바로 아래, 빠른 답장처럼 */
+.sp-acts { align-self: flex-start; display: flex; flex-wrap: wrap; gap: 6px; max-width: 88%; margin: -1px 0 4px 2px; }
+.sp-act { border: 1px solid rgba(132, 176, 255, 0.5); background: rgba(47, 123, 240, 0.14); color: #d6e4ff; border-radius: 15px; padding: 6px 13px; font-family: inherit; font-weight: 600; font-size: 13px; line-height: 1.2; letter-spacing: 0.01em; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+.sp-act:hover { background: rgba(47, 123, 240, 0.3); } .sp-act:active { transform: scale(0.96); }
+.sp-act.dues { border-color: rgba(236, 132, 104, 0.6); background: rgba(196, 68, 40, 0.16); color: #ffdacd; }
+.sp-act.dues:hover { background: rgba(196, 68, 40, 0.3); }
 .sp-empty { opacity: 0.55; text-align: center; margin-top: 40px; font-size: 13px; }
 .sp-fab { position: absolute; right: 22px; bottom: 76px; z-index: 2; width: 46px; height: 46px; border-radius: 50%; border: 0; display: grid; place-items: center; background: #2f7bf0; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.45), inset 0 -3px 0 rgba(0,0,0,0.2); cursor: pointer; }
 .sp-compose { position: sticky; left: 0; right: 0; bottom: 0; z-index: 3; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; padding: 12px 10px 10px; border-radius: 18px; background: #23262e; box-shadow: 0 -6px 18px rgba(0,0,0,0.45); }
@@ -1759,6 +1765,7 @@ button.bg-tile.w-hell { border-color: #a0402a; } button.bg-tile.w-heaven { borde
   .bag-panel .sp-dial svg { width: 14px; height: 14px; }
   .bag-panel .sp-tab { font-size: 9px; } .bag-panel .sp-tab svg { width: 15px; height: 15px; }
   .bag-panel .sp-bub p { font-size: 11.5px; } .bag-panel .sp-bub small { font-size: 9px; }
+  .bag-panel .sp-act { font-size: 11.5px; padding: 5px 11px; }
 }
 @media (max-height: 520px) { .bag-panel .sp-dial { flex-basis: 26px; height: 26px; } .bag-panel .sp-tabs { height: 38px; border-radius: 0 0 17px 17px; } }
 /* 75차: 가로 휴대폰에서는 '착용 중' 칸을 납작하게 — 여분 장비 첫 줄까지 한눈에 */

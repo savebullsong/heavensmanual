@@ -6,6 +6,7 @@
  *
  * 가입: 사무실의 언더보스에게 (이번 생의 악행 BL_JOIN_EVIL 이상) · 조직원으로 들어와 지령을 해낼 때마다 오른다.
  * 지령: 가입한 뒤 게임 12일(현실 하루)에 한 번, 내가 있는 도시의 보스가 문자로 — 게임 이틀(현실 네 시간) 안에.
+ *   236차: 지령 하나를 내려 보내던 것 → 일감 둘~넷을 한 통에 적어 보낸다 (문자 안의 단추로 고른다 · ledger236.ts). 목록은 게임 하루(현실 두 시간)마다.
  *   표적 습격 · 가게 털기 · 가게 습격 · 상납금 수금 · 서류 가방 운반. 지령을 하는 동안은 대식자가 오지 않는다.
  *   해내면 통장으로 큰돈. 장부는 환생해도 남는다.
  *   234차: 범죄의 순간마다 고른다 — 조직원이라고 악행이 저절로 붙지 않는다 (덮치기 · 털기 · 습격 · 갈취를 고르면 그 범죄의 악행 한 번,
@@ -41,6 +42,8 @@ export interface BlOrder {
   cargo?: number; recv?: 'shop' | 'field'; b2?: number; bn2?: string;
   /** 235차 표적의 등급 (0 약함 · 1 보통 · 2 강함 · 3 부하를 거느림) */
   tier?: number;
+  /** 236차 목록에 적힌 보수 (그 값 그대로 — 해외 배송은 표값까지 셈한 값) */
+  pay?: number;
   /** 234차 범죄의 순간에 고른 것: force 덮침 · scare 겁만 · defend 겁이 안 먹혀 맞섬 · steal 훔침 · paid 값을 치름 · raid 습격 · warn 귀띔 · extort 갈취 · own 내 돈으로 */
   how?: 'force' | 'scare' | 'defend' | 'steal' | 'paid' | 'raid' | 'warn' | 'extort' | 'own';
 }
@@ -52,13 +55,19 @@ export interface BlState {
   /** 다음 지령이 오는 때 */
   next: number;
   order?: BlOrder;
+  /** 236차 문자로 온 일감 목록 (고르면 order가 된다) · on = 접속해 있던 초 · nudged = 재촉했나 */
+  offers?: { id: string; at: number; city: BlCity; list: BlOrder[]; on: number; nudged?: boolean };
+  /** 236차 연달아 흘려보낸 목록 수 */
+  ign?: number;
+  /** 236차 쉬는 동안의 회비 — amt 바트 · 보낸 도시 · on = 접속해 있던 초 · n = 찾아올 수금원 수 · warned = 재촉했나 */
+  dues?: { amt: number; city: BlCity; at: number; on: number; n?: number; warned?: boolean };
 }
 
 /** 가입에 필요한 이번 생의 악행 (먼저 치기 0.4 · 훔치기 0.6 · 강도 0.8 · 살해 2 — 한 사람을 세 번쯤 쓰러뜨린 손) */
 export const BL_JOIN_EVIL = 6;
 /** 게임 하루 = 현실 두 시간 (clock.ts GAME_SPEED 12) */
 export const GAME_DAY_MS = 864e5 / 12;
-export const BL_EVERY_MS = 12 * GAME_DAY_MS;
+export const BL_EVERY_MS = 12 * GAME_DAY_MS; // 235차까지의 지령 간격 (236차부터는 ledger236 BL_LIST_EVERY_MS)
 export const BL_DUE_MS = 2 * GAME_DAY_MS;
 /** 232차 해외 배송은 사흘 (현실 여섯 시간) */
 export const BL_DUE_ABROAD_MS = 3 * GAME_DAY_MS;
@@ -234,9 +243,9 @@ export const XBL: Record<Lang, TBL> = {
         '심부름이다. 사무실 → {area}의 {who}. 가방은 봉인돼 있어. 그대로 넘겨. {due}. {pay}.',
       ],
       abroad: [
-        '사무실에서 화물 상자 하나 받아서 {dest}(으)로 날라. 비행기표는 네 돈으로 사. 받을 사람은 도착하면 그쪽 보스가 알려 준다. {due} 안에. 보수 {pay} (표값 포함).',
-        '해외 일이다. 사무실의 상자를 {dest}까지. 공항 카운터에서 표 끊고, 세관에선 웃어. {due}. {pay}.',
-        '{dest} 쪽에서 물건을 기다린다. 사무실에서 받아 비행기로. 상자는 열지 마. {due} 안에 {pay}.',
+        '사무실에서 물건 하나 받아서 {dest}(으)로 날라. 비행기표는 네 돈으로 사. 받을 사람은 도착하면 그쪽 보스가 알려 준다. {due} 안에. 보수 {pay}.',
+        '해외 일이다. 사무실의 물건을 {dest}까지. 공항 카운터에서 표 끊고, 세관에선 웃어. {due}. {pay}.',
+        '{dest} 쪽에서 물건을 기다린다. 사무실에서 받아 비행기로. 열어 보지 마. {due} 안에 {pay}.',
       ],
     },
     smsTail: '— 검은 장부',
@@ -328,7 +337,7 @@ export const XBL: Record<Lang, TBL> = {
       raid: ['พลิก「{shop}」ที่{area} ให้ทุกคนข้างในนอนกับพื้น ภายใน{due} {pay}', 'ได้ยินว่า「{shop}」จ้างยาม ล้มยามไปด้วย {due} {pay}', '{area}「{shop}」 ทำให้ปิดร้านวันนี้ ทุกคนข้างใน ภายใน{due} {pay}'],
       collect: ['「{shop}」ที่{area} ส่วนของเดือนนี้ยังไม่เข้า เก็บมาส่งสำนักงาน {due} {pay}', 'คุยเรื่องบัญชีกับเจ้าของ「{shop}」 รับซองแล้วส่งสำนักงาน ภายใน{due} {pay}', '{area}「{shop}」 เก็บค่าคุ้มครอง สุภาพไว้ก่อน ไม่ได้ก็สุภาพน้อยลง {due} {pay}'],
       courier: ['รับกระเป๋าที่สำนักงานแล้วส่งให้{who}ที่{area} ห้ามเปิด {due} {pay}', 'กระเป๋าเอกสารหนึ่งใบ รับที่สำนักงาน ส่ง{area} {who} คนอื่นไม่ได้ ภายใน{due} {pay}', 'งานส่งของ สำนักงาน → {who}ที่{area} กระเป๋าปิดผนึกไว้ ส่งตามนั้น {due} {pay}'],
-      abroad: ['รับกล่องพัสดุที่สำนักงานแล้วบินไป{dest} ค่าตั๋วออกเอง คนรับบอสฝั่งนั้นจะบอกเมื่อถึง ภายใน{due} ค่าจ้าง {pay} (รวมค่าตั๋ว)', 'งานต่างประเทศ กล่องจากสำนักงานไปถึง{dest} ซื้อตั๋วที่เคาน์เตอร์สนามบิน ที่ศุลกากรก็ยิ้มไว้ {due} {pay}', 'ทาง{dest}รอของอยู่ รับที่สำนักงานแล้วไปทางเครื่องบิน ห้ามเปิดกล่อง ภายใน{due} {pay}'],
+      abroad: ['รับของที่สำนักงานแล้วบินไป{dest} ค่าตั๋วออกเอง คนรับบอสฝั่งนั้นจะบอกเมื่อถึง ภายใน{due} ค่าจ้าง {pay}', 'งานต่างประเทศ ของจากสำนักงานไปถึง{dest} ซื้อตั๋วที่เคาน์เตอร์สนามบิน ที่ศุลกากรก็ยิ้มไว้ {due} {pay}', 'ทาง{dest}รอของอยู่ รับที่สำนักงานแล้วไปทางเครื่องบิน ห้ามเปิดดู ภายใน{due} {pay}'],
     },
     smsTail: '— บัญชีดำ',
     okSms: ['ทำได้ดี โอน {pay} แล้ว ดูบัญชี', 'จดลงบัญชีแล้ว {pay} ครั้งหน้าก็แบบนี้', 'เรียบร้อยดี ส่ง {pay} แล้ว', 'บอสพอใจ {pay} ปิดปากไว้'],
@@ -419,7 +428,7 @@ export const XBL: Record<Lang, TBL> = {
       raid: ['Turn over “{shop}” in {area}. Everyone inside on the floor. Within {due}. {pay}.', 'Heard “{shop}” hired guards. Floor the guards too. {due}. {pay}.', '{area}, “{shop}”. Make them close early today. Everyone inside. Within {due}, {pay}.'],
       collect: ['“{shop}” in {area}. This month’s share hasn’t come in. Collect it, bring it to the office. {due}. {pay}.', 'Talk ledger with the owner of “{shop}”. Take the envelope to the office. Within {due}. {pay}.', '{area}, “{shop}”. Protection money. Politely — and if that fails, less politely. {due}. {pay}.'],
       courier: ['Pick up a case at the office and hand it to {who} in {area}. Don’t open it. {due}. {pay}.', 'One document case. From the office to {who}, {area}. Nobody else. Within {due}, {pay}.', 'Errand. Office → {who} in {area}. The case is sealed. Hand it over as is. {due}. {pay}.'],
-      abroad: ['Pick up a parcel at the office and fly it to {dest}. Buy your own ticket. The boss there will tell you the receiver when you land. Within {due}. Pay: {pay} (fare included).', 'Overseas job. The box from the office, all the way to {dest}. Get a ticket at the airport counter, and smile at customs. {due}. {pay}.', '{dest} is waiting for the goods. Office, then a plane. Don’t open the box. Within {due}, {pay}.'],
+      abroad: ['Pick up a package at the office and fly it to {dest}. Buy your own ticket. The boss there will tell you the receiver when you land. Within {due}. Pay: {pay}.', 'Overseas job. The package from the office, all the way to {dest}. Get a ticket at the airport counter, and smile at customs. {due}. {pay}.', '{dest} is waiting for the goods. Office, then a plane. Don’t open it. Within {due}, {pay}.'],
     },
     smsTail: '— the Black Ledger',
     okSms: ['Good work. {pay} is in. Check your bank.', 'Written in the ledger. {pay}. Keep it like this.', 'Clean job. {pay} sent.', 'The boss is pleased. {pay}. Keep your mouth shut.'],

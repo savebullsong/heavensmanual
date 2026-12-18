@@ -26,7 +26,7 @@ def _crescent(P, grip, d, up, side, metal, n=18):
 
 MELEE = ['pipe', 'hammer', 'knife', 'shovel', 'bat', 'hatchet', 'dagger', 'sword', 'needle', 'arming', 'umbrella', 'sickle', 'crowbar', 'wrench', 'machete', 'metalbat', 'saber', 'rapier', 'katana', 'whip', 'chainwhip', 'twinmoon', 'peel', 'picket', 'flagpole']   # 150차 반달 쌍검(두 손에 한 자루씩) · 반치의 밀판   # 80차 쇠사슬 채찍 · 35차 채찍 · 20차: arming = 한손검 · 26차 현실 무기
 TWO = ['sledge', 'fireaxe', 'greatsword', 'maul', 'boltcutter', 'spear']   # 35차 장창   # 16차 양손 무기 (heavy 동작) · 26차 볼트 커터
-ARMOR = ['helmet', 'cap', 'visor', 'ngob', 'ghutra', 'shayla', 'greathelm', 'hornhelm', 'skullhelm', 'maskhelm', 'crown', 'feathercap', 'skirt', 'jacket', 'vest', 'gloves', 'workpants', 'shinguard', 'boots', 'shield', 'mask', 'trench', 'firesuit', 'combatcoat', 'hauberk', 'platecoat']   # 40차: 긴 겉옷(무릎까지 덮는 큰 갑옷)   # 25차: 검은 마스크 (헬멧 자리)   # 20차: 왼팔의 둥근 방패
+ARMOR = ['helmet', 'cap', 'visor', 'ngob', 'ghutra', 'shayla', 'greathelm', 'hornhelm', 'skullhelm', 'maskhelm', 'crown', 'feathercap', 'jeonrip', 'skirt', 'jacket', 'vest', 'gloves', 'workpants', 'shinguard', 'boots', 'shield', 'mask', 'trench', 'firesuit', 'combatcoat', 'hauberk', 'platecoat', 'cheollik']   # 236차 서울 수문장 철릭 · 전립   # 40차: 긴 겉옷(무릎까지 덮는 큰 갑옷)   # 25차: 검은 마스크 (헬멧 자리)   # 20차: 왼팔의 둥근 방패
 WEAPONS = MELEE + ['pistol']
 RANGED_G = ['pistol', 'shotgun', 'bow', 'flamer', 'rifle']   # 25차: 화염방사기   # 쏘는 자세(g)로 드는 것
 
@@ -1204,6 +1204,32 @@ class Doll:
         upper = lambda co: ({'neck': smooth(co.z, 1.42 * s, 1.48 * s), 'spine': 1 - smooth(co.z, 1.42 * s, 1.48 * s)} if co.z > 1.08 * s else {'spine': smooth(co.z, .98 * s, 1.12 * s), 'hips': 1 - smooth(co.z, .98 * s, 1.12 * s)})
         def collar(P, mat, hi=1.49, r0=.096, r1=.086):
             limb(P, V(0, 0, 1.4), V(0, 0, hi), [(0, r0 * s * bw, r0 * .92 * s), (1, r1 * s * bw, r1 * .92 * s)], mat, None, segs=14, caps=(False, False))
+        if piece == 'cheollik':
+            # 236차 서울 수문장의 철릭: 발목 위까지 퍼지는 자락(허리 아래 잔주름) · 넓은 소매 · 흰 동정 · 흰 소맷부리 · 은빛 장식을 박은 검은 띠 · 오른쪽으로 비스듬히 여민 섶
+            #   물든 빛: 본색 = 철릭(붉은빛 · 푸른빛) · 쇠빛 = 흰 동정 · 소맷부리 · 띠 장식 · 어두운 빛 = 검은 띠
+            skw, rad = self.long_body(g, main, hem=.3, flare=1.45, grow=1.12, cuff=metal, sleeve_w=1.24)
+            P = Part(g + '.pleats')
+            for k in range(24):   # 잔주름: 허리에서 단까지 내려가며 조금씩 넓어지는 결
+                a = k / 24 * 2 * math.pi
+                def at(z, out, a=a):
+                    rx, ry = rad(z)
+                    return V(0, .005, z) + Vector((math.sin(a) * (rx * s * bw + .022 + out), -math.cos(a) * (ry * s + .026 + out), 0))
+                limb(P, at(.95, .002), at(.32, .008), [(0, .006 * s, .004 * s), (1, .013 * s, .006 * s)], main, None, segs=4)
+            ob = finish(P); bind(ob, self.arm, skw); self.add(g, ob)
+            P = Part(g + '.belt')
+            self.ring_band(P, 1.0, dark, lambda z: (.205, .158), h=.05, out=.012)
+            for k in range(16):   # 띠에 박은 은빛 장식
+                a = k / 16 * 2 * math.pi
+                c = V(0, .005, 1.0) + Vector((math.sin(a) * (.205 * s * bw + .022 + .02), -math.cos(a) * (.158 * s + .026 + .02), 0))
+                blob(P, c, (.011 * s, .008 * s, .013 * s), metal, None, segs=6, rings=4)
+            ob = finish(P); bind(ob, self.arm, lambda co: {'spine': .3, 'hips': .7}); self.add(g, ob)
+            P = Part(g + '.front')
+            collar(P, metal, 1.475, .1, .09)   # 흰 동정: 목을 두른 낮은 깃
+            p0, p1 = V(.06 * bw, fy - .004, 1.43), V(-.12 * bw, fy - .008, 1.1)
+            limb(P, p0, p1, [(0, .032 * s, .011 * s), (1, .026 * s, .01 * s)], main, None, segs=6)   # 섶 (본색 깃)
+            limb(P, p0 + Vector((0, -.008, .004)), p0 + (p1 - p0) * .42 + Vector((0, -.008, 0)), [(0, .012 * s, .006 * s), (1, .01 * s, .005 * s)], metal, None, segs=5)   # 깃 위의 흰 동정 줄
+            ob = finish(P); bind(ob, self.arm, upper); self.add(g, ob)
+            return
         if piece == 'trench':
             # 롱 코트: 무릎 아래까지, 허리띠와 버클, 넓은 깃(라펠), 두 줄 단추, 어깨 견장, 소매 끈
             skw, rad = self.long_body(g, main, hem=.42, flare=1.15, grow=1.12, cuff=dark)
@@ -1470,6 +1496,31 @@ class Doll:
             limb(P, V(-.09 * bw, -.13 * bw, 1.04), V(-.11 * bw, -.15 * bw, .9), [(0, .02 * s, .006 * s), (1, .016 * s, .005 * s)], dark, None, segs=4)   # 늘어진 끈
             ob = finish(P); bind(ob, self.arm, skirt_w); self.add(g, ob)
             return
+        if piece == 'jeonrip':   # 236차 서울 수문장의 전립: 검은 펠트 둥근 모정 · 가장자리가 살짝 처진 넓은 양태 · 모정 밑동의 끈(쇠빛 = 흰빛 · 푸른빛)과 뒤로 늘어진 두 자락 · 정수리를 덮는 붉은 상모(어두운 빛 = 붉은빛)
+            P = Part(g)
+            hc = V(0, -.005, 1.615)
+            up, fw = Vector((0, -1, 0)), Vector((1, 0, 0))
+            z0 = .058 * s
+            at = lambda dz, dy=.004: hc + Vector((0, dy * s, dz))
+            loft(P, [(at(z0 - .012 * s), up, fw, .119 * s, .129 * s), (at(z0 + .05 * s), up, fw, .113 * s, .122 * s), (at(z0 + .1 * s), up, fw, .096 * s, .103 * s),
+                     (at(z0 + .136 * s), up, fw, .064 * s, .068 * s), (at(z0 + .154 * s), up, fw, .02 * s, .021 * s)], main, None, segs=22, caps=(False, True))   # 모정
+            for dz, inner in ((0.0, .118), (-.009 * s, .118)):   # 양태: 위아래 두 겹 (두께 — 비스듬히 봐도 끊기지 않게)
+                loft(P, [(at(z0 + .006 * s + dz), up, fw, inner * s, (inner + .01) * s), (at(z0 + .004 * s + dz), up, fw, .19 * s, .2 * s),
+                         (at(z0 - .012 * s + dz), up, fw, .245 * s, .255 * s), (at(z0 - .03 * s + dz), up, fw, .262 * s, .272 * s)], main, None, segs=26, caps=(False, False))
+            limb(P, at(z0 + .008 * s), at(z0 + .042 * s), [(0, .123 * s, .133 * s), (1, .118 * s, .127 * s)], metal, None, segs=22, caps=(False, False))   # 끈
+            for sx in (1, -1):   # 뒤로 늘어진 끈 두 자락 (바람에 조금 벌어진다)
+                r0 = at(z0 + .02 * s, .13); r1 = r0 + Vector((sx * .04 * s, .07 * s, -.12 * s)); r2 = r1 + Vector((sx * .03 * s, .04 * s, -.12 * s))
+                limb(P, r0, r1, [(0, .024 * s, .006 * s), (1, .022 * s, .006 * s)], metal, None, segs=4)
+                limb(P, r1, r2, [(0, .022 * s, .006 * s), (1, .018 * s, .005 * s)], metal, None, segs=4)
+            top = at(z0 + .158 * s)
+            blob(P, top + Vector((0, 0, .008 * s)), (.036 * s, .036 * s, .03 * s), dark, None, segs=10, rings=6)   # 상모 꼭지 (멀리서도 붉은 점이 보이게)
+            for k in range(14):   # 상모 술: 꼭지에서 모정 위로 흘러내린 붉은 털
+                a = k / 14 * 2 * math.pi
+                e = at(z0 + .085 * s) + Vector((math.cos(a) * .088 * s, math.sin(a) * .094 * s, 0))
+                limb(P, top, top + (e - top) * .55 + Vector((0, 0, .012 * s)), [(0, .022 * s, .022 * s), (1, .019 * s, .019 * s)], dark, None, segs=5)
+                limb(P, top + (e - top) * .55 + Vector((0, 0, .012 * s)), e, [(0, .019 * s, .019 * s), (1, .008 * s, .008 * s)], dark, None, segs=5)
+            ob = finish(P); self.scale_head(ob); bind(ob, self.arm, lambda co: {'head': 1.0}, subsurf=0); self.add(g, ob)
+            return
         if piece in ('cap', 'visor', 'ngob'):   # 43차: 서울·방콕 시민을 가르는 모자 — 야구 모자 · 선캡 · 응옵(밀짚 삿갓)
             P = Part(g)
             hc = V(0, -.005, 1.615)
@@ -1517,7 +1568,7 @@ class Doll:
                 limb(P, hc + Vector((sx * .088 * s, -.06 * s, -.02 * s)), hc + Vector((sx * .104 * s, .0, .012 * s)), [(0, .007, .007), (1, .006, .006)], black, None, segs=4)
             ob = finish(P); self.scale_head(ob); bind(ob, self.arm, lambda co: {'head': 1.0}); self.add(g, ob)
             return
-        if piece in ('trench', 'firesuit', 'combatcoat', 'hauberk', 'platecoat'):
+        if piece in ('trench', 'firesuit', 'combatcoat', 'hauberk', 'platecoat', 'cheollik'):
             self.long_armor(g, piece, main, dark, metal)
             return
         if piece in ('jacket', 'vest'):

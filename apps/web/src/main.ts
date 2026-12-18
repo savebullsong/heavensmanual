@@ -8,11 +8,12 @@ import { X187 } from './i187.ts'; // 187차 뉴욕 유니언스퀘어
 import { X230, DX_BOAT_FARE, type DxRole, type DxDockId } from './i230.ts'; // 230차 두바이
 import { X231 } from './i231.ts'; // 231차 주먹
 import { XBL2, BL_AB_ODDS } from './ledger232.ts'; // 232차 해외 배송
+import { X236, BL_LIST_P, BL_LIST_ON_SEC, BL_LIST_STALE_MS, BL_LIST_EVERY_MS, BL_LIST_RETRY_MS, BL_IGN_DUES, BL_DUES_MUL, BL_DUES_ON_SEC, BL_DUES_TAKE, BL_DUES_BEAT, BL_DUES_BACK_SEC, BL_DUES_SLAP, BL_AB_X, BL_AB_BASE, BL_NUM } from './ledger236.ts'; // 236차 일감 목록 · 회비 · 수금원
 import { X232 } from './i232.ts'; // 232차 가방 나누기
 import { X233, type FaithKind } from './i233.ts'; // 233차 이름의 핏빛 · 봉사
 import { X234, BL_CARGO_MUL, BL_RECV_SHOP, BL_SHOP_BETRAY, BL_SCARE_P, BL_SCARE_PAY, BL_WARN_PAY, BL_BUY_COST, BL_OWN_COST, BL_ALLY_P, BL_ALLY_GAP_MIN, type JusCity } from './i234.ts'; // 234차 속죄 · 정의 · 장부회의 선택
 import { BL_HIT_P, BL_HIT_MUL, BL_COURIER_AMB, BL_RANK_MUL } from './ledger231.ts'; // 235차 표적 등급 · 운반 매복 · 계급 배수
-import { XBL, BL_JOIN_EVIL, BL_EVERY_MS, BL_DUE_MS, BL_DUE_ABROAD_MS, BL_FIRST_MS, BL_CRIME, BL_STEAL_MUL, BL_HUNT_MIN, BL_HUNT_N, BL_ROLES, BL_CONTACTS, blPay, blRankOf, type BlKind, type BlCity, type BlOrder } from './ledger231.ts'; // 231차 검은 장부회
+import { XBL, BL_JOIN_EVIL, BL_DUE_MS, BL_DUE_ABROAD_MS, BL_FIRST_MS, BL_CRIME, BL_STEAL_MUL, BL_HUNT_MIN, BL_HUNT_N, BL_ROLES, BL_CONTACTS, blPay, blRankOf, type BlKind, type BlCity, type BlOrder } from './ledger231.ts'; // 231차 검은 장부회
 import { X188 } from './i188.ts'; // 188차 파리 집 · 지붕 밑 방
 import { X165 } from './i165.ts'; // 165차 택시 기사 · 난간 너머
 import { locustOn } from './locust164.ts'; // 164차 사막메뚜기
@@ -2066,6 +2067,8 @@ const hooks: WorldHooks = {
   mafiaOnMe: () => blAllyCall(), // 234차 장부회 식구
   redName: () => isRedName(), // 234차 도시의 정의
   jusSeen: (tag) => jusSeen(tag), // 235차 마주쳤다
+  blDuesMeet: () => { void blDuesTalk(); }, // 236차 수금원이 곁에 닿았다
+  blDuesBeaten: () => blDuesBeaten(), // 236차 버텨서 수금원을 눕혔다
   blContact: () => { void blContactTalk(); },
   outOfShots() { // 231차: 쏘다가 다 떨어졌다 — 활 · 총을 내리고 주먹으로
     world?.setGear(gear()); renderAmmo();
@@ -8469,18 +8472,26 @@ function restWhenInside(tries = 0) {
   if (tries < 60) setTimeout(() => restWhenInside(tries + 1), 400);
 }
 /** 문자 한 통 (휴대전화 문자 탭에 남고, 화면 위에 잠깐) */
-function smsIn(from: string, body: string, at = Date.now(), quiet = false) {
+function smsIn(from: string, body: string, at = Date.now(), quiet = false, opt: { blo?: string; bld?: number; toast?: string } = {}) {
   const ph = (state.phone ??= {});
-  (ph.texts ??= []).push({ from, body, at });
+  (ph.texts ??= []).push({ from, body, at, ...(opt.blo ? { blo: opt.blo } : {}), ...(opt.bld ? { bld: opt.bld } : {}) }); // 236차: 문자 안의 단추 (장부회 일감 목록 · 회비)
   ph.texts.sort((a, b) => a.at - b.at); // 170차 후속: 지난 일(해고 문자)은 그때 시각으로
   if (ph.texts.length > 60) ph.texts.splice(0, ph.texts.length - 60);
   save(state);
   phoneReload?.();
   if (quiet) return;
   const L0 = t(), open = !!document.querySelector('.sp-wrap') && phoneTab === 'text' && phoneThread === 'n:' + (L0.phoneWho[from as keyof typeof L0.phoneWho] ?? from);
-  if (!open) toast(`📱 ${from} · ${body}`); // 170차 후속: 그 대화를 보고 있으면 말풍선만 (같은 말을 두 번 띄우지 않는다)
+  if (!open) toast(`📱 ${from} · ${opt.toast ?? body}`); // 170차 후속: 그 대화를 보고 있으면 말풍선만 (같은 말을 두 번 띄우지 않는다) · 236차: 긴 목록은 짧은 알림으로
   sfx.chime();
   renderHud();
+}
+/** 236차 내가 보낸 문자 (그 상대와의 대화 오른쪽에) */
+function smsOut(to: string, body: string) {
+  const ph = (state.phone ??= {});
+  (ph.texts ??= []).push({ from: to, body, at: Date.now(), seen: true, out: true });
+  if (ph.texts.length > 60) ph.texts.splice(0, ph.texts.length - 60);
+  save(state);
+  phoneReload?.();
 }
 // ── 170차 후속 일자리 규칙: 근무 안내 · 문자로 휴가 알리기 · 오래 안 나오면 해고 · 나라를 옮기면 · 죽으면 퇴사 (남은 급여는 그 나라 통장으로)
 const DAY_MS = 864e5;
@@ -9597,6 +9608,7 @@ async function mafiaTalk() {
       if (o?.got && (o.kind === 'steal' || o.kind === 'collect')) opts.push(['deliver', withItem(X.optDeliver, o.got)]);
       if (o?.kind === 'courier' && !o.picked) opts.push(['pick', X.optPick]);
       if (o?.kind === 'abroad' && !o.picked) opts.push(['cargo', XBL2[lang()].optCargo]); // 232차 해외 배송
+      if (bl.dues) opts.push(['dues', X236[lang()].officeDues.replace('{amt}', cashText(bl.dues.amt, bl.dues.city))]); // 236차 회비 (사무실에서도)
       opts.push(['order', X.optOrder], ['leave', X.optLeave]);
     }
     opts.push(['bye', L.mafiaOptBye]);
@@ -9618,8 +9630,9 @@ async function mafiaTalk() {
       for (const line of X.joinDone) { await dlg.say(line); if (dlg.cancelled) break; }
       break;
     }
+    if (id === 'dues') { if (blDuesPay(true)) { await dlg.say(pick(X236[lang()].duesPaid)); } continue; } // 236차
     if (id === 'order') {
-      if (!o) { await dlg.say(pick(X.noOrder)); continue; }
+      if (!o) { await dlg.say(bl?.dues ? X236[lang()].duesOffice : bl?.offers ? X236[lang()].seeText : pick(X.noOrder)); continue; } // 236차 목록은 문자에 · 회비가 먼저
       await dlg.say(X.orderRecap.replace('{what}', blWhat(o)).replace('{left}', blLeft(o)));
       continue;
     }
@@ -9693,49 +9706,209 @@ function blWhat(o: BlOrder) {
   const what = o.kind === 'hit' ? X.roles[(o.t?.r ?? 0) % BL_ROLES] : o.kind === 'courier' ? (o.picked ? X.contacts[(o.t?.r ?? 0) % BL_CONTACTS] : X.optPick) : `「${o.bn ?? ''}」`;
   return `${X.kind[o.kind]} · ${what} · ${area}${o.got ? ` · ${o.got}` : ''}`;
 }
-/** 지령 문자를 보낸다 (내가 있는 도시의 보스) — 거리에 있을 때만 */
+/** 236차 일감 하나를 만든다 (그 구역 · 도시의 표적 · 가게 · 행선지) — 만들 수 없으면 null */
+function blMake(kind: BlKind, w: WorldScene, city: BlCity, rank: number, used: Set<string>): BlOrder | null {
+  const zid = w.zone.id, now = Date.now();
+  const o: BlOrder = { id: Math.random().toString(36).slice(2, 9), kind, city, zid, at: now, until: now + (kind === 'abroad' ? BL_DUE_ABROAD_MS : BL_DUE_MS) };
+  if (kind === 'abroad') {
+    const to = FLIGHTS.filter((f) => f.from === city && f.to !== city && blCities.includes(f.to as BlCity) && !used.has('ab:' + f.to)); // 232차 해외 배송: 여기서 떠나는 편이 있는 도시로
+    if (!to.length) return null;
+    const f = to[Math.floor(Math.random() * to.length)];
+    used.add('ab:' + f.to);
+    o.to = f.to as BlCity; o.fare = Math.round(f.price); o.cargo = Math.floor(Math.random() * BL_CARGO_MUL.length); // 234차: 화물마다 값이 조금씩 다르다
+    // 236차: 왕복 표값 × 흔들리는 배수 + 조금 (표값을 그대로 얹던 것 — 늘 남는 장사였다). 대개 조금 남고, 다섯에 하나쯤은 밑진다
+    const back = FLIGHTS.find((g) => g.from === f.to && g.to === city)?.price ?? f.price, x = BL_AB_X[0] + (BL_AB_X[1] - BL_AB_X[0]) * ((Math.random() + Math.random()) / 2);
+    const cityMul = (DONATE_LOCAL[city as City] ?? DONATE_UNIT_BKK) / DONATE_UNIT_BKK;
+    o.pay = Math.round(((f.price + back) * x + BL_AB_BASE * (BL_CARGO_MUL[o.cargo] ?? 1) * (BL_RANK_MUL[rank] ?? 1) * Math.sqrt(cityMul)) / 100) * 100; // 얹는 몫은 물가의 제곱근만큼 (비싼 도시에서 늘 남는 장사가 되지 않게)
+    return o;
+  }
+  if (kind === 'hit' || kind === 'courier') {
+    const sp = w.blSpot();
+    if (!sp) return null;
+    o.t = { r: Math.floor(Math.random() * (kind === 'hit' ? BL_ROLES : BL_CONTACTS)), i: sp[0], j: sp[1] };
+    if (used.has(`${kind}:${o.t.r}`)) o.t.r = (o.t.r + 1) % (kind === 'hit' ? BL_ROLES : BL_CONTACTS); // 한 목록에 같은 사람이 둘 나오지 않게
+    used.add(`${kind}:${o.t.r}`);
+    if (kind === 'hit') { const r = Math.random(); let a = 0; o.tier = 3; for (let q = 0; q < BL_HIT_P.length; q++) { a += BL_HIT_P[q]; if (r < a) { o.tier = q; break; } } } // 235차 표적의 등급
+  } else {
+    const pool = (kind === 'steal' ? w.blShops('steal') : w.blShops('shop')).filter((x) => !used.has('b:' + x.k));
+    if (!pool.length) return null;
+    const pk = pool[Math.floor(Math.random() * pool.length)];
+    used.add('b:' + pk.k);
+    o.b = pk.k; o.bn = pk.name;
+  }
+  o.pay = blPayOf(o, rank);
+  return o;
+}
+/** 236차 일감 한 줄 (지령 문자 그대로 — 보수 · 기한 · 표적의 등급까지) */
+function blLine(o: BlOrder) {
+  const X = XBL[lang()], zid = o.zid;
+  const who = o.t ? (o.kind === 'hit' ? X.roles[o.t.r % BL_ROLES] : X.contacts[o.t.r % BL_CONTACTS]) : '';
+  const body = pick(X.sms[o.kind]).replace('{area}', t().zones[zid] ?? zid).replace('{who}이(가)', who + iGa(who)).replace('{who}', who).replace('{shop}을(를)', (o.bn ?? '') + eulReul(o.bn ?? '')).replace('{shop}이(가)', (o.bn ?? '') + iGa(o.bn ?? '')).replace('{shop}', o.bn ?? '')
+    .replace('{dest}(으)로', o.to ? X.city[o.to] + roOf(X.city[o.to]) : '').replace('{dest}', o.to ? X.city[o.to] : '')
+    .replace('{due}', X.hours.replace('{h}', String(Math.round((o.until - o.at) / 3600e3)))).replace('{pay}', cashText(blShown(o), o.city));
+  const tierLine = o.kind === 'hit' ? X234[lang()].hitTier[o.tier ?? 1] ?? '' : ''; // 235차 표적의 등급 한 줄
+  const line = `${body}${tierLine ? ` ${tierLine}` : ''}`;
+  return lang() === 'en' ? line.replace(/(^|[.!?] )([a-z])/g, (_, a: string, c: string) => a + c.toUpperCase()) : line; // 영어: 문장 첫 글자
+}
+/** 236차 일감 목록을 문자로 보낸다 (내가 있는 도시의 보스) — 거리에 있을 때만. 둘~넷, 되도록 종류가 겹치지 않게 */
 function blIssue(): boolean {
   const b = state.bl, w = world;
   if (!b || !w || w.zone.interior || w.zone.hell || w.realm !== 'real' || realm() !== 'real' || scene !== 'world') return false;
   const city = cityOfZone(w.zone) as BlCity;
   if (!blCities.includes(city)) return false;
-  const X = XBL[lang()], zid = w.zone.id;
-  const steal = w.blShops('steal'), shops = w.blShops('shop');
+  const Y = X236[lang()];
   const deck: BlKind[] = [];
   const add = (k: BlKind, n: number) => { for (let q = 0; q < n; q++) deck.push(k); };
-  add('hit', 3); add('courier', 2);
-  const abroadTo = FLIGHTS.filter((f) => f.from === city && f.to !== city && blCities.includes(f.to as BlCity)); // 232차 해외 배송: 여기서 떠나는 편이 있는 도시로
-  if (abroadTo.length) add('abroad', 2);
-  if (steal.length) add('steal', 2);
-  if (shops.length) { add('raid', 2); add('collect', 2); }
-  const kind = deck[Math.floor(Math.random() * deck.length)];
-  const now = Date.now();
-  const o: BlOrder = { id: Math.random().toString(36).slice(2, 9), kind, city, zid, at: now, until: now + (kind === 'abroad' ? BL_DUE_ABROAD_MS : BL_DUE_MS) };
-  if (kind === 'abroad') {
-    const f = abroadTo[Math.floor(Math.random() * abroadTo.length)];
-    o.to = f.to as BlCity; o.fare = Math.round(f.price); o.cargo = Math.floor(Math.random() * BL_CARGO_MUL.length); // 234차: 화물마다 값이 조금씩 다르다
-  } else if (kind === 'hit' || kind === 'courier') {
-    const sp = w.blSpot();
-    if (!sp) return false;
-    o.t = { r: Math.floor(Math.random() * (kind === 'hit' ? BL_ROLES : BL_CONTACTS)), i: sp[0], j: sp[1] };
-    if (kind === 'hit') { const r = Math.random(); let a = 0; o.tier = 3; for (let q = 0; q < BL_HIT_P.length; q++) { a += BL_HIT_P[q]; if (r < a) { o.tier = q; break; } } } // 235차 표적의 등급
-  } else {
-    const pool = kind === 'steal' ? steal : shops, pk = pool[Math.floor(Math.random() * pool.length)];
-    o.b = pk.k; o.bn = pk.name;
+  add('hit', 3); add('courier', 2); add('abroad', 2); add('steal', 2); add('raid', 2); add('collect', 2);
+  const r = Math.random(), want = r < BL_LIST_P[0] ? 2 : r < BL_LIST_P[0] + BL_LIST_P[1] ? 3 : 4;
+  const used = new Set<string>(), list: BlOrder[] = [];
+  for (let tries = 0; tries < 24 && list.length < want; tries++) {
+    const left = deck.filter((k) => !list.some((x) => x.kind === k) || tries > 12); // 앞쪽은 종류가 겹치지 않게 · 모자라면 겹쳐도
+    if (!left.length) break;
+    const o = blMake(left[Math.floor(Math.random() * left.length)], w, city, b.rank, used);
+    if (o) list.push(o);
   }
-  b.order = o; b.next = now + BL_EVERY_MS;
+  if (!list.length) return false;
+  const now = Date.now(), id = Math.random().toString(36).slice(2, 9);
+  b.offers = { id, at: now, city, list, on: 0 }; b.next = now + BL_LIST_EVERY_MS;
   save(state);
-  const who = o.t ? (kind === 'hit' ? X.roles[o.t.r] : X.contacts[o.t.r]) : '';
-  const body = pick(X.sms[kind]).replace('{area}', t().zones[zid] ?? zid).replace('{who}이(가)', who + iGa(who)).replace('{who}', who).replace('{shop}을(를)', (o.bn ?? '') + eulReul(o.bn ?? '')).replace('{shop}이(가)', (o.bn ?? '') + iGa(o.bn ?? '')).replace('{shop}', o.bn ?? '')
-    .replace('{dest}(으)로', o.to ? X.city[o.to] + roOf(X.city[o.to]) : '').replace('{dest}', o.to ? X.city[o.to] : '')
-    .replace('{due}', X.hours.replace('{h}', String(Math.round((o.until - o.at) / 3600e3)))).replace('{pay}', cashText(blPayOf(o, b.rank) + (o.fare ?? 0), city));
-  const tierLine = kind === 'hit' ? X234[lang()].hitTier[o.tier ?? 1] ?? '' : ''; // 235차 표적의 등급 한 줄
-  smsIn(blFrom(city), `${lang() === 'en' ? body.replace(/(^|[.!?] )([a-z])/g, (_, a: string, c: string) => a + c.toUpperCase()) : body}${tierLine ? ` ${tierLine}` : ''} ${X.smsTail}`); // 영어: 문장 첫 글자 (‘the silver-rimmed…’로 시작하던 것)
-  blApplied = null;
+  const body = `${pick(Y.listIntro)}\n\n${list.map((o, k) => `${BL_NUM[k]} ${blLine(o)}`).join('\n\n')}\n\n${XBL[lang()].smsTail}`;
+  smsIn(blFrom(city), body, Date.now(), false, { blo: id, toast: Y.listToast.replace('{n}', String(list.length)) });
   return true;
+}
+/** 236차 보여 주는 보수 (예전 해외 배송 지령은 표값을 얹었다) */
+function blShown(o: BlOrder) { return o.pay !== undefined ? o.pay : blPayOf(o, state.bl?.rank ?? 0) + (o.fare ?? 0); }
+/** 236차 목록에서 하나를 맡는다: 내 답장 → 보스가 짧게 받는다 · 지령이 된다 */
+function blAccept(k: number): boolean {
+  const b = state.bl, of = b?.offers, o = of?.list[k];
+  if (!b || !of || !o || b.order) return false;
+  const Y = X236[lang()], now = Date.now(), due = o.until - o.at, from = blFrom(of.city);
+  o.at = now; o.until = now + due;
+  b.order = o; delete b.offers; b.ign = 0; b.next = Math.max(b.next, now + BL_LIST_EVERY_MS);
+  save(state);
+  smsOut(from, pick(Y.reply).replace('{n}', BL_NUM[k]));
+  setTimeout(() => smsIn(from, pick(Y.ack[o.kind])), 1400 + Math.random() * 1200);
+  blApplied = null;
+  renderHud();
+  return true;
+}
+/** 236차 장부회 문자 안의 단추: 아직 고르지 않은 일감 목록 → '① 맡기' … · 아직 안 낸 회비 → '회비 보내기' (지난 문자에는 단추가 없다) */
+function blTextActs(m: { blo?: string; bld?: number }): HTMLElement | null {
+  const b = state.bl, Y = X236[lang()];
+  const row = () => { const r = document.createElement('div'); r.className = 'sp-acts'; return r; };
+  if (m.blo && b?.offers?.id === m.blo && !b.order) {
+    const r = row();
+    b.offers.list.forEach((_, k) => {
+      const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'sp-act'; bt.textContent = Y.take.replace('{n}', BL_NUM[k]);
+      bt.onclick = () => { if (blAccept(k)) phoneReload?.(); };
+      r.appendChild(bt);
+    });
+    return r;
+  }
+  if (m.bld && b?.dues && b.dues.at === m.bld) {
+    const r = row(), d = b.dues;
+    const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'sp-act dues'; bt.textContent = Y.duesBtn.replace('{amt}', cashText(d.amt, d.city));
+    bt.onclick = () => { if (blDuesPay()) phoneReload?.(); };
+    r.appendChild(bt);
+    return r;
+  }
+  return null;
+}
+/** 236차 접속해 있는 동안의 일감 목록 · 흘려보내기 · 회비 (2초마다) */
+function blListTick(now: number) {
+  const b = state.bl;
+  if (!b) return;
+  const Y = X236[lang()], on = document.visibilityState === 'visible' && realm() === 'real' && scene === 'world'; // 화면을 보며 현실에 있는 동안만 셈한다
+  const of = b.offers;
+  if (of) {
+    if (now - of.at > BL_LIST_STALE_MS && of.on < BL_LIST_ON_SEC) { delete b.offers; b.next = now + 60e3; save(state); phoneReload?.(); return; } // 오래 비운 사이 묵은 목록 — 셈하지 않는다
+    if (!on) return;
+    of.on += 2;
+    if (!of.nudged && of.on >= BL_LIST_ON_SEC / 2) { of.nudged = true; save(state); smsIn(blFrom(of.city), pick(Y.nudge)); return; }
+    if (of.on < BL_LIST_ON_SEC) { if (of.on % 30 === 0) save(state); return; }
+    // 흘려보냈다
+    const from = blFrom(of.city);
+    delete b.offers; b.ign = (b.ign ?? 0) + 1; b.next = now + BL_LIST_RETRY_MS;
+    if (b.ign >= BL_IGN_DUES) { blDuesAsk(of.city); return; }
+    save(state);
+    smsIn(from, pick(b.ign >= 2 ? Y.ign2 : Y.ign1));
+    return;
+  }
+  const d = b.dues;
+  if (d) {
+    if (!on) return;
+    d.on += 2;
+    if (!d.warned && d.on >= BL_DUES_ON_SEC / 2) { d.warned = true; save(state); smsIn(blFrom(d.city), pick(Y.duesRemind).replace('{amt}', cashText(d.amt, d.city))); return; }
+    if (d.on % 30 === 0) save(state);
+    if (d.on >= BL_DUES_ON_SEC && world && !busy && !dlg.isOpen && now - blDuesTry > 20e3) { blDuesTry = now; world.blDuesCome(d.n ?? 2); } // 거리에 있을 때 수금원이 찾아온다 (방 · 지옥이면 다음에)
+    return;
+  }
+  if (b.next - now > BL_LIST_EVERY_MS) b.next = now + BL_LIST_EVERY_MS; // 235차까지의 다음 지령(현실 하루 뒤)을 이어받은 이도 두 시간 안에 첫 목록을
+  if (!b.order && now >= b.next) { if (!blIssue()) b.next = Math.max(b.next, now + 30e3); }
+}
+let blDuesTry = 0;
+/** 236차 쉬는 동안의 회비를 문자로 — 그 도시 · 내 계급의 수금 보수 × 0.6 */
+function blDuesAsk(city: BlCity) {
+  const b = state.bl;
+  if (!b) return;
+  const Y = X236[lang()], cityMul = (DONATE_LOCAL[city as City] ?? DONATE_UNIT_BKK) / DONATE_UNIT_BKK;
+  const amt = Math.round((blPay('collect', 0) * (BL_RANK_MUL[b.rank] ?? 1) * cityMul * BL_DUES_MUL) / 100) * 100, at = Date.now();
+  b.dues = { amt, city, at, on: 0 };
+  save(state);
+  smsIn(blFrom(city), pick(Y.duesAsk).replace('{amt}', cashText(amt, city)), at, false, { bld: at });
+}
+/** 236차 회비를 보낸다 (그 도시 은행 → 모자라면 지갑) */
+function blDuesPay(inPerson = false): boolean {
+  const b = state.bl, d = b?.dues;
+  if (!b || !d) return false;
+  const Y = X236[lang()], bc = bankCityOf(d.city);
+  syncBank(state);
+  const inBank = bc === state.bankAt ? state.bank ?? 0 : state.banks?.[bc] ?? 0, wal = Math.floor(state.wallet ?? 0);
+  if (inBank + wal < d.amt) { toast(Y.duesPoor.replace('{amt}', cashText(d.amt, d.city)), 'evil'); return false; }
+  const fromBank = Math.min(inBank, d.amt);
+  if (fromBank > 0) { if (bc === state.bankAt) state.bank = inBank - fromBank; else state.banks![bc] = inBank - fromBank; }
+  if (d.amt - fromBank > 0) state.wallet = wal - (d.amt - fromBank);
+  ecoLog('spend', 'ledger', d.amt);
+  const from = blFrom(d.city), amt = d.amt;
+  delete b.dues; b.ign = 0; b.next = Date.now() + BL_LIST_RETRY_MS;
+  save(state); renderHud();
+  toast(Y.duesPaidToast.replace('{amt}', cashText(amt, d.city)), 'good');
+  if (!inPerson) setTimeout(() => smsIn(from, pick(Y.duesPaid)), 1600); // 사무실에서 냈으면 그 자리에서 말로 (문자로 또 받지 않는다)
+  return true;
+}
+/** 236차 수금원이 곁에 왔다: 지갑을 내민다(회비 × 2 · 빈 지갑이면 한 대) · 버틴다(싸움) */
+async function blDuesTalk() {
+  const b = state.bl, d = b?.dues;
+  if (!b || !d) { world?.blDuesLeave(); return; }
+  if (busy || dlg.isOpen) { setTimeout(() => void blDuesTalk(), 2000); return; } // 다른 대화 중이면 곁에서 기다린다
+  const Y = X236[lang()];
+  busy = true;
+  dlg.open({ name: Y.duesTag });
+  await dlg.say(pick(Y.duesMeet));
+  const c = dlg.cancelled ? 0 : await dlg.choose([Y.duesGive, Y.duesResist]);
+  if (c === 1) { d.n = 3; d.on = Math.max(0, BL_DUES_ON_SEC - BL_DUES_BACK_SEC); save(state); await dlg.say(pick(Y.duesFight)); endTalk(); world?.blDuesFight(); return; } // 버텼다 — 달아나거나 쓰러져도 10분 뒤 셋이 다시 온다
+  const want = Math.round(d.amt * BL_DUES_TAKE), wal = Math.floor(state.wallet ?? 0), take = Math.min(wal, want);
+  if (take > 0) { state.wallet = wal - take; ecoLog('spend', 'ledger', take); }
+  await dlg.say((take >= want ? Y.duesTook : take > 0 ? Y.duesTookPart : Y.duesEmpty).replace('{amt}', moneyText(take)));
+  if (take <= 0) world?.blDuesSlap(BL_DUES_SLAP);
+  if (!dlg.cancelled) await dlg.say(pick(Y.duesBye));
+  delete b.dues; b.ign = 0; b.next = Date.now() + BL_LIST_RETRY_MS;
+  save(state); renderHud();
+  if (take > 0) toast(Y.duesToast.replace('{amt}', moneyText(take)), 'evil', 5000);
+  endTalk();
+  world?.blDuesLeave();
+}
+/** 236차 버텨서 수금원을 모두 눕혔다: 회비가 오르고 · 10분 뒤 셋이 온다 */
+function blDuesBeaten() {
+  const d = state.bl?.dues;
+  if (!d) return;
+  d.amt = Math.round((d.amt * BL_DUES_BEAT) / 100) * 100; d.n = 3; d.on = Math.max(0, BL_DUES_ON_SEC - BL_DUES_BACK_SEC);
+  save(state);
+  setTimeout(() => smsIn(blFrom(d.city), X236[lang()].duesBeat.replace('{amt}', cashText(d.amt, d.city))), 2500);
 }
 /** 234차 지령 값: 해외 배송은 화물마다 조금씩 다르다 */
 function blPayOf(o: BlOrder, rank: number) {
+  if (o.pay !== undefined) return o.pay; // 236차: 목록에 적힌 값 그대로
   // 235차: 방콕 값 × 표적 등급 · 화물 × 계급 × 그 도시 물가 (면죄부 값과 같은 배수 — 도시를 옮겨 면죄를 싸게 하는 길은 일부러 남긴다)
   const tier = o.kind === 'hit' ? BL_HIT_MUL[o.tier ?? 1] ?? 1 : 1, cargo = o.kind === 'abroad' && o.cargo !== undefined ? BL_CARGO_MUL[o.cargo] ?? 1 : 1;
   const city = (DONATE_LOCAL[o.city as City] ?? DONATE_UNIT_BKK) / DONATE_UNIT_BKK;
@@ -9745,7 +9918,7 @@ function blPayOf(o: BlOrder, rank: number) {
 function blSuccess(mul = 1, sms?: string[]) {
   const b = state.bl, o = b?.order;
   if (!b || !o) return;
-  const X = XBL[lang()], pay = Math.round((blPayOf(o, b.rank) * mul) / 100) * 100 + (o.fare ?? 0); // 232차: 해외 배송은 비행기표 값까지
+  const X = XBL[lang()], pay = Math.round((blPayOf(o, b.rank) * mul) / 100) * 100 + (o.pay === undefined ? o.fare ?? 0 : 0); // 232차: 해외 배송은 비행기표 값까지 (236차 목록의 값은 이미 셈했다)
   bankPut(bankCityOf(o.city), pay); ecoLog('earn', 'ledger', pay);
   delete b.order; b.ok++;
   if ((o.kind === 'hit' && (o.how === 'force' || o.how === undefined)) || (o.kind === 'raid' && o.how === 'raid')) recordDeed(BL_CRIME[o.kind]); // 덮쳤다 · 습격했다 — 그 범죄 한 번
@@ -9790,7 +9963,7 @@ function blApply() {
 function blTick() {
   const b = state.bl, now = Date.now();
   if (b?.order && now > b.order.until) blFail(false);
-  if (b && !b.order && now >= b.next) { if (!blIssue()) b.next = Math.max(b.next, now + 30e3); }
+  blListTick(now); // 236차 일감 목록 · 흘려보내기 · 회비
   const h = state.blHunt;
   if (h && now >= h.next && world && !world.zone.interior && realm() === 'real' && scene === 'world') {
     const n = BL_HUNT_N[0] + Math.floor(Math.random() * (BL_HUNT_N[1] - BL_HUNT_N[0] + 1));
@@ -20524,7 +20697,7 @@ function renderSoul() {
     const add = (lab: string, val: string, tip?: string, cls = '') => { const row = document.createElement('div'); row.className = `stat-row soft ${cls}`; row.innerHTML = '<b></b><em></em>'; row.querySelector('b')!.textContent = lab; row.querySelector('em')!.textContent = val; if (tip) row.title = tip; kd.appendChild(row); };
     add(X.recClimb, r.climb ? X.recClimbVal.replace('{a}', String(r.climb.a)).replace('{b}', String(r.climb.b)).replace('{n}', String(r.climb.n)) : X.recClimbNone, X.recTip, 'rec-row');
     add(X.recCrusade, r.crusade ? X.recCrusadeVal.replace('{n}', String(r.crusade)) : X.recCrusadeNone, X.recTip, 'rec-row');
-    if (state.bl) { const B = XBL[lang()], o = state.bl.order; add(B.status.replace('{society}', B.society).replace('{rank}', B.ranks[state.bl.rank] ?? B.ranks[0]), o ? `${blWhat(o)} · ${blLeft(o)}` : B.statusNone, undefined, 'rec-row'); } // 231차 검은 장부회
+    if (state.bl) { const B = XBL[lang()], o = state.bl.order; add(B.status.replace('{society}', B.society).replace('{rank}', B.ranks[state.bl.rank] ?? B.ranks[0]), o ? `${blWhat(o)} · ${blLeft(o)}` : state.bl.dues ? X236[lang()].statusDues.replace('{amt}', cashText(state.bl.dues.amt, state.bl.dues.city)) : state.bl.offers ? X236[lang()].statusList.replace('{n}', String(state.bl.offers.list.length)) : B.statusNone, undefined, 'rec-row'); } // 231차 검은 장부회 · 236차 목록 · 회비
     if ((state.rest ?? 0) > 0) add(X.restRow, `+${Math.round(state.rest ?? 0).toLocaleString()}`, X.restBack.replace('{n}', Math.round(state.rest ?? 0).toLocaleString()));
     if (inHell()) add(X.weekRow, X.weekVal.replace('{list}', weekFloors(OPEN_FLOORS).join(' · ')), X.weekHere[0]);
     const fb = document.createElement('button'); fb.className = 'soul-forge'; const fl = forgeLeft();
@@ -22307,9 +22480,9 @@ function phonePanel(): HTMLElement {
     // 124차 문자 탭: 진짜 휴대전화처럼 — 대화 목록(상대마다 한 줄 · 마지막 문자 · 시각 · 안 읽은 표시) → 누르면 그 상대와의 대화만.
     //   가게 · 회사에서 온 문자(구인 결과 · 광고 창구)는 답장할 수 없는 번호 · 사람과의 대화는 그 안에서 바로 답장
     //   (예전엔 모든 문자가 한 줄로 섞여, 치과의 불합격 문자 바로 아래에 다른 사람에게 보낸 문자가 이어졌다)
-    type TM = { at: number; key: string; who: string; body: string; dir: 'in' | 'out'; unread: boolean };
+    type TM = { at: number; key: string; who: string; body: string; dir: 'in' | 'out'; unread: boolean; blo?: string; bld?: number };
     const X = X124[lang()];
-    const npcRows = (): TM[] => (state.phone?.texts ?? []).map((x) => { const who = L.phoneWho[x.from as keyof typeof L.phoneWho] ?? x.from; return { at: x.at, key: 'n:' + who, who, body: x.body, dir: x.out ? 'out' : 'in', unread: !x.out && freshTexts.has(x) }; }); // 170차 후속: 내가 보낸 휴가 문자는 오른쪽
+    const npcRows = (): TM[] => (state.phone?.texts ?? []).map((x) => { const who = L.phoneWho[x.from as keyof typeof L.phoneWho] ?? x.from; return { at: x.at, key: 'n:' + who, who, body: x.body, dir: x.out ? 'out' : 'in', unread: !x.out && freshTexts.has(x), blo: x.blo, bld: x.bld }; }); // 236차 단추 · 170차 후속: 내가 보낸 휴가 문자는 오른쪽
     const npcMsgs: TM[] = npcRows();
     phoneReload = () => { if (!dev.isConnected || phoneTab !== 'text') { phoneReload = null; return; } npcMsgs.splice(0, npcMsgs.length, ...npcRows()); if (phoneThread) threadView(phoneThread); else listView(); };
     let srvMsgs: TM[] = [];
@@ -22351,12 +22524,15 @@ function phonePanel(): HTMLElement {
       back.setAttribute('aria-label', X.smsBack); back.title = X.smsBack;
       back.onclick = () => { phoneThread = null; listView(); };
       const log = document.createElement('div'); log.className = 'sp-log';
+      let acted = false; // 236차: 문자 안의 단추로 답하는 대화 — '답장할 수 없는 번호' 안내는 빼고
       for (const m of ms) {
         const it = document.createElement('div'); it.className = 'sp-bub ' + m.dir;
         const bd = document.createElement('p'); bd.textContent = m.body;
         const tm = document.createElement('small'); tm.textContent = phoneTime(m.at);
         it.append(bd, tm);
         log.appendChild(it);
+        const acts = blTextActs(m); // 236차 검은 장부회: 일감 맡기 · 회비 보내기 (아직 유효한 문자에만)
+        if (acts) { log.appendChild(acts); acted = true; }
       }
       screen.append(head, log);
       if (pl && acc) { // 사람에게는 이 대화 안에서 바로 답장 (받는 사람은 이 대화의 상대 하나)
@@ -22387,7 +22563,7 @@ function phonePanel(): HTMLElement {
         const b2 = document.createElement('button'); b2.className = 'sp-leave sp-cons'; b2.type = 'button'; b2.textContent = X223[lang()].smsConsBtn; // 223차: 판매 의뢰 (수락 · 거절 · 내가 맡긴 것)
         b2.onclick = () => { document.querySelector('.bag-panel')?.remove(); void openConsign(); };
         screen.append(b, b2);
-      } else { // 가게 · 회사 번호: 답장할 수 없다
+      } else if (!acted) { // 가게 · 회사 번호: 답장할 수 없다 (236차: 단추로 답하는 중이면 빼고)
         const nr = document.createElement('p'); nr.className = 'sp-noreply'; nr.textContent = pl ? L.phoneLoginOnly : X.smsNoReply; screen.appendChild(nr);
       }
       for (const m of ms) m.unread = false;
