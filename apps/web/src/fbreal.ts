@@ -5,7 +5,9 @@
 export const FB_REAL: Record<string, { zones: string[]; every: number; chance: number; window?: true }> = {
   locust: { zones: ['paris-champs'], every: 23 * 3600e3, chance: 1, window: true },
   gator: { zones: ['nyc-union'], every: 3 * 3600e3, chance: 0.35 }, // 187차 뉴욕 하수구 흰 악어 (가끔 맨홀에서 기어 나온다) // 164차 파리 사막메뚜기: 하루 한 번 30분 (locust164.ts) — 잡히면 그날은 끝
-  loting: { zones: ['hk-harbour'], every: 3 * 3600e3, chance: 0.3 }, // 128차 홍콩 부두의 로팅 (가끔 바다에서 올라온다)
+  loting: { zones: ['hk-harbour'], every: 3 * 3600e3, chance: 0.3 },
+  budaryah: { zones: ['dubai-jbr'], every: 3 * 3600e3, chance: 0.32 }, // 230차 두바이 JBR 해변의 부 다르야 (밤바다에서 올라온다 — 낮에도 가끔)
+  altantal: { zones: ['dubai-palm'], every: 3 * 3600e3, chance: 0.32 }, // 230차 팜 주메이라 잎 사이의 알 탄탈 // 128차 홍콩 부두의 로팅 (가끔 바다에서 올라온다)
   mafiaboss: { zones: ['bkk-soi8-17', 'bkk-soi20-33', 'bkk-nana', 'bkk-phromphong'], every: 2 * 3600e3, chance: 0.3 },
   bkkeater: { zones: ['bkk-nana', 'bkk-phromphong'], every: 6 * 3600e3, chance: 0.2 },
 };

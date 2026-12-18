@@ -27,7 +27,7 @@ export function beyondOf(z: Zone, m: number): { beyond: Beyond; ghosts: Building
       if (!empty(i0, j0, 5, 5)) continue;
       const r = h01(i0, j0), tall = h01(j0, i0, 3);
       const w = r < 0.3 ? 4 : 5, d = r > 0.7 ? 4 : 5;
-      fillers.push({ i0, j0, w, d, h: Math.round(36 + tall * tall * 190), cat: tall > 0.7 ? 'condo' : tall > 0.45 ? 'office' : 'generic', color: COLORS[Math.floor(r * COLORS.length)], ...(z.city === 'paris' ? { fr: 1 as const } : {}), ...(z.city === 'nyc' ? { ny: 1 as const, color: ['#8a4a3a', '#6e4434', '#a86a50', '#b8a88e'][Math.floor(r * 4)] } : {}) }); // 187차 뉴욕은 벽돌 · 브라운스톤 // 164차 파리 지도 밖 메움 건물도 오스만 양식
+      fillers.push({ i0, j0, w, d, h: Math.round(36 + tall * tall * 190), cat: tall > 0.7 ? 'condo' : tall > 0.45 ? 'office' : 'generic', color: COLORS[Math.floor(r * COLORS.length)], ...(z.city === 'paris' ? { fr: 1 as const } : {}), ...(z.city === 'nyc' ? { ny: 1 as const, color: ['#8a4a3a', '#6e4434', '#a86a50', '#b8a88e'][Math.floor(r * 4)] } : {}), ...(z.city === 'dubai' ? { dx: 1, h: Math.round(96 + tall * tall * 420), color: ['#a8c0d0', '#d8d0c0', '#8aa4b8', '#e4dccc'][Math.floor(r * 4)] } : {}) }); // 230차 두바이: 유리 · 모래빛 석재 탑 // 187차 뉴욕은 벽돌 · 브라운스톤 // 164차 파리 지도 밖 메움 건물도 오스만 양식
     }
   }
   // 2) 거울: 건물을 가장자리 너머로 뒤집어 비춘다 (모서리 쪽은 두 번)

@@ -20,6 +20,7 @@ export const EXTRA120: Record<string, number> = {
   grilltable: 92, pizzaoven: 40, watchbench: 36, dressform: 8, grandclock: 14, wallcase: 6, phonewall: 6, fabricwall: 6, wineshelf: 8, sakeshelf: 10,
   towermodel: 30, renderwall: 4, // 125차 분양 사무소
   nycmodel: 40, // 187차 뉴욕 공항 빌딩 숲 모형
+  dxmodel: 34, // 230차 두바이 공항 야자 잎 섬 모형
   pheater: 6, // 187차 뉴욕 옥상 야외 난로
   pastrycase: 8, cafebar: 22, cafefridge: 6, // 131차 카페: 유리 케이크 진열장 · 에스프레소 바 · 유리문 냉장고
   sushibar: 16, tower: 6, agentdesk: 22, globe: 8, fitting: 8, jbust: 18, eyetest: 20, pizzapass: 22, wallrack: 8, suitrack: 8, cuttable: 10, sewing: 22,
@@ -449,6 +450,31 @@ export function drawFurn120(kind: string, c: FCtx): boolean {
       g.fillStyle = '#9aa0a8'; g.beginPath(); g.moveTo(hx - 11, hy + 4); g.lineTo(hx + 11, hy + 4); g.lineTo(hx + 3, hy - 2); g.lineTo(hx - 3, hy - 2); g.closePath(); g.fill();
       g.fillStyle = '#d4d8de'; g.fillRect(Math.round(hx) - 11, Math.round(hy) + 3, 22, 2);
       glow(cx, cy, h - 12, 26, 'rgba(255,150,70,A)', lit(0.28));
+      break;
+    }
+    case 'dxmodel': {
+      // 230차 두바이 공항: 청록 바다 위 야자 잎 모양 섬 — 줄기 길 · 잎 열여섯 · 둘레의 초승달 방파제 · 잎마다 흰 집 · 줄기 끝 둥근 섬 · 물 위의 작은 다우(돛배) · 뒤편 유리 탑 셋
+      const x0 = i + 0.1, x2 = i1 - 0.1, y0 = j + 0.1, y2 = j1 - 0.1, base = 9;
+      box(x0, y0, x2, y2, 0, base, '#c8b48a', '#b09c74', '#94825e');
+      top(x0 + 0.06, y0 + 0.06, x2 - 0.06, y2 - 0.06, base + 0.1, night ? '#1e5a6a' : '#3aa8b8'); // 바다
+      top(x0 + 0.06, y0 + 0.06, x2 - 0.06, y0 + 0.32, base + 0.15, '#e8d8b0'); // 뒤편 해안 모래
+      const cx = (x0 + x2) / 2, cy = (y0 + y2) / 2 + 0.12, sand = '#ecdcb4', sandD = '#d4c094', z = base + 0.6;
+      const pill = (ax: number, ay: number, bx: number, by: number, wd: number, col: string) => { const nx = -(by - ay), ny = bx - ax, L = Math.hypot(nx, ny) || 1, ox = (nx / L) * wd, oy = (ny / L) * wd; poly([P(ax + ox, ay + oy, z), P(bx + ox, by + oy, z), P(bx - ox, by - oy, z), P(ax - ox, ay - oy, z)], col); };
+      pill(cx, y0 + 0.3, cx, cy + 0.15, 0.07, sand); // 줄기 (뭍에서 섬으로)
+      for (let k = 0; k < 8; k++) for (const sgn of [-1, 1]) { // 잎: 줄기 양옆으로 비스듬히
+        const t = 0.15 + k * 0.1, ay = y0 + 0.3 + (cy + 0.1 - y0 - 0.3) * t, len = 0.42 - Math.abs(k - 3.5) * 0.04, bx = cx + sgn * len, by = ay + 0.12;
+        pill(cx, ay, bx, by, 0.028, k % 2 ? sand : sandD);
+        dot(bx - sgn * 0.08, by - 0.02, z + 0.4, '#f8f6f0', 2, 2); // 잎 끝의 흰 집
+      }
+      disc(cx, cy + 0.18, z, 7, 4, sand); dot(cx, cy + 0.18, z + 1.5, '#f2ece0', 3, 3); // 줄기 끝 둥근 섬 · 그 위 큰 호텔
+      const arc: Pt[] = []; for (let k = 0; k <= 24; k++) { const a = Math.PI * (0.05 + 0.9 * (k / 24)); arc.push(P(cx + Math.cos(a) * 0.62, cy - 0.05 + Math.sin(a) * 0.5, z)); } // 초승달 방파제
+      g.strokeStyle = sandD; g.lineWidth = 2; g.beginPath(); arc.forEach(([a, b], k) => (k ? g.lineTo(a, b) : g.moveTo(a, b))); g.stroke();
+      { const [bx, by] = P(x2 - 0.35, y2 - 0.25, base + 0.2); g.fillStyle = '#7a5230'; g.fillRect(Math.round(bx) - 4, Math.round(by) - 1, 8, 2); g.fillStyle = '#f4eee0'; g.beginPath(); g.moveTo(bx, by - 1); g.lineTo(bx, by - 8); g.lineTo(bx + 4, by - 2); g.closePath(); g.fill(); } // 다우
+      for (const [k, hh] of [[0, h * 0.55], [1, h * 0.78], [2, h * 0.42]] as const) { const tx = x0 + 0.25 + k * 0.22; box(tx, y0 + 0.1, tx + 0.14, y0 + 0.22, base, base + hh, '#b8d4e4', '#8ab0c8', '#6a90a8'); for (let zz = base + 3, n = 0; zz < base + hh - 2; zz += 3, n++) quadY(y0 + 0.222, tx + 0.02, tx + 0.12, zz, zz + 1, night && (n + k) % 2 ? '#ffe2a0' : 'rgba(30,50,70,0.5)'); } // 뒤편 유리 탑
+      const zg = h + 10; // 유리 덮개
+      quadY(y2, x0, x2, base, zg, '#dff0f6', 0.12); quadX(x2, y0, y2, base, zg, '#dff0f6', 0.1);
+      for (const [a, b] of [[x0, y2], [x2, y2], [x2, y0]] as const) line(P(a, b, base), P(a, b, zg), '#c9d4dc', 1);
+      line(P(x0, y2, zg), P(x2, y2, zg), '#c9d4dc', 1); line(P(x2, y2, zg), P(x2, y0, zg), '#c9d4dc', 1);
       break;
     }
     case 'nycmodel': {

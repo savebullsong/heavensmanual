@@ -5,7 +5,7 @@
 import type { Lang } from './i18n.ts';
 import { EUR_RATE, USD_RATE } from './items.ts';
 /** 190차: 은행이 있는 도시 (파리 · 뉴욕 추가) */
-type BC = 'seoul' | 'bkk' | 'hk' | 'paris' | 'nyc';
+type BC = 'seoul' | 'bkk' | 'hk' | 'paris' | 'nyc' | 'dubai'; // 230차 두바이
 
 export type Illness = 'heart' | 'stroke' | 'aneurysm' | 'lung' | 'stomach' | 'liver' | 'pancreas' | 'colon' | 'leukemia' | 'pneumonia' | 'kidney' | 'dengue' | 'natural' | 'heartfail' | 'sepsis' | 'cirrhosis' | 'diabetes' | 'tb' | 'cholangio'; // 157차: 심부전 · 패혈증 · 간경화 · 당뇨 합병증 · 결핵 · 담관암 (나라마다 많은 병이 다르다)
 
@@ -69,9 +69,9 @@ const ko: T156b = {
   taxRow: '{bank} {gross} → 윤회세 {p}% {r} · {nat} {t} → {net}',
   taxRowNoNat: '{bank} {gross} → 윤회세 {p}% {r} · {nat} → {net}',
   taxTail: '이 문자는 기억에 남지 않습니다. 발설하지 마십시오.',
-  natTax: { seoul: '한국 상속세', bkk: '태국 상속세', hk: '홍콩 상속세 없음', paris: '프랑스 상속세', nyc: '미국 상속세(연방 · 뉴욕주)' },
-  natNone: { seoul: '한국 상속세 면제', bkk: '태국 상속세 면제(1억 바트 이하)', hk: '홍콩 상속세 없음', paris: '프랑스 상속세 면제(€1,594 이하)', nyc: '미국 상속세 면제(뉴욕주 $7,350,000 이하)' },
-  bankName: { seoul: '서울 은행', bkk: '방콕 은행', hk: '홍콩 은행', paris: '파리 은행', nyc: '뉴욕 은행' },
+  natTax: { seoul: '한국 상속세', bkk: '태국 상속세', hk: '홍콩 상속세 없음', paris: '프랑스 상속세', nyc: '미국 상속세(연방 · 뉴욕주)', dubai: '아랍에미리트 상속세 없음' },
+  natNone: { seoul: '한국 상속세 면제', bkk: '태국 상속세 면제(1억 바트 이하)', hk: '홍콩 상속세 없음', paris: '프랑스 상속세 면제(€1,594 이하)', nyc: '미국 상속세 면제(뉴욕주 $7,350,000 이하)', dubai: '아랍에미리트 상속세 없음' },
+  bankName: { seoul: '서울 은행', bkk: '방콕 은행', hk: '홍콩 은행', paris: '파리 은행', nyc: '뉴욕 은행', dubai: '두바이 은행' },
   bankLine: '통장의 돈은 죽어도 남습니다 — 다시 태어나면 윤회 상속세를 떼고. 맡긴 나라의 은행에서만 찾을 수 있습니다.',
   bankAbroad: '다른 나라에 맡긴 돈: {list} (그 나라 은행에서만)',
   bankAbroadSep: ' · ',
@@ -120,14 +120,14 @@ const ko: T156b = {
   },
   taxTab: '세금', taxNext: '다음 달 예상 세금', taxNextNone: '다음 달에 낼 세금이 없습니다.', taxHist: '세금 납부 내역', taxHistNone: '아직 낸 세금이 없습니다.',
   taxRate: '세율', taxCmp: '나라별 비교', taxCmpInt: '이자·투자 수익 세금', taxCmpLife: '매달 세금 (잔고)', taxCmpFree: '면제 한도', taxCmpNone: '없음', taxTotal: '합계',
-  taxSmsHead: '[{ym}] {bank} 통장에서 세금 {total} 출금', taxSender: { seoul: '국세청', bkk: '태국 국세청', hk: '홍콩 세무국', paris: '프랑스 국세청', nyc: '미국 국세청' },
+  taxSmsHead: '[{ym}] {bank} 통장에서 세금 {total} 출금', taxSender: { seoul: '국세청', bkk: '태국 국세청', hk: '홍콩 세무국', paris: '프랑스 국세청', nyc: '미국 국세청', dubai: '아랍에미리트 연방 국세청' },
   taxName: {
-    int: { seoul: '이자소득세(지방세 포함)', bkk: '이자 원천징수세', hk: '이자 세금', paris: '이자 단일세(PFU · 소득세 + 사회보장세)', nyc: '이자 소득세(연방 · 뉴욕주 · 뉴욕시)' },
-    inc: { seoul: '종합소득세 · 지방소득세', bkk: '개인소득세', hk: '급여세', paris: '소득세', nyc: '연방 · 뉴욕주 · 뉴욕시 소득세' },
-    hlt: { seoul: '건강보험료', bkk: '건강보험료', hk: '건강보험료', paris: '건강보험료', nyc: '메디케어' },
-    pen: { seoul: '국민연금', bkk: '연금', hk: '연금', paris: '퇴직연금 분담금', nyc: '연금' },
-    ss: { seoul: '사회보험', bkk: '사회보장기금', hk: '사회보험', paris: '사회보장분담금(CSG · CRDS)', nyc: '사회보장세' },
-    mpf: { seoul: '퇴직적립금', bkk: '퇴직적립금', hk: '강제퇴직적립금(MPF)', paris: '퇴직적립금', nyc: '퇴직적립금' },
+    int: { seoul: '이자소득세(지방세 포함)', bkk: '이자 원천징수세', hk: '이자 세금', paris: '이자 단일세(PFU · 소득세 + 사회보장세)', nyc: '이자 소득세(연방 · 뉴욕주 · 뉴욕시)', dubai: '이자 세금 없음' },
+    inc: { seoul: '종합소득세 · 지방소득세', bkk: '개인소득세', hk: '급여세', paris: '소득세', nyc: '연방 · 뉴욕주 · 뉴욕시 소득세', dubai: '개인소득세 없음' },
+    hlt: { seoul: '건강보험료', bkk: '건강보험료', hk: '건강보험료', paris: '건강보험료', nyc: '메디케어', dubai: '건강보험료' },
+    pen: { seoul: '국민연금', bkk: '연금', hk: '연금', paris: '퇴직연금 분담금', nyc: '연금', dubai: '연금 분담금(내국인)' },
+    ss: { seoul: '사회보험', bkk: '사회보장기금', hk: '사회보험', paris: '사회보장분담금(CSG · CRDS)', nyc: '사회보장세', dubai: '사회보험' },
+    mpf: { seoul: '퇴직적립금', bkk: '퇴직적립금', hk: '강제퇴직적립금(MPF)', paris: '퇴직적립금', nyc: '퇴직적립금', dubai: '퇴직적립금' },
   },
   taxLineNote: '매달 1일 통장에서 그 나라 세금이 한 번에 빠집니다 (문자로 알림). 투자금은 찾을 때 수익에 이자와 같은 세율이 붙습니다.',
 };
@@ -166,9 +166,9 @@ const th: T156b = {
   taxRow: '{bank} {gross} → ภาษีเวียนเกิด {p}% {r} · {nat} {t} → {net}',
   taxRowNoNat: '{bank} {gross} → ภาษีเวียนเกิด {p}% {r} · {nat} → {net}',
   taxTail: 'ข้อความนี้จะไม่อยู่ในความทรงจำ ห้ามเปิดเผย',
-  natTax: { seoul: 'ภาษีมรดกเกาหลี', bkk: 'ภาษีมรดกไทย', hk: 'ฮ่องกงไม่มีภาษีมรดก', paris: 'ภาษีมรดกฝรั่งเศส', nyc: 'ภาษีมรดกสหรัฐฯ (รัฐบาลกลาง · รัฐนิวยอร์ก)' },
-  natNone: { seoul: 'ยกเว้นภาษีมรดกเกาหลี', bkk: 'ยกเว้นภาษีมรดกไทย (ไม่เกิน 100 ล้านบาท)', hk: 'ฮ่องกงไม่มีภาษีมรดก', paris: 'ยกเว้นภาษีมรดกฝรั่งเศส (ไม่เกิน €1,594)', nyc: 'ยกเว้นภาษีมรดกสหรัฐฯ (ไม่เกิน $7,350,000 ของรัฐนิวยอร์ก)' },
-  bankName: { seoul: 'ธนาคารโซล', bkk: 'ธนาคารกรุงเทพ', hk: 'ธนาคารฮ่องกง', paris: 'ธนาคารปารีส', nyc: 'ธนาคารนิวยอร์ก' },
+  natTax: { seoul: 'ภาษีมรดกเกาหลี', bkk: 'ภาษีมรดกไทย', hk: 'ฮ่องกงไม่มีภาษีมรดก', paris: 'ภาษีมรดกฝรั่งเศส', nyc: 'ภาษีมรดกสหรัฐฯ (รัฐบาลกลาง · รัฐนิวยอร์ก)', dubai: 'สหรัฐอาหรับเอมิเรตส์ไม่มีภาษีมรดก' },
+  natNone: { seoul: 'ยกเว้นภาษีมรดกเกาหลี', bkk: 'ยกเว้นภาษีมรดกไทย (ไม่เกิน 100 ล้านบาท)', hk: 'ฮ่องกงไม่มีภาษีมรดก', paris: 'ยกเว้นภาษีมรดกฝรั่งเศส (ไม่เกิน €1,594)', nyc: 'ยกเว้นภาษีมรดกสหรัฐฯ (ไม่เกิน $7,350,000 ของรัฐนิวยอร์ก)', dubai: 'สหรัฐอาหรับเอมิเรตส์ไม่มีภาษีมรดก' },
+  bankName: { seoul: 'ธนาคารโซล', bkk: 'ธนาคารกรุงเทพ', hk: 'ธนาคารฮ่องกง', paris: 'ธนาคารปารีส', nyc: 'ธนาคารนิวยอร์ก', dubai: 'ธนาคารดูไบ' },
   bankLine: 'เงินในบัญชียังอยู่แม้ตาย — เกิดใหม่จะถูกหักภาษีเวียนเกิด ถอนได้เฉพาะธนาคารของประเทศที่ฝากไว้',
   bankAbroad: 'เงินที่ฝากไว้ต่างประเทศ: {list} (ถอนได้ที่ธนาคารประเทศนั้นเท่านั้น)',
   bankAbroadSep: ' · ',
@@ -217,14 +217,14 @@ const th: T156b = {
   },
   taxTab: 'ภาษี', taxNext: 'ภาษีที่คาดว่าจะถูกหักเดือนหน้า', taxNextNone: 'เดือนหน้าไม่มีภาษีต้องจ่าย', taxHist: 'ประวัติการเสียภาษี', taxHistNone: 'ยังไม่เคยเสียภาษี',
   taxRate: 'อัตราภาษี', taxCmp: 'เทียบแต่ละประเทศ', taxCmpInt: 'ภาษีดอกเบี้ย/กำไรลงทุน', taxCmpLife: 'ภาษีรายเดือน (จากยอดเงิน)', taxCmpFree: 'ยอดยกเว้น', taxCmpNone: 'ไม่มี', taxTotal: 'รวม',
-  taxSmsHead: '[{ym}] หักภาษีจากบัญชี{bank} {total}', taxSender: { seoul: 'กรมสรรพากรเกาหลี', bkk: 'กรมสรรพากร', hk: 'กรมสรรพากรฮ่องกง', paris: 'กรมสรรพากรฝรั่งเศส', nyc: 'กรมสรรพากรสหรัฐฯ' },
+  taxSmsHead: '[{ym}] หักภาษีจากบัญชี{bank} {total}', taxSender: { seoul: 'กรมสรรพากรเกาหลี', bkk: 'กรมสรรพากร', hk: 'กรมสรรพากรฮ่องกง', paris: 'กรมสรรพากรฝรั่งเศส', nyc: 'กรมสรรพากรสหรัฐฯ', dubai: 'กรมสรรพากรกลางสหรัฐอาหรับเอมิเรตส์' },
   taxName: {
-    int: { seoul: 'ภาษีดอกเบี้ย (รวมภาษีท้องถิ่น)', bkk: 'ภาษีหัก ณ ที่จ่ายดอกเบี้ย', hk: 'ภาษีดอกเบี้ย', paris: 'ภาษีเหมาจ่ายดอกเบี้ย (PFU · ภาษีเงินได้ + เงินสมทบสังคม)', nyc: 'ภาษีดอกเบี้ย (รัฐบาลกลาง · รัฐ · นคร)' },
-    inc: { seoul: 'ภาษีเงินได้และภาษีท้องถิ่น', bkk: 'ภาษีเงินได้บุคคลธรรมดา', hk: 'ภาษีเงินเดือน', paris: 'ภาษีเงินได้', nyc: 'ภาษีเงินได้ (รัฐบาลกลาง · รัฐนิวยอร์ก · นครนิวยอร์ก)' },
-    hlt: { seoul: 'ประกันสุขภาพแห่งชาติ', bkk: 'ประกันสุขภาพ', hk: 'ประกันสุขภาพ', paris: 'ประกันสุขภาพ', nyc: 'เมดิแคร์' },
-    pen: { seoul: 'เงินบำนาญแห่งชาติ', bkk: 'เงินบำนาญ', hk: 'เงินบำนาญ', paris: 'เงินสมทบบำนาญ', nyc: 'เงินบำนาญ' },
-    ss: { seoul: 'ประกันสังคม', bkk: 'ประกันสังคม', hk: 'ประกันสังคม', paris: 'เงินสมทบประกันสังคม (CSG · CRDS)', nyc: 'ภาษีประกันสังคม' },
-    mpf: { seoul: 'กองทุนเกษียณ', bkk: 'กองทุนเกษียณ', hk: 'กองทุนสำรองเลี้ยงชีพภาคบังคับ (MPF)', paris: 'กองทุนเกษียณ', nyc: 'กองทุนเกษียณ' },
+    int: { seoul: 'ภาษีดอกเบี้ย (รวมภาษีท้องถิ่น)', bkk: 'ภาษีหัก ณ ที่จ่ายดอกเบี้ย', hk: 'ภาษีดอกเบี้ย', paris: 'ภาษีเหมาจ่ายดอกเบี้ย (PFU · ภาษีเงินได้ + เงินสมทบสังคม)', nyc: 'ภาษีดอกเบี้ย (รัฐบาลกลาง · รัฐ · นคร)', dubai: 'ไม่มีภาษีดอกเบี้ย' },
+    inc: { seoul: 'ภาษีเงินได้และภาษีท้องถิ่น', bkk: 'ภาษีเงินได้บุคคลธรรมดา', hk: 'ภาษีเงินเดือน', paris: 'ภาษีเงินได้', nyc: 'ภาษีเงินได้ (รัฐบาลกลาง · รัฐนิวยอร์ก · นครนิวยอร์ก)', dubai: 'ไม่มีภาษีเงินได้บุคคล' },
+    hlt: { seoul: 'ประกันสุขภาพแห่งชาติ', bkk: 'ประกันสุขภาพ', hk: 'ประกันสุขภาพ', paris: 'ประกันสุขภาพ', nyc: 'เมดิแคร์', dubai: 'เบี้ยประกันสุขภาพ' },
+    pen: { seoul: 'เงินบำนาญแห่งชาติ', bkk: 'เงินบำนาญ', hk: 'เงินบำนาญ', paris: 'เงินสมทบบำนาญ', nyc: 'เงินบำนาญ', dubai: 'เงินสมทบบำนาญ (พลเมือง)' },
+    ss: { seoul: 'ประกันสังคม', bkk: 'ประกันสังคม', hk: 'ประกันสังคม', paris: 'เงินสมทบประกันสังคม (CSG · CRDS)', nyc: 'ภาษีประกันสังคม', dubai: 'ประกันสังคม' },
+    mpf: { seoul: 'กองทุนเกษียณ', bkk: 'กองทุนเกษียณ', hk: 'กองทุนสำรองเลี้ยงชีพภาคบังคับ (MPF)', paris: 'กองทุนเกษียณ', nyc: 'กองทุนเกษียณ', dubai: 'กองทุนเงินออมเกษียณ' },
   },
   taxLineNote: 'ทุกวันที่ 1 ของเดือน ภาษีของประเทศนั้นจะถูกหักจากบัญชีครั้งเดียว (แจ้งทาง SMS) เงินลงทุนจะถูกหักภาษีจากกำไรในอัตราเดียวกับดอกเบี้ยตอนถอน',
 };
@@ -263,9 +263,9 @@ const en: T156b = {
   taxRow: '{bank} {gross} → rebirth levy {p}% {r} · {nat} {t} → {net}',
   taxRowNoNat: '{bank} {gross} → rebirth levy {p}% {r} · {nat} → {net}',
   taxTail: 'You will not remember this message. Do not speak of it.',
-  natTax: { seoul: 'Korean inheritance tax', bkk: 'Thai inheritance tax', hk: 'no Hong Kong estate duty', paris: 'French inheritance tax', nyc: 'US estate tax (federal · New York State)' },
-  natNone: { seoul: 'Korean inheritance tax exempt', bkk: 'Thai inheritance tax exempt (under ฿100M)', hk: 'no Hong Kong estate duty', paris: 'French inheritance tax exempt (up to €1,594)', nyc: 'US estate tax exempt (up to New York\'s $7,350,000)' },
-  bankName: { seoul: 'Seoul bank', bkk: 'Bangkok bank', hk: 'Hong Kong bank', paris: 'Paris bank', nyc: 'New York bank' },
+  natTax: { seoul: 'Korean inheritance tax', bkk: 'Thai inheritance tax', hk: 'no Hong Kong estate duty', paris: 'French inheritance tax', nyc: 'US estate tax (federal · New York State)', dubai: 'No UAE inheritance tax' },
+  natNone: { seoul: 'Korean inheritance tax exempt', bkk: 'Thai inheritance tax exempt (under ฿100M)', hk: 'no Hong Kong estate duty', paris: 'French inheritance tax exempt (up to €1,594)', nyc: 'US estate tax exempt (up to New York\'s $7,350,000)', dubai: 'No UAE inheritance tax' },
+  bankName: { seoul: 'Seoul bank', bkk: 'Bangkok bank', hk: 'Hong Kong bank', paris: 'Paris bank', nyc: 'New York bank', dubai: 'Bank of Dubai' },
   bankLine: 'Money in the bank survives death, minus the rebirth levy when you are reborn. You can withdraw it only in the country where you deposited it.',
   bankAbroad: 'Held abroad: {list} (withdraw only in that country)',
   bankAbroadSep: ' · ',
@@ -314,14 +314,14 @@ const en: T156b = {
   },
   taxTab: 'Taxes', taxNext: 'Estimated tax next month', taxNextNone: 'No tax due next month.', taxHist: 'Tax payment history', taxHistNone: 'No taxes paid yet.',
   taxRate: 'Tax rate', taxCmp: 'By country', taxCmpInt: 'Interest & gains tax', taxCmpLife: 'Monthly tax (balance)', taxCmpFree: 'Exempt up to', taxCmpNone: 'none', taxTotal: 'Total',
-  taxSmsHead: '[{ym}] Tax of {total} debited from your {bank} account', taxSender: { seoul: 'Korea National Tax Service', bkk: 'Thai Revenue Department', hk: 'HK Inland Revenue Department', paris: 'French tax office', nyc: 'US tax office' },
+  taxSmsHead: '[{ym}] Tax of {total} debited from your {bank} account', taxSender: { seoul: 'Korea National Tax Service', bkk: 'Thai Revenue Department', hk: 'HK Inland Revenue Department', paris: 'French tax office', nyc: 'US tax office', dubai: 'UAE Federal Tax Authority' },
   taxName: {
-    int: { seoul: 'Interest income tax (incl. local)', bkk: 'Interest withholding tax', hk: 'Interest tax', paris: 'Flat tax on interest (PFU · income tax + social levies)', nyc: 'Interest income tax (federal · state · city)' },
-    inc: { seoul: 'Income & local income tax', bkk: 'Personal income tax', hk: 'Salaries tax', paris: 'Income tax', nyc: 'Federal · NY State · NYC income tax' },
-    hlt: { seoul: 'National Health Insurance', bkk: 'Health insurance', hk: 'Health insurance', paris: 'Health insurance', nyc: 'Medicare' },
-    pen: { seoul: 'National Pension', bkk: 'Pension', hk: 'Pension', paris: 'Pension contributions', nyc: 'Pension' },
-    ss: { seoul: 'Social insurance', bkk: 'Social Security Fund', hk: 'Social insurance', paris: 'Social levies (CSG · CRDS)', nyc: 'Social Security tax' },
-    mpf: { seoul: 'Retirement fund', bkk: 'Retirement fund', hk: 'Mandatory Provident Fund (MPF)', paris: 'Retirement fund', nyc: 'Retirement fund' },
+    int: { seoul: 'Interest income tax (incl. local)', bkk: 'Interest withholding tax', hk: 'Interest tax', paris: 'Flat tax on interest (PFU · income tax + social levies)', nyc: 'Interest income tax (federal · state · city)', dubai: 'No tax on interest' },
+    inc: { seoul: 'Income & local income tax', bkk: 'Personal income tax', hk: 'Salaries tax', paris: 'Income tax', nyc: 'Federal · NY State · NYC income tax', dubai: 'No personal income tax' },
+    hlt: { seoul: 'National Health Insurance', bkk: 'Health insurance', hk: 'Health insurance', paris: 'Health insurance', nyc: 'Medicare', dubai: 'Health insurance' },
+    pen: { seoul: 'National Pension', bkk: 'Pension', hk: 'Pension', paris: 'Pension contributions', nyc: 'Pension', dubai: 'Pension contribution (nationals)' },
+    ss: { seoul: 'Social insurance', bkk: 'Social Security Fund', hk: 'Social insurance', paris: 'Social levies (CSG · CRDS)', nyc: 'Social Security tax', dubai: 'Social insurance' },
+    mpf: { seoul: 'Retirement fund', bkk: 'Retirement fund', hk: 'Mandatory Provident Fund (MPF)', paris: 'Retirement fund', nyc: 'Retirement fund', dubai: 'End-of-service savings' },
   },
   taxLineNote: 'On the 1st of each month, that country\'s taxes are debited from the account in one go (SMS notice). Investment gains are taxed at the interest rate when you collect them.',
 };
@@ -345,7 +345,7 @@ function nyEstate(usd: number) {
 }
 export function nationalTax(city: BC, baht: number, wonRate: number): number {
   if (baht <= 0) return 0;
-  if (city === 'hk') return 0;
+  if (city === 'hk' || city === 'dubai') return 0; // 230차 아랍에미리트도 상속세가 없다
   if (city === 'bkk') return Math.max(0, baht - 100_000_000) * 0.1;
   if (city === 'paris') return (Math.max(0, baht * EUR_RATE - FR_ABATT) * 0.6) / EUR_RATE;
   if (city === 'nyc') { const usd = baht * USD_RATE, ny = nyEstate(usd), fed = Math.max(0, usd - ny - US_BEA) * 0.4; return (ny + fed) / USD_RATE; }
@@ -369,4 +369,5 @@ export const TAX: Record<BC, { int: number; exemptLocal: number; life: [TaxKey, 
   hk: { int: 0, exemptLocal: 5_000, life: [['inc', 0.0012], ['mpf', 0.0008]] },
   paris: { int: 0.314, exemptLocal: 550, life: [['inc', 0.0024], ['ss', 0.004], ['pen', 0.0015]] },
   nyc: { int: 0.31, exemptLocal: 650, life: [['inc', 0.003], ['ss', 0.0012], ['hlt', 0.0005]] },
+  dubai: { int: 0, exemptLocal: 10_000, life: [['hlt', 0.0004]] }, // 230차 아랍에미리트: 개인소득세 · 이자 세금 · 상속세 모두 없다 (연방 세수/GDP 1% 남짓 — 부가세 · 법인세뿐) — 건강보험료만 아주 조금 (AED 10,000 아래는 0)
 };

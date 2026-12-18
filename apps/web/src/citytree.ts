@@ -52,6 +52,7 @@ const KINDS: Record<string, string[]> = { // 그루 번호(0~5) → 나무: 거�
   paris: ['rideau', 'rideau', 'platane', 'rideau', 'marron', 'rideau'], // 샹젤리제는 커튼꼴로 다듬은 플라타너스 줄
   bkk: ['raintree', 'goldshower', 'raintree', 'bodhi', 'goldshower', 'raintree'], // 신목(보리수)은 드물게
   hk: ['banyan', 'banyan', 'bombax', 'banyan', 'bombax', 'banyan'],
+  dubai: ['datepalm', 'datepalm', 'fanpalm', 'datepalm', 'datepalm', 'fanpalm'], // 230차 두바이: 대추야자(줄기에 잎자루 비늘 · 회녹색 깃꼴 잎 · 6~9월 주황 대추 송이) · 가늘고 높은 부채야자
 };
 
 const cache = new Map<string, PropPic>();
@@ -64,7 +65,7 @@ export function cityTreePic(city: string, v: number, opts: { harbour?: boolean }
   const key = `${kind}:${v % 6}:${m}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const pic = kind === 'palm' ? palmPic(v) : leafTree(SPECS[kind], v, m);
+  const pic = kind === 'palm' ? palmPic(v) : kind === 'datepalm' ? datePalmPic(v, m) : kind === 'fanpalm' ? fanPalmPic(v) : leafTree(SPECS[kind], v, m);
   cache.set(key, pic);
   return pic;
 }
@@ -267,6 +268,59 @@ function palmPic(v: number): PropPic {
       for (let k = 1; k < 12; k++) { const [px, py] = pts[k], ln = (1 - Math.abs(k / 12 - 0.45)) * 7; for (const sd of [-1, 1]) { const ex = px + (-dy) * sd * ln * 0.9, ey = py + dx * sd * ln * 0.5 + ln * 0.6; seg(g, px, py, ex, ey, k % 3 ? d1 : d2, 1.2); g.fillStyle = d0; g.fillRect(Math.round(ex), Math.round(ey), 1, 1); } }
     }
     ell(g, hx, hy + 2, 4, 3, '#5a4a2a'); // 열매 송이
+  });
+}
+/** 230차 대추야자: 굵고 곧은 줄기에 잘라 낸 잎자루가 비늘처럼 엇갈려 박혔다 · 회녹색 깃꼴 잎이 둥글게 퍼지고 아래 잎은 처진다 ·
+ *  6~9월엔 잎 아래로 주황 · 붉은 대추 송이가 늘어진다 (두바이 해변 길 · 팜 잎 사이) */
+function datePalmPic(v: number, m: number): PropPic {
+  return make(150, 236, 75, 218, (g) => {
+    const rnd = seeded(v * 131 + 9);
+    const cx = 75, cy = 218;
+    drawBase(g, 'soil', cx, cy, rnd);
+    const H = 128 + Math.round(rnd() * 30), lean = (rnd() - 0.5) * 6;
+    const at = (t: number): [number, number] => [cx + lean * t, cy - 6 - H * t];
+    for (let k = 0; k < 34; k++) { // 줄기: 잎자루 비늘 (엇갈린 마름모)
+      const t0 = k / 34, [x, y] = at(t0), w = 8.5 - t0 * 1.5;
+      g.fillStyle = k % 2 ? '#8a6a44' : '#7a5c3a'; g.fillRect(Math.round(x - w), Math.round(y - 4), Math.round(w * 2), 5);
+      g.fillStyle = '#a8865a'; g.fillRect(Math.round(x - w + (k % 2 ? 2 : 0)), Math.round(y - 4), Math.round(w * 0.9), 2);
+      g.fillStyle = '#5a4228'; g.fillRect(Math.round(x + (k % 2 ? -w : w - 3)), Math.round(y - 2), 3, 2);
+    }
+    const [hx, hy] = at(1);
+    if (m >= 6 && m <= 9) for (let k = 0; k < 4; k++) { // 대추 송이
+      const a = (k / 4) * Math.PI * 2 + 0.4, bx = hx + Math.cos(a) * 9, by = hy + 8 + Math.abs(Math.sin(a)) * 3;
+      seg(g, hx, hy + 4, bx, by + 10, '#c8a040', 1);
+      for (let q = 0; q < 9; q++) ell(g, bx + (q % 3) * 2.4 - 2.4, by + 10 + Math.floor(q / 3) * 2.6, 1.6, 1.4, q % 2 ? '#e07a1a' : '#c0501a');
+    }
+    const fronds: [number, number, number][] = [];
+    for (let k = 0; k < 16; k++) fronds.push([(k / 16) * Math.PI * 2 + rnd() * 0.25, 0.75 + rnd() * 0.4, k < 5 ? 1 : 0]);
+    fronds.sort((a, b) => Math.sin(a[0]) - Math.sin(b[0]));
+    for (const [a, sc, old] of fronds) {
+      const back = Math.sin(a) < 0, L = 54 * sc, dx = Math.cos(a), dy = Math.sin(a) * 0.42, droop = old ? 34 : 20;
+      const pts: [number, number][] = [];
+      for (let k = 0; k <= 12; k++) { const t = k / 12; pts.push([hx + dx * L * t, hy + dy * L * t - Math.sin(t * Math.PI * 0.8) * 12 * sc + t * t * droop]); }
+      const [d0, d1, d2] = old ? ['#7a6a3a', '#9a8a4a', '#b0a060'] : back ? ['#3a5232', '#4a6a40', '#5a7a4e'] : ['#46623a', '#6a8a5a', '#8aa878'];
+      for (let k = 0; k < 12; k++) seg(g, pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1], '#5a6a3a', 1.2);
+      for (let k = 1; k < 12; k++) { const [px, py] = pts[k], ln = (1 - Math.abs(k / 12 - 0.4)) * 8; for (const sd of [-1, 1]) { const ex = px + (-dy) * sd * ln, ey = py + dx * sd * ln * 0.45 + ln * 0.55; seg(g, px, py, ex, ey, k % 3 ? d1 : d2, 1.1); g.fillStyle = d0; g.fillRect(Math.round(ex), Math.round(ey), 1, 1); } }
+    }
+    ell(g, hx, hy + 1, 5, 3.5, '#6a5a30');
+  });
+}
+/** 230차 부채야자(워싱토니아): 아주 가늘고 높은 회갈색 줄기 · 꼭대기에 작은 부채 잎 다발 · 아래로 마른 잎 치마 */
+function fanPalmPic(v: number): PropPic {
+  return make(110, 276, 55, 258, (g) => {
+    const rnd = seeded(v * 57 + 3);
+    const cx = 55, cy = 258;
+    drawBase(g, 'soil', cx, cy, rnd);
+    const H = 196 + Math.round(rnd() * 28), bend = (rnd() < 0.5 ? -1 : 1) * (2 + rnd() * 5);
+    const at = (t: number): [number, number] => [cx + bend * t * t, cy - 6 - H * t];
+    for (let k = 0; k < 70; k++) { const t0 = k / 70, t1 = (k + 1) / 70, [x0, y0] = at(t0), [x1, y1] = at(t1), w = 5.5 - t0 * 2.4; seg(g, x0, y0, x1, y1, k % 5 === 0 ? '#7a6e5e' : '#9a8e7a', w); seg(g, x0 - w * 0.25, y0, x1 - w * 0.25, y1, '#b4aa96', w * 0.25); }
+    const [hx, hy] = at(1);
+    for (let k = 0; k < 9; k++) { const a = -Math.PI / 2 + (k - 4) * 0.32; seg(g, hx, hy + 6, hx + Math.cos(a) * 10, hy + 22 + Math.abs(k - 4), '#8a7650', 2); } // 마른 잎 치마
+    for (let k = 0; k < 11; k++) {
+      const a = (k / 11) * Math.PI * 2 + rnd() * 0.3, L = 17 + rnd() * 5, ex = hx + Math.cos(a) * L, ey = hy - 4 + Math.sin(a) * L * 0.55;
+      seg(g, hx, hy, ex, ey, '#5a7a3a', 1.2);
+      for (let q = -3; q <= 3; q++) { const b = a + q * 0.12; seg(g, ex, ey, ex + Math.cos(b) * 9, ey + Math.sin(b) * 6, q % 2 ? '#4e7034' : '#6a9046', 1); }
+    }
   });
 }
 /** 개발 화면: 나무 하나를 그 달로 */

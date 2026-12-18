@@ -31,6 +31,7 @@ export function decorOf(z: Zone): Decor {
   };
   // 160차 파리: 전선은 땅 밑 · 산프라품 · 오토바이 · 노점 · 플라스틱 의자 없음 (가로등 · 가로수 · 카페 탁자는 지도 소품)
   if (z.city === 'paris') { const d0 = { props, wires: [] }; made.set(z, d0); return d0; }
+  if (z.city === 'dubai') { dubaiStreet(z, put); const d0 = { props, wires: [] }; made.set(z, d0); return d0; } // 230차 두바이: 전선은 땅 밑 — 보도의 가로등만 (야자 · 파라솔 · 선착장은 지도 소품)
   if (z.city === 'nyc') { nycStreet(z, put); const d0 = { props, wires: [] }; made.set(z, d0); return d0; } // 187차 뉴욕: 전선은 땅 밑 — 소화전 · 철망 쓰레기통 · 신문함 · 노점 손수레 · 지하철 입구 // 길목 막기 담장도 없이 (광장 · 정원을 가로지르는 줄이 생겼다) — 걷는 범위만 지킨다
   const seoul = z.city === 'seoul', hk = z.city === 'hk'; // 113차 홍콩: 전선은 땅 밑 · 산프라품 · 오토바이 · 손수레 없음 (자딘스 크레센트 노점은 world가 따로)
   if (seoul) seoulStreet(z, put, taken);
@@ -190,6 +191,14 @@ function seoulStreet(z: Zone, put: (i: number, j: number, kind: Prop['kind'], o?
 }
 
 /** 187차 뉴욕 거리: 차도에 붙은 보도를 따라 소화전 · 초록 철망 쓰레기통 · 신문함, 큰길가에 노점 손수레 몇 · 공원 남쪽 광장 모서리에 지하철 입구 둘 */
+/** 230차 두바이: 찻길 가 보도를 따라 가는 기둥 가로등 (서로 넉넉히 떨어지게) — 노점 · 신문함 · 소화전은 없다 */
+function dubaiStreet(z: Zone, put: (i: number, j: number, kind: Prop['kind'], o?: number, gap?: number) => boolean) {
+  const byRoad = (i: number, j: number) => ['road', 'cross'].some((t) => tileAt(z, i + 1, j) === t || tileAt(z, i - 1, j) === t || tileAt(z, i, j + 1) === t || tileAt(z, i, j - 1) === t);
+  for (let j = 2; j < z.H - 2; j++) for (let i = 2; i < z.W - 2; i++) {
+    if (tileAt(z, i, j) !== 'walk' || !byRoad(i, j) || z.sand?.has(j * z.W + i)) continue;
+    if (h01(i, j, 230) < 0.03) put(i, j, 'dxlamp' as Prop['kind'], 0, 5);
+  }
+}
 function nycStreet(z: Zone, put: (i: number, j: number, kind: Prop['kind'], o?: number, gap?: number) => boolean) {
   const byRoad = (i: number, j: number) => ['road', 'soi', 'cross'].some((t) => tileAt(z, i + 1, j) === t || tileAt(z, i - 1, j) === t || tileAt(z, i, j + 1) === t || tileAt(z, i, j - 1) === t);
   const ny = z.ny;

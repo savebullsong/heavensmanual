@@ -8,6 +8,7 @@ import { seoulProp } from './seoulprop.ts';
 import { BARRIER_KINDS, barrierProp } from './barrier.ts';
 import { HARBOUR_KINDS, harbourProp } from './harbourprop.ts';
 import { nycProp } from './nyc187.ts';
+import { dubaiProp } from './dubai230.ts'; // 230차 두바이 소품
 export interface PropPic { canvas: HTMLCanvasElement; ax: number; ay: number; top?: [number, number]; /** 175차 글씨는 고해상도 판으로 따로 (그림 왼쪽 위 기준) */ txt?: TextLayer | null }
 
 const cache = new Map<string, PropPic>();
@@ -37,6 +38,7 @@ export function streetProp(kind: string, v: number, o = 0, night = false, hell =
   if (HARBOUR_KINDS.has(kind)) { const hp = harbourProp(kind, o, night); if (hp) { cache.set(key, hp); return hp; } } // 128차 홍콩 부두 (배 · 테트라포드 · 등대 · 퍼걸러 …)
   let out: PropPic;
   if (kind.startsWith('ny')) { const np = nycProp(kind, v, o, night); if (np) { cache.set(key, np); return np; } } // 187차 뉴욕 소품
+  if (kind.startsWith('dx')) { const dp = dubaiProp(kind, v, o, night); if (dp) { cache.set(key, dp); return dp; } } // 230차 두바이 소품
   if (kind[0] === 'k' && kind.length > 3) { const sp = seoulProp(kind, v, o, night); if (sp) { cache.set(key, sp); return sp; } } // 57차 강남 소품
   if (kind === 'ctree') { const tp = cityTreePic(o === 1 || o === 2 ? 'hk' : 'bkk', v, { harbour: o === 2 }); if (tp) return tp; } // 203차 거리 꾸밈 가로수 (o: 0 방콕 · 1 홍콩 · 2 홍콩 부두) — 철마다 그림이 달라 여기선 담아 두지 않는다 (citytree 가 달마다 담는다)
   if (kind === 'pole') {

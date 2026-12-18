@@ -2,10 +2,10 @@
 import type { Lang } from './i18n.ts';
 
 /** 현실에서 앵무새가 받아먹는 것: 우주새 카운터에서 도시마다 하나씩 판다 (방콕 해바라기씨 과자 · 서울 고구마 · 홍콩 완두콩 봉지) */
-export const PARROT_FEEDS = ['pfeed_seeds', 'pfeed_potato', 'pfeed_peas', 'apple', 'pfeed_nuts'] as const; // 174차: 파리 우주새의 사과 · 187차 뉴욕 꿀땅콩
+export const PARROT_FEEDS = ['pfeed_seeds', 'pfeed_potato', 'pfeed_peas', 'apple', 'pfeed_nuts', 'pfeed_dates'] as const; // 230차 두바이 대추야자 // 174차: 파리 우주새의 사과 · 187차 뉴욕 꿀땅콩
 export type ParrotFeed = (typeof PARROT_FEEDS)[number];
 /** 그 도시의 우주새가 파는 먹이 */
-export const FEED_OF_CITY: Record<'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc', ParrotFeed> = { bkk: 'pfeed_seeds', seoul: 'pfeed_potato', hk: 'pfeed_peas', paris: 'apple', nyc: 'pfeed_nuts' }; // 187차 뉴욕 노점 땅콩
+export const FEED_OF_CITY: Record<'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai', ParrotFeed> = { bkk: 'pfeed_seeds', seoul: 'pfeed_potato', hk: 'pfeed_peas', paris: 'apple', nyc: 'pfeed_nuts', dubai: 'pfeed_dates' }; // 187차 뉴욕 노점 땅콩
 
 interface Tx127 {
   /** 앵무새 앞 선택지 */

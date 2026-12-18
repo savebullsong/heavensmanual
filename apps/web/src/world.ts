@@ -52,6 +52,20 @@ import { X128 } from './i128.ts';
 import { X157 } from './i157.ts';
 import { X158, ROOF_SIGN } from './i158.ts';
 import { X162, type FrRole, type X162Line } from './i162.ts';
+import { X230, DX_NATIVE, DX_GANGS, type DxRole, type DxGang } from './i230.ts'; // 230차 두바이
+const DX_GANGS_SET = new Set<string>(DX_GANGS);
+/** 230차 두바이 간판의 아랍어 줄 — 업종 (가게 이름은 영어 줄) */
+const EN_SIGN: Record<string, string> = { mall: 'Shopping Mall', department_store: 'Department Store', supermarket: 'Supermarket', convenience: 'Mini Mart', pharmacy: 'Pharmacy', bank: 'Bank', hotel: 'Hotel', restaurant: 'Restaurant', cafe: 'Café', fast_food: 'Fast Food', clinic: 'Medical Centre', hospital: 'Hospital' };
+const AR_SIGN: Record<string, string> = {
+  restaurant: 'مطعم', fast_food: 'وجبات سريعة', cafe: 'مقهى', bakery: 'مخبز', ice_cream: 'آيس كريم', bar: 'لاونج', pub: 'لاونج', nightclub: 'نادٍ ليلي',
+  jewelry: 'مجوهرات', perfumery: 'عطور', hotel: 'فندق', hostel: 'نُزُل', guest_house: 'نُزُل', apartment_hotel: 'شقق فندقية', pharmacy: 'صيدلية', chemist: 'صيدلية',
+  bank: 'بنك', atm: 'صراف آلي', clinic: 'عيادة', hospital: 'مستشفى', dentist: 'عيادة أسنان', doctors: 'عيادة', supermarket: 'سوبرماركت', convenience: 'بقالة',
+  clothes: 'أزياء', shoes: 'أحذية', hairdresser: 'صالون حلاقة', beauty: 'صالون تجميل', fitness_centre: 'نادي رياضي', gym: 'نادي رياضي', post_office: 'بريد',
+  lawyer: 'محاماة', mall: 'مركز تسوق', department_store: 'مركز تسوق', furniture: 'أثاث', hardware: 'عدد وأدوات', dojo: 'نادي ملاكمة', residence: 'مساكن',
+  estate_agent: 'عقارات', travel_agency: 'سفر وسياحة', laundry: 'مغسلة', dry_cleaning: 'مغسلة', electronics: 'إلكترونيات', mobile_phone: 'هواتف', optician: 'بصريات',
+  car_rental: 'تأجير سيارات', car_wash: 'غسيل سيارات', florist: 'زهور', gift: 'هدايا', books: 'كتب', massage: 'مساج', spa: 'سبا', tailor: 'خياط', money_lender: 'تمويل',
+  bureau_de_change: 'صرافة', rental: 'للإيجار', centraum: 'سنتراوم', school: 'مدرسة', kindergarten: 'روضة', cinema: 'سينما', office: 'مكتب', company: 'شركة', coworking_space: 'مساحة عمل',
+};
 import { X187, PROTEST_SIGNS, PROTEST_CHANTS, PROTEST_CROWD, NY_CAUSE, protestAt, type NyRole, type ProtestKey } from './i187.ts';
 import { placardCanvas, type PlacardKind } from './nyc187.ts';
 import { bareTreeCanvas, autumnTreeCanvas, leafSeason } from './winter188.ts'; // 188차 겨울 나목 · 189차 가을 단풍
@@ -91,7 +105,7 @@ const SCORCH_KINDS = new Set(['carburnt', 'carflip', 'dumpfire', 'scootpile', 'b
 const MIRROR_LAG = 0.36;
 /** 229차 불순세력: 같은 채널 같은 층 들판의 같은 결사원(권속 포함)이 이만큼이면 단속 (넷까지는 함께 다닐 수 있다 — 서버 CELL_MIN 과 같게) */
 export const CELL_MIN = 5;
-const cityOfZone = (z: { city?: string } | null | undefined): 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' => (z?.city === 'seoul' ? 'seoul' : z?.city === 'hk' ? 'hk' : z?.city === 'paris' ? 'paris' : z?.city === 'nyc' ? 'nyc' : 'bkk');
+const cityOfZone = (z: { city?: string } | null | undefined): 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai' => (z?.city === 'seoul' ? 'seoul' : z?.city === 'hk' ? 'hk' : z?.city === 'paris' ? 'paris' : z?.city === 'nyc' ? 'nyc' : z?.city === 'dubai' ? 'dubai' : 'bkk'); // 230차 두바이
 import { bangkokClock, nightFactor, seasonDate, gameClock } from './clock.ts';
 import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cuisineOf, storeOf, kindOf as bKindOf, mainPoi, signName, signNameZh2, type Poi, type StoreKind } from './names.ts';
 import * as sfx from './sfx.ts';
@@ -196,10 +210,12 @@ const HK_CARS = ['taxi-hk', 'taxi-hk', 'taxi-hk', 'taxi-hk', 'sedan-white', 'sed
 const parisCab = (m: string) => (m === 'taxi-paris' && Math.random() < 0.45 ? 'taxi-paris-busy' : m);
 const PARIS_CARS = ['hatch-white', 'hatch-white', 'hatch-mint', 'hatch-yellow', 'sedan-black', 'sedan-black', 'sedan-silver', 'sedan-silver', 'sedan-white', 'sedan-blue', 'suv-black', 'van-white', 'moto', 'taxi-paris', 'taxi-paris', 'bus-tour', 'bus-tour']; // 164차: 파리 택시 (검은 차 · 흰 표시등) · 지붕 없는 2층 관광버스
 /** 187차 뉴욕: 옐로캡이 절반 가까이 · 검은 세단 · SUV · 승합차 · 픽업 */
+const DUBAI_CARS = ['taxi-dubai', 'taxi-dubai', 'taxi-dubai', 'taxi-dubai', 'suv-white', 'suv-white', 'suv-white', 'suv-black', 'suv-black', 'sedan-white', 'sedan-white', 'sedan-black', 'sedan-silver', 'super-orange', 'super-lime', 'super-gold', 'van-white', 'pickup']; // 230차 두바이: 크림색 몸에 붉은 지붕 택시 · 흰 SUV · 가끔 슈퍼카
 const NYC_CARS = ['taxi-nyc', 'taxi-nyc', 'taxi-nyc', 'taxi-nyc', 'taxi-nyc', 'sedan-black', 'sedan-black', 'sedan-silver', 'sedan-white', 'suv-black', 'suv-black', 'suv-white', 'van-white', 'pickup', 'hatch-white'];
 const SEOUL_CARS = ['sedan-white', 'sedan-white', 'sedan-black', 'sedan-silver', 'sedan-silver', 'sedan-blue', 'sedan-red', 'taxi-seoul', 'taxi-seoul', 'suv-black', 'suv-white', 'hatch-yellow', 'van-white', 'pickup', 'moto', 'bus-blue']; // 88차: 서울 택시(주황) · SUV · 해치백 · 승합차 · 파란 시내버스
 /** 22차: 거리 사람 모습 묶음 (구역을 옮겨도 이어 쓴다) */
 const LOOK_POOL = new Map<string, Look[]>();
+const DX_LOCAL_POOL = new Map<string, { look: Look; armor: string[] }[]>(); // 230차 두바이 지역 사람 차림
 /** 22차: 스트리밍 작업 시간 기록 (?debug 에서 window.__perf 로 본다) */
 export const PERF: Record<string, [number, number, number]> = {};
 /** 120차: 건물 그림 첫 단계의 결과 (미리 그려 둘 때 프레임을 나누려고) */
@@ -355,7 +371,7 @@ const PAT_WIND: Partial<Record<FbPattern, number>> = { ring: 1.25, charge: 1.1, 
 const SK_MOS = new Set<string>(['swing', 'tail', 'spin', 'rear', 'stomp', 'lunge', 'cast', 'throw']);
 const SK_FXS = new Set<string>(['slash', 'tail', 'fire', 'water', 'dust', 'ash', 'gold', 'thread', 'chain', 'frost', 'rot', 'paper', 'void', 'star', 'steam', 'flour', 'bullet', 'root', 'bell', 'clock', 'acid', 'swarm', 'spear', 'glass', 'bite', 'bog', 'ink']);
 /** 201차 우주새 간판은 그 도시 말로만 (예전엔 보는 사람의 언어 — 방콕 간판에 한국어가 걸렸다) */
-const COSMIC_LOCAL: Record<string, string> = { seoul: '우주새', bkk: 'นกจักรวาล', hk: '宇宙鳥', paris: 'Oiseau Cosmique', nyc: 'Cosmic Bird' };
+const COSMIC_LOCAL: Record<string, string> = { seoul: '우주새', bkk: 'นกจักรวาล', hk: '宇宙鳥', paris: 'Oiseau Cosmique', nyc: 'Cosmic Bird', dubai: 'الطائر الكوني' }; // 230차 두바이: 아랍어
 /** 201차 황색날개 날개의 흰 가장자리 */
 const YW_EDGE = 0xfbf8f0;
 export type NpcKind = 'passer' | 'thug' | 'suturer' | 'monster' | 'pashar' | 'clerk' | 'angel' | 'yellowwing' | 'officer' | 'guard' | 'talus' | 'soul' | 'vendor' | 'fighter' | 'elder' | 'sleeper' | 'goat' | 'maskgirl' | 'yunae' | 'goatking' | 'changer' | 'noeul' | 'mari' | 'marionette' | 'caged' | 'dog' | 'gkwalk' | 'oremet' | 'grete' | 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter' | 'muay' | 'stockman' | 'chansaem' | 'dusk'; // 206차 15층 물소리꾼 찬샘 · 떠도는 황혼 · 83차 수쿰빗 무에타이 고수 · 강남 주식 아저씨 // 60차 루카 · 템포 · 반딧불이 · 3단계 몰로 · 무명의 기록관 · 레갈 · 별을 세는 자 // 55차 오르멧 · 59차 그레테 · 열쇠공 · 거울 속 인간
@@ -478,7 +494,7 @@ interface Walker {
   voice?: number; // 사람마다 다른 목소리·타격음 높낮이
   stalk?: number; // 불량배: 시비 걸며 다가오는 중 (초)
   weak?: 'drunk' | 'shade'; // 잡기 쉬운 적: 현실의 취객 · 천국의 그림자
-  gang?: 'robber' | 'mafia' | 'pickpocket' | 'boxer' | 'enforcer' | 'collector' | 'singsi' | 'wuxia' | 'apache' | 'agitator' | 'zealot' | 'vigil' | 'crew' | 'psycho'; // 187차 뉴욕의 거리의 적 다섯 // 174차 파리의 아파치 (먼저 덤빈다) // 151차 무협소설 중독자 (홍콩 부두 — 무에타이 파이터 자리) // 128차 괴이한 싱시 (홍콩 부두의 사자탈) // 48차 사채 수금원 // 17차: 불량배보다 센 적 (강도 · 마피아) · 35차 소매치기 · 무에타이 파이터(방콕) · 행동대장(서울)
+  gang?: 'robber' | 'mafia' | 'pickpocket' | 'boxer' | 'enforcer' | 'collector' | 'singsi' | 'wuxia' | 'apache' | 'agitator' | 'zealot' | 'vigil' | 'crew' | 'psycho' | DxGang; // 230차 두바이의 여섯 (재벌 2세 · 사설 경호원 · 투자사기꾼 · 요트 클럽 깡패 · 귀금속 절도범 · 파산한 부자) // 187차 뉴욕의 거리의 적 다섯 // 174차 파리의 아파치 (먼저 덤빈다) // 151차 무협소설 중독자 (홍콩 부두 — 무에타이 파이터 자리) // 128차 괴이한 싱시 (홍콩 부두의 사자탈) // 48차 사채 수금원 // 17차: 불량배보다 센 적 (강도 · 마피아) · 35차 소매치기 · 무에타이 파이터(방콕) · 행동대장(서울)
   /** 35차 소매치기: 훔친 돈과 달아나는 남은 시간 */
   pick?: { stolen: number; flee: number; /** 172차: 손을 못 대고 물러난다 (뛰지 않고 걸어서) */ calm?: 1 };
   /** 172차 소매치기 이벤트의 도둑 — 나 하나만 노리고, 일을 마치거나 놓치면 사라진다 (기기마다 · 남에게 보내지 않는다) */
@@ -593,6 +609,8 @@ interface Walker {
   shuffle?: { i0: number; i1: number; j: number; hi: number };
   /** 113차 홍콩 거리 사람: 고가 밑 소인 때리는 할머니 · 자딘스 크레센트 노점 아주머니 · 장난감 노점 아저씨 · 길에 앉은 노인 */
   hkRole?: 'ritual' | 'hawker' | 'toys' | 'beggar';
+  /** 230차 두바이 지역 사람 (금 장신구 · 향수 상인 · 분양업자 · 주차요원 · 인플루언서 · 에어컨 수리공 · 이주 노동자 · 수상택시 선장) */
+  dx?: DxRole;
   /** 128차: 방파제의 다라 · 천국 섬 끝에 걸터앉은 왕자 · 괴이한 싱시(사자탈) · 살펴보기 둘째 줄 */
   dara?: boolean; prince?: boolean; singsi?: boolean; subTitle?: string;
   /** 162차 파리 사람들: 역할 · 손에 든 것(마이크 · 어깨 카메라 · 사진기) · 몸짓 시계 */
@@ -858,7 +876,7 @@ export interface WorldHooks {
   money(n: number): void;
   /** 35차 소매치기가 지갑에서 빼 간다 — 실제로 빠진 돈 */
   /** 168차 why: interest = 사채 수금원의 이자 (알림 글이 다르다) */
-  stolen(n: number, why?: 'pick' | 'interest', quiet?: boolean): number; // 213차 quiet: 알림은 돌아온 뒤 한 번에 (자리 비움 · 끊긴 동안)
+  stolen(n: number, why?: 'pick' | 'interest' | 'scam' | 'thief', quiet?: boolean): number; // 213차 quiet: 알림은 돌아온 뒤 한 번에 (자리 비움 · 끊긴 동안)
   deed(key: DeedKey, opt?: { floor?: number; share?: number }): void;
   /** 94차: 지옥에서 영혼(사람)을 쓰러뜨렸다 — 그 수만큼 죽음으로 쌓은 씻김이 지워진다 */
   hellKill?(): void;
@@ -1055,6 +1073,10 @@ export interface WorldHooks {
   place(name: string, sub: string): void;
   /** 113차 홍콩 거리 사람에게 말을 걸었다 (타소인 · 노점 · 장난감 · 적선) */
   hk?(role: 'ritual' | 'hawker' | 'toys' | 'beggar', name: string): void;
+  /** 230차 두바이 지역 사람과 말하기 (상점 · 분양 · 수상택시) */
+  dx?(role: DxRole, name: string): void;
+  /** 230차: 금 장신구(목걸이 · 반지 · 귀걸이)를 하고 있는가 — 두바이 귀금속 절도범이 노린다 */
+  wearsGold?(): boolean;
   /** 113차: 타소인을 받은 뒤 한동안 소매치기 · 사채 수금원이 붙지 않는다 */
   ward?(): boolean;
   /** 187차 뉴욕 자경단원: 이번 생의 악행이 선행보다 많은가 (그런 사람만 노린다) */
@@ -1172,7 +1194,8 @@ export interface WorldHooks {
 export interface Gear { /** 219차: 이승의 총 (힘 · 민첩 · 육격 보정 없이 공격력 × 5) */ realGun?: boolean; /** 218차 지옥의 총: 다음 탄 한 발의 피해 · 총 배수 · 갈래 · 성수 · 불 (탄이 없거나 지옥이 아니면 없다) */ gun?: { rd: number; m: number; c: 'p' | 'r' | 's' | 'm'; holy: boolean; fire: boolean }; /** 217차 육격: 현실의 몸이 한 대에 더하는 것 (육격 하나마다 +1.5) */ bump?: number; /** 88차: 불붙은 근접 무기 (노을의 냄비) — 맞은 상대가 탄다 */ burn?: boolean; /** 146차: 장신구가 더하는 치명타 (퍼센트 포인트) */ crit?: number; /** 50차 등 칸: 위험 지형 피해를 줄이는 비율 · 괴물이 알아채는 거리를 줄이는 비율 */ hazard?: number; quiet?: number; /** 44차 시위에 건 화살의 효과 */ arrowFx?: 'pierce' | 'fire' | 'slow' | 'drain'; atk: number; /** 101차 든 무기의 강화 단계 (악마에게 주는 한 대 배수) */ wenh?: number; def: number; dr?: number; /** 42차: 강화 3단계마다 공격 간격이 짧아진다 (0.98 · 0.96 …) */ haste?: number; ranged: boolean; /** 122차 격투선수 지망생: 맨손이면 발차기가 섞인다 */ kick?: boolean; /** 31차: 쏘는 무기인데 화살·탄약·연료가 없다 (휘둘러 치지 않는다) */ dry?: boolean; flame?: boolean; range?: number; rate?: number; /** 35차: 채찍·창 — 근접인데 이만큼 떨어져서 때린다 */ reach?: number; weapon: string | null; armor: string[] }
 
 /** 87차 택시 기사 차림 (서울: 남색 점퍼 · 방콕: 하늘색 셔츠) */
-function cabLook(seoul: boolean, hk = false, paris = false, nyc = false): Look {
+function cabLook(seoul: boolean, hk = false, paris = false, nyc = false, dubai = false): Look {
+  if (dubai) return { sex: 'm', build: 1, skin: 2, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#c8b48a', 4: '#4a3e30', 5: '#1a1a1a', 9: '#c8b48a' } }; // 230차 두바이 택시 기사: 모래빛 제복 셔츠 · 짙은 바지 (남아시아에서 온 기사)
   if (nyc) return { sex: 'm', build: 2, skin: 2, hair: 5, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#4a5a3a', 4: '#2a2a30', 5: '#1a1a1a', 9: '#4a5a3a' } }; // 187차 뉴욕 옐로캡 기사: 국방색 점퍼의 수염 난 아저씨
   if (paris) return { sex: 'm', build: 1, skin: 0, hair: 1, hairColor: 1, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#2a2e38', 4: '#3a3a40', 5: '#141414', 9: '#2a2e38' } }; // 164차 파리 택시 기사: 짙은 남색 니트의 중년
   if (hk) return { sex: 'm', build: 2, skin: 0, hair: 5, hairColor: 1, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#f2f0ea', 4: '#3a3a40', 5: '#1a1a1a', 9: '#f2f0ea' } }; // 113차 홍콩: 흰 셔츠의 나이 든 아저씨
@@ -1259,7 +1282,11 @@ const PARLO_TIP: Record<Dir, [number, number]> = { se: [5, -39], sw: [-2, -37.5]
 const SINGSI_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'singsi' as Look['outfit'], cols: { 1: '#d8584a', 2: '#f2902a', 3: '#e88a24', 4: '#f2902a', 5: '#141416', 6: '#f8f2dc', 8: '#e2402a', 10: '#f6f4ec', 11: '#c8282a', 12: '#2a8a3a', 13: '#f2c83a', 14: '#f6d24a', 15: '#120e10' } };
 /** 164차 파리 필드 보스 사막메뚜기 (떼를 이룬 무리 빛깔): 노란 몸 · 검은 무늬 · 갈색 점박이 날개 · 붉은 갈색 겹눈 */
 /** 166차 4-5b: 현실 필드 보스의 몸 (키로) */
-function fbLookOf(key: string): Look | null { return key === 'mafiaboss' ? MAFIABOSS_LOOK : key === 'bkkeater' ? BKKEATER_LOOK : key === 'loting' ? LOTING_LOOK : key === 'locust' ? LOCUST_LOOK : key === 'gator' ? GATOR_LOOK : null; }
+function fbLookOf(key: string): Look | null { return key === 'budaryah' ? BUDARYAH_LOOK : key === 'altantal' ? ALTANTAL_LOOK : key === 'mafiaboss' ? MAFIABOSS_LOOK : key === 'bkkeater' ? BKKEATER_LOOK : key === 'loting' ? LOTING_LOOK : key === 'locust' ? LOCUST_LOOK : key === 'gator' ? GATOR_LOOK : null; }
+/** 230차 두바이 JBR 해변의 부 다르야: 푸른 녹빛 비늘 몸 · 해초처럼 늘어진 검푸른 머리 · 바다빛 꼬리 · 진주 박힌 조개 · 빛바랜 회녹빛 얼굴 */
+const BUDARYAH_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'budaryah' as Look['outfit'], cols: { 1: '#7e968c', 3: '#2e6a6e', 4: '#3a7a78', 5: '#5a8a7a', 6: '#e8d890', 9: '#24402a', 10: '#5a4440', 12: '#6aa4a0', 13: '#3a6a6c', 14: '#f2ece0', 15: '#0e1416' } };
+/** 230차 팜 주메이라의 알 탄탈: 한 덩어리 그림자 겉옷 · 두건 속 창백한 두 눈 · 마른 가지 같은 손가락 · 땅으로 흩어지는 연기 자락 */
+const ALTANTAL_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'altantal' as Look['outfit'], cols: { 1: '#3a3440', 3: '#14121a', 4: '#18161e', 5: '#0e0c12', 6: '#f4f0d8', 9: '#1c1a24', 13: '#16141c', 14: '#c8c0a0', 15: '#050408' } };
 /** 187차 뉴욕 하수구 흰 악어: 상아빛 등 · 밝은 배 · 비늘판 · 하얀 이빨 · 붉은 눈 · 분홍 입속 · 하수 이끼 얼룩 */
 const GATOR_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'gator' as Look['outfit'], cols: { 3: '#d6d0c0', 9: '#ece4d0', 12: '#a8a08e', 10: '#f4f0e4', 6: '#d0281e', 1: '#c45a5a', 15: '#221c18', 7: '#56643a' } };
 const LOCUST_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'locust' as Look['outfit'], cols: { 3: '#d8b434', 15: '#1e1810', 9: '#9c7c4c', 12: '#3a2814', 13: '#d0a03a', 4: '#2a2014', 6: '#6a3a1e', 14: '#3a2414' } };
@@ -1782,18 +1809,21 @@ export class WorldScene {
       const paris = this.zone.city === 'paris';
       // 21차: 거리의 적은 구역 위험도대로 뽑는다 (rollThug). 수는 그대로(14)
       for (let n = 0; n < this.streetHostiles(); n++) this.spawnNpc('thug');
-      if (this.realm === 'real') { this.setupStreetLife(decProps); for (let n = 0; n < (this.zone.id === 'seoul-gangnam' || this.zone.city === 'hk' || this.zone.city === 'paris' || this.zone.city === 'nyc' ? 26 : 10); n++) this.spawnNpc('passer'); this.setupCrowds(); } // 58차 · 124차 거리의 무리: 강남역~신논현은 최대 번화가 — 행인을 더 // 19차: 사람이 더 북적이게 · 42차: 시민을 더
+      if (this.realm === 'real') { this.setupStreetLife(decProps); for (let n = 0; n < (this.zone.id === 'seoul-gangnam' || this.zone.city === 'hk' || this.zone.city === 'paris' || this.zone.city === 'nyc' ? 26 : this.zone.city === 'dubai' ? 20 : 10); n++) this.spawnNpc('passer'); this.setupCrowds(); } // 58차 · 124차 거리의 무리: 강남역~신논현은 최대 번화가 — 행인을 더 // 19차: 사람이 더 북적이게 · 42차: 시민을 더
       if (paris) { if (this.realm === 'real') { this.setupParis(); this.setupEtoile(); this.setupTaxiRanks(); this.spawnFieldBosses(); } /* 164차 파리 택시 승강장 · 사막메뚜기 · 162차 파리 사람들 — 아래 방콕 · 서울 · 홍콩 거리 생활은 건너뛴다 */ } else {
       const nyc = this.zone.city === 'nyc'; // 187차 뉴욕: 염소 · 들개 떼는 없다 — 시위 · 지역 사람 · 하수구 흰 악어
+      const dubai = this.zone.city === 'dubai'; // 230차 두바이: 염소 · 들개 떼는 없다 — 지역 사람 · 수상택시 · 바다와 야자 숲의 필드 보스
+      this.dxPeople = [];
+      if (dubai && this.realm === 'real') this.setupDubai();
       if (nyc && this.realm === 'real') { this.setupNyc(); this.setupDogRun(); } // 195차 매디슨스퀘어 개 놀이터 · 산책 도우미
-      if (this.realm === 'real' && !nyc && Math.random() < 0.7) this.spawnGoat(); // 24차: 떠도는 염소 (구역마다 있을 수도, 없을 수도)
+      if (this.realm === 'real' && !nyc && !dubai && Math.random() < 0.7) this.spawnGoat(); // 24차: 떠도는 염소 (구역마다 있을 수도, 없을 수도)
       if (this.realm === 'real' && !this.zone.city && this.zone.id.startsWith('bkk-') && Math.random() < 0.35) this.spawnMyna(); // 163차 구관조 (방콕에 드물게)
-      if (this.realm === 'real' && this.zone.city !== 'hk' && this.zone.city !== 'paris' && !nyc && Math.random() < 0.75) this.spawnDogs(); // 48차: 들개 무리 (113차: 코즈웨이베이 한복판엔 들개 떼가 없다)
+      if (this.realm === 'real' && this.zone.city !== 'hk' && this.zone.city !== 'paris' && !nyc && !dubai && Math.random() < 0.75) this.spawnDogs(); // 48차: 들개 무리 (113차: 코즈웨이베이 한복판엔 들개 떼가 없다)
       this.setupTaxiRanks(); // 87차: 거리 양 끝의 택시 승강장 (47차 공항 정류장 표지는 없앴다)
       this.setupManholes(decProps); // 157차 공사 중인 맨홀 (도시마다 세 곳)
       if (this.realm === 'real' && this.zone.home) this.placeYunae();
       if (this.realm === 'real' && this.zone.homeAlley) this.setupHomeHood(); // 103차 옛 동네의 암탉 · 한 권사
-      if (this.realm === 'real' && (!this.zone.city || this.zone.harbour || this.zone.city === 'paris' || nyc)) this.spawnFieldBosses(); // 187차 뉴욕 하수구 흰 악어 · 31차: 수쿰빗 필드 보스 (113차: 홍콩 거리엔 없다 · 128차: 홍콩 부두엔 로팅 · 164차 파리엔 사막메뚜기)
+      if (this.realm === 'real' && (!this.zone.city || this.zone.harbour || this.zone.city === 'paris' || nyc || dubai)) this.spawnFieldBosses(); // 187차 뉴욕 하수구 흰 악어 · 31차: 수쿰빗 필드 보스 (113차: 홍콩 거리엔 없다 · 128차: 홍콩 부두엔 로팅 · 164차 파리엔 사막메뚜기)
       if (this.realm === 'real') this.setupHarbour(); // 128차 홍콩 부두: 방파제의 다라 · 괴이한 싱시
       if (this.realm === 'real') { this.setupMuay(); this.setupStock(); this.setupHk(); } // 83차 아속의 무에타이 고수 · 강남의 주식 아저씨 · 113차 홍콩 거리
       }
@@ -1921,7 +1951,7 @@ export class WorldScene {
     for (const p of this.zone.props) {
       if (this.heavenOut(p.i, p.j)) continue;
       let pt = propSprite(p.kind, W167_O.has(p.kind) ? (p.o ?? 0) : (p.i * 7 + p.j * 3) % 3); // 167차 울타리 · 모래주머니 · 승합차는 놓인 방향대로
-      if (!pt && (this.zone.heavenGen || HARBOUR_KINDS.has(p.kind) || p.kind === 'kbench' || ((p.kind as string).startsWith('ny') && p.kind !== ('nyblock' as Prop['kind'])))) { // 187차 뉴욕 공원 소품
+      if (!pt && (this.zone.heavenGen || HARBOUR_KINDS.has(p.kind) || (p.kind as string).startsWith('dx') || (this.zone.city === 'dubai' && (p.kind === 'sunbed' || p.kind === 'parasol')) || p.kind === 'kbench' || ((p.kind as string).startsWith('ny') && p.kind !== ('nyblock' as Prop['kind'])))) { // 187차 뉴욕 공원 소품
         // 35차 천국 1층의 소품(썬베드·파라솔·동물·분수·울타리)은 거리 소품 그림으로 · 128차 홍콩 부두 소품도
         const pp = streetProp(p.kind, (p.i * 7 + p.j * 3) % 3, p.o ?? 0);
         const tx = Texture.from(pp.canvas); tx.source.scaleMode = 'nearest';
@@ -2710,6 +2740,13 @@ export class WorldScene {
   }
   private signOf0(b: Building): [string, SignOpt] {
     if (b.fr && b.citytop) return [ROOF_SIGN.paris[0], {}]; // 188차 파리 지붕 테라스 (금빛 세리프)
+    if (this.zone.city === 'dubai' && this.realm === 'real' && !this.zone.interior && b.cat !== 'billboard') { // 230차 두바이: 가게 이름(영어) 아래 · 위에 아랍어 업종 (전망대 · 모스크는 그 이름)
+      if (b.citytop) return [ROOF_SIGN.dubai[0], { style: 'ae', sign2: ROOF_SIGN.dubai[1] }];
+      const p0 = mainPoi(b);
+      if (!p0 || b.mafia || b.cat === 'ujusae') return [this.nameOf(b), {}];
+      if (p0.t === 'place_of_worship') return [p0.nen ?? p0.n ?? '', { style: 'ae', sign2: p0.n }];
+      return [p0.nen ?? p0.n ?? EN_SIGN[p0.t] ?? p0.t.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()), { style: 'ae', sign2: AR_SIGN[p0.t] ?? 'محل' }]; // 이름 없는 가게도 영어로 (보는 사람 말로 '쇼핑몰'이 붙던 것)
+    }
     if (b.fr) return [mainPoi(b)?.n ?? '', {}]; // 160차 파리: 간판은 프랑스어 가게 이름 그대로 (금빛 세리프)
     if (b.ny && this.realm === 'real' && !this.zone.interior) { // 187차 뉴욕: 영어 차양 간판 (가게 이름 그대로 · 전망대는 그 간판)
       if (b.citytop) return [ROOF_SIGN.nyc[0], { style: 'us' }];
@@ -2872,7 +2909,7 @@ export class WorldScene {
     if (this.zone.interior) return null;
     let sp: MonSpec | undefined = b.mon; // 90차: 손으로 정한 자리 (천국 영화관 · 서점 · 동물원 앞 광고판)
     if (!sp) {
-      if (this.realm !== 'real' || this.zone.hell || this.zone.heavenGen || !/^(bkk|seoul|hk|paris|nyc)-/.test(this.zone.id)) return null; // 165차: 홍콩 · 파리에도
+      if (this.realm !== 'real' || this.zone.hell || this.zone.heavenGen || !/^(bkk|seoul|hk|paris|nyc|dubai)-/.test(this.zone.id)) return null; // 165차: 홍콩 · 파리에도 · 230차 두바이
       const wrap = this.parisWrapOf();
       if (wrap && b === wrap) sp = this.parisWrapSpec(b);
       else { this.monPlan ??= planMonitors(this.zone, wrap); sp = this.monPlan.get(b); }
@@ -2992,7 +3029,7 @@ export class WorldScene {
     return null;
   }
   /** 92차: 이곳의 기본 배너 갈래 (지옥 · 천국 · 방콕 · 서울) */
-  private adWhere(): AdWhere { return this.zone.hell ? 'hell' : this.realm === 'heaven' ? 'heaven' : this.zone.city === 'seoul' ? 'seoul' : this.zone.city === 'hk' || this.zone.city === 'paris' || this.zone.city === 'nyc' ? '' : 'bkk'; } // 187차 뉴욕도 // 164차 파리: 방콕 광고가 걸리지 않게
+  private adWhere(): AdWhere { return this.zone.hell ? 'hell' : this.realm === 'heaven' ? 'heaven' : this.zone.city === 'seoul' ? 'seoul' : this.zone.city === 'hk' || this.zone.city === 'paris' || this.zone.city === 'nyc' || this.zone.city === 'dubai' ? '' : 'bkk'; } // 230차 두바이 · 187차 뉴욕도 // 164차 파리: 방콕 광고가 걸리지 않게
   /** 83차 광고판: 15초마다 전광판의 광고를 바꿔 붙인다 (그림 광고는 그림이 오면 다시) */
   private bbT = 0;
   private updateBillboards(dt: number) {
@@ -3448,6 +3485,14 @@ export class WorldScene {
     if (gang === 'vigil') return { sex: Math.random() < 0.8 ? 'm' : 'f', build: 1 + r(2), skin: r(3), hair: [5, 0][r(2)], hairColor: 0, top: 0, bottom: 0, cols: { 3: '#2a3038', 4: pick(['#2a2c30', '#3a3832']), 5: '#14141a' } };
     if (gang === 'crew') return { sex: Math.random() < 0.85 ? 'm' : 'f', build: 1 + r(2), skin: r(3), hair: [5, 0, 1][r(3)], hairColor: 0, top: 0, bottom: 0, cols: { 3: pick(['#a81e22', '#1e3a8a', '#1a1a1a', '#e8e4dc', '#3a4a2a']), 4: pick(['#2a2c32', '#3a3e48', '#1a1a1e']), 5: pick(['#e8e8e8', '#1a1a1a', '#c8302a']) } };
     if (gang === 'psycho') return { sex: Math.random() < 0.75 ? 'm' : 'f', build: r(3), skin: r(3), hair: [3, 1, 2, 4][r(4)], hairColor: r(3), top: 0, bottom: 0, cols: { 3: pick(['#6a5a4a', '#8a3a4a', '#4a5a6a', '#c8b89a']), 4: pick(['#3a3a3a', '#5a4a3a']), 5: '#2a2622' } };
+    // 230차 두바이의 여섯: 재벌 2세(한정판 운동화 · 반쯤 연 셔츠 · 금붙이) · 사설 경호원(검은 정장 · 짧은 머리) · 투자사기꾼(밝은 정장 · 단정한 머리) ·
+    //   요트 클럽 깡패(흰 폴로 · 반바지 · 보트화) · 귀금속 절도범(짙은 후드 · 복면) · 파산한 부자(구겨진 비싼 정장 · 풀린 넥타이)
+    if (gang === 'heir') return { sex: Math.random() < 0.75 ? 'm' : 'f', build: r(2), skin: 1, hair: [5, 1, 0][r(3)], hairColor: 0, top: 0, bottom: 0, cols: { 3: pick(['#f2f0ea', '#e8c8d0', '#1a1a1e', '#c8a040']), 4: pick(['#1a1a1e', '#ece8e0', '#3a3a40']), 5: pick(['#f4f4f4', '#d8b030', '#e83a2a']) } };
+    if (gang === 'guard') return { sex: 'm', build: 2, skin: r(3), hair: 5, hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: '#121216', 4: '#121216', 5: '#0a0a0a', 10: '#f2f0ea', 12: '#121216', 14: '#2a2a2e', 15: '#08080a' } };
+    if (gang === 'scammer') return { sex: Math.random() < 0.8 ? 'm' : 'f', build: r(2), skin: r(3), hair: [0, 5][r(2)], hairColor: r(2), top: 0, bottom: 0, outfit: 'mafia', cols: { 3: pick(['#2a3a5a', '#8a8478', '#d8d2c2', '#3a4a6a']), 4: pick(['#2a3a5a', '#6a6258', '#c8c2b2']), 5: '#4a2e1a', 10: '#f4f2ec', 12: pick(['#6a8ab0', '#c8a040', '#f4f2ec']), 14: '#e0c070', 15: '#2a2622' } };
+    if (gang === 'yachtthug') return { sex: Math.random() < 0.85 ? 'm' : 'f', build: 1 + r(2), skin: r(3), hair: [5, 0, 1][r(3)], hairColor: r(3), top: 0, bottom: 0, cols: { 3: pick(['#f4f4f2', '#1e3a6a', '#e8e4dc', '#c8302a']), 4: pick(['#e8e4dc', '#1e3a6a', '#c8b89a']), 5: pick(['#8a5a2a', '#f4f4f2']) } };
+    if (gang === 'goldthief') return { sex: Math.random() < 0.8 ? 'm' : 'f', build: 1, skin: r(3), hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'robber', cols: { 3: pick(['#2a2a30', '#3a3430', '#1e2228']), 8: '#121214', 4: pick(['#2a2c30', '#3a3a30']), 5: '#1a1816', 7: pick(['#2a2a2e', '#4a3a2a']), 15: '#141414' } };
+    if (gang === 'broke') return { sex: Math.random() < 0.75 ? 'm' : 'f', build: r(3), skin: r(3), hair: [3, 1, 0][r(3)], hairColor: r(3), top: 0, bottom: 0, outfit: 'mafia', cols: { 3: pick(['#4a4e56', '#5a4a3a', '#2a2e38']), 4: pick(['#3a3c42', '#4a443c']), 5: '#2a1a12', 10: '#d8d2c4', 12: pick(['#6a2a2a', '#2a3a5a']), 14: '#a89a7a', 15: '#2a2622' } };
     if (gang === 'boxer') return { sex: 'm', build: 2, skin: 1 + r(2), hair: 5, hairColor: 0, top: 0, bottom: 0, cols: { 3: pick(['#c8282a', '#2a48c0', '#e8e4dc']), 4: pick(['#c8282a', '#1a1a1e', '#2a48c0', '#d8a83a']), 5: '#3a2a20' } };
     // 48차 사채 수금원: 잿빛 정장에 단추를 푼 흰 셔츠, 금 목걸이 · 넥타이 없이 · 손에 장부 대신 쇠파이프
     if (gang === 'collector') return { sex: Math.random() < 0.8 ? 'm' : 'f', build: 1 + r(2), skin: r(3), hair: [5, 0][r(2)], hairColor: 0, top: 0, bottom: 0, outfit: 'mafia', cols: { 3: pick(['#5a5e64', '#6a6258', '#4a4e56']), 4: pick(['#3a3c42', '#4a443c']), 5: '#1a1816', 10: '#ece8e0', 12: '#ece8e0', 14: '#e0b84a', 15: '#2a2622' } };
@@ -3504,7 +3549,7 @@ export class WorldScene {
       this.walkers.push(v);
       nv++;
     }
-    if (this.zone.city === 'paris') return; // 209차: 파리엔 가게 앞 호객원이 없다 (방콕식 '해피아워! 맥주 한 병 70!'을 외쳤다)
+    if (this.zone.city === 'paris' || this.zone.city === 'dubai') return; // 230차 두바이도 (호텔 안 바뿐 — 길에서 부르지 않는다) · 209차: 파리엔 가게 앞 호객원이 없다 (방콕식 '해피아워! 맥주 한 병 70!'을 외쳤다)
     let np = 0;
     for (let k = 0; k < this.zone.buildings.length && np < 30; k++) {
       const b = this.zone.buildings[k];
@@ -3925,7 +3970,7 @@ export class WorldScene {
     if (w.nyGun) w.title = X210[lang()].nyGunName; else if (w.kind === 'thug' && w.title === X210[lang()].nyGunName) w.title = undefined;
     if (w.kind !== 'thug' || w.weak) return;
     // 217차: 현실은 육격으로 싸우니(영혼의 스탯이 잠든다) 가장 센 패거리(420 이상 — 자경단 · 협객 · 마피아 · 해결사 · 복서)는 체력 2할을 줄였다
-    w.maxHp = w.hp = gang === 'agitator' ? 340 : gang === 'zealot' ? 300 : gang === 'vigil' ? 336 : gang === 'crew' ? 380 : gang === 'psycho' ? 260 : gang === 'apache' ? 360 : gang === 'wuxia' ? 368 : gang === 'singsi' ? 2400 : gang === 'mafia' ? 416 : gang === 'robber' ? 320 : gang === 'enforcer' ? 512 : gang === 'boxer' ? 352 : gang === 'pickpocket' ? 110 : gang === 'collector' ? 400 : 150;
+    w.maxHp = w.hp = gang === 'heir' ? 300 : gang === 'guard' ? 448 : gang === 'scammer' ? 260 : gang === 'yachtthug' ? 380 : gang === 'goldthief' ? 320 : gang === 'broke' ? 240 : gang === 'agitator' ? 340 : gang === 'zealot' ? 300 : gang === 'vigil' ? 336 : gang === 'crew' ? 380 : gang === 'psycho' ? 260 : gang === 'apache' ? 360 : gang === 'wuxia' ? 368 : gang === 'singsi' ? 2400 : gang === 'mafia' ? 416 : gang === 'robber' ? 320 : gang === 'enforcer' ? 512 : gang === 'boxer' ? 352 : gang === 'pickpocket' ? 110 : gang === 'collector' ? 400 : 150;
   }
   /**
    * 21차 거리의 위험도: 우주새가 있는 아속(시작)은 취객·불량배뿐 — 우주새 문에서 멀어질수록 강도가 가끔 섞인다.
@@ -3937,6 +3982,8 @@ export class WorldScene {
     const L = t() as unknown as Record<string, string | string[]>, X = X128[lang()] as unknown as Record<string, string | string[]>; // 128차 괴이한 싱시
     const Y = X174[lang()] as unknown as Record<string, string | string[]>; // 174차 아파치
     const Z = { ...X187[lang()].names, ...X187[lang()].gang } as Record<string, string | string[]>; // 187차 뉴욕의 다섯
+    const D = X230[lang()].gang; // 230차 두바이의 여섯
+    if ((DX_GANGS_SET as Set<string>).has(g)) return suf === '' ? X230[lang()].names[g as DxGang] : D[g + suf] ?? L['thug' + suf] ?? '';
     return Z[g + suf] ?? Y[g + suf] ?? X[g + suf] ?? L[g + suf] ?? L['thug' + suf] ?? '';
   }
   /**
@@ -4033,7 +4080,7 @@ export class WorldScene {
   /** 도둑 하나를 낸다 — 걷는 중이면 가는 쪽 앞(마주쳐 부딪히게), 서 있으면 등 뒤. 5~10칸 · 사람이 다니는 길 */
   spawnPickEvent(): Walker | null {
     const p = this.player, z = this.zone;
-    const types: Parameters<typeof randomWalkTileNear>[4] = z.city === 'paris' || z.city === 'nyc' ? ['walk', 'cross', 'park'] : ['walk', 'soi', 'cross'];
+    const types: Parameters<typeof randomWalkTileNear>[4] = z.city === 'paris' || z.city === 'nyc' || z.city === 'dubai' ? ['walk', 'cross', 'park'] : ['walk', 'soi', 'cross'];
     const D: Record<Dir, [number, number]> = { se: [1, 0], s: [0.7, 0.7], sw: [0, 1], w: [-0.7, 0.7], nw: [-1, 0], n: [-0.7, -0.7], ne: [0, -1], e: [0.7, -0.7] };
     const [fx, fy] = D[p.dir] ?? [0, 1], ahead = p.path.length > 0 ? 1 : -1;
     let best: [number, number] | null = null, bs = -Infinity;
@@ -4063,6 +4110,15 @@ export class WorldScene {
     const ward = !!this.hooks.ward?.(); // 113차 타소인: 소인(소매치기 · 수금원)이 한동안 붙지 않는다
     // 172차: 소매치기는 거리의 적이 아니라 이벤트 (updatePickEvent) — 여기서는 더 뽑지 않는다
     if (this.zone.city === 'paris') return { gang: 'apache' }; // 174차 파리의 거리의 적: 먼저 덤비는 아파치 (복면 무리는 건드려야 덤빈다)
+    if (this.zone.city === 'dubai') { // 230차 두바이: 재벌 2세(경호원 둘을 데리고) · 투자사기꾼 · 요트 클럽 깡패(물가) · 귀금속 절도범 · 파산한 부자 — 경호원은 재벌 2세 곁에서만
+      const r1 = Math.random(), heirs = this.walkers.filter((x) => x.gang === 'heir' && x.down <= 0).length, guards = this.walkers.filter((x) => x.gang === 'guard' && x.down <= 0).length;
+      if (heirs && guards < heirs * 2) return { gang: 'guard' };
+      if (r1 < 0.16 && !heirs) return { gang: 'heir' };
+      if (r1 < 0.38) return { gang: 'scammer' };
+      if (r1 < 0.62) return { gang: 'yachtthug' };
+      if (r1 < 0.82) return { gang: 'goldthief' };
+      return { gang: 'broke' };
+    }
     if (this.zone.city === 'nyc') { // 187차 뉴욕: 폭동 선동꾼 · 광신도 · 자경단원 · 거리 갱단원 · 묻지마 폭행범 (묻지마는 한 번에 하나 · 밤엔 갱이 늘어난다)
       const nt = this.night === 1, r1 = Math.random();
       if (r1 < 0.22) return { gang: 'agitator' };
@@ -4138,6 +4194,7 @@ export class WorldScene {
     if (this.gangZone()) return MAFIA_COUNT + ROBBER_COUNT + THUG_COUNT + DRUNK_COUNT;
     if (this.zone.harbour) return 12; // 128차 홍콩 부두: 싸우러 오는 곳
     if (this.zone.city === 'nyc') return 6; // 187차 뉴욕: 다섯 종류가 여섯쯤
+    if (this.zone.city === 'dubai') return this.zone.id === 'dubai-palm' ? 5 : 7; // 230차 두바이: 안전한 도시 — 여섯 종류가 예닐곱 (팜은 다섯)
     if (this.zone.city === 'paris') return PARIS_APACHES; // 169차 파리의 거리의 적은 소매치기뿐 → 172차 소매치기는 이벤트 (복면 무리 · 여기사는 setupParis) → 174차 먼저 덤비는 아파치 넷
     return this.zone.city === 'hk' ? 7 : this.zone.shop === false ? 9 : 5; // 113차 홍콩: 사이 구역보다 조금 덜
   }
@@ -4145,10 +4202,36 @@ export class WorldScene {
   private roughAt(x: number, y: number) {
     if (this.zone.harbour) return true; // 128차 부두: 어디서나 시비를 건다
     if (this.zone.city === 'nyc') { const P = this.zone.ny?.park; if (P && this.night === 1 && x >= P.i0 && x <= P.i1 + 1 && y >= P.j0 && y <= P.j1 + 1) return true; } // 187차 뉴욕: 밤의 공원도 (나머지는 골목 · 빈터 · 구역 끝)
+    if (this.zone.city === 'dubai') { const tt0 = tileAt(this.zone, Math.floor(x), Math.floor(y)); if (tt0 === 'soi' || tt0 === 'lot' || x < 15 || x > this.zone.W - 16) return true; return this.night === 1 && this.nearWater(Math.floor(x), Math.floor(y), 3); } // 230차 두바이: 골목 · 모래밭 · 구역 끝 · 밤의 물가
     if (this.zone.city === 'paris') return Math.hypot(x - this.zone.door.i, y - this.zone.door.j) > PARIS_CALM_R; // 174차 파리: 골목이 따로 없다 — 우주새 문 둘레(14칸)만 조용하고 어디서나
     const tt = tileAt(this.zone, Math.floor(x), Math.floor(y));
     return tt === 'soi' || tt === 'lot' || x < 15 || x > this.zone.W - 16;
   }
+  /**
+   * 230차 두바이 지역 사람의 차림 (몇 벌만 돌려 입힌다 — LOOK_POOL처럼):
+   *  남자 — 발목까지 오는 칸두라(대개 흰색 · 겨울엔 베이지 · 회색 · 밤색도) · 머리에 흰 구트라와 검은 이깔 · 가죽 샌들
+   *  여자 — 검은 아바야 · 검은 샤일라 (안에 받친 띠는 조금 밝게) · 검은 신
+   */
+  private dxLocalLook(): { look: Look; armor: string[] } {
+    const m = Math.random() < 0.55, winter = [12, 1, 2].includes(DEV_MONTH || seasonDate().m);
+    const key = `dxlocal|${m ? 'm' : 'f'}|${winter ? 'w' : ''}`;
+    let pool = DX_LOCAL_POOL.get(key);
+    if (!pool) DX_LOCAL_POOL.set(key, (pool = []));
+    if (pool.length >= 4) return pool[Math.floor(Math.random() * pool.length)];
+    const r = (n: number) => Math.floor(Math.random() * n), pick = <T,>(a: T[]) => a[r(a.length)];
+    let out: { look: Look; armor: string[] };
+    if (m) {
+      const k = winter && Math.random() < 0.45 ? pick(['#d8ccb4', '#8e8a80', '#6a5444', '#b8ae9c']) : pick(['#f4f2ec', '#f6f4ee', '#efece4']);
+      out = { look: { sex: 'm', build: r(3), skin: 1, hair: 0, hairColor: 0, top: 0, bottom: 0, cols: { 3: k, 4: k, 5: '#6a4a2a' } } as Look, armor: [`trench${k}#e8e4da#e4e0d6`, Math.random() < 0.82 ? 'ghutra#f4f2ec#f4f2ec#141414' : 'ghutra#efe2da#c8343a#141414'] };
+    } else {
+      const inner = pick(['#26262c', '#3a2e2a', '#2a2a3a']);
+      out = { look: { sex: 'f', build: r(2), skin: 1, hair: 0, hairColor: 0, top: 0, bottom: 0, cols: { 3: '#141416', 4: '#141416', 5: '#1a1a1a' } } as Look, armor: ['trench#16161a#2a2a30#0e0e10', `shayla#16161a#16161a${inner}`] };
+    }
+    pool.push(out);
+    return out;
+  }
+  /** 230차: r칸 안에 물(바다 · 운하)이 있는가 */
+  private nearWater(i: number, j: number, r: number) { for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (tileAt(this.zone, i + a, j + b) === 'water') return true; return false; }
   /** 23차: 마피아만 나오는 끝 구역 (나나 · 프롬퐁) */
   private gangZone() {
     const id = this.zone.id;
@@ -4156,10 +4239,15 @@ export class WorldScene {
   }
   /** 한꺼번에 덤비는 적의 수 — 23차: 둘로 묶는 건 우주새 구역만. 다른 구역은 제한 없음 */
   private attackCap() {
-    return this.zone.harbour ? 4 : this.zone.city === 'hk' || this.zone.city === 'nyc' ? 3 : this.zone.shop === false || this.zone.city === 'paris' ? 99 : 2; // 187차 뉴욕 셋까지 // 128차 부두는 넷까지 · 172차 파리는 우주새가 생겨도 복면 무리가 한꺼번에
+    return this.zone.harbour ? 4 : this.zone.city === 'hk' || this.zone.city === 'nyc' || this.zone.city === 'dubai' ? 3 : this.zone.shop === false || this.zone.city === 'paris' ? 99 : 2; // 187차 뉴욕 셋까지 // 128차 부두는 넷까지 · 172차 파리는 우주새가 생겨도 복면 무리가 한꺼번에
   }
   /** 23차: 끝 구역에서 마피아 하나가 나를 노리면 가까운 마피아가 모두 몰려온다 */
   private rallyMafia(src: Walker) {
+    if (this.zone.city === 'dubai' && (src.gang === 'heir' || src.gang === 'guard')) { // 230차 두바이: 재벌 2세가 시비를 걸면(맞으면) 열두 칸 안의 경호원이 모두 온다
+      const p = this.player;
+      for (const o of this.walkers) if (o !== src && o.gang === 'guard' && o.down <= 0 && !o.target && !o.stalk && !o.mirror && Math.hypot(o.x - src.x, o.y - src.y) < 12) { o.stalk = 0.01; o.repathT = 0; o.aggroCool = 0; o.home = [Math.floor(p.x), Math.floor(p.y)]; }
+      return;
+    }
     if (src.gang === 'crew' && this.zone.city === 'nyc') { // 187차 뉴욕 갱: 하나가 시비를 걸면 열 칸 안의 패거리가 함께 온다
       for (const o of this.walkers) if (o !== src && o.gang === 'crew' && o.down <= 0 && !o.target && !o.stalk && !o.mirror && Math.hypot(o.x - src.x, o.y - src.y) < 10) { o.stalk = 0.01; o.repathT = 0; o.aggroCool = 0; }
       return;
@@ -4770,6 +4858,7 @@ export class WorldScene {
     if (c === 'seoul' || c === 'nyc') return this.season() || 'summer';
     if (c === 'paris') return m === 12 || m <= 2 ? 'winter' : m <= 5 ? 'spring' : m <= 8 ? 'summer' : 'autumn';
     if (c === 'hk') return m === 12 || m <= 2 ? 'cool' : m <= 4 ? 'spring' : m <= 9 ? 'rain' : 'autumn';
+    if (c === 'dubai') return m >= 4 && m <= 10 ? 'hot' : 'cool'; // 230차 두바이: 4~10월은 불볕 · 11~3월은 선선한 철
     return m >= 3 && m <= 5 ? 'hot' : m >= 6 && m <= 10 ? 'rain' : 'cool';
   }
   /** 198차 노숙: 곁을 지나는 행인이 한마디 — 불쌍해하거나 · 혐오하거나 · 거지냐고 놀리거나 (아이는 아이 말로) */
@@ -7203,6 +7292,11 @@ export class WorldScene {
         w = this.makeWalker(LOTING_LOOK, at[0], at[1], 'thug');
         w.monster = true;
         this.lotingRise(at[0], at[1], sp.i === undefined);
+      } else if (sp.key === 'budaryah' || sp.key === 'altantal') { // 230차 두바이: 바다를 가르고 올라오는 부 다르야 · 야자 그림자 속에서 몸을 세우는 알 탄탈
+        const bd = sp.key === 'budaryah';
+        w = this.makeWalker(bd ? BUDARYAH_LOOK : ALTANTAL_LOOK, at[0], at[1], 'thug');
+        w.monster = true;
+        if (sp.i === undefined) { this.burst(at[0] + 0.5, at[1] + 0.5, bd ? 0x7ac8d0 : 0x2a2234, bd ? 36 : 28); sfx.thud(this.spotOf(this.player)); if (Math.hypot(this.player.x - at[0], this.player.y - at[1]) < 60) this.hooks.notice(X230[lang()].boss[sp.key].rise); }
       } else if (sp.key === 'gator') { // 187차: 맨홀 뚜껑이 들썩이고 하수구에서 흰 악어가 기어 나온다
         w = this.makeWalker(GATOR_LOOK, at[0], at[1], 'thug');
         w.monster = true;
@@ -7242,6 +7336,18 @@ export class WorldScene {
       return field[Math.floor(Math.random() * field.length)];
     }
     const p = this.player;
+    if (key === 'budaryah' || key === 'altantal') { // 230차: 부 다르야는 바다에 맞닿은 모래밭 · 물가 (둘레 세 칸에 바다) · 알 탄탈은 팜 잎 사이 모래밭 · 길 어디든
+      const e = this.zone.edges!, bd = key === 'budaryah';
+      let any: [number, number] | null = null;
+      for (let k = 0; k < 700; k++) {
+        const i = e.i0 + Math.floor(Math.random() * (e.i1 - e.i0)), j = e.j0 + Math.floor(Math.random() * (e.j1 - e.j0));
+        if (!walkable(this.zone, i, j) || (bd ? !this.zone.sand?.has(j * this.zone.W + i) || !this.nearWater(i, j, 3) : tileAt(this.zone, i, j) === 'road')) continue; // 부 다르야는 바다 곁 모래밭 (단지 안 수영장 곁이 아니라)
+        const d = Math.hypot(i - p.x, j - p.y);
+        if (d > 12) return [i, j];
+        if (d > 8) any ??= [i, j];
+      }
+      if (any) return any;
+    }
     if (this.zone.harbour) { // 128차 로팅: 물에 맞닿은 칸 (방파제 · 부두 머리 · 물가) — 내게서 조금 떨어진 곳에서 바다를 가르고 올라온다
       const wet = (i: number, j: number) => tileAt(this.zone, i, j) === 'water';
       const nearSea = (i: number, j: number) => { for (let a = -2; a <= 2; a++) for (let c = -2; c <= 2; c++) if (wet(i + a, j + c)) return true; return false; }; // 물가 난간 한 칸 너머까지
@@ -7296,6 +7402,7 @@ export class WorldScene {
   private thinkFieldBoss(w: Walker, moving: boolean, dt: number): boolean {
     const def = FB[w.fb!];
     const p = this.player;
+    if ((w.fb === 'budaryah' || w.fb === 'altantal') && this.realm === 'real') this.dxBossThink(w, moving, dt); // 230차 두바이: 익사자의 외침 · 걸을 때마다 자라는 키
     if (w.fb === 'gator' && this.realm === 'real') this.gatorSpeak(w, dt); // 201차: 하수구 흰 악어의 몸짓 (말은 하지 않는다 — 괄호 속 설명)
     const tg = w.target; // 97차: 내가 마을에 있어도, 싸우는 영혼과 싸우던 보스까지 돌아가던 것 — 노리는 상대의 자리로 본다
     if (tg && (this.inRest(tg.x, tg.y) || (Math.hypot(w.x - w.home[0], w.y - w.home[1]) > 18 && Math.hypot(tg.x - w.x, tg.y - w.y) > 3.7) || (tg === p && this.dead))) { // 101차: 바로 앞에서 맞서는 상대는 놓지 않는다
@@ -7303,7 +7410,7 @@ export class WorldScene {
       return true;
     }
     // 128차 로팅: 먼저 덤비지 않는 보스와 같이 제자리를 거닐다가, 가까이 온 사람에게는 달려든다 (바다에서 올라온 것)
-    if ((w.fb === 'loting' || w.fb === 'locust' || w.fb === 'gator') && !w.target && !this.dead && !this.invisible && this.realm === 'real' && Math.hypot(p.x - w.x, p.y - w.y) < 6.5) { w.target = p; w.firstBy ??= w; w.path = []; w.repathT = 0; return false; }
+    if ((w.fb === 'loting' || w.fb === 'locust' || w.fb === 'gator' || w.fb === 'budaryah' || w.fb === 'altantal') && !w.target && !this.dead && !this.invisible && this.realm === 'real' && Math.hypot(p.x - w.x, p.y - w.y) < 6.5) { w.target = p; w.firstBy ??= w; w.path = []; w.repathT = 0; return false; }
     if (!def.passive || w.target) return false;
     if (moving) return true;
     w.wait -= dt;
@@ -7368,6 +7475,27 @@ export class WorldScene {
     }
   }
   /** 201차 하수구 흰 악어의 몸짓: 거닐 땐 냄새를 맡거나 지켜보고 · 싸울 땐 노려보고 · 다치면 숨을 몰아쉰다 (곁에 있을 때만 · 괄호 속 설명) */
+  /**
+   * 230차 두바이의 두 필드 보스:
+   *  부 다르야 — 싸우지 않을 땐 물가에서 물에 빠진 선원의 비명을 흉내 낸다 (가까이 있으면 말풍선 · 멀리 있으면 알림처럼 '어디선가 들리는 소리')
+   *  알 탄탈 — 걸음을 옮길 때마다 키가 자란다 (야자수 꼭대기보다 높이 — 크기 1.9 → 3.1) · 멈추면 천천히 줄어든다 · 밤엔 더 빨리 자란다
+   */
+  private dxBossThink(w: Walker, moving: boolean, dt: number) {
+    if (w.down > 0) return;
+    const def = FB[w.fb!], B = X230[lang()].boss[w.fb as 'budaryah' | 'altantal'], p = this.player, d = Math.hypot(p.x - w.x, p.y - w.y);
+    if (w.fb === 'altantal') {
+      const base = def.size, top = base + 1.2, k = this.night === 1 ? 1.5 : 1;
+      w.size = moving || w.target ? Math.min(top, (w.size ?? base) + dt * 0.11 * k) : Math.max(base, (w.size ?? base) - dt * 0.05);
+    }
+    if ((w.sayT = (w.sayT ?? 2 + Math.random() * 4) - dt) > 0) return;
+    const hurt = w.hp < w.maxHp * 0.35, fight = !!w.target;
+    w.sayT = fight ? 4 + Math.random() * 4 : 7 + Math.random() * 7;
+    if (w.bubble) return;
+    if (!fight && w.fb === 'budaryah' && d >= 12 && d < 34 && Math.random() < 0.5) { this.hooks.notice(`${B.call[Math.floor(Math.random() * B.call.length)]}`); return; } // 멀리서 들리는 외침
+    if (d >= 14) return;
+    const pool = hurt ? B.hurt : fight ? B.fight : w.fb === 'budaryah' && Math.random() < 0.6 ? B.call : B.idle;
+    this.bubble(w, pool[Math.floor(Math.random() * pool.length)]);
+  }
   private gatorSpeak(w: Walker, dt: number) {
     if ((w.sayT = (w.sayT ?? 2 + Math.random() * 4) - dt) > 0 || w.down > 0) return;
     const p = this.player, near = Math.hypot(p.x - w.x, p.y - w.y) < 12;
@@ -7902,11 +8030,11 @@ export class WorldScene {
       if (this.dead || !m || m.down > 0 || !m.sprite.visible || !m.cs || Math.hypot(m.x - pp.x, m.y - pp.y) > (srv ? 3.2 : 2.5)) { miss(); return; } // 서버 몹은 0.36초 늦게 그려진다 — 조금 넉넉히
       if (srv && this.hooks.ward?.()) { miss(); return; } // 타소인
       const pct = Math.max(0.01, Math.min(0.12, Number(ev.p) || 0.05));
-      const cap = srv ? Math.max(1, Math.min(1500, Number(ev.mx) || 900)) : 900, floor = srv ? Math.max(0, Math.min(50, Number(ev.mn) || 8)) : 8;
+      const cap = srv ? Math.max(1, Math.min(2400, Number(ev.mx) || 900)) : 900, floor = srv ? Math.max(0, Math.min(50, Number(ev.mn) || 8)) : 8;
       const wallet = this.hooks.cash();
       const want = Math.min(cap, Math.max(wallet > 20 ? floor : 0, Math.round(wallet * pct)));
       const away = this.awayNow(); // 213차: 창을 내린 동안 털렸으면 돌아와 한 번에 알린다
-      const got = want > 0 ? this.hooks.stolen(want, srv && m.gang === 'collector' ? 'interest' : 'pick', away) : 0;
+      const got = want > 0 ? this.hooks.stolen(want, srv && m.gang === 'collector' ? 'interest' : srv && m.gang === 'scammer' ? 'scam' : srv && m.gang === 'goldthief' ? 'thief' : 'pick', away) : 0; // 230차 서버의 두바이 사기꾼 · 절도범
       if (got > 0) this.float(this.player, `−${moneyText(got)}`, '#ff8a6a');
       if (got > 0 && away) this.awayLog.stolen += got;
       if (srv) this.mobOut?.srv?.('sv', { a: 'stolen', id, n: Math.max(0, got) });
@@ -8382,6 +8510,13 @@ export class WorldScene {
     if (gang === 'vigil') return r < 0.6 ? 'metalbat' : 'bat';
     if (gang === 'crew') { const gun = this.night === 1 ? 0.42 : 0.3; return r < gun ? 'pistol' : r < gun + (1 - gun) * 0.55 ? 'knife' : 'bat'; } // 210차: 뉴욕 갱은 권총을 든 이가 잦다 (낮 30% · 밤 42%)
     if (gang === 'psycho') return r < 0.55 ? 'hammer' : null;
+    // 230차 두바이: 재벌 2세는 맨손(가끔 금장 권총) · 경호원은 진압봉 · 권총 · 사기꾼은 맨손이거나 접이칼 · 요트 깡패는 배트 · 쇠파이프 · 절도범은 단검 · 쇠지렛대 · 파산한 부자는 맨손이거나 골프채 대신 쇠파이프
+    if (gang === 'heir') return r < 0.18 ? 'pistol' : null;
+    if (gang === 'guard') return r < 0.4 ? 'pistol' : null; // 경호원은 맨손 제압이 먼저
+    if (gang === 'scammer') return r < 0.3 ? 'knife' : null;
+    if (gang === 'yachtthug') return r < 0.45 ? 'bat' : r < 0.8 ? 'pipe' : null;
+    if (gang === 'goldthief') return r < 0.5 ? 'dagger' : r < 0.8 ? 'crowbar' : 'knife';
+    if (gang === 'broke') return r < 0.45 ? null : r < 0.8 ? 'pipe' : 'knife';
     if (gang === 'boxer' || gang === 'singsi') return null; // 맨몸: 팔꿈치·무릎·발차기 · 128차 사자탈은 머리로 들이받는다
     if (gang === 'enforcer') return r < 0.45 ? 'metalbat' : r < 0.75 ? 'dagger' : 'pipe';
     if (gang === 'collector') return r < 0.5 ? 'pipe' : r < 0.8 ? 'bat' : 'knife';
@@ -8517,6 +8652,7 @@ export class WorldScene {
     w.barkT = this.time + 4 + Math.random() * 4;
     if (w.fb && w.fb !== 'mafiaboss') { // 201차: 사람이 아닌 필드 보스는 사람 말(불량배 말)을 하지 않는다 — 악어는 몸짓만 괄호 속 설명으로
       if (w.fb === 'gator') { const Y = X201[lang()], pool = hitter ? Y.gatorFight : Y.gatorHurt; this.bubble(w, pool[Math.floor(Math.random() * pool.length)]); }
+      if (w.fb === 'budaryah' || w.fb === 'altantal') { const B = X230[lang()].boss[w.fb], pool = hitter ? B.fight : B.hurt; this.bubble(w, pool[Math.floor(Math.random() * pool.length)]); } // 230차
       return;
     }
     const L = t() as unknown as Record<string, string[] | Record<string, string[]>>;
@@ -8560,7 +8696,7 @@ export class WorldScene {
     const streetThug = kind === 'thug' && this.realm === 'real' && weak !== 'shade' && !this.gangZone();
     for (let n = 0; n < (streetThug ? 12 : 6) && !spot; n++) {
       // 128차: 부두엔 골목이 없다 — 방파제·광장·산책로 어디든 적이 선다
-      const s = streetThug ? (this.zone.city === 'paris' ? randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 30, ['walk', 'cross', 'park']) : this.zone.harbour ? randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 34, ['walk', 'lot', 'park', 'soi']) : n % 3 === 2 ? this.edgeSpot(p) : randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 30, ['soi'])) : randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 24, prefer);
+      const s = streetThug ? (this.zone.city === 'paris' ? randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 30, ['walk', 'cross', 'park']) : this.zone.harbour || this.zone.city === 'dubai' ? randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 34, ['walk', 'lot', 'park', 'soi']) : n % 3 === 2 ? this.edgeSpot(p) : randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 30, ['soi'])) : randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 24, prefer);
       if (s && this.bodies().every((b) => Math.hypot(s[0] - b.x, s[1] - b.y) > 9) && (kind !== 'passer' || this.dangers.every((dz) => Math.hypot(s[0] - dz.x, s[1] - dz.y) > dz.r + 3))) spot = s; // 201차: 싸움터 한가운데로 행인을 다시 부르지 않는다
     }
     if (!spot) return;
@@ -8568,8 +8704,10 @@ export class WorldScene {
     // 19차: 현실 거리의 행인 넷에 하나는 외국인 관광객 (나나·소이 11 쪽은 더 많다)
     const paris = this.zone.city === 'paris'; // 161차 파리: 행인은 모두 유럽 · 세계의 관광객과 시민 차림 (방콕 시민 차림 · 삿갓 · 노점 없음)
     const nycP = this.zone.city === 'nyc'; // 188차 뉴욕: 방콕 시민 차림(오토바이 기사 조끼 · 삿갓)이 섞이던 것 — 행인은 모두 세계의 시민 · 관광객 차림
-    const tourRate = paris || nycP ? 1 : this.zone.id === 'bkk-nana' || this.zone.id === 'bkk-soi8-17' ? 0.34 : 0.24;
-    const tour = kind === 'passer' && this.realm === 'real' && !weak && Math.random() < tourRate ? ((paris ? ['w', 'w', 'w', 'w', 'b', 'a'] : nycP ? ['w', 'w', 'b', 'b', 'a', 'a'] : ['w', 'w', 'b', 'a', 'a']) as ('w' | 'b' | 'a')[])[Math.floor(Math.random() * (paris || nycP ? 6 : 5))] : undefined;
+    const dxP = this.zone.city === 'dubai'; // 230차 두바이: 행인 열에 셋은 칸두라 · 아바야 차림의 지역 사람(에미리트 · 걸프), 나머지는 세계에서 온 관광객 · 이주민
+    const dxLocal = dxP && kind === 'passer' && this.realm === 'real' && !weak && Math.random() < 0.3 ? this.dxLocalLook() : null;
+    const tourRate = dxLocal ? 0 : paris || nycP || dxP ? 1 : this.zone.id === 'bkk-nana' || this.zone.id === 'bkk-soi8-17' ? 0.34 : 0.24;
+    const tour = kind === 'passer' && this.realm === 'real' && !weak && Math.random() < tourRate ? ((paris ? ['w', 'w', 'w', 'w', 'b', 'a'] : nycP ? ['w', 'w', 'b', 'b', 'a', 'a'] : dxP ? ['w', 'w', 'b', 'a', 'a', 'a'] : ['w', 'w', 'b', 'a', 'a']) as ('w' | 'b' | 'a')[])[Math.floor(Math.random() * (paris || nycP || dxP ? 6 : 5))] : undefined;
     const lookOf = () => {
       if (!tour) return this.npcLook(kind, weak, gang);
       const key = `tour|${JSON.stringify(tour)}|${this.clothSeason()}`;
@@ -8581,9 +8719,9 @@ export class WorldScene {
       return l;
     };
     // 42차: 현실의 행인 열에 일곱은 종류가 있는 시민 (회사원 · 학생 · 아주머니 · 노인 · 노동자 · 클럽 경비 · 오토바이 기사 · 노점상)
-    const civ = kind === 'passer' && this.realm === 'real' && !tour && !weak && Math.random() < 0.7 ? this.rollCiv() : undefined;
-    const civArmor: string[] = [];
-    const look = civ ? this.civLook(civ, civArmor) : lookOf();
+    const civ = kind === 'passer' && this.realm === 'real' && !tour && !weak && !dxLocal && Math.random() < 0.7 ? this.rollCiv() : undefined;
+    const civArmor: string[] = dxLocal ? [...dxLocal.armor] : [];
+    const look = dxLocal ? dxLocal.look : civ ? this.civLook(civ, civArmor) : lookOf();
     if (kind === 'thug' && gang === 'apache') civArmor.push('cap#3a342e'); // 174차 아파치의 납작한 모자
     if (kind === 'thug' && gang === 'agitator') civArmor.push('mask#1a1a1c'); // 187차 뉴욕: 코까지 가린 두건
     if (kind === 'thug' && gang === 'vigil') civArmor.push('jacket#2a3038', 'cap#16161a'); // 짙은 항공 점퍼 · 검은 모자
@@ -9037,12 +9175,13 @@ export class WorldScene {
    * 서울은 남색 제복과 하늘색, 방콕은 자주 제복 · 카키 경찰 제복(심사관) · 하늘색 셔츠의 택시 기사 · 가사를 걸친 스님
    */
   private setupAirport(info: NonNullable<Zone['interior']>) {
-    const hk = this.zone.city === 'hk', paris = this.zone.city === 'paris', nyc = this.zone.city === 'nyc', bkk = this.zone.city !== 'seoul' && !hk && !paris && !nyc, L = t(), T = L.apStaff, seed = Math.abs(info.from.b) + 3; // 164차 파리 공항: 짙은 남색 제복 · 붉은 띠 // 113차 홍콩 공항: 청록 제복 · 스님 없음
+    const hk = this.zone.city === 'hk', paris = this.zone.city === 'paris', nyc = this.zone.city === 'nyc', dubai = this.zone.city === 'dubai', bkk = this.zone.city !== 'seoul' && !hk && !paris && !nyc && !dubai, L = t(), T = L.apStaff, seed = Math.abs(info.from.b) + 3; // 164차 파리 공항: 짙은 남색 제복 · 붉은 띠 // 113차 홍콩 공항: 청록 제복 · 스님 없음
     const uni = (role: 'agent' | 'immig' | 'sec' | 'info' | 'clean', k: number): Look => {
       const sex = role === 'immig' || role === 'sec' ? (k % 3 ? 'm' : 'f') : role === 'clean' ? 'f' : k % 2 ? 'm' : 'f';
       const c: Record<string, [string, string]> = bkk
         ? { agent: ['#6a2a78', '#3a1a40'], immig: ['#7a6440', '#4a3a24'], sec: ['#22304a', '#1a2030'], info: ['#a8842e', '#2a2a30'], clean: ['#7aa8c8', '#3a4a5a'] }
         : paris ? { agent: ['#1e2a4a', '#2a2a32'], immig: ['#26304a', '#161c2a'], sec: ['#1a1c22', '#1a1c22'], info: ['#b8282e', '#2a2e36'], clean: ['#5a6a7a', '#3a4048'] }
+        : dubai ? { agent: ['#c8b48a', '#6a1a1e'], immig: ['#f4f2ec', '#f4f2ec'], sec: ['#4a5236', '#2e3424'], info: ['#b8862a', '#2a2e36'], clean: ['#5a7a8a', '#3a4048'] } // 230차 두바이: 모래빛 셔츠에 붉은 스카프 · 심사관은 흰 칸두라 · 올리브 경비
         : nyc ? { agent: ['#2a3a5a', '#1e2230'], immig: ['#1c2a44', '#121a2a'], sec: ['#16181e', '#16181e'], info: ['#c8302a', '#2a2e36'], clean: ['#5a6a7a', '#3a4048'] } // 187차 뉴욕
         : hk ? { agent: ['#1f4f5a', '#1e2a34'], immig: ['#26304a', '#161c2a'], sec: ['#1a1c22', '#1a1c22'], info: ['#1f7a72', '#2a2e36'], clean: ['#6a8a84', '#3a4a48'] }
         : { agent: ['#1e2e4e', '#1e2a3a'], immig: ['#1c2638', '#141a26'], sec: ['#1a1c22', '#1a1c22'], info: ['#2f7fc0', '#2a2e36'], clean: ['#8a929c', '#4a4e56'] };
@@ -9058,8 +9197,9 @@ export class WorldScene {
     if (this.clerkW) { const c = this.clerkW; this.dress(c, uni('agent', seed), null, []); c.title = T.agent; }
     [3, 9, 11].forEach((i, k) => stand(uni('agent', seed + k + 1), i, 1, 'sw', 'aagent', T.agent));
     const W = this.zone.W, H = this.zone.H;
-    stand(uni('immig', seed), W - 6, 3, 'sw', 'aimmig', T.immig, ['cap']);
-    stand(uni('immig', seed + 1), W - 3, 3, 'sw', 'aimmig', T.immig, ['cap']);
+    const immArm = dubai ? ['trench#f4f2ec#e8e4da#e4e0d6', 'ghutra#f4f2ec#f4f2ec#141414'] : ['cap']; // 230차 두바이 출입국 심사관: 칸두라 · 구트라
+    stand(uni('immig', seed), W - 6, 3, 'sw', 'aimmig', T.immig, immArm);
+    stand(uni('immig', seed + 1), W - 3, 3, 'sw', 'aimmig', T.immig, immArm);
     stand(uni('sec', seed), W - 5, 7, 'sw', 'asec', T.sec, ['cap']);
     stand(uni('info', seed), 19, 8, 'sw', 'ainfo', T.info);
     stand(uni('clean', seed), 10, H - 4, 'ne', 'aclean', T.clean);
@@ -9076,6 +9216,7 @@ export class WorldScene {
       : hk ? { sex: 'm', build: 2, skin: 0, hair: 5, hairColor: 1, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#f2f0ea', 4: '#3a3a40', 5: '#1a1a1a', 9: '#f2f0ea' } } as Look // 홍콩 택시 기사: 흰 셔츠의 나이 든 아저씨
       : paris ? cabLook(false, false, true) // 164차
       : this.zone.city === 'nyc' ? cabLook(false, false, false, true) // 187차
+      : dubai ? cabLook(false, false, false, false, true) // 230차
       : { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 2, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#3a4a62', 4: '#2a2a30', 5: '#1a1a1a', 9: '#3a4a62' } } as Look, 14, H - 3, 'sw', '', L.cabDriver);
     if (dw) { dw.cab = 'back'; dw.mut = undefined; }
   }
@@ -9085,7 +9226,7 @@ export class WorldScene {
     if (this.srvMobs && this.realm === 'real' && !this.zone.interior) { this.mobOut?.srv?.('sv', { a: 'cab', air: t().cabDemand.includes(line) ? 1 : 0 }); return; }
     const p = this.player, seoul = this.zone.city === 'seoul';
     const c = randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 2, ['walk', 'soi', 'cross', 'lot', 'road', 'park']) ?? [Math.floor(p.x), Math.floor(p.y)];
-    const w = this.makeWalker(cabLook(seoul, this.zone.city === 'hk', this.zone.city === 'paris', this.zone.city === 'nyc'), c[0], c[1], 'thug', 'crowbar');
+    const w = this.makeWalker(cabLook(seoul, this.zone.city === 'hk', this.zone.city === 'paris', this.zone.city === 'nyc', this.zone.city === 'dubai'), c[0], c[1], 'thug', 'crowbar');
     w.maxHp = w.hp = 260; w.target = p; w.cabAngry = { t: 0, far: 0, cab: 1, yellT: 3 + Math.random() * 2, last: line, hp: 260 }; w.title = t().cabDriver;
     w.speed = Math.min(w.speed, p.speed * 0.82); // 배 나온 택시 기사 — 달아나면 따라잡지 못한다 (도주할 수 있게)
     w.dir = dirFromTile(p.x - w.x, p.y - w.y, 'sw');
@@ -9193,7 +9334,7 @@ export class WorldScene {
       if (!r) return;
       for (let k = 0; k < 3; k++) {
         const [a, b] = r.cells[k * 2], [c, f] = r.cells[k * 2 + 1];
-        const model = seoul ? 'taxi-seoul' : z.city === 'hk' ? 'taxi-hk' : z.city === 'paris' ? 'taxi-paris' : z.city === 'nyc' ? 'taxi-nyc' : (k + n) % 3 === 2 ? 'taxi-green' : 'taxi-pink'; // 164차 파리 택시 // 88차: 서울 승강장엔 주황 서울 택시 · 113차 홍콩은 빨간 택시
+        const model = seoul ? 'taxi-seoul' : z.city === 'hk' ? 'taxi-hk' : z.city === 'paris' ? 'taxi-paris' : z.city === 'nyc' ? 'taxi-nyc' : z.city === 'dubai' ? 'taxi-dubai' : (k + n) % 3 === 2 ? 'taxi-green' : 'taxi-pink'; // 164차 파리 택시 // 88차: 서울 승강장엔 주황 서울 택시 · 113차 홍콩은 빨간 택시
         // 차는 길 따라 바깥(구역 끝)을 보고 선다 — 가로 줄은 차로 그림 그대로, 세로 줄은 좌우를 뒤집어 j 방향으로
         const ct = carSprite(model, r.vert ? 1 : (r.dirIn > 0 ? -1 : 1));
         if (!ct) continue;
@@ -9212,14 +9353,14 @@ export class WorldScene {
         }
       }
       const [di, dj] = r.drv;
-      const dw = this.makeWalker(cabLook(seoul, z.city === 'hk', z.city === 'paris', z.city === 'nyc'), di, dj, 'soul');
+      const dw = this.makeWalker(cabLook(seoul, z.city === 'hk', z.city === 'paris', z.city === 'nyc', z.city === 'dubai'), di, dj, 'soul');
       const [fx, fy] = r.cells[0];
       dw.dir = dirFromTile(fx - di, fy - dj, 'sw'); dw.wait = 1e9; dw.speed = 0; dw.maxHp = dw.hp = 99999;
       dw.cab = 'city'; dw.title = L.cabDriver;
       this.walkers.push(dw);
       // 120차: 승강장 표지 (기사 곁 · 그 나라 말: 택시 TAXI · แท็กซี่ TAXI · 的士 TAXI) — 구역 끝에서 돌아갈 택시를 멀리서도 찾게
       const away = r.vert ? [0.32, 0] : [0, 0.32], sd = r.vert ? (di > fx ? 1 : -1) : (dj > fy ? 1 : -1);
-      const sgf = { i: di + away[0] * sd, j: dj + away[1] * sd, w: 1, d: 1, h: 34, kind: 'taxisign', v: seoul ? 0 : z.city === 'hk' ? 2 : z.city === 'paris' || z.city === 'nyc' ? 3 : 1 };
+      const sgf = { i: di + away[0] * sd, j: dj + away[1] * sd, w: 1, d: 1, h: 34, kind: 'taxisign', v: seoul ? 0 : z.city === 'hk' ? 2 : z.city === 'paris' || z.city === 'nyc' ? 3 : z.city === 'dubai' ? 4 : 1 };
       const sgd = drawFurn(sgf, { kind: 'street' } as unknown as Parameters<typeof drawFurn>[1], this.night === 1);
       const ssp = new Sprite(tex(sgd.canvas)); ssp.position.set(sgd.x, sgd.y); ssp.zIndex = di + dj + 0.95; ssp.eventMode = 'none';
       if ((sgd.k ?? 1) > 1) { ssp.texture.source.scaleMode = 'linear'; ssp.scale.set(1 / sgd.k!); } // 175차: 글씨가 있는 표지는 3배 그림
@@ -9633,7 +9774,7 @@ export class WorldScene {
     const on = this.realm === 'real' && !this.zone.interior && !this.zone.hell && !!this.hooks.jobOpt; // 160차 파리 시험 구역에서는 껐다 → 170차: 파리도 일한다 (164차에 도시 체계가 다 들어왔는데 표지만 꺼져 있었다)
     const ks: number[] = [];
     if (on) this.zone.buildings.forEach((_, k) => { if (this.hooks.jobOpt!(k)?.post) ks.push(k); });
-    const tag = this.zone.city === 'paris' ? 'ON RECRUTE' : this.zone.city === 'nyc' ? X187.en.jobTag : dictFor(this.zone.city === 'seoul' || /^seoul-/.test(this.zone.id) ? 'ko' : this.zone.city === 'hk' ? 'en' : 'th').jobSignTag; // 170차: 파리는 프랑스어 표지 // 120차: 구인 표지도 그 나라 말로 (서울 · 방콕 · 홍콩 영어)
+    const tag = this.zone.city === 'paris' ? 'ON RECRUTE' : this.zone.city === 'nyc' ? X187.en.jobTag : this.zone.city === 'dubai' ? X230.en.jobTag : dictFor(this.zone.city === 'seoul' || /^seoul-/.test(this.zone.id) ? 'ko' : this.zone.city === 'hk' ? 'en' : 'th').jobSignTag; // 170차: 파리는 프랑스어 표지 // 120차: 구인 표지도 그 나라 말로 (서울 · 방콕 · 홍콩 영어)
     const key = `${Math.floor(Date.now() / 3600e3)}|${tag}|${ks.join(',')}`;
     if (key === this.jobSignKey) return;
     this.jobSignKey = key;
@@ -12208,6 +12349,94 @@ export class WorldScene {
     try { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Hong_Kong', month: 'numeric', day: 'numeric', hour: 'numeric', hour12: false }).formatToParts(new Date()); m = Number(p.find((x) => x.type === 'month')?.value ?? 1); d = Number(p.find((x) => x.type === 'day')?.value ?? 1); h = Number(p.find((x) => x.type === 'hour')?.value ?? 12) % 24; } catch { /* 기본값 */ }
     const season = (m === 1 && d >= 15) || (m === 2 && d <= 20) ? 'lny' : (m === 8 && d >= 25) || m === 9 || (m === 10 && d <= 8) ? 'moon' : m === 12 ? 'xmas' : '';
     return { jingzhe: m === 3 && d >= 3 && d <= 8, season, night: h >= 19 || h < 5 };
+  }
+  // ───────────────────────── 230차 두바이 사람들 ─────────────────────────
+  private dxPeople: Walker[] = [];
+  private dxTalkT = 3;
+  /** 걸을 수 있는 보도 · 모래밭 · 광장 칸 (가까운 데부터 · 문 앞과 이미 쓴 칸은 빼고) */
+  private dxNear(i: number, j: number, r = 6, taken?: Set<string>): [number, number] | null {
+    const z = this.zone;
+    for (let d = 0; d <= r; d++) for (let a = -d; a <= d; a++) for (let b = -d; b <= d; b++) {
+      if (Math.max(Math.abs(a), Math.abs(b)) !== d) continue;
+      const ii = Math.round(i) + a, jj = Math.round(j) + b;
+      if (!walkable(z, ii, jj) || !['walk', 'park', 'cross', 'lot'].includes(tileAt(z, ii, jj)) || (ii === z.door.i && jj === z.door.j) || taken?.has(`${ii},${jj}`)) continue;
+      return [ii, jj];
+    }
+    return null;
+  }
+  /** 두바이 지역 사람의 차림 — 금 상인(흰 셔츠 · 금 목걸이) · 향수 상인(베이지 칸두라 · 흰 구트라) · 분양업자(남색 정장) · 주차요원(흰 셔츠 · 검은 조끼 · 모자) ·
+   *  인플루언서(분홍 원피스) · 에어컨 수리공(파란 작업복 · 공구) · 이주 노동자(주황 작업복 · 노란 안전모) · 수상택시 선장(흰 칸두라 · 붉은 체크 구트라) */
+  private dxLookOf(role: DxRole): { look: Look; armor: string[]; weapon: string | null } {
+    const r = (n: number) => Math.floor(Math.random() * n), pick = <T,>(a: T[]) => a[r(a.length)];
+    const L = (sex: 'm' | 'f', cols: Look['cols'], o: Partial<Look> = {}): Look => ({ sex, build: o.build ?? 1, skin: o.skin ?? 1, hair: o.hair ?? 0, hairColor: o.hairColor ?? 0, top: 0, bottom: 0, cols, ...(o.outfit ? { outfit: o.outfit } : {}) } as Look);
+    switch (role) {
+      case 'goldsmith': return { look: L('m', { 3: '#f2f0ea', 4: '#2a2a30', 5: '#2a1a12' }, { build: 2, skin: 1, hair: 5 }), armor: [], weapon: null };
+      case 'perfumer': return { look: L('m', { 3: '#e8dcc4', 4: '#e8dcc4', 5: '#6a4a2a' }), armor: ['trench#e8dcc4#e0d4bc#dcd0b8', 'ghutra#f4f2ec#f4f2ec#141414'], weapon: null };
+      case 'broker': return { look: L('f', { 3: '#24324e', 4: '#24324e', 5: '#141414', 10: '#f4f2ec', 12: '#24324e', 14: '#d8b060', 15: '#141414' }, { build: 0, skin: 0, hair: 2, outfit: 'mafia' }), armor: [], weapon: null };
+      case 'valet': return { look: L('m', { 3: '#f2f0ea', 4: '#1a1a1e', 5: '#0e0e10' }, { skin: 2, hair: 5 }), armor: ['vest#1a1a1e', 'cap#1a1a1e'], weapon: null };
+      case 'influencer': return { look: L('f', { 3: pick(['#f2c8d4', '#f4f2ec', '#e8d4b8']), 4: '#f4f2ec', 5: '#e8d8c0' }, { build: 0, skin: 0, hair: 3, hairColor: 1 }), armor: [], weapon: null };
+      case 'acman': return { look: L('m', { 3: '#2a5a9a', 4: '#2a5a9a', 5: '#1a1a1a' }, { skin: 2 }), armor: ['cap#2a5a9a'], weapon: 'wrench' };
+      case 'worker': return { look: L('m', { 3: pick(['#e07a1a', '#2a4a8a']), 4: '#3a4a6a', 5: '#3a2a1a' }, { skin: 2, build: r(2) + 1 }), armor: ['cap#f2c21a'], weapon: null };
+      default: return { look: L('m', { 3: '#f4f2ec', 4: '#f4f2ec', 5: '#6a4a2a' }, { build: 2 }), armor: ['trench#f4f2ec#e8e4da#e4e0d6', 'ghutra#efe2da#c8343a#141414'], weapon: null };
+    }
+  }
+  private dxPerson(role: DxRole, at: [number, number] | null, stay: boolean, dir: Dir = 'sw'): Walker | null {
+    if (!at) return null;
+    const { look, armor, weapon } = this.dxLookOf(role);
+    const w = this.makeWalker(look, at[0], at[1], 'soul', weapon, armor);
+    w.dx = role; w.title = X230[lang()].names[role]; w.dir = dir; w.maxHp = w.hp = 99999;
+    w.home = [at[0], at[1]];
+    if (stay) { w.wait = 1e9; w.speed = 0; } else { w.wait = 1 + Math.random() * 5; w.speed = role === 'influencer' ? 0.55 : 0.7; }
+    this.walkers.push(w); this.dxPeople.push(w);
+    return w;
+  }
+  /**
+   * 230차 두바이 사람들: 마리나 — 몰 선착장 곁 금 장신구 상인 · 분양 사무소 앞 분양업자 · 호텔 앞 주차요원 / JBR — 더 워크의 향수 상인 · 주차요원 /
+   * 팜 — 분양업자(다 팔렸다며 마리나를 권한다). 선착장마다 수상택시 선장. 어디서나 인플루언서 · 에어컨 수리공 · 이주 노동자가 오간다
+   */
+  private setupDubai() {
+    const z = this.zone, dx = z.dubai;
+    this.dxPeople = [];
+    if (!dx || z.interior || this.realm !== 'real') return;
+    const taken = new Set<string>(), mark = (w: Walker | null) => { if (w) taken.add(`${Math.floor(w.x)},${Math.floor(w.y)}`); return w; };
+    for (const d of dx.docks) { const w = mark(this.dxPerson('boatman', this.dxNear(d.si, d.sj, 2, taken), true)); if (w) w.dir = dirFromTile(d.wi - d.si, d.wj - d.sj, 'sw'); }
+    if (dx.valet) mark(this.dxPerson('valet', this.dxNear(dx.valet.i, dx.valet.j, 2, taken), true, 'se'));
+    if (z.id === 'dubai-marina') {
+      const mall = dx.docks.find((d) => d.id === 'mall');
+      if (mall) mark(this.dxPerson('goldsmith', this.dxNear(mall.si - 7, mall.sj + 3, 6, taken), true, 'sw'));
+      const est = z.buildings.find((b) => b.estate === 'dubai');
+      if (est) { const f = buildingFront(z, est), front = f ? this.dxNear(f[0] + 1, f[1] + 1, 4, new Set([...taken, `${f[0]},${f[1]}`])) : this.dxNear(est.i0 + Math.floor(est.w / 2), est.j0 + est.d + 1, 5, taken); mark(this.dxPerson('broker', front, true, 'sw')); } // 단지 문 앞 (문 칸은 비우고 곁에)
+    }
+    if (z.id === 'dubai-jbr') { // 더 워크: 해변 호텔 줄 앞 보도
+      const ht = z.buildings.filter((b) => b.cat === 'hotel').sort((a, b) => Math.hypot(a.i0 - z.door.i, a.j0 - z.door.j) - Math.hypot(b.i0 - z.door.i, b.j0 - z.door.j))[0];
+      mark(this.dxPerson('perfumer', ht ? this.dxNear(ht.i0 + Math.floor(ht.w / 2), ht.j0 - 2, 7, taken) : this.dxNear(z.door.i + 6, z.door.j + 4, 8, taken), true, 'sw'));
+    }
+    if (z.id === 'dubai-palm') { const d = dx.docks[0]; if (d) mark(this.dxPerson('broker', this.dxNear(d.si - 4, d.sj + 2, 6, taken), true, 'sw')); }
+    // 오가는 사람: 인플루언서 하나(해변 · 물가) · 에어컨 수리공 하나 · 이주 노동자 둘
+    const e = z.edges!, any = () => { for (let k = 0; k < 80; k++) { const at = this.dxNear(e.i0 + Math.random() * (e.i1 - e.i0), e.j0 + Math.random() * (e.j1 - e.j0), 4, taken); if (at) return at; } return null; };
+    for (const role of ['influencer', 'acman', 'worker', 'worker'] as DxRole[]) mark(this.dxPerson(role, any(), false, (['sw', 'se', 'nw', 'ne'] as Dir[])[Math.floor(Math.random() * 4)]));
+  }
+  /** 오가는 두바이 사람은 제자리 둘레(14칸)를 거닐고, 가까이 있는 사람은 가끔 혼잣말 · 필드 보스가 나와 있으면 그 이야기 */
+  private updateDubai(dt: number) {
+    const p = this.player;
+    // 서버(방장)가 굴리는 알 탄탈도 걸을 때마다 키가 자란다 (내 기기의 보스는 dxBossThink가)
+    for (const w of this.walkers) if (w.fb === 'altantal' && w.mirror && w.down <= 0) { const base = FB.altantal.size, k = this.night === 1 ? 1.5 : 1; w.size = w.mirror.mv ? Math.min(base + 1.2, (w.size ?? base) + dt * 0.11 * k) : Math.max(base, (w.size ?? base) - dt * 0.05); }
+    for (const w of this.dxPeople) {
+      if (w.sprite.destroyed || w.speed <= 0 || w.down > 0 || w.target || w.path.length) continue;
+      if ((w.wait -= dt) > 0) continue;
+      w.wait = 3 + Math.random() * 7;
+      const to = this.dxNear(w.home[0] + (Math.random() - 0.5) * 28, w.home[1] + (Math.random() - 0.5) * 28, 4);
+      if (to) { const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), to[0], to[1]); if (path) w.path = path.slice(0, 60); }
+    }
+    if ((this.dxTalkT -= dt) > 0) return;
+    this.dxTalkT = 2.6;
+    const X = X230[lang()], boss = this.walkers.some((o) => (o.fb === 'budaryah' || o.fb === 'altantal') && o.down <= 0);
+    for (const w of this.dxPeople) {
+      if (w.sprite.destroyed || w.bubble || Math.hypot(p.x - w.x, p.y - w.y) > 9 || Math.random() > 0.3) continue;
+      const pool = boss && Math.random() < 0.5 ? X.bossTalk : Math.random() < 0.15 && w.dx !== 'influencer' && w.dx !== 'worker' ? DX_NATIVE : X.mutter[w.dx!];
+      this.bubble(w, this.lineOf(w, pool));
+      break;
+    }
   }
   private hkPeople: Walker[] = [];
   private hkTalkT = 0;
@@ -15601,7 +15830,7 @@ export class WorldScene {
         const l = lanes[Math.floor(Math.random() * lanes.length)];
         if (l) {
           const a = Math.max(l.i0, r.i0 - 3), b = Math.min(l.i1, r.i1 + 3);
-          const ms = (z.city === 'seoul' ? SEOUL_CARS : z.city === 'hk' ? HK_CARS : z.city === 'paris' ? PARIS_CARS : z.city === 'nyc' ? NYC_CARS : CAR_MODELS).filter((m) => !m.startsWith('bus')); // 56차: 지도 밖 차로에는 버스를 보내지 않는다 (차도 폭을 알 수 없다)
+          const ms = (z.city === 'seoul' ? SEOUL_CARS : z.city === 'hk' ? HK_CARS : z.city === 'paris' ? PARIS_CARS : z.city === 'nyc' ? NYC_CARS : z.city === 'dubai' ? DUBAI_CARS : CAR_MODELS).filter((m) => !m.startsWith('bus')); // 56차: 지도 밖 차로에는 버스를 보내지 않는다 (차도 폭을 알 수 없다)
           const ct = carSprite(parisCab(ms[Math.floor(Math.random() * ms.length)]), l.dir);
           if (ct && b - a > 6) {
             c.s.texture = ct.tex; c.s.anchor.set(ct.ax, ct.ay);
@@ -15704,7 +15933,7 @@ export class WorldScene {
       const want = Math.max(1, Math.floor((lane.i1 - lane.i0) / 70)) * (2 / 3) * (this.zone.paris ? 0.5 : 1); // 167차: 시위로 봉쇄된 샹젤리제엔 차가 절반
       const n = Math.floor(want) + (Math.random() < want % 1 ? 1 : 0);
       for (let k = 0; k < n && this.cars.length < MAX_CARS; k++) {
-        let models = this.zone.city === 'seoul' ? SEOUL_CARS : this.zone.city === 'hk' ? HK_CARS : this.zone.city === 'paris' ? PARIS_CARS : this.zone.city === 'nyc' ? NYC_CARS : CAR_MODELS; // 24차: 서울엔 툭툭·분홍 택시가 없다
+        let models = this.zone.city === 'seoul' ? SEOUL_CARS : this.zone.city === 'hk' ? HK_CARS : this.zone.city === 'paris' ? PARIS_CARS : this.zone.city === 'nyc' ? NYC_CARS : this.zone.city === 'dubai' ? DUBAI_CARS : CAR_MODELS; // 24차: 서울엔 툭툭·분홍 택시가 없다
         if (!this.laneWide(lane) || this.zone.paris) models = models.filter((m) => !m.startsWith('bus')); // 167차: 불타는 거리에 관광버스는 들어오지 않는다 · 56차: 버스는 위아래가 모두 차도인 넓은 길의 안쪽 차로에만 (좁은 길에서 차체가 인도로 넘어오던 것)
         let model = models[Math.floor(Math.random() * models.length)];
         model = parisCab(model); // 170차: 손님을 태운 파리 택시 — 지붕 불이 빨강 · 손을 들어도 서지 않는다 (빈 차는 초록)
@@ -15724,7 +15953,7 @@ export class WorldScene {
       const want = 4 - this.cars.filter((c) => c.cab).length;
       const pool = this.cars.filter((c) => !c.cab && (c.model ?? '').startsWith('sedan')).sort(() => Math.random() - 0.5);
       for (let k = 0; k < want && k < pool.length; k++) {
-        const c = pool[k], model = this.zone.city === 'seoul' ? 'taxi-seoul' : this.zone.city === 'hk' ? 'taxi-hk' : this.zone.city === 'paris' ? 'taxi-paris' : this.zone.city === 'nyc' ? 'taxi-nyc' : k % 3 === 2 ? 'taxi-green' : 'taxi-pink', ct = carSprite(model, c.lane.dir);
+        const c = pool[k], model = this.zone.city === 'seoul' ? 'taxi-seoul' : this.zone.city === 'hk' ? 'taxi-hk' : this.zone.city === 'paris' ? 'taxi-paris' : this.zone.city === 'nyc' ? 'taxi-nyc' : this.zone.city === 'dubai' ? 'taxi-dubai' : k % 3 === 2 ? 'taxi-green' : 'taxi-pink', ct = carSprite(model, c.lane.dir);
         if (!ct) continue;
         c.sprite.texture = ct.tex; c.sprite.anchor.set(ct.ax, ct.ay); c.ax = ct.ax; c.ay = ct.ay; c.model = model; c.cab = true;
       }
@@ -16287,7 +16516,7 @@ export class WorldScene {
       return;
     }
     if (this.realm !== 'real') return;
-    for (const g of [...(this.zone.city === 'paris' ? ['apache'] as const : this.zone.city === 'nyc' ? ['crew', 'agitator'] as const : ['robber', 'mafia'] as const), 'pickpocket', 'collector', this.zone.city ? 'enforcer' : 'boxer'] as const) void charSet(this.npcLook('thug', undefined, g), this.npcWeapon('thug', g)); // 187차 뉴욕은 거리 갱 · 선동꾼을 먼저 // 174차 파리는 아파치를 먼저
+    for (const g of [...(this.zone.city === 'paris' ? ['apache'] as const : this.zone.city === 'nyc' ? ['crew', 'agitator'] as const : this.zone.city === 'dubai' ? ['yachtthug', 'scammer'] as const : ['robber', 'mafia'] as const), 'pickpocket', 'collector', this.zone.city ? 'enforcer' : 'boxer'] as const) void charSet(this.npcLook('thug', undefined, g), this.npcWeapon('thug', g)); // 187차 뉴욕은 거리 갱 · 선동꾼을 먼저 // 174차 파리는 아파치를 먼저
     if (this.zone.harbour) { void charSet(SINGSI_LOOK, null); void charSet(LOTING_LOOK, null); } // 128차 부두: 사자탈 · 로팅을 미리
     if (this.gangZone()) for (const l of MAFIA_LOOKS.slice(0, 4)) void charSet(l, 'pistol'); // 56차: 마피아 구역이면 자주 나오는 벌을 미리 합쳐 둔다
     for (let k = 0; k < 4; k++) void charSet(this.npcLook('passer'));
@@ -16304,13 +16533,13 @@ export class WorldScene {
     const b = this.sharedBase();
     for (let n = 0; n < b.passer; n++) this.spawnNpc('passer');
     for (let n = 0; n < b.thug; n++) this.spawnNpc('thug');
-    if (this.realm === 'real' && (!this.zone.city || this.zone.harbour || this.zone.city === 'paris' || this.zone.city === 'nyc')) this.spawnFieldBosses(); // 128차: 방장이 바뀌어 다시 채울 때도 부두의 로팅 · 164차 사막메뚜기
+    if (this.realm === 'real' && (!this.zone.city || this.zone.harbour || this.zone.city === 'paris' || this.zone.city === 'nyc' || this.zone.city === 'dubai')) this.spawnFieldBosses(); // 230차 두바이 · 128차: 방장이 바뀌어 다시 채울 때도 부두의 로팅 · 164차 사막메뚜기
   }
   private sharedBase(): { passer: number; thug: number; monster: number } {
     if (this.zone.hell) return { passer: 0, thug: 0, monster: this.zone.hell.nave ? 0 : this.zone.hell.floor === 1 ? 22 : 12 }; // 145차 대회당 안쪽은 들판 괴물 없음
     if (this.realm === 'heaven') return { passer: PED_COUNT, thug: 0, monster: 0 };
     const busy = this.zone.id === 'seoul-gangnam' || this.zone.city === 'hk' || this.zone.city === 'paris' || this.zone.city === 'nyc'; // 162차: 처음 세운 행인 수와 같게 (방장이 되면 번화가 행인을 덜어 내던 것)
-    return { passer: PED_COUNT + (this.realm === 'real' ? (busy ? 26 : 10) : 0), thug: this.srvMobs && this.realm === 'real' ? 0 : this.streetHostiles(), monster: 0 }; // 169차: 파리도 (소매치기만) // 166차 4-5a: 서버가 거리의 적을 굴리면 내 기기는 행인만 // 파리의 적은 복면 무리뿐 (방콕식 불량배를 채워 넣지 않는다)
+    return { passer: PED_COUNT + (this.realm === 'real' ? (busy ? 26 : this.zone.city === 'dubai' ? 20 : 10) : 0), thug: this.srvMobs && this.realm === 'real' ? 0 : this.streetHostiles(), monster: 0 }; // 169차: 파리도 (소매치기만) // 166차 4-5a: 서버가 거리의 적을 굴리면 내 기기는 행인만 // 파리의 적은 복면 무리뿐 (방콕식 불량배를 채워 넣지 않는다)
   }
   /** 손님이 있으면 몹을 더 (손님 한 명에 8할씩, 셋까지) · 손님이 떠나면 아무도 없는 곳의 몹부터 줄인다 */
   private topUp() {
@@ -16464,7 +16693,7 @@ export class WorldScene {
         for (const [id, w] of this.mirrors) if (w.srv) { if (this.player.target === w) this.player.target = null; this.removeWalker(w); this.mirrors.delete(id); }
         if (this.realm === 'real') this.setupMuay(); // 170차: 서버가 놓으면 이 기기의 고수가 다시
         if (this.netRole !== 'guest' && this.realm === 'real') for (let n = 0; n < this.streetHostiles(); n++) this.spawnNpc('thug'); // 관리자가 끄면 내 기기가 다시 (169차: 파리는 소매치기만)
-        if (this.netRole !== 'guest' && this.realm === 'real' && (!this.zone.city || this.zone.harbour || this.zone.city === 'paris' || this.zone.city === 'nyc')) { this.fbHold = -1; this.spawnFieldBosses(); } // 4-5b: 필드 보스도 (내 기록대로)
+        if (this.netRole !== 'guest' && this.realm === 'real' && (!this.zone.city || this.zone.harbour || this.zone.city === 'paris' || this.zone.city === 'nyc' || this.zone.city === 'dubai')) { this.fbHold = -1; this.spawnFieldBosses(); } // 4-5b: 필드 보스도 (내 기록대로)
       }
       return;
     }
@@ -16712,14 +16941,14 @@ export class WorldScene {
   /** 168차 4-5d: 서버에 알리는 지갑 · 부적 (1 = 20 넘게 — 소매치기가 노린다 · 2 = 100 넘게 — 수금원이 온다 · 4 = 타소인 — 둘 다 붙지 않는다) */
   private walletFlags() {
     const c = this.hooks.cash();
-    return (c > 20 ? 1 : 0) | (c > 100 ? 2 : 0) | (this.hooks.ward?.() ? 4 : 0) | (this.zone.city === 'nyc' && this.hooks.nyEvil?.() ? 8 : 0); // 195차 8: 뉴욕 자경단원이 노리는 사람 (악업이 뚜렷이 많다)
+    return (c > 20 ? 1 : 0) | (c > 100 ? 2 : 0) | (this.hooks.ward?.() ? 4 : 0) | (this.zone.city === 'nyc' && this.hooks.nyEvil?.() ? 8 : 0) | (this.zone.city === 'dubai' && this.hooks.wearsGold?.() ? 16 : 0); // 230차 16: 금 장신구를 했다 (두바이 귀금속 절도범) // 195차 8: 뉴욕 자경단원이 노리는 사람 (악업이 뚜렷이 많다)
   }
   private descLook(d: MobDescIn): Look {
     const g = d.l as unknown as { gen?: number; sd?: number; fbl?: string };
     if (g && typeof g.fbl === 'string') return fbLookOf(g.fbl) ?? MAFIABOSS_LOOK; // 4-5b 서버의 필드 보스: 몸은 키로
     if ((d.l as unknown as { muay?: number }).muay) return MUAY_LOOK; // 170차 서버의 무에타이 고수 (현실 경비병)
     const cabCity = (d.l as unknown as { cab?: string }).cab;
-    if (typeof cabCity === 'string') { const had = this.srvLooks.get(d.i); if (had) return had; const lk = cabLook(cabCity === 'seoul', cabCity === 'hk', cabCity === 'paris', cabCity === 'nyc'); this.srvLooks.set(d.i, lk); return lk; } // 169차 서버의 화난 택시 기사
+    if (typeof cabCity === 'string') { const had = this.srvLooks.get(d.i); if (had) return had; const lk = cabLook(cabCity === 'seoul', cabCity === 'hk', cabCity === 'paris', cabCity === 'nyc', cabCity === 'dubai'); this.srvLooks.set(d.i, lk); return lk; } // 169차 서버의 화난 택시 기사
     if (!g || !g.gen) return d.l;
     const had = this.srvLooks.get(d.i);
     if (had) return had;
@@ -17723,11 +17952,11 @@ export class WorldScene {
    * 213차: 망이 끊긴 동안 서버가 적어 둔 것 (휴대폰을 내려 앱이 얼었다) — 맞은 것(l)은 차례로 무방비 셈(회피 · 피해 감소 · 치명타 세 배) ·
    * 털린 것(pk)은 지갑에서 (서버가 센 액수, 지갑에 있는 만큼만). 끊긴 때부터의 차례(t)대로 · 쓰러지면 거기서 멈춘다
    */
-  awayQueueIn(l: { id: number; dmg: number; kind: string; t: number }[], pk: { n: number; g?: 1; t: number }[], rw: { ev: Record<string, unknown>; t: number }[] = []) {
+  awayQueueIn(l: { id: number; dmg: number; kind: string; t: number }[], pk: { n: number; g?: 1 | 2 | 3; t: number }[], rw: { ev: Record<string, unknown>; t: number }[] = []) {
     const r = { n: 0, c: 0, dmg: 0, stolen: 0, died: false, rw: 0 };
     const p = this.player;
     if (!p || this.dead) return r;
-    type E = { t: number; h?: { dmg: number; kind: string }; k?: { n: number; g?: 1 }; w?: Record<string, unknown> };
+    type E = { t: number; h?: { dmg: number; kind: string }; k?: { n: number; g?: 1 | 2 | 3 }; w?: Record<string, unknown> };
     const ev: E[] = [...l.map((h) => ({ t: Number(h.t) || 0, h })), ...pk.map((k) => ({ t: Number(k.t) || 0, k })), ...rw.filter((x) => x && typeof x.ev === 'object').map((x) => ({ t: Number(x.t) || 0, w: x.ev }))].sort((a, b) => a.t - b.t);
     const crit0 = foeCritChance(true);
     for (const e of ev) {
@@ -17738,8 +17967,8 @@ export class WorldScene {
         continue;
       }
       if (e.k) {
-        const want = Math.max(0, Math.min(1500, Math.round(Number(e.k.n) || 0), this.hooks.cash()));
-        const got = want > 0 ? this.hooks.stolen(want, e.k.g ? 'interest' : 'pick', true) : 0;
+        const want = Math.max(0, Math.min(2400, Math.round(Number(e.k.n) || 0), this.hooks.cash()));
+        const got = want > 0 ? this.hooks.stolen(want, e.k.g === 2 ? 'scam' : e.k.g === 3 ? 'thief' : e.k.g ? 'interest' : 'pick', true) : 0; // 230차 두바이 사기꾼 2 · 절도범 3
         r.stolen += Math.max(0, got);
         continue;
       }
@@ -19327,6 +19556,14 @@ export class WorldScene {
     if (w.ny) { this.nycTalk(w, pd.kind); return; } // 187차 뉴욕 사람들
     if (w.fr) { this.parisTalk(w, pd.kind); return; } // 162차 파리 사람들
     if (w.myna) { const X3 = X163[lang()]; if (pd.kind === 'look') this.hooks.say(X3.mynaName, w.myna === 'roof' ? `${X3.mynaLook} ${X3.mynaRoof}` : X3.mynaLook); else { const ln = MYNA_LINES[Math.floor(Math.random() * MYNA_LINES.length)]; this.bubble(w, ln); this.hooks.say(X3.mynaName, ln); } return; } // 163차 구관조: 영어 한마디
+    if (pd.kind === 'look' && (w.fb === 'budaryah' || w.fb === 'altantal')) { this.hooks.say(this.npcName(w), X230[lang()].look[w.fb]); return; } // 230차 두바이 필드 보스의 모습 (전설)
+    if (w.dx) { // 230차 두바이 사람: 살펴보기는 그 사람의 모습 · 말 걸기는 가게 · 분양 · 수상택시 (main.ts)
+      if (!w.speed) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir);
+      if (pd.kind === 'look') { this.hooks.say(this.npcName(w), X230[lang()].look[w.dx]); return; }
+      w.path = []; w.wait = Math.max(w.wait, 6);
+      this.hooks.dx?.(w.dx, this.npcName(w));
+      return;
+    }
     if (w.hkRole) { // 113차 홍콩 거리 사람
       if (!w.still) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir);
       if (pd.kind === 'look') { this.hooks.say(this.npcName(w), (t().hkLook as Record<string, string>)[w.hkRole] ?? ''); return; }
@@ -19814,6 +20051,7 @@ export class WorldScene {
     if (w.myna) return X163[lang()].mynaName; // 163차
     if (w.dog195) { const X = X195[lang()], r = w.dog195.role; return r === 'pro' ? X.names.pro : r === 'owner' ? X.names.owner : X.dogNames[w.dog195.name % X.dogNames.length]; } // 195차
     if (w.ny) return X187[lang()].names[w.ny]; // 187차 뉴욕 사람들
+    if (w.dx) return X230[lang()].names[w.dx]; // 230차 두바이 사람들 (말을 바꾸면 이름도)
     if (w.fr) return X162[lang()].name[w.fr]; // 162차 파리 사람들 (말을 바꾸면 이름도 따라 바뀐다)
     if (w.pawn) return LB[lang()].pawnClerk; // 123차
     if (w.fb && (t().fbName as Record<string, string>)[w.fb]) return (t().fbName as Record<string, string>)[w.fb]; // 31차 필드 보스
@@ -19899,6 +20137,7 @@ export class WorldScene {
     if (w.dog195) { const S = X195[lang()].subs, r = w.dog195.role; return r === 'loose' && w.dog195.follow ? S.follow : S[r]; } // 195차
     if (w.ny) return (w.ny === 'protester' || w.ny === 'speaker') && w.nyKey ? X187[lang()].theme[w.nyKey].name : ''; // 187차: 시위대는 그 시위의 주제 (지역 사람은 이름만)
     if (w.fr) return w.fr === 'owner' ? w.subTitle ?? '' : X162[lang()].sub[w.fr]; // 162차: 가게 주인은 그 가게 이름
+    if (w.dx) return X230[lang()].sub[w.dx]; // 230차
     if (w.subTitle) return w.subTitle; // 128차
     if (w.judge) return X141[lang()].hardenSub; // 141차 법관
     if (w.fb && (t().fbTitle as Record<string, string>)[w.fb]) return (t().fbTitle as Record<string, string>)[w.fb]; // 31차 필드 보스
@@ -20381,6 +20620,8 @@ export class WorldScene {
     if (w.gang === 'mafia' || w.gang === 'enforcer') return 7;
     if (w.gang === 'robber' || w.gang === 'boxer' || w.gang === 'wuxia' || w.gang === 'apache') return w.gang === 'robber' || w.gang === 'apache' ? 5 : 6;
     if (w.gang === 'vigil' || w.gang === 'crew') return 6; // 187차 뉴욕
+    if (w.gang === 'guard' || w.gang === 'yachtthug') return 6; // 230차 두바이
+    if (w.gang === 'heir' || w.gang === 'goldthief' || w.gang === 'scammer' || w.gang === 'broke') return w.gang === 'goldthief' ? 5 : 4;
     if (w.gang === 'agitator' || w.gang === 'zealot' || w.gang === 'psycho') return 5;
     if (w.gang === 'pickpocket') return 4;
     return 3; // 불량배
@@ -20478,6 +20719,11 @@ export class WorldScene {
     if (to.mirror && from !== to) { if (from.merc) to.famHitT = this.time; else if (from.isPlayer) to.meHitT = this.time; } // 212차
     if (to.isPlayer) this.lastHitBy = from.kind === 'remote' ? (from.rid ?? null) : null;
     // 30차 내구도: 내가 때리면 무기가, 맞으면 입은 방어구가 닳는다
+    if ((from.gang === 'scammer' || from.gang === 'goldthief') && to.isPlayer && dmg > 0 && Math.random() < (from.gang === 'scammer' ? 0.45 : 0.35)) { // 230차 두바이: 투자사기꾼의 「수수료」 · 귀금속 절도범의 날치기 — 쓰러뜨리면 고스란히 떨어진다
+      const want = Math.min(from.gang === 'scammer' ? 2400 : 1600, Math.max(8, Math.round(this.hooks.cash() * (0.025 + Math.random() * 0.035))));
+      const got = this.hooks.cash() > 0 ? this.hooks.stolen(want, from.gang === 'scammer' ? 'scam' : 'thief') : 0;
+      if (got > 0) { from.pick = { stolen: (from.pick?.stolen ?? 0) + got, flee: 0 }; this.float(to, `−${moneyText(got)}`, '#ff8a6a'); if (!from.bubble) { const S = X230[lang()].steal, il = from.gang === 'scammer' ? S.scamHit : S.thiefHit; this.bubble(from, il[Math.floor(Math.random() * il.length)]); } }
+    }
     if (from.gang === 'collector' && to.isPlayer && dmg > 0 && Math.random() < 0.55) { const want = Math.min(1500, Math.max(5, Math.round(this.hooks.cash() * (0.02 + Math.random() * 0.03)))); const got = this.hooks.cash() > 0 ? this.hooks.stolen(want, 'interest') : 0; if (got > 0) { from.pick = { stolen: (from.pick?.stolen ?? 0) + got, flee: 0 }; this.float(to, `−${moneyText(got)}`, '#ff8a6a'); if (!from.bubble) { const il = from.besk ? t().beskCollectHit : (this.gangText('collector', 'Interest') as string[]); this.bubble(from, il[Math.floor(Math.random() * il.length)]); } } } // 48차: 맞을 때마다 '이자'를 떼 간다 — 쓰러뜨리면 고스란히 떨어진다
     if (to.untilHit && to.judge && !to.mirror && !from.mdef) { this.judgeWrath(to, from); } // 141차: 법관은 맞으면 일어선다 (손님이 쳐도) — 고문하던 악마들도 함께
     else if (to.untilHit && (from.isPlayer || (from.merc && !!to.mdef?.meek))) { if (to.judge) { to.untilHit = false; } else { to.untilHit = false; to.target = from; to.firstBy ??= from.merc ? this.player : from; const ag = to.mdef?.meek ? t().meekAngry : t().torturerAngry; this.bubble(to, ag[Math.floor(Math.random() * ag.length)]); } } // 48차: 고문하던 괴물은 맞고서야 돌아선다
@@ -20781,7 +21027,7 @@ export class WorldScene {
         if (w.weak === 'drunk') this.hooks.deed('drunkDown');
         else if (w.weak === 'shade') this.hooks.deed('shadeDown');
         else {
-          this.hooks.deed(w.gang === 'mafia' || w.gang === 'enforcer' || w.gang === 'singsi' ? 'gangDown' : w.gang === 'robber' || w.gang === 'boxer' || w.gang === 'wuxia' || w.gang === 'apache' || w.gang === 'crew' || w.gang === 'psycho' ? 'robberDown' : 'thugDown');
+          this.hooks.deed(w.gang === 'mafia' || w.gang === 'enforcer' || w.gang === 'singsi' ? 'gangDown' : w.gang === 'robber' || w.gang === 'boxer' || w.gang === 'wuxia' || w.gang === 'apache' || w.gang === 'crew' || w.gang === 'psycho' || w.gang === 'goldthief' || w.gang === 'yachtthug' ? 'robberDown' : w.gang === 'guard' ? 'gangDown' : 'thugDown');
           if (w.firstBy === w) this.hooks.deed('counterWin');
         }
       }
@@ -20877,7 +21123,7 @@ export class WorldScene {
     if (w.runUp) return; // 212차: 뛰쳐나가다 쓰러진 영혼은 아무것도 떨구지 않는다 (장면일 뿐)
     if (this.zone.hell) { const f = this.zone.hell.floor; this.dropCoin(w.x, w.y, Math.max(1, Math.round(rand(2, 6) * (1 + f * 0.5))), false, true); return; }
     if (this.realm === 'heaven') return;
-    const amount = w.stiffBoss ? Math.round((w.owed ?? 50) * (1.5 + Math.random())) : w.kind === 'thug' ? (w.gang === 'singsi' ? rand(60, 130) : w.gang === 'mafia' ? rand(15, 35) : w.gang === 'robber' ? rand(7, 16) : w.gang === 'enforcer' ? rand(24, 50) : w.gang === 'boxer' || w.gang === 'apache' ? rand(12, 25) : w.gang === 'crew' ? rand(14, 30) : w.gang === 'vigil' ? rand(10, 22) : w.gang === 'agitator' || w.gang === 'zealot' || w.gang === 'psycho' ? rand(6, 15) : w.gang === 'pickpocket' ? rand(3, 8) + (w.pick?.stolen ?? 0) : w.gang === 'collector' ? rand(18, 40) + (w.pick?.stolen ?? 0) : w.weak === 'drunk' ? rand(1, 3) : rand(3, 7)) : w.tour ? touristCash() : passerCash();
+    const amount = w.stiffBoss ? Math.round((w.owed ?? 50) * (1.5 + Math.random())) : w.kind === 'thug' ? (w.gang === 'singsi' ? rand(60, 130) : w.gang === 'mafia' ? rand(15, 35) : w.gang === 'robber' ? rand(7, 16) : w.gang === 'enforcer' ? rand(24, 50) : w.gang === 'boxer' || w.gang === 'apache' ? rand(12, 25) : w.gang === 'heir' ? rand(40, 110) : w.gang === 'guard' ? rand(16, 34) : w.gang === 'scammer' ? rand(20, 60) + (w.pick?.stolen ?? 0) : w.gang === 'yachtthug' ? rand(14, 32) : w.gang === 'goldthief' ? rand(18, 45) + (w.pick?.stolen ?? 0) : w.gang === 'broke' ? rand(1, 4) : w.gang === 'crew' ? rand(14, 30) : w.gang === 'vigil' ? rand(10, 22) : w.gang === 'agitator' || w.gang === 'zealot' || w.gang === 'psycho' ? rand(6, 15) : w.gang === 'pickpocket' ? rand(3, 8) + (w.pick?.stolen ?? 0) : w.gang === 'collector' ? rand(18, 40) + (w.pick?.stolen ?? 0) : w.weak === 'drunk' ? rand(1, 3) : rand(3, 7)) : w.tour ? touristCash() : passerCash();
     this.dropCoin(w.x, w.y, w.stiffBoss ? amount : Math.max(1, Math.round(amount * realDropCfg(cityOfZone(this.zone)).cashMul)), w.kind === 'passer'); // 122차: 도시마다 돈 배수 (떼인 일당은 그대로)
   }
 
@@ -21229,7 +21475,7 @@ export class WorldScene {
       }
       return;
     }
-    const PAL: Record<string, number[]> = { seoul: [0x5a8ac8, 0xd8743a, 0x6aa86a, 0xe0a83a], hk: [0x3a6ab8, 0x4a9a5a, 0xc8403a, 0x8a5a3a], paris: [0x9a9a9a, 0xc8584a, 0x4a7ac8, 0xd88a3a, 0x5aa86a], nyc: [0x9aae8a, 0x8aa07a, 0xa8b898] };
+    const PAL: Record<string, number[]> = { seoul: [0x5a8ac8, 0xd8743a, 0x6aa86a, 0xe0a83a], hk: [0x3a6ab8, 0x4a9a5a, 0xc8403a, 0x8a5a3a], paris: [0x9a9a9a, 0xc8584a, 0x4a7ac8, 0xd88a3a, 0x5aa86a], nyc: [0x9aae8a, 0x8aa07a, 0xa8b898], dubai: [0x8a5a3a, 0x4a8a5a, 0x3a6aa8, 0x7a4a8a, 0xc85a6a] }; // 230차 디르함: 5 갈색 · 10 초록 · 20 파랑 · 50 보라 · 100 분홍
     const pal = PAL[c] ?? PAL.nyc, dark = (v: number, k: number) => (((v >> 16 & 255) * k) << 16) | (((v >> 8 & 255) * k) << 8) | ((v & 255) * k);
     for (const [dx, dy] of [[-3, -2], [2, -2], [0, -4]] as const) {
       const col = pal[Math.floor(Math.random() * pal.length)];
@@ -21237,6 +21483,7 @@ export class WorldScene {
       if (c === 'seoul') g.circle(dx + 1.4, dy, 0.8).fill(dark(col, 0.55) & 0xffffff); // 인물
       else if (c === 'hk') g.rect(dx - 0.8, dy - 1.5, 1.6, 3).fill({ color: 0xffffff, alpha: 0.45 }); // 가운데 띠
       else if (c === 'paris') g.rect(dx - 2.4, dy - 1.5, 0.9, 3).fill(0xdfe3e8); // 은빛 줄
+      else if (c === 'dubai') { g.rect(dx + 1.2, dy - 1.5, 1.2, 3).fill({ color: 0xffffff, alpha: 0.5 }); g.circle(dx - 1.2, dy, 0.7).fill(dark(col, 0.55) & 0xffffff); } // 230차 오른쪽 투명 창 · 왼쪽 매 무늬 점
       else g.ellipse(dx, dy, 1.3, 0.9).fill(0x4f6848); // 가운데 타원 (초상)
     }
   }
@@ -21375,7 +21622,7 @@ export class WorldScene {
     this.cutscene = false;
   }
   /** 157차 공사 중인 맨홀: 도시마다 세 곳 (구역마다 몇 개인지) — 그 칸은 막혀 있고, 누르면 곁에 선다 */
-  private static readonly MANHOLES: Record<string, number> = { 'bkk-soi20-33': 1, 'bkk-asok': 1, 'bkk-nana': 1, 'seoul-gangnam': 2, 'seoul-yeoksam': 1, 'hk-causeway': 2, 'hk-harbour': 1, 'nyc-union': 2, 'nyc-flatiron': 1, 'nyc-madison': 1 }; // 194차 매디슨스퀘어 하나 · 199차 플랫아이언 하나 // 187차 뉴욕: 김이 오르는 공사 맨홀 둘
+  private static readonly MANHOLES: Record<string, number> = { 'bkk-soi20-33': 1, 'bkk-asok': 1, 'bkk-nana': 1, 'seoul-gangnam': 2, 'seoul-yeoksam': 1, 'hk-causeway': 2, 'hk-harbour': 1, 'nyc-union': 2, 'nyc-flatiron': 1, 'nyc-madison': 1, 'dubai-marina': 1, 'dubai-jbr': 1 }; // 194차 매디슨스퀘어 하나 · 199차 플랫아이언 하나 // 187차 뉴욕: 김이 오르는 공사 맨홀 둘
   private manholes: [number, number][] = [];
   private setupManholes(dec: Prop[] = []) {
     this.manholes = [];
@@ -22393,7 +22640,7 @@ export class WorldScene {
     } else {
       w.atkT = w.merc ? w.merc.rate : w.fr === 'knight' ? 0.72 : w.muay ? (w.muay === 'm' ? 0.55 : 0.62) : w.monkFist ? 0.72 : w.hguard ? 0.85 : w.gunEater ? 0.22 : w.spar?.rate ? w.spar.rate : w.noeulAlly ? 0.48 : w.kind === 'goat' ? 1.05 : w.kind === 'dog' ? 0.75 : w.gdef ? w.gdef.atk : w.mdef ? w.mdef.atk : w.kind === 'suturer' ? (w.monster ? 0.62 : 0.72) : w.weak ? 1.25 : w.weapon === 'pistol' ? 1.4 : w.gang === 'singsi' ? 0.75 : w.fb === 'loting' ? 0.85 : w.gang ? 0.8 : 0.9;
       const f = this.zone.hell?.floor ?? 1;
-      const base = w.hardDmg ? rand(w.hardDmg[0], w.hardDmg[1]) : w.fr === 'knight' ? rand(72, 104) : w.monkFist ? rand(140, 190) : w.muay === 'm' ? rand(60, 85) : w.muay === 'f' ? rand(20, 34) * (1 + 0.3 * (f - 1)) * 1.9 : w.hguard ? rand(95, 140) : w.gunEater ? rand(70, 105) : w.spar ? rand(w.spar.dmg[0], w.spar.dmg[1]) : w.fb && FB[w.fb] ? rand(FB[w.fb].dmg[0], FB[w.fb].dmg[1]) * FB_HIT : w.kind === 'goat' ? rand(10, 19) : w.kind === 'dog' ? rand(4, 9) * (this.night === 1 ? 1.25 : 1) : w.kind === 'angel' ? rand(30, 52) : w.gdef ? rand(w.gdef.dmg[0], w.gdef.dmg[1]) * GUARD_POW * (tg.sealT && tg.sealT > 0 ? 1.5 : 1) : w.mdef ? rand(w.mdef.dmg[0], w.mdef.dmg[1]) * (w.mdef.boss || w.judge ? BOSS_HIT * (1 + 0.15 * (f - 1)) : hellDmgMul(f)) * (w.sealT && w.sealT > 0 ? 0.5 : 1) * (w.elite ? 1.5 : 1) * floorCurve(f).dmg * knightMul(w.mdef.key, f) * (w.mdef.boss || w.judge ? 1 : fieldDmgMul(f)) : w.kind === 'suturer' ? (w.pkDmg ? rand(Math.round(w.pkDmg * 0.8), Math.round(w.pkDmg * 1.2)) : rand(16, 28) * (w.monster ? 1.6 : 1)) /* 201차: 대식자 더 세게 (10~18 → 16~28 · 체력 700 → 1200 · 걸음 1.55 → 1.75) */ : w.marion ? rand(w.marion.dmg[0], w.marion.dmg[1]) : w.kind === 'fighter' ? rand(20, 34) * (1 + 0.3 * (f - 1)) * (w.ace ? 1.6 : w.shooter ? 0.9 : 1) : w.weak ? rand(1, 4) : w.stiffBoss ? (w.stiffBoss === 2 ? rand(26, 42) : rand(6, 12)) + (w.weapon ? 3 : 0) : w.kind === 'passer' ? (w.gunman ? rand(14, 22) : rand(3, 7) + (w.weapon ? 3 : 0)) * (1 + 0.9 * (w.ptier ?? 0)) * (w.civ ? CIV[w.civ].dmg : 1) : w.gang === 'singsi' ? rand(22, 34) : w.gang === 'mafia' ? rand(10, 17) + (w.weapon ? 4 : 0) : w.gang === 'robber' ? rand(6, 12) + (w.weapon ? 3 : 0) : w.gang === 'enforcer' ? rand(13, 21) + (w.weapon ? 4 : 0) : w.gang === 'boxer' ? rand(11, 19) : w.gang === 'apache' ? rand(8, 15) + (w.weapon ? 3 : 0) : w.gang === 'pickpocket' ? rand(3, 6) + (w.weapon ? 3 : 0) : w.gang === 'collector' ? rand(8, 14) + (w.weapon ? 3 : 0) : rand(3, 7) + (w.weapon ? 2 : 0);
+      const base = w.hardDmg ? rand(w.hardDmg[0], w.hardDmg[1]) : w.fr === 'knight' ? rand(72, 104) : w.monkFist ? rand(140, 190) : w.muay === 'm' ? rand(60, 85) : w.muay === 'f' ? rand(20, 34) * (1 + 0.3 * (f - 1)) * 1.9 : w.hguard ? rand(95, 140) : w.gunEater ? rand(70, 105) : w.spar ? rand(w.spar.dmg[0], w.spar.dmg[1]) : w.fb && FB[w.fb] ? rand(FB[w.fb].dmg[0], FB[w.fb].dmg[1]) * FB_HIT : w.kind === 'goat' ? rand(10, 19) : w.kind === 'dog' ? rand(4, 9) * (this.night === 1 ? 1.25 : 1) : w.kind === 'angel' ? rand(30, 52) : w.gdef ? rand(w.gdef.dmg[0], w.gdef.dmg[1]) * GUARD_POW * (tg.sealT && tg.sealT > 0 ? 1.5 : 1) : w.mdef ? rand(w.mdef.dmg[0], w.mdef.dmg[1]) * (w.mdef.boss || w.judge ? BOSS_HIT * (1 + 0.15 * (f - 1)) : hellDmgMul(f)) * (w.sealT && w.sealT > 0 ? 0.5 : 1) * (w.elite ? 1.5 : 1) * floorCurve(f).dmg * knightMul(w.mdef.key, f) * (w.mdef.boss || w.judge ? 1 : fieldDmgMul(f)) : w.kind === 'suturer' ? (w.pkDmg ? rand(Math.round(w.pkDmg * 0.8), Math.round(w.pkDmg * 1.2)) : rand(16, 28) * (w.monster ? 1.6 : 1)) /* 201차: 대식자 더 세게 (10~18 → 16~28 · 체력 700 → 1200 · 걸음 1.55 → 1.75) */ : w.marion ? rand(w.marion.dmg[0], w.marion.dmg[1]) : w.kind === 'fighter' ? rand(20, 34) * (1 + 0.3 * (f - 1)) * (w.ace ? 1.6 : w.shooter ? 0.9 : 1) : w.weak ? rand(1, 4) : w.stiffBoss ? (w.stiffBoss === 2 ? rand(26, 42) : rand(6, 12)) + (w.weapon ? 3 : 0) : w.kind === 'passer' ? (w.gunman ? rand(14, 22) : rand(3, 7) + (w.weapon ? 3 : 0)) * (1 + 0.9 * (w.ptier ?? 0)) * (w.civ ? CIV[w.civ].dmg : 1) : w.gang === 'singsi' ? rand(22, 34) : w.gang === 'mafia' ? rand(10, 17) + (w.weapon ? 4 : 0) : w.gang === 'robber' ? rand(6, 12) + (w.weapon ? 3 : 0) : w.gang === 'enforcer' ? rand(13, 21) + (w.weapon ? 4 : 0) : w.gang === 'boxer' ? rand(11, 19) : w.gang === 'apache' ? rand(8, 15) + (w.weapon ? 3 : 0) : w.gang === 'pickpocket' ? rand(3, 6) + (w.weapon ? 3 : 0) : w.gang === 'collector' ? rand(8, 14) + (w.weapon ? 3 : 0) : w.gang === 'guard' ? rand(12, 19) + (w.weapon ? 4 : 0) : w.gang === 'yachtthug' ? rand(9, 15) + (w.weapon ? 3 : 0) : w.gang === 'goldthief' ? rand(7, 13) + (w.weapon ? 3 : 0) : w.gang === 'heir' ? rand(5, 10) + (w.weapon ? 4 : 0) : w.gang === 'scammer' ? rand(4, 9) + (w.weapon ? 3 : 0) : w.gang === 'broke' ? rand(4, 8) + (w.weapon ? 2 : 0) : rand(3, 7) + (w.weapon ? 2 : 0); // 230차 두바이 여섯
       if (w.maskPhase === 1) w.atkT *= 0.7; // 54차 마르시온 웃는 가면: 빠르게
       // 228차 마귀: 가방의 화살을 한 대 쓴다 (비싼 것부터) — 화살의 공격력이 한 대에 더해진다 · 다 떨어지면 싸우지 않는다
       let arB = 0;
@@ -22959,7 +23206,7 @@ export class WorldScene {
     if (w.isPlayer && this.hooks.trait?.() === 'sprinter') speed *= 1.08; // 122차 육상 선수
     if (w.isPlayer && this.invisible) speed *= 2; // 90차: 관리자 투명 상태는 두 배로 빨리 (둘러보기)
     if (w.kind === 'thug' && w.pick && w.pick.flee > 0 && !w.target) speed = w.pick.calm ? 1.0 : 2.0; // 35차 → 42차: 너무 빨라 잡을 수 없었다 — 나(2.3)보다 조금 느리게 · 172차 손을 못 댄 이벤트 도둑은 걸어서 물러난다
-    else if (w.kind === 'thug' && w.target) speed = w.weak ? 1.05 : w.gang === 'singsi' ? 1.85 : w.gang === 'robber' ? 1.95 : w.gang === 'mafia' ? 1.75 : w.gang === 'boxer' || w.gang === 'wuxia' || w.gang === 'apache' || w.gang === 'crew' ? 1.9 : w.gang === 'psycho' ? 2.15 : w.gang === 'agitator' || w.gang === 'vigil' ? 1.8 : w.gang === 'zealot' ? 1.6 : w.gang === 'enforcer' ? 1.7 : w.gang === 'pickpocket' ? 2.1 : w.gang === 'collector' ? 1.85 : 1.6;
+    else if (w.kind === 'thug' && w.target) speed = w.weak ? 1.05 : w.gang === 'singsi' ? 1.85 : w.gang === 'robber' ? 1.95 : w.gang === 'mafia' ? 1.75 : w.gang === 'boxer' || w.gang === 'wuxia' || w.gang === 'apache' || w.gang === 'crew' || w.gang === 'yachtthug' ? 1.9 : w.gang === 'psycho' || w.gang === 'goldthief' ? 2.15 : w.gang === 'guard' ? 1.85 : w.gang === 'heir' || w.gang === 'scammer' ? 1.7 : w.gang === 'broke' ? 1.5 : w.gang === 'agitator' || w.gang === 'vigil' ? 1.8 : w.gang === 'zealot' ? 1.6 : w.gang === 'enforcer' ? 1.7 : w.gang === 'pickpocket' ? 2.1 : w.gang === 'collector' ? 1.85 : 1.6;
     else if (w.kind === 'thug' && w.stalk) speed = w.weak ? 0.85 : w.pev ? 1.75 : 1.3; // 172차 이벤트의 도둑은 사람 사이를 빠르게 비집고 온다 (나보다는 느리게 — 걸어가면 피한다)
     if (w.mdef && w.target) speed = w.mdef.speed * (w.spdK ?? 1) * 1.35 * gurmaRageSpd(this.rageOf(w));
     if (w.gdef && w.target) speed = w.gdef.speed * 2.4;
@@ -23517,6 +23764,7 @@ export class WorldScene {
     if (this.realm === 'heaven') { this.joyTick(dt); this.leapTick(dt); } // 139차 천국 음식 · 술 · 번지 점프
     if (this.plungeS) this.plungeTick(dt); // 157차 벼랑 · 물 · 맨홀에 몸을 던진다
     if (this.hkRoutes.length) this.updateHk(dt); // 113차 홍콩 전차 · 거리 사람 말
+    if (this.dxPeople.length && this.zone.city === 'dubai' && this.realm === 'real' && !this.zone.interior) this.updateDubai(dt); // 230차 두바이 사람들
     if (this.envFx.length) this.envFxTick(dt); // 153차 물 뿌리기 · 입김
     // 떠오르는 글씨
     for (let k = this.floaters.length - 1; k >= 0; k--) {
@@ -24043,8 +24291,10 @@ export class WorldScene {
       // 42차: 대로변은 조용하다 — 거리의 적은 내가 골목·구역 끝에 들어섰을 때만 시비를 건다 (끝 구역은 어디서나)
       // 187차 뉴욕: 묻지마 폭행범은 어디서나 일곱 칸 안이면 · 광신도는 코앞(세 칸 반)이면 · 자경단원은 내가 악행이 더 많을 때만 (어디서나)
       const nyG = w.gang === 'psycho' || w.gang === 'zealot' || w.gang === 'vigil';
-      const rough = this.realm !== 'real' || gz || (nyG ? w.gang !== 'vigil' || !!this.hooks.nyEvil?.() : this.roughAt(p.x, p.y));
-      const lim = w.gang === 'zealot' ? 3.6 : w.gang === 'psycho' ? 7 : notice + (gz ? 2.5 : 0);
+      // 230차 두바이: 재벌 2세 · 투자사기꾼은 어디서나 코앞(네 칸)이면 · 경호원은 재벌 2세가 부를 때만 · 귀금속 절도범은 내가 금붙이를 하고 있으면 어디서나 (여섯 칸)
+      const dxAny = w.gang === 'heir' || w.gang === 'scammer' || (w.gang === 'goldthief' && !!this.hooks.wearsGold?.());
+      const rough = this.realm !== 'real' || gz || (w.gang === 'guard' ? false : dxAny ? true : nyG ? w.gang !== 'vigil' || !!this.hooks.nyEvil?.() : this.roughAt(p.x, p.y));
+      const lim = w.gang === 'zealot' ? 3.6 : w.gang === 'psycho' ? 7 : w.gang === 'heir' || w.gang === 'scammer' ? 4 : w.gang === 'goldthief' && dxAny ? 6 : notice + (gz ? 2.5 : 0);
       if (rough && !w.aggroCool && !hidden && d < lim * (1 - (this.gear.quiet ?? 0)) && Math.random() < dt * (w.gang === 'psycho' ? 3 : gz ? 2.4 : 1.6) && (this.realm !== 'real' || this.attackersOnMe() < this.attackCap())) {
         w.stalk = 0.01;
         w.repathT = 0;

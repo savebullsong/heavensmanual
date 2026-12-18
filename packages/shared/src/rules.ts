@@ -409,15 +409,18 @@ export function pickRate(city: string | undefined, soi: boolean): number {
  *   · 서울 — 경찰청 2015년 1,401건 뒤로 더 줄어듦, 지하철 집중 단속 2년에 72명 검거 수준 → 가장 드물게
  *   · 뉴욕 (187차) — 같은 여행자 후기 분석 7위(절도 언급의 3.5%, 방콕 4.4%) · 다른 후기 분석의 '소매치기' 언급은 파리의 약 1/8 ·
  *            경찰 집계 지하철 소매치기 큰 절도 2025년 122건으로 줄어듦 → 방콕보다 조금 드물게 (약 50분). 유니언스퀘어 지하철 입구 언저리
+ *   · 두바이 (230차) — 두바이 경찰: 절도 인구 10만 명당 22건 → 12.6건(2017) · 구시가 나이프(소매치기가 가장 잦던 곳) 57건(2018) → 7건 ·
+ *            JBR을 포함한 두바이 해변 절도 2020년부터 0건(항만 경찰서) → 서울보다도 드물게 (약 240분)
  * 169차 PICK_RATE의 차이(서울 0.5% : 홍콩 1% : 방콕 2.5~3%)를 그대로 지키고, 파리는 방콕보다 여섯 배쯤 잦게.
  */
-export const PICK_EVENT_MIN = { paris: 7, parisNight: 11, bkk: 40, bkkSoi: 34, hk: 100, seoul: 200, nyc: 50 } as const;
+export const PICK_EVENT_MIN = { paris: 7, parisNight: 11, bkk: 40, bkkSoi: 34, hk: 100, seoul: 200, nyc: 50, dubai: 240 } as const;
 /** 그 구역에서 소매치기 이벤트가 한 번 일어나기까지 평균 몇 분 (city 없음 = 방콕 · soi = 사이 구역) */
 export function pickEventMin(city: string | undefined, soi: boolean, night: boolean): number {
   if (city === 'paris') return night ? PICK_EVENT_MIN.parisNight : PICK_EVENT_MIN.paris;
   if (city === 'seoul') return PICK_EVENT_MIN.seoul;
   if (city === 'hk') return PICK_EVENT_MIN.hk;
   if (city === 'nyc') return PICK_EVENT_MIN.nyc; // 187차
+  if (city === 'dubai') return PICK_EVENT_MIN.dubai; // 230차
   return soi ? PICK_EVENT_MIN.bkkSoi : PICK_EVENT_MIN.bkk;
 }
 /** 다음 이벤트까지 걸릴 초 — 평균이 위 분인 지수 분포, 너무 잇달아 일어나지 않게 평균의 1/4 아래로는 내려가지 않는다 */

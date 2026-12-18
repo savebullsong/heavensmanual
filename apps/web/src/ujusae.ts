@@ -206,7 +206,8 @@ function build(b: Building, L: Look, seed: number, dress?: (k: Kit) => void): Ou
     const [sx, sy] = P(cx, j1 + 0.045, zb);
     g.save(); g.translate(Math.round(sx), Math.round(sy)); g.transform(1, 0.5, 0, 1, 0, 0);
     g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
-    const gl = glyphs(L.name), ws = gl.map((s) => g.measureText(s).width), tw = ws.reduce((s, v) => s + v, 0);
+    const gl = /[\u0600-\u06FF]/.test(L.name) ? [L.name] : glyphs(L.name), ws = // 230차: 아랍어는 글자를 떼면 모양이 깨지고 순서가 뒤집힌다 — 한 줄 그대로
+      gl.map((s) => g.measureText(s).width), tw = ws.reduce((s, v) => s + v, 0);
     // 꺼진 글자 · 기운 글자 (지옥이 깊을수록)
     const dead = new Set<number>(), nDead = L.dmg > 0.25 ? Math.min(gl.length - 1, Math.round(L.dmg * gl.length * 0.5)) : 0;
     while (dead.size < nDead) dead.add(Math.floor(r() * gl.length));

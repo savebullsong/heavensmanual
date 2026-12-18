@@ -1,4 +1,5 @@
 import { artUrl } from './art.ts';
+import { paintSand } from './dubai230.ts'; // 230차 두바이 모래
 import { captureText, textLayer, TEXT_K } from './textlayer.ts';
 // 미리 구운 거리 조각: 건물 면(1층·위층·난간), 지붕 타일, 바닥 타일, 차, 소품 (tools/sprite3d/street.py)
 // 건물 조각은 '구역 번호 × 16 + 음영'이라 건물마다 벽색·차양색·밤 창문 불빛을 따로 입힌다.
@@ -111,7 +112,7 @@ export function upperFloors(b: Building) {
   if (b.w * b.d <= 2) return 0; // 118차: 한두 칸짜리 조각 건물은 단층 (지도 자료의 쪼가리가 굴뚝처럼 높이 솟던 것 — 소이 카우보이 입구 등)
   const lv = Math.max(1, Math.round((b.h - 16) / 15));
   // 57차: 강남 빌딩(사무·주거·호텔)은 테헤란로처럼 높게 (방콕은 여덟 층까지)
-  const cap = b.citytop ? 18 : b.ny ? (b.cat === 'office' || b.cat === 'condo' || b.cat === 'hotel' || TOWER.has(kindOf(b)) ? 14 : 9) : b.zh ? 14 : b.kr && !b.ghost && (b.cat === 'office' || b.cat === 'condo' || b.cat === 'hotel' || TOWER.has(kindOf(b))) ? 16 : 8; // 113차 홍콩은 가게 건물도 높다
+  const cap = b.dx ? (b.dx === 2 ? 2 : 48) : b.citytop ? 18 : b.ny ? (b.cat === 'office' || b.cat === 'condo' || b.cat === 'hotel' || TOWER.has(kindOf(b)) ? 14 : 9) : b.zh ? 14 : b.kr && !b.ghost && (b.cat === 'office' || b.cat === 'condo' || b.cat === 'hotel' || TOWER.has(kindOf(b))) ? 16 : 8; // 113차 홍콩은 가게 건물도 높다
   return Math.max(0, Math.min(b.old ?? cap, cap, lv - 1)); // 114차 달동네 곁은 낮은 빌라
 }
 export function buildingTop(b: Building, low = false) {
@@ -142,6 +143,15 @@ function groundKind0(b: Building, face: Face, k: number, n: number, onSign: bool
     if (onSign) return k === Math.floor((n - 1) / 2) ? 'lobby' : r() < 0.35 ? 'glass' : 'wall';
     return r() < 0.25 ? 'glass' : 'wall';
   }
+  if (b.dx === 2) { // 230차 팜 빌라: 흰 벽 · 간판 면 가운데 나무 대문 · 군데군데 큰 유리창
+    if (onSign) return k === Math.floor((n - 1) / 2) ? 'wooddoor' : r() < 0.4 ? 'glass' : 'wall';
+    return r() < 0.3 ? 'glass' : 'wall';
+  }
+  if (b.dx) { // 230차 두바이 마천루 · 상가 받침층: 간판 면은 유리 가게 · 로비, 옆면도 통유리 (셔터 · 차양 없이)
+    if (onSign && (LOBBY.has(kd) || b.cat === 'condo' || b.cat === 'hotel' || b.cat === 'office')) return k % 4 === 1 || k % 4 === 2 ? 'lobby' : 'glass';
+    if (onSign) return 'glass';
+    return r() < 0.85 ? 'glass' : 'wall';
+  }
   if (b.ny) {
     // 187차 뉴욕: 간판 면은 차양 단 가게(가운데 칸) · 통유리 · 로비, 옆면은 벽돌 벽에 가끔 셔터 내린 가게 (방콕처럼 셔터가 줄지어 있지 않게)
     if (onSign && LOBBY.has(kd)) return k % 4 === 1 || k % 4 === 2 ? 'lobby' : 'glass';
@@ -170,6 +180,11 @@ function groundKind0(b: Building, face: Face, k: number, n: number, onSign: bool
   return face === 'L' ? (x < 0.08 ? 'shop' : x < 0.55 ? 'closed' : 'wall') : x < 0.05 ? 'shop' : x < 0.5 ? 'closed' : 'wall';
 }
 function upperKind(b: Building, k: number, f: number, colRand: number): string {
+  if (b.dx === 2) return colRand < 0.75 ? 'plain' : 'balcony'; // 230차 팜 빌라
+  if (b.dx) { // 230차 두바이: 사무 탑은 통유리 · 주거 탑은 통유리 반 · 유리 난간 발코니 반 (탑마다 한 가지로)
+    if (b.cat === 'office' || TOWER.has(kindOf(b))) return 'curtain';
+    return hash(b.i0, b.j0) % 100 < 55 ? 'curtain' : colRand < 0.75 ? 'balcony' : 'curtain';
+  }
   if (b.old) return colRand < 0.5 ? 'plain' : colRand < 0.78 ? 'balcony' : colRand < 0.9 ? 'ac' : 'wall'; // 114차 달동네 곁 빌라 (커튼월 · 쇠창살 없이)
   if (b.cat === 'office' || TOWER.has(kindOf(b))) return 'curtain';
   if (b.ny) return colRand < 0.08 ? 'wall' : colRand < 0.26 ? 'ac' : 'plain'; // 187차 뉴욕 벽돌 건물: 반듯한 창 · 창에 낀 에어컨 (쇠창살 · 발코니 없이)
@@ -192,7 +207,7 @@ function upperKind(b: Building, k: number, f: number, colRand: number): string {
 /** low = '건물 낮추기': 1층(간판 있는 층)과 옥상 난간만 그려 거리가 보이게 */
 /** 107차 현실 간판: 방콕은 태국 간판, 서울은 한국 간판 (sign2 = 위층 가게 — 한국은 모퉁이 세로 간판) */
 export interface SignOpt {
-  style?: 'th' | 'ko' | 'zh' | 'us'; sign2?: string;
+  style?: 'th' | 'ko' | 'zh' | 'us' | 'ae'; sign2?: string; // 230차 'ae' 두바이: 위 아랍어 · 아래 영어
   /** 165차: 간판 면 가운데 실제로 보이는 구간 (면 시작에서 잰 칸 수) — 겹치거나 맞붙은 건물에 가린 부분에 간판이 걸려 반쯤 잘려 보이던 것 */
   seg?: [number, number];
   /** 165차: 1층만 남긴 그림(내 곁에서 걷어낸 건물) — 옥상 설비(물탱크 · 실외기 · 계단실)는 진짜 옥상에만 있으니 그리지 않는다 */
@@ -203,6 +218,8 @@ const ZH_SERIF = "'Noto Serif CJK HK', 'Noto Serif HK', 'Noto Serif CJK TC', 'No
 const ZH_SANS = "'Noto Sans CJK HK', 'Noto Sans HK', 'PingFang HK', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans CJK TC', 'Noto Sans TC', 'Noto Sans KR', sans-serif";
 const NEON = ['#ff4fa0', '#3fe0ff', '#ff3a30', '#ffd23a', '#4cff8a', '#b46cff'];
 const KO_FONT = "'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', sans-serif";
+/** 230차 두바이 간판 아랍어 글꼴 (기기에 있는 것부터) */
+const AR_FONT = "'Noto Naskh Arabic', 'Noto Sans Arabic', 'Geeza Pro', 'Segoe UI', 'Tahoma', sans-serif";
 const TH_FONT = "'Noto Sans Thai Looped', 'Noto Sans Thai', Thonburi, 'Leelawadee UI', Tahoma, sans-serif";
 export function drawBuildingKit(b: Building, signText: string, night: boolean, low = false, opt: SignOpt = {}) {
   if (b.fr && frb) return b.glass ? drawParisGlass(b, signText, night, low) : drawParisKit(b, signText, night, low); // 164차 유리 건물
@@ -295,7 +312,7 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
   if (b.cat !== 'ujusae' && !temple && w >= 2 && d >= 2 && !opt.cut) {
     const items: [string, number, number][] = [];
     if (b.cat === 'office' || nU >= 6) items.push(['stair-0', i0 + Math.max(1, w * 0.35), j0 + Math.max(1, d * 0.4)]);
-    if (b.cat !== 'office' && !b.kr && !b.zh && !b.ny) items.push(['tank-0', i0 + 0.8 + r() * (w - 1.6), j0 + 0.8 + r() * Math.max(0.1, d * 0.4)]); // 57차: 강남 옥상엔 파란 물탱크가 없다
+    if (b.cat !== 'office' && !b.kr && !b.zh && !b.ny && !b.dx) items.push(['tank-0', i0 + 0.8 + r() * (w - 1.6), j0 + 0.8 + r() * Math.max(0.1, d * 0.4)]); // 57차: 강남 옥상엔 파란 물탱크가 없다
     for (let n = 0; n < Math.min(3, Math.floor((w * d) / 12)); n++) items.push(['acbox-0', i0 + 0.6 + r() * (w - 1.2), j0 + 0.6 + r() * (d - 1.2)]);
     items.sort((a, c2) => a[1] + a[2] - (c2[1] + c2[2]));
     for (const [key, x, y] of items) {
@@ -439,6 +456,16 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
           g.fillStyle = '#fff2c4'; g.fillRect(Math.round(bx) - 1, Math.round(by) - 1, 2, 2);
         }
       }
+    } else if (opt.style === 'ae') {
+      // 230차 두바이 간판: 금속 테를 두른 글자 상자 — 위는 아랍어(영어만큼 크게 · 법이 그렇다), 아래는 영어. 셋에 둘은 짙은 판에 금빛 · 흰 글자, 하나는 흰 판에 색 글자
+      const s0 = 0.12, s1 = Math.min(span - 0.12, Math.max(2.4, Math.min(span, 5))), z0 = GPX - 27, z1 = GPX - 3;
+      const dark = hs % 3 !== 0, bg = dark ? ['#1e2226', '#2a2420', '#14283a', '#33261a'][hs % 4] : '#f4f0e6', ink = dark ? ['#e8c872', '#f4f0e6', '#d8b060'][hs % 3] : mix(col, '#000000', 0.35);
+      quad([A(s0, z1 + 1), A(s1, z1 + 1), A(s1, z0 - 1), A(s0, z0 - 1)], '#9a948c');
+      quad([A(s0, z1), A(s1, z1), A(s1, z0), A(s0, z0)], night && dark ? mix(bg, '#000000', 0.2) : bg);
+      quad([A(s0, z0 + 11.5), A(s1, z0 + 11.5), A(s1, z0 + 11), A(s0, z0 + 11)], dark ? 'rgba(232,200,114,0.35)' : mix(col, '#ffffff', 0.4));
+      const glowC = night ? (dark ? 'rgba(255,222,150,0.8)' : undefined) : undefined;
+      if (opt.sign2) write((s0 + s1) / 2, z0 + 13.5, opt.sign2, `700 {fs}px ${AR_FONT}`, ink, (s1 - s0) * 35 - 10, 10, 7, undefined, glowC);
+      write((s0 + s1) / 2, z0 + 3, signText, '600 {fs}px sans-serif', ink, (s1 - s0) * 35 - 10, opt.sign2 ? 8 : 10, 6, undefined, glowC);
     } else if (opt.style === 'us') {
       // 187차 뉴욕 차양 간판: 가게 앞을 덮는 천 차양(앞으로 기울어 나온 윗면 · 늘어진 앞단) — 앞단에 흰 글씨, 헌책방은 붉은 차양
       const s0 = 0.08, s1 = Math.min(span - 0.08, Math.max(2.4, Math.min(span, 6))), zt = GPX - 6, zb = GPX - 22, out = 0.42;
@@ -1246,6 +1273,11 @@ export function drawGroundKit(z: Zone, i0: number, j0: number, clip?: { i0: numb
       if (!m) continue;
       const [x, y] = S(i, j);
       g.drawImage(ga.img, m[0], m[1], m[2], m[3], x + m[4], y + m[5], m[2], m[3]);
+      if (z.sand && (t === 'lot' || t === 'park') && z.sand.has(j * z.W + i)) { // 230차 두바이 해변 모래 (바닥은 빈터 — 그림만 모래 · 물가 두 칸은 젖은 모래)
+        const wet = groundAt(z, i + 1, j) === 'water' || groundAt(z, i - 1, j) === 'water' || groundAt(z, i, j + 1) === 'water' || groundAt(z, i, j - 1) === 'water' || groundAt(z, i + 2, j) === 'water' || groundAt(z, i, j - 2) === 'water' || groundAt(z, i - 2, j) === 'water' || groundAt(z, i, j + 2) === 'water';
+        paintSand(g, x, y, TW, TH, hash(i * 7 + 3, j * 13 + 1), wet);
+        continue;
+      }
       if (paris && t === 'walk' && i % 5 === 0) { // 161차 샹젤리제 보도: 밝은 화강석 판 사이 짙은 돌 띠 (길을 가로질러)
         g.beginPath(); const q = [S(i + 0.36, j), S(i + 0.64, j), S(i + 0.64, j + 1), S(i + 0.36, j + 1)]; g.moveTo(q[0][0], q[0][1]); for (const r of q.slice(1)) g.lineTo(r[0], r[1]); g.closePath();
         g.fillStyle = 'rgba(96,94,90,0.30)'; g.fill();
@@ -1296,7 +1328,7 @@ export function drawGroundKit(z: Zone, i0: number, j0: number, clip?: { i0: numb
   for (let j = j0; j < j1; j++)
     for (let i = i0; i < i1; i++) {
       const t = groundAt(z, i, j);
-      if (t === 'void' || t === 'cross' || t === 'median' || (t === 'walk' && bridge(i, j))) continue;
+      if (t === 'void' || t === 'cross' || t === 'median' || (t === 'walk' && bridge(i, j)) || z.sand?.has(j * z.W + i)) continue; // 230차: 모래 위엔 기름 자국 · 껌이 없다
       if (clip && (i < clip.i0 || i >= clip.i1 || j < clip.j0 || j >= clip.j1)) continue;
       paintDecal(g, t, i + og.i, j + og.j, S, i, j, heaven);
     }

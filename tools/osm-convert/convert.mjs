@@ -143,6 +143,74 @@ for (const w of ways.values()) {
       });
   }
 }
+// 230차: --coast — 바닷가(natural=coastline)는 선만 있고 면이 없다. OSM 약속대로 선의 오른쪽(가는 방향 기준)이 바다.
+//  선을 0.75칸 두께 벽으로 긋고(대각선도 새지 않게), 선 오른쪽 1.6칸 자리에 씨앗을 뿌려 벽 안쪽을 4방향으로 채운다.
+//  벽 칸은 바다와 두 면 이상 맞닿으면 바다로. 모래밭(natural=beach)은 sand 줄 목록으로, 부두(man_made=pier)는 물 위 보도로
+const COAST = args.includes('--coast');
+const sandBits = new Uint8Array(W * H);
+if (COAST) {
+  //  넘쳐 흐르기(flood)는 해안선이 잘린 테두리를 스치면 땅으로 샌다 → 칸마다 '가장 가까운 해안선 토막'의 어느 쪽인지로 가른다.
+  //  해안선 칸(0.75칸 두께)에서 BFS로 퍼지며 가장 가까운 해안선 칸을 물려받고, 그 칸을 지나는 토막들 가운데 정말 가장 가까운 것의 오른쪽이면 바다.
+  //  가장 가까운 점이 꼭짓점이면 양옆 토막의 오른쪽 법선을 더한 방향으로 가른다 (뾰족한 곶 · 오목한 만에서도 맞게)
+  const polys = [...ways.values()].filter((w) => w.tags.natural === 'coastline' && w.refs.length > 1).map((w) => w.refs.map((n) => toT(P(n))));
+  const coast = polys;
+  const segAt = new Map(); // 칸 → [poly, k] 목록
+  polys.forEach((pts, pi) => {
+    for (let k = 0; k + 1 < pts.length; k++) {
+      const [ax, ay] = pts[k], [bx, by] = pts[k + 1];
+      const r = 1.2, x0 = Math.max(0, Math.floor(Math.min(ax, bx) - r)), x1 = Math.min(W - 1, Math.ceil(Math.max(ax, bx) + r));
+      const y0 = Math.max(0, Math.floor(Math.min(ay, by) - r)), y1 = Math.min(H - 1, Math.ceil(Math.max(ay, by) + r));
+      const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1;
+      for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
+        const px = i + 0.5, py = j + 0.5, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L));
+        if (Math.hypot(px - ax - t * dx, py - ay - t * dy) > 0.75) continue;
+        const key = j * W + i; (segAt.get(key) ?? segAt.set(key, []).get(key)).push(pi, k);
+      }
+    }
+  });
+  const src = new Int32Array(W * H).fill(-1);
+  const q = new Int32Array(W * H); let qh = 0, qt = 0;
+  for (const key of segAt.keys()) { src[key] = key; q[qt++] = key; }
+  while (qh < qt) {
+    const k = q[qh++], i = k % W, j = (k - i) / W;
+    for (const [a2, b2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + a2, jj = j + b2; if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue; const kk = jj * W + ii; if (src[kk] >= 0) continue; src[kk] = src[k]; q[qt++] = kk; }
+  }
+  const sideOf = (px, py, list) => {
+    let best = 1e18, side = 0;
+    for (let n = 0; n < list.length; n += 2) {
+      const pts = polys[list[n]], k = list[n + 1];
+      const [ax, ay] = pts[k], [bx, by] = pts[k + 1];
+      const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1;
+      const t = ((px - ax) * dx + (py - ay) * dy) / L, tc = Math.max(0, Math.min(1, t));
+      const d2 = (px - ax - tc * dx) ** 2 + (py - ay - tc * dy) ** 2;
+      if (d2 >= best - 1e-9) continue;
+      best = d2;
+      const rn = (x1, y1, x2, y2) => { const l = Math.hypot(x2 - x1, y2 - y1) || 1; return [-(y2 - y1) / l, (x2 - x1) / l]; }; // 오른쪽 법선
+      let [nx, ny] = rn(ax, ay, bx, by), vx = px - ax, vy = py - ay;
+      if (tc <= 0 && k > 0) { const [mx, my] = rn(pts[k - 1][0], pts[k - 1][1], ax, ay); nx += mx; ny += my; }
+      else if (tc >= 1) { vx = px - bx; vy = py - by; if (k + 2 < pts.length) { const [mx, my] = rn(bx, by, pts[k + 2][0], pts[k + 2][1]); nx += mx; ny += my; } }
+      side = vx * nx + vy * ny > 0 ? 1 : -1;
+    }
+    return side;
+  };
+  const sea = new Uint8Array(W * H);
+  for (let k = 0; k < W * H; k++) { if (tiles[k] === T.void || src[k] < 0) continue; const i = k % W, j = (k - i) / W; if (sideOf(i + 0.5, j + 0.5, segAt.get(src[k])) > 0) sea[k] = 1; }
+  let nSea = 0;
+  for (let k = 0; k < W * H; k++) if (sea[k] && RANK.water > RANK[TYPES[tiles[k]]]) { tiles[k] = T.water; nSea++; }
+  // 모래밭: 물이 아닌 땅 칸만
+  let nSand = 0;
+  for (const a of areas) if (a.tags.natural === 'beach' || a.tags.natural === 'sand') fillPoly(a.refs.map(P), (i, j) => { const k = j * W + i; if (tiles[k] === T.lot || tiles[k] === T.park) { sandBits[k] = 1; nSand++; } });
+  // 부두 · 선착장: 면이면 채우고 선이면 3m 폭 보도
+  for (const w of ways.values()) {
+    if (w.tags.man_made !== 'pier' && w.tags.man_made !== 'breakwater' && w.tags.man_made !== 'groyne') continue;
+    const pts = w.refs.map(P);
+    if (w.ids.length > 3 && w.ids[0] === w.ids[w.ids.length - 1]) fillPoly(pts, (i, j) => setIf(i, j, 'walk'));
+    else for (let k = 0; k + 1 < pts.length; k++) strokeSeg(pts[k], pts[k + 1], 2, (i, j, d) => { if (d <= 2) setIf(i, j, 'walk'); });
+  }
+  console.error(`coast: ${coast.length} lines, sea ${nSea}, sand ${nSand}`);
+  if (process.env.COAST_DEBUG) writeFileSync(process.env.COAST_DEBUG, JSON.stringify({ W, H, wall: [...Array(W * H).keys()].map((k) => (segAt.has(k) ? 1 : 0)).join(''), sea: [...sea].join('') }));
+}
+
 // 횡단보도 점
 for (const n of nodes.values()) {
   if (n.tags.highway !== 'crossing' && n.tags.crossing === undefined) continue;
@@ -411,6 +479,7 @@ const zone = {
   v: 2, id: ZONE_ID, W, H, tileMeters: TILE_M, codes: CODES, types: TYPES, tiles: tileStr,
   buildings, props, lanes, door, spawn: door,
   ...(LINES ? { lines } : {}),
+  ...(COAST ? { sand: (() => { const r = []; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { if (!sandBits[j * W + i]) continue; let e = i; while (e + 1 < W && sandBits[j * W + e + 1]) e++; r.push([j, i, e]); i = e; } return r; })() } : {}), // 230차 [j, i0, i1] 모래 줄
   geo: { lat0, lon0, theta, minX, minY }, // 194차: 같은 도시의 다른 지도와 칸을 맞출 때 (뉴욕 유니언스퀘어 ↔ 매디슨스퀘어)
   attribution: '© OpenStreetMap contributors (ODbL)',
 };

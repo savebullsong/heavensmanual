@@ -183,6 +183,7 @@ export function designatePost(z: { id: string; city?: string; buildings: Buildin
   if (z.city === 'seoul') { if (!KR[z.id]) return; nm = KR[z.id]; }
   if (z.city === 'hk') nm = ['코즈웨이베이 우체국', 'ไปรษณีย์คอสเวย์เบย์', 'Causeway Bay Post Office']; // 113차 (방콕 이름이 붙지 않게)
   if (z.city === 'nyc') nm = ['유니언스퀘어 우체국', 'ไปรษณีย์ยูเนียนสแควร์', 'Union Square Post Office']; // 187차
+  if (z.city === 'dubai') { if (z.id !== 'dubai-marina') return; nm = ['마리나 우체국', 'ไปรษณีย์มารีนา', 'Marina Post Office']; } // 230차 (마리나에 하나)
   // 128차 맵 전수조사: 지도 자료의 우체국이 구역 끝(걸을 수 없는 띠)에 갇혀 둘레에 설 칸이 하나도 없으면 (선릉) — 그 건물의 우체국 표시는 지우고 가까운 건물로 옮긴다
   const reach = (x: B) => {
     for (let i = x.i0 - 1; i <= x.i0 + x.w; i++) if (walk(i, x.j0 - 1) || walk(i, x.j0 + x.d)) return true;
@@ -191,11 +192,11 @@ export function designatePost(z: { id: string; city?: string; buildings: Buildin
   };
   let moved = false;
   if (b && !reach(b)) { b.pois = (b.pois ?? []).filter((p) => p.t !== 'post_office'); if (b.cat === 'post') b.cat = 'generic'; b = undefined; moved = true; }
-  if (!b && (z.id === 'seoul-gangnam' || z.city === 'nyc' || moved)) { // 187차 뉴욕: 지도 자료의 우체국은 구역 밖
+  if (!b && (z.id === 'seoul-gangnam' || z.city === 'nyc' || z.city === 'dubai' || moved)) { // 187차 뉴욕: 지도 자료의 우체국은 구역 밖
     const cands = bs.filter((x) => x.sign && ['generic', 'office', 'shop'].includes(x.cat) && x.w >= 4 && x.d >= 4 && x.w <= 12 && x.d <= 12 && !(x as { landmark?: unknown }).landmark && (!moved || reach(x)))
       .sort((a, c) => Math.hypot(a.i0 - z.door.i, a.j0 - z.door.j) - Math.hypot(c.i0 - z.door.i, c.j0 - z.door.j));
     b = moved ? cands[1] ?? cands[0] : cands[2] ?? cands[0];
-    if (!moved && z.city !== 'nyc') nm = ['강남 우체국', 'ไปรษณีย์คังนัม', 'Gangnam Post Office'];
+    if (!moved && z.city !== 'nyc' && z.city !== 'dubai') nm = ['강남 우체국', 'ไปรษณีย์คังนัม', 'Gangnam Post Office'];
   }
   if (!b) return;
   b.cat = 'post';
@@ -225,6 +226,7 @@ const LAW: Record<string, [string, string, string]> = {
   'seoul-seocho': ['서초 법률사무소', 'สำนักงานกฎหมายซอโช', 'Seocho Law Office'],
   'hk-causeway': ['코즈웨이베이 법률사무소', 'สำนักงานกฎหมายคอสเวย์เบย์', 'Causeway Bay Law Office'],
   'nyc-union': ['유니언스퀘어 법률사무소', 'สำนักงานกฎหมายยูเนียนสแควร์', 'Union Square Law Office'], // 187차
+  'dubai-marina': ['마리나 법률사무소', 'สำนักงานกฎหมายมารีนา', 'Marina Law Office'], // 230차
 };
 export function designateLaw(z: { id: string; buildings: Building[]; door: { i: number; j: number } }, walk: (i: number, j: number) => boolean) {
   const nm = LAW[z.id];
@@ -246,7 +248,7 @@ export function designateLaw(z: { id: string; buildings: Building[]; door: { i: 
  * 158차 도시마다 하나의 옥상 전망대 (서울 강남 · 방콕 아속 · 홍콩 코즈웨이베이): 가게가 없는 넓은 건물 중 문 · 처음 서는 곳에서 가까운 것.
  * 고른 건물은 주변보다 우뚝하게 (서울 · 방콕 · 홍콩 모두 열아홉 층) — 높은 곳이어야 내려다볼 수 있고, 떨어질 수도 있다
  */
-const CITYTOP: Record<string, 'seoul' | 'bkk' | 'hk' | 'nyc' | 'paris'> = { 'seoul-gangnam': 'seoul', 'bkk-asok': 'bkk', 'hk-causeway': 'hk', 'nyc-union': 'nyc', 'paris-champs': 'paris' }; // 188차 파리 지붕 테라스 // 187차 뉴욕 옥상 바
+const CITYTOP: Record<string, 'seoul' | 'bkk' | 'hk' | 'nyc' | 'paris' | 'dubai'> = { 'seoul-gangnam': 'seoul', 'bkk-asok': 'bkk', 'hk-causeway': 'hk', 'nyc-union': 'nyc', 'paris-champs': 'paris', 'dubai-marina': 'dubai' }; // 230차 두바이 마리나 스카이 라운지 // 188차 파리 지붕 테라스 // 187차 뉴욕 옥상 바
 export function designateCityTop(z: { id: string; buildings: Building[]; door: { i: number; j: number }; spawn: { i: number; j: number } }, walk: (i: number, j: number) => boolean) {
   const c = CITYTOP[z.id];
   if (!c || z.buildings.some((x) => x.citytop)) return;
@@ -278,6 +280,7 @@ export function designateCityTop(z: { id: string; buildings: Building[]; door: {
   b.citytop = c;
   if (b.cat === 'generic' || paris) b.cat = c === 'bkk' ? 'condo' : 'office';
   if (paris) { b.pois = []; b.h = Math.max(b.h, 16 + 15 * 7); } // 188차 파리: 오스만 지붕선(7층)을 넘지 않는다 — 탑으로 솟지 않게
+  else if (c === 'dubai') b.h = Math.max(b.h, 16 + 15 * 47); // 230차 두바이: 마리나의 마천루들보다 한 뼘 높게 (마흔여덟 층)
   else b.h = Math.max(b.h, 16 + 15 * 19);
   b.sign = pick.s.side;
 }
@@ -340,6 +343,10 @@ const WORSHIP: Record<string, [Faith4, string, string, string, string?][]> = {
   'hk-causeway': [['church', '코즈웨이베이 성당', 'โบสถ์คาทอลิกคอสเวย์เบย์', 'Causeway Bay Catholic Church', '銅鑼灣天主堂']],
   // 187차 뉴욕 유니언스퀘어: 지도 자료의 교회(성공회 · 장로교 · 가톨릭) · 시나고그 · 퀘이커 예배당은 모두 구역 밖 — 그 가운데 교회 하나 (이름은 지어낸 것)
   'nyc-union': [['church', '유니언스퀘어 교회', 'โบสถ์คริสต์ยูเนียนสแควร์', 'Union Square Church']],
+  // 230차 두바이: 지도 자료의 종교시설은 모두 모스크(마리나 다섯 · 팜 하나) — 구역마다 모스크 하나 (간판은 아랍어 · 이름은 지어낸 것)
+  'dubai-marina': [['mosque', '마리나 모스크', 'มัสยิดมารีนา', 'Marina Mosque', 'مسجد المارينا']],
+  'dubai-jbr': [['mosque', '해변 모스크', 'มัสยิดริมหาด', 'Beachfront Mosque', 'مسجد الشاطئ']],
+  'dubai-palm': [['mosque', '팜 모스크', 'มัสยิดปาล์ม', 'Palm Mosque', 'مسجد النخلة']],
   'seoul-renaissance': [['church', '선릉 교회', 'โบสถ์คริสต์ซอลลึง', 'Seolleung Church'], ['buddhist', '선릉 법당 (불교 사찰)', 'วัดพุทธซอลลึง', 'Seolleung Buddhist Temple']],
 };
 const faith4 = (b: B): Faith4 | 'sikh' => { const p = b.pois?.[0]; const n = `${p?.n ?? ''} ${p?.nen ?? ''}`.toLowerCase(); return /church|chapel|cathedral|คริสต|โบสถ์|christ|catholic/.test(n) ? 'church' : /mosque|masjid|มัสยิด/.test(n) ? 'mosque' : /sikh|gurdwara|gurudwara|ซิกข์|namdhari|sangat/.test(n) ? 'sikh' : 'buddhist'; };

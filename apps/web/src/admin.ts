@@ -545,7 +545,7 @@ function adminDrops() {
     type XC = { cashPerObol?: number; cashFeeRate?: number; cashFeeBase?: number; bahtPerObol?: number; obolFeeRate?: number; obolFeeBase?: number };
     type XW = Partial<Record<keyof typeof XCHW_DEFAULT, number>>;
     type CD = { rare?: number; rareBig?: number; weapon?: number; gun?: number; cashMul?: number; items?: Record<string, number> }; // 122차 현실 도시
-    let drops: { floors?: Record<string, FD>; cities?: Record<string, CD>; fbShard?: number; ujuFeather?: number } = {}, bank: { th?: number; kr?: number; fr?: number; us?: number; livret?: number; livretFrom?: string; month?: string; xch?: XC; xchW?: XW } = {};
+    let drops: { floors?: Record<string, FD>; cities?: Record<string, CD>; fbShard?: number; ujuFeather?: number } = {}, bank: { th?: number; kr?: number; fr?: number; us?: number; ae?: number; livret?: number; livretFrom?: string; month?: string; xch?: XC; xchW?: XW } = {};
     try { [drops, bank] = await Promise.all([get('drops'), get('bank')]); } catch { stat.textContent = '불러오지 못했습니다.'; return; }
     stat.remove();
     const readers: (() => void)[] = [];
@@ -568,7 +568,7 @@ function adminDrops() {
       all.onclick = () => { if (!confirm('현실 도시와 지옥 모든 층의 드랍 설정을 기본값으로 되돌릴까요? (저장을 눌러야 적용됩니다)')) return; for (const r of resets) r(); iFbReset(); dirty.textContent = '모든 드랍 설정을 기본값으로 바꿨습니다 — "드랍 저장"을 눌러야 적용됩니다'; };
       card.append(all); }
     card.append(h('h3', '', '현실 — 도시마다'));
-    for (const [ck, cname] of [['bkk', '방콕 (수쿰빗)'], ['seoul', '서울 (강남)'], ['hk', '홍콩 (코즈웨이베이)'], ['paris', '파리 (샹젤리제)'], ['nyc', '뉴욕 (유니언스퀘어)']] as const) { // 164차 파리도 도시 · 187차 뉴욕
+    for (const [ck, cname] of [['bkk', '방콕 (수쿰빗)'], ['seoul', '서울 (강남)'], ['hk', '홍콩 (코즈웨이베이)'], ['paris', '파리 (샹젤리제)'], ['nyc', '뉴욕 (유니언스퀘어)'], ['dubai', '두바이 (마리나)']] as const) { // 164차 파리도 도시 · 187차 뉴욕 · 230차 두바이
       const cd: CD = drops.cities?.[ck] ?? {}, D = REAL_DROP_DEFAULT;
       const det = h('details', 'floor');
       det.append(h('summary', '', `현실 · ${cname}`));
@@ -727,9 +727,10 @@ function adminDrops() {
     const bg = h('div', 'drop-grid');
     const iTh = numIn(bank.th, String(BANK_DEFAULT.th), '0.05'), iKr = numIn(bank.kr, String(BANK_DEFAULT.kr), '0.05');
     const iFr = numIn(bank.fr, String(BANK_DEFAULT.fr), '0.05'), iUs = numIn(bank.us, String(BANK_DEFAULT.us), '0.05'); // 190차
+    const iAe = numIn(bank.ae, String(BANK_DEFAULT.ae), '0.05'); // 230차 아랍에미리트(두바이)
     const iLv = numIn(bank.livret, String(LIVRET_SCHED.filter(([f]) => f <= new Date().toISOString().slice(0, 10)).pop()?.[1] ?? BANK_DEFAULT.livret), '0.05'); // 191차 리브레 A (2월 1일 · 8월 1일) · 192차 비워 두면 일정대로
     const iLvFrom = document.createElement('input'); iLvFrom.type = 'date'; iLvFrom.value = bank.livretFrom ?? ''; // 192차: 그 금리를 적용할 날 (비우면 저장한 날)
-    for (const [lab, el] of [['태국 연 금리 %', iTh], ['한국 연 금리 %', iKr], ['유로존(파리) 연 금리 %', iFr], ['미국(뉴욕) 연 금리 %', iUs], ['파리 리브레 A 연 금리 % (비과세 · 비우면 일정대로)', iLv], ['리브레 A 적용일', iLvFrom]] as [string, HTMLElement][]) { const l = h('label', ''); l.append(h('span', '', lab), el); bg.append(l); }
+    for (const [lab, el] of [['태국 연 금리 %', iTh], ['한국 연 금리 %', iKr], ['유로존(파리) 연 금리 %', iFr], ['미국(뉴욕) 연 금리 %', iUs], ['아랍에미리트(두바이) 연 금리 %', iAe], ['파리 리브레 A 연 금리 % (비과세 · 비우면 일정대로)', iLv], ['리브레 A 적용일', iLvFrom]] as [string, HTMLElement][]) { const l = h('label', ''); l.append(h('span', '', lab), el); bg.append(l); }
     card.append(h('h4', '', `현실 은행 금리 (지금 적용: ${bank.month ?? '기본값'})`), bg);
     const saveB = h('button', 'primary', '금리 저장'); const st2 = h('span', 'muted', '');
     saveB.onclick = async () => {
@@ -739,6 +740,7 @@ function adminDrops() {
       if (iKr.value.trim() !== '') data.kr = Math.max(0, Number(iKr.value) || 0);
       if (iFr.value.trim() !== '') data.fr = Math.max(0, Number(iFr.value) || 0);
       if (iUs.value.trim() !== '') data.us = Math.max(0, Number(iUs.value) || 0);
+      if (iAe.value.trim() !== '') data.ae = Math.max(0, Number(iAe.value) || 0); // 230차
       if (iLv.value.trim() !== '') { data.livret = Math.max(0, Number(iLv.value) || 0); data.livretFrom = iLvFrom.value || `${month}-${String(d.getDate()).padStart(2, '0')}`; }
       if (bank.xch) data.xch = bank.xch; // 98차: 같은 'bank' 설정에 있는 환전 비율은 그대로 둔다
       if (bank.xchW) data.xchW = bank.xchW; // 102차 원화 환전도
@@ -942,12 +944,12 @@ function adminNet() {
     // 166차 4-5a: 현실 거리의 적 — 서버가 움직임 · 170차: 도시마다 따로 켠다 (파리부터 시험)
     const stBox = h('div', 'srv-mobs');
     stBox.append(h('h4', '', '거리의 적 — 서버가 움직임 (도시별)'));
-    const CITY: [string, string][] = [['bkk', '방콕'], ['seoul', '서울'], ['hk', '홍콩'], ['paris', '파리'], ['nyc', '뉴욕']]; // 195차 뉴욕 (유니언스퀘어 · 매디슨스퀘어)
+    const CITY: [string, string][] = [['bkk', '방콕'], ['seoul', '서울'], ['hk', '홍콩'], ['paris', '파리'], ['nyc', '뉴욕'], ['dubai', '두바이']]; // 230차 두바이 (마리나 · JBR · 팜) // 195차 뉴욕 (유니언스퀘어 · 매디슨스퀘어)
     const curSt = cur.srvmobs?.street;
     const stRow = h('div', 'st-cities');
     const stBoxes = CITY.map(([c, name]) => {
       const l = h('label', 'hg-on'); const i = h('input') as HTMLInputElement; i.type = 'checkbox'; i.value = c;
-      i.checked = curSt === true ? c !== 'nyc' : Array.isArray(curSt) && curSt.includes(c); // 195차: 예전 '모든 도시'(true)는 뉴욕 앞의 네 도시
+      i.checked = curSt === true ? c !== 'nyc' && c !== 'dubai' : Array.isArray(curSt) && curSt.includes(c); // 195차: 예전 '모든 도시'(true)는 뉴욕 앞의 네 도시
       l.append(i, h('span', '', ` ${name}`)); stRow.append(l);
       return i;
     });
@@ -1100,7 +1102,7 @@ function adminAds() {
   // 92차 기본 배너 켜고 끄기 (기본은 켜짐) → 116차: 모든 곳에 같은 열 장
   const house = h('div', 'sg-house');
   const hbox = h('input'); hbox.type = 'checkbox'; hbox.checked = true; hbox.id = 'sg-house-on';
-  const hlab = h('label', '', ' 기본 배너 켜기 — 광고가 없는 칸에 기본 배너 12장(게임 이름 · 이 자리에 광고를 · 회개하라 · 천국으로 오세요 · I SEOUL YOU · Amazing Thailand · 종교행사 · 우주의 구원자 · Only in Hong Kong · 지옥군단병 모병 · Explore France · The City That Never Sleeps)을 모든 지역 · 나라에 똑같이 돌아가며 냅니다. 끄면 게임 이름 · 이 자리에 광고를만 나갑니다.'); hlab.setAttribute('for', 'sg-house-on');
+  const hlab = h('label', '', ' 기본 배너 켜기 — 광고가 없는 칸에 기본 배너 13장(게임 이름 · 이 자리에 광고를 · 회개하라 · 천국으로 오세요 · I SEOUL YOU · Amazing Thailand · 종교행사 · 우주의 구원자 · Only in Hong Kong · 지옥군단병 모병 · Explore France · The City That Never Sleeps · City of Gold)을 모든 지역 · 나라에 똑같이 돌아가며 냅니다. 끄면 게임 이름 · 이 자리에 광고를만 나갑니다.'); hlab.setAttribute('for', 'sg-house-on');
   const hstat = h('small', 'muted');
   house.append(hbox, hlab, hstat);
   void (async () => { try { const r = await fetch('api/config?key=ads', { headers: { 'x-admin-key': key } }); const j = await r.json(); if (j && typeof j === 'object' && j.house === false) hbox.checked = false; } catch { /* 읽지 못하면 켜짐으로 둔다 */ } })();
@@ -1149,7 +1151,7 @@ function adminAds() {
     const onN = (j.admin ?? []).filter((x) => x.on).length;
     adOnN = onN; liveN = (j.live ?? []).length;
     sum.textContent = `자리 ${Math.min(CAP, onN + liveN)}/${CAP} · 운영 광고 ${onN} · 유저 광고 ${liveN} — 10분 = 15초 칸 ${CAP}개, 한 광고가 10분에 한 번(하루 144회). 운영 광고가 우선이라 운영 광고가 ${CAP}개면 유저 광고는 모두 정지 · 환불됩니다.${oldDb ? ' (지금 서버는 예전 방식 — DB 적용 뒤 연장 · 정지 · 환불이 됩니다)' : ''}`;
-    if (!j.admin?.length) mine.append(h('p', 'muted', '아직 없습니다 — 빈 칸에는 기본 배너 11장이 나갑니다.'));
+    if (!j.admin?.length) mine.append(h('p', 'muted', '아직 없습니다 — 빈 칸에는 기본 배너 13장이 나갑니다.'));
     for (const a of j.admin ?? []) {
       const row = h('div', 'sg-item' + (a.on ? '' : ' off'));
       const tog = h('button', '', a.on ? '끄기' : '켜기');

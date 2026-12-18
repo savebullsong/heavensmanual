@@ -287,8 +287,8 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
   // 37차: 내 집은 한 곳(3 = 지금의 빈집). 가끔 대문을 열면 회상 — 10대 놀이터 · 20대 동네 미용실 · 30대 후반 진료실
   const hAge = kind === 'home' ? (yunaeAge ?? 3) : undefined;
   const dept = kind === 'hdept' ? ((b as { dept?: number }).dept ?? 0) : undefined;
-  const apAtt = (b as { att?: string }).att, apBkk = kind === 'airport' && apAtt !== 'seoul' && apAtt !== 'hk' && apAtt !== 'paris' && apAtt !== 'nyc'; // 187차 뉴욕 국제공항 // 164차 파리 국제공항 // 87차: 공항은 도시마다 (서울 인천 · 방콕 수완나품 · 113차 홍콩 첵랍콕)
-  const [W, H] = hAge === 0 ? [14, 12] : hAge !== undefined ? [10, 9] : kind === 'myhome' && b.estate === 'seoul' ? [16, 12] : kind === 'myhome' && b.estate === 'nycroom' ? [13, 10] : kind === 'myhome' && b.estate === 'parisroom' ? [11, 9] : dept !== undefined ? DEPT_SIZE[dept] ?? SIZE.hdept : STYLE_SIZE[style ?? ''] ?? SIZE[kind]; // 35차: 강남 아파트는 콘도보다 넓다
+  const apAtt = (b as { att?: string }).att, apBkk = kind === 'airport' && apAtt !== 'seoul' && apAtt !== 'hk' && apAtt !== 'paris' && apAtt !== 'nyc' && apAtt !== 'dubai'; // 230차 두바이 · 187차 뉴욕 국제공항 // 164차 파리 국제공항 // 87차: 공항은 도시마다 (서울 인천 · 방콕 수완나품 · 113차 홍콩 첵랍콕)
+  const [W, H] = hAge === 0 ? [14, 12] : hAge !== undefined ? [10, 9] : kind === 'myhome' && b.estate === 'seoul' ? [16, 12] : kind === 'myhome' && (b.estate === 'nycroom' || b.estate === 'dubairoom') ? [13, 10] : kind === 'myhome' && b.estate === 'parisroom' ? [11, 9] : dept !== undefined ? DEPT_SIZE[dept] ?? SIZE.hdept : STYLE_SIZE[style ?? ''] ?? SIZE[kind]; // 35차: 강남 아파트는 콘도보다 넓다
   const tiles = new Uint8Array(W * H);
   for (let j = 0; j < H; j++)
     for (let i = 0; i < W; i++) tiles[j * W + i] = i === 0 || j === 0 ? TI.block : i === W - 1 || j === H - 1 ? TI.void : TI.walk;
@@ -803,7 +803,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
     case 'citytop': {
       // 158차 도시마다 하나의 전망대 — 뒤 두 변은 낮은 벽(그림), 오른쪽 · 앞 두 변은 난간(가구 — 내 몸보다 앞에 그려진다). 앞 가운데는 내려가는 계단
       // 165차: 난간 위 망원경 대신 난간 바로 안쪽 바닥의 '내려다보는 자리'(닳은 발자국 · 난간 쪽 화살) — 거기 서면 몸을 내밀어 바로 밑을 내려다본다 (미끄러질 수 있다)
-      const rc0 = (b as { citytop?: string }).citytop ?? 'seoul', nyTop = rc0 === 'nyc', paTop = rc0 === 'paris', rc = nyTop || paTop ? 'bkk' : rc0, rail = paTop ? 'ironrail' : rc === 'hk' ? 'piperail' : 'rail', bstyle = rc === 'seoul' ? 0 : rc === 'bkk' ? 10 : 20;
+      const rc0 = (b as { citytop?: string }).citytop ?? 'seoul', nyTop = rc0 === 'nyc', paTop = rc0 === 'paris', dxTop = rc0 === 'dubai', rc = nyTop || paTop || dxTop ? 'bkk' : rc0, rail = paTop ? 'ironrail' : rc === 'hk' ? 'piperail' : 'rail', bstyle = rc === 'seoul' ? 0 : rc === 'bkk' ? 10 : 20;
       const looks: [number, number, number][] = rc === 'seoul' ? [[3, y1 - 1, 1], [11, y1 - 1, 1], [x1 - 1, 4, 0], [x1 - 1, 8, 0]] : rc === 'bkk' ? [[3, y1 - 1, 1], [12, y1 - 1, 1], [x1 - 1, 6, 0]] : [[4, y1 - 1, 1], [x1 - 1, 5, 0]];
       for (const [a, bb, v] of looks) F(a, bb, 1, 1, 1, 'lookout', v + bstyle);
       // 167차: 내려가는 계단은 옥상 안쪽의 계단실(콘크리트 상자 · 오른쪽 면에 철문)로 — 난간 끊긴 틈으로 계단이 건물 가장자리 밖으로 삐져나와
@@ -824,6 +824,13 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
         F(1, 1, 1, 1, 30, 'plant', 1); F(1, 9, 1, 1, 30, 'plant', 2);
         F(9, 5, 1, 1, 62, 'pheater');
         for (const [a, bb] of [[3, 6], [6, 8], [10, 8], [4, 9]] as const) { F(a, bb, 1, 1, 20, 'bistro'); seats.push([a + 1, bb]); }
+      } else if (dxTop) {
+        // 230차 마리나 스카이 라운지: 긴 바(대추 · 카락 차 · 목테일) · 붉은 항공등(마천루 꼭대기) · 야자 화분 · 흰 선베드 · 낮은 탁자 · 물안개 분무 기둥
+        F(5, 2, 5, 1, 24, 'bar'); clerk = { i: 7, j: 1 }; counter = { i: 7, j: 3 };
+        F(1, 1, 1, 1, 52, 'avlight'); F(x1 - 1, 1, 1, 1, 52, 'avlight');
+        F(2, 1, 1, 1, 30, 'potpalm'); F(11, 1, 1, 1, 30, 'potpalm'); F(1, 9, 1, 1, 30, 'potpalm');
+        F(10, 4, 1, 2, 12, 'lounger', 0); F(12, 4, 1, 2, 12, 'lounger', 1); F(1, 4, 1, 2, 12, 'lounger', 0);
+        for (const [a, bb] of [[4, 6], [7, 8], [10, 8]] as const) { F(a, bb, 1, 1, 20, 'bistro'); seats.push([a + 1, bb]); }
       } else if (nyTop) {
         // 187차 유니언스퀘어 루프톱: 술병 선반 · 긴 바 · 나무 물탱크(뉴욕 옥상의 상징) · 상록수 화분 · 야외 난로 둘 · 둥근 탁자 넷 (야자 · 선베드는 뉴욕 겨울에 맞지 않는다)
         F(2, 1, 3, 1, 58, 'wineshelf'); F(5, 2, 5, 1, 24, 'bar'); clerk = { i: 7, j: 1 }; counter = { i: 7, j: 3 };
@@ -846,7 +853,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       }
       break;
     }
-    case 'myhome': if (b.estate === 'nycroom') studioShell(F); else if (b.estate === 'parisroom') atticShell(F); else { homeShell(W, H, F, b.estate === 'paris' ? 2 : b.estate === 'seoul' || b.estate === 'nyc' ? 1 : 0); furnishPlaced(getPlace(), W, H, F); } break; // 188차 파리: 오스만 아파트(돌 발코니 · 무쇠 난간) · 지붕 밑 방 // 187차 뉴욕 스튜디오는 가구가 딸린 원룸 // 56차: 욕실 · 침실 · 테라스 · 59차: 설치한 가구만
+    case 'myhome': if (b.estate === 'nycroom' || b.estate === 'dubairoom') studioShell(F); else if (b.estate === 'parisroom') atticShell(F); else { homeShell(W, H, F, b.estate === 'paris' ? 2 : b.estate === 'seoul' || b.estate === 'nyc' || b.estate === 'dubai' ? 1 : 0); furnishPlaced(getPlace(), W, H, F); } break; // 188차 파리: 오스만 아파트(돌 발코니 · 무쇠 난간) · 지붕 밑 방 // 187차 뉴욕 스튜디오는 가구가 딸린 원룸 // 56차: 욕실 · 침실 · 테라스 · 59차: 설치한 가구만
     case 'airport': {
       // 47차 공항 출국장 → 87차 넓히고 도시마다 다르게: 뒤 벽 체크인 카운터 줄(칸마다 모니터 · 짐 저울 벨트 · 번호판) · 큰 출발 안내판 ·
       //   왼쪽 벽 무인 발권기 셋 · 줄 가림끈 · 오른쪽 출국 심사대 · 대기 의자 두 줄과 짐 · 짐수레 · 안내 데스크 · 입구의 택시 승강장 표지 ·
@@ -856,17 +863,18 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(1, 5, 1, 1, 34, 'kiosk', apBkk ? 1 : 0); F(1, 7, 1, 1, 34, 'kiosk', apBkk ? 1 : 0);
       F(3, 5, 3, 1, 14, 'stanchion', apBkk ? 1 : 0); F(8, 5, 3, 1, 14, 'stanchion', apBkk ? 1 : 0);
       F(W - 7, 4, 2, 2, 34, 'immig', apBkk ? 2 : 0); F(W - 4, 4, 2, 2, 34, 'immig', apBkk ? 3 : 1);
-      F(W - 5, 0, 4, 1, 78, 'depgate', apBkk ? 1 : apAtt === 'hk' ? 2 : apAtt === 'paris' ? 3 : apAtt === 'nyc' ? 4 : 0); // 174차: 심사대 뒤 출국장 입구 (탑승구로 가는 밝은 통로 · 위의 불 켜진 표지)
+      F(W - 5, 0, 4, 1, 78, 'depgate', apBkk ? 1 : apAtt === 'hk' ? 2 : apAtt === 'paris' ? 3 : apAtt === 'nyc' ? 4 : apAtt === 'dubai' ? 5 : 0); // 174차: 심사대 뒤 출국장 입구 (탑승구로 가는 밝은 통로 · 위의 불 켜진 표지)
       for (const jj of [9, 11]) { F(3, jj, 5, 1, 12, 'bench'); for (let ii = 3; ii < 8; ii++) seats.push([ii, jj]); }
       F(8, 9, 1, 1, 12, 'luggage', 0); F(2, 11, 1, 1, 12, 'luggage', 1);
       if (apBkk) { F(14, 8, 2, 2, 104, 'yakstatue'); F(13, 8, 1, 1, 30, 'orchid'); F(16, 9, 1, 1, 30, 'orchid', 1); }
       else if (apAtt === 'hk') { F(13, 8, 3, 2, 72, 'junkmodel'); F(16, 9, 1, 1, 30, 'plant', 1); } // 113차 홍콩: 붉은 돛 정크선 모형 (빅토리아 항구의 배)
       else if (apAtt === 'paris') { F(13, 8, 3, 2, 26, 'eiffelmodel'); F(16, 9, 1, 1, 30, 'plant', 1); }
+      else if (apAtt === 'dubai') { F(13, 8, 3, 2, 60, 'dxmodel'); F(16, 9, 1, 1, 30, 'plant', 1); } // 230차 두바이: 야자 잎 섬 모형
       else if (apAtt === 'nyc') { F(13, 8, 3, 2, 70, 'nycmodel'); F(16, 9, 1, 1, 30, 'plant', 1); } // 187차 뉴욕: 빌딩 숲 모형 (한옥 대문이 서던 것) // 164차 파리: 돌 기단 위 쇠 탑 모형 (철골 격자 · 아래 네 다리 아치)
       else { F(13, 8, 3, 2, 72, 'hanokgate'); F(16, 9, 1, 1, 30, 'plant', 1); }
       F(18, 9, 3, 1, 24, 'counter', 7); // 안내 데스크
       F(x1, 7, 1, 2, 22, 'trolley'); F(5, y1, 2, 1, 22, 'trolley');
-      F(15, y1 - 1, 1, 1, 60, 'taxisign', apBkk ? 1 : apAtt === 'hk' ? 2 : apAtt === 'paris' || apAtt === 'nyc' ? 3 : 0);
+      F(15, y1 - 1, 1, 1, 60, 'taxisign', apBkk ? 1 : apAtt === 'hk' ? 2 : apAtt === 'paris' || apAtt === 'nyc' ? 3 : apAtt === 'dubai' ? 4 : 0);
       F(1, y1, 1, 1, 30, apBkk ? 'orchid' : 'plant'); F(x1, y1, 1, 1, 30, 'plant', 1); F(x1, 1, 1, 1, 30, apBkk ? 'orchid' : 'plant', 1);
       // 앞쪽 빈 바닥: 왼쪽 벽 환전소(시세판은 벽에 — drawAirportWalls) · 의자 두 줄 더 · 오른쪽 ATM 둘 · 큰 화분
       F(2, 12, 1, 3, 24, 'counter', 7);
@@ -1174,12 +1182,12 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
     tiles[exit.j * W + ei] = TI.walk;
   }
   const hvRoom = (b as { att?: string }).att === 'heaven';
-  const look = kind === 'airport' ? (apBkk ? { floor: 'marble', wall: '#f3ece0', trim: '#9a7a3a' } : apAtt === 'hk' ? { floor: 'marble', wall: '#eef1f0', trim: '#1f7a72' } : apAtt === 'paris' ? { floor: 'marble', wall: '#f1efe9', trim: '#1e3a6e' } : apAtt === 'nyc' ? { floor: 'marble', wall: '#eceef0', trim: '#1e2a4a' } : { floor: 'marble', wall: '#eef2f6', trim: '#2f7fc0' }) : (hvRoom && kind === 'post') || (heavenVisit && HEAVEN_RETONE.has(kind)) ? { floor: 'marble', wall: '#fbf8f0', trim: '#c9a23e' } : kind === 'myhome' && b.estate === 'seoul' ? { floor: 'marble', wall: '#f2eee6', trim: '#9a8a6a' } : kind === 'myhome' && b.estate === 'paris' ? { floor: 'herring', wall: '#f3ede2', trim: '#b89a62' } : kind === 'myhome' && b.estate === 'parisroom' ? { floor: 'wood', wall: '#efe7d8', trim: '#7a6a56' } : hAge === 0 ? { floor: 'sand', wall: '#b8b0a4', trim: '#6a6a66' } : hAge === 1 || kind === 'ysalon' ? { floor: 'checker', wall: '#f2e6e0', trim: '#b85a74' } : hAge === 2 ? { floor: 'pale', wall: '#e6ecea', trim: '#3a8a7a' } : STYLE_LOOKS[style ?? ''] ?? LOOKS[kind];
+  const look = kind === 'airport' ? (apBkk ? { floor: 'marble', wall: '#f3ece0', trim: '#9a7a3a' } : apAtt === 'hk' ? { floor: 'marble', wall: '#eef1f0', trim: '#1f7a72' } : apAtt === 'paris' ? { floor: 'marble', wall: '#f1efe9', trim: '#1e3a6e' } : apAtt === 'nyc' ? { floor: 'marble', wall: '#eceef0', trim: '#1e2a4a' } : apAtt === 'dubai' ? { floor: 'marble', wall: '#f4eee2', trim: '#b8862a' } : { floor: 'marble', wall: '#eef2f6', trim: '#2f7fc0' }) : (hvRoom && kind === 'post') || (heavenVisit && HEAVEN_RETONE.has(kind)) ? { floor: 'marble', wall: '#fbf8f0', trim: '#c9a23e' } : kind === 'myhome' && b.estate === 'seoul' ? { floor: 'marble', wall: '#f2eee6', trim: '#9a8a6a' } : kind === 'myhome' && b.estate === 'paris' ? { floor: 'herring', wall: '#f3ede2', trim: '#b89a62' } : kind === 'myhome' && b.estate === 'parisroom' ? { floor: 'wood', wall: '#efe7d8', trim: '#7a6a56' } : hAge === 0 ? { floor: 'sand', wall: '#b8b0a4', trim: '#6a6a66' } : hAge === 1 || kind === 'ysalon' ? { floor: 'checker', wall: '#f2e6e0', trim: '#b85a74' } : hAge === 2 ? { floor: 'pale', wall: '#e6ecea', trim: '#3a8a7a' } : STYLE_LOOKS[style ?? ''] ?? LOOKS[kind];
   const info: InteriorInfo = {
     // 28차: 내 집의 유내 — 거리에서 정해 둔 시절을 따른다. 20대(1)면 방은 비어 있다 (대문 앞에 나가 있거나, 그 사람 만나러 갔다)
     booth: kind === 'rebirth' ? { i: mid + 3, j: y1 - 1.9, front: { i: mid + 4, j: y1 - 1 } } : undefined, // 123차 반납 창구 (여직원은 뒤판 바로 앞 · 철창 뒤)
-    roof: kind === 'citytop' ? ((['nyc', 'paris'].includes((b as { citytop?: string }).citytop ?? 'seoul') ? 'bkk' : (b as { citytop?: string }).citytop ?? 'seoul') as 'seoul' | 'bkk' | 'hk') : undefined, roofCity: kind === 'citytop' ? ((b as { citytop?: string }).citytop as 'seoul' | 'bkk' | 'hk' | 'nyc' | 'paris' | undefined) : undefined, // 158차 · 187차 뉴욕은 꾸밈은 루프톱 바, 말은 뉴욕
-    kind, style, heaven: hvRoom || kind === 'hdept' || kind === 'hprison' || undefined, studio: (kind === 'myhome' && (b.estate === 'nycroom' || b.estate === 'parisroom')) || undefined, haus: (kind === 'myhome' && b.estate === 'paris') || undefined, attic: (kind === 'myhome' && b.estate === 'parisroom') || undefined, mallFloor: kind === 'mall' ? mallFloor : undefined, rest: REST_ROOMS.has(kind), name, ...look, exit, exitW, clerk: kind === 'myhome' || kind === 'hhome' || kind === 'condo' || hAge === 3 || noClerk ? undefined : clerk, counter: kind === 'myhome' || kind === 'hhome' || kind === 'condo' || hAge === 3 || noClerk ? undefined : counter, staffLook: staff, rent: b.rent, rentOwner, furn, age: hAge,
+    roof: kind === 'citytop' ? ((['nyc', 'paris', 'dubai'].includes((b as { citytop?: string }).citytop ?? 'seoul') ? 'bkk' : (b as { citytop?: string }).citytop ?? 'seoul') as 'seoul' | 'bkk' | 'hk') : undefined, roofCity: kind === 'citytop' ? ((b as { citytop?: string }).citytop as 'seoul' | 'bkk' | 'hk' | 'nyc' | 'paris' | 'dubai' | undefined) : undefined, // 158차 · 187차 뉴욕은 꾸밈은 루프톱 바, 말은 뉴욕
+    kind, style, heaven: hvRoom || kind === 'hdept' || kind === 'hprison' || undefined, studio: (kind === 'myhome' && (b.estate === 'nycroom' || b.estate === 'parisroom' || b.estate === 'dubairoom')) || undefined, haus: (kind === 'myhome' && b.estate === 'paris') || undefined, attic: (kind === 'myhome' && b.estate === 'parisroom') || undefined, mallFloor: kind === 'mall' ? mallFloor : undefined, rest: REST_ROOMS.has(kind), name, ...look, exit, exitW, clerk: kind === 'myhome' || kind === 'hhome' || kind === 'condo' || hAge === 3 || noClerk ? undefined : clerk, counter: kind === 'myhome' || kind === 'hhome' || kind === 'condo' || hAge === 3 || noClerk ? undefined : counter, staffLook: staff, rent: b.rent, rentOwner, furn, age: hAge,
     dept, doors: kind === 'hpalace' ? HPAL.doors.map((d) => ({ i: 1, j: d.j, dept: d.dept })) : undefined, wallI: kind === 'hpalace' ? HPAL.hallW + 1 : undefined,
     from: { b: k, out, bd: b }, store: kind === 'bank' ? 'bank' : kind === 'furnshop' ? 'furniture' : ['mart', 'pharmacy', 'food', 'cafe'].includes(kind) ? kind : streetSeller(b), cuisine: cuisineOf(b), seats: kind === 'hchurch' || kind === 'htemple' || kind === 'hpalace' || kind === 'cinema' ? seats : seats.filter(([i, j]) => tiles[j * W + i] === TI.walk), // 46차: 성소는 의자 · 방석 위가 자리
   };
@@ -1242,17 +1250,17 @@ function homeShell(W: number, H: number, F: (i: number, j: number, w: number, d:
  * 천장 줄 조명(불빛) · 도시 무늬 띠 (서울: 단청 · 방콕: 금빛 끄녹 세모)
  */
 function drawAirportWalls(g: CanvasRenderingContext2D, P: (x: number, y: number, z: number) => Pt, poly: (pts: Pt[], col: string, a?: number) => void, W: number, H: number, night: boolean, city: string | undefined) {
-  const pa = city === 'paris', ny = city === 'nyc', bkk = city !== 'seoul' && city !== 'hk' && !pa && !ny, hk = city === 'hk'; // 187차 뉴욕: 빌딩 숲 실루엣 // 113차: 홍콩 공항 (첵랍콕) — 서울처럼 산이 보이는 유리벽 · 청록 띠 · 번체 · 영어 표지 · 164차 파리: 남색 · 삼색 띠 · 낮은 지평선의 쇠 탑
+  const pa = city === 'paris', ny = city === 'nyc', dx = city === 'dubai', bkk = city !== 'seoul' && city !== 'hk' && !pa && !ny && !dx, hk = city === 'hk'; // 230차 두바이: 모래빛 아지랑이 하늘 · 사막 땅 · 가는 마천루 숲 · 아랍어 표지 · 국기 빛 띠 // 187차 뉴욕: 빌딩 숲 실루엣 // 113차: 홍콩 공항 (첵랍콕) — 서울처럼 산이 보이는 유리벽 · 청록 띠 · 번체 · 영어 표지 · 164차 파리: 남색 · 삼색 띠 · 낮은 지평선의 쇠 탑
   const onL = (y0: number, y2: number, z0: number, z1: number, col: string, a = 1) => poly([P(1, y0, z0), P(1, y2, z0), P(1, y2, z1), P(1, y0, z1)], col, a);
   const onR = (x0: number, x2: number, z0: number, z1: number, col: string, a = 1) => poly([P(x0, 1, z0), P(x2, 1, z0), P(x2, 1, z1), P(x0, 1, z1)], col, a);
-  const acc = bkk ? '#5a2468' : hk ? '#1f7a72' : pa ? '#1e3a6e' : '#2f7fc0', gold = bkk ? '#d8b04a' : '#e8f2fa';
-  const skyT = night ? '#141c34' : bkk ? '#e8b878' : pa ? '#8aa4c4' : '#6aa8e8', skyB = night ? '#2a3456' : bkk ? '#f6e2b8' : pa ? '#e4e8ec' : '#d8ecfa'; // 164차 파리: 옅은 잿빛 하늘
+  const acc = bkk ? '#5a2468' : hk ? '#1f7a72' : pa ? '#1e3a6e' : dx ? '#7a5a26' : '#2f7fc0', gold = bkk ? '#d8b04a' : dx ? '#e8c872' : '#e8f2fa';
+  const skyT = night ? '#141c34' : bkk ? '#e8b878' : pa ? '#8aa4c4' : dx ? '#9cc0dc' : '#6aa8e8', skyB = night ? '#2a3456' : bkk ? '#f6e2b8' : pa ? '#e4e8ec' : dx ? '#f0e2c4' : '#d8ecfa'; // 164차 파리: 옅은 잿빛 하늘
   // 유리벽: 하늘 (세로 줄무늬로 위→아래 색을 섞는다)
   const glass = (onLeft: boolean, a0: number, a2: number, z0: number, z1: number) => {
     for (let z = z0; z < z1; z += 2) { const t2 = (z - z0) / (z1 - z0); const col = mixHex(skyB, skyT, t2); if (onLeft) onL(a0, a2, z, z + 2.2, col); else onR(a0, a2, z, z + 2.2, col); }
     // 먼 땅 · 활주로 (아래쪽 띠)
-    if (onLeft) { onL(a0, a2, z0, z0 + 6, night ? '#20242c' : bkk ? '#9a9a7a' : '#8a96a2'); onL(a0, a2, z0 + 2, z0 + 3, '#e8e4c8', 0.6); }
-    else { onR(a0, a2, z0, z0 + 6, night ? '#20242c' : bkk ? '#9a9a7a' : '#8a96a2'); onR(a0, a2, z0 + 2, z0 + 3, '#e8e4c8', 0.6); }
+    if (onLeft) { onL(a0, a2, z0, z0 + 6, night ? '#20242c' : bkk ? '#9a9a7a' : dx ? '#c8aa78' : '#8a96a2'); onL(a0, a2, z0 + 2, z0 + 3, '#e8e4c8', 0.6); }
+    else { onR(a0, a2, z0, z0 + 6, night ? '#20242c' : bkk ? '#9a9a7a' : dx ? '#c8aa78' : '#8a96a2'); onR(a0, a2, z0 + 2, z0 + 3, '#e8e4c8', 0.6); }
   };
   // 왼쪽 벽 유리 (발권기 뒤) — 먼 산(서울) · 야자수(방콕) · 서 있는 비행기 하나
   glass(true, 1.2, H - 1.2, 40, 96);
@@ -1266,6 +1274,8 @@ function drawAirportWalls(g: CanvasRenderingContext2D, P: (x: number, y: number,
     if (night) { g.fillStyle = '#f2d27a'; g.fillRect(Math.round(bx), Math.round(by) - 41, 1, 1); }
   } else if (ny) { // 187차 뉴욕: 강 건너 빌딩 숲 (높낮이가 들쭉날쭉한 사각 실루엣 · 밤엔 창 불빛 점)
     for (let y = 1.3; y < H - 1.3; y += 0.38) { const hh = 4 + ((y * 53) % 13) + (Math.abs(y - H * 0.42) < 1 ? 12 : 0); onL(y, y + 0.36, 46, 46 + hh, night ? '#161c30' : '#7a8aa0', 0.85); if (night && (y * 7) % 3 < 1.2) { const [wx, wy] = P(1, y + 0.18, 48 + (hh * 0.6)); g.fillStyle = '#f2d27a'; g.fillRect(Math.round(wx), Math.round(wy), 1, 1); } }
+  } else if (dx) { // 230차 두바이: 모래 아지랑이 너머 가는 마천루 숲 · 가운데 아주 높은 바늘 탑 하나 · 밤엔 꼭대기 붉은 항공등
+    for (let y = 1.3; y < H - 1.3; y += 0.55) { const tall = Math.abs(y - H * 0.38) < 0.5, hh = tall ? 40 : 6 + ((y * 61) % 17); onL(y + 0.1, y + 0.36, 46, 46 + hh, night ? '#161c30' : '#9aa8b8', tall ? 0.95 : 0.75); if (night) { const [wx, wy] = P(1, y + 0.22, 46 + hh); g.fillStyle = '#ff4a3a'; g.fillRect(Math.round(wx), Math.round(wy) - 1, 1, 1); } }
   } else if (!bkk) for (let y = 1.4; y < H - 1.4; y += 2.6) poly([P(1, y, 46), P(1, y + 1.3, 54), P(1, y + 2.6, 46)], night ? '#1a2238' : '#7a94ae', 0.7);
   else for (let y = 2; y < H - 1.4; y += 3.1) { const [tx, ty] = P(1, y, 46); g.fillStyle = night ? '#141a24' : '#4a6a3a'; g.fillRect(Math.round(tx), Math.round(ty) - 12, 1, 12); for (const a of [-1, 1]) { g.beginPath(); g.ellipse(tx + a * 4, ty - 12, 5, 1.6, a * 0.5, 0, Math.PI * 2); g.fill(); } }
   { // 서 있는 비행기 (흰 몸 · 도시 빛깔 꼬리 날개 · 창 점선)
@@ -1282,14 +1292,15 @@ function drawAirportWalls(g: CanvasRenderingContext2D, P: (x: number, y: number,
   for (let x = 1.2; x <= W - 1.2; x += 1.5) onR(x, x + 0.05, 64, 96, '#b8c0c8');
   onR(1, W - 1, 62, 64, '#9aa2aa');
   onR(1.4, 12.6, 38, 54, acc); onR(1.4, 12.6, 38, 39, gold); onR(1.4, 12.6, 53, 54, gold);
-  { const [tx, ty] = P(7, 1, 46); g.save(); g.translate(tx, ty); g.transform(1, 0.5, 0, 1, 0, 0); g.fillStyle = '#ffffff'; g.font = '700 9px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(bkk ? 'ขาออก  DEPARTURES' : hk ? '離港  DEPARTURES' : pa ? 'DÉPARTS  DEPARTURES' : ny ? 'DEPARTURES' : '출국  DEPARTURES', 0, 0); g.restore(); }
+  { const [tx, ty] = P(7, 1, 46); g.save(); g.translate(tx, ty); g.transform(1, 0.5, 0, 1, 0, 0); g.fillStyle = '#ffffff'; g.font = '700 9px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(bkk ? 'ขาออก  DEPARTURES' : hk ? '離港  DEPARTURES' : pa ? 'DÉPARTS  DEPARTURES' : ny ? 'DEPARTURES' : dx ? 'المغادرة  DEPARTURES' : '출국  DEPARTURES', 0, 0); g.restore(); }
   // 심사대 위 표지
   onR(W - 7.4, W - 1.4, 52, 60, '#2a2e36'); onR(W - 7.4, W - 1.4, 52, 53, gold);
-  { const [tx, ty] = P(W - 4.4, 1, 56); g.save(); g.translate(tx, ty); g.transform(1, 0.5, 0, 1, 0, 0); g.fillStyle = bkk ? '#f2d27a' : '#ffffff'; g.font = '700 7px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(bkk ? 'ตรวจคนเข้าเมือง  IMMIGRATION' : hk ? '出境檢查  IMMIGRATION' : pa ? 'CONTRÔLE  PASSPORTS' : ny ? 'PASSPORT CONTROL' : '출국심사  IMMIGRATION', 0, 0); g.restore(); }
+  { const [tx, ty] = P(W - 4.4, 1, 56); g.save(); g.translate(tx, ty); g.transform(1, 0.5, 0, 1, 0, 0); g.fillStyle = bkk ? '#f2d27a' : '#ffffff'; g.font = '700 7px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(bkk ? 'ตรวจคนเข้าเมือง  IMMIGRATION' : hk ? '出境檢查  IMMIGRATION' : pa ? 'CONTRÔLE  PASSPORTS' : ny ? 'PASSPORT CONTROL' : dx ? 'الجوازات  PASSPORT CONTROL' : '출국심사  IMMIGRATION', 0, 0); g.restore(); }
   // 도시 무늬 띠 (왼쪽 벽 유리 아래 · 뒤 벽 빛 띠 아래)
   const band = (onLeft: boolean, a0: number, a2: number, z: number) => {
     for (let u = a0; u < a2 - 0.3; u += 0.6) {
       if (bkk) { const pts: Pt[] = onLeft ? [P(1, u, z), P(1, u + 0.6, z), P(1, u + 0.3, z + 5)] : [P(u, 1, z), P(u + 0.6, 1, z), P(u + 0.3, 1, z + 5)]; poly(pts, '#d8b04a'); }
+      else if (dx) { const c = ['#1e7a3a', '#f4f2ec', '#141414', '#c8102e'][Math.round(u * 5 / 3) % 4]; if (onLeft) onL(u, u + 0.6, z, z + 4, c); else onR(u, u + 0.6, z, z + 4, c); } // 230차 두바이: 국기 빛 (초록 · 하양 · 검정 · 빨강)
       else if (pa) { const c = ['#1e3a8e', '#f4f2ee', '#c8283a'][Math.round(u * 5 / 3) % 3]; if (onLeft) onL(u, u + 0.6, z, z + 4, c); else onR(u, u + 0.6, z, z + 4, c); } // 164차 파리: 파랑 · 하양 · 빨강
       else { const c = ['#2e6a4a', '#b83a2a', '#d8a83a', '#2a5a9a'][Math.round(u * 5 / 3) % 4]; if (onLeft) onL(u, u + 0.6, z, z + 4, c); else onR(u, u + 0.6, z, z + 4, c); }
     }
@@ -1301,8 +1312,8 @@ function drawAirportWalls(g: CanvasRenderingContext2D, P: (x: number, y: number,
     const y0 = H - 4.3, y2 = H - 1.4;
     onL(y0, y2, 38, 62, '#1c2030'); onL(y0, y2, 61, 63, gold); onL(y0, y2, 37, 38, gold);
     const [tx, ty] = P(1, (y0 + y2) / 2, 57);
-    g.save(); g.translate(tx, ty); g.transform(1, -0.5, 0, 1, 0, 0); g.fillStyle = bkk ? '#f2d27a' : '#ffffff'; g.font = '700 7px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(bkk ? 'แลกเงิน  EXCHANGE' : hk ? '找換  EXCHANGE' : pa ? 'CHANGE  EXCHANGE' : ny ? 'CURRENCY EXCHANGE' : '환전  EXCHANGE', 0, 0); g.restore(); // 187차 뉴욕은 영어 한 줄 · 203차: 주석에 먹혀 빠졌던 restore — 시세판 통화 줄 · 빛 숫자 · 천장 조명이 허공으로 밀려 그려졌다
-    const cur = bkk ? ['KRW', 'USD', 'JPY'] : hk ? ['THB', 'KRW', 'USD'] : pa ? ['USD', 'GBP', 'THB'] : ['THB', 'USD', 'JPY'];
+    g.save(); g.translate(tx, ty); g.transform(1, -0.5, 0, 1, 0, 0); g.fillStyle = bkk ? '#f2d27a' : '#ffffff'; g.font = '700 7px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(bkk ? 'แลกเงิน  EXCHANGE' : hk ? '找換  EXCHANGE' : pa ? 'CHANGE  EXCHANGE' : dx ? 'صرافة  EXCHANGE' : ny ? 'CURRENCY EXCHANGE' : '환전  EXCHANGE', 0, 0); g.restore(); // 187차 뉴욕은 영어 한 줄 · 203차: 주석에 먹혀 빠졌던 restore — 시세판 통화 줄 · 빛 숫자 · 천장 조명이 허공으로 밀려 그려졌다
+    const cur = bkk ? ['KRW', 'USD', 'JPY'] : hk ? ['THB', 'KRW', 'USD'] : pa ? ['USD', 'GBP', 'THB'] : dx ? ['INR', 'THB', 'USD'] : ['THB', 'USD', 'JPY'];
     cur.forEach((c, r) => {
       const z = 49 - r * 4.6, [cx, cy] = P(1, y2 - 0.25, z);
       g.save(); g.translate(cx, cy); g.transform(1, -0.5, 0, 1, 0, 0); g.fillStyle = '#9ac8ff'; g.font = '600 4px ui-monospace, monospace'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(c, 0, 0); g.restore();
@@ -1756,7 +1767,7 @@ function drawRooftop(z: Zone, night: boolean): RoomDraw {
     const f2 = fc.getContext('2d')!;
     f2.translate(-fx0, -fy0);
     const qf = (pts: Pt[], fill: string | CanvasGradient) => { f2.fillStyle = fill; f2.beginPath(); f2.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) f2.lineTo(q[0], q[1]); f2.closePath(); f2.fill(); };
-    const faceC = rcity === 'paris' ? '#e4d9c3' : rcity === 'nyc' ? '#8c4c3a' : rc === 'seoul' ? '#5c7390' : rc === 'bkk' ? '#e0d4bc' : '#d6cfbf';
+    const faceC = rcity === 'paris' ? '#e4d9c3' : rcity === 'dubai' ? '#7a96aa' : rcity === 'nyc' ? '#8c4c3a' : rc === 'seoul' ? '#5c7390' : rc === 'bkk' ? '#e0d4bc' : '#d6cfbf';
     // 두 면 (왼쪽 앞면 · 오른쪽 앞면) — face(u, z): u는 면을 따라 0..n칸
     const faces: { at: (u: number, z: number) => Pt; n: number; dark: number }[] = [
       { at: (u, zz) => P(u, H - 1, zz), n: W - 1, dark: 0 },
@@ -2847,7 +2858,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
     }
     case 'depgate': { // 174차 출국장 입구 (출국 심사대 뒤 벽): 두 기둥 사이로 뚫린 짧은 통로 — 안쪽 바닥 · 왼쪽 안벽 · 끝의 밝은 복도(소실점) · 양옆으로 열린 유리 자동문 · 위의 불 켜진 표지(그 나라 말 / DEPARTURES · ✈) · 문 앞 바닥의 노란 안내 화살표 둘
       const city = f.v ?? 0;
-      const [word, band, ink] = city === 1 ? ['ขาออก', '#4a1e58', '#e8c060'] : city === 2 ? ['離港', '#17505a', '#f2f6f4'] : city === 3 ? ['Départs', '#1a2648', '#f2c84a'] : city === 4 ? ['Departures', '#1c2633', '#f2c21a'] : ['출국', '#18345e', '#ffd84a']; // 187차 4 = 뉴욕
+      const [word, band, ink] = city === 1 ? ['ขาออก', '#4a1e58', '#e8c060'] : city === 2 ? ['離港', '#17505a', '#f2f6f4'] : city === 3 ? ['Départs', '#1a2648', '#f2c84a'] : city === 4 ? ['Departures', '#1c2633', '#f2c21a'] : city === 5 ? ['المغادرة', '#3a2a14', '#f2d070'] : ['출국', '#18345e', '#ffd84a']; // 187차 4 = 뉴욕 · 230차 5 = 두바이
       const top = h - 22, a0 = i + 0.55, a1 = i1 - 0.55, jb = j + 0.12;
       const glow = night ? '#fff2d2' : '#f4f9fd', far = night ? '#ffe9b8' : '#e2eef8';
       // 통로 끝: 멀리 이어지는 밝은 복도 (소실점으로 모이는 바닥 · 천장 줄, 가운데가 가장 밝다)
@@ -2957,6 +2968,12 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       g.fillStyle = '#4a4e56'; g.fillRect(Math.round(bx) - 1.5, Math.round(ty), 3, Math.round(by - ty));
       g.fillStyle = '#2a2c30'; g.beginPath(); g.ellipse(bx, by, 5, 2.4, 0, 0, Math.PI * 2); g.fill();
       const X = Math.round(tx), Y = Math.round(ty);
+      if (f.v === 4) { // 230차 두바이: 크림 판 위에 붉은 띠 (택시 지붕 빛) · 'TAXI' · 'تاكسي'
+        g.fillStyle = '#2a2a2e'; g.fillRect(X - 18, Y - 24, 36, 24); g.fillStyle = '#efe6cc'; g.fillRect(X - 17, Y - 23, 34, 22); g.fillStyle = '#c8102e'; g.fillRect(X - 17, Y - 23, 34, 6);
+        g.fillStyle = '#ffffff'; g.font = '800 5px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('RTA', X, Y - 20);
+        g.fillStyle = '#1e1e22'; g.font = '800 8px sans-serif'; g.fillText('TAXI', X, Y - 12); g.font = '700 7px sans-serif'; g.fillText('تاكسي', X, Y - 5);
+        break;
+      }
       if (f.v === 3) { // 164차 파리: 남색 판 · 흰 'TAXIS' · 아래 흰 차 그림
         g.fillStyle = '#e8eaee'; g.fillRect(X - 17, Y - 22, 34, 22); g.fillStyle = '#1e3a8e'; g.fillRect(X - 16, Y - 21, 32, 20);
         g.fillStyle = '#ffffff'; g.font = '800 8px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TAXIS', X, Y - 15);

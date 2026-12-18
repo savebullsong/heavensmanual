@@ -1,7 +1,7 @@
 // 200차 글 (한국어 · 태국어 · 영어): CENTRAUM 분양 사무소 · 임대 상가 · 건물 관리 · 상가 가구 · 집 시세와 매각 · 이민 패스트 트랙
 import type { Lang } from './i18n.ts';
 
-type BankCity = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc';
+type BankCity = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai';
 export interface T200R {
   slogan: string; sloganSub: string; city: Record<BankCity, string>; staffName: string; cabKind: string;
   officeHi: string[]; officeOpts: [string, string, string, string]; guide: string[]; soon: string;
@@ -36,7 +36,7 @@ export interface T200R {
 export const X200R: Record<Lang, T200R> = {
   ko: {
     slogan: 'Every world has a center.', sloganSub: '모든 세계에는 중심이 있다.',
-    city: { bkk: 'BANGKOK', seoul: 'SEOUL', hk: 'HONG KONG', paris: 'PARIS', nyc: 'NEW YORK' },
+    city: { bkk: 'BANGKOK', seoul: 'SEOUL', hk: 'HONG KONG', paris: 'PARIS', nyc: 'NEW YORK', dubai: 'DUBAI' },
     staffName: 'CENTRAUM 직원', cabKind: 'CENTRAUM 분양 사무소',
     officeHi: [
       '어서 오세요. CENTRAUM {city}입니다.',
@@ -146,7 +146,7 @@ export const X200R: Record<Lang, T200R> = {
   },
   th: {
     slogan: 'Every world has a center.', sloganSub: 'ทุกโลกล้วนมีศูนย์กลาง',
-    city: { bkk: 'BANGKOK', seoul: 'SEOUL', hk: 'HONG KONG', paris: 'PARIS', nyc: 'NEW YORK' },
+    city: { bkk: 'BANGKOK', seoul: 'SEOUL', hk: 'HONG KONG', paris: 'PARIS', nyc: 'NEW YORK', dubai: 'DUBAI' },
     staffName: 'พนักงาน CENTRAUM', cabKind: 'สำนักงานเช่า CENTRAUM',
     officeHi: [
       'ยินดีต้อนรับสู่ CENTRAUM {city} ค่ะ',
@@ -245,7 +245,7 @@ export const X200R: Record<Lang, T200R> = {
   },
   en: {
     slogan: 'Every world has a center.', sloganSub: 'Every world has a center.',
-    city: { bkk: 'BANGKOK', seoul: 'SEOUL', hk: 'HONG KONG', paris: 'PARIS', nyc: 'NEW YORK' },
+    city: { bkk: 'BANGKOK', seoul: 'SEOUL', hk: 'HONG KONG', paris: 'PARIS', nyc: 'NEW YORK', dubai: 'DUBAI' },
     staffName: 'CENTRAUM agent', cabKind: 'CENTRAUM leasing office',
     officeHi: [
       'Welcome to CENTRAUM {city}.',

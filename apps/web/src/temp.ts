@@ -6,7 +6,7 @@
 // 154차: 하루의 오르내림은 게임 시각(현실 2시간 = 하루)을 따른다 · 198차: 계절도 게임 달력(윤회력)을 따른다 (같은 날 같은 시각엔 모두 같은 값).
 import { gameClock, calendar } from './clock.ts';
 
-export type TempCity = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc';
+export type TempCity = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai';
 export const T_MIN = -66, T_MAX = 66;
 export const HEAT_AT = 33, COLD_AT = 0; // 방콕은 가장 더운 오후에만 · 서울은 얼음이 어는 시각에만
 export const COMFORT_LO = 12, COMFORT_HI = 28;
@@ -17,6 +17,7 @@ const NORMALS: Record<TempCity, [number, number][]> = {
   seoul: [[1.5, -5.9], [4.6, -3.6], [10.6, 1.5], [17.8, 7.4], [23.2, 13.0], [27.0, 18.0], [28.8, 21.9], [29.9, 22.4], [25.9, 17.3], [19.8, 10.3], [11.6, 3.4], [3.6, -3.4]],
   paris: [[7.6, 3.0], [8.8, 3.2], [12.8, 5.6], [16.3, 7.9], [19.9, 11.3], [23.4, 14.4], [25.7, 16.5], [25.4, 16.3], [21.4, 13.0], [16.6, 10.0], [11.2, 6.0], [8.1, 3.6]], // 164차 파리 (1991~2020 평년)
   nyc: [[4.2, -2.8], [5.7, -1.7], [9.9, 1.8], [16.6, 7.3], [21.9, 12.6], [26.5, 18.0], [29.4, 21.2], [28.5, 20.6], [24.6, 16.8], [18.1, 10.6], [12.2, 5.1], [6.8, 0.2]], // 187차 뉴욕 센트럴파크 (1991~2020 평년)
+  dubai: [[24.0, 15.0], [25.5, 16.2], [28.6, 18.6], [33.3, 22.0], [37.8, 25.9], [39.5, 28.6], [41.0, 30.9], [41.3, 31.0], [39.0, 28.4], [35.5, 24.6], [30.2, 20.3], [26.0, 16.8]], // 230차 두바이 국제공항 평년 — 6~9월 한낮은 40°C를 넘고 밤에도 30°C (마른 사막 · 바닷가라 습하다)
   hk: [[18.7, 14.5], [19.4, 15.1], [21.9, 17.4], [25.4, 20.9], [28.9, 24.3], [30.7, 26.3], [31.4, 26.6], [31.3, 26.4], [30.4, 25.6], [28.1, 23.4], [24.4, 19.6], [20.3, 15.8]],
 };
 
@@ -87,5 +88,5 @@ export function tempBand(T: number): TempBand {
 export const tempText = (T: number) => `${Math.round(T) < 0 ? '−' : ''}${Math.abs(Math.round(T))}°C`;
 
 /** 마실 것 (끼니마다 물 하나 · 탈수를 푼다) — 맹물 쪽(갈증에 마시고 몸에 뿌린다)은 WATERISH */
-export const DRINK = new Set(['water', 'cola', 'energydrink', 'saline', 'coffee', 'espresso', 'americano', 'latte', 'hcoffee', 'henergy', 'cafecreme', 'thaitea', 'matcha', 'lassi', 'hkmilktea', 'lemontea', 'bananamilk', 'bubbletea', 'lethe', 'ethwater', 'hmurky', 'hboiled', 'bogroot', 'lanternwine', 'milkhoney', 'hnectar', 'dregwater', 'foulwater', 'chansaemwater']); // 206차 15층 우물 바닥물 · 찬샘물
+export const DRINK = new Set(['water', 'karak', 'gahwa', 'cola', 'energydrink', 'saline', 'coffee', 'espresso', 'americano', 'latte', 'hcoffee', 'henergy', 'cafecreme', 'thaitea', 'matcha', 'lassi', 'hkmilktea', 'lemontea', 'bananamilk', 'bubbletea', 'lethe', 'ethwater', 'hmurky', 'hboiled', 'bogroot', 'lanternwine', 'milkhoney', 'hnectar', 'dregwater', 'foulwater', 'chansaemwater']); // 206차 15층 우물 바닥물 · 찬샘물
 export const WATERISH = new Set(['water', 'saline', 'hmurky', 'hboiled', 'lethe', 'ethwater', 'bogroot', 'dregwater', 'foulwater', 'chansaemwater']);

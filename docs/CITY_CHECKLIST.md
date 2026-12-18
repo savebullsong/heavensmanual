@@ -93,6 +93,20 @@
 | 행인의 말 · 혼잣말 · 살펴보기 (210차) | 그 도시 사람의 말(10줄 이상) · 지나가며 혼잣말(10줄 이상) · 관광객의 말 · 시민 차림(회사원 · 학생 · 아주머니 · 노인 · 노동자 · 경비 · 배달 기사 · 노점상)과 행인 · 관광객 살펴보기 — 세 언어 모두 | `i210.ts X210_CITY` |
 | 그 나라 말 말풍선 (210차) | 그 도시 사람이 제 나라 말로 하는 혼잣말 열 줄 — 번역하지 않는다 (화면 글자와 상관없이 그대로) | `i210.ts NATIVE` |
 
+## 4-3. 230차 두바이에서 더한 것 (바다 · 섬 · 마천루 도시)
+
+| 항목 | 기준 | 손댈 곳 |
+|---|---|---|
+| 해안선 | 바다는 지도 자료의 해안선(natural=coastline) 방향으로 가른다 — 가장 가까운 해안선 선분의 오른쪽이 바다. 모래밭(natural=beach)은 `sand` 줄로 · 방파제 · 부두는 걸을 수 있게 | `tools/osm-convert/convert.mjs --coast` · `zone.ts sand` · `street.ts paintSand` |
+| 잘라 쓰는 넓은 지도 | 위도 · 경도 상자로 먼저 잘라 변환기에 (상자에 걸친 길은 끝까지 남긴다) | `tools/dubai-gen/crop.py` |
+| 물길 이동 | 섬 · 해변으로 가는 길이 물뿐이면 선착장마다 수상택시 선장 — 같은 구역은 자리만 옮기고 다른 구역은 그 구역 선착장으로 (요금은 그 나라 수상버스 · 페리 값) | `fromosm.mjs docks` · `world.ts setup<City>` · `main.ts dxBoat` |
+| `bkk`가 '나머지 모두'인 곳 | 공항 벽(`drawAirportWalls`) · 간판 · 시세판처럼 `bkk = 서울도 홍콩도 아니면` 꼴로 쓴 곳이 많다 — 새 도시를 빼지 않으면 태국 글씨가 붙는다 (230차 두바이 공항의 'แลกเงิน') | `grep "bkk = .*!== 'seoul'"` 로 찾아 새 도시를 뺀다 |
+| 간판 두 줄 | 그 나라 법이 두 말을 쓰라면 두 줄 (두바이: 위 아랍어 업종 · 아래 영어 가게 이름). 이름 없는 가게도 그 나라 말로 (보는 사람 말로 '쇼핑몰'이 붙지 않게) | `street.ts SignOpt.style` · `world.ts signOf0 · AR_SIGN · EN_SIGN` |
+| 오른쪽에서 쓰는 글 | 아랍어 · 히브리어 글자는 한 글자씩 떼어 그리면 모양이 깨지고 순서가 뒤집힌다 — 한 줄 그대로 | `ujusae.ts glyphs` 앞 |
+| 그 지역 옷 | 머릿수건 · 긴 옷은 방어구 층으로 구워 행인 차림에 (머리카락을 덮는 것은 머리카락 층을 뺀다) | `tools/sprite3d/body.py ARMOR` · `sprites.ts` · `world.ts dxLocalLook` |
+| 마천루 도시 | 층 상한(`upperFloors cap`)을 지도 높이대로 · 전망대는 둘레 탑보다 한 뼘 높게 | `street.ts upperFloors` · `names.ts designateCityTop` |
+| 필드 보스 자리 | 물가 보스는 '바다 곁 모래밭'으로 (단지 안 수영장도 물 칸이다) | `world.ts fieldBossSpot` · 서버 `StreetSim.fbSpot` |
+
 ## 5. 마무리 점검
 
 - 타입 검사 · 빌드 (`npx tsc --noEmit -p .` · `npx vite build`)

@@ -3,7 +3,7 @@
 //   저렴 — 피로만 풀린다 (벽이 얇아 몸은 덜 쉰다) · 중급 — 피로 + 체력 가득 · 고급 — 피로 + 체력 + 아침 뷔페(배고픔 · 목마름) + 한동안 피로가 절반만 쌓인다
 import { lodgeGuess, type Building } from './zone.ts';
 import { roomKind } from './interior.ts';
-import { WON_RATE, HKD_RATE, EUR_RATE, USD_RATE } from './items.ts';
+import { WON_RATE, HKD_RATE, EUR_RATE, USD_RATE, AED_RATE } from './items.ts';
 import type { City } from './nation.ts';
 
 export type LodgeTier = 0 | 1 | 2;
@@ -20,6 +20,7 @@ export const LODGE_FEE: Record<City, [number, number, number]> = {
   hk: [2600 / HKD_RATE, 950 / HKD_RATE, 380 / HKD_RATE],
   paris: [720 / EUR_RATE, 210 / EUR_RATE, 95 / EUR_RATE],
   nyc: [650 / USD_RATE, 260 / USD_RATE, 140 / USD_RATE],
+  dubai: [1400 / AED_RATE, 520 / AED_RATE, 290 / AED_RATE], // 230차 마리나 · 팜의 해변 리조트 · 마리나 4성 · 호텔 아파트 (관광 디르함 포함)
 };
 /** 고급 호텔에서 자고 나면 피로가 절반만 쌓이는 시간 (현실 분) */
 export const LUX_REST_MIN = 45;

@@ -510,10 +510,10 @@ def vehicle(model):
     if busy: model = 'taxi-paris'
     if model.startswith('sedan') or model.startswith('taxi'):
         col_ = {'sedan-white': '#ecebe6', 'sedan-black': '#1c1f24', 'sedan-silver': '#aeb2b8', 'sedan-red': '#a82a28', 'sedan-blue': '#2c4c7c',
-                'taxi-pink': '#e0569c', 'taxi-green': '#6ab43a', 'taxi-seoul': '#e8823a', 'taxi-hk': '#c4211c', 'taxi-paris': '#1c1f24', 'taxi-nyc': '#f2c21a'}[model]
+                'taxi-pink': '#e0569c', 'taxi-green': '#6ab43a', 'taxi-seoul': '#e8823a', 'taxi-hk': '#c4211c', 'taxi-paris': '#1c1f24', 'taxi-nyc': '#f2c21a', 'taxi-dubai': '#eee4c6'}[model]
         body = paint('body', col_, .3, .45)
         # 113차 홍콩 택시: 빨간 몸통 · 은빛 지붕
-        roofm = paint('top', '#ecd23a', .3, .4) if model == 'taxi-green' else paint('top', '#cfd2d6', .25, .6) if model == 'taxi-hk' else None
+        roofm = paint('top', '#ecd23a', .3, .4) if model == 'taxi-green' else paint('top', '#cfd2d6', .25, .6) if model == 'taxi-hk' else paint('top', '#c8102e', .3, .45) if model == 'taxi-dubai' else None  # 230차 두바이 택시: 크림빛 몸통 · 붉은 지붕
         sign = paint('sign', '#eef2f4', .35, 0, 1.0) if model == 'taxi-paris' else paint('sign', '#f8f2d4', .4, 0, .8) if model.startswith('taxi') else None  # 164차 파리 택시: 검은 차 · 흰 표시등
         low = [(-1.78, .24), (1.8, .24), (1.82, .62), (1.6, .76), (.95, .84), (-1.2, .86), (-1.74, .82), (-1.82, .66)]
         cab = [(-1.18, .84), (.92, .84), (.32, 1.33), (-.66, 1.33)]
@@ -530,6 +530,16 @@ def vehicle(model):
         if model == 'taxi-green':  # 초록 · 노랑 두 색 택시: 창 아래 노란 띠
             y = paint('top', '#ecd23a', .3, .4)
             for side in (-1, 1): box(-1.7, side * .785 - .004, .7, 1.65, side * .785 + .004, .8, y, bevel=0)
+    elif model.startswith('super'):   # 230차 두바이 슈퍼카: 낮고 넓은 쐐기꼴 · 큰 휠 · 옆구리 공기 흡입구 (주황 · 연두 · 금빛)
+        col_ = {'super-orange': '#f0700a', 'super-lime': '#a8d20e', 'super-gold': '#d4a830'}[model]
+        body = paint('body', col_, .2, .55)
+        low = [(-2.22, .2), (2.26, .2), (2.32, .42), (2.05, .58), (1.25, .7), (-1.9, .78), (-2.26, .62)]
+        cab = [(-1.0, .74), (.95, .7), (.28, 1.1), (-.58, 1.12)]
+        car88(4.5, 1.94, body, low, cab, None, glass, hood_z=.7, seams=[-.2], xs=(2.25 - .78, -2.25 + .82), wr=.34, rim='#2a2c30', mirrors=True, plate=False)
+        dk = paint('dk', '#141516', .5, .2)
+        for side in (-1, 1): box(-1.2, side * .975 - .012, .34, -.45, side * .975 + .012, .6, dk, bevel=0)   # 옆구리 흡입구
+        box(-2.28, -.7, .4, -2.2, .7, .5, paint('tl', '#d82a26', .3, 0, 1.4), bevel=0)   # 뒤 등 띠
+        box(-2.0, -.85, .78, -1.7, .85, .82, dk, bevel=0)   # 뒤 날개
     elif model.startswith('hatch'):
         col_ = {'hatch-yellow': '#e8c22a', 'hatch-white': '#efeee8', 'hatch-mint': '#8ad0b8'}[model]
         body = paint('body', col_, .3, .45)
@@ -766,6 +776,6 @@ if 'bld' in WHAT: bake_modules()
 if 'ground' in WHAT: bake_ground()
 FIXBUS = 'fixbus' in WHAT
 if 'cars' in WHAT: bake_cars()
-if 'carsnew' in WHAT: bake_cars([w for w in WHAT if w.startswith(('taxi-', 'bus-', 'sedan-', 'hatch-', 'suv-', 'van-'))])
+if 'carsnew' in WHAT: bake_cars([w for w in WHAT if w.startswith(('taxi-', 'bus-', 'sedan-', 'hatch-', 'suv-', 'van-', 'super-'))])
 if 'props' in WHAT: bake_props()
 print(f'[street] done {time.time() - t0:.0f}s', flush=True)

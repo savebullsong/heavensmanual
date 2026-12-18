@@ -587,7 +587,7 @@ const srvSimDevice = (() => {
  *   마지막으로 읽은 값을 기기에 적어 둔다 — 설정을 읽기 전 첫 구역에서 남과 다른 방에 들어가 서로 안 보이는 일이 없게 (135차와 같다)
  */
 /** 170차: 거리의 적을 서버가 맡는 도시 — true = 모든 도시 (166차 옛 꼴) · 배열 = 고른 도시만 */
-export const STREET_CITIES = ['bkk', 'seoul', 'hk', 'paris', 'nyc'] as const; // 195차 뉴욕 (유니언스퀘어 · 매디슨스퀘어)
+export const STREET_CITIES = ['bkk', 'seoul', 'hk', 'paris', 'nyc', 'dubai'] as const; // 195차 뉴욕 (유니언스퀘어 · 매디슨스퀘어) · 230차 두바이 (관리자가 골라야 켜진다)
 /** 195차: 예전 설정의 street: true(모든 도시)는 그때 있던 네 도시만 — 뉴욕은 관리자가 따로 골라야 켜진다 (배포하자마자 저절로 켜지지 않게) */
 const STREET_LEGACY: readonly StreetCity[] = ['bkk', 'seoul', 'hk', 'paris'];
 export type StreetCity = (typeof STREET_CITIES)[number];
@@ -622,7 +622,7 @@ const srvStreetDevice = (() => {
 })();
 /** 166차 4-5a: 이 현실 구역은 서버가 거리의 적을 움직이는가 (전용 서버 길일 때만 · 관리자 스위치 「거리의 적 — 서버가 움직임」) */
 export function srvStreetFor(zoneId: string) {
-  const m = /^(bkk|seoul|hk|paris|nyc)-[a-z0-9-]+$/.exec(zoneId);
+  const m = /^(bkk|seoul|hk|paris|nyc|dubai)-[a-z0-9-]+$/.exec(zoneId);
   if (netMode !== 'coly' || !m) return false;
   const st = srvMobsCfg.street, c = m[1] as StreetCity;
   return srvStreetDevice || (st === true ? STREET_LEGACY.includes(c) : Array.isArray(st) && st.includes(c)); // 170차: 도시별로 켠다 (파리부터 시험)
@@ -702,7 +702,7 @@ export interface SocialHooks {
 let social: SocialHooks | null = null;
 /** 213차: 망이 끊긴 동안(휴대폰을 내려 앱이 얼었다) 공격 필드에 남은 몸이 맞은 것 · 털린 것 — 다시 이어지면 서버가 한꺼번에 ('aq') */
 export interface AwayHitIn { id: number; dmg: number; kind: string; t: number }
-export interface AwayPickIn { id: number; n: number; g?: 1; t: number }
+export interface AwayPickIn { id: number; n: number; g?: 1 | 2 | 3; t: number }
 /** 213차 후속: 끊긴 동안 받은 몫 (처치 몫 lx · 습격 기여 lr — 서버가 보낸 'mv' 그대로) */
 export interface AwayRewardIn { ev: Record<string, unknown>; t: number }
 export type AwayQ = { l: AwayHitIn[]; pk: AwayPickIn[]; rw: AwayRewardIn[] };

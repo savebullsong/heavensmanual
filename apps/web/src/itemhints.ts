@@ -79,6 +79,7 @@ const FX: Record<'haste' | 'steal' | 'carry' | 'slow' | 'burn' | 'dr' | 'enhW' |
   costume: { ko: '입으면 차림 전체가 바뀐다. 몸을 지켜 주지는 않을 것 같다.', th: 'สวมแล้วการแต่งกายจะเปลี่ยนทั้งชุด แต่คงไม่ได้ช่วยป้องกันร่างกาย', en: 'Putting it on changes your whole look. It will not protect you.' },
 };
 const USE: Record<NonNullable<ItemDef['use']>, L3> = {
+  scent: { ko: '몸에 바르거나 연기를 쐬는 향이다. 숨이 고르게 쉬어지고 피로가 조금 풀릴 것 같다.', th: 'เป็นน้ำหอมสำหรับทาตัวหรืออบควัน น่าจะช่วยให้หายใจสม่ำเสมอและหายเหนื่อยลงบ้าง', en: 'A scent to dab on or to smoke your clothes in. It might even your breathing and ease a little fatigue.' }, // 230차 두바이 향
   throw: { ko: '핀을 뽑고 세 걸음 앞으로 던지면 되는 물건이다. 가까이 붙은 무리에게 던져야 값을 한다.', th: 'ดึงสลักแล้วขว้างไปข้างหน้าสามก้าวก็พอ ต้องขว้างใส่ฝูงที่เกาะกันอยู่ถึงจะคุ้ม', en: 'Pull the pin and throw it three steps ahead. Worth it only when they bunch up.' }, // 218차
   cloud: { ko: '포실포실 구름 냄새가 난다. 2층의 그 덩치라면 한입에 곯아떨어질 것 같다 — 아주 잠깐.', th: 'มีกลิ่นเมฆฟู ๆ ตัวโตชั้นสองคงหลับปุ๋ยในคำเดียว — แค่ครู่เดียว', en: 'It smells fluffy, like a cloud. That lump on the second floor would drop off in one bite — for a moment.' },
   tear: { ko: '눅눅하고 짜다. 아무도 없는 곳에서 먹어야 할 것 같다. 하루에 한 번이면 족하다.', th: 'ชื้นและเค็ม ดูเหมือนต้องกินในที่ที่ไม่มีใคร วันละครั้งก็พอแล้ว', en: 'Soggy and salty. It feels like something to eat where no one can see. Once a day is enough.' },

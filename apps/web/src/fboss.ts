@@ -11,7 +11,8 @@ export type FbPattern = 'charge' | 'ring' | 'pull' | 'leap' | 'coins' | 'slam' |
   | 'chains' | 'sink' | 'gore' | 'roots' | 'toll' | 'bellslam' | 'spores' | 'rotwave' | 'pages' | 'erase' | 'cleave' | 'chariot'
   | 'snort' | 'blackhole' | 'starfall' | 'shatter' | 'frostfan' | 'flail' | 'cage' | 'javelin' | 'spearsweep' | 'clock' | 'stasis' | 'flour'
   | 'ambush' | 'peelslam' | 'gulp' | 'gatebar' | 'ashkick' | 'emberring' | 'firechain' | 'ashpillars'
-  | 'bucketdrop' | 'wellrope' | 'parch' | 'sawbucket' | 'tankspray' | 'mudslide'; // 206차 15층 갈쇠 · 두레박메기
+  | 'bucketdrop' | 'wellrope' | 'parch' | 'sawbucket' | 'tankspray' | 'mudslide' // 206차 15층 갈쇠 · 두레박메기
+  | 'lure' | 'capsize' | 'loom' | 'lostway' | 'grasp'; // 230차 두바이: 부 다르야(익사자의 목소리로 끌어당기기 · 배 뒤집기) · 알 탄탈(그림자가 자라 뻗기 · 길 잃게 하기 · 긴 팔로 움켜쥐기)
 export interface FbDef { /** 126차 회복력 (1초) */ regen?: number; hp: number; dmg: [number, number]; size: number; passive: boolean; patterns: FbPattern[]; every: number; cash?: [number, number]; loot: [string, number][]; shards?: number; deed: DeedKey; col: number }
 /** 수쿰빗: 마피아 두목(필드 보스) · 방콕의 대식자(최후 보스) — 먼저 덤비지 않는다. 지옥: 층마다 하루 한 번 (설정집의 핵심 공격 두 가지) */
 /** 43차: 층주와 필드 보스가 너무 약했다 — 혼자서는 1층 층주도 버거운 수준으로 (한 대가 체력의 6~10%, 깊을수록 더) */
@@ -97,6 +98,14 @@ export const SKILLS: Partial<Record<FbPattern, SkillSpec>> = {
   swarm: { fx: 'swarm', mo: 'cast', stages: [{ at: 0.9, mult: 0.6, shape: 'spots', n: 6, spread: 7, r: 1.1, seq: 0.15 }] },
   wingbeat: { fx: 'dust', mo: 'rear', stages: [{ at: 1.1, mult: 1.1, shape: 'donut', inner: 1.8, r: 5.5, slow: 2 }] },
   // 홍콩 부두의 로팅: 앞으로 밀려오는 물살 · 발밑에서 솟는 물기둥
+  // 230차 두바이 JBR 해변의 부 다르야: 물에 빠진 선원의 비명을 흉내 내 둘레의 사람을 끌어당기고(바깥 고리 — 끌림 · 느려짐) 다가온 자를 움켜쥐며 ·
+  //   몸을 일으켜 큰 물결로 배를 뒤집듯 둘레를 엎는다 (튕겨 나간다) · 로팅의 물살(tide)도 쓴다
+  lure: { fx: 'water', mo: 'cast', stages: [{ at: 1.1, mult: 0.55, shape: 'donut', inner: 2.2, r: 7, pull: true, slow: 2 }, { at: 1.55, mult: 1.15, shape: 'circle', r: 2.2, fx: 'bite' }] },
+  capsize: { fx: 'water', mo: 'stomp', stages: [{ at: 1.25, mult: 1.35, shape: 'circle', r: 3.5, knock: 2.4 }] },
+  // 230차 팜 주메이라의 알 탄탈: 키가 자라며 그림자가 여섯 갈래로 뻗고 · 내 둘레 땅이 어두워지며 길을 잃게 하고(느려짐) · 무릎까지 늘어진 긴 팔로 앞을 쓸어 움켜쥔다
+  loom: { fx: 'ink', mo: 'rear', stages: [{ at: 1.2, mult: 1.15, shape: 'star', n: 6, len: 6.5, w: 1.0 }] },
+  lostway: { fx: 'ink', mo: 'cast', stages: [{ at: 1.0, mult: 0.7, shape: 'spots', n: 5, spread: 6, r: 1.3, seq: 0.18, slow: 3 }] },
+  grasp: { fx: 'slash', mo: 'swing', stages: [{ at: 1.0, mult: 1.25, shape: 'fan', r: 4.6, half: 70 }] },
   tide: { fx: 'water', mo: 'rear', stages: [{ at: 1.2, mult: 1.15, shape: 'fan', r: 6.2, half: 34, knock: 2.2 }] },
   spout: { fx: 'water', mo: 'stomp', stages: [{ at: 1.15, mult: 1.2, shape: 'spots', n: 2, spread: 5, r: 1.4, slow: 2 }] },
   // 마피아 두목: 권총 두 번 갈기기(세 줄 → 두 줄) · 어깨로 밀치며 길을 연다
@@ -298,6 +307,9 @@ export const FB: Record<string, FbDef> = {
   // 164차 파리 샹젤리제의 사막메뚜기: 하루 한 번 30분만 내려앉는다 — 현실 필드 보스 중 가장 세다 (로팅보다 한 걸음 위 · 강한 현실 장비 셋이 붙어야)
   //   뛰어올라 덮치고(leap) · 메뚜기 떼가 쏟아지고(rain) · 날개 떨림이 둥글게 번지고(ring) · 일직선으로 들이받는다(charge)
   // 187차 뉴욕 유니언스퀘어의 하수구 흰 악어 (도시 전설): 로팅과 같은 단 — 달려들어 물고(charge) · 201차: 몸을 틀어 꼬리로 후려치고(tailwhip) · 물고 돌며 비튼다(deathroll)
+  // 230차 두바이: 해변의 부 다르야 (반인반어 · 밤바다에서) · 팜 잎 사이의 알 탄탈 (그림자 거인 · 걸을 때마다 키가 자란다) — 로팅 · 흰 악어와 같은 단
+  budaryah: { regen: 210, hp: 7800, dmg: [26, 39], size: 1.5, passive: true, patterns: ['lure', 'tide', 'capsize'], every: 6, cash: [2700, 5000], loot: [['khanjar', 0.3], ['shinsakuto', 0.07], ['dxgoldcoin', 0.12], ['firstaid', 0.8], ['pfeed_dates', 0.5]], deed: 'fbossDown', col: 0x5ab4b0 },
+  altantal: { regen: 220, hp: 8200, dmg: [27, 40], size: 1.9, passive: true, patterns: ['loom', 'lostway', 'grasp'], every: 6, cash: [2800, 5200], loot: [['khanjar', 0.3], ['nihonto', 0.04], ['dxoud', 0.4], ['firstaid', 0.8], ['pfeed_dates', 0.5]], deed: 'fbossDown', col: 0x3a3048 },
   gator: { regen: 200, hp: 7400, dmg: [25, 37], size: 2.1, passive: true, patterns: ['ambush', 'tailwhip', 'deathroll'], every: 6, cash: [2500, 4600], loot: [['katana', 0.2], ['shinsakuto', 0.06], ['firstaid', 0.8], ['pfeed_nuts', 0.5]], deed: 'fbossDown', col: 0xe8e4d0 },
   locust: { regen: 260, hp: 9400, dmg: [30, 44], size: 2.6, passive: true, patterns: ['leap', 'swarm', 'wingbeat'], every: 5.5, cash: [3400, 6200], loot: [['shinsakuto', 0.14], ['nihonto', 0.05], ['firstaid', 0.8], ['croissant', 0.6]], deed: 'fbossDown', col: 0xd8b83a },
   // 128차 홍콩 부두의 로팅 (물고기 인간): 현실 필드 보스 중 가장 세다 — 부두는 강해진 사람이 싸우러 오는 곳 (전투 시뮬: 강한 현실 장비 둘이면 100% · 보통 현실 장비 셋은 10% 안팎 · 혼자는 0%)

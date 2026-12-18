@@ -6,9 +6,9 @@ import { walkable, tileAt } from './zone.ts';
 import type { Lang } from './i18n.ts';
 
 /** 187차 뉴욕: 콘도(nyc) · 14번가 스튜디오 한 칸(nycroom) — 비싼 동네는 방 한 칸도 사고판다 */
-export type EstateCity = 'bkk' | 'seoul' | 'hk' | 'nyc' | 'nycroom' | 'paris' | 'parisroom'; // 188차 파리: 오스만 아파트(paris) · 지붕 밑 하녀방 한 칸(parisroom)
+export type EstateCity = 'bkk' | 'seoul' | 'hk' | 'nyc' | 'nycroom' | 'paris' | 'parisroom' | 'dubai' | 'dubairoom'; // 230차 두바이: 마리나 탑 투베드(dubai) · 마리나 워크 스튜디오 한 칸(dubairoom) // 188차 파리: 오스만 아파트(paris) · 지붕 밑 하녀방 한 칸(parisroom)
 /** 집값 (바트 셈 · 서울은 ₩1 = ฿1/40 이라 ₩3,500,000,000 = ฿87,500,000) */
-export const HOME_PRICE: Record<EstateCity, number> = { bkk: 1_200_000, seoul: 87_500_000, hk: 12_800_000 / 0.22, nyc: 3_250_000 * 35, nycroom: 835_000 * 35, paris: 2_350_000 / 0.026, parisroom: 105_000 / 0.026 }; // 188차 파리 8구 샹젤리제 언저리: 오스만 아파트 130m² 남짓 €2,350,000(㎡당 €18,000 — 8구 평균 €12,000대의 윗자리) · 7층 하녀방 9m² €105,000 (손본 것 · 같은 동네 €86,000~110,000) // 116차 홍콩: 코즈웨이베이 하버 뷰 HK$12,800,000 (HK$1 = ฿1/0.22 · 30평 남짓에 서울 강남의 3분의 2 값)
+export const HOME_PRICE: Record<EstateCity, number> = { bkk: 1_200_000, seoul: 87_500_000, hk: 12_800_000 / 0.22, nyc: 3_250_000 * 35, nycroom: 835_000 * 35, paris: 2_350_000 / 0.026, parisroom: 105_000 / 0.026, dubai: 2_500_000 / 0.108, dubairoom: 1_035_000 / 0.108 }; // 230차 두바이 (AED 1 = ฿9.26): 마리나 투베드 AED 2,500,000 · 스튜디오 AED 1,035,000 (2026년 마리나 완공 매물 실거래 중앙값) // 188차 파리 8구 샹젤리제 언저리: 오스만 아파트 130m² 남짓 €2,350,000(㎡당 €18,000 — 8구 평균 €12,000대의 윗자리) · 7층 하녀방 9m² €105,000 (손본 것 · 같은 동네 €86,000~110,000) // 116차 홍콩: 코즈웨이베이 하버 뷰 HK$12,800,000 (HK$1 = ฿1/0.22 · 30평 남짓에 서울 강남의 3분의 2 값)
 // 187차 뉴욕 (USD $1 = ฿35): 유니언스퀘어 공원 쪽 투베드 콘도 $3,250,000 · 14번가 스튜디오 $835,000 (2025년 유니언스퀘어 스튜디오 실거래 $775,000~$869,000)
 /**
  * 200차 집 시세: 한 달(UTC 달력)에 한 번, 도시마다 다르게 정해진 오르내림 — 평균 +1.5%, 한 달에 −2% ~ +5%.
@@ -227,6 +227,8 @@ const NAMES: Record<EstateCity, { home: Nm; furn: Nm; tools: Nm; dojo: Nm }> = {
   nycroom: { home: { n: '14th Street Studios', nko: '14번가 스튜디오', nth: 'สตูดิโอถนนที่ 14', nen: '14th Street Studios' }, furn: { n: '', nko: '', nth: '', nen: '' }, tools: { n: '', nko: '', nth: '', nen: '' }, dojo: { n: '', nko: '', nth: '', nen: '' } },
   paris: { home: { n: 'Résidence du Rond-Point', nko: '레지당스 뒤 롱푸앙', nth: 'เรซีด็องซ์ ดู รงปวง', nen: 'Résidence du Rond-Point' }, furn: { n: 'Mobilier du Faubourg', nko: '포부르 가구', nth: 'โมบีลีเย ดู โฟบูร์', nen: 'Mobilier du Faubourg' }, tools: { n: 'Quincaillerie du Rond-Point', nko: '롱푸앙 철물점', nth: 'ร้านฮาร์ดแวร์รงปวง', nen: 'Quincaillerie du Rond-Point' }, dojo: { n: 'Cercle de Savate', nko: '사바트 클럽 (프랑스식 발차기 권투)', nth: 'ชมรมซาวาต (มวยฝรั่งเศส)', nen: 'Savate Club (French kickboxing)' } },
   parisroom: { home: { n: 'Les Mansardes', nko: '레 망사르드 (지붕 밑 방)', nth: 'เล มองซาร์ด (ห้องใต้หลังคา)', nen: 'Les Mansardes (attic rooms)' }, furn: { n: '', nko: '', nth: '', nen: '' }, tools: { n: '', nko: '', nth: '', nen: '' }, dojo: { n: '', nko: '', nth: '', nen: '' } },
+  dubai: { home: { n: 'Marina Harbour Residences', nko: '마리나 하버 레지던스', nth: 'มารีนา ฮาร์เบอร์ เรสซิเดนซ์', nen: 'Marina Harbour Residences' }, furn: { n: 'Dar Al Majlis Furniture', nko: '다르 알 마즐리스 가구', nth: 'ดาร์ อัล มัจลิส เฟอร์นิเจอร์', nen: 'Dar Al Majlis Furniture' }, tools: { n: 'Bin Obaid Hardware & Tools', nko: '빈 오바이드 철물점', nth: 'ร้านฮาร์ดแวร์บิน โอไบด์', nen: 'Bin Obaid Hardware & Tools' }, dojo: { n: 'Dune Boxing Club', nko: '듄 복싱 클럽', nth: 'ดูน บ็อกซิ่ง คลับ', nen: 'Dune Boxing Club' } },
+  dubairoom: { home: { n: 'Marina Walk Studios', nko: '마리나 워크 스튜디오', nth: 'มารีนาวอล์ก สตูดิโอ', nen: 'Marina Walk Studios' }, furn: { n: '', nko: '', nth: '', nen: '' }, tools: { n: '', nko: '', nth: '', nen: '' }, dojo: { n: '', nko: '', nth: '', nen: '' } },
   hk: { home: { n: '銅鑼灣海景閣 Causeway Harbour Court', nko: '코즈웨이 하버 코트', nth: 'คอสเวย์ ฮาร์เบอร์ คอร์ท', nen: 'Causeway Harbour Court' }, furn: { n: '利園傢俬 Lee Garden Living', nko: '리가든 리빙 가구', nth: 'ลีการ์เดน ลิฟวิ่ง', nen: 'Lee Garden Living' }, tools: { n: '永發五金 Wing Fat Hardware', nko: '윙팟 철물점', nth: 'ร้านฮาร์ดแวร์วิงฟัต', nen: 'Wing Fat Hardware' }, dojo: { n: '詠春拳館 Wing Chun Kwoon', nko: '영춘권 도장', nth: 'สำนักหมัดหย่งชุน', nen: 'Wing Chun Kwoon' } },
 };
 /** 건물 앞(간판 면)에 걸어 설 수 있는 칸이 있으면 그 면 */
@@ -272,7 +274,7 @@ function designateParis(z: Zone) {
   set(take((x) => x.b.w >= 4 && x.b.d >= 4 && x.dist >= 12 && x.dist <= 80 && sep(x, 12), 36), 'worship', 'place_of_worship', { n: 'Église du Faubourg', nko: '포부르 교회', nth: 'โบสถ์คริสต์โฟบูร์', nen: 'Faubourg Church' });
 }
 export function designateHomes(z: Zone) {
-  const city: EstateCity | null = z.id === 'bkk-asok' ? 'bkk' : z.id === 'seoul-gangnam' ? 'seoul' : z.id === 'hk-causeway' ? 'hk' : z.id === 'nyc-union' ? 'nyc' : null; // 187차 뉴욕 // 116차 홍콩에도 집 · 가구점 · 철물점 · 도장
+  const city: EstateCity | null = z.id === 'bkk-asok' ? 'bkk' : z.id === 'seoul-gangnam' ? 'seoul' : z.id === 'hk-causeway' ? 'hk' : z.id === 'nyc-union' ? 'nyc' : z.id === 'dubai-marina' ? 'dubai' : null; // 230차 두바이 마리나 · 187차 뉴욕 // 116차 홍콩에도 집 · 가구점 · 철물점 · 도장
   if (z.id === 'paris-champs' && !z.buildings.some((b) => b.cat === 'estate')) { designateParis(z); return; } // 188차
   if (!city || z.buildings.some((b) => b.cat === 'estate')) return;
   const d0 = z.door;
@@ -320,14 +322,14 @@ export function designateHomes(z: Zone) {
     dojo.b.pois = [{ t: 'dojo', ...NAMES[city].dojo }];
   }
   // 187차 뉴욕: 비싼 동네는 방 한 칸도 판다 — 콘도와 다른, 오래된 벽돌 건물 하나가 '14번가 스튜디오' (원룸 분양)
-  if (city === 'nyc') {
+  if (city === 'nyc' || city === 'dubai') {
     const room = free.filter((x) => x !== home && x !== shop && x !== tools && x !== dojo && x.b.w * x.b.d >= 16 && x.b.w * x.b.d <= 120 && x.dist >= 8 && x.dist <= 45 && x.b.cat !== 'office')
       .sort((a, b) => Math.abs(a.dist - 15) - Math.abs(b.dist - 15) || a.k - b.k)[0];
     if (room) {
       room.b.cat = 'estate';
-      room.b.estate = 'nycroom';
+      room.b.estate = city === 'dubai' ? 'dubairoom' : 'nycroom'; // 230차 두바이: 마리나 워크 스튜디오
       room.b.sign = room.face!;
-      room.b.pois = [{ t: 'residence', ...NAMES.nycroom.home }];
+      room.b.pois = [{ t: 'residence', ...NAMES[city === 'dubai' ? 'dubairoom' : 'nycroom'].home }];
     }
   }
   // 40차: 서울 집 가까운 골목의 낮은 벽돌집 하나가 '유내 미용실' — 간판은 그대로인데, 지금은 유내를 모르는 사람이 가위를 든다

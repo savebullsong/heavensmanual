@@ -896,3 +896,5 @@ from bodies216 import NEW216   # 216차: 15층 밀수꾼 이마도 (너덜너덜
 NEW.update(NEW216)
 from bodies228 import NEW228   # 228차: 천궁대 궁수 천사 마귀 (상아 판금 · 겹 치마 · 올림머리)
 NEW.update(NEW228)
+from bodies230 import NEW230   # 230차: 두바이 필드 보스 부 다르야(반인반어) · 알 탄탈(그림자 거인)
+NEW.update(NEW230)

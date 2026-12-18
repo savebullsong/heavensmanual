@@ -26,6 +26,7 @@ export const NATIVE: Record<City, string[]> = {
   seoul: ['아 진짜 배고파', '오늘 회식 각이다', '막차 몇 시였지', '헐, 대박', '아이고 허리야', '커피 한 잔 해야겠다', '월요일 너무 싫다', '택시 왜 이렇게 안 잡혀', '오늘도 수고했다, 나', '아 맞다, 택배'],
   hk: ['好熱呀', '食咗飯未呀', '唔該借借', '今日好忙呀', '又落雨喇', '幾多錢呀？', '早晨', '搞掂未呀', '好攰呀', '飲茶先啦'],
   paris: ['Oh là là…', 'Encore une grève ?', 'Il fait beau aujourd’hui', 'Pardon, pardon', 'Bon, j’y vais', 'C’est pas possible…', 'Un petit café ?', 'Le métro est bondé', 'Bof.', 'Allez, courage'],
+  dubai: ['الجو حار وايد اليوم', 'شلونك؟', 'يلا نروح', 'إن شاء الله', 'ما عليه', 'زحمة وايد', 'وين السيارة؟', 'خلاص، يلا', 'الحمد لله', 'كم السعر؟'], // 230차 걸프 아랍어
   nyc: ['Excuse me, coming through.', 'Is the train even running?', 'Rent is insane.', 'Nice day, huh?', 'Grab a slice?', 'Watch it, buddy.', 'Can’t find a cab anywhere.', 'This city never sleeps.', 'Ugh, Mondays.', 'Have a good one.'],
 };
 
@@ -116,6 +117,23 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
         vendor: '푸드 카트 옆. 냅킨 뭉치를 집어 주는 손이 빠르다.',
       },
     },
+    dubai: { // 230차 두바이 (마리나 · JBR · 팜)
+      talk: ['여기서 태어난 사람은 열에 하나예요. 나머지는 다 어디선가 왔죠.', '한여름엔 낮에 밖에 안 나가요. 몰에서 걷고, 몰에서 먹고, 몰에서 운동해요.', '마리나는 저녁이 진짜예요. 해 지면 다들 밖으로 나와요.', '전철이 택시보다 시원해요. 금색 칸은 비싸니까 타지 마세요.', '공공장소에서 너무 붙어 다니면 눈총 받아요. 여기 사람들은 점잖아요.', '모스크 앞 냉수기 물은 공짜예요. 그냥 드세요.', '사막 사파리 가 보세요. 모래 언덕에서 차가 미끄러지는 게 롤러코스터예요.', '금요일 점심은 다들 늦게 먹어요. 기도 끝나고요.', '월세는 일 년 치를 수표로 미리 내요. 그게 제일 무서워요.', '날씨 얘긴 하지 마세요. 덥다, 아주 덥다, 너무 덥다 — 그 셋뿐이에요.', '해변에선 수영복 괜찮아요. 몰에 들어갈 땐 어깨랑 무릎은 가려 주세요.'],
+      mutter: ['에어컨 바람에 감기 걸리겠네.', '주차 자리가 또 없어…', '배달은 왜 이렇게 안 와.', '오늘 52도래, 52도.', '월급 들어오면 금이나 좀 사 둘까.', '저 탑은 언제 다 짓나.', '모래바람 오기 전에 빨래 걷어야 하는데.', '아, 휴대폰이 뜨거워서 꺼졌어.', '샤와르마 하나만 먹고 가자.', '비자 갱신에 또 무슨 서류가 필요하대.', '바다나 좀 보고 가야지.'],
+      tour: ['사진 한 장만 찍어 주실래요? 뒤에 탑이 다 나오게요.', '여기 진짜 덥네요. 목욕탕 같아요.', '금시장이 이쪽인가요? 아, 거긴 데이라구나.', '그 섬이 야자수 모양이라던데, 여기선 안 보이네요.', '부가세 환급은 공항 어디서 받아요?', '이 수상택시 타면 팜까지 가요?'],
+      look: {
+        passer: ['반팔에 선글라스, 손에는 얼음 커피. 그늘만 골라 걷는다.', '흰 칸두라 자락이 바람에 날린다. 휴대폰을 귀에 대고 아랍어로 빠르게 말한다.', '검은 아바야 소매 끝에 금실 수가 놓였다. 향이 먼저 지나간다.'],
+        tourist: ['모자 아래로 빨갛게 탄 코. 지도 앱을 들고 해를 등진 쪽으로만 걷는다.', '쇼핑백 네 개를 한 손에 쥐었다. 다른 손엔 대추야자 상자.'],
+        office: '얇은 정장 재킷을 팔에 걸쳤다. 사원증 끈이 목에 땀으로 붙었다.',
+        student: '교복 위에 얇은 카디건. 에어컨 센 교실에서 막 나온 얼굴이다.',
+        auntie: '알록달록한 히잡에 장바구니. 대추야자 값을 휴대폰으로 견준다.',
+        elder: '흰 칸두라에 지팡이. 염주를 한 알씩 넘기며 바다 쪽을 본다.',
+        worker: '주황 조끼에 챙 넓은 모자, 목에 젖은 수건. 점심 그늘을 찾는 중이다.',
+        bouncer: '검은 정장에 이어피스. 문 앞에서 사람의 신발부터 본다.',
+        rider: '배달 오토바이 뒤 상자에 얼음 봉지가 비친다. 헬멧 속이 사우나다.',
+        vendor: '카락 차이를 나르는 쟁반. 작은 종이컵 열두 개가 한 번도 흔들리지 않는다.',
+      },
+    },
   },
   th: {
     bkk: {
@@ -203,6 +221,23 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
         vendor: 'ข้างรถเข็นอาหาร หยิบกระดาษเช็ดปากให้เร็วมาก',
       },
     },
+    dubai: {
+      talk: ['คนที่เกิดที่นี่มีแค่หนึ่งในสิบ ที่เหลือมาจากที่อื่นทั้งนั้น', 'หน้าร้อนกลางวันไม่มีใครออกข้างนอก เดินในห้าง กินในห้าง ออกกำลังในห้าง', 'มารีนาของจริงคือตอนเย็น พระอาทิตย์ตกทุกคนก็ออกมา', 'รถไฟฟ้าเย็นกว่าแท็กซี่ ตู้สีทองแพง อย่าขึ้น', 'ที่สาธารณะอย่าแนบชิดกันเกินไป คนที่นี่สุภาพ', 'น้ำจากตู้น้ำเย็นหน้ามัสยิดฟรี ดื่มได้เลย', 'ลองไปซาฟารีทะเลทรายสิ รถไถลบนเนินทรายเหมือนรถไฟเหาะ', 'วันศุกร์ทุกคนกินข้าวเที่ยงช้า หลังละหมาด', 'ค่าเช่าจ่ายล่วงหน้าทั้งปีด้วยเช็ค นั่นน่ากลัวที่สุด', 'อย่าคุยเรื่องอากาศเลย ร้อน ร้อนมาก ร้อนเกินไป มีแค่นั้น', 'ที่หาดใส่ชุดว่ายน้ำได้ เข้าห้างปิดไหล่กับเข่าหน่อย'],
+      mutter: ['ลมแอร์แรงจะเป็นหวัดแล้ว', 'ที่จอดรถเต็มอีกแล้ว…', 'เดลิเวอรีทำไมมาช้าจัง', 'วันนี้ 52 องศา 52 เลยนะ', 'เงินเดือนออกแล้วซื้อทองเก็บดีไหม', 'ตึกนั่นจะสร้างเสร็จเมื่อไหร่', 'ต้องเก็บผ้าก่อนพายุทรายมา', 'มือถือร้อนจนดับไปเลย', 'กินชวาร์มาสักอันก่อนไป', 'ต่อวีซ่าต้องใช้เอกสารอะไรอีกเนี่ย', 'แวะดูทะเลหน่อยดีกว่า'],
+      tour: ['ช่วยถ่ายรูปให้หน่อยได้ไหม ให้ติดตึกข้างหลังด้วย', 'ที่นี่ร้อนจริง ๆ เหมือนห้องซาวน่า', 'ตลาดทองไปทางนี้ไหม อ้อ อยู่เดียรานี่เอง', 'ว่ากันว่าเกาะเป็นรูปต้นปาล์ม ตรงนี้มองไม่เห็นเลย', 'ขอคืนภาษีที่สนามบินตรงไหน', 'นั่งแท็กซี่น้ำนี่ไปถึงปาล์มไหม'],
+      look: {
+        passer: ['เสื้อแขนสั้นกับแว่นกันแดด ถือกาแฟเย็น เดินเลือกแต่ที่ร่ม', 'ชายกันดูราสีขาวปลิวลม แนบมือถือที่หูพูดภาษาอาหรับเร็ว ๆ', 'ปลายแขนอาบายาสีดำปักดิ้นทอง กลิ่นหอมผ่านไปก่อน'],
+        tourist: ['จมูกไหม้แดดแดงใต้หมวก ถือแอปแผนที่เดินหันหลังให้แดด', 'ถุงช้อปปิ้งสี่ใบในมือเดียว อีกมือถือกล่องอินทผลัม'],
+        office: 'พาดแจ็กเก็ตบาง ๆ ไว้ที่แขน สายบัตรพนักงานติดเหงื่อที่คอ',
+        student: 'คาร์ดิแกนบางทับชุดนักเรียน หน้าเหมือนเพิ่งออกจากห้องแอร์เย็นจัด',
+        auntie: 'ฮิญาบสีสดกับตะกร้า เทียบราคาอินทผลัมในมือถือ',
+        elder: 'กันดูราขาวกับไม้เท้า นับลูกประคำทีละเม็ดพลางมองไปทางทะเล',
+        worker: 'เสื้อกั๊กส้ม หมวกปีกกว้าง ผ้าเปียกพันคอ กำลังหาที่ร่มกินข้าวเที่ยง',
+        bouncer: 'สูทดำกับหูฟัง ยืนหน้าประตูดูรองเท้าคนก่อน',
+        rider: 'กล่องท้ายมอเตอร์ไซค์ส่งของเห็นถุงน้ำแข็งอยู่ข้างใน ในหมวกกันน็อกเป็นซาวน่า',
+        vendor: 'ถาดชาการัค แก้วกระดาษใบเล็กสิบสองใบไม่เคยกระเพื่อม',
+      },
+    },
   },
   en: {
     bkk: {
@@ -288,6 +323,23 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
         bouncer: 'Black puffer, arms folded. Scanning IDs down the line.',
         rider: 'An e-bike delivery rider. The insulated bag bounces on the back.',
         vendor: 'By the food cart. Quick hands with the napkins.',
+      },
+    },
+    dubai: {
+      talk: ['Only one in ten people here was born here. Everyone else came from somewhere.', 'In high summer nobody goes out in the day. We walk in the mall, eat in the mall, work out in the mall.', 'The Marina is really an evening place. When the sun goes down, everyone comes out.', 'The metro is cooler than a taxi. Don\'t ride the gold carriage, it costs more.', 'Don\'t be too touchy in public. People here are reserved.', 'The water cooler outside the mosque is free. Just drink.', 'Try a desert safari. The car sliding down the dunes is a roller coaster.', 'On Fridays everyone has a late lunch. After prayers.', 'Rent is paid a year ahead in cheques. That\'s the scariest part.', 'Don\'t talk about the weather. Hot, very hot, too hot — that\'s it.', 'Swimwear is fine on the beach. Cover shoulders and knees when you go into the mall.'],
+      mutter: ['This AC is going to give me a cold.', 'No parking again...', 'Why is the delivery taking so long.', 'Fifty-two degrees today. Fifty-two.', 'Maybe I\'ll buy some gold when the salary comes in.', 'When are they going to finish that tower.', 'Have to get the washing in before the sandstorm.', 'Ugh, the phone got so hot it shut off.', 'Just one shawarma and then go.', 'What other paper do they want for the visa renewal.', 'Let me go look at the sea for a bit.'],
+      tour: ['Could you take a photo? With all the towers behind.', 'It\'s really hot here. Like a bathhouse.', 'Is the gold souk this way? Oh, it\'s in Deira.', 'They said the island is shaped like a palm tree. You can\'t see it from here.', 'Where at the airport do you get the VAT back?', 'Does this water taxi go to the Palm?'],
+      look: {
+        passer: ['Short sleeves, sunglasses, an iced coffee in hand. Picks only the shade.', 'The hem of a white kandura lifts in the wind. Phone to the ear, rapid Arabic.', 'Gold thread embroidered at the cuffs of a black abaya. The perfume goes past first.'],
+        tourist: ['A sunburnt red nose under the hat. Map app open, walking only with the sun at the back.', 'Four shopping bags in one hand, a box of dates in the other.'],
+        office: 'A thin suit jacket over one arm. The lanyard is stuck to the neck with sweat.',
+        student: 'A thin cardigan over the school uniform. The face of someone just out of a freezing classroom.',
+        auntie: 'A bright hijab and a shopping basket. Comparing date prices on her phone.',
+        elder: 'A white kandura and a cane. Counting prayer beads one by one, looking out to sea.',
+        worker: 'Orange vest, wide hat, a wet towel round the neck. Looking for shade to eat lunch.',
+        bouncer: 'Black suit and an earpiece. At the door he looks at people\'s shoes first.',
+        rider: 'A bag of ice shows through the box on the back of the delivery bike. Inside the helmet is a sauna.',
+        vendor: 'A tray of karak chai. Twelve little paper cups and not one ever wobbles.',
       },
     },
   },

@@ -7,12 +7,13 @@
  * 113차 홍콩은 들르는 도시 — 누구의 모국도 아니다 (모두 외국인: 입국 수수료는 내고, 부가세가 없어 돌려받을 것도 없다).
  * 164차 파리: 프랑스의 모국 (부가세 20% — 외국인은 떠날 때 돌려받는다).
  * 187차 뉴욕: 미국의 모국 (판매세 8.875%는 관광객에게 돌려주지 않는다 — 돌려받을 것 없음).
+ * 230차 두바이: 아랍에미리트의 모국 (부가세 5% — 관광객은 떠날 때 그 87%를 돌려받는다 · REFUND_SHARE).
  */
 import type { Lang } from './i18n.ts';
 
-export type City = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc';
+export type City = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai';
 /** 177차: 게임에 있는 도시 — 처음 태어날 곳 · 환생할 곳의 후보가 모두 여기서 나온다. 새 도시를 만들면 여기에 넣는다 (이름은 i18n regions) */
-export const CITIES: City[] = ['bkk', 'seoul', 'hk', 'paris', 'nyc']; // 187차 뉴욕
+export const CITIES: City[] = ['bkk', 'seoul', 'hk', 'paris', 'nyc', 'dubai']; // 187차 뉴욕 · 230차 두바이
 export interface Nation { id: string; home?: City; name: Record<Lang, string> }
 
 export const NATIONS: Nation[] = [
@@ -35,6 +36,7 @@ export const NATIONS: Nation[] = [
   { id: 'de', name: { ko: '독일', th: 'เยอรมนี', en: 'Germany' } },
   { id: 'ru', name: { ko: '러시아', th: 'รัสเซีย', en: 'Russia' } },
   { id: 'au', name: { ko: '호주', th: 'ออสเตรเลีย', en: 'Australia' } },
+  { id: 'ae', home: 'dubai', name: { ko: '아랍에미리트', th: 'สหรัฐอาหรับเอมิเรตส์', en: 'United Arab Emirates' } }, // 230차 모국 = 두바이
 ];
 
 /** 외국인 일당 = 일당 × 0.9 (취업 허가 수수료 10%) */
@@ -44,7 +46,9 @@ export const FOREIGN_INTEREST = 0.5;
 /** 외국인 입국 수수료 (바트 셈 — 서울이면 원으로 보인다) */
 export const VISA_FEE = 500;
 /** 떠날 때 돌려받는 부가세 (그 도시에서 산 물건 값의 몫) — 113차 홍콩은 부가세가 없다 (돌려받을 것도 없다) */
-export const VAT_RATE: Record<City, number> = { bkk: 0.07, seoul: 0.1, hk: 0, paris: 0.2, nyc: 0 }; // 164차 파리 20% · 187차 뉴욕은 판매세를 돌려주지 않는다
+export const VAT_RATE: Record<City, number> = { bkk: 0.07, seoul: 0.1, hk: 0, paris: 0.2, nyc: 0, dubai: 0.05 };
+/** 230차: 돌려받는 몫 — 아랍에미리트는 낸 부가세의 87% (환급 대행 수수료 13%) */
+export const REFUND_SHARE: Partial<Record<City, number>> = { dubai: 0.87 }; // 164차 파리 20% · 187차 뉴욕은 판매세를 돌려주지 않는다
 
 export const nationById = (id: string | undefined) => NATIONS.find((n) => n.id === id);
 export const nationName = (id: string | undefined, l: Lang) => nationById(id)?.name[l] ?? '';
@@ -60,7 +64,7 @@ export function deviceNation(): string {
     const base = l.slice(0, 2);
     if (base === 'en') { if (reg === 'gb') return 'gb'; if (reg === 'au') return 'au'; if (reg === 'in') return 'in'; if (reg === 'ph') return 'ph'; if (reg === 'my') return 'my'; return 'us'; }
     if (base === 'zh') return reg === 'tw' || l.includes('hant') ? 'tw' : 'cn';
-    const m: Record<string, string> = { ko: 'kr', th: 'th', ja: 'jp', vi: 'vn', my: 'mm', lo: 'la', km: 'kh', ms: 'my', fil: 'ph', tl: 'ph', id: 'id', hi: 'in', fr: 'fr', de: 'de', ru: 'ru' };
+    const m: Record<string, string> = { ko: 'kr', th: 'th', ja: 'jp', vi: 'vn', my: 'mm', lo: 'la', km: 'kh', ms: 'my', fil: 'ph', tl: 'ph', id: 'id', hi: 'in', fr: 'fr', de: 'de', ru: 'ru', ar: 'ae' }; // 230차 아랍어 기기 → 아랍에미리트
     if (m[base]) return m[base];
     if (l.startsWith('fil')) return 'ph';
   }
