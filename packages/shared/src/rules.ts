@@ -442,8 +442,8 @@ export const XP_PER_HP = 0.044;
 export function mobXp(hp: number, f: number): number { return Math.max(1, Math.round(Math.max(0, hp) * XP_PER_HP * (1 + 0.06 * (Math.max(1, f) - 1)))); }
 /** 그 층에 맞는 영격이 사냥으로 버는 시간당 경험치 — 필드 보스 · 습격처럼 '몇 분어치'로 주는 몫 */
 export function floorXph(f: number): number { const k = Math.max(1, Math.round(f)); return k <= FLOOR_XPH.length ? FLOOR_XPH[k - 1] : FLOOR_XPH[FLOOR_XPH.length - 1] * deepGrowth(k) / deepGrowth(FLOOR_XPH.length); }
-/** 파티로 잡으면 한 사람당 경험치 +10% (나 말고 한 명마다 · 셋까지) — 나눠 받아도 덜 줄어든다 */
-export function partyXpMul(n: number): number { return 1 + 0.1 * Math.max(0, Math.min(3, n) - 1); }
+/** 파티로 잡으면 한 사람당 경험치 +10% (나 말고 한 명마다 · 229차 넷까지) — 나눠 받아도 덜 줄어든다 */
+export function partyXpMul(n: number): number { return 1 + 0.1 * Math.max(0, Math.min(4, n) - 1); } // 229차: 결속 넷까지
 
 /** 육격(몸의 격): 현실의 살아 있는 몸에만. 상한은 없지만 아주 느리다 — 육격 10에 닿는 시간 = 영격 100에 닿는 시간 */
 export function bodyNeed(lv: number): number { const k = Math.max(1, Math.floor(lv)); return k <= BODY_NEED.length ? BODY_NEED[k - 1] : Math.round(BODY_NEED[BODY_NEED.length - 1] * Math.pow(1.01, k - BODY_NEED.length)); }

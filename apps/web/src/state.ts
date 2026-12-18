@@ -71,6 +71,8 @@ export interface Save {
   /** 219차: 특가 전화까지 거리에서 보낸 초 */
   dealS?: number;
   /** 228차 후속: 특가 전화를 건 날 (현실 · 지옥 따로 — 하루에 한 번까지) */
+  /** 229차 결속의 부활 장소 (pid = 결속 번호 · 해방 결속은 'lib:결사번호') — 마지막에 정한 것 */
+  bondRs?: { pid: string; by: string; name: string; z: string; f: number; kind: 'a' | 'c'; k: number; i: number; j: number; at: number };
   dealDay?: { real?: string; hell?: string };
   /** 216차 열병: 걸린 때 (3분 동안 체력이 천천히 깎이고, 그 뒤엔 나을 때까지 피로가 1.5배) · 중독: 오염된 물을 마신 때 (1분) */
   ill216?: { at: number }; poison?: { at: number };

@@ -89,6 +89,8 @@ const W167_O = new Set(['vauban', 'sandbag', 'policevan']);
 const SCORCH_KINDS = new Set(['carburnt', 'carflip', 'dumpfire', 'scootpile', 'barricade']);
 /** 167차: 거울(방장 · 서버의 몹)을 얼마나 늦게 이어 그리나 — 소식 간격 0.2초 + 흔들림 여유 */
 const MIRROR_LAG = 0.36;
+/** 229차 불순세력: 같은 채널 같은 층 들판의 같은 결사원(권속 포함)이 이만큼이면 단속 (넷까지는 함께 다닐 수 있다 — 서버 CELL_MIN 과 같게) */
+export const CELL_MIN = 5;
 const cityOfZone = (z: { city?: string } | null | undefined): 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' => (z?.city === 'seoul' ? 'seoul' : z?.city === 'hk' ? 'hk' : z?.city === 'paris' ? 'paris' : z?.city === 'nyc' ? 'nyc' : 'bkk');
 import { bangkokClock, nightFactor, seasonDate, gameClock } from './clock.ts';
 import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cuisineOf, storeOf, kindOf as bKindOf, mainPoi, signName, signNameZh2, type Poi, type StoreKind } from './names.ts';
@@ -286,6 +288,7 @@ import { HANG164 } from './temple164.ts'; // 164차 천장에 매단 향 · 등
 import { locustOn } from './locust164.ts'; // 164차 사막메뚜기 (하루 한 번 30분)
 import { X164b } from './i164.ts';
 import { X165 } from './i165.ts';
+import { X229 } from './i229.ts';
 import { foeCritChance, healRoll, HEAL_GOOD, HEAL_WEAK, pickEventMin, pickEventSec, carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, toHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats, armored, mobArmor, mobXp, floorXph, pelletsAt, GUN_PVP, GUN_PVP_CAP, THROW_DMG, THROW_RAD, MATCH_MISFIRE } from '../../../packages/shared/src/rules.ts';
 
 /** 61차 후속: 빛 효과 단순하게 (슬림젯 등 일부 브라우저에서 가산 혼합 · 화면 필터가 화면을 하얗게 번쩍이게 할 때) */
@@ -293,13 +296,12 @@ import { foeCritChance, healRoll, HEAL_GOOD, HEAL_WEAK, pickEventMin, pickEventS
 const DEV_MONTH = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('month')) || 0 : 0;
 let GFX_COMPAT = false;
 export function setGfxCompat(v: boolean) { GFX_COMPAT = v; }
-/** 200차: 쌍둥이가 집 안에 있는가 — 밤(게임 시각 21~7시)엔 늘 집, 낮엔 10분 토막마다 열에 셋쯤 (섬과 쌍둥이네 오두막이 같은 답을 쓴다) */
+/** 200차 · 229차: 쌍둥이가 집 안에 있는가 — 3분 토막마다 반반 (같은 쪽이 이어지기도 해서 몇 분 있다 들어가거나 나온다 · 섬과 쌍둥이네 오두막이 같은 답을 쓴다) */
 export function twinsAtHome(now = Date.now()) {
-  const h = gameClock(now).h;
-  if (h >= 21 || h < 7) return true;
-  const slot = Math.floor(now / 600_000); let x = Math.imul(slot ^ 0x9e3779b9, 2654435761) >>> 0; x ^= x >>> 15;
-  return x % 10 < 3;
+  const slot = Math.floor(now / TWIN_SLOT_MS); let x = Math.imul(slot ^ 0x9e3779b9, 2654435761) >>> 0; x ^= x >>> 15; x = Math.imul(x, 0x85ebca6b) >>> 0; x ^= x >>> 13;
+  return (x & 1) === 1;
 }
+const TWIN_SLOT_MS = 180_000;
 export function gfxCompat() { return GFX_COMPAT; }
 /**
  * 61차 후속: 처음 한 번, 이 기기 그래픽이 '빛'을 제대로 그리는지 작은 그림으로 시험한다.
@@ -577,6 +579,8 @@ interface Walker {
   choir?: boolean; // 46차 예배 때 벽가에 선 천사
   worship?: boolean; // 46차 천국 성소에 앉은 영혼
   twin?: 'boy' | 'girl'; // 46차 구름 위 옆집 쌍둥이
+  /** 229차: 집으로 들어가거나 나가는 길 (문 칸 · 남은 초) */
+  twinGo?: { i: number; j: number; t: number };
   /** 51차: 혼잣말 묶음 (t().mutter의 열쇠) — 지붕 빌딩의 센터장 · 직원 · 징벌국 · 민원인 · 승강기 경비 · 거니는 염소대왕 */
   mut?: string;
   /** 52차: 이 사람만 하는 혼잣말 (같은 무리의 줄을 나눠 가진 번호 — 두 사람이 같은 말을 하지 않게) · 이름표 · 순찰 범위 */
@@ -8826,6 +8830,13 @@ export class WorldScene {
   /** 쌍둥이: 내 오두막 둘레를 쫓아다니며 장난 · 가끔 내게 달려와 한마디 */
   private thinkTwin(w: Walker, moving: boolean, dt: number) {
     const p = this.player;
+    if (w.twinGo) { // 229차: 집으로 들어가거나(섬) 밖으로 나가는(오두막) 길 — 문에 닿거나 20초가 지나면 사라진다
+      w.twinGo.t -= dt;
+      const d = Math.hypot(w.twinGo.i + 0.5 - w.x, w.twinGo.j + 0.5 - w.y);
+      if (d < 0.9 || w.twinGo.t <= 0) { this.removeWalker(w); return; }
+      if (!moving) { const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), w.twinGo.i, w.twinGo.j); if (path?.length) w.path = path; else w.twinGo.t = Math.min(w.twinGo.t, 0.6); }
+      return;
+    }
     if (this.twinMonoUntil > performance.now()) return; // 128차: 둘이 번갈아 혼잣말하는 동안
     if (!w.bubble && Math.random() < dt * 0.05) { const b = [...t().twinBark, ...X200[lang()].twinBark2], sib = this.player.look.sex === 'f' ? '누나' : '형아'; this.bubble(w, b[Math.floor(Math.random() * b.length)].replaceAll('{sib}', sib)); } // 200차 말 더
     // 47차: 둘이 술래잡기하며 뛰어논다 — 오빠(업이)가 먼저 술래, 잡으면 술래가 바뀐다. 가끔 내게 달려온다
@@ -8861,6 +8872,33 @@ export class WorldScene {
     const ti = near ? Math.floor(p.x + (Math.random() - 0.5) * 3) : 2 + Math.floor(Math.random() * 7), tj = near ? Math.floor(p.y + 1 + Math.random() * 1.5) : 5 + Math.floor(Math.random() * 5);
     const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), ti, tj);
     if (path) w.path = path;
+  }
+  /**
+   * 229차: 쌍둥이가 몇 분마다 집에 들어가고 나온다 (twinsAtHome 이 바뀌면) — 섬에서는 쌍둥이네 오두막 문으로 들어가 사라지고 · 문에서 뛰어나온다.
+   * 쌍둥이네 오두막 안에서는 거꾸로 (나가는 문으로). 놀이 · 혼잣말 중에는 기다린다
+   */
+  private twinMoveT = 2;
+  private twinMoveTick(dt: number) {
+    const info = this.zone.interior;
+    if (!info || (info.kind !== 'cloudisle' && info.kind !== 'thome')) return;
+    if ((this.twinMoveT -= dt) > 0) return;
+    this.twinMoveT = 1.5;
+    if (this.play || this.twinMonoUntil > performance.now()) return;
+    const isle = info.kind === 'cloudisle', want = isle ? !twinsAtHome() : twinsAtHome();
+    const door = isle ? this.hutDoorOf('twins') : { i: info.exit.i, j: info.exit.j - 1 };
+    if (!door) return;
+    const tw = this.walkers.filter((x) => x.twin), sib = this.player.look.sex === 'f' ? '누나' : '형아', X = X229[lang()];
+    if (want && !tw.length) {
+      if (isle) this.spawnTwins(door.i, door.j, Math.min(this.zone.W - 2, door.i + 1), door.j);
+      else { this.spawnTwins(door.i, door.j, Math.max(1, door.i - 1), door.j); for (const x of this.walkers.filter((q) => q.twin)) { x.tagNear = 1e9; x.speed = 1.1; } }
+      const a = this.walkers.find((q) => q.twin === (Math.random() < 0.5 ? 'boy' : 'girl'));
+      if (a) { a.wait = 0.4; this.bubble(a, X.twinGoOut[Math.floor(Math.random() * X.twinGoOut.length)].replaceAll('{sib}', sib)); }
+      return;
+    }
+    if (!want && tw.length && !tw.some((x) => x.twinGo)) {
+      const line = X.twinGoIn[Math.floor(Math.random() * X.twinGoIn.length)].replaceAll('{sib}', sib);
+      tw.forEach((x, k) => { x.twinGo = { i: door.i, j: door.j, t: 20 }; x.path = []; x.wait = 0; x.tagNear = 0; x.speed = 1.7; if (k === 0) this.bubble(x, line); });
+    }
   }
   /** 오두막 문 앞에 서면 (내 집 · 쌍둥이네) */
   private hutAt = '';
@@ -15486,16 +15524,23 @@ export class WorldScene {
     for (const m of this.walkers.slice()) if (m.raider && (m.down <= 0 || m.reviveUp)) this.removeWalker(m); // 5분이 지나도 남은 것은 재가 되어 흩어진다
     this.hooks.notice(t().raidOver);
     const f = this.zone.hell?.floor ?? 4;
-    let total = 0; for (const v of this.raidDmg.values()) total += v;
+    const keep = [...this.raidDmg.entries()].filter(([id]) => this.raidDefender(id)); // 229차: 끝날 때 마을 둘레에 있는 사람만 (마을 밖에 나가 있으면 보상이 없다)
+    let total = 0; for (const [, v] of keep) total += v;
+    this.raidDmg.clear();
     if (total <= 0) return;
     const pool = f * 600; // 4층 2,400닢 · 9층 5,400닢 (떨군 노전은 따로)
-    const list = [...this.raidDmg.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12);
+    const list = keep.sort((a, b) => b[1] - a[1]).slice(0, 12);
     for (const [id, d] of list) {
       const share = d / total, cash = Math.max(50, Math.round(pool * share));
       if (id === this.meId()) this.raidReward(cash, f * 4, share);
       else if (this.netRole === 'host') this.mobOut?.event?.({ e: 'lr', to: id, c: cash, m: f * 4, s: share });
     }
     this.raidDmg.clear();
+  }
+  /** 229차: 결계 습격을 막는 자리에 있는가 — 마을(결계) 둘레 10칸 안 (나 · 방 안의 다른 사람) */
+  private raidDefender(id: string) {
+    const w = id === this.meId() ? this.player : this.walkers.find((x) => x.kind === 'remote' && x.rid === id);
+    return !!w && this.nearRest(w.x, w.y, 10);
   }
   private raidReward(cash: number, mult: number, share: number) {
     if (this.dead) return;
@@ -16899,7 +16944,7 @@ export class WorldScene {
     if (amt <= 0 || to.mirror) return;
     const m = (to.dmgBy ??= new Map());
     m.set(who, (m.get(who) ?? 0) + amt);
-    if (to.raider && who !== 'npc' && this.raidOn) this.raidDmg.set(who, (this.raidDmg.get(who) ?? 0) + amt);
+    if (to.raider && who !== 'npc' && this.raidOn && this.raidDefender(who)) this.raidDmg.set(who, (this.raidDmg.get(who) ?? 0) + amt); // 229차: 마을 둘레에서 친 몫만
   }
   /** 기여한 사람들 (많이 준 순서 · 열둘까지) — f = 전체 피해(경비병 몫 포함) 가운데 그 사람의 몫 */
   private sharesOf(w: Walker, by: Walker): { id: string; f: number }[] {
@@ -20689,7 +20734,7 @@ export class WorldScene {
       const hitter = src ?? by, dx = w.x - hitter.x, dy = w.y - hitter.y, d = Math.hypot(dx, dy) || 1;
       // 46차 후속: 쓰러지는 모습을 무작위로 — 가까이(0.5칸) · 중간(1.3칸) · 멀리(2.6칸, 높이 솟아 크게 돈다) · 두 동강(지옥 괴물만, 현실엔 없다)
       // 큰 몸(층주 · 필드 보스 · 염소)과 나 자신은 예전처럼 조금만. 남이 쓰러뜨린 것은 조금 덜 날아간다
-      const canSplit = !!(this.zone.hell && w.mdef && !w.mdef.boss && !w.judge && !w.fb && !w.mirror && !(w.mdef.revive && !w.revived));
+      const canSplit = !!(this.zone.hell && w.mdef && !w.mdef.boss && !w.judge && !w.fb && !(w.mdef.revive && !w.revived)); // 229차: 서버 몹(거울)도 — 지옥 들판을 서버가 굴리면서부터 두 동강이 사라졌다 (거울은 서버가 쓰러뜨렸다고 알린 뒤에만 여기로 온다)
       const r = Math.random();
       const style: NonNullable<Walker['deathStyle']> = heavy || w.isPlayer ? 'near' : canSplit ? (r < 0.22 ? 'near' : r < 0.5 ? 'mid' : r < 0.72 ? 'far' : 'split') : r < 0.33 ? 'near' : r < 0.72 ? 'mid' : 'far';
       w.deathStyle = style;
@@ -22623,7 +22668,7 @@ export class WorldScene {
   private partyN = 1;
   private weekF: number[] = [];
   setForge(f: Partial<Record<ForgeKey, number>>) { this.forge = { ...f }; }
-  setPack(n: number) { this.partyN = Math.max(1, Math.min(3, Math.round(n))); } // 파티는 셋까지
+  setPack(n: number) { this.partyN = Math.max(1, Math.min(4, Math.round(n))); } // 229차: 결속은 넷까지
   setWeek(f: number[]) { this.weekF = f.slice(); }
   forgeT(k: ForgeKey): number { return this.forge[k] ?? 0; }
   // ───────── 218차 던지는 것 · 총소리 ─────────
@@ -22820,20 +22865,22 @@ export class WorldScene {
     if (high) this.hooks.wanted?.('boss');
     else if (!duel && this.walkers.some((g) => g.gdef && !g.staffGuard && !g.insp && g.down <= 0 && Math.hypot(g.x - p.x, g.y - p.y) <= 12)) this.hooks.wanted?.('guard');
   }
-  /** 228차 해방 결사 단속: 들판에서 같은 결사원 셋 넘게(나까지 넷) 곁에 두고 싸우거나, 해방 결속 넷이 함께 다니면 서버에 알린다 (8초에 한 번 · 서버가 인원 · 간격을 다시 본다) */
+  /**
+   * 228차 해방 결사 단속 · 229차 다시: 같은 채널 같은 층의 들판에 같은 결사원(나 포함)과 그들의 권속이 다섯 넘게 있으면 서버에 알린다 —
+   * 서로 멀리 떨어져 있어도 (마을 · 비전투 구역에 있는 사람과 그 권속은 빼고). 8초에 한 번 · 서버가 사람 · 자리를 다시 본다
+   */
   private cellAt = -99;
   private cellCheck() {
     if (!this.srvMobs || !this.zone.hell || this.zone.interior || this.zone.hell.nave || this.dead) return;
     const ci = this.hooks.cellInfo?.(); if (!ci) return;
     const p = this.player;
     if (this.inRest(p.x, p.y) || this.time - this.cellAt < 8) return;
-    const near = this.walkers.filter((w) => w.kind === 'remote' && !!w.rid && w.rinfo?.gid === ci.gid && w.down <= 0 && Math.hypot(w.x - p.x, w.y - p.y) < 16);
-    if (near.length < 3) return;
-    const bound = ci.meBound ? near.filter((w) => ci.bound(w.rid!)) : [];
-    const fighting = this.combatT < 6, useB = bound.length >= 3;
-    if (!fighting && !useB) return;
+    const mates = this.walkers.filter((w) => w.kind === 'remote' && !!w.rid && w.rinfo?.gid === ci.gid && w.down <= 0 && !this.inRest(w.x, w.y));
+    const mine = this.mercWalker();
+    const fams = (mine && mine.down <= 0 ? 1 : 0) + mates.filter((w) => { const f = this.rmercOf(w.rid!); return !!f && f.down <= 0; }).length;
+    if (1 + mates.length + fams < CELL_MIN) return;
     this.cellAt = this.time;
-    this.mobOut?.srv?.('sv', { a: 'cell', ids: (fighting ? near : bound).map((w) => w.rid), ...(useB ? { b: 1 } : {}) });
+    this.mobOut?.srv?.('sv', { a: 'cell', ids: mates.map((w) => w.rid), f: fams });
   }
   /** 1초마다: 소란도가 내린다 · 서버에 알린다 · (서버가 없는 방) 수배된 나를 경비병이 덮친다 */
   private lawTick(dt: number) {
@@ -23605,6 +23652,7 @@ export class WorldScene {
     this.resumeFight();
     this.holdSeat(); // 46차 예배 자리
     this.checkHutDoor(); // 46차 구름 위 오두막 문
+    this.twinMoveTick(dt); // 229차 쌍둥이가 몇 분마다 집에 들어가고 나온다
     this.panicTick(dt); // 201차 필드 보스 · 무기 싸움에 행인이 비명을 지르며 달아난다
     this.checkSkyLift(); this.checkScope(); // 90차 지붕 빌딩 승강기 · 전망대 망원경
     this.checkRooftop(dt); // 158차 옥상 전망대 망원경 · 난간
@@ -23746,7 +23794,7 @@ export class WorldScene {
       return;
     }
     if (w.vend === 'succubus' && !w.bubble && Math.random() < dt * 0.16 && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 9) { const S = succLines(this.zone.hell?.floor ?? 1, lang(), t().succubus); const pool = Math.random() < 0.55 ? t().succIdle : S.call; this.bubble(w, pool[Math.floor(Math.random() * pool.length)]); } // 22차: 서큐버스가 부른다 · 50차: 더 자주, 층과 상관없는 말도
-    if ((w.kind === 'soul' && !w.dara && !w.prince && !w.flock && !w.runUp) || w.kind === 'vendor' || (w.kind === 'elder' && !w.kwonsa)) { /* 212차: 문으로 가는 영혼(flock)은 아래에서 — 여기서 먼저 돌아가 문 앞에 뭉쳐 서 있던 것 */ if (!w.still && !moving && w.target === null && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 3) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); return; }
+    if ((w.kind === 'soul' && !w.dara && !w.prince && !w.flock && !w.runUp && !w.twin) || w.kind === 'vendor' || (w.kind === 'elder' && !w.kwonsa)) { /* 212차: 문으로 가는 영혼(flock)은 아래에서 — 여기서 먼저 돌아가 문 앞에 뭉쳐 서 있던 것 */ if (!w.still && !moving && w.target === null && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 3) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); return; }
     if (w.kind === 'fighter') { this.thinkFighter(w, moving, dt); return; }
     if (w.kind === 'marionette') { this.thinkMarionette(w, moving, dt); return; }
     if (w.taxi) return;

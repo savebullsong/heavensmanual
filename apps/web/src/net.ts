@@ -311,6 +311,8 @@ export const guildDecide = (username: string, ok: boolean) => guildCall('hm_guil
 export const guildKick = (username: string) => guildCall('hm_guild_kick', { p_username: username });
 export const guildRole = (username: string, role: GuildRole) => guildCall('hm_guild_role', { p_username: username, p_role: role });
 export const guildLeave = () => guildCall('hm_guild_leave', {});
+/** 229차: 결사를 해체한다 (수장만 · 결사원 · 대화 · 초대 · 신청이 함께 사라진다) — 함수가 없으면(DB 적용 전) 'net' */
+export const guildDisband = () => guildCall('hm_guild_disband', {});
 export const guildNotice = (text: string) => guildCall('hm_guild_notice', { p_text: text });
 export async function guildMine(): Promise<GuildMine | null> {
   const a = account(); if (!a) return null;

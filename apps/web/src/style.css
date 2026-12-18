@@ -2865,6 +2865,9 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .bond-acts { display: flex; gap: 6px; justify-content: flex-end; margin: 8px 2px 2px; }
 .bond-acts .g-mini.on { background: rgba(127, 169, 207, 0.25); border-color: #7fa9cf; }
 .bond-full { margin: 8px 4px 2px; font-size: 12px; line-height: 1.5; color: #f0b8a8; }
+/* 229차 결속의 부활 장소 한 줄 (계약 관리 · 해방 결속) */
+.bond-rs { margin: 10px 4px 4px; padding: 6px 9px; font-size: 12px; line-height: 1.5; color: #b9ad96; border-left: 2px solid rgba(169, 207, 240, 0.22); }
+.bond-rs.on { color: #ecd9a6; border-left-color: rgba(236, 200, 120, 0.7); }
 .feed-line.bond b { color: #a9cff0; }
 .feed-line.wh { color: #f3c6ee; background: rgba(36, 14, 34, 0.5); }
 .feed-line.wh.evil { color: rgba(255, 200, 186, 0.96); background: rgba(40, 12, 10, 0.5); }

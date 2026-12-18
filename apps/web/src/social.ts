@@ -1,5 +1,5 @@
 // 69차 파티 · 거래 — 같은 구역 사람끼리 (같은 실시간 방으로 말을 주고받는다)
-// 파티: 사람을 눌러 '파티 신청' → 받아들이면 함께. 세 명까지. 누가 돈을 주우면 곁에 있는 파티원과 똑같이 나누고,
+// 파티: 사람을 눌러 '파티 신청' → 받아들이면 함께. 229차 네 명까지 (권속 포함). 누가 돈을 주우면 곁에 있는 파티원과 똑같이 나누고,
 //       괴물이 떨군 물건을 주우면 주사위(1~100)로 임자를 정한다. 구역을 옮겨도 파티는 남지만, 나눔은 같은 구역에 있을 때만.
 // 거래: '거래 신청' → 받아들이면 둘 다 거래 창. 줄 물건 · 돈을 올리고 둘 다 '확인'하면 바뀐다
 //       (아이디가 앞선 쪽이 먼저 확인 → 상대가 받고 → 처음 쪽이 마저 — 한쪽만 바뀌는 일이 없게)
@@ -52,6 +52,8 @@ export interface SocialCtx {
   /** 213차 같은 방의 파티원이 14층 배급 창에 반쪽빵을 돌려주었다 (until = 사다리가 다시 올라가는 때) */
   rationOpen?(until: number, name: string): void;
 }
+/** 229차: 결속은 넷까지 (권속도 한 자리 — 사람이 넷에 못 미치면 남는 자리에 권속이 선다) */
+export const BOND_MAX = 4;
 export interface Party { id: string; leader: string; members: { id: string; name: string }[] }
 /** 228차 후속 해방 결속: 결사원 가운데 결속한 이들 (main 이 명단을 준다) — 일반 결속이 없을 때 전리품 나눔 · 곁의 동료 셈에 쓴다 */
 let libParty: (() => Party | null) | null = null;
@@ -71,7 +73,7 @@ function partyLoad(): Party | null {
     if (!v?.party || !Array.isArray(v.party.members) || Date.now() - (v.at ?? 0) > PARTY_KEEP_MS) return null;
     const me = ctx?.me() ?? '';
     if (!me || v.me !== me || !v.party.members.some((m) => m.id === me)) return null; // 다른 계정 · 손님 번호가 바뀌었으면 버린다
-    return { id: String(v.party.id), leader: String(v.party.leader), members: v.party.members.slice(0, 3).map((m) => ({ id: String(m.id), name: String(m.name ?? '').slice(0, 24) })) };
+    return { id: String(v.party.id), leader: String(v.party.leader), members: v.party.members.slice(0, BOND_MAX).map((m) => ({ id: String(m.id), name: String(m.name ?? '').slice(0, 24) })) };
   } catch { return null; }
 }
 function setParty(p: Party | null) {
@@ -100,7 +102,7 @@ export function setLootReq(f: (from: string, id: number) => void) {
 }
 export function partyNow() { return party; }
 /** 217차 파티 경험치: 곁(같은 구역 · 화면 가까이)에 있는 파티원 수 — 나를 넣어서 (파티가 없으면 1) */
-export function partyHere(): number { const pt = lootParty(); if (!ctx || !pt) return 1; const me = ctx.me(); return Math.min(3, Math.max(1, pt.members.filter((m) => m.id === me || (ctx!.near ? ctx!.near(m.id) : ctx!.present(m.id))).length)); } // 228차 후속: 해방 결속도 · 셋까지 (무리 사냥 · 경험치 덤은 일반 결속의 최대와 같게)
+export function partyHere(): number { const pt = lootParty(); if (!ctx || !pt) return 1; const me = ctx.me(); return Math.min(BOND_MAX, Math.max(1, pt.members.filter((m) => m.id === me || (ctx!.near ? ctx!.near(m.id) : ctx!.present(m.id))).length)); } // 228차 후속: 해방 결속도 · 셋까지 (무리 사냥 · 경험치 덤은 일반 결속의 최대와 같게)
 /** 213차: 14층 배급 창에 반쪽빵을 돌려주었다 — 같은 방의 파티원에게도 사다리를 (언제까지) */
 export function partyRation(until: number) { if (party && party.members.length > 1 && ctx) net.sendParty({ k: 'ration', pid: party.id, until, name: ctx.myName() }); }
 
@@ -125,7 +127,7 @@ function ask(text: string, yes: () => void, no: () => void) {
 export function partyInvite(id: string, name: string) {
   if (!ctx) return;
   const L = ctx.L();
-  if (party && party.members.length >= 3) { ctx.toast(L.partyFull); return; }
+  if (party && party.members.length >= BOND_MAX) { ctx.toast(L.partyFull); return; }
   if (party?.members.some((m) => m.id === id)) return;
   { const why = ctx.comradeBlock?.(id); if (why) { ctx.toast(why, 'evil'); return; } } // 228차
   net.sendParty({ k: 'ask', to: id, name: ctx.myName(), pid: party?.id ?? '' });
@@ -173,7 +175,7 @@ function onParty(p: Record<string, unknown>) {
         const r = p.party as Party | undefined;
         if (party.members.some((m) => m.id === from) && r && Array.isArray(r.members) && r.members.some((m) => m?.id === me)) {
           const add = r.members.filter((m) => m && typeof m.id === 'string' && !party!.members.some((x) => x.id === m.id));
-          if (add.length && party.members.length + add.length <= 3) { for (const m of add) party.members.push({ id: String(m.id), name: String(m.name ?? '').slice(0, 24) }); partySave(); renderChip(); }
+          if (add.length && party.members.length + add.length <= BOND_MAX) { for (const m of add) party.members.push({ id: String(m.id), name: String(m.name ?? '').slice(0, 24) }); partySave(); renderChip(); }
         }
         return;
       }
@@ -188,7 +190,7 @@ function onParty(p: Record<string, unknown>) {
       askedTo.delete(from);
       if (!party) setParty({ id: `${me}-${Date.now().toString(36)}`, leader: me, members: [{ id: me, name: ctx.myName() }] });
       if (!party) return;
-      if (party.members.length >= 3) { ctx.toast(L.partyFull); return; }
+      if (party.members.length >= BOND_MAX) { ctx.toast(L.partyFull); return; }
       if (!party.members.some((m) => m.id === from)) party.members.push({ id: from, name });
       broadcastRoster(); renderChip();
       ctx.feed(fill(L.partyJoined, { name }), 'good');
@@ -202,7 +204,7 @@ function onParty(p: Record<string, unknown>) {
       if (mine) {
         const fresh = party?.id !== r.id;
         if (fresh && party) leftAdd(party.id); // 다른 파티로 옮겼다
-        setParty({ id: r.id, leader: String(r.leader), members: r.members.slice(0, 3).map((m) => ({ id: String(m.id), name: String(m.name ?? '').slice(0, 24) })) });
+        setParty({ id: r.id, leader: String(r.leader), members: r.members.slice(0, BOND_MAX).map((m) => ({ id: String(m.id), name: String(m.name ?? '').slice(0, 24) })) });
         renderChip();
         if (fresh) ctx.feed(L.partyYouJoined, 'good');
       } else if (party?.id === r.id) { setParty(null); renderChip(); }
@@ -576,7 +578,17 @@ export function tradePeerGone(id: string) { if (trade && trade.with === id) endT
 
 // ───────── 225차 결속: 방을 넘는 대화 · 서로의 자리 · 부활 장소 (Colyseus 서버가 결속에게만 건넨다) ─────────
 export interface BondMsg { from: string; name: string; t: string; at: number; mine?: boolean }
-export interface BondPos { z: string; f: number; nm?: string; at: number; rs?: { z: string; k: number; i: number; j: number } }
+/** 229차 결속의 부활 장소: 사제에게 말을 걸어 한 사람이 정한다 (by = 정한 사람 · a = 속죄의 회당 k번 건물 · c = 부활 캡슐 i,j · at = 정한 때) — 마지막에 정한 것을 따른다 */
+export interface BondRs { by: string; name: string; z: string; f: number; kind: 'a' | 'c'; k: number; i: number; j: number; at: number }
+/** 229차: 자리 · fm = 곁에 부른 권속(주인의 영격 — 결속의 자리를 셀 때 낮은 쪽부터 물러난다) · dsg = 그 사람이 아는 가장 새 부활 장소 */
+export interface BondPos { z: string; f: number; nm?: string; at: number; fm?: number; dsg?: BondRs }
+/** 받은 부활 장소를 걸러 낸다 (모양이 맞지 않으면 null) */
+export function cleanRs(x: unknown): BondRs | null {
+  const r = x as Partial<Record<keyof BondRs, unknown>> | null;
+  if (!r || typeof r !== 'object' || typeof r.by !== 'string' || typeof r.z !== 'string' || (r.kind !== 'a' && r.kind !== 'c')) return null;
+  const num = (v: unknown, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.floor(Number(v) || 0)));
+  return { by: r.by.slice(0, 60), name: typeof r.name === 'string' ? r.name.replace(/[\u0000-\u001f]/g, '').slice(0, 24) : '', z: r.z.slice(0, 40), f: num(r.f, 0, 200), kind: r.kind, k: num(r.k, 0, 999), i: num(r.i, 0, 999), j: num(r.j, 0, 999), at: Math.max(0, Number(r.at) || 0) };
+}
 const bondLog: BondMsg[] = [];
 let bondUnread = 0;
 const bondPos = new Map<string, BondPos>();
@@ -610,7 +622,7 @@ export function bondSay(text: string): 'ok' | 'room' | 'none' {
   return 'room';
 }
 /** 내 자리를 결속에게 (구역 · 지옥 층 · 속죄의 회당 안이면 그 회당 = 부활 장소) */
-export function bondPosSend(pos: Omit<BondPos, 'at'>) { return bondNow() ? bondDm({ k: 'pos', z: pos.z, f: pos.f, nm: pos.nm ?? '', ...(pos.rs ? { rs: pos.rs } : {}) }) : false; }
+export function bondPosSend(pos: Omit<BondPos, 'at'>) { return bondNow() ? bondDm({ k: 'pos', z: pos.z, f: pos.f, nm: pos.nm ?? '', ...(pos.fm ? { fm: pos.fm } : {}), ...(pos.dsg ? { dsg: pos.dsg } : {}) }) : false; }
 /** net 의 'bd' (방을 넘어 온 결속 말) */
 export function bondIn(from: string, p: Record<string, unknown>) {
   if (!ctx) return;
@@ -620,9 +632,8 @@ export function bondIn(from: string, p: Record<string, unknown>) {
   if (p.k === 'say' && typeof p.t === 'string') { bondHeard(from, name, p.t); return; }
   if (p.k === 'leave') { onParty({ ...p, k: 'leave', pid: party.id, from }); return; }
   if (p.k === 'pos' && typeof p.z === 'string') {
-    const rs0 = p.rs as { z?: unknown; k?: unknown; i?: unknown; j?: unknown } | undefined;
-    const rs = rs0 && typeof rs0.z === 'string' && Number.isInteger(rs0.k) && Number.isFinite(Number(rs0.i)) && Number.isFinite(Number(rs0.j)) ? { z: rs0.z.slice(0, 40), k: Number(rs0.k), i: Number(rs0.i), j: Number(rs0.j) } : undefined;
-    bondPos.set(from, { z: p.z.slice(0, 40), f: Math.max(0, Math.min(200, Math.floor(Number(p.f) || 0))), nm: typeof p.nm === 'string' ? p.nm.replace(/[\u0000-\u001f]/g, '').slice(0, 48) : '', at: Date.now(), ...(rs ? { rs } : {}) });
+    const dsg = cleanRs(p.dsg), fm = Math.max(0, Math.min(9999, Math.floor(Number(p.fm) || 0)));
+    bondPos.set(from, { z: p.z.slice(0, 40), f: Math.max(0, Math.min(200, Math.floor(Number(p.f) || 0))), nm: typeof p.nm === 'string' ? p.nm.replace(/[\u0000-\u001f]/g, '').slice(0, 48) : '', at: Date.now(), ...(fm ? { fm } : {}), ...(dsg ? { dsg } : {}) });
     bondHook?.('pos');
   }
 }

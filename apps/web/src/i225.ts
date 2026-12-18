@@ -18,9 +18,9 @@ export interface T225 {
 export const X225: Record<Lang, T225> = {
   ko: {
     bondBtn: '결속', bondTitle: '결속', tabChat: '대화', tabPact: '계약 관리',
-    pactDesc: '결속계약을 맺은 자들은 지옥에서 동행이 가능하다. 전리품 공유, 불공정한 거래, 절도, 폭력도 상호간에 범죄로 취급되지 않는다. 서로의 위치를 알 수 있다. 단 3인만이 계약이 가능하며 그 이상의 인원을 만들 경우 불순세력으로 규정되고 감찰국과 군단병에 의해서 해체될 것이다. 결속계약이 진행되는 동안 권속의 계약은 발휘되지 않는다. 결속은 1명이 부활장소에 위치한 경우, 다른 인원이 사망하면 그 장소에서 부활한다. 즉 리스폰 장소가 공유된다.',
-    pactMembers: '계약한 자 {n}/3', addPact: '추가 계약', endPact: '계약 해지', endAsk: '결속 계약을 해지할까? 남은 자들의 결속은 그대로 이어진다.', endYes: '해지한다', endNo: '그만둔다',
-    pickTitle: '누구와 계약할까 — 곁의 영혼', pickNone: '곁에 계약할 영혼이 없다. 같은 곳에 있는 영혼에게만 제안할 수 있다.', pickFull: '결속은 세 명까지다. 더 늘리면 무장세력이 된다.', leader: '처음 맺은 자', me: '나',
+    pactDesc: '결속 계약을 맺은 자들은 지옥에서 동행할 수 있다. 전리품 공유, 불공정한 거래, 절도, 폭력도 상호 간에는 범죄로 취급되지 않는다. 서로의 위치를 알 수 있다. 단, 최대 4인까지만 계약할 수 있으며, 4인이 차지 않으면 남은 자리에 권속도 함께한다. 그 이상의 인원이 참여하는 경우 속죄에 항거하거나 반역을 꾀하는 불순세력으로 규정되어 감찰국과 군단병에게 해체될 것이다. 결속은 1명이 부활 장소를 정해 다른 인원의 부활을 유도할 수 있으며, 그 층의 상층과 하층에 있는 인원까지 가능하다.',
+    pactMembers: '결속 {n}/4', addPact: '추가 계약', endPact: '계약 해지', endAsk: '결속 계약을 해지할까? 남은 자들의 결속은 그대로 이어진다.', endYes: '해지한다', endNo: '그만둔다',
+    pickTitle: '누구와 계약할까 — 곁의 영혼', pickNone: '곁에 계약할 영혼이 없다. 같은 곳에 있는 영혼에게만 제안할 수 있다.', pickFull: '결속은 네 명까지다. 더 늘리면 불순세력이 된다.', leader: '처음 맺은 자', me: '나',
     whereHere: '곁에 있다', whereFar: '{zone}', whereUnknown: '어디 있는지 아직 모른다', whereAgo: '{zone} · {m}분 전', atoneTag: '부활 장소', hellFloor: '지옥 {f}층',
     chatEmpty: '아직 나눈 말이 없다. 어디에 있든 결속에게 닿는다.', chatPh: '결속에게 할 말', chatSend: '보내기', chatRoom: '서버 길이 닫혀 같은 곳의 결속에게만 전했다.', chatSlow: '말이 너무 빠르다. 잠시 뒤에.', chatNew: '결속 · {name}: {t}',
     famBond: '결속계약이 진행되는 동안 권속의 계약은 발휘되지 않는다.', famBondOff: '{name}이(가) 물러났다 — 결속계약이 진행되는 동안 권속의 계약은 발휘되지 않는다.',
@@ -53,9 +53,9 @@ export const X225: Record<Lang, T225> = {
   },
   th: {
     bondBtn: 'พันธะ', bondTitle: 'พันธะ', tabChat: 'สนทนา', tabPact: 'จัดการสัญญา',
-    pactDesc: 'ผู้ที่ทำสัญญาพันธะร่วมเดินทางในนรกได้ การแบ่งของที่ได้ การค้าที่ไม่เป็นธรรม การขโมย และความรุนแรงระหว่างกันไม่ถือเป็นอาชญากรรม รู้ตำแหน่งของกันและกันได้ ทำสัญญาได้เพียง 3 คน หากมีมากกว่านั้นจะถูกนับเป็นกองกำลังติดอาวุธและถูกทหารกองพลยุบเสีย ระหว่างสัญญาพันธะ สัญญาบริวารจะไม่มีผล หากคนหนึ่งอยู่ที่จุดคืนชีพ เมื่ออีกคนตาย จะคืนชีพที่จุดนั้น คือใช้จุดเกิดใหม่ร่วมกัน',
-    pactMembers: 'ผู้ทำสัญญา {n}/3', addPact: 'ทำสัญญาเพิ่ม', endPact: 'ยกเลิกสัญญา', endAsk: 'ยกเลิกสัญญาพันธะไหม? คนที่เหลือยังคงพันธะต่อไป', endYes: 'ยกเลิก', endNo: 'ไม่ทำ',
-    pickTitle: 'ทำสัญญากับใคร — วิญญาณใกล้ ๆ', pickNone: 'ไม่มีวิญญาณให้ทำสัญญาใกล้ ๆ เสนอได้เฉพาะคนที่อยู่ที่เดียวกัน', pickFull: 'พันธะมีได้สามคน มากกว่านั้นจะเป็นกองกำลังติดอาวุธ', leader: 'ผู้เริ่มสัญญา', me: 'ฉัน',
+    pactDesc: 'ผู้ที่ทำสัญญาพันธะเดินทางร่วมกันในนรกได้ การแบ่งของรางวัล การแลกเปลี่ยนที่ไม่เป็นธรรม การขโมย และความรุนแรงต่อกันไม่นับเป็นความผิด รู้ตำแหน่งของกันและกันได้ แต่ทำสัญญาได้สูงสุด 4 คน ถ้ายังไม่ครบ 4 บริวารก็ร่วมในที่ที่เหลือได้ หากมีผู้ร่วมมากกว่านั้น จะถูกถือเป็นกลุ่มก่อความไม่สงบที่ต่อต้านการชดใช้หรือคิดกบฏ และจะถูกสำนักตรวจการกับทหารกองพลสลาย พันธะให้คนหนึ่งตั้งจุดฟื้นเพื่อพาคนอื่นมาฟื้นที่นั่นได้ ครอบคลุมถึงคนที่อยู่ชั้นบนและชั้นล่างของชั้นนั้น',
+    pactMembers: 'พันธะ {n}/4', addPact: 'ทำสัญญาเพิ่ม', endPact: 'ยกเลิกสัญญา', endAsk: 'ยกเลิกสัญญาพันธะไหม? คนที่เหลือยังคงพันธะต่อไป', endYes: 'ยกเลิก', endNo: 'ไม่ทำ',
+    pickTitle: 'ทำสัญญากับใคร — วิญญาณใกล้ ๆ', pickNone: 'ไม่มีวิญญาณให้ทำสัญญาใกล้ ๆ เสนอได้เฉพาะคนที่อยู่ที่เดียวกัน', pickFull: 'พันธะมีได้สี่คน มากกว่านั้นจะเป็นกลุ่มก่อความไม่สงบ', leader: 'ผู้เริ่มสัญญา', me: 'ฉัน',
     whereHere: 'อยู่ใกล้ ๆ', whereFar: '{zone}', whereUnknown: 'ยังไม่รู้ว่าอยู่ที่ไหน', whereAgo: '{zone} · {m} นาทีก่อน', atoneTag: 'จุดคืนชีพ', hellFloor: 'นรกชั้น {f}',
     chatEmpty: 'ยังไม่มีบทสนทนา ข้อความถึงพันธะได้ทุกที่', chatPh: 'พูดกับพันธะ', chatSend: 'ส่ง', chatRoom: 'เส้นทางเซิร์ฟเวอร์ปิดอยู่ ส่งถึงพันธะที่อยู่ที่เดียวกันเท่านั้น', chatSlow: 'พูดเร็วเกินไป รอสักครู่', chatNew: 'พันธะ · {name}: {t}',
     famBond: 'ระหว่างสัญญาพันธะ สัญญาบริวารจะไม่มีผล', famBondOff: '{name} ถอยไปแล้ว — ระหว่างสัญญาพันธะ สัญญาบริวารจะไม่มีผล',
@@ -88,9 +88,9 @@ export const X225: Record<Lang, T225> = {
   },
   en: {
     bondBtn: 'Bond', bondTitle: 'Bond', tabChat: 'Talk', tabPact: 'Pact',
-    pactDesc: 'Those bound by a bond pact may travel together in Hell. Shared spoils, unfair trades, theft and violence between them are not counted as crimes. They can know where each other is. Only three may make a pact; any more are declared a subversive faction and will be broken up by the Inspectorate and the legionaries. While the bond pact lasts, familiar contracts do not take effect. If one of the bond stands at a place of revival, the others rise there when they die — the respawn point is shared.',
-    pactMembers: 'Bound {n}/3', addPact: 'Add to pact', endPact: 'End pact', endAsk: 'End your bond pact? The others stay bound.', endYes: 'End it', endNo: 'Keep it',
-    pickTitle: 'Bind with whom — souls nearby', pickNone: 'No soul nearby to bind with. You can only offer to souls in the same place.', pickFull: 'A bond holds three. Any more is an armed faction.', leader: 'First to bind', me: 'me',
+    pactDesc: 'Those bound by a bond pact may travel together in Hell. Shared spoils, unfair trades, theft and violence between them are not counted as crimes. They can know where each other is. A pact holds four at most, and while there are fewer than four, familiars take the empty places. If more join, they are declared a subversive faction resisting atonement or plotting rebellion, and the Inspectorate and the legionaries will break them up. One member can set a respawn point and draw the others\' revival there — for anyone on that floor or the floors directly above and below.',
+    pactMembers: 'Bond {n}/4', addPact: 'Add to pact', endPact: 'End pact', endAsk: 'End your bond pact? The others stay bound.', endYes: 'End it', endNo: 'Keep it',
+    pickTitle: 'Bind with whom — souls nearby', pickNone: 'No soul nearby to bind with. You can only offer to souls in the same place.', pickFull: 'A bond holds four. Any more is a subversive faction.', leader: 'First to bind', me: 'me',
     whereHere: 'Nearby', whereFar: '{zone}', whereUnknown: 'Whereabouts unknown yet', whereAgo: '{zone} · {m} min ago', atoneTag: 'Revival place', hellFloor: 'Hell floor {f}',
     chatEmpty: 'Nothing said yet. Your words reach your bond wherever they are.', chatPh: 'Say to your bond', chatSend: 'Send', chatRoom: 'The server route is closed — only bond mates in the same place heard it.', chatSlow: 'Too fast. Wait a moment.', chatNew: 'Bond · {name}: {t}',
     famBond: 'While the bond pact lasts, familiar contracts do not take effect.', famBondOff: '{name} withdrew — familiar contracts do not take effect while the bond pact lasts.',

@@ -16,7 +16,7 @@ import { realTemp, hellTemp, indoorTemp, weakHvac, heatSev, coldSev, strain as t
 import './canvasfix.ts'; // 29차: 맨 먼저 — 2D 캔버스를 메모리 쪽에
 import { Application, UPDATE_PRIORITY } from 'pixi.js';
 import './style.css';
-import { WorldScene, twinsAtHome, mercShopLook, ATK_INTERVAL, SEOUL_WAGE, WAGE_PER_HOUR, type WorldHooks, type Stance, type RemoteInfo, type MercSpec, type CorpseRef, setGfxCompat, gfxCompat, gfxSelfTest, fireflyFloor, gkPatrolFloor, setInvadeForce } from './world.ts';
+import { WorldScene, twinsAtHome, mercShopLook, ATK_INTERVAL, SEOUL_WAGE, WAGE_PER_HOUR, type WorldHooks, type Stance, type RemoteInfo, type MercSpec, type CorpseRef, setGfxCompat, gfxCompat, gfxSelfTest, fireflyFloor, gkPatrolFloor, setInvadeForce, CELL_MIN } from './world.ts';
 import { ShopRoom, type ShopTarget } from './shoproom.ts';
 import { Dialog } from './dialog.ts';
 import { openLookPanel, lookPanelInsets, type WearOpt, type LookPick } from './lookpanel.ts';
@@ -122,9 +122,10 @@ import { X181, X181b } from './i181.ts'; // 181차 권속 여러 계약 · 버�
 import { X177 } from './i177.ts'; // 177차 권속 · 깃털 상품 거래 · 남은 피로
 import { X179 } from './i179.ts'; // 179차 권속 물약 선 · 잠 · 계약 거래
 import { featherSvg } from './feather.ts';
-import { initSocial, setLibParty, setLootReq, partyInvite, partyLeave, tradeInvite, splitCash, rollLoot, refreshParty, tradePeerGone, partyNow, tradeWith, tradeRedraw, tradeDev, partyRation, partyHere, bondNow, bondChat, bondUnreadN, bondSeen, bondPosOf, bondSay, bondPosSend, bondIn, onBondChange, type BondMsg } from './social.ts';
+import { initSocial, setLibParty, setLootReq, partyInvite, partyLeave, tradeInvite, splitCash, rollLoot, refreshParty, tradePeerGone, partyNow, tradeWith, tradeRedraw, tradeDev, partyRation, partyHere, bondNow, bondChat, bondUnreadN, bondSeen, bondPosOf, bondSay, bondPosSend, bondIn, onBondChange, cleanRs, BOND_MAX, type BondMsg, type BondRs } from './social.ts';
 import { X225 } from './i225.ts';
 import { X228 } from './i228.ts';
+import { X229 } from './i229.ts';
 import { openArchery } from './archery.ts';
 import { hellPassage, heavenPassage, borderPassage, type Passage } from './passage.ts';
 import { artUrl } from './art.ts';
@@ -6365,13 +6366,29 @@ async function talkToRegal() {
   let lore = 0;
   for (;;) {
     // 61차 후속: 길드 순위는 없앴다 — 세우기 · 문장 · 내 길드 · 이야기
-    const c = await dlg.choose([L.regalFound.replace('{p}', priceText(GUILD_COST, true)), L.regalEmblem.replace('{p}', priceText(EMBLEM_COST, true)), X222G[lang()].regalFind, L.regalStoryQ, L.regalBye]); // 222차 후속: '내 길드' → '길드 찾기' (무작위 · 가입 신청 · 받은 초대) — 길드원은 길드 단추로
-    if (c === 4 || c < 0) break;
+    const c = await dlg.choose([L.regalFound.replace('{p}', priceText(GUILD_COST, true)), L.regalEmblem.replace('{p}', priceText(EMBLEM_COST, true)), X222G[lang()].regalFind, L.regalStoryQ, X229[lang()].disbandOpt, L.regalBye]); // 229차 결사 해체 // 222차 후속: '내 길드' → '길드 찾기' (무작위 · 가입 신청 · 받은 초대) — 길드원은 길드 단추로
+    if (c === 5 || c < 0) break;
     if (c === 3) { await dlg.say(L.regalStory[lore++ % L.regalStory.length]); continue; }
     if (!net.account()) { await dlg.say(L.regalNoLogin); continue; }
     if (c === 2) { await dlg.say(L.regalMineLine); endTalk(); void openGuild('find'); return; }
     const mine = await net.guildMine(); noteGuild(mine);
     if (!mine) { await dlg.say(L.guildErr.net); continue; }
+    if (c === 4) { // 229차: 결사 해체 — 수장만 · 한 번 더 묻는다
+      const XD = X229[lang()];
+      if (!mine.guild) { await dlg.say(L.regalNoGuild); continue; }
+      if (mine.role !== 'leader') { await dlg.say(XD.disbandNotLeader); continue; }
+      await dlg.say(XD.disbandPitch);
+      const g = mine.guild.name, n = Array.isArray(mine.members) ? mine.members.length : 1;
+      const bat = /[가-힣]$/.test(g) && (g.charCodeAt(g.length - 1) - 0xac00) % 28 > 0;
+      if (!(await confirmBox(XD.disbandAsk.replace('{g}을(를)', g + eulReul(g)).replace('{g}', g).replace('{n}', String(n)), XD.disbandYes))) continue;
+      const r = await net.guildDisband();
+      if (r !== 'ok') { await dlg.say(guildErrText(r)); continue; }
+      if (libOn()) libLeave(); // 해방 결속도 함께 사라진다
+      await refreshMyGuildNow();
+      await dlg.say(pick(XD.disbandDone).replace('{g}은(는)', g + (/[가-힣]$/.test(g) ? (bat ? '은' : '는') : '은(는)')).replace('{g}', g));
+      toast(XD.disbandToast.replace('{g}', g), 'good');
+      continue;
+    }
     if (c === 0) {
       if (mine.guild) { await dlg.say(L.regalHasGuild.replace('{g}', mine.guild.name)); continue; }
       await dlg.say(L.regalFoundPitch);
@@ -6597,17 +6614,19 @@ if (import.meta.env.DEV) (window as unknown as { __g222: unknown }).__g222 = { /
 /** 길드 창: 대화(길드원 · 접속 수) · 길드원(목록 · 접속 · 내 이름을 눌러 탈퇴) · 초대(길드장 · 아이디나 이름) · 길드 찾기(무작위 · 가입 신청 · 받은 초대) */
 type GuildTab = 'chat' | 'members' | 'lib' | 'invite' | 'find';
 // ───────────────────────── 228차 해방 결속: 결사원 가운데 '결속하기'를 누른 이들 — 결속 계약처럼 지옥에서 모든 것을 나눈다 (서로 범죄 아님 · 자리 · 인스턴트 함께)
-//   최대 열둘 · 결속하면 다른 결속 계약은 곧바로 풀린다 · 넷 넘게 함께 다니면 불순세력 (감찰국 · 군단병) · 부활 장소는 나누지 않는다
+//   최대 열둘(229차: 권속도 한 자리) · 결속하면 다른 결속 계약은 곧바로 풀린다 · 같은 층 들판에 다섯 이상이면 불순세력 (감찰국 · 군단병) · 229차 부활 장소를 나눈다 (위아래 세 층)
 //   명단은 결사 채널(실시간)로 접속한 사람끼리 주고받는다 — 45초마다 '아직 있다', 2분 동안 소식이 없으면 명단에서 흐려진다
 const LIB_MAX = 12, LIB_BEAT = 45_000, LIB_STALE = 120_000;
 const libKey = () => (myGid !== undefined ? `heavensmanual.lib.${myGid}` : '');
 function libOn(): boolean { const k = libKey(); if (!k) return false; try { return localStorage.getItem(k) === '1'; } catch { return false; } }
 function libSet(on: boolean) { const k = libKey(); if (!k) return; try { if (on) localStorage.setItem(k, '1'); else localStorage.removeItem(k); } catch { /* 그만 */ } }
 /** 228차 후속: 결속한 결사원의 자리도 (구역 · 지옥 층 · 곳 이름) — 45초마다 · 구역을 옮기면 곧바로 */
-const libMap = new Map<string, { id: string; name: string; at: number; z?: string; f?: number; nm?: string }>();
+const libMap = new Map<string, { id: string; name: string; at: number; z?: string; f?: number; nm?: string; fm?: number }>();
 let libBeatAt = 0, libEchoAt = 0;
 let libZoneSent = '';
-function libMe() { const a = net.account(), z = world?.zone.id ?? ''; libZoneSent = z; return { k: 'on', id: net.myId(), u: a?.username ?? '', n: a?.name || a?.username || '', z, f: inHell() ? hellState().floor : 0, nm: placeName() }; }
+function libMe() { const a = net.account(), z = world?.zone.id ?? '', fm = famSeatLv(), dsg = rsNow(); libZoneSent = libSig(); return { k: 'on', id: net.myId(), u: a?.username ?? '', n: a?.name || a?.username || '', z, f: inHell() ? hellState().floor : 0, nm: placeName(), ...(fm ? { fm } : {}), ...(dsg ? { dsg } : {}) }; }
+/** 229차: 곧바로 다시 알릴 만큼 바뀌었나 (구역 · 권속 · 부활 장소) */
+function libSig() { return `${world?.zone.id ?? ''}|${famSeatLv()}|${rsNow()?.at ?? 0}`; }
 /** 228차 후속: 해방 결속을 전리품 나눔 무리로 — 지옥에서만 (설명 글 그대로) · 일반 결속이 없을 때 (둘은 함께 맺을 수 없다) */
 setLibParty(() => (libOn() && myGid !== undefined && inHell() ? { id: `lib:${myGid}`, leader: '', members: [{ id: net.myId(), name: net.account()?.name || net.account()?.username || '' }, ...libLive().map(([, v]) => ({ id: v.id, name: v.name }))] } : null));
 /** 결속한 결사원이 어디 있는가 (곁 · 받은 자리 · 오래됐으면 몇 분 전) */
@@ -6628,11 +6647,13 @@ net.setGuildLibHook((p) => {
   if (p.k !== 'on') return;
   const fresh = !libMap.has(u);
   const clean = (x: unknown, n: number) => (typeof x === 'string' ? x.replace(/[\u0000-\u001f]/g, '').slice(0, n) : '');
-  libMap.set(u, { id: String(p.id ?? '').slice(0, 60), name: String(p.n ?? u).slice(0, 24), at: Date.now(), z: clean(p.z, 40), f: Math.max(0, Math.min(200, Math.floor(Number(p.f) || 0))), nm: clean(p.nm, 48) });
+  const fm = Math.max(0, Math.min(9999, Math.floor(Number(p.fm) || 0)));
+  libMap.set(u, { id: String(p.id ?? '').slice(0, 60), name: String(p.n ?? u).slice(0, 24), at: Date.now(), z: clean(p.z, 40), f: Math.max(0, Math.min(200, Math.floor(Number(p.f) || 0))), nm: clean(p.nm, 48), ...(fm ? { fm } : {}) });
+  if (libOn() && rsAdopt(cleanRs(p.dsg))) guildPanelRedraw?.(); // 229차 해방 결속의 부활 장소 (더 새것이면)
   if (fresh && libOn() && Date.now() - libEchoAt > 8000) { libEchoAt = Date.now(); net.guildLibSend(libMe()); } // 막 들어온 이에게 나도 있다고
   if (fresh || (guildTab === 'lib' && document.querySelector('.guild-panel'))) guildPanelRedraw?.(); // 228차 후속: 결속 탭이 열려 있으면 자리도 곧바로
 });
-setInterval(() => { if (libOn() && (Date.now() - libBeatAt > LIB_BEAT || ((world?.zone.id ?? '') !== libZoneSent && Date.now() - libBeatAt > 5000))) { libBeatAt = Date.now(); net.guildLibSend(libMe()); } }, 5000); // 228차 후속: 구역을 옮기면 곧바로 (5초에 한 번까지)
+setInterval(() => { if (libOn() && (Date.now() - libBeatAt > LIB_BEAT || (libSig() !== libZoneSent && Date.now() - libBeatAt > 5000))) { libBeatAt = Date.now(); net.guildLibSend(libMe()); } }, 2500); // 228차 후속: 구역을 옮기면 곧바로 (5초에 한 번까지) · 229차 권속 · 부활 장소가 바뀌어도
 function libJoin(): string {
   const X = X228[lang()];
   if (myGid === undefined) return X.libNoSoc;
@@ -6645,15 +6666,17 @@ function libLeave() { libSet(false); const a = net.account(); net.guildLibSend({
 function drawLibBond(list: HTMLElement, redraw: () => void) {
   const X = X228[lang()], on = libOn(), live = libLive();
   const d = document.createElement('p'); d.className = 'guild-notice lib-desc'; d.textContent = X.libDesc; list.appendChild(d);
-  const n = live.length + (on ? 1 : 0);
-  const head = document.createElement('div'); head.className = 'lib-head'; head.textContent = X.libCount.replace('{n}', String(n)).replace('{m}', String(LIB_MAX)); if (n >= 4) { head.classList.add('warn'); head.textContent += ` · ${X.libWarn}`; } list.appendChild(head);
+  const st = on ? seatsNow() : null, famOf = new Set((st?.fams ?? []).map((f) => f.owner)); // 229차: 권속도 한 자리
+  const n = live.length + (on ? 1 : 0) + (st?.fams.length ?? 0);
+  const head = document.createElement('div'); head.className = 'lib-head'; head.textContent = X.libCount.replace('{n}', String(n)).replace('{m}', String(LIB_MAX)); if (n >= CELL_MIN) { head.classList.add('warn'); head.textContent += ` · ${X.libWarn}`; } list.appendChild(head);
   const ul = document.createElement('div'); ul.className = 'lib-list';
   // 228차 후속: 이름 · 어디 있는지 (곁에 있다 · 지옥 N층 · 몇 분 전) — 곁이면 밝게
-  const row = (name: string, me: boolean, where: { text: string; on: boolean }) => { const r = document.createElement('div'); r.className = 'lib-row' + (me ? ' me' : '') + (where.on ? ' on' : ''); const b = document.createElement('b'); b.textContent = name; const w = document.createElement('small'); w.textContent = where.text; r.append(b, w); ul.appendChild(r); };
-  if (on) row(`${net.account()?.name || net.account()?.username || ''} · ${X.libMe}`, true, { text: placeName(), on: true });
-  for (const [, v] of live.sort((a, b) => a[1].name.localeCompare(b[1].name))) row(v.name, false, libWhere(v));
+  const row = (name: string, me: boolean, where: { text: string; on: boolean }, fam: boolean) => { const r = document.createElement('div'); r.className = 'lib-row' + (me ? ' me' : '') + (where.on ? ' on' : ''); const b = document.createElement('b'); b.textContent = name; const w = document.createElement('small'); w.textContent = where.text + (fam ? ` · ${X229[lang()].famTag}` : ''); r.append(b, w); ul.appendChild(r); };
+  if (on) row(`${net.account()?.name || net.account()?.username || ''} · ${X.libMe}`, true, { text: placeName(), on: true }, famOf.has(net.myId()));
+  for (const [, v] of live.sort((a, b) => a[1].name.localeCompare(b[1].name))) row(v.name, false, libWhere(v), famOf.has(v.id));
   if (!ul.childElementCount) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = X.libEmpty; ul.appendChild(p); }
   list.appendChild(ul);
+  if (on) { const r0 = rsNow(), p = document.createElement('p'); p.className = 'bond-rs' + (r0 ? ' on' : ''); p.textContent = r0 ? withName(X229[lang()].rsLine, r0.by === net.myId() ? X.libMe : r0.name).replace('{place}', rsPlace(r0)) : X229[lang()].rsNone; list.appendChild(p); } // 229차 부활 장소
   const bt = document.createElement('div'); bt.className = 'lib-btns';
   const join = document.createElement('button'); join.className = 'primary'; join.textContent = X.libJoin; join.disabled = on;
   join.onclick = () => { const why = libJoin(); if (why) toast(why, 'evil'); else toast(X.libJoined, 'good'); redraw(); };
@@ -11222,21 +11245,48 @@ function isFriendly(rid: string, info?: RemoteInfo): boolean {
 const BOND_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8.3" r="4.7"/><circle cx="8.2" cy="14.9" r="4.7"/><circle cx="15.8" cy="14.9" r="4.7"/></svg>';
 /** 결속한 사람인가 (나 빼고) — 서로 쳐도 · 훔쳐도 범죄가 아니다 */
 function bondMateId(id: string): boolean { const b = bondNow(); return !!b && !!id && id !== net.myId() && b.members.some((m) => m.id === id); }
-/** 권속의 계약이 발휘되지 않는 때: 결속 중 · 결속이나 길드로 들어온 인스턴트(13층 찬송의 대회당 안쪽) */
-function famBlocked(): 'bond' | 'inst' | '' {
-  if (bondNow()) return 'bond';
-  if (world?.zone.hell?.nave && (naveOwner === 'pt' || naveOwner.startsWith('g'))) return 'inst';
-  return '';
+// ───── 229차 결속의 자리: 사람 + 곁에 부른 권속 — 일반 결속 넷 · 해방 결속 열둘. 넘치면 영격이 낮은 주인의 권속부터 물러난다 (같으면 결속마다 정해진 제비) ─────
+type SeatFam = { owner: string; lv: number };
+type Seats = { pid: string; cap: number; users: string[]; fams: SeatFam[]; lib: boolean };
+/** 내 권속이 곁에 불려 있으면 그 자리의 무게(주인의 영격) — 없으면 0 */
+function famSeatLv(): number { const k = state.mercOut; return k && inHell() && !state.crusade && mercLive(k) && !state.mercHp?.[k]?.dead ? Math.max(1, soulRank()) : 0; }
+const SEAT_FRESH = 60_000;
+/** 지금 든 결속의 자리 (일반 결속 → 해방 결속 · 지옥에서만) */
+function seatsNow(): Seats | null {
+  if (!inHell()) return null;
+  const me = net.myId(), mine = famSeatLv(), bd = bondNow();
+  if (bd) {
+    const fams: SeatFam[] = mine ? [{ owner: me, lv: mine }] : [];
+    for (const m of bd.members) { if (m.id === me) continue; const p = bondPosOf(m.id); if (p?.fm && Date.now() - p.at < SEAT_FRESH) fams.push({ owner: m.id, lv: p.fm }); }
+    return { pid: bd.id, cap: BOND_MAX, users: bd.members.map((m) => m.id), fams, lib: false };
+  }
+  if (libOn() && myGid !== undefined) {
+    const live = libLive(), fams: SeatFam[] = mine ? [{ owner: me, lv: mine }] : [];
+    for (const [, v] of live) if (v.fm) fams.push({ owner: v.id, lv: v.fm });
+    return { pid: `lib:${myGid}`, cap: LIB_MAX, users: [me, ...live.map(([, v]) => v.id)], fams, lib: true };
+  }
+  return null;
 }
-/** 곁의 권속을 강제로 물린다 (체력 몫은 적어 둔다 — 다시 부를 때 그대로) */
+/** 같은 영격이면 결속마다 정해진 제비 (모든 기기가 같은 답을 낸다) */
+function seatLot(owner: string, pid: string) { let h = 2166136261; for (const ch of `${owner}|${pid}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; }
+/** 자리가 넘치면 물러날 권속의 주인들 */
+function seatsOut(st: Seats): Set<string> {
+  const over = st.users.length + st.fams.length - st.cap;
+  if (over <= 0) return new Set();
+  const order = [...st.fams].sort((a, b) => a.lv - b.lv || seatLot(a.owner, st.pid) - seatLot(b.owner, st.pid));
+  return new Set(order.slice(0, over).map((f) => f.owner));
+}
+/** 결속이 늘어 자리가 넘쳤고 내 권속이 가장 아래면 물린다 (체력 몫은 적어 둔다 — 다시 부를 때 그대로) */
 function famGuard() {
-  const why = famBlocked(), k = state.mercOut;
-  if (!why || !k) return;
+  const k = state.mercOut;
+  if (!k || !famSeatLv()) return;
+  const st = seatsNow();
+  if (!st || !seatsOut(st).has(net.myId())) return;
   const w = world?.mercWalker(), name = w?.merc?.name ?? fCache()?.mercs[k]?.name ?? '';
   if (w && world) { const down = w.down > 0, fr = world.dismissMerc(); if (fr !== null) mercSet(k, fr, down); }
   delete state.mercOut; save(state); shopMercSync();
-  const X = X225[lang()];
-  toast(name ? withName(why === 'bond' ? X.famBondOff : X.famInstOff, name) : why === 'bond' ? X.famBond : X.famInst);
+  bondPosSig = ''; libBeatAt = 0; // 자리가 비었다고 곧바로 알린다
+  toast(withName(X229[lang()].famSeatOff, name || '?'), 'evil');
 }
 setInterval(famGuard, 2000);
 type BondTab = 'chat' | 'pact';
@@ -11253,19 +11303,19 @@ function syncBondBtn() {
   if (b.parentElement !== menu || b.nextElementSibling !== before) before.before(b);
   const X = X225[lang()];
   if (b.dataset.l !== lang()) { b.dataset.l = lang(); b.innerHTML = `${BOND_SVG}<small>${escHtml(X.bondBtn)}</small>`; }
-  b.title = X.pactMembers.replace('{n}', String(bondNow()!.members.length));
+  { const st = seatsNow(), bd = bondNow()!; b.title = X229[lang()].seatCount.replace('{n}', String(bd.members.length + (st?.fams.length ?? 0))).replace('{m}', String(BOND_MAX)); } // 229차: 사람 + 권속
   b.classList.toggle('ph-new', bondUnreadN() > 0);
 }
-/** 결속한 사람이 어디 있는가 (나 · 곁 · 받은 자리) */
+/** 결속한 사람이 어디 있는가 (나 · 곁 · 받은 자리) — 229차 atone = 그 사람이 결속의 부활 장소를 정했다 */
 function bondWhere(id: string, mine: boolean): { text: string; on: boolean; atone: boolean } {
-  const X = X225[lang()];
-  if (mine) return { text: placeName(), on: true, atone: inHell() && world?.zone.interior?.kind === 'atone' };
+  const X = X225[lang()], atone = rsNow()?.by === id;
+  if (mine) return { text: placeName(), on: true, atone };
   const here = !!world?.hasRemote(id), p = bondPosOf(id);
-  if (!p) return { text: here ? X.whereHere : X.whereUnknown, on: here, atone: false };
-  const age = Date.now() - p.at, atone = !!p.rs && age < 90_000;
+  if (!p) return { text: here ? X.whereHere : X.whereUnknown, on: here, atone };
+  const age = Date.now() - p.at;
   if (here) return { text: X.whereHere, on: true, atone };
   const zone = p.f > 0 && /^hell/.test(p.z) ? X.hellFloor.replace('{f}', String(p.f)) : p.nm || X.whereUnknown;
-  if (age > 60_000) return { text: X.whereAgo.replace('{zone}', zone).replace('{m}', String(Math.max(1, Math.round(age / 60_000)))), on: false, atone: false };
+  if (age > 60_000) return { text: X.whereAgo.replace('{zone}', zone).replace('{m}', String(Math.max(1, Math.round(age / 60_000)))), on: false, atone };
   return { text: X.whereFar.replace('{zone}', zone), on: true, atone };
 }
 function bondChatRow(m: BondMsg) {
@@ -11341,7 +11391,8 @@ function openBond(tab: BondTab = bondTab) {
     }
     // 계약 관리
     note(X.pactDesc, 'bond-pact');
-    note(X.pactMembers.replace('{n}', String(bd.members.length)), 'guild-sec');
+    const st = seatsNow(), famOf = new Set((st?.fams ?? []).map((f) => f.owner)); // 229차: 권속도 결속의 한 자리
+    note(X229[lang()].seatCount.replace('{n}', String(bd.members.length + famOf.size)).replace('{m}', String(BOND_MAX)), 'guild-sec');
     const me = net.myId();
     for (const m of bd.members) {
       const mine = m.id === me, w = bondWhere(m.id, mine);
@@ -11349,7 +11400,7 @@ function openBond(tab: BondTab = bondTab) {
       const dot = document.createElement('i'); dot.className = 'gr-dot' + (w.on ? ' on' : '');
       const tx = document.createElement('span'); tx.className = 'gr-name';
       const tb = document.createElement('b'); tb.textContent = mine ? net.account()?.name || m.name : m.name;
-      const ts = document.createElement('small'); ts.textContent = w.text;
+      const ts = document.createElement('small'); ts.textContent = w.text + (famOf.has(m.id) ? ` · ${X229[lang()].famTag}` : '');
       tx.append(tb, ts);
       row.append(dot, tx);
       if (w.atone) { const a = document.createElement('em'); a.className = 'bond-atone'; a.textContent = X.atoneTag; row.appendChild(a); }
@@ -11357,6 +11408,7 @@ function openBond(tab: BondTab = bondTab) {
       if (tag) { const e = document.createElement('em'); e.className = 'gr-role'; e.textContent = tag; row.appendChild(e); }
       list.appendChild(row);
     }
+    { const r0 = rsNow(), pr = document.createElement('p'); pr.className = 'bond-rs' + (r0 ? ' on' : ''); pr.textContent = r0 ? withName(X229[lang()].rsLine, r0.by === me ? X.me : r0.name).replace('{place}', rsPlace(r0)) : X229[lang()].rsNone; list.appendChild(pr); } // 229차 결속의 부활 장소
     const acts = document.createElement('div'); acts.className = 'bond-acts';
     const add = document.createElement('button'); add.className = 'g-mini' + (picking ? ' on' : ''); add.textContent = X.addPact;
     add.onclick = () => { picking = !picking; draw(); };
@@ -11365,7 +11417,7 @@ function openBond(tab: BondTab = bondTab) {
     acts.append(add, end);
     list.appendChild(acts);
     if (picking) {
-      if (bd.members.length >= 3) { note(X.pickFull, 'bond-full'); return; }
+      if (bd.members.length >= BOND_MAX) { note(X.pickFull, 'bond-full'); return; }
       note(X.pickTitle, 'guild-sec');
       const cands = (world?.remotesHere() ?? []).filter((r) => !bd.members.some((m) => m.id === r.id));
       if (!cands.length) { note(X.pickNone, 'gchat-empty'); return; }
@@ -11410,41 +11462,69 @@ net.setStallKillHook((k) => { // 같은 구역의 누군가가 판매 권속을 
 });
 function bondPosTick() {
   if (!bondNow()) { bondPosSig = ''; return; }
-  const oz = outerZone(), it = world?.zone.interior;
-  const rs = it?.kind === 'atone' && inHell() && oz && world && !world.isDead ? { z: oz.id, k: it.from.b, i: it.from.out.i, j: it.from.out.j } : undefined;
-  const pos = { z: scene === 'world' ? oz?.id ?? world?.zone.id ?? '' : scene, f: inHell() ? hellState().floor : 0, nm: placeName().slice(0, 48), ...(rs ? { rs } : {}) };
+  const oz = outerZone(), fm = famSeatLv(), dsg = rsNow(); // 229차: 곁의 권속(자리) · 내가 아는 가장 새 부활 장소 (늦게 들어온 결속에게도 닿게)
+  const pos = { z: scene === 'world' ? oz?.id ?? world?.zone.id ?? '' : scene, f: inHell() ? hellState().floor : 0, nm: placeName().slice(0, 48), ...(fm ? { fm } : {}), ...(dsg ? { dsg } : {}) };
   const sig = JSON.stringify(pos);
   if (sig === bondPosSig && Date.now() - bondPosAt < 15_000) return;
   if (bondPosSend(pos)) { bondPosSig = sig; bondPosAt = Date.now(); }
 }
 setInterval(bondPosTick, 1500);
-/** 226차 결속의 부활 장소가 위 · 아래층에만 있다 → 그 층 (같은 층에 있으면 0 — bondAtone 이 맡는다 · 정벌 중 · 대회당 안쪽은 0) */
-function bondHop(): { f: number; name: string } | null {
+// ───── 229차 결속의 부활 장소: 속죄의 회당 · 부활 캡슐의 사제에게 말을 걸어 한 사람이 정한다 (누구나 · 마지막에 정한 것을 따른다) ─────
+//   결속은 정한 곳의 위아래 한 층, 해방 결속은 세 층 안에서 쓰러지면 그곳에서 깨어난다. 일반 결속은 정한 이가 결속을 떠나면 사라진다
+function rsPid(): string { const bd = bondNow(); return bd ? bd.id : libOn() && myGid !== undefined ? `lib:${myGid}` : ''; }
+function rsRange(): number { return bondNow() ? 1 : rsPid() ? 3 : 0; }
+function rsNow(): BondRs | null {
+  const pid = rsPid(), r = state.bondRs;
+  if (!pid || !r || r.pid !== pid) return null;
   const bd = bondNow();
-  if (!bd || !world || !inHell() || state.crusade || bondAtone()) return null;
-  const f = hellState().floor, me = net.myId();
-  for (const m of bd.members) {
-    if (m.id === me) continue;
-    const p = bondPosOf(m.id);
-    if (!p?.rs || Date.now() - p.at > 90_000 || Math.abs(p.f - f) !== 1 || p.rs.z !== `hell-${p.f}`) continue;
-    if (p.f < 1 || p.f > floorCap()) continue;
-    return { f: p.f, name: m.name };
-  }
-  return null;
+  if (bd && !bd.members.some((m) => m.id === r.by)) return null;
+  return r;
 }
-/** 결속의 부활 장소: 같은 층에서 결속한 사람이 속죄의 회당 안에 있으면 그 회당 (90초 안에 받은 자리만) */
-function bondAtone(): { k: number; spot: [number, number]; name: string } | null {
-  const bd = bondNow();
-  if (!bd || !world || !inHell() || world.zone.interior) return null;
-  const me = net.myId();
-  for (const m of bd.members) {
-    if (m.id === me) continue;
-    const p = bondPosOf(m.id);
-    if (!p?.rs || Date.now() - p.at > 90_000 || p.rs.z !== world.zone.id) continue;
-    const a = world.atoneAt(p.rs.k);
-    if (a) return { ...a, name: m.name };
+/** 받은 부활 장소가 더 새것이면 받아 둔다 — 받았으면 true */
+function rsAdopt(x: BondRs | null | undefined): boolean {
+  const pid = rsPid();
+  if (!x || !pid || x.by === net.myId()) return false;
+  const cur = state.bondRs;
+  if (cur && cur.pid === pid && cur.at >= x.at) return false;
+  const bd = bondNow(); if (bd && !bd.members.some((m) => m.id === x.by)) return false;
+  state.bondRs = { ...x, pid }; save(state);
+  bondPosSig = ''; // 곁의 결속에게도 이어 준다
+  feed(withName(X229[lang()].rsSetBy, x.name || '?').replace('{place}을(를)', rsPlace(x) + eulReul(rsPlace(x))).replace('{place}', rsPlace(x)), 'bond');
+  return true;
+}
+function rsPlace(r: BondRs): string { const X = X229[lang()]; return (r.kind === 'c' ? X.rsCap : X.rsAtone).replace('{f}', String(r.f)); }
+/** 여기(속죄의 회당 안 · 부활 캡슐 곁)를 결속의 부활 장소로 정한다 */
+function rsDesignate(kind: 'a' | 'c', k: number, i: number, j: number): BondRs | null {
+  const pid = rsPid(), oz = outerZone();
+  if (!pid || !inHell() || !world || !oz) return null;
+  const a = net.account();
+  const r: BondRs = { by: net.myId(), name: a?.name || a?.username || '', z: oz.id, f: hellState().floor, kind, k, i, j, at: Date.now() };
+  state.bondRs = { ...r, pid }; save(state);
+  bondPosSig = ''; libBeatAt = 0; bondPosTick(); // 곧바로 알린다
+  return r;
+}
+/** 쓰러졌을 때 결속의 부활 장소로 갈 수 있는가 — 같은 층 · 위아래 (결속 한 층 · 해방 결속 세 층) */
+function rsTarget(): BondRs | null {
+  const r = rsNow();
+  if (!r || !world || !inHell() || state.crusade) return null;
+  const f = hellState().floor;
+  if (Math.abs(r.f - f) > rsRange() || r.f < 1 || r.f > floorCap() || r.z !== `hell-${r.f}`) return null;
+  return r;
+}
+/** 정해 둔 곳에서 깨어난다 (그 층에 있을 때) — 못 하면 false */
+function reviveAtRs(r: BondRs): boolean {
+  const w = world;
+  if (!w || (outerZone()?.id ?? w.zone.id) !== r.z) return false;
+  if (r.kind === 'c') {
+    if (!(w.zone.hell?.capsules ?? []).some((c) => c.i === r.i && c.j === r.j) && w.zone.interior) leaveInterior(true);
+    const cs = world?.zone.hell?.capsules ?? [];
+    if (!world || !cs.some((c) => c.i === r.i && c.j === r.j)) return false;
+    world.capsuleRevive(r.i, r.j, maxHp(), t().capShower);
+    sfx.sparkle();
+    toast(withName(X229[lang()].rsRespawned, r.by === net.myId() ? net.account()?.name || r.name : r.name).replace('{place}', rsPlace(r)), 'good');
+    return true;
   }
-  return null;
+  return reviveAtAtone(r);
 }
 onBondChange((what) => {
   if (what === 'say') {
@@ -11453,6 +11533,7 @@ onBondChange((what) => {
     if (document.querySelector('.bond-panel') && bondTab === 'chat') bondSeen();
   }
   if (what === 'roster') { bondPosSig = ''; famGuard(); if (!bondNow()) closeBond(); }
+  if (what === 'pos') { const bd = bondNow(); if (bd) for (const m of bd.members) { const d = bondPosOf(m.id)?.dsg; if (d && rsAdopt(d)) break; } } // 229차 결속의 부활 장소
   syncBondBtn();
   bondRedraw?.(what);
 });
@@ -11474,7 +11555,7 @@ net.setDmHooks({
 });
 if (import.meta.env.DEV) (window as unknown as { __m225: unknown }).__m225 = { // 시험용
   invite: (id: string, name: string) => partyInvite(id, name), bond: () => bondNow(), open: (tab: BondTab = 'chat') => openBond(tab), whisper: (tx: string) => whisperCmd(tx),
-  famBlocked: () => famBlocked(), atone: () => bondAtone(), posOf: (id: string) => bondPosOf(id), postOn: () => net.postOn(), loadCap: () => loadCap(), revive: () => reviveAtAtone(),
+  seats: () => { const st = seatsNow(); return st ? { ...st, out: [...seatsOut(st)] } : null; }, capTalk: () => talkToCapPriest(), atonePanel: () => openAtone(), twinsHome: (ms = 0) => twinsAtHome(Date.now() + ms), twinsTalk: () => twinsTalk(), regal: () => talkToRegal(), rs: () => rsNow(), rsTarget: () => rsTarget(), rsSet: (kind: 'a' | 'c', k: number, i: number, j: number) => rsDesignate(kind, k, i, j), posOf: (id: string) => bondPosOf(id), postOn: () => net.postOn(), loadCap: () => loadCap(), revive: () => reviveAtAtone(),
   enterAtone: () => { const w = world; const a = w?.nearestAtone(); if (!w || !a) return false; w.placeNear(a.spot[0], a.spot[1], maxHp()); enterInterior(a.k, { i: a.spot[0], j: a.spot[1] }, null, false); return a.k; },
   mercCall: (k: string) => mercCall(k), mercOut: () => state.mercOut ?? null, stalls: () => void stallZoneSync(true), netStat: () => ({ ...net.colyStat }),
 };
@@ -11778,7 +11859,7 @@ function famDownLeft(k: string): number { const h = state.mercHp?.[k]; return h?
 /** 곁에 둘 용병 (지옥 · 장부가 확인한 계약 · 쓰러지지 않음) */
 function mercSpec(): MercSpec | null {
   const k = state.mercOut;
-  if (!k || !inHell() || state.crusade || famBlocked()) return null; // 225차: 결속 중 · 결속/길드 인스턴트에서는 계약이 발휘되지 않는다
+  if (!k || !inHell() || state.crusade) return null; // 229차: 결속 중에도 (자리가 넘치면 famGuard 가 물린다)
   const m = mercLive(k);
   if (!m) return null;
   return { kind: m.kind, cid: k, hpv: m.hp, pw: m.pw, name: m.name, frac: mercFrac(k), dead: !!state.mercHp?.[k]?.dead, stance: mercStance(k), loot: !!state.mercLoot?.[k] };
@@ -11843,7 +11924,7 @@ function mercCall(k: string) {
   if (!inHell() || !world) { toast(X.hellOnly); return; }
   if (state.mercSell?.k === k) { toast(withName(X223[lang()].mercBusy, state.mercSell.name || m.name)); return; } // 223차: 판매를 맡은 권속은 거둬야 부른다
   if (state.crusade) { toast(X.crusade); return; }
-  { const fb = famBlocked(); if (fb) { toast(fb === 'bond' ? X225[lang()].famBond : X225[lang()].famInst); return; } } // 225차 권속은 혼자 하는 이의 도구
+  { const st = seatsNow(); if (st && state.mercOut !== k) { const used = st.users.length + st.fams.filter((f) => f.owner !== net.myId()).length; if (used >= st.cap) { toast(X229[lang()].famSeatFull.replace('{n}', String(used)).replace('{m}', String(st.cap))); return; } } } // 229차 권속도 결속의 한 자리 — 빈자리가 없으면 부르지 못한다
   if (world.isDead) { toast(X.stillDead); return; }
   if (state.mercHp?.[k]?.dead) { const left = famDownLeft(k); if (left > 0) { toast(`${withName(X.mercFell, m.name)} ${X217[lang()].famWaitLeft.replace('{m}', String(Math.ceil(left / 60_000)))}`); return; } mercSet(k, 0.5); save(state); } // 217차: 여섯 시간이 지났으면 반쯤 일어선 채로 온다
   const cur = state.mercOut;
@@ -17276,7 +17357,8 @@ async function twinsTalk() {
       endTalk(); world?.startPlay(g as 0 | 1 | 2); return;
     }
   }
-  const conv = pick(L.twinTalk);
+  // 229차: 반은 짧은 한마디, 반은 둘이 주고받는 이야기
+  const conv = Math.random() < 0.5 ? [pick(X229[lang()].twinShort)] : pick(L.twinTalk);
   for (const line of conv) await dlg.say(line.replaceAll('{sib}', sib));
   if (Math.random() < 0.25 && !state.twinHid) { // 54차: 진짜로 가방에서 하나를 숨긴다 (먹고 쓰는 것 중 하나 · 장착한 것은 손대지 않는다)
     const bag = state.bag ?? {}, eq = new Set(Object.values(state.equip ?? {}));
@@ -17547,12 +17629,10 @@ function showHellDeath(suicide: boolean | 'oremet' = false, why?: DeathWhy) {
     fineLine, // 222차: '은행에 맡긴 노전은 그대로다'는 지웠다
   ].filter(Boolean).join(' ');
   const btn = el.querySelector('button')!;
-  const hopTo = !deeper && !rise && !world?.zone.hell?.nave ? bondHop() : null, hop = hopTo?.f ?? 0; // 226차: 결속한 사람이 위 · 아래층 회당에 있으면 그 층으로
-  { const XD = X169d[lang()]; btn.textContent = deeper || rise ? XD.respawnAt.replace('{n}', String(deeper || rise)) : hop ? X225[lang()].bondRespawnBtn.replace('{n}', String(hop)) : XD.respawn; } // 169차: 지옥은 '리스폰하기' (다른 층에서 깨어나면 그 층을 함께)
-  { // 226차: 결속의 회당에서 깨어날 때는 '가까운 부활장소' 대신 그 사람 · 그 층을
-    const same = !deeper && !rise && !hop && !world?.zone.hell?.nave ? bondAtone() : null, who = hopTo?.name ?? same?.name;
-    if (who) { const c = el.querySelector('.cause')!, line = X225[lang()].bondDeath.replace('{where}', hop ? X225[lang()].hellFloor.replace('{f}', String(hop)) + ' ' : '').replace('{name}이(가)', who + iGa(who)).replace('{name}', who); c.textContent = (c.textContent ?? '').replace(L.hellDeath, line); }
-  }
+  // 226차 · 229차: 결속이 정해 둔 부활 장소 (위아래 한 층 · 해방 결속 세 층) — 다른 층이면 그 층으로
+  const rsTo = !deeper && !rise ? rsTarget() : null, hop = rsTo && rsTo.f !== h.floor ? rsTo.f : 0;
+  { const XD = X169d[lang()]; btn.textContent = deeper || rise ? XD.respawnAt.replace('{n}', String(deeper || rise)) : hop ? X229[lang()].rsHopBtn.replace('{n}', String(hop)) : XD.respawn; } // 169차: 지옥은 '리스폰하기' (다른 층에서 깨어나면 그 층을 함께)
+  if (rsTo) { const who = rsTo.by === net.myId() ? net.account()?.name || rsTo.name : rsTo.name, c = el.querySelector('.cause')!, line = withName(X229[lang()].rsDeath, who).replace('{place}', rsPlace(rsTo)); c.textContent = (c.textContent ?? '').replace(L.hellDeath, line); }
   // 173차 부활의 기적: 그 자리에서 (층을 옮기는 죽음 · 대회당 안쪽은 빼고) — 떨군 노전 · 물건은 그대로 바닥에 (일어나 줍는다) · 용병도 함께
   if (!deeper && !rise && !world?.zone.hell?.nave && fOnline()) {
     deathWinEl = el;
@@ -17574,11 +17654,13 @@ function showHellDeath(suicide: boolean | 'oremet' = false, why?: DeathWhy) {
     { const k = state.mercOut; if (k && state.mercHp?.[k]?.dead && famDownLeft(k) <= 0) { mercSet(k, 1); save(state); } } // 173차: 용병은 나와 함께 일어선다 · 217차: 쓰러진 지 게임 여섯 시간이 지났을 때만
     if (deeper) { pullWarned = 0; enterHell(deeper, 'drop'); return; }
     if (rise) { sfx.blessing('rise'); enterHell(rise, 'wash'); return; }
-    if (hop && bondHop()?.f === hop) { void enterHell(hop, 'bond').then(() => { if (world && !reviveAtAtone()) { const v = world.nearestVillage(); world.placeNear(v.i, v.j, maxHp()); } renderHud(); }); return; } // 226차 결속의 회당 (위 · 아래층)
+    const rs1 = rsTarget(); // 229차 결속이 정해 둔 부활 장소
+    if (hop && rs1 && rs1.f === hop) { void (world.zone.hell?.nave ? leaveNave('dead') : Promise.resolve()).then(() => enterHell(hop, 'bond')).then(() => { if (world && !reviveAtRs(rs1) && !reviveAtAtone()) { const v = world.nearestVillage(); world.placeNear(v.i, v.j, maxHp()); } renderHud(); }); return; } // 226차 결속의 부활 장소 (다른 층)
     // 145차: 찬송의 대회당 안쪽에서 쓰러졌으면 13층으로 나와 그 층 회당에서 깨어난다 (안쪽엔 회당이 없다)
-    if (world.zone.hell?.nave) { void leaveNave('dead').then(() => { if (world && !reviveAtAtone()) { const v = world.nearestVillage(); world.placeNear(v.i, v.j, maxHp()); } renderHud(); }); return; }
+    if (world.zone.hell?.nave) { void leaveNave('dead').then(() => { const r2 = rsTarget(); if (world && !(r2 && reviveAtRs(r2)) && !reviveAtAtone()) { const v = world.nearestVillage(); world.placeNear(v.i, v.j, maxHp()); } renderHud(); }); return; }
+    if (rs1 && reviveAtRs(rs1)) { renderHud(); return; } // 229차: 같은 층에 정해 둔 부활 장소
     // 148차 시험: 죽은 자리에서 사제의 부활 캡슐이 마을(속죄의 회당)보다 가까우면 캡슐에서 깨어난다 (상점은 없지만 층주까지 다시 걷지 않는다)
-    if (!bondAtone() && reviveAtCapsule()) { renderHud(); return; } // 226차: 결속의 회당이 있으면 캡슐보다 그곳
+    if (reviveAtCapsule()) { renderHud(); return; }
     // 88차: 쓰러진 자리에서 가장 가까운 속죄의 회당에서 깨어난다 (부활 원 위 · 사제의 에틸라 샤워). 회당이 없는 곳이면 예전처럼 가까운 마을
     if (!reviveAtAtone()) { const v = world.nearestVillage(); world.placeNear(v.i, v.j, maxHp()); }
     renderHud();
@@ -17599,21 +17681,47 @@ function reviveAtCapsule(): boolean {
 }
 async function talkToCapPriest() {
   if (busy || dlg.isOpen) return;
+  // 229차: 결속 · 해방 결속이면 이 캡슐을 결속의 부활 장소로 정할 수 있다
+  const me0 = world?.playerXY(), cap = world && me0 ? (world.zone.hell?.capsules ?? []).map((c) => ({ c, d: Math.hypot(c.i + 0.5 - me0.x, c.j + 0.5 - me0.y) })).sort((a, b) => a.d - b.d)[0] : undefined;
+  if (rsPid() && cap && cap.d < 8) { void rsTalk('c', 0, cap.c.i, cap.c.j, t().capPriestName); return; }
   busy = true;
   dlg.open({ name: t().capPriestName });
   await dlg.say(pick(t().capPriestLines));
   dlg.close(); busy = false;
 }
+/** 229차: 사제에게 결속의 부활 장소를 정해 달라고 한다 (속죄의 회당 'a' · 부활 캡슐 'c') */
+async function rsTalk(kind: 'a' | 'c', k: number, i: number, j: number, who: string) {
+  if (busy || dlg.isOpen) return;
+  const X = X229[lang()], L = t();
+  busy = true;
+  try {
+    dlg.open({ name: who });
+    if (kind === 'c') {
+      await dlg.say(pick(L.capPriestLines));
+      const c = await dlg.choose([X.rsBtn, X.rsCapBye]);
+      if (c !== 0 || dlg.cancelled) return;
+    }
+    if (!rsPid()) { await dlg.say(X.rsNoBond); return; }
+    const r = rsDesignate(kind, k, i, j);
+    if (!r) { await dlg.say(X.rsNoBond); return; }
+    const rg = String(rsRange());
+    await dlg.say(pick(kind === 'a' ? X.rsAtoneTalk : X.rsCapTalk).replaceAll('{r}', rg));
+    const pl = rsPlace(r);
+    toast(X.rsDone.replace('{place}을(를)', pl + eulReul(pl)).replace('{place}', pl).replace('{r}', rg), 'good');
+    bondRedraw?.('roster'); guildPanelRedraw?.();
+  } finally { dlg.close(); busy = false; }
+}
 /** 88차 에틸라 샤워: 가장 가까운 속죄의 회당 안 부활 원에서 깨어난다 — 사제가 가루를 뿌리며 '에틸라 샤워하고 나가세요.' */
-function reviveAtAtone(): boolean {
+function reviveAtAtone(rs?: BondRs): boolean {
   if (!world) return false;
   // 123차: 여럿이 한꺼번에 살아나도 저마다 자기 회당(방 = 혼자의 인스턴트)에서 눈을 뜬다. 거리를 거치는 한순간도 남에게 보이지 않게
   netHold = true;
-  let shared: ReturnType<typeof bondAtone> = null;
+  let shared: BondRs | null = null;
   try {
     if (world.zone.interior) leaveInterior(true);
-    shared = bondAtone(); // 225차: 결속한 사람이 속죄의 회당 안에 있으면 그 회당에서 (부활 장소를 함께 쓴다)
-    const a = shared ?? world.nearestAtone();
+    const a0 = rs?.kind === 'a' ? world.atoneAt(rs.k) : null; // 229차: 결속이 정해 둔 회당
+    if (a0) shared = rs!;
+    const a = a0 ?? (rs ? null : world.nearestAtone());
     if (!a) return false;
     world.placeNear(a.spot[0], a.spot[1], maxHp());
     busy = false;
@@ -17625,7 +17733,7 @@ function reviveAtAtone(): boolean {
   if (world.zone.interior?.kind !== 'atone') return true;
   world.atoneRevive(t().atoneShower);
   sfx.sparkle();
-  if (shared) toast(withName(X225[lang()].respawnShared, shared.name), 'good');
+  if (shared) toast(withName(X229[lang()].rsRespawned, shared.by === net.myId() ? net.account()?.name || shared.name : shared.name).replace('{place}', rsPlace(shared)), 'good'); // 229차
   return true;
 }
 // ───────────────────────── 지옥 마을: 은행 · 속죄의 회당 · 장사꾼 ─────────────────────────
@@ -17939,6 +18047,14 @@ function openAtone() {
   el.appendChild(qb);
   const lb = document.createElement('button'); lb.className = 'letter-open'; lb.textContent = L.letterBtnHell; lb.onclick = () => openLetter('hell', L.atoneTitle); // 49차
   el.appendChild(lb);
+  { // 229차: 결속의 부활 장소로 정한다 (결속 · 해방 결속일 때)
+    const it = world?.zone.interior;
+    if (rsPid() && it?.kind === 'atone') {
+      const rb = document.createElement('button'); rb.className = 'letter-open atone-rs'; rb.textContent = X229[lang()].rsBtn;
+      rb.onclick = () => { el.remove(); void rsTalk('a', it.from.b, it.from.out.i, it.from.out.j, L.atoneHigh); };
+      el.appendChild(rb);
+    }
+  }
   panelAt(el);
 }
 /** 94차: 대사제의 대답 — 이 층에서 씻겨 올라가려면 몇 번 더 쓰러져야 하는지 (영혼을 쓰러뜨린 몫은 그만큼 더해진다) */
