@@ -16,7 +16,7 @@ export const more101 = {
     insitorVoice: "…",
     insitorName: "인시토르",
     insitorTitle: "깨우는 자",
-    insitorAns: ["죄입니다.", "불경한 마음이에요.", "죽어서 지옥에 갈 거에요. 살아서도 지옥을 볼 거에요."],
+    insitorAns: ["죄입니다.", "불경한 마음이에요.", "죽어서 지옥에 갈 거예요. 살아서도 지옥을 볼 거예요."],
     insitorAgain: "또 깼구나.",
     insitorDown: "아... 이제 조용하다.",
     sgInsitor: "계단 앞에 그것이 서 있는 동안은 아무도 못 내려가. 나도 안 가.",

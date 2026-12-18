@@ -62,6 +62,10 @@ export interface Save {
   rest?: number; seenAt?: number;
   /** 217차 위조 '마지막 숨': 쓴 게임 날 · 그날 쓴 수 */
   breath?: { d: number; n: number };
+  /** 231차 검은 장부회 (환생해도 남는다) */
+  bl?: import('./ledger231.ts').BlState;
+  /** 231차 장부에서 이름을 지웠다 — 현실에서 죽을 때까지 쫓긴다 (다음에 찾아오는 때) */
+  blHunt?: { next: number };
   /** 217차: 바뀐 것을 알렸다 (0 = 알릴 차례) */
   w217?: 0 | 1;
   /** 218차: 지옥의 탄 주머니를 가방의 낱발로 옮겼다 · 바뀐 것을 알렸다 (0 = 알릴 차례) */

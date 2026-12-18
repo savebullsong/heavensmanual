@@ -1087,7 +1087,7 @@ export function buildingFront(z: Zone, b: Building): [number, number] | null {
 
 /** 100차 도시마다 간판 없는 범죄조직 사무실 하나 (방콕 나나 북쪽 풀밭 뒷골목 · 서울 강남 우주새 뒷골목) — 바닥 사각형으로 찾는다. 성소 · 우체국 지정(designateWorship · designatePost)이 고르지 않는 건물 */
 // 219차: 홍콩 코즈웨이베이 뒷골목 셔터 가게 · 뉴욕 레이디스 마일 회색 창고 · 파리(모든 건물에 간판이 있다 — 남쪽 뒷길의 작은 향수 가게 간판을 뗀다: 다섯째 1)
-const MAFIA_OFFICES: Record<string, [number, number, number, number, number?]> = { 'bkk-nana': [111, 26, 4, 5], 'seoul-gangnam': [215, 247, 7, 7], 'hk-causeway': [31, 70, 3, 6], 'nyc-flatiron': [40, 31, 8, 3], 'paris-champs': [106, 97, 5, 5, 1] };
+const MAFIA_OFFICES: Record<string, [number, number, number, number, number?]> = { 'bkk-nana': [111, 26, 4, 5], 'seoul-gangnam': [215, 247, 7, 7], 'hk-causeway': [31, 70, 3, 6], 'nyc-flatiron': [40, 31, 8, 3], 'paris-champs': [106, 97, 5, 5, 1], 'dubai-marina': [217, 14, 6, 6] }; // 231차: 두바이 마리나 북쪽 뒷길의 낮은 창고 (검은 장부회 — 모든 도시에 사무실)
 /** 219차: 철문이 있는 구역 (관리자 순간이동 창) */
 export const MAFIA_ZONES = Object.keys(MAFIA_OFFICES);
 export function designateMafia(z: { id: string; buildings: Building[] }) {

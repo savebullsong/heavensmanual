@@ -283,6 +283,7 @@ const STYLE_LOOKS: Record<string, { floor: string; wall: string; trim: string }>
 
 /** 거리의 건물 k에 들어갈 때 방을 만든다 (같은 건물이면 늘 같은 방) */
 export function interiorZone(b: Building, k: number, out: { i: number; j: number }, name: string, yunaeAge?: 0 | 1 | 2 | 3, owned?: string[]): Zone {
+  if (name.includes('&')) name = name.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>'); // 231차: 지도 자료의 HTML 글자를 풀어서 (방 이름 · 대화창)
   const kind = roomKind(b), style = roomStyle(b, kind); // 120차
   // 37차: 내 집은 한 곳(3 = 지금의 빈집). 가끔 대문을 열면 회상 — 10대 놀이터 · 20대 동네 미용실 · 30대 후반 진료실
   const hAge = kind === 'home' ? (yunaeAge ?? 3) : undefined;
