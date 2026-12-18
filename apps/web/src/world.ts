@@ -55,6 +55,7 @@ import { X162, type FrRole, type X162Line } from './i162.ts';
 import { X230, DX_NATIVE, DX_GANGS, type DxRole, type DxGang } from './i230.ts'; // 230차 두바이
 import { X231 } from './i231.ts'; // 231차
 import { XBL, BL_ROLES } from './ledger231.ts'; // 231차 검은 장부회
+import { XBL2, BL_AB_RIVALS, BL_AB_HELPERS } from './ledger232.ts'; // 232차 해외 배송
 const DX_GANGS_SET = new Set<string>(DX_GANGS);
 /** 230차 두바이 간판의 아랍어 줄 — 업종 (가게 이름은 영어 줄) */
 const EN_SIGN: Record<string, string> = { mall: 'Shopping Mall', department_store: 'Department Store', supermarket: 'Supermarket', convenience: 'Mini Mart', pharmacy: 'Pharmacy', bank: 'Bank', hotel: 'Hotel', restaurant: 'Restaurant', cafe: 'Café', fast_food: 'Fast Food', clinic: 'Medical Centre', hospital: 'Hospital' };
@@ -728,7 +729,7 @@ interface Walker {
   stallM?: { id: number; text: string; name: string; kind: MercKind; mine: boolean; lieT: number; safe: number; hp: number; hitAt?: number; hx: number; hy: number; owner: string; awake?: boolean; atkT?: number; farT?: number;
     /** 227차 다른 사람 화면에도: 휘두른 수 · 저주 수 · 알린 때 / 받은 자리 · 받은 때 · 본 수 */ sw?: number; hxN?: number; sendT?: number; netT?: number; rx?: number; ry?: number; swSeen?: number; hxSeen?: number };
   /** 231차 검은 장부회: 표적 · 연락책 · 습격할 가게 사람 · 사무실 조직원(탈퇴 싸움) · 찾아온 조직원 */
-  bl?: 'mark' | 'contact' | 'raid' | 'office' | 'squad'; blPlead?: boolean; blSpared?: boolean; blDone?: boolean; blFade?: number;
+  bl?: 'mark' | 'contact' | 'raid' | 'office' | 'squad' | 'amb'; blPlead?: boolean; blSpared?: boolean; blDone?: boolean; blFade?: number;
   rmerc?: { rid: string; kind: MercKind; name: string; tx: number; ty: number; d: Dir; n: number; h: number; dn: boolean; dist?: number; /** 175차 걷는 중 · 빠르기 · 걸음 이어 가기 */ mv?: boolean; vel?: number; hold?: number; /** 231차 주먹으로 싸우는 마귀 */ fist?: boolean };
   /** 173차 부활 뒤 이때(this.time)까지 맞지 않고 치지 않는다 */
   riseWard?: number;
@@ -1042,7 +1043,7 @@ export interface WorldHooks {
   /** 231차 검은 장부회: 지령을 하는 동안 — 대식자가 오지 않는다 */
   blShield?(): boolean;
   /** 231차: 표적(mark) · 습격(raid) · 사무실(office)을 다 쓰러뜨렸다 · spared = 표적이 빌어 놓아줬다 */
-  blDone?(what: 'mark' | 'raid' | 'office', spared?: boolean): void;
+  blDone?(what: 'mark' | 'raid' | 'office' | 'amb', spared?: boolean): void;
   /** 231차: 표적이 빈다 — 끝까지 하면 true */
   blPlea?(kind: 'live' | 'forgive' | 'let', line: string, who: string): Promise<boolean>;
   /** 231차: 연락책에게 말을 걸었다 */
@@ -11392,6 +11393,35 @@ export class WorldScene {
       setTimeout(() => { if (!g.sprite.destroyed && g.down <= 0) this.bubble(g, X.raidGuard[Math.floor(Math.random() * X.raidGuard.length)], true); }, 500 + k * 700);
     }
   }
+  /** 232차 해외 배송: 넘기려는 순간의 싸움 — 매복(다른 조직 서넛이 몰려온다 · 연락책은 몸을 숨긴다) · 가짜(연락책이 칼을 꺼내고 둘이 더 붙는다) */
+  blAmbush(betray: boolean): boolean {
+    const c = this.blWs.find((w) => w.bl === 'contact' && w.down <= 0 && !w.sprite.destroyed);
+    if (!c || this.zone.interior || this.realm !== 'real') return false;
+    const X2 = XBL2[lang()], p = this.player;
+    const say = (w: Walker, arr: string[], ms: number) => setTimeout(() => { if (!w.sprite.destroyed && w.down <= 0) this.bubble(w, arr[Math.floor(Math.random() * arr.length)], true); }, ms);
+    if (betray) {
+      c.bl = 'amb'; c.kind = 'thug'; c.maxHp = c.hp = 760; c.speed = 1.05; c.wait = 0.5; c.still = undefined;
+      c.title = X2.fakeTag; c.home = [Math.floor(c.x), Math.floor(c.y)];
+      this.prioDress = true; this.dress(c, c.look, 'dagger'); this.prioDress = false;
+      c.target = p; c.path = [];
+      say(c, X2.betrayCry, 300);
+    } else say(c, X2.ambushCry, 150);
+    const n = betray ? BL_AB_HELPERS : BL_AB_RIVALS[0] + Math.floor(Math.random() * (BL_AB_RIVALS[1] - BL_AB_RIVALS[0] + 1));
+    let made = 0;
+    for (let k = 0; k < n; k++) {
+      let at: [number, number] | null = null;
+      for (let t0 = 0; t0 < 24 && !at; t0++) { const a = (k / n) * Math.PI * 2 + Math.random() * 0.9, r = 6 + Math.random() * 4; const s = randomWalkTileNear(this.zone, Math.round(p.x + Math.cos(a) * r), Math.round(p.y + Math.sin(a) * r), 2, ['walk', 'soi', 'park', 'lot', 'cross']); if (s && !this.safeAt(s[0] + 0.5, s[1] + 0.5)) at = s; }
+      if (!at) continue;
+      this.prioDress = true;
+      const w = this.makeWalker(this.npcLook('thug'), at[0], at[1], 'thug', k % 2 ? 'pistol' : 'dagger');
+      this.prioDress = false;
+      w.maxHp = w.hp = 520 + Math.floor(Math.random() * 120); w.speed = 1.05; w.bl = 'amb'; w.title = X2.rivalTag;
+      w.home = [at[0], at[1]]; w.wait = 0.4 + k * 0.25; w.target = p;
+      this.walkers.push(w); this.blWs.push(w);
+      if (made++ < 2) say(w, X2.rivalBark, 500 + made * 700);
+    }
+    return made > 0 || betray;
+  }
   /** 장부에서 이름을 지운다: 사무실의 모두가 일어나 덤빈다 */
   blOfficeRevolt() {
     if (this.zone.interior?.kind !== 'mafia') return;
@@ -11441,7 +11471,7 @@ export class WorldScene {
         continue;
       }
       if (w.blSpared || w.blDone) continue;
-      if (w.down > 0 && (w.bl === 'mark' || w.bl === 'raid' || w.bl === 'office' || w.bl === 'squad')) {
+      if (w.down > 0 && (w.bl === 'mark' || w.bl === 'raid' || w.bl === 'office' || w.bl === 'squad' || w.bl === 'amb')) {
         w.blDone = true;
         if (w.bl === 'mark') { if (!w.bubble) this.bubble(w, X.pleaLast[Math.floor(Math.random() * X.pleaLast.length)], true); this.hooks.blDone?.('mark'); }
         continue;
@@ -11452,7 +11482,8 @@ export class WorldScene {
         if (w.bl === 'mark' || Math.random() < 0.5) void this.blPleaRun(w);
       }
     }
-    const done = (bl: 'raid' | 'office') => { const ws = this.blWs.filter((w) => w.bl === bl); return ws.length > 0 && ws.every((w) => w.blDone || w.blSpared); };
+    const done = (bl: 'raid' | 'office' | 'amb') => { const ws = this.blWs.filter((w) => w.bl === bl); return ws.length > 0 && ws.every((w) => w.blDone || w.blSpared); };
+    if (this.blWs.some((w) => w.bl === 'amb') && done('amb')) { for (const w of this.blWs.filter((x) => x.bl === 'amb')) w.bl = undefined; this.hooks.blDone?.('amb'); } // 232차 해외 배송의 매복 · 가짜
     if (this.blRaidOn && done('raid')) { this.blRaidOn = false; for (const w of this.blWs.filter((x) => x.bl === 'raid')) w.bl = undefined; this.hooks.blDone?.('raid'); }
     if (this.blWs.some((w) => w.bl === 'office') && done('office')) { for (const w of this.blWs.filter((x) => x.bl === 'office')) w.bl = undefined; this.hooks.blDone?.('office'); }
   }
@@ -22813,7 +22844,7 @@ export class WorldScene {
     const reach = flame ? (w.isPlayer ? FLAME_P : FLAME) : ranged ? (w.isPlayer ? this.gear.range ?? RANGED : RANGED) : w.isPlayer ? this.gear.reach ?? MELEE : w.spar?.reach ?? MELEE;
     if (w.isPlayer && this.autoTgt) { if (this.autoTgt !== tg) this.autoTgt = null; else if (Math.hypot(tg.x - this.autoAt[0], tg.y - this.autoAt[1]) > reach + AUTO_LEASH) { w.target = null; w.path = []; this.autoTgt = null; return; } } // 228차 후속: 자동 반격은 시작한 자리 둘레에서만 (멀리 쫓아가지 않는다 · 잠깐 물러선다고 멈추지도 않는다)
     // 불량배는 자기 골목에서 너무 멀어지면 포기한다
-    if (w.kind === 'thug' && w.bl !== 'squad' && w.bl !== 'office' && Math.hypot(w.x - w.home[0], w.y - w.home[1]) > (this.gangZone() ? 22 : 14)) { w.target = null; w.path = []; return; } // 231차: 찾아온 조직원은 끝까지 쫓는다
+    if (w.kind === 'thug' && w.bl !== 'squad' && w.bl !== 'office' && w.bl !== 'amb' && Math.hypot(w.x - w.home[0], w.y - w.home[1]) > (this.gangZone() ? 22 : 14)) { w.target = null; w.path = []; return; } // 231차: 찾아온 조직원은 끝까지 쫓는다
     // 27차: 맞선 행인도 자리에서 12칸 넘게는 쫓지 않는다
     if (w.kind === 'passer' && !w.bl && (Math.hypot(w.x - w.home[0], w.y - w.home[1]) > 12 || (tg.isPlayer && this.invisible))) { w.target = null; w.path = []; return; }
     // 괴물: 영혼이 휴식 공간에 들어가면 포기, 층주는 자리에서 10칸 넘게 쫓지 않는다

@@ -108,6 +108,8 @@ export interface Save {
   trait?: string; traitBuy?: string; traitDay?: string;
   /** 61차 후속: 소비품 탭의 순서 (내가 정한 대로 · 없는 것은 뒤에) */
   useOrder?: string[];
+  /** 232차 가방에서 나눈 묶음 — 'i:열쇠'(소비템) · 'a:열쇠'(화살 · 탄) 마다 따로 둔 묶음 수들 (합계는 그대로 · 쓰면 원래 묶음부터 준다) */
+  stacks?: Record<string, number[]>;
   /** 76차: 장비 탭 여분 칸의 순서 (칸 id) · 착용 중 칸의 순서 (부위) — 꾹 눌러 끌어 옮긴다 */
   gearOrder?: string[];
   wornOrder?: string[];

@@ -14,8 +14,8 @@
 import type { Lang } from './i18n.ts';
 import type { DeedKey } from '../../../packages/shared/src/rules.ts';
 
-export type BlKind = 'hit' | 'steal' | 'raid' | 'collect' | 'courier';
-export const BL_KINDS: BlKind[] = ['hit', 'steal', 'raid', 'collect', 'courier'];
+export type BlKind = 'hit' | 'steal' | 'raid' | 'collect' | 'courier' | 'abroad';
+export const BL_KINDS: BlKind[] = ['hit', 'steal', 'raid', 'collect', 'courier', 'abroad'];
 export type BlCity = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai';
 
 export interface BlOrder {
@@ -33,6 +33,8 @@ export interface BlOrder {
   picked?: boolean;
   /** 표적이 빌어서 놓아줬다 */
   spared?: boolean;
+  /** 232차 해외 배송: 행선지 도시 · 그 도시에서 받을 사람이 선 구역 · 넘기는 순간(평온 · 매복 · 가짜) · 싸움을 이겼나 · 보수에 얹는 표값(바트) */
+  to?: BlCity; zid2?: string; amb?: 'ok' | 'ambush' | 'betray'; fought?: boolean; fare?: number;
 }
 export interface BlState {
   rank: number; ok: number; fail: number;
@@ -50,15 +52,17 @@ export const BL_JOIN_EVIL = 6;
 export const GAME_DAY_MS = 864e5 / 12;
 export const BL_EVERY_MS = 12 * GAME_DAY_MS;
 export const BL_DUE_MS = 2 * GAME_DAY_MS;
+/** 232차 해외 배송은 사흘 (현실 여섯 시간) */
+export const BL_DUE_ABROAD_MS = 3 * GAME_DAY_MS;
 /** 가입하고 첫 지령까지 (현실 12분) */
 export const BL_FIRST_MS = 12 * 60e3;
 /** 계급: 조직원 → 행동대장(3) → 언더보스(8) → 보스(15) → 이사(25) → 회장(40) — 해낸 지령 수 */
 export const BL_RANK_AT = [0, 3, 8, 15, 25, 40];
 export const BL_RANK_MUL = [1, 1.35, 1.8, 2.4, 3.2, 4.5];
 /** 지령 값 (바트 기준 · 도시마다 그 나라 돈으로 보인다) */
-export const BL_PAY: Record<BlKind, number> = { hit: 32_000, steal: 22_000, raid: 48_000, collect: 18_000, courier: 26_000 };
+export const BL_PAY: Record<BlKind, number> = { hit: 32_000, steal: 22_000, raid: 48_000, collect: 18_000, courier: 26_000, abroad: 60_000 }; // 232차 해외 배송 (+ 비행기표 값)
 /** 해내면 이 범죄의 악행을 두 번 더 (일반 범죄의 두 배) */
-export const BL_CRIME: Record<BlKind, DeedKey> = { hit: 'rob', steal: 'steal', raid: 'rob', collect: 'extort', courier: 'extort' };
+export const BL_CRIME: Record<BlKind, DeedKey> = { hit: 'rob', steal: 'steal', raid: 'rob', collect: 'extort', courier: 'extort', abroad: 'extort' };
 /** 털 가게에서 훔치기 확률 */
 export const BL_STEAL_MUL = 1.6;
 /** 장부에서 이름을 지운 뒤 — 몇 분마다 · 몇 명 */
@@ -124,7 +128,7 @@ export const XBL: Record<Lang, TBL> = {
     ranks: ['조직원', '행동대장', '언더보스', '보스', '이사', '회장'],
     city: { bkk: '방콕', seoul: '서울', hk: '홍콩', paris: '파리', nyc: '뉴욕', dubai: '두바이' },
     bossFrom: '{city}의 보스',
-    kind: { hit: '표적 습격', steal: '가게 털기', raid: '가게 습격', collect: '상납금 수금', courier: '가방 운반' },
+    kind: { hit: '표적 습격', steal: '가게 털기', raid: '가게 습격', collect: '상납금 수금', courier: '가방 운반', abroad: '해외 배송' },
     optAsk: '검은 장부회에 대해 묻는다', optJoin: '장부에 이름을 올리고 싶다', optOrder: '지령을 다시 듣는다', optDeliver: '{item} 넘기기', optPick: '서류 가방을 받는다', optLeave: '장부에서 이름을 지운다',
     askLines: [
       '여기 앉은 놈들 다 같은 장부에 적혀 있어. 검은 장부회.',
@@ -213,6 +217,11 @@ export const XBL: Record<Lang, TBL> = {
         '서류 가방 하나. 사무실에서 받아 {area}, {who}. 그 사람 말고는 안 돼. {due} 안에 {pay}.',
         '심부름이다. 사무실 → {area}의 {who}. 가방은 봉인돼 있어. 그대로 넘겨. {due}. {pay}.',
       ],
+      abroad: [
+        '사무실에서 화물 상자 하나 받아서 {dest}(으)로 날라. 비행기표는 네 돈으로 사. 받을 사람은 도착하면 그쪽 보스가 알려 준다. {due} 안에. 보수 {pay} (표값 포함).',
+        '해외 일이다. 사무실의 상자를 {dest}까지. 공항 카운터에서 표 끊고, 세관에선 웃어. {due}. {pay}.',
+        '{dest} 쪽에서 물건을 기다린다. 사무실에서 받아 비행기로. 상자는 열지 마. {due} 안에 {pay}.',
+      ],
     },
     smsTail: '— 검은 장부',
     okSms: ['잘했다. {pay} 넣었다. 통장 봐.', '장부에 적었다. {pay}. 다음에도 이렇게.', '깔끔하더군. {pay} 보냈다.', '보스가 만족했다. {pay}. 입은 다물고.'],
@@ -254,7 +263,7 @@ export const XBL: Record<Lang, TBL> = {
     ranks: ['สมาชิก', 'หัวหน้าหน่วย', 'อันเดอร์บอส', 'บอส', 'กรรมการ', 'ประธาน'],
     city: { bkk: 'กรุงเทพฯ', seoul: 'โซล', hk: 'ฮ่องกง', paris: 'ปารีส', nyc: 'นิวยอร์ก', dubai: 'ดูไบ' },
     bossFrom: 'บอสแห่ง{city}',
-    kind: { hit: 'จัดการเป้าหมาย', steal: 'ขโมยของจากร้าน', raid: 'บุกร้าน', collect: 'เก็บค่าคุ้มครอง', courier: 'ส่งกระเป๋า' },
+    kind: { hit: 'จัดการเป้าหมาย', steal: 'ขโมยของจากร้าน', raid: 'บุกร้าน', collect: 'เก็บค่าคุ้มครอง', courier: 'ส่งกระเป๋า', abroad: 'ส่งของข้ามประเทศ' },
     optAsk: 'ถามเรื่องสมาคมบัญชีดำ', optJoin: 'อยากให้จดชื่อลงบัญชี', optOrder: 'ฟังคำสั่งอีกครั้ง', optDeliver: 'ส่ง{item}', optPick: 'รับกระเป๋าเอกสาร', optLeave: 'ลบชื่อออกจากบัญชี',
     askLines: [
       'พวกที่นั่งอยู่ที่นี่ ชื่ออยู่ในบัญชีเล่มเดียวกันหมด สมาคมบัญชีดำ',
@@ -303,6 +312,7 @@ export const XBL: Record<Lang, TBL> = {
       raid: ['พลิก「{shop}」ที่{area} ให้ทุกคนข้างในนอนกับพื้น ภายใน{due} {pay}', 'ได้ยินว่า「{shop}」จ้างยาม ล้มยามไปด้วย {due} {pay}', '{area}「{shop}」 ทำให้ปิดร้านวันนี้ ทุกคนข้างใน ภายใน{due} {pay}'],
       collect: ['「{shop}」ที่{area} ส่วนของเดือนนี้ยังไม่เข้า เก็บมาส่งสำนักงาน {due} {pay}', 'คุยเรื่องบัญชีกับเจ้าของ「{shop}」 รับซองแล้วส่งสำนักงาน ภายใน{due} {pay}', '{area}「{shop}」 เก็บค่าคุ้มครอง สุภาพไว้ก่อน ไม่ได้ก็สุภาพน้อยลง {due} {pay}'],
       courier: ['รับกระเป๋าที่สำนักงานแล้วส่งให้{who}ที่{area} ห้ามเปิด {due} {pay}', 'กระเป๋าเอกสารหนึ่งใบ รับที่สำนักงาน ส่ง{area} {who} คนอื่นไม่ได้ ภายใน{due} {pay}', 'งานส่งของ สำนักงาน → {who}ที่{area} กระเป๋าปิดผนึกไว้ ส่งตามนั้น {due} {pay}'],
+      abroad: ['รับกล่องพัสดุที่สำนักงานแล้วบินไป{dest} ค่าตั๋วออกเอง คนรับบอสฝั่งนั้นจะบอกเมื่อถึง ภายใน{due} ค่าจ้าง {pay} (รวมค่าตั๋ว)', 'งานต่างประเทศ กล่องจากสำนักงานไปถึง{dest} ซื้อตั๋วที่เคาน์เตอร์สนามบิน ที่ศุลกากรก็ยิ้มไว้ {due} {pay}', 'ทาง{dest}รอของอยู่ รับที่สำนักงานแล้วไปทางเครื่องบิน ห้ามเปิดกล่อง ภายใน{due} {pay}'],
     },
     smsTail: '— บัญชีดำ',
     okSms: ['ทำได้ดี โอน {pay} แล้ว ดูบัญชี', 'จดลงบัญชีแล้ว {pay} ครั้งหน้าก็แบบนี้', 'เรียบร้อยดี ส่ง {pay} แล้ว', 'บอสพอใจ {pay} ปิดปากไว้'],
@@ -344,7 +354,7 @@ export const XBL: Record<Lang, TBL> = {
     ranks: ['Member', 'Field Captain', 'Underboss', 'Boss', 'Director', 'Chairman'],
     city: { bkk: 'Bangkok', seoul: 'Seoul', hk: 'Hong Kong', paris: 'Paris', nyc: 'New York', dubai: 'Dubai' },
     bossFrom: 'The {city} Boss',
-    kind: { hit: 'Hit', steal: 'Shop lift', raid: 'Shop raid', collect: 'Protection collection', courier: 'Case run' },
+    kind: { hit: 'Hit', steal: 'Shop lift', raid: 'Shop raid', collect: 'Protection collection', courier: 'Case run', abroad: 'Overseas delivery' },
     optAsk: 'Ask about the Black Ledger', optJoin: 'Ask to have your name written in the ledger', optOrder: 'Hear the order again', optDeliver: 'Hand over {item}', optPick: 'Take the document case', optLeave: 'Strike your name from the ledger',
     askLines: [
       'Everyone sitting here is written in the same ledger. The Black Ledger.',
@@ -393,6 +403,7 @@ export const XBL: Record<Lang, TBL> = {
       raid: ['Turn over “{shop}” in {area}. Everyone inside on the floor. Within {due}. {pay}.', 'Heard “{shop}” hired guards. Floor the guards too. {due}. {pay}.', '{area}, “{shop}”. Make them close early today. Everyone inside. Within {due}, {pay}.'],
       collect: ['“{shop}” in {area}. This month’s share hasn’t come in. Collect it, bring it to the office. {due}. {pay}.', 'Talk ledger with the owner of “{shop}”. Take the envelope to the office. Within {due}. {pay}.', '{area}, “{shop}”. Protection money. Politely — and if that fails, less politely. {due}. {pay}.'],
       courier: ['Pick up a case at the office and hand it to {who} in {area}. Don’t open it. {due}. {pay}.', 'One document case. From the office to {who}, {area}. Nobody else. Within {due}, {pay}.', 'Errand. Office → {who} in {area}. The case is sealed. Hand it over as is. {due}. {pay}.'],
+      abroad: ['Pick up a parcel at the office and fly it to {dest}. Buy your own ticket. The boss there will tell you the receiver when you land. Within {due}. Pay: {pay} (fare included).', 'Overseas job. The box from the office, all the way to {dest}. Get a ticket at the airport counter, and smile at customs. {due}. {pay}.', '{dest} is waiting for the goods. Office, then a plane. Don’t open the box. Within {due}, {pay}.'],
     },
     smsTail: '— the Black Ledger',
     okSms: ['Good work. {pay} is in. Check your bank.', 'Written in the ledger. {pay}. Keep it like this.', 'Clean job. {pay} sent.', 'The boss is pleased. {pay}. Keep your mouth shut.'],

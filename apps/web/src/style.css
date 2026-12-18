@@ -1674,6 +1674,13 @@ body.opening .party-chip { opacity: 0; pointer-events: none; }
 .bg-bar .bg-lens { display: inline-flex; align-items: center; justify-content: center; padding: 3px 8px; color: #d8c8a4; }
 .bg-bar .bg-lens.on { color: #1a1208; background: linear-gradient(180deg, #f0cf6a, #c99a2e); border-color: #f3d98a; box-shadow: 0 0 10px rgba(240, 200, 90, 0.45); }
 .bag-panel.lens-on .bg-tile { cursor: zoom-in; }
+/* 232차 나누기 (살펴보기 오른쪽) · 나눈 묶음 칸은 왼쪽 위에 금빛 모서리 */
+.bg-bar .bg-split { display: inline-flex; align-items: center; justify-content: center; padding: 3px 8px; color: #d8c8a4; }
+.bg-bar .bg-split.on { color: #1a1208; background: linear-gradient(180deg, #f0cf6a, #c99a2e); border-color: #f3d98a; box-shadow: 0 0 10px rgba(240, 200, 90, 0.45); }
+.bg-tile.pile::before { content: ''; position: absolute; left: 3px; top: 3px; width: 7px; height: 7px; border-left: 2px solid #d8b24a; border-top: 2px solid #d8b24a; border-radius: 2px 0 0 0; opacity: 0.9; pointer-events: none; }
+.bag-ask.split-ask { background: rgba(60, 46, 18, 0.6); border-color: #8a6a2a; }
+.bag-ask.split-ask span { color: #f2e2b8; }
+.bg-info .acts .bg-merge { padding: 3px 10px; font-size: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.3); border: 1px solid #8a6a2a; color: #f0d890; }
 .bag-panel.lens-on .bg-grid .bg-tile:hover { outline: 1px dashed rgba(240, 207, 106, 0.75); outline-offset: -3px; }
 /* 127차 앵무새 먹이 고르기: 줄 수 있는 것만 볏 빛(노랑)으로 숨 쉬듯 반짝이고, 나머지는 흐리게 */
 .bag-panel.feed-on .bg-tile.feed-dim { opacity: 0.32; filter: grayscale(0.7); }
