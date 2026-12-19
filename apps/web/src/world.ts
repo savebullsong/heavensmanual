@@ -9334,6 +9334,37 @@ export class WorldScene {
    * 87차 공항 사람들: 체크인 직원 넷(말 거는 직원 포함) · 출국 심사관 둘(모자) · 보안 요원 · 안내 데스크 · 청소 직원 · 줄 선 여행객 · 시내 택시 기사.
    * 서울은 남색 제복과 하늘색, 방콕은 자주 제복 · 카키 경찰 제복(심사관) · 하늘색 셔츠의 택시 기사 · 가사를 걸친 스님
    */
+  /** 246차 호텔 직원: 고급 — 프런트 셋 · 컨시어지 · 벨보이 · 도어맨 / 중급 — 프런트 둘 · 벨보이 / 싼 숙소 — 창구 하나 (원래 직원) */
+  private setupHotelStaff(info: NonNullable<Zone['interior']>) {
+    const st = info.style, Z = X246C[lang()], W = this.zone.W, H = this.zone.H, mid = Math.floor(W / 2);
+    if (st !== 'hlux' && st !== 'hmid') return;
+    const heaven = this.realm === 'heaven';
+    const suit = (k: number, bell = false): Look => {
+      const sex = k % 2 ? 'm' : 'f';
+      const top = bell ? '#a8222a' : heaven ? '#f4efe2' : st === 'hlux' ? '#1e1e26' : '#2a3a5a', bot = bell ? '#1e1e26' : heaven ? '#e8e0cc' : '#1e1e26';
+      return { sex, build: 1, skin: k % 3, hair: sex === 'f' ? 3 : 0, hairColor: k % 4 === 3 ? 1 : 0, top: 0, bottom: 0, outfit: 'casual', cols: { 3: top, 4: bot, 5: '#141414', 9: bell ? '#c9a23e' : top } } as Look;
+    };
+    const stand = (look: Look, i: number, j: number, d: Dir, mut: string, title: string, armor: string[] = []) => {
+      if (!walkable(this.zone, i, j)) return null;
+      const w = this.makeWalker(look, i, j, 'soul', null, armor);
+      w.dir = d; w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 99999; w.mut = mut; w.title = title;
+      if (heaven) this.giveWings(w, 0xf6f2e6);
+      this.walkers.push(w); return w;
+    };
+    if (this.clerkW && !heaven) this.dress(this.clerkW, suit(0), null, []);
+    for (const di of st === 'hlux' ? [-2, 2] : [2]) stand(suit(di + 5), mid + di, 1, 'sw', 'hdesk', Z.hDesk);
+    if (st === 'hlux') {
+      stand(suit(3), W - 3, H - 3, 'sw', 'hconc', Z.hConcierge);
+      stand(suit(4), mid + 1, H - 2, 'ne', 'hdoor', Z.hDoor, ['cap']);
+    }
+    const s0 = randomWalkTileNear(this.zone, mid, Math.floor(H / 2), 3, ['walk']);
+    if (s0) { // 벨보이: 로비를 오간다
+      const b = this.makeWalker(suit(7, true), s0[0], s0[1], 'soul', null, ['cap']);
+      b.wait = 2 + Math.random() * 3; b.speed = 0.6; b.patrol = [2, 4, W - 3, H - 3]; b.maxHp = b.hp = 99999; b.mut = 'hbell'; b.title = Z.hBell;
+      if (heaven) this.giveWings(b, 0xf6f2e6);
+      this.walkers.push(b);
+    }
+  }
   private setupAirport(info: NonNullable<Zone['interior']>) {
     const hk = this.zone.city === 'hk', paris = this.zone.city === 'paris', nyc = this.zone.city === 'nyc', dubai = this.zone.city === 'dubai', bkk = this.zone.city !== 'seoul' && !hk && !paris && !nyc && !dubai, L = t(), T = L.apStaff, seed = Math.abs(info.from.b) + 3; // 164차 파리 공항: 짙은 남색 제복 · 붉은 띠 // 113차 홍콩 공항: 청록 제복 · 스님 없음
     const uni = (role: 'agent' | 'immig' | 'sec' | 'info' | 'clean', k: number): Look => {
@@ -10331,6 +10362,7 @@ export class WorldScene {
     }
     // 84차 지옥 은행: 양옆 창구의 잿빛 직원 둘 · 창구 앞에 선 영혼 · 융단 위 줄 선 영혼
     if (info.kind === 'airport') this.setupAirport(info);
+    if (info.kind === 'lobby') this.setupHotelStaff(info); // 246차: 등급마다 직원 수
     // 88차 속죄의 회당: 부활 원 곁의 사제 (층마다 남 · 여가 번갈아) — 쓰러진 영혼이 깨어나면 에틸라 가루를 뿌린다
     if (info.kind === 'atone') {
       const mid = Math.floor(this.zone.W / 2), L = t(), f = info.hellFloor ?? 1, fem = f % 2 === 1;
@@ -22795,6 +22827,10 @@ export class WorldScene {
     if (key === 'centraum') return this.zone.interior?.kind === 'centraum' ? X200R[lang()].officeHi.map((x) => x.replace('{city}', this.zone.interior?.name.replace(/^CENTRAUM\s*/i, '') ?? '')) : X200R[lang()].vacantBark;
     if (key === 'rstaff') return this.rentGreet;
     if (key === 'hpetition') return X163[lang()].petition2;
+    if (key === 'hdesk') return X246C[lang()].hDeskLines; // 246차 호텔 직원
+    if (key === 'hconc') return X246C[lang()].hConciergeLines;
+    if (key === 'hbell') return X246C[lang()].hBellLines;
+    if (key === 'hdoor') return X246C[lang()].hDoorLines;
     return undefined;
   }
   private mutter(w: Walker, dt: number) {

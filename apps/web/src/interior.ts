@@ -1,7 +1,7 @@
 // 건물 안: 들어갈 때만 업종에 맞는 작은 방을 만든다 (내려받는 그림 없음 · 한 번에 한 방만 메모리에)
 // 방 = 작은 존. 뒤쪽 두 벽(i=0 줄, j=0 줄)은 막히고, 앞쪽 두 가장자리는 잘라 보인다(컷어웨이).
 // 앞 가장자리 가운데의 매트를 밟으면 거리로 나간다.
-import { TYPES, finalize, type Zone, type Building, type Furn, type InteriorInfo } from './zone.ts';
+import { TYPES, finalize, lodgeGuess, type Zone, type Building, type Furn, type InteriorInfo } from './zone.ts';
 import { kindOf, mainPoi, hasBank, storeOf, cuisineOf, cafeNamed } from './names.ts';
 import { faithOf } from './street.ts';
 import { TW, TH } from './gfx.ts';
@@ -243,6 +243,7 @@ const LOOKS: Record<string, { floor: string; wall: string; trim: string }> = {
 export function roomStyle(b: Building, kind: string): string | undefined {
   const k = kindOf(b), nm = (mainPoi(b)?.n ?? '').toLowerCase();
   if (kind === 'temple') return b.zh ? 'cn' : b.kr ? 'kr' : undefined; // 164차: 홍콩은 중국식 사원 · 서울은 한국식 법당 (방콕은 태국식 그대로)
+  if (kind === 'lobby') return b.cat === 'hotel' ? 'hlux' : (['hlux', 'hmid', 'hcheap'] as const)[lodgeGuess(b)]; // 246차: 숙소 등급마다 다른 로비 (천국 호텔은 고급)
   if (kind === 'shop') {
     if (k === 'watches' || k === 'clock') return 'watch';
     if (k === 'jewelry') return 'jewel';
@@ -259,12 +260,16 @@ export function roomStyle(b: Building, kind: string): string | undefined {
     if (/pizza|italian/.test(cu) || /pizz|italian|trattoria|pasta|피자|파스타/.test(nm)) return 'pizza';
     if (/japanese|sushi|ramen/.test(cu) || /sushi|ramen|izakaya|udon|katsu|스시|초밥|라멘|우동|돈까스|돈카츠|이자카야/.test(nm)) return 'jp';
     if (/korean/.test(cu) && /고기|갈비|곱창|대창|막창|삼겹|불고기|불백|구이|고깃|숯불|한우|bbq|grill/.test(nm)) return 'kbbq';
+    // 246차: 식당 종류마다 실내 — 한식당(좌식 · 소주 냉장고 · 정수기) · 타이 식당(웍 주방 · 스테인리스 식탁 · 플라스틱 의자 · 선풍기) · 버거 · 미국식 식당(빨간 부스 · 바 의자)
+    if (/korean/.test(cu) || /한식|국밥|찌개|백반|분식|김밥|비빔|냉면|칼국수|순두부|korean/i.test(nm)) return 'krdine';
+    if (/thai/.test(cu) || /타이|팟타이|쏨땀|thai|ไทย/i.test(nm)) return 'thaidine';
+    if (/burger|american|diner|steak|hot_dog/.test(cu) || /버거|burger|diner|다이너/i.test(nm)) return 'diner';
   }
   return undefined;
 }
 const WORK_ROOMS = new Set(['shop', 'food', 'cafe', 'mart', 'pharmacy', 'bar', 'salon', 'massage', 'laundry', 'lobby', 'hostel', 'clinic', 'gym', 'dojo', 'bank', 'hardware', 'furnshop', 'books', 'cinema']);
 const WEST_FOOD = /italian|pizza|burger|american|steak|mexican|indian|middle_eastern|lebanese|turkish|greek|french|german|spanish|brunch|western|international|british|irish|kebab|arab|persian|european|diner|grill|sandwich|bagel|cajun/;
-const STYLE_SIZE: Record<string, [number, number]> = { dispensary: [11, 9], watch: [11, 9], jewel: [11, 9], optic: [11, 9], tailor: [11, 9], boutique: [11, 9], gadget: [11, 9], travel: [11, 9] };
+const STYLE_SIZE: Record<string, [number, number]> = { hlux: [15, 11], hmid: [12, 9], hcheap: [9, 8], dispensary: [11, 9], watch: [11, 9], jewel: [11, 9], optic: [11, 9], tailor: [11, 9], boutique: [11, 9], gadget: [11, 9], travel: [11, 9] };
 const STYLE_LOOKS: Record<string, { floor: string; wall: string; trim: string }> = {
   watch: { floor: 'dark', wall: '#24372f', trim: '#c9a23e' }, // 짙은 초록 벽 · 놋쇠
   dispensary: { floor: 'dark', wall: '#1e2a22', trim: '#3ac86a' },
@@ -277,6 +282,12 @@ const STYLE_LOOKS: Record<string, { floor: string; wall: string; trim: string }>
   pizza: { floor: 'wood', wall: '#efe2c8', trim: '#2f5a3a' }, // 크림 벽 · 짙은 초록 · 벽돌
   jp: { floor: 'hinoki', wall: '#efe7d4', trim: '#3a2a1e' }, // 밝은 나무 바닥 · 한지 벽 · 검은 나무
   kbbq: { floor: 'grey', wall: '#e6d6bc', trim: '#6a3a22' }, // 시멘트 바닥 · 나무 벽
+  hlux: { floor: 'marble', wall: '#f3ecdc', trim: '#b8902e' }, // 246차 고급 호텔: 상아 대리석 · 금
+  hmid: { floor: 'wood', wall: '#e6ddd0', trim: '#8a6a3a' }, // 중급: 나무 바닥 · 베이지 벽
+  hcheap: { floor: 'grey', wall: '#dad5c6', trim: '#6a6a5e' }, // 저렴: 시멘트 바닥 · 누렇게 바랜 벽
+  krdine: { floor: 'wood', wall: '#efe4cc', trim: '#7a3e24' }, // 246차 한식당: 장판빛 나무 바닥 · 한지빛 벽 · 짙은 밤색 띠
+  thaidine: { floor: 'pale', wall: '#f3ead2', trim: '#2a7a4a' }, // 246차 타이 식당: 밝은 타일 · 크림 벽 · 초록 띠
+  diner: { floor: 'pale', wall: '#f7efe0', trim: '#c8282e' }, // 246차 버거 식당: 크림 벽 · 빨간 띠
   cn: { floor: 'cntile', wall: '#a3352a', trim: '#c9a23e' }, // 164차 중국식 사원: 붉은 벽 · 금 띠 · 잿빛 돌바닥
   kr: { floor: 'maru', wall: '#efe6d2', trim: '#2f7a5e' }, // 164차 한국식 법당: 흰 회벽 · 단청 초록 · 나무 마루
 };
@@ -336,6 +347,29 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
         F(2, 2, 5, 1, 24, 'kitchen'); clerk = { i: 4, j: 1 }; counter = { i: 4, j: 3 };
         F(8, 1, 2, 1, 56, 'fridge', 9);
         for (const [a, bb] of [[2, 5], [2, 7], [7, 5], [7, 7]]) { F(a, bb, 2, 1, 16, 'grilltable'); seats.push([a + 2, bb]); }
+        break;
+      }
+      if (style === 'krdine') {
+        // 246차 한식당: 뒤 벽 주방 창 · 초록 병 소주 냉장고 · 정수기 · 좌식 상 넷(양옆 방석) — 신발은 문간에 벗는다
+        F(2, 2, 5, 1, 24, 'kitchen'); clerk = { i: 4, j: 1 }; counter = { i: 4, j: 3 };
+        F(8, 1, 2, 1, 56, 'fridge', 9); F(x1, 3, 1, 1, 40, 'cooler');
+        for (const [a, bb] of [[2, 5], [2, 7], [8, 5], [8, 7]]) { F(a, bb, 1, 1, 10, 'lowtable'); F(a - 1, bb, 1, 1, 3, 'cushion', 2); F(a + 1, bb, 1, 1, 3, 'cushion', 2); seats.push([a + 1, bb]); }
+        break;
+      }
+      if (style === 'thaidine') {
+        // 246차 타이 식당: 웍이 놓인 주방 · 음료 냉장고 · 스테인리스 식탁마다 플라스틱 의자 · 벽 선풍기 바람
+        F(2, 2, 5, 1, 24, 'kitchen'); clerk = { i: 4, j: 1 }; counter = { i: 4, j: 3 };
+        F(8, 1, 2, 1, 56, 'fridge');
+        for (const [a, bb] of [[2, 5], [2, 7], [8, 5], [8, 7]]) { F(a, bb, 1, 1, 16, 'table', a + bb); F(a + 1, bb, 1, 1, 10, 'stool'); F(a - 1, bb, 1, 1, 10, 'stool'); seats.push([a + 1, bb]); }
+        break;
+      }
+      if (style === 'diner') {
+        // 246차 버거 식당: 뒤 벽 그릴 주방 · 바 의자 넷 · 왼쪽 벽 빨간 가죽 부스 · 체크 식탁 · 음료 냉장고
+        F(2, 2, 6, 1, 24, 'kitchen'); clerk = { i: 4, j: 1 }; counter = { i: 4, j: 3 };
+        F(9, 1, 2, 1, 56, 'fridge');
+        for (const a of [2, 3, 6, 7]) F(a, 3, 1, 1, 10, 'stool');
+        F(1, 5, 1, 3, 14, 'banquette'); for (const bb of [5, 7]) { F(2, bb, 1, 1, 16, 'checktable'); seats.push([3, bb]); }
+        for (const bb of [5, 7]) { F(8, bb, 1, 1, 16, 'checktable'); F(9, bb, 1, 1, 10, 'stool'); seats.push([9, bb]); }
         break;
       }
       F(2, 2, W - 4, 1, 24, 'kitchen'); clerk = { i: mid, j: 1 }; counter = { i: mid, j: 3 };
@@ -669,8 +703,26 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(x1, y1, 1, 1, 30, 'plant');
       break;
     case 'lobby':
+      if (style === 'hlux') {
+        // 246차 고급 호텔 로비 (15×11): 긴 대리석 프런트(직원 셋) · 양쪽 큰 야자 화분 · 가운데 긴 융단 · 라운지 소파 넷과 스탠드 · 컨시어지 책상 · 짐수레 · 난초
+        F(4, 2, W - 8, 1, 24, 'counter', 7); clerk = { i: mid, j: 1 }; counter = { i: mid, j: 3 };
+        F(1, 1, 1, 1, 44, 'potpalm'); F(x1, 1, 1, 1, 44, 'potpalm'); F(2, 1, 1, 1, 42, 'lampstand'); F(x1 - 1, 1, 1, 1, 42, 'lampstand');
+        F(mid - 1, 4, 3, y1 - 4, 1, 'rug', 2);
+        F(1, 5, 1, 2, 14, 'sofa'); F(1, 8, 1, 2, 14, 'sofa'); F(x1, 5, 1, 2, 14, 'sofa'); F(x1, 8, 1, 2, 14, 'sofa'); seats.push([2, 5], [2, 8], [x1 - 1, 5]);
+        F(x1 - 2, y1, 2, 1, 22, 'cdesk'); F(2, y1, 1, 1, 24, 'orchid'); F(x1 - 3, y1, 1, 1, 30, 'luggage');
+        break;
+      }
+      if (style === 'hcheap') {
+        // 246차 싼 숙소 로비 (9×8): 작은 창구와 열쇠걸이 · 플라스틱 의자 둘 · 선풍기 · 음료 냉장고 · 시든 화분
+        F(2, 2, W - 5, 1, 24, 'counter', 7); clerk = { i: mid, j: 1 }; counter = { i: mid, j: 3 };
+        F(x1, 1, 1, 1, 30, 'keyrack'); F(1, 5, 1, 1, 10, 'stool'); F(1, 6, 1, 1, 10, 'stool'); seats.push([2, 5]);
+        F(x1, 5, 1, 1, 40, 'cooler'); F(x1, y1, 1, 1, 34, 'fan');
+        break;
+      }
+      // 중급 (12×9): 프런트(직원 둘) · 소파 둘 · 화분 · 스탠드 · 짐수레
       F(3, 2, W - 6, 1, 24, 'counter', 7); clerk = { i: mid, j: 1 }; counter = { i: mid, j: 3 };
       F(1, 5, 1, 2, 14, 'sofa'); F(x1, 5, 1, 2, 14, 'sofa'); F(1, 1, 1, 1, 30, 'plant'); seats.push([2, 5]);
+      if (style === 'hmid') { F(x1, 1, 1, 1, 44, 'potpalm'); F(1, 3, 1, 1, 42, 'lampstand'); F(x1 - 1, y1, 1, 1, 30, 'luggage'); }
       break;
     case 'loan':
       // 베스크의 장부 책상 · 장부가 빽빽한 서가 · 쇠 금고 · 노전 자루 · 촛대
@@ -1117,6 +1169,8 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
     massage: [[x1, 1, 1, 1, 18, 'towels'], [1, 1, 1, 1, 42, 'lamp'], [x1, 4, 1, 1, 34, 'fan'], [mid - 1, y1, 1, 1, 1, 'shoes'], [mid + 1, y1, 1, 1, 1, 'shoes', 1], [mid - 1, 1, 1, 1, 20, 'candle'], [1, y1 - 1, 1, 1, 40, 'towelrack'], [x1, y1 - 1, 1, 1, 30, 'plant']], // 84차: 향초 · 수건걸이 · 화분
     laundry: [[1, y1, 1, 1, 14, 'baskets'], [x1, 1, 1, 1, 10, 'bin'], [x1, y1, 1, 1, 34, 'fan']],
     lobby: [[x1, 1, 1, 1, 18, 'umbrella'], [1, y1, 1, 1, 42, 'lamp'], [3, 4, W - 6, 2, 1, 'rug', 0], [x1, y1, 1, 1, 22, 'tv']],
+    hmid: [[1, y1, 1, 1, 42, 'lamp'], [3, 4, W - 6, 2, 1, 'rug', 0], [x1, y1 - 2, 1, 1, 18, 'umbrella']],
+    hcheap: [[1, y1, 1, 1, 10, 'bin'], [x1 - 1, y1, 1, 1, 22, 'tv']],
     loan: [[1, y1, 1, 1, 10, 'bin']],
     // 84차 보강: 속죄의 회당 — 가운데 붉은 융단 · 금 촛대 · 청동 화로 / 지옥 로비 — 출발 안내판 · 번호표 · 물 · 화분 / 천국 성소 — 융단 길 · 화분 · 기도 깔개
     atone: [[1, y1 - 1, 1, 1, 28, 'gkbrazier'], [x1, y1 - 1, 1, 1, 28, 'gkbrazier', 1]], // 92차: 촛대 · 화로는 앞쪽으로, 뒤는 관제 책상 · 93차: 융단 자리는 샤워존
@@ -1140,6 +1194,9 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
     pizza: [[x1, y1 - 1, 1, 1, 30, 'plant'], [x1, y1, 1, 1, 10, 'bin']],
     jp: [[1, y1, 1, 1, 30, 'plant'], [x1, y1, 1, 1, 10, 'bin'], [mid - 1, y1, 1, 1, 1, 'shoes']],
     kbbq: [[x1, 3, 1, 1, 22, 'crates', 6], [1, y1, 1, 1, 10, 'bin'], [x1, y1 - 1, 1, 1, 34, 'fan']],
+    krdine: [[mid - 1, y1, 1, 1, 1, 'shoes'], [x1, y1, 1, 1, 30, 'plant'], [1, y1, 1, 1, 10, 'bin']],
+    thaidine: [[x1, y1 - 1, 1, 1, 34, 'fan'], [1, y1, 1, 1, 20, 'crates', 2], [x1, 3, 1, 1, 30, 'plant']],
+    diner: [[x1, y1 - 1, 1, 1, 30, 'plant'], [1, y1, 1, 1, 10, 'bin']],
   };
   const blockedBy = (list: Furn[]) => { const B = new Uint8Array(W * H); for (const f of list) if (f.h > 2) for (let j = f.j; j < f.j + f.d; j++) for (let i = f.i; i < f.i + f.w; i++) B[j * W + i] = 1; return B; };
   const reachAll = (withClerk = false) => {
@@ -2418,7 +2475,7 @@ export function drawRoom(z: Zone, night: boolean): RoomDraw {
   const frame = (x0: number, x2: number, z0: number, z1: number, inner: string, edge = '#5a4030') => { onR(x0, x2, z0, z1, edge); onR(x0 + 0.08, x2 - 0.08, z0 + 2, z1 - 2, inner); };
   const calendar = (x: number, z: number) => { onR(x, x + 0.7, z, z + 18, '#f4f0e6'); onR(x, x + 0.7, z + 14, z + 18, '#c8302a'); for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) onR(x + 0.08 + q * 0.15, x + 0.14 + q * 0.15, z + 3 + r * 3.5, z + 4.5 + r * 3.5, r === 1 && q === 2 ? '#c8302a' : '#8a8478'); };
   const leftPaper = (y: number, z: number, col = '#efe8d4') => { poly([P(1, y, z), P(1, y + 0.55, z), P(1, y + 0.55, z + 12), P(1, y, z + 12)], col); poly([P(1, y + 0.05, z + 9), P(1, y + 0.5, z + 9), P(1, y + 0.5, z + 10), P(1, y + 0.05, z + 10)], '#8a8478'); };
-  if (k === 'bank' || k === 'lobby' || k === 'laundry' || k === 'food' || k === 'clinic' || k === 'loan' || k === 'hbank') { if (!info.style) clock(k === 'food' ? W - 2.4 : mid + 2.6, 78); }
+  if (k === 'bank' || k === 'lobby' || k === 'laundry' || k === 'food' || k === 'clinic' || k === 'loan' || k === 'hbank') { if (!info.style || /^h(lux|mid|cheap)$/.test(info.style)) clock(k === 'food' ? W - 2.4 : mid + 2.6, 78); }
   if (k === 'food' && !info.style) {
     // 131차 식당 뒤 벽: 흰 타일 벽판 · 스테인리스 배기 후드(뒤 벽에 붙어 직원 머리 위를 가리지 않는다) · 덕트 · 걸어 둔 국자와 웍
     const xa = 1.5, xb = Math.min(4.6, mid - 1.2);
@@ -3760,6 +3817,12 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
     }
     case 'cushion': { // 둥근 방석 (주황 · 금 테)
       const [cx, cy] = P(i + 0.5, j + 0.5, 0);
+      if (f.v === 2) { // 246차 한식당 방석: 네모진 팥빛 방석 · 누빈 줄
+        poly([P(i + 0.14, j + 0.14, 2), P(i1 - 0.14, j + 0.14, 2), P(i1 - 0.14, j1 - 0.14, 2), P(i + 0.14, j1 - 0.14, 2)], '#8a3a34');
+        poly([P(i + 0.18, j + 0.18, 4), P(i1 - 0.18, j + 0.18, 4), P(i1 - 0.18, j1 - 0.18, 4), P(i + 0.18, j1 - 0.18, 4)], '#b04e46');
+        g.strokeStyle = 'rgba(255,230,210,0.45)'; g.lineWidth = 0.8; g.beginPath(); { const a1 = P(i + 0.5, j + 0.2, 4), b1 = P(i + 0.5, j1 - 0.2, 4), c1 = P(i + 0.2, j + 0.5, 4), d1 = P(i1 - 0.2, j + 0.5, 4); g.moveTo(a1[0], a1[1]); g.lineTo(b1[0], b1[1]); g.moveTo(c1[0], c1[1]); g.lineTo(d1[0], d1[1]); } g.stroke();
+        break;
+      }
       g.fillStyle = '#a8621a'; g.beginPath(); g.ellipse(cx, cy, 16, 8, 0, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#e8963a'; g.beginPath(); g.ellipse(cx, cy - 2, 15, 7, 0, 0, Math.PI * 2); g.fill();
       g.strokeStyle = '#f2d27a'; g.lineWidth = 1; g.beginPath(); g.ellipse(cx, cy - 2, 11, 5, 0, 0, Math.PI * 2); g.stroke();
