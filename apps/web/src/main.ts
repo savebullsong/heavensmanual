@@ -10,6 +10,7 @@ import { X231 } from './i231.ts'; // 231차 주먹
 import { XBL2, BL_AB_ODDS } from './ledger232.ts'; // 232차 해외 배송
 import { X237, type CapWhy } from './i237.ts'; // 237차 자동 회복과 체력의 끝
 import { X238, faithHeadName } from './i238.ts';
+import { X241 } from './i241.ts';
 import { issuePlan, redeemPlan, windowSum, bahtToUsd, usdToBaht, kOut, taxOn, ISSUE_PER_USD, REDEEM_PER_USD, K_IN_USD, TEMPO_USD, TEMPO_COST, TEMPO_FEE, CYCLE12_MS, FAITH_SEND_CAP_USD, SEND_TAX_TO_FAITH } from './xch238.ts'; // 238차 이중환율제 // 238차 육격 · 신앙 · 병 · 카르마 · 이중환율제 …
 import { rollBodyStats, faithOf, faithCum, FAITH_MAX, FAITH_PRAY, FAITH_READ, FAITH_SERVE, SICK_CUT, DYING_CUT, cutStats, SICK_MS, OVERWORK_SHIFTS, COLD_CATCH, HEAT_LOAD_SEC, HEAT_CATCH, FIST_REAL, FIST_STR, BLADE_HUMAN } from './body238.ts';
 import { X236, BL_LIST_P, BL_LIST_ON_SEC, BL_LIST_STALE_MS, BL_LIST_EVERY_MS, BL_LIST_RETRY_MS, BL_IGN_DUES, BL_DUES_MUL, BL_DUES_ON_SEC, BL_DUES_TAKE, BL_DUES_BEAT, BL_DUES_BACK_SEC, BL_DUES_SLAP, BL_AB_X, BL_AB_BASE, BL_NUM } from './ledger236.ts'; // 236차 일감 목록 · 회비 · 수금원
@@ -2103,6 +2104,22 @@ const hooks: WorldHooks = {
   blMeet: () => { void blMeetTalk(); }, // 234차 범죄의 순간: 표적과 마주쳤다
   mafiaOnMe: () => blAllyCall(), // 234차 장부회 식구
   redName: () => isRedName(), // 234차 도시의 정의
+  autoHealNet: () => { // 241차: 끊긴 몸의 자동 회복 설정 (자동 회복이 켜져 있고 빠른 칸에 이 세계의 회복품이 있을 때)
+    if (!autoHealOn()) return null;
+    const k = state.quick, it = k ? itemByKey(k) : null, n = k ? state.bag?.[k] ?? 0 : 0;
+    if (!it?.heal || it.use || !(n > 0) || !worldOk(it)) return null;
+    return [autoHealPct(), Math.round(it.heal), Math.min(999, n)];
+  },
+  awayHeal: (hp, max) => { // 241차: 돌아와 장부를 셈하며 — 정한 선 밑이면 빠른 칸의 회복품을 하나 쓴다
+    if (!autoHealOn() || hp <= 0 || (hp / max) * 100 > autoHealPct()) return 0;
+    const k = state.quick, it = k ? itemByKey(k) : null;
+    if (!k || !it?.heal || it.use || !((state.bag?.[k] ?? 0) > 0) || !worldOk(it)) return 0;
+    const top = Math.min(max, hpTop()); // 237차와 같게: 체력의 끝이 내려앉았으면 그 끝까지만
+    if (hp >= top - Math.max(1, max * 0.01)) return 0;
+    state.bag![k] -= 1; if (!(state.bag![k] > 0)) delete state.bag![k];
+    save(state); renderQuick();
+    return Math.min(it.heal, Math.max(0, top - hp));
+  },
   jusSeen: (tag) => jusSeen(tag), // 235차 마주쳤다
   blDuesMeet: () => { void blDuesTalk(); }, // 236차 수금원이 곁에 닿았다
   blDuesBeaten: () => blDuesBeaten(), // 236차 버텨서 수금원을 눕혔다
@@ -5504,10 +5521,10 @@ async function upWellJump(k: number) {
 /** 15층 마을이 옮겨 가는 때를 지켜본다 — 1분 전 땅이 울리고, 게임 날이 바뀌면 결계가 풀리며 모래바람 속에 마을이 다른 우물로 */
 let wellWarned = -1, wellMoving = false, shiftAt: [number, number] | null = null;
 /** 212차 · 213차: 자리를 비운 사이(창을 내렸다 · 망이 끊겼다) 맞은 것 · 털린 것을 한 번 알린다 */
-function awayToast(r: { n: number; c: number; stolen: number } | null | undefined) {
+function awayToast(r: { n: number; c: number; stolen: number; heal?: number } | null | undefined) {
   if (!r) return;
   const Z = X212[lang()];
-  if (r.n > 0) toast(pick(Z.awayHurt)(r.n) + (r.c > 0 ? pick(Z.awayCrit)(r.c) : ''));
+  if (r.n > 0) toast(pick(Z.awayHurt)(r.n) + (r.c > 0 ? pick(Z.awayCrit)(r.c) : '') + (r.heal ? ' ' + pick<string>(X241[lang()].awayHealed).replace('{n}', String(r.heal)) : ''));
   if (r.stolen > 0) toast(pick(Z.awayPicked)(moneyText(r.stolen)));
 }
 /** 213차: 얼어 있던 동안을 셈하는 사이(그림이 잠깐 멈춘다) — 0.25초 넘게 걸리면 화면을 살짝 덮고 한 줄 */
@@ -20218,10 +20235,11 @@ function renderAbout(box: Element) {
   const q = `?lang=${lang()}&from=game`;
   box.innerHTML = `<a class="about-intro" href="./about${q}" target="_blank" rel="noopener"><span class="about-logo">Heaven’s Manual</span><span class="about-go"></span></a>
     <div class="about-row"><span class="lbl"></span><a class="about-mail" href="mailto:${CONTACT_MAIL}">${CONTACT_MAIL}</a><button class="about-copy" type="button"></button></div>
-    <p class="about-legal"><a class="lt" href="./terms${q}" target="_blank" rel="noopener"></a><span aria-hidden="true">·</span><a class="lp" href="./privacy${q}" target="_blank" rel="noopener"></a>${net.account() ? '<span aria-hidden="true">·</span><button class="about-out" type="button"></button>' : ''}<span aria-hidden="true">·</span><button class="about-quit" type="button"></button></p>
+    <p class="about-legal"><a class="lh" href="./help${q}" target="_blank" rel="noopener"></a><span aria-hidden="true">·</span><a class="lt" href="./terms${q}" target="_blank" rel="noopener"></a><span aria-hidden="true">·</span><a class="lp" href="./privacy${q}" target="_blank" rel="noopener"></a>${net.account() ? '<span aria-hidden="true">·</span><button class="about-out" type="button"></button>' : ''}<span aria-hidden="true">·</span><button class="about-quit" type="button"></button></p>
     <p class="about-ver"></p>`;
   box.querySelector('.about-go')!.textContent = `${L.aboutIntro} ›`;
   box.querySelector('.about-row .lbl')!.textContent = L.aboutAsk;
+  box.querySelector('.about-legal .lh')!.textContent = X241[lang()].help; // 241차 도움말
   box.querySelector('.about-legal .lt')!.textContent = L.aboutTerms;
   box.querySelector('.about-legal .lp')!.textContent = L.aboutPrivacy;
   // 122차 후속: 로그아웃 = 처음 화면(오프닝 문) · 게임 종료 = 창(앱)을 닫는다

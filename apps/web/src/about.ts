@@ -8,6 +8,7 @@ import './about.css';
 import { ABOUT, pageLang, LANG_NAMES, wireGameLink, type PageLang } from './abouttext.ts';
 import { startSky } from './heavensky.ts';
 import { featherSvg } from './feather.ts';
+import { HELP } from './helptext.ts';
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector(s) as T;
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -44,6 +45,7 @@ document.body.innerHTML = `
         <p class="ab-close-note" hidden></p>
         <div class="ab-links">
           <a class="ab-mail" href="mailto:abyss@heavensmanual.com"><span class="k"></span> abyss@heavensmanual.com</a>
+          <a class="ab-help" href="./help"></a>
           <a class="ab-terms" href="./terms"></a>
           <a class="ab-privacy" href="./privacy"></a>
           <a class="ab-leave" href="./leave"></a>
@@ -98,6 +100,7 @@ function render(reveal: boolean) {
   wireGameLink($<HTMLAnchorElement>('.ab-back-game'), A, fromGame, $('.ab-close-note'));
   $('.ab-mail .k').textContent = A.mail;
   const q = `?lang=${lang}${fromGame ? '&from=game' : ''}`;
+  const hp = $<HTMLAnchorElement>('.ab-help'); hp.textContent = HELP[lang].title; hp.href = `./help${q}`; // 241차
   const terms = $<HTMLAnchorElement>('.ab-terms'); terms.textContent = A.terms; terms.href = `./terms${q}`;
   const priv = $<HTMLAnchorElement>('.ab-privacy'); priv.textContent = A.privacy; priv.href = `./privacy${q}`;
   const lv = $<HTMLAnchorElement>('.ab-leave'); lv.textContent = A.leave; lv.href = `./leave${q}`;

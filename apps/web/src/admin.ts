@@ -302,7 +302,7 @@ async function showSlots(tab: Tab = location.hash === '#fulls' ? 'fulls' : locat
 }
 
 /** 239차: 게임 텍스트 전부를 언어별로 나란히 — CSV(엑셀 · 스프레드시트) · JSON(AI에게 지시문과 함께) · 문제 있는 줄만도 */
-const TEXT_MODS = import.meta.glob(['./i*.ts', './abouttext.ts', './legaltext.ts', './ledger231.ts', './ledger232.ts', './ledger236.ts', './traits.ts', './names.ts', './nation.ts', './jobs.ts', './lobby123.ts', './hire.ts', './hell.ts', './archery.ts', './feather173.ts', './heavenworld.ts', './home.ts', './dialogbook.ts']);
+const TEXT_MODS = import.meta.glob(['./i*.ts', './abouttext.ts', './legaltext.ts', './helptext.ts', './ledger231.ts', './ledger232.ts', './ledger236.ts', './traits.ts', './names.ts', './nation.ts', './jobs.ts', './lobby123.ts', './hire.ts', './hell.ts', './archery.ts', './feather173.ts', './heavenworld.ts', './home.ts', './dialogbook.ts']);
 function textsCard() {
   const card = h('section', 'card chars');
   card.append(h('h2', '', '게임 텍스트 내려받기 (한국어 · 태국어 · 영어 나란히)'));

@@ -72,6 +72,6 @@ export default defineConfig({
     target: 'es2022',
     chunkSizeWarningLimit: 2000,
     // 게임(index)과 관리자 페이지(admin) 두 쪽
-    rollupOptions: process.env.SINGLE ? {} : { input: { main: page('./index.html'), admin: page('./admin.html'), about: page('./about.html'), terms: page('./terms.html'), privacy: page('./privacy.html'), leave: page('./leave.html') } },
+    rollupOptions: process.env.SINGLE ? {} : { input: { main: page('./index.html'), admin: page('./admin.html'), about: page('./about.html'), terms: page('./terms.html'), privacy: page('./privacy.html'), leave: page('./leave.html'), help: page('./help.html') } },
   },
 });

@@ -9,6 +9,7 @@ import { ABOUT, wireGameLink, fromGameParam } from './abouttext.ts';
 import { startSky } from './heavensky.ts';
 import { legalText, DOC_TITLE, COMPANY_LABELS, fmtDate, CONTACT_DEFAULT, EFFECTIVE_DEFAULT, type LegalCfg, type LegalDoc } from './legaltext.ts';
 import { SB_URL, SB_ANON } from './sbpublic.ts';
+import { HELP } from './helptext.ts';
 
 const doc: LegalDoc = document.body.dataset.doc === 'privacy' ? 'privacy' : 'terms';
 let lang: PageLang = pageLang();
@@ -78,6 +79,7 @@ function render() {
   const other: LegalDoc = doc === 'terms' ? 'privacy' : 'terms';
   const o = el('a', '', DOC_TITLE[other][lang]); o.href = `./${other}${q}`; foot.appendChild(o);
   const ab = el('a', '', `Heaven’s Manual ${A.sub}`); ab.href = `./about${q}`; foot.appendChild(ab);
+  const hp = el('a', '', HELP[lang].title); hp.href = `./help${q}`; foot.appendChild(hp); // 241차
   const lv = el('a', '', A.leave); lv.href = `./leave${q}`; foot.appendChild(lv);
   foot.appendChild(el('p', 'ab-copy', `© ${new Date().getFullYear()} Heaven’s Manual`));
   // 언어
