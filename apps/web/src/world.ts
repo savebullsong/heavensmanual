@@ -738,7 +738,7 @@ interface Walker {
   blAsk?: boolean; blAskPass?: boolean; jus?: JusCity; jusT?: number;
   /** 238차 정의의 사람들(정의 · 파리 기사): 붉은 이름을 보고 한마디 한 뒤 덤비기까지 남은 초 · 놓아준 뒤 다시 알아보기까지의 때(this.time) */
   heroWind?: number; heroCd?: number;
-  rmerc?: { rid: string; kind: MercKind; name: string; tx: number; ty: number; d: Dir; n: number; h: number; dn: boolean; dist?: number; /** 175차 걷는 중 · 빠르기 · 걸음 이어 가기 */ mv?: boolean; vel?: number; hold?: number; /** 231차 주먹으로 싸우는 마귀 */ fist?: boolean };
+  rmerc?: { rid: string; kind: MercKind; name: string; tx: number; ty: number; d: Dir; n: number; h: number; dn: boolean; dist?: number; /** 245차 따라 걷는 길 (칸 한가운데들 — 끝은 tx · ty) */ rp?: [number, number][]; /** 175차 걷는 중 · 빠르기 · 걸음 이어 가기 */ mv?: boolean; vel?: number; hold?: number; /** 231차 주먹으로 싸우는 마귀 */ fist?: boolean };
   /** 173차 부활 뒤 이때(this.time)까지 맞지 않고 치지 않는다 */
   riseWard?: number;
   /** 173차 쓰러진 인형 · 짐승의 몸이 잠깐 남는다 (부활의 기적) */
@@ -11137,6 +11137,7 @@ export class WorldScene {
       this.walkers.push(w); this.rmercs.set(rid, w);
     }
     const r = w.rmerc!;
+    if (Math.abs(x - r.tx) > 1e-3 || Math.abs(y - r.ty) > 1e-3) r.rp = this.rmercPath(w.x, w.y, x, y); // 245차: 곧게 가면 막힌 칸 · 위험한 칸을 지나면 길을 따라
     r.name = String(pos.mn ?? '').slice(0, 12); r.tx = x; r.ty = y; r.d = DIRS8[Number(mc[3])] ?? r.d;
     if (kind === 'magwi' && !!r.fist !== (pos.mfs === 1)) { r.fist = pos.mfs === 1; this.prioDress = true; this.dress(w, MERC_LOOK.magwi, r.fist ? null : MERC_WEAPON.magwi, r.fist ? [] : MERC_WTINT.magwi); this.prioDress = false; } // 231차: 화살이 떨어진 남의 마귀는 주먹으로
     const h = Math.max(0, Math.min(100, Number(mc[4]) || 0));
@@ -11158,17 +11159,34 @@ export class WorldScene {
       }
     }
   }
+  /** 245차 남의 권속이 다음 자리로 갈 길 — 곧게 가도 되면 없음(undefined) · 막힌 칸이나 지옥의 위험한 칸을 지나게 되면 그 칸들을 피하는 길 */
+  private rmercPath(x0: number, y0: number, x1: number, y1: number): [number, number][] | undefined {
+    const d = Math.hypot(x1 - x0, y1 - y0);
+    if (d < 0.5 || d > RMERC_JUMP) return undefined;
+    const si = Math.floor(x0), sj = Math.floor(y0), n = Math.ceil(d / 0.25);
+    const bad = (i: number, j: number, x: number, y: number) => !walkable(this.zone, i, j) || this.terrainHz(x, y) > 0;
+    let clear = true;
+    for (let k = 1; k <= n && clear; k++) { const x = x0 + ((x1 - x0) * k) / n, y = y0 + ((y1 - y0) * k) / n, i = Math.floor(x), j = Math.floor(y); if (!(i === si && j === sj) && bad(i, j, x, y)) clear = false; }
+    if (clear) return undefined;
+    const p = findPath(this.zone, si, sj, Math.floor(x1), Math.floor(y1), (i, j) => walkable(this.zone, i, j) && (i === si && j === sj || !this.terrainHz(i + 0.5, j + 0.5)), 6);
+    if (!p) return undefined;
+    return p.slice(0, -1).map(([i, j]) => [i + 0.5, j + 0.5] as [number, number]); // 마지막 칸은 tx · ty 그대로
+  }
   /** 남의 용병: 주인이 알린 자리로 걷고 · 쓰러짐 · 체력 몫 */
   private moveRmerc(w: Walker, dt: number) {
     const r = w.rmerc!;
     w.down = r.dn ? 999 : 0; w.maxHp = 100; w.hp = r.h;
-    const dx = r.tx - w.x, dy = r.ty - w.y, d = Math.hypot(dx, dy);
+    // 245차: 길이 있으면 다음 칸 한가운데부터 (남은 길 전체 길이로 빠르기를 정한다)
+    while (r.rp?.length && Math.hypot(r.rp[0][0] - w.x, r.rp[0][1] - w.y) < 0.06) r.rp.shift();
+    const nx = r.rp?.length ? r.rp[0][0] : r.tx, ny = r.rp?.length ? r.rp[0][1] : r.ty;
+    let rest = 0; if (r.rp?.length) { let px = w.x, py = w.y; for (const [a, b] of [...r.rp, [r.tx, r.ty]]) { rest += Math.hypot(a - px, b - py); px = a; py = b; } }
+    const dx = nx - w.x, dy = ny - w.y, d = Math.hypot(dx, dy), far = r.rp?.length ? rest : d;
     r.dist = 0;
     // 241차: 자리 비운 주인의 권속은 소식이 1초씩 몰려 와서 몇 칸을 한 번에 건너뛴다 — 그 틈을 d×2.6(초당 20칸 넘게)으로 쫓아
     //   다리는 걷는 빠르기로 움직이는데 몸만 스케이트 타듯 미끄러졌다. 쫓는 빠르기를 달리기 정도(RMERC_RUN)로 막고, 그보다 멀면 바로 옮긴다
-    if (d > RMERC_JUMP) { w.x = r.tx; w.y = r.ty; }
+    if (far > RMERC_JUMP + (r.rp?.length ? 4 : 0)) { w.x = r.tx; w.y = r.ty; r.rp = undefined; }
     else if (d > 0.06 && !r.dn) {
-      const st = Math.min(d, Math.min(RMERC_RUN, Math.max(2.4, d * 2.6)) * dt);
+      const st = Math.min(d, Math.min(RMERC_RUN, Math.max(2.4, far * 2.6)) * dt);
       w.x += (dx / d) * st; w.y += (dy / d) * st; r.dist = st;
       if (!w.act) w.dir = dirFromTile(dx, dy, w.dir, !!w.cs?.eight);
     } else if (!w.act && !r.mv) w.dir = r.d;
