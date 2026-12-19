@@ -1,0 +1,3663 @@
+{
+ "game": "Heaven's Manual",
+ "round": 246,
+ "made": "2026-12-19T23:34:09.712Z",
+ "counts": {
+  "added": 243,
+  "changed": 60,
+  "removed": 2
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i154.ts:X154.svcLeft",
+   "kind": "changed",
+   "ko": "윤회력 {n}일 뒤",
+   "th": "อีก {n} วันปฏิทินเวียนเกิด",
+   "en": "in {n} Samsara days",
+   "old": {
+    "ko": "{n}일 뒤",
+    "th": "อีก {n} วัน",
+    "en": "in {n} days"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i154.ts:X154.noeulTell",
+   "kind": "changed",
+   "ko": "예배는 윤회력 12일마다, 그날 하루 종일이야. 다음 예배일은 {t}. 그날 천국에 있으면 내가 데리러 간다. 숨지 마.",
+   "th": "พิธีนมัสการมีทุก 12 วันปฏิทินเวียนเกิด ทั้งวัน วันนมัสการครั้งหน้าคือ {t} ถ้าอยู่บนสวรรค์วันนั้นข้าจะไปรับ อย่าซ่อนตัว",
+   "en": "Service comes every 12 Samsara days and lasts the whole day. The next service day is {t}. If you are in heaven that day, I come for you. Don't hide.",
+   "old": {
+    "ko": "예배일은 {t}. 그날 천국에 있으면 내가 데리러 간다. 숨지 마.",
+    "th": "วันนมัสการคือ {t} ถ้าอยู่บนสวรรค์วันนั้นข้าจะไปรับ อย่าซ่อนตัว",
+    "en": "The service day is {t}. If you are in heaven that day, I come for you. Don't hide."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaFirst[0]",
+   "kind": "changed",
+   "ko": "또 하나 떠밀려 왔구나.",
+   "th": "เฮ้ย อีกคนถูกคลื่นซัดมาอีกแล้ว",
+   "en": "Another one washed in.",
+   "old": {
+    "ko": "어이. 또 하나 떠밀려 왔네.",
+    "th": "เฮ้ย อีกคนถูกคลื่นซัดมาอีกแล้ว",
+    "en": "Hey. Another one washed up."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaFirst[1]",
+   "kind": "changed",
+   "ko": "놀랄 것 없다. 여기 오는 얼굴은 다 그렇다.",
+   "th": "ไม่ต้องตกใจ ใครมาที่นี่ก็หน้าแบบนั้นทั้งนั้น",
+   "en": "Don't be startled. Every face arrives looking like that.",
+   "old": {
+    "ko": "놀라지 마. 여긴 다들 그 얼굴로 와.",
+    "th": "ไม่ต้องตกใจ ใครมาที่นี่ก็หน้าแบบนั้นทั้งนั้น",
+    "en": "Don't look so shocked. Everyone arrives with that face."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaFirst[2]",
+   "kind": "changed",
+   "ko": "나는 불다. 붓다가 아니라 불다. 받침 하나 차이로 업이 달라진다.",
+   "th": "ฉันชื่อบุลดา ไม่ใช่พุทธะ บุลดา ต่างกันนิดเดียว แต่ชีวิตต่างกันเยอะ",
+   "en": "I am Bulda. Not Buddha — Bulda. One letter, and the karma changes.",
+   "old": {
+    "ko": "난 불다. 붓다 말고, 불다. 받침 하나 차이로 인생이 꽤 달라.",
+    "th": "ฉันชื่อบุลดา ไม่ใช่พุทธะ บุลดา ต่างกันนิดเดียว แต่ชีวิตต่างกันเยอะ",
+    "en": "I'm Bulda. Not Buddha — Bulda. One letter off, and it's a whole different life."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaFirst[3]",
+   "kind": "changed",
+   "ko": "그물로 건지고, 입으로 턴다. 어부이고 랩퍼다.",
+   "th": "เป็นชาวประมง แล้วก็แร็ปเปอร์ ใช้แหช้อน ใช้ปากพ่น",
+   "en": "I haul with a net and spit with a mouth. Fisherman. Rapper.",
+   "old": {
+    "ko": "어부고, 랩퍼야. 그물로 건지고, 입으로 털지.",
+    "th": "เป็นชาวประมง แล้วก็แร็ปเปอร์ ใช้แหช้อน ใช้ปากพ่น",
+    "en": "Fisherman. Rapper. I haul with the net and spit with the mouth."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaAgain[0]",
+   "kind": "changed",
+   "ko": "또 왔구나. 바다는 실컷 보았느냐.",
+   "th": "มาอีกแล้วเหรอ ดูทะเลจนพอใจหรือยัง",
+   "en": "Back again. Have you looked at the sea enough?",
+   "old": {
+    "ko": "또 왔네. 바다 구경은 실컷 했어?",
+    "th": "มาอีกแล้วเหรอ ดูทะเลจนพอใจหรือยัง",
+    "en": "Back again. Seen enough of the sea?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaAgain[1]",
+   "kind": "changed",
+   "ko": "그물엔 아직 아무것도 없다. 너 말고는.",
+   "th": "แหยังไม่ติดอะไรเลย นอกจากนาย",
+   "en": "Nothing in the net yet. Except you.",
+   "old": {
+    "ko": "그물엔 아직 아무것도 안 걸렸어. 너 빼고.",
+    "th": "แหยังไม่ติดอะไรเลย นอกจากนาย",
+    "en": "Nothing in the net yet. Except you."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaAgain[2]",
+   "kind": "changed",
+   "ko": "파도 소리는 값을 받지 않는다. 여기선 시간만 값을 받는다.",
+   "th": "เสียงคลื่นเพราะใช่ไหม ฟรีนะ ที่นี่ทุกอย่างฟรี ยกเว้นเวลา",
+   "en": "The waves charge nothing. Here, only time charges.",
+   "old": {
+    "ko": "파도 소리 좋지? 공짜야. 여기선 다 공짜야. 시간만 빼고.",
+    "th": "เสียงคลื่นเพราะใช่ไหม ฟรีนะ ที่นี่ทุกอย่างฟรี ยกเว้นเวลา",
+    "en": "Nice sound, the waves? Free. Everything here is free. Except time."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaWhere[0]",
+   "kind": "changed",
+   "ko": "경계다. 천국도 지옥도 거절한 자들이 머무는 곳.",
+   "th": "เส้นแบ่ง ที่พักของคนที่ปฏิเสธทั้งสวรรค์และนรก",
+   "en": "The border. Where those who refused both heaven and hell remain.",
+   "old": {
+    "ko": "경계. 천국도 지옥도 거절한 자들이 머무는 데야.",
+    "th": "เส้นแบ่ง ที่พักของคนที่ปฏิเสธทั้งสวรรค์และนรก",
+    "en": "The Between. Where the ones who turned down heaven and hell stay."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaWhere[1]",
+   "kind": "changed",
+   "ko": "거절당한 것이 아니라 거절한 것이다. 그 차이를 잊지 마라.",
+   "th": "ไม่ใช่ถูกปฏิเสธ แต่เป็นคนปฏิเสธเอง ความต่างนั้นสำคัญ",
+   "en": "Not refused — refusing. Do not forget the difference.",
+   "old": {
+    "ko": "거절당한 게 아니라 거절한 거야. 그 차이가 중요하지.",
+    "th": "ไม่ใช่ถูกปฏิเสธ แต่เป็นคนปฏิเสธเอง ความต่างนั้นสำคัญ",
+    "en": "Not turned away — turned it down. That difference matters."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaWhere[2]",
+   "kind": "changed",
+   "ko": "허나 아무나 오래 머물지 못한다. 깨달음 없는 자는 잠시 쉬었다 갈 뿐이다.",
+   "th": "แต่ใช่ว่าใครก็อยู่ได้นาน คนที่ยังไม่ตรัสรู้ได้แค่พักแป๊บเดียวแล้วต้องไป",
+   "en": "But not just anyone stays long. Those without awakening only rest a while.",
+   "old": {
+    "ko": "근데 아무나 오래 못 있어. 깨달음 없는 자는 잠깐 쉬었다 가는 게 다야.",
+    "th": "แต่ใช่ว่าใครก็อยู่ได้นาน คนที่ยังไม่ตรัสรู้ได้แค่พักแป๊บเดียวแล้วต้องไป",
+    "en": "But not everyone gets to stay long. Without awakening, you only get a short rest."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaWhere[3]",
+   "kind": "changed",
+   "ko": "카르마가 0이어야 하는 건 맞다. 허나 0이라고 다 되는 것은 아니다.",
+   "th": "กรรมต้องเป็นศูนย์ อันนั้นจริง แต่เป็นศูนย์แล้วใช่ว่าจะพอ",
+   "en": "Karma must be zero, yes. But zero alone is not enough.",
+   "old": {
+    "ko": "카르마가 0이어야 하는 건 맞아. 근데 0이라고 다 되는 건 아니거든.",
+    "th": "กรรมต้องเป็นศูนย์ อันนั้นจริง แต่เป็นศูนย์แล้วใช่ว่าจะพอ",
+    "en": "Your karma has to be zero, sure. But zero alone doesn't cut it."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaWhere[4]",
+   "kind": "changed",
+   "ko": "수행자가 아니라 완성자. 저기 가부좌 튼 이들이 완성자다.",
+   "th": "ไม่ใช่ผู้ฝึกตน แต่ต้องเป็นผู้สำเร็จ เห็นพวกหัวโล้นนั่งขัดสมาธิตรงนั้นไหม นั่นแหละผู้สำเร็จ",
+   "en": "Not practitioners — the completed. Those sitting cross-legged over there.",
+   "old": {
+    "ko": "수행자 말고 완성자. 저기 가부좌 튼 대머리들 보여? 저 사람들이 완성자야.",
+    "th": "ไม่ใช่ผู้ฝึกตน แต่ต้องเป็นผู้สำเร็จ เห็นพวกหัวโล้นนั่งขัดสมาธิตรงนั้นไหม นั่นแหละผู้สำเร็จ",
+    "en": "Not the practicing — the finished. See the bald ones sitting cross-legged? Those are the finished."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaWhere[5]",
+   "kind": "changed",
+   "ko": "너는 아직 아니다. 그러니 언젠가 다시 태어나야 한다.",
+   "th": "นายยังไม่ใช่ เพราะงั้นสักวันก็ต้องไปเกิดใหม่",
+   "en": "You are not yet. So one day you must be born again.",
+   "old": {
+    "ko": "넌 아직 아니야. 그러니까 언젠간 다시 태어나야 돼.",
+    "th": "นายยังไม่ใช่ เพราะงั้นสักวันก็ต้องไปเกิดใหม่",
+    "en": "You're not there yet. So sooner or later, you go back and get born."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaWho[0]",
+   "kind": "changed",
+   "ko": "평생 그물을 던졌다. 고기도 걸리고, 신발도 걸리고, 가끔은 사람도 걸린다.",
+   "th": "ทอดแหมาทั้งชีวิต ติดปลาบ้าง ติดรองเท้าบ้าง บางทีก็ติดคน",
+   "en": "I cast nets all my life. Fish get caught, shoes get caught, sometimes people.",
+   "old": {
+    "ko": "평생 그물을 던졌어. 고기도 걸리고, 신발도 걸리고, 가끔은 사람도 걸려.",
+    "th": "ทอดแหมาทั้งชีวิต ติดปลาบ้าง ติดรองเท้าบ้าง บางทีก็ติดคน",
+    "en": "Threw nets my whole life. Fish get caught, shoes get caught, sometimes people get caught."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaWho[1]",
+   "kind": "changed",
+   "ko": "건진 자들에게 한 소절씩 들려주다 보니 랩퍼가 되었다.",
+   "th": "ช้อนใครขึ้นมาได้ ก็แร็ปให้ฟังคนละท่อน ไปๆ มาๆ เลยกลายเป็นแร็ปเปอร์",
+   "en": "I gave every catch a verse. That is how I became a rapper.",
+   "old": {
+    "ko": "건진 놈들한테 한 소절씩 해 줬지. 그러다 보니 랩퍼가 됐어.",
+    "th": "ช้อนใครขึ้นมาได้ ก็แร็ปให้ฟังคนละท่อน ไปๆ มาๆ เลยกลายเป็นแร็ปเปอร์",
+    "en": "Gave every one I hauled out a verse. One day I was a rapper."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaWho[2]",
+   "kind": "changed",
+   "ko": "이름은 어미가 지었다. 불을 다 끄고 살라는 건지, 다 불어 버리라는 건지.",
+   "th": "ชื่อน่ะเหรอ แม่ตั้งว่าบุลดา จะให้ดับไฟให้หมดแล้วใช้ชีวิต หรือให้คายความจริงออกมาให้หมด ก็ไม่รู้",
+   "en": "My mother named me. Whether she meant 'put out every fire' or 'blow it all away', who knows.",
+   "old": {
+    "ko": "이름? 엄마가 불다라고 지었어. 불을 다 끄고 살라는 건지, 다 불어 버리라는 건지.",
+    "th": "ชื่อน่ะเหรอ แม่ตั้งว่าบุลดา จะให้ดับไฟให้หมดแล้วใช้ชีวิต หรือให้คายความจริงออกมาให้หมด ก็ไม่รู้",
+    "en": "The name? Mom picked Bulda. Blow out every flame, or blow every secret — one of the two."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaWho[3]",
+   "kind": "changed",
+   "ko": "묻지 마라. 어미도 모른다.",
+   "th": "อย่าถามเลย แม่ก็ไม่รู้",
+   "en": "Don't ask. Neither did she.",
+   "old": {
+    "ko": "물어보지 마. 엄마도 몰라.",
+    "th": "อย่าถามเลย แม่ก็ไม่รู้",
+    "en": "Don't ask. Mom doesn't know either."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaRebirthAsk",
+   "kind": "changed",
+   "ko": "다시 가겠느냐. 이번엔 좀 오래 살아야 할 것이다.",
+   "th": "จะกลับไปแล้วเหรอ คราวนี้อยู่ให้นานหน่อยนะ",
+   "en": "Will you go again? You'll need to live a little longer this time.",
+   "old": {
+    "ko": "다시 갈 거야? 이번엔 좀 오래 살아야 할 텐데.",
+    "th": "จะกลับไปแล้วเหรอ คราวนี้อยู่ให้นานหน่อยนะ",
+    "en": "Going back? Try to stay a little longer this time."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaRebirthGo",
+   "kind": "changed",
+   "ko": "좋다. 그물을 걷자. 등 돌리지 말고, 물 쪽으로 걸어가라.",
+   "th": "ดี เก็บแหกัน อย่าหันหลังนะ เดินลงไปทางน้ำ",
+   "en": "Good. Haul in the net. Don't turn your back — walk toward the water.",
+   "old": {
+    "ko": "좋아. 그물 걷자. 등 돌리지 말고, 물 쪽으로 걸어가.",
+    "th": "ดี เก็บแหกัน อย่าหันหลังนะ เดินลงไปทางน้ำ",
+    "en": "Good. Let's pull in the net. Don't look back — walk toward the water."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaStay",
+   "kind": "changed",
+   "ko": "그래라. 파도는 급하지 않다. 급한 건 너뿐이다.",
+   "th": "ได้ คลื่นไม่รีบหรอก มีแต่นายที่รีบ",
+   "en": "So be it. The waves are in no hurry. Only you are.",
+   "old": {
+    "ko": "그래. 파도는 안 급해. 너만 급하지.",
+    "th": "ได้ คลื่นไม่รีบหรอก มีแต่นายที่รีบ",
+    "en": "Sure. The waves aren't in a hurry. Only you are."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaTimeUp[0]",
+   "kind": "changed",
+   "ko": "물때가 바뀌었다.",
+   "th": "น้ำเปลี่ยนแล้ว",
+   "en": "The tide has turned.",
+   "old": {
+    "ko": "물때가 바뀌었어.",
+    "th": "น้ำเปลี่ยนแล้ว",
+    "en": "The tide's turned."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaTimeUp[1]",
+   "kind": "changed",
+   "ko": "깨달음 없는 자는 여기 오래 있지 못한다. 규칙이다.",
+   "th": "คนที่ยังไม่ตรัสรู้อยู่ที่นี่นานไม่ได้ ขอโทษนะ มันเป็นกฎ",
+   "en": "Those without awakening cannot stay long. That is the rule.",
+   "old": {
+    "ko": "깨달음 없는 자는 여기 오래 못 있어. 미안. 규칙이야.",
+    "th": "คนที่ยังไม่ตรัสรู้อยู่ที่นี่นานไม่ได้ ขอโทษนะ มันเป็นกฎ",
+    "en": "Without awakening you can't stay long. Sorry. Those are the rules."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaTimeUp[2]",
+   "kind": "changed",
+   "ko": "자, 물 쪽으로.",
+   "th": "ไปเถอะ ลงไปทางน้ำ",
+   "en": "Now. Toward the water.",
+   "old": {
+    "ko": "자, 물 쪽으로.",
+    "th": "ไปเถอะ ลงไปทางน้ำ",
+    "en": "Go on — toward the water."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.shipBase",
+   "kind": "changed",
+   "ko": "우주선 기지",
+   "th": "ฐานยานอวกาศ",
+   "en": "Spaceship base",
+   "old": {
+    "ko": "우주선 기지 · 환생",
+    "th": "ฐานยานอวกาศ · เกิดใหม่",
+    "en": "Spaceship base · Rebirth"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulFirst[0]",
+   "kind": "changed",
+   "ko": "노을이다. 천국의 신앙 감시자.",
+   "th": "โนอึลค่ะ ผู้เฝ้าดูศรัทธาแห่งสวรรค์",
+   "en": "I am Noeul. Watcher of faith in Heaven.",
+   "old": {
+    "ko": "노을입니다. 천국의 신앙 감시자.",
+    "th": "โนอึลค่ะ ผู้เฝ้าดูศรัทธาแห่งสวรรค์",
+    "en": "I am Noeul. Watcher of faith in Heaven."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulFirst[1]",
+   "kind": "changed",
+   "ko": "천사들의 웃음과 영혼들의 기도를 센다. 숫자가 안 맞으면 내가 찾아간다.",
+   "th": "ฉันนับรอยยิ้มของทูตสวรรค์และคำอธิษฐานของวิญญาณ ถ้าตัวเลขไม่ตรง ฉันจะไปหาเอง",
+   "en": "I count the angels' smiles and the souls' prayers. When the numbers don't add up, I come looking.",
+   "old": {
+    "ko": "천사들의 웃음과 영혼들의 기도를 셉니다. 숫자가 맞지 않으면 제가 찾아갑니다.",
+    "th": "ฉันนับรอยยิ้มของทูตสวรรค์และคำอธิษฐานของวิญญาณ ถ้าตัวเลขไม่ตรง ฉันจะไปหาเอง",
+    "en": "I count the angels' smiles and the souls' prayers. When the numbers don't add up, I come looking."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulFirst[2]",
+   "kind": "changed",
+   "ko": "…왜 그렇게 봐. 나를 아는 사람처럼.",
+   "th": "…ทำไมมองแบบนั้น เหมือนรู้จักฉันอย่างนั้นแหละ",
+   "en": "…Why do you look at me like that? As if you knew me.",
+   "old": {
+    "ko": "…왜 그렇게 봅니까. 나를 아는 사람처럼.",
+    "th": "…ทำไมมองแบบนั้น เหมือนรู้จักฉันอย่างนั้นแหละ",
+    "en": "…Why do you look at me like that? As if you knew me."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulSuspect[0]",
+   "kind": "changed",
+   "ko": "황색날개가 너를 너무 오래 데리고 다니는군. 규정보다 길어.",
+   "th": "ปีกเหลืองพาคุณเดินนานเกินไปแล้ว นานกว่าที่ระเบียบกำหนด",
+   "en": "Yellow Wing has been leading you around too long. Longer than the rules allow.",
+   "old": {
+    "ko": "황색날개가 당신을 너무 오래 데리고 다니는군요. 규정보다 깁니다.",
+    "th": "ปีกเหลืองพาคุณเดินนานเกินไปแล้ว นานกว่าที่ระเบียบกำหนด",
+    "en": "Yellow Wing has been leading you around too long. Longer than the rules allow."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulSuspect[1]",
+   "kind": "changed",
+   "ko": "기도하는 척은 누구나 해.",
+   "th": "ใครๆ ก็แกล้งอธิษฐานได้",
+   "en": "Anyone can pretend to pray.",
+   "old": {
+    "ko": "기도하는 척은 누구나 합니다.",
+    "th": "ใครๆ ก็แกล้งอธิษฐานได้",
+    "en": "Anyone can pretend to pray."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulSuspect[2]",
+   "kind": "changed",
+   "ko": "네 눈빛은 아직 아래쪽 사람 거야.",
+   "th": "แววตาคุณยังเป็นของคนข้างล่างอยู่",
+   "en": "Your eyes still belong to someone from below.",
+   "old": {
+    "ko": "당신 눈빛은 아직 아래쪽 사람의 것입니다.",
+    "th": "แววตาคุณยังเป็นของคนข้างล่างอยู่",
+    "en": "Your eyes still belong to someone from below."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulSuspect[3]",
+   "kind": "changed",
+   "ko": "그 천사는 규정보다 오래 웃어. 알고 있었어?",
+   "th": "ทูตองค์นั้นยิ้มนานกว่าที่ระเบียบกำหนด รู้ไหม",
+   "en": "That angel smiles longer than regulation. Did you know?",
+   "old": {
+    "ko": "그 천사는 규정보다 오래 웃습니다. 알고 있었습니까?",
+    "th": "ทูตองค์นั้นยิ้มนานกว่าที่ระเบียบกำหนด รู้ไหม",
+    "en": "That angel smiles longer than regulation. Did you know?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulSuspect[4]",
+   "kind": "changed",
+   "ko": "황색날개가 네 이름을 장부보다 먼저 외웠더라. 이상하지 않아?",
+   "th": "ปีกเหลืองจำชื่อคุณได้ก่อนสมุดบัญชีเสียอีก ไม่แปลกหรือ",
+   "en": "Yellow Wing learned your name before the ledger did. Doesn't that strike you as odd?",
+   "old": {
+    "ko": "황색날개가 당신 이름을 장부보다 먼저 외웠더군요. 이상하지 않습니까?",
+    "th": "ปีกเหลืองจำชื่อคุณได้ก่อนสมุดบัญชีเสียอีก ไม่แปลกหรือ",
+    "en": "Yellow Wing learned your name before the ledger did. Doesn't that strike you as odd?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulSuspect[5]",
+   "kind": "changed",
+   "ko": "어디서 왔는지 묻는 게 아니야. 뭘 버리고 왔는지 묻는 거지.",
+   "th": "ฉันไม่ได้ถามว่ามาจากไหน ฉันถามว่าทิ้งอะไรไว้ข้างหลัง",
+   "en": "I'm not asking where you came from. I'm asking what you left behind.",
+   "old": {
+    "ko": "어디서 왔는지 묻는 게 아닙니다. 무엇을 버리고 왔는지 묻는 겁니다.",
+    "th": "ฉันไม่ได้ถามว่ามาจากไหน ฉันถามว่าทิ้งอะไรไว้ข้างหลัง",
+    "en": "I'm not asking where you came from. I'm asking what you left behind."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulSuspect[6]",
+   "kind": "changed",
+   "ko": "웃지 마. 여기서 웃음은 검사 대상이야.",
+   "th": "อย่ายิ้ม ที่นี่รอยยิ้มต้องถูกตรวจ",
+   "en": "Don't smile. Smiles are subject to inspection here.",
+   "old": {
+    "ko": "웃지 마십시오. 여기서 웃음은 검사 대상입니다.",
+    "th": "อย่ายิ้ม ที่นี่รอยยิ้มต้องถูกตรวจ",
+    "en": "Don't smile. Smiles are subject to inspection here."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulSuspect[7]",
+   "kind": "changed",
+   "ko": "너, 어디선가 본 얼굴이야. 기억이 안 나는 게 더 수상해.",
+   "th": "หน้าคุณคุ้นๆ ที่จำไม่ได้นี่แหละน่าสงสัยกว่า",
+   "en": "I've seen your face somewhere. That I can't remember is the suspicious part.",
+   "old": {
+    "ko": "당신, 어디선가 본 얼굴입니다. 기억나지 않는 게 더 수상하군요.",
+    "th": "หน้าคุณคุ้นๆ ที่จำไม่ได้นี่แหละน่าสงสัยกว่า",
+    "en": "I've seen your face somewhere. That I can't remember is the suspicious part."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulSuspect2[0]",
+   "kind": "changed",
+   "ko": "황색날개한테 전해. 다음 점검은 예고 없이 한다고.",
+   "th": "ฝากบอกปีกเหลืองด้วย การตรวจครั้งหน้าจะไม่บอกล่วงหน้า",
+   "en": "Tell Yellow Wing. The next inspection comes without notice.",
+   "old": {
+    "ko": "황색날개에게 전하십시오. 다음 점검은 예고 없이 합니다.",
+    "th": "ฝากบอกปีกเหลืองด้วย การตรวจครั้งหน้าจะไม่บอกล่วงหน้า",
+    "en": "Tell Yellow Wing. The next inspection comes without notice."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulSuspect2[1]",
+   "kind": "changed",
+   "ko": "기록은 안 지워. 고칠 뿐이야.",
+   "th": "บันทึกไม่เคยถูกลบ มีแต่ถูกแก้",
+   "en": "Records are never erased. Only corrected.",
+   "old": {
+    "ko": "기록은 지우지 않습니다. 고칠 뿐입니다.",
+    "th": "บันทึกไม่เคยถูกลบ มีแต่ถูกแก้",
+    "en": "Records are never erased. Only corrected."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulSuspect2[2]",
+   "kind": "changed",
+   "ko": "…아니야. 아무것도.",
+   "th": "…เปล่า ไม่มีอะไร",
+   "en": "…No. Nothing.",
+   "old": {
+    "ko": "…아닙니다. 아무것도.",
+    "th": "…เปล่า ไม่มีอะไร",
+    "en": "…No. Nothing."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulOrder[0]",
+   "kind": "changed",
+   "ko": "종교행사에 참석해. 지금이야.",
+   "th": "ไปร่วมพิธีทางศาสนา เดี๋ยวนี้",
+   "en": "Attend the ceremony. Now.",
+   "old": {
+    "ko": "종교행사에 참석하십시오. 지금입니다.",
+    "th": "ไปร่วมพิธีทางศาสนา เดี๋ยวนี้",
+    "en": "Attend the ceremony. Now."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulOrder[1]",
+   "kind": "changed",
+   "ko": "행사 시간이야. 네 이름이 명단에 없어. 가.",
+   "th": "ถึงเวลาพิธีแล้ว ชื่อคุณไม่อยู่ในรายชื่อ ไปซะ",
+   "en": "It's time for the ceremony. Your name isn't on the list. Go.",
+   "old": {
+    "ko": "행사 시간입니다. 당신 이름이 명단에 없습니다. 가십시오.",
+    "th": "ถึงเวลาพิธีแล้ว ชื่อคุณไม่อยู่ในรายชื่อ ไปซะ",
+    "en": "It's time for the ceremony. Your name isn't on the list. Go."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulOrder[2]",
+   "kind": "changed",
+   "ko": "기도는 혼자 하는 게 아니야. 행사장으로.",
+   "th": "การอธิษฐานไม่ได้ทำคนเดียว ไปที่พิธี",
+   "en": "Prayer is not done alone. To the ceremony.",
+   "old": {
+    "ko": "기도는 혼자 하는 게 아닙니다. 행사장으로.",
+    "th": "การอธิษฐานไม่ได้ทำคนเดียว ไปที่พิธี",
+    "en": "Prayer is not done alone. To the ceremony."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulNoted[0]",
+   "kind": "changed",
+   "ko": "기록해 둘게.",
+   "th": "จะบันทึกไว้",
+   "en": "I'll make a note of it.",
+   "old": {
+    "ko": "기록해 두겠습니다.",
+    "th": "จะบันทึกไว้",
+    "en": "I'll make a note of it."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulNoted[1]",
+   "kind": "changed",
+   "ko": "그 대답도 센다.",
+   "th": "คำตอบนั้นก็ถูกนับด้วย",
+   "en": "That answer gets counted too.",
+   "old": {
+    "ko": "그 대답도 셉니다.",
+    "th": "คำตอบนั้นก็ถูกนับด้วย",
+    "en": "That answer gets counted too."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulNoted[2]",
+   "kind": "changed",
+   "ko": "좋아. 다음엔 안 묻는다.",
+   "th": "ได้ ครั้งหน้าจะไม่ถามแล้ว",
+   "en": "Fine. Next time I won't ask.",
+   "old": {
+    "ko": "좋습니다. 다음엔 묻지 않겠습니다.",
+    "th": "ได้ ครั้งหน้าจะไม่ถามแล้ว",
+    "en": "Fine. Next time I won't ask."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulCalls[0]",
+   "kind": "changed",
+   "ko": "…지켜보고 있어.",
+   "th": "…ฉันกำลังเฝ้าดูอยู่",
+   "en": "…I'm watching.",
+   "old": {
+    "ko": "…지켜보고 있습니다.",
+    "th": "…ฉันกำลังเฝ้าดูอยู่",
+    "en": "…I'm watching."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulCalls[2]",
+   "kind": "changed",
+   "ko": "기도 시간이야.",
+   "th": "ถึงเวลาอธิษฐาน",
+   "en": "It's prayer time.",
+   "old": {
+    "ko": "기도 시간입니다.",
+    "th": "ถึงเวลาอธิษฐาน",
+    "en": "It's prayer time."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulCalls[3]",
+   "kind": "changed",
+   "ko": "저 영혼은 아직 아래 냄새가 나.",
+   "th": "วิญญาณนั้นยังมีกลิ่นข้างล่างติดอยู่",
+   "en": "That soul still smells of below.",
+   "old": {
+    "ko": "저 영혼은 아직 아래 냄새가 납니다.",
+    "th": "วิญญาณนั้นยังมีกลิ่นข้างล่างติดอยู่",
+    "en": "That soul still smells of below."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.noeulCalls[5]",
+   "kind": "changed",
+   "ko": "칼은 겁주려고 든 게 아니야.",
+   "th": "ดาบนี้ไม่ได้ถือไว้ขู่",
+   "en": "The sword isn't for show.",
+   "old": {
+    "ko": "칼은 겁주려고 든 게 아닙니다.",
+    "th": "ดาบนี้ไม่ได้ถือไว้ขู่",
+    "en": "The sword isn't for show."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaSwing[0]",
+   "kind": "changed",
+   "ko": "너, 뱃속에서 왔구나. 물 냄새가 아직 빠지지 않았다.",
+   "th": "นายมาจากในท้องสินะ กลิ่นน้ำยังไม่จาง",
+   "en": "You came from the womb. The smell of water hasn't left you.",
+   "old": {
+    "ko": "너, 뱃속에서 왔지. 물 냄새가 아직 안 빠졌어.",
+    "th": "นายมาจากในท้องสินะ กลิ่นน้ำยังไม่จาง",
+    "en": "You came from the womb, didn't you. The smell of the water's still on you."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaSwing[1]",
+   "kind": "changed",
+   "ko": "누가 너를 오래 기다렸다 하더라. 놀이터 그네 옆자리를 비워 두고.",
+   "th": "ได้ยินว่ามีคนรอนายอยู่นาน เว้นที่ชิงช้าข้างๆ ไว้ให้",
+   "en": "Someone waited for you a long time, they say. Kept the seat on the swing beside them empty.",
+   "old": {
+    "ko": "누가 널 오래 기다렸다더라. 놀이터 그네 옆자리를 비워 두고.",
+    "th": "ได้ยินว่ามีคนรอนายอยู่นาน เว้นที่ชิงช้าข้างๆ ไว้ให้",
+    "en": "Word is someone waited a long time for you. Kept the swing beside them empty."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.buldaSwing[2]",
+   "kind": "changed",
+   "ko": "그런 자리는 쉽게 사라지지 않는다. 다음 생에도 남아 있을 것이다. …비트 들어간다.",
+   "th": "ที่แบบนั้นไม่ค่อยหายไปหรอก ชาติหน้าก็คงยังอยู่ …บีตมาแล้ว",
+   "en": "Seats like that don't vanish easily. It will still be there next life. …Beat's dropping.",
+   "old": {
+    "ko": "그런 자리는 잘 안 없어져. 다음 생에도 남아 있을걸. …비트 들어간다.",
+    "th": "ที่แบบนั้นไม่ค่อยหายไปหรอก ชาติหน้าก็คงยังอยู่ …บีตมาแล้ว",
+    "en": "Seats like that don't disappear. It'll still be there next life. …Here comes the beat."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.crusadeRules[4]",
+   "kind": "changed",
+   "ko": "오래 머물면 경비병들이 우리 냄새를 맡아. 십 분쯤이 한계야. 그 뒤론 마을도 우리 편이 아니야.",
+   "th": "ถ้าอยู่นาน ทหารยามจะได้กลิ่นเรา ราวสิบนาทีคือขีดจำกัด หลังจากนั้นหมู่บ้านก็ไม่ใช่พวกเรา",
+   "en": "Stay too long and the guards catch our scent. Ten minutes or so is the limit. After that, even the villages turn on us.",
+   "old": {
+    "ko": "염소대왕이나 사도를 만나면 거기서 끝이야. 내가 막아서긴 하겠지만, 이기진 못해.",
+    "th": "ถ้าเจอราชาแพะหรืออัครทูตก็จบตรงนั้น ข้าจะขวางไว้ แต่ชนะไม่ได้",
+    "en": "Meet the Goat King or an apostle and it ends there. I'll stand in the way, but I can't win."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.crusadeRules[5]",
+   "kind": "changed",
+   "ko": "지옥 사람들과는 말을 섞지마. 은행 창구에서 노전을 미리 맡길 수 있어.",
+   "th": "อย่าคุยกับชาวนรก ฝากโอบอลไว้ก่อนได้ที่ช่องธนาคาร",
+   "en": "Don't talk with the people of hell. You can deposit obols ahead of time at the bank counter.",
+   "old": {
+    "ko": "오래 머물면 경비병들이 우리 냄새를 맡아. 십 분쯤이 한계야. 그 뒤론 마을도 우리 편이 아니야.",
+    "th": "ถ้าอยู่นาน ทหารยามจะได้กลิ่นเรา ราวสิบนาทีคือขีดจำกัด หลังจากนั้นหมู่บ้านก็ไม่ใช่พวกเรา",
+    "en": "Stay too long and the guards catch our scent. Ten minutes or so is the limit. After that, even the villages turn on us."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.crusadeRules[6]",
+   "kind": "changed",
+   "ko": "네가 쓰러지면 노전은 지옥 은행으로, 주운 물건은 유황새 우리로 보내 둘게. 돌아가고 싶으면 언제든 나한테 말해.",
+   "th": "ถ้าเจ้าล้ม โอบอลจะไปธนาคารนรก ของที่เก็บได้จะไปกรงนกกำมะถัน อยากกลับเมื่อไหร่ก็บอกข้า",
+   "en": "If you fall, your obols go to the hell bank and what you picked up goes to the Sulphur Bird's cage. Tell me whenever you want to go back.",
+   "old": {
+    "ko": "지옥 사람들과는 말을 섞지 마. 지옥 은행 창구와 유황새의 황혼만 괜찮아. 노전은 미리 맡겨 둬도 되고.",
+    "th": "อย่าคุยกับชาวนรก ได้แค่ช่องธนาคารนรกกับฮวังฮนที่นกกำมะถัน ฝากโอบอลไว้ก่อนก็ได้",
+    "en": "Don't talk with the people of hell. Only the hell bank's counter and Hwanghon at the Sulphur Bird. You can deposit obols ahead of time."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.crusadeRules[7]",
+   "kind": "changed",
+   "ko": "그리고 윤회력으로 하루 한 번만 가능해.",
+   "th": "และไปได้แค่วันละครั้งตามปฏิทินเวียนเกิด",
+   "en": "And it's only once a Samsara day.",
+   "old": {
+    "ko": "네가 쓰러지면 노전은 지옥 은행으로, 주운 물건은 유황새 우리로 보내 둘게. 돌아가고 싶으면 언제든 나한테 말해.",
+    "th": "ถ้าเจ้าล้ม โอบอลจะไปธนาคารนรก ของที่เก็บได้จะไปกรงนกกำมะถัน อยากกลับเมื่อไหร่ก็บอกข้า",
+    "en": "If you fall, your obols go to the hell bank and what you picked up goes to the Sulphur Bird's cage. Tell me whenever you want to go back."
+   },
+   "issues": [
+    "하루 단위 확인(현실 하루 = 윤회력 12일)"
+   ],
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.dirLine.noeul[0]",
+   "kind": "changed",
+   "ko": "{name}. {dir}, {m}걸음. 한눈팔지 마.",
+   "th": "{name} {dir} {m} ก้าว อย่าวอกแวก",
+   "en": "{name}. {dir}, {m} steps. Do not wander off.",
+   "old": {
+    "ko": "{name}. {dir}, {m}걸음. 한눈팔지 마십시오.",
+    "th": "{name} {dir} {m} ก้าว อย่าวอกแวก",
+    "en": "{name}. {dir}, {m} steps. Do not wander off."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.dirLine.noeul[1]",
+   "kind": "changed",
+   "ko": "{name}은 {dir}에 있어. {m}걸음. 표시해 둘게.",
+   "th": "{name} อยู่{dir} {m} ก้าว จะทำเครื่องหมายไว้ให้",
+   "en": "{name} is {dir}. {m} steps. I will mark it.",
+   "old": {
+    "ko": "{name}은 {dir}에 있습니다. {m}걸음. 표시해 두겠습니다.",
+    "th": "{name} อยู่{dir} {m} ก้าว จะทำเครื่องหมายไว้ให้",
+    "en": "{name} is {dir}. {m} steps. I will mark it."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.dirOutside.noeul",
+   "kind": "changed",
+   "ko": "안에서는 길 묻지 마. 밖에서.",
+   "th": "อย่าถามทางข้างใน ไปข้างนอก",
+   "en": "Do not ask the way indoors. Outside.",
+   "old": {
+    "ko": "안에서는 길을 묻지 마십시오. 밖에서.",
+    "th": "อย่าถามทางข้างใน ไปข้างนอก",
+    "en": "Do not ask the way indoors. Outside."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "items.ts:ITEMS[hpainfeel].name",
+   "kind": "added",
+   "ko": "진통 느끼는 약",
+   "th": "ยาให้รู้สึกปวด",
+   "en": "Pain-feeling pills",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "items.ts:ITEMS[hcosband].name",
+   "kind": "added",
+   "ko": "코스플레이용 붕대",
+   "th": "ผ้าพันแผลคอสเพลย์",
+   "en": "Cosplay bandage",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "items.ts:ITEMS[hcoldget].name",
+   "kind": "added",
+   "ko": "감기 걸리는 약",
+   "th": "ยาทำให้เป็นหวัด",
+   "en": "Catch-a-cold tablets",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "items.ts:ITEMS[hplaykit].name",
+   "kind": "added",
+   "ko": "구급놀이용 상자",
+   "th": "กล่องเล่นปฐมพยาบาล",
+   "en": "Play first-aid box",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.ywQA[0][0]",
+   "kind": "added",
+   "ko": "천국의 지붕 2층은 어떻게 가는 거야?",
+   "th": "ชั้นสองของตึกหลังคาสวรรค์ไปยังไง",
+   "en": "How do I get to the second floor of the Roof Building?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.ywQA[0][1]",
+   "kind": "added",
+   "ko": "1층에서 500년 간 천국의 생활을 배우세요. 501년째가 되면 부모천사에게서 독립하고 2층에 거주하게 돼요. 하지만 3층부터는요. 선업이 높지 않으면 갈 수 없어요.",
+   "th": "เรียนรู้ชีวิตบนสวรรค์ที่ชั้นหนึ่งห้าร้อยปีค่ะ ปีที่ห้าร้อยเอ็ดจะแยกจากเทวดาพ่อแม่ไปอยู่ชั้นสอง แต่ตั้งแต่ชั้นสามขึ้นไป ถ้าบุญไม่สูงก็ไปไม่ได้ค่ะ",
+   "en": "Spend five hundred years on the first floor learning heaven’s ways. In the five hundred and first year you leave your parent angel and live on the second floor. But from the third floor up — you can’t go unless your good karma is high.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.ywQA[1][0]",
+   "kind": "added",
+   "ko": "선업은 어떻게 올리는데?",
+   "th": "แล้วบุญเพิ่มยังไง",
+   "en": "How do I raise good karma?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.ywQA[1][1]",
+   "kind": "added",
+   "ko": "선업은 현실에서만 올리실 수 있어요. 사람들을 구원하고 회개하게 하셔야 돼요. 근데 다시 현실에 가지 않을 거잖아요. 그냥 1~2층에서 사시면 돼요.",
+   "th": "บุญเพิ่มได้แค่ในโลกจริงค่ะ ต้องช่วยผู้คนให้รอดและให้กลับใจ แต่คุณคงไม่กลับไปโลกจริงอีกแล้วใช่ไหม อยู่ชั้นหนึ่งสองก็พอค่ะ",
+   "en": "Good karma only grows in the living world. You have to save people and bring them to repentance. But you’re not going back there, are you? Just live on the first or second floor.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.ywQA[2][0]",
+   "kind": "added",
+   "ko": "고층에 살면 재밌어?",
+   "th": "อยู่ชั้นสูงสนุกไหม",
+   "en": "Is it fun living up high?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.ywQA[2][1]",
+   "kind": "added",
+   "ko": "아니요. 그냥 '내가 7층 사는 사람이야.' 이렇게 말하고 다니면 거주민들의 존경은 받을 수 있지요. 과시하는 거예요.",
+   "th": "ไม่ค่ะ แค่เดินบอกคนอื่นว่า 'ฉันอยู่ชั้นเจ็ดนะ' ก็ได้รับความเคารพจากผู้อยู่อาศัย เอาไว้อวดน่ะค่ะ",
+   "en": "No. You just walk around saying 'I live on the seventh floor,' and the residents respect you. It’s for showing off.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.yunaeQA[0][0]",
+   "kind": "added",
+   "ko": "나도 천사가 될 수 있어?",
+   "th": "ฉันเป็นเทวดาได้ไหม",
+   "en": "Can I become an angel too?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.yunaeQA[0][1]",
+   "kind": "added",
+   "ko": "구원자가 돼라.",
+   "th": "จงเป็นผู้ไถ่",
+   "en": "Become a savior.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.yunaeQA[1][0]",
+   "kind": "added",
+   "ko": "어떻게 하면 되는데?",
+   "th": "ต้องทำยังไง",
+   "en": "How do I do that?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.yunaeQA[1][1]",
+   "kind": "added",
+   "ko": "지옥을 정벌하면 되지 않을까? 나는 그렇게 생각해. 인류를 구원해 봤자 악마들이 있으면 소용이 없어. 지옥의 주인과 타천사와 악마들을 제거하면 모두가 선해질 거야.",
+   "th": "ปราบนรกไม่ได้หรือ ฉันคิดแบบนั้น ต่อให้ไถ่มนุษย์ทั้งโลก ถ้ายังมีปีศาจก็ไร้ความหมาย กำจัดเจ้าแห่งนรก เทวดาตกสวรรค์ และปีศาจเสีย ทุกคนก็จะดีขึ้นเอง",
+   "en": "Conquer hell, maybe? That’s what I think. Save all of humanity and it’s useless while demons remain. Remove the lord of hell, the fallen angels and the demons, and everyone will turn good.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.yunaeQA[2][0]",
+   "kind": "added",
+   "ko": "너의 지옥 방문은 안전한 거니?",
+   "th": "การไปนรกของเธอปลอดภัยหรือเปล่า",
+   "en": "Are your visits to hell safe?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.yunaeQA[2][1]",
+   "kind": "added",
+   "ko": "발설하면 널 베고 지옥에 보내겠다.",
+   "th": "ถ้าเอาไปพูด ฉันจะฟันเธอแล้วส่งลงนรก",
+   "en": "Speak of it and I’ll cut you down and send you to hell.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.askEnd",
+   "kind": "added",
+   "ko": "그만 물을게",
+   "th": "พอแค่นี้",
+   "en": "That’s all",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.yunaeAsk",
+   "kind": "added",
+   "ko": "물어볼 게 있어",
+   "th": "มีเรื่องจะถาม",
+   "en": "I want to ask you something",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.passFloorQ",
+   "kind": "added",
+   "ko": "{n}층에 가고 싶어요",
+   "th": "อยากไปชั้น {n}",
+   "en": "I want to go to floor {n}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.passFloor2",
+   "kind": "added",
+   "ko": "2층은 1층에서 500년을 지낸 영혼이 부모천사에게서 독립해 사는 층이에요. 선업이 {g}을 넘으면 기다리지 않고 바로 올라갈 수도 있어요 — 아래 세상 돈으로 백만 달러쯤 기부한 정도예요. 지금 당신의 선업은 {mine}이에요.",
+   "th": "ชั้นสองคือที่อยู่ของวิญญาณที่ใช้ชีวิตชั้นหนึ่งครบห้าร้อยปีแล้วแยกจากเทวดาพ่อแม่ ถ้าบุญเกิน {g} ก็ขึ้นไปได้ทันทีโดยไม่ต้องรอ — ประมาณบริจาคเงินโลกเบื้องล่างหนึ่งล้านดอลลาร์ ตอนนี้บุญของคุณคือ {mine}",
+   "en": "The second floor is where souls live after five hundred years on the first, once they leave their parent angel. With good karma over {g} you could go up right away without waiting — about a million dollars donated in the world below. Your good karma right now is {mine}.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.passFloorN",
+   "kind": "added",
+   "ko": "{n}층은 선업 {g} 이상인 분들의 층이에요. 지금 당신의 선업은 {mine}. 선업은 현실에서만 쌓여요. 천국에서는 아무리 기다려도 올라가지 않아요.",
+   "th": "ชั้น {n} สำหรับผู้มีบุญ {g} ขึ้นไป ตอนนี้บุญของคุณคือ {mine} บุญสะสมได้แค่ในโลกจริง บนสวรรค์รอนานแค่ไหนก็ไม่ขึ้น",
+   "en": "Floor {n} is for those with good karma of {g} or more. Yours right now is {mine}. Good karma only builds in the living world. In heaven, you can wait forever and never rise.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.passFloor11",
+   "kind": "added",
+   "ko": "다시 태어나셔서 구원자가 되셔야 돼요.",
+   "th": "ต้องเกิดใหม่แล้วเป็นผู้ไถ่ค่ะ",
+   "en": "You would have to be reborn and become a savior.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.passSavior[0]",
+   "kind": "added",
+   "ko": "구원자가 어떻게 되나요?",
+   "th": "จะเป็นผู้ไถ่ได้ยังไง",
+   "en": "How does one become a savior?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.passSavior[1]",
+   "kind": "added",
+   "ko": "인류사에 역사적인 인물이 되세요. 여러 나라와 민족을 아우르는 영향력을 만드셔야 합니다. 그러면 죽어서 천국에 거주하는 중에도 선업이 쌓여요. 물론 당신에겐 가망이 없어 보여요. 왜 천국에 왔는지도 모르겠네요. 나가주실래요?",
+   "th": "จงเป็นบุคคลสำคัญในประวัติศาสตร์มนุษยชาติ สร้างอิทธิพลที่โอบรวมหลายชาติหลายเผ่าพันธุ์ แล้วแม้ตายมาอยู่บนสวรรค์ บุญก็ยังสะสม แน่นอนว่าคุณดูไม่มีหวัง ไม่รู้ด้วยซ้ำว่ามาสวรรค์ได้ยังไง กรุณาออกไปได้ไหมคะ",
+   "en": "Become a historic figure in human history. Build an influence that embraces many nations and peoples. Then good karma keeps building even while you live in heaven after death. Of course, you look hopeless. I don’t even know why you came to heaven. Would you mind leaving?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.passFloor12",
+   "kind": "added",
+   "ko": "12층은 환생을 준비하는 거주민들의 공간입니다. 환생 준비자들의 가족도 일시적으로 같이 거주가 가능해요. 근데 당신이 환생을 선택하면 '회유나 준비 기간 없이 즉시 환생.' 이라고 적혀 있어요. 바로 환생 로비로 가시게 돼요. 천국에선 당신을 지상으로 내보내고 싶어 해요. 빨리 현실로 나가주시겠어요? 지옥에 가시는 것도 좋아요.",
+   "th": "ชั้นสิบสองเป็นที่ของผู้อยู่อาศัยที่เตรียมเกิดใหม่ ครอบครัวของผู้เตรียมเกิดใหม่พักชั่วคราวได้ แต่ถ้าคุณเลือกเกิดใหม่ ในเอกสารเขียนว่า 'เกิดใหม่ทันทีโดยไม่มีการเกลี้ยกล่อมหรือช่วงเตรียมตัว' คุณจะไปล็อบบี้เกิดใหม่ทันที สวรรค์อยากส่งคุณลงไปข้างล่าง ช่วยรีบออกไปโลกจริงได้ไหมคะ ไปนรกก็ดีนะคะ",
+   "en": "The twelfth floor is for residents preparing for rebirth. Their families may stay with them for a while. But if you choose rebirth, it says here: 'Immediate rebirth — no persuasion, no preparation period.' You’d go straight to the rebirth lobby. Heaven would like to send you down. Would you hurry back to the living world? Hell would be fine too.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.passBye",
+   "kind": "added",
+   "ko": "알겠어요",
+   "th": "เข้าใจแล้ว",
+   "en": "I see",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.buldaQ.live[0]",
+   "kind": "added",
+   "ko": "여기서 살 수 있나요?",
+   "th": "อยู่ที่นี่ได้ไหม",
+   "en": "Can I live here?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.buldaQ.live[1]",
+   "kind": "added",
+   "ko": "모든 인연을 지워. 모든 선업과 악업도 지워서 0으로 맞춰라.",
+   "th": "ลบกรรมสัมพันธ์ทั้งหมด ลบทั้งบุญทั้งบาปให้เหลือศูนย์",
+   "en": "Erase every bond. Erase your good and bad karma too, down to zero.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.buldaQ.inyeon[0]",
+   "kind": "added",
+   "ko": "인연이란 뭔가요.",
+   "th": "กรรมสัมพันธ์คืออะไร",
+   "en": "What is a bond?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.buldaQ.inyeon[1]",
+   "kind": "added",
+   "ko": "태아가 아무런 죄를 짓지 않았어도 부모가 아이를 죽이면서 생성되는 서로 얽매인 실. 인연이란 그런 거지.",
+   "th": "ด้ายที่ผูกกันไว้ เกิดขึ้นตอนพ่อแม่ฆ่าลูก แม้ทารกไม่ได้ทำผิดอะไรเลย กรรมสัมพันธ์ก็เป็นอย่างนั้น",
+   "en": "A thread that binds them, made when parents kill a child who has done nothing wrong. That is what a bond is.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.buldaQ.erase[0]",
+   "kind": "added",
+   "ko": "인연을 어떻게 지울 수 있나요?",
+   "th": "จะลบกรรมสัมพันธ์ได้ยังไง",
+   "en": "How can I erase a bond?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.buldaQ.erase[1]",
+   "kind": "added",
+   "ko": "환생하면 결국 인연업보와 생이 얽히게 된다. 인연을 만나라. 그리고 업을 청산하라.",
+   "th": "เกิดใหม่เมื่อไร ชีวิตก็จะพันกับกรรมสัมพันธ์อยู่ดี ไปพบสายสัมพันธ์นั้น แล้วชำระกรรมให้หมด",
+   "en": "Be reborn and your life tangles with bonds and debts anyway. Meet the bond. Then settle the debt.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.buldaQ.miss[0]",
+   "kind": "added",
+   "ko": "보고 싶은 사람이 있어요.",
+   "th": "มีคนที่อยากเจอ",
+   "en": "There’s someone I want to see.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.buldaQ.miss[1]",
+   "kind": "added",
+   "ko": "사람이 맞아?",
+   "th": "เป็นคนแน่หรือ",
+   "en": "Are you sure it’s a person?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.buldaQ.read[0]",
+   "kind": "added",
+   "ko": "마음을 읽나요?",
+   "th": "อ่านใจได้หรือ",
+   "en": "Can you read minds?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.buldaQ.read[1][0]",
+   "kind": "added",
+   "ko": "너무 깊은 집착이니 청산할 수 없는 상태다.",
+   "th": "เป็นความยึดติดที่ลึกเกินไป ชำระไม่ได้แล้ว",
+   "en": "An attachment too deep. It can’t be settled.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.buldaQ.read[1][1]",
+   "kind": "added",
+   "ko": "보고 싶다고? 그런 마음이 소중하다면 가까이 있는 사람에게 더 잘해라. 만날 수 없는 이들을 그리워하느라 시간 낭비하지 마라.",
+   "th": "อยากเจอหรือ ถ้าใจแบบนั้นมีค่า ก็ดีกับคนที่อยู่ใกล้ให้มากขึ้น อย่าเสียเวลาคิดถึงคนที่พบไม่ได้",
+   "en": "You want to see them? If that feeling is precious, be kinder to the people near you. Don’t waste your time longing for those you can’t meet.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.buldaQ.read[1][2]",
+   "kind": "added",
+   "ko": "가까이 있는 사람조차 만나기 힘들다.",
+   "th": "แม้คนที่อยู่ใกล้ ก็ยังพบกันยาก",
+   "en": "Even the people near you are hard enough to meet.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.buldaRapWind[0]",
+   "kind": "added",
+   "ko": "…한 곡 더? 좋아. 이건 아껴 둔 거다.",
+   "th": "…อีกเพลง? ได้ เพลงนี้เก็บไว้นานแล้ว",
+   "en": "…One more? Fine. I’ve been saving this one.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.buldaRapWind[1]",
+   "kind": "added",
+   "ko": "꽃에 마음 두면 지는 날이 두렵고\n달에 마음 두면 구름마저 미웁고\n사랑에 머무르면 이별이 나를 묶고\n미움에 머무르면 원수가 나를 품고",
+   "th": "ใจผูกดอกไม้ ก็กลัววันมันร่วง\nใจผูกดวงจันทร์ เมฆยังน่าชังทั้งปวง\nหยุดอยู่กับรัก ลาจากก็ผูกมัด\nหยุดอยู่กับชัง ศัตรูก็กอดรัด",
+   "en": "Set your heart on a flower, you dread the day it falls\nSet your heart on the moon, even clouds start to gall\nLinger in love and the parting ties you down\nLinger in hate and your enemy holds you close",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.buldaRapWind[2]",
+   "kind": "added",
+   "ko": "천국에 속하면 지옥을 두려워해\n진리에 속하면 거짓과 싸워야 해\n어디에도 속하지 마, 바람이 그러하듯\n세상을 다 지나도 제 몸에 담지 않듯",
+   "th": "อยู่ฝ่ายสวรรค์ ก็กลัวนรกตลอด\nอยู่ฝ่ายสัจธรรม ต้องรบกับคำหลอก\nอย่าเป็นของใคร อย่างที่ลมเป็น\nผ่านทั้งโลกไป ไม่เก็บใส่ตัวเลย",
+   "en": "Belong to heaven and you live in fear of hell\nBelong to the truth and you fight every lie they tell\nBelong to nothing, the way the wind goes\nCrossing the whole world, keeping none of it close",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.buldaNoMore",
+   "kind": "added",
+   "ko": "무료 공연은 여기까지.",
+   "th": "การแสดงฟรีมีแค่นี้",
+   "en": "The free show ends here.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.trainOnGymSoul",
+   "kind": "added",
+   "ko": "운동 중 · {m}분 · 영격 경험치 +{e}",
+   "th": "กำลังออกกำลัง · {m} นาที · ค่าประสบการณ์วิญญาณ +{e}",
+   "en": "Working out · {m} min · Soul EXP +{e}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.trainDoneSoul",
+   "kind": "added",
+   "ko": "땀을 닦았다. 몸은 없어도 영혼이 기억한다 — 영격 경험치 +{e}",
+   "th": "เช็ดเหงื่อ แม้ไม่มีร่าง วิญญาณก็จำได้ — ค่าประสบการณ์วิญญาณ +{e}",
+   "en": "You wipe off the sweat. No body, but the soul remembers — Soul EXP +{e}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.pharmUse.hpainfeel[0]",
+   "kind": "added",
+   "ko": "욱신. …아, 이게 아픔이었지. 오랜만이라 반갑기까지 하다.",
+   "th": "ตุบ ๆ …อ้อ นี่แหละความเจ็บ ไม่ได้รู้สึกนานจนแทบดีใจ",
+   "en": "Throb. …Ah, so this was pain. It’s been so long it’s almost welcome.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.pharmUse.hpainfeel[1]",
+   "kind": "added",
+   "ko": "어금니 쪽이 지끈거린다. 살아 있을 땐 이게 일상이었는데.",
+   "th": "ฟันกรามปวดตุบ ๆ ตอนยังมีชีวิตเรื่องนี้เป็นเรื่องปกติ",
+   "en": "A molar starts to ache. Back when you were alive, this was every day.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.pharmUse.hpainfeel[2]",
+   "kind": "added",
+   "ko": "무릎이 쑤신다. 천국에서 맛보는 비 오는 날의 무릎.",
+   "th": "เข่าปวดเหมือนวันฝนตก รสชาติของโลกเก่าบนสวรรค์",
+   "en": "Your knee aches like a rainy day. A taste of the old world, in heaven.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.pharmUse.hcosband[0]",
+   "kind": "added",
+   "ko": "이마에 붕대를 멋지게 감았다. 다친 데는 없다. 분위기만 다쳤다.",
+   "th": "พันผ้าพันแผลที่หน้าผากอย่างเท่ ไม่มีแผลสักนิด เจ็บแค่บรรยากาศ",
+   "en": "You wrap a bandage around your forehead with flair. Nothing is hurt. Only the mood.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.pharmUse.hcosband[1]",
+   "kind": "added",
+   "ko": "팔에 붕대를 칭칭. 누가 물으면 전쟁에서 왔다고 하자.",
+   "th": "พันแขนเป็นชั้น ๆ ถ้ามีใครถาม บอกว่ากลับจากสงคราม",
+   "en": "You wind bandages up your arm. If anyone asks, you just got back from a war.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.pharmUse.hcosband[2]",
+   "kind": "added",
+   "ko": "눈 한쪽을 가렸다. 걷기 불편한 것까지 고증이다.",
+   "th": "ปิดตาไว้ข้างหนึ่ง เดินลำบากก็ถือว่าสมจริง",
+   "en": "You cover one eye. Walking badly is part of the accuracy.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.pharmUse.hcoldget[0]",
+   "kind": "added",
+   "ko": "코끝이 간질간질하다. 천국에서 감기라니, 묘하게 살아 있는 기분.",
+   "th": "จมูกคัน ๆ เป็นหวัดบนสวรรค์ รู้สึกเหมือนยังมีชีวิตแปลก ๆ",
+   "en": "Your nose tickles. A cold in heaven — oddly, it feels like being alive.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.pharmUse.hcoldget[1]",
+   "kind": "added",
+   "ko": "목이 칼칼해진다. 따뜻한 차가 마시고 싶어진다. 그게 이 약의 목적이다.",
+   "th": "คอเริ่มระคาย อยากดื่มชาอุ่น ๆ นั่นแหละจุดประสงค์ของยานี้",
+   "en": "Your throat turns scratchy. You want warm tea now. That’s the point of the pill.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.pharmUse.hcoldget[2]",
+   "kind": "added",
+   "ko": "으슬으슬. 이불 속에 들어가고 싶어지는 약이다.",
+   "th": "หนาวสะท้าน เป็นยาที่ทำให้อยากมุดผ้าห่ม",
+   "en": "A shiver runs through you. A pill that makes you want to crawl under a blanket.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.pharmUse.hplaykit[0]",
+   "kind": "added",
+   "ko": "장난감 청진기로 내 심장 소리를 들어 본다. 아직 뛰는 척은 한다.",
+   "th": "ลองฟังเสียงหัวใจตัวเองด้วยหูฟังของเล่น มันยังทำทีเป็นเต้นอยู่",
+   "en": "You listen to your heart with a toy stethoscope. It still pretends to beat.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.pharmUse.hplaykit[1]",
+   "kind": "added",
+   "ko": "반창고 스티커를 볼에 붙였다. 아무 데도 안 아프지만 기분은 치료됐다.",
+   "th": "แปะสติกเกอร์พลาสเตอร์ที่แก้ม ไม่เจ็บตรงไหน แต่ใจหายแล้ว",
+   "en": "You stick a bandage sticker on your cheek. Nothing hurts, but you feel treated.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.pharmUse.hplaykit[2]",
+   "kind": "added",
+   "ko": "체온계 장난감이 37도를 가리킨다. 늘 37도다. 장난감이니까.",
+   "th": "ปรอทของเล่นชี้ 37 องศา ชี้ 37 เสมอ เพราะเป็นของเล่น",
+   "en": "The toy thermometer reads 37°. It always reads 37°. It’s a toy.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.sneeze[0]",
+   "kind": "added",
+   "ko": "에취!",
+   "th": "ฮัดชิ้ว!",
+   "en": "Achoo!",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.sneeze[1]",
+   "kind": "added",
+   "ko": "에… 에취!",
+   "th": "ฮะ… ฮัดชิ้ว!",
+   "en": "Ah… achoo!",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.sneeze[2]",
+   "kind": "added",
+   "ko": "(훌쩍)",
+   "th": "(สูดจมูก)",
+   "en": "(sniffle)",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.staffOf",
+   "kind": "added",
+   "ko": "{n} 직원",
+   "th": "พนักงาน{n}",
+   "en": "{n} staff",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.sideDesk[0]",
+   "kind": "added",
+   "ko": "옆 창구를 이용하세요.",
+   "th": "เชิญใช้ช่องข้าง ๆ ค่ะ",
+   "en": "Please use the next counter.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.sideDesk[1]",
+   "kind": "added",
+   "ko": "여기는 다른 업무 창구예요. 가운데로 가 주세요.",
+   "th": "ช่องนี้รับงานอื่นค่ะ เชิญช่องกลาง",
+   "en": "This desk handles something else. Center counter, please.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.sideDesk[2]",
+   "kind": "added",
+   "ko": "죄송합니다. 이 창구는 지금 마감 정리 중이에요.",
+   "th": "ขออภัย ช่องนี้กำลังปิดยอดอยู่ค่ะ",
+   "en": "Sorry, this counter is closing out right now.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.sideDesk[3]",
+   "kind": "added",
+   "ko": "번호표는 가운데 창구에서 불러요.",
+   "th": "บัตรคิวเรียกที่ช่องกลางค่ะ",
+   "en": "Numbers are called at the center counter.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.sideDesk[4]",
+   "kind": "added",
+   "ko": "저는 서류만 받아요. 옆 창구로 가세요.",
+   "th": "ฉันรับแต่เอกสารค่ะ เชิญช่องข้าง ๆ",
+   "en": "I only take paperwork. Next counter, please.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.sideDeskHell[0]",
+   "kind": "added",
+   "ko": "옆 창구로 가. 여긴 네 차례가 아니야.",
+   "th": "ไปช่องข้าง ๆ ยังไม่ถึงคิวแก",
+   "en": "Next counter. It isn’t your turn here.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.sideDeskHell[1]",
+   "kind": "added",
+   "ko": "이 창구는 다른 층 영혼 전용이다. 가운데로.",
+   "th": "ช่องนี้สำหรับวิญญาณชั้นอื่น ไปตรงกลาง",
+   "en": "This desk is for souls from other floors. Center.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.sideDeskHell[2]",
+   "kind": "added",
+   "ko": "서류 없으면 말도 걸지 마. …가운데 창구.",
+   "th": "ไม่มีเอกสารก็อย่าทัก …ช่องกลาง",
+   "en": "No papers, no talking. …Center counter.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.sideDeskHell[3]",
+   "kind": "added",
+   "ko": "줄은 저쪽이다. 새치기는 기록에 남아.",
+   "th": "แถวอยู่ทางนั้น แซงคิวจะถูกบันทึก",
+   "en": "The line is over there. Cutting goes on your record.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.sideDeskHell[4]",
+   "kind": "added",
+   "ko": "내 창구는 오늘 백 년째 마감 중이야.",
+   "th": "ช่องฉันปิดมาร้อยปีแล้ววันนี้",
+   "en": "My counter has been closing for a hundred years today.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.lobbyOffTitle",
+   "kind": "added",
+   "ko": "상담관",
+   "th": "เจ้าหน้าที่ให้คำปรึกษา",
+   "en": "Counselor",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.hbankStaff",
+   "kind": "added",
+   "ko": "{n} 직원",
+   "th": "พนักงาน{n}",
+   "en": "{n} staff",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.hbankHi",
+   "kind": "added",
+   "ko": "어서 오세요. 천상은행입니다. 얼마가 필요하신가요? 휴대전화에 필요하신만큼 금액을 충전해드려요.",
+   "th": "ยินดีต้อนรับสู่ธนาคารสวรรค์ค่ะ ต้องการเท่าไรคะ เราเติมเงินเข้าโทรศัพท์ให้ได้ตามที่ต้องการค่ะ",
+   "en": "Welcome to the Bank of Heaven. How much do you need? We’ll top up your phone with as much as you like.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.hbankRoom",
+   "kind": "added",
+   "ko": "더 꺼낼 수 있는 돈",
+   "th": "ถอนเพิ่มได้อีก",
+   "en": "Still withdrawable",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.hbankNote",
+   "kind": "added",
+   "ko": "천국에선 잔고를 묻지 않아요. 다만 지갑 칸에 들어갈 만큼만 충전해 드려요.",
+   "th": "บนสวรรค์เราไม่ถามยอดคงเหลือค่ะ แต่เติมให้ได้เท่าที่ช่องกระเป๋าเงินรับไหว",
+   "en": "We never ask your balance in heaven. We only top up as much as your wallet can hold.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.hbankTooMuch[0]",
+   "kind": "added",
+   "ko": "가진 돈부터 다 쓰세요. 이미 많이 출금하셨어요.",
+   "th": "ใช้เงินที่มีให้หมดก่อนค่ะ ถอนไปเยอะแล้วนะคะ",
+   "en": "Spend what you have first. You’ve already withdrawn plenty.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.hbankTooMuch[1]",
+   "kind": "added",
+   "ko": "천국의 지붕 빌딩이라도 사시게요?",
+   "th": "จะซื้อตึกหลังคาสวรรค์เลยหรือคะ",
+   "en": "Planning to buy the Roof Building of Heaven?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.hbankTooMuch[2]",
+   "kind": "added",
+   "ko": "마음대로 돈을 쓰라니까 정말 끝도 없네요. 적당히 인출하세요.",
+   "th": "บอกให้ใช้ตามใจ ก็ใช้ไม่มีที่สิ้นสุดเลยนะคะ ถอนพอประมาณค่ะ",
+   "en": "Told to spend freely, and there’s no end to it. Withdraw in moderation.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246.ts:X246.featherSoon",
+   "kind": "added",
+   "ko": "서비스 결제 준비 중입니다. 당장 이용을 원하시면 아래 이메일로 연락주세요.",
+   "th": "กำลังเตรียมระบบชำระเงิน หากต้องการใช้ทันที โปรดติดต่ออีเมลด้านล่าง",
+   "en": "Payments are being prepared. If you’d like to use it right away, please contact us at the email below.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.presentBtn",
+   "kind": "added",
+   "ko": "선물하기",
+   "th": "ให้ของขวัญ",
+   "en": "Give a gift",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.praiseBtn",
+   "kind": "added",
+   "ko": "칭찬하기",
+   "th": "ชมเชย",
+   "en": "Praise",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.giftTitle",
+   "kind": "added",
+   "ko": "가방 — 선물할 것을 고른다",
+   "th": "กระเป๋า — เลือกของที่จะให้",
+   "en": "Bag — choose a gift",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.giftLine",
+   "kind": "added",
+   "ko": "빛나는 것만 줄 수 있다. 천국의 물건은 천국 사람에게 선물이 되지 않는다.",
+   "th": "ให้ได้เฉพาะของที่ส่องแสง ของสวรรค์ไม่นับเป็นของขวัญสำหรับชาวสวรรค์",
+   "en": "Only the glowing things can be given. Heaven’s own goods are no gift to people of heaven.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.giftHeavenNo",
+   "kind": "added",
+   "ko": "천국의 물건이다. 천국 사람에게는 선물이 되지 않는다.",
+   "th": "เป็นของสวรรค์ ชาวสวรรค์ไม่นับว่าเป็นของขวัญ",
+   "en": "That is a thing of heaven. It’s no gift to someone from heaven.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.giftEquipNo",
+   "kind": "added",
+   "ko": "몸에 걸친 것은 먼저 벗어야 한다.",
+   "th": "ของที่สวมอยู่ต้องถอดก่อน",
+   "en": "Take off what you are wearing first.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.giftNone",
+   "kind": "added",
+   "ko": "가방에 선물할 만한 것이 없다. 밀수품이나 아래 세상에서 가져온 것만 선물이 된다.",
+   "th": "ในกระเป๋าไม่มีอะไรพอจะให้ ให้ได้เฉพาะของเถื่อนหรือของที่นำมาจากโลกเบื้องล่าง",
+   "en": "Nothing in your bag will do as a gift. Only contraband or things from the world below can be given.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noPraise[0]",
+   "kind": "added",
+   "ko": "칼 쓰는 솜씨가 멋있어.",
+   "th": "ฝีมือดาบเท่มาก",
+   "en": "Your swordwork is impressive.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noPraise[1]",
+   "kind": "added",
+   "ko": "너 덕분에 천국이 조용한 것 같아.",
+   "th": "เพราะเจ้า สวรรค์ถึงได้สงบ",
+   "en": "Heaven feels quiet thanks to you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noPraise[2]",
+   "kind": "added",
+   "ko": "오늘따라 날개가 근사하네.",
+   "th": "วันนี้ปีกดูสง่าเป็นพิเศษ",
+   "en": "Your wings look sharp today.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noPraise[3]",
+   "kind": "added",
+   "ko": "무섭게 굴어도 결국 다 챙기잖아.",
+   "th": "ทำตัวน่ากลัว แต่สุดท้ายก็ดูแลทุกคน",
+   "en": "You act scary, but you look after everyone in the end.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noPraiseReply[0]",
+   "kind": "added",
+   "ko": "…칼은 보여 주려고 드는 게 아니야. 그래도, 들었다.",
+   "th": "…ดาบไม่ได้ถือไว้อวด แต่ ได้ยินแล้ว",
+   "en": "…The sword isn’t for showing off. Still. I heard you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noPraiseReply[1]",
+   "kind": "added",
+   "ko": "조용한 건 내가 세서가 아니라 다들 겁먹어서야. …알았어.",
+   "th": "ที่สงบไม่ใช่เพราะข้าแข็งแกร่ง แต่เพราะทุกคนกลัว …ก็ได้",
+   "en": "It’s quiet because everyone’s scared, not because I’m strong. …Fine.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noPraiseReply[2]",
+   "kind": "added",
+   "ko": "날개 얘기는 하지 마. …기록은 안 할게.",
+   "th": "อย่าพูดเรื่องปีก …ข้าจะไม่จดลงบันทึก",
+   "en": "Don’t talk about the wings. …I won’t write it down.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noPraiseReply[3]",
+   "kind": "added",
+   "ko": "챙기는 게 아니라 세는 거야. 착각하지 마.",
+   "th": "ไม่ได้ดูแล แค่นับ อย่าเข้าใจผิด",
+   "en": "I don’t look after them. I count them. Don’t get it wrong.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywGift[0]",
+   "kind": "added",
+   "ko": "어머, {item}이요? 이걸 어떻게 여기까지 가져오셨어요… 고마워요. 정말로요.",
+   "th": "ตายแล้ว {item} หรือคะ เอามาถึงที่นี่ได้ยังไง… ขอบคุณค่ะ จริง ๆ",
+   "en": "Oh my, {item}? How did you bring this all the way here… Thank you. Truly.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywGift[1]",
+   "kind": "added",
+   "ko": "저한테요? (황색날개가 {item}을 두 손으로 받는다.) 천국에선 선물 받을 일이 잘 없어요.",
+   "th": "ให้ฉันหรือคะ (เหลืองปีกรับ {item} ด้วยสองมือ) บนสวรรค์ไม่ค่อยได้รับของขวัญเลย",
+   "en": "For me? (Yellow Wing takes the {item} in both hands.) People in heaven hardly ever get gifts.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywGift[2]",
+   "kind": "added",
+   "ko": "{item}… 아래 세상 냄새가 나요. 몰래 간직할게요. 노을 님한텐 비밀이에요.",
+   "th": "{item}… มีกลิ่นโลกเบื้องล่าง จะเก็บไว้เงียบ ๆ เป็นความลับกับท่านโนอึลนะคะ",
+   "en": "{item}… it smells of the world below. I’ll keep it secretly. Don’t tell Noeul.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywGift[3]",
+   "kind": "added",
+   "ko": "세상에, 이건 천국 가게엔 없는 거예요. 어디서 구하셨어요?",
+   "th": "โอ้โห ของนี้ไม่มีขายในร้านสวรรค์ ไปหามาจากไหนคะ",
+   "en": "Goodness, they don’t sell this in heaven’s shops. Where did you find it?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywGift[4]",
+   "kind": "added",
+   "ko": "(황색날개가 {item}을 한참 내려다본다.) …받아도 되는 건지 모르겠어요. 그래도 받을래요.",
+   "th": "(เหลืองปีกมอง {item} อยู่นาน) …ไม่รู้ว่ารับได้หรือเปล่า แต่ขอรับนะคะ",
+   "en": "(Yellow Wing stares down at the {item} for a long while.) …I don’t know if I’m allowed. I’ll take it anyway.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noGift[0]",
+   "kind": "added",
+   "ko": "{item}? …어디서 났는지는 안 묻는다. 받아 두지.",
+   "th": "{item}? …ไม่ถามว่าได้มาจากไหน รับไว้ละกัน",
+   "en": "{item}? …I won’t ask where it came from. I’ll keep it.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noGift[1]",
+   "kind": "added",
+   "ko": "이런 걸 왜 나한테 줘. …버리진 않을게.",
+   "th": "ให้ข้าทำไม …ไม่ทิ้งหรอก",
+   "en": "Why give this to me. …I won’t throw it away.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noGift[2]",
+   "kind": "added",
+   "ko": "규정상 선물은 받으면 안 돼. …이번만이야.",
+   "th": "ตามระเบียบห้ามรับของขวัญ …ครั้งนี้ครั้งเดียว",
+   "en": "Rules say no gifts. …Just this once.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noGift[3]",
+   "kind": "added",
+   "ko": "{item}. 아래 물건이네. 기록에서 빼 줄게. 그게 내 답례야.",
+   "th": "{item} ของข้างล่างนี่ ข้าจะลบออกจากบันทึกให้ ถือเป็นการตอบแทน",
+   "en": "{item}. Something from below. I’ll leave it off the record. That’s my thanks.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noGift[4]",
+   "kind": "added",
+   "ko": "쓸데없이. …칼집 옆에 둔다.",
+   "th": "ไร้สาระ …วางไว้ข้างฝักดาบ",
+   "en": "Pointless. …It goes beside the scabbard.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywPraiseTier[0]",
+   "kind": "added",
+   "ko": "칭찬을 열두 번이나 들었네요. 세어 봤어요. 부끄럽지만요.",
+   "th": "ได้คำชมตั้งสิบสองครั้งแล้ว นับไว้ด้วยค่ะ อายนิดหน่อย",
+   "en": "That’s the twelfth compliment. I counted. It’s embarrassing.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywPraiseTier[1]",
+   "kind": "added",
+   "ko": "정말 고마워요. 당신은 상냥한 사람이에요.",
+   "th": "ขอบคุณมากค่ะ คุณเป็นคนอ่อนโยนจริง ๆ",
+   "en": "Thank you so much. You’re a kind person.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywPraiseTier[2]",
+   "kind": "added",
+   "ko": "요즘은 당신 목소리가 들리면 날개가 먼저 펴져요.",
+   "th": "ช่วงนี้ได้ยินเสียงคุณทีไร ปีกกางก่อนทุกที",
+   "en": "Lately my wings open before I even hear what you say.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywPraiseTier[3]",
+   "kind": "added",
+   "ko": "부모천사로 오백 년을 살았는데, 칭찬받는 쪽이 되는 건 처음 배우는 것 같아요.",
+   "th": "เป็นเทวดาพ่อแม่มาห้าร้อยปี เพิ่งได้หัดเป็นฝ่ายถูกชมก็ตอนนี้",
+   "en": "Five hundred years as a parent angel, and I’m only now learning how to be praised.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywPraiseTier[4]",
+   "kind": "added",
+   "ko": "아래 세상에서도 이렇게 말해 주는 사람이었겠죠. 누군가는 참 행복했겠어요.",
+   "th": "ตอนอยู่ข้างล่างคุณคงพูดแบบนี้กับใครสักคน คนคนนั้นคงมีความสุขมาก",
+   "en": "You must have said things like this down below too. Someone was very lucky.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywPraiseTier[5]",
+   "kind": "added",
+   "ko": "노을 님이 요즘 저를 더 자주 보세요. 당신 때문인 거 알죠? …그래도 좋아요.",
+   "th": "ช่วงนี้ท่านโนอึลจ้องฉันบ่อยขึ้น รู้ใช่ไหมว่าเพราะคุณ …แต่ก็ดีค่ะ",
+   "en": "Noeul watches me more often lately. You know it’s because of you? …I don’t mind.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywPraiseTier[6]",
+   "kind": "added",
+   "ko": "날개 색이 바래지 않는 건 당신 말 덕분일지도 몰라요.",
+   "th": "สีปีกไม่ซีดลงอาจเป็นเพราะคำพูดของคุณ",
+   "en": "Maybe my wings haven’t faded because of your words.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywPraiseTier[7]",
+   "kind": "added",
+   "ko": "당신을 맡게 돼서 다행이에요. 아니, 제가 당신 담당이라서 다행이에요.",
+   "th": "ดีใจที่ได้ดูแลคุณ ไม่สิ ดีใจที่ฉันเป็นผู้ดูแลของคุณ",
+   "en": "I’m glad I got you. No — I’m glad I’m the one looking after you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywPraiseTier[8]",
+   "kind": "added",
+   "ko": "칭찬 장부가 있다면 당신 이름이 제일 길 거예요.",
+   "th": "ถ้ามีสมุดบันทึกคำชม ชื่อคุณคงยาวที่สุด",
+   "en": "If there were a ledger of compliments, your name would run the longest.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywPraiseTier[9]",
+   "kind": "added",
+   "ko": "언젠가 당신이 다시 태어나도, 이 말들은 제가 기억할게요.",
+   "th": "วันหนึ่งแม้คุณจะเกิดใหม่ ฉันจะจำคำพวกนี้ไว้เอง",
+   "en": "Even if you’re reborn someday, I’ll remember these words for you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywPraiseTier[10]",
+   "kind": "added",
+   "ko": "천사가 울면 안 된다는 규정은 없어요. 확인해 봤어요.",
+   "th": "ไม่มีระเบียบห้ามเทวดาร้องไห้ ฉันตรวจดูแล้ว",
+   "en": "There’s no rule that angels can’t cry. I checked.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywPraiseTier[11]",
+   "kind": "added",
+   "ko": "이제 저한테 칭찬은 안 하셔도 돼요. 다 알아요. …그래도 해 주시면 좋아요.",
+   "th": "ไม่ต้องชมฉันแล้วก็ได้ค่ะ รู้หมดแล้ว …แต่ถ้าชมก็ดีใจนะ",
+   "en": "You don’t have to praise me anymore. I know. …But I like it when you do.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywGiftTier[0]",
+   "kind": "added",
+   "ko": "이건 어디서 가져오신 거예요? 열두 번째 선물이에요. 서랍이 모자라기 시작했어요.",
+   "th": "นี่เอามาจากไหนคะ ของขวัญชิ้นที่สิบสองแล้ว ลิ้นชักเริ่มไม่พอ",
+   "en": "Where did you bring this from? That’s the twelfth gift. I’m running out of drawers.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywGiftTier[1]",
+   "kind": "added",
+   "ko": "받은 걸 하나씩 구름 선반에 올려 뒀어요. 벌써 한 줄이 됐어요.",
+   "th": "วางของที่ได้ไว้บนชั้นเมฆทีละชิ้น ตอนนี้เต็มแถวแล้ว",
+   "en": "I put each one on a cloud shelf. It’s a full row already.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywGiftTier[2]",
+   "kind": "added",
+   "ko": "이런 건 아래 세상 시장에서나 보던 건데… 정말 고마워요.",
+   "th": "ของแบบนี้เคยเห็นแต่ในตลาดโลกเบื้องล่าง… ขอบคุณจริง ๆ ค่ะ",
+   "en": "I’ve only seen things like this in markets down below… thank you, really.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywGiftTier[3]",
+   "kind": "added",
+   "ko": "다른 천사들이 제 방을 구경하러 와요. 박물관이래요.",
+   "th": "เทวดาคนอื่นมาชมห้องฉัน บอกว่าเหมือนพิพิธภัณฑ์",
+   "en": "Other angels come to look at my room. They call it a museum.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywGiftTier[4]",
+   "kind": "added",
+   "ko": "선물마다 이름표를 붙였어요. 날짜 대신 그날 당신이 한 말을 적었어요.",
+   "th": "ติดป้ายชื่อของขวัญทุกชิ้น ไม่ได้เขียนวันที่ แต่เขียนคำที่คุณพูดวันนั้น",
+   "en": "I gave every gift a label. Not the date — what you said that day.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywGiftTier[5]",
+   "kind": "added",
+   "ko": "노을 님이 제 선반을 보고 한참 서 계셨어요. 아무 말도 안 하셨어요.",
+   "th": "ท่านโนอึลยืนมองชั้นของฉันอยู่นาน ไม่พูดอะไรเลย",
+   "en": "Noeul stood looking at my shelf for a long time. Didn’t say a word.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywGiftTier[6]",
+   "kind": "added",
+   "ko": "받기만 해서 미안해요. 제가 드릴 수 있는 건 길 안내뿐이라서요.",
+   "th": "ขอโทษที่ได้แต่รับ สิ่งที่ฉันให้ได้มีแค่การบอกทาง",
+   "en": "I’m sorry I only ever receive. All I can give you is directions.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywGiftTier[7]",
+   "kind": "added",
+   "ko": "가끔 하나씩 꺼내 봐요. 아래 세상이 그리운 건 아니에요. 당신이 그리운 거예요.",
+   "th": "บางทีก็หยิบออกมาดูทีละชิ้น ไม่ได้คิดถึงโลกข้างล่างหรอก คิดถึงคุณต่างหาก",
+   "en": "Sometimes I take one out and look at it. I don’t miss the world below. I miss you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywGiftTier[8]",
+   "kind": "added",
+   "ko": "이건… 정말 어디서 가져오신 거예요? 묻지 않을게요. 그냥 고마워요.",
+   "th": "นี่… เอามาจากไหนจริง ๆ คะ ไม่ถามแล้ว แค่ขอบคุณ",
+   "en": "This… where did you really bring it from? I won’t ask. Just thank you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywGiftTier[9]",
+   "kind": "added",
+   "ko": "제 방이 천국에서 제일 시끄러운 방이 됐어요. 물건들이 저마다 이야기를 해요.",
+   "th": "ห้องฉันกลายเป็นห้องที่เสียงดังที่สุดในสวรรค์ ของทุกชิ้นมีเรื่องเล่า",
+   "en": "My room has become the loudest room in heaven. Every object has a story.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywGiftTier[10]",
+   "kind": "added",
+   "ko": "선물을 받을 때마다 오백 년이 조금씩 짧아지는 것 같아요.",
+   "th": "ได้ของขวัญทีไร ห้าร้อยปีดูสั้นลงทุกที",
+   "en": "Every time you give me something, five hundred years feel a little shorter.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywGiftTier[11]",
+   "kind": "added",
+   "ko": "백마흔네 번째예요. 이제 선물이 없어도 당신이 오면 그게 선물이에요.",
+   "th": "ชิ้นที่หนึ่งร้อยสี่สิบสี่แล้ว ต่อไปไม่มีของขวัญก็ได้ คุณมาก็คือของขวัญ",
+   "en": "That’s one hundred forty-four. You don’t need gifts anymore. You coming here is the gift.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noPraiseTier[0]",
+   "kind": "added",
+   "ko": "열두 번째군. 세고 있었다. 직업병이야.",
+   "th": "ครั้งที่สิบสอง ข้านับไว้ โรคอาชีพ",
+   "en": "Twelfth one. I was counting. Occupational habit.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noPraiseTier[1]",
+   "kind": "added",
+   "ko": "칭찬에 익숙하지 않아. …계속하든지.",
+   "th": "ข้าไม่ชินกับคำชม …จะพูดต่อก็ตามใจ",
+   "en": "I’m not used to praise. …Keep going, if you like.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noPraiseTier[2]",
+   "kind": "added",
+   "ko": "네 말은 기록에 안 남겨. 남기면 감사관이 웃을 테니까.",
+   "th": "คำพูดเจ้าข้าไม่จดลงบันทึก จดไปผู้ตรวจคงหัวเราะ",
+   "en": "I don’t put your words on record. If I did, the auditor would laugh.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noPraiseTier[3]",
+   "kind": "added",
+   "ko": "칼집을 닦다가 네 생각이 났다. 이상한 일이지.",
+   "th": "เช็ดฝักดาบอยู่แล้วนึกถึงเจ้า แปลกดี",
+   "en": "I thought of you while polishing my scabbard. Strange thing.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noPraiseTier[4]",
+   "kind": "added",
+   "ko": "황색날개가 요즘 네 얘기를 해. 시끄러워 죽겠어. …나쁘진 않아.",
+   "th": "ช่วงนี้เหลืองปีกพูดถึงเจ้าบ่อย น่ารำคาญจะตาย …ก็ไม่แย่",
+   "en": "Yellow Wing talks about you lately. Drives me mad. …It’s not bad.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noPraiseTier[5]",
+   "kind": "added",
+   "ko": "오늘은 점검 안 한다. 너 때문은 아니야. …조금은.",
+   "th": "วันนี้ไม่ตรวจ ไม่ใช่เพราะเจ้า …นิดหน่อย",
+   "en": "No inspection today. Not because of you. …A little.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noPraiseTier[6]",
+   "kind": "added",
+   "ko": "다들 나를 무서워하지. 너만 빼고. 이유는 안 물을게.",
+   "th": "ใคร ๆ ก็กลัวข้า ยกเว้นเจ้า ข้าจะไม่ถามว่าทำไม",
+   "en": "Everyone’s afraid of me. Except you. I won’t ask why.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noPraiseTier[7]",
+   "kind": "added",
+   "ko": "나도 한때 누군가의 영혼이었을까. 네 말을 들으면 그런 생각이 든다.",
+   "th": "ข้าเองเคยเป็นวิญญาณของใครสักคนหรือเปล่านะ ฟังเจ้าแล้วคิดแบบนั้น",
+   "en": "Was I someone’s soul once too? Listening to you makes me wonder.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noPraiseTier[8]",
+   "kind": "added",
+   "ko": "칭찬 횟수가 규정을 넘었다. 규정을 고치지.",
+   "th": "จำนวนคำชมเกินระเบียบแล้ว งั้นแก้ระเบียบ",
+   "en": "Praise count is over regulation. I’ll change the regulation.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noPraiseTier[9]",
+   "kind": "added",
+   "ko": "다시 태어나면 아래에서 나쁜 짓은 하지 마. 그럼 데리러 갈 일도 없으니까.",
+   "th": "ถ้าเกิดใหม่ อย่าทำชั่วข้างล่าง ข้าจะได้ไม่ต้องไปรับ",
+   "en": "If you’re reborn, don’t do anything wicked down there. Then I won’t have to come for you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noPraiseTier[10]",
+   "kind": "added",
+   "ko": "…고맙다. 이 말, 처음 해 본다.",
+   "th": "…ขอบใจ คำนี้ข้าเพิ่งเคยพูด",
+   "en": "…Thank you. First time I’ve said that.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noPraiseTier[11]",
+   "kind": "added",
+   "ko": "백마흔네 번. 이제 네 말이 안 들리면 허전하다. 책임져.",
+   "th": "หนึ่งร้อยสี่สิบสี่ครั้ง ไม่ได้ยินเสียงเจ้าแล้วมันโหวง รับผิดชอบด้วย",
+   "en": "One hundred forty-four. It feels empty when I don’t hear you now. Take responsibility.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noGiftTier[0]",
+   "kind": "added",
+   "ko": "이건 어디서 가져왔어? …묻지 말라고? 알았어. 열두 번째다.",
+   "th": "นี่เอามาจากไหน …ห้ามถามหรือ ได้ ชิ้นที่สิบสอง",
+   "en": "Where did you bring this from? …Don’t ask? Fine. That’s the twelfth.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noGiftTier[1]",
+   "kind": "added",
+   "ko": "무기고 한쪽을 비웠다. 네가 준 것들 두려고.",
+   "th": "เคลียร์คลังอาวุธไว้มุมหนึ่ง ไว้ใส่ของที่เจ้าให้",
+   "en": "I cleared a corner of the armory. For the things you give me.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noGiftTier[2]",
+   "kind": "added",
+   "ko": "아래 물건엔 아래 냄새가 나. 싫지 않아.",
+   "th": "ของข้างล่างมีกลิ่นข้างล่าง ไม่เกลียดหรอก",
+   "en": "Things from below smell of below. I don’t hate it.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noGiftTier[3]",
+   "kind": "added",
+   "ko": "선물 장부를 새로 만들었다. 감사관에겐 비밀이야.",
+   "th": "ทำสมุดบันทึกของขวัญเล่มใหม่ ความลับจากผู้ตรวจ",
+   "en": "I started a new ledger for gifts. A secret from the auditor.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noGiftTier[4]",
+   "kind": "added",
+   "ko": "이건 칼보다 무겁네. 마음이 들어서 그런가.",
+   "th": "ชิ้นนี้หนักกว่าดาบ เพราะมีใจใส่มาด้วยกระมัง",
+   "en": "This is heavier than a sword. Maybe because there’s heart in it.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noGiftTier[5]",
+   "kind": "added",
+   "ko": "황색날개 선반보다 내 무기고가 더 차 간다. 이기고 있는 거지?",
+   "th": "คลังข้าเต็มเร็วกว่าชั้นของเหลืองปีก ข้าชนะอยู่ใช่ไหม",
+   "en": "My armory’s filling faster than Yellow Wing’s shelf. I’m winning, right?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noGiftTier[6]",
+   "kind": "added",
+   "ko": "규정상 이건 압수다. …내 방으로.",
+   "th": "ตามระเบียบนี่คือของยึด …เข้าห้องข้า",
+   "en": "By regulation this is confiscated. …To my room.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noGiftTier[7]",
+   "kind": "added",
+   "ko": "네가 준 건 정벌에 들고 가지 않아. 잃어버리기 싫으니까.",
+   "th": "ของที่เจ้าให้ข้าไม่เอาไปปราบนรก ไม่อยากทำหาย",
+   "en": "I don’t take your gifts on crusades. I don’t want to lose them.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noGiftTier[8]",
+   "kind": "added",
+   "ko": "이건 정말 어디서 가져온 거야. …됐어, 대답 안 해도 돼.",
+   "th": "นี่เอามาจากไหนจริง ๆ …ช่างเถอะ ไม่ต้องตอบ",
+   "en": "Where did you really get this. …Never mind, you don’t have to answer.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noGiftTier[9]",
+   "kind": "added",
+   "ko": "받는 법을 배우는 중이다. 느린 학생이지.",
+   "th": "ข้ากำลังหัดรับ เป็นนักเรียนที่ช้า",
+   "en": "I’m learning how to receive. A slow student.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noGiftTier[10]",
+   "kind": "added",
+   "ko": "무기고에 이름표를 붙였어. '압수품 아님. 받은 것.'",
+   "th": "ติดป้ายในคลังแล้ว 'ไม่ใช่ของยึด ของที่ได้รับ'",
+   "en": "I labeled them in the armory: 'Not confiscated. Given.'",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noGiftTier[11]",
+   "kind": "added",
+   "ko": "백마흔네 개. 이제 무기고가 아니라 네 방 같다. …가끔 와서 봐.",
+   "th": "หนึ่งร้อยสี่สิบสี่ชิ้น ไม่ใช่คลังอาวุธแล้ว เหมือนห้องเจ้า …มาดูบ้างนะ",
+   "en": "One hundred forty-four. It’s not an armory anymore — it’s like your room. …Come look sometime.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywClose.greet[0]",
+   "kind": "added",
+   "ko": "왔어요? 기다리고 있었어요. 오늘은 어디 같이 갈까요?",
+   "th": "มาแล้วเหรอคะ รออยู่เลย วันนี้ไปไหนด้วยกันดี",
+   "en": "You’re here? I was waiting. Where shall we go together today?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywClose.greet[1]",
+   "kind": "added",
+   "ko": "얼굴 보니까 좋다. 오늘 하루는 어땠어요?",
+   "th": "เห็นหน้าแล้วดีใจ วันนี้เป็นยังไงบ้างคะ",
+   "en": "It’s good to see your face. How was your day?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywClose.greet[2]",
+   "kind": "added",
+   "ko": "날개 좀 봐요, 당신 오니까 또 펴졌어요. 숨길 수가 없네요.",
+   "th": "ดูปีกสิ คุณมาทีไรกางทุกที ซ่อนไม่ได้เลย",
+   "en": "Look at my wings, they opened again when you came. I can’t hide it.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywClose.greet[3]",
+   "kind": "added",
+   "ko": "무슨 일 있으면 제일 먼저 저한테 말해요. 약속이에요.",
+   "th": "มีอะไรบอกฉันก่อนเป็นคนแรกนะคะ สัญญา",
+   "en": "If anything happens, tell me first. Promise.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywClose.greet[4]",
+   "kind": "added",
+   "ko": "천국에서 제일 좋아하는 시간이 언제인 줄 알아요? 지금이요.",
+   "th": "รู้ไหมช่วงเวลาที่ฉันชอบที่สุดบนสวรรค์คือตอนไหน ตอนนี้ค่ะ",
+   "en": "Do you know my favorite time in heaven? Right now.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywClose.greet[5]",
+   "kind": "added",
+   "ko": "오늘 구름이 유난히 폭신해요. 당신 오는 날은 늘 그래요.",
+   "th": "วันนี้เมฆนุ่มเป็นพิเศษ วันที่คุณมาเป็นแบบนี้ทุกที",
+   "en": "The clouds are extra soft today. They always are when you come.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywClose.greet[6]",
+   "kind": "added",
+   "ko": "배는 안 고파요? 같이 뭐 먹으러 가요. 제가 살게요… 아, 여긴 은행이 사는 거지만요.",
+   "th": "ไม่หิวเหรอคะ ไปกินอะไรด้วยกัน ฉันเลี้ยง… อ้อ ที่นี่ธนาคารเลี้ยงสินะ",
+   "en": "Aren’t you hungry? Let’s eat something. My treat… well, the bank’s treat, here.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywClose.greet[7]",
+   "kind": "added",
+   "ko": "노을 님이 요즘 덜 무서워요. 당신 덕분이에요, 분명히.",
+   "th": "ช่วงนี้ท่านโนอึลน่ากลัวน้อยลง เพราะคุณแน่ ๆ",
+   "en": "Noeul is less scary lately. That’s you, for sure.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywClose.praiseReply[0]",
+   "kind": "added",
+   "ko": "고마워요. 당신한테 들으면 진짜 같아요.",
+   "th": "ขอบคุณค่ะ พอได้ยินจากคุณมันรู้สึกจริง",
+   "en": "Thank you. When you say it, it feels true.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywClose.praiseReply[1]",
+   "kind": "added",
+   "ko": "그 말 오늘 밤에 몇 번이고 떠올릴 거예요.",
+   "th": "คำนั้นคืนนี้จะนึกถึงอีกหลายรอบ",
+   "en": "I’ll replay that tonight, over and over.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywClose.praiseReply[2]",
+   "kind": "added",
+   "ko": "저야말로요. 당신이 있어서 천국이 천국 같아요.",
+   "th": "ฉันต่างหาก มีคุณสวรรค์ถึงเหมือนสวรรค์",
+   "en": "It’s me who should thank you. Heaven feels like heaven with you here.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywClose.praiseReply[3]",
+   "kind": "added",
+   "ko": "쑥스럽지만… 좋아요. 아주 많이요.",
+   "th": "เขินนะ แต่… ดีมาก ๆ ค่ะ",
+   "en": "It’s embarrassing… but I love it. So much.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywClose.praiseReply[4]",
+   "kind": "added",
+   "ko": "그럼 저도 하나 할게요. 당신은 제가 맡은 영혼 중에 제일 다정해요.",
+   "th": "งั้นฉันขอชมบ้าง คุณคือวิญญาณที่อ่อนโยนที่สุดที่ฉันเคยดูแล",
+   "en": "Then let me say one too. You’re the kindest soul I’ve ever looked after.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywClose.gift[0]",
+   "kind": "added",
+   "ko": "또요? {item}… 당신은 저를 너무 행복하게 해요.",
+   "th": "อีกแล้วเหรอคะ {item}… คุณทำให้ฉันมีความสุขเกินไป",
+   "en": "Again? {item}… you make me too happy.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywClose.gift[1]",
+   "kind": "added",
+   "ko": "{item}! 이건 선반 맨 앞에 둘게요. 매일 보게요.",
+   "th": "{item}! จะวางไว้หน้าสุดของชั้น จะได้เห็นทุกวัน",
+   "en": "{item}! It’s going at the very front of the shelf. So I see it every day.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.ywClose.gift[2]",
+   "kind": "added",
+   "ko": "고마워요, 정말로. 이제 받는 게 덜 어색해요. 당신 덕분에요.",
+   "th": "ขอบคุณจริง ๆ ค่ะ ตอนนี้รับของไม่เขินแล้ว เพราะคุณ",
+   "en": "Thank you, truly. Receiving doesn’t feel awkward anymore. Because of you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.greet[0]",
+   "kind": "added",
+   "ko": "왔냐. …앉아. 서 있지 말고.",
+   "th": "มาแล้วหรือ …นั่งสิ อย่ายืน",
+   "en": "You came. …Sit. Don’t just stand there.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.greet[1]",
+   "kind": "added",
+   "ko": "오늘은 점검 안 해. 너는 안 한다. 그냥 얘기나 하자.",
+   "th": "วันนี้ไม่ตรวจ ไม่ตรวจเจ้า คุยกันเฉย ๆ",
+   "en": "No inspection today. Not for you. Let’s just talk.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.greet[2]",
+   "kind": "added",
+   "ko": "얼굴이 피곤해 보인다. 무리하지 마. 명령이야, 부탁이 아니라.",
+   "th": "หน้าดูเหนื่อย อย่าฝืน นี่คำสั่ง ไม่ใช่คำขอ",
+   "en": "You look tired. Don’t push it. That’s an order, not a request.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.greet[3]",
+   "kind": "added",
+   "ko": "황색날개가 네 얘기를 하더라. 나도 할 말 많아. 천천히 하자.",
+   "th": "เหลืองปีกพูดถึงเจ้า ข้าก็มีเรื่องจะพูดเยอะ ค่อย ๆ คุย",
+   "en": "Yellow Wing was talking about you. I have plenty to say too. Let’s take it slow.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.greet[4]",
+   "kind": "added",
+   "ko": "칼 닦는 중이었어. 너 오면 그만 닦게 되더라.",
+   "th": "กำลังเช็ดดาบ พอเจ้ามาก็เลิกเช็ดทุกที",
+   "en": "I was polishing my sword. I always stop when you come.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.greet[5]",
+   "kind": "added",
+   "ko": "천국 규정 몇 개는 너 때문에 내가 눈감고 있다. 알고 있어?",
+   "th": "ระเบียบสวรรค์บางข้อข้าหลับตาให้เพราะเจ้า รู้ไหม",
+   "en": "I look the other way on a few heaven regulations because of you. Did you know?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.praiseReply[0]",
+   "kind": "added",
+   "ko": "알아. …그래도 또 들으니까 좋네.",
+   "th": "รู้แล้ว …แต่ฟังอีกก็ดี",
+   "en": "I know. …Still nice to hear it again.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.praiseReply[1]",
+   "kind": "added",
+   "ko": "너한테만 하는 말인데, 그 말 듣는 날은 칼이 가볍다.",
+   "th": "บอกเจ้าคนเดียว วันที่ได้ยินคำนั้นดาบเบาลง",
+   "en": "Just between us — on days I hear that, the sword feels lighter.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.praiseReply[2]",
+   "kind": "added",
+   "ko": "쑥스럽게. …고마워.",
+   "th": "ทำให้เขิน …ขอบใจ",
+   "en": "You’re embarrassing me. …Thanks.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.praiseReply[3]",
+   "kind": "added",
+   "ko": "그래. 너도 괜찮은 영혼이야. 내가 보증해.",
+   "th": "เจ้าเองก็เป็นวิญญาณที่ใช้ได้ ข้ารับรอง",
+   "en": "Yeah. You’re a decent soul too. I vouch for it.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.gift[0]",
+   "kind": "added",
+   "ko": "또 가져왔어? {item}… 고마워. 이번엔 솔직하게 말할게.",
+   "th": "เอามาอีกแล้วหรือ {item}… ขอบใจ ครั้งนี้พูดตรง ๆ",
+   "en": "Brought something again? {item}… thank you. Honestly, this time.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.gift[1]",
+   "kind": "added",
+   "ko": "{item}. 이제 이런 거 안 줘도 와 주기만 하면 돼.",
+   "th": "{item} ต่อไปไม่ต้องให้ของ แค่มาก็พอ",
+   "en": "{item}. You don’t need to bring things. Just come.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.gift[2]",
+   "kind": "added",
+   "ko": "내 방이 네 선물로 꽉 찼다. …좋다는 뜻이야.",
+   "th": "ห้องข้าเต็มไปด้วยของขวัญเจ้า …หมายความว่าดี",
+   "en": "My room’s full of your gifts. …That means it’s good.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.calls[0]",
+   "kind": "added",
+   "ko": "어, 왔구나.",
+   "th": "อ้าว มาแล้ว",
+   "en": "Oh, you’re here.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.calls[1]",
+   "kind": "added",
+   "ko": "오늘은 칼 안 뽑는다. 걱정 마.",
+   "th": "วันนี้ไม่ชักดาบ ไม่ต้องห่วง",
+   "en": "Not drawing the sword today. Don’t worry.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.calls[2]",
+   "kind": "added",
+   "ko": "기도 시간이야. 같이 가자.",
+   "th": "เวลาสวดแล้ว ไปด้วยกัน",
+   "en": "Prayer time. Let’s go together.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.calls[3]",
+   "kind": "added",
+   "ko": "거기 있었어? 찾고 있었어.",
+   "th": "อยู่ตรงนั้นหรือ ข้าตามหาอยู่",
+   "en": "There you are. I was looking for you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.calls[4]",
+   "kind": "added",
+   "ko": "웃음 하나, 기도 셋. …네 웃음은 안 셀게.",
+   "th": "ยิ้มหนึ่ง สวดสาม …ยิ้มเจ้าข้าไม่นับ",
+   "en": "One smile, three prayers. …I won’t count your smile.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.order[0]",
+   "kind": "added",
+   "ko": "행사 시간이야. 같이 가자. 네 자리 맡아 뒀어.",
+   "th": "ถึงเวลาพิธีแล้ว ไปด้วยกัน จองที่ให้แล้ว",
+   "en": "It’s time for the service. Let’s go together. I saved your seat.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.order[1]",
+   "kind": "added",
+   "ko": "종교행사다. 늦으면 내가 혼나. …같이 가 줘.",
+   "th": "พิธีทางศาสนา ถ้าสายข้าโดนดุ …ไปด้วยกันนะ",
+   "en": "Religious service. If you’re late I get scolded. …Come with me.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.order[2]",
+   "kind": "added",
+   "ko": "오늘 행사장은 내가 안내할게. 따라와.",
+   "th": "วันนี้ข้าพาไปเอง ตามมา",
+   "en": "I’ll take you to today’s service myself. Follow me.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.noted[0]",
+   "kind": "added",
+   "ko": "알았어. 이번엔 기록 안 해.",
+   "th": "เข้าใจแล้ว ครั้งนี้ไม่จด",
+   "en": "Got it. I won’t record it this time.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.noted[1]",
+   "kind": "added",
+   "ko": "그래. 네 사정이 있겠지.",
+   "th": "ได้ เจ้าคงมีเหตุผล",
+   "en": "Fine. You must have your reasons.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.noClose.noted[2]",
+   "kind": "added",
+   "ko": "다음엔 같이 가자. 그거면 돼.",
+   "th": "คราวหน้าไปด้วยกัน แค่นั้นพอ",
+   "en": "Next time let’s go together. That’s enough.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246b.ts:XBOND.doneToday",
+   "kind": "added",
+   "ko": "오늘은 이미 했다. 윤회력으로 하루가 지나면 다시.",
+   "th": "วันนี้ทำไปแล้ว ผ่านไปหนึ่งวันปฏิทินเวียนเกิดค่อยทำใหม่",
+   "en": "Already done today. Again after one Samsara day.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.archSign",
+   "kind": "added",
+   "ko": "🎯 양궁장 · 천사 지키기",
+   "th": "🎯 สนามยิงธนู · ปกป้องทูตสวรรค์",
+   "en": "🎯 Archery Range · Guard the Angels",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.bathGuest",
+   "kind": "added",
+   "ko": "목욕 나온 영혼",
+   "th": "วิญญาณมาอาบน้ำ",
+   "en": "Bathhouse guest",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.adNext",
+   "kind": "added",
+   "ko": "다음 송출 {m}분 {s}초 뒤 · 모든 전광판에 10분마다 15초씩",
+   "th": "ออกอากาศครั้งถัดไปอีก {m} นาที {s} วินาที · ทุกจอ 15 วินาทีทุก 10 นาที",
+   "en": "Next airing in {m}m {s}s · 15 s on every screen, every 10 minutes",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.adOnAir",
+   "kind": "added",
+   "ko": "지금 모든 전광판에 송출 중",
+   "th": "กำลังออกอากาศบนทุกจออยู่ตอนนี้",
+   "en": "On air on every screen right now",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.gkElevIn",
+   "kind": "added",
+   "ko": "띵— 승강기 문이 열리고 염소대왕이 걸어 나온다. 출근이다.",
+   "th": "ติ๊ง— ประตูลิฟต์เปิด ราชาแพะก้าวออกมา ได้เวลาเข้างานแล้ว",
+   "en": "Ding — the lift doors open and the Goat King steps out. Clocking in.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.gkElevOut",
+   "kind": "added",
+   "ko": "띵— 염소대왕이 승강기에 오른다. 퇴근이다.",
+   "th": "ติ๊ง— ราชาแพะก้าวเข้าลิฟต์ ได้เวลาเลิกงานแล้ว",
+   "en": "Ding — the Goat King steps into the lift. Clocking out.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.denyName",
+   "kind": "added",
+   "ko": "출입국 관리 직원",
+   "th": "เจ้าหน้าที่ตรวจคนเข้าเมือง",
+   "en": "Immigration officer",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.denyOpen[0]",
+   "kind": "added",
+   "ko": "잠시만요. 여권 다시 보여 주시겠어요? …저쪽으로 같이 가시죠.",
+   "th": "สักครู่ครับ ขอดูพาสปอร์ตอีกครั้ง …เชิญทางนี้ด้วยกันครับ",
+   "en": "One moment. Passport again, please? …Come with us.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.denyOpen[1]",
+   "kind": "added",
+   "ko": "손님, 이쪽으로 오세요. 확인할 게 있습니다.",
+   "th": "คุณครับ มาทางนี้หน่อย มีเรื่องต้องตรวจสอบ",
+   "en": "Sir, this way please. We need to check something.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.denyOpen[2]",
+   "kind": "added",
+   "ko": "여권은 저희가 잠깐 보관하겠습니다. 따라오세요.",
+   "th": "ขอเก็บพาสปอร์ตไว้ก่อนนะครับ ตามมาครับ",
+   "en": "We’ll hold on to your passport for now. Follow me.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.denyReason[0][0]",
+   "kind": "added",
+   "ko": "입국을 허가할 수 없습니다.",
+   "th": "ไม่สามารถอนุญาตให้เข้าประเทศได้ครับ",
+   "en": "We can’t grant you entry.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.denyReason[0][1]",
+   "kind": "added",
+   "ko": "…사유요? 그냥입니다. 설명할 의무는 없습니다.",
+   "th": "…เหตุผลเหรอครับ ก็แค่นั้นแหละ เราไม่มีหน้าที่ต้องอธิบาย",
+   "en": "…The reason? There isn’t one. We’re not obliged to explain.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.denyReason[1][0]",
+   "kind": "added",
+   "ko": "입국을 허가할 수 없습니다.",
+   "th": "ไม่สามารถอนุญาตให้เข้าประเทศได้ครับ",
+   "en": "We can’t grant you entry.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.denyReason[1][1]",
+   "kind": "added",
+   "ko": "솔직히 말씀드리면, 위험해 보이십니다. 눈빛이요.",
+   "th": "พูดตรงๆ คุณดูอันตรายครับ แววตาน่ะ",
+   "en": "Frankly, you look dangerous. It’s the eyes.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.denyReason[2][0]",
+   "kind": "added",
+   "ko": "입국을 허가할 수 없습니다.",
+   "th": "ไม่สามารถอนุญาตให้เข้าประเทศได้ครับ",
+   "en": "We can’t grant you entry.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.denyReason[2][1]",
+   "kind": "added",
+   "ko": "체류 계획이 불분명합니다. 불법 체류하실 것 같아서요.",
+   "th": "แผนการพำนักไม่ชัดเจน ดูเหมือนจะอยู่เกินกำหนดแบบผิดกฎหมาย",
+   "en": "Your plans are unclear. It looks like you intend to overstay.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.denyReason[3][0]",
+   "kind": "added",
+   "ko": "입국을 허가할 수 없습니다.",
+   "th": "ไม่สามารถอนุญาตให้เข้าประเทศได้ครับ",
+   "en": "We can’t grant you entry.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.denyReason[3][1]",
+   "kind": "added",
+   "ko": "최근 방문 기록이 너무 많습니다. 여기 사세요? 아니잖아요.",
+   "th": "ช่วงนี้มาบ่อยเกินไปครับ คุณอาศัยอยู่ที่นี่เหรอ ไม่ใช่นี่",
+   "en": "Too many recent visits. You don’t live here. Do you?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.denyBan",
+   "kind": "added",
+   "ko": "다음 편으로 출발하신 공항으로 돌려보냅니다. 앞으로 윤회력 12일 동안 {city} 입국이 금지됩니다.",
+   "th": "จะส่งคุณกลับสนามบินต้นทางด้วยเที่ยวบินถัดไป และห้ามเข้า{city}เป็นเวลา 12 วันสังสารวัฏ",
+   "en": "You’ll be sent back to your departure airport on the next flight. Entry to {city} is barred for 12 Samsara days.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.denyFlight",
+   "kind": "added",
+   "ko": "송환 비행기 — 창가 자리. 옆자리 승무원이 여권을 쥐고 있다.",
+   "th": "เที่ยวบินส่งกลับ — ที่นั่งริมหน้าต่าง พนักงานข้างๆ ถือพาสปอร์ตของคุณไว้",
+   "en": "Deportation flight — window seat. The crew member beside you is holding your passport.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.denyToast",
+   "kind": "added",
+   "ko": "{city} 입국 거부 — 윤회력 12일 입국 금지",
+   "th": "ถูกปฏิเสธเข้า{city} — ห้ามเข้า 12 วันสังสารวัฏ",
+   "en": "Refused entry to {city} — barred for 12 Samsara days",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.banNoGo",
+   "kind": "added",
+   "ko": "{city} 입국 금지 기록이 있습니다. 윤회력 {n}일 뒤에 다시 오세요.",
+   "th": "มีประวัติห้ามเข้า{city} กลับมาอีกครั้งใน {n} วันสังสารวัฏ",
+   "en": "You have an entry ban for {city}. Come back in {n} Samsara days.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.banTag",
+   "kind": "added",
+   "ko": "입국 금지 · 윤회력 {n}일",
+   "th": "ห้ามเข้า · {n} วันสังสารวัฏ",
+   "en": "Entry banned · {n} Samsara days",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hDesk",
+   "kind": "added",
+   "ko": "프런트 직원",
+   "th": "พนักงานต้อนรับ",
+   "en": "Front desk",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hConcierge",
+   "kind": "added",
+   "ko": "컨시어지",
+   "th": "คอนเซียร์จ",
+   "en": "Concierge",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hBell",
+   "kind": "added",
+   "ko": "벨보이",
+   "th": "เบลบอย",
+   "en": "Bellhop",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hDoor",
+   "kind": "added",
+   "ko": "도어맨",
+   "th": "พนักงานเปิดประตู",
+   "en": "Doorman",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hDeskLines[0]",
+   "kind": "added",
+   "ko": "체크인은 저쪽 창구에서 도와드려요.",
+   "th": "เช็กอินที่เคาน์เตอร์ทางนั้นนะคะ",
+   "en": "Check-in is at that counter over there.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hDeskLines[1]",
+   "kind": "added",
+   "ko": "조식은 아침 여섯 시 반부터예요.",
+   "th": "อาหารเช้าเริ่มหกโมงครึ่งค่ะ",
+   "en": "Breakfast starts at six-thirty.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hDeskLines[2]",
+   "kind": "added",
+   "ko": "객실 키는 두 장 드릴까요?",
+   "th": "รับคีย์การ์ดสองใบไหมคะ",
+   "en": "Would you like two key cards?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hDeskLines[3]",
+   "kind": "added",
+   "ko": "늦은 체크아웃은 한 시간까지 무료예요.",
+   "th": "เช็กเอาต์ช้าได้ฟรีหนึ่งชั่วโมงค่ะ",
+   "en": "Late checkout is free for one hour.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hDeskLines[4]",
+   "kind": "added",
+   "ko": "오늘은 만실에 가까워요. 운이 좋으셨네요.",
+   "th": "วันนี้ห้องเกือบเต็มแล้ว โชคดีนะคะ",
+   "en": "We’re nearly full tonight. Lucky you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hDeskLines[5]",
+   "kind": "added",
+   "ko": "수영장은 밤 열 시에 닫아요.",
+   "th": "สระว่ายน้ำปิดสี่ทุ่มค่ะ",
+   "en": "The pool closes at ten.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hDeskLines[6]",
+   "kind": "added",
+   "ko": "귀중품은 객실 금고에 넣어 두세요.",
+   "th": "ของมีค่าเก็บในตู้เซฟในห้องนะคะ",
+   "en": "Please keep valuables in the room safe.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hConciergeLines[0]",
+   "kind": "added",
+   "ko": "식당 예약이 필요하시면 말씀만 하세요.",
+   "th": "ถ้าต้องการจองร้านอาหาร บอกได้เลยครับ",
+   "en": "If you need a restaurant booking, just say the word.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hConciergeLines[1]",
+   "kind": "added",
+   "ko": "공연 표요? 오늘 밤 거라면 기적이 필요하겠지만, 해 볼게요.",
+   "th": "ตั๋วการแสดงคืนนี้เหรอครับ ต้องอาศัยปาฏิหาริย์ แต่จะลองดูครับ",
+   "en": "Show tickets for tonight? That takes a miracle, but I’ll try.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hConciergeLines[2]",
+   "kind": "added",
+   "ko": "택시는 정문 앞에서 바로 잡아 드려요.",
+   "th": "แท็กซี่เรียกให้ที่หน้าประตูได้เลยครับ",
+   "en": "I can get you a taxi right at the front door.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hConciergeLines[3]",
+   "kind": "added",
+   "ko": "근처 맛집이요? 관광객 말고 직원들이 가는 데로 알려 드릴게요.",
+   "th": "ร้านอร่อยแถวนี้เหรอ ผมจะบอกร้านที่พนักงานไปกิน ไม่ใช่ร้านนักท่องเที่ยว",
+   "en": "Good food nearby? I’ll tell you where the staff eat, not the tourists.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hConciergeLines[4]",
+   "kind": "added",
+   "ko": "우산 빌려 드릴까요? 오후에 비 소식이 있어요.",
+   "th": "ยืมร่มไหมครับ บ่ายนี้ฝนจะตก",
+   "en": "Need an umbrella? Rain this afternoon.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hBellLines[0]",
+   "kind": "added",
+   "ko": "짐 올려 드릴까요?",
+   "th": "ให้ช่วยยกกระเป๋าขึ้นไปไหมครับ",
+   "en": "Shall I take your bags up?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hBellLines[1]",
+   "kind": "added",
+   "ko": "…이 가방, 돌 들었어요? 아, 아닙니다. 괜찮아요.",
+   "th": "…กระเป๋านี่ใส่หินมาเหรอครับ อ๋อ ไม่ใช่ ไม่เป็นไรครับ",
+   "en": "…Is there a rock in this bag? Never mind. It’s fine.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hBellLines[2]",
+   "kind": "added",
+   "ko": "엘리베이터는 왼쪽이에요.",
+   "th": "ลิฟต์อยู่ทางซ้ายครับ",
+   "en": "The lifts are on the left.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hBellLines[3]",
+   "kind": "added",
+   "ko": "팁은 마음만 받을게요. 아니, 주시면 받고요.",
+   "th": "ทิปไม่ต้องครับ แต่ถ้าให้ก็รับครับ",
+   "en": "No need to tip. But if you do, I won’t refuse.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hBellLines[4]",
+   "kind": "added",
+   "ko": "오늘만 짐을 마흔 개 날랐어요.",
+   "th": "วันนี้ยกกระเป๋าไปสี่สิบใบแล้ว",
+   "en": "Forty bags carried today already.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.invWave",
+   "kind": "added",
+   "ko": "{w}번째 물결 — 지옥 {f}층의 악마 {n}마리가 넘어온다!",
+   "th": "ระลอกที่ {w} — ปีศาจ {n} ตัวจากนรกชั้น {f} บุกเข้ามา!",
+   "en": "Wave {w} — {n} demons from Hell floor {f} pour through!",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.invWon",
+   "kind": "added",
+   "ko": "세 물결을 모두 막아 냈다. 지옥문이 식어 간다.",
+   "th": "ต้านไว้ได้ครบทั้งสามระลอก ประตูนรกกำลังเย็นลง",
+   "en": "All three waves held. The Hell Gate is cooling.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hDoorLines[0]",
+   "kind": "added",
+   "ko": "어서 오십시오.",
+   "th": "ยินดีต้อนรับครับ",
+   "en": "Welcome.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hDoorLines[1]",
+   "kind": "added",
+   "ko": "좋은 하루 보내십시오.",
+   "th": "ขอให้เป็นวันที่ดีครับ",
+   "en": "Have a pleasant day.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hDoorLines[2]",
+   "kind": "added",
+   "ko": "바람이 차요. 안으로 드세요.",
+   "th": "ลมเย็นนะครับ เชิญข้างในครับ",
+   "en": "It’s chilly. Please, come inside.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.hDoorLines[3]",
+   "kind": "added",
+   "ko": "차 대기시켜 드릴까요?",
+   "th": "ให้เรียกรถรอไว้ไหมครับ",
+   "en": "Shall I have a car brought round?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": [
+  "i18n16.ts:more16.crusadeRules[8]",
+  "i18n16.ts:more16.crusadeRules[9]"
+ ]
+}
