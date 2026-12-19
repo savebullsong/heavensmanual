@@ -93,8 +93,8 @@ export function drawBillboardTower(b: Building, face: 'L' | 'R', night: boolean,
     const a = face === 'L' ? Q(i0 + 0.5, j1, GF - 4.5) : Q(i1, j1 - 0.5, GF - 4.5), c = face === 'L' ? Q(i1 - 0.5, j1, GF - 4.5) : Q(i1, j0 + 0.5, GF - 4.5);
     const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
     g.save(); g.translate(a[0], a[1]); g.rotate(Math.atan2(c[1] - a[1], c[0] - a[0]));
-    g.font = `800 6px system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans Thai', sans-serif`; g.textBaseline = 'middle';
-    g.fillStyle = '#f2d27a'; g.fillText(desk, 4, 0, len - 8);
+    // 246차: 6px 글씨는 읽히지 않았다 — 1층 띠에는 금줄만 두고, 이름은 아래에서 타워 옆면에 크게 새긴다
+    g.fillStyle = '#c9a23e'; g.fillRect(4, -0.6, len - 8, 1.2);
     g.restore();
   }
   // ── 타워: 어두운 유리 커튼월 ──
@@ -111,6 +111,20 @@ export function drawBillboardTower(b: Building, face: 'L' | 'R', night: boolean,
       for (let x = ti0 + 0.05; x < ti1 - 0.4; x += 0.5) if (rnd() < 0.3) poly([Q(x, tj1, z), Q(x + 0.42, tj1, z), Q(x + 0.42, tj1, z + 9), Q(x, tj1, z + 9)], rnd() < 0.5 ? '#f2d9a0' : '#cfe2f2', 0.75);
       for (let y = tj0 + 0.05; y < tj1 - 0.4; y += 0.5) if (rnd() < 0.3) poly([Q(ti1, y, z), Q(ti1, y + 0.42, z), Q(ti1, y + 0.42, z + 9), Q(ti1, y, z + 9)], '#e8cf96', 0.6);
     }
+  }
+  // 246차: 타워 옆면(전광판이 없는 면)에 새긴 큰 이름 — 면을 따라 기울여, 금빛 글자 (밤엔 빛난다)
+  {
+    const zt = crown - 22;
+    const a = face === 'L' ? Q(ti1, tj1 - 0.35, zt) : Q(ti0 + 0.35, tj1, zt), c = face === 'L' ? Q(ti1, tj0 + 0.35, zt) : Q(ti1 - 0.35, tj1, zt);
+    const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+    g.save(); g.translate(a[0], a[1]); g.rotate(Math.atan2(c[1] - a[1], c[0] - a[0]));
+    let fs = 17; g.textBaseline = 'middle';
+    const fnt = (n: number) => `900 ${n}px system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans Thai', sans-serif`;
+    g.font = fnt(fs); while (fs > 9 && g.measureText(desk).width > len - 6) { fs--; g.font = fnt(fs); }
+    const w2 = g.measureText(desk).width, x0 = Math.max(3, (len - w2) / 2);
+    g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = lite ? '#8a6a24' : '#0c0f14'; g.strokeText(desk, x0, 0);
+    g.fillStyle = lite ? '#e8c45a' : night ? '#ffe9a8' : '#f2d27a'; g.fillText(desk, x0, 0);
+    g.restore();
   }
   // 왕관 띠 · 옥상 · 항공 장애등
   box(ti0 - 0.1, tj0 - 0.1, ti1 + 0.1, tj1 + 0.1, crown, crown + 12, lite ? '#e8c878' : '#3a404a', lite ? '#f2d58a' : '#4a525e', lite ? '#d8b462' : '#3a414c');
@@ -188,6 +202,21 @@ export function ensureAds() {
   });
 }
 export function adBoardNow() { return board; }
+/** 246차: 시간표를 지금 바로 다시 받는다 (내 광고 창에서 다음 송출까지 남은 시간을 보여 주려고) */
+export async function adsRefresh() {
+  const bd = await net.adNow();
+  fetchedAt = performance.now();
+  if (bd) { board = bd; off = bd.now - Date.now(); failed = 0; }
+  return board;
+}
+/** 246차: 이 광고가 다음에 전광판에 걸리기까지 남은 ms (0 = 지금 나가는 중 · null = 시간표에 없음) — 40칸 × 15초, 10분에 한 번 */
+export function adNextIn(id: number, nowMs = Date.now() + off): number | null {
+  const s = board?.list?.findIndex((x) => x.id === id) ?? -1;
+  if (s < 0) return null;
+  const turn = Math.floor(nowMs / 15000), cur = turn % AD_SLOTS;
+  if (cur === s) return 0;
+  return (turn + ((s - cur + AD_SLOTS) % AD_SLOTS)) * 15000 - nowMs;
+}
 /** 지금 이 순간의 광고 (모두가 같은 순간에 같은 광고를 본다 — 서버 시각 기준) */
 /**
  * 116차 기본 배너 10 — 모든 곳(현실 · 천국 · 지옥 · 나라)에 같다: 0 게임 이름 · 1 이 자리에 광고를 · 2 회개하라 · 3 천국으로 오세요 · 4 서울 ·

@@ -2806,7 +2806,7 @@ export class WorldScene {
       return [p0?.n ?? b.nySign ?? this.nameOf(b), p0 || b.nySign || b.cat === 'estate' ? { style: 'us' } : {}];
     }
     const nm = this.nameOf(b), local = this.signLocal(), p = mainPoi(b);
-    if (local && local !== 'zh' && b.cat === 'billboard') return [dictFor(local).bbName, { style: local }]; // 83차 광고판 빌딩도 그 나라 말로
+    if (b.cat === 'billboard') return [t().bbName, {}]; // 83차 광고판 빌딩 · 246차: 어느 도시에서든 내 언어로 (그 나라 말이던 것)
     if (local && b.citytop) { const [s1, s2] = ROOF_SIGN[b.citytop]; return [s1, { style: local, sign2: s2 }]; } // 158차 전망대 간판
     if (!local || !p || b.mafia || b.cat === 'ujusae') return [nm, {}];
     if (local === 'zh') return [signName(p, 'zh'), { style: 'zh', sign2: signNameZh2(p) }]; // 113차 홍콩: 둘째 줄은 영어 (영어 간판이면 한자 업종)
@@ -2893,7 +2893,7 @@ export class WorldScene {
     const dal = this.zone.city === 'seoul' && (b.hut || b.cat === 'home');
     const snowy = this.season() === 'winter';
     const lmk = (b as { lmk?: LandmarkBuild }).lmk;
-    const bbd = b.cat === 'billboard' ? drawBillboardTower(b, (b as { bb?: 'L' | 'R' }).bb ?? 'L', this.night === 1, dictFor(((sl) => (sl && sl !== 'zh' ? sl : lang()))(this.signLocal())).bbDesk) : null; // 83차 광고판 빌딩
+    const bbd = b.cat === 'billboard' ? drawBillboardTower(b, (b as { bb?: 'L' | 'R' }).bb ?? 'L', this.night === 1, t().bbDesk) : null; // 246차: 광고판 빌딩 글씨는 어느 도시에서든 내 언어로 // 83차 광고판 빌딩
     let viaKit = false; // 115차: 거리 상가 그림으로 그렸는가 (걷어낼 수 있는 건물)
     const d = bbd ? { canvas: bbd.canvas, x: bbd.x, y: bbd.y, txt: bbd.txt } : b.cat === 'adstand' ? (this.zone.hell ? drawHellStand(b) : drawAdStand(b)) : b.cat === 'foodtruck' ? drawFoodTruck(b, this.night === 1) : lmk && this.realm === 'real' ? landmarkBuildingCanvas(b, lmk, this.night === 1) : dal ? drawDalHouse(b, this.night === 1, b.cat === 'home', !!b.yunae, snowy) : b.cat === 'palace' ? drawPalaceGate(b, this.nameOf(b) ?? '') : b.cat === 'skyfort' ? drawSkyFort(b, b.door ?? null) : b.cat === 'shipctr' ? drawShipCenter(b, this.nameOf(b) ?? '') : b.cat === 'post' && this.realm === 'heaven' ? drawMarbleShop(b, this.nameOf(b) ?? '') : b.cat === 'attraction' ? drawAttraction(b) : b.cat === 'sanct' ? drawSanctum(b) : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel' || b.cat === 'hbath' || b.cat === 'hwc') && !this.zone.interior ? drawMarbleShop(b, this.nameOf(b)) : b.cat === 'ujusae' ? (hf ? drawYuhwang(b, hf, t().hellShop) : this.realm === 'heaven' ? drawCosmicBirdHeaven(b, t().shopName) : drawCosmicBird(b, this.night === 1, COSMIC_LOCAL[this.zone.city ?? 'bkk'])) : b.cat === 'hbank' ? drawHellBank(b, hf || 1) : b.cat === 'hymnhall' ? drawHymnHall(b, hf || 13) : b.cat === 'atone' ? drawAtone(b, hf || 1) : b.cat === 'upgate' ? drawUpGate(b, hf || 4, this.upGateOpen()) : b.cat === 'staffdoor' ? drawStaffDoor(b, hf || 1, t().staffDoorSign) : b.cat === 'rebirth' ? drawRebirthGate(b) : b.cat === 'loan' ? drawLoanHouse(b) : hellTheme ? drawHellStructure(b, hellTheme, true) : kitOk ? ((viaKit = true), this.kitDraw(b)) : drawBuilding(b, this.signOf(b)[0], this.night === 1);
     return { d, bbd, viaKit, night: this.night, low: this.low };
@@ -25683,7 +25683,8 @@ export class WorldScene {
         if (found < 0) this.doorTr = null;
         if (found === -1) place(this.zone.hell ? t().hellShop : t().shopLabel, '');
         const [x, y] = iso(fx, fy);
-        this.doorAt = { x, y: y - 74 };
+        const lowDoor = found >= 0 && (this.zone.buildings[found]?.cat === 'billboard' || this.zone.buildings[found]?.cat === 'adstand'); // 246차: 광고판 빌딩은 문 아이콘을 문 바로 위로 (전광판 아래쪽을 가렸다)
+        this.doorAt = { x, y: y - (lowDoor ? 30 : 74) };
         this.doorBase = { x, y };
       }
     }

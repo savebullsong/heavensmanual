@@ -13,6 +13,7 @@ import { X238, faithHeadName } from './i238.ts';
 import { X241 } from './i241.ts';
 import { X246 } from './i246.ts';
 import { XBOND } from './i246b.ts';
+import { X246C } from './i246c.ts';
 import { issuePlan, redeemPlan, windowSum, bahtToUsd, usdToBaht, kOut, taxOn, ISSUE_PER_USD, REDEEM_PER_USD, K_IN_USD, TEMPO_USD, TEMPO_COST, TEMPO_FEE, CYCLE12_MS, FAITH_SEND_CAP_USD, SEND_TAX_TO_FAITH } from './xch238.ts'; // 238차 이중환율제 // 238차 육격 · 신앙 · 병 · 카르마 · 이중환율제 …
 import { rollBodyStats, faithOf, faithCum, FAITH_MAX, FAITH_PRAY, FAITH_READ, FAITH_SERVE, SICK_CUT, DYING_CUT, cutStats, SICK_MS, OVERWORK_SHIFTS, COLD_CATCH, HEAT_LOAD_SEC, HEAT_CATCH, FIST_REAL, FIST_STR, BLADE_HUMAN } from './body238.ts';
 import { X236, BL_LIST_P, BL_LIST_ON_SEC, BL_LIST_STALE_MS, BL_LIST_EVERY_MS, BL_LIST_RETRY_MS, BL_IGN_DUES, BL_DUES_MUL, BL_DUES_ON_SEC, BL_DUES_TAKE, BL_DUES_BEAT, BL_DUES_BACK_SEC, BL_DUES_SLAP, BL_AB_X, BL_AB_BASE, BL_NUM } from './ledger236.ts'; // 236차 일감 목록 · 회비 · 수금원
@@ -54,7 +55,7 @@ import { X217, FORGE_FX, FORGE_MAX, FORGE_EVERY, forgeSlots, forgeOffer, weekFlo
 import { NATIONS, CITIES, homeNationOf, nationById, nationName, isForeignIn, deviceNation, FOREIGN_WAGE, FOREIGN_INTEREST, VISA_FEE, VAT_RATE, REFUND_SHARE, type City as NatCity } from './nation.ts';
 import { WON_RATE, AWAKE_MIN, awakeKind, ITEMS, ARMOR_SLOT, STORES, HEAVEN_PHARM, menuFor, itemByKey, iconFor, itemIcon, itemGroup, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, AED_RATE, HKD_RATE, EUR_RATE, USD_RATE, ujuPrice, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
 import * as net from './net.ts';
-import { renderAd, fitAdImage, AD_W, AD_H, drawAdGuide } from './billboard.ts';
+import { renderAd, fitAdImage, AD_W, AD_H, drawAdGuide, adsRefresh, adNextIn } from './billboard.ts';
 import { startGameCfg, bankRates, livretRateAt, livretNext, dropCfg, xchCfg, xchW, hungerCfg } from './gamecfg.ts';
 import { preloadPortrait, portraitUrl, type PortraitSlot, fullOf } from './portraits.ts';
 import { loadingShow, loadingProgress, loadingHide, loadingDrop, preloadLoadingArt, loadingOpen, loadingHiddenAt } from './loading.ts';
@@ -4043,6 +4044,7 @@ async function openMyAds() {
   const L = t();
   const seoul = cityOfZone(world?.zone);
   const list = await net.adMine();
+  await adsRefresh().catch(() => null); // 246차: 다음 송출 시각을 보이려고 시간표도 함께
   closeMenus();
   document.querySelector('.store-panel')?.remove();
   const el = document.createElement('div');
@@ -4066,6 +4068,16 @@ async function openMyAds() {
     const back = fpay ? ((a.refund_f ?? 0) > 0 ? ' · ' + XA.stBack.replace('{a}', String(a.refund_f)) : '') : a.refund > 0 ? ' · ' + L.adRefund.replace('{a}', cashText(a.refund, seoul)) : '';
     st.textContent = `${stt} · ${amt(a.amount)}${a.days && a.days > 1 ? ` (${L.doohDay.replace('{d}', String(a.days))})` : ''}${back}`;
     row.append(b, st);
+    if (a.status === 'live' && adNextIn(a.id) !== null) { // 246차: 광고는 10분에 한 번 15초만 나간다 — 언제 나가는지 몰라 '아무리 기다려도 안 나온다'고 느꼈다
+      const nx = document.createElement('small'); nx.className = 'up-next';
+      const tick = () => {
+        if (!nx.isConnected) { clearInterval(iv); return; }
+        const ms = adNextIn(a.id), Z = X246C[lang()];
+        nx.textContent = ms === null ? '' : ms === 0 ? `📺 ${Z.adOnAir}` : `⏱ ${Z.adNext.replace('{m}', String(Math.floor(ms / 60000))).replace('{s}', String(Math.floor((ms % 60000) / 1000)))}`;
+      };
+      const iv = setInterval(tick, 1000);
+      row.appendChild(nx); tick();
+    }
     box.appendChild(row);
   }
   document.body.appendChild(el);
