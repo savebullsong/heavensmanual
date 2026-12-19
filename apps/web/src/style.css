@@ -1250,7 +1250,7 @@ canvas.emblem { flex: 0 0 auto; image-rendering: auto; filter: drop-shadow(0 2px
 #hud .wallet { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; color: #f6e2a8; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #hud .wallet .lbl { font-weight: 500; font-size: 11px; color: #b8a888; }
 /* 오른쪽: 메뉴 (아이콘 + 작은 글자) */
-.hud-menu { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-start; gap: 6px; max-width: 46vw; }
+.hud-menu { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-start; gap: 6px; max-width: var(--menu-max, 46vw); } /* 242차: 왼쪽 상태 칸 · 채팅 단추 오른쪽까지 다 쓴다 (main fitHudMenu) — 그래도 모자랄 때만 아랫줄로 */
 #hud .hud-menu > button:not(.live) { width: 52px; height: 52px; padding: 0; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #eadfc8;
   background: linear-gradient(180deg, #3a2a1c, #1a120c); border: 1px solid #6a4c2a; box-shadow: inset 0 1px 0 rgba(255, 220, 150, 0.14), inset 0 -3px 6px rgba(0, 0, 0, 0.5), 0 3px 8px rgba(0, 0, 0, 0.5); }
 #hud .hud-menu > button:not(.live) small { font-size: 10px; line-height: 1; white-space: nowrap; }
@@ -1788,6 +1788,10 @@ button.bg-tile.w-hell { border-color: #a0402a; } button.bg-tile.w-heaven { borde
 #hud .hud-menu > button:not(.live) { background: none; border: none; box-shadow: none; border-radius: 8px; color: #f2e6cc; text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, 0.85); }
 #hud .hud-menu > button:not(.live) svg { filter: drop-shadow(0 1px 1.5px #000) drop-shadow(0 0 4px rgba(0, 0, 0, 0.7)); }
 #hud .hud-menu > button:not(.live) small { font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; }
+#hud .hud-menu.tight { gap: 1px; } /* 242차: 한 줄에 안 들어갈 때만 (main fitHudMenu) */
+#hud .hud-menu.tight > button:not(.live) { width: 43px; }
+#hud .hud-menu.tight > button:not(.live) small { font-size: 9.5px; letter-spacing: 0; }
+#hud .hud-menu.tight > .hud-money { margin-right: 0; }
 #hud .hud-menu > button:not(.live):hover { color: #ffe39a; }
 #hud .hud-menu > button:not(.live):focus-visible { outline: 1px solid rgba(224, 180, 55, 0.6); }
 /* 76차: 착용 중은 낀 것만 — 여분 칸과 같은 크기 · 꾹 눌러 끌어 자리 바꾸기 */

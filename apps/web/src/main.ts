@@ -14770,7 +14770,7 @@ function underStat(sr: DOMRect, maxX: number) {
 function placeChatKey() {
   chatKey.hidden = scene !== 'world'; // 132차: PC에도 (Enter 말고 누를 곳이 있어야 한다)
   chatKey.title = chatKey.ariaLabel = coarse() ? t().chatKey : `${t().chatKey} (Enter)`;
-  if (chatKey.hidden) { placeRotKey(); return; }
+  if (chatKey.hidden) { placeRotKey(); fitHudMenu(); return; }
   const stat = (document.querySelector('#hud .hud-stat .hs-body') ?? document.querySelector('#hud .hud-stat')) as HTMLElement | null;
   const money = document.querySelector('#hud .hud-money') as HTMLElement | null;
   const r = stat?.getBoundingClientRect();
@@ -14786,6 +14786,7 @@ function placeChatKey() {
   chatKey.style.top = `${Math.round(cy - size / 2)}px`;
   if (money) chatKeyRO.observe(money); // 지갑 금액이 길어지면 따라 옮긴다
   placeRotKey(); // 151차: 가로 단추는 그 오른쪽
+  fitHudMenu(); // 242차
 }
 const chatKeyRO = new ResizeObserver(() => requestAnimationFrame(placeChatKey));
 window.addEventListener('resize', () => requestAnimationFrame(placeChatKey));
@@ -19909,6 +19910,22 @@ function placeRotKey() {
   const r = chatKey.getBoundingClientRect();
   rotKey.style.left = `${Math.round(r.right + 6)}px`;
   rotKey.style.top = `${Math.round(r.top)}px`;
+}
+/** 242차: 오른쪽 위 단추 줄이 쓸 수 있는 너비 — 왼쪽의 상태 칸 · 채팅 단추(· 가로 단추) 오른쪽 끝부터 화면 오른쪽 끝까지.
+ *  예전엔 화면 너비의 46%로 막아 두어, PC 창이 좁아지면 왼쪽이 비어 있어도 '설정'이 아랫줄로 내려갔다 */
+function fitHudMenu() {
+  const hudR = hud.getBoundingClientRect(); if (!(hudR.width > 0)) return;
+  let left = 0;
+  const stat = hud.querySelector('.hud-stat') as HTMLElement | null;
+  for (const el of [stat, chatKey.hidden ? null : chatKey, rotKey.hidden ? null : rotKey]) { const b = el?.getBoundingClientRect(); if (b && b.width > 0 && b.top < 90) left = Math.max(left, b.right); }
+  const free = Math.floor(hudR.right - (parseFloat(getComputedStyle(hud).paddingRight) || 0) - left - 14);
+  hud.style.setProperty('--menu-max', `${Math.max(160, free)}px`);
+  // 그래도 한 줄에 안 들어가면 단추 사이를 좁혀 한 번 더 (그래도 넘치면 그때 아랫줄)
+  const menu = hud.querySelector('.hud-menu') as HTMLElement | null, one = menu?.querySelector(':scope > button:not(.live)') as HTMLElement | null;
+  if (!menu || !one) return;
+  chatKeyRO.observe(menu); // 단추가 늘거나 줄면(결사 · 장비 활용) 다시 잰다
+  menu.classList.remove('tight');
+  if (menu.offsetHeight > one.offsetHeight * 1.5) menu.classList.add('tight');
 }
 document.addEventListener('fullscreenchange', () => requestAnimationFrame(placeRotKey));
 /**
