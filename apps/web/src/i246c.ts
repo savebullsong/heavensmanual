@@ -19,6 +19,8 @@ export interface T246C {
   /** 호텔 직원 (등급마다 수가 다르다) */
   hDesk: string; hConcierge: string; hBell: string; hDoor: string;
   hDeskLines: string[]; hConciergeLines: string[]; hBellLines: string[]; hDoorLines: string[];
+  /** 지옥문 침공 물결 · 막아 냄 */
+  invWave: string; invWon: string;
 }
 
 const ko: T246C = {
@@ -45,6 +47,7 @@ const ko: T246C = {
   hDeskLines: ['체크인은 저쪽 창구에서 도와드려요.', '조식은 아침 여섯 시 반부터예요.', '객실 키는 두 장 드릴까요?', '늦은 체크아웃은 한 시간까지 무료예요.', '오늘은 만실에 가까워요. 운이 좋으셨네요.', '수영장은 밤 열 시에 닫아요.', '귀중품은 객실 금고에 넣어 두세요.'],
   hConciergeLines: ['식당 예약이 필요하시면 말씀만 하세요.', '공연 표요? 오늘 밤 거라면 기적이 필요하겠지만, 해 볼게요.', '택시는 정문 앞에서 바로 잡아 드려요.', '근처 맛집이요? 관광객 말고 직원들이 가는 데로 알려 드릴게요.', '우산 빌려 드릴까요? 오후에 비 소식이 있어요.'],
   hBellLines: ['짐 올려 드릴까요?', '…이 가방, 돌 들었어요? 아, 아닙니다. 괜찮아요.', '엘리베이터는 왼쪽이에요.', '팁은 마음만 받을게요. 아니, 주시면 받고요.', '오늘만 짐을 마흔 개 날랐어요.'],
+  invWave: '{w}번째 물결 — 지옥 {f}층의 악마 {n}마리가 넘어온다!', invWon: '세 물결을 모두 막아 냈다. 지옥문이 식어 간다.',
   hDoorLines: ['어서 오십시오.', '좋은 하루 보내십시오.', '바람이 차요. 안으로 드세요.', '차 대기시켜 드릴까요?'],
 };
 const th: T246C = {
@@ -71,6 +74,7 @@ const th: T246C = {
   hDeskLines: ['เช็กอินที่เคาน์เตอร์ทางนั้นนะคะ', 'อาหารเช้าเริ่มหกโมงครึ่งค่ะ', 'รับคีย์การ์ดสองใบไหมคะ', 'เช็กเอาต์ช้าได้ฟรีหนึ่งชั่วโมงค่ะ', 'วันนี้ห้องเกือบเต็มแล้ว โชคดีนะคะ', 'สระว่ายน้ำปิดสี่ทุ่มค่ะ', 'ของมีค่าเก็บในตู้เซฟในห้องนะคะ'],
   hConciergeLines: ['ถ้าต้องการจองร้านอาหาร บอกได้เลยครับ', 'ตั๋วการแสดงคืนนี้เหรอครับ ต้องอาศัยปาฏิหาริย์ แต่จะลองดูครับ', 'แท็กซี่เรียกให้ที่หน้าประตูได้เลยครับ', 'ร้านอร่อยแถวนี้เหรอ ผมจะบอกร้านที่พนักงานไปกิน ไม่ใช่ร้านนักท่องเที่ยว', 'ยืมร่มไหมครับ บ่ายนี้ฝนจะตก'],
   hBellLines: ['ให้ช่วยยกกระเป๋าขึ้นไปไหมครับ', '…กระเป๋านี่ใส่หินมาเหรอครับ อ๋อ ไม่ใช่ ไม่เป็นไรครับ', 'ลิฟต์อยู่ทางซ้ายครับ', 'ทิปไม่ต้องครับ แต่ถ้าให้ก็รับครับ', 'วันนี้ยกกระเป๋าไปสี่สิบใบแล้ว'],
+  invWave: 'ระลอกที่ {w} — ปีศาจ {n} ตัวจากนรกชั้น {f} บุกเข้ามา!', invWon: 'ต้านไว้ได้ครบทั้งสามระลอก ประตูนรกกำลังเย็นลง',
   hDoorLines: ['ยินดีต้อนรับครับ', 'ขอให้เป็นวันที่ดีครับ', 'ลมเย็นนะครับ เชิญข้างในครับ', 'ให้เรียกรถรอไว้ไหมครับ'],
 };
 const en: T246C = {
@@ -97,6 +101,7 @@ const en: T246C = {
   hDeskLines: ['Check-in is at that counter over there.', 'Breakfast starts at six-thirty.', 'Would you like two key cards?', 'Late checkout is free for one hour.', 'We’re nearly full tonight. Lucky you.', 'The pool closes at ten.', 'Please keep valuables in the room safe.'],
   hConciergeLines: ['If you need a restaurant booking, just say the word.', 'Show tickets for tonight? That takes a miracle, but I’ll try.', 'I can get you a taxi right at the front door.', 'Good food nearby? I’ll tell you where the staff eat, not the tourists.', 'Need an umbrella? Rain this afternoon.'],
   hBellLines: ['Shall I take your bags up?', '…Is there a rock in this bag? Never mind. It’s fine.', 'The lifts are on the left.', 'No need to tip. But if you do, I won’t refuse.', 'Forty bags carried today already.'],
+  invWave: 'Wave {w} — {n} demons from Hell floor {f} pour through!', invWon: 'All three waves held. The Hell Gate is cooling.',
   hDoorLines: ['Welcome.', 'Have a pleasant day.', 'It’s chilly. Please, come inside.', 'Shall I have a car brought round?'],
 };
 
