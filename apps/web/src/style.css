@@ -206,7 +206,7 @@ button.primary:hover { background: #e0b437; }
 .menu-item .need b.ok { color: #a8d08a; }
 .menu-item .need b.lack { color: #e08a7a; }
 
-/* 알림 (선행·악행·경험치) */
+/* 알림 (선업·악업·경험치) */
 .toasts { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 22; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
 body:has(> .dlg:not([hidden])) .toasts { bottom: calc(var(--dlg-h, 150px) + 34px); } /* 173차: 대화 중엔 글상자 위로 */
 .toast { padding: 6px 14px; background: rgba(20, 14, 10, 0.92); border: 1px solid #8a6a3a; border-radius: 4px; font-size: 14px; color: #eadfc8; transition: opacity 0.5s, transform 0.5s; }
@@ -272,27 +272,28 @@ body:has(> .dlg:not([hidden])) .toasts { bottom: calc(var(--dlg-h, 150px) + 34px
 .stat-row .st-adj button:disabled { opacity: 0.32; cursor: default; }
 .stat-row.drafted { border-color: #6a8a4a; background: rgba(40, 52, 30, 0.8); }
 .stat-row em i { font-style: normal; color: #9fe08a; margin-left: 3px; }
+/* 238차 신앙 (현실의 몸): 0~12 눈금 그래프 — 이름 · 숫자 · 그래프 (기부 · 기도로 차오른다) */
+.stat-row.faith-row { grid-template-columns: auto auto 1fr; }
+.stat-row.faith-row em { order: 1; min-width: 1.2em; }
+.faith-bar { order: 2; position: relative; height: 10px; border-radius: 5px; background: rgba(10, 6, 4, 0.7); border: 1px solid #5a4430; overflow: hidden; margin-left: 4px; }
+.faith-bar .fb-fill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #6a5a9a, #b8a0f0 70%, #f0e0ff); box-shadow: 0 0 6px rgba(190, 160, 255, 0.55); border-radius: 5px 0 0 5px; transition: width 0.4s; }
+.faith-bar .fb-ticks { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 12 - 1px), rgba(255, 240, 210, 0.38) calc(100% / 12 - 1px) calc(100% / 12)); }
+.soul-exp.body-exp.maxed .xpbar.body > i { background: linear-gradient(90deg, #c9a23e, #ffe08a); }
 .soul-commit { display: flex; gap: 8px; padding: 2px 10px 8px; }
 .soul-commit[hidden] { display: none; }
 .soul-commit button { flex: 1; padding: 7px 0; font-size: 14px; }
 .soul-commit .sc-ok { background: linear-gradient(#6a8a3a, #3e5a22); border-color: #a8c870; color: #f4ffe4; font-weight: 700; }
 #hud .medal.has-pts::after { content: ''; position: absolute; top: 2px; right: 2px; width: 11px; height: 11px; border-radius: 50%; background: #9fe08a; border: 2px solid #1a2a10; box-shadow: 0 0 6px rgba(159, 224, 138, 0.8); animation: ptsdot 1.6s ease-in-out infinite; }
 @keyframes ptsdot { 50% { transform: scale(0.8); opacity: 0.75; } }
-/* 29차: 이번 생의 선악 저울 — 왼쪽 선 · 오른쪽 악, 가운데 선을 넘어 기우는 쪽으로 간다 */
+/* 238차 '제 N 여정의 카르마' — 빛깔은 고정 (왼쪽 선업 초록 → 가운데 흐린 금빛 → 오른쪽 악업 붉음) · 눈금 하나만 움직인다 */
 .karma-life { padding: 7px 8px 8px; background: rgba(42, 31, 24, 0.75); border: 1px solid #4f3a28; border-radius: 4px; }
-.karma-life > b { display: block; color: #eadfc8; font-size: 14px; margin-bottom: 6px; }
-.kbar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
-.kbar > span { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.kbar .kb-g { color: #9fd6a6; }
-.kbar .kb-e { color: #e08a7a; }
-.kb { position: relative; height: 12px; border-radius: 6px; background: #2a201a; overflow: visible; box-shadow: inset 0 0 0 1px #4f3a28; }
-.kb-good, .kb-evil { position: absolute; top: 0; bottom: 0; }
-.kb-good { left: 0; background: linear-gradient(90deg, #3f8a52, #6fb07a); border-radius: 6px 0 0 6px; }
-.kb-evil { right: 0; background: linear-gradient(90deg, #a0483c, #6e2420); border-radius: 0 6px 6px 0; }
-.kb-mid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: #e0d4b8; opacity: 0.55; }
-.kb-mark { position: absolute; top: -4px; width: 0; height: 0; margin-left: -5px; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid #f2e6c8; }
-.karma-life.lean-evil .kb-mark { border-top-color: #ff9c86; }
-.karma-life.lean-good .kb-mark { border-top-color: #b8f0c0; }
+.karma-life > b { display: block; color: #eadfc8; font-size: 14px; margin-bottom: 9px; letter-spacing: 0.02em; }
+.kb { position: relative; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #2f7a48 0%, #6fb07a 26%, #b8ae86 50%, #c0614c 74%, #7a221c 100%); box-shadow: inset 0 0 0 1px rgba(20, 12, 8, 0.55), inset 0 2px 3px rgba(255, 255, 255, 0.12); }
+.kb-mid { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: #f4ead0; opacity: 0.5; }
+.kb-mark { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: #fff7e0; box-shadow: 0 0 0 1px #1a120c, 0 0 6px rgba(255, 240, 200, 0.7); transition: left 0.4s ease; }
+.kb-ends { display: flex; justify-content: space-between; margin-top: 7px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.kb-ends .kb-g { color: #9fd6a6; }
+.kb-ends .kb-e { color: #e08a7a; }
 .soul-account { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px 12px; border-top: 1px solid #4a3424; margin-top: 4px; }
 .soul-account .note { margin: 0; font-size: 12px; color: #b8a888; }
 .soul-account .prof-title { color: #e0b437; font-size: 13px; }
@@ -1150,6 +1151,9 @@ canvas.emblem { flex: 0 0 auto; image-rendering: auto; filter: drop-shadow(0 2px
 #hud .medal .rk { font-size: 24px; line-height: 1; font-weight: 900; margin: 0; color: #ffe8a0; text-shadow: 0 0 8px rgba(255, 200, 80, 0.55), 0 2px 0 #3a2208; font-variant-numeric: tabular-nums; }
 #hud .medal small { font-size: 9px; line-height: 1; margin-top: 2px; color: #c8b080; letter-spacing: 0.04em; }
 #hud .medal:active { transform: scale(0.96); }
+/* 238차: 악업이 쌓일수록 격의 숫자 · 이름이 붉게 물든다 (남의 화면에 보이는 내 이름의 빛 그대로) */
+#hud .medal[style*='--rk'] .rk, #hud .medal[style*='--rk'] small { color: var(--rk); text-shadow: 0 0 8px color-mix(in srgb, var(--rk) 45%, transparent), 0 2px 0 #2a0806; }
+.soul-panel .menu-head b .rk-red { color: var(--rk); }
 /* 140차 상태 이상: 영격 메달 바탕이 물든다 — 굶주림은 검붉게, 누적 피로는 호박빛으로, 둘 다면 반반 (천천히 숨 쉬듯) */
 #hud .medal.ail-h { background: radial-gradient(circle at 50% 38%, #6a1c18 0%, #3a0c0a 58%, #1a0504 100%); border-color: #c8503e; }
 #hud .medal.ail-f { background: radial-gradient(circle at 50% 38%, #6a4818 0%, #3a240a 58%, #1a1004 100%); border-color: #d6963c; }
@@ -2315,7 +2319,7 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .arcade-box .arc-x { background: none; border: 1px solid rgba(255, 255, 255, 0.25); color: #f4ecff; border-radius: 8px; width: 30px; height: 30px; }
 .arcade-box .arc-cv { display: block; border-radius: 10px; touch-action: none; cursor: pointer; max-width: 100%; }
 .arcade-box .arc-how { margin: 8px 2px 0; font-size: 12px; color: #cbb8ea; max-width: 320px; line-height: 1.45; }
-/* 169차 죽음 창: 이번 생의 선행 · 악행 — 높은 쪽을 크게 */
+/* 169차 죽음 창: 이번 생의 선업 · 악업 — 높은 쪽을 크게 */
 .death .life-deeds { display: flex; gap: 10px; justify-content: center; margin: 14px 0 6px; }
 .death .ld { flex: 1; max-width: 170px; padding: 10px 8px 9px; border-radius: 6px; background: rgba(42, 31, 24, 0.7); border: 1px solid #4f3a28; opacity: 0.72; transition: opacity 0.6s; }
 .death .ld b { display: block; font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; }

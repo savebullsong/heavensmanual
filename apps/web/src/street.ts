@@ -5,7 +5,7 @@ import { captureText, textLayer, TEXT_K } from './textlayer.ts';
 // 건물 조각은 '구역 번호 × 16 + 음영'이라 건물마다 벽색·차양색·밤 창문 불빛을 따로 입힌다.
 import { Rectangle, Texture } from 'pixi.js';
 import { type Building, type Zone, tileAt, groundAt } from './zone.ts';
-import { TW, TH, iso, paintHill } from './gfx.ts';
+import { TW, TH, iso, paintHill, paintBasin } from './gfx.ts';
 import { kindOf, mainPoi, hasBank } from './names.ts';
 
 export const GPX = 100, UPX = 52, PPX = 20; // 1층 · 위층 · 옥상 난간 높이 (px)
@@ -1282,6 +1282,7 @@ export function drawGroundKit(z: Zone, i0: number, j0: number, clip?: { i0: numb
         g.beginPath(); const q = [S(i + 0.36, j), S(i + 0.64, j), S(i + 0.64, j + 1), S(i + 0.36, j + 1)]; g.moveTo(q[0][0], q[0][1]); for (const r of q.slice(1)) g.lineTo(r[0], r[1]); g.closePath();
         g.fillStyle = 'rgba(96,94,90,0.30)'; g.fill();
       }
+      if (paris && t === 'water') { let sd = hash(i * 31 + 7, j * 17 + 3) || 1; paintBasin(g, z, i, j, x, y, S, () => (sd = (sd * 16807) % 2147483647) / 2147483647); continue; } // 238차 파리 분수 연못: 돌 테두리를 두른 곧은 못
       if (t === 'walk' && bridge(i, j)) {
         g.beginPath(); g.moveTo(x, y); g.lineTo(x + TW / 2, y + TH / 2); g.lineTo(x, y + TH); g.lineTo(x - TW / 2, y + TH / 2); g.closePath();
         g.fillStyle = '#8a6a48'; g.fill();

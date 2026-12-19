@@ -104,7 +104,7 @@ export const X216: Record<Lang, T216> = {
     treatIllDone: '주사를 맞고 수액을 맞으며 한참 누워 있었다. 열이 내렸다.',
     tabBack: '되사기',
     backLine: '"팔았던 거? 하루 묵었으니 두 배야. 싫으면 말고."',
-    backEmpty: '되살 물건이 없다. 이 층 상인에게 판 물건은 게임 시간 하루(현실 2시간) 뒤 여기 나온다.',
+    backEmpty: '되살 물건이 없다. 이 층 상인에게 판 물건은 윤회력 하루(현실 2시간) 뒤 여기 나온다.',
     backWait: '아직 들어오지 않은 물건 {n}가지 · 가장 빠른 것은 {t} 뒤',
     backBought: '{item}을(를) 되샀다 ×{n}',
     backLeft: '{t} 뒤 사라진다',

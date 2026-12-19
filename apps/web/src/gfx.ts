@@ -15,6 +15,33 @@ function rnd(seed: number) {
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
 
+/** 238차 파리 분수 연못 한 칸: 맑은 물빛 · 잔물결 두어 줄 · 물이 아닌 이웃과 맞닿은 변에 밝은 돌 테두리와 안쪽 그늘 */
+export function paintBasin(g: CanvasRenderingContext2D, z: Zone, i: number, j: number, x: number, y: number, S: (x: number, y: number) => [number, number], r: () => number) {
+  const wet = (a: number, b: number) => groundAt(z, i + a, j + b) === 'water';
+  g.beginPath(); g.moveTo(x, y); g.lineTo(x + TW / 2, y + TH / 2); g.lineTo(x, y + TH); g.lineTo(x - TW / 2, y + TH / 2); g.closePath();
+  const gr = g.createLinearGradient(x, y, x, y + TH);
+  gr.addColorStop(0, '#5f93a8'); gr.addColorStop(1, '#4a7c93');
+  g.fillStyle = gr; g.fill();
+  if (r() < 0.55) { // 잔물결
+    g.strokeStyle = 'rgba(214,236,242,0.55)'; g.lineWidth = 1;
+    const cx = x + (r() - 0.5) * TW * 0.4, cy = y + TH / 2 + (r() - 0.5) * TH * 0.3;
+    g.beginPath(); g.moveTo(Math.round(cx - 5), Math.round(cy)); g.lineTo(Math.round(cx + 3), Math.round(cy)); g.stroke();
+    if (r() < 0.5) { g.beginPath(); g.moveTo(Math.round(cx + 6), Math.round(cy + 3)); g.lineTo(Math.round(cx + 10), Math.round(cy + 3)); g.stroke(); }
+  }
+  const edges: [number, number, [number, number], [number, number]][] = [[-1, 0, [i, j], [i, j + 1]], [1, 0, [i + 1, j], [i + 1, j + 1]], [0, -1, [i, j], [i + 1, j]], [0, 1, [i, j + 1], [i + 1, j + 1]]];
+  for (const [a, b, p0, p1] of edges) {
+    if (wet(a, b)) continue;
+    const q0 = S(p0[0], p0[1]), q1 = S(p1[0], p1[1]);
+    const ix = -a * 2.2 + -b * -2.2, iy = (-a + -b) * 1.1; // 안쪽으로 조금 (그늘)
+    g.strokeStyle = 'rgba(28,52,64,0.55)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(q0[0] + ix * 0.9, q0[1] + iy * 0.9 + 1.5); g.lineTo(q1[0] + ix * 0.9, q1[1] + iy * 0.9 + 1.5); g.stroke();
+    g.strokeStyle = '#d6cfbf'; g.lineWidth = 3; // 돌 테두리
+    g.beginPath(); g.moveTo(q0[0], q0[1]); g.lineTo(q1[0], q1[1]); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(q0[0], q0[1] - 1); g.lineTo(q1[0], q1[1] - 1); g.stroke();
+  }
+}
+
 const TILE_COLORS: Record<string, string> = {
   void: '#14110f', road: '#4a4b4e', median: '#7c7a72', walk: '#a59a8c', soi: '#56575a', cross: '#4a4b4e',
   lot: '#3d3a36', block: '#3d3a36', park: '#55703f', water: '#3b6478',
@@ -68,7 +95,8 @@ export function drawGroundChunk(z: Zone, i0: number, j0: number): { canvas: HTML
       }
       if (t === 'walk' && (i + j) % 2 === 0) { diamond(x, y); g.strokeStyle = 'rgba(60,50,40,0.16)'; g.lineWidth = 1; g.stroke(); }
       // 모서리 깎기: 맞닿은 두 이웃이 같은 다른 땅(그리고 대각선도)이면 그 모서리 반쪽을 이웃 땅으로 칠한다
-      const pt = SOFT[t];
+      const basin = t === 'water' && z.city === 'paris'; // 238차: 파리 정원의 분수 연못 — 돌 테두리를 두른 곧은 못 (모서리를 깎지 않는다)
+      const pt = basin ? undefined : SOFT[t];
       if (pt !== undefined) {
         const N = (a: number, b: number) => groundAt(z, i + a, j + b);
         // [이웃1, 이웃2, 대각선, 반대쪽1, 반대쪽2, 깎을 삼각형의 세 꼭짓점]
@@ -97,7 +125,8 @@ export function drawGroundChunk(z: Zone, i0: number, j0: number): { canvas: HTML
         g.fillStyle = r() < 0.5 ? base[0] : base[3];
         g.fillRect(Math.round(px), Math.round(py), t === 'park' ? 2 : 1, 1);
       }
-      if (t === 'water' && r() < 0.3) { g.fillStyle = base[3]; g.fillRect(Math.round(x - 6), Math.round(y + TH / 2), 10, 1); }
+      if (basin) paintBasin(g, z, i, j, x, y, S, r);
+      else if (t === 'water' && r() < 0.3) { g.fillStyle = base[3]; g.fillRect(Math.round(x - 6), Math.round(y + TH / 2), 10, 1); }
       if (t === 'cross') {
         g.strokeStyle = '#e6e2d6'; g.lineWidth = 7;
         for (let k = 0; k < 2; k++) {

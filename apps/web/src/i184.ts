@@ -35,7 +35,7 @@ export const X184: Record<Lang, T184> = {
     lifeWin: ['…{r}. 네가 맞혔다. {n}닢. 가져가. 다음엔 운이 없을 거다.', '{r}. 살았네. 두 배다. 총은 내려놓지 않을 거야.'],
     lifeLose: ['{r}. 틀렸어.', '…{r}. 미안하게 됐다.'],
     lifeDeath: '도박은 죽음으로 걷는 길이다.',
-    lifeKarma: '목숨을 판돈으로 건 업 — 악행 비율이 {p}%p 올랐다.',
+    lifeKarma: '목숨을 판돈으로 건 업 — 악업 비율이 {p}%p 올랐다.',
     dustWorking: '더스팅 시도…',
     noneHeld: '소지하고 있지 않다.',
   },

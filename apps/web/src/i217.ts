@@ -112,7 +112,7 @@ export const X217: Record<Lang, T217> = {
     forge: {
       thirst: { name: '피의 갈증', desc: (n) => `치명타가 들어가면 최대 체력의 ${n * 3}%를 되찾는다` },
       pack: { name: '무리 사냥', desc: (n) => `곁의 결속원 한 명마다 피해 +${n * 3}%` },
-      breath: { name: '마지막 숨', desc: (n) => `쓰러질 한 대를 체력 1로 버틴다 — 게임 하루에 ${n}번` },
+      breath: { name: '마지막 숨', desc: (n) => `쓰러질 한 대를 체력 1로 버틴다 — 윤회력 하루에 ${n}번` },
       bone: { name: '질긴 뼈', desc: (n) => `부상이 ${[0, 25, 45, 60][n]}% 덜 깊다` },
       hellborn: { name: '지옥 체질', desc: (n) => `지옥의 더위 · 추위를 ${n * 20}% 덜 탄다` },
       clean: { name: '정화된 피', desc: (n) => `병 · 중독에 걸릴 확률 −${n * 25}%` },
@@ -131,7 +131,7 @@ export const X217: Record<Lang, T217> = {
     recClimbNew: '환생 돌파 기록 — {a}층에서 {b}층까지 걸어 올라왔다 ({n}개 층).',
     recCrusadeNew: '지옥 정벌 기록 — {n}층까지 내려갔다.',
     recLiftOff: '엘리베이터를 탔다. 걸어 오른 길은 여기서 끊기고, 여기서부터 다시 센다.',
-    famDownWait: '{name}이(가) 쓰러졌다. 게임 시간으로 여섯 시간은 다시 부를 수 없다.',
+    famDownWait: '{name}이(가) 쓰러졌다. 윤회력으로 여섯 시간은 다시 부를 수 없다.',
     famWaitLeft: '아직 일어서지 못한다 — 현실 시간으로 약 {m}분 뒤',
     restRow: '쉬어 간 몸', restBack: '쉬어 간 몸 — 다음 사냥 경험치 {n}만큼은 두 배로 들어온다.', restUsed: '쉬어 간 몸의 덤을 다 썼다.',
     weekRow: '이번 주 얇은 가죽', weekVal: '{list}층', weekHere: ['이번 주 이 층 악마들은 가죽이 얇다. 방어가 3할 빠진다.', '바닥이 미지근하다. 이번 주 이 층은 악마도 무르다 — 방어 −30%.'],

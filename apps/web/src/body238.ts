@@ -1,0 +1,60 @@
+/**
+ * 238차 현실의 몸 (육격): 환생할 때 몸이 힘 · 민첩 · 생명력을 1~12 사이에서 무작위로 타고난다.
+ * 신앙만은 0에서 — 종교 활동과 기부로만 오른다 (최대 12, 눈금 열둘). 돈으로 하는 기부가 가장 크게 오르게:
+ *   서울 물가로 약 1억 원(₩100,000,000 = 250만 바트)이면 12. 물가가 싼 나라의 기부는 그만큼 무겁게 친다 (235차 · 의도된 불평등).
+ * 육격은 12에서 멈춘다 — 꾸준히 하면 한 달쯤 (하루 갈래마다 상한이 있다). 오를 때마다 스탯 한 점.
+ * 아프면 스탯이 줄고(나으면 돌아온다), 죽을 날이 가까워지면 조금씩 꺾인다.
+ */
+import type { Stats } from '../../../packages/shared/src/rules.ts';
+
+export { BODY_LV_MAX } from '../../../packages/shared/src/rules.ts';
+/** 타고나는 스탯의 폭 (힘 · 민첩 · 생명력) */
+export const BODY_ROLL: [number, number] = [1, 12];
+export type BodySt = { str: number; agi: number; vit: number };
+export function rollBodyStats(r = Math.random): BodySt {
+  const one = () => BODY_ROLL[0] + Math.floor(r() * (BODY_ROLL[1] - BODY_ROLL[0] + 1));
+  return { str: one(), agi: one(), vit: one() };
+}
+
+/** 신앙 12에 드는 몫 (서울 물가 기준 바트 — ₩1억) · k번째 눈금은 k에 비례해 무겁다 (첫 눈금 약 ₩128만 · 열두째 약 ₩1,540만) */
+export const FAITH_TOTAL = 2_500_000;
+export const FAITH_MAX = 12;
+const FAITH_C = FAITH_TOTAL / ((FAITH_MAX * (FAITH_MAX + 1)) / 2);
+/** 신앙 k까지 쌓인 몫 */
+export const faithCum = (k: number) => FAITH_C * (k * (k + 1)) / 2;
+/** 쌓인 몫 → 신앙 눈금 · 지금 눈금 안에서 채운 몫 (0~1) */
+export function faithOf(fx: number): { lv: number; frac: number; toNext: number } {
+  let lv = 0;
+  while (lv < FAITH_MAX && fx >= faithCum(lv + 1)) lv++;
+  if (lv >= FAITH_MAX) return { lv, frac: 1, toNext: 0 };
+  const a = faithCum(lv), b = faithCum(lv + 1);
+  return { lv, frac: Math.max(0, Math.min(1, (fx - a) / (b - a))), toNext: Math.max(0, b - fx) };
+}
+/** 종교 활동 한 번이 쌓는 몫 (서울 물가 바트) — 기도는 윤회력 12일에 한 번 · 경전도 · 봉사는 한 근무마다 */
+export const FAITH_PRAY = 10_000, FAITH_READ = 10_000, FAITH_SERVE = 5_000;
+
+/** 육격 경험치 곡선은 shared rules (BODY12_NEED · 합 46,200): 날마다 갈래 상한(싸움 900 · 노동 600 · 운동 540 · 기부 200 · 달리기 150)을 꾸준히 채우면 3주, 보통 한 달쯤 */
+
+/** 아픈 몸: 스탯이 줄어드는 몫 (0~1) — 감기 · 더위먹음 · 과로 · 열병은 나으면 돌아오고, 병사(죽을 날이 가까운 병)는 점점 꺾인다 */
+export const SICK_CUT = { cold: 0.25, heat: 0.3, over: 0.35, fever: 0.2 } as const;
+export type Sick238 = keyof typeof SICK_CUT;
+/** 죽을 날이 가까워질수록 (병세 0~1) 최대 절반까지 */
+export const DYING_CUT = 0.5;
+export function cutStats(s: Stats, cut: number): Stats {
+  const k = Math.max(0, Math.min(0.9, cut));
+  if (k <= 0) return s;
+  const c = (v: number) => Math.max(1, Math.round(v * (1 - k)));
+  return { str: c(s.str), agi: c(s.agi), vit: c(s.vit), fai: Math.max(0, Math.round(s.fai * (1 - k * 0.5))) }; // 신앙은 덜 꺾인다
+}
+
+/** 238차 새 병 — 얼마나 가나 (현실 밀리초) · 윤회력 하루 = 현실 두 시간 */
+export const SICK_MS: Record<'cold' | 'heat' | 'over', number> = { cold: 4 * 3600e3, heat: 1.5 * 3600e3, over: 6 * 3600e3 };
+/** 과로: 쉬지 않고(잠 · 피로가 다 풀리기 전) 일한 근무가 이만큼 쌓이면 (윤회력 사흘쯤 쉼 없이) */
+export const OVERWORK_SHIFTS = 4;
+/** 추위에 가볍게 입고 한기를 못 막았을 때 감기 확률 (가볍게 · 따뜻하게) */
+export const COLD_CATCH: [number, number] = [0.35, 0.08];
+/** 더위: 더운 곳(바깥)에서 오래 있거나 일하면 더위가 쌓이고 (초) — 이만큼이면 주사위 */
+export const HEAT_LOAD_SEC = 40 * 60, HEAT_CATCH = 0.4;
+
+/** 238차 현실 싸움: 맨주먹은 약하게 (힘도 반만) · 날붙이는 사람에게 조금 더 — 총은 그대로 (총의 한 발) */
+export const FIST_REAL = 0.55, FIST_STR = 0.5, BLADE_HUMAN = 1.2;

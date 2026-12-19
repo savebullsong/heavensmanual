@@ -15,7 +15,7 @@ export const POINTS_PER_RANK = 2;
 /** 지옥 층 수 */
 export const HELL_FLOORS = 13;
 
-/** 이번 생에서 쌓인 선행·악행 점수 (한 번의 삶 단위로 새로 시작) */
+/** 이번 생에서 쌓인 선업·악업 점수 (한 번의 삶 단위로 새로 시작) */
 export interface Deeds {
   good: number;
   evil: number;
@@ -26,7 +26,7 @@ export type Afterlife =
   | { world: 'border' } // 24차: 경계의 해변 (예전 귀신)
   | { world: 'hell'; floor: number };
 
-/** 악행 비율(%) = 악행 ÷ (선행 + 악행) × 100. 기록이 없으면 null */
+/** 악업 비율(%) = 악업 ÷ (선업 + 악업) × 100. 기록이 없으면 null */
 export function evilRatio(d: Deeds): number | null {
   const total = d.good + d.evil;
   if (total <= 0) return null;
@@ -34,11 +34,11 @@ export function evilRatio(d: Deeds): number | null {
 }
 
 /**
- * 25차 지옥 깊이 공식 — 이번 생에 쌓은 악행 점수 E(죽지 않고 한 생 동안)와 악행 비율 r(%)로 정한다.
- *   1~3층은 쉽다: 1층 = 악행이 선행보다 많으면 · 2층 = E ≥ 2 · 3층 = E ≥ 5
+ * 25차 지옥 깊이 공식 — 이번 생에 쌓은 악업 점수 E(죽지 않고 한 생 동안)와 악업 비율 r(%)로 정한다.
+ *   1~3층은 쉽다: 1층 = 악업이 선업보다 많으면 · 2층 = E ≥ 2 · 3층 = E ≥ 5
  *   4층부터는 어렵다: f층에 떨어지려면 E ≥ 20 × 1.42^(f−4) 이고 r ≥ 70 + 2.5 × (f−4)
  *     4층 E 20·70% (유저 살해 10번쯤) · 5층 28 · 6층 40 · 7층 57 · 8층 81·80% · 9층 115 · 10층 164 · 11층 232 · 12층 330 · 13층 469·92.5%
- *   (악행 점수 = 행위표 × 0.2: 먼저 때리기 0.4 · 훔치기 0.6 · 빼앗기 0.8 · 살해 2)
+ *   (악업 점수 = 행위표 × 0.2: 먼저 때리기 0.4 · 훔치기 0.6 · 빼앗기 0.8 · 살해 2)
  * 설정상 지옥은 144층의 어비스(지옥의 주인)까지 있으나, 지금은 13층까지만 셈한다
  */
 export const HELL_EASY = [0, 2, 5]; // 1·2·3층에 필요한 E
@@ -98,12 +98,12 @@ export function newStats(): Stats {
 }
 
 // ───────────────────────── 행위별 점수표 (11월 23일 확정) ─────────────────────────
-// karma: good = 선행 점수, evil = 악행 점수, none = 카르마 변화 없음 · exp = 영혼 경험치
+// karma: good = 선업 점수, evil = 악업 점수, none = 카르마 변화 없음 · exp = 영혼 경험치
 export type DeedKind = 'good' | 'evil' | 'none';
 export interface DeedRule { kind: DeedKind; points: number; exp: number; note?: string }
 
 export const DEED_TABLE = {
-  // 선행 — 29차: 적대 NPC(취객·불량배·강도·마피아·그림자)를 쓰러뜨리는 것은 더 이상 선행이 아니다 (경험치만).
+  // 선업 — 29차: 적대 NPC(취객·불량배·강도·마피아·그림자)를 쓰러뜨리는 것은 더 이상 선업이 아니다 (경험치만).
   // 천국으로 가는 길: 아무도 먼저 치지 않고(반격은 괜찮다) 병원·학교·종교시설에 기부하고 기도하는 것, 그리고 적대 행인에게 맞서는 사람을 돕는 것
   counterWin: { kind: 'none', points: 0, exp: 20, note: '선제공격 없이 반격만 해서 싸움을 끝냄 (29차: 경험치만)' },
   thugDown: { kind: 'none', points: 0, exp: 30, note: '불량배·건달 처치 (29차: 경험치만)' },
@@ -119,17 +119,17 @@ export const DEED_TABLE = {
   fbossHell: { kind: 'none', points: 0, exp: 500, note: '지옥 필드 보스 처치' },
   // 234차: 남을 치던 유저를 쓰러뜨린 것도 살생 — 돕기와 같이 센다 (다섯 번에 0.1). 붉은 이름이라도 남을 치지 않던 사람을 죽이면 살해
   criminalUserDown: { kind: 'good', points: 0.5, exp: 80, note: '남을 치던(범죄 표시) 유저 처치 — 돕기와 함께 다섯 번에 0.1 (234차)' },
-  // 234차: 기부는 한도 없이 · 대신 비싸게 — 그 도시의 기부 값(방콕 ฿500 · rules DONATE_UNIT)마다 0.1. 악행이 있으면 먼저 지운다 (돈을 쏟아부으면 면죄부)
+  // 234차: 기부는 한도 없이 · 대신 비싸게 — 그 도시의 기부 값(방콕 ฿500 · rules DONATE_UNIT)마다 0.1. 악업이 있으면 먼저 지운다 (돈을 쏟아부으면 면죄부)
   donate: { kind: 'good', points: 0.5, exp: 5, note: '기부 — 그 도시의 기부 값(방콕 ฿500)마다 0.1 · 한도 없음 (234차)' },
-  // 234차: 기도 · 경전 읽기는 현실에서만 · 각각 게임 12일에 한 번 · 5분 — 이번 생 악행의 1% (없으면 선행의 1% · 적어도 0.1)
-  pray: { kind: 'good', points: 0.5, exp: 5, note: '종교시설 기도 5분 (게임 12일에 한 번 · 악행의 1%)' },
-  readScripture: { kind: 'good', points: 0.5, exp: 10, note: '종교시설에서 경전 5쪽 읽기 5분 (게임 12일에 한 번 · 악행의 1%)' },
+  // 234차: 기도 · 경전 읽기는 현실에서만 · 각각 게임 12일에 한 번 · 5분 — 이번 생 악업의 1% (없으면 선업의 1% · 적어도 0.1)
+  pray: { kind: 'good', points: 0.5, exp: 5, note: '종교시설 기도 5분 (게임 12일에 한 번 · 악업의 1%)' },
+  readScripture: { kind: 'good', points: 0.5, exp: 10, note: '종교시설에서 경전 5쪽 읽기 5분 (게임 12일에 한 번 · 악업의 1%)' },
   hellAtone: { kind: 'good', points: 0.5, exp: 10, note: '지옥 속죄의 회당에 노전 1,000닢을 바칠 때마다 0.1 (234차)' },
   feed: { kind: 'good', points: 1, exp: 3, note: '천국 동물원의 동물 · 우리 안의 인간 · 괴물에게 먹이 주기 (하루 3번) — 52차' },
   // 233차 봉사 → 234차: 노동처럼 8시간 (무급 · 되풀이 가능) — 현실 종교시설(스님 · 관리인이 맡기는 일) · 지옥 속죄의 회당(대사제가 맡기는 일)
   serve: { kind: 'good', points: 1, exp: 20, note: '현실 종교시설 봉사 — 무급 8시간을 채울 때마다 0.2 (234차 · 접속하지 않아도 이어진다)' },
   hellServe: { kind: 'good', points: 1, exp: 20, note: '지옥 속죄의 회당 봉사 — 무급 8시간을 채울 때마다 0.2 (234차)' },
-  // 악행
+  // 악업
   firstStrike: { kind: 'evil', points: 2, exp: 10, note: '먼저 공격하기' },
   extort: { kind: 'evil', points: 3, exp: 30, note: '갈취 성공' },
   rob: { kind: 'evil', points: 4, exp: 40, note: '쓰러뜨리고 돈을 빼앗기' },
@@ -150,7 +150,7 @@ export type DeedKey = keyof typeof DEED_TABLE;
 /** 같은 상대에게서 다시 경험치를 받으려면 기다려야 하는 시간(분) — 짜고 치는 반복 방지 */
 export const SAME_TARGET_COOLDOWN_MIN = 60;
 /**
- * 234차 속죄의 규칙: 선행은 먼저 이번 생의 악행을 지우고, 지울 악행이 없으면 선행으로 쌓인다 (모든 윤회의 기록도 같은 만큼).
+ * 234차 속죄의 규칙: 선업은 먼저 이번 생의 악업을 지우고, 지울 악업이 없으면 선업으로 쌓인다 (모든 윤회의 기록도 같은 만큼).
  * 기부 한도는 없다 — 그 도시의 기부 값마다 0.1 (방콕 ฿500 · 서울 ₩40,000 · 홍콩 HK$300 · 파리 €50 · 뉴욕 $100 · 두바이 AED 150 — 그 도시 물가로).
  * 지옥은 속죄의 회당에 노전 1,000닢마다 0.1. 돈을 쏟아부으면 면죄부가 된다.
  */
@@ -158,9 +158,9 @@ export const DONATE_UNIT_BKK = 500;
 export const ATONE_UNIT = 1000;
 /** 돕기 · 남을 치던 유저 처치: 다섯 번에 0.1 */
 export const HELP_EVERY = 5;
-/** 기도 · 경전 읽기: 이번 생 악행의 1% (없으면 선행의 1%) · 적어도 0.1 · 5분 · 게임 12일에 한 번 */
+/** 기도 · 경전 읽기: 이번 생 악업의 1% (없으면 선업의 1%) · 적어도 0.1 · 5분 · 게임 12일에 한 번 */
 export const DEVOTE_PCT = 0.01, DEVOTE_MIN = 0.1;
-/** 선행 a를 이번 생(과 모든 윤회)의 기록에 — 악행부터 지운다 */
+/** 선업 a를 이번 생(과 모든 윤회)의 기록에 — 악업부터 지운다 */
 export function atoneApply(d: Deeds, a: number): { deeds: Deeds; erased: number; added: number } {
   const e = Math.min(Math.max(0, d.evil), Math.max(0, a)), g = Math.max(0, a - e);
   const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -168,20 +168,20 @@ export function atoneApply(d: Deeds, a: number): { deeds: Deeds; erased: number;
 }
 
 /**
- * 선행·악행은 아주 조금씩 쌓인다 (17차): 표의 점수 × 0.2 (소수 첫째 자리까지)
+ * 선업·악업은 아주 조금씩 쌓인다 (17차): 표의 점수 × 0.2 (소수 첫째 자리까지)
  * 예: 불량배 처치 +0.6 · 살해 +2 · 속죄 헌금 1,000닢 +0.2. 심판은 이번 생의 비율로
  */
 export const KARMA_SCALE = 0.2;
 export const karmaPoints = (key: DeedKey) => Math.round(DEED_TABLE[key].points * KARMA_SCALE * 10) / 10;
 /**
- * 114차 PK 패널티: 이번 윤회(이번 생)에 쌓은 악행만큼 쓰러질 때 장비 하나를 떨굴 확률.
- * 100 이상이면 반드시 — 그 아래는 (악행 ÷ 100)^1.5. 한두 번 실수한 사람은 거의 잃지 않고, 사람을 거듭 친 자일수록 가파르게.
+ * 114차 PK 패널티: 이번 윤회(이번 생)에 쌓은 악업만큼 쓰러질 때 장비 하나를 떨굴 확률.
+ * 100 이상이면 반드시 — 그 아래는 (악업 ÷ 100)^1.5. 한두 번 실수한 사람은 거의 잃지 않고, 사람을 거듭 친 자일수록 가파르게.
  * 예: 2(한 사람 살해) → 0.3% · 10 → 3% · 30 → 16% · 50 → 35% · 80 → 72% · 100 → 100%
  */
 export const KARMA_DROP_FULL = 100;
 export const karmaDropChance = (evil: number) => (evil <= 0 ? 0 : evil >= KARMA_DROP_FULL ? 1 : Math.pow(evil / KARMA_DROP_FULL, 1.5));
 /**
- * 233차 이름의 핏빛 → 234차: 이번 생의 악행이 곧 이름의 붉은 빛 (선행이 악행을 먼저 지우니 따로 셀 것이 없다).
+ * 233차 이름의 핏빛 → 234차: 이번 생의 악업이 곧 이름의 붉은 빛 (선업이 악업을 먼저 지우니 따로 셀 것이 없다).
  * 단계 (이름 색은 100에서 가장 붉다): 10 노을빛 · 30 눈에 띔 · 60 짙음 · 100 핏빛 — 10부터 '붉은 이름' (도시의 정의 NPC · 뉴욕 자경단이 노린다)
  */
 export const RED_NAME = 10;
@@ -477,13 +477,21 @@ export function floorXph(f: number): number { const k = Math.max(1, Math.round(f
 /** 파티로 잡으면 한 사람당 경험치 +10% (나 말고 한 명마다 · 229차 넷까지) — 나눠 받아도 덜 줄어든다 */
 export function partyXpMul(n: number): number { return 1 + 0.1 * Math.max(0, Math.min(4, n) - 1); } // 229차: 결속 넷까지
 
-/** 육격(몸의 격): 현실의 살아 있는 몸에만. 상한은 없지만 아주 느리다 — 육격 10에 닿는 시간 = 영격 100에 닿는 시간 */
-export function bodyNeed(lv: number): number { const k = Math.max(1, Math.floor(lv)); return k <= BODY_NEED.length ? BODY_NEED[k - 1] : Math.round(BODY_NEED[BODY_NEED.length - 1] * Math.pow(1.01, k - BODY_NEED.length)); }
+/**
+ * 육격(몸의 격): 현실의 살아 있는 몸에만. 238차: 12에서 멈춘다 — 꾸준히 하면 한 달쯤 (예전: 상한 없이 아주 느리게, 육격 10 = 영격 100의 시간).
+ * L → L+1 (L = 1 … 11) 합 46,200 · 12면 더 쌓이지 않는다
+ */
+export const BODY_LV_MAX = 12;
+export const BODY12_NEED: readonly number[] = [1200, 1800, 2400, 3000, 3600, 4200, 4800, 5400, 6000, 6600, 7200];
+export function bodyNeed(lv: number): number { const k = Math.max(1, Math.min(BODY_LV_MAX - 1, Math.floor(lv))); return BODY12_NEED[k - 1]; }
 export function addBodyExp(lv: number, exp: number, gained: number) {
-  let l = Math.max(1, lv), e = exp + gained, ups = 0;
-  while (e >= bodyNeed(l)) { e -= bodyNeed(l); l++; ups++; }
+  let l = Math.max(1, Math.min(BODY_LV_MAX, lv)), e = exp + gained, ups = 0;
+  while (l < BODY_LV_MAX && e >= bodyNeed(l)) { e -= bodyNeed(l); l++; ups++; }
+  if (l >= BODY_LV_MAX) e = 0;
   return { lv: l, exp: e, ups };
 }
+/** 예전 곡선 (217차 — 238차 전 몸을 옮길 때 그때까지 채운 몫을 재려고만 쓴다) */
+export function bodyNeedOld(lv: number): number { const k = Math.max(1, Math.floor(lv)); return k <= BODY_NEED.length ? BODY_NEED[k - 1] : Math.round(BODY_NEED[BODY_NEED.length - 1] * Math.pow(1.01, k - BODY_NEED.length)); }
 /** 육격 하나마다: 체력 +50 · 한 대 +1.5 · 방어 +1 · 들 수 있는 짐 +2kg · 노동 피로 −3% (30%까지) — 드라마틱하지 않게 */
 export const BODY_HP = 50, BODY_HIT = 1.5, BODY_DEF = 1, BODY_CARRY = 2, BODY_LABOR = 0.03;
 

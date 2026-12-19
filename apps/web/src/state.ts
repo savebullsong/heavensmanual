@@ -51,7 +51,19 @@ export interface Save {
   /** 158차 떨어져 다친 몸: 최대 체력에서 잠기는 몫 (병원에서 치료하면 0) */
   inj?: number;
   /** 217차 육격: 이 몸의 격 (현실에서만 힘을 쓴다 · 새 몸은 1) · 경험치 · 오늘(현실 날) 갈래마다 받은 육격 경험치 */
-  body?: { lv: number; exp: number; day?: string; got?: Partial<Record<'fight' | 'labor' | 'gym' | 'give' | 'home' | 'run', number>> };
+  body?: { lv: number; exp: number; day?: string; got?: Partial<Record<'fight' | 'labor' | 'gym' | 'give' | 'home' | 'run', number>>; /** 238차 타고난 힘 · 민첩 · 생명력 (1~12) + 찍은 것 */ st?: { str: number; agi: number; vit: number }; /** 238차 찍은 몸의 포인트 */ sp?: number; /** 238차 신앙의 몫 (서울 물가 바트 — 12에 250만) */ fx?: number; /** 238차 옮김 표시 */ b238?: 1 };
+  /** 238차 감기 · 더위먹음 · 과로 (나으면 스탯이 돌아온다) */
+  sick238?: { k: 'cold' | 'heat' | 'over'; at: number; until: number };
+  /** 238차: 해고된 일자리 (그 가게에 가서 사장에게 사정하면 주사위로 다시 받아 준다 · 윤회력 36일이 지나면 잊는다) · 마지막으로 사정한 때 */
+  /** 238차 지옥 기여도: 이번 여정에 악업이 0인 채 속죄의 회당에 바친 노전 (파샤르의 환매 누진 기준을 넓힌다 · 다시 태어나면 0) */
+  contrib238?: number;
+  /** 238차: '지옥에서는 안전지대에서만 종료가 가능하다'를 알린 윤회력 날 */
+  safeQuit238?: number;
+  fired238?: { job: NonNullable<Save['job']>; at: number; tried?: number };
+  /** 238차 쉬지 않고 이어 일한 근무 수 · 더운 곳에 쌓인 더위(초) */
+  overShifts?: number; heatLoad?: number;
+  /** 238차 바뀐 것 알림 (0이면 알릴 차례) */
+  w238?: number;
   /** 217차 위조 (Forgery): 고친 줄(단계 1~3) · 쓴 차례 수 · 세 후보를 정하는 씨앗 */
   forge?: { has: Partial<Record<import('./i217.ts').ForgeKey, number>>; spent: number; seed: number };
   /** 217차 기록: 환생 돌파(걸어 오른 가장 긴 길) · 지옥 정벌(가장 깊이) · 지금 지옥행의 걸어 오르기(가장 깊었던 층) */
@@ -131,9 +143,9 @@ export interface Save {
   hp?: number;
   /** 207차: 마지막으로 무언가 마신 때 (15층 갈증 금) */
   drankAt?: number;
-  /** 이번 생의 선행·악행 (천국·지옥 심판은 이번 생으로) */
+  /** 이번 생의 선업·악업 (천국·지옥 심판은 이번 생으로) */
   deeds?: { good: number; evil: number };
-  /** 모든 생에 걸쳐 쌓인 선행·악행 (영혼의 기록) */
+  /** 모든 생에 걸쳐 쌓인 선업·악업 (영혼의 기록) */
   deedsAll?: { good: number; evil: number };
   /** 234차 기부: 0.1이 되기 전에 모아 둔 몫 (바트) · 돕기 · 남을 치던 유저 처치를 센 수 (다섯 번에 0.1) */
   giftCarry?: number; helpN?: number;
@@ -164,7 +176,7 @@ export interface Save {
   /** 40차 유내 미용실: 원장에게 유내를 물은 횟수 · 들어가 본 적 있는가 */
   ysAsk?: number; ysSeen?: boolean;
   adminTrip?: 'real' | 'ghost' | 'heaven' | 'hell'; // 관리자가 시찰(지옥 층 이동·천국)을 떠나기 전의 세계 (돌아갈 곳)
-  /** 천국: 환생할 때 받을 선행 보너스 (영혼 경험치) */
+  /** 천국: 환생할 때 받을 선업 보너스 (영혼 경험치) */
   heaven?: { /** 138차: 죽어서 막 깨어났다 — 황색날개의 첫 대화를 아직 다 듣지 않았다 */ greet?: boolean; /** 138차: 그때의 선업 (첫 대화에서 말한다) */ arrGood?: number; /** 138차: 지난 생에도 천국에서 황색날개를 만났다 */ again?: boolean; /** 138차: 오늘 예배에 누가 데리러 오고 어느 성소인가 (하루에 한 번 정한다) */ svcPlan?: { day: string; who: 'yw' | 'noeul'; kind: 'church' | 'temple' | 'mosque' }; /** 139차: 천국 음식 · 술로 쌓인 임시 체력 (1,000까지) */ joy?: number; /** 139차 번지 점프: 이때까지는 또 뛰려 하면 막는다 · 그날 건져 올린 이 */ bungeeBan?: number; bungeeWho?: 'yw' | 'noeul'; met?: boolean; admin?: boolean; adapted?: boolean; ywLost?: boolean; rites?: number; noeulMet?: boolean; acc?: 'lover' | 'friend' | 'family' | 'alone'; svcDay?: string; /** 154차: 예배일에 접속해 있었는데 아직 드리지 않은 12일 묶음 (지나면 천국에서 한 소리) */ svcOwe?: number; homeSeen?: boolean; praise?: number; gifts?: number; dates?: { day: string; keys: string[]; n: number } }; // 35차 acc = 아큐버스와 정한 사이 // 21차: 행사에 다녀와 익숙해졌나 · 안내천사를 따돌렸나 · 다녀온 행사 수
   /** 52차 천국 1층 주민센터 번호표 (n = 내 번호 · from = 뽑을 때 창구 번호 · at = 불리는 때, 실제 시간 5분 뒤) · 구내식당 배급 받은 때 */
   hticket?: { n: number; from: number; at: number; called?: boolean };
@@ -192,21 +204,23 @@ export interface Save {
   /** 173차 용병마다 체력 몫 · 쓰러졌나 · 마지막으로 잰 때 (돌려보냈다 다시 불러도 다친 그대로 — 쉬면 1분에 1할씩 찬다) */
   mercHp?: Record<string, { frac: number; dead?: boolean; at?: number }>;
   /** 60차 9층 템포의 소포: 다음 생의 나에게 하루 한 번 노잣돈 (pending = 부쳤지만 아직 다음 생이 오지 않음 · box = 다음 생 우체국에 도착) */
-  tempo?: { pending: number; box: number; day?: string };
+  tempo?: { pending: number; box: number; day?: string; /** 238차 현금 편지: 마지막으로 부친 때 · 다음 생에 받을 도시와 달러 */ at?: number; letters?: { city: BankCity; usd: number }[] };
   /** 60차 3단계 11층 무명의 기록관: 싸우다 죽은 일(d) · 필드 보스(fb) · 층주(fl)를 쓰러뜨린 일 — 생을 건너도 남는다 · 열둘마다 보상(claimed = 받은 횟수) */
   records?: { d: number; fb: number; fl: number; claimed: number; log: { k: 'd' | 'fb' | 'fl'; at: number; w?: string }[] };
   /** 60차 3단계 13층 별을 세는 자에게 받은 칭호 (필드 보스 열쇠) · 받은 장식 */
   titles?: string[]; starGot?: string[];
   hstrike?: { n: number; last?: boolean; wanted?: number; prison?: number; prisonAt?: number; scrawled?: string; exiled?: boolean; ywAway?: number; ywTell?: boolean };
   hmealAt?: number;
-  /** 52차 먹이 주기: 그날 준 횟수 (선행은 하루 세 번까지) */
+  /** 52차 먹이 주기: 그날 준 횟수 (선업은 하루 세 번까지) */
   feedDay?: string; feedN?: number;
   /** 52차 휴대전화: 오늘 전화를 받아 준 사람 · 인물들이 보낸 문자 · 다음 문자가 올 때 · 유내를 만났나 */
   phone?: { day?: string; answered?: Record<string, number>; texts?: { from: string; body: string; at: number; seen?: boolean; /** 170차 후속: 내가 보낸 문자 (휴가 알리기) */ out?: boolean; /** 236차 검은 장부회 일감 목록(목록 id) · 회비 요구(요구한 때) — 문자 안의 단추 */ blo?: string; bld?: number }[]; nextText?: number; yunae?: boolean; /** 156차(3): 다시 태어나 잊은 번호 — 염소대왕(지옥에 가면) · 노을 · 황색날개(천국에 가면) 다시 생긴다 */ forgot?: { gk?: boolean; hv?: boolean }; /** 61차 후속: 그레테를 만나면 전화번호가 생긴다 */ grete?: boolean };
-  /** 19차 지옥면죄부: 앞으로 짓는 악행에서 지워 줄 남은 점수 (한 장 = 30, 최대 10장 = 300) */
+  /** 19차 지옥면죄부: 앞으로 짓는 악업에서 지워 줄 남은 점수 (한 장 = 30, 최대 10장 = 300) */
   absolve?: number;
   /** 33차: 염소대왕의 방 환전상 — 이번 지옥길(gk = 상담 번호)에 바꾼 이승 돈과 그때 통장 */
   xch?: { gk: number; base: number; used: number };
+  /** 238차 이중환율제: 지난 30일 동안 바꾼 누적액 (in: 현실 → 지옥 달러 · out: 지옥 → 현실 노전 · send: 성소 송금 달러) */
+  xch238?: { in?: { at: number; v: number }[]; out?: { at: number; v: number }[]; send?: { at: number; v: number }[] };
   /** 33차: 대장간 틀에 끼워 둔 템브라 파편 수 (13이면 템브라 하나) */
   tasm?: number;
   /** 88차: 템브라 → 에틸라 옮김 끝 (틀의 파편을 돌려주고 가루를 그램으로) */
@@ -337,6 +351,8 @@ export interface Save {
   job?: { z: string; i0: number; j0: number; k: number; name: string; kind: string; wage: number; drain: number; fat: number; owed: number; sec: number; last: number; ot?: boolean; city: string;
     /** 170차 후속: 마지막 출근(last)부터 이만큼(ms · 현실 3~7일) 안 나오면 해고될 수 있다 · 휴가를 알린 때와 사장의 답(좋게/나쁘게) · 급여가 들어갈 통장(나라) */
     grace?: number; leave?: { at: number; ok: boolean }; bk?: BankCity;
+    /** 238차: 해고 규칙이 윤회력 12일 · 10% 주사위로 바뀐 뒤의 값인가 */
+    g238?: 1;
     /** 228차 후속: 일하던 중에 자리를 비운 때 · 그때까지 일한 초 (돌아오면 그사이를 셈한다) */
     away?: number; awaySec?: number };
   /** 116차: 하루 일을 마친 뒤 다시 일할 수 있는 시각 · 그만둔 가게(다시 받지 않는 때까지) · 이번 공고에 떨어진 가게(공고 시각) */
@@ -389,7 +405,7 @@ export interface Save {
   gkWait?: { reason: 'death' | 'chose' | 'returned'; want: number; done?: boolean };
   seen?: number;
   played?: number;
-  /** 하루에 한도가 있는 선행 (기도 3 · 읽기 1 · 기부 20) */
+  /** 하루에 한도가 있는 선업 (기도 3 · 읽기 1 · 기부 20) */
   daily?: { d: string; pray: number; read: number; donate: number; /** 45차: 오늘 운동한 분 (헬스장 · 도장) */ train?: number; /** 54차 도장 대련에서 이겼다 */ sparWon?: boolean; /** 59차 6층 거울 속 인간과 오늘 싸웠다 */ refl?: boolean; };
 }
 export interface Stash { bag: Record<string, number>; ammo: number; /** 45차: 쓰러져 떨군 채 우리로 온 것 (되찾을 때 원가의 절반) */ lost?: Record<string, number> }

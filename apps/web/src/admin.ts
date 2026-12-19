@@ -788,7 +788,7 @@ function adminDrops() {
     for (const el of Object.values(F)) el.addEventListener('input', preview);
     preview();
     card.append(h('h4', '', '환전 (현실 ↔ 지옥) · 원화 기준'),
-      h('p', 'hint', '모든 돈은 원화로 적습니다(바트는 ÷40으로 저절로). 비워 두면 기본값(흐린 숫자). 성소의 지전송금 · 천상은행 지옥송금도 \'지옥 갈 때\' 값을 씁니다. 저장하면 10분 안에 모든 접속자에게 적용됩니다.'),
+      h('p', 'hint', '모든 돈은 원화로 적습니다(바트는 ÷40으로 저절로). 비워 두면 기본값(흐린 숫자). 성소의 지전송금 값은 \'지옥 갈 때\' 를 씁니다 (천상은행 지옥송금은 238차에 없앴습니다). 저장하면 10분 안에 모든 접속자에게 적용됩니다.'),
       ...group('환생할 때 (원화를 산다)', [['1닢 = ₩', F.sellWon], ['수수료 % (받을 돈에서)', F.sellFeePct], ['기본 수수료 ₩', F.sellFeeWon]]),
       ...group('지옥 갈 때 (노전을 산다)', [['₩ = 1닢', F.buyWon], ['수수료 % (통장에서 더)', F.buyFeePct], ['기본 수수료 ₩', F.buyFeeWon]]),
       ...group('한도 — 업에 따라', [['지옥 갈 때 · 통장의 최대 %', F.inMaxPct], ['지옥 갈 때 · 이 악업이면 0%', F.evilZero], ['환생할 때 · 쓰러짐 1번마다 %', F.outPerPct], ['환생할 때 · 최대 %', F.outMaxPct]]),

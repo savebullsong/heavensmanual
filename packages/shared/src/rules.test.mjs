@@ -6,7 +6,7 @@ assert.deepEqual(judge({ good: 0, evil: 0 }), { world: 'border' });
 assert.deepEqual(judge({ good: 5, evil: 5 }), { world: 'border' });
 assert.equal(judge({ good: 9, evil: 1 }).world, 'heaven');
 assert.deepEqual(judge({ good: 100, evil: 0 }), { world: 'heaven' });
-// 25차: 1~3층은 쉽고, 4층부터는 한 생에 큰 악행을 많이 쌓아야
+// 25차: 1~3층은 쉽고, 4층부터는 한 생에 큰 악업을 많이 쌓아야
 assert.equal(hellDepth({ good: 0, evil: 1 }), 3); // 31차: 기본 3층에서 시작
 assert.equal(hellDepth({ good: 0, evil: 3 }), 3);
 assert.equal(hellDepth({ good: 1, evil: 6 }), 3);
@@ -29,12 +29,12 @@ assert.ok(soulExpToNext(1001) > soulExpToNext(1000));
 assert.equal(applyDeed({ good: 0, evil: 0 }, 'hellMonster', { floor: 0.6 }).exp, 6, '217차: 체력에 비례한 몫은 소수');
 // 행위
 let r = applyDeed({ good: 0, evil: 0 }, 'thugDown');
-assert.deepEqual(r, { deeds: { good: 0, evil: 0 }, exp: 30 }); // 29차: 적대 NPC 처치는 경험치만 (선행 아님)
+assert.deepEqual(r, { deeds: { good: 0, evil: 0 }, exp: 30 }); // 29차: 적대 NPC 처치는 경험치만 (선업 아님)
 r = applyDeed(r.deeds, 'helpNpc');
-assert.deepEqual(r, { deeds: { good: 0.6, evil: 0 }, exp: 40 }); // 선행·악행은 ×0.2로 아주 적게 쌓인다
+assert.deepEqual(r, { deeds: { good: 0.6, evil: 0 }, exp: 40 }); // 선업·악업은 ×0.2로 아주 적게 쌓인다
 r = applyDeed(r.deeds, 'firstStrike');
 assert.deepEqual(r.deeds, { good: 0.6, evil: 0.4 });
-// 29차: 사후 판정은 이번 생의 누적량만 — 선행 1000 · 악행 1001이면 지옥
+// 29차: 사후 판정은 이번 생의 누적량만 — 선업 1000 · 악업 1001이면 지옥
 assert.equal(judge({ good: 1000, evil: 1001 }).world, 'hell');
 assert.equal(judge({ good: 1001, evil: 1000 }).world, 'heaven');
 assert.equal(applyDeed({ good: 0, evil: 0 }, 'hellMonster', { floor: 7 }).exp, 70);
@@ -115,7 +115,7 @@ assert.equal(enhOddsFor(5, true), 0.5);
 assert.equal(enhOddsFor(8, true), enhOdds(7));
 assert.equal(enhOddsFor(8, false), enhOdds(8));
 console.log('rules 103: ok');
-// 114차: 악업 장비 떨굼 — 100 이상 반드시, 그 아래 (악행/100)^1.5
+// 114차: 악업 장비 떨굼 — 100 이상 반드시, 그 아래 (악업/100)^1.5
 assert.equal(karmaDropChance(0), 0);
 assert.equal(karmaDropChance(-3), 0);
 assert.equal(karmaDropChance(100), 1);

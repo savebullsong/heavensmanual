@@ -1,7 +1,7 @@
 // 114차: 모든 윤회 · 악업의 장비 떨굼 · 경계의 완성자(손을 들면 일어나 설법하며 친다) · 지옥 경비병(본 것만, 달아나면 놓아준다) · 기부 창구(기금을 고르고 금액을 정한다) · 총 수리비
 export const more114 = {
   ko: {
-    karmaAllTip: '지금까지 거쳐 온 모든 생의 선행 · 악행. 괄호 안은 이번 생에 더한 만큼입니다.',
+    karmaAllTip: '지금까지 거쳐 온 모든 여정의 선업 · 악업을 더한 것. 지워진 악업은 여기서도 지워집니다.',
     karmaDropped: '이름에 밴 핏빛이 무거워 {item}을(를) 떨구었다.',
     guardLost: ['…놓쳤군.', '멀리도 달아났군.', '쫓을 것까진 없다.'],
     guardLookTail: '다른 영혼을 먼저 치는 것을 보면 경고 뒤 제압한다. 보지 못한 싸움과 달아난 자는 쫓지 않는다.',
@@ -30,8 +30,8 @@ export const more114 = {
     } as Record<string, [string, string]>,
     giftSoFar: '지금까지 {n}',
     giftGo: '기부하기',
-    giftKarma: '오늘 선행으로 쳐지는 기부가 {n} 남았습니다 · {u}마다 선행 {p}',
-    giftCapped: '오늘 선행으로 쳐지는 몫은 다 찼습니다. 기부는 그대로 전해집니다.',
+    giftKarma: '오늘 선업으로 쳐지는 기부가 {n} 남았습니다 · {u}마다 선업 {p}',
+    giftCapped: '오늘 선업으로 쳐지는 몫은 다 찼습니다. 기부는 그대로 전해집니다.',
     giftDone: '기부 영수증 №{k} · {cause} · {n}',
     sanctGive: '현실의 통장으로 기부하기',
     repairTotal: '총 수리비 {p}',
@@ -83,7 +83,7 @@ export const more114 = {
     adLinkFail: '광고는 걸렸지만 링크를 달지 못했습니다.',
   },
   th: {
-    karmaAllTip: 'ความดี · ความชั่วของทุกชาติที่ผ่านมา ตัวเลขในวงเล็บคือส่วนที่เพิ่มในชาตินี้',
+    karmaAllTip: 'ผลรวมกรรมดี · กรรมชั่วของทุกการเดินทางที่ผ่านมา กรรมชั่วที่ถูกลบก็ถูกลบที่นี่ด้วย',
     karmaDropped: 'คราบเลือดบนชื่อถ่วงจนทำ {item} หล่น',
     guardLost: ['…หลุดไปแล้ว', 'หนีไปไกลเลย', 'ไม่ต้องตามแล้ว'],
     guardLookTail: 'ถ้าเห็นใครทำร้ายวิญญาณอื่นก่อน จะเตือนแล้วจับกุม ไม่ตามเรื่องที่ไม่ได้เห็นหรือคนที่หนีไปแล้ว',
@@ -161,7 +161,7 @@ export const more114 = {
     adLinkFail: 'ลงโฆษณาแล้ว แต่ใส่ลิงก์ไม่สำเร็จ',
   },
   en: {
-    karmaAllTip: 'Good and evil across every life so far. The number in brackets is what this life added.',
+    karmaAllTip: 'Good and bad karma summed across every journey so far. Bad karma that was erased is erased here too.',
     karmaDropped: 'The blood on your name weighs you down. You dropped your {item}.',
     guardLost: ['…Gone.', 'Ran far, that one.', 'Not worth the chase.'],
     guardLookTail: 'Anyone seen striking another soul first is warned, then subdued. Fights they did not see, and those who flee, are let go.',

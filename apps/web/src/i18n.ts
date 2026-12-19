@@ -71,10 +71,10 @@ const dict = {
     bag: '소지품', bagEmpty: '소지품이 비어 있습니다', use: '쓰기', eat: '먹기', equip: '장착', unequip: '빼기', equipped: '장착 중', ammoLeft: '탄약 {n}발', noAmmo: '탄약이 없습니다',
     working: '근무 중', earned: '번 돈 ฿{n}',
     bought: '{item}, 여기 있어요.', more: '더 둘러보기', enough: '그만 보기',
-    toastGood: '선행 +{n}', toastEvil: '악행 +{n}', toastExp: '영혼 경험치 +{n}', rankUp: '영격 {n}',
+    toastGood: '선업 +{n}', toastEvil: '악업 +{n}', toastExp: '영혼 경험치 +{n}', rankUp: '영격 {n}',
     deathTitle: '죽었습니다', deathCar: '차에 치였습니다.', deathBeaten: '맞아 쓰러졌습니다.',
     judgeHeaven: '선이 더 무거운 영혼입니다. 천국의 문이 열립니다.', judgeHell: '지옥으로 떨어질 영혼입니다.', judgeGhost: '선도 악도 남기지 못한 영혼입니다.',
-    judgeClosed: '…아직 그 문은 열리지 않았습니다. 우주새에서 다시 눈을 뜹니다.', reborn: '다시 눈뜨기', karma: '이번 생: 선행 {g} · 악행 {e}',
+    judgeClosed: '…아직 그 문은 열리지 않았습니다. 우주새에서 다시 눈을 뜹니다.', reborn: '다시 눈뜨기', karma: '이번 생: 선업 {g} · 악업 {e}',
     loading: '거리를 불러오는 중…',
   },
   th: {
