@@ -2986,3 +2986,11 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .atone-panel .aq-step button { padding: 0; font-size: 10px; line-height: 1; border-radius: 4px; touch-action: none; }
 .atone-panel .aq-go { grid-row: 1; grid-column: 3; height: 42px; padding: 0 14px; white-space: nowrap; }
 .atone-panel .aq-unit { grid-row: 2; grid-column: 1 / -1; font-size: 11px; color: #8a7a62; text-align: left; }
+
+/* 246차 우주새 깃털: 결제 준비 중 안내 · 문의 메일 */
+.fg-soon-note { margin: 4px 2px 8px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 240, 200, 0.08); border: 1px solid rgba(232, 200, 120, 0.35); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.fg-soon-note p { margin: 0; width: 100%; font-size: 13px; line-height: 1.55; color: #f2e6cc; }
+.fg-soon-note a { color: #ffd98a; font-weight: 700; text-decoration: none; border-bottom: 1px solid rgba(255, 217, 138, 0.5); }
+.fg-soon-note button { padding: 3px 10px; font-size: 12px; border-radius: 7px; }
+.money-pick .bank-amt { margin-bottom: 8px; } /* 246차 천국 돈 버리기 액수 창 */
+.money-pick .qty-go { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }

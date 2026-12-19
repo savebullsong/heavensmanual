@@ -53,6 +53,7 @@ import { X128 } from './i128.ts';
 import { X157 } from './i157.ts';
 import { X158, ROOF_SIGN } from './i158.ts';
 import { X162, type FrRole, type X162Line } from './i162.ts';
+import { X246 } from './i246.ts'; // 246차
 import { X230, DX_NATIVE, DX_GANGS, type DxRole, type DxGang } from './i230.ts'; // 230차 두바이
 import { X231 } from './i231.ts'; // 231차
 import { XBL, BL_ROLES, BL_HIT_HP } from './ledger231.ts'; // 231차 검은 장부회
@@ -550,6 +551,10 @@ interface Walker {
   sealT?: number; // 붉은 봉인 낙인: 남은 시간
   size?: number; // 그림 배율 (층주는 크게)
   wingK?: number; // 21차: 날개 배율 (택시 천사는 아주 크다)
+  /** 246차 날개 가로 배율 (택시 천사: 키는 줄이고 좌우로 길게) */
+  wingSX?: number;
+  /** 246차 내려 준 자리에서 기다리다 떠나는 택시 천사 — 이때(this.time)가 지나면 날아간다 */
+  taxiLeave?: number;
   watch?: boolean; // 34차: 늘 주인공을 바라본다 (진료실의 유내)
   zb?: number; // 34차: 그리는 순서 덧셈 (그네 앉을판 위에 앉은 유내)
   ferum?: { arms: Sprite[] }; // 34차: 4층 대장장이 칼드렉 — 어깨 뒤의 두 팔 (망치 · 집게)
@@ -1408,7 +1413,7 @@ const NY_FLAG_COLS = ['#7a3ac8', '#e83a6a', '#2a8ad8', '#f2c21a', '#3aa858', '#e
 export const BOSS_BACK_S = 30 * 60;
 /** 49차: 멀리서 치는 괴물 무기 — 맞으면 잠시 묶인다 */
 const REACH_NPC = new Set(['spear', 'boathook', 'whip', 'hook', 'chainmace', 'chainladle', 'wellspear']);
-const RANGED = 5;
+const RANGED = 6; // 246차: 활 · 원거리 무기 기본 사거리 5 → 6칸 (답답하던 것 — 총도 같이 한 칸씩)
 const FLAME = 3.2; // 25차: 불길이 닿는 거리 (화염방사기 · 불씨귀)
 /** 141차 12층 법관 문지방 하르덴: 다시 법정에 서기까지 · 순수한 에틸라 파우더 · 하르덴의 망토가 떨어질 확률 */
 const JUDGE_BACK_MS = 60 * 60 * 1000, JUDGE_POWDER = 0.8, JUDGE_CLOAK = 0.01;
@@ -1542,6 +1547,8 @@ const MONSTER_BODY: Record<string, sfx.Body> = {
  */
 /** 241차 남의 권속이 주인의 소식을 쫓는 가장 빠른 걸음(칸/초 — 다리 그림도 이 빠르기까지 따라간다) · 이보다 멀리 떨어지면 바로 옮긴다 */
 const RMERC_RUN = 5.5, RMERC_JUMP = 7;
+/** 246차 택시 천사 날개: 배율 1.75 · 가로 1.55배 (예전 2.6 — 세로로 너무 커서 위가 잘렸다) */
+const TAXI_WING_K = 1.75, TAXI_WING_SX = 1.55;
 function mirrorWalking(o: { vel?: number; hold?: number }, dist: number | undefined, dt: number, down: boolean): boolean {
   if (down) { o.vel = 0; o.hold = 0; return false; }
   const sp = (dist ?? 0) / Math.max(dt, 1e-3);
@@ -5273,7 +5280,7 @@ export class WorldScene {
       if (!at) return;
       const al = this.npcLook('angel'), sex = n % 2 ? 'f' : 'm';
       const tw = this.makeWalker({ ...al, sex, cols: { ...al.cols, 3: '#34445e', 4: '#2a3448', 5: '#1a1e28', 14: '#c8ccd2', 2: sex === 'f' ? '#e8d8a8' : '#3a2a1e' } }, at[0], at[1], 'angel');
-      this.giveWings(tw, 0xfffaf0); tw.wingK = 2.6; tw.size = 1.16;
+      this.giveWings(tw, 0xfffaf0); tw.wingK = TAXI_WING_K; tw.wingSX = TAXI_WING_SX; tw.size = 1.16; // 246차: 키는 줄이고 좌우로 길게 (너무 커서 잘리던 것)
       tw.taxi = true; tw.taxiStop = n; tw.speed = 0; tw.wait = 1e9; tw.dir = 'sw'; tw.maxHp = tw.hp = 900;
       this.walkers.push(tw);
     });
@@ -5300,7 +5307,7 @@ export class WorldScene {
         const al = this.npcLook('angel');
         const tw = this.makeWalker({ ...al, sex, cols: { ...al.cols, 3: '#34445e', 4: '#2a3448', 5: '#1a1e28', 14: '#c8ccd2', 2: sex === 'f' ? '#e8d8a8' : '#3a2a1e' } }, at[0], at[1], 'angel'); // 남색 튜닉 · 은빛 갑 (택시 기사)
         this.giveWings(tw, 0xfffaf0);
-        tw.wingK = 2.6;
+        tw.wingK = TAXI_WING_K; tw.wingSX = TAXI_WING_SX;
         tw.size = 1.16;
         tw.taxi = true; tw.speed = 0; tw.wait = 1e9; tw.dir = side === 'w' ? 'se' : 'sw'; tw.maxHp = tw.hp = 900;
         this.walkers.push(tw);
@@ -5935,6 +5942,18 @@ export class WorldScene {
     if (this.dateHold >= 2) { this.dateHold = -1e9; this.hooks.accDate(near.key, acc.x, acc.y); }
   }
   /** 127차 앵무새 먹이를 사람이 먹었다: 머리 위로 하트가 몽글몽글 (다른 효과는 없다 · 걸어도 머리를 따라간다) */
+  /** 246차 은하 약국 '진통 느끼는 약': 최대 체력의 몫만큼 아프다 (1 밑으로는 내리지 않는다) */
+  hurtSelf(frac: number) {
+    const p = this.player; if (!p || this.dead) return;
+    const n = Math.max(1, Math.round(p.maxHp * frac)); p.hp = Math.max(1, p.hp - n); p.hurtT = 0.3;
+    this.float(p, `-${n}`, '#ff8a6a'); this.hooks.hp(p.hp, p.maxHp);
+  }
+  /** 246차 '감기 걸리는 약': 몇 번 재채기 (머리 위 말풍선) */
+  sneeze(line: string) {
+    const p = this.player; if (!p) return;
+    this.bubble(p, line);
+    for (const ms of [2600, 5600]) setTimeout(() => { if (!this.root.destroyed && this.player === p) this.bubble(p, line); }, ms);
+  }
   heartsUp() {
     const p = this.player;
     for (let k = 0; k < 5; k++) {
@@ -10042,7 +10061,7 @@ export class WorldScene {
         const offLook = randomSoulLook(true);
         offLook.cols = { ...offLook.cols, 3: '#e8e8e4', 9: '#e8e8e4', 4: '#3a3e44' };
         const o = this.makeWalker(offLook, i0 + 1, 1, 'soul');
-        o.dir = 'sw'; o.wait = 1e9; o.speed = 0; o.mut = 'lobbyoff'; // 92차
+        o.dir = 'sw'; o.wait = 1e9; o.speed = 0; o.mut = 'lobbyoff'; o.title = X246[lang()].lobbyOffTitle; // 92차 · 246차 이름표
         this.walkers.push(o);
         for (let q = 0; q < 2 + ((k * 5) % 3); q++) {
           const s2 = this.makeWalker(randomSoulLook(), i0 + 1, 4 + q, 'soul');
@@ -19830,6 +19849,20 @@ export class WorldScene {
     this.markGuide(this.nameOf(b), [b.i0 + b.w / 2, b.j0 + b.d / 2], b.h + 18, this.frontOf(b));
   }
   /** 53차: 택시 천사가 데려다준다 (같은 섬 안) */
+  /** 246차: 택시 천사가 내려 준 자리 곁에서 1분 기다리다 날아간다 (정류장의 택시 천사와 같은 차림) */
+  taxiDropoff(sex: 'm' | 'f') {
+    if (!this.zone.heavenGen || this.zone.interior) return;
+    for (const o of this.walkers.slice()) if (o.taxiLeave !== undefined) this.removeWalker(o); // 앞서 내려 준 천사는 먼저 보낸다
+    const p = this.player, at = [[1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [0, 2]].map(([a, b]) => [Math.floor(p.x) + a, Math.floor(p.y) + b] as [number, number]).find(([i, j]) => walkable(this.zone, i, j));
+    if (!at) return;
+    const al = this.npcLook('angel');
+    const tw = this.makeWalker({ ...al, sex, cols: { ...al.cols, 3: '#34445e', 4: '#2a3448', 5: '#1a1e28', 14: '#c8ccd2', 2: sex === 'f' ? '#e8d8a8' : '#3a2a1e' } }, at[0], at[1], 'angel');
+    this.giveWings(tw, 0xfffaf0); tw.wingK = TAXI_WING_K; tw.wingSX = TAXI_WING_SX; tw.size = 1.16;
+    tw.taxi = true; tw.speed = 0; tw.wait = 1e9; tw.maxHp = tw.hp = 900; tw.dir = dirFromTile(p.x - tw.x, p.y - tw.y, 'sw');
+    tw.taxiLeave = this.time + 60;
+    { let bd = Infinity; TAXI_STOPS.forEach((st, n) => { const d = Math.hypot(st.i - tw.x, st.j - tw.y); if (d < bd) { bd = d; tw.taxiStop = n; } }); } // 말을 걸면 여기서 다시 탈 수 있다 (가까운 정류장에서 떠나는 셈)
+    this.walkers.push(tw);
+  }
   flyTo(i: number, j: number) { const at = this.nearestWalkable(i, j + 1) ?? [i, j]; this.cancelActs(); this.player.path = []; this.player.x = at[0] + 0.5; this.player.y = at[1] + 0.5; this.clearGuide(false); }
   /** 53차: 건물이 아닌 곳(쓰레기장 · 동물원 정문 · 광장)에 길 표시 */
   guideAt(label: string, i: number, j: number) { this.markGuide(label, [i + 0.5, j + 0.5], 70, [i, j]); }
@@ -20280,6 +20313,12 @@ export class WorldScene {
     if (w.naveUsher !== undefined && pd.kind === 'talk') { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); this.goEnter(w.naveUsher); return; } // 212차: 문지기에게 말을 걸면 대회당 문으로 (입장을 묻는다)
     if (w.magwi) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (pd.kind === 'look') this.hooks.say(X228[lang()].magwiName, X228[lang()].magwiLook); else this.hooks.magwi?.(); return; } // 228차 천궁대 마귀
     if (w.skyArcher) { const X = X228[lang()]; if (pd.kind === 'look') { this.hooks.say(X.archerTitle, X.archerLook); return; } if (!w.bubble) this.bubble(w, X.archerLines[Math.floor(Math.random() * X.archerLines.length)]); return; } // 228차 훈련하는 궁수 천사 (돌아보지 않는다)
+    if ((w.mut === 'hteller' || w.mut === 'bteller' || w.mut === 'lobbyoff') && pd.kind === 'talk') { // 246차: 옆 창구 직원은 가운데로 보낸다 (말풍선)
+      w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir);
+      const Z = X246[lang()], pool = w.mut === 'lobbyoff' ? Z.sideDeskHell : Z.sideDesk;
+      this.bubble(w, pool[Math.floor(Math.random() * pool.length)]);
+      return;
+    }
     if (w.mut && pd.kind === 'talk') { const pool = ({ ...(t().mutter as Record<string, string[]>), ...(t().mutter53 as Record<string, string[]>), ...(t().mutter54 as Record<string, string[]>), ...(t().mutter90 as Record<string, string[]>), ...(t().mutter92 as Record<string, string[]>), ...(t().mutter99 as Record<string, string[]>), ...(t().mutter100 as Record<string, string[]>), ...(t().mutter113 as Record<string, string[]>), ...X212[lang()].mutter })[w.mut] ?? []; if (pool.length) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); this.hooks.say(this.npcName(w), w.lines && !w.lines.length ? t().palaceBusy : this.lineOf(w, pool)); return; } } // 51차 · 52차 몫의 말
     if (w.kind === 'angel' || w.kind === 'officer' || w.kind === 'yellowwing' || w.kind === 'noeul') {
       if (pd.kind === 'look') { this.hooks.say(this.npcName(w), this.npcSub(w)); return; }
@@ -20745,7 +20784,7 @@ export class WorldScene {
     if (w.kind === 'marionette' && w.petName) return L.petName.replace('{m}', w.petName);
     if (w.kind === 'clerk' && (this.zone.interior?.kind === 'htax' || this.zone.interior?.kind === 'hration')) return this.zone.interior.kind === 'htax' ? X206[lang()].taxClerk : X212[lang()].rationClerk; // 212차
     if (w.kind === 'clerk' && this.realm === 'real' && this.zone.interior) { const hd = faithHeadName(this.zone.interior.kind, this.zone.city, lang()); if (hd) return hd; } // 238차 종교시설은 그 수장이 맞는다
-    if (w.kind === 'clerk') return this.zone.interior?.kind === 'loan' ? L.besk : this.zone.interior?.kind === 'rebirth' ? L.pashar : this.zone.interior?.kind === 'terrace' ? L.officer : this.zone.interior?.name ?? '';
+    if (w.kind === 'clerk') { const k = this.zone.interior?.kind, nm = this.zone.interior?.name ?? ''; return k === 'loan' ? L.besk : k === 'rebirth' ? L.pashar : k === 'terrace' ? L.officer : nm ? X246[lang()].staffOf.replace('{n}', nm) : ''; } // 246차: 가게 이름이 그대로 이름표로 뜨던 것 → '천상은행 본점 직원'
     if (w.mdef) return w.leader ? L.packLeaderName.replace('{n}', w.mdef.name[lang()]) : w.elite ? L.eliteName.replace('{n}', w.mdef.name[lang()]) : w.mdef.name[lang()];
     if (w.gdef) return w.gdef.name[lang()];
     if (w.kind === 'talus') return L.talus;
@@ -20868,7 +20907,7 @@ export class WorldScene {
     if (w.kind === 'caged') return w.cage?.kind === 'sinner' ? L.zooSinnerSub : w.cage?.kind === 'beast' ? L.zooBeastSub : L.zooDemonSub;
     if (w.stallM) return X223[lang()].stallSub; // 223차
     if (w.kind === 'sleeper') return L.sleeperSub;
-    if (w.taxi && w.taxiStop !== undefined) return L.taxiStopName[TAXI_STOPS[w.taxiStop].key];
+    if (w.taxi && w.taxiStop !== undefined && w.taxiLeave === undefined) return L.taxiStopName[TAXI_STOPS[w.taxiStop].key];
     if (w.taxi) return L.taxiAngelSub[w.look?.sex === 'f' ? 1 : 0];
     if (w.preach !== undefined) return this.nameOf(this.zone.buildings[w.preach]);
     if (w.tail) return w.tail.kind === 'chef' ? L.chefSub : w.tail.kind === 'accubus' ? L.accSub : L.admirerSub;
@@ -23411,7 +23450,7 @@ export class WorldScene {
 
   /** 공격 동작을 시작하고, 무기가 닿는 장면에서 피해를 준다 */
   private startAttack(w: Walker, tg: Walker, dmg: number, crit = false) {
-    const kicker = w.muay || (w.isPlayer && this.gear.kick && (w.cs?.attack ?? 'punch') === 'punch'); // 122차 격투선수 지망생: 맨손이면 나도
+    const kicker = w.muay || ((w.cs?.attack ?? 'punch') === 'punch' && ((w.isPlayer && (this.gear.kick || this.gear.fist)) || !!w.merc?.fist)); // 122차 격투선수 지망생: 맨손이면 나도 · 246차: 화살 · 탄이 떨어져 주먹을 쥐면 발차기도 섞는다 (나 · 권속 모두)
     const anim: Anim = kicker && w.cs?.counts.kick && Math.random() < 0.45 ? 'kick' : w.cs?.attack ?? 'punch'; // 83차 무에타이: 둘에 하나꼴 발차기
     // 29차: 맨손 주먹은 오른손 · 왼손 번갈아 (방패를 든 손은 빼고)
     const alt = anim === 'punch' && !(w.isPlayer && this.gear.armor.includes('shield')) ? (w.punchAlt = !w.punchAlt) : false;
@@ -24201,6 +24240,10 @@ export class WorldScene {
       if (w.regen && !w.mirror && w.down <= 0 && w.hp < w.maxHp) w.hp = Math.min(w.maxHp, w.hp + w.regen * dt); // 126차 보스의 회복력 (싸우는 중에도 · 손님 화면의 거울 몹은 방장이 보낸 체력)
       if (w.sprite.destroyed) continue;
       if (w.dance && w.isPlayer) this.danceTick(w, dt); // 214차 춤 (남의 춤은 moveRemote에서)
+      if (w.taxiLeave !== undefined && this.time >= w.taxiLeave) { // 246차: 내려 준 택시 천사가 1분 뒤 하늘로 (떠오르며 흐려진다)
+        const k = Math.min(1, (this.time - w.taxiLeave) / 1.6); w.sprite.alpha = 1 - k; if (w.wings) w.wings.alpha = 1 - k; w.hover = (w.hover ?? 0) + dt * 40;
+        if (k >= 1) { this.removeWalker(w); continue; }
+      }
       const stepped = w.rmerc ? !!w.rmerc.mv : w.mirror ? w.mirror.mv : w.down <= 0 && !(w.isPlayer && this.dead) && this.stepWalker(w, dt);
       // 61차: 곧장 다가서는 몹 · 경비병도 걷는 모습 (무빙샷을 쫓을 때 미끄러지던 것)
       const moving = stepped || (!!w.closeT && w.closeT > 0 && w.down <= 0 && !w.act);
@@ -24373,7 +24416,7 @@ export class WorldScene {
             w.wingOpen = (w.wingOpen ?? want) + (want - (w.wingOpen ?? want)) * Math.min(1, dt * 2.5);
             open = w.wingOpen;
           }
-          w.wings.scale.set(wk * (side ? 0.55 : 1) * open, wk * (0.88 + 0.12 * Math.min(1.2, open)) * (1 + Math.sin(this.time * (moving ? 6 : 2.2) + w.home[1]) * 0.07 * open));
+          w.wings.scale.set(wk * (side ? 0.55 : 1) * open * (w.wingSX ?? 1), wk * (0.88 + 0.12 * Math.min(1.2, open)) * (1 + Math.sin(this.time * (moving ? 6 : 2.2) + w.home[1]) * 0.07 * open));
         }
       }
       if (w.flashT && w.flashT > 0) { w.flashT -= dt; w.sprite.tint = GFX_COMPAT ? 0xffe0d0 : 0xffffff; if (!GFX_COMPAT && w.sprite.blendMode !== 'add') w.sprite.blendMode = 'add'; }

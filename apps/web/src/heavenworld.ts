@@ -38,9 +38,10 @@ const SHOPS = [
 /** 가게마다 값이 다르다 — 이름으로 정해지는 배수 (어떤 곳은 터무니없이 비싸다) */
 export function heavenPriceMul(name: string): number {
   if (/보석|Jewel|เพชร|골동|Antique|ของเก่า/.test(name)) return 1000;
-  let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return [1, 2, 3, 5, 10, 50, 200][h % 7];
+  return HEAVEN_PRICE_MUL; // 246차: 모든 천국 물건은 비싸다 — 콜라(17바트)가 9만 원(2,250바트) · 많이 찾은 돈을 쓰는 보람 (예전엔 가게마다 1~200배)
 }
+/** 246차 천국 물가: 콜라 17바트 → 2,250바트(₩90,000) */
+export const HEAVEN_PRICE_MUL = 2250 / 17;
 
 /** 52차: 천국의 지붕 빌딩 — 섬 북쪽 끝 너머 하늘에 선 배경 탑(지도 칸 밖, 그림만) · 섬 가장자리의 정문 현관(들어가는 건물) */
 export const PALACE_BG = { i0: 90, j0: -14, w: 18, d: 18 };

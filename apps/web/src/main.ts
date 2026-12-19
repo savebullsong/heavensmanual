@@ -11,6 +11,7 @@ import { XBL2, BL_AB_ODDS } from './ledger232.ts'; // 232차 해외 배송
 import { X237, type CapWhy } from './i237.ts'; // 237차 자동 회복과 체력의 끝
 import { X238, faithHeadName } from './i238.ts';
 import { X241 } from './i241.ts';
+import { X246 } from './i246.ts';
 import { issuePlan, redeemPlan, windowSum, bahtToUsd, usdToBaht, kOut, taxOn, ISSUE_PER_USD, REDEEM_PER_USD, K_IN_USD, TEMPO_USD, TEMPO_COST, TEMPO_FEE, CYCLE12_MS, FAITH_SEND_CAP_USD, SEND_TAX_TO_FAITH } from './xch238.ts'; // 238차 이중환율제 // 238차 육격 · 신앙 · 병 · 카르마 · 이중환율제 …
 import { rollBodyStats, faithOf, faithCum, FAITH_MAX, FAITH_PRAY, FAITH_READ, FAITH_SERVE, SICK_CUT, DYING_CUT, cutStats, SICK_MS, OVERWORK_SHIFTS, COLD_CATCH, HEAT_LOAD_SEC, HEAT_CATCH, FIST_REAL, FIST_STR, BLADE_HUMAN } from './body238.ts';
 import { X236, BL_LIST_P, BL_LIST_ON_SEC, BL_LIST_STALE_MS, BL_LIST_EVERY_MS, BL_LIST_RETRY_MS, BL_IGN_DUES, BL_DUES_MUL, BL_DUES_ON_SEC, BL_DUES_TAKE, BL_DUES_BEAT, BL_DUES_BACK_SEC, BL_DUES_SLAP, BL_AB_X, BL_AB_BASE, BL_NUM } from './ledger236.ts'; // 236차 일감 목록 · 회비 · 수금원
@@ -50,7 +51,7 @@ import { X223 } from './i223.ts';
 import { stallPut, stallTake, stallMine, stallOf, stallZone, stallBuy, stallHit, consAsk, consList, consAnswer, consPull, marketKnown, type Stall, type MRes } from './market.ts';
 import { X217, FORGE_FX, FORGE_MAX, FORGE_EVERY, forgeSlots, forgeOffer, weekFloors, REST_PER_GH, REST_CAP, GAME_HOUR_MS, DEX_REVEAL, BODY_DAY_CAP, BODY_GYM_MIN, BODY_LABOR_SEC, BODY_RUN_SEC, BODY_HOME, type ForgeKey, type BodySrc } from './i217.ts';
 import { NATIONS, CITIES, homeNationOf, nationById, nationName, isForeignIn, deviceNation, FOREIGN_WAGE, FOREIGN_INTEREST, VISA_FEE, VAT_RATE, REFUND_SHARE, type City as NatCity } from './nation.ts';
-import { WON_RATE, AWAKE_MIN, awakeKind, ITEMS, ARMOR_SLOT, STORES, menuFor, itemByKey, iconFor, itemIcon, itemGroup, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, AED_RATE, HKD_RATE, EUR_RATE, USD_RATE, ujuPrice, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
+import { WON_RATE, AWAKE_MIN, awakeKind, ITEMS, ARMOR_SLOT, STORES, HEAVEN_PHARM, menuFor, itemByKey, iconFor, itemIcon, itemGroup, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, AED_RATE, HKD_RATE, EUR_RATE, USD_RATE, ujuPrice, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
 import * as net from './net.ts';
 import { renderAd, fitAdImage, AD_W, AD_H, drawAdGuide } from './billboard.ts';
 import { startGameCfg, bankRates, livretRateAt, livretNext, dropCfg, xchCfg, xchW, hungerCfg } from './gamecfg.ts';
@@ -825,6 +826,7 @@ function worldOk(it: ItemDef | null | undefined): boolean {
   if (!it) return false;
   if (it.smug) return realm() !== 'heaven' && realm() !== it.smug && !crusading(); // 100차 밀수품 · 240차: 건너간 세계의 물건 — 싼 세계에서는 포장째라 못 쓴다 (천국 · 노을과의 정벌에서도)
   if (it.cross || it.use === 'diary') return true;
+  if (it.use === 'ethyla' && (realm() === 'heaven' || realm() === 'ghost')) return true; // 246차: 에틸라 더스팅은 천국 · 경계의 해변에서도 된다 ('다른 세계 물건' 알림을 걷었다)
   // 45차: 천국의 물건은 천국에서만 — 노을과의 지옥 정벌 때는 천국의 무기·방어구만 든다 (회복품은 못 쓴다). 관리자도 예외 없음
   if (it.heaven) return realm() === 'heaven' || (crusading() && (it.cat === 'weapon' || it.cat === 'armor'));
   if (net.account()?.admin) return true;
@@ -836,7 +838,7 @@ function worldOf(it: ItemDef): 'heaven' | 'hell' | 'real' { return it.heaven ? '
 /** 45차: 노을과 지옥 정벌 중인가 */
 function crusading() { return !!state.crusade && inHell(); }
 /** 61차 후속: 정벌 10분이 지나면 경비병이 적대 · 현실 한 시간에 한 번 */
-const CRUSADE_GUARD_MS = 10 * 60 * 1000, CRUSADE_GAP_MS = 60 * 60 * 1000;
+const CRUSADE_GUARD_MS = 10 * 60 * 1000, CRUSADE_GAP_MS = 2 * 60 * 60 * 1000; // 246차: 윤회력 하루에 한 번 (현실 두 시간 — 예전 한 시간)
 /** 노을의 칼: 예전(4 + 30 + 힘 ~ +4 + 무기 공격력의 절반)의 4분의 1 */
 function noeulDmg(): [number, number] { const g = gear(), st = stats(); const base = 4 + 10 * 3 + st.str; const lo = Math.max(3, Math.round(base / 4)); return [lo, lo + Math.max(1, Math.round((4 + g.atk * 0.5) / 4))]; }
 function vaultOf(w: 'real' | 'hell'): Stash | null {
@@ -2896,27 +2898,30 @@ async function salesTalk() {
   }
   endTalk();
 }
-/** 35차 천국 은행: 천국에서는 돈이 모자랄 일이 없다 — 원하는 만큼 꺼내 간다. 넣을 수는 없다 (이승 통장과 따로) */
+/** 35차 천국 은행: 천국에서는 돈이 모자랄 일이 없다 — 넣을 수는 없다 (이승 통장과 따로)
+ *  246차: 현실 은행처럼 액수를 적어서 찾는다 (기본 단추가 크다) · 지갑 칸에 들어갈 만큼까지만 (₩ 9,999,999,999 같은 열 자리) — 넘치게 찾으면 직원이 말린다 */
+const HV_WALLET_DIGITS = 9_999_999_999;
+function heavenWalletCap() { return HV_WALLET_DIGITS / Math.max(1e-9, wonRate()); }
 async function heavenBank(name: string) {
   if (busy || dlg.isOpen) return;
-  const L = t();
-  busy = true;
-  dlg.open({ name, exit: true });
-  await dlg.say(pick(L.hbankGreet));
-  const amts = [10_000, 100_000, 1_000_000, 10_000_000, 100_000_000];
-  for (;;) {
-    // 238차: 지옥송금은 없앴다 — 대신 현실 통장에서 현실 세계로 기부한다 (선업은 천국에서 이것으로만 쌓인다)
-    const Y = X238[lang()];
-    const c = await dlg.choose([...amts.map((a) => L.hbankTake.replace('{a}', moneyText(a))), Y.hvGive, L.hbankDone]);
-    if (c === amts.length && !dlg.cancelled) { await heavenGive(); if (dlg.cancelled) break; continue; }
-    if (c < 0 || c >= amts.length || dlg.cancelled) break;
-    state.wallet = (state.wallet ?? 0) + amts[c];
-    ecoLog('earn', 'heaven', amts[c]);
-    save(state); renderHud();
-    sfx.dice();
-    await dlg.say(pick(L.hbankGiven).replace('{a}', moneyText(amts[c])));
-  }
-  endTalk();
+  const L = t(), Z = X246[lang()];
+  const head = () => Math.max(0, Math.floor(heavenWalletCap() - (state.wallet ?? 0)));
+  bankPanel({
+    name: Z.hbankStaff.replace('{n}', name), line: Z.hbankHi, handLabel: L.wallet, bookLabel: Z.hbankRoom,
+    hand: () => cents2(state.wallet ?? 0), book: head, fmt: (n) => moneyText(n), unit: () => wonRate(),
+    quick: [100_000, 1_000_000, 10_000_000], note: Z.hbankNote, outOnly: true,
+    move: (dir, n) => {
+      if (dir !== -1) return false;
+      if (n > head()) { const ln = document.querySelector('.bank-panel .store-line'); if (ln) ln.textContent = pick(Z.hbankTooMuch); sfx.dice(); return false; }
+      state.wallet = (state.wallet ?? 0) + n;
+      ecoLog('earn', 'heaven', n);
+      const ln = document.querySelector('.bank-panel .store-line'); if (ln) ln.textContent = pick(L.hbankGiven).replace('{a}', moneyText(n));
+      sfx.dice();
+      return true;
+    },
+    // 238차: 현실 통장에서 현실 세계로 기부 (선업은 천국에서 이것으로만 쌓인다) — 대화 창으로
+    extra: (box, close) => { const b = document.createElement('button'); b.className = 'b-ask b-gift'; b.textContent = X238[lang()].hvGive; b.onclick = () => { close(); void (async () => { if (busy || dlg.isOpen) return; busy = true; dlg.open({ name: Z.hbankStaff.replace('{n}', name), exit: true }); await heavenGive(); endTalk(); })(); }; box.appendChild(b); },
+  });
 }
 /** 238차 천국 은행: 현실 통장에서 현실 세계로 기부 — 이번 생의 악업을 먼저 지우고 남는 몫은 선업 (천국에서 선업이 쌓이는 단 하나의 길) */
 async function heavenGive() {
@@ -3678,7 +3683,8 @@ function startTraining(kind: 'gym' | 'dojo') {
 function trainChip() {
   if (!training) return;
   const L = t();
-  training.chip.querySelector('span')!.textContent = (training.kind === 'gym' ? L.trainOnGym : L.trainOnDojo).replace('{m}', String(TRAIN_MIN - training.left)).replace('{e}', String(training.gained));
+  const soulT = !livingBody(); // 246차: 천국(몸이 없는 곳)의 피트니스는 영격 경험치 — '육격'이 뜨던 것
+  training.chip.querySelector('span')!.textContent = (soulT && training.kind === 'gym' ? X246[lang()].trainOnGymSoul : training.kind === 'gym' ? L.trainOnGym : L.trainOnDojo).replace('{m}', String(TRAIN_MIN - training.left)).replace('{e}', String(training.gained));
 }
 function trainTick() {
   const tr = training;
@@ -3694,7 +3700,8 @@ function trainTick() {
   tr.left--;
   const dd = daily();
   dd.train = (dd.train ?? 0) + 1;
-  tr.gained += gainBodyExp(BODY_GYM_MIN, 'gym', true); // 217차: 운동은 몸의 격 (영혼 경험치 1 → 육격 경험치 3)
+  if (livingBody()) tr.gained += gainBodyExp(BODY_GYM_MIN, 'gym', true); // 217차: 운동은 몸의 격 (영혼 경험치 1 → 육격 경험치 3)
+  else { gainSoulExp(1); tr.gained += 1; } // 246차: 몸이 없는 천국에선 예전처럼 영혼 경험치 1
   save(state); renderHud(); trainChip();
   if (tr.left <= 0 || dd.train >= TRAIN_CAP) stopTraining();
 }
@@ -3704,7 +3711,7 @@ function stopTraining(quiet = false) {
   training = null;
   clearInterval(tr.id);
   tr.chip.remove();
-  if (!quiet) toast(t().trainDone.replace('{e}', String(tr.gained)), tr.gained ? 'good' : '');
+  if (!quiet) toast((!livingBody() && tr.kind === 'gym' ? X246[lang()].trainDoneSoul : t().trainDone).replace('{e}', String(tr.gained)), tr.gained ? 'good' : '');
 }
 
 /** 46차 아큐버스 데이트: 장소마다 하루 한 번 — 둘의 짧은 말, 하트, 마음이 놓여 체력이 조금 찬다 */
@@ -4276,6 +4283,7 @@ function clerkTalk(skipBoss = false, skipBl = false) {
   if (!skipBoss && isEmployerRoom()) { void bossTalk(); return; } // 116차: 내 일터의 사장 — 퇴사는 여기서
   if (!skipBoss && firedRoom()) { void pleaTalk(); return; } // 238차: 나를 해고한 가게 — 사정해 본다
   let sub = L.clerkSub[info.kind as keyof typeof L.clerkSub] ?? '';
+  const staff = X246[lang()].staffOf.replace('{n}', info.name); // 246차: 가게 이름이 그대로 말하는 이의 이름으로 뜨던 것
   if (info.kind === 'loan') { talkToBesk(); return; } // 3층 피의 시장: 베스크 대부소
   if (info.kind === 'hbank') { void openHellBank(); return; }
   if (info.kind === 'htax') { void taxTalk(); return; } // 212차 15층 물세과 서기
@@ -4283,7 +4291,7 @@ function clerkTalk(skipBoss = false, skipBl = false) {
   if (info.kind === 'mafia') { void mafiaTalk(); return; } // 100차 간판 없는 사무실
   if (info.kind === 'atone') { openAtone(); return; }
   if (info.kind === 'dtemple') { void templeTalk(); return; } // 69차 신전지기
-  if (SANCT_ROOMS.includes(info.kind)) { void sanctAngelTalk(info.name); return; } // 49차: 편지 · 55차: 영혼 다시 빚기(천국행 한 번에 한 번)
+  if (SANCT_ROOMS.includes(info.kind)) { void sanctAngelTalk(staff); return; } // 49차: 편지 · 55차: 영혼 다시 빚기(천국행 한 번에 한 번)
   if ((info.kind === 'rebirth' || info.kind === 'terrace') && world?.clerkIsGrandpa) { talkToGrandpa(info.kind === 'rebirth'); return; }
   if (info.kind === 'rebirth') { talkToPashar(); return; }
   if (info.kind === 'terrace') { talkToOfficer(); return; }
@@ -4295,7 +4303,7 @@ function clerkTalk(skipBoss = false, skipBl = false) {
   if (info.kind === 'hprison') { void jailerTalk(); return; } // 53차 지하 감옥의 간수
   if (info.kind === 'post') { void postTalk(); return; } // 52차 우체국 (답장 찾기)
   if (info.kind === 'adhall') { void adTalk(); return; } // 83차 광고 창구
-  if (info.kind === 'law') { npcSay(info.name, pick(X125[lang()].lawLines)); return; } // 125차 법률사무소
+  if (info.kind === 'law') { npcSay(staff, pick(X125[lang()].lawLines)); return; } // 125차 법률사무소
   if (info.kind === 'citytop') { void roofTalk(); return; } // 158차 전망대 안내원 · 바텐더 · 빨래 너는 할머니
   if (info.kind === 'sales') { void salesTalk(); return; } // 125차 분양 사무소 상담 실장
   if (info.kind === 'centraum') { void centraumTalk(); return; } // 200차 CENTRAUM 분양 사무소
@@ -4305,9 +4313,9 @@ function clerkTalk(skipBoss = false, skipBl = false) {
   if (info.store === 'bank') { openBank(info.name); return; }
   if (info.store === 'furniture') { void openFurnStore(info.name); return; }
   if (info.kind === 'clinic' && realm() === 'heaven') { void heraldTalk(); return; } // 151차 천국 헤럴드 의원
-  if (info.kind === 'arcade') { void arcadeTalk(info.name); return; }
+  if (info.kind === 'arcade') { void arcadeTalk(staff); return; }
   if (info.store === 'mart' || info.store === 'pharmacy' || info.store === 'food' || info.store === 'cafe' || info.store === 'tools' || info.store === 'dept' || info.store === 'antique' || info.store === 'clothes' || info.store === 'jewel') { openStore(info.store, info.name, info.cuisine); return; } // 172차 보석 가게
-  let menuTitle = info.name;
+  let menuTitle = staff;
   const opts: { label: string; danger?: boolean; act: () => void }[] = [];
   const faith = ['temple', 'church', 'mosque', 'gurdwara'].includes(info.kind);
   if (faith) {
@@ -4324,7 +4332,7 @@ function clerkTalk(skipBoss = false, skipBl = false) {
   } else if (info.kind === 'clinic') {
     // 126차: 진료과마다 메뉴 (치과 스케일링 · 충치 · 신경 · 임플란트 …) — 받으면 체력이 차고 누적 피로가 덜어진다. 값은 그 도시 돈으로 보인다 (메뉴가 wonify)
     const ob = street?.zone.buildings[info.from.b], dp = ob ? deptOf(ob) : 'general', X = X126[lang()];
-    if (dp === 'vet') { npcSay(info.name, X.vetNo); return; }
+    if (dp === 'vet') { npcSay(staff, X.vetNo); return; }
     const X8 = X158[lang()];
     if ((state.inj ?? 0) > 0 && (dp === 'hospital' || dp === 'general')) opts.push({ label: X8.treatInj.replace('{p}', moneyText(INJ_PRICE)), act: () => { if (pay(INJ_PRICE)) { delete state.inj; save(state); lockTick(); healFull(); toast(X8.treatInjDone, 'good'); } } }); // 158차 떨어져 다친 몸 (종합병원 · 의원)
     if (state.ill216 && (dp === 'hospital' || dp === 'general')) { const Z6 = X216[lang()]; opts.push({ label: Z6.treatIll.replace('{p}', moneyText(ILL_PRICE)), act: () => { if (pay(ILL_PRICE)) { feverCure(true); healFull(); toast(Z6.treatIllDone, 'good'); } } }); } // 216차 열병 (병원 · 의원)
@@ -4382,7 +4390,7 @@ function clerkTalk(skipBoss = false, skipBl = false) {
       });
     } }); // 156차: 호텔에서 자면 피로도 모두 (예전엔 체력만 찼다)
   } else {
-    npcSay(info.name, L.clerkIdle[Math.floor(Math.random() * L.clerkIdle.length)]);
+    npcSay(staff, L.clerkIdle[Math.floor(Math.random() * L.clerkIdle.length)]);
     return;
   }
   opts.push({ label: L.act.close, act: () => undefined });
@@ -7652,7 +7660,12 @@ async function talkToBulda(force = false) {
     const c = await dlg.choose(L.buldaMenu);
     if (c === 0) { for (const line of L.buldaWhere) await dlg.say(line); }
     else if (c === 1) { for (const line of L.buldaWho) await dlg.say(line); }
-    else if (c === 2) { // 114차 후속: 새 랩(두 쪽)을 이 판에서 먼저 한 번 — 그다음부턴 섞어서, 바로 앞에 한 것은 빼고
+    else if (c === 2) { // 246차: 한 판(이 해변에 머무는 동안)에 두 곡까지 — 첫 곡은 예전 랩 가운데 하나, 두 번째는 새 랩(바람처럼), 그 뒤로는 '무료 공연은 여기까지.'
+      const bd = state.border ?? (state.border = { since: Date.now() });
+      const k = (bd as { raps?: number }).raps ?? 0;
+      if (k >= 2) { await dlg.say(X246[lang()].buldaNoMore); continue; }
+      (bd as { raps?: number }).raps = k + 1; save(state);
+      if (k === 1) { for (const page of X246[lang()].buldaRapWind) await dlg.say(page); continue; }
       const raps: string[][] = [L.buldaRap114, ...L.buldaRaps.map((r) => [r])];
       let n = lastRap < 0 ? 0 : Math.floor(Math.random() * (raps.length - 1));
       if (lastRap >= 0 && n >= lastRap) n++;
@@ -11326,10 +11339,8 @@ function openDiscard(name: string) {
       b.innerHTML = '<span class="name"></span><span class="effect"></span>';
       b.querySelector('.name')!.textContent = L.discardMoney; b.querySelector('.effect')!.textContent = priceText(cash, false);
       b.onclick = async () => {
-        const amts = [100, 1000, 10000].filter((a) => a < cash);
-        const c = await quickPick([...amts.map((a) => priceText(a, false)), L.discardAll]);
-        if (c < 0) return;
-        const n = c < amts.length ? amts[c] : cash;
+        const n = await moneyPick(cash); // 246차: 액수를 적어서 버린다 (단추 셋은 그대로 더하기로)
+        if (!(n > 0)) return;
         state.wallet = Math.max(0, (state.wallet ?? 0) - n); save(state); updateHud();
         toast(L.discardedMoney.replace('{p}', priceText(n, false))); draw();
         void net.counterAdd('discard', n).then((v) => { if (v !== null && world?.zone.heavenGen) world.setDumpGold(v); }); // 54차: 금빛 더미가 자란다
@@ -11355,18 +11366,26 @@ function openDiscard(name: string) {
   document.body.appendChild(el);
 }
 /** 짧은 고르기 (단추 몇 개) — 고르지 않으면 -1 */
-function quickPick(opts: string[]): Promise<number> {
+/** 246차 천국 돈 버리기: 액수를 적는 창 (보이는 돈 단위로 적고 · 단추로 더하고 · 전부) → 바트 (취소 0) */
+function moneyPick(max: number): Promise<number> {
   return new Promise((resolve) => {
-    // 160차: 덮개(qty-overlay) 안에 띄운다 — 예전엔 창만 body 끝에 붙어 화면 밖에 그려져서 '천국 돈 버리기'를 눌러도 아무 일도 없는 것처럼 보였다
+    const L = t(), u = Math.max(1e-9, wonRate());
     const wrap = document.createElement('div'); wrap.className = 'qty-overlay';
-    const el = document.createElement('div'); el.className = 'shop-menu qty-panel';
-    el.innerHTML = '<div class="qty-body"><div class="qty-quick"></div></div>';
-    const box = el.querySelector('.qty-quick')!;
-    const done = (i: number) => { wrap.remove(); resolve(i); };
-    opts.forEach((o, i) => { const b = document.createElement('button'); b.textContent = o; b.onclick = () => done(i); box.appendChild(b); });
-    const x = document.createElement('button'); x.textContent = t().qtyBack; x.onclick = () => done(-1); box.appendChild(x);
-    wrap.onpointerdown = (e) => { if (e.target === wrap) done(-1); };
+    const el = document.createElement('div'); el.className = 'shop-menu qty-panel money-pick';
+    el.innerHTML = '<div class="qty-body"><div class="bank-amt"><input class="b-amt" type="number" inputmode="numeric" min="1" step="1"></div><div class="qty-quick"></div><div class="qty-go"></div></div>';
+    const inp = el.querySelector('.b-amt') as HTMLInputElement; inp.placeholder = L.bankAmount;
+    const done = (n: number) => { wrap.remove(); resolve(n); };
+    const typed = () => { const v = Number(inp.value); return v > 0 ? Math.min(max, v / u) : 0; };
+    const quick = el.querySelector('.qty-quick')!;
+    const qs = (u >= 10 ? [10_000, 100_000, 1_000_000] : u < 0.5 ? [100, 1000, 10_000] : [1000, 10_000, 100_000]);
+    for (const dv of qs) { const b = document.createElement('button'); b.textContent = `+${priceText(dv / u, false)}`; b.onclick = () => { inp.value = String(Math.round(Math.min(max, typed() + dv / u) * u)); }; quick.appendChild(b); }
+    { const b = document.createElement('button'); b.textContent = L.discardAll; b.onclick = () => { inp.value = String(Math.floor(max * u)); }; quick.appendChild(b); }
+    const go = el.querySelector('.qty-go')!;
+    { const b = document.createElement('button'); b.className = 'primary'; b.textContent = L.discardMoney; b.onclick = () => { const n = typed(); if (!(n > 0)) { inp.focus(); return; } done(n >= max - 1e-6 ? max : n); }; go.appendChild(b); }
+    { const b = document.createElement('button'); b.textContent = t().qtyBack; b.onclick = () => done(0); go.appendChild(b); }
+    wrap.onpointerdown = (e) => { if (e.target === wrap) done(0); };
     wrap.appendChild(el); document.body.appendChild(wrap);
+    setTimeout(() => inp.focus(), 50);
   });
 }
 /** 48차: 세계 색 — 현실(쇳빛 파랑) · 천국(옅은 금) · 지옥(검붉음) · 세 세계 공용(보라) */
@@ -12870,7 +12889,20 @@ function featherShopList(list: HTMLElement, s: FState | null, err: string, pick:
   const pr = s?.price ?? F_PRICE;
   for (const g of FGOODS) {
     if (g === 'immig' && realm() !== 'real') continue; // 203차 이민 패스트 트랙은 현실 우주새 가게에서만
-    if (g === 'feather') { const admin = !!s?.admin; list.appendChild(fgRow(g, admin ? X.adminFree : s?.sale ? '' : X.soon, () => pick(g), !admin)); continue; }
+    if (g === 'feather') {
+      const admin = !!s?.admin, soon = !admin && !s?.sale;
+      // 246차: 결제가 열리기 전엔 누르면 안내 한 줄과 문의 메일 (예전엔 눌러도 '준비 중'만)
+      const row = fgRow(g, admin ? X.adminFree : s?.sale ? '' : X.soon, () => {
+        if (!soon) { pick(g); return; }
+        const old = list.querySelector('.fg-soon-note'); if (old) { old.remove(); return; }
+        const box = document.createElement('div'); box.className = 'fg-soon-note';
+        const p0 = document.createElement('p'); p0.textContent = X246[lang()].featherSoon;
+        const a0 = document.createElement('a'); a0.href = `mailto:${CONTACT_MAIL}`; a0.textContent = CONTACT_MAIL;
+        const cp = document.createElement('button'); cp.type = 'button'; cp.textContent = t().aboutCopy; cp.onclick = () => { void navigator.clipboard?.writeText(CONTACT_MAIL).then(() => toast(t().aboutCopied, 'good')).catch(() => {}); };
+        box.append(p0, a0, cp); row.after(box);
+      }, !admin);
+      list.appendChild(row); continue;
+    }
     const cost = pr[g];
     const own = isMerc(g) ? contractsOf(g).length : 0; // 181차: 같은 권속 계약을 몇 개 가졌나 (끝난 것 포함 — 연장할 수 있다)
     const right = X.price.replace('{n}', String(cost)) + (own ? ` · ${X181[lang()].owned.replace('{n}', String(own))}` : '');
@@ -13871,6 +13903,16 @@ function useFromBag(k: string, el: HTMLElement) {
     takeBread(k); state.tearDay = today; state.tearUntil = Date.now() + 3 * 3600e3; save(state); redraw();
     void tearScene().then(() => { refreshStats(); toast(L.tearDone, 'good'); });
     return;
+  }
+  if (it.use === 'hpharm') { // 246차 은하 약국의 장난 약: 아픔 · 감기 · 다침을 잠깐 느껴 본다 (진통 약만 체력이 조금 준다 — 쓰러지지는 않는다)
+    if (!((state.bag ?? {})[k] > 0)) return;
+    takeBread(k);
+    const Z = X246[lang()].pharmUse as Record<string, string[]>;
+    if (k === 'hpainfeel' && world) world.hurtSelf(0.08);
+    toast(pick(Z[k] ?? ['…']), k === 'hpainfeel' ? 'evil' : '');
+    if (k === 'hcoldget' && world) world.sneeze(pick(X246[lang()].sneeze));
+    if (k === 'hplaykit' && world) world.heartsUp();
+    save(state); redraw(); return;
   }
   if (it.use === 'scent') { // 230차 두바이 향: 한 번 쓰면 사라지고 피로가 풀린다 (우드가 가장 깊다)
     if (!((state.bag ?? {})[k] > 0)) return;
@@ -16252,6 +16294,7 @@ async function heavenTaxi(stop: number) {
   const fx = loadFx(to.name);
   await fx.covered;
   world?.flyTo(to.i, to.j);
+  world?.taxiDropoff(stop % 2 ? 'f' : 'm'); // 246차: 태워 준 천사가 내린 자리에서 1분 기다렸다 날아간다
   fx.done();
   snapPos(); save(state);
   toast(L.htaxiArrive.replace('{place}', to.name));
@@ -16266,8 +16309,13 @@ async function heavenDirections(who: 'yw' | 'noeul' | 'acc') {
   const att = (b: Building) => (b as Building & { att?: string }).att;
   const spots: { name: string; k?: number; at?: [number, number] }[] = [];
   const add = (k: number) => { if (k >= 0 && bs[k]) spots.push({ name: buildingName(bs[k], lang()), k }); };
-  if (who === 'yw') { for (const tt of ['department_store', 'furniture']) add(bs.findIndex((b) => poi(b) === tt)); add(bs.findIndex((b) => poi(b) === 'bank')); add(hm.post); add(bs.findIndex((b) => b.cat === 'hotel')); add(bs.findIndex((b) => poi(b) === 'amusement_arcade')); }
-  else if (who === 'noeul') { add(hm.palace); add(hm.sancts.church); add(hm.sancts.temple); add(hm.sancts.mosque); add(hm.ctr); spots.push({ name: L.placeDump, at: [Math.floor((hm.dump.i0 + hm.dump.i1) / 2), hm.dump.j1 + 1] }); }
+  if (who === 'yw' || who === 'noeul') { // 246차: 길 묻기 목록을 넓게 — 지붕 빌딩 · 성소 · 우주센터 · 우체국 다음에 이름 있는 건물 전부(가게 · 호텔 · 오락실 · 놀이기구 …) · 광장 · 동물원 · 쓰레기장 (노을도 같은 목록)
+    add(hm.palace); add(hm.sancts.church); add(hm.sancts.temple); add(hm.sancts.mosque); add(hm.ctr); add(hm.post);
+    const seen = new Set(spots.map((p) => p.name));
+    const rest = bs.map((b, k) => ({ k, name: buildingName(b, lang()) })).filter((x) => x.name && !seen.has(x.name) && (seen.add(x.name), true));
+    for (const x of rest) spots.push({ name: x.name, k: x.k });
+    spots.push({ name: L.placePlaza, at: [110, 55] }, { name: L.placeZoo, at: [110, 88] }, { name: L.placeDump, at: [Math.floor((hm.dump.i0 + hm.dump.i1) / 2), hm.dump.j1 + 1] });
+  }
   else { for (const a of ['ferris', 'carousel', 'coaster']) add(bs.findIndex((b) => b.cat === 'attraction' && att(b) === a)); spots.push({ name: L.placeZoo, at: [110, 88] }, { name: L.placePlaza, at: [110, 55] }); }
   const c = await dlg.choose([...spots.map((p) => p.name), L.askNever]);
   if (c < 0 || c >= spots.length || dlg.cancelled) return;
@@ -21044,7 +21092,7 @@ function openStore(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept
     // 32차: 강남이면 한국 메뉴 (분식·국밥·중식·고깃집…) — 같은 가게는 늘 같은 메뉴
     const city = (world?.zone.city ?? street?.zone.city) ?? ''; // 113차: 도시 메뉴 (서울 한국 · 홍콩 차찬텡 · 국숫집 …)
     const hm = realm() === 'heaven' ? heavenPriceMul(name) : 1; // 35차: 천국 가게는 가게마다 값이 다르다 (어떤 곳은 터무니없다)
-    const menu = menuFor(kind, cuisine, city, name).map((m) => ({ ...m, price: m.price * hm }));
+    const menu = (realm() === 'heaven' && kind === 'pharmacy' ? HEAVEN_PHARM : menuFor(kind, cuisine, city, name)).map((m) => ({ ...m, price: hm === 1 ? m.price : Math.round(m.price * hm) })); // 246차: 은하 약국은 천국식 장난 약
     const shelf = menu.map((m) => ({ it: itemByKey(m.key), price: m.price }));
     // 220차: 팔기 창과 같은 모양 — 고른 것을 한꺼번에 (그 자리에서 먹는 것은 하나씩, 줄에 표시)
     buyBoard(list, menu.map(({ key, price }) => {
@@ -21264,7 +21312,7 @@ function openBank(name: string) {
   const msgs = settleBank();
   const c = bankCountry(), rate = bankRates()[c];
   bankPanel({
-    name, line: msgs.length ? msgs.join(' ') : bankGreet(), handLabel: L.wallet, bookLabel: L.bankBook, // 156차(3): 맡긴 나라의 은행에서만
+    name: X246[lang()].staffOf.replace('{n}', name), line: msgs.length ? msgs.join(' ') : bankGreet(), handLabel: L.wallet, bookLabel: L.bankBook, // 246차: 은행 이름 → 그 은행 직원 // 156차(3): 맡긴 나라의 은행에서만
     hand: () => cents2(state.wallet ?? 0), book: () => cents2(state.bank ?? 0), fmt: (n) => moneyText(n), unit: () => wonRate(), cents: true, // 170차 후속: 센트까지
     quick: [100, 1000, 10000],
     note: L.bankRateNote.replace('{r}', String(rate)).replace('{c}', ccName(c)) + (bankForeign() ? L.bankForeign : '') + bankAbroadNote(),
@@ -21583,6 +21631,8 @@ interface BankUi {
   tax?: (box: HTMLElement) => void;
   /** 아래에 덧붙이는 것 (지옥: 은행원에게 묻기) */
   extra?: (box: HTMLElement, close: () => void) => void;
+  /** 246차 천상은행: 찾기 탭만 (맡길 수 없다) */
+  outOnly?: boolean;
   /** 191차: 따로 그리는 탭 (송금 · 리브레 A) — 찾기 탭 뒤에 */
   tabs?: { k: string; label: string; render: (box: HTMLElement, redraw: () => void) => void }[];
 }
@@ -21618,10 +21668,10 @@ function bankPanel(cfg: BankUi) {
   const go = el.querySelector('.b-go') as HTMLButtonElement;
   const note = el.querySelector('.bank-note') as HTMLElement;
   const inv = el.querySelector('.bank-inv') as HTMLElement;
-  let tab: string = 'in'; // 'in' | 'out' | 'inv' | 'tax' | 191차 따로 그리는 탭(cfg.tabs)
+  let tab: string = cfg.outOnly ? 'out' : 'in'; // 'in' | 'out' | 'inv' | 'tax' | 191차 따로 그리는 탭(cfg.tabs)
   const tabs = el.querySelector('.store-tabs')!;
   const tabBtn: Record<string, HTMLButtonElement> = {};
-  for (const [k, label] of [['in', L.bankTabIn], ['out', L.bankTabOut], ...(cfg.tabs ?? []).map((x) => [x.k, x.label]), ...(cfg.invest ? [['inv', L.bankTabInv]] : []), ...(cfg.tax ? [['tax', X156b[lang()].taxTab]] : [])] as [string, string][]) {
+  for (const [k, label] of [...(cfg.outOnly ? [] : [['in', L.bankTabIn]]), ['out', L.bankTabOut], ...(cfg.tabs ?? []).map((x) => [x.k, x.label]), ...(cfg.invest ? [['inv', L.bankTabInv]] : []), ...(cfg.tax ? [['tax', X156b[lang()].taxTab]] : [])] as [string, string][]) {
     const b = document.createElement('button'); b.textContent = label; b.onclick = () => { tab = k; amt.value = ''; draw(); }; tabs.appendChild(b); tabBtn[k] = b;
   }
   const maxFor = () => (tab === 'out' || tab === 'inv' ? cfg.book() : cfg.hand()); // 116차: 투자는 통장에서 (지갑을 보던 것)

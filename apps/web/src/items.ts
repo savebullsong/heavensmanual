@@ -51,7 +51,7 @@ export interface ItemDef {
   costume?: 'patient' | 'parrot' | 'raincoat';
   /** 98차 처음 옷 (새 생을 시작할 때 고르는 상의 · 하의) */
   starter?: boolean;
-  use?: 'cloud' | 'tear' | 'diary' | 'marionette' | 'wear' | 'tame' | 'letter' | 'ethyla' | 'birdfeed' | 'throw' | 'scent'; // 230차 scent: 두바이 향 (쓰면 피로가 조금 풀린다) // 127차 birdfeed: 앵무새 먹이 (174차: 사람이 먹으면 값만큼 체력이 차고 머리 위로 하트) // 88차 ethyla: 순수한 에틸라 파우더 — 장비를 골라 뿌린다
+  use?: 'cloud' | 'tear' | 'diary' | 'marionette' | 'wear' | 'tame' | 'letter' | 'ethyla' | 'birdfeed' | 'throw' | 'scent' | 'hpharm'; // 246차 hpharm: 천국 은하 약국의 장난 약 // 230차 scent: 두바이 향 (쓰면 피로가 조금 풀린다) // 127차 birdfeed: 앵무새 먹이 (174차: 사람이 먹으면 값만큼 체력이 차고 머리 위로 하트) // 88차 ethyla: 순수한 에틸라 파우더 — 장비를 골라 뿌린다
   /** 88차: 근접 무기에 불이 붙어 있다 — 맞은 상대가 3초 동안 탄다 (노을의 냄비) */
   burn?: boolean;
   /** 88차: 세는 단위 (g = 그램 — 미정제 에틸라 파우더) */
@@ -284,6 +284,11 @@ export const ITEMS: ItemDef[] = [
   { key: 'energydrink', cat: 'goods', price: 15, heal: 20, store: 'mart', name: { ko: '에너지 드링크', th: 'เครื่องดื่มชูกำลัง', en: 'Energy drink' } },
   { key: 'coldmed', cat: 'goods', price: 35, heal: 20, cure: 'ill', store: 'pharmacy', icon: 'painkiller', name: { ko: '감기약', th: 'ยาแก้หวัดลดไข้', en: 'Cold & fever tablets' } }, // 216차 열병을 낫게 한다
   { key: 'stimpill', cat: 'goods', price: 60, heal: 10, store: 'pharmacy', name: { ko: '각성제', th: 'ยาเม็ดคาเฟอีน', en: 'Stimulant pills' } },
+  // 246차 천국 은하 약국: 아플 일이 없는 곳의 약은 거꾸로 — 아픔 · 감기 · 다침을 '느껴 보는' 장난감 (각성제만 그대로)
+  { key: 'hpainfeel', cat: 'goods', price: 30, heaven: true, use: 'hpharm', icon: 'painkiller', name: { ko: '진통 느끼는 약', th: 'ยาให้รู้สึกปวด', en: 'Pain-feeling pills' } },
+  { key: 'hcosband', cat: 'goods', price: 45, heaven: true, use: 'hpharm', icon: 'bandage', name: { ko: '코스플레이용 붕대', th: 'ผ้าพันแผลคอสเพลย์', en: 'Cosplay bandage' } },
+  { key: 'hcoldget', cat: 'goods', price: 35, heaven: true, use: 'hpharm', icon: 'painkiller', name: { ko: '감기 걸리는 약', th: 'ยาทำให้เป็นหวัด', en: 'Catch-a-cold tablets' } },
+  { key: 'hplaykit', cat: 'goods', price: 250, heaven: true, use: 'hpharm', icon: 'firstaid', name: { ko: '구급놀이용 상자', th: 'กล่องเล่นปฐมพยาบาล', en: 'Play first-aid box' } },
   // 211차: 카페의 커피 세 가지 (에스프레소 · 아메리카노 · 라테) — 마시면 한동안 피로가 절반만 쌓인다 (AWAKE_MIN)
   { key: 'espresso', cat: 'goods', price: 55, heal: 30, store: 'cafe', now: true, name: { ko: '에스프레소', th: 'เอสเปรสโซ', en: 'Espresso' } },
   { key: 'americano', cat: 'goods', price: 65, heal: 35, store: 'cafe', now: true, name: { ko: '아메리카노', th: 'อเมริกาโน่', en: 'Americano' } },
@@ -583,7 +588,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'hnosleep', cat: 'goods', price: 70, heal: 20, hell: true, store: 'hmed', name: { ko: '수면방해제', th: 'ยากันหลับ', en: 'Sleep-breaker pills' } },
   { key: 'hbonebow', cat: 'weapon', price: 2000, atk: 3, ranged: true, note: 'needsArrows', hell: true, store: 'harms', sprite: 'bow', icon: 'bow', name: { ko: '뼈활', th: 'ธนูกระดูก', en: 'Bone bow' } },
   { key: 'hlongbow', cat: 'weapon', price: 5000, atk: 4, ranged: true, note: 'needsArrows', hell: true, store: 'harms', sprite: 'bow', icon: 'bow', name: { ko: '힘줄 장궁', th: 'ธนูยาวเอ็น', en: 'Sinew longbow' } },
-  { key: 'hmatchlock', cat: 'weapon', price: 46_000, atk: 9, ranged: true, gun: { c: 'm', t: 0, m: 1 }, note: 'needsAmmo', range: 5, rate: 3.2, kg: 4.2, hell: true, store: 'harms', sprite: 'pistol', icon: 'pistol', name: { ko: '유황 화승총', th: 'ปืนคาบชุดกำมะถัน', en: 'Sulfur matchlock' } },
+  { key: 'hmatchlock', cat: 'weapon', price: 46_000, atk: 9, ranged: true, gun: { c: 'm', t: 0, m: 1 }, note: 'needsAmmo', range: 6, rate: 3.2, kg: 4.2, hell: true, store: 'harms', sprite: 'pistol', icon: 'pistol', name: { ko: '유황 화승총', th: 'ปืนคาบชุดกำมะถัน', en: 'Sulfur matchlock' } },
   { key: 'harrows', cat: 'weapon', price: 45, qty: 100, atk: 3, note: 'arrows', hell: true, store: 'harms', icon: 'arrows', name: { ko: '흑요석 화살 100대', th: 'ลูกธนูหินออบซิเดียน 100 ดอก', en: 'Obsidian arrows ×100' } },
   // 44차 화살 종류 (지옥 무기상): 뼈 화살(꿰뚫기) · 유황 불화살(불) · 봉랍 화살(붙잡기) · 거머리 화살(되찾기)
   { key: 'boneharrows', cat: 'weapon', price: 100, qty: 100, atk: 5, note: 'arrows', arrowFx: 'pierce', hell: true, store: 'harms', icon: 'arrows', tint: '#e8dcc0', name: { ko: '뼈 화살 100대', th: 'ลูกธนูกระดูก 100 ดอก', en: 'Bone arrows ×100' } },
@@ -592,12 +597,12 @@ export const ITEMS: ItemDef[] = [
   { key: 'leecharrows', cat: 'weapon', price: 225, qty: 100, atk: 3, note: 'arrows', arrowFx: 'drain', hell: true, store: 'harms', icon: 'arrows', tint: '#6a8a3a', name: { ko: '거머리 화살 100대', th: 'ลูกธนูปลิง 100 ดอก', en: 'Leech arrows ×100' } },
   { key: 'hshot', cat: 'goods', price: 150, rnd: { c: 'm', t: 0 }, kg: 0.03, hell: true, store: 'harms', icon: 'brandp', tint: '#8a7a52', name: { ko: '유황 탄환', th: 'กระสุนกำมะถัน', en: 'Sulfur shot' } }, // 218차: 낱발 · 219차: 화승총만의 납탄 (수백 년 전 총 — 느리고 가끔 불발) · 13 → 150
   // ── 218차 총기 경제: 1층 밀수꾼 파를로(T1) · 15층 이마도(T2) · 드랍만(엘리트 0.3% · 층주 4%) ──
-  { key: 'rustrevolver', cat: 'weapon', price: 68_000, atk: 8, ranged: true, gun: { c: 'p', t: 1, m: 1 }, note: 'needsAmmo', range: 6, kg: 1.2, hell: true, store: 'smuggler', sprite: 'pistol', icon: 'revolver', wtint: '#6a5446#4a2a1a', name: { ko: '녹슨 리볼버', th: 'ลูกโม่สนิมเขรอะ', en: 'Rusty revolver' } },
-  { key: 'huntshotgun', cat: 'weapon', price: 66_000, atk: 10, ranged: true, gun: { c: 's', t: 1, m: 0.45 }, note: 'needsShell', range: 5, rate: 2.1, kg: 3.2, hell: true, store: 'smuggler', sprite: 'rifle', icon: 'shotgun', wtint: '#3c3c40#8a5a30', name: { ko: '사냥용 산탄총', th: 'ปืนลูกซองล่าสัตว์', en: 'Hunting shotgun' } },
-  { key: 'pipegun', cat: 'weapon', price: 18_000, atk: 6, ranged: true, gun: { c: 'p', t: 1, m: 0.8 }, note: 'needsAmmo', range: 5, rate: 2, kg: 1.4, hell: true, store: 'drop', sprite: 'pistol', icon: 'pipegun', wtint: '#7a7064#5a3a22', name: { ko: '수제 파이프총', th: 'ปืนท่อประกอบเอง', en: 'Homemade pipe gun' } },
-  { key: 'flaregun', cat: 'weapon', price: 22_000, atk: 5, ranged: true, gun: { c: 'p', t: 1, m: 0.7, f: 'fire' }, note: 'needsAmmo', range: 7, rate: 2.2, kg: 1, hell: true, store: 'drop', sprite: 'pistol', icon: 'flaregun', wtint: '#d8561e#2a2020', name: { ko: '신호탄총', th: 'ปืนพลุสัญญาณ', en: 'Flare gun' } },
-  { key: 'semi9', cat: 'weapon', price: 150_000, atk: 10, ranged: true, gun: { c: 'p', t: 2, m: 1.3 }, note: 'needsAmmo', range: 7, rate: 1.25, kg: 1, hell: true, store: 'smuggler', sprite: 'pistol', icon: 'semi9', wtint: '#2c2e33#16161a', name: { ko: '9mm 반자동 권총', th: 'ปืนพกกึ่งอัตโนมัติ 9 มม.', en: '9mm semi-auto pistol' } },
-  { key: 'pumpshot', cat: 'weapon', price: 210_000, atk: 12, ranged: true, gun: { c: 's', t: 2, m: 0.5 }, note: 'needsShell', range: 5, rate: 1.8, kg: 3.4, hell: true, store: 'smuggler', sprite: 'rifle', icon: 'shotgun', tint: '#22242a', wtint: '#26282c#2a2a30', name: { ko: '펌프 산탄총', th: 'ปืนลูกซองแบบปั๊ม', en: 'Pump shotgun' } },
+  { key: 'rustrevolver', cat: 'weapon', price: 68_000, atk: 8, ranged: true, gun: { c: 'p', t: 1, m: 1 }, note: 'needsAmmo', range: 7, kg: 1.2, hell: true, store: 'smuggler', sprite: 'pistol', icon: 'revolver', wtint: '#6a5446#4a2a1a', name: { ko: '녹슨 리볼버', th: 'ลูกโม่สนิมเขรอะ', en: 'Rusty revolver' } },
+  { key: 'huntshotgun', cat: 'weapon', price: 66_000, atk: 10, ranged: true, gun: { c: 's', t: 1, m: 0.45 }, note: 'needsShell', range: 5.5, rate: 2.1, kg: 3.2, hell: true, store: 'smuggler', sprite: 'rifle', icon: 'shotgun', wtint: '#3c3c40#8a5a30', name: { ko: '사냥용 산탄총', th: 'ปืนลูกซองล่าสัตว์', en: 'Hunting shotgun' } },
+  { key: 'pipegun', cat: 'weapon', price: 18_000, atk: 6, ranged: true, gun: { c: 'p', t: 1, m: 0.8 }, note: 'needsAmmo', range: 6, rate: 2, kg: 1.4, hell: true, store: 'drop', sprite: 'pistol', icon: 'pipegun', wtint: '#7a7064#5a3a22', name: { ko: '수제 파이프총', th: 'ปืนท่อประกอบเอง', en: 'Homemade pipe gun' } },
+  { key: 'flaregun', cat: 'weapon', price: 22_000, atk: 5, ranged: true, gun: { c: 'p', t: 1, m: 0.7, f: 'fire' }, note: 'needsAmmo', range: 8, rate: 2.2, kg: 1, hell: true, store: 'drop', sprite: 'pistol', icon: 'flaregun', wtint: '#d8561e#2a2020', name: { ko: '신호탄총', th: 'ปืนพลุสัญญาณ', en: 'Flare gun' } },
+  { key: 'semi9', cat: 'weapon', price: 150_000, atk: 10, ranged: true, gun: { c: 'p', t: 2, m: 1.3 }, note: 'needsAmmo', range: 8, rate: 1.25, kg: 1, hell: true, store: 'smuggler', sprite: 'pistol', icon: 'semi9', wtint: '#2c2e33#16161a', name: { ko: '9mm 반자동 권총', th: 'ปืนพกกึ่งอัตโนมัติ 9 มม.', en: '9mm semi-auto pistol' } },
+  { key: 'pumpshot', cat: 'weapon', price: 210_000, atk: 12, ranged: true, gun: { c: 's', t: 2, m: 0.5 }, note: 'needsShell', range: 5.5, rate: 1.8, kg: 3.4, hell: true, store: 'smuggler', sprite: 'rifle', icon: 'shotgun', tint: '#22242a', wtint: '#26282c#2a2a30', name: { ko: '펌프 산탄총', th: 'ปืนลูกซองแบบปั๊ม', en: 'Pump shotgun' } },
   { key: 'b1p', cat: 'goods', price: 670, rnd: { c: 'p', t: 1 }, kg: 0.02, hell: true, store: 'smuggler', icon: 'brandp', name: { ko: '낙인 권총탄', th: 'กระสุนปืนพกตีตรา', en: 'Branded pistol round' } },
   { key: 'b1s', cat: 'goods', price: 1_070, rnd: { c: 's', t: 1 }, kg: 0.04, hell: true, store: 'smuggler', icon: 'brands', name: { ko: '낙인 산탄', th: 'กระสุนลูกซองตีตรา', en: 'Branded shell' } },
   { key: 'b1r', cat: 'goods', price: 2_000, rnd: { c: 'r', t: 1 }, kg: 0.05, hell: true, store: 'smuggler', icon: 'brandr', name: { ko: '낙인 소총탄', th: 'กระสุนไรเฟิลตีตรา', en: 'Branded rifle round' } },
@@ -934,6 +939,8 @@ export function menuFor(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 
   return withNation(STORES[kind], kind, city); // 172차: 방콕 · 서울 기념품 · 골동품 가게는 그 나라 칼 하나 더
 }
 
+/** 246차 천국 은하 약국 진열 (값은 천국 물가가 곱해진다) */
+export const HEAVEN_PHARM: { key: string; price: number }[] = [{ key: 'hpainfeel', price: 30 }, { key: 'hcosband', price: 45 }, { key: 'hcoldget', price: 35 }, { key: 'stimpill', price: 60 }, { key: 'hplaykit', price: 250 }];
 export const STORES: Record<'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept' | 'antique' | 'clothes' | 'jewel', { key: string; price: number }[]> = {
   clothes: ITEMS.filter((x) => x.store === 'clothes').map((x) => ({ key: x.key, price: x.price })), // 56차 옷 가게
   mart: [{ key: 'water', price: 10 }, { key: 'cola', price: 17 }, { key: 'energydrink', price: 15 }, { key: 'noodle', price: 15 }, { key: 'ricebox', price: 39 }, { key: 'chips', price: 30 }, { key: 'choco', price: 35 }, { key: 'plaster', price: 25 }, { key: 'umbrella', price: 200 }],
