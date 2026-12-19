@@ -12,6 +12,7 @@ import { X237, type CapWhy } from './i237.ts'; // 237차 자동 회복과 체력
 import { X238, faithHeadName } from './i238.ts';
 import { X241 } from './i241.ts';
 import { X246 } from './i246.ts';
+import { XBOND } from './i246b.ts';
 import { issuePlan, redeemPlan, windowSum, bahtToUsd, usdToBaht, kOut, taxOn, ISSUE_PER_USD, REDEEM_PER_USD, K_IN_USD, TEMPO_USD, TEMPO_COST, TEMPO_FEE, CYCLE12_MS, FAITH_SEND_CAP_USD, SEND_TAX_TO_FAITH } from './xch238.ts'; // 238차 이중환율제 // 238차 육격 · 신앙 · 병 · 카르마 · 이중환율제 …
 import { rollBodyStats, faithOf, faithCum, FAITH_MAX, FAITH_PRAY, FAITH_READ, FAITH_SERVE, SICK_CUT, DYING_CUT, cutStats, SICK_MS, OVERWORK_SHIFTS, COLD_CATCH, HEAT_LOAD_SEC, HEAT_CATCH, FIST_REAL, FIST_STR, BLADE_HUMAN } from './body238.ts';
 import { X236, BL_LIST_P, BL_LIST_ON_SEC, BL_LIST_STALE_MS, BL_LIST_EVERY_MS, BL_LIST_RETRY_MS, BL_IGN_DUES, BL_DUES_MUL, BL_DUES_ON_SEC, BL_DUES_TAKE, BL_DUES_BEAT, BL_DUES_BACK_SEC, BL_DUES_SLAP, BL_AB_X, BL_AB_BASE, BL_NUM } from './ledger236.ts'; // 236차 일감 목록 · 회비 · 수금원
@@ -2106,6 +2107,7 @@ const hooks: WorldHooks = {
   blMeet: () => { void blMeetTalk(); }, // 234차 범죄의 순간: 표적과 마주쳤다
   mafiaOnMe: () => blAllyCall(), // 234차 장부회 식구
   redName: () => isRedName(), // 234차 도시의 정의
+  noeulClose: () => bondClose('no'), // 246차
   autoHealNet: () => { // 241차: 끊긴 몸의 자동 회복 설정 (자동 회복이 켜져 있고 빠른 칸에 이 세계의 회복품이 있을 때)
     if (!autoHealOn()) return null;
     const k = state.quick, it = k ? itemByKey(k) : null, n = k ? state.bag?.[k] ?? 0 : 0;
@@ -7468,7 +7470,7 @@ async function talkToChanger() {
 }
 
 /** 현실로 다시 태어난다 (지옥에서 파샤르를 거쳐, 또는 귀신이 앵무새를 만나) */
-const STILLBORN = 0.035; // 24차: 환생할 때 드물게 — 태어나자마자, 또는 배 속에서 숨이 멎어 경계로 간다
+const STILLBORN = 0.035, HV_STILLBORN = 0.1; // 24차: 환생할 때 드물게 — 태어나자마자, 또는 배 속에서 숨이 멎어 경계로 간다
 /** 156차(3) 윤회 상속 정산: 현실에서 죽은 뒤 처음 다시 태어날 때 한 번 — 나라마다 윤회세 + 그 나라 상속세 (예금은 그 나라 은행에 그대로)
  *  156차(4): 천국에서 → 하계국 5% · 지옥에서 → 대외국 10% */
 function settleEstate(side: 'heaven' | 'hell') {
@@ -7531,6 +7533,7 @@ function rebirthFrom(from: 'hell' | 'ghost' | 'heaven' | 'border', carryBaht = 0
   // 43차: 인연이 있는 사람과는 다시 태어난 뒤에 만나기 쉽다 (집의 회상이 세 번은 잦다 · 골목에서 한 번 낯익다)
   state.bond = 3; state.bondAlley = true;
   if (from === 'heaven') {
+    (state as { hvReborn?: number }).hvReborn = hvReborn() + 1; // 246차: 천국에서 다시 태어난 횟수 (질문지)
     delete state.heaven;
     // 123차: 천국에서 환생하면 천국에서 지닌 것은 모두 사라진다 — 물건(현실 우리로 보내지 않는다) · 천국 돈. 세계를 건너는 물건(검은 마스크 · 밀수품)만 남는다
     const cross = (k: string) => !!itemByKey(k)?.cross || !!itemByKey(k)?.smug;
@@ -7585,7 +7588,7 @@ function rebirthFrom(from: 'hell' | 'ghost' | 'heaven' | 'border', carryBaht = 0
   if (street) { street.destroy(); street = null; }
   if (world) { world.destroy(); world = null; }
   net.leaveZone();
-  if (from !== 'border' && Math.random() < STILLBORN) { enterBorder('stillborn'); return; }
+  if (from !== 'border' && Math.random() < (from === 'heaven' ? HV_STILLBORN : STILLBORN)) { if (from === 'heaven') { (state as { hvStill?: boolean }).hvStill = true; save(state); } enterBorder('stillborn'); return; } // 246차: 천국에서의 환생은 열에 하나가 경계로 (태어나지 못한 생 · 카르마 0)
   enterShop(false);
   void rebornIntro(); // 156차(3): 성체로 떨어진다 · 흐릿한 기억
 }
@@ -7657,7 +7660,20 @@ async function talkToBulda(force = false) {
   // 43차: 뱃속에서 죽어 온 영혼에게는 한 번 — 누가 그네 옆자리를 비워 두고 기다렸다는 말
   if (state.border?.still && !state.border.told) { state.border.told = true; save(state); for (const line of L.buldaSwing) await dlg.say(line); }
   for (;;) {
-    const c = await dlg.choose(L.buldaMenu);
+    // 246차 질문지: '천국 · 지옥 정벌' 질문 바로 아래 — 천국 환생이 경계로 떨어진 영혼 · 유내를 만난 영혼 · 천국에서 한 번 다시 태어난 영혼
+    const Q = X246[lang()].buldaQ, bd = (state.border ?? {}) as { askedMiss?: boolean };
+    const extra: [string, () => Promise<void>][] = [];
+    if (hvStill()) extra.push([Q.live[0], async () => { await dlg.say(Q.live[1]); }]);
+    if (hvStill() && state.phone?.yunae) extra.push([Q.inyeon[0], async () => { await dlg.say(Q.inyeon[1]); }]);
+    if (hvReborn() >= 1) {
+      extra.push([Q.erase[0], async () => { await dlg.say(Q.erase[1]); }]);
+      extra.push([Q.miss[0], async () => { await dlg.say(Q.miss[1]); bd.askedMiss = true; }]);
+      if (bd.askedMiss) extra.push([Q.read[0], async () => { for (const ln of Q.read[1]) await dlg.say(ln); }]);
+    }
+    const menu = [...L.buldaMenu.slice(0, 4), ...extra.map((x) => x[0]), ...L.buldaMenu.slice(4)];
+    const c0 = await dlg.choose(menu);
+    if (c0 >= 4 && c0 < 4 + extra.length) { await extra[c0 - 4][1](); continue; }
+    const c = c0 >= 4 + extra.length ? c0 - extra.length : c0;
     if (c === 0) { for (const line of L.buldaWhere) await dlg.say(line); }
     else if (c === 1) { for (const line of L.buldaWho) await dlg.say(line); }
     else if (c === 2) { // 246차: 한 판(이 해변에 머무는 동안)에 두 곡까지 — 첫 곡은 예전 랩 가운데 하나, 두 번째는 새 랩(바람처럼), 그 뒤로는 '무료 공연은 여기까지.'
@@ -7719,6 +7735,10 @@ async function talkToYunae() {
     for (const line of L.yunaeTeenWho) await dlg.say(line);
   } else for (const line of yunaePick(age, age === 0 ? L.yunaeTeen : age === 1 ? L.yunae20 : L.yunae30)) await dlg.say(line);
   if (age === 1) await dlg.say(yunaePick(3, L.yunae20Go));
+  else if (hvReborn() >= 1 && !alone) { // 246차: 천국에서 한 번 다시 태어난 뒤 — 유내에게 물어볼 것 셋 (주인공은 반말)
+    const Z = X246[lang()];
+    if ((await dlg.choose([Z.yunaeAsk, Z.askEnd])) === 0 && !dlg.cancelled) await qaLoop(Z.yunaeQA);
+  }
   dlg.close();
   busy = false;
 }
@@ -15568,6 +15588,103 @@ function ywLine(): string {
   ywLast = pick(left.length ? left : pool);
   return ywLast.replace('{t}', svcLeftSay());
 }
+/** 246차 질문지: 고르면 대답 · 그만 물을 때까지 */
+async function qaLoop(qa: [string, string][]) {
+  for (;;) {
+    const k = await dlg.choose([...qa.map((x) => x[0]), X246[lang()].askEnd]);
+    if (k < 0 || k >= qa.length || dlg.cancelled) return;
+    await dlg.say(qa[k][1]);
+  }
+}
+/** 246차 통행국 출장소: 2~12층에 가고 싶다 (천국에서 한 번 다시 태어난 뒤) — 선업 기준 · 11층 · 구원자 · 12층 */
+const PASS_FLOOR_GOOD = [0, 0, 7000, 20_000, 50_000, 120_000, 300_000, 700_000, 1_500_000, 3_000_000, 6_000_000];
+async function passFloorTalk() {
+  const Z = X246[lang()], mine = Math.floor((state.deedsAll?.good ?? state.deeds?.good ?? 0) * 10) / 10;
+  const floors = Array.from({ length: 11 }, (_, k) => k + 2);
+  for (;;) {
+    const c = await dlg.choose([...floors.map((n) => Z.passFloorQ.replace('{n}', String(n))), Z.passBye]);
+    if (c < 0 || c >= floors.length || dlg.cancelled) return;
+    const n = floors[c], fmt = (v: number) => v.toLocaleString(lang() === 'th' ? 'th-TH' : 'en-US');
+    if (n === 11) { await dlg.say(Z.passFloor11); const y = await dlg.choose([Z.passSavior[0], Z.passBye]); if (y === 0 && !dlg.cancelled) await dlg.say(Z.passSavior[1]); continue; }
+    if (n === 12) { await dlg.say(Z.passFloor12); continue; }
+    await dlg.say((n === 2 ? Z.passFloor2 : Z.passFloorN).replace('{n}', String(n)).replace('{g}', fmt(PASS_FLOOR_GOOD[n])).replace('{mine}', fmt(mine)));
+  }
+}
+// ───────────────────────── 246차 칭찬 · 선물 (황색날개 · 노을) ─────────────────────────
+type BondWho = 'yw' | 'no';
+type BondRec = { p?: number; g?: number; pd?: number; gd?: number };
+function bondOf(who: BondWho): BondRec { const h = state as { hvBond?: Partial<Record<BondWho, BondRec>> }; const b = (h.hvBond ??= {}); return (b[who] ??= {}); } // 천국에서 다시 태어나도 남는다 (state.heaven은 지워진다)
+/** 12단계(칭찬이나 선물 144번)에 닿았나 — 닿으면 말투가 바뀐다 */
+/** 246차 천국에서 다시 태어난 횟수 · 그 환생이 경계로 떨어진 적 (불다의 질문지) */
+const hvReborn = () => (state as { hvReborn?: number }).hvReborn ?? 0;
+const hvStill = () => !!(state as { hvStill?: boolean }).hvStill;
+function bondClose(who: BondWho) { const b = bondOf(who); return (b.p ?? 0) >= 144 || (b.g ?? 0) >= 144; }
+const bondDay = () => gameClock().dayIdx;
+/** 셈한 뒤의 대답: 12번째마다 그 단계의 말 · 144번 뒤로는 열두 마디 가운데 하나 · 아니면 보통 대답 */
+function bondLine(n: number, tier: string[], normal: () => string) {
+  if (n > 144) return pick(tier);
+  if (n % 12 === 0) return tier[Math.min(tier.length, n / 12) - 1];
+  return normal();
+}
+/** 선물 고르기: 가방을 연다 — 줄 수 있는 것(천국 물건이 아닌 것 · 걸치지 않은 것)만 빛난다 */
+function bondGiftPick(): Promise<string | null> {
+  return new Promise((resolve) => {
+    const B = XBOND[lang()];
+    closeMenus();
+    document.querySelector('.store-panel')?.remove();
+    const el = document.createElement('div'); el.className = 'store-panel shop-menu gift-panel';
+    el.innerHTML = '<div class="menu-head"><b></b><button class="menu-close">✕</button></div><p class="store-line"></p><div class="menu-list"></div>';
+    el.querySelector('.menu-head b')!.textContent = B.giftTitle;
+    el.querySelector('.store-line')!.textContent = B.giftLine;
+    const done = (k: string | null) => { el.remove(); resolve(k); };
+    (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => done(null);
+    const list = el.querySelector('.menu-list')!;
+    const worn = new Set(Object.values(state.equip ?? {}).filter(Boolean) as string[]);
+    const keys = Object.keys(state.bag ?? {}).filter((k) => (state.bag![k] ?? 0) > 0 && itemByKey(k));
+    const rows = keys.map((k) => ({ k, it: itemByKey(k)!, ok: !itemByKey(k)!.heaven && !worn.has(k) })).sort((a, b) => Number(b.ok) - Number(a.ok));
+    if (!rows.some((r) => r.ok)) { const p0 = document.createElement('p'); p0.className = 'bag-empty'; p0.textContent = B.giftNone; list.appendChild(p0); }
+    for (const r of rows) {
+      const row = itemRow(r.it, `×${state.bag![r.k]}`, () => { if (!r.ok) { toast(r.it.heaven ? B.giftHeavenNo : B.giftEquipNo); return; } done(r.k); }, !r.ok);
+      if (r.ok) row.classList.add('gift-glow');
+      list.appendChild(row);
+    }
+    document.body.appendChild(el);
+    const hudBottom = document.getElementById('hud')?.getBoundingClientRect().bottom ?? 56;
+    el.style.top = `${Math.round(hudBottom + 6)}px`;
+    el.style.maxHeight = `calc(100dvh - ${Math.round(hudBottom + 16)}px)`;
+  });
+}
+/** 칭찬 한 번 (오늘 했으면 false) */
+async function bondPraise(who: BondWho): Promise<boolean> {
+  const L = t(), B = XBOND[lang()], b = bondOf(who);
+  if (b.pd === bondDay()) { await dlg.say(B.doneToday); return false; }
+  const opts = who === 'yw' ? L.ywPraise : B.noPraise;
+  const k = await dlg.choose([...opts, L.ywNo]);
+  if (k < 0 || k >= opts.length || dlg.cancelled) return false;
+  const close = bondClose(who);
+  b.p = (b.p ?? 0) + 1; b.pd = bondDay();
+  if (who === 'yw') state.heaven = { ...state.heaven, praise: (state.heaven?.praise ?? 0) + 1 };
+  save(state);
+  const normal = () => close ? pick(who === 'yw' ? B.ywClose.praiseReply : B.noClose.praiseReply) : who === 'yw' ? L.ywPraiseReply[k] : B.noPraiseReply[k];
+  await dlg.say(bondLine(b.p, who === 'yw' ? B.ywPraiseTier : B.noPraiseTier, normal));
+  return true;
+}
+/** 선물 한 번: 가방을 열어 고른다 */
+async function bondGift(who: BondWho): Promise<boolean> {
+  const B = XBOND[lang()], b = bondOf(who);
+  if (b.gd === bondDay()) { await dlg.say(B.doneToday); return false; }
+  const key = await bondGiftPick();
+  if (!key || !(state.bag?.[key] ?? 0)) return false;
+  const it = itemByKey(key)!, close = bondClose(who);
+  state.bag![key] = Math.max(0, (state.bag![key] ?? 1) - 1); if (!(state.bag![key] > 0)) delete state.bag![key];
+  b.g = (b.g ?? 0) + 1; b.gd = bondDay();
+  if (who === 'yw') state.heaven = { ...state.heaven, gifts: (state.heaven?.gifts ?? 0) + 1 };
+  save(state); renderQuick();
+  const nm = it.name[lang()];
+  const normal = () => pick(close ? (who === 'yw' ? B.ywClose.gift : B.noClose.gift) : who === 'yw' ? B.ywGift : B.noGift);
+  await dlg.say(bondLine(b.g, who === 'yw' ? B.ywGiftTier : B.noGiftTier, normal).replace(/\{item\}/g, nm));
+  return true;
+}
 async function talkToYellowWing() {
   const L = t();
   let jealous = false;
@@ -15575,39 +15692,24 @@ async function talkToYellowWing() {
   dlg.open({ name: L.yellowWing, portrait: 'yellow-wing' });
   if (state.heaven?.greet || !state.heaven?.met) { await ywArrivalTalk(); dlg.close(); busy = false; renderHud(); return; } // 138차: 천국에서 눈뜬 뒤 첫 대화 — 황색날개가 일방적으로 (메뉴 없이)
   else if (state.hstrike?.ywTell && !ywAwayNow()) { for (const line of L.ywPunished) await dlg.say(line); state.hstrike.ywTell = false; save(state); } // 53차: 하루 자리를 비운 까닭 (쓰레기장 청소 징벌)
-  else await dlg.say(ywLine()); // 138차: 때와 사이에 따라 고르는 한마디
+  else await dlg.say(bondClose('yw') && Math.random() < 0.7 ? pick(XBOND[lang()].ywClose.greet) : ywLine()); // 138차: 때와 사이에 따라 고르는 한마디 · 246차: 12단계 뒤엔 더 다정하게
   for (;;) {
     const M = L.ywMenu;
     const M2 = L.ywMenu2;
     const isle = world?.zone.interior?.kind === 'cloudisle';
-    const opts: [string, string][] = isle ? [['shop', L.ywShopOpen], ['back', M2.back], ['praise', M2.praise], ['present', M2.present], ['angels', M2.angels]] : [['shop', L.ywShopOpen], ['home', M2.home], ['praise', M2.praise], ['present', M2.present], ['rebirth', M.rebirth], ['luen', M.luen], ['rules', M.rules], ['angels', M2.angels], ['gift', M.gift]]; // 48차: 황색날개는 어디서든 가게를 연다
+    const opts0: [string, string][] = isle ? [['shop', L.ywShopOpen], ['back', M2.back], ['praise', M2.praise], ['present', M2.present], ['angels', M2.angels]] : [['shop', L.ywShopOpen], ['home', M2.home], ['praise', M2.praise], ['present', M2.present], ['rebirth', M.rebirth], ['luen', M.luen], ['rules', M.rules], ['angels', M2.angels], ['gift', M.gift]]; // 48차: 황색날개는 어디서든 가게를 연다
+    const yb = bondOf('yw'), opts = opts0.filter(([k]) => !(k === 'praise' && yb.pd === bondDay()) && !(k === 'present' && yb.gd === bondDay())); // 246차: 칭찬 · 선물은 윤회력 하루에 한 번 — 하면 단추가 사라진다
     if (!isle) opts.push(['dir', L.askDirBtn]); // 53차: 길 묻기 (가게 · 은행 · 우체국 · 호텔 · 오락실)
+    if (hvReborn() >= 1) opts.push(['ask246', X246[lang()].yunaeAsk]); // 246차: 천국에서 한 번 다시 태어난 뒤 — 지붕 빌딩 · 선업 · 고층
     if (!isle) opts.push(state.heaven?.ywLost ? ['follow', M.follow] : ['alone', M.alone]);
     opts.push(['bye', M.bye]);
     const c = opts[await dlg.choose(opts.map((o) => o[1]))]?.[0] ?? 'bye';
     if (c === 'bye') break;
     if (c === 'dir') { await heavenDirections('yw'); continue; }
+    if (c === 'ask246') { await qaLoop(X246[lang()].ywQA); continue; }
     // 46차: 칭찬 · 선물 (그러면 어디선가 노을이 칼을 뽑는다) · 천사의 품계 · 구름 위의 집
-    if (c === 'praise') {
-      const k = await dlg.choose([...L.ywPraise, L.ywNo]);
-      if (k >= 0 && k < L.ywPraise.length) { await dlg.say(L.ywPraiseReply[k]); state.heaven = { ...state.heaven, praise: (state.heaven?.praise ?? 0) + 1 }; save(state); jealous = true; }
-      continue;
-    }
-    if (c === 'present') {
-      const own = Object.keys(state.bag ?? {}).filter((k) => (state.bag![k] ?? 0) > 0 && !Object.values(state.equip ?? {}).includes(k)).map(itemByKey).filter((it) => it && it.price > 0).slice(0, 6);
-      if (!own.length) { await dlg.say(L.ywGiveNone); continue; }
-      await dlg.say(L.ywGiveAsk);
-      const k = await dlg.choose([...own.map((it) => it.name[lang()]), L.ywNo]);
-      if (k >= 0 && k < own.length) {
-        const it = own[k];
-        state.bag![it.key] = Math.max(0, (state.bag![it.key] ?? 1) - 1);
-        state.heaven = { ...state.heaven, gifts: (state.heaven?.gifts ?? 0) + 1 };
-        save(state); renderQuick();
-        await dlg.say(L.ywGiveReply.replace('{item}', it.name[lang()]));
-        jealous = true;
-      }
-      continue;
-    }
+    if (c === 'praise') { if (await bondPraise('yw')) jealous = true; continue; } // 246차: 하루 한 번 · 횟수 · 단계
+    if (c === 'present') { if (await bondGift('yw')) jealous = true; continue; } // 246차: 가방을 열어 빛나는 것을 고른다
     if (c === 'shop') { await ywShopLoop(); continue; }
     if (c === 'angels') { for (const line of L.ywAngels) await dlg.say(line); continue; }
     if (c === 'home') {
@@ -15690,15 +15792,16 @@ async function talkToNoeul() {
   if (!state.heaven?.noeulMet) {
     state.heaven = { ...state.heaven, noeulMet: true }; save(state);
     for (const line of L.noeulFirst) await dlg.say(line);
-  } else {
+  } else if (bondClose('no')) await dlg.say(pick(XBOND[lang()].noClose.greet)); // 246차: 12단계 뒤 — 의심 대신 가까운 말
+  else {
     await dlg.say(pick(L.noeulSuspect));
     if (Math.random() < 0.3) await dlg.say(pick(L.noeulSuspect2));
   }
   // 46차: 예배 시간이면 명령, 아니면 오늘 예배 시간을 일러 둔다
   if (svcInWindow() && !svcDoneToday()) {
-    await dlg.say(pick(L.noeulOrder));
+    await dlg.say(pick(bondClose('no') ? XBOND[lang()].noClose.order : L.noeulOrder));
     const c = await dlg.choose([L.ceremonyJoin, L.noeulRefuse]);
-    if (c !== 0) { await dlg.say(pick(L.noeulNoted)); dropped() || endTalk(); return; }
+    if (c !== 0) { await dlg.say(pick(bondClose('no') ? XBOND[lang()].noClose.noted : L.noeulNoted)); dropped() || endTalk(); return; }
     const kind = svcPlanToday().kind; // 138차: 성소는 그날 정한 곳
     await dlg.say(X138[lang()].svcTodayNoeul[kind]);
     dlg.close();
@@ -15710,7 +15813,12 @@ async function talkToNoeul() {
   // 45차: 지옥 정벌 — 노을에게 묻는다. 천국의 무기고도 노을이 지킨다
   for (;;) {
     if (dropped()) return;
-    const c = await dlg.choose([L.crusadeAskBtn, L.noeulArmoryBtn, L.askDirBtn, L.noeulBye]);
+    const B = XBOND[lang()], nb = bondOf('no'), extra = [...(nb.pd !== bondDay() ? [B.praiseBtn] : []), ...(nb.gd !== bondDay() ? [B.presentBtn] : [])]; // 246차: 노을에게도 칭찬 · 선물 (하루 한 번씩)
+    const c0 = await dlg.choose([L.crusadeAskBtn, L.noeulArmoryBtn, L.askDirBtn, ...extra, L.noeulBye]);
+    const ex = c0 >= 3 && c0 < 3 + extra.length ? extra[c0 - 3] : null;
+    if (ex === B.praiseBtn) { await bondPraise('no'); continue; }
+    if (ex === B.presentBtn) { await bondGift('no'); continue; }
+    const c = c0 >= 3 + extra.length ? 3 : c0;
     if (c === 1) { dlg.close(); busy = false; openHeavenArmory(); return; }
     if (c === 2) { await heavenDirections('noeul'); continue; } // 53차: 길 묻기 (지붕 빌딩 · 성소 · 우주센터 · 쓰레기장)
     if (c !== 0) break;
@@ -16122,7 +16230,9 @@ async function deptTalk(dept: number) {
   const L = t();
   dlg.open({ name: dept === 9 ? L.deptTitles.reb : deptName(dept), exit: true });
   if (dept === 9) { await dlg.say(pick(L.rebGuide)); endTalk(); return; } // 90차 환생 담당자: 승강기를 타고 맨 위 환생 로비로 가라고
-  const c = await dlg.choose(dept === 0 ? [L.deptAsk, L.lifebookAsk, L.deptBye] : [L.deptAsk, L.deptBye]);
+  const floorsQ = dept === 3 && hvReborn() >= 1; // 246차: 통행국 출장소 — 위층에 가고 싶다는 질문
+  const c = await dlg.choose(dept === 0 ? [L.deptAsk, L.lifebookAsk, L.deptBye] : floorsQ ? [L.deptAsk, X246[lang()].passFloorQ.replace('{n}', '…'), L.deptBye] : [L.deptAsk, L.deptBye]);
+  if (floorsQ && c === 1 && !dlg.cancelled) { await passFloorTalk(); endTalk(); return; }
   if (c === 0 && !dlg.cancelled) await dlg.say((L.deptWhere as Record<string, string>)[String(dept)] ?? '');
   if (dept === 0 && c === 1 && !dlg.cancelled) await lifebookPeekTalk(); // 54차 생명책 엿보기
   endTalk();

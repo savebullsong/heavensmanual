@@ -72,6 +72,16 @@ export function heavenZone(): Zone {
     const a = Math.atan2(j - SKYFORT_C.j, i - SKYFORT_C.i), wob = 0.07 * Math.sin(a * 6 + 0.7) + 0.04 * Math.sin(a * 13 + 2.1);
     if (((i - SKYFORT_C.i) / 25) ** 2 + ((j - SKYFORT_C.j) / 10.5) ** 2 < 1 + wob) set(i, j, 'park');
   }
+  // 246차: 천궁대 언덕과 본섬이 만나는 곳 — 둘 사이에 남은 빈 하늘 한 칸(섬 안의 구름 점)과 톱니처럼 파인 틈을 잔디로 메운다
+  //   (서쪽과 북쪽 가까이에 모두 땅이 있는 빈칸 = 두 섬 사이 오목한 틈)
+  { const t0 = tiles.slice(); // 원래 모양만 보고 판단 (메운 칸이 다음 줄을 또 메우며 번지지 않게)
+    for (let j = 1; j <= 30; j++) for (let i = 160; i <= 210; i++) {
+      if (t0[j * W + i] !== TI.void) continue;
+      let west = false, north = false;
+      for (let k = 1; k <= 4 && !west; k++) if (i - k >= 0 && t0[j * W + i - k] !== TI.void) west = true;
+      for (let k = 1; k <= 4 && !north; k++) if (j - k >= 0 && t0[(j - k) * W + i] !== TI.void) north = true;
+      if (west && north) tiles[j * W + i] = TI.park;
+    } }
   // 큰길(동서) · 상점가 뒷길 · 남북 길
   rect(6, 56, W - 6, 61, 'walk');
   rect(24, 69, 90, 71, 'walk');
@@ -250,6 +260,13 @@ export function heavenZone(): Zone {
   // 47차 닭 한 마리 (광장 서쪽에서 돌아다닌다)
   const chicken = { i: 88, j: 64 };
   meta = { sancts, palace, base, ship, ctr, post, pools, cages, dump, chicken };
+  // 246차: 건물 안에 박힌 소품 걷어 내기 — 길가 나무 줄(j 55 · 62)이 상점 · 호텔 바닥 칸 안에 서서 벽을 뚫고 반쯤 잘려 보였다 (보석관 · 미용실 등 17곳)
+  //   fblock(지나가지 못하는 칸 표시)은 그대로 둔다
+  for (let k = props.length - 1; k >= 0; k--) {
+    const q = props[k];
+    if (q.kind === ('fblock' as Prop['kind'])) continue;
+    if (buildings.some((b2) => q.i >= b2.i0 && q.i < b2.i0 + b2.w && q.j >= b2.j0 && q.j < b2.j0 + b2.d)) props.splice(k, 1);
+  }
   return finalize({ id: HEAVEN_ID, W, H, tiles, buildings, props, lanes: [], door, spawn: door, heavenGen: true } as unknown as Omit<Zone, 'blocked'>);
 }
 

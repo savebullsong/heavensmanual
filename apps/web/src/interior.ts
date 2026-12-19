@@ -306,7 +306,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(W - 5, 2, 3, 1, 22, 'counter'); clerk = { i: W - 4, j: 1 }; counter = { i: W - 4, j: 3 };
       F(1, 1, W - 6, 1, 50, 'shelf', 1);
       for (const jj of [4, 6]) if (jj < y1 - 1) { F(2, jj, W - 7, 1, 40, 'shelf', jj); F(W - 5, jj, 1, 1, 22, 'island', jj); }
-      F(x1, 4, 1, 3, 56, 'fridge');
+      F(1, 4, 1, 3, 56, 'fridge'); // 246차: 오른쪽 가장자리(컷어웨이)에 서서 유리문이 방 밖을 보던 것 → 왼쪽 벽 (문이 방 안을 본다)
       F(W - 6, 3, 1, 1, 30, 'snackrack', 2);
       if (y1 - 1 > 6) F(1, y1 - 1, 2, 1, 18, 'freezer');
       F(mid + 1, y1, 1, 1, 8, 'baskets');
@@ -465,7 +465,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(1, 1, W - 2, 1, 70, 'bathmural');
       F(3, 2, W - 6, 6, 6, 'hotpool');
       F(1, 9, 1, 4, 44, 'washrow', 1);
-      F(x1, 8, 1, 5, 58, 'lockers');
+      F(1, 2, 1, 5, 58, 'lockers'); // 246차: 오른쪽 가장자리에서 문이 방 밖을 보던 것 → 왼쪽 벽 (씻는 자리 위쪽)
       F(mid - 1, y1, 3, 1, 26, 'counter', 4); clerk = { i: mid, j: y1 - 1 }; counter = { i: mid, j: y1 - 2 };
       for (const a of [4, 7, 10, 13]) seats.push([a, 8]);
       F(x1, y1, 1, 1, 30, 'plant'); F(2, y1, 1, 1, 30, 'plant');

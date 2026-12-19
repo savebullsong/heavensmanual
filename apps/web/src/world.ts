@@ -54,6 +54,7 @@ import { X157 } from './i157.ts';
 import { X158, ROOF_SIGN } from './i158.ts';
 import { X162, type FrRole, type X162Line } from './i162.ts';
 import { X246 } from './i246.ts'; // 246차
+import { XBOND } from './i246b.ts';
 import { X230, DX_NATIVE, DX_GANGS, type DxRole, type DxGang } from './i230.ts'; // 230차 두바이
 import { X231 } from './i231.ts'; // 231차
 import { XBL, BL_ROLES, BL_HIT_HP } from './ledger231.ts'; // 231차 검은 장부회
@@ -1039,6 +1040,8 @@ export interface WorldHooks {
   mercFell?(): void;
   /** 241차 끊긴 몸의 자동 회복: 설정(선 % · 한 번에 차는 양 · 남은 개수) · 돌아와 장부를 셈할 때 쓴다 (찬 양 · 못 쓰면 0) */
   autoHealNet?(): [number, number, number] | null;
+  /** 246차 노을과 12단계에 닿았나 (말투) */
+  noeulClose?(): boolean;
   awayHeal?(hp: number, max: number): number;
   /** 173차 용병이 가방의 회복 물약을 하나 쓴다 — 회복량 (없으면 0) */
   mercPotion?(need: number): number;
@@ -4697,7 +4700,7 @@ export class WorldScene {
     }
     if (moving) return;
     if (d < 15) w.dir = dirFromTile(p.x - w.x, p.y - w.y, w.dir);
-    if (d < 13 && !w.bubble && Math.random() < dt * 0.045) { const c = t().noeulCalls; this.bubble(w, c[Math.floor(Math.random() * c.length)]); }
+    if (d < 13 && !w.bubble && Math.random() < dt * 0.045) { const c = this.hooks.noeulClose?.() ? XBOND[lang()].noClose.calls : t().noeulCalls; this.bubble(w, c[Math.floor(Math.random() * c.length)]); } // 246차: 12단계 뒤엔 가까운 말
     w.wait -= dt;
     if (w.wait <= 0) {
       w.wait = 4 + Math.random() * 6;
@@ -4726,7 +4729,7 @@ export class WorldScene {
     const h = ship.height;
     this.stairBox = [sx - ship.width / 2, sy - h, sx + ship.width / 2, sy + 10];
     const beam = new Sprite(this.glowTex());
-    beam.anchor.set(0.5, 1); beam.scale.set(1.3, 6); beam.tint = 0xfff0b8; beam.alpha = 0.5; beam.blendMode = 'add';
+    beam.anchor.set(0.5, 1); beam.scale.set(0.8, 6); beam.tint = 0xffffff; beam.alpha = 0.16; beam.blendMode = 'add'; // 246차: 노란 더하기 빛이 잔디를 누렇게 물들여 땅 색이 이상해 보였다 — 가늘고 옅은 흰 빛으로
     beam.position.set(Math.round(sx), Math.round(sy) - 20); beam.zIndex = ship.zIndex - 0.01;
     this.objects.addChild(beam);
     const tag = new Text({ text: `🚀 ${t().shipBase}`, style: { fontFamily: 'system-ui, sans-serif', fontSize: 14, fontWeight: '800', fill: '#fff4c8', stroke: { color: '#5a4418', width: 4, join: 'round' } } });
@@ -20319,7 +20322,7 @@ export class WorldScene {
       this.bubble(w, pool[Math.floor(Math.random() * pool.length)]);
       return;
     }
-    if (w.mut && pd.kind === 'talk') { const pool = ({ ...(t().mutter as Record<string, string[]>), ...(t().mutter53 as Record<string, string[]>), ...(t().mutter54 as Record<string, string[]>), ...(t().mutter90 as Record<string, string[]>), ...(t().mutter92 as Record<string, string[]>), ...(t().mutter99 as Record<string, string[]>), ...(t().mutter100 as Record<string, string[]>), ...(t().mutter113 as Record<string, string[]>), ...X212[lang()].mutter })[w.mut] ?? []; if (pool.length) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); this.hooks.say(this.npcName(w), w.lines && !w.lines.length ? t().palaceBusy : this.lineOf(w, pool)); return; } } // 51차 · 52차 몫의 말
+    if (w.mut && pd.kind === 'talk') { const pool = ({ ...(t().mutter as Record<string, string[]>), ...(t().mutter53 as Record<string, string[]>), ...(t().mutter54 as Record<string, string[]>), ...(t().mutter90 as Record<string, string[]>), ...(t().mutter92 as Record<string, string[]>), ...(t().mutter99 as Record<string, string[]>), ...(t().mutter100 as Record<string, string[]>), ...(t().mutter113 as Record<string, string[]>), ...X212[lang()].mutter })[w.mut] ?? this.ambientPool(w.mut) ?? []; if (pool.length) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); this.hooks.say(this.npcName(w), w.lines && !w.lines.length ? t().palaceBusy : this.lineOf(w, pool)); return; } } // 51차 · 52차 몫의 말
     if (w.kind === 'angel' || w.kind === 'officer' || w.kind === 'yellowwing' || w.kind === 'noeul') {
       if (pd.kind === 'look') { this.hooks.say(this.npcName(w), this.npcSub(w)); return; }
       this.hooks.say(this.npcName(w), L.angelLines[Math.floor(Math.random() * L.angelLines.length)]);
@@ -22677,6 +22680,14 @@ export class WorldScene {
    * 상인끼리는 겹치지 않게 한 번에 한 사람만, 한 번 떠들면 15~35초 쉰다 (서큐버스는 따로 자주)
    */
   private mutterT = 6;
+  /** 246차: 혼잣말(말풍선)은 하는데 말을 걸면 아무 대답이 없던 이들 — 혼잣말 쪽에만 있던 줄(하계국 팀장 · CENTRAUM · 임대 상가 직원 · 민원인 더)을 대답으로도 */
+  private ambientPool(key: string): string[] | undefined {
+    if (key === 'hbuild') return X200[lang()].bldBark;
+    if (key === 'centraum') return this.zone.interior?.kind === 'centraum' ? X200R[lang()].officeHi.map((x) => x.replace('{city}', this.zone.interior?.name.replace(/^CENTRAUM\s*/i, '') ?? '')) : X200R[lang()].vacantBark;
+    if (key === 'rstaff') return this.rentGreet;
+    if (key === 'hpetition') return X163[lang()].petition2;
+    return undefined;
+  }
   private mutter(w: Walker, dt: number) {
     const key = w.mut ? w.mut : w.vendMut ? w.vendMut : w.kind === 'vendor' ? (w.vend === 'succubus' || w.vend === 'massage' || w.vend === 'bar' || w.vend === 'street' || w.vend === 'heaven' ? '' : w.vend ?? '') : w.kind === 'soul' || w.kind === 'guard' || w.kind === 'angel' || w.kind === 'sleeper' || w.kind === 'elder' || w.kind === 'officer' || w.kind === 'pashar' || w.kind === 'clerk' ? w.kind : '';
     if (!key) { if (w.kind === 'passer' && !w.gang && this.realm === 'real') this.passerMutter(w, dt); return; } // 210차: 현실 행인도 그 도시의 혼잣말
