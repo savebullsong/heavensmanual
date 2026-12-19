@@ -1,0 +1,72 @@
+{
+ "game": "Heaven's Manual",
+ "round": 240,
+ "made": "2026-12-19T19:55:19.558Z",
+ "counts": {
+  "added": 0,
+  "changed": 3,
+  "removed": 0
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i18n100.ts:more100.parloHow[2]",
+   "kind": "changed",
+   "ko": "묶은 물건은 저 위에서 쓰고 팔 수 있어. 건너가면 그건 저 위의 물건이 돼. 여기선 포장째라 못 쓰고, 다시 내려오지도 못해. 팔면 노전 환매가(2만 닢에 1달러)로 쳐 주니 푼돈이지만 — 이 칼, 저 갑옷, 화염방사기를 저 위에서 휘두른다고 생각해 봐.",
+   "th": "ของที่มัดแล้วใช้และขายบนโน้นได้ พอข้ามไปแล้วมันจะเป็นของบนโน้น ที่นี่ยังห่ออยู่เลยใช้ไม่ได้ และกลับลงมาไม่ได้อีก ขายก็ได้ราคารับซื้อคืนโอบอล (20,000 โอบอลต่อ 1 ดอลลาร์) เศษเงินเท่านั้น แต่ลองนึกดูว่าได้ถือดาบ เกราะ หรือเครื่องพ่นไฟนี้บนโน้น",
+   "en": "Wrapped goods can be used and sold up there. Once it crosses, it belongs up there. Down here it stays wrapped and useless, and it can never come back down. Sold, it fetches the obol buyback rate (20,000 obols to a dollar) — pocket change. But picture swinging this blade, this armor, this flamethrower up there.",
+   "old": {
+    "ko": "묶은 물건은 저 위에서도 쓰고 팔 수 있어. 다만 저 위에선 지옥 시세를 노전 환매가(2만 닢에 1달러)로 쳐서 다섯에 하나. 대신 세금은 한 푼도 안 떼. 장물은 원래 그래.",
+    "th": "ของที่มัดแล้วใช้และขายบนโน้นได้ แต่บนโน้นคิดราคานรกด้วยราคารับซื้อคืนโอบอล (20,000 โอบอลต่อ 1 ดอลลาร์) แล้วได้ห้าส่วนหนึ่ง แต่ไม่หักภาษีสักบาท ของโจรก็แบบนี้",
+    "en": "Wrapped goods can be used and sold up there. But up there they price Hell goods at the obol buyback rate (20,000 obols to a dollar), then you get one in five — no tax taken, though. That’s stolen goods for you."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n100.ts:more100.mafiaHow[2]",
+   "kind": "changed",
+   "ko": "묶은 물건은 저 아래(지옥)에서 쓸 수 있어. 내려가면 그건 저승 물건이 돼. 거기 대장간에서 벼릴 수도 있고. 대신 다시는 못 올라와. 팔면 이승 값을 노전 발행가(1달러에 1닢)로 쳐 줘.",
+   "th": "ของที่มัดแล้วใช้ข้างล่าง(นรก)ได้ พอลงไปแล้วมันจะเป็นของยมโลก ตีเสริมที่โรงตีเหล็กข้างล่างได้ด้วย แต่กลับขึ้นมาไม่ได้อีก ขายจะคิดราคาโลกนี้ด้วยราคาออกโอบอล (1 ดอลลาร์ต่อ 1 โอบอล)เป็นแบบนั้น",
+   "en": "Wrapped goods work down there (in Hell). Once it goes down it’s an underworld thing — you can even have it forged down there. It never comes back up, though. Sold, this world’s price turns into obols at the issue price (one obol per dollar).",
+   "old": {
+    "ko": "묶은 물건은 저 아래(지옥)에서도 쓸 수 있어. 거기서 팔면 이승 값을 노전 발행가(1달러에 1닢)로 바꿔서 다섯에 하나. 세금은 없어. 저승 장물 시세가 그래.",
+    "th": "ของที่มัดแล้วใช้ข้างล่าง(นรก)ได้ ถ้าขายที่นั่นจะแลกราคาโลกนี้ด้วยราคาออกโอบอล (1 ดอลลาร์ต่อ 1 โอบอล) แล้วได้ห้าส่วนหนึ่ง ไม่มีภาษี ราคาของโจรยมโลกเป็นแบบนั้น",
+    "en": "Wrapped goods work down there (in Hell). Sell them there and this world’s price turns into obols at the issue price (one obol per dollar), then one in five. No tax. That’s the underworld fence rate."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i238.ts:X238.safeQuit",
+   "kind": "changed",
+   "ko": "지옥에서는 안전지대에서만 종료가 가능하다. 여기서 앱을 닫거나 화면이 꺼지면 몸이 8시간 남아 나를 노리는 악마에게 반격하며 싸운다(권속도 곁에서). 위험한 땅 위였다면 먼저 안전한 칸으로 비켜 선다. 쓰러지면 돌아왔을 때 쓰러져 있다.",
+   "th": "ในนรก ออกจากเกมได้เฉพาะในเขตปลอดภัย ถ้าปิดแอปหรือจอดับที่นี่ ร่างจะอยู่ต่อ 8 ชั่วโมงและสวนกลับปีศาจที่เล็งเรา (บริวารสู้ด้วย) ถ้ายืนบนพื้นอันตรายจะหลบไปช่องปลอดภัยก่อน ถ้าล้มลง กลับมาก็จะล้มอยู่",
+   "en": "In hell you can only quit inside a safe zone. Close the app or let the screen turn off here and your body stays for 8 hours, striking back at demons that target you (your familiar fights too). If you were on dangerous ground, it steps to a safe tile first. If it falls, you return fallen.",
+   "old": {
+    "ko": "지옥에서는 안전지대에서만 종료가 가능하다. 화면이 꺼져도 몸은 남아 반격으로 싸우고(권속은 설정대로), 위험한 땅에 서 있으면 저절로 빠져나간다.",
+    "th": "ในนรก ออกจากเกมได้เฉพาะในเขตปลอดภัย แม้จอดับ ร่างจะยังอยู่และสวนกลับต่อไป (บริวารสู้ตามที่ตั้งไว้) ถ้ายืนบนพื้นอันตรายจะถอยออกเอง",
+    "en": "In hell you can only quit inside a safe zone. Even with the screen off your body stays and strikes back (a familiar fights as set), and steps off dangerous ground by itself."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": []
+}

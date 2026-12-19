@@ -18462,6 +18462,17 @@ export class WorldScene {
   awayNow() { return this.awayForce || (typeof document !== 'undefined' && document.visibilityState === 'hidden'); }
   /** 239차: 자리를 비운 채(창을 내림 · 화면 꺼짐) 지옥 전투 필드(안전지대 밖)에 남아 있다 — 반격으로 싸움이 이어진다 */
   awayFight() { return this.awayNow() && !!this.zone.hell && !this.zone.interior && !this.dead && !this.passage && !this.safeSpot(); }
+  /** 240차: 창을 닫거나 내리는 순간 위험한 땅(화염길 · 용암길 · 가시밭 · 물가 · 기술 표식) 위면 가까운 안전한 칸으로 곧장 옮겨 선다 — 끊긴 뒤에는 서버가 몸을 맡는다 (서버는 땅의 위험을 모른다) */
+  awaySnapSafe(): boolean {
+    const p = this.player, h = this.zone.hell;
+    if (!h || this.zone.interior || this.dead || !p) return false;
+    const i = Math.floor(p.x), j = Math.floor(p.y), k = j * this.zone.W + i, bad = (h.deep?.[k] ?? 0) > 0 || this.terrainHz(p.x, p.y) > 0 || this.hazardAt(p.x, p.y);
+    if (!bad) return false;
+    const sp = this.safeTileNear(p.x, p.y, 12);
+    if (!sp) return false;
+    p.x = sp[0] + 0.5; p.y = sp[1] + 0.5; p.path = []; p.target = null; this.autoTgt = null;
+    return true;
+  }
   /** 239차: 위험한 땅에서 빠져나오는 동안(this.time까지)은 다시 쫓지 않는다 */
   private awayEscT = 0;
   /** 239차: 자리를 비운 동안 위험한 땅(화염길 · 용암길 · 가시밭 · 물가 · 깊은 물 · 곧 떨어질 기술 표식)에 서 있으면 가까운 안전한 칸으로 저절로 빠져나간다 */

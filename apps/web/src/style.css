@@ -1533,6 +1533,9 @@ body.opening-out #hud, body.opening-out .stance, body.opening-out .quick-slot, b
 .op-root.op-logo-out .op-title { letter-spacing: 0.24em; filter: drop-shadow(0 1px 0 rgba(128, 88, 24, 0)) drop-shadow(0 1.5px 0 rgba(66, 42, 10, 0)) drop-shadow(0 0 24px rgba(255, 214, 140, 0.75)) drop-shadow(0 5px 7px rgba(0, 0, 0, 0)) blur(7px); opacity: 0; }
 .op-root.op-logo-out .op-halo, .op-root.op-logo-out .op-rule { opacity: 0; transition: opacity 1.4s ease; }
 .op-root.op-logo-in .op-halo { animation: op-glint 4.5s ease-in-out 3.2s infinite alternate; }
+/* 240차: 걷힐 때는 반짝임을 멈추고 글자와 함께 (반짝임 애니메이션이 투명도를 붙잡아 원반만 뒤늦게 사라졌다) */
+.op-root.op-logo-in.op-logo-out .op-halo { animation: op-halo-out 1.3s ease forwards; }
+@keyframes op-halo-out { from { opacity: 0.85; } to { opacity: 0; } }
 @keyframes op-glint { from { opacity: 1; } to { opacity: 0.62; } }
 /* 68차: '눌러서 시작' — 로고가 다 떠오르고 조금 뒤, 숨 쉬듯 */
 .op-hint { position: absolute; left: 50%; bottom: calc(9vh + 16px); transform: translateX(-50%); margin: 0; color: #ead6aa; font-size: 13px; letter-spacing: 0.16em; text-indent: 0.16em; font-family: 'Noto Serif KR', 'Noto Serif Thai', 'Palatino Linotype', Georgia, serif; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 1.2s ease 2.4s; }

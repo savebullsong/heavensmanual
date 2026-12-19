@@ -323,8 +323,8 @@ function newLife(kind?: Arrival) {
   state.wallet = 0;
   delete state.nation; delete state.vat; // 98차: 국적은 새 생에 다시 정한다
   delete state.wallets; // 45차: 지난 생의 지갑(천국 돈 포함)은 남지 않는다
-  // 26차: 세계를 건너도 몸에 남는 물건(검은 마스크)은 새 생에도 그대로 · 100차 밀수품도
-  const cross = (k: string) => !!itemByKey(k)?.cross || !!itemByKey(k)?.smug;
+  // 26차: 세계를 건너도 몸에 남는 물건(검은 마스크)은 새 생에도 그대로 · 100차 밀수품도 — 240차: 지옥에서 싸 온 것만 (현실에서 싸 내려간 것은 이제 지옥의 물건)
+  const cross = (k: string) => !!itemByKey(k)?.cross || itemByKey(k)?.smug === 'hell';
   // 54차: 지난 생에 몸에 지녔던 것 몇 점을 기억해 둔다 (천국 쓰레기장 더미에서 가끔 다시 나온다)
   { const past = Object.values(state.equip ?? {}).filter((k): k is string => !!k && !itemByKey(k)?.cross).map((k) => k.replace(/^hv:/, '')).filter((k) => !!itemByKey(k) && !itemByKey(k)!.hell);
     if (past.length) state.pastItems = [...(state.pastItems ?? []), ...past].slice(-12); }
@@ -788,7 +788,8 @@ const bossDownNow = (f: number) => { const h = hellState(), g = h.gateUntil?.[f]
 /** 지금 가방(장착 포함)을 그 세계의 우주새에 봉인한다 */
 function seal(w: 'real' | 'hell') {
   // 25차: 세계를 건너도 몸에 남는 물건(검은 마스크)은 봉인하지 않는다 — 끼고 있던 그대로 따라온다 · 100차 밀수품도
-  const cross = (k: string) => !!itemByKey(k)?.cross || !!itemByKey(k)?.smug;
+  // 240차: 밀수품은 싸 온 세계를 떠날 때 한 번만 건너간다 — 건너간 뒤에는 그 세계의 물건 (다시 들고 나가지 못하고 그 세계의 우리에 남는다)
+  const cross = (k: string) => !!itemByKey(k)?.cross || itemByKey(k)?.smug === w;
   const keepBag: Record<string, number> = {}, keepEq: Partial<Record<Slot, string>> = {};
   for (const [k, n] of Object.entries(state.bag ?? {})) if (n > 0 && cross(k)) keepBag[k] = n;
   for (const [slot, k] of Object.entries(state.equip ?? {})) if (k && cross(k)) keepEq[slot as Slot] = k;
@@ -821,7 +822,7 @@ function seal(w: 'real' | 'hell') {
 /** 38차: 현실 물건은 지옥에서, 지옥 물건은 현실·천국에서 쓰지 못한다 (세계를 건너는 검은 마스크 · 일기장 · 관리자는 예외) */
 function worldOk(it: ItemDef | null | undefined): boolean {
   if (!it) return false;
-  if (it.smug) return realm() !== 'heaven' && !crusading(); // 100차 밀수품: 현실 · 지옥 어디서든 (천국 · 노을과의 정벌에서는 못 쓴다)
+  if (it.smug) return realm() !== 'heaven' && realm() !== it.smug && !crusading(); // 100차 밀수품 · 240차: 건너간 세계의 물건 — 싼 세계에서는 포장째라 못 쓴다 (천국 · 노을과의 정벌에서도)
   if (it.cross || it.use === 'diary') return true;
   // 45차: 천국의 물건은 천국에서만 — 노을과의 지옥 정벌 때는 천국의 무기·방어구만 든다 (회복품은 못 쓴다). 관리자도 예외 없음
   if (it.heaven) return realm() === 'heaven' || (crusading() && (it.cat === 'weapon' || it.cat === 'armor'));
@@ -1211,6 +1212,7 @@ async function boot() {
   const haltHidden = () => {
     net.setAway(true); // 134차: 창을 내린 기기는 방장을 넘긴다 (얼어 있는 동안 몹이 멈추지 않게)
     if (scene === 'world' && world) {
+      if (inHell()) world.awaySnapSafe(); // 240차: 위험한 땅이면 안전한 칸으로 옮겨 서고 나서 자리를 알린다 (끊긴 뒤엔 서버가 자동 사냥)
       world.haltForHide(); net.sendPosNow();
       // 212차 자리 비움도 맞는다: 그림이 멈춘 동안 이 기기가 굴리는 적도 1초마다 움직인다 (서버의 적은 서버가) · 2분 뒤 구역에서 나가면 멈춘다
       if (!hidPump) { world.awayBegin(); hidPump = window.setInterval(() => { if (document.visibilityState === 'hidden' && scene === 'world' && world && !awayDropped) world.hiddenStep(); }, 1000); }
@@ -5122,7 +5124,7 @@ async function bareTrial(): Promise<boolean> {
 // 로비에 들어서면 저절로 창구까지 걸어가 지옥에서 지닌 것을 모두 맡긴다 (세계를 건너는 물건 · 밀수품 · 노전은 남는다).
 // 다시 지옥으로 나가려면 창구에서 '장비 찾기'. 환생하면 맡긴 것은 유황새 우리로 (예전 seal('hell')과 같은 곳).
 type Booth = NonNullable<NonNullable<typeof state.hell>['booth']>;
-const crossKey = (k: string) => !!itemByKey(k)?.cross || !!itemByKey(k)?.smug;
+const crossKey = (k: string) => !!itemByKey(k)?.cross || itemByKey(k)?.smug === 'hell'; // 240차: 지옥에서 싼 밀수품만 환생 로비를 지나간다
 function boothHas(b: Booth | undefined = state.hell?.booth): boolean {
   return !!b && (Object.values(b.bag).some((n) => n > 0) || Object.values(b.equip).some(Boolean) || (b.ammo ?? 0) > 0 || (b.arrows ?? 0) > 0 || (b.rifle ?? 0) > 0 || Object.values(b.quiver ?? {}).some((n) => n > 0));
 }
@@ -9710,15 +9712,15 @@ function enhSellMul(n: number) { return n > 0 ? Math.min(4, 1 + 0.15 * n + 0.01 
 /** 밀수 포장 값: 파를로 1,000,000닢 · 간판 없는 사무실 ₩10,000,000 (= ฿250,000) — 한 번에 한 점 */
 const SMUG_HELL_FEE = 1_000_000, SMUG_REAL_FEE = 250_000;
 /** 밀수품을 건너간 세계에서 팔 때: 제 세계의 되팔 값을 이중환율제(239차)로 바꾼 값의 5분의 1 (세금 없이) */
-const SMUG_SELL_CUT = 5;
+// 240차: 장물 할인(다섯에 하나)은 걷었다 — 건너간 밀수품은 그 세계의 물건
 function smugSell(it: ItemDef): number {
   const r = realm();
   if (r === 'heaven') return 1 / wonRate(); // 천국에선 한 푼 — ₩1 (바트로 보면 ฿1)
   const base = gearSellBase(it);
   const here = r === 'hell' ? 'hell' : 'real';
   if (it.smug === here) return base;
-  // 239차 이중환율제: 지옥 물건은 노전 환매가(2만 닢 = 1달러) · 현실 물건은 노전 발행가(1달러 = 1닢)로 — 장물이라 다섯에 하나 · 타계자산세는 없다
-  return Math.max(1, Math.floor(here === 'real' ? usdToBaht(base / REDEEM_PER_USD) / SMUG_SELL_CUT : (bahtToUsd(base) * ISSUE_PER_USD) / SMUG_SELL_CUT));
+  // 239차 이중환율제 · 240차: 건너간 뒤에는 그 세계의 물건 — 되팔 값은 이중환율제로 바꾼 값 그대로 (장물 할인 · 세금 없음) · 지옥 물건의 값어치는 팔 때가 아니라 쓸 때 (센 무기 · 갑옷 · 화염방사기)
+  return Math.max(1, Math.floor(here === 'real' ? usdToBaht(base / REDEEM_PER_USD) : bahtToUsd(base) * ISSUE_PER_USD));
 }
 /** 밀수 포장할 수 있는 것: 그 세계의 물건 · 걸친 것 말고 남는 것 (화살 · 탄약 · 특별히 쓰는 물건 · 박살난 것 · 천국 · 세계를 건너는 것은 뺀다) */
 function smugCandidates(from: 'hell' | 'real'): ItemDef[] {

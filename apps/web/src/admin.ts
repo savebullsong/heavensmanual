@@ -117,7 +117,7 @@ const NAMES = new Proxy(NAMES0 as Record<PortraitSlot, { name: string; where: st
 void FULL_CHARS;
 const isLoad = (s: PortraitSlot) => (LOAD_SLOTS as readonly string[]).includes(s);
 
-type Tab = 'portraits' | 'fulls' | 'history' | 'backup' | 'sprites' | 'loading' | 'chars' | 'lines' | 'texts' | 'letters' | 'drops' | 'hunger' | 'ads' | 'legal' | 'net' | 'rentals'; // 200차 임대 상가 // 83차 광고판 · 88차 약관 · 117차 굶주림
+type Tab = 'portraits' | 'fulls' | 'history' | 'backup' | 'sprites' | 'loading' | 'chars' | 'lines' | 'texts' | 'textlog' | 'letters' | 'drops' | 'hunger' | 'ads' | 'legal' | 'net' | 'rentals'; // 200차 임대 상가 // 83차 광고판 · 88차 약관 · 117차 굶주림
 const isSprite = (s: PortraitSlot) => (SPRITE_SLOTS as readonly string[]).includes(s);
 
 /** 도트 칸의 지금 기본 그림 (게임이 구운 그림 그대로) */
@@ -228,13 +228,13 @@ async function loadOverrides() {
   }
 }
 
-async function showSlots(tab: Tab = location.hash === '#fulls' ? 'fulls' : location.hash === '#history' ? 'history' : location.hash === '#backup' ? 'backup' : location.hash === '#sprites' ? 'sprites' : location.hash === '#loading' ? 'loading' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#texts' ? 'texts' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : location.hash === '#hunger' ? 'hunger' : location.hash === '#ads' ? 'ads' : location.hash === '#legal' ? 'legal' : location.hash === '#net' ? 'net' : location.hash === '#rentals' ? 'rentals' : 'portraits') {
+async function showSlots(tab: Tab = location.hash === '#fulls' ? 'fulls' : location.hash === '#history' ? 'history' : location.hash === '#backup' ? 'backup' : location.hash === '#sprites' ? 'sprites' : location.hash === '#loading' ? 'loading' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#texts' ? 'texts' : location.hash === '#textlog' ? 'textlog' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : location.hash === '#hunger' ? 'hunger' : location.hash === '#ads' ? 'ads' : location.hash === '#legal' ? 'legal' : location.hash === '#net' ? 'net' : location.hash === '#rentals' ? 'rentals' : 'portraits') {
   await loadOverrides();
   void syncNpcNames(); // 123차: 어느 탭으로 열어도 한 번
   root.innerHTML = '';
   const head = h('header');
   const tabs = h('nav', 'tabs');
-  for (const [k, label] of [['portraits', '캐릭터 이미지 · 반신'], ['fulls', '주요 인물 · 전신'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['texts', '게임 텍스트 · 언어 비교'], ['letters', '편지·신고'], ['drops', '드랍 · 금리 · 환율'], ['hunger', '굶주림 · 탈수'], ['ads', '광고판'], ['legal', '약관 · 회사 정보'], ['net', '실시간 서버'], ['rentals', '임대 상가'], ['history', '업데이트 기록'], ['backup', '게임 백업']] as [Tab, string][]) {
+  for (const [k, label] of [['portraits', '캐릭터 이미지 · 반신'], ['fulls', '주요 인물 · 전신'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['texts', '게임 텍스트 · 언어 비교'], ['textlog', '텍스트 변경 기록'], ['letters', '편지·신고'], ['drops', '드랍 · 금리 · 환율'], ['hunger', '굶주림 · 탈수'], ['ads', '광고판'], ['legal', '약관 · 회사 정보'], ['net', '실시간 서버'], ['rentals', '임대 상가'], ['history', '업데이트 기록'], ['backup', '게임 백업']] as [Tab, string][]) {
     const b = h('button', k === tab ? 'tab on' : 'tab', label);
     b.onclick = () => { history.replaceState(null, '', `#${k}`); showSlots(k); };
     tabs.append(b);
@@ -256,6 +256,8 @@ async function showSlots(tab: Tab = location.hash === '#fulls' ? 'fulls' : locat
       ? '현실과 지옥의 몸은 접속한 1시간을 12시간처럼 삽니다. 끼니마다 가방의 음식 1개와 물(음료) 1개를 저절로 먹습니다 (비만 인간은 5개 · 5개). 음식이 없으면 체력 막대의 위쪽이 \'굶주림\'으로, 물이 없으면 \'탈수\'로 잠기고(처음 몫 → 그 뒤 단계마다 더), 피로 · 굶주림 · 탈수가 막대를 다 덮으면 죽습니다. 먹고 마시면 바로 풀립니다. 저장하면 10분 안에 모든 접속자에게 적용됩니다.'
       : tab === 'letters'
       ? '현실·천국의 종교시설과 지옥 속죄의 회당에서 영혼들이 쓴 편지입니다. 답을 적으면 그 사람의 \'보낸 편지\' 아래에 조용히 보일 뿐, 게임은 답이 온다고 알리지 않습니다. 참고용으로 읽고 지워도 됩니다.'
+      : tab === 'textlog'
+      ? '업데이트마다 새로 생기거나 고친 게임 글을 차수별로 모은 게시판입니다. 한 차수씩, 또는 아직 검토하지 않은 차수를 한 파일로 모아 내려받아 AI에게 검토를 맡기고, 고친 칸(ko_fix · th_fix · en_fix)이 채워진 파일을 보내 주시면 소스에 되돌려 적용합니다. 고친 글은 예전 글(old)도 함께 들어 있습니다.'
       : tab === 'texts'
       ? '게임 안의 모든 글(메뉴 · 알림 · 대사 · 물건 이름 · 설명)을 같은 열쇠끼리 한국어 · 태국어 · 영어 나란히 모은 표입니다. 내려받아 AI에게 검토 · 수정을 맡기고, 고친 칸(ko_fix · th_fix · en_fix)이 채워진 파일을 보내 주시면 소스에 되돌려 적용합니다. 자동 점검이 짚은 줄(issues)을 먼저 보게 됩니다.'
       : tab === 'lines'
@@ -285,6 +287,7 @@ async function showSlots(tab: Tab = location.hash === '#fulls' ? 'fulls' : locat
   if (tab === 'rentals') { root.appendChild(adminRentals()); return; } // 200차
   if (tab === 'lines') { root.appendChild(linesCard()); return; }
   if (tab === 'texts') { root.appendChild(textsCard()); return; } // 239차
+  if (tab === 'textlog') { root.appendChild(textLogCard()); return; } // 240차
   if (tab === 'history') { root.appendChild(adminHistory()); return; }
   if (tab === 'backup') { root.appendChild(adminBackup()); return; }
   const grid = h('div', tab === 'sprites' ? 'grid dots' : tab === 'loading' ? 'grid loads' : 'grid');
@@ -327,6 +330,53 @@ function textsCard() {
     btn('엑셀 · 시트용 CSV', false, () => dl('\ufeff' + textsCsv(rows), `heavensmanual-texts-${day}.csv`, 'text/csv;charset=utf-8'));
     btn(`문제 있는 줄만 JSON (${bad.length})`, false, () => dl(textsJson(bad), `heavensmanual-texts-issues-${day}.json`, 'application/json;charset=utf-8'));
     sum.textContent = [...kinds].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}: ${n}`).join('\n') + '\n\n— 앞부분 —\n' + rows.slice(0, 12).map((r) => `${r.id}\n  ko ${r.ko}\n  th ${r.th}\n  en ${r.en}`).join('\n');
+  })();
+  return card;
+}
+
+/** 240차 텍스트 변경 기록 게시판: 차수마다 새 글 · 고친 글 · 지운 글 (tools/i18n-log.ts 가 남긴 src/textlog/*.json) — 검토했다고 표시해 두면 '모아 받기'에서 빠진다 */
+const TEXT_LOGS = import.meta.glob('./textlog/*.json', { import: 'default' });
+const LOG_SEEN = 'hm.admin.textlog.seen';
+type LogRow = { id: string; kind: string; ko: string; th: string; en: string; old?: unknown; issues?: string[] };
+type LogFile = { round: number; made: string; counts: { added: number; changed: number; removed: number }; guide: string[]; rows: LogRow[]; removed: string[] };
+function textLogCard() {
+  const card = h('section', 'card hist');
+  card.append(h('h2', '', '텍스트 변경 기록'));
+  const st = h('p', 'status', '불러오는 중…'), all = h('div', 'actions'), list = h('div', 'hist-list');
+  card.append(st, all, list);
+  const seenGet = (): number[] => { try { return JSON.parse(localStorage.getItem(LOG_SEEN) ?? '[]'); } catch { return []; } };
+  const seenSet = (v: number[]) => { try { localStorage.setItem(LOG_SEEN, JSON.stringify(v)); } catch { /* 무시 */ } };
+  const dl = (obj: unknown, name: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json;charset=utf-8' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  void (async () => {
+    const logs: LogFile[] = [];
+    for (const load of Object.values(TEXT_LOGS)) { try { logs.push((await load()) as LogFile); } catch { /* 무시 */ } }
+    logs.sort((a, b) => b.round - a.round);
+    const draw = () => {
+      const seen = new Set(seenGet()), todo = logs.filter((l) => !seen.has(l.round));
+      st.textContent = logs.length ? `기록 ${logs.length}개 · 검토 안 한 차수 ${todo.length}개` : '아직 기록이 없습니다.';
+      all.innerHTML = '';
+      if (todo.length) {
+        const b = h('button', 'primary', `검토 안 한 ${todo.length}개 차수를 한 파일로`);
+        b.onclick = () => { // 같은 글이 여러 차수에 있으면 가장 새 차수의 것으로 하나만
+          const by = new Map<string, LogRow & { round: number }>();
+          for (const l of [...todo].sort((a, b2) => a.round - b2.round)) for (const r of l.rows) by.set(r.id, { ...r, round: l.round });
+          dl({ game: "Heaven's Manual", rounds: todo.map((l) => l.round).sort((a, b2) => a - b2), made: new Date().toISOString(), guide: todo[0].guide, count: by.size, rows: [...by.values()] }, `heavensmanual-textlog-${todo.map((l) => l.round).sort((a, b2) => a - b2).join('-')}.json`);
+        };
+        all.append(b);
+      }
+      list.innerHTML = '';
+      for (const l of logs) {
+        const row = h('div', 'hist-item'), done = seen.has(l.round);
+        row.append(h('b', '', `${l.round}차`), h('span', '', ` ${l.made.slice(0, 10)} · 새 글 ${l.counts.added} · 고친 글 ${l.counts.changed} · 지운 글 ${l.counts.removed}${done ? ' · 검토함' : ''}`));
+        const get = h('button', '', '내려받기'); get.onclick = () => dl(l, `heavensmanual-textlog-${l.round}.json`);
+        const mark = h('button', '', done ? '검토 안 함으로' : '검토함으로'); mark.onclick = () => { const v = new Set(seenGet()); if (done) v.delete(l.round); else v.add(l.round); seenSet([...v]); draw(); };
+        row.append(get, mark);
+        const peek = h('pre', 'lines-preview'); peek.textContent = l.rows.slice(0, 6).map((r) => `${r.kind === 'added' ? '+' : '~'} ${r.id}\n  ko ${r.ko}\n  th ${r.th}\n  en ${r.en}`).join('\n') + (l.rows.length > 6 ? `\n… 모두 ${l.rows.length}줄` : '');
+        row.append(peek);
+        list.append(row);
+      }
+    };
+    draw();
   })();
   return card;
 }
@@ -649,7 +699,7 @@ function adminDrops() {
       });
     }
     card.append(h('h3', '', '지옥 — 층마다'));
-    card.append(h('p', 'hint', '적은 숫자가 곧 괴물 한 마리당 실제 확률입니다. 비운 칸은 흐린 글씨의 그 층 기본값을 씁니다 (기본 5% · 10% · 1.2%를 그 층 악마의 체력 몫에 맞춰 조금 올리거나 내린 값). 사나운 악마는 노전 × 2.2, 무리 우두머리는 노전 × 4에 물건 2개 · 파편 25%가 더 붙습니다.'));
+    card.append(h('p', 'hint', '적은 숫자가 곧 괴물 한 마리당 실제 확률입니다. 비운 칸은 흐린 글씨의 그 층 기본값을 씁니다 (기본 3% · 6% · 1.2%를 그 층 악마의 체력 몫에 맞춰 조금 올리거나 내린 값). 사나운 악마는 노전 × 2.2, 무리 우두머리는 노전 × 4에 물건 2개 · 파편 25%가 더 붙습니다.'));
     for (let f = 1; f <= OPEN_FLOORS; f++) {
       const fd: FD = drops.floors?.[String(f)] ?? {};
       const det = h('details', 'floor'); if (f === 1) det.open = true;
