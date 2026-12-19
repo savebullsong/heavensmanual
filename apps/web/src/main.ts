@@ -10,7 +10,7 @@ import { X231 } from './i231.ts'; // 231차 주먹
 import { XBL2, BL_AB_ODDS } from './ledger232.ts'; // 232차 해외 배송
 import { X237, type CapWhy } from './i237.ts'; // 237차 자동 회복과 체력의 끝
 import { X238, faithHeadName } from './i238.ts';
-import { issuePlan, redeemPlan, windowSum, bahtToUsd, usdToBaht, kOut, taxOn, ISSUE_PER_USD, K_IN_USD, TEMPO_USD, TEMPO_COST, TEMPO_FEE, CYCLE12_MS, FAITH_SEND_CAP_USD, SEND_TAX_TO_FAITH } from './xch238.ts'; // 238차 이중환율제 // 238차 육격 · 신앙 · 병 · 카르마 · 이중환율제 …
+import { issuePlan, redeemPlan, windowSum, bahtToUsd, usdToBaht, kOut, taxOn, ISSUE_PER_USD, REDEEM_PER_USD, K_IN_USD, TEMPO_USD, TEMPO_COST, TEMPO_FEE, CYCLE12_MS, FAITH_SEND_CAP_USD, SEND_TAX_TO_FAITH } from './xch238.ts'; // 238차 이중환율제 // 238차 육격 · 신앙 · 병 · 카르마 · 이중환율제 …
 import { rollBodyStats, faithOf, faithCum, FAITH_MAX, FAITH_PRAY, FAITH_READ, FAITH_SERVE, SICK_CUT, DYING_CUT, cutStats, SICK_MS, OVERWORK_SHIFTS, COLD_CATCH, HEAT_LOAD_SEC, HEAT_CATCH, FIST_REAL, FIST_STR, BLADE_HUMAN } from './body238.ts';
 import { X236, BL_LIST_P, BL_LIST_ON_SEC, BL_LIST_STALE_MS, BL_LIST_EVERY_MS, BL_LIST_RETRY_MS, BL_IGN_DUES, BL_DUES_MUL, BL_DUES_ON_SEC, BL_DUES_TAKE, BL_DUES_BEAT, BL_DUES_BACK_SEC, BL_DUES_SLAP, BL_AB_X, BL_AB_BASE, BL_NUM } from './ledger236.ts'; // 236차 일감 목록 · 회비 · 수금원
 import { X232 } from './i232.ts'; // 232차 가방 나누기
@@ -1217,7 +1217,7 @@ async function boot() {
       const safe = world.safeSpot();
       state.lastExit = { at: Date.now(), unsafe: !safe, combat: !safe && world.inCombat };
       save(state);
-      if (!awayTimer) awayTimer = window.setTimeout(() => { awayTimer = 0; if (document.visibilityState === 'hidden' && scene === 'world' && world && !world.zone.interior && !huntMode238()) { awayDropped = true; net.leaveZone(); } }, 120_000); // 238차: 권속과 지옥 전투 필드에 서 있으면 구역에서 나가지 않는다 (권속 자동 사냥)
+      if (!awayTimer) awayTimer = window.setTimeout(() => { awayTimer = 0; if (document.visibilityState === 'hidden' && scene === 'world' && world && !world.zone.interior && !huntMode238()) { awayDropped = true; net.leaveZone(); } }, 120_000); // 238차 · 239차: 지옥 전투 필드에 서 있으면(혼자여도) 구역에서 나가지 않는다 — 반격으로 싸움이 이어진다
     }
   };
   document.addEventListener('visibilitychange', () => {
@@ -8565,9 +8565,7 @@ function jobShiftDone(at = Date.now()) {
 /** 238차 권속 자동 사냥: 지옥 전투 필드(안전지대 밖)에 살아 있는 권속과 함께 있다 — 창을 내리거나 화면이 꺼져도 구역에 남아
  *  권속은 설정대로 싸우고 나는 반격만 한다 (위험한 땅 · 환경 피해에는 대응하지 않는다) */
 function huntMode238(): boolean {
-  if (!world || scene !== 'world' || !inHell() || world.zone.interior || world.isDead || world.safeSpot() || !state.mercOut) return false;
-  const m = world.mercWalker();
-  return !!m && m.down <= 0 && !m.sprite.destroyed;
+  return !!world && scene === 'world' && inHell() && !world.zone.interior && !world.isDead && !world.safeSpot(); // 239차: 권속이 없어도 (혼자 남아 반격으로 싸운다)
 }
 /** 238차: 지옥 전투 필드로 나서면 윤회력 하루에 한 번 — 안전지대에서만 끌 수 있다 */
 function safeQuitNote238() {
@@ -9711,7 +9709,7 @@ function enhSellMul(n: number) { return n > 0 ? Math.min(4, 1 + 0.15 * n + 0.01 
 // ───────────────────────── 100차 밀수 (지옥 1층 파를로 · 도시마다 간판 없는 사무실) ─────────────────────────
 /** 밀수 포장 값: 파를로 1,000,000닢 · 간판 없는 사무실 ₩10,000,000 (= ฿250,000) — 한 번에 한 점 */
 const SMUG_HELL_FEE = 1_000_000, SMUG_REAL_FEE = 250_000;
-/** 밀수품을 건너간 세계에서 팔 때: 제 세계의 되팔 값을 환율대로 바꾼 값의 5분의 1 (현실 → 지옥은 '지옥 갈 때' 값, 지옥 → 현실은 '환생할 때' 값) */
+/** 밀수품을 건너간 세계에서 팔 때: 제 세계의 되팔 값을 이중환율제(239차)로 바꾼 값의 5분의 1 (세금 없이) */
 const SMUG_SELL_CUT = 5;
 function smugSell(it: ItemDef): number {
   const r = realm();
@@ -9719,8 +9717,8 @@ function smugSell(it: ItemDef): number {
   const base = gearSellBase(it);
   const here = r === 'hell' ? 'hell' : 'real';
   if (it.smug === here) return base;
-  const x = xchCfg();
-  return Math.max(1, Math.floor(here === 'real' ? (base * x.bahtPerObol) / SMUG_SELL_CUT : base / x.cashPerObol / SMUG_SELL_CUT));
+  // 239차 이중환율제: 지옥 물건은 노전 환매가(2만 닢 = 1달러) · 현실 물건은 노전 발행가(1달러 = 1닢)로 — 장물이라 다섯에 하나 · 타계자산세는 없다
+  return Math.max(1, Math.floor(here === 'real' ? usdToBaht(base / REDEEM_PER_USD) / SMUG_SELL_CUT : (bahtToUsd(base) * ISSUE_PER_USD) / SMUG_SELL_CUT));
 }
 /** 밀수 포장할 수 있는 것: 그 세계의 물건 · 걸친 것 말고 남는 것 (화살 · 탄약 · 특별히 쓰는 물건 · 박살난 것 · 천국 · 세계를 건너는 것은 뺀다) */
 function smugCandidates(from: 'hell' | 'real'): ItemDef[] {

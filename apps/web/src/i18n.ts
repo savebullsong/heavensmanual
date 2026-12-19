@@ -468,3 +468,6 @@ export function t(): Dict {
 export function dictFor(l: Lang): Dict {
   return (merged[l] ??= Object.assign({}, dict[l], extra[l], more16[l], more98[l], more100[l], more101[l], more113[l], more114[l], more116[l], more118[l], more145[l]) as Dict);
 }
+
+/** 239차 텍스트 내려받기(관리자): 이 파일 안의 기본 사전도 함께 모은다 */
+export const textSources = { dict, extra };

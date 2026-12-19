@@ -9875,7 +9875,7 @@ export class WorldScene {
     const p = this.player;
     c.visible = p.sprite.visible && !this.dead && !this.working?.on;
     const [px, py] = iso(p.x, p.y), low = p.still === 'doze' ? 22 : p.still === 'lotus' ? 17 : p.still === 'sit' ? 9 : 0;
-    if (this.myTagText) this.myTagText.resolution = this.pxScale().dz;
+    if (this.myTagText) { const dz = this.pxScale().dz; if (this.myTagText.resolution !== dz) this.myTagText.resolution = dz; } // 239차: 같은 값이면 건드리지 않는다 (프레임마다 글자를 다시 그리던 것)
     this.pxSnap(c, px, Math.round(py + this.stairDrop(p.x, p.y) - this.stairRise(p.x, p.y) - (49 - low) * bk(p)) - 2); // 남의 이름과 같은 자리 — 체력 막대 바로 위
   }
   private updateStiffMark() {
@@ -18095,7 +18095,8 @@ export class WorldScene {
       this.hit(from, p, dmg, crit, (['fist', 'blunt', 'blade', 'gun'].includes(kind) ? kind : 'fist') as sfx.HitKind);
       if (fx === 'slow') p.slowT = Math.max(p.slowT ?? 0, 1.2); // 49차: 창·채찍에 묶였다
       // 공격 태세가 '적대'나 '모두'면 바로 반격
-      if (!p.target && this.stance !== 'talk' && !this.working?.on && !this.noHands() && this.autoCounter && !this.awayNow() && !this.fleeing() && this.counterNear(from)) { p.target = from; this.autoTgt = from; this.autoAt = [p.x, p.y]; } // 228차 후속: 자동 반격 설정 · 달아나는 중 · 닿는 거리를 지킨다
+      if (!p.target && this.stance !== 'talk' && !this.working?.on && !this.noHands() && this.autoCounter && !this.awayNow() && !this.fleeing() && this.counterNear(from)) { p.target = from; this.autoTgt = from; this.autoAt = [p.x, p.y]; }
+      else if (!p.target && this.awayFight() && this.autoCounter && !this.noHands() && this.time >= this.awayEscT && from.down <= 0) { p.target = from; this.autoTgt = null; p.repathT = 0; } // 239차: 자리를 비운 채 지옥 전투 필드에 남았다 — 반격은 계속 · 멀리서 쏜 자도 쫓아간다 // 228차 후속: 자동 반격 설정 · 달아나는 중 · 닿는 거리를 지킨다
     } else {
       p.hp -= dmg;
       p.hurtT = 0.18;
@@ -18459,6 +18460,21 @@ export class WorldScene {
   private awayLog = { n: 0, c: 0, dmg: 0, stolen: 0 };
   /** 창을 내렸다(자리 비움) — 이 기기의 화면이 보이지 않는다 */
   awayNow() { return this.awayForce || (typeof document !== 'undefined' && document.visibilityState === 'hidden'); }
+  /** 239차: 자리를 비운 채(창을 내림 · 화면 꺼짐) 지옥 전투 필드(안전지대 밖)에 남아 있다 — 반격으로 싸움이 이어진다 */
+  awayFight() { return this.awayNow() && !!this.zone.hell && !this.zone.interior && !this.dead && !this.passage && !this.safeSpot(); }
+  /** 239차: 위험한 땅에서 빠져나오는 동안(this.time까지)은 다시 쫓지 않는다 */
+  private awayEscT = 0;
+  /** 239차: 자리를 비운 동안 위험한 땅(화염길 · 용암길 · 가시밭 · 물가 · 깊은 물 · 곧 떨어질 기술 표식)에 서 있으면 가까운 안전한 칸으로 저절로 빠져나간다 */
+  private awayEscape(p: Walker, kind: number) {
+    if (!this.awayNow() || this.dead) return;
+    if (!kind && !this.hazardAt(p.x, p.y)) return;
+    if (p.path.length && this.time < this.awayEscT) return; // 이미 빠져나가는 중
+    const sp = this.safeTileNear(p.x, p.y, 10);
+    if (!sp) return;
+    const path = findPath(this.zone, Math.floor(p.x), Math.floor(p.y), sp[0], sp[1], undefined, 40);
+    if (!path) return;
+    p.target = null; this.autoTgt = null; p.path = path; this.awayEscT = this.time + 4;
+  }
   /** 213차: 앱이 얼어 있던 동안을 뒤늦게 셈하는 중 — 화면은 보이지만 그동안의 일이라 무방비로 맞는다 */
   private awayForce = false;
   /** 잠든 몸: 조는 중(서서 꾸벅 · 주저앉아 · 앉은 채) · 현실의 노숙(누워 잔다). 지옥의 덮고 쉬기는 깨어 있다 */
@@ -19843,6 +19859,7 @@ export class WorldScene {
   private counterNear(w: Walker) { return Math.hypot(w.x - this.player.x, w.y - this.player.y) <= this.myReach() + AUTO_PAD; }
   /** 자동 반격: 싸우는 상대가 없을 때 나를 친 자에게 — 제자리에서 */
   private autoHit(from: Walker) {
+    if (this.awayFight() && this.autoCounter && !this.player.target && this.time >= this.awayEscT && from.down <= 0) { this.player.target = from; this.autoTgt = null; this.player.repathT = 0; return; } // 239차
     if (!this.autoCounter || this.player.target || this.awayNow() || this.fleeing() || !this.counterNear(from)) return;
     this.attack(from);
     if (this.player.target === from) { this.autoTgt = from; this.autoAt = [this.player.x, this.player.y]; }
@@ -22336,6 +22353,7 @@ export class WorldScene {
       const a = i + Math.floor(Math.random() * 15) - 7, b = j + Math.floor(Math.random() * 15) - 7, v = a >= 0 && b >= 0 && a < ZW && b < this.zone.H ? h.hazard?.[b * ZW + a] ?? 0 : 0;
       if (v === 1 || v === 2) { const [sx, sy] = iso(a + Math.random(), b + Math.random()); for (let n = 0; n < 3; n++) this.sparks.push({ x: sx, y: sy, vx: (Math.random() - 0.5) * 24, vy: -70 - Math.random() * 50, t: 0.35 + Math.random() * 0.25, col: Math.random() < 0.5 ? 0xffb02a : v === 2 && th === 'market' ? 0xff3a2a : 0xff6a1a }); }
     }
+    this.awayEscape(p, kind); // 239차: 자리를 비운 사이 위험한 땅이면 저절로 빠져나간다
     if (!kind || this.hooks.shielded?.()) { this.drownT = 0; this.hzAcc = 0; return; } // 71차: 로고 동안 무적
     const L = t();
     if (!this.hzSaid.has(kind)) {

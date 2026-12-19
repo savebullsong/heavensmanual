@@ -117,7 +117,7 @@ const NAMES = new Proxy(NAMES0 as Record<PortraitSlot, { name: string; where: st
 void FULL_CHARS;
 const isLoad = (s: PortraitSlot) => (LOAD_SLOTS as readonly string[]).includes(s);
 
-type Tab = 'portraits' | 'fulls' | 'history' | 'backup' | 'sprites' | 'loading' | 'chars' | 'lines' | 'letters' | 'drops' | 'hunger' | 'ads' | 'legal' | 'net' | 'rentals'; // 200차 임대 상가 // 83차 광고판 · 88차 약관 · 117차 굶주림
+type Tab = 'portraits' | 'fulls' | 'history' | 'backup' | 'sprites' | 'loading' | 'chars' | 'lines' | 'texts' | 'letters' | 'drops' | 'hunger' | 'ads' | 'legal' | 'net' | 'rentals'; // 200차 임대 상가 // 83차 광고판 · 88차 약관 · 117차 굶주림
 const isSprite = (s: PortraitSlot) => (SPRITE_SLOTS as readonly string[]).includes(s);
 
 /** 도트 칸의 지금 기본 그림 (게임이 구운 그림 그대로) */
@@ -228,13 +228,13 @@ async function loadOverrides() {
   }
 }
 
-async function showSlots(tab: Tab = location.hash === '#fulls' ? 'fulls' : location.hash === '#history' ? 'history' : location.hash === '#backup' ? 'backup' : location.hash === '#sprites' ? 'sprites' : location.hash === '#loading' ? 'loading' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : location.hash === '#hunger' ? 'hunger' : location.hash === '#ads' ? 'ads' : location.hash === '#legal' ? 'legal' : location.hash === '#net' ? 'net' : location.hash === '#rentals' ? 'rentals' : 'portraits') {
+async function showSlots(tab: Tab = location.hash === '#fulls' ? 'fulls' : location.hash === '#history' ? 'history' : location.hash === '#backup' ? 'backup' : location.hash === '#sprites' ? 'sprites' : location.hash === '#loading' ? 'loading' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#texts' ? 'texts' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : location.hash === '#hunger' ? 'hunger' : location.hash === '#ads' ? 'ads' : location.hash === '#legal' ? 'legal' : location.hash === '#net' ? 'net' : location.hash === '#rentals' ? 'rentals' : 'portraits') {
   await loadOverrides();
   void syncNpcNames(); // 123차: 어느 탭으로 열어도 한 번
   root.innerHTML = '';
   const head = h('header');
   const tabs = h('nav', 'tabs');
-  for (const [k, label] of [['portraits', '캐릭터 이미지 · 반신'], ['fulls', '주요 인물 · 전신'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['letters', '편지·신고'], ['drops', '드랍 · 금리 · 환율'], ['hunger', '굶주림 · 탈수'], ['ads', '광고판'], ['legal', '약관 · 회사 정보'], ['net', '실시간 서버'], ['rentals', '임대 상가'], ['history', '업데이트 기록'], ['backup', '게임 백업']] as [Tab, string][]) {
+  for (const [k, label] of [['portraits', '캐릭터 이미지 · 반신'], ['fulls', '주요 인물 · 전신'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['texts', '게임 텍스트 · 언어 비교'], ['letters', '편지·신고'], ['drops', '드랍 · 금리 · 환율'], ['hunger', '굶주림 · 탈수'], ['ads', '광고판'], ['legal', '약관 · 회사 정보'], ['net', '실시간 서버'], ['rentals', '임대 상가'], ['history', '업데이트 기록'], ['backup', '게임 백업']] as [Tab, string][]) {
     const b = h('button', k === tab ? 'tab on' : 'tab', label);
     b.onclick = () => { history.replaceState(null, '', `#${k}`); showSlots(k); };
     tabs.append(b);
@@ -256,6 +256,8 @@ async function showSlots(tab: Tab = location.hash === '#fulls' ? 'fulls' : locat
       ? '현실과 지옥의 몸은 접속한 1시간을 12시간처럼 삽니다. 끼니마다 가방의 음식 1개와 물(음료) 1개를 저절로 먹습니다 (비만 인간은 5개 · 5개). 음식이 없으면 체력 막대의 위쪽이 \'굶주림\'으로, 물이 없으면 \'탈수\'로 잠기고(처음 몫 → 그 뒤 단계마다 더), 피로 · 굶주림 · 탈수가 막대를 다 덮으면 죽습니다. 먹고 마시면 바로 풀립니다. 저장하면 10분 안에 모든 접속자에게 적용됩니다.'
       : tab === 'letters'
       ? '현실·천국의 종교시설과 지옥 속죄의 회당에서 영혼들이 쓴 편지입니다. 답을 적으면 그 사람의 \'보낸 편지\' 아래에 조용히 보일 뿐, 게임은 답이 온다고 알리지 않습니다. 참고용으로 읽고 지워도 됩니다.'
+      : tab === 'texts'
+      ? '게임 안의 모든 글(메뉴 · 알림 · 대사 · 물건 이름 · 설명)을 같은 열쇠끼리 한국어 · 태국어 · 영어 나란히 모은 표입니다. 내려받아 AI에게 검토 · 수정을 맡기고, 고친 칸(ko_fix · th_fix · en_fix)이 채워진 파일을 보내 주시면 소스에 되돌려 적용합니다. 자동 점검이 짚은 줄(issues)을 먼저 보게 됩니다.'
       : tab === 'lines'
       ? '게임 안의 말을 인물·악마별로 모은 글 파일입니다. 내려받을 때마다 지금 판의 글을 새로 모읍니다 (인물의 말이 바뀌면 파일도 바뀝니다). 고친 파일을 보내 주시면 그대로 반영합니다.'
       : tab === 'chars'
@@ -282,6 +284,7 @@ async function showSlots(tab: Tab = location.hash === '#fulls' ? 'fulls' : locat
   if (tab === 'net') { root.appendChild(adminNet()); return; }
   if (tab === 'rentals') { root.appendChild(adminRentals()); return; } // 200차
   if (tab === 'lines') { root.appendChild(linesCard()); return; }
+  if (tab === 'texts') { root.appendChild(textsCard()); return; } // 239차
   if (tab === 'history') { root.appendChild(adminHistory()); return; }
   if (tab === 'backup') { root.appendChild(adminBackup()); return; }
   const grid = h('div', tab === 'sprites' ? 'grid dots' : tab === 'loading' ? 'grid loads' : 'grid');
@@ -293,6 +296,39 @@ async function showSlots(tab: Tab = location.hash === '#fulls' ? 'fulls' : locat
     grid.appendChild(isSprite(slot) ? dotCard(slot) : slotCard(slot));
   }
   root.appendChild(grid);
+}
+
+/** 239차: 게임 텍스트 전부를 언어별로 나란히 — CSV(엑셀 · 스프레드시트) · JSON(AI에게 지시문과 함께) · 문제 있는 줄만도 */
+const TEXT_MODS = import.meta.glob(['./i*.ts', './abouttext.ts', './legaltext.ts', './ledger231.ts', './ledger232.ts', './ledger236.ts', './traits.ts', './names.ts', './nation.ts', './jobs.ts', './lobby123.ts', './hire.ts', './hell.ts', './archery.ts', './feather173.ts', './heavenworld.ts', './home.ts', './dialogbook.ts']);
+function textsCard() {
+  const card = h('section', 'card chars');
+  card.append(h('h2', '', '게임 텍스트 내려받기 (한국어 · 태국어 · 영어 나란히)'));
+  const st = h('p', 'status', '글을 모으는 중…');
+  const row = h('div', 'actions');
+  const sum = h('pre', 'lines-preview');
+  card.append(st, row, sum);
+  void (async () => {
+    const { collectTexts, textsCsv, textsJson } = await import('./textbook.ts');
+    const mods: Record<string, unknown> = {};
+    for (const [p, load] of Object.entries(TEXT_MODS)) { if (p.endsWith('/textbook.ts') || p.endsWith('/textfiles.ts')) continue; try { mods[p] = await load(); } catch { /* 읽지 못한 파일은 건너뛴다 */ } }
+    const rows = collectTexts(mods), bad = rows.filter((r) => r.issues.length);
+    const kinds = new Map<string, number>();
+    for (const r of bad) for (const i of r.issues) { const k = i.replace(/ ko:.*$/, '').replace(/\(.*\)$/, ''); kinds.set(k, (kinds.get(k) ?? 0) + 1); }
+    st.textContent = `모두 ${rows.length.toLocaleString('en-US')}줄 · 자동 점검이 짚은 줄 ${bad.length.toLocaleString('en-US')}줄 (파일 ${Object.keys(mods).length}개)`;
+    const day = new Date().toISOString().slice(0, 10);
+    const dl = (text: string, name: string, type: string) => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type }));
+      a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    };
+    const btn = (label: string, primary: boolean, go: () => void) => { const b = h('button', primary ? 'primary' : '', label); b.onclick = go; row.append(b); };
+    btn('AI 검토용 JSON (지시문 포함)', true, () => dl(textsJson(rows), `heavensmanual-texts-${day}.json`, 'application/json;charset=utf-8'));
+    btn('엑셀 · 시트용 CSV', false, () => dl('\ufeff' + textsCsv(rows), `heavensmanual-texts-${day}.csv`, 'text/csv;charset=utf-8'));
+    btn(`문제 있는 줄만 JSON (${bad.length})`, false, () => dl(textsJson(bad), `heavensmanual-texts-issues-${day}.json`, 'application/json;charset=utf-8'));
+    sum.textContent = [...kinds].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}: ${n}`).join('\n') + '\n\n— 앞부분 —\n' + rows.slice(0, 12).map((r) => `${r.id}\n  ko ${r.ko}\n  th ${r.th}\n  en ${r.en}`).join('\n');
+  })();
+  return card;
 }
 
 /** 42차: 대화문 내려받기 (언어 하나씩 또는 셋을 나란히) */
