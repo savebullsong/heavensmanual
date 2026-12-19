@@ -1633,6 +1633,18 @@ function loadFx(title: string) {
   const covered = loadingShow(title);
   return { covered, done() { void loadingHide(); } };
 }
+/** 246차: 휴식(마사지 · 치료) — 글 없이 화면이 잠깐 어두워졌다 밝아진다 (잠은 따로 수면 메시지). 덮인 뒤에 효과를 낸다 */
+function quickCut(line = '', fx?: () => void) {
+  const el = document.createElement('div');
+  el.className = 'sleep-cover quick'; // 어둡게 (천국에서도)
+  const p = document.createElement('p'); p.textContent = line; el.appendChild(p);
+  document.body.appendChild(el);
+  requestAnimationFrame(() => { el.classList.add('show'); p.classList.add('on'); });
+  setTimeout(() => {
+    try { fx?.(); } catch (e) { console.warn(e); }
+    setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 320); }, 650);
+  }, 280);
+}
 /** 세계를 건너는 장면: 지옥은 붉은 어둠 속으로 떨어지고, 천국은 흰 빛 속으로 떠오른다 */
 function worldFade(kind: 'hell' | 'heaven' | 'roof', long: boolean, text?: string) {
   const el = document.createElement('div');
@@ -4336,11 +4348,15 @@ function clerkTalk(skipBoss = false, skipBl = false) {
     const ob = street?.zone.buildings[info.from.b], dp = ob ? deptOf(ob) : 'general', X = X126[lang()];
     if (dp === 'vet') { npcSay(staff, X.vetNo); return; }
     const X8 = X158[lang()];
+    const cutA = opts.length; // 246차: 치료는 아주 짧은 장면과 함께
     if ((state.inj ?? 0) > 0 && (dp === 'hospital' || dp === 'general')) opts.push({ label: X8.treatInj.replace('{p}', moneyText(INJ_PRICE)), act: () => { if (pay(INJ_PRICE)) { delete state.inj; save(state); lockTick(); healFull(); toast(X8.treatInjDone, 'good'); } } }); // 158차 떨어져 다친 몸 (종합병원 · 의원)
     if (state.ill216 && (dp === 'hospital' || dp === 'general')) { const Z6 = X216[lang()]; opts.push({ label: Z6.treatIll.replace('{p}', moneyText(ILL_PRICE)), act: () => { if (pay(ILL_PRICE)) { feverCure(true); healFull(); toast(Z6.treatIllDone, 'good'); } } }); } // 216차 열병 (병원 · 의원)
     { const sk = state.sick238; if (sk && Date.now() < sk.until && (dp === 'hospital' || dp === 'general')) { const Y = X238[lang()], nm = Y.sickName[sk.k]; opts.push({ label: `${nm} · ${moneyText(ILL_PRICE)}`, act: () => { if (pay(ILL_PRICE)) { if (sk.k === 'over') { state.fatigue = Math.min(state.fatigue ?? 0, 0.3); state.overShifts = 0; } sickEnd(true); healFull(); toast(Y.sickCure.replace('{name}이(가)', nm + iGa(nm)).replace('{name}', nm), 'good'); } } }); } } // 238차 감기 · 더위먹음 · 과로도 병원에서
+    const cutB = opts.length;
     if (dp === 'hospital' || dp === 'general') { const sp = itemByKey('stimpill'), Z1 = X211[lang()], price = Math.round((sp?.price ?? 60) * 1.4); if (sp) opts.push({ label: Z1.clinicStim.replace('{p}', moneyText(price)), act: () => { if (pay(price)) { addToBag(sp); save(state); renderQuick(); toast(Z1.clinicStimDone, 'good'); } } }); } // 211차: 각성제는 약국 · 병원에서
+    const cutC = opts.length;
     for (const tr of TREATS[dp]) opts.push({ label: X.treatBtn.replace('{t}', X.treat[tr.key]).replace('{p}', moneyText(tr.price)).replace('{f}', String(tr.fat)), act: () => { if (pay(tr.price)) { const f0 = state.fatigue ?? 0; fatigueDown(tr.fat); healFull(); fatReport(f0, X.treatDone[tr.key]); diagnose(tr.key, info.name); } } }); // 156차: 받은 진료 + 실제로 풀린 몫 · 158차 검진이면 의사가 결과를 말한다
+    for (const o of [...opts.slice(cutA, cutB), ...opts.slice(cutC)]) { const a = o.act; o.act = () => { const w0 = state.wallet ?? 0; a(); if ((state.wallet ?? 0) < w0) quickCut(); }; }
     opts.push({ label: L.giftBtn, act: () => openDonate('clinic', info.name) }); // 114차
   } else if (info.kind === 'gym' || info.kind === 'dojo') {
     // 45차: 헬스장 · 도장 — 한 번 값을 내면 한 시간 운동. 1분마다 영혼 경험치 1 (하루 세 시간까지 · 아주 조금씩)
@@ -4349,7 +4365,7 @@ function clerkTalk(skipBoss = false, skipBl = false) {
     if (info.kind === 'dojo') opts.push({ label: L.sparBtn.replace('{p}', moneyText(SPAR_FEE)), act: () => startSpar() }); // 54차 관장과 맨손 대련
   } else if (info.kind === 'massage') {
     // 21차: 마사지 — 체력을 가득 채우고 넘치게 (최대 체력의 40%만큼 더, 맞으면 먼저 깎이고 10분에 걸쳐 빠진다)
-    opts.push({ label: L.massageBtn, act: () => { if (pay(250)) { const f0 = state.fatigue ?? 0; fatigueDown(7); healFull(); world?.addOverHp(Math.round(maxHp() * 0.4)); toast(L.massaged, 'good'); setTimeout(() => fatReport(f0, X156[lang()].massageLead), 900); } } }); // 126차: 누적 피로 −7%
+    opts.push({ label: L.massageBtn, act: () => { if (pay(250)) quickCut('', () => { const f0 = state.fatigue ?? 0; fatigueDown(7); healFull(); world?.addOverHp(Math.round(maxHp() * 0.4)); toast(L.massaged, 'good'); setTimeout(() => fatReport(f0, X156[lang()].massageLead), 900); }); } }); // 246차: 아주 짧은 장면 // 126차: 누적 피로 −7%
   } else if (info.kind === 'salon') {
     opts.push({ label: L.haircutBtn, act: () => {
       if (!state.look || !pay(300)) return;

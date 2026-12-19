@@ -55,6 +55,7 @@ import { X158, ROOF_SIGN } from './i158.ts';
 import { X162, type FrRole, type X162Line } from './i162.ts';
 import { X246 } from './i246.ts'; // 246차
 import { XBOND } from './i246b.ts';
+import { X246C } from './i246c.ts';
 import { X230, DX_NATIVE, DX_GANGS, type DxRole, type DxGang } from './i230.ts'; // 230차 두바이
 import { X231 } from './i231.ts'; // 231차
 import { XBL, BL_ROLES, BL_HIT_HP } from './ledger231.ts'; // 231차 검은 장부회
@@ -10165,7 +10166,14 @@ export class WorldScene {
         for (const [i, j] of seats) { const a = this.makeWalker(this.npcLook('angel'), i, j, 'angel'); a.x = i + 0.5; a.y = j + 0.42; a.still = 'sit'; this.giveWings(still(a, 'ne', 'hspace', L.spaceTitle), 0xf4efe4); }
       } else if (info.kind === 'hbath') {
         if (c) { this.giveWings(c, 0xf6f2e6); c.mut = 'hbathatt'; c.title = L.bathTitle; c.job = 'hbathatt'; }
-        seats.forEach(([i, j], k) => { if (k % 2 && Math.random() < 0.5) return; const sw = this.makeWalker(this.congregantLook(), i, j, 'soul'); sw.x = i + 0.5; sw.y = j + 0.3; sw.still = 'sit'; still(sw, 'ne', 'hbather', L.batherTitle); });
+        // 246차: 탕 가에 쭈그려 앉은 '몸 담근 영혼' 대신 — 수영복 차림으로 목욕탕 안을 거니는 영혼들 (탕 속의 머리들은 그대로)
+        for (let k = 0; k < 5; k++) {
+          const s0 = randomWalkTileNear(this.zone, Math.floor(this.zone.W / 2), this.zone.H - 4, 7, ['walk']);
+          if (!s0) continue;
+          const a = this.makeWalker(this.swimLook(k % 2 ? 'm' : 'f'), s0[0], s0[1], 'passer');
+          a.wait = 1 + Math.random() * 4; a.speed = 0.45; a.patrol = [2, 8, this.zone.W - 3, this.zone.H - 2]; a.maxHp = a.hp = 99999; a.mut = 'hbather'; a.title = X246C[lang()].bathGuest;
+          this.walkers.push(a);
+        }
       } else if (c) { this.giveWings(c, 0xf6f2e6); c.mut = 'hwcatt'; c.title = L.wcTitle; c.job = 'hwcatt'; c.speed = 0.5; c.wait = 3; c.patrol = [3, 4, this.zone.W - 3, this.zone.H - 2]; }
       seats.length = 0;
       this.dealLines();
@@ -10174,6 +10182,12 @@ export class WorldScene {
     if (info.kind === 'skyfort') {
       const X = X228[lang()], c = this.clerkW;
       if (c) { this.prioDress = true; this.dress(c, MAGWI_LOOK, 'bow', [MAGWI_BOW]); this.prioDress = false; this.giveWings(c, 0xf8f4ec); c.magwi = true; c.title = X.magwiTitle; c.dir = 'sw'; }
+      { // 246차: 양궁장 표지 — 문에 들어서면 바로 보이게 접수대 위에 떠 있다
+        const sg = new Text({ text: X246C[lang()].archSign, style: { fontFamily: 'system-ui, sans-serif', fontSize: 14, fontWeight: '800', fill: '#fff4c8', stroke: { color: '#2f4f8f', width: 4, join: 'round' } } });
+        const [sx, sy] = iso(16.5, this.zone.H - 5.5);
+        sg.anchor.set(0.5, 1); sg.position.set(Math.round(sx), Math.round(sy) - 118); sg.zIndex = 1e7 - 2;
+        this.objects.addChild(sg);
+      }
       [2, 5, 8, 11].forEach((a, k) => {
         if (!walkable(this.zone, a, 7)) return;
         // 228차 후속: 궁수 천사들도 마귀와 같은 천궁대 갑주 — 남청 · 은빛으로 (상아 · 금의 마귀가 한눈에 우두머리) · 머리 빛은 저마다
@@ -25640,8 +25654,7 @@ export class WorldScene {
         if (found === -1) { fx = this.zone.door.i + 0.5; fy = this.zone.door.j; }
         else if (found === -4) {
           fx = this.heavenStair!.i + 0.5; fy = this.heavenStair!.j - 0.6;
-          const hc = this.zone.heavenGen ? heavenMeta()?.ctr : undefined, cb = hc !== undefined ? this.zone.buildings[hc] : null;
-          place(cb ? this.nameOf(cb) ?? t().cloudStair : t().cloudStair, cb ? t().shipCtrSub : t().cloudStairSub);
+          place(this.zone.heavenGen ? t().shipBase : t().cloudStair, t().cloudStairSub); // 246차: 발사대 앞 = 우주선 기지 (관제실 이름이 뜨던 것)
         }
         else if (found === -5 || found === -6) {
           const which = found === -5 ? 'mine' : 'twins', hd = this.hutDoorOf(which)!;

@@ -180,11 +180,37 @@ export function drawShoreChunk(i0: number, j0: number): { canvas: HTMLCanvasElem
   // 3) 잔교: 바다 위 나무 널빤지와 말뚝
   const pj1 = shoreLine(PIER.i0) + 1;
   if (i0 < PIER.i1 + 1 && i1 > PIER.i0 - 1 && j0 < pj1 + 1 && j1 > PIER.j0 - 1) {
+    // 246차: 입체감 — 물 위 그림자 · 물속으로 내려가는 네모 말뚝(두 면) · 널빤지 사이 틈과 끝의 밝은 모서리 · 오른쪽(+i) 옆면과 앞면의 두께
+    //   (예전엔 바닥에 붙인 평평한 띠 + 앞면 한 장이라 종이를 깔아 둔 것처럼 보였다)
+    const DK = 4, TH2 = 5; // 갑판 높이 · 두께(물 아래로 1px)
+    poly([P(PIER.i0 + 0.2, PIER.j0, 0), P(PIER.i1 + 0.45, PIER.j0, 0), P(PIER.i1 + 0.45, pj1 + 0.35, 0), P(PIER.i0 + 0.2, pj1 + 0.35, 0)], '#141018', 0.32);
+    const post = (pi: number, pj: number, top: number) => {
+      const r2 = 0.09;
+      poly([P(pi - r2, pj + r2, top), P(pi + r2, pj + r2, top), P(pi + r2, pj + r2, -9), P(pi - r2, pj + r2, -9)], '#3a2c22');
+      poly([P(pi + r2, pj - r2, top), P(pi + r2, pj + r2, top), P(pi + r2, pj + r2, -9), P(pi + r2, pj - r2, -9)], '#2a2018');
+      poly([P(pi - r2, pj - r2, top), P(pi + r2, pj - r2, top), P(pi + r2, pj + r2, top), P(pi - r2, pj + r2, top)], '#5a4636');
+      const [wx, wy] = P(pi, pj + r2, -1); g.strokeStyle = 'rgba(220,224,228,0.45)'; g.lineWidth = 1; g.beginPath(); g.ellipse(wx, wy, 5, 2, 0, 0, Math.PI * 2); g.stroke(); // 말뚝을 감는 물결
+    };
+    for (let j = PIER.j0 + 1; j < pj1; j += 2) { post(PIER.i0 + 0.1, j, DK - 1); post(PIER.i1 - 0.1, j, DK - 1); }
     for (let j = PIER.j0; j < pj1; j++) for (let i = PIER.i0; i < PIER.i1; i++) {
-      for (let s2 = 0; s2 < 3; s2++) poly([P(i, j + s2 / 3, 4), P(i + 1, j + s2 / 3, 4), P(i + 1, j + (s2 + 0.9) / 3, 4), P(i, j + (s2 + 0.9) / 3, 4)], hsh(i * 3 + s2, j) < 0.5 ? '#6a5442' : '#5e4a3a');
+      for (let s2 = 0; s2 < 3; s2++) {
+        const y0 = j + s2 / 3, y1b = j + (s2 + 0.86) / 3, wv = (hsh(i * 3 + s2, j * 7) - 0.5) * 0.06; // 널빤지마다 길이가 살짝 다르다
+        poly([P(i - wv, y0, DK), P(i + 1 + wv, y0, DK), P(i + 1 + wv, y1b, DK), P(i - wv, y1b, DK)], hsh(i * 3 + s2, j) < 0.5 ? '#6e5644' : '#62503e');
+        poly([P(i - wv, y0, DK), P(i + 1 + wv, y0, DK), P(i + 1 + wv, y0 + 0.03, DK), P(i - wv, y0 + 0.03, DK)], '#8a7058', 0.7); // 널 윗모서리 빛
+        poly([P(i - wv, y1b, DK), P(i + 1 + wv, y1b, DK), P(i + 1 + wv, j + (s2 + 1) / 3, DK), P(i - wv, j + (s2 + 1) / 3, DK)], '#241a14'); // 널 사이 틈
+        if (hsh(i * 5 + s2, j * 3) < 0.3) { const [nx, ny] = P(i + 0.15, y0 + 0.14, DK); g.fillStyle = '#2a201a'; g.fillRect(Math.round(nx), Math.round(ny), 1, 1); const [mx, my] = P(i + 0.85, y0 + 0.14, DK); g.fillRect(Math.round(mx), Math.round(my), 1, 1); } // 못 자국
+      }
     }
-    for (let j = PIER.j0; j < pj1; j += 2) for (const i of [PIER.i0, PIER.i1]) { const [x, y] = P(i, j, 4); g.fillStyle = '#3a2e24'; g.fillRect(Math.round(x) - 1, Math.round(y), 3, 12); }
-    poly([P(PIER.i0, pj1, 4), P(PIER.i1, pj1, 4), P(PIER.i1, pj1, 0), P(PIER.i0, pj1, 0)], '#4a3a2e');
+    // 오른쪽 옆면 (+i) · 앞면 (+j): 갑판 두께 + 젖은 아랫단
+    { const z0 = DK - TH2;
+      poly([P(PIER.i1, PIER.j0, DK), P(PIER.i1, pj1, DK), P(PIER.i1, pj1, z0), P(PIER.i1, PIER.j0, z0)], '#3a2c22');
+      poly([P(PIER.i1, PIER.j0, z0 + 1.5), P(PIER.i1, pj1, z0 + 1.5), P(PIER.i1, pj1, z0), P(PIER.i1, PIER.j0, z0)], '#1e1814');
+      poly([P(PIER.i0, pj1, DK), P(PIER.i1, pj1, DK), P(PIER.i1, pj1, z0), P(PIER.i0, pj1, z0)], '#4a3a2e');
+      poly([P(PIER.i0, pj1, z0 + 1.5), P(PIER.i1, pj1, z0 + 1.5), P(PIER.i1, pj1, z0), P(PIER.i0, pj1, z0)], '#2a201a');
+      g.strokeStyle = 'rgba(150,124,96,0.8)'; g.lineWidth = 1; g.beginPath();
+      { const a1 = P(PIER.i1, PIER.j0, DK), b1 = P(PIER.i1, pj1, DK), c1 = P(PIER.i0, pj1, DK); g.moveTo(a1[0], a1[1]); g.lineTo(b1[0], b1[1]); g.lineTo(c1[0], c1[1]); } g.stroke(); }
+    // 끝의 키 큰 계선주 둘 (갑판 위로 솟는다)
+    post(PIER.i0 + 0.12, pj1 - 0.15, DK + 9); post(PIER.i1 - 0.12, pj1 - 0.15, DK + 9);
   }
   // 4) 수평선 안개: 물가에서 멀어질수록(j가 작을수록) 하늘빛 안개에 녹는다 — 칸 좌표로 칠해 이음매가 없다
   if (j0 < 2) {

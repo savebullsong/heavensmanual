@@ -456,7 +456,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(1, 4, 1, 6, 48, 'bowrack', 1);
       F(2, y1, 2, 1, 18, 'arrowbin'); F(9, y1, 2, 1, 18, 'arrowbin', 1);
       F(16, 2, 1, 1, 34, 'atarget', 21); F(20, 2, 1, 1, 34, 'atarget', 22);
-      F(17, y1 - 4, 4, 1, 26, 'counter', 4); clerk = { i: 19, j: y1 - 3 }; counter = { i: 19, j: y1 - 1 }; // 228차 후속: 마귀가 접수대 앞에 선다 (뒤에 서면 접수대에 가려 날개만 보였다)
+      F(14, y1 - 4, 4, 1, 26, 'counter', 4); clerk = { i: 16, j: y1 - 3 }; counter = { i: 16, j: y1 - 1 }; // 246차: 접수대를 문 가까이 (폰 화면에선 오른쪽 끝 마귀 · 양궁장이 화면 밖이라 안 보였다) // 228차 후속: 마귀가 접수대 앞에 선다 (뒤에 서면 접수대에 가려 날개만 보였다)
       F(x1, 4, 1, 1, 30, 'plant'); F(14, y1, 1, 1, 30, 'plant');
       break;
     case 'hbath':

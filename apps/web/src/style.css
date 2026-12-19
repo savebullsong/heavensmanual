@@ -787,6 +787,7 @@ canvas[data-hd] { image-rendering: auto !important; }
 .sleep-cover.hell { background: radial-gradient(ellipse at 50% 60%, #2a0c0a 0%, #0c0606 70%); }
 .sleep-cover.hell p { color: #d8b8a8; }
 .sleep-cover.show p.on { opacity: 1; } /* 59차: 줄마다 스며들었다 사라진다 */
+.sleep-cover.quick, .sleep-cover.quick p { transition-duration: 0.26s; } /* 246차: 마사지 · 치료 · 숙박은 아주 짧게 */
 /* 47차 무게 */
 .load-chip { position: fixed; z-index: 16; left: 0; top: 0; transform: translate(-50%, 0); padding: 0; margin: 0; border: 0; background: none; box-shadow: none; font-size: 10px; line-height: 1; font-weight: 800; letter-spacing: -0.2px; white-space: nowrap; color: #ff4d3d; text-shadow: 0 0 2px #120806, 0 1px 1px #120806, 0 0 4px rgba(0, 0, 0, 0.8); cursor: pointer; font-family: inherit; pointer-events: auto; } /* 210차: 짐 넘침은 테두리 없는 작은 붉은 글씨 — 소지품 그림 바로 위 (체력 막대 쪽에 겹치던 칩) */
 .load-chip.crawl { color: #ff2a1a; animation: load-blink 1.2s ease-in-out infinite; }

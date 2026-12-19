@@ -222,7 +222,7 @@ export function heavenZone(): Zone {
   const ship = { i: 203, j: 45 }; // 90차: 깃발 곁으로
   const ctr = buildings.length;
   buildings.push({ i0: 186, j0: 47, w: 9, d: 8, h: 150, cat: 'shipctr' as Building['cat'], sign: 'left', color: '#ffffff', pois: [P('shipctr', '천국 우주센터', 'ศูนย์อวกาศสวรรค์', 'Heaven Space Center')] });
-  const base = { i: 190, j: 55 };
+  const base = { i: 203, j: 48 }; // 246차: 환생 로비(테라스)로 가는 자리를 우주센터 문 앞(관제실 이름이 뜨는데 로비로 가던 것) → 우주선 발사대 앞으로
   for (let a2 = -1; a2 <= 1; a2++) for (let b2 = -1; b2 <= 1; b2++) prop(ship.i + a2, ship.j + b2, 'fblock'); // 우주선 밑은 지나가지 못한다
   prop(200, 48, 'fueltank'); prop(206, 48, 'fueltank', 1); prop(199, 43, 'fueltank'); prop(184, 66, 'radar'); prop(188, 70, 'radar');
   for (let k = 0; k < 5; k++) { prop(199 + k * 2, 50, 'padlight'); prop(198, 41 + k * 2, 'padlight'); }
@@ -1455,28 +1455,90 @@ export function heavenProp(kind: string, v: number, o = 0): PropPic {
     });
     // ── 52차: 광장의 천사상 · 꽃밭 · 우주센터 마당 · 쓰레기장의 쓰레기차 · 집게 굴삭기 · 낱개 쓰레기 ──
     case 'angelstatue': return pic(255, 357, 128, 299, (_R, g) => {
+      // 246차 리모델링: 대리석 세 단 받침(금 띠 · 날개 문장 부조 · 명판) 위, 겹겹이 깃이 난 날개를 활짝 편 천사 — 주름진 옷자락 · 금 허리띠 ·
+      //   한 손은 가슴에, 한 손은 별을 높이 든다 · 머리 위 금 고리 · 빛은 왼쪽 위에서 (예전엔 막대 몸에 부채 날개)
       g.scale(1.7, 1.7);
-      E(g, 75, 176, 62, 22, 'rgba(0,0,0,0.12)');
-      const oct = (cy: number, rx: number, ry: number, hgt: number, top: string, side: string) => {
+      E(g, 75, 177, 64, 22, 'rgba(0,0,0,0.13)');
+      const oct = (cy: number, rx: number, ry: number, hgt: number, top: string, side: string, side2: string) => {
         const pts: [number, number][] = []; for (let q = 0; q < 8; q++) { const a = (q / 8) * Math.PI * 2 + Math.PI / 8; pts.push([75 + Math.cos(a) * rx, cy + Math.sin(a) * ry]); }
-        g.fillStyle = side; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const [x, y] of pts) g.lineTo(x, y); for (const [x, y] of pts.slice().reverse()) g.lineTo(x, y - hgt); g.closePath(); g.fill();
-        g.fillStyle = side; g.fillRect(75 - rx, cy - hgt, rx * 2, hgt);
+        const sg = g.createLinearGradient(75 - rx, 0, 75 + rx, 0); sg.addColorStop(0, side); sg.addColorStop(1, side2);
+        g.fillStyle = sg; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const [x, y] of pts) g.lineTo(x, y); for (const [x, y] of pts.slice().reverse()) g.lineTo(x, y - hgt); g.closePath(); g.fill();
+        g.fillRect(75 - rx, cy - hgt, rx * 2, hgt);
         g.fillStyle = top; g.beginPath(); pts.forEach(([x, y], n) => (n ? g.lineTo(x, y - hgt) : g.moveTo(x, y - hgt))); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 0.8; g.beginPath(); pts.slice(2, 7).forEach(([x, y], n) => (n ? g.lineTo(x, y - hgt) : g.moveTo(x, y - hgt))); g.stroke();
       };
-      oct(172, 58, 22, 8, '#fbf9f4', '#ddd5c6'); oct(164, 46, 17, 8, '#f6f2ea', '#d4ccbc'); oct(156, 22, 9, 30, '#fbf8f0', '#e6e0d4');
-      g.fillStyle = '#e0b84e'; g.fillRect(53, 122, 44, 3); g.fillRect(53, 148, 44, 2);
-      // 날개 (뒤) — 깃털 줄
-      for (const s of [-1, 1]) for (let q = 0; q < 7; q++) { g.fillStyle = q % 2 ? '#f4f0e8' : '#ffffff'; g.beginPath(); g.moveTo(75 + s * 6, 70); g.quadraticCurveTo(75 + s * (26 + q * 5), 38 - q * 4, 75 + s * (34 + q * 4), 44 + q * 9); g.lineTo(75 + s * (24 + q * 3), 58 + q * 7); g.closePath(); g.fill(); }
-      g.strokeStyle = 'rgba(150,140,120,0.45)'; g.lineWidth = 0.8; for (const s of [-1, 1]) for (let q = 0; q < 6; q++) { g.beginPath(); g.moveTo(75 + s * 8, 70); g.quadraticCurveTo(75 + s * (22 + q * 5), 46 - q * 3, 75 + s * (30 + q * 4), 52 + q * 9); g.stroke(); }
-      // 몸 (옷자락) · 머리 · 들어 올린 팔과 별
-      g.fillStyle = '#f2eee6'; g.beginPath(); g.moveTo(66, 122); g.quadraticCurveTo(68, 92, 71, 70); g.lineTo(79, 70); g.quadraticCurveTo(82, 92, 84, 122); g.closePath(); g.fill();
-      g.fillStyle = '#e4ded2'; g.beginPath(); g.moveTo(75, 76); g.quadraticCurveTo(77, 100, 80, 122); g.lineTo(84, 122); g.quadraticCurveTo(82, 96, 79, 72); g.closePath(); g.fill();
-      for (let q = 0; q < 4; q++) { g.strokeStyle = 'rgba(140,130,110,0.35)'; g.beginPath(); g.moveTo(69 + q * 3, 84); g.lineTo(68 + q * 4, 121); g.stroke(); }
-      g.fillStyle = '#f6f2ea'; g.beginPath(); g.arc(75, 63, 6.5, 0, Math.PI * 2); g.fill(); g.fillStyle = '#e8e2d6'; g.beginPath(); g.arc(77, 64, 5, -0.6, 1.6); g.fill();
-      g.strokeStyle = '#e8c24e'; g.lineWidth = 1.6; g.beginPath(); g.ellipse(75, 54, 7, 2.2, 0, 0, Math.PI * 2); g.stroke();
-      g.strokeStyle = '#efe9dd'; g.lineWidth = 4; g.beginPath(); g.moveTo(79, 74); g.lineTo(88, 50); g.lineTo(90, 34); g.stroke();
-      g.fillStyle = '#f2d27a'; g.beginPath(); for (let q = 0; q < 10; q++) { const a = (q / 10) * Math.PI * 2 - Math.PI / 2, rr = q % 2 ? 3 : 7; g.lineTo(90 + Math.cos(a) * rr, 27 + Math.sin(a) * rr); } g.closePath(); g.fill();
-      const gl = g.createRadialGradient(90, 27, 1, 90, 27, 18); gl.addColorStop(0, 'rgba(255,246,200,0.8)'); gl.addColorStop(1, 'rgba(255,240,180,0)'); g.fillStyle = gl; g.beginPath(); g.arc(90, 27, 18, 0, Math.PI * 2); g.fill();
+      oct(173, 60, 22, 7, '#fbf9f4', '#e6dfd0', '#c8bfae');
+      g.fillStyle = '#d8b450'; g.fillRect(15, 166, 120, 1.6);
+      oct(165, 48, 17, 7, '#f8f5ee', '#e2dacb', '#c4baa8');
+      // 기둥 받침: 네모진 몸 · 위아래 금 띠 · 앞면 명판과 날개 부조
+      { const top = 121, bot = 158;
+        const pg = g.createLinearGradient(52, 0, 98, 0); pg.addColorStop(0, '#fbf8f1'); pg.addColorStop(0.55, '#ebe5d8'); pg.addColorStop(1, '#cfc6b4');
+        g.fillStyle = pg; g.beginPath(); g.moveTo(54, top + 4); g.lineTo(96, top + 4); g.lineTo(96, bot); g.lineTo(54, bot); g.closePath(); g.fill();
+        E(g, 75, top + 4, 21, 6, '#fbf9f4'); E(g, 75, top + 3, 19, 5, '#f4efe4');
+        for (const y of [top + 9, bot - 4]) { const gg = g.createLinearGradient(54, 0, 96, 0); gg.addColorStop(0, '#f2d27a'); gg.addColorStop(0.6, '#d8b048'); gg.addColorStop(1, '#a8842c'); g.fillStyle = gg; g.fillRect(54, y, 42, 2.6); }
+        g.fillStyle = 'rgba(120,110,90,0.18)'; g.fillRect(60, top + 15, 30, 21); g.fillStyle = '#f6f2e8'; g.fillRect(61, top + 16, 28, 19);
+        // 날개 문장 (금)
+        g.fillStyle = '#d8b450'; for (const sd of [-1, 1]) for (let q = 0; q < 4; q++) { g.beginPath(); g.ellipse(75 + sd * (4 + q * 2.6), top + 24 - q * 1.2, 3.2 - q * 0.4, 1.3, sd * (0.5 + q * 0.12), 0, Math.PI * 2); g.fill(); }
+        g.beginPath(); g.arc(75, top + 25, 2, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#c9a23e'; g.fillRect(66, top + 30, 18, 1.2); g.fillRect(68, top + 32.5, 14, 1);
+        g.fillStyle = 'rgba(0,0,0,0.08)'; g.fillRect(90, top + 4, 6, bot - top - 4); }
+      // 날개 — 첫째 깃(길고 뾰족) · 둘째 깃 · 덮깃(짧고 둥근) 세 겹, 날개뼈를 따라 바깥 아래로
+      const feather = (x: number, y: number, ang: number, len: number, wid: number, col: string) => {
+        const dx = Math.cos(ang), dy = Math.sin(ang), px = -dy, py = dx, tx = x + dx * len, ty = y + dy * len;
+        g.fillStyle = col; g.beginPath(); g.moveTo(x, y);
+        g.quadraticCurveTo(x + dx * len * 0.55 + px * wid, y + dy * len * 0.55 + py * wid, tx, ty);
+        g.quadraticCurveTo(x + dx * len * 0.5 - px * wid * 0.55, y + dy * len * 0.5 - py * wid * 0.55, x, y); g.fill();
+        g.strokeStyle = 'rgba(118,124,146,0.34)'; g.lineWidth = 0.55; g.stroke();
+        g.strokeStyle = 'rgba(160,160,170,0.2)'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + dx * len * 0.85, y + dy * len * 0.85); g.stroke();
+      };
+      const bone = (sd: number, t2: number): [number, number] => { const u = 1 - t2; return [u * u * (75 + sd * 7) + 2 * u * t2 * (75 + sd * 28) + t2 * t2 * (75 + sd * 61), u * u * 76 + 2 * u * t2 * 28 + t2 * t2 * 18]; };
+      for (const sd of [-1, 1]) {
+        const shade = sd > 0; // 오른쪽 날개는 빛을 등져 조금 어둡게
+        for (let q = 0; q <= 9; q++) { const t2 = 0.52 + q * 0.053, [x, y] = bone(sd, t2); feather(x, y, Math.PI / 2 - sd * (0.32 + t2 * 0.62), 48 - q * 2.2, 6, q % 2 ? (shade ? '#e6e3dc' : '#f4f2ec') : (shade ? '#eeebe4' : '#ffffff')); }
+        for (let q = 0; q <= 9; q++) { const t2 = 0.08 + q * 0.05, [x, y] = bone(sd, t2); feather(x, y, Math.PI / 2 - sd * (0.08 + t2 * 0.45), 35 + q * 0.9, 6.6, q % 2 ? (shade ? '#e8e4dc' : '#f6f3ec') : (shade ? '#f0ece4' : '#fffdf8')); }
+        for (let q = 0; q <= 13; q++) { const t2 = 0.02 + q * 0.065, [x, y] = bone(sd, t2); feather(x, y + 1, Math.PI / 2 - sd * (0.15 + t2 * 0.55), 15 + (q % 3) * 2, 5.4, shade ? '#f2efe8' : '#ffffff'); }
+        for (let q = 0; q <= 12; q++) { const t2 = 0.04 + q * 0.07, [x, y] = bone(sd, t2); E(g, x, y + 2, 3.6, 2.2, shade ? '#f4f1ea' : '#ffffff'); }
+        g.strokeStyle = shade ? 'rgba(190,186,176,0.9)' : 'rgba(255,255,255,0.95)'; g.lineWidth = 2.2; g.beginPath();
+        for (let k = 0; k <= 12; k++) { const [x, y] = bone(sd, k / 12); if (k) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
+        g.strokeStyle = 'rgba(216,180,80,0.55)'; g.lineWidth = 0.7; g.beginPath(); for (let k = 0; k <= 12; k++) { const [x, y] = bone(sd, k / 12); if (k) g.lineTo(x, y - 1.2); else g.moveTo(x, y - 1.2); } g.stroke();
+      }
+      // 옷자락: 어깨에서 흘러내려 발치에서 퍼진다 · 왼쪽이 밝다 · 주름 · 금 허리띠 · 밑단 물결
+      { const rg = g.createLinearGradient(60, 0, 90, 0); rg.addColorStop(0, '#fdfbf6'); rg.addColorStop(0.5, '#eee8dc'); rg.addColorStop(1, '#cdc4b2');
+        g.fillStyle = rg; g.beginPath(); g.moveTo(71, 75); g.quadraticCurveTo(66, 77, 66.5, 82); g.quadraticCurveTo(68, 96, 69, 99); g.quadraticCurveTo(63, 110, 60, 123);
+        for (let k = 0; k <= 6; k++) g.quadraticCurveTo(60 + k * 4.8 + 2.4, 126 + (k % 2 ? 1.5 : -0.5), 60 + (k + 1) * 4.8 - 0.4, 123.5);
+        g.quadraticCurveTo(87, 110, 81, 99); g.quadraticCurveTo(83, 92, 83.5, 82); g.quadraticCurveTo(84, 77, 79, 75); g.closePath(); g.fill();
+        for (const [x0, x1, c2] of [[71, 64, 'rgba(140,128,104,0.32)'], [74, 70, 'rgba(140,128,104,0.3)'], [77, 77, 'rgba(140,128,104,0.34)'], [80, 84, 'rgba(120,110,90,0.4)'], [72.5, 67, 'rgba(255,255,255,0.8)'], [75.5, 74, 'rgba(255,255,255,0.7)']] as [number, number, string][]) {
+          g.strokeStyle = c2; g.lineWidth = 0.9; g.beginPath(); g.moveTo(x0, 100); g.bezierCurveTo(x0 + (x1 - x0) * 0.3, 108, x1 - 1, 115, x1, 123); g.stroke(); }
+        g.strokeStyle = 'rgba(140,128,104,0.3)'; g.lineWidth = 0.8; for (const x of [70.5, 74, 78]) { g.beginPath(); g.moveTo(x, 80); g.quadraticCurveTo(x + 1, 90, x + 0.5, 97); g.stroke(); }
+        const bg = g.createLinearGradient(68, 0, 82, 0); bg.addColorStop(0, '#f6da84'); bg.addColorStop(1, '#b08a2c'); g.fillStyle = bg; g.beginPath(); g.moveTo(68.5, 97); g.quadraticCurveTo(75, 99.5, 81.5, 97); g.lineTo(81.5, 99.6); g.quadraticCurveTo(75, 102, 68.5, 99.6); g.closePath(); g.fill();
+        g.fillStyle = '#c9a23e'; g.beginPath(); g.moveTo(77, 100); g.quadraticCurveTo(79, 108, 77.5, 114); g.lineTo(79.5, 114); g.quadraticCurveTo(81, 107, 79, 100); g.closePath(); g.fill(); // 늘어진 띠 끝
+      }
+      // 가슴에 얹은 왼손 (소매가 드리운다)
+      g.fillStyle = '#f1ece2'; g.beginPath(); g.moveTo(67, 80); g.quadraticCurveTo(65, 88, 69, 93); g.quadraticCurveTo(73, 92, 75, 88); g.quadraticCurveTo(71, 86, 70, 80); g.closePath(); g.fill();
+      E(g, 75, 87.5, 2.6, 2, '#f8f4ec');
+      // 별을 든 오른팔
+      g.strokeStyle = '#e2dbcd'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(81, 80); g.quadraticCurveTo(88, 66, 90, 48); g.stroke();
+      g.strokeStyle = '#f6f2ea'; g.lineWidth = 3; g.beginPath(); g.moveTo(80.5, 80); g.quadraticCurveTo(87, 66, 89.2, 48); g.stroke(); g.lineCap = 'butt';
+      g.fillStyle = '#efe9dd'; g.beginPath(); g.moveTo(80, 76); g.quadraticCurveTo(87, 78, 87, 86); g.quadraticCurveTo(83, 84, 80, 82); g.closePath(); g.fill(); // 소매
+      E(g, 90, 46, 2.6, 2.4, '#f8f4ec');
+      // 얼굴 · 머리 (뒤로 묶은 물결 머리) · 목
+      g.fillStyle = '#ebe5d9'; g.fillRect(73.2, 70, 3.6, 6);
+      E(g, 75, 64, 6.2, 7, '#f6f2ea'); g.fillStyle = '#e2dbcd'; g.beginPath(); g.ellipse(76.5, 65, 4.4, 6, 0.2, -0.9, 1.9); g.fill();
+      g.fillStyle = '#efe9dc'; for (const [x, y, r2] of [[70, 60, 3.4], [72, 56.5, 3.6], [76, 55.5, 3.8], [79.6, 58, 3.2], [81, 62, 2.8], [80.5, 67, 2.6], [70.2, 65, 2.4]] as [number, number, number][]) { g.beginPath(); g.arc(x, y, r2, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = '#d8d0c0'; for (const [x, y] of [[80.4, 62.5], [79.4, 67.5], [77, 56.5]] as [number, number][]) { g.beginPath(); g.arc(x, y, 1.3, 0, Math.PI * 2); g.fill(); }
+      E(g, 73, 64.5, 3.4, 4.2, '#faf7f0'); g.fillStyle = 'rgba(150,140,120,0.55)'; g.fillRect(71.3, 63.6, 1.6, 0.6); g.fillRect(74.2, 63.6, 1.4, 0.6); // 감은 눈
+      // 금 고리 (뒤쪽 반 → 앞쪽 반)
+      { const hg = g.createRadialGradient(75, 52, 1, 75, 52, 16); hg.addColorStop(0, 'rgba(255,240,180,0.55)'); hg.addColorStop(1, 'rgba(255,240,180,0)'); g.fillStyle = hg; g.beginPath(); g.arc(75, 52, 16, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#b8902e'; g.lineWidth = 2.2; g.beginPath(); g.ellipse(75, 50.5, 9, 2.8, 0, Math.PI, Math.PI * 2); g.stroke();
+        g.strokeStyle = '#f2d27a'; g.lineWidth = 2.2; g.beginPath(); g.ellipse(75, 50.5, 9, 2.8, 0, 0, Math.PI); g.stroke();
+        g.strokeStyle = '#fff6cc'; g.lineWidth = 0.8; g.beginPath(); g.ellipse(75, 50.2, 8.4, 2.4, 0, 0.3, 1.6); g.stroke(); }
+      // 별 (빛살)
+      { const sx2 = 91, sy2 = 36;
+        const gl = g.createRadialGradient(sx2, sy2, 1, sx2, sy2, 22); gl.addColorStop(0, 'rgba(255,248,210,0.95)'); gl.addColorStop(0.4, 'rgba(255,236,170,0.4)'); gl.addColorStop(1, 'rgba(255,236,170,0)'); g.fillStyle = gl; g.beginPath(); g.arc(sx2, sy2, 22, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = 'rgba(255,240,190,0.7)'; g.lineWidth = 0.7; for (let q = 0; q < 8; q++) { const a = (q / 8) * Math.PI * 2; g.beginPath(); g.moveTo(sx2 + Math.cos(a) * 9, sy2 + Math.sin(a) * 9); g.lineTo(sx2 + Math.cos(a) * (q % 2 ? 15 : 20), sy2 + Math.sin(a) * (q % 2 ? 15 : 20)); g.stroke(); }
+        const sgr = g.createLinearGradient(sx2 - 7, sy2 - 7, sx2 + 7, sy2 + 7); sgr.addColorStop(0, '#fff2b8'); sgr.addColorStop(1, '#d8a838');
+        g.fillStyle = sgr; g.beginPath(); for (let q = 0; q < 10; q++) { const a = (q / 10) * Math.PI * 2 - Math.PI / 2, rr = q % 2 ? 3.2 : 7.5; g.lineTo(sx2 + Math.cos(a) * rr, sy2 + Math.sin(a) * rr); } g.closePath(); g.fill();
+        g.fillStyle = '#ffffff'; g.beginPath(); g.arc(sx2 - 1.2, sy2 - 1.4, 1.3, 0, Math.PI * 2); g.fill(); }
     });
     case 'flowerbed': return pic(122, 68, 61, 48, (_R, g) => {
       g.scale(1.6, 1.6);
