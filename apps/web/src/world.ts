@@ -438,7 +438,7 @@ const SOULRUN = new Map<number, SoulRun>();
 export function soulRunOf(floor: number) { return SOULRUN.get(floor) ?? null; }
 /** 목격자: 계단 대기소에서 이만큼(칸) 안에 들어선 사람 */
 const SOUL_WITNESS = 16;
-export interface NetPos { /** 241차 자동 회복 설정 */ ah?: [number, number, number]; x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; /** 214차 춤추는 중 (안무의 씨앗) — 남의 화면에서도 같은 춤 */ dn?: number; /** 186차 엘리베이터 이용권: 승강기 자리 [i, j, 단계(0 내려옴 · 1 기다림 · 2 탐 · 3 그냥 감 · 4 내림)] — 남의 화면에도 승강기가 보인다 */ lf?: [number, number, number]; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 213차 공격 필드(건물 밖 · 안전한 곳 밖)에 서 있다 — 망이 끊기면 서버가 몸을 2분 남긴다 */ fz?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) */ st?: 'sit' | 'lotus' | 'doze'; /** 174차 곁의 깃털 용병 [종류 0·1·2, x, y(반 칸), 방향, 체력 %, 쓰러짐 1, 휘두른 수 %100] · 이름 */ /** 183차: 서버 괴물이 권속도 노린다 — 이 기기가 권속 맞음('mx' f)을 안다 (옛 기기에 권속 맞음이 주인 맞음으로 가지 않게) */ fa?: 1; mc?: [number, number, number, number, number, number, number, number?, number?, number?]; /* 231차 [7] 쏜 곳 x · [8] y · [9] 1 = 불화살 (활 권속의 화살이 남의 화면에도) */ mn?: string; /** 231차 권속이 화살이 떨어져 주먹으로 싸운다 */ mfs?: 1; /** 221차: 담요 · 망토를 덮고 쉰다 [천 색, 누웠다(현실 노숙) 1, 신문지 1] — 남의 화면에도 그 담요 더미로 */ cp?: [number, number, number] }
+export interface NetPos { /** 241차 자동 회복 설정 */ ah?: [number, number, number]; /** 242차 후속: 서버가 굴리는 자동 사냥 몸 — 위험한 땅을 피하는 길로 그린다 */ hz?: 1; x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; /** 214차 춤추는 중 (안무의 씨앗) — 남의 화면에서도 같은 춤 */ dn?: number; /** 186차 엘리베이터 이용권: 승강기 자리 [i, j, 단계(0 내려옴 · 1 기다림 · 2 탐 · 3 그냥 감 · 4 내림)] — 남의 화면에도 승강기가 보인다 */ lf?: [number, number, number]; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 213차 공격 필드(건물 밖 · 안전한 곳 밖)에 서 있다 — 망이 끊기면 서버가 몸을 2분 남긴다 */ fz?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) */ st?: 'sit' | 'lotus' | 'doze'; /** 174차 곁의 깃털 용병 [종류 0·1·2, x, y(반 칸), 방향, 체력 %, 쓰러짐 1, 휘두른 수 %100] · 이름 */ /** 183차: 서버 괴물이 권속도 노린다 — 이 기기가 권속 맞음('mx' f)을 안다 (옛 기기에 권속 맞음이 주인 맞음으로 가지 않게) */ fa?: 1; mc?: [number, number, number, number, number, number, number, number?, number?, number?]; /* 231차 [7] 쏜 곳 x · [8] y · [9] 1 = 불화살 (활 권속의 화살이 남의 화면에도) */ mn?: string; /** 231차 권속이 화살이 떨어져 주먹으로 싸운다 */ mfs?: 1; /** 221차: 담요 · 망토를 덮고 쉰다 [천 색, 누웠다(현실 노숙) 1, 신문지 1] — 남의 화면에도 그 담요 더미로 */ cp?: [number, number, number] }
 interface Walker {
   /** 183차 어그로: 적마다 쌓인 위협 · 다시 셀 때까지 (hell.ts AGGRO — 서버 HellSim과 같은 규칙) */
   thr?: Map<Walker, number>; thrT?: number;
@@ -16674,6 +16674,7 @@ export class WorldScene {
       cp: this.camp && this.campNet && !p.path.length ? this.campNet : undefined, // 221차: 덮고 쉬는 담요 (남의 화면에도)
       lf: this.liftS ? [this.liftS.e.i, this.liftS.e.j, LIFT_PH.indexOf(this.liftS.ph)] : undefined, // 186차
       ah: this.zone.hell ? this.hooks.autoHealNet?.() ?? undefined : undefined, // 241차: 끊긴 몸의 자동 회복 (서버가 짐작에 쓴다)
+      hz: this.awayFight() ? 1 : undefined, // 242차 후속: 자리를 비운 채 싸우는 몸은 위험한 땅을 피해 쫓는다 — 남의 화면도 그 길로
     };
   }
   /** 136차: 내가 마지막으로 쏜 것 (남의 화면에 화살 · 총알 · 불길을 그리게) */
@@ -18029,14 +18030,14 @@ export class WorldScene {
       const to = pos.m && pos.t ? `${pos.t[0]},${pos.t[1]}` : undefined;
       if (to !== r.rto) {
         r.rto = to;
-        r.rpath = pos.m && pos.t ? findPath(this.zone, Math.floor(r.x), Math.floor(r.y), Math.floor(pos.t[0]), Math.floor(pos.t[1])) ?? [[Math.floor(pos.t[0]), Math.floor(pos.t[1])]] : [];
+        r.rpath = pos.m && pos.t ? this.rFind(pos, Math.floor(r.x), Math.floor(r.y), Math.floor(pos.t[0]), Math.floor(pos.t[1])) ?? [[Math.floor(pos.t[0]), Math.floor(pos.t[1])]] : [];
         r.rvkT = 0;
       }
       if (pos.m && pos.t && r.rpath?.length) this.remoteCorrect(r, pos);
       else if (!pos.m) {
         // 133차: 멈춘 자리가 한 걸음 넘게 떨어져 있으면 길을 따라 간다 (예전엔 곧은 줄로 '멀수록 빨리' 미끄러져 벽을 뚫고 발이 빨라졌다)
         const d = Math.hypot(pos.x - r.x, pos.y - r.y);
-        r.rpath = d > 1.4 ? findPath(this.zone, Math.floor(r.x), Math.floor(r.y), Math.floor(pos.x), Math.floor(pos.y)) ?? [] : [];
+        r.rpath = d > 1.4 ? this.rFind(pos, Math.floor(r.x), Math.floor(r.y), Math.floor(pos.x), Math.floor(pos.y)) ?? [] : [];
       }
     }
   }
@@ -23018,6 +23019,34 @@ export class WorldScene {
    *  - 같은 길 위(옆으로 1.5칸 안): 길을 따라 잰 앞뒤 차이
    *  - 다른 길(옆으로 1.5칸 넘게): 목적지까지 남은 길이를 견준다. 4칸 넘게 벌어진 다른 길이면 그 사람의 길 중 내게 가까운 칸으로 갈아탄다
    */
+  /** 242차 후속: 자리를 비운 내 몸이 쫓아갈 길 — 위험한 땅은 밟지 않는다 (적이 위험한 칸 위면 닿는 거리의 안전한 칸까지 · 서버 huntGoal과 같다) */
+  private awayChasePath(w: Walker, tg: Walker, reach: number): [number, number][] | null {
+    const si = Math.floor(w.x), sj = Math.floor(w.y);
+    const ok = (i: number, j: number) => walkable(this.zone, i, j) && (i === si && j === sj || !this.terrainHz(i + 0.5, j + 0.5));
+    let ti = Math.floor(tg.x), tj = Math.floor(tg.y);
+    if (!ok(ti, tj)) {
+      const r = Math.ceil(reach); let bd = Infinity, got: [number, number] | null = null;
+      for (let j = tj - r; j <= tj + r; j++) for (let i = ti - r; i <= ti + r; i++) {
+        if (!ok(i, j) || Math.hypot(i + 0.5 - tg.x, j + 0.5 - tg.y) > reach - 0.15) continue;
+        const d = Math.hypot(i + 0.5 - w.x, j + 0.5 - w.y); if (d < bd) { bd = d; got = [i, j]; }
+      }
+      if (!got) return null;
+      [ti, tj] = got;
+      if (ti === si && tj === sj) return null;
+      return findPath(this.zone, si, sj, ti, tj, ok);
+    }
+    const path = findPath(this.zone, si, sj, ti, tj, ok);
+    return path ? (path.length > 1 ? path.slice(0, -1) : path) : null;
+  }
+  /** 242차 후속: 남의 길 찾기 — 서버가 굴리는 자동 사냥 몸(hz 1)은 서버처럼 화염길 · 용암길 · 가시밭을 피하는 길로 그린다
+   *  (같은 지도 · 같은 길 찾기라 같은 길이 나온다 · 그런 길이 없으면 예전 길) */
+  private rFind(pos: NetPos, si: number, sj: number, ti: number, tj: number): [number, number][] | null {
+    if (pos.hz === 1 && this.zone.hell?.hazard && !this.zone.interior) {
+      const p = findPath(this.zone, si, sj, ti, tj, (i, j) => walkable(this.zone, i, j) && (i === si && j === sj || !this.terrainHz(i + 0.5, j + 0.5)));
+      if (p) return p;
+    }
+    return findPath(this.zone, si, sj, ti, tj);
+  }
   private remoteCorrect(r: Walker, pos: NetPos) {
     const v = pos.v ?? 2.3, path = r.rpath ?? [];
     const pts: [number, number][] = [[r.x, r.y], ...path.map(([i, j]) => [i + 0.5, j + 0.5] as [number, number])];
@@ -23033,12 +23062,12 @@ export class WorldScene {
     const lat = v * 0.12; // 보낸 뒤 오는 동안 그 사람은 조금 더 걸었다
     let lead = along + lat;
     if (best > 1.5) {
-      const np = findPath(this.zone, Math.floor(pos.x), Math.floor(pos.y), Math.floor(pos.t![0]), Math.floor(pos.t![1]));
+      const np = this.rFind(pos, Math.floor(pos.x), Math.floor(pos.y), Math.floor(pos.t![0]), Math.floor(pos.t![1]));
       const len = (sx: number, sy: number, ns: [number, number][]) => { let L = 0, px = sx, py = sy; for (const [i, j] of ns) { L += Math.hypot(i + 0.5 - px, j + 0.5 - py); px = i + 0.5; py = j + 0.5; } return L; };
       if (np && best > 4) { // 아주 다른 길: 그 사람의 길 가운데 내 자리에서 가까운 칸으로 건너가 그 길을 탄다 (받은 자리까지 되돌아가지 않는다)
         let m = 0, md = Infinity;
         for (let k = 0; k < np.length; k++) { const dd = Math.hypot(np[k][0] + 0.5 - r.x, np[k][1] + 0.5 - r.y); if (dd < md) { md = dd; m = k; } }
-        const bridge = findPath(this.zone, Math.floor(r.x), Math.floor(r.y), np[m][0], np[m][1]);
+        const bridge = this.rFind(pos, Math.floor(r.x), Math.floor(r.y), np[m][0], np[m][1]);
         if (bridge) r.rpath = [...bridge, ...np.slice(m + 1)];
       }
       const mine = len(r.x, r.y, r.rpath ?? []), theirs = np ? len(pos.x, pos.y, np) : Math.hypot(pos.t![0] - pos.x, pos.t![1] - pos.y);
@@ -23253,11 +23282,19 @@ export class WorldScene {
       w.repathT -= dt;
       // 59차: 바로 곁(사거리 + 1.6칸 안)에서는 칸 한가운데로 가지 않고 곧장 다가선다 — 여럿이 같은 칸으로 몰려 겹치던 것 (밀어내기와 함께 둘레에 퍼진다)
       if (!w.isPlayer && dist < reach + 1.6 && this.straightClear(w, tg)) { w.path = []; this.closeIn(w, tg, dt, reach); return; }
+      const awayHz = w.isPlayer && !!this.zone.hell?.hazard && this.awayFight(); // 242차 후속: 자리를 비운 내 몸도 서버의 자동 사냥처럼 위험한 땅을 밟지 않고 쫓는다
       if (w.repathT <= 0 || !w.path.length) {
         w.repathT = 0.45;
-        const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), Math.floor(tg.x), Math.floor(tg.y));
-        if (path) w.path = path.length > 1 ? path.slice(0, -1) : path;
+        if (awayHz) {
+          const path = this.awayChasePath(w, tg, reach);
+          if (!path) { w.path = []; return; } // 밟지 않고 갈 길이 없다 — 그 자리에서 기다린다
+          w.path = path;
+        } else {
+          const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), Math.floor(tg.x), Math.floor(tg.y));
+          if (path) w.path = path.length > 1 ? path.slice(0, -1) : path;
+        }
       }
+      if (awayHz && !w.path.length && this.terrainHz(tg.x, tg.y)) return; // 적이 위험한 칸 위면 곧장 다가서지 않는다
       // 38차: 같은 칸(길이 비어 나온다)이나 막힌 칸에 선 상대에게는 곧장 다가간다 — 둘 다 사거리 밖에서 멈춰 서던 것
       const moved = !w.path.length ? this.closeIn(w, tg, dt, reach) : true;
       // 225차: 내 캐릭터가 막힌 칸 · 모서리 때문에 한 뼘 모자란 채로 더 다가가지 못하면 — 그 자리에서 친다 (치다가 가만히 서 있던 것)
