@@ -7,11 +7,14 @@ import type { Lang } from './i18n.ts';
 export interface T241 {
   /** {n} = 자동 회복품을 쓴 횟수 */
   awayHealed: string[];
+  /** 242차: 자리를 비운 사이 위험한 땅에서 탔다 (빠져나가는 동안) */
+  awayBurned: string[];
   /** 게임 안 'Heaven’s Manual 정보'의 도움말 링크 */
   help: string;
 }
 
 const KO: T241 = {
+  awayBurned: ['몸이 위험한 땅을 빠져나오느라 살갗이 그을렸다.', '발밑이 타는 동안 몸은 안전한 칸을 찾아 비켜섰다.', '그사이 발바닥이 데었다. 그래도 몸은 위험한 땅을 벗어났다.'],
   help: '도움말',
   awayHealed: [
     '빠른 칸의 회복품으로 {n}번 버텼다.',
@@ -22,6 +25,7 @@ const KO: T241 = {
 };
 
 const TH: T241 = {
+  awayBurned: ['ร่างถูกไฟลวกระหว่างหนีออกจากพื้นที่อันตราย', 'ขณะที่พื้นใต้เท้าลุกไหม้ ร่างได้หลบไปยังช่องที่ปลอดภัย', 'ฝ่าเท้าพองไปบ้าง แต่ร่างก็พ้นพื้นที่อันตรายมาได้'],
   help: 'คู่มือ',
   awayHealed: [
     'ใช้ของฟื้นฟูในช่องด่วนประคองตัวไว้ {n} ครั้ง',
@@ -32,6 +36,7 @@ const TH: T241 = {
 };
 
 const EN: T241 = {
+  awayBurned: ['Your body got scorched getting off dangerous ground.', 'While the ground burned underfoot, your body stepped aside to a safe tile.', 'The soles of your feet blistered, but your body made it off the dangerous ground.'],
   help: 'Help',
   awayHealed: [
     'Your quick-slot healing kept you standing {n} times.',

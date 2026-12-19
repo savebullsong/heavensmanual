@@ -705,7 +705,7 @@ export interface AwayHitIn { id: number; dmg: number; kind: string; t: number }
 export interface AwayPickIn { id: number; n: number; g?: 1 | 2 | 3; t: number }
 /** 213차 후속: 끊긴 동안 받은 몫 (처치 몫 lx · 습격 기여 lr — 서버가 보낸 'mv' 그대로) */
 export interface AwayRewardIn { ev: Record<string, unknown>; t: number }
-export type AwayQ = { l: AwayHitIn[]; pk: AwayPickIn[]; rw: AwayRewardIn[] };
+export type AwayQ = { l: AwayHitIn[]; pk: AwayPickIn[]; rw: AwayRewardIn[]; /** 242차: 자동 사냥 몸이 마지막으로 선 자리 */ xy?: [number, number] };
 let awayQ: ((q: AwayQ) => void) | null = null;
 export function onAwayQueue(f: (q: AwayQ) => void) { awayQ = f; }
 export function setSocial(h: SocialHooks) { social = h; }

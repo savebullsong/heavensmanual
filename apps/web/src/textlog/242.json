@@ -1,0 +1,100 @@
+{
+ "game": "Heaven's Manual",
+ "round": 242,
+ "made": "2026-12-19T21:07:16.952Z",
+ "counts": {
+  "added": 4,
+  "changed": 2,
+  "removed": 0
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "helptext.ts:HELP.secs[quit].b[2]",
+   "kind": "changed",
+   "ko": "안전지대 밖에서 창을 닫거나 화면이 꺼지면, 몸은 그 자리에 남아 당신을 노리는 악마에게 맞서 싸웁니다. 멀리서 쏘는 적은 쫓아가서 칩니다. 쫓아갈 때도 위험한 땅은 밟지 않고 돌아서 갑니다.",
+   "th": "หากปิดหน้าต่างหรือจอดับนอกเขตปลอดภัย ร่างของท่านจะยังอยู่ที่เดิมและสู้กลับปีศาจที่หมายเอาชีวิต ศัตรูที่ยิงมาจากระยะไกลจะถูกตามไปฟันถึงตัว และระหว่างไล่ตามก็จะอ้อมพื้นที่อันตรายไม่เหยียบลงไป",
+   "en": "If you close the window or the screen goes dark outside a safe zone, your body stays where it stood and fights back against the demons that come for you. Enemies shooting from afar are chased down and struck, and the chase goes around dangerous ground rather than across it.",
+   "old": {
+    "ko": "안전지대 밖에서 창을 닫거나 화면이 꺼지면, 몸은 그 자리에 남아 당신을 노리는 악마에게 맞서 싸웁니다. 멀리서 쏘는 적은 쫓아가서 칩니다.",
+    "th": "หากปิดหน้าต่างหรือจอดับนอกเขตปลอดภัย ร่างของท่านจะยังอยู่ที่เดิมและสู้กลับปีศาจที่หมายเอาชีวิต ศัตรูที่ยิงมาจากระยะไกลจะถูกตามไปฟันถึงตัว",
+    "en": "If you close the window or the screen goes dark outside a safe zone, your body stays where it stood and fights back against the demons that come for you. Enemies shooting from afar are chased down and struck."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[quit].b[5]",
+   "kind": "changed",
+   "ko": "돌아오면 몸이 마지막으로 서 있던 자리에서 다시 시작합니다.",
+   "th": "เมื่อกลับมา ท่านจะเริ่มต่อจากจุดสุดท้ายที่ร่างยืนอยู่",
+   "en": "When you return, you pick up from the last spot your body stood.",
+   "old": {
+    "ko": "현실과 천국에서는 창을 닫으면 몸이 잠시 남았다가 사라집니다.",
+    "th": "ในโลกจริงและสวรรค์ เมื่อปิดหน้าต่าง ร่างจะอยู่ต่ออีกครู่หนึ่งแล้วหายไป",
+    "en": "In the living world and in heaven, your body lingers for a moment after you close the window, then disappears."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[quit].b[6]",
+   "kind": "added",
+   "ko": "현실과 천국에서는 창을 닫으면 몸이 잠시 남았다가 사라집니다.",
+   "th": "ในโลกจริงและสวรรค์ เมื่อปิดหน้าต่าง ร่างจะอยู่ต่ออีกครู่หนึ่งแล้วหายไป",
+   "en": "In the living world and in heaven, your body lingers for a moment after you close the window, then disappears.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i241.ts:X241.awayBurned[0]",
+   "kind": "added",
+   "ko": "몸이 위험한 땅을 빠져나오느라 살갗이 그을렸다.",
+   "th": "ร่างถูกไฟลวกระหว่างหนีออกจากพื้นที่อันตราย",
+   "en": "Your body got scorched getting off dangerous ground.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i241.ts:X241.awayBurned[1]",
+   "kind": "added",
+   "ko": "발밑이 타는 동안 몸은 안전한 칸을 찾아 비켜섰다.",
+   "th": "ขณะที่พื้นใต้เท้าลุกไหม้ ร่างได้หลบไปยังช่องที่ปลอดภัย",
+   "en": "While the ground burned underfoot, your body stepped aside to a safe tile.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i241.ts:X241.awayBurned[2]",
+   "kind": "added",
+   "ko": "그사이 발바닥이 데었다. 그래도 몸은 위험한 땅을 벗어났다.",
+   "th": "ฝ่าเท้าพองไปบ้าง แต่ร่างก็พ้นพื้นที่อันตรายมาได้",
+   "en": "The soles of your feet blistered, but your body made it off the dangerous ground.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": []
+}

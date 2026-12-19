@@ -44,9 +44,10 @@ export const HELP: Record<PageLang, HelpDoc> = {
       { id: 'quit', t: '지옥에서 자리를 비울 때', b: [
         '> 지옥에서는 안전지대에서만 종료가 가능하다. 이를 어길 경우 영혼은 최대 윤회력 4일(당신의 시간 8시간)간 위험에 노출된다.',
         '안전지대는 층마다 있는 마을과 쉼터입니다. 그 안에서는 싸움이 일어나지 않습니다.',
-        '안전지대 밖에서 창을 닫거나 화면이 꺼지면, 몸은 그 자리에 남아 당신을 노리는 악마에게 맞서 싸웁니다. 멀리서 쏘는 적은 쫓아가서 칩니다.',
+        '안전지대 밖에서 창을 닫거나 화면이 꺼지면, 몸은 그 자리에 남아 당신을 노리는 악마에게 맞서 싸웁니다. 멀리서 쏘는 적은 쫓아가서 칩니다. 쫓아갈 때도 위험한 땅은 밟지 않고 돌아서 갑니다.',
         '권속이 곁에 있었다면 함께 싸우고, 자동 회복을 켜 두었다면 빠른 칸의 회복품도 씁니다.',
         '위험한 땅 위에 서 있었다면 먼저 가까운 안전한 칸으로 비켜섭니다. 그래도 쓰러지면, 돌아왔을 때 쓰러진 채로 눈을 뜹니다.',
+        '돌아오면 몸이 마지막으로 서 있던 자리에서 다시 시작합니다.',
         '현실과 천국에서는 창을 닫으면 몸이 잠시 남았다가 사라집니다.',
       ] },
       { id: 'karma', t: '카르마 — 선업과 악업', b: [
@@ -113,9 +114,10 @@ export const HELP: Record<PageLang, HelpDoc> = {
       { id: 'quit', t: 'เมื่อละจากนรก', b: [
         '> ในนรก ออกจากเกมได้เฉพาะในเขตปลอดภัยเท่านั้น หากฝ่าฝืน วิญญาณจะตกอยู่ในอันตรายนานสูงสุด 4 วันปฏิทินเวียนเกิด (8 ชั่วโมงในเวลาของคุณ)',
         'เขตปลอดภัยคือหมู่บ้านและที่พักที่มีอยู่ในทุกชั้น ภายในนั้นจะไม่มีการต่อสู้',
-        'หากปิดหน้าต่างหรือจอดับนอกเขตปลอดภัย ร่างของท่านจะยังอยู่ที่เดิมและสู้กลับปีศาจที่หมายเอาชีวิต ศัตรูที่ยิงมาจากระยะไกลจะถูกตามไปฟันถึงตัว',
+        'หากปิดหน้าต่างหรือจอดับนอกเขตปลอดภัย ร่างของท่านจะยังอยู่ที่เดิมและสู้กลับปีศาจที่หมายเอาชีวิต ศัตรูที่ยิงมาจากระยะไกลจะถูกตามไปฟันถึงตัว และระหว่างไล่ตามก็จะอ้อมพื้นที่อันตรายไม่เหยียบลงไป',
         'หากภูตรับใช้อยู่ข้างกาย มันจะสู้ไปด้วย และหากเปิดยาฟื้นฟูอัตโนมัติไว้ ร่างก็จะใช้ของในช่องด่วนด้วย',
         'หากยืนอยู่บนพื้นที่อันตราย ร่างจะหลบไปยังช่องที่ปลอดภัยใกล้ที่สุดก่อน หากยังล้มลง เมื่อกลับมาท่านจะลืมตาในสภาพที่ล้มอยู่',
+        'เมื่อกลับมา ท่านจะเริ่มต่อจากจุดสุดท้ายที่ร่างยืนอยู่',
         'ในโลกจริงและสวรรค์ เมื่อปิดหน้าต่าง ร่างจะอยู่ต่ออีกครู่หนึ่งแล้วหายไป',
       ] },
       { id: 'karma', t: 'กรรม — บุญและบาป', b: [
@@ -182,9 +184,10 @@ export const HELP: Record<PageLang, HelpDoc> = {
       { id: 'quit', t: 'Leaving while in hell', b: [
         '> In hell you may only quit inside a safe zone. Break this rule and your soul stays exposed to danger for up to 4 Samsara days (8 hours of your time).',
         'Safe zones are the villages and shelters found on every floor. No fighting happens inside them.',
-        'If you close the window or the screen goes dark outside a safe zone, your body stays where it stood and fights back against the demons that come for you. Enemies shooting from afar are chased down and struck.',
+        'If you close the window or the screen goes dark outside a safe zone, your body stays where it stood and fights back against the demons that come for you. Enemies shooting from afar are chased down and struck, and the chase goes around dangerous ground rather than across it.',
         'If your familiar was at your side, it fights with you. If auto heal is on, your body also uses the items in your quick slot.',
         'If you were standing on dangerous ground, your body first steps aside to the nearest safe tile. If it still falls, you wake up fallen when you return.',
+        'When you return, you pick up from the last spot your body stood.',
         'In the living world and in heaven, your body lingers for a moment after you close the window, then disappears.',
       ] },
       { id: 'karma', t: 'Karma — good and bad', b: [

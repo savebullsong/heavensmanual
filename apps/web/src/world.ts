@@ -18471,6 +18471,17 @@ export class WorldScene {
   /** 239차: 자리를 비운 채(창을 내림 · 화면 꺼짐) 지옥 전투 필드(안전지대 밖)에 남아 있다 — 반격으로 싸움이 이어진다 */
   awayFight() { return this.awayNow() && !!this.zone.hell && !this.zone.interior && !this.dead && !this.passage && !this.safeSpot(); }
   /** 240차: 창을 닫거나 내리는 순간 위험한 땅(화염길 · 용암길 · 가시밭 · 물가 · 기술 표식) 위면 가까운 안전한 칸으로 곧장 옮겨 선다 — 끊긴 뒤에는 서버가 몸을 맡는다 (서버는 땅의 위험을 모른다) */
+  /** 242차: 자동 사냥 몸이 마지막으로 선 자리로 (같은 구역 · 걸을 수 있고 위험하지 않은 칸만) — 권속도 곁으로 */
+  awayRelocate(x: number, y: number): boolean {
+    const p = this.player, h = this.zone.hell;
+    if (!p || !h || this.zone.interior || this.dead || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+    const i = Math.floor(x), j = Math.floor(y);
+    if (!walkable(this.zone, i, j) || (h.deep?.[j * this.zone.W + i] ?? 0) > 0 || this.terrainHz(x, y) > 0 || Math.hypot(x - p.x, y - p.y) < 0.6) return false;
+    p.x = x; p.y = y; p.path = []; p.target = null; p.pend = null; this.autoTgt = null;
+    const f = this.mercWalker();
+    if (f && f.down <= 0) { f.x = x + 0.9; f.y = y + 0.4; if (!walkable(this.zone, Math.floor(f.x), Math.floor(f.y))) { f.x = x; f.y = y; } f.path = []; f.target = null; }
+    return true;
+  }
   awaySnapSafe(): boolean {
     const p = this.player, h = this.zone.hell;
     if (!h || this.zone.interior || this.dead || !p) return false;
@@ -18567,7 +18578,7 @@ export class WorldScene {
    * 털린 것(pk)은 지갑에서 (서버가 센 액수, 지갑에 있는 만큼만). 끊긴 때부터의 차례(t)대로 · 쓰러지면 거기서 멈춘다
    */
   awayQueueIn(l: { id: number; dmg: number; kind: string; t: number }[], pk: { n: number; g?: 1 | 2 | 3; t: number }[], rw: { ev: Record<string, unknown>; t: number }[] = []) {
-    const r = { n: 0, c: 0, dmg: 0, stolen: 0, died: false, rw: 0, heal: 0, famDown: false };
+    const r = { n: 0, c: 0, dmg: 0, stolen: 0, died: false, rw: 0, heal: 0, famDown: false, burn: 0 };
     const p = this.player;
     if (!p || this.dead) return r;
     type E = { t: number; h?: { dmg: number; kind: string }; k?: { n: number; g?: 1 | 2 | 3 }; w?: Record<string, unknown> };
@@ -18590,6 +18601,14 @@ export class WorldScene {
       }
       const h = e.h!;
       const flag = String(h.kind ?? '').split(':')[1];
+      if (flag === 'h') { // 242차: 위험한 땅에서 탄 몫 — 피할 수 없고 치명타도 없다 (서버가 기기와 같은 몫으로 셌다)
+        const dmg = Math.max(0, Math.round(Number(h.dmg) || 0));
+        if (!(dmg > 0)) continue;
+        p.hp -= dmg; r.dmg += dmg; r.burn++;
+        if (p.hp <= 0) { p.hp = 0; r.died = true; break; }
+        if (e.t - healT >= 1000) { const hh = this.hooks.awayHeal?.(p.hp, p.maxHp) ?? 0; if (hh > 0) { p.hp = Math.min(p.maxHp, p.hp + hh); healT = e.t; r.heal++; } }
+        continue;
+      }
       let dmg = this.drIn(Number(h.dmg) || 0), crit = false, grazed = false; // 217차
       if (!this.rollHits(4)) { if (flag !== 's') continue; dmg = Math.max(1, Math.round(dmg * SPLASH)); grazed = true; } // 피했다 (이 몸의 회피 그대로) · 213차 후속: 범위 공격(:s)은 피해도 스친다
       if (flag === 'g') dmg = Math.min(dmg, Math.max(0, p.hp - 1)); // 경비병은 죽이지 않는다
