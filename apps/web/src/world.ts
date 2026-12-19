@@ -6626,6 +6626,65 @@ export class WorldScene {
       }
     }
   }
+  /** 246차 염소대왕의 출퇴근 승강기 (관리자 악마 · 층주의 승강기와 같은 모습) */
+  private gkElev: { e: { i: number; j: number; back: Graphics; front: Graphics }; t: number; w: Walker; mode: 'in' | 'out'; dinged: boolean; closed: boolean; moved: number; walk?: { fx: number; fy: number; tx: number; ty: number; u: number; dur: number; dir: Dir } } | null = null;
+  /** 문 앞(i, j)이 이 칸이 되는 승강기 자리 — 승강기가 덮는 칸(i−1~i+1, j−2~j−1)과 문 앞이 모두 걸을 수 있는 땅이어야 */
+  private gkElevSpot(ci: number, cj: number): { i: number; j: number } | null {
+    for (let r = 0; r <= 4; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) {
+      if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+      const fi = ci + di, fj = cj + dj;
+      let ok = walkable(this.zone, fi, fj) && walkable(this.zone, fi, fj + 1);
+      for (let a = -1; a <= 1 && ok; a++) for (let b2 = -2; b2 <= -1 && ok; b2++) if (!walkable(this.zone, fi + a, fj + b2)) ok = false;
+      if (ok) return { i: fi - 1, j: fj - 2 };
+    }
+    return null;
+  }
+  private gkElevStart(spot: { i: number; j: number }, w: Walker, mode: 'in' | 'out') {
+    const back = new Graphics(), front = new Graphics();
+    back.zIndex = spot.i + spot.j + 0.5; front.zIndex = spot.i + spot.j + 2.6;
+    this.objects.addChild(back, front);
+    this.gkElev = { e: { i: spot.i, j: spot.j, back, front }, t: 0, w, mode, dinged: false, closed: false, moved: 0 };
+    sfx.impact('blunt', this.spotAt(spot.i + 1, spot.j + 0.7), true, 'metal', 0.4, 2.2);
+    if (mode === 'out') { // 문 앞으로 걸어가 기다린다
+      const tx = spot.i + 1.0, ty = spot.j + 2.15;
+      this.gkElev.walk = { fx: w.x, fy: w.y, tx, ty, u: 0, dur: Math.max(0.3, Math.hypot(tx - w.x, ty - w.y) / 0.85), dir: dirFromTile(tx - w.x, ty - w.y, w.dir) };
+    }
+  }
+  private updateGkElev(dt: number) {
+    const a = this.gkElev;
+    if (!a) return;
+    const e = a.e, w = a.w;
+    a.t += dt;
+    const t0 = a.t, L = X246C[lang()];
+    const gone = w.sprite.destroyed || !this.zone.hell;
+    // 0~1.2 나타남 · 1.3 띵 · 1.4~2.2 문 열림 · (들어옴: 2.2 걸어 나옴 · 4.6~5.3 닫힘 · 5.4~6.4 사라짐) (나감: 2.4 걸어 들어감 · 3.6~4.3 닫힘 · 4.4~5.4 사라짐)
+    const closeAt = a.mode === 'in' ? 4.6 : 3.6, endAt = closeAt + 1.8;
+    const alpha = t0 < 1.2 ? Math.min(1, t0 / 1.2) * (0.55 + 0.45 * (Math.sin(t0 * 47) > -0.2 ? 1 : 0.3)) : t0 > closeAt + 0.8 ? Math.max(0, 1 - (t0 - closeAt - 0.8)) * (Math.sin(t0 * 41) > -0.4 ? 1 : 0.35) : 1;
+    const open = t0 < 1.4 ? 0 : t0 < 2.2 ? (t0 - 1.4) / 0.8 : t0 < closeAt ? 1 : t0 < closeAt + 0.7 ? 1 - (t0 - closeAt) / 0.7 : 0;
+    if (!a.dinged && t0 >= 1.3) { a.dinged = true; sfx.chime(); if (Math.hypot(this.player.x - (e.i + 1), this.player.y - (e.j + 1)) < 14) this.hooks.notice(a.mode === 'in' ? L.gkElevIn : L.gkElevOut); }
+    const go = (tx: number, ty: number, dir: Dir) => { a.walk = { fx: w.x, fy: w.y, tx, ty, u: 0, dur: Math.max(0.3, Math.hypot(tx - w.x, ty - w.y) / 0.85), dir }; };
+    if (!gone) {
+      if (a.mode === 'in' && a.moved === 0 && t0 >= 2.2) { a.moved = 1; w.cloak = false; go(e.i + 1.0, e.j + 2.15, 'sw'); }
+      if (a.mode === 'out' && a.moved === 0 && t0 >= 2.4 && !a.walk) { a.moved = 1; go(e.i + 1.0, e.j + 0.55, 'ne'); }
+      if (a.walk) {
+        const k = a.walk; k.u = Math.min(1, k.u + dt / k.dur);
+        w.x = k.fx + (k.tx - k.fx) * k.u; w.y = k.fy + (k.ty - k.fy) * k.u; w.path = []; w.dir = k.dir; w.closeT = 0.12;
+        if (k.u >= 1) {
+          a.walk = undefined;
+          if (a.mode === 'in') { w.wait = 3; this.spawnGrete(w, true); } // 59차 몸종 그레테가 뒤를 따른다
+          else if (a.moved === 1) { w.cloak = true; for (const gw of this.walkers.filter((x) => x.kind === 'grete' && x.speed > 0)) this.removeWalker(gw); }
+        }
+      }
+    }
+    if (!a.closed && t0 >= closeAt + 0.7) { a.closed = true; sfx.thud(this.spotAt(e.i + 1, e.j + 1)); }
+    if (t0 >= endAt || gone) {
+      e.back.destroy(); e.front.destroy(); this.gkElev = null;
+      if (a.mode === 'out' && !w.sprite.destroyed) { this.removeWalker(w); this.gkVisitT = 900 + Math.random() * 900; }
+      if (a.mode === 'in' && !w.sprite.destroyed) { w.cloak = false; if (a.walk) { w.x = a.walk.tx; w.y = a.walk.ty; } }
+      return;
+    }
+    this.drawElevator(e, open, alpha, t0);
+  }
   /** 48차 층을 거니는 염소대왕: 휴식 마을을 천천히 돌다 몇 분 뒤 재 속으로 사라진다. 싸우지 않고, 말을 걸면 묻고 답하기 */
   private spawnGkWalk() {
     const h = this.zone.hell;
@@ -6634,6 +6693,18 @@ export class WorldScene {
     const v = vs[Math.floor(Math.random() * vs.length)];
     const to = randomWalkTileNear(this.zone, Math.floor(v.i), Math.floor(v.j), Math.max(2, Math.floor(v.r) - 1));
     if (!to) return;
+    // 246차: 출근 — 마을 어귀에 승강기가 내려앉고, 문이 열리면 염소대왕이 걸어 나온다 (예전엔 재 속에서 불쑥)
+    const spot = this.gkElevSpot(to[0], to[1]);
+    if (spot && !this.gkElev && !this.elev && !this.admElev) {
+      const w = this.makeWalker(GOAT_KING_WALK, spot.i + 1, spot.j + 1, 'gkwalk');
+      w.mut = 'gkwalk'; w.maxHp = w.hp = 99999; w.speed = 0.85; w.size = 1.3; w.wait = 1e9;
+      w.x = spot.i + 1.0; w.y = spot.j + 0.55; w.dir = 'sw'; w.cloak = true; w.path = [];
+      w.home = [Math.floor(v.i), Math.floor(v.j)];
+      w.leaveT = 240 + Math.random() * 120;
+      this.walkers.push(w);
+      this.gkElevStart(spot, w, 'in');
+      return;
+    }
     const w = this.makeWalker(GOAT_KING_WALK, to[0], to[1], 'gkwalk');
     w.mut = 'gkwalk'; // 51차: 마을을 거닐며 혼잣말
     w.maxHp = w.hp = 99999;
@@ -6647,7 +6718,12 @@ export class WorldScene {
   }
   private thinkGkWalk(w: Walker, moving: boolean, dt: number) {
     const p = this.player, d = Math.hypot(p.x - w.x, p.y - w.y);
-    if ((w.leaveT = (w.leaveT ?? 0) - dt) <= 0 && d > 3) {
+    if (this.gkElev?.w === w) { w.path = []; return; } // 246차: 승강기를 타고 내리는 중
+    if ((w.leaveT = (w.leaveT ?? 0) - dt) <= 0 && d > 3 && !this.elev && !this.admElev) { // 246차: 퇴근 — 곁에 승강기를 불러 타고 간다
+      const spot = this.gkElevSpot(Math.floor(w.x), Math.floor(w.y));
+      if (spot) { w.path = []; this.gkElevStart(spot, w, 'out'); return; }
+    }
+    if ((w.leaveT ?? 0) <= 0 && d > 3) {
       { const [sx, sy] = iso(w.x, w.y); for (let k = 0; k < 16; k++) { const a = Math.random() * Math.PI * 2, v = 20 + Math.random() * 40; this.sparks.push({ x: sx, y: sy - 30, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.4, t: 0.5 + Math.random() * 0.3, col: 0xd8b040 }); } }
       if (d < 12) this.hooks.notice(t().gkWalkLeave);
       for (const gw of this.walkers.filter((x) => x.kind === 'grete')) this.removeWalker(gw); // 59차: 몸종도 함께 사라진다
@@ -24133,6 +24209,7 @@ export class WorldScene {
     if ((this.mercSyncT -= dt) <= 0) { this.mercSyncT = 1.5; this.mercSync(); } // 173차 용병: 저장된 상태(부름 · 돌려보냄 · 쓰러짐 · 계약 끝)와 맞춘다
     if (this.aimMir) this.updateAim(); // 173차 부활의 기적
     if (this.zone.hell) this.updateAdminElev(dt); // 52차 관리자 악마
+    if (this.gkElev) this.updateGkElev(dt); // 246차 염소대왕 출퇴근 승강기
     if (this.realm === 'real') this.updateBeskCollector(dt); // 52차 베스크의 수금원
     if (this.realm === 'real') { this.updateShopHeat(); if (this.clerkDue >= 0 && this.time >= this.clerkDue) { this.clerkDue = -1; this.clerkArrive(); } } // 81차
     if (this.gkVisitT > 0 && (this.gkVisitT -= dt) <= 0) { this.gkVisitT = -1; this.spawnGkWalk(); } // 48차: 염소대왕이 가끔 층을 거닌다
