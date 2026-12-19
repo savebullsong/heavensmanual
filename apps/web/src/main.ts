@@ -8,6 +8,7 @@ import { X187 } from './i187.ts'; // 187차 뉴욕 유니언스퀘어
 import { X230, DX_BOAT_FARE, type DxRole, type DxDockId } from './i230.ts'; // 230차 두바이
 import { X231 } from './i231.ts'; // 231차 주먹
 import { XBL2, BL_AB_ODDS } from './ledger232.ts'; // 232차 해외 배송
+import { X237, type CapWhy } from './i237.ts'; // 237차 자동 회복과 체력의 끝
 import { X236, BL_LIST_P, BL_LIST_ON_SEC, BL_LIST_STALE_MS, BL_LIST_EVERY_MS, BL_LIST_RETRY_MS, BL_IGN_DUES, BL_DUES_MUL, BL_DUES_ON_SEC, BL_DUES_TAKE, BL_DUES_BEAT, BL_DUES_BACK_SEC, BL_DUES_SLAP, BL_AB_X, BL_AB_BASE, BL_NUM } from './ledger236.ts'; // 236차 일감 목록 · 회비 · 수금원
 import { X232 } from './i232.ts'; // 232차 가방 나누기
 import { X233, type FaithKind } from './i233.ts'; // 233차 이름의 핏빛 · 봉사
@@ -21511,7 +21512,29 @@ function autoHealCheck(hp: number, max: number) {
   if ((hp / max) * 100 > autoHealPct()) return;
   const k = state.quick, it = k ? itemByKey(k) : null;
   if (!k || !it?.heal || it.use || !((state.bag?.[k] ?? 0) > 0) || !worldOk(it)) return;
+  // 237차: 목마름 · 굶주림 · 피로 · 부상 · 병으로 체력의 끝이 내려앉았으면 그 끝까지만 (끝에 닿은 채 회복품을 다 먹어 치우던 것)
+  //   — 정한 선이 40%여도 끝이 30%면 30%까지. 빠른 칸의 것이 그 끝을 들어 올리면(목마를 때 물 · 배고플 때 음식 …) 계속 쓴다
+  if (hp >= hpTop() - Math.max(1, max * 0.01) && !liftsCap(it)) { capNote(); return; }
   if (useItem(k) === true) { renderQuick(); if (document.querySelector('.bag-panel')) renderBag(); }
+}
+/** 237차 이 회복품이 지금 체력의 끝을 들어 올리나 — 목마를 때 마실 것 · 배고플 때 음식 · 다쳤을 때 상처 약 · 앓을 때 약 (피로는 쉬어야만) */
+function liftsCap(it: ItemDef) {
+  if (capFrac() >= 1) return false;
+  if (hungerOn() && isDrink(it) && (state.thirst ?? 0) > 1e-9) return true;
+  if (hungerOn() && isFood(it) && (state.hunger ?? 0) > 1e-9) return true;
+  if (it.injHeal && injLock() > 0) return true;
+  if (it.cure === 'ill' && sickLock() > 0) return true;
+  return false;
+}
+/** 237차 자동 회복이 체력의 끝에서 쉰다고 한 번 알린다 (가장 크게 누르는 까닭과 푸는 법 · 끝이 크게 바뀌거나 5분이 지나야 다시) */
+let capNoteAt = 0, capNoteTop = -1;
+function capNote() {
+  const f = capFrac(), n = Math.round(f * 100);
+  if (Date.now() - capNoteAt < 5 * 60e3 && Math.abs(n - capNoteTop) < 10) return;
+  capNoteAt = Date.now(); capNoteTop = n;
+  const parts: [CapWhy, number][] = [['fat', fatLock()], ['thirst', hungerOn() ? state.thirst ?? 0 : 0], ['hunger', hungerOn() ? state.hunger ?? 0 : 0], ['inj', injLock()], ['sick', sickLock()]];
+  const why = parts.filter((x) => x[1] > 1e-6).sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => X237[lang()].why[x[0]]).join(', ');
+  toast(X237[lang()].capped.replace('{n}', String(n)).replace('{why}', why), '', 5000);
 }
 setInterval(() => { if (state.hp !== undefined) autoHealCheck(state.hp, maxHp()); }, 400);
 (stanceBox.querySelector('.st-sword') as HTMLButtonElement).onclick = () => atkAct();
