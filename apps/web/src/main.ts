@@ -18689,7 +18689,8 @@ function openTickets() {
       row.className = 'menu-item' + (owned ? ' dim' : '') + (biz ? ' biz' : '');
       row.appendChild(ticketIcon(f.to, biz));
       const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = `${L.ticketTo.replace('{city}', city)} · ${biz ? L.ticketBiz : L.ticketEco}`;
-      const ef = document.createElement('span'); ef.className = 'effect'; ef.textContent = owned ? L.ticketOwned : biz ? L.ticketBizFx : '';
+      const ban = entryBanDays(f.to); // 246차
+      const ef = document.createElement('span'); ef.className = 'effect'; ef.textContent = ban > 0 ? X246C[lang()].banTag.replace('{n}', String(ban)) : owned ? L.ticketOwned : biz ? L.ticketBizFx : '';
       const pr = document.createElement('span'); pr.className = 'price'; pr.textContent = owned ? '' : moneyText(price);
       row.append(nm, ef, pr);
       row.onclick = () => {
@@ -18738,6 +18739,7 @@ async function immigration() {
   let to = state.ticket; // 87차: 산 표의 행선지로 (도시가 늘어도 그대로)
   if ((!to || to === state.region) && adminPass()) to = state.region === 'seoul' ? 'bkk' : 'seoul'; // (관리자: 홍콩에서는 서울로) // 94차 후속: 관리자 투명 — 표 없이 다른 도시로
   if (!to || to === state.region) { toast(L.immigNoTicket); return; }
+  { const bd = adminPass() ? 0 : entryBanDays(to); if (bd > 0) { toast(X246C[lang()].banNoGo.replace('{city}', cityNm(to)).replace('{n}', String(bd)), 'evil'); return; } } // 246차: 입국 금지 중인 도시
   document.querySelector('.store-panel')?.remove(); // 항공권 목록을 연 채로 심사대에 닿아도 창은 두고 간다
   busy = true;
   dlg.open({ name: L.immigOfficer, exit: true });
@@ -18774,12 +18776,12 @@ async function immigration() {
   await takeOff(to, !!state.ticketBiz);
 }
 /** 비행기 창 → 사는 도시를 바꾸고 → 그 도시 공항 안에 내린다 (87차 · 200차 이민 패스트 트랙도 여기로) */
-async function takeOff(to: City, biz: boolean, fast = false) {
+async function takeOff(to: City, biz: boolean, fast = false, lineOver?: string) {
   const L = t();
   if (!world) return;
   busy = true; // 118차
   const from = hereCity(); // 203차 비행 지도 (떠나는 도시)
-  const el = planeWindow(fast ? X200R[lang()].immigLoad2.replace('{city}', cityNm(to)) : biz ? L.flightBizLine : to === 'hk' ? L.flightLineHk : to === 'paris' ? X164[lang()].flightLine : to === 'nyc' ? X187[lang()].flightLine : to === 'dubai' ? X230[lang()].flightLine : L.flightLine[to === 'seoul' ? 0 : 1], L.flightTower, [from, to]); // 54차: 비행기 창밖 — 구름 사이로 천국의 지붕 빌딩이 잠깐 스친다
+  const el = planeWindow(lineOver ? lineOver : fast ? X200R[lang()].immigLoad2.replace('{city}', cityNm(to)) : biz ? L.flightBizLine : to === 'hk' ? L.flightLineHk : to === 'paris' ? X164[lang()].flightLine : to === 'nyc' ? X187[lang()].flightLine : to === 'dubai' ? X230[lang()].flightLine : L.flightLine[to === 'seoul' ? 0 : 1], L.flightTower, [from, to]); // 54차: 비행기 창밖 — 구름 사이로 천국의 지붕 빌딩이 잠깐 스친다
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('show'));
   await new Promise((r) => setTimeout(r, 6200));
@@ -18800,6 +18802,32 @@ async function takeOff(to: City, biz: boolean, fast = false) {
   toast(L.arrivedAt.replace('{place}', L.airportOf[to]));
   if (biz) { const bw = world as WorldScene | null; bw?.setBuffHp(bizBuff()); paintOver(); toast(L.bizBuffOn, 'good'); }
   if (state.nation && !isForeignIn(state.nation, to)) toast(L.homeWelcome.replace('{n}', nationName(state.nation, lang())), 'good'); // 98차: 모국으로 돌아오면
+  // 246차 입국 거부: 외국인으로 들어간 도시에서 열 번에 한 번꼴 — 출입국 직원이 다가와 돌려보낸다 · 그 도시는 윤회력 12일 입국 금지
+  if (!fast && !lineOver && from !== to && !adminPass() && isForeignIn(state.nation, to) && Math.random() < ENTRY_DENY) await entryDenied(from, to);
+}
+const ENTRY_DENY = 0.1, ENTRY_BAN_MS = 12 * 2 * 60 * 60 * 1000; // 윤회력 하루 = 현실 2시간
+/** 입국 금지가 남은 윤회력 날 수 (없으면 0) */
+function entryBanDays(c: string) { const u = state.entryBan?.[c] ?? 0; return u > Date.now() ? Math.ceil((u - Date.now()) / (2 * 60 * 60 * 1000)) : 0; }
+async function entryDenied(from: City, to: City) {
+  const Z = X246C[lang()];
+  await new Promise((r) => setTimeout(r, 1200));
+  if (!world || world.zone.interior?.kind !== 'airport') return;
+  world.immigCome();
+  for (let k = 0; k < 40 && world && !world.immigNear(); k++) await new Promise((r) => setTimeout(r, 150)); // 곁에 닿을 때까지 (6초까지)
+  await new Promise((r) => setTimeout(r, 300));
+  if (!world) return;
+  closeMenus();
+  busy = true;
+  dlg.open({ name: Z.denyName });
+  await dlg.say(pick(Z.denyOpen));
+  for (const line of Z.denyReason[Math.floor(Math.random() * Z.denyReason.length)]) await dlg.say(line);
+  await dlg.say(Z.denyBan.replace('{city}', cityNm(to)));
+  dlg.close(); busy = false;
+  (state.entryBan ??= {})[to] = Date.now() + ENTRY_BAN_MS;
+  for (const [k, v] of Object.entries(state.entryBan)) if (v < Date.now()) delete state.entryBan[k];
+  save(state);
+  toast(Z.denyToast.replace('{city}', cityNm(to)), 'evil');
+  await takeOff(from, false, true, Z.denyFlight);
 }
 /** 54차 비행기 창: 둥근 창 너머로 구름이 흐르고, 한가운데쯤 끝이 보이지 않는 금빛 탑이 구름 사이로 잠깐 지나간다 */
 function planeWindow(line: string, towerLine: string, route?: [City, City]) {

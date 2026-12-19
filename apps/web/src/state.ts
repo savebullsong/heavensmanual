@@ -387,6 +387,8 @@ export interface Save {
   rentWarn?: Record<string, number>;
   /** 47차: 산 비행기 표 (가는 도시) */
   ticket?: 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai';
+  /** 246차 입국 거부: 도시마다 입국 금지가 풀리는 시각 (윤회력 12일 = 현실 24시간) */
+  entryBan?: Record<string, number>;
   /** 118차: 들고 있는 표가 비즈니스석인가 */
   ticketBiz?: boolean;
   /** 118차 비즈니스석에서 푹 자고 내린 힘: 남은 덤 체력 · 끝나는 시각 (맞거나 일하면 이것부터 닳는다) */

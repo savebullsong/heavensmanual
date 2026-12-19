@@ -6626,6 +6626,25 @@ export class WorldScene {
       }
     }
   }
+  /** 246차 입국 거부: 공항 출입국 심사관 둘이 내 곁으로 걸어온다 */
+  immigCome() {
+    const p = this.player, ws = this.walkers.filter((w) => w.mut === 'aimmig').slice(0, 2);
+    ws.forEach((w, k) => {
+      const at = this.nearestWalkable(Math.floor(p.x) + (k ? 1 : -1), Math.floor(p.y) + 1);
+      if (!at) return;
+      w.speed = 1.8; w.wait = 1e9;
+      w.path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), at[0], at[1]) ?? [];
+    });
+  }
+  /** 다가온 심사관들이 곁에 닿았나 (길이 끝났거나 두 칸 안) */
+  immigNear() {
+    const p = this.player;
+    return this.walkers.filter((w) => w.mut === 'aimmig').slice(0, 2).every((w) => {
+      const near = !w.path.length || Math.hypot(w.x - p.x, w.y - p.y) < 2.2;
+      if (near) w.dir = dirFromTile(p.x - w.x, p.y - w.y, w.dir);
+      return near;
+    });
+  }
   /** 246차 염소대왕의 출퇴근 승강기 (관리자 악마 · 층주의 승강기와 같은 모습) */
   private gkElev: { e: { i: number; j: number; back: Graphics; front: Graphics }; t: number; w: Walker; mode: 'in' | 'out'; dinged: boolean; closed: boolean; moved: number; walk?: { fx: number; fy: number; tx: number; ty: number; u: number; dur: number; dir: Dir } } | null = null;
   /** 문 앞(i, j)이 이 칸이 되는 승강기 자리 — 승강기가 덮는 칸(i−1~i+1, j−2~j−1)과 문 앞이 모두 걸을 수 있는 땅이어야 */
