@@ -1,7 +1,7 @@
 // 현실 세계 장면 (PixiJS): 실제 지도, 화면 근처만 불러오기, 클릭 이동, 행인·불량배, 차량, 방콕 실시간 낮밤
 // 1단계-B: 대상 메뉴(말 걸기·살펴보기·공격·강제 공격), 싸움과 체력, 쓰러짐과 돈 줍기, 가게 노동, 차 사고
 import { Hound } from './hound.ts';
-import { shuttleCanvas, flameCanvas } from './shipgfx.ts';
+import { podCanvas, cubeCanvas } from './ufogfx.ts';
 import { packFor, PACK_FOOT } from './maskgear.ts';
 import { vendorGear, hasVendorGear, VGEAR_FOOT } from './vendorgear.ts';
 import { drawDalHouse } from './dalgfx.ts';
@@ -4717,6 +4717,8 @@ export class WorldScene {
     }
   }
   /** 35차 천국 1층 동쪽 끝의 우주선 기지: 금빛 발사대 위에 선 흰 우주선 · 하늘로 솟는 빛기둥 · 늘 떠 있는 이름 (누르면 환생의 테라스로) */
+  /** 247차 우주센터 곁 정육면체가 떠서 오르내린다 (그림자는 숨 쉬듯) */
+  private cubeBob: { s: Sprite; y0: number; g: Sprite } | null = null;
   private addShipBase(st: { i: number; j: number }) {
     const [sx, sy] = iso(st.i + 0.5, st.j + 0.5);
     const pad = new Graphics();
@@ -4725,22 +4727,20 @@ export class WorldScene {
     pad.position.set(Math.round(sx), Math.round(sy));
     pad.zIndex = -5;
     this.ground.addChild(pad);
-    const pic = shuttleCanvas(false);
-    const cv = document.createElement('canvas'); cv.width = pic.back.width; cv.height = pic.back.height;
-    { const g = cv.getContext('2d')!; for (const l of [pic.back, pic.stack, pic.front]) g.drawImage(l, 0, 0); }
-    const ship = new Sprite(tex(cv));
+    // 247차: 로켓 대신 추진 장치 없는 검은 정육면체 — 금빛 회로가 흐르며 발사대 위에 떠서 천천히 오르내린다
+    const pic = cubeCanvas();
+    const gnd = new Sprite(tex(pic.ground)); gnd.anchor.set(0.5, pic.groundAy); gnd.scale.set(0.62); gnd.position.set(Math.round(sx), Math.round(sy) + 4); gnd.zIndex = -4;
+    this.ground.addChild(gnd);
+    const ship = new Sprite(tex(pic.body));
     ship.anchor.set(pic.ax, pic.ay);
     ship.scale.set(0.62); // 2배 캔버스
     ship.position.set(Math.round(sx), Math.round(sy) + 6);
     ship.zIndex = st.i + st.j + 0.4;
     this.objects.addChild(ship);
+    this.cubeBob = { s: ship, y0: ship.y, g: gnd };
     const h = ship.height;
     this.stairBox = [sx - ship.width / 2, sy - h, sx + ship.width / 2, sy + 10];
-    const beam = new Sprite(this.glowTex());
-    beam.anchor.set(0.5, 1); beam.scale.set(0.8, 6); beam.tint = 0xffffff; beam.alpha = 0.16; beam.blendMode = 'add'; // 246차: 노란 더하기 빛이 잔디를 누렇게 물들여 땅 색이 이상해 보였다 — 가늘고 옅은 흰 빛으로
-    beam.position.set(Math.round(sx), Math.round(sy) - 20); beam.zIndex = ship.zIndex - 0.01;
-    this.objects.addChild(beam);
-    const tag = new Text({ text: `🚀 ${t().shipBase}`, style: { fontFamily: 'system-ui, sans-serif', fontSize: 14, fontWeight: '800', fill: '#fff4c8', stroke: { color: '#5a4418', width: 4, join: 'round' } } });
+    const tag = new Text({ text: `🛸 ${t().shipBase}`, style: { fontFamily: 'system-ui, sans-serif', fontSize: 14, fontWeight: '800', fill: '#fff4c8', stroke: { color: '#5a4418', width: 4, join: 'round' } } });
     tag.anchor.set(0.5, 1);
     tag.position.set(Math.round(sx), Math.round(sy) - h - 14);
     tag.zIndex = 1e7 - 1;
@@ -8405,18 +8405,19 @@ export class WorldScene {
   private grandpa = false;
   forceGrandpa?: boolean;
   get clerkIsGrandpa() { return this.grandpa; }
-  private ship: { s: Sprite; f: Furn; door: [number, number]; hell: boolean; y0: number } | null = null;
-  private shipGo: { res: () => void; phase: 'walk' | 'board' | 'lift'; t: number; v: number; flame?: Sprite; smoke: Sprite[] } | null = null;
+  private ship: { s: Sprite; open: Sprite; f: Furn; door: [number, number]; hell: boolean; y0: number } | null = null;
+  private shipGo: { res: () => void; phase: 'walk' | 'board' | 'lift'; t: number; v: number; flame?: Sprite; smoke: Sprite[]; from?: [number, number] } | null = null;
+  /** 24차 환생의 우주선 · 247차: 추진 장치 없는 낮은 팔각 돌판 — 옆구리 문이 열리고, 들어가면 닫히고, 소리 없이 떠오른다 */
   private addShip(f: Furn) {
     const hell = (f.v ?? 0) === 1;
-    const pic = shuttleCanvas(hell);
+    const pic = podCanvas(hell);
     const [x, y] = iso(f.i + f.w / 2, f.j + f.d / 2);
     const z0 = f.i + f.w / 2 + f.j + f.d / 2;
-    const put = (cv: HTMLCanvasElement, z: number) => { const sp = new Sprite(Texture.from(cv)); sp.anchor.set(pic.ax, pic.ay); sp.scale.set(0.5); sp.position.set(x, y + 8); sp.zIndex = z; this.objects.addChild(sp); return sp; };
-    put(pic.back, z0 - 3); // 발사대·발사탑은 남는다
-    const s = put(pic.stack, z0 + 0.5);
-    put(pic.front, z0 + 0.6);
-    this.ship = { s, f, door: [f.i + 1, f.j + f.d], hell, y0: s.y };
+    const put = (cv: HTMLCanvasElement, z: number) => { const sp = new Sprite(Texture.from(cv)); sp.anchor.set(pic.ax, pic.ay); sp.scale.set(0.5); sp.position.set(x, y); sp.zIndex = z; this.objects.addChild(sp); return sp; };
+    put(pic.shadow, z0 - 3); // 그림자는 남는다
+    const s = put(pic.closed, z0 + 0.5);
+    const open = put(pic.open, z0 + 0.51); open.alpha = 0;
+    this.ship = { s, open, f, door: [Math.floor(f.i + f.w / 2), f.j + f.d], hell, y0: s.y };
   }
   private wearGlasses(w: Walker) {
     const g = new Graphics();
@@ -8447,24 +8448,33 @@ export class WorldScene {
       return;
     }
     if (go.phase === 'board') {
-      p.sprite.alpha = Math.max(0, 1 - go.t * 2);
-      if (go.t > 0.7) {
-        go.phase = 'lift'; go.t = 0;
-        const fl = new Sprite(Texture.from(flameCanvas(sh.hell)));
-        fl.anchor.set(0.5, 0); fl.zIndex = sh.s.zIndex - 0.05; fl.blendMode = 'add'; // 발밑 구름(앞 장)에 불꽃 끝이 가린다
-        this.objects.addChild(fl);
-        go.flame = fl;
+      // 247차: 문이 열린다(0~0.5) → 걸어 들어간다(0.5~1.3) → 문이 닫힌다(1.3~1.8)
+      const op = go.t < 0.5 ? go.t / 0.5 : go.t < 1.3 ? 1 : Math.max(0, 1 - (go.t - 1.3) / 0.5);
+      sh.open.alpha = op; sh.s.alpha = 1;
+      if (go.t < 0.05) sfx.chime();
+      if (go.t >= 0.5) {
+        go.from ??= [p.x, p.y];
+        const k = Math.min(1, (go.t - 0.5) / 0.8), tx = sh.f.i + sh.f.w / 2, ty = sh.f.j + sh.f.d - 0.6;
+        p.x = go.from[0] + (tx - go.from[0]) * k; p.y = go.from[1] + (ty - go.from[1]) * k; p.dir = 'ne'; p.path = [];
+        p.sprite.alpha = Math.max(0, 1 - k * 1.25);
+      }
+      if (go.t > 1.85) {
+        go.phase = 'lift'; go.t = 0; sh.open.alpha = 0; p.sprite.alpha = 0;
+        const gl = new Sprite(this.glowTex()); // 밑을 비추는 빛 (불꽃 대신)
+        gl.anchor.set(0.5); gl.tint = sh.hell ? 0xff9a5a : 0xfff2d0; gl.blendMode = 'add'; gl.alpha = 0; gl.zIndex = sh.s.zIndex - 0.05;
+        this.objects.addChild(gl);
+        go.flame = gl;
         sfx.thud(this.spotOf(p));
       }
       return;
     }
-    // 떠오르기: 처음엔 느리게, 점점 빠르게. 불꽃이 깜박이고 발밑에 연기가 부푼다
-    go.v += dt * (go.t < 1 ? 18 : 120);
-    sh.s.y -= go.v * dt;
+    // 떠오르기: 소리 없이 천천히 뜨다가 점점 빨라지며 옅어진다 · 밑에 빛무리 · 흙먼지 몇 줌
+    go.v += dt * (go.t < 1.2 ? 10 : 70);
+    sh.s.y -= go.v * dt; sh.open.y = sh.s.y;
     const rise = sh.y0 - sh.s.y;
-    if (go.flame) { go.flame.position.set(sh.s.x, sh.s.y - 12); go.flame.scale.set(0.5 + Math.random() * 0.12, 0.45 + Math.min(0.5, rise / 160) + Math.random() * 0.12); go.flame.alpha = 0.85 + Math.random() * 0.15; }
-    this.shakeT = Math.max(this.shakeT, 0.1); this.shakeA = Math.max(this.shakeA, go.t < 2 ? 3 : 1.5);
-    if (Math.random() < dt * 14) {
+    if (go.flame) { go.flame.position.set(sh.s.x, sh.y0 + 4); go.flame.scale.set(2.6 + Math.sin(go.t * 9) * 0.1, 1.1); go.flame.alpha = Math.max(0, 0.55 - rise / 260); }
+    if (go.t > 2.2) sh.s.alpha = Math.max(0, 1 - (go.t - 2.2) / 1.1);
+    if (go.t < 0.6 && Math.random() < dt * 14) {
       const c = new Sprite(cloudTexture());
       c.anchor.set(0.5); c.tint = sh.hell ? 0x7a6a50 : 0xffffff; c.alpha = 0.7;
       c.scale.set(0.15 + Math.random() * 0.1);
@@ -15860,16 +15870,43 @@ export class WorldScene {
     front.poly([ax - 5, ay - 3, ax + 5, ay - 3, ax, ay + 3]).fill({ color: 0xff3a1a, alpha: on });
     // 문짝 두 장 (가운데서 양옆으로 밀려 들어간다)
     const mid = (u0 + u1) / 2, half = (u1 - u0) / 2;
-    const leaf = (a: number, b: number) => { if (b - a < 0.005) return; quad(front, P(W * a, D, 0), P(W * b, D, 0), P(W * b, D, dh), P(W * a, D, dh), 0x9a7a34); const c = P(W * (a + b) / 2, D, dh * 0.5); front.rect(c[0] - 1, c[1] - dh * 0.3, 2, dh * 0.6).fill({ color: 0xd8b860, alpha: 0.5 }); };
+    const leaf = (a: number, b: number) => {
+      if (b - a < 0.005) return;
+      quad(front, P(W * a, D, 0), P(W * b, D, 0), P(W * b, D, dh), P(W * a, D, dh), 0x9a7a34);
+      const c = P(W * (a + b) / 2, D, dh * 0.5); front.rect(c[0] - 1, c[1] - dh * 0.3, 2, dh * 0.6).fill({ color: 0xd8b860, alpha: 0.5 });
+      // 247차: 문짝 결 — 발치 쇠판 · 안쪽 테 · 가로 홈 셋
+      quad(front, P(W * a, D, 0), P(W * b, D, 0), P(W * b, D, dh * 0.12), P(W * a, D, dh * 0.12), 0x5a4420);
+      if (b - a > 0.08) { const i0 = a + (b - a) * 0.14, i1 = b - (b - a) * 0.14; for (const [p0, p1] of [[P(W * i0, D, dh * 0.2), P(W * i1, D, dh * 0.2)], [P(W * i1, D, dh * 0.2), P(W * i1, D, dh * 0.9)], [P(W * i1, D, dh * 0.9), P(W * i0, D, dh * 0.9)], [P(W * i0, D, dh * 0.9), P(W * i0, D, dh * 0.2)]] as [number, number][][]) front.moveTo(p0[0], p0[1]).lineTo(p1[0], p1[1]).stroke({ color: 0x6a5226, width: 1 });
+        for (const z of [0.42, 0.55, 0.68]) { const p0 = P(W * i0, D, dh * z), p1 = P(W * i1, D, dh * z); front.moveTo(p0[0], p0[1]).lineTo(p1[0], p1[1]).stroke({ color: 0xc9a23e, width: 0.8, alpha: 0.55 }); } }
+    };
     leaf(u0, mid - half * open); leaf(mid + half * open, u1);
-    // 문 위 반달 층수 바늘
-    const [dx, dy] = P(W * mid, D, H * 0.87);
-    // 95차: arc 앞에 moveTo — 앞 도형을 채운 뒤 바로 arc를 그리면 Pixi가 (0,0)에서 시작해 지도 꼭대기까지 긴 '줄'이 생겼다
-    front.moveTo(dx - 13, dy).arc(dx, dy, 13, Math.PI, 0).closePath().fill({ color: 0x1a1210 });
-    front.moveTo(dx - 13, dy).arc(dx, dy, 13, Math.PI, 0).stroke({ color: 0xc9a23e, width: 2 });
-    const ang = Math.PI + Math.min(1, tt / 1.3) * Math.PI * 0.86;
-    front.moveTo(dx, dy).lineTo(dx + Math.cos(ang) * 11, dy + Math.sin(ang) * 11).stroke({ color: 0xff5a2a, width: 2 });
-    front.circle(dx, dy, 2).fill({ color: 0xc9a23e });
+    // 247차: 저울 같던 반달 바늘 대신 — 문 위 검은 유리 층수판(붉은 숫자로 '14층') · 문 옆 호출 단추 · 문짝 결 · 발판 홈 · 기둥 머리
+    {
+      const pz0 = dh + 10, pz1 = H - 8, a = 0.27, b2 = 0.73;
+      quad(front, P(W * a, D, pz0), P(W * b2, D, pz0), P(W * b2, D, pz1), P(W * a, D, pz1), 0x07080a);
+      edge(P(W * a, D, pz0), P(W * b2, D, pz0), 0x6a5428, 1.2); edge(P(W * a, D, pz1), P(W * b2, D, pz1), 0x6a5428, 1.2);
+      edge(P(W * a, D, pz0), P(W * a, D, pz1), 0x6a5428, 1.2); edge(P(W * b2, D, pz0), P(W * b2, D, pz1), 0x6a5428, 1.2);
+      // (내림 화살은 처마 위에 이미 깜박인다 — 판 안에 또 그리지 않는다)
+      const f = this.zone.hell?.floor ?? 0, L = lang(), txt = f ? (L === 'ko' ? `${f}층` : L === 'th' ? `ชั้น ${f}` : `${f}F`) : '·';
+      let lb = (e as { lbl?: Text }).lbl;
+      if (!lb || lb.destroyed) {
+        lb = new Text({ text: txt, style: { fontFamily: 'ui-monospace, Menlo, Consolas, monospace', fontSize: 12, fontWeight: '800', fill: '#ff5a2a', stroke: { color: '#2a0a04', width: 2 } } });
+        lb.anchor.set(0.5); lb.resolution = 3; lb.skew.set(0, 0.46);
+        this.objects.addChild(lb);
+        (e as { lbl?: Text }).lbl = lb;
+        front.on('destroyed', () => { if (!lb!.destroyed) lb!.destroy(); });
+      }
+      if (lb.text !== txt) lb.text = txt;
+      const [tx, ty] = P(W * 0.5, D, (pz0 + pz1) / 2 + 1);
+      lb.position.set(Math.round(tx), Math.round(ty)); lb.alpha = alpha * (0.85 + 0.15 * Math.sin(tt * 3)); lb.zIndex = front.zIndex + 0.01;
+      // 문 옆 호출 단추판 (오른쪽 기둥 위) · 누른 듯 붉게
+      const [bx, by] = P(W * 0.92, D, dh * 0.5);
+      front.roundRect(bx - 3.5, by - 9, 7, 18, 2).fill({ color: 0x15100c }).stroke({ color: 0xc9a23e, width: 1 });
+      front.circle(bx, by - 4, 1.8).fill({ color: tt < 1.4 ? 0xff5a2a : 0x5a3a22 }); front.circle(bx, by + 4, 1.8).fill({ color: 0x5a3a22 });
+      // 발판 홈 (문턱 쇠) · 기둥 머리 장식
+      edge(P(W * u0, D + 0.06, 0.5), P(W * u1, D + 0.06, 0.5), 0x8a7a5a, 2.2);
+      for (const u of [u0, u1]) { const [cx2, cy2] = P(W * u, D, dh + 3); front.rect(cx2 - 3, cy2 - 3, 6, 4).fill({ color: 0xc9a23e }); }
+    }
   }
   private spawnBoss() {
     if (this.srvMobs || this.zone.hell?.nave) return; // 144차 2-2b: 층주는 서버가
@@ -17206,7 +17243,7 @@ export class WorldScene {
     p.down = sec; p.act = null; p.path = []; p.target = null;
   }
   /** 247차: 황색날개 말풍선 */
-  ywSay(line: string) { const yw = this.walkers.find((w) => w.kind === 'yellowwing'); if (yw) { yw.wait = 10; this.bubble(yw, line); } }
+  ywSay(line: string) { const yw = this.walkers.find((w) => w.kind === 'yellowwing'); if (yw) { yw.wait = 10; this.bubble(yw, line, true); yw.bubbleT = Math.max(yw.bubbleT ?? 0, 4); } } // 247차: 깨어난 뒤 첫마디는 읽을 틈을 넉넉히
   /** 천국에 닿은 뒤: 황색날개가 곁에 와 선다 (없으면 불러온다) */
   ywMeet() {
     if (this.realm !== 'heaven' || this.ywAwayFlag) return false;
@@ -24287,6 +24324,7 @@ export class WorldScene {
     if (this.realm === 'heaven') { this.updateHeaven(realDt); if (this.palaceBg) this.updatePalaceBeam(realDt); }
     if (this.shoreFx) this.updateShore(realDt);
     if (this.shipGo) this.updateShip(realDt);
+    if (this.cubeBob && !this.cubeBob.s.destroyed) { const k = Math.sin(this.time * 1.3); this.cubeBob.s.y = this.cubeBob.y0 - 4 + k * 5; this.cubeBob.g.alpha = 0.85 - k * 0.12; this.cubeBob.g.scale.set(0.62 * (1 - k * 0.04)); }
     if (this.zone.homeAlley && !this.zone.interior && this.realm === 'real') {
       const a = this.zone.homeAlley, pl = this.player, hm = this.zone.home;
       if (hm && Math.hypot(pl.x - hm.i - 0.5, pl.y - hm.j - 0.5) < 9) this.fromHome = true; // 118차: 집에서 나와 골목 어귀를 지날 때는 혼잣말이 없다 (집으로 갈 때만)

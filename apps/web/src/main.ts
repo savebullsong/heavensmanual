@@ -21905,7 +21905,7 @@ function bankPanel(cfg: BankUi) {
     </div>`;
   el.querySelector('.menu-head b')!.textContent = cfg.name;
   el.querySelector('.store-line')!.textContent = cfg.line;
-  if (cfg.stepper) { el.classList.add('bank-stepper'); for (const r of el.querySelectorAll<HTMLElement>('.bank-body > .bank-row, .bank-quick')) r.hidden = true; }
+  if (cfg.stepper) { el.classList.add('bank-stepper'); for (const r of el.querySelectorAll<HTMLElement>('.bank-body > .bank-row, .bank-quick, .store-tabs')) r.hidden = true; } // 247차: 탭이 하나뿐이면 '찾기' 탭과 '찾기' 단추가 겹친다 — 탭 줄도 숨긴다
   el.querySelector('.l-hand')!.textContent = cfg.handLabel;
   el.querySelector('.l-book')!.textContent = cfg.bookLabel;
   const close = () => el.remove();
@@ -21949,7 +21949,7 @@ function bankPanel(cfg: BankUi) {
     kinds.hidden = tab !== 'inv';
     { // 156차(4) 세금 탭: 금액 칸 · 단추는 숨기고 세금 보기만
       const cust = cfg.tabs?.find((x) => x.k === tab), tx = tab === 'tax' || !!cust, tb = el.querySelector('.bank-tax') as HTMLElement;
-      for (const q of ['.bank-amt', '.bank-quick', '.b-go', '.bank-note'] as const) (el.querySelector(q) as HTMLElement).hidden = tx;
+      for (const q of ['.bank-amt', '.bank-quick', '.b-go', '.bank-note'] as const) (el.querySelector(q) as HTMLElement).hidden = tx || (q === '.bank-quick' && !!cfg.stepper); // 247차: 위아래 단추 창은 빠른 금액 줄을 다시 띄우지 않는다
       tb.hidden = !tx; if (tab === 'tax') cfg.tax?.(tb); else if (cust) { tb.innerHTML = ''; cust.render(tb, draw); } // 191차
     }
     for (const [k, b] of Object.entries(kBtn)) b.classList.toggle('on', k === ik);
