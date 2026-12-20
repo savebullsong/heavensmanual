@@ -5634,12 +5634,13 @@ function awayGains(s0: AwaySnap) {
 /** 자리를 비운 동안 — 공격받은 횟수(치명타) · 때린 사람 · 경험치 · 노전 · 주운 물건 · 쓰러졌다면 원인. 한 장으로 띄운다 (누르면 닫히고 20초 뒤 저절로) */
 function awayReport(r: { n: number; c: number; stolen: number; heal?: number; burn?: number; users?: Record<string, number>; died?: boolean; cause?: { k: 'pk' | 'mob' | 'hz'; n?: string } }, g: { money: number; exp: number; items: number }) {
   const Y = X251[lang()], rows: [string, string?][] = [];
-  // 252차: 사용자가 정한 것만 — 공격받은 횟수 · 때린 유저 · 경험치 · 노전 · 주운 물건 개수 · 쓰러졌으면 까닭 (치명타 · 회복품 · 위험한 땅 · 소매치기 줄은 뺐다)
+  // 252차: 사용자가 정한 것만 — 공격받은 횟수 · 때린 유저 · 경험치 · 노전 · 주운 물건 개수 · 털린 돈 · 쓰러졌으면 까닭 (치명타 · 회복품 · 위험한 땅 줄은 뺐다)
   if (r.n > 0) rows.push([Y.awHits.replace('{n}', String(r.n))]);
   for (const [nm, k] of Object.entries(r.users ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 4)) rows.push([Y.awBy.replace('{name}', nm).replace('{n}', String(k)), 'pk']);
   if (g.exp > 0) rows.push([Y.awExp.replace('{n}', g.exp.toLocaleString('en-US')), 'good']);
   if (g.money > 0) rows.push([inHell() ? Y.awNotes.replace('{n}', g.money.toLocaleString('en-US')) : `+${moneyText(g.money)}`, 'good']);
   if (g.items > 0) rows.push([Y.awItems.replace('{n}', String(g.items)), 'good']);
+  if (r.stolen > 0) rows.push([Y.awStolen.replace('{m}', moneyText(r.stolen)), 'bad']); // 252차: 소매치기는 남긴다
   if (r.died) {
     const c = r.cause, mob = c?.k === 'mob' && c.n ? (MONSTERS[c.n as keyof typeof MONSTERS] as { name?: Record<string, string> } | undefined)?.name?.[lang()] ?? c.n : '';
     rows.push([Y.awDied.replace('{cause}', c?.k === 'pk' ? Y.awDiedPk.replace('{name}', c.n ?? '?') : c?.k === 'mob' ? Y.awDiedMob.replace('{name}', mob) : c?.k === 'hz' ? Y.awDiedHz : Y.awDiedUnknown), 'bad']);
