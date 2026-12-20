@@ -224,7 +224,7 @@ export function heavenZone(): Zone {
   buildings.push({ i0: 186, j0: 47, w: 9, d: 8, h: 150, cat: 'shipctr' as Building['cat'], sign: 'left', color: '#ffffff', pois: [P('shipctr', '천국 우주센터', 'ศูนย์อวกาศสวรรค์', 'Heaven Space Center')] });
   const base = { i: 203, j: 48 }; // 246차: 환생 로비(테라스)로 가는 자리를 우주센터 문 앞(관제실 이름이 뜨는데 로비로 가던 것) → 우주선 발사대 앞으로
   for (let a2 = -1; a2 <= 1; a2++) for (let b2 = -1; b2 <= 1; b2++) prop(ship.i + a2, ship.j + b2, 'fblock'); // 우주선 밑은 지나가지 못한다
-  prop(200, 48, 'fueltank'); prop(206, 48, 'fueltank', 1); prop(199, 43, 'fueltank'); prop(184, 66, 'radar'); prop(188, 70, 'radar');
+  prop(184, 66, 'radar'); prop(188, 70, 'radar'); // 248차: 추진 장치 없는 배 — H₂ 연료통은 걷는다
   for (let k = 0; k < 5; k++) { prop(199 + k * 2, 50, 'padlight'); prop(198, 41 + k * 2, 'padlight'); }
   for (const [i, j] of [[183, 44], [183, 74], [205, 44]]) prop(i, j, 'flag', i + j);
   const door = { i: 17, j: 55 };

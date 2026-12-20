@@ -57,6 +57,7 @@ import { X246 } from './i246.ts'; // 246차
 import { XBOND } from './i246b.ts';
 import { XCLOSE } from './i247b.ts';
 import { X247C, type EscK } from './i247c.ts';
+import { X248 } from './i248.ts';
 import { X246C } from './i246c.ts';
 import { X230, DX_NATIVE, DX_GANGS, type DxRole, type DxGang } from './i230.ts'; // 230차 두바이
 import { X231 } from './i231.ts'; // 231차
@@ -444,7 +445,7 @@ const SOULRUN = new Map<number, SoulRun>();
 export function soulRunOf(floor: number) { return SOULRUN.get(floor) ?? null; }
 /** 목격자: 계단 대기소에서 이만큼(칸) 안에 들어선 사람 */
 const SOUL_WITNESS = 16;
-export interface NetPos { /** 247차 권속 최대 체력 · 막는 몫 */ fmh?: number; fdr?: number; /** 241차 자동 회복 설정 */ ah?: [number, number, number]; /** 242차 후속: 서버가 굴리는 자동 사냥 몸 — 위험한 땅을 피하는 길로 그린다 */ hz?: 1; x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; /** 214차 춤추는 중 (안무의 씨앗) — 남의 화면에서도 같은 춤 */ dn?: number; /** 186차 엘리베이터 이용권: 승강기 자리 [i, j, 단계(0 내려옴 · 1 기다림 · 2 탐 · 3 그냥 감 · 4 내림)] — 남의 화면에도 승강기가 보인다 */ lf?: [number, number, number]; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 213차 공격 필드(건물 밖 · 안전한 곳 밖)에 서 있다 — 망이 끊기면 서버가 몸을 2분 남긴다 */ fz?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) */ st?: 'sit' | 'lotus' | 'doze'; /** 174차 곁의 깃털 용병 [종류 0·1·2, x, y(반 칸), 방향, 체력 %, 쓰러짐 1, 휘두른 수 %100] · 이름 */ /** 183차: 서버 괴물이 권속도 노린다 — 이 기기가 권속 맞음('mx' f)을 안다 (옛 기기에 권속 맞음이 주인 맞음으로 가지 않게) */ fa?: 1; mc?: [number, number, number, number, number, number, number, number?, number?, number?]; /* 231차 [7] 쏜 곳 x · [8] y · [9] 1 = 불화살 (활 권속의 화살이 남의 화면에도) */ mn?: string; /** 231차 권속이 화살이 떨어져 주먹으로 싸운다 */ mfs?: 1; /** 221차: 담요 · 망토를 덮고 쉰다 [천 색, 누웠다(현실 노숙) 1, 신문지 1] — 남의 화면에도 그 담요 더미로 */ cp?: [number, number, number] }
+export interface NetPos { /** 248차 일기장 · 가게로 빠져나갔다 (남의 화면에서 몸이 남지 않게) */ tp?: 1; /** 247차 권속 최대 체력 · 막는 몫(248차: 한 대에서 빼는 값) · 248차 권속 AC */ fmh?: number; fdr?: number; fac?: number; /** 241차 자동 회복 설정 */ ah?: [number, number, number]; /** 242차 후속: 서버가 굴리는 자동 사냥 몸 — 위험한 땅을 피하는 길로 그린다 */ hz?: 1; x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; /** 214차 춤추는 중 (안무의 씨앗) — 남의 화면에서도 같은 춤 */ dn?: number; /** 186차 엘리베이터 이용권: 승강기 자리 [i, j, 단계(0 내려옴 · 1 기다림 · 2 탐 · 3 그냥 감 · 4 내림)] — 남의 화면에도 승강기가 보인다 */ lf?: [number, number, number]; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 213차 공격 필드(건물 밖 · 안전한 곳 밖)에 서 있다 — 망이 끊기면 서버가 몸을 2분 남긴다 */ fz?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) */ st?: 'sit' | 'lotus' | 'doze'; /** 174차 곁의 깃털 용병 [종류 0·1·2, x, y(반 칸), 방향, 체력 %, 쓰러짐 1, 휘두른 수 %100] · 이름 */ /** 183차: 서버 괴물이 권속도 노린다 — 이 기기가 권속 맞음('mx' f)을 안다 (옛 기기에 권속 맞음이 주인 맞음으로 가지 않게) */ fa?: 1; mc?: [number, number, number, number, number, number, number, number?, number?, number?]; /* 231차 [7] 쏜 곳 x · [8] y · [9] 1 = 불화살 (활 권속의 화살이 남의 화면에도) */ mn?: string; /** 231차 권속이 화살이 떨어져 주먹으로 싸운다 */ mfs?: 1; /** 221차: 담요 · 망토를 덮고 쉰다 [천 색, 누웠다(현실 노숙) 1, 신문지 1] — 남의 화면에도 그 담요 더미로 */ cp?: [number, number, number] }
 interface Walker {
   /** 183차 어그로: 적마다 쌓인 위협 · 다시 셀 때까지 (hell.ts AGGRO — 서버 HellSim과 같은 규칙) */
   thr?: Map<Walker, number>; thrT?: number;
@@ -741,7 +742,7 @@ interface Walker {
   watchT?: number; // 43차: 노을이 다시 멀찍이 따라붙기까지
   marion?: { left: number; dmg: [number, number]; said?: number; kind?: number; skillT?: number };
   /** 173차 깃털 용병: 종류 · 이름 · 피해 감소 · 공격 간격 · 물약 대기 · 한마디 대기 · 낮은 체력 말 했나 · 손에 든 무기 */
-  merc?: { /** 228차 마귀: 화살이 떨어진 때 (다시 고르지 않는다) */ dryAt?: number; /** 228차 후속: 방금 쏜 화살의 효과 */ arFx?: string; /** 231차: 화살이 떨어져 활을 내리고 주먹으로 싸운다 */ fist?: boolean; /** 231차: 방금 쏜 곳 (활 권속 — 남의 화면에 화살을 날린다) */ shotAt?: [number, number]; /** 231차: 마지막으로 친 때 (하던 싸움을 놓지 않는다) */ engAt?: number; kind: MercKind; /** 181차 계약 번호 · 체력 몫 · 숨은 성능 */ cid: string; hpv: number; pw: number; name: string; dr: number; rate: number; potT: number; idleT: number; lowSaid?: boolean; hpT: number; /** 174차 태도 */ stance: MercStance; /** 174차 용병을 친 것 (방어) */ hitBy?: { w: Walker; t: number }; /** 174차 휘두른 수 (남의 화면에 치는 동작) */ atkN: number; /** 177차 몸이 그려지면 할 말 (첫 소환의 흐느낌 등) · 그 말을 띄울 시간 · 다음 말 */ sayQ?: { text: string; dur: number; wait?: number; sob?: number }[]; /** 179차 주인을 따라 물러서는 남은 초 */ backT?: number; /** 179차 주인이 쉴 때: 지키기 · 서서 졸기 · 누워 자기 · 다시 정하기까지 · 둘레 보기 */ restMode?: 'guard' | 'doze' | 'lie'; /** 210차 한마디 뒤 눕는 때 */ lieDue?: number; /** 210차 쫓는 상대에게 가까워지고 있나 (나무 · 바위 · 용암 건너편에 막혀 제자리걸음하던 것) */ chase?: { w: Walker; d: number; t: number }; /** 210차 닿지 못해 한동안 쫓지 않는 상대 */ skip?: Map<Walker, number>; restT?: number; lookT?: number; /** 183차 미친 성향: 다음 서성일 때까지 */ roamT?: number; /** 183차 줍기: 켜짐 · 주우러 가는 더미 · 다시 찾을 때까지 · 길 다시 */ loot?: boolean; fetch?: object; fetchT?: number; fetchRe?: number;  /** 175차 싸움이 끝나고 지난 초 (주인과 같은 빠르기로 찬다) */ combatT?: number; /** 185차 멀리 · 길 끊김 살피기 */ farT?: number; cutN?: number; /** 186차 엘리베이터에 함께 탄 중 · 탄 자리 */ ride?: boolean; rideFrom?: [number, number]; /** 220차 위험한 땅 피하기 · 막힘 살피기 */ dodgeT?: number; hzT?: number; stuck?: { x: number; y: number; t: number }; reT?: number; /** 222차 곁에서 치지 못하고 노려본 초 · 둘레로 돌아 들어갔나 */ eng?: { w: Walker; t: number; side?: boolean } };
+  merc?: { /** 248차 줍기 틈: 잡고 나서 곁의 더미를 먼저 줍는 때까지 */ lootWin?: number; /** 228차 마귀: 화살이 떨어진 때 (다시 고르지 않는다) */ dryAt?: number; /** 228차 후속: 방금 쏜 화살의 효과 */ arFx?: string; /** 231차: 화살이 떨어져 활을 내리고 주먹으로 싸운다 */ fist?: boolean; /** 231차: 방금 쏜 곳 (활 권속 — 남의 화면에 화살을 날린다) */ shotAt?: [number, number]; /** 231차: 마지막으로 친 때 (하던 싸움을 놓지 않는다) */ engAt?: number; kind: MercKind; /** 181차 계약 번호 · 체력 몫 · 숨은 성능 */ cid: string; hpv: number; pw: number; name: string; dr: number; rate: number; potT: number; idleT: number; lowSaid?: boolean; hpT: number; /** 174차 태도 */ stance: MercStance; /** 174차 용병을 친 것 (방어) */ hitBy?: { w: Walker; t: number }; /** 174차 휘두른 수 (남의 화면에 치는 동작) */ atkN: number; /** 177차 몸이 그려지면 할 말 (첫 소환의 흐느낌 등) · 그 말을 띄울 시간 · 다음 말 */ sayQ?: { text: string; dur: number; wait?: number; sob?: number }[]; /** 179차 주인을 따라 물러서는 남은 초 */ backT?: number; /** 179차 주인이 쉴 때: 지키기 · 서서 졸기 · 누워 자기 · 다시 정하기까지 · 둘레 보기 */ restMode?: 'guard' | 'doze' | 'lie'; /** 210차 한마디 뒤 눕는 때 */ lieDue?: number; /** 210차 쫓는 상대에게 가까워지고 있나 (나무 · 바위 · 용암 건너편에 막혀 제자리걸음하던 것) */ chase?: { w: Walker; d: number; t: number }; /** 210차 닿지 못해 한동안 쫓지 않는 상대 */ skip?: Map<Walker, number>; restT?: number; lookT?: number; /** 183차 미친 성향: 다음 서성일 때까지 */ roamT?: number; /** 183차 줍기: 켜짐 · 주우러 가는 더미 · 다시 찾을 때까지 · 길 다시 */ loot?: boolean; fetch?: object; fetchT?: number; fetchRe?: number;  /** 175차 싸움이 끝나고 지난 초 (주인과 같은 빠르기로 찬다) */ combatT?: number; /** 185차 멀리 · 길 끊김 살피기 */ farT?: number; cutN?: number; /** 186차 엘리베이터에 함께 탄 중 · 탄 자리 */ ride?: boolean; rideFrom?: [number, number]; /** 220차 위험한 땅 피하기 · 막힘 살피기 */ dodgeT?: number; hzT?: number; stuck?: { x: number; y: number; t: number }; reT?: number; /** 222차 곁에서 치지 못하고 노려본 초 · 둘레로 돌아 들어갔나 */ eng?: { w: Walker; t: number; side?: boolean } };
   /** 174차 남의 깃털 용병 (rid = 주인 · 주인 기기가 알린 자리 · 휘두른 수 · 이름) */
   /** 223차 판매를 맡은 권속 (주인이 나가 있어도 그 자리에서 졸며 판다 — 서버 장부의 가판 번호 · 말풍선 · 이름) */
   stallM?: { id: number; text: string; name: string; kind: MercKind; mine: boolean; lieT: number; safe: number; hp: number; hitAt?: number; hx: number; hy: number; owner: string; awake?: boolean; atkT?: number; farT?: number;
@@ -4735,8 +4736,8 @@ export class WorldScene {
     this.ground.addChild(pad);
     // 247차: 로켓 대신 추진 장치 없는 검은 정육면체 — 금빛 회로가 흐르며 발사대 위에 떠서 천천히 오르내린다
     const pic = cubeCanvas();
-    const gnd = new Sprite(tex(pic.ground)); gnd.anchor.set(0.5, pic.groundAy); gnd.scale.set(0.62); gnd.position.set(Math.round(sx), Math.round(sy) + 4); gnd.zIndex = -4;
-    this.ground.addChild(gnd);
+    const gnd = new Sprite(tex(pic.ground)); gnd.anchor.set(0.5, pic.groundAy); gnd.scale.set(0.62); gnd.position.set(Math.round(sx), Math.round(sy) + 4); gnd.zIndex = st.i + st.j - 6; // 248차: 땅 타일 아래에 깔려 보이지 않던 그림자 · 빛기둥 — 물건 층 맨 아래로
+    this.objects.addChild(gnd);
     const ship = new Sprite(tex(pic.body));
     ship.anchor.set(pic.ax, pic.ay);
     ship.scale.set(0.62); // 2배 캔버스
@@ -8423,7 +8424,7 @@ export class WorldScene {
     put(pic.shadow, z0 - 3); // 그림자는 남는다
     const s = put(pic.closed, z0 + 0.5);
     const open = put(pic.open, z0 + 0.51); open.alpha = 0;
-    this.ship = { s, open, f, door: [Math.floor(f.i + f.w / 2), f.j + f.d], hell, y0: s.y };
+    this.ship = { s, open, f, door: [f.i + f.w, f.j + f.d], hell, y0: s.y }; // 248차: 문은 화면 쪽 정면 (모서리 칸 앞)
   }
   private wearGlasses(w: Walker) {
     const g = new Graphics();
@@ -8460,7 +8461,7 @@ export class WorldScene {
       if (go.t < 0.05) sfx.chime();
       if (go.t >= 0.5) {
         go.from ??= [p.x, p.y];
-        const k = Math.min(1, (go.t - 0.5) / 0.8), tx = sh.f.i + sh.f.w / 2, ty = sh.f.j + sh.f.d - 0.6;
+        const k = Math.min(1, (go.t - 0.5) / 0.8), tx = sh.f.i + sh.f.w / 2 + 1.55, ty = sh.f.j + sh.f.d / 2 + 1.55; // 정면 문 속으로 (빛기둥을 따라)
         p.x = go.from[0] + (tx - go.from[0]) * k; p.y = go.from[1] + (ty - go.from[1]) * k; p.dir = 'ne'; p.path = [];
         p.sprite.alpha = Math.max(0, 1 - k * 1.25);
       }
@@ -8474,21 +8475,13 @@ export class WorldScene {
       }
       return;
     }
-    // 떠오르기: 소리 없이 천천히 뜨다가 점점 빨라지며 옅어진다 · 밑에 빛무리 · 흙먼지 몇 줌
+    // 떠오르기: 소리 없이 천천히 뜨다가 점점 빨라지며 옅어진다 · 밑에 빛무리
     go.v += dt * (go.t < 1.2 ? 10 : 70);
     sh.s.y -= go.v * dt; sh.open.y = sh.s.y;
     const rise = sh.y0 - sh.s.y;
-    if (go.flame) { go.flame.position.set(sh.s.x, sh.y0 + 4); go.flame.scale.set(2.6 + Math.sin(go.t * 9) * 0.1, 1.1); go.flame.alpha = Math.max(0, 0.55 - rise / 260); }
+    if (go.flame) { go.flame.position.set(sh.s.x, sh.y0 + 4); go.flame.scale.set(2.6 + Math.sin(go.t * 9) * 0.1, 1.1); go.flame.alpha = Math.max(0, Math.min(0.6, go.t * 1.5) - rise / 300); }
     if (go.t > 2.2) sh.s.alpha = Math.max(0, 1 - (go.t - 2.2) / 1.1);
-    if (go.t < 0.6 && Math.random() < dt * 14) {
-      const c = new Sprite(cloudTexture());
-      c.anchor.set(0.5); c.tint = sh.hell ? 0x7a6a50 : 0xffffff; c.alpha = 0.7;
-      c.scale.set(0.15 + Math.random() * 0.1);
-      c.position.set(sh.s.x + (Math.random() - 0.5) * 90, sh.y0 - 6 + (Math.random() - 0.5) * 20);
-      c.zIndex = sh.s.zIndex + 0.02;
-      this.objects.addChild(c);
-      go.smoke.push(c);
-    }
+    // 248차: 떠 있는 배라 먼지 · 연기는 일지 않는다 — 배 밑 빛만 번졌다 옅어진다
     for (const c of go.smoke) { c.scale.x += dt * 0.25; c.scale.y += dt * 0.18; c.alpha = Math.max(0, c.alpha - dt * 0.28); }
     if (go.t > 3.4) {
       const res = go.res;
@@ -10420,6 +10413,15 @@ export class WorldScene {
     // 84차 지옥 은행: 양옆 창구의 잿빛 직원 둘 · 창구 앞에 선 영혼 · 융단 위 줄 선 영혼
     if (info.kind === 'airport') this.setupAirport(info);
     if (info.kind === 'lobby') this.setupHotelStaff(info); // 246차: 등급마다 직원 수
+    if (info.kind === 'pguard') { // 248차 프라임가드: 사물함 앞에 선 요원 둘 (검은 정장 · 흰 셔츠)
+      const Y = X248[lang()];
+      for (const [k, [ai, aj]] of ([[2, 4], [2, 7]] as [number, number][]).entries()) {
+        if (!walkable(this.zone, ai, aj)) continue;
+        const ag = this.makeWalker({ sex: k === 1 ? 'f' : 'm', build: 2, skin: (info.from.b + k) % 3, hair: k === 1 ? 3 : 0, hairColor: 0, top: 0, bottom: 0, outfit: 'casual', cols: { 3: '#16181c', 4: '#111216', 5: '#08090a', 9: '#e8e8e8' } }, ai, aj, 'soul');
+        ag.x = ai + 0.5; ag.y = aj + 0.5; ag.dir = 'se'; ag.wait = 1e9; ag.speed = 0; ag.title = Y.agentTag; ag.mut = 'pguard';
+        this.walkers.push(ag);
+      }
+    }
     // 88차 속죄의 회당: 부활 원 곁의 사제 (층마다 남 · 여가 번갈아) — 쓰러진 영혼이 깨어나면 에틸라 가루를 뿌린다
     if (info.kind === 'atone') {
       const mid = Math.floor(this.zone.W / 2), L = t(), f = info.hellFloor ?? 1, fem = f % 2 === 1;
@@ -11168,9 +11170,15 @@ export class WorldScene {
       if (!want && mad) want = this.madPick(w); // 미친 성향: 화면 안의 악마를 스스로
     }
     if (m.kind === 'magwi' && m.fist && this.hooks.famArrowLeft?.() && (!w.act || w.act.anim === 'walk')) this.magwiFist(w, false); // 231차: 화살이 다시 생기면 활을 든다 (화살이 없으면 주먹으로 나선다)
+    // 248차 줍기 틈: 하나를 잡고 다음 상대로 가기 전에 — 곁(4칸)에 주울 더미가 있고 맞고 있지 않으면 2.5초 동안 먼저 줍는다 (쉴 새 없이 싸워 노전이 쌓여 사라지던 것)
+    if (m.loot && w.down <= 0 && want && want !== w.target && !(m.hitBy && this.time - m.hitBy.t < 2) && [...this.loots, ...this.coins].some((q) => this.famLootOk(q) && Math.hypot(q.x - w.x, q.y - w.y) < 4)) {
+      m.lootWin ??= this.time + 2.5;
+      if (this.time < m.lootWin) want = null;
+    }
     if (this.inRest(p.x, p.y)) want = null; // 185차: 내가 안전한 곳(마을 · 결계 안)에 있으면 어떤 성향이든 나가서 싸우지 않는다 — 밖에 떨어진 것만 (성향의 범위 안) 주워 돌아온다
     if (want !== w.target) {
       w.target = want; w.repathT = 0;
+      if (want) m.lootWin = undefined;
       if (want && Math.random() < 0.3 && !w.bubble) this.bubble(w, this.mercLine(w, 'go'));
     }
     // 177차: 내가 쉬면 곁에서 존다 · 179차: 기본은 깨어서 지킨다 — 가끔 서서 꾸벅 졸고, 가끔은 뻔뻔하게 드러누워 잔다 (쉬는 동안 40~80초마다 다시 정한다)
@@ -11327,10 +11335,10 @@ export class WorldScene {
     if (!w.bubble) this.bubble(w, X174[lang()].stanceLine[w.merc.kind][s]);
   }
   /** 남의 화면에 보일 내 용병 (자리 소식에 싣는다 · 반 칸 단위) */
-  private mercNet(): { mc: NonNullable<NetPos['mc']>; mn: string; fa: 1; fmh: number; fdr: number; mfs?: 1 } | null {
+  private mercNet(): { mc: NonNullable<NetPos['mc']>; mn: string; fa: 1; fmh: number; fdr: number; fac: number; mfs?: 1 } | null {
     const w = this.mercWalker();
     if (!w?.merc || w.sprite.destroyed || w.cloak) return null; // 186차: 엘리베이터 안(문이 닫힌 동안)은 남에게도 보이지 않는다 · 179차: 건물 안(파티 · 길드가 함께 쓰는 방)에서도 남에게 보인다
-    return { mc: [MERC_KINDS.indexOf(w.merc.kind), Math.round(w.x * 2) / 2, Math.round(w.y * 2) / 2, Math.max(0, DIRS8.indexOf(w.dir)), w.down > 0 ? 0 : Math.max(1, Math.round((w.hp / Math.max(1, w.maxHp)) * 100)), w.down > 0 ? 1 : 0, w.merc.atkN % 100, ...(w.merc.shotAt ? [Math.round(w.merc.shotAt[0] * 2) / 2, Math.round(w.merc.shotAt[1] * 2) / 2, w.merc.arFx === 'fire' ? 1 : 0] : [])] as NonNullable<NetPos['mc']>, mn: w.merc.name, fa: 1, fmh: Math.round(w.maxHp), fdr: Math.max(0, Math.min(0.8, +(w.merc.dr ?? 0).toFixed(2))), ...(w.merc.fist ? { mfs: 1 as const } : {}) }; // 247차 fmh · fdr: 끊긴 몸 자동 사냥에서 서버가 권속의 체력 · 막는 몫을 안다 // 231차 활 권속: 쏜 곳도 (남의 화면에 화살이 날아가게)
+    return { mc: [MERC_KINDS.indexOf(w.merc.kind), Math.round(w.x * 2) / 2, Math.round(w.y * 2) / 2, Math.max(0, DIRS8.indexOf(w.dir)), w.down > 0 ? 0 : Math.max(1, Math.round((w.hp / Math.max(1, w.maxHp)) * 100)), w.down > 0 ? 1 : 0, w.merc.atkN % 100, ...(w.merc.shotAt ? [Math.round(w.merc.shotAt[0] * 2) / 2, Math.round(w.merc.shotAt[1] * 2) / 2, w.merc.arFx === 'fire' ? 1 : 0] : [])] as NonNullable<NetPos['mc']>, mn: w.merc.name, fa: 1, fmh: Math.round(w.maxHp), fdr: Math.max(0, Math.min(500, Math.round(w.merc.dr ?? 0))), fac: this.famAC(), ...(w.merc.fist ? { mfs: 1 as const } : {}) }; // 247차 fmh · fdr: 끊긴 몸 자동 사냥에서 서버가 권속의 체력 · 막는 몫을 안다 // 231차 활 권속: 쏜 곳도 (남의 화면에 화살이 날아가게)
   }
   /** 남의 용병들 (주인 아이디 →) */
   private rmercs = new Map<string, Walker>();
@@ -15913,83 +15921,150 @@ export class WorldScene {
     this.drawElevator(e, open, alpha, t0);
   }
   /** 바닥 2×1.4칸 · 높이 170: 검은 쇠틀 · 놋쇠 문 두 짝(왼쪽 앞면) · 문 위 반달 층수 바늘 · 안은 붉은 등빛 */
+  /**
+   * 지옥 승강기 — 248차 다시: 검은 무쇠 승강로가 땅에서 솟은 모습.
+   * 현무암 받침(달아오른 금) · 오른쪽 옆면은 리벳 박힌 무쇠 판 · 세로 유리 틈 너머 오르내리는 쇠줄과 추 ·
+   * 문 면은 홈 판 기둥 둘(놋쇠 머리 · 받침) · 기둥의 촛대 불 · 아르데코 햇살 무늬 놋쇠 문짝 두 장 ·
+   * 문 위 박공 속 검은 유리 층수판(붉은 숫자) · 양옆 오르내림 등 · 맨 위 계단식 처마와 염소 뿔 장식 · 지붕의 도르래 상자와 하늘로 사라지는 쇠줄 두 가닥 ·
+   * 열리면 안쪽: 붉은 벨벳 벽 · 놋쇠 손잡이 · 천장 등빛이 바닥과 문 앞까지 쏟아진다
+   */
   private drawElevator(e: { i: number; j: number; back: Graphics; front: Graphics }, open: number, alpha: number, tt: number) {
     const { i, j, back, front } = e;
-    const W = 2, D = 1.4, H = 170;
+    const W = 2, D = 1.4, H = 170, Z0 = 7; // Z0 받침 높이
     const P = (x: number, y: number, z = 0) => { const [sx, sy] = iso(i + x, j + y); return [sx, sy - z] as [number, number]; };
     back.clear(); front.clear(); back.alpha = front.alpha = alpha;
-    // 뒤 판: 안쪽 벽(뒤 · 오른쪽) · 바닥
     const quad = (g: Graphics, a: [number, number], b: [number, number], c: [number, number], d: [number, number], col: number, al = 1) => g.poly([...a, ...b, ...c, ...d]).fill({ color: col, alpha: al });
-    quad(back, P(0, 0), P(W, 0), P(W, 0, H), P(0, 0, H), 0x2a1410);
-    quad(back, P(0, 0), P(0, D), P(0, D, H), P(0, 0, H), 0x3a1a12);
-    quad(back, P(0, 0), P(W, 0), P(W, D), P(0, D), 0x4a2a1a);
-    // 안의 등빛 (문이 열릴수록 바닥으로 번진다)
-    const [lx, ly] = P(W / 2, D * 0.4, H * 0.86);
-    back.ellipse(lx, ly, 16, 6).fill({ color: 0xffb060, alpha: 0.9 });
-    const [fx, fy] = P(W / 2, D, 0);
-    back.ellipse(fx, fy, 40 * open + 4, 12 * open + 2).fill({ color: 0xff8a3a, alpha: 0.35 * open });
-    const [gx, gy] = P(W / 2, D + 0.9, 0);   // 문 앞 바닥으로 쏟아지는 붉은 등빛
-    back.ellipse(gx, gy, 46 * open, 16 * open).fill({ color: 0xff6a2a, alpha: 0.22 * open });
-    // 앞 판: 오른쪽 옆면(쇠) · 문 면 틀 · 문짝 · 지붕 · 층수 바늘
-    quad(front, P(W, 0), P(W, D), P(W, D, H), P(W, 0, H), 0x1a1210);
-    for (const u of [0.25, 0.5, 0.75]) { const a = P(W, D * u, 4), b = P(W, D * u, H - 6); front.moveTo(a[0], a[1]).lineTo(b[0], b[1]).stroke({ color: 0x8a6a2a, width: 1.2, alpha: 0.8 }); }
-    const u0 = 0.16, u1 = 0.84, dh = H * 0.74;
-    // 문 면: 틀(문 구멍을 남기고)
-    quad(front, P(0, D), P(W * u0, D), P(W * u0, D, H), P(0, D, H), 0x241a14);
-    quad(front, P(W * u1, D), P(W, D), P(W, D, H), P(W * u1, D, H), 0x241a14);
-    quad(front, P(W * u0, D, dh), P(W * u1, D, dh), P(W * u1, D, H), P(W * u0, D, H), 0x241a14);
-    // 놋쇠 테
-    const edge = (a: [number, number], b: [number, number], c = 0xc9a23e, w = 2) => front.moveTo(a[0], a[1]).lineTo(b[0], b[1]).stroke({ color: c, width: w });
-    edge(P(W * u0, D, 0), P(W * u0, D, dh)); edge(P(W * u1, D, 0), P(W * u1, D, dh)); edge(P(W * u0, D, dh), P(W * u1, D, dh));
-    edge(P(0, D, H), P(W, D, H)); edge(P(W, D, H), P(W, 0, H)); edge(P(0, D, 0), P(0, D, H), 0x8a6a2a, 1.5); edge(P(W, D, 0), P(W, D, H), 0x8a6a2a, 1.5);
-    // 지붕 · 처마 띠(놋쇠 테 두 줄) · 처마 위 붉게 빛나는 내림 화살표
-    const k = 0.1, ch = 12;
-    quad(front, P(-k, D + k, H), P(W + k, D + k, H), P(W + k, D + k, H + ch), P(-k, D + k, H + ch), 0x1a1210);
-    quad(front, P(W + k, D + k, H), P(W + k, -k, H), P(W + k, -k, H + ch), P(W + k, D + k, H + ch), 0x120c0a);
-    quad(front, P(-k, -k, H + ch), P(W + k, -k, H + ch), P(W + k, D + k, H + ch), P(-k, D + k, H + ch), 0x0e0a08);
-    edge(P(-k, D + k, H), P(W + k, D + k, H)); edge(P(-k, D + k, H + ch), P(W + k, D + k, H + ch)); edge(P(W + k, D + k, H + ch), P(W + k, -k, H + ch));
-    const [ax, ay] = P(W / 2, D + k, H + ch * 0.5);
-    const on = 0.55 + 0.45 * Math.abs(Math.sin(tt * 5));
-    front.poly([ax - 5, ay - 3, ax + 5, ay - 3, ax, ay + 3]).fill({ color: 0xff3a1a, alpha: on });
-    // 문짝 두 장 (가운데서 양옆으로 밀려 들어간다)
-    const mid = (u0 + u1) / 2, half = (u1 - u0) / 2;
-    const leaf = (a: number, b: number) => {
-      if (b - a < 0.005) return;
-      quad(front, P(W * a, D, 0), P(W * b, D, 0), P(W * b, D, dh), P(W * a, D, dh), 0x9a7a34);
-      const c = P(W * (a + b) / 2, D, dh * 0.5); front.rect(c[0] - 1, c[1] - dh * 0.3, 2, dh * 0.6).fill({ color: 0xd8b860, alpha: 0.5 });
-      // 247차: 문짝 결 — 발치 쇠판 · 안쪽 테 · 가로 홈 셋
-      quad(front, P(W * a, D, 0), P(W * b, D, 0), P(W * b, D, dh * 0.12), P(W * a, D, dh * 0.12), 0x5a4420);
-      if (b - a > 0.08) { const i0 = a + (b - a) * 0.14, i1 = b - (b - a) * 0.14; for (const [p0, p1] of [[P(W * i0, D, dh * 0.2), P(W * i1, D, dh * 0.2)], [P(W * i1, D, dh * 0.2), P(W * i1, D, dh * 0.9)], [P(W * i1, D, dh * 0.9), P(W * i0, D, dh * 0.9)], [P(W * i0, D, dh * 0.9), P(W * i0, D, dh * 0.2)]] as [number, number][][]) front.moveTo(p0[0], p0[1]).lineTo(p1[0], p1[1]).stroke({ color: 0x6a5226, width: 1 });
-        for (const z of [0.42, 0.55, 0.68]) { const p0 = P(W * i0, D, dh * z), p1 = P(W * i1, D, dh * z); front.moveTo(p0[0], p0[1]).lineTo(p1[0], p1[1]).stroke({ color: 0xc9a23e, width: 0.8, alpha: 0.55 }); } }
+    const ln = (g: Graphics, a: [number, number], b: [number, number], c: number, w = 1, al = 1) => g.moveTo(a[0], a[1]).lineTo(b[0], b[1]).stroke({ color: c, width: w, alpha: al });
+    const FZ = (x: number, z: number) => P(x, D, z); // 문 면 (+j)
+    const RZ = (y: number, z: number) => P(W, y, z); // 오른쪽 옆면 (+i)
+    const u0 = 0.2, u1 = 0.8, dh = 112, mid = (u0 + u1) / 2;
+    const BRASS = 0xc9a23e, BRASS_D = 0x8a6a22, BRASS_L = 0xf0d27a, IRON = 0x17120f, IRON_M = 0x241c18, IRON_L = 0x3a2e26;
+    const flick = 0.75 + 0.25 * Math.sin(tt * 13 + Math.sin(tt * 5) * 2);
+    // ── 받침 (현무암 · 달아오른 금) — 뒤에 그린다 (걸어 나오는 이의 발밑) ──
+    const k = 0.22;
+    quad(back, P(-k, -k, Z0), P(W + k, -k, Z0), P(W + k, D + k + 0.15, Z0), P(-k, D + k + 0.15, Z0), 0x2a2220);
+    quad(back, P(-k, D + k + 0.15, 0), P(W + k, D + k + 0.15, 0), P(W + k, D + k + 0.15, Z0), P(-k, D + k + 0.15, Z0), 0x1c1614);
+    quad(back, P(W + k, -k, 0), P(W + k, D + k + 0.15, 0), P(W + k, D + k + 0.15, Z0), P(W + k, -k, Z0), 0x120e0c);
+    ln(back, P(-k, D + k + 0.15, Z0), P(W + k, D + k + 0.15, Z0), 0x5a4a40, 1.2);
+    for (const [a, b, c, d] of [[0.15, D + 0.3, 0.55, D + 0.15], [1.3, D + 0.33, 1.7, D + 0.12], [W + 0.1, 0.4, W + 0.2, 0.9]] as const) ln(back, P(a, b, Z0 + 0.2), P(c, d, Z0 + 0.2), 0xff6a2a, 1, 0.55 + 0.3 * flick);
+    // ── 안쪽 (문이 열리면 보인다): 붉은 벨벳 벽 · 놋쇠 손잡이 · 천장 등 · 바닥 융단 ──
+    quad(back, P(0, 0, Z0), P(W, 0, Z0), P(W, 0, Z0 + dh), P(0, 0, Z0 + dh), 0x3a0e10);
+    quad(back, P(0, 0, Z0), P(0, D, Z0), P(0, D, Z0 + dh), P(0, 0, Z0 + dh), 0x4a1416);
+    for (const x of [0.35, 0.7, 1.05, 1.4, 1.75]) ln(back, P(x, 0, Z0 + 8), P(x, 0, Z0 + dh - 8), 0x5a1a1c, 1, 0.8);
+    ln(back, P(0, 0, Z0 + 40), P(W, 0, Z0 + 40), BRASS, 1.6); ln(back, P(0, 0, Z0 + 40), P(0, D, Z0 + 40), BRASS, 1.6);
+    quad(back, P(0, 0, Z0 + 0.3), P(W, 0, Z0 + 0.3), P(W, D, Z0 + 0.3), P(0, D, Z0 + 0.3), 0x5a1a1e);
+    quad(back, P(0.3, 0.2, Z0 + 0.4), P(W - 0.3, 0.2, Z0 + 0.4), P(W - 0.3, D - 0.1, Z0 + 0.4), P(0.3, D - 0.1, Z0 + 0.4), 0x7a2428);
+    { const [lx, ly] = P(W / 2, D * 0.45, Z0 + dh - 4); back.ellipse(lx, ly, 18, 6).fill({ color: 0xffc070, alpha: 0.9 }); back.ellipse(lx, ly, 8, 3).fill({ color: 0xfff0c8 }); }
+    { const [fx, fy] = P(W / 2, D * 0.7, Z0); back.ellipse(fx, fy, 30 * open + 3, 10 * open + 1).fill({ color: 0xffb060, alpha: 0.3 * open }); }
+    { const [gx, gy] = P(W / 2, D + 1.0, 0); back.ellipse(gx, gy, 44 * open, 15 * open).fill({ color: 0xff7a3a, alpha: 0.2 * open }); }
+    // ── 오른쪽 옆면: 리벳 무쇠 판 · 띠 · 유리 틈과 쇠줄 · 추 ──
+    quad(front, RZ(0, Z0), RZ(D, Z0), RZ(D, H), RZ(0, H), IRON);
+    for (const z of [Z0 + 34, Z0 + 74, Z0 + 114, H - 4]) { quad(front, RZ(0, z - 3), RZ(D, z - 3), RZ(D, z), RZ(0, z), IRON_L); ln(front, RZ(0, z), RZ(D, z), 0x6a5a4a, 0.8); for (let y = 0.1; y < D; y += 0.18) { const [rx, ry] = RZ(y, z - 1.5); front.circle(rx, ry, 0.9).fill({ color: 0x9a8a78 }); } }
+    { // 유리 틈: 어두운 안 · 오르내리는 쇠줄 둘과 추
+      const y0 = D * 0.38, y1 = D * 0.62, za = Z0 + 40, zb = Z0 + 108;
+      quad(front, RZ(y0, za), RZ(y1, za), RZ(y1, zb), RZ(y0, zb), 0x0a0606);
+      quad(front, RZ(y0, za), RZ(y1, za), RZ(y1, zb), RZ(y0, zb), 0xff4a1a, 0.08 + 0.06 * flick);
+      for (const y of [y0 + 0.05, y1 - 0.05]) ln(front, RZ(y, za), RZ(y, zb), 0x8a7a6a, 0.7);
+      const wz = za + 10 + ((Math.sin(tt * 1.6) + 1) / 2) * (zb - za - 26); // 추가 오르내린다
+      quad(front, RZ(y0 + 0.03, wz), RZ(y1 - 0.03, wz), RZ(y1 - 0.03, wz + 14), RZ(y0 + 0.03, wz + 14), 0x4a3a30);
+      ln(front, RZ(y0, za), RZ(y1, za), BRASS_D, 1.2); ln(front, RZ(y0, zb), RZ(y1, zb), BRASS_D, 1.2);
+      ln(front, RZ(y0, za), RZ(y0, zb), BRASS_D, 1); ln(front, RZ(y1, za), RZ(y1, zb), BRASS_D, 1);
+    }
+    ln(front, RZ(D, Z0), RZ(D, H), 0x4a3c32, 1.2); // 모서리 빛
+    // ── 문 면 · 문틀 (문 구멍을 남기고) ──
+    quad(front, FZ(0, Z0), FZ(W * u0, Z0), FZ(W * u0, H), FZ(0, H), IRON_M);
+    quad(front, FZ(W * u1, Z0), FZ(W, Z0), FZ(W, H), FZ(W * u1, H), IRON_M);
+    quad(front, FZ(W * u0, Z0 + dh), FZ(W * u1, Z0 + dh), FZ(W * u1, H), FZ(W * u0, H), IRON_M);
+    // 문짝 두 장: 놋쇠 · 아르데코 햇살 무늬 (가운데 아래에서 퍼지는 줄) · 가운데 맞닿는 선
+    const half = (u1 - u0) / 2;
+    const leaf = (a: number, b: number, side: -1 | 1) => {
+      if (b - a < 0.004) return;
+      quad(front, FZ(W * a, Z0), FZ(W * b, Z0), FZ(W * b, Z0 + dh), FZ(W * a, Z0 + dh), 0x9a7630);
+      quad(front, FZ(W * a, Z0), FZ(W * b, Z0), FZ(W * b, Z0 + 14), FZ(W * a, Z0 + 14), 0x5a4420); // 발치 판
+      const hub = FZ(W * (side < 0 ? b : a), Z0 + 14); // 햇살의 중심: 문 가운데 아래
+      for (let q = 0; q <= 6; q++) {
+        const t = q / 6, ex = side < 0 ? a + (b - a) * (1 - t) : a + (b - a) * t, end = t < 0.7 ? FZ(W * (side < 0 ? a : b), Z0 + 14 + (dh - 18) * (t / 0.7)) : FZ(W * ex, Z0 + dh - 4);
+        ln(front, hub, end, BRASS_L, 0.6, 0.55);
+      }
+      ln(front, FZ(W * a, Z0 + dh - 4), FZ(W * b, Z0 + dh - 4), BRASS_L, 0.8, 0.7);
+      ln(front, FZ(W * a, Z0 + 14), FZ(W * b, Z0 + 14), BRASS_L, 0.8, 0.7);
+      const edgeX = side < 0 ? b : a; ln(front, FZ(W * edgeX, Z0 + 1), FZ(W * edgeX, Z0 + dh - 1), 0x3a2a10, 1);
     };
-    leaf(u0, mid - half * open); leaf(mid + half * open, u1);
-    // 247차: 저울 같던 반달 바늘 대신 — 문 위 검은 유리 층수판(붉은 숫자로 '14층') · 문 옆 호출 단추 · 문짝 결 · 발판 홈 · 기둥 머리
+    leaf(u0, mid - half * open, -1); leaf(mid + half * open, u1, 1);
+    // 문 문턱 · 문틀 놋쇠 테
+    ln(front, FZ(W * u0, Z0 + 0.6), FZ(W * u1, Z0 + 0.6), 0x8a7a5a, 2);
+    ln(front, FZ(W * u0, Z0), FZ(W * u0, Z0 + dh), BRASS, 1.6); ln(front, FZ(W * u1, Z0), FZ(W * u1, Z0 + dh), BRASS, 1.6); ln(front, FZ(W * u0, Z0 + dh), FZ(W * u1, Z0 + dh), BRASS, 1.6);
+    // ── 기둥 둘 (문 양옆, 조금 앞으로): 홈 판 · 놋쇠 머리와 받침 · 촛대 불 ──
+    for (const [a, b] of [[0.02, W * u0 - 0.02], [W * u1 + 0.02, W - 0.02]] as const) {
+      const yy = D + 0.08;
+      const C = (x: number, z: number) => P(x, yy, z);
+      quad(front, C(a, Z0), C(b, Z0), C(b, Z0 + dh + 8), C(a, Z0 + dh + 8), 0x2e241e);
+      quad(front, P(b, D, Z0), P(b, yy, Z0), P(b, yy, Z0 + dh + 8), P(b, D, Z0 + dh + 8), 0x1a1410);
+      for (const q of [0.25, 0.5, 0.75]) ln(front, C(a + (b - a) * q, Z0 + 10), C(a + (b - a) * q, Z0 + dh - 2), 0x14100c, 0.9);
+      quad(front, C(a - 0.02, Z0), C(b + 0.02, Z0), C(b + 0.02, Z0 + 7), C(a - 0.02, Z0 + 7), BRASS_D); // 받침
+      quad(front, C(a - 0.03, Z0 + dh), C(b + 0.03, Z0 + dh), C(b + 0.03, Z0 + dh + 8), C(a - 0.03, Z0 + dh + 8), BRASS); // 머리
+      ln(front, C(a - 0.03, Z0 + dh + 8), C(b + 0.03, Z0 + dh + 8), BRASS_L, 1);
+      // 촛대: 쇠 팔 · 놋쇠 잔 · 흔들리는 불 · 벽에 번지는 빛
+      const [sx, sy] = C((a + b) / 2, Z0 + 76);
+      front.ellipse(sx, sy - 6, 9, 13).fill({ color: 0xff8a3a, alpha: 0.12 * flick });
+      front.rect(sx - 0.8, sy, 1.6, 6).fill({ color: 0x3a2e26 });
+      front.ellipse(sx, sy, 2.6, 1.1).fill({ color: BRASS });
+      front.ellipse(sx, sy - 3 - flick, 1.3, 2.6 + flick).fill({ color: 0xffb04a });
+      front.ellipse(sx, sy - 2.5, 0.6, 1.3).fill({ color: 0xfff0c0 });
+    }
+    // ── 문 위 박공: 검은 유리 층수판 · 양옆 오르내림 등 ──
+    const pz0 = Z0 + dh + 12, pz1 = H - 14;
+    quad(front, FZ(W * 0.12, pz0 - 4), FZ(W * 0.88, pz0 - 4), FZ(W * 0.88, pz1 + 3), FZ(W * 0.12, pz1 + 3), 0x1c1612);
+    ln(front, FZ(W * 0.12, pz1 + 3), FZ(W * 0.88, pz1 + 3), BRASS, 1.2); ln(front, FZ(W * 0.12, pz0 - 4), FZ(W * 0.88, pz0 - 4), BRASS_D, 1);
+    const a0 = 0.3, a1 = 0.7;
+    quad(front, FZ(W * a0, pz0), FZ(W * a1, pz0), FZ(W * a1, pz1), FZ(W * a0, pz1), 0x050304);
+    quad(front, FZ(W * a0, pz0), FZ(W * a1, pz0), FZ(W * a1, pz1), FZ(W * a0, pz1), 0xff3a1a, 0.08);
+    for (const [p0, p1] of [[FZ(W * a0, pz0), FZ(W * a1, pz0)], [FZ(W * a0, pz1), FZ(W * a1, pz1)], [FZ(W * a0, pz0), FZ(W * a0, pz1)], [FZ(W * a1, pz0), FZ(W * a1, pz1)]] as [number, number][][]) ln(front, p0, p1, BRASS, 1.3);
+    const arriving = tt < 1.4, blink = arriving ? (Math.sin(tt * 12) > 0 ? 1 : 0.3) : 0.25;
+    { const [ux, uy] = FZ(W * 0.2, (pz0 + pz1) / 2 + 3); front.poly([ux - 3, uy + 1.5, ux + 3, uy + 1.5, ux, uy - 3]).fill({ color: 0x5a2a1a }); }
+    { const [dx, dy] = FZ(W * 0.8, (pz0 + pz1) / 2 + 1); front.poly([dx - 3, dy - 1.5, dx + 3, dy - 1.5, dx, dy + 3]).fill({ color: 0xff3a1a, alpha: blink }); if (arriving) front.circle(dx, dy, 5).fill({ color: 0xff3a1a, alpha: 0.18 * blink }); }
+    // 층수 글자 (Text — 화면에 또렷하게)
     {
-      const pz0 = dh + 10, pz1 = H - 8, a = 0.27, b2 = 0.73;
-      quad(front, P(W * a, D, pz0), P(W * b2, D, pz0), P(W * b2, D, pz1), P(W * a, D, pz1), 0x07080a);
-      edge(P(W * a, D, pz0), P(W * b2, D, pz0), 0x6a5428, 1.2); edge(P(W * a, D, pz1), P(W * b2, D, pz1), 0x6a5428, 1.2);
-      edge(P(W * a, D, pz0), P(W * a, D, pz1), 0x6a5428, 1.2); edge(P(W * b2, D, pz0), P(W * b2, D, pz1), 0x6a5428, 1.2);
-      // (내림 화살은 처마 위에 이미 깜박인다 — 판 안에 또 그리지 않는다)
       const f = this.zone.hell?.floor ?? 0, L = lang(), txt = f ? (L === 'ko' ? `${f}층` : L === 'th' ? `ชั้น ${f}` : `${f}F`) : '·';
       let lb = (e as { lbl?: Text }).lbl;
       if (!lb || lb.destroyed) {
-        lb = new Text({ text: txt, style: { fontFamily: 'ui-monospace, Menlo, Consolas, monospace', fontSize: 12, fontWeight: '800', fill: '#ff5a2a', stroke: { color: '#2a0a04', width: 2 } } });
+        lb = new Text({ text: txt, style: { fontFamily: 'ui-monospace, Menlo, Consolas, monospace', fontSize: 11, fontWeight: '800', fill: '#ff6a3a', stroke: { color: '#2a0804', width: 2 }, dropShadow: { color: '#ff3a1a', alpha: 0.6, blur: 3, distance: 0 } } });
         lb.anchor.set(0.5); lb.resolution = 3; lb.skew.set(0, 0.46);
         this.objects.addChild(lb);
         (e as { lbl?: Text }).lbl = lb;
         front.on('destroyed', () => { if (!lb!.destroyed) lb!.destroy(); });
       }
       if (lb.text !== txt) lb.text = txt;
-      const [tx, ty] = P(W * 0.5, D, (pz0 + pz1) / 2 + 1);
-      lb.position.set(Math.round(tx), Math.round(ty)); lb.alpha = alpha * (0.85 + 0.15 * Math.sin(tt * 3)); lb.zIndex = front.zIndex + 0.01;
-      // 문 옆 호출 단추판 (오른쪽 기둥 위) · 누른 듯 붉게
-      const [bx, by] = P(W * 0.92, D, dh * 0.5);
-      front.roundRect(bx - 3.5, by - 9, 7, 18, 2).fill({ color: 0x15100c }).stroke({ color: 0xc9a23e, width: 1 });
-      front.circle(bx, by - 4, 1.8).fill({ color: tt < 1.4 ? 0xff5a2a : 0x5a3a22 }); front.circle(bx, by + 4, 1.8).fill({ color: 0x5a3a22 });
-      // 발판 홈 (문턱 쇠) · 기둥 머리 장식
-      edge(P(W * u0, D + 0.06, 0.5), P(W * u1, D + 0.06, 0.5), 0x8a7a5a, 2.2);
-      for (const u of [u0, u1]) { const [cx2, cy2] = P(W * u, D, dh + 3); front.rect(cx2 - 3, cy2 - 3, 6, 4).fill({ color: 0xc9a23e }); }
+      const [tx, ty] = FZ(W * 0.5, (pz0 + pz1) / 2 + 1);
+      lb.position.set(Math.round(tx), Math.round(ty)); lb.alpha = alpha * (0.88 + 0.12 * Math.sin(tt * 3)); lb.zIndex = front.zIndex + 0.01;
     }
+    // ── 처마: 계단식 두 단 · 놋쇠 테 · 가운데 염소 뿔 장식 ──
+    for (const [kk, z0, z1, col] of [[0.06, H - 10, H, 0x1e1814], [0.14, H, H + 7, 0x15100d]] as const) {
+      quad(front, P(-kk, D + kk, z0), P(W + kk, D + kk, z0), P(W + kk, D + kk, z1), P(-kk, D + kk, z1), col);
+      quad(front, P(W + kk, D + kk, z0), P(W + kk, -kk, z0), P(W + kk, -kk, z1), P(W + kk, D + kk, z1), 0x0e0a08);
+      quad(front, P(-kk, -kk, z1), P(W + kk, -kk, z1), P(W + kk, D + kk, z1), P(-kk, D + kk, z1), 0x0c0908);
+      ln(front, P(-kk, D + kk, z1), P(W + kk, D + kk, z1), BRASS, 1.1); ln(front, P(W + kk, D + kk, z1), P(W + kk, -kk, z1), BRASS_D, 1);
+    }
+    { // 염소 뿔: 가운데 놋쇠 고리에서 양쪽으로 말린 두 뿔
+      const [cx, cy] = P(W / 2, D + 0.14, H + 7);
+      for (const sd of [-1, 1]) front.moveTo(cx, cy - 2).bezierCurveTo(cx + sd * 6, cy - 12, cx + sd * 16, cy - 10, cx + sd * 13, cy - 2).stroke({ color: BRASS, width: 2.2 });
+      for (const sd of [-1, 1]) front.moveTo(cx, cy - 2).bezierCurveTo(cx + sd * 6, cy - 12, cx + sd * 16, cy - 10, cx + sd * 13, cy - 2).stroke({ color: BRASS_L, width: 0.7, alpha: 0.8 });
+      front.circle(cx, cy - 3, 2.6).fill({ color: BRASS }); front.circle(cx, cy - 3, 1.1).fill({ color: 0xff4a1a, alpha: 0.6 + 0.4 * flick });
+    }
+    // ── 지붕 위 도르래 상자 · 하늘로 사라지는 쇠줄 둘 ──
+    {
+      const bx0 = 0.6, bx1 = 1.4, by0 = 0.35, by1 = 1.0, z0 = H + 7, z1 = H + 22;
+      quad(front, P(bx0, by1, z0), P(bx1, by1, z0), P(bx1, by1, z1), P(bx0, by1, z1), 0x221a16);
+      quad(front, P(bx1, by1, z0), P(bx1, by0, z0), P(bx1, by0, z1), P(bx1, by1, z1), 0x161210);
+      quad(front, P(bx0, by0, z1), P(bx1, by0, z1), P(bx1, by1, z1), P(bx0, by1, z1), 0x2e241e);
+      const [wx, wy] = P((bx0 + bx1) / 2, by1, (z0 + z1) / 2);
+      front.circle(wx, wy, 5).stroke({ color: BRASS_D, width: 1.4 });
+      const ang = tt * 3;
+      for (let q = 0; q < 3; q++) { const a = ang + (q * Math.PI * 2) / 3; front.moveTo(wx, wy).lineTo(wx + Math.cos(a) * 4.5, wy + Math.sin(a) * 4.5).stroke({ color: BRASS_D, width: 0.8 }); }
+      for (const dx of [-3, 3]) for (let q = 0; q < 6; q++) { const [px0, py0] = P((bx0 + bx1) / 2, (by0 + by1) / 2, z1 + q * 12); front.moveTo(px0 + dx, py0).lineTo(px0 + dx, py0 - 12).stroke({ color: 0x6a5a4a, width: 0.8, alpha: 0.75 * (1 - q / 6) }); }
+    }
+    // ── 문 옆 호출 단추 (오른쪽 기둥 · 문 쪽): 놋쇠 판 · 둥근 단추 둘 ──
+    { const [bx, by] = P(W * u1 - 0.04, D + 0.1, Z0 + 52); front.roundRect(bx - 3.5, by - 8, 7, 16, 2).fill({ color: 0x2a1e14 }).stroke({ color: BRASS, width: 0.9 }); front.circle(bx, by - 3.5, 1.7).fill({ color: arriving ? 0xff5a2a : 0x5a3a22 }); front.circle(bx, by + 3.5, 1.7).fill({ color: 0x5a3a22 }); }
   }
   private spawnBoss() {
     if (this.srvMobs || this.zone.hell?.nave) return; // 144차 2-2b: 층주는 서버가
@@ -16988,6 +17063,8 @@ export class WorldScene {
     p.path = []; this.kite = false; this.edgeWant = null; this.storeWant = null; // 돌아왔을 때 문 앞이라고 가게가 저절로 열리지 않게
     if (p.target && p.target.kind === 'remote') p.target = null;
   }
+  /** 248차: 가게(우주새 · 유황새)로 빠져나가는 순간 — 마지막으로 보내는 자리에 tp를 붙인다 */
+  tpOutAt = 0;
   netPos(): NetPos {
     const p = this.player;
     const end = p.path.length ? p.path[p.path.length - 1] : null;
@@ -16995,6 +17072,7 @@ export class WorldScene {
     return {
       x: Math.round(at.x * 100) / 100, y: Math.round(at.y * 100) / 100, d: p.dance ? p.dance.face : p.dir, m: p.path.length ? 1 : 0, // 214차: 춤추며 도는 쪽은 보내지 않는다 (0.2초마다 새로 보내게 된다)
       dn: p.dance && !p.path.length ? p.dance.seed : undefined,
+      tp: Date.now() - this.tpOutAt < 1500 ? 1 : undefined,
       t: end ? [end[0] + 0.5, end[1] + 0.5] : undefined,
       v: end ? Math.round(this.moveSpeed(p) * 10) / 10 : undefined, // 132차: 무게 · 가시밭 · 물가 · 활 당김까지 든 실제 빠르기 (예전엔 기본 빠르기만 보내 남의 화면에서 앞서 가다 뒤로 튀었다)
       a: p.act && p.act.anim !== 'fall' && !p.act.dn ? p.act.anim : undefined, // 214차: 춤의 발차기 · 주먹 흔들기는 공격이 아니다
@@ -18540,7 +18618,7 @@ export class WorldScene {
     // 싸우다 나가면 몸이 30초 남는다 (그동안 맞으면 쓰러진다 — 지금은 이 기기 안에서만)
     // 131차 나가기 규칙: 안전한 곳에서 나가면 바로 사라진다 · 밖이면 5초 · 싸우는 중(그 사람이 알린 것 · 나와 싸우던 것 · 범죄자)이면 30초
     const fighting = this.recentAttacker(id) || this.struckFirst.has(id) || this.player.target === r || r.rpos?.c || r.rpos?.cb;
-    const linger = r.rpos?.k ? 0 : fighting ? 30 : r.rpos && !r.rpos.sf ? 5 : 0;
+    const linger = r.rpos?.k || r.rpos?.tp ? 0 : fighting ? 30 : r.rpos && !r.rpos.sf ? 5 : 0;
     if (linger > 0 && r.down <= 0 && !r.lingerT) { r.lingerT = linger; r.rpos = { ...(r.rpos ?? { x: r.x, y: r.y, d: r.dir, m: 0 }), m: 0, t: undefined, af: undefined }; r.path = []; this.afTagOff(r); return; }
     this.afTagOff(r);
     r.sprite.destroy(); r.bubble?.destroy(); r.bubble = undefined;
@@ -18935,6 +19013,13 @@ export class WorldScene {
       if (e.w) { // 213차 후속: 끊긴 동안 받은 몫 (쓰러지기 전에 받은 것만)
         const w = e.w;
         if (w.e === 'famdown') { const fw = this.mercWalker(); if (fw && fw.down <= 0) { fw.hp = 0; fw.down = 1e9; fw.path = []; fw.target = null; this.bubble(fw, this.mercLine(fw, 'down')); } this.hooks.mercFell?.(); r.famDown = true; continue; } // 241차: 자동 사냥 중 권속이 쓰러졌다 (쓰러졌다는 알림은 mercFell이 한 번)
+        if (w.e === 'fpot') { for (let q = 0; q < Math.min(60, Number(w.n) || 0); q++) this.hooks.mercPotion?.(99999); continue; } // 248차: 끊긴 동안 권속이 마신 물약 — 가방에서 뺀다
+        if (w.e === 'lg') { // 248차: 끊긴 동안 자동 사냥이 주운 노전 · 물건
+          const c = Math.max(0, Math.min(1e7, Math.round(Number(w.c) || 0)));
+          if (c > 0) this.hooks.notes(c);
+          for (const k of (Array.isArray(w.l) ? (w.l as unknown[]) : []).slice(0, 80)) if (typeof k === 'string' && /^[\w:+.-]{1,48}$/.test(k)) this.hooks.loot(k, 1);
+          r.rw++; continue;
+        }
         if ((w.e === 'lx' || w.e === 'lr') && String(w.to ?? '') === this.myNetId) { this.rewardEv(w); r.rw++; }
         continue;
       }
@@ -23008,6 +23093,7 @@ export class WorldScene {
     const M = { ...(t().mutter as Record<string, string[]>), ...(t().mutter53 as Record<string, string[]>), ...(t().mutter54 as Record<string, string[]>), ...(t().mutter90 as Record<string, string[]>), ...(t().mutter92 as Record<string, string[]>), ...(t().mutter99 as Record<string, string[]>), ...(t().mutter100 as Record<string, string[]>) };
     if (M.hpetition) M.hpetition = [...M.hpetition, ...X163[lang()].petition2]; // 163차 민원인 혼잣말 더
     M.hbuild = X200[lang()].bldBark; // 200차 하계국 건설부 팀장
+    M.pguard = X248[lang()].officeBark; // 248차 프라임가드 요원
     M.centraum = this.zone.interior?.kind === 'centraum' ? X200R[lang()].officeHi.map((s) => s.replace('{city}', this.zone.interior?.name.replace(/^CENTRAUM\s*/i, '') ?? '')) : X200R[lang()].vacantBark; M.rstaff = this.rentGreet; // 200차 CENTRAUM 직원 · 상가 직원
     if (key === 'soul' && this.realm !== 'hell') return; // 92차: '여기가 몇 층이었지' 같은 지옥 영혼의 말은 지옥에서만
     const pool0 = M[w.mut ? w.mut : w.vendMut ? w.vendMut : w.kind === 'clerk' ? (this.zone.interior?.kind === 'atone' ? 'ahigh' : `clerk_${this.realm}`) : w.kind === 'guard' && this.zone.hell ? 'hguard' : key];
@@ -23071,6 +23157,7 @@ export class WorldScene {
     const M = { ...(t().mutter as Record<string, string[]>), ...(t().mutter53 as Record<string, string[]>), ...(t().mutter54 as Record<string, string[]>), ...(t().mutter90 as Record<string, string[]>), ...(t().mutter92 as Record<string, string[]>), ...(t().mutter99 as Record<string, string[]>), ...(t().mutter100 as Record<string, string[]>) };
     if (M.hpetition) M.hpetition = [...M.hpetition, ...X163[lang()].petition2]; // 163차 민원인 혼잣말 더
     M.hbuild = X200[lang()].bldBark; // 200차 하계국 건설부 팀장
+    M.pguard = X248[lang()].officeBark; // 248차 프라임가드 요원
     M.centraum = this.zone.interior?.kind === 'centraum' ? X200R[lang()].officeHi.map((s) => s.replace('{city}', this.zone.interior?.name.replace(/^CENTRAUM\s*/i, '') ?? '')) : X200R[lang()].vacantBark; M.rstaff = this.rentGreet; // 200차 CENTRAUM 직원 · 상가 직원
     const groups = new Map<string, Walker[]>();
     for (const w of this.walkers) if (w.mut) { const g = groups.get(w.mut) ?? []; g.push(w); groups.set(w.mut, g); }
@@ -24408,7 +24495,8 @@ export class WorldScene {
     if (this.realm === 'heaven') { this.updateHeaven(realDt); if (this.palaceBg) this.updatePalaceBeam(realDt); }
     if (this.shoreFx) this.updateShore(realDt);
     if (this.shipGo) this.updateShip(realDt);
-    if (this.cubeBob && !this.cubeBob.s.destroyed) { const k = Math.sin(this.time * 1.3); this.cubeBob.s.y = this.cubeBob.y0 - 4 + k * 5; this.cubeBob.g.alpha = 0.85 - k * 0.12; this.cubeBob.g.scale.set(0.62 * (1 - k * 0.04)); }
+    if (this.ship && !this.shipGo && !this.ship.s.destroyed) { const k = Math.sin(this.time * 1.1); this.ship.s.y = this.ship.y0 - 1 + k * 2.5; this.ship.open.y = this.ship.s.y; } // 248차: 환생 우주선이 한 뼘 떠서 숨 쉬듯 오르내린다
+    if (this.cubeBob && !this.cubeBob.s.destroyed) { const k = Math.sin(this.time * 1.1); this.cubeBob.s.y = this.cubeBob.y0 - 5 + k * 7; this.cubeBob.g.alpha = 0.88 - k * 0.14; this.cubeBob.g.scale.set(0.62 * (1 - k * 0.05)); }
     if (this.zone.homeAlley && !this.zone.interior && this.realm === 'real') {
       const a = this.zone.homeAlley, pl = this.player, hm = this.zone.home;
       if (hm && Math.hypot(pl.x - hm.i - 0.5, pl.y - hm.j - 0.5) < 9) this.fromHome = true; // 118차: 집에서 나와 골목 어귀를 지날 때는 혼잣말이 없다 (집으로 갈 때만)

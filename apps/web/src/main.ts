@@ -17,6 +17,7 @@ import { X246C } from './i246c.ts';
 import { X247 } from './i247.ts';
 import { XCLOSE } from './i247b.ts';
 import { X247C, type EscK } from './i247c.ts';
+import { X248 } from './i248.ts';
 import { issuePlan, redeemPlan, windowSum, bahtToUsd, usdToBaht, kOut, taxOn, ISSUE_PER_USD, REDEEM_PER_USD, K_IN_USD, TEMPO_USD, TEMPO_COST, TEMPO_FEE, CYCLE12_MS, FAITH_SEND_CAP_USD, SEND_TAX_TO_FAITH } from './xch238.ts'; // 238차 이중환율제 // 238차 육격 · 신앙 · 병 · 카르마 · 이중환율제 …
 import { rollBodyStats, faithOf, faithCum, FAITH_MAX, FAITH_PRAY, FAITH_READ, FAITH_SERVE, SICK_CUT, DYING_CUT, cutStats, SICK_MS, OVERWORK_SHIFTS, COLD_CATCH, HEAT_LOAD_SEC, HEAT_CATCH, FIST_REAL, FIST_STR, BLADE_HUMAN } from './body238.ts';
 import { X236, BL_LIST_P, BL_LIST_ON_SEC, BL_LIST_STALE_MS, BL_LIST_EVERY_MS, BL_LIST_RETRY_MS, BL_IGN_DUES, BL_DUES_MUL, BL_DUES_ON_SEC, BL_DUES_TAKE, BL_DUES_BEAT, BL_DUES_BACK_SEC, BL_DUES_SLAP, BL_AB_X, BL_AB_BASE, BL_NUM } from './ledger236.ts'; // 236차 일감 목록 · 회비 · 수금원
@@ -117,7 +118,7 @@ import { X141 } from './i141.ts';
 import { X142 } from './i142.ts';
 import { TRAITS, TX as TRAIT_TX, TRASH_DEATHS, traitDef, isTrait, rollTrait, traitPrice, bornHpRange, rollBornHpIn, wageMul, hireP, atkBonus, defBonus, isMeat, pickChance, stealMul, type TraitDef } from './traits.ts';
 import { TWO, DOT3 } from './sprites.ts';
-import { buildingName, buildingSub, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy, designateLaw, designateCityTop, deptOf, signName, signNameZh2, mainPoi, thaiBankSign } from './names.ts';
+import { buildingName, buildingSub, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy, designateLaw, designateGuardCo, designateCityTop, deptOf, signName, signNameZh2, mainPoi, thaiBankSign } from './names.ts';
 import { LANDMARKS } from './landmarks.ts';
 import { bangkokClock, cityClock, gameClock, dayName, worshipDay, msToWorship, WORSHIP_DAY, GAME_SPEED, calendar, calShort } from './clock.ts';
 import { planLife, ageAt, stageOf, sickNow, ILL_GROUP, type Sick } from './life.ts';
@@ -662,7 +663,7 @@ function loadZone(id: string): Promise<Zone> {
   if (!p) {
     p = artUrl(`zones/${id}.json`).then((u) => fetch(u))
       .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-      .then((j) => { const z = decodeZone(j); if (z.city === 'paris') { designateHomes(z); markOwned(z); designateMafia(z); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); designateRentals(z); applyRentals(z); return z; } /* 188차 파리에도 집 · 지붕 밑 방 · 가구점 · 철물점 · 사바트 클럽 · 옥상 테라스 */ designateHomes(z); markOwned(z); nameSeoulBanks(z, (i, k) => walkable(z, i, k)); designatePost(z as never, (i, k) => walkable(z, i, k)); designateWorship(z as never, (i, k) => walkable(z, i, k)); designateMafia(z); designateLaw(z as never, (i, k) => walkable(z, i, k)); tagLandmarks(z, LANDMARKS); designateCowboy(z, (i, k) => tileAt(z, i, k) === 'walk'); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); designateRentals(z); applyRentals(z); return z; }) // 35차: 아속·강남에 분양 중인 집과 가구점
+      .then((j) => { const z = decodeZone(j); if (z.city === 'paris') { designateHomes(z); markOwned(z); designateMafia(z); designateGuardCo(z as never, (i, k) => walkable(z, i, k)); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); designateRentals(z); applyRentals(z); return z; } /* 188차 파리에도 집 · 지붕 밑 방 · 가구점 · 철물점 · 사바트 클럽 · 옥상 테라스 */ designateHomes(z); markOwned(z); nameSeoulBanks(z, (i, k) => walkable(z, i, k)); designatePost(z as never, (i, k) => walkable(z, i, k)); designateWorship(z as never, (i, k) => walkable(z, i, k)); designateMafia(z); designateLaw(z as never, (i, k) => walkable(z, i, k)); designateGuardCo(z as never, (i, k) => walkable(z, i, k)); tagLandmarks(z, LANDMARKS); designateCowboy(z, (i, k) => tileAt(z, i, k) === 'walk'); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); designateRentals(z); applyRentals(z); return z; }) // 35차: 아속·강남에 분양 중인 집과 가구점
       .catch(() => { zoneCache.delete(id); return sukhumvitTestZone(); });
     zoneCache.set(id, p);
   }
@@ -1395,6 +1396,9 @@ setInterval(() => {
 }, 1000);
 
 function enterShop(fromStreet: boolean, walk = true) {
+  // 248차: 일기장 · 문으로 가게에 들어선다 — 남의 화면에 몸이 30초(싸우던 중) · 5초 남던 것: 떠나기 직전 자리에 '빠져나갔다'를 붙여 보낸다
+  if (scene === 'world' && world) { world.tpOutAt = Date.now(); net.sendPosNow(); }
+  const heavy = loadEffect().r > 1;
   scene = 'shop';
   closeChat(); chatKey.hidden = true; // 91차
   navChip(null); // 30차: 다른 곳으로 가면 길 안내는 끝
@@ -1420,6 +1424,8 @@ function enterShop(fromStreet: boolean, walk = true) {
   renderHud();
   showStance(true); // 183차: 가게 안에서도 조작 단추 (살펴보기 · 대상 바꾸기 — 줍기 · 공격은 흐리게)
   net.leaveZone();
+  applyLoad();
+  if (heavy) toast(X248[lang()].lighter, 'good'); // 248차: 우주새 · 유황새 안에서는 무게가 풀린다
 }
 /** 183차: 어디든 들어선 뒤 12초 동안 화면이 크게 끊기면(그림을 처음 내려받는 중 · 기기가 느림) 잠깐 로딩 화면으로 덮는다 —
  *  0.5초에 18장 아래가 두 번 잇달면 덮고, 1.2초 동안 40장 넘게 고르면(또는 8초가 지나면) 걷는다. 들어설 때마다 한 번만 */
@@ -4324,6 +4330,7 @@ function clerkTalk(skipBoss = false, skipBl = false) {
   if (info.kind === 'htax') { void taxTalk(); return; } // 212차 15층 물세과 서기
   if (info.kind === 'hration') { void rationWindow(); return; } // 212차 14층 배급관
   if (info.kind === 'mafia') { void mafiaTalk(); return; } // 100차 간판 없는 사무실
+  if (info.kind === 'pguard') { void escDesk(); return; } // 248차 경호 회사 프라임가드
   if (info.kind === 'atone') { openAtone(); return; }
   if (info.kind === 'dtemple') { void templeTalk(); return; } // 69차 신전지기
   if (SANCT_ROOMS.includes(info.kind)) { void sanctAngelTalk(staff); return; } // 49차: 편지 · 55차: 영혼 다시 빚기(천국행 한 번에 한 번)
@@ -10426,17 +10433,26 @@ async function blShopAsk(w: WorldScene, o: BlOrder, tries = 0) {
 }
 /** 마피아가 나를 쳤다 — 장부회 조직원이면 가끔 식구가 달려온다 (몇 분에 한 번) */
 let blAllyAt = 0;
-// ───────── 247차 경호원 (은행 경호 창구) · 빌린 조직원 (마피아 사무실) · 장부 밖 송금 ─────────
-/** 윤회력 한 시간 = 현실 5분 */
+// ───────── 247차 경호원 · 빌린 조직원 · 장부 밖 송금 → 248차: 경호 회사 프라임가드 사무실 · 하루 단위 무기한 계약 · 현실 어디서나 따라온다 ─────────
+/** 윤회력 한 시간 = 현실 5분 · 하루 = 현실 두 시간 */
 const ESC_HOUR_MS = 300_000;
+const ESC_DAY_MS = 24 * ESC_HOUR_MS;
 const ESC_RATE: Record<EscK, number> = { guard: 1, bat: 1.5, gun: 3 };
 /** 열이틀 (윤회력 하루 = 현실 두 시간) */
 const MAF_REMIT_MS = 12 * 7_200_000;
-const escWage = (city: string) => WAGE_PER_HOUR * jobMul(city);
-const escLive = () => (state.escorts ?? []).filter((e) => e.until > Date.now());
-function escAdd(k: EscK, hours: number, city: string, n: number) {
+/** 일당: 그 나라 최저임금 여덟 시간 × 배수 */
+const escFee = (city: string, k: EscK) => WAGE_PER_HOUR * jobMul(city) * 8 * ESC_RATE[k];
+/** 247차 옛 계약(끝나는 때)을 하루 단위 계약으로 — 남은 시간은 오늘 몫으로 */
+function escMigrate() {
+  for (const e of state.escorts ?? []) {
+    if (e.fee === undefined) e.fee = escFee(e.city, e.k);
+    if (e.left === undefined) { e.left = Math.max(0, Math.min(ESC_DAY_MS, (e.until ?? 0) - Date.now())); delete e.until; }
+  }
+}
+const escLive = () => { escMigrate(); return state.escorts ?? []; };
+function escAdd(k: EscK, city: string, n: number) {
   const list = (state.escorts ??= []);
-  for (let q = 0; q < n; q++) list.push({ id: Math.floor(Math.random() * 1e9), k, city, until: Date.now() + hours * ESC_HOUR_MS, hp: 1 });
+  for (let q = 0; q < n; q++) list.push({ id: Math.floor(Math.random() * 1e9), k, city, hp: 1, fee: escFee(city, k), left: ESC_DAY_MS });
   save(state);
 }
 /** 윤회력으로 남은 때 (일 · 시간) */
@@ -10444,24 +10460,43 @@ function gameSpan(ms: number) {
   const gd = Math.max(0, ms) / 7_200_000, d = Math.floor(gd), h = Math.floor((gd - d) * 24), L = lang();
   return L === 'ko' ? `${d ? d + '일 ' : ''}${h}시간` : L === 'th' ? `${d ? d + ' วัน ' : ''}${h} ชม.` : `${d ? d + 'd ' : ''}${h}h`;
 }
-let escSavedAt = 0;
+/** 일당을 치른다: 지갑 → 모자라면 지금 나라 통장 */
+function escPay(n: number): boolean {
+  if ((state.wallet ?? 0) >= n) { state.wallet = (state.wallet ?? 0) - n; return true; }
+  syncBank(state);
+  if ((state.bank ?? 0) >= n) { state.bank = (state.bank ?? 0) - n; return true; }
+  return false;
+}
+let escSavedAt = 0, escTickAt = 0;
 function escortTick() {
+  const now = Date.now(), dt = escTickAt ? Math.min(5000, now - escTickAt) : 0;
+  escTickAt = now;
   const list = state.escorts;
   if (!list?.length) return;
-  const X = X247C[lang()], now = Date.now();
-  const live = list.filter((e) => e.until > now);
-  if (live.length !== list.length) { for (const e of list) if (e.until <= now) toast(X.endToast.replace('{tag}', X.tag[e.k]), '', 4500); state.escorts = live; save(state); }
-  const w = world;
+  escMigrate();
+  const X = X247C[lang()], w = world;
+  const onReal = !!w && scene === 'world' && realm() === 'real';
+  // 현실 세계에 있는 동안만 하루 몫이 줄어든다 — 다 쓰면 다음 날 일당을 치른다 (못 치르면 떠난다)
+  if (onReal) {
+    let quit = false;
+    for (const e of list) {
+      e.left = (e.left ?? 0) - dt;
+      if (e.left > 0) continue;
+      if (escPay(e.fee ?? 0)) { e.left += ESC_DAY_MS; ecoLog('spend', e.k === 'guard' ? 'guard' : 'mafia', e.fee ?? 0); toast(X.payToast.replace('{tag}', X.tag[e.k]).replace('{p}', moneyText(e.fee ?? 0)), '', 3500); renderHud(); }
+      else { e.hp = -1; quit = true; toast(X.quitToast.replace('{tag}', X.tag[e.k]), 'evil', 5000); }
+    }
+    if (quit) { state.escorts = list.filter((e) => e.hp >= 0); save(state); }
+  }
   if (!w || scene !== 'world') return;
-  const city = cityOfZone(outerZone() ?? w.zone);
-  const r = w.escSync(realm() === 'real' ? live.filter((e) => e.city === city) : []);
+  const live = state.escorts ?? [];
+  const r = w.escSync(onReal ? live : []);
   for (const e of live) if (r.hp[e.id] !== undefined) e.hp = r.hp[e.id];
   if (r.down.length) {
     for (const id of r.down) { const e = live.find((x) => x.id === id); if (e) toast(X.downToast.replace('{tag}', X.tag[e.k]), 'evil', 4500); }
     state.escorts = live.filter((e) => !r.down.includes(e.id)); save(state);
   } else if (now - escSavedAt > 15_000) { escSavedAt = now; save(state); }
 }
-/** 은행 경호 창구: 경호원 (막기만 한다) — 시급은 그 나라 최저임금 그대로 · 둘까지 */
+/** 248차 프라임가드 접수: 요원 (막기만 한다) — 일당은 그 나라 최저임금 여덟 시간 · 둘까지 · 하루 단위 무기한 */
 async function escDesk() {
   if (busy || dlg.isOpen) return;
   const X = X247C[lang()], city = cityOfZone(outerZone());
@@ -10470,38 +10505,35 @@ async function escDesk() {
   await dlg.say(pick(X.deskHi));
   const have = escLive().filter((e) => e.k === 'guard').length;
   if (have >= 2) { await dlg.say(X.guardFull); endTalk(); return; }
-  const wage = escWage(city);
-  await dlg.say(X.deskAsk.replace('{w}', moneyText(wage)));
+  const fee = escFee(city, 'guard');
+  await dlg.say(X.deskAsk.replace('{w}', moneyText(fee)));
   if (dlg.cancelled) { endTalk(); return; }
-  const hc = await dlg.choose([X.hours[0].replace('{p}', moneyText(wage * 8)), X.hours[1].replace('{p}', moneyText(wage * 24)), X.no]);
-  if (dlg.cancelled || hc < 0 || hc > 1) { endTalk(); return; }
-  const hours = hc === 0 ? 8 : 24;
-  let n = 1;
-  if (have === 0) { const nc = await dlg.choose([X.count[0], X.count[1], X.no]); if (dlg.cancelled || nc < 0 || nc > 1) { endTalk(); return; } n = nc + 1; }
-  const cost = wage * hours * n;
+  const nc = await dlg.choose([...(have === 0 ? [X.count[0], X.count[1]] : [X.count[0]]), X.no]);
+  if (dlg.cancelled || nc < 0 || nc >= (have === 0 ? 2 : 1)) { endTalk(); return; }
+  const n = nc + 1, cost = fee * n;
   if ((state.wallet ?? 0) < cost) { await dlg.say(X.noMoney.replace('{p}', moneyText(cost))); endTalk(); return; }
   state.wallet = (state.wallet ?? 0) - cost;
   ecoLog('spend', 'guard', cost);
-  escAdd('guard', hours, city, n);
+  escAdd('guard', city, n);
   renderHud();
-  await dlg.say(X.guardDone.replace('{h}', String(hours)));
+  await dlg.say(X.guardDone);
   endTalk();
 }
-/** 마피아 사무실: 조직원 빌리기 (배트 1.5배 · 권총 3배 · 둘까지) — 내가 치는 자도 함께 친다 */
+/** 마피아 사무실: 조직원 빌리기 (배트 1.5배 · 권총 3배 · 둘까지 · 하루 단위 무기한) — 내가 치는 자도 함께 친다 */
 async function mafiaHire(city: string) {
   const X = X247C[lang()];
   if (escLive().filter((e) => e.k !== 'guard').length >= 2) { await dlg.say(X.hireFull); return; }
-  const wage = escWage(city), b = wage * ESC_RATE.bat, g = wage * ESC_RATE.gun;
+  const b = escFee(city, 'bat'), g = escFee(city, 'gun');
   await dlg.say(X.hireAsk.replace('{b}', moneyText(b)).replace('{g}', moneyText(g)));
   if (dlg.cancelled) return;
-  const opts: [EscK, number][] = [['bat', 8], ['gun', 8], ['bat', 24], ['gun', 24]];
-  const c = await dlg.choose([...X.hireKinds.map((s, i) => s.replace('{p}', moneyText(wage * ESC_RATE[opts[i][0]] * opts[i][1]))), X.no]);
-  if (dlg.cancelled || c < 0 || c >= opts.length) return;
-  const [k, h] = opts[c], cost = wage * ESC_RATE[k] * h;
+  const ks: EscK[] = ['bat', 'gun'];
+  const c = await dlg.choose([X.hireKinds[0].replace('{p}', moneyText(b)), X.hireKinds[1].replace('{p}', moneyText(g)), X.no]);
+  if (dlg.cancelled || c < 0 || c >= 2) return;
+  const k = ks[c], cost = escFee(city, k);
   if ((state.wallet ?? 0) < cost) { await dlg.say(X.noMoney.replace('{p}', moneyText(cost))); return; }
   state.wallet = (state.wallet ?? 0) - cost;
   ecoLog('spend', 'mafia', cost);
-  escAdd(k, h, city, 1);
+  escAdd(k, city, 1);
   renderHud();
   await dlg.say(X.hireDone);
 }
@@ -10538,8 +10570,8 @@ async function escTalk(id: number) {
   if (!e) return;
   busy = true;
   dlg.open({ name: X.tag[e.k], exit: true });
-  const m = Math.floor((e.until - Date.now()) / (ESC_HOUR_MS / 60));
-  await dlg.say(X.talkLeft.replace('{h}', String(Math.floor(m / 60))).replace('{m}', String(m % 60)));
+  const m = Math.max(0, Math.floor((e.left ?? 0) / (ESC_HOUR_MS / 60))); // 윤회력 분
+  await dlg.say(X.talkLeft.replace('{h}', String(Math.floor(m / 60))).replace('{m}', String(m % 60)).replace('{p}', moneyText(e.fee ?? 0)));
   if (!dlg.cancelled) {
     const c = await dlg.choose([X.talkKeep, X.talkFire]);
     if (!dlg.cancelled && c === 1) { await dlg.say(X.fired[e.k]); state.escorts = escLive().filter((x) => x.id !== id); save(state); }
@@ -11887,12 +11919,13 @@ function applyLoad() {
   const bk = state.equip?.back, cp = bk && worldOk(itemByKey(bk)) && !broken(bk) ? itemByKey(bk)?.cape : undefined; // 50차 등 칸: 걸음 · 쉬며 차는 피
   const sp = e.crawl ? e.speed : e.speed * (1 + (cp?.swift ?? 0)) * (1 - carryBonus().slow), rg = e.regen * (1 + (cp?.regen ?? 0));
   world?.setLoad(sp, rg, e.crawl);
-  shop?.setLoad(sp, e.crawl); // 48차: 우주새·유황새 가게 안에서도
-  const lvl = e.crawl ? 2 : e.r > 1 ? 1 : 0;
+  const inShop = scene === 'shop'; // 248차: 가게 안에서는 무게로 느려지지 않는다 (나가면 다시 셈한다)
+  shop?.setLoad(inShop ? 1 : sp, inShop ? false : e.crawl); // 48차: 우주새·유황새 가게 안에서도
+  const lvl = inShop ? 0 : e.crawl ? 2 : e.r > 1 ? 1 : 0;
   if (lvl > loadWas) toast(lvl === 2 ? t().loadCrawl : t().loadHeavy, 'evil');
   loadWas = lvl;
   const chip = document.querySelector('.load-chip') as HTMLElement | null;
-  if (chip) { chip.hidden = e.r <= 1 || !world; chip.className = 'load-chip' + (e.crawl ? ' crawl' : e.r > 1 ? ' over' : ''); chip.textContent = t().loadChip.replace('{n}', String(Math.round(loadNow()))).replace('{m}', String(Math.round(loadCap()))); }
+  if (chip) { chip.hidden = e.r <= 1 || !world || inShop; chip.className = 'load-chip' + (e.crawl ? ' crawl' : e.r > 1 ? ' over' : ''); chip.textContent = t().loadChip.replace('{n}', String(Math.round(loadNow()))).replace('{m}', String(Math.round(loadCap()))); }
   placeLoadChip();
 }
 /** 219차: 총 · 탄 · 던지는 것을 손에 넣으면 저장본을 곧 올린다 — 서버가 한 대의 상한을 저장본의 총으로 셈하는데, 20초마다 올리던 사이에는 예전(근접) 상한에 깎여 '탄이 약하게' 느껴졌다 */
@@ -14919,7 +14952,9 @@ setInterval(() => renderFamArrows(), 1000); // 권속을 부르고 물릴 때 ·
 function renderFamArrows() {
   const btn = document.querySelector('#hud .to-bag') as HTMLElement | null;
   if (!btn) return;
-  const sp = mercSpec(), on = !!sp && sp.kind === 'magwi' && !sp.dead && scene === 'world';
+  // 248차: 내가 활을 들어 화살 칸이 이미 떠 있으면 (권속도 같은 화살을 쓴다) 권속 화살은 따로 띄우지 않는다 — 표시는 하나
+  const mine = !!pouch().find((p) => p.need) && scene === 'world' && realm() !== 'ghost';
+  const sp = mercSpec(), on = !!sp && sp.kind === 'magwi' && !sp.dead && scene === 'world' && !mine;
   const n = on ? famArrowPool().reduce((a, [, v]) => a + v, 0) : 0, key = on ? String(n) : '';
   let el = btn.querySelector('.fam-ar') as HTMLElement | null;
   if (key === famArShown && (!!el === on)) return;
@@ -16474,7 +16509,8 @@ function famArrowPool(): [string, number][] {
   if ((state.arrows ?? 0) > 0 && state.arrowKey) out.push([state.arrowKey, state.arrows ?? 0]);
   for (const [k, n] of Object.entries(state.quiver ?? {})) if (n > 0 && k !== state.arrowKey) out.push([k, n]);
   const unit = (k: string) => { const it = itemByKey(k); return (it?.price ?? 0) / Math.max(1, it?.qty ?? 1); };
-  return out.filter(([k]) => { const it = itemByKey(k); return !!it && worldOk(it); }).sort((a, b) => unit(b[0]) - unit(a[0]));
+  // 248차: 시위에 건 화살(내가 장착한 것)을 먼저 쓴다 — 다 쓰면 화살통에서 저절로 다시 건다 (내 활과 같은 규칙 · 표시도 하나)
+  return out.filter(([k]) => { const it = itemByKey(k); return !!it && worldOk(it); }).sort((a, b) => (b[0] === state.arrowKey ? 1 : 0) - (a[0] === state.arrowKey ? 1 : 0) || unit(b[0]) - unit(a[0]));
 }
 let famArrowSaveAt = 0;
 /** 228차 후속: 싸우는 동안 화살 · 탄이 줄면 열어 둔 소지품을 곧 다시 그린다 (0.45초에 한 번 · 수량 창이 떠 있으면 건너뛴다 — 보던 탭 · 자리는 renderBag 이 지킨다) */
@@ -21701,7 +21737,7 @@ function openBank(name: string) {
     invest: true,
     tabs: [{ k: 'rm', label: X190[lang()].rm.tab, render: remitView }, ...(bankCityOf(state.region, state.bankAt) === 'paris' ? [{ k: 'lv', label: X190[lang()].lv.tab, render: livretView }] : []), ...(ownsHome() ? [{ k: 'hs', label: X200R[lang()].saleBtn, render: homeSaleView }] : [])], // 200차 집 매각 (집이 있을 때만) // 191차 해외 송금 · 파리 리브레 A
     tax: taxView, // 156차(4) 세금 탭
-    extra: (box, close) => { const b = document.createElement('button'); b.className = 'b-ask b-gift'; b.textContent = L.giftDesk; b.onclick = () => openDonate('bank', name); box.appendChild(b); const e = document.createElement('button'); e.className = 'b-ask b-gift'; e.textContent = X247C[lang()].deskBtn; e.onclick = () => { close(); void escDesk(); }; box.appendChild(e); }, // 114차 기부 창구 · 247차 경호 창구
+    extra: (box) => { const b = document.createElement('button'); b.className = 'b-ask b-gift'; b.textContent = L.giftDesk; b.onclick = () => openDonate('bank', name); box.appendChild(b); }, // 114차 기부 창구 (248차: 경호는 프라임가드 사무실로 옮겼다)
   });
 }
 

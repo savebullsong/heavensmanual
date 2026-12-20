@@ -138,6 +138,7 @@ export function roomKind(b: Building): string {
   }
   if (k === 'cinema' || k === 'theatre') return 'cinema'; // 89차 영화관 (예전엔 옷 가게 실내로 열렸다)
   if (k === 'bank' || k === 'bureau_de_change') return 'bank';
+  if (k === 'pguard') return 'pguard'; // 248차 경호 회사 프라임가드
   if (k === 'lawyer' || k === 'notary') return 'law'; // 125차 법률사무소 (도시마다 하나)
   if (['clinic', 'hospital', 'dentist', 'veterinary'].includes(k) || b.cat === 'clinic') return 'clinic';
   if (['dojo', 'martial_arts'].includes(k)) return 'dojo'; // 45차 도장 (방콕 무에타이 체육관 · 서울 태권도장)
@@ -181,6 +182,7 @@ const SIZE: Record<string, [number, number]> = {
   hostel: [12, 11], // 172차 호스텔 다인실
   adhall: [12, 10], // 83차 광고 창구
   law: [13, 11], // 125차 법률사무소
+  pguard: [14, 11], // 248차 경호 회사 프라임가드
   sales: [15, 12], // 125차 분양 사무소
   mafia: [13, 10], // 100차 간판 없는 범죄조직 사무실
   skyfort: [24, 16], // 228차 천궁대
@@ -197,6 +199,7 @@ const LOOKS: Record<string, { floor: string; wall: string; trim: string }> = {
   centraum: { floor: 'marble', wall: '#eef0f4', trim: '#1c2440' }, // 200차 CENTRAUM (흰 대리석 · 서늘한 흰 벽 · 남색 띠)
   rental: { floor: 'pale', wall: '#efebe3', trim: '#8a8478' }, // 200차 임대 상가 (밝은 바닥 · 흰 벽 · 회색 띠 — 주인이 가구로 채운다)
   thome: { floor: 'wood', wall: '#fbf3e4', trim: '#e0a868' }, // 200차 쌍둥이네 오두막 (원목 · 크림 벽 · 살굿빛 띠)
+  pguard: { floor: 'grey', wall: '#262c38', trim: '#c9ced8' }, // 248차 프라임가드 (짙은 남회색 벽 · 은빛 띠 · 회색 바닥)
   law: { floor: 'wood', wall: '#ebe3d2', trim: '#5a1e24' }, // 125차 법률사무소 (상아 벽 · 짙은 포도주빛 띠 · 원목 바닥)
   mafia: { floor: 'dark', wall: '#2c2420', trim: '#8a6a2a' }, // 100차 간판 없는 사무실 (짙은 나무 벽 · 놋쇠 띠)
   cinema: { floor: 'dark', wall: '#2a1a1e', trim: '#b8902e' }, // 89차 영화관 (짙은 자줏빛 벽 · 금빛 띠)
@@ -534,6 +537,18 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(x1, 6, 1, 3, 14, 'homesofa', 1); F(x1 - 1, 7, 1, 1, 10, 'ctable'); seats.push([x1, 7]);
       F(1, 1, 1, 1, 46, 'lamp'); F(x1, 1, 1, 1, 46, 'lamp');
       F(1, 8, 1, 1, 44, 'potpalm'); F(x1, y1, 1, 1, 24, 'orchid'); F(x1, 4, 1, 1, 30, 'plant');
+      break;
+    case 'pguard':
+      // 248차 경호 회사 프라임가드: 뒤 벽 가운데 방패 문장 판(은빛 글자 PRIMEGUARD) · 그 앞 접수대(직원) · 왼쪽 뒤 관제 화면 벽(거리 카메라 여럿) ·
+      //   왼쪽 벽 철제 사물함 줄 · 오른쪽 벽 대기 소파와 낮은 탁자 · 금고 · 남색 깔개 · 화분 — 요원 둘이 사물함 앞에 선다(world)
+      F(5, 1, 4, 1, 82, 'pgwall');
+      F(1, 1, 4, 1, 64, 'pgcctv');
+      F(10, 1, 1, 1, 40, 'safe');
+      F(4, 3, 6, 4, 1, 'rug', 2);
+      F(5, 3, 4, 1, 28, 'pgdesk'); clerk = { i: 7, j: 2 }; counter = { i: 7, j: 4 };
+      F(1, 3, 1, 5, 58, 'pglockers');
+      F(x1, 4, 1, 3, 14, 'homesofa', 1); F(x1 - 1, 5, 1, 1, 10, 'lowtable'); seats.push([x1, 5]);
+      F(x1, 1, 1, 1, 44, 'potpalm'); F(x1, 8, 1, 1, 30, 'plant'); F(1, y1, 1, 1, 30, 'plant');
       break;
     case 'law':
       // 125차 법률사무소: 뒤 벽 양쪽 가득 법전 책장(가죽 장정 · 금박 띠) · 가운데 놋쇠 정의의 저울 문장판 · 그 앞 변호사의 호두나무 책상(은행 등 · 사건 서류철 ·
@@ -3653,6 +3668,63 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       { const [ax, ay] = P(i + 3.0, j + 0.7, h + 1.2); g.strokeStyle = '#141214'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(ax - 4, ay + 1); g.lineTo(ax + 4, ay - 2); g.stroke(); g.fillStyle = '#d8b048'; g.fillRect(Math.round(ax) + 3, Math.round(ay) - 3, 2, 1); }
       // 앞쪽 놋쇠 명패
       { const [nx, ny] = P(i + w / 2, j1 - 0.25, h + 0.6); g.fillStyle = '#2a1a12'; g.fillRect(Math.round(nx) - 9, Math.round(ny) - 4, 18, 4); g.fillStyle = '#d8b048'; g.fillRect(Math.round(nx) - 8, Math.round(ny) - 5, 16, 3); g.fillStyle = '#6a4a1a'; g.fillRect(Math.round(nx) - 6, Math.round(ny) - 4, 12, 1); }
+      break;
+    }
+    case 'pgwall': {
+      // 248차 프라임가드 문장 판: 짙은 남색 판넬 · 은빛 테 · 가운데 방패(위 둥근 어깨 · 아래 뾰족) 속 왕관 모양 세 뿔 · 아래 은빛 글자 PRIMEGUARD · 판 위 아래 숨은 빛
+      const y = j + 0.16;
+      poly([P(i + 0.05, y, 6), P(i1 - 0.05, y, 6), P(i1 - 0.05, y, h), P(i + 0.05, y, h)], '#141a26');
+      poly([P(i + 0.12, y + 0.004, 9), P(i1 - 0.12, y + 0.004, 9), P(i1 - 0.12, y + 0.004, h - 3), P(i + 0.12, y + 0.004, h - 3)], '#1c2434');
+      for (const z of [9, h - 4]) poly([P(i + 0.12, y + 0.006, z), P(i1 - 0.12, y + 0.006, z), P(i1 - 0.12, y + 0.006, z + 1.2), P(i + 0.12, y + 0.006, z + 1.2)], '#c9ced8');
+      // 위 · 아래 숨은 빛
+      poly([P(i + 0.2, y + 0.008, h - 10), P(i1 - 0.2, y + 0.008, h - 10), P(i1 - 0.2, y + 0.008, h - 4), P(i + 0.2, y + 0.008, h - 4)], '#7ab0ff', 0.12);
+      const [cx, cy] = P(i + w / 2, y + 0.01, 30 + (h - 30) * 0.5);
+      const sh = (s0: number, col: string) => { g.fillStyle = col; g.beginPath(); g.moveTo(cx - 14 * s0, cy - 14 * s0); g.quadraticCurveTo(cx, cy - 19 * s0, cx + 14 * s0, cy - 14 * s0); g.lineTo(cx + 13 * s0, cy + 2 * s0); g.quadraticCurveTo(cx + 9 * s0, cy + 14 * s0, cx, cy + 20 * s0); g.quadraticCurveTo(cx - 9 * s0, cy + 14 * s0, cx - 13 * s0, cy + 2 * s0); g.closePath(); g.fill(); };
+      sh(1.08, '#e4e8ee'); sh(1, '#2a3a5e'); sh(0.82, '#1a2440');
+      g.fillStyle = '#e4e8ee'; // 왕관 세 뿔 · 띠
+      g.beginPath(); g.moveTo(cx - 8, cy + 1); g.lineTo(cx - 8, cy - 7); g.lineTo(cx - 4, cy - 2); g.lineTo(cx, cy - 10); g.lineTo(cx + 4, cy - 2); g.lineTo(cx + 8, cy - 7); g.lineTo(cx + 8, cy + 1); g.closePath(); g.fill();
+      g.fillRect(Math.round(cx) - 8, Math.round(cy) + 3, 16, 2);
+      g.fillStyle = '#7ab0ff'; g.fillRect(Math.round(cx) - 1, Math.round(cy) - 12, 2, 2);
+      { const [tx, ty] = P(i + w / 2, y + 0.01, 19); g.save(); g.translate(tx, ty); g.transform(1, 0.5, 0, 1, 0, 0); g.fillStyle = '#e4e8ee'; g.font = '700 8px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P R I M E G U A R D', 0, 0); g.restore(); }
+      break;
+    }
+    case 'pgdesk': {
+      // 248차 접수대: 짙은 남색 몸통 · 은빛 상판 · 앞면 가운데 작은 방패 · 모니터 둘 · 출입증 꽂이
+      box(i, j + 0.15, i1, j1 - 0.1, 0, h - 3, '#2a3446', '#1c2434', '#141a26');
+      box(i - 0.04, j + 0.1, i1 + 0.04, j1 - 0.05, h - 3, h, '#d8dde6', '#a8aeb8', '#8a909a');
+      poly([P(i + 0.1, j1 - 0.1, 4), P(i1 - 0.1, j1 - 0.1, 4), P(i1 - 0.1, j1 - 0.1, 6), P(i + 0.1, j1 - 0.1, 6)], '#7ab0ff', 0.35);
+      { const [fx, fy] = P(i + w / 2, j1 - 0.1, h * 0.55); g.fillStyle = '#c9ced8'; g.beginPath(); g.moveTo(fx - 4, fy - 4); g.lineTo(fx + 4, fy - 4); g.lineTo(fx + 4, fy); g.lineTo(fx, fy + 5); g.lineTo(fx - 4, fy); g.closePath(); g.fill(); }
+      for (const q of [0.25, 0.7]) { const a = i + w * q; box(a, j + 0.2, a + 0.5, j + 0.28, h, h + 12, '#0e1218', '#1a2030', '#0a0e14'); poly([P(a + 0.04, j + 0.29, h + 2), P(a + 0.46, j + 0.29, h + 2), P(a + 0.46, j + 0.29, h + 11), P(a + 0.04, j + 0.29, h + 11)], '#3a6aa8', 0.8); }
+      box(i + w * 0.5 - 0.15, j + 0.45, i + w * 0.5 + 0.15, j + 0.6, h, h + 3, '#e8e8ea', '#b8b8bc', '#9a9aa0');
+      break;
+    }
+    case 'pgcctv': {
+      // 248차 관제 화면 벽: 3×2 화면(거리 · 골목 · 문 앞을 비추는 흐린 회색 장면, 녹화 중 붉은 점) · 아래 낮은 장비 선반
+      const y = j + 0.16;
+      box(i + 0.05, j + 0.1, i1 - 0.05, j + 0.6, 0, 20, '#2a2e36', '#1e2228', '#14181e');
+      poly([P(i + 0.05, y, 22), P(i1 - 0.05, y, 22), P(i1 - 0.05, y, h), P(i + 0.05, y, h)], '#0a0c10');
+      const cw = (w - 0.3) / 3, chh = (h - 26) / 2;
+      for (let r = 0; r < 2; r++) for (let c2 = 0; c2 < 3; c2++) {
+        const a = i + 0.15 + c2 * cw, z0 = 24 + r * chh;
+        const tone = ['#5a6a72', '#4a5862', '#66747a', '#52606a', '#5e6c70', '#48565e'][(r * 3 + c2 + (f.v ?? 0)) % 6];
+        poly([P(a + 0.04, y + 0.005, z0 + 1), P(a + cw - 0.04, y + 0.005, z0 + 1), P(a + cw - 0.04, y + 0.005, z0 + chh - 1), P(a + 0.04, y + 0.005, z0 + chh - 1)], tone);
+        poly([P(a + 0.1, y + 0.008, z0 + 2), P(a + cw * 0.6, y + 0.008, z0 + 2), P(a + cw * 0.45, y + 0.008, z0 + chh * 0.55), P(a + 0.2, y + 0.008, z0 + chh * 0.55)], '#3a464e', 0.8); // 길
+        poly([P(a + cw * 0.62, y + 0.008, z0 + 2), P(a + cw - 0.1, y + 0.008, z0 + 2), P(a + cw - 0.1, y + 0.008, z0 + chh * 0.8), P(a + cw * 0.62, y + 0.008, z0 + chh * 0.8)], '#2e3a42', 0.9); // 건물
+        const [rx, ry] = P(a + cw - 0.14, y + 0.01, z0 + chh - 3); g.fillStyle = '#ff4a3a'; g.fillRect(Math.round(rx), Math.round(ry), 2, 2);
+      }
+      break;
+    }
+    case 'pglockers': {
+      // 248차 철제 사물함 줄 (왼쪽 벽 · 오른쪽을 본다): 칸마다 문 · 환기 틈 셋 · 손잡이 · 이름표
+      box(i + 0.05, j, i1 - 0.15, j1, 0, h, '#8a929e', '#6a727e', '#5a626e');
+      const n = Math.max(1, Math.round(d));
+      for (let k = 0; k < n; k++) {
+        const a = j + k * (d / n) + 0.05, b2 = j + (k + 1) * (d / n) - 0.05;
+        poly([P(i1 - 0.149, a, 2), P(i1 - 0.149, b2, 2), P(i1 - 0.149, b2, h - 2), P(i1 - 0.149, a, h - 2)], k % 2 ? '#7a828e' : '#828a96');
+        for (const z of [h - 8, h - 11, h - 14]) poly([P(i1 - 0.148, a + 0.15, z), P(i1 - 0.148, b2 - 0.15, z), P(i1 - 0.148, b2 - 0.15, z + 1), P(i1 - 0.148, a + 0.15, z + 1)], '#3a404a');
+        const [hx, hy] = P(i1 - 0.147, b2 - 0.2, h * 0.5); g.fillStyle = '#d8dde6'; g.fillRect(Math.round(hx), Math.round(hy) - 3, 1.5, 6);
+        poly([P(i1 - 0.148, a + 0.25, h - 20), P(i1 - 0.148, b2 - 0.25, h - 20), P(i1 - 0.148, b2 - 0.25, h - 17), P(i1 - 0.148, a + 0.25, h - 17)], '#e8e4d8');
+      }
       break;
     }
     case 'lawcrest': {

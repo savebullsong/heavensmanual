@@ -245,6 +245,27 @@ export function designateLaw(z: { id: string; buildings: Building[]; door: { i: 
   if (!b.sign) { const okL = [0, 1, -1].some((d) => walk(b.i0 + Math.floor(b.w / 2) + d, b.j0 + b.d)); b.sign = okL ? 'left' : 'right'; }
 }
 /**
+ * 248차 경호 회사 프라임가드(PRIMEGUARD): 도시마다 한 곳 — 법률사무소처럼 가게가 없는 알맞은 크기의 건물을 큰길 쪽에서 고른다.
+ * 요원 계약(하루 단위 · 무기한)은 이 사무실의 접수 창구에서만. 이름은 지어낸 회사 (실제 경비 회사 이름은 쓰지 않는다)
+ */
+const PGUARD = new Set(['bkk-asok', 'seoul-gangnam', 'hk-causeway', 'nyc-union', 'paris-champs', 'dubai-marina']);
+export function designateGuardCo(z: { id: string; buildings: Building[]; door: { i: number; j: number } }, walk: (i: number, j: number) => boolean) {
+  if (!PGUARD.has(z.id)) return;
+  const bs = z.buildings as B[];
+  if (bs.some((x) => mainPoi(x)?.t === 'pguard')) return;
+  const free = (x: B) => !x.mafia && !(x as { landmark?: unknown }).landmark && !(x as { estate?: unknown }).estate && !x.citytop && !(x as { rent?: unknown }).rent && !(x as { centraum?: unknown }).centraum && !(x as { home?: unknown }).home && !(x as { forest?: unknown }).forest && !(x as { ghost?: unknown }).ghost;
+  const fronted = (x: B) => [0, 1, -1].some((d) => walk(x.i0 + Math.floor(x.w / 2) + d, x.j0 + x.d)) || [0, 1, -1].some((d) => walk(x.i0 + x.w, x.j0 + Math.floor(x.d / 2) + d));
+  const near = (x: B) => Math.hypot(x.i0 - z.door.i, x.j0 - z.door.j);
+  const pick = (ok: (x: B) => boolean) => bs.filter((x) => free(x) && ok(x) && x.w >= 5 && x.d >= 5 && x.w <= 12 && x.d <= 12 && fronted(x)).map((x) => [x, near(x)] as const).filter(([, d]) => d >= 12).sort((a, c) => a[1] - c[1]);
+  // 가게가 없는 건물 (파리는 1층이 모두 가게 — 옷 가게 한 곳의 간판을 바꿔 단다)
+  const cands = pick((x) => !(x.pois ?? []).length && ['generic', 'office', 'shop'].includes(x.cat));
+  const b = (cands[2] ?? cands[0])?.[0] ?? pick((x) => (x.pois ?? []).length === 1 && (x.pois ?? [])[0].t === 'clothes')[0]?.[0];
+  if (!b) return;
+  b.cat = 'office';
+  b.pois = [{ t: 'pguard', n: 'PRIMEGUARD', nko: '프라임가드', nth: 'ไพรม์การ์ด', nen: 'Primeguard' } as unknown as Poi];
+  if (!b.sign) { const okL = [0, 1, -1].some((d) => walk(b.i0 + Math.floor(b.w / 2) + d, b.j0 + b.d)); b.sign = okL ? 'left' : 'right'; }
+}
+/**
  * 158차 도시마다 하나의 옥상 전망대 (서울 강남 · 방콕 아속 · 홍콩 코즈웨이베이): 가게가 없는 넓은 건물 중 문 · 처음 서는 곳에서 가까운 것.
  * 고른 건물은 주변보다 우뚝하게 (서울 · 방콕 · 홍콩 모두 열아홉 층) — 높은 곳이어야 내려다볼 수 있고, 떨어질 수도 있다
  */

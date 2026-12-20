@@ -1,0 +1,421 @@
+{
+ "game": "Heaven's Manual",
+ "round": 248,
+ "made": "2026-12-20T03:20:32.275Z",
+ "counts": {
+  "added": 16,
+  "changed": 13,
+  "removed": 6
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i247c.ts:X247C.deskName",
+   "kind": "changed",
+   "ko": "프라임가드 접수",
+   "th": "ไพรม์การ์ด แผนกต้อนรับ",
+   "en": "Primeguard reception",
+   "old": {
+    "ko": "은행 경호 창구",
+    "th": "เคาน์เตอร์รักษาความปลอดภัยของธนาคาร",
+    "en": "Bank security desk"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i247c.ts:X247C.deskHi[0]",
+   "kind": "changed",
+   "ko": "프라임가드입니다. 어떤 분을 지켜 드릴까요?",
+   "th": "ไพรม์การ์ดค่ะ ต้องการให้ดูแลใครคะ",
+   "en": "Primeguard. Who would you like us to protect?",
+   "old": {
+    "ko": "현금 호송 맡기시게요? 사람도 지켜 드립니다.",
+    "th": "จะใช้บริการขนเงินไหมคะ เราคุ้มกันคนด้วยนะ",
+    "en": "Cash escort? We guard people too."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i247c.ts:X247C.deskHi[1]",
+   "kind": "changed",
+   "ko": "요즘 거리가 험하죠. 저희 요원이 하루 단위로 붙어 드립니다.",
+   "th": "ช่วงนี้ถนนไม่ค่อยปลอดภัย เจ้าหน้าที่ของเราดูแลเป็นรายวันค่ะ",
+   "en": "The streets are rough lately. Our agents work by the day.",
+   "old": {
+    "ko": "요즘 거리가 험하죠. 경호원 붙여 드릴까요?",
+    "th": "ช่วงนี้ถนนไม่ค่อยปลอดภัย ให้บอดี้การ์ดตามไหมคะ",
+    "en": "The streets are rough lately. Want a bodyguard?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i247c.ts:X247C.deskHi[2]",
+   "kind": "changed",
+   "ko": "어서 오세요, 프라임가드입니다. 상담은 여기서 받습니다.",
+   "th": "ยินดีต้อนรับสู่ไพรม์การ์ด ปรึกษาได้ที่นี่ค่ะ",
+   "en": "Welcome to Primeguard. Consultations are right here.",
+   "old": {
+    "ko": "큰돈 찾으셨으면 혼자 다니지 마세요. 저희가 붙어 드립니다.",
+    "th": "ถอนเงินก้อนใหญ่แล้วอย่าเดินคนเดียวนะคะ เราไปด้วย",
+    "en": "If you’ve just withdrawn a lot, don’t walk alone. We’ll stay with you."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i247c.ts:X247C.deskHi[3]",
+   "kind": "added",
+   "ko": "큰돈 다루시는 분들이 많이 찾으세요. 앉으셔도 됩니다.",
+   "th": "คนที่ถือเงินก้อนใหญ่มาใช้บริการเราเยอะค่ะ เชิญนั่งก่อน",
+   "en": "Plenty of people who handle big money come to us. Have a seat.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i247c.ts:X247C.deskHi[4]",
+   "kind": "added",
+   "ko": "저희 요원은 먼저 손대지 않습니다. 대신 끝까지 막습니다.",
+   "th": "เจ้าหน้าที่ของเราไม่ลงมือก่อน แต่จะกันไว้จนถึงที่สุด",
+   "en": "Our agents never strike first. But they hold the line to the end.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i247c.ts:X247C.deskAsk",
+   "kind": "changed",
+   "ko": "요원 한 사람 일당은 이 나라 최저임금으로 여덟 시간, {w}입니다. 하루 단위 계약이고 끝내실 때까지 이어집니다. 일당은 지갑에서, 모자라면 통장에서 나갑니다. 현실 어디든 따라붙고, 손님을 친 사람만 막습니다.",
+   "th": "เจ้าหน้าที่หนึ่งคนค่าจ้างรายวันเท่าค่าแรงขั้นต่ำแปดชั่วโมงของประเทศนี้ {w} สัญญาเป็นรายวันและต่อไปเรื่อยๆ จนกว่าจะยกเลิก หักจากกระเป๋าเงิน ถ้าไม่พอหักจากบัญชี ตามไปทุกที่ในโลกจริง และกันเฉพาะคนที่ทำร้ายคุณ",
+   "en": "One agent’s daily rate is eight hours at this country’s minimum wage: {w}. The contract runs day by day until you end it. The rate comes out of your wallet, or your bank if the wallet runs short. They follow you anywhere in the real world and only stop whoever hits you.",
+   "old": {
+    "ko": "경호원 한 사람 시급은 이 나라 최저임금 그대로, {w}입니다. 나를 친 사람만 막고, 먼저 손대지는 않아요. 이 도시 안에서만 따라붙습니다.",
+    "th": "บอดี้การ์ดหนึ่งคนคิดตามค่าแรงขั้นต่ำของประเทศนี้ ชั่วโมงละ {w} จะกันเฉพาะคนที่ทำร้ายคุณ ไม่ลงมือก่อน และตามเฉพาะในเมืองนี้",
+    "en": "One bodyguard costs this country’s minimum wage, {w} an hour. They only stop whoever hits you — they never start it. They follow you inside this city only."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i247c.ts:X247C.guardDone",
+   "kind": "changed",
+   "ko": "계약됐습니다. 오늘 일당은 받았어요. 밖에 나가시면 바로 붙습니다. 끝내실 땐 요원에게 직접 말씀하세요. 요원이 쓰러지면 그날로 계약이 끝납니다.",
+   "th": "ทำสัญญาเรียบร้อย รับค่าจ้างวันนี้แล้ว ออกไปข้างนอกจะตามทันที ถ้าจะยกเลิกบอกเจ้าหน้าที่โดยตรง ถ้าเจ้าหน้าที่ล้มสัญญาจบวันนั้น",
+   "en": "Contract signed. Today’s rate is paid. They’ll join you the moment you step outside. To end it, tell the agent directly. If an agent goes down, the contract ends that day.",
+   "old": {
+    "ko": "밖에 나가시면 바로 붙을 거예요. 계약은 {h}시간입니다. 쓰러지면 거기서 끝이고, 환불은 없어요.",
+    "th": "ออกไปข้างนอกแล้วจะตามทันที สัญญา {h} ชั่วโมง ถ้าล้มก็จบตรงนั้น ไม่คืนเงิน",
+    "en": "They’ll join you as soon as you step outside. The contract is {h} hours. If they go down, it ends there — no refunds."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i247c.ts:X247C.downToast",
+   "kind": "changed",
+   "ko": "{tag}이 쓰러졌다. 계약은 거기서 끝이다.",
+   "th": "{tag}ล้มลงแล้ว สัญญาจบตรงนั้น",
+   "en": "The {tag} is down. The contract ends there.",
+   "old": {
+    "ko": "{tag}이(가) 쓰러졌다. 계약은 거기서 끝이다.",
+    "th": "{tag}ล้มลงแล้ว สัญญาจบตรงนั้น",
+    "en": "The {tag} is down. The contract ends there."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i247c.ts:X247C.payToast",
+   "kind": "added",
+   "ko": "{tag} 일당 지급 · {p}",
+   "th": "จ่ายค่าจ้างรายวัน{tag} {p}",
+   "en": "{tag} daily rate paid: {p}.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i247c.ts:X247C.quitToast",
+   "kind": "added",
+   "ko": "{tag}이 일당을 받지 못해 떠났다.",
+   "th": "{tag}จากไปเพราะไม่ได้รับค่าจ้างรายวัน",
+   "en": "The {tag} left — the daily rate couldn’t be paid.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i247c.ts:X247C.talkLeft",
+   "kind": "changed",
+   "ko": "오늘 몫은 {h}시간 {m}분 남았습니다. 일당은 {p}입니다.",
+   "th": "กะวันนี้เหลืออีก {h} ชั่วโมง {m} นาที ค่าจ้างรายวัน {p}",
+   "en": "{h} h {m} min left on today’s shift. The daily rate is {p}.",
+   "old": {
+    "ko": "남은 계약 시간은 {h}시간 {m}분입니다.",
+    "th": "เหลือเวลาสัญญาอีก {h} ชั่วโมง {m} นาที",
+    "en": "{h} h {m} min left on the contract."
+   },
+   "issues": [
+    "하루 단위 확인(현실 하루 = 윤회력 12일)"
+   ],
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i247c.ts:X247C.talkFire",
+   "kind": "changed",
+   "ko": "계약을 끝낸다 (오늘 일당은 돌려받지 않는다)",
+   "th": "ยกเลิกสัญญา (ไม่คืนค่าจ้างวันนี้)",
+   "en": "End the contract (today’s rate isn’t refunded)",
+   "old": {
+    "ko": "오늘은 여기까지 (환불 없음)",
+    "th": "วันนี้พอแค่นี้ (ไม่คืนเงิน)",
+    "en": "That’s all for today (no refund)"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i247c.ts:X247C.hireAsk",
+   "kind": "changed",
+   "ko": "배트 든 놈은 하루 {b}, 총 든 놈은 {g}. 둘까지. 하루치씩 알아서 가져간다 — 지갑에 없으면 통장에서. 네가 치는 놈은 같이 치고, 너를 친 놈은 끝까지 쫓는다. 그만 쓰려면 애들한테 말해.",
+   "th": "ถือไม้วันละ {b} ถือปืน {g} สูงสุดสองคน เก็บค่าจ้างรายวันเอง ไม่มีในกระเป๋าก็เอาจากบัญชี แกตีใครก็ตีด้วย ใครตีแกก็ตามไม่ปล่อย เลิกใช้เมื่อไหร่ก็บอกพวกมัน",
+   "en": "A bat costs {b} a day, a gun {g}. Two at most. They take their day’s cut themselves — from your wallet, or your bank if it’s empty. They hit whoever you hit and chase whoever hits you. Tell them when you’re done.",
+   "old": {
+    "ko": "배트 든 놈은 시급 {b}, 총 든 놈은 {g}. 둘까지. 네가 치는 놈은 같이 치고, 너를 친 놈은 끝까지 쫓는다. 이 도시 밖으론 안 따라가.",
+    "th": "ถือไม้ชั่วโมงละ {b} ถือปืน {g} สูงสุดสองคน แกตีใครก็ตีด้วย ใครตีแกก็ตามไม่ปล่อย ไม่ออกนอกเมืองนี้",
+    "en": "A bat costs {b} an hour, a gun {g}. Two at most. They hit whoever you hit, and chase whoever hits you. They don’t leave this city."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i247c.ts:X247C.hireKinds[0]",
+   "kind": "changed",
+   "ko": "배트 · 하루 {p}",
+   "th": "ไม้ · วันละ {p}",
+   "en": "Bat · {p} a day",
+   "old": {
+    "ko": "배트 · 8시간 {p}",
+    "th": "ไม้ · 8 ชม. {p}",
+    "en": "Bat · 8 h {p}"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i247c.ts:X247C.hireKinds[1]",
+   "kind": "changed",
+   "ko": "권총 · 하루 {p}",
+   "th": "ปืน · วันละ {p}",
+   "en": "Gun · {p} a day",
+   "old": {
+    "ko": "권총 · 8시간 {p}",
+    "th": "ปืน · 8 ชม. {p}",
+    "en": "Gun · 8 h {p}"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i247c.ts:X247C.hireDone",
+   "kind": "changed",
+   "ko": "오늘 몫은 받았다. 밖에 나가면 붙을 거다. 쓰러지면 그걸로 끝이야.",
+   "th": "รับส่วนของวันนี้แล้ว ออกไปข้างนอกเดี๋ยวตามไป ล้มก็จบ",
+   "en": "Today’s cut is paid. They’ll pick you up outside. If they go down, that’s it.",
+   "old": {
+    "ko": "밖에 나가면 붙을 거다. 쓰러지면 그걸로 끝이고, 돈은 안 돌려준다.",
+    "th": "ออกไปข้างนอกเดี๋ยวตามไป ล้มก็จบ ไม่คืนเงิน",
+    "en": "They’ll pick you up outside. If they go down, that’s it — no money back."
+   },
+   "issues": [
+    "하루 단위 확인(현실 하루 = 윤회력 12일)"
+   ],
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i248.ts:X248.lighter",
+   "kind": "added",
+   "ko": "몸이 가벼워졌다.",
+   "th": "ร่างกายเบาขึ้นแล้ว",
+   "en": "Your body feels light.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i248.ts:X248.agentTag",
+   "kind": "added",
+   "ko": "프라임가드 요원",
+   "th": "เจ้าหน้าที่ไพรม์การ์ด",
+   "en": "Primeguard agent",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i248.ts:X248.officeBark[0]",
+   "kind": "added",
+   "ko": "어젯밤 손님은 골목 세 개를 뛰었어. 나도 같이 뛰었지.",
+   "th": "ลูกค้าเมื่อคืนวิ่งไปสามซอย ฉันก็วิ่งตาม",
+   "en": "Last night’s client ran three alleys. I ran them too.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i248.ts:X248.officeBark[1]",
+   "kind": "added",
+   "ko": "사물함 열쇠 또 어디 뒀더라.",
+   "th": "กุญแจล็อกเกอร์วางไว้ไหนอีกแล้วนะ",
+   "en": "Where did I leave my locker key again.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i248.ts:X248.officeBark[2]",
+   "kind": "added",
+   "ko": "먼저 치면 안 돼. 그게 우리 규칙이야.",
+   "th": "ห้ามลงมือก่อน นั่นคือกฎของเรา",
+   "en": "Never strike first. That’s our rule.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i248.ts:X248.officeBark[3]",
+   "kind": "added",
+   "ko": "일당은 박해도 밥은 잘 나와.",
+   "th": "ค่าจ้างน้อยแต่ข้าวอร่อย",
+   "en": "The pay’s thin, but the meals are good.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i248.ts:X248.officeBark[4]",
+   "kind": "added",
+   "ko": "어제 맡은 분은 하루 종일 은행만 다니더라.",
+   "th": "ลูกค้าเมื่อวานเดินแต่ธนาคารทั้งวัน",
+   "en": "Yesterday’s client went from bank to bank all day.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i248.ts:X248.officeBark[5]",
+   "kind": "added",
+   "ko": "카메라 3번 화면, 아까부터 같은 사람이 서 있어.",
+   "th": "จอที่สาม คนเดิมยืนอยู่ตั้งนานแล้ว",
+   "en": "Camera three — same guy’s been standing there for ages.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i248.ts:X248.officeBark[6]",
+   "kind": "added",
+   "ko": "넥타이는 끝까지 매는 거다. 잡히면 풀리는 걸로.",
+   "th": "เนกไทต้องผูกจนจบงาน แบบหนีบ เผื่อมีคนกระชาก",
+   "en": "The tie stays on to the end. Clip-on, in case someone grabs it.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i248.ts:X248.officeBark[7]",
+   "kind": "added",
+   "ko": "경호는 싸우는 게 아니라 데려다주는 거야.",
+   "th": "คุ้มกันไม่ใช่การสู้ แต่คือการพาคนกลับบ้าน",
+   "en": "Protection isn’t fighting. It’s getting someone home.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i248.ts:X248.officeBark[8]",
+   "kind": "added",
+   "ko": "총 든 놈 앞에선 손님부터 낮춰.",
+   "th": "เจอปืนเมื่อไหร่ ให้ลูกค้าก้มก่อน",
+   "en": "When a gun comes out, get the client down first.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i248.ts:X248.officeBark[9]",
+   "kind": "added",
+   "ko": "오늘은 두 분이 동시에 오셨으면 좋겠다. 혼자 서 있으면 졸려.",
+   "th": "อยากให้วันนี้ลูกค้ามาพร้อมกันสองคน ยืนคนเดียวแล้วง่วง",
+   "en": "I hope two clients walk in at once today. Standing alone makes me sleepy.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": [
+  "i247c.ts:X247C.deskBtn",
+  "i247c.ts:X247C.hours[0]",
+  "i247c.ts:X247C.hours[1]",
+  "i247c.ts:X247C.endToast",
+  "i247c.ts:X247C.hireKinds[2]",
+  "i247c.ts:X247C.hireKinds[3]"
+ ]
+}

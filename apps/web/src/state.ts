@@ -393,7 +393,7 @@ export interface Save {
   /** 246차 입국 거부: 도시마다 입국 금지가 풀리는 시각 (윤회력 12일 = 현실 24시간) */
   entryBan?: Record<string, number>;
   /** 247차 경호원 · 빌린 조직원 (그 도시 안에서만 따라다닌다) · hp는 남은 몫 0~1 */
-  escorts?: { id: number; k: 'guard' | 'bat' | 'gun'; city: string; until: number; hp: number }[];
+  escorts?: { id: number; k: 'guard' | 'bat' | 'gun'; city: string; hp: number; /** 248차 하루 일당 (바트) · 오늘 몫으로 남은 현실 시간(ms, 현실 세계에 있는 동안만 준다) */ fee?: number; left?: number; /** 247차 옛 계약 (끝나는 때) */ until?: number }[];
   /** 247차 마피아 장부 밖 송금 (열이틀에 한 번) */
   mafRemitAt?: number;
   /** 118차: 들고 있는 표가 비즈니스석인가 */
