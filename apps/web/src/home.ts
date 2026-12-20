@@ -40,6 +40,7 @@ export interface FurnDef {
 }
 const N = (ko: string, th: string, en: string) => ({ ko, th, en });
 export const FURN: FurnDef[] = [
+  { key: 'cotbed', slot: 'bed', tier: 0, price: 2400, name: N('1인용 간이 침대', 'เตียงเดี่ยวราคาประหยัด', 'Single cot bed') }, // 251차: 오두막에 처음부터 놓인 싼 1인용 (철거 · 판매 가능)
   { key: 'mattress', slot: 'bed', tier: 1, price: 4500, name: N('바닥 매트리스', 'ที่นอนปูพื้น', 'Floor mattress') },
   { key: 'queenbed', slot: 'bed', tier: 2, price: 28000, name: N('퀸 침대', 'เตียงควีนไซซ์', 'Queen bed') },
   { key: 'kingbed', slot: 'bed', tier: 3, price: 190000, name: N('킹사이즈 호텔 침대', 'เตียงคิงไซซ์แบบโรงแรม', 'Hotel king bed') },
@@ -108,7 +109,7 @@ function spotOf(f: FurnDef, W: number, H: number): [number, number, number, numb
   const x1 = W - 2, y1 = H - 2;
   if (f.pieces) { const [ai, aj] = f.at ?? [1, 1]; return f.pieces.map((p) => [p[0] + ai, p[1] + aj, p[2], p[3], p[4], p[5], p[6]]); } // 200차 세트
   switch (f.slot) {
-    case 'bed': return [[W - 4, 1, 2, 3, f.tier === 1 ? 4 : 16, f.tier === 1 ? 'futon' : f.tier === 3 ? 'kbed' : 'vbed', 0]];
+    case 'bed': return f.tier === 0 ? [[W - 3, 1, 1, 3, 12, 'cotbed', 0]] : [[W - 4, 1, 2, 3, f.tier === 1 ? 4 : 16, f.tier === 1 ? 'futon' : f.tier === 3 ? 'kbed' : 'vbed', 0]];
     case 'sofa': return [[4, 5, 1, 3, 14, 'homesofa', f.tier === 2 ? 1 : 0]];
     case 'rug': return [[2, 5, 3, 3, 1, 'rug', 3]];
     case 'lowtable': return [[3, 6, 1, 1, 12, 'ctable', 0]];
@@ -130,7 +131,7 @@ function spotOf(f: FurnDef, W: number, H: number): [number, number, number, numb
 /** 가진 가구 중 자리마다 가장 좋은 것 */
 export function bestFurn(owned: string[]): FurnDef[] {
   const best = new Map<Slot, FurnDef>();
-  for (const k of owned) { const f = furnByKey(k); if (f && (best.get(f.slot)?.tier ?? 0) < f.tier) best.set(f.slot, f); }
+  for (const k of owned) { const f = furnByKey(k); if (f && (best.get(f.slot)?.tier ?? -1) < f.tier) best.set(f.slot, f); } // 251차: 0단(간이 침대)도
   return [...best.values()];
 }
 /** 59차 오두막 크기 — 내 집(콘도 · 아파트)과 같은 뼈대: 욕실 · 침실 · 구름 테라스가 나뉜다 */

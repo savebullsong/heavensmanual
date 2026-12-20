@@ -180,7 +180,7 @@ export interface Save {
   ysAsk?: number; ysSeen?: boolean;
   adminTrip?: 'real' | 'ghost' | 'heaven' | 'hell'; // 관리자가 시찰(지옥 층 이동·천국)을 떠나기 전의 세계 (돌아갈 곳)
   /** 천국: 환생할 때 받을 선업 보너스 (영혼 경험치) */
-  heaven?: { /** 138차: 죽어서 막 깨어났다 — 황색날개의 첫 대화를 아직 다 듣지 않았다 */ greet?: boolean; /** 138차: 그때의 선업 (첫 대화에서 말한다) */ arrGood?: number; /** 138차: 지난 생에도 천국에서 황색날개를 만났다 */ again?: boolean; /** 138차: 오늘 예배에 누가 데리러 오고 어느 성소인가 (하루에 한 번 정한다) */ svcPlan?: { day: string; who: 'yw' | 'noeul'; kind: 'church' | 'temple' | 'mosque' }; /** 139차: 천국 음식 · 술로 쌓인 임시 체력 (1,000까지) */ joy?: number; /** 139차 번지 점프: 이때까지는 또 뛰려 하면 막는다 · 그날 건져 올린 이 */ bungeeBan?: number; bungeeWho?: 'yw' | 'noeul'; met?: boolean; admin?: boolean; adapted?: boolean; ywLost?: boolean; rites?: number; noeulMet?: boolean; acc?: 'lover' | 'friend' | 'family' | 'alone'; svcDay?: string; /** 154차: 예배일에 접속해 있었는데 아직 드리지 않은 12일 묶음 (지나면 천국에서 한 소리) */ svcOwe?: number; homeSeen?: boolean; praise?: number; gifts?: number; dates?: { day: string; keys: string[]; n: number } }; // 35차 acc = 아큐버스와 정한 사이 // 21차: 행사에 다녀와 익숙해졌나 · 안내천사를 따돌렸나 · 다녀온 행사 수
+  heaven?: { /** 138차: 죽어서 막 깨어났다 — 황색날개의 첫 대화를 아직 다 듣지 않았다 */ greet?: boolean; /** 138차: 그때의 선업 (첫 대화에서 말한다) */ arrGood?: number; /** 138차: 지난 생에도 천국에서 황색날개를 만났다 */ again?: boolean; /** 138차: 오늘 예배에 누가 데리러 오고 어느 성소인가 (하루에 한 번 정한다) */ svcPlan?: { day: string; who: 'yw' | 'noeul'; kind: 'church' | 'temple' | 'mosque' }; /** 139차: 천국 음식 · 술로 쌓인 임시 체력 (1,000까지) */ joy?: number; /** 139차 번지 점프: 이때까지는 또 뛰려 하면 막는다 · 그날 건져 올린 이 */ bungeeBan?: number; bungeeWho?: 'yw' | 'noeul'; met?: boolean; admin?: boolean; adapted?: boolean; ywLost?: boolean; rites?: number; noeulMet?: boolean; acc?: 'lover' | 'friend' | 'family' | 'alone'; svcDay?: string; /** 154차: 예배일에 접속해 있었는데 아직 드리지 않은 12일 묶음 (지나면 천국에서 한 소리) */ svcOwe?: number; homeSeen?: boolean; praise?: number; gifts?: number; dates?: { day: string; keys: string[]; n: number }; /** 251차 천국에 닿는 순서: 1 오두막 침대에서 깨어남 · 2 밖(섬)에서 들을 말 · 3 '천국 구경 가기'를 기다림 */ arr?: 1 | 2 | 3 }; // 35차 acc = 아큐버스와 정한 사이 // 21차: 행사에 다녀와 익숙해졌나 · 안내천사를 따돌렸나 · 다녀온 행사 수
   /** 52차 천국 1층 주민센터 번호표 (n = 내 번호 · from = 뽑을 때 창구 번호 · at = 불리는 때, 실제 시간 5분 뒤) · 구내식당 배급 받은 때 */
   hticket?: { n: number; from: number; at: number; called?: boolean };
   /** 53차 천국의 폭력: 이번 기회에서 몇 번 쳤나 · 마지막 기회를 받았나 · 지하 감옥(풀려나는 때) · 환생 로비로 쫓겨났나 · 황색날개가 징벌로 자리를 비우는 때 · 돌아와 징벌 얘기를 할 차례 */
@@ -188,6 +188,8 @@ export interface Save {
   hfurnPos?: Record<string, [number, number]>; // 54차 오두막 가구를 옮긴 자리 (자리 종류 → 칸 밀기)
   /** 59차 가구 설치: 놓은 가구 → 첫 칸 자리 (여기 없는 가구는 대기) — 오두막 · 내 집 */
   hplace?: Record<string, [number, number]>;
+  /** 251차: 오두막의 1인용 간이 침대를 받았다 (한 번만 — 팔거나 철거하면 다시 주지 않는다) */
+  hutCot?: boolean;
   fplace?: Record<string, [number, number]>;
   twinHid?: { key: string; n: number; told?: boolean }; twinLock?: number; twinLockDay?: string; // 54차 쌍둥이 장난
   callDeclined?: number; // 54차 미스 황 · 황혼 전화를 거절한 횟수
@@ -393,7 +395,9 @@ export interface Save {
   /** 246차 입국 거부: 도시마다 입국 금지가 풀리는 시각 (윤회력 12일 = 현실 24시간) */
   entryBan?: Record<string, number>;
   /** 247차 경호원 · 빌린 조직원 (그 도시 안에서만 따라다닌다) · hp는 남은 몫 0~1 */
-  escorts?: { id: number; k: 'guard' | 'bat' | 'gun'; city: string; hp: number; /** 248차 하루 일당 (바트) · 오늘 몫으로 남은 현실 시간(ms, 현실 세계에 있는 동안만 준다) */ fee?: number; left?: number; /** 247차 옛 계약 (끝나는 때) */ until?: number }[];
+  /** 251차 전투 로그 (최근 24시간만 남긴다): PK 쓰러뜨림 · 쓰러짐(이름) · 주운 노전 · 현금 · 물건 (노전 · 물건은 10분씩 묶는다) */
+  clog?: { at: number; k: 'kill' | 'down' | 'notes' | 'cash' | 'item'; n?: number; who?: string }[];
+  escorts?: { id: number; k: 'guard' | 'bat' | 'gun'; city: string; hp: number; /** 248차 하루 일당 (바트) · 오늘 몫으로 남은 현실 시간(ms, 현실 세계에 있는 동안만 준다) */ fee?: number; left?: number; /** 247차 옛 계약 (끝나는 때) */ until?: number; /** 251차 콜사인 번호 · 미리 치른 날(오늘 포함) · 자동 연장 */ cs?: number; days?: number; auto?: boolean }[];
   /** 247차 마피아 장부 밖 송금 (열이틀에 한 번) */
   mafRemitAt?: number;
   /** 118차: 들고 있는 표가 비즈니스석인가 */

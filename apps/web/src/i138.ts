@@ -4,33 +4,7 @@ import type { Lang } from './i18n.ts';
 type Sanct = 'church' | 'temple' | 'mosque';
 
 interface Tx138 {
-  /** 첫 대화 — 죽어서 천국에 올 때마다 (사용자가 쓴 대본, 138차) */
-  arrive: {
-    /** 지난 생에도 천국에서 만났던 영혼 — 황색날개만 알아본다 (지문) */
-    again: string;
-    wake: string;
-    /** {name} 이름 · {g} 지난 생의 선업 */
-    score: string;
-    /** 이름이 없는 손님 */
-    scoreAnon: string;
-    intro: string;
-    plan: string;
-    ask: string;
-    yes: string;
-    no: string;
-    yesReply: string;
-    /** 지문 */
-    yesSmile: string;
-    noReply: string;
-    phone: string;
-    /** 대화 뒤 알림 */
-    phoneToast: string;
-    house: string;
-    where: string;
-    /** {name} · {t} 예배 시각 */
-    bye: string;
-    byeAnon: string;
-  };
+  // 첫 대화(arrive)는 251차에 i251 hv 로 옮겼다 — 오두막 침대에서 깨어나는 순서
   /** 그 뒤 말을 걸 때의 첫마디 — 늘 · 예배 전 · 예배 뒤 · 밤 · 아직 낯선 때 · 다정했던 뒤 · 다시 온 영혼 ({t} 예배 시각) */
   talk: { base: string[]; pre: string[]; post: string[]; night: string[]; fresh: string[]; fond: string[]; again: string[] };
   /** 예배 — 황색날개가 데리러 올 때 (한 묶음씩, {today} 오늘의 성소) */
@@ -49,26 +23,6 @@ interface Tx138 {
 
 export const X138: Record<Lang, Tx138> = {
   ko: {
-    arrive: {
-      again: '(황색날개가 한참 당신 얼굴을 들여다본다. 무언가 말하려다 그만둔다.)',
-      wake: '정신이 드세요? 기분은 좀 어떠세요?',
-      score: '{name}님. 전생에 선업 {g}점으로 천국에 오시게 됐어요.',
-      scoreAnon: '전생에 선업 {g}점으로 천국에 오시게 됐어요.',
-      intro: '저는 담당 부모천사인 황색날개라고 해요. 당분간 모든 일정과 일상에서 저와 많은 시간 동행하시게 될 거예요.',
-      plan: '천국의 규율을 충분히 익히고, 지리도 파악하고, 여러 형제자매님들과 친구도 되고… 그러는 거예요. 그리고 가장 중요한 건, 하느님과 좀 더 가까워지는 길을 배울 거예요.',
-      ask: '저와 함께하실 건가요?',
-      yes: '네',
-      no: '아니요',
-      yesReply: '감사합니다.',
-      yesSmile: '(황색날개가 친절하게 웃는다.)',
-      noReply: "천국에서 '싫어요'는 별로 없어요. 차차 배우시는 게 좋아요.",
-      phone: '여기, 휴대전화를 지급해 드릴게요. 제 번호도 넣어 두었으니 필요할 때 연락하세요.',
-      phoneToast: '휴대전화에 황색날개의 번호가 저장됐다.',
-      house: '집에서 쉬고 싶을 때는 제게 말씀해 주세요. 모든 천국인에게는 주택이 지급돼요.',
-      where: '어디에 제일 먼저 가 보고 싶으세요? 모든 게 유료지만 은행에서 돈을 빼면 되고, 출금 제한은 없어요.',
-      bye: '{name}님, 행복한 천국 생활 누리세요. 단, 종교행사에는 반드시 시간에 맞춰서 참석하셔야 돼요. 매일 {t}예요.',
-      byeAnon: '행복한 천국 생활 누리세요. 단, 종교행사에는 반드시 시간에 맞춰서 참석하셔야 돼요. 매일 {t}예요.',
-    },
     talk: {
       base: [
         '날개가 무거워 보여요? 노란 건 원래 그래요.',
@@ -143,26 +97,6 @@ export const X138: Record<Lang, Tx138> = {
     giftGreet: '제가 드리는 건 공짜예요. 무엇이 필요하세요?',
   },
   th: {
-    arrive: {
-      again: '(ปีกเหลืองจ้องหน้าคุณอยู่นาน ทำท่าจะพูดอะไรบางอย่าง แล้วก็เงียบไป)',
-      wake: 'รู้สึกตัวแล้วเหรอคะ? เป็นยังไงบ้างคะ?',
-      score: 'คุณ {name} คะ ชาติก่อนคุณทำกรรมดีไว้ {g} แต้ม เลยได้ขึ้นมาสวรรค์ค่ะ',
-      scoreAnon: 'ชาติก่อนคุณทำกรรมดีไว้ {g} แต้ม เลยได้ขึ้นมาสวรรค์ค่ะ',
-      intro: 'ฉันชื่อปีกเหลือง เป็นเทวดาผู้ปกครองที่ดูแลคุณค่ะ ช่วงนี้คุณจะได้อยู่กับฉันบ่อยเลย ทั้งเรื่องนัดหมายและชีวิตประจำวันค่ะ',
-      plan: 'เราจะเรียนรู้กฎของสวรรค์ให้ดี จำทางให้ได้ ผูกมิตรกับพี่น้องหลาย ๆ คน… ประมาณนั้นค่ะ และที่สำคัญที่สุด คือเรียนรู้หนทางที่จะใกล้ชิดพระเจ้ามากขึ้นค่ะ',
-      ask: 'จะไปด้วยกันกับฉันไหมคะ?',
-      yes: 'ไป',
-      no: 'ไม่ไป',
-      yesReply: 'ขอบคุณค่ะ',
-      yesSmile: '(ปีกเหลืองยิ้มอย่างใจดี)',
-      noReply: "บนสวรรค์ไม่ค่อยมีคำว่า 'ไม่' หรอกค่ะ ค่อย ๆ เรียนรู้ไปจะดีกว่านะคะ",
-      phone: 'นี่ค่ะ โทรศัพท์มือถือที่สวรรค์มอบให้ ฉันใส่เบอร์ของฉันไว้แล้ว มีอะไรก็ติดต่อมานะคะ',
-      phoneToast: 'เบอร์ของปีกเหลืองถูกบันทึกไว้ในโทรศัพท์แล้ว',
-      house: 'ถ้าอยากกลับไปพักที่บ้าน บอกฉันได้เลยนะคะ ชาวสวรรค์ทุกคนได้รับบ้านค่ะ',
-      where: 'อยากไปที่ไหนก่อนดีคะ? ที่นี่ทุกอย่างต้องจ่ายเงิน แต่ถอนจากธนาคารได้เลย ไม่มีวงเงินจำกัดค่ะ',
-      bye: 'คุณ {name} คะ ขอให้มีความสุขกับชีวิตบนสวรรค์นะคะ แต่พิธีทางศาสนาต้องไปให้ตรงเวลาเสมอนะคะ มีทุกวันตอน {t} ค่ะ',
-      byeAnon: 'ขอให้มีความสุขกับชีวิตบนสวรรค์นะคะ แต่พิธีทางศาสนาต้องไปให้ตรงเวลาเสมอนะคะ มีทุกวันตอน {t} ค่ะ',
-    },
     talk: {
       base: [
         'ปีกดูหนักเหรอคะ? สีเหลืองก็เป็นแบบนี้แหละค่ะ',
@@ -237,26 +171,6 @@ export const X138: Record<Lang, Tx138> = {
     giftGreet: 'ของที่ฉันให้ไม่ต้องจ่ายค่ะ ต้องการอะไรคะ?',
   },
   en: {
-    arrive: {
-      again: '(Yellow Wing studies your face for a long moment. She almost says something, then lets it go.)',
-      wake: 'Are you with me? How are you feeling?',
-      score: '{name}. You earned {g} points of good in your past life — that is what brought you to heaven.',
-      scoreAnon: 'You earned {g} points of good in your past life — that is what brought you to heaven.',
-      intro: "I'm Yellow Wing, your parent angel. For a while, you'll be spending a lot of time with me — your schedule, your days, all of it.",
-      plan: "You'll learn heaven's rules properly, find your way around, make friends with many brothers and sisters… that sort of thing. And most important of all, you'll learn the way to draw a little closer to God.",
-      ask: 'Will you come along with me?',
-      yes: 'Yes',
-      no: 'No',
-      yesReply: 'Thank you.',
-      yesSmile: '(Yellow Wing smiles kindly.)',
-      noReply: "There isn't much 'no' in heaven. It's better to learn that little by little.",
-      phone: "Here — a phone, issued to you. My number's already in it. Call me whenever you need.",
-      phoneToast: "Yellow Wing's number is saved in your phone.",
-      house: 'When you want to rest at home, just tell me. Every citizen of heaven is given a house.',
-      where: "Where would you like to go first? Everything here costs money, but you can simply take it out of the bank — there's no withdrawal limit.",
-      bye: '{name}, enjoy a happy life in heaven. Only — you must attend the religious service on time. It is every day at {t}.',
-      byeAnon: 'Enjoy a happy life in heaven. Only — you must attend the religious service on time. It is every day at {t}.',
-    },
     talk: {
       base: [
         'Do my wings look heavy? Yellow ones always do.',

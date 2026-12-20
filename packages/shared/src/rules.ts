@@ -478,12 +478,12 @@ export function floorXph(f: number): number { const k = Math.max(1, Math.round(f
 export function partyXpMul(n: number): number { return 1 + 0.1 * Math.max(0, Math.min(4, n) - 1); } // 229차: 결속 넷까지
 
 /**
- * 육격(몸의 격): 현실의 살아 있는 몸에만. 238차: 12에서 멈춘다 — 꾸준히 하면 한 달쯤 (예전: 상한 없이 아주 느리게, 육격 10 = 영격 100의 시간).
- * L → L+1 (L = 1 … 11) 합 46,200 · 12면 더 쌓이지 않는다
+ * 육격(몸의 격): 현실의 살아 있는 몸에만. 238차: 12에서 멈췄다 — 251차: 12는 꾸준히 하면 스무 날쯤(하루 1,600 남짓 · 합 32,340), 그 뒤로도 천천히 오른다
+ * L → L+1: 1~11은 840부터 420씩 · 12부터는 마지막 몫(5,040)에서 420씩 더 (99에서 멈춘다)
  */
-export const BODY_LV_MAX = 12;
-export const BODY12_NEED: readonly number[] = [1200, 1800, 2400, 3000, 3600, 4200, 4800, 5400, 6000, 6600, 7200];
-export function bodyNeed(lv: number): number { const k = Math.max(1, Math.min(BODY_LV_MAX - 1, Math.floor(lv))); return BODY12_NEED[k - 1]; }
+export const BODY_LV_MAX = 99;
+export const BODY12_NEED: readonly number[] = [840, 1260, 1680, 2100, 2520, 2940, 3360, 3780, 4200, 4620, 5040];
+export function bodyNeed(lv: number): number { const k = Math.max(1, Math.min(BODY_LV_MAX - 1, Math.floor(lv))); return k <= BODY12_NEED.length ? BODY12_NEED[k - 1] : BODY12_NEED[BODY12_NEED.length - 1] + 420 * (k - BODY12_NEED.length); }
 export function addBodyExp(lv: number, exp: number, gained: number) {
   let l = Math.max(1, Math.min(BODY_LV_MAX, lv)), e = exp + gained, ups = 0;
   while (l < BODY_LV_MAX && e >= bodyNeed(l)) { e -= bodyNeed(l); l++; ups++; }

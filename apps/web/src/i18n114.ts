@@ -2,7 +2,7 @@
 export const more114 = {
   ko: {
     karmaAllTip: '지금까지 거쳐 온 모든 여정의 선업 · 악업을 더한 것. 지워진 악업은 여기서도 지워집니다.',
-    karmaDropped: '이름에 밴 핏빛이 무거워 {item}을(를) 떨구었다.',
+    karmaDropped: '이름에 밴 핏빛이 무거워 {item}을(를) 떨어트렸다.',
     guardLost: ['…놓쳤군.', '멀리도 달아났군.', '쫓을 것까진 없다.'],
     guardLookTail: '다른 영혼을 먼저 치는 것을 보면 경고 뒤 제압한다. 보지 못한 싸움과 달아난 자는 쫓지 않는다.',
     giftBtn: '기부하기',

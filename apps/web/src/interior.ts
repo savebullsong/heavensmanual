@@ -172,7 +172,7 @@ const HEAVEN_RETONE = new Set(['bank', 'mart', 'food', 'cafe', 'pharmacy', 'salo
 const SIZE: Record<string, [number, number]> = {
   hchurch: [19, 16], htemple: [19, 16], hmosque: [19, 16], cloudisle: [20, 15], // 46차
   post: [12, 9], // 52차 우체국
-  cinema: [18, 16], // 89차 영화관 · 250차 다시: 무대 턱 위 큰 은막 · 스피커 탑 · 좌석 넷 줄(가운데 통로) · 영사 빛 · 매표 · 팝콘
+  cinema: [18, 22], // 89차 영화관 · 250차 다시 · 251차: 앞쪽 밝은 로비(매표 · 매점) → 복도 → 뒤쪽 어두운 상영관
   mall: [24, 16], // 52차 실내 몰 (층마다)
   hpalace: [34, 72], // 53차: 민원실(앞) · 왼쪽 벽을 따라 끝없이 긴 복도(문 열 · 벽의 작은 명판) · 복도 끝 승강기 홀 (국은 문을 열고 들어가는 방)
   hdept: [14, 11], hprison: [16, 11], // 52차 아주 넓게 (민원실 → 긴 복도 · 좌우 번갈아 방 여덟 → 승강기 홀) · 51차 천국의 지붕 빌딩 1층 (주민센터 · 긴 복도 · 하늘 승강기 · 국 다섯 · 화장실 · 구내식당)
@@ -319,7 +319,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       // 19차 손질: 뒤 벽 진열대 · 냉장고 줄 · 가운데 진열대 두 줄(끝에 특가 매대) · 계산대 앞 과자 걸이 · 아이스크림 냉동고 · 장바구니
       F(W - 5, 2, 3, 1, 22, 'counter'); clerk = { i: W - 4, j: 1 }; counter = { i: W - 4, j: 3 };
       F(1, 1, W - 6, 1, 50, 'shelf', 1);
-      for (const jj of [4, 6]) if (jj < y1 - 1) { F(2, jj, W - 7, 1, 40, 'shelf', jj); F(W - 5, jj, 1, 1, 22, 'island', jj); }
+      for (const jj of [4, 6]) if (jj < y1 - 1) { F(3, jj, W - 8, 1, 40, 'shelf', jj); F(W - 5, jj, 1, 1, 22, 'island', jj); } // 251차: 가운데 진열대를 남동쪽으로 한 칸 (왼쪽 벽 냉장고와 붙어 있던 것 — 사이로 지나다닌다)
       F(1, 4, 1, 3, 56, 'fridge'); // 246차: 오른쪽 가장자리(컷어웨이)에 서서 유리문이 방 밖을 보던 것 → 왼쪽 벽 (문이 방 안을 본다)
       F(W - 6, 3, 1, 1, 30, 'snackrack', 2);
       if (y1 - 1 > 6) F(1, y1 - 1, 2, 1, 18, 'freezer');
@@ -453,19 +453,26 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       break;
     }
     case 'cinema': {
-      // 89차 영화관 · 250차 다시 지었다: 뒤 벽 가득 은막(무대 턱 위 · 양옆 스피커 탑) · 좌석 넷 줄(왼쪽 · 오른쪽, 컵홀더 · 줄 글자판) ·
-      //   가운데 통로 발치 등 · 앞(보는 이 쪽) 위 영사실에서 은막으로 뻗는 빛 · 왼쪽 벽 누빈 흡음 패널 · 상영작 포스터 · 앞쪽 매표 · 매점 · 벨벳 줄 — 손님은 좌석에 앉아 본다
+      // 251차 영화관: 문을 열면 밝은 로비(매표 · 매점 · 포스터 · 벨벳 줄 · 의자) — 가운데 복도를 지나 — 어두운 상영관(무대 턱 위 큰 은막 · 스피커 탑 · 좌석 넷 줄 · 영사 빛).
+      //   예전엔 어두운 상영관 안에서 표와 팝콘을 팔았다 (어두운 데서 표를 어떻게 파나)
+      F(1, 3, W - 2, 10, 1, 'cdim'); // 상영관 바닥은 어둡게 (맨 먼저 — 좌석 아래로)
       F(2, 1, W - 4, 1, 104, 'cscreen');
-      F(2, 2, W - 4, 1, 5, 'cstage'); // 무대 턱 (은막 아래 검은 단 · 금빛 모서리 · 발치 등)
+      F(2, 2, W - 4, 1, 5, 'cstage');
       F(1, 1, 1, 2, 74, 'cspeaker'); F(x1, 1, 1, 2, 74, 'cspeaker', 1);
-      for (const [r, v] of [[5, 0], [7, 1], [9, 2], [11, 3]] as const) { F(2, r, mid - 3, 1, 14, 'cseats', v); F(mid + 1, r, mid - 3, 1, 14, 'cseats', v + 4); }
-      for (const r of [5, 7, 9, 11]) seats.push([3, r], [5, r], [mid + 2, r], [mid + 4, r]);
-      F(mid - 1, 3, 2, 10, 1, 'aislelt');
-      F(1, 4, 1, 6, 54, 'cposters');
-      F(x1 - 2, 13, 3, 1, 26, 'counter', 4); clerk = { i: x1 - 1, j: 12 }; counter = { i: x1 - 1, j: 14 };
-      F(x1 - 3, 13, 1, 1, 30, 'popcorn');
-      F(mid + 2, 13, 2, 1, 2, 'cqueue'); // 매표 앞 벨벳 줄 (낮아 걸어 지나간다)
-      F(2, y1, W - 4, 1, 2, 'cbeam'); // 영사 빛 (맨 앞에 깔아 좌석 위로 그린다)
+      for (const [r, v] of [[4, 0], [6, 1], [8, 2], [10, 3]] as const) { F(2, r, mid - 3, 1, 14, 'cseats', v); F(mid + 1, r, mid - 3, 1, 14, 'cseats', v + 4); }
+      for (const r of [4, 6, 8, 10]) seats.push([3, r], [5, r], [mid + 2, r], [mid + 4, r]);
+      F(mid - 1, 3, 2, 13, 1, 'aislelt'); // 통로 · 복도 발치 등 (상영관에서 로비 앞까지)
+      F(2, 12, W - 4, 1, 2, 'cbeam'); // 영사 빛 (칸막이 위 영사실 창에서)
+      // 칸막이 벽 (가운데만 뚫렸다) · 복도 양옆 벽 — 짙은 벨벳 · 놋쇠 띠 · 복도 위 '상영관' 등
+      F(1, 13, mid - 2, 1, 46, 'cwall'); F(mid + 1, 13, W - mid - 2, 1, 46, 'cwall', 2);
+      F(mid - 2, 14, 1, 2, 46, 'cwall', 1); F(mid + 1, 14, 1, 2, 46, 'cwall', 1);
+      // 로비 (j 16 ~)
+      F(2, 16, W - 4, y1 - 15, 1, 'rug', 2);
+      F(1, 16, 1, 4, 54, 'cposters');
+      F(x1 - 3, 17, 4, 1, 26, 'counter', 4); clerk = { i: x1 - 1, j: 16 }; counter = { i: x1 - 1, j: 18 };
+      F(x1 - 4, 17, 1, 1, 30, 'popcorn');
+      F(x1 - 4, 19, 3, 1, 2, 'cqueue'); // 매표 앞 벨벳 줄
+      F(3, y1 - 1, 3, 1, 12, 'bench'); seats.push([3, y1 - 1], [5, y1 - 1]);
       F(1, y1, 1, 1, 30, 'plant'); F(x1, y1, 1, 1, 30, 'plant');
       break;
     }
@@ -1002,9 +1009,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       // 59차: 내 집과 같은 뼈대 — 뒤 벽 가운데 욕실(샤워 · 세면대 · 변기) · 오른쪽 뒤 침실 · 오른쪽 앞 구름 테라스. 둥근 하늘 창은 벽에 (drawRoom)
       homeShell(W, H, F, 1);
       const placed = getPlace(), taken = furnishPlaced(placed, W, H, F); // 59차: 가구 설치에서 놓은 것만
-      if (!Object.keys(placed).some((k) => ['mattress', 'queenbed', 'kingbed'].includes(k))) { // 침대를 놓지 않았으면 구름 침대 하나 (빈 자리에)
-        for (const [ci, cj] of [[W - 4, 1], [W - 6, 1], [2, 7], [5, 7]] as [number, number][]) if (!taken.some((t) => t.h > 2 && ci < t.i + t.w && t.i < ci + 2 && cj < t.j + t.d && t.j < cj + 3)) { F(ci, cj, 2, 3, 12, 'cbed'); break; }
-      }
+      void taken; // 251차: 침대를 놓지 않았을 때 저절로 깔리던 구름 침대는 걷었다 — 오두막엔 처음부터 1인용 간이 침대(가구)가 놓이고, 팔거나 철거하면 정말 없다
       break;
     } // 35차: 산 가구가 저절로 놓인다 (직원 없음)
     case 'dojo': {
@@ -2597,7 +2602,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
   }
   const { i, j, w, d, h } = f;
   const i1 = i + w, j1 = j + d;
-  const extra = EXTRA120[f.kind] ?? EXTRA164[f.kind] ?? EXTRA200[f.kind] ?? (f.kind === 'bossdesk' ? 26 : f.kind === 'clonepod' || f.kind === 'podshell' ? 30 : f.kind === 'labconsole' ? 18 : f.kind === 'flattv' ? 52 : f.kind === 'potpalm' ? 26 : f.kind === 'lounger' ? 8 : f.kind === 'hut' || f.kind === 'hut2' ? 44 : f.kind === 'hcross' ? 30 : f.kind === 'lampstand' ? 12 : f.kind === 'kbed' ? 34 : f.kind === 'drawers' ? 16 : f.kind === 'flattv' ? 14 : f.kind === 'homesofa' ? 14 : f.kind === 'vbed' ? 24 : f.kind === 'plamp' ? 30 : f.kind === 'salonchair' && f.v === 9 ? 30 : f.kind === 'ivstand' || f.kind === 'hooddryer' ? 16 : f.kind === 'gkbrazier' ? 40 : f.kind === 'gkdesk' ? 20 : f.kind === 'xchdesk' ? 30 : f.kind === 'altar' ? 64 : f.kind === 'skyelev' ? 24 : f.kind === 'pwall' ? 12 : f.kind === 'rhscreens' ? 10 : f.kind === 'cellbars' || f.kind === 'glasswall' ? 6 : f.kind === 'hsign' ? 40 : f.kind === 'sinks' ? 40 : f.kind === 'rgate' ? 46 : f.kind === 'cpillar' ? 30 : f.kind === 'checkin' ? 40 : f.kind === 'ethurn' ? 14 : f.kind === 'gasrange' ? 36 : f.kind === 'cscreen' ? 12 : f.kind === 'cposters' ? 6 : f.kind === 'popcorn' ? 18 : f.kind === 'cseats' ? 4 : f.kind === 'ethshelf' ? 10 : f.kind === 'taxisign' ? 14 : f.kind === 'yakstatue' ? 30 : f.kind === 'hanokgate' || f.kind === 'junkmodel' ? 30 : f.kind === 'orchid' ? 16 : f.kind === 'immig' ? 32 : f.kind === 'salonchair' || f.kind === 'candle' || f.kind === 'fan' || f.kind === 'lamp' || f.kind === 'cooler' ? 18 : 14);
+  const extra = EXTRA120[f.kind] ?? EXTRA164[f.kind] ?? EXTRA200[f.kind] ?? (f.kind === 'cwall' ? (f.v === 2 ? 44 : 8) : f.kind === 'bossdesk' ? 26 : f.kind === 'clonepod' || f.kind === 'podshell' ? 30 : f.kind === 'labconsole' ? 18 : f.kind === 'flattv' ? 52 : f.kind === 'potpalm' ? 26 : f.kind === 'lounger' ? 8 : f.kind === 'hut' || f.kind === 'hut2' ? 44 : f.kind === 'hcross' ? 30 : f.kind === 'lampstand' ? 12 : f.kind === 'kbed' ? 34 : f.kind === 'drawers' ? 16 : f.kind === 'flattv' ? 14 : f.kind === 'homesofa' ? 14 : f.kind === 'vbed' ? 24 : f.kind === 'plamp' ? 30 : f.kind === 'salonchair' && f.v === 9 ? 30 : f.kind === 'ivstand' || f.kind === 'hooddryer' ? 16 : f.kind === 'gkbrazier' ? 40 : f.kind === 'gkdesk' ? 20 : f.kind === 'xchdesk' ? 30 : f.kind === 'altar' ? 64 : f.kind === 'skyelev' ? 24 : f.kind === 'pwall' ? 12 : f.kind === 'rhscreens' ? 10 : f.kind === 'cellbars' || f.kind === 'glasswall' ? 6 : f.kind === 'hsign' ? 40 : f.kind === 'sinks' ? 40 : f.kind === 'rgate' ? 46 : f.kind === 'cpillar' ? 30 : f.kind === 'checkin' ? 40 : f.kind === 'ethurn' ? 14 : f.kind === 'gasrange' ? 36 : f.kind === 'cscreen' ? 12 : f.kind === 'cposters' ? 6 : f.kind === 'popcorn' ? 18 : f.kind === 'cseats' ? 4 : f.kind === 'ethshelf' ? 10 : f.kind === 'taxisign' ? 14 : f.kind === 'yakstatue' ? 30 : f.kind === 'hanokgate' || f.kind === 'junkmodel' ? 30 : f.kind === 'orchid' ? 16 : f.kind === 'immig' ? 32 : f.kind === 'salonchair' || f.kind === 'candle' || f.kind === 'fan' || f.kind === 'lamp' || f.kind === 'cooler' ? 18 : 14);
   const minX = (i - j1) * (TW / 2) - 4, maxX = (i1 - j) * (TW / 2) + 4;
   const minY = (i + j) * (TH / 2) - h - extra, maxY = (i1 + j1) * (TH / 2) + 4;
   const { c, g, P, poly, texts } = painter(minX, minY, maxX - minX, maxY - minY);
@@ -2695,6 +2700,29 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       const xs = [i + 0.15, (i + i1) / 2, i1 - 0.15], tops = xs.map(post);
       g.strokeStyle = '#a8142a'; g.lineWidth = 2.2;
       for (let k = 0; k < 2; k++) { const [ax, ay] = tops[k], [bx, by] = tops[k + 1]; g.beginPath(); g.moveTo(ax, ay); g.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + 7, bx, by); g.stroke(); }
+      break;
+    }
+    case 'cdim': {
+      // 251차 상영관 바닥의 어둠 (좌석 아래 · 로비와 갈린다)
+      poly([P(i, j, 0.3), P(i1, j, 0.3), P(i1, j1, 0.3), P(i, j1, 0.3)], '#06030a', night ? 0.55 : 0.45);
+      poly([P(i, j1 - 0.04, 0.35), P(i1, j1 - 0.04, 0.35), P(i1, j1, 0.35), P(i, j1, 0.35)], '#2a1418', 0.8);
+      break;
+    }
+    case 'cwall': {
+      // 251차 상영관 칸막이 · 복도 벽: 짙은 벨벳 판 · 위 놋쇠 띠 · 아래 굽 · 벽등 (v 2: 복도 쪽 끝 위에 '상영관' 등 · v 1: 복도 옆벽)
+      box(i + 0.02, j + 0.2, i1 - 0.02, j1 - 0.2, 0, h, '#2a1418', '#3a1a22', '#24101a');
+      box(i, j + 0.16, i1, j1 - 0.16, 0, 5, '#1a0c10', '#24121a', '#160a0e');
+      if (w < d) box(i + 0.34, j + 0.02, i1 - 0.34, j1 - 0.02, h - 2, h + 1, '#c9a23e', '#a88228', '#7a5e18'); // 위 놋쇠 띠 (가늘게 · 벽 결을 따라)
+      else box(i + 0.02, j + 0.34, i1 - 0.02, j1 - 0.34, h - 2, h + 1, '#c9a23e', '#a88228', '#7a5e18');
+      if (f.v !== 1) for (let x = i + 1.2; x < i1 - 0.5; x += 2.2) { const [sx, sy] = P(x, j1 - 0.2, h - 14); const gr = g.createRadialGradient(sx, sy - 3, 1, sx, sy - 3, 16); gr.addColorStop(0, 'rgba(255,214,140,0.5)'); gr.addColorStop(1, 'rgba(255,214,140,0)'); g.fillStyle = gr; g.fillRect(sx - 16, sy - 19, 32, 32); g.fillStyle = '#c9a23e'; g.fillRect(Math.round(sx) - 2, Math.round(sy), 4, 2); g.fillStyle = '#fff0c8'; g.fillRect(Math.round(sx) - 1, Math.round(sy) - 5, 2, 5); }
+      if (f.v === 2) { // 복도 입구 위 '상영관' 등 (오른쪽 칸막이의 왼쪽 끝)
+        const [lx, ly] = P(i + 0.1, j1 - 0.3, h + 26);
+        g.strokeStyle = '#6a5428'; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.round(lx) - 10 + 0.5, Math.round(ly) - 6); g.lineTo(Math.round(lx) - 10 + 0.5, Math.round(ly) - 16); g.moveTo(Math.round(lx) + 10 + 0.5, Math.round(ly) - 6); g.lineTo(Math.round(lx) + 10 + 0.5, Math.round(ly) - 16); g.stroke(); // 매단 줄
+        g.fillStyle = '#140a0c'; g.fillRect(Math.round(lx) - 16, Math.round(ly) - 6, 32, 11);
+        g.strokeStyle = '#c9a23e'; g.lineWidth = 1; g.strokeRect(Math.round(lx) - 16 + 0.5, Math.round(ly) - 6 + 0.5, 31, 10);
+        g.fillStyle = '#ffd88a'; g.font = 'bold 7px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SCREEN 1', Math.round(lx), Math.round(ly) - 0.5);
+        const gl = g.createRadialGradient(lx, ly, 2, lx, ly, 26); gl.addColorStop(0, 'rgba(255,200,110,0.28)'); gl.addColorStop(1, 'rgba(255,200,110,0)'); g.fillStyle = gl; g.fillRect(lx - 26, ly - 26, 52, 52);
+      }
       break;
     }
     case 'cbeam': {
@@ -3602,6 +3630,26 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       box(cx - 0.2, cy - 0.13, cx + 0.2, cy + 0.17, 11, 16, mixHex(col, '#000000', 0.08), mixHex(col, '#000000', 0.15), mixHex(col, '#000000', 0.3));
       poly([P(cx - 0.12, cy + 0.16, 3), P(cx + 0.12, cy + 0.16, 3), P(cx + 0.12, cy + 0.16, 9), P(cx - 0.12, cy + 0.16, 9)], mixHex(col, '#000000', 0.2));
       box(cx - 0.26, cy - 0.09, cx + 0.26, cy + 0.09, 16, 20, '#d8c8a0', '#c4b48c', '#a89874');
+      break;
+    }
+    case 'cotbed': {
+      // 251차 오두막의 1인용 간이 침대: 옹이 진 소나무 틀 · 얇은 매트 · 작은 베개 · 회색 모포 (v 1: 방금 일어난 듯 젖혀진 모포)
+      const wood = '#c89a62', woodL = '#b0844e', woodR = '#946c3c';
+      box(i + 0.06, j + 0.04, i1 - 0.06, j + 0.16, 0, h + 13, '#d4a86e', woodL, woodR); // 머리판
+      for (const [x, y] of [[i + 0.08, j1 - 0.1], [i1 - 0.14, j1 - 0.1]] as const) box(x, y - 0.06, x + 0.06, y, 0, h - 5, wood, woodL, woodR); // 앞 다리
+      box(i + 0.06, j + 0.14, i1 - 0.06, j1 - 0.06, h - 8, h - 4, wood, woodL, woodR); // 옆 틀
+      { const [kx, ky] = P(i + 0.06, j + 1.4, h - 6); g.fillStyle = '#7a5630'; g.fillRect(Math.round(kx) - 1, Math.round(ky), 2, 1); } // 옹이
+      box(i + 0.1, j + 0.16, i1 - 0.1, j1 - 0.1, h - 4, h, '#f2eee4', '#ddd8cc', '#c8c2b6'); // 얇은 매트
+      box(i + 0.16, j + 0.24, i1 - 0.16, j + 0.62, h, h + 3, '#fbfaf6', '#e6e2da', '#d4d0c8'); // 작은 베개
+      if (f.v === 1) { // 젖혀진 모포 (발치로 밀려 접혔다)
+        poly([P(i + 0.1, j + 1.9, h + 1), P(i1 - 0.1, j + 1.75, h + 1), P(i1 - 0.1, j1 - 0.1, h + 1), P(i + 0.1, j1 - 0.1, h + 1)], '#8e9eae');
+        poly([P(i + 0.1, j + 1.9, h + 1), P(i1 - 0.1, j + 1.75, h + 1), P(i1 - 0.1, j + 1.9, h + 4), P(i + 0.1, j + 2.05, h + 4)], '#a8b6c4');
+        const [px, py] = P(i + 0.5, j + 0.42, h + 3); g.fillStyle = '#dcd8ce'; g.beginPath(); g.ellipse(px, py, 3, 1.5, 0, 0, Math.PI * 2); g.fill(); // 베개에 눌린 자국
+      } else {
+        poly([P(i + 0.1, j + 0.85, h + 1), P(i1 - 0.1, j + 0.85, h + 1), P(i1 - 0.1, j1 - 0.1, h + 1), P(i + 0.1, j1 - 0.1, h + 1)], '#8e9eae');
+        poly([P(i + 0.1, j + 0.85, h + 1), P(i1 - 0.1, j + 0.85, h + 1), P(i1 - 0.1, j + 1.0, h + 2), P(i + 0.1, j + 1.0, h + 2)], '#c8d2dc'); // 접어 내린 홑청
+        poly([P(i1 - 0.1, j + 0.85, h + 1), P(i1 - 0.02, j + 0.85, h - 6), P(i1 - 0.02, j1 - 0.1, h - 6), P(i1 - 0.1, j1 - 0.1, h + 1)], '#7a8a9a'); // 옆으로 늘어진 자락
+      }
       break;
     }
     case 'bed': {

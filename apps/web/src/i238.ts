@@ -38,7 +38,7 @@ const KO: T238 = {
   faithTipMax: '신앙이 가득 찼다',
   faithUp: ['신앙 {n} — 마음 한구석이 조용해졌다.', '신앙 {n} — 기도하는 말이 조금 덜 낯설다.', '신앙 {n} — 누가 듣고 있다는 느낌이 든다.', '신앙 {n} — 손을 모으면 떨림이 멎는다.'],
   faithGot: '신앙이 조금 깊어졌다',
-  w238: ['현실의 몸을 다시 셈했다 — 힘 · 민첩 · 생명력은 이 몸이 타고난 것(1~12)이다.', '신앙은 0에서 다시 시작한다. 기도 · 경전 · 봉사 · 기부로만 오른다.', '육격은 12에서 멈춘다. 오를 때마다 몸의 스탯을 하나씩 찍는다.'],
+  w238: ['현실의 몸을 다시 셈했다 — 힘 · 민첩 · 생명력은 이 몸이 타고난 것(1~12)이다.', '신앙은 0에서 다시 시작한다. 기도 · 경전 · 봉사 · 기부로만 오른다.', '육격은 12까지 스무 날쯤, 그 뒤로는 더디게 오른다. 오를 때마다 몸의 스탯을 하나씩 찍는다.'],
   bornStats: '이 몸이 타고난 것 — 힘 {s} · 민첩 {a} · 생명력 {v}',
   sickName: { cold: '감기', heat: '더위먹음', over: '과로' },
   sickDesc: {
@@ -129,7 +129,7 @@ const TH: T238 = {
   faithTipMax: 'ศรัทธาเต็มแล้ว',
   faithUp: ['ศรัทธา {n} — ใจมุมหนึ่งสงบลง', 'ศรัทธา {n} — คำสวดไม่แปลกปากเหมือนก่อน', 'ศรัทธา {n} — รู้สึกว่ามีใครฟังอยู่', 'ศรัทธา {n} — พนมมือแล้วมือหายสั่น'],
   faithGot: 'ศรัทธาลึกขึ้นเล็กน้อย',
-  w238: ['ร่างในโลกจริงถูกนับใหม่ — แรง ความว่องไว พลังชีวิต คือสิ่งที่ร่างนี้ติดตัวมา (1~12)', 'ศรัทธาเริ่มใหม่จาก 0 ขึ้นได้ด้วยการสวด อ่านคัมภีร์ จิตอาสา และบริจาคเท่านั้น', 'ระดับกายหยุดที่ 12 ขึ้นแต่ละครั้งได้แต้มกายหนึ่งแต้ม'],
+  w238: ['ร่างในโลกจริงถูกนับใหม่ — แรง ความว่องไว พลังชีวิต คือสิ่งที่ร่างนี้ติดตัวมา (1~12)', 'ศรัทธาเริ่มใหม่จาก 0 ขึ้นได้ด้วยการสวด อ่านคัมภีร์ จิตอาสา และบริจาคเท่านั้น', 'ระดับกายถึง 12 ในราวยี่สิบวัน หลังจากนั้นขึ้นช้าลง ขึ้นแต่ละครั้งได้แต้มกายหนึ่งแต้ม'],
   bornStats: 'ร่างนี้ติดตัวมา แรง {s} · ว่องไว {a} · พลังชีวิต {v}',
   sickName: { cold: 'หวัด', heat: 'โรคลมแดด', over: 'ทำงานหนักเกิน' },
   sickDesc: {
@@ -220,7 +220,7 @@ const EN: T238 = {
   faithTipMax: 'Faith is full',
   faithUp: ['Faith {n} — a corner of your heart went quiet.', 'Faith {n} — the words of prayer feel less strange.', 'Faith {n} — it feels like someone is listening.', 'Faith {n} — folded hands stop trembling.'],
   faithGot: 'Your faith deepened a little',
-  w238: ['Your living body was recounted — strength, agility and vitality are what this body was born with (1–12).', 'Faith starts again from 0. Only prayer, scripture, service and giving raise it.', 'Body rank stops at 12. Each rank gives one body point.'],
+  w238: ['Your living body was recounted — strength, agility and vitality are what this body was born with (1–12).', 'Faith starts again from 0. Only prayer, scripture, service and giving raise it.', 'Body rank reaches 12 in about twenty days, then climbs more slowly. Each rank gives one body point.'],
   bornStats: 'This body was born with strength {s} · agility {a} · vitality {v}.',
   sickName: { cold: 'Cold', heat: 'Heatstroke', over: 'Overwork' },
   sickDesc: {

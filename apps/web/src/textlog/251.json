@@ -1,0 +1,1775 @@
+{
+ "game": "Heaven's Manual",
+ "round": 251,
+ "made": "2026-12-20T13:05:16.109Z",
+ "counts": {
+  "added": 103,
+  "changed": 37,
+  "removed": 25
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i18n114.ts:more114.karmaDropped",
+   "kind": "changed",
+   "ko": "이름에 밴 핏빛이 무거워 {item}을(를) 떨어트렸다.",
+   "th": "คราบเลือดบนชื่อถ่วงจนทำ {item} หล่น",
+   "en": "The blood on your name weighs you down. You dropped your {item}.",
+   "old": {
+    "ko": "이름에 밴 핏빛이 무거워 {item}을(를) 떨구었다.",
+    "th": "คราบเลือดบนชื่อถ่วงจนทำ {item} หล่น",
+    "en": "The blood on your name weighs you down. You dropped your {item}."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.hellDeathItem",
+   "kind": "changed",
+   "ko": "{item}도 떨어트렸다.",
+   "th": "ทำ{item}หล่นด้วย",
+   "en": "You also dropped your {item}.",
+   "old": {
+    "ko": "{item}도 떨어뜨렸다.",
+    "th": "ทำ{item}หล่นด้วย",
+    "en": "You also dropped your {item}."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.hellDeathVault",
+   "kind": "changed",
+   "ko": "떨어트리지 않은 물건은 모두 유황새의 보관 우리로 갔다. 꺼낼 때 수수료를 낸다.",
+   "th": "ของที่ไม่ได้ทำหล่นไปอยู่ในกรงฝากของร้านนกกำมะถันทั้งหมด ตอนเอาออกต้องจ่ายค่าธรรมเนียม",
+   "en": "Everything you didn't drop went to the storage cage at the Sulphur Bird. You pay a fee to take it out.",
+   "old": {
+    "ko": "떨구지 않은 물건은 모두 유황새의 보관 우리로 갔다. 꺼낼 때 수수료를 낸다.",
+    "th": "ของที่ไม่ได้ทำหล่นไปอยู่ในกรงฝากของร้านนกกำมะถันทั้งหมด ตอนเอาออกต้องจ่ายค่าธรรมเนียม",
+    "en": "Everything you didn't drop went to the storage cage at the Sulphur Bird. You pay a fee to take it out."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.hellDeathItem2",
+   "kind": "changed",
+   "ko": "{item}도 떨어트렸다. 10분 안에 아무도 줍지 않으면 유황새의 황혼이 거둬 둔다.",
+   "th": "ทำ{item}หล่นด้วย ถ้าภายใน 10 นาทีไม่มีใครเก็บ ฮวังฮนที่ร้านนกกำมะถันจะเก็บไว้ให้",
+   "en": "You also dropped your {item}. If no one picks it up within 10 minutes, Hwanghon at the Sulphur Bird will take it in.",
+   "old": {
+    "ko": "{item}도 떨어뜨렸다. 10분 안에 아무도 줍지 않으면 유황새의 황혼이 거둬 둔다.",
+    "th": "ทำ{item}หล่นด้วย ถ้าภายใน 10 นาทีไม่มีใครเก็บ ฮวังฮนที่ร้านนกกำมะถันจะเก็บไว้ให้",
+    "en": "You also dropped your {item}. If no one picks it up within 10 minutes, Hwanghon at the Sulphur Bird will take it in."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.twinBark[4]",
+   "kind": "changed",
+   "ko": "구름 아래로 떨어트리면 어디로 가?",
+   "th": "ถ้าทำตกใต้เมฆจะไปอยู่ไหนเหรอ?",
+   "en": "If you drop something below the clouds, where does it go?",
+   "old": {
+    "ko": "구름 아래로 떨어뜨리면 어디로 가?",
+    "th": "ถ้าทำตกใต้เมฆจะไปอยู่ไหนเหรอ?",
+    "en": "If you drop something below the clouds, where does it go?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.inspMon.jailer",
+   "kind": "changed",
+   "ko": "열쇠 꾸러미를 찬 간수. 이 층 악마가 가끔 떨어트리는 감옥문 열쇠는 원래 이들의 것이다.",
+   "th": "ผู้คุมที่ห้อยพวงกุญแจ กุญแจประตูคุกที่ปีศาจชั้นนี้ทำหล่นบางครั้ง แต่เดิมเป็นของพวกนี้",
+   "en": "A jailer with a ring of keys. The prison-gate keys the demons here sometimes drop were theirs to begin with.",
+   "old": {
+    "ko": "열쇠 꾸러미를 찬 간수. 이 층 악마가 가끔 떨어뜨리는 감옥문 열쇠는 원래 이들의 것이다.",
+    "th": "ผู้คุมที่ห้อยพวงกุญแจ กุญแจประตูคุกที่ปีศาจชั้นนี้ทำหล่นบางครั้ง แต่เดิมเป็นของพวกนี้",
+    "en": "A jailer with a ring of keys. The prison-gate keys the demons here sometimes drop were theirs to begin with."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.inspGround.prison.floor",
+   "kind": "changed",
+   "ko": "젖은 돌바닥에 끊어진 사슬 고리가 흩어져 있다. 감옥문 열쇠는 이 층 악마가 가끔 떨어트린다.",
+   "th": "ห่วงโซ่ขาดกระจัดกระจายบนพื้นหินเปียก กุญแจประตูคุก บางครั้งปีศาจชั้นนี้ก็ทำหล่น",
+   "en": "Broken chain links scattered over wet stone. The demons of this floor sometimes drop a key to the prison gate.",
+   "old": {
+    "ko": "젖은 돌바닥에 끊어진 사슬 고리가 흩어져 있다. 감옥문 열쇠는 이 층 악마가 가끔 떨어뜨린다.",
+    "th": "ห่วงโซ่ขาดกระจัดกระจายบนพื้นหินเปียก กุญแจประตูคุก บางครั้งปีศาจชั้นนี้ก็ทำหล่น",
+    "en": "Broken chain links scattered over wet stone. The demons of this floor sometimes drop a key to the prison gate."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.inspProp.pgate",
+   "kind": "changed",
+   "ko": "감옥문. 열쇠가 있으면 건너편으로 갈 수 있다. 열쇠는 이 층 악마가 가끔 떨어트린다.",
+   "th": "ประตูคุก มีกุญแจก็ข้ามไปอีกฝั่งได้ ปีศาจชั้นนี้บางครั้งก็ทำกุญแจหล่น",
+   "en": "The prison gate. With a key you can cross to the other side. The demons of this floor sometimes drop one.",
+   "old": {
+    "ko": "감옥문. 열쇠가 있으면 건너편으로 갈 수 있다. 열쇠는 이 층 악마가 가끔 떨어뜨린다.",
+    "th": "ประตูคุก มีกุญแจก็ข้ามไปอีกฝั่งได้ ปีศาจชั้นนี้บางครั้งก็ทำกุญแจหล่น",
+    "en": "The prison gate. With a key you can cross to the other side. The demons of this floor sometimes drop one."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.partyYouJoined",
+   "kind": "changed",
+   "ko": "결속 계약을 맺었다. 괴물이 떨어트린 돈은 기여한 만큼 저마다의 몫이고, 기여하지 않은 곁의 결속원은 1할을 나눠 받는다. 물건은 곁의 결속원끼리 주사위로 임자를 정한다. 다시 접속해도 결속는 남는다.",
+   "th": "ทำพันธะแล้ว เงินที่มอนสเตอร์ทิ้งเป็นส่วนของแต่ละคนตามที่ช่วยกัน เพื่อนที่อยู่ใกล้แต่ไม่ได้ช่วยจะได้แบ่ง 10% ของใช้ทอยลูกเต๋าในหมู่เพื่อนที่อยู่ใกล้ ต่อให้เชื่อมต่อใหม่พันธะก็ยังอยู่",
+   "en": "You joined the bond. Money dropped by monsters is each contributor's own share; bond mates nearby who didn't contribute get 10%. Items go to a dice roll among bond mates nearby. The bond stays even if you reconnect.",
+   "old": {
+    "ko": "결속 계약을 맺었다. 괴물이 떨군 돈은 기여한 만큼 저마다의 몫이고, 기여하지 않은 곁의 결속원은 1할을 나눠 받는다. 물건은 곁의 결속원끼리 주사위로 임자를 정한다. 다시 접속해도 결속는 남는다.",
+    "th": "ทำพันธะแล้ว เงินที่มอนสเตอร์ทิ้งเป็นส่วนของแต่ละคนตามที่ช่วยกัน เพื่อนที่อยู่ใกล้แต่ไม่ได้ช่วยจะได้แบ่ง 10% ของใช้ทอยลูกเต๋าในหมู่เพื่อนที่อยู่ใกล้ ต่อให้เชื่อมต่อใหม่พันธะก็ยังอยู่",
+    "en": "You joined the bond. Money dropped by monsters is each contributor's own share; bond mates nearby who didn't contribute get 10%. Items go to a dice roll among bond mates nearby. The bond stays even if you reconnect."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.htaxiGreet[2]",
+   "kind": "changed",
+   "ko": "꽉 잡아요. 떨어트린 적은 없어요. 아직은.",
+   "th": "จับแน่นๆ นะครับ ยังไม่เคยทำใครตก ยังนะ",
+   "en": "Hold on tight. I have never dropped anyone. Yet.",
+   "old": {
+    "ko": "꽉 잡아요. 떨어뜨린 적은 없어요. 아직은.",
+    "th": "จับแน่นๆ นะครับ ยังไม่เคยทำใครตก ยังนะ",
+    "en": "Hold on tight. I have never dropped anyone. Yet."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.hlostShow[0]",
+   "kind": "changed",
+   "ko": "당신이 잃어버린 거, 아무도 안 주워서 제가 거둬 뒀어요. {n}개요. 공짜는 아니에요.",
+   "th": "ของที่ทำตกไว้ ไม่มีใครเก็บ ฉันเลยเก็บไว้ให้ {n} ชิ้น ไม่ฟรีนะ",
+   "en": "What you dropped, nobody picked up, so I kept it. {n} of them. Not for free.",
+   "old": {
+    "ko": "당신이 떨군 거, 아무도 안 주워서 제가 거둬 뒀어요. {n}개요. 공짜는 아니에요.",
+    "th": "ของที่ทำตกไว้ ไม่มีใครเก็บ ฉันเลยเก็บไว้ให้ {n} ชิ้น ไม่ฟรีนะ",
+    "en": "What you dropped, nobody picked up, so I kept it. {n} of them. Not for free."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.hlostGive[0]",
+   "kind": "changed",
+   "ko": "{n}개, {c}닢. 다음엔 잃어버리지 마요.",
+   "th": "{n} ชิ้น {c} โอบอล คราวหน้าอย่าทำตกอีกล่ะ",
+   "en": "{n} of them, {c} obols. Do not drop them next time.",
+   "old": {
+    "ko": "{n}개, {c}닢. 다음엔 떨구지 마요.",
+    "th": "{n} ชิ้น {c} โอบอล คราวหน้าอย่าทำตกอีกล่ะ",
+    "en": "{n} of them, {c} obols. Do not drop them next time."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.shopChat.mhCage[2]",
+   "kind": "changed",
+   "ko": "길에 떨어트린 걸 아무도 안 주우면 그것도 결국 저 우리로 와요. 그건 좀 비싸요.",
+   "th": "ของที่ทำตกบนถนนแล้วไม่มีใครเก็บ สุดท้ายก็มาอยู่ในกรงนั้น แบบนั้นแพงหน่อยนะคะ",
+   "en": "If you drop something in the street and nobody picks it up, it ends up in that cage. That costs more.",
+   "old": {
+    "ko": "길에 떨군 걸 아무도 안 주우면 그것도 결국 저 우리로 와요. 그건 좀 비싸요.",
+    "th": "ของที่ทำตกบนถนนแล้วไม่มีใครเก็บ สุดท้ายก็มาอยู่ในกรงนั้น แบบนั้นแพงหน่อยนะคะ",
+    "en": "If you drop something in the street and nobody picks it up, it ends up in that cage. That costs more."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.shopChat.hwLost",
+   "kind": "changed",
+   "ko": "잃어버린 물건 찾기",
+   "th": "ตามหาของที่ทำตก",
+   "en": "Find what I lost",
+   "old": {
+    "ko": "떨군 물건 찾기",
+    "th": "ตามหาของที่ทำตก",
+    "en": "Find what I dropped"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.shopChat.hwLostN",
+   "kind": "changed",
+   "ko": "잃어버린 물건 찾기 ({n})",
+   "th": "ตามหาของที่ทำตก ({n})",
+   "en": "Find what I lost ({n})",
+   "old": {
+    "ko": "떨군 물건 찾기 ({n})",
+    "th": "ตามหาของที่ทำตก ({n})",
+    "en": "Find what I dropped ({n})"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.shopChat.hwNotes[0]",
+   "kind": "changed",
+   "ko": "뺏으세요. 죽이세요.",
+   "th": "ปล้นสิ ฆ่าสิ",
+   "en": "Rob. Kill.",
+   "old": {
+    "ko": "악마가 쓰러지면 떨어져요. 깊은 층일수록 많이.",
+    "th": "ปีศาจล้มก็ทิ้งไว้ ยิ่งชั้นลึกยิ่งเยอะ",
+    "en": "Creatures drop them when they fall. More on the deeper floors."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.shopChat.hwNotes[1]",
+   "kind": "changed",
+   "ko": "악마든 다른 영혼이든.",
+   "th": "จะปีศาจหรือวิญญาณอื่นก็ได้",
+   "en": "Demons, other souls — whichever.",
+   "old": {
+    "ko": "광산에서 캐도 되고, 마을 일을 해도 돼요. 몸은 축나요.",
+    "th": "ขุดในเหมืองก็ได้ ทำงานในหมู่บ้านก็ได้ แต่ร่างกายจะทรุด",
+    "en": "You can dig in the mine or work in the village. It wears you down."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.shopChat.hwNotes[2]",
+   "kind": "changed",
+   "ko": "왜요? 어려워요? 못 하겠어요?",
+   "th": "ทำไม ยากเหรอ ทำไม่ได้เหรอ",
+   "en": "What? Too hard? Can't do it?",
+   "old": {
+    "ko": "은행에 맡겨 두면 쓰러져도 남아요. 서른 날마다 조금씩 줄긴 하지만. 그건 은행에 따져요. …아니, 따지지 마요.",
+    "th": "ฝากธนาคารไว้ล้มก็ยังอยู่ ทุกสามสิบวันจะลดลงนิดหน่อย ไปเถียงกับธนาคารเอา …ไม่สิ อย่าไปเถียง",
+    "en": "Deposit them in the bank and they stay when you fall. A little goes every thirty days. Take that up with the bank. …No. Do not."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.shopChat.hwNotes[3]",
+   "kind": "added",
+   "ko": "내 물건은 건들지 마세요. 죽여 버릴 거니까.",
+   "th": "อย่าแตะของของฉัน ไม่งั้นฉันฆ่าแน่",
+   "en": "Don't touch my things. I'll kill you if you do.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.shopChat.hwNotes[4]",
+   "kind": "added",
+   "ko": "노전을 벌면 은행에 맡기세요. 이자는 뜯어 가도 안전한 편이니까.",
+   "th": "หาโอบอลได้แล้วก็ฝากธนาคารไว้ ถึงจะโดนดอกเบี้ยเฉือนไปบ้างก็ยังปลอดภัยกว่า",
+   "en": "Once you've earned obols, put them in the bank. They skim interest, but it's fairly safe.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.shopChat.hwWhoQ",
+   "kind": "changed",
+   "ko": "당신은 누구예요?",
+   "th": "คุณเป็นใคร",
+   "en": "Who are you?",
+   "old": {
+    "ko": "황혼은 누구예요?",
+    "th": "ฮวังฮนเป็นใคร",
+    "en": "Who are you, Hwanghon?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.phoneRings.yuhwang[1]",
+   "kind": "changed",
+   "ko": "잃어버린 물건 몇 개 주워 뒀어요. 수수료는 그대로예요.",
+   "th": "เก็บของที่ทำตกไว้ให้หลายชิ้น ค่าธรรมเนียมเท่าเดิม",
+   "en": "I picked up a few things you dropped. Same fee.",
+   "old": {
+    "ko": "떨군 물건 몇 개 주워 뒀어요. 수수료는 그대로예요.",
+    "th": "เก็บของที่ทำตกไว้ให้หลายชิ้น ค่าธรรมเนียมเท่าเดิม",
+    "en": "I picked up a few things you dropped. Same fee."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.phoneRings.yuhwang[4]",
+   "kind": "changed",
+   "ko": "앵무새가 당신이 떨어트린 걸 물어 왔어요. 수수료는 깎아 줄게요. 조금만.",
+   "th": "นกแก้วคาบของที่เธอทำตกมา ค่าธรรมเนียมจะลดให้ นิดเดียวนะ",
+   "en": "The parrot brought back something you dropped. I'll knock a little off the fee. A little.",
+   "old": {
+    "ko": "앵무새가 당신이 떨군 걸 물어 왔어요. 수수료는 깎아 줄게요. 조금만.",
+    "th": "นกแก้วคาบของที่เธอทำตกมา ค่าธรรมเนียมจะลดให้ นิดเดียวนะ",
+    "en": "The parrot brought back something you dropped. I'll knock a little off the fee. A little."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i206.ts:X206.dryTap[0]",
+   "kind": "changed",
+   "ko": "돌을 떨어트렸다. 한참 뒤에야 마른 소리가 난다.",
+   "th": "ทิ้งก้อนหินลงไป นานกว่าจะได้ยินเสียงกระทบแห้ง ๆ",
+   "en": "You drop a stone. A long while later, a dry click.",
+   "old": {
+    "ko": "돌을 떨어뜨렸다. 한참 뒤에야 마른 소리가 난다.",
+    "th": "ทิ้งก้อนหินลงไป นานกว่าจะได้ยินเสียงกระทบแห้ง ๆ",
+    "en": "You drop a stone. A long while later, a dry click."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i212.ts:X212.greteStory[0]",
+   "kind": "changed",
+   "ko": "어릴 적엔 달걀로 점을 쳤어요. 물에 흰자를 떨어트리면 앞날이 보였죠. 제 앞날은 늘 뿌옇게 퍼졌어요. 이제 알겠네요, 왜 그랬는지.",
+   "th": "ตอนเด็กฉันทำนายด้วยไข่ หยดไข่ขาวลงน้ำแล้วจะเห็นอนาคต อนาคตของฉันฟุ้งเป็นหมอกทุกที ตอนนี้รู้แล้วว่าทำไม",
+   "en": "As a child I read fortunes in eggs. Drop the white in water and you see the future. Mine always spread into fog. Now I know why.",
+   "old": {
+    "ko": "어릴 적엔 달걀로 점을 쳤어요. 물에 흰자를 떨구면 앞날이 보였죠. 제 앞날은 늘 뿌옇게 퍼졌어요. 이제 알겠네요, 왜 그랬는지.",
+    "th": "ตอนเด็กฉันทำนายด้วยไข่ หยดไข่ขาวลงน้ำแล้วจะเห็นอนาคต อนาคตของฉันฟุ้งเป็นหมอกทุกที ตอนนี้รู้แล้วว่าทำไม",
+    "en": "As a child I read fortunes in eggs. Drop the white in water and you see the future. Mine always spread into fog. Now I know why."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i218.ts:X218.welcome218[2]",
+   "kind": "changed",
+   "ko": "탄은 비싸다. 한 마리를 총으로만 잡으면 그 마리가 떨어트리는 것의 두 배쯤 든다 — 층주 · 막힌 길을 뚫을 때 쓴다.",
+   "th": "กระสุนแพง ถ้าล่าตัวหนึ่งด้วยปืนอย่างเดียวจะเสียราวสองเท่าของที่มันดรอป — ใช้ตอนเจาะเจ้าชั้นหรือทางตัน",
+   "en": "Rounds are expensive. Killing a demon with bullets alone costs about twice what it drops — save them for floor lords and blocked roads.",
+   "old": {
+    "ko": "탄은 비싸다. 한 마리를 총으로만 잡으면 그 마리가 떨구는 것의 두 배쯤 든다 — 층주 · 막힌 길을 뚫을 때 쓴다.",
+    "th": "กระสุนแพง ถ้าล่าตัวหนึ่งด้วยปืนอย่างเดียวจะเสียราวสองเท่าของที่มันดรอป — ใช้ตอนเจาะเจ้าชั้นหรือทางตัน",
+    "en": "Rounds are expensive. Killing a demon with bullets alone costs about twice what it drops — save them for floor lords and blocked roads."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i233.ts:X233.tierUp[3]",
+   "kind": "changed",
+   "ko": "이름이 핏빛이다. 이대로 쓰러지면 무엇이든 하나는 떨어트린다.",
+   "th": "ชื่อเป็นสีเลือดแล้ว ถ้าล้มลงตอนนี้ จะต้องทำอะไรสักอย่างหล่นแน่",
+   "en": "Your name is the colour of blood. Fall now, and something will slip from your hands.",
+   "old": {
+    "ko": "이름이 핏빛이다. 이대로 쓰러지면 무엇이든 하나는 떨군다.",
+    "th": "ชื่อเป็นสีเลือดแล้ว ถ้าล้มลงตอนนี้ จะต้องทำอะไรสักอย่างหล่นแน่",
+    "en": "Your name is the colour of blood. Fall now, and something will slip from your hands."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i233.ts:X233.hserveSees[3][0]",
+   "kind": "changed",
+   "ko": "\"그 빛이면 쓰러질 때마다 무언가를 떨어트리겠지. 일부터 하게. 말은 그다음이네.\"",
+   "th": "\"สีขนาดนั้น ล้มทีไรคงทำอะไรหล่นทุกที ทำงานก่อน แล้วค่อยพูด\"",
+   "en": "\"With that colour you’ll drop something every time you fall. Work first. Talk after.\"",
+   "old": {
+    "ko": "\"그 빛이면 쓰러질 때마다 무언가를 떨구겠지. 일부터 하게. 말은 그다음이네.\"",
+    "th": "\"สีขนาดนั้น ล้มทีไรคงทำอะไรหล่นทุกที ทำงานก่อน แล้วค่อยพูด\"",
+    "en": "\"With that colour you’ll drop something every time you fall. Work first. Talk after.\""
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i234.ts:X234.scareOk[1]",
+   "kind": "changed",
+   "ko": "(표적이 지갑을 꺼내다 떨어트린다.) 다, 다음 주까지. 약속할게.",
+   "th": "(เป้าหมายหยิบกระเป๋าเงินแล้วทำหล่น) ภะ ภายในอาทิตย์หน้า สัญญา",
+   "en": "(The target fumbles out a wallet and drops it.) B-by next week. I promise.",
+   "old": {
+    "ko": "(표적이 지갑을 꺼내다 떨어뜨린다.) 다, 다음 주까지. 약속할게.",
+    "th": "(เป้าหมายหยิบกระเป๋าเงินแล้วทำหล่น) ภะ ภายในอาทิตย์หน้า สัญญา",
+    "en": "(The target fumbles out a wallet and drops it.) B-by next week. I promise."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i238.ts:X238.w238[2]",
+   "kind": "changed",
+   "ko": "육격은 12까지 스무 날쯤, 그 뒤로는 더디게 오른다. 오를 때마다 몸의 스탯을 하나씩 찍는다.",
+   "th": "ระดับกายถึง 12 ในราวยี่สิบวัน หลังจากนั้นขึ้นช้าลง ขึ้นแต่ละครั้งได้แต้มกายหนึ่งแต้ม",
+   "en": "Body rank reaches 12 in about twenty days, then climbs more slowly. Each rank gives one body point.",
+   "old": {
+    "ko": "육격은 12에서 멈춘다. 오를 때마다 몸의 스탯을 하나씩 찍는다.",
+    "th": "ระดับกายหยุดที่ 12 ขึ้นแต่ละครั้งได้แต้มกายหนึ่งแต้ม",
+    "en": "Body rank stops at 12. Each rank gives one body point."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[body].b[0]",
+   "kind": "changed",
+   "ko": "현실에서는 몸으로 삽니다. 힘 · 민첩 · 생명력은 그 몸이 타고난 것입니다. 몸이 단련되어 육격이 오를 때마다 스탯을 하나씩 찍을 수 있고, 육격은 12까지 스무 날쯤 걸리고, 그 뒤로는 더디게 99까지 오릅니다. 새 몸으로 태어나면 육격은 1로 돌아갑니다.",
+   "th": "ในโลกจริง ท่านใช้ชีวิตด้วยร่างกาย พลัง ความว่องไว และพลังชีวิต คือสิ่งที่ร่างนั้นติดตัวมาแต่กำเนิด ทุกครั้งที่ร่างกายแกร่งขึ้นจนระดับร่างกายเพิ่ม ท่านจะเพิ่มค่าสถานะได้หนึ่งแต้ม ระดับร่างกายถึง 12 ได้ในราวยี่สิบวัน หลังจากนั้นจะขึ้นช้าลงไปจนถึง 99 และกลับไปเป็น 1 เมื่อเกิดใหม่ในร่างใหม่",
+   "en": "In the living world you live in a body. Strength, agility and vitality are what that body was born with. Each time it hardens and its body level rises, you place one stat point. Body level reaches 12 in about twenty days, then climbs more slowly up to 99, and returns to 1 when you are born into a new body.",
+   "old": {
+    "ko": "현실에서는 몸으로 삽니다. 힘 · 민첩 · 생명력은 그 몸이 타고난 것입니다. 몸이 단련되어 육격이 오를 때마다 스탯을 하나씩 찍을 수 있고, 육격은 12에서 멈춥니다. 새 몸으로 태어나면 육격은 1로 돌아갑니다.",
+    "th": "ในโลกจริง ท่านใช้ชีวิตด้วยร่างกาย พลัง ความว่องไว และพลังชีวิต คือสิ่งที่ร่างนั้นติดตัวมาแต่กำเนิด ทุกครั้งที่ร่างกายแกร่งขึ้นจนระดับร่างกายเพิ่ม ท่านจะเพิ่มค่าสถานะได้หนึ่งแต้ม ระดับร่างกายหยุดที่ 12 และกลับไปเป็น 1 เมื่อเกิดใหม่ในร่างใหม่",
+    "en": "In the living world you live in a body. Strength, agility and vitality are what that body was born with. Each time it hardens and its body level rises, you place one stat point. Body level stops at 12 and returns to 1 when you are born into a new body."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[together].b[1]",
+   "kind": "changed",
+   "ko": "다른 영혼과 파티를 맺으면, 괴물이 떨어트린 물건은 곁에 있는 파티원끼리 주사위로 나눕니다.",
+   "th": "เมื่อตั้งปาร์ตี้กับวิญญาณอื่น ของที่ปีศาจทำหล่นจะแบ่งกันด้วยลูกเต๋าในหมู่สมาชิกที่อยู่ใกล้กัน",
+   "en": "Form a party with other souls, and what monsters drop is split by dice among the party members nearby.",
+   "old": {
+    "ko": "다른 영혼과 파티를 맺으면, 괴물이 떨군 물건은 곁에 있는 파티원끼리 주사위로 나눕니다.",
+    "th": "เมื่อตั้งปาร์ตี้กับวิญญาณอื่น ของที่ปีศาจทำหล่นจะแบ่งกันด้วยลูกเต๋าในหมู่สมาชิกที่อยู่ใกล้กัน",
+    "en": "Form a party with other souls, and what monsters drop is split by dice among the party members nearby."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.hlostFloorNotes[0]",
+   "kind": "changed",
+   "ko": "떨어트린 노전 {n}닢도 아직 그 자리에 있어요. 노전은 제가 안 거둬요. 먼저 줍는 사람 거예요.",
+   "th": "โอบอล {n} ที่ทำหล่นก็ยังอยู่ตรงนั้น ฉันไม่เก็บโอบอลนะ ใครเก็บก่อนก็ของคนนั้น",
+   "en": "Your {n} obols are still lying there too. I don’t collect obols — they belong to whoever picks them up first.",
+   "old": {
+    "ko": "떨군 노전 {n}닢도 아직 그 자리에 있어요. 노전은 제가 안 거둬요. 먼저 줍는 사람 거예요.",
+    "th": "โอบอล {n} ที่ทำหล่นก็ยังอยู่ตรงนั้น ฉันไม่เก็บโอบอลนะ ใครเก็บก่อนก็ของคนนั้น",
+    "en": "Your {n} obols are still lying there too. I don’t collect obols — they belong to whoever picks them up first."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.hwHasLost[0]",
+   "kind": "changed",
+   "ko": "잃어버린 물건 {n}개, 아무도 안 주워서 제가 거둬 뒀어요. 지금 찾아 갈래요?",
+   "th": "ของที่ทำหล่น {n} ชิ้น ไม่มีใครเก็บ ฉันเลยเก็บไว้ให้ จะเอาคืนตอนนี้เลยไหม",
+   "en": "You dropped {n} things and nobody picked them up, so I took them in. Want them back now?",
+   "old": {
+    "ko": "떨군 물건 {n}개, 아무도 안 주워서 제가 거둬 뒀어요. 지금 찾아 갈래요?",
+    "th": "ของที่ทำหล่น {n} ชิ้น ไม่มีใครเก็บ ฉันเลยเก็บไว้ให้ จะเอาคืนตอนนี้เลยไหม",
+    "en": "You dropped {n} things and nobody picked them up, so I took them in. Want them back now?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.hwHasLost[2]",
+   "kind": "changed",
+   "ko": "잊으셨을까 봐요. 잃어버린 물건 {n}개가 아직 저한테 있어요.",
+   "th": "เผื่อลืมนะ ของที่ทำหล่น {n} ชิ้นยังอยู่กับฉัน",
+   "en": "In case you forgot — I still have {n} of the things you dropped.",
+   "old": {
+    "ko": "잊으셨을까 봐요. 떨군 물건 {n}개가 아직 저한테 있어요.",
+    "th": "เผื่อลืมนะ ของที่ทำหล่น {n} ชิ้นยังอยู่กับฉัน",
+    "en": "In case you forgot — I still have {n} of the things you dropped."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.mhHasLost[0]",
+   "kind": "changed",
+   "ko": "손님이 길에서 잃어버린 물건 {n}개, 저희 보관 우리로 들어와 있어요. 지금 꺼내 드릴까요?",
+   "th": "ของที่คุณทำหล่นบนถนน {n} ชิ้น เข้ามาอยู่ในกรงของร้านแล้วค่ะ จะให้หยิบออกให้เลยไหมคะ",
+   "en": "{n} things you dropped on the street ended up in our storage cage. Shall I take them out now?",
+   "old": {
+    "ko": "손님이 길에 떨군 물건 {n}개, 저희 보관 우리로 들어와 있어요. 지금 꺼내 드릴까요?",
+    "th": "ของที่คุณทำหล่นบนถนน {n} ชิ้น เข้ามาอยู่ในกรงของร้านแล้วค่ะ จะให้หยิบออกให้เลยไหมคะ",
+    "en": "{n} things you dropped on the street ended up in our storage cage. Shall I take them out now?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.mhHasLost[1]",
+   "kind": "changed",
+   "ko": "떨어트리신 물건 {n}개가 우리 안에 있어요. 앵무새한테 수수료만 주시면 돼요.",
+   "th": "ของที่ทำหล่น {n} ชิ้นอยู่ในกรงค่ะ แค่จ่ายค่าธรรมเนียมให้นกแก้วก็พอ",
+   "en": "{n} of your dropped things are in the cage. Just pay the parrot its fee.",
+   "old": {
+    "ko": "떨어뜨리신 물건 {n}개가 우리 안에 있어요. 앵무새한테 수수료만 주시면 돼요.",
+    "th": "ของที่ทำหล่น {n} ชิ้นอยู่ในกรงค่ะ แค่จ่ายค่าธรรมเนียมให้นกแก้วก็พอ",
+    "en": "{n} of your dropped things are in the cage. Just pay the parrot its fee."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.hwLaterHint[0]",
+   "kind": "changed",
+   "ko": "급할 거 없어요. 다음에 오시면 '대화하기'에서 '잃어버린 물건 찾기'를 고르세요. 그대로 있을 거예요.",
+   "th": "ไม่ต้องรีบ คราวหน้าเลือก “ตามหาของที่ทำตก” ในเมนู “คุยกัน” นะ ของจะอยู่ที่เดิม",
+   "en": "No rush. Next time, choose “Find what I lost” under “Talk”. They’ll still be here.",
+   "old": {
+    "ko": "급할 거 없어요. 다음에 오시면 '대화하기'에서 '떨군 물건 찾기'를 고르세요. 그대로 있을 거예요.",
+    "th": "ไม่ต้องรีบ คราวหน้าเลือก “ตามหาของที่ทำตก” ในเมนู “คุยกัน” นะ ของจะอยู่ที่เดิม",
+    "en": "No rush. Next time, choose “Find what I dropped” under “Talk”. They’ll still be here."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.cageHlostHead",
+   "kind": "changed",
+   "ko": "황혼이 거둬 둔 물건 — 떨어트린 채 아무도 줍지 않은 것",
+   "th": "ของที่ฮวังฮนเก็บไว้ — ทำหล่นแล้วไม่มีใครเก็บ",
+   "en": "Taken in by Hwanghon — dropped and never picked up",
+   "old": {
+    "ko": "황혼이 거둬 둔 물건 — 떨군 채 아무도 줍지 않은 것",
+    "th": "ของที่ฮวังฮนเก็บไว้ — ทำหล่นแล้วไม่มีใครเก็บ",
+    "en": "Taken in by Hwanghon — dropped and never picked up"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.bodyCapBy.fight",
+   "kind": "added",
+   "ko": "오늘은 싸움으로 몸이 더 단련되지 않는다. 내일 다시.",
+   "th": "วันนี้การต่อสู้ไม่ทำให้ร่างกายแกร่งขึ้นอีกแล้ว พรุ่งนี้ค่อยว่ากัน",
+   "en": "Fighting won’t build your body any further today. Try again tomorrow.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.bodyCapBy.labor",
+   "kind": "added",
+   "ko": "오늘은 일로 몸이 더 단련되지 않는다. 내일 다시.",
+   "th": "วันนี้การทำงานไม่ทำให้ร่างกายแกร่งขึ้นอีกแล้ว พรุ่งนี้ค่อยว่ากัน",
+   "en": "Work won’t build your body any further today. Try again tomorrow.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.bodyCapBy.gym",
+   "kind": "added",
+   "ko": "오늘은 운동으로 몸이 더 단련되지 않는다. 내일 다시.",
+   "th": "วันนี้การออกกำลังไม่ทำให้ร่างกายแกร่งขึ้นอีกแล้ว พรุ่งนี้ค่อยว่ากัน",
+   "en": "Training won’t build your body any further today. Try again tomorrow.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.bodyCapBy.give",
+   "kind": "added",
+   "ko": "오늘은 베풂으로 몸이 더 단련되지 않는다. 내일 다시.",
+   "th": "วันนี้การให้ไม่ทำให้ร่างกายแกร่งขึ้นอีกแล้ว พรุ่งนี้ค่อยว่ากัน",
+   "en": "Giving won’t build your body any further today. Try again tomorrow.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.bodyCapBy.home",
+   "kind": "added",
+   "ko": "오늘은 집에서 쉬는 것으로 몸이 더 단련되지 않는다.",
+   "th": "วันนี้การพักที่บ้านไม่ทำให้ร่างกายแกร่งขึ้นอีกแล้ว",
+   "en": "Resting at home won’t build your body any further today.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.bodyCapBy.run",
+   "kind": "added",
+   "ko": "오늘은 달리기로 몸이 더 단련되지 않는다. 내일 다시.",
+   "th": "วันนี้การวิ่งไม่ทำให้ร่างกายแกร่งขึ้นอีกแล้ว พรุ่งนี้ค่อยว่ากัน",
+   "en": "Running won’t build your body any further today. Try again tomorrow.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.awTitle",
+   "kind": "added",
+   "ko": "자리를 비운 동안",
+   "th": "ระหว่างที่ไม่อยู่",
+   "en": "While you were away",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.awHits",
+   "kind": "added",
+   "ko": "공격받은 횟수 {n}번",
+   "th": "ถูกโจมตี {n} ครั้ง",
+   "en": "Attacked {n} times",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.awCrit",
+   "kind": "added",
+   "ko": "치명타 {n}번",
+   "th": "คริติคอล {n} ครั้ง",
+   "en": "{n} critical",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.awBy",
+   "kind": "added",
+   "ko": "{name}에게 {n}번 맞았다",
+   "th": "โดน {name} ตี {n} ครั้ง",
+   "en": "Hit {n} times by {name}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.awExp",
+   "kind": "added",
+   "ko": "경험치 +{n}",
+   "th": "ค่าประสบการณ์ +{n}",
+   "en": "EXP +{n}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.awNotes",
+   "kind": "added",
+   "ko": "노전 +{n}",
+   "th": "โอบอล +{n}",
+   "en": "Obols +{n}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.awItems",
+   "kind": "added",
+   "ko": "주운 물건 {n}개",
+   "th": "เก็บของได้ {n} ชิ้น",
+   "en": "{n} items picked up",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.awStolen",
+   "kind": "added",
+   "ko": "털린 돈 {m}",
+   "th": "ถูกขโมย {m}",
+   "en": "Lost to thieves {m}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.awQuiet",
+   "kind": "added",
+   "ko": "아무 일도 없었다.",
+   "th": "ไม่มีอะไรเกิดขึ้น",
+   "en": "Nothing happened.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.awDied",
+   "kind": "added",
+   "ko": "쓰러졌다 — {cause}",
+   "th": "ล้มลง — {cause}",
+   "en": "You fell — {cause}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.awDiedPk",
+   "kind": "added",
+   "ko": "{name}의 손에",
+   "th": "ด้วยมือของ {name}",
+   "en": "at the hands of {name}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.awDiedMob",
+   "kind": "added",
+   "ko": "{name}에게",
+   "th": "โดย {name}",
+   "en": "to {name}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.awDiedHz",
+   "kind": "added",
+   "ko": "위험한 땅을 견디지 못했다",
+   "th": "ทนพื้นอันตรายไม่ไหว",
+   "en": "the dangerous ground was too much",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.awDiedUnknown",
+   "kind": "added",
+   "ko": "끝내 버티지 못했다",
+   "th": "ทนไม่ไหวในที่สุด",
+   "en": "you could not hold on",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.awClose",
+   "kind": "added",
+   "ko": "닫기",
+   "th": "ปิด",
+   "en": "Close",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.clBtn",
+   "kind": "added",
+   "ko": "전투 로그",
+   "th": "บันทึกการต่อสู้",
+   "en": "Combat log",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.clTitle",
+   "kind": "added",
+   "ko": "전투 로그",
+   "th": "บันทึกการต่อสู้",
+   "en": "Combat log",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.clSpan",
+   "kind": "added",
+   "ko": "최근 24시간 · {from} 이후",
+   "th": "24 ชั่วโมงล่าสุด · ตั้งแต่ {from}",
+   "en": "Last 24 hours · since {from}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.clPkHead",
+   "kind": "added",
+   "ko": "PK 기록",
+   "th": "บันทึก PK",
+   "en": "PK record",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.clPkKill",
+   "kind": "added",
+   "ko": "쓰러뜨린 영혼 {n}",
+   "th": "ล้มวิญญาณได้ {n}",
+   "en": "Souls downed {n}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.clPkDown",
+   "kind": "added",
+   "ko": "쓰러진 횟수 {n}",
+   "th": "ถูกล้ม {n} ครั้ง",
+   "en": "Times downed {n}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.clRowKill",
+   "kind": "added",
+   "ko": "쓰러뜨렸다 — {name}",
+   "th": "ล้มได้ — {name}",
+   "en": "Downed — {name}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.clRowDown",
+   "kind": "added",
+   "ko": "쓰러졌다 — {name}",
+   "th": "ถูกล้ม — {name}",
+   "en": "Fell to — {name}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.clNotes",
+   "kind": "added",
+   "ko": "얻은 노전 {n}",
+   "th": "โอบอลที่ได้ {n}",
+   "en": "Obols earned {n}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.clItems",
+   "kind": "added",
+   "ko": "주운 물건 {n}개",
+   "th": "ของที่เก็บได้ {n} ชิ้น",
+   "en": "Items picked up {n}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.clNone",
+   "kind": "added",
+   "ko": "최근 24시간 동안 PK 기록이 없다.",
+   "th": "24 ชั่วโมงล่าสุดไม่มีบันทึก PK",
+   "en": "No PK in the last 24 hours.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgPick",
+   "kind": "added",
+   "ko": "경호원 고르기",
+   "th": "เลือกบอดี้การ์ด",
+   "en": "Choose a guard",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgPickLine[0]",
+   "kind": "added",
+   "ko": "오늘 대기 중인 요원들입니다. 하루 단위 계약이고, 마음에 안 들면 내일 바꾸셔도 됩니다.",
+   "th": "นี่คือเจ้าหน้าที่ที่ว่างวันนี้ค่ะ สัญญารายวัน ถ้าไม่ถูกใจพรุ่งนี้เปลี่ยนได้",
+   "en": "These are the agents on standby today. Contracts are daily — if you don’t like one, swap tomorrow.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgPickLine[1]",
+   "kind": "added",
+   "ko": "사진 보시고 고르세요. 경력이 길수록 침착합니다. 값은 같습니다.",
+   "th": "ดูรูปแล้วเลือกได้เลยค่ะ ยิ่งประสบการณ์มากยิ่งใจเย็น ราคาเท่ากัน",
+   "en": "Look at the photos and pick. The longer the record, the calmer they are. Same price.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgPickLine[2]",
+   "kind": "added",
+   "ko": "두 분까지 붙여 드릴 수 있습니다. 한 분씩 고르시면 됩니다.",
+   "th": "จัดให้ได้สูงสุดสองคนค่ะ เลือกทีละคน",
+   "en": "We can assign up to two. Pick them one at a time.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgHired",
+   "kind": "added",
+   "ko": "{name} 요원이 곁에 붙었다.",
+   "th": "เจ้าหน้าที่ {name} มาประกบแล้ว",
+   "en": "Agent {name} is now at your side.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgRow",
+   "kind": "added",
+   "ko": "{name} · {trait}",
+   "th": "{name} · {trait}",
+   "en": "{name} · {trait}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgYears",
+   "kind": "added",
+   "ko": "경력 {n}년",
+   "th": "ประสบการณ์ {n} ปี",
+   "en": "{n} yrs on the job",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgNo",
+   "kind": "added",
+   "ko": "그만두기",
+   "th": "ไม่เอาแล้ว",
+   "en": "Never mind",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.bondNoReal",
+   "kind": "added",
+   "ko": "현실에서는 결속을 맺을 수 없다. 결속은 지옥과 천국의 것이다.",
+   "th": "ในโลกจริงสร้างพันธะไม่ได้ พันธะเป็นของนรกและสวรรค์",
+   "en": "Bonds can’t be made in the living world. They belong to hell and heaven.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgCall[0]",
+   "kind": "added",
+   "ko": "까마귀",
+   "th": "อีกา",
+   "en": "Raven",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgCall[1]",
+   "kind": "added",
+   "ko": "늑대",
+   "th": "หมาป่า",
+   "en": "Wolf",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgCall[2]",
+   "kind": "added",
+   "ko": "매",
+   "th": "เหยี่ยว",
+   "en": "Hawk",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgCall[3]",
+   "kind": "added",
+   "ko": "곰",
+   "th": "หมี",
+   "en": "Bear",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgCall[4]",
+   "kind": "added",
+   "ko": "여우",
+   "th": "จิ้งจอก",
+   "en": "Fox",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgCall[5]",
+   "kind": "added",
+   "ko": "황소",
+   "th": "กระทิง",
+   "en": "Bull",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgCall[6]",
+   "kind": "added",
+   "ko": "독수리",
+   "th": "อินทรี",
+   "en": "Eagle",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgCall[7]",
+   "kind": "added",
+   "ko": "표범",
+   "th": "เสือดำ",
+   "en": "Panther",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgCall[8]",
+   "kind": "added",
+   "ko": "코브라",
+   "th": "งูเห่า",
+   "en": "Cobra",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgCall[9]",
+   "kind": "added",
+   "ko": "바위",
+   "th": "หินผา",
+   "en": "Rock",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgCall[10]",
+   "kind": "added",
+   "ko": "부엉이",
+   "th": "นกฮูก",
+   "en": "Owl",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgCall[11]",
+   "kind": "added",
+   "ko": "사자",
+   "th": "สิงโต",
+   "en": "Lion",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgDaysQ",
+   "kind": "added",
+   "ko": "며칠로 하시겠습니까? 미리 치른 날만큼 곁에 붙고, 자동 연장이면 끝내실 때까지 매일 일당이 나갑니다.",
+   "th": "กี่วันดีคะ จ่ายล่วงหน้ากี่วันก็ประกบเท่านั้น ถ้าต่ออัตโนมัติจะหักค่าจ้างทุกวันจนกว่าจะยกเลิก",
+   "en": "How many days? They stay for the days you prepay; with auto-renew the daily fee is charged until you end it.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgDays[0]",
+   "kind": "added",
+   "ko": "하루 · {p}",
+   "th": "หนึ่งวัน · {p}",
+   "en": "One day · {p}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgDays[1]",
+   "kind": "added",
+   "ko": "사흘 · {p}",
+   "th": "สามวัน · {p}",
+   "en": "Three days · {p}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgDays[2]",
+   "kind": "added",
+   "ko": "이레 · {p}",
+   "th": "เจ็ดวัน · {p}",
+   "en": "Seven days · {p}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgDays[3]",
+   "kind": "added",
+   "ko": "매일 자동 연장 · 하루 {p}",
+   "th": "ต่ออัตโนมัติทุกวัน · วันละ {p}",
+   "en": "Auto-renew daily · {p} a day",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgEnded",
+   "kind": "added",
+   "ko": "{tag} 계약이 끝나 자리를 떴다.",
+   "th": "สัญญา{tag}หมดแล้ว เลยออกไป",
+   "en": "The {tag} contract ended and they left.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgLeftDays",
+   "kind": "added",
+   "ko": "미리 치른 날이 {n}일 남았습니다.",
+   "th": "เหลือวันที่จ่ายล่วงหน้า {n} วัน",
+   "en": "{n} prepaid days remain.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgAutoOn",
+   "kind": "added",
+   "ko": "자동 연장 중입니다 — 하루가 끝나면 일당이 나갑니다.",
+   "th": "กำลังต่ออัตโนมัติ — สิ้นวันจะหักค่าจ้าง",
+   "en": "Auto-renew is on — the fee is charged when each day ends.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgAutoOff",
+   "kind": "added",
+   "ko": "자동 연장은 꺼져 있습니다 — 남은 날이 끝나면 떠납니다.",
+   "th": "ปิดต่ออัตโนมัติอยู่ — หมดวันที่เหลือก็จะไป",
+   "en": "Auto-renew is off — they leave when the remaining days run out.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgAutoTag",
+   "kind": "added",
+   "ko": "자동 연장",
+   "th": "ต่ออัตโนมัติ",
+   "en": "auto-renew",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgTalkAuto",
+   "kind": "added",
+   "ko": "자동 연장 켜기",
+   "th": "เปิดต่ออัตโนมัติ",
+   "en": "Turn on auto-renew",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgTalkAutoOff",
+   "kind": "added",
+   "ko": "자동 연장 끄기",
+   "th": "ปิดต่ออัตโนมัติ",
+   "en": "Turn off auto-renew",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgTrait[0]",
+   "kind": "added",
+   "ko": "말이 없다",
+   "th": "พูดน้อย",
+   "en": "Doesn’t talk",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgTrait[1]",
+   "kind": "added",
+   "ko": "눈이 빠르다",
+   "th": "ตาไว",
+   "en": "Quick eyes",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgTrait[2]",
+   "kind": "added",
+   "ko": "전직 경찰",
+   "th": "อดีตตำรวจ",
+   "en": "Ex-police",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgTrait[3]",
+   "kind": "added",
+   "ko": "복싱 선수 출신",
+   "th": "อดีตนักมวย",
+   "en": "Former boxer",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgTrait[4]",
+   "kind": "added",
+   "ko": "운전을 잘한다",
+   "th": "ขับรถเก่ง",
+   "en": "Good driver",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgTrait[5]",
+   "kind": "added",
+   "ko": "웃는 걸 본 사람이 없다",
+   "th": "ไม่มีใครเคยเห็นยิ้ม",
+   "en": "Nobody has seen him smile",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgTrait[6]",
+   "kind": "added",
+   "ko": "전직 소방관",
+   "th": "อดีตนักดับเพลิง",
+   "en": "Ex-firefighter",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgTrait[7]",
+   "kind": "added",
+   "ko": "사격 교관 출신",
+   "th": "อดีตครูฝึกยิงปืน",
+   "en": "Former shooting instructor",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgTrait[8]",
+   "kind": "added",
+   "ko": "밤 근무를 좋아한다",
+   "th": "ชอบกะกลางคืน",
+   "en": "Likes night shifts",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.pgTrait[9]",
+   "kind": "added",
+   "ko": "체격이 크다",
+   "th": "ตัวใหญ่",
+   "en": "Built big",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.again",
+   "kind": "added",
+   "ko": "(황색날개가 당신 얼굴을 한참 들여다본다. 무언가 말하려다 그만둔다.)",
+   "th": "(ปีกเหลืองจ้องหน้าคุณอยู่นาน ทำท่าจะพูดอะไรบางอย่าง แล้วก็เงียบไป)",
+   "en": "(Yellow Wing studies your face for a long moment. She starts to say something, then lets it go.)",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.wake[0]",
+   "kind": "added",
+   "ko": "일어나세요. 이제 눈 떠도 괜찮아요.",
+   "th": "ตื่นเถอะค่ะ ลืมตาได้แล้วนะคะ",
+   "en": "Wake up. It's all right to open your eyes now.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.wake[1]",
+   "kind": "added",
+   "ko": "정신이 드세요? 기분은 좀 어떠세요?",
+   "th": "รู้สึกตัวแล้วใช่ไหมคะ? รู้สึกยังไงบ้างคะ?",
+   "en": "Are you with me? How are you feeling?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.score",
+   "kind": "added",
+   "ko": "{name}님, 지난 생에 쌓으신 선업이 {g}점이에요. 그래서 천국으로 오시게 됐어요.",
+   "th": "คุณ {name} คะ ชาติก่อนคุณทำกรรมดีไว้ {g} แต้ม คุณจึงได้ขึ้นมาสวรรค์ค่ะ",
+   "en": "{name}, the good you did in your last life came to {g}. That is why you were brought to Heaven.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.scoreAnon",
+   "kind": "added",
+   "ko": "지난 생에 쌓으신 선업이 {g}점이에요. 그래서 천국으로 오시게 됐어요.",
+   "th": "ชาติก่อนคุณทำกรรมดีไว้ {g} แต้ม คุณจึงได้ขึ้นมาสวรรค์ค่ะ",
+   "en": "The good you did in your last life came to {g}. That is why you were brought to Heaven.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.intro",
+   "kind": "added",
+   "ko": "저는 황색날개예요. 당신을 맡은 부모천사고요. 한동안은 하루하루를 저와 같이 보내시게 될 거예요.",
+   "th": "ฉันชื่อปีกเหลือง เป็นเทวดาผู้ปกครองที่ดูแลคุณค่ะ ช่วงนี้คุณจะได้ใช้ชีวิตแต่ละวันไปกับฉันนะคะ",
+   "en": "I'm Yellow Wing, the guardian angel looking after you. For a while, you'll spend your days with me.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.why[0]",
+   "kind": "added",
+   "ko": "놀라지 마세요. 이승에서의 숨은 다했어요.",
+   "th": "อย่าตกใจนะคะ ลมหายใจของคุณในโลกมนุษย์หมดลงแล้ว",
+   "en": "Don't be frightened. Your breath in the world below has run out.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.why[1]",
+   "kind": "added",
+   "ko": "사람이 숨을 거두면 그동안 지은 선업과 악업을 저울에 올려요. 당신은 선업 쪽이 더 무거웠어요. 그래서 아래가 아니라 위로 올라오신 거예요.",
+   "th": "เมื่อคนเราสิ้นลม กรรมดีและกรรมชั่วที่ทำไว้จะถูกวางลงบนตาชั่ง ฝั่งกรรมดีของคุณหนักกว่า คุณจึงได้ขึ้นมาข้างบน ไม่ใช่ลงไปข้างล่าง",
+   "en": "When someone draws their last breath, their good and evil deeds go on the scales. Yours tipped toward the good. So you came up, not down.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.why[2]",
+   "kind": "added",
+   "ko": "여기서 살아갈지, 다시 태어날지는 천천히 정하셔도 돼요. 아무도 재촉하지 않아요.",
+   "th": "จะอยู่ที่นี่หรือไปเกิดใหม่ ค่อย ๆ ตัดสินใจก็ได้ค่ะ ไม่มีใครเร่งคุณหรอก",
+   "en": "Whether you stay here or are born again, you can decide slowly. No one will rush you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.hut",
+   "kind": "added",
+   "ko": "여기는 당신 오두막이에요. 천국에 온 영혼은 누구나 집을 한 채씩 받아요. 침대가 좀 좁죠? 가구는 차차 바꾸시면 돼요.",
+   "th": "ที่นี่คือกระท่อมของคุณค่ะ วิญญาณทุกดวงที่มาสวรรค์จะได้รับบ้านหนึ่งหลัง เตียงแคบไปหน่อยใช่ไหมคะ ค่อย ๆ เปลี่ยนเฟอร์นิเจอร์ทีหลังได้ค่ะ",
+   "en": "This is your hut. Every soul who comes to Heaven is given a home. The bed's a bit narrow, isn't it? You can change the furniture in your own time.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.out",
+   "kind": "added",
+   "ko": "밖으로 나와 보세요. 문 앞에서 기다릴게요.",
+   "th": "ออกมาข้างนอกสิคะ ฉันจะรออยู่หน้าประตู",
+   "en": "Come outside when you're ready. I'll wait by the door.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.isle[0]",
+   "kind": "added",
+   "ko": "여기가 당신이 살 구름 섬이에요. 오두막 하나, 이웃집 하나, 그리고 하늘이요.",
+   "th": "นี่คือเกาะเมฆที่คุณจะอยู่ค่ะ มีกระท่อมหนึ่งหลัง เพื่อนบ้านหนึ่งหลัง แล้วก็ท้องฟ้า",
+   "en": "This is the cloud island where you'll live. One hut, one neighbor, and the sky.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.isle[1]",
+   "kind": "added",
+   "ko": "천국의 규율을 익히고, 길도 알아 두고, 형제자매님들과 친구도 되고… 그렇게 지내시면 돼요. 그리고 제일 중요한 건, 하느님께 조금씩 가까워지는 길을 배우는 거예요.",
+   "th": "คุณจะได้เรียนรู้กฎของสวรรค์ จำทางไปไหนมาไหน ผูกมิตรกับพี่น้องที่นี่… แค่นั้นเองค่ะ และที่สำคัญที่สุด คือการเรียนรู้หนทางที่จะใกล้ชิดพระเจ้ามากขึ้นทีละนิด",
+   "en": "You'll learn Heaven's rules, find your way around, make friends with the brothers and sisters here... And most of all, you'll learn the way to come a little closer to God.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.isle[2]",
+   "kind": "added",
+   "ko": "참, 휴대전화를 드릴게요. 제 번호를 넣어 두었으니까 필요할 때 언제든 연락하세요.",
+   "th": "อ้อ นี่โทรศัพท์มือถือค่ะ ฉันใส่เบอร์ของฉันไว้แล้ว มีอะไรโทรหาได้ตลอดนะคะ",
+   "en": "Oh, and here's a phone. I've saved my number in it, so call me whenever you need me.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.isle[3]",
+   "kind": "added",
+   "ko": "천국에선 모든 게 유료예요. 그래도 걱정은 마세요. 은행에 가면 돈을 찾을 수 있고, 출금 한도도 없어요.",
+   "th": "บนสวรรค์ทุกอย่างต้องจ่ายเงินค่ะ แต่ไม่ต้องห่วง ไปที่ธนาคารก็ถอนเงินได้ และไม่มีวงเงินจำกัดด้วย",
+   "en": "Everything in Heaven costs money. Don't worry, though. The bank will give you cash, and there's no withdrawal limit.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.isle[4]",
+   "kind": "added",
+   "ko": "예배는 정해진 날이 따로 있어요. 그건 노을이라는 천사가 알려 줄 거예요. 칼을 차고 다니지만, 보기만큼 무서운 분은 아니에요.",
+   "th": "พิธีทางศาสนามีวันของมันค่ะ เรื่องนั้นเทวดาชื่อโนอึลจะบอกคุณเอง เธอพกดาบก็จริง แต่ไม่ได้น่ากลัวอย่างที่เห็นหรอกค่ะ",
+   "en": "Worship has its own days. An angel named Noeul will tell you about that. She wears a sword, but she isn't as frightening as she looks.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.phoneToast",
+   "kind": "added",
+   "ko": "휴대전화에 황색날개의 번호가 저장됐다.",
+   "th": "เบอร์ของปีกเหลืองถูกบันทึกไว้ในโทรศัพท์แล้ว",
+   "en": "Yellow Wing's number was saved to your phone.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.ready",
+   "kind": "added",
+   "ko": "이제 아래로 내려가서 천국을 구경시켜 드릴게요. 준비가 되면 말씀해 주세요.",
+   "th": "เดี๋ยวฉันจะพาลงไปเที่ยวชมสวรรค์นะคะ พร้อมเมื่อไหร่ก็บอกได้เลยค่ะ",
+   "en": "Now let me take you down and show you around Heaven. Tell me when you're ready.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.tourBtn",
+   "kind": "added",
+   "ko": "천국 구경 가기",
+   "th": "ไปเที่ยวชมสวรรค์",
+   "en": "Go see Heaven",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.readyAgain[0]",
+   "kind": "added",
+   "ko": "준비되셨어요?",
+   "th": "พร้อมแล้วเหรอคะ?",
+   "en": "Ready?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.readyAgain[1]",
+   "kind": "added",
+   "ko": "천천히 하세요. 구름은 어디 안 가요.",
+   "th": "ค่อย ๆ ก็ได้ค่ะ เมฆไม่หนีไปไหนหรอก",
+   "en": "Take your time. The clouds aren't going anywhere.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.readyAgain[2]",
+   "kind": "added",
+   "ko": "섬은 다 둘러보셨어요?",
+   "th": "ดูรอบเกาะครบแล้วหรือยังคะ?",
+   "en": "Have you looked around the island?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.tourGo",
+   "kind": "added",
+   "ko": "제 손 꼭 잡으세요. 날개가 조금 흔들려요.",
+   "th": "จับมือฉันไว้แน่น ๆ นะคะ ปีกจะโยกนิดหน่อย",
+   "en": "Hold my hand tight. My wings wobble a little.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.tourLand",
+   "kind": "added",
+   "ko": "여기가 천국 1층이에요. 다들 친절하니까 천천히 걸어 보세요. 저는 곁에 있을게요.",
+   "th": "ที่นี่คือสวรรค์ชั้น 1 ค่ะ ทุกคนใจดี ค่อย ๆ เดินชมไปนะคะ ฉันจะอยู่ข้าง ๆ คุณเอง",
+   "en": "This is Heaven's first floor. Everyone here is kind, so take a slow walk. I'll be right beside you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i251.ts:X251.hv.cotGift",
+   "kind": "added",
+   "ko": "오두막에 1인용 간이 침대가 놓였다. 건물 관리에서 옮기거나, 가구점에서 팔 수 있다.",
+   "th": "มีเตียงเดี่ยวราคาประหยัดวางไว้ในกระท่อมแล้ว ย้ายได้ในเมนูจัดการอาคาร หรือขายที่ร้านเฟอร์นิเจอร์ก็ได้",
+   "en": "A single cot bed was set up in your hut. You can move it in Building management, or sell it at the furniture store.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "home.ts:FURN[cotbed].name",
+   "kind": "added",
+   "ko": "1인용 간이 침대",
+   "th": "เตียงเดี่ยวราคาประหยัด",
+   "en": "Single cot bed",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": [
+  "i138.ts:X138.arrive.again",
+  "i138.ts:X138.arrive.wake",
+  "i138.ts:X138.arrive.score",
+  "i138.ts:X138.arrive.scoreAnon",
+  "i138.ts:X138.arrive.intro",
+  "i138.ts:X138.arrive.plan",
+  "i138.ts:X138.arrive.ask",
+  "i138.ts:X138.arrive.yes",
+  "i138.ts:X138.arrive.no",
+  "i138.ts:X138.arrive.yesReply",
+  "i138.ts:X138.arrive.yesSmile",
+  "i138.ts:X138.arrive.noReply",
+  "i138.ts:X138.arrive.phone",
+  "i138.ts:X138.arrive.phoneToast",
+  "i138.ts:X138.arrive.house",
+  "i138.ts:X138.arrive.where",
+  "i138.ts:X138.arrive.bye",
+  "i138.ts:X138.arrive.byeAnon",
+  "i154.ts:X154.bye",
+  "i154.ts:X154.byeAnon",
+  "i18n16.ts:more16.shopChat.hwWingQ",
+  "i18n16.ts:more16.shopChat.hwWing[0]",
+  "i18n16.ts:more16.shopChat.hwWing[1]",
+  "i18n16.ts:more16.shopChat.hwWing[2]",
+  "i18n16.ts:more16.shopChat.hwWing[3]"
+ ]
+}

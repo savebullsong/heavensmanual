@@ -27,7 +27,7 @@ export const HELP: Record<PageLang, HelpDoc> = {
         '하루에 한 번, 열이틀에 한 번처럼 기다림이 붙은 일은 모두 윤회력을 따릅니다. 윤회력의 하루는 어느 도시에서나 같습니다.',
       ] },
       { id: 'body', t: '몸과 영혼', b: [
-        '현실에서는 몸으로 삽니다. 힘 · 민첩 · 생명력은 그 몸이 타고난 것입니다. 몸이 단련되어 육격이 오를 때마다 스탯을 하나씩 찍을 수 있고, 육격은 12에서 멈춥니다. 새 몸으로 태어나면 육격은 1로 돌아갑니다.',
+        '현실에서는 몸으로 삽니다. 힘 · 민첩 · 생명력은 그 몸이 타고난 것입니다. 몸이 단련되어 육격이 오를 때마다 스탯을 하나씩 찍을 수 있고, 육격은 12까지 스무 날쯤 걸리고, 그 뒤로는 더디게 99까지 오릅니다. 새 몸으로 태어나면 육격은 1로 돌아갑니다.',
         '천국과 지옥에서는 영혼으로 싸웁니다. 영격은 아주 천천히 오르고, 오를 때마다 스탯을 두 점씩 찍습니다. 영격은 다시 태어나도 사라지지 않습니다.',
         '- 힘: 손에 쥔 무기의 위력',
         '- 민첩: 활이나 총 같은 원거리 공격, 그리고 몸놀림',
@@ -70,7 +70,7 @@ export const HELP: Record<PageLang, HelpDoc> = {
       ] },
       { id: 'together', t: '함께하기', b: [
         '지옥에서는 권속과 계약할 수 있습니다. 권속은 곁에서 함께 싸우고, 쓰러지면 한동안 일어나지 못합니다.',
-        '다른 영혼과 파티를 맺으면, 괴물이 떨군 물건은 곁에 있는 파티원끼리 주사위로 나눕니다.',
+        '다른 영혼과 파티를 맺으면, 괴물이 떨어트린 물건은 곁에 있는 파티원끼리 주사위로 나눕니다.',
         '지옥에서 쓰러지면 지니던 물건을 떨굴 수 있습니다. 다른 영혼이 주워 갈 수도 있고, 아무도 줍지 않은 물건은 값을 치르고 되찾을 수 있습니다.',
       ] },
       { id: 'letter', t: '편지와 문의', b: [
@@ -97,7 +97,7 @@ export const HELP: Record<PageLang, HelpDoc> = {
         'สิ่งที่ต้องรอ เช่น วันละครั้ง หรือสิบสองวันครั้ง ล้วนนับตามปฏิทินเวียนเกิด และหนึ่งวันของปฏิทินนี้เท่ากันในทุกเมือง',
       ] },
       { id: 'body', t: 'ร่างกายและวิญญาณ', b: [
-        'ในโลกจริง ท่านใช้ชีวิตด้วยร่างกาย พลัง ความว่องไว และพลังชีวิต คือสิ่งที่ร่างนั้นติดตัวมาแต่กำเนิด ทุกครั้งที่ร่างกายแกร่งขึ้นจนระดับร่างกายเพิ่ม ท่านจะเพิ่มค่าสถานะได้หนึ่งแต้ม ระดับร่างกายหยุดที่ 12 และกลับไปเป็น 1 เมื่อเกิดใหม่ในร่างใหม่',
+        'ในโลกจริง ท่านใช้ชีวิตด้วยร่างกาย พลัง ความว่องไว และพลังชีวิต คือสิ่งที่ร่างนั้นติดตัวมาแต่กำเนิด ทุกครั้งที่ร่างกายแกร่งขึ้นจนระดับร่างกายเพิ่ม ท่านจะเพิ่มค่าสถานะได้หนึ่งแต้ม ระดับร่างกายถึง 12 ได้ในราวยี่สิบวัน หลังจากนั้นจะขึ้นช้าลงไปจนถึง 99 และกลับไปเป็น 1 เมื่อเกิดใหม่ในร่างใหม่',
         'ในสวรรค์และนรก ท่านต่อสู้ด้วยวิญญาณ ระดับวิญญาณขึ้นช้ามาก ทุกครั้งที่ขึ้นจะได้สองแต้ม และระดับวิญญาณไม่หายไปแม้เกิดใหม่',
         '- พลัง: ความแรงของอาวุธในมือ',
         '- ความว่องไว: การโจมตีระยะไกลอย่างธนูหรือปืน และความคล่องแคล่วของร่าง',
@@ -167,7 +167,7 @@ export const HELP: Record<PageLang, HelpDoc> = {
         'Anything with a wait — once a day, once every twelve days — follows the Samsara calendar. A Samsara day is the same in every city.',
       ] },
       { id: 'body', t: 'Body and soul', b: [
-        'In the living world you live in a body. Strength, agility and vitality are what that body was born with. Each time it hardens and its body level rises, you place one stat point. Body level stops at 12 and returns to 1 when you are born into a new body.',
+        'In the living world you live in a body. Strength, agility and vitality are what that body was born with. Each time it hardens and its body level rises, you place one stat point. Body level reaches 12 in about twenty days, then climbs more slowly up to 99, and returns to 1 when you are born into a new body.',
         'In heaven and hell you fight as a soul. Soul rank rises very slowly and gives two stat points each time. Your soul rank stays with you through every rebirth.',
         '- Strength: the force of the weapon in your hand',
         '- Agility: ranged attacks like bows and guns, and how lightly you move',

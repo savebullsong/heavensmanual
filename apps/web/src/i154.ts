@@ -14,7 +14,7 @@ export interface T154 {
   svcWhen: string; svcLeft: string; svcToday: string;
   svcEve: string; svcDay: string; svcDayYw: string;
   svcNext: string; svcDone: string; noeulTell: string; palaceSvc: string;
-  bye: string; byeAnon: string; rule1: string;
+  rule1: string;
   svcAbsentNoeul: string[][]; svcAbsentYw: string[][];
   timeTip: string;
   why: Record<DeathWhy, string>;
@@ -58,8 +58,6 @@ const ko: T154 = {
   svcDone: '이번 예배는 이미 드렸다. 다음 예배일은 {t}.',
   noeulTell: '예배는 윤회력 12일마다, 그날 하루 종일이야. 다음 예배일은 {t}. 그날 천국에 있으면 내가 데리러 간다. 숨지 마.',
   palaceSvc: '예배는 윤회력 12일마다, 그날 하루 종일이에요. 그날 천국에 계시면 노을 님이 모시러 가세요. 숨어 봤자 소용없고요. 다음 예배일은 {t}.',
-  bye: '{name}님, 행복한 천국 생활 누리세요. 단, 종교행사에는 반드시 참석하셔야 돼요. 윤회력 12일마다, 그날 하루 종일이에요.',
-  byeAnon: '행복한 천국 생활 누리세요. 단, 종교행사에는 반드시 참석하셔야 돼요. 윤회력 12일마다, 그날 하루 종일이에요.',
   rule1: '하나. 종교행사는 반드시 가요. 윤회력 12일마다 예배일이 오고, 그날 천국에 있으면 언제든 노을 님이나 제가 모시러 가요. 어느 성소일지는 그날 정해져요.',
   svcAbsentNoeul: [
     ['…어디 갔었지.', '예배일이었다. 천국의 모든 영혼이 자리를 채웠는데, 네 자리만 비어 있었다.', '다음 예배일엔 내가 먼저 찾으러 간다.'],
@@ -129,8 +127,6 @@ const th: T154 = {
   svcDone: 'รอบนี้นมัสการไปแล้ว วันนมัสการครั้งต่อไป: {t}',
   noeulTell: 'พิธีนมัสการมีทุก 12 วันปฏิทินเวียนเกิด ทั้งวัน วันนมัสการครั้งหน้าคือ {t} ถ้าอยู่บนสวรรค์วันนั้นข้าจะไปรับ อย่าซ่อนตัว',
   palaceSvc: 'นมัสการทุก 12 วัน ทั้งวันในวันนั้นค่ะ ถ้าอยู่บนสวรรค์ คุณโนอึลจะไปรับ หลบไปก็ไม่มีประโยชน์ วันนมัสการครั้งต่อไป: {t}',
-  bye: 'คุณ {name} คะ ขอให้มีความสุขกับชีวิตบนสวรรค์นะคะ แต่พิธีทางศาสนาต้องไปเสมอนะคะ ทุก 12 วัน ทั้งวันในวันนั้นค่ะ',
-  byeAnon: 'ขอให้มีความสุขกับชีวิตบนสวรรค์นะคะ แต่พิธีทางศาสนาต้องไปเสมอนะคะ ทุก 12 วัน ทั้งวันในวันนั้นค่ะ',
   rule1: 'หนึ่ง ต้องไปพิธีทางศาสนาเสมอค่ะ ทุก 12 วันจะมีวันนมัสการ ถ้าอยู่บนสวรรค์วันนั้น ท่านโนอึลหรือฉันจะไปรับได้ทุกเมื่อ จะเป็นศาสนสถานไหนก็แล้วแต่วันนั้นค่ะ',
   svcAbsentNoeul: [
     ['…ไปไหนมา', 'เป็นวันนมัสการ วิญญาณทั้งสวรรค์มานั่งเต็มที่ เว้นแต่ที่ของเจ้า', 'วันนมัสการครั้งหน้า ข้าจะไปตามหาเจ้าก่อน'],
@@ -200,8 +196,6 @@ const en: T154 = {
   svcDone: 'You already attended this service. Next service day: {t}.',
   noeulTell: 'Service comes every 12 Samsara days and lasts the whole day. The next service day is {t}. If you are in heaven that day, I come for you. Don\'t hide.',
   palaceSvc: 'Service is every 12 days, all day long. If you are in heaven, Noeul comes for you. Hiding won\'t help. Next service day: {t}.',
-  bye: '{name}, enjoy a happy life in heaven. Only — you must attend the religious service. Every 12 days, all day long.',
-  byeAnon: 'Enjoy a happy life in heaven. Only — you must attend the religious service. Every 12 days, all day long.',
   rule1: 'One. The religious service is mandatory. Every 12 days comes the service day, and if you are in heaven, Lady Noeul or I will come for you at any hour. Which sanctuary — that is decided on the day.',
   svcAbsentNoeul: [
     ['…Where were you.', 'It was the day of service. Every soul in heaven filled the pews. Only your seat was empty.', 'Next service day, I come looking for you first.'],

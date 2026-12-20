@@ -73,14 +73,14 @@ const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 /** 한 장 그리기 (뒤에 숨은 탭은 그리지 않으니 0.1초면 넘어간다) */
 const frameOr = () => new Promise<void>((r) => { const t = setTimeout(r, 100); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
 /** 185차: 긴 멈칫(0.12초 넘는 한 장) 없이 0.5초가 지나면 가라앉은 것 — 느린 기기의 고른 20장도 통과 · 최대 max 밀리초 */
-async function settle(max: number) {
+async function settle(max: number, need = 500, okDt = 120) {
   const t0 = performance.now();
   let last = t0, calm = 0;
   while (performance.now() - t0 < max) {
     await frameOr();
     const now = performance.now(), dt = now - last; last = now;
-    calm = dt < 120 ? calm + dt : 0;
-    if (calm >= 500) return;
+    calm = dt < okDt ? calm + dt : 0;
+    if (calm >= need) return;
     if (el) loadingProgress(Math.min(0.96, cur + 0.01));
   }
 }
@@ -131,10 +131,17 @@ export function loadingProgress(p: number) {
   setP(cur);
 }
 /** 끝까지 채우고 (보인 지 0.7초는 지나게) 걷어 낸다 */
+/** 251차: 다음 한 번은 더 오래 · 더 엄격하게 가라앉힌다 (현실 도시: 1.5초 동안 한 장도 50ms를 넘지 않을 때까지, 많아야 12초) */
+let strictNext = false, strictFn: (() => boolean) | null = null;
+export function loadingStrictOnce() { strictNext = true; }
+/** 251차: 덮개를 걷을 때마다 엄격하게 가라앉힐지 (게임이 정한다 — 현실 도시 바깥) */
+export function loadingStrictWhen(f: () => boolean) { strictFn = f; }
 export async function loadingHide(): Promise<void> {
   const d = el;
   if (!d) return;
-  await settle(4000); // 185차: 화면이 가라앉을 때까지 (그림을 처음 내려받는 멈칫이 덮개 아래에서 지나가게 — 걷자마자 렉 덮개가 다시 뜨던 것)
+  let strict = strictNext; strictNext = false;
+  try { strict ||= !!strictFn?.(); } catch { /* 무시 */ }
+  if (strict) await settle(12_000, 1500, 50); else await settle(4000); // 185차: 화면이 가라앉을 때까지 (그림을 처음 내려받는 멈칫이 덮개 아래에서 지나가게 — 걷자마자 렉 덮개가 다시 뜨던 것)
   if (el !== d) return;
   loadingProgress(1);
   const wait = Math.max(320, 700 - (performance.now() - shownAt));

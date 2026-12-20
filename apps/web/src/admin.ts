@@ -1,7 +1,7 @@
 // 관리자 페이지: 주요 인물 그림(대화창) · 게임 속 도트 그림 교체 — 두 메뉴로 나눔
 import './canvasfix.ts'; // 29차: 맨 먼저 — 2D 캔버스를 메모리 쪽에
 import './admin.css';
-import { PORTRAIT_SLOTS, SPRITE_SLOTS, DEFAULT_PORTRAITS, LOAD_SLOTS, LOAD_SIZE, FULL_CHARS, isFullSlot, type PortraitSlot } from './portraits.ts';
+import { PORTRAIT_SLOTS, SPRITE_SLOTS, DEFAULT_PORTRAITS, LOAD_SLOTS, LOAD_SIZE, FULL_CHARS, isFullSlot, isSceneSlot, type PortraitSlot } from './portraits.ts';
 import { charSet, charSet3, frameOf, artDensity, MISS_HWANG, HWANGHON, BESK_LOOK, TALUS_LOOK, MASKGIRL_LOOK, yunaeLook, PX, hellVendorLook, VENDOR_WEAPON, type DotVendor } from './sprites.ts';
 import { BULDA_LOOK } from './border.ts';
 import { drawCosmicBird, drawCosmicBirdHeaven } from './ujusae.ts';
@@ -21,6 +21,7 @@ import { DEFAULTS, DOC_TITLE, CONTACT_DEFAULT, EFFECTIVE_DEFAULT, type LegalCfg,
 import type { PageLang } from './abouttext.ts';
 
 const NAMES0: Partial<Record<PortraitSlot, { name: string; where: string }>> = {
+  'scene-yw-wake': { name: '이벤트 씬 · 황색날개가 깨운다', where: '천국에 처음 닿아 구름 위 오두막 침대에서 눈뜰 때 화면 가득 뜨는 그림 · 가로 그림 (1920×1080 또는 1536×1024 권장 · 긴 쪽 1920px로 줄여 올라갑니다) · 아래 4분의 1은 대화창이 덮습니다' },
   'miss-hwang': { name: '미스 황', where: '현실 · 우주새 점원' },
   'yellow-wing': { name: '황색날개', where: '천국 · 우주새 점원' },
   hwanghon: { name: '황혼', where: '지옥 · 유황새 점원 (미스 황과는 다른 사람이라고 믿는다)' },
@@ -117,7 +118,7 @@ const NAMES = new Proxy(NAMES0 as Record<PortraitSlot, { name: string; where: st
 void FULL_CHARS;
 const isLoad = (s: PortraitSlot) => (LOAD_SLOTS as readonly string[]).includes(s);
 
-type Tab = 'portraits' | 'fulls' | 'history' | 'backup' | 'sprites' | 'loading' | 'chars' | 'lines' | 'texts' | 'textlog' | 'letters' | 'drops' | 'hunger' | 'ads' | 'legal' | 'net' | 'rentals'; // 200차 임대 상가 // 83차 광고판 · 88차 약관 · 117차 굶주림
+type Tab = 'portraits' | 'scenes' | 'fulls' | 'history' | 'backup' | 'sprites' | 'loading' | 'chars' | 'lines' | 'texts' | 'textlog' | 'letters' | 'drops' | 'hunger' | 'ads' | 'legal' | 'net' | 'rentals'; // 200차 임대 상가 // 83차 광고판 · 88차 약관 · 117차 굶주림
 const isSprite = (s: PortraitSlot) => (SPRITE_SLOTS as readonly string[]).includes(s);
 
 /** 도트 칸의 지금 기본 그림 (게임이 구운 그림 그대로) */
@@ -228,19 +229,21 @@ async function loadOverrides() {
   }
 }
 
-async function showSlots(tab: Tab = location.hash === '#fulls' ? 'fulls' : location.hash === '#history' ? 'history' : location.hash === '#backup' ? 'backup' : location.hash === '#sprites' ? 'sprites' : location.hash === '#loading' ? 'loading' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#texts' ? 'texts' : location.hash === '#textlog' ? 'textlog' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : location.hash === '#hunger' ? 'hunger' : location.hash === '#ads' ? 'ads' : location.hash === '#legal' ? 'legal' : location.hash === '#net' ? 'net' : location.hash === '#rentals' ? 'rentals' : 'portraits') {
+async function showSlots(tab: Tab = location.hash === '#scenes' ? 'scenes' : location.hash === '#fulls' ? 'fulls' : location.hash === '#history' ? 'history' : location.hash === '#backup' ? 'backup' : location.hash === '#sprites' ? 'sprites' : location.hash === '#loading' ? 'loading' : location.hash === '#chars' ? 'chars' : location.hash === '#lines' ? 'lines' : location.hash === '#texts' ? 'texts' : location.hash === '#textlog' ? 'textlog' : location.hash === '#letters' ? 'letters' : location.hash === '#drops' ? 'drops' : location.hash === '#hunger' ? 'hunger' : location.hash === '#ads' ? 'ads' : location.hash === '#legal' ? 'legal' : location.hash === '#net' ? 'net' : location.hash === '#rentals' ? 'rentals' : 'portraits') {
   await loadOverrides();
   void syncNpcNames(); // 123차: 어느 탭으로 열어도 한 번
   root.innerHTML = '';
   const head = h('header');
   const tabs = h('nav', 'tabs');
-  for (const [k, label] of [['portraits', '캐릭터 이미지 · 반신'], ['fulls', '주요 인물 · 전신'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['texts', '게임 텍스트 · 언어 비교'], ['textlog', '텍스트 변경 기록'], ['letters', '편지·신고'], ['drops', '드랍 · 금리 · 환율'], ['hunger', '굶주림 · 탈수'], ['ads', '광고판'], ['legal', '약관 · 회사 정보'], ['net', '실시간 서버'], ['rentals', '임대 상가'], ['history', '업데이트 기록'], ['backup', '게임 백업']] as [Tab, string][]) {
+  for (const [k, label] of [['portraits', '캐릭터 이미지 · 반신'], ['fulls', '주요 인물 · 전신'], ['scenes', '이벤트 씬'], ['sprites', '도트 그림 (게임 속)'], ['loading', '로딩 그림'], ['chars', '관리자 캐릭터'], ['lines', '대화문'], ['texts', '게임 텍스트 · 언어 비교'], ['textlog', '텍스트 변경 기록'], ['letters', '편지·신고'], ['drops', '드랍 · 금리 · 환율'], ['hunger', '굶주림 · 탈수'], ['ads', '광고판'], ['legal', '약관 · 회사 정보'], ['net', '실시간 서버'], ['rentals', '임대 상가'], ['history', '업데이트 기록'], ['backup', '게임 백업']] as [Tab, string][]) {
     const b = h('button', k === tab ? 'tab on' : 'tab', label);
     b.onclick = () => { history.replaceState(null, '', `#${k}`); showSlots(k); };
     tabs.append(b);
   }
   head.append(h('h1', '', "Heaven's Manual 관리자"), tabs,
-    h('p', 'sub', tab === 'loading'
+    h('p', 'sub', tab === 'scenes'
+      ? '이야기의 한 장면을 화면 가득 띄우는 그림입니다. 대화창이 아래 4분의 1쯤을 덮으니 얼굴과 손짓은 위쪽 가운데에 두세요. 가로 그림 한 장이면 휴대폰 세로 화면에서는 가운데가 보이고 양옆은 같은 그림을 흐리게 채웁니다. 비워 두면 기본 그림이 나옵니다.'
+      : tab === 'loading'
       ? '거리 구역을 옮길 때(수쿰빗 · 강남) 잠깐 덮는 그림입니다. 올린 그림 가운데 한 장이 무작위로 나오고, 그 위에 온도계처럼 차오르는 막대와 그 끝을 나는 우주새는 늘 같습니다. 가로 그림은 꼭 1920×1080, 세로 그림은 꼭 1080×1920 px (크기가 다르면 받지 않습니다). 세로 그림이 없으면 휴대폰에서도 가로 그림을 화면에 맞춰 가운데를 보여 줍니다. 아래쪽 5분의 1은 막대가 덮으니 중요한 것은 위쪽에 두세요.'
       : tab === 'drops'
       ? '지옥 층마다 물건 · 에틸라 파편이 떨어질 확률, 악마마다 떨어뜨리는 노전, 보상 물건(뽑힐 비중이 클수록 자주)을 고칩니다. 비워 두면 기본값. 저장하면 10분 안에 모든 접속자에게 적용됩니다. 아래에서 현실 은행 금리(한 달에 한 번)와 현실 ↔ 지옥 환전 비율도 바꿉니다.'
@@ -294,7 +297,8 @@ async function showSlots(tab: Tab = location.hash === '#fulls' ? 'fulls' : locat
   for (const slot of PORTRAIT_SLOTS) {
     if (tab === 'loading') { if (isLoad(slot)) grid.appendChild(slotCard(slot, slot.startsWith('load-w') ? LOAD_SIZE.w : LOAD_SIZE.t)); continue; }
     if (tab === 'fulls') { if (isFullSlot(slot)) grid.appendChild(slotCard(slot)); continue; } // 170차 전신 컨셉 그림
-    if (isLoad(slot) || isFullSlot(slot)) continue;
+    if (tab === 'scenes') { if (isSceneSlot(slot)) grid.appendChild(slotCard(slot)); continue; } // 251차 이벤트 씬
+    if (isLoad(slot) || isFullSlot(slot) || isSceneSlot(slot)) continue;
     if (isSprite(slot) !== (tab === 'sprites')) continue;
     grid.appendChild(isSprite(slot) ? dotCard(slot) : slotCard(slot));
   }
@@ -660,7 +664,7 @@ function adminDrops() {
       det.append(h('summary', '', `현실 · ${cname}`));
       const grid = h('div', 'drop-grid');
       const iRare = numIn(pct(cd.rare), `${D.rare * 100}`, '0.01'), iBig = numIn(pct(cd.rareBig), `${D.rareBig * 100}`, '0.01'), iWpn = numIn(pct(cd.weapon), `${D.weapon * 100}`, '0.01'), iGun = numIn(pct(cd.gun), `${D.gun * 100}`, '0.01'), iMul = numIn(cd.cashMul, `${D.cashMul}`);
-      for (const [lab, el] of [['드랍 전용 물건 %', iRare], ['마피아 · 해결사 %', iBig], ['들고 있던 무기 %', iWpn], ['권총 %', iGun], ['떨구는 돈 배수', iMul]] as [string, HTMLElement][]) { const l = h('label', ''); l.append(h('span', '', lab), el); grid.append(l); }
+      for (const [lab, el] of [['드랍 전용 물건 %', iRare], ['마피아 · 해결사 %', iBig], ['들고 있던 무기 %', iWpn], ['권총 %', iGun], ['떨어트리는 돈 배수', iMul]] as [string, HTMLElement][]) { const l = h('label', ''); l.append(h('span', '', lab), el); grid.append(l); }
       det.append(grid);
       const base = new Map(realRareTable(false));
       const cur = new Map<string, number>(base);
@@ -702,7 +706,7 @@ function adminDrops() {
     card.append(h('p', 'hint', '적은 숫자가 곧 괴물 한 마리당 실제 확률입니다. 비운 칸은 흐린 글씨의 그 층 기본값을 씁니다 (기본 3% · 6% · 1.2%를 그 층 악마의 체력 몫에 맞춰 조금 올리거나 내린 값). 사나운 악마는 노전 × 2.2, 무리 우두머리는 노전 × 4에 물건 2개 · 파편 25%가 더 붙습니다.'));
     for (let f = 1; f <= OPEN_FLOORS; f++) {
       const fd: FD = drops.floors?.[String(f)] ?? {};
-      const det = h('details', 'floor'); if (f === 1) det.open = true;
+      const det = h('details', 'floor'); // 251차: 1층도 처음엔 접어 둔다 (드랍 · 금리 · 환율에 들어가면 1층이 늘 펼쳐져 있던 것)
       det.append(h('summary', '', `${f}층 · ${FLOORS[f - 1]?.name.ko ?? ''}`));
       const grid = h('div', 'drop-grid');
       const wv = fieldHpMul(f), D0 = dropDefaultAt(wv), ph = (v: number) => `${+(v * 100).toFixed(2)}`; // 137차: 비운 칸 = 그 층 기본값 (게임과 같은 식)
@@ -1672,7 +1676,7 @@ function slotCard(slot: PortraitSlot, need?: readonly [number, number]) {
         const bmp = await createImageBitmap(f);
         if (bmp.width !== need[0] || bmp.height !== need[1]) { status.textContent = `크기가 ${bmp.width}×${bmp.height}입니다. 꼭 ${need[0]}×${need[1]} px로 올려 주세요.`; return; }
         pending = await encodeAs(bmp);
-      } else pending = await shrink(f, isFullSlot(slot) ? 2000 : 0);
+      } else pending = await shrink(f, isFullSlot(slot) ? 2000 : isSceneSlot(slot) ? 1920 : 0); // 251차 이벤트 씬은 긴 쪽 1920px
     } catch {
       status.textContent = '이 파일은 열 수 없습니다.';
       return;

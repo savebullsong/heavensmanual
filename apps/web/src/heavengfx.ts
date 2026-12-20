@@ -9,7 +9,7 @@ export function wingTexture(color: number, edge?: number): Texture {
   const ck = `${color}|${edge ?? ''}`;
   const hit = wingCache.get(ck);
   if (hit) return hit;
-  const W = 156, H = 136, cx = W / 2, ay = Math.round(H * 0.62); // 기준점(어깨) = (cx, ay) · 47차: 머리 위로 솟았다가 허리 아래까지 늘어지는 큰 날개
+  const W = 188, H = 136, cx = W / 2, ay = Math.round(H * 0.62); // 기준점(어깨) = (cx, ay) · 47차: 머리 위로 솟았다가 허리 아래까지 늘어지는 큰 날개 · 251차 156 → 188: 맨 바깥 칼깃 끝(어깨에서 ±86px)이 그림 틀 밖으로 나가 세로로 잘리던 것
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d')!;

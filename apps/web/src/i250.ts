@@ -27,25 +27,25 @@ export interface T250 {
 
 const ko: T250 = {
   hwHasLost: [
-    '떨군 물건 {n}개, 아무도 안 주워서 제가 거둬 뒀어요. 지금 찾아 갈래요?',
+    '잃어버린 물건 {n}개, 아무도 안 주워서 제가 거둬 뒀어요. 지금 찾아 갈래요?',
     '바닥에 굴러다니던 거 {n}개, 제가 맡아 두고 있어요. 가져가실래요?',
-    '잊으셨을까 봐요. 떨군 물건 {n}개가 아직 저한테 있어요.',
+    '잊으셨을까 봐요. 잃어버린 물건 {n}개가 아직 저한테 있어요.',
   ],
   mhHasLost: [
-    '손님이 길에 떨군 물건 {n}개, 저희 보관 우리로 들어와 있어요. 지금 꺼내 드릴까요?',
-    '떨어뜨리신 물건 {n}개가 우리 안에 있어요. 앵무새한테 수수료만 주시면 돼요.',
+    '손님이 길에서 잃어버린 물건 {n}개, 저희 보관 우리로 들어와 있어요. 지금 꺼내 드릴까요?',
+    '떨어트리신 물건 {n}개가 우리 안에 있어요. 앵무새한테 수수료만 주시면 돼요.',
     '아, 맞다. 길에서 주인 없이 굴러다니던 손님 물건 {n}개, 우리에 넣어 뒀어요.',
   ],
   mhOpenCage: '보관 우리 열기',
   hwLaterHint: [
-    '급할 거 없어요. 다음에 오시면 \'대화하기\'에서 \'떨군 물건 찾기\'를 고르세요. 그대로 있을 거예요.',
+    '급할 거 없어요. 다음에 오시면 \'대화하기\'에서 \'잃어버린 물건 찾기\'를 고르세요. 그대로 있을 거예요.',
     '그럼 두고 갈게요. 찾고 싶을 땐 \'대화하기\'로 저를 부르세요. 썩진 않아요.',
   ],
   mhLaterHint: [
     '괜찮아요. 우리 옆 앵무새한테 말 거시면 언제든 꺼내 드려요.',
     '나중에 오셔도 돼요. 보관 우리는 앵무새가 열어요. 물건은 그대로 있을 거예요.',
   ],
-  cageHlostHead: '황혼이 거둬 둔 물건 — 떨군 채 아무도 줍지 않은 것',
+  cageHlostHead: '황혼이 거둬 둔 물건 — 떨어트린 채 아무도 줍지 않은 것',
   cageHlostBtn: '황혼에게 찾기',
   cageHlostAway: '유황새의 황혼에게서만 찾을 수 있다.',
   lostHwExpire: '쓰러진 자리의 {item} — 10분 동안 아무도 줍지 않아 유황새의 황혼이 거둬 갔다.',
@@ -74,7 +74,7 @@ const en: T250 = {
   ],
   mhOpenCage: 'Open the storage cage',
   hwLaterHint: [
-    'No rush. Next time, choose “Find what I dropped” under “Talk”. They’ll still be here.',
+    'No rush. Next time, choose “Find what I lost” under “Talk”. They’ll still be here.',
     'Then I’ll keep them. When you want them, call me with “Talk”. They won’t rot.',
   ],
   mhLaterHint: [
