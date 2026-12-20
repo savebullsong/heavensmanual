@@ -151,6 +151,9 @@ export interface Save {
   giftCarry?: number; helpN?: number;
   /** 234차 잠근 물건 (길게 눌러) — 팔기 · 거래 · 맡기기 목록에 뜨지 않고 버릴 수 없다 */
   locks?: Record<string, 1>;
+  /** 247차 잠금: 물건마다 잠근 개수 (같은 반지 둘 중 하나만) · 착용 칸마다 잠금 — locks(물건 통째)는 처음 읽을 때 이리로 옮긴다 */
+  lockN?: Record<string, number>;
+  lockSlot?: Record<string, 1>;
   /** 234차 기도 · 경전 읽기를 마친 때 (게임 12일에 한 번 · 현실만) */
   devo?: { pray?: number; read?: number };
   /** 234차 봉사: 무급 8시간 (현실 종교시설 · 지옥 속죄의 회당) — 어디서(구역 · 건물) · 이번 몫의 초 · 맡은 일 · 하는 중인가 · 자리를 비운 때 */

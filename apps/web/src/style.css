@@ -3002,3 +3002,15 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .gift-panel .menu-item.gift-glow .icon { filter: drop-shadow(0 0 5px rgba(255, 226, 150, 0.95)); }
 @keyframes giftGlow { 0%, 100% { box-shadow: 0 0 0 1px rgba(255, 220, 130, 0.55), 0 0 10px rgba(255, 210, 110, 0.3); } 50% { box-shadow: 0 0 0 1px rgba(255, 232, 160, 0.9), 0 0 20px rgba(255, 214, 120, 0.6); } }
 .gift-panel .menu-item.dim { opacity: 0.42; filter: grayscale(0.6); }
+
+/* 247차 천국 은행: 금액 칸 + 위아래 단추 (▲ 한 단계 · ▼ 최대) */
+.bank-stepper .bank-amt { display: flex; gap: 6px; align-items: stretch; }
+.bank-stepper .bank-amt .b-amt { flex: 1; min-width: 0; font-size: 18px; font-variant-numeric: tabular-nums; }
+.bank-stepper .b-step { display: flex; flex-direction: column; gap: 3px; }
+.bank-stepper .b-step button { min-width: 44px; flex: 1; padding: 0 8px; font-size: 12px; line-height: 1; border-radius: 6px; border: 1px solid rgba(242,210,122,0.45); background: rgba(255,255,255,0.06); color: #f2d27a; cursor: pointer; }
+.bank-stepper .b-step button:active { background: rgba(242,210,122,0.25); }
+
+/* 247차: 소지품 단추 아래 — 원거리 권속이 쓸 화살 수 */
+#hud .to-bag { position: relative; }
+#hud .to-bag .fam-ar { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); font-style: normal; font-size: 10px; font-weight: 800; line-height: 1; padding: 2px 5px; border-radius: 8px; background: rgba(14,16,22,0.82); color: #f2d27a; border: 1px solid rgba(242,210,122,0.4); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+#hud .to-bag .fam-ar.low { color: #ff8a7a; border-color: rgba(255,138,122,0.5); }

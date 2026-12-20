@@ -442,7 +442,7 @@ const SOULRUN = new Map<number, SoulRun>();
 export function soulRunOf(floor: number) { return SOULRUN.get(floor) ?? null; }
 /** 목격자: 계단 대기소에서 이만큼(칸) 안에 들어선 사람 */
 const SOUL_WITNESS = 16;
-export interface NetPos { /** 241차 자동 회복 설정 */ ah?: [number, number, number]; /** 242차 후속: 서버가 굴리는 자동 사냥 몸 — 위험한 땅을 피하는 길로 그린다 */ hz?: 1; x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; /** 214차 춤추는 중 (안무의 씨앗) — 남의 화면에서도 같은 춤 */ dn?: number; /** 186차 엘리베이터 이용권: 승강기 자리 [i, j, 단계(0 내려옴 · 1 기다림 · 2 탐 · 3 그냥 감 · 4 내림)] — 남의 화면에도 승강기가 보인다 */ lf?: [number, number, number]; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 213차 공격 필드(건물 밖 · 안전한 곳 밖)에 서 있다 — 망이 끊기면 서버가 몸을 2분 남긴다 */ fz?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) */ st?: 'sit' | 'lotus' | 'doze'; /** 174차 곁의 깃털 용병 [종류 0·1·2, x, y(반 칸), 방향, 체력 %, 쓰러짐 1, 휘두른 수 %100] · 이름 */ /** 183차: 서버 괴물이 권속도 노린다 — 이 기기가 권속 맞음('mx' f)을 안다 (옛 기기에 권속 맞음이 주인 맞음으로 가지 않게) */ fa?: 1; mc?: [number, number, number, number, number, number, number, number?, number?, number?]; /* 231차 [7] 쏜 곳 x · [8] y · [9] 1 = 불화살 (활 권속의 화살이 남의 화면에도) */ mn?: string; /** 231차 권속이 화살이 떨어져 주먹으로 싸운다 */ mfs?: 1; /** 221차: 담요 · 망토를 덮고 쉰다 [천 색, 누웠다(현실 노숙) 1, 신문지 1] — 남의 화면에도 그 담요 더미로 */ cp?: [number, number, number] }
+export interface NetPos { /** 247차 권속 최대 체력 · 막는 몫 */ fmh?: number; fdr?: number; /** 241차 자동 회복 설정 */ ah?: [number, number, number]; /** 242차 후속: 서버가 굴리는 자동 사냥 몸 — 위험한 땅을 피하는 길로 그린다 */ hz?: 1; x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; /** 214차 춤추는 중 (안무의 씨앗) — 남의 화면에서도 같은 춤 */ dn?: number; /** 186차 엘리베이터 이용권: 승강기 자리 [i, j, 단계(0 내려옴 · 1 기다림 · 2 탐 · 3 그냥 감 · 4 내림)] — 남의 화면에도 승강기가 보인다 */ lf?: [number, number, number]; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 213차 공격 필드(건물 밖 · 안전한 곳 밖)에 서 있다 — 망이 끊기면 서버가 몸을 2분 남긴다 */ fz?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) */ st?: 'sit' | 'lotus' | 'doze'; /** 174차 곁의 깃털 용병 [종류 0·1·2, x, y(반 칸), 방향, 체력 %, 쓰러짐 1, 휘두른 수 %100] · 이름 */ /** 183차: 서버 괴물이 권속도 노린다 — 이 기기가 권속 맞음('mx' f)을 안다 (옛 기기에 권속 맞음이 주인 맞음으로 가지 않게) */ fa?: 1; mc?: [number, number, number, number, number, number, number, number?, number?, number?]; /* 231차 [7] 쏜 곳 x · [8] y · [9] 1 = 불화살 (활 권속의 화살이 남의 화면에도) */ mn?: string; /** 231차 권속이 화살이 떨어져 주먹으로 싸운다 */ mfs?: 1; /** 221차: 담요 · 망토를 덮고 쉰다 [천 색, 누웠다(현실 노숙) 1, 신문지 1] — 남의 화면에도 그 담요 더미로 */ cp?: [number, number, number] }
 interface Walker {
   /** 183차 어그로: 적마다 쌓인 위협 · 다시 셀 때까지 (hell.ts AGGRO — 서버 HellSim과 같은 규칙) */
   thr?: Map<Walker, number>; thrT?: number;
@@ -647,6 +647,8 @@ interface Walker {
   shopK?: number;
   /** 20차: 천국을 침공한 악마 (지옥문에서 나왔다) */
   invader?: boolean;
+  /** 247차: 약점 글자를 이미 띄운 몹 */
+  weakShown?: boolean;
   /** 246차: 침공에서 쓰러져 빛으로 사라지는 천사 */
   lightGone?: boolean;
   pHitAt?: number; // 93차: 내가 마지막으로 때린 때 (구르마)
@@ -1046,6 +1048,8 @@ export interface WorldHooks {
   autoHealNet?(): [number, number, number] | null;
   /** 246차 노을과 12단계에 닿았나 (말투) */
   noeulClose?(): boolean;
+  /** 247차: 진동 설정 (끄면 화면 흔들림도 끈다) */
+  vibOn?(): boolean;
   awayHeal?(hp: number, max: number): number;
   /** 173차 용병이 가방의 회복 물약을 하나 쓴다 — 회복량 (없으면 0) */
   mercPotion?(need: number): number;
@@ -11307,10 +11311,10 @@ export class WorldScene {
     if (!w.bubble) this.bubble(w, X174[lang()].stanceLine[w.merc.kind][s]);
   }
   /** 남의 화면에 보일 내 용병 (자리 소식에 싣는다 · 반 칸 단위) */
-  private mercNet(): { mc: NonNullable<NetPos['mc']>; mn: string; fa: 1; mfs?: 1 } | null {
+  private mercNet(): { mc: NonNullable<NetPos['mc']>; mn: string; fa: 1; fmh: number; fdr: number; mfs?: 1 } | null {
     const w = this.mercWalker();
     if (!w?.merc || w.sprite.destroyed || w.cloak) return null; // 186차: 엘리베이터 안(문이 닫힌 동안)은 남에게도 보이지 않는다 · 179차: 건물 안(파티 · 길드가 함께 쓰는 방)에서도 남에게 보인다
-    return { mc: [MERC_KINDS.indexOf(w.merc.kind), Math.round(w.x * 2) / 2, Math.round(w.y * 2) / 2, Math.max(0, DIRS8.indexOf(w.dir)), w.down > 0 ? 0 : Math.max(1, Math.round((w.hp / Math.max(1, w.maxHp)) * 100)), w.down > 0 ? 1 : 0, w.merc.atkN % 100, ...(w.merc.shotAt ? [Math.round(w.merc.shotAt[0] * 2) / 2, Math.round(w.merc.shotAt[1] * 2) / 2, w.merc.arFx === 'fire' ? 1 : 0] : [])] as NonNullable<NetPos['mc']>, mn: w.merc.name, fa: 1, ...(w.merc.fist ? { mfs: 1 as const } : {}) }; // 231차 활 권속: 쏜 곳도 (남의 화면에 화살이 날아가게)
+    return { mc: [MERC_KINDS.indexOf(w.merc.kind), Math.round(w.x * 2) / 2, Math.round(w.y * 2) / 2, Math.max(0, DIRS8.indexOf(w.dir)), w.down > 0 ? 0 : Math.max(1, Math.round((w.hp / Math.max(1, w.maxHp)) * 100)), w.down > 0 ? 1 : 0, w.merc.atkN % 100, ...(w.merc.shotAt ? [Math.round(w.merc.shotAt[0] * 2) / 2, Math.round(w.merc.shotAt[1] * 2) / 2, w.merc.arFx === 'fire' ? 1 : 0] : [])] as NonNullable<NetPos['mc']>, mn: w.merc.name, fa: 1, fmh: Math.round(w.maxHp), fdr: Math.max(0, Math.min(0.8, +(w.merc.dr ?? 0).toFixed(2))), ...(w.merc.fist ? { mfs: 1 as const } : {}) }; // 247차 fmh · fdr: 끊긴 몸 자동 사냥에서 서버가 권속의 체력 · 막는 몫을 안다 // 231차 활 권속: 쏜 곳도 (남의 화면에 화살이 날아가게)
   }
   /** 남의 용병들 (주인 아이디 →) */
   private rmercs = new Map<string, Walker>();
@@ -17201,6 +17205,8 @@ export class WorldScene {
     const p = this.player;
     p.down = sec; p.act = null; p.path = []; p.target = null;
   }
+  /** 247차: 황색날개 말풍선 */
+  ywSay(line: string) { const yw = this.walkers.find((w) => w.kind === 'yellowwing'); if (yw) { yw.wait = 10; this.bubble(yw, line); } }
   /** 천국에 닿은 뒤: 황색날개가 곁에 와 선다 (없으면 불러온다) */
   ywMeet() {
     if (this.realm !== 'heaven' || this.ywAwayFlag) return false;
@@ -18322,7 +18328,7 @@ export class WorldScene {
       this.hit(from, p, dmg, crit, (['fist', 'blunt', 'blade', 'gun'].includes(kind) ? kind : 'fist') as sfx.HitKind);
       if (fx === 'slow') p.slowT = Math.max(p.slowT ?? 0, 1.2); // 49차: 창·채찍에 묶였다
       // 공격 태세가 '적대'나 '모두'면 바로 반격
-      if (!p.target && this.stance !== 'talk' && !this.working?.on && !this.noHands() && this.autoCounter && !this.awayNow() && !this.fleeing() && this.counterNear(from)) { p.target = from; this.autoTgt = from; this.autoAt = [p.x, p.y]; }
+      if (!p.target && this.stance !== 'talk' && !this.working?.on && !this.noHands() && this.autoCounter && !this.awayNow() && !this.fleeing() && this.counterNear(from) && !this.manualHold(from)) { p.target = from; this.autoTgt = from; this.autoAt = [p.x, p.y]; } // 247차: 직접 고른 상대가 곁에 있으면 바꾸지 않는다
       else if (!p.target && this.awayFight() && this.autoCounter && !this.noHands() && this.time >= this.awayEscT && from.down <= 0) { p.target = from; this.autoTgt = null; p.repathT = 0; } // 239차: 자리를 비운 채 지옥 전투 필드에 남았다 — 반격은 계속 · 멀리서 쏜 자도 쫓아간다 // 228차 후속: 자동 반격 설정 · 달아나는 중 · 닿는 거리를 지킨다
     } else {
       p.hp -= dmg;
@@ -20132,8 +20138,14 @@ export class WorldScene {
   /** 자동 반격은 무기가 닿는 곳(밀려난 만큼 2칸 여유)에 선 상대에게만 */
   private counterNear(w: Walker) { return Math.hypot(w.x - this.player.x, w.y - this.player.y) <= this.myReach() + AUTO_PAD; }
   /** 자동 반격: 싸우는 상대가 없을 때 나를 친 자에게 — 제자리에서 */
+  /** 247차: 내가 직접 눌러 싸우던 상대가 아직 곁에 살아 있다 — 다른 몹에게 같이 맞아도 대상을 바꾸지 않는다 */
+  private manualHold(from: Walker) {
+    const L = this.lock;
+    return !!L && L !== from && L !== this.autoTgt && L.down <= 0 && L.hp > 0 && !L.sprite.destroyed && this.walkers.includes(L) && Math.hypot(L.x - this.player.x, L.y - this.player.y) < 12;
+  }
   private autoHit(from: Walker) {
     if (this.awayFight() && this.autoCounter && !this.player.target && this.time >= this.awayEscT && from.down <= 0) { this.player.target = from; this.autoTgt = null; this.player.repathT = 0; return; } // 239차
+    if (!this.awayNow() && this.manualHold(from)) { if (!this.player.target && this.autoCounter && !this.fleeing() && this.canHitFoe(this.lock!)) this.attack(this.lock!); return; } // 247차: 직접 고른 상대로 돌아간다
     if (!this.autoCounter || this.player.target || this.awayNow() || this.fleeing() || !this.counterNear(from)) return;
     this.attack(from);
     if (this.player.target === from) { this.autoTgt = from; this.autoAt = [this.player.x, this.player.y]; }
@@ -21558,7 +21570,7 @@ export class WorldScene {
     if (dmg > 0 && from !== to && this.zone.hell && (to.mdef || to.fb || to.insitor) && (from.isPlayer || from.merc || from.kind === 'marionette' || from.noeulAlly) && !(from.isPlayer && kind === 'gun')) {
       const wk = this.weakKind(from, kind), weak = !!wk && !!to.mdef && weakOf(to.mdef.key) === wk;
       dmg = Math.max(1, Math.round(armored(dmg, this.armorOf(to, wk))));
-      if (weak && from.isPlayer && this.time - this.weakTxtAt > 1.4) { this.weakTxtAt = this.time; const X = X217[lang()]; this.float(to, X.weakTag.replace('{w}', X.weakName[wk!]), '#ffd88a', 10); } // 222차: '약점!' 대신 작은 글씨로 무슨 약점인지 ('둔기 약점')
+      if (weak && from.isPlayer && !to.weakShown && this.time - this.weakTxtAt > 1.4) { this.weakTxtAt = this.time; to.weakShown = true; /* 247차: 약점 글자는 그 몹에게 처음 한 번만 (대상을 바꿨다 돌아와도 다시 뜨지 않는다) */ const X = X217[lang()]; this.float(to, X.weakTag.replace('{w}', X.weakName[wk!]), '#ffd88a', 10); } // 222차: '약점!' 대신 작은 글씨로 무슨 약점인지 ('둔기 약점')
     }
     // 44차 층계 대기소 · 광산 작업장: 영혼끼리는 싸울 수 없다 (치는 쪽이든 맞는 쪽이든 그 안에 있으면)
     if (to.kind === 'remote' && from.isPlayer && (this.inSafe(from.x, from.y) || this.inSafe(to.x, to.y))) { this.float(from, t().safeNoFight, '#e8e0c8'); from.target = null; return; }
@@ -21824,9 +21836,8 @@ export class WorldScene {
     const bow = from.isPlayer && this.bowOn(), gun = from.isPlayer && this.gear.ranged && !bow;
     if (from.isPlayer && from !== to) { // 101차: 멈칫은 내가 칠 때만 (freeze가 간격 · 몰린 수를 본다)
       this.freeze(crit ? 0.1 : bow ? 0.03 : heavy ? 0.08 : gun ? 0.065 : 0.055);
-      this.shakeT = Math.max(this.shakeT, crit ? 0.22 : heavy || gun ? 0.13 : 0.09);
-      this.shakeA = Math.max(this.shakeA, crit ? 5 : heavy ? 3.6 : gun ? 3.2 : bow ? 1.4 : 2.2);
-    } else if (to.isPlayer && from !== to && (crit || dmg >= to.maxHp * 0.06)) { // 맞을 때는 아픈 한 대만 살짝 흔들린다 (멈칫은 치명타만, 아주 짧게)
+      if (crit) { this.shakeT = Math.max(this.shakeT, 0.22); this.shakeA = Math.max(this.shakeA, 5); } // 247차: 화면 흔들림은 치명타만 (평타마다 흔들리던 것)
+    } else if (to.isPlayer && from !== to && (crit || dmg >= to.maxHp * 0.15)) { // 맞을 때는 치명타나 아주 아픈 한 대만 살짝 흔들린다 (멈칫은 치명타만, 아주 짧게) · 247차: 6% → 15%
       if (crit) this.freeze(0.04);
       this.shakeT = Math.max(this.shakeT, crit ? 0.16 : 0.11);
       this.shakeA = Math.max(this.shakeA, crit ? 3 : 2);
@@ -21980,7 +21991,7 @@ export class WorldScene {
       if (w.mdef.boss && Math.random() < (floorBoss ? BOSS_DROP.tembra : 0.06)) items.push('tembra'); // 88차: 층주는 낮은 확률로 에틸라 원석도 (208차: 6% → 1.5%)
       if (f === 14 && !w.mdef.boss && !w.insitor && !w.judge && Math.random() < HALFLOAF_DROP) items.push('halfloaf'); // 209차: 14층 들판 악마는 빼돌린 반쪽빵을 따로 (배급 창)
       if (f === 7) { if (w.mdef.boss) items.push('prisonkey', 'prisonkey'); else if (Math.random() < (w.elite || w.leader ? 0.18 : 0.08)) items.push('prisonkey'); } // 76차: 7층 감옥섬 괴물은 가끔 감옥문 열쇠를 (열둘에 하나쯤 · 사나운 것 · 우두머리는 더 자주 · 층주는 둘)
-      if (w.leader) { for (let n = 0; n < 2; n++) items.push(rollLoot(f, Math.random, dc.items)); if (Math.random() < 0.25) items.push('tshard'); } // 54차 무리 우두머리의 작은 보물
+      if (w.leader) { for (let n = 0; n < 2; n++) if (Math.random() < dc.elite) items.push(rollLoot(f, Math.random, dc.items)); if (Math.random() < Math.min(1, dc.shard * 4)) items.push('tshard'); } // 54차 무리 우두머리의 작은 보물 · 247차: 무조건 둘 → 정예 확률로 두 번 (관리자가 고친 드랍율이 우두머리에서 새어 나가던 것)
       if (w.judge) { // 141차 법관: 순수한 에틸라 파우더(높은 확률) · 하르덴의 망토(아주 드물게)
         if (Math.random() < JUDGE_POWDER) items.push('epure');
         const cloak = Math.random() < JUDGE_CLOAK;
@@ -23449,7 +23460,7 @@ export class WorldScene {
       const fi = Math.floor(w.act.t * ANIM_FPS[w.act.anim]);
       if (w.act.anim === 'fall' && n) { anim = 'fall'; i = Math.min(n - 1, fi); }
       else if (!n || fi >= n) w.act = null;
-      else { anim = w.act.anim; i = fi; }
+      else { anim = w.act.anim; i = anim === 'heavy' && n === 6 && fi === 1 ? 2 : fi; } // 247차: 양손 내려찍기의 둘째 장(허리를 뒤로 젖혀 머리가 뒤로 빠지는 장)은 건너뛰고 정점 장을 길게
     }
     if (!w.act && downed) { anim = 'fall'; i = (cs.counts.fall ?? 1) - 1; }
     else if (!w.act && w.riseT && w.riseT > 0) { anim = 'fall'; i = Math.max(0, Math.min((cs.counts.fall ?? 1) - 1, Math.floor((w.riseT / 0.4) * (cs.counts.fall ?? 1)))); w.riseT -= dt; }
@@ -24785,6 +24796,7 @@ export class WorldScene {
     }
     const vw = this.app.screen.width - this.insets.right, vh = this.app.screen.height - this.insets.bottom;
     let shx = 0, shy = 0;
+    if (this.shakeT > 0 && this.hooks.vibOn?.() === false) { this.shakeT = 0; this.shakeA = 0; } // 247차: 진동을 끄면 화면 흔들림도 없다
     if (this.shakeT > 0) {
       this.shakeT -= realDt;
       const a = this.shakeA * Math.max(0, this.shakeT) / 0.2;
