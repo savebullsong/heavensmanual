@@ -1,7 +1,7 @@
 import { artUrl } from './art.ts';
 // 미리 구운 캐릭터 그림 (3D 인형 → 도트). tools/sprite3d 가 만든 층을 합치고 색을 입힌다.
 // 층: 몸(체형·차림·동작 묶음) + 머리카락 + 무기. 한 픽셀 = 구역 번호 × 16 + 음영 단계, 알파는 0 또는 255.
-import { Rectangle, Sprite, Texture } from 'pixi.js';
+import { Rectangle, Sprite, Texture, type TextureSource } from 'pixi.js';
 import { SKIN_COLORS, HAIR_COLORS, TOP_COLORS, BOTTOM_COLORS, HAIR_STYLES, AURA_PAD, auraFromMask, type Look } from './character.ts';
 
 /** 화면 기준 8방향. 대각선 넷은 모든 동작, 상하좌우 넷(s·e·n·w)은 서기·걷기만 구워져 있다 */
@@ -452,6 +452,16 @@ function layerKeys0(look: Look, weapon: string | null, armorIn: string[] = []): 
 /** 층을 합칠 때 키우는 배수: 화면 밀도(PX) ÷ 층 밀도 (2배 그림 사이에 1배 층이 섞여도 맞물린다) */
 const up = (L: Layer, P = PX) => Math.max(1, Math.round(P / L.lp));
 const sets = new Map<string, Promise<CharSet>>();
+/** 253차: 지금 합치는 중인 벌 수 — 로딩 덮개는 다 합쳐질 때까지 기다린다 · 다 합친 그림은 (덮개 아래면) 바로 그래픽 칩에 올린다 */
+let csBusy = 0;
+const csWait: (() => void)[] = [];
+let csUp: ((src: TextureSource) => void) | null = null;
+export const csPending = () => csBusy;
+export function setCsUpload(f: (src: TextureSource) => void) { csUp = f; }
+/** 253차: 로딩 덮개 아래에서는 쉬어 가지 않고 한 번에 합친다 (쉬어 가는 틈 setTimeout이 절반을 놀리고 있었다 — 덮개가 길어지던 것) */
+let csRush: () => boolean = () => false;
+export function setCsRush(f: () => boolean) { csRush = f; }
+export function csIdle(): Promise<void> { return csBusy ? new Promise((r) => csWait.push(r)) : Promise.resolve(); }
 const MAX_SETS = 32; // 오래 안 쓴 것부터 놓아준다 (거리 사람은 계속 바뀐다 · 2배 그림은 한 벌에 약 3MB)
 /** prio = 주인공·가게 주인처럼 바로 보여야 하는 사람 — 쉬어 가지 않고 한 번에 합친다 (31차: 3배 그림은 거리 사람들 뒤로 밀려 늦게 나타나던 것) */
 export function charSet(look: Look, weapon: string | null = null, armor: string[] = [], prio = false): Promise<CharSet> {
@@ -468,6 +478,9 @@ export function charSet(look: Look, weapon: string | null = null, armor: string[
     return cs;
   });
   sets.set(id, p);
+  csBusy++;
+  const fin = () => { csBusy = Math.max(0, csBusy - 1); if (!csBusy) for (const f of csWait.splice(0)) f(); };
+  p.then((cs) => { try { const f0 = cs.frames.values().next().value; if (f0 && csUp) csUp(f0.tex.source); } catch { /* 무시 */ } fin(); }, fin);
   while (sets.size > MAX_SETS) sets.delete(sets.keys().next().value as string);
   return p;
 }
@@ -541,7 +554,7 @@ async function build0(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, pr
   // 22차: 장면을 합치는 일을 한 프레임에 몰지 않는다 — 4ms마다 한 번 쉬어 가며 (새 사람이 나타날 때 끊기지 않게)
   let slice = performance.now();
   for (const b of boxes) {
-    if (!prio && performance.now() - slice > 4) { await new Promise((r) => setTimeout(r, 0)); slice = performance.now(); }
+    if (!prio && performance.now() - slice > (csRush() ? 40 : 4)) { await new Promise((r) => setTimeout(r, 0)); slice = performance.now(); } // 253차: 덮개 아래에선 40ms씩 (막대 · 새가 멈추지 않을 만큼만 쉰다)
     const [px, py] = place.get(b.name)!;
     const w = b.x1 - b.x0, h = b.y1 - b.y0;
     for (const { L, pal } of order) {

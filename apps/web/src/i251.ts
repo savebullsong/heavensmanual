@@ -13,15 +13,10 @@ export interface T251 {
   awDied: string; awDiedPk: string; awDiedMob: string; awDiedHz: string; awDiedUnknown: string; awClose: string;
   /** 전투 로그 */
   clBtn: string; clTitle: string; clSpan: string; clPkKill: string; clPkDown: string; clNotes: string; clItems: string; clNone: string; clRowKill: string; clRowDown: string; clPkHead: string;
-  /** 프라임가드: 경호원 고르기 */
-  pgPick: string; pgPickLine: string[]; pgHired: string; pgRow: string; pgYears: string; pgNo: string;
-  pgTrait: string[];
   /** 현실에서는 결속을 맺지 않는다 */
   bondNoReal: string;
-  /** 요원 부르는 이름 (콜사인) */
-  pgCall: string[];
   /** 계약 기간 */
-  pgDaysQ: string; pgDays: [string, string, string, string]; pgEnded: string; pgLeftDays: string; pgAutoOn: string; pgAutoOff: string; pgAutoTag: string; pgTalkAuto: string; pgTalkAutoOff: string;
+  pgEnded: string; pgAutoTag: string; // 253차: 요원 고르기 · 성향 · 기간 단추는 걷었다 (메뉴 — i253.ts)
   /** 251차 천국에 닿는 순서: 오두막 침대에서 황색날개가 깨운다(그림) → 왜 왔는지 → 밖으로 → 섬에서 '천국 구경 가기' 하나뿐 (예배는 노을과 말을 나눈 뒤부터) */
   hv: {
     again: string; wake: string[]; score: string; scoreAnon: string; intro: string; why: string[]; hut: string; out: string;
@@ -63,28 +58,9 @@ const ko: T251 = {
   clNotes: '얻은 노전 {n}',
   clItems: '주운 물건 {n}개',
   clNone: '최근 24시간 동안 PK 기록이 없다.',
-  pgPick: '경호원 고르기',
-  pgPickLine: [
-    '오늘 대기 중인 요원들입니다. 하루 단위 계약이고, 마음에 안 들면 내일 바꾸셔도 됩니다.',
-    '사진 보시고 고르세요. 경력이 길수록 침착합니다. 값은 같습니다.',
-    '두 분까지 붙여 드릴 수 있습니다. 한 분씩 고르시면 됩니다.',
-  ],
-  pgHired: '{name} 요원이 곁에 붙었다.',
-  pgRow: '{name} · {trait}',
-  pgYears: '경력 {n}년',
-  pgNo: '그만두기',
   bondNoReal: '현실에서는 결속을 맺을 수 없다. 결속은 지옥과 천국의 것이다.',
-  pgCall: ['까마귀', '늑대', '매', '곰', '여우', '황소', '독수리', '표범', '코브라', '바위', '부엉이', '사자'],
-  pgDaysQ: '며칠로 하시겠습니까? 미리 치른 날만큼 곁에 붙고, 자동 연장이면 끝내실 때까지 매일 일당이 나갑니다.',
-  pgDays: ['하루 · {p}', '사흘 · {p}', '이레 · {p}', '매일 자동 연장 · 하루 {p}'],
   pgEnded: '{tag} 계약이 끝나 자리를 떴다.',
-  pgLeftDays: '미리 치른 날이 {n}일 남았습니다.',
-  pgAutoOn: '자동 연장 중입니다 — 하루가 끝나면 일당이 나갑니다.',
-  pgAutoOff: '자동 연장은 꺼져 있습니다 — 남은 날이 끝나면 떠납니다.',
   pgAutoTag: '자동 연장',
-  pgTalkAuto: '자동 연장 켜기',
-  pgTalkAutoOff: '자동 연장 끄기',
-  pgTrait: ['말이 없다', '눈이 빠르다', '전직 경찰', '복싱 선수 출신', '운전을 잘한다', '웃는 걸 본 사람이 없다', '전직 소방관', '사격 교관 출신', '밤 근무를 좋아한다', '체격이 크다'],
   hv: {
     again: "(황색날개가 당신 얼굴을 한참 들여다본다. 무언가 말하려다 그만둔다.)",
     wake: ["일어나세요. 이제 눈 떠도 괜찮아요.", "정신이 드세요? 기분은 좀 어떠세요?"],
@@ -139,28 +115,9 @@ const en: T251 = {
   clNotes: 'Obols earned {n}',
   clItems: 'Items picked up {n}',
   clNone: 'No PK in the last 24 hours.',
-  pgPick: 'Choose a guard',
-  pgPickLine: [
-    'These are the agents on standby today. Contracts are daily — if you don’t like one, swap tomorrow.',
-    'Look at the photos and pick. The longer the record, the calmer they are. Same price.',
-    'We can assign up to two. Pick them one at a time.',
-  ],
-  pgHired: 'Agent {name} is now at your side.',
-  pgRow: '{name} · {trait}',
-  pgYears: '{n} yrs on the job',
-  pgNo: 'Never mind',
   bondNoReal: 'Bonds can’t be made in the living world. They belong to hell and heaven.',
-  pgCall: ['Raven', 'Wolf', 'Hawk', 'Bear', 'Fox', 'Bull', 'Eagle', 'Panther', 'Cobra', 'Rock', 'Owl', 'Lion'],
-  pgDaysQ: 'How many days? They stay for the days you prepay; with auto-renew the daily fee is charged until you end it.',
-  pgDays: ['One day · {p}', 'Three days · {p}', 'Seven days · {p}', 'Auto-renew daily · {p} a day'],
   pgEnded: 'The {tag} contract ended and they left.',
-  pgLeftDays: '{n} prepaid days remain.',
-  pgAutoOn: 'Auto-renew is on — the fee is charged when each day ends.',
-  pgAutoOff: 'Auto-renew is off — they leave when the remaining days run out.',
   pgAutoTag: 'auto-renew',
-  pgTalkAuto: 'Turn on auto-renew',
-  pgTalkAutoOff: 'Turn off auto-renew',
-  pgTrait: ['Doesn’t talk', 'Quick eyes', 'Ex-police', 'Former boxer', 'Good driver', 'Nobody has seen him smile', 'Ex-firefighter', 'Former shooting instructor', 'Likes night shifts', 'Built big'],
   hv: {
     again: "(Yellow Wing studies your face for a long moment. She starts to say something, then lets it go.)",
     wake: ["Wake up. It's all right to open your eyes now.", "Are you with me? How are you feeling?"],
@@ -215,28 +172,9 @@ const th: T251 = {
   clNotes: 'โอบอลที่ได้ {n}',
   clItems: 'ของที่เก็บได้ {n} ชิ้น',
   clNone: '24 ชั่วโมงล่าสุดไม่มีบันทึก PK',
-  pgPick: 'เลือกบอดี้การ์ด',
-  pgPickLine: [
-    'นี่คือเจ้าหน้าที่ที่ว่างวันนี้ค่ะ สัญญารายวัน ถ้าไม่ถูกใจพรุ่งนี้เปลี่ยนได้',
-    'ดูรูปแล้วเลือกได้เลยค่ะ ยิ่งประสบการณ์มากยิ่งใจเย็น ราคาเท่ากัน',
-    'จัดให้ได้สูงสุดสองคนค่ะ เลือกทีละคน',
-  ],
-  pgHired: 'เจ้าหน้าที่ {name} มาประกบแล้ว',
-  pgRow: '{name} · {trait}',
-  pgYears: 'ประสบการณ์ {n} ปี',
-  pgNo: 'ไม่เอาแล้ว',
   bondNoReal: 'ในโลกจริงสร้างพันธะไม่ได้ พันธะเป็นของนรกและสวรรค์',
-  pgCall: ['อีกา', 'หมาป่า', 'เหยี่ยว', 'หมี', 'จิ้งจอก', 'กระทิง', 'อินทรี', 'เสือดำ', 'งูเห่า', 'หินผา', 'นกฮูก', 'สิงโต'],
-  pgDaysQ: 'กี่วันดีคะ จ่ายล่วงหน้ากี่วันก็ประกบเท่านั้น ถ้าต่ออัตโนมัติจะหักค่าจ้างทุกวันจนกว่าจะยกเลิก',
-  pgDays: ['หนึ่งวัน · {p}', 'สามวัน · {p}', 'เจ็ดวัน · {p}', 'ต่ออัตโนมัติทุกวัน · วันละ {p}'],
   pgEnded: 'สัญญา{tag}หมดแล้ว เลยออกไป',
-  pgLeftDays: 'เหลือวันที่จ่ายล่วงหน้า {n} วัน',
-  pgAutoOn: 'กำลังต่ออัตโนมัติ — สิ้นวันจะหักค่าจ้าง',
-  pgAutoOff: 'ปิดต่ออัตโนมัติอยู่ — หมดวันที่เหลือก็จะไป',
   pgAutoTag: 'ต่ออัตโนมัติ',
-  pgTalkAuto: 'เปิดต่ออัตโนมัติ',
-  pgTalkAutoOff: 'ปิดต่ออัตโนมัติ',
-  pgTrait: ['พูดน้อย', 'ตาไว', 'อดีตตำรวจ', 'อดีตนักมวย', 'ขับรถเก่ง', 'ไม่มีใครเคยเห็นยิ้ม', 'อดีตนักดับเพลิง', 'อดีตครูฝึกยิงปืน', 'ชอบกะกลางคืน', 'ตัวใหญ่'],
   hv: {
     again: "(ปีกเหลืองจ้องหน้าคุณอยู่นาน ทำท่าจะพูดอะไรบางอย่าง แล้วก็เงียบไป)",
     wake: ["ตื่นเถอะค่ะ ลืมตาได้แล้วนะคะ", "รู้สึกตัวแล้วใช่ไหมคะ? รู้สึกยังไงบ้างคะ?"],

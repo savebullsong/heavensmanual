@@ -326,9 +326,9 @@ export const ITEMS: ItemDef[] = [
   // 30차 템브라 → 88차 에틸라: 지옥 땅에 고운 가루로 흩어진 물질. 파편(괴물이 아주 드물게) · 원석(칼드렉이 하루 열 개 · 91차 · 층주와 필드 보스가 드물게) ·
   //   미정제 파우더(몰로가 장비를 뜯어 그램으로) → 대장장이가 정제(원석 1 · 파편 13 · 미정제 100g) → 순수한 에틸라 파우더를 장비에 뿌린다 (+n · 죽어도 영혼에 묶여 돌아온다)
   //   열쇠는 옛 저장과 맞추려고 그대로 둔다: tshard = 에틸라 파편 · tembra = 에틸라 원석 · tpowder = 미정제 에틸라 파우더(그램)
-  { key: 'tshard', cat: 'goods', price: 1200, // 44차: 팔 때 480닢 (열세 개면 6,240)
+  { key: 'tshard', cat: 'goods', price: 4050, // 44차: 팔 때 480닢 (열세 개면 6,240) · 253차: 칼드렉의 원석이 150,000닢으로 오른 만큼(×3.375) — 팔 때 1,620닢 (열세 개면 21,060 · 합치는 값 15,000)
     hell: true, store: 'drop', name: { ko: '에틸라 파편', th: 'เศษเอทิลา', en: 'Ethyla shard' } },
-  { key: 'tembra', cat: 'goods', price: 25000, // 44차: 칼드렉이 44,444닢에 팔고, 팔 때는 10,000닢
+  { key: 'tembra', cat: 'goods', price: 25000, // 44차: 칼드렉이 44,444닢에 팔고, 팔 때는 10,000닢 · 253차 칼드렉 150,000닢
     hell: true, store: 'drop', name: { ko: '에틸라 원석', th: 'แร่เอทิลา', en: 'Ethyla ore' } },
   { key: 'epure', cat: 'goods', price: 30000, hell: true, store: 'drop', use: 'ethyla', name: { ko: '순수한 에틸라 파우더', th: 'ผงเอทิลาบริสุทธิ์', en: 'Pure Ethyla powder' } },
   // 31차 필드 보스의 희귀 전리품 (설정집) — 지금은 귀한 재료로 비싸게 팔 수 있다 (제작은 나중에 대장간에서)
@@ -2706,7 +2706,10 @@ export const FLOOR_LOOT: Record<number, [string, number][]> = {
   15: [['saltcrust', 8], ['dregwater', 1.2], ['foulwater', 1.6], ['sawpail', 0.2], ['dripring', 0.15], ['dewshirt', 0.18]], // 216차 오염된 물 · 응로복 // 206차 15층: 물은 아주 드물게 // 147차 14층 반쪽빵 골목 (반쪽빵은 괴물이 따로 떨군다) // 122차 상의
 };
 /** 25차: 깊을수록 무기·방어구가 잘 나온다 (층마다 장비 무게 +35%) */
-const gearW = (k: string, w: number, f: number) => { const it = ITEMS.find((x) => x.key === k); return it && (it.atk || it.def) ? w * (1 + 0.35 * (f - 1)) : w; };
+/** 253차: 비싼 물건(사는 값 120,000닢 이상 — 되팔면 3만 닢 넘게)은 무게를 0.35배로 — 6층부터 물건 드랍 수입의 거의 전부가 이 몇 가지에서 나왔다.
+ *  기본 드랍율 3% → 2%와 함께: 비싼 것은 예전보다 네 배쯤 드물게 (13층 1,600마리에 하나 → 7,000마리에 하나) · 한 마리 물건값은 4분의 1쯤 */
+const LOOT_PRICEY = 120_000, LOOT_PRICEY_W = 0.35;
+const gearW = (k: string, w: number, f: number) => { const it = ITEMS.find((x) => x.key === k); const g = it && (it.atk || it.def) ? w * (1 + 0.35 * (f - 1)) : w; return it && it.price >= LOOT_PRICEY ? g * LOOT_PRICEY_W : g; };
 /** 31차: 그 층에서 파는 층 장비도 그 층 괴물이 가끔 떨어뜨린다 · 다른 층 전용 장비(예전 공통이던 흑철 검 등)는 그 층에서만 */
 const saleLoot = (f: number): [string, number][] => ITEMS.filter((x) => x.hell && x.sale?.includes(f) && !x.shopOnly && (x.cat === 'weapon' || x.cat === 'armor')).map((x) => [x.key, 2]);
 const commonFor = (f: number) => COMMON_LOOT.filter(([k]) => { const it = ITEMS.find((x) => x.key === k); return !it?.sale || it.sale.includes(f); });

@@ -136,12 +136,17 @@ let strictNext = false, strictFn: (() => boolean) | null = null;
 export function loadingStrictOnce() { strictNext = true; }
 /** 251차: 덮개를 걷을 때마다 엄격하게 가라앉힐지 (게임이 정한다 — 현실 도시 바깥) */
 export function loadingStrictWhen(f: () => boolean) { strictFn = f; }
+/** 253차: 걷기 전에 게임이 미리 할 일 (둘레 그리기 · 사람 그림 합치기 · 그래픽 칩에 올리기) — 덮개가 한 번으로 충분하게 */
+let warmFn: ((prog: (f: number) => void) => Promise<void> | null) | null = null;
+export function loadingWarmWith(f: (prog: (f: number) => void) => Promise<void> | null) { warmFn = f; }
 export async function loadingHide(): Promise<void> {
   const d = el;
   if (!d) return;
+  { const base = cur; let w: Promise<void> | null = null; try { w = warmFn?.((f) => { if (el === d) loadingProgress(base + (0.96 - base) * Math.max(0, Math.min(1, f))); }) ?? null; } catch { w = null; }
+    if (w) { try { await w; } catch { /* 무시 */ } if (el !== d) return; } }
   let strict = strictNext; strictNext = false;
   try { strict ||= !!strictFn?.(); } catch { /* 무시 */ }
-  if (strict) await settle(12_000, 1500, 50); else await settle(4000); // 185차: 화면이 가라앉을 때까지 (그림을 처음 내려받는 멈칫이 덮개 아래에서 지나가게 — 걷자마자 렉 덮개가 다시 뜨던 것)
+  if (strict) await settle(6000, 1500, 50); else await settle(4000); /* 253차: 엄격한 가라앉힘 12초 → 6초 (무거운 일은 걷기 전 미리 하기로 옮겼다) */ // 185차: 화면이 가라앉을 때까지 (그림을 처음 내려받는 멈칫이 덮개 아래에서 지나가게 — 걷자마자 렉 덮개가 다시 뜨던 것)
   if (el !== d) return;
   loadingProgress(1);
   const wait = Math.max(320, 700 - (performance.now() - shownAt));

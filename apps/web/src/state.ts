@@ -51,7 +51,7 @@ export interface Save {
   /** 158차 떨어져 다친 몸: 최대 체력에서 잠기는 몫 (병원에서 치료하면 0) */
   inj?: number;
   /** 217차 육격: 이 몸의 격 (현실에서만 힘을 쓴다 · 새 몸은 1) · 경험치 · 오늘(현실 날) 갈래마다 받은 육격 경험치 */
-  body?: { lv: number; exp: number; day?: string; got?: Partial<Record<'fight' | 'labor' | 'gym' | 'give' | 'home' | 'run', number>>; /** 238차 타고난 힘 · 민첩 · 생명력 (1~12) + 찍은 것 */ st?: { str: number; agi: number; vit: number }; /** 238차 찍은 몸의 포인트 */ sp?: number; /** 238차 신앙의 몫 (서울 물가 바트 — 12에 250만) */ fx?: number; /** 238차 옮김 표시 */ b238?: 1 };
+  body?: { lv: number; exp: number; day?: string; got?: Partial<Record<'fight' | 'labor' | 'gym' | 'give' | 'home' | 'run' | 'train', number>>; /** 253차: day는 윤회력 날('g' + 날 번호) · 단련(운동 · 달리기)은 train 하나로 */ /** 238차 타고난 힘 · 민첩 · 생명력 (1~12) + 찍은 것 */ st?: { str: number; agi: number; vit: number }; /** 238차 찍은 몸의 포인트 */ sp?: number; /** 238차 신앙의 몫 (서울 물가 바트 — 12에 250만) */ fx?: number; /** 238차 옮김 표시 */ b238?: 1 };
   /** 238차 감기 · 더위먹음 · 과로 (나으면 스탯이 돌아온다) */
   sick238?: { k: 'cold' | 'heat' | 'over'; at: number; until: number };
   /** 238차: 해고된 일자리 (그 가게에 가서 사장에게 사정하면 주사위로 다시 받아 준다 · 윤회력 36일이 지나면 잊는다) · 마지막으로 사정한 때 */
@@ -397,7 +397,9 @@ export interface Save {
   /** 247차 경호원 · 빌린 조직원 (그 도시 안에서만 따라다닌다) · hp는 남은 몫 0~1 */
   /** 251차 전투 로그 (최근 24시간만 남긴다): PK 쓰러뜨림 · 쓰러짐(이름) · 주운 노전 · 현금 · 물건 (노전 · 물건은 10분씩 묶는다) */
   clog?: { at: number; k: 'kill' | 'down' | 'notes' | 'cash' | 'item'; n?: number; who?: string }[];
-  escorts?: { id: number; k: 'guard' | 'bat' | 'gun'; city: string; hp: number; /** 248차 하루 일당 (바트) · 오늘 몫으로 남은 현실 시간(ms, 현실 세계에 있는 동안만 준다) */ fee?: number; left?: number; /** 247차 옛 계약 (끝나는 때) */ until?: number; /** 251차 콜사인 번호 · 미리 치른 날(오늘 포함) · 자동 연장 */ cs?: number; days?: number; auto?: boolean }[];
+  /** 253차 현실 피로도: 윤회력 날 번호 · 그날 일한 시간 · 봉사한 시간 (현실 초 — 8시간 = SHIFT_SEC) */
+  fat253?: { d: number; job: number; serve: number };
+  escorts?: { id: number; /** 253차: 경호원 셋(비무장 guard · 호신 gdef · 총기 ggun) · 조직원 둘(bat · gun) */ k: 'guard' | 'gdef' | 'ggun' | 'bat' | 'gun'; city: string; hp: number; /** 253차 쓰러진 이 대신 오는 사람이 닿는 때 · 교대해 온 사람 */ at?: number; sub?: boolean; /** 248차 하루 일당 (바트) · 오늘 몫으로 남은 현실 시간(ms, 현실 세계에 있는 동안만 준다) */ fee?: number; left?: number; /** 247차 옛 계약 (끝나는 때) */ until?: number; /** 251차 콜사인 번호 · 미리 치른 날(오늘 포함) · 자동 연장 */ cs?: number; days?: number; auto?: boolean }[];
   /** 247차 마피아 장부 밖 송금 (열이틀에 한 번) */
   mafRemitAt?: number;
   /** 118차: 들고 있는 표가 비즈니스석인가 */

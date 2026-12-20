@@ -707,7 +707,7 @@ export interface AwayHitIn { id: number; dmg: number; kind: string; t: number; /
 export interface AwayPickIn { id: number; n: number; g?: 1 | 2 | 3; t: number }
 /** 213차 후속: 끊긴 동안 받은 몫 (처치 몫 lx · 습격 기여 lr — 서버가 보낸 'mv' 그대로) */
 export interface AwayRewardIn { ev: Record<string, unknown>; t: number }
-export type AwayQ = { l: AwayHitIn[]; pk: AwayPickIn[]; rw: AwayRewardIn[]; /** 242차: 자동 사냥 몸이 마지막으로 선 자리 */ xy?: [number, number]; /** 249차: 끊긴 몸이 쓰러졌다 (남의 화면에도) — 돌아온 기기가 그 자리에서 쓰러진다 */ dn?: 1; /** 251차 쓰러뜨린 것 */ dnBy?: { k: 'pk' | 'mob' | 'hz'; n?: string } };
+export type AwayQ = { l: AwayHitIn[]; pk: AwayPickIn[]; rw: AwayRewardIn[]; /** 242차: 자동 사냥 몸이 마지막으로 선 자리 */ xy?: [number, number]; /** 253차: 서버가 맡은 권속이 마지막으로 선 자리 */ fxy?: [number, number]; /** 249차: 끊긴 몸이 쓰러졌다 (남의 화면에도) — 돌아온 기기가 그 자리에서 쓰러진다 */ dn?: 1; /** 251차 쓰러뜨린 것 */ dnBy?: { k: 'pk' | 'mob' | 'hz'; n?: string } };
 let awayQ: ((q: AwayQ) => void) | null = null;
 export function onAwayQueue(f: (q: AwayQ) => void) { awayQ = f; }
 export function setSocial(h: SocialHooks) { social = h; }
@@ -946,7 +946,7 @@ function colyChannel(key: string, id: string) {
         for (const p of list2 ?? []) if (p?.id) state[p.id] = [{ info: p.info, pos: p.pos, since: p.since }];
         fire('presence', 'sync', {});
       });
-      r.onMessage('pr', (p: { id: string; info: unknown; pos: unknown; since: number }) => { cnt('pr'); if (!p?.id) return; if (!state[p.id]) colyRefreshSoon(key); state[p.id] = [{ info: p.info, pos: p.pos, since: p.since }]; fire('presence', 'sync', {}); });
+      r.onMessage('pr', (p: { id: string; info?: unknown; pos: unknown; since: number }) => { cnt('pr'); if (!p?.id) return; if (!state[p.id]) colyRefreshSoon(key); state[p.id] = [{ info: p.info ?? (state[p.id]?.[0] as { info?: unknown } | undefined)?.info, pos: p.pos, since: p.since }]; fire('presence', 'sync', {}); }); // 253차: 서버는 생김새를 바뀌었을 때 · 3초마다만 싣는다 — 빠지면 지난 것
       r.onMessage('pl', (p: { id: string }) => { cnt('pl'); if (!p?.id) return; colyRefreshSoon(key); delete state[p.id]; fire('presence', 'leave', { key: p.id }); });
       r.onMessage('host', () => { /* 방장은 들어온 때(since)로 같이 고른다 */ });
       r.onMessage('b', (m: { e: string; p: unknown }) => { cnt('b'); if (m && typeof m.e === 'string') cnt('b:' + m.e.slice(0, 8)); if (m && typeof m.e === 'string') fire('broadcast', m.e, { payload: m.p }); });

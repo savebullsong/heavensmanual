@@ -3045,3 +3045,56 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 @keyframes ea-drift { from { transform: scale(1.045); } to { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .event-art img { animation: none; } }
 body:has(.event-art) .toasts { visibility: hidden; } /* 251차: 장면 그림 위로 알림 글이 뜨지 않게 */
+/* 253차 경호 계약 · 조직원 빌리기 — 메뉴 한 장 (종류 · 성별 · 기간 · 합계) · 경호원을 눌렀을 때의 해지 창 */
+.esc-overlay .esc-panel { width: min(400px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; }
+.esc-panel .qty-body { gap: 11px; }
+.esc-kinds { display: flex; flex-direction: column; gap: 6px; }
+.esc-kind { display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 10px; padding: 10px 12px; text-align: left; background: rgba(38, 26, 16, 0.92); border: 1px solid #5a4028; border-radius: 7px; color: #eadfc8; transition: border-color .15s, background .15s; }
+.esc-kind i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #8a6a3a; box-sizing: border-box; }
+.esc-kind span { font-weight: 600; font-size: 14.5px; letter-spacing: .01em; }
+.esc-kind small { color: #c9b48a; font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.esc-kind.on { border-color: #e0b437; background: linear-gradient(90deg, rgba(224, 180, 55, 0.18), rgba(38, 26, 16, 0.92) 70%); }
+.esc-kind.on i { background: #e0b437; border-color: #f3d98a; box-shadow: 0 0 7px rgba(224, 180, 55, 0.65); }
+.esc-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.esc-line .e-lab { color: #b8a27a; font-size: 13px; letter-spacing: .03em; }
+.esc-seg { display: inline-flex; border: 1px solid #6a4c2a; border-radius: 7px; overflow: hidden; }
+.esc-seg button { border: 0; border-radius: 0; padding: 6px 18px; font-size: 13.5px; background: rgba(28, 19, 11, 0.92); color: #d8c8a8; }
+.esc-seg button + button { border-left: 1px solid #6a4c2a; }
+.esc-seg button.on { background: #c9a23e; color: #1c140d; font-weight: 700; }
+.esc-panel .qty-row { gap: 10px; }
+.esc-panel .qty-row button { width: 38px; height: 34px; font-size: 19px; }
+.esc-panel .qty-row output { min-width: 4.6ch; font-size: 19px; }
+.esc-panel .qty-quick { justify-content: flex-end; margin-top: -4px; }
+.esc-sum { padding-top: 9px; border-top: 1px dashed #4a3424; }
+.esc-sum b { font-size: 21px; color: #f2cf6a; font-variant-numeric: tabular-nums; }
+.esc-notes { margin: 0; padding: 0 0 0 15px; color: #a8957a; font-size: 11.5px; line-height: 1.55; word-break: keep-all; }
+.esc-warn { margin: 0; color: #ff9a7a; font-size: 12.5px; text-align: center; word-break: keep-all; }
+.esc-panel .e-go:disabled { opacity: .45; filter: grayscale(.4); }
+.esc-now { border-top: 1px solid #3a2a1c; padding-top: 8px; }
+.esc-now i { font-style: normal; color: #b8a27a; font-size: 12px; letter-spacing: .03em; }
+.esc-now ul { list-style: none; margin: 5px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.esc-now li { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: #eadfc8; }
+.esc-now em { font-style: normal; color: #c9b48a; font-variant-numeric: tabular-nums; }
+.esc-panel.maf { border-color: #6e3226; box-shadow: inset 0 0 0 2px #22120e; }
+.esc-panel.maf .menu-head b { color: #e8845e; }
+.esc-panel.maf .esc-kind.on { border-color: #e8845e; background: linear-gradient(90deg, rgba(232, 132, 94, 0.18), rgba(38, 26, 16, 0.92) 70%); }
+.esc-panel.maf .esc-kind.on i { background: #e8845e; border-color: #f4b496; box-shadow: 0 0 7px rgba(232, 132, 94, 0.6); }
+.esc-end .esc-warn { color: #d8b8a0; }
+.esc-end .e-end { align-self: stretch; padding: 10px; font-size: 15px; background: linear-gradient(135deg, #8e2c22, #66191a); border-color: #b8483a; color: #ffe8e0; font-weight: 700; }
+/* 253차 현실 피로도 그래프 (영혼 창 · 현실 경험치 아래) — 직업 · 단련 · 전투 (100%면 그 갈래로는 더 늘지 않는다) · 신앙 경험치 (100%면 신앙 +1) */
+.fat-box { margin: 4px 10px 6px; padding: 8px 10px 6px; background: linear-gradient(180deg, rgba(0, 0, 0, 0.26), rgba(0, 0, 0, 0.14)); border: 1px solid #3a2a1c; border-radius: 7px; }
+.fat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; }
+.fat-head b { color: #e0b437; font-size: 12.5px; letter-spacing: .05em; }
+.fat-head small { color: #8f7e64; font-size: 10.5px; white-space: nowrap; }
+.fat-row { display: grid; grid-template-columns: minmax(52px, max-content) 1fr 38px; align-items: center; column-gap: 9px; margin: 5px 0; }
+.fat-row b { color: #d8c8a8; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.fat-bar { position: relative; height: 8px; background: rgba(255, 255, 255, 0.06); border-radius: 4px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45); }
+.fat-bar i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 4px; transition: width .3s ease; }
+.fat-row.job .fat-bar i { background: linear-gradient(90deg, #5a7a9a, #9ec0e0); }
+.fat-row.train .fat-bar i { background: linear-gradient(90deg, #4e8a5e, #92d0a2); }
+.fat-row.fight .fat-bar i { background: linear-gradient(90deg, #9a4232, #e88262); }
+.fat-row.faith .fat-bar i { background: linear-gradient(90deg, #a8822a, #f6d676); box-shadow: 0 0 6px rgba(246, 214, 118, 0.35); }
+.fat-row.full .fat-bar i { filter: saturate(.45) brightness(.8); }
+.fat-row em { font-style: normal; text-align: right; color: #c9b48a; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.fat-row.full em { color: #ff9a7a; }
+.fat-sub { grid-column: 2 / 4; margin-top: 1px; color: #8f7e64; font-size: 10.5px; font-variant-numeric: tabular-nums; }
