@@ -120,8 +120,8 @@ def fall(mode='u'):
 # 16차: 양손 무기 내려찍기 (휘두름보다 크게 들어 올려 땅까지 내려친다) · 앉아 쉬는 자세
 HEAVY = [  # 어깨에 멤 · 머리 위로 · 정점 · 내려찍음(맞힘) · 땅에 박힘 · 돌아옴
     _st(spine=[('X', 4), ('Z', -30)], hips=[('Z', -10)], upper_arm__R=[('X', -120), ('Y', 20)], forearm__R=[('X', -110)], upper_arm__L=[('X', -100), ('Y', 40)], forearm__L=[('X', -100)]),
-    _st(spine=[('X', 12), ('Z', -14)], hips=[('Z', -4)], thigh__L=[('X', -8)], shin__L=[('X', 8)], thigh__R=[('X', 14)], shin__R=[('X', 14)],
-        upper_arm__R=[('X', -172), ('Y', 12)], forearm__R=[('X', -75)], upper_arm__L=[('X', -168), ('Y', 26)], forearm__L=[('X', -75)]),
+    _st(spine=[('X', 3), ('Z', -12)], hips=[('Z', -4)], head=[('X', -9)], thigh__L=[('X', -10)], shin__L=[('X', 8)], thigh__R=[('X', 14)], shin__R=[('X', 12)],
+        upper_arm__R=[('X', -164), ('Y', 12)], forearm__R=[('X', -58)], upper_arm__L=[('X', -160), ('Y', 26)], forearm__L=[('X', -60)]),
     _st(spine=[('X', -2), ('Z', -6)], thigh__L=[('X', -24)], shin__L=[('X', 14)], thigh__R=[('X', 18)], shin__R=[('X', 12)],
         upper_arm__R=[('X', -158), ('Y', 6)], forearm__R=[('X', -30)], hand__R=[('X', 20)], upper_arm__L=[('X', -152), ('Y', 24)], forearm__L=[('X', -32)]),
     _st(spine=[('X', -32), ('Z', 4)], hips=[('Z', 2)], thigh__L=[('X', -42)], shin__L=[('X', 28)], thigh__R=[('X', 26)], shin__R=[('X', 18)],

@@ -261,7 +261,8 @@ for spec in job['sets']:
     A = frames_for(spec)
     if job.get('only'): A = {k: v for k, v in A.items() if k in job['only']}
     dirs = {k: v for k, v in DIRS.items() if k in job.get('dirs', list(DIRS))}
-    jobs = [(f'{an}-{dn}-{i}', P, dd) for dn, dd in dirs.items() for an, lst in A.items() for i, P in enumerate(lst)]
+    pick = job.get('pick') or {}   # 251차: 동작 안의 몇 장만 다시 (merge와 함께 — 나머지 장은 그대로 둔다)
+    jobs = [(f'{an}-{dn}-{i}', P, dd) for dn, dd in dirs.items() for an, lst in A.items() for i, P in enumerate(lst) if an not in pick or i in pick[an]]
     engine('cycles')
     for name, P, dd in jobs:
         pose(P, dd); bow_frame(spec, P); sc.render.filepath = f'{TMP}/{name}_s.png'; bpy.ops.render.render(write_still=True)

@@ -23787,7 +23787,7 @@ export class WorldScene {
       const fi = Math.floor(w.act.t * ANIM_FPS[w.act.anim]);
       if (w.act.anim === 'fall' && n) { anim = 'fall'; i = Math.min(n - 1, fi); }
       else if (!n || fi >= n) w.act = null;
-      else { anim = w.act.anim; i = anim === 'heavy' && n === 6 && fi === 1 ? 2 : fi; } // 247차: 양손 내려찍기의 둘째 장(허리를 뒤로 젖혀 머리가 뒤로 빠지는 장)은 건너뛰고 정점 장을 길게
+      else { anim = w.act.anim; i = fi; } // 251차: 양손 내려찍기 둘째 장을 다시 구웠다(허리를 세우고 고개는 앞으로 — 머리가 뒤로 빠지지 않는다) — 247차에 건너뛰던 것을 되돌린다
     }
     if (!w.act && downed) { anim = 'fall'; i = (cs.counts.fall ?? 1) - 1; }
     else if (!w.act && w.riseT && w.riseT > 0) { anim = 'fall'; i = Math.max(0, Math.min((cs.counts.fall ?? 1) - 1, Math.floor((w.riseT / 0.4) * (cs.counts.fall ?? 1)))); w.riseT -= dt; }
