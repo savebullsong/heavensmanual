@@ -23088,11 +23088,11 @@ export class WorldScene {
     if (!kind || this.hooks.shielded?.()) { this.drownT = 0; this.hzAcc = 0; return; } // 71차: 로고 동안 무적
     const L = t();
     const hot = kind === 1 || kind === 2 || (kind === 4 && th !== 'swamp' && th !== 'mask' && th !== 'mirror' && th !== 'prison');
-    const immune = hot && this.junk(); // 254차 우주의 쓰레기: 불길 · 용암 · 뜨거운 물가에서 타지 않는다
+    const junkHot = hot && this.junk(); // 254차 우주의 쓰레기: 불길 · 용암 · 뜨거운 물가의 피해 −90% (255차: 안 타는 것이 아니라 덜 탄다)
     if (!this.hzSaid.has(kind)) {
       this.hzSaid.add(kind);
       const JL = X254[lang()].junkLava;
-      const msg = immune ? JL[Math.floor(Math.random() * JL.length)] : kind === 5 ? '' : kind === 4 ? (L.hzShore as Record<string, string>)[th] ?? L.hzShore.ash : [L.hzFire, L.hzLava, L.hzThorn][kind - 1];
+      const msg = junkHot ? JL[Math.floor(Math.random() * JL.length)] : kind === 5 ? '' : kind === 4 ? (L.hzShore as Record<string, string>)[th] ?? L.hzShore.ash : [L.hzFire, L.hzLava, L.hzThorn][kind - 1];
       if (msg) this.hooks.notice(msg);
     }
     if (kind === 5) {
@@ -23102,7 +23102,7 @@ export class WorldScene {
       return;
     }
     this.drownT = 0;
-    const rate = immune ? 0 : (kind === 4 ? 0.07 : kind === 2 ? 0.035 : kind === 1 ? 0.028 : 0.018) * (1 - Math.min(0.9, this.gear.hazard ?? 0)); // 1초에 체력의 몫
+    const rate = (kind === 4 ? 0.07 : kind === 2 ? 0.035 : kind === 1 ? 0.028 : 0.018) * (1 - Math.min(0.9, this.gear.hazard ?? 0)) * (junkHot ? 1 - JUNK.elem : 1); // 1초에 체력의 몫 · 우주의 쓰레기는 불 피해 −90%
     this.hzAcc += p.maxHp * rate * dt;
     if (hot && Math.random() < dt * 10) { const [sx, sy] = iso(p.x, p.y); this.sparks.push({ x: sx + (Math.random() - 0.5) * 16, y: sy - Math.random() * 6, vx: (Math.random() - 0.5) * 20, vy: -30 - Math.random() * 40, t: 0.4 + Math.random() * 0.3, col: Math.random() < 0.5 ? 0xffb02a : 0xff6a1a }); }
     const chunk = Math.max(1, Math.round(p.maxHp * 0.02));

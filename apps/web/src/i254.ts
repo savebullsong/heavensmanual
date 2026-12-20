@@ -14,7 +14,7 @@ export interface Tx254 {
   /** 영격 1000 — 더 고칠 칸이 없다 */ top: string;
   /** 영격이 올라 새 줄이 열렸다 — {name} */ opened: string;
   /** 우주의 쓰레기: 상태 이상이 붙지 않았다 */ shrug: string[];
-  /** 우주의 쓰레기: 불길 · 용암 위에서 처음 */ junkLava: string[];
+  /** 우주의 쓰레기: 불길 · 용암 위에서 처음 (덜 탄다) */ junkLava: string[];
   /** 사람끼리: 불화살에 맞아 몸에 불이 붙었다 */ burning: string;
   // ── 현실 결제: 지갑 먼저 ──
   /** 큰돈(10만 밧 넘게)이라 지갑으로 모자란 몫을 은행 계좌에서 — {n} 계좌에서 낸 몫 */ walletShort: string;
@@ -38,7 +38,7 @@ const ko: Tx254 = {
     mend: { name: '덧붙인 진단서', desc: (n) => `받는 회복 +${pct(V('mend', n))}%`, lore: '진단서에 한 줄을 덧붙이면 상처가 그 줄을 따라 아문다.' },
     blot: { name: '번진 잉크', desc: (n) => `둔화 · 불붙음 같은 상태 이상의 시간 −${pct(V('blot', n))}%`, lore: '잉크가 번져서, 무엇이 언제까지인지 아무도 읽지 못한다.' },
     spine: { name: '부풀린 신체검사', desc: (n) => `최대 체력 +${pct(V('spine', n))}%`, lore: '신체검사표의 숫자를 조금 부풀렸다. 몸이 그 숫자를 따라 자란다.' },
-    junk: { name: '우주의 쓰레기', desc: () => '불 · 빛 피해 −90% · 불길 · 용암 위를 걸어도 타지 않는다 · 상태 이상이 열에 여섯은 붙지 않는다', lore: '어느 서랍에도 맞지 않는 서류. 불도 빛도 이 영혼의 이름을 찾지 못한다.' },
+    junk: { name: '우주의 쓰레기', desc: () => '불 · 빛 피해 −90% (불길 · 용암 위에서도) · 상태 이상이 열에 여섯은 붙지 않는다', lore: '어느 서랍에도 맞지 않는 서류. 불도 빛도 이 영혼의 이름을 찾지 못한다.' },
   },
   fresh: '새로 열림',
   nextOpen: '영격 {n}에 새 줄이 열린다 — {name}',
@@ -47,10 +47,10 @@ const ko: Tx254 = {
   opened: '영혼의 이력서에 새 줄이 생겼다 — {name}. 영혼 창의 위조.',
   shrug: ['안 붙는다', '튕겨 나갔다', '서류에 없는 일', '먹히지 않는다'],
   junkLava: [
-    '용암이 발바닥을 핥다가 그만둔다. 이 영혼은 어느 불에도 맞지 않는다.',
-    '불길이 이름을 묻는다. 대답할 서류가 없다.',
-    '발밑이 끓는데 뜨겁지 않다. 우주는 쓰레기를 태우지 않는다.',
-    '불이 손을 뻗었다가 거둔다. 태울 이름이 장부에 없다.',
+    '용암이 발바닥을 핥지만 깊이 물지 못한다. 이 영혼은 어느 불에도 잘 맞지 않는다.',
+    '불길이 이름을 묻는다. 대답할 서류가 없어, 열에 하나만 태운다.',
+    '발밑이 끓는데 미지근하다. 우주는 쓰레기를 잘 태우지 않는다.',
+    '불이 손을 뻗었다가 반쯤 거둔다. 장부에 적힌 이름이 흐릿하다.',
   ],
   burning: '몸에 불이 붙었다',
   walletShort: '큰돈이라 지갑으로 모자란 {n}은 은행 계좌에서 나갔다',
@@ -70,7 +70,7 @@ const th: Tx254 = {
     mend: { name: 'ใบรับรองแพทย์แนบท้าย', desc: (n) => `การฟื้นฟูที่ได้รับ +${pct(V('mend', n))}%`, lore: 'เติมอีกบรรทัดในใบรับรองแพทย์ แผลก็สมานตามบรรทัดนั้น' },
     blot: { name: 'หมึกซึม', desc: (n) => `เวลาสถานะผิดปกติ (ช้าลง · ติดไฟ) −${pct(V('blot', n))}%`, lore: 'หมึกซึมจนไม่มีใครอ่านออกว่าอะไรถึงเมื่อไร' },
     spine: { name: 'ผลตรวจร่างกายเกินจริง', desc: (n) => `พลังชีวิตสูงสุด +${pct(V('spine', n))}%`, lore: 'เติมตัวเลขในใบตรวจร่างกายนิดหน่อย ร่างกายก็โตตามตัวเลขนั้น' },
-    junk: { name: 'ขยะจักรวาล', desc: () => 'ความเสียหายไฟ · แสง −90% · เดินบนเปลวไฟ · ลาวาก็ไม่ไหม้ · สถานะผิดปกติ 6 ใน 10 ครั้งไม่ติด', lore: 'เอกสารที่ไม่เข้าลิ้นชักไหนเลย ไฟและแสงหาชื่อวิญญาณนี้ไม่เจอ' },
+    junk: { name: 'ขยะจักรวาล', desc: () => 'ความเสียหายไฟ · แสง −90% (บนเปลวไฟ · ลาวาด้วย) · สถานะผิดปกติ 6 ใน 10 ครั้งไม่ติด', lore: 'เอกสารที่ไม่เข้าลิ้นชักไหนเลย ไฟและแสงหาชื่อวิญญาณนี้ไม่เจอ' },
   },
   fresh: 'เปิดใหม่',
   nextOpen: 'ระดับวิญญาณ {n} จะเปิดบรรทัดใหม่ — {name}',
@@ -79,10 +79,10 @@ const th: Tx254 = {
   opened: 'ประวัติวิญญาณมีบรรทัดใหม่ — {name} · ปลอมแปลงในหน้าต่างวิญญาณ',
   shrug: ['ไม่ติด', 'กระเด็นออก', 'ไม่มีในเอกสาร', 'ไม่ได้ผล'],
   junkLava: [
-    'ลาวาเลียฝ่าเท้าแล้วก็เลิก วิญญาณนี้ไม่เข้ากับไฟไหนเลย',
-    'เปลวไฟถามชื่อ ไม่มีเอกสารให้ตอบ',
-    'ใต้เท้าเดือดแต่ไม่ร้อน จักรวาลไม่เผาขยะ',
-    'ไฟยื่นมือมาแล้วชักกลับ ไม่มีชื่อให้เผาในบัญชี',
+    'ลาวาเลียฝ่าเท้าแต่กัดไม่ลึก วิญญาณนี้แทบไม่เข้ากับไฟไหนเลย',
+    'เปลวไฟถามชื่อ ไม่มีเอกสารให้ตอบ เลยเผาได้แค่หนึ่งในสิบ',
+    'ใต้เท้าเดือดแต่แค่อุ่น ๆ จักรวาลไม่ค่อยเผาขยะ',
+    'ไฟยื่นมือมาแล้วชักกลับครึ่งหนึ่ง ชื่อในบัญชีเลือนจนอ่านไม่ออก',
   ],
   burning: 'ไฟลุกติดตัว',
   walletShort: 'เงินก้อนใหญ่ ส่วนที่กระเป๋าสตางค์ไม่พอ {n} หักจากบัญชีธนาคาร',
@@ -102,7 +102,7 @@ const en: Tx254 = {
     mend: { name: 'Attached Sick Note', desc: (n) => `Healing received +${pct(V('mend', n))}%`, lore: 'Add a line to the sick note and the wound closes along it.' },
     blot: { name: 'Blotted Ink', desc: (n) => `Status effects (slow, burning) last −${pct(V('blot', n))}%`, lore: 'The ink has run. Nobody can read what lasts until when.' },
     spine: { name: 'Padded Physical', desc: (n) => `Max HP +${pct(V('spine', n))}%`, lore: 'The numbers on the physical were padded a little. The body grows to match.' },
-    junk: { name: 'Cosmic Junk', desc: () => 'Fire and light damage −90% · fire roads and lava don\'t burn you · status effects fail to stick 6 times in 10', lore: 'A file that fits no drawer. Neither fire nor light can find this soul\'s name.' },
+    junk: { name: 'Cosmic Junk', desc: () => 'Fire and light damage −90% (fire roads and lava too) · status effects fail to stick 6 times in 10', lore: 'A file that fits no drawer. Neither fire nor light can find this soul\'s name.' },
   },
   fresh: 'New',
   nextOpen: 'A new line opens at soul rank {n} — {name}',
@@ -111,10 +111,10 @@ const en: Tx254 = {
   opened: 'A new line appeared on your soul\'s record — {name}. Forgery in the soul window.',
   shrug: ['Didn\'t stick', 'Shrugged off', 'Not in the file', 'No effect'],
   junkLava: [
-    'The lava licks your soles, then gives up. This soul fits no fire.',
-    'The flames ask for a name. There is no paperwork to answer with.',
-    'It boils underfoot and isn\'t hot. The universe doesn\'t burn its junk.',
-    'The fire reaches out, then pulls back. There\'s no name in the ledger to burn.',
+    'The lava licks your soles but can\'t bite deep. This soul barely fits any fire.',
+    'The flames ask for a name. With no paperwork to answer, they burn only one part in ten.',
+    'It boils underfoot and is only lukewarm. The universe doesn\'t like to burn its junk.',
+    'The fire reaches out, then half pulls back. The name in the ledger is too faint to read.',
   ],
   burning: 'You\'re on fire',
   walletShort: 'A large sum — the {n} your wallet was short came from your bank account',

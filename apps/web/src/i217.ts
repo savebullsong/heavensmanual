@@ -28,7 +28,7 @@ export const FORGE_MS: Record<ForgeMs, { at: number; max: number; cap: number }>
 };
 export const FORGE_MS_KEYS = Object.keys(FORGE_MS) as ForgeMs[];
 export const FORGE_Q = 0.9;
-/** 254차 우주의 쓰레기: 불 · 빛 피해 −90% · 불길 · 용암 · 뜨거운 물가에서 타지 않는다 · 상태 이상이 열에 여섯은 붙지 않는다 */
+/** 254차 우주의 쓰레기: 불 · 빛 피해 −90% (불길 · 용암 · 뜨거운 물가도 −90% — 255차: 안 타는 것이 아니라 덜 탄다) · 상태 이상이 열에 여섯은 붙지 않는다 */
 export const JUNK = { elem: 0.9, shrug: 0.6 } as const;
 export const isMs = (k: ForgeKey): k is ForgeMs => k in FORGE_MS;
 export const forgeMaxOf = (k: ForgeKey) => (isMs(k) ? FORGE_MS[k].max : FORGE_MAX);
