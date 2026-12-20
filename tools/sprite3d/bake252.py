@@ -11,6 +11,8 @@ arg = lambda k, d=None: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
 COMBAT = ('swing', 'punch', 'stab', 'shoot', 'bow', 'heavy', 'kick')
 EXTRAS = ('stab', 'heavy', 'bow', 'kick')
 PLAYER = re.compile(r'[mf][012]')
+# 252차 킵: 양손 무기(sprites.ts TWO)는 내려찍기(heavy)만 친다 — 무기 그림의 휘두르기 장은 화면에 나오지 않아 굽지 않는다 (예전 판과 맞춰 보기도 어긋난다)
+TWO = ('sledge', 'fireaxe', 'greatsword', 'maul', 'boltcutter', 'spear')
 
 def sheets():
     out = []
@@ -59,6 +61,7 @@ def plan():
     jobs = []
     for d, key, m, groups, names in sheets():
         scale = int((m.get('_px') or [1])[0])
+        if re.fullmatch(r'w-[mf]-(' + '|'.join(TWO) + ')', key) and 'heavy' in groups: groups = {k: v for k, v in groups.items() if k != 'swing'}
         # 같은 방향 묶음끼리 한 job (대각선만 있는 동작과 여덟 방향 동작을 섞지 않는다)
         bydirs = {}
         for an, ds in groups.items(): bydirs.setdefault((tuple(sorted(ds)), an if key.startswith('w-') else ''), []).append(an)   # 무기는 동작마다 (활 당기기 설정이 동작마다 다르다)

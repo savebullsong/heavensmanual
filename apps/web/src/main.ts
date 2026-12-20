@@ -2605,11 +2605,11 @@ const hooks: WorldHooks = {
     // 32차: 처음 한 번은 누구에게나 반드시 (주워 들면 끝) — 그 뒤로는 보통 확률 (world)
     return !state.batGiven && realm() === 'real';
   },
-  useAmmo() {
+  useAmmo(quiet = false) { // 252차 quiet: 자리를 비운 동안 서버가 쏜 만큼 돌아와서 뺄 때 (알림 없이)
     const wi = state.equip?.weapon ? itemByKey(state.equip.weapon) : null;
     if (wi?.gun && inHell() && !crusading()) { // 218차: 지옥의 총은 가방의 유황 낙인 탄 한 발 (단계 높은 것부터)
       const r = roundsFor(wi.gun)[0];
-      if (!r) { toast((state.ammo ?? 0) > 0 || (state.rifle ?? 0) > 0 ? X218[lang()].realMisfire : X218[lang()].noRounds); ammoGear(); return false; }
+      if (!r) { if (!quiet) toast((state.ammo ?? 0) > 0 || (state.rifle ?? 0) > 0 ? X218[lang()].realMisfire : X218[lang()].noRounds); ammoGear(); return false; }
       const bag = state.bag!; bag[r.k] -= 1; if (bag[r.k] <= 0) delete bag[r.k];
       if (r.n <= 1) ammoGear(); // 이 단계가 다 떨어졌다 — 다음 탄(낮은 단계)으로 한 발의 셈을 바꾼다
       renderAmmo(); bagSoon();
@@ -2617,7 +2617,7 @@ const hooks: WorldHooks = {
     }
     if (wi?.note === 'fuel') {
       // 25차 화염방사기: 불을 뿜는 동안만 연료가 준다 (하루 5분)
-      if (fuelLeft() <= 0) { toast(t().fuelOut); world?.setGear(gear()); return false; }
+      if (fuelLeft() <= 0) { if (!quiet) toast(t().fuelOut); world?.setGear(gear()); return false; }
       const day = today();
       state.flamer = state.flamer?.d === day ? state.flamer : { d: day, used: 0 };
       state.flamer.used = Math.min(FLAMER_SEC, state.flamer.used + FLAME_BURST);
@@ -2625,23 +2625,40 @@ const hooks: WorldHooks = {
       return true;
     }
     if (wi?.note === 'needsArrows') {
-      if ((state.arrows ?? 0) <= 0 && !nockNext()) { toast(t().noArrows); return false; }
+      if ((state.arrows ?? 0) <= 0 && !nockNext(quiet)) { if (!quiet) toast(t().noArrows); return false; }
       state.arrows = (state.arrows ?? 0) - 1;
-      if (state.arrows <= 0) nockNext(); // 86차: 마지막 한 발을 쏘면 화살통의 다음 화살을 곧바로 건다
+      if (state.arrows <= 0) nockNext(quiet); // 86차: 마지막 한 발을 쏘면 화살통의 다음 화살을 곧바로 건다
       renderAmmo(); bagSoon();
       return true;
     }
     if (wi?.note === 'needsRifle') {
-      if ((state.rifle ?? 0) <= 0) { toast(t().noRifleAmmo); return false; }
+      if ((state.rifle ?? 0) <= 0) { if (!quiet) toast(t().noRifleAmmo); return false; }
       state.rifle = (state.rifle ?? 0) - 1;
       renderAmmo(); bagSoon();
       return true;
     }
-    if ((state.ammo ?? 0) <= 0) { toast(t().noAmmo); return false; }
+    if ((state.ammo ?? 0) <= 0) { if (!quiet) toast(t().noAmmo); return false; }
     state.ammo = (state.ammo ?? 0) - 1;
     renderAmmo(); bagSoon();
     return true;
   },
+  /** 252차: 지금 든 무기로 쏠 수 있는 수 (자리를 비운 몸이 서버에서 그만큼만 쏘고 주먹으로 바꾼다) — 쏘지 않는 무기면 -1 */
+  ammoLeft() {
+    const wi = state.equip?.weapon ? itemByKey(state.equip.weapon) : null;
+    if (!wi?.ranged && wi?.note !== 'fuel') return -1;
+    if (wi.gun && inHell() && !crusading()) return roundsLeft(wi.gun);
+    if (wi.note === 'fuel') return Math.floor(fuelLeft() / FLAME_BURST);
+    if (wi.note === 'needsArrows') return famArrowPool().reduce((s, [, n]) => s + n, 0);
+    if (wi.note === 'needsRifle') return state.rifle ?? 0;
+    return state.ammo ?? 0;
+  },
+  /** 252차: 자리를 비운 동안 서버의 자동 사냥이 쏜 만큼 (화살 · 탄 · 연료) 뺀다 */
+  ammoSpend(n) {
+    let k = 0;
+    for (; k < Math.min(5000, n); k++) if (!this.useAmmo(true)) break;
+    if (k) { ammoGear(); world?.setGear(gear()); renderAmmo(); }
+  },
+  famArrowsLeft: () => famArrowPool().reduce((s, [, n]) => s + n, 0),
   hellAct(kind) {
     hellAct(kind);
   },
