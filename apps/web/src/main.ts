@@ -18,6 +18,7 @@ import { X247 } from './i247.ts';
 import { XCLOSE } from './i247b.ts';
 import { X247C, type EscK } from './i247c.ts';
 import { X248 } from './i248.ts';
+import { X249 } from './i249.ts';
 import { issuePlan, redeemPlan, windowSum, bahtToUsd, usdToBaht, kOut, taxOn, ISSUE_PER_USD, REDEEM_PER_USD, K_IN_USD, TEMPO_USD, TEMPO_COST, TEMPO_FEE, CYCLE12_MS, FAITH_SEND_CAP_USD, SEND_TAX_TO_FAITH } from './xch238.ts'; // 238차 이중환율제 // 238차 육격 · 신앙 · 병 · 카르마 · 이중환율제 …
 import { rollBodyStats, faithOf, faithCum, FAITH_MAX, FAITH_PRAY, FAITH_READ, FAITH_SERVE, SICK_CUT, DYING_CUT, cutStats, SICK_MS, OVERWORK_SHIFTS, COLD_CATCH, HEAT_LOAD_SEC, HEAT_CATCH, FIST_REAL, FIST_STR, BLADE_HUMAN } from './body238.ts';
 import { X236, BL_LIST_P, BL_LIST_ON_SEC, BL_LIST_STALE_MS, BL_LIST_EVERY_MS, BL_LIST_RETRY_MS, BL_IGN_DUES, BL_DUES_MUL, BL_DUES_ON_SEC, BL_DUES_TAKE, BL_DUES_BEAT, BL_DUES_BACK_SEC, BL_DUES_SLAP, BL_AB_X, BL_AB_BASE, BL_NUM } from './ledger236.ts'; // 236차 일감 목록 · 회비 · 수금원
@@ -969,7 +970,7 @@ function openCage() {
       }
       const bag = state.bag ?? {};
       // 105차: 끼고 있는 수만큼 뺀다 (같은 반지를 두 칸에 끼면 둘 다 — 예전엔 하나만 빼서 낀 반지가 맡겨졌다)
-      const mine = Object.keys(bag).filter((k) => bag[k] - wornN(k) > 0 && !isLocked(k)).map(itemByKey).filter(Boolean); // 234차: 잠근 물건은 빼고
+      const mine = Object.keys(bag).filter((k) => bag[k] - wornN(k) - lockedStack(k) > 0 && !isLocked(k)).map(itemByKey).filter(Boolean); // 234차: 잠근 물건은 빼고 · 249차 잠근 개수도
       // 104차: 화살 · 총탄도 맡긴다 (가방 밖 화살통 · 탄창에 있어 맡기기 목록에 없던 것) — 묶음째 (화살 10대 · 탄약 한 상자)
       const ammoRows = ammoKinds().filter((it) => !isLocked(it.key) && Math.floor(ammoHave(it) / ammoSellLot(it)) > 0);
       if (!mine.length && !ammoRows.length) { empty(L.cageNothingBag); return; }
@@ -991,11 +992,11 @@ function openCage() {
         list.appendChild(row);
       }
       for (const it of mine) {
-        const row = itemRow(it, `×${(bag[it.key] ?? 0) - wornN(it.key)}`, async () => {
-          const room = (state.bag?.[it.key] ?? 0) - wornN(it.key);
+        const row = itemRow(it, `×${(bag[it.key] ?? 0) - wornN(it.key) - lockedStack(it.key)}`, async () => {
+          const room = (state.bag?.[it.key] ?? 0) - wornN(it.key) - lockedStack(it.key); // 249차: 잠근 개수는 맡기지 않는다
           if (!((state.vault?.[w]?.bag[it.key] ?? 0) > 0) && cageUsed(w) >= cageCap(w)) { toast(L.cageFull, 'evil'); return; } // 34차: 새 종류는 빈 칸이 있어야
           const n = room > 1 ? await askQty(it, 0, room, 'store') : 1;
-          if (n <= 0 || (state.bag?.[it.key] ?? 0) - wornN(it.key) < n) return;
+          if (n <= 0 || (state.bag?.[it.key] ?? 0) - wornN(it.key) - lockedStack(it.key) < n) return;
           state.bag![it.key] -= n;
           state.vault ??= {};
           const v = (state.vault[w] ??= { bag: {}, ammo: 0 });
@@ -5369,8 +5370,6 @@ async function talkToGrete() {
   shop.lock(true);
   const L = t(), h = hellState();
   const one = (a: string[]) => a[Math.floor(Math.random() * a.length)];
-  const gun = itemByKey('gkrifle'), shells = itemByKey('gkshells'), egg = itemByKey('boiledegg');
-  const owned = () => (state.bag?.gkrifle ?? 0) > 0 || Object.values(state.equip ?? {}).includes('gkrifle');
   dlg.open({ name: L.greteName, portrait: 'grete' });
   if (!state.phone?.grete) { (state.phone ??= {}).grete = true; save(state); } // 61차 후속: 휴대전화 목록에 그레테
   const GX = X212[lang()], greet = [...L.greteGreet, ...GX.greteGreet], stories = [...L.greteStory, ...GX.greteStory]; // 212차: 그레테의 말을 늘렸다
@@ -5380,38 +5379,48 @@ async function talkToGrete() {
     const knows = hellTrips() >= 2; // 181차: 지옥에 두 번 넘게 떨어진 사람은 반딧불이가 어디 있는지 물을 수 있다
     const Z = X181b[lang()];
     const E8 = X198[lang()];
-    const c1 = await dlg.choose([L.greteListen, L.greteBuyGun.replace('{p}', priceText(gun.price, true)), L.greteBuyShells.replace('{p}', priceText(shells.price, true)), E8.greteBuyEgg.replace('{p}', priceText(egg.price, true)), ...(knows ? [Z.greteFfAsk] : []), L.greteBye]);
-    if (c1 === 3) { // 198차 삶은 계란 (지옥에서 사서 현실 · 천국에서도 먹는다) · 212차: 몇 개 살지 고른다
-      const G = X212[lang()];
-      await dlg.say(pick([E8.gretePitchEgg, ...G.gretePitchEgg]));
-      const most = Math.min(99, Math.floor(h.notes / egg.price));
-      if (most < 1) { await dlg.say(L.gretePoor); continue; }
-      const n = await askQty(egg, egg.price, most, 'buy');
-      if (n <= 0) { await dlg.say(pick(G.greteEggNo)); continue; }
-      if (h.notes < egg.price * n) { await dlg.say(L.gretePoor); continue; }
-      h.notes -= egg.price * n; ecoLog('spend', 'shop', egg.price * n, true); for (let q = 0; q < n; q++) addToBag(egg);
-      save(state); renderHud(); renderQuick();
-      await dlg.say(n >= 5 ? pick(G.greteSoldEggMany).replace('{n}', String(n)) : pick([...E8.greteSoldEgg, ...G.greteSoldEgg])); continue;
-    }
-    const c0 = c1 > 3 ? c1 - 1 : c1;
-    if (knows && c0 === 3) { const f = fireflyFloor(); await dlg.say(pick(Z.greteFf).replace('{n}', String(f)).replace('{name}', floorDef(f).name[lang()])); continue; }
-    const c = knows && c0 === 4 ? 3 : c0; // 떠나기는 늘 맨 아래
-    if (c === 3 || c < 0) break;
+    const Y = X249[lang()];
+    // 249차: 총 · 은 탄환 · 삶은 계란을 하나씩 묻던 것을 앞치마 가게 하나로 — 수량을 골라 한꺼번에 (다른 가게의 사기 창과 같다)
+    const c = await dlg.choose([L.greteListen, Y.greteShop, ...(knows ? [Z.greteFfAsk] : []), L.greteBye]);
     if (c === 0) { await dlg.say(stories[story++ % stories.length]); continue; }
-    if (c === 1 && owned()) { await dlg.say(L.greteOwned); continue; }
-    const it = c === 1 ? gun : shells;
-    await dlg.say(c === 1 ? L.gretePitchGun : L.gretePitchShells);
-    const ok = await dlg.choose([L.greteBuyYes.replace('{n}', priceText(it.price, true)), L.greteBuyNo]);
-    if (ok !== 0) continue;
-    if (h.notes < it.price) { await dlg.say(L.gretePoor); continue; }
-    h.notes -= it.price;
-    ecoLog('spend', 'shop', it.price, true);
-    addToBag(it);
-    save(state); renderHud(); renderQuick(); renderAmmo();
-    await dlg.say(c === 1 ? L.greteSoldGun : L.greteSoldShells);
+    if (c === 1) { await dlg.say(pick(Y.greteShopGo)); endTalk(); openGreteStore(); return; }
+    if (knows && c === 2) { const f = fireflyFloor(); await dlg.say(pick(Z.greteFf).replace('{n}', String(f)).replace('{name}', floorDef(f).name[lang()])); continue; }
+    break;
   }
   await dlg.say(one([...L.greteFarewell, ...GX.greteFarewell]));
   endTalk();
+}
+/** 249차 그레테의 앞치마 가게 — 수량을 골라 한꺼번에 산다 (대왕의 사냥총은 하나뿐 · 은 탄환은 낱발 · 삶은 계란).
+ *  맨 위 한 줄은 그레테의 속삭임 — 사고 나면 그 물건에 맞는 한마디로 바뀐다 (값 · 개수는 아래 알림에 한 번만) */
+function openGreteStore() {
+  closeMenus();
+  document.querySelector('.store-panel')?.remove();
+  const L = t(), h = hellState(), Y = X249[lang()], E8 = X198[lang()], G = X212[lang()];
+  const el = document.createElement('div');
+  el.className = 'store-panel shop-menu';
+  el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><p class="store-line"></p><div class="menu-list"></div>`;
+  el.querySelector('.menu-head b')!.textContent = L.greteName;
+  const lineEl = el.querySelector('.store-line') as HTMLElement;
+  (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => el.remove();
+  const list = el.querySelector('.menu-list')!;
+  const owned = () => buyMax(itemByKey('gkrifle')) <= 0;
+  lineEl.textContent = pick([...Y.greteShopLine, L.gretePitchShells, ...(owned() ? [] : [L.gretePitchGun]), E8.gretePitchEgg, ...G.gretePitchEgg]);
+  const draw = () => {
+    list.innerHTML = '';
+    const stock = ['gkshells', 'boiledegg', ...(owned() ? [] : ['gkrifle'])].map((k) => itemByKey(k)).filter(Boolean);
+    buyBoard(list, stock.map((it) => ({ it, price: it.price, label: priceText(it.price, true), deco: (r: HTMLButtonElement) => ownTag(r, it) })), true, () => h.notes, (picks) => {
+      const r = buyCommit(picks, true);
+      if (!r.n) { lineEl.textContent = L.gretePoor; draw(); return; }
+      renderAmmo(); renderHud();
+      toast(r.msg, 'good');
+      const got = (k: string) => picks.find((p) => p.it.key === k)?.n ?? 0;
+      const gunN = got('gkrifle'), shN = got('gkshells'), egN = got('boiledegg');
+      lineEl.textContent = picks.length > 1 ? pick(Y.greteSoldMix) : gunN ? L.greteSoldGun : shN ? pick(Y.greteSoldShells).replace('{n}', String(shN)) : egN >= 5 ? pick(G.greteSoldEggMany).replace('{n}', String(egN)) : pick([...E8.greteSoldEgg, ...G.greteSoldEgg]);
+      draw();
+    });
+  };
+  draw();
+  panelAt(el);
 }
 /** 59차 7층 열쇠 노인 클라비스: 감옥문 열쇠(싸다 · 문 하나에 하나) · 잠긴 쇠상자를 열어 준다 · 섬 이야기 */
 const CLAVIS_BOX = 300;
@@ -5596,13 +5605,15 @@ let pendingAway: (net.AwayQ & { zone: string; at: number; p0?: [number, number] 
 function applyAwayQ() {
   const q = pendingAway;
   if (!q) return;
-  if (!world || world.zone.id !== q.zone || Date.now() - q.at > 60_000) { pendingAway = null; return; }
+  if (!world || world.zone.id !== q.zone || (!q.dn && Date.now() - q.at > 60_000)) { pendingAway = null; return; } // 249차: 쓰러진 장부는 버리지 않는다 (대화 · 로딩이 끝나기를 기다린다)
   if (logoShield || scene !== 'world' || busy || dlg.isOpen) { setTimeout(applyAwayQ, 500); return; }
   pendingAway = null;
   // 242차: 자동 사냥 몸이 악마를 쫓아 움직였으면 그 자리에서 다시 시작한다 (장부를 받은 뒤 내가 이미 걸어갔으면 그대로)
   const xy = Array.isArray(q.xy) && q.xy.length === 2 ? q.xy : null, p = world.playerXY();
   if (xy && q.p0 && Math.hypot(p.x - q.p0[0], p.y - q.p0[1]) < 1.5 && world.awayRelocate(Number(xy[0]), Number(xy[1]))) net.sendPosNow();
-  awayToast(world.awayQueueIn(q.l, q.pk, q.rw));
+  const ar = world.awayQueueIn(q.l, q.pk, q.rw);
+  if (q.dn && !ar.died && !world.isDead) { ar.died = true; world.awayFall(); } // 249차: 서버에서 이 몸이 쓰러졌다 (남의 화면에도 쓰러져 있었다) — 회복품 셈이 조금 달라도 그 자리에서 쓰러진다 (떨군 것은 그 자리 · 10분 뒤 황혼에게)
+  awayToast(ar);
 }
 /** 213차: 같은 방의 파티원이 14층 배급 창에 반쪽빵을 돌려주었다 — 나에게도 사다리가 내려온다 (그 사람과 같은 때 닫힌다 · 길어야 5분) */
 function rationFromParty(until: number, name: string) {
@@ -8214,10 +8225,18 @@ async function ywDropIn() {
 /** 55차: 황혼에게 떨군 물건 찾기 — 하나씩 또는 한꺼번에, 원가의 30% */
 async function hlostTalk() {
   const L = t();
+  // 249차: 떨군 것이 아직 쓰러진 자리에 있으면 먼저 그 말 (예전엔 '거둬 둔 거 없어요'만 해서 황혼에게 돌아오지 않은 줄 알았다 — 우리로 오는 건 10분 뒤)
+  let told = false;
+  const fl = inHell() ? world?.deathLeft() : null;
+  if (fl) {
+    const Y = X249[lang()], min = (s: number) => String(Math.max(1, Math.ceil(s / 60)));
+    for (const d of fl.items.slice(0, 2)) { const it = itemByKey(d.key); if (!it) continue; await dlg.say(pick(Y.hlostFloor).replace('{item}', it.name[lang()] + (d.n > 1 ? ` ×${d.n}` : '')).replace('{m}', min(d.s))); told = true; }
+    if (fl.notes > 0) { await dlg.say(pick(Y.hlostFloorNotes).replace('{n}', Math.floor(fl.notes).toLocaleString('en-US')).replace('{m}', min(fl.s))); told = true; }
+  }
   for (;;) {
     const h = state.hlost ?? {};
     const keys = Object.keys(h).filter((k) => h[k] > 0 && itemByKey(k));
-    if (!keys.length) { await dlg.say(pick(L.hlostNone)); return; }
+    if (!keys.length) { if (!told) await dlg.say(pick(L.hlostNone)); return; }
     const notes = () => hellState().notes;
     const all = keys.reduce((a, k) => a + hlostFee(itemByKey(k)) * h[k], 0);
     await dlg.say(pick(L.hlostShow).replace('{n}', String(hlostCount())));
@@ -9451,8 +9470,12 @@ setInterval(() => {
   if (++illTickN >= 60) { illTickN = 0; illCheck(); if (state.look && monthsBetween(state.bankMon ?? monthKey(), monthKey()) > 0) bankMonthTick(); } // 156차(3): 1분마다 — 드문 병사 · 156차(4) 달이 바뀌면 이자와 세금 (은행에 가지 않아도)
   // 154차: 막대가 다 잠기면 죽는다 — 이유는 마지막으로 잠근 것 (아사 · 탈수사 · 피로사)
   if (capFrac() <= 0.001 && world && scene === 'world' && !world.isDead && (realm() === 'real' || realm() === 'hell')) {
-    const why: DeathWhy = lockCause === 'f' ? 'fatigue' : lockCause === 'd' ? 'thirst' : 'starve';
-    deathWhy = (state.hunger ?? 0) + (state.thirst ?? 0) + fatLock() > 0 ? why : 'starve';
+    // 249차: 이유는 막대를 가장 많이 잠근 것 (예전엔 마지막으로 거른 끼니라 — 다쳐서 막대가 다 잠겨도 '탈수사'로 떴다)
+    const sk = Math.min(0.85, sickLock() + injLock()), injShare = sickLock() + injLock() > 0 ? sk * (injLock() / (sickLock() + injLock())) : 0;
+    const parts: [DeathWhy, number][] = [['fatigue', fatLock()], ['thirst', hungerOn() ? state.thirst ?? 0 : 0], ['starve', hungerOn() ? state.hunger ?? 0 : 0], ['wound', injShare], ['ill', sk - injShare]];
+    const top = parts.filter((x) => x[1] > 1e-6).sort((a, b) => b[1] - a[1] || (a[0] === (lockCause === 'f' ? 'fatigue' : lockCause === 'd' ? 'thirst' : 'starve') ? -1 : 1))[0];
+    if (top?.[0] === 'ill') illWhy = null; // 쇠약으로 잠긴 막대 — 어떤 병인지는 따로 세지 않는다
+    deathWhy = top ? top[0] : 'starve';
     world.starve();
   }
   tempTick(); // 153차 기온
@@ -10801,10 +10824,13 @@ type ShopTab = ItemCat | 'sell' | 'feather'; // 173차 깃털 상품
 /** 44차: 팔 수 있는 수 = 가방의 수 − 몸에 걸친 수 (우주새·유황새 계산대에서도 — 걸친 것까지 세어 '×2'로 보이던 것) */
 /** 234차: 길게 눌러 잠근 물건 */
 /** 247차: 예전 잠금(물건 통째)을 개수로 옮긴다 — 그때 가진 것 전부를 잠근 것으로 */
+/** 249차: 겹쳐 쌓이는 물건(소비품 · 재료 · 화살 · 탄 · 무게로 세는 것)은 종류째 잠근다 — 다 쓰고 다시 생겨도 잠긴 채, 팔기 · 맡기기 · 보내기에서 하나도 빠지지 않는다.
+ *  예전엔 잠근 개수만큼만 잠겨 새로 생긴 몫은 가게에 팔렸다 (칸에는 자물쇠가 그대로 보였다). 장비는 247차처럼 누른 칸 · 그 개수만 */
+function kindLock(it: ItemDef | null | undefined) { return !!it && (isAmmo(it) || !!it.unit || !isGearItem(it)); }
 function lockMigrate() {
   if (!state.locks) return;
   const n = (state.lockN ??= {});
-  for (const k of Object.keys(state.locks)) { const it = itemByKey(k); n[k] = isAmmo(it) || it?.unit ? 1e9 : Math.max(1, state.bag?.[k] ?? 1); for (const [sl, v] of Object.entries(state.equip ?? {})) if (v === k) (state.lockSlot ??= {})[sl] = 1; }
+  for (const k of Object.keys(state.locks)) { const it = itemByKey(k); n[k] = kindLock(it) ? 1e9 : Math.max(1, state.bag?.[k] ?? 1); for (const [sl, v] of Object.entries(state.equip ?? {})) if (v === k) (state.lockSlot ??= {})[sl] = 1; }
   delete state.locks;
 }
 /** 착용 칸 중 잠근 칸에 걸린 그 물건 수 */
@@ -10812,9 +10838,9 @@ function lockedWorn(k: string) { const ls = state.lockSlot ?? {}; return Object.
 /** 가방(착용하지 않은 몫)에서 잠근 수 */
 function lockedStack(k: string) { lockMigrate(); return Math.max(0, Math.min((state.bag?.[k] ?? 0) - wornN(k), (state.lockN?.[k] ?? 0) - lockedWorn(k))); }
 /** 234차 · 247차: 잠금 때문에 팔 · 맡길 · 보낼 몫이 하나도 없다 (화살 · 탄 · 무게로 세는 것은 통째로 잠근다) */
-const isLocked = (k: string) => { lockMigrate(); const it = itemByKey(k); if (isAmmo(it) || it?.unit) return (state.lockN?.[k] ?? 0) > 0; const free = (state.bag?.[k] ?? 0) - wornN(k); return free > 0 ? lockedStack(k) >= free : lockedWorn(k) > 0; };
+const isLocked = (k: string) => { lockMigrate(); const it = itemByKey(k); if (kindLock(it)) return (state.lockN?.[k] ?? 0) > 0; const free = (state.bag?.[k] ?? 0) - wornN(k); return free > 0 ? lockedStack(k) >= free : lockedWorn(k) > 0; };
 /** 가방 칸 하나가 잠겼나 (착용 칸은 그 칸만) */
-function cellLocked(c: { k: string; it: ItemDef; slot?: string; ammo?: boolean }) { lockMigrate(); if (c.slot && c.slot !== 'ammo') return !!state.lockSlot?.[c.slot] && state.equip?.[c.slot as keyof typeof state.equip] === c.k; if (c.ammo || isAmmo(c.it) || c.it.unit) return (state.lockN?.[c.k] ?? 0) > 0; return lockedStack(c.k) > 0; }
+function cellLocked(c: { k: string; it: ItemDef; slot?: string; ammo?: boolean }) { lockMigrate(); if (c.slot && c.slot !== 'ammo') return !!state.lockSlot?.[c.slot] && state.equip?.[c.slot as keyof typeof state.equip] === c.k; if (c.ammo || kindLock(c.it)) return (state.lockN?.[c.k] ?? 0) > 0; return lockedStack(c.k) > 0; }
 const BAG_LOCK_MS = 650;
 /** 234차 PC: 사기 · 팔기의 수량 숫자를 누르면 그 자리에서 직접 적는다 (Enter · 칸 밖을 누르면 정하고 · Esc는 그대로) */
 const finePointer = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -10841,7 +10867,7 @@ function bagLockToggle(c: { k: string; it: ItemDef; n: number; slot?: string; am
   const it = c.it, Y = X234[lang()], k = it.key, nm = isAmmo(it) ? ammoPlain(it) : it.name[lang()], ln = (state.lockN ??= {});
   const was = cellLocked(c);
   if (c.slot && c.slot !== 'ammo') { const ls = (state.lockSlot ??= {}); if (was) { delete ls[c.slot]; ln[k] = Math.max(0, (ln[k] ?? 0) - 1); } else { ls[c.slot] = 1; ln[k] = (ln[k] ?? 0) + 1; } if (!Object.keys(ls).length) delete state.lockSlot; }
-  else if (c.ammo || isAmmo(it) || it.unit) { if (was) delete ln[k]; else ln[k] = 1e9; }
+  else if (c.ammo || kindLock(it)) { if (was) delete ln[k]; else ln[k] = 1e9; } // 249차: 소비품 · 재료도 종류째
   else { const st = lockedStack(k); if (was) ln[k] = Math.max(0, (ln[k] ?? 0) - st); else ln[k] = lockedWorn(k) + Math.max(1, c.n); }
   if (!ln[k]) delete ln[k];
   if (!Object.keys(ln).length) delete state.lockN;
@@ -11451,7 +11477,7 @@ function sellBoard(list: Element, hell: boolean, after: (msg: string) => void) {
   paint(); // 219차: '착용 중인 장비는 벗어야 팔 수 있어요' 줄은 걷었다 (입은 것은 팔 수 있는 수에서 이미 빠진다)
 }
 /** 220차: 한 번에 살 수 있는 수 (하나만 가질 수 있는 것 · 장비 9 · 낙인 탄 999 · 나머지 99) */
-function buyMax(it: ItemDef) { return it.one ? ((state.bag?.[it.key] ?? 0) >= 1 ? 0 : 1) : it.now ? 1 : it.rnd ? 999 : (it.cat === 'weapon' || it.cat === 'armor') && !isAmmo(it) ? 9 : 99; }
+function buyMax(it: ItemDef) { if (it.key === 'gkrifle') return (state.bag?.gkrifle ?? 0) > 0 || Object.values(state.equip ?? {}).includes('gkrifle') ? 0 : 1; /* 249차: 대왕의 사냥총은 하나뿐 */ return it.one ? ((state.bag?.[it.key] ?? 0) >= 1 ? 0 : 1) : it.now ? 1 : it.rnd ? 999 : (it.cat === 'weapon' || it.cat === 'armor') && !isAmmo(it) ? 9 : 99; }
 type BuyPick = { it: ItemDef; n: number; price: number };
 /**
  * 220차 사기 창 — 팔기 창(219차)과 같은 모양: 맨 위 한 줄 왼쪽 '전체' · 오른쪽 '선택한 것 사기' (그 왼쪽 '총 N개 물품' · 아래 작게 낼 값)
@@ -21185,7 +21211,7 @@ initSocial({
   cur: () => inHell()
     ? { label: t().notesLabel, get: () => hellState().notes, add: (n) => { hellState().notes = Math.max(0, hellState().notes + n); updateHud(); }, fmt: (n) => priceText(n, true), unit: 1, int: true }
     : { label: t().wallet, get: () => state.wallet ?? 0, add: (n) => { state.wallet = Math.max(0, (state.wallet ?? 0) + n); updateHud(); }, fmt: (n) => moneyText(n), unit: wonRate(), int: false }, // 170차: 거래 입력칸은 보이는 단위로
-  bag: () => { const eq = new Set(Object.values(state.equip ?? {})); return [...Object.entries(state.bag ?? {}).filter(([k, n]) => n > 0 && !(eq.has(k) && n <= 1) && !itemByKey(k)?.one && tradable(k)).map(([k, n]) => ({ key: k, n: eq.has(k) ? n - 1 : n, name: itemByKey(k)?.name[lang()] ?? k })).filter((x) => x.n > 0 && !!itemByKey(x.key)), ...fgBag()]; },
+  bag: () => { const eq = new Set(Object.values(state.equip ?? {})); return [...Object.entries(state.bag ?? {}).filter(([k, n]) => n > 0 && !(eq.has(k) && n <= 1) && !itemByKey(k)?.one && tradable(k)).map(([k, n]) => ({ key: k, n: n - wornN(k) - lockedStack(k), name: itemByKey(k)?.name[lang()] ?? k })).filter((x) => x.n > 0 && !!itemByKey(x.key)), ...fgBag()]; }, // 249차: 낀 수 · 잠근 개수는 거래에 내놓지 않는다
   verify: async (peer, sig, give) => { save(state); await net.pushSave(state, true); return net.tradeCheck(peer, sig, give); }, // 78차 서버 검증
   // 177차 깃털 상품 ('fg:lift' 등): 서버 장부가 두 사람 몫을 한 번에 옮긴다 — 여기 take · give는 장부를 다시 읽기만
   fgSettle: (peer, sig, give, get) => fTrade(peer, sig, give, get),

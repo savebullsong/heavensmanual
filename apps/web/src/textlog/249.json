@@ -1,0 +1,266 @@
+{
+ "game": "Heaven's Manual",
+ "round": 249,
+ "made": "2026-12-20T10:02:16.314Z",
+ "counts": {
+  "added": 22,
+  "changed": 0,
+  "removed": 0
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i154.ts:X154.why.wound",
+   "kind": "added",
+   "ko": "당신은 상처가 깊어 쓰러졌습니다.",
+   "th": "คุณล้มลงเพราะบาดแผลสาหัส",
+   "en": "You collapsed from your wounds.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.greteShop",
+   "kind": "added",
+   "ko": "앞치마 주머니를 들여다본다",
+   "th": "แอบดูกระเป๋าผ้ากันเปื้อน",
+   "en": "Peek into her apron pocket",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.greteShopGo[0]",
+   "kind": "added",
+   "ko": "(앞치마 자락을 살짝 들추며) 빨리 골라요. 대왕님 하품은 사 초예요.",
+   "th": "(เลิกชายผ้ากันเปื้อนขึ้นนิดหนึ่ง) เลือกเร็ว ๆ นะ ท่านราชาหาวแค่สี่วินาที",
+   "en": "(lifting the hem of her apron) Quickly. His Majesty’s yawn lasts four seconds.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.greteShopGo[1]",
+   "kind": "added",
+   "ko": "(속삭임) 몇 개든 괜찮아요. 세는 건 제가 해요. 대왕님은 셋 넘으면 못 세세요.",
+   "th": "(กระซิบ) เอากี่อันก็ได้ ฉันนับให้เอง ท่านราชานับเกินสามไม่เป็น",
+   "en": "(whisper) Take as many as you like. I’ll do the counting. He can’t count past three.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.greteShopGo[2]",
+   "kind": "added",
+   "ko": "(속삭임) 안쪽 주머니부터 봐요. 바깥쪽엔 대왕님 발톱 부스러기밖에 없어요.",
+   "th": "(กระซิบ) ดูกระเป๋าด้านในก่อน ด้านนอกมีแต่เศษเล็บของท่านราชา",
+   "en": "(whisper) Inner pocket first. The outer one is only his toenail clippings.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.greteShopGo[3]",
+   "kind": "added",
+   "ko": "(주위를 살피고) 지금이에요. 대왕님이 수염을 꼬기 시작했어요. 그거 한참 걸려요.",
+   "th": "(เหลียวมองรอบ ๆ) ตอนนี้แหละ ท่านราชาเริ่มบิดเครามาแล้ว อันนั้นนานเลย",
+   "en": "(glancing around) Now. He’s started twirling his beard. That takes a while.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.greteShopLine[0]",
+   "kind": "added",
+   "ko": "은 탄환은 앞치마 안쪽, 계란은 바깥쪽. 헷갈리면 계란을 쏘게 돼요.",
+   "th": "กระสุนเงินอยู่ด้านใน ไข่อยู่ด้านนอก สลับกันเมื่อไหร่จะได้ยิงไข่แทน",
+   "en": "Silver rounds in the inner pocket, eggs in the outer. Mix them up and you’ll be shooting eggs.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.greteShopLine[1]",
+   "kind": "added",
+   "ko": "탄환 은은 제 귀걸이를 녹인 거예요. 귀걸이는 원래 두 쌍이었어요.",
+   "th": "เงินของกระสุนหลอมมาจากต่างหูของฉัน เมื่อก่อนมีสองคู่",
+   "en": "The silver came from my earrings. I had two pairs, once.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.greteShopLine[2]",
+   "kind": "added",
+   "ko": "계란은 아침마다 삶아요. 대왕님 아침상에서 하나씩 빼 두는 거예요. 아직 안 들켰어요.",
+   "th": "ไข่ฉันต้มทุกเช้า แอบหยิบจากถาดอาหารเช้าของท่านราชาวันละฟอง ยังไม่โดนจับได้",
+   "en": "I boil the eggs every morning — one slipped off his breakfast tray each time. Not caught yet.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.greteShopLine[3]",
+   "kind": "added",
+   "ko": "많이 사 가도 돼요. 주머니가 가벼우면 도망칠 때 덜 무거워요. 언젠가요.",
+   "th": "ซื้อไปเยอะ ๆ ก็ได้ กระเป๋าเบาวิ่งหนีง่าย สักวันหนึ่งน่ะ",
+   "en": "Buy as much as you like. A lighter pocket is easier to run with. Someday.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.greteShopLine[4]",
+   "kind": "added",
+   "ko": "값은 깎아 줄 수 없어요. 노전은 제가 아니라 대왕님 금고 밑바닥에 숨겨요.",
+   "th": "ลดราคาให้ไม่ได้นะ เงินไม่ได้เข้ากระเป๋าฉัน ฉันซ่อนไว้ใต้หีบเหล็กของท่านราชา",
+   "en": "I can’t lower the price. The obols don’t go to me — I hide them under his strongbox.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.greteSoldShells[0]",
+   "kind": "added",
+   "ko": "{n}발이에요. 한 발쯤은 아껴 둬요. 제가 여기서 나가는 날, 축포로요.",
+   "th": "{n} นัด เก็บไว้สักนัดนะ ไว้ยิงฉลองวันที่ฉันได้ออกไปจากที่นี่",
+   "en": "{n} rounds. Save one. For the day I walk out of here — a salute.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.greteSoldShells[1]",
+   "kind": "added",
+   "ko": "{n}발. 은은 거짓말을 못 해요. 맞으면 맞은 거예요.",
+   "th": "{n} นัด เงินโกหกไม่เป็น โดนก็คือโดน",
+   "en": "{n} rounds. Silver can’t lie. If it hits, it hits.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.greteSoldShells[2]",
+   "kind": "added",
+   "ko": "{n}발, 앞치마 안쪽이 그만큼 가벼워졌어요. 귀걸이 한 짝 값이에요.",
+   "th": "{n} นัด กระเป๋าด้านในเบาลงเท่านั้นแหละ ราคาประมาณต่างหูข้างหนึ่ง",
+   "en": "{n} rounds. My inner pocket is that much lighter. About one earring’s worth.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.greteSoldMix[0]",
+   "kind": "added",
+   "ko": "다 챙겼어요? 주머니가 가벼워지니까 저도 조금 가벼워요.",
+   "th": "ได้ครบแล้วใช่ไหม กระเป๋าเบาลง ฉันก็รู้สึกเบาขึ้นนิดหนึ่ง",
+   "en": "Got everything? My pockets are lighter, so I feel a little lighter too.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.greteSoldMix[1]",
+   "kind": "added",
+   "ko": "쉿, 봉지는 겉옷 안에 넣어요. 바스락 소리는 대왕님 귀에 천둥이에요.",
+   "th": "ชู่ว์ ซุกถุงไว้ในเสื้อนะ เสียงกรอบแกรบเข้าหูท่านราชาดังเหมือนฟ้าผ่า",
+   "en": "Shh — tuck the bag inside your coat. A rustle is thunder to his ears.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.greteSoldMix[2]",
+   "kind": "added",
+   "ko": "고마워요. 오늘 밤엔 굴뚝이 아니라 부엌에서 잘 수 있을지도 몰라요.",
+   "th": "ขอบคุณนะ คืนนี้ฉันอาจได้นอนในครัวแทนในปล่องไฟ",
+   "en": "Thank you. Maybe tonight I’ll sleep in the kitchen instead of the chimney.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.hlostFloor[0]",
+   "kind": "added",
+   "ko": "{item}, 아직 쓰러진 자리에 있어요. {m}분 안에 아무도 안 주우면 그때 제가 거둬 둘게요.",
+   "th": "{item} ยังอยู่ตรงที่คุณล้ม ถ้าภายใน {m} นาทีไม่มีใครเก็บ ฉันจะเก็บมาไว้ให้",
+   "en": "{item} is still where you fell. If nobody picks it up within {m} min, I’ll take it in then.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.hlostFloor[1]",
+   "kind": "added",
+   "ko": "그건 아직 바닥에 있어요. {item}. 지금 가면 공짜예요. {m}분 지나면 제 우리로 오고요.",
+   "th": "ของชิ้นนั้นยังอยู่บนพื้น — {item} ไปตอนนี้ไม่เสียเงิน อีก {m} นาทีมันจะมาอยู่ในกรงของฉัน",
+   "en": "That one’s still on the ground — {item}. Free if you go now. In {m} min it comes to my cage.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.hlostFloor[2]",
+   "kind": "added",
+   "ko": "{item} 말이에요? 아직 제 손에 안 들어왔어요. 쓰러진 자리를 먼저 보세요. {m}분은 기다려 줄게요.",
+   "th": "{item} เหรอ ยังไม่ถึงมือฉันเลย ไปดูตรงที่ล้มก่อนนะ ฉันรอได้ {m} นาที",
+   "en": "{item}? Not in my hands yet. Check where you fell first. I’ll wait {m} min.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.hlostFloorNotes[0]",
+   "kind": "added",
+   "ko": "떨군 노전 {n}닢도 아직 그 자리에 있어요. 노전은 제가 안 거둬요. 먼저 줍는 사람 거예요.",
+   "th": "โอบอล {n} ที่ทำหล่นก็ยังอยู่ตรงนั้น ฉันไม่เก็บโอบอลนะ ใครเก็บก่อนก็ของคนนั้น",
+   "en": "Your {n} obols are still lying there too. I don’t collect obols — they belong to whoever picks them up first.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i249.ts:X249.hlostFloorNotes[1]",
+   "kind": "added",
+   "ko": "노전 {n}닢이 바닥에서 반짝이고 있을 거예요. 서둘러요. 지옥에선 반짝이는 게 오래 안 가요.",
+   "th": "โอบอล {n} คงกำลังวาววับอยู่บนพื้น รีบไปเถอะ ในนรกของวาว ๆ อยู่ได้ไม่นาน",
+   "en": "{n} obols will be glinting on the ground. Hurry. Nothing glints for long in hell.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": []
+}

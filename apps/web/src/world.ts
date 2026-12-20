@@ -445,7 +445,7 @@ const SOULRUN = new Map<number, SoulRun>();
 export function soulRunOf(floor: number) { return SOULRUN.get(floor) ?? null; }
 /** 목격자: 계단 대기소에서 이만큼(칸) 안에 들어선 사람 */
 const SOUL_WITNESS = 16;
-export interface NetPos { /** 248차 일기장 · 가게로 빠져나갔다 (남의 화면에서 몸이 남지 않게) */ tp?: 1; /** 247차 권속 최대 체력 · 막는 몫(248차: 한 대에서 빼는 값) · 248차 권속 AC */ fmh?: number; fdr?: number; fac?: number; /** 241차 자동 회복 설정 */ ah?: [number, number, number]; /** 242차 후속: 서버가 굴리는 자동 사냥 몸 — 위험한 땅을 피하는 길로 그린다 */ hz?: 1; x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; /** 214차 춤추는 중 (안무의 씨앗) — 남의 화면에서도 같은 춤 */ dn?: number; /** 186차 엘리베이터 이용권: 승강기 자리 [i, j, 단계(0 내려옴 · 1 기다림 · 2 탐 · 3 그냥 감 · 4 내림)] — 남의 화면에도 승강기가 보인다 */ lf?: [number, number, number]; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 213차 공격 필드(건물 밖 · 안전한 곳 밖)에 서 있다 — 망이 끊기면 서버가 몸을 2분 남긴다 */ fz?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) */ st?: 'sit' | 'lotus' | 'doze'; /** 174차 곁의 깃털 용병 [종류 0·1·2, x, y(반 칸), 방향, 체력 %, 쓰러짐 1, 휘두른 수 %100] · 이름 */ /** 183차: 서버 괴물이 권속도 노린다 — 이 기기가 권속 맞음('mx' f)을 안다 (옛 기기에 권속 맞음이 주인 맞음으로 가지 않게) */ fa?: 1; mc?: [number, number, number, number, number, number, number, number?, number?, number?]; /* 231차 [7] 쏜 곳 x · [8] y · [9] 1 = 불화살 (활 권속의 화살이 남의 화면에도) */ mn?: string; /** 231차 권속이 화살이 떨어져 주먹으로 싸운다 */ mfs?: 1; /** 221차: 담요 · 망토를 덮고 쉰다 [천 색, 누웠다(현실 노숙) 1, 신문지 1] — 남의 화면에도 그 담요 더미로 */ cp?: [number, number, number] }
+export interface NetPos { /** 248차 일기장 · 가게로 빠져나갔다 (남의 화면에서 몸이 남지 않게) */ tp?: 1; /** 247차 권속 최대 체력 · 막는 몫(248차: 한 대에서 빼는 값) · 248차 권속 AC */ fmh?: number; fdr?: number; fac?: number; /** 249차 내 몸의 AC · 영격의 피해 감소(비율) · 장비의 막기 · 악마의 치명타 확률(%) — 끊긴 몸을 서버가 같은 셈으로 */ pac?: number; pdp?: number; pdr?: number; pcr?: number; /** 241차 자동 회복 설정 */ ah?: [number, number, number]; /** 242차 후속: 서버가 굴리는 자동 사냥 몸 — 위험한 땅을 피하는 길로 그린다 */ hz?: 1; x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; /** 214차 춤추는 중 (안무의 씨앗) — 남의 화면에서도 같은 춤 */ dn?: number; /** 186차 엘리베이터 이용권: 승강기 자리 [i, j, 단계(0 내려옴 · 1 기다림 · 2 탐 · 3 그냥 감 · 4 내림)] — 남의 화면에도 승강기가 보인다 */ lf?: [number, number, number]; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 213차 공격 필드(건물 밖 · 안전한 곳 밖)에 서 있다 — 망이 끊기면 서버가 몸을 2분 남긴다 */ fz?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) */ st?: 'sit' | 'lotus' | 'doze'; /** 174차 곁의 깃털 용병 [종류 0·1·2, x, y(반 칸), 방향, 체력 %, 쓰러짐 1, 휘두른 수 %100] · 이름 */ /** 183차: 서버 괴물이 권속도 노린다 — 이 기기가 권속 맞음('mx' f)을 안다 (옛 기기에 권속 맞음이 주인 맞음으로 가지 않게) */ fa?: 1; mc?: [number, number, number, number, number, number, number, number?, number?, number?]; /* 231차 [7] 쏜 곳 x · [8] y · [9] 1 = 불화살 (활 권속의 화살이 남의 화면에도) */ mn?: string; /** 231차 권속이 화살이 떨어져 주먹으로 싸운다 */ mfs?: 1; /** 221차: 담요 · 망토를 덮고 쉰다 [천 색, 누웠다(현실 노숙) 1, 신문지 1] — 남의 화면에도 그 담요 더미로 */ cp?: [number, number, number] }
 interface Walker {
   /** 183차 어그로: 적마다 쌓인 위협 · 다시 셀 때까지 (hell.ts AGGRO — 서버 HellSim과 같은 규칙) */
   thr?: Map<Walker, number>; thrT?: number;
@@ -845,7 +845,7 @@ interface Car {
   /** 89차 시내 택시: 차 모델 · 택시인가 · 멈춰 선 남은 시간 · 내가 불러 세운 차 */
   model?: string; cab?: boolean; stopT?: number; hail?: boolean;
 }
-interface Coin { /** 181차 이 더미를 만든 판의 기여자들 (파티 나눔: 기여 없는 곁의 파티원은 1할) */ cb?: string[]; x: number; y: number; amount: number; sprite: Graphics; fromVictim: boolean; life: number; notes?: boolean; claimed?: boolean; sid?: number; taking?: boolean; pid?: number; owner?: string; until?: number; tag?: Text; takeT?: number; srv?: boolean; /** 80차: 경비병이 잡은 습격 괴물의 더미 — 아무나 줍고, 이 때까지 아무도 안 주우면 마을 사람이 가져간다 */ npcAt?: number; npcBy?: Walker }
+interface Coin { /** 249차 내가 쓰러지며 떨군 노전 (황혼이 알려 준다) */ dd?: 1; /** 181차 이 더미를 만든 판의 기여자들 (파티 나눔: 기여 없는 곁의 파티원은 1할) */ cb?: string[]; x: number; y: number; amount: number; sprite: Graphics; fromVictim: boolean; life: number; notes?: boolean; claimed?: boolean; sid?: number; taking?: boolean; pid?: number; owner?: string; until?: number; tag?: Text; takeT?: number; srv?: boolean; /** 80차: 경비병이 잡은 습격 괴물의 더미 — 아무나 줍고, 이 때까지 아무도 안 주우면 마을 사람이 가져간다 */ npcAt?: number; npcBy?: Walker }
 /** 69차 나눔 더미: 쓰러진 괴물 둘레에 기여한 사람마다 떨어지는 몫 (o = 주인 아이디 · c 돈 / i 물건 · n 노전이면 1) */
 interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?: number; i?: string; /** 130차: 층주 · 필드 보스의 몫 (잠금 열쇠 · 그 판의 번호) — 이번 주기에 다른 판(채널)의 같은 보스 몫을 받은 이는 줍지 못한다 */ b?: string; k?: string; /** 79차: 방장이 서버에 적어 둔 더미 (주운 사람은 서버에 적힌 만큼 한 번만 받는다) */ s?: 1; /** 80차: 주인 없는 더미 (아무나 바로) */ f?: 1; /** 144차 2-2a: 서버가 떨군 더미 (줍기는 서버에게 묻는다) */ sv?: 1; /** 170차: 도둑맞은 돈을 돌려주는 더미 — 주인만 */ r?: 1 }
 /** 144차 2-2a: 서버가 몹을 알릴 때의 이름 (net.ts SRV와 같다) */
@@ -12927,10 +12927,16 @@ export class WorldScene {
     if (!moving) { const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), Math.floor(l.x), Math.floor(l.y)); if (path) w.path = path; else { l.claimer = undefined; w.claimT = undefined; return false; } }
     return true;
   }
+  /** 249차: 내가 쓰러지며 떨군 것 중 아직 바닥에 있는 것 — 물건(남은 초) · 노전 (황혼이 '아직 거기 있다'고 알려 준다) */
+  deathLeft(): { items: { key: string; n: number; s: number }[]; notes: number; s: number } {
+    const items = this.loots.filter((l) => l.death && !l.gone && l.life > 0).map((l) => ({ key: l.key, n: l.n ?? 1, s: l.life }));
+    const cs = this.coins.filter((c) => c.dd && c.life > 0 && !c.taking);
+    return { items, notes: cs.reduce((a, c) => a + c.amount, 0), s: cs.reduce((a, c) => Math.max(a, c.life), 0) };
+  }
   /** 쓰러진 자리에 들고 있던 노전과 물건을 떨어뜨린다 (오래 남는다) */
   dropOnDeath(notes: number, item: string | null, qty = 1) {
     const p = this.player;
-    if (notes > 0) { this.dropCoin(p.x, p.y, notes, false, true); const c = this.coins[this.coins.length - 1]; c.life = 600; c.claimed = false; void this.hooks.dropShare?.(c.x, c.y, 'notes', 'notes', notes, 600).then((id) => { if (id) c.sid = id; }); } // 54차: 같은 구역 누구든 줍게
+    if (notes > 0) { this.dropCoin(p.x, p.y, notes, false, true); const c = this.coins[this.coins.length - 1]; c.life = 600; c.claimed = false; c.dd = 1; void this.hooks.dropShare?.(c.x, c.y, 'notes', 'notes', notes, 600).then((id) => { if (id) c.sid = id; }); } // 54차: 같은 구역 누구든 줍게
     if (item) { const n0 = this.loots.length; this.dropLoot(p.x + 0.5, p.y + 0.2, item, 600); const l = this.loots[n0]; if (l) { l.death = true; if (qty > 1) l.n = qty; void this.hooks.dropShare?.(l.x, l.y, 'item', item, qty, 600).then((id) => { if (id) l.sid = id; }); } else this.hooks.lostItem(item, qty); }
   }
   private updateLoot(dt: number) {
@@ -17095,6 +17101,7 @@ export class WorldScene {
       lf: this.liftS ? [this.liftS.e.i, this.liftS.e.j, LIFT_PH.indexOf(this.liftS.ph)] : undefined, // 186차
       ah: this.zone.hell ? this.hooks.autoHealNet?.() ?? undefined : undefined, // 241차: 끊긴 몸의 자동 회복 (서버가 짐작에 쓴다)
       hz: this.awayFight() ? 1 : undefined, // 242차 후속: 자리를 비운 채 싸우는 몸은 위험한 땅을 피해 쫓는다 — 남의 화면도 그 길로
+      ...(this.zone.hell && !this.zone.interior ? { pac: armorClass(this.gear.def, this.stats.agi), pdp: Math.round(this.soulDRp * 1000) / 1000, pdr: Math.round(this.gear.dr ?? 0), pcr: Math.round(foeCritChance(true) * 100) / 100 } : {}), // 249차: 끊긴 몸이 맞을 때 서버가 이 몸의 회피 · 막기 · 악마의 치명타로 굴린다 (돌아와 셈하는 것과 같게)
     };
   }
   /** 136차: 내가 마지막으로 쏜 것 (남의 화면에 화살 · 총알 · 불길을 그리게) */
@@ -19039,6 +19046,15 @@ export class WorldScene {
         if (e.t - healT >= 1000) { const hh = this.hooks.awayHeal?.(p.hp, p.maxHp) ?? 0; if (hh > 0) { p.hp = Math.min(p.maxHp, p.hp + hh); healT = e.t; r.heal++; } }
         continue;
       }
+      if ((h as { r?: number }).r === 1) { // 249차: 서버가 이 몸의 회피 · 막기 · 치명타로 이미 굴린 한 대 — 그대로 깎는다 (남의 화면에서 본 것과 같게)
+        let dmg = Math.max(0, Math.round(Number(h.dmg) || 0));
+        if (flag === 'g') dmg = Math.min(dmg, Math.max(0, p.hp - 1)); // 경비병은 죽이지 않는다
+        if (!(dmg > 0)) continue;
+        p.hp -= dmg; r.n++; r.dmg += dmg; if ((h as { c?: number }).c === 1) r.c++;
+        if (p.hp <= 0) { p.hp = 0; r.died = true; break; }
+        if (e.t - healT >= 1000) { const hh = this.hooks.awayHeal?.(p.hp, p.maxHp) ?? 0; if (hh > 0) { p.hp = Math.min(p.maxHp, p.hp + hh); healT = e.t; r.heal++; } }
+        continue;
+      }
       let dmg = this.drIn(Number(h.dmg) || 0), crit = false, grazed = false; // 217차
       if (!this.rollHits(4)) { if (flag !== 's') continue; dmg = Math.max(1, Math.round(dmg * SPLASH)); grazed = true; } // 피했다 (이 몸의 회피 그대로) · 213차 후속: 범위 공격(:s)은 피해도 스친다
       if (flag === 'g') dmg = Math.min(dmg, Math.max(0, p.hp - 1)); // 경비병은 죽이지 않는다
@@ -19052,6 +19068,13 @@ export class WorldScene {
     if (r.stolen > 0) this.float(p, `−${moneyText(r.stolen)}`, '#ff8a6a');
     if (r.died) this.die('beaten');
     return r;
+  }
+  /** 249차: 끊긴 동안 서버에서 쓰러진 몸 — 돌아와서 그 자리에서 쓰러진다 (지옥의 죽음 규칙 그대로: 노전 · 운 나쁜 장비 하나를 떨군다) */
+  awayFall() {
+    const p = this.player;
+    if (!p || this.dead) return;
+    p.hp = 0; this.hooks.hp(0, p.maxHp);
+    this.die('beaten');
   }
   /** 창을 내린 동안: 그림(requestAnimationFrame)이 멈춰 이 기기가 굴리는 적도 얼었다 — 1초마다 그만큼 세상을 움직인다 (많아야 3초씩) ·
    *  쓰러진 뒤에는 멈춘다 (돌아와서 쓰러지는 장면을 보게) */
