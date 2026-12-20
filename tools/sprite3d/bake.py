@@ -252,7 +252,7 @@ def verify(spec, key, groups, keep, names):
     global poses
     import poses_old
     old = json.load(open(f'{OUT}/{key}.json')); im = np.asarray(Image.open(f'{OUT}/{key}.png').convert('LA'))
-    keep_mod = poses; poses = poses_old
+    keep_mod = poses; poses = keep_mod if job.get('verify_cur') else poses_old   # 254차 verify_cur: 지금 자세로 맞춰 본다 (252차에 다시 구운 그림)
     try: A = frames_for(spec)
     finally: poses = keep_mod
     for nm in names:
