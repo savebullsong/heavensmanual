@@ -452,6 +452,8 @@ export interface NetPos { /** 252차 자리를 비운 몸이 서버에서 칠 �
 type Elem = 'phys' | 'gun' | 'bomb' | 'fire' | 'light';
 /** 254차: 사람의 불화살이 맞은 사람을 태우는 초당 피해 (그 한 대의 15% · 괴물은 30%) */
 const PVP_BURN = 0.15;
+/** 255차: 남의 권속이 주인의 소식에서 빠진 뒤 거두기까지 (초) — 다시 들어오는 기기의 로딩 사이 깜빡임을 막는다 */
+const RMERC_GONE = 2.5;
 interface Walker {
   /** 183차 어그로: 적마다 쌓인 위협 · 다시 셀 때까지 (hell.ts AGGRO — 서버 HellSim과 같은 규칙) */
   thr?: Map<Walker, number>; thrT?: number;
@@ -761,7 +763,7 @@ interface Walker {
   blAsk?: boolean; blAskPass?: boolean; jus?: JusCity; jusT?: number;
   /** 238차 정의의 사람들(정의 · 파리 기사): 붉은 이름을 보고 한마디 한 뒤 덤비기까지 남은 초 · 놓아준 뒤 다시 알아보기까지의 때(this.time) */
   heroWind?: number; heroCd?: number;
-  rmerc?: { rid: string; kind: MercKind; name: string; tx: number; ty: number; d: Dir; n: number; h: number; dn: boolean; dist?: number; /** 245차 따라 걷는 길 (칸 한가운데들 — 끝은 tx · ty) */ rp?: [number, number][]; /** 175차 걷는 중 · 빠르기 · 걸음 이어 가기 */ mv?: boolean; vel?: number; hold?: number; /** 231차 주먹으로 싸우는 마귀 */ fist?: boolean };
+  rmerc?: { rid: string; kind: MercKind; name: string; tx: number; ty: number; d: Dir; n: number; h: number; dn: boolean; dist?: number; /** 255차 주인의 소식에서 권속이 빠진 때 (잠깐 빠진 것에는 거두지 않는다) */ goneAt?: number; /** 245차 따라 걷는 길 (칸 한가운데들 — 끝은 tx · ty) */ rp?: [number, number][]; /** 175차 걷는 중 · 빠르기 · 걸음 이어 가기 */ mv?: boolean; vel?: number; hold?: number; /** 231차 주먹으로 싸우는 마귀 */ fist?: boolean };
   /** 173차 부활 뒤 이때(this.time)까지 맞지 않고 치지 않는다 */
   riseWard?: number;
   /** 173차 쓰러진 인형 · 짐승의 몸이 잠깐 남는다 (부활의 기적) */
@@ -11468,7 +11470,13 @@ export class WorldScene {
   /** 주인의 자리 소식에 실려 온 용병을 내 화면에 (없으면 거둔다) */
   private syncRmerc(rid: string, pos: NetPos) {
     const mc = pos.mc;
-    if (!mc || !Array.isArray(mc) || mc.length < 7 || !this.famHere) { if (this.rmercs.has(rid)) this.dropRmerc(rid); return; } // 179차: 지옥의 건물 안에서도
+    if (!mc || !Array.isArray(mc) || mc.length < 7 || !this.famHere) { // 179차: 지옥의 건물 안에서도
+      // 255차: 소식에서 권속이 빠지면 곧장 거두지 않고 잠깐(RMERC_GONE초) 그 자리에 — 다시 들어오는 기기가 로딩하는 동안 권속 없이 자리를 알려
+      //   남의 화면에서 권속이 사라졌다가 순간이동해 다시 나타나던 것 (정말 거둔 것이면 그 뒤에 사라진다 · 이 지역을 떠났으면 바로)
+      const w0 = this.rmercOf(rid);
+      if (w0) { if (!this.famHere) this.dropRmerc(rid); else w0.rmerc!.goneAt ??= this.time; }
+      return;
+    }
     const kind = MERC_KINDS[mc[0]] ?? 'gate', x = Number(mc[1]), y = Number(mc[2]);
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     let w = this.rmercOf(rid);
@@ -11483,6 +11491,7 @@ export class WorldScene {
       this.walkers.push(w); this.rmercs.set(rid, w);
     }
     const r = w.rmerc!;
+    r.goneAt = undefined; // 255차: 다시 실려 왔다
     if (Math.abs(x - r.tx) > 1e-3 || Math.abs(y - r.ty) > 1e-3) r.rp = this.rmercPath(w.x, w.y, x, y); // 245차: 곧게 가면 막힌 칸 · 위험한 칸을 지나면 길을 따라
     r.name = String(pos.mn ?? '').slice(0, 12); r.tx = x; r.ty = y; r.d = DIRS8[Number(mc[3])] ?? r.d;
     if (kind === 'magwi' && !!r.fist !== (pos.mfs === 1)) { r.fist = pos.mfs === 1; this.prioDress = true; this.dress(w, MERC_LOOK.magwi, r.fist ? null : MERC_WEAPON.magwi, r.fist ? [] : MERC_WTINT.magwi); this.prioDress = false; } // 231차: 화살이 떨어진 남의 마귀는 주먹으로
@@ -19114,7 +19123,14 @@ export class WorldScene {
   awayFamAt(x: number, y: number) {
     const f = this.mercWalker(), p = this.player;
     if (!p || !f?.merc || f.down > 0 || f.sprite.destroyed || this.dead || !Number.isFinite(x) || !Number.isFinite(y)) return;
-    if (!walkable(this.zone, Math.floor(x), Math.floor(y)) || this.terrainHz(x, y) > 0 || Math.hypot(x - p.x, y - p.y) > 14) return;
+    if (Math.hypot(x - p.x, y - p.y) > 14) return;
+    const ok = (i: number, j: number) => walkable(this.zone, i, j) && !(this.terrainHz(i + 0.5, j + 0.5) > 0);
+    if (!walkable(this.zone, Math.floor(x), Math.floor(y)) || this.terrainHz(x, y) > 0) { // 255차: 그 칸이 막혔거나 위험하면 곁(2칸 안)의 가장 가까운 안전한 칸 — 예전엔 옮기지 않아 남의 화면에서 권속이 순간이동했다
+      let best: [number, number] | null = null, bd = 9;
+      for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const i = Math.floor(x) + di, j = Math.floor(y) + dj, d = Math.hypot(i + 0.5 - x, j + 0.5 - y); if (d < bd && ok(i, j)) { bd = d; best = [i + 0.5, j + 0.5]; } }
+      if (!best) return;
+      [x, y] = best;
+    }
     f.x = x; f.y = y; f.path = []; f.target = null; f.pend = null; f.act = null; f.merc.fetch = undefined;
   }
   awaySnapSafe(): boolean {
@@ -24921,6 +24937,7 @@ export class WorldScene {
       else if (s.flee <= 0) s.flee = 6;
     }
     this.separate(dt); // 59차: 겹쳐 선 몸을 떼어 놓는다
+    for (const [rid, w] of this.rmercs) if (w.rmerc?.goneAt !== undefined && this.time - w.rmerc.goneAt > RMERC_GONE) this.dropRmerc(rid); // 255차: 소식에서 빠진 채 RMERC_GONE초 — 정말 거뒀다
     for (const w of [...this.walkers]) {
       if (w.kind === 'remote') {
         if (w.lingerT !== undefined) {
