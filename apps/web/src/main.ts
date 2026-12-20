@@ -139,7 +139,7 @@ import { X170w } from './i170w.ts';
 import { X172, HOSTEL_FEE } from './i172.ts';
 import { X175 } from './i175.ts';
 import { X174, dustTierOf, DUST_LOSS_P, DUST_LOSS_PT, HAP_RESTORE, DUST_LOSS_CAP, type MercStance } from './i174.ts';
-import { t173, fMe, fBuy, fUse, fFound, fCache, fMock, onFeather, fgIcon, daysLeft, nameOk, isMerc, isCid, kindOf, fExtend, fRename, fDiscard, fPeek, FGOODS, F_PRICE, fTrade, fTradeDone, type FGood, type MercKind, type FState, type FMerc } from './feather173.ts'; // 173차 우주새 깃털 · 181차 계약 번호
+import { t173, fMe, fBuy, fUse, fFound, fCache, fMock, onFeather, fgIcon, daysLeft, nameOk, isMerc, isCid, kindOf, fExtend, fRename, fDiscard, fPeek, FGOODS, F_PRICE, fTrade, fTradeDone, MERC_SHARE, type FGood, type MercKind, type FState, type FMerc } from './feather173.ts'; // 173차 우주새 깃털 · 181차 계약 번호
 import { X183 } from './i183.ts';
 import { X184 } from './i184.ts';
 import { X185 } from './i185.ts';
@@ -13675,7 +13675,14 @@ function mercSpec(): MercSpec | null {
   return { kind: m.kind, cid: k, hpv: m.hp, pw: m.pw, name: m.name, frac: mercFrac(k), dead: !!state.mercHp?.[k]?.dead, stance: mercStance(k), loot: !!state.mercLoot?.[k] };
 }
 /** 174차: 지금 살아 있는 계약 (끝났거나 없으면 null) */
-function mercLive(k: string): FMerc | null { const m = fCache()?.mercs[k]; return m && m.until > Date.now() ? m : null; }
+function mercLive(k: string): FMerc | null {
+  const c = fCache();
+  if (!c) { // 255차: 장부를 아직 읽지 못했다(다시 들어온 직후 · 망이 느린 휴대폰) — 마지막으로 본 계약으로 곁의 권속을 바로 세운다 (장부가 오면 그대로 맞춘다)
+    const o = state.mercSeen?.[k];
+    return o && o.kind && o.until > Date.now() ? { name: o.name, until: o.until, kind: o.kind, hp: o.hp ?? 1, pw: o.pw ?? MERC_SHARE } : null;
+  }
+  const m = c.mercs[k]; return m && m.until > Date.now() ? m : null;
+}
 /** 181차 이 권속의 계약들 (살아 있는 것 먼저 · 끝난 지 2주 안의 것까지) — [번호, 계약] */
 function contractsOf(kind?: MercKind): [string, FMerc][] {
   const now = Date.now();
@@ -13696,7 +13703,7 @@ function mercSeenNote(fs: FState | null) {
   let ch = false;
   for (const [k, m] of Object.entries(fs.mercs)) { // 181차 계약 번호마다
     const o = state.mercSeen?.[k];
-    if (!o || o.until !== m.until || o.name !== m.name) { (state.mercSeen ??= {})[k] = { name: m.name, until: m.until }; ch = true; }
+    if (!o || o.until !== m.until || o.name !== m.name || o.kind !== m.kind || o.hp !== m.hp || o.pw !== m.pw) { (state.mercSeen ??= {})[k] = { name: m.name, until: m.until, kind: m.kind, hp: m.hp, pw: m.pw }; ch = true; } // 255차: 종류 · 힘까지
   }
   if (ch) save(state);
 }

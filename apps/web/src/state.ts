@@ -336,7 +336,7 @@ export interface Save {
   mercLoot?: Record<string, boolean>;
   mercStance?: Record<string, 'mad' | 'atk' | 'def' | 'meek' | 'follow'>; // 183차: 'follow'(옛 따라만 다니기)는 맞는 성향으로 읽는다
   /** 174차: 마지막으로 본 용병 계약 (계약이 끝난 뒤에도 상점 · 소지품에 '기간 만료'로 남기려고) */
-  mercSeen?: Record<string, { name: string; until: number }>;
+  mercSeen?: Record<string, { name: string; until: number; /** 255차: 장부를 읽기 전(다시 들어온 직후)에도 곁의 권속을 바로 세우려고 */ kind?: import('./feather173.ts').FMerc['kind']; hp?: number; pw?: number }>;
   /** 177차 계약하고 아직 처음 부르지 않은 권속 (첫 소환에 흐느낀다) · 계약 때 굴린 체력 몫 (0.86~1.14 · 연장해도 그대로) */
   mercFirst?: Record<string, number>;
   /** 181차부터 쓰지 않는다 (체력 몫은 서버가 계약마다) */
