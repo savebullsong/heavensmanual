@@ -1,0 +1,315 @@
+{
+ "game": "Heaven's Manual",
+ "round": 250,
+ "made": "2026-12-20T11:40:06.101Z",
+ "counts": {
+  "added": 25,
+  "changed": 1,
+  "removed": 0
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i18n16.ts:more16.hellDeathItem2",
+   "kind": "changed",
+   "ko": "{item}도 떨어뜨렸다. 10분 안에 아무도 줍지 않으면 유황새의 황혼이 거둬 둔다.",
+   "th": "ทำ{item}หล่นด้วย ถ้าภายใน 10 นาทีไม่มีใครเก็บ ฮวังฮนที่ร้านนกกำมะถันจะเก็บไว้ให้",
+   "en": "You also dropped your {item}. If no one picks it up within 10 minutes, Hwanghon at the Sulphur Bird will take it in.",
+   "old": {
+    "ko": "{item}도 떨어뜨렸다. 아무도 줍지 않으면 유황새 우리로 간다.",
+    "th": "ทำ{item}หล่นด้วย ถ้าไม่มีใครเก็บจะไปอยู่ในกรงของนกกำมะถัน",
+    "en": "You also dropped your {item}. If no one picks it up it goes to the Sulphur Bird cage."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.hwHasLost[0]",
+   "kind": "added",
+   "ko": "떨군 물건 {n}개, 아무도 안 주워서 제가 거둬 뒀어요. 지금 찾아 갈래요?",
+   "th": "ของที่ทำหล่น {n} ชิ้น ไม่มีใครเก็บ ฉันเลยเก็บไว้ให้ จะเอาคืนตอนนี้เลยไหม",
+   "en": "You dropped {n} things and nobody picked them up, so I took them in. Want them back now?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.hwHasLost[1]",
+   "kind": "added",
+   "ko": "바닥에 굴러다니던 거 {n}개, 제가 맡아 두고 있어요. 가져가실래요?",
+   "th": "ของที่กลิ้งอยู่บนพื้น {n} ชิ้น ฉันเก็บไว้ให้อยู่ จะเอาไปไหม",
+   "en": "I’m keeping {n} things that were rolling around on the ground. Will you take them?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.hwHasLost[2]",
+   "kind": "added",
+   "ko": "잊으셨을까 봐요. 떨군 물건 {n}개가 아직 저한테 있어요.",
+   "th": "เผื่อลืมนะ ของที่ทำหล่น {n} ชิ้นยังอยู่กับฉัน",
+   "en": "In case you forgot — I still have {n} of the things you dropped.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.mhHasLost[0]",
+   "kind": "added",
+   "ko": "손님이 길에 떨군 물건 {n}개, 저희 보관 우리로 들어와 있어요. 지금 꺼내 드릴까요?",
+   "th": "ของที่คุณทำหล่นบนถนน {n} ชิ้น เข้ามาอยู่ในกรงของร้านแล้วค่ะ จะให้หยิบออกให้เลยไหมคะ",
+   "en": "{n} things you dropped on the street ended up in our storage cage. Shall I take them out now?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.mhHasLost[1]",
+   "kind": "added",
+   "ko": "떨어뜨리신 물건 {n}개가 우리 안에 있어요. 앵무새한테 수수료만 주시면 돼요.",
+   "th": "ของที่ทำหล่น {n} ชิ้นอยู่ในกรงค่ะ แค่จ่ายค่าธรรมเนียมให้นกแก้วก็พอ",
+   "en": "{n} of your dropped things are in the cage. Just pay the parrot its fee.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.mhHasLost[2]",
+   "kind": "added",
+   "ko": "아, 맞다. 길에서 주인 없이 굴러다니던 손님 물건 {n}개, 우리에 넣어 뒀어요.",
+   "th": "อ้อ จริงสิ ของของคุณ {n} ชิ้นที่กลิ้งอยู่บนถนนไม่มีเจ้าของ ฉันเอาใส่กรงไว้แล้วค่ะ",
+   "en": "Oh, right — {n} of your things were lying ownerless in the street. I put them in the cage.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.mhOpenCage",
+   "kind": "added",
+   "ko": "보관 우리 열기",
+   "th": "เปิดกรงเก็บของ",
+   "en": "Open the storage cage",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.hwLaterHint[0]",
+   "kind": "added",
+   "ko": "급할 거 없어요. 다음에 오시면 '대화하기'에서 '떨군 물건 찾기'를 고르세요. 그대로 있을 거예요.",
+   "th": "ไม่ต้องรีบ คราวหน้าเลือก “ตามหาของที่ทำตก” ในเมนู “คุยกัน” นะ ของจะอยู่ที่เดิม",
+   "en": "No rush. Next time, choose “Find what I dropped” under “Talk”. They’ll still be here.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.hwLaterHint[1]",
+   "kind": "added",
+   "ko": "그럼 두고 갈게요. 찾고 싶을 땐 '대화하기'로 저를 부르세요. 썩진 않아요.",
+   "th": "งั้นฉันเก็บไว้ก่อน อยากได้คืนเมื่อไหร่ก็เรียกฉันผ่าน “คุยกัน” ไม่เน่าหรอก",
+   "en": "Then I’ll keep them. When you want them, call me with “Talk”. They won’t rot.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.mhLaterHint[0]",
+   "kind": "added",
+   "ko": "괜찮아요. 우리 옆 앵무새한테 말 거시면 언제든 꺼내 드려요.",
+   "th": "ไม่เป็นไรค่ะ คุยกับนกแก้วข้างกรงเมื่อไหร่ก็เปิดให้ได้",
+   "en": "That’s fine. Talk to the parrot by the cage and it’ll open any time.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.mhLaterHint[1]",
+   "kind": "added",
+   "ko": "나중에 오셔도 돼요. 보관 우리는 앵무새가 열어요. 물건은 그대로 있을 거예요.",
+   "th": "มาทีหลังก็ได้ค่ะ นกแก้วเป็นคนเปิดกรง ของจะอยู่ที่เดิม",
+   "en": "Come back whenever. The parrot opens the cage — your things will still be there.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.cageHlostHead",
+   "kind": "added",
+   "ko": "황혼이 거둬 둔 물건 — 떨군 채 아무도 줍지 않은 것",
+   "th": "ของที่ฮวังฮนเก็บไว้ — ทำหล่นแล้วไม่มีใครเก็บ",
+   "en": "Taken in by Hwanghon — dropped and never picked up",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.cageHlostBtn",
+   "kind": "added",
+   "ko": "황혼에게 찾기",
+   "th": "ขอคืนจากฮวังฮน",
+   "en": "Ask Hwanghon",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.cageHlostAway",
+   "kind": "added",
+   "ko": "유황새의 황혼에게서만 찾을 수 있다.",
+   "th": "ขอคืนได้จากฮวังฮนที่ร้านนกกำมะถันเท่านั้น",
+   "en": "Only Hwanghon at the Sulphur Bird can give these back.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.lostHwExpire",
+   "kind": "added",
+   "ko": "쓰러진 자리의 {item} — 10분 동안 아무도 줍지 않아 유황새의 황혼이 거둬 갔다.",
+   "th": "{item} ตรงที่ล้ม — 10 นาทีไม่มีใครเก็บ ฮวังฮนที่ร้านนกกำมะถันเลยเก็บไปแล้ว",
+   "en": "Your {item} where you fell — nobody picked it up for 10 minutes, so Hwanghon at the Sulphur Bird took it in.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.lostHwLeft",
+   "kind": "added",
+   "ko": "쓰러진 자리의 {item} — 그 층을 떠나 유황새의 황혼이 거둬 갔다.",
+   "th": "{item} ตรงที่ล้ม — ออกจากชั้นนั้นแล้ว ฮวังฮนที่ร้านนกกำมะถันเลยเก็บไปแล้ว",
+   "en": "Your {item} where you fell — you left the floor, so Hwanghon at the Sulphur Bird took it in.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.lostHwNow",
+   "kind": "added",
+   "ko": "{item} — 실내라 바닥에 남지 않고 곧장 유황새의 황혼에게 갔다.",
+   "th": "{item} — ในอาคารวางทิ้งบนพื้นไม่ได้ เลยไปอยู่กับฮวังฮนที่ร้านนกกำมะถันทันที",
+   "en": "Your {item} — indoors it can’t stay on the floor, so it went straight to Hwanghon at the Sulphur Bird.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.lostVaultExpire",
+   "kind": "added",
+   "ko": "쓰러진 자리의 {item} — 10분 동안 아무도 줍지 않아 우주새 보관 우리로 갔다.",
+   "th": "{item} ตรงที่ล้ม — 10 นาทีไม่มีใครเก็บ เลยไปอยู่ในกรงของร้านนกจักรวาล",
+   "en": "Your {item} where you fell — nobody picked it up for 10 minutes, so it went to the Cosmic Bird cage.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.lostVaultLeft",
+   "kind": "added",
+   "ko": "쓰러진 자리의 {item} — 그 거리를 떠나 우주새 보관 우리로 갔다.",
+   "th": "{item} ตรงที่ล้ม — ออกจากถนนนั้นแล้ว เลยไปอยู่ในกรงของร้านนกจักรวาล",
+   "en": "Your {item} where you fell — you left the street, so it went to the Cosmic Bird cage.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.lostVaultNow",
+   "kind": "added",
+   "ko": "{item} — 실내라 바닥에 남지 않고 곧장 우주새 보관 우리로 갔다.",
+   "th": "{item} — ในอาคารวางทิ้งบนพื้นไม่ได้ เลยไปอยู่ในกรงของร้านนกจักรวาลทันที",
+   "en": "Your {item} — indoors it can’t stay on the floor, so it went straight to the Cosmic Bird cage.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.lostTaken",
+   "kind": "added",
+   "ko": "쓰러진 자리의 {item} — 누군가 먼저 주워 갔다.",
+   "th": "{item} ตรงที่ล้ม — มีคนเก็บไปก่อนแล้ว",
+   "en": "Your {item} where you fell — someone picked it up first.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.notesTaken",
+   "kind": "added",
+   "ko": "쓰러진 자리의 노전 {n}닢 — 누군가 먼저 주워 갔다.",
+   "th": "โอบอล {n} ตรงที่ล้ม — มีคนเก็บไปก่อนแล้ว",
+   "en": "Your {n} obols where you fell — someone picked them up first.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.notesGone",
+   "kind": "added",
+   "ko": "쓰러진 자리의 노전 {n}닢 — 10분 동안 아무도 줍지 않아 재가 되어 흩어졌다.",
+   "th": "โอบอล {n} ตรงที่ล้ม — 10 นาทีไม่มีใครเก็บ เลยกลายเป็นเถ้าปลิวหายไป",
+   "en": "Your {n} obols where you fell — nobody picked them up for 10 minutes; they crumbled to ash.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.cabPguard",
+   "kind": "added",
+   "ko": "경호 회사",
+   "th": "บริษัทรักษาความปลอดภัย",
+   "en": "Security firm",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i250.ts:X250.rescOwner",
+   "kind": "added",
+   "ko": "{o}의 {tag}",
+   "th": "{tag}ของ {o}",
+   "en": "{o}’s {tag}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": []
+}

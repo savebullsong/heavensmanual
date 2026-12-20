@@ -19,6 +19,7 @@ import { XCLOSE } from './i247b.ts';
 import { X247C, type EscK } from './i247c.ts';
 import { X248 } from './i248.ts';
 import { X249 } from './i249.ts';
+import { X250 } from './i250.ts';
 import { issuePlan, redeemPlan, windowSum, bahtToUsd, usdToBaht, kOut, taxOn, ISSUE_PER_USD, REDEEM_PER_USD, K_IN_USD, TEMPO_USD, TEMPO_COST, TEMPO_FEE, CYCLE12_MS, FAITH_SEND_CAP_USD, SEND_TAX_TO_FAITH } from './xch238.ts'; // 238차 이중환율제 // 238차 육격 · 신앙 · 병 · 카르마 · 이중환율제 …
 import { rollBodyStats, faithOf, faithCum, FAITH_MAX, FAITH_PRAY, FAITH_READ, FAITH_SERVE, SICK_CUT, DYING_CUT, cutStats, SICK_MS, OVERWORK_SHIFTS, COLD_CATCH, HEAT_LOAD_SEC, HEAT_CATCH, FIST_REAL, FIST_STR, BLADE_HUMAN } from './body238.ts';
 import { X236, BL_LIST_P, BL_LIST_ON_SEC, BL_LIST_STALE_MS, BL_LIST_EVERY_MS, BL_LIST_RETRY_MS, BL_IGN_DUES, BL_DUES_MUL, BL_DUES_ON_SEC, BL_DUES_TAKE, BL_DUES_BEAT, BL_DUES_BACK_SEC, BL_DUES_SLAP, BL_AB_X, BL_AB_BASE, BL_NUM } from './ledger236.ts'; // 236차 일감 목록 · 회비 · 수금원
@@ -633,6 +634,8 @@ let shop!: ShopRoom;
 let world: WorldScene | null = null;
 let scene: 'shop' | 'world' = 'shop';
 let talkedThisVisit = false;
+/** 250차: 이번 걸음에 떨군 물건을 먼저 꺼내 준 개수 (늘면 다시 말한다) */
+let lostOfferedN = 0;
 let busy = false;
 let workLine = '';
 
@@ -935,7 +938,7 @@ function openCage() {
   const list = el.querySelector('.menu-list')!;
   const tabs = el.querySelector('.store-tabs')!;
   // 30차: 탭 셋 — 맡기기 / 현실 우리 / 지옥 우리. 현실 물건은 현실 우주새에서만, 지옥 물건은 유황새에서만 꺼낸다 (다른 쪽은 보기만)
-  let mode: 'store' | 'real' | 'hell' = vaultOf(w) ? w : 'store';
+  let mode: 'store' | 'real' | 'hell' = vaultOf(w) || (w === 'hell' && hlostCount() > 0) ? w : 'store'; // 250차: 황혼이 거둬 둔 것만 있어도 지옥 우리 탭부터
   const bStore = document.createElement('button'), bReal = document.createElement('button'), bHell = document.createElement('button');
   bStore.textContent = L.cageStoreTab; bReal.textContent = L.cageRealTab; bHell.textContent = L.cageHellTab;
   bStore.onclick = () => { mode = 'store'; draw(); }; bReal.onclick = () => { mode = 'real'; draw(); }; bHell.onclick = () => { mode = 'hell'; draw(); };
@@ -1012,7 +1015,16 @@ function openCage() {
     const tw = mode, here = tw === w;
     const v = vaultOf(tw);
     if (!here) { const p = document.createElement('p'); p.className = 'cage-note'; p.textContent = tw === 'real' ? L.cageOnlyReal : L.cageOnlyHell; list.appendChild(p); } // 비어 있어도 규칙은 알려 준다
-    if (!v) { empty(L.cageEmpty); return; }
+    if (tw === 'hell') { // 250차: 황혼이 거둬 둔 떨군 물건도 이 탭에 (예전엔 '대화하기' 안에만 있어 우리에서 찾으면 없었다) — 돌려받기는 황혼에게
+      migrateHlost();
+      const hk = Object.keys(state.hlost ?? {}).filter((k) => (state.hlost![k] ?? 0) > 0 && itemByKey(k));
+      if (hk.length) {
+        const Y = X250[lang()], head = document.createElement('p'); head.className = 'cage-note cage-hlost'; head.textContent = here ? Y.cageHlostHead : `${Y.cageHlostHead} · ${Y.cageHlostAway}`; list.appendChild(head);
+        for (const k of hk) { const it = itemByKey(k), m = state.hlost![k]; list.appendChild(itemRow(it, `×${m} · ${L.hlostFee.replace('{c}', String(hlostFee(it)))}`, () => { if (here) { el.remove(); void hlostNow(); } }, !here)); }
+        if (here) { const b = document.createElement('button'); b.className = 'primary cage-hlost-go'; b.textContent = Y.cageHlostBtn; b.onclick = () => { el.remove(); void hlostNow(); }; const f = document.createElement('div'); f.className = 'cage-foot'; f.appendChild(b); list.appendChild(f); }
+      }
+    }
+    if (!v) { if (!(tw === 'hell' && hlostCount())) empty(L.cageEmpty); return; }
     const rows: { key: string; it: ItemDef; n: number; ammo?: boolean }[] = Object.entries(v.bag).filter(([k, n]) => n > 0 && stashItem(k)).map(([k, n]) => ({ key: k, it: stashItem(k), n }));
     if (v.ammo > 0) rows.push({ key: 'ammo', it: itemByKey('ammo'), n: Math.ceil(v.ammo / 12), ammo: true });
     // 32차: 꺼낼 물건을 눌러 여러 개 고른 뒤 한 번에 꺼낸다 (수수료도 한 번에)
@@ -1220,12 +1232,13 @@ async function boot() {
   // 130차: 앱을 내리면 그 자리에 멈추고 멈춘 자리를 곧장 알린다 — 다른 사람 눈에 계속 걷다가 돌아오면 순간이동하던 것
   // 131차 나가기 규칙: 잠깐 내리면 그 자리에 멈춘 채 '자리 비움'(남들 눈에) · 2분 넘게 내려 두면 구역에서 나간 것으로 (몸은 안전한 곳이면 바로, 밖이면 5초 · 싸우는 중엔 30초 남는다) · 돌아오면 다시 들어온다
   //   마지막으로 내린 때의 자리(안전한 곳인가 · 싸우는 중이었나)를 적어 두고, 다음 접속 때 로고 뒤에 알린다
-  let awayTimer = 0, awayDropped = false, hidPump = 0;
+  let awayTimer = 0, awayDropped = false, hidPump = 0, huntHidden = false;
   const haltHidden = () => {
     net.setAway(true); // 134차: 창을 내린 기기는 방장을 넘긴다 (얼어 있는 동안 몹이 멈추지 않게)
     if (scene === 'world' && world) {
       if (inHell()) world.awaySnapSafe(); // 240차: 위험한 땅이면 안전한 칸으로 옮겨 서고 나서 자리를 알린다 (끊긴 뒤엔 서버가 자동 사냥)
       world.haltForHide(); net.sendPosNow();
+      if (inHell() && !world.zone.interior && huntMode238()) { huntHidden = true; net.huntHide(true); } // 250차: 창을 내린 기기는 타이머가 얼어(분에 한 번) 맞기만 하고 받아치지 못했다 — 서버가 끊긴 몸처럼 대신 싸운다
       // 212차 자리 비움도 맞는다: 그림이 멈춘 동안 이 기기가 굴리는 적도 1초마다 움직인다 (서버의 적은 서버가) · 2분 뒤 구역에서 나가면 멈춘다
       if (!hidPump) { world.awayBegin(); hidPump = window.setInterval(() => { if (document.visibilityState === 'hidden' && scene === 'world' && world && !awayDropped) world.hiddenStep(); }, 1000); }
       const safe = world.safeSpot();
@@ -1236,6 +1249,7 @@ async function boot() {
   };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { haltHidden(); return; }
+    if (huntHidden) { huntHidden = false; net.huntHide(false); } // 250차: 돌아왔다 — 서버가 맡았던 동안의 장부('aq')를 받는다
     // 134차: 돌아왔다 — '들어온 때'를 지금으로 고쳐 싣고(넘긴 방장 자리를 되찾지 않게), 그것이 퍼질 1.2초 뒤에 자리 비움을 푼다
     net.renewSince();
     setTimeout(() => { if (document.visibilityState === 'visible') net.setAway(false); }, 1200);
@@ -1331,7 +1345,7 @@ async function runOpening() {
     shop.lock(false);
     busy = false;
     openingGreeted = true; // 처음 말을 걸면 인사는 건너뛰고 몸에 대한 한마디부터
-    talkedThisVisit = false;
+    talkedThisVisit = false; lostOfferedN = 0;
     state.openingSeen = true;
     save(state);
     renderHud();
@@ -1407,7 +1421,7 @@ function enterShop(fromStreet: boolean, walk = true) {
   shopSince = performance.now();
   document.querySelector('.store-panel')?.remove(); // 거리 가게·은행 창은 두고 오지 않는다
   setIndoor(true);
-  talkedThisVisit = false;
+  talkedThisVisit = false; lostOfferedN = 0;
   closeMenus();
   world?.stop();
   if (world) world.root.visible = false;
@@ -2699,10 +2713,11 @@ const hooks: WorldHooks = {
   wantedNow() { return !!state.hell?.wanted && inHell(); },
   noise(lv) { if (lv !== noiseNow) { noiseNow = lv; lawPaint(); } },
   partyMates() { const p = partyNow(), me = net.myId(); return p && p.members.length > 1 ? p.members.map((m) => m.id).filter((id) => id !== me) : []; },
-  lostItem(key, n = 1) { // 45차: 쓰러져 떨군 물건을 아무도 줍지 않으면 제 세계의 보관 우리로 — 되찾을 땐 원가의 절반 (93차: 묶음째)
+  lostItem(key, n = 1, why) { // 45차: 쓰러져 떨군 물건을 아무도 줍지 않으면 제 세계의 보관 우리로 — 되찾을 땐 원가의 절반 (93차: 묶음째)
     const it = itemByKey(key);
     if (!it || it.heaven) return;
     const w: 'real' | 'hell' = it.hell ? 'hell' : 'real';
+    if (why) { const Y = X250[lang()], nm = it.name[lang()] + (n > 1 ? ` ×${n}` : ''); toast((w === 'hell' ? (why === 'expire' ? Y.lostHwExpire : why === 'left' ? Y.lostHwLeft : Y.lostHwNow) : why === 'expire' ? Y.lostVaultExpire : why === 'left' ? Y.lostVaultLeft : Y.lostVaultNow).replace('{item}', nm), '', 6500); } // 250차: 바닥에서 사라진 까닭과 간 곳
     if (w === 'hell') { const h = (state.hlost ??= {}); h[key] = (h[key] ?? 0) + n; save(state); return; } // 55차: 지옥에서 떨군 것은 황혼이 거둬 둔다
     const v = ((state.vault ??= {})[w] ??= { bag: {}, ammo: 0 });
     v.bag[key] = (v.bag[key] ?? 0) + n;
@@ -8222,8 +8237,33 @@ async function ywDropIn() {
   else await dlg.say(pick(L.ywHourlyEnd));
   dlg.close(); busy = false;
 }
+/** 250차: 떨군 물건이 있으면 말을 걸자마자 주인이 먼저 — 지옥은 황혼이 거둬 둔 것(바로 찾기), 현실은 미스 황이 보관 우리에 들어온 것(우리 열기).
+ *  이번 걸음에 이미 말했으면 다시 묻지 않는다 (개수가 늘면 다시) */
+function lostRealN() { const v = state.vault?.real; return Object.entries(v?.lost ?? {}).reduce((a, [k, m]) => a + Math.min(m, v?.bag[k] ?? 0), 0); }
+async function lostFirst(hell: boolean): Promise<'cage' | void> {
+  const Y = X250[lang()], L = t();
+  if (hell) migrateHlost();
+  const n = hell ? hlostCount() : lostRealN();
+  if (!n || n <= lostOfferedN) return;
+  lostOfferedN = n;
+  await dlg.say(pick(hell ? Y.hwHasLost : Y.mhHasLost).replace('{n}', String(n)));
+  const c = await dlg.choose([hell ? L.shopChat.hwLostN.replace('{n}', String(n)) : Y.mhOpenCage, L.hlostLater]);
+  if (c === 0 && !hell) return 'cage';
+  if (c === 0) await hlostTalk(false);
+  if (dlg.cancelled) return;
+  if (c !== 0 || (hell && hlostCount() > 0)) await dlg.say(pick(hell ? Y.hwLaterHint : Y.mhLaterHint)); // 거절했거나 노전이 모자랐다 — 다음엔 '대화하기'(현실은 보관 우리)에서
+}
+/** 250차: 보관 우리 창에서 '황혼에게 찾기' — 황혼과 곧장 그 이야기로 */
+async function hlostNow() {
+  if (busy) return;
+  busy = true; shop.lock(true);
+  dlg.open({ name: t().hwanghon, portrait: 'hwanghon' });
+  await hlostTalk();
+  if (!dlg.cancelled && hlostCount() > 0) await dlg.say(pick(X250[lang()].hwLaterHint)); // 못 찾았다 — 다음엔 '대화하기'에서
+  endTalk();
+}
 /** 55차: 황혼에게 떨군 물건 찾기 — 하나씩 또는 한꺼번에, 원가의 30% */
-async function hlostTalk() {
+async function hlostTalk(intro = true) {
   const L = t();
   // 249차: 떨군 것이 아직 쓰러진 자리에 있으면 먼저 그 말 (예전엔 '거둬 둔 거 없어요'만 해서 황혼에게 돌아오지 않은 줄 알았다 — 우리로 오는 건 10분 뒤)
   let told = false;
@@ -8239,7 +8279,8 @@ async function hlostTalk() {
     if (!keys.length) { if (!told) await dlg.say(pick(L.hlostNone)); return; }
     const notes = () => hellState().notes;
     const all = keys.reduce((a, k) => a + hlostFee(itemByKey(k)) * h[k], 0);
-    await dlg.say(pick(L.hlostShow).replace('{n}', String(hlostCount())));
+    if (intro) await dlg.say(pick(L.hlostShow).replace('{n}', String(hlostCount()))); // 250차: 황혼이 먼저 말을 꺼냈으면 같은 말을 두 번 하지 않는다
+    intro = true;
     const labels = keys.map((k) => { const it = itemByKey(k); return `${it.name[lang()]}${h[k] > 1 ? ` ×${h[k]}` : ''} · ${L.hlostFee.replace('{c}', String(hlostFee(it)))}`; });
     const c = await dlg.choose([...labels, ...(keys.length > 1 ? [L.hlostAll.replace('{c}', String(all))] : []), L.hlostLater]);
     if (c < 0 || dlg.cancelled || c >= keys.length + (keys.length > 1 ? 1 : 0)) return;
@@ -8388,6 +8429,7 @@ async function talkToHwang() {
   if (!heaven && lastBitDue()) await lastBit(hell); // 140차: 인사 뒤에 — 볏짚 · 둥지로 못 푼 마지막 1%
   const firstVisit = !hell && !heaven && !state.look && !state.hwangFirstDone; // 88차: 처음 온 손님 — 미스 황과 말해야 나갈 수 있다
   let bought = 0;
+  if (!heaven && (await lostFirst(hell)) === 'cage') { endTalk(); openCage(); return; } // 250차: 떨군 물건이 있으면 황혼 · 미스 황이 먼저 말한다
   if (!heaven) await cashbackTalk(hell); // 61차 후속: 우리 수수료 · 칸 늘리기로 쌓인 캐시백도 다음에 말을 걸면
   // 물건 고르기 → (소비품은 수량) → 사고 나면 한마디 뒤 다시 목록. '나가기'나 빈 곳을 누르면 말없이 끝
   let tab: ShopTab = 'goods';
@@ -18502,13 +18544,13 @@ async function hkTalk(role: 'ritual' | 'hawker' | 'toys' | 'beggar', name: strin
 // 요금은 거리대로 (공항은 정액). 돈이 모자라도 태워 주지만, 내리자마자 기사가 요금을 내라며 덤빈다
 // 162차: 흔한 곳(은행 · 편의점 · 약국 · 철물점 · 병원 · 우체국 · 광고판 빌딩)은 택시와 가장 가까운 하나만,
 //   주요 시설(옥상 전망대 · 백화점 · 영화관 · 사찰 · 교회 · 모스크 · 구르드와라 · 법률사무소)은 그 도시에 있는 것 모두 — 이름과 함께
-type CabKind = 'ujusae' | 'home' | 'centraum' | 'rentshop' | 'lodge0' | 'lodge1' | 'lodge2' | 'bank' | 'mart' | 'pharmacy' | 'hardware' | 'furniture' | 'clinic' | 'post' | 'adhall' | 'citytop' | 'dept' | 'cinema' | 'temple' | 'church' | 'mosque' | 'gurdwara' | 'law' | 'landmark' | 'airport';
-const CAB_ORDER: CabKind[] = ['ujusae', 'home', 'centraum', 'rentshop', 'lodge0', 'lodge1', 'lodge2', 'landmark', 'bank', 'mart', 'pharmacy', 'hardware', 'furniture', 'clinic', 'post', 'adhall', 'citytop', 'dept', 'cinema', 'temple', 'church', 'mosque', 'gurdwara', 'law', 'airport']; // 201차 가구점 (예전엔 어느 도시에도 없었다)
-const CAB_MAJOR = new Set<CabKind>(['citytop', 'dept', 'cinema', 'temple', 'church', 'mosque', 'gurdwara', 'law', 'landmark']); // 164차 명소 (파리 개선문 · 그랑 팔레)
+type CabKind = 'ujusae' | 'home' | 'centraum' | 'rentshop' | 'lodge0' | 'lodge1' | 'lodge2' | 'bank' | 'mart' | 'pharmacy' | 'hardware' | 'furniture' | 'clinic' | 'post' | 'adhall' | 'citytop' | 'dept' | 'cinema' | 'temple' | 'church' | 'mosque' | 'gurdwara' | 'law' | 'landmark' | 'pguard' | 'airport'; // 250차 프라임가드
+const CAB_ORDER: CabKind[] = ['ujusae', 'home', 'centraum', 'rentshop', 'lodge0', 'lodge1', 'lodge2', 'landmark', 'bank', 'mart', 'pharmacy', 'hardware', 'furniture', 'clinic', 'post', 'adhall', 'citytop', 'dept', 'cinema', 'temple', 'church', 'mosque', 'gurdwara', 'law', 'pguard', 'airport']; // 250차 프라임가드 · 201차 가구점 (예전엔 어느 도시에도 없었다)
+const CAB_MAJOR = new Set<CabKind>(['citytop', 'dept', 'cinema', 'temple', 'church', 'mosque', 'gurdwara', 'law', 'landmark', 'pguard']); // 164차 명소 (파리 개선문 · 그랑 팔레)
 type CabDest = { kind: CabKind; zone: string; k: number; dist: number; fare: number; /** 주요 시설: 건물 이름 */ name?: string };
 const CITY_IDS: Record<City, string[]> = { bkk: ZONE_IDS, seoul: SEOUL_IDS, hk: HK_IDS, paris: PARIS_IDS, nyc: NYC_IDS, dubai: DUBAI_IDS };
 /** 행선지 종류 이름 (198차 숙소 등급은 따로) */
-function cabKindName(k: CabKind): string { return k === 'rentshop' ? X223[lang()].cabRent : k === 'furniture' ? X201[lang()].cabFurn : k === 'centraum' ? X200R[lang()].cabKind : k.startsWith('lodge') ? X198[lang()].lodgeKinds[Number(k.slice(5))] : t().cabKinds[k as Exclude<CabKind, 'rentshop' | 'lodge0' | 'lodge1' | 'lodge2' | 'centraum' | 'furniture'>]; } // 200차 CENTRAUM
+function cabKindName(k: CabKind): string { return k === 'pguard' ? X250[lang()].cabPguard : k === 'rentshop' ? X223[lang()].cabRent : k === 'furniture' ? X201[lang()].cabFurn : k === 'centraum' ? X200R[lang()].cabKind : k.startsWith('lodge') ? X198[lang()].lodgeKinds[Number(k.slice(5))] : t().cabKinds[k as Exclude<CabKind, 'rentshop' | 'lodge0' | 'lodge1' | 'lodge2' | 'centraum' | 'furniture' | 'pguard'>]; } // 200차 CENTRAUM
 /** 건물 → 택시 행선지 종류 (들어갈 수 있는 곳만) */
 function cabKindOf(b: Building): CabKind | null {
   if ((b as { lmk?: string }).lmk) return 'landmark'; // 164차 파리 명소: 들어가지는 못해도 그 앞까지
@@ -18521,6 +18563,7 @@ function cabKindOf(b: Building): CabKind | null {
   { const lt = lodgeTier(b); if (lt !== null) return `lodge${lt}` as CabKind; } // 198차 숙소 세 등급 (도시마다 가장 가까운 곳 하나씩 · 이름과 함께)
   const r = roomKindOf(b);
   if (r === 'citytop') return 'citytop'; // 162차 옥상 전망대 (도시마다 하나)
+  if (r === 'pguard') return 'pguard'; // 250차 경호 회사 프라임가드 (도시마다 하나)
   if (r === 'bank' || r === 'temple' || r === 'church' || r === 'mosque' || r === 'gurdwara' || r === 'hardware' || r === 'clinic' || r === 'cinema' || r === 'mart' || r === 'pharmacy' || r === 'law') return r;
   if (r === 'dept' || r === 'mall') return 'dept';
   return null;
@@ -18608,7 +18651,7 @@ async function cabDests(city: City, fromAirport = false): Promise<CabDest[]> {
 function cabIcon(kind: CabKind) {
   const c = document.createElement('canvas'); c.width = c.height = 32; c.className = 'icon';
   const g = c.getContext('2d')!;
-  const COL: Record<CabKind, string> = { rentshop: '#9a5a1e', furniture: '#7a5232', centraum: '#1c2440', lodge0: '#8a6a2a', lodge1: '#4a5a7a', lodge2: '#5a6a4a', landmark: '#8a6a3a', ujusae: '#3a6a9a', home: '#8a5a3a', bank: '#2f7a5a', adhall: '#2a2f3a', temple: '#c8902e', church: '#6a4a8a', mosque: '#2a7a6a', gurdwara: '#d87a2a', hardware: '#7a6a4a', mart: '#3a8a4a', pharmacy: '#2a8a8a', citytop: '#4a5a8a', law: '#5a4a3a', dept: '#a83a5a', clinic: '#c83a3a', cinema: '#5a1a2a', post: '#d8a82a', airport: '#2f6fb0' };
+  const COL: Record<CabKind, string> = { pguard: '#262c38', rentshop: '#9a5a1e', furniture: '#7a5232', centraum: '#1c2440', lodge0: '#8a6a2a', lodge1: '#4a5a7a', lodge2: '#5a6a4a', landmark: '#8a6a3a', ujusae: '#3a6a9a', home: '#8a5a3a', bank: '#2f7a5a', adhall: '#2a2f3a', temple: '#c8902e', church: '#6a4a8a', mosque: '#2a7a6a', gurdwara: '#d87a2a', hardware: '#7a6a4a', mart: '#3a8a4a', pharmacy: '#2a8a8a', citytop: '#4a5a8a', law: '#5a4a3a', dept: '#a83a5a', clinic: '#c83a3a', cinema: '#5a1a2a', post: '#d8a82a', airport: '#2f6fb0' };
   g.fillStyle = COL[kind]; g.beginPath(); g.roundRect(3, 3, 26, 26, 6); g.fill();
   g.strokeStyle = 'rgba(255,255,255,0.9)'; g.fillStyle = '#fff'; g.lineWidth = 2; g.lineJoin = 'round'; g.lineCap = 'round';
   const P = (pts: number[], fill = false) => { g.beginPath(); g.moveTo(pts[0], pts[1]); for (let k = 2; k < pts.length; k += 2) g.lineTo(pts[k], pts[k + 1]); if (fill) g.fill(); else g.stroke(); };
@@ -18640,6 +18683,7 @@ function cabIcon(kind: CabKind) {
     case 'citytop': g.fillRect(12, 10, 8, 15); P([16, 5, 16, 10]); for (const y of [13, 17, 21]) { g.fillStyle = COL.citytop; g.fillRect(14, y, 4, 1.5); } g.fillStyle = '#fff'; P([8, 25, 24, 25]); break; // 높은 건물 · 안테나
     case 'landmark': g.fillRect(9, 11, 14, 14); g.fillRect(8, 8, 16, 2); g.fillStyle = COL.landmark; g.beginPath(); g.arc(16, 20, 3.6, Math.PI, 0); g.lineTo(19.6, 25); g.lineTo(12.4, 25); g.closePath(); g.fill(); break; // 164차 개선문 꼴 (아치 문)
     case 'law': P([16, 8, 16, 24]); P([9, 11, 23, 11]); P([9, 11, 7, 17, 11, 17, 9, 11]); P([23, 11, 21, 17, 25, 17, 23, 11]); P([12, 24, 20, 24]); break; // 저울
+    case 'pguard': P([16, 7, 24, 10, 23, 18, 16, 25, 9, 18, 8, 10, 16, 7]); P([12, 15, 15, 18, 20, 12]); break; // 250차 방패와 체크 (프라임가드)
   }
   return c;
 }
@@ -19413,7 +19457,7 @@ function showHellDeath(suicide: boolean | 'oremet' = false, why?: DeathWhy) {
   }
   // 45차: 지옥에서 쓰러져도 몸과 가방의 물건은 그대로 — 떨군 것만 바닥에 남고, 아무도 줍지 않으면 유황새 우리로 (되찾을 땐 원가의 절반)
   if (world && !world.zone.interior) world.dropOnDeath(dropped, lost, lostN);
-  else if (lost) hooks.lostItem(lost, lostN);
+  else if (lost) hooks.lostItem(lost, lostN, 'now');
   body216Clear(); delete state.inj; // 216차: 지옥에서 쓰러지면 부상 · 열병 · 중독은 털고 일어난다
   const fineLine = wantedDeathFine(); // 220차: 수배 중에 쓰러졌다 — 감찰국의 벌금 (은행 압류 · 남은 것은 빚)
   state.hp = hpTop();

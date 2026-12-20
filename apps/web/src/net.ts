@@ -667,6 +667,8 @@ function computeHost() {
 }
 export function hostId() { return curHost; }
 /** 134차: 내 창을 내렸다(true) · 돌아왔다(false) — 돌아올 때는 renewSince()를 먼저 */
+/** 250차: 창을 내린 채(연결은 살아 있는) 지옥 전투 필드의 몸을 서버 자동 사냥에 맡긴다 · 돌아오면 거둔다 */
+export function huntHide(on: boolean) { const co = channel as unknown as { __coly?: boolean; hh?: (v: boolean) => void } | null; if (co?.__coly) co.hh?.(on); }
 export function setAway(v: boolean) { if (meAway === v) return; meAway = v; if (channel) computeHost(); }
 /** 134차: 창을 내려 둔 뒤 돌아왔다 — 들어온 때를 지금으로 (그 사이 다른 기기가 맡은 방장 자리를 되찾지 않는다). 곧바로 presence에 싣는다 */
 export function renewSince() {
@@ -981,6 +983,8 @@ function colyChannel(key: string, id: string) {
     ml(m: unknown) { try { room?.send('ml', m); } catch { /* 끊김 */ } },
     /** 135차: 들어온 때를 지금으로 — 서버가 고쳐 모두에게 알리고 'me'로 돌려준다 (since는 서버 시계라 내가 고치면 남과 어긋난다) */
     renew() { try { room?.send('renew'); } catch { /* 끊김 */ } },
+    /** 250차: 창을 내린 채 지옥 전투 필드 — 서버가 이 몸을 자동 사냥으로 맡는다(on) · 돌아왔다(off, 장부 'aq'를 받는다) */
+    hh(on: boolean) { try { room?.send('hh', { on: on ? 1 : 0 }); } catch { /* 끊김 */ } },
     close() { closed = true; const r = room; room = null; try { void r?.leave(); } catch { /* 무시 */ } },
   };
   return ch;

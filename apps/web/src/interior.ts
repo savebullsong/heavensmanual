@@ -172,7 +172,7 @@ const HEAVEN_RETONE = new Set(['bank', 'mart', 'food', 'cafe', 'pharmacy', 'salo
 const SIZE: Record<string, [number, number]> = {
   hchurch: [19, 16], htemple: [19, 16], hmosque: [19, 16], cloudisle: [20, 15], // 46차
   post: [12, 9], // 52차 우체국
-  cinema: [16, 14], // 89차 영화관: 뒤 벽 큰 화면 · 좌석 석 줄(가운데 통로) · 매표 · 팝콘
+  cinema: [18, 16], // 89차 영화관 · 250차 다시: 무대 턱 위 큰 은막 · 스피커 탑 · 좌석 넷 줄(가운데 통로) · 영사 빛 · 매표 · 팝콘
   mall: [24, 16], // 52차 실내 몰 (층마다)
   hpalace: [34, 72], // 53차: 민원실(앞) · 왼쪽 벽을 따라 끝없이 긴 복도(문 열 · 벽의 작은 명판) · 복도 끝 승강기 홀 (국은 문을 열고 들어가는 방)
   hdept: [14, 11], hprison: [16, 11], // 52차 아주 넓게 (민원실 → 긴 복도 · 좌우 번갈아 방 여덟 → 승강기 홀) · 51차 천국의 지붕 빌딩 1층 (주민센터 · 긴 복도 · 하늘 승강기 · 국 다섯 · 화장실 · 구내식당)
@@ -453,15 +453,19 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       break;
     }
     case 'cinema': {
-      // 89차 영화관: 뒤 벽 가득 은막(양옆 붉은 막) · 좌석 석 줄(왼쪽 · 오른쪽, 가운데 통로 · 통로 발치 등) · 왼쪽 벽 상영작 포스터 ·
-      //   오른쪽 앞 매표 · 매점 창구(직원) · 팝콘 기계 · 벽등 — 손님은 좌석에 앉아 본다
-      F(2, 1, W - 4, 1, 100, 'cscreen'); // 247차: 은막을 더 크게 (84 → 100)
-      for (const [r, v] of [[4, 0], [6, 1], [8, 2]] as const) { F(2, r, mid - 3, 1, 14, 'cseats', v); F(mid + 1, r, mid - 3, 1, 14, 'cseats', v + 3); }
-      for (const [a, b2] of [[3, 4], [5, 6], [mid + 2, 4], [mid + 4, 6], [4, 8], [mid + 3, 8]] as const) seats.push([a, b2]);
-      F(mid - 1, 3, 2, 7, 1, 'aislelt');
-      F(1, 3, 1, 5, 54, 'cposters');
-      F(x1 - 2, 10, 3, 1, 26, 'counter', 4); clerk = { i: x1 - 1, j: 9 }; counter = { i: x1 - 1, j: 11 };
-      F(x1 - 3, 10, 1, 1, 30, 'popcorn');
+      // 89차 영화관 · 250차 다시 지었다: 뒤 벽 가득 은막(무대 턱 위 · 양옆 스피커 탑) · 좌석 넷 줄(왼쪽 · 오른쪽, 컵홀더 · 줄 글자판) ·
+      //   가운데 통로 발치 등 · 앞(보는 이 쪽) 위 영사실에서 은막으로 뻗는 빛 · 왼쪽 벽 누빈 흡음 패널 · 상영작 포스터 · 앞쪽 매표 · 매점 · 벨벳 줄 — 손님은 좌석에 앉아 본다
+      F(2, 1, W - 4, 1, 104, 'cscreen');
+      F(2, 2, W - 4, 1, 5, 'cstage'); // 무대 턱 (은막 아래 검은 단 · 금빛 모서리 · 발치 등)
+      F(1, 1, 1, 2, 74, 'cspeaker'); F(x1, 1, 1, 2, 74, 'cspeaker', 1);
+      for (const [r, v] of [[5, 0], [7, 1], [9, 2], [11, 3]] as const) { F(2, r, mid - 3, 1, 14, 'cseats', v); F(mid + 1, r, mid - 3, 1, 14, 'cseats', v + 4); }
+      for (const r of [5, 7, 9, 11]) seats.push([3, r], [5, r], [mid + 2, r], [mid + 4, r]);
+      F(mid - 1, 3, 2, 10, 1, 'aislelt');
+      F(1, 4, 1, 6, 54, 'cposters');
+      F(x1 - 2, 13, 3, 1, 26, 'counter', 4); clerk = { i: x1 - 1, j: 12 }; counter = { i: x1 - 1, j: 14 };
+      F(x1 - 3, 13, 1, 1, 30, 'popcorn');
+      F(mid + 2, 13, 2, 1, 2, 'cqueue'); // 매표 앞 벨벳 줄 (낮아 걸어 지나간다)
+      F(2, y1, W - 4, 1, 2, 'cbeam'); // 영사 빛 (맨 앞에 깔아 좌석 위로 그린다)
       F(1, y1, 1, 1, 30, 'plant'); F(x1, y1, 1, 1, 30, 'plant');
       break;
     }
@@ -1484,7 +1488,12 @@ function drawHeavenPainting(g: CanvasRenderingContext2D, P: (x: number, y: numbe
 function drawCinemaWalls(g: CanvasRenderingContext2D, P: (x: number, y: number, z: number) => Pt, poly: (pts: Pt[], col: string, a?: number) => void, W: number, H: number) {
   const onL = (y0: number, y2: number, z0: number, z1: number, col: string, a = 1) => poly([P(1, y0, z0), P(1, y2, z0), P(1, y2, z1), P(1, y0, z1)], col, a);
   const onR = (x0: number, x2: number, z0: number, z1: number, col: string, a = 1) => poly([P(x0, 1, z0), P(x2, 1, z0), P(x2, 1, z1), P(x0, 1, z1)], col, a);
-  for (let y = 1.2; y < H - 1; y += 0.6) onL(y, y + 0.28, 6, 92, '#3a1a24', 0.55); // 벨벳 주름
+  // 250차: 누빈 흡음 패널 (짙은 자줏빛 · 금빛 단추) — 포스터 위 · 아래 줄 (예전 세로 줄무늬 대신)
+  for (let y = 1.3; y < H - 1.4; y += 1.25) for (const [z0, z1] of [[8, 20], [56, 88]] as const) {
+    onL(y, y + 1.08, z0, z1, '#3a1824'); onL(y + 0.06, y + 1.02, z0 + 1.5, z1 - 1.5, '#4a2030');
+    for (const q of [0.3, 0.75]) { const [bx, by] = P(1, y + 0.54, z0 + (z1 - z0) * q); g.fillStyle = '#c9a23e'; g.fillRect(Math.round(bx), Math.round(by), 1, 1); }
+  }
+  for (let x = 1.3; x < W - 1.4; x += 1.25) if (x < 1.9 || x > W - 2.8) onR(x, x + 1.08, 8, 60, '#3a1824', 0.8);
   onL(1, H - 1, 30, 33, '#b8902e'); onL(1, H - 1, 92, 95, '#b8902e');
   onR(1, W - 1, 92, 95, '#b8902e');
   for (const y of [3.2, 7.4, 11.2]) if (y < H - 1.5) { const [x, yy] = P(1, y, 70); wallSconce(g, x, yy); }
@@ -2646,8 +2655,57 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
         box(a, j + 0.1, b2, j1 - 0.45, 3, 7, '#b8243a', '#8a1424', '#6a0e1a'); // 방석
         box(a, j1 - 0.42, b2, j1 - 0.12, 3, h, '#a81e34', '#7a1222', '#5a0c18'); // 등받이
         poly([P(a + 0.08, j1 - 0.12, h - 3), P(b2 - 0.08, j1 - 0.12, h - 3), P(b2 - 0.08, j1 - 0.12, h - 2), P(a + 0.08, j1 - 0.12, h - 2)], '#d8b048', 0.6); // 금 테 (뒤에서 보이는 쪽)
-        if (k < n - 1) B3(b2 + 0.01, j + 0.1, b2 + 0.11, j1 - 0.35, 3, 9, '#1e1416'); // 팔걸이
+        if (k < n - 1) { B3(b2 + 0.01, j + 0.1, b2 + 0.11, j1 - 0.35, 3, 9, '#1e1416'); const [cx, cy] = P(b2 + 0.06, j + 0.3, 9.2); g.fillStyle = '#0a0607'; g.beginPath(); g.ellipse(cx, cy, 2.2, 1.1, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(216,176,72,0.55)'; g.lineWidth = 0.6; g.stroke(); } // 팔걸이 · 250차 컵홀더
       }
+      { // 250차: 통로 쪽 끝에 줄 글자판 (A ~ D, 금빛 작은 판 · 발치 불)
+        const row = (f.v ?? 0) % 4, ax = (f.v ?? 0) >= 4 ? i + 0.02 : i1 - 0.02, [lx, ly] = P(ax, j + 0.55, 6);
+        g.fillStyle = '#1a1012'; g.fillRect(Math.round(lx) - 4, Math.round(ly) - 4, 8, 7);
+        g.fillStyle = '#d8b048'; g.font = 'bold 6px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ABCD'[row], Math.round(lx), Math.round(ly) - 0.5);
+        const [fx, fy] = P(ax, j1 - 0.1, 0.6); g.fillStyle = 'rgba(255,200,110,0.35)'; g.beginPath(); g.ellipse(fx, fy, 4, 1.8, 0, 0, Math.PI * 2); g.fill();
+      }
+      break;
+    }
+    case 'cstage': {
+      // 250차 무대 턱: 은막 아래 검은 단 · 앞 모서리 금빛 줄 · 발치 등 여럿 (화면 빛을 받아 위가 살짝 붉다)
+      B3(i, j, i1, j1 - 0.2, 0, h, '#1a1012');
+      poly([P(i, j, h), P(i1, j, h), P(i1, j1 - 0.2, h), P(i, j1 - 0.2, h)], '#2a1418');
+      poly([P(i, j1 - 0.2, h - 1), P(i1, j1 - 0.2, h - 1), P(i1, j1 - 0.2, h), P(i, j1 - 0.2, h)], '#d8b048');
+      for (let x = i + 0.6; x < i1 - 0.3; x += 1.1) { const [lx, ly] = P(x, j1 - 0.19, 2); g.fillStyle = 'rgba(255,196,110,0.32)'; g.beginPath(); g.ellipse(lx, ly + 3, 6, 2.6, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#ffd88a'; g.fillRect(Math.round(lx) - 1, Math.round(ly) - 1, 2, 2); }
+      break;
+    }
+    case 'cspeaker': {
+      // 250차 스피커 탑: 검은 함 · 위아래 큰 울림판 둘 · 가운데 작은 고음판 · 금빛 테 (은막 양옆)
+      box(i + 0.12, j + 0.2, i1 - 0.12, j1 - 0.25, 0, h, '#1a1416', '#121012', '#0c0a0b');
+      const fx = f.v ? i + 0.12 : i1 - 0.12, side = (y0: number, y2: number, z0: number, z1: number, col: string, a = 1) => poly([P(fx, y0, z0), P(fx, y2, z0), P(fx, y2, z1), P(fx, y0, z1)], col, a);
+      const face = f.v ? 'L' : 'R';
+      const cone = (zc: number, r: number) => {
+        const yc = (j + j1) / 2 - 0.02, [cx, cy] = face === 'R' ? P(fx + 0.01, yc, zc) : P(fx - 0.01, yc, zc);
+        g.fillStyle = '#26201f'; g.beginPath(); g.ellipse(cx, cy, r * 0.62, r, -0.45, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = 'rgba(216,176,72,0.6)'; g.lineWidth = 1; g.stroke();
+        g.fillStyle = '#0a0808'; g.beginPath(); g.ellipse(cx, cy, r * 0.24, r * 0.38, -0.45, 0, Math.PI * 2); g.fill();
+      };
+      side(j + 0.2, j1 - 0.25, h - 2, h, '#d8b048', 0.7);
+      cone(h * 0.78, 9); cone(h * 0.5, 5); cone(h * 0.24, 9);
+      box(i + 0.06, j + 0.14, i1 - 0.06, j1 - 0.19, h, h + 2, '#2a2022', '#201819', '#181213');
+      break;
+    }
+    case 'cqueue': {
+      // 250차 매표 앞 벨벳 줄: 금빛 기둥 셋 · 처진 붉은 줄 (낮다 — 지나다닐 수 있다)
+      const post = (x: number) => { const [px, py] = P(x, j + 0.5, 0), [qx, qy] = P(x, j + 0.5, 15); g.strokeStyle = '#b8902e'; g.lineWidth = 2; g.beginPath(); g.moveTo(px, py); g.lineTo(qx, qy); g.stroke(); g.fillStyle = '#e8c860'; g.beginPath(); g.arc(qx, qy - 1, 2.2, 0, Math.PI * 2); g.fill(); g.fillStyle = '#8a6a1e'; g.beginPath(); g.ellipse(px, py, 4, 2, 0, 0, Math.PI * 2); g.fill(); return [qx, qy] as const; };
+      const xs = [i + 0.15, (i + i1) / 2, i1 - 0.15], tops = xs.map(post);
+      g.strokeStyle = '#a8142a'; g.lineWidth = 2.2;
+      for (let k = 0; k < 2; k++) { const [ax, ay] = tops[k], [bx, by] = tops[k + 1]; g.beginPath(); g.moveTo(ax, ay); g.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + 7, bx, by); g.stroke(); }
+      break;
+    }
+    case 'cbeam': {
+      // 250차 영사 빛: 보는 이 쪽 위(영사실 창)에서 은막으로 퍼지는 빛 — 은막 쪽이 넓고 밝다 · 떠다니는 먼지
+      const [ox, oy] = P((i + i1) / 2, j1 + 0.4, 118), [ax, ay] = P(i + 0.9, 1.5, 98), [bx, by] = P(i1 - 0.9, 1.5, 98), [cx2, cy2] = P(i1 - 0.9, 1.5, 30), [dx, dy] = P(i + 0.9, 1.5, 30);
+      const gr = g.createLinearGradient(ox, oy, (ax + bx) / 2, (ay + cy2) / 2); gr.addColorStop(0, 'rgba(255,246,220,0.0)'); gr.addColorStop(0.35, 'rgba(255,240,210,0.018)'); gr.addColorStop(1, night ? 'rgba(255,236,200,0.075)' : 'rgba(255,236,200,0.045)');
+      g.fillStyle = gr; g.beginPath(); g.moveTo(ox, oy); g.lineTo(ax, ay); g.lineTo(bx, by); g.lineTo(cx2, cy2); g.lineTo(dx, dy); g.closePath(); g.fill();
+      g.strokeStyle = night ? 'rgba(255,240,210,0.07)' : 'rgba(255,240,210,0.045)'; g.lineWidth = 1; // 빛살 몇 가닥
+      for (const q of [0.18, 0.42, 0.66, 0.86]) { g.beginPath(); g.moveTo(ox, oy); g.lineTo(ax + (bx - ax) * q, ay + (by - ay) * q + (cy2 - ay) * 0.45); g.stroke(); }
+      let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      for (let k = 0; k < 46; k++) { const t2 = 0.25 + rnd() * 0.75, ux = ox + ((ax + bx) / 2 - ox) * t2 + (rnd() - 0.5) * (bx - ax) * t2 * 0.9, uy = oy + ((ay + cy2) / 2 - oy) * t2 + (rnd() - 0.5) * (cy2 - ay) * t2 * 0.9; g.fillStyle = `rgba(255,244,214,${0.12 + rnd() * 0.25})`; g.fillRect(Math.round(ux), Math.round(uy), 1, 1); }
       break;
     }
     case 'aislelt': {

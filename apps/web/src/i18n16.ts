@@ -958,7 +958,7 @@ export const more16 = {
     // 44차 끝
     // 45차 (자동)
     cageLostEach: "잃었던 물건 · 개당 {p}",
-    hellDeathItem2: "{item}도 떨어뜨렸다. 아무도 줍지 않으면 유황새 우리로 간다.",
+    hellDeathItem2: "{item}도 떨어뜨렸다. 10분 안에 아무도 줍지 않으면 유황새의 황혼이 거둬 둔다.",
     hellWashed: "{m}번째 쓰러짐. 몸에 엉겨 붙은 악업이 한 꺼풀 씻겨 나갔다. 위로 떠오른다 — {n}층에서 깨어난다.",
     hellWashCount: "이 층에서 {k}/{m}번째 — {m}번이면 악업이 씻겨 위층에서 깨어난다.",
     hellWashDebt: "이 층에서 쓰러뜨린 영혼들의 몫이 남아 씻김이 아직 시작되지 않았다 ({k}/{m}).",
@@ -3358,7 +3358,7 @@ export const more16 = {
     // 44차 끝
     // 45차 (자동)
     cageLostEach: "ของที่ทำหาย · ชิ้นละ {p}",
-    hellDeathItem2: "ทำ{item}หล่นด้วย ถ้าไม่มีใครเก็บจะไปอยู่ในกรงของนกกำมะถัน",
+    hellDeathItem2: "ทำ{item}หล่นด้วย ถ้าภายใน 10 นาทีไม่มีใครเก็บ ฮวังฮนที่ร้านนกกำมะถันจะเก็บไว้ให้",
     hellWashed: "ล้มเป็นครั้งที่ {m} กรรมชั่วที่เกาะร่างหลุดออกไปหนึ่งชั้น ร่างลอยขึ้น — ตื่นที่ชั้น {n}",
     hellWashCount: "ล้มบนชั้นนี้ครั้งที่ {k}/{m} — ครบ {m} ครั้ง กรรมจะถูกชำระและตื่นที่ชั้นบน",
     hellWashDebt: "ยังมีส่วนของวิญญาณที่เจ้าล้มบนชั้นนี้ค้างอยู่ การชะล้างยังไม่เริ่ม ({k}/{m})",
@@ -5758,7 +5758,7 @@ export const more16 = {
     // 44차 끝
     // 45차 (자동)
     cageLostEach: "Lost item · {p} each",
-    hellDeathItem2: "You also dropped your {item}. If no one picks it up it goes to the Sulphur Bird cage.",
+    hellDeathItem2: "You also dropped your {item}. If no one picks it up within 10 minutes, Hwanghon at the Sulphur Bird will take it in.",
     hellWashed: "Fall number {m}. A layer of the sins clinging to you washes away. You drift upward — you wake on floor {n}.",
     hellWashCount: "Fall {k}/{m} on this floor — at {m} your sins wash off and you wake a floor higher.",
     hellWashDebt: "The souls you struck down on this floor still weigh on you — your washing hasn't begun yet ({k}/{m}).",
