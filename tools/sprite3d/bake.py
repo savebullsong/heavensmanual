@@ -276,6 +276,31 @@ def verify(spec, key, groups, keep, names):
             print(f'[verify] FAIL {key} {nm} rect={same_rect} diff={diff:.3f}', flush=True); sys.exit(3)
         print(f'[verify] ok {key} {nm} diff={diff:.3f}', flush=True)
 
+def audit(mod):
+    """252차: 동작마다 얼굴이 향하는 쪽(위로 든 각도 · +면 고개가 뒤로 젖혀져 하늘을 본다)과 허리가 숙은 각도 — 굽지 않고 숫자만"""
+    out = {}
+    keep_mod = globals()['poses']; globals()['poses'] = mod
+    try: A = frames_for({'kind': 'base', 'mode': job.get('audit_mode', 'm'), 'outfit': 'casual', 'extra': list(poses.EXTRA) if False else ['bow', 'stab', 'heavy', 'kick']})
+    finally: globals()['poses'] = keep_mod
+    for an, lst in A.items():
+        if an not in ('swing', 'punch', 'stab', 'shoot', 'bow', 'heavy', 'kick', 'hit', 'idle'): continue
+        rows = []
+        for P in lst:
+            pose(P, 0)
+            def front(bn):
+                pb = arm.pose.bones[bn]; M = arm.matrix_world @ pb.matrix @ arm.data.bones[bn].matrix_local.inverted()
+                v = (M.to_3x3() @ Vector((0, -1, 0))).normalized(); return v
+            fh, fs = front('head'), front('spine')
+            # 얼굴이 하늘 쪽(+z)으로 든 각도 · 허리가 앞으로 숙은 각도 · 얼굴과 가슴 사이(+면 가슴보다 고개를 뒤로 젖혔다)
+            up = math.degrees(math.asin(max(-1, min(1, fh.z)))); lean = math.degrees(math.asin(max(-1, min(1, -fs.z))))
+            rows.append([round(up, 1), round(lean, 1), round(up + lean, 1)])
+        out[an] = rows
+    return out
+if job.get('audit'):
+    import poses_old
+    print('AUDIT ' + json.dumps({'new': audit(poses), 'old': audit(poses_old)}), flush=True)
+    sys.exit(0)
+
 t0 = time.time(); total = 0
 for spec in job['sets']:
     key = key_for(spec)
