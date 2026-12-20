@@ -1311,6 +1311,7 @@ body.room-ui .stance .st-pick, body.room-ui .stance .st-sword { opacity: 0.42; f
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 220, 150, 0.12); color: #f0e2c4; text-align: center; animation: awr-in 0.35s ease-out; transition: opacity 0.35s, transform 0.35s; }
 .away-report.out { opacity: 0; transform: translateX(-50%) translateY(-8px); }
 .away-report b { display: block; font-size: 15px; color: #f2c86a; margin-bottom: 8px; letter-spacing: 0.5px; }
+.away-report i.aw-times { display: block; font-style: normal; font-size: 11px; color: #c9b88e; margin: -4px 0 8px; } /* 252차: 닫기 전에 또 비워 더한 보고 */
 .away-report p { margin: 3px 0; font-size: 13px; }
 .away-report p.good { color: #b8e8a0; }
 .away-report p.bad { color: #ff9a86; font-weight: 700; }

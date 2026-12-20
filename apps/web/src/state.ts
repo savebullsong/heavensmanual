@@ -412,6 +412,8 @@ export interface Save {
   bossLock?: Record<string, { until: number; kid: string }>;
   /** 131차: 마지막으로 앱을 내린(끈) 때 — 안전한 곳이 아니었나 · 싸우는 중이었나 (다음 접속 때 로고 뒤 알림) */
   lastExit?: { at: number; unsafe: boolean; combat: boolean };
+  /** 252차 아직 닫지 않은 자리 비움 보고 (닫기 전에 또 비우면 더한다 · times = 더한 번 수) */
+  awayPend?: { n: number; stolen: number; users: Record<string, number>; exp: number; notes: number; cash: number; items: number; died?: boolean; cause?: { k: 'pk' | 'mob' | 'hz'; n?: string }; times: number };
   /** 31차: 염소대왕을 만난 횟수 (영혼) · 마지막으로 머문 때 · 이 기기에서 한 시간(초) */
   gk?: number;
   /** 31차: 142층 염소대왕의 방에서 상담을 기다리는 중 (창을 닫았다 열어도 그 방에서) */

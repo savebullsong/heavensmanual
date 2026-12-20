@@ -11430,7 +11430,7 @@ export class WorldScene {
     const n = Number(mc[6]) || 0;
     if (n !== r.n) {
       r.n = n;
-      if (!r.dn && w.cs?.attack && !w.act) { w.act = { anim: w.cs.attack, t: 0 }; if (w.weapon !== 'bow') sfx.swing(this.kindOf(w), this.spotOf(w)); }
+      if (!r.dn && w.cs?.attack && !w.act) { w.act = { anim: w.cs.attack, t: 0 }; if (w.weapon !== 'bow') { w.dir = r.d; sfx.swing(this.kindOf(w), this.spotOf(w)); } } // 252차: 휘두를 때는 알려 온 쪽(치는 상대)을 본다 — 걸어온 쪽을 보며 허공을 베던 것
       // 231차: 활 권속은 쏜 곳으로 화살을 날린다 (예전엔 시위를 당기는 동작만 보이고 화살이 없었다) — 놓는 순간(동작 그림의 IMPACT)에
       const tx = Number(mc[7]), ty = Number(mc[8]);
       if (!r.dn && !r.fist && w.weapon === 'bow' && Number.isFinite(tx) && Number.isFinite(ty) && mc.length >= 9) {
@@ -19029,6 +19029,17 @@ export class WorldScene {
     const f = this.mercWalker();
     if (f && f.down <= 0) { f.x = x + 0.9; f.y = y + 0.4; if (!walkable(this.zone, Math.floor(f.x), Math.floor(f.y))) { f.x = x; f.y = y; } f.path = []; f.target = null; }
     return true;
+  }
+  /** 252차: 다시 이어졌다 — 살아 있는 권속은 곁으로 순간이동 (서버가 맡아 싸우던 자리에서 걸어오지 않게) · 하던 싸움 · 줍기는 내려놓는다 */
+  mercToSide() {
+    const p = this.player, f = this.mercWalker();
+    if (!p || !f?.merc || f.down > 0 || f.sprite.destroyed || this.dead) return;
+    if (Math.hypot(f.x - p.x, f.y - p.y) < 1.6 && !f.target) return;
+    let at: [number, number] = [p.x, p.y];
+    for (const [a, b] of [[0.9, 0.4], [-0.9, 0.4], [0.4, -0.9], [-0.4, 0.9], [0.9, -0.6], [-0.9, -0.6]] as const) { const x = p.x + a, y = p.y + b; if (walkable(this.zone, Math.floor(x), Math.floor(y)) && !this.terrainHz(x, y)) { at = [x, y]; break; } }
+    f.x = at[0]; f.y = at[1]; f.path = []; f.target = null; f.pend = null; f.act = null; f.dir = p.dir;
+    f.merc.fetch = undefined; f.merc.hitBy = undefined;
+    this.burst(f.x, f.y, 0xd8c890, 6);
   }
   awaySnapSafe(): boolean {
     const p = this.player, h = this.zone.hell;
