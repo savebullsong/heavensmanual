@@ -289,6 +289,37 @@ def sleep(b):
             'upper_arm.R': [('X', -52), ('Y', -10)], 'forearm.R': [('X', -84)], 'hand.R': [('X', 16)],
             'roll': 90, '_center': True}
 
+# ── 252차: 싸움 동작의 허리 · 고개 방향 바로잡기 ──
+# 이 인형은 허리(spine) X가 +면 앞으로 숙이고 −면 뒤로 젖힌다. 고개(head) X도 +면 턱을 당기고(아래) −면 뒤로 젖힌다.
+# 휘두르기 · 찌르기 · 주먹 · 쏘기 · 활 · 내려찍기 · 발차기는 반대로 알고 짜서, 칠 때마다 허리가 뒤로 꺾이고 고개가 젖혀져
+# 맞는 몸짓처럼 보였다 (사용자: "때리면서 동시에 맞는 것 같은", "모든 전투모션에서 고개가 뒤로 젖혀지는 부분들이 이상해").
+# → 허리를 처음 뜻대로 뒤집되 6할만 (공격 쪽으로 숙인다 — 너무 깊으면 절하는 것 같다),
+#   허리가 돈 만큼 두 팔을 되돌려 무기가 지나는 길(세상 기준 팔 방향)은 그대로 두고,
+#   고개는 숙인 만큼 들어 상대를 본다 — 어느 장에서도 고개가 뒤로 젖혀지지 않는다 (허리 + 고개 ≥ 0)
+def _sx(P, bn):
+    return sum(d for ax, d in P.get(bn, []) if ax == 'X')
+def _setx(P, bn, val):
+    """X 값만 바꾼다 (돌리는 순서는 그대로 — 없으면 맨 앞에)"""
+    r = list(P.get(bn, []))
+    if any(ax == 'X' for ax, _ in r): r = [(ax, val if ax == 'X' else d) for ax, d in r]
+    else: r = [('X', val)] + r
+    P[bn] = r
+def _lean(P, k=.6):
+    Q = {kk: (list(v) if isinstance(v, list) else v) for kk, v in P.items()}
+    old = _sx(Q, 'spine'); sp = round(-old * k); d = sp - old
+    if 'spine' in Q or sp: _setx(Q, 'spine', sp)
+    for arm in ('upper_arm.L', 'upper_arm.R'): _setx(Q, arm, _sx(Q, arm) - d)   # 팔이 가리키는 곳(세상 기준)은 그대로
+    net = round(sp * .35) if sp > 0 else 2                                       # 고개: 숙였으면 조금 아래(상대) · 젖혔으면 앞으로 되돌림
+    _setx(Q, 'head', net - sp)
+    return Q
+SWING = [_lean(P) for P in SWING]
+STAB = [_lean(P) for P in STAB]
+PUNCH = [_lean(P) for P in PUNCH]
+SHOOT = [_lean(P) for P in SHOOT]
+BOW = [_lean(P) for P in BOW]
+HEAVY = [_lean(P) for P in HEAVY]
+KICK = [_lean(P) for P in KICK]
+
 EXTRA = {'bow': BOW, 'stab': STAB, 'heavy': HEAVY, 'sit': [sit()], 'lotus': [lotus()], 'idle2': [idle2()], 'walk2': [walk2(f / 8) for f in range(8)], 'kick': KICK, 'ledge': [ledge()], 'doze': [doze(0), doze(1)], 'sdoze': [sdoze(0), sdoze(1)], 'sleep': [sleep(0), sleep(1)]}
 
 def anims(mode):

@@ -246,6 +246,36 @@ def pack(key, items, merge=False):
     Image.fromarray(img, 'LA').save(f'{OUT}/{key}.png', optimize=True)
     json.dump(meta, open(f'{OUT}/{key}.json', 'w'), separators=(',', ':'))
 
+def verify(spec, key, groups, keep, names):
+    """252차: 옛 자세(poses_old)로 이 그림의 장면 몇 개를 다시 구워, 지금 그림과 같은지 본다 — 같아야 이 job의 인형 설정이 맞다.
+    다르면 (설정을 잘못 짚었다) 아무것도 쓰지 않고 3으로 끝낸다"""
+    global poses
+    import poses_old
+    old = json.load(open(f'{OUT}/{key}.json')); im = np.asarray(Image.open(f'{OUT}/{key}.png').convert('LA'))
+    keep_mod = poses; poses = poses_old
+    try: A = frames_for(spec)
+    finally: poses = keep_mod
+    for nm in names:
+        an, dn, i = nm.rsplit('-', 2)
+        P = A[an][int(i)]; dd = DIRS[dn]
+        engine('cycles'); show(groups); pose(P, dd); bow_frame(spec, P); sc.render.filepath = f'{TMP}/v_s.png'; bpy.ops.render.render(write_still=True)
+        engine('workbench'); idmode(keep); pose(P, dd); bow_frame(spec, P); sc.render.filepath = f'{TMP}/v_i.png'; bpy.ops.render.render(write_still=True)
+        idmode(None); bow_frame({}, {})
+        L, Al = decode(f'{TMP}/v_s.png', f'{TMP}/v_i.png')
+        ys, xs = np.nonzero(Al); r = old.get(nm)
+        if r is None or len(xs) == 0:
+            if r is None and len(xs) == 0: continue
+            print(f'[verify] FAIL {key} {nm} empty', flush=True); sys.exit(3)
+        x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+        px, py, w, h, ox, oy = r
+        same_rect = (w, h, ox, oy) == (x1 - x0, y1 - y0, x0 - FOOT[0], y0 - FOOT[1])
+        diff = 1.0
+        if same_rect:
+            diff = float((im[py:py + h, px:px + w, 1] != Al[y0:y1, x0:x1]).mean() + (np.abs(im[py:py + h, px:px + w, 0].astype(int) - L[y0:y1, x0:x1].astype(int)) > 1).mean())
+        if not same_rect or diff > .06:
+            print(f'[verify] FAIL {key} {nm} rect={same_rect} diff={diff:.3f}', flush=True); sys.exit(3)
+        print(f'[verify] ok {key} {nm} diff={diff:.3f}', flush=True)
+
 t0 = time.time(); total = 0
 for spec in job['sets']:
     key = key_for(spec)
@@ -258,6 +288,8 @@ for spec in job['sets']:
     else:
         groups = ({'w.bowd', 'w.bowloose', OCC} if spec.get('bowdraw') else {'w.' + spec['weapon'], OCC}); keep = {'wood', 'metal', 'dark', 'crest', 'wpn'}
     show(groups)
+    if job.get('verify'): verify(spec, key, groups, keep, job['verify'])
+    if job.get('verify_only'): continue
     A = frames_for(spec)
     if job.get('only'): A = {k: v for k, v in A.items() if k in job['only']}
     dirs = {k: v for k, v in DIRS.items() if k in job.get('dirs', list(DIRS))}

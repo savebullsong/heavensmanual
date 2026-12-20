@@ -9,7 +9,7 @@ export interface T251 {
   bodyCapBy: Record<BodySrc, string>;
   /** 자리를 비운 동안 — 돌아오면 한 장으로 */
   awTitle: string;
-  awHits: string; awCrit: string; awBy: string; awExp: string; awNotes: string; awItems: string; awStolen: string; awQuiet: string;
+  awHits: string; awBy: string; awExp: string; awNotes: string; awItems: string; awQuiet: string;
   awDied: string; awDiedPk: string; awDiedMob: string; awDiedHz: string; awDiedUnknown: string; awClose: string;
   /** 전투 로그 */
   clBtn: string; clTitle: string; clSpan: string; clPkKill: string; clPkDown: string; clNotes: string; clItems: string; clNone: string; clRowKill: string; clRowDown: string; clPkHead: string;
@@ -40,12 +40,10 @@ const ko: T251 = {
   },
   awTitle: '자리를 비운 동안',
   awHits: '공격받은 횟수 {n}번',
-  awCrit: '치명타 {n}번',
   awBy: '{name}에게 {n}번 맞았다',
   awExp: '경험치 +{n}',
   awNotes: '노전 +{n}',
   awItems: '주운 물건 {n}개',
-  awStolen: '털린 돈 {m}',
   awQuiet: '아무 일도 없었다.',
   awDied: '쓰러졌다 — {cause}',
   awDiedPk: '{name}의 손에',
@@ -117,12 +115,10 @@ const en: T251 = {
   },
   awTitle: 'While you were away',
   awHits: 'Attacked {n} times',
-  awCrit: '{n} critical',
   awBy: 'Hit {n} times by {name}',
   awExp: 'EXP +{n}',
   awNotes: 'Obols +{n}',
   awItems: '{n} items picked up',
-  awStolen: 'Lost to thieves {m}',
   awQuiet: 'Nothing happened.',
   awDied: 'You fell — {cause}',
   awDiedPk: 'at the hands of {name}',
@@ -194,12 +190,10 @@ const th: T251 = {
   },
   awTitle: 'ระหว่างที่ไม่อยู่',
   awHits: 'ถูกโจมตี {n} ครั้ง',
-  awCrit: 'คริติคอล {n} ครั้ง',
   awBy: 'โดน {name} ตี {n} ครั้ง',
   awExp: 'ค่าประสบการณ์ +{n}',
   awNotes: 'โอบอล +{n}',
   awItems: 'เก็บของได้ {n} ชิ้น',
-  awStolen: 'ถูกขโมย {m}',
   awQuiet: 'ไม่มีอะไรเกิดขึ้น',
   awDied: 'ล้มลง — {cause}',
   awDiedPk: 'ด้วยมือของ {name}',
