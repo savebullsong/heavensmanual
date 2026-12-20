@@ -31,10 +31,10 @@ export function houseAdsOn() { return ads.house !== false; }
 
 /**
  * 층마다의 드랍. worth = 그 층 들판 악마의 체력 몫(hell.ts fieldHpMul — 층주 · 지옥 밖은 1).
- * 137차: 관리자가 적은 확률은 그대로 한 마리당 확률 (관리자 화면의 숫자 = 실제) · 비운 칸만 기본값 × √worth (cfgdefaults dropDefaultAt)
+ * 137차: 관리자가 적은 확률은 그대로 한 마리당 확률 (관리자 화면의 숫자 = 실제) · 비운 칸만 기본값 (cfgdefaults dropDefaultAt — 254차: 층마다 고르게 · 파편만 층마다 +0.1%)
  */
 export function dropCfg(f: number, worth = 1) {
-  const c = drops.floors?.[String(f)] ?? {}, D = dropDefaultAt(worth), p = (v: unknown, d: number) => Math.min(1, num(v, d));
+  const c = drops.floors?.[String(f)] ?? {}, D = dropDefaultAt(worth, f), p = (v: unknown, d: number) => Math.min(1, num(v, d));
   return {
     item: p(c.item, D.item), elite: p(c.elite, D.elite),
     shard: p(c.shard, D.shard), shardBoss: p(c.shardBoss, DROP_DEFAULT.shardBoss),

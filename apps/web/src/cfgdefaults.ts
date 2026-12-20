@@ -5,14 +5,15 @@
  * rare = 드랍 전용 물건(59차) 확률 · rareBig = 마피아 · 해결사 · weapon = 들고 있던 무기(32차) · gun = 권총 · cashMul = 쓰러진 사람이 떨구는 돈 배수
  */
 export const REAL_DROP_DEFAULT = { rare: 0.006, rareBig: 0.012, weapon: 0.015, gun: 0.006, cashMul: 1 };
-export const DROP_DEFAULT = { item: 0.02, elite: 0.04, /* 240차: 기본 5% → 3% · 정예 10% → 6% · 253차: 기본 2% · 정예 4% (세워 두어도 돈이 너무 잘 벌렸다) */ shard: 0.012, shardBoss: 0.07, /* 208차: 층주 파편 25% → 7% (층주가 한 시간마다 다시 선다) */ cashMul: 1, fbShard: 0.6, ujuFeather: 0.000001 }; // 107차 ujuFeather: 13층 인시토르가 우주새 깃털을 떨굴 확률 (0.0001%)
+export const DROP_DEFAULT = { item: 0.02, elite: 0.02, /* 240차: 기본 5% → 3% · 정예 10% → 6% · 253차: 기본 2% · 정예 4% · 254차: 정예도 2% */ shard: 0.01, /* 254차: 에틸라 파편 1층 1% · 한 층 내려갈 때마다 +0.1% (shardStep) */ shardStep: 0.001, shardBoss: 0.07, /* 208차: 층주 파편 25% → 7% (층주가 한 시간마다 다시 선다) */ cashMul: 1, fbShard: 0.6, ujuFeather: 0.000001 }; // 107차 ujuFeather: 13층 인시토르가 우주새 깃털을 떨굴 확률 (0.0001%)
 /**
- * 137차 층마다의 기본 확률 — 관리자가 비워 둔 칸에만 쓴다: 기본값 × √(그 층 들판 악마의 체력 몫, hell.ts fieldHpMul).
- * 관리자가 적은 숫자는 곱하지 않고 그대로 한 마리당 확률이 된다 (예전엔 적은 숫자에도 √체력 몫을 곱해 4층 5%가 실제 3.7%였다). 층주 파편 · 노전 배수는 층과 무관
+ * 층마다의 기본 확률 — 관리자가 비워 둔 칸에만 쓴다. 관리자가 적은 숫자는 그대로 한 마리당 확률.
+ * 254차: 층의 악마 체력 몫(√)으로 곱하던 것을 걷고 고르게 — 물건 2% · 정예 2% · 파편은 1층 1%에서 한 층마다 +0.1% (13층 2.2% · 15층 2.4%)
+ *   (worth는 예전 부르는 곳과 맞추려 받기만 한다)
  */
-export function dropDefaultAt(worth: number) {
-  const q = Math.sqrt(Math.max(0, Number.isFinite(worth) ? worth : 1));
-  return { item: DROP_DEFAULT.item * q, elite: DROP_DEFAULT.elite * q, shard: DROP_DEFAULT.shard * q };
+export function dropDefaultAt(_worth: number, f = 1) {
+  const fl = Math.max(1, Math.floor(Number.isFinite(f) ? f : 1));
+  return { item: DROP_DEFAULT.item, elite: DROP_DEFAULT.elite, shard: Math.round((DROP_DEFAULT.shard + DROP_DEFAULT.shardStep * (fl - 1)) * 1e5) / 1e5 };
 }
 /** 기본 금리: 태국 중앙은행 기준금리 1.00%(2026년 10월 28일 동결) · 한국은행 기준금리 3.00%(2026년 10월 22일 동결)
  *  · 190차 유로존(파리): 유럽중앙은행 예금금리 2.50%(2026년 9월 10일 인상) · 미국(뉴욕): 연준 목표 범위 4.00~4.25%의 하단 4.00%(2026년 12월 9일 인상) — 관리자가 매달 바꾼다 */

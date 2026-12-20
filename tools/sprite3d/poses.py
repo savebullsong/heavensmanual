@@ -322,6 +322,19 @@ KICK = [_lean(P) for P in KICK]
 
 EXTRA = {'bow': BOW, 'stab': STAB, 'heavy': HEAVY, 'sit': [sit()], 'lotus': [lotus()], 'idle2': [idle2()], 'walk2': [walk2(f / 8) for f in range(8)], 'kick': KICK, 'ledge': [ledge()], 'doze': [doze(0), doze(1)], 'sdoze': [sdoze(0), sdoze(1)], 'sleep': [sleep(0), sleep(1)]}
 
+# 254차 권총: 두 손으로 모아 쥐고 쏜다 (앞으로 나란히 하듯 두 팔을 따로 뻗던 것) — 오른손이 가슴 한가운데 앞에서 총을 쥐고 왼손이 그 손을 감싼다.
+# 몸통 · 머리 · 다리는 쏘기(SHOOT)의 같은 장 그대로 — 팔만 바꾼다 (머리카락 · 투구처럼 팔이 없는 층은 SHOOT 장을 그대로 쓴다, sprites.ts)
+# 자세는 인형의 손 자리로 찾았다 (왼손 ↔ 오른손 1cm 안 · 총은 곧게 앞 · 쏠 때 총구가 조금 들리고 · 내릴 때 가슴 앞으로)
+def _two(k, arms):
+    P = {kk: list(v) for kk, v in SHOOT[k].items() if not kk.startswith(('upper_arm', 'forearm', 'hand'))}
+    P.update({kk: list(v) for kk, v in arms.items()}); return P
+SHOOT2 = [
+    _two(0, {'upper_arm.R': [('X', -79), ('Z', 71)], 'forearm.R': [('X', -32)], 'hand.R': [('Z', 12), ('X', 27)], 'upper_arm.L': [('X', -81), ('Z', 11), ('Y', 30)], 'forearm.L': [('X', 0)]}),
+    _two(1, {'upper_arm.R': [('X', -87), ('Z', 71)], 'forearm.R': [('X', -32)], 'hand.R': [('Z', 12), ('X', 37)], 'upper_arm.L': [('X', -89), ('Z', 11), ('Y', 30)], 'forearm.L': [('X', 0)]}),
+    _two(2, {'upper_arm.R': [('X', -49), ('Z', 71)], 'forearm.R': [('X', -42)], 'hand.R': [('Z', 12), ('X', 21)], 'upper_arm.L': [('X', -51), ('Z', 11), ('Y', 30)], 'forearm.L': [('X', -10)]}),
+]
+EXTRA['shoot2'] = SHOOT2
+
 def anims(mode):
     A = {'idle': [idle(mode)], 'walk': [walk(f / 8, mode) for f in range(8)], 'hit': hit(mode), 'fall': fall(mode)}
     if mode == 'u': A['punch'] = PUNCH

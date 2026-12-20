@@ -18,6 +18,7 @@ import { X247 } from './i247.ts';
 import { XCLOSE } from './i247b.ts';
 import { X247C, type EscK } from './i247c.ts';
 import { X253, escTag, isGuardK, type GuardK } from './i253.ts';
+import { X254 } from './i254.ts';
 import { X248 } from './i248.ts';
 import { X249 } from './i249.ts';
 import { X250 } from './i250.ts';
@@ -60,7 +61,7 @@ import { X222 } from './i222.ts';
 import { X222G } from './i222g.ts';
 import { X223 } from './i223.ts';
 import { stallPut, stallTake, stallMine, stallOf, stallZone, stallBuy, stallHit, consAsk, consList, consAnswer, consPull, marketKnown, type Stall, type MRes } from './market.ts';
-import { X217, FORGE_FX, FORGE_MAX, FORGE_EVERY, forgeSlots, forgeOffer, weekFloors, REST_PER_GH, REST_CAP, GAME_HOUR_MS, DEX_REVEAL, BODY_GYM_MIN, BODY_LABOR_SEC, BODY_RUN_SEC, BODY_HOME, type ForgeKey, type BodySrc } from './i217.ts';
+import { X217, FORGE_FX, FORGE_EVERY, FORGE_TOP, FORGE_MS, FORGE_KEYS, FORGE_MS_KEYS, forgeSlots, forgeOffer, forgeMsV, forgeMaxOf, forgeOpen, forgeTier, forgeNextOpen, isMs, type ForgeMs, weekFloors, REST_PER_GH, REST_CAP, GAME_HOUR_MS, DEX_REVEAL, BODY_GYM_MIN, BODY_LABOR_SEC, BODY_RUN_SEC, BODY_HOME, type ForgeKey, type BodySrc } from './i217.ts';
 import { NATIONS, CITIES, homeNationOf, nationById, nationName, isForeignIn, deviceNation, FOREIGN_WAGE, FOREIGN_INTEREST, VISA_FEE, VAT_RATE, REFUND_SHARE, type City as NatCity } from './nation.ts';
 import { WON_RATE, AWAKE_MIN, awakeKind, ITEMS, ARMOR_SLOT, STORES, HEAVEN_PHARM, menuFor, itemByKey, iconFor, itemIcon, itemGroup, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, AED_RATE, HKD_RATE, EUR_RATE, USD_RATE, ujuPrice, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
 import * as net from './net.ts';
@@ -308,10 +309,14 @@ function sickCut(): number {
 const combatStats = () => (livingBody() ? bodyStatsNow() : effStats());
 const combatRank = () => (livingBody() ? bodyLv() : soulRank());
 const bodyHpPlus = () => (livingBody() ? (bodyLv() - 1) * BODY_HP : 0);
-const maxHp = () => maxHpFor(combatStats().vit, combatRank(), bornHp(), bodyHpPlus()); // 55차: 생명력 > 영격 · 217차: 현실은 몸의 것
+const maxHp = () => Math.round(maxHpFor(combatStats().vit, combatRank(), bornHp(), bodyHpPlus()) * (1 + forgeV('spine'))); // 55차: 생명력 > 영격 · 217차: 현실은 몸의 것 · 254차 위조 '부풀린 신체검사' (world.setStats와 같게)
 /** 217차 위조 (Forgery): 영혼의 서류라 지옥 · 천국에서만 힘을 쓴다 */
 const forgeHas = (): Partial<Record<ForgeKey, number>> => state.forge?.has ?? {};
 const forgeT = (k: ForgeKey) => (livingBody() ? 0 : forgeHas()[k] ?? 0);
+/** 254차: 영격 100마다 열리는 줄의 효과 (현실의 몸에서는 0) */
+const forgeV = (k: ForgeMs) => forgeMsV(k, forgeT(k));
+const forgeName = (k: ForgeKey) => (isMs(k) ? X254[lang()].ms[k].name : X217[lang()].forge[k].name);
+const forgeDesc = (k: ForgeKey, n: number) => (isMs(k) ? X254[lang()].ms[k].desc(n) : X217[lang()].forge[k].desc(n));
 
 /** 45차: 세계를 건널 때 지갑을 바꿔 낀다 — 천국 돈은 천국에만, 현실 돈은 현실에만 (관리자 시찰로 오가도 섞이지 않게) */
 type RealmName = 'real' | 'ghost' | 'hell' | 'heaven' | 'border';
@@ -2681,6 +2686,7 @@ const hooks: WorldHooks = {
     if (k) { ammoGear(); world?.setGear(gear()); renderAmmo(); }
   },
   famArrowsLeft: () => famArrowPool().reduce((s, [, n]) => s + n, 0),
+  gunPlan: () => { const wi = state.equip?.weapon ? itemByKey(state.equip.weapon) : null; return wi?.gun && inHell() && !crusading() ? roundsFor(wi.gun).map((r) => [ROUND_DMG[r.t] ?? 0, r.n, r.holy ? 1 : 0] as [number, number, number]) : []; }, // 254차
   hellAct(kind) {
     hellAct(kind);
   },
@@ -5893,15 +5899,22 @@ function openForge(fromSoul = false) {
   if (back) document.querySelector('.soul-panel:not(.set-panel)')?.remove();
   (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => { el.remove(); if (back) renderSoul(); };
   const pickBox = el.querySelector('.fg-pick') as HTMLElement;
+  const rank = soulRank(), Y = X254[lang()], nxOpen = forgeNextOpen(rank);
   if (left > 0) {
+    const offer = forgeOffer(fs.spent, fs.seed, fs.has, rank);
     const h = document.createElement('h4'); h.className = 'fg-sub'; h.textContent = X.forgePick.replace('{n}', String(left)); pickBox.appendChild(h);
-    for (const k of forgeOffer(fs.spent, fs.seed, fs.has)) {
-      const now = fs.has[k] ?? 0, nx = now + 1, d = X.forge[k];
-      const b = document.createElement('button'); b.className = `fg-card${now ? ' deeper' : ''}`;
+    if (!offer.length) { const p = document.createElement('p'); p.className = 'fg-none'; p.textContent = Y.poolDone.replace('{n}', String(nxOpen ? FORGE_MS[nxOpen].at : FORGE_TOP)); pickBox.appendChild(p); } // 254차: 열린 줄을 다 고쳤다 (예전엔 영격 180부터 빈 칸만 남았다)
+    for (const k of offer) {
+      const now = fs.has[k] ?? 0, nx = now + 1, fresh = isMs(k) && !now;
+      const b = document.createElement('button'); b.className = `fg-card${now ? ' deeper' : ''}${fresh ? ' fresh' : ''}`;
       b.innerHTML = '<b></b><i></i><small></small>';
-      b.querySelector('b')!.textContent = d.name; b.querySelector('i')!.textContent = X.tier[nx]; b.querySelector('small')!.textContent = d.desc(nx);
+      b.querySelector('b')!.textContent = forgeName(k); b.querySelector('i')!.textContent = forgeTier(nx); b.querySelector('small')!.textContent = forgeDesc(k, nx);
+      if (fresh) { // 254차: 새로 열린 줄 — 꼬리표와 한 줄
+        const tg = document.createElement('u'); tg.className = 'fg-new'; tg.textContent = Y.fresh; b.insertBefore(tg, b.firstChild);
+        const lo = document.createElement('em'); lo.className = 'fg-lore'; lo.textContent = Y.ms[k as ForgeMs].lore; b.appendChild(lo);
+      }
       b.onclick = () => {
-        if (forgeLeft() <= 0 || (fs.has[k] ?? 0) >= FORGE_MAX) return;
+        if (forgeLeft() <= 0 || (fs.has[k] ?? 0) >= forgeMaxOf(k) || !forgeOpen(k, soulRank())) return;
         fs.has[k] = (fs.has[k] ?? 0) + 1; fs.spent += 1;
         save(state); pushStats(); applyLoad();
         sfx.rankUp(); toast(pick(X.forgeDone), 'good');
@@ -5912,15 +5925,18 @@ function openForge(fromSoul = false) {
   }
   pickBox.hidden = left <= 0;
   el.querySelector('.fg-have-h')!.textContent = X.forgeHave;
-  const have = el.querySelector('.fg-have') as HTMLElement, owned = (Object.keys(fs.has) as ForgeKey[]).filter((k) => (fs.has[k] ?? 0) > 0);
+  const order = [...FORGE_KEYS, ...FORGE_MS_KEYS] as ForgeKey[];
+  const have = el.querySelector('.fg-have') as HTMLElement, owned = order.filter((k) => (fs.has[k] ?? 0) > 0);
   if (!owned.length) { const p = document.createElement('p'); p.className = 'fg-none'; p.textContent = X.forgeNone; have.appendChild(p); }
   for (const k of owned) {
-    const n = fs.has[k] ?? 0, d = X.forge[k];
+    const n = Math.min(forgeMaxOf(k), fs.has[k] ?? 0);
     const row = document.createElement('div'); row.className = 'stat-row soft fg-row'; row.innerHTML = '<b></b><em></em><small></small>';
-    row.querySelector('b')!.textContent = d.name; row.querySelector('em')!.textContent = X.tier[n]; row.querySelector('small')!.textContent = d.desc(n);
+    row.querySelector('b')!.textContent = forgeName(k); row.querySelector('em')!.textContent = forgeTier(n); row.querySelector('small')!.textContent = forgeDesc(k, n);
     have.appendChild(row);
   }
-  el.querySelector('.fg-foot')!.textContent = left > 0 ? X.forgeHint : X.forgeNext.replace('{n}', String((fs.spent + 1) * FORGE_EVERY));
+  const atTop = forgeSlots(rank) >= forgeSlots(FORGE_TOP) && left <= 0;
+  el.querySelector('.fg-foot')!.textContent = atTop ? Y.top : left > 0 ? X.forgeHint : X.forgeNext.replace('{n}', String((fs.spent + 1) * FORGE_EVERY));
+  if (nxOpen && !atTop) { const p = document.createElement('p'); p.className = 'fg-foot fg-open'; p.textContent = Y.nextOpen.replace('{n}', String(FORGE_MS[nxOpen].at)).replace('{name}', Y.ms[nxOpen].name); el.appendChild(p); }
   document.body.appendChild(el);
   const hudBottom = document.getElementById('hud')?.getBoundingClientRect().bottom ?? 56;
   el.style.top = `${Math.round(hudBottom + 6)}px`;
@@ -10100,7 +10116,27 @@ function payHellNotes(n: number): boolean {
   h.notes -= hand; h.bank = (h.bank ?? 0) - (n - hand);
   return true;
 }
-/** 현실 돈으로 치른다: 지갑부터, 모자라면 통장에서 */
+/** 254차 현실 결제는 지갑이 기본: 큰돈(BIG_PAY 이상)만 지갑으로 모자란 몫을 통장에서 · 마피아는 현금만 (통장 돈을 쓰려면 은행에서 찾아 와야 한다 — 소매치기 · 강도의 몫이 생긴다) */
+const BIG_PAY = 100_000;
+function canPayReal(n: number, mafia = false): boolean {
+  const w = Math.floor(state.wallet ?? 0);
+  if (w >= n) return true;
+  if (mafia || n < BIG_PAY) return false;
+  syncBank(state);
+  return w + Math.floor(state.bank ?? 0) >= n;
+}
+function payReal(n: number, mafia = false): boolean {
+  if (!(n > 0)) return true;
+  if (!canPayReal(n, mafia)) return false;
+  const w = Math.floor(state.wallet ?? 0);
+  if (w >= n) { state.wallet = (state.wallet ?? 0) - n; return true; }
+  state.wallet = (state.wallet ?? 0) - w; state.bank = (state.bank ?? 0) - (n - w);
+  toast(X254[lang()].walletShort.replace('{n}', moneyText(n - w)), '', 4000);
+  return true;
+}
+/** 지갑이 모자라고 통장엔 있을 때 (현금만 받는 곳의 말) */
+const bankCouldPay = (n: number) => { syncBank(state); return Math.floor(state.wallet ?? 0) < n && Math.floor(state.wallet ?? 0) + Math.floor(state.bank ?? 0) >= n; };
+/** 현실 돈으로 치른다: 지갑부터, 모자라면 통장에서 — 254차: 송금처럼 은행이 하는 일에만 */
 function payCashBank(n: number): boolean {
   if (Math.floor(state.wallet ?? 0) + Math.floor(state.bank ?? 0) < n) return false;
   const hand = Math.min(n, Math.floor(state.wallet ?? 0));
@@ -10123,7 +10159,7 @@ function smugPanel(from: 'hell' | 'real', fee: number, feeText: string, who: str
     const row = itemRow(it, `×${sellFree(it.key)}`, async () => {
       if (!(await confirmBox(L.smugAsk.replace('{item}', it.name[lang()]).replace('{p}', feeText) + ((it.enh ?? 0) > 0 ? '\n' + X219[lang()].dustPack : ''), L.smugGo))) return; // 219차: 더스팅한 것은 지옥 밖에서 잠든다
       if (sellFree(it.key) <= 0) return;
-      if (!(from === 'hell' ? payHellNotes(fee) : payCashBank(fee))) { toast(from === 'hell' ? L.parloPoor : L.mafiaPoor); return; }
+      if (!(from === 'hell' ? payHellNotes(fee) : payReal(fee, true))) { toast(from === 'hell' ? L.parloPoor : bankCouldPay(fee) ? pick(X254[lang()].mafiaCash) : L.mafiaPoor); return; } // 254차: 마피아는 현금만
       ecoLog('spend', 'smuggle', fee, from === 'hell');
       const nk = `sm:${it.key}`;
       state.bag![it.key] = Math.max(0, (state.bag![it.key] ?? 1) - 1);
@@ -10256,7 +10292,7 @@ async function mafiaTalk() {
       return;
     }
     if (id !== 'pack') break;
-    if (Math.floor(state.wallet ?? 0) + Math.floor(state.bank ?? 0) < SMUG_REAL_FEE) { await dlg.say(L.mafiaPoor); continue; }
+    if (!canPayReal(SMUG_REAL_FEE, true)) { await dlg.say(bankCouldPay(SMUG_REAL_FEE) ? pick(X254[lang()].mafiaCash) : L.mafiaPoor); continue; } // 254차: 현금만
     if (!smugCandidates('real').length) { await dlg.say(L.mafiaNone); continue; }
     endTalk();
     smugPanel('real', SMUG_REAL_FEE, feeT, name, () => undefined);
@@ -10444,8 +10480,9 @@ function blDuesPay(inPerson = false): boolean {
   if (!b || !d) return false;
   const Y = X236[lang()], bc = bankCityOf(d.city);
   syncBank(state);
-  const inBank = bc === state.bankAt ? state.bank ?? 0 : state.banks?.[bc] ?? 0, wal = Math.floor(state.wallet ?? 0);
-  if (inBank + wal < d.amt) { toast(Y.duesPoor.replace('{amt}', cashText(d.amt, d.city)), 'evil'); return false; }
+  const inBank0 = bc === state.bankAt ? state.bank ?? 0 : state.banks?.[bc] ?? 0, wal = Math.floor(state.wallet ?? 0);
+  const inBank = inPerson ? 0 : inBank0; // 254차: 사무실에서는 현금(지갑)만 — 전화로 보낼 때만 그 도시 통장에서 먼저
+  if (inBank + wal < d.amt) { toast((inPerson && inBank0 + wal >= d.amt ? X254[lang()].duesCash : Y.duesPoor).replace('{amt}', cashText(d.amt, d.city)), 'evil'); return false; }
   const fromBank = Math.min(inBank, d.amt);
   if (fromBank > 0) { if (bc === state.bankAt) state.bank = inBank - fromBank; else state.banks![bc] = inBank - fromBank; }
   if (d.amt - fromBank > 0) state.wallet = wal - (d.amt - fromBank);
@@ -10739,13 +10776,9 @@ function gameSpan(ms: number) {
 }
 /** 남은 계약 (오늘 몫 + 미리 치른 날) */
 const escLeftMs = (e: { left?: number; days?: number }) => Math.max(0, e.left ?? 0) + Math.max(0, (e.days ?? 1) - 1) * ESC_DAY_MS;
-/** 일당을 치른다: 지갑 → 모자라면 지금 나라 통장 */
-function escPay(n: number): boolean {
-  if ((state.wallet ?? 0) >= n) { state.wallet = (state.wallet ?? 0) - n; return true; }
-  syncBank(state);
-  if ((state.bank ?? 0) >= n) { state.bank = (state.bank ?? 0) - n; return true; }
-  return false;
-}
+/** 일당을 치른다 — 254차: 지갑이 기본 (경호 회사의 큰 계약만 모자란 몫을 통장에서 · 마피아 조직원은 현금만) */
+const escMafia = (k: EscK) => !isGuardK(k);
+function escPay(n: number, k: EscK): boolean { return payReal(n, escMafia(k)); }
 let escSavedAt = 0, escTickAt = 0;
 function escortTick() {
   const now = Date.now(), dt = escTickAt ? Math.min(5000, now - escTickAt) : 0;
@@ -10763,7 +10796,7 @@ function escortTick() {
       if (e.left > 0) continue;
       if ((e.days ?? 1) > 1) { e.days = (e.days ?? 1) - 1; e.left += ESC_DAY_MS; continue; } // 251차: 미리 치른 날이 남았다
       if (e.auto === false) { e.hp = -1; quit = true; toast(X251[lang()].pgEnded.replace('{tag}', escName(e)), '', 5000); continue; } // 계약이 끝났다
-      if (escPay(e.fee ?? 0)) { e.left += ESC_DAY_MS; ecoLog('spend', isGuardK(e.k) ? 'guard' : 'mafia', e.fee ?? 0); toast(X.payToast.replace('{tag}', escName(e)).replace('{p}', moneyText(e.fee ?? 0)), '', 3500); renderHud(); }
+      if (escPay(e.fee ?? 0, e.k)) { e.left += ESC_DAY_MS; ecoLog('spend', isGuardK(e.k) ? 'guard' : 'mafia', e.fee ?? 0); toast(X.payToast.replace('{tag}', escName(e)).replace('{p}', moneyText(e.fee ?? 0)), '', 3500); renderHud(); }
       else { e.hp = -1; quit = true; toast(X.quitToast.replace('{tag}', escName(e)), 'evil', 5000); }
     }
     if (quit) { state.escorts = list.filter((e) => e.hp >= 0); save(state); }
@@ -10852,7 +10885,7 @@ function escHirePanel(mode: 'pg' | 'maf', city: string): Promise<void> {
     go.onclick = () => {
       if (block()) { draw(); return; }
       const cost = escFee(city, k) * days;
-      if (!escPay(cost)) { syncBank(state); warn.hidden = false; warn.textContent = Y.noMoney.replace('{p}', moneyText(Math.max(1, cost - Math.max(state.wallet ?? 0, state.bank ?? 0)))); return; }
+      if (!escPay(cost, k)) { syncBank(state); warn.hidden = false; const can = Math.floor(state.wallet ?? 0) + (!escMafia(k) && cost >= BIG_PAY ? Math.floor(state.bank ?? 0) : 0); warn.textContent = escMafia(k) && bankCouldPay(cost) ? pick(X254[lang()].mafiaCash) : Y.noMoney.replace('{p}', moneyText(Math.max(1, cost - can))); return; } // 254차: 지갑이 기본
       ecoLog('spend', mode === 'pg' ? 'guard' : 'mafia', cost);
       escAdd(k, city, 1, { id: escNewId(mode === 'pg' ? sx : 'm'), days, auto: false });
       renderHud();
@@ -15729,7 +15762,8 @@ function rankUpShow(rank: number) {
   sfx.rankUp();
   world?.rankUpFx();
   pushStats(); // 55차: 영격이 오르면 최대 체력도 조금 (217차: 현실에서는 육격이라 그대로)
-  if (rank % FORGE_EVERY === 0 && forgeLeft() > 0) setTimeout(() => toast(X217[lang()].forgeReady, 'good'), 2600); // 217차 위조 차례
+  const opened = FORGE_MS_KEYS.find((k) => FORGE_MS[k].at === rank); // 254차: 영격 100마다 새 줄
+  if (rank % FORGE_EVERY === 0 && forgeLeft() > 0) setTimeout(() => toast(opened ? X254[lang()].opened.replace('{name}', X254[lang()].ms[opened].name) : X217[lang()].forgeReady, 'good'), 2600); // 217차 위조 차례
   if (world && scene === 'world') state.hp = hpTop();
   document.querySelector('.rankup')?.remove();
   const el = document.createElement('div');
@@ -19467,7 +19501,7 @@ async function immigration() {
   for (const line of lines.slice(0, -1)) await dlg.say(line);
   if (visa > 0 && !dlg.cancelled) {
     await dlg.say(L.visaLine.replace('{city}', L.cityShort[to] ?? to).replace('{a}', moneyText(visa)));
-    if ((state.wallet ?? 0) + (state.bank ?? 0) < visa) { if (!dlg.cancelled) await dlg.say(L.visaPoor.replace('{a}', moneyText(visa))); endTalk(); return; }
+    if (!canPayReal(visa)) { if (!dlg.cancelled) await dlg.say((bankCouldPay(visa) ? X254[lang()].visaCash : L.visaPoor).replace('{a}', moneyText(visa))); endTalk(); return; } // 254차: 현금만 (지갑)
     const c = dlg.cancelled ? -1 : await dlg.choose([L.visaPayBtn, L.visaNoBtn]);
     if (c !== 0) { endTalk(); return; }
   }
@@ -19476,8 +19510,7 @@ async function immigration() {
   endTalk();
   if (!ok) return;
   if (visa > 0) {
-    const w0 = Math.min(state.wallet ?? 0, visa);
-    state.wallet = (state.wallet ?? 0) - w0; state.bank = Math.max(0, (state.bank ?? 0) - (visa - w0));
+    if (!payReal(visa)) { toast(L.visaPoor.replace('{a}', moneyText(visa)), 'evil'); return; } // 254차: 지갑에서 (대화 사이 지갑이 털렸으면 들어가지 못한다)
     ecoLog('spend', 'travel', visa); toast(L.visaPaid.replace('{a}', moneyText(visa)));
   }
   // 98차: 외국인은 떠날 때 이 도시에서 산 물건 값의 부가세를 돌려받는다 (방콕 7% · 서울 10%)

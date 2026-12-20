@@ -2760,6 +2760,12 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .forge-panel .fg-row small { grid-column: 1 / -1; font-size: 11.5px; line-height: 1.45; color: #bfb194; }
 .forge-panel .fg-none { margin: 0 2px; font-size: 12px; color: #8f826a; font-style: italic; }
 .forge-panel .fg-foot { margin: 12px 12px 14px; font-size: 11.5px; color: #9c8c6c; text-align: center; letter-spacing: 0.02em; }
+.forge-panel .fg-open { margin-top: -6px; color: #b09a6e; line-height: 1.55; }
+/* 254차: 영격 100마다 새로 열린 줄 — 꼬리표 · 한 줄 이야기 */
+.forge-panel .fg-card.fresh { border-color: #c8963c; background: linear-gradient(180deg, #34291a, #211a10); box-shadow: inset 0 0 0 1px rgba(255, 220, 150, 0.06), 0 0 18px rgba(232, 180, 90, 0.12); }
+.forge-panel .fg-card.fresh::before { background: linear-gradient(#fff0b8, #d8a448); }
+.forge-panel .fg-new { grid-column: 1 / -1; justify-self: start; text-decoration: none; font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; color: #2a1a06; background: linear-gradient(#ffe8b0, #e0b058); border-radius: 999px; padding: 1px 8px; margin-bottom: 3px; }
+.forge-panel .fg-lore { grid-column: 1 / -1; font-style: italic; font-size: 11.5px; line-height: 1.5; color: #a8987a; font-family: Georgia, 'Noto Serif KR', serif; margin-top: 3px; }
 .lock-chip .lc-weak { flex: 0 0 auto; font-style: normal; font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px; color: #2a1a06; background: linear-gradient(#ffe2a0, #d8a448); box-shadow: 0 0 0 1px rgba(90, 60, 20, 0.6); white-space: nowrap; }
 #hud .medal.body .rk { color: #ffd6a8; text-shadow: 0 0 8px rgba(255, 160, 80, 0.5), 0 2px 0 #3a1a08; }
 #hud .medal.body small { color: #d8a878; }

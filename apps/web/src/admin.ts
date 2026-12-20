@@ -703,13 +703,13 @@ function adminDrops() {
       });
     }
     card.append(h('h3', '', '지옥 — 층마다'));
-    card.append(h('p', 'hint', '적은 숫자가 곧 괴물 한 마리당 실제 확률입니다. 비운 칸은 흐린 글씨의 그 층 기본값을 씁니다 (기본 3% · 6% · 1.2%를 그 층 악마의 체력 몫에 맞춰 조금 올리거나 내린 값). 사나운 악마는 노전 × 2.2, 무리 우두머리는 노전 × 4에 물건 2개 · 파편 25%가 더 붙습니다.'));
+    card.append(h('p', 'hint', '적은 숫자가 곧 괴물 한 마리당 실제 확률입니다. 비운 칸은 흐린 글씨의 그 층 기본값을 씁니다 (물건 2% · 사나운 악마 2% · 에틸라 파편은 1층 1%에서 한 층마다 +0.1%). 사나운 악마는 노전 × 2.2, 무리 우두머리는 노전 × 4에 물건 2개 · 파편 25%가 더 붙습니다.'));
     for (let f = 1; f <= OPEN_FLOORS; f++) {
       const fd: FD = drops.floors?.[String(f)] ?? {};
       const det = h('details', 'floor'); // 251차: 1층도 처음엔 접어 둔다 (드랍 · 금리 · 환율에 들어가면 1층이 늘 펼쳐져 있던 것)
       det.append(h('summary', '', `${f}층 · ${FLOORS[f - 1]?.name.ko ?? ''}`));
       const grid = h('div', 'drop-grid');
-      const wv = fieldHpMul(f), D0 = dropDefaultAt(wv), ph = (v: number) => `${+(v * 100).toFixed(2)}`; // 137차: 비운 칸 = 그 층 기본값 (게임과 같은 식)
+      const wv = fieldHpMul(f), D0 = dropDefaultAt(wv, f), ph = (v: number) => `${+(v * 100).toFixed(2)}`; // 137차: 비운 칸 = 그 층 기본값 (게임과 같은 식)
       const iItem = numIn(pct(fd.item), ph(D0.item)), iElite = numIn(pct(fd.elite), ph(D0.elite)), iShard = numIn(pct(fd.shard), ph(D0.shard)), iShardB = numIn(pct(fd.shardBoss), `${DROP_DEFAULT.shardBoss * 100}`), iMul = numIn(fd.cashMul, `${DROP_DEFAULT.cashMul}`, '0.05');
       for (const [lab, el] of [['물건 확률 %', iItem], ['사나운 악마 물건 %', iElite], ['에틸라 파편 %', iShard], ['층주 파편 %', iShardB], ['노전 배수', iMul]] as [string, HTMLElement][]) { const l = h('label', ''); l.append(h('span', '', lab), el); grid.append(l); }
       det.append(grid);

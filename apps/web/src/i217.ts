@@ -2,19 +2,63 @@
 import type { Lang } from './i18n.ts';
 import type { Weak } from './hell.ts';
 
-/** 위조 (Forgery): 영격 5마다 하나 — 세 가지 중 고른다 · 같은 것을 다시 고르면 I → II → III */
-export type ForgeKey = 'thirst' | 'pack' | 'breath' | 'bone' | 'hellborn' | 'clean' | 'wind' | 'weakspot' | 'master' | 'regular' | 'porter' | 'haggle';
-export const FORGE_KEYS: ForgeKey[] = ['thirst', 'pack', 'breath', 'bone', 'hellborn', 'clean', 'wind', 'weakspot', 'master', 'regular', 'porter', 'haggle'];
+/** 위조 (Forgery): 영격 5마다 하나 — 세 가지 중 고른다 · 같은 것을 다시 고르면 I → II → III
+ *  254차: 영격 100마다 새 줄이 하나씩 열린다 (FORGE_MS — 단계 20 · 갈수록 덜 오른다) · 영격 1000에서 '우주의 쓰레기' · 고르는 칸은 영격 1000(200칸)까지 */
+export type ForgeOld = 'thirst' | 'pack' | 'breath' | 'bone' | 'hellborn' | 'clean' | 'wind' | 'weakspot' | 'master' | 'regular' | 'porter' | 'haggle';
+export type ForgeMs = 'quick' | 'stamp' | 'stride' | 'folder' | 'proof' | 'seal' | 'mend' | 'blot' | 'spine' | 'junk';
+export type ForgeKey = ForgeOld | ForgeMs;
+export const FORGE_KEYS: ForgeOld[] = ['thirst', 'pack', 'breath', 'bone', 'hellborn', 'clean', 'wind', 'weakspot', 'master', 'regular', 'porter', 'haggle'];
 export const FORGE_MAX = 3;
 export const FORGE_EVERY = 5;
-/** 지금 영격으로 고를 수 있는 위조의 수 (5 · 10 · 15 …) */
-export const forgeSlots = (rank: number) => Math.floor(Math.max(0, rank) / FORGE_EVERY);
-/** 세 후보 — 영격의 차례(몇 번째 고르기)와 영혼마다의 씨앗으로 늘 같은 셋 (창을 닫았다 열어도 바뀌지 않는다) · III에 닿은 것은 빠진다 */
-export function forgeOffer(turn: number, seed: number, has: Partial<Record<ForgeKey, number>>): ForgeKey[] {
-  const pool = FORGE_KEYS.filter((k) => (has[k] ?? 0) < FORGE_MAX);
+/** 254차: 고르는 칸은 영격 1000까지 (200칸) — 줄은 모두 합쳐 217단계라 다 채울 수는 없다 (고르는 것이 늘 뜻을 갖게) */
+export const FORGE_TOP = 1000;
+/** 254차 영격 100마다 열리는 줄 — at 열리는 영격 · max 끝 단계 · cap 한도.
+ *  단계 n의 효과 = 한도 × (1 − 0.9ⁿ): 첫 단계가 한도의 10%(공격 속도면 1%), 단계마다 조금씩 덜 오르고 한도에 닿지 않는다 (20단계 = 한도의 88%) */
+export const FORGE_MS: Record<ForgeMs, { at: number; max: number; cap: number }> = {
+  quick: { at: 100, max: 20, cap: 0.1 }, // 공격 속도 + (휘두르는 간격 ÷ (1 + v))
+  stamp: { at: 200, max: 20, cap: 5 }, // 치명타 확률 +%p
+  stride: { at: 300, max: 20, cap: 0.06 }, // 이동 속도 +
+  folder: { at: 400, max: 20, cap: 0.06 }, // 물리 피해 −
+  proof: { at: 500, max: 20, cap: 0.3 }, // 총 · 폭발 피해 −
+  seal: { at: 600, max: 20, cap: 0.15 }, // 권속의 피해 +
+  mend: { at: 700, max: 20, cap: 0.2 }, // 받는 회복 +
+  blot: { at: 800, max: 20, cap: 0.3 }, // 상태 이상(둔화 · 불붙음)의 시간 −
+  spine: { at: 900, max: 20, cap: 0.08 }, // 최대 체력 +
+  junk: { at: 1000, max: 1, cap: 1 }, // 우주의 쓰레기 (JUNK)
+};
+export const FORGE_MS_KEYS = Object.keys(FORGE_MS) as ForgeMs[];
+export const FORGE_Q = 0.9;
+/** 254차 우주의 쓰레기: 불 · 빛 피해 −90% · 불길 · 용암 · 뜨거운 물가에서 타지 않는다 · 상태 이상이 열에 여섯은 붙지 않는다 */
+export const JUNK = { elem: 0.9, shrug: 0.6 } as const;
+export const isMs = (k: ForgeKey): k is ForgeMs => k in FORGE_MS;
+export const forgeMaxOf = (k: ForgeKey) => (isMs(k) ? FORGE_MS[k].max : FORGE_MAX);
+/** 그 줄이 이 영격에 열렸나 (예전 12줄은 처음부터) */
+export const forgeOpen = (k: ForgeKey, rank: number) => !isMs(k) || rank >= FORGE_MS[k].at;
+/** 영격 100마다 열리는 줄의 효과 (단계 n) */
+export function forgeMsV(k: ForgeMs, n: number): number {
+  const d = FORGE_MS[k], t = Math.max(0, Math.min(d.max, Math.floor(n || 0)));
+  return k === 'junk' ? (t > 0 ? 1 : 0) : d.cap * (1 - Math.pow(FORGE_Q, t));
+}
+/** 단계 이름 (I … XX) */
+export function forgeTier(n: number): string {
+  const R: [number, string][] = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  let s = '', v = Math.max(0, Math.floor(n));
+  for (const [a, r] of R) while (v >= a) { s += r; v -= a; }
+  return s;
+}
+/** 지금 영격으로 고를 수 있는 위조의 수 (5 · 10 · 15 … 1000) */
+export const forgeSlots = (rank: number) => Math.floor(Math.min(FORGE_TOP, Math.max(0, rank)) / FORGE_EVERY);
+/** 다음 줄이 열리는 영격 (없으면 0) */
+export const forgeNextOpen = (rank: number): ForgeMs | null => FORGE_MS_KEYS.find((k) => FORGE_MS[k].at > rank) ?? null;
+/** 세 후보 — 영격의 차례(몇 번째 고르기)와 영혼마다의 씨앗으로 늘 같은 셋 (창을 닫았다 열어도 바뀌지 않는다) · 끝 단계에 닿은 것 · 아직 열리지 않은 것은 빠진다
+ *  254차: 새로 열린 줄(한 번도 고르지 않은 것)은 맨 앞에 — 가장 늦게 열린 것 하나 */
+export function forgeOffer(turn: number, seed: number, has: Partial<Record<ForgeKey, number>>, rank = 0): ForgeKey[] {
+  const pool: ForgeKey[] = [...FORGE_KEYS, ...FORGE_MS_KEYS].filter((k) => forgeOpen(k, rank) && (has[k] ?? 0) < forgeMaxOf(k));
   let s = (seed ^ (turn * 2654435761)) >>> 0;
   const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   const out: ForgeKey[] = [];
+  const fresh = [...FORGE_MS_KEYS].reverse().find((k) => pool.includes(k) && !(has[k] ?? 0));
+  if (fresh) { out.push(fresh); pool.splice(pool.indexOf(fresh), 1); }
   while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
   return out;
 }
@@ -70,7 +114,7 @@ export interface T217 {
   soulAsleep: string;
   /** 위조 (Forgery) */
   forgeBtn: string; forgeTitle: string; forgeIntro: string; forgeHint: string; forgeNone: string; forgeNext: string; forgePick: string; forgeDone: string[]; forgeReady: string; forgeHave: string;
-  forge: Record<ForgeKey, { name: string; desc: (tier: number) => string }>;
+  forge: Record<ForgeOld, { name: string; desc: (tier: number) => string }>;
   tier: string[];
   breathSave: string[];
   /** 기록 */
@@ -102,7 +146,7 @@ export const X217: Record<Lang, T217> = {
     forgeBtn: '위조',
     forgeTitle: '위조',
     forgeIntro: '지옥의 서류는 다 위조다. 영혼의 이력서 한 줄쯤 고쳐 써도 아무도 모른다 — 영격 5마다 한 줄.',
-    forgeHint: '같은 줄을 다시 고르면 더 깊게 고친다 (I → II → III).',
+    forgeHint: '같은 줄을 다시 고르면 더 깊게 고친다 — 처음 열두 줄은 III까지, 영격 100마다 열린 줄은 XX까지 (깊을수록 조금씩 덜 오른다).',
     forgeNone: '아직 고쳐 쓴 줄이 없다.',
     forgeNext: '다음 한 줄: 영격 {n}',
     forgePick: '어느 줄을 고쳐 쓸까 (남은 {n}줄)',
@@ -156,7 +200,7 @@ export const X217: Record<Lang, T217> = {
     forgeBtn: 'ปลอมแปลง',
     forgeTitle: 'ปลอมแปลง',
     forgeIntro: 'เอกสารในนรกปลอมทั้งนั้น แก้ประวัติวิญญาณสักบรรทัดก็ไม่มีใครรู้ — ทุกระดับวิญญาณ 5 ได้หนึ่งบรรทัด',
-    forgeHint: 'เลือกบรรทัดเดิมซ้ำจะแก้ลึกขึ้น (I → II → III)',
+    forgeHint: 'เลือกบรรทัดเดิมซ้ำจะแก้ลึกขึ้น — สิบสองบรรทัดแรกถึงขั้น III บรรทัดที่เปิดทุก 100 ระดับวิญญาณถึงขั้น XX (ยิ่งลึกยิ่งเพิ่มน้อยลง)',
     forgeNone: 'ยังไม่ได้แก้สักบรรทัด',
     forgeNext: 'บรรทัดถัดไป: ระดับวิญญาณ {n}',
     forgePick: 'จะแก้บรรทัดไหน (เหลือ {n} บรรทัด)',
@@ -210,7 +254,7 @@ export const X217: Record<Lang, T217> = {
     forgeBtn: 'Forgery',
     forgeTitle: 'Forgery',
     forgeIntro: 'Every paper in hell is forged. Rewrite one line of your soul\'s record and nobody will notice — one line every 5 soul ranks.',
-    forgeHint: 'Pick the same line again to forge it deeper (I → II → III).',
+    forgeHint: 'Pick the same line again to forge it deeper — the first twelve lines go to III, the lines that open every 100 soul ranks go to XX (each tier adds a little less).',
     forgeNone: 'No lines forged yet.',
     forgeNext: 'Next line: soul rank {n}',
     forgePick: 'Which line to rewrite ({n} left)',

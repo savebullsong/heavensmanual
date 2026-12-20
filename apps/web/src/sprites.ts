@@ -6,7 +6,7 @@ import { SKIN_COLORS, HAIR_COLORS, TOP_COLORS, BOTTOM_COLORS, HAIR_STYLES, AURA_
 
 /** 화면 기준 8방향. 대각선 넷은 모든 동작, 상하좌우 넷(s·e·n·w)은 서기·걷기만 구워져 있다 */
 export type Dir = 'se' | 'sw' | 'ne' | 'nw' | 's' | 'e' | 'n' | 'w';
-export type Anim = 'idle' | 'walk' | 'hit' | 'fall' | 'punch' | 'swing' | 'shoot' | 'bow' | 'heavy' | 'sit' | 'lotus' | 'idle2' | 'walk2' | 'stab' | 'gest' | 'kick' | 'ledge' | 'doze' | 'sdoze' | 'sleep'; // 181차 권속: 선 채로 졸기 · 웅크려 누워 자기 // 155차 doze: 쭈그려 앉아 졸기 (2장면 — 고개 반쯤 · 꾸벅) // 128차 ledge: 섬 끝에 걸터앉기 // 83차 kick: 무에타이 앞차기 · 42차 gest: 주요 인물의 고유 동작
+export type Anim = 'idle' | 'walk' | 'hit' | 'fall' | 'punch' | 'swing' | 'shoot' | 'shoot2' | 'bow' | 'heavy' | 'sit' | 'lotus' | 'idle2' | 'walk2' | 'stab' | 'gest' | 'kick' | 'ledge' | 'doze' | 'sdoze' | 'sleep'; // 181차 권속: 선 채로 졸기 · 웅크려 누워 자기 // 155차 doze: 쭈그려 앉아 졸기 (2장면 — 고개 반쯤 · 꾸벅) // 128차 ledge: 섬 끝에 걸터앉기 // 83차 kick: 무에타이 앞차기 · 42차 gest: 주요 인물의 고유 동작
 export type Mode = 'u' | 'm' | 'g' | 'w';
 export const DIRS: Dir[] = ['se', 'sw', 'ne', 'nw', 's', 'e', 'n', 'w'];
 /** 상하좌우로 굽지 않은 동작(공격·맞음·쓰러짐)을 보여 줄 때 쓸 가까운 대각선 */
@@ -167,8 +167,8 @@ const COSTUMES = new Set(['raincoat', 'patient', 'parrot', 'robber']); // 강도
 const COSTUME_BARE = new Set(['raincoat', 'patient', 'parrot']);
 
 /** 동작 속도 (초당 장면 수)와 맞히는 장면 */
-export const ANIM_FPS: Record<Anim, number> = { idle: 1, walk: 9, hit: 16, fall: 11, punch: 22, swing: 19, shoot: 16, bow: 13, heavy: 15, sit: 1, lotus: 1, idle2: 1, walk2: 9, stab: 20, gest: 6, kick: 14, ledge: 1, doze: 1, sdoze: 1, sleep: 1 };
-export const IMPACT: Partial<Record<Anim, number>> = { punch: 2, swing: 3, shoot: 1, bow: 3, heavy: 3, stab: 2, kick: 2 };
+export const ANIM_FPS: Record<Anim, number> = { idle: 1, walk: 9, hit: 16, fall: 11, punch: 22, swing: 19, shoot: 16, shoot2: 16, bow: 13, heavy: 15, sit: 1, lotus: 1, idle2: 1, walk2: 9, stab: 20, gest: 6, kick: 14, ledge: 1, doze: 1, sdoze: 1, sleep: 1 };
+export const IMPACT: Partial<Record<Anim, number>> = { punch: 2, swing: 3, shoot: 1, shoot2: 1, bow: 3, heavy: 3, stab: 2, kick: 2 };
 /** 39차: 찌르는 무기 (단검 · 식칼 · 레이피어) — 휘두르지 않고 찌른다 */
 export const STABBERS = new Set(['dagger', 'knife', 'rapier']);
 
@@ -518,7 +518,7 @@ async function build0(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, pr
   // 121차 활 당기기('bow'): 몸 · 팔을 덮는 방어구 · 활에만 구웠다 — 머리카락 · 투구 · 다리 쪽 층은 쏘는 첫 장면을 그대로 쓴다 (머리 · 다리 자세가 같다).
   //   활을 들었고, 활 층에도 당기는 장면이 있을 때만 (없으면 예전처럼 들어 올려 쏜다)
   const bowOK = !!weap && /-bow$/.test(keys.weapon ?? '') && 'bow-se-0' in weap.meta;
-  const metaOf = (L: Layer, n: string) => (n in L.meta ? L.meta[n] : n.startsWith('bow-') ? L.meta[`shoot-${n.split('-')[1]}-0`] : undefined); // null = 그 장면에 그 층이 안 보인다 (있는 장면)
+  const metaOf = (L: Layer, n: string) => (n in L.meta ? L.meta[n] : n.startsWith('bow-') ? L.meta[`shoot-${n.split('-')[1]}-0`] : n.startsWith('shoot2-') && L !== base ? L.meta[`shoot-${n.slice(7)}`] : undefined); // 254차: 권총 두 손 쥐기는 팔이 없는 층(머리카락 · 모자 · 다른 총)엔 굽지 않았다 — 같은 장의 쏘기를 쓴다 (몸통 · 머리는 같다) // null = 그 장면에 그 층이 안 보인다 (있는 장면)
   // 모든 층에 있는 장면만 (1배·2배가 섞여 어느 층에 상하좌우 공격 장면이 없으면 대각선 장면을 쓴다)
   const names = base ? Object.keys(base.meta).filter((n) => (bowOK || !n.startsWith('bow-')) && order.every(({ L }) => !L || metaOf(L, n) !== undefined)) : [];
   // 장면마다 겹친 테두리 상자 (발 기준)
@@ -638,7 +638,7 @@ async function build0(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, pr
     if ((counts[an as Anim] ?? 0) < n) counts[an as Anim] = n;
   }
   // 양손 무기는 내려찍기 (아직 굽지 않은 그림이면 휘두르기로)
-  let attack: Anim | null = keys.two && counts.heavy ? 'heavy' : keys.stab && counts.stab ? 'stab' : keys.mode === 'u' ? 'punch' : keys.mode === 'm' ? 'swing' : keys.mode === 'g' ? (bowOK && counts.bow ? 'bow' : 'shoot') : null; // 39차 · 121차 활은 당겨 쏜다: 단검류는 찌르기
+  let attack: Anim | null = keys.two && counts.heavy ? 'heavy' : keys.stab && counts.stab ? 'stab' : keys.mode === 'u' ? 'punch' : keys.mode === 'm' ? 'swing' : keys.mode === 'g' ? (bowOK && counts.bow ? 'bow' : /-pistol$/.test(keys.weapon ?? '') && counts.shoot2 ? 'shoot2' : 'shoot') : null; /* 254차: 권총은 두 손으로 모아 쥐고 */ // 39차 · 121차 활은 당겨 쏜다: 단검류는 찌르기
   // 그 몸에 그 공격 장면이 없으면 (아직 굽지 않은 차림 등) 있는 공격 장면으로 — 서 있는 그대로 때리지 않게
   if (attack && !counts[attack]) attack = (['punch', 'swing', 'heavy', 'shoot'] as Anim[]).find((a) => counts[a]) ?? attack;
   return { px: P, mode: keys.mode, attack, frames, counts, masks, eight: frames.has('hit-s-0'), hold2: !!keys.two && !!counts.idle2 && !!counts.walk2 };
