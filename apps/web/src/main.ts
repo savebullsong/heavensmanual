@@ -23574,6 +23574,7 @@ function padKnob(x: number, y: number) { (movePad.firstElementChild as HTMLEleme
     if (keyCapture) { e.preventDefault(); e.stopPropagation(); keyCapture(e.code); return; }
     if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Escape' && world?.throwAiming) { e.preventDefault(); world.aimEnd(false); toast(X219[lang()].aimCancel); return; } // 219차 던지기 그만두기
+    if (e.code === 'Escape' && document.querySelector('.target-menu')) { e.preventDefault(); closeMenus(); return; } // 259차: 팁 · 대상 메뉴도 Esc로 닫는다
     if ((e.code === 'Enter' || e.code === 'NumpadEnter') && scene === 'world' && world && !dlg.isOpen && !document.querySelector('.qty-overlay')) { e.preventDefault(); openChat(); return; } // 91차: Enter = 채팅
     if (e.code === 'Tab' && scene === 'world' && world && !stanceBox.hidden) { e.preventDefault(); targetAct(); return; } // 45차: Tab = 대상 바꾸기 (61차: 태세는 그대로)
     const km = keyMap();
