@@ -1784,8 +1784,12 @@ export class WorldScene {
       // 히트스톱: 맞는 순간 세상이 아주 잠깐 멈칫한다
       if (this.hitStop > 0) { this.hitStop -= dt; dt *= 0.04; }
       this.update(dt, Math.min(0.05, tk.deltaMS / 1000));
+      // 260차 순찰 봇(개발 서버에서만 켠다): 그래픽 카드 없는 기계는 초당 몇 장밖에 못 그려 게임 시간이 늦게 흐른다 — 남은 시간을 0.05초씩 더 셈한다 (그리기는 한 번)
+      if (WorldScene.botCatchUp && !this.passage) { let left = Math.min(0.5, tk.deltaMS / 1000) - 0.05; while (left > 0.001) { const d = Math.min(0.05, left); left -= d; this.update(d, d); if (this.passage || this.dead) break; } }
     } catch (e) { this.tickError(e); }
   };
+  /** 260차 순찰 봇: 느린 기계에서도 게임 시간이 제 속도로 흐르게 (개발 서버의 __hm.k260.catchUp) */
+  static botCatchUp = false;
   /** 61차 후속: 빛 효과 단순하게 — 가산 혼합(빛 · 불씨 · 번쩍임)을 보통 혼합으로 바꾸고 조금 흐리게 */
   private compatT = 0;
   private compatSweep() {
@@ -21598,7 +21602,7 @@ export class WorldScene {
   /** 260차 순찰 봇: 그 사람에게 바로 말을 건다 (걸어가지 않고) — 번호가 바뀌었으면(이름이 다르면) 하지 않는다 */
   botTalk(i: number, name: string): boolean { const w = this.walkers[i]; if (!w || w.down > 0 || (this.npcName(w) ?? '') !== name) return false; this.pending = { kind: 'talk', w }; this.finishPending(); return true; }
   /** 260차 순찰 봇: 내 자리 · 체력 */
-  botMe(): { i: number; j: number; x: number; y: number; hp: number; max: number; moving: boolean } { const p = this.player; return { i: Math.floor(p.x), j: Math.floor(p.y), x: p.x, y: p.y, hp: p.hp, max: p.maxHp, moving: p.path.length > 0 }; }
+  botMe(): { i: number; j: number; x: number; y: number; hp: number; max: number; moving: boolean; fighting: boolean } { const p = this.player; return { i: Math.floor(p.x), j: Math.floor(p.y), x: p.x, y: p.y, hp: p.hp, max: p.maxHp, moving: p.path.length > 0, fighting: this.activity().fighting || !!p.target }; }
   /** 260차 순찰 봇: 그 칸으로 걷기 (길이 없으면 false) */
   botWalk(i: number, j: number): boolean { return this.walkTo(i, j); }
   /** 260차: 단련장(현실 헬스장 · 복싱클럽 · 도장)의 사람 — 건물마다 늘 같은 이름 · 맡은 일 (그 밖은 null) */

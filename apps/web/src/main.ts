@@ -1301,8 +1301,9 @@ async function boot() {
     npcs: () => world?.botNpcs() ?? [],
     talk: (i: number, name: string) => world?.botTalk(i, name) ?? false,
     walk: (i: number, j: number) => world?.botWalk(i, j) ?? false,
-    where: () => { const w = world; if (!w) return null; const me = w.botMe(); return { zone: w.zone.id, city: w.zone.city ?? null, room: w.zone.interior?.kind ?? null, realm: realm(), i: me.i, j: me.j, x: me.x, y: me.y, moving: me.moving, W: w.zone.W, H: w.zone.H, hp: Math.round(me.hp), max: Math.round(me.max) }; },
+    where: () => { const w = world; if (!w) return null; const me = w.botMe(); return { zone: w.zone.id, city: w.zone.city ?? null, room: w.zone.interior?.kind ?? null, realm: realm(), i: me.i, j: me.j, x: me.x, y: me.y, moving: me.moving, fighting: me.fighting, W: w.zone.W, H: w.zone.H, hp: Math.round(me.hp), max: Math.round(me.max) }; },
     open: (i: number, j: number) => { const w = world; return !!w && i >= 0 && j >= 0 && i < w.zone.W && j < w.zone.H && walkable(w.zone, i, j); },
+    catchUp: (on: boolean) => { WorldScene.botCatchUp = on; },
   }, k259: { // 259차 시험용
     cabs: () => cabDests(hereCity()).then((l) => l.map((d) => [d.kind, d.name ?? '', Math.round(d.dist), d.denom ?? ''])),
     enter: (k: number) => { const w = world; if (!w) return false; const b = w.zone.buildings[k]; const f = b ? buildingFront(w.zone, b) : null; if (!f) return false; w.placeNear(f[0], f[1], state.hp ?? maxHp()); adminTpEnter(f[0], f[1]); return true; },
