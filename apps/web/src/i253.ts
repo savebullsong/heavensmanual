@@ -3,6 +3,7 @@
  * 현실 피로도(직업 · 단련 · 전투 · 신앙) 그래프
  */
 import type { Lang } from './i18n.ts';
+import { X257 } from './i257.ts';
 import { X247C, type EscK } from './i247c.ts';
 
 export type GuardK = 'guard' | 'gdef' | 'ggun';
@@ -191,12 +192,14 @@ export const X253: Record<Lang, Tx253> = { ko, th, en };
 
 /** 경호원(회사)인가 — 조직원(마피아)이 아니면 */
 export const isGuardK = (k: EscK): k is GuardK => k === 'guard' || k === 'gdef' || k === 'ggun';
+/** 257차: 막기만 하는가 (경호원 셋 · 천사 비서) — 조직원은 내가 치는 자도 함께 친다 */
+export const escDefends = (k: EscK) => isGuardK(k) || k === 'angel';
 /** 머리 위 이름 · 알림에 쓰는 이름 */
-export const escTag = (L: Lang, k: EscK) => (isGuardK(k) ? X253[L].tag[k] : X247C[L].tag[k]);
+export const escTag = (L: Lang, k: EscK) => (k === 'angel' ? X257[L].angelTag : isGuardK(k) ? X253[L].tag[k] : X247C[L].tag[k]);
 /** 붙을 때 · 싸울 때 · 곁에서 한마디 */
-export const escSay = (L: Lang, k: EscK, w: 'come' | 'fight' | 'idle'): string[] => (k === 'gdef' || k === 'ggun' ? X253[L][w][k] : X247C[L][w][k]);
+export const escSay = (L: Lang, k: EscK, w: 'come' | 'fight' | 'idle'): string[] => (k === 'angel' ? X257[L][w === 'come' ? 'angelCome' : w === 'fight' ? 'angelFight' : 'angelIdle'] : k === 'gdef' || k === 'ggun' ? X253[L][w][k] : X247C[L][w][k]);
 /** 남의 화면에 실어 보내는 종류 번호 (옛 판은 3 · 4를 비무장으로 본다) */
-export const ESC_CODE: Record<EscK, number> = { guard: 0, bat: 1, gun: 2, gdef: 3, ggun: 4 };
-export const escOfCode = (n: number): EscK => (n === 1 ? 'bat' : n === 2 ? 'gun' : n === 3 ? 'gdef' : n === 4 ? 'ggun' : 'guard');
+export const ESC_CODE: Record<EscK, number> = { guard: 0, bat: 1, gun: 2, gdef: 3, ggun: 4, angel: 5 };
+export const escOfCode = (n: number): EscK => (n === 1 ? 'bat' : n === 2 ? 'gun' : n === 3 ? 'gdef' : n === 4 ? 'ggun' : n === 5 ? 'angel' : 'guard');
 /** 든 것: 비무장은 맨손 · 호신은 검은 진압봉 · 총기 · 권총 조직원은 권총 · 배트 조직원은 배트 */
 export const escWeapon = (k: EscK): string | null => (k === 'gun' || k === 'ggun' ? 'pistol' : k === 'bat' ? 'bat' : k === 'gdef' ? 'pipe' : null);

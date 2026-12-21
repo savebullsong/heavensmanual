@@ -160,6 +160,8 @@ export interface InteriorInfo {
   mallFloor?: number; // 52차 엠쿼티어 · 엠포리움 안: 몇 층 (0 = 지하 푸드홀 · 1 · 2)
   kind: string; // temple · church · mosque · gurdwara · bank · clinic · pharmacy · mart · food · cafe · bar · salon · massage · laundry · lobby · shop
   rest: boolean; // 쉬는 곳 (싸움 불가 · 빠른 회복)
+  /** 257차: 지옥 들판(유황새 마을 밖)의 건물 — 안에서도 싸울 수 있다 (결속끼리 · PK면 점원도) */
+  hellFight?: boolean;
   /** 200차 임대 상가 열쇠 ('구역:i0,j0') · 계약된 가게면 주인 기기 아이디 · 직원 모습 (주인이 고른) */
   rent?: string; rentOwner?: string | null; staffLook?: import('./character.ts').Look;
   name: string;

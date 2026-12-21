@@ -98,7 +98,7 @@ export interface Save {
   roofFall?: { dead: 0 | 1; t: number };
   /** 158차 마지막으로 죽은 나이 (사후의 영혼 창에 '향년') */
   diedAge?: number;
-  rebornNote?: { rows: { city: BankCity; gross: number; levy: number; nat: number; net: number }[]; side?: 'heaven' | 'hell' };
+  rebornNote?: { rows: { city: BankCity; gross: number; levy: number; nat: number; net: number }[]; side?: 'heaven' | 'hell'; /** 257차 '하늘의 공증서' — 윤회세 0% */ free?: boolean };
   /** 156차(4) 매달 세금 내역 (최근 36건) — 달 · 통장 나라 · 합계 · 항목별 */
   taxLog?: { ym: string; city: BankCity; total: number; items: [string, number][]; /** 157차: 투자금을 찾을 때 낸 세금 */ inv?: 1 }[];
   /** 50차: 이자를 마지막으로 셈한 달 ('2026-11') · 한 달 투자 상품 (만기 시각 ms) */
@@ -296,7 +296,15 @@ export interface Save {
     washed?: number; washFrom?: number;
   };
   /** 26차: 환생 상담에서 미리 정한 다음 생 — 처음 모습의 운, 고른 몸, 도시, 선업으로 산 물건 */
-  nextLife?: { kind: import('./character.ts').Arrival; look: import('./character.ts').Look; region: string; bag: Record<string, number>; /** 37차 선업의 값 (바트 셈) */ cash?: number; /** 98차 국적 · 처음 옷 (상의 · 하의 물건 키) */ nation?: string; wear?: { top?: string; legs?: string }; /** 122차 다음 생의 특성 */ trait?: string };
+  nextLife?: { kind: import('./character.ts').Arrival; look: import('./character.ts').Look; region: string; bag: Record<string, number>; /** 37차 선업의 값 (바트 셈) */ cash?: number; /** 98차 국적 · 처음 옷 (상의 · 하의 물건 키) */ nation?: string; wear?: { top?: string; legs?: string }; /** 122차 다음 생의 특성 */ trait?: string; /** 257차 환생 쇼핑 (선업으로 산 것 · 수) */ perks?: Record<string, number>; /** 257차 천사 비서의 모습 */ angelSx?: 'm' | 'f'; /** 257차 처음 신앙 눈금 */ fai?: number; /** 257차 천국에서 빚은 몸 (스탯 6 이상 · 체력 950 이상) */ hv?: boolean; /** 257차 기부 캐시백 (바트) */ cb?: number };
+  /** 257차 천국에서 다시 태어나다 사산되어 경계로 — 경계에서 다시 태어날 때 천국의 계획(특성 · 쇼핑 · 신앙 · 몸 · 돈)을 그대로 */
+  hvKeep?: NonNullable<Save['nextLife']>;
+  /** 257차 이번 생에 기부한 돈 (바트 셈 — 다음 환생 때 10% 캐시백) */
+  give257?: number;
+  /** 257차 이번 생에 지니고 태어난 것 (생 번호가 맞을 때만) */
+  perk257?: { life: number; keys: string[]; miracle?: number; hotelUntil?: number; healthyUntil?: number; hotelSaid?: boolean };
+  /** 257차 천사 비서 (생 번호가 맞을 때만 · 쓰러지면 at까지 하늘에) */
+  angel257?: { life: number; sx: 'm' | 'f'; id: number; hp: number; at?: number; /** 쓰러졌다 돌아오는 중 */ back?: boolean };
   /** 26차: 방금 환생해 몸이 미리 정해진 채 우주새에 왔다 (나갈 때 '나는 누구였지.'만) */
   freshLife?: boolean;
   /** 27차: 저격총탄 */

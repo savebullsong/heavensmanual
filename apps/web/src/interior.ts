@@ -109,6 +109,7 @@ export function roomKind(b: Building): string {
   if ((b as { citytop?: string }).citytop) return 'citytop'; // 158차 도시마다 하나의 전망대 (옥상)
   if (isMall(b)) return 'mall'; // 52차 엠쿼티어 · 엠포리움 실내 몰
   if (b.cat === 'loan') return 'loan'; // 지옥 3층 베스크 대부소
+  if ((b as { suite?: boolean }).suite) return 'suite'; // 257차 특급호텔 객실 (선업 투숙권 — 프런트를 지나 곧장)
   if ((b as { sales?: boolean }).sales) return 'sales'; // 125차 아직 내 집이 아닌 단지: 1층 분양 사무소
   if (b.cat === 'estate') return 'myhome'; // 35차 내가 산 집
   if (b.cat === 'condo' && !mainPoi(b)) return 'condo'; // 45차 아파트·콘도 한 집 (관리자만 들어가 본다)
@@ -165,7 +166,7 @@ export function roomKind(b: Building): string {
 }
 
 /** 쉬는 곳: 종교시설·은행·병원·약국 (싸움 불가 · 빠른 회복) */
-export const REST_ROOMS = new Set(['mafia', 'condo', 'hhome', 'thome', 'hpalace', 'hdept', 'hprison', 'hchurch', 'htemple', 'hmosque', 'cloudisle', 'home', 'myhome', 'temple', 'church', 'mosque', 'gurdwara', 'bank', 'clinic', 'pharmacy', 'hbank', 'atone', 'rebirth', 'terrace', 'goatroom']);
+export const REST_ROOMS = new Set(['mafia', 'suite', 'condo', 'hhome', 'thome', 'hpalace', 'hdept', 'hprison', 'hchurch', 'htemple', 'hmosque', 'cloudisle', 'home', 'myhome', 'temple', 'church', 'mosque', 'gurdwara', 'bank', 'clinic', 'pharmacy', 'hbank', 'atone', 'rebirth', 'terrace', 'goatroom']);
 
 /** 84차: 천국 거리의 가게 · 은행 · 병원 실내는 흰 대리석 · 상아빛 벽 · 금빛 띠 (오락실 · 바는 제 색) */
 const HEAVEN_RETONE = new Set(['bank', 'mart', 'food', 'cafe', 'pharmacy', 'salon', 'shop', 'massage', 'gym', 'dept', 'hardware', 'furnshop', 'lobby', 'laundry', 'clinic', 'books']); // 90차: 천국 서점도
@@ -180,6 +181,7 @@ const SIZE: Record<string, [number, number]> = {
   temple: [13, 11], church: [13, 11], mosque: [12, 11], gurdwara: [12, 11], bank: [14, 11], clinic: [12, 10], pharmacy: [9, 8],
   mart: [11, 9], food: [12, 10], cafe: [10, 9], bar: [10, 9], salon: [9, 8], ysalon: [10, 9], massage: [10, 9], laundry: [9, 8], lobby: [11, 9], shop: [9, 8], loan: [14, 10],
   hostel: [12, 11], // 172차 호스텔 다인실
+  suite: [20, 13], // 257차 특급호텔 객실 (내 집과 같은 뼈대 — 욕실 · 침실 · 테라스)
   adhall: [12, 10], // 83차 광고 창구
   law: [13, 11], // 125차 법률사무소
   pguard: [14, 11], // 248차 경호 회사 프라임가드
@@ -205,6 +207,7 @@ const LOOKS: Record<string, { floor: string; wall: string; trim: string }> = {
   cinema: { floor: 'dark', wall: '#2a1a1e', trim: '#b8902e' }, // 89차 영화관 (짙은 자줏빛 벽 · 금빛 띠)
   spacectr: { floor: 'pale', wall: '#eef1f6', trim: '#3a6ab0' }, books: { floor: 'wood', wall: '#efe4d0', trim: '#7a4a24' }, // 90차
   hostel: { floor: 'wood', wall: '#ece2cf', trim: '#2f6a6a' }, // 172차 호스텔 (크림 벽 · 청록 띠 · 나무 바닥)
+  suite: { floor: 'marble', wall: '#efe6d6', trim: '#b8913e' }, // 257차 특급호텔 객실 (흰 대리석 · 따뜻한 상아 벽 · 금빛 띠)
   skyfort: { floor: 'marble', wall: '#f4f0e6', trim: '#2f4f8f' }, // 228차 천궁대 (상아 대리석 · 남청 띠)
   hbath: { floor: 'pale', wall: '#f4ecdc', trim: '#c9a23e' }, hwcbig: { floor: 'marble', wall: '#f6f6f2', trim: '#c9a23e' }, // 90차 목욕탕 (나무 벽 · 흰 타일) · 화장실 (대리석)
   hchurch: { floor: 'marble', wall: '#f6f2ea', trim: '#c9a23e' }, htemple: { floor: 'temple', wall: '#faf2e2', trim: '#c9a23e' }, hmosque: { floor: 'prayer', wall: '#f8f6f0', trim: '#2a8a80' }, // 46차 천국 성소
@@ -1019,6 +1022,17 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       F(2, 4, 5, 5, 1, 'rug', 5); // 넓은 수련 매트 한 장
       F(x1, 1, 1, 1, 30, 'rope'); F(x1, 3, 1, 1, 20, 'towels'); F(9, 1, 2, 1, 24, 'dumbbells');
       seats.push([3, 5], [6, 5], [3, 8]);
+      break;
+    }
+    case 'suite': {
+      // 257차 특급호텔 객실 (선업 투숙권): 내 집과 같은 뼈대(욕실 · 침실 · 테라스) 위에 — 킹 침대와 협탁 둘 · 와인장 · 괘종시계 · 창가 식탁 ·
+      //   큰 화면 앞 소파와 융단 · 거울 · 옷장 · 난초와 야자 화분. 직원은 없다 (프런트는 지나쳐 왔다)
+      homeShell(W, H, F, 1);
+      F(1, 1, 1, 2, 60, 'wineshelf'); F(2, 1, 2, 1, 34, 'drawers', 2); F(4, 1, 1, 1, 48, 'lamp'); F(6, 1, 1, 1, 74, 'grandclock'); F(7, 1, 1, 1, 30, 'orchid');
+      F(5, 3, 2, 1, 16, 'table', 4); F(5, 4, 1, 1, 12, 'chair'); F(6, 4, 1, 1, 12, 'chair', 1);
+      F(1, 5, 1, 3, 24, 'flattv', 1); F(4, 5, 1, 3, 14, 'homesofa', 1); F(3, 6, 1, 1, 12, 'ctable'); F(2, 5, 3, 3, 1, 'rug', 1); F(1, 4, 1, 1, 48, 'lamp');
+      F(16, 1, 2, 3, 16, 'kbed', 1); F(15, 1, 1, 1, 20, 'nightstand'); F(x1, 1, 1, 1, 20, 'nightstand'); F(x1, 4, 1, 2, 58, 'wardrobe'); F(14, 4, 1, 1, 46, 'mirror');
+      F(1, y1 - 1, 1, 1, 44, 'potpalm'); F(8, y1 - 1, 1, 1, 30, 'orchid', 1);
       break;
     }
     case 'condo': {

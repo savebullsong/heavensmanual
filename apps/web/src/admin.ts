@@ -871,7 +871,7 @@ function adminDrops() {
         `환생할 때 — 노전 ${N(own)} · 쓰러짐 ${paid}번 → 몫 ${(share * 100).toFixed(1)}% = ${N(n)} → ${W(gross)} − 수수료 ${W(fee)} = 받는 돈 ${W(net)} (${B(net)})`,
         `지옥 갈 때 — 통장 ${W(bank0)} · 악업 ${evil} → 몫 ${(ishare * 100).toFixed(1)}% = ${W(cap)}까지 → ${N(k)} (값 ${W(cost)} + 수수료 ${W(kfee)}, 통장에서)`,
         `한 바퀴 — ${W(1_000_000)}을 노전으로 샀다가 다시 원화로 바꾸면 ${W(loop)} (${(loop / 10_000).toFixed(1)}%)만 남는다. 1닢의 지옥 물가 값어치는 약 ${W(ppp)} (같은 공격력 무기 값으로 견줌) — 살 때 ${(bw / ppp).toFixed(1)}배 · 팔 때 ${(sw / ppp).toFixed(2)}배`,
-        `현생 적응비 — 선업 100점이면 천국에서 ${W(100 * v('goodWonHeaven'))}(${B(100 * v('goodWonHeaven'))}) · 경계에서 ${W(100 * v('goodWonOther'))} · 지옥에서는 없음`,
+        '환생 지원금 (257차 고정) — 쓰고 남은 선업 5점마다 $1 (천국) · 25점마다 $1 (경계) · 지옥은 없음 · 지난 생 기부액의 10%는 기부 캐시백 · 선업 100~5,000은 환생 쇼핑에',
       ];
       xPrev.replaceChildren(...lines.map((t2) => h('p', '', t2)));
     };
@@ -882,7 +882,6 @@ function adminDrops() {
       ...group('환생할 때 (원화를 산다)', [['1닢 = ₩', F.sellWon], ['수수료 % (받을 돈에서)', F.sellFeePct], ['기본 수수료 ₩', F.sellFeeWon]]),
       ...group('지옥 갈 때 (노전을 산다)', [['₩ = 1닢', F.buyWon], ['수수료 % (통장에서 더)', F.buyFeePct], ['기본 수수료 ₩', F.buyFeeWon]]),
       ...group('한도 — 업에 따라', [['지옥 갈 때 · 통장의 최대 %', F.inMaxPct], ['지옥 갈 때 · 이 악업이면 0%', F.evilZero], ['환생할 때 · 쓰러짐 1번마다 %', F.outPerPct], ['환생할 때 · 최대 %', F.outMaxPct]]),
-      ...group('현생 적응비 — 선업 1점마다', [['천국에서 환생 · ₩', F.goodWonHeaven], ['경계에서 환생 · ₩', F.goodWonOther]]),
       xPrev);
     const saveX = h('button', 'primary', '환전 저장'); const st3 = h('span', 'muted', '');
     saveX.onclick = async () => {

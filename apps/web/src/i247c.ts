@@ -5,7 +5,7 @@
 import type { Lang } from './i18n.ts';
 
 /** 253차: 경호원 셋(비무장 guard · 호신 gdef · 총기 ggun) + 조직원 둘(bat · gun) — 새 둘의 문구는 i253.ts */
-export type EscK = 'guard' | 'gdef' | 'ggun' | 'bat' | 'gun';
+export type EscK = 'guard' | 'gdef' | 'ggun' | 'bat' | 'gun' | 'angel'; // 257차 angel: 환생 쇼핑 '천사 비서' (계약 · 일당 없이 그 생 내내)
 export type EscK0 = 'guard' | 'bat' | 'gun';
 export interface T247c {
   tag: Record<EscK0, string>;

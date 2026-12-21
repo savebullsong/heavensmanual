@@ -129,6 +129,10 @@ export const isTrait = (k: unknown): k is TraitKey => typeof k === 'string' && B
 /** 주사위: 모든 특성이 같은 확률 */
 export function rollTrait(rnd = Math.random): TraitKey { return TRAITS[Math.floor(rnd() * TRAITS.length) % TRAITS.length].key; }
 /** 지옥 환생관에게 특성을 사는 값 (노전): 악업 1~10 = 40만 · 11~20 = 60만 · 그 뒤 10마다 20만씩 */
+/** 257차 지옥(파샤르)에서 다음 생의 특성을 고르는 값 — 등급마다 (해로움 10만 · 양날 100만 · 이로움 500만 닢) · 바치지 않으면 주사위 */
+export const HELL_TRAIT_PRICE = { bad: 100_000, mix: 1_000_000, good: 5_000_000 } as const;
+export const hellTraitPrice = (k: string | undefined) => HELL_TRAIT_PRICE[traitDef(k)?.tone ?? 'mix'];
+/** 122차 예전 값 (악업 10마다 오르던 한 값) — 257차부터 쓰지 않는다 */
 export function traitPrice(evil: number) {
   const tier = Math.max(1, Math.ceil(Math.max(0, evil) / 10 - 1e-9));
   return 400_000 + 200_000 * (tier - 1);

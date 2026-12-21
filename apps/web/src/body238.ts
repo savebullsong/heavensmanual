@@ -6,6 +6,7 @@
  * 아프면 스탯이 줄고(나으면 돌아온다), 죽을 날이 가까워지면 조금씩 꺾인다.
  */
 import type { Stats } from '../../../packages/shared/src/rules.ts';
+import { BODY_CARRY } from '../../../packages/shared/src/rules.ts';
 
 export { BODY_LV_MAX } from '../../../packages/shared/src/rules.ts';
 /** 타고나는 스탯의 폭 (힘 · 민첩 · 생명력) */
@@ -72,3 +73,16 @@ export const HEAT_LOAD_SEC = 40 * 60, HEAT_CATCH = 0.4;
 
 /** 238차 현실 싸움: 맨주먹은 약하게 (힘도 반만) · 날붙이는 사람에게 조금 더 — 총은 그대로 (총의 한 발) */
 export const FIST_REAL = 0.55, FIST_STR = 0.5, BLADE_HUMAN = 1.2;
+
+/**
+ * 257차 현실의 몸이 들 수 있는 무게 — 타고난 힘이 크게 가른다 (영혼처럼 제곱근이 아니라 힘 한 점에 3kg, 15를 넘으면 1.5kg씩).
+ *   현실 풀셋(비싼 것으로 약 38kg · 가장 무거운 것으로 약 48kg)을 육격 1에 입으면:
+ *   힘 1 · 생명력 6 · 민첩 6 → 34kg (비싼 풀셋 112% · 무거운 풀셋 141% — 걸음이 느려진다) · 힘 3 → 40kg (겨우) · 힘 6 → 49kg (괜찮다) · 힘 12 → 67kg (거뜬하다)
+ *   육격 하나마다 +2kg (BODY_CARRY) · 아파서 힘이 줄면 드는 것도 준다 (cutStats를 거친 스탯을 넣는다)
+ */
+export const BODY_LOAD_BASE = 22;
+export function bodyLoadCap(st: { str: number; agi: number; vit: number }, lv: number): number {
+  const s = Math.max(0, st.str);
+  const sp = s <= 15 ? 3 * s : 45 + 1.5 * (s - 15);
+  return BODY_LOAD_BASE + sp + Math.max(0, st.vit) + 0.5 * Math.max(0, st.agi) + (Math.max(1, lv) - 1) * BODY_CARRY;
+}
