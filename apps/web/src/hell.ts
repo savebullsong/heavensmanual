@@ -1087,7 +1087,30 @@ export function hellZone(floor: number, site?: number): Zone {
       [-9, 2, 2, 2, 34, 'generic', 'ration'], [4, 4, 2, 1, 24, 'generic', 'stall'], [-4, 7, 2, 1, 24, 'generic', 'stall'], [7, -2, 1, 2, 24, 'generic', 'stall'], [-3, -3, 3, 3, 96, 'generic', 'idol']],
   };
   let shop: Building | null = null;
-  for (const [di, dj, w, d, h, cat, hk, sign] of LAYOUT[T]) {
+  // 257차: 마을 문 안쪽 길목(문에서 네 칸 · 양옆 세 칸)에는 좌판도 장사꾼도 서지 않는다 — 8층 약장수가 서쪽 문 길목에 좌판을 펴 나가는 길을 막던 것
+  //   (4~10층 서쪽 좌판 [-9, 2]이 모두 그 자리였다). 길목에 걸린 좌판은 가까운 빈자리(마을 안 · 다른 것과 한 칸 띄워)로 옮긴다
+  const inLane = (i: number, j: number, depth = 4) => gates.some((g) => {
+    const dx = Math.sign(C.i - g.i), dy = Math.sign(C.j - g.j);
+    return dx ? Math.abs(j - g.j) <= 3 && (i - g.i) * dx >= -1 && (i - g.i) * dx <= depth : Math.abs(i - g.i) <= 3 && (j - g.j) * dy >= -1 && (j - g.j) * dy <= depth;
+  });
+  const slotRects = LAYOUT[T].map(([a, b2, w2, d2]) => ({ i0: C.i + a, j0: C.j + b2, w: w2, d: d2 }));
+  const stallBad = (k: number, di: number, dj: number, w: number, d: number) => {
+    const vi = w >= d ? C.i + di + 1 : C.i + di - 1, vj = w >= d ? C.j + dj - 1 : C.j + dj + 1; // 장사꾼이 서는 칸 (아래 vendors.push와 같은 셈)
+    const pts: [number, number][] = [[vi, vj]];
+    for (let jj = 0; jj < d; jj++) for (let ii = 0; ii < w; ii++) pts.push([C.i + di + ii, C.j + dj + jj]);
+    if (pts.some(([i, j]) => inLane(i, j) || Math.hypot(i - C.i, j - C.j) > VR - 1.5)) return true;
+    return slotRects.some((r2, q) => q !== k && C.i + di - 1 < r2.i0 + r2.w && C.i + di + w + 1 > r2.i0 && C.j + dj - 1 < r2.j0 + r2.d && C.j + dj + d + 1 > r2.j0);
+  };
+  for (let k = 0; k < LAYOUT[T].length; k++) {
+    let [di, dj] = LAYOUT[T][k];
+    const [, , w, d, h, cat, hk, sign] = LAYOUT[T][k];
+    if ((hk === 'stall' || hk === 'butcher') && stallBad(k, di, dj, w, d)) {
+      const near: [number, number][] = [];
+      for (let a = -4; a <= 4; a++) for (let b2 = -4; b2 <= 4; b2++) if (a || b2) near.push([a, b2]);
+      near.sort((x, y) => Math.hypot(x[0], x[1]) - Math.hypot(y[0], y[1]));
+      const ok = near.find(([a, b2]) => !stallBad(k, di + a, dj + b2, w, d));
+      if (ok) { di += ok[0]; dj += ok[1]; slotRects[k] = { i0: C.i + di, j0: C.j + dj, w, d }; }
+    }
     const b = BL(di, dj, w, d, h, cat, hk, sign);
     if (cat === 'ujusae') shop = b;
   }
@@ -1341,7 +1364,7 @@ export function hellZone(floor: number, site?: number): Zone {
       for (let t = 0; t < 600; t++) {
         const a = r() * Math.PI * 2, rr = Math.max(1.5, minD - (m === 1 ? 1 : 0)) + r() * (maxD + (m === 1 ? 1 : 0) - minD);
         const i = Math.round(C.i + Math.cos(a) * rr), j = Math.round(C.j + Math.sin(a) * rr);
-        if (!inV(i, j, m) || taken(i, j) || Math.abs(i - door.i) + Math.abs(j - door.j) < dd || vendors.some((v) => Math.abs(v.i - i) + Math.abs(v.j - j) < gap) || !ok(i, j)) continue;
+        if (!inV(i, j, m) || taken(i, j) || Math.abs(i - door.i) + Math.abs(j - door.j) < dd || vendors.some((v) => Math.abs(v.i - i) + Math.abs(v.j - j) < gap) || !ok(i, j) || (see && inLane(i, j, 6))) continue; // 257차: 빈 땅의 장사꾼도 문 길목에는 서지 않는다
         if (see && hidden(i, j)) continue;
         return [i, j];
       }
