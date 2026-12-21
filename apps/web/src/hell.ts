@@ -655,8 +655,14 @@ export function hellZone(floor: number, site?: number): Zone {
   const border = () => { for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const d = edgeD(i, j); if (d < EDGE) set(i, j, 'block'); else if (d < EDGE + MOAT + (SEA ? Math.floor(hash2(i, j) * 2) : 0) && !(CITY && j < CITY && j >= EDGE && i >= EDGE && i < W - EDGE)) set(i, j, 'water'); } };
   border();
   // 자리: 마을 C · 위층 길 U(이 칸에 닿으면 올라간다) · 층주 B · 아래층 계단 D(남쪽 끝 계단 머리)
-  const VR = T === 'ash' ? 15 : T === 'swamp' ? 14 : 11; // 93차: 2층 늪 마을이 너무 작았다 (11 → 14) // 49차: 3~5층 마을 8 → 11 (가게 사이가 비좁았다)
-  const shape: 'round' | 'blob' | 'square' = T === 'ash' || WELL ? 'round' : T === 'swamp' ? 'blob' : 'square'; // 206차 15층: 큰 우물을 둘러싼 둥근 마을
+  // 258차: 마을을 넓힌다 — 결계가 풀릴 때(괴물 · 증원 경비병 · 사람이 한꺼번에) 길이 막히던 것. 1층 15 → 17 · 2층 14(들쭉날쭉한 섬) → 14(네모) · 3~9층 · 14층 11 → 14
+  //   (마을이 없는 10~13층 · 마을이 옮겨 다니는 15층은 그대로 11). 가게 자리(LAYOUT)는 같은 비율로 벌린다 (VR0 = 예전 반지름)
+  // 93차: 2층 늪 마을이 너무 작았다 (11 → 14) // 49차: 3~5층 마을 8 → 11 (가게 사이가 비좁았다)
+  const VR0 = T === 'ash' ? 15 : T === 'swamp' ? 14 : 11;
+  const VR = WELL || noVillage(floor) ? VR0 : T === 'ash' ? 17 : 14;
+  // 258차: 2층도 다른 마을처럼 반듯한 네모 섬 (들쭉날쭉한 울타리가 골목처럼 꺾여 마을 안이 미로 같았다 — 그 모양은 나중에 미로 층에 쓴다) · 206차 15층: 큰 우물을 둘러싼 둥근 마을
+  const shapeOf = (): 'round' | 'blob' | 'square' => (T === 'ash' || WELL ? 'round' : 'square'); // 'blob'(들쭉날쭉한 섬)은 남겨 둔다 — 나중에 미로 층에
+  const shape = shapeOf();
   // 93차: 층마다 층주 · 위층 문 · 마을 · 아래층 계단 자리를 다르게 (예전엔 3~13층이 모두 같은 자리라 단순했다) — [i, j]는 지도 넓이에 대한 비율
   const LAY: Record<number, { U: [number, number]; B: [number, number]; C: [number, number]; D: number }> = {
     3: { U: [0.59, 0.1], B: [0.45, 0.18], C: [0.52, 0.58], D: 0.68 },
@@ -974,7 +980,7 @@ export function hellZone(floor: number, site?: number): Zone {
     return Math.hypot(di, dj) <= rr - m;
   };
   // 둘레: 2층 섬은 바깥 두 칸이 늪물 (문 앞만 널다리)
-  if (shape === 'blob') for (let j = C.j - VR - 4; j <= C.j + VR + 4; j++) for (let i = C.i - VR - 4; i <= C.i + VR + 4; i++) if (!inV(i, j, -1) && inV(i, j, -3)) set(i, j, 'water');
+  if (T === 'swamp') for (let j = C.j - VR - 4; j <= C.j + VR + 4; j++) for (let i = C.i - VR - 4; i <= C.i + VR + 4; i++) if (!inV(i, j, -1) && inV(i, j, -3)) set(i, j, 'water'); // 258차: 둥근 섬 둘레의 늪물 (예전 blob 모양에만)
   // 59차 7층: 마을을 두른 검은 바다 해자 (네 문 앞만 다리 — 층주의 터로 가는 문 하나만 열려 있다)
   if (T === 'prison') {
     for (let j = C.j - VR - 5; j <= C.j + VR + 5; j++) for (let i = C.i - VR - 5; i <= C.i + VR + 5; i++) if (!inV(i, j, -1) && inV(i, j, -4)) set(i, j, 'water');
@@ -1093,7 +1099,7 @@ export function hellZone(floor: number, site?: number): Zone {
     const dx = Math.sign(C.i - g.i), dy = Math.sign(C.j - g.j);
     return dx ? Math.abs(j - g.j) <= 3 && (i - g.i) * dx >= -1 && (i - g.i) * dx <= depth : Math.abs(i - g.i) <= 3 && (j - g.j) * dy >= -1 && (j - g.j) * dy <= depth;
   });
-  const slotRects = LAYOUT[T].map(([a, b2, w2, d2]) => ({ i0: C.i + a, j0: C.j + b2, w: w2, d: d2 }));
+  const slotRects = LAYOUT[T].map(([a, b2, w2, d2]) => (VR !== VR0 ? { i0: C.i + Math.round((a + w2 / 2) * (VR / VR0) - w2 / 2), j0: C.j + Math.round((b2 + d2 / 2) * (VR / VR0) - d2 / 2), w: w2, d: d2 } : { i0: C.i + a, j0: C.j + b2, w: w2, d: d2 })); // 258차: 넓힌 마을의 자리
   const stallBad = (k: number, di: number, dj: number, w: number, d: number) => {
     const vi = w >= d ? C.i + di + 1 : C.i + di - 1, vj = w >= d ? C.j + dj - 1 : C.j + dj + 1; // 장사꾼이 서는 칸 (아래 vendors.push와 같은 셈)
     const pts: [number, number][] = [[vi, vj]];
@@ -1104,6 +1110,7 @@ export function hellZone(floor: number, site?: number): Zone {
   for (let k = 0; k < LAYOUT[T].length; k++) {
     let [di, dj] = LAYOUT[T][k];
     const [, , w, d, h, cat, hk, sign] = LAYOUT[T][k];
+    if (VR !== VR0) { const s2 = VR / VR0; di = Math.round((di + w / 2) * s2 - w / 2); dj = Math.round((dj + d / 2) * s2 - d / 2); slotRects[k] = { i0: C.i + di, j0: C.j + dj, w, d }; } // 258차: 넓힌 만큼 가게 사이도 벌린다
     if ((hk === 'stall' || hk === 'butcher') && stallBad(k, di, dj, w, d)) {
       const near: [number, number][] = [];
       for (let a = -4; a <= 4; a++) for (let b2 = -4; b2 <= 4; b2++) if (a || b2) near.push([a, b2]);
@@ -1469,7 +1476,7 @@ export function hellZone(floor: number, site?: number): Zone {
     const near = k++ % 3 === 0;
     const a = r() * Math.PI * 2, rr = near ? 2.2 + r() * 1.5 : 3 + r() * (VR - 4);
     const i = Math.round(C.i + 2 + Math.cos(a) * rr), j = Math.round(C.j + 1 + Math.sin(a) * rr);
-    if (!inV(i, j, 1) || taken(i, j) || souls.some((s2) => Math.abs(s2.i - i) + Math.abs(s2.j - j) < 2) || (i === door.i && Math.abs(j - door.j) < 3)) continue;
+    if (!inV(i, j, 1) || taken(i, j) || souls.some((s2) => Math.abs(s2.i - i) + Math.abs(s2.j - j) < 2) || (i === door.i && Math.abs(j - door.j) < 3) || inLane(i, j, 6)) continue; // 258차: 지친 영혼도 문 길목에는 눕지 않는다
     const roll = r();
     const pose = T === 'swamp' ? (roll < 0.25 ? 'sit' : roll < 0.85 ? 'lie' : 'stand') : T === 'market' ? (roll < 0.25 ? 'sit' : roll < 0.4 ? 'lie' : 'stand') : roll < 0.5 ? 'sit' : roll < 0.75 ? 'lie' : 'stand';
     souls.push({ i, j, pose, d: Math.floor(r() * 4) });

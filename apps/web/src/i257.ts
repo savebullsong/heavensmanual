@@ -7,8 +7,10 @@ import type { MercKind } from './feather173.ts';
 export interface Tx257 {
   /** 주인이 자리를 비운 동안 권속이 가끔 (남의 화면에도) — 권속마다 말투 */
   famGuard: Record<MercKind, string[]>;
-  /** 수면 메시지에 더하는 것 */
+  /** 수면 메시지에 더하는 것 (침대 · 호텔 · 호스텔에서 진짜 잘 때만) */
   sleep: string[];
+  /** 258차 필드에서 쉬거나 꾸벅꾸벅 졸 때의 속엣말에 더하는 것 (156차 slowLines와 함께) */
+  rest: string[];
   /** 경호원 · 조직원에게 말을 걸면 — 한마디 (종류마다) · 창의 줄 이름 */
   escSay: Record<'guard' | 'gdef' | 'ggun' | 'bat' | 'gun', string[]>;
   escFee: string; escHp: string; escPay: string; escPayAuto: string; escPayDays: string; escSure: string;
@@ -72,6 +74,20 @@ const ko: Tx257 = {
     '나는 우주의 쓰레기라고 불린다. 아무도 나를 사랑하지 않는다.',
     '나는 이 우주 최초의 돌연변이다.',
     '살기 위해 최선을 다했을 뿐이야.',
+  ],
+  rest: [
+    '눈만 잠깐 붙이자. 진짜 잠깐만.',
+    '발바닥이 욱신거린다. 신발 속이 뜨겁다.',
+    '고개가 툭 떨어졌다가 다시 든다.',
+    '바람 소리가 자장가처럼 들린다.',
+    '어깨에 얹힌 짐이 조금 가벼워진다.',
+    '숨을 세다가 셋에서 잊어버렸다.',
+    '먼 데서 누가 걷는 소리. 아직은 괜찮다.',
+    '등에 닿은 땅이 생각보다 따뜻하다.',
+    '손가락 끝까지 피가 다시 돈다.',
+    '배에서 꼬르륵 소리가 난다. 조금만 더 쉬고.',
+    '감긴 눈 안쪽에서 별 같은 것이 떠다닌다.',
+    '이대로 오 분만. 아무도 안 깨우면 좋겠다.',
   ],
   escSay: {
     guard: ['맨손이지만 몸으로 막는 건 자신 있습니다.', '앞쪽은 제가 봅니다. 편하게 걸으십시오.', '수상한 사람이 다가오면 먼저 말씀드리겠습니다.', '오늘은 조용하네요. 그게 제일 좋습니다.'],
@@ -170,6 +186,20 @@ const th: Tx257 = {
     'ฉันคือการกลายพันธุ์ครั้งแรกของจักรวาลนี้',
     'ฉันแค่พยายามเต็มที่เพื่อมีชีวิตอยู่',
   ],
+  rest: [
+    'หลับตาแป๊บเดียว แป๊บเดียวจริง ๆ',
+    'ฝ่าเท้าปวดตุบ ๆ ในรองเท้าร้อนไปหมด',
+    'หัวตกลงไปแล้วก็เงยขึ้นมาใหม่',
+    'เสียงลมฟังเหมือนเพลงกล่อม',
+    'ของที่แบกอยู่บนบ่าเบาลงนิดหน่อย',
+    'นับลมหายใจไปถึงสามแล้วก็ลืม',
+    'มีเสียงใครเดินอยู่ไกล ๆ ยังไม่เป็นไร',
+    'พื้นที่แนบหลังอุ่นกว่าที่คิด',
+    'เลือดไหลกลับมาถึงปลายนิ้วอีกครั้ง',
+    'ท้องร้องโครกคราก พักอีกนิดก่อน',
+    'หลังเปลือกตามีอะไรคล้ายดาวลอยไปมา',
+    'ขออีกห้านาที ไม่มีใครมาปลุกก็ดี',
+  ],
   escSay: {
     guard: ['มือเปล่าก็จริง แต่เรื่องเอาตัวบังผมมั่นใจครับ', 'ข้างหน้าผมดูเอง เดินสบาย ๆ ครับ', 'ถ้ามีคนน่าสงสัยเข้ามา ผมจะบอกก่อนครับ', 'วันนี้เงียบดีครับ แบบนี้ดีที่สุด'],
     gdef: ['กระบองจะหยิบเป็นอย่างสุดท้ายครับ ตอนนี้ยังไม่ถึง', 'ผมอยู่ข้างหลังครึ่งก้าว เรียกได้ทันทีครับ', 'ย่านนี้ซอยเยอะ อย่าเข้าไปลึกเลยครับ', 'ดูเหนื่อยนะครับ ตอนพักผมจะยืนเฝ้าหน้าประตูให้'],
@@ -266,6 +296,20 @@ const en: Tx257 = {
     'They call me the garbage of the universe. Nobody loves me.',
     'I am the first mutation of this universe.',
     'I only did my best to stay alive.',
+  ],
+  rest: [
+    'Just rest the eyes. Only for a moment.',
+    'The soles of your feet throb. It is hot inside your shoes.',
+    'Your head drops, then comes back up.',
+    'The wind sounds like a lullaby.',
+    'The load on your shoulders feels a little lighter.',
+    'You count your breaths and lose track at three.',
+    'Footsteps somewhere far off. Still fine.',
+    'The ground under your back is warmer than you thought.',
+    'Blood finds its way back to your fingertips.',
+    'Your stomach growls. A little more rest first.',
+    'Something like stars drifts behind your closed eyes.',
+    'Five more minutes like this. Let no one wake you.',
   ],
   escSay: {
     guard: ['No weapon, but blocking with my body is what I do best.', 'I\'ve got the front. Walk easy.', 'If anyone suspicious comes close, you\'ll hear it from me first.', 'Quiet day. That\'s the best kind.'],

@@ -9743,7 +9743,7 @@ setInterval(() => {
     const show = resting() || dz === 2 || nap;
     if (show && !restMsgOn && ((state.fatigue ?? 0) > 0 || nap)) {
       restMsgOn = true;
-      const line = pick([...(nap ? X163[lang()].heavenNap : X156[lang()].slowLines), ...X257[lang()].sleep]); // 257차 수면 메시지
+      const line = pick(nap ? X163[lang()].heavenNap : [...X156[lang()].slowLines, ...X257[lang()].rest]); // 258차: 필드에서 쉬거나 졸 때는 쉼의 속엣말 (257차 수면 메시지는 침대 · 호텔 · 호스텔에서 진짜 잘 때만)
       if (scene === 'shop' && strawOn) shop.holdThought(line); else if (inWorld || nap) world!.holdThought(line);
     } else if (!show && restMsgOn) { restMsgOn = false; world?.releaseThought(); shop.releaseThought(); }
     if (slow) { if (slowF0 === null) slowF0 = state.fatigue ?? 0; }
@@ -19851,7 +19851,7 @@ async function sleepScene(text: string, look: boolean | 'heaven' | 'hell' | 'dar
   el.innerHTML = '<p></p>';
   const p = el.querySelector('p')!;
   document.body.appendChild(el);
-  const mc = realm() === 'real' ? hereCityOfRoom() : state.region ?? 'bkk', mono = L.sleepMono.map((x) => localStreet(x, mc)), a = pick(mono); // 201차: 사는 도시의 거리 이름으로 (뉴욕에서 '수쿰빗 어디쯤'이라 하던 것)
+  const mc = realm() === 'real' ? hereCityOfRoom() : state.region ?? 'bkk', mono = L.sleepMono.map((x) => localStreet(x, mc)), a = pick([...mono, ...X257[lang()].sleep]); // 258차: 지옥 호텔 매트리스 · 곁에서 잠들 때도 수면 메시지 // 201차: 사는 도시의 거리 이름으로 (뉴욕에서 '수쿰빗 어디쯤'이라 하던 것)
   const lines = [text || a]; // 228차 후속: 한 줄만 (예전엔 그곳의 꿈 한 줄 뒤에 혼잣말 한두 줄이 더 떴다)
   let skip: (() => void) | null = null;
   el.onclick = () => skip?.();

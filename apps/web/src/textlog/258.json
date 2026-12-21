@@ -1,0 +1,156 @@
+{
+ "game": "Heaven's Manual",
+ "round": 258,
+ "made": "2026-12-21T06:21:29.900Z",
+ "counts": {
+  "added": 12,
+  "changed": 0,
+  "removed": 0
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i257.ts:X257.rest[0]",
+   "kind": "added",
+   "ko": "눈만 잠깐 붙이자. 진짜 잠깐만.",
+   "th": "หลับตาแป๊บเดียว แป๊บเดียวจริง ๆ",
+   "en": "Just rest the eyes. Only for a moment.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i257.ts:X257.rest[1]",
+   "kind": "added",
+   "ko": "발바닥이 욱신거린다. 신발 속이 뜨겁다.",
+   "th": "ฝ่าเท้าปวดตุบ ๆ ในรองเท้าร้อนไปหมด",
+   "en": "The soles of your feet throb. It is hot inside your shoes.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i257.ts:X257.rest[2]",
+   "kind": "added",
+   "ko": "고개가 툭 떨어졌다가 다시 든다.",
+   "th": "หัวตกลงไปแล้วก็เงยขึ้นมาใหม่",
+   "en": "Your head drops, then comes back up.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i257.ts:X257.rest[3]",
+   "kind": "added",
+   "ko": "바람 소리가 자장가처럼 들린다.",
+   "th": "เสียงลมฟังเหมือนเพลงกล่อม",
+   "en": "The wind sounds like a lullaby.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i257.ts:X257.rest[4]",
+   "kind": "added",
+   "ko": "어깨에 얹힌 짐이 조금 가벼워진다.",
+   "th": "ของที่แบกอยู่บนบ่าเบาลงนิดหน่อย",
+   "en": "The load on your shoulders feels a little lighter.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i257.ts:X257.rest[5]",
+   "kind": "added",
+   "ko": "숨을 세다가 셋에서 잊어버렸다.",
+   "th": "นับลมหายใจไปถึงสามแล้วก็ลืม",
+   "en": "You count your breaths and lose track at three.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i257.ts:X257.rest[6]",
+   "kind": "added",
+   "ko": "먼 데서 누가 걷는 소리. 아직은 괜찮다.",
+   "th": "มีเสียงใครเดินอยู่ไกล ๆ ยังไม่เป็นไร",
+   "en": "Footsteps somewhere far off. Still fine.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i257.ts:X257.rest[7]",
+   "kind": "added",
+   "ko": "등에 닿은 땅이 생각보다 따뜻하다.",
+   "th": "พื้นที่แนบหลังอุ่นกว่าที่คิด",
+   "en": "The ground under your back is warmer than you thought.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i257.ts:X257.rest[8]",
+   "kind": "added",
+   "ko": "손가락 끝까지 피가 다시 돈다.",
+   "th": "เลือดไหลกลับมาถึงปลายนิ้วอีกครั้ง",
+   "en": "Blood finds its way back to your fingertips.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i257.ts:X257.rest[9]",
+   "kind": "added",
+   "ko": "배에서 꼬르륵 소리가 난다. 조금만 더 쉬고.",
+   "th": "ท้องร้องโครกคราก พักอีกนิดก่อน",
+   "en": "Your stomach growls. A little more rest first.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i257.ts:X257.rest[10]",
+   "kind": "added",
+   "ko": "감긴 눈 안쪽에서 별 같은 것이 떠다닌다.",
+   "th": "หลังเปลือกตามีอะไรคล้ายดาวลอยไปมา",
+   "en": "Something like stars drifts behind your closed eyes.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i257.ts:X257.rest[11]",
+   "kind": "added",
+   "ko": "이대로 오 분만. 아무도 안 깨우면 좋겠다.",
+   "th": "ขออีกห้านาที ไม่มีใครมาปลุกก็ดี",
+   "en": "Five more minutes like this. Let no one wake you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": []
+}
