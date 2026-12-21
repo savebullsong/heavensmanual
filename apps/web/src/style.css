@@ -3116,15 +3116,21 @@ body:has(.event-art) .toasts { visibility: hidden; } /* 251차: 장면 그림 �
 .fat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; }
 .fat-head b { color: #e0b437; font-size: 12.5px; letter-spacing: .05em; }
 .fat-head small { color: #8f7e64; font-size: 10.5px; white-space: nowrap; }
-.fat-row { display: grid; grid-template-columns: minmax(52px, max-content) 1fr 38px; align-items: center; column-gap: 9px; margin: 5px 0; }
+.fat-row { display: grid; grid-template-columns: minmax(52px, max-content) 1fr 46px; align-items: center; column-gap: 9px; margin: 5px 0; }
 .fat-row b { color: #d8c8a8; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .fat-bar { position: relative; height: 8px; background: rgba(255, 255, 255, 0.06); border-radius: 4px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45); }
 .fat-bar i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 4px; transition: width .3s ease; }
 .fat-row.job .fat-bar i { background: linear-gradient(90deg, #5a7a9a, #9ec0e0); }
 .fat-row.train .fat-bar i { background: linear-gradient(90deg, #4e8a5e, #92d0a2); }
 .fat-row.fight .fat-bar i { background: linear-gradient(90deg, #9a4232, #e88262); }
+.fat-row.tired .fat-bar i { background: linear-gradient(90deg, #6a5a7a, #b8a0d0); } /* 259차 지금의 피로 */
+.fat-row.give .fat-bar i { background: linear-gradient(90deg, #8a6a3a, #e8c890); } /* 259차 기부 */
 .fat-row.faith .fat-bar i { background: linear-gradient(90deg, #a8822a, #f6d676); box-shadow: 0 0 6px rgba(246, 214, 118, 0.35); }
 .fat-row.full .fat-bar i { filter: saturate(.45) brightness(.8); }
 .fat-row em { font-style: normal; text-align: right; color: #c9b48a; font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .fat-row.full em { color: #ff9a7a; }
 .fat-sub { grid-column: 2 / 4; margin-top: 1px; color: #8f7e64; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+/* 259차 팁: 가게 창 머리 · 경호원 창의 작은 단추 (팁이 흔한 나라에서만) */
+.tip-btn { margin-left: auto; margin-bottom: 6px; padding: 4px 11px; border-radius: 999px; border: 1px solid #b08a3e; background: linear-gradient(#3a2c14, #2a1f0e); color: #f2d68a; font-size: 12px; font-weight: 700; letter-spacing: .02em; cursor: pointer; }
+.tip-btn:hover { background: linear-gradient(#4a3818, #34270f); }
+.esc-end .e-tip { align-self: stretch; padding: 9px; font-size: 14px; background: linear-gradient(135deg, #5a4416, #3a2c0e); border-color: #b08a3e; color: #f8e2a8; font-weight: 700; margin-bottom: 6px; }

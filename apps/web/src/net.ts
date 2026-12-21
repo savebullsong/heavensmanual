@@ -523,10 +523,16 @@ export function nudge() { lastTrack = 0; }
 export interface PvpHooks {
   hit(from: string, dmg: number, crit: boolean, kind: string, lv?: number, atk?: number): void;
   down(victim: string, by: string, cash: number, wasCriminal: boolean): void;
+  /** 259차: 내가 친 사람이 피했다 (그 사람 기기가 알린다 — 내 화면에 '빗나감') */
+  dodge?(from: string): void;
 }
 let pvp: PvpHooks | null = null;
 export function sendHit(to: string, dmg: number, crit: boolean, kind: string, lv = 0, atk = 0) {
   channel?.send({ type: 'broadcast', event: 'hit', payload: { from: myId(), to, dmg, crit, kind, lv, atk } }); // 50차: 치는 사람의 영격·공격력 (빗나감 계산)
+}
+/** 259차: 나를 친 사람에게 '피했다'를 알린다 (내 기기가 회피를 굴린다 — 때린 쪽은 치명타 빛만 보고 빗나간 줄 몰랐다) */
+export function sendDodge(to: string) {
+  channel?.send({ type: 'broadcast', event: 'dg', payload: { from: myId(), to } });
 }
 export function sendDown(by: string, cash: number, wasCriminal: boolean) {
   channel?.send({ type: 'broadcast', event: 'down', payload: { id: myId(), by, cash, crim: wasCriminal } });
@@ -1039,6 +1045,7 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
     if (!payload || payload.to !== id || typeof payload.dmg !== 'number') return;
     pvp?.hit(String(payload.from), Math.max(0, Math.min(400, payload.dmg)), !!payload.crit, String(payload.kind ?? 'fist'), Math.max(0, Math.min(99, Number(payload.lv) || 0)), Math.max(0, Math.min(200, Number(payload.atk) || 0)));
   });
+  ch.on('broadcast', { event: 'dg' }, ({ payload }) => { if (payload?.to === id && payload.from && payload.from !== id) pvp?.dodge?.(String(payload.from)); }); // 259차
   ch.on('broadcast', { event: 'down' }, ({ payload }) => {
     if (!payload?.id || payload.id === id) return;
     pvp?.down(String(payload.id), String(payload.by), Math.max(0, Math.min(100000, Number(payload.cash) || 0)), !!payload.crim);

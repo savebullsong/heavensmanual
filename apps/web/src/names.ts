@@ -43,6 +43,7 @@ const TYPES: Record<string, [string, string, string]> = {
   marketplace: ['시장', 'ตลาด', 'Market'], fuel: ['주유소', 'ปั๊มน้ำมัน', 'Gas station'], car_wash: ['세차장', 'คาร์แคร์', 'Car wash'],
   coworking_space: ['공유 오피스', 'โคเวิร์กกิ้งสเปซ', 'Coworking'], post_office: ['우체국', 'ไปรษณีย์', 'Post office'],
   lawyer: ['법률사무소', 'สำนักงานกฎหมาย', 'Law office'], // 125차
+  boxing: ['복싱클럽', 'ค่ายมวยสากล', 'Boxing club'], martial_arts: ['무술 도장', 'สถานฝึกศิลปะการต่อสู้', 'Martial arts gym'], dojo: ['무술 도장', 'สถานฝึกศิลปะการต่อสู้', 'Martial arts gym'], // 259차 단련장 (예전엔 '가게'로 떴다)
   karaoke: ['노래방', 'คาราโอเกะ', 'Karaoke'], academy: ['학원', 'สถาบันกวดวิชา', 'Cram school'], home: ['집', 'บ้าน', 'Home'],
   hotel: ['호텔', 'โรงแรม', 'Hotel'], hostel: ['호스텔', 'โฮสเทล', 'Hostel'], guest_house: ['게스트하우스', 'เกสต์เฮาส์', 'Guesthouse'],
   apartment_hotel: ['서비스 아파트', 'เซอร์วิสอพาร์ตเมนต์', 'Serviced apartment'], fitness_centre: ['헬스장', 'ฟิตเนส', 'Gym'],
@@ -126,9 +127,9 @@ export function buildingName(b: Building, l: Lang): string {
 export function buildingSub(b: Building, l: Lang): string {
   const p = mainPoi(b);
   if (!p) return '';
-  const name = poiName(p, l), label = typeLabel(p.t, l);
+  const name = poiName(p, l), label = typeLabel((b as { train?: string }).train === 'boxing' ? 'boxing' : p.t, l); // 259차: 복싱클럽은 '헬스장'이 아니다
   const extra = ((b as B).pois?.length ?? 1) - 1;
-  return [name === label ? '' : label, extra > 0 ? `+${extra}` : ''].filter(Boolean).join(' · ');
+  return [name === label || name.toLowerCase().includes(label.toLowerCase()) ? '' : label, extra > 0 ? `+${extra}` : ''].filter(Boolean).join(' · '); // 259차: 이름에 이미 업종이 들어 있으면(…복싱클럽 · …Hotel) 한 번만
 }
 
 /** 일할 수 있는 업종 (시급은 방콕 최저임금) */

@@ -31,6 +31,8 @@ export interface Building {
   ft?: { kind: 0 | 1 | 2; serve: [number, number]; along: 'i' | 'j'; side: [number, number] };
   /** 198차 숙소 등급을 정해 둔 건물 (0 고급 호텔 · 1 중급 호텔 · 2 저렴한 숙소) — 지도에 그 등급이 없던 도시에 새로 연 곳 */
   lodge?: 0 | 1 | 2;
+  /** 259차 단련장 갈래 — 복싱클럽 (헬스장 · 무술 도장은 대표 가게의 업종으로 안다) */
+  train?: 'boxing';
   /** 200차 임대 매물(빈 1층 상가) — 계약 장부의 열쇠 '구역:i0,j0' */
   rent?: string;
   /** 200차 분양 사무소 CENTRAUM (그 도시) */
@@ -614,12 +616,65 @@ export function decodeZone(json: {
   if (json.city === 'paris') { for (const b of json.buildings) if (!(b as { lmk?: string }).lmk) b.fr = 1; parisCorners(json.buildings, json.W, json.H); } // 160차 오스만 양식 · 164차 둥근 모서리 · 유리 건물
   const fz = finalize({ id: json.id, W: json.W, H: json.H, tiles, buildings: json.buildings, props: json.props, lanes, door: json.door, spawn: json.spawn, attribution: json.attribution, shop: json.shop ?? true, edges: json.edges, origin: json.origin, city: json.city, homeAlley: json.homeAlley, home: json.home, stations: json.stations, hk: json.hk, harbour: json.harbour, paris: json.paris, ny: json.ny });
   if (json.dubai) { fz.dubai = json.dubai; const sd = new Set<number>(); for (const [j, a, b] of json.sand ?? []) for (let i = a; i <= b; i++) sd.add(j * json.W + i); fz.sand = sd; } // 230차 두바이
+  addTrainHalls(fz); // 259차: 도시마다 단련장 (헬스장 · 복싱클럽 · 그 나라의 무술 도장)
   gymSigns(fz); // 228차: 간판 없던 헬스장 · 도장에 간판
   addLodges(fz); // 198차: 도시에 없던 숙소 등급을 연다 (홍콩 중급 · 저렴 · 파리 고급 · 중급)
   if (json.city || json.id.startsWith('bkk')) passDoors(fz); // 204차 뒤쪽 문을 보이는 곳으로 (파리는 그 안에서 parisDoors 도 · 174차)
   return fz;
 }
 
+/**
+ * 259차 단련장: 지도(OSM)에 헬스장이 둘셋뿐이고 무술 도장 · 복싱클럽은 거의 없었다 — 도시마다 헬스장 · 복싱클럽 · 그 나라의 무술 도장을 하나씩은 연다.
+ * 방콕 무에타이 · 서울 태권도 · 홍콩 영춘권 · 파리 사바트(프랑스식 발 권투). 뉴욕 · 두바이는 헬스장 · 복싱클럽만.
+ * 이름은 지어낸 것 (실제 상호 아님). 빈 사무 · 상가 건물(대표 가게가 없는 · 파리는 흔한 업종 하나뿐인) 가운데 문 앞이 길에 닿는 곳을 고른다.
+ * 이름에 'boxing'이 든 지도의 체육관(뉴욕)도 복싱클럽으로 친다.
+ */
+type HallAdd = { hall: 'gym' | 'boxing' | 'dojo'; n: string; nko: string; nth: string; nen?: string; min: number; max: number; swap?: boolean; far?: number };
+const TRAIN_ADD: Record<string, HallAdd[]> = {
+  'bkk-phromphong': [{ hall: 'dojo', n: 'ค่ายมวยศิษย์ช้างเผือก White Elephant Muay Thai Camp', nen: 'White Elephant Muay Thai Camp', nko: '흰코끼리 무에타이 캠프', nth: 'ค่ายมวยศิษย์ช้างเผือก', min: 24, max: 160 }],
+  'bkk-soi20-33': [{ hall: 'dojo', n: 'ค่ายมวยเพชรนาคา Naga Muay Thai Gym', nen: 'Naga Muay Thai Gym', nko: '페치나가 무에타이 짐', nth: 'ค่ายมวยเพชรนาคา', min: 24, max: 160 }],
+  'bkk-soi8-17': [{ hall: 'boxing', n: 'Iron Glove Boxing Club', nko: '아이언 글러브 복싱클럽', nth: 'ไอรอนโกลฟ บ็อกซิ่งคลับ', min: 20, max: 160 }],
+  'seoul-yeoksam': [{ hall: 'dojo', n: '청룡 태권도장', nen: 'Blue Dragon Taekwondo', nko: '청룡 태권도장', nth: 'สำนักเทควันโดมังกรฟ้า', min: 20, max: 200 }],
+  'seoul-seocho': [{ hall: 'boxing', n: '철주먹 복싱클럽', nen: 'Iron Fist Boxing Club', nko: '철주먹 복싱클럽', nth: 'ไอรอนฟิสต์ บ็อกซิ่งคลับ', min: 20, max: 200 }],
+  'seoul-renaissance': [{ hall: 'dojo', n: '한빛 태권도장', nen: 'Hanbit Taekwondo', nko: '한빛 태권도장', nth: 'สำนักเทควันโดฮันบิต', min: 20, max: 200 }],
+  'hk-causeway': [
+    { hall: 'gym', n: '鐵港健身室 Iron Harbour Gym', nen: 'Iron Harbour Gym', nko: '아이언 하버 짐', nth: 'ยิมไอรอนฮาร์เบอร์', min: 20, max: 200 },
+    { hall: 'dojo', n: '玉鶴詠春館 Jade Crane Wing Chun', nen: 'Jade Crane Wing Chun Kwoon', nko: '옥학 영춘권 무관', nth: 'สำนักหย่งชุนกระเรียนหยก', min: 16, max: 200 },
+  ],
+  'hk-harbour': [{ hall: 'boxing', n: '維港拳擊會 Harbourside Boxing Club', nen: 'Harbourside Boxing Club', nko: '하버사이드 복싱클럽', nth: 'ฮาร์เบอร์ไซด์ บ็อกซิ่งคลับ', min: 20, max: 200 }],
+  'paris-champs': [
+    { hall: 'gym', n: 'Salle Athéna', nko: '살 아테나 피트니스', nth: 'ฟิตเนสซาลอาเธนา', min: 20, max: 300, swap: true },
+    { hall: 'boxing', n: 'Boxe Club du Faubourg', nko: '포부르 복싱클럽', nth: 'บ็อกซ์คลับดูโฟบูร์', min: 20, max: 300, swap: true },
+    { hall: 'dojo', n: 'Savate Club des Lilas', nko: '릴라 사바트 클럽', nth: 'สโมสรซาวัตเดลิลา', min: 20, max: 300, swap: true },
+  ],
+  'dubai-marina': [{ hall: 'boxing', n: 'Dune Boxing Club', nko: '듄 복싱클럽', nth: 'ดูน บ็อกซิ่งคลับ', min: 20, max: 300 }],
+};
+const HALL_POI: Record<HallAdd['hall'], string> = { gym: 'fitness_centre', boxing: 'fitness_centre', dojo: 'martial_arts' };
+export function addTrainHalls(z: Zone) {
+  if (z.interior) return;
+  for (const b of z.buildings) { const p = (b as { pois?: { t: string; n?: string; nen?: string }[] }).pois?.[0]; if (p && GYM_KINDS.has(p.t) && /boxing|복싱|บ็อกซิ่ง|拳擊/i.test(`${p.n ?? ''} ${p.nen ?? ''}`)) b.train = 'boxing'; }
+  const add = TRAIN_ADD[z.id];
+  if (!add) return;
+  const d0 = z.door, used = new Set<Building>();
+  const SWAP = new Set(['clothes', 'cosmetics', 'optician', 'perfumery', 'shoes']);
+  for (const H of add) {
+    const cands = z.buildings.filter((b) => {
+      const ps = (b as { pois?: { t: string }[] }).pois;
+      if (used.has(b) || b.lodge !== undefined || b.rent || b.centraum || b.mafia || b.citytop || b.foot || (b as { lmk?: string }).lmk || b.hut || b.noDoor) return false;
+      if (ps?.length && !(H.swap && ps.length === 1 && SWAP.has(ps[0].t))) return false;
+      return (b.cat === 'condo' || b.cat === 'office' || b.cat === 'generic' || b.cat === 'shop') && b.w * b.d >= H.min && b.w * b.d <= H.max;
+    })
+      .map((b) => ({ b, f: (() => { const s0 = b.sign; if (!s0) b.sign = 'left'; const f = buildingFront(z, b); b.sign = s0; return f; })() }))
+      .filter((x) => !!x.f && Math.hypot(x.f[0] - d0.i, x.f[1] - d0.j) > 12)
+      .sort((a, b) => Math.hypot(a.f![0] - d0.i, a.f![1] - d0.j) - Math.hypot(b.f![0] - d0.i, b.f![1] - d0.j));
+    const c = cands[Math.min(cands.length - 1, 1 + used.size * 2)]; // 우주새 곁에 몰리지 않게 둘째 · 넷째 …
+    if (!c) continue;
+    used.add(c.b);
+    c.b.sign ??= 'left';
+    (c.b as { pois?: { t: string; n?: string; nko?: string; nth?: string; nen?: string }[] }).pois = [{ t: HALL_POI[H.hall], n: H.n, nko: H.nko, nth: H.nth, ...(H.nen ? { nen: H.nen } : {}) }];
+    if (H.hall === 'boxing') c.b.train = 'boxing';
+  }
+}
 /** 228차 헬스장 · 도장의 간판: 45차부터 간판이 없어도 들어갈 수 있게 했지만, 간판을 달지 않아 어느 건물이 체육관인지 보이지 않았다 (방콕 · 서울 사무 빌딩 안의 헬스장).
  *  대표 가게가 체육관이고 간판이 없으면 길에 트인 면(남서 · 남동 중 더 트인 쪽)에 단다 — 뉴욕 nySigns 와 같은 셈 */
 const GYM_KINDS = new Set(['fitness_centre', 'fitness_center', 'sports_centre', 'gym', 'dojo', 'martial_arts']);

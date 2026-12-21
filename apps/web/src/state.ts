@@ -407,7 +407,9 @@ export interface Save {
   clog?: { at: number; k: 'kill' | 'down' | 'notes' | 'cash' | 'item'; n?: number; who?: string }[];
   /** 253차 현실 피로도: 윤회력 날 번호 · 그날 일한 시간 · 봉사한 시간 (현실 초 — 8시간 = SHIFT_SEC) */
   fat253?: { d: number; job: number; serve: number };
-  escorts?: { id: number; /** 253차: 경호원 셋(비무장 guard · 호신 gdef · 총기 ggun) · 조직원 둘(bat · gun) */ k: 'guard' | 'gdef' | 'ggun' | 'bat' | 'gun'; city: string; hp: number; /** 253차 쓰러진 이 대신 오는 사람이 닿는 때 · 교대해 온 사람 */ at?: number; sub?: boolean; /** 248차 하루 일당 (바트) · 오늘 몫으로 남은 현실 시간(ms, 현실 세계에 있는 동안만 준다) */ fee?: number; left?: number; /** 247차 옛 계약 (끝나는 때) */ until?: number; /** 251차 콜사인 번호 · 미리 치른 날(오늘 포함) · 자동 연장 */ cs?: number; days?: number; auto?: boolean }[];
+  escorts?: { id: number; /** 253차: 경호원 셋(비무장 guard · 호신 gdef · 총기 ggun) · 조직원 둘(bat · gun) */ k: 'guard' | 'gdef' | 'ggun' | 'bat' | 'gun'; city: string; hp: number; /** 253차 쓰러진 이 대신 오는 사람이 닿는 때 · 교대해 온 사람 */ at?: number; sub?: boolean; /** 248차 하루 일당 (바트) · 오늘 몫으로 남은 현실 시간(ms, 현실 세계에 있는 동안만 준다) */ fee?: number; left?: number; /** 247차 옛 계약 (끝나는 때) */ until?: number; /** 251차 콜사인 번호 · 미리 치른 날(오늘 포함) · 자동 연장 */ cs?: number; days?: number; auto?: boolean; /** 259차 함께 비행기를 타고 나라 밖에 나와 있다 (계약이 끝나면 돌아갈 표 값을 통장에서) */ abroad?: boolean }[];
+  /** 259차 나라 밖에서 끝난 경호 · 조직원 계약의 돌아갈 표 값 — 통장이 비어 못 낸 몫 (그 사람들이 때때로 와서 지갑에서 가져간다) */
+  escDebt?: { amt: number; maf: boolean; next: number };
   /** 247차 마피아 장부 밖 송금 (열이틀에 한 번) */
   mafRemitAt?: number;
   /** 118차: 들고 있는 표가 비즈니스석인가 */

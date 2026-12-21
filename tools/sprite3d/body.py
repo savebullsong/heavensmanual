@@ -2209,6 +2209,16 @@ class Doll:
             for k in range(9):   # 감긴 사슬
                 t = .35 + k * .07
                 blob(P, grip + d * t + side * (.055 if k % 2 else -.055), (.02, .015, .028), metal, None, segs=6, rings=4)
+            # 259차: 불타는 방망이 — 빗장 끝에 숯이 된 두꺼운 머리 · 갈라진 틈의 불빛 · 위로 넘실대는 불 혀
+            head = grip + d * 1.18
+            blob(P, head, (.11, .1, .14), dark, None, segs=12, rings=8)
+            for k in range(6):
+                a = k / 6 * math.pi * 2
+                limb(P, head + side * math.cos(a) * .09 + up * math.sin(a) * .08, head + side * math.cos(a) * .1 + up * math.sin(a) * .09 + d * .1, [(0, .012, .012), (1, .006, .006)], glowm, None, segs=4)
+            for k in range(7):
+                a = (k - 3) * .45
+                root = head + d * .08 + side * math.sin(a) * .07
+                limb(P, root, root + Vector((0, 0, .16 + (k % 3) * .07)) + d * .05, [(0, .04, .04), (.6, .025, .025), (1, .004, .004)], glowm, None, segs=5)
         ob = finish(P)
         # 16차: 작은 현실 무기는 화면에서 잘 보이게 키운다 (손 쥔 자리를 기준으로)
         k = {'knife': 1.45, 'dagger': 1.45, 'hammer': 1.45, 'hatchet': 1.45, 'pipe': 1.15, 'bat': 1.15, 'sword': 1.15, 'arming': 1.2, 'sickle': 1.45, 'wrench': 1.4, 'crowbar': 1.2, 'machete': 1.25, 'metalbat': 1.15, 'umbrella': 1.15, 'saber': 1.15, 'twinmoon': 1.15, 'rapier': 1.1, 'katana': 1.1, 'spear': 1.4, 'whip': 1.3, 'chainwhip': 1.3, 'pot': 1.3}.get(name, 1.0)

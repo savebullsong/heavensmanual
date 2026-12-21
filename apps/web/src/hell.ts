@@ -16,7 +16,18 @@ import { toHit, mobXp } from '../../../packages/shared/src/rules.ts';
  * 1층 1.6 · 2층 0.7 · 3층 0.8 · 4층 0.55 · 5층 0.42 · 6~8층 0.45 · 9층 0.5 · 10층 0.95 · 11~13층 1.1 (103차 값). 경험치 · 노전도 이 몫만큼
  * (물건 · 파편 확률은 관리자가 비워 둔 칸만 기본값 × 제곱근 — 137차, cfgdefaults dropDefaultAt)
  */
-export function fieldHpMul(f: number): number {
+/**
+ * 259차 위쪽 세 층의 무게: 3층이 가장 쉽고(갓 떨어진 영혼이 처음 서는 곳) · 2층은 4층만큼 · 1층은 5층만큼 (환생 바로 앞이 가장 고되게).
+ * 층마다 괴물 무리가 달라, 그 층 들판 악마 한 마리의 평균(체력 · 한 대 · 명중 · 회피)을 견줘 맞췄다 (예전 1층 452 · 20 · +4 → 5층 821 · 54 · +8).
+ * 체력 몫은 경험치 · 노전 몫도 함께 (고된 만큼 더 준다)
+ */
+export const FLOOR_FEEL: Record<number, { hp: number; dmg: number; ac: number }> = {
+  1: { hp: 1.82, dmg: 2.69, ac: 5 }, // 5층만큼
+  2: { hp: 1.22, dmg: 1.64, ac: 4 }, // 4층만큼
+  3: { hp: 0.72, dmg: 0.62, ac: 1 }, // 가장 쉽게 — 예전 1층만큼 (1렙 영혼이 녹슨 단검 하나로 한 마리씩은 이긴다 · 맨주먹으로는 못 이긴다)
+};
+export function fieldHpMul(f: number): number { return fieldHpBase(f) * (FLOOR_FEEL[f]?.hp ?? 1); }
+function fieldHpBase(f: number): number {
   // 103차: 층이 바뀔 때 갑자기 세지거나 약해지지 않게 — 1층이 2층의 절반도 안 되던 것(평균 226 · 560)과 3층이 2층보다 무르던 것을 고르게.
   //   한 마리 평균 체력 1층 452 · 2층 560 · 3층 564 · 4층 686 · 5층 854 · 6층 1,020 · 7층 1,350 · 8층 1,730 · 9층 1,800 (10층부터는 파티)
   return f <= 1 ? 1.6 : f === 2 ? 0.7 : f === 3 ? 0.8 : f === 4 ? 0.55 : f === 5 ? 0.42 : f <= 8 ? 0.45 : f === 9 ? 0.5 : f === 10 ? 0.95 : 1.1;
@@ -30,7 +41,7 @@ const CASH_FLOOR = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.556, 0.414, 0.386, 0.268, 0.
 export function cashFloorMul(f: number): number { return CASH_FLOOR[Math.max(0, Math.min(15, Math.round(f)))] ?? 1; }
 /** 101차 들판 악마의 한 대: 싸움이 짧아진 만큼 조금 더 아프게 (1~9층 × 1.15 · 10층부터 × 1.05) · 103차 1층 × 1.6 (한 대 평균 14 → 20, 2층은 26) */
 export function fieldDmgMul(f: number): number {
-  return f <= 1 ? 1.6 : f <= 9 ? 1.15 : 1.05;
+  return (f <= 1 ? 1.6 : f <= 9 ? 1.15 : 1.05) * (FLOOR_FEEL[f]?.dmg ?? 1); // 259차 위쪽 세 층의 무게
 }
 /**
  * 103차 무기 공격력의 폭을 좁힌 만큼(깊은 층 무기 22 → 16) 깊은 층 괴물 체력을 덜어 낸다 — 그 층 가게 무기를 든 사람의 한 마리 잡는 시간은 그대로,
@@ -56,20 +67,22 @@ export const knightMul = (key: string, f: number) => (f >= 9 && KNIGHT_CLASS.has
 /**
  * 125차 → 126차 층주 체력을 올린 몫 — 경험치 · 노전도 그만큼 (기여도대로 나누므로 여럿이 나눠도 한 사람 몫이 예전 혼자 몫쯤)
  */
-export const BOSS_PAY: Record<string, number> = { ashgal: 1.1, gurma: 1.45, serane: 1.8, barkan: 1.85, marcion: 1.9, lilmir: 2.1, dorkain: 2.05, fenrza: 2.05, crovel: 2.1, morbia: 1.95, enochra: 1.9, thanator: 1.95, formlessking: 1.85, banchi: 1.9, galsoe: 1.95 };
+export const BOSS_PAY: Record<string, number> = { ashgal: 1.95, gurma: 1.85, /* 259차 리모델 */ serane: 1.8, barkan: 1.85, marcion: 1.9, lilmir: 2.1, dorkain: 2.05, fenrza: 2.05, crovel: 2.1, morbia: 1.95, enochra: 1.9, thanator: 1.95, formlessking: 1.85, banchi: 1.9, galsoe: 1.95 };
 /**
  * 126차 괴물의 영격 · 공격력 — 명중 보너스는 사람과 같은 식(2 + 영격 ÷ 3 + 공격력 ÷ 3, rules toHit)으로 굴린다.
  * 처음 값은 예전 층별 명중(1층 4 … 13층 26)을 그대로 옮긴 것: 보통 괴물은 공격력 7+층, 층주는 그 층 갑옷을 입은 사람을 넷에 셋은 맞히게(공격력 10+층),
  * 필드 보스는 열에 여섯쯤(공격력 9+층). 괴물마다 따로 고치면 된다 — 영격을 3 올리면 명중 +1 (주사위 한 눈, 5%)
  */
-export const MON_ACC: Record<string, [number, number]> = { ashbug: [1, 8], ashen: [1, 8], bonewalker: [1, 8], gateyak: [1, 8], ashgal: [21, 11], mudworm: [1, 9], glutton: [1, 9], bogdead: [1, 9], gurma: [30, 12], pactworm: [3, 10], haggler: [3, 10], debtbones: [3, 10], broker: [3, 10], chainbones: [6, 11], cinderimp: [6, 11], hammerman: [6, 11], ironclad: [6, 11], barkan: [36, 14], serane: [33, 13], glassspider: [12, 13], mimic: [12, 13], shardknight: [12, 13], mirrorbones: [12, 13], lostreflection: [12, 13], lilmir: [39, 16], chainfiend: [18, 14], drownedwraith: [18, 14], jailer: [18, 14], drownbones: [18, 14], chaindead: [18, 14], dorkain: [42, 17], shadowwolf: [24, 15], hornhunter: [24, 15], headless: [24, 15], huntbones: [24, 15], hunted: [24, 15], fenrza: [42, 18], tickbug: [30, 16], loopwraith: [30, 16], clockknight: [30, 16], clockbones: [30, 16], stillcitizen: [30, 16], crovel: [51, 19], rotworm: [36, 17], blackservant: [36, 17], fallenknight: [36, 17], rotbones: [36, 17], feastghost: [36, 17], morbia: [51, 20], paperwraith: [39, 18], blankfiend: [39, 18], memcollector: [39, 18], inkbones: [39, 18], lostname: [39, 18], enochra: [48, 21], ironmask: [45, 19], dominion: [45, 19], palacegiant: [45, 19], palacebones: [45, 19], courtier: [45, 19], thanator: [51, 22], harden: [69, 22], formless: [54, 20], voidgiant: [54, 20], abyssshadow: [54, 20], formlessking: [72, 23], rokk: [12, 10], gulon: [24, 11], merk: [24, 12], ferron: [27, 13], maskfiend: [6, 12], whisperer: [6, 12], puppetsoldier: [6, 12], maskbones: [6, 12], marcion: [36, 15], manette: [30, 14], irene: [30, 15], varg: [33, 16], ornel: [36, 17], temrok: [42, 18], molden: [42, 19], nomel: [42, 20], argon: [42, 21], nullmaw: [45, 22], insitor: [72, 23], starveling: [57, 20], doughfiend: [57, 20], rationkeeper: [57, 21], ovenbones: [51, 20], banchi: [72, 24], ovenboar: [45, 23], parchmouth: [60, 21], cracklurk: [60, 21], waterbailiff: [60, 22], saltgolem: [60, 21], wellbones: [54, 21], dryseeker: [54, 20], galsoe: [75, 25], bucketcat: [48, 24] }; // 150차 14층: 13층보다 명중 한 눈 남짓만 (147차 값은 두세 눈이 높아 13층보다 훨씬 자주 맞았다)
+export const MON_ACC: Record<string, [number, number]> = { ashbug: [12, 8], ashen: [12, 8], bonewalker: [12, 8], gateyak: [12, 8], ashgal: [60, 37], mudworm: [6, 9], glutton: [6, 9], bogdead: [6, 9], gurma: [58, 37], pactworm: [1, 6], haggler: [1, 6], debtbones: [1, 6], broker: [1, 6], /* 259차: 1층 +8(5층만큼) · 2층 +7(4층만큼) · 3층 +4(가장 쉽게) · 길목의 두 층주 +34 · +33 */ chainbones: [6, 11], cinderimp: [6, 11], hammerman: [6, 11], ironclad: [6, 11], barkan: [36, 14], serane: [33, 13], glassspider: [12, 13], mimic: [12, 13], shardknight: [12, 13], mirrorbones: [12, 13], lostreflection: [12, 13], lilmir: [39, 16], chainfiend: [18, 14], drownedwraith: [18, 14], jailer: [18, 14], drownbones: [18, 14], chaindead: [18, 14], dorkain: [42, 17], shadowwolf: [24, 15], hornhunter: [24, 15], headless: [24, 15], huntbones: [24, 15], hunted: [24, 15], fenrza: [42, 18], tickbug: [30, 16], loopwraith: [30, 16], clockknight: [30, 16], clockbones: [30, 16], stillcitizen: [30, 16], crovel: [51, 19], rotworm: [36, 17], blackservant: [36, 17], fallenknight: [36, 17], rotbones: [36, 17], feastghost: [36, 17], morbia: [51, 20], paperwraith: [39, 18], blankfiend: [39, 18], memcollector: [39, 18], inkbones: [39, 18], lostname: [39, 18], enochra: [48, 21], ironmask: [45, 19], dominion: [45, 19], palacegiant: [45, 19], palacebones: [45, 19], courtier: [45, 19], thanator: [51, 22], harden: [69, 22], formless: [54, 20], voidgiant: [54, 20], abyssshadow: [54, 20], formlessking: [72, 23], rokk: [12, 10], gulon: [24, 11], merk: [24, 12], ferron: [27, 13], maskfiend: [6, 12], whisperer: [6, 12], puppetsoldier: [6, 12], maskbones: [6, 12], marcion: [36, 15], manette: [30, 14], irene: [30, 15], varg: [33, 16], ornel: [36, 17], temrok: [42, 18], molden: [42, 19], nomel: [42, 20], argon: [42, 21], nullmaw: [45, 22], insitor: [72, 23], starveling: [57, 20], doughfiend: [57, 20], rationkeeper: [57, 21], ovenbones: [51, 20], banchi: [72, 24], ovenboar: [45, 23], parchmouth: [60, 21], cracklurk: [60, 21], waterbailiff: [60, 22], saltgolem: [60, 21], wellbones: [54, 21], dryseeker: [54, 20], galsoe: [75, 25], bucketcat: [48, 24] }; // 150차 14층: 13층보다 명중 한 눈 남짓만 (147차 값은 두세 눈이 높아 13층보다 훨씬 자주 맞았다)
 // 160차: 하르덴부터의 층주(하르덴 · 무형왕 · 인시토르 · 반치)는 영격 +18 — 명중 +6 (주사위 여섯 눈 · +30%p). 그 층 갑옷을 입은 사람(회피 등급 40 언저리)을 열에 셋 → 열에 여섯 맞힌다
 /**
  * 160차 악마의 방어(회피 등급): 영혼이 악마를 칠 때도 주사위 — d20 + 명중(2 + 영격 ÷ 3 + 공격력 ÷ 3)이 이 값 이상이면 맞는다 (1은 늘 빗나가고 20은 늘 맞는다).
  * 144층까지 내다보고 완만하게 오른다: 6 + 층^0.8 × 1.2 → 1층 7 · 5층 10 · 10층 14 · 13층 15 · 14층 16 · 30층 24 · 50층 34 · 100층 54 · 144층 70. 층주 · 필드 보스 +2.
  * 그 층에 맞게 큰 영혼(13층에 영격 20 · 공격력 20 → 명중 14)은 거의 다 맞히고, 영격 2로 내려온 영혼(명중 5)은 둘에 하나가 헛방
  */
-export function monsterAC(floor: number, boss: boolean): number { return 6 + Math.round(Math.pow(Math.max(1, floor), 0.8) * 1.2) + (boss ? 2 : 0); }
+export function monsterAC(floor: number, boss: boolean, key?: string): number { const f = (key && BOSS_FEEL[key]) || (boss ? floor : FLOOR_FEEL[floor]?.ac ?? floor); return 6 + Math.round(Math.pow(Math.max(1, f), 0.8) * 1.2) + (boss ? 2 : 0); } // 259차: 위쪽 세 층 · 길목의 두 층주는 그 무게의 층만큼
+/** 259차: 길목을 막는 두 층주의 회피는 이 층만큼 (구르마 13층 층주 · 아쉬갈 그보다) */
+export const BOSS_FEEL: Record<string, number> = { gurma: 13, ashgal: 14 };
 export function monsterToHit(key: string): number { const a = MON_ACC[key] ?? [1, 8]; return toHit(a[0], a[1]); }
 /** 126차 경비병의 영격 · 공격력 (층이 깊을수록 높다) · 한 대의 배수 — 누구를 치든 같다 (예전엔 사람에게만 최대 체력의 12%) */
 export const GUARD_POW = 3;
@@ -309,6 +322,8 @@ export interface MonsterDef {
   skin: string; cloth: string; glow: string; // 살·옷·빛나는 곳 색
   hp: number; dmg: [number, number]; speed: number; notice: number; atk: number; scale: number; notes: [number, number];
   boss?: boolean; weapon?: string | null;
+  /** 259차 길목을 막는 거인: 제자리에서 움직이지 않는다 (돌아서서 치고 · 기술로 멀리까지) · 손이 닿는 거리 */
+  sit?: boolean; reach?: number;
   /** 198차: 개체마다 발 빠르기가 조금씩 다르다 (±jit — 0.07이면 0.93 ~ 1.07배) */
   jit?: number;
   /** 25차: 불을 뿜는다 — 몇 칸 떨어진 곳에서 불길로 공격한다 (불씨귀) */
@@ -338,13 +353,15 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   M('bonewalker', 'bones', '걷는 해골', 'โครงกระดูกเดินได้', 'Walking bones', '#d8cfb8', '#3a3026', '#ff6a2a', 230, [9, 15], 1.2, 7, 0.9, 1, [4, 9], { weapon: 'femur' }),
   M('gateyak', 'yak', '뼈지기', 'ผู้เฝ้ากระดูก', 'Bone warden', '#6a6e76', '#3a2a22', '#e0b437', 520, [14, 22], 0.9, 5, 1.15, 1.12, [10, 18], { weapon: 'club', cols: { 13: '#e0d6bc', 14: '#c8bea4' } }),
   // 아쉬갈: 숯이 된 바위 거인. 갈라진 틈으로 용암이 흐르고 숫양 뿔이 말렸다. 불탄 성문의 쇠 빗장을 휘두른다
-  M('ashgal', 'ashgal', '아쉬갈', 'อัชกัล', 'Ashgal', '#4a4440', '#2a2220', '#ff6a1a', 9000, [26, 36], 1.0, 9, 1.1, 1.75, [400, 600], { regen: 300, // 45차: 환생 전 마지막 관문 — 체력 2400 → 8000 · 더 크게 · 기술 여덟(world BOSS_SK) · 126차 혼자 못 잡는 보스 = 막강한 회복력: 1초에 300씩 차서(끝 장비 +11의 초당 피해 260으로도 못 깎는다) 여럿이 쳐야 깎인다 · 피해는 막강하게(×0.75 대신 명중이 높다)
+  // 259차 리모델: 온몸을 무쇠 갑옷으로 덮은 거인 — 환생의 길목을 몸으로 다 가리고 서서, 다가오는 자를 불타는 방망이로 마구 친다. 1~13층 층주 가운데 가장 세다 (13층 무형왕보다 한 발 더)
+  M('ashgal', 'ashgal', '아쉬갈', 'อัชกัล', 'Ashgal', '#4a4440', '#2a2220', '#ff6a1a', 32500, [92, 118], 1.0, 11, 1.25, 2.35, [900, 1400], { regen: 380, sit: true, reach: 3.0, // 45차: 환생 전 마지막 관문 — 체력 2400 → 8000 · 더 크게 · 기술 여덟(world BOSS_SK) · 126차 혼자 못 잡는 보스 = 막강한 회복력: 1초에 300씩 차서(끝 장비 +11의 초당 피해 260으로도 못 깎는다) 여럿이 쳐야 깎인다 · 피해는 막강하게(×0.75 대신 명중이 높다)
     boss: true, weapon: 'gatebar', title: { ko: '재의 문지기', th: 'ผู้เฝ้าประตูเถ้า', en: 'Gatekeeper of Ash' }, cols: { 13: '#3a2a1e', 14: '#5a5652', 15: '#120c0a' } }),
   // 2층 굶주림의 늪 (26차 설정집): 늪충 — 진흙 속에서 튀어나온다 · 탐식귀 — 주변을 삼킨다 · 진흙거인 — 거대한 몸으로 길을 막는다
   M('mudworm', 'serane', '늪충', 'หนอนบึง', 'Mud worm', '#4a5a32', '#2a3018', '#c8e05a', 300, [10, 17], 1.45, 6, 0.95, 0.72, [5, 11], { jit: 0.07, weapon: null }),
   M('glutton', 'glutton', '탐식귀', 'ผีตะกละ', 'Glutton', '#5f7a4a', '#c9b27a', '#e0b437', 640, [16, 25], 0.85, 5, 1.15, 1.1, [12, 22], { weapon: 'club', cols: { 4: '#3a2a1a' } }),
   M('bogdead', 'bloat', '진흙거인', 'ยักษ์โคลน', 'Mud giant', '#5a4a32', '#3a2e1c', '#a8c05a', 980, [18, 28], 0.6, 5, 1.3, 1.5, [14, 26], { weapon: 'boathook', cols: { 4: '#2e2416', 10: '#6a5a3a' } }),
-  M('gurma', 'gurma', '구르마', 'กูร์มา', 'Gurma', '#8a8a6a', '#4a3a26', '#e8f06a', 9300, [29, 40], 0.85, 9, 1.05, 1.45, [240, 300], /* 94차: 두 배로 세게 */ { regen: 159, boss: true, weapon: null, title: { ko: '굶주림의 군주', th: 'เจ้าแห่งความหิว', en: 'Lord of Hunger' } }),
+  // 259차 리모델: 굶주린 프렛의 왕 → 배가 터지도록 먹고 1층으로 가는 길목에 주저앉은 거대한 포식자. 더는 먹지 않는다 — 거대한 팔을 휘두르고, 멀리 있는 자에겐 늪이 된 침을 뱉는다. 쓰러뜨려야 지나간다 (13층 층주만큼)
+  M('gurma', 'gurma', '구르마', 'กูร์มา', 'Gurma', '#6a7a4a', '#3a3a22', '#c8e05a', 29400, [74, 100], 0.85, 11, 1.35, 2.25, [800, 1200], { regen: 364, boss: true, weapon: null, sit: true, reach: 2.8, title: { ko: '길목의 포식자', th: 'ผู้ตะกละเฝ้าทางผ่าน', en: 'Glutton of the Crossing' } }),
   // 3층 피의 시장 (26차 설정집): 계약충 — 물건에 숨어드는 기생 악마 · 피상인 — 거짓 거래로 영혼을 속인다 · 가면도적 — 남의 모습으로 둔갑한다 · 빚쟁이 해골(우리 것)
   // 183차 계약충 리모델: 똬리 튼 양피지빛 몸이 코브라처럼 사람 키만큼 곧추선다 — 얼굴 자리의 붉은 봉랍 · 칠성장어 입 · 펜촉 칼날 팔 (bakearach.py pactmaw)
   M('pactworm', 'pactmaw', '피벌레', 'หนอนเลือด', 'Blood worm', /* 185차: 계약충 → 피벌레 */ '#d8c8a8', '#5a1a14', '#ff3a2a', 340, [12, 19], 1.25, 7, 0.85, 1.7, [6, 12], { weapon: null, cols: { 9: '#cbb98c', 10: '#e8dcc0', 12: '#8a1410', 13: '#1a1614', 14: '#8a6a2a', 15: '#1a1210' } }),
@@ -637,9 +654,11 @@ export function hellZone(floor: number, site?: number): Zone {
   let r = rng(floor * 7919 + 13);
   // 층 넓이: 1층(재의 문턱)은 1.6배로 넓다 — 층을 늘리기보다 한 층을 넓게 먼저. 개수는 넓이에 맞춰 늘린다
   // 44차: 2층부터도 넓게 (1.7배) — 괴물 수는 넓이와 상관없이 둘레에만 살아 있어 넓혀도 버벅이지 않는다. 대신 층 안을 구역으로 나눈다
-  const S = floor === 1 ? 1.6 : 1.7, A = S * S;
+  // 259차: 디아블로 2의 들판처럼 넓게 — 1층 1.6 → 2.6 · 2층부터 1.7 → 2.8 (넓이 약 2.7배 · 마을에서 층주까지 걸음 약 1.65배). 층주까지 가는 길이 너무 짧았다 (사용자)
+  const S = floor === 1 ? 2.6 : 2.8, A = S * S;
   const W = Math.round(104 * S), H = W;
   const sc = (v: number) => Math.round(v * (T === 'ash' ? 1 : S)); // 1층 자리는 이미 넓힌 지도에 맞춰 적혀 있다
+  const sa = (v: number) => Math.round((v * S) / 1.6); // 259차: 1층의 적어 둔 자리(1.6배 지도 기준)를 넓힌 지도에 맞춰 (북쪽 띠 · 층주 터의 깊이는 그대로)
   const at2 = (i: number, j: number) => ({ i: Math.round(i * S), j: Math.round(j * S) });
   const tiles = new Uint8Array(W * H).fill(TI.lot);
   const at = (i: number, j: number) => (i < 0 || j < 0 || i >= W || j >= H ? -1 : tiles[j * W + i]);
@@ -683,13 +702,13 @@ export function hellZone(floor: number, site?: number): Zone {
   const WS = WELL ? WELL_AT.map(([a, b]) => ({ i: Math.round(W * a), j: Math.round(H * b) })) : [];
   const LAIR_R = 9;
   const LY = LAY[floor];
-  const C = T === 'ash' ? { i: 84, j: 100 } : T === 'swamp' ? { i: sc(58), j: sc(62) } : LY ? { i: Math.round(W * LY.C[0]), j: Math.round(H * LY.C[1]) } : { i: sc(54), j: sc(60) };
+  const C = T === 'ash' ? { i: sa(84), j: sa(100) } : T === 'swamp' ? { i: sc(58), j: sc(62) } : LY ? { i: Math.round(W * LY.C[0]), j: Math.round(H * LY.C[1]) } : { i: sc(54), j: sc(60) };
   // 93차: 위층으로 — 1층 골목 끝 로비 · 2층 늪 여울 · 3층(초보 구역 · 뇌물) · 7층(감옥섬)은 나룻배 · 나머지는 층주가 쓰러지면 열리는 거대한 문
   const exit: 'alley' | 'ford' | 'ferry' | 'gate' = T === 'ash' ? 'alley' : T === 'swamp' ? 'ford' : T === 'market' || T === 'prison' ? 'ferry' : 'gate';
-  const U = T === 'ash' ? { i: 64, j: 8 } : T === 'swamp' ? { i: sc(40), j: 2 } : LY ? { i: Math.round(W * LY.U[0]), j: Math.round(H * LY.U[1]) } : { i: sc(61), j: sc(10) };
-  const B = T === 'ash' ? { i: 65, j: 26 } : T === 'swamp' ? { i: sc(40), j: sc(23) } : LY ? { i: Math.round(W * LY.B[0]), j: Math.round(H * LY.B[1]) } : { i: sc(47), j: sc(19) };
+  const U = T === 'ash' ? { i: sa(64), j: 8 } : T === 'swamp' ? { i: sc(40), j: 2 } : LY ? { i: Math.round(W * LY.U[0]), j: Math.round(H * LY.U[1]) } : { i: sc(61), j: sc(10) };
+  const B = T === 'ash' ? { i: sa(65), j: 26 } : T === 'swamp' ? { i: sc(40), j: sc(23) } : LY ? { i: Math.round(W * LY.B[0]), j: Math.round(H * LY.B[1]) } : { i: sc(47), j: sc(19) };
   const D = { i: Math.round(W * (LY?.D ?? 0.68)), j: H - EDGE - (SEA ? 9 : 4) };
-  const posts: [number, number][] = T === 'ash' ? [[62, 16], [67, 16]] : T === 'swamp' ? [[sc(38), sc(15)], [sc(43), sc(15)]] : exit === 'gate' ? [[U.i - 3, U.j + 1], [U.i + 3, U.j + 1]] : [[U.i - 1, U.j], [U.i + 2, U.j]];
+  const posts: [number, number][] = T === 'ash' ? [[sa(62), 16], [sa(67), 16]] : T === 'swamp' ? [[sc(38), sc(15)], [sc(43), sc(15)]] : exit === 'gate' ? [[U.i - 3, U.j + 1], [U.i + 3, U.j + 1]] : [[U.i - 1, U.j], [U.i + 2, U.j]];
   // 2층(굶주림의 늪): 마을과 내려가는 계단 사이 들판의 노름꾼 탈루스 자리
   const TL = T === 'swamp' ? { i: sc(76), j: sc(80) } : null;
   // ── 44차 구역: 들판(마을 · 필드 보스) / 깊은 들판(동쪽 · 센 괴물만) / 층주의 터(북쪽 · 층주와 위층 길) / 4층 광산(서쪽 · 칼드렉) ──
@@ -753,7 +772,7 @@ export function hellZone(floor: number, site?: number): Zone {
     }
     for (let n = 0; n < 160 * A; n++) { const i = 4 + Math.floor(r() * (W - 8)), j = 4 + Math.floor(r() * (H - 8)); if (at(i, j) === TI.lot && free(i, j)) set(i, j, 'park'); }
   } else if (T === 'swamp') {
-    for (let n = 0; n < 34; n++) {
+    for (let n = 0; n < Math.round((34 * A) / 2.89); n++) { // 259차: 넓힌 만큼 늪 웅덩이도
       const i = 8 + Math.floor(r() * (W - 16)), j = 8 + Math.floor(r() * (H - 16)), rad = 2 + Math.floor(r() * 4);
       if (!free(i, j, rad + 1)) continue;
       disc(i, j, rad, 'water');

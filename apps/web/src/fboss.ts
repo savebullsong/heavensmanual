@@ -12,7 +12,8 @@ export type FbPattern = 'charge' | 'ring' | 'pull' | 'leap' | 'coins' | 'slam' |
   | 'snort' | 'blackhole' | 'starfall' | 'shatter' | 'frostfan' | 'flail' | 'cage' | 'javelin' | 'spearsweep' | 'clock' | 'stasis' | 'flour'
   | 'ambush' | 'peelslam' | 'gulp' | 'gatebar' | 'ashkick' | 'emberring' | 'firechain' | 'ashpillars'
   | 'bucketdrop' | 'wellrope' | 'parch' | 'sawbucket' | 'tankspray' | 'mudslide' // 206차 15층 갈쇠 · 두레박메기
-  | 'lure' | 'capsize' | 'loom' | 'lostway' | 'grasp'; // 230차 두바이: 부 다르야(익사자의 목소리로 끌어당기기 · 배 뒤집기) · 알 탄탈(그림자가 자라 뻗기 · 길 잃게 하기 · 긴 팔로 움켜쥐기)
+  | 'lure' | 'capsize' | 'loom' | 'lostway' | 'grasp'
+  | 'armsweep' | 'swampspit' | 'bellyquake' | 'ironclub' | 'clubquake'; // 259차 길목의 두 층주: 구르마(팔 휘두르기 · 늪 침 뱉기 · 주저앉은 배로 땅 울리기) · 아쉬갈(불타는 방망이 마구 치기 · 내리찍어 땅을 가르기) // 230차 두바이: 부 다르야(익사자의 목소리로 끌어당기기 · 배 뒤집기) · 알 탄탈(그림자가 자라 뻗기 · 길 잃게 하기 · 긴 팔로 움켜쥐기)
 export interface FbDef { /** 126차 회복력 (1초) */ regen?: number; hp: number; dmg: [number, number]; size: number; passive: boolean; patterns: FbPattern[]; every: number; cash?: [number, number]; loot: [string, number][]; shards?: number; deed: DeedKey; col: number }
 /** 수쿰빗: 마피아 두목(필드 보스) · 방콕의 대식자(최후 보스) — 먼저 덤비지 않는다. 지옥: 층마다 하루 한 번 (설정집의 핵심 공격 두 가지) */
 /** 43차: 층주와 필드 보스가 너무 약했다 — 혼자서는 1층 층주도 버거운 수준으로 (한 대가 체력의 6~10%, 깊을수록 더) */
@@ -119,6 +120,13 @@ export const SKILLS: Partial<Record<FbPattern, SkillSpec>> = {
   ashcharge: { fx: 'ash', mo: 'lunge', stages: [{ at: 1.1, mult: 1.3, shape: 'dash', len: 8, w: 1.2, burn: 2 }] },
   ashquake: { fx: 'ash', mo: 'stomp', stages: [{ at: 1.1, mult: 1.2, shape: 'lines', len: 9, w: 1.3, off: [0] }, { at: 1.45, mult: 0.7, shape: 'lines', len: 6, w: 1.0, off: [-38, 38] }] },
   // 2층 굴론: 배 속 균열이 앞을 빨아들였다가 늪물을 토해 내고 · 늪 웅덩이가 발을 잡는다
+  // 259차 구르마: 주저앉은 채 거대한 팔을 크게 휘두르고(곁을 쓸어 밀어낸다) · 멀리 있는 자에게 늪이 된 침을 뱉고(떨어진 자리는 늪 — 발이 잡히고 녹는다) · 배를 들썩여 둘레 땅을 울린다
+  armsweep: { fx: 'bog', mo: 'swing', stages: [{ at: 1.0, mult: 1.3, shape: 'fan', r: 4.6, half: 100, knock: 1.8 }] },
+  swampspit: { fx: 'bog', mo: 'rear', stages: [{ at: 1.05, mult: 1.0, shape: 'circle', from: 'target', r: 1.9, slow: 3, burn: 3 }, { at: 1.4, mult: 0.6, shape: 'spots', n: 2, spread: 4, r: 1.3, slow: 2, burn: 2 }] },
+  bellyquake: { fx: 'bog', mo: 'stomp', stages: [{ at: 1.2, mult: 1.1, shape: 'donut', inner: 1.6, r: 5.2, slow: 2 }] },
+  // 259차 아쉬갈: 불타는 방망이로 앞을 마구 친다(세 번 · 불이 남는다) · 높이 들어 내리찍어 길목을 따라 땅을 가른다
+  ironclub: { fx: 'fire', mo: 'swing', stages: [{ at: 0.85, mult: 0.8, shape: 'fan', r: 4.4, half: 60, burn: 1.5 }, { at: 1.2, mult: 0.8, shape: 'fan', r: 4.4, half: 60, burn: 1.5 }, { at: 1.55, mult: 1.1, shape: 'fan', r: 4.8, half: 75, burn: 2, knock: 1.6 }] },
+  clubquake: { fx: 'fire', mo: 'stomp', stages: [{ at: 1.15, mult: 1.35, shape: 'lines', len: 10, w: 1.8, off: [0], burn: 2 }, { at: 1.45, mult: 0.8, shape: 'circle', r: 2.8, knock: 2 }] },
   gulp: { fx: 'bog', mo: 'rear', stages: [{ at: 1.1, mult: 0.3, shape: 'fan', r: 6.5, half: 36, pull: true }, { at: 1.45, mult: 1.2, shape: 'lines', len: 7, w: 1.6, off: [0], knock: 2 }] }, // 배 속 균열이 빨아들였다가 · 늪물을 한 줄로 토해 낸다
   mire: { fx: 'bog', mo: 'rear', stages: [{ at: 1.0, mult: 0.4, shape: 'spots', n: 3, spread: 6, r: 1.6, slow: 3, burn: 3 }] },
   // 3층 메르크: 계약서가 둘레를 두르고, 가운데가 닫힌다 (금화를 흩는 것은 예전 그대로 coins)
@@ -287,7 +295,8 @@ export function patDur(pat: FbPattern): number { const sp = SKILLS[pat]; if (!sp
  * hp · loot · deed는 쓰지 않는다 (층주 값은 MONSTERS)
  */
 export const BOSS_SK: Record<string, FbDef> = {
-  ashgal: { hp: 0, dmg: [18, 27], size: 0, passive: false, patterns: ['gatebar', 'ashkick', 'emberring', 'firechain', 'ashpillars', 'summon'], every: 5.5, loot: [], deed: 'fbossHell', col: 0xff6a1a },
+  ashgal: { hp: 0, dmg: [70, 95], size: 0, passive: false, patterns: ['ironclub', 'clubquake', 'gatebar', 'emberring', 'firechain', 'ashpillars', 'summon'], every: 4.8, loot: [], deed: 'fbossHell', col: 0xff6a1a }, // 259차: 1~13층에서 가장 센 층주 — 불타는 방망이
+  gurma: { hp: 0, dmg: [62, 84], size: 0, passive: false, patterns: ['armsweep', 'swampspit', 'bellyquake', 'swampspit'], every: 4.4, loot: [], deed: 'fbossHell', col: 0xc8e05a }, // 259차: 13층 층주만큼 · 늪 침은 두 번 몫 (멀리서도 닿게)
   // 60차: 6~9층 층주의 기술 (설정의 모습대로 세 가지씩)
   lilmir: { hp: 0, dmg: [40, 54], size: 0, passive: false, patterns: ['summon', 'shatter', 'frostfan'], every: 6, loot: [], deed: 'fbossHell', col: 0xc8e0ff },
   dorkain: { hp: 0, dmg: [36, 49], size: 0, passive: false, patterns: ['flail', 'cage'], every: 6, loot: [], deed: 'fbossHell', col: 0x7ad0d0 },

@@ -136,7 +136,8 @@ def idmode(keep):
 
 def frames_for(spec):
     A = _frames_for(spec)
-    for k in spec.get('extra', []): A[k] = poses.GEST[job['gest']] if k == 'gest' else poses.EXTRA[k]   # 16차: heavy(양손 무기) · sit(앉기) · 42차 gest(주요 인물의 고유 동작)
+    for k in spec.get('extra', []): A[k] = poses.GEST[job['gest']] if k == 'gest' else poses.EXTRA[k]
+    for an, ek in (job.get('anims') or {}).items(): A[an] = poses.EXTRA[ek]   # 259차: 동작을 통째로 바꾼다 (주저앉은 구르마)   # 16차: heavy(양손 무기) · sit(앉기) · 42차 gest(주요 인물의 고유 동작)
     if job.get('armsup') and spec['kind'] == 'base':   # 83차 주식 아저씨: 서기 · 걷기 내내 두 팔을 머리 위로 (표지판)
         for an in ('idle', 'walk'):
             if an in A: A[an] = [poses.armsup(P, i / max(1, len(A[an]))) for i, P in enumerate(A[an])]

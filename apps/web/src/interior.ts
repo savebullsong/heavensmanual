@@ -142,6 +142,7 @@ export function roomKind(b: Building): string {
   if (k === 'pguard') return 'pguard'; // 248차 경호 회사 프라임가드
   if (k === 'lawyer' || k === 'notary') return 'law'; // 125차 법률사무소 (도시마다 하나)
   if (['clinic', 'hospital', 'dentist', 'veterinary'].includes(k) || b.cat === 'clinic') return 'clinic';
+  if (b.train === 'boxing') return 'boxing'; // 259차 복싱클럽 (헬스장 방이 아닌 링이 있는 방)
   if (['dojo', 'martial_arts'].includes(k)) return 'dojo'; // 45차 도장 (방콕 무에타이 체육관 · 서울 태권도장)
   if (['fitness_centre', 'fitness_center', 'sports_centre', 'gym'].includes(k)) return 'gym'; // 19차 헬스장
   if (['department_store', 'mall'].includes(k)) return 'dept'; // 22차 백화점·쇼핑몰: 넓은 매장
@@ -192,7 +193,7 @@ const SIZE: Record<string, [number, number]> = {
   dtemple: [17, 24], // 69차 지옥 군주의 신전 (긴 회랑)
   citytop: [16, 13], // 158차 옥상 전망대
   htax: [15, 11], hration: [13, 10], // 212차
-  hbank: [16, 12], atone: [19, 16], myhome: [20, 13], furnshop: [12, 10], hardware: [12, 10], arcade: [13, 10], rebirth: [31, 21], /* 123차: 앞쪽에 반납 창구 들머리 네 줄 */ terrace: [23, 16], home: [11, 9], gym: [13, 11], dojo: [13, 11], condo: [20, 13], dept: [26, 20], goatroom: [17, 17],
+  hbank: [16, 12], atone: [19, 16], myhome: [20, 13], furnshop: [12, 10], hardware: [12, 10], arcade: [13, 10], rebirth: [31, 21], /* 123차: 앞쪽에 반납 창구 들머리 네 줄 */ terrace: [23, 16], home: [11, 9], gym: [13, 11], boxing: [14, 11], dojo: [13, 11], condo: [20, 13], dept: [26, 20], goatroom: [17, 17],
 };
 const LOOKS: Record<string, { floor: string; wall: string; trim: string }> = {
   dtemple: { floor: 'obsidian', wall: '#221a20', trim: '#8a1a14' }, // 69차 흑요석 바닥
@@ -240,6 +241,7 @@ const LOOKS: Record<string, { floor: string; wall: string; trim: string }> = {
   hardware: { floor: 'grey', wall: '#dcd6c8', trim: '#d8641e' }, // 38차 철물점: 시멘트 바닥 · 주황 띠
   arcade: { floor: 'dark', wall: '#241e3a', trim: '#c83ac8' }, // 24차 내 집: 누런 장판 · 바랜 벽지
   gym: { floor: 'rubber', wall: '#d6d8da', trim: '#c83a2a' },
+  boxing: { floor: 'rubber', wall: '#c9ccd2', trim: '#2a4a8a' }, // 259차 복싱클럽: 잿빛 벽 · 남색 띠
   dept: { floor: 'marble', wall: '#ece6dc', trim: '#b08a4a' },
   citytop: { floor: 'grey', wall: '#9a968e', trim: '#5a5a5a' }, // 158차 (그림은 drawRooftop이 따로)
   goatroom: { floor: 'obsidian', wall: '#2c1214', trim: '#a8822e' }, // 31차: 검붉은 벽 · 금빛 띠 · 흑요석 바닥
@@ -273,7 +275,7 @@ export function roomStyle(b: Building, kind: string): string | undefined {
   }
   return undefined;
 }
-const WORK_ROOMS = new Set(['shop', 'food', 'cafe', 'mart', 'pharmacy', 'bar', 'salon', 'massage', 'laundry', 'lobby', 'hostel', 'clinic', 'gym', 'dojo', 'bank', 'hardware', 'furnshop', 'books', 'cinema']);
+const WORK_ROOMS = new Set(['shop', 'food', 'cafe', 'mart', 'pharmacy', 'bar', 'salon', 'massage', 'laundry', 'lobby', 'hostel', 'clinic', 'gym', 'boxing', 'dojo', 'bank', 'hardware', 'furnshop', 'books', 'cinema']);
 const WEST_FOOD = /italian|pizza|burger|american|steak|mexican|indian|middle_eastern|lebanese|turkish|greek|french|german|spanish|brunch|western|international|british|irish|kebab|arab|persian|european|diner|grill|sandwich|bagel|cajun/;
 const STYLE_SIZE: Record<string, [number, number]> = { hlux: [15, 11], hmid: [12, 9], hcheap: [9, 8], dispensary: [11, 9], watch: [11, 9], jewel: [11, 9], optic: [11, 9], tailor: [11, 9], boutique: [11, 9], gadget: [11, 9], travel: [11, 9] };
 const STYLE_LOOKS: Record<string, { floor: string; wall: string; trim: string }> = {
@@ -1100,6 +1102,16 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       seats.push([4, 6], [9, 3], [6, 8]);
       break;
     }
+    case 'boxing': {
+      // 259차 복싱클럽: 가운데 링(캔버스 · 코너 기둥 넷 · 로프 세 줄) · 왼쪽 벽 샌드백 줄 · 오른쪽 덤벨 걸이와 매트 · 뒤쪽 안내 데스크(코치)
+      F(W - 5, y1 - 2, 3, 1, 22, 'counter', 4); clerk = { i: W - 4, j: y1 - 3 }; counter = { i: W - 4, j: y1 - 1 };
+      F(4, 2, 5, 5, 8, 'ring');
+      for (let n = 0; n < 3; n++) F(1, 2 + n * 2, 1, 1, 64, 'punchbag', n % 2);
+      F(10, 1, 3, 1, 24, 'dumbbells'); F(x1, 3, 1, 1, 64, 'punchbag', 1);
+      F(10, 5, 2, 1, 2, 'mat'); F(10, 7, 2, 1, 2, 'mat', 1);
+      seats.push([3, 8], [9, 3], [7, 8]);
+      break;
+    }
     case 'dept': {
       // 22차 백화점: 넓은 대리석 홀 — 뒤 벽을 따라 명품 진열장, 왼쪽 화장품 매대 줄, 오른쪽 옷걸이 숲과 거울,
       // 가운데 분수 대신 화분 섬과 쉬는 소파, 안내 데스크(점원). 앞쪽 가운데가 입구
@@ -1217,6 +1229,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
     hmosque: [[3, 6, W - 6, 1, 1, 'rug', 3], [3, 8, W - 6, 1, 1, 'rug', 3], [3, 10, W - 6, 1, 1, 'rug', 3], [3, 12, W - 6, 1, 1, 'rug', 3], [2, 1, 1, 1, 30, 'plant'], [x1 - 1, 1, 1, 1, 30, 'plant'], [2, y1, 1, 1, 30, 'plant'], [x1 - 1, y1, 1, 1, 30, 'plant']],
     htemple: [[2, 1, 1, 1, 30, 'plant'], [x1 - 1, 1, 1, 1, 30, 'plant']],
     gym: [[1, y1, 1, 1, 34, 'cooler'], [x1, y1, 1, 1, 10, 'bin']],
+    boxing: [[1, y1, 1, 1, 34, 'cooler'], [x1, y1, 1, 1, 10, 'bin'], [x1, 6, 1, 1, 18, 'towels']],
     dept: [[1, y1, 1, 1, 18, 'umbrella'], [x1, y1, 1, 1, 10, 'bin'], [mid - 2, 7, 4, 3, 1, 'rug', 3], [mid - 7, y1 - 1, 3, 1, 12, 'bench'], [mid + 5, y1 - 1, 3, 1, 12, 'bench'], [mid - 4, y1 - 2, 1, 1, 40, 'plant', 5], [mid + 3, y1 - 2, 1, 1, 40, 'plant', 6], [x1, 6, 1, 1, 22, 'tv']], // 83차 보강: 앞쪽 쉬는 벤치 · 화분 · 안내 화면
     home: [[mid - 1, y1, 1, 1, 1, 'shoes']],
     shop: [[1, y1, 1, 1, 10, 'bin'], [x1, 1, 1, 1, 20, 'crates']],
@@ -2427,8 +2440,8 @@ export function drawRoom(z: Zone, night: boolean): RoomDraw {
   } else if (k === 'mart' || (k === 'shop' && !info.style)) {
     onR(W - 5, W - 2, 66, 76, info.trim);
     onR(2, W - 6, 80, 86, mixHex(info.trim, '#ffffff', 0.35)); // 19차: 뒤 벽 위 간판 띠
-  } else if (k === 'gym') {
-    // 거울 벽과 붉은 띠, 동기 부여 문구판
+  } else if (k === 'gym' || k === 'boxing') {
+    // 거울 벽과 붉은 띠, 동기 부여 문구판 (259차 복싱클럽도 — 띠 색은 방마다)
     onR(2, W - 2, 12, 72, night ? '#5a6a80' : '#a8c0d0'); for (let x = 3; x < W - 2; x += 2.5) onR(x, x + 0.08, 12, 72, '#7a8a9a');
     onR(2, W - 2, 76, 82, info.trim);
     winL(2, 6, 30, 70, night ? '#22304a' : '#a8c8d8');
@@ -4909,6 +4922,24 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       for (const z of [h * 0.45, h]) for (let x = i + 0.15; x < i1 - 0.2; x += 0.3) { const [cx, cy] = P(x + 0.12, j + 0.5, z + 2); const rr = 2 + ((x - i) / w) * 3; g.fillStyle = '#1e1e22'; g.fillRect(Math.round(cx) - 4, Math.round(cy - rr), 2, Math.round(rr * 2)); g.fillRect(Math.round(cx) + 3, Math.round(cy - rr), 2, Math.round(rr * 2)); g.fillStyle = '#9a9ea4'; g.fillRect(Math.round(cx) - 2, Math.round(cy) - 1, 5, 2); }
       break;
     }
+    case 'ring': {
+      // 259차 복싱 링: 파란 캔버스를 깐 낮은 단 · 네 모서리 기둥(빨강 · 흰 · 파랑 · 흰 코너) · 흰 로프 세 줄
+      const z0 = Math.min(10, h);
+      box(i + 0.04, j + 0.04, i1 - 0.04, j1 - 0.04, 0, z0, '#3a5a8a', '#2a3a5a', '#1e2a44');
+      poly([P(i + 0.3, j + 0.3, z0 + 0.3), P(i1 - 0.3, j + 0.3, z0 + 0.3), P(i1 - 0.3, j1 - 0.3, z0 + 0.3), P(i + 0.3, j1 - 0.3, z0 + 0.3)], '#4a6ea8');
+      { const [lx, ly] = P(i + w / 2, j + d / 2, z0 + 0.5); g.strokeStyle = 'rgba(230,236,244,0.55)'; g.lineWidth = 1; g.beginPath(); g.ellipse(lx, ly, w * 7, d * 3.5, 0, 0, Math.PI * 2); g.stroke(); } // 가운데 로고 테두리
+      const pc: [number, number, string][] = [[i + 0.15, j + 0.15, '#c83a2a'], [i1 - 0.15, j + 0.15, '#eceef2'], [i1 - 0.15, j1 - 0.15, '#2a5ab8'], [i + 0.15, j1 - 0.15, '#eceef2']];
+      const post = (x: number, y: number, c: string) => B3(x - 0.07, y - 0.07, x + 0.07, y + 0.07, z0, z0 + 30, c);
+      post(pc[0][0], pc[0][1], pc[0][2]); post(pc[1][0], pc[1][1], pc[1][2]); post(pc[3][0], pc[3][1], pc[3][2]); // 뒤쪽 세 기둥 먼저
+      g.strokeStyle = '#f4f4f0'; g.lineWidth = 1.6; g.lineCap = 'round';
+      for (const zz of [z0 + 11, z0 + 19, z0 + 27]) {
+        g.beginPath();
+        for (let q = 0; q <= 4; q++) { const c = pc[q % 4], [x, y] = P(c[0], c[1], zz); if (q) g.lineTo(x, y); else g.moveTo(x, y); }
+        g.stroke();
+      }
+      post(pc[2][0], pc[2][1], pc[2][2]); // 앞 기둥은 로프 위에
+      break;
+    }
     case 'punchbag': {
       // 샌드백: 천장에서 늘어진 쇠사슬과 붉은 가죽 자루
       const [cx, cy] = P(i + 0.5, j + 0.5, h);
@@ -5510,7 +5541,7 @@ const STAFF: Record<string, [string, string]> = { adhall: ['#1c2638', '#262a32']
   church: ['#2a2a2e', '#2a2a2e'], mosque: ['#e8e4da', '#e8e4da'], gurdwara: ['#e8a23a', '#2a3a6a'], mart: ['#2a6aa8', '#2a2a30'],
   food: ['#e8e2d6', '#3a2a22'], cafe: ['#4a3022', '#2a2a30'], bar: ['#1e1c22', '#1e1c22'], salon: ['#c96a8a', '#2a2a30'],
   massage: ['#6a3a5a', '#4a2a3a'], laundry: ['#3a6a9a', '#34455f'], lobby: ['#5a4630', '#2a2a30'], shop: ['#5a5a5a', '#34455f'],
-  gym: ['#1e1e22', '#1e1e22'],
+  gym: ['#1e1e22', '#1e1e22'], boxing: ['#2a3a6a', '#1e1e22'], // 259차 복싱 코치: 남색 트레이닝복
 };
 /** 대부업자 베스크: 붉은 피부·대머리·아주 뚱뚱·금 장신구·장부 */
 /** 지옥 로비의 환생관 파샤르 (컨셉 아트: 잿빛 머리, 검은 망토 코트에 은 장식, 낡은 장부와 깃펜) */

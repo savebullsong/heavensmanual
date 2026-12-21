@@ -261,7 +261,17 @@ def ledge():
             'upper_arm.R': [('X', 14), ('Y', -26)], 'forearm.R': [('X', -14)], 'hand.R': [('X', 30)]}
 
 def doze(nod):
-    """155차: 쭈그려 앉아 조는 자세 — 발바닥을 땅에 붙이고 무릎을 가슴께까지 접어 엉덩이를 발꿈치 위에 띄운 채,
+    """259차: 땅바닥에 엉덩이를 붙이고 앉아 조는 자세 — 무릎을 세우고 두 팔뚝을 무릎 위에 걸쳐 손은 늘어뜨리고, 등을 조금 말아 고개를 떨군다.
+    (155차의 쭈그려 앉기는 엉덩이를 발꿈치 위에 띄운 자세라 오래 있으면 기합 받는 것처럼 보였다 — 사용자)
+    nod 0 = 고개가 반쯤 · 1 = 꾸벅 떨어짐"""
+    return {'thigh.L': [('X', -128), ('Y', -10)], 'shin.L': [('X', 98)], 'foot.L': [('X', -6)],
+            'thigh.R': [('X', -122), ('Y', 10)], 'shin.R': [('X', 92)], 'foot.R': [('X', -4)],
+            'hips': [], 'spine': [('X', 30 + 5 * nod)], 'head': [('X', 14 + 28 * nod)],
+            'upper_arm.L': [('X', -56 + 4 * nod), ('Y', 14)], 'forearm.L': [('X', -38)], 'hand.L': [('X', 26)],
+            'upper_arm.R': [('X', -54 + 4 * nod), ('Y', -14)], 'forearm.R': [('X', -40)], 'hand.R': [('X', 26)]}
+
+def doze_squat(nod):
+    """155차: 쭈그려 앉아 조는 자세 (259차에 걷음 — 기록으로 남긴다) — 발바닥을 땅에 붙이고 무릎을 가슴께까지 접어 엉덩이를 발꿈치 위에 띄운 채,
     두 팔뚝을 무릎에 걸쳐 손은 앞으로 늘어뜨리고, 등을 둥글게 말아 고개를 떨군다. nod 0 = 고개가 반쯤 · 1 = 꾸벅 떨어짐"""
     return {'thigh.L': [('X', -122), ('Y', -10)], 'shin.L': [('X', 150)], 'foot.L': [('X', -26)],
             'thigh.R': [('X', -120), ('Y', 10)], 'shin.R': [('X', 148)], 'foot.R': [('X', -24)],
@@ -320,7 +330,32 @@ BOW = [_lean(P) for P in BOW]
 HEAVY = [_lean(P) for P in HEAVY]
 KICK = [_lean(P) for P in KICK]
 
-EXTRA = {'bow': BOW, 'stab': STAB, 'heavy': HEAVY, 'sit': [sit()], 'lotus': [lotus()], 'idle2': [idle2()], 'walk2': [walk2(f / 8) for f in range(8)], 'kick': KICK, 'ledge': [ledge()], 'doze': [doze(0), doze(1)], 'sdoze': [sdoze(0), sdoze(1)], 'sleep': [sleep(0), sleep(1)]}
+# 259차 구르마: 길목에 주저앉은 거인 — 엉덩이를 땅에 붙이고 두 다리를 앞으로 벌려 뻗고, 산 같은 배를 다리 사이에 얹은 채
+#   두 팔은 몸 옆 땅을 짚는다 (b = 숨 — 어깨가 오르내린다). 휘두르기 · 맞기 · 쓰러지기도 앉은 채로
+def gsit(b=0.0):
+    return {'thigh.L': [('X', -92), ('Y', -30)], 'shin.L': [('X', 14)], 'foot.L': [('X', -12)],
+            'thigh.R': [('X', -90), ('Y', 32)], 'shin.R': [('X', 18)], 'foot.R': [('X', -12)],
+            'hips': [], 'spine': [('X', -8 - 3 * b)], 'head': [('X', 10 + 4 * b)],
+            'upper_arm.L': [('X', -8 - 4 * b), ('Y', 38)], 'forearm.L': [('X', -34)], 'hand.L': [('X', 26)],
+            'upper_arm.R': [('X', -8 - 4 * b), ('Y', -38)], 'forearm.R': [('X', -34)], 'hand.R': [('X', 26)]}
+def _gs(b=0.0, **over):
+    P = gsit(b)
+    for k, v in over.items(): P[k.replace('__', '.')] = v
+    return P
+GSWEEP = [  # 오른팔을 크게 들어 올렸다가 몸 앞을 가로질러 쓸고 돌아온다 (허리를 틀며)
+    _gs(spine=[('X', -10), ('Z', -12)], upper_arm__R=[('X', -110), ('Y', -60)], forearm__R=[('X', -40)]),
+    _gs(spine=[('X', -12), ('Z', -22)], upper_arm__R=[('X', -150), ('Y', -50)], forearm__R=[('X', -30)], head=[('X', 4)]),
+    _gs(spine=[('X', 0), ('Z', 14)], upper_arm__R=[('X', -88), ('Y', 26)], forearm__R=[('X', -18)], head=[('X', 16)]),
+    _gs(spine=[('X', 4), ('Z', 26)], upper_arm__R=[('X', -70), ('Y', 56)], forearm__R=[('X', -24)], head=[('X', 18)]),
+    _gs(spine=[('X', -4), ('Z', 10)], upper_arm__R=[('X', -40), ('Y', 10)], forearm__R=[('X', -30)]),
+    gsit(0),
+]
+GHIT = [_gs(spine=[('X', -18)], head=[('X', -10)], upper_arm__L=[('X', -30), ('Y', 46)], upper_arm__R=[('X', -30), ('Y', -46)]), _gs(spine=[('X', -12)], head=[('X', 0)])]
+GFALL = [_gs(spine=[('X', -24)], head=[('X', -6)]), _gs(spine=[('X', -46)], head=[('X', -14)], upper_arm__L=[('X', 10), ('Y', 60)], upper_arm__R=[('X', 10), ('Y', -60)]),
+         _gs(spine=[('X', -70)], head=[('X', -20)], upper_arm__L=[('X', 30), ('Y', 70)], upper_arm__R=[('X', 30), ('Y', -70)])]
+
+EXTRA = {'gsit': [gsit(0), gsit(1)], 'gsit8': [gsit((1 - math.cos(k / 8 * math.pi * 2)) / 2) for k in range(8)], 'gsweep': GSWEEP, 'ghit': GHIT, 'gfall': GFALL,
+         'bow': BOW, 'stab': STAB, 'heavy': HEAVY, 'sit': [sit()], 'lotus': [lotus()], 'idle2': [idle2()], 'walk2': [walk2(f / 8) for f in range(8)], 'kick': KICK, 'ledge': [ledge()], 'doze': [doze(0), doze(1)], 'sdoze': [sdoze(0), sdoze(1)], 'sleep': [sleep(0), sleep(1)]}
 
 # 254차 권총: 두 손으로 모아 쥐고 쏜다 (앞으로 나란히 하듯 두 팔을 따로 뻗던 것) — 오른손이 가슴 한가운데 앞에서 총을 쥐고 왼손이 그 손을 감싼다.
 # 몸통 · 머리 · 다리는 쏘기(SHOOT)의 같은 장 그대로 — 팔만 바꾼다 (머리카락 · 투구처럼 팔이 없는 층은 SHOOT 장을 그대로 쓴다, sprites.ts)
