@@ -20009,7 +20009,7 @@ export class WorldScene {
     if (w.isPlayer || w.kind === 'pashar' || w.pawn || (w.kind === 'marionette' && w.petName)) return false;
     if (w.blSpared || w.bl === 'contact' || w.bl === 'esc') return false; // 231차: 놓아준 표적 · 연락책은 칠 수 없다 · 247차 내 경호원
     if (w.kind === 'clerk') return this.pkRoom() || this.realm === 'heaven' || !!w.bl; // 81차: PK면 현실 가게 · 천국의 점원도 · 231차 습격하는 가게 · 사무실
-    if (w.kind === 'remote') return !this.hooks.friendly?.(w.rid ?? '', w.rinfo);
+    if (w.kind === 'remote') return !this.hooks.friendly?.(w.rid ?? '', w.rinfo) || !!this.hooks.bondMate?.(w.rid ?? ''); // 256차: 결속끼리는 PK를 켜면 칠 수 있다 (225차 — 범죄가 아니다)
     if (w.stallM) return !w.stallM.mine && w.stallM.safe === 2 && !!this.hooks.stallHit; // 225차
     return true;
   }
@@ -20143,7 +20143,7 @@ export class WorldScene {
     if (w && w.stallM && !w.stallM.mine && w.stallM.safe === 2 && w.down <= 0 && this.hooks.stallHit && (force || this.stance === 'all' || this.player.target === w)) { this.attack(w); return; } // 225차 마을 밖 판매 권속: PK 태세면 친다 (아니면 말을 건다 — 산다)
     if (w && w.kind === 'rmerc' && w.rmerc) { // 174차 남의 용병: 주인과 싸우는 중이거나 PK 태세면 친다 · 아니면 누구의 용병인지만
       const rid = w.rmerc.rid, owner = this.walkers.find((x) => x.kind === 'remote' && x.rid === rid);
-      const pal = !!this.hooks.friendly?.(rid, owner?.rinfo);
+      const pal = !!this.hooks.friendly?.(rid, owner?.rinfo) && !this.hooks.bondMate?.(rid); // 256차: 결속한 이의 권속도 PK를 켜면
       if (w.down <= 0 && !pal && (force || this.recentAttacker(rid) || !!owner?.rpos?.c || this.stance === 'all')) { this.attack(w); return; }
       this.showLabel({ kind: 'w', w }, 2);
       this.hooks.say(this.npcName(w), this.rmercLook(w));
@@ -20163,7 +20163,7 @@ export class WorldScene {
     if (w && w.kind === 'remote' && w.rid && w.rinfo) {
       const hostile = this.recentAttacker(w.rid) || !!w.rpos?.c;
       const fighting = this.recentAttacker(w.rid) && (this.combatT < OUT_OF_COMBAT_S || this.player.target === w); // 56차: 상호작용 태세여도 싸우는 중(반격)이면 정보 창 없이 바로 친다
-      const pal = !!this.hooks.friendly?.(w.rid, w.rinfo); // 80차: 같은 파티 · 길드는 PK를 켜도 치지 않는다
+      const pal = !!this.hooks.friendly?.(w.rid, w.rinfo) && !this.hooks.bondMate?.(w.rid); // 80차: 같은 길드는 PK를 켜도 치지 않는다 · 256차: 결속(예전 파티)은 PK를 켜면 친다 — 225차부터 결속끼리는 범죄가 아닌데 누르면 정보 창만 떴다
       if (w.down <= 0 && !pal && (force || fighting || hostile || this.stance === 'all')) { this.attack(w); return; }
       if (this.talkLockNote()) return; // 132차: 싸우는 중엔 그 사람의 정보 창도 열지 않는다
       const [sx, sy] = iso(w.x, w.y);
@@ -21679,7 +21679,7 @@ export class WorldScene {
       if (tr === 'saint' && !this.struckMe(w)) { this.hooks.notice(TRAIT_LINE('saint')); this.player.target = null; return; }
     }
     if ((w.kind === 'remote' || w.kind === 'rmerc') && (this.safeAt(w.x, w.y) || this.safeAt(this.player.x, this.player.y))) { this.hooks.say('', t().pvpSafe); return; }
-    if (w.kind === 'rmerc' && this.hooks.friendly?.(w.rmerc?.rid ?? '', this.walkers.find((x) => x.kind === 'remote' && x.rid === w.rmerc?.rid)?.rinfo)) { this.float(this.player, t().pkFriend, '#a8e0ff'); return; } // 174차
+    if (w.kind === 'rmerc' && !this.hooks.bondMate?.(w.rmerc?.rid ?? '') && this.hooks.friendly?.(w.rmerc?.rid ?? '', this.walkers.find((x) => x.kind === 'remote' && x.rid === w.rmerc?.rid)?.rinfo)) { this.float(this.player, t().pkFriend, '#a8e0ff'); return; } // 174차 · 256차: 결속한 이의 권속은 칠 수 있다
     if (w.kind === 'remote' && !this.hooks.bondMate?.(w.rid ?? '') && this.hooks.friendly?.(w.rid ?? '', w.rinfo)) { this.float(this.player, t().pkFriend, '#a8e0ff'); return; } // 80차: 같은 길드 · 225차: 결속끼리는 칠 수 있다 (범죄가 아니다)
     if (w.kind === 'marionette' && w.petName) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const n = t().petNoFight; this.bubble(w, n[Math.floor(Math.random() * n.length)]); return; } // 60차: 내 짐승은 PK여도 치지 않는다
     if (w.merc) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (!w.bubble) this.bubble(w, this.mercLine(w, 'idle')); return; } // 173차: 내 용병은 치지 않는다
