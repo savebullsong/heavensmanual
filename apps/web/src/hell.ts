@@ -1542,7 +1542,8 @@ export function hellZone(floor: number, site?: number): Zone {
   if (T === 'clock') place('streetclock', Math.round(28 * S), 2, undefined, (k) => k % 4, 6); // 60차: 길가의 멈춘 가로 시계 (바늘이 다 다르다)
   if (T === 'clock') place('clocksculpt', Math.round(22 * S), 3, undefined, (k) => k, 9); // 95차: 시계 조형물 여덟 가지 (괘종 · 모래시계 · 해시계 · 녹은 시계 · 묻힌 회중시계 · 혼천의 · 자명종 · 뻐꾸기 시계탑)
   if (RF) { disc(RF.i + 1, RF.j + 2, 2, 'soi'); props.push({ i: RF.i + 1, j: RF.j, kind: 'bigmirror' }); }
-  place('torture', Math.round(4 * S), 3, (i, j) => empty(i + 1, j) && empty(i - 1, j), (k) => k % 2, 22);
+  place('torture', Math.round(4 * S), 3, (i, j) => empty(i + 1, j) && empty(i - 1, j) && (WELL ? WS : [C]).every((q) => Math.max(Math.abs(i - q.i), Math.abs(j - q.j)) > VR + 13), (k) => k % 2, 22); // 258차: 마을 경비병 손이 닿지 않는 곳에만 (마을 둘레 r + 12 안의 괴물은 경비병이 잡는다 — 풀어 준 고문 악마를 경비병이 잡아 형틀이 3분 비던 것)
+  { const want = Math.round(4 * S), got = props.filter((q) => q.kind === 'torture').length; if (got < want) place('torture', want - got, 3, (i, j) => empty(i + 1, j) && empty(i - 1, j) && (WELL ? WS : [C]).every((q) => Math.max(Math.abs(i - q.i), Math.abs(j - q.j)) > VR + 13), (k) => (got + k) % 2, 14); } // 258차: 모자라면 서로 덜 떨어뜨려 마저 (1 · 2층에서 반으로 줄던 것)
   place('cauldron', Math.round(3 * S), 4, undefined, undefined, 22);
   place('cage', Math.round((T === 'market' ? 6 : 5) * S), 4, undefined, undefined, 14);
   place('stake', Math.round((T === 'market' ? 12 : 10) * S), 5, undefined, undefined, 10);
