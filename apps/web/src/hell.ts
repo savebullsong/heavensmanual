@@ -83,6 +83,8 @@ export const MON_ACC: Record<string, [number, number]> = { ashbug: [12, 8], ashe
 export function monsterAC(floor: number, boss: boolean, key?: string): number { const f = (key && BOSS_FEEL[key]) || (boss ? floor : FLOOR_FEEL[floor]?.ac ?? floor); return 6 + Math.round(Math.pow(Math.max(1, f), 0.8) * 1.2) + (boss ? 2 : 0); } // 259차: 위쪽 세 층 · 길목의 두 층주는 그 무게의 층만큼
 /** 259차: 길목을 막는 두 층주의 회피는 이 층만큼 (구르마 13층 층주 · 아쉬갈 그보다) */
 export const BOSS_FEEL: Record<string, number> = { gurma: 13, ashgal: 14 };
+/** 259차: 길목의 두 층주(구르마 · 아쉬갈)는 한 대의 무게도 그 층(13 · 14층)만큼 — 층주 한 대 배수(BOSS_HIT · 층 곡선)를 그 층으로 셈하는 비율 (다른 괴물은 1) */
+export function bossHitFloorMul(key: string | undefined, f: number): number { const fe = key ? BOSS_FEEL[key] : undefined; return fe && fe !== f ? (1 + 0.15 * (fe - 1)) / (1 + 0.15 * (f - 1)) * (floorCurve(fe).dmg / floorCurve(f).dmg) : 1; }
 export function monsterToHit(key: string): number { const a = MON_ACC[key] ?? [1, 8]; return toHit(a[0], a[1]); }
 /** 126차 경비병의 영격 · 공격력 (층이 깊을수록 높다) · 한 대의 배수 — 누구를 치든 같다 (예전엔 사람에게만 최대 체력의 12%) */
 export const GUARD_POW = 3;
