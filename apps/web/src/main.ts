@@ -61,7 +61,7 @@ import { X222 } from './i222.ts';
 import { X222G } from './i222g.ts';
 import { X223 } from './i223.ts';
 import { stallPut, stallTake, stallMine, stallOf, stallZone, stallBuy, stallHit, consAsk, consList, consAnswer, consPull, marketKnown, type Stall, type MRes } from './market.ts';
-import { X217, FORGE_FX, FORGE_EVERY, FORGE_TOP, FORGE_MS, FORGE_KEYS, FORGE_MS_KEYS, forgeSlots, forgeOffer, forgeMsV, forgeMaxOf, forgeOpen, forgeTier, forgeNextOpen, isMs, type ForgeMs, weekFloors, REST_PER_GH, REST_CAP, GAME_HOUR_MS, DEX_REVEAL, BODY_GYM_MIN, BODY_LABOR_SEC, BODY_RUN_SEC, BODY_HOME, type ForgeKey, type BodySrc } from './i217.ts';
+import { X217, FORGE_FX, FORGE_EVERY, FORGE_TOP, FORGE_MS, FORGE_KEYS, FORGE_MS_KEYS, forgeSlots, forgeOffer, forgeMsV, forgeMaxOf, forgeOpen, forgeTier, isMs, type ForgeMs, weekFloors, REST_PER_GH, REST_CAP, GAME_HOUR_MS, DEX_REVEAL, BODY_GYM_MIN, BODY_LABOR_SEC, BODY_RUN_SEC, BODY_HOME, type ForgeKey, type BodySrc } from './i217.ts';
 import { NATIONS, CITIES, homeNationOf, nationById, nationName, isForeignIn, deviceNation, FOREIGN_WAGE, FOREIGN_INTEREST, VISA_FEE, VAT_RATE, REFUND_SHARE, type City as NatCity } from './nation.ts';
 import { WON_RATE, AWAKE_MIN, awakeKind, ITEMS, ARMOR_SLOT, STORES, HEAVEN_PHARM, menuFor, itemByKey, iconFor, itemIcon, itemGroup, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, AED_RATE, HKD_RATE, EUR_RATE, USD_RATE, ujuPrice, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
 import * as net from './net.ts';
@@ -5899,11 +5899,11 @@ function openForge(fromSoul = false) {
   if (back) document.querySelector('.soul-panel:not(.set-panel)')?.remove();
   (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => { el.remove(); if (back) renderSoul(); };
   const pickBox = el.querySelector('.fg-pick') as HTMLElement;
-  const rank = soulRank(), Y = X254[lang()], nxOpen = forgeNextOpen(rank);
+  const rank = soulRank(), Y = X254[lang()]; // 256차: 다음에 열릴 줄은 미리 보이지 않는다 (열리는 그때 알림으로)
   if (left > 0) {
     const offer = forgeOffer(fs.spent, fs.seed, fs.has, rank);
     const h = document.createElement('h4'); h.className = 'fg-sub'; h.textContent = X.forgePick.replace('{n}', String(left)); pickBox.appendChild(h);
-    if (!offer.length) { const p = document.createElement('p'); p.className = 'fg-none'; p.textContent = Y.poolDone.replace('{n}', String(nxOpen ? FORGE_MS[nxOpen].at : FORGE_TOP)); pickBox.appendChild(p); } // 254차: 열린 줄을 다 고쳤다 (예전엔 영격 180부터 빈 칸만 남았다)
+    if (!offer.length) { const p = document.createElement('p'); p.className = 'fg-none'; p.textContent = Y.poolDone; pickBox.appendChild(p); } // 254차: 열린 줄을 다 고쳤다 (예전엔 영격 180부터 빈 칸만 남았다)
     for (const k of offer) {
       const now = fs.has[k] ?? 0, nx = now + 1, fresh = isMs(k) && !now;
       const b = document.createElement('button'); b.className = `fg-card${now ? ' deeper' : ''}${fresh ? ' fresh' : ''}`;
@@ -5935,8 +5935,7 @@ function openForge(fromSoul = false) {
     have.appendChild(row);
   }
   const atTop = forgeSlots(rank) >= forgeSlots(FORGE_TOP) && left <= 0;
-  el.querySelector('.fg-foot')!.textContent = atTop ? Y.top : left > 0 ? X.forgeHint : X.forgeNext.replace('{n}', String((fs.spent + 1) * FORGE_EVERY));
-  if (nxOpen && !atTop) { const p = document.createElement('p'); p.className = 'fg-foot fg-open'; p.textContent = Y.nextOpen.replace('{n}', String(FORGE_MS[nxOpen].at)).replace('{name}', Y.ms[nxOpen].name); el.appendChild(p); }
+  el.querySelector('.fg-foot')!.textContent = atTop ? Y.top : left > 0 ? (FORGE_MS_KEYS.some((k) => forgeOpen(k, rank)) ? Y.hintMs : X.forgeHint) : X.forgeNext.replace('{n}', String((fs.spent + 1) * FORGE_EVERY)); // 256차: 새 줄이 열리기 전엔 예전 도움말 (앞으로 열릴 줄은 미리 말하지 않는다)
   document.body.appendChild(el);
   const hudBottom = document.getElementById('hud')?.getBoundingClientRect().bottom ?? 56;
   el.style.top = `${Math.round(hudBottom + 6)}px`;

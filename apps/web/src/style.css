@@ -2760,7 +2760,6 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .forge-panel .fg-row small { grid-column: 1 / -1; font-size: 11.5px; line-height: 1.45; color: #bfb194; }
 .forge-panel .fg-none { margin: 0 2px; font-size: 12px; color: #8f826a; font-style: italic; }
 .forge-panel .fg-foot { margin: 12px 12px 14px; font-size: 11.5px; color: #9c8c6c; text-align: center; letter-spacing: 0.02em; }
-.forge-panel .fg-open { margin-top: -6px; color: #b09a6e; line-height: 1.55; }
 /* 254차: 영격 100마다 새로 열린 줄 — 꼬리표 · 한 줄 이야기 */
 .forge-panel .fg-card.fresh { border-color: #c8963c; background: linear-gradient(180deg, #34291a, #211a10); box-shadow: inset 0 0 0 1px rgba(255, 220, 150, 0.06), 0 0 18px rgba(232, 180, 90, 0.12); }
 .forge-panel .fg-card.fresh::before { background: linear-gradient(#fff0b8, #d8a448); }

@@ -9,10 +9,10 @@ export interface Tx254 {
   /** 영격 100마다 열리는 줄 — desc(단계) · lore 한 줄 (새로 열린 카드에만) */
   ms: Record<ForgeMs, { name: string; desc: (n: number) => string; lore: string }>;
   /** 새로 열린 줄 카드의 꼬리표 */ fresh: string;
-  /** {n} 영격 · {name} 줄 이름 */ nextOpen: string;
-  /** 고를 칸은 남았는데 열린 줄을 다 고쳤다 — {n} */ poolDone: string;
+  /** 고를 칸은 남았는데 열린 줄을 다 고쳤다 (256차: 다음 줄이 언제 · 무엇인지는 미리 말하지 않는다) */ poolDone: string;
   /** 영격 1000 — 더 고칠 칸이 없다 */ top: string;
   /** 영격이 올라 새 줄이 열렸다 — {name} */ opened: string;
+  /** 256차: 새 줄이 하나라도 열린 뒤의 도움말 (그 전엔 예전 'I → II → III' — 앞으로 열릴 줄은 미리 말하지 않는다) */ hintMs: string;
   /** 우주의 쓰레기: 상태 이상이 붙지 않았다 */ shrug: string[];
   /** 우주의 쓰레기: 불길 · 용암 위에서 처음 (덜 탄다) */ junkLava: string[];
   /** 사람끼리: 불화살에 맞아 몸에 불이 붙었다 */ burning: string;
@@ -38,13 +38,13 @@ const ko: Tx254 = {
     mend: { name: '덧붙인 진단서', desc: (n) => `받는 회복 +${pct(V('mend', n))}%`, lore: '진단서에 한 줄을 덧붙이면 상처가 그 줄을 따라 아문다.' },
     blot: { name: '번진 잉크', desc: (n) => `둔화 · 불붙음 같은 상태 이상의 시간 −${pct(V('blot', n))}%`, lore: '잉크가 번져서, 무엇이 언제까지인지 아무도 읽지 못한다.' },
     spine: { name: '부풀린 신체검사', desc: (n) => `최대 체력 +${pct(V('spine', n))}%`, lore: '신체검사표의 숫자를 조금 부풀렸다. 몸이 그 숫자를 따라 자란다.' },
-    junk: { name: '우주의 쓰레기', desc: () => '불 · 빛 피해 −90% (불길 · 용암 위에서도) · 상태 이상이 열에 여섯은 붙지 않는다', lore: '어느 서랍에도 맞지 않는 서류. 불도 빛도 이 영혼의 이름을 찾지 못한다.' },
+    junk: { name: '우주의 쓰레기 증명서', desc: () => '불 · 빛 피해 −90% (불길 · 용암 위에서도) · 상태 이상이 열에 여섯은 붙지 않는다', lore: '어느 서랍에도 맞지 않는 서류. 불도 빛도 이 영혼의 이름을 찾지 못한다.' },
   },
   fresh: '새로 열림',
-  nextOpen: '영격 {n}에 새 줄이 열린다 — {name}',
-  poolDone: '열린 줄은 다 고쳐 썼다. 남은 칸은 영격 {n}에 열리는 줄을 기다린다.',
+  poolDone: '열린 줄은 다 고쳐 썼다. 남은 칸은 새 줄이 열릴 때까지 기다린다.',
   top: '영격 1000 — 이 서류에는 더 고칠 칸이 없다.',
   opened: '영혼의 이력서에 새 줄이 생겼다 — {name}. 영혼 창의 위조.',
+  hintMs: '같은 줄을 다시 고르면 더 깊게 고친다 — 처음 열두 줄은 III까지, 새로 생긴 줄은 XX까지 (깊을수록 조금씩 덜 오른다).',
   shrug: ['안 붙는다', '튕겨 나갔다', '서류에 없는 일', '먹히지 않는다'],
   junkLava: [
     '용암이 발바닥을 핥지만 깊이 물지 못한다. 이 영혼은 어느 불에도 잘 맞지 않는다.',
@@ -70,13 +70,13 @@ const th: Tx254 = {
     mend: { name: 'ใบรับรองแพทย์แนบท้าย', desc: (n) => `การฟื้นฟูที่ได้รับ +${pct(V('mend', n))}%`, lore: 'เติมอีกบรรทัดในใบรับรองแพทย์ แผลก็สมานตามบรรทัดนั้น' },
     blot: { name: 'หมึกซึม', desc: (n) => `เวลาสถานะผิดปกติ (ช้าลง · ติดไฟ) −${pct(V('blot', n))}%`, lore: 'หมึกซึมจนไม่มีใครอ่านออกว่าอะไรถึงเมื่อไร' },
     spine: { name: 'ผลตรวจร่างกายเกินจริง', desc: (n) => `พลังชีวิตสูงสุด +${pct(V('spine', n))}%`, lore: 'เติมตัวเลขในใบตรวจร่างกายนิดหน่อย ร่างกายก็โตตามตัวเลขนั้น' },
-    junk: { name: 'ขยะจักรวาล', desc: () => 'ความเสียหายไฟ · แสง −90% (บนเปลวไฟ · ลาวาด้วย) · สถานะผิดปกติ 6 ใน 10 ครั้งไม่ติด', lore: 'เอกสารที่ไม่เข้าลิ้นชักไหนเลย ไฟและแสงหาชื่อวิญญาณนี้ไม่เจอ' },
+    junk: { name: 'ใบรับรองขยะจักรวาล', desc: () => 'ความเสียหายไฟ · แสง −90% (บนเปลวไฟ · ลาวาด้วย) · สถานะผิดปกติ 6 ใน 10 ครั้งไม่ติด', lore: 'เอกสารที่ไม่เข้าลิ้นชักไหนเลย ไฟและแสงหาชื่อวิญญาณนี้ไม่เจอ' },
   },
   fresh: 'เปิดใหม่',
-  nextOpen: 'ระดับวิญญาณ {n} จะเปิดบรรทัดใหม่ — {name}',
-  poolDone: 'แก้บรรทัดที่เปิดแล้วครบหมดแล้ว ช่องที่เหลือรอบรรทัดที่จะเปิดที่ระดับวิญญาณ {n}',
+  poolDone: 'แก้บรรทัดที่เปิดแล้วครบหมดแล้ว ช่องที่เหลือรอจนกว่าบรรทัดใหม่จะเปิด',
   top: 'ระดับวิญญาณ 1000 — เอกสารนี้ไม่มีช่องให้แก้อีกแล้ว',
   opened: 'ประวัติวิญญาณมีบรรทัดใหม่ — {name} · ปลอมแปลงในหน้าต่างวิญญาณ',
+  hintMs: 'เลือกบรรทัดเดิมซ้ำจะแก้ลึกขึ้น — สิบสองบรรทัดแรกถึงขั้น III บรรทัดที่เกิดใหม่ถึงขั้น XX (ยิ่งลึกยิ่งเพิ่มน้อยลง)',
   shrug: ['ไม่ติด', 'กระเด็นออก', 'ไม่มีในเอกสาร', 'ไม่ได้ผล'],
   junkLava: [
     'ลาวาเลียฝ่าเท้าแต่กัดไม่ลึก วิญญาณนี้แทบไม่เข้ากับไฟไหนเลย',
@@ -102,13 +102,13 @@ const en: Tx254 = {
     mend: { name: 'Attached Sick Note', desc: (n) => `Healing received +${pct(V('mend', n))}%`, lore: 'Add a line to the sick note and the wound closes along it.' },
     blot: { name: 'Blotted Ink', desc: (n) => `Status effects (slow, burning) last −${pct(V('blot', n))}%`, lore: 'The ink has run. Nobody can read what lasts until when.' },
     spine: { name: 'Padded Physical', desc: (n) => `Max HP +${pct(V('spine', n))}%`, lore: 'The numbers on the physical were padded a little. The body grows to match.' },
-    junk: { name: 'Cosmic Junk', desc: () => 'Fire and light damage −90% (fire roads and lava too) · status effects fail to stick 6 times in 10', lore: 'A file that fits no drawer. Neither fire nor light can find this soul\'s name.' },
+    junk: { name: 'Cosmic Junk Certificate', desc: () => 'Fire and light damage −90% (fire roads and lava too) · status effects fail to stick 6 times in 10', lore: 'A file that fits no drawer. Neither fire nor light can find this soul\'s name.' },
   },
   fresh: 'New',
-  nextOpen: 'A new line opens at soul rank {n} — {name}',
-  poolDone: 'Every open line is forged. The remaining slots wait for the line that opens at soul rank {n}.',
+  poolDone: 'Every open line is forged. The remaining slots wait until a new line opens.',
   top: 'Soul rank 1000 — there is nothing left on this record to forge.',
   opened: 'A new line appeared on your soul\'s record — {name}. Forgery in the soul window.',
+  hintMs: 'Pick the same line again to forge it deeper — the first twelve lines go to III, the new lines go to XX (each tier adds a little less).',
   shrug: ['Didn\'t stick', 'Shrugged off', 'Not in the file', 'No effect'],
   junkLava: [
     'The lava licks your soles but can\'t bite deep. This soul barely fits any fire.',
