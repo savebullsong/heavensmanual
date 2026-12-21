@@ -1292,7 +1292,18 @@ async function boot() {
   // 213차: 망이 끊긴 동안 공격 필드에 남은 몸이 서버의 적에게 맞은 것 · 털린 것 — 다시 이어지면 한꺼번에 (로고가 걷힌 뒤에 셈한다)
   net.onAwayQueue((q) => { ammoAwayQ = true; pendingAway = { ...q, zone: world?.zone.id ?? '', at: Date.now(), p0: world ? (({ x, y }) => [x, y] as [number, number])(world.playerXY()) : undefined }; applyAwayPos(pendingAway); applyAwayQ(); }); // 253차: 자리는 바로
   // 88차: 확인 창구(__hm)는 개발 서버에서만 — 배포판에서 ?debug로 물건을 만들어 넣을 수 있던 것을 막는다 ('아이템을 만들거나 복제하는 기능은 없다'는 소개 글과 맞게)
-  if (import.meta.env.DEV) (window as unknown as { __hm: unknown }).__hm = { k259: { // 259차 시험용
+  if (import.meta.env.DEV) (window as unknown as { __hm: unknown }).__hm = { k260: { // 260차 순찰 봇 (개발 서버에서만 — 배포판엔 없다)
+    rooms: () => { const w = world; if (!w) return []; return w.zone.buildings.map((b, k) => [k, buildingName(b, lang()), roomKindOf(b), canEnter(b) ? 1 : 0, buildingFront(w.zone, b) ? 1 : 0] as [number, string, string, number, number]); },
+    ui: () => botUi(),
+    close: () => { closeMenus(); document.querySelectorAll('.store-panel, .karma-panel, .trait-panel, .set-panel, .soul-panel, .tp-panel').forEach((e) => e.remove()); try { endTalk(); } catch { /* 이미 닫혔다 */ } },
+    snap: () => botSnap(),
+    check: () => botCheck(),
+    npcs: () => world?.botNpcs() ?? [],
+    talk: (i: number, name: string) => world?.botTalk(i, name) ?? false,
+    walk: (i: number, j: number) => world?.botWalk(i, j) ?? false,
+    where: () => { const w = world; if (!w) return null; const me = w.botMe(); return { zone: w.zone.id, city: w.zone.city ?? null, room: w.zone.interior?.kind ?? null, realm: realm(), i: me.i, j: me.j, x: me.x, y: me.y, moving: me.moving, W: w.zone.W, H: w.zone.H, hp: Math.round(me.hp), max: Math.round(me.max) }; },
+    open: (i: number, j: number) => { const w = world; return !!w && i >= 0 && j >= 0 && i < w.zone.W && j < w.zone.H && walkable(w.zone, i, j); },
+  }, k259: { // 259차 시험용
     cabs: () => cabDests(hereCity()).then((l) => l.map((d) => [d.kind, d.name ?? '', Math.round(d.dist), d.denom ?? ''])),
     enter: (k: number) => { const w = world; if (!w) return false; const b = w.zone.buildings[k]; const f = b ? buildingFront(w.zone, b) : null; if (!f) return false; w.placeNear(f[0], f[1], state.hp ?? maxHp()); adminTpEnter(f[0], f[1]); return true; },
     find: (re: string) => { const w = world; if (!w) return []; const rx = new RegExp(re, 'i'); return w.zone.buildings.map((b, k) => [k, buildingName(b, lang()), roomKindOf(b)] as [number, string, string]).filter((x) => rx.test(x[1]) || rx.test(x[2])); },
@@ -1971,10 +1982,12 @@ function adminTpEnter(i: number, j: number) {
   const w = world;
   if (!w || w.zone.interior) return;
   w.unmuteDoor();
-  const k = w.zone.buildings.findIndex((b) => { const f = buildingFront(w.zone, b); return !!f && f[0] === i && f[1] === j; });
+  const at = (b: Building) => { const f = buildingFront(w.zone, b); return !!f && f[0] === i && f[1] === j; }, open = (b: Building) => canEnter(b) || !!b.mafia || b.cat === 'estate';
+  let k = w.zone.buildings.findIndex((b) => at(b) && open(b)); // 260차: 문 앞 칸을 함께 쓰는 건물이 있으면 들어갈 수 있는 쪽을 (콘도 1층 식당에 들어가지 못하던 것 — 순찰 봇이 찾음)
+  if (k < 0) k = w.zone.buildings.findIndex(at);
   if (k < 0) return;
   const b = w.zone.buildings[k];
-  if (canEnter(b) || b.mafia || b.cat === 'estate') setTimeout(() => { if (world === w && !w.zone.interior && !busy) enterInterior(k, { i, j }, null); }, 120);
+  if (open(b)) setTimeout(() => { if (world === w && !w.zone.interior && !busy) enterInterior(k, { i, j }, null); }, 120);
 }
 function adminTeleport(to: number | 'back' | 'heaven' | 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai' | 'goat' | 'border' | 'terrace' | 'hlobby' | 'home' | 'condo' | 'apt' | 'random') {
   if (!net.account()?.admin || busy || dlg.isOpen) return;
@@ -3811,6 +3824,45 @@ async function ferrisDate(mode: 'lover' | 'friend' | 'family' | 'alone') {
   busy = false;
   accDate('ferris');
 }
+/** 260차 순찰 봇: 지금 열린 창 (대화 · 메뉴 · 가게 · 패널) — 무엇이 떴는지 */
+function botUi() {
+  const vis = (e: Element | null) => { if (!e || (e as HTMLElement).hidden || !e.getClientRects().length) return false; const cs = getComputedStyle(e); return cs.display !== 'none' && cs.visibility !== 'hidden'; }; // 고정(fixed) 창은 offsetParent가 비어 있다
+  const d = document.querySelector('.dlg') as HTMLElement | null;
+  return {
+    dlg: d && !d.hidden && vis(d) ? (d.innerText || '').replace(/\s+/g, ' ').slice(0, 200) : '',
+    choices: [...document.querySelectorAll('.dlg-choices button')].filter(vis).map((b) => (b as HTMLElement).innerText.trim()).slice(0, 10),
+    menu: (document.querySelector('.target-menu') as HTMLElement | null)?.innerText.replace(/\s+/g, ' ').slice(0, 240) ?? '',
+    panels: [...document.querySelectorAll('.store-panel, .shop-menu, .trait-panel, .karma-panel, .set-panel')].filter(vis).map((e) => e.className).slice(0, 5),
+    toasts: [...document.querySelectorAll('.toast')].map((e) => (e as HTMLElement).innerText).slice(-3),
+    busy,
+  };
+}
+/** 260차 순찰 봇: 새로고침 앞뒤로 같아야 하는 것 (시간이 흐르며 바뀌는 체력 · 피로 · 근무 초는 뺀다) */
+function botSnap(): string {
+  const j = state.job;
+  return JSON.stringify({ wallet: state.wallet, wallets: state.wallets, bag: state.bag, equip: state.equip, soul: state.soul, body: state.body ? { lv: state.body.lv, st: state.body.st } : null, deeds: state.deeds, job: j ? [j.z, j.i0, j.j0, j.name] : null, region: state.region, realm: state.realm, lives: state.lives, trait: state.trait, nation: state.nation, perk257: state.perk257 ? state.perk257.keys : null, angel: state.angel257 ? state.angel257.sx : null });
+}
+/** 260차 순찰 봇: 저장본이 말이 되는가 — 숫자가 아닌 숫자(NaN · ∞) · 음수 돈 · 모르는 물건 · 최대보다 큰 체력 */
+function botCheck(): string[] {
+  const out: string[] = [];
+  const walk = (v: unknown, path: string, depth: number) => {
+    if (depth > 7 || out.length > 40) return;
+    if (typeof v === 'number') { if (!Number.isFinite(v)) out.push(`${path} = ${v}`); else if (v < 0 && /(^|\.)(wallet|wallets\.\w+|hp|fatigue|ammo|arrows|rifle)$/.test(path)) out.push(`${path} < 0 (${v})`); return; }
+    if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, path ? `${path}.${k}` : k, depth + 1);
+  };
+  walk(state, '', 0);
+  for (const [k, n] of Object.entries(state.bag ?? {})) { if (!itemByKey(k)) out.push(`소지품에 모르는 물건: ${k}`); if (typeof n !== 'number' || n < 0 || !Number.isInteger(n)) out.push(`소지품 ${k} 개수 ${n}`); }
+  for (const [sl, k] of Object.entries(state.equip ?? {})) if (k && !itemByKey(k)) out.push(`장착 ${sl}에 모르는 물건: ${k}`);
+  const p = world?.botMe();
+  if (p && p.hp > p.max + 1) out.push(`체력 ${Math.round(p.hp)} > 최대 ${Math.round(p.max)}`);
+  return out;
+}
+/** 260차: 대련 문구의 {m} — 이 도장의 사범 · 크루 · 사부 · 교관 (이름과 함께). 없으면 '관장' (영어 문장 첫머리는 대문자) */
+function sparM(text: string): string {
+  const m = world?.trainerHere()?.name ?? (lang() === 'ko' ? '관장' : lang() === 'th' ? 'อาจารย์' : 'the master');
+  const r = text.replace('{m}', m);
+  return lang() === 'en' ? r.charAt(0).toUpperCase() + r.slice(1) : r;
+}
 /** 54차 도장 관장과 맨손 대련: 값을 내면 관장이 도복 띠를 고쳐 매고 덤빈다 — 어느 쪽이든 체력이 3할 아래면 끝 (죽지 않는다). 이기면 하루 한 번 영혼 경험치 */
 const SPAR_FEE = 300;
 let sparring = false;
@@ -3823,15 +3875,15 @@ function startSpar() {
   world.setGear({ ...gear(), weapon: null, ranged: false, atk: 0, reach: undefined, dry: false });
   if (!world.startSpar(240 + r * 60, [5 + r * 2, 10 + r * 3])) { world.setGear(gear()); return; }
   sparring = true; closeMenus();
-  toast(L.sparGo);
+  toast(sparM(L.sparGo));
 }
 function sparEnd(win: boolean) {
   const L = t();
   sparring = false;
   world?.setGear(gear());
   const dd = daily();
-  if (win && !dd.sparWon) { dd.sparWon = true; gainBodyExp(60, 'gym', true); save(state); toast(L.sparWin, 'good'); } // 217차: 관장을 이기면 몸의 격 (육격 경험치 60)
-  else toast(win ? L.sparWinAgain : L.sparLose);
+  if (win && !dd.sparWon) { dd.sparWon = true; gainBodyExp(60, 'gym', true); save(state); toast(sparM(L.sparWin), 'good'); } // 217차: 관장을 이기면 몸의 격 (육격 경험치 60)
+  else toast(win ? L.sparWinAgain : sparM(L.sparLose));
 }
 function startTraining(kind: 'gym' | 'dojo' | 'boxing') {
   const L = t(), hall = hallOf(kind) ?? 'gym';
@@ -4500,6 +4552,8 @@ function clerkTalk(skipBoss = false, skipBl = false) {
   if (info.kind === 'arcade') { void arcadeTalk(staff); return; }
   if (info.store === 'mart' || info.store === 'pharmacy' || info.store === 'food' || info.store === 'cafe' || info.store === 'tools' || info.store === 'dept' || info.store === 'antique' || info.store === 'clothes' || info.store === 'jewel') { openStore(info.store, info.name, info.cuisine); return; } // 172차 보석 가게
   let menuTitle = staff;
+  const trn = world?.trainerHere(); // 260차 단련장: 트레이너 · 코치 · 크루 · 사범 · 사부 · 교관이 그 무술다운 한마디와 함께
+  if (trn) { menuTitle = trn.name; sub = pick(trn.hi); }
   const opts: { label: string; danger?: boolean; act: () => void }[] = [];
   const faith = ['temple', 'church', 'mosque', 'gurdwara'].includes(info.kind);
   if (faith) {
@@ -4531,8 +4585,8 @@ function clerkTalk(skipBoss = false, skipBl = false) {
   } else if (info.kind === 'gym' || info.kind === 'dojo' || info.kind === 'boxing') {
     // 45차: 헬스장 · 도장 — 한 번 값을 내면 한 시간 운동 · 259차: 단련장마다 값 · 1분의 육격 · 지치는 빠르기가 다르다 (하루 상한 없이 — 피로 70%면 멈춘다)
     const h = hallOf(info.kind) ?? 'gym', hv = TRAIN_HALL[h], body = livingBody() && !!state.look && realm() === 'real';
-    opts.push({ label: body ? X259[lang()].trainBtn.replace('{h}', hallName(h)).replace('{p}', moneyText(hv.fee)).replace('{e}', String(hv.exp)) : L.trainGym.replace('{p}', moneyText(TRAIN_HALL.gym.fee / 2)).replace(/\s*\([^)]*\)\s*$/, ''), act: () => startTraining(info.kind as 'gym' | 'dojo' | 'boxing') });
-    if (info.kind === 'dojo') opts.push({ label: L.sparBtn.replace('{p}', moneyText(SPAR_FEE)), act: () => startSpar() }); // 54차 관장과 맨손 대련
+    opts.push({ label: body ? X259[lang()].trainBtn.replace('{h}', hallName(h)).replace('{p}', moneyText(hv.fee)).replace('{e}', String(hv.exp)) : L.trainGym.replace('{p}', moneyText(TRAIN_HALL.gym.fee / 2)), act: () => startTraining(info.kind as 'gym' | 'dojo' | 'boxing') });
+    if (info.kind === 'dojo') opts.push({ label: sparM(L.sparBtn).replace('{p}', moneyText(SPAR_FEE)), act: () => startSpar() }); // 54차 관장과 맨손 대련
   } else if (info.kind === 'massage') {
     // 21차: 마사지 — 체력을 가득 채우고 넘치게 (최대 체력의 40%만큼 더, 맞으면 먼저 깎이고 10분에 걸쳐 빠진다)
     opts.push({ label: L.massageBtn, act: () => { if (pay(250)) quickCut('', () => { const f0 = state.fatigue ?? 0; fatigueDown(7); healFull(); world?.addOverHp(Math.round(maxHp() * 0.4)); toast(L.massaged, 'good'); setTimeout(() => fatReport(f0, X156[lang()].massageLead), 900); }); } }); // 246차: 아주 짧은 장면 // 126차: 누적 피로 −7%
@@ -19412,6 +19466,7 @@ async function cabDests(city: City, fromAirport = false): Promise<CabDest[]> {
     z.buildings.forEach((b, k) => {
       const kind = cabKindOf(b); if (!kind) return;
       const f = buildingFront(z, b); if (!f) return; // 문 앞에 걸어 닿을 수 없는 건물은 빼고
+      if ((kind === 'gym' || kind === 'boxing' || kind === 'dojo') && !canEnter(b)) return; // 260차: 들어갈 수 없는 단련장은 택시로 데려가지 않는다 (파리 단련장이 목록엔 뜨고 문은 닫혀 있던 것)
       if (kind === 'clinic') { const pen = clinicPen(b); if (pen < 0 || nightlife(z, f[0], f[1])) return; consider(kind, z, k, f[0], f[1], pen); return; }
       consider(kind, z, k, f[0], f[1]);
     });
@@ -23259,7 +23314,7 @@ function applyStance() {
   const eff: Stance = pkOn ? 'all' : 'talk';
   if (eff !== stance) setStance(eff);
   const hb = stanceBox.querySelector('.st-hand') as HTMLElement;
-  hb.classList.toggle('on', scene === 'shop' ? shop.inspectOn : !!world?.inspecting); // 183차: 가게 안의 돋보기도
+  hb.classList.toggle('on', scene === 'shop' ? !!shop?.inspectOn : !!world?.inspecting); // 260차: 처음 켤 때 가게가 아직 없으면(shop 미정) 오류를 내던 것 (순찰 봇이 찾음) // 183차: 가게 안의 돋보기도
   const sm = hb.querySelector('small') as HTMLElement;
   const want = t().inspectBtn;
   if (sm.textContent !== want) { sm.textContent = want; fitStanceLabels(); }

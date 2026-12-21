@@ -32,7 +32,7 @@ export function setHeavenVisit(v: boolean) { heavenVisit = v; }
 let ownerVisit = false;
 export function setOwnerVisit(v: boolean) { ownerVisit = v; }
 /** 164차 파리에서 들어갈 수 있는 가게 (안쪽이 방콕 같지 않은 곳만) */
-const PARIS_IN188 = new Set(['furniture', 'hardware', 'dojo', 'post_office', 'bank', 'lawyer', 'place_of_worship']); // 189차 우체국 · 은행 · 법률사무소 · 교회
+const PARIS_IN188 = new Set(['furniture', 'hardware', 'dojo', 'post_office', 'bank', 'lawyer', 'place_of_worship', 'martial_arts', 'fitness_centre', 'fitness_center', 'sports_centre', 'gym']); // 189차 우체국 · 은행 · 법률사무소 · 교회 · 260차 단련장(헬스장 · 복싱 · 사바트) — 택시 목록엔 뜨는데 들어가지 못하던 것
 const PARIS_IN = new Set(['restaurant', 'cafe', 'bakery', 'pharmacy', 'clothes', 'shoes', 'bag', 'jewelry', 'optician', 'perfumery', 'cosmetics', 'beauty', 'books', 'theatre', 'hostel', 'hotel']); // 172차 호스텔 · 198차 호텔
 export function canEnter(b: Building) {
   if (b.mafia) return true; // 219차: 파리처럼 간판을 뗀 가게(b.fr)도 철문으로 들어간다 — 파리 갈래보다 먼저

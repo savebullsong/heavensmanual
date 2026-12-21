@@ -94,7 +94,7 @@ export const REST_PER_GH = 0.015, REST_CAP = 1.5, GAME_HOUR_MS = 5 * 60e3;
 /** 도감: 같은 괴물을 이만큼 쓰러뜨리면 약점이 보인다 */
 export const DEX_REVEAL = 30;
 
-/** 육격 경험치의 갈래 — 하루(현실 날)에 갈래마다 상한 */
+/** 육격 경험치의 갈래 — 259차에 하루 상한을 없앴다 (피로 · 비용으로 조절) · 갈래는 보고 · 집계에 쓴다 */
 export type BodySrc = 'fight' | 'labor' | 'gym' | 'give' | 'home' | 'run';
 export const BODY_DAY_CAP: Record<BodySrc, number> = { fight: 900, labor: 600, gym: 540, give: 200, home: 99999, run: 150 };
 /** 운동 1분 · 일 1초 · 달리기 1초의 육격 경험치 · 집 한 채 (현실 한 시간 내내 하면 운동 180 · 일 150 · 달리기 360 — 날마다 갈래별 상한) */
@@ -109,7 +109,7 @@ export interface T217 {
   /** 도감 — 쓰러뜨린 수 · 약점 (30마리부터) */
   dexLine: string; dexWeak: string; dexLearn: string;
   /** 육격 */
-  bodyRow: string; bodyShort: string; bodyTip: string; bodyUp: string[]; bodyExp: string; bodyCapped: string; bodyHome: string;
+  bodyRow: string; bodyShort: string; bodyTip: string; bodyUp: string[]; bodyExp: string; bodyHome: string;
   /** 영혼 창: 현실에서는 영혼의 힘이 잠든다 */
   soulAsleep: string;
   /** 위조 (Forgery) */
@@ -140,7 +140,6 @@ export const X217: Record<Lang, T217> = {
     bodyRow: '육격', bodyShort: '육격', bodyTip: '이 몸의 격. 현실에서는 영격이 아니라 육격으로 싸운다. 운동 · 일 · 싸움 · 기부로 오르고, 새 몸으로 태어나면 1로 돌아간다.',
     bodyUp: ['몸이 한 마디 단단해졌다 — 육격 {n}.', '거울 속 어깨가 달라 보인다. 육격 {n}.', '숨이 덜 찬다. 계단이 짧아졌다. 육격 {n}.', '손바닥 굳은살이 한 겹 더. 육격 {n}.'],
     bodyExp: '육격 경험치 +{n}',
-    bodyCapped: '오늘은 이 일로 몸이 더 늘지 않는다.',
     bodyHome: '내 집 열쇠가 주머니에서 무겁다. 잘 자는 몸은 잘 자란다 — 육격 경험치 +{n}',
     soulAsleep: '영혼의 힘은 살아 있는 몸 안에서 잠든다. 현실에서는 육격으로 싸운다.',
     forgeBtn: '위조',
@@ -194,7 +193,6 @@ export const X217: Record<Lang, T217> = {
     bodyRow: 'ระดับร่างกาย', bodyShort: 'ร่าง', bodyTip: 'ระดับของร่างนี้ ในโลกจริงสู้ด้วยระดับร่างกาย ไม่ใช่ระดับวิญญาณ ขึ้นได้จากออกกำลัง ทำงาน ต่อสู้ และบริจาค เกิดใหม่ในร่างใหม่จะกลับเป็น 1',
     bodyUp: ['ร่างกายแข็งขึ้นอีกขั้น — ระดับร่างกาย {n}', 'ไหล่ในกระจกดูต่างไป ระดับร่างกาย {n}', 'หายใจไม่หอบแล้ว บันไดดูสั้นลง ระดับร่างกาย {n}', 'หนังด้านที่ฝ่ามือหนาขึ้นอีกชั้น ระดับร่างกาย {n}'],
     bodyExp: 'ค่าประสบการณ์ร่างกาย +{n}',
-    bodyCapped: 'วันนี้งานนี้ไม่ทำให้ร่างกายโตขึ้นอีกแล้ว',
     bodyHome: 'กุญแจบ้านตัวเองหนักในกระเป๋า ร่างที่นอนหลับดีก็โตดี — ค่าประสบการณ์ร่างกาย +{n}',
     soulAsleep: 'พลังวิญญาณหลับอยู่ในร่างที่ยังมีชีวิต ในโลกจริงสู้ด้วยระดับร่างกาย',
     forgeBtn: 'ปลอมแปลง',
@@ -248,7 +246,6 @@ export const X217: Record<Lang, T217> = {
     bodyRow: 'Body level', bodyShort: 'Body', bodyTip: 'The level of this body. In the living world you fight with your body level, not your soul rank. Rises with exercise, work, fights and giving. A new body starts again at 1.',
     bodyUp: ['The body hardens a notch — body level {n}.', 'Your shoulders look different in the mirror. Body level {n}.', 'Less out of breath. The stairs got shorter. Body level {n}.', 'One more layer of callus on the palms. Body level {n}.'],
     bodyExp: 'Body EXP +{n}',
-    bodyCapped: 'That work won\'t build the body any more today.',
     bodyHome: 'Your own house key sits heavy in the pocket. A body that sleeps well grows well — Body EXP +{n}',
     soulAsleep: 'The soul\'s strength sleeps inside a living body. In the living world you fight with your body level.',
     forgeBtn: 'Forgery',

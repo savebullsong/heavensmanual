@@ -1,12 +1,9 @@
 /**
- * 251차 문구 — 육격이 오늘 더 늘지 않는 까닭(갈래마다) · 자리를 비운 동안의 보고 · 전투 로그(최근 24시간) · 프라임가드 경호원 고르기
+ * 251차 문구 — (육격 하루 상한 문구는 259차에 상한을 없애며 걷었다) · 자리를 비운 동안의 보고 · 전투 로그(최근 24시간) · 프라임가드 경호원 고르기
  */
 import type { Lang } from './i18n.ts';
-import type { BodySrc } from './i217.ts';
 
 export interface T251 {
-  /** 오늘 그 갈래로는 몸이 더 단련되지 않는다 (육격 경험치의 하루 상한) */
-  bodyCapBy: Record<BodySrc, string>;
   /** 자리를 비운 동안 — 돌아오면 한 장으로 */
   awTitle: string;
   awHits: string; awBy: string; awExp: string; awNotes: string; awItems: string; awStolen: string; awQuiet: string;
@@ -25,14 +22,6 @@ export interface T251 {
 }
 
 const ko: T251 = {
-  bodyCapBy: {
-    fight: '오늘은 싸움으로 몸이 더 단련되지 않는다. 내일 다시.',
-    labor: '오늘은 일로 몸이 더 단련되지 않는다. 내일 다시.',
-    gym: '오늘은 운동으로 몸이 더 단련되지 않는다. 내일 다시.',
-    give: '오늘은 베풂으로 몸이 더 단련되지 않는다. 내일 다시.',
-    home: '오늘은 집에서 쉬는 것으로 몸이 더 단련되지 않는다.',
-    run: '오늘은 달리기로 몸이 더 단련되지 않는다. 내일 다시.',
-  },
   awTitle: '자리를 비운 동안',
   awHits: '공격받은 횟수 {n}번',
   awBy: '{name}에게 {n}번 맞았다',
@@ -82,14 +71,6 @@ const ko: T251 = {
 };
 
 const en: T251 = {
-  bodyCapBy: {
-    fight: 'Fighting won’t build your body any further today. Try again tomorrow.',
-    labor: 'Work won’t build your body any further today. Try again tomorrow.',
-    gym: 'Training won’t build your body any further today. Try again tomorrow.',
-    give: 'Giving won’t build your body any further today. Try again tomorrow.',
-    home: 'Resting at home won’t build your body any further today.',
-    run: 'Running won’t build your body any further today. Try again tomorrow.',
-  },
   awTitle: 'While you were away',
   awHits: 'Attacked {n} times',
   awBy: 'Hit {n} times by {name}',
@@ -139,14 +120,6 @@ const en: T251 = {
 };
 
 const th: T251 = {
-  bodyCapBy: {
-    fight: 'วันนี้การต่อสู้ไม่ทำให้ร่างกายแกร่งขึ้นอีกแล้ว พรุ่งนี้ค่อยว่ากัน',
-    labor: 'วันนี้การทำงานไม่ทำให้ร่างกายแกร่งขึ้นอีกแล้ว พรุ่งนี้ค่อยว่ากัน',
-    gym: 'วันนี้การออกกำลังไม่ทำให้ร่างกายแกร่งขึ้นอีกแล้ว พรุ่งนี้ค่อยว่ากัน',
-    give: 'วันนี้การให้ไม่ทำให้ร่างกายแกร่งขึ้นอีกแล้ว พรุ่งนี้ค่อยว่ากัน',
-    home: 'วันนี้การพักที่บ้านไม่ทำให้ร่างกายแกร่งขึ้นอีกแล้ว',
-    run: 'วันนี้การวิ่งไม่ทำให้ร่างกายแกร่งขึ้นอีกแล้ว พรุ่งนี้ค่อยว่ากัน',
-  },
   awTitle: 'ระหว่างที่ไม่อยู่',
   awHits: 'ถูกโจมตี {n} ครั้ง',
   awBy: 'โดน {name} ตี {n} ครั้ง',

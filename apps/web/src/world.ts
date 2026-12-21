@@ -98,6 +98,8 @@ import { X217, WEEK_ARMOR, FORGE_FX, JUNK, forgeMsV, type ForgeKey, type ForgeMs
 import { X254 } from './i254.ts';
 import { X257 } from './i257.ts';
 import { X259 } from './i259.ts';
+import { trainerOf, type TrainerKind } from './i260.ts';
+import { dojoStyleOf } from './body259.ts';
 import { X218 } from './i218.ts';
 import { X219 } from './i219.ts';
 import { X220 } from './i220.ts';
@@ -7868,7 +7870,7 @@ export class WorldScene {
     const p = this.player, g = this.walkers.find((x) => x.mdef?.key === 'gurma' && x.down <= 0 && Math.hypot(x.x - p.x, x.y - p.y) < 4.5);
     if (!g) return 'none';
     if (g.asleep) return 'asleep';
-    if (g.mdef?.sit) { const C = X259[lang()].gurmaChoke; this.bubble(g, C[Math.floor(Math.random() * C.length)], true); if (g.srv) this.mobOut?.srv?.('sv', { a: 'gurma', full: 1, nap: CLOUD_NAP_MS }); return 'ok'; } // 259차: 억지로 삼키고 체한다 (30초 회복 못 함 · 힘이 반)
+    if (g.mdef?.glut) { const C = X259[lang()].gurmaChoke; this.bubble(g, C[Math.floor(Math.random() * C.length)], true); if (g.srv) this.mobOut?.srv?.('sv', { a: 'gurma', full: 1, nap: CLOUD_NAP_MS }); return 'ok'; } // 259차: 억지로 삼키고 체한다 (30초 회복 못 함 · 힘이 반)
     this.bubble(g, t().gurmaMunch[Math.floor(Math.random() * t().gurmaMunch.length)]);
     if (g.srv) this.mobOut?.srv?.('sv', { a: 'gurma', full: 1, nap: CLOUD_NAP_MS });
     else this.gurmaSleep(g, CLOUD_NAP_MS); // 208차: 30초
@@ -21238,7 +21240,7 @@ export class WorldScene {
     if (w.judge && pd.kind === 'talk' && this.hooks.hardenFoe?.()) { this.judgeProvoke(); return; } // 183차: 한 번 덤빈 하르덴은 이 층에 있는 동안 말 대신 칼
     if (w.judge && pd.kind === 'talk') { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); w.path = []; w.wait = 6; this.hooks.judgeTalk?.(); return; } // 141차
     if (w.mdef?.key === 'gurma' && pd.kind === 'talk') {
-      if (w.mdef.sit) { const G = X259[lang()].gurmaFull; this.bubble(w, G[Math.floor(Math.random() * G.length)], true, true); this.float(w, X259[lang()].gurmaNoEat, '#c8e05a'); return; } // 259차: 먹이를 내밀어도 고개를 돌린다 (쓰러뜨려야 지나간다)
+      if (w.mdef.glut) { const G = X259[lang()].gurmaFull; this.bubble(w, G[Math.floor(Math.random() * G.length)], true, true); this.float(w, X259[lang()].gurmaNoEat, '#c8e05a'); return; } // 259차: 먹이를 내밀어도 고개를 돌린다 (쓰러뜨려야 지나간다)
       if (w.asleep) { this.hooks.say(w.mdef.name[lang()], L.gurmaSleeping); return; }
       const r0 = this.hooks.feedGurma();
       if (!r0.gave) { this.hooks.say(w.mdef.name[lang()], L.gurmaNoFood); return; }
@@ -21587,6 +21589,26 @@ export class WorldScene {
     }
     return null;
   }
+  /** 260차 순찰 봇: 말을 걸 만한 사람들 [번호, 종류, 이름, 거리] (괴물 · 나 · 쓰러진 이 · 다른 사람의 몸은 빼고) */
+  botNpcs(): [number, string, string, number][] {
+    const p = this.player;
+    return this.walkers.map((w, i) => [i, w] as const).filter(([, w]) => w !== p && w.down <= 0 && !w.mdef && w.kind !== 'remote')
+      .map(([i, w]) => [i, w.kind, this.npcName(w) ?? '', Math.round(Math.hypot(w.x - p.x, w.y - p.y))] as [number, string, string, number]);
+  }
+  /** 260차 순찰 봇: 그 사람에게 바로 말을 건다 (걸어가지 않고) — 번호가 바뀌었으면(이름이 다르면) 하지 않는다 */
+  botTalk(i: number, name: string): boolean { const w = this.walkers[i]; if (!w || w.down > 0 || (this.npcName(w) ?? '') !== name) return false; this.pending = { kind: 'talk', w }; this.finishPending(); return true; }
+  /** 260차 순찰 봇: 내 자리 · 체력 */
+  botMe(): { i: number; j: number; x: number; y: number; hp: number; max: number; moving: boolean } { const p = this.player; return { i: Math.floor(p.x), j: Math.floor(p.y), x: p.x, y: p.y, hp: p.hp, max: p.maxHp, moving: p.path.length > 0 }; }
+  /** 260차 순찰 봇: 그 칸으로 걷기 (길이 없으면 false) */
+  botWalk(i: number, j: number): boolean { return this.walkTo(i, j); }
+  /** 260차: 단련장(현실 헬스장 · 복싱클럽 · 도장)의 사람 — 건물마다 늘 같은 이름 · 맡은 일 (그 밖은 null) */
+  trainerHere(w?: Walker): { name: string; sub: string; hi: string[] } | null {
+    const it = this.zone.interior;
+    if (this.realm !== 'real' || !it || (it.kind !== 'gym' && it.kind !== 'boxing' && it.kind !== 'dojo')) return null;
+    const c = w ?? this.walkers.find((x) => x.kind === 'clerk');
+    const kind: TrainerKind = it.kind === 'dojo' ? dojoStyleOf(this.zone.city) : it.kind;
+    return trainerOf(kind, this.zone.city, it.name ?? '', c?.look?.sex === 'f' ? 'f' : 'm', lang());
+  }
   private npcName(w: Walker) {
     if (w.myna) return X163[lang()].mynaName; // 163차
     if (w.dog195) { const X = X195[lang()], r = w.dog195.role; return r === 'pro' ? X.names.pro : r === 'owner' ? X.names.owner : X.dogNames[w.dog195.name % X.dogNames.length]; } // 195차
@@ -21626,6 +21648,7 @@ export class WorldScene {
     if (w.kind === 'marionette' && w.petName) return L.petName.replace('{m}', w.petName);
     if (w.kind === 'clerk' && (this.zone.interior?.kind === 'htax' || this.zone.interior?.kind === 'hration')) return this.zone.interior.kind === 'htax' ? X206[lang()].taxClerk : X212[lang()].rationClerk; // 212차
     if (w.kind === 'clerk' && this.realm === 'real' && this.zone.interior) { const hd = faithHeadName(this.zone.interior.kind, this.zone.city, lang()); if (hd) return hd; } // 238차 종교시설은 그 수장이 맞는다
+    if (w.kind === 'clerk') { const tr = this.trainerHere(w); if (tr) return tr.name; } // 260차 단련장: 'OO 직원' 대신 트레이너 · 코치 · 크루 · 사범 · 사부 · 교관 (이름과 함께)
     if (w.kind === 'clerk') { const k = this.zone.interior?.kind, nm = this.zone.interior?.name ?? ''; return k === 'loan' ? L.besk : k === 'rebirth' ? L.pashar : k === 'terrace' ? L.officer : nm ? X246[lang()].staffOf.replace('{n}', nm) : ''; } // 246차: 가게 이름이 그대로 이름표로 뜨던 것 → '천상은행 본점 직원'
     if (w.mdef) return w.leader ? L.packLeaderName.replace('{n}', w.mdef.name[lang()]) : w.elite ? L.eliteName.replace('{n}', w.mdef.name[lang()]) : w.mdef.name[lang()];
     if (w.gdef) return w.gdef.name[lang()];
@@ -21712,6 +21735,7 @@ export class WorldScene {
     if (w.rmerc) return X174[lang()].ownerMerc.replace('{o}', this.rmercOwnerName(w)); // 174차 남의 용병: 'OO의 용병'
     if (w.kind === 'marionette' && w.petName) return X139[lang()].petSub; // 139차: 시간 제한이 없어져 남은 분을 지웠다
     if (w.kind === 'clerk' && this.zone.interior?.kind === 'citytop') return X158[lang()].roofSub[this.zone.interior.roofCity ?? this.zone.interior.roof ?? 'seoul']; // 158차 전망대 안내원 · 바텐더 · 빨래 너는 할머니
+    if (w.kind === 'clerk') { const tr = this.trainerHere(w); if (tr) return tr.sub; } // 260차: 이름표 아래 — 맡은 일 · 이력 (호칭과 겹치지 않게)
     if (w.kind === 'clerk') return this.zone.interior?.kind === 'terrace' ? L.officerSub : this.zone.interior?.kind === 'hpalace' ? '' : L.clerkSub[(this.zone.interior?.kind ?? 'shop') as keyof typeof L.clerkSub] ?? '';
     if (w.mdef) return w.mdef.title ? `${L.hellBoss.replace('{n}', String(w.helperOf ?? this.zone.hell?.floor ?? 1))} · ${w.mdef.title[lang()]}` : w.mdef.boss ? L.hellBoss.replace('{n}', String(w.helperOf ?? this.zone.hell?.floor ?? 1)) : L.hellMonster;
     if (w.kind === 'pashar') return L.pasharSub;
@@ -25085,9 +25109,9 @@ export class WorldScene {
     if (this.kerb) this.updateKerberos(dt);
     if (this.guide) this.updateGuide(dt);
     if (this.workMark) this.updateWorkMark(); // 259차 내 일터 표지
-    if (this.zone.hell && (this.sitBarkT -= dt) <= 0) { // 259차 길목의 두 층주: 곁(11칸 안)에 다가서면 가끔 한마디 (내 화면에서만)
+    if (this.zone.hell && (this.sitBarkT -= dt) <= 0) { // 259차 길목의 두 층주: 곁(11칸 안)에 다가서면 가끔 한마디 (내 화면에서만) · 260차: 싸우는 중엔 말없이
       this.sitBarkT = 7 + Math.random() * 7;
-      const p = this.player, b = this.walkers.find((x) => x.mdef?.sit && x.down <= 0 && !x.bubble && !x.sprite.destroyed && Math.hypot(x.x - p.x, x.y - p.y) < 11);
+      const p = this.player, b = this.walkers.find((x) => !!x.mdef && (x.mdef.key === 'ashgal' || x.mdef.key === 'gurma') && !x.target && x.down <= 0 && !x.bubble && !x.sprite.destroyed && Math.hypot(x.x - p.x, x.y - p.y) < 11);
       const pool = b ? (X259[lang()].sitIdle as Record<string, string[]>)[b.mdef!.key] : undefined;
       if (b && pool?.length && !this.dead) this.bubble(b, pool[Math.floor(Math.random() * pool.length)], false, true);
     }
@@ -25922,7 +25946,7 @@ export class WorldScene {
     if (w.kind === 'pashar' || w.kind === 'clerk') return;
     // 지옥 괴물: 휴식 공간 밖의 영혼을 보면 곧장 덤빈다. 층주는 자기 자리를 크게 벗어나지 않는다
     // 93차: 먹을 것을 든 영혼이 오면 (8초 안에 맞지 않았다면) 싸움을 멈추고 조른다 — 예전엔 한 번 덤빈 구르마는 계속 덤벼 먹이를 줄 수 없었다
-    if (w.mdef?.key === 'gurma' && !w.asleep && w.target === p && this.hooks.hasFood() && performance.now() - (w.pHitAt ?? -1e9) > 8000) { w.target = null; w.path = []; w.act = null; }
+    if (w.mdef?.key === 'gurma' && !w.mdef.glut && !w.asleep && w.target === p && this.hooks.hasFood() && performance.now() - (w.pHitAt ?? -1e9) > 8000) { w.target = null; w.path = []; w.act = null; }
     if (w.mdef?.key === 'gurma' && w.asleep && w.napEnd !== undefined && this.time > w.napEnd) { // 94차: 낮잠이 끝났다
       w.asleep = false; w.napEnd = undefined; w.act = null; w.down = 0;
       this.bubble(w, t().gurmaWake);
@@ -25931,7 +25955,7 @@ export class WorldScene {
       this.hooks.gurmaWake?.();
     }
     if (w.mdef?.key === 'gurma' && w.rageEnd !== undefined && this.time >= w.rageEnd) this.gurmaRageTint(w); // 가라앉았다
-    if (w.mdef?.key === 'gurma' && (w.asleep || (w.beg = !w.target && this.hooks.hasFood()))) {
+    if (w.mdef?.key === 'gurma' && (w.asleep || (w.beg = !w.mdef.glut && !w.target && this.hooks.hasFood()))) { // 260차: 배부른 구르마(glut)는 조르며 따라오지 않는다 — 앉은 그림 그대로 미끄러져 다가오던 것
       if (w.asleep) { w.path = []; w.target = null; return; }
       const d = Math.hypot(p.x - w.x, p.y - w.y);
       if (d < w.mdef.notice && !this.dead && !this.invisible) {

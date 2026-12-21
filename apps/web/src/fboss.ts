@@ -121,7 +121,7 @@ export const SKILLS: Partial<Record<FbPattern, SkillSpec>> = {
   ashquake: { fx: 'ash', mo: 'stomp', stages: [{ at: 1.1, mult: 1.2, shape: 'lines', len: 9, w: 1.3, off: [0] }, { at: 1.45, mult: 0.7, shape: 'lines', len: 6, w: 1.0, off: [-38, 38] }] },
   // 2층 굴론: 배 속 균열이 앞을 빨아들였다가 늪물을 토해 내고 · 늪 웅덩이가 발을 잡는다
   // 259차 구르마: 주저앉은 채 거대한 팔을 크게 휘두르고(곁을 쓸어 밀어낸다) · 멀리 있는 자에게 늪이 된 침을 뱉고(떨어진 자리는 늪 — 발이 잡히고 녹는다) · 배를 들썩여 둘레 땅을 울린다
-  armsweep: { fx: 'bog', mo: 'swing', stages: [{ at: 1.0, mult: 1.3, shape: 'fan', r: 4.6, half: 100, knock: 1.8 }] },
+  armsweep: { fx: 'bog', mo: 'swing', stages: [{ at: 1.0, mult: 1.3, shape: 'fan', r: 3.8, half: 95, knock: 1.6 }] }, // 260차: 몸을 줄여(2.25 → 1.8배) 팔 닿는 곳도 4.6 → 3.8칸
   swampspit: { fx: 'bog', mo: 'rear', stages: [{ at: 1.05, mult: 1.0, shape: 'circle', from: 'target', r: 1.9, slow: 3, burn: 3 }, { at: 1.4, mult: 0.6, shape: 'spots', n: 2, spread: 4, r: 1.3, slow: 2, burn: 2 }] },
   bellyquake: { fx: 'bog', mo: 'stomp', stages: [{ at: 1.2, mult: 1.1, shape: 'donut', inner: 1.6, r: 5.2, slow: 2 }] },
   // 259차 아쉬갈: 불타는 방망이로 앞을 마구 친다(세 번 · 불이 남는다) · 높이 들어 내리찍어 길목을 따라 땅을 가른다
