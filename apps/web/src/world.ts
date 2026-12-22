@@ -64,7 +64,8 @@ import { X246C } from './i246c.ts';
 import { X230, DX_NATIVE, DX_GANGS, type DxRole, type DxGang } from './i230.ts'; // 230차 두바이
 import { X231 } from './i231.ts'; // 231차
 import { XBL, BL_ROLES, BL_HIT_HP, BL_CRIM_ROLES } from './ledger231.ts';
-import { X275 } from './i275.ts'; // 275차: 쌍둥이가 부르는 말(언어별) // 231차 검은 장부회
+import { X275 } from './i275.ts'; // 275차: 쌍둥이가 부르는 말(언어별)
+import { X276 } from './i276.ts'; // 276차: 잠결에 다쳐 깼다 // 231차 검은 장부회
 import { XBL2, BL_AB_RIVALS, BL_AB_HELPERS } from './ledger232.ts'; // 232차 해외 배송
 import { X234, type JusCity } from './i234.ts'; // 234차 도시의 정의 · 장부회 식구
 import { X236 } from './ledger236.ts'; // 236차 장부회 수금원
@@ -933,6 +934,8 @@ export interface WorldHooks {
   karmaDrop?(): string | null;
   /** 55차 선한 현실인: 사람에게 맞아 위험해질 때 신앙의 가호(잠시 막힘) · 쓰러질 때 부활 */
   faithWard?(): boolean;
+  /** 276차: 잠결에 다쳐 깼다 (덮고 자던 것을 걷었으면 단추 글을 다시) */
+  woke?(kind: 'heat' | 'cold' | 'hazard'): void;
   pkResurrect?(): boolean;
   /** 257차 환생 쇼핑 '부활의 기적권' — 현실에서 쓰러지면 한 장을 태워 다시 일어난다 (남은 장 수 · 없으면 null) */
   karmaMiracle?(): number | null;
@@ -19621,7 +19624,22 @@ export class WorldScene {
     const lost = before - p.hp;
     if (lost > 0) { this.float(p, `-${Math.round(lost)}`, kind === 'heat' ? '#ffb07a' : '#bfe0ff'); this.hooks.hp(p.hp, p.maxHp); }
     if (p.hp <= 0) this.die(kind);
+    else if (lost > 0) this.wakeByEnv(kind); // 276차: 자다가 · 졸다가 더위 · 추위에 다치면 깬다
     return lost;
+  }
+  /** 276차: 쉬거나 조는 · 덮고 자는 중에 더위 · 추위 · 위험한 땅에 다치면 깬다 — 놀라 깼으니 곧바로 다시 졸지는 않는다 · 혼잣말 한마디 */
+  private wakeByEnv(kind: 'heat' | 'cold' | 'hazard'): boolean {
+    const p = this.player;
+    if (this.dead || !p) return false;
+    if (!this.camp && !this.restSit && !this.activity().doze) return false;
+    if (this.camp) this.campStop();
+    this.endRestSit();
+    this.idleT = 0; this.endDoze(p);
+    this.sleepyUntil = -1;
+    const L = X276[lang()].wake[kind];
+    this.bubble(p, L[Math.floor(Math.random() * L.length)]);
+    this.hooks.woke?.(kind);
+    return true;
   }
   private envFx: { g: Graphics; t: number; T: number; kind: 'splash' | 'breath'; parts: { x: number; y: number; vx: number; vy: number }[] }[] = [];
   /** 물을 머리 위로 뿌린다 (물방울이 튀어 오르다 떨어진다) · 찬 공기에 입김 */
@@ -23573,6 +23591,7 @@ export class WorldScene {
       this.float(p, `-${n}`, kind === 3 ? '#e8dcc0' : '#ff8a4a');
       this.hooks.hp(Math.max(0, p.hp), p.maxHp);
       if (p.hp <= 0) this.die(kind === 3 ? 'thorn' : kind === 4 && !hot ? 'drown' : 'burn'); // 154차 가시 · 찬 물가 · 불길
+      else this.wakeByEnv(kind === 4 && !hot ? 'cold' : 'hazard'); // 276차: 위험한 땅에서 졸다가 다치면 깬다
     }
   }
 

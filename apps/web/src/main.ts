@@ -38,6 +38,7 @@ import { NL263, nlSpk, type NlLines } from './i263.ts';
 import { X264 } from './i264.ts';
 import { X266 } from './i266.ts';
 import { X275 } from './i275.ts'; // 262차 비명 · 우리 · 거래 · 반지
+import { X276, type Seller, type SvKey, type ParrotKey, type Tx276 } from './i276.ts'; // 276차 가게 사람의 말투 · 잠결에 깸
 import { X233, type FaithKind } from './i233.ts'; // 233차 이름의 핏빛 · 봉사
 import { X234, BL_CARGO_MUL, BL_RECV_SHOP, BL_SHOP_BETRAY, BL_SCARE_P, BL_SCARE_PAY, BL_WARN_PAY, BL_BUY_COST, BL_OWN_COST, BL_ALLY_P, BL_ALLY_GAP_MIN, type JusCity } from './i234.ts'; // 234차 속죄 · 정의 · 장부회의 선택
 import { BL_HIT_P, BL_HIT_MUL, BL_COURIER_AMB, BL_RANK_MUL } from './ledger231.ts'; // 235차 표적 등급 · 운반 매복 · 계급 배수
@@ -1040,7 +1041,7 @@ function openCage(tab0?: 'store' | 'take' | 'grow') {
       const cap = cageCap(), next = cap + 1;
       list.appendChild(slotsHead());
       const box = document.createElement('div'); box.className = 'cage-grow';
-      if (cap >= CAGE_MAX) { const p = document.createElement('p'); p.className = 'cage-note'; p.textContent = L.cageMaxed; box.appendChild(p); }
+      if (cap >= CAGE_MAX) { const p = document.createElement('p'); p.className = 'cage-note'; p.textContent = parrotSay('cageMaxed'); box.appendChild(p); }
       else {
         const cost = cageSlotCost(next, hell);
         const p = document.createElement('p'); p.className = 'cg-next'; p.textContent = X.cageGrowNext.replace('{n}', String(next)).replace('{p}', priceText(cost, hell)); box.appendChild(p);
@@ -1055,7 +1056,7 @@ function openCage(tab0?: 'store' | 'take' | 'grow') {
           shopSpend(cost, hell);
           state.cage262 = next;
           save(state); renderHud();
-          toast(L.cageExpanded.replace('{m}', String(next)), 'good');
+          toast(parrotSay('cageExpanded', { m: next }), 'good'); // 276차: 앵무새가
           draw();
         };
         box.appendChild(b);
@@ -1071,30 +1072,30 @@ function openCage(tab0?: 'store' | 'take' | 'grow') {
       const mine = Object.keys(bag).filter((k) => bag[k] - wornN(k) - lockedStack(k) > 0 && !isLocked(k)).map(itemByKey).filter(Boolean);
       // 104차: 화살 · 총탄도 묶음째 (화살 10대 · 탄약 한 상자)
       const ammoRows = ammoKinds().filter((it) => !isLocked(it.key) && Math.floor(ammoHave(it) / ammoSellLot(it)) > 0);
-      if (!mine.length && !ammoRows.length) { empty(L.cageNothingBag); return; }
+      if (!mine.length && !ammoRows.length) { empty(parrotSay('cageNothingBag')); return; }
       const full = () => cageUsed() >= cageCap();
       for (const it of ammoRows) {
         const lot = ammoSellLot(it), li = ammoLotItem(it.key), sk = `ammo:${it.key}`;
         list.appendChild(itemRow(li, qtyTag(li, Math.floor(ammoHave(it) / lot)), async () => {
           const room = Math.floor(ammoHave(it) / lot);
-          if (!has(sk) && full()) { toast(L.cageFull, 'evil'); return; }
+          if (!has(sk) && full()) { toast(parrotSay('cageFull'), 'evil'); return; }
           const n = room > 1 ? await askQty(li, 0, room, 'store') : 1;
           if (n <= 0 || Math.floor(ammoHave(it) / lot) < n) return;
           ammoTake(it, n * lot); ammoGear(); put(sk, n);
           save(state); updateHud(); renderQuick(); refreshCage();
-          toast(L.cageStored.replace('{item}', li.name[lang()]).replace('{n}', String(n)));
+          toast(parrotSay('cageStored', { item: li.name[lang()], n }));
           draw();
         }));
       }
       for (const it of mine) {
         list.appendChild(itemRow(it, `×${(bag[it.key] ?? 0) - wornN(it.key) - lockedStack(it.key)}`, async () => {
           const room = (state.bag?.[it.key] ?? 0) - wornN(it.key) - lockedStack(it.key);
-          if (!has(it.key) && full()) { toast(L.cageFull, 'evil'); return; } // 새 종류는 빈 칸이 있어야
+          if (!has(it.key) && full()) { toast(parrotSay('cageFull'), 'evil'); return; } // 새 종류는 빈 칸이 있어야
           const n = room > 1 ? await askQty(it, 0, room, 'store') : 1;
           if (n <= 0 || (state.bag?.[it.key] ?? 0) - wornN(it.key) - lockedStack(it.key) < n) return;
           state.bag![it.key] -= n; put(it.key, n);
           save(state); updateHud(); renderQuick(); refreshCage();
-          toast(L.cageStored.replace('{item}', it.name[lang()]).replace('{n}', String(n)));
+          toast(parrotSay('cageStored', { item: it.name[lang()], n }));
           draw();
         }));
       }
@@ -1118,7 +1119,7 @@ function openCage(tab0?: 'store' | 'take' | 'grow') {
       if (v.ammo > 0) rows.push({ key: 'ammo', it: itemByKey('ammo'), n: Math.ceil(v.ammo / 12), src: w, ammo: true });
     }
     const here = rows.filter((r) => cageCanTake(r.it)), away = rows.filter((r) => !cageCanTake(r.it));
-    if (!rows.length) { if (!(hell && hlostCount())) empty(L.cageEmpty); return; }
+    if (!rows.length) { if (!(hell && hlostCount())) empty(parrotSay('cageEmpty')); return; }
     for (const k of [...picked.keys()]) if (!here.some((r) => r.key === k)) picked.delete(k);
     for (const r of here) {
       const v = state.vault![r.src]!, lost = lostN(v, r.key);
@@ -1389,6 +1390,13 @@ async function boot() {
     hireAt: (k: number) => { const w = world; if (!w) return false; const b = w.zone.buildings[k]; if (!b) return false; state.job = { z: w.zone.id, i0: b.i0, j0: b.j0, k: 0, name: buildingName(b, lang()), kind: 'shop', wage: 60, drain: 0.1, fat: 0.05, owed: 0, sec: 0, last: Date.now(), city: hereCity() } as NonNullable<typeof state.job>; save(state); syncWorkMark(); return true; },
     thanks: (k: string) => clerkThanks(k), tip: (k: string) => tipMenu(k), fly: (to: City) => escFlyAsk(hereCity(), to), settings: () => renderSettings(),
     debt: (amt: number, maf: boolean) => { state.escDebt = { amt, maf, next: 0 }; save(state); escDebtTick(); }, gain: () => JSON.stringify(bodyDay()), train: (k: 'gym' | 'boxing' | 'dojo') => startTraining(k),
+  }, k276: { // 276차 시험용: 가게 사람의 말투 · 잠결에 깸
+    sv: (k: SvKey, vars: Record<string, string | number>, who: Seller) => sv(k, vars, who), parrot: (k: ParrotKey, vars: Record<string, string | number> = {}) => parrotSay(k, vars),
+    voice: (g: 'furn' | 'mollo' | 'post' | 'dump', k: string, vars: Record<string, string | number>) => voiceOf(g, k as never, vars),
+    say: (who: Seller, line: string) => { dlg.open({ name: who === 'yw' ? t().yellowWing : who === 'hw' ? t().hwanghon : t().clerk, portrait: who === 'yw' ? 'yellow-wing' : who === 'hw' ? 'hwanghon' : 'miss-hwang', noMemo: true }); void dlg.say(line); },
+    camp: () => world?.campStart(0x6a5a8a, false) ?? null, camping: () => !!world?.camping, hurt: (k: 'heat' | 'cold') => world?.envHurt(5, k) ?? 0,
+    doze: () => { const w = world as unknown as { idleT: number; dozeSat: boolean } | null; if (w) w.idleT = 400; },
+    act: () => world?.activity() ?? null,
   }, k275: { // 275차 시험용: 휴대전화 메모
     meet: (slot: string, name: string) => memoMeet(slot, name), note: (id: string, title: string, body: string) => memoNote(id, title, body),
     memo: () => JSON.parse(JSON.stringify(state.phone?.memo ?? null)), isNew: () => memoNew(),
@@ -2469,6 +2477,7 @@ const hooks: WorldHooks = {
   nav(label) {
     navChip(label);
   },
+  woke() { renderQuick(); }, // 276차: 잠결에 다쳐 깼다 — 덮고 쉬기 단추 글을 다시
   wear(kind) {
     wear(kind);
   },
@@ -3337,7 +3346,7 @@ async function openFurnStore(name: string) {
         sMine().push(f.key);
         ecoLog('spend', 'furniture', f.price);
         save(state); renderHud();
-        toast(X201[lang()].furnBought.replace('{item}', f.name[lang()]), 'good');
+        toast(voiceOf('furn', 'bought', { item: f.name[lang()] }), 'good');
         draw();
       };
       list.appendChild(row);
@@ -3362,7 +3371,7 @@ async function openFurnStore(name: string) {
         state.wallet = (state.wallet ?? 0) + back; ecoLog('earn', 'furniture', back);
         save(state); renderHud();
         const r = myRental(); if (r && gone.some((k) => r.shop.place?.[k])) { const pl = { ...(r.shop.place ?? {}) }; for (const k of gone) delete pl[k]; void rSave(r.id, r.name, { ...r.shop, place: pl }, net.myId()).then(() => rentRoomRefresh()); }
-        toast(L.furnSold.replace('{item}', f.name[lang()]), 'good');
+        toast(voiceOf('furn', 'sold', { item: f.name[lang()] }), 'good');
         draw();
       };
       list.appendChild(row);
@@ -3387,7 +3396,7 @@ async function openFurnStore(name: string) {
           const arr = mine(); arr.splice(arr.indexOf(f.key), 1);
           const pl = heaven ? state.hplace : state.fplace; if (pl) delete pl[f.key]; // 59차: 놓여 있던 자리도 비운다
           save(state); renderHud();
-          toast((c === 0 ? L.furnSold : L.furnRemoved).replace('{item}', f.name[lang()]), 'good');
+          toast(voiceOf('furn', c === 0 ? 'sold' : 'removed', { item: f.name[lang()] }), 'good');
           draw();
         }
       };
@@ -3419,7 +3428,7 @@ async function openFurnStore(name: string) {
         mine().push(f.key); // 59차: 대기칸으로 — 집의 '가구 설치'에서 놓는다
         ecoLog('spend', 'furniture', f.price);
         save(state); renderHud();
-        toast(X201[lang()].furnBought.replace('{item}', f.name[lang()]), 'good');
+        toast(voiceOf('furn', 'bought', { item: f.name[lang()] }), 'good');
         draw();
       };
       list.appendChild(row);
@@ -4477,7 +4486,7 @@ async function parcelSendTalk() {
       if (sellFree(it.key) < n) { toast(L.parcelGone); draw(); return; }
       go.disabled = true;
       const r = await net.parcelSend(who, isAmmo(it) ? `ammo:${it.key}` : it.key, n, null, note.value.trim()); // 229차: 화살 · 탄은 보낸 묶음(10대) 그대로 — 예전엔 받는 쪽이 100대 묶음으로 받아 열 배가 되었다
-      if (r === 'ok') { sellTake(it.key, n); save(state); updateHud(); renderQuick(); sfx.thud(sfx.spot(0, 0)); toast(L.parcelSent.replace('{who}', who), 'good'); el.remove(); return; }
+      if (r === 'ok') { sellTake(it.key, n); save(state); updateHud(); renderQuick(); sfx.thud(sfx.spot(0, 0)); toast(voiceOf('post', 'sent', { who }), 'good'); el.remove(); return; }
       toast(r === 'nouser' ? L.parcelNoUser : r === 'self' ? L.parcelSelf : r === 'hell' ? L.parcelHell : r === 'wait' ? L.parcelWait : r === 'login' ? L.parcelLogin : L.letterFail);
       go.disabled = false;
     };
@@ -4490,7 +4499,7 @@ async function parcelSendTalk() {
     const bag = state.bag ?? {};
     const keys = [...Object.keys(bag).filter((k) => bag[k] > 0 && sellFree(k) > 0), ...ammoKinds().map((it) => it.key).filter((k) => sellFree(k) > 0 && !(bag[k] > 0))]
       .filter((k) => { const it = itemByKey(k); return !!it && worldOf(it) !== 'hell' && it.use !== 'diary'; });
-    if (!keys.length) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = L.parcelNothing; list.appendChild(p); return; }
+    if (!keys.length) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = voiceOf('post', 'nothing'); list.appendChild(p); return; }
     for (const k of keys) {
       const it = itemByKey(k); if (!it) continue;
       list.appendChild(itemRow(sellShow(it), `×${sellFree(k)}`, async () => { // 229차: 화살은 10대 묶음 이름으로
@@ -4535,7 +4544,7 @@ async function parcelFindTalk() {
       if (lotB) { ammoGive(lotB, Math.min(9999, r.qty) * ammoSellLot(lotB)); delete state.unloaded; ammoGear(); }
       else if (got) for (let q = 0; q < Math.min(9999, r.qty); q++) addToBag(got);
       save(state); updateHud(); renderQuick();
-      toast(L.parcelGot.replace('{item}', got ? got.name[lang()] : r.item), 'good');
+      toast(voiceOf('post', 'got', { item: got ? got.name[lang()] : r.item }), 'good');
       card.remove(); if (!list.children.length) el.remove();
     };
     card.append(head, what, note, take);
@@ -6886,7 +6895,7 @@ function openMolloYard() {
     const have = document.createElement('p'); have.className = 'cage-note'; have.textContent = L.molloPowderHave.replace('{n}', String(pw));
     list.append(have);
     const items = molloList();
-    if (!items.length) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = L.molloNothing; list.appendChild(p); return; }
+    if (!items.length) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = voiceOf('mollo', 'nothing'); list.appendChild(p); return; }
     for (const it of items) {
       const [lo, hi] = molloYield(it);
       const row = itemRow(it, `${L.molloGets.replace('{a}', String(lo)).replace('{b}', String(hi))} · ×${sellFree(it.key)}`, async () => {
@@ -8964,7 +8973,7 @@ async function talkToHwang() {
     if (picked.buys) { // 220차 사기 창: 고른 것을 한꺼번에 (하나만 샀으면 예전처럼 한마디 곁들인다)
       const b = picked.buys, nm = b[0].it.name[lang()];
       if (b.length === 1 && b[0].n === 1) { const c = b[0].it.cat, line = heaven ? (c === 'armor' ? L.ywShopPickArmor : L.ywShopPickGoods) : c === 'weapon' ? (hell ? L.pickGoods : L.pickWeapon) : c === 'armor' ? L.pickArmor : L.pickGoods; await dlg.say(line.replace('{item}', nm).replace('{iyo}', iyo(nm))); }
-      const r = buyCommit(b, hell, { cashback: !heaven });
+      const r = buyCommit(b, hell, { cashback: !heaven, voice: sellerNow(hell) });
       bought += r.n; renderHud();
       if (r.n) { await dlg.say(r.msg); if (!heaven) await cashbackTalk(hell); }
       continue;
@@ -12359,7 +12368,7 @@ function buyBoard(list: Element, rows: { it: ItemDef; price: number; label?: str
   paint();
 }
 /** 220차: 고른 것을 한꺼번에 산다 — 돈을 내고 가방에 (그 자리에서 먹는 것은 먹는다) · 돌려주는 말: 하나면 그 물건, 여럿이면 몇 가지 몇 개 */
-function buyCommit(picks: BuyPick[], hell: boolean, opts: { cashback?: boolean; kind?: 'shop' | 'food' } = {}): { msg: string; n: number } {
+function buyCommit(picks: BuyPick[], hell: boolean, opts: { cashback?: boolean; kind?: 'shop' | 'food'; voice?: Seller } = {}): { msg: string; n: number } {
   const L = t(), X = X219[lang()];
   const have = () => (hell ? hellState().notes : state.wallet ?? 0);
   let kinds = 0, count = 0, spent = 0, one = '';
@@ -12369,7 +12378,7 @@ function buyCommit(picks: BuyPick[], hell: boolean, opts: { cashback?: boolean; 
     if (it.now && vegBlocked(it)) { toast(withItem(TRAIT_TX[lang()].vegNo, it.name[lang()])); continue; }
     if (hell) hellState().notes -= price * n; else state.wallet = (state.wallet ?? 0) - price * n;
     ecoLog('spend', it.now ? 'food' : opts.kind ?? 'shop', price * n, hell);
-    if (it.now) { ateFood(it); world?.heal(healOf(it), healLuck); one = L.ate.replace('{item}', it.name[lang()]); }
+    if (it.now) { ateFood(it); world?.heal(healOf(it), healLuck); one = opts.voice ? sv('ate', { item: it.name[lang()] }, opts.voice) : L.ate.replace('{item}', it.name[lang()]); } // 276차: 가게 안이면 가게 사람이
     else { for (let k = 0; k < n; k++) addToBag(it); one = n > 1 ? L.boughtN.replace('{item}', it.name[lang()]).replace('{n}', String(n)) : L.bought.replace('{item}', it.name[lang()]); }
     spent += price * n; kinds++; count += n;
   }
@@ -12405,7 +12414,7 @@ function openDiscard(name: string) {
         const n = await moneyPick(cash); // 246차: 액수를 적어서 버린다 (단추 셋은 그대로 더하기로)
         if (!(n > 0)) return;
         state.wallet = Math.max(0, (state.wallet ?? 0) - n); save(state); updateHud();
-        toast(L.discardedMoney.replace('{p}', priceText(n, false))); draw();
+        toast(voiceOf('dump', 'money', { p: priceText(n, false) })); draw();
         void net.counterAdd('discard', n).then((v) => { if (v !== null && world?.zone.heavenGen) world.setDumpGold(v); }); // 54차: 금빛 더미가 자란다
       };
       list.appendChild(b);
@@ -12420,7 +12429,7 @@ function openDiscard(name: string) {
         const n = await askQty(sellShow(it), 0, have, 'discard');
         if (n <= 0 || sellFreeAll(k) < n) return;
         sellTake(k, n); save(state); updateHud(); renderQuick();
-        toast(L.discarded.replace('{item}', it.name[lang()]).replace('{n}', String(n)));
+        toast(voiceOf('dump', 'done', { item: it.name[lang()], n }));
         draw();
       }));
     }
@@ -14079,7 +14088,7 @@ function askMercName(g: MercKind, def: string, cost: number, renew: boolean, hel
     (el.querySelector('.fg-note') as HTMLElement).textContent = X.nameNote;
     go.textContent = cost > 0 ? X.nameGo.replace('{p}', String(cost)) : Z.renameGo; // 181차 새 이름짓기는 깃털 없이
     const finish = (v: string | null) => { dlg.setPanel(null); resolve(v); };
-    const submit = () => { const v = nameOk(inp.value); if (!v) { err.textContent = X.nameBad; inp.focus(); return; } finish(v); };
+    const submit = () => { const v = nameOk(inp.value); if (!v) { err.textContent = sv('nameBad', {}, sellerNow(hell)); inp.focus(); return; } finish(v); }; // 276차: 가게 사람이 말한다
     back.onclick = () => finish(null);
     go.onclick = submit;
     inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') submit(); };
@@ -14089,12 +14098,45 @@ function askMercName(g: MercKind, def: string, cost: number, renew: boolean, hel
     setTimeout(() => { inp.focus(); inp.select(); }, 60);
   });
 }
+/** 276차: 지금 이 가게의 사람 — 현실 우주새 미스 황 · 지옥 유황새 황혼 · 천국 가게 황색날개 */
+function sellerNow(hell = inHell()): Seller { return realm() === 'heaven' ? 'yw' : hell ? 'hw' : 'hwang'; }
+/** 276차: 가게 사람이 하는 말 (줄마다 몇 가지 중 하나) — {item}은 받침에 맞춘 조사까지 · tail 은 이름 뒤에 붙는 것 (×3) */
+function sv(k: SvKey, vars: Record<string, string | number> = {}, who: Seller = sellerNow()): string {
+  let s = pick(X276[lang()].sv[who][k]);
+  if (vars.item !== undefined) { const nm = String(vars.item), tl = String(vars.tail ?? ''); s = withItem(s, nm, tl).replaceAll('{item}', nm + tl); }
+  for (const [a, b] of Object.entries(vars)) if (a !== 'item' && a !== 'tail') s = s.replaceAll(`{${a}}`, String(b));
+  return s;
+}
+/** 276차: 장부의 대답을 가게 사람 말투로 (fErr 와 같은 갈래 — 그 밖의 것은 '장부가 안 닿는다') */
+function fErrV(s: FState, what?: FGood, who: Seller = sellerNow()): string {
+  if (s.error === 'login') return sv('login', {}, who);
+  if (s.error === 'off') return sv('off', {}, who);
+  if (s.error === 'feather') return sv('noFeather', { have: s.have ?? fCache()?.n ?? 0, need: s.need ?? 0 }, who);
+  if (s.error === 'name') return sv('nameBad', {}, who);
+  if (s.error === 'none' && what) return sv('noneHave', { item: t173().name[what] }, who);
+  if (s.error === 'soon') return t173().soonLine;
+  if (s.error === 'none') return fErr(s, what);
+  return sv('netErr', {}, who);
+}
+/** 276차: 다른 가게 · 창구 사람의 말 (가구점 · 몰로 · 템포 · 쓰레기장 천사) — {item}은 받침에 맞춘 조사까지 */
+function voiceOf<G extends 'furn' | 'mollo' | 'post' | 'dump'>(g: G, k: keyof Tx276[G], vars: Record<string, string | number> = {}): string {
+  let s = pick((X276[lang()][g] as Record<string, string[]>)[k as string]);
+  if (vars.item !== undefined) s = withItem(s, String(vars.item)).replaceAll('{item}', String(vars.item));
+  for (const [a, b] of Object.entries(vars)) if (a !== 'item') s = s.replaceAll(`{${a}}`, String(b));
+  return s;
+}
+/** 276차: 보관 우리의 앵무새 */
+function parrotSay(k: ParrotKey, vars: Record<string, string | number> = {}): string {
+  let s = pick(X276[lang()].parrot[k]);
+  for (const [a, b] of Object.entries(vars)) s = s.replaceAll(`{${a}}`, String(b));
+  return s;
+}
 /** 상점에서 깃털 상품을 골랐다 */
 async function featherShopBuy(g: FGood, hell = inHell()) {
-  const X = t173();
-  if (!fOnline()) { await dlg.say(X.login); return; }
+  const X = t173(), who = sellerNow(hell); // 276차: 가게 안의 말은 모두 가게 사람의 입으로
+  if (!fOnline()) { await dlg.say(sv('login', {}, who)); return; }
   let s = fCache();
-  if (!s) { const r = await fMe(); if (!r.ok) { await dlg.say(fErr(r)); return; } s = fCache() ?? r; }
+  if (!s) { const r = await fMe(); if (!r.ok) { await dlg.say(fErrV(r, g, who)); return; } s = fCache() ?? r; }
   await dlg.say(X185[lang()].fgTalk[g][hell ? 1 : 0]); // 185차: 고르면 가게 주인이 먼저 설명한다 (목록에는 이름만)
   if (g === 'feather') {
     if (!s.admin) { await dlg.say(X.soonLine); return; }
@@ -14102,12 +14144,12 @@ async function featherShopBuy(g: FGood, hell = inHell()) {
     const c = await dlg.choose([...qs.map((q) => X.adminQty.replace('{n}', String(q))), X.qtyBack]);
     if (c < 0 || c >= qs.length) return;
     const r = await fBuy('feather', qs[c]);
-    if (!r.ok) { await dlg.say(fErr(r)); return; }
+    if (!r.ok) { await dlg.say(fErrV(r, g, who)); return; }
     sfx.chime(); toast(X.adminGot.replace('{n}', String(qs[c])), 'good');
     return;
   }
   const cost = s.price[g];
-  if (s.n < cost) { await dlg.say(X.noFeather.replace('{have}', String(s.n)).replace('{need}', String(cost))); return; }
+  if (s.n < cost) { await dlg.say(sv('noFeather', { have: s.n, need: cost }, who)); return; }
   if (isMerc(g)) { // 183차: 상점은 사기만 — 연장은 가방의 깃털 칸에서 · 이름은 살 때만 (바꾸고 싶으면 새로 산다)
     const Z = X181[lang()], mine = contractsOf(g), hi = hell ? 1 : 0;
     {
@@ -14117,10 +14159,10 @@ async function featherShopBuy(g: FGood, hell = inHell()) {
       const nm = await askMercName(g, pick(fresh.length ? fresh : X.merc[g].names), cost, false, hell);
       if (!nm) return;
       const r = await fBuy(g, 1, nm);
-      if (!r.ok) { await dlg.say(r.error === 'many' ? Z.many : fErr(r)); return; }
+      if (!r.ok) { await dlg.say(r.error === 'many' ? sv('many', {}, who) : fErrV(r, g, who)); return; }
       sfx.chime();
       if (r.cid) { (state.mercFirst ??= {})[r.cid] = Date.now(); save(state); } // 177차: 처음 부를 때 흐느낀다
-      await dlg.say(`${X.boughtMerc.replace('{name}', nm)} ${X.mercWhere}`);
+      await dlg.say(sv('boughtMerc', { name: nm }, who));
       return;
     }
   }
@@ -14133,9 +14175,9 @@ async function featherShopBuy(g: FGood, hell = inHell()) {
     void (async () => { for (let k = 0; k < 40 && (dlg.isOpen || busy); k++) await new Promise((res) => setTimeout(res, 150)); if (!dlg.isOpen) openImmigFast('instant'); })();
     dlg.cancel(); return;
   }
-  if (!r.ok) { await dlg.say(fErr(r)); return; }
+  if (!r.ok) { await dlg.say(fErrV(r, g, who)); return; }
   sfx.chime();
-  await dlg.say(g === 'lift' ? X.boughtLift.replace('{n}', String(10 * n)) : withItem(X.boughtGood, X.name[g], n > 1 ? ` ×${n}` : '') + (g === 'immig' ? ' ' + X203[lang()].im.bagHint : ''));
+  await dlg.say(g === 'lift' ? sv('boughtLift', { n: 10 * n }, who) : sv('boughtGood', { item: X.name[g], tail: n > 1 ? ` ×${n}` : '' }, who) + (g === 'immig' ? ' ' + X203[lang()].im.bagHint : ''));
 }
 
 // ── 용병 ──
