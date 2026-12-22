@@ -828,7 +828,8 @@ export class ShopRoom {
     if (this.player.destroyed) return;
     if (!hold && this.thoughtHold && this.thoughtTx && !this.thoughtTx.destroyed) return;
     if (this.thoughtTx && !this.thoughtTx.destroyed) this.thoughtTx.destroy();
-    const h = this.crispNew(new Text({ text, style: { fontFamily: 'system-ui, sans-serif', fontSize: 11.5, fontWeight: '600', fontStyle: 'italic', fill: '#d6dbf6', stroke: { color: '#140e0a', width: 3 }, letterSpacing: 0.2 } }));
+    const h = this.crispNew(new Text({ text, style: hold ? { fontFamily: 'system-ui, sans-serif', fontSize: 9.5, fontWeight: '500', fontStyle: 'italic', fill: '#c9cee6', stroke: { color: '#140e0a', width: 2.5 }, letterSpacing: 0.1, wordWrap: true, wordWrapWidth: 180 } // 261차: 쉼의 속엣말은 작고 옅게
+      : { fontFamily: 'system-ui, sans-serif', fontSize: 11.5, fontWeight: '600', fontStyle: 'italic', fill: '#d6dbf6', stroke: { color: '#140e0a', width: 3 }, letterSpacing: 0.2 } }));
     h.anchor.set(0.5, 1); h.zIndex = 1e6 - 2; h.eventMode = 'none'; h.alpha = 0; h.resolution = 2;
     this.objects.addChild(h); this.thoughtTx = h;
     const t0 = performance.now(), T = 4600;

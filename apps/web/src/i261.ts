@@ -1,0 +1,220 @@
+/**
+ * 261차 문구 — 일기장을 펼치면 머리 위에 스치는 한 줄 · 잠들 때 화면 아래 옅은 한 줄(피로) ·
+ *   아쉬갈의 싸움 말(말풍선) · 쓰러진 뒤 주저앉아 하는 말 · 나눈 묶음 이름표
+ */
+import type { Lang } from './i18n.ts';
+
+export interface Tx261 {
+  /** 일기장을 펼치자마자 머리 위에 작게 스치는 한 줄 — 읽는 순간 끌려간다 */
+  diaryFlash: string[];
+  /** 잠들 때 화면 아래 옅은 한 줄 (가끔) — 지친 몸이 느껴지게 */
+  sleepTired: string[];
+  /** 아쉬갈과 싸우는 동안 가끔 머리 위 말풍선 */
+  ashFight: string[];
+  /** 쓰러진 아쉬갈이 주저앉아 지나가는 이에게 (곁에 다가서거나 말을 걸면) */
+  ashPass: string[];
+  /** 주저앉은 아쉬갈의 이름표 아래 줄 · 살펴보기 */
+  ashSitSub: string; ashSitLook: string;
+  /** 파는 창 — 나눈 묶음 ({n} 몇째) */
+  pileTag: string;
+}
+
+const ko: Tx261 = {
+  diaryFlash: [
+    '…날개 소리가 들리면 눈을 감아라.',
+    '“여기까지 쓰고, 나는 길을 나섰다.”',
+    '글씨가 번진다. 종이가 몸을 당긴다.',
+    '…이 장을 펼친 너도 곧 그곳에 있다.',
+    '한 줄 읽자 발밑이 꺼진다.',
+    '잉크 냄새. 그리고 낯선 바람 냄새.',
+    '“돌아오는 길은 다음 장에.”',
+    '낯선 글씨가 내 이름을 부른다.',
+    '…세 번째 밤, 나는 문을 찾았다.',
+    '페이지가 저절로 넘어간다.',
+    '“읽었으면, 가라.”',
+    '눈을 깜빡이자 종이가 하늘이 된다.',
+    '접힌 귀퉁이에서 바람이 분다.',
+    '“나를 찾지 마라. 나는 이 다음 줄에 있다.”',
+  ],
+  sleepTired: [
+    '눈꺼풀이 모래주머니처럼 무겁다.',
+    '베개에 닿기도 전에 생각이 끊긴다.',
+    '종아리는 아직 길 위를 걷고 있다.',
+    '오늘 하루가 어깨에서 천천히 내려간다.',
+    '숨이 길어진다. 하나, 둘…',
+    '몸이 이불 속으로 가라앉는다.',
+    '손끝이 저릿하다. 그래도 눕는다.',
+    '천장이 멀어지고, 소리도 멀어진다.',
+    '…피곤했구나, 나.',
+    '눈을 감자 발바닥이 먼저 잠든다.',
+  ],
+  ashFight: [
+    '어서 와서 죽어라.',
+    '다시 올 텐데, 갈 필요가 없다.',
+    '희망을 갖지 마라.',
+    '너희가 지상에 올라가 봤자 해충 노릇이다.',
+    '그 업으로 새 몸을 바라느냐.',
+    '타라. 재가 되면 가벼워진다.',
+    '문은 내 등 뒤에 있다. 내 등을 본 자는 없다.',
+    '네 비명도 이 문턱의 일부가 된다.',
+    '몇 번을 태어나도 너는 너다.',
+    '발버둥 쳐라. 그게 볼 만하다.',
+    '용암이 네 이름을 지운다.',
+    '여기서 무너진 자들이 산을 이뤘다.',
+    '가벼운 죄라고? 쌓이면 산이다.',
+    '울어도 된다. 아무도 듣지 않는다.',
+    '손에 든 그것으로 나를 막겠다고?',
+    '한 번 더 와라. 몇 번이든 부숴 주마.',
+  ],
+  ashPass: [
+    '지나가라.',
+    '빨리 가라.',
+    '환생하고 싶으면 빨리 가라.',
+    '어차피 또 올 텐데, 그냥 가라.',
+    '…문은 열렸다. 내 눈앞에서 꺼져라.',
+    '(거친 숨 사이로 잿불이 새어 나온다)',
+    '이번엔 네가 이겼다. 이번만.',
+    '가라. 다음 생에서 다시 보자.',
+    '(고개를 들지 않는다. 손톱 끝의 용암만 식어 간다)',
+    '돌아보지 마라. 돌아보면 붙잡는다.',
+    '…몸이 식을 때까지 앉아 있겠다.',
+    '정각이 오면 나는 다시 선다.',
+  ],
+  ashSitSub: '쓰러져 주저앉았다 · 정각에 다시 선다',
+  ashSitLook: '땅에 털썩 주저앉은 아쉬갈. 녹아 흐르던 팔뚝이 검게 식어 가고, 고개를 떨군 채 잿불 섞인 숨을 몰아쉰다.',
+  pileTag: '나눈 묶음 {n}',
+};
+
+const th: Tx261 = {
+  diaryFlash: [
+    '…ถ้าได้ยินเสียงปีก จงหลับตา',
+    '“เขียนมาถึงตรงนี้ ฉันก็ออกเดินทาง”',
+    'ตัวหนังสือเลือนราง กระดาษดึงร่างเข้าไป',
+    '…เธอที่เปิดหน้านี้ ก็จะไปอยู่ที่นั่นในไม่ช้า',
+    'อ่านได้บรรทัดเดียว พื้นใต้เท้าก็หายไป',
+    'กลิ่นหมึก แล้วก็กลิ่นลมแปลกถิ่น',
+    '“ทางกลับอยู่ในหน้าถัดไป”',
+    'ลายมือแปลกหน้าเรียกชื่อฉัน',
+    '…คืนที่สาม ฉันเจอประตู',
+    'หน้ากระดาษพลิกไปเอง',
+    '“อ่านแล้วก็ไปซะ”',
+    'กะพริบตาเดียว กระดาษกลายเป็นท้องฟ้า',
+    'ลมพัดออกมาจากมุมกระดาษที่พับไว้',
+    '“อย่าตามหาฉัน ฉันอยู่ในบรรทัดถัดไป”',
+  ],
+  sleepTired: [
+    'เปลือกตาหนักเหมือนถุงทราย',
+    'ยังไม่ทันถึงหมอน ความคิดก็ขาดหาย',
+    'น่องยังเหมือนเดินอยู่บนถนน',
+    'ทั้งวันค่อยๆ ไหลลงจากบ่า',
+    'ลมหายใจยาวขึ้น หนึ่ง สอง…',
+    'ร่างจมลงไปในผ้าห่ม',
+    'ปลายนิ้วชาๆ แต่ก็ยังล้มตัวลงนอน',
+    'เพดานไกลออกไป เสียงก็ไกลออกไป',
+    '…เหนื่อยสินะ ตัวฉัน',
+    'หลับตาปุ๊บ ฝ่าเท้าก็หลับไปก่อน',
+  ],
+  ashFight: [
+    'มาตายซะสิ',
+    'เดี๋ยวก็กลับมาอีก ไม่ต้องไปไหนหรอก',
+    'อย่ามีความหวัง',
+    'ต่อให้พวกแกขึ้นไปบนโลกได้ ก็เป็นได้แค่แมลงศัตรูพืช',
+    'ด้วยกรรมแบบนั้น ยังหวังร่างใหม่อีกหรือ',
+    'ไหม้ซะ เป็นเถ้าแล้วจะเบาตัว',
+    'ประตูอยู่หลังข้า ไม่เคยมีใครได้เห็นหลังข้า',
+    'เสียงกรีดร้องของแกก็จะกลายเป็นส่วนหนึ่งของธรณีนี้',
+    'เกิดใหม่กี่ครั้ง แกก็ยังเป็นแก',
+    'ดิ้นเข้าไป ดูเพลินดี',
+    'ลาวาจะลบชื่อแก',
+    'คนที่ล้มลงตรงนี้กองกันจนเป็นภูเขา',
+    'บาปเล็กน้อยงั้นหรือ สะสมไว้ก็เป็นภูเขา',
+    'ร้องไห้ได้ ไม่มีใครได้ยินหรอก',
+    'จะใช้ของในมือนั่นขวางข้างั้นหรือ',
+    'มาอีกสิ มากี่ครั้งข้าก็จะบดขยี้',
+  ],
+  ashPass: [
+    'ผ่านไปซะ',
+    'รีบไป',
+    'ถ้าอยากเกิดใหม่ก็รีบไป',
+    'เดี๋ยวก็กลับมาอีกอยู่ดี ไปซะ',
+    '…ประตูเปิดแล้ว หายไปจากหน้าข้าซะ',
+    '(ถ่านไฟลอดออกมาระหว่างลมหายใจหอบ)',
+    'ครั้งนี้แกชนะ แค่ครั้งนี้',
+    'ไปซะ แล้วเจอกันชาติหน้า',
+    '(ไม่เงยหน้าขึ้น มีเพียงลาวาที่ปลายเล็บค่อยๆ เย็นลง)',
+    'อย่าหันกลับมา ถ้าหันข้าจะคว้าไว้',
+    '…ข้าจะนั่งอยู่ตรงนี้จนกว่าร่างจะเย็น',
+    'พอถึงต้นชั่วโมง ข้าจะลุกขึ้นอีก',
+  ],
+  ashSitSub: 'ล้มลงทรุดนั่ง · จะลุกขึ้นอีกเมื่อถึงต้นชั่วโมง',
+  ashSitLook: 'อัชกัลทรุดนั่งลงกับพื้น แขนที่เคยหลอมละลายค่อยๆ เย็นจนดำ ก้มหน้าหอบหายใจปนถ่านไฟ',
+  pileTag: 'กองที่แบ่ง {n}',
+};
+
+const en: Tx261 = {
+  diaryFlash: [
+    '…If you hear wings, close your eyes.',
+    '“I wrote this far, then set out.”',
+    'The ink bleeds. The page pulls you in.',
+    '…You who opened this page will soon be there too.',
+    'One line in, the floor gives way.',
+    'The smell of ink. Then of a stranger wind.',
+    '“The way back is on the next page.”',
+    'A stranger’s handwriting calls your name.',
+    '…On the third night, I found the door.',
+    'The pages turn by themselves.',
+    '“If you’ve read it, go.”',
+    'You blink, and the paper becomes sky.',
+    'Wind blows from the folded corner.',
+    '“Don’t look for me. I’m in the next line.”',
+  ],
+  sleepTired: [
+    'Your eyelids weigh like sandbags.',
+    'Your thoughts snap off before your head finds the pillow.',
+    'Your calves are still walking the road.',
+    'The day slides slowly off your shoulders.',
+    'Your breaths grow long. One, two…',
+    'Your body sinks into the blanket.',
+    'Your fingertips tingle. You lie down anyway.',
+    'The ceiling drifts away, and so do the sounds.',
+    '…So I was tired.',
+    'Eyes closed, your soles fall asleep first.',
+  ],
+  ashFight: [
+    'Come here and die.',
+    'You will be back anyway. No need to leave.',
+    'Abandon hope.',
+    'Even if you reach the world above, you will only be vermin.',
+    'With karma like that, you want a new body?',
+    'Burn. Ash is lighter.',
+    'The door is behind me. No one has seen my back.',
+    'Your screams will become part of this threshold too.',
+    'Be born as many times as you like. You are still you.',
+    'Struggle. It is worth watching.',
+    'The lava will erase your name.',
+    'Those who fell here have piled into a mountain.',
+    'Minor sins? Stack them and they make a mountain.',
+    'Cry if you like. No one is listening.',
+    'You mean to stop me with that thing in your hand?',
+    'Come again. However many times, I will crush you.',
+  ],
+  ashPass: [
+    'Pass.',
+    'Go. Quickly.',
+    'If you want rebirth, go. Quickly.',
+    'You will be back anyway. Just go.',
+    '…The door is open. Get out of my sight.',
+    '(Embers leak out between ragged breaths)',
+    'You won this time. Only this time.',
+    'Go. I will see you in the next life.',
+    '(He does not raise his head. Only the lava at his claw tips cools)',
+    'Do not look back. If you do, I will seize you.',
+    '…I will sit here until my body cools.',
+    'When the hour turns, I stand again.',
+  ],
+  ashSitSub: 'Fallen, sitting · stands again on the hour',
+  ashSitLook: 'Ashgal has dropped heavily to the ground. His molten forearms cool to black; head bowed, he heaves breaths laced with embers.',
+  pileTag: 'Split pile {n}',
+};
+
+export const X261: Record<Lang, Tx261> = { ko, th, en };

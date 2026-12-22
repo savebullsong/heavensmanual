@@ -1,0 +1,832 @@
+{
+ "game": "Heaven's Manual",
+ "round": 261,
+ "made": "2026-12-22T02:05:18.752Z",
+ "counts": {
+  "added": 56,
+  "changed": 12,
+  "removed": 0
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i259.ts:X259.fordNeedGurma",
+   "kind": "changed",
+   "ko": "여울은 길목을 지키는 구르마를 쓰러뜨려야 건널 수 있다. 돈도 먹을 것도 통하지 않는다.",
+   "th": "ข้ามน้ำตื้นได้ก็ต่อเมื่อล้มกูร์มาที่เฝ้าทางอยู่ เงินหรืออาหารก็ใช้ไม่ได้",
+   "en": "The ford can only be crossed once Gurma, who guards the crossing, is brought down. Neither money nor food will move him.",
+   "old": {
+    "ko": "여울은 길목에 주저앉은 구르마를 쓰러뜨려야 건널 수 있다. 돈도 먹을 것도 통하지 않는다.",
+    "th": "ข้ามน้ำตื้นได้ก็ต่อเมื่อล้มกูร์มาที่นั่งขวางทางอยู่ เงินหรืออาหารก็ใช้ไม่ได้",
+    "en": "The ford can only be crossed once Gurma, sprawled across the crossing, is brought down. Neither money nor food will move him."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i259.ts:X259.shout.ashgal[0]",
+   "kind": "changed",
+   "ko": "(용암 손톱이 미친 듯이 허공을 가른다)",
+   "th": "(กรงเล็บลาวาฟาดฟันอากาศอย่างบ้าคลั่ง)",
+   "en": "(Lava claws slash the air like a madman’s)",
+   "old": {
+    "ko": "(불타는 방망이가 미친 듯이 휘둘린다)",
+    "th": "(กระบองเพลิงหวดไปมาอย่างบ้าคลั่ง)",
+    "en": "(The burning club swings like a madman’s)"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i259.ts:X259.shout.ashgal[1]",
+   "kind": "changed",
+   "ko": "(두 주먹을 높이 들어 길목을 따라 땅을 내리찍는다)",
+   "th": "(ยกกำปั้นทั้งสองขึ้นสูงแล้วทุบพื้นลงตามทางผ่าน)",
+   "en": "(Raises both fists high and smashes the ground along the passage)",
+   "old": {
+    "ko": "(방망이를 높이 들어 길목을 따라 내리찍는다)",
+    "th": "(ยกกระบองสูงแล้วทุบลงตามทางผ่าน)",
+    "en": "(Raises the club high and smashes it down along the passage)"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i259.ts:X259.shout.ashgal[2]",
+   "kind": "changed",
+   "ko": "(녹은 팔을 가로로 휘둘러 길을 막는다)",
+   "th": "(เหวี่ยงแขนที่หลอมละลายขวางทางไว้)",
+   "en": "(A molten arm sweeps across to bar the way)",
+   "old": {
+    "ko": "(빗장이 가로질러 내리꽂힌다)",
+    "th": "(คานเหล็กกวาดขวางลงมา)",
+    "en": "(The bar comes slamming across)"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i259.ts:X259.shout.gurma[0]",
+   "kind": "changed",
+   "ko": "(몸 밖으로 늘어진 팔이 갈고리 손톱으로 크게 할퀸다)",
+   "th": "(แขนยาวที่ห้อยออกนอกตัวตะปบกว้างด้วยกรงเล็บ)",
+   "en": "(Arms trailing from his body rake wide with hooked claws)",
+   "old": {
+    "ko": "(앉은 채 통나무 같은 팔을 크게 휘두른다)",
+    "th": "(นั่งเหวี่ยงแขนใหญ่เท่าซุงเป็นวงกว้าง)",
+    "en": "(Still seated, he swings an arm thick as a log in a wide arc)"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i259.ts:X259.shout.gurma[2]",
+   "kind": "changed",
+   "ko": "(부푼 몸이 땅으로 털썩 내려앉으며 둘레 땅이 울린다)",
+   "th": "(ร่างที่บวมเป่งทิ้งตัวลงกับพื้น พื้นรอบตัวสั่นสะเทือน)",
+   "en": "(His swollen body slams down and the ground around shakes)",
+   "old": {
+    "ko": "(산 같은 배가 들썩이며 둘레 땅이 울린다)",
+    "th": "(พุงมหึมากระเพื่อม พื้นรอบตัวสั่นสะเทือน)",
+    "en": "(His mountain of a belly heaves and the ground shakes)"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i259.ts:X259.sitIdle.ashgal[1]",
+   "kind": "changed",
+   "ko": "(어깨의 가시 사이로 불씨가 튄다)",
+   "th": "(ประกายไฟกระเด็นออกจากซอกหนามบนบ่า)",
+   "en": "(Sparks spit from between the spikes on his shoulders)",
+   "old": {
+    "ko": "(무쇠 투구 속에서 불빛이 깜빡인다)",
+    "th": "(แสงไฟกะพริบในหมวกเหล็ก)",
+    "en": "(A light flickers inside the iron helm)"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i259.ts:X259.sitIdle.ashgal[3]",
+   "kind": "changed",
+   "ko": "(녹은 손톱 끝에서 용암이 뚝뚝 떨어진다)",
+   "th": "(ลาวาหยดติ๋งๆ จากปลายเล็บที่หลอมละลาย)",
+   "en": "(Lava drips from the tips of his molten claws)",
+   "old": {
+    "ko": "(방망이 끝의 불길이 혀처럼 넘실댄다)",
+    "th": "(เปลวไฟปลายกระบองแลบเหมือนลิ้น)",
+    "en": "(Flames lick from the club’s head like a tongue)"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i259.ts:X259.sitIdle.ashgal[5]",
+   "kind": "changed",
+   "ko": "(가슴의 금 사이로 용암이 숨처럼 밝아졌다 어두워진다)",
+   "th": "(ลาวาในรอยแตกบนอกสว่างแล้วมืดลงเหมือนลมหายใจ)",
+   "en": "(The lava in the cracks of his chest brightens and dims like breath)",
+   "old": {
+    "ko": "(갑옷 이음매에서 재가 흘러내린다)",
+    "th": "(ขี้เถ้าไหลออกจากรอยต่อเกราะ)",
+    "en": "(Ash trickles from the seams of his armour)"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i259.ts:X259.sitIdle.gurma[3]",
+   "kind": "changed",
+   "ko": "(톱니 이빨 사이로 붉은 침이 길게 늘어진다)",
+   "th": "(น้ำลายแดงย้อยยาวลอดซี่ฟันแหลม)",
+   "en": "(Red drool hangs long between saw teeth)",
+   "old": {
+    "ko": "(늪 침이 턱에서 길게 늘어진다)",
+    "th": "(น้ำลายบึงย้อยยาวจากคาง)",
+    "en": "(Swamp drool hangs long from his chin)"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i259.ts:X259.sitIdle.gurma[4]",
+   "kind": "changed",
+   "ko": "위로 가는 길? 내 배 속에 있다.",
+   "th": "ทางขึ้นข้างบนเหรอ อยู่ในท้องข้านี่",
+   "en": "The way up? It’s in my belly.",
+   "old": {
+    "ko": "위로 가는 길? 내 배 밑에 깔렸다.",
+    "th": "ทางขึ้นข้างบนเหรอ อยู่ใต้พุงข้านี่",
+    "en": "The way up? It’s under my belly."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i259.ts:X259.sitIdle.gurma[5]",
+   "kind": "changed",
+   "ko": "…가까이 오면 한입이다.",
+   "th": "…เข้ามาใกล้ก็แค่คำเดียว",
+   "en": "…Come close and you’re one bite.",
+   "old": {
+    "ko": "…가까이 오면 깔아뭉갠다.",
+    "th": "…เข้ามาใกล้จะนั่งทับให้แบน",
+    "en": "…Come close and I’ll flatten you."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i259.ts:X259.sitIdle.gurma[6]",
+   "kind": "added",
+   "ko": "(귀밑까지 찢어진 입이 히죽 웃는다)",
+   "th": "(ปากที่ฉีกถึงใบหูแสยะยิ้ม)",
+   "en": "(A mouth torn to the ears grins)",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.diaryFlash[0]",
+   "kind": "added",
+   "ko": "…날개 소리가 들리면 눈을 감아라.",
+   "th": "…ถ้าได้ยินเสียงปีก จงหลับตา",
+   "en": "…If you hear wings, close your eyes.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.diaryFlash[1]",
+   "kind": "added",
+   "ko": "“여기까지 쓰고, 나는 길을 나섰다.”",
+   "th": "“เขียนมาถึงตรงนี้ ฉันก็ออกเดินทาง”",
+   "en": "“I wrote this far, then set out.”",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.diaryFlash[2]",
+   "kind": "added",
+   "ko": "글씨가 번진다. 종이가 몸을 당긴다.",
+   "th": "ตัวหนังสือเลือนราง กระดาษดึงร่างเข้าไป",
+   "en": "The ink bleeds. The page pulls you in.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.diaryFlash[3]",
+   "kind": "added",
+   "ko": "…이 장을 펼친 너도 곧 그곳에 있다.",
+   "th": "…เธอที่เปิดหน้านี้ ก็จะไปอยู่ที่นั่นในไม่ช้า",
+   "en": "…You who opened this page will soon be there too.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.diaryFlash[4]",
+   "kind": "added",
+   "ko": "한 줄 읽자 발밑이 꺼진다.",
+   "th": "อ่านได้บรรทัดเดียว พื้นใต้เท้าก็หายไป",
+   "en": "One line in, the floor gives way.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.diaryFlash[5]",
+   "kind": "added",
+   "ko": "잉크 냄새. 그리고 낯선 바람 냄새.",
+   "th": "กลิ่นหมึก แล้วก็กลิ่นลมแปลกถิ่น",
+   "en": "The smell of ink. Then of a stranger wind.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.diaryFlash[6]",
+   "kind": "added",
+   "ko": "“돌아오는 길은 다음 장에.”",
+   "th": "“ทางกลับอยู่ในหน้าถัดไป”",
+   "en": "“The way back is on the next page.”",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.diaryFlash[7]",
+   "kind": "added",
+   "ko": "낯선 글씨가 내 이름을 부른다.",
+   "th": "ลายมือแปลกหน้าเรียกชื่อฉัน",
+   "en": "A stranger’s handwriting calls your name.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.diaryFlash[8]",
+   "kind": "added",
+   "ko": "…세 번째 밤, 나는 문을 찾았다.",
+   "th": "…คืนที่สาม ฉันเจอประตู",
+   "en": "…On the third night, I found the door.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.diaryFlash[9]",
+   "kind": "added",
+   "ko": "페이지가 저절로 넘어간다.",
+   "th": "หน้ากระดาษพลิกไปเอง",
+   "en": "The pages turn by themselves.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.diaryFlash[10]",
+   "kind": "added",
+   "ko": "“읽었으면, 가라.”",
+   "th": "“อ่านแล้วก็ไปซะ”",
+   "en": "“If you’ve read it, go.”",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.diaryFlash[11]",
+   "kind": "added",
+   "ko": "눈을 깜빡이자 종이가 하늘이 된다.",
+   "th": "กะพริบตาเดียว กระดาษกลายเป็นท้องฟ้า",
+   "en": "You blink, and the paper becomes sky.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.diaryFlash[12]",
+   "kind": "added",
+   "ko": "접힌 귀퉁이에서 바람이 분다.",
+   "th": "ลมพัดออกมาจากมุมกระดาษที่พับไว้",
+   "en": "Wind blows from the folded corner.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.diaryFlash[13]",
+   "kind": "added",
+   "ko": "“나를 찾지 마라. 나는 이 다음 줄에 있다.”",
+   "th": "“อย่าตามหาฉัน ฉันอยู่ในบรรทัดถัดไป”",
+   "en": "“Don’t look for me. I’m in the next line.”",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.sleepTired[0]",
+   "kind": "added",
+   "ko": "눈꺼풀이 모래주머니처럼 무겁다.",
+   "th": "เปลือกตาหนักเหมือนถุงทราย",
+   "en": "Your eyelids weigh like sandbags.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.sleepTired[1]",
+   "kind": "added",
+   "ko": "베개에 닿기도 전에 생각이 끊긴다.",
+   "th": "ยังไม่ทันถึงหมอน ความคิดก็ขาดหาย",
+   "en": "Your thoughts snap off before your head finds the pillow.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.sleepTired[2]",
+   "kind": "added",
+   "ko": "종아리는 아직 길 위를 걷고 있다.",
+   "th": "น่องยังเหมือนเดินอยู่บนถนน",
+   "en": "Your calves are still walking the road.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.sleepTired[3]",
+   "kind": "added",
+   "ko": "오늘 하루가 어깨에서 천천히 내려간다.",
+   "th": "ทั้งวันค่อยๆ ไหลลงจากบ่า",
+   "en": "The day slides slowly off your shoulders.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.sleepTired[4]",
+   "kind": "added",
+   "ko": "숨이 길어진다. 하나, 둘…",
+   "th": "ลมหายใจยาวขึ้น หนึ่ง สอง…",
+   "en": "Your breaths grow long. One, two…",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.sleepTired[5]",
+   "kind": "added",
+   "ko": "몸이 이불 속으로 가라앉는다.",
+   "th": "ร่างจมลงไปในผ้าห่ม",
+   "en": "Your body sinks into the blanket.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.sleepTired[6]",
+   "kind": "added",
+   "ko": "손끝이 저릿하다. 그래도 눕는다.",
+   "th": "ปลายนิ้วชาๆ แต่ก็ยังล้มตัวลงนอน",
+   "en": "Your fingertips tingle. You lie down anyway.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.sleepTired[7]",
+   "kind": "added",
+   "ko": "천장이 멀어지고, 소리도 멀어진다.",
+   "th": "เพดานไกลออกไป เสียงก็ไกลออกไป",
+   "en": "The ceiling drifts away, and so do the sounds.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.sleepTired[8]",
+   "kind": "added",
+   "ko": "…피곤했구나, 나.",
+   "th": "…เหนื่อยสินะ ตัวฉัน",
+   "en": "…So I was tired.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.sleepTired[9]",
+   "kind": "added",
+   "ko": "눈을 감자 발바닥이 먼저 잠든다.",
+   "th": "หลับตาปุ๊บ ฝ่าเท้าก็หลับไปก่อน",
+   "en": "Eyes closed, your soles fall asleep first.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashFight[0]",
+   "kind": "added",
+   "ko": "어서 와서 죽어라.",
+   "th": "มาตายซะสิ",
+   "en": "Come here and die.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashFight[1]",
+   "kind": "added",
+   "ko": "다시 올 텐데, 갈 필요가 없다.",
+   "th": "เดี๋ยวก็กลับมาอีก ไม่ต้องไปไหนหรอก",
+   "en": "You will be back anyway. No need to leave.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashFight[2]",
+   "kind": "added",
+   "ko": "희망을 갖지 마라.",
+   "th": "อย่ามีความหวัง",
+   "en": "Abandon hope.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashFight[3]",
+   "kind": "added",
+   "ko": "너희가 지상에 올라가 봤자 해충 노릇이다.",
+   "th": "ต่อให้พวกแกขึ้นไปบนโลกได้ ก็เป็นได้แค่แมลงศัตรูพืช",
+   "en": "Even if you reach the world above, you will only be vermin.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashFight[4]",
+   "kind": "added",
+   "ko": "그 업으로 새 몸을 바라느냐.",
+   "th": "ด้วยกรรมแบบนั้น ยังหวังร่างใหม่อีกหรือ",
+   "en": "With karma like that, you want a new body?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashFight[5]",
+   "kind": "added",
+   "ko": "타라. 재가 되면 가벼워진다.",
+   "th": "ไหม้ซะ เป็นเถ้าแล้วจะเบาตัว",
+   "en": "Burn. Ash is lighter.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashFight[6]",
+   "kind": "added",
+   "ko": "문은 내 등 뒤에 있다. 내 등을 본 자는 없다.",
+   "th": "ประตูอยู่หลังข้า ไม่เคยมีใครได้เห็นหลังข้า",
+   "en": "The door is behind me. No one has seen my back.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashFight[7]",
+   "kind": "added",
+   "ko": "네 비명도 이 문턱의 일부가 된다.",
+   "th": "เสียงกรีดร้องของแกก็จะกลายเป็นส่วนหนึ่งของธรณีนี้",
+   "en": "Your screams will become part of this threshold too.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashFight[8]",
+   "kind": "added",
+   "ko": "몇 번을 태어나도 너는 너다.",
+   "th": "เกิดใหม่กี่ครั้ง แกก็ยังเป็นแก",
+   "en": "Be born as many times as you like. You are still you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashFight[9]",
+   "kind": "added",
+   "ko": "발버둥 쳐라. 그게 볼 만하다.",
+   "th": "ดิ้นเข้าไป ดูเพลินดี",
+   "en": "Struggle. It is worth watching.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashFight[10]",
+   "kind": "added",
+   "ko": "용암이 네 이름을 지운다.",
+   "th": "ลาวาจะลบชื่อแก",
+   "en": "The lava will erase your name.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashFight[11]",
+   "kind": "added",
+   "ko": "여기서 무너진 자들이 산을 이뤘다.",
+   "th": "คนที่ล้มลงตรงนี้กองกันจนเป็นภูเขา",
+   "en": "Those who fell here have piled into a mountain.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashFight[12]",
+   "kind": "added",
+   "ko": "가벼운 죄라고? 쌓이면 산이다.",
+   "th": "บาปเล็กน้อยงั้นหรือ สะสมไว้ก็เป็นภูเขา",
+   "en": "Minor sins? Stack them and they make a mountain.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashFight[13]",
+   "kind": "added",
+   "ko": "울어도 된다. 아무도 듣지 않는다.",
+   "th": "ร้องไห้ได้ ไม่มีใครได้ยินหรอก",
+   "en": "Cry if you like. No one is listening.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashFight[14]",
+   "kind": "added",
+   "ko": "손에 든 그것으로 나를 막겠다고?",
+   "th": "จะใช้ของในมือนั่นขวางข้างั้นหรือ",
+   "en": "You mean to stop me with that thing in your hand?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashFight[15]",
+   "kind": "added",
+   "ko": "한 번 더 와라. 몇 번이든 부숴 주마.",
+   "th": "มาอีกสิ มากี่ครั้งข้าก็จะบดขยี้",
+   "en": "Come again. However many times, I will crush you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashPass[0]",
+   "kind": "added",
+   "ko": "지나가라.",
+   "th": "ผ่านไปซะ",
+   "en": "Pass.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashPass[1]",
+   "kind": "added",
+   "ko": "빨리 가라.",
+   "th": "รีบไป",
+   "en": "Go. Quickly.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashPass[2]",
+   "kind": "added",
+   "ko": "환생하고 싶으면 빨리 가라.",
+   "th": "ถ้าอยากเกิดใหม่ก็รีบไป",
+   "en": "If you want rebirth, go. Quickly.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashPass[3]",
+   "kind": "added",
+   "ko": "어차피 또 올 텐데, 그냥 가라.",
+   "th": "เดี๋ยวก็กลับมาอีกอยู่ดี ไปซะ",
+   "en": "You will be back anyway. Just go.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashPass[4]",
+   "kind": "added",
+   "ko": "…문은 열렸다. 내 눈앞에서 꺼져라.",
+   "th": "…ประตูเปิดแล้ว หายไปจากหน้าข้าซะ",
+   "en": "…The door is open. Get out of my sight.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashPass[5]",
+   "kind": "added",
+   "ko": "(거친 숨 사이로 잿불이 새어 나온다)",
+   "th": "(ถ่านไฟลอดออกมาระหว่างลมหายใจหอบ)",
+   "en": "(Embers leak out between ragged breaths)",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashPass[6]",
+   "kind": "added",
+   "ko": "이번엔 네가 이겼다. 이번만.",
+   "th": "ครั้งนี้แกชนะ แค่ครั้งนี้",
+   "en": "You won this time. Only this time.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashPass[7]",
+   "kind": "added",
+   "ko": "가라. 다음 생에서 다시 보자.",
+   "th": "ไปซะ แล้วเจอกันชาติหน้า",
+   "en": "Go. I will see you in the next life.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashPass[8]",
+   "kind": "added",
+   "ko": "(고개를 들지 않는다. 손톱 끝의 용암만 식어 간다)",
+   "th": "(ไม่เงยหน้าขึ้น มีเพียงลาวาที่ปลายเล็บค่อยๆ เย็นลง)",
+   "en": "(He does not raise his head. Only the lava at his claw tips cools)",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashPass[9]",
+   "kind": "added",
+   "ko": "돌아보지 마라. 돌아보면 붙잡는다.",
+   "th": "อย่าหันกลับมา ถ้าหันข้าจะคว้าไว้",
+   "en": "Do not look back. If you do, I will seize you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashPass[10]",
+   "kind": "added",
+   "ko": "…몸이 식을 때까지 앉아 있겠다.",
+   "th": "…ข้าจะนั่งอยู่ตรงนี้จนกว่าร่างจะเย็น",
+   "en": "…I will sit here until my body cools.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashPass[11]",
+   "kind": "added",
+   "ko": "정각이 오면 나는 다시 선다.",
+   "th": "พอถึงต้นชั่วโมง ข้าจะลุกขึ้นอีก",
+   "en": "When the hour turns, I stand again.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashSitSub",
+   "kind": "added",
+   "ko": "쓰러져 주저앉았다 · 정각에 다시 선다",
+   "th": "ล้มลงทรุดนั่ง · จะลุกขึ้นอีกเมื่อถึงต้นชั่วโมง",
+   "en": "Fallen, sitting · stands again on the hour",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.ashSitLook",
+   "kind": "added",
+   "ko": "땅에 털썩 주저앉은 아쉬갈. 녹아 흐르던 팔뚝이 검게 식어 가고, 고개를 떨군 채 잿불 섞인 숨을 몰아쉰다.",
+   "th": "อัชกัลทรุดนั่งลงกับพื้น แขนที่เคยหลอมละลายค่อยๆ เย็นจนดำ ก้มหน้าหอบหายใจปนถ่านไฟ",
+   "en": "Ashgal has dropped heavily to the ground. His molten forearms cool to black; head bowed, he heaves breaths laced with embers.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i261.ts:X261.pileTag",
+   "kind": "added",
+   "ko": "나눈 묶음 {n}",
+   "th": "กองที่แบ่ง {n}",
+   "en": "Split pile {n}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": []
+}

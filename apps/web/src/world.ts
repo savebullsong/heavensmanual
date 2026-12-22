@@ -99,6 +99,7 @@ import { X254 } from './i254.ts';
 import { X257 } from './i257.ts';
 import { X259 } from './i259.ts';
 import { trainerOf, type TrainerKind } from './i260.ts';
+import { X261 } from './i261.ts';
 import { dojoStyleOf } from './body259.ts';
 import { X218 } from './i218.ts';
 import { X219 } from './i219.ts';
@@ -579,6 +580,10 @@ interface Walker {
   taxiLeave?: number;
   watch?: boolean; // 34차: 늘 주인공을 바라본다 (진료실의 유내)
   zb?: number; // 34차: 그리는 순서 덧셈 (그네 앉을판 위에 앉은 유내)
+  /** 261차 쓰러진 아쉬갈: 그 자리에 주저앉아 숨을 몰아쉰다 (싸우지 않는 장식 몸 — 층주가 정각에 다시 서면 걷힌다) */
+  ashSit?: boolean;
+  /** 261차 헬스장 벤치 프레스: 누워서 바벨을 든다 (bench 장면 · 남동쪽만 구웠다) */
+  bench?: boolean;
   ferum?: { arms: Sprite[] }; // 34차: 4층 대장장이 칼드렉 — 어깨 뒤의 두 팔 (망치 · 집게)
   murmur?: number; // 34차: 유내의 혼잣말 (시절 0·1·2)
   /** 22차: 서큐버스의 뿔 (머리 위에 따라 그린다) */
@@ -1629,6 +1634,8 @@ function footKey(foot: [number, number][]) {
   };
 }
 
+/** 261차 벤치 프레스에 누운 몸의 자리 (벤치 왼쪽 위 칸에서) — 엉덩이가 패드 가운데, 머리는 받침대 밑 */
+const BENCH_AT: [number, number] = [1.15, 0.5];
 export class WorldScene {
   /** 46차: 다음에 여는 성소가 예배 중인지 · 비워 둘 내 자리 */
   static svcNext: { on: boolean; seat: [number, number] | null } | null = null;
@@ -21084,6 +21091,7 @@ export class WorldScene {
     // 182차: 말 걸기 단추 · 말풍선 아이콘으로 고른 권속 — 내 권속은 대화창, 남의 권속은 누구의 권속인지만 (여기까지 내려와 없는 대사 줄을 읽다 멈추던 것)
     if (w.merc) { if (pd.kind === 'look') { const ms = w.merc.kind === 'magwi' ? 'magwi' : w.merc.kind === 'acubus' ? 'accubus' : w.merc.kind === 'ration' ? 'rsuccubus' : 'succubus'; if (this.hooks.inspectCard) this.hooks.inspectCard(ms, this.npcName(w), this.lookLine(w) ?? ''); else this.hooks.say(this.npcName(w), this.lookLine(w) ?? ''); return; } /* 183차: 권속도 큰 그림 창 */ if (this.mercFighting(w)) { const a = X177[lang()].busy[w.merc.kind]; this.bubble(w, a[Math.floor(Math.random() * a.length)], true); return; } this.hooks.mercTalk?.(); return; }
     if (w.kind === 'rmerc') { const ms = w.rmerc?.kind === 'magwi' ? 'magwi' : w.rmerc?.kind === 'acubus' ? 'accubus' : w.rmerc?.kind === 'ration' ? 'rsuccubus' : 'succubus'; if (pd.kind === 'look' && this.hooks.inspectCard) this.hooks.inspectCard(ms, this.npcName(w), this.rmercLook(w)); else this.hooks.say(this.npcName(w), this.rmercLook(w)); return; } // 183차: 남의 권속도 살펴보면 큰 그림 창
+    if (w.ashSit && (pd.kind === 'talk' || pd.kind === 'look')) { const X = X261[lang()]; this.hooks.say(this.npcName(w), pd.kind === 'look' ? X.ashSitLook : X.ashPass[Math.floor(Math.random() * X.ashPass.length)]); return; } // 261차 주저앉은 아쉬갈
     if (pd.kind === 'look' && this.hooks.inspectCard) { // 170차: 캐릭터 이미지 창
       const slot = this.charSlotOf(w);
       if (slot) { const txt = w.kwonsa ? t().kwonsaLook : this.lookLine(w) ?? this.npcSub(w) ?? ''; this.hooks.inspectCard(slot, this.npcName(w), txt); return; }
@@ -21363,6 +21371,7 @@ export class WorldScene {
     if (w.cart) return M.cart;
     if (w.vend === 'heaven') return M.hvendor;
     if (w.stallM) return X223[lang()].stallLook; // 223차
+    if (w.ashSit) return X261[lang()].ashSitLook; // 261차
     if (w.kind === 'sleeper') return M.sleeper;
     if (w.kind === 'changer') return M.changer;
     if (w.muay) return w.muay === 'm' ? L.muayLook : L.muayFLook; // 83차
@@ -21689,6 +21698,7 @@ export class WorldScene {
     if (w.kind === 'noeul') return L.noeulName;
     if (w.kind === 'caged') return w.cage?.kind === 'sinner' ? L.zooSinner : w.cage?.kind === 'beast' ? L.zooBeast : L.zooDemon;
     if (w.stallM) return w.stallM.name; // 223차
+    if (w.ashSit) return MONSTERS.ashgal.name[lang()]; // 261차
     if (w.kind === 'sleeper') return L.sleeper;
     if (w.taxi) return L.taxiAngel;
     if (w.preach !== undefined) return faithAngel(roomKindOf(this.zone.buildings[w.preach]), lang()) ?? L.preachAngel; // 124차: 모스크 예배천사 · 절 법회천사 · 교회 예식천사
@@ -21777,6 +21787,7 @@ export class WorldScene {
     if (w.kind === 'noeul') return L.noeulSubArch;
     if (w.kind === 'caged') return w.cage?.kind === 'sinner' ? L.zooSinnerSub : w.cage?.kind === 'beast' ? L.zooBeastSub : L.zooDemonSub;
     if (w.stallM) return X223[lang()].stallSub; // 223차
+    if (w.ashSit) return X261[lang()].ashSitSub; // 261차
     if (w.kind === 'sleeper') return L.sleeperSub;
     if (w.taxi && w.taxiStop !== undefined && w.taxiLeave === undefined) return L.taxiStopName[TAXI_STOPS[w.taxiStop].key];
     if (w.taxi) return L.taxiAngelSub[w.look?.sex === 'f' ? 1 : 0];
@@ -22049,11 +22060,106 @@ export class WorldScene {
   /** 24차 손맛: 땅에 남는 핏방울·뼛가루 (몇 초 뒤 사라진다) */
   private splats: { x: number; y: number; r: number; col: number; t: number }[] = [];
   /** 45차 헬스장·도장: 제자리에서 샌드백·미트를 친다 (움직이면 main이 운동을 그만둔다) */
+  // ───── 261차 아쉬갈: 싸우는 동안 가끔 말풍선 · 쓰러지면 사라지지 않고 그 자리에 주저앉는다 ─────
+  private ashSitW: Walker | null = null;
+  private ashAt: [number, number] | null = null;
+  private ashTalkT = 3;
+  private updateAshSit(dt: number) {
+    const h = this.zone.hell, p = this.player, L = X261[lang()];
+    const here = !!h && h.floor === 1 && !this.zone.interior;
+    const live = here ? this.walkers.find((w) => w.mdef?.key === 'ashgal') : undefined;
+    if (live && live.down <= 0) this.ashAt = [live.x, live.y];
+    this.ashTalkT -= dt;
+    // 싸우는 동안: 기술의 외침(말풍선)과 겹치지 않게, 곁(12칸)에서만
+    if (live && live.down <= 0 && live.target && !live.bubble && this.ashTalkT <= 0 && !this.dead && Math.hypot(live.x - p.x, live.y - p.y) < 12) {
+      this.ashTalkT = 6 + Math.random() * 6;
+      this.bubble(live, L.ashFight[Math.floor(Math.random() * L.ashFight.length)], false, true);
+    }
+    const want = here && !live && (this.bossDown || this.bossBackT > 0);
+    let sw = this.ashSitW;
+    if (sw && (sw.sprite.destroyed || !this.walkers.includes(sw))) sw = this.ashSitW = null;
+    if (!want) { if (sw) { this.removeWalker(sw); this.ashSitW = null; } return; }
+    if (!sw) {
+      const at = this.ashAt ?? [h!.boss.i + 0.5, h!.boss.j + 0.5], m = MONSTERS.ashgal;
+      sw = this.makeWalker(this.monsterLook(m), Math.floor(at[0]), Math.floor(at[1]), 'sleeper');
+      sw.x = at[0]; sw.y = at[1]; sw.ashSit = true; sw.still = 'sit'; sw.speed = 0; sw.wait = 1e9; sw.size = m.scale; sw.dir = 'sw';
+      sw.home = [Math.floor(at[0]), Math.floor(at[1])];
+      this.walkers.push(sw); this.ashSitW = sw;
+      this.ashTalkT = 1.4; // 주저앉자마자 곁에 선 이에게 한마디
+    }
+    const d = Math.hypot(sw.x - p.x, sw.y - p.y);
+    if (d < 7 && !this.dead) {
+      sw.dir = dirFromTile(p.x - sw.x, p.y - sw.y, sw.dir);
+      if (!sw.bubble && this.ashTalkT <= 0) { this.ashTalkT = 7 + Math.random() * 6; this.bubble(sw, L.ashPass[Math.floor(Math.random() * L.ashPass.length)], false, true); }
+    }
+  }
   trainSwing(): boolean {
     const p = this.player;
     if (!p || this.dead || p.path.length || p.target) return false;
-    if (!p.act) { const anim: Anim = p.cs?.attack ?? 'punch'; p.act = { anim, t: 0, alt: anim === 'punch' ? (p.punchAlt = !p.punchAlt) : false }; }
+    const st = this.trainSt;
+    if (st && !st.on) return false; // 261차: 아직 기구로 걸어가는 중
+    if (st?.kind === 'bench') return true; // 벤치 프레스는 장면이 스스로 오르내린다
+    if (!p.act) { const anim: Anim = st ? 'punch' : p.cs?.attack ?? 'punch'; p.act = { anim, t: 0, alt: anim === 'punch' ? (p.punchAlt = !p.punchAlt) : false }; } // 261차: 샌드백 앞에선 맨주먹 (좌우 번갈아)
     return true;
+  }
+  // ───── 261차 단련 자리: 복싱클럽 · 도장은 샌드백 앞에서 맨주먹으로 · 헬스장은 벤치 프레스에 누워 바벨을 밀어 올린다 ─────
+  //   (예전엔 그 자리에 선 채로 든 무기를 휘둘렀다 — 활을 든 몸은 단련장 한가운데서 활을 쐈다)
+  private trainSt: { kind: 'bag' | 'bench'; ti: number; tj: number; x: number; y: number; dir: Dir; on: boolean } | null = null;
+  /** 단련을 시작하면 가까운 기구 곁으로 걸어간다 (맨손이 된다). 기구가 없거나 갈 길이 없으면 false — 그 자리에서 예전처럼 */
+  trainGo(hall: 'gym' | 'boxing' | 'dojo'): boolean {
+    const p = this.player, info = this.zone.interior;
+    this.trainEnd();
+    if (!p || this.dead || !info) return false;
+    const want = hall === 'gym' ? 'benchpress' : 'punchbag';
+    let best: { f: Furn; a: number; b: number } | null = null, bd = 1e9;
+    for (const f of info.furn) {
+      if (f.kind !== want) continue;
+      for (let a = f.i - 1; a <= f.i + f.w; a++) for (let b = f.j - 1; b <= f.j + f.d; b++) {
+        const inside = a >= f.i && a < f.i + f.w && b >= f.j && b < f.j + f.d, corner = (a === f.i - 1 || a === f.i + f.w) && (b === f.j - 1 || b === f.j + f.d);
+        if (inside || corner || !walkable(this.zone, a, b)) continue;
+        if (want === 'benchpress' && (b < f.j || b >= f.j + f.d)) continue; // 벤치는 옆구리(머리 · 발 쪽 말고)로 다가가 눕는다
+        const busy = this.walkers.some((w) => w !== p && w.down <= 0 && Math.hypot(w.x - a - 0.5, w.y - b - 0.5) < 0.7);
+        const d = Math.hypot(a + 0.5 - p.x, b + 0.5 - p.y) + (busy ? 8 : 0);
+        if (d < bd) { bd = d; best = { f, a, b }; }
+      }
+    }
+    if (!best) return false;
+    const { f, a, b } = best;
+    let st: NonNullable<typeof this.trainSt>;
+    if (want === 'punchbag') { // 샌드백을 마주 보고 한 뼘 다가선다
+      const dx = f.i + f.w / 2 - (a + 0.5), dy = f.j + f.d / 2 - (b + 0.5), L = Math.hypot(dx, dy) || 1;
+      st = { kind: 'bag', ti: a, tj: b, x: a + 0.5 + (dx / L) * 0.3, y: b + 0.5 + (dy / L) * 0.3, dir: dirFromTile(dx, dy, p.dir), on: false };
+    } else st = { kind: 'bench', ti: a, tj: b, x: f.i + BENCH_AT[0], y: f.j + BENCH_AT[1], dir: 'se', on: false }; // 머리는 받침대(낮은 i) 쪽 · 발은 바닥에
+    p.target = null; this.cancelActs();
+    if (Math.floor(p.x) !== a || Math.floor(p.y) !== b) { p.path = []; if (!this.walkTo(a, b)) return false; }
+    this.trainSt = st;
+    this.dress(p, p.look, null, this.gear.armor); // 맨손 (무기는 내려놓는다 — 끝나면 다시 든다)
+    return true;
+  }
+  trainBag() { return this.trainSt?.kind === 'bag' && this.trainSt.on; }
+  /** 기구로 걸어가는 중인가 (그 걸음은 단련을 멈추지 않는다) — 다른 곳을 눌러 길이 바뀌었으면 false */
+  trainWalking(): boolean {
+    const st = this.trainSt, p = this.player;
+    if (!st || st.on || !p || p.target) return false;
+    const last = p.path[p.path.length - 1];
+    return !last || (last[0] === st.ti && last[1] === st.tj);
+  }
+  /** 0.25초마다: 기구 곁에 닿았으면 자리를 잡는다 (벤치에는 눕는다) */
+  trainStep() {
+    const st = this.trainSt, p = this.player;
+    if (!st || st.on || !p || p.path.length || this.dead) return;
+    if (Math.hypot(p.x - (st.ti + 0.5), p.y - (st.tj + 0.5)) > 0.8) return;
+    st.on = true;
+    p.x = st.x; p.y = st.y; p.dir = st.dir; p.act = null;
+    if (st.kind === 'bench') { p.bench = true; p.zb = 1.4; } // 벤치 그림의 앞 모서리보다 앞에 (패드 위에 누웠다)
+  }
+  /** 단련이 끝났다 · 멈췄다: 벤치에서 일어나 옆에 서고, 내려놓았던 무기를 다시 든다 */
+  trainEnd() {
+    const st = this.trainSt, p = this.player;
+    this.trainSt = null;
+    if (!st || !p) return;
+    if (p.bench) { p.bench = undefined; p.zb = undefined; if (!p.path.length) { p.x = st.ti + 0.5; p.y = st.tj + 0.5; } }
+    if (!this.dead && !this.seat) this.dress(p, p.look, this.gear.weapon, this.gear.armor);
   }
   playerMoving() { return !!this.player?.path.length || !!this.player?.target; }
   /** 45차 지옥 괴물의 마지막: 지금 장면을 허리에서 둘로 잘라, 윗몸은 맞은 쪽 반대로 튀며 돌고 아랫몸은 잠깐 섰다가 무너진다 */
@@ -23763,8 +23869,9 @@ export class WorldScene {
     if (this.dead || !p) return;
     if (this.heldThought && this.heldThought.t > 1.2 && !this.heldThought.obj.destroyed) return; // 161차: 쉬는 동안엔 붙잡아 둔 한 줄만 (다른 속엣말이 갈아 끼우지 않게)
     if (this.thoughtF && this.thoughtF.t > 0.6) this.thoughtF.t = 0.6; // 앞의 말은 곧 사라지게
-    const col = tone === 'h' ? '#ffc4a6' : tone === 'd' ? '#bde3fa' : tone === 'f' ? '#ffdf9e' : '#d6dbf6';
-    const tx = this.crisp(new Text({ text, style: { fontFamily: 'system-ui, sans-serif', fontSize: 11.5, fontWeight: '600', fontStyle: 'italic', fill: col, stroke: { color: '#140e0a', width: 3 }, letterSpacing: 0.2, wordWrap: true, wordWrapWidth: 230, breakWords: true, align: 'center' } })); // 257차: 긴 속엣말은 줄을 나눈다 (위로 자란다)
+    const col = tone === 'h' ? '#ffc4a6' : tone === 'd' ? '#bde3fa' : tone === 'f' ? '#ffdf9e' : '#c9cee6';
+    const rest = tone === 'rest'; // 261차: 쉼의 속엣말은 작고 옅게 (머리 위 다른 말보다 한 단계 작게 — 너무 커 보이던 것)
+    const tx = this.crisp(new Text({ text, style: { fontFamily: 'system-ui, sans-serif', fontSize: rest ? 9.5 : 11.5, fontWeight: rest ? '500' : '600', fontStyle: 'italic', fill: col, stroke: { color: '#140e0a', width: rest ? 2.5 : 3 }, letterSpacing: rest ? 0.1 : 0.2, wordWrap: true, wordWrapWidth: rest ? 180 : 230, breakWords: true, align: 'center' } })); // 257차: 긴 속엣말은 줄을 나눈다 (위로 자란다)
     tx.anchor.set(0.5, 1);
     const [sx, sy] = iso(p.x, p.y);
     const low = this.camp ? 34 : p.still === 'doze' ? 22 : p.still === 'lotus' ? 17 : p.still === 'sit' ? 9 : 0; // 머리 위 화살보다 조금 위
@@ -24162,10 +24269,11 @@ export class WorldScene {
     }
     if (!w.act && downed) { anim = 'fall'; i = (cs.counts.fall ?? 1) - 1; }
     else if (!w.act && w.riseT && w.riseT > 0) { anim = 'fall'; i = Math.max(0, Math.min((cs.counts.fall ?? 1) - 1, Math.floor((w.riseT / 0.4) * (cs.counts.fall ?? 1)))); w.riseT -= dt; }
+    else if (!w.act && w.bench && cs.counts.bench) { anim = 'bench'; w.dir = 'se'; i = Math.min(cs.counts.bench - 1, this.time % 2.4 < 1.2 ? 0 : 1); } // 261차 벤치 프레스: 1.2초 내리고 1.2초 밀어 올린다
     else if (!w.act && w.lie && cs.counts.sleep) { anim = 'sleep'; i = Math.min(cs.counts.sleep - 1, (this.time + w.home[0]) % 3.6 < 1.8 ? 0 : 1); } // 181차 권속: 옆으로 웅크려 누워 잔다 (숨 — 등이 오르내린다)
     else if (!w.act && w.still === 'doze' && !cs.counts.doze && cs.counts.sdoze) { anim = 'sdoze'; i = Math.min(cs.counts.sdoze - 1, (this.time + w.home[0]) % 5.4 < 3.8 ? 1 : 0); } // 181차 권속: 선 채로 꾸벅 (고개가 떨어졌다 든다)
     else if (!w.act && w.still === 'doze' && cs.counts.doze) { anim = 'doze'; i = Math.min(cs.counts.doze - 1, w.dozeF ?? ((this.time + (w.rid?.length ?? 0) * 0.7) % 5.4 < 3.8 ? 1 : 0)); } // 155차 쭈그려 앉아 졸기 (남은 내 화면 시계로 꾸벅)
-    else if (!w.act && w.still) { const sa: Anim = (w.still === 'lotus' || w.still === 'doze') && cs.counts.lotus ? 'lotus' : w.still === 'ledge' && cs.counts.ledge ? 'ledge' : 'sit'; /* 155차: 조는 그림이 없는 차림이면 가부좌로 */ if (w.still === 'lie' || !cs.counts[sa]) { anim = w.still === 'lie' ? 'fall' : 'idle'; i = w.still === 'lie' ? (cs.counts.fall ?? 1) - 1 : 0; } else { anim = sa; i = 0; } }
+    else if (!w.act && w.still) { const sa: Anim = (w.still === 'lotus' || w.still === 'doze') && cs.counts.lotus ? 'lotus' : w.still === 'ledge' && cs.counts.ledge ? 'ledge' : 'sit'; /* 155차: 조는 그림이 없는 차림이면 가부좌로 */ if (w.still === 'lie' || !cs.counts[sa]) { anim = w.still === 'lie' ? 'fall' : 'idle'; i = w.still === 'lie' ? (cs.counts.fall ?? 1) - 1 : 0; } else { anim = sa; i = w.ashSit && (cs.counts.sit ?? 0) > 1 ? ((this.time + w.home[1]) % 2.8 < 1.5 ? 0 : 1) : 0; } } // 261차 주저앉은 아쉬갈은 어깨로 숨을 몰아쉰다
     if (anim === 'walk') i %= cs.counts.walk ?? 8;
     if (w.art && anim === 'idle' && (w.dir === 'sw' || w.dir === 'se') && this.poseArt(w, cs, w.art)) return;
     if (anim === 'punch' && w.act?.alt) {
@@ -25119,6 +25227,7 @@ export class WorldScene {
       const pool = b ? (X259[lang()].sitIdle as Record<string, string[]>)[b.mdef!.key] : undefined;
       if (b && pool?.length && !this.dead) this.bubble(b, pool[Math.floor(Math.random() * pool.length)], false, true);
     }
+    if (this.zone.hell?.floor === 1 || this.ashSitW) this.updateAshSit(dt); // 261차 아쉬갈: 싸우는 말 · 쓰러지면 주저앉는다
     if (this.fbHold > 0 && this.time > this.fbHold && !this.srvMobs) { this.fbHold = -1; this.spawnFieldBosses(); } // 4-5b: 서버 방 소식이 늦다 — 기다리던 필드 보스는 내 기기가
     this.tickSkills(dt); // 201차 보스 기술의 효과 · 타는 땅
     if (this.netRole !== 'guest' && (this.fbWarns.length || this.walkers.some((w) => w.fb || (w.mdef?.boss && BOSS_SK[w.mdef.key])))) this.updateFieldBosses(dt);

@@ -51,6 +51,10 @@ def rmat(region, rough=.7, spec=.25, metal=0.0, albedo=.8, tag=''):
     m['rid'] = REG[region]
     m['tag'] = tag
     m.diffuse_color = id_color(REG[region])
+    if tag == 'emit':   # 261차 스스로 빛나는 것(용암 · 핏빛 눈): 그늘에서도 어두워지지 않는다 — 음영 단계가 밝은 쪽(12~14)으로 올라간다
+        for k in ('Emission Color', 'Emission'):
+            if k in b.inputs: b.inputs[k].default_value = (1, 1, 1, 1); break
+        if 'Emission Strength' in b.inputs: b.inputs['Emission Strength'].default_value = .22
     _rm[key] = m
     return m
 

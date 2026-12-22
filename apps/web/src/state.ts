@@ -51,7 +51,7 @@ export interface Save {
   /** 158차 떨어져 다친 몸: 최대 체력에서 잠기는 몫 (병원에서 치료하면 0) */
   inj?: number;
   /** 217차 육격: 이 몸의 격 (현실에서만 힘을 쓴다 · 새 몸은 1) · 경험치 · 오늘(현실 날) 갈래마다 받은 육격 경험치 */
-  body?: { lv: number; exp: number; day?: string; got?: Partial<Record<'fight' | 'labor' | 'gym' | 'give' | 'home' | 'run' | 'train', number>>; /** 253차: day는 윤회력 날('g' + 날 번호) · 단련(운동 · 달리기)은 train 하나로 */ /** 238차 타고난 힘 · 민첩 · 생명력 (1~12) + 찍은 것 */ st?: { str: number; agi: number; vit: number }; /** 238차 찍은 몸의 포인트 */ sp?: number; /** 238차 신앙의 몫 (서울 물가 바트 — 12에 250만) */ fx?: number; /** 238차 옮김 표시 */ b238?: 1 };
+  body?: { lv: number; exp: number; day?: string; got?: Partial<Record<'fight' | 'labor' | 'gym' | 'give' | 'home' | 'run' | 'train', number>>; /** 261차 그날 낸 기부 값의 수 (기부의 육격이 줄어든다) */ giveN?: number; /** 253차: day는 윤회력 날('g' + 날 번호) · 단련(운동 · 달리기)은 train 하나로 */ /** 238차 타고난 힘 · 민첩 · 생명력 (1~12) + 찍은 것 */ st?: { str: number; agi: number; vit: number }; /** 238차 찍은 몸의 포인트 */ sp?: number; /** 238차 신앙의 몫 (서울 물가 바트 — 12에 250만) */ fx?: number; /** 238차 옮김 표시 */ b238?: 1 };
   /** 238차 감기 · 더위먹음 · 과로 (나으면 스탯이 돌아온다) */
   sick238?: { k: 'cold' | 'heat' | 'over'; at: number; until: number };
   /** 238차: 해고된 일자리 (그 가게에 가서 사장에게 사정하면 주사위로 다시 받아 준다 · 윤회력 36일이 지나면 잊는다) · 마지막으로 사정한 때 */

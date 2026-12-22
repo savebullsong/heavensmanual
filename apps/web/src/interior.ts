@@ -4900,11 +4900,10 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       break;
     }
     case 'benchpress': {
-      // 벤치 프레스: 패드 벤치 · 받침대 · 원판 낀 바벨
+      // 벤치 프레스: 패드 벤치 · 받침대 (261차: 바벨은 걸어 두지 않는다 — 단련하는 몸이 누워서 들고 있다 · 바닥엔 원판 두 장을 기대 놓았다)
       B3(i + 0.3, j + 0.35, i1 - 0.3, j1 - 0.35, 0, 8, '#4a4a4e'); box(i + 0.3, j + 0.35, i1 - 0.3, j1 - 0.35, 8, 11, '#c83a2a', '#a82a1e', '#8a2216');
-      for (const y of [j + 0.12, j1 - 0.18]) B3(i + 0.4, y, i + 0.46, y + 0.06, 0, h, '#9a9ea4');
-      poly([P(i + 0.43, j - 0.1, h), P(i + 0.43, j1 + 0.1, h), P(i + 0.43, j1 + 0.1, h - 2), P(i + 0.43, j - 0.1, h - 2)], '#c8ccd2');
-      for (const y of [j - 0.05, j1 + 0.05]) { const [cx, cy] = P(i + 0.43, y, h - 1); g.fillStyle = '#1e1e22'; g.beginPath(); g.ellipse(cx, cy, 3, 7, 0, 0, Math.PI * 2); g.fill(); }
+      for (const y of [j + 0.12, j1 - 0.18]) { B3(i + 0.4, y, i + 0.46, y + 0.06, 0, h, '#9a9ea4'); const [hx, hy] = P(i + 0.43, y + 0.03, h - 3); g.fillStyle = '#5a5e64'; g.fillRect(Math.round(hx) - 2, Math.round(hy), 4, 2); } // 걸쇠
+      for (const [x, y] of [[i + 0.12, j + 0.2], [i + 0.12, j1 - 0.22]] as const) { const [cx, cy] = P(x, y, 3.5); g.fillStyle = '#1e1e22'; g.beginPath(); g.ellipse(cx, cy, 2.2, 4.2, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#3a3a40'; g.fillRect(Math.round(cx) - 1, Math.round(cy) - 1, 1, 2); }
       break;
     }
     case 'squatrack': {

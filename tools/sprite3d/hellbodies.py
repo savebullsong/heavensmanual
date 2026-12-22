@@ -93,215 +93,237 @@ def ashwraith(self, g):
         blob(P, c, (rr * s, rr * .6 * s, rr * s), cloth if k % 4 else ember, None, segs=5, rings=3)
     ob = finish(P); bind(ob, self.arm, lambda co: {'spine': 1.0}); self.add(g, ob)
 
-# ───────── 아쉬갈 (1층 층주): 숯이 된 바위 거인. 갈라진 몸 틈으로 용암이 흐르고, 말린 숫양 뿔, 쇠사슬을 감은 가슴, 바위 어깨받이 ─────────
+def _cone(P, base, d, L, r, m, segs=6):
+    """가시 · 뿔 · 이빨 · 손톱: 밑동이 굵고 끝이 뾰족한 원뿔 (d 방향으로 L만큼)"""
+    d = d.normalized()
+    limb(P, base, base + d * L, [(0, r, r), (.5, r * .58, r * .58), (1, r * .05, r * .05)], m, None, segs=segs)
+
+def _curve(P, pts, r0, r1, m, segs=8):
+    """점 여럿을 잇는 휜 원뿔 (뿔 · 갈고리 손톱)"""
+    n = len(pts) - 1
+    for k in range(n):
+        a, b = r0 + (r1 - r0) * k / n, r0 + (r1 - r0) * (k + 1) / n
+        limb(P, pts[k], pts[k + 1], [(0, a, a), (1, b, b)], m, None, segs=segs)
+
+def _bez(p0, p1, p2, n):
+    return [p0 * (1 - t) ** 2 + p1 * 2 * t * (1 - t) + p2 * t * t for t in (k / n for k in range(n + 1))]
+
+def _perp(a):
+    u = a.cross(Vector((0, 1, 0)))
+    if u.length < 1e-4: u = a.cross(Vector((1, 0, 0)))
+    u = u.normalized(); return u, a.cross(u).normalized()
+
+# ───────── 아쉬갈 (1층 층주): 261차 리모델 (사용자 첨부 그림) — 숯보다 검은 가시 거인 ─────────
 def ashgal(self, g):
+    """261차: 검은 가시 거인. 숯보다 검은 몸 · 어깨 · 등 · 팔꿈치 · 무릎에 돋은 가시 · 앞으로 휘어 솟은 굵은 뿔 둘 ·
+    주황으로 타는 성난 눈과 귀밑까지 벌어진 입(안에서 용암이 끓는다) · 팔뚝부터 손톱 끝까지 녹은 용암 (식은 검은 딱지 사이로 빛이 샌다).
+    (259차의 무쇠 갑옷 · 등의 성문 조각 · 재 망토 · 불타는 방망이는 모두 벗었다 — 맨손의 갈고리 손톱으로 싸운다)"""
     s, V = self.s, self.V
-    rock = rmat('skin', .9, .08); lava = rmat('crest', .25, .85); dark = rmat('dark', .9, .05)
-    horn = rmat('wood', .6, .25); chain = rmat('metal', .4, .55, .6); cloth = rmat('top', .9, .08)
-    rnd = random.Random(23)
+    hide = rmat('skin', .82, .14); crust = rmat('dark', .92, .04); lava = rmat('crest', .22, .9, tag='emit')
+    horn = rmat('wood', .5, .3); tooth = rmat('bandage', .55, .3)
+    rnd = random.Random(261)
     def bulk(rings):
         out = []
         for c, u, v, rs, rf in rings:
             z = c.z / s
-            k = 1.42 if 1.18 < z < 1.44 else 1.2 if z > 1.0 else 1.1
-            out.append((c + Vector((0, -.02 * s if z > 1.2 else 0, 0)), u, v, rs * k + .02, rf * k * 1.1 + .02))
+            k = 1.52 if 1.18 < z < 1.44 else 1.26 if z > 1.0 else 1.12
+            out.append((c + Vector((0, -.025 * s if z > 1.2 else 0, 0)), u, v, rs * k + .02, rf * k * 1.12 + .02))
         return out
-    self.torso(g, rock, cloth, hem=.98, extra=bulk)
-    self.arms(g, None); self.hands(g); self.legs(g, rock, dark, foot=1.25)
-    P = Part(g + '.armor')
-    # 바위 어깨받이와 가슴 바위판
-    for sx in (1, -1):
-        blob(P, V(sx * .27, .0, 1.42), (.13 * s, .12 * s, .09 * s), dark, None, segs=12, rings=8)
-        blob(P, V(sx * .3, -.02, 1.46), (.08 * s, .07 * s, .05 * s), rock, None, segs=10, rings=6)
-    blob(P, V(0, -.14, 1.3), (.2 * s, .06 * s, .12 * s), rock, None, segs=12, rings=8)
-    # 가슴을 엇갈려 감은 쇠사슬
-    for (a0, a1) in (((-.25, 1.44), (.2, 1.0)), ((.25, 1.44), (-.2, 1.0))):
-        for n in range(11):
-            t = n / 10
-            x = a0[0] + (a1[0] - a0[0]) * t; z = a0[1] + (a1[1] - a0[1]) * t
-            blob(P, V(x, -.2 + abs(x) * .25, z), (.022 * s, .012 * s, .03 * s), chain, None, segs=6, rings=4)
-    # 허리: 사슬 띠 + 해진 가죽 앞자락
-    limb(P, V(0, 0, 1.0), V(0, 0, .94), [(0, .2 * s, .17 * s), (1, .2 * s, .17 * s)], chain, None, segs=16)
-    limb(P, V(0, -.17, .96), V(0, -.19, .62), [(0, .1, .02), (1, .085, .014)], cloth, None, segs=5)
-    limb(P, V(0, .17, .96), V(0, .19, .66), [(0, .1, .02), (1, .085, .014)], cloth, None, segs=5)
-    # 용암 틈: 몸 앞뒤로 갈라진 빛나는 금
-    for k in range(26):
-        c, a, z = _surf(V, s, rnd, .98, 1.42, .2)
-        d = Vector((rnd.uniform(-.05, .05), 0, rnd.uniform(-.08, -.03)))
-        limb(P, c, c + d * s, [(0, .008, .008), (1, .005, .005)], lava, None, segs=4)
-    ob = finish(P); bind(ob, self.arm, _spine_w(s)); self.add(g, ob)
-    for k in 'LR':   # 팔·다리의 용암 금
-        for bn in (f'upper_arm.{k}', f'forearm.{k}', f'thigh.{k}', f'shin.{k}'):
-            a, b = self.bones[bn][0], self.bones[bn][1]
-            P = Part(f'{g}.crack.{bn}')
-            for n in range(3):
-                t = .2 + n * .25
-                c = a + (b - a) * t + Vector((rnd.uniform(-.03, .03), -.045, 0))
-                limb(P, c, c + (b - a) * .12, [(0, .007, .007), (1, .004, .004)], lava, None, segs=4)
-            ob = finish(P); bind(ob, self.arm, rigid(bn)); self.add(g, ob)
-    # 머리: 어깨 사이에 파묻힌 작은 머리, 툭 튀어나온 눈두덩, 빛나는 눈 틈, 용암이 끓는 입, 크게 말린 숫양 뿔 둘
-    hc = V(0, -.04, 1.56)
-    P = Part(g + '.head')
-    blob(P, hc, (.095 * s, .1 * s, .1 * s), rock, None, segs=14, rings=10)
-    blob(P, hc + Vector((0, -.07 * s, .035 * s)), (.09 * s, .04 * s, .025 * s), dark, None, segs=10, rings=6)   # 눈두덩
-    for sx in (1, -1):
-        limb(P, hc + Vector((sx * .02 * s, -.095 * s, .012 * s)), hc + Vector((sx * .06 * s, -.088 * s, .02 * s)), [(0, .009, .007), (1, .007, .005)], lava, None, segs=4)
-    blob(P, hc + Vector((0, -.09 * s, -.045 * s)), (.05 * s, .02 * s, .022 * s), dark, None, segs=10, rings=6)
-    blob(P, hc + Vector((0, -.098 * s, -.045 * s)), (.035 * s, .01 * s, .012 * s), lava, None, segs=8, rings=5)
-    for sx in (1, -1):   # 숫양 뿔: 옆머리에서 뒤로 돌아 앞으로 말린다
-        pts = []
-        for n in range(13):
-            a = n / 12 * math.pi * 1.55
-            r = (.15 - n * .006) * s
-            pts.append(hc + Vector((sx * (.09 * s + math.sin(a) * .1 * s), (.0 + math.cos(a) * -r + r) * .9 - .02 * s, .07 * s + math.sin(a * .9) * r * .9)))
-        for n in range(12):
-            w0 = (.055 - n * .004) * s
-            limb(P, pts[n], pts[n + 1], [(0, w0, w0), (1, w0 * .93, w0 * .93)], horn, None, segs=7)
-    for k in range(7):   # 정수리의 불씨 갈기
-        c = hc + Vector(((k - 3) * .018 * s, .03 * s, .095 * s))
-        limb(P, c, c + Vector((0, .03 * s, (.05 + (k % 3) * .025) * s)), [(0, .012, .012), (1, .002, .002)], lava, None, segs=4)
-    ob = finish(P); bind(ob, self.arm, lambda co: {'head': smooth(co.z, 1.44 * s, 1.5 * s), 'spine': 1 - smooth(co.z, 1.44 * s, 1.5 * s)}); self.add(g, ob)
-    # 54차 전용 몸 손질 — 환생 앞 마지막 관문다운 거인: 가슴의 녹은 심장 · 등에 사슬로 멘 불탄 성문 조각 · 어깨에서 늘어진 재 망토 · 불씨 왕관 · 바위 주먹
-    P = Part(g + '.boss54')
-    core = V(0, -.17, 1.27)
-    blob(P, core, (.07 * s, .035 * s, .075 * s), lava, None, segs=12, rings=8)          # 녹은 심장
-    blob(P, core + Vector((0, -.012 * s, 0)), (.045 * s, .03 * s, .05 * s), rmat('eye', .2, .9), None, segs=10, rings=6)
-    for k in range(8):                                                                    # 심장에서 뻗는 금
-        a = k / 8 * math.pi * 2
-        limb(P, core + Vector((math.cos(a) * .06 * s, -.01 * s, math.sin(a) * .06 * s)), core + Vector((math.cos(a) * .16 * s, .02 * s, math.sin(a) * .15 * s)), [(0, .012, .012), (1, .004, .004)], lava, None, segs=4)
-    # 등의 성문 조각: 두꺼운 쇠판 · 리벳 · 그을린 나무 띠 · 어깨에 건 사슬
-    gate = V(0, .2, 1.18)
-    limb(P, gate + Vector((0, 0, -.22 * s)), gate + Vector((0, 0, .22 * s)), [(0, .24 * s, .035 * s), (1, .22 * s, .035 * s)], dark, None, segs=4)
-    for zz in (-.15, 0, .15):
-        limb(P, gate + Vector((-.24 * s, .02 * s, zz * s)), gate + Vector((.24 * s, .02 * s, zz * s)), [(0, .025 * s, .02 * s), (1, .025 * s, .02 * s)], horn, None, segs=4)
-        for sx in (-.18, -.06, .06, .18): blob(P, gate + Vector((sx * s, .045 * s, zz * s)), (.016 * s, .012 * s, .016 * s), chain, None, segs=6, rings=4)
-    for sx in (1, -1):
-        for n in range(8):
-            t = n / 7
-            blob(P, V(sx * (.2 - t * .05), .05 + t * .12, 1.44 - t * .12), (.02 * s, .014 * s, .026 * s), chain, None, segs=6, rings=4)
-    # 재 망토: 어깨 뒤에서 무릎까지 해진 자락 다섯
-    for k in range(5):
-        x0 = (k - 2) * .11
-        limb(P, V(x0, .14, 1.42), V(x0 * 1.3, .24 + (k % 2) * .03, .62 + (k % 3) * .06), [(0, .06 * s, .012 * s), (.7, .055 * s, .01 * s), (1, .02 * s, .006 * s)], cloth, None, segs=5)
-    # 불씨 왕관: 뿔 사이로 솟은 가시 다섯
-    for k in range(5):
-        a = (k - 2) * .38
-        c = hc + Vector((math.sin(a) * .07 * s, .01 * s, .1 * s))
-        limb(P, c, c + Vector((math.sin(a) * .05 * s, .0, (.12 - abs(k - 2) * .025) * s)), [(0, .02 * s, .02 * s), (1, .003, .003)], lava, None, segs=5)
-    ob = finish(P); bind(ob, self.arm, lambda co: {'head': smooth(co.z, 1.5 * s, 1.56 * s), 'spine': 1 - smooth(co.z, 1.5 * s, 1.56 * s)}); self.add(g, ob)
-    for k in 'LR':                                                                         # 바위 주먹
-        P = Part(f'{g}.fist.{k}')
-        wr, hd = self.bones[f'forearm.{k}'][1], self.bones[f'hand.{k}'][1]
+    self.torso(g, hide, hide, hem=0, extra=bulk)
+    self.arms(g, None)
+    self.legs(g, hide, crust, foot=1.35)
+    sw = _spine_w(s)
+    # 몸통: 가슴 · 배를 가로지르는 용암 금 (앞쪽에 몰려 가늘게 갈라진다) · 등뼈를 따라 솟은 가시 세 줄
+    P = Part(g + '.body')
+    for k in range(16):
+        c, a, z = _surf(V, s, rnd, 1.0, 1.42, .315, front_bias=1)
+        p0 = c
         for n in range(4):
-            blob(P, (wr + hd) / 2 + Vector(((n - 1.5) * .022 * s, -.04 * s, -.01 * s)), (.024 * s, .02 * s, .024 * s), dark, None, segs=8, rings=5)
-        ob = finish(P); bind(ob, self.arm, rigid(f'hand.{k}')); self.add(g, ob)
-
-    # 259차 리모델: 온몸을 무쇠 갑옷으로 — 가슴 · 배를 감싼 두꺼운 판 · 리벳 띠 · 겹친 어깨받이 · 팔뚝 · 정강이 갑 · 눈구멍만 뚫린 투구 (뿔은 투구를 뚫고 나왔다)
-    iron = rmat('metal', .35, .6, .75); rivet = rmat('dark', .5, .4, .5)
-    P = Part(g + '.iron259')
-    blob(P, V(0, -.06, 1.24), (.36 * s, .3 * s, .3 * s), iron, None, segs=22, rings=14)            # 몸통 판
-    for z in (1.02, 1.14, 1.26, 1.38):
-        limb(P, V(-.34, -.06 - .02, z), V(.34, -.06 - .02, z), [(0, .02 * s, .02 * s), (1, .02 * s, .02 * s)], rivet, None, segs=6)   # 판 이음 띠
-        for x in (-.24, -.08, .08, .24): blob(P, V(x, -.33 + abs(x) * .3, z), (.014 * s, .01 * s, .014 * s), rivet, None, segs=6, rings=4)
-    for sx in (1, -1):
-        for n in range(3):   # 겹친 어깨받이
-            blob(P, V(sx * (.3 + n * .02), .0, 1.5 - n * .06), ((.16 - n * .02) * s, (.15 - n * .02) * s, .07 * s), iron, None, segs=14, rings=8)
-    blob(P, V(0, -.04, 1.62), (.13 * s, .13 * s, .12 * s), iron, None, segs=16, rings=10)             # 투구
-    limb(P, V(-.08, -.16, 1.63), V(.08, -.16, 1.63), [(0, .012, .008), (1, .012, .008)], lava, None, segs=6)   # 눈구멍 틈의 불빛
-    ob = finish(P); bind(ob, self.arm, lambda co: {'head': smooth(co.z, 1.54 * s, 1.6 * s), 'spine': 1 - smooth(co.z, 1.54 * s, 1.6 * s)}); self.add(g, ob)
-    for k in 'LR':   # 팔뚝 · 정강이 갑
-        P = Part(f'{g}.iron259.arm.{k}')
-        el, wr = self.bones[f'forearm.{k}'][0], self.bones[f'forearm.{k}'][1]
-        limb(P, el + (wr - el) * .1, wr, [(0, .075 * s, .075 * s), (1, .07 * s, .07 * s)], iron, None, segs=12)
-        ob = finish(P); bind(ob, self.arm, rigid(f'forearm.{k}')); self.add(g, ob)
-        P = Part(f'{g}.iron259.leg.{k}')
-        kn, an = self.bones[f'shin.{k}'][0], self.bones[f'shin.{k}'][1]
-        limb(P, kn, an, [(0, .085 * s, .085 * s), (1, .07 * s, .07 * s)], iron, None, segs=12)
-        blob(P, kn, (.08 * s, .07 * s, .07 * s), iron, None, segs=10, rings=6)
-        ob = finish(P); bind(ob, self.arm, rigid(f'shin.{k}')); self.add(g, ob)
-
-# ───────── 구르마 (2층 층주): 259차 — 배가 터지도록 먹고 길목에 주저앉은 늪의 포식자 (예전: 굶주린 프렛의 왕) ─────────
-def gurma(self, g):
-    """259차 리모델: 배가 터지도록 먹고 1층으로 가는 길목에 주저앉은 늪의 포식자.
-    산 같은 배가 무릎 사이로 땅에 퍼지고, 통나무 같은 두 팔, 어깨에 파묻힌 넓적한 머리, 귀밑까지 찢어진 입에서 늪물 침이 늘어진다.
-    등 · 어깨 · 머리엔 늪 이끼와 물풀 · 배에 붙은 진흙 딱지 (예전: 바늘 목 · 막대 팔다리의 굶주린 프렛 왕)"""
-    s, V = self.s, self.V
-    flesh = rmat('skin', .55, .3); moss = rmat('top', .85, .1); dark = rmat('dark', .85, .08); glow = rmat('crest', .3, .7); mud = rmat('bottom', .95, .05)
-    def fat(rings):
-        return [(c, u, v, rs * 1.32 + .02, rf * 1.42 + .02) for c, u, v, rs, rf in rings]
-    self.torso(g, flesh, flesh, hem=0, extra=fat)
-    self.arms(g, None); self.hands(g); self.legs(g, flesh, flesh, foot=1.25)
-    # 통나무 같은 팔: 위팔 · 아래팔에 살덩이를 덧대고 (어깨는 둥근 혹) · 주먹은 바위처럼
-    for k in 'LR':
-        P = Part(f'{g}.bulk.{k}')
+            d = Vector((rnd.uniform(-.06, .06), 0, rnd.uniform(-.07, .03))) * s
+            w0 = (.016 - n * .003) * s
+            limb(P, p0, p0 + d, [(0, w0, w0), (1, w0 * .75, w0 * .75)], lava, None, segs=5)
+            p0 = p0 + d
+    for n in range(7):   # 등뼈 가시: 목덜미에서 허리까지, 위가 크다
+        z = 1.5 - n * .075; L = (.2 - n * .018) * s
+        _cone(P, V(0, .19 + n * .006, z), Vector((0, .75, .55)), L, .045 * s, crust, segs=7)
+        for sx in (1, -1):
+            _cone(P, V(sx * .11, .17 + n * .005, z - .03), Vector((sx * .35, .7, .45)), L * .62, .03 * s, crust, segs=6)
+    ob = finish(P); bind(ob, self.arm, sw); self.add(g, ob)
+    # 팔: 바위 같은 어깨 · 굵은 위팔 · 팔꿈치 가시 · 팔뚝부터 녹아 흐르는 용암 (위쪽일수록 검은 딱지가 덮였다)
+    for k, sx in (('L', 1), ('R', -1)):
         sh, el = self.bones[f'upper_arm.{k}'][0], self.bones[f'upper_arm.{k}'][1]
-        wr = self.bones[f'forearm.{k}'][1]
-        limb(P, sh, el, [(0, .15 * s, .15 * s), (.5, .14 * s, .15 * s), (1, .115 * s, .12 * s)], flesh, None, segs=14)
-        limb(P, el, wr, [(0, .12 * s, .12 * s), (.4, .13 * s, .135 * s), (1, .095 * s, .09 * s)], flesh, None, segs=14)
-        blob(P, sh, (.17 * s, .16 * s, .16 * s), flesh, None, segs=14, rings=9)
-        for n in range(5):   # 팔뚝의 이끼 얼룩
-            t = .2 + n * .15
-            c = sh + (el - sh) * t if n < 3 else el + (wr - el) * (t - .45)
-            blob(P, c + Vector((0, .05 * s, .04 * s)), (.035 * s, .02 * s, .03 * s), moss, None, segs=8, rings=5)
+        wr, hd = self.bones[f'forearm.{k}'][1], self.bones[f'hand.{k}'][1]
+        P = Part(f'{g}.arm261.{k}')
+        blob(P, sh + Vector((sx * .015 * s, 0, .03 * s)), (.16 * s, .15 * s, .14 * s), hide, None, segs=14, rings=9)
+        limb(P, sh, el, [(0, .13 * s, .13 * s), (.45, .125 * s, .13 * s), (1, .095 * s, .1 * s)], hide, None, segs=14)
+        blob(P, el, (.1 * s, .1 * s, .1 * s), hide, None, segs=12, rings=8)
+        limb(P, el + (wr - el) * .08, wr, [(0, .1 * s, .1 * s), (.55, .118 * s, .122 * s), (1, .105 * s, .105 * s)], lava, None, segs=14)
+        a = (wr - el).normalized(); u, v = _perp(a)
+        for n in range(16):   # 식은 딱지
+            t = rnd.random() ** 1.7 * .85 + .05
+            ang = rnd.uniform(0, math.tau)
+            rad = (.1 + .018 * math.sin(t * math.pi)) * s
+            c = el + (wr - el) * t + (u * math.cos(ang) + v * math.sin(ang)) * rad * .92
+            rr = rnd.uniform(.026, .04) * s * (1.2 - t * .5)
+            blob(P, c, (rr, rr, rr * 1.2), crust, None, segs=7, rings=5)
+        for n in range(4):   # 어깨의 가시 무더기
+            base = sh + Vector((sx * (.03 + n * .035) * s, (n - 1.5) * .04 * s, .11 * s - n * .012 * s))
+            _cone(P, base, Vector((sx * (.25 + n * .2), .15 * (n - 1.5), 1)), (.24 - n * .03) * s, .05 * s, crust, segs=7)
+        _cone(P, el + Vector((sx * .03 * s, .06 * s, 0)), Vector((sx * .3, 1, .25)), .17 * s, .045 * s, crust, segs=7)   # 팔꿈치 가시
+        for n in range(3):   # 팔뚝 바깥 날의 작은 가시 (용암 위의 검은 이빨)
+            t = .3 + n * .2
+            _cone(P, el + (wr - el) * t + Vector((sx * .09 * s, .04 * s, 0)), Vector((sx, .5, .3)), .07 * s, .025 * s, crust, segs=5)
         ob = finish(P); bind(ob, self.arm, autow(self.bones, ['spine', f'upper_arm.{k}', f'forearm.{k}'], power=5)); self.add(g, ob)
-        P = Part(f'{g}.fist.{k}')
-        hd = self.bones[f'hand.{k}'][1]
-        blob(P, (wr + hd) / 2 + Vector((0, -.01 * s, -.02 * s)), (.11 * s, .1 * s, .1 * s), flesh, None, segs=12, rings=8)
-        for f in range(4):   # 굵고 짧은 손가락 · 검은 손톱
-            c = hd + Vector(((f - 1.5) * .03 * s, -.03 * s, -.03 * s))
-            limb(P, c, c + Vector(((f - 1.5) * .012, -.035, -.06)), [(0, .022 * s, .022 * s), (1, .016 * s, .016 * s)], flesh, None, segs=6)
-            blob(P, c + Vector(((f - 1.5) * .012, -.04, -.075)), (.012 * s, .01 * s, .014 * s), dark, None, segs=6, rings=4)
+        # 손: 녹은 손바닥 · 마디마다 검은 딱지 · 길게 휜 용암 손톱 넷과 엄지
+        P = Part(f'{g}.claw.{k}')
+        c = (wr + hd) / 2
+        blob(P, c + Vector((0, -.012 * s, -.01 * s)), (.075 * s, .088 * s, .085 * s), lava, None, segs=12, rings=8)
+        for n in range(3): blob(P, c + Vector((sx * .055 * s, (n - 1) * .04 * s, .0)), (.022 * s, .025 * s, .025 * s), crust, None, segs=6, rings=4)
+        for f in range(4):
+            fy = (f - 1.5) * .036 * s
+            b0 = hd + Vector((sx * .01 * s, fy - .015 * s, -.01 * s))
+            pts = _bez(b0, b0 + Vector((0, -.03 * s + fy * .3, -.1 * s)), b0 + Vector((0, -.13 * s + fy * .4, -.12 * s)), 4)
+            _curve(P, pts, .024 * s, .004 * s, lava, segs=6)
+            blob(P, b0 + Vector((0, -.012 * s, -.045 * s)), (.022 * s, .022 * s, .02 * s), crust, None, segs=6, rings=4)   # 마디 딱지
+        tb = c + Vector((-sx * .05 * s, -.05 * s, -.02 * s))
+        _curve(P, _bez(tb, tb + Vector((-sx * .04 * s, -.05 * s, -.03 * s)), tb + Vector((-sx * .02 * s, -.12 * s, -.05 * s)), 3), .022 * s, .004 * s, lava, segs=6)
         ob = finish(P); bind(ob, self.arm, rigid(f'hand.{k}')); self.add(g, ob)
-    P = Part(g + '.belly')
-    # 산 같은 배: 가슴 밑에서 부풀어 무릎 사이로 땅까지 쏟아진다 (튼살 · 진흙 딱지 · 배꼽)
-    bc = V(0, -.2, .9)
-    blob(P, bc + Vector((0, .02 * s, .2 * s)), (.3 * s, .27 * s, .24 * s), flesh, None, segs=24, rings=16)
-    blob(P, bc, (.39 * s, .36 * s, .31 * s), flesh, None, segs=28, rings=18)
-    blob(P, bc + Vector((0, -.08 * s, -.22 * s)), (.37 * s, .34 * s, .2 * s), flesh, None, segs=28, rings=16)   # 앞으로 쏟아진 아랫배
-    blob(P, bc + Vector((0, -.36 * s, -.02 * s)), (.03 * s, .012 * s, .034 * s), dark, None, segs=8, rings=5)   # 배꼽
-    rnd = random.Random(59)
-    for k in range(22):   # 튼살 · 핏줄
-        a = rnd.uniform(-math.pi * .95, -math.pi * .05); z0 = rnd.uniform(-.2, .2)
-        p0 = bc + Vector((math.cos(a) * .392 * s, math.sin(a) * .362 * s, z0 * s))
-        p1 = bc + Vector((math.cos(a + .1) * .388 * s, math.sin(a + .1) * .36 * s, (z0 - .1) * s))
-        limb(P, p0, p1, [(0, .008, .008), (1, .005, .005)], dark if k % 4 == 0 else flesh, None, segs=4)
-    for k in range(9):   # 배에 말라붙은 진흙 딱지
-        a = rnd.uniform(-math.pi * .9, -math.pi * .1); z0 = rnd.uniform(-.28, .1)
-        blob(P, bc + Vector((math.cos(a) * .385 * s, math.sin(a) * .355 * s, z0 * s)), (.05 * s, .02 * s, .04 * s), mud, None, segs=8, rings=5)
-    ob = finish(P); bind(ob, self.arm, _spine_w(s)); self.add(g, ob)
-    for k in 'LR':   # 굵은 허벅지 · 정강이 (막대 같던 다리)
-        P = Part(f'{g}.leg259.{k}')
+    # 다리: 굵은 허벅지 · 무릎 가시 · 종아리 뒤 가시 · 발톱
+    for k, sx in (('L', 1), ('R', -1)):
         hp_, kn = self.bones[f'thigh.{k}'][0], self.bones[f'thigh.{k}'][1]
         an = self.bones[f'shin.{k}'][1]
-        limb(P, hp_, kn, [(0, .17 * s, .17 * s), (.6, .15 * s, .15 * s), (1, .12 * s, .12 * s)], flesh, None, segs=14)
-        limb(P, kn, an, [(0, .12 * s, .12 * s), (.5, .115 * s, .115 * s), (1, .09 * s, .09 * s)], flesh, None, segs=14)
-        blob(P, kn, (.12 * s, .12 * s, .12 * s), flesh, None, segs=12, rings=8)
+        P = Part(f'{g}.leg261.{k}')
+        limb(P, hp_, kn, [(0, .14 * s, .14 * s), (.6, .125 * s, .125 * s), (1, .1 * s, .1 * s)], hide, None, segs=14)
+        limb(P, kn, an, [(0, .1 * s, .1 * s), (.4, .105 * s, .11 * s), (1, .075 * s, .075 * s)], hide, None, segs=12)
+        _cone(P, kn + Vector((0, -.07 * s, .02 * s)), Vector((sx * .2, -1, .45)), .13 * s, .045 * s, crust, segs=6)
+        for n in range(2): _cone(P, kn + (an - kn) * (.3 + n * .3) + Vector((0, .08 * s, 0)), Vector((sx * .2, 1, .2)), .09 * s, .03 * s, crust, segs=5)
+        for n in range(2):   # 숨은 용암 금
+            t = .25 + n * .35
+            p = hp_ + (kn - hp_) * t + Vector((sx * .1 * s, -.06 * s, 0))
+            limb(P, p, p + Vector((0, 0, -.07 * s)), [(0, .008 * s, .008 * s), (1, .005 * s, .005 * s)], lava, None, segs=4)
         ob = finish(P); bind(ob, self.arm, autow(self.bones, ['hips', f'thigh.{k}', f'shin.{k}'], power=5)); self.add(g, ob)
-    # 넓적한 머리: 어깨 사이에 파묻혔다 — 툭 불거진 두 눈 · 귀밑까지 찢어진 입 · 늘어진 늪 침
-    hc = V(0, -.06, 1.5)
+        P = Part(f'{g}.toe.{k}')
+        c = Vector((an.x, -.035 * s, .045 * s))
+        for t in range(3):
+            b0 = c + Vector(((t - 1) * .035 * s, -.12 * s, .01 * s))
+            _cone(P, b0, Vector(((t - 1) * .2, -1, -.35)), .07 * s, .02 * s, crust, segs=5)
+        ob = finish(P); bind(ob, self.arm, rigid(f'foot.{k}')); self.add(g, ob)
+    # 머리: 어깨 사이로 앞으로 빠진 넓적한 머리 · 무겁게 내려앉은 이마 · 성난 주황 눈 · 귀밑까지 벌어진 입 · 앞으로 휘어 솟은 뿔
+    hc = V(0, -.07, 1.64)
     P = Part(g + '.head')
-    blob(P, hc, (.2 * s, .18 * s, .145 * s), flesh, None, segs=18, rings=12)
-    blob(P, hc + Vector((0, .05 * s, -.06 * s)), (.2 * s, .14 * s, .1 * s), flesh, None, segs=16, rings=10)   # 턱살이 어깨로 이어진다
+    blob(P, hc, (.13 * s, .125 * s, .12 * s), hide, None, segs=16, rings=12)
+    blob(P, hc + Vector((0, -.04 * s, -.075 * s)), (.12 * s, .09 * s, .06 * s), hide, None, segs=14, rings=9)   # 넓은 턱
+    blob(P, hc + Vector((0, -.095 * s, .048 * s)), (.11 * s, .04 * s, .026 * s), crust, None, segs=12, rings=7)  # 이마
+    for sx in (1, -1):   # 눈: 가운데로 모여 치켜 올라간 성난 눈
+        limb(P, hc + Vector((sx * .022 * s, -.128 * s, .012 * s)), hc + Vector((sx * .078 * s, -.112 * s, .036 * s)), [(0, .024 * s, .018 * s), (1, .015 * s, .011 * s)], lava, None, segs=6)
+        _cone(P, hc + Vector((sx * .1 * s, -.02 * s, .0)), Vector((sx, .45, .25)), .06 * s, .025 * s, hide, segs=5)   # 뾰족한 귀
+    m0 = hc + Vector((0, -.135 * s, -.06 * s))
+    blob(P, m0, (.088 * s, .034 * s, .044 * s), lava, None, segs=12, rings=8)   # 입 속 불빛
+    for n in range(8):   # 위 · 아래 이빨 (송곳니가 길다)
+        x = (n - 3.5) * .019 * s
+        fang = n in (1, 6)
+        _cone(P, m0 + Vector((x, -.014 * s, .03 * s)), Vector((0, -.15, -1)), (.04 if fang else .024) * s, (.011 if fang else .008) * s, tooth, segs=5)
+        _cone(P, m0 + Vector((x * .95, -.014 * s, -.03 * s)), Vector((0, -.15, 1)), (.035 if fang else .02) * s, (.01 if fang else .007) * s, tooth, segs=5)
+    for sx in (1, -1):   # 뿔: 옆머리에서 바깥 위로 솟아 끝이 앞으로 휜다
+        r0 = hc + Vector((sx * .08 * s, .01 * s, .07 * s))
+        pts = _bez(r0, r0 + Vector((sx * .24 * s, .07 * s, .15 * s)), r0 + Vector((sx * .22 * s, -.17 * s, .42 * s)), 10)
+        _curve(P, pts, .066 * s, .006 * s, horn, segs=8)
+        for n in (2, 4, 6): blob(P, pts[n], ((.064 - n * .007) * s,) * 3, horn, None, segs=8, rings=5)   # 뿔의 마디
+    for n in range(5):   # 정수리 가시 볏 (뒤로 눕는다)
+        x = (n - 2) * .03 * s
+        _cone(P, hc + Vector((x, .01 * s, .1 * s - abs(n - 2) * .012 * s)), Vector((x * 4 / s, .75, .65)), (.11 - abs(n - 2) * .025) * s, .025 * s, crust, segs=5)
+    ob = finish(P); bind(ob, self.arm, lambda co: {'head': smooth(co.z, 1.47 * s, 1.53 * s), 'spine': 1 - smooth(co.z, 1.47 * s, 1.53 * s)}); self.add(g, ob)
+
+# ───────── 구르마 (2층 층주): 261차 리모델 (사용자 첨부 그림) — 삼키고 또 삼켜 부푼 늪의 녹색 망령 ─────────
+def gurma(self, g):
+    """261차: 늪의 녹색 망령. 머리와 몸이 한 덩이로 둥글게 부풀고(배가 터지도록 삼켰다) 아래로 갈수록 가늘어져 꼬리처럼 땅 위에 뜬다.
+    머리 위 가시 볏 · 붉게 타는 두 눈 · 귀밑까지 찢어져 웃는 입과 톱니 이빨(피가 묻었다) · 몸 밖으로 길게 뻗은 두 팔 · 끝이 붉은 갈고리 손톱 ·
+    입가에서 몸을 타고 흐르는 핏자국 (259차의 다리 · 진흙 딱지 · 물풀은 걷어 냈다 — 다리가 없다)"""
+    s, V = self.s, self.V
+    ecto = rmat('skin', .42, .38); shade = rmat('top', .6, .2); dark = rmat('dark', .85, .05)
+    red = rmat('crest', .3, .7, tag='emit'); tooth = rmat('bandage', .5, .3)
+    rnd = random.Random(2610)
+    # 몸: 아래에서 위로 — 꼬리 끝(뒤로 살짝 휜다) · 가늘던 허리 · 둥근 배 · 머리 꼭대기
+    prof = [(.12, .008, .008, .26), (.2, .025, .025, .23), (.3, .05, .045, .18), (.43, .09, .08, .12), (.58, .16, .14, .06), (.76, .26, .22, .015),
+            (.94, .36, .3, -.01), (1.1, .41, .34, -.02), (1.25, .42, .345, -.025), (1.39, .395, .33, -.02), (1.52, .33, .29, -.01), (1.63, .22, .2, .0), (1.7, .09, .09, .01)]
+    rings = [(V(0, cy, z), Vector((0, -1, 0)), Vector((1, 0, 0)), rx * s, ry * s) for z, rx, ry, cy in prof]
+    P = Part(g + '.body')
+    loft(P, rings, ecto, None, segs=22)
+    for k in range(9):   # 꼬리 끝의 흩어지는 자락 (연기처럼)
+        a = k / 9 * math.tau
+        p0 = V(math.cos(a) * .06, .17 + math.sin(a) * .05, .36)
+        _curve(P, _bez(p0, p0 + Vector((math.cos(a) * .05 * s, .05 * s, -.12 * s)), p0 + Vector((math.cos(a) * .03 * s, .12 * s, -.24 * s)), 3), .03 * s, .003 * s, ecto if k % 3 else shade, segs=5)
+    for k in range(14):   # 몸의 어두운 얼룩 (늪빛)
+        z = rnd.uniform(.72, 1.45); a = rnd.uniform(0, math.tau)
+        rx_, ry_, cy_ = next(((rx, ry, cy) for z_, rx, ry, cy in prof if z_ >= z), (.4, .33, 0))
+        c = V(math.cos(a) * rx_ * .97, cy_ + math.sin(a) * ry_ * .97, z)
+        if math.sin(a) < 0 and z > 1.05: continue
+        blob(P, c, (.05 * s, .04 * s, .06 * s), shade, None, segs=8, rings=5)
+    # 얼굴: 붉은 두 눈 · 귀밑까지 찢어진 웃는 입 · 톱니 이빨 · 흐르는 피
+    fz = 1.28
     for sx in (1, -1):
-        blob(P, hc + Vector((sx * .07 * s, -.1 * s, .07 * s)), (.045 * s, .04 * s, .04 * s), flesh, None, segs=10, rings=7)   # 불거진 눈두덩
-        blob(P, hc + Vector((sx * .07 * s, -.135 * s, .072 * s)), (.022 * s, .012 * s, .02 * s), glow, None, segs=8, rings=5)  # 늪빛 눈
-    limb(P, hc + Vector((-.15 * s, -.11 * s, -.03 * s)), hc + Vector((.15 * s, -.11 * s, -.03 * s)), [(0, .012 * s, .01 * s), (.5, .03 * s, .02 * s), (1, .012 * s, .01 * s)], dark, None, segs=8)   # 찢어진 입
-    for k in range(5):   # 늘어진 침 (늪물)
-        x = (k - 2) * .055 * s
-        limb(P, hc + Vector((x, -.13 * s, -.05 * s)), hc + Vector((x * 1.1, -.17 * s, -(.18 + (k % 3) * .07) * s)), [(0, .01 * s, .01 * s), (.7, .006 * s, .006 * s), (1, .012 * s, .012 * s)], glow, None, segs=5)
-    for k in range(9):   # 머리 위 물풀
-        a = (k - 4) / 4
-        root = hc + Vector((a * .12 * s, .02 * s, .1 * s - abs(a) * .03 * s))
-        limb(P, root, root + Vector((a * .08 * s, .1 * s, -(.12 + (k % 3) * .06) * s)), [(0, .012, .012), (1, .003, .003)], moss, None, segs=4)
-    ob = finish(P); bind(ob, self.arm, lambda co: {'head': smooth(co.z, 1.38 * s, 1.46 * s), 'spine': 1 - smooth(co.z, 1.38 * s, 1.46 * s)}); self.add(g, ob)
-    # 등 · 어깨의 이끼 덩이와 늘어진 물풀
-    P = Part(g + '.moss')
-    for k in range(16):
-        a = rnd.uniform(.15, math.pi - .15); z = rnd.uniform(1.1, 1.45)
-        c = V(math.cos(a) * .26 * (1 if k % 2 else -1), .1 + math.sin(a) * .1, z)
-        blob(P, c, (.05 * s, .035 * s, .04 * s), moss, None, segs=8, rings=5)
-        if k % 3 == 0: limb(P, c, c + Vector((0, .03 * s, -.18 * s)), [(0, .01, .01), (1, .003, .003)], moss, None, segs=4)
-    ob = finish(P); bind(ob, self.arm, _spine_w(s)); self.add(g, ob)
+        blob(P, V(sx * .12, -.3, fz + .17), (.075 * s, .035 * s, .05 * s), shade, None, segs=10, rings=6)      # 눈두덩 그늘
+        blob(P, V(sx * .115, -.318, fz + .15), (.05 * s, .02 * s, .034 * s), red, None, segs=10, rings=6)   # 붉게 타는 눈
+        blob(P, V(sx * .118, -.334, fz + .15), (.018 * s, .008 * s, .02 * s), dark, None, segs=8, rings=5)   # 가늘게 선 눈동자
+        limb(P, V(sx * .05, -.33, fz + .21), V(sx * .19, -.3, fz + .25), [(0, .018 * s, .015 * s), (1, .01 * s, .008 * s)], shade, None, segs=5)   # 찌푸린 눈썹
+    mw = [(-1, .0), (-.75, .03), (-.4, .045), (0, .05), (.4, .045), (.75, .03), (1, .0)]
+    mx = .33
+    for k in range(len(mw) - 1):   # 입: 양끝이 위로 들린 초승달
+        (u0, h0), (u1, h1) = mw[k], mw[k + 1]
+        def mp(u, dz=0):
+            x = u * mx; y = -math.sqrt(max(.0, .42 ** 2 - x * x)) * .8
+            return V(x, y, fz - .02 + abs(u) ** 2 * .1 + dz)
+        limb(P, mp(u0), mp(u1), [(0, max(.016, h0 * 1.5) * s, .03 * s), (1, max(.016, h1 * 1.5) * s, .03 * s)], dark, None, segs=6)
+    for n in range(15):   # 위 · 아래 톱니 이빨
+        u = (n - 7) / 7.6; x = u * mx; y = -math.sqrt(max(.0, .42 ** 2 - x * x)) * .8 - .016
+        top = V(x, y, fz - .02 + abs(u) ** 2 * .1 + .055 - abs(u) * .03)
+        bot = V(x, y, fz - .02 + abs(u) ** 2 * .1 - .055 + abs(u) * .03)
+        L = (.068 - abs(u) * .028) * s
+        _cone(P, top, Vector((0, -.12, -1)), L, .017 * s, tooth, segs=5)
+        _cone(P, bot, Vector((0, -.12, 1)), L * .85, .016 * s, tooth, segs=5)
+        if n % 3 == 1: blob(P, top + Vector((0, -.004 * s, -L * .7)), (.007 * s, .006 * s, .01 * s), red, None, segs=5, rings=3)   # 이빨 끝의 피
+    for n, u in enumerate((-.85, -.45, .1, .5, .9)):   # 입가에서 흘러내린 핏자국
+        x = u * mx; y = -math.sqrt(max(.0, .42 ** 2 - x * x)) * .8
+        z0 = fz - .08 + abs(u) ** 2 * .07; L = (.09 + (n % 3) * .06)
+        pts = []
+        for t in range(5):
+            zz = z0 - L * t / 4
+            rx_, ry_ = next(((rx, ry) for z_, rx, ry, cy in prof if z_ >= zz), (.4, .33))
+            xx = x * (1 + t * .03)
+            pts.append(V(xx, -ry_ * math.sqrt(max(.0, 1 - (xx / rx_) ** 2)) - .03, zz))
+        _curve(P, pts, .015 * s, .012 * s, red, segs=5)
+        blob(P, pts[-1], (.019 * s, .016 * s, .026 * s), red, None, segs=6, rings=4)   # 방울
+    # 가시 볏: 정수리에서 뒤로 눕는 가시 일곱 (가운데가 길다)
+    for n in range(7):
+        a = (n - 3) / 3
+        root = V(a * .12, .02 + abs(a) * .04, 1.67 - abs(a) * .07)
+        _cone(P, root, Vector((a * .5, .5, .85)), (.21 - abs(a) * .08) * s, .05 * s, shade, segs=6)
+    ob = finish(P)
+    bind(ob, self.arm, lambda co: {'spine': smooth(co.z, .78 * s, 1.02 * s), 'hips': 1 - smooth(co.z, .78 * s, 1.02 * s)}); self.add(g, ob)
+    # 팔: 몸 옆구리에서 나와 길게 뻗는다 · 굵은 손목 · 긴 손가락 넷 · 끝이 붉은 갈고리 손톱
+    for k, sx in (('L', 1), ('R', -1)):
+        sh, el = self.bones[f'upper_arm.{k}'][0], self.bones[f'upper_arm.{k}'][1]
+        wr, hd = self.bones[f'forearm.{k}'][1], self.bones[f'hand.{k}'][1]
+        P = Part(f'{g}.arm261.{k}')
+        limb(P, sh, el, [(0, .1 * s, .1 * s), (.5, .085 * s, .088 * s), (1, .072 * s, .074 * s)], ecto, None, segs=12)
+        blob(P, el, (.074 * s, .074 * s, .074 * s), ecto, None, segs=10, rings=7)
+        limb(P, el, wr, [(0, .072 * s, .074 * s), (.5, .066 * s, .068 * s), (1, .058 * s, .058 * s)], ecto, None, segs=12)
+        for n in range(3): blob(P, el + (wr - el) * (.2 + n * .25) + Vector((sx * .03 * s, .02 * s, 0)), (.022 * s, .02 * s, .03 * s), shade, None, segs=6, rings=4)
+        ob = finish(P); bind(ob, self.arm, autow(self.bones, ['spine', f'upper_arm.{k}', f'forearm.{k}'], power=5)); self.add(g, ob)
+        P = Part(f'{g}.claw.{k}')
+        c = (wr + hd) / 2
+        blob(P, c, (.068 * s, .074 * s, .08 * s), ecto, None, segs=10, rings=7)
+        for f in range(4):
+            fy = (f - 1.5) * .036 * s
+            b0 = hd + Vector((0, fy - .01 * s, .0))
+            mid = b0 + Vector((0, fy * .5 - .025 * s, -.13 * s))
+            _curve(P, [b0, b0 + (mid - b0) * .5, mid], .021 * s, .016 * s, ecto, segs=6)
+            tip = _bez(mid, mid + Vector((0, -.02 * s, -.08 * s)), mid + Vector((0, -.11 * s, -.1 * s)), 4)
+            _curve(P, tip[:2], .016 * s, .011 * s, dark, segs=5)
+            _curve(P, tip[1:], .011 * s, .002 * s, red, segs=5)
+        tb = c + Vector((-sx * .035 * s, -.04 * s, -.01 * s))
+        _curve(P, _bez(tb, tb + Vector((-sx * .03 * s, -.05 * s, -.04 * s)), tb + Vector((-sx * .01 * s, -.1 * s, -.06 * s)), 3), .013 * s, .002 * s, red, segs=5)
+        ob = finish(P); bind(ob, self.arm, rigid(f'hand.{k}')); self.add(g, ob)
 
 # ───────── 불씨 망자 (1층): 숯이 된 몸, 머리에서 타오르는 불길, 갈비 사이로 이글거리는 가슴 ─────────
 def cinder(self, g):

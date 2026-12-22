@@ -370,9 +370,54 @@ SHOOT2 = [
 ]
 EXTRA['shoot2'] = SHOOT2
 
+# 261차 헬스장 벤치프레스: 벤치에 등을 대고 누워(pitch −90) 바벨을 가슴 앞에서 위로 민다 — 무릎을 굽혀 두 발은 바닥에 (발이 가장 낮은 곳이라
+#   몸통이 정강이 길이만큼 떠서 벤치 높이가 된다). b 0 = 바벨이 가슴께 (팔꿈치를 옆으로 벌려 굽힘) · 1 = 팔을 곧게 뻗어 위로
+def bench(b=0.0):
+    return {'thigh.L': [('X', -6), ('Y', 10)], 'shin.L': [('X', 84)], 'foot.L': [('X', -14)],
+            'thigh.R': [('X', -6), ('Y', -10)], 'shin.R': [('X', 84)], 'foot.R': [('X', -14)],
+            'hips': [], 'spine': [('X', -2)], 'head': [('X', -6)],
+            'upper_arm.L': [('X', -30 - 58 * b), ('Y', 46 * (1 - b) + 8 * b)], 'forearm.L': [('X', -96 * (1 - b) - 4 * b)], 'hand.L': [('X', 6)],
+            'upper_arm.R': [('X', -30 - 58 * b), ('Y', -46 * (1 - b) - 8 * b)], 'forearm.R': [('X', -96 * (1 - b) - 4 * b)], 'hand.R': [('X', 6)],
+            'pitch': -90, '_center': True, '_bar': True}
+EXTRA['bench'] = [bench(0), bench(1)]
+
 def anims(mode):
     A = {'idle': [idle(mode)], 'walk': [walk(f / 8, mode) for f in range(8)], 'hit': hit(mode), 'fall': fall(mode)}
     if mode == 'u': A['punch'] = PUNCH
     if mode == 'm': A['swing'] = SWING
     if mode == 'g': A['shoot'] = SHOOT
     return A
+
+# ── 261차 구르마 리모델: 다리 없는 녹색 망령 — 두 팔을 몸 밖으로 벌려 앞으로 뻗고(손톱이 아래로 처진다) 둥실 떠 다닌다 ──
+def ghov(b=0.0, sway=0.0, swing=0.0):
+    return {'thigh.L': [], 'thigh.R': [], 'shin.L': [], 'shin.R': [], 'foot.L': [], 'foot.R': [],
+            'hips': [('Z', -3 * sway)], 'spine': [('X', -7 - 3 * b), ('Z', 6 * sway)], 'head': [('X', -3 + 4 * b)],
+            'upper_arm.L': [('X', -52 - 6 * b + 12 * swing), ('Y', -38)], 'forearm.L': [('X', -30 - 6 * b)], 'hand.L': [('X', 34 + 6 * b)],
+            'upper_arm.R': [('X', -52 - 6 * b - 12 * swing), ('Y', 38)], 'forearm.R': [('X', -30 - 6 * b)], 'hand.R': [('X', 34 + 6 * b)]}
+def _gh(P, **over):
+    P = {k: list(v) if isinstance(v, list) else v for k, v in P.items()}
+    for k, v in over.items(): P[k.replace('__', '.')] = v
+    return P
+EXTRA['ghov'] = [ghov(0), ghov(1)]
+EXTRA['gglide'] = [ghov((1 - math.cos(k / 8 * math.tau)) / 2, math.sin(k / 8 * math.tau), math.sin(k / 8 * math.tau)) for k in range(8)]
+EXTRA['gclaw'] = [   # 오른손을 높이 쳐들었다가 몸 앞을 비스듬히 할퀴어 내린다
+    _gh(ghov(0), spine=[('X', -4), ('Z', 16)], upper_arm__R=[('X', -150), ('Y', 40)], forearm__R=[('X', -50)], hand__R=[('X', 10)]),
+    _gh(ghov(0), spine=[('X', -14), ('Z', -6)], upper_arm__R=[('X', -96), ('Y', 6)], forearm__R=[('X', -18)], hand__R=[('X', 20)]),
+    _gh(ghov(0), spine=[('X', -16), ('Z', -20)], upper_arm__R=[('X', -40), ('Y', -24)], forearm__R=[('X', -10)], hand__R=[('X', 30)]),
+    _gh(ghov(.5), spine=[('X', -9), ('Z', -6)])]
+EXTRA['ghit2'] = [_gh(ghov(0), spine=[('X', 10)], head=[('X', 14)], upper_arm__L=[('X', -36), ('Y', -52)], upper_arm__R=[('X', -36), ('Y', 52)]),
+                  _gh(ghov(0), spine=[('X', 3)], head=[('X', 5)])]
+EXTRA['gfall2'] = [_gh(ghov(0), spine=[('X', 8)], upper_arm__L=[('X', -40 + 10 * k), ('Y', -50 - 10 * k)], upper_arm__R=[('X', -40 + 10 * k), ('Y', 50 + 10 * k)], pitch=p)
+                   for k, p in enumerate((-14, -40, -66, -84))]
+
+# ── 261차 아쉬갈이 지면 주저앉는다: 땅에 털썩 앉아 고개를 떨구고, 두 팔을 무릎에 걸친 채 거칠게 숨 쉰다 ──
+def aslump(b=0.0):
+    P = gsit(b)
+    P['spine'] = [('X', -20 - 4 * b)]; P['head'] = [('X', 24 + 6 * b)]
+    P['upper_arm.L'] = [('X', -34 - 3 * b), ('Y', 14)]; P['forearm.L'] = [('X', -26)]; P['hand.L'] = [('X', 30)]
+    P['upper_arm.R'] = [('X', -34 - 3 * b), ('Y', -14)]; P['forearm.R'] = [('X', -26)]; P['hand.R'] = [('X', 30)]
+    return P
+EXTRA['aslump'] = [aslump(0), aslump(1)]
+# 261차 맨손이 된 아쉬갈: 무기 든 몸(m)의 휘두르기는 그대로 쓰되, 서기 · 걷기는 빈손 몸(u)처럼 두 팔을 늘어뜨린다 (오른팔만 무기를 든 듯 앞으로 굽던 것)
+EXTRA['uidle'] = [idle('u')]
+EXTRA['uwalk'] = [walk(f / 8, 'u') for f in range(8)]

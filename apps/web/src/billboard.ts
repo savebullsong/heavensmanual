@@ -112,20 +112,7 @@ export function drawBillboardTower(b: Building, face: 'L' | 'R', night: boolean,
       for (let y = tj0 + 0.05; y < tj1 - 0.4; y += 0.5) if (rnd() < 0.3) poly([Q(ti1, y, z), Q(ti1, y + 0.42, z), Q(ti1, y + 0.42, z + 9), Q(ti1, y, z + 9)], '#e8cf96', 0.6);
     }
   }
-  // 246차: 타워 옆면(전광판이 없는 면)에 새긴 큰 이름 — 면을 따라 기울여, 금빛 글자 (밤엔 빛난다)
-  {
-    const zt = crown - 22;
-    const a = face === 'L' ? Q(ti1, tj1 - 0.35, zt) : Q(ti0 + 0.35, tj1, zt), c = face === 'L' ? Q(ti1, tj0 + 0.35, zt) : Q(ti1 - 0.35, tj1, zt);
-    const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
-    g.save(); g.translate(a[0], a[1]); g.rotate(Math.atan2(c[1] - a[1], c[0] - a[0]));
-    let fs = 17; g.textBaseline = 'middle';
-    const fnt = (n: number) => `900 ${n}px system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans Thai', sans-serif`;
-    g.font = fnt(fs); while (fs > 9 && g.measureText(desk).width > len - 6) { fs--; g.font = fnt(fs); }
-    const w2 = g.measureText(desk).width, x0 = Math.max(3, (len - w2) / 2);
-    g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = lite ? '#8a6a24' : '#0c0f14'; g.strokeText(desk, x0, 0);
-    g.fillStyle = lite ? '#e8c45a' : night ? '#ffe9a8' : '#f2d27a'; g.fillText(desk, x0, 0);
-    g.restore();
-  }
+  // 261차: 타워 옆면에 기울여 새겼던 큰 이름은 걷었다 (면과 각도가 맞지 않아 허공에 뜬 듯 보였다) — 이름은 전광판 위 명판으로
   // 왕관 띠 · 옥상 · 항공 장애등
   box(ti0 - 0.1, tj0 - 0.1, ti1 + 0.1, tj1 + 0.1, crown, crown + 12, lite ? '#e8c878' : '#3a404a', lite ? '#f2d58a' : '#4a525e', lite ? '#d8b462' : '#3a414c');
   line(Q(ti0 - 0.1, tj1 + 0.1, crown + 6), Q(ti1 + 0.1, tj1 + 0.1, crown + 6), night ? '#7ad8f0' : '#9aa8b8', 1.5);
@@ -151,6 +138,23 @@ export function drawBillboardTower(b: Building, face: 'L' | 'R', night: boolean,
   line(P3(-bt, zs0 - bz), P3(1 + bt, zs0 - bz), '#3a414a', 1.2);
   // 아래 명판
   poly([P3(0.42, zs0 - bz - 1), P3(0.58, zs0 - bz - 1), P3(0.58, zs0 - bz - 7), P3(0.42, zs0 - bz - 7)], '#1a1d22');
+  // 261차: 전광판 쇠틀 위에 얹은 이름 명판 — 화면과 같은 면 · 같은 기울기라 멀리서도 반듯하게 읽힌다 (1층만 보기에선 타워와 함께 걷힌다)
+  {
+    const t0 = 0.17, t1 = 0.83, pz0 = zs1 + bz + 5, pz1 = pz0 + 15;
+    for (const tt of [t0 + 0.07, t1 - 0.07]) line(P3(tt, zs1 + bz), P3(tt, pz0), '#23272d', 1.8); // 받침 다리
+    poly([P3(t0, pz0), P3(t1, pz0), P3(t1, pz1), P3(t0, pz1)], lite ? '#f4ead2' : '#101318');
+    line(P3(t0, pz1), P3(t1, pz1), '#c9a23e', 1.2); line(P3(t0, pz0), P3(t1, pz0), '#8a6a24', 1);
+    if (night) { g.globalAlpha = 0.22; poly([P3(t0 - 0.01, pz0 - 1), P3(t1 + 0.01, pz0 - 1), P3(t1 + 0.01, pz1 + 1), P3(t0 - 0.01, pz1 + 1)], '#ffd98a'); g.globalAlpha = 1; }
+    const o = P3(t0, (pz0 + pz1) / 2), L2 = (t1 - t0) * len;
+    g.save(); g.translate(o[0], o[1]); g.transform(ux / len, uy / len, 0, 1, 0, 0);
+    let fs = 13; g.textBaseline = 'middle';
+    const fnt = (n: number) => `900 ${n}px system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans Thai', sans-serif`;
+    g.font = fnt(fs); while (fs > 7 && g.measureText(desk).width > L2 - 8) { fs--; g.font = fnt(fs); }
+    const w2 = g.measureText(desk).width, x0 = Math.max(3, (L2 - w2) / 2);
+    g.lineJoin = 'round'; g.lineWidth = 2.5; g.strokeStyle = lite ? '#8a6a24' : '#06080b'; g.strokeText(desk, x0, 0.5);
+    g.fillStyle = lite ? '#c9962a' : night ? '#ffe9a8' : '#f2d27a'; g.fillText(desk, x0, 0.5);
+    g.restore();
+  }
   // 빈 화면 (광고가 오기 전)
   poly([P3(0, zs0), P3(1, zs0), P3(1, zs1), P3(0, zs1)], '#05070a');
   const tl = P3(0, zs1);

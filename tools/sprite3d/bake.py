@@ -120,6 +120,24 @@ def bow_frame(spec, P):
     for sg in (1, -1): rig.limb(Pt, nock + ax * .012, nock + ax * .09 + side * sg * .026, [(0, .004, .004), (1, .002, .002)], crest, None, segs=3)
     ob = rig.finish(Pt); ob.hide_render = False
 
+def bar_frame(spec, P):
+    """261차 벤치프레스: 두 손 사이로 바벨(쇠 막대 · 양끝 원판)을 자세마다 새로 만든다 — 모든 층에 같이 두어(맨몸은 쇠 빛깔, 머리카락 · 방어구 층에선 가림막) 앞뒤 가림이 맞게"""
+    for ob in [o for o in bpy.data.objects if o.name.startswith('bardyn')]: bpy.data.objects.remove(ob, do_unlink=True)
+    if not P.get('_bar'): return
+    def tip(bn):
+        pb = arm.pose.bones[bn]; return arm.matrix_world @ ((pb.head + pb.tail) / 2)
+    hl, hr = tip('hand.L'), tip('hand.R')
+    ax = (hr - hl); ax = ax.normalized() if ax.length > 1e-4 else Vector((1, 0, 0))
+    a0, a1 = hl - ax * .34, hr + ax * .34
+    metal, dark = body.rmat('metal', .3, .6, .9), body.rmat('dark', .5, .2)
+    Pt = rig.Part('bardyn')
+    rig.limb(Pt, a0, a1, [(0, .013, .013), (1, .013, .013)], metal, None, segs=4)
+    for e, sg in ((a0, 1), (a1, -1)):
+        c = e + ax * sg * .05
+        rig.limb(Pt, c - ax * .025, c + ax * .025, [(0, .11, .11), (1, .11, .11)], dark, None, segs=10)
+        rig.limb(Pt, c + ax * sg * .045 - ax * .015, c + ax * sg * .045 + ax * .015, [(0, .085, .085), (1, .085, .085)], dark, None, segs=10)
+    ob = rig.finish(Pt); ob.hide_render = False
+
 def show(groups):
     for g, obs in D.groups.items():
         for ob in obs: ob.hide_render = g not in groups
@@ -323,12 +341,12 @@ for spec in job['sets']:
     jobs = [(f'{an}-{dn}-{i}', P, dd) for dn, dd in dirs.items() for an, lst in A.items() for i, P in enumerate(lst) if an not in pick or i in pick[an]]
     engine('cycles')
     for name, P, dd in jobs:
-        pose(P, dd); bow_frame(spec, P); sc.render.filepath = f'{TMP}/{name}_s.png'; bpy.ops.render.render(write_still=True)
+        pose(P, dd); bow_frame(spec, P); bar_frame(spec, P); sc.render.filepath = f'{TMP}/{name}_s.png'; bpy.ops.render.render(write_still=True)
         if CRISP and spec['kind'] == 'base': EYES[name] = eye_points()
     engine('workbench'); idmode(keep)
     for name, P, dd in jobs:
-        pose(P, dd); bow_frame(spec, P); sc.render.filepath = f'{TMP}/{name}_i.png'; bpy.ops.render.render(write_still=True)
-    idmode(None); bow_frame({}, {})
+        pose(P, dd); bow_frame(spec, P); bar_frame(spec, P); sc.render.filepath = f'{TMP}/{name}_i.png'; bpy.ops.render.render(write_still=True)
+    idmode(None); bow_frame({}, {}); bar_frame({}, {})
     items = []
     for name, P, dd in jobs:
         L, Al = decode(f'{TMP}/{name}_s.png', f'{TMP}/{name}_i.png', EYES.get(name, ())); items.append((name, L, Al))
