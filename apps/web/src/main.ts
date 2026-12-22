@@ -35,7 +35,8 @@ import { X232 } from './i232.ts'; // 232차 가방 나누기
 import { X261 } from './i261.ts'; // 261차 일기장 한 줄 · 잠의 옅은 한 줄 · 나눈 묶음
 import { X262 } from './i262.ts';
 import { NL263, nlSpk, type NlLines } from './i263.ts';
-import { X264 } from './i264.ts'; // 262차 비명 · 우리 · 거래 · 반지
+import { X264 } from './i264.ts';
+import { X266 } from './i266.ts'; // 262차 비명 · 우리 · 거래 · 반지
 import { X233, type FaithKind } from './i233.ts'; // 233차 이름의 핏빛 · 봉사
 import { X234, BL_CARGO_MUL, BL_RECV_SHOP, BL_SHOP_BETRAY, BL_SCARE_P, BL_SCARE_PAY, BL_WARN_PAY, BL_BUY_COST, BL_OWN_COST, BL_ALLY_P, BL_ALLY_GAP_MIN, type JusCity } from './i234.ts'; // 234차 속죄 · 정의 · 장부회의 선택
 import { BL_HIT_P, BL_HIT_MUL, BL_COURIER_AMB, BL_RANK_MUL } from './ledger231.ts'; // 235차 표적 등급 · 운반 매복 · 계급 배수
@@ -1383,6 +1384,7 @@ async function boot() {
     nat: () => { const L = t(); void chooseBody(L.nlLookTitle, L.nlLookConfirm, state.look!, { cancel: L.nlCancel, ...natPanel(state.look!) }); },
     scrWav: async (v: sfx.Voice, pitch: number, size: number) => { const b = await sfx.renderScream(v, 'pain', size, pitch); const u8 = new Uint8Array(await b.arrayBuffer()); let s2 = ''; for (let q = 0; q < u8.length; q += 0x8000) s2 += String.fromCharCode(...u8.subarray(q, q + 0x8000)); return btoa(s2); },
     bank: (name: string) => openBank(name),
+    wear: (n: number) => { for (let q = 0; q < n; q++) wear('weapon'); return state.dura?.[state.equip?.weapon ?? ''] ?? null; },
     nl: (pt: PortraitSlot) => { dlg.open({ name: 'nl', portrait: pt }); return prepareNextLife({ name: 'nl', portrait: pt }, null); },
     look: () => { const g = state.bag ?? {}; return { bag: { ...g }, equip: { ...(state.equip ?? {}) }, vault: JSON.parse(JSON.stringify(state.vault ?? {})), cap: cageCap() }; },
   }, k261: { // 261차 시험용: 일기장 · 잠(옅은 한 줄을 억지로) · 쉼의 속엣말 · 기부의 육격
@@ -12815,8 +12817,24 @@ function wear(kind: 'weapon' | 'armor') {
   if (it.hell && inHell()) { const f = hellState().floor; if ((state.duraFloor?.[k] ?? 0) < f) (state.duraFloor ??= {})[k] = f; } // 114차: 닳은 가장 깊은 층 (수리비 상한)
   // 228차 후속: 무기 · 방어구 · 장신구 모두 0%면 박살난다 (예전엔 방어구 · 장신구는 '부서짐'으로 남아 고칠 수 있었다) — 20% · 10% · 3%에 그림 알림
   if (now <= 0) { shatterWeapon(k); return; }
-  if ([0.2, 0.1, 0.03].some((f) => now === Math.max(1, Math.floor(max * f)))) duraAlert(it, now, max);
+  // 266차: 문턱을 '지나갈 때'(예전엔 그 수와 꼭 같을 때만 — 더스팅 실패로 한꺼번에 깎여 3% 밑에 있으면 박살날 때까지 아무 알림이 없었다) · 3% 밑에선 세 번 닳을 때마다 다시
+  const dire = Math.max(1, Math.floor(max * 0.03));
+  if ([0.2, 0.1, 0.03].some((f) => { const th = Math.max(1, Math.floor(max * f)); return was > th && now <= th; }) || (now < dire && (now % 3 === 0 || now === 1))) duraAlert(it, now, max);
 }
+/** 266차: 낀 장비 가운데 가장 많이 닳은 것 (10% 이하만) — 체력 막대 밑 칩 · 돌아왔을 때 알림 */
+function lowGear(): { k: string; it: ItemDef; now: number; max: number } | null {
+  let best: { k: string; it: ItemDef; now: number; max: number } | null = null;
+  for (const k of new Set(Object.values(state.equip ?? {}).filter(Boolean) as string[])) {
+    const it = itemByKey(k);
+    if (!it || it.note === 'fuel' || (state.bag?.[k] ?? 0) <= 0) continue;
+    const max = duraMax(it), now = duraOf(k);
+    if (now > max * 0.1) continue;
+    if (!best || now / max < best.now / best.max) best = { k, it, now, max };
+  }
+  return best;
+}
+let duraChipKey = '', duraHiddenAt = 0;
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') duraHiddenAt = Date.now(); else if (duraHiddenAt && Date.now() - duraHiddenAt > 60_000) { duraHiddenAt = 0; duraChipKey = ''; } }); // 1분 넘게 자리를 비웠다 오면 다시 한 번 알린다
 /** 35차: 무기가 박살난다 — 손에서 사라지고 가방에 '박살난 무기'가 남는다. 같은 무기가 더 있으면 새것을 꺼내 든다
  *  228차 후속: 방어구 · 장신구도 같다 (0%면 박살) — 낀 칸이 둘인데(반지 두 칸) 남은 것이 하나면 한 칸만 빈다 */
 function shatterWeapon(k: string) {
@@ -12832,6 +12850,7 @@ function shatterWeapon(k: string) {
   bag[wk] = (bag[wk] ?? 0) + 1;
   sfx.shatter();
   duraAlert(it, 0, duraMax(it), spare);
+  updateHud(); // 266차: 닳은 장비 칩을 곧바로 거둔다
   world?.setGear(gear());
   if (scene === 'shop') shop.setLook(bodyLook(), gear());
   net.nudge();
@@ -12845,6 +12864,7 @@ function shatterWeapon(k: string) {
  */
 function duraAlert(it: ItemDef, now: number, max: number, spare = false) {
   const L = t();
+  duraChipKey = now > 0 ? `${it.key}:${now <= Math.max(1, Math.floor(max * 0.03)) ? 'd' : 'l'}` : ''; // 266차: 칩이 같은 알림을 한 번 더 띄우지 않게
   document.querySelector('.dura-alert')?.remove();
   const el = document.createElement('div');
   const gone = now <= 0;
@@ -21620,7 +21640,7 @@ function renderHud() {
         <span class="hpbox" title="${L.hpLabel}"><i class="hpbar"><i></i><b class="hp-lock" hidden><i class="lk-h"></i><i class="lk-d"></i><i class="lk-f"></i><i class="lk-s"></i><i class="lk-i"></i></b><span class="hp-num"></span></i><b class="hp-over" hidden></b></span>
         <div class="needs" hidden><i class="nd nd-h" style="--n:20"><u></u><s></s></i><i class="nd nd-d" style="--n:8"><u></u><s></s></i><i class="nd nd-f" style="--n:20"><u></u><s></s></i></div>
         <div class="hud-left${workLine ? ' working' : ''}"><div class="where" data-zone="${escHtml(place)}"><b>${escHtml(place)}</b></div><button class="ch-chip" hidden></button>${scene === 'shop' && realm() === 'ghost' ? `<span class="hint">${L.hintGhost}</span>` : ''}<span class="work">${wonify(workLine)}</span>${workLine && world?.isWorkingInside ? `<button class="work-stop">${L.workStop}</button>` : ''}</div>
-        <div class="hud-time" hidden><span class="gt"></span><span class="tmp" hidden></span><span class="law-chip" hidden></span></div>
+        <div class="hud-time" hidden><span class="gt"></span><span class="tmp" hidden></span><span class="law-chip" hidden></span><button class="dura-chip" hidden></button></div>
       </div>
     </div>
     <div class="hud-money"><span class="wallet"></span></div>
@@ -22298,6 +22318,23 @@ function updateHud() {
     el.hidden = border || !state.look;
     const gt = el.querySelector('.gt') as HTMLElement, c = gameClock(), cal = calendar(), txt = `${calShort(cal, lang())} ${c.label}`; // 158차 윤회력 (달 · 날) — 예배일은 따로 12일마다 금빛
     if (gt.textContent !== txt) { gt.textContent = txt; gt.classList.toggle('wday', c.day === WORSHIP_DAY); el.title = X158[lang()].calTip.replace('{y}', String(cal.y)).replace('{mo}', String(cal.mo)).replace('{d}', String(cal.d)).replace('{t}', c.label); }
+  }
+  { // 266차: 10% 이하로 닳은 장비 — 체력 막대 밑 시각 줄에 작은 칩 (누르면 소지품) · 처음 보일 때(다시 켰을 때 · 오래 비웠다 왔을 때) 그림 알림도 한 번
+    const chip = hud.querySelector('.dura-chip') as HTMLButtonElement | null, lg = scene === 'world' || scene === 'shop' ? lowGear() : null;
+    if (chip) {
+      chip.hidden = !lg;
+      if (lg) {
+        const p = Math.max(1, Math.round((lg.now / lg.max) * 100)), Y = X266[lang()], tip = Y.tip.replace('{item}', lg.it.name[lang()]);
+        const txt = Y.chip.replace('{p}', String(p));
+        if (chip.textContent !== txt) chip.textContent = txt;
+        if (chip.title !== tip) { chip.title = tip; chip.setAttribute('aria-label', tip); }
+        const dire = lg.now <= Math.max(1, Math.floor(lg.max * 0.03));
+        chip.classList.toggle('dire', dire);
+        if (!chip.onclick) chip.onclick = () => toggleBag();
+        const key = `${lg.k}:${dire ? 'd' : 'l'}`;
+        if (duraChipKey !== key && scene === 'world' && !busy && !dlg.isOpen && !document.querySelector('.dura-alert, .zl.show')) { duraChipKey = key; duraAlert(lg.it, lg.now, lg.max); } // 대화 · 로딩 중이면 끝난 뒤에
+      } else duraChipKey = '';
+    }
   }
   const w = hud.querySelector('.wallet');
   if (w) (w as HTMLElement).hidden = border;

@@ -270,7 +270,7 @@ function designateParis(z: Zone) {
   // 189차 파리 생활 시설: 우체국 · 은행 · 법률사무소 · 교회 — 지도 자료에 우체국 · 은행 · 교회(성공회 · 장로교 · 아르메니아 사도교회)가 있다. 이름은 모두 지어낸 것
   const sep = (x: (typeof free)[number], d: number) => [...used].every((k) => { const o = free.find((f) => f.k === k)!; return Math.hypot(o.b.i0 - x.b.i0, o.b.j0 - x.b.j0) > d; });
   set(take((x) => x.b.w * x.b.d >= 12 && x.dist >= 8 && x.dist <= 60 && sep(x, 6), 20), 'post', 'post_office', { n: 'Bureau de Poste des Champs-Élysées', nko: '샹젤리제 우체국', nth: 'ไปรษณีย์ช็องเซลีเซ', nen: 'Champs-Élysées Post Office' });
-  set(take((x) => x.b.w * x.b.d >= 12 && x.dist >= 6 && x.dist <= 60 && sep(x, 6), 16), 'shop', 'bank', { n: 'Banque du Faubourg', nko: '포부르 은행', nth: 'ธนาคารโฟบูร์', nen: 'Banque du Faubourg' });
+  set(take((x) => x.b.w * x.b.d >= 12 && x.dist >= 6 && x.dist <= 60 && sep(x, 6), 16), 'shop', 'bank', { n: 'Banque de la Mouette', nko: '무에트 은행', nth: 'ธนาคารมูแอ็ต', nen: 'Banque de la Mouette' });
   set(take((x) => x.b.w * x.b.d >= 16 && x.dist >= 10 && x.dist <= 70 && sep(x, 8), 30), 'office', 'lawyer', { n: 'Cabinet d’Avocats du Rond-Point', nko: '롱푸앙 법률사무소', nth: 'สำนักงานกฎหมายรงปวง', nen: 'Rond-Point Law Office' });
   set(take((x) => x.b.w >= 4 && x.b.d >= 4 && x.dist >= 12 && x.dist <= 80 && sep(x, 12), 36), 'worship', 'place_of_worship', { n: 'Église du Faubourg', nko: '포부르 교회', nth: 'โบสถ์คริสต์โฟบูร์', nen: 'Faubourg Church' });
 }

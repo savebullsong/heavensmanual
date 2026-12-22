@@ -3163,3 +3163,9 @@ body:has(.event-art) .toasts { visibility: hidden; } /* 251차: 장면 그림 �
 .cage-panel .cage-grow { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 10px 8px; text-align: center; }
 .cage-panel .cage-grow .cg-next { margin: 0; font-size: 15px; font-weight: 700; color: #f2d27a; }
 .cage-panel .cage-grow .primary { min-width: 180px; }
+
+/* 266차: 닳은 장비 칩 — 시각 줄 끝, 법 칩과 같은 크기 · 3% 밑이면 붉게 깜박 (그림 알림이 떠 있는 동안은 숨긴다 — 같은 말을 두 번 보이지 않게) */
+#hud .hud-time .dura-chip { margin-left: 8px; height: 16px; padding: 0 7px; font-family: inherit; font-size: 10px; font-weight: 800; line-height: 14px; letter-spacing: 0.03em; color: #ffe6c8; background: linear-gradient(180deg, rgba(120, 62, 18, 0.92), rgba(70, 34, 10, 0.92)); border: 1px solid #d88a3a; border-radius: 9px; box-shadow: 0 0 6px rgba(216, 138, 58, 0.45); cursor: pointer; vertical-align: middle; white-space: nowrap; }
+#hud .hud-time .dura-chip[hidden] { display: none; }
+#hud .hud-time .dura-chip.dire { color: #fff0ea; background: linear-gradient(180deg, #a3221a, #6e1410); border-color: #ff6a4a; box-shadow: 0 0 8px rgba(255, 90, 60, 0.6); animation: dlg-blink 1s steps(2) infinite; }
+body:has(.dura-alert) #hud .hud-time .dura-chip { visibility: hidden; }
