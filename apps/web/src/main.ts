@@ -1385,6 +1385,8 @@ async function boot() {
     where: () => { const w = world; if (!w) return null; const me = w.botMe(); return { zone: w.zone.id, city: w.zone.city ?? null, room: w.zone.interior?.kind ?? null, realm: realm(), i: me.i, j: me.j, x: me.x, y: me.y, moving: me.moving, fighting: me.fighting, W: w.zone.W, H: w.zone.H, hp: Math.round(me.hp), max: Math.round(me.max) }; },
     open: (i: number, j: number) => { const w = world; return !!w && i >= 0 && j >= 0 && i < w.zone.W && j < w.zone.H && walkable(w.zone, i, j); },
     catchUp: (on: boolean) => { WorldScene.botCatchUp = on; },
+  }, k278: { // 278차 시험용: 다른 사람을 누른 카드
+    person: (x = 640, y = 420) => personMenu('dev-peer', { member: true, name: 'devpeer', nick: '하늘빛 나그네', nat: 'KR' } as unknown as RemoteInfo, x, y, () => undefined),
   }, k259: { // 259차 시험용
     cabs: () => cabDests(hereCity()).then((l) => l.map((d) => [d.kind, d.name ?? '', Math.round(d.dist), d.denom ?? ''])),
     enter: (k: number) => { const w = world; if (!w) return false; const b = w.zone.buildings[k]; const f = b ? buildingFront(w.zone, b) : null; if (!f) return false; w.placeNear(f[0], f[1], state.hp ?? maxHp()); adminTpEnter(f[0], f[1]); return true; },
@@ -14311,7 +14313,7 @@ function mercSpec(): MercSpec | null {
   if (!k || !inHell() || state.crusade) return null; // 229차: 결속 중에도 (자리가 넘치면 famGuard 가 물린다)
   const m = mercLive(k);
   if (!m) return null;
-  return { kind: m.kind, cid: k, hpv: m.hp, pw: m.pw, name: m.name, frac: mercFrac(k), dead: !!state.mercHp?.[k]?.dead, stance: mercStance(k), loot: !!state.mercLoot?.[k] };
+  return { kind: m.kind, cid: k, hpv: m.hp, pw: m.pw, name: m.name, frac: mercFrac(k), dead: !!state.mercHp?.[k]?.dead, stance: mercStance(k), loot: (state.mercLoot?.[k] !== false) };
 }
 /** 174차: 지금 살아 있는 계약 (끝났거나 없으면 null) */
 function mercLive(k: string): FMerc | null {
@@ -14451,7 +14453,7 @@ async function mercTalk() {
   for (;;) {
     if (dlg.cancelled) break;
     const Z9 = X179[lang()], potNow = hooks.mercPotAt?.(k) ?? 0.6, potName = (v: number) => (v > 0 ? Z9.potAt.replace('{p}', String(Math.round(v * 100))) : Z9.potOff);
-    const Z3 = X183[lang()], lootOn = !!state.mercLoot?.[k];
+    const Z3 = X183[lang()], lootOn = (state.mercLoot?.[k] !== false);
     const c0 = await dlg.choose([X.mercTalk, `${Y.stanceAsk} (${Y.stanceName[mercStance(k)]})`, `${Z9.potAsk} (${potName(potNow)})`, `${Z3.lootAsk} (${lootOn ? Z3.lootOn : Z3.lootOff})`, X223[lang()].mercSell, X.mercSendAsk, X.mercBack]);
     if (c0 === 4) { if (await mercSellStart()) { busy = false; if (scene === 'shop') shop.lock(false); return; } continue; } // 223차: 판매를 맡긴다 (그 자리에서 · 주인이 나가도)
     const c = c0 > 4 ? c0 - 1 : c0;
@@ -16350,10 +16352,10 @@ function closeMenus() {
   document.querySelector('.target-menu')?.remove();
 }
 
-function openTargetMenu(title: string, sub: string, options: { label: string; danger?: boolean; icon?: 'report'; act: () => void }[], x: number, y: number) {
+function openTargetMenu(title: string, sub: string, options: { label: string; danger?: boolean; icon?: 'report'; act: () => void }[], x: number, y: number, compact = false) {
   closeMenus();
   const el = document.createElement('div');
-  el.className = 'target-menu';
+  el.className = compact ? 'target-menu tm-person' : 'target-menu'; // 278차: 사람을 눌렀을 때는 작은 카드 (화면을 덜 가린다)
   const h = document.createElement('div');
   h.className = 'tm-head';
   h.innerHTML = `<b></b><span></span>`;
@@ -16367,6 +16369,10 @@ function openTargetMenu(title: string, sub: string, options: { label: string; da
     if (o.danger) b.className = 'danger';
     b.onclick = (e) => { e.stopPropagation(); el.remove(); o.act(); };
     el.appendChild(b);
+  }
+  if (compact) { // 278차: 두 칸 줄 — 보통 것 · 위험한 것이 저마다 홀수면 마지막 하나는 한 줄을 다 쓴다 (위험한 것이 보통 것 옆에 끼지 않게)
+    const bs = [...el.querySelectorAll(':scope > button')] as HTMLButtonElement[];
+    for (const grp of [bs.filter((b) => !b.classList.contains('danger')), bs.filter((b) => b.classList.contains('danger'))]) if (grp.length % 2) grp[grp.length - 1].style.gridColumn = '1 / -1';
   }
   document.body.appendChild(el);
   const r = el.getBoundingClientRect();
@@ -24077,15 +24083,15 @@ function personMenu(id: string, info: RemoteInfo, x: number, y: number, attack: 
   const L = t();
   const name = info.member ? info.nick || info.name : L.guestName;
   const opts: { label: string; danger?: boolean; icon?: 'report'; act: () => void }[] = [];
-  if (info.member) opts.push({ label: L.act.look, act: () => showProfile(info.name) }); // 47차: 살펴보기 = 그 사람의 프로필 카드
+  // 278차: '살펴보기'는 뺐다 — 돋보기 단추(살펴보기)로 그 사람을 누르면 된다 (같은 일을 두 곳에 두지 않는다)
   if (!bondMateId(id) && realm() !== 'real') opts.push({ label: L.actParty, act: () => partyInvite(id, name) }); // 251차: 현실에는 결속이 없다 // 69차 파티 → 225차 결속 (세 명까지 · 이미 결속한 사람에겐 없다)
   if (info.member && net.account() && info.name !== net.account()?.username) opts.push({ label: X225[lang()].whMenu, act: () => { chatDraft = `${lang() === 'ko' ? '/귓속말' : '/w'} ${info.name} `; openChat(); } }); // 225차 귓속말
   opts.push({ label: L.actTrade, act: () => tradeInvite(id, name) }); // 69차 거래
   if (realm() === 'real' || realm() === 'hell') opts.push({ label: TRAIT_TX[lang()].pickBtn, danger: true, act: () => pickPeer(id, name) }); // 122차 소매치기
   opts.push({ label: L.act.force, danger: true, act: attack });
   if (info.member && net.account()) opts.push({ label: L.report, danger: true, icon: 'report', act: () => reportMenu(info.name, x, y) });
-  opts.push({ label: L.act.close, act: () => undefined });
-  openTargetMenu(name, info.nat && nationById(info.nat) ? `${nationName(info.nat, lang())} · ${L.playerSub}` : L.playerSub, opts, x, y); // 98차: 그 사람의 국적
+  // 278차: '닫기' 줄은 없다 — 바깥을 누르거나 Esc (작은 카드)
+  openTargetMenu(name, info.nat && nationById(info.nat) ? `${nationName(info.nat, lang())} · ${L.playerSub}` : L.playerSub, opts, x, y, true); // 98차: 그 사람의 국적
 }
 // ───────── 122차 소매치기 ─────────
 /** NPC(현실 행인 · 지옥 영혼 · 장사꾼)의 주머니: 기본 10% · 도벽 20%. 시도마다 악업 (성공 · 실패 모두) */

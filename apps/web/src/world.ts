@@ -12531,14 +12531,25 @@ export class WorldScene {
     if (this.dead) return null;
     const p = this.player;
     if (this.zone.hell && this.inRest(p.x, p.y)) return this.time - this.meHurtAt < 4 ? 'me' : null; // 198차: 안전지대에서는 나를 치고 있는 것이 있을 때만 싸우는 중
-    if (this.inCombat || this.fighting) return 'me';
+    // 278차: 건물 안에서 한참 기다려도 '싸우는 중'이라 권속을 바꾸지 못하던 것 — 남은 표적 · 닿지 못하는 추격자 · 싸울 수 없는 방 안의 적대 유저가 싸움을 붙잡고 있었다.
+    //   이제 싸움은 '최근에 맞았거나 때렸다' 또는 '닿을 거리에서 나를 노린다'일 때만. 싸울 수 없는 건물 안에선 다른 유저를 세지 않는다
+    const near = (w: Walker, o: Walker, r: number) => Math.hypot(w.x - o.x, w.y - o.y) < r;
+    const alive = (w: Walker | null | undefined): w is Walker => !!w && w.down <= 0 && !w.sprite.destroyed && this.walkers.includes(w);
+    const calmRoom = !!this.zone.interior && !this.zone.interior.hellFight && !this.zone.interior.inst;
+    if (this.inCombat) return 'me';
+    if (alive(p.target) && (this.combatT < 20 || near(p.target, p, 9))) return 'me';
     const f = this.mercWalker();
-    if (f?.merc && f.down <= 0 && (this.liveTgt(f) || (f.merc.combatT ?? 99) < 8)) return 'fam';
+    if (f?.merc && f.down <= 0) {
+      const fc = f.merc.combatT ?? 99;
+      if (fc < 8) return 'fam';
+      if (alive(f.target) && (fc < 20 || near(f.target, f, 9))) return 'fam';
+    }
+    const chased = this.time - this.meHurtAt < 15;
     for (const w of this.walkers) {
-      if (!w.mdef || w.down > 0 || w.isPlayer || w.merc || w.kind === 'remote' || w.weak === 'shade') continue;
-      if (w.target === p) return 'me';
-      if (f && w.target === f) return 'fam';
-      if (w.mirror && this.isFoe(w) && !this.inRest(w.x, w.y)) {
+      if (!w.mdef || w.down > 0 || w.isPlayer || w.merc || w.kind === 'remote' || w.weak === 'shade' || w.giveUp) continue;
+      if (w.target === p && (chased || near(w, p, 10))) return 'me';
+      if (f && w.target === f && ((f.merc?.combatT ?? 99) < 15 || near(w, f, 10))) return 'fam';
+      if (w.mirror && !calmRoom && this.isFoe(w) && !this.inRest(w.x, w.y)) {
         const d = Math.hypot(w.x - p.x, w.y - p.y), pv = w.mirror.pv;
         if (d < 6) return 'me';
         if (d < 12 && pv && Math.hypot(pv.x - p.x, pv.y - p.y) - d > 0.15) return 'me';
@@ -22226,7 +22237,7 @@ export class WorldScene {
     return { name: this.npcName(w), hp: Math.max(0, Math.min(1, w.hp / (w.maxHp || 1))), fight: this.player.target === w, w };
   }
   clearLock() { this.lock = null; this.talkTgt = null; }
-  get fighting() { const tg = this.player?.target; return !!tg && tg.down <= 0; }
+  get fighting() { const tg = this.player?.target; return !!tg && tg.down <= 0 && !tg.sprite.destroyed; } // 278차: 지워진 표적이 싸움을 붙잡지 않게
   /** 61차 장비창: 지금 내 모습 (앞모습으로 서 있기) */
   portrait(): HTMLCanvasElement | null {
     const cs = this.player?.cs;

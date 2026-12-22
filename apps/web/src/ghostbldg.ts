@@ -66,12 +66,45 @@ function plan(floor: number): FloorPlan {
   ] };
 }
 
+/**
+ * 278차: 인스턴스는 들판보다 적대가 많아야 한다 — 손으로 둔 자리(층의 얼굴) 위에 빈 칸마다 더 채운다.
+ * 자리는 층마다 늘 같다(장부의 id와 맞는다): 가구 · 문 앞 3칸 · 오르는 계단 · 서윤 곁은 비우고, 서로 두 칸 넘게 띄운다.
+ */
+const PACK: Record<number, { n: number; keys: InstMob['key'][] }> = {
+  0: { n: 10, keys: ['ghShadow', 'ghGuard', 'ghShadow', 'ghShadow', 'ghGuard'] },
+  1: { n: 14, keys: ['ghPaper', 'ghWorker', 'ghShadow', 'ghPaper', 'ghWorker', 'ghShadow'] },
+  2: { n: 10, keys: ['ghWorker', 'ghPaper', 'ghGuard', 'ghShadow'] },
+};
+function packed(floor: number): FloorPlan {
+  const p = plan(floor), want = PACK[floor] ?? { n: p.mobs.length, keys: ['ghShadow'] };
+  if (p.mobs.length >= want.n) return p;
+  const { W, H } = p, exit = { i: Math.floor(W / 2), j: H - 2 };
+  const busy = new Uint8Array(W * H);
+  for (const f of p.furn) for (let j = Math.max(0, f.j - (f.h > 2 ? 1 : 0)); j < Math.min(H, f.j + f.d + (f.h > 2 ? 1 : 0)); j++) for (let i = f.i; i < Math.min(W, f.i + f.w); i++) busy[j * W + i] = 1;
+  const keep = [exit, p.up, p.npc, p.counter].filter(Boolean) as { i: number; j: number }[];
+  const mobs = [...p.mobs];
+  let sd = 7919 + floor * 104729;
+  const rr = () => { sd = (sd * 48271) % 2147483647; return sd / 2147483647; };
+  const cand: Pt[] = [];
+  for (let j = 2; j < H - 2; j++) for (let i = 2; i < W - 2; i++) if (!busy[j * W + i]) cand.push([i, j]);
+  for (let k = cand.length - 1; k > 0; k--) { const r = Math.floor(rr() * (k + 1)); [cand[k], cand[r]] = [cand[r], cand[k]]; }
+  let n = 0;
+  for (const [i, j] of cand) {
+    if (mobs.length >= want.n) break;
+    if (Math.hypot(i - exit.i, j - exit.j) < 3.5) continue;
+    if (keep.some((q) => Math.abs(q.i - i) <= 1 && Math.abs(q.j - j) <= 1)) continue;
+    if (mobs.some((m) => Math.hypot(m.i - i, m.j - j) < 2.2)) continue;
+    mobs.push({ id: `f${floor}x${n + 1}`, key: want.keys[n % want.keys.length], i, j }); n++;
+  }
+  return { ...p, mobs };
+}
+
 /** 원혼 자리 (층마다 · 장부와 맞춘다) */
-export function ghostMobs(floor: number): InstMob[] { return plan(floor).mobs; }
+export function ghostMobs(floor: number): InstMob[] { return packed(floor).mobs; }
 
 /** 277차: 명월빌딩의 한 층 — 1층은 거리로 나가는 문, 2 · 3층은 앞 가장자리의 내려가는 계단이 '문'이다 */
 export function ghostFloorZone(floor: number, name: string, from: { b: number; out: { i: number; j: number } }, killed: Record<string, number>, npcOn: boolean): Zone {
-  const p = plan(floor), { W, H } = p;
+  const p = packed(floor), { W, H } = p;
   const tiles = new Uint8Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) tiles[j * W + i] = i === 0 || j === 0 ? TI.block : i === W - 1 || j === H - 1 ? TI.void : TI.walk;
   for (const f of p.furn) if (f.h > 2) for (let j = f.j; j < f.j + f.d; j++) for (let i = f.i; i < f.i + f.w; i++) tiles[j * W + i] = TI.block;
