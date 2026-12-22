@@ -42,7 +42,7 @@ const ko: T156 = {
   ],
   fatLines: [
     ['조금 피곤하다.', '하품이 나온다.', '어깨가 뻐근하다.', '잠깐 앉아서 쉬고 싶다.', '다리가 무겁다.', '몸이 찌뿌둥하다.', '눈이 자꾸 감긴다.'],
-    ['너무 졸립다.', '눈꺼풀이 무겁다.', '온몸이 쑤신다.', '발이 땅에 끌린다.', '머릿속이 솜처럼 흐리다.', '허리가 끊어질 것 같다.', '서 있는 것만으로도 버겁다.'],
+    ['너무 졸리다.', '눈꺼풀이 무겁다.', '온몸이 쑤신다.', '발이 땅에 끌린다.', '머릿속이 솜처럼 흐리다.', '허리가 끊어질 것 같다.', '서 있는 것만으로도 버겁다.'],
     ['서서도 잠들 것 같다.', '몸이 내 것이 아닌 것 같다.', '눈을 뜨고 있기도 힘들다.', '이대로 쓰러져 자고 싶다.', '심장이 이상하게 뛴다.', '한계다. 쉬어야 한다.'],
   ],
   recover: ['몸이 개운해졌다.', '아픈 곳이 나아졌다.', '푹 쉬었다.', '어깨가 한결 가볍다.', '머리가 맑아졌다.', '다리에 힘이 돌아왔다.', '묵은 피로가 녹아내렸다.', '숨이 깊어졌다.', '몸이 새로 태어난 것 같다.', '눈이 또렷해졌다.', '뭉친 곳이 풀렸다.', '다시 걸을 수 있겠다.'],
@@ -83,28 +83,28 @@ const th: T156 = {
   recoverPct: 'ความล้าหายไป {p}%',
   massageLead: 'ตัวที่แข็งเกร็งคลายลง',
   movieLead: 'ดูหนังจบไปเรื่อง ใจก็คลายลง',
-  slowLines: ['ความล้าค่อย ๆ หายไป', 'ฝันไปพลางฟื้นแรงไป', 'คร่อก…', 'ตัวค่อย ๆ คลาย', 'ลมหายใจสม่ำเสมอ', 'ไม่คิดอะไรเลย', 'อีกนิด… อีกนิดเดียว…', 'ในฝันมีใครเรียก', 'ฝันอะไรอุ่น ๆ', 'กล้ามเนื้อที่เกร็งค่อย ๆ คลาย', 'ขยับปากเหมือนกำลังกิน', 'แสงไหว ๆ อยู่หลังเปลือกตา'],
-  fatWarn: 'ความล้าสะสมแล้ว ต้องพัก (โรงแรม · ห่มเสื้อคลุมพัก · ฟางของร้านอูจูแซ · ยืนสัปหงก)',
+  slowLines: ['ความล้าค่อย ๆ หายไป', 'กำลังฝันและฟื้นพลังชีวิต', 'คร่อก…', 'ตัวค่อย ๆ คลาย', 'ลมหายใจสม่ำเสมอ', 'ไม่คิดอะไรเลย', 'อีกนิด… อีกนิดเดียว…', 'ในฝันมีใครเรียก', 'ฝันอะไรอุ่น ๆ', 'กล้ามเนื้อที่เกร็งค่อย ๆ คลาย', 'ทำปากจุ๊บ ๆ ขณะหลับ', 'แสงไหว ๆ อยู่หลังเปลือกตา'],
+  fatWarn: 'ความล้าสะสมแล้ว ต้องพัก (โรงแรม · ห่มเสื้อคลุมพัก · ฟางของร้านนกจักรวาล · ยืนสัปหงก)',
 };
 
 const en: T156 = {
   mealAte: 'You ate. Next meal in {t}. Food in bag: {k}.',
   mealAteN: 'You ate {n} portions. Next meal in {t}. Food in bag: {k}.',
   drinkAte: 'You drank. Next drink in {t}. Drinks left: {k}.',
-  drinkAteN: 'You drank {n}. Next drink in {t}. Drinks left: {k}.',
+  drinkAteN: 'You had {n} drinks. Next drink in {t}. Drinks left: {k}.',
   mealAhead: 'You had already eaten, so this meal was skipped. Next meal in {t}. Food in bag: {k}.',
   drinkAhead: 'You had already drunk, so this one was skipped. Next drink in {t}. Drinks left: {k}.',
-  hungerMiss: 'Nothing to eat. 5% of your health is locked.',
-  thirstMiss: 'Nothing to drink. 12.5% of your health is locked.',
-  obeseMissH: 'Only {k} food. Part of your health is locked.',
-  obeseMissD: 'Only {k} drinks. Part of your health is locked.',
+  hungerMiss: 'Nothing to eat. 5% of your HP is locked.',
+  thirstMiss: 'Nothing to drink. 12.5% of your HP is locked.',
+  obeseMissH: 'You only had {k} portions of food. Part of your HP is locked.',
+  obeseMissD: 'Only {k} drinks. Part of your HP is locked.',
   hungerLines: [
     ['Hungry.', 'Your stomach growls.', 'Should eat something.', 'Your belly feels hollow.', 'You miss the smell of rice.', 'Your mouth waters.', 'A spoonful of soup would do.'],
-    ['Your fingertips tremble.', 'Your steps keep slowing.', 'Your head is foggy. Nothing in you.', 'Every food smell turns your head.', 'Your stomach is stuck to your spine.', 'Your stomach burns.', 'Your vision keeps blurring.'],
+    ['Your fingertips tremble.', 'Your steps keep slowing.', 'Your head feels foggy because you haven’t eaten.', 'Every food smell turns your head.', 'Your stomach is stuck to your spine.', 'Your stomach burns.', 'Your vision keeps blurring.'],
     ['The hunger is unbearable.', 'You want to chew anything.', 'Your legs have no strength.', 'An empty stomach gnawing at you.', 'You are going to collapse.', 'When did you last eat?'],
   ],
   thirstLines: [
-    ['Thirsty.', 'Your lips are dry.', 'One sip of water, please.', 'Swallowing does not help.', 'You think of cold water.', 'Your tongue sticks to your palate.', 'Your throat is scratchy.'],
+    ['Thirsty.', 'Your lips are dry.', 'One sip of water, please.', 'You swallow, but your throat is still dry.', 'You think of cold water.', 'Your tongue sticks to your palate.', 'Your throat is scratchy.'],
     ['So thirsty.', 'Your head throbs.', 'You have stopped sweating.', 'Your mouth feels full of sand.', 'Your eyes are dry.', 'Every breath stings your throat.', 'If only you could hear water.'],
     ['Your throat is burning up.', 'Every drop has left your body.', 'Your lips crack; you taste blood.', 'The world is spinning.', 'You feel like a dry twig.', 'Water… need water.'],
   ],
@@ -114,11 +114,11 @@ const en: T156 = {
     ['You could sleep standing up.', 'Your body does not feel like yours.', 'Keeping your eyes open is a fight.', 'You want to drop and sleep right here.', 'Your heart beats oddly.', 'This is the limit. Rest.'],
   ],
   recover: ['You feel refreshed.', 'The aches are gone.', 'A good, deep rest.', 'Your shoulders feel lighter.', 'Your head is clear.', 'Strength returns to your legs.', 'Old fatigue melts away.', 'Your breathing deepens.', 'You feel reborn.', 'Your eyes are bright again.', 'The knots have loosened.', 'You can walk on again.'],
-  recoverPct: '{p}% of fatigue recovered.',
+  recoverPct: 'Fatigue decreased by {p}%.',
   massageLead: 'Your stiff body loosens.',
   movieLead: 'A film eased your mind.',
-  slowLines: ['Fatigue is slowly fading.', 'Recovering in a dream', 'Zzz…', 'Your body slowly loosens.', 'Your breathing settles.', 'Not a single thought.', 'Just a little… a little more…', 'Someone calls you in a dream.', 'A warm dream.', 'Knotted muscles melt.', 'You smack your lips in your sleep.', 'Light flickers behind your eyelids.'],
-  fatWarn: 'Fatigue has built up. Rest. (Hotel · rest under a cloak · the space bird\'s straw · doze standing still)',
+  slowLines: ['Fatigue is slowly fading.', 'Dreaming · recovering HP', 'Zzz…', 'Your body slowly loosens.', 'Your breathing settles.', 'Not a single thought.', 'Just a little… a little more…', 'Someone calls you in a dream.', 'A warm dream.', 'Knotted muscles melt.', 'You smack your lips in your sleep.', 'Light flickers behind your eyelids.'],
+  fatWarn: 'Fatigue has built up. Rest. (Hotel · rest under a cloak · the Cosmic Bird\'s straw · doze standing still)',
 };
 
 export const X156: Record<Lang, T156> = { ko, th, en };

@@ -35,8 +35,8 @@ export const X170w: Record<Lang, T170w> = {
   th: {
     rules: [
       '[{shop}] ทำงานได้วันละไม่เกิน 8 ชั่วโมง วันไหนจะหยุดกรุณาส่งข้อความแจ้งล่วงหน้า ถ้าหายไปนานโดยไม่บอก เราจะหาคนใหม่',
-      '[{shop}] ทำได้วันละ 8 ชั่วโมง จะลาหยุดต้องส่งข้อความบอกก่อนนะ หายไปหลายวันเงียบ ๆ ไม่ได้',
-      'เจ้าของ {shop} เอง ทำได้วันละแปดชั่วโมง วันไหนมาไม่ได้ส่งข้อความบอกก่อน ถ้าไม่มาเฉย ๆ ก็ไม่มีที่ให้',
+      '[{shop}] ทำงานได้วันละไม่เกิน 8 ชั่วโมง จะลาหยุดต้องส่งข้อความบอกก่อนนะ หายไปหลายวันเงียบ ๆ ไม่ได้',
+      'เจ้าของ {shop} เอง ทำงานได้วันละไม่เกินแปดชั่วโมง วันไหนมาไม่ได้ส่งข้อความบอกก่อน ถ้าไม่มาเฉย ๆ ก็ไม่มีที่ให้',
     ],
     leaveBtn: 'แจ้งลาหยุด', leaveSent: 'แจ้งลาแล้ว · กลับมาทำงานแล้วจึงแจ้งใหม่ได้',
     leaveOut: ['พี่ครับ ขอหยุดสักสองสามวันนะครับ แจ้งไว้ก่อน', 'ขอโทษครับ มีธุระ มาทำงานไม่ได้หลายวัน', 'ขอลาพักหน่อยนะครับ กลับมาแล้วจะเข้างานเลย'],
@@ -45,7 +45,7 @@ export const X170w: Record<Lang, T170w> = {
     moved: '[{shop}] คุณไม่มาทำงาน จึงพ้นสภาพพนักงานแล้ว',
     fired: '[{shop}] คุณขาดงานนานโดยไม่แจ้ง จึงถูกเลิกจ้าง',
     firedLeave: '[{shop}] ลานานเกินไป เราได้คนใหม่แล้ว จึงขอเลิกจ้าง',
-    death: '[{shop}] ทราบข่าวแล้ว ขอแสดงความเสียใจ ได้ดำเนินการพ้นสภาพพนักงานแล้ว',
+    death: '[{shop}] เราทราบข่าวแล้ว ขอแสดงความเสียใจด้วย ทางร้านได้ดำเนินการให้คุณพ้นสภาพพนักงานแล้ว',
     pay: ' ค่าแรงที่ค้างจะโอนเข้าบัญชี ({n})',
   },
   en: {
@@ -54,14 +54,14 @@ export const X170w: Record<Lang, T170w> = {
       '[{shop}] Up to 8 hours a day. For time off, text me first. Disappearing for days without notice is a problem.',
       "{shop} owner here. Eight hours a day max. Can't come in? Text me beforehand. No-shows lose the spot.",
     ],
-    leaveBtn: 'Request time off', leaveSent: "Time off requested · you can ask again after you've been back at work",
+    leaveBtn: 'Give notice of time off', leaveSent: "Time off reported · you can give notice again once you’re back at work",
     leaveOut: ["Hi boss, I'll be off for a few days. Letting you know ahead.", "Sorry boss, something came up. I can't come in for a few days.", "I'd like to take some time off. I'll be back at work right after."],
     leaveYes: ['Sure. Get some rest.', "Thanks for telling me first. I'll keep your spot.", 'Okay. Text me when you are back.', 'Take it. But you work the moment you are back.'],
     leaveNo: ["You know we're short-staffed? …Fine. Come back quick.", 'Again? Just this once.', 'Time off? Stay away too long and the spot is gone.', "Long breaks don't work for me. Just so you know."],
     moved: "[{shop}] You didn't come in, so your employment has ended.",
     fired: '[{shop}] You were absent too long without notice. You are dismissed.',
     firedLeave: "[{shop}] Your time off ran too long and we've hired someone else. You are dismissed.",
-    death: '[{shop}] We heard the news. Our condolences. Your employment has been closed.',
+    death: '[{shop}] We heard the news. Our condolences. We’ve processed your departure.',
     pay: ' Your remaining wages will be transferred to your bank account ({n}).',
   },
 };

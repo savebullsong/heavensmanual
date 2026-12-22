@@ -33,7 +33,7 @@ export const X125: Record<Lang, { lawLines: string[]; strawHwang: string[]; parr
       title: '분양 상담 실장',
       hello: [
         '어서 오세요. {name} 분양 사무소입니다. 오늘 상담을 맡은 실장이에요.',
-        '편하게 앉으세요. 시원한 물 한 잔 드릴까요? 천천히 보시고, 궁금하신 건 무엇이든 여쭤봐 주세요.',
+        '편하게 앉으세요. 시원한 물 한 잔 드릴까요? 천천히 보시고, 궁금하신 건 무엇이든 물어봐 주세요.',
       ],
       again: '다시 오셨네요. 더 궁금하신 게 있으세요?',
       ask: '무엇부터 안내해 드릴까요?',
@@ -89,7 +89,7 @@ export const X125: Record<Lang, { lawLines: string[]; strawHwang: string[]; parr
       office: 'สำนักงานขาย {name}',
       title: 'ผู้จัดการฝ่ายขาย',
       hello: [
-        'ยินดีต้อนรับสู่สำนักงานขาย {name} ค่ะ วันนี้ดิฉันจะเป็นคนดูแลคุณเองนะคะ',
+        'ยินดีต้อนรับสู่สำนักงานขาย {name} ค่ะ ดิฉันเป็นผู้จัดการฝ่ายขายที่จะให้คำปรึกษาคุณในวันนี้ค่ะ',
         'เชิญนั่งตามสบายเลยค่ะ รับน้ำเย็นสักแก้วไหมคะ ดูได้ตามสบาย สงสัยอะไรถามได้ทุกเรื่องเลยค่ะ',
       ],
       again: 'กลับมาอีกแล้วนะคะ มีอะไรอยากรู้เพิ่มไหมคะ',
@@ -98,7 +98,7 @@ export const X125: Record<Lang, { lawLines: string[]; strawHwang: string[]; parr
       mBuy: 'ทำสัญญา ({p})', mShort: 'ทำสัญญา — ยอดเงินในบัญชีขาดอีก {n}', mBye: 'ไว้คราวหน้า',
       about: {
         bkk: ['ดิ อโศก เรสซิเดนซ์ เดินจากแยกอโศกแค่สามนาทีค่ะ รถไฟฟ้าบนดินกับใต้ดินมาเจอกันที่สถานีเดียว ไปทำงานหรือไปสนามบินก็สะดวกค่ะ', 'ชั้นบนสุดมีสระอินฟินิตี้กับฟิตเนส ล็อบบี้มีรปภ. 24 ชั่วโมงและเข้าออกด้วยคีย์การ์ด กลับดึกแค่ไหนก็อุ่นใจได้ค่ะ'],
-        seoul: ['ยอกซัม เซ็นทรัล ไฮทส์ อยู่กลางถนนเตหะราน เดินจากสถานียอกซัมสี่นาทีค่ะ สถานีคังนัมกับซอนลึงก็ห่างไปแค่สถานีเดียว', 'ที่จอดรถใต้ดินห้องละหนึ่งคันครึ่ง ชั้นส่วนกลางมีฟิตเนสกับห้องอ่านหนังสือ สำนักงานนิติบุคคลเปิด 24 ชั่วโมงค่ะ'],
+        seoul: ['ยอกซัม เซ็นทรัล ไฮทส์ อยู่กลางถนนเตหะราน เดินจากสถานียอกซัมสี่นาทีค่ะ สถานีคังนัมกับซอนลึงก็ห่างไปแค่สถานีเดียว ไปทำงานที่ไหนก็ใกล้ค่ะ', 'ที่จอดรถใต้ดินห้องละหนึ่งคันครึ่ง ชั้นส่วนกลางมีฟิตเนสกับห้องอ่านหนังสือ สำนักงานนิติบุคคลเปิด 24 ชั่วโมงค่ะ'],
         hk: ['คอสเวย์ ฮาร์เบอร์ คอร์ท เดินจากสถานีคอสเวย์เบย์สี่นาที สวนวิกตอเรียอยู่ฝั่งตรงข้ามพอดีค่ะ', 'ล็อบบี้มีคอนเซียร์จ 24 ชั่วโมง และจากสวนบนดาดฟ้ามองเห็นอ่าวได้ทั้งหมดเลยค่ะ'],
       },
       unit: {
@@ -146,7 +146,7 @@ export const X125: Record<Lang, { lawLines: string[]; strawHwang: string[]; parr
       office: '{name} Sales Gallery',
       title: 'Sales manager',
       hello: [
-        'Welcome to the {name} sales gallery. I will be looking after you today.',
+        'Welcome to the {name} sales gallery. I’m the sales manager who’ll be looking after you today.',
         'Please, have a seat. Can I get you a glass of cold water? Take your time, and ask me anything at all.',
       ],
       again: 'Welcome back. Is there anything else you would like to know?',
@@ -154,8 +154,8 @@ export const X125: Record<Lang, { lawLines: string[]; strawHwang: string[]; parr
       mAbout: 'Hear about the residence', mUnit: 'Ask about the unit left', mPay: 'Ask about price and payment',
       mBuy: 'Sign the contract ({p})', mShort: 'Sign the contract — account short by {n}', mBye: 'Come back another time',
       about: {
-        bkk: ['The Asok Residence is a three-minute walk from Asok junction. The skytrain and the subway meet at one station, so work and the airport are both easy.', 'The top floor has an infinity pool and a gym, and the lobby has round-the-clock security with key-card entry, so you can come home as late as you like.'],
-        seoul: ['Yeoksam Central Heights sits right in the middle of Teheran-ro, four minutes on foot from Yeoksam Station. Gangnam and Seolleung are one stop either way.', 'Underground parking is one and a half spaces per home, the community floor has a gym and a reading room, and the management office never closes.'],
+        bkk: ['The Asok Residence is a three-minute walk from Asok junction. The skytrain and the subway meet at one station, making it easy to get to work or to the airport.', 'The top floor has an infinity pool and a gym, and the lobby has round-the-clock security with key-card entry, so you can come home as late as you like.'],
+        seoul: ['Yeoksam Central Heights sits right in the middle of Teheran-ro, four minutes on foot from Yeoksam Station. Gangnam and Seolleung are each just one stop away, so the commute is short wherever you work.', 'Underground parking is one and a half spaces per home, the community floor has a gym and a reading room, and the management office never closes.'],
         hk: ['Causeway Harbour Court is four minutes on foot from Causeway Bay Station, with Victoria Park just across the road.', 'There is a concierge in the lobby day and night, and the roof garden looks out over the whole harbour.'],
       },
       unit: {

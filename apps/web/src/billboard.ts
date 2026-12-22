@@ -227,7 +227,7 @@ export function adNextIn(id: number, nowMs = Date.now() + off): number | null {
  * 5 태국 · 6 종교행사(천국 의뢰) · 7 우주의 구원자(천국) · 8 홍콩 · 9 지옥군단병 모병 · 10 프랑스(163차) · 11 뉴욕(188차). 관리자가 기본 배너를 끄면 0 · 1만 돈다
  */
 export type AdWhere = 'bkk' | 'seoul' | 'hell' | 'heaven' | '';
-const HOUSE_ALL = [1, 5, 2, 7, 0, 8, 3, 6, 4, 9, 10, 11, 12]; // 230차 12 = 두바이 (City of Gold · 바다 위 야자 잎 섬) // 163차 10 = 프랑스 (Dream big, Live slow · Explore France) · 188차 11 = 뉴욕 (The City That Never Sleeps)
+const HOUSE_ALL = [1, 5, 2, 7, 0, 8, 3, 6, 4, 9, 10, 11, 12]; // 230차 12 = 두바이 (City of Gold · 바다 위 야자 잎 섬) // 163차 10 = 프랑스 (Dream big, Live slow · France, lentement) · 188차 11 = 뉴욕 (The City That Never Sleeps)
 /**
  * 116차 옥외 디지털 광고(DOOH) 시간표 — 10분 = 15초 칸 40개. 칸 s의 광고는 board.list[s] (운영 광고가 앞, 유저 광고는 하루 입찰가 높은 순).
  * 한 광고가 10분에 한 번 · 24시간에 144번. 빈 칸은 기본 배너가 돌아가며 채운다 (10분마다 자리를 바꿔 같은 칸에 늘 같은 배너가 오지 않게).
@@ -440,7 +440,7 @@ function houseBanner(g: CanvasRenderingContext2D, k: number, l1: string, l2: str
     const f = fitText(g, l1, W - 40, 44, 900); g.font = `900 ${f.px}px ${FONT}`; g.fillText(f.lines.join(' '), W / 2, 46, W - 30);
     g.shadowColor = '#ff2a3a'; g.shadowBlur = 10; g.fillStyle = '#ff4a5a'; g.font = `900 30px 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', ${FONT}`; g.fillText(l2, W / 2, 88, W - 30);
     g.shadowBlur = 0;
-  } else if (k === 10) { // 163차 프랑스: 해 질 녘 라벤더 밭 · 사이프러스 · 돌집 — 문구는 어느 말이든 그대로 (Dream big, Live slow · EXPLORE FRANCE)
+  } else if (k === 10) { // 163차 프랑스: 해 질 녘 라벤더 밭 · 사이프러스 · 돌집 — 문구는 어느 말이든 그대로 (Dream big, Live slow · FRANCE, LENTEMENT — 275차: 실제 관광청 문구를 지어낸 문구로)
     const sky = g.createLinearGradient(0, 0, 0, H * 0.62);
     sky.addColorStop(0, '#1b2147'); sky.addColorStop(0.4, '#5d4677'); sky.addColorStop(0.72, '#d9826a'); sky.addColorStop(1, '#f5c983');
     g.fillStyle = sky; g.fillRect(0, 0, W, H);
@@ -473,7 +473,7 @@ function houseBanner(g: CanvasRenderingContext2D, k: number, l1: string, l2: str
     g.fillStyle = 'rgba(247,239,220,0.75)'; g.fillRect(38, 94, 96, 1);
     g.fillStyle = 'rgba(24,14,44,0.4)'; g.fillRect(18, H - 34, 138, 20);
     g.fillStyle = '#f7efdc'; g.font = `700 11px 'Helvetica Neue', Arial, ${FONT}`;
-    let tx = 26; for (const ch of 'EXPLORE  FRANCE') { g.fillText(ch, tx, H - 19.5); tx += g.measureText(ch).width + 3.2; }
+    let tx = 26; for (const ch of 'FRANCE,  LENTEMENT') { g.fillText(ch, tx, H - 19.5); tx += g.measureText(ch).width + 3.2; }
     g.fillStyle = '#2b4a98'; g.fillRect(26, H - 12, 8, 2); g.fillStyle = '#f4f1ea'; g.fillRect(34, H - 12, 8, 2); g.fillStyle = '#c8322e'; g.fillRect(42, H - 12, 8, 2);
     void l1; void l2;
   } else if (k === 11) { // 188차 뉴욕: 해 진 직후의 강 건너 빌딩 숲 · 아르데코 첨탑 · 물에 비친 불빛 · 노란 택시 불빛 줄 — 문구는 어느 말이든 그대로 (The City That Never Sleeps · NEW YORK)

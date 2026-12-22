@@ -81,16 +81,16 @@ export const X183: Record<Lang, T183> = {
     extPos: {
       gate: ['อีก 30 วันสินะ หอกยังอยู่ข้างเจ้า', 'ต่อแล้ว ที่นี่ยังดีกว่าประตูด่าน'],
       ration: ['อีก 30 วัน การแจกยังไม่จบ', 'ขอบใจที่ต่อ วันนี้ไม่ต้องต่อแถว'],
-      magwi: ['ต่อสัญญาให้ด้วย …กับคนอย่างฉันเนี่ยนะ ขอบคุณค่ะ', 'ได้อยู่ข้าง ๆ อีกแล้ว คราวนี้จะยิงให้โดน'], acubus: ['ขอบคุณค่ะ ต่อสัญญาแล้วนะคะ', 'ได้อยู่ข้างๆ อีกแล้ว โล่งใจจังค่ะ'],
+      magwi: ['ต่อสัญญาให้ด้วย …กับคนอย่างฉันเนี่ยนะ ขอบคุณค่ะ', 'ได้อยู่ข้างคุณอีกแล้วค่ะ คราวนี้ฉันจะยิงให้โดน'], acubus: ['ขอบคุณค่ะ ต่อสัญญาแล้วนะคะ', 'ได้อยู่ข้างๆ อีกแล้ว โล่งใจจังค่ะ'],
     },
     extSelf: {
       gate: ['เมื่อไรข้าจะได้กลับทะเบียนประตูด่าน', 'ปล่อยข้าไปเถอะ …ล้อเล่น ครึ่งเดียว'],
       ration: ['เมื่อไรจะได้กลับไปหน้าเตาอบ', 'ถูกขายอีกแล้ว ด้วยขนนกไม่กี่เส้น ถูกจัง'],
-      magwi: ['เมื่อไหร่จะได้กลับกองธนู', 'ปล่อยฉันเถอะ ต้องไปสัมภาษณ์งานไปรษณีย์'], acubus: ['เมื่อไรฉันจะได้กลับบ้านคะ', 'ปล่อยฉันไปเถอะค่ะ'],
+      magwi: ['เมื่อไหร่ฉันจะได้กลับไปที่กองธนูสวรรค์คะ', 'ปล่อยฉันไปเถอะค่ะ ฉันต้องไปสัมภาษณ์งานที่ไปรษณีย์'], acubus: ['เมื่อไรฉันจะได้กลับบ้านคะ', 'ปล่อยฉันไปเถอะค่ะ'],
     },
     pickHint: 'แตะครั้งเดียวดูข้อมูล · แตะสองครั้งเพื่อเรียก · ส่งกลับ · ใช้',
     dblCall: 'เรียก', dblSend: 'ส่งกลับ', dblUse: 'ใช้',
-    noDropFeather: 'ขนนกจักรวาลทิ้งไม่ได้', noDropOut: 'ต้องส่งภูตรับใช้ที่อยู่ข้างกายกลับก่อน จึงจะทิ้งได้',
+    noDropFeather: 'ขนนกจักรวาลทิ้งไม่ได้', noDropOut: 'ต้องส่งบริวารที่อยู่ข้างกายกลับก่อน จึงจะทิ้งได้',
     expiredBye: {
       gate: 'สัญญาหมดแล้ว อยากเรียกอีกก็ต่อสัญญาในกระเป๋า',
       ration: 'แจกจบแล้ว อยากเจออีกก็ต่อสัญญาในกระเป๋านะ',
@@ -103,10 +103,10 @@ export const X183: Record<Lang, T183> = {
     lootSet: {
       gate: ['ของที่ตก ข้าจะเก็บมาให้', 'รู้แล้ว เจ้าเก็บเองนะ'],
       ration: ['ของแจกที่ตกพื้น ข้าจะเก็บมาให้', 'ไม่เก็บแล้ว เก็บเองนะ'],
-      magwi: ['ของตกเดี๋ยวฉันเก็บให้ เก็บลูกธนูเก่งที่สุด', 'ได้ค่ะ ไม่เก็บ'], acubus: ['ของที่ตก ฉันจะเก็บมาให้ค่ะ', 'ค่ะ จะไม่เก็บแล้วค่ะ'],
+      magwi: ['ของที่ตกฉันจะเก็บมาให้ค่ะ เก็บลูกธนูนี่ฉันถนัดที่สุดเลย', 'ได้ค่ะ ไม่เก็บ'], acubus: ['ของที่ตก ฉันจะเก็บมาให้ค่ะ', 'ค่ะ จะไม่เก็บแล้วค่ะ'],
     },
     roomLook: {
-      hwang: ['มิสฮวางหลังเคาน์เตอร์ ดูเหมือนรู้ก่อนที่ลูกค้าจะถามว่าหาอะไร พอนกแก้วร้องก็ตอบโดยไม่เงยหน้า', 'ฮวางฮนที่เคาน์เตอร์นกกำมะถัน แม้ในนรกก็จดบัญชีเรียบร้อย ปลายนิ้วที่นับเหรียญไม่มีเขม่าสักนิด', 'ปีกเหลืองผู้ดูแลร้านบนสวรรค์ ปลายปีกย้อมเป็นสีเหลือง เวลาบอกราคาก็ไม่เคยขึ้นเสียง'],
+      hwang: ['มิสฮวังหลังเคาน์เตอร์ ดูเหมือนรู้ก่อนที่ลูกค้าจะถามว่าหาอะไร พอนกแก้วร้องก็ตอบโดยไม่เงยหน้า', 'ฮวางฮนที่เคาน์เตอร์นกกำมะถัน แม้ในนรกก็จดบัญชีเรียบร้อย ปลายนิ้วที่นับโอบอลไม่มีเขม่าสักนิด', 'ปีกเหลืองผู้ดูแลร้านบนสวรรค์ ปลายปีกย้อมเป็นสีเหลือง เวลาบอกราคาก็ไม่เคยขึ้นเสียง'],
       parrot: ['นกแก้วตัวใหญ่ ได้ยินเสียงฝีเท้าลูกค้าก่อนแล้วตั้งหงอน สบตาแล้วไม่ยอมหลบก่อน', 'นกตัวใหญ่ขนสีกำมะถัน เดินไปมาในร้านเหมือนบ้านตัวเอง สบตาแล้วไม่ยอมหลบก่อน', 'นกแก้วตัวใหญ่ บนสวรรค์หงอนก็ยังตั้งตรง'],
       vampire: 'แวมไพร์นั่งขดอยู่ในมุม เลือกแต่ที่ที่แดดส่องไม่ถึง ใครเข้ามาก็ไม่เงยหน้า',
       cage: 'กรงฝากของ ของที่ฝากไว้ยังอยู่ที่เดิมแม้มาคราวหน้า',
@@ -127,7 +127,7 @@ export const X183: Record<Lang, T183> = {
     extSelf: {
       gate: ['When do I go back on the gate roll?', 'Let me go. …Joking. Half joking.'],
       ration: ['When do I get back to the oven?', 'Sold again, for a few feathers. Cheap.'],
-      magwi: ['When can I go back to the Archers?', 'Let me go. I have a post-office interview.'], acubus: ['When can I go home?', 'Please let me go.'],
+      magwi: ['When can I go back to the Sky Archers?', 'Let me go. I have a post-office interview.'], acubus: ['When can I go home?', 'Please let me go.'],
     },
     pickHint: 'Tap once for info · tap twice to call · send back · use',
     dblCall: 'call', dblSend: 'send back', dblUse: 'use',
@@ -140,14 +140,14 @@ export const X183: Record<Lang, T183> = {
     expiredCall: 'Your contract with {m} has ended. Extend it in the feather tab of your bag to call them again.',
     lagTitle: 'Loading the world', lagSub: 'Please wait a moment.',
     lootAsk: 'Pick up', lootOn: 'on', lootOff: 'off',
-    lootSub: 'When there is no fight, it picks up money and items on the ground into your bag. Berserk and Punching bag range across the screen, Aggressive half that, Defensive half again.',
+    lootSub: 'Out of combat, your familiar collects money and items from the ground and puts them in your bag. Berserk and Punching Bag cover the full screen. Aggressive covers half that distance, and Defensive covers half the Aggressive range.',
     lootSet: {
       gate: ['I’ll bring back whatever drops.', 'Got it. Pick it up yourself.'],
       ration: ['I’ll fetch the rations off the floor too.', 'Not picking up. Your hands, your rations.'],
       magwi: ['I\'ll pick up what drops. Picking up arrows is my best skill.', 'Okay, I won\'t pick anything up.'], acubus: ['I’ll bring back whatever falls.', 'Yes, I won’t pick things up.'],
     },
     roomLook: {
-      hwang: ['Miss Hwang behind the counter. She seems to know what you’re after before you ask. When the parrot squawks she answers without looking up.', 'Hwanghon at the Sulphur Bird counter. Even in Hell her ledger is neat. Not a speck of soot on the fingers that count the coins.', 'Yellow Wing, keeper of the shop in Heaven. Her wing tips are dyed yellow. She never raises her voice, not even to name a price.'],
+      hwang: ['Miss Hwang behind the counter. She seems to know what you’re after before you ask. When the parrot squawks she answers without looking up.', 'Hwanghon at the Sulphur Bird counter. Even in Hell her ledger is neat. Not a speck of soot on the fingers that count the obols.', 'Yellow Wing, keeper of the shop in Heaven. Her wing tips are dyed yellow. She never raises her voice, not even to name a price.'],
       parrot: ['A big parrot. It hears your footsteps first and raises its crest. It never looks away first.', 'A big bird with sulphur-yellow feathers, strolling the shop as if it owns it. It never looks away first.', 'A big parrot. Even in Heaven its crest stands straight.'],
       vampire: 'A vampire curled up in the corner, in the one spot the sun never reaches. Doesn’t look up for anyone.',
       cage: 'A cage for leaving things in safekeeping. Whatever you leave is still there next time.',

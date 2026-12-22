@@ -39,6 +39,6 @@ export const X170j: Record<Lang, T170j> = {
       "That's it for today? Finish the rest and the {n} is yours. If you're quitting, tell me first.",
     ],
     stopNone: ["In and out already? You did nothing, so there's nothing to pay.", "Didn't even lift a finger. Stick around longer next time."],
-    stopNote: 'Your unpaid wages stay on the books · paid when you finish 8 hours, or when you come back to work after resting 2+ hours (quitting settles it right away)',
+    stopNote: 'Your unpaid wages stay on the books · paid when you finish 8 hours, or when you come back to work after resting for more than 2 hours (quitting settles it right away)',
   },
 };

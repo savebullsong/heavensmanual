@@ -34,7 +34,7 @@ const FALLBACK: Record<PageLang, { company: string; officer: string; law: Record
 /** 회사 정보 아래 칸 이름 */
 export const COMPANY_LABELS: Record<PageLang, Record<'title' | 'name' | 'ceo' | 'regNo' | 'address' | 'email' | 'phone' | 'officer' | 'effective', string>> = {
   ko: { title: '사업자 정보', name: '상호', ceo: '대표', regNo: '등록번호', address: '주소', email: '문의', phone: '전화', officer: '개인정보 보호책임자', effective: '시행일' },
-  th: { title: 'ข้อมูลผู้ประกอบการ', name: 'ชื่อกิจการ', ceo: 'ผู้แทน', regNo: 'เลขทะเบียน', address: 'ที่อยู่', email: 'ติดต่อ', phone: 'โทรศัพท์', officer: 'ผู้รับผิดชอบข้อมูลส่วนบุคคล', effective: 'มีผลตั้งแต่' },
+  th: { title: 'ข้อมูลผู้ประกอบการ', name: 'ชื่อกิจการ', ceo: 'ผู้แทน', regNo: 'เลขทะเบียน', address: 'ที่อยู่', email: 'ติดต่อ', phone: 'โทรศัพท์', officer: 'ผู้รับผิดชอบด้านการคุ้มครองข้อมูลส่วนบุคคล', effective: 'มีผลตั้งแต่' },
   en: { title: 'Business information', name: 'Company', ceo: 'Representative', regNo: 'Registration no.', address: 'Address', email: 'Contact', phone: 'Phone', officer: 'Privacy officer', effective: 'Effective' },
 };
 export const DOC_TITLE: Record<LegalDoc, Record<PageLang, string>> = {
@@ -145,13 +145,13 @@ export const DEFAULTS: Record<LegalDoc, Record<PageLang, string>> = {
 
 ## ข้อ 2 บัญชี
 - ผู้ใช้ต้องสมัครด้วยข้อมูลที่ถูกต้อง และมีหน้าที่ดูแลไอดีและรหัสผ่านของตนเอง
-- ห้ามโอน ให้เช่า หรือขายบัญชีให้ผู้อื่น
-- ผู้เยาว์ต้องได้รับความยินยอมจากผู้ปกครองหรือผู้แทนโดยชอบธรรมก่อนใช้บริการ
+- ห้ามโอน ให้ยืม ให้เช่า หรือขายบัญชีให้ผู้อื่น
+- ผู้เยาว์ต้องได้รับความยินยอมจากผู้ปกครองหรือผู้แทนโดยชอบธรรมก่อนใช้บริการ และผู้ที่มีอายุต่ำกว่า 14 ปีจะสมัครสมาชิกไม่ได้หากไม่ได้รับความยินยอมจากผู้แทนโดยชอบธรรม
 
 ## ข้อ 3 การให้บริการและการเปลี่ยนแปลง
 - บริการโดยพื้นฐานไม่มีค่าใช้จ่าย หากมีฟังก์ชันที่ต้องชำระเงิน บริษัทจะแจ้งเงื่อนไขแยกต่างหากและขอความยินยอมก่อน
 - โลกในเกม กติกา ไอเทม ค่าความสามารถ อัตราความน่าจะเป็น และราคา อาจเปลี่ยนแปลงได้โดยไม่แจ้งล่วงหน้า เพื่อความสมดุลและการดำเนินงาน
-- บริษัทอาจหยุดหรือเปลี่ยนแปลงบริการทั้งหมดหรือบางส่วนชั่วคราว เพื่อการบำรุงรักษา เหตุขัดข้อง หรือความจำเป็นทางเทคนิค
+- บริษัทอาจหยุดหรือเปลี่ยนแปลงบริการทั้งหมดหรือบางส่วนชั่วคราว เพื่อการบำรุงรักษา เหตุขัดข้อง หรือความจำเป็นด้านการดำเนินงานหรือด้านเทคนิค
 
 ## ข้อ 4 ข้อมูลในเกม
 - เงิน ไอเทม ตัวละคร บันทึก และข้อมูลในเกมทั้งหมด เป็นสิ่งที่บริษัทอนุญาตให้ผู้ใช้ใช้ภายในบริการเท่านั้น และสิทธิเป็นของบริษัท
@@ -191,7 +191,7 @@ export const DEFAULTS: Record<LegalDoc, Record<PageLang, string>> = {
 
 ## ข้อ 11 กฎหมายที่ใช้บังคับและข้อพิพาท
 - บริษัทและผู้ใช้จะพยายามแก้ไขข้อพิพาทด้วยการพูดคุยก่อน
-- ข้อกำหนดนี้อยู่ภายใต้กฎหมายของ{law} และข้อพิพาทอยู่ในเขตอำนาจของศาลที่บริษัทตั้งอยู่
+- ข้อกำหนดนี้อยู่ภายใต้กฎหมายของ{law} และข้อพิพาทอยู่ในเขตอำนาจของศาลที่มีเขตอำนาจเหนือท้องที่ที่บริษัทตั้งอยู่
 - ทั้งนี้ ไม่จำกัดสิทธิที่กฎหมายในประเทศของผู้ใช้คุ้มครองผู้บริโภคไว้
 
 ## บทเฉพาะกาล
@@ -207,12 +207,12 @@ export const DEFAULTS: Record<LegalDoc, Record<PageLang, string>> = {
 ## 2. Accounts
 - You must sign up with accurate information, and you are responsible for keeping your ID and password safe.
 - Accounts may not be transferred, lent or sold to anyone else.
-- Minors must have the consent of a parent or legal guardian to use the Service.
+- Minors must have the consent of a parent or other legal representative to use the Service. Children under 14 may not register without the consent of their legal representative.
 
 ## 3. Providing and changing the Service
-- The Service is free at its core. If paid features are introduced, their conditions will be announced separately and your consent will be asked first.
+- The basic Service is free. If the Company introduces paid features, it will announce their terms separately and obtain your consent.
 - The game world, rules, items, stats, odds and prices may change without notice for balance and operation.
-- The Company may pause or change all or part of the Service for maintenance, outages or operational and technical needs.
+- The Company may temporarily suspend or change all or part of the Service for maintenance, in the event of a disruption, or for operational or technical reasons.
 
 ## 4. Game data
 - In-game money, items, characters, records and all other game data are licensed to you for use within the Service only; the rights belong to the Company.
@@ -223,7 +223,7 @@ export const DEFAULTS: Record<LegalDoc, Record<PageLang, string>> = {
 You must not:
 - use another person’s account or information;
 - knowingly exploit bugs or errors (please report them);
-- use bots, macros or modified programs, or attack, reverse-engineer or disrupt the servers;
+- use automated programs, macros or modified software, or attack, analyze or disrupt the servers;
 - trade game data for real money or goods;
 - harass other users, or post hateful, obscene or illegal content;
 - impersonate the Company or its staff, or break the law.
@@ -248,7 +248,7 @@ You must not:
 - The Company’s liability in connection with this free Service is limited to the extent permitted by law.
 
 ## 10. Ending the Service
-The Company will announce the end of the Service in the Service 30 days in advance. As the Service is free, no compensation is given for game data.
+The Company will provide notice within the Service 30 days before discontinuing it. Because the Service is free, users will not receive compensation for game data.
 
 ## 11. Governing law and disputes
 - The Company and users will first try to resolve any dispute through discussion.
@@ -319,7 +319,7 @@ These terms take effect on {effective}.`,
 - ข้อมูลที่ให้โดยสมัครใจ: อีเมล (สำหรับยืนยันตัวตนและตั้งรหัสผ่านใหม่) และคำแนะนำตัว ช่องทางติดต่อ หรือลิงก์ที่เขียนไว้ในโปรไฟล์
 - ข้อมูลที่เกิดขึ้นระหว่างใช้งาน: บันทึกความคืบหน้าในเกม (ตัวละคร ไอเทม ตำแหน่ง การซื้อขาย) บทสนทนา จดหมาย และโฆษณาที่เขียนในเกม และหมายเลขอุปกรณ์ของผู้ที่ไม่ได้เป็นสมาชิก (ตัวเลขที่สร้างแบบสุ่ม)
 - บันทึกของเซิร์ฟเวอร์: วันเวลาที่เข้าใช้ ที่อยู่ IP และข้อมูลเบราว์เซอร์และอุปกรณ์ อาจถูกบันทึกโดยอัตโนมัติ
-บริษัทไม่เก็บเลขประจำตัวประชาชน ข้อมูลการชำระเงิน หรือข้อมูลส่วนบุคคลที่มีความอ่อนไหว
+บริษัทไม่เก็บข้อมูลรหัสประจำตัวเฉพาะบุคคล เช่น เลขประจำตัวประชาชน ข้อมูลการชำระเงิน หรือข้อมูลส่วนบุคคลที่มีความอ่อนไหว
 
 ## 2. วัตถุประสงค์ในการใช้
 - จัดการบัญชีและยืนยันตัวตน
@@ -333,20 +333,20 @@ These terms take effect on {effective}.`,
 - หากมีข้อมูลที่กฎหมายกำหนดให้เก็บรักษา จะเก็บแยกไว้เฉพาะในระยะเวลานั้น
 
 ## 4. การเปิดเผยแก่บุคคลภายนอก
-บริษัทไม่เปิดเผยข้อมูลส่วนบุคคลแก่บุคคลภายนอกโดยไม่ได้รับความยินยอม เว้นแต่มีกฎหมายรองรับ หรือหน่วยงานผู้มีอำนาจร้องขอตามขั้นตอนที่กฎหมายกำหนด
+บริษัทไม่เปิดเผยข้อมูลส่วนบุคคลแก่บุคคลภายนอกโดยไม่ได้รับความยินยอม เว้นแต่มีกฎหมายรองรับ หรือหน่วยงานสืบสวนสอบสวนร้องขอตามขั้นตอนที่กฎหมายกำหนด
 
 ## 5. ผู้ประมวลผลข้อมูลและการโอนข้อมูลไปต่างประเทศ
 เพื่อดำเนินบริการ บริษัทมอบหมายให้ผู้ให้บริการต่อไปนี้ประมวลผลข้อมูล ซึ่งทำให้ข้อมูลส่วนบุคคลถูกจัดเก็บและส่งไปยังเซิร์ฟเวอร์ในต่างประเทศ
 - Supabase, Inc. — ฐานข้อมูลและการเชื่อมต่อแบบเรียลไทม์ — เซิร์ฟเวอร์ในสิงคโปร์ — ข้อมูลบัญชีและบันทึกในเกม
 - Vercel Inc. — โฮสติ้งเว็บไซต์และฟังก์ชันเซิร์ฟเวอร์ — เซิร์ฟเวอร์ของ Vercel ในสหรัฐอเมริกาและประเทศอื่น — บันทึกการเข้าใช้
-- Resend, Inc. — ส่งอีเมลยืนยันและอีเมลรหัสผ่าน — สหรัฐอเมริกา — อีเมล ไอดี และชื่อในเกม
-ข้อมูลถูกส่งผ่านเครือข่ายที่เข้ารหัสทุกครั้งที่ใช้บริการ และเก็บไว้จนกว่าจะลบบัญชีหรือสิ้นสุดการมอบหมาย หากไม่ต้องการให้โอนข้อมูลไปต่างประเทศ สามารถไม่สมัครหรือลบบัญชีได้ แต่จะไม่สามารถใช้ฟังก์ชันสำหรับสมาชิก
+- Resend, Inc. — ส่งอีเมลยืนยันและอีเมลเกี่ยวกับรหัสผ่าน — สหรัฐอเมริกา — อีเมล ไอดี และชื่อในเกม
+ข้อมูลถูกส่งผ่านเครือข่ายที่เข้ารหัสเป็นระยะระหว่างการใช้บริการ และเก็บไว้จนกว่าจะลบบัญชีหรือสิ้นสุดการมอบหมาย หากไม่ต้องการให้โอนข้อมูลไปต่างประเทศ สามารถไม่สมัครหรือลบบัญชีได้ แต่จะไม่สามารถใช้ฟังก์ชันสำหรับสมาชิก
 
 ## 6. สิทธิของผู้ใช้
 - ผู้ใช้สามารถขอเข้าถึง แก้ไข ลบ ระงับการประมวลผล หรือถอนความยินยอมเกี่ยวกับข้อมูลส่วนบุคคลของตนได้ทุกเมื่อ
 - ชื่อ อีเมล และโปรไฟล์ แก้ไขได้เองที่ 'วิญญาณของฉัน' ในการตั้งค่าเกม
 - ยกเลิกบัญชีได้ทันทีที่ 'ยกเลิกบัญชี' บนเว็บไซต์ (heavensmanual.com/leave) โดยใส่ไอดีและรหัสผ่าน คำขออื่น ๆ โปรดส่งมาที่ {email} บริษัทจะดำเนินการโดยไม่ชักช้าหลังยืนยันตัวตน
-- ผู้เยาว์ต้องได้รับความยินยอมจากผู้ปกครองหรือผู้แทนโดยชอบธรรมก่อนใช้บริการ หากพบว่ามีการเก็บข้อมูลของเด็กโดยไม่ได้รับความยินยอม บริษัทจะลบทันที
+- ผู้เยาว์ต้องได้รับความยินยอมจากผู้ปกครองหรือผู้แทนโดยชอบธรรมก่อนใช้บริการ หากพบว่ามีการเก็บข้อมูลของเด็กอายุต่ำกว่า 14 ปีโดยไม่ได้รับความยินยอม บริษัทจะลบทันที
 
 ## 7. คุกกี้และพื้นที่จัดเก็บในอุปกรณ์
 บริการไม่ใช้คุกกี้เพื่อโฆษณาหรือติดตาม การตั้งค่าและความคืบหน้าในเกมจะเก็บไว้ในพื้นที่จัดเก็บของเบราว์เซอร์ในอุปกรณ์ และสามารถลบได้จากการตั้งค่าเบราว์เซอร์
@@ -356,10 +356,10 @@ These terms take effect on {effective}.`,
 - ป้องกันการเข้าถึงฐานข้อมูลโดยตรง และให้จัดการข้อมูลผ่านฟังก์ชันที่กำหนดเท่านั้น
 - ให้สิทธิ์ผู้ดูแลแก่บุคคลเท่าที่จำเป็นเท่านั้น
 
-## 9. ผู้รับผิดชอบข้อมูลส่วนบุคคล
+## 9. ผู้รับผิดชอบด้านการคุ้มครองข้อมูลส่วนบุคคล
 - ผู้รับผิดชอบ: {officer}
 - ติดต่อ: {email}
-ผู้ใช้สามารถร้องเรียนหรือขอคำปรึกษาเกี่ยวกับการละเมิดข้อมูลส่วนบุคคลต่อหน่วยงานกำกับดูแลในประเทศของตน (ประเทศไทย: สำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคล PDPC, สาธารณรัฐเกาหลี: ศูนย์รับแจ้งการละเมิดข้อมูลส่วนบุคคล 118)
+ผู้ใช้สามารถร้องเรียนหรือขอคำปรึกษาเกี่ยวกับการละเมิดข้อมูลส่วนบุคคลต่อหน่วยงานกำกับดูแลในประเทศของตน (ประเทศไทย: สำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคล PDPC, สาธารณรัฐเกาหลี: ศูนย์รับแจ้งการละเมิดข้อมูลส่วนบุคคล โทร 118 โดยไม่ต้องกดรหัสพื้นที่)
 
 ## 10. การเปลี่ยนแปลงนโยบาย
 หากนโยบายนี้มีการเปลี่ยนแปลง บริษัทจะแจ้งในบริการ นโยบายนี้มีผลตั้งแต่วันที่ {effective}`,
@@ -370,8 +370,8 @@ These terms take effect on {effective}.`,
 - Sign-up: ID, password (stored with one-way encryption — even the Company cannot read it) and in-game name
 - Optional: email address (for verification and password reset), and the intro, contact or link you write in your profile
 - Created while you play: game progress (characters, items, location, trades), chats, letters and ads you write in the game, and a device number for guests (a randomly generated number)
-- Server logs: access time, IP address and browser and device information may be recorded automatically.
-The Company does not collect national ID numbers, payment information or sensitive personal data.
+- Server logs: the date and time of access, IP address, browser and device information may be logged automatically.
+The Company does not collect unique identification information such as national ID numbers, payment information or sensitive personal data.
 
 ## 2. Why we use it
 - To manage accounts and confirm identity
@@ -381,24 +381,24 @@ The Company does not collect national ID numbers, payment information or sensiti
 - For statistics to improve the Service (in a form that does not identify you)
 
 ## 3. How long we keep it
-- When you delete your account, your account, game records, messages, letters, ads and other data are destroyed at once.
+- When you delete your account, the Company immediately destroys all your data, including your account, game records, messages, letters and ads.
 - If a law requires certain data to be kept, it is kept separately and only for that period.
 
 ## 4. Sharing with third parties
-The Company does not share personal data with third parties without your consent, except where a law requires it or an authority requests it through legal procedures.
+The Company does not disclose your personal data to third parties without your consent, except where there is a legal basis for doing so or an investigative agency requests it in accordance with procedures prescribed by law.
 
 ## 5. Processors and transfers abroad
 To run the Service, the Company uses the providers below, so personal data is stored on and sent to servers outside your country.
 - Supabase, Inc. — database and real-time connections — servers in Singapore — account data and game records
 - Vercel Inc. — website hosting and server functions — Vercel servers in the United States and elsewhere — access logs
 - Resend, Inc. — sending verification and password emails — United States — email address, ID and in-game name
-Data is sent over encrypted connections whenever you use the Service, and is kept until you delete your account or the arrangement ends. If you do not want your data transferred abroad, you may choose not to sign up or delete your account, but member features will then be unavailable.
+Data is transmitted over encrypted connections as needed while you use the Service and retained until you delete your account or the processing arrangement ends. If you do not want your data transferred abroad, you may choose not to register or may delete your account. In either case, you will not be able to use members-only features.
 
 ## 6. Your rights
 - You may ask at any time to access, correct or delete your personal data, to stop its processing or to withdraw consent.
 - You can edit your name, email and profile yourself in "My soul" in the game settings.
 - You can delete your account at once on the website's "Delete account" page (heavensmanual.com/leave) by entering your ID and password. For any other request, write to {email}; we will act on it without delay after confirming it is you.
-- Minors must have the consent of a parent or legal guardian to use the Service. If we learn that a child’s data was collected without consent, we delete it at once.
+- Minors must have the consent of a parent or other legal representative to use the Service. If we learn that we collected personal data from a child under 14 without consent, we delete that data immediately.
 
 ## 7. Cookies and device storage
 The Service does not use advertising or tracking cookies. Settings and game progress are kept in your browser’s storage on your device, and you can clear them in your browser settings.
@@ -411,7 +411,7 @@ The Service does not use advertising or tracking cookies. Settings and game prog
 ## 9. Privacy officer
 - Officer: {officer}
 - Contact: {email}
-You can also report or ask about a privacy breach to the regulator of your country (Thailand: Personal Data Protection Committee, PDPC; Republic of Korea: Personal Information Infringement Report Center, 118).
+You may also report a privacy breach or seek advice from the regulator in your country of residence (Republic of Korea: Personal Information Infringement Report Center, dial 118 without an area code, Thailand: Personal Data Protection Committee, PDPC).
 
 ## 10. Changes
 If this policy changes, the Company will announce it in the Service. This policy takes effect on {effective}.`,

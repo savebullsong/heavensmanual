@@ -68,7 +68,7 @@ const ko: T158 = {
   roofTalk: {
     seoul: ['하늘마루 전망대에 오신 걸 환영합니다. 난간 앞 발자국 표시에 서면 바로 밑이 보여요.', '난간에 기대지는 마세요. 작년에도… 아니, 아무것도 아니에요.', '밤에는 큰길이 불빛 강처럼 흘러요.', '헬기장은 표시만 있어요. 진짜 헬기는 안 와요.'],
     bkk: ['สวัสดีครับ. 노을 질 때가 제일 예쁩니다.', '난간 쪽 자리는 사진 찍기 좋죠. 대신 마시고 나서는 가지 마세요.', '여기서 보면 고가 열차가 장난감 같아요.', '취한 손님이 난간 너머로 몸을 내밀 때가 제일 무서워요.'],
-    hk: ['젊은이, 여긴 내 빨래 터야. 구경은 공짜고.', '난간이 낡았어. 기대지 마.', '전차 종소리가 여기까지 올라와. 땡땡.', '옛날엔 옥상마다 판잣집이 있었지. 다 사람 살던 데야.'],
+    hk: ['젊은이, 여긴 내 빨래터야. 구경은 공짜고.', '난간이 낡았어. 기대지 마.', '전차 종소리가 여기까지 올라와. 땡땡.', '옛날엔 옥상마다 판잣집이 있었지. 다 사람 살던 데야.'],
     nyc: ['어서 와요. 여기선 광장이 무대처럼 보여요. 오늘은 무슨 시위인지 맞혀 볼래요?', '난간 앞 발자국 표시에 서면 바로 밑이 보여요. 대신 한 잔 마신 뒤엔 가지 마세요.', '저기 저 물탱크들, 아직도 다 써요. 백 년 된 것도 있대요.', '밤엔 맨홀마다 김이 올라와요. 저 밑에 하얀 게 산다는 얘기, 들어 봤어요?', '눈 오는 날 여기서 보면, 이 도시도 잠깐은 조용해요.'],
     paris: ['봉주르. 여기 굴뚝들 좀 보세요 — 토관 하나가 방 하나예요. 예전엔 다 불을 땠죠.', '난간 앞 발자국 표시에 서면 대로가 바로 밑이에요. 샴페인 마신 뒤엔 가지 마시고요.', '저 함석 지붕들, 백오십 년 동안 비를 막았어요. 여름엔 프라이팬처럼 달아오르지만.', '밤엔 저기 탑이 정각마다 반짝여요. 오 분 동안요.', '지붕 위가 파리의 두 번째 거리예요. 고양이랑 굴뚝 청소부만 아는.'],
     dubai: X230.ko.roof.lines, // 230차
@@ -81,13 +81,13 @@ const ko: T158 = {
 };
 
 const th: T158 = {
-  calTip: 'ปฏิทินสังสารวัฏ ปีที่ {y} เดือน {mo} วันที่ {d} {t}\n2 ชั่วโมงจริงเท่ากับหนึ่งวัน 30 วันจริงเท่ากับหนึ่งปี วันนมัสการทุก 12 วัน (วันที่สีทอง)',
+  calTip: 'ปฏิทินเวียนเกิด ปีที่ {y} เดือน {mo} วันที่ {d} {t}\n2 ชั่วโมงจริงเท่ากับหนึ่งวัน 30 วันจริงเท่ากับหนึ่งปี วันนมัสการทุก 12 วัน (วันที่สีทอง)',
   stage: { young: 'วัยหนุ่มสาว', prime: 'วัยกลางคน', old: 'วัยชรา' },
   ageTag: '{s} · {n} ปี', diedTag: 'สิริอายุ {n} ปี', ageTip: 'อายุของร่างนี้ — หนึ่งปีในเกมคือ 30 วันจริง',
   ailSick: 'อ่อนเพลีย', ailSickDesc: 'ไม่รู้สาเหตุ ขึ้น ๆ ลง ๆ ทุกวัน · พลังชีวิตสูงสุด −{p}%', lockSick: 'อ่อนเพลีย {p}%', lockInj: 'บาดเจ็บ {p}%',
   sym: [
     'หายใจติดขัด', 'ตื่นมาก็ยังเหนื่อย', 'ขึ้นบันไดไม่กี่ขั้นก็หอบ', 'เหงื่อเย็นไหลลงกลางหลัง', 'ไม่อยากกินข้าว ช้อนหนักไปหมด',
-    'หน้าในกระจกซูบจนแปลกตา', 'กลางวันแสก ๆ แต่ปลายนิ้วยังเย็น', 'หัวตื้อ ๆ เมื่อกี้จะทำอะไรนะ', 'เหมือนไข้หวัด แต่ไม่ใช่', 'เวียนหัว ต้องเอามือยันกำแพงไว้ครู่หนึ่ง',
+    'หน้าในกระจกซูบจนแปลกตา', 'กลางวันแสก ๆ แต่ปลายนิ้วยังเย็น', 'หัวตื้อ ๆ เมื่อกี้จะทำอะไรนะ', 'ปวดเมื่อยเหมือนจะเป็นไข้ แต่ก็ไม่ใช่', 'เวียนหัว ต้องเอามือยันกำแพงไว้ครู่หนึ่ง',
     'พลิกตัวทั้งคืน จำความฝันไม่ได้เลย', 'ร่างกายลั่นเอี๊ยดอ๊าดเหมือนเครื่องจักรเสีย', 'เดินนิดเดียวขาก็สั่น', 'เศร้าขึ้นมาเฉย ๆ', 'เสื้อหลวมลง ผอมลงหรือเปล่านะ',
     'วันนี้แดดหนักอึ้งเป็นพิเศษ', 'ใต้ตาคล้ำ', 'รู้สึกเหมือนร่างนี้ไม่ใช่ของเรา', 'บอกตัวเองว่าเดี๋ยวก็ดีขึ้น', 'นั่งพักแป๊บเดียวก็ไม่อยากลุก',
     'น้ำหนักลดแต่ตัวกลับหนักขึ้น', 'หาวไม่หยุด ทั้งที่ไม่ได้ง่วง',
@@ -95,22 +95,22 @@ const th: T158 = {
   symLate: ['เริ่มนับวันที่เหลือ', 'ใบหน้าที่อยากเจอผุดขึ้นมาทีละคน', 'ชาตินี้ยังมีเรื่องที่ไม่ได้ทำอีกมาก', 'กลิ่นลมชัดเป็นพิเศษ เหมือนเป็นครั้งสุดท้าย', 'ร่างกายจมลงไปที่ไหนสักแห่งเรื่อย ๆ', 'ถ้าบอกว่าไม่กลัว ก็คงโกหก'],
   symGroup: {
     cardio: ['เจ็บหน้าอก', 'เหมือนมีคนเอามือกดหน้าอกไว้', 'แขนซ้ายชา', 'หัวใจเต้นข้ามจังหวะ', 'ข้อเท้าบวมเป่ง', 'นอนลงแล้วยิ่งหอบ'],
-    lung: ['ไอไม่หยุด', 'เสมหะมีเส้นเลือดปน', 'หายใจลึก ๆ แล้วเจ็บสีข้าง', 'ในอกมีเสียงหวีดวี้ด', 'ไข้ขึ้นทุกคืน', 'เสียงแหบ'],
+    lung: ['ไอไม่หยุด', 'มีเส้นสีแดงปนอยู่ในเสมหะ', 'หายใจลึก ๆ แล้วเจ็บสีข้าง', 'ในอกมีเสียงหวีดวี้ด', 'ไข้ขึ้นทุกคืน', 'เสียงแหบ'],
     gut: ['ปวดท้อง', 'กินอะไรก็แสบลิ้นปี่', 'กินไปช้อนเดียวก็จุกแน่น', 'ใต้ชายโครงขวาหน่วง ๆ', 'ผิวเหมือนจะเหลืองขึ้นนิดหน่อย', 'ปวดลึก ๆ กลางหลัง'],
     blood: ['มีรอยช้ำทั้งที่ไม่ได้ชนอะไร', 'เลือดออกตามไรฟัน', 'ไข้ขึ้น ๆ ลง ๆ', 'ปวดตามข้อ', 'แผลเล็ก ๆ ไม่ยอมหาย', 'ห่มผ้าแล้วยังหนาวสั่น'],
-    renal: ['ตัวบวม แหวนถอดไม่ออก', 'ดื่มเท่าไหร่ก็ยังคอแห้ง', 'ปัสสาวะสีเข้ม', 'ปลายเท้าชา ความรู้สึกทื่อ', 'ในปากมีรสเหล็ก', 'บั้นเอวด้านหลังหน่วง ๆ'],
+    renal: ['ตัวบวม แหวนถอดไม่ออก', 'ดื่มเท่าไหร่ก็ยังคอแห้ง', 'ปัสสาวะสีเข้ม', 'ปลายเท้าชา รับความรู้สึกได้น้อยลง', 'ในปากมีรสเหล็ก', 'บั้นเอวด้านหลังหน่วง ๆ'],
     old: ['หูอื้อ', 'เข่าเสียว', 'นึกชื่อคนไม่ค่อยออก', 'งีบกลางวันนานขึ้น', 'วันหนึ่งสั้นลงเรื่อย ๆ', 'มือสั่นทีละนิด'],
   },
   symGood: ['วันนี้ค่อยยังชั่ว', 'ตัวเบา ไม่ได้รู้สึกแบบนี้มาหลายวัน', 'เช้านี้สดชื่น หายแล้วหรือเปล่านะ', 'วันนี้กินข้าวอร่อย', 'หายใจโล่ง นานแล้วที่ไม่ได้เป็นแบบนี้', 'ขอให้หายไปเลยแบบนี้'],
-  symBad: ['วันนี้แค่ลุกขึ้นยังลำบาก', 'ตัวหนักเป็นพันชั่ง', 'แย่กว่าเมื่อวาน', 'เหมือนมีคนค่อย ๆ ดับไฟในตัวทีละดวง', 'ก้าวเดียวนานเหมือนชั่วโมง', 'แค่หายใจก็เป็นงาน'],
+  symBad: ['วันนี้แค่ลุกขึ้นยังลำบาก', 'ตัวหนักเป็นพันชั่ง', 'แย่กว่าเมื่อวาน', 'เหมือนมีคนค่อย ๆ ดับไฟในตัวทีละดวง', 'ก้าวเดียวนานเหมือนชั่วโมง', 'แค่หายใจก็เหนื่อยแล้ว'],
   ailInj: 'บาดเจ็บ {p}%', ailInjDesc: 'ร่างกายบาดเจ็บ ต้องรักษาที่โรงพยาบาล', treatInj: 'รักษากระดูกหัก · ฟกช้ำ (ใส่เฝือก) {p}', treatInjDone: 'ใส่เฝือกแล้ว ทีนี้ร่างกายจะหายดีจริง ๆ',
-  injToast: 'ร่างที่ตกลงมา — ก่อนรักษาที่โรงพยาบาล พลังชีวิตจะฟื้นไม่เกินครึ่ง',
+  injToast: 'บาดเจ็บจากการตกที่สูง — พลังชีวิตจะฟื้นได้ไม่เกินครึ่งจนกว่าจะรับการรักษาที่โรงพยาบาล',
   illName: {
     heart: 'โรคหลอดเลือดหัวใจ', heartfail: 'ภาวะหัวใจล้มเหลว', stroke: 'โรคหลอดเลือดสมอง', aneurysm: 'หลอดเลือดสมองโป่งพอง', lung: 'มะเร็งปอด', stomach: 'มะเร็งกระเพาะอาหาร', liver: 'มะเร็งตับ', pancreas: 'มะเร็งตับอ่อน', colon: 'มะเร็งลำไส้ใหญ่',
     leukemia: 'มะเร็งเม็ดเลือดขาว', pneumonia: 'ปอดอักเสบรุนแรง', kidney: 'ไตวายระยะสุดท้าย', dengue: 'ไข้เลือดออกรุนแรง', natural: 'ความชรา — ร่างที่เรี่ยวแรงใกล้หมด', sepsis: 'ภาวะติดเชื้อในกระแสเลือด', cirrhosis: 'โรคตับแข็ง',
     diabetes: 'โรคแทรกซ้อนจากเบาหวาน', tb: 'วัณโรค', cholangio: 'มะเร็งท่อน้ำดี',
   },
-  checkBad: ['ผลตรวจ… ไม่ค่อยดีครับ', 'เป็น{ill} ลุกลามไปมากแล้ว', 'เราจะทำเท่าที่ทำได้ แต่ขอให้ใช้เวลาที่เหลืออย่างมีค่านะครับ'],
+  checkBad: ['ผลตรวจ… ไม่ค่อยดีครับ', 'คุณเป็น{ill}ครับ อาการลุกลามไปมากแล้ว', 'เราจะทำเท่าที่ทำได้ แต่ขอให้ใช้เวลาที่เหลืออย่างมีค่านะครับ'],
   checkOk: 'ไม่มีอะไรผิดปกติครับ อย่าหักโหมก็พอ',
   consultHint: 'ลอง… ไปตรวจละเอียดที่โรงพยาบาลใหญ่ดูนะครับ',
   roofName: { seoul: 'หอชมวิวฮานึลมารู', bkk: 'สกายการ์เดน รูฟท็อปบาร์', hk: 'ดาดฟ้าคอสเวย์เบย์ (天台)' , nyc: 'ดาดฟ้ายูเนียนสแควร์', paris: 'ดาดฟ้าเทอเรซรงปวง' , dubai: X230.th.roof.name },
@@ -119,7 +119,7 @@ const th: T158 = {
   roofTalk: {
     seoul: ['ยินดีต้อนรับสู่หอชมวิวฮานึลมารูค่ะ ยืนตรงรอยเท้าหน้าราวกั้นจะเห็นข้างล่างพอดีค่ะ', 'อย่าพิงราวนะคะ ปีที่แล้วก็… เปล่าค่ะ ไม่มีอะไร', 'ตอนกลางคืนถนนใหญ่ไหลเป็นแม่น้ำแสงไฟ', 'ลานเฮลิคอปเตอร์มีแค่เครื่องหมายค่ะ ไม่มีเฮลิคอปเตอร์มาจริง'],
     bkk: ['สวัสดีครับ ตอนพระอาทิตย์ตกสวยที่สุด', 'ที่นั่งริมราวถ่ายรูปสวยครับ แต่ดื่มแล้วอย่าไปนะ', 'มองจากตรงนี้ รถไฟลอยฟ้าเหมือนของเล่น', 'ที่น่ากลัวที่สุดคือแขกเมาชะโงกตัวออกไปนอกราวกั้น'],
-    hk: ['พ่อหนุ่ม ตรงนี้ลานตากผ้าของยาย ดูฟรี', 'ราวมันเก่าแล้ว อย่าพิง', 'เสียงกระดิ่งรถรางขึ้นมาถึงนี่ ติ๊ง ๆ', 'สมัยก่อนบนดาดฟ้าทุกตึกมีเพิงสังกะสี คนอยู่กันทั้งนั้น'],
+    hk: ['พ่อหนุ่ม ตรงนี้ลานตากผ้าของยาย ดูฟรี', 'ราวมันเก่าแล้ว อย่าพิง', 'เสียงกระดิ่งรถรางขึ้นมาถึงนี่ ติ๊ง ๆ', 'สมัยก่อนบนดาดฟ้าทุกตึกมีเพิงไม้ คนอยู่กันทั้งนั้น'],
     nyc: ['ยินดีต้อนรับ จากตรงนี้ลานข้างล่างดูเหมือนเวที วันนี้ลองทายไหมว่าประท้วงเรื่องอะไร', 'ยืนบนรอยเท้าหน้าราวจะเห็นข้างล่างพอดี แต่ดื่มแล้วอย่าไปนะ', 'ถังน้ำพวกนั้นยังใช้อยู่ทุกใบ บางใบอายุร้อยปี', 'กลางคืนไอน้ำพุ่งจากทุกท่อ เคยได้ยินไหมว่าข้างล่างมีตัวขาว ๆ อยู่', 'วันหิมะตก มองจากตรงนี้ เมืองนี้ก็เงียบได้สักพัก'],
     paris: ['บงชูร์ ดูปล่องไฟพวกนี้สิ ท่อดินเผาหนึ่งท่อคือหนึ่งห้อง สมัยก่อนจุดไฟกันทุกห้อง', 'ยืนบนรอยเท้าหน้าราวจะเห็นถนนใหญ่อยู่ใต้เท้าพอดี แต่ดื่มแชมเปญแล้วอย่าไปนะ', 'หลังคาสังกะสีพวกนั้นกันฝนมาร้อยห้าสิบปี หน้าร้อนร้อนอย่างกับกระทะ', 'กลางคืนหอคอยตรงโน้นจะกะพริบทุกต้นชั่วโมง ห้านาที', 'บนหลังคาคือถนนสายที่สองของปารีส มีแต่แมวกับช่างล้างปล่องไฟที่รู้'],
     dubai: X230.th.roof.lines, // 230차
@@ -134,11 +134,11 @@ const th: T158 = {
 const en: T158 = {
   calTip: 'Samsara Calendar, Year {y}, Month {mo}, Day {d} {t}\n2 real hours make a day, 30 real days make a year. Service every 12 days (golden date)',
   stage: { young: 'Youth', prime: 'Prime', old: 'Old age' },
-  ageTag: '{s} · {n}', diedTag: 'Died at {n}', ageTip: 'The age of this body — a game year is 30 real days',
+  ageTag: '{s} · Age {n}', diedTag: 'Died at {n}', ageTip: 'The age of this body — a game year is 30 real days',
   ailSick: 'Frailty', ailSickDesc: 'No known cause. Rises and falls by the day · Max HP −{p}%', lockSick: 'frailty {p}%', lockInj: 'injury {p}%',
   sym: [
     'Your breathing is rough.', 'You wake up tired anyway.', 'A few stairs and you are out of breath.', 'Cold sweat runs down your spine.', 'No appetite. The spoon feels heavy.',
-    'The face in the mirror looks strangely gaunt.', 'Broad daylight, and your fingertips are cold.', 'Your head is foggy. What were you about to do?', 'It feels like a flu, but it isn\'t.', 'Dizzy. You lean on the wall for a moment.',
+    'The face in the mirror looks strangely gaunt.', 'Broad daylight, and your fingertips are cold.', 'Your head is foggy. What were you about to do?', 'It feels like the aches that come with a fever, but it’s something else.', 'Dizzy. You lean on the wall for a moment.',
     'You tossed and turned all night. No dreams you remember.', 'Your body creaks like a broken machine.', 'A short walk and your legs shake.', 'You feel sad for no reason.', 'Your clothes hang loose. Have you lost weight?',
     'The sunlight feels heavy today.', 'Dark circles under your eyes.', 'This body doesn\'t feel like yours.', 'It\'ll get better, you tell yourself.', 'You sat down for a moment and don\'t want to get up.',
     'You weigh less, yet your body feels heavier.', 'You keep yawning, though you aren\'t sleepy.',
@@ -149,19 +149,19 @@ const en: T158 = {
     lung: ['The cough won\'t stop.', 'Red threads in what you cough up.', 'A deep breath stabs your side.', 'A whistling wheeze inside your chest.', 'Fever every night.', 'Your voice has gone hoarse.'],
     gut: ['Your stomach hurts.', 'Whatever you eat, the pit of your stomach burns.', 'One spoonful and you feel bloated.', 'A dull weight under your right ribs.', 'Your skin looks a little yellow.', 'A deep ache in the middle of your back.'],
     blood: ['Bruises appear though you hit nothing.', 'Your gums bled.', 'The fever comes and goes.', 'Your joints ache.', 'Small cuts won\'t heal.', 'Chills even under the blanket.'],
-    renal: ['You\'re swelling. Your ring won\'t come off.', 'However much you drink, you\'re thirsty.', 'Your urine is dark.', 'Your toes tingle, the feeling dull.', 'A metal taste in your mouth.', 'A heavy ache in your lower back.'],
+    renal: ['You\'re swelling. Your ring won\'t come off.', 'However much you drink, you\'re thirsty.', 'Your urine is dark.', 'Your toes tingle. You can barely feel them.', 'A metal taste in your mouth.', 'A heavy ache in your lower back.'],
     old: ['Your ears feel muffled.', 'Your knees ache in the cold.', 'Names don\'t come to you easily.', 'Your naps are getting longer.', 'The days keep getting shorter.', 'Your hands tremble a little.'],
   },
   symGood: ['A little better today.', 'Your body feels light. First time in days.', 'A fresh morning. Maybe it\'s passed?', 'Food tastes good today.', 'Breathing is easy. It\'s been a while.', 'If only it would heal like this.'],
-  symBad: ['Even getting up is hard today.', 'Your body weighs a ton.', 'Worse than yesterday.', 'As if someone is putting out the lights inside you one by one.', 'One step takes an hour.', 'Even breathing is work.'],
+  symBad: ['Even getting up is hard today.', 'Your body weighs a ton.', 'Worse than yesterday.', 'As if someone is putting out the lights inside you one by one.', 'Every step feels like an hour.', 'Even breathing is work.'],
   ailInj: 'Injury {p}%', ailInjDesc: 'Your body is hurt. You need hospital care.', treatInj: 'Fracture & bruise care (cast) {p}', treatInjDone: 'You got a cast. Now the body can heal properly.',
-  injToast: 'A broken fall — until a hospital treats you, HP won\'t fill past half.',
+  injToast: 'Injured in a fall — your HP won’t recover beyond half until you get treatment at a hospital.',
   illName: {
     heart: 'coronary artery disease', heartfail: 'heart failure', stroke: 'cerebrovascular disease', aneurysm: 'a brain aneurysm', lung: 'lung cancer', stomach: 'stomach cancer', liver: 'liver cancer', pancreas: 'pancreatic cancer', colon: 'colon cancer',
     leukemia: 'leukemia', pneumonia: 'severe pneumonia', kidney: 'end-stage kidney failure', dengue: 'severe dengue', natural: 'frailty — a body running out of strength', sepsis: 'sepsis', cirrhosis: 'cirrhosis',
     diabetes: 'diabetic complications', tb: 'tuberculosis', cholangio: 'bile duct cancer',
   },
-  checkBad: ['The results… aren\'t good.', 'It\'s {ill}. Already far along.', 'We\'ll do what we can. But please, spend the time you have well.'],
+  checkBad: ['The results… aren\'t good.', 'It’s {ill}. It’s already at an advanced stage.', 'We\'ll do what we can. But please, spend the time you have well.'],
   checkOk: 'Nothing unusual. Just don\'t overdo it.',
   consultHint: 'Maybe… get a thorough checkup at a big hospital.',
   roofName: { seoul: 'Haneulmaru Observatory', bkk: 'Sky Garden Rooftop Bar', hk: 'Causeway Bay Rooftop (天台)', nyc: 'Union Square Rooftop', paris: 'Rond-Point Roof Terrace' , dubai: X230.en.roof.name },
@@ -169,8 +169,8 @@ const en: T158 = {
   roofIn: { seoul: 'The wind is different up here. The city spreads below your feet.', bkk: 'A hot wind. Sukhumvit flows beneath your feet.', hk: 'Tram bells rise past the neon frames.', nyc: 'Faint chants rise from the square on the cold wind. Every roof has its wooden water tank.', paris: 'Rows of clay chimney pots stand between the zinc roofs. The Arc de Triomphe sits in the distance.' , dubai: X230.en.roof.inn },
   roofTalk: {
     seoul: ['Welcome to Haneulmaru Observatory. Stand on the footprints by the railing to see straight down.', 'Please don\'t lean on the railing. Last year… never mind.', 'At night the big road flows like a river of light.', 'The helipad is just paint. No helicopter ever comes.'],
-    bkk: ['Sawasdee krub. Sunset is the best time up here.', 'The railing seats make great photos. Just don\'t go there after a few drinks.', 'From here the skytrain looks like a toy.', 'Scariest thing is a drunk guest leaning out over the railing.'],
-    hk: ['Young one, this is my laundry spot. Looking is free.', 'The railing\'s old. Don\'t lean on it.', 'The tram bells reach all the way up here. Ding ding.', 'Every rooftop used to have a tin shack. People lived in all of them.'],
+    bkk: ['Sawasdee krub. Sunset is the best time up here.', 'The seats by the railing are great for taking photos. Just don’t go there after drinking.', 'From here the skytrain looks like a toy.', 'Scariest thing is a drunk guest leaning out over the railing.'],
+    hk: ['Young one, this is my laundry spot. Looking is free.', 'The railing\'s old. Don\'t lean on it.', 'The tram bells reach all the way up here. Ding ding.', 'There used to be a wooden shack on every rooftop. People lived in every one of them.'],
     nyc: ['Welcome. From up here the square looks like a stage. Want to guess today\'s protest?', 'Stand on the footprints by the railing and you can see straight down. Just not after a drink.', 'Those water tanks are all still in use. Some are a hundred years old.', 'At night every manhole steams. Ever hear there\'s something white living down there?', 'On a snowy day, from up here, even this city goes quiet for a while.'],
     paris: ['Bonjour. Look at these chimneys — one clay pot per room. Every room had a fire once.', 'Stand on the footprints by the railing and the avenue is right below you. Not after the champagne, though.', 'Those zinc roofs have kept the rain out for a hundred and fifty years. In summer they cook like a frying pan.', 'At night the tower over there sparkles on the hour. Five minutes.', 'The rooftops are Paris’s second street. Only the cats and the chimney sweeps know it.'],
     dubai: X230.en.roof.lines, // 230차

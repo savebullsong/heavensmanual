@@ -98,7 +98,7 @@ export interface FloorDef { floor: number; theme: Theme; name: Record<Lang, stri
  * 끝에 늘 '하나가 모자라다 · 늦는다 · 다시 시작된다'가 붙는다. 층에 들어설 때 죄(sin) 아래에 한 줄 더 뜬다.
  */
 export const FLOOR_PAIN: Record<number, Record<Lang, string>> = {
-  1: { ko: '미룬 일이 재가 되어 어깨에 내려앉는다. 털어 낸 만큼 다시 내린다.', th: 'งานที่ผลักไสกลายเป็นเถ้าร่วงลงบนบ่า ปัดออกเท่าไร ก็ร่วงลงมาใหม่เท่านั้น', en: 'The work you passed on falls as ash on your shoulders. Shake it off, and as much falls again.' },
+  1: { ko: '미룬 일이 재가 되어 어깨에 내려앉는다. 털어 낸 만큼 다시 내린다.', th: 'งานที่ผัดผ่อนไว้กลายเป็นเถ้าร่วงลงบนบ่า ปัดออกเท่าไร ก็ร่วงลงมาใหม่เท่านั้น', en: 'The work you put off falls as ash on your shoulders. Shake it off, and as much falls again.' },
   2: { ko: '삼킨 만큼 배가 꺼진다. 늪 위의 빈 식탁은 늘 한 자리가 모자라다.', th: 'กลืนลงไปเท่าไร ท้องก็ยิ่งแฟบ โต๊ะว่างกลางบึงขาดที่นั่งไปหนึ่งที่เสมอ', en: 'The more you swallow, the emptier you get. The empty tables in the bog are always one seat short.' },
   3: { ko: '속인 저울로 판 만큼 되사야 한다. 셈은 맞는데 늘 한 닢이 모자라다.', th: 'ขายด้วยตาชั่งโกงไปเท่าไร ต้องซื้อคืนเท่านั้น บัญชีลงตัว แต่ขาดไปหนึ่งเหรียญเสมอ', en: 'Whatever you sold on a false scale, you must buy back. The sums add up, and you are always one coin short.' },
   4: { ko: '휘두른 주먹을 쇳물에 다시 벼린다. 식기도 전에 다음 주먹이 들어온다.', th: 'หมัดที่เคยเหวี่ยงถูกตีขึ้นรูปใหม่ในน้ำเหล็ก ยังไม่ทันเย็น หมัดถัดไปก็ถูกโยนลงมา', en: 'The fists you swung are reforged in molten iron. Before they cool, the next one is thrown in.' },
@@ -110,7 +110,7 @@ export const FLOOR_PAIN: Record<number, Record<Lang, string>> = {
   10: { ko: '연회는 끝나지 않고, 음식은 입에 닿기 전에 썩는다. 그래도 잔을 든다.', th: 'งานเลี้ยงไม่เคยจบ อาหารเน่าก่อนถึงปาก ถึงอย่างนั้นก็ยังยกแก้ว', en: 'The banquet never ends, and the food rots before it reaches your mouth. You raise your glass anyway.' },
   11: { ko: '지운 이름을 한 자씩 베껴 쓴다. 다 쓰고 나면 첫 장이 지워져 있다.', th: 'คัดลอกชื่อที่ลบไปทีละตัวอักษร คัดจบเมื่อไร หน้าแรกก็ถูกลบไปแล้ว', en: 'You copy out the names you erased, letter by letter. When you finish, the first page has been erased.' },
   12: { ko: '짓밟던 계단이 되어 엎드린다. 위를 지나는 발이 끊이지 않는다.', th: 'หมอบเป็นขั้นบันไดที่เคยเหยียบย่ำ เท้าที่เดินผ่านด้านบนไม่เคยขาดสาย', en: 'You lie down as the stairs you once trampled. The feet passing over never stop.' },
-  13: { ko: '절멸시킨 문명의 수만큼 빈 갑주가 고개를 돌려 너를 센다. 하나가 늘 늦는다.', th: 'เกราะว่างหันมานับเจ้าตามจำนวนอารยธรรมที่ทำลาย มีหนึ่งใบที่หันช้าเสมอ', en: 'For every civilisation you ended, an empty suit of armour turns to count you. One is always late.' },
+  13: { ko: '절멸시킨 문명의 수만큼 빈 갑주가 고개를 돌려 너를 센다. 하나가 늘 늦는다.', th: 'ชุดเกราะว่างเปล่าหันมานับเจ้าตามจำนวนอารยธรรมที่ทำลาย มีหนึ่งชุดที่หันช้าเสมอ', en: 'For every civilisation you ended, an empty suit of armour turns to count you. One is always late.' },
   14: { ko: '반죽은 끝없이 부풀고, 아무도 먹지 못한다. 굽는 족족 반이 사라진다.', th: 'แป้งโดพองไม่หยุด แต่ไม่มีใครได้กิน อบเสร็จเมื่อไร ครึ่งหนึ่งก็หายไป', en: 'The dough rises without end, and no one gets to eat. Every time it bakes, half of it disappears.' },
   15: { ko: '퍼 올린 두레박은 입술에 닿기 전에 마른다. 줄은 늘 한 뼘이 모자라다.', th: 'ถังที่ชักขึ้นมาแห้งไปก่อนจะถึงริมฝีปาก เชือกสั้นไปหนึ่งคืบเสมอ', en: 'The bucket you haul up runs dry before it reaches your lips. The rope is always a hand too short.' },
 };
@@ -123,7 +123,7 @@ export const FLOORS: FloorDef[] = [
   // 43차 5층 가면의 도시 (설정집): 선의를 가장한 조종과 착취 — 수많은 가면이 벽에 걸린 고요한 도시, 모든 건물의 안과 밖이 다르다. 가면귀 · 속삭임꾼 · 인형병사 (+ 가면 쓴 해골)
   { floor: 5, theme: 'mask', name: { ko: '가면의 도시', th: 'นครหน้ากาก', en: 'City of Masks' }, sin: { ko: '선의를 가장한 조종과 착취', th: 'การชักใยและเอาเปรียบภายใต้หน้ากากความดี', en: 'Manipulation and exploitation disguised as kindness' }, monsters: ['maskfiend', 'whisperer', 'puppetsoldier', 'maskbones'], boss: 'marcion', guard: 'maskward', torturer: 'puppetsoldier' },
   // 59차 6층 거울 미궁: 남의 얼굴과 삶을 훔쳐 산 죄 (사칭 · 도용) — 은빛 수은 해자, 거울 벽이 갈라 놓은 좁은 길. 유리거미 · 모방귀 · 파편기사 · 거울 해골 (+ 길 잃은 반영: 먼저 덤비지 않는다)
-  { floor: 6, theme: 'mirror', name: { ko: '거울 미궁', th: 'เขาวงกตกระจก', en: 'Mirror Labyrinth' }, sin: { ko: '남의 얼굴과 삶을 훔쳐 산 죄', th: 'ขโมยใบหน้าและชีวิตของผู้อื่นมาใช้', en: "Living on another's stolen face and life" }, monsters: ['glassspider', 'mimic', 'shardknight', 'mirrorbones', 'lostreflection'], boss: 'lilmir', guard: 'shardward', torturer: 'shardknight' },
+  { floor: 6, theme: 'mirror', name: { ko: '거울 미궁', th: 'เขาวงกตกระจก', en: 'Mirror Labyrinth' }, sin: { ko: '남의 얼굴과 삶을 훔쳐 산 죄', th: 'ขโมยใบหน้าและชีวิตของผู้อื่นมาใช้', en: "Stealing another person’s face and living their life" }, monsters: ['glassspider', 'mimic', 'shardknight', 'mirrorbones', 'lostreflection'], boss: 'lilmir', guard: 'shardward', torturer: 'shardknight' },
   // 59차 7층 사슬의 감옥해: 남을 가두고 자유를 빼앗은 죄 — 검은 바다 위 감방 섬들. 섬과 섬 사이 다리마다 감옥문 (클라비스의 열쇠). 사슬귀 · 익사망령 · 검은 간수 · 익사 해골 (+ 사슬 끄는 망자)
   { floor: 7, theme: 'prison', name: { ko: '사슬의 감옥해', th: 'ทะเลคุกโซ่ตรวน', en: 'Prison Sea of Chains' }, sin: { ko: '남을 가두고 자유를 빼앗은 죄', th: 'กักขังผู้อื่นและพรากอิสรภาพ', en: 'Caging others and stealing their freedom' }, monsters: ['chainfiend', 'drownedwraith', 'jailer', 'drownbones', 'chaindead'], boss: 'dorkain', guard: 'chainward', torturer: 'jailer' },
   // 60차 8층 검은 사냥숲: 재미로 생명을 사냥한 죄 — 달빛 없는 검은 숲, 짐승 길, 군데군데 칠흑 구역. 그림자늑대(떼) · 뿔사냥꾼 · 목 없는 기사 · 사냥 해골 (+ 쫓기는 망자: 먼저 덤비지 않는다)
@@ -137,14 +137,14 @@ export const FLOORS: FloorDef[] = [
   // 12층 왕관 없는 황궁: 남을 짓밟아 군림한 죄 — 무너진 황궁 · 악마 신전. 철면병 · 지배귀 · 황궁거인 (+ 몰락한 신하)
   { floor: 12, theme: 'palace', name: { ko: '왕관 없는 황궁', th: 'พระราชวังไร้มงกุฎ', en: 'Crownless Palace' }, sin: { ko: '남을 짓밟고 군림한 죄', th: 'เหยียบย่ำผู้อื่นเพื่อขึ้นครองอำนาจ', en: 'Ruling by trampling others' }, monsters: ['ironmask', 'dominion', 'palacegiant', 'palacebones', 'courtier'], boss: 'thanator', torturer: 'ironmask' },
   // 13층 심연의 옥좌: 광범위한 생명과 문명의 의도적인 절멸 — 빛도 하늘도 없는 심연 · 떠 있는 대륙 파편 · 거대한 용뼈. 무형귀 · 공허거인 · 심연의 그림자
-  { floor: 13, theme: 'abyss', name: { ko: '심연의 옥좌', th: 'บัลลังก์แห่งห้วงลึก', en: 'Throne of the Abyss' }, sin: { ko: '광범위한 생명과 문명의 의도적인 절멸', th: 'จงใจทำลายล้างชีวิตและอารยธรรมอย่างกว้างขวาง', en: 'Deliberate annihilation of life and civilisation' }, monsters: ['formless', 'voidgiant', 'abyssshadow'], boss: 'formlessking', torturer: 'voidgiant' },
+  { floor: 13, theme: 'abyss', name: { ko: '심연의 옥좌', th: 'บัลลังก์แห่งห้วงลึก', en: 'Throne of the Abyss' }, sin: { ko: '광범위한 생명과 문명의 의도적인 절멸', th: 'จงใจทำลายล้างชีวิตและอารยธรรมอย่างกว้างขวาง', en: 'Deliberate, large-scale annihilation of life and civilisation' }, monsters: ['formless', 'voidgiant', 'abyssshadow'], boss: 'formlessking', torturer: 'voidgiant' },
   // 147차 14층 반쪽빵 골목 (설정집 보완 S7): 기근 때마다 구호빵의 절반을 빼돌린 배급망의 첫 골목 — 화덕이 줄지은 좁은 골목, 빛은 화덕 불뿐.
   //   굶은 배급줄 · 반죽귀 · 배급 집행관 · 화덕 해골 / 층주 빵지기 반치 / 북쪽 끝 사다리(13층 · 굴뚝 같은 하늘 통로) · 남쪽 끝 우물(15층 · 봉인)
   { floor: 14, theme: 'bakery', name: { ko: '반쪽빵 골목', th: 'ตรอกขนมปังครึ่งก้อน', en: 'Half-Loaf Alley' }, sin: { ko: '기근 때마다 구호빵의 절반을 빼돌린 죄', th: 'ยักยอกขนมปังบรรเทาทุกข์ไปครึ่งหนึ่งทุกครั้งที่เกิดความอดอยาก', en: 'Skimming half the relief bread in every famine' }, monsters: ['starveling', 'doughfiend', 'rationkeeper', 'ovenbones'], boss: 'banchi', guard: 'ovenward', torturer: 'rationkeeper' },
   // 206차 15층 갈라진 우물터: 가뭄 때 고을의 우물을 잠가 물을 팔던 자들 — 바닥까지 갈라진 마른 들판, 우물은 많은데 물은 한 방울도 없다. 모든 물은 층주 갈쇠가 우물 밑바닥에 가두었다.
   //   마른입(빈 국자 · 둘씩) · 갈라귀(갈라진 틈에서 기어 나오는 흙 판갑) · 물세 징수꾼(장부) · 소금덩이 · 우물 해골 (+ 물 찾는 망자) / 층주 우물주 갈쇠(우물 바닥) / 필드보스 두레박메기
   //   마을은 게임 하루마다 네 우물 가운데 한 곳으로 옮겨 간다 (그때 결계가 풀려 악마가 덮친다) · 우주새 없음 — 황혼은 한 시간에 5분만 아무 데나 · 물은 물소리꾼 찬샘만 판다 (하루 한 병)
-  { floor: 15, theme: 'well', name: { ko: '갈라진 우물터', th: 'ลานบ่อน้ำแตกระแหง', en: 'Cracked Wellfield' }, sin: { ko: '가뭄 때 물을 가두고 목마름을 팔아 넘긴 죄', th: 'กักน้ำไว้ในยามแล้ง แล้วขายความกระหายให้ผู้อื่น', en: 'Locking up water in a drought and selling thirst' }, monsters: ['parchmouth', 'cracklurk', 'waterbailiff', 'saltgolem', 'wellbones', 'dryseeker'], boss: 'galsoe', guard: 'wellward', torturer: 'waterbailiff' },
+  { floor: 15, theme: 'well', name: { ko: '갈라진 우물터', th: 'ลานบ่อน้ำแตกระแหง', en: 'Cracked Wellfield' }, sin: { ko: '가뭄 때 물을 가두고 목마름을 팔아넘긴 죄', th: 'กักน้ำไว้ในยามแล้ง แล้วขายความกระหายให้ผู้อื่น', en: 'Locking up water in a drought and selling thirst' }, monsters: ['parchmouth', 'cracklurk', 'waterbailiff', 'saltgolem', 'wellbones', 'dryseeker'], boss: 'galsoe', guard: 'wellward', torturer: 'waterbailiff' },
 ];
 /**
  * 25차: 아직 열지 않은 5~13층 계획 (지옥 설정집). 악업 띠 — 1~4층 개인의 죄 · 5~8층 남을 고의로 망가뜨린 죄 · 9~12층 오래 이어진 학대와 조직적 착취 · 13층 절멸.
@@ -191,7 +191,7 @@ export const GUARDS: Record<string, GuardDef> = {
     key: 'ashwarden', body: 'warden1', weapon: 'knocker',
     name: { ko: '재문지기', th: 'ผู้เฝ้าประตูเถ้า', en: 'Ash Warden' },
     line: { ko: '이 문 앞에서는 더 이상 누구도 다치지 않는다.', th: 'หน้าประตูนี้ จะไม่มีใครต้องเจ็บอีกแล้ว', en: 'Before this gate, no one is hurt anymore.' },
-    look: { ko: '얼굴이 있어야 할 자리에 어둠만 고인 깊은 두건. 재가 엉겨 붙은 누더기 망토 사이로 불씨가 숨 쉬고, 어깨에서는 재가 부스러져 흩날린다. 뼈만 남은 손에 문고리 달린 뼈 곤봉.', th: 'ผ้าคลุมหัวลึกที่มีเพียงความมืดแทนใบหน้า ถ่านไฟหายใจอยู่ในผ้าขี้ริ้วที่เถ้าเกาะ ไหล่ร่วงเป็นเถ้าปลิว มือที่เหลือแต่กระดูกถือกระบองห่วงประตู', en: 'A deep hood with only darkness where a face should be. Embers breathe between ash-caked rags, and its shoulders crumble away as drifting ash. Skeletal hands grip a bone club topped with a door knocker.' },
+    look: { ko: '얼굴이 있어야 할 자리에 어둠만 고인 깊은 두건. 재가 엉겨 붙은 누더기 망토 사이로 불씨가 숨 쉬고, 어깨에서는 재가 부스러져 흩날린다. 뼈만 남은 손에 문고리 달린 뼈 곤봉.', th: 'ผ้าคลุมหัวลึกที่มีเพียงความมืดแทนใบหน้า ถ่านไฟหายใจอยู่ในผ้าขี้ริ้วที่เถ้าเกาะ เถ้าถ่านร่วงจากบ่าแล้วปลิวกระจาย มือที่เหลือแต่กระดูกถือกระบองกระดูกติดห่วงประตู', en: 'A deep hood with only darkness where a face should be. Embers breathe between ash-caked rags, and flakes of ash drift from its shoulders. Skeletal hands grip a bone club topped with a door knocker.' },
     cols: { 1: '#2a2624', 3: '#5c5853', 4: '#403c38', 10: '#c8bea8', 14: '#6a5a3a', 15: '#050303', 12: '#ff7a2a', 6: '#ff7a2a' },
     hp: 2400, dmg: [22, 32], atk: 1.05, speed: 0.55, special: 'push', // 층주 아쉬갈만큼
   },
@@ -199,14 +199,14 @@ export const GUARDS: Record<string, GuardDef> = {
     key: 'hollowbowl', body: 'warden2', weapon: null,
     name: { ko: '빈그릇귀', th: 'ผีชามกลวง', en: 'Hollow Bowl' },
     line: { ko: '굶주림은 핑계가 될 수 없다.', th: 'ความหิวไม่ใช่ข้ออ้าง', en: 'Hunger is no excuse.' },
-    look: { ko: '갈비뼈가 휜 배가 텅 빈 그릇처럼 패였다. 한쪽 팔에 진흙으로 빚은 큰 사발을 달았다.', th: 'ท้องที่ซี่โครงโค้งเว้าลึกเหมือนชามเปล่า แขนข้างหนึ่งผูกชามดินเผาใบใหญ่ไว้', en: 'Its rib-curved belly is hollowed like an empty bowl. A large clay bowl is strapped to one arm.' },
+    look: { ko: '갈비뼈가 휜 배가 텅 빈 그릇처럼 패였다. 한쪽 팔에 진흙으로 빚은 큰 사발을 달았다.', th: 'ท้องที่ซี่โครงโค้งเว้าลึกเหมือนชามเปล่า แขนข้างหนึ่งผูกชามดินเผาใบใหญ่ไว้', en: 'Beneath its bent ribs, its belly caves in like an empty bowl. A large clay bowl is strapped to one arm.' },
     cols: { 1: '#4e6a46', 3: '#2e3a26', 4: '#2e3a26', 10: '#a8b890', 13: '#8a6a4a', 12: '#c8f08a', 15: '#141a10', 6: '#c8f08a' },
     hp: 3200, dmg: [26, 36], atk: 1.15, speed: 0.5, special: 'mud', // 층주 구르마만큼
   },
   waxseal: {
     key: 'waxseal', body: 'warden3', weapon: 'sealstaff',
     name: { ko: '봉랍귀', th: 'ผีตราครั่ง', en: 'Waxseal' },
-    line: { ko: '서명은 자유다. 칼은 아니다.', th: 'จะลงนามก็ได้ตามใจ แต่ไม่ใช่มีด', en: 'Signing is free. The blade is not.' },
+    line: { ko: '서명은 자유다. 칼은 아니다.', th: 'จะลงนามก็เชิญ แต่ห้ามชักดาบ', en: 'You’re free to sign. Not to draw a blade.' },
     look: { ko: '붉은 봉랍처럼 굳은 얼굴, 검은 상인복, 붉은 밀랍 인장이 달린 긴 지팡이.', th: 'ใบหน้าแข็งเหมือนครั่งแดง ชุดพ่อค้าสีดำ ไม้เท้ายาวติดตราครั่งสีแดง', en: 'A face hardened like red sealing wax, a black merchant coat, and a long staff topped with a red wax seal.' },
     cols: { 1: '#a8281e', 3: '#1e1818', 4: '#141010', 14: '#c9a23e', 13: '#3a2418', 12: '#c8281e', 6: '#ffd08a', 15: '#0e0a0a', 10: '#a8281e' },
     hp: 4200, dmg: [30, 42], atk: 1.0, speed: 0.6, special: 'seal', // 층주 세라네만큼
@@ -225,7 +225,7 @@ export const GUARDS: Record<string, GuardDef> = {
     key: 'maskward', body: 'warden5', weapon: 'spear',
     name: { ko: '가면지기', th: 'ผู้เฝ้าหน้ากาก', en: 'Mask Warden' },
     line: { ko: '여기선 누구도 얼굴을 바꾸지 못한다. 칼도.', th: 'ที่นี่ไม่มีใครเปลี่ยนหน้าได้ มีดก็ด้วย', en: 'No one changes faces here. Not even blades.' },
-    look: { ko: '금이 간 무표정 도자기 가면, 겹겹의 흰 주름 깃, 발목까지 오는 흰 연미 외투와 금 견장, 긴 장창. 등 뒤 높이 뜬 십자 막대에서 실이 내려와 어깨와 정수리에 이어진다.', th: 'หน้ากากกระเบื้องไร้สีหน้ามีรอยร้าว ปกจีบขาวซ้อนชั้น เสื้อหางยาวสีขาวถึงข้อเท้ากับอินทรธนูทอง หอกยาว เส้นด้ายห้อยจากไม้กางเขนที่ลอยสูงหลังหลังมาผูกไหล่และกลางหัว', en: "A cracked, expressionless porcelain mask, layered white ruff, ankle-length white tailcoat with gold epaulettes and a long spear. Strings drop from a cross-bar floating high behind it to its shoulders and crown." },
+    look: { ko: '금이 간 무표정 도자기 가면, 겹겹의 흰 주름 깃, 발목까지 오는 흰 연미 외투와 금 견장, 긴 장창. 등 뒤 높이 뜬 십자 막대에서 실이 내려와 어깨와 정수리에 이어진다.', th: 'หน้ากากกระเบื้องไร้สีหน้ามีรอยร้าว ปกจีบขาวซ้อนชั้น เสื้อหางยาวสีขาวถึงข้อเท้ากับอินทรธนูทอง หอกยาว เส้นด้ายห้อยจากไม้บังคับหุ่นรูปกากบาทที่ลอยสูงอยู่ด้านหลังลงมาผูกกับไหล่และกระหม่อม', en: "A cracked, expressionless porcelain mask, layered white ruff, ankle-length white tailcoat with gold epaulettes and a long spear. Strings drop from a cross-bar floating high behind it to its shoulders and crown." },
     cols: { 1: '#e8dcd0', 3: '#ece6da', 4: '#2a2630', 5: '#141014', 9: '#f8f4ee', 10: '#f2eee6', 14: '#d8b048', 13: '#6a4a2a', 7: '#e8e0d0', 15: '#141014' },
     hp: 6400, dmg: [36, 50], atk: 1.0, speed: 0.6, special: 'seal', // 층주 마르시온만큼
   },
@@ -260,7 +260,7 @@ export const GUARDS: Record<string, GuardDef> = {
     key: 'clockward', body: 'clockknight', weapon: 'spear',
     name: { ko: '태엽 경비', th: 'ยามไขลาน', en: 'Clockwork Guard' },
     line: { ko: '마을 안에서는 시간이 조금 더 천천히 간다. 싸움도 그래야 한다.', th: 'ในหมู่บ้าน เวลาเดินช้าลงนิดหนึ่ง การต่อสู้ก็ควรเป็นอย่างนั้น', en: 'Time runs a little slower inside the village. So should fights.' },
-    look: { ko: '은빛 판금 가슴에 박힌 시계판. 이 경비의 시계만은 아직 간다 — 아주 느리게. 등 뒤에서 태엽 감기는 소리가 난다.', th: 'หน้าปัดนาฬิกาฝังอยู่บนเกราะอกสีเงิน นาฬิกาของยามคนนี้ยังเดินอยู่ ช้ามาก มีเสียงไขลานดังจากด้านหลัง', en: 'A clock face set into a silver breastplate. Only this guard’s clock still runs — very slowly. Something winds behind his back.' },
+    look: { ko: '은빛 판금 가슴에 박힌 시계판. 이 경비의 시계만은 아직 간다 — 아주 느리게. 등 뒤에서 태엽 감기는 소리가 난다.', th: 'หน้าปัดนาฬิกาฝังอยู่บนเกราะอกสีเงิน มีเพียงนาฬิกาของยามคนนี้ที่ยังเดินอยู่ ช้ามาก มีเสียงไขลานดังจากด้านหลัง', en: 'A clock face set into a silver breastplate. Only this guard’s clock still runs — very slowly. You can hear a spring being wound behind him.' },
     cols: { 14: '#b8bcc4', 12: '#d8dce4', 9: '#f4f0e8', 15: '#2a2c34', 3: '#2a3a5a', 4: '#3a3e48', 5: '#2a2c34', 6: '#8ad0ff' },
     hp: 10600, dmg: [44, 60], atk: 1.0, speed: 0.6, special: 'push', // 층주 크로벨만큼
   },
@@ -287,7 +287,7 @@ export const GUARDS: Record<string, GuardDef> = {
     key: 'rotwarden', body: 'warden3', weapon: 'sealstaff',
     name: { ko: '궁정 문지기', th: 'ผู้เฝ้าประตูวัง', en: 'Court Doorkeeper' },
     line: { ko: '연회는 끝나지 않는다. 문지기의 근무도.', th: 'งานเลี้ยงไม่มีวันจบ เวรของคนเฝ้าประตูก็เช่นกัน', en: 'The feast never ends. Neither does the doorkeeper’s shift.' },
-    look: { ko: '곰팡이 핀 보랏빛 제복에 녹슨 금단추. 봉인 지팡이 끝에서 단내 섞인 썩은 냄새가 피어오른다. 장갑 낀 손가락이 쉬지 않고 열쇠 꾸러미를 센다.', th: 'เครื่องแบบสีม่วงขึ้นรา กระดุมทองขึ้นสนิม กลิ่นหวานเน่าลอยจากปลายไม้เท้าตราประทับ นิ้วในถุงมือนับพวงกุญแจไม่หยุด', en: 'A mildewed violet livery with rusted gilt buttons. A sweet, rotten smell rises from the tip of his seal staff. Gloved fingers never stop counting the key ring.' },
+    look: { ko: '곰팡이 핀 보랏빛 제복에 녹슨 금단추. 봉인 지팡이 끝에서 단내 섞인 썩은 냄새가 피어오른다. 장갑 낀 손가락이 쉬지 않고 열쇠 꾸러미를 센다.', th: 'เครื่องแบบสีม่วงขึ้นรา กระดุมทองขึ้นสนิม กลิ่นหวานเน่าลอยจากปลายไม้เท้าตราประทับ นิ้วในถุงมือนับพวงกุญแจไม่หยุด', en: 'A mildewed violet livery with rusted gilt buttons. A sweet, rotten smell rises from the tip of his seal staff. Gloved fingers never stop counting the keys on the ring.' },
     cols: { 1: '#4a2a3a', 3: '#2a1e26', 4: '#1a1418', 14: '#8a7a3a', 13: '#3a2418', 12: '#9ad04a', 6: '#c8f08a', 15: '#0e0a0c', 10: '#4a2a3a' },
     hp: 11800, dmg: [46, 62], atk: 1.0, speed: 0.6, special: 'seal', // 10층: 9층 태엽 경비 바로 위
   },
@@ -295,7 +295,7 @@ export const GUARDS: Record<string, GuardDef> = {
     key: 'inkwarden', body: 'warden5', weapon: 'spear',
     name: { ko: '서고 문지기', th: 'ผู้เฝ้าหอจดหมายเหตุ', en: 'Archive Doorkeeper' },
     line: { ko: '이름을 묻지 마라. 여기선 이름부터 지워진다.', th: 'อย่าถามชื่อ ที่นี่ชื่อถูกลบก่อนอย่างอื่น', en: 'Don’t ask names. Here, names are the first thing erased.' },
-    look: { ko: '먹물에 절은 양피지 망토. 얼굴 대신 빈 대출 카드가 붙어 있다. 창대에는 지워진 이름들이 손톱으로 긁혀 있다.', th: 'เสื้อคลุมหนังแกะชุ่มหมึก แทนใบหน้ามีบัตรยืมว่างเปล่าติดอยู่ ด้ามหอกมีรอยเล็บขูดชื่อที่ถูกลบ', en: 'A parchment cloak soaked in ink. Where a face should be, a blank library card is pinned. Erased names are scratched into the spear shaft.' },
+    look: { ko: '먹물에 절은 양피지 망토. 얼굴 대신 빈 대출 카드가 붙어 있다. 창대에는 지워진 이름들이 손톱으로 긁혀 있다.', th: 'เสื้อคลุมหนังแกะชุ่มหมึก แทนใบหน้ามีบัตรยืมว่างเปล่าติดอยู่ ด้ามหอกมีรอยเล็บขูดชื่อที่ถูกลบ', en: 'A parchment cloak soaked in ink. Where a face should be, a blank library card is pinned. Erased names are scratched into the spear shaft with fingernails.' },
     cols: { 1: '#d8ccb0', 3: '#2a2630', 4: '#1a1820', 5: '#0e0c10', 9: '#e8dcc0', 10: '#c8bca0', 14: '#3a3440', 13: '#5a4a3a', 7: '#a89878', 15: '#0e0c10' },
     hp: 13000, dmg: [50, 68], atk: 1.0, speed: 0.6, special: 'seal', // 11층
   },
@@ -409,7 +409,7 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   M('hunted', 'ash', '쫓기는 망자', 'ผู้ตายที่ถูกไล่ล่า', 'The hunted', '#8a7a68', '#4a3e30', '#e8d8a0', 1100, [18, 26], 1.3, 6, 1.0, 1, [20, 32], { weapon: null, meek: true, cols: { 6: '#e8d8a0' } }),
   M('fenrza', 'fenrza', '펜르자', 'เฟนร์ซา', 'Fenrza', '#e0d0c8', '#1e1c1e', '#ffd04a', 19900, [33, 45], 1.0, 9, 1.3, 1.55, [860, 1060], { regen: 258, boss: true, weapon: 'spear', title: { ko: '사냥의 여왕', th: 'ราชินีแห่งการล่า', en: 'Queen of the Hunt' }, cols: { 2: '#d8dce0', 3: '#1e1c1e', 4: '#141214', 5: '#0e0c0c', 10: '#3a3a3e', 9: '#e8e0cc', 12: '#ffd04a', 7: '#a8201a', 13: '#3a2a1a', 6: '#6a8aa8' } }),
   // 60차 9층 멈춘 시간의 도시: 초침충(떼) · 반복망령(반쯤 비친다) · 시계기사(망치) · 시계 해골 · 멈춘 시민(먼저 덤비지 않는다) / 층주 크로벨, 멈춘 시간의 영주
-  M('tickbug', 'tickbug', '시간을 낭비한 벌레', 'แมลงผลาญเวลา', 'Time-wasted bug', '#a8823a', '#6a5a3a', '#ff4a2a', 510, [14, 20], 1.78, 8, 0.75, 1.2, [14, 22], { jit: 0.08, weapon: null, swarm: 3, cols: { 14: '#8a6a2e', 9: '#86a2a6', 15: '#120c08', 12: '#7a5426', 13: '#2e2622', 10: '#d8cfb8', 6: '#ff3a1a' } }),
+  M('tickbug', 'tickbug', '시간을 낭비한 벌레', 'แมลงผลาญเวลา', 'Bug that wasted its time', '#a8823a', '#6a5a3a', '#ff4a2a', 510, [14, 20], 1.78, 8, 0.75, 1.2, [14, 22], { jit: 0.08, weapon: null, swarm: 3, cols: { 14: '#8a6a2e', 9: '#86a2a6', 15: '#120c08', 12: '#7a5426', 13: '#2e2622', 10: '#d8cfb8', 6: '#ff3a1a' } }),
   M('loopwraith', 'loopwraith', '반복망령', 'วิญญาณวนซ้ำ', 'Looping wraith', '#141218', '#5a6070', '#e8dcb0', 1500, [30, 44], 0.95, 8, 1.0, 1.06, [42, 62], { weapon: null, ghost: true, cols: { 3: '#5a6070', 4: '#4a5060', 12: '#e8dcb0', 15: '#1a1814', 9: '#c8e0ff', 7: '#d8a850', 14: '#a8904a' } }),
   M('clockknight', 'clockknight', '시계기사', 'อัศวินนาฬิกา', 'Clock knight', '#a8823a', '#4a1a1a', '#d8b048', 2300, [40, 56], 0.85, 8, 1.25, 1.1, [50, 74], { weapon: 'maul', cols: { 14: '#a8823a', 12: '#d8b048', 9: '#f0e8d0', 15: '#2a2016', 4: '#3a2a1a', 5: '#2a2016' } }),
   M('clockbones', 'bones', '시계 해골', 'โครงกระดูกนาฬิกา', 'Clockwork bones', '#d8ccb0', '#3a3024', '#d8b048', 760, [24, 34], 1.2, 7, 0.88, 1, [15, 26], { weapon: 'hook', cols: { 10: '#d8ccb0' } }),
@@ -428,7 +428,7 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   M('blankfiend', 'blankfiend', '백지귀', 'ปีศาจหน้ากระดาษ', 'Blank fiend', '#e8e6e0', '#f4f2ec', '#2a2826', 2100, [40, 56], 1.0, 8, 1.15, 1.1, [54, 78], { weapon: null, cols: { 1: '#e8e6e0', 9: '#f4f2ec', 4: '#a8a49a', 15: '#2a2826', 3: '#d8d4cc', 5: '#e8e6e0' } }),
   M('memcollector', 'memcollector', '기억수집가', 'นักสะสมความทรงจำ', 'Memory collector', '#b89a80', '#3a3a4a', '#a8e8ff', 1900, [36, 52], 0.9, 9, 1.1, 1.05, [52, 76], { weapon: 'hook', cols: { 1: '#b89a80', 3: '#3a3a4a', 4: '#2a2a34', 5: '#1a1a20', 13: '#5a4a30', 9: '#c8e0f0', 12: '#a8e8ff', 14: '#a8884a', 6: '#4ab0d0', 2: '#2a2018' } }),
   M('inkbones', 'bones', '잉크 해골', 'โครงกระดูกหมึก', 'Ink-stained bones', '#c8c0b0', '#141018', '#4a6aa8', 860, [27, 38], 1.2, 7, 0.88, 1, [17, 29], { weapon: 'hook', cols: { 10: '#c8c0b0' } }),
-  M('lostname', 'ash', '이름 잃은 자', 'ผู้ที่ลืมชื่อตัวเอง', 'One who lost a name', '#a8a49a', '#5a5a5a', '#e8e4d8', 1300, [20, 28], 0.6, 6, 1.0, 1, [25, 38], { weapon: null, meek: true, cols: { 6: '#e8e4d8' } }),
+  M('lostname', 'ash', '이름 잃은 자', 'ผู้สูญเสียนาม', 'One who lost a name', '#a8a49a', '#5a5a5a', '#e8e4d8', 1300, [20, 28], 0.6, 6, 1.0, 1, [25, 38], { weapon: null, meek: true, cols: { 6: '#e8e4d8' } }),
   M('enochra', 'enochra', '에노크라', 'เอโนครา', 'Enochra', '#d8ccc0', '#141218', '#c9a23e', 24600, [28, 36], 0.9, 9, 1.3, 1.62, [1150, 1400], { regen: 318, boss: true, weapon: 'ledger', title: { ko: '서고의 여주인', th: 'นายหญิงแห่งหอสมุด', en: 'Mistress of the Archive' }, cols: { 1: '#d8ccc0', 3: '#141218', 4: '#0e0c12', 9: '#e8dcc0', 10: '#f4f0e8', 12: '#c9a23e', 13: '#4a2a1a', 14: '#8a8a90', 15: '#0a0a10', 2: '#e8e4dc', 6: '#3a6a8a', 5: '#141018' } }),
   // 12층 왕관 없는 황궁
   M('ironmask', 'ironmask', '철면병', 'ทหารหน้ากากเหล็ก', 'Iron-mask soldier', '#6a6a70', '#7a1a1a', '#c9a23e', 2000, [40, 56], 1.0, 9, 1.15, 1.06, [56, 80], { weapon: 'spear', cols: { 3: '#7a1a1a', 4: '#2a2228', 5: '#1a1418', 14: '#6a6a70', 12: '#c9a23e', 7: '#d8d0c0', 15: '#0a0a0c' } }),

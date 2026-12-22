@@ -52,7 +52,7 @@ export const HELP: Record<PageLang, HelpDoc> = {
       ] },
       { id: 'karma', t: '카르마 — 선업과 악업', b: [
         '남을 해치거나 빼앗으면 악업이, 돕고 기도하고 베풀면 선업이 쌓입니다. 선업은 먼저 이번 생의 악업을 지우고, 지울 것이 남지 않았을 때 비로소 선업으로 쌓입니다.',
-        '이번 생의 악업은 이름 위에 붉은 빛으로 드러납니다. 빛이 짙어지면 도시마다 그것을 막아서는 이들이 다가옵니다.',
+        '이번 생의 악업은 이름 위에 붉은빛으로 드러납니다. 빛이 짙어지면 도시마다 그것을 막아서는 이들이 다가옵니다.',
         '태어나서 다시 태어나기까지 — 천국과 지옥에서 보낸 날까지가 한 여정입니다. 카르마는 그 여정에만 남고, 다시 태어나면 0에서 시작합니다.',
       ] },
       { id: 'money', t: '돈 — 나라와 세계 사이', b: [
@@ -92,15 +92,15 @@ export const HELP: Record<PageLang, HelpDoc> = {
         'ทั้งสวรรค์และนรกมีผู้ดูแลการเกิดใหม่ เมื่อเกิดใหม่ ท่านจะกลับสู่โลกจริงในร่างใหม่',
       ] },
       { id: 'time', t: 'ปฏิทินเวียนเกิด — เวลาของโลกนี้', b: [
-        'วันในโลกนี้นับด้วยปฏิทินเวียนเกิด สองชั่วโมงของท่านคือหนึ่งวัน และห้านาทีของท่านคือหนึ่งชั่วโมง',
+        'วันในโลกนี้นับตามปฏิทินเวียนเกิด สองชั่วโมงของท่านเท่ากับหนึ่งวันตามปฏิทินนี้ และห้านาทีของท่านเท่ากับหนึ่งชั่วโมงในเกม',
         'หนึ่งวันของท่านเท่ากับ 12 วันในปฏิทินเวียนเกิด วันที่สิบสองคือวันประกอบพิธี',
-        'สิ่งที่ต้องรอ เช่น วันละครั้ง หรือสิบสองวันครั้ง ล้วนนับตามปฏิทินเวียนเกิด และหนึ่งวันของปฏิทินนี้เท่ากันในทุกเมือง',
+        'สิ่งที่ต้องรอ เช่น วันละครั้ง หรือทุกสิบสองวัน ล้วนนับตามปฏิทินเวียนเกิด และหนึ่งวันของปฏิทินนี้เท่ากันในทุกเมือง',
       ] },
       { id: 'body', t: 'ร่างกายและวิญญาณ', b: [
         'ในโลกจริง ท่านใช้ชีวิตด้วยร่างกาย พลัง ความคล่องแคล่ว และความอึด คือสิ่งที่ร่างนั้นติดตัวมาแต่กำเนิด ทุกครั้งที่ร่างกายแกร่งขึ้นจนระดับร่างกายเพิ่ม ท่านจะเพิ่มค่าสถานะได้หนึ่งแต้ม ระดับร่างกายถึง 12 ได้ในราวยี่สิบวัน หลังจากนั้นจะขึ้นช้าลงไปจนถึง 99 และกลับไปเป็น 1 เมื่อเกิดใหม่ในร่างใหม่',
-        'ในสวรรค์และนรก ท่านต่อสู้ด้วยวิญญาณ ระดับวิญญาณขึ้นช้ามาก ทุกครั้งที่ขึ้นจะได้สองแต้ม และระดับวิญญาณไม่หายไปแม้เกิดใหม่',
+        'ในสวรรค์และนรก ท่านต่อสู้ด้วยวิญญาณ ระดับวิญญาณขึ้นช้ามาก ทุกครั้งที่ระดับเพิ่มขึ้น ท่านจะแบ่งแต้มเพิ่มค่าสถานะได้สองแต้ม และระดับวิญญาณไม่หายไปแม้เกิดใหม่',
         '- พลัง: ความแรงของอาวุธในมือ',
-        '- ความว่องไว: การโจมตีระยะไกลอย่างธนูหรือปืน และความคล่องแคล่วของร่าง',
+        '- ความคล่องแคล่ว: การโจมตีระยะไกลด้วยธนูหรือปืน และความคล่องตัวในการเคลื่อนไหว',
         '- ความอึด: พลังชีวิตที่ร่างจะทนได้',
         '- ศรัทธา: การโจมตีคริติคอล การฟื้นฟู และปาฏิหาริย์',
         'ศรัทธาเริ่มจาก 0 และลึกซึ้งขึ้นได้ด้วยการสวดภาวนา การอ่านคัมภีร์ การรับใช้ และการบริจาคเท่านั้น',
@@ -111,18 +111,18 @@ export const HELP: Record<PageLang, HelpDoc> = {
         'ฝ่ายที่ลงมือก่อนจะถูกบันทึกไว้ การสู้กลับกับการเข้าทำร้ายก่อนถูกนับต่างกัน',
         'หากเปิด «ใช้ยาฟื้นฟูอัตโนมัติ» ในการตั้งค่า เมื่อพลังชีวิตลดต่ำกว่าเส้นที่ตั้งไว้ (10–80%) จะใช้ของฟื้นฟูในช่องด่วนวินาทีละหนึ่งชิ้น หากเพดานพลังชีวิตลดลงเพราะความกระหาย ความหิว ความเหนื่อย บาดแผล หรือโรค จะเติมให้ถึงแค่เพดานนั้น',
       ] },
-      { id: 'quit', t: 'เมื่อละจากนรก', b: [
+      { id: 'quit', t: 'เมื่อไม่อยู่หน้าจอขณะอยู่ในนรก', b: [
         '> ในนรก ออกจากเกมได้เฉพาะในเขตปลอดภัยเท่านั้น หากฝ่าฝืน วิญญาณจะตกอยู่ในอันตรายนานสูงสุด 4 วันปฏิทินเวียนเกิด (8 ชั่วโมงในเวลาของคุณ)',
         'เขตปลอดภัยคือหมู่บ้านและที่พักที่มีอยู่ในทุกชั้น ภายในนั้นจะไม่มีการต่อสู้',
         'หากปิดหน้าต่างหรือจอดับนอกเขตปลอดภัย ร่างของท่านจะยังอยู่ที่เดิมและสู้กลับปีศาจที่หมายเอาชีวิต ศัตรูที่ยิงมาจากระยะไกลจะถูกตามไปฟันถึงตัว และระหว่างไล่ตามก็จะอ้อมพื้นที่อันตรายไม่เหยียบลงไป',
-        'หากภูตรับใช้อยู่ข้างกาย มันจะสู้ไปด้วย และหากเปิดยาฟื้นฟูอัตโนมัติไว้ ร่างก็จะใช้ของในช่องด่วนด้วย',
+        'หากบริวารอยู่ข้างกาย มันจะสู้ไปด้วย และหากเปิดยาฟื้นฟูอัตโนมัติไว้ ร่างก็จะใช้ไอเทมฟื้นฟูในช่องด่วนด้วย',
         'หากยืนอยู่บนพื้นที่อันตราย ร่างจะหลบไปยังช่องที่ปลอดภัยใกล้ที่สุดก่อน หากยังล้มลง เมื่อกลับมาท่านจะลืมตาในสภาพที่ล้มอยู่',
         'เมื่อกลับมา ท่านจะเริ่มต่อจากจุดสุดท้ายที่ร่างยืนอยู่',
         'ในโลกจริงและสวรรค์ เมื่อปิดหน้าต่าง ร่างจะอยู่ต่ออีกครู่หนึ่งแล้วหายไป',
       ] },
-      { id: 'karma', t: 'กรรม — บุญและบาป', b: [
-        'ทำร้ายหรือแย่งชิงผู้อื่นจะสะสมบาป ช่วยเหลือ สวดภาวนา และให้ทานจะสะสมบุญ บุญจะลบบาปในชาตินี้ก่อน เมื่อไม่เหลือบาปให้ลบแล้ว จึงสะสมเป็นบุญ',
-        'บาปในชาตินี้จะปรากฏเป็นแสงสีแดงเหนือชื่อ เมื่อแสงเข้มขึ้น ผู้ที่คอยขวางมันจะเข้ามาหาในทุกเมือง',
+      { id: 'karma', t: 'กรรม — ความดีและความชั่ว', b: [
+        'การทำร้ายหรือแย่งชิงของผู้อื่นเพิ่มความชั่ว ส่วนการช่วยเหลือ สวดภาวนา และให้ทานเพิ่มความดี ความดีจะหักล้างความชั่วในชาตินี้ก่อน เมื่อความชั่วหมดแล้วจึงเริ่มสะสมความดี',
+        'ความชั่วในชาตินี้ปรากฏเป็นแสงสีแดงเหนือชื่อของคุณ ยิ่งแสงเข้มขึ้น ผู้พิทักษ์ในแต่ละเมืองก็จะเริ่มตามล่าคุณ',
         'ตั้งแต่เกิดจนเกิดใหม่ — รวมถึงวันที่อยู่ในสวรรค์และนรก — คือหนึ่งการเดินทาง กรรมคงอยู่เฉพาะในการเดินทางนั้น และเริ่มจาก 0 เมื่อเกิดใหม่',
       ] },
       { id: 'money', t: 'เงิน — ระหว่างประเทศและระหว่างโลก', b: [
@@ -139,12 +139,12 @@ export const HELP: Record<PageLang, HelpDoc> = {
         'สัมภาระมีน้ำหนัก หากเกินกว่าที่รับไหว ฝีเท้าจะช้าลงและการฟื้นฟูจะช้าลง หากเกินไปมาก จะต้องคลานไป',
       ] },
       { id: 'together', t: 'ร่วมทาง', b: [
-        'ในนรกท่านทำสัญญากับภูตรับใช้ได้ ภูตรับใช้จะสู้อยู่ข้างกาย และเมื่อล้มลงจะลุกไม่ได้ไปสักพัก',
+        'ในนรกท่านทำสัญญากับบริวารได้ บริวารจะสู้อยู่ข้างกาย และเมื่อล้มลงจะลุกไม่ได้ไปสักพัก',
         'เมื่อตั้งปาร์ตี้กับวิญญาณอื่น ของที่ปีศาจทำหล่นจะแบ่งกันด้วยลูกเต๋าในหมู่สมาชิกที่อยู่ใกล้กัน',
         'หากล้มลงในนรก อาจทำของที่ติดตัวหล่น วิญญาณอื่นอาจเก็บไป ส่วนของที่ไม่มีใครเก็บ สามารถจ่ายค่าตอบแทนแล้วรับคืนได้',
       ] },
       { id: 'letter', t: 'จดหมายและการติดต่อ', b: [
-        'หากพบความไม่สะดวกหรือข้อบกพร่องของโลก โปรดส่งจดหมายจากศาสนสถานในเกม ความคิดเห็นเพื่อทางที่ดีกว่าก็ยินดีเสมอ',
+        'หากพบความไม่สะดวกหรือข้อบกพร่องของโลก โปรดส่งจดหมายจากศาสนสถานในเกม เรายินดีรับข้อเสนอแนะเพื่อปรับปรุงเกมเสมอ',
         'ส่งอีเมลได้เช่นกัน — abyss@heavensmanual.com',
       ] },
     ],
@@ -168,31 +168,31 @@ export const HELP: Record<PageLang, HelpDoc> = {
       ] },
       { id: 'body', t: 'Body and soul', b: [
         'In the living world you live in a body. Strength, agility and vitality are what that body was born with. Each time it hardens and its body level rises, you place one stat point. Body level reaches 12 in about twenty days, then climbs more slowly up to 99, and returns to 1 when you are born into a new body.',
-        'In heaven and hell you fight as a soul. Soul rank rises very slowly and gives two stat points each time. Your soul rank stays with you through every rebirth.',
+        'In heaven and hell you fight as a soul. Your soul rank rises very slowly. Each time it rises, you can assign two stat points. Your soul rank stays with you through every rebirth.',
         '- Strength: the force of the weapon in your hand',
-        '- Agility: ranged attacks like bows and guns, and how lightly you move',
+        '- Agility: attacks with ranged weapons such as bows and guns, and how nimbly you move',
         '- Vitality: how much HP you can hold',
         '- Faith: critical hits, healing, and miracles',
         'Faith starts at 0 and deepens only through prayer, scripture, service and giving.',
       ] },
       { id: 'fight', t: 'Rules of a fight', b: [
         'Defense does not reduce the damage you take. It raises the chance that a blow misses. Everything is a roll of the dice, so even the hardest armor is sometimes pierced clean through.',
-        'Step out of a fight for a few seconds and your health slowly comes back. If you are losing, backing off is a skill too.',
-        'Whoever strikes first is remembered. Fighting back and starting a fight are counted differently.',
-        'Turn on “Auto heal” in settings, and when your health drops under the line you set (10–80%), the healing item in your quick slot is used, one per second. If thirst, hunger, fatigue, injury or illness has lowered your health ceiling, it only fills up to that ceiling.',
+        'Step out of a fight for a few seconds and your HP slowly comes back. If you are losing, backing off is a skill too.',
+        'The game records who strikes first. Fighting back and starting a fight count differently.',
+        'Turn on “Auto heal” in settings to use one healing item from your quick slot every second when your HP falls below your chosen threshold (10–80%). If thirst, hunger, fatigue, injury or illness has lowered your max HP, you can only heal up to that limit.',
       ] },
-      { id: 'quit', t: 'Leaving while in hell', b: [
+      { id: 'quit', t: 'Going AFK in Hell', b: [
         '> In hell you may only quit inside a safe zone. Break this rule and your soul stays exposed to danger for up to 4 Samsara days (8 hours of your time).',
         'Safe zones are the villages and shelters found on every floor. No fighting happens inside them.',
         'If you close the window or the screen goes dark outside a safe zone, your body stays where it stood and fights back against the demons that come for you. Enemies shooting from afar are chased down and struck, and the chase goes around dangerous ground rather than across it.',
-        'If your familiar was at your side, it fights with you. If auto heal is on, your body also uses the items in your quick slot.',
-        'If you were standing on dangerous ground, your body first steps aside to the nearest safe tile. If it still falls, you wake up fallen when you return.',
+        'If your familiar was at your side, it fights with you. If auto heal is on, your body also uses the healing items in your quick slot.',
+        'If you were standing on dangerous ground, your body first steps aside to the nearest safe tile. If it still falls, you’ll still be down when you return.',
         'When you return, you pick up from the last spot your body stood.',
         'In the living world and in heaven, your body lingers for a moment after you close the window, then disappears.',
       ] },
-      { id: 'karma', t: 'Karma — good and bad', b: [
-        'Hurting or robbing others builds bad karma; helping, praying and giving build good karma. Good karma first erases the bad karma of this life, and only when nothing is left to erase does it pile up as good.',
-        'Bad karma from this life shows as a red glow above your name. As the glow deepens, those who stand against it start coming for you in every city.',
+      { id: 'karma', t: 'Karma — good karma and Evil', b: [
+        'Hurting or robbing others adds to your Evil. Helping others, praying and giving earn you good karma. Your good karma first cancels out the Evil from this life. Only what’s left counts toward your good karma.',
+        'The Evil you’ve accumulated in this life shows as a red glow above your name. As the glow deepens, the defenders of each city will come after you.',
         'From birth to rebirth — including the days spent in heaven and hell — is one journey. Karma stays within that journey and starts again from 0 when you are reborn.',
       ] },
       { id: 'money', t: 'Money — between countries and worlds', b: [
@@ -204,9 +204,9 @@ export const HELP: Record<PageLang, HelpDoc> = {
       ] },
       { id: 'life', t: 'Getting by', b: [
         'Work at a shop or company in the living world and you earn that country’s wages for the time you put in. Miss the days you promised and you may be fired. Plead your case — some bosses take you back.',
-        'Bodies in the living world and in hell get thirsty, hungry and tired. Left alone, your health ceiling sinks. You have to eat, drink and sleep.',
+        'In the living world and in hell, you get thirsty, hungry and tired. Neglect those needs and your max HP drops. Make sure you eat, drink and sleep.',
         'Illnesses such as a cold, heatstroke or overwork cut your strength, agility and vitality. Pharmacies, hospitals and rest are the cure.',
-        'What you carry has weight. Go over what you can bear and you walk slower and recover less; go far over and you crawl.',
+        'Everything you carry has weight. Exceed your limit and you move and recover more slowly. Carry far too much and you’ll have to crawl.',
       ] },
       { id: 'together', t: 'Together', b: [
         'In hell you can make a pact with a familiar. It fights at your side, and once it falls it cannot rise for a while.',
@@ -214,7 +214,7 @@ export const HELP: Record<PageLang, HelpDoc> = {
         'Fall in hell and you may drop what you carry. Another soul might pick it up; whatever nobody takes can be bought back for a price.',
       ] },
       { id: 'letter', t: 'Letters and contact', b: [
-        'If something bothers you or you find a bug in the world, send a letter from a place of worship inside the game. Ideas for a better way are always welcome too.',
+        'If something bothers you or you find a bug in the world, send a letter from a place of worship inside the game. Suggestions for improving the game are always welcome.',
         'We also take mail — abyss@heavensmanual.com',
       ] },
     ],

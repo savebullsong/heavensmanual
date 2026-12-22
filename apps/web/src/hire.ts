@@ -58,7 +58,7 @@ export const HIRE: Record<string, HireRecord> = {
   bonewalker: H('soldier', '순찰 (근속 삼백 년)', '살이 다 닳은 뼈', '지옥 1층 최고참. 생전 일은 본인도 잊었다',
     ['근속 삼백 년… 표창은 없고.', '집에 가는 버스가 몇 번이었더라.'],
     ['ทำงานสามร้อยปี… ไม่เคยได้รางวัล', 'รถเมล์กลับบ้านสายอะไรนะ'],
-    ['Three hundred years’ service… no medal.', 'Which bus went home again?']),
+    ['Three hundred years’ service… no medal.', 'What number was the bus home again?']),
   // ── 2층 굶주림의 늪 (탐욕 · 남의 몫 빼앗기)
   mudworm: H('soldier', '늪 바닥 훑기', '늪충', '회식 때 남의 접시까지 긁어먹던 사람',
     ['한 입만… 한 입만 더.', '배가… 이제야 부르네.'],
@@ -83,7 +83,7 @@ export const HIRE: Record<string, HireRecord> = {
     ['Half price… no, free. Take it.', 'I wanted to sell one thing honestly.']),
   haggler: H('soldier', '장터 바가지 · 소매치기', '가면 쓴 도적', '관광객만 골라 바가지를 씌우던 노점상',
     ['돌려줄게, 돌려준다니까.', '내 지갑… 누가 가져갔지?'],
-    ['คืนให้ก็ได้ คืนให้แล้วไง', 'กระเป๋าตังค์ฉัน… ใครเอาไป'],
+    ['จะคืนให้ บอกว่าจะคืนให้ไง', 'กระเป๋าตังค์ฉัน… ใครเอาไป'],
     ['I’ll give it back, I said I would.', 'My wallet… who took it?']),
   debtbones: H('soldier', '빚 독촉 (고참)', '장부를 든 뼈', '이자만 받으러 다니다 원금을 잊은 사채업자',
     ['이자만… 이자만 받을게.', '장부에 내 이름도 있었구나.'],
@@ -134,7 +134,7 @@ export const HIRE: Record<string, HireRecord> = {
     ['These words… whose were they?', 'First scream in my own voice.']),
   shardknight: H('soldier', '미궁 길목 지키기', '깨진 거울 갑옷', '쌍둥이 형의 이름으로 평생을 산 사람',
     ['형… 이제 이름 돌려줄게.', '깨진 조각마다 다른 얼굴이야.'],
-    ['พี่… คืนชื่อให้แล้วนะ', 'เศษแต่ละชิ้นเป็นคนละหน้า'],
+    ['พี่… ตอนนี้ฉันจะคืนชื่อให้พี่นะ', 'เศษแต่ละชิ้นเป็นคนละหน้า'],
     ['Brother… you can have your name back.', 'A different face in every shard.']),
   mirrorbones: H('soldier', '거울 닦기 (고참)', '거울 앞의 뼈', '거울 앞에서 백 년을 보낸 고참',
     ['백 년을 봤는데… 아직도 내가 누군지 몰라.', '비춰 줄 살이 없어서 편해.'],
@@ -163,7 +163,7 @@ export const HIRE: Record<string, HireRecord> = {
     ['It was quiet, once I hit the bottom.', 'Forgot… how to breathe.']),
   chaindead: H('extra', '배역: 사슬 끄는 망자', '사슬을 찬 사람 몸', '남을 묶어 두던 사람. 사슬 소리 내는 배역을 받았다',
     ['저 오늘 퇴근이에요? …아니구나.', '사슬 소리, 내일도 낼게요.'],
-    ['วันนี้ผมเลิกงานได้ยัง …ยังสินะ', 'พรุ่งนี้จะลากโซ่ให้ดังอีกนะ'],
+    ['วันนี้ผมเลิกงานได้แล้วเหรอครับ …อ๋อ ยังสินะ', 'พรุ่งนี้จะลากโซ่ให้ดังอีกนะ'],
     ['Am I off for today? …No, huh.', 'I’ll rattle the chains again tomorrow.']),
   // ── 8층 검은 사냥숲 (재미로 사냥)
   shadowwolf: H('soldier', '숲길 몰이', '그림자 늑대', '재미로 길고양이를 쏘던 사람',
@@ -239,7 +239,7 @@ export const HIRE: Record<string, HireRecord> = {
     ['Here… write down who wrote it.', 'I never knew white could be this frightening.']),
   memcollector: H('sergeant', '기억 걷기 (조장)', '기억 주머니를 단 몸', '치매 노인의 재산을 가로챈 간병인',
     ['할머니 이름이… 순자. 순자였어.', '기억 하나만 두고 갈게. 내 거야.'],
-    ['ชื่อยาย… สมใจ ใช่ สมใจ', 'ขอทิ้งความทรงจำไว้อันเดียว ของฉันเอง'],
+    ['ชื่อยาย… ซุนจา ยายชื่อซุนจา', 'ขอทิ้งความทรงจำไว้อันเดียว ของฉันเอง'],
     ['Grandma’s name was… Sunja. It was Sunja.', 'I’ll leave one memory behind. My own.']),
   inkbones: H('soldier', '잉크 갈기 (고참)', '잉크 밴 뼈', '먹을 갈다 손끝이 검게 굳은 고참',
     ['번졌어… 다 번졌어.', '마지막 줄은 내가 쓸게.'],
@@ -268,8 +268,8 @@ export const HIRE: Record<string, HireRecord> = {
     ['Swept the stairs. A thousand years.', 'The throne… never saw it once.']),
   courtier: H('extra', '배역: 몰락한 신하', '낡은 관복의 사람 몸', '왕이 바뀔 때마다 절하는 횟수를 늘린 신하. 이 배역을 그대로 받았다',
     ['폐하, 소신은 이만… 퇴장하옵니다.', '대사가 한 줄 더 있었는데.'],
-    ['ฝ่าบาท ข้าพระองค์… ขอลาออกจากฉาก', 'ยังมีบทพูดอีกบรรทัดแท้ๆ'],
-    ['Your Majesty, your servant… exits now.', 'I had one more line.']),
+    ['ฝ่าบาท ข้าพระองค์… ขอทูลลาออกจากฉากพะย่ะค่ะ', 'ยังมีบทพูดอีกบรรทัดแท้ๆ'],
+    ['Your Majesty, your humble servant… now takes his leave.', 'I had one more line.']),
   // ── 13층 심연의 옥좌 (절멸)
   formless: H('sergeant', '옥좌 둘레 떠돌기 (조장)', '정해진 모양 없는 몸', '지도에서 마을 이름을 지운 장군',
     ['내가… 원래 어떻게 생겼더라.', '아무 모양이나 좋으니 하나만.'],
@@ -282,7 +282,7 @@ export const HIRE: Record<string, HireRecord> = {
   abyssshadow: H('sergeant', '찾아온 이 따라 하기 (조장)', '마주친 사람을 빌린 몸', '본인도 모른다 — 너무 오래 남의 모습으로 있었다',
     ['…나도 너처럼 시작했어.', '이 얼굴, 돌려줄게.'],
     ['…ฉันก็เริ่มต้นแบบเธอ', 'หน้านี้ คืนให้นะ'],
-    ['…I started out just like you.', 'Here. Your face back.']),
+    ['…I started out just like you.', 'Here, I’ll give you this face back.']),
   // ── 14층 반쪽빵 골목 (구호빵의 절반을 빼돌림)
   starveling: H('soldier', '배급 줄 서기', '목이 한 뼘 긴 마른 몸', '구호빵 상자를 반씩 덜어 팔던 배급소 직원',
     ['…반 개라도.', '아직 반 남았는데….'],
@@ -331,7 +331,7 @@ export const HIRE: Record<string, HireRecord> = {
 export const REGRET: Record<Lang, string[]> = {
   ko: ['다시 태어날 수 있었는데….', '환생 창구… 그때 갔어야 했어.', '계약서에 \'영구\'라고 쓰여 있었지.', '여기 오면 편할 줄 알았어.', '한 번만 더… 사람으로.', '천국 문… 한 번 보기라도 할걸.', '총무국 도장이 이렇게 무거운 줄.', '엄마 얼굴, 다음 생엔 못 보겠네.'],
   th: ['ฉันเกิดใหม่ได้แท้ๆ….', 'ช่องเกิดใหม่… ตอนนั้นน่าจะไป', 'ในสัญญาเขียนว่า \'ถาวร\' นี่นะ', 'นึกว่ามาที่นี่แล้วจะสบาย', 'ขออีกครั้ง… เป็นคน', 'ประตูสวรรค์… น่าจะได้ดูสักครั้ง', 'ไม่นึกว่าตราประทับสำนักงานกลางจะหนักขนาดนี้', 'ชาติหน้าคงไม่ได้เห็นหน้าแม่แล้ว'],
-  en: ['I could have been born again….', 'The rebirth window… I should have gone.', 'The contract did say \'permanent.\'', 'I thought it would be easier down here.', 'Just once more… as a person.', 'Heaven’s gate… I should have at least looked.', 'Never knew a hiring stamp could weigh this much.', 'I won’t see my mother’s face in the next life.'],
+  en: ['I could have been born again….', 'The rebirth window… I should have gone.', 'The contract did say \'permanent.\'', 'I thought it would be easier down here.', 'Just once more… as a person.', 'Heaven’s gate… I should have at least looked.', 'Never knew the General Affairs Bureau’s seal could weigh this much.', 'I won’t see my mother’s face in the next life.'],
 };
 const REGRET_KEYS = ['ashbug', 'ashen', 'bonewalker', 'glutton', 'broker', 'haggler', 'hammerman', 'ironclad', 'puppetsoldier', 'whisperer', 'mimic', 'shardknight', 'lostreflection', 'jailer', 'chaindead', 'hunted', 'tickbug', 'loopwraith', 'stillcitizen', 'blackservant', 'fallenknight', 'feastghost', 'memcollector', 'lostname', 'ironmask', 'palacebones', 'courtier', 'voidgiant', 'starveling', 'parchmouth', 'dryseeker', 'wellbones', 'rationkeeper', 'ovenbones'];
 for (const k of REGRET_KEYS) if (HIRE[k]) HIRE[k].regret = true;

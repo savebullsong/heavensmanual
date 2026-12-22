@@ -61,7 +61,7 @@ export const X213: Record<Lang, T213> = {
     ],
     rationPartyNote: [
       'เพื่อนร่วมพันธะที่อยู่ใกล้ ๆ ก็ได้บันไดเหมือนกัน',
-      'เจ้าหน้าที่จดชื่อพันธะลงสมุดด้วย ให้ขึ้นไปพร้อมกัน',
+      'เจ้าหน้าที่แจกจ่ายจดชื่อพันธะลงในบัญชีด้วย แปลว่าให้ขึ้นไปพร้อมกัน',
     ],
     catchUp: ['กำลังเรียบเรียงความทรงจำ'],
     soulWait: [
@@ -92,7 +92,7 @@ export const X213: Record<Lang, T213> = {
     ],
     rationPartyNote: [
       'The ladder comes down for bond mates nearby as well.',
-      'The clerk writes your bond into the ledger. Climb together.',
+      'The ration officer adds your bond’s name to the ledger. You’re meant to climb together.',
     ],
     catchUp: ['Putting memories in order.'],
     soulWait: [

@@ -114,7 +114,7 @@ const th: T190 = {
   },
   migTail: {
     paris: ' อนึ่ง ภาษีมรดกตอนเกิดใหม่ก็เป็นไปตามกฎหมายฝรั่งเศสแล้ว — เป็นการรับมรดกระหว่างคนนอกครอบครัว จึงเก็บ 60% ของส่วนที่เกิน €1,594 เงินก้อนใหญ่จะฝากไว้ที่ธนาคารบ้านเกิดก็ได้นะคะ',
-    nyc: ' ภาษีมรดกตอนเกิดใหม่จะไม่เก็บ หากไม่เกินวงเงินยกเว้นของรัฐนิวยอร์ก ($7,350,000)',
+    nyc: ' ภาษีมรดกตอนเกิดใหม่จะไม่เก็บ หากต่ำกว่าวงเงินยกเว้นของรัฐนิวยอร์ก ($7,350,000)',
   },
   teller: {
     paris: [
@@ -142,7 +142,7 @@ const th: T190 = {
   rm: {
     tab: 'โอนเงิน', from: 'บัญชีต้นทาง', to: 'บัญชีปลายทาง', here: 'เคาน์เตอร์นี้', web: 'อินเทอร์เน็ตแบงก์กิ้ง', amt: 'จำนวนที่จะโอน', norm: 'ปกติ · 4 วันทำการ', fast: 'ด่วน · 2 ชั่วโมง',
     sendFee: 'ค่าธรรมเนียมโอน', foreignFee: 'ค่าธรรมเนียมธนาคารต่างประเทศ (ตัวกลาง · ผู้รับ)', fastFee: 'ค่าบริการด่วน', margin: 'ส่วนต่างอัตราแลกเปลี่ยน {p}%', debit: 'เงินที่จะหักจากบัญชี', recv: 'เงินที่เข้าบัญชีปลายทาง', rate: 'อัตราที่ใช้',
-    cap: { seoul: 'กฎเกาหลี: ไม่มีเอกสารประกอบ ครั้งละไม่เกิน $5,000 · ปีละ $50,000', bkk: 'ไทย: วันละไม่เกิน ฿2,000,000', hk: 'ฮ่องกง: วันละไม่เกิน HK$1,500,000', paris: '', nyc: '', dubai: '' },
+    cap: { seoul: 'กฎการแลกเปลี่ยนเงินตราต่างประเทศของเกาหลี: ไม่มีเอกสารประกอบ ครั้งละไม่เกิน $5,000 · ปีละ $50,000', bkk: 'ไทย: วันละไม่เกิน ฿2,000,000', hk: 'ฮ่องกง: วันละไม่เกิน HK$1,500,000', paris: '', nyc: '', dubai: '' },
     go: 'โอน', pending: 'กำลังโอน', none: 'ไม่มีเงินที่กำลังโอน', eta: 'ถึงประมาณ {t}', etaNow: 'ใกล้ถึงแล้ว',
     note: 'โอนแบบ SWIFT — ผู้โอนจ่ายค่าธรรมเนียมทั้งหมด (OUR) การโอนปกติใช้เวลา 4 วันทำการ (วันนมัสการธนาคารก็หยุด) เงินที่ได้รับถอนได้ที่ธนาคารของประเทศนั้นเท่านั้น บัญชีต่างประเทศโอนผ่านอินเทอร์เน็ตแบงก์กิ้งได้',
     same: 'บัญชีต้นทางกับปลายทางเป็นบัญชีเดียวกัน', short: 'ยอดในบัญชีไม่พอ — รวมค่าธรรมเนียมต้องใช้ {n}', tiny: 'หักค่าธรรมเนียมแล้วไม่เหลือเงินโอน',
@@ -199,7 +199,7 @@ const en: T190 = {
     ],
     nyc: [
       'Next! — oh, sorry. Everyone is in a hurry here; it slips out first. What can I do for you?',
-      'Deposit dollars and you get the US policy rate, straight. The Fed goes up, we go up.',
+      'Deposit dollars and you’ll earn the US policy rate, exactly. When the Fed raises rates, so do we — fair and square.',
       'Taxes come three times here: federal, state, city. The price of living in New York.',
       'Carry that much cash down 14th Street and you will be lighter by the corner. Leave it with us.',
       'You can leave the change as a tip — kidding. Banks do not take tips. Not yet.',
@@ -217,8 +217,8 @@ const en: T190 = {
     sendFee: 'Wire fee', foreignFee: 'Foreign bank charges (intermediary · receiving)', fastFee: 'Urgent fee', margin: 'FX margin {p}%', debit: 'Debited from the account', recv: 'Credited to the other account', rate: 'Rate applied',
     cap: { seoul: 'Korean FX rules: without documents, $5,000 per transfer · $50,000 a year', bkk: 'Thailand: up to ฿2,000,000 a day', hk: 'Hong Kong: up to HK$1,500,000 a day', paris: '', nyc: '', dubai: '' },
     go: 'Send', pending: 'In transit', none: 'Nothing in transit.', eta: 'arrives {t}', etaNow: 'arriving shortly',
-    note: 'SWIFT wire — the sender pays all charges (OUR). A standard wire takes 4 business days (banks close on worship day too). Money received can be withdrawn only in that country; accounts abroad can send via online banking.',
-    same: 'The from and to accounts are the same.', short: 'Not enough in the account — {n} needed including fees.', tiny: 'Nothing is left to send after fees.',
+    note: 'SWIFT wire — the sender pays all charges (OUR). A standard wire takes 4 business days (banks close on worship day too). Money received can be withdrawn only at a bank in the destination country. You can send money from overseas accounts using online banking.',
+    same: 'The sending and receiving accounts are the same.', short: 'Not enough in the account — {n} needed including fees.', tiny: 'Nothing is left to send after fees.',
     capPer: 'Over the per-transfer limit (up to {n}).', capDay: 'Over today\'s limit ({n} left).', capYear: 'Over this year\'s limit ({n} left).', done: 'Wire of {n} to your {to} account accepted — {eta}',
     arrive: [
       '[{bank}] Incoming wire {n} — from {from}. All charges paid by the sender (OUR). Ref {ref}.',
@@ -228,7 +228,7 @@ const en: T190 = {
   },
   lv: {
     tab: 'Livret A', amt: 'Amount',
-    desc: 'France\'s tax-free savings account, with its rate set by the state. {r}% a year · no tax on the interest or the balance. Deposits up to {cap}. Interest is counted by fortnight (1st · 16th) and paid once on 31 December — money paid in earns from the next fortnight; money taken out earns nothing for that fortnight.',
+    desc: 'France’s tax-free savings account. The state sets the rate at {r}% a year · no tax on interest or the balance. Deposit limit: {cap}. Interest is calculated twice monthly (1st · 16th) and credited once on 31 December — deposits start earning interest next period, and withdrawals earn none for the period in which they’re made.',
     bal: 'Livret A balance', acc: 'Interest earned this year (paid 31 Dec)', room: 'Room left to deposit', put: 'Deposit', take: 'Withdraw',
     over: 'Deposits are capped at {cap} ({n} left).', noCash: 'Not enough cash in your wallet.', noBal: 'Not enough in the Livret A.',
     putDone: 'Deposited {n} into the Livret A.', takeDone: 'Withdrew {n} from the Livret A.',

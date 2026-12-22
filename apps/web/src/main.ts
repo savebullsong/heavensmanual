@@ -3768,7 +3768,7 @@ function leaveInterior(force = false) {
     void (async () => {
       busy = true;
       dlg.open({ name: '', monologue: true });
-      await dlg.say(locked ? pick(t().twinLocked).replaceAll('{sib}', bodyLook().sex === 'f' ? '누나' : '형아') : pick(t().twinUnlock));
+      await dlg.say(locked ? pick(t().twinLocked).replaceAll('{sib}', X275[lang()].sib[bodyLook().sex === 'f' ? 'f' : 'm']) : pick(t().twinUnlock));
       dlg.close(); busy = false;
       if (!locked && world?.zone.interior?.kind === 'hhome') void roomSwap(isleZone, { i: 4, j: 6 });
     })();
@@ -20355,7 +20355,7 @@ async function sleepScene(text: string, look: boolean | 'heaven' | 'hell' | 'dar
 async function twinsTalk() {
   if (busy || dlg.isOpen) return;
   const L = t();
-  const sib = bodyLook().sex === 'f' ? '누나' : '형아';
+  const sib = X275[lang()].sib[bodyLook().sex === 'f' ? 'f' : 'm'];
   busy = true;
   dlg.open({ name: `${L.twinBoy} · ${L.twinGirl}` });
   { // 54차: 숨긴 물건 묻기 · 술래잡기 끼기

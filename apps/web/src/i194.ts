@@ -49,7 +49,7 @@ const en: T194 = {
     'My voice is high. It doesn\'t sound like mine.',
     'The world has grown a hand\'s width taller.',
     'A scab on my knee. I don\'t remember falling.',
-    'Someone tied these laces. A double knot.',
+    'I wonder who tied my shoelaces. A double knot.',
     'Now I see why grown-ups always talk down from up there.',
     'A sweet wrapper in my pocket. This body\'s, I suppose.',
     'My steps are light. The floor barely notices me.',

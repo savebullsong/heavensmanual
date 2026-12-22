@@ -26,7 +26,7 @@ const ko: T159 = {
     '{sp}… 마중 나왔구려…',
   ],
   elderGasp: ['허억…', '물… 물 좀…', '…'],
-  bystander: ['어르신! 괜찮으세요?', '{g}! 눈 좀 떠 보세요!', '저기… 숨을 안 쉬시는 것 같은데…'],
+  bystander: ['{g}! 괜찮으세요?', '{g}! 눈 좀 떠 보세요!', '저기… 숨을 안 쉬시는 것 같은데…'],
   g: { m: '할아버지', f: '할머니' },
   sp: { m: '여보', f: '영감' },
   goneLook: '길 위에 누운 채 움직이지 않는다. 숨이 멎었다.',
@@ -41,12 +41,12 @@ const th: T159 = {
     'ขอพัก… ขอพักแป๊บนึงก่อน…',
     'วันนี้ขาไม่มีแรงเลย…',
     'หัว… หัวจะแตกแล้ว…',
-    'มารับฉันแล้วเหรอ…',
+    '{sp}… มารับฉันแล้วเหรอ…',
   ],
   elderGasp: ['อึก…', 'น้ำ… ขอน้ำหน่อย…', '…'],
   bystander: ['{g}! เป็นอะไรรึเปล่าครับ?', '{g}! ลืมตาหน่อย!', 'เอ่อ… เหมือนจะไม่หายใจแล้ว…'],
   g: { m: 'คุณตา', f: 'คุณยาย' },
-  sp: { m: '', f: '' },
+  sp: { m: 'ที่รัก', f: 'ตา' },
   goneLook: 'นอนนิ่งอยู่บนทาง ไม่หายใจแล้ว',
 };
 
@@ -59,12 +59,12 @@ const en: T159 = {
     'Just a moment… let me rest a moment…',
     'No strength in my legs today…',
     'My head… it’s splitting…',
-    'Is that you, dear… you came for me…',
+    '{sp}… you came to meet me…',
   ],
   elderGasp: ['Hhh…', 'Water… some water…', '…'],
   bystander: ['{g}! Are you all right?', '{g}, open your eyes!', "Wait… I don't think they're breathing…"],
   g: { m: 'Sir', f: "Ma'am" },
-  sp: { m: '', f: '' },
+  sp: { m: 'My dear', f: 'My dear husband' },
   goneLook: 'Lying still on the street. No longer breathing.',
 };
 

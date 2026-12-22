@@ -98,7 +98,7 @@ export const X203: Record<Lang, T203> = {
       cityH: 'เมืองที่จะย้ายไป', natH: 'สัญชาติ', bankH: 'เงินฝากที่จะโอน', stay: '{city} · อยู่ที่เดิม',
       natLocal: 'ใน{city}เป็นคนในประเทศ — ได้ค่าแรงและดอกเบี้ยเต็ม ไม่เสียค่าธรรมเนียมเข้าเมือง',
       natForeign: 'ใน{city}เป็นชาวต่างชาติ — หักค่าใบอนุญาตทำงาน 10% จากค่าแรง ดอกเบี้ยเงินฝากได้ครึ่งเดียว',
-      natVat: ' ตอนออกจากเมืองจะได้ภาษีมูลค่าเพิ่ม {vat}% ของของที่ซื้อในเมืองนั้นคืน',
+      natVat: ' ตอนออกจากเมืองจะได้ภาษีมูลค่าเพิ่ม {vat}% ของมูลค่าสินค้าที่ซื้อในเมืองนั้นคืน',
       natSame: 'สัญชาติเดิม',
       anyCity: 'ถือสัญชาติอะไรก็อยู่เมืองไหนก็ได้ สัญชาติมีผลแค่ค่าแรง ดอกเบี้ยเงินฝาก และค่าธรรมเนียมเข้าเมือง',
       have: 'ฟาสต์แทร็กย้ายถิ่น {n} ใบ', go: 'ใช้ฟาสต์แทร็ก (1 ใบ)', goInstant: 'ย้ายถิ่น · ขนนก {n}',
@@ -109,7 +109,7 @@ export const X203: Record<Lang, T203> = {
     },
     cabAirport: {
       bkk: [
-        'ทางด่วนสนามบินตอนนี้โล่งที่สุดครับ ถ้าเจอชั่วโมงเลิกงานนี่ยืนรอเป็นชั่วโมง',
+        'ทางด่วนสนามบินตอนนี้โล่งที่สุดครับ ถ้าเจอชั่วโมงเลิกงานนี่รถติดแทบไม่ขยับเป็นชั่วโมงเลยครับ',
         'เปิดแอร์แรง ๆ ให้นะครับ ลงเครื่องครั้งแรกอากาศเหมือนผ้าเปียกใช่ไหม',
         'ค่าทางด่วนจ่ายแยกนะครับ คนมาครั้งแรกตกใจกันทุกคน',
         'เข้าเมืองแล้วมอเตอร์ไซค์ผ่านซ้ายขวาเลย ก่อนเปิดประตูลงดูข้างหลังก่อนนะครับ',
@@ -138,7 +138,7 @@ export const X203: Record<Lang, T203> = {
       paris: [
         'เข้าเมืองสี่สิบนาทีครับ ถ้าวงแหวนติดก็ชั่วโมงหนึ่ง ปารีสติดตลอด',
         'จากสนามบินเข้าเมืองเป็นราคาเหมา คนขับเลยมีเรื่องบ่นกันเยอะ',
-        'ถึงแล้วลองไปร้านขนมปังก่อนเลย บาแก็ตเจ็ดโมงเช้าเป็นอาหารอีกชนิดหนึ่ง',
+        'พอถึงแล้วลองแวะร้านขนมปังก่อนเลยครับ บาแก็ตตอนเจ็ดโมงเช้านี่อร่อยคนละเรื่องเลย',
         'ในรถไฟใต้ดินสะพายกระเป๋าไว้ข้างหน้านะครับ หน้านักท่องเที่ยวดูออกง่าย',
         'วันไหนนัดหยุดงานพวกเราก็ไม่รู้ วันนี้โชคดีเงียบดี',
         'เข้าร้านพูด “บงชูร์” ก่อนนะครับ คำเดียวหน้าเจ้าของร้านเปลี่ยนเลย',
@@ -176,7 +176,7 @@ export const X203: Record<Lang, T203> = {
       nothing: 'Change at least one thing: the city, your nationality or your savings.',
       doneNat: 'Your nationality is now {n}.', doneStay: 'Paperwork done. You stay in {city}.', doneMoved: ' Savings moved: {n}.',
       oldDb: 'The ledger is being updated, so this time it’s bought and used straight away.',
-      realOnly: 'The immigration fast track only works on Earth.', bagHint: 'Use it from the feather tab of your bag.',
+      realOnly: 'The immigration fast track only works in the real world.', bagHint: 'Use it from the feather tab of your bag.',
     },
     cabAirport: {
       bkk: [
@@ -209,10 +209,10 @@ export const X203: Record<Lang, T203> = {
       paris: [
         'About forty minutes into town. An hour if the ring road jams — and Paris always jams.',
         'Airport to town is a flat fare. Drivers have plenty to say about that.',
-        'When you get in, find a bakery first. A baguette at seven in the morning is a different food.',
+        'Make a bakery your first stop. A baguette at seven in the morning is something else.',
         'Wear your bag in front on the metro. Tourists’ faces give them away.',
         'Strike days, even we don’t know. Luckily it’s quiet today.',
-        'Say “bonjour” first when you walk into a shop. That one word changes the owner’s face.',
+        'Say “bonjour” first when you walk into a shop. That one word changes the owner’s expression.',
         'Dinner starts after eight. Go to a restaurant at seven and you’ll eat alone.',
       ],
       nyc: [

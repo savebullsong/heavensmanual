@@ -26,7 +26,7 @@ export const X181: Record<Lang, T181> = {
     ownedAsk: ['{kind} 계약을 {n}개 가지고 계시네요. 새로 맺으실래요, 아니면 지금 계약을 손보실래요?', '{kind} 계약이 {n}개 있네. 새로 맺을래, 아니면 있는 걸 손볼래?'],
     rebuy: '다시 사기 · 새 계약', rebuyNote: ['새 계약은 체력도, 숨은 힘도 새로 타고나요. 지금 계약은 그대로 남아요.', '새 계약은 체력도 숨은 힘도 새로 타고나. 지금 계약은 그대로 남아.'],
     extend: '연장하기 · 30일', extendPick: '어느 계약을 늘릴까', expiredTag: '기간 만료', extendGo: '깃털 {p}개로 30일 늘리기',
-    rename: '새 이름짓기', renamePick: '누구의 이름을 바꿀까', renameGo: '이 이름으로 부르기', renamed: '이제 {name}(이)라고 부른다.',
+    rename: '새 이름 짓기', renamePick: '누구의 이름을 바꿀까', renameGo: '이 이름으로 부르기', renamed: '이제 {name}(이)라고 부른다.',
     renameAsk: ['새로 불러 줄 이름을 적어 주세요. 깃털은 들지 않아요.', '새로 불러 줄 이름을 적어. 깃털은 안 받아.'],
     back: '뒤로',
     many: '권속 계약은 30개까지 가질 수 있다.',
@@ -43,7 +43,7 @@ export const X181: Record<Lang, T181> = {
     rename: 'ตั้งชื่อใหม่', renamePick: 'จะเปลี่ยนชื่อของใคร', renameGo: 'เรียกด้วยชื่อนี้', renamed: 'ต่อไปจะเรียกว่า {name}',
     renameAsk: ['เขียนชื่อใหม่ที่จะเรียกค่ะ ไม่เสียขนนก', 'เขียนชื่อใหม่ที่จะเรียก ไม่เอาขนนก'],
     back: 'ย้อนกลับ',
-    many: 'มีสัญญาภูตรับใช้ได้สูงสุด 30 ฉบับ',
+    many: 'มีสัญญาบริวารได้สูงสุด 30 ฉบับ',
     discard: 'ทิ้ง', discardAsk: 'จะทิ้ง{item}ไหม ขนนกจะไม่คืนมา', discardOne: 'ทิ้งหนึ่งชิ้น', discardAll: 'ทิ้งทั้งหมด ({n})', discardYes: 'ทิ้ง', discardNo: 'ไม่ทิ้ง',
     discarded: 'ทิ้ง{item}แล้ว', discardMerc: 'ฉีกสัญญาของ {name} แล้ว ขนนกกระจายหายไป',
     mirNoSelf: 'ใช้ปาฏิหาริย์คืนชีพกับตัวเองไม่ได้ ต้องให้คนอื่นใช้ให้จึงจะลุกขึ้น',
@@ -51,8 +51,8 @@ export const X181: Record<Lang, T181> = {
   },
   en: {
     owned: 'own {n}',
-    ownedAsk: ['You hold {n} {kind} contract(s). A new one, or shall we tend to what you have?', 'You’ve got {n} {kind} contract(s). New one, or fix up what you’ve got?'],
-    rebuy: 'Buy again · new contract', rebuyNote: ['A new contract is born with fresh health and hidden strength. Your current ones stay as they are.', 'A new contract gets fresh health and hidden strength. The old ones stay.'],
+    ownedAsk: ['You have {n} {kind} contract(s). Would you like to sign a new one or manage an existing one?', 'You’ve got {n} {kind} contract(s). New one, or fix up what you’ve got?'],
+    rebuy: 'Buy again · new contract', rebuyNote: ['Each new familiar comes with its own HP and hidden strength. Your existing contracts stay as they are.', 'A new familiar gets its own HP and hidden strength. You keep your old contracts.'],
     extend: 'Extend · 30 days', extendPick: 'Which contract?', expiredTag: 'expired', extendGo: 'Add 30 days for {p} feathers',
     rename: 'New name', renamePick: 'Whose name?', renameGo: 'Call her this', renamed: 'From now on she is {name}.',
     renameAsk: ['Write the new name to call her. No feathers needed.', 'Write the new name. No feathers.'],
@@ -60,7 +60,7 @@ export const X181: Record<Lang, T181> = {
     many: 'You can hold up to 30 familiar contracts.',
     discard: 'Discard', discardAsk: 'Discard {item}? The feathers won’t come back.', discardOne: 'Discard one', discardAll: 'Discard all ({n})', discardYes: 'Discard', discardNo: 'Keep it',
     discarded: 'Discarded {item}.', discardMerc: 'You tore up {name}’s contract. The feathers scatter and fade.',
-    mirNoSelf: 'You cannot use a Miracle of Revival on yourself. Someone else has to raise you.',
+    mirNoSelf: 'You cannot use a Miracle of Resurrection on yourself. Someone else has to raise you.',
     peekWait: '{kind} contract · checking the ledger…',
   },
 };
@@ -89,7 +89,7 @@ export const X181b: Record<Lang, T181b> = {
     lampBuyN: '등롱 하나 더 · {p} (가진 것 {n} / 3)',
     lastHwang: [
       ['어머, 눈 밑이 거뭇하시네요. 잠깐만요, 이거 하나 드세요. 냉장고 맨 안쪽에 둔 거라 제일 차가워요.', '(캔 따는 소리) 쭉 들이켜세요. …됐죠? 이건 하루에 한 캔만 드려요. 내일 또 지쳐서 오시면 그때 또요.'],
-      ['피곤한 얼굴로 들어오시면 다른 손님이 따라 하품해요. 자, 에너지 드링크. 계산은 안 하셔도 돼요.', '눈이 반짝 뜨이셨네요. 한 캔은 하루에 하나예요. 많이 마시면 심장이 놀라거든요.'],
+      ['피곤한 얼굴로 들어오시면 다른 손님이 따라 하품해요. 자, 에너지 드링크. 계산은 안 하셔도 돼요.', '눈이 반짝 뜨이셨네요. 하루에 한 캔이에요. 많이 마시면 심장이 놀라거든요.'],
       ['잠깐 거기 앉아 보세요. 어깨에 힘 좀 빼시고요. 손님 어깨는 원래 안 주물러 드리는데, 오늘만이에요.', '…자, 가벼워졌죠. 이런 건 하루에 한 번이에요. 버릇 되면 곤란하니까요.'],
     ],
     lastHw: [
@@ -107,7 +107,7 @@ export const X181b: Record<Lang, T181b> = {
     ],
     lampMore: 'อีกอันเหรอ ถือสองอันความมืดสนิทจะถอยไปอีกนิด ขายให้ได้ถึงสามอัน มากกว่านั้นแสงจะลบกันเองเปล่า ๆ',
     lampMax: 'สามอันพอแล้ว ถือมากกว่านี้แสงจะลบกันเอง แล้วหางฉันก็จะไม่เหลือด้วย',
-    lampSoldMore: 'ใส่ไว้ในกระเป๋าด้วยกันเลย ในความมืดสนิทมันจะสว่างพร้อมกัน มองเห็นไกลขึ้นอีกนิด',
+    lampSoldMore: 'ใส่ไว้ด้วยกันในกระเป๋านะคะ ในที่มืดสนิท โคมทั้งสองหรือสามอันจะสว่างขึ้นพร้อมกัน คุณจะมองเห็นได้ไกลขึ้นอีกนิดค่ะ',
     lampBuyN: 'โคมอีกอัน · {p} (มี {n} / 3)',
     lastHwang: [
       ['อุ๊ย ใต้ตาคล้ำเชียว แป๊บนึงนะคะ ดื่มนี่สิ อยู่ในสุดของตู้เย็น เย็นที่สุดเลย', '(เสียงเปิดกระป๋อง) ดื่มให้หมดนะคะ …ดีขึ้นใช่ไหม ให้ได้วันละกระป๋องนะคะ พรุ่งนี้เหนื่อยมาอีกค่อยว่ากัน'],
@@ -129,7 +129,7 @@ export const X181b: Record<Lang, T181b> = {
     ],
     lampMore: 'Another one? Carry two and the pitch dark backs off a little more. I’ll sell up to three. Past that, the lights just cancel each other out.',
     lampMax: 'Three is plenty. Any more and the lights cancel each other out. And there’d be nothing left of my tail.',
-    lampSoldMore: 'Keep them together in your bag. In the pitch dark they light up together. You’ll see just a little farther.',
+    lampSoldMore: 'Keep them together in your bag. In pitch darkness, both lanterns light up at once, or all three if you have them. You’ll see a little farther.',
     lampBuyN: 'One more lantern · {p} (have {n} / 3)',
     lastHwang: [
       ['Oh my, those shadows under your eyes. Hold on, have this. It was at the very back of the fridge — the coldest one.', '(can pops) Drink it all. …Better? One can a day, that’s all. Come back tired tomorrow and you’ll get another.'],
@@ -137,9 +137,9 @@ export const X181b: Record<Lang, T181b> = {
       ['Sit there for a moment. Drop your shoulders. I don’t usually rub customers’ shoulders — today only.', '…There, lighter, right? Once a day. I don’t want it becoming a habit.'],
     ],
     lastHw: [
-      ['…A little’s still left. Drink this. I buried it under the sulfur bird’s nest to cool it — cold, for Hell.', 'There. That’s all for today. Fight a little less next time.'],
+      ['…A little’s still left. Drink this. I buried it under the Sulphur Bird’s nest to cool it — cold, for Hell.', 'There. That’s all for today. Fight a little less next time.'],
       ['Walk out with that face and even the floor-two gatekeeper will step aside. Hold still, one sweep of a feather.', '(a feather brushes your brow) …All gone. Once a day — feathers wear out too.'],
-      ['You smell of ash. One sip of this. The red one, the sulfur-flavoured one.', 'As bitter as it is, that’s how awake you get. One bottle a day. Two and you grow a tail. Kidding. Probably.'],
+      ['You smell of ash. One sip of this. The red one, the sulfur-flavoured one.', 'The more bitter it tastes, the more it wakes you up, right? One bottle a day. Two and you grow a tail. Kidding. Probably.'],
     ],
   },
 };

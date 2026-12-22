@@ -27,7 +27,7 @@ export const X175: Record<Lang, T175> = {
     famFighting: 'กำลังสู้',
     famBeside: 'อยู่ข้างกาย',
     famDown: 'ล้มอยู่',
-    famHidden: 'ซ่อนช่องภูตรับใช้แล้ว แตะภูตรับใช้เพื่อแสดงอีกครั้ง',
+    famHidden: 'ซ่อนช่องบริวารแล้ว แตะบริวารเพื่อแสดงอีกครั้ง',
   },
   en: {
     famHide: 'Hide from target frames',

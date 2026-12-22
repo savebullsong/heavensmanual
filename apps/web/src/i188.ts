@@ -77,7 +77,7 @@ export const X188: Record<Lang, ParisHomeStrings> = {
         parisroom: [
           'Les Mansardes — the seventh-floor attic rooms where the building’s maids used to sleep.',
           'All renovated now: a little kitchen, a shower, a toilet, all inside the room. The shared toilet on the landing is history.',
-          'Small, but it’s this address. The sun reaches the zinc roofs before anyone else in the morning.',
+          'It’s small, but you get an address in this neighborhood. Every morning, the first rays of sunlight come streaming in over the zinc roofs.',
         ],
       },
       unit: {

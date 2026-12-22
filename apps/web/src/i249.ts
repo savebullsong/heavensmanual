@@ -67,9 +67,9 @@ const en: T249 = {
   greteShopLine: [
     'Silver rounds in the inner pocket, eggs in the outer. Mix them up and you’ll be shooting eggs.',
     'The silver came from my earrings. I had two pairs, once.',
-    'I boil the eggs every morning — one slipped off his breakfast tray each time. Not caught yet.',
+    'I boil the eggs every morning. I sneak one off His Majesty’s breakfast tray each time. He hasn’t caught me yet.',
     'Buy as much as you like. A lighter pocket is easier to run with. Someday.',
-    'I can’t lower the price. The obols don’t go to me — I hide them under his strongbox.',
+    'I can’t lower the price. I don’t keep the obols. I hide them at the bottom of the King’s vault.',
   ],
   greteSoldShells: [
     '{n} rounds. Save one. For the day I walk out of here — a salute.',
@@ -98,19 +98,19 @@ const th: T249 = {
     '(เลิกชายผ้ากันเปื้อนขึ้นนิดหนึ่ง) เลือกเร็ว ๆ นะ ท่านราชาหาวแค่สี่วินาที',
     '(กระซิบ) เอากี่อันก็ได้ ฉันนับให้เอง ท่านราชานับเกินสามไม่เป็น',
     '(กระซิบ) ดูกระเป๋าด้านในก่อน ด้านนอกมีแต่เศษเล็บของท่านราชา',
-    '(เหลียวมองรอบ ๆ) ตอนนี้แหละ ท่านราชาเริ่มบิดเครามาแล้ว อันนั้นนานเลย',
+    '(เหลียวมองรอบ ๆ) ตอนนี้แหละค่ะ ท่านราชาเริ่มม้วนหนวดแล้ว กว่าจะเสร็จก็อีกนาน',
   ],
   greteShopLine: [
     'กระสุนเงินอยู่ด้านใน ไข่อยู่ด้านนอก สลับกันเมื่อไหร่จะได้ยิงไข่แทน',
-    'เงินของกระสุนหลอมมาจากต่างหูของฉัน เมื่อก่อนมีสองคู่',
+    'ฉันหลอมต่างหูมาทำกระสุนเงินค่ะ เมื่อก่อนฉันมีต่างหูสองคู่',
     'ไข่ฉันต้มทุกเช้า แอบหยิบจากถาดอาหารเช้าของท่านราชาวันละฟอง ยังไม่โดนจับได้',
     'ซื้อไปเยอะ ๆ ก็ได้ กระเป๋าเบาวิ่งหนีง่าย สักวันหนึ่งน่ะ',
-    'ลดราคาให้ไม่ได้นะ เงินไม่ได้เข้ากระเป๋าฉัน ฉันซ่อนไว้ใต้หีบเหล็กของท่านราชา',
+    'ฉันลดราคาให้ไม่ได้ค่ะ โอบอลไม่ได้เข้ากระเป๋าฉันหรอก ฉันซ่อนไว้ที่ก้นตู้เซฟของท่านราชาค่ะ',
   ],
   greteSoldShells: [
     '{n} นัด เก็บไว้สักนัดนะ ไว้ยิงฉลองวันที่ฉันได้ออกไปจากที่นี่',
     '{n} นัด เงินโกหกไม่เป็น โดนก็คือโดน',
-    '{n} นัด กระเป๋าด้านในเบาลงเท่านั้นแหละ ราคาประมาณต่างหูข้างหนึ่ง',
+    '{n} นัดค่ะ กระเป๋าด้านในผ้ากันเปื้อนเบาลงไปเท่านั้นพอดี มูลค่าเท่าต่างหูข้างหนึ่ง',
   ],
   greteSoldMix: [
     'ได้ครบแล้วใช่ไหม กระเป๋าเบาลง ฉันก็รู้สึกเบาขึ้นนิดหนึ่ง',

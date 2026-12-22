@@ -78,5 +78,5 @@ export interface T169d {
 export const X169d: Record<Lang, T169d> = {
   ko: { good: '이번 생의 선업', evil: '이번 생의 악업', toHeaven: '천국으로 가게 됩니다.', toHell: '지옥으로 가게 됩니다.', toBorder: '어느 쪽으로도 기울지 않았습니다. 경계의 해변으로 가게 됩니다.', go: '사후세계로 가기', respawn: '리스폰하기', respawnAt: '리스폰하기 · {n}층', revive: '부활하기' },
   th: { good: 'ความดีในชาตินี้', evil: 'ความชั่วในชาตินี้', toHeaven: 'คุณจะได้ไปสวรรค์', toHell: 'คุณจะต้องไปนรก', toBorder: 'ไม่เอนไปทางใดเลย คุณจะไปยังชายหาดแห่งเส้นแบ่ง', go: 'ไปยังโลกหลังความตาย', respawn: 'เกิดใหม่', respawnAt: 'เกิดใหม่ · ชั้น {n}', revive: 'ฟื้นคืนชีพ' },
-  en: { good: 'Good deeds this life', evil: 'Evil deeds this life', toHeaven: 'You will go to Heaven.', toHell: 'You will go to Hell.', toBorder: 'You leaned neither way. You will go to the Shore of the Border.', go: 'Go to the afterlife', respawn: 'Respawn', respawnAt: 'Respawn · Floor {n}', revive: 'Revive' },
+  en: { good: 'Good karma in this life', evil: 'Evil in this life', toHeaven: 'You will go to Heaven.', toHell: 'You will go to Hell.', toBorder: 'You leaned neither way. You will go to the Shore Between.', go: 'Go to the afterlife', respawn: 'Respawn', respawnAt: 'Respawn · Floor {n}', revive: 'Revive' },
 };

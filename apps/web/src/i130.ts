@@ -42,7 +42,7 @@ export const X130: Record<Lang, Tx130> = {
   },
   th: {
     qtyOne: { buy: 'ยืนยันการซื้อ', sell: 'ยืนยันการขาย', store: 'ยืนยันการฝาก', take: 'ยืนยันการรับคืน', discard: 'ยืนยันการทิ้ง' },
-    qtyOneAsk: { buy: '{item} จะซื้อไหมคะ?', sell: '{item} จะขายจริง ๆ ไหมคะ?', store: '{item} จะฝากไว้ไหมคะ?', take: '{item} จะรับคืนไหมคะ?', discard: '{item} จะทิ้งไหม?' },
+    qtyOneAsk: { buy: '{item} จะซื้อไหมคะ?', sell: '{item} จะขายจริง ๆ ไหมคะ?', store: '{item} จะฝากไว้ไหมคะ?', take: '{item} จะรับคืนไหมคะ?', discard: '{item} จะทิ้งไหมคะ?' },
     princeMono: [
       '…มองจากตรงนี้ เมืองเล็กเท่าฝ่ามือ',
       'นกนางแอ่น เจ้าไม่ได้บินลงใต้สินะ',
@@ -71,7 +71,7 @@ export const X130: Record<Lang, Tx130> = {
     princeLeap: 'The prince kicks off the edge of the isle and leaps into the sky.',
     bossNoReward: 'You already took your share of {boss} this cycle — nothing drops this time.',
     profLoading: 'Loading…',
-    floorBossWord: 'the Floor {n} lord',
+    floorBossWord: 'Lord of Floor {n}',
     bossLockNote: 'You already took your share of {boss} this cycle — killing it in another channel gives no reward (unlocks in {m} min).',
   },
 };

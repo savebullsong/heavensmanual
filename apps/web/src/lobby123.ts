@@ -10,7 +10,7 @@ export const LB: Record<Lang, {
 }> = {
   ko: {
     pawnClerk: '반납 창구 직원',
-    pawnAsk: '모든 무기와 물품을 반납해주세요.',
+    pawnAsk: '모든 무기와 물품을 반납해 주세요.',
     pawnDone: '지옥에서 가졌던 모든 게 반납됐다. 노전만 빼고.',
     pawnNone: '반납할 게 없었다. 직원이 빈 쟁반을 한참 내려다본다.',
     pawnHi: ['네.', '번호표는 없어요. 여긴 저 혼자라서요.', '맡기신 건 잘 있어요. 아마도요.', '용건만 말씀하세요. 철창이 두꺼워서 잘 안 들려요.'],
@@ -71,7 +71,7 @@ export const LB: Record<Lang, {
       'แบบนี้จะเข้ามาทำไมคะ รู้ไหมว่าต้องหยิบออกมาใหม่หมดเลย',
       'รู้ไหมคะว่าวันหนึ่งมีคนแบบนี้กี่คน ตอนนี้ไม่แปลกใจแล้วค่ะ',
       'ไม่ต้องเซ็นชื่อค่ะ ยังไงก็กลับมาอีกอยู่ดี',
-      'อยู่ในลูกกรงทั้งวันก็ทำแต่แบบนี้ ใส่ เอาออก ใส่ เอาออก',
+      'ฉันอยู่หลังลูกกรงนั่นทั้งวัน ทำอยู่แค่นี้แหละค่ะ เก็บเข้า เอาออก เก็บเข้า เอาออก',
       'มาเกิดใหม่แท้ๆ ทำไมยังห่วงอะไรเยอะแยะคะ',
       'ของที่เปื้อนเลือดช่วยเช็ดก่อนฝากด้วยค่ะ คราวหน้าไม่รับแล้วนะ',
       'ชอบนรกขนาดนั้นเลยเหรอคะ …ก็นะ ฉันเองก็เลิกงานไม่ได้ เลยพูดอะไรไม่ได้',
@@ -90,8 +90,8 @@ export const LB: Record<Lang, {
       'จะเกิดใหม่ คงคิดถึงนรกอีกแล้วสินะครับ มีคนแบบนี้จริงๆ',
       'นรกเป็นที่แบบไหนหรือครับ ผมทำงานในสวรรค์มาหลายพันปี ยังไม่รู้เลยว่านรกหน้าตาเป็นยังไง',
       'เพิ่งเปลี่ยนแว่นราคาแพงมา แต่เห็นภาพหลอนแฮะ มีคนขีดเขียนโปรไฟล์ของคุณไว้นะครับ',
-      'อยากเกิดใหม่เป็นนักบุญหรือครับ ถ้าอย่างนั้นบุญต้องลึกนะครับ',
-      'ดูเหมือนฐานข้อมูลจะมีปัญหาครับ คงโดนนรกแฮ็ก บุญกับบาปของคุณสูงเกินไปทั้งคู่',
+      'อยากเกิดใหม่เป็นนักบุญหรือครับ ถ้าอย่างนั้นต้องสะสมความดีไว้มากทีเดียวครับ',
+      'ดูเหมือนฐานข้อมูลจะมีปัญหาครับ สงสัยทางนรกจะแฮ็กเข้ามา ทั้งความดีและความชั่วของคุณสูงเกินไปครับ',
     ],
     gpHell: [
       'มาอีกแล้วสินะครับ จะเกิดใหม่หรือครับ',
@@ -106,7 +106,7 @@ export const LB: Record<Lang, {
     gpStay: 'ได้ครับ ยานอวกาศรอได้',
     gpBye: 'มองผ่านแว่นก็เห็นหมดครับ ชาตินี้รีบให้น้อยลงหน่อยนะครับ',
     gpTrash: 'ดูบัญชีแล้ว… คราวนี้ไม่ใช่ระบบผิดพลาดครับ ไปล้มให้ครบร้อยครั้งก่อนนะครับ ตอนนี้ {n} ครั้ง',
-    trashPashar: '…เดี๋ยว บนสุดของบัญชีมีตราประทับสีแดง "ขยะแห่งจักรวาล" วิญญาณที่ถูกประทับตรานี้ต้องล้มในนรกร้อยครั้งจึงจะได้ชาติหน้า ตอนนี้ {n} ครั้ง คนต่อไป',
+    trashPashar: '…เดี๋ยวก่อนครับ บนสุดของสมุดบัญชีมีตราประทับสีแดงว่า "ขยะแห่งจักรวาล" วิญญาณที่มีตรานี้ต้องล้มในนรกอย่างน้อยร้อยครั้งถึงจะได้เกิดใหม่ ตอนนี้ {n} ครั้งครับ คนต่อไปครับ',
   },
   en: {
     pawnClerk: 'Return Window Clerk',
@@ -140,8 +140,8 @@ export const LB: Record<Lang, {
       'Being reborn — you miss Hell again, don\'t you? There are people like that.',
       "What is Hell like? I've worked in Heaven for thousands of years. I don't even know what Hell looks like.",
       'I just got expensive new glasses and now I\'m seeing things. Someone has doodled on your profile.',
-      'You want to be reborn a saint? Then your good deeds must run deep.',
-      "I think the database has a problem. Hell must have hacked it. Your good deeds and your sins are both far too high.",
+      'You want to be reborn a saint? Then you’ll need a great deal of good karma.',
+      "Something seems to be wrong with the database. I suspect Hell hacked it. Your good karma and your Evil are both far too high.",
     ],
     gpHell: [
       'Back again, I see. Will you be reborn?',
@@ -153,9 +153,9 @@ export const LB: Record<Lang, {
     gpDenyAfter: "Since when is that a thing, you ask? Good question. Probably a system error. I'll have you reborn.",
     gpGo: "I'll be reborn",
     gpWait: 'Not yet',
-    gpStay: 'All right. The ship will wait.',
+    gpStay: 'All right. The spaceship will wait.',
     gpBye: 'Through these glasses I see it all. Hurry a little less this life.',
     gpTrash: "Let me see the ledger… no, this time it isn't a system error. Go fall a hundred times first. You're at {n}.",
-    trashPashar: "…Wait. There's a red stamp at the top of the ledger. 'Cosmic Garbage.' A soul with this stamp must fall a hundred times in Hell before a next life comes. You're at {n}. Next.",
+    trashPashar: "…Wait. There’s a red stamp at the top of the ledger. 'Cosmic Garbage.' A soul with this stamp must fall a hundred times in Hell before it can be reborn. You’re at {n}. Next.",
   },
 };

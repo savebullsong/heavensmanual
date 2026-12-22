@@ -42,7 +42,7 @@ export const X172: Record<Lang, T172> = {
     hostelSub: 'One bed in the dorm · Lockers are free',
     hostelSleep: 'Rent a bed for the night ({p})',
     hostelDream: [
-      'The bed rocked every time someone turned over up top. Once your eyes closed, it didn’t matter.',
+      'The bed shook every time the person in the top bunk turned over. Still, you fell asleep almost as soon as you closed your eyes.',
       'Across the room someone talked in their sleep, in a language you don’t know. Oddly, it was soothing.',
       'Before dawn someone packed a backpack in silence and left. You fell asleep again to the door clicking shut.',
       'Four people snoring. You fell asleep counting them.',

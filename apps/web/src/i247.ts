@@ -33,17 +33,17 @@ const ko: T247 = {
 };
 const th: T247 = {
   ywWake: [
-    'หลับสบายไหม', 'นอนเยอะจังเลยนะ', 'หิวไหม', 'อ้าว ตื่นแล้วเหรอ ตะวันไปไกลแล้วนะ', 'ฝันอะไรมาเหรอ หน้าเหมือนคนเพิ่งกลับจากที่ไกลๆ',
+    'หลับสบายไหมคะ', 'นอนเยอะจังเลยนะ', 'หิวไหมคะ', 'อ้าว ตื่นแล้วเหรอ ตะวันไปไกลแล้วนะ', 'ฝันอะไรมาเหรอ หน้าเหมือนคนเพิ่งกลับจากที่ไกลๆ',
     'รอยหมอนยังติดแก้มอยู่เลย', 'ข้ามมื้อเช้าใช่ไหม ซื้อขนมปังเมฆให้สักก้อนไหม', 'บนสวรรค์ตื่นสายไม่ใช่บาป แต่ก็นอนนานไปหน่อยนะ',
-    'เคาะประตูแล้วไม่มีใครตอบ เลยรออยู่ตรงนี้', 'ผมยุ่งเป็นรังนกเลย อ้อ ไม่ช่วยจัดให้หรอกนะ', 'วันนี้จะไปไหน วันนี้ฉันว่างทั้งวัน',
+    'เคาะประตูแล้วไม่มีใครตอบ เลยรออยู่ตรงนี้', 'ผมยุ่งเป็นรังนกเลย อ้อ ไม่ช่วยจัดให้หรอกนะ', 'วันนี้จะไปไหนคะ ฉันว่างทั้งวันเลย',
     'จำเรื่องเมื่อวานได้ไหม …เปล่า แค่ถามดูเฉยๆ', 'บิดขี้เกียจสักทีสิ ไม่มีปีกก็สดชื่นได้', 'หลับสบายก็พอแล้ว แค่นั้นก็พอ',
   ],
   bondAdmin: 'แอดมิน · ชม {p}/144 · ของขวัญ {g}/144',
   mercArrows: 'ลูกธนูของบริวาร {n}',
   contribBtn: 'คะแนนอุทิศแด่นรก',
   contribTalk: [
-    'คะแนนอุทิศแด่นรกที่ท่านสะสมในการเดินทางครั้งนี้คือ {c} เหรียญ จะบันทึกเฉพาะเหรียญที่ถวายต่อหอไถ่บาปหลังชำระบาปจนหมดแล้วเท่านั้น',
-    'ยิ่งอุทิศมาก ช่องแลกเงินของปาชาร์ก็ยิ่งผ่อนปรน เส้นที่ภาษีเริ่มหนักเมื่อแลกเหรียญเป็นเงินโลกจริงขยายไปถึง {k} เหรียญแล้ว',
+    'ท่านมีคะแนนอุทิศแด่นรกในการเดินทางครั้งนี้ {c} โอบอล ที่นี่บันทึกเฉพาะโอบอลที่ท่านถวายต่อหอไถ่บาปหลังชำระความชั่วจนหมดแล้วเท่านั้น',
+    'ยิ่งท่านอุทิศมาก ปาชาร์ก็ยิ่งผ่อนปรนให้ท่าน บัดนี้เมื่อแลกโอบอลเป็นเงินโลกจริง เกณฑ์ที่ภาษีเริ่มสูงขึ้นได้ขยับไปถึง {k} โอบอลแล้ว',
     'แต่คะแนนนี้เป็นของการเดินทางครั้งนี้เท่านั้น เกิดใหม่เมื่อไร บัญชีก็เริ่มที่ศูนย์',
     'นรกก็มีบัญชีเหมือนกัน เพียงแต่เราไม่ลบบรรทัดที่ขีดฆ่า เก็บไว้เพื่อจะไม่ลืมว่าท่านถวายอะไรไป',
   ],
@@ -59,8 +59,8 @@ const en: T247 = {
   mercArrows: 'Familiar arrows {n}',
   contribBtn: 'Hell contribution',
   contribTalk: [
-    'Your Hell contribution this journey stands at {c} notes. Only notes offered to the Hall after your sins were fully washed are written here.',
-    'The more you give, the gentler Pashar’s exchange counter becomes. The line where tax turns heavy when you change notes into real money now reaches {k} notes.',
+    'Your contribution to Hell on this journey stands at {c} obols. Only obols offered at the Hall after you have washed away all your Evil are recorded here.',
+    'The more you contribute, the more generous Pashar’s terms become. When you exchange obols for money in the living world, the higher tax rate now kicks in at {k} obols.',
     'But the contribution belongs to this journey alone. Be reborn, and the ledger starts again at zero.',
     'Hell keeps ledgers too. We just never erase a struck-out line — so we won’t forget what you gave.',
   ],

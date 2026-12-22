@@ -20,7 +20,7 @@ export const X232: Record<Lang, T232> = {
   },
   en: {
     splitBtn: 'Split', splitPick: 'Pick a stack to split first (arrows or consumables, two or more).',
-    splitAsk: '{item} — how many to set apart?', splitGo: 'Split {n}', splitNo: 'Cancel',
+    splitAsk: '{item} — how many would you like to split off?', splitGo: 'Split {n}', splitNo: 'Cancel',
     splitDone: 'Set {n} apart.', mergeBtn: 'Merge', mergeDone: 'Merged back into one stack.', pileTag: 'Split stack',
   },
 };

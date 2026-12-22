@@ -26,16 +26,16 @@ const th: T160 = {
   parisTest: 'ปารีส · ช็องเซลีเซ (ทดสอบ)',
   miss: 'พลาด',
   rmBalHeaven: 'ยอดเงินในบัญชีโลกจริง', rmBalTemple: 'กระเป๋า + บัญชี', rmAmt: 'โอบอลที่จะส่ง', rmUnit: 'โอบอล', rmMax: 'สูงสุด', rmRate: 'อัตรา · 1 โอบอล = {r}',
-  rmSend: 'เงินที่ส่ง', rmFee: 'ค่าธรรมเนียม', rmFeeDisc: 'ส่วนลดบุญ {d}%', rmTotal: 'เงินที่ออกจากบัญชี', rmAfter: 'ยอดคงเหลือหลังส่ง',
+  rmSend: 'เงินที่ส่ง', rmFee: 'ค่าธรรมเนียม', rmFeeDisc: 'ส่วนลดจากความดี {d}%', rmTotal: 'เงินที่ออกจากบัญชี', rmAfter: 'ยอดคงเหลือหลังส่ง',
   rmShort: 'ยอดเงินไม่พอ', rmNeedAmt: 'ใส่จำนวนโอบอลที่จะส่ง', rmNeedTo: 'ใส่ชื่อผู้รับ', rmGets: 'ผู้รับจะได้ {n} โอบอล',
-  arc: { title: ['เกมต่อสู้', 'ตู้คีบตุ๊กตา', 'เกมจังหวะ'], how: ['กดตอนแถบอยู่ในช่องสีทองตรงกลาง (แตะจอ · สเปซบาร์) ใครตีโดนครบสามก่อนชนะ!', 'กดตอนคีบอยู่เหนือตุ๊กตา ต้องคีบตรงกลางพอดี', 'กดเลนนั้นตอนโน้ตถึงเส้นทอง (A · S · D) ให้โดน 13 จาก 18!'], start: 'เริ่ม', win: 'YOU WIN', lose: 'YOU LOSE', you: 'ฉัน', cpu: 'CPU', hit: 'โดน!', miss: 'พลาด', slip: 'หลุดมือ…', perfect: 'PERFECT', good: 'GOOD', tap: 'แตะเพื่อปล่อยคีบ' },
+  arc: { title: ['เกมต่อสู้', 'ตู้คีบตุ๊กตา', 'เกมจังหวะ'], how: ['กดตอนแถบอยู่ในช่องสีทองตรงกลาง (แตะจอ · สเปซบาร์) ใครตีโดนครบสามก่อนชนะ!', 'กดตอนที่คีบอยู่เหนือตุ๊กตา ต้องคีบให้ตรงกลางพอดี', 'กดเลนนั้นตอนโน้ตถึงเส้นทอง (A · S · D) ให้โดน 13 จาก 18!'], start: 'เริ่ม', win: 'YOU WIN', lose: 'YOU LOSE', you: 'ฉัน', cpu: 'CPU', hit: 'โดน!', miss: 'พลาด', slip: 'หลุดมือ…', perfect: 'PERFECT', good: 'GOOD', tap: 'แตะเพื่อเลื่อนที่คีบลง' },
 };
 const en: T160 = {
   parisTest: 'Paris · Champs-Élysées (test)',
   miss: 'Miss',
   rmBalHeaven: 'Earthly account balance', rmBalTemple: 'Wallet + account', rmAmt: 'Obols to send', rmUnit: 'obols', rmMax: 'Max', rmRate: 'Rate · 1 obol = {r}',
-  rmSend: 'Amount sent', rmFee: 'Fee', rmFeeDisc: 'good-deed discount {d}%', rmTotal: 'Taken from your account', rmAfter: 'Balance after',
-  rmShort: 'Not enough balance', rmNeedAmt: 'Enter the obols to send', rmNeedTo: 'Enter a recipient', rmGets: 'The recipient gets {n} obols',
+  rmSend: 'Amount sent', rmFee: 'Fee', rmFeeDisc: 'good karma discount {d}%', rmTotal: 'Taken from your account', rmAfter: 'Balance after',
+  rmShort: 'Insufficient funds', rmNeedAmt: 'Enter the obols to send', rmNeedTo: 'Enter a recipient', rmGets: 'The recipient gets {n} obols',
   arc: { title: ['Fighting game', 'Claw machine', 'Rhythm game'], how: ['Press when the bar is in the gold zone (tap · Space). First to three hits!', 'Press when the claw is above a plush. Grab it dead centre.', 'Press a lane as its note reaches the gold line (A · S · D). Hit 13 of 18!'], start: 'Start', win: 'YOU WIN', lose: 'YOU LOSE', you: 'YOU', cpu: 'CPU', hit: 'HIT!', miss: 'Whiff', slip: 'It slipped…', perfect: 'PERFECT', good: 'GOOD', tap: 'Tap to drop the claw' },
 };
 

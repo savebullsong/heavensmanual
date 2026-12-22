@@ -128,7 +128,7 @@ const ko: T195 = {
 };
 
 const th: T195 = {
-  roomBtn: 'ดูทั้งห้อง',
+  roomBtn: 'ดูทั้งหมด',
   names: { pro: 'คนรับจ้างพาหมาเดิน', owner: 'เจ้าของหมา' },
   subs: { pro: 'กำสายจูงหมาหลายตัวไว้ในมือเดียว', owner: 'คนที่พาหมามาสนาม', run: 'หมาในสนาม', leash: 'หมาที่กำลังเดินเล่น', loose: 'หมาที่หลุดสาย', follow: 'หมาที่เดินตามฉัน' },
   dogNames: ['บิสกิต', 'ลูน่า', 'แม็กซ์', 'เบลล่า', 'ชาร์ลี', 'คูเปอร์', 'เดซี่', 'พิกเคิล', 'วาฟเฟิล', 'โอลีฟ', 'บัสเตอร์', 'วินสตัน', 'โรซี่', 'เบลีย์', 'โดนัท'],
@@ -144,7 +144,7 @@ const th: T195 = {
     'วันละยี่สิบบล็อก ขาฉันจะแก่ก่อนหมาพวกนี้',
     'เจ้าของอยากได้รูป ยิ้มหน่อย—{dog} เก็บลิ้นด้วย',
     'อีกรอบเดียวนะ วันนี้ทุกตัวพลังเหลือเฟือ',
-    'ตัวนี้ขนมได้วันละสองชิ้น เจ้าของนับถุงทุกวัน',
+    'ตัวนี้ได้ขนมวันละสองชิ้น เจ้าของนับขนมที่เหลือในถุงด้วย',
     'เห็นกระรอกเมื่อไหร่ต้องจับสายแน่น ๆ สามตัวพุ่งพร้อมกัน',
     'วันหิมะตกต้องใส่รองเท้าให้ สี่ขาใช้เวลายี่สิบนาที',
     '{dog} อย่านั่งตรงนั้น เมื่อวานมีคนอ้วกไว้',
@@ -167,7 +167,7 @@ const th: T195 = {
     'สายหกเส้นกลายเป็นเส้นเดียว นี่มันงานศิลปะชัด ๆ',
     'อย่าขยับ ขยับแล้วยิ่งพัน',
     '{dog} รู้นะว่าแกเป็นตัวการ',
-    'ใครก็ได้ช่วยยืมมือหน่อย…',
+    'ใครก็ได้มาช่วยหน่อย…',
   ],
   tangleThanks: [
     'เสร็จแล้ว! มีมือเพิ่มอีกข้างก็เร็วเลย นี่ เอาไปเป็นค่ากาแฟนะ',
@@ -183,7 +183,7 @@ const th: T195 = {
   dogBark: ['โฮ่ง!', 'บ๊อก ๆ!', '(ดมก้นตัวอื่น)', '(คาบลูกบอลวิ่งอย่างดีใจ)', '(ขุดดิน)', '(หมุนตัวเป็นวงกลม)', '(จุ่มจมูกลงชามน้ำ)', '(กลิ้งเล่นกับหมาตัวอื่น)', 'งี้ด…', '(บิดขี้เกียจยาว ๆ)', '(ส่ายหางจนมองไม่เห็นหาง)', '(จ้องกระรอกนอกรั้ว)'],
   dogLook: ['{dog} ป้ายชื่อที่ปลอกคอแกว่งไปมาทุกก้าว', '{dog} เพิ่งตัดเล็บมามั้ง เดินระวังตัวเชียว', '{dog} หูตั้งอยู่ข้างเดียว เป็นทรงแบบนั้นมาแต่แรก', '{dog} ขนเงาวับเหมือนเพิ่งออกจากร้านตัดขน', '{dog} แลบลิ้นครึ่งหนึ่ง หน้าเหมือนได้ครองโลก', '{dog} ขนปลายหางขาวอยู่แค่ตรงนั้น'],
   dogTalk: ['(ดมมือแล้วส่ายหาง)', '(นอนหงายโชว์พุง)', '(ยื่นขาหน้ามา คงจะขอจับมือ)', '(รู้ว่าไม่มีขนมเลยทำหน้าผิดหวัง)', '(เลียมือ)', '(เอียงคอ)'],
-  looseBark: ['โฮ่ง!', '(วิ่งซิกแซกตามกลิ่น)', '(เว้นระยะให้จับแทบได้แต่ไม่ได้)', '(หยุดดมหัวดับเพลิง)', '(หันมามองแล้วส่ายหาง)'],
+  looseBark: ['โฮ่ง!', '(วิ่งซิกแซกตามกลิ่น)', '(วิ่งห่างออกไปแค่เอื้อม จวนจะจับได้อยู่แล้วเชียว)', '(หยุดตรงหน้าหัวดับเพลิง)', '(หันมามองแล้วส่ายหาง)'],
   followStart: ['(ดมฟุดฟิดแล้วเดินตามต้อย ๆ)', '(ดีใจวิ่งวนรอบขาหนึ่งรอบแล้วเดินตาม)'],
   ownerSay: [
     '{dog}! นั่นไม่ใช่ลูกบอลของแก!',
@@ -196,7 +196,7 @@ const th: T195 = {
     '{dog} ห้ามลงโคลน! วันนี้ไม่ได้จองอาบน้ำไว้!',
     'สนามหมามีกฎนะ ของเล่นต้องแบ่งกัน ห้ามกัดกัน เจ้าของห้ามเล่นมือถือ… ข้อสุดท้ายไม่มีใครทำตาม',
     '{dog} ก้นหมาตัวนั้นแกรู้จักดีพอแล้วมั้ง',
-    'หน้าหนาวชามน้ำนั่นแข็งเป็นน้ำแข็ง มีใครสักคนมาทุบให้ทุกเช้า',
+    'หน้าหนาวน้ำในชามนั่นจะแข็ง มีใครสักคนมาทุบน้ำแข็งให้ทุกเช้า',
     'มีคู่ที่เจอกันที่นี่แล้วแต่งงานกันด้วย หมาสนิทกันก่อน',
   ],
   ownerTalk: [
@@ -231,7 +231,7 @@ const en: T195 = {
     'See a squirrel, hold tight. Three of them launch at once.',
     'Snow days, they wear boots. Twenty minutes just to get four paws in.',
     '{dog}, don\'t sit there. Somebody threw up there yesterday.',
-    'Imagine an elevator after six wet dogs on a rainy day.',
+    'Can you imagine the smell of an elevator with six wet dogs in it on a rainy day?',
   ],
   proTalk: [
     'Twelve years walking dogs. I don\'t know the doormen\'s names, but I know every dog\'s.',
@@ -243,7 +243,7 @@ const en: T195 = {
     'Paid by the hour? Paid by the dog. Hence six.',
     'In winter, stay off the salted sidewalks. It cracks their paws.',
   ],
-  proLook: 'A roll of poop bags and a treat pouch hang from the belt. The hand gripping all those leashes is pure callus.',
+  proLook: 'A roll of poop bags and a treat pouch hang from the belt. The hand gripping all those leashes is covered in calluses.',
   tangleSay: [
     'Oh, tangled again. {dog} just did three laps around somebody.',
     'Sit! Everybody sit! …Nobody\'s sitting.',
@@ -272,7 +272,7 @@ const en: T195 = {
     '{dog}! That is not your ball!',
     'Usually so social. A little touchy today.',
     'There\'s a pecking order here too. The tiny one over there runs the place.',
-    'Seven a.m. is rush hour. Morning roll call before everyone goes to work.',
+    'Seven a.m. is rush hour. Morning roll call for the dogs before everyone goes to work.',
     'I don\'t know anyone\'s name around here, but I know every dog\'s.',
     'That dog has birthday parties. With cake. I\'m not kidding.',
     'Ten throws and I\'m done. That one\'s just getting started.',

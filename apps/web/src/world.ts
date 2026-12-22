@@ -63,7 +63,8 @@ import { X250 } from './i250.ts';
 import { X246C } from './i246c.ts';
 import { X230, DX_NATIVE, DX_GANGS, type DxRole, type DxGang } from './i230.ts'; // 230차 두바이
 import { X231 } from './i231.ts'; // 231차
-import { XBL, BL_ROLES, BL_HIT_HP, BL_CRIM_ROLES } from './ledger231.ts'; // 231차 검은 장부회
+import { XBL, BL_ROLES, BL_HIT_HP, BL_CRIM_ROLES } from './ledger231.ts';
+import { X275 } from './i275.ts'; // 275차: 쌍둥이가 부르는 말(언어별) // 231차 검은 장부회
 import { XBL2, BL_AB_RIVALS, BL_AB_HELPERS } from './ledger232.ts'; // 232차 해외 배송
 import { X234, type JusCity } from './i234.ts'; // 234차 도시의 정의 · 장부회 식구
 import { X236 } from './ledger236.ts'; // 236차 장부회 수금원
@@ -9183,7 +9184,7 @@ export class WorldScene {
     const g = this.play; if (!g) return;
     this.play = null;
     for (const b of this.balls) b.s.destroy(); this.balls = [];
-    const X = X200[lang()], p = this.player, sib = p.look.sex === 'f' ? '누나' : '형아';
+    const X = X200[lang()], p = this.player, sib = X275[lang()].sib[p.look.sex === 'f' ? 'f' : 'm'];
     const tw = this.walkers.filter((x) => x.twin);
     for (const x of tw) { x.speed = 1.5; x.path = []; x.wait = 1; }
     if (g.kind === 0 || g.kind === 1) {
@@ -9210,7 +9211,7 @@ export class WorldScene {
     return best;
   }
   private updatePlay(dt: number) {
-    const g = this.play!, p = this.player, X = X200[lang()], sib = p.look.sex === 'f' ? '누나' : '형아';
+    const g = this.play!, p = this.player, X = X200[lang()], sib = X275[lang()].sib[p.look.sex === 'f' ? 'f' : 'm'];
     const tw = this.walkers.filter((x) => x.twin);
     if (this.zone.interior?.kind !== 'cloudisle' || tw.length < 2) { this.play = null; for (const b of this.balls) b.s.destroy(); this.balls = []; return; }
     g.t -= dt; g.hold -= dt; g.barkT -= dt;
@@ -9339,7 +9340,7 @@ export class WorldScene {
       return;
     }
     if (this.twinMonoUntil > performance.now()) return; // 128차: 둘이 번갈아 혼잣말하는 동안
-    if (!w.bubble && Math.random() < dt * 0.05) { const b = [...t().twinBark, ...X200[lang()].twinBark2], sib = this.player.look.sex === 'f' ? '누나' : '형아'; this.bubble(w, b[Math.floor(Math.random() * b.length)].replaceAll('{sib}', sib)); } // 200차 말 더
+    if (!w.bubble && Math.random() < dt * 0.05) { const b = [...t().twinBark, ...X200[lang()].twinBark2], sib = X275[lang()].sib[this.player.look.sex === 'f' ? 'f' : 'm']; this.bubble(w, b[Math.floor(Math.random() * b.length)].replaceAll('{sib}', sib)); } // 200차 말 더
     // 47차: 둘이 술래잡기하며 뛰어논다 — 오빠(업이)가 먼저 술래, 잡으면 술래가 바뀐다. 가끔 내게 달려온다
     const o = this.walkers.find((x) => x.twin && x !== w);
     if (o && !w.tagNear) {
@@ -9388,7 +9389,7 @@ export class WorldScene {
     const isle = info.kind === 'cloudisle', want = isle ? !twinsAtHome() : twinsAtHome();
     const door = isle ? this.hutDoorOf('twins') : { i: info.exit.i, j: info.exit.j - 1 };
     if (!door) return;
-    const tw = this.walkers.filter((x) => x.twin), sib = this.player.look.sex === 'f' ? '누나' : '형아', X = X229[lang()];
+    const tw = this.walkers.filter((x) => x.twin), sib = X275[lang()].sib[this.player.look.sex === 'f' ? 'f' : 'm'], X = X229[lang()];
     if (want && !tw.length) {
       if (isle) this.spawnTwins(door.i, door.j, Math.min(this.zone.W - 2, door.i + 1), door.j);
       else { this.spawnTwins(door.i, door.j, Math.max(1, door.i - 1), door.j); for (const x of this.walkers.filter((q) => q.twin)) { x.tagNear = 1e9; x.speed = 1.1; } }
@@ -10304,7 +10305,7 @@ export class WorldScene {
       if (twinsAtHome()) {
         this.spawnTwins(5, 4, 8, 5);
         for (const x of this.walkers.filter((q) => q.twin)) { x.tagNear = 1e9; x.speed = 1.1; }
-        setTimeout(() => { const x = this.walkers.find((q) => q.twin); if (x && !x.sprite.destroyed) this.bubble(x, X200[lang()].twinsHome[Math.floor(Math.random() * 4)].replaceAll('{sib}', this.player.look.sex === 'f' ? '누나' : '형아')); }, 1200);
+        setTimeout(() => { const x = this.walkers.find((q) => q.twin); if (x && !x.sprite.destroyed) this.bubble(x, X200[lang()].twinsHome[Math.floor(Math.random() * 4)].replaceAll('{sib}', X275[lang()].sib[this.player.look.sex === 'f' ? 'f' : 'm'])); }, 1200);
       }
     } else     if (info.kind === 'goatroom' && info.clerk) { const gk = this.placeGoatKing(info.clerk.i, info.clerk.j); this.setupGoatFx(gk); this.placeChanger(13, 2); this.spawnGrete(gk, false); } // 32차: 뒤 모서리 흑요석 단 한가운데의 옥좌 · 33차: 오른쪽 벽가 환전 탁자 뒤의 환전상
     else if (info.clerk) {

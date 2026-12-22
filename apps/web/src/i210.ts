@@ -54,7 +54,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
       mutter: ['아, 점심 뭐 먹지.', '오늘 야근 확정이다.', '부장님 전화 또 왔네.', '카드값 나가는 날은 왜 이렇게 빨리 오지.', '아메리카노 한 잔 더.', '주말엔 무조건 잔다.', '택배 왔으려나.', '날씨 왜 이래, 진짜.', '퇴근까지 세 시간…', '오늘 치킨 시킬까.'],
       tour: ['실례지만, 궁궐 가는 버스 어디서 타요?', '한복 빌리는 데 아세요?', '이 떡볶이 너무 매워요…', '지하철 환승이 미로 같아요.', '편의점 라면 먹어 보고 싶었어요!', '이 골목 사진 찍어도 돼요?', '교통카드 어디서 충전해요?', '야경 보려면 어디로 가요?'],
       look: {
-        passer: ['무선 이어폰을 꽂고 빠르게 걷는다. 신호가 바뀌기 전에 건너려는 걸음이다.', '테이크아웃 커피를 들고 휴대폰 지도를 들여다본다.', '등에 맨 백팩이 묵직하다. 노트북이 들었겠지.', '가방에 작은 인형 키링이 네댓 개 달렸다.', '마스크를 턱에 걸친 채 통화 중이다.'],
+        passer: ['무선 이어폰을 꽂고 빠르게 걷는다. 신호가 바뀌기 전에 건너려는 걸음이다.', '테이크아웃 커피를 들고 휴대폰 지도를 들여다본다.', '등에 멘 백팩이 묵직하다. 노트북이 들었겠지.', '가방에 작은 인형 키링이 네댓 개 달렸다.', '마스크를 턱에 걸친 채 통화 중이다.'],
         tourist: ['빌린 한복을 입고 사진 찍을 자리를 찾는다.', '쇼핑백을 양손 가득 들고 지하철 출구를 헤맨다.'],
         office: '짙은 정장에 사원증 목걸이. 엘리베이터 기다릴 시간까지 셈하는 얼굴이다.',
         student: '남색 교복 재킷에 학원 가방. 컵떡볶이를 든 손이 바쁘다.',
@@ -62,7 +62,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
         elder: '원색 등산복에 등산모. 지팡이 대신 등산 스틱을 짚었다.',
         worker: '형광 조끼에 안전모. 공사장 펜스 앞에서 장갑을 턴다.',
         bouncer: '검은 정장에 무전기 이어폰. 클럽 줄을 손짓 하나로 정리한다.',
-        rider: '색 재킷에 헬멧. 휴대폰 거치대에 배달 지도가 떠 있다.',
+        rider: '밝은색 재킷에 헬멧. 휴대폰 거치대에 배달 지도가 떠 있다.',
         vendor: '포장마차 앞치마. 어묵 국물 국자를 내려놓지 않는다.',
       },
     },
@@ -84,8 +84,8 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
       },
     },
     paris: {
-      talk: ['봉주르. 아, 길 찾으세요?', '메트로가 또 파업이래요.', '저 빵집 바게트는 아침에 사야 해요.', '…네? 저요?', '센강 따라 걸으면 금방이에요.', '실례지만 지금은 좀 바빠요.', '카페 테라스는 자리 잡기 전쟁이에요.', '여기선 "봉주르"가 먼저예요. 그게 예의죠.', '오늘 비 온대요. 그래도 다들 우산 안 써요.', '미술관 줄은 아침 일찍이 짧아요.'],
-      mutter: ['크루아상 하나 더 살 걸.', '또 지하철이 멈췄네.', '오늘 저녁 와인은 뭘로 하지.', '월요일 아침은 늘 길어.', '센강 바람이 차네.', '집세가 또 올랐어.', '해 드는 테라스 자리 없나.', '이 동네 주인은 비둘기야.', '점심은 길게, 일은 짧게.', '바캉스까지 몇 주 남았지.'],
+      talk: ['봉주르. 아, 길 찾으세요?', '메트로가 또 파업이래요.', '저 빵집 바게트는 아침에 사야 해요.', '…네? 저요?', '센강 따라 걸으면 금방이에요.', '실례지만 지금은 좀 바빠요.', '카페 테라스는 자리 잡기 전쟁이에요.', '여기선 "봉주르"가 먼저예요. 그게 예의죠.', '오늘 비 온대요. 그래도 다들 우산 안 써요.', '미술관 줄은 이른 아침에 짧아요.'],
+      mutter: ['크루아상 하나 더 살걸.', '또 지하철이 멈췄네.', '오늘 저녁 와인은 뭘로 하지.', '월요일 아침은 늘 길어.', '센강 바람이 차네.', '집세가 또 올랐어.', '해 드는 테라스 자리 없나.', '이 동네 주인은 비둘기야.', '점심은 길게, 일은 짧게.', '바캉스까지 몇 주 남았지.'],
       tour: ['실례지만, 탑은 어느 쪽이에요?', '미술관 줄이 너무 길어요…', '크루아상 맛집 아세요?', '메트로 표는 어디서 사요?', '센강 유람선은 어디서 타요?', '이 카페 테라스, 앉아도 돼요?', '봉주르! …제가 맞게 말했죠?', '골목이 다 그림 같아요.'],
       look: {
         passer: ['긴 코트에 스카프를 두 번 감았다. 바게트가 가방 밖으로 삐져나왔다.', '종이책을 읽으며 걷는다. 부딪히기 직전에야 고개를 든다.', '자전거를 끌고 빨간불에 그냥 건넌다.', '작은 개를 데리고 산책 중이다. 개가 주인보다 당당하다.', '테라스 빈자리를 매의 눈으로 찾는다.'],
@@ -103,12 +103,12 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
     nyc: {
       talk: ['지하철이요? 저 계단으로 내려가요. 급행인지 꼭 보고 타요.', '미안해요, 지금 바빠서요.', '피자 한 조각은 저 모퉁이가 제일 나아요.', '…네? 저요?', '공원을 가로질러 가면 빨라요.', '여기 월세 얘기는 꺼내지도 마세요.', '택시는 손을 높이 드세요. 더 높이요.', '관광객이세요? 가방은 앞으로 메세요.', '저 사이렌요? 여기선 배경음악이에요.', '좋은 하루 보내요. 진심으로요.'],
       mutter: ['커피값이 또 올랐네.', '열차 지연이래. 또.', '저녁은 핫도그로 때우자.', '이 도시는 쉬는 날이 없어.', '월세 내면 남는 게 없다.', '택시가 하나도 안 잡히네.', '오늘 공원에 다람쥐 많다.', '내일은 일찍 일어나야지. 아마도.', '베이글 하나만 더.', '저 건물 또 올라가네.'],
-      tour: ['실례지만, 전망대는 어느 쪽이에요?', '지하철 업타운이 어느 방향이에요?', '피자 한 조각에 이 가격이에요?', '여기서 그 광장까지 걸어갈 수 있어요?', '공원 체스 하는 분들 사진 찍어도 될까요?', '택시가 안 서요…', '브루클린 다리는 어떻게 가요?', '건물들이 너무 높아서 목이 아파요.'],
+      tour: ['실례지만, 전망대는 어느 쪽이에요?', '지하철 업타운이 어느 방향이에요?', '피자 한 조각에 이 가격이에요?', '여기서 그 광장까지 걸어갈 수 있어요?', '공원에서 체스 하는 분들 사진 찍어도 될까요?', '택시가 안 서요…', '브루클린 다리는 어떻게 가요?', '건물들이 너무 높아서 목이 아파요.'],
       look: {
         passer: ['한 손엔 커피, 한 손엔 휴대폰. 걷는 속도가 말하는 속도의 두 배다.', '헤드폰을 쓰고 리듬을 타며 걷는다.', '정장에 운동화. 구두는 가방 안에 들었다.', '신호 따위 보지 않고 건넌다.', '피자 상자를 들고 서두른다. 아직 따뜻해 보인다.'],
         tourist: ['고층 빌딩을 올려다보다 사람들과 자꾸 부딪힌다.', '지하철 노선도를 펼치고 업타운인지 다운타운인지 고민한다.'],
         office: '구겨진 셔츠에 운동화. 계단을 뛰어 내려온 얼굴이다.',
-        student: '대학 후드티에 백팩. 커피 컵에 이름이 틀리게 적혀 있다.',
+        student: '대학 후드티에 백팩. 커피컵에 이름이 틀리게 적혀 있다.',
         auntie: '장바구니 카트를 끌고 버스 정류장으로. 운전기사와 아는 사이다.',
         elder: '야구 모자에 바람막이. 공원 체스판 쪽으로 걸어간다.',
         worker: '형광 조끼에 안전모. 맨홀 옆으로 김이 오른다.',
@@ -137,7 +137,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
   },
   th: {
     bkk: {
-      talk: ['ร้อนแบบนี้จะไปไหนเหรอ', 'สถานี BTS ไปทางไหนนะ… ทางอโศกหรือเปล่า', 'ช่วงนี้อย่าเดินซอยนี้ตอนกลางคืนนะ', 'ร้านก๋วยเตี๋ยวนั้นอร่อย คนต่อคิวก็มีเหตุผล', '…หา? ฉันเหรอ', 'ฝนจะตกแล้ว สีฟ้าเปลี่ยนแล้ว', 'จะนั่งตุ๊กตุ๊กให้ตกลงราคาก่อนนะ', 'กำลังไปตากแอร์ในร้านสะดวกซื้อ', 'สุขุมวิทเดินเร็วกว่ารถอีก', 'ไม่เป็นไร ทุกอย่างไม่เป็นไร'],
+      talk: ['ร้อนแบบนี้จะไปไหนเหรอ', 'สถานี BTS ไปทางไหนนะ… ทางอโศกหรือเปล่า', 'ช่วงนี้อย่าเดินซอยนี้ตอนกลางคืนนะ', 'ร้านก๋วยเตี๋ยวนั้นอร่อย คนต่อคิวก็มีเหตุผล', '…หา? ฉันเหรอ', 'ฝนกำลังจะเทแล้ว สีท้องฟ้าเปลี่ยนไปแล้ว', 'จะนั่งตุ๊กตุ๊กให้ตกลงราคาก่อนนะ', 'กำลังไปตากแอร์ในร้านสะดวกซื้อ', 'สุขุมวิทเดินเร็วกว่ารถอีก', 'ไม่เป็นไร ทุกอย่างไม่เป็นไร'],
       mutter: ['วันนี้ก็ 34 องศาอีกแล้ว', 'ซื้อข้าวเหนียวสักห่อดีไหม…', 'เรียกวินดีไหมนะ', 'ลืมร่มอีกแล้ว', 'อีกกี่วันเงินเดือนออก', 'เย็นนี้กินส้มตำ', 'อยากยืนใต้แอร์', 'ในซอยจะเย็นกว่าไหมนะ', 'กาแฟเย็นอีกแก้ว', 'วันนี้แวะวัดดีกว่า'],
       tour: ['ขอโทษนะ วัดปิดกี่โมง', 'ตุ๊กตุ๊กบอก 300 บาท แพงไหม', 'อันนี้ไม่เผ็ดใช่ไหม ไม่เผ็ดจริง ๆ นะ', 'ตลาดกลางคืนไปทางนั้นใช่ไหม', 'ซื้อกางเกงช้างอีกตัวดีกว่า', 'รู้จักคาเฟ่ที่มีแอร์ไหม', 'เพิ่งเคยกินข้าวเหนียวมะม่วงครั้งแรก!', 'ถ่ายรูปบนถนนได้ไหม'],
       look: {
@@ -155,7 +155,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
     },
     seoul: {
       talk: ['จะขึ้นรถไฟใต้ดินสาย 2 ต้องไปทางออกไหนคะ', 'ขอโทษนะ ตอนนี้รีบอยู่', 'ร้านซุปข้าวแถวนี้ดีมาก แก้แฮงก์ต้องที่นั่น', '…หา? ฉันเหรอ', 'วันนี้ฝุ่นละอองแย่ พกหน้ากากด้วยนะ', 'สถานีคังนัมเดินตรงไปแล้วเลี้ยวขวาที่สี่แยก', 'ถ้าไม่มีกินเลี้ยงบริษัทก็กลับบ้านเร็วแล้ว', 'กำลังคิดว่าจะเช่าจักรยานสาธารณะดีไหม', 'ตกรถเมล์ คันต่อไปอีก 12 นาที', 'แถวนี้ก่อสร้างตลอด ทั้งชีวิต'],
-      mutter: ['เที่ยงนี้กินอะไรดี', 'คืนนี้ต้องทำโอทีแน่ ๆ', 'หัวหน้าโทรมาอีกแล้ว', 'วันตัดบัตรเครดิตมาเร็วจัง', 'อเมริกาโน่อีกแก้ว', 'เสาร์อาทิตย์นอนอย่างเดียว', 'พัสดุมาหรือยังนะ', 'อากาศเป็นอะไรเนี่ย', 'อีกสามชั่วโมงเลิกงาน…', 'คืนนี้สั่งไก่ทอดดีไหม'],
+      mutter: ['เที่ยงนี้กินอะไรดี', 'คืนนี้ต้องทำโอทีแน่ ๆ', 'หัวหน้าโทรมาอีกแล้ว', 'ทำไมถึงวันจ่ายบัตรเครดิตเร็วจัง', 'อเมริกาโน่อีกแก้ว', 'เสาร์อาทิตย์นอนอย่างเดียว', 'พัสดุมาหรือยังนะ', 'อากาศเป็นอะไรเนี่ย', 'อีกสามชั่วโมงเลิกงาน…', 'คืนนี้สั่งไก่ทอดดีไหม'],
       tour: ['ขอโทษนะ รถเมล์ไปพระราชวังขึ้นที่ไหน', 'รู้จักร้านเช่าฮันบกไหม', 'ต๊อกบกกีเผ็ดมาก…', 'เปลี่ยนสายรถไฟใต้ดินเหมือนเขาวงกต', 'อยากกินรามยอนร้านสะดวกซื้อมานานแล้ว!', 'ถ่ายรูปซอยนี้ได้ไหม', 'เติมบัตรโดยสารที่ไหน', 'จะดูวิวกลางคืนต้องไปไหน'],
       look: {
         passer: ['ใส่หูฟังไร้สาย เดินเร็วเหมือนจะข้ามให้ทันก่อนไฟเปลี่ยน', 'ถือกาแฟใส่แก้ว ก้มดูแผนที่ในมือถือ', 'เป้หนักอึ้ง คงมีโน้ตบุ๊ก', 'กระเป๋าห้อยพวงกุญแจตุ๊กตาสี่ห้าตัว', 'หน้ากากเกี่ยวคาง คุยโทรศัพท์อยู่'],
@@ -165,14 +165,14 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
         auntie: 'หมวกกันแดด เสื้อกั๊กลายดอก ลากรถเข็นจ่ายตลาด',
         elder: 'ชุดปีนเขาสีสด หมวกเดินป่า ใช้ไม้เท้าเดินป่าแทนไม้เท้า',
         worker: 'เสื้อกั๊กสะท้อนแสง หมวกนิรภัย ปัดถุงมือหน้ารั้วไซต์งาน',
-        bouncer: 'สูทดำ หูฟังวิทยุ จัดแถวหน้าคลับด้วยมือเดียว',
-        rider: 'แจ็กเก็ตสีสด หมวกกันน็อก แผนที่ส่งของขึ้นบนที่ยึดมือถือ',
+        bouncer: 'สูทดำ หูฟังวิทยุ จัดแถวหน้าคลับด้วยการโบกมือแค่ครั้งเดียว',
+        rider: 'แจ็กเก็ตสีสดกับหมวกกันน็อก หน้าจอมือถือบนแท่นยึดแสดงแผนที่ส่งของ',
         vendor: 'ผ้ากันเปื้อนรถเข็นริมทาง ไม่ยอมวางทัพพีน้ำซุปลูกชิ้นปลา',
       },
     },
     hk: {
       talk: ['สถานีรถไฟใต้ดินอยู่ข้ามสะพานลอยนั่น', 'ขอโทษ รีบอยู่ ไว้คราวหน้า', 'ชานมร้านนั้นต้องลองให้ได้', '…หา? ฉันเหรอ', 'เคยนั่งรถรางไหม แถวหน้าชั้นสองคือที่ดีที่สุด', 'ถ้าสัญญาณพายุขึ้น ร้านปิดหมด', 'ติ่มซำต้องไปแต่เช้าถึงจะมีที่', 'คอสเวย์เบย์วันหยุดคนเยอะเป็นสองเท่า', 'ได้ยินค่าเช่าแถวนี้แล้วจะตกใจ', 'บนบันไดเลื่อนยืนชิดขวานะ'],
-      mutter: ['ฝนตกอีกแล้ว', 'เที่ยงนี้บะหมี่เกี๊ยว', 'เมื่อไหร่จะมีบ้านของตัวเองแถวนี้', 'อยากนั่งเรือข้ามฟากรับลม', 'ค่าโอทีจะออกเมื่อไหร่', 'น่าจะสั่งชานมหวานน้อย', 'ชื้นจนผมติดกันหมด', 'เสาร์นี้ไม่เล่นไพ่นกกระจอก จริง ๆ', 'รถรางเต็มอีกแล้ว', 'เย็นนี้บะหมี่สักชาม'],
+      mutter: ['ฝนตกอีกแล้ว', 'เที่ยงนี้บะหมี่เกี๊ยว', 'เมื่อไหร่จะมีบ้านของตัวเองแถวนี้', 'อยากนั่งเรือข้ามฟากรับลม', 'ค่าโอทีจะออกเมื่อไหร่', 'น่าจะสั่งชานมหวานน้อย', 'ชื้นจนผมติดกันหมด', 'สุดสัปดาห์นี้ไม่เล่นไพ่นกกระจอก จริง ๆ', 'รถรางเต็มอีกแล้ว', 'เย็นนี้บะหมี่สักชาม'],
       tour: ['ขอโทษนะ รถรางขึ้นเขาขึ้นที่ไหน', 'รู้จักร้านติ่มซำอร่อยไหม', 'ค่ารถรางจ่ายตอนลงใช่ไหม', 'โชว์แสงสีกลางคืนกี่โมง', 'ป้ายพวกนี้เหมือนในหนังเลย', 'ไปท่าเรือเฟอร์รีทางไหน', 'ชานมร้านไหนอร่อย', 'บันไดเยอะมาก…'],
       look: {
         passer: ['ถือถุงช้อปปิ้งสองมือ ทางเท้าแคบก็ไม่ลดความเร็ว', 'ถือร่มพับติดมือตลอด ฝนมาได้ทุกเมื่อ', 'สลับดูมือถือสองเครื่อง', 'แหวกคนผ่านไปเหมือนปลา', 'จี้หยกที่คอวาวต้องแดด'],
@@ -188,7 +188,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
       },
     },
     paris: {
-      talk: ['บงชูร์ อ้อ หาทางอยู่เหรอ', 'เมโทรประท้วงอีกแล้ว', 'บาแก็ตร้านนั้นต้องซื้อตอนเช้า', '…หา? ฉันเหรอ', 'เดินเลียบแม่น้ำแซนไปเดี๋ยวก็ถึง', 'ขอโทษนะ ตอนนี้ยุ่งอยู่', 'ที่นั่งเทอร์เรซหน้าคาเฟ่คือสงครามแย่งที่', 'ที่นี่ต้องพูด "บงชูร์" ก่อน นั่นคือมารยาท', 'วันนี้ฝนจะตก แต่ไม่มีใครกางร่ม', 'คิวพิพิธภัณฑ์ตอนเช้าสั้นที่สุด'],
+      talk: ['บงชูร์ อ้อ หาทางอยู่เหรอ', 'รถไฟใต้ดินนัดหยุดงานอีกแล้ว', 'บาแก็ตร้านนั้นต้องซื้อตอนเช้า', '…หา? ฉันเหรอ', 'เดินเลียบแม่น้ำแซนไปเดี๋ยวก็ถึง', 'ขอโทษนะ ตอนนี้ยุ่งอยู่', 'ที่นั่งหน้าคาเฟ่ตรงระเบียงนี่ต้องแย่งกันสุด ๆ', 'ที่นี่ต้องพูด "บงชูร์" ก่อน นั่นคือมารยาท', 'วันนี้ฝนจะตก แต่ไม่มีใครกางร่ม', 'ไปพิพิธภัณฑ์แต่เช้าตรู่คิวจะสั้นนะ'],
       mutter: ['น่าจะซื้อครัวซองต์อีกชิ้น', 'รถไฟใต้ดินหยุดอีกแล้ว', 'เย็นนี้ไวน์อะไรดี', 'เช้าวันจันทร์ยาวเสมอ', 'ลมแม่น้ำแซนหนาวจัง', 'ค่าเช่าขึ้นอีกแล้ว', 'มีเทอร์เรซที่แดดส่องไหม', 'เจ้าของย่านนี้คือนกพิราบ', 'มื้อเที่ยงยาว งานสั้น', 'อีกกี่สัปดาห์จะได้ไปพักร้อน'],
       tour: ['ขอโทษนะ หอคอยไปทางไหน', 'คิวพิพิธภัณฑ์ยาวมาก…', 'รู้จักร้านครัวซองต์อร่อยไหม', 'ซื้อตั๋วเมโทรที่ไหน', 'ล่องเรือแม่น้ำแซนขึ้นที่ไหน', 'นั่งเทอร์เรซคาเฟ่นี้ได้ไหม', 'บงชูร์! …พูดถูกไหม', 'ทุกซอยเหมือนภาพวาด'],
       look: {
@@ -197,7 +197,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
         office: 'สูทสีเข้มพอดีตัว ยืนนานแค่สูบบุหรี่หนึ่งมวน',
         student: 'กระเป๋าผ้าเต็มไปด้วยหนังสือ หน้าตาจะอยู่ทั้งบ่ายด้วยกาแฟแก้วเดียว',
         auntie: 'รถเข็นจ่ายตลาดมีต้นหอมกับดอกไม้หนึ่งช่อ เรียกแม่ค้าด้วยชื่อ',
-        elder: 'แจ็กเก็ตทวีด หมวกเบเร่ต์ นั่งพับหนังสือพิมพ์บนม้านั่ง',
+        elder: 'แจ็กเก็ตทวีด หมวกเบเร่ต์ นั่งพับครึ่งหนังสือพิมพ์บนม้านั่ง',
         worker: 'ชุดทำงานสีน้ำเงินเปื้อนสี แบกบันไดบนบ่า',
         bouncer: 'โค้ตดำ หน้านิ่ง ส่ายหัวอย่างเดียวหน้าประตูคลับ',
         rider: 'ไรเดอร์จักรยานสะพายกระเป๋าส่งอาหาร ถนนหินก็ไม่ลดความเร็ว',
@@ -222,9 +222,9 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
       },
     },
     dubai: {
-      talk: ['คนที่เกิดที่นี่มีแค่หนึ่งในสิบ ที่เหลือมาจากที่อื่นทั้งนั้น', 'หน้าร้อนกลางวันไม่มีใครออกข้างนอก เดินในห้าง กินในห้าง ออกกำลังในห้าง', 'มารีนาของจริงคือตอนเย็น พระอาทิตย์ตกทุกคนก็ออกมา', 'รถไฟฟ้าเย็นกว่าแท็กซี่ ตู้สีทองแพง อย่าขึ้น', 'ที่สาธารณะอย่าแนบชิดกันเกินไป คนที่นี่สุภาพ', 'น้ำจากตู้น้ำเย็นหน้ามัสยิดฟรี ดื่มได้เลย', 'ลองไปซาฟารีทะเลทรายสิ รถไถลบนเนินทรายเหมือนรถไฟเหาะ', 'วันศุกร์ทุกคนกินข้าวเที่ยงช้า หลังละหมาด', 'ค่าเช่าจ่ายล่วงหน้าทั้งปีด้วยเช็ค นั่นน่ากลัวที่สุด', 'อย่าคุยเรื่องอากาศเลย ร้อน ร้อนมาก ร้อนเกินไป มีแค่นั้น', 'ที่หาดใส่ชุดว่ายน้ำได้ เข้าห้างปิดไหล่กับเข่าหน่อย'],
+      talk: ['คนที่เกิดที่นี่มีแค่หนึ่งในสิบ ที่เหลือมาจากที่อื่นทั้งนั้น', 'หน้าร้อนกลางวันไม่มีใครออกข้างนอก เดินในห้าง กินในห้าง ออกกำลังในห้าง', 'มารีนาต้องมาตอนเย็นค่ะ พอพระอาทิตย์ตกทุกคนก็ออกมากัน', 'รถไฟฟ้าเย็นกว่าแท็กซี่ ตู้สีทองแพง อย่าขึ้น', 'ถ้าแนบชิดกันเกินไปในที่สาธารณะจะโดนคนมองแรงนะ คนที่นี่ค่อนข้างสำรวม', 'น้ำจากตู้น้ำเย็นหน้ามัสยิดฟรี ดื่มได้เลย', 'ลองไปซาฟารีทะเลทรายสิ รถไถลบนเนินทรายเหมือนรถไฟเหาะ', 'วันศุกร์ทุกคนกินข้าวเที่ยงช้า หลังละหมาด', 'ค่าเช่าจ่ายล่วงหน้าทั้งปีด้วยเช็ค นั่นน่ากลัวที่สุด', 'อย่าคุยเรื่องอากาศเลย ร้อน ร้อนมาก ร้อนเกินไป มีแค่นั้น', 'ที่หาดใส่ชุดว่ายน้ำได้ เข้าห้างปิดไหล่กับเข่าหน่อย'],
       mutter: ['ลมแอร์แรงจะเป็นหวัดแล้ว', 'ที่จอดรถเต็มอีกแล้ว…', 'เดลิเวอรีทำไมมาช้าจัง', 'วันนี้ 52 องศา 52 เลยนะ', 'เงินเดือนออกแล้วซื้อทองเก็บดีไหม', 'ตึกนั่นจะสร้างเสร็จเมื่อไหร่', 'ต้องเก็บผ้าก่อนพายุทรายมา', 'มือถือร้อนจนดับไปเลย', 'กินชวาร์มาสักอันก่อนไป', 'ต่อวีซ่าต้องใช้เอกสารอะไรอีกเนี่ย', 'แวะดูทะเลหน่อยดีกว่า'],
-      tour: ['ช่วยถ่ายรูปให้หน่อยได้ไหม ให้ติดตึกข้างหลังด้วย', 'ที่นี่ร้อนจริง ๆ เหมือนห้องซาวน่า', 'ตลาดทองไปทางนี้ไหม อ้อ อยู่เดียรานี่เอง', 'ว่ากันว่าเกาะเป็นรูปต้นปาล์ม ตรงนี้มองไม่เห็นเลย', 'ขอคืนภาษีที่สนามบินตรงไหน', 'นั่งแท็กซี่น้ำนี่ไปถึงปาล์มไหม'],
+      tour: ['ช่วยถ่ายรูปให้หน่อยได้ไหม ให้เห็นตึกข้างหลังทั้งตึกเลยนะ', 'ที่นี่ร้อนจริง ๆ เหมือนห้องซาวน่า', 'ตลาดทองไปทางนี้ไหม อ้อ อยู่เดียรานี่เอง', 'ว่ากันว่าเกาะเป็นรูปต้นปาล์ม ตรงนี้มองไม่เห็นเลย', 'ขอคืนภาษีที่สนามบินตรงไหน', 'นั่งแท็กซี่น้ำนี่ไปถึงปาล์มไหม'],
       look: {
         passer: ['เสื้อแขนสั้นกับแว่นกันแดด ถือกาแฟเย็น เดินเลือกแต่ที่ร่ม', 'ชายกันดูราสีขาวปลิวลม แนบมือถือที่หูพูดภาษาอาหรับเร็ว ๆ', 'ปลายแขนอาบายาสีดำปักดิ้นทอง กลิ่นหอมผ่านไปก่อน'],
         tourist: ['จมูกไหม้แดดแดงใต้หมวก ถือแอปแผนที่เดินหันหลังให้แดด', 'ถุงช้อปปิ้งสี่ใบในมือเดียว อีกมือถือกล่องอินทผลัม'],
@@ -241,11 +241,11 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
   },
   en: {
     bkk: {
-      talk: ['Hot, isn’t it? Where are you headed?', 'Which way was the BTS station… Asok side, maybe?', 'Don’t walk this soi at night these days.', 'The noodles there are good. People queue for a reason.', '…Huh? Me?', 'A downpour’s coming. The sky changed color.', 'If you take a tuk-tuk, settle the price first.', 'Just heading to the corner store for the air-con.', 'On Sukhumvit, walking beats driving.', 'Mai pen rai. It’s fine, it’s all fine.'],
-      mutter: ['34 degrees again today.', 'Should I grab some sticky rice…', 'Call a moto taxi or not?', 'Ugh, forgot my umbrella.', 'How many days till payday?', 'Som tam for dinner.', 'I just want to stand under an air-con.', 'Is it cooler deeper in the soi?', 'One more iced coffee.', 'I’ll stop by the temple today.'],
-      tour: ['Excuse me… what time does the temple close?', 'The tuk-tuk said 300 baht. That’s a lot, right?', 'This isn’t spicy, right? Really not spicy?', 'Is the night market that way?', 'Maybe one more pair of elephant pants.', 'Know a café with air-con?', 'My first mango sticky rice!', 'Can I take photos on the street?'],
+      talk: ['Hot, isn’t it? Where are you headed?', 'Which way was the BTS station… Asok side, maybe?', 'Lately it’s best to stay off this soi at night.', 'The noodles there are good. People queue for a reason.', '…Huh? Me?', 'A downpour’s coming. The sky changed color.', 'If you take a tuk-tuk, settle the price first.', 'Just heading to the corner store for the air-con.', 'On Sukhumvit, walking beats driving.', 'Mai pen rai. It’s fine, it’s all fine.'],
+      mutter: ['34 degrees again today.', 'Should I grab some sticky rice…', 'Call a moto taxi or not?', 'Ugh, forgot my umbrella.', 'How many days till payday?', 'Som tam for dinner.', 'I just want to stand under an AC vent.', 'Is it cooler deeper in the soi?', 'One more iced coffee.', 'I’ll stop by the temple today.'],
+      tour: ['Excuse me… what time does the temple close?', 'The tuk-tuk driver said 300 baht. That’s a lot, right?', 'This isn’t spicy, right? Really not spicy?', 'Is the night market that way?', 'Maybe one more pair of elephant pants.', 'Know a café with air-con?', 'My first mango sticky rice!', 'Can I take photos on the street?'],
       look: {
-        passer: ['Flapping a sweat-soaked shirt. A bag-drink full of ice in hand.', 'Eyes on the phone, dodging a motorbike by an inch.', 'Under a parasol, stepping only on shade.', 'In flip-flops, peering at the food stalls.', 'A small amulet hangs at the neck.'],
+        passer: ['Walking along, fanning a sweat-soaked shirt. An iced drink in a plastic bag in one hand.', 'Eyes on the phone, dodging a motorbike by an inch.', 'Under a parasol, stepping only in the shade.', 'In flip-flops, peering at the food stalls.', 'A small amulet hangs at the neck.'],
         tourist: ['Backpack and elephant pants. Holding the map upside down.', 'Slathered in sunscreen, forehead burnt red anyway.'],
         office: 'White shirt, black trousers, a lanyard badge. The iced coffee is melting.',
         student: 'White school shirt. Sharing one bag of skewers with friends.',
@@ -259,7 +259,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
     },
     seoul: {
       talk: ['Which exit for Line 2?', 'Sorry, I’m in a bit of a rush…', 'The gukbap place nearby is great. Best hangover cure.', '…Huh? Me?', 'Fine dust is bad today. Bring a mask.', 'Gangnam Station? Straight on, then right at the crossing.', 'If it weren’t for the team dinner, I’d go home early.', 'Thinking about renting a share bike.', 'Missed the bus. Next one’s in 12 minutes.', 'This street is always under construction. Forever.'],
-      mutter: ['What should I eat for lunch.', 'Overtime tonight, for sure.', 'The boss is calling again.', 'Why does card day come so fast.', 'One more americano.', 'This weekend I’m sleeping. Period.', 'Did my parcel arrive?', 'What is with this weather.', 'Three hours till I’m off…', 'Order fried chicken tonight?'],
+      mutter: ['What should I eat for lunch.', 'Overtime tonight, for sure.', 'The boss is calling again.', 'Why does my credit card bill come due so soon?', 'One more americano.', 'This weekend I’m sleeping. Period.', 'Did my parcel arrive?', 'What is with this weather.', 'Three hours till I’m off…', 'Order fried chicken tonight?'],
       tour: ['Excuse me, where’s the bus to the palace?', 'Know where to rent a hanbok?', 'This tteokbokki is so spicy…', 'Subway transfers are a maze.', 'I’ve wanted convenience-store ramyeon forever!', 'Can I take a photo of this alley?', 'Where do I top up a transit card?', 'Where should I go for the night view?'],
       look: {
         passer: ['Wireless earbuds in, walking fast to beat the light.', 'Takeout coffee in hand, staring at a phone map.', 'A heavy backpack. A laptop, surely.', 'Four or five tiny plush keyrings on the bag.', 'Mask pulled down to the chin, on a call.'],
@@ -270,21 +270,21 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
         elder: 'Bright hiking gear and a hiking cap. Trekking poles instead of a cane.',
         worker: 'Hi-vis vest and hard hat, dusting off gloves by the site fence.',
         bouncer: 'Black suit, radio earpiece. Sorts the club line with one gesture.',
-        rider: 'A bright jacket and helmet. A delivery map glows on the phone mount.',
-        vendor: 'A street-tent apron. Never lets go of the fish-cake broth ladle.',
+        rider: 'A bright jacket and helmet. A delivery map is open on the mounted phone.',
+        vendor: 'A street vendor’s apron. Never lets go of the ladle for the fish cake broth.',
       },
     },
     hk: {
-      talk: ['The MTR is across that footbridge.', 'Sorry, busy. Next time.', 'Try the milk tea at that café. Really.', '…Huh? Me?', 'Ridden the tram? Top deck, front seat is the best spot.', 'When the typhoon signal goes up, everything closes.', 'Go early for dim sum or you won’t get a seat.', 'Causeway Bay doubles on weekends.', 'You’d faint if you heard the rent here.', 'Stand on the right on escalators.'],
+      talk: ['The MTR is across that footbridge.', 'Sorry, busy. Next time.', 'Try the milk tea at that café. Really.', '…Huh? Me?', 'Ridden the tram? Top deck, front seat is the best spot.', 'When the typhoon signal goes up, everything closes.', 'Go early for dim sum or you won’t get a seat.', 'Causeway Bay gets twice as crowded on weekends.', 'You’d faint if you heard the rent here.', 'Stand on the right on escalators.'],
       mutter: ['Raining again.', 'Wonton noodles for lunch.', 'Will I ever own a flat around here.', 'I want a ferry ride and some sea breeze.', 'When does overtime pay come in.', 'Should’ve asked for less sugar in the milk tea.', 'So humid my hair’s glued down.', 'No mahjong this weekend. Really.', 'Tram’s packed again.', 'A bowl of noodles tonight.'],
-      tour: ['Excuse me, where’s the Peak tram?', 'Know a good dim sum place?', 'Do you pay the tram when you get off?', 'What time is the light show?', 'These signs look like a movie.', 'Which way to the ferry pier?', 'Where’s good milk tea?', 'So many stairs here…'],
+      tour: ['Excuse me, where’s the Peak tram?', 'Know a good dim sum place?', 'Do you pay the tram when you get off?', 'What time is the light show?', 'These signs look like a movie.', 'Which way to the ferry pier?', 'Where can I get good milk tea?', 'So many stairs here…'],
       look: {
         passer: ['Shopping bags in both hands; doesn’t slow down even on a narrow pavement.', 'Always holding a folding umbrella. Rain can come anytime.', 'Checking two phones in turn.', 'Slips through the crowd like a fish.', 'A jade pendant catches the sun.'],
         tourist: ['Camera round the neck, gazing up at the forest of signs.', 'Clutching a dim sum queue ticket, checking the time again and again.'],
         office: 'A thin shirt and a loose tie. Undefeated at lunch queues.',
         student: 'White uniform, neat hair. Walking with a workbook open.',
         auntie: 'A floral shirt, hands full of market bags. Just haggled over fish.',
-        elder: 'Loose trousers as if fresh from morning exercise. Walking a birdcage.',
+        elder: 'Loose trousers as if fresh from morning exercise. Out for a stroll, birdcage in hand.',
         worker: 'Hands that climb bamboo scaffolds. A safety harness round the waist.',
         bouncer: 'Black shirt sleeves rolled up. Blocking a karaoke entrance.',
         rider: 'A delivery bag on the back. Not even winded on the hills.',
@@ -292,7 +292,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
       },
     },
     paris: {
-      talk: ['Bonjour. Oh, lost?', 'The métro’s on strike again.', 'Buy that bakery’s baguette in the morning.', '…Huh? Me?', 'Follow the Seine and you’re there in no time.', 'Sorry, I’m busy right now.', 'Getting a café terrace seat is a war.', 'Here you say “bonjour” first. That’s manners.', 'Rain today, they say. Nobody uses umbrellas anyway.', 'The museum line is shortest early in the morning.'],
+      talk: ['Bonjour. Oh, lost?', 'The métro’s on strike again.', 'Buy that bakery’s baguette in the morning.', '…Huh? Me?', 'Follow the Seine and you’re there in no time.', 'Sorry, I’m busy right now.', 'You have to fight for a seat on the café terrace.', 'Here you say “bonjour” first. That’s manners.', 'Rain today, they say. Nobody uses umbrellas anyway.', 'The museum line is shortest early in the morning.'],
       mutter: ['Should’ve bought another croissant.', 'The métro stopped again.', 'Which wine tonight.', 'Monday mornings are always long.', 'The wind off the Seine is cold.', 'Rent went up again.', 'Any terrace seat in the sun?', 'The pigeons own this neighborhood.', 'Long lunch, short work.', 'How many weeks till vacances.'],
       tour: ['Excuse me, which way is the tower?', 'The museum line is so long…', 'Know a good croissant place?', 'Where do I buy métro tickets?', 'Where do the Seine boats leave from?', 'Can I sit on this café terrace?', 'Bonjour! …Did I say it right?', 'Every alley looks like a painting.'],
       look: {
@@ -300,7 +300,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
         tourist: ['Museum map open, standing in the middle of the street.', 'Selfie stick up, hunting for an angle with the tower in it.'],
         office: 'A sharp dark suit. Stands still only as long as one cigarette.',
         student: 'A canvas tote full of books. Will survive the afternoon on one coffee.',
-        auntie: 'A shopping trolley with leeks and a bunch of flowers. On first-name terms with the market.',
+        auntie: 'A shopping trolley full of green onions and a bunch of flowers. On first-name terms with the market vendors.',
         elder: 'Tweed jacket and beret. Folding a newspaper in half on a bench.',
         worker: 'Blue overalls with paint stains. A ladder on the shoulder.',
         bouncer: 'Black coat, no expression. Only shakes his head at the club door.',
@@ -311,7 +311,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
     nyc: {
       talk: ['The subway? Down those stairs. Check if it’s the express.', 'Sorry, I’m busy.', 'For a slice, that corner place is the best.', '…Huh? Me?', 'Cut through the park, it’s faster.', 'Don’t even start on rent around here.', 'For a cab, raise your hand high. Higher.', 'Tourist? Wear your bag in front.', 'That siren? Here it’s background music.', 'Have a good day. I mean it.'],
       mutter: ['Coffee went up again.', 'Train delays. Again.', 'Hot dog for dinner it is.', 'This city never takes a day off.', 'After rent there’s nothing left.', 'Not one cab.', 'Lots of squirrels in the park today.', 'Gotta get up early tomorrow. Probably.', 'One more bagel.', 'That building’s going up again.'],
-      tour: ['Excuse me, which way to the observation deck?', 'Which way is the uptown train?', 'This much for one slice?', 'Can I walk from here to that square?', 'Can I photograph the chess players?', 'Cabs won’t stop…', 'How do I get to the Brooklyn Bridge?', 'The buildings are so tall my neck hurts.'],
+      tour: ['Excuse me, which way to the observation deck?', 'Which way is the uptown train?', 'This much for one slice?', 'Can I walk from here to that square?', 'May I take a photo of the chess players in the park?', 'Cabs won’t stop…', 'How do I get to the Brooklyn Bridge?', 'The buildings are so tall my neck hurts.'],
       look: {
         passer: ['Coffee in one hand, phone in the other. Walks twice as fast as they talk.', 'Headphones on, walking to the beat.', 'A suit and sneakers. The dress shoes are in the bag.', 'Crosses without looking at the signal.', 'Hurrying with a pizza box. Still looks warm.'],
         tourist: ['Keeps bumping into people while staring up at the towers.', 'Subway map open, torn between uptown and downtown.'],
@@ -326,11 +326,11 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
       },
     },
     dubai: {
-      talk: ['Only one in ten people here was born here. Everyone else came from somewhere.', 'In high summer nobody goes out in the day. We walk in the mall, eat in the mall, work out in the mall.', 'The Marina is really an evening place. When the sun goes down, everyone comes out.', 'The metro is cooler than a taxi. Don\'t ride the gold carriage, it costs more.', 'Don\'t be too touchy in public. People here are reserved.', 'The water cooler outside the mosque is free. Just drink.', 'Try a desert safari. The car sliding down the dunes is a roller coaster.', 'On Fridays everyone has a late lunch. After prayers.', 'Rent is paid a year ahead in cheques. That\'s the scariest part.', 'Don\'t talk about the weather. Hot, very hot, too hot — that\'s it.', 'Swimwear is fine on the beach. Cover shoulders and knees when you go into the mall.'],
-      mutter: ['This AC is going to give me a cold.', 'No parking again...', 'Why is the delivery taking so long.', 'Fifty-two degrees today. Fifty-two.', 'Maybe I\'ll buy some gold when the salary comes in.', 'When are they going to finish that tower.', 'Have to get the washing in before the sandstorm.', 'Ugh, the phone got so hot it shut off.', 'Just one shawarma and then go.', 'What other paper do they want for the visa renewal.', 'Let me go look at the sea for a bit.'],
-      tour: ['Could you take a photo? With all the towers behind.', 'It\'s really hot here. Like a bathhouse.', 'Is the gold souk this way? Oh, it\'s in Deira.', 'They said the island is shaped like a palm tree. You can\'t see it from here.', 'Where at the airport do you get the VAT back?', 'Does this water taxi go to the Palm?'],
+      talk: ['Only one in ten people here was born here. Everyone else came from somewhere.', 'In high summer nobody goes out in the day. We walk in the mall, eat in the mall, work out in the mall.', 'The Marina comes alive in the evening. Once the sun sets, everyone comes out.', 'The metro is cooler than a taxi. Don\'t ride the gold carriage, it costs more.', 'Get too close in public and people will stare. Folks here are reserved.', 'The water from the cooler outside the mosque is free. Help yourself.', 'Try a desert safari. The car sliding down the dunes is a roller coaster.', 'On Fridays everyone has a late lunch. After prayers.', 'Rent is paid a year ahead in cheques. That\'s the scariest part.', 'Don\'t talk about the weather. Hot, very hot, too hot — that\'s it.', 'Swimwear is fine on the beach. Cover shoulders and knees when you go into the mall.'],
+      mutter: ['This AC is going to give me a cold.', 'No parking again...', 'Why is the delivery taking so long.', 'Fifty-two degrees today. Fifty-two.', 'Maybe I\'ll buy some gold when the salary comes in.', 'When are they going to finish that tower.', 'Have to get the washing in before the sandstorm.', 'Ugh, the phone got so hot it shut off.', 'Just one shawarma and then go.', 'What other paperwork do they need to renew my visa?', 'Let me go look at the sea for a bit.'],
+      tour: ['Could you take a photo of me? Please get the whole tower in the background.', 'It\'s really hot here. Like a bathhouse.', 'Is the gold souk this way? Oh, it\'s in Deira.', 'They said the island is shaped like a palm tree. You can\'t see it from here.', 'Where at the airport do you get the VAT back?', 'Does this water taxi go to the Palm?'],
       look: {
-        passer: ['Short sleeves, sunglasses, an iced coffee in hand. Picks only the shade.', 'The hem of a white kandura lifts in the wind. Phone to the ear, rapid Arabic.', 'Gold thread embroidered at the cuffs of a black abaya. The perfume goes past first.'],
+        passer: ['Short sleeves, sunglasses, an iced coffee in hand. Sticks to the shade.', 'The hem of a white kandura lifts in the wind. Phone to the ear, rapid Arabic.', 'Gold thread embroidered at the cuffs of a black abaya. The perfume goes past first.'],
         tourist: ['A sunburnt red nose under the hat. Map app open, walking only with the sun at the back.', 'Four shopping bags in one hand, a box of dates in the other.'],
         office: 'A thin suit jacket over one arm. The lanyard is stuck to the neck with sweat.',
         student: 'A thin cardigan over the school uniform. The face of someone just out of a freezing classroom.',

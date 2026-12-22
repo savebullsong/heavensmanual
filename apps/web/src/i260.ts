@@ -100,9 +100,9 @@ export const X260: Record<Lang, Tx260> = {
     title: { gym: 'เทรนเนอร์{n}', boxing: 'โค้ช{n}', muay: 'ครู{n}', tkd: 'ซาบอม{n}', wingchun: 'ซือฟุ{n}', savate: 'โค้ช{n}' },
     sub: {
       gym: ['ดูแลกล้ามเนื้อและความฟิต', 'ดูแลการจัดท่าทาง', 'ดูแลโปรแกรมลดน้ำหนัก', 'ดูแลการออกกำลังฟื้นฟู'],
-      boxing: ['อดีตนักมวยอาชีพ', 'อดีตทีมชาติสมัครเล่น', 'อยู่บนเวทีมา 20 ปี', 'มือจับเป้าล่อไวมาก'],
-      muay: ['ผู้ฝึกสอนมวยไทย', 'ผู้ฝึกสอน · อดีตนักชก', 'หัวหน้าค่ายมวย'],
-      tkd: ['เทควันโด ดั้ง 4', 'เทควันโด ดั้ง 5', 'เทควันโด ดั้ง 6 · เจ้าของสำนัก', 'เทควันโด ดั้ง 4 · ดูแลพุมเซ'],
+      boxing: ['อดีตนักมวยอาชีพ', 'อดีตนักมวยสากลสมัครเล่นทีมชาติ', 'อยู่บนเวทีมา 20 ปี', 'มือจับเป้าล่อไวมาก'],
+      muay: ['ผู้ฝึกสอนมวยไทย', 'ผู้ฝึกสอนมวยไทย · อดีตนักชก', 'หัวหน้าค่ายมวยไทย'],
+      tkd: ['เทควันโด ดั้งที่ 4', 'เทควันโด ดั้งที่ 5', 'เทควันโด ดั้งที่ 6 · เจ้าของสำนัก', 'เทควันโด ดั้งที่ 4 · ดูแลพุมเซ'],
       wingchun: ['ผู้สืบทอดหย่งชุน', 'หย่งชุน · ดูแลหุ่นไม้', 'เจ้าของสำนักหย่งชุน'],
       savate: ['ซาวัต (คิกบ็อกซิ่งฝรั่งเศส)', 'ซาวัต · นวมเงิน', 'เจ้าของสโมสรซาวัต'],
     },
@@ -110,14 +110,14 @@ export const X260: Record<Lang, Tx260> = {
       gym: [
         'วันนี้วันเล่นขานะ หนีไม่ได้แล้ว',
         'ดื่มน้ำก่อน แล้วค่อยเริ่ม',
-        'ท่าเสียเมื่อไรลดน้ำหนักทันที นี่คือกฎของที่นี่',
+        'ถ้าท่าผิด เราจะลดน้ำหนักที่ยกทันที นี่คือกฎของที่นี่',
         'เมื่อวานปวดกล้ามใช่ไหม สัญญาณดีนะ',
         'อย่ากลั้นหายใจ หายใจออกตอนยก',
         'ข้ามการยืดเส้น พรุ่งนี้จะเสียใจตอนขึ้นบันได',
-        'อย่ามองกระจก ลองรู้สึกที่ฝ่าเท้าดู',
+        'อย่ามองกระจก ลองจับความรู้สึกที่ฝ่าเท้าดูนะ',
       ],
       boxing: [
-        'ก้มคางลง มือไว้หน้าหน้า',
+        'เก็บคาง ยกมือขึ้นการ์ดบังหน้า',
         'กระโดดเชือกสามยกก่อน จะบ่นค่อยบ่นทีหลัง',
         'โดนต่อยก็คือการซ้อม อย่าหลับตา',
         'หนึ่งสอง หนึ่งสอง เท้าหยุดเมื่อไรจบ',
@@ -136,7 +136,7 @@ export const X260: Record<Lang, Tx260> = {
       ],
       tkd: [
         'ตรง ทำความเคารพ เริ่มได้',
-        'ลูกเตะมาจากสะโพก ขาแค่ตามมา',
+        'ลูกเตะมาจากเอว ขาแค่ตามมา',
         'เสียงคีอัปเบาไป อีกครั้ง',
         'พุมเซคือการเขียนด้วยร่างกาย ทีละตัวให้ชัด',
         'ผูกสายคาดใหม่ ปมคือใจของเรา',
@@ -174,10 +174,10 @@ export const X260: Record<Lang, Tx260> = {
     title: { gym: 'Trainer {n}', boxing: 'Coach {n}', muay: 'Kru {n}', tkd: 'Master {n}', wingchun: 'Sifu {n}', savate: 'Coach {n}' },
     sub: {
       gym: ['Strength & conditioning', 'Posture coach', 'Weight-loss programs', 'Rehab training'],
-      boxing: ['Former pro boxer', 'Ex-amateur national team', 'Twenty years in the ring', 'Fast hands on the mitts'],
-      muay: ['Muay Thai instructor', 'Instructor · retired fighter', 'Head of the camp'],
+      boxing: ['Former pro boxer', 'Former amateur national team member', 'Twenty years in the ring', 'Fast hands on the mitts'],
+      muay: ['Muay Thai instructor', 'Muay Thai instructor · retired fighter', 'Head of the Muay Thai camp'],
       tkd: ['Taekwondo 4th dan', 'Taekwondo 5th dan', 'Taekwondo 6th dan · head of school', 'Taekwondo 4th dan · forms coach'],
-      wingchun: ['Wing Chun lineage holder', 'Wing Chun · wooden dummy', 'Head of the Wing Chun school'],
+      wingchun: ['Wing Chun lineage holder', 'Wing Chun · wooden dummy instructor', 'Head of the Wing Chun school'],
       savate: ['Savate (French kickboxing)', 'Savate · silver glove', 'Owner of the savate club'],
     },
     hi: {
@@ -192,7 +192,7 @@ export const X260: Record<Lang, Tx260> = {
       ],
       boxing: [
         'Chin down. Hands up by your face.',
-        'Three rounds of rope first. Complain after.',
+        'Three rounds of jump rope first. Then I’ll hear your complaints.',
         'Taking hits is practice too. Don\'t close your eyes.',
         'One-two, one-two. Feet stop, you\'re done.',
         'Retie those gloves. Loose laces wreck wrists.',
@@ -219,7 +219,7 @@ export const X260: Record<Lang, Tx260> = {
       ],
       wingchun: [
         'Guard the centerline. That is everything.',
-        'Let go of the strength. Hard things break first.',
+        'Relax. What’s rigid breaks first.',
         'The wooden dummy never answers. That\'s why it\'s honest.',
         'The mind goes out before the hand.',
         'Tea first. There\'s no hurry.',

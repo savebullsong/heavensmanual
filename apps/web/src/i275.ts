@@ -12,6 +12,8 @@ export interface Tx275 {
   missedCall: string;
   /** 위치 찾기를 눌렀는데 이미 그 앞이다 */
   hereNow: string;
+  /** 쌍둥이 꼬마가 나를 부르는 말 (내 몸이 남자 m · 여자 f) — 대사의 {sib} */
+  sib: { m: string; f: string };
   newDot: string;
   secWork: string; secMission: string; secPeople: string; secNotes: string;
   workOn: string; workWage: string; workOwed: string;
@@ -29,6 +31,7 @@ export const X275: Record<Lang, Tx275> = {
     markForceCrim: '덮친다 (같은 바닥 사람이다 — 악업 없음)',
     missedCall: '부재중 전화 {n}통 · {t}',
     hereNow: '바로 여기다.',
+    sib: { m: '형아', f: '누나' },
     newDot: '새 소식',
     secWork: '일', secMission: '의뢰', secPeople: '아는 사람', secNotes: '적어 둔 것',
     workOn: '{name} · 근무 중', workWage: '시급 {w}', workOwed: '받을 돈 {w}',
@@ -82,6 +85,7 @@ export const X275: Record<Lang, Tx275> = {
     markForceCrim: 'จู่โจม (คนวงการเดียวกัน — ไม่เป็นความชั่ว)',
     missedCall: 'สายที่ไม่ได้รับ {n} สาย · {t}',
     hereNow: 'อยู่ตรงนี้เลย',
+    sib: { m: 'พี่', f: 'พี่' },
     newDot: 'มีเรื่องใหม่',
     secWork: 'งาน', secMission: 'งานที่รับ', secPeople: 'คนที่รู้จัก', secNotes: 'ที่จดไว้',
     workOn: '{name} · กำลังทำงาน', workWage: 'ค่าจ้างชั่วโมงละ {w}', workOwed: 'ค่าจ้างค้างรับ {w}',
@@ -135,6 +139,7 @@ export const X275: Record<Lang, Tx275> = {
     markForceCrim: 'Jump them (one of our own kind — no evil)',
     missedCall: '{n} missed · {t}',
     hereNow: 'It’s right here.',
+    sib: { m: 'Bro', f: 'Sis' },
     newDot: 'New',
     secWork: 'Work', secMission: 'Job', secPeople: 'People I know', secNotes: 'Written down',
     workOn: '{name} · on the job', workWage: '{w}/hr', workOwed: 'Owed {w}',

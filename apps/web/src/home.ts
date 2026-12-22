@@ -40,7 +40,7 @@ export interface FurnDef {
 }
 const N = (ko: string, th: string, en: string) => ({ ko, th, en });
 export const FURN: FurnDef[] = [
-  { key: 'cotbed', slot: 'bed', tier: 0, price: 2400, name: N('1인용 간이 침대', 'เตียงเดี่ยวราคาประหยัด', 'Single cot bed') }, // 251차: 오두막에 처음부터 놓인 싼 1인용 (철거 · 판매 가능)
+  { key: 'cotbed', slot: 'bed', tier: 0, price: 2400, name: N('1인용 간이 침대', 'เตียงพับสำหรับหนึ่งคน', 'Single folding bed') }, // 251차: 오두막에 처음부터 놓인 싼 1인용 (철거 · 판매 가능)
   { key: 'mattress', slot: 'bed', tier: 1, price: 4500, name: N('바닥 매트리스', 'ที่นอนปูพื้น', 'Floor mattress') },
   { key: 'queenbed', slot: 'bed', tier: 2, price: 28000, name: N('퀸 침대', 'เตียงควีนไซซ์', 'Queen bed') },
   { key: 'kingbed', slot: 'bed', tier: 3, price: 190000, name: N('킹사이즈 호텔 침대', 'เตียงคิงไซซ์แบบโรงแรม', 'Hotel king bed') },
@@ -54,7 +54,7 @@ export const FURN: FurnDef[] = [
   { key: 'fridge', slot: 'fridge', tier: 1, price: 32000, name: N('양문형 냉장고', 'ตู้เย็นสองประตู', 'Double-door fridge') },
   { key: 'washer', slot: 'washer', tier: 1, price: 16000, name: N('드럼 세탁기', 'เครื่องซักผ้าฝาหน้า', 'Front-load washer') },
   { key: 'bookshelf', slot: 'shelf', tier: 1, price: 7500, name: N('원목 서랍장', 'ตู้ลิ้นชักไม้', 'Wooden chest of drawers') }, // 59차: 책장 → 서랍장 (열쇠는 그대로)
-  { key: 'wardrobe', slot: 'wardrobe', tier: 1, price: 15000, name: N('붙박이 옷장', 'ตู้เสื้อผ้า', 'Wardrobe') },
+  { key: 'wardrobe', slot: 'wardrobe', tier: 1, price: 15000, name: N('붙박이 옷장', 'ตู้เสื้อผ้าบิวท์อิน', 'Built-in wardrobe') },
   { key: 'mirror', slot: 'mirror', tier: 1, price: 2800, name: N('전신 거울', 'กระจกเต็มตัว', 'Full-length mirror') },
   { key: 'floorlamp', slot: 'lamp', tier: 1, price: 3500, name: N('플로어 스탠드', 'โคมไฟตั้งพื้น', 'Floor lamp') },
   { key: 'persianrug', slot: 'rug', tier: 1, price: 48000, name: N('페르시안 러그', 'พรมเปอร์เซีย', 'Persian rug') },
@@ -88,7 +88,7 @@ export const FURN: FurnDef[] = [
   { key: 'sshelf', slot: 'display', tier: 1, cat: 'display', use: 'shop', price: 8500, name: N('벽 선반 진열대', 'ชั้นวางติดผนัง', 'Wall shelf'), at: [1, 1], pieces: [[0, 0, 3, 1, 44, 'shelf', 3]] },
   { key: 'sglass', slot: 'display', tier: 2, cat: 'display', use: 'shop', price: 26000, name: N('유리 진열장 (보석 · 시계)', 'ตู้โชว์กระจก (เครื่องประดับ · นาฬิกา)', 'Glass case (jewelry · watches)'), at: [5, 6], pieces: [[0, 0, 2, 1, 28, 'glasscase', 0]] },
   { key: 'sisland', slot: 'display', tier: 1, cat: 'display', use: 'shop', price: 14000, name: N('가운데 진열 탁자', 'โต๊ะวางสินค้ากลางร้าน', 'Center display table'), at: [6, 5], pieces: [[0, 0, 2, 2, 22, 'island', 0]] },
-  { key: 'sbakery', slot: 'display', tier: 1, cat: 'display', use: 'shop', price: 6000, name: N('빵 · 과자 진열대', 'ชั้นโชว์ขนม', 'Pastry display'), at: [8, 6], pieces: [[0, 0, 2, 1, 18, 'display', 0]] },
+  { key: 'sbakery', slot: 'display', tier: 1, cat: 'display', use: 'shop', price: 6000, name: N('빵 · 과자 진열대', 'ชั้นวางขนมปังและขนม', 'Bread and snack display'), at: [8, 6], pieces: [[0, 0, 2, 1, 18, 'display', 0]] },
   { key: 'scooler', slot: 'display', tier: 1, cat: 'display', use: 'shop', price: 22000, name: N('음료 냉장고', 'ตู้แช่เครื่องดื่ม', 'Drinks cooler'), at: [12, 1], pieces: [[0, 0, 1, 1, 56, 'fridge', 1]] },
   { key: 'scafe', slot: 'dining', tier: 1, cat: 'dining', use: 'shop', price: 7000, name: N('손님 테이블 (의자 둘)', 'โต๊ะลูกค้า (เก้าอี้สองตัว)', 'Guest table (two chairs)'), at: [3, 8], pieces: [[0, 0, 1, 1, 18, 'bistro', 0], [-1, 0, 1, 1, 12, 'chair', 0], [1, 0, 1, 1, 12, 'chair', 1]] },
   { key: 'splant', slot: 'deco', tier: 1, cat: 'display', use: 'shop', price: 2500, name: N('큰 화분', 'กระถางต้นไม้ใหญ่', 'Large potted plant'), at: [12, 8], pieces: [[0, 0, 1, 1, 44, 'potpalm', 0]] },

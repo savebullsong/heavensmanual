@@ -34,7 +34,7 @@ export const X231: Record<Lang, T231> = {
     fistAmmo: 'กระสุนหมดแล้ว ลดปืนลงแล้วกำหมัดแทน',
     magwiFist: [
       'ลูกธนูหมดแล้วค่ะ …ขอใช้หมัดไปก่อนนะคะ',
-      'สายธนูว่างเปล่า ที่กองธนูสวรรค์ไม่เคยสอนเรื่องแบบนี้เลย',
+      'ไม่มีลูกธนูบนสายเลยค่ะ กองธนูสวรรค์ไม่เคยสอนให้รับมือเรื่องแบบนี้เลย',
       'ขอสะพายธนูไว้ก่อนนะคะ มือยังอยู่ครบ',
       'ช่วยเติมลูกธนูให้หน่อยค่ะ ระหว่างนี้จะสู้ด้วยมือไปก่อน',
       'เทวดาต่อยคนเนี่ยนะ ไม่มีใครเห็นใช่ไหมคะ',
@@ -52,7 +52,7 @@ export const X231: Record<Lang, T231> = {
     fistAmmo: 'Out of rounds. You lower the gun and make a fist.',
     magwiFist: [
       'No arrows left. …I’ll use my fists for now.',
-      'The string’s empty. They never taught us this in the Bow Corps.',
+      'No arrow left to nock. They never taught us what to do about that in the Sky Archers.',
       'I’ll sling the bow for a moment. I still have hands.',
       'Fill my quiver when you can. I’ll hold on with these till then.',
       'An angel throwing punches. Nobody’s watching, right?',

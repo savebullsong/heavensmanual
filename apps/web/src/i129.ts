@@ -51,7 +51,7 @@ export const X129: Record<Lang, Tx129> = {
     chanTag: 'Ch {n}',
     chanTitle: 'Channel',
     chanAsk: 'This area is busy, so it is split into channels. You only see people in the same channel, and each channel has its own monsters.',
-    chanLine: 'Channel {n} · {p}',
+    chanLine: 'Channel {n} · Players {p}',
     chanHere: ' (here)',
     chanFull: ' · crowded',
     chanNew: 'Open a new channel (Ch {n})',

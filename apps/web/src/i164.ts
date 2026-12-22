@@ -15,7 +15,7 @@ export interface T164 {
 export const X164b: Record<Lang, { land: string; away: string }> = {
   ko: { land: '하늘이 누렇게 흐려진다 — 사람만 한 메뚜기가 샹젤리제에 내려앉았다.', away: '메뚜기 떼가 한꺼번에 날아올랐다. 거리가 다시 밝아진다.' },
   th: { land: 'ท้องฟ้าขุ่นเป็นสีเหลือง — ตั๊กแตนตัวเท่าคนลงมาเกาะบนช็องเซลีเซ', away: 'ฝูงตั๊กแตนบินขึ้นพร้อมกัน ถนนกลับมาสว่างอีกครั้ง' },
-  en: { land: 'The sky turns a dusty yellow — a locust the size of a man has landed on the Champs-Élysées.', away: 'The swarm lifts off all at once. The street brightens again.' },
+  en: { land: 'The sky turns a dusty yellow — a locust the size of a man has landed on the Champs-Élysées.', away: 'The swarm of locusts lifts off all at once. The street brightens again.' },
 };
 
 export const X164: Record<Lang, T164> = {
@@ -25,7 +25,7 @@ export const X164: Record<Lang, T164> = {
     landed: '파리에 내렸다. 공기가 차고, 어디선가 갓 구운 빵 냄새가 난다.',
     cabRumor: [
       '개선문 로터리는 차선이 없어요. 들어가는 사람이 이기는 거예요.',
-      '샹젤리제에서 줄 서는 가게는 다 관광객이에요. 파리 사람은 골목으로 가요.',
+      '샹젤리제에서 가게 앞에 줄 서는 사람들은 다 관광객이에요. 파리 사람은 골목으로 가요.',
       '요즘 시위가 잦아요. 길 막혀 있으면 돌아서 갈게요.',
       '바게트는 아침에 사야 해요. 저녁엔 고무처럼 질겨져요.',
       '그랑 팔레 앞에서 사진 찍는 사람들, 하루 종일 있어요.',
@@ -59,10 +59,10 @@ export const X164: Record<Lang, T164> = {
     landed: 'Landed in Paris. The air is cold, and somewhere there’s the smell of fresh bread.',
     cabRumor: [
       'The Étoile roundabout has no lanes. Whoever goes in first wins.',
-      'The shops with queues on the Champs are all tourists. Parisians go down the side streets.',
+      'The people lining up outside the shops on the Champs-Élysées are all tourists. Parisians head down the side streets.',
       'Lots of protests lately. If the road’s blocked, I’ll go around.',
       'Buy your baguette in the morning. By evening it chews like rubber.',
-      'The photo people outside the Grand Palais are there all day.',
+      'There are people taking pictures outside the Grand Palais all day long.',
       'In winter the sun comes up late. Still dark at nine.',
       'Get stuck behind a double-decker tour bus and that’s it. They crawl for the photos.',
       'No need to tip. But if you do, thank you.',

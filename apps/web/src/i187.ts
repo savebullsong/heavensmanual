@@ -274,9 +274,9 @@ export const X187: Record<Lang, NyStrings> = {
       antigov: [
         'รัฐบาลเปลี่ยน เราก็ยังอยู่ตรงนี้ ใครนั่งก็ช่าง ปัญหาอยู่ที่เก้าอี้',
         'เก็บภาษีไม่เคยขาด แต่ถามอะไรไม่เคยตอบ ก็ต้องถามให้ดังขึ้น',
-        'เราสามคนเป็นทีมเดียวกัน คนหนึ่งตะโกน คนหนึ่งดูแลน้ำ อีกคนจดเลขตำรวจ',
+        'เราสามคนเป็นทีมเดียวกัน คนหนึ่งตะโกน คนหนึ่งดูแลน้ำ อีกคนจดหมายเลขประจำตัวตำรวจ',
         '“ทำไปก็ไม่เปลี่ยนหรอก” ลองคิดดูว่าใครชอบฟังคำนี้ที่สุด',
-        'นี่คือการประท้วงสงบ ถ้ามีใครจะขว้างขวด เราห้ามก่อนเลย พวกนั้นไม่ใช่พวกเรา',
+        'นี่คือการชุมนุมโดยสงบ ถ้ามีใครจะขว้างขวด เราห้ามก่อนเลย พวกนั้นไม่ใช่พวกเรา',
       ],
       eco: [
         'ทะเลสูงขึ้นทุกปีทีละไม่กี่มิลลิเมตร เกาะนี้สูงพอดีที่จะทำเป็นมองไม่เห็น',
@@ -297,7 +297,7 @@ export const X187: Record<Lang, NyStrings> = {
       migrant: [
         'คนที่นี่ใครบ้างที่อยู่ตรงนี้มาตั้งแต่แรก ทุกคนมากับเรือของใครสักคนทั้งนั้น',
         'ถ้าเจ้าหน้าที่มาตอนเช้ามืด เด็ก ๆ ก็ไม่กล้าไปโรงเรียน กลัวแม่จะไม่กลับมา',
-        'มีปรึกษากฎหมายฟรีนะ ไม่มีเอกสารก็ยังมีสิทธิ จำไว้ให้ดี',
+        'มีบริการปรึกษากฎหมายฟรีนะคะ ถึงไม่มีเอกสาร คุณก็ยังมีสิทธิ อย่าลืมข้อนี้นะคะ',
         'ครัวร้านอาหารในเมืองนี้ สิบร้านมีแปดร้านที่ผู้อพยพเฝ้าเตาอยู่ ไม่มีพวกเขาพรุ่งนี้ก็ไม่มีอาหารเช้า',
         'มาจากไหนเหรอ …อ๋อ ที่นั่น คนจากที่นั่นมีเยอะ ไม่เหงาหรอก',
         'คนชอบพูดว่า “ก็มาให้ถูกกฎหมายสิ” ลองไปดูว่าคิวนั้นยาวกี่ปี แล้วจะพูดไม่เหมือนเดิม',
@@ -320,8 +320,8 @@ export const X187: Record<Lang, NyStrings> = {
     },
     marching: {
       antiwar: ['ตอนนี้แหละ ตะโกนด้วยกัน — หยุดสงคราม!', 'วันนี้คนเยอะ วันแบบนี้เสียงแหบก็ไม่เจ็บ', 'คนที่ปราศรัยเมื่อกี้เสียลูกชายในสงคราม เสียงเขาถึงสั่นแบบนั้น', 'สันติภาพไม่ได้เงียบ มันจะมาก็ต่อเมื่อดังแบบวันนี้' ],
-      antigov: ['วันนี้ตาเราแล้ว อย่าเก็บเสียงไว้!', 'ข้างบนจะได้ยินไหม ก็ตะโกนจนกว่าจะได้ยิน', 'พวกผู้ใหญ่ประชุมกันแบบปิดหน้าต่าง งั้นเราก็ต้องเคาะหน้าต่าง', 'คนจ่ายภาษีถามคำถาม มันผิดตรงไหน' ],
-      eco: ['รักษากฎหมายไว้! …ขอโทษ ตะโกนดังไปหน่อย แต่ต้องดังถึงจะได้ยิน', 'วันนี้คณะนักร้องโบสถ์ก็มา ฟ้าคงได้ยิน', 'บาทหลวงที่มาวันนี้เรียกกฎหมายภูมิอากาศว่า “กฎหมายรักเพื่อนบ้าน”', 'แรบไบบอกว่าเผาถ่านหินน้อยลงหนึ่งพลั่ว ดีกว่าสวดเพิ่มอีกหนึ่งบท' ],
+      antigov: ['วันนี้ถึงตาเราแล้ว ส่งเสียงให้เต็มที่เลย!', 'ข้างบนจะได้ยินไหม ก็ตะโกนจนกว่าจะได้ยิน', 'พวกผู้ใหญ่ประชุมกันแบบปิดหน้าต่าง งั้นเราก็ต้องเคาะหน้าต่าง', 'คนจ่ายภาษีถามคำถาม มันผิดตรงไหน' ],
+      eco: ['ปฏิบัติตามกฎหมาย! …ขอโทษ ตะโกนดังไปหน่อย แต่ต้องดังถึงจะได้ยิน', 'วันนี้คณะนักร้องโบสถ์ก็มา ฟ้าคงได้ยิน', 'บาทหลวงที่มาวันนี้เรียกกฎหมายภูมิอากาศว่า “กฎหมายรักเพื่อนบ้าน”', 'แรบไบบอกว่าเผาถ่านหินน้อยลงหนึ่งพลั่ว ดีกว่าสวดเพิ่มอีกหนึ่งบท' ],
       migrant: ['จับมือกันไหม วันนี้แถวต้องยาวขึ้นอีกสักแถว', 'ทุกคนที่ยืนตรงนี้คือเพื่อนบ้านของใครสักคน', 'แม่ฉันก็ได้งานแรกแถวลานนี้ งานล้างจาน', 'ป้ายพวกนี้เขียนสามภาษา ให้ทุกคนเข้าใจ' ],
       anticap: ['เก็บภาษีคนรวย! …ไม่แตะกระเป๋าคุณหรอก คุณยังไม่ถึงขั้นนั้น', 'คนที่ยืนอยู่ตรงนี้วันนี้ ล้วนกังวลเรื่องค่าเช่า', 'เพนต์เฮาส์บนยอดตึกนั่น เจ้าของมาปีละสองครั้ง ที่เหลือห้องว่าง', 'ลองจ่ายค่าเช่าแถวนี้ด้วยค่าแรงชั่วโมงละ 17 ดอลลาร์ดูสิ คิดยังไงก็ไม่พอ' ],
       anarch: ['ช่วยถือธงหน่อยไหม วันนี้ใครถือก็ได้', 'วันนี้เป็นการชุมนุมของคนอื่น เราแค่คอยกันอยู่ข้างหลัง', 'แถวหน้าที่หันหน้าเข้าหาตำรวจ เราจะยืนเอง เด็ก ๆ ไปอยู่ข้างหลัง', 'ธงเป็นสีดำเพราะมันไม่ใช่สีของประเทศไหนเลย' ],
@@ -329,7 +329,7 @@ export const X187: Record<Lang, NyStrings> = {
     gatorTalk: {
       animal: 'อย่าฆ่าจระเข้ตัวนั้นนะ! …ถ้าโดนกัดเหรอ ก็หนีสิ มีทางที่ทั้งสองฝ่ายรอดอยู่แล้ว',
       eco: 'เขาว่ามันรอดเพราะท่อระบายน้ำอุ่น ความร้อนที่เราทิ้งเลี้ยงมันจนโต',
-      anarch: 'จระเข้ก็อยู่เมืองนี้โดยไม่จ่ายภาษี น่านับถือ',
+      anarch: 'จระเข้อยู่เมืองนี้โดยไม่ต้องจ่ายค่าเช่าด้วยนะ น่านับถือจริง ๆ',
       antiwar: 'เห็นตัวขาวใหญ่นั่นไหม เห็นแบบนั้นแล้วยังคิดจะสู้กันเองอีกเหรอ',
     },
     theme: {
@@ -337,16 +337,16 @@ export const X187: Record<Lang, NyStrings> = {
         'เสียงเคาะประตูตอนเช้ามืดน่ากลัว นั่นคือเรื่องในละแวกบ้านเรา', 'ไม่มีเอกสารก็ไม่ได้แปลว่าไม่ใช่คน', 'ลุงข้างบ้านถูกพาตัวไป หมาบ้านนั้นยังนั่งรออยู่หน้าประตู', 'เด็กกลับจากโรงเรียนแล้วไม่มีใครอยู่บ้าน เดือนนี้เป็นครั้งที่สามแล้ว', 'เราไม่หลบซ่อน เรายืนอยู่ตรงนี้นี่ไง' ] },
       war: { name: 'หยุดสงคราม', look: 'ธงสันติภาพกับผ้าขาว มีคนอ่านรายชื่อออกเสียง', talk: [
         'ราคากระสุนนัดเดียวเท่ากับค่าข้าวเด็กหนึ่งคนหนึ่งวัน', 'การหยุดสงครามไม่ต้องการวีรบุรุษ ต้องการแค่การตัดสินใจ', 'เรื่องของประเทศไกล ๆ เหรอ ที่นั่นก็เคยมีลานแบบนี้', 'แค่อ่านรายชื่อก็ใช้เวลาเป็นชั่วโมง แต่เราจะอ่านให้จบ', 'วันที่หุ้นบริษัทอาวุธขึ้น เรายืนอยู่ตรงนี้' ] },
-      climate: { name: 'ค้านการผ่อนกฎหมายสภาพอากาศ — ลดเชื้อเพลิงฟอสซิล', look: 'กลุ่มสิ่งแวดล้อมยืนร่วมกับคนจากโบสถ์ วัด และธรรมศาลายิว ป้ายเรียกร้องให้ผู้ว่าการรัฐรักษาสัญญา', talk: [
-        'ผู้ว่าฯ จะเลื่อนกฎหมายสภาพอากาศ แต่โลกไม่เลื่อนให้', 'บาทหลวง รับบี และอิหม่ามถือป้ายเดียวกัน วันแบบนี้หายาก', 'เราแค่อยากลดเชื้อเพลิงฟอสซิล ไม่ได้จะดับไฟทั้งเมือง', 'หน้าร้อนปีที่แล้วสถานีรถไฟใต้ดินน้ำท่วม นั่นไม่ใช่อนาคต มันคือปีที่แล้ว', 'สัญญาไว้เป็นกฎหมาย กฎหมายมีไว้ให้ทำตาม' ] },
-      rich: { name: 'ต่อต้านความเหลื่อมล้ำ · ต่อต้านมหาเศรษฐี', look: 'คนสวมมงกุฎกระดาษทำท่าวางมาดแกล้ง ทุกคนหัวเราะและโห่ใส่', talk: [
+      climate: { name: 'ค้านการผ่อนกฎหมายภูมิอากาศ — ลดเชื้อเพลิงฟอสซิล', look: 'กลุ่มสิ่งแวดล้อมยืนร่วมกับคนจากโบสถ์ มัสยิด และธรรมศาลายิว ป้ายเรียกร้องให้ผู้ว่าการรัฐรักษาสัญญา', talk: [
+        'ผู้ว่าฯ จะเลื่อนกฎหมายภูมิอากาศ แต่โลกไม่เลื่อนให้', 'ศิษยาภิบาล แรบไบ และอิหม่ามถือป้ายเดียวกัน วันแบบนี้หายาก', 'เราแค่อยากลดเชื้อเพลิงฟอสซิล ไม่ได้จะดับไฟทั้งเมือง', 'หน้าร้อนปีที่แล้วสถานีรถไฟใต้ดินน้ำท่วม นั่นไม่ใช่อนาคต มันคือปีที่แล้ว', 'สัญญาไว้เป็นกฎหมาย กฎหมายมีไว้ให้ทำตาม' ] },
+      rich: { name: 'ต่อต้านความเหลื่อมล้ำด้านความมั่งคั่ง · ต่อต้านมหาเศรษฐี', look: 'คนสวมมงกุฎกระดาษสีทองแกล้งเดินวางมาด ทุกคนหัวเราะพลางโห่ใส่', talk: [
         'โลกที่คนคนเดียวซื้อเกาะได้ทั้งเกาะ แต่เราซื้อห้องเดียวไม่ได้', 'ไม่ได้เกลียดคนรวย เกลียดกฎที่เข้าข้างฝ่ายเดียว', 'จ่ายค่าเช่าแล้วเหลือแค่ป้ายนี้', 'มหาเศรษฐีเพิ่มหนึ่งคน คนที่นอนในลานนี้ก็เพิ่มหนึ่งคน ฉันนับแล้ว', 'เราไม่ได้อยากได้การปฏิวัติ แค่อัตราภาษีที่ยุติธรรม เรียบง่ายใช่ไหม' ] },
       queer: { name: 'ขบวนเดินปลดปล่อยเควียร์', look: 'ขบวนถือธงสีรุ้งเดินรอบสวน เสียงกลอง · กากเพชร · เสียงหัวเราะ', talk: [
         'ขบวนนี้ไม่มีโลโก้บริษัท ร่างกายเราไม่ใช่ป้ายโฆษณา', 'ที่นี่จะจูงมือใครเดินก็ได้ อย่างน้อยก็วันนี้', 'เดินด้วยกันสิ แค่เดินก็พอ นั่นคือจุดเริ่มต้น', 'ครั้งแรกที่มาเดินขบวนนี้ ฉันปิดหน้า ตอนนี้ฉันทากากเพชร', 'ยายฉันก็มาวันนี้ ถักผ้าพันคอสีรุ้งให้ด้วย' ] },
       resort: { name: 'ต่อต้านโครงการรีสอร์ตยักษ์', look: 'ป้ายผ้าเขียนว่า “ไม่ขาย” คนแก่และเด็ก ๆ ถือแผนที่ละแวกบ้าน', talk: [
         'ถ้ารีสอร์ตคาสิโนมา ค่าเช่าจะขึ้นสองเท่า แล้วเราก็ถูกไล่ไป', 'ร้านขนมปังแถวนี้อายุห้าสิบปี รีสอร์ตจะซื้อห้าสิบปีนั้นได้เหรอ', 'สวนสาธารณะไม่ใช่ของขาย', 'ฝั่งรีสอร์ตบอกจะให้งาน งานทำความสะอาด บนที่ที่รื้อบ้านเราไป', 'พ่อแม่ฉันเจอกันครั้งแรกที่ม้านั่งในสวนนี้ จะขายด้วยไหม' ] },
       life: { name: 'ชีวิตไม่ใช่เกม — ต่อต้านความรุนแรง · ความเกลียดชัง · การฆาตกรรม', look: 'เทียน ดอกไม้ และกระดาษเขียนชื่อ มีคนร้องเพลงเบา ๆ', talk: [
-        'ชีวิตไม่ใช่เกม ไม่มีปุ่มเริ่มใหม่', 'บางคนเชื่อว่าตายแล้วก็เกิดใหม่ เลยทำร้ายคนอื่นได้ง่าย ๆ ละมั้ง', 'ช่วยเรียกชื่อพวกเขาหน่อย พวกเขาไม่อยากเหลือแค่ตัวเลข', 'ดอกไม้แต่ละดอกที่วางไว้ตรงนี้ เคยเป็นวันเกิดของใครสักคน', 'ต่อให้โกรธ เราก็ถือเทียนแทนกำปั้น นั่นคือวิธีที่เราชนะ' ] },
+        'ชีวิตไม่ใช่เกม ไม่มีปุ่มเริ่มใหม่', 'บางคนเชื่อว่าตายแล้วก็เกิดใหม่ เลยทำร้ายคนอื่นได้ง่าย ๆ ละมั้ง', 'ช่วยเรียกชื่อพวกเขาหน่อย พวกเขาไม่อยากเหลือแค่ตัวเลข', 'ดอกไม้แต่ละดอกที่วางไว้ตรงนี้ เคยเป็นวันเกิดของใครสักคน', 'แม้เวลาโกรธ เราก็ชูเทียนแทนการชูกำปั้น นั่นคือวิธีที่เราชนะ' ] },
     },
     protestNow: 'ลานด้านใต้ยูเนียนสแควร์ — การชุมนุมวันนี้: {name}',
     gatorRise: 'ฝาท่อระบายน้ำขยับ — จระเข้สีซีดขาวคลานออกมาจากท่อ',
@@ -354,14 +354,14 @@ export const X187: Record<Lang, NyStrings> = {
     studioNoPlan: 'ห้องสตูดิโอนี้มีเฟอร์นิเจอร์ครบแล้ว ไม่มีที่วางเพิ่ม',
     gang: {
       agitatorSub: 'แฝงตัวในม็อบ ยุให้เผา', zealotSub: 'ตะโกนเรื่องวันสิ้นโลก · เข้าใกล้แล้วจะทำร้าย', vigilSub: 'เล็งแต่คนที่ทำชั่ว', crewSub: 'แก๊งคุมเขต · รุมกันเข้ามา', psychoSub: 'ทำร้ายใครก็ได้โดยไม่มีเหตุผล',
-      agitatorLook: 'ฮู้ดดำ ผ้าปิดถึงจมูก กระเป๋าตุง — ขวดหรือหินก็ไม่รู้', zealotLook: 'เสื้อคลุมขาวมอซอ ห้อยแผ่นไม้เขียนว่า “วาระสุดท้ายมาแล้ว” สายตาไม่หยุดนิ่ง', vigilLook: 'แจ็กเก็ตทหารอากาศสีเข้ม · หมวกดำ · ถือไม้เบสบอล สายตาเหมือนผู้พิทักษ์ แต่ตัดสินเอง', crewLook: 'ผ้าโพกสีเดียวกัน แหวนทุกนิ้ว ขวางทางกันด้วยสายตา', psychoLook: 'ตาไร้จุดหมาย ใส่เสื้อผ้าไม่เข้ากับฤดู พูดคนเดียวขาด ๆ หาย ๆ',
-      agitatorLines: ['ประท้วงสงบเหรอ มันเปลี่ยนอะไรได้!', 'คืนนี้แค่กระจกแตกสักไม่กี่บาน ก็ได้ออกข่าวแล้ว', 'เห็นแถวตำรวจนั่นไหม คืนนี้ตรงนั้นแหละคือเวที', 'ถือป้ายเงียบ ๆ ไม่มีใครมองหรอก ต้องจุดไฟถึงจะมอง', 'ฉันไม่ได้อยู่ฝ่ายไหน ฉันอยู่ฝ่ายที่เสียงดัง' ], zealotLines: ['มือจากชั้นล่างกำลังโผล่ขึ้นมา! มองไม่เห็นเหรอ!', 'ข้าเกิดใหม่มานับครั้งไม่ถ้วน แกก็เหมือนกันใช่ไหม', 'นกพิราบในลานรู้หมดแล้ว มันกำลังนับ', 'ถ้าระฆังดังก็สายไปแล้ว! มันดังไปแล้ว!', 'ชาติหน้าของเจ้าเป็นชาติที่เท่าไร? นับหรือยัง?' ], vigilLines: ['ตำรวจทำไม่ได้ เราก็ทำเอง', 'คนดีเราไม่ยุ่ง แล้วแกล่ะ', 'ขโมยล้วงกระเป๋าแถวนี้ ฉันจำหน้าได้หมด คนต่อไปจะเป็นใครนะ', 'เราไม่รับเงิน แต่ก็ไม่ปล่อยใครง่าย ๆ', 'กลางคืนอย่าเดินตัดสวน มีพวกอื่นที่ไม่ใช่เรา' ], crewLines: ['ที่นี่บล็อกของเรา', 'อย่าถ่ายรูป จริงจังนะ', 'เจ้าของร้านเดลีหัวมุมให้กาแฟเราฟรี รู้ไหมทำไม', 'พี่ใหญ่บอกว่าลานนี้มีเจ้าของสองคน นายกเทศมนตรีกับพวกเรา', 'หลบตาซะ นั่นคือการทักทายของแถวนี้' ], psychoLines: ['…', 'เลิกมอง เลิก เลิก', 'เสียงดังเกินไป ทำไมทุกคนเสียงดังขนาดนี้', 'รถไฟใต้ดินคุยกับฉัน แกได้ยินไหม', 'หนาว ไม่สิ ร้อน ไม่สิ…' ],
+      agitatorLook: 'ฮู้ดดำ ผ้าปิดถึงจมูก กระเป๋าตุง — ขวดหรือหินก็ไม่รู้', zealotLook: 'เสื้อคลุมขาวมอซอ ห้อยแผ่นไม้เขียนว่า “วาระสุดท้ายมาแล้ว” สายตาไม่หยุดนิ่ง', vigilLook: 'แจ็กเก็ตทหารอากาศสีเข้ม · หมวกดำ · ถือไม้เบสบอล สายตาเหมือนผู้พิทักษ์ แต่ตัดสินเอง', crewLook: 'ผ้าโพกหัวสีเดียวกัน สวมแหวนทุกนิ้ว แค่สบตาส่งสัญญาณกันก็เข้ามาขวางทาง', psychoLook: 'สายตาเลื่อนลอย ใส่เสื้อผ้าไม่เข้ากับฤดู พูดคนเดียวขาด ๆ หาย ๆ',
+      agitatorLines: ['ประท้วงสงบเหรอ มันเปลี่ยนอะไรได้!', 'คืนนี้แค่กระจกแตกสักไม่กี่บาน ก็ได้ออกข่าวแล้ว', 'เห็นแถวตำรวจนั่นไหม คืนนี้ตรงนั้นแหละคือเวที', 'ถือป้ายเงียบ ๆ ไม่มีใครมองหรอก ต้องจุดไฟถึงจะมอง', 'ฉันไม่ได้อยู่ฝ่ายไหน ฉันอยู่ฝ่ายที่เสียงดัง' ], zealotLines: ['มือจากชั้นล่างกำลังโผล่ขึ้นมา! มองไม่เห็นเหรอ!', 'ข้าเกิดใหม่มานับครั้งไม่ถ้วน เจ้าก็เหมือนกันใช่ไหม', 'นกพิราบในลานรู้หมดแล้ว มันกำลังนับ', 'ถ้าระฆังดังก็สายไปแล้ว! มันดังไปแล้ว!', 'ชาติหน้าของเจ้าเป็นชาติที่เท่าไร? นับหรือยัง?' ], vigilLines: ['ตำรวจทำไม่ได้ เราก็ทำเอง', 'คนดีเราไม่ยุ่ง แล้วแกล่ะ', 'ขโมยล้วงกระเป๋าแถวนี้ ฉันจำหน้าได้หมด คนต่อไปจะเป็นใครนะ', 'เราไม่รับเงิน แต่ก็ไม่ปล่อยใครง่าย ๆ', 'กลางคืนอย่าเดินตัดสวน มีพวกอื่นที่ไม่ใช่เรา' ], crewLines: ['ที่นี่บล็อกของเรา', 'อย่าถ่ายรูป จริงจังนะ', 'เจ้าของร้านเดลีหัวมุมให้กาแฟเราฟรี รู้ไหมทำไม', 'พี่ใหญ่บอกว่าลานนี้มีเจ้าของสองคน นายกเทศมนตรีกับพวกเรา', 'หลบตาซะ นั่นคือการทักทายของแถวนี้' ], psychoLines: ['…', 'เลิกมอง เลิก เลิก', 'เสียงดังเกินไป ทำไมทุกคนเสียงดังขนาดนี้', 'รถไฟใต้ดินคุยกับฉัน แกได้ยินไหม', 'หนาว ไม่สิ ร้อน ไม่สิ…' ],
       agitatorTaunt: ['เฮ้ย ตรงนั้น! แกเป็นพวกเดียวกับพวกนั้นเหรอ', 'ต้องเผาให้หมดถึงจะเปลี่ยน!', 'ถ้าจะแค่ดูก็ไปไกล ๆ!', 'คืนนี้ถนนเป็นของเรา!', 'เปิดกล้อง! นี่คือประวัติศาสตร์!', 'ตำรวจมาก็แยกย้าย แล้วค่อยรวมใหม่ รู้ใช่ไหม' ],
       agitatorDemand: ['ขว้างหินสักก้อนสิ ไอ้ขี้ขลาด!', 'เอาเงินในกระเป๋าแกมาซื้อขวดเพลิงซะ!', 'มีเงินซื้อน้ำมันใช่ไหม รู้หมดแหละ', 'ส่งกระเป๋านั่นมา เพื่ออุดมการณ์' ],
       agitatorGiveUp: ['หึ ขี้ขลาด', 'เจอกันม็อบหน้า', 'ยังไงแกก็ไม่ได้ออกข่าวหรอก', 'ไฟยังมีพรุ่งนี้' ],
-      zealotTaunt: ['จงกลับใจ! วาระสุดท้ายมาถึงแล้ว!', 'ข้าเห็นชั้นล่างแล้ว! ชั้นแห่งไฟและเถ้า!', 'แก แกมีกลิ่น — กลิ่นนรก!', 'ไม่มีชื่อแกในบัญชีสวรรค์!', 'เงาของเจ้าจะร่วงลงไปก่อนตัวเจ้า!', 'ชั้นแห่งไฟกำลังเรียกชื่อเจ้า!' ],
+      zealotTaunt: ['จงกลับใจ! วาระสุดท้ายมาถึงแล้ว!', 'ข้าเห็นชั้นล่างแล้ว! ชั้นแห่งไฟและเถ้า!', 'เจ้า เจ้ามีกลิ่น — กลิ่นนรก!', 'ไม่มีชื่อเจ้าในบัญชีสวรรค์!', 'เงาของเจ้าจะร่วงลงไปก่อนตัวเจ้า!', 'ชั้นแห่งไฟกำลังเรียกชื่อเจ้า!' ],
       zealotDemand: ['คุกเข่าลง! เดี๋ยวนี้!', 'ต้องชำระล้าง — ด้วยมือข้า!', 'วางบาปของเจ้าลง! เริ่มจากกระเป๋าเงิน!', 'จงถวาย! นี่คือโอกาสสุดท้าย!' ],
-      zealotGiveUp: ['…พระเจ้าเลื่อนแกไปวันอื่น', 'หนีไปเถอะ ยังไงก็เจอกันที่ชั้นล่าง', '…เสียงระฆังไกลออกไป ไม่ใช่วันนี้', 'จงภาวนา ไม่ใช่เจ้า แต่ข้า' ],
+      zealotGiveUp: ['…พระผู้เป็นเจ้าทรงเลื่อนเรื่องของเจ้าไปวันอื่นแล้ว', 'หนีไปเถอะ ยังไงก็เจอกันที่ชั้นล่าง', '…เสียงระฆังไกลออกไป ไม่ใช่วันนี้', 'จงภาวนา ไม่ใช่เจ้า แต่ข้า' ],
       vigilTaunt: ['แกใช่ไหม เห็นหมดแล้ว สิ่งที่แกทำ', 'ย่านนี้เราดูแลเอง', 'ตำรวจไม่มาหรอก เราเลยมาแทน', 'คนทำชั่วมันมีกลิ่น', 'ลองหนีดูสิ ตรอกแถวนี้เรารู้ดีกว่า', 'คืนนี้หน้าแกอยู่ในรายชื่อตรวจตรา' ],
       vigilDemand: ['ยกมือขึ้น ลงโทษตามความยุติธรรม', 'อย่าคิดหนี บล็อกนี้ของเรา', 'เอาของที่ขโมยมาออกมาให้หมด กระเป๋ากางเกงด้วย', 'คุกเข่าลง จนกว่าตำรวจจะมา' ],
       vigilGiveUp: ['คราวหน้าไม่รอด', '…ตามไปสุดบล็อกไม่ได้', 'วันนี้ปล่อยไป แต่จดไว้ในบัญชีแล้ว', 'ออกไปจากบล็อกนี้ แค่นั้นพอ' ],
@@ -384,19 +384,19 @@ export const X187: Record<Lang, NyStrings> = {
       },
     },
     jobTag: 'NOW HIRING',
-    cart: { name: 'พ่อค้ารถเข็น', sub: 'รถเข็นฮอทด็อก · ถั่วน้ำผึ้ง', look: 'ร่มสีเหลืองน้ำเงินบนรถเข็นสีเงิน ควันย่างฮอทด็อกปนกลิ่นหวานของถั่วคั่วน้ำผึ้ง', lines: ['ฮอทด็อก! ฮอทด็อกร้อน ๆ!', 'ใส่หอมใหญ่ไหม มัสตาร์ดฟรี', 'หนาว ๆ แบบนี้ต้องฮอทด็อก', 'ได้กลิ่นถั่วคั่วเลยมาใช่ไหม ใคร ๆ ก็เป็นแบบนั้น', 'ม็อบมาทีไรขายดี ตะโกนแล้วหิว'] },
+    cart: { name: 'พ่อค้ารถเข็น', sub: 'รถเข็นฮอทด็อก · ถั่วลิสงคั่วน้ำผึ้ง', look: 'ร่มสีเหลืองน้ำเงินบนรถเข็นสีเงิน ควันย่างฮอทด็อกปนกลิ่นหวานของถั่วลิสงคั่วน้ำผึ้ง', lines: ['ฮอทด็อก! ฮอทด็อกร้อน ๆ!', 'ใส่หอมใหญ่ไหม มัสตาร์ดฟรี', 'หนาว ๆ แบบนี้ต้องฮอทด็อก', 'ได้กลิ่นถั่วลิสงคั่วเลยมาใช่ไหม ใคร ๆ ก็เป็นแบบนั้น', 'ม็อบมาทีไรขายดี ตะโกนแล้วหิว'] },
   },
   en: {
     airport: 'New York International Airport', ticketCity: 'New York', cityShort: 'New York', zone: 'New York · Union Square', lifeWhere: 'New York',
     flightLine: 'Below the clouds, two rivers hold an island between them. The island is covered in buildings to the last inch.',
-    landed: 'Landed in New York. The cold wind carries grilled hot dogs and a siren somewhere.',
+    landed: 'You land in New York. The cold wind carries the smell of grilled hot dogs and the sound of sirens.',
     cabRumor: [
       'Union Square? No idea what the protest is today. The signs change every half hour.',
-      'Park Avenue has long lights. Sometimes walking is faster.',
+      'The lights take forever to change on Park Avenue. Sometimes it’s faster to walk.',
       'See the steam coming out of the manholes? Don’t ask what lives down there.',
       'This city gets mad if you’re one minute late. And everybody’s late.',
       'The chess guys at the south end of the square — if there’s money on it, don’t beat them. No, you won’t beat them.',
-      'Twenty percent is the standard tip. Fifteen and the driver sighs.',
+      'The standard tip is 20%. Give 15% and the driver sighs.',
       'In winter it snows and nobody stops. They just walk with their coffee.',
       'Don’t cut through the park at night. The ones talking to themselves are usually fine. The quiet ones walking toward you aren’t.',
       'New York roofs still have round wooden water tanks on them. A hundred-year-old system, and people still wash and drink from them.',
@@ -429,13 +429,13 @@ export const X187: Record<Lang, NyStrings> = {
       ],
       antigov: [
         'Governments change, we’re still here. Doesn’t matter who sits down — it’s the chair that’s the problem.',
-        'They never miss a tax payment, but never answer a question. So we ask louder.',
+        'They collect our taxes like clockwork but never answer our questions. So we ask louder.',
         'The three of us are a team. One shouts, one carries the water, one writes down badge numbers.',
         '“It won’t change anything.” Think about who loves hearing that the most.',
-        'This is a peaceful protest. Anyone over there about to throw a bottle, we stop first. Those guys aren’t with us.',
+        'This is a peaceful protest. If someone over there is about to throw a bottle, we’re the first to stop them. Those people aren’t with us.',
       ],
       eco: [
-        'The sea rises a few millimeters every year. This island is just high enough to pretend it can’t see.',
+        'The sea rises a few millimeters every year. This island is just high enough for us to pretend we haven’t noticed.',
         'The subway stations are a sauna in summer. A little hotter every year.',
         'There’s talk of quietly delaying the law they promised. The smokestacks don’t take a break while they delay.',
         'Church, mosque and synagogue folks came out together. One sky, they say.',
@@ -453,15 +453,15 @@ export const X187: Record<Lang, NyStrings> = {
       migrant: [
         'Who here was here from the start? Everybody came on somebody’s boat.',
         'When the raids come at dawn, the kids don’t go to school. They’re scared Mom won’t come home.',
-        'There’s a free legal clinic. No papers still means rights. Remember that.',
-        'Eight of ten restaurant kitchens in this city have an immigrant on the stove. Without them, no breakfast tomorrow.',
+        'Free legal advice is available. You have rights even if you don’t have papers. Please remember that.',
+        'Immigrants work the stoves in eight out of ten restaurant kitchens in this city. Without them, there’d be no breakfast tomorrow.',
         'Where are you from? …Oh, there. Lots of your people here. You won’t be lonely.',
-        '“Just come legally,” they say. Look up how many years that line is. You’ll say something else.',
+        '“Just come legally,” they say. Find out how many years you’d have to wait in line and you’ll change your tune.',
       ],
       anticap: [
         'Know what the land around this square costs? Everything has a price tag except the air.',
-        'What one billionaire makes in a year could put a roof over everyone sleeping in this park.',
-        'Three jobs and the rent still doesn’t work. Is that lazy?',
+        'What one billionaire earns in a year could pay for a room for everyone who sleeps in this park.',
+        'I work three jobs and still can’t make rent. Does that make me lazy?',
         'I’m not saying all of capitalism is evil. A horse with no reins eventually tramples people.',
         'That glass tower is half empty. “Investment units.” Homes are investments here.',
       ],
@@ -475,55 +475,55 @@ export const X187: Record<Lang, NyStrings> = {
       ],
     },
     marching: {
-      antiwar: ['Now. Shout with me — stop the war!', 'Big crowd today. On days like this your throat doesn’t even hurt.', 'The speaker earlier lost a son to a war. You could hear it in every word.', 'Peace isn’t quiet. It only comes when it’s this loud.' ],
-      antigov: ['It’s our turn today. Don’t save your voice!', 'Are they listening up there? We shout until they do.', 'They hold their meetings with the windows shut. So we knock on the windows.', 'Since when is it a crime for a taxpayer to ask a question?' ],
-      eco: ['Keep the law! …Sorry, too loud. But loud is how they hear.', 'Even a church choir came today. The sky will hear it.', 'The priest who came today calls the climate law the “love your neighbor law.”', 'The rabbi says one less shovel of coal beats one more prayer.' ],
-      migrant: ['Hold hands with me? The line needs to be one person longer today.', 'Everyone standing here is somebody’s neighbor.', 'My mom found her first job off this square. Washing dishes.', 'These signs are in three languages. So everyone understands.' ],
+      antiwar: ['Now. Shout with me — stop the war!', 'Big crowd today. On days like this, my throat doesn’t hurt even when I’m hoarse.', 'I hear the speaker earlier lost a son in the war. That must be why their voice was shaking so much.', 'Peace isn’t quiet. It only comes when it’s this loud.' ],
+      antigov: ['It’s our turn today. Let’s hear those voices!', 'Are they listening up there? We shout until they do.', 'They hold their meetings with the windows shut. So we knock on the windows.', 'Since when is it a crime for a taxpayer to ask a question?' ],
+      eco: ['Obey the law! …Sorry, was that too loud? They only hear us when we shout.', 'Even a church choir came today. The sky will hear it.', 'The priest who came today calls the climate law the “love your neighbor law.”', 'The rabbi says one less shovel of coal beats one more prayer.' ],
+      migrant: ['Hold hands with me? The line needs to be one person longer today.', 'Everyone standing here is somebody’s neighbor.', 'My mom got her first job right here in this square too. Washing dishes.', 'These signs are in three languages. So everyone understands.' ],
       anticap: ['Tax the rich! …Not your wallet. You’re not there yet.', 'Everyone standing here today is worried about rent.', 'That penthouse up top? The owner comes twice a year. The rest of the time it’s empty.', 'Try paying rent here on seventeen dollars an hour. The math doesn’t work.' ],
       anarch: ['Hold the flag for me? Anyone can carry it today.', 'Today it’s someone else’s protest. We just guard the back.', 'We’ll take the front, facing the police. Kids to the back.', 'The flag is black because it’s no country’s color.' ],
     },
     gatorTalk: {
       animal: 'Don’t kill that gator! …If it bites? Then run. There’s a way where both of you live.',
       eco: 'They say it survived because the sewers are warm. Our wasted heat raised that gator.',
-      anarch: 'That gator lives in this city and pays no taxes. Respect.',
+      anarch: 'That gator lives in this city rent-free. Respect.',
       antiwar: 'Did you see that big white thing? You see that and still want to fight each other?',
     },
     theme: {
       raids: { name: 'Stop the immigration raids', look: 'A banner with children’s photos between the signs. Slogans in three languages.', talk: [
-        'A knock on the door before dawn is terrifying. That’s our neighborhood.', 'No papers doesn’t mean not a person.', 'The man next door was taken. His dog still waits by the door.', 'A kid came home from school and nobody was there. Third time this month.', 'We’re not hiding. We’re standing right here.' ] },
+        'A knock on the door before dawn is terrifying. That’s our neighborhood.', 'You’re still a person even if you don’t have papers.', 'The man next door was taken. His dog still waits by the door.', 'A kid came home from school and nobody was there. Third time this month.', 'We’re not hiding. We’re standing right here.' ] },
       war: { name: 'Stop the war', look: 'Peace flags and white cloth. Someone reads a list of names out loud.', talk: [
         'The price of one bullet is a child’s food for a day.', 'Stopping a war doesn’t need heroes. Just a decision.', 'A faraway country? They had squares like this too.', 'Reading the names takes an hour. We’ll read every one.', 'On the days arms stocks go up, we stand here.' ] },
       climate: { name: 'Don’t weaken the climate law — cut fossil fuels', look: 'Climate groups stand with church, mosque and synagogue folks. Signs tell the governor to keep the promise.', talk: [
         'The governor wants to slow down the climate law. The planet won’t slow down for us.', 'A pastor, a rabbi and an imam holding the same sign. You don’t see that every day.', 'We’re asking to cut fossil fuels, not to turn off the city.', 'Last summer the subway stations flooded. That’s not the future. That was last year.', 'The promise was written into law. Laws are there to be kept.' ] },
-      rich: { name: 'Against inequality and billionaires', look: 'Someone in a paper gold crown struts on purpose. Everyone laughs and boos.', talk: [
-        'A world where one man can buy an island, and we can’t buy one room.', 'It’s not hating rich people. It’s hating rules that only look one way.', 'After rent, this sign is all I have left.', 'Every time there’s one more billionaire, there’s one more person sleeping in this square. I’ve counted.', 'We don’t want a revolution. Just a fair tax rate. Modest, right?' ] },
+      rich: { name: 'Against wealth inequality · against billionaires', look: 'Someone in a paper gold crown struts on purpose. Everyone laughs and boos.', talk: [
+        'A world where one man can buy an island, and we can’t buy one room.', 'I don’t hate rich people. I hate rules that favor one side.', 'After rent, this sign is all I have left.', 'Every time there’s one more billionaire, there’s one more person sleeping in this square. I’ve counted.', 'We don’t want a revolution. Just a fair tax rate. Modest, right?' ] },
       queer: { name: 'Queer Liberation March', look: 'A rainbow-flag procession circles the park. Drums, glitter, laughter.', talk: [
         'No corporate logos in this march. Our bodies aren’t billboards.', 'Here you can hold anyone’s hand. Today, at least.', 'Walk with us! Just walking is enough. That’s how it starts.', 'The first time I came to this march I covered my face. Now I wear glitter.', 'My grandma came today. She knitted me a rainbow scarf.' ] },
       resort: { name: 'No mega-resort development', look: 'A banner: “NOT FOR SALE.” Old folks and kids holding maps of the block.', talk: [
         'If the casino resort comes, rents double and we get pushed out.', 'The bakery here is fifty years old. Can a resort buy fifty years?', 'A park isn’t something you sell.', 'The resort says it’ll bring jobs. Cleaning jobs. On the spot where they tore our homes down.', 'My parents first met on a bench in this park. Is that for sale too?' ] },
       life: { name: 'Life is not a game — against violence, hate and murder', look: 'Candles and flowers and names on paper. Someone sings quietly.', talk: [
-        'Life isn’t a game. There’s no restart button.', 'Some people think they’ll just be born again. Maybe that’s why they hurt others so easily.', 'Say their names. They didn’t want to end up as numbers.', 'Every flower here was somebody’s birthday once.', 'Even angry, we hold candles instead of fists. That’s how we win.' ] },
+        'Life isn’t a game. There’s no restart button.', 'Some people think they’ll just be born again. Maybe that’s why they hurt others so easily.', 'Say their names. They didn’t want to end up as numbers.', 'Every flower here was somebody’s birthday once.', 'Even when we’re angry, we raise candles instead of fists. That’s how we win.' ] },
     },
     protestNow: 'Union Square, south plaza — today’s protest: {name}',
     gatorRise: 'A manhole cover rattles — a bleached-white alligator crawls out of the sewer.',
     gatorAway: 'The white gator slides back down the manhole. Only steam rises.',
     studioNoPlan: 'It’s a furnished studio — there’s no room to put anything else.',
     gang: {
-      agitatorSub: 'Mixes into protests, pushes to burn things', zealotSub: 'Shouts about the end · attacks if you get close', vigilSub: 'Only goes after people who did wrong', crewSub: 'A crew holding its corner · attacks in a pack', psychoSub: 'Hits anyone, for no reason',
-      agitatorLook: 'Black hoodie, bandana up to the nose. Pockets bulging — bottles or rocks.', zealotLook: 'A grubby white robe and a board around the neck: “THE END IS HERE.” The eyes never settle.', vigilLook: 'Dark bomber jacket, black cap, a bat in hand. Says he guards the block, but he’s also the judge.', crewLook: 'Matching bandanas, a ring on every finger. They block the sidewalk with a look.', psychoLook: 'Unfocused eyes, clothes wrong for the season. Muttering that stops and starts.',
-      agitatorLines: ['Peaceful protest? What did that ever change!', 'Smash a few windows tonight and we’re on the news.', 'See that police line? That’s tonight’s stage.', 'Hold a sign quietly and nobody looks. Light a fire and they all look.', 'I’m not on anyone’s side. I’m on the loud side.' ], zealotLines: ['The hands are coming up from below! Can’t you see them!', 'I have been born again more times than I can count. You too, right?', 'The pigeons in this square know. They are counting.', 'When the bell rings it is too late! It has already rung!', 'Which life is your next one? Have you counted?' ], vigilLines: ['The cops can’t do it, so we do.', 'We don’t touch good people. What about you?', 'I know every pickpocket on this block by face. Wonder who’s next.', 'We don’t take money. We don’t let things slide either.', 'Don’t cut through the park at night. There are others out there besides us.' ], crewLines: ['This is our block.', 'No photos. For real.', 'The deli guy on the corner gives us coffee for free. Wonder why.', 'Big brother says this square has two owners. The mayor and us.', 'Eyes down. That’s how we say hello around here.' ], psychoLines: ['…', 'Stop looking. Stop. Stop.', 'It’s too loud. Why is everyone so loud.', 'The subway talks to me. Do you hear it?', 'Cold. No, hot. No…' ],
+      agitatorSub: 'Blends into protests and urges others to start fires', zealotSub: 'Shouts about the end · attacks if you get close', vigilSub: 'Only goes after people who did wrong', crewSub: 'A crew holding its corner · attacks in a pack', psychoSub: 'Hits anyone, for no reason',
+      agitatorLook: 'Black hoodie, bandana up to the nose. Pockets bulging — bottles or rocks.', zealotLook: 'A grubby white robe and a board around the neck: “THE END IS HERE.” The eyes never settle.', vigilLook: 'Dark bomber jacket, black cap, a bat in hand. His eyes say he’s here to protect the neighborhood, but he’s appointed himself judge.', crewLook: 'Matching bandanas, a ring on every finger. They exchange a glance and block the way.', psychoLook: 'Unfocused eyes, clothes wrong for the season. Muttering that stops and starts.',
+      agitatorLines: ['Peaceful protest? What did that ever change!', 'Smash a few windows tonight and we’re on the news.', 'See that police line? That’s tonight’s stage.', 'Hold a sign quietly and nobody looks. Light a fire and they all look.', 'I’m not on anyone’s side. I’m on the loud side.' ], zealotLines: ['The hands are coming up from below! Can’t you see them!', 'I have been born again more times than I can count. You too, right?', 'The pigeons in this square know. They are counting.', 'When the bell rings it is too late! It has already rung!', 'Which life is your next one? Have you counted?' ], vigilLines: ['The cops can’t do it, so we do.', 'We don’t touch good people. What about you?', 'I know every pickpocket on this block by face. Wonder who’s next.', 'We don’t take money. We don’t let things slide either.', 'Don’t cut through the park at night. There are others out there besides us.' ], crewLines: ['This is our block.', 'No photos. For real.', 'The deli guy on the corner gives us coffee for free. Wonder why.', 'The boss says this square has two owners. The mayor and us.', 'Eyes down. That’s how we say hello around here.' ], psychoLines: ['…', 'Stop looking. Stop. Stop.', 'It’s too loud. Why is everyone so loud.', 'The subway talks to me. Do you hear it?', 'Cold. No, hot. No…' ],
       agitatorTaunt: ['Hey, you! You with them?', 'Burn it all down, that’s how things change!', 'If you’re just gonna watch, get lost!', 'Tonight the streets are ours!', 'Cameras on! This is history!', 'Cops come, we scatter, then we regroup. Got it?' ],
-      agitatorDemand: ['Throw one rock, coward!', 'Your wallet pays for the bottles!', 'You’ve got gas money. I can tell.', 'Hand over the bag. It’s for the cause.' ],
+      agitatorDemand: ['Throw one rock, coward!', 'You’re footing the bill for the firebombs!', 'You’ve got gas money. I can tell.', 'Hand over the bag. It’s for the cause.' ],
       agitatorGiveUp: ['Pfft. Chicken.', 'See you at the next one.', 'You’d never make the news anyway.', 'There’s fire tomorrow too.' ],
       zealotTaunt: ['Repent! The end is here!', 'I have SEEN the floors below! Fire and ash!', 'You — you smell of it — of Hell!', 'Your name is not in the book above!', 'Your shadow will fall before you do!', 'The floor of fire is calling your name!' ],
       zealotDemand: ['On your knees! NOW!', 'You need cleansing — by my hand!', 'Lay down your sins! Starting with your wallet!', 'Make an offering! This is your last chance!' ],
       zealotGiveUp: ['…The Lord has put you off for another day.', 'Run. We’ll meet downstairs anyway.', '…The bell grows faint. Not today.', 'Pray. Not you. Me.' ],
       vigilTaunt: ['It was you. I saw what you did.', 'We look after this block.', 'The cops aren’t coming. That’s why we did.', 'Bad people have a smell.', 'Go ahead, run. We know these alleys better than you.', 'Your face is on tonight’s patrol list.' ],
-      vigilDemand: ['Hands up. Justice is served.', 'Don’t even think about running. This block is ours.', 'Empty it all out. Pockets too.', 'On your knees. Until the cops show.' ],
-      vigilGiveUp: ['Next time you won’t get away.', '…Can’t chase you past the block.', 'You get a pass today. It’s in the book, though.', 'Leave this block. That’s enough.' ],
+      vigilDemand: ['Hands up. Justice is served.', 'Don’t even think about running. This block is ours.', 'Hand over everything you stole. Empty your pockets too.', 'On your knees. Until the cops show.' ],
+      vigilGiveUp: ['Next time you won’t get away.', '…Can’t chase you all the way to the end of the block.', 'You get a pass today. It’s in the book, though.', 'Leave this block. That’s enough.' ],
       crewTaunt: ['You know whose corner this is?', 'Yo, nice shoes.', 'Not gonna say hi to the big guys?', 'Hey, tourist. Lost?', 'Nice phone. Mind if we borrow it?', 'You need our say-so to walk through here.' ],
       crewDemand: ['Wallet. Quietly.', 'Toll. Cash.', 'Watch too. Slowly.', 'Half price today. Just pay half.' ],
-      crewGiveUp: ['Lucky day.', 'Next time walk around our block.', 'Get lost before the big brothers show up.', 'I’m in a good mood. You’re lucky.' ],
+      crewGiveUp: ['Lucky day.', 'Next time walk around our block.', 'Get lost before the bosses show up.', 'I’m in a good mood. You’re lucky.' ],
       psychoTaunt: ['…', 'What you looking at?', 'Heh… heh heh…', 'You. You. You.', 'Why are you smiling? Don’t smile.', 'Come closer. No. Don’t.' ],
       psychoDemand: ['!!!', 'Just— just—!', 'Mine! It’s mine!', 'Give it back! Give it back!' ],
       psychoGiveUp: ['…', 'Where’d you go…?', 'Quiet now. It’s quiet now.', '…Who was that?' ],
@@ -540,6 +540,6 @@ export const X187: Record<Lang, NyStrings> = {
       },
     },
     jobTag: 'NOW HIRING',
-    cart: { name: 'Cart vendor', sub: 'Hot dogs · honey-roasted nuts', look: 'A yellow-and-blue umbrella over a silver cart. Hot dog smoke mixes with the sweet smell of honey-roasted nuts.', lines: ['Hot dogs! Hot dogs here!', 'Onions? Mustard’s free.', 'Cold like this, you need a hot dog.', 'Followed the nut smell, right? Everybody does.', 'Protests are good for business. Shouting makes people hungry.'] },
+    cart: { name: 'Cart vendor', sub: 'Hot dog · honey-roasted peanut cart', look: 'A yellow-and-blue umbrella over a silver cart. Smoke from the hot dog grill mingles with the sweet smell of honey-roasted peanuts.', lines: ['Hot dogs! Hot dogs here!', 'Onions? Mustard’s free.', 'Cold like this, you need a hot dog.', 'The smell of roasting peanuts brought you here, right? Happens to everyone.', 'Protests are good for business. Shouting makes people hungry.'] },
   },
 };

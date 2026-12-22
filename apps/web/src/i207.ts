@@ -90,7 +90,7 @@ export const X207: Record<Lang, T207> = {
     recede: [
       'น้ำไหลลงคอ รอยแยกค่อย ๆ จางลง',
       'อึกเดียว โลกก็กลับมาติดกันอีกครั้ง',
-      'สายตาที่เคยแตกระแหงค่อย ๆ ถูกเติมเต็ม',
+      'รอยแยกในภาพตรงหน้าค่อย ๆ สมานกัน',
       'น้ำเคยหวานขนาดนี้เลยหรือ',
       'รอยแยกเลือนหายไป เหมือนฝนซึมลงดินแห้ง',
     ],
@@ -132,7 +132,7 @@ export const X207: Record<Lang, T207> = {
     recede: [
       'Water runs down your throat. The cracks settle.',
       'One sip, and the world holds together again.',
-      'The split edges of your sight slowly fill in.',
+      'The cracks in your vision slowly close.',
       'Was water always this sweet?',
       'The cracks fade like rain soaking into dry earth.',
     ],

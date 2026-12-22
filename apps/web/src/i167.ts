@@ -27,7 +27,7 @@ export const RIOT_GAS = ['Ça pique !', 'Lacrymo !', 'Reculez, reculez !', '*tou
 export const X167: Record<Lang, T167> = {
   ko: {
     copName: '진압 경찰', copSub: '봉쇄선', copLook: '검은 헬멧에 투명한 방패. 쇠 울타리 뒤로 한 줄로 서서 길을 막고 있다. 방패 너머 눈빛은 지쳐 있다.',
-    lineThought: ['봉쇄선이다. 경찰이 길을 통째로 막았다.', '쇠 울타리 너머로는 못 간다. 저 뒤는 경찰 차뿐이다.', '여긴 막혔다. 다른 길로 돌아가야겠다.'],
+    lineThought: ['봉쇄선이다. 경찰이 길을 통째로 막았다.', '쇠 울타리 너머로는 못 간다. 저 뒤는 경찰차뿐이다.', '여긴 막혔다. 다른 길로 돌아가야겠다.'],
     struck: ['방패가 꿈쩍도 않는다.', '손이 저릿하다. 방패에 막혔다.'],
     cough: ['콜록… 눈이 따갑다.', '숨이 막힌다. 여기서 빠져나가야 해.', '눈물이 멈추지 않는다.'],
     gasNotice: '최루가스 — 눈이 따갑고 숨이 막힌다. 연기 밖으로 빠져나가자.',
@@ -40,8 +40,8 @@ export const X167: Record<Lang, T167> = {
     gasNotice: 'แก๊สน้ำตา — แสบตาและหายใจไม่ออก ออกไปให้พ้นควันก่อน',
   },
   en: {
-    copName: 'Riot police', copSub: 'Cordon', copLook: 'Black helmet, clear shield. They stand in a line behind the steel barriers, holding the road shut. The eyes behind the visor look tired.',
-    lineThought: ['A police cordon. They’ve shut the whole road.', 'No getting past the steel barriers. Nothing back there but police vans.', 'This way is closed. I’ll have to go around.'],
+    copName: 'Riot police', copSub: 'Cordon', copLook: 'Black helmet, clear shield. They stand in a line behind the steel barriers, blocking the road. The eyes behind the shields look tired.',
+    lineThought: ['A police cordon. They’ve shut the whole road.', 'No getting past the steel barriers. Nothing back there but police vehicles.', 'This way is closed. I’ll have to go around.'],
     struck: ['The shield doesn’t budge.', 'My hand stings. The shield took it.'],
     cough: ['*cough*… my eyes are burning.', 'Can’t breathe. I need to get out of this.', 'The tears won’t stop.'],
     gasNotice: 'Tear gas — burning eyes, tight chest. Get out of the smoke.',

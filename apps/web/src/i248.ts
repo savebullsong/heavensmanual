@@ -22,7 +22,7 @@ const ko: T248 = {
 };
 const en: T248 = {
   lighter: 'Your body feels light.',
-  agentTag: 'Primeguard agent',
+  agentTag: 'Prime Guard agent',
   officeBark: [
     'Last night’s client ran three alleys. I ran them too.', 'Where did I leave my locker key again.', 'Never strike first. That’s our rule.',
     'The pay’s thin, but the meals are good.', 'Yesterday’s client went from bank to bank all day.', 'Camera three — same guy’s been standing there for ages.',
@@ -35,8 +35,8 @@ const th: T248 = {
   agentTag: 'เจ้าหน้าที่ไพรม์การ์ด',
   officeBark: [
     'ลูกค้าเมื่อคืนวิ่งไปสามซอย ฉันก็วิ่งตาม', 'กุญแจล็อกเกอร์วางไว้ไหนอีกแล้วนะ', 'ห้ามลงมือก่อน นั่นคือกฎของเรา',
-    'ค่าจ้างน้อยแต่ข้าวอร่อย', 'ลูกค้าเมื่อวานเดินแต่ธนาคารทั้งวัน', 'จอที่สาม คนเดิมยืนอยู่ตั้งนานแล้ว',
-    'เนกไทต้องผูกจนจบงาน แบบหนีบ เผื่อมีคนกระชาก', 'คุ้มกันไม่ใช่การสู้ แต่คือการพาคนกลับบ้าน', 'เจอปืนเมื่อไหร่ ให้ลูกค้าก้มก่อน',
+    'ค่าจ้างน้อยแต่ข้าวอร่อย', 'ลูกค้าเมื่อวานพาฉันตระเวนไปแต่ธนาคารทั้งวัน', 'จอที่สาม คนเดิมยืนอยู่ตั้งนานแล้ว',
+    'ผูกเนกไทไว้จนจบงาน เลือกแบบที่โดนกระชากแล้วหลุดได้', 'หน้าที่ของบอดี้การ์ดคือพาลูกค้าไปถึงที่หมาย ไม่ใช่สู้กับคนอื่น', 'เจอปืนเมื่อไหร่ ให้ลูกค้าก้มก่อน',
     'อยากให้วันนี้ลูกค้ามาพร้อมกันสองคน ยืนคนเดียวแล้วง่วง',
   ],
 };
