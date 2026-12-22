@@ -34,6 +34,16 @@ export function myId() {
   return account()?.username ?? guestId();
 }
 
+/** 272차 장비 기록: 줄을 서버에 올린다 — 'nofn'은 서버에 함수가 아직 없다(DB 적용 전) */
+export async function pushGearLog(rows: unknown[]): Promise<'ok' | 'nofn' | 'login' | 'bad' | 'net'> {
+  const a = account(); if (!a) return 'login';
+  try {
+    const { data, error } = await sb.rpc('hm_gear_log', { p_token: a.token, p_rows: rows });
+    if (error) return /function|does not exist|schema cache|PGRST202/i.test(error.message ?? '') || (error as { code?: string }).code === 'PGRST202' ? 'nofn' : 'net';
+    const e = (data as { ok?: boolean; error?: string } | null);
+    return e?.ok ? 'ok' : e?.error === 'session' ? 'login' : e?.error === 'bad' ? 'bad' : 'net';
+  } catch { return 'net'; }
+}
 /** 48차 경제 통계: 하루치(들어온 돈 · 나간 돈 · 논 시간)를 서버에 올린다 (기기 또는 계정마다 하루 한 줄) */
 export async function pushEco(day: string, data: unknown) {
   try { await sb.rpc('hm_eco_push', { p_who: myId(), p_day: day, p_data: data }); } catch { /* 무시 */ }

@@ -173,6 +173,7 @@ import * as sfx from './sfx.ts';
 import { bgmMode, setBgmMode, setIndoor, bgmVolume, setBgmVolume, type BgmMode } from './bgm.ts';
 import * as bgm from './bgm.ts';
 import { startHymn, stopHymn } from './hymn.ts';
+import { glog, wearTick, glogPending, glogFlush, wearFlush } from './gearlog272.ts';
 import { healRoll, CRIT_MULTIPLIER, karmaDropChance, enhDmgMul, enhOddsFor, hellEntryShare, rebirthShare, faithDropMul, hellSaveChance, HELL_SAVE_COOLDOWN_MIN, critChance, agiDodge, statDamage, applyDeed, karmaPoints, fmtKarma, armorClass, addSoulExp, judge, evilRatio, HELL_START, prayerAnswerChance, restRegenPerMinute, isDanger, DEED_TABLE, newStats, soulExpToNext, maxHp as maxHpFor, enhOdds, fmtOdds, resurrectionChance, RESURRECTION_COOLDOWN_H, POINTS_PER_RANK, STAT_KEYS, STAT_MAX, ROUND_DMG, GUN_RESALE, levelDef, soulDR, addBodyExp, bodyNeed, bodyNeedOld, BODY_LV_MAX, soulExpToNextOld, partyXpMul, BODY_HP, BODY_HIT, BODY_DEF, BODY_CARRY, BODY_LABOR, stainTier, atoneApply, RED_NAME, DONATE_UNIT_BKK, ATONE_UNIT, HELP_EVERY, DEVOTE_PCT, DEVOTE_MIN, type DeedKey, type StatKey, type Stats } from '../../../packages/shared/src/rules.ts';
 
 const state = load();
@@ -1383,6 +1384,12 @@ async function boot() {
     hireAt: (k: number) => { const w = world; if (!w) return false; const b = w.zone.buildings[k]; if (!b) return false; state.job = { z: w.zone.id, i0: b.i0, j0: b.j0, k: 0, name: buildingName(b, lang()), kind: 'shop', wage: 60, drain: 0.1, fat: 0.05, owed: 0, sec: 0, last: Date.now(), city: hereCity() } as NonNullable<typeof state.job>; save(state); syncWorkMark(); return true; },
     thanks: (k: string) => clerkThanks(k), tip: (k: string) => tipMenu(k), fly: (to: City) => escFlyAsk(hereCity(), to), settings: () => renderSettings(),
     debt: (amt: number, maf: boolean) => { state.escDebt = { amt, maf, next: 0 }; save(state); escDebtTick(); }, gain: () => JSON.stringify(bodyDay()), train: (k: 'gym' | 'boxing' | 'dojo') => startTraining(k),
+  }, k272: { // 272차 시험용: 장비 기록 — 이 기기에 쌓인 줄 · 올리기 · 한 번 닳게 · 문맥
+    pending: () => glogPending(), flush: () => glogFlush(), ctx: () => glCtx(),
+    wearN: (n: number) => { for (let i = 0; i < n; i++) wear('weapon'); return { pending: glogPending(), dura: state.dura?.[state.equip?.weapon ?? ''] ?? null }; },
+    rows: () => { const u = net.account()?.username; try { return u ? JSON.parse(localStorage.getItem(`heavensmanual.glog.${u}`) ?? '[]') : []; } catch { return []; } },
+    flushWear: () => { wearFlush(); return glogPending(); },
+    eth: () => openEthylaUse(),
   }, k262: { // 262차 시험용: 거래 · 한 우리 · 사람의 소리
     me: () => net.myId(), invite: (id: string) => tradeInvite(id, 'peer'), remotes: () => (world?.remoteList?.() ?? []),
     cage: (tab?: 'store' | 'take' | 'grow') => openCage(tab), cry: (k: 'pain' | 'hurt' | 'death' | 'panic', fem: boolean, demon: boolean) => sfx.cry(k, fem, { pan: 0, vol: 1 }, 1, demon),
@@ -12821,12 +12828,15 @@ function wear(kind: 'weapon' | 'armor') {
   if (was <= 0) return;
   const now = was - 1;
   (state.dura ??= {})[k] = now;
+  wearTick(k, document.visibilityState === 'hidden', WorldScene.catching, now, max); // 272차 장비 기록: 한 시간치 닳음
   if (it.hell && inHell()) { const f = hellState().floor; if ((state.duraFloor?.[k] ?? 0) < f) (state.duraFloor ??= {})[k] = f; } // 114차: 닳은 가장 깊은 층 (수리비 상한)
   // 228차 후속: 무기 · 방어구 · 장신구 모두 0%면 박살난다 (예전엔 방어구 · 장신구는 '부서짐'으로 남아 고칠 수 있었다) — 20% · 10% · 3%에 그림 알림
   if (now <= 0) { shatterWeapon(k); return; }
   // 266차: 문턱을 '지나갈 때'(예전엔 그 수와 꼭 같을 때만 — 더스팅 실패로 한꺼번에 깎여 3% 밑에 있으면 박살날 때까지 아무 알림이 없었다) · 3% 밑에선 세 번 닳을 때마다 다시
   const dire = Math.max(1, Math.floor(max * 0.03));
-  if ([0.2, 0.1, 0.03].some((f) => { const th = Math.max(1, Math.floor(max * f)); return was > th && now <= th; }) || (now < dire && (now % 3 === 0 || now === 1))) duraAlert(it, now, max);
+  const crossed = [0.2, 0.1, 0.03].find((f) => { const th = Math.max(1, Math.floor(max * f)); return was > th && now <= th; });
+  if (crossed) glog('low', k, { th: Math.round(crossed * 100), d: now, m: max, ...glCtx() }); // 272차: 20% · 10% · 3% 문턱을 지난 때
+  if (crossed || (now < dire && (now % 3 === 0 || now === 1))) duraAlert(it, now, max);
 }
 /** 266차: 낀 장비 가운데 가장 많이 닳은 것 (10% 이하만) — 체력 막대 밑 칩 · 돌아왔을 때 알림 */
 function lowGear(f = 0.1): { k: string; it: ItemDef; now: number; max: number } | null {
@@ -12842,15 +12852,25 @@ function lowGear(f = 0.1): { k: string; it: ItemDef; now: number; max: number } 
 }
 let duraChipKey = '', duraHiddenAt = 0;
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') duraHiddenAt = Date.now(); else if (duraHiddenAt && Date.now() - duraHiddenAt > 60_000) { duraHiddenAt = 0; duraChipKey = ''; } }); // 1분 넘게 자리를 비웠다 오면 다시 한 번 알린다
+/** 272차 장비 기록의 문맥 — 세계 · 구역 · 지옥 층 · 탭이 숨었나 · 자리 비운 동안을 셈하는 중인가 */
+function glCtx(): Record<string, number | string> {
+  const c: Record<string, number | string> = { w: realm() };
+  const z = world?.zone?.id; if (z) c.z = String(z).slice(0, 40);
+  if (inHell()) c.f = hellState().floor;
+  if (document.visibilityState === 'hidden') c.hid = 1;
+  if (WorldScene.catching) c.cu = 1;
+  return c;
+}
 /** 35차: 무기가 박살난다 — 손에서 사라지고 가방에 '박살난 무기'가 남는다. 같은 무기가 더 있으면 새것을 꺼내 든다
  *  228차 후속: 방어구 · 장신구도 같다 (0%면 박살) — 낀 칸이 둘인데(반지 두 칸) 남은 것이 하나면 한 칸만 빈다 */
-function shatterWeapon(k: string) {
+function shatterWeapon(k: string, why: 'wear' | 'over' | 'test' = 'wear') {
   const it = itemByKey(k);
+  glog('break', k, { why, m: duraMax(it), l: state.duraLoss?.[k] ?? 0, ...glCtx() }); // 272차
   const bag = (state.bag ??= {}), eq = (state.equip ??= {});
   const slots = (Object.entries(eq) as [Slot, string][]).filter(([, v]) => v === k).map(([sl]) => sl);
   bag[k] = Math.max(0, (bag[k] ?? 1) - 1);
   const spare = bag[k] > 0;
-  if (spare) { state.dura![k] = duraMax(it); while (slots.length > bag[k]) delete eq[slots.pop()!]; }
+  if (spare) { delete state.duraLoss?.[k]; state.dura![k] = duraMax(it); while (slots.length > bag[k]) delete eq[slots.pop()!]; } // 272차: 여벌은 다른 한 자루 — 박살난 것의 줄어든 최대 내구를 물려받지 않는다
   else { delete bag[k]; delete state.dura![k]; delete state.duraLoss?.[k]; for (const sl of slots) delete eq[sl]; }
   delete state.duraFloor?.[k];
   const wk = `wreck:${k}`;
@@ -13026,9 +13046,10 @@ function repairList(list: Element, hell: boolean, redraw: () => void) {
       let left = have, spent = 0, full = 0, part = 0;
       for (const it of order) {
         const c = repairCost(it.key);
-        if (c <= left) { left -= c; spent += c; duraFull(it.key); full++; continue; }
+        const f0 = duraOf(it.key);
+        if (c <= left) { left -= c; spent += c; duraFull(it.key); full++; glog('fix', it.key, { d0: f0, d1: duraOf(it.key), m: duraMax(it), cost: Math.round(c), all: 1, ...glCtx() }); continue; } // 272차
         const a = repairAfford(it, left);
-        if (a.n > 0) { left -= a.cost; spent += a.cost; mendBy(it, a.n); part++; }
+        if (a.n > 0) { left -= a.cost; spent += a.cost; mendBy(it, a.n); part++; glog('fix', it.key, { d0: f0, d1: duraOf(it.key), m: duraMax(it), cost: a.cost, all: 1, ...glCtx() }); }
         break;
       }
       if (!spent) { toast(hell ? L.hwNoMoney : L.noMoney); return; }
@@ -13049,7 +13070,9 @@ function repairList(list: Element, hell: boolean, redraw: () => void) {
       if (a.n <= 0) { toast(hell ? L.hwNoMoney : L.noMoney); return; }
       if (hell) hellState().notes -= a.cost; else state.wallet = (state.wallet ?? 0) - a.cost;
       ecoLog('spend', 'repair', a.cost, hell);
+      const f0 = duraOf(it.key);
       mendBy(it, a.n);
+      glog('fix', it.key, { d0: f0, d1: duraOf(it.key), m: duraMax(it), cost: a.cost, ...glCtx() }); // 272차
       save(state); updateHud(); world?.setGear(gear()); renderAmmo();
       toast(have >= cost ? withItem(L.repaired, it.name[lang()]) : withItem(L.repairedSome, it.name[lang()]).replace('{n}', String(a.n)).replace('{p}', priceText(a.cost, hell)), 'good');
       redraw();
@@ -13128,8 +13151,9 @@ function hapList(list: Element, redraw: () => void) {
       const mk = ms2[0];
       bagTake(mk, 1);
       if (!((state.bag?.[mk] ?? 0) > 0)) { delete state.dura?.[mk]; delete state.duraFloor?.[mk]; if (mk !== it.key) delete state.duraLoss?.[mk]; }
-      const left = Math.max(0, (state.duraLoss?.[it.key] ?? 0) - HAP_RESTORE);
+      const hl0 = state.duraLoss?.[it.key] ?? 0, left = Math.max(0, hl0 - HAP_RESTORE);
       if (left > 0) state.duraLoss![it.key] = left; else delete state.duraLoss![it.key];
+      glog('hap', it.key, { l0: hl0, l1: left, mat: mk, ...glCtx() }); // 272차
       sfx.anvil(); world?.ethylaGlow();
       enhBanner(withItem(X.hapDone, it.name[lang()]).replace('{p}', String(duraCapPct(it.key))), 'good');
       save(state); world?.setGear(gear()); renderQuick();
@@ -13323,7 +13347,8 @@ function openEthylaUse() {
         list.classList.add('eth-busy'); // 가루가 내려앉는 동안은 다른 줄을 누르지 못하게 (흐리게)
         bagTake('epure', 1);
         world?.ethylaDust();
-        const ok = Math.random() < Math.min(odds2, ethOdds(next, wpn, acc));
+        const okP = Math.min(odds2, ethOdds(next, wpn, acc)), ok = Math.random() < okP;
+        const g0 = { d0: duraOf(it.key), l0: state.duraLoss?.[it.key] ?? 0, m: duraMax(it) }; let gSh = false; // 272차 장비 기록: 도전 전의 내구 · 줄어든 최대 내구
         // 228차 후속: 오버더스팅(+10)부터는 실패할 때마다 절반의 확률로 최대 내구 1%p — 한계 없이 줄고, 0%가 되면 박살난다 (합련으로 되돌린다)
         const overLost = over && !ok && Math.random() < OVER_LOSS_P;
         if (overLost) (state.duraLoss ??= {})[it.key] = Math.min(DUST_LOSS_CAP, (state.duraLoss?.[it.key] ?? 0) + DUST_LOSS_PT);
@@ -13351,13 +13376,17 @@ function openEthylaUse() {
           const lost = !over && wpn && (it.enh ?? 0) >= 7 && Math.random() < DUST_LOSS_P && (state.duraLoss?.[it.key] ?? 0) < DUST_LOSS_CAP;
           if (lost) (state.duraLoss ??= {})[it.key] = Math.min(DUST_LOSS_CAP, (state.duraLoss?.[it.key] ?? 0) + DUST_LOSS_PT);
           const lossNote = lost ? ' ' + withItem(X174[lang()].dustLoss, it.name[lang()]) : overLost ? ' ' + X228[lang()].overLoss.replace('{p}', String(duraCapPct(it.key))) : '';
-          if ((state.duraLoss?.[it.key] ?? 0) >= DUST_LOSS_CAP) { shatterWeapon(it.key); enhBanner(withItem(X228[lang()].overGone, it.name[lang()]), 'evil'); } // 228차 후속: 최대 내구가 0%까지 줄었다 — 박살
+          if ((state.duraLoss?.[it.key] ?? 0) >= DUST_LOSS_CAP) { shatterWeapon(it.key, 'over'); gSh = true; enhBanner(withItem(X228[lang()].overGone, it.name[lang()]), 'evil'); } // 228차 후속: 최대 내구가 0%까지 줄었다 — 박살
           else {
           const [cutN, cutP] = enhFailRoll(it), fl = enhFloor(it), now = Math.max(fl, duraOf(it.key) - cutN); // 228차 후속: 1~13% 무작위 · 마지막 실패는 1%를 남긴다 (예전엔 0% — 무기는 박살 · 방어구는 부서졌다)
           (state.dura ??= {})[it.key] = now;
           if (now <= fl) enhBanner(withItem(X228[lang()].enhFailLast, it.name[lang()]) + lossNote, 'evil');
           else enhBanner(withItem(X2.enhFailDura, it.name[lang()]).replace('{c}', String(cutP)).replace('{d}', String(dPct(it.key))) + lossNote, 'evil');
           }
+        }
+        { // 272차 장비 기록: 더스팅 한 번 — 몇 강 도전 · 확률 · 결과 · 내구 전후 · 줄어든 최대 내구 전후 · 박살
+          const ak = ok ? `${it.smug ? 'sm:' : ''}${it.base ?? it.key}+${next}` : it.key;
+          glog('enh', it.key, { to: next, p: Math.round(okP * 10000) / 100, ok: ok ? 1 : 0, ...g0, d1: gSh ? 0 : duraOf(ak), l1: gSh ? DUST_LOSS_CAP : state.duraLoss?.[ak] ?? 0, ...(gSh ? { sh: 1 } : {}), ...glCtx() });
         }
         busyNow = false;
         save(state); world?.setGear(gear()); renderQuick();
@@ -17593,7 +17622,7 @@ if (import.meta.env.DEV) (window as unknown as { __m228: unknown }).__m228 = {
   lib: () => openGuild('lib'), libOn: () => libOn(), libFake: (n: string, z = '', f = 0, nm = '', ago = 0) => { libMap.set(`u-${n}`, { id: `id-${n}`, name: n, at: Date.now() - ago, z, f, nm }); guildPanelRedraw?.(); }, libJoin: () => libJoin(), arrows: () => famArrowPool(), fam: () => world?.mercWalker()?.merc ?? null,
   rent: (id: string) => { const r = rentalOf(id); if (r) openShopMenu(r, 'hello'); },
   soul: () => renderSoul(),
-  shatter: (k: string) => { shatterWeapon(k); return { bag: state.bag?.[k] ?? 0, eq: { ...state.equip }, dura: state.dura?.[k] ?? null, wreck: state.bag?.[`wreck:${k}`] ?? 0 }; }, dura: () => ({ ...state.dura }),
+  shatter: (k: string) => { shatterWeapon(k, 'test'); return { bag: state.bag?.[k] ?? 0, eq: { ...state.equip }, dura: state.dura?.[k] ?? null, wreck: state.bag?.[`wreck:${k}`] ?? 0 }; }, dura: () => ({ ...state.dura }),
   needs: () => ({ n: needsState(), fa: state.fedAhead ?? null, th: state.thirst ?? 0, mealT: state.mealT ?? 0 }), use: (k: string) => { (state.bag ??= {})[k] = ((state.bag ?? {})[k] ?? 0) + 1; useReadyAt = 0; return useItem(k); },
 };
 /** 228차 마귀 권속의 화살: 시위에 건 것과 화살통 것을 함께 — 한 대 값(묶음 값 ÷ 묶음 수)이 비싼 것부터 */
