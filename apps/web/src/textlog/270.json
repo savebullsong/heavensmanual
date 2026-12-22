@@ -1,0 +1,456 @@
+{
+ "game": "Heaven's Manual",
+ "round": 270,
+ "made": "2026-12-22T12:04:03.066Z",
+ "counts": {
+  "added": 0,
+  "changed": 27,
+  "removed": 0
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i18n16.ts:more16.offGreet",
+   "kind": "changed",
+   "ko": "구름 끝까지 올라오셨네요. 여기서 아래를 내려다보는 영혼은 많아도, 내려가겠다는 분은 드물어요.",
+   "th": "ขึ้นมาถึงปลายเมฆจนได้นะคะ วิญญาณที่มองลงไปข้างล่างมีมาก แต่คนที่อยากลงไปจริง ๆ นั้นหาได้ยากค่ะ",
+   "en": "You climbed all the way to the edge of the clouds. Many souls come to look down from here. Few ever ask to go down.",
+   "old": {
+    "ko": "구름 끝까지 올라오셨네요. 여기서 아래를 내려다보는 영혼은 많아도, 내려가겠다는 분은 드물어요.",
+    "th": "ขึ้นมาถึงสุดปลายเมฆจนได้ วิญญาณที่มองลงไปข้างล่างมีมาก แต่ที่อยากลงไปนั้นหายาก",
+    "en": "You climbed all the way to the edge of the clouds. Many souls come to look down from here. Few ever ask to go down."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.offStay",
+   "kind": "changed",
+   "ko": "그럼요, 마음껏 둘러보세요. 구름은 어디 가지 않아요.",
+   "th": "แน่นอนค่ะ ดูได้ตามสบายเลย เมฆไม่หนีไปไหนหรอกค่ะ",
+   "en": "Look all you like. The clouds are not going anywhere.",
+   "old": {
+    "ko": "그럼요, 마음껏 둘러보세요. 구름은 어디 가지 않아요.",
+    "th": "ดูให้เต็มตาเถอะ เมฆไม่หนีไปไหน",
+    "en": "Look all you like. The clouds are not going anywhere."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.offPuzzled",
+   "kind": "changed",
+   "ko": "…다시 태어나시겠다고요? (루엔이 등불을 내려놓고 당신을 한참 들여다본다) 미안해요. 여기서 그 말을 들은 게 너무 오랜만이라서요.",
+   "th": "…จะไปเกิดใหม่เหรอคะ? (ลูเอนวางตะเกียงลง แล้วมองคุณอยู่นาน) ขอโทษค่ะ ที่นี่ไม่ได้ยินคำนั้นมานานมากแล้วค่ะ",
+   "en": "…Reborn? (Luen sets down the lantern and studies you for a long moment.) Forgive me. It has been a very long time since anyone said that up here.",
+   "old": {
+    "ko": "…다시 태어나시겠다고요? (루엔이 등불을 내려놓고 당신을 한참 들여다본다) 미안해요. 여기서 그 말을 들은 게 너무 오랜만이라서요.",
+    "th": "…จะเกิดใหม่งั้นหรือ? (ลูเอนวางตะเกียงลง แล้วจ้องมองคุณอยู่นาน) ขอโทษที ไม่ได้ยินคำนี้ที่นี่มานานมากแล้ว",
+    "en": "…Reborn? (Luen sets down the lantern and studies you for a long moment.) Forgive me. It has been a very long time since anyone said that up here."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.offPleas[0][0]",
+   "kind": "changed",
+   "ko": "여기선 배가 고프지 않아요. 빚도 없고, 월세 날도 없고, 문을 두드리는 사람도 없어요. 평생 바라던 것들이 그냥 공기처럼 있는 곳이에요.",
+   "th": "ที่นี่ไม่มีใครหิวค่ะ ไม่มีหนี้ ไม่มีวันจ่ายค่าเช่า ไม่มีใครมาเคาะประตู ทุกอย่างที่เคยปรารถนามาทั้งชีวิตอยู่ตรงนี้เหมือนอากาศเลยค่ะ",
+   "en": "No one is hungry here. No debts, no rent day, no one knocking at the door. Everything you wanted your whole life is simply here, like air.",
+   "old": {
+    "ko": "여기선 배가 고프지 않아요. 빚도 없고, 월세 날도 없고, 문을 두드리는 사람도 없어요. 평생 바라던 것들이 그냥 공기처럼 있는 곳이에요.",
+    "th": "ที่นี่ไม่มีใครหิว ไม่มีหนี้ ไม่มีวันจ่ายค่าเช่า ไม่มีใครมาเคาะประตู ทุกอย่างที่เคยอยากได้มาทั้งชีวิตมีอยู่เหมือนอากาศ",
+    "en": "No one is hungry here. No debts, no rent day, no one knocking at the door. Everything you wanted your whole life simply hangs in the air like light."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.offPleas[0][1]",
+   "kind": "changed",
+   "ko": "아래가 어떤지 잊으셨어요? 일한 값을 떼먹고 등을 떠미는 주인, 길을 막았다고 경적과 욕을 퍼붓는 차들. 그게 아래의 날씨예요.",
+   "th": "ลืมไปแล้วเหรอคะว่าข้างล่างเป็นยังไง? เจ้าของงานที่โกงค่าแรงแล้วผลักไสเราออกมา รถที่บีบแตรด่าทอเพราะหาว่าเราขวางทาง นั่นแหละอากาศของข้างล่างค่ะ",
+   "en": "Have you forgotten what it is like down there? Bosses who keep your wages and shove you out the door. Cars that lean on the horn and curse you for standing in the road. That is the weather below.",
+   "old": {
+    "ko": "아래가 어떤지 잊으셨어요? 일한 값을 떼먹고 등을 떠미는 주인, 길을 막았다고 경적과 욕을 퍼붓는 차들. 그게 아래의 날씨예요.",
+    "th": "ลืมไปแล้วหรือว่าข้างล่างเป็นอย่างไร? นายจ้างที่โกงค่าแรงแล้วไล่ออก รถที่บีบแตรด่าเมื่อเราขวางทาง นั่นคืออากาศของข้างล่าง",
+    "en": "Have you forgotten what it is like down there? Bosses who keep your wages and shove you out the door. Cars that lean on the horn and curse you for standing in the road. That is the weather below."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.offPleas[1][0]",
+   "kind": "changed",
+   "ko": "그리고 이번엔 운이 좋으셨던 거예요. 손이 더러워지지 않았으니 여기 오신 거죠. 다음 생에도 그럴 거라고 누가 장담할 수 있겠어요.",
+   "th": "แล้วครั้งนี้คุณก็แค่โชคดีค่ะ มือไม่เปื้อน ถึงได้มาถึงที่นี่ ใครจะรับประกันได้คะว่าชาติหน้าจะเป็นแบบนี้อีก",
+   "en": "And this time you were lucky. Your hands stayed clean, so you came here. Who can promise the next life will go the same way?",
+   "old": {
+    "ko": "그리고 이번엔 운이 좋으셨던 거예요. 손이 더러워지지 않았으니 여기 오신 거죠. 다음 생에도 그럴 거라고 누가 장담할 수 있겠어요.",
+    "th": "แล้วครั้งนี้ก็แค่โชคดี มือไม่เปื้อนจึงได้มาถึงที่นี่ ใครจะรับประกันว่าชาติหน้าจะเป็นแบบนี้อีก",
+    "en": "And this time you were lucky. Your hands stayed clean, so you came here. Who can promise the next life will go the same way?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.offPleas[1][1]",
+   "kind": "changed",
+   "ko": "내려가시면 기억은 다 두고 가셔야 해요. 쌓은 선업은 따라가지만, 다음 생을 조금 덜 춥게 해 줄 뿐이에요. 그러다 한 번 미끄러지면 그땐 문이 위가 아니라 아래로 열려요.",
+   "th": "ถ้าลงไป คุณต้องทิ้งความทรงจำไว้ทั้งหมดค่ะ บุญที่สะสมไว้จะตามไปด้วยก็จริง แต่แค่ทำให้ชาติหน้าหนาวน้อยลงนิดหน่อยเท่านั้น ถ้าพลาดเพียงครั้งเดียว คราวนั้นประตูจะไม่เปิดขึ้นข้างบน แต่จะเปิดลงข้างล่างค่ะ",
+   "en": "Go down and you leave your memories behind. Your good deeds follow you, but they only make the next life a little less cold. Slip once, and the next door opens downward, not up.",
+   "old": {
+    "ko": "내려가시면 기억은 다 두고 가셔야 해요. 쌓은 선업은 따라가지만, 다음 생을 조금 덜 춥게 해 줄 뿐이에요. 그러다 한 번 미끄러지면 그땐 문이 위가 아니라 아래로 열려요.",
+    "th": "ลงไปแล้วต้องทิ้งความทรงจำไว้ทั้งหมด บุญที่สะสมไว้ตามไปด้วยก็จริง แต่แค่ทำให้ชาติหน้าหนาวน้อยลงหน่อยเท่านั้น พลาดเพียงครั้งเดียว ประตูจะไม่เปิดขึ้นข้างบน แต่จะเปิดลงข้างล่าง",
+    "en": "Go down and you leave your memories behind. Your good deeds follow you, but they only make the next life a little less cold. Slip once, and the next door opens downward, not up."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.offPleas[2][0]",
+   "kind": "changed",
+   "ko": "솔직히 말씀드릴게요. 천국에서 환생하는 건 상이 아니라 강등이에요. 선업으로 신앙과 지원금, 덤 몇 가지는 챙겨 드릴 수 있지만, 이 구름은 데려가실 수 없어요.",
+   "th": "พูดตรง ๆ นะคะ การเกิดใหม่จากสวรรค์ไม่ใช่รางวัล แต่เป็นการลดชั้นค่ะ บุญใช้แลกศรัทธา เงินช่วยเหลือ กับของแถมอีกไม่กี่อย่างได้ แต่เมฆก้อนนี้เอาไปด้วยไม่ได้ค่ะ",
+   "en": "Let me be plain. Rebirth from heaven is not a reward. It is a demotion. Your good deeds can buy some faith, a grant and a few small mercies, but this cloud stays here.",
+   "old": {
+    "ko": "솔직히 말씀드릴게요. 천국에서 환생하는 건 상이 아니라 강등이에요. 선업으로 신앙과 지원금, 덤 몇 가지는 챙겨 드릴 수 있지만, 이 구름은 데려가실 수 없어요.",
+    "th": "พูดตรงๆ เลยนะ การเกิดใหม่จากสวรรค์ไม่ใช่รางวัล แต่คือการถูกลดชั้น บุญแลกเป็นศรัทธา เงินช่วยเหลือ และของติดตัวได้บ้าง แต่เมฆนี้พาไปด้วยไม่ได้",
+    "en": "Let me be plain. Rebirth from heaven is not a reward. It is a demotion. Your good deeds can buy some faith, a grant and a few small mercies, but this cloud stays here."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.offPleas[2][1]",
+   "kind": "changed",
+   "ko": "여기까지 올라오신 걸 스스로 걷어차는 일이에요. 제가 배웅한 영혼들 가운데 그걸 후회하지 않은 분은… 글쎄요, 떠오르지 않네요.",
+   "th": "มันเหมือนเตะสิ่งที่คุณอุตส่าห์ขึ้นมาถึงทิ้งไปเองค่ะ ในบรรดาวิญญาณที่ฉันเคยส่งลงไป คนที่ไม่เสียใจเรื่องนั้นเลย… อืม นึกไม่ออกสักคนค่ะ",
+   "en": "You would be kicking away the very thing you climbed here to reach. Of all the souls I have seen off through that door, the ones who never regretted it… I cannot think of one.",
+   "old": {
+    "ko": "여기까지 올라오신 걸 스스로 걷어차는 일이에요. 제가 배웅한 영혼들 가운데 그걸 후회하지 않은 분은… 글쎄요, 떠오르지 않네요.",
+    "th": "มันคือการเตะทิ้งสิ่งที่ปีนขึ้นมาถึงด้วยตัวเอง ในบรรดาวิญญาณที่ข้าส่งลงไป คนที่ไม่เสียใจเลย… นึกไม่ออกสักคน",
+    "en": "You would be kicking away the very thing you climbed here to reach. Of all the souls I have seen off through that door, the ones who never regretted it… I cannot think of one."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.offRelief",
+   "kind": "changed",
+   "ko": "(루엔의 어깨가 풀린다) 잘 생각하셨어요. 천천히 계시다 가세요. 아니, 가지 마세요.",
+   "th": "(ไหล่ของลูเอนคลายลง) คิดดีแล้วค่ะ ค่อย ๆ อยู่ไปก่อนนะคะ ไม่สิ อย่าไปเลยค่ะ",
+   "en": "(Luen's shoulders ease.) Good. Take your time before you go. No. Do not go at all.",
+   "old": {
+    "ko": "(루엔의 어깨가 풀린다) 잘 생각하셨어요. 천천히 계시다 가세요. 아니, 가지 마세요.",
+    "th": "(ไหล่ของลูเอนผ่อนลง) คิดได้ดีแล้ว อยู่ไปช้าๆ เถอะ ไม่สิ อย่าไปเลย",
+    "en": "(Luen's shoulders ease.) Good. Take your time before you go. No. Do not go at all."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.offLast",
+   "kind": "changed",
+   "ko": "마지막으로 여쭐게요. 정말로, 이 구름을 두고 내려가시겠어요?",
+   "th": "ขอถามเป็นครั้งสุดท้ายนะคะ จะทิ้งเมฆเหล่านี้แล้วลงไปจริง ๆ เหรอคะ",
+   "en": "I will ask one last time. Will you truly leave these clouds and go down?",
+   "old": {
+    "ko": "마지막으로 여쭐게요. 정말로, 이 구름을 두고 내려가시겠어요?",
+    "th": "ขอถามเป็นครั้งสุดท้าย จะทิ้งเมฆเหล่านี้แล้วลงไปจริงๆ หรือ?",
+    "en": "I will ask one last time. Will you truly leave these clouds and go down?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.offSigh",
+   "kind": "changed",
+   "ko": "(긴 한숨) …어리석은 선택이에요. 그래도 당신의 것이니 제가 막을 수는 없지요. 문을 열어 드릴게요. 다음에 올라오실 땐 이 길을 기억해 주세요.",
+   "th": "(ถอนหายใจยาว) …เป็นทางเลือกที่โง่เขลาค่ะ แต่เป็นทางเลือกของคุณ ฉันจึงห้ามไม่ได้ค่ะ ฉันจะเปิดประตูให้ค่ะ ครั้งหน้าที่ขึ้นมา ช่วยจำทางนี้ไว้ด้วยนะคะ",
+   "en": "(A long sigh.) …A foolish choice. But it is yours, and I cannot forbid it. I will open the door. When you climb back up, remember the way.",
+   "old": {
+    "ko": "(긴 한숨) …어리석은 선택이에요. 그래도 당신의 것이니 제가 막을 수는 없지요. 문을 열어 드릴게요. 다음에 올라오실 땐 이 길을 기억해 주세요.",
+    "th": "(ถอนหายใจยาว) …เป็นทางเลือกที่โง่เขลา แต่มันเป็นของเจ้า ข้าห้ามไม่ได้ ข้าจะเปิดประตูให้ ครั้งหน้าที่ขึ้นมา จงจำทางนี้ไว้",
+    "en": "(A long sigh.) …A foolish choice. But it is yours, and I cannot forbid it. I will open the door. When you climb back up, remember the way."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.lobbyNoCity",
+   "kind": "changed",
+   "ko": "악업 100%. 어디서 태어날지는 정해 드릴 수 없습니다.",
+   "th": "ความชั่ว 100% กำหนดที่เกิดให้ไม่ได้ครับ",
+   "en": "Evil 100%. I cannot choose where you are born.",
+   "old": {
+    "ko": "악업 100%. 어디서 태어날지는 정해 드릴 수 없습니다.",
+    "th": "ความชั่ว 100% เลือกที่เกิดไม่ได้",
+    "en": "Evil 100%. I can't let you choose where you're born."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.lobbyLater",
+   "kind": "changed",
+   "ko": "창구는 닫지 않습니다. 줄은 다시 서셔야겠지만요.",
+   "th": "ช่องนี้ไม่ปิดครับ แต่คุณต้องไปต่อคิวใหม่",
+   "en": "The window does not close. You will have to queue again, though.",
+   "old": {
+    "ko": "창구는 닫지 않습니다. 줄은 다시 서셔야겠지만요.",
+    "th": "ช่องไม่ปิดหรอก แต่ต้องต่อคิวใหม่นะ",
+    "en": "The window doesn't close. You'll have to queue again, though."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.phoneReturnHell",
+   "kind": "changed",
+   "ko": "휴대폰은 두고 가십시오. 여기 물건은 위로 가져가실 수 없습니다. 규정입니다.",
+   "th": "กรุณาวางโทรศัพท์ไว้ครับ ของจากที่นี่นำขึ้นไปข้างบนไม่ได้ ตามระเบียบครับ",
+   "en": "Leave the phone behind. Items from here cannot be taken upward. Regulations.",
+   "old": {
+    "ko": "휴대폰은 두고 가십시오. 여기 물건은 위로 가져가실 수 없습니다. 규정입니다.",
+    "th": "ส่งโทรศัพท์มา ของจากข้างล่างเอาขึ้นไปไม่ได้ กฎว่าไว้",
+    "en": "Hand over the phone. Nothing from down here goes up. Rules."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.begLines[0]",
+   "kind": "changed",
+   "ko": "…징벌국에서 서류가 올라왔더라고요.",
+   "th": "…เอกสารจากสำนักลงทัณฑ์ส่งขึ้นมาแล้วค่ะ",
+   "en": "…The papers came up from the Punishment Bureau.",
+   "old": {
+    "ko": "…징벌국에서 서류가 올라왔더라고요.",
+    "th": "…เอกสารจากสำนักลงทัณฑ์มาถึงแล้ว",
+    "en": "…The papers came up from Punishment."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.begLines[1]",
+   "kind": "changed",
+   "ko": "무릎 꿇지 마세요. 천국 바닥은 차가워요.",
+   "th": "อย่าคุกเข่าเลยค่ะ พื้นสวรรค์เย็นนะคะ",
+   "en": "Get off your knees. Heaven floors are cold.",
+   "old": {
+    "ko": "무릎 꿇지 마세요. 천국 바닥은 차가워요.",
+    "th": "ลุกขึ้นเถอะ พื้นสวรรค์มันเย็น",
+    "en": "Get off your knees. Heaven floors are cold."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.begLines[2]",
+   "kind": "changed",
+   "ko": "한 번 더 남게 해 드릴게요. 다만, 다음에 또 손을 올리시면 그땐 저도 못 막아요.",
+   "th": "ฉันจะให้คุณอยู่ต่ออีกครั้งนะคะ แต่ถ้ายกมืออีก ครั้งนั้นฉันก็ช่วยไม่ได้แล้วค่ะ",
+   "en": "I will let you stay once more. But raise your hand again and even I cannot stop what comes.",
+   "old": {
+    "ko": "한 번 더 남게 해 드릴게요. 다만, 다음에 또 손을 올리시면 그땐 저도 못 막아요.",
+    "th": "จะให้อยู่ต่ออีกครั้ง แต่ถ้ายกมืออีก ครั้งนั้นฉันก็ช่วยไม่ได้",
+    "en": "I will let you stay once more. But raise your hand again and even I cannot stop what comes."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.luen.random",
+   "kind": "changed",
+   "ko": "특성은 주사위에 맡길게요. 무엇을 하며 살지는 태어나서 알게 될 거예요. 그것도 나쁘지 않아요.",
+   "th": "คุณสมบัติจะให้ลูกเต๋าตัดสินนะคะ ส่วนจะใช้ชีวิตทำอะไร คงได้รู้หลังเกิดค่ะ แบบนั้นก็ไม่เลวนะคะ",
+   "en": "We’ll leave your trait to the dice. You’ll find out what you do once you’re born. That isn’t so bad.",
+   "old": {
+    "ko": "특성은 주사위에 맡길게요. 무엇을 하며 살지는 태어나서 알게 될 거예요. 그것도 나쁘지 않아요.",
+    "th": "คุณสมบัติให้ลูกเต๋าตัดสินนะคะ จะได้ทำอะไรก็รู้ตอนเกิด แบบนั้นก็ไม่เลวค่ะ",
+    "en": "We’ll leave your trait to the dice. You’ll find out what you do once you’re born. That isn’t so bad."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.luen.stats",
+   "kind": "changed",
+   "ko": "천국에서 내려가는 몸은 조금 더 단단하게 빚어요. 힘 · 민첩 · 생명력은 모두 6 이상, 타고난 체력은 950 이상이에요.",
+   "th": "ร่างที่ลงไปจากสวรรค์จะปั้นให้แข็งแรงกว่าหน่อยค่ะ แรง ว่องไว พลังชีวิต ไม่ต่ำกว่า 6 ทุกอย่าง HP แต่กำเนิดไม่ต่ำกว่า 950 ค่ะ",
+   "en": "A body sent down from heaven is shaped a little sturdier: strength, agility and vitality all 6 or more, innate life 950 or more.",
+   "old": {
+    "ko": "천국에서 내려가는 몸은 조금 더 단단하게 빚어요. 힘 · 민첩 · 생명력은 모두 6 이상, 타고난 체력은 950 이상이에요.",
+    "th": "ร่างที่ลงไปจากสวรรค์จะปั้นให้แข็งแรงกว่าหน่อยค่ะ พลัง ความคล่อง พลังชีวิต ไม่ต่ำกว่า 6 ทุกอย่าง พลังชีวิตแต่กำเนิดไม่ต่ำกว่า 950",
+    "en": "A body sent down from heaven is shaped a little sturdier: strength, agility and vitality all 6 or more, innate life 950 or more."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.pashar.cityFixed",
+   "kind": "changed",
+   "ko": "악업이 무거워 출생지 선택권이 없습니다. {city}(으)로 배정됐습니다. 이의 신청은 받지 않습니다.",
+   "th": "กรรมหนัก จึงไม่มีสิทธิ์เลือกสถานที่เกิดครับ ถูกจัดสรรให้ไปที่ {city} ไม่รับคำร้องคัดค้านครับ",
+   "en": "Your karma forfeits the right to choose. Assigned to {city}. Appeals are not accepted.",
+   "old": {
+    "ko": "악업이 무거워 출생지 선택권이 없습니다. {city}(으)로 배정됐습니다. 이의 신청은 받지 않습니다.",
+    "th": "กรรมหนัก ไม่มีสิทธิ์เลือกสถานที่เกิด จัดให้ไปที่ {city} ไม่รับคำร้องคัดค้านครับ",
+    "en": "Your karma forfeits the right to choose. Assigned to {city}. Appeals are not accepted."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.grandpa.stats",
+   "kind": "changed",
+   "ko": "위에서 내려가는 몸은 좀 튼튼하게 빚어 줘. 힘 · 민첩 · 생명력 다 6 넘게, 체력은 950 넘게. 원래 그래.",
+   "th": "ร่างที่ลงจากข้างบนเขาปั้นให้แข็งหน่อย แรง ว่องไว พลังชีวิต เกิน 6 หมด HP เกิน 950 มันเป็นแบบนี้อยู่แล้ว",
+   "en": "Bodies sent down from up here come out sturdy. Strength, agility, vitality all over 6, life over 950. That’s just how it is.",
+   "old": {
+    "ko": "위에서 내려가는 몸은 좀 튼튼하게 빚어 줘. 힘 · 민첩 · 생명력 다 6 넘게, 체력은 950 넘게. 원래 그래.",
+    "th": "ร่างที่ลงจากข้างบนเขาปั้นให้แข็งหน่อย พลัง ความคล่อง พลังชีวิต เกิน 6 หมด พลังชีวิตเกิน 950 มันเป็นแบบนี้อยู่แล้ว",
+    "en": "Bodies sent down from up here come out sturdy. Strength, agility, vitality all over 6, life over 950. That’s just how it is."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.bulda.chosen",
+   "kind": "changed",
+   "ko": "다음 생의 재주 — {t}. 그물에 걸린 대로 가져가라.",
+   "th": "พรสวรรค์ชาติหน้า — {t} ได้อะไรจากอวน ก็เอาไปตามนั้น",
+   "en": "Your next gift — {t}. Take it as the net brought it up.",
+   "old": {
+    "ko": "다음 생의 재주 — {t}. 그물에 걸린 대로 가져가라.",
+    "th": "ฝีมือชาติหน้า — {t} อวนติดอะไรมาก็เอาไปอย่างนั้น",
+    "en": "Your next gift — {t}. Take it as the net brought it up."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.bulda.random",
+   "kind": "changed",
+   "ko": "재주는 그물에 걸리는 대로다. 무엇이 걸릴지는 건져 봐야 안다.",
+   "th": "พรสวรรค์ขึ้นอยู่กับสิ่งที่ติดอวนมา จะติดอะไร ต้องลากขึ้นมาก่อนถึงจะรู้",
+   "en": "Your gift is whatever the net catches. You only know when you haul it in.",
+   "old": {
+    "ko": "재주는 그물에 걸리는 대로다. 무엇이 걸릴지는 건져 봐야 안다.",
+    "th": "ฝีมือแล้วแต่อวนจะติด ติดอะไรต้องลากขึ้นมาถึงจะรู้",
+    "en": "Your gift is whatever the net catches. You only know when you haul it in."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.yw.stats",
+   "kind": "changed",
+   "ko": "천국에서 내려가는 몸은 튼튼하게 빚어 줘요. 힘 · 민첩 · 생명력 모두 6 이상, 체력은 950 이상이에요!",
+   "th": "ร่างที่ลงไปจากสวรรค์ปั้นให้แข็งแรงค่ะ แรง ว่องไว พลังชีวิต ไม่ต่ำกว่า 6 ทุกอย่าง HP ไม่ต่ำกว่า 950!",
+   "en": "Bodies sent down from heaven are made sturdy! Strength, agility and vitality all 6 or more, life 950 or more!",
+   "old": {
+    "ko": "천국에서 내려가는 몸은 튼튼하게 빚어 줘요. 힘 · 민첩 · 생명력 모두 6 이상, 체력은 950 이상이에요!",
+    "th": "ร่างที่ลงไปจากสวรรค์ปั้นให้แข็งแรงค่ะ พลัง ความคล่อง พลังชีวิต ไม่ต่ำกว่า 6 พลังชีวิตไม่ต่ำกว่า 950!",
+    "en": "Bodies sent down from heaven are made sturdy! Strength, agility and vitality all 6 or more, life 950 or more!"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.hwanghon.look",
+   "kind": "changed",
+   "ko": "몸을 골라요. 반은 운이고 반은 당신 몫이에요. …어차피 다 늦었지만.",
+   "th": "เลือกร่างเถอะค่ะ ครึ่งหนึ่งเป็นโชค ครึ่งหนึ่งเป็นส่วนของคุณ …ถึงยังไงก็สายไปหมดแล้วค่ะ",
+   "en": "Choose a body. Half luck, half yours. …It’s all too late anyway.",
+   "old": {
+    "ko": "몸을 골라요. 반은 운이고 반은 당신 몫이에요. …어차피 다 늦었지만.",
+    "th": "เลือกร่างเถอะค่ะ ครึ่งหนึ่งเป็นโชค ครึ่งหนึ่งเป็นของคุณ …ยังไงก็สายไปหมดแล้วล่ะ",
+    "en": "Choose a body. Half luck, half yours. …It’s all too late anyway."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.hwanghon.random",
+   "kind": "changed",
+   "ko": "특성은 주사위가 정해요. 뭐가 나와도… 살다 보면 익숙해져요.",
+   "th": "คุณสมบัติให้ลูกเต๋าตัดสินค่ะ ออกอะไรมา… เดี๋ยวอยู่ไปก็ชินค่ะ",
+   "en": "The dice decide your trait. Whatever comes… you get used to it, living.",
+   "old": {
+    "ko": "특성은 주사위가 정해요. 뭐가 나와도… 살다 보면 익숙해져요.",
+    "th": "คุณสมบัติให้ลูกเต๋าตัดสินค่ะ ออกอะไรมา… อยู่ไปเดี๋ยวก็ชิน",
+    "en": "The dice decide your trait. Whatever comes… you get used to it, living."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": []
+}
