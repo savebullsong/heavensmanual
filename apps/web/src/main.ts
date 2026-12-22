@@ -33,6 +33,7 @@ import { bodyLoadCap, rollBodyStats, faithOf, faithCum, FAITH_MAX, FAITH_PRAY, F
 import { X236, BL_LIST_P, BL_LIST_ON_SEC, BL_LIST_STALE_MS, BL_LIST_EVERY_MS, BL_LIST_RETRY_MS, BL_IGN_DUES, BL_DUES_MUL, BL_DUES_ON_SEC, BL_DUES_TAKE, BL_DUES_BEAT, BL_DUES_BACK_SEC, BL_DUES_SLAP, BL_AB_X, BL_AB_BASE, BL_NUM } from './ledger236.ts'; // 236차 일감 목록 · 회비 · 수금원
 import { X232 } from './i232.ts'; // 232차 가방 나누기
 import { X261 } from './i261.ts'; // 261차 일기장 한 줄 · 잠의 옅은 한 줄 · 나눈 묶음
+import { X262 } from './i262.ts'; // 262차 비명 · 우리 · 거래 · 반지
 import { X233, type FaithKind } from './i233.ts'; // 233차 이름의 핏빛 · 봉사
 import { X234, BL_CARGO_MUL, BL_RECV_SHOP, BL_SHOP_BETRAY, BL_SCARE_P, BL_SCARE_PAY, BL_WARN_PAY, BL_BUY_COST, BL_OWN_COST, BL_ALLY_P, BL_ALLY_GAP_MIN, type JusCity } from './i234.ts'; // 234차 속죄 · 정의 · 장부회의 선택
 import { BL_HIT_P, BL_HIT_MUL, BL_COURIER_AMB, BL_RANK_MUL } from './ledger231.ts'; // 235차 표적 등급 · 운반 매복 · 계급 배수
@@ -281,6 +282,16 @@ if (!state.g218) {
 }
 migrateDura();
 migrateHlost();
+fixWorn();
+/** 262차: 가방에 하나뿐인 물건이 두 칸에 끼워져 있으면(같은 반지를 두 반지 칸에) 넘치는 칸을 비운다 — 반지가 둘로 보이고 힘도 두 번 셈하던 것 */
+function fixWorn() {
+  const eq = state.equip; if (!eq) return;
+  const order: Slot[] = ['ring2', 'ring', 'ear', 'neck', 'offhand', 'back', 'hands', 'feet', 'shins', 'legs', 'body', 'top', 'head', 'weapon'];
+  for (const k of new Set(Object.values(eq).filter((v): v is string => !!v))) {
+    let over = Object.values(eq).filter((v) => v === k).length - Math.max(0, state.bag?.[k] ?? 0);
+    for (const sl of order) { if (over <= 0) break; if (eq[sl] === k) { delete eq[sl]; over--; } }
+  }
+}
 // 44차: 지금까지 쌓인 베스크의 빚을 한 번 지운다 (갚기가 너무 힘들었다) — 미납귀도 돌아간다
 if (!state.debtReset44) { if ((state.debt ?? 0) > 0) setTimeout(() => toast(t().debtWiped, 'good'), 2500); state.debt = 0; delete state.loans; state.debtReset44 = true; }
 save(state);
@@ -935,164 +946,214 @@ const takeFee = (it: ItemDef, n: number, lost: number) => { const a = Math.min(n
 const stashTotal = (sel: { it: ItemDef; n: number; lost?: number }[], hell: boolean) => Math.max(1, Math.round(sel.reduce((a, x) => a + takeFee(x.it, x.n, x.lost ?? 0), 0)));
 /** 가게 안 우리 그림에 맡긴 물건 몇 개를 보인다 */
 function refreshCage() {
-  const v = state.vault?.[cageW()];
   const icons: HTMLCanvasElement[] = [];
-  if (v) for (const [k, n] of Object.entries(v.bag)) if (n > 0 && stashItem(k)) icons.push(iconFor(stashItem(k)));
-  if (v?.ammo) icons.push(iconFor(itemByKey('ammo')));
+  for (const w of [cageW(), cageW() === 'hell' ? 'real' : 'hell'] as const) { // 262차: 한 우리 — 지금 세계의 것부터
+    const v = state.vault?.[w];
+    if (v) for (const [k, n] of Object.entries(v.bag)) if (n > 0 && stashItem(k)) icons.push(iconFor(stashItem(k)));
+    if (v?.ammo) icons.push(iconFor(itemByKey('ammo')));
+  }
   shop.setCage(icons);
 }
-/** 우리 창: 꺼내기(수수료) · 맡기기(공짜). 맡기는 것은 무엇이든 — 끼고 있는 하나뿐인 장비만 빼고 */
-/** 34차 보관 우리 칸: 물건 종류 하나가 한 칸 (탄약 주머니도 한 칸). 처음 6칸, 돈을 내고 2칸씩 늘린다 (최대 30칸). 죽어서 봉인된 물건은 칸을 넘어도 들어간다 */
-const CAGE_BASE = 6, CAGE_STEP = 2, CAGE_MAX = 100; // 123차: 30 → 100칸
-function cageCap(w: 'real' | 'hell') { return Math.min(CAGE_MAX, CAGE_BASE + (state.cageExtra?.[w] ?? 0)); }
-function cageUsed(w: 'real' | 'hell') { const v = state.vault?.[w]; return v ? Object.entries(v.bag).filter(([k, n]) => n > 0 && !!stashItem(k)).length + (v.ammo > 0 ? 1 : 0) : 0; } // 105차: 없어진 물건의 옛 이름은 보이지 않으니 칸도 차지하지 않는다
-function cageExpandCost(w: 'real' | 'hell') { const k = (state.cageExtra?.[w] ?? 0) / CAGE_STEP + 1; return w === 'hell' ? 60 * k : 5000 * k; }
-function openCage() {
+/**
+ * 262차 보관 우리 개편 — 현실 · 지옥의 물건을 한 우리에 함께 맡긴다 (칸도 하나로).
+ *   탭: 맡기기 · 꺼내기 · 확장. 꺼내기는 지금 세계의 물건이 위, 다른 세계의 물건은 아래에 어둡게 (누르면 '이 세상의 물건이 아니다' · '지옥의 물건이 아니다').
+ *   칸: 처음 20칸 · 한 칸씩 늘린다 · 21번째 칸 $50(5,000노전)에서 100번째 칸 $10,000(1,000,000노전)까지 점점 비싸게.
+ *   담는 자리는 예전처럼 물건의 세계마다(vault.real · vault.hell) — 다른 곳(죽어서 봉인 · 임대 갤러리 · 판매 권속)이 넣는 길은 그대로 두고, 창을 열 때 제자리로 옮겨 맞춘다
+ */
+const CAGE_BASE = 6, CAGE_START = 20, CAGE_MAX = 100; // CAGE_BASE: 예전 한 세계의 처음 칸 (옮겨 셈할 때만)
+const sig2 = (x: number) => { if (x <= 0) return 0; const e = Math.pow(10, Math.floor(Math.log10(x)) - 1); return Math.round(x / e) * e; };
+/** 우리 칸 수 — 예전엔 세계마다 따로(6칸 + 늘린 칸) · 처음 열 때 둘을 합쳐 옮긴다 (산 칸은 그대로 · 처음 20칸) */
+function cageCap(): number {
+  if (state.cage262 === undefined) {
+    const r = Math.min(CAGE_MAX, CAGE_BASE + (state.cageExtra?.real ?? 0)), h = Math.min(CAGE_MAX, CAGE_BASE + (state.cageExtra?.hell ?? 0));
+    state.cage262 = Math.min(CAGE_MAX, Math.max(CAGE_START, r + h - CAGE_BASE));
+  }
+  return state.cage262;
+}
+/** 쓴 칸: 맡긴 물건 종류마다 한 칸 (두 자리에 나뉘어 있어도 한 칸) · 예전 탄약 주머니도 한 칸 */
+function cageUsed() {
+  const ks = new Set<string>(); let ammo = 0;
+  for (const w of ['real', 'hell'] as const) { const v = state.vault?.[w]; if (!v) continue; for (const [k, n] of Object.entries(v.bag)) if (n > 0 && stashItem(k)) ks.add(k); if (v.ammo > 0) ammo = 1; }
+  return ks.size + ammo;
+}
+/** n번째 칸의 값 (21~100) — 현실은 달러로 정한 값을 바트로 · 지옥은 노전 */
+function cageSlotCost(n: number, hell: boolean) {
+  const t = Math.max(0, Math.min(1, (n - CAGE_START - 1) / (CAGE_MAX - CAGE_START - 1)));
+  return hell ? sig2(5_000 * Math.pow(200, t)) : sig2(50 * Math.pow(200, t)) / USD_RATE;
+}
+/** 맡긴 물건이 들어갈 자리 (그 물건의 세계) */
+function cageHome(k: string): 'real' | 'hell' { const it = stashItem(k); return it?.hell && !it.smug ? 'hell' : 'real'; }
+/** 지금 여기서 꺼낼 수 있나 — 지옥에선 지옥의 물건 · 그 밖에선 지옥 것이 아닌 물건 (밀수품은 어디서나) */
+function cageCanTake(it: ItemDef) { return !!it.smug || (inHell() ? !!it.hell : !it.hell); }
+/** 다른 자리에 들어가 있는 물건을 제자리로 (잃은 표시는 현실 자리로만 따라간다) */
+function cageNormalize() {
+  const V = state.vault; if (!V) return;
+  for (const w of ['real', 'hell'] as const) {
+    const v = V[w]; if (!v) continue;
+    for (const [k, n] of Object.entries(v.bag)) {
+      if (!(n > 0) || !stashItem(k)) continue;
+      const home = cageHome(k); if (home === w) continue;
+      const d = (V[home] ??= { bag: {}, ammo: 0 });
+      d.bag[k] = (d.bag[k] ?? 0) + n; delete v.bag[k];
+      const ln = v.lost?.[k]; if (ln) { if (home === 'real') (d.lost ??= {})[k] = (d.lost[k] ?? 0) + ln; delete v.lost![k]; }
+    }
+  }
+}
+function openCage(tab0?: 'store' | 'take' | 'grow') {
   closeMenus();
   document.querySelector('.store-panel')?.remove();
-  const L = t();
-  const hell = inHell(), w = cageW();
+  const L = t(), X = X262[lang()];
+  const hell = inHell();
+  cageNormalize();
   shop.lock(true);
   const el = document.createElement('div');
   el.className = 'store-panel shop-menu cage-panel';
-  el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><p class="store-line"></p><div class="menu-tabs store-tabs"></div><div class="menu-list"></div>`;
+  el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><div class="menu-tabs store-tabs"></div><div class="menu-list"></div>`; // 262차: 지옥의 '맡기는 건 공짜' 줄은 걷었다
   el.querySelector('.menu-head b')!.textContent = L.cageName;
-  el.querySelector('.store-line')!.textContent = hell ? L.cageLineHell : L.cageLine;
   const close = () => { el.remove(); if (!busy) shop.lock(false); };
   (el.querySelector('.menu-close') as HTMLButtonElement).onclick = close;
   const list = el.querySelector('.menu-list')!;
   const tabs = el.querySelector('.store-tabs')!;
-  // 30차: 탭 셋 — 맡기기 / 현실 우리 / 지옥 우리. 현실 물건은 현실 우주새에서만, 지옥 물건은 유황새에서만 꺼낸다 (다른 쪽은 보기만)
-  let mode: 'store' | 'real' | 'hell' = vaultOf(w) || (w === 'hell' && hlostCount() > 0) ? w : 'store'; // 250차: 황혼이 거둬 둔 것만 있어도 지옥 우리 탭부터
-  const bStore = document.createElement('button'), bReal = document.createElement('button'), bHell = document.createElement('button');
-  bStore.textContent = L.cageStoreTab; bReal.textContent = L.cageRealTab; bHell.textContent = L.cageHellTab;
-  bStore.onclick = () => { mode = 'store'; draw(); }; bReal.onclick = () => { mode = 'real'; draw(); }; bHell.onclick = () => { mode = 'hell'; draw(); };
-  tabs.append(bStore, bReal, bHell);
+  const anyStored = () => cageUsed() > 0 || (hell && hlostCount() > 0);
+  let mode: 'store' | 'take' | 'grow' = tab0 ?? (anyStored() ? 'take' : 'store');
+  const bStore = document.createElement('button'), bTake = document.createElement('button'), bGrow = document.createElement('button');
+  bStore.textContent = L.cageStoreTab; bTake.textContent = X.cageTakeTab; bGrow.textContent = X.cageGrowTab;
+  bStore.onclick = () => { mode = 'store'; draw(); }; bTake.onclick = () => { mode = 'take'; draw(); }; bGrow.onclick = () => { mode = 'grow'; draw(); };
+  tabs.append(bStore, bTake, bGrow);
   const empty = (txt: string) => { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = txt; list.appendChild(p); };
+  const slotsHead = () => { const used = cageUsed(), cap = cageCap(); const head = document.createElement('div'); head.className = 'cage-slots'; const sp = document.createElement('span'); sp.textContent = L.cageSlots.replace('{u}', String(used)).replace('{m}', String(cap)); if (used >= cap) sp.className = 'full'; head.appendChild(sp); return head; };
+  const put = (k: string, n: number) => { state.vault ??= {}; const v = (state.vault[cageHome(k)] ??= { bag: {}, ammo: 0 }); v.bag[k] = (v.bag[k] ?? 0) + n; };
+  const has = (k: string) => (state.vault?.real?.bag[k] ?? 0) + (state.vault?.hell?.bag[k] ?? 0) > 0;
   const draw = () => {
     list.innerHTML = '';
-    bStore.classList.toggle('on', mode === 'store'); bReal.classList.toggle('on', mode === 'real'); bHell.classList.toggle('on', mode === 'hell');
-    if (mode === 'store') {
-      // 34차: 칸 수와 늘리기
-      {
-        const used = cageUsed(w), cap = cageCap(w), cost = cageExpandCost(w);
-        const head = document.createElement('div'); head.className = 'cage-slots';
-        const sp = document.createElement('span'); sp.textContent = L.cageSlots.replace('{u}', String(used)).replace('{m}', String(cap)); if (used >= cap) sp.className = 'full';
-        const bx = document.createElement('button');
-        bx.textContent = cap >= CAGE_MAX ? L.cageMaxed : L.cageExpand.replace('{n}', String(CAGE_STEP)).replace('{p}', priceText(cost, hell));
-        bx.disabled = cap >= CAGE_MAX;
-        bx.onclick = async () => {
-          if (!(await confirmBox(L.cageExpandAsk.replace('{n}', String(CAGE_STEP)).replace('{p}', priceText(cost, hell)), L.cageExpandGo))) return;
+    bStore.classList.toggle('on', mode === 'store'); bTake.classList.toggle('on', mode === 'take'); bGrow.classList.toggle('on', mode === 'grow');
+    if (mode === 'grow') { // ── 확장: 한 칸씩 · 뒤로 갈수록 비싸다
+      const cap = cageCap(), next = cap + 1;
+      list.appendChild(slotsHead());
+      const box = document.createElement('div'); box.className = 'cage-grow';
+      if (cap >= CAGE_MAX) { const p = document.createElement('p'); p.className = 'cage-note'; p.textContent = L.cageMaxed; box.appendChild(p); }
+      else {
+        const cost = cageSlotCost(next, hell);
+        const p = document.createElement('p'); p.className = 'cg-next'; p.textContent = X.cageGrowNext.replace('{n}', String(next)).replace('{p}', priceText(cost, hell)); box.appendChild(p);
+        const b = document.createElement('button'); b.className = 'primary'; b.textContent = X.cageGrowBtn;
+        b.onclick = async () => {
+          if (!(await confirmBox(X.cageGrowAsk.replace('{n}', String(next)).replace('{p}', priceText(cost, hell)), X.cageGrowBtn))) return;
+          if (cageCap() !== cap) { draw(); return; }
           const have = hell ? hellState().notes : state.wallet ?? 0;
           if (have < cost) { toast(hell ? L.hwNoMoney : L.noMoney); return; }
           if (hell) hellState().notes -= cost; else state.wallet = (state.wallet ?? 0) - cost;
           ecoLog('spend', 'cage', cost, hell);
           shopSpend(cost, hell);
-          state.cageExtra = { ...(state.cageExtra ?? {}), [w]: (state.cageExtra?.[w] ?? 0) + CAGE_STEP };
+          state.cage262 = next;
           save(state); renderHud();
-          toast(L.cageExpanded.replace('{m}', String(cageCap(w))), 'good');
+          toast(L.cageExpanded.replace('{m}', String(next)), 'good');
           draw();
         };
-        head.append(sp, bx);
-        list.appendChild(head);
+        box.appendChild(b);
+        const top = document.createElement('p'); top.className = 'cage-note'; top.textContent = X.cageGrowTop.replace('{p}', priceText(cageSlotCost(CAGE_MAX, hell), hell)); box.appendChild(top);
       }
+      list.appendChild(box);
+      return;
+    }
+    if (mode === 'store') {
+      list.appendChild(slotsHead());
       const bag = state.bag ?? {};
-      // 105차: 끼고 있는 수만큼 뺀다 (같은 반지를 두 칸에 끼면 둘 다 — 예전엔 하나만 빼서 낀 반지가 맡겨졌다)
-      const mine = Object.keys(bag).filter((k) => bag[k] - wornN(k) - lockedStack(k) > 0 && !isLocked(k)).map(itemByKey).filter(Boolean); // 234차: 잠근 물건은 빼고 · 249차 잠근 개수도
-      // 104차: 화살 · 총탄도 맡긴다 (가방 밖 화살통 · 탄창에 있어 맡기기 목록에 없던 것) — 묶음째 (화살 10대 · 탄약 한 상자)
+      // 105차: 끼고 있는 수만큼 뺀다 · 234차: 잠근 물건은 빼고 · 249차 잠근 개수도
+      const mine = Object.keys(bag).filter((k) => bag[k] - wornN(k) - lockedStack(k) > 0 && !isLocked(k)).map(itemByKey).filter(Boolean);
+      // 104차: 화살 · 총탄도 묶음째 (화살 10대 · 탄약 한 상자)
       const ammoRows = ammoKinds().filter((it) => !isLocked(it.key) && Math.floor(ammoHave(it) / ammoSellLot(it)) > 0);
       if (!mine.length && !ammoRows.length) { empty(L.cageNothingBag); return; }
+      const full = () => cageUsed() >= cageCap();
       for (const it of ammoRows) {
         const lot = ammoSellLot(it), li = ammoLotItem(it.key), sk = `ammo:${it.key}`;
-        const row = itemRow(li, qtyTag(li, Math.floor(ammoHave(it) / lot)), async () => {
+        list.appendChild(itemRow(li, qtyTag(li, Math.floor(ammoHave(it) / lot)), async () => {
           const room = Math.floor(ammoHave(it) / lot);
-          if (!((state.vault?.[w]?.bag[sk] ?? 0) > 0) && cageUsed(w) >= cageCap(w)) { toast(L.cageFull, 'evil'); return; }
+          if (!has(sk) && full()) { toast(L.cageFull, 'evil'); return; }
           const n = room > 1 ? await askQty(li, 0, room, 'store') : 1;
           if (n <= 0 || Math.floor(ammoHave(it) / lot) < n) return;
-          ammoTake(it, n * lot); ammoGear();
-          state.vault ??= {};
-          const v = (state.vault[w] ??= { bag: {}, ammo: 0 });
-          v.bag[sk] = (v.bag[sk] ?? 0) + n;
+          ammoTake(it, n * lot); ammoGear(); put(sk, n);
           save(state); updateHud(); renderQuick(); refreshCage();
           toast(L.cageStored.replace('{item}', li.name[lang()]).replace('{n}', String(n)));
           draw();
-        });
-        list.appendChild(row);
+        }));
       }
       for (const it of mine) {
-        const row = itemRow(it, `×${(bag[it.key] ?? 0) - wornN(it.key) - lockedStack(it.key)}`, async () => {
-          const room = (state.bag?.[it.key] ?? 0) - wornN(it.key) - lockedStack(it.key); // 249차: 잠근 개수는 맡기지 않는다
-          if (!((state.vault?.[w]?.bag[it.key] ?? 0) > 0) && cageUsed(w) >= cageCap(w)) { toast(L.cageFull, 'evil'); return; } // 34차: 새 종류는 빈 칸이 있어야
+        list.appendChild(itemRow(it, `×${(bag[it.key] ?? 0) - wornN(it.key) - lockedStack(it.key)}`, async () => {
+          const room = (state.bag?.[it.key] ?? 0) - wornN(it.key) - lockedStack(it.key);
+          if (!has(it.key) && full()) { toast(L.cageFull, 'evil'); return; } // 새 종류는 빈 칸이 있어야
           const n = room > 1 ? await askQty(it, 0, room, 'store') : 1;
           if (n <= 0 || (state.bag?.[it.key] ?? 0) - wornN(it.key) - lockedStack(it.key) < n) return;
-          state.bag![it.key] -= n;
-          state.vault ??= {};
-          const v = (state.vault[w] ??= { bag: {}, ammo: 0 });
-          v.bag[it.key] = (v.bag[it.key] ?? 0) + n;
+          state.bag![it.key] -= n; put(it.key, n);
           save(state); updateHud(); renderQuick(); refreshCage();
           toast(L.cageStored.replace('{item}', it.name[lang()]).replace('{n}', String(n)));
           draw();
-        });
-        list.appendChild(row); // 탭 이름과 같은 글('맡기기')은 줄마다 다시 쓰지 않는다
+        }));
       }
       return;
     }
-    const tw = mode, here = tw === w;
-    const v = vaultOf(tw);
-    if (!here) { const p = document.createElement('p'); p.className = 'cage-note'; p.textContent = tw === 'real' ? L.cageOnlyReal : L.cageOnlyHell; list.appendChild(p); } // 비어 있어도 규칙은 알려 준다
-    if (tw === 'hell') { // 250차: 황혼이 거둬 둔 떨군 물건도 이 탭에 (예전엔 '대화하기' 안에만 있어 우리에서 찾으면 없었다) — 돌려받기는 황혼에게
+    // ── 꺼내기: 여기서 꺼낼 수 있는 것이 위 · 다른 세계의 것은 아래에 어둡게
+    if (hell) { // 250차: 황혼이 거둬 둔 떨군 물건 — 돌려받기는 황혼에게
       migrateHlost();
       const hk = Object.keys(state.hlost ?? {}).filter((k) => (state.hlost![k] ?? 0) > 0 && itemByKey(k));
       if (hk.length) {
-        const Y = X250[lang()], head = document.createElement('p'); head.className = 'cage-note cage-hlost'; head.textContent = here ? Y.cageHlostHead : `${Y.cageHlostHead} · ${Y.cageHlostAway}`; list.appendChild(head);
-        for (const k of hk) { const it = itemByKey(k), m = state.hlost![k]; list.appendChild(itemRow(it, `×${m} · ${L.hlostFee.replace('{c}', String(hlostFee(it) * m))}`, () => { if (here) { el.remove(); void hlostNow(); } }, !here)); }
-        if (here) { const b = document.createElement('button'); b.className = 'primary cage-hlost-go'; b.textContent = Y.cageHlostBtn; b.onclick = () => { el.remove(); void hlostNow(); }; const f = document.createElement('div'); f.className = 'cage-foot'; f.appendChild(b); list.appendChild(f); }
+        const Y = X250[lang()], head = document.createElement('p'); head.className = 'cage-note cage-hlost'; head.textContent = Y.cageHlostHead; list.appendChild(head);
+        for (const k of hk) { const it = itemByKey(k), m = state.hlost![k]; list.appendChild(itemRow(it, `×${m} · ${L.hlostFee.replace('{c}', String(hlostFee(it) * m))}`, () => { el.remove(); void hlostNow(); })); }
+        const b = document.createElement('button'); b.className = 'primary cage-hlost-go'; b.textContent = Y.cageHlostBtn; b.onclick = () => { el.remove(); void hlostNow(); }; const f = document.createElement('div'); f.className = 'cage-foot'; f.appendChild(b); list.appendChild(f);
       }
     }
-    if (!v) { if (!(tw === 'hell' && hlostCount())) empty(L.cageEmpty); return; }
-    const rows: { key: string; it: ItemDef; n: number; ammo?: boolean }[] = Object.entries(v.bag).filter(([k, n]) => n > 0 && stashItem(k)).map(([k, n]) => ({ key: k, it: stashItem(k), n }));
-    if (v.ammo > 0) rows.push({ key: 'ammo', it: itemByKey('ammo'), n: Math.ceil(v.ammo / 12), ammo: true });
-    // 32차: 꺼낼 물건을 눌러 여러 개 고른 뒤 한 번에 꺼낸다 (수수료도 한 번에)
-    for (const k of [...picked.keys()]) if (!rows.some((r) => r.key === k)) picked.delete(k);
-    if (here && rows.length) { const p = document.createElement('p'); p.className = 'cage-note'; p.textContent = L.cagePickHint; /* 139차: 앵무새 수수료 할인 안내 지움 (할인은 그대로) */ list.appendChild(p); }
-    for (const r of rows) {
-      const lost = lostN(v, r.key);
+    type Row = { key: string; it: ItemDef; n: number; src: 'real' | 'hell'; ammo?: boolean };
+    const rows: Row[] = [];
+    for (const w of ['real', 'hell'] as const) {
+      const v = state.vault?.[w]; if (!v) continue;
+      for (const [k, n] of Object.entries(v.bag)) if (n > 0 && stashItem(k)) rows.push({ key: k, it: stashItem(k), n, src: w });
+      if (v.ammo > 0) rows.push({ key: 'ammo', it: itemByKey('ammo'), n: Math.ceil(v.ammo / 12), src: w, ammo: true });
+    }
+    const here = rows.filter((r) => cageCanTake(r.it)), away = rows.filter((r) => !cageCanTake(r.it));
+    if (!rows.length) { if (!(hell && hlostCount())) empty(L.cageEmpty); return; }
+    for (const k of [...picked.keys()]) if (!here.some((r) => r.key === k)) picked.delete(k);
+    if (here.length) { const p = document.createElement('p'); p.className = 'cage-note'; p.textContent = X.cagePickHint; list.appendChild(p); }
+    for (const r of here) {
+      const v = state.vault![r.src]!, lost = lostN(v, r.key);
       const fee = lost > 0 ? r.it.price * LOST_RATE : stashFee(r.it); // 45차: 잃었던 물건은 개당 원가의 절반
       const k0 = picked.get(r.key);
-      const row = itemRow(r.it, here ? (k0 ? `${L.cagePicked.replace('{n}', String(k0))} · ${priceText(Math.round(takeFee(r.it, k0, lost)), hell)}` : `×${r.n} · ${(lost > 0 ? L.cageLostEach : L.cageFeeEach).replace('{p}', priceText(Math.max(1, Math.round(fee)), hell))}`) : `×${r.n}`, async () => {
-        if (!here) return;
+      const row = itemRow(r.it, k0 ? `${L.cagePicked.replace('{n}', String(k0))} · ${priceText(Math.round(takeFee(r.it, k0, lost)), hell)}` : `×${r.n}`, async () => {
         if (picked.has(r.key)) { picked.delete(r.key); draw(); return; }
         const n = r.n > 1 ? await askQty(r.it, Math.max(1, Math.round(fee)), r.n, 'take') : 1;
         if (n <= 0 || !document.body.contains(el)) return;
         picked.set(r.key, n);
         draw();
-      }, !here);
+      });
       if (k0) row.classList.add('picked');
       list.appendChild(row);
     }
-    if (!here || !rows.length) return;
-    const foot = document.createElement('div');
-    foot.className = 'cage-foot';
-    const all = document.createElement('button');
-    const everyOn = rows.every((r) => picked.get(r.key) === r.n);
-    all.textContent = everyOn ? L.cagePickNone : L.cagePickAll;
-    all.onclick = () => { if (everyOn) picked.clear(); else for (const r of rows) picked.set(r.key, r.n); draw(); };
-    const go = document.createElement('button');
-    go.className = 'primary';
-    const sel = rows.filter((r) => picked.has(r.key)).map((r) => ({ r, n: picked.get(r.key)! }));
-    const total = stashTotal(sel.map((x) => ({ it: x.r.it, n: x.n, lost: lostN(v, x.r.key) })), tw === 'hell');
-    go.textContent = L.cageTakeSel.replace('{k}', String(sel.length)).replace('{p}', priceText(total, hell));
-    go.disabled = !sel.length;
-    go.onclick = async () => {
-      if (!sel.length) return;
-      el.remove();
-      picked.clear();
-      await parrotFee(sel, total, hell);
-      if (document.body.contains(el)) return;
-      openCage();
-    };
-    foot.append(all, go);
-    list.appendChild(foot);
+    if (here.length) {
+      const foot = document.createElement('div');
+      foot.className = 'cage-foot';
+      const all = document.createElement('button');
+      const everyOn = here.every((r) => picked.get(r.key) === r.n);
+      all.textContent = everyOn ? L.cagePickNone : L.cagePickAll;
+      all.onclick = () => { if (everyOn) picked.clear(); else for (const r of here) picked.set(r.key, r.n); draw(); };
+      const go = document.createElement('button');
+      go.className = 'primary';
+      const sel = here.filter((r) => picked.has(r.key)).map((r) => ({ r, n: picked.get(r.key)! }));
+      const total = stashTotal(sel.map((x) => ({ it: x.r.it, n: x.n, lost: lostN(state.vault?.[x.r.src], x.r.key) })), hell);
+      go.textContent = sel.length ? L.cageTakeSel.replace('{k}', String(sel.length)).replace('{p}', priceText(total, hell)) : X.cageTakeTab; // 고른 것이 없으면 '0가지 · 수수료 ฿1'이 아니라 그냥 '꺼내기'(눌리지 않음)
+      go.disabled = !sel.length;
+      go.onclick = async () => {
+        if (!sel.length) return;
+        el.remove();
+        picked.clear();
+        await parrotFee(sel, total, hell);
+        if (document.body.contains(el)) return;
+        openCage('take');
+      };
+      foot.append(all, go);
+      list.appendChild(foot);
+    }
+    if (away.length) { // 다른 세계의 물건: 아래에 어둡게 — 누르면 왜 못 꺼내는지 한 줄
+      const p = document.createElement('p'); p.className = 'cage-note cage-away-head'; p.textContent = hell ? L.cageOnlyReal : L.cageOnlyHell; list.appendChild(p);
+      for (const r of away) { const row = itemRow(r.it, `×${r.n}`, () => toast(hell ? X.cageNotHell : X.cageNotHere), true); row.classList.add('cage-away'); list.appendChild(row); }
+    }
   };
   const picked = new Map<string, number>();
   draw();
@@ -1115,8 +1176,8 @@ async function parrotFee(sel: { r: { key: string; it: ItemDef; n: number; ammo?:
       if (hell) hellState().notes -= fee; else state.wallet = (state.wallet ?? 0) - fee;
       ecoLog('spend', 'fee', fee, hell);
       shopSpend(fee, hell); // 61차 후속 캐시백 (앵무새 수수료도 가게 매상)
-      const v = state.vault![w]!;
       for (const { r, n } of sel) {
+        const v = state.vault![(r as { src?: 'real' | 'hell' }).src ?? w]!; // 262차: 한 우리 — 줄마다 들어 있던 자리에서
         if (r.ammo) { const k = Math.min(v.ammo, n * 12); state.ammo = (state.ammo ?? 0) + k; v.ammo -= k; ammoGear(); }
         else {
           v.bag[r.key] = Math.max(0, (v.bag[r.key] ?? 0) - n);
@@ -1127,7 +1188,7 @@ async function parrotFee(sel: { r: { key: string; it: ItemDef; n: number; ammo?:
           else { state.bag ??= {}; state.bag[r.key] = (state.bag[r.key] ?? 0) + n; }
         }
       }
-      if (!vaultOf(w)) delete state.vault![w];
+      for (const w2 of ['real', 'hell'] as const) if (state.vault?.[w2] && !vaultOf(w2)) delete state.vault[w2];
       save(state); renderHud(); renderQuick(); refreshCage();
       await dlg.say(sel.length === 1 ? L.cageOpened.replace('{item}', sel[0].r.it.name[lang()]).replace('{n}', String(sel[0].n)) : L.cageOpenedMany.replace('{list}', sel.map(({ r, n }) => L.cageListItem.replace('{item}', r.it.name[lang()]).replace('{n}', String(n))).join(', ')));
     }
@@ -1312,6 +1373,13 @@ async function boot() {
     hireAt: (k: number) => { const w = world; if (!w) return false; const b = w.zone.buildings[k]; if (!b) return false; state.job = { z: w.zone.id, i0: b.i0, j0: b.j0, k: 0, name: buildingName(b, lang()), kind: 'shop', wage: 60, drain: 0.1, fat: 0.05, owed: 0, sec: 0, last: Date.now(), city: hereCity() } as NonNullable<typeof state.job>; save(state); syncWorkMark(); return true; },
     thanks: (k: string) => clerkThanks(k), tip: (k: string) => tipMenu(k), fly: (to: City) => escFlyAsk(hereCity(), to), settings: () => renderSettings(),
     debt: (amt: number, maf: boolean) => { state.escDebt = { amt, maf, next: 0 }; save(state); escDebtTick(); }, gain: () => JSON.stringify(bodyDay()), train: (k: 'gym' | 'boxing' | 'dojo') => startTraining(k),
+  }, k262: { // 262차 시험용: 거래 · 한 우리 · 사람의 소리
+    me: () => net.myId(), invite: (id: string) => tradeInvite(id, 'peer'), remotes: () => (world?.remoteList?.() ?? []),
+    cage: (tab?: 'store' | 'take' | 'grow') => openCage(tab), cry: (k: 'pain' | 'hurt' | 'death' | 'panic', fem: boolean, demon: boolean) => sfx.cry(k, fem, { pan: 0, vol: 1 }, 1, demon),
+    cryWav: async (k: 'pain' | 'hurt' | 'death' | 'panic', fem: boolean, demon: boolean, pitch: number) => { const b = await sfx.renderCry(k, fem, demon, pitch); const u8 = new Uint8Array(await b.arrayBuffer()); let s2 = ''; for (let q = 0; q < u8.length; q += 0x8000) s2 += String.fromCharCode(...u8.subarray(q, q + 0x8000)); return btoa(s2); },
+    yw: () => talkToYellowWing(), busy: () => busy,
+    nat: () => { const L = t(); void chooseBody(L.nlLookTitle, L.nlLookConfirm, state.look!, { cancel: L.nlCancel, ...natPanel(state.look!) }); },
+    look: () => { const g = state.bag ?? {}; return { bag: { ...g }, equip: { ...(state.equip ?? {}) }, vault: JSON.parse(JSON.stringify(state.vault ?? {})), cap: cageCap() }; },
   }, k261: { // 261차 시험용: 일기장 · 잠(옅은 한 줄을 억지로) · 쉼의 속엣말 · 기부의 육격
     diary: () => { (state.bag ??= {}).diary = (state.bag.diary ?? 0) + 1; return readDiary('diary'); },
     sleep: (force: boolean) => { sleepLineForce = force; return sleepScene('', 'dark', false); },
@@ -7963,7 +8031,9 @@ function forgetPhone() {
 /** 156차(3): 상점 천장에서 떨어져 눈을 뜬다 → 독백 하나 → (예금이 있었으면) 정산 문자 (천국에서면 하계국 · 지옥에서면 대외국 — 156차(4)) */
 async function rebornIntro() {
   const X = X156b[lang()];
-  for (let k = 0; k < 40 && (busy || dlg.isOpen || scene !== 'shop'); k++) await new Promise((r) => setTimeout(r, 250));
+  // 262차: 천국에서 환생하면 우주선 · 하늘 장면 · 가게 그림을 처음 부르느라 10초가 넘게 걸리기도 했다 — 그사이 기다림이 끝나 독백 없이 지나가던 것.
+  //   로딩 덮개가 걷히고 가게가 설 때까지 40초까지 기다린다
+  for (let k = 0; k < 160 && (busy || dlg.isOpen || scene !== 'shop' || !!document.querySelector('.zl.show')); k++) await new Promise((r) => setTimeout(r, 250));
   if (scene !== 'shop') return;
   busy = true; shop.lock(true);
   await new Promise<void>((r) => shop.fallIn(() => { sfx.thud(sfx.spot(0, 0)); r(); }));
@@ -11012,24 +11082,31 @@ const angelNow = () => { const a = state.angel257; return a && a.life === (state
 const angelWorks = () => { const a = angelNow(); return !!a && !(a.at && a.at > Date.now()) && realm() === 'real'; };
 function escortTick() {
   escDebtTick(); // 259차 못 낸 표 값
-  const now = Date.now(), dt = escTickAt ? Math.min(5000, now - escTickAt) : 0;
-  escTickAt = now;
+  // 262차: 계약의 하루는 윤회력 하루(현실 두 시간)로 — 벽시계대로 흐른다 (접속하지 않은 동안 · 지옥 · 천국에 가 있는 동안도).
+  //   예전엔 현실 세계에 접속해 있는 동안만 줄어, 하루 계약이 며칠씩 붙어 있었다
+  const now = Date.now(), dt = state.escAt ? Math.max(0, now - state.escAt) : 0;
+  state.escAt = now; escTickAt = now;
   const list = state.escorts ?? [], ag = angelNow();
-  if (!list.length && !ag) return;
+  if (!list.length && !ag) { delete state.escAt; return; }
   if (list.length) escMigrate();
   const X = X247C[lang()], Y = X253[lang()], w = world;
   const onReal = !!w && scene === 'world' && realm() === 'real';
-  // 현실 세계에 있는 동안만 하루 몫이 줄어든다 — 미리 치른 날이 남았으면 다음 날로 · 자동 연장(옛 계약)은 일당을 치른다 (못 치르면 떠난다)
-  if (onReal) {
-    let quit = false;
+  // 미리 치른 날이 남았으면 다음 날로 · 자동 연장(옛 계약)은 일당을 치른다 (못 치르면 떠난다)
+  {
+    let quit = false, paid = 0, paidN = 0;
     for (const e of list) {
       e.left = (e.left ?? 0) - dt;
-      if (e.left > 0) continue;
-      if ((e.days ?? 1) > 1) { e.days = (e.days ?? 1) - 1; e.left += ESC_DAY_MS; continue; } // 251차: 미리 치른 날이 남았다
-      if (e.auto === false) { e.hp = -1; quit = true; toast(X251[lang()].pgEnded.replace('{tag}', escName(e)), '', 5000); escEnded(e); continue; } // 계약이 끝났다 · 259차: 나라 밖이면 돌아갈 표 값
-      if (escPay(e.fee ?? 0, e.k)) { e.left += ESC_DAY_MS; ecoLog('spend', isGuardK(e.k) ? 'guard' : 'mafia', e.fee ?? 0); toast(X.payToast.replace('{tag}', escName(e)).replace('{p}', moneyText(e.fee ?? 0)), '', 3500); renderHud(); }
-      else { e.hp = -1; quit = true; toast(X.quitToast.replace('{tag}', escName(e)), 'evil', 5000); escEnded(e); }
+      for (let g = 0; e.left <= 0 && g < 400; g++) {
+        if ((e.days ?? 1) > 1) { e.days = (e.days ?? 1) - 1; e.left += ESC_DAY_MS; continue; } // 251차: 미리 치른 날이 남았다
+        if (e.auto === false) { e.hp = -1; quit = true; toast(X251[lang()].pgEnded.replace('{tag}', escName(e)), '', 5000); escEnded(e); break; } // 계약이 끝났다 · 259차: 나라 밖이면 돌아갈 표 값
+        if (g >= 12) { e.hp = -1; quit = true; toast(X262[lang()].escAwayQuit.replace('{tag}', escName(e)), '', 5000); escEnded(e); break; } // 자동 연장(옛 계약): 윤회력 열이틀(현실 하루) 넘게 자리를 비웠으면 일당을 몰아 빼 가지 않고 떠난다
+        if (escPay(e.fee ?? 0, e.k)) { e.left += ESC_DAY_MS; ecoLog('spend', isGuardK(e.k) ? 'guard' : 'mafia', e.fee ?? 0); paid += e.fee ?? 0; paidN++; }
+        else { e.hp = -1; quit = true; toast(X.quitToast.replace('{tag}', escName(e)), 'evil', 5000); escEnded(e); break; }
+      }
     }
+    if (paidN === 1) { const e = list.find((x) => x.hp >= 0 && x.auto !== false); if (e) toast(X.payToast.replace('{tag}', escName(e)).replace('{p}', moneyText(paid)), '', 3500); }
+    else if (paidN > 1) toast(X262[lang()].escPaidMany.replace('{n}', String(paidN)).replace('{p}', moneyText(paid)), '', 4500); // 오래 비운 사이 쌓인 일당을 한 번에
+    if (paidN) renderHud();
     if (quit) { state.escorts = list.filter((e) => e.hp >= 0); save(state); }
   }
   if (!w || scene !== 'world') return;
@@ -12488,7 +12565,7 @@ function natPanel(start: Look) {
   const pants = bottoms.filter((b) => !b.armor);
   const pickOf = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
   return {
-    nations: NATIONS.map((n) => ({ id: n.id, label: n.name[lang()], home: n.home })),
+    nations: NATIONS.map((n) => ({ id: n.id, label: n.name[lang()], home: n.home, alt: `${n.name.ko} ${n.name.th} ${n.name.en} ${n.id}` })),
     nation: state.nation ?? deviceNation(),
     tops, bottoms,
     wear: { top: pickOf(tops)?.key, legs: pickOf(start.sex === 'm' ? pants : bottoms)?.key },
@@ -14758,6 +14835,8 @@ function equipItem(k: string): Slot | null {
   if (itemByKey(k)?.femOnly && (state.look ?? state.arrival?.look)?.sex !== 'f') { toast(pick(X214[lang()].femOnly)); return null; } // 214차 서큐버스의 레오타드: 여자 몸만
   const eq = (state.equip ??= {});
   const sl: Slot = sl0 === 'ring' ? (!eq.ring ? 'ring' : !eq.ring2 ? 'ring2' : 'ring') : sl0;
+  // 262차: 가방에 있는 수보다 많이 낄 수는 없다 — 하나뿐인 반지가 두 반지 칸에 다 끼워지던 것 (반지가 둘로 보이고 거래 · 맡기기에서 셈이 어긋났다)
+  if (eq[sl] !== k && Object.entries(eq).filter(([s0, v]) => v === k && s0 !== sl).length >= (state.bag?.[k] ?? 0)) { toast(X262[lang()].wearOne); return null; }
   if (sl === 'offhand' && noShieldWith(eq.weapon)) { toast(L.shieldNo); return null; }
   if (sl === 'weapon' && eq.offhand && noShieldWith(k)) { delete eq.offhand; toast(L.shieldOff); }
   eq[sl] = k;
@@ -16842,7 +16921,9 @@ function bondGiftPick(): Promise<string | null> {
     el.innerHTML = '<div class="menu-head"><b></b><button class="menu-close">✕</button></div><p class="store-line"></p><div class="menu-list"></div>';
     el.querySelector('.menu-head b')!.textContent = B.giftTitle;
     el.querySelector('.store-line')!.textContent = B.giftLine;
-    const done = (k: string | null) => { el.remove(); resolve(k); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') done(null); };
+    const done = (k: string | null) => { removeEventListener('keydown', esc); el.remove(); resolve(k); };
+    addEventListener('keydown', esc);
     (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => done(null);
     const list = el.querySelector('.menu-list')!;
     const worn = new Set(Object.values(state.equip ?? {}).filter(Boolean) as string[]);
@@ -16879,6 +16960,8 @@ async function bondPraise(who: BondWho): Promise<boolean> {
 async function bondGift(who: BondWho): Promise<boolean> {
   const B = XBOND[lang()], b = bondOf(who);
   if (b.gd === bondDay()) { await dlg.say(B.doneToday); return false; }
+  // 262차: 줄 것이 하나도 없으면 가방 창을 열지 않고 대화로 — 대화 막(z 20) 아래에 열린 창은 눌리지 않아 닫을 수도 없었다 (오두막에서 나가지도 못하던 것)
+  { const worn = new Set(Object.values(state.equip ?? {}).filter(Boolean) as string[]); if (!Object.keys(state.bag ?? {}).some((k) => (state.bag![k] ?? 0) > 0 && itemByKey(k) && !itemByKey(k)!.heaven && !worn.has(k))) { await dlg.say(B.giftNone); return false; } }
   const key = await bondGiftPick();
   if (!key || !(state.bag?.[key] ?? 0)) return false;
   const it = itemByKey(key)!, close = bondClose(who);
@@ -22288,7 +22371,7 @@ initSocial({
   tradable: (k) => tradable(k),
   give: (key, n) => { if (key.startsWith('fg:')) { const g = key.slice(3); if (fgMerc(g)) fgMercGot(); else void fMe(); return; } const it = itemByKey(key); if (!it) return; for (let k = 0; k < n; k++) addToBag(it); if (document.querySelector('.bag-panel')) renderBag(); renderQuick(); },
   take: (key, n) => { if (key.startsWith('fg:')) { const g = key.slice(3); if (fgMerc(g)) fgMercGone(g); void fMe(); return true; } const b = state.bag ?? {}; if ((b[key] ?? 0) < n) return false; b[key] -= n; if (b[key] <= 0) delete b[key]; if (document.querySelector('.bag-panel')) renderBag(); renderQuick(); return true; },
-  has: (key, n) => { if (key.startsWith('fg:')) return fgHave(key) >= n; const eq = new Set(Object.values(state.equip ?? {})); return ((state.bag ?? {})[key] ?? 0) - (eq.has(key) ? 1 : 0) >= n; },
+  has: (key, n) => { if (key.startsWith('fg:')) return fgHave(key) >= n; return ((state.bag ?? {})[key] ?? 0) - wornN(key) - lockedStack(key) >= n; }, // 262차: 낀 수만큼 (반지 둘을 끼면 둘)
   itemName: (key) => (key.startsWith('fg:') ? fgUnitName(key) : itemByKey(key)?.name[lang()] ?? ''),
   icon: (key) => { if (key.startsWith('fg:')) { const g = key.slice(3); return g === 'lift' || g === 'miracle' || g === 'rebirth' || g === 'immig' ? fgIcon(g) : fgMerc(g) ? fgIcon(kindOf(g)) : null; } const it = itemByKey(key); try { return it ? iconFor(it) : null; } catch { return null; } }, // 170차 거래 창
   lang: () => lang(),
@@ -22596,10 +22679,12 @@ function renderSoul() {
     add(X.recClimb, r.climb ? X.recClimbVal.replace('{a}', String(r.climb.a)).replace('{b}', String(r.climb.b)).replace('{n}', String(r.climb.n)) : X.recClimbNone, X.recTip, 'rec-row');
     add(X.recCrusade, r.crusade ? X.recCrusadeVal.replace('{n}', String(r.crusade)) : X.recCrusadeNone, X.recTip, 'rec-row');
     if (state.bl) { const B = XBL[lang()], o = state.bl.order; add(B.status.replace('{society}', B.society).replace('{rank}', B.ranks[state.bl.rank] ?? B.ranks[0]), o ? `${blWhat(o)} · ${blLeft(o)}` : state.bl.dues ? X236[lang()].statusDues.replace('{amt}', cashText(state.bl.dues.amt, state.bl.dues.city)) : state.bl.offers ? X236[lang()].statusList.replace('{n}', String(state.bl.offers.list.length)) : B.statusNone, undefined, 'rec-row'); } // 231차 검은 장부회 · 236차 목록 · 회비
-    const fb = document.createElement('button'); fb.className = 'soul-forge'; const fl = forgeLeft();
-    fb.textContent = fl > 0 ? `${X.forgeBtn} · ${fl}` : X.forgeBtn; fb.classList.toggle('ready', fl > 0);
-    fb.onclick = () => openForge();
-    el.appendChild(fb);
+    if (!livingBody()) { // 262차: 위조는 영혼의 서류라 지옥 · 천국에서만 힘을 쓴다 — 현실(살아 있는 몸)의 창에는 보이지 않게
+      const fb = document.createElement('button'); fb.className = 'soul-forge'; const fl = forgeLeft();
+      fb.textContent = fl > 0 ? `${X.forgeBtn} · ${fl}` : X.forgeBtn; fb.classList.toggle('ready', fl > 0);
+      fb.onclick = () => openForge();
+      el.appendChild(fb);
+    }
   }
   // 222차: 길드 단추는 영격 창에서 뺐다 — 길드에 들면 소지품 단추 왼쪽에 길드 단추가 선다 (길드 찾기 · 세우기는 12층 레갈)
   document.body.appendChild(el); if (keepY) el.scrollTop = keepY;

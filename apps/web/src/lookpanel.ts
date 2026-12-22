@@ -1,7 +1,8 @@
 // 외형 고르기 창: 따로 확대한 그림 없이, 방 안(또는 거리)의 캐릭터가 바로 바뀐다
 // 98차: 맨 위에 국적(이 게임의 클래스 — 겉모습은 그대로) · 상의 · 하의는 처음 옷(물건)으로 고른다 · 아래에 국적이 이 도시에서 뜻하는 것 한 줄
 import { HAIR_STYLES, SKIN_COLORS, HAIR_COLORS, TOP_COLORS, BOTTOM_COLORS, BUILD_COUNT, type Look, type Outfit } from './character.ts';
-import { t } from './i18n.ts';
+import { t, lang } from './i18n.ts';
+import { X262 } from './i262.ts';
 
 export interface Region {
   id: string;
@@ -17,7 +18,7 @@ export interface LookPanelOpts {
   outfits?: Outfit[]; // 고를 수 있는 차림 (둘 이상일 때만 줄이 생긴다)
   regions?: Region[];
   /** 98차 국적 (이름) — 고른 국적에 모국 도시가 있으면 지역도 그 도시로 */
-  nations?: { id: string; label: string; home?: string }[];
+  nations?: { id: string; label: string; home?: string; /** 262차 찾기에 쓰는 다른 이름들 (세 언어 · 코드) */ alt?: string }[];
   nation?: string;
   tops?: WearOpt[];
   bottoms?: WearOpt[];
@@ -49,13 +50,13 @@ export function openLookPanel(host: HTMLElement, initial: Look, o: LookPanelOpts
   el.appendChild(title);
   const shows: (() => void)[] = [];
 
-  type Row = { label: string; count: number; get: () => number; set: (v: number) => void; name: (v: number) => string; swatch?: string[]; off?: (v: number) => boolean; both?: boolean };
+  type Row = { label: string; count: number; get: () => number; set: (v: number) => void; name: (v: number) => string; swatch?: string[]; off?: (v: number) => boolean; both?: boolean; drop?: boolean };
   const rows: Row[] = [];
   if (nats.length) rows.push({ label: L.nation, count: nats.length, get: () => natIdx, set: (v) => {
     natIdx = v;
     const home = nats[v].home, k = regs.findIndex((r) => r.id === home && r.ready);
     if (k >= 0) regionIdx = k; // 모국 도시가 있으면 그 도시에서 태어난다 (지역 줄에서 다시 바꿀 수 있다)
-  }, name: (v) => nats[v].label });
+  }, name: (v) => nats[v].label, drop: true }); // 262차: 국적은 스무 나라 — 화살표로 하나씩 넘기던 것을 찾기 되는 드롭다운으로
   if (!o.bodyOnly) rows.push({ label: L.sex, count: 2, get: () => (look.sex === 'f' ? 0 : 1), set: (v) => (look.sex = v === 0 ? 'f' : 'm'), name: (v) => (v === 0 ? L.female : L.male) });
   rows.push(
     { label: L.build, count: BUILD_COUNT, get: () => look.build, set: (v) => (look.build = v), name: (v) => L.builds[v] },
@@ -92,6 +93,7 @@ export function openLookPanel(host: HTMLElement, initial: Look, o: LookPanelOpts
     const p = preview(); o.onChange(p.look, p.armor);
   };
   for (const r of rows) {
+    if (r.drop) { el.appendChild(dropRow(r)); continue; }
     const row = document.createElement('div');
     row.className = 'opt';
     const label = document.createElement('span');
@@ -129,6 +131,52 @@ export function openLookPanel(host: HTMLElement, initial: Look, o: LookPanelOpts
     el.appendChild(row);
   }
   el.appendChild(note);
+  /** 262차 드롭다운 줄: 누르면 아래로 목록과 찾기 칸이 열린다 (세 언어 이름 · 나라 코드로 찾는다) · 밖을 누르거나 Esc면 닫힌다 */
+  function dropRow(r: Row): HTMLElement {
+    const X = X262[lang()];
+    const row = document.createElement('div'); row.className = 'opt opt-drop-row';
+    const label = document.createElement('span'); label.className = 'opt-label'; label.textContent = r.label;
+    const btn = document.createElement('button'); btn.className = 'opt-drop'; btn.type = 'button';
+    const shown = () => { btn.textContent = ''; const nm = document.createElement('span'); nm.textContent = r.name(r.get()); const ar = document.createElement('i'); ar.textContent = '▾'; btn.append(nm, ar); };
+    shows.push(shown);
+    let pop: HTMLElement | null = null;
+    const close = () => { pop?.remove(); pop = null; btn.classList.remove('open'); removeEventListener('pointerdown', outside, true); removeEventListener('keydown', key, true); };
+    const outside = (e: Event) => { if (pop && !pop.contains(e.target as Node) && e.target !== btn && !btn.contains(e.target as Node)) close(); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    btn.onclick = () => {
+      if (pop) { close(); return; }
+      pop = document.createElement('div'); pop.className = 'opt-pop';
+      const q = document.createElement('input'); q.type = 'search'; q.placeholder = X.natSearch; q.autocomplete = 'off';
+      const list = document.createElement('div'); list.className = 'opt-pop-list';
+      const fill = () => {
+        list.innerHTML = '';
+        const k = q.value.trim().toLowerCase();
+        let n = 0;
+        for (let v = 0; v < r.count; v++) {
+          const hay = `${r.name(v)} ${nats[v]?.alt ?? ''}`.toLowerCase();
+          if (k && !hay.includes(k)) continue;
+          const it = document.createElement('button'); it.type = 'button'; it.className = 'opt-pop-item' + (v === r.get() ? ' on' : '');
+          it.textContent = r.name(v);
+          if (nats[v]?.home) { const h = document.createElement('small'); h.textContent = regs.find((g) => g.id === nats[v].home)?.label ?? ''; if (h.textContent) it.appendChild(h); } // 모국 도시가 있는 나라는 그 도시 이름을 곁에
+          it.onclick = () => { r.set(v); refresh(); close(); };
+          list.appendChild(it); n++;
+        }
+        if (!n) { const e = document.createElement('p'); e.className = 'opt-pop-none'; e.textContent = X.natNone; list.appendChild(e); }
+      };
+      q.oninput = fill;
+      q.onkeydown = (e) => { if (e.key === 'Enter') { (list.querySelector('.opt-pop-item') as HTMLButtonElement | null)?.click(); } };
+      pop.append(q, list);
+      row.after(pop);
+      btn.classList.add('open');
+      fill();
+      (list.querySelector('.opt-pop-item.on') as HTMLElement | null)?.scrollIntoView({ block: 'nearest' });
+      if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => q.focus(), 20); // 휴대폰은 자판이 목록을 가리지 않게
+      addEventListener('pointerdown', outside, true); addEventListener('keydown', key, true);
+    };
+    shown();
+    row.append(label, btn);
+    return row;
+  }
   const actions = document.createElement('div');
   actions.className = 'look-actions';
   const turn = document.createElement('button');

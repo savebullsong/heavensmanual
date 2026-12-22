@@ -83,8 +83,11 @@ export function kindOf(b: Building): string {
 }
 const thai = /[฀-๿]/;
 /** 가게 이름: 체인점이나 이름 없는 가게는 업종 이름 */
+/** 262차: 지도 자료에 체인 표시(brand)가 빠져 실제 체인 이름이 그대로 보이던 곳 — 업종 이름으로 (자료를 다시 굽지 않고 여기서 거른다) */
+const BRAND_RT = /anytime fitness|fitness first|virgin active|jetts|snap fitness|f45\b|planet fitness|gold'?s gym|crunch fitness|equinox|24 ?hour fitness|world class fitness|curves\b/i;
+const branded = (p: Poi) => !!p.b || BRAND_RT.test(p.n ?? '') || BRAND_RT.test(p.nen ?? '');
 export function poiName(p: Poi, l: Lang): string {
-  if (p.b || !p.n) return typeLabel(p.t, l);
+  if (branded(p) || !p.n) return typeLabel(p.t, l);
   // 113차 홍콩: '六福 Lukfook'처럼 한자와 영어가 같이 적힌 이름은 내 화면에선 영어 쪽 (한자는 간판에만)
   const zhEn = han.test(p.n) ? p.nen ?? (splitZh(p.n)[1] || p.n) : null;
   if (l === 'th') return p.nth ?? zhEn ?? p.n;
@@ -97,15 +100,15 @@ export function poiName(p: Poi, l: Lang): string {
  */
 const hangul = /[가-힣]/, latinOnly = /^[\x20-\x7E\u00C0-\u024F\u2018-\u201F\u2013\u2014]+$/;
 export function signName(p: Poi, local: 'th' | 'ko' | 'zh'): string {
-  if (local === 'zh') { if (p.b || !p.n) return ZH[p.t] ?? ZH.shop; return han.test(p.n) ? splitZh(p.n)[0] : p.n; } // 113차 홍콩: 한자 이름이 있으면 한자, 영어 이름 가게는 영어 그대로
-  if (p.b || !p.n) return typeLabel(p.t, local);
+  if (local === 'zh') { if (branded(p) || !p.n) return ZH[p.t] ?? ZH.shop; return han.test(p.n) ? splitZh(p.n)[0] : p.n; } // 113차 홍콩: 한자 이름이 있으면 한자, 영어 이름 가게는 영어 그대로
+  if (branded(p) || !p.n) return typeLabel(p.t, local);
   if (latinOnly.test(p.n)) return p.n;
   if (local === 'th') return thai.test(p.n) ? p.n : p.nth ?? p.n;
   return hangul.test(p.n) ? p.n : p.nko ?? p.n;
 }
 /** 113차 홍콩 간판의 둘째 줄 (영어): 한자 간판엔 영어 이름(없으면 영어 업종), 영어 간판엔 한자 업종 — 홍콩 간판은 두 말을 같이 쓴다 */
 export function signNameZh2(p: Poi): string {
-  if (p.b || !p.n) return typeLabel(p.t, 'en').toUpperCase();
+  if (branded(p) || !p.n) return typeLabel(p.t, 'en').toUpperCase();
   if (!han.test(p.n)) return ZH[p.t] ?? '';
   return p.nen ?? (splitZh(p.n)[1] || typeLabel(p.t, 'en').toUpperCase());
 }

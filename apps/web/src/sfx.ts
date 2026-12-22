@@ -822,6 +822,78 @@ export function scream(v: Voice, s: Spot, mode: 'attack' | 'pain', pitch = 1, si
   }
 }
 
+// ───────── 262차 사람의 소리 (녹음 없이 합성) — 맞을 때 새는 신음 · 크게 다칠 때의 비명 · 쓰러지며 지르는 마지막 소리 · 놀라 달아나며 지르는 소리 ─────────
+// 목청: 두 겹 톱니파(조금 어긋나게 — 목소리의 두께) + 높이의 작은 흔들림(지터) · 모음 공명 넷(아 · 어 · 애 · 우) · 같은 공명을 지나는 숨소리.
+// 악마(사람 꼴의 악마 · 권속)는 낮추고 거칠게 일그러뜨린다
+export type Cry = 'pain' | 'hurt' | 'death' | 'panic';
+const VOW: Record<'a' | 'eo' | 'ae' | 'u', number[]> = { a: [800, 1150, 2600, 3500], eo: [600, 950, 2450, 3400], ae: [700, 1700, 2550, 3500], u: [430, 900, 2300, 3300] };
+function vox(o: AudioNode, t: number, dur: number, f0: number, path: [number, number][], vowel: keyof typeof VOW, fem: boolean, peak: number, rough: number, breath: number, shimmer = 0.02) {
+  const N = Math.max(16, Math.round(dur * 140)), curve = new Float32Array(N), vr = 5 + Math.random() * 1.5;
+  let j = 0;
+  for (let k = 0; k < N; k++) {
+    const u = k / (N - 1);
+    let m = path[path.length - 1][1];
+    for (let q = 1; q < path.length; q++) if (u <= path[q][0]) { const [a0, m0] = path[q - 1], [a1, m1] = path[q]; m = m0 + (m1 - m0) * ((u - a0) / Math.max(1e-6, a1 - a0)); break; }
+    j = (j + (Math.random() * 2 - 1) * shimmer) * 0.82; // 목소리의 작은 흔들림
+    curve[k] = Math.max(40, f0 * m * (1 + j + 0.014 * Math.sin(u * dur * 2 * Math.PI * vr)));
+  }
+  const src = ctx!.createOscillator(), src2 = ctx!.createOscillator();
+  src.type = src2.type = 'sawtooth'; src2.detune.value = 8 + Math.random() * 6;
+  src.frequency.setValueCurveAtTime(curve, t, dur); src2.frequency.setValueCurveAtTime(curve, t, dur);
+  const mix = ctx!.createGain(); mix.gain.value = 0.5; src.connect(mix); src2.connect(mix);
+  let head: AudioNode = mix;
+  if (rough > 0) { const d = dist(rough); mix.connect(d); head = d; }
+  const lp = ctx!.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = fem ? 5400 : 4300; head.connect(lp);
+  const g = ctx!.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + Math.min(0.035, dur * 0.15)); g.gain.setValueAtTime(peak, t + dur * 0.62); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  const fs = VOW[vowel].map((f, k) => f * (fem ? (k === 0 ? 1.12 : 1.17) : 1)), qs = [5, 7, 10, 12], gs = [1, 0.72, 0.42, 0.2];
+  fs.forEach((f, k) => { const bp = ctx!.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = qs[k]; const fg = ctx!.createGain(); fg.gain.value = gs[k] * 3.4; lp.connect(bp).connect(fg).connect(g); });
+  g.connect(o);
+  src.start(t); src2.start(t); src.stop(t + dur + 0.05); src2.stop(t + dur + 0.05);
+  if (breath > 0) { // 숨: 같은 모음 공명을 지나는 바람 소리
+    const nb = ctx!.createBufferSource(); nb.buffer = noiseBuf;
+    const ng = ctx!.createGain(); ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(breath * peak, t + 0.02); ng.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const bp = ctx!.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = fs[1]; bp.Q.value = 1.3;
+    nb.connect(bp).connect(ng).connect(o); nb.start(t, Math.random() * 0.4, dur + 0.05);
+  }
+}
+/** 사람(또는 사람 꼴의 악마)의 소리. fem = 여자 목소리 · pitch = 사람마다의 높이 · demon = 낮고 거칠게 */
+export function cry(kind: Cry, fem: boolean, s: Spot, pitch = 1, demon = false) {
+  if (!ready()) return;
+  const t = ctx!.currentTime + 0.01, o = out(s, kind === 'pain' ? 0.7 : kind === 'death' ? 0.82 : 0.66);
+  const p = pitch * (demon ? 0.7 : 1) * (0.93 + Math.random() * 0.14), rough = demon ? 9 : 0;
+  const F = (m: number, f: number) => (fem ? f : m) * p;
+  if (kind === 'pain') { // '윽' · '읏' · '으윽' — 막혔다 터지는 신음 (짧은 숨 들이켬 → 목소리). 0.1초짜리는 '톡' 소리로만 들려 길게
+    const dur = 0.22 + Math.random() * 0.14, two = Math.random() < 0.3;
+    noise(o, t, 0.06, 'bandpass', fem ? 1900 : 1300, fem ? 900 : 650, 1.2, 0.09, 0.01); // 흡
+    const v = Math.random() < 0.5 ? 'eo' : 'u';
+    if (two) vox(o, t + 0.04, 0.1, F(140, 285), [[0, 1.0], [1, 0.92]], v, fem, 0.4, rough + 1.5, 0.3, 0.03); // '으'
+    vox(o, t + (two ? 0.15 : 0.04), dur, F(155, 310), [[0, 1.22], [0.3, 1.08], [1, 0.78]], v, fem, 0.72, rough + 2, 0.26, 0.035);
+  } else if (kind === 'hurt') { // '아악!'
+    const dur = 0.32 + Math.random() * 0.18;
+    vox(o, t, dur, F(230, 470), [[0, 1.05], [0.2, 1.32], [0.6, 1.15], [1, 0.78]], 'a', fem, 0.62, rough + 3, 0.2, 0.04);
+  } else if (kind === 'death') { // 쓰러지며 길게 — 치솟았다 꺾여 내려앉고, 끝에 숨이 빠져나간다
+    const dur = 0.85 + Math.random() * 0.4;
+    vox(o, t, dur, F(255, 530), [[0, 1.0], [0.15, 1.3], [0.45, 1.15], [0.8, 0.82], [1, 0.6]], Math.random() < 0.6 ? 'a' : 'ae', fem, 0.66, rough + 4, 0.24, 0.05);
+    noise(o, t + dur * 0.85, 0.55, 'bandpass', fem ? 1400 : 1000, fem ? 700 : 500, 1.1, 0.12, 0.05);
+  } else { // panic — 여자는 '꺄악' 높게 찢어지고 · 남자는 '으아아' 외치며 내달린다
+    const dur = 0.55 + Math.random() * 0.35;
+    if (fem) vox(o, t, dur, 880 * p, [[0, 0.95], [0.18, 1.28], [0.55, 1.18], [1, 0.9]], 'ae', true, 0.5, 2, 0.15, 0.03);
+    else vox(o, t, dur, 290 * p, [[0, 0.9], [0.25, 1.25], [0.7, 1.15], [1, 0.86]], Math.random() < 0.5 ? 'a' : 'eo', false, 0.55, 3, 0.17, 0.04);
+  }
+}
+/** 262차(시험): 사람의 소리를 WAV로 */
+export async function renderCry(kind: Cry, fem: boolean, demon = false, pitch = 1): Promise<Blob> {
+  const sr = 44100, oc = new OfflineAudioContext(2, Math.round(sr * 1.8), sr);
+  const keep = { ctx, master, noiseBuf };
+  ctx = oc as unknown as AudioContext;
+  master = oc.createGain(); master.gain.value = 0.55;
+  const comp = oc.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; master.connect(comp).connect(oc.destination);
+  noiseBuf = oc.createBuffer(1, sr, sr); const d = noiseBuf.getChannelData(0); for (let k = 0; k < sr; k++) d[k] = Math.random() * 2 - 1;
+  offline = true;
+  try { cry(kind, fem, { pan: 0, vol: 1 }, pitch, demon); } finally { offline = false; ({ ctx, master, noiseBuf } = keep); }
+  return wavOf(await oc.startRendering());
+}
 /** 60차 후속(시험 창구): 비명 하나를 소리 파일(16비트 WAV)로 뽑는다 — 게임과 같은 합성 그대로 */
 export async function renderScream(v: Voice, mode: 'attack' | 'pain', size = 1, pitch = 1): Promise<Blob> {
   const sr = 44100, oc = new OfflineAudioContext(2, Math.round(sr * 1.6), sr);

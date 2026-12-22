@@ -308,10 +308,13 @@ const askTid = new Map<string, string>();
 const sigOf = (a: Offer, b: Offer) => JSON.stringify([a, b]);
 /** 170차: 거래하는 돈은 바트로 센트(0.01)까지 — 양쪽이 같은 수를 갖게 한 번 더 맞춘다 */
 const cents = (n: number) => Math.round(n * 100) / 100;
+/** 받은 제안을 걸러 낸다 — 262차: 상대가 올린 물건은 '이름을 아는 물건이면' 그대로 둔다.
+ *  예전엔 내 쪽의 거래 가능 여부(내가 잠근 물건 · 234차)로 상대 물건까지 걸러, 내가 같은 물건을 잠가 두면 상대가 올린 것이 내 화면에 보이지 않았다 —
+ *  두 사람이 본 거래가 달라 '거래 완료'가 끝내 넘어가지 않던 것. 깃털 상품 · 권속 계약('fg:')은 이름을 서버에서 읽어 오는 중이어도 둔다 */
 const cleanOffer = (o: unknown): Offer | null => {
   const r = o as Offer | undefined;
   if (!r || !Array.isArray(r.items)) return null;
-  const items = r.items.slice(0, 12).map((x) => ({ key: String(x?.key ?? ''), n: Math.max(1, Math.min(999, Math.floor(Number(x?.n) || 1))) })).filter((x) => ctx!.itemName(x.key) && (ctx!.tradable?.(x.key) ?? true));
+  const items = r.items.slice(0, 12).map((x) => ({ key: String(x?.key ?? '').slice(0, 80), n: Math.max(1, Math.min(1_000_000, Math.floor(Number(x?.n) || 1))) })).filter((x) => x.key && (x.key.startsWith('fg:') || !!ctx!.itemName(x.key))); // 262차: 999개 상한을 넘는 묶음(탄 · 재료)도 같은 수로
   return { items, money: Math.max(0, Math.min(1e9, cents(Number(r.money) || 0))) }; // 170차: 바트를 센트까지 (유로 · 홍콩 달러로 낸 돈이 바트 정수로 깎이지 않게)
 };
 export function tradeInvite(id: string, name: string) {
@@ -340,12 +343,19 @@ function onTrade(p: Record<string, unknown>) {
     for (const x of o.items) if (was.get(x.key) !== x.n) ch.add(x.key);
     for (const k of was.keys()) if (!o.items.some((x) => x.key === k)) ch.add('-' + k);
     if (o.money !== trade.theirs.money) ch.add('$');
+    if (!ch.size && JSON.stringify(o) === JSON.stringify(trade.theirs)) { if (p.re) drawTrade(); return; } // 262차: 같은 제안을 다시 받으면(맞춰 보기) 확인은 그대로
     const anyLock = trade.myLock || !!trade.theirLock;
     trade.theirs = o; trade.myLock = false; trade.theirLock = null;
     if (ch.size) { trade.changed = ch; trade.changedAt = performance.now(); if (anyLock) ctx.toast(fill(X170t[ctx.lang()].changed, { name: trade.name })); }
     drawTrade(); return;
   }
-  if (p.k === 'lock') { trade.theirLock = String(p.sig ?? ''); drawTrade(); maybeCommit(); return; }
+  if (p.k === 'lock') {
+    trade.theirLock = String(p.sig ?? '');
+    // 262차: 상대가 확인한 거래가 내 화면과 다르면(소식 하나가 늦거나 빠졌다) 서로의 제안을 다시 보내 맞춘다 — 예전엔 아무 말 없이 영영 기다렸다
+    if (trade.theirLock !== sigOf(trade.theirs, trade.mine)) resync(trade);
+    drawTrade(); maybeCommit(); return;
+  }
+  if (p.k === 'sync') { net.sendTrade({ k: 'offer', to: from, offer: trade.mine, re: 1 }); return; } // 262차: 상대가 내 제안을 다시 달라고 했다
   if (p.k === 'commit') { // 상대가 먼저 확인했다: 내 쪽을 맞춰 보고 바꾼 뒤 알린다
     if (!trade.myLock || p.sig !== sigOf(trade.theirs, trade.mine)) { net.sendTrade({ k: 'fail', to: from }); return; }
     if (!canPay(trade.mine)) { net.sendTrade({ k: 'fail', to: from }); endTrade(L.tradeLack); return; }
@@ -366,6 +376,14 @@ function onTrade(p: Record<string, unknown>) {
   }
   if (p.k === 'ack') { if (trade.myLock) { swap(trade.mine, trade.theirs); endTrade(L.tradeDone, 'good'); } return; }
   if (p.k === 'fail' || p.k === 'cancel') { if (trade.fgSig) { void fgRescue(trade); return; } endTrade(L.tradeCanceled); return; }
+}
+/** 262차: 상대가 확인한 서명에서 상대 눈에 비친 두 제안을 읽어 — 내 제안이 다르게 보였으면 다시 보내고, 상대 제안이 내 화면과 다르면 다시 달라고 한다 */
+function resync(tr: NonNullable<typeof trade>) {
+  try {
+    const [theirMine, theirView] = JSON.parse(tr.theirLock ?? '') as [Offer, Offer];
+    if (JSON.stringify(theirView) !== JSON.stringify(tr.mine)) net.sendTrade({ k: 'offer', to: tr.with, offer: tr.mine, re: 1 });
+    if (JSON.stringify(theirMine) !== JSON.stringify(tr.theirs)) net.sendTrade({ k: 'sync', to: tr.with });
+  } catch { net.sendTrade({ k: 'sync', to: tr.with }); }
 }
 function canPay(o: Offer) {
   const c = ctx!.cur();
@@ -482,6 +500,7 @@ function drawTrade() {
     if (!key) { sl.disabled = true; return sl; }
     const ic = ctx!.icon(key); if (ic) { const cv = ic.cloneNode(true) as HTMLCanvasElement; cv.getContext('2d')?.drawImage(ic, 0, 0); sl.appendChild(cv); }
     if (n > 1) sl.appendChild(mk('span', 'n', String(n)));
+    const enh = /\+(\d+)$/.exec(key); if (enh) sl.appendChild(mk('span', 'e', '+' + enh[1])); // 262차: 강화 단계를 칸 위에 (이름에만 있어 거래 창에선 보이지 않았다)
     sl.title = ctx!.itemName(key) + (n > 1 ? ` ×${n}` : '') + (opts.mine ? ` — ${X.slotTap}` : '');
     sl.setAttribute('aria-label', sl.title);
     if (opts.mine) tapAct(sl, key, n, 'mine', () => { if (tr.myLock) return; const k = tr.mine.items.findIndex((m) => m.key === key); if (k >= 0) { tr.mine.items.splice(k, 1); sendOffer(); } });

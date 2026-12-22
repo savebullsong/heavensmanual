@@ -27,7 +27,7 @@ import { duskSlot, dirIndex, CHAN_LOOK } from './well15.ts';
 import { X200R } from './i200r.ts';
 import { X201, localLines, type Season } from './i201.ts';
 import { USD_RATE } from './items.ts';
-import { Application, BlurFilter, ColorMatrixFilter, Container, Graphics, Matrix, Rectangle, RenderTexture, Sprite, Text, Texture, TilingSprite, type TextureSource } from 'pixi.js';
+import { Application, BlurFilter, CanvasSource, ColorMatrixFilter, Container, Graphics, Matrix, Rectangle, RenderTexture, Sprite, Text, Texture, TilingSprite, type TextureSource } from 'pixi.js';
 import { type Look } from './character.ts';
 import { beastHand } from './passgfx.ts';
 import { DOT_VENDORS, hellVendorLook, GOAT_KING_WALK, csPending, type DotVendor } from './sprites.ts';
@@ -474,6 +474,8 @@ interface Walker {
   stepAt?: [number, number]; stuckT?: number; stuckN?: number;
   /** 60차 후속: 마지막으로 비명을 지른 때(ms) */
   yellAt?: number;
+  /** 262차 사람의 신음 · 비명 (사람마다 간격) */
+  ouchAt?: number;
   art?: Texture; // 관리자가 손본 도트 (서 있을 때 남서·남동쪽을 볼 때만 — 남동은 좌우를 뒤집는다)
   x: number; y: number; // 연속 격자 좌표 (타일 중심 = i + 0.5)
   path: [number, number][];
@@ -1634,6 +1636,8 @@ function footKey(foot: [number, number][]) {
   };
 }
 
+/** 262차 손톱으로 할퀴는 몹 (맞는 소리가 베는 소리) */
+const CLAW_MOBS = new Set(['ashgal', 'gurma']);
 /** 261차 벤치 프레스에 누운 몸의 자리 (벤치 왼쪽 위 칸에서) — 엉덩이가 패드 가운데, 머리는 받침대 밑 */
 const BENCH_AT: [number, number] = [1.15, 0.5];
 export class WorldScene {
@@ -4027,6 +4031,11 @@ export class WorldScene {
     }
     if (!n) return;
     this.crowdSite = { i: f[0] + ox, j: f[1] + oy };
+    // 262차: 시위대 자리의 가로수는 뺀다 — 현수막 바로 앞(셋째 줄 · 좌우 넷째 칸까지)의 나무가 글씨를 반쯤 가렸다 (가로수는 거리 장식 · 아직 그리기 전이라 목록에서만 빼면 된다)
+    for (const [key, l] of this.dIndex) {
+      const keep = l.filter((p) => { if (!/tree/.test(p.kind)) return true; const di = p.i - f[0], dj = p.j - f[1]; const r = di * ox + dj * oy, c = di * px + dj * py; return !(r >= 0 && r <= 4 && Math.abs(c) <= 4); });
+      if (keep.length !== l.length) this.dIndex.set(key, keep);
+    }
     // 현수막: 사옥 쪽(문 앞 칸)에 두 기둥 — 서울이니 한국어로만 (공고와 같은 규칙: 거리에 붙은 글은 그 나라 말)
     const c = document.createElement('canvas'); c.width = 880; c.height = 336; // 175차: 2배 → 4배 (휴대폰에서 글씨가 흐렸다)
     const g = c.getContext('2d')!; g.scale(2, 2);
@@ -4039,13 +4048,28 @@ export class WorldScene {
     g.fillStyle = '#ffffff'; g.font = 'bold 27px "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", sans-serif';
     g.fillText('임금 인상! 주주환원 금지! 회장 퇴임!', 220, 72, 396);
     g.strokeStyle = '#f2f2f2'; g.lineWidth = 2; g.beginPath(); g.moveTo(14, 14); g.lineTo(426, 14); g.stroke();
-    const sp = new Sprite(Texture.from(c));
-    sp.anchor.set(0.5, 1); sp.scale.set(0.25);
-    const [bx, by] = iso(f[0] + 0.5, f[1] + 0.5);
-    sp.position.set(Math.round(bx), Math.round(by));
-    sp.zIndex = f[0] + f[1] + 0.2;
-    this.objects.addChild(sp);
-    this.cullAdd(sp, bx - 110, by - 84, bx + 110, by);
+    // 262차: 현수막을 사옥 앞면과 나란히 세운다 — 화면과 나란한 한 장이라 왼쪽 끝이 비스듬한 사옥 벽 뒤로 들어가 '임금 인상!'이 잘렸다.
+    //   거리 전광판처럼 앞면 기울기대로 비스듬히 · 반 칸씩 조각내어 조각마다 앞뒤 순서 (앞을 지나는 사람에겐 가려지고 벽보다는 앞) · 부드럽게 줄여(선형 · 밉맵) 글씨가 깨지지 않게
+    let [ux, uy] = [px, py];
+    if (ux - uy < 0) { ux = -ux; uy = -uy; } // 글씨가 왼쪽에서 오른쪽으로 읽히게
+    const faceLen = ox !== 0 ? b.d : b.w;
+    const len = Math.max(3, Math.min(6.2, faceLen - 0.6)); // 칸 수 (앞면보다 길지 않게)
+    const CW = c.width, CH = c.height, S = 0.25; // 높이는 예전 그대로 (¼)
+    const src = new CanvasSource({ resource: c, scaleMode: 'linear', autoGenerateMipmaps: true });
+    const [sx, sy] = iso(f[0] + 0.5 - (ux * len) / 2, f[1] + 0.5 - (uy * len) / 2);
+    const bvx = (ux - uy) * (TW / 2) * len, bvy = (ux + uy) * (TH / 2) * len; // 현수막 한 장이 화면에서 가는 길
+    const N = Math.max(2, Math.ceil(len * 2)), base = f[0] + f[1] + 1;
+    for (let k = 0; k < N; k++) {
+      const x0 = Math.round((k / N) * CW), x1 = Math.round(((k + 1) / N) * CW);
+      const sp = new Sprite(new Texture({ source: src, frame: new Rectangle(x0, 0, x1 - x0, CH) }));
+      sp.setFromMatrix(new Matrix(bvx / CW, bvy / CW, 0, S, sx + (bvx * x0) / CW, sy + (bvy * x0) / CW - CH * S));
+      const t0 = -len / 2 + (len * x0) / CW, t1 = -len / 2 + (len * x1) / CW;
+      sp.zIndex = base + Math.max((ux + uy) * t0, (ux + uy) * t1) - 0.45; // 같은 줄의 벽 띠(-0.2)보다 앞 · 그 앞줄에 선 사람보다 뒤
+      sp.eventMode = 'none';
+      this.objects.addChild(sp);
+      const ax = sx + (bvx * x0) / CW, ay = sy + (bvy * x0) / CW;
+      this.cullAdd(sp, Math.min(ax, ax + (bvx * (x1 - x0)) / CW) - 2, Math.min(ay, ay + (bvy * (x1 - x0)) / CW) - CH * S - 2, Math.max(ax, ax + (bvx * (x1 - x0)) / CW) + 2, Math.max(ay, ay + (bvy * (x1 - x0)) / CW) + 2);
+    }
   }
   /** 홍콩 코즈웨이베이: 차찬텡(식당 · 카페) 앞에 경마 신문을 든 아저씨 셋 */
   private setupRacing() {
@@ -7755,6 +7779,8 @@ export class WorldScene {
       if (tg.fb) { if (d < 14) ds.push({ x: tg.x, y: tg.y, r: 13, boss: true }); continue; }
       if (d < 5 && (w.weapon || tg.weapon)) ds.push({ x: (w.x + tg.x) / 2, y: (w.y + tg.y) / 2, r: 7, boss: false });
     }
+    this.deathZones = this.deathZones.filter((z) => z.until > this.time); // 262차: 사람이 쓰러진 자리도 (맨주먹 싸움이어도)
+    for (const z of this.deathZones) ds.push({ x: z.x, y: z.y, r: 8, boss: false });
     // 가까운 것끼리 하나로 (같은 싸움을 여러 번 세지 않게)
     this.dangers = ds.filter((a, n) => !ds.some((b, m) => m < n && b.boss === a.boss && Math.hypot(a.x - b.x, a.y - b.y) < 3));
     if (!this.dangers.length) return;
@@ -7778,6 +7804,10 @@ export class WorldScene {
         screams++;
         const pool = hit.boss ? Y.panicBoss : Y.panicArmed;
         this.panicSay = true; this.bubble(w, pool[Math.floor(Math.random() * pool.length)]); this.panicSay = false;
+        if (Math.hypot(w.x - this.player.x, w.y - this.player.y) < 16 && Math.random() < 0.8) { // 262차: 놀라 달아나며 지르는 소리 (한꺼번에 겹치지 않게 조금씩 어긋나게)
+          const fem = w.look?.sex === 'f', vo = (w.voice ??= 0.85 + Math.random() * 0.3);
+          setTimeout(() => { if (!w.sprite.destroyed && !this.root.destroyed && w.down <= 0) { try { sfx.cry('panic', fem, this.spotOf(w), vo); } catch { /* 무시 */ } } }, 60 + screams * 260 + Math.random() * 240);
+        }
       }
     }
   }
@@ -18933,6 +18963,8 @@ export class WorldScene {
   myNetId = '';
   /** 69차: 그 사람이 지금 이 구역에 보이는가 · 화면 속 이름 (파티 나눔 · 거래) */
   hasRemote(id: string) { return this.walkers.some((w) => w.rid === id && w.kind === 'remote' && !w.lingerT); }
+  /** 262차 시험용: 곁에 보이는 다른 사람들의 번호 */
+  remoteList() { return this.walkers.filter((w) => w.kind === 'remote' && w.rid && !w.lingerT).map((w) => w.rid!); }
   /** 181차: 함께 쓰던 건물 안 방에서 혼자가 됐다 (파티 · 길드를 떠났다) — 다른 사람을 모두 걷어 내고 혼자의 방으로 */
   dropAllRemotes() { for (const w of this.walkers.filter((x) => x.kind === 'remote' && x.rid)) this.removeRemote(w.rid!); this.setNet(true, this.meId(), 0); }
   /** 181차 파티 나눔: 그 사람이 내 화면(1배 줌 기준) 안이나 화면 가장자리 조금 밖까지에 있나 — 아주 먼 파티원에게 몫이 가던 것 */
@@ -22418,6 +22450,7 @@ export class WorldScene {
     }
     this.impactFx(from, to, crit, kind, dmg);
     if (kind && to.mdef && dmg > 0) this.yell(to, 'pain'); // 60차 후속: 맞으면 비명
+    else if (kind && dmg > 0) this.painCry(to, crit); // 262차: 사람(과 사람 꼴의 악마)은 가끔 신음 · 크게 다치면 비명
     // 45차: 현실의 싸움은 말이 많다 — 시민·범죄자가 나와 주먹을 주고받는 동안 가끔 한마디 (사람마다 몇 초에 한 번)
     if (this.realm === 'real' && dmg > 0 && (from.isPlayer || to.isPlayer)) { const o = from.isPlayer ? to : from; if (o.kind === 'passer' || o.kind === 'thug') this.fightBark(o, from === o); }
     // 41차: 방장 몹의 거울 — 체력은 방장 기기가 계산한다. 나는 '때렸다'만 알린다 (먼저 때린 행인이면 악업은 내 몫)
@@ -22645,6 +22678,7 @@ export class WorldScene {
   /** src: 실제로 마지막 한 대를 친 몸 (212차 — 서버가 내 것으로 알린 권속의 일격: 흔들림 · 멈칫 없이, 권속 쪽에서 날아간다) */
   private knockDown(w: Walker, by: Walker, src?: Walker) {
     sfx.thud(this.spotOf(w));
+    this.deathCry(w); // 262차: 쓰러지며 지르는 마지막 소리 (사람 · 사람 꼴의 악마) — 현실 거리에선 곁의 사람들이 놀라 달아난다
     if (!w.isPlayer && !w.standAt && (w.kind === 'clerk' || NAMED_PK.has(w.kind) || (!w.mdef && !w.gdef && this.anchored(w)))) w.standAt = [w.x, w.y]; // 81차: 자리에 서 있던 이는 일어나면 그 자리로
     {
       // 24차 손맛 → 43차: 어떤 공격이든(주먹·칼·총·활·불길) 마지막 일격은 화끈하게 — 길게 멈칫, 하얗게 번쩍, 크게 흔들리고,
@@ -24523,6 +24557,36 @@ export class WorldScene {
     if (w.mdef && !w.isPlayer) this.yell(w, 'attack'); // 60차 후속: 덤비며 내지른다
   }
 
+  // ───── 262차 사람의 소리: 맞을 때 가끔 새는 신음 · 크게 다치면 비명 · 쓰러지며 지르는 마지막 소리 · 놀라 달아나며 지르는 소리 ─────
+  /** 이 몸의 목소리 — 사람 · 사람 꼴의 악마(권속 · 지옥 경비병 · 사람처럼 우는 악마) · 없음(짐승 · 새 · 형체 없는 것) */
+  private voiceKind(w: Walker): 'human' | 'demon' | null {
+    if (w.kind === 'dog' || w.kind === 'goat' || w.kind === 'firefly' || w.myna || w.dog195 || (w.kind === 'caged' && w.cage?.kind === 'beast')) return null;
+    if (w.mdef) { const v = MONSTER_VOICE[w.mdef.key]?.[0]; return v === 'shriek' || v === 'warcry' || v === 'wail' ? 'demon' : null; }
+    if (w.fb) return null;
+    if (w.merc || w.kind === 'rmerc' || w.gdef || w.kind === 'goatking' || (w.kind === 'caged' && w.cage?.kind === 'demon')) return 'demon';
+    return 'human';
+  }
+  private ouchAll = -1e9; private dieAll = -1e9;
+  private deathZones: { x: number; y: number; until: number }[] = [];
+  private painCry(w: Walker, crit: boolean) {
+    const vk = this.voiceKind(w);
+    if (!vk || w.mdef || w.down > 0 || Math.hypot(w.x - this.player.x, w.y - this.player.y) > 14) return;
+    const now = performance.now();
+    if (now - (w.ouchAt ?? -1e9) < 1100 || now - this.ouchAll < 160) return;
+    const low = w.hp < w.maxHp * 0.3;
+    if (Math.random() > (crit || low ? 0.7 : 0.32)) return;
+    w.ouchAt = now; this.ouchAll = now;
+    try { sfx.cry(crit || low ? 'hurt' : 'pain', w.look?.sex === 'f', this.spotOf(w), (w.voice ??= 0.85 + Math.random() * 0.3), vk === 'demon'); } catch { /* 무시 */ }
+  }
+  private deathCry(w: Walker) {
+    const vk = this.voiceKind(w);
+    if (!vk) return;
+    if (this.realm === 'real' && !this.zone.interior && vk === 'human') { this.deathZones.push({ x: w.x, y: w.y, until: this.time + 6 }); this.panicT = 0; } // 곁의 사람들이 놀라 달아난다
+    const now = performance.now();
+    if (Math.hypot(w.x - this.player.x, w.y - this.player.y) > 18 || now - this.dieAll < 260) return;
+    this.dieAll = now; w.ouchAt = now;
+    try { sfx.cry('death', w.look?.sex === 'f', this.spotOf(w), (w.voice ??= 0.85 + Math.random() * 0.3), vk === 'demon'); } catch { /* 무시 */ }
+  }
   /** 60차 후속(시험): 괴물 비명 — 칠 때 내지르고 맞을 때 지른다. 몹마다 간격을 두고, 한꺼번에 너무 많이 울지 않게 */
   private yell(w: Walker, mode: 'attack' | 'pain') {
     const vp = w.mdef ? MONSTER_VOICE[w.mdef.key] : w.fb === 'locust' ? MONSTER_VOICE.locust : undefined;
@@ -24541,6 +24605,7 @@ export class WorldScene {
   /** 212차: 나 · 권속 · 내 편(노을 · 마리오네트) · 다른 사람이 아닌 이 — 이들의 공격 소리는 조금 작게 */
   private foeSound(w: Walker) { return !w.isPlayer && !w.merc && !w.noeulAlly && w.kind !== 'marionette' && w.kind !== 'remote' && w.kind !== 'fighter'; }
   private kindOf(w: Walker) {
+    if (!w.isPlayer && CLAW_MOBS.has(w.mdef?.key ?? '')) return 'blade'; // 262차: 맨손이 된 두 층주는 손톱으로 할퀸다 (주먹 소리가 나던 것)
     return w.isPlayer ? sfx.hitKind(this.gear.weapon, this.gear.ranged) : sfx.hitKind(w.weapon);
   }
   private spotOf(w: Walker) {

@@ -114,6 +114,22 @@ button.primary:hover { background: #e0b437; }
 .opt-value.named { justify-content: center; align-items: center; gap: 7px; min-width: 0; }
 .opt-value.named .swatch { width: 16px; height: 14px; flex: none; }
 .opt-value .opt-name { font-size: 13px; color: #eadfc4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 262차 국적 드롭다운 (찾기) */
+.opt-drop-row { grid-template-columns: 84px 1fr; }
+.opt-drop { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 7px 10px; border: 1px solid #6b4f36; border-radius: 6px; background: rgba(0, 0, 0, 0.28); color: #eadfc4; font: inherit; font-size: 14px; cursor: pointer; }
+.opt-drop span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opt-drop i { font-style: normal; color: #c9a23e; transition: transform 0.15s; }
+.opt-drop.open { border-color: #c9a23e; }
+.opt-drop.open i { transform: rotate(180deg); }
+.opt-pop { display: flex; flex-direction: column; gap: 6px; margin: -2px 0 2px 90px; padding: 8px; border: 1px solid #8a6a3a; border-radius: 8px; background: rgba(14, 10, 7, 0.98); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45); }
+.opt-pop input { width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid #6b4f36; border-radius: 6px; background: #1c1510; color: #f2e6c8; font: inherit; font-size: 14px; outline: none; }
+.opt-pop input:focus { border-color: #c9a23e; }
+.opt-pop-list { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; overscroll-behavior: contain; }
+.opt-pop-item { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 7px 9px; border: 0; border-radius: 5px; background: transparent; color: #eadfc4; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.opt-pop-item small { color: #9a8a6a; font-size: 11.5px; }
+.opt-pop-item:hover, .opt-pop-item:focus-visible { background: rgba(224, 180, 55, 0.12); outline: none; }
+.opt-pop-item.on { background: rgba(224, 180, 55, 0.2); color: #ffe7a0; }
+.opt-pop-none { margin: 4px 2px; font-size: 12.5px; color: #9a8a6a; }
 .look-note { margin: 2px 0 0; padding: 7px 9px; font-size: 12.5px; line-height: 1.55; color: #d6c49c; background: rgba(224, 180, 55, 0.06); border-left: 2px solid #8a6a3a; border-radius: 0 4px 4px 0; }
 .look-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: auto; padding-top: 12px; }
 .look-actions button { white-space: nowrap; } /* 98차: 단추 글자가 두 줄로 꺾이지 않게 (넘치면 단추째 다음 줄로) */
@@ -2397,6 +2413,7 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .t2 .t2-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 .t2 .t2-grid.bag { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); max-height: 150px; overflow: auto; padding-right: 2px; }
 .t2 .t2-slot { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; display: flex; align-items: center; justify-content: center; border: 1px solid #4f3a24; border-radius: 6px; background: radial-gradient(circle at 50% 40%, rgba(255, 236, 200, 0.08), rgba(0, 0, 0, 0.25)); cursor: pointer; }
+.t2 .t2-slot .e { position: absolute; left: 2px; top: 1px; padding: 0 3px; border-radius: 3px; background: rgba(10, 6, 4, 0.82); color: #ffd36a; font-size: 10.5px; font-weight: 800; font-variant-numeric: tabular-nums; pointer-events: none; } /* 262차 강화 단계 */
 .t2 .t2-slot.empty { border-style: dashed; border-color: #4a3826; background: rgba(0, 0, 0, 0.15); cursor: default; }
 .t2 .t2-slot canvas { width: 78%; height: 78%; image-rendering: auto; pointer-events: none; }
 .t2 .t2-slot .n { position: absolute; right: 2px; bottom: 1px; padding: 0 3px; border-radius: 3px; background: rgba(10, 6, 4, 0.82); color: #f6e7c2; font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; pointer-events: none; }
@@ -3052,6 +3069,7 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .gift-panel .menu-item.gift-glow .icon { filter: drop-shadow(0 0 5px rgba(255, 226, 150, 0.95)); }
 @keyframes giftGlow { 0%, 100% { box-shadow: 0 0 0 1px rgba(255, 220, 130, 0.55), 0 0 10px rgba(255, 210, 110, 0.3); } 50% { box-shadow: 0 0 0 1px rgba(255, 232, 160, 0.9), 0 0 20px rgba(255, 214, 120, 0.6); } }
 .gift-panel .menu-item.dim { opacity: 0.42; filter: grayscale(0.6); }
+.store-panel.gift-panel:not(.bank-panel) { z-index: 23; } /* 262차: 대화 막(.dlg z 20) 위에 — 대화 도중 여는 선물 창이 눌리지 않아 닫을 수 없던 것 */
 
 /* 247차 천국 은행: 금액 칸 + 위아래 단추 (▲ 한 단계 · ▼ 최대) */
 .bank-stepper .bank-amt { display: flex; gap: 6px; align-items: stretch; }
@@ -3139,3 +3157,9 @@ body:has(.event-art) .toasts { visibility: hidden; } /* 251차: 장면 그림 �
 .tip-btn { margin-left: auto; margin-bottom: 6px; padding: 4px 11px; border-radius: 999px; border: 1px solid #b08a3e; background: linear-gradient(#3a2c14, #2a1f0e); color: #f2d68a; font-size: 12px; font-weight: 700; letter-spacing: .02em; cursor: pointer; }
 .tip-btn:hover { background: linear-gradient(#4a3818, #34270f); }
 .esc-end .e-tip { align-self: stretch; padding: 9px; font-size: 14px; background: linear-gradient(135deg, #5a4416, #3a2c0e); border-color: #b08a3e; color: #f8e2a8; font-weight: 700; margin-bottom: 6px; }
+/* 262차 한 우리: 다른 세계의 물건은 아래에 어둡게 · 확장 탭 */
+.cage-panel .menu-item.cage-away { opacity: 0.42; filter: grayscale(0.6); }
+.cage-panel .cage-away-head { margin-top: 12px; opacity: 0.8; }
+.cage-panel .cage-grow { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 10px 8px; text-align: center; }
+.cage-panel .cage-grow .cg-next { margin: 0; font-size: 15px; font-weight: 700; color: #f2d27a; }
+.cage-panel .cage-grow .primary { min-width: 180px; }
