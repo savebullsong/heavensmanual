@@ -21,7 +21,7 @@ export interface T250 {
   notesGone: string;
   /** 택시 행선지 종류 */
   cabPguard: string;
-  /** 남의 경호원 이름표 ({o} 주인 · {tag} 프라임가드 요원 · 조직원) */
+  /** 남의 경호원 이름표 ({o} 주인 · {tag} 테메나크 요원 · 조직원) */
   rescOwner: string;
 }
 

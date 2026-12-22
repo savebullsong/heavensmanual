@@ -76,6 +76,8 @@ export interface Save {
   breath?: { d: number; n: number };
   /** 231차 검은 장부회 (환생해도 남는다) */
   bl?: import('./ledger231.ts').BlState;
+  /** 277차 인스턴스 장부 (명월빌딩 …): 찾은 때 · 쓰러뜨린 원혼 · 나간 때 · 오늘 끝냈나 */
+  inst?: Record<string, import('./inst277.ts').InstSave>;
   /** 231차 장부에서 이름을 지웠다 — 현실에서 죽을 때까지 쫓긴다 (다음에 찾아오는 때) */
   blHunt?: { next: number };
   /** 217차: 바뀐 것을 알렸다 (0 = 알릴 차례) */

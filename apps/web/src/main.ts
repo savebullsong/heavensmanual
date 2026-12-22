@@ -38,7 +38,9 @@ import { NL263, nlSpk, type NlLines } from './i263.ts';
 import { X264 } from './i264.ts';
 import { X266 } from './i266.ts';
 import { X275 } from './i275.ts'; // 262차 비명 · 우리 · 거래 · 반지
-import { X276, type Seller, type SvKey, type ParrotKey, type Tx276 } from './i276.ts'; // 276차 가게 사람의 말투 · 잠결에 깸
+import { X276, type Seller, type SvKey, type ParrotKey, type Tx276 } from './i276.ts';
+import { X277, GHOST_FLOORS, instEnterReset, floorClear, instDay, type InstSave } from './inst277.ts'; // 277차 명월빌딩
+import { ghostFloorZone, ghostMobs } from './ghostbldg.ts'; // 276차 가게 사람의 말투 · 잠결에 깸
 import { X233, type FaithKind } from './i233.ts'; // 233차 이름의 핏빛 · 봉사
 import { X234, BL_CARGO_MUL, BL_RECV_SHOP, BL_SHOP_BETRAY, BL_SCARE_P, BL_SCARE_PAY, BL_WARN_PAY, BL_BUY_COST, BL_OWN_COST, BL_ALLY_P, BL_ALLY_GAP_MIN, type JusCity } from './i234.ts'; // 234차 속죄 · 정의 · 장부회의 선택
 import { BL_HIT_P, BL_HIT_MUL, BL_COURIER_AMB, BL_RANK_MUL } from './ledger231.ts'; // 235차 표적 등급 · 운반 매복 · 계급 배수
@@ -99,7 +101,7 @@ import { X157 } from './i157.ts';
 import { gateOpenMs, bossReturnAt, CLOUD_NAP_MS, weakOf, staffGuardKey } from './hell.ts';
 import { fieldHpMul, cashFloorMul, hellZone, hymnNave, OPEN_FLOORS, floorDef, MONSTERS, GUARDS, TOLL, ATONE_GOAL, GURMA_FULL, GURMA_NAP_MS, setRaidForce, FLOORS, FIELD_BOSS, FLOOR_PAIN, wellSite, wellDay, wellMoveIn, setWellForce } from './hell.ts';
 import type { HellVendor } from './zone.ts';
-import { interiorZone, roomKind as roomKindOf, canEnter, voidZone, drawFurn, setAdminVisit, setOwnerVisit, setHeavenVisit, streetSeller, MALL_FLOORS, setMallFloor, getMallFloor, isMall, deptName } from './interior.ts';
+import { interiorZone, roomKind as roomKindOf, canEnter, setInstOpen, voidZone, drawFurn, setAdminVisit, setOwnerVisit, setHeavenVisit, streetSeller, MALL_FLOORS, setMallFloor, getMallFloor, isMall, deptName } from './interior.ts';
 import { heavenZone, HEAVEN_ID, heavenPriceMul, heavenMeta, TAXI_STOPS } from './heavenworld.ts';
 import { barrierProps } from './barrier.ts';
 import { postingAt, airportPosting, airportKey, drainOf, bKey, postHour, JOBS, JOB_HOUR_SEC, SHIFT_SEC, OFF_MS, BAN_MS, PASS_P, DAY_GAP_MS, FATIGUE_CAP, FATIGUE_WORK_MAX, OT_FAT_MUL, OT_END_FAT, PASS_TXT, FAIL_TXT, QUIT_TXT, SHORT_TXT, type JobKind } from './jobs.ts';
@@ -705,7 +707,7 @@ function loadZone(id: string): Promise<Zone> {
   if (!p) {
     p = artUrl(`zones/${id}.json`).then((u) => fetch(u))
       .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-      .then((j) => { const z = decodeZone(j); if (z.city === 'paris') { designateHomes(z); markOwned(z); designateMafia(z); designateGuardCo(z as never, (i, k) => walkable(z, i, k)); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); designateRentals(z); applyRentals(z); return z; } /* 188차 파리에도 집 · 지붕 밑 방 · 가구점 · 철물점 · 사바트 클럽 · 옥상 테라스 */ designateHomes(z); markOwned(z); nameSeoulBanks(z, (i, k) => walkable(z, i, k)); designatePost(z as never, (i, k) => walkable(z, i, k)); designateWorship(z as never, (i, k) => walkable(z, i, k)); designateMafia(z); designateLaw(z as never, (i, k) => walkable(z, i, k)); designateGuardCo(z as never, (i, k) => walkable(z, i, k)); tagLandmarks(z, LANDMARKS); designateCowboy(z, (i, k) => tileAt(z, i, k) === 'walk'); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); designateRentals(z); applyRentals(z); return z; }) // 35차: 아속·강남에 분양 중인 집과 가구점
+      .then((j) => { const z = decodeZone(j); if (z.city === 'paris') { designateHomes(z); markOwned(z); designateMafia(z); designateGuardCo(z as never, (i, k) => walkable(z, i, k)); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); designateRentals(z); applyRentals(z); return z; } /* 188차 파리에도 집 · 지붕 밑 방 · 가구점 · 철물점 · 사바트 클럽 · 옥상 테라스 */ designateHomes(z); markOwned(z); nameSeoulBanks(z, (i, k) => walkable(z, i, k)); designatePost(z as never, (i, k) => walkable(z, i, k)); designateWorship(z as never, (i, k) => walkable(z, i, k)); designateMafia(z); designateLaw(z as never, (i, k) => walkable(z, i, k)); designateGuardCo(z as never, (i, k) => walkable(z, i, k)); tagLandmarks(z, LANDMARKS); designateCowboy(z, (i, k) => tileAt(z, i, k) === 'walk'); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); designateRentals(z); applyRentals(z); designateGhostBldg(z); return z; }) // 277차 명월빌딩 · 35차: 아속·강남에 분양 중인 집과 가구점
       .catch(() => { zoneCache.delete(id); return sukhumvitTestZone(); });
     zoneCache.set(id, p);
   }
@@ -1390,6 +1392,14 @@ async function boot() {
     hireAt: (k: number) => { const w = world; if (!w) return false; const b = w.zone.buildings[k]; if (!b) return false; state.job = { z: w.zone.id, i0: b.i0, j0: b.j0, k: 0, name: buildingName(b, lang()), kind: 'shop', wage: 60, drain: 0.1, fat: 0.05, owed: 0, sec: 0, last: Date.now(), city: hereCity() } as NonNullable<typeof state.job>; save(state); syncWorkMark(); return true; },
     thanks: (k: string) => clerkThanks(k), tip: (k: string) => tipMenu(k), fly: (to: City) => escFlyAsk(hereCity(), to), settings: () => renderSettings(),
     debt: (amt: number, maf: boolean) => { state.escDebt = { amt, maf, next: 0 }; save(state); escDebtTick(); }, gain: () => JSON.stringify(bodyDay()), train: (k: 'gym' | 'boxing' | 'dojo') => startTraining(k),
+  }, k277: { // 277차 시험용: 명월빌딩
+    enter: (fl = 0, door = false) => { const w = world; if (!w || w.zone.interior) return false; const s = instSave(); s.found ??= Date.now(); syncInstOpen(); if (door) instEnterReset(s); const p = w.playerTile(); ghostFrom = { b: 0, out: { i: p.i, j: p.j } }; const X = X277[lang()]; openRoom(ghostFloorZone(fl, `${X.bldg} · ${X.floor[fl]}`, ghostFrom, s.killed ?? {}, fl === 2 && s.doneDay !== instDay()), null, false); return true; },
+    save: () => JSON.parse(JSON.stringify(instSave())), reset: () => { (state.inst ??= {}).seoulGhost = {}; save(state); syncInstOpen(); },
+    mobs: () => ((world as unknown as { walkers: { instId?: string; mdef?: { key: string }; hp: number; down: number; x: number; y: number }[] } | null)?.walkers ?? []).filter((w) => w.instId).map((w) => [w.instId, w.mdef?.key, Math.round(w.hp), w.down > 0 ? 1 : 0, +w.x.toFixed(1), +w.y.toFixed(1)]),
+    killAll: () => { const w = world as unknown as { walkers: { instId?: string; down: number }[]; knockDown: (a: unknown, b: unknown) => void; player: unknown } | null; if (!w) return 0; let n = 0; for (const m of [...w.walkers]) if (m.instId && m.down <= 0) { w.knockDown(m, w.player); n++; } return n; },
+    floor: () => world?.zone.interior?.inst?.floor ?? null, up: () => { hooks.instStair?.('up'); }, down: () => { leaveInterior(); },
+    talk: () => { void ghostNpcTalk(); }, heal: () => { state.hp = hpTop(); updateHpBar(state.hp, maxHp()); }, where: () => { const w = world; if (!w) return null; const b = w.zone.buildings.findIndex((x) => (x as { inst?: string }).inst); return { zone: w.zone.id, b, front: b >= 0 ? buildingFront(w.zone, w.zone.buildings[b]) : null }; },
+    zone: (id: string) => loadZone(id).then((z) => { const k = z.buildings.findIndex((x) => (x as { inst?: string }).inst); const b = z.buildings[k]; return b ? { k, i0: b.i0, j0: b.j0, w: b.w, d: b.d, h: b.h, front: buildingFront(z, b), door: z.door } : null; }),
   }, k276: { // 276차 시험용: 가게 사람의 말투 · 잠결에 깸
     sv: (k: SvKey, vars: Record<string, string | number>, who: Seller) => sv(k, vars, who), parrot: (k: ParrotKey, vars: Record<string, string | number> = {}) => parrotSay(k, vars),
     voice: (g: 'furn' | 'mollo' | 'post' | 'dump', k: string, vars: Record<string, string | number>) => voiceOf(g, k as never, vars),
@@ -2478,6 +2488,8 @@ const hooks: WorldHooks = {
     navChip(label);
   },
   woke() { renderQuick(); }, // 276차: 잠결에 다쳐 깼다 — 덮고 쉬기 단추 글을 다시
+  instKill(id) { ghostKill(id); }, // 277차
+  instStair() { const I = world?.zone.interior?.inst; if (I && I.floor + 1 < GHOST_FLOORS) void ghostFloor(I.floor + 1, 'up'); },
   wear(kind) {
     wear(kind);
   },
@@ -3056,9 +3068,104 @@ const hooks: WorldHooks = {
 /** 방에 들어가 있는 동안 멈춰 둔 거리 (나오면 그대로 이어진다) */
 let street: WorldScene | null = null;
 
+// ───────────────────────── 277차 인스턴스: 서울 명월빌딩 (유령 빌딩) ─────────────────────────
+/** 이 인스턴스의 장부 */
+function instSave(id = 'seoulGhost'): InstSave { return ((state.inst ??= {})[id] ??= {}); }
+/** 명월빌딩이 서는 곳: 서울 역삼 — 문 · 간판이 없는 알맞은 크기의 빈 건물 하나 (처음 서는 곳에서 멀리 · 큰길에서 보이는 면) */
+const GHOST_ZONE = 'seoul-yeoksam';
+function designateGhostBldg(z: Zone) {
+  if (z.id !== GHOST_ZONE || z.buildings.some((x) => (x as { inst?: string }).inst)) return;
+  const d0 = z.door;
+  const free = (x: Building) => !((x as { pois?: unknown[] }).pois ?? []).length && !x.sign && !x.mafia && !x.rent && !x.centraum && !(x as { citytop?: string }).citytop && !(x as { landmark?: unknown }).landmark && !x.estate && !x.cat?.match(/^(home|ujusae|estate|condo|palace|billboard)$/);
+  const c = z.buildings.map((x, k) => ({ x, k, f: free(x) && x.w >= 5 && x.d >= 5 && x.w <= 14 && x.d <= 14 ? buildingFront(z, x) : null }))
+    .filter((q) => q.f && Math.hypot(q.f[0] - d0.i, q.f[1] - d0.j) >= 18)
+    .sort((a, b) => b.x.w * b.x.d - a.x.w * a.x.d || a.x.i0 - b.x.i0)[0];
+  if (c) { (c.x as { inst?: string }).inst = 'seoulGhost'; if (instSave().found) ghostPlate(c.x); }
+}
+/** 찾은 뒤에는 이름표 · 문이 생긴다 (폐건물) */
+function ghostPlate(b: Building) {
+  const P3 = (l: 'ko' | 'th' | 'en') => X277[l].plate;
+  (b as { pois?: unknown[] }).pois = [{ t: 'ghostbldg', n: X277.en.bldg, nko: P3('ko'), nth: P3('th'), nen: P3('en') }];
+}
+/** 문을 연 인스턴스를 거리 그림에 알린다 */
+function syncInstOpen() { setInstOpen(Object.entries(state.inst ?? {}).filter(([, v]) => v.found).map(([k]) => k)); }
+syncInstOpen();
+/** 1초마다: 명월빌딩 가까이(6칸) 지나가면 3층 창에 누군가 — 그때부터 문이 열린다 */
+setInterval(() => {
+  const w = world;
+  if (!w || w.zone.interior || w.zone.id !== GHOST_ZONE || busy || dlg.isOpen || instSave().found) return;
+  const b = w.zone.buildings.find((x) => (x as { inst?: string }).inst === 'seoulGhost'); if (!b) return;
+  const f = buildingFront(w.zone, b), p = w.playerTile(); if (!f || Math.hypot(f[0] - p.i, f[1] - p.j) > 6) return;
+  const X = X277[lang()];
+  instSave().found = Date.now(); save(state); syncInstOpen(); ghostPlate(b);
+  w.thought(pick(X.find), 'rest'); sfx.chime(); toast(X.findToast, '', 4200);
+}, 1000);
+/** 명월빌딩에 들어선다 (1층 로비) — 밖에서 30분 넘게 지났으면 원혼이 모두 다시 선다 */
+async function ghostEnter(k: number, out: { i: number; j: number }) {
+  const X = X277[lang()], s = instSave();
+  if (!s.found) { toast(X.locked); return; }
+  if (!(await moveAsk(X.enterAsk))) return;
+  if (!world || world.zone.interior) return;
+  instEnterReset(s); save(state);
+  ghostFrom = { b: k, out };
+  const rz = ghostFloorZone(0, `${X.bldg} · ${X.floor[0]}`, ghostFrom, s.killed ?? {}, false);
+  busy = true; const fx = loadFx(rz.interior!.name); await fx.covered; busy = false;
+  openRoom(rz, null, false); fx.done();
+  ghostFloorIn(0);
+}
+let ghostFrom: { b: number; out: { i: number; j: number } } = { b: -1, out: { i: 0, j: 0 } };
+/** 층을 오르내린다: 오르면 위층 내려가는 계단 앞 · 내려가면 아래층 오르는 계단 앞 */
+async function ghostFloor(fl: number, dir: 'up' | 'down') {
+  const X = X277[lang()], s = instSave(), done = s.doneDay === instDay();
+  const name = `${X.bldg} · ${X.floor[fl]}`;
+  const mk = () => ghostFloorZone(fl, name, ghostFrom, s.killed ?? {}, fl === 2 && !done);
+  const z0 = mk(), at = dir === 'up' ? { i: z0.interior!.exit.i, j: z0.interior!.exit.j - 1 } : z0.interior!.inst?.up ? { i: z0.interior!.inst.up.i, j: z0.interior!.inst.up.j + 1 } : undefined;
+  await roomSwap(mk, at);
+  ghostFloorIn(fl);
+}
+/** 층에 들어서면 혼잣말 한 줄 (3층을 이미 끝낸 날이면 서윤의 빈 책상) */
+function ghostFloorIn(fl: number) {
+  const X = X277[lang()];
+  setTimeout(() => { if (world?.zone.interior?.inst?.floor !== fl) return; world.thought(fl === 2 && instSave().doneDay === instDay() ? X.npcGone : pick(X.floorIn[fl]), 'rest'); }, 700);
+}
+/** 원혼 하나가 흩어졌다 — 층 장부에 */
+function ghostKill(id: string) {
+  const s = instSave(); (s.killed ??= {})[id] = Date.now(); save(state);
+}
+/** 1층 문으로 거리에 나왔다 — 이때부터 30분 (원혼이 다시 서기까지) */
+function ghostLeft() {
+  const s = instSave();
+  if (Object.keys(s.killed ?? {}).length && !s.leftAt) toast(X277[lang()].resetNote, '', 4200);
+  s.leftAt = Date.now(); save(state);
+}
+/** 3층의 서윤: 원혼이 남아 있으면 떨며 기다린다 · 모두 흩어졌으면 퇴근 도장 — 하루 한 번 선업 0.2 · 돈 */
+async function ghostNpcTalk() {
+  if (busy || dlg.isOpen) return;
+  const X = X277[lang()], s = instSave();
+  busy = true;
+  dlg.open({ name: X.npcName });
+  if (!floorClear(ghostMobs(2), s)) { await dlg.say(pick(X.npcWait)); dlg.close(); busy = false; return; }
+  if (s.doneDay === instDay()) { await dlg.say(X.rewardDone); dlg.close(); busy = false; return; }
+  for (const line of X.npcTalk) await dlg.say(line);
+  const c = await dlg.choose([X.npcStamp, X.npcLeave]);
+  if (c !== 0) { dlg.close(); busy = false; return; }
+  sfx.thud(sfx.spot(0, 0));
+  for (const line of X.npcBye) await dlg.say(line);
+  dlg.close(); busy = false;
+  const pay = GHOST_PAY;
+  state.wallet = (state.wallet ?? 0) + pay; ecoLog('earn', 'inst', pay, false);
+  s.doneDay = instDay(); s.clears = (s.clears ?? 0) + 1; save(state);
+  recordDeed('soulRest');
+  world?.instNpcGone();
+  renderHud(); sfx.chime();
+  toast(X.reward.replace('{p}', cashText(pay, hereCity())), 'good', 4200);
+}
+/** 퇴근 도장의 몫 (방콕 바트 기준 — 서울이면 원으로 보인다) */
+const GHOST_PAY = 2500;
 function enterInterior(k: number, out: { i: number; j: number }, chaser: { monster: boolean; hp: number } | null, work = false) {
   if (!world || world.zone.interior || busy) return;
   const b = world.zone.buildings[k];
+  if ((b as { inst?: string }).inst === 'seoulGhost') { void ghostEnter(k, out); return; } // 277차 명월빌딩
   const L0 = t();
   if (b.rent && rentPass !== b.rent) { void rentalDoor(k, out, chaser, work); return; } // 200차 임대 상가: 손님 수를 보고 들어간다
   // 43차: 집은 하루에 한 번만 (서울 날짜) — 그날 다시 가려 하면 모호한 혼잣말만 남고 대문이 열리지 않는다
@@ -3763,6 +3870,7 @@ const restSeen = new Set<string>();
 /** 방의 나가는 매트: 거리의 그 건물 앞으로 (쫓던 대식자는 따라 나온다) */
 function leaveInterior(force = false) {
   if (!world?.zone.interior || !street) return;
+  { const I = world.zone.interior.inst; if (I && I.floor > 0 && !force) { void ghostFloor(I.floor - 1, 'down'); return; } if (I) ghostLeft(); } // 277차: 2 · 3층의 '문'은 내려가는 계단
   if (!force && world.zone.interior.kind === 'rebirth' && boothHas()) { world.stayInside(); world.pawnSay(LB[lang()].pawnShout); toast(LB[lang()].pawnDoor); return; } // 123차: 맡긴 장비를 찾아야 나간다
   if (!force && world.zone.interior.kind === 'cloudisle' && state.heaven?.arr) { world.stayInside(); if (!busy && !dlg.isOpen) void hvYwClick(); return; } // 251차: 처음엔 황색날개의 '천국 구경 가기'로만 내려간다
   if (!force && world.zone.interior.kind === 'cloudisle') { void flyBack(); return; } // 46차: 구름 위 섬은 황색날개가 안고 내려간다
@@ -4633,6 +4741,7 @@ async function templeTalk() {
 function clerkTalk(skipBoss = false, skipBl = false) {
   const info = world?.zone.interior;
   if (!info) return;
+  if (info.kind === 'ghost') { void ghostNpcTalk(); return; } // 277차 명월빌딩 3층의 서윤
   if (!skipBl && blCollectHere()) { void blCollectTalk(); return; } // 231차 검은 장부회: 상납금 수금
   if (!skipBl && blAbroadShopHere()) { void blAbroadShopTalk(); return; } // 234차 해외 배송: 거래처 가게의 주인
   const L = t();
@@ -4645,7 +4754,7 @@ function clerkTalk(skipBoss = false, skipBl = false) {
   if (info.kind === 'htax') { void taxTalk(); return; } // 212차 15층 물세과 서기
   if (info.kind === 'hration') { void rationWindow(); return; } // 212차 14층 배급관
   if (info.kind === 'mafia') { void mafiaTalk(); return; } // 100차 간판 없는 사무실
-  if (info.kind === 'pguard') { void escDesk(); return; } // 248차 경호 회사 프라임가드
+  if (info.kind === 'pguard') { void escDesk(); return; } // 248차 경호 회사 테메나크
   if (info.kind === 'atone') { openAtone(); return; }
   if (info.kind === 'dtemple') { void templeTalk(); return; } // 69차 신전지기
   if (SANCT_ROOMS.includes(info.kind)) { void sanctAngelTalk(staff); return; } // 49차: 편지 · 55차: 영혼 다시 빚기(천국행 한 번에 한 번)
@@ -11079,7 +11188,7 @@ async function blShopAsk(w: WorldScene, o: BlOrder, tries = 0) {
 }
 /** 마피아가 나를 쳤다 — 장부회 조직원이면 가끔 식구가 달려온다 (몇 분에 한 번) */
 let blAllyAt = 0;
-// ───────── 247차 경호원 · 빌린 조직원 · 장부 밖 송금 → 248차: 경호 회사 프라임가드 사무실 · 하루 단위 무기한 계약 · 현실 어디서나 따라온다 ─────────
+// ───────── 247차 경호원 · 빌린 조직원 · 장부 밖 송금 → 248차: 경호 회사 테메나크 사무실 · 하루 단위 무기한 계약 · 현실 어디서나 따라온다 ─────────
 /** 윤회력 한 시간 = 현실 5분 · 하루 = 현실 두 시간 */
 const ESC_HOUR_MS = 300_000;
 const ESC_DAY_MS = 24 * ESC_HOUR_MS;
@@ -11262,7 +11371,7 @@ function escHirePanel(mode: 'pg' | 'maf', city: string): Promise<void> {
     draw();
   });
 }
-/** 248차 프라임가드 접수 → 253차: 말 없이 계약 메뉴가 바로 열린다 (요원 고르기 · 성향 · 버튼식 고르기는 걷었다) */
+/** 248차 테메나크 접수 → 253차: 말 없이 계약 메뉴가 바로 열린다 (요원 고르기 · 성향 · 버튼식 고르기는 걷었다) */
 async function escDesk() {
   if (busy || dlg.isOpen || document.querySelector('.esc-overlay')) return;
   busy = true;
@@ -13321,12 +13430,14 @@ function openEthylaUse() {
   const L = t();
   const el = document.createElement('div');
   el.className = 'store-panel shop-menu';
-  el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><p class="store-line"></p><div class="menu-list"></div>`;
+  el.innerHTML = `<div class="menu-head"><b></b><a class="menu-help" target="_blank" rel="noopener">?</a><button class="menu-close">✕</button></div><p class="store-line"></p><div class="menu-list"></div>`;
   el.querySelector('.menu-head b')!.textContent = L.ethUseTitle;
+  { const hl = el.querySelector('.menu-help') as HTMLAnchorElement; hl.href = `./help?lang=${lang()}&from=game#dust`; hl.title = X241[lang()].help; hl.setAttribute('aria-label', X241[lang()].help); } // 277차: 더스팅 규칙은 도움말의 한 장으로
   (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => el.remove();
-  const list = el.querySelector('.menu-list')!, line = el.querySelector('.store-line')!;
+  const list = el.querySelector('.menu-list') as HTMLElement, line = el.querySelector('.store-line')!;
   let busyNow = false;
   const draw = () => {
+    const sy = list.scrollTop; // 277차: 더스팅할 때마다 줄을 다시 그리며 맨 위로 튀던 스크롤 — 보던 자리 그대로
     list.innerHTML = '';
     const have = state.bag?.epure ?? 0;
     // 111차: 가진 가루 수를 굵게 강조 (글 속 {n} 자리에 숫자 칩)
@@ -13430,7 +13541,8 @@ function openEthylaUse() {
       if (pk.slot || !pk.dup) markWorn(row, it.key); // 가방에 남은 줄에는 '착용'을 달지 않는다
       list.appendChild(row);
     }
-    const p0 = document.createElement('p'); p0.className = 'cage-note'; p0.textContent = `${L.enhRule} ${X142[lang()].enhRuleDura} ${X174[lang()].hapRule}`; list.appendChild(p0); // 174차: 헤비 더스팅의 내구 감소 (대장장이 합련으로 되돌린다)
+    // 277차: 아래 긴 설명은 빼고 도움말(#dust)로 옮겼다 — 머리의 ? 가 그 장을 연다
+    list.scrollTop = sy;
   };
   enhMsg = null;
   draw();
@@ -19656,8 +19768,8 @@ async function hkTalk(role: 'ritual' | 'hawker' | 'toys' | 'beggar', name: strin
 // 요금은 거리대로 (공항은 정액). 돈이 모자라도 태워 주지만, 내리자마자 기사가 요금을 내라며 덤빈다
 // 162차: 흔한 곳(은행 · 편의점 · 약국 · 철물점 · 병원 · 우체국 · 광고판 빌딩)은 택시와 가장 가까운 하나만,
 //   주요 시설(옥상 전망대 · 백화점 · 영화관 · 사찰 · 교회 · 모스크 · 구르드와라 · 법률사무소)은 그 도시에 있는 것 모두 — 이름과 함께
-type CabKind = 'work' | 'gym' | 'boxing' | 'dojo' | 'ujusae' | 'home' | 'centraum' | 'rentshop' | 'lodge0' | 'lodge1' | 'lodge2' | 'bank' | 'mart' | 'pharmacy' | 'hardware' | 'furniture' | 'clinic' | 'post' | 'adhall' | 'citytop' | 'dept' | 'cinema' | 'temple' | 'church' | 'mosque' | 'gurdwara' | 'law' | 'landmark' | 'pguard' | 'airport'; // 250차 프라임가드
-const CAB_ORDER: CabKind[] = ['ujusae', 'home', 'work', 'centraum', 'rentshop', 'lodge0', 'lodge1', 'lodge2', 'landmark', 'bank', 'mart', 'pharmacy', 'hardware', 'furniture', 'clinic', 'post', 'adhall', 'citytop', 'dept', 'cinema', 'gym', 'boxing', 'dojo', 'temple', 'church', 'mosque', 'gurdwara', 'law', 'pguard', 'airport']; // 250차 프라임가드 · 201차 가구점 (예전엔 어느 도시에도 없었다)
+type CabKind = 'work' | 'gym' | 'boxing' | 'dojo' | 'ujusae' | 'home' | 'centraum' | 'rentshop' | 'lodge0' | 'lodge1' | 'lodge2' | 'bank' | 'mart' | 'pharmacy' | 'hardware' | 'furniture' | 'clinic' | 'post' | 'adhall' | 'citytop' | 'dept' | 'cinema' | 'temple' | 'church' | 'mosque' | 'gurdwara' | 'law' | 'landmark' | 'pguard' | 'airport'; // 250차 테메나크
+const CAB_ORDER: CabKind[] = ['ujusae', 'home', 'work', 'centraum', 'rentshop', 'lodge0', 'lodge1', 'lodge2', 'landmark', 'bank', 'mart', 'pharmacy', 'hardware', 'furniture', 'clinic', 'post', 'adhall', 'citytop', 'dept', 'cinema', 'gym', 'boxing', 'dojo', 'temple', 'church', 'mosque', 'gurdwara', 'law', 'pguard', 'airport']; // 250차 테메나크 · 201차 가구점 (예전엔 어느 도시에도 없었다)
 const CAB_MAJOR = new Set<CabKind>(['citytop', 'dept', 'cinema', 'temple', 'church', 'mosque', 'gurdwara', 'law', 'landmark', 'pguard', 'gym', 'boxing', 'dojo']); // 259차 단련장 (갈래마다 가장 가까운 곳 · 이름과 함께)
 /** 259차 종교시설: 같은 종교 · 같은 종파는 가장 가까운 한 곳만 (교회가 열 곳이면 하나) · 다른 종교는 멀어도 늘 — 교회는 이름으로 가톨릭 · 정교회 · 개신교를 가른다 */
 const CAB_FAITH = new Set<CabKind>(['temple', 'church', 'mosque', 'gurdwara']);
@@ -19685,7 +19797,7 @@ function cabKindOf(b: Building): CabKind | null {
   { const lt = lodgeTier(b); if (lt !== null) return `lodge${lt}` as CabKind; } // 198차 숙소 세 등급 (도시마다 가장 가까운 곳 하나씩 · 이름과 함께)
   const r = roomKindOf(b);
   if (r === 'citytop') return 'citytop'; // 162차 옥상 전망대 (도시마다 하나)
-  if (r === 'pguard') return 'pguard'; // 250차 경호 회사 프라임가드 (도시마다 하나)
+  if (r === 'pguard') return 'pguard'; // 250차 경호 회사 테메나크 (도시마다 하나)
   if (r === 'bank' || r === 'temple' || r === 'church' || r === 'mosque' || r === 'gurdwara' || r === 'hardware' || r === 'clinic' || r === 'cinema' || r === 'mart' || r === 'pharmacy' || r === 'law') return r;
   if (r === 'dept' || r === 'mall') return 'dept';
   if (r === 'gym' || r === 'boxing' || r === 'dojo') return r; // 259차 단련장
@@ -19815,7 +19927,7 @@ function cabIcon(kind: CabKind) {
     case 'gym': g.fillRect(7, 13, 3, 6); g.fillRect(22, 13, 3, 6); g.fillRect(10, 14.5, 12, 3); g.fillRect(5, 14.5, 2, 3); g.fillRect(25, 14.5, 2, 3); break; // 259차 헬스장: 덤벨
     case 'boxing': g.beginPath(); g.ellipse(14, 15, 6, 6.5, 0, 0, 7); g.fill(); g.fillRect(9, 19, 10, 5); g.fillStyle = COL.boxing; g.fillRect(9, 20, 10, 1.4); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(20, 13, 2.6, 3.2, 0.4, 0, 7); g.fill(); break; // 259차 복싱: 글러브
     case 'dojo': P([10, 8, 22, 8]); P([12, 8, 12, 25]); P([20, 8, 20, 25]); P([9, 12, 23, 12]); P([16, 15, 13, 21]); P([16, 15, 19, 21]); break; // 259차 도장: 문(대문 · 띠)
-    case 'pguard': P([16, 7, 24, 10, 23, 18, 16, 25, 9, 18, 8, 10, 16, 7]); P([12, 15, 15, 18, 20, 12]); break; // 250차 방패와 체크 (프라임가드)
+    case 'pguard': P([16, 7, 24, 10, 23, 18, 16, 25, 9, 18, 8, 10, 16, 7]); P([12, 15, 15, 18, 20, 12]); break; // 250차 방패와 체크 (테메나크)
   }
   return c;
 }
@@ -23118,7 +23230,7 @@ function openBank(name: string) {
     invest: true,
     tabs: [{ k: 'rm', label: X190[lang()].rm.tab, render: remitView }, ...(bankCityOf(state.region, state.bankAt) === 'paris' ? [{ k: 'lv', label: X190[lang()].lv.tab, render: livretView }] : []), ...(ownsHome() ? [{ k: 'hs', label: X200R[lang()].saleBtn, render: homeSaleView }] : [])], // 200차 집 매각 (집이 있을 때만) // 191차 해외 송금 · 파리 리브레 A
     tax: taxView, // 156차(4) 세금 탭
-    extra: (box) => { const b = document.createElement('button'); b.className = 'b-ask b-gift'; b.textContent = L.giftDesk; b.onclick = () => openDonate('bank', name); box.appendChild(b); }, // 114차 기부 창구 (248차: 경호는 프라임가드 사무실로 옮겼다)
+    extra: (box) => { const b = document.createElement('button'); b.className = 'b-ask b-gift'; b.textContent = L.giftDesk; b.onclick = () => openDonate('bank', name); box.appendChild(b); }, // 114차 기부 창구 (248차: 경호는 테메나크 사무실로 옮겼다)
   });
 }
 

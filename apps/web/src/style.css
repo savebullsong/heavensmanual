@@ -54,6 +54,9 @@ button.primary:hover { background: #e0b437; }
 .menu-tabs button { flex: 0 1 auto; min-width: 0; padding: 5px 12px; font-size: 14px; border-radius: 4px 4px 0 0; border-bottom: 0; white-space: nowrap; }
 .menu-tabs button.on { background: #c9a23e; color: #1c140d; border-color: #e0b437; font-weight: 600; }
 .menu-close { flex: 0 0 auto; padding: 2px 9px; margin-bottom: 4px; }
+/* 277차: 창 머리의 ? — 그 창의 규칙을 적은 도움말 장으로 (새 탭) */
+.menu-help { flex: 0 0 auto; margin: 0 0 4px auto; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid #8a6a3a; color: #e0c27a; background: rgba(42, 31, 24, 0.9); font: 700 14px/1 Georgia, 'Times New Roman', serif; text-decoration: none; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+.menu-help:hover, .menu-help:focus-visible { background: #c9a23e; color: #1c140d; border-color: #e0b437; outline: none; }
 .menu-exit { padding: 3px 12px; margin-bottom: 4px; font-size: 13px; color: #eadfc8; background: rgba(60, 40, 26, 0.9); border-color: #8a6a3a; }
 .menu-tabs button.sell { margin-left: 6px; }
 .menu-tabs button.sell.on { background: #7aa05a; border-color: #9ac07a; color: #10140a; }

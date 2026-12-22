@@ -84,7 +84,8 @@ export function kindOf(b: Building): string {
 const thai = /[฀-๿]/;
 /** 가게 이름: 체인점이나 이름 없는 가게는 업종 이름 */
 /** 262차: 지도 자료에 체인 표시(brand)가 빠져 실제 체인 이름이 그대로 보이던 곳 — 업종 이름으로 (자료를 다시 굽지 않고 여기서 거른다) */
-const BRAND_RT = /anytime fitness|fitness first|virgin active|jetts|snap fitness|f45\b|planet fitness|gold'?s gym|crunch fitness|equinox|24 ?hour fitness|world class fitness|curves\b/i;
+// 277차: 서울 지도에 실제 금융그룹 이름이 든 구내식당 간판('…하나금융그룹 강남사옥점')이 그대로 떴다 — 은행 · 금융그룹 이름이 든 가게도 업종 이름으로
+const BRAND_RT = /anytime fitness|fitness first|virgin active|jetts|snap fitness|f45\b|planet fitness|gold'?s gym|crunch fitness|equinox|24 ?hour fitness|world class fitness|curves\b|금융그룹|금융지주|하나은행|신한은행|국민은행|우리은행|농협은행|기업은행|씨티은행|제일은행/i;
 const branded = (p: Poi) => !!p.b || BRAND_RT.test(p.n ?? '') || BRAND_RT.test(p.nen ?? '');
 export function poiName(p: Poi, l: Lang): string {
   if (branded(p) || !p.n) return typeLabel(p.t, l);
@@ -263,7 +264,7 @@ export function designateLaw(z: { id: string; buildings: Building[]; door: { i: 
   if (!b.sign) { const okL = [0, 1, -1].some((d) => walk(b.i0 + Math.floor(b.w / 2) + d, b.j0 + b.d)); b.sign = okL ? 'left' : 'right'; }
 }
 /**
- * 248차 경호 회사 프라임가드(PRIMEGUARD): 도시마다 한 곳 — 법률사무소처럼 가게가 없는 알맞은 크기의 건물을 큰길 쪽에서 고른다.
+ * 248차 경호 회사 테메나크(TEMENARK · 248차 이름은 테메나크): 도시마다 한 곳 — 법률사무소처럼 가게가 없는 알맞은 크기의 건물을 큰길 쪽에서 고른다.
  * 요원 계약(하루 단위 · 무기한)은 이 사무실의 접수 창구에서만. 이름은 지어낸 회사 (실제 경비 회사 이름은 쓰지 않는다)
  */
 const PGUARD = new Set(['bkk-asok', 'seoul-gangnam', 'hk-causeway', 'nyc-union', 'paris-champs', 'dubai-marina']);
@@ -280,7 +281,7 @@ export function designateGuardCo(z: { id: string; buildings: Building[]; door: {
   const b = (cands[2] ?? cands[0])?.[0] ?? pick((x) => (x.pois ?? []).length === 1 && (x.pois ?? [])[0].t === 'clothes')[0]?.[0];
   if (!b) return;
   b.cat = 'office';
-  b.pois = [{ t: 'pguard', n: 'PRIMEGUARD', nko: '프라임가드', nth: 'ไพรม์การ์ด', nen: 'Primeguard' } as unknown as Poi];
+  b.pois = [{ t: 'pguard', n: 'TEMENARK', nko: '테메나크', nth: 'เทเมนาร์ก', nen: 'Temenark' } as unknown as Poi];
   if (!b.sign) { const okL = [0, 1, -1].some((d) => walk(b.i0 + Math.floor(b.w / 2) + d, b.j0 + b.d)); b.sign = okL ? 'left' : 'right'; }
 }
 /**

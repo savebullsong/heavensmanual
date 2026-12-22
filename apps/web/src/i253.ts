@@ -1,5 +1,5 @@
 /**
- * 253차 문구 — 경호 회사(프라임가드) · 마피아 조직원 빌리기를 메뉴로 · 경호원 셋(비무장 · 호신 · 총기) · 해지 창 ·
+ * 253차 문구 — 경호 회사(테메나크) · 마피아 조직원 빌리기를 메뉴로 · 경호원 셋(비무장 · 호신 · 총기) · 해지 창 ·
  * 현실 피로도(직업 · 단련 · 전투 · 신앙) 그래프
  */
 import type { Lang } from './i18n.ts';
@@ -41,7 +41,7 @@ export interface Tx253 {
 const ko: Tx253 = {
   tag: { guard: '비무장경호원', gdef: '호신 경호원', ggun: '총기경호원' },
   maf: { bat: '조직원 · 배트', gun: '조직원 · 권총' },
-  pgTitle: '프라임가드 · 경호 계약',
+  pgTitle: '테메나크 · 경호 계약',
   mafTitle: '조직원 빌리기',
   perDay: '하루 {p}',
   sex: '성별', male: '남성', female: '여성',
@@ -91,7 +91,7 @@ const ko: Tx253 = {
 const en: Tx253 = {
   tag: { guard: 'Unarmed Bodyguard', gdef: 'Self-Defense Bodyguard', ggun: 'Armed Bodyguard' },
   maf: { bat: 'Crew · Bat', gun: 'Crew · Pistol' },
-  pgTitle: 'Prime Guard · Protection contract',
+  pgTitle: 'Temenark · Protection contract',
   mafTitle: 'Borrow a crew',
   perDay: '{p} a day',
   sex: 'Sex', male: 'Male', female: 'Female',
@@ -141,7 +141,7 @@ const en: Tx253 = {
 const th: Tx253 = {
   tag: { guard: 'บอดี้การ์ดไม่มีอาวุธ', gdef: 'บอดี้การ์ดป้องกันตัว', ggun: 'บอดี้การ์ดติดอาวุธปืน' },
   maf: { bat: 'ลูกน้อง · ไม้เบสบอล', gun: 'ลูกน้อง · ปืนพก' },
-  pgTitle: 'ไพรม์การ์ด · สัญญาคุ้มกัน',
+  pgTitle: 'เทเมนาร์ก · สัญญาคุ้มกัน',
   mafTitle: 'ยืมลูกน้อง',
   perDay: 'วันละ {p}',
   sex: 'เพศ', male: 'ชาย', female: 'หญิง',

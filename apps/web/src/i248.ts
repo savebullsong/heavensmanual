@@ -1,5 +1,5 @@
 /**
- * 248차 문구 — 우주새 · 유황새에서 무게가 풀린다 · 경호 회사 프라임가드(Primeguard) 사무실 · 하루 단위 무기한 계약
+ * 248차 문구 — 우주새 · 유황새에서 무게가 풀린다 · 경호 회사 테메나크(Temenark · 248차 이름은 테메나크) 사무실 · 하루 단위 무기한 계약
  */
 import type { Lang } from './i18n.ts';
 
@@ -12,7 +12,7 @@ export interface T248 {
 
 const ko: T248 = {
   lighter: '몸이 가벼워졌다.',
-  agentTag: '프라임가드 요원',
+  agentTag: '테메나크 요원',
   officeBark: [
     '어젯밤 손님은 골목 세 개를 뛰었어. 나도 같이 뛰었지.', '사물함 열쇠 또 어디 뒀더라.', '먼저 치면 안 돼. 그게 우리 규칙이야.',
     '일당은 박해도 밥은 잘 나와.', '어제 맡은 분은 하루 종일 은행만 다니더라.', '카메라 3번 화면, 아까부터 같은 사람이 서 있어.',
@@ -22,7 +22,7 @@ const ko: T248 = {
 };
 const en: T248 = {
   lighter: 'Your body feels light.',
-  agentTag: 'Prime Guard agent',
+  agentTag: 'Temenark agent',
   officeBark: [
     'Last night’s client ran three alleys. I ran them too.', 'Where did I leave my locker key again.', 'Never strike first. That’s our rule.',
     'The pay’s thin, but the meals are good.', 'Yesterday’s client went from bank to bank all day.', 'Camera three — same guy’s been standing there for ages.',
@@ -32,7 +32,7 @@ const en: T248 = {
 };
 const th: T248 = {
   lighter: 'ร่างกายเบาขึ้นแล้ว',
-  agentTag: 'เจ้าหน้าที่ไพรม์การ์ด',
+  agentTag: 'เจ้าหน้าที่เทเมนาร์ก',
   officeBark: [
     'ลูกค้าเมื่อคืนวิ่งไปสามซอย ฉันก็วิ่งตาม', 'กุญแจล็อกเกอร์วางไว้ไหนอีกแล้วนะ', 'ห้ามลงมือก่อน นั่นคือกฎของเรา',
     'ค่าจ้างน้อยแต่ข้าวอร่อย', 'ลูกค้าเมื่อวานพาฉันตระเวนไปแต่ธนาคารทั้งวัน', 'จอที่สาม คนเดิมยืนอยู่ตั้งนานแล้ว',

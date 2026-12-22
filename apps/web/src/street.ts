@@ -496,6 +496,13 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
     }
   }
   if (b.mafia) mafiaDoor(g, P, i0 + w / 2, j1, night); // 100차 간판 없는 사무실의 철문
+  if ((b as { inst?: string }).inst) { // 277차 명월빌딩: 버려진 건물 — 위로 갈수록 짙은 그을음 · 세로 물 자국 · 불 꺼진 창 (찾기 전에도 그렇게 보인다)
+    g.save(); g.globalCompositeOperation = 'source-atop';
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(12,10,8,0.62)'); gr.addColorStop(0.55, 'rgba(12,10,8,0.36)'); gr.addColorStop(1, 'rgba(12,10,8,0.16)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    for (let q = 0; q < 16; q++) { const x = r() * W, wd = 1 + r() * 2.5, y0 = r() * H * 0.55; g.fillStyle = 'rgba(34,26,18,0.3)'; g.fillRect(Math.round(x), Math.round(y0), Math.round(wd), Math.round(22 + r() * 64)); }
+    g.restore();
+  }
   return { canvas: c, x: minX, y: topY, txt: textLayer(texts, TEXT_K, 32) };
 }
 // ───────────────────────── 187차 뉴욕: 비상계단 · 옥상 나무 물탱크 ─────────────────────────
