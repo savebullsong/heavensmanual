@@ -1114,7 +1114,6 @@ function openCage(tab0?: 'store' | 'take' | 'grow') {
     const here = rows.filter((r) => cageCanTake(r.it)), away = rows.filter((r) => !cageCanTake(r.it));
     if (!rows.length) { if (!(hell && hlostCount())) empty(L.cageEmpty); return; }
     for (const k of [...picked.keys()]) if (!here.some((r) => r.key === k)) picked.delete(k);
-    if (here.length) { const p = document.createElement('p'); p.className = 'cage-note'; p.textContent = X.cagePickHint; list.appendChild(p); }
     for (const r of here) {
       const v = state.vault![r.src]!, lost = lostN(v, r.key);
       const fee = lost > 0 ? r.it.price * LOST_RATE : stashFee(r.it); // 45차: 잃었던 물건은 개당 원가의 절반
@@ -1154,7 +1153,7 @@ function openCage(tab0?: 'store' | 'take' | 'grow') {
       list.appendChild(foot);
     }
     if (away.length) { // 다른 세계의 물건: 아래에 어둡게 — 누르면 왜 못 꺼내는지 한 줄
-      const p = document.createElement('p'); p.className = 'cage-note cage-away-head'; p.textContent = hell ? L.cageOnlyReal : L.cageOnlyHell; list.appendChild(p);
+      if (here.length) { const sp = document.createElement('i'); sp.className = 'cage-away-gap'; list.appendChild(sp); } // 268차: 안내 문구는 뺐다 — 꺼낼 수 있는 것과 어두운 것 사이는 빈 줄로만
       for (const r of away) { const row = itemRow(r.it, `×${r.n}`, () => toast(hell ? X.cageNotHell : X.cageNotHere), true); row.classList.add('cage-away'); list.appendChild(row); }
     }
   };
