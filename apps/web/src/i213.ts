@@ -32,7 +32,7 @@ export const X213: Record<Lang, T213> = {
       '곁에 있는 결속원에게도 사다리가 내려간다.',
       '배급관이 장부에 결속 이름까지 적는다. 같이 오르라는 뜻이다.',
     ],
-    catchUp: ['자리를 비운 사이에 벌어진 일을 따라잡는 중…', '눈을 비비는 사이, 그동안의 일이 한꺼번에 밀려온다…', '없는 동안 흘러간 시간을 되감는 중…'],
+    catchUp: ['기억을 정리하는 중.'], // 269차: 한 줄로
     soulWait: [
       '밖에 뭐가 잔뜩 서 있어. 숨소리가 들려.',
       '누가 먼저 나가면… 그다음에 갈게.',
@@ -63,7 +63,7 @@ export const X213: Record<Lang, T213> = {
       'เพื่อนร่วมพันธะที่อยู่ใกล้ ๆ ก็ได้บันไดเหมือนกัน',
       'เจ้าหน้าที่จดชื่อพันธะลงสมุดด้วย ให้ขึ้นไปพร้อมกัน',
     ],
-    catchUp: ['กำลังตามเรื่องที่เกิดขึ้นตอนไม่อยู่…', 'ขยี้ตาไม่ทันไร เรื่องทั้งหมดก็ถาโถมเข้ามา…', 'กำลังย้อนเวลาที่ผ่านไปตอนไม่อยู่…'],
+    catchUp: ['กำลังเรียบเรียงความทรงจำ'],
     soulWait: [
       'ข้างนอกมีอะไรยืนอยู่เต็มไปหมด ได้ยินเสียงหายใจด้วย',
       'ถ้ามีใครออกไปก่อน… เดี๋ยวฉันตามไป',
@@ -94,7 +94,7 @@ export const X213: Record<Lang, T213> = {
       'The ladder comes down for bond mates nearby as well.',
       'The clerk writes your bond into the ledger. Climb together.',
     ],
-    catchUp: ['Catching up on what happened while you were away…', 'You rub your eyes and it all comes at once…', 'Rewinding the time you were gone…'],
+    catchUp: ['Putting memories in order.'],
     soulWait: [
       'There are a lot of them out there. I can hear them breathing.',
       'If someone goes first… I will follow.',

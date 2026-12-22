@@ -1800,6 +1800,10 @@ export class WorldScene {
     } catch (e) { this.tickError(e); }
   };
   /** 260차 순찰 봇: 느린 기계에서도 게임 시간이 제 속도로 흐르게 (개발 서버의 __hm.k260.catchUp) */
+  /** 269차: 자리 비움 셈이 그림 시계를 멈춰 둔 동안 (main의 감시가 다시 켜지 않게) */
+  static catching = false;
+  /** 269차: 그림 시계를 다시 켜도 되나 (main: 다른 창에 자리를 넘겼거나 끄는 중이면 아니다) */
+  static tickOk: () => boolean = () => true;
   static botCatchUp = false;
   /** 61차 후속: 빛 효과 단순하게 — 가산 혼합(빛 · 불씨 · 번쩍임)을 보통 혼합으로 바꾸고 조금 흐리게 */
   private compatT = 0;
@@ -19392,9 +19396,10 @@ export class WorldScene {
     if (!(missed > 1.5) || !this.running || this.dead || this.passage || this.zone.interior || this.safeAt(p.x, p.y)) return Promise.resolve(0); // 안전한 곳이면 셈할 것이 없다
     // 곁(18칸)에 이 기기가 굴리는 적이 없으면 셈할 것이 없다 (서버가 굴리는 층은 서버가 끊긴 몸을 쳤다)
     if (!this.walkers.some((w) => w.down <= 0 && !w.mirror && !w.sprite.destroyed && this.foeNpc(w) && Math.hypot(w.x - p.x, w.y - p.y) < 18)) return Promise.resolve(0);
-    const z = this.zone, tk = this.app.ticker, was = tk.started;
+    const z = this.zone, tk = this.app.ticker, was = tk.started, tStart = performance.now();
+    const step = Math.min(0.1, Math.max(0.05, missed / 1200)); // 269차: 길게 비웠으면 한 걸음을 조금 크게 (10분이면 0.1초)
     let left = missed;
-    this.awayForce = true;
+    this.awayForce = true; WorldScene.catching = true;
     tk.stop(); // 그리는 동안 셈이 밀리지 않게 — 화면은 잠깐 멈춘다 (main이 오래 걸리면 덮개를 띄운다)
     // 조각 사이에 숨을 돌린다 — setTimeout(0)은 브라우저가 늦추기도 해서(아이폰 사파리 · WebKit) MessageChannel로 곧바로 다음 조각
     const mc = typeof MessageChannel === 'function' ? new MessageChannel() : null;
@@ -19406,12 +19411,14 @@ export class WorldScene {
         try {
           while (left > 0.001 && performance.now() - t0 < 40) {
             if (!this.running || this.dead || this.passage || this.zone !== z) { left = 0; break; }
-            const d = Math.min(0.05, left); left -= d; this.update(d, 0);
+            if (performance.now() - tStart > 2500) { left = 0; break; } // 269차: 아무리 길어도 2.5초 안에 끝낸다 — 못 셈한 몫은 버린다 (PC 설치판에서 10분치를 셈하느라 화면이 멈춘 채로 보이던 것)
+            const d = Math.min(step, left); left -= d; this.update(d, 0);
           }
         } catch (e) { this.tickError(e); left = 0; }
         if (left > 0.001) { next(); return; }
-        this.awayForce = false;
-        if (was && this.running) tk.start();
+        this.awayForce = false; WorldScene.catching = false;
+        // 269차: 셈하는 사이 건물에 들어가 이 세계가 멈췄어도(this.running = false) 그림 시계는 다시 돌린다 — 예전엔 그대로 멈춰 다시 켤 때까지 화면이 얼어 있었다
+        if (was && WorldScene.tickOk()) tk.start();
         if (mc) { mc.port1.onmessage = null; mc.port1.close(); }
         done(missed - Math.max(0, left));
       };

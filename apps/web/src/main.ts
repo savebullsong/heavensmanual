@@ -1308,6 +1308,14 @@ async function boot() {
     hiddenAt = 0;
   });
   setInterval(updateHud, 1000);
+  WorldScene.tickOk = () => !tabAsleep && !quitting;
+  // 269차 감시: 보이는데 그림 시계가 3초 넘게 멈춰 있으면(자리 비움 셈 · 장면 바뀜이 엇갈려 못 다시 켠 것) 다시 켜고 덮개도 걷는다
+  { let stoppedSince = 0; setInterval(() => {
+    let on = true; try { on = app.ticker.started; } catch { return; }
+    if (on || tabAsleep || quitting || WorldScene.catching || document.visibilityState !== 'visible') { stoppedSince = 0; return; }
+    if (!stoppedSince) { stoppedSince = Date.now(); return; }
+    if (Date.now() - stoppedSince > 3000) { stoppedSince = 0; try { app.ticker.start(); } catch { /* 무시 */ } catchCover(false); }
+  }, 1000); }
   setInterval(wellWatch, 1000); // 206차 15층: 마을이 옮겨 가는 때
   setInterval(thirstTick, 1000); // 207차 15층: 갈증 금
   setInterval(jobWatch, 60_000); setTimeout(jobWatch, 9000); // 170차 후속: 다른 나라 · 오래 안 나옴
@@ -1347,7 +1355,7 @@ async function boot() {
     if (awayTimer) { clearTimeout(awayTimer); awayTimer = 0; }
     // 212차: 자리를 비운 사이 맞은 것 · 213차: 아이폰처럼 앱이 통째로 얼어 1초 펌프도 멈췄으면, 모자란 만큼(많아야 2분) 이 기기의 적을 마저 움직인 뒤에 알린다
     const settleWork = () => { if (state.serve?.away) { if (!world?.isWorkingInside) { delete state.serve.away; delete state.serve.awaySec; return; } const r = serveAwaySettle(); if (r && r.r !== 'go') { world.stopWorkInside(); world.restAfterWork(); } return; } if (!state.job?.away) return; if (!world?.isWorkingInside) { delete state.job.away; delete state.job.awaySec; return; } const r = workAwaySettle(); if (r && r.r !== 'go') { world.stopWorkInside(); world.restAfterWork(); } }; // 228차 후속: 비운 사이에도 일했다
-    if (hidPump) { clearInterval(hidPump); hidPump = 0; const w = world; if (w) { const cov = setTimeout(() => catchCover(true), 250); toastHushUntil = Date.now() + 60_000; void w.catchUp(huntMode238() ? 600 : 120).finally(() => { toastHushUntil = 0; if (!wasSoft) { ammoSyncUntil = 0; renderAmmo(); } }).then(() => { clearTimeout(cov); catchCover(false); if (world === w) { const ar = w.awayEnd(); if (wasSoft || !hideSnap) awayToast(ar); else if (ar) awayReport(ar, awayGains(hideSnap)); hideSnap = null; settleWork(); } }); } }
+    if (hidPump) { clearInterval(hidPump); hidPump = 0; const w = world; if (w) { const cov = setTimeout(() => catchCover(true), 250); toastHushUntil = Date.now() + 60_000; void w.catchUp(huntMode238() ? 600 : 120).finally(() => { clearTimeout(cov); catchCover(false); toastHushUntil = 0; if (!wasSoft) { ammoSyncUntil = 0; renderAmmo(); } }).then(() => { if (world === w) { const ar = w.awayEnd(); if (wasSoft || !hideSnap) awayToast(ar); else if (ar) awayReport(ar, awayGains(hideSnap)); hideSnap = null; settleWork(); } }); } }
     else settleWork();
     if (state.lastExit) { delete state.lastExit; save(state); } // 돌아왔다 — 끈 것이 아니다
     if (awayDropped) { awayDropped = false; if (scene === 'world' && world && !world.zone.interior) { for (const id of world.leaveChannel()) tradePeerGone(id); refreshParty(); joinNet(world); renderChanChip(); } } // 나가 있던 동안의 사람들은 지우고 새로 받는다
