@@ -63,7 +63,7 @@ import { X250 } from './i250.ts';
 import { X246C } from './i246c.ts';
 import { X230, DX_NATIVE, DX_GANGS, type DxRole, type DxGang } from './i230.ts'; // 230차 두바이
 import { X231 } from './i231.ts'; // 231차
-import { XBL, BL_ROLES, BL_HIT_HP } from './ledger231.ts'; // 231차 검은 장부회
+import { XBL, BL_ROLES, BL_HIT_HP, BL_CRIM_ROLES } from './ledger231.ts'; // 231차 검은 장부회
 import { XBL2, BL_AB_RIVALS, BL_AB_HELPERS } from './ledger232.ts'; // 232차 해외 배송
 import { X234, type JusCity } from './i234.ts'; // 234차 도시의 정의 · 장부회 식구
 import { X236 } from './ledger236.ts'; // 236차 장부회 수금원
@@ -823,6 +823,10 @@ interface Walker {
   hguard?: boolean; landT?: number; waitCs?: number;
   /** 273차 지옥 마을의 중립 영혼 · 장사꾼: 맞으면 일어나 맞서고, 놓치면 이 자리 · 자세로 돌아간다 */
   hn?: { at: [number, number]; still?: Walker['still']; dir: Dir; speed: number; wait: number; pray?: boolean; out?: boolean };
+  /** 275차: 내가 마지막으로 친 때 · 거울이 쓰러진 것을 본 적 (함께 보는 행인의 악업) */
+  myHitAt?: number; mirDown?: boolean;
+  /** 275차: 장부회 일감의 표적이 범죄자다 (다른 조직의 수금책 · 장부를 빼돌린 운전기사 · 판돈을 들고 튄 브로커) — 쓰러뜨려도 · 그 돈을 주워도 악업 없음 */
+  blCrim?: boolean;
   standAt?: [number, number]; // 81차: 자리에 서 있던 이가 맞아 쓰러지면 일어날 때 이 자리로 돌아온다
   pkHurt?: boolean; // 81차: PK로 처음 맞은 이름 있는 이 (체력을 한 번 맞춘다)
   /** 81차 현실 가게: 총을 든 대식자 (가게에서 손을 든 자를 끝까지 쏜다) · 쓰러진 점원 대신 올 새 직원까지 남은 초 */
@@ -11870,6 +11874,7 @@ export class WorldScene {
       this.prioDress = false;
       w.maxHp = w.hp = BL_HIT_HP[tier] ?? 680; w.brave = tier !== 0; w.speed = tier === 2 ? 1 : 0.85; if (tier === 2) w.size = 1.06;
       w.title = `${X.markTag} · ${X.roles[o.r % BL_ROLES]}`;
+      w.blCrim = BL_CRIM_ROLES.has(o.r % BL_ROLES); // 275차: 마피아가 다른 마피아 · 범죄자를 치는 일 — 악업 없음
       if (tier === 3) { // 부하 둘셋: 표적 곁에 서 있다가 표적이 맞거나 덤비면 함께 덤빈다
         const n = 2 + (o.r % 2);
         for (let k = 0; k < n; k++) {
@@ -18486,6 +18491,7 @@ export class WorldScene {
   }
   private moveMirror(w: Walker, dt: number) {
     const m = w.mirror!;
+    if (w.down > 0) { if (!w.mirDown) { w.mirDown = true; if (this.realm === 'real' && !this.zone.hell && w.firstBy === this.player && this.time - (w.myHitAt ?? -99) < 6 && (w.kind === 'passer' || w.kind === 'muay')) this.hooks.deed('npcKill'); } } else w.mirDown = false; // 275차: 방장이 셈하는 행인 — 내가 먼저 치고 방금까지 친 이가 쓰러졌다
     if (w.pendSay) { if (this.time > w.pendSay.until || w.down > 0) w.pendSay = undefined; else if (w.cs && w.sprite.visible) { const tx = w.pendSay.text; w.pendSay = undefined; this.bubble(w, tx); } } // 166차
     let gx = m.tx, gy = m.ty;
     const buf = m.buf;
@@ -22510,7 +22516,7 @@ export class WorldScene {
     if (from.gang === 'collector' && to.isPlayer && dmg > 0 && Math.random() < 0.55) { const want = Math.min(1500, Math.max(5, Math.round(this.hooks.cash() * (0.02 + Math.random() * 0.03)))); const got = this.hooks.cash() > 0 ? this.hooks.stolen(want, 'interest') : 0; if (got > 0) { from.pick = { stolen: (from.pick?.stolen ?? 0) + got, flee: 0 }; this.float(to, `−${moneyText(got)}`, '#ff8a6a'); if (!from.bubble) { const il = from.besk ? t().beskCollectHit : (this.gangText('collector', 'Interest') as string[]); this.bubble(from, il[Math.floor(Math.random() * il.length)]); } } } // 48차: 맞을 때마다 '이자'를 떼 간다 — 쓰러뜨리면 고스란히 떨어진다
     if (to.untilHit && to.judge && !to.mirror && !from.mdef) { this.judgeWrath(to, from); } // 141차: 법관은 맞으면 일어선다 (손님이 쳐도) — 고문하던 악마들도 함께
     else if (to.untilHit && (from.isPlayer || (from.merc && !!to.mdef?.meek))) { if (to.judge) { to.untilHit = false; } else { to.untilHit = false; to.target = from; to.firstBy ??= from.merc ? this.player : from; const ag = to.mdef?.meek ? t().meekAngry : t().torturerAngry; this.bubble(to, ag[Math.floor(Math.random() * ag.length)]); } } // 48차: 고문하던 괴물은 맞고서야 돌아선다
-    if (from.isPlayer && to.stiffBoss && !to.firstBy) { to.firstBy = from; to.wait = 0; to.target = from; this.hooks.deed('firstStrike'); this.markCrime(); this.bubble(to, t().stiffBossFight[Math.floor(Math.random() * t().stiffBossFight.length)]); } // 47차: 사장을 먼저 치면 악업
+    if (from.isPlayer && to.stiffBoss && !to.firstBy) { to.firstBy = from; to.wait = 0; to.target = from; this.markCrime(); /* 275차: 치는 것만으로는 악업 없음 — 쓰러뜨리면 npcKill */ this.bubble(to, t().stiffBossFight[Math.floor(Math.random() * t().stiffBossFight.length)]); } // 47차: 사장을 먼저 치면 악업
     if (from.isPlayer && from !== to && this.gear.weapon) this.hooks.wear('weapon');
     if (to.isPlayer && from !== to && dmg > 0) this.hooks.wear('armor');
     // 경비병을 치면 그 경비병이 바로 · 114차: 다른 영혼을 먼저 치면 (마을 밖이어도) 그걸 본 경비병만 나선다 — 맞받아치는 것(나를 먼저 친 이 · 붉은 표시)은 싸움을 건 게 아니다
@@ -22529,7 +22535,8 @@ export class WorldScene {
     // 41차: 방장 몹의 거울 — 체력은 방장 기기가 계산한다. 나는 '때렸다'만 알린다 (먼저 때린 행인이면 악업은 내 몫)
     if (to.mirror) {
       if (from.isPlayer || from.kind === 'fighter' || from.kind === 'marionette' || from.bl === 'ally' || from.bl === 'esc') { // 234차 장부회 식구의 주먹도 방장 · 서버에 (도운 손)
-        if (!to.firstBy && from.isPlayer && to.kind === 'passer') { to.firstBy = from; this.hooks.deed('firstStrike'); this.markCrime(); }
+        if (!to.firstBy && from.isPlayer && to.kind === 'passer') { to.firstBy = from; this.markCrime(); } // 275차: 악업은 쓰러졌을 때 (moveMirror)
+        if (from.isPlayer) to.myHitAt = this.time;
         to.hurtT = 0.18; to.barT = 5;
         if (!to.act) to.act = { anim: 'hit', t: 0 };
         if (from.isPlayer) this.combatT = 0;
@@ -22636,7 +22643,7 @@ export class WorldScene {
     }
     // 81차: PK로 친 이름 있는 이 — 맞서지 않는다. 움찔하며 한마디, 쓰러지면 1분 뒤 그 자리에서 일어난다
     if (from.isPlayer && NAMED_PK.has(to.kind)) {
-      if (!to.firstBy) { to.firstBy = from; if (this.realm === 'real' && !this.zone.hell) { this.hooks.deed('firstStrike'); this.markCrime(); } } // 274차: 지옥에서는 쓰러뜨릴 때 악업 (knockDown)
+      if (!to.firstBy) { to.firstBy = from; if (this.realm === 'real' && !this.zone.hell) this.markCrime(); } // 275차: 악업은 쓰러뜨릴 때 (knockDown · npcKill)
       to.target = null; to.path = []; to.wait = Math.max(to.wait, 2);
       to.dir = dirFromTile(from.x - to.x, from.y - to.y, to.dir);
       if (!to.bubble && Math.random() < 0.6) { const hl = t().namedHurt; this.bubble(to, hl[Math.floor(Math.random() * hl.length)]); }
@@ -22645,7 +22652,7 @@ export class WorldScene {
     }
     // 81차: 현실 가게의 점원을 쳤다 — 맞서지 않고 비상벨을 누른다 (총을 든 대식자가 온다)
     if (from.isPlayer && to.kind === 'clerk' && this.realm === 'real') {
-      if (!to.firstBy) { to.firstBy = from; this.hooks.deed('firstStrike'); this.markCrime(); }
+      if (!to.firstBy) { to.firstBy = from; this.markCrime(); } // 275차: 악업은 쓰러뜨릴 때
       to.target = null; to.path = [];
       if (!to.bubble) { const hl = t().clerkHurt; this.bubble(to, hl[Math.floor(Math.random() * hl.length)]); }
       this.shopAlarm();
@@ -22656,10 +22663,7 @@ export class WorldScene {
     // 처음 맞은 사람: 누가 먼저 걸었는지 기록. 죄 없는 행인을 먼저 치면 악업, 선공 표시
     if (!to.firstBy) {
       to.firstBy = from;
-      if (from.isPlayer && (to.kind === 'passer' || to.kind === 'muay')) { // 83차: 거리를 지키는 고수를 먼저 쳐도
-        this.hooks.deed('firstStrike');
-        this.markCrime();
-      }
+      if (from.isPlayer && (to.kind === 'passer' || to.kind === 'muay')) this.markCrime(); // 83차: 거리를 지키는 고수를 먼저 쳐도 범죄 표시 · 275차: 악업은 쓰러뜨릴 때 (npcKill)
     }
     // 29차: 행인에게 시비를 건 적대 행인을 거든다 — 그 적이 쓰러지면 선업 (누가 마무리하든)
     if (from.isPlayer && to.kind === 'thug' && to.target && !to.target.isPlayer && to.target.kind === 'passer' && !to.helped) {
@@ -22810,7 +22814,7 @@ export class WorldScene {
     }
     if (by.isPlayer) {
       by.target = null;
-      if (this.zone.hell && !w.mdef && !w.gdef && !w.fb && !w.isPlayer && (w.hn || w.kind === 'fighter' || NAMED_PK.has(w.kind))) this.hooks.deed('hellSoulHit'); // 273차 규칙: 지옥의 중립 영혼을 죽이면 악업 (예전엔 경비병만 오고 악업은 오르지 않았다)
+      if (!w.mdef && !w.gdef && !w.fb && !w.isPlayer && (this.zone.hell ? (w.hn || w.kind === 'fighter' || NAMED_PK.has(w.kind)) : this.realm === 'real' && w.firstBy === by && !w.blCrim && (w.kind === 'passer' || w.kind === 'muay' || w.kind === 'clerk' || !!w.stiffBoss || NAMED_PK.has(w.kind)))) this.hooks.deed('npcKill'); // 275차: 중립 NPC를 쓰러뜨리면 0.4 (치기만은 없음) // 273차 규칙: 지옥의 중립 영혼을 죽이면 악업 (예전엔 경비병만 오고 악업은 오르지 않았다)
       if (w.kind === 'thug' && w.stiffBoss) { /* 47차 떼먹은 사장: 쓰러뜨려도 선업은 아니다 (먼저 친 악업은 이미 셈했다) */ }
       else if (w.kind === 'thug') {
         if (w.weak === 'drunk') this.hooks.deed('drunkDown');
@@ -22913,7 +22917,7 @@ export class WorldScene {
     if (this.zone.hell) { const f = this.zone.hell.floor; this.dropCoin(w.x, w.y, Math.max(1, Math.round(rand(2, 6) * (1 + f * 0.5))), false, true); return; }
     if (this.realm === 'heaven') return;
     const amount = w.stiffBoss ? Math.round((w.owed ?? 50) * (1.5 + Math.random())) : w.kind === 'thug' ? (w.gang === 'singsi' ? rand(60, 130) : w.gang === 'mafia' ? rand(15, 35) : w.gang === 'robber' ? rand(7, 16) : w.gang === 'enforcer' ? rand(24, 50) : w.gang === 'boxer' || w.gang === 'apache' ? rand(12, 25) : w.gang === 'heir' ? rand(40, 110) : w.gang === 'guard' ? rand(16, 34) : w.gang === 'scammer' ? rand(20, 60) + (w.pick?.stolen ?? 0) : w.gang === 'yachtthug' ? rand(14, 32) : w.gang === 'goldthief' ? rand(18, 45) + (w.pick?.stolen ?? 0) : w.gang === 'broke' ? rand(1, 4) : w.gang === 'crew' ? rand(14, 30) : w.gang === 'vigil' ? rand(10, 22) : w.gang === 'agitator' || w.gang === 'zealot' || w.gang === 'psycho' ? rand(6, 15) : w.gang === 'pickpocket' ? rand(3, 8) + (w.pick?.stolen ?? 0) : w.gang === 'collector' ? rand(18, 40) + (w.pick?.stolen ?? 0) : w.weak === 'drunk' ? rand(1, 3) : rand(3, 7)) : w.tour ? touristCash() : passerCash();
-    this.dropCoin(w.x, w.y, w.stiffBoss ? amount : Math.max(1, Math.round(amount * realDropCfg(cityOfZone(this.zone)).cashMul)), w.kind === 'passer'); // 122차: 도시마다 돈 배수 (떼인 일당은 그대로)
+    this.dropCoin(w.x, w.y, w.stiffBoss ? amount : Math.max(1, Math.round(amount * realDropCfg(cityOfZone(this.zone)).cashMul)), w.kind === 'passer' && !w.bl && w.firstBy === this.player); // 275차: 장부회 표적의 돈은 강도로 치지 않는다 (덮친 지령을 해내면 그때 한 번) · 122차: 도시마다 돈 배수 (떼인 일당은 그대로) · 275차: 강도(rob)는 내가 먼저 친 피해자의 돈 — 먼저 덤빈 이 · 범죄자 표적의 돈은 아니다
   }
 
   /**

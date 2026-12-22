@@ -130,9 +130,10 @@ export const DEED_TABLE = {
   serve: { kind: 'good', points: 1, exp: 20, note: '현실 종교시설 봉사 — 무급 8시간을 채울 때마다 0.2 (234차 · 접속하지 않아도 이어진다)' },
   hellServe: { kind: 'good', points: 1, exp: 20, note: '지옥 속죄의 회당 봉사 — 무급 8시간을 채울 때마다 0.2 (234차)' },
   // 악업
-  firstStrike: { kind: 'evil', points: 1, exp: 10, note: '현실의 NPC(행인 · 고수 · 점원 · 이름 있는 이)를 먼저 치기 — 처음 한 대만 0.2 (274차: 유저 살해 1 기준 · 예전 0.4) · 유저를 치는 것만으로는 악업이 없다' },
+  firstStrike: { kind: 'evil', points: 1, exp: 10, note: '(275차부터 쓰지 않음 — 치는 것만으로는 악업이 없다 · 쓰러뜨리면 npcKill) 예전: 현실의 NPC를 먼저 치기' },
+  npcKill: { kind: 'evil', points: 2, exp: 10, note: '중립 NPC를 쓰러뜨림 — 0.4 (275차). 현실: 내가 먼저 친 행인 · 고수 · 점원 · 이름 있는 이 · 지옥: 마을 영혼 · 장사꾼 · 싸우는 영혼 · 이름 있는 이' },
   extort: { kind: 'evil', points: 3, exp: 30, note: '갈취 성공' },
-  rob: { kind: 'evil', points: 4, exp: 40, note: '쓰러뜨리고 돈을 빼앗기' },
+  rob: { kind: 'evil', points: 4, exp: 40, note: '쓰러뜨린 피해자의 돈 줍기 — 0.8 (내가 먼저 쳐서 쓰러뜨린 유저가 떨군 돈을 주웠다 · 강도 NPC를 친 것이 아니다. 강도 NPC를 쓰러뜨리면 선업 robberDown)' },
   steal: { kind: 'evil', points: 3, exp: 15, note: '가게에서 훔치기 (20차)' },
   pickpocket: { kind: 'evil', points: 2, exp: 10, note: '소매치기 — 사람 · 영혼의 주머니 (122차 · 성공 · 실패 모두)' },
   suturerHit: { kind: 'evil', points: 4, exp: 40, note: '대식자 공격' },

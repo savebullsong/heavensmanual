@@ -7,6 +7,7 @@ export interface Speaker {
   portrait?: PortraitSlot; // 주요 인물만
   monologue?: boolean; // 혼잣말 (이름표 없이 기울인 글씨)
   exit?: boolean; // 34차: 오른쪽 위 ✕로 언제든 대화를 그만둘 수 있다 (환전상·환생관)
+  noMemo?: boolean; // 275차: 휴대전화 '아는 사람'에 적지 않는다 (전화 통화 · 개발 훅)
 }
 
 const seg = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter() : null;

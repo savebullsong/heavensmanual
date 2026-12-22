@@ -36,11 +36,12 @@ import { X261 } from './i261.ts'; // 261차 일기장 한 줄 · 잠의 옅은 �
 import { X262 } from './i262.ts';
 import { NL263, nlSpk, type NlLines } from './i263.ts';
 import { X264 } from './i264.ts';
-import { X266 } from './i266.ts'; // 262차 비명 · 우리 · 거래 · 반지
+import { X266 } from './i266.ts';
+import { X275 } from './i275.ts'; // 262차 비명 · 우리 · 거래 · 반지
 import { X233, type FaithKind } from './i233.ts'; // 233차 이름의 핏빛 · 봉사
 import { X234, BL_CARGO_MUL, BL_RECV_SHOP, BL_SHOP_BETRAY, BL_SCARE_P, BL_SCARE_PAY, BL_WARN_PAY, BL_BUY_COST, BL_OWN_COST, BL_ALLY_P, BL_ALLY_GAP_MIN, type JusCity } from './i234.ts'; // 234차 속죄 · 정의 · 장부회의 선택
 import { BL_HIT_P, BL_HIT_MUL, BL_COURIER_AMB, BL_RANK_MUL } from './ledger231.ts'; // 235차 표적 등급 · 운반 매복 · 계급 배수
-import { XBL, BL_JOIN_EVIL, BL_DUE_MS, BL_DUE_ABROAD_MS, BL_FIRST_MS, BL_CRIME, BL_STEAL_MUL, BL_HUNT_MIN, BL_HUNT_N, BL_ROLES, BL_CONTACTS, blPay, blRankOf, type BlKind, type BlCity, type BlOrder } from './ledger231.ts'; // 231차 검은 장부회
+import { XBL, BL_JOIN_EVIL, BL_DUE_MS, BL_DUE_ABROAD_MS, BL_FIRST_MS, BL_CRIME, BL_STEAL_MUL, BL_HUNT_MIN, BL_HUNT_N, BL_ROLES, BL_CRIM_ROLES, BL_CONTACTS, blPay, blRankOf, type BlKind, type BlCity, type BlOrder } from './ledger231.ts'; // 231차 검은 장부회
 import { X188 } from './i188.ts'; // 188차 파리 집 · 지붕 밑 방
 import { X165 } from './i165.ts'; // 165차 택시 기사 · 난간 너머
 import { locustOn } from './locust164.ts'; // 164차 사막메뚜기
@@ -623,6 +624,10 @@ const orient = { app: false, tries: 0, ok: false, err: '' };
 }
 const app = new Application();
 const dlg = new Dialog(document.body);
+{ // 275차: 주요 인물(초상)과 말을 나누면 휴대전화 메모의 '아는 사람'에 적힌다 (이번 생 처음 만났을 때 한 번)
+  const open0 = dlg.open.bind(dlg);
+  dlg.open = (sp) => { try { if (sp?.portrait && sp.name && !sp.noMemo) memoMeet(sp.portrait, sp.name); } catch { /* 메모는 대화를 막지 않는다 */ } return open0(sp); };
+}
 // ───────────────────────── 101차 후속: 한 브라우저에 게임 창은 하나만 ─────────────────────────
 // 먼저 열어 둔 창이 뒤에서 옛 기억(예: +7 검)으로 4초마다 저장 · 20초마다 서버에 올려, 새 창의 진행(+8)을 덮던 사고.
 // 새 창이 열리면 깃발을 꽂고, 다른 창은 그 깃발을 보는 즉시 저장을 멈추고 쉰다 (마지막 저장 뒤의 몇 초만 잃는다)
@@ -1384,6 +1389,12 @@ async function boot() {
     hireAt: (k: number) => { const w = world; if (!w) return false; const b = w.zone.buildings[k]; if (!b) return false; state.job = { z: w.zone.id, i0: b.i0, j0: b.j0, k: 0, name: buildingName(b, lang()), kind: 'shop', wage: 60, drain: 0.1, fat: 0.05, owed: 0, sec: 0, last: Date.now(), city: hereCity() } as NonNullable<typeof state.job>; save(state); syncWorkMark(); return true; },
     thanks: (k: string) => clerkThanks(k), tip: (k: string) => tipMenu(k), fly: (to: City) => escFlyAsk(hereCity(), to), settings: () => renderSettings(),
     debt: (amt: number, maf: boolean) => { state.escDebt = { amt, maf, next: 0 }; save(state); escDebtTick(); }, gain: () => JSON.stringify(bodyDay()), train: (k: 'gym' | 'boxing' | 'dojo') => startTraining(k),
+  }, k275: { // 275차 시험용: 휴대전화 메모
+    meet: (slot: string, name: string) => memoMeet(slot, name), note: (id: string, title: string, body: string) => memoNote(id, title, body),
+    memo: () => JSON.parse(JSON.stringify(state.phone?.memo ?? null)), isNew: () => memoNew(),
+    phone: (tab: 'call' | 'text' | 'memo') => { closeMenus(); phoneTab = tab; bagTab = 'phone'; renderBag(); },
+    order: (kind: BlKind) => { const w = world; if (!w) return null; const now = Date.now(), o = blMake(kind, w, hereCity() as BlCity, 0, new Set()); if (!o) return null; state.bl = { rank: 0, ok: 0, fail: 0, joined: now, home: w.zone.id, next: now + 864e5, ...(state.bl ?? {}), order: o }; save(state); return JSON.parse(JSON.stringify(o)); },
+    bl: () => JSON.parse(JSON.stringify(state.bl ?? null)), forget: () => forgetPhone(),
   }, k272: { // 272차 시험용: 장비 기록 — 이 기기에 쌓인 줄 · 올리기 · 한 번 닳게 · 문맥
     pending: () => glogPending(), flush: () => glogFlush(), ctx: () => glCtx(),
     wearN: (n: number) => { for (let i = 0; i < n; i++) wear('weapon'); return { pending: glogPending(), dura: state.dura?.[state.equip?.weapon ?? ''] ?? null }; },
@@ -1399,7 +1410,7 @@ async function boot() {
     scrWav: async (v: sfx.Voice, pitch: number, size: number) => { const b = await sfx.renderScream(v, 'pain', size, pitch); const u8 = new Uint8Array(await b.arrayBuffer()); let s2 = ''; for (let q = 0; q < u8.length; q += 0x8000) s2 += String.fromCharCode(...u8.subarray(q, q + 0x8000)); return btoa(s2); },
     bank: (name: string) => openBank(name),
     wear: (n: number) => { for (let q = 0; q < n; q++) wear('weapon'); return state.dura?.[state.equip?.weapon ?? ''] ?? null; },
-    nl: (pt: PortraitSlot) => { dlg.open({ name: 'nl', portrait: pt }); return prepareNextLife({ name: 'nl', portrait: pt }, null); },
+    nl: (pt: PortraitSlot) => { dlg.open({ name: 'nl', portrait: pt, noMemo: true }); return prepareNextLife({ name: 'nl', portrait: pt }, null); },
     look: () => { const g = state.bag ?? {}; return { bag: { ...g }, equip: { ...(state.equip ?? {}) }, vault: JSON.parse(JSON.stringify(state.vault ?? {})), cap: cageCap() }; },
   }, k261: { // 261차 시험용: 일기장 · 잠(옅은 한 줄을 억지로) · 쉼의 속엣말 · 기부의 육격
     diary: () => { (state.bag ??= {}).diary = (state.bag.diary ?? 0) + 1; return readDiary('diary'); },
@@ -8048,6 +8059,8 @@ function forgetPhone() {
   ph.texts = []; ph.answered = {}; delete ph.nextText; delete ph.day;
   ph.yunae = false; ph.grete = false;
   ph.forgot = { gk: true, hv: true };
+  delete ph.memo; // 275차: 메모(아는 사람 · 적어 둔 것)도 — 다시 만나면 다시 적힌다
+  delete ph.missed; // 275차: 부재중 전화도
   phoneUnread = 0;
 }
 /** 156차(3): 상점 천장에서 떨어져 눈을 뜬다 → 독백 하나 → (예금이 있었으면) 정산 문자 (천국에서면 하계국 · 지옥에서면 대외국 — 156차(4)) */
@@ -10857,7 +10870,8 @@ function blSuccess(mul = 1, sms?: string[]) {
   const X = XBL[lang()], pay = Math.round((blPayOf(o, b.rank) * mul) / 100) * 100 + (o.pay === undefined ? o.fare ?? 0 : 0); // 232차: 해외 배송은 비행기표 값까지 (236차 목록의 값은 이미 셈했다)
   bankPut(bankCityOf(o.city), pay); ecoLog('earn', 'ledger', pay);
   delete b.order; b.ok++;
-  if ((o.kind === 'hit' && (o.how === 'force' || o.how === undefined)) || (o.kind === 'raid' && o.how === 'raid')) recordDeed(BL_CRIME[o.kind]); // 덮쳤다 · 습격했다 — 그 범죄 한 번
+  const crimMark = o.kind === 'hit' && !!o.t && BL_CRIM_ROLES.has(o.t.r % BL_ROLES); // 275차: 범죄자 표적 — 마피아끼리의 일은 악업 없음
+  if ((o.kind === 'hit' && !crimMark && (o.how === 'force' || o.how === undefined)) || (o.kind === 'raid' && o.how === 'raid')) recordDeed(BL_CRIME[o.kind]); // 덮쳤다 · 습격했다 — 그 범죄 한 번
   const nr = blRankOf(b.ok);
   save(state); renderHud();
   world?.blSetOrder(null); blApplied = null;
@@ -11012,7 +11026,8 @@ async function blMeetTalk() {
   busy = true;
   dlg.open({ name: `${X.markTag} · ${who}`, exit: true });
   await dlg.say(Y.markMeet.replace('{who}', who));
-  const c = dlg.cancelled ? 2 : await dlg.choose([Y.markForce, Y.markScare, Y.markPass], [], -1);
+  const crim = !!o.t && BL_CRIM_ROLES.has(o.t.r % BL_ROLES); // 275차: 범죄자 표적은 덮쳐도 악업 없음
+  const c = dlg.cancelled ? 2 : await dlg.choose([crim ? X275[lang()].markForceCrim : Y.markForce, Y.markScare, Y.markPass], [], -1);
   if (c === 1) {
     const ok = Math.random() < BL_SCARE_P + 0.05 * (state.bl?.rank ?? 0) + [0.2, 0, -0.2, -0.25][o.tier ?? 1]; // 235차: 약한 표적은 잘 먹히고 · 강하거나 부하를 거느린 표적은 잘 안 먹힌다
     await dlg.say(pick(ok ? Y.scareOk : Y.scareFail));
@@ -15501,6 +15516,7 @@ function renderBag() {
     const b = document.createElement('button');
     b.textContent = label;
     b.className = (bagTab === k ? 'on' : '') + (k === 'gear' && lowGear(0.25) ? ' dura-warn' : ''); // 267차: 닳은 장비가 있으면 장비 탭도 붉게
+    if (k === 'phone' && bagTab !== 'phone' && (phoneUnread > 0 || (state.phone?.texts ?? []).some((x) => !x.seen) || memoNew() || missedNew())) { const d = document.createElement('em'); d.className = 'sp-dot bag-dot'; d.setAttribute('aria-label', X275[lang()].newDot); b.appendChild(d); } // 275차: 소지품을 열면 휴대전화 탭에 새 소식 점
     b.onclick = () => { if (bagTab === k) return; shut(() => { bagTab = k; bagDrop = null; bagSort = false; bagSel = null; bagAsk = false; bagInsp = null; renderBag(); }); };
     tabs.appendChild(b);
   }
@@ -21694,7 +21710,7 @@ function renderHud() {
   const chb = hud.querySelector('.ch-chip') as HTMLButtonElement | null; // 129차 채널
   if (chb) { chb.onclick = () => void openChannels(); renderChanChip(); }
   requestAnimationFrame(() => { const wb = hud.querySelector('.where b') as HTMLElement | null; fitLabel(wb, (wb?.parentElement?.clientWidth ?? 160) - 1, 9.5); }); // 80차: 긴 층 이름(영어 · 태국어)은 글씨를 조금 줄여 다 보이게
-  hud.querySelector('.to-bag')?.classList.toggle('ph-new', phoneUnread > 0 || (state.phone?.texts ?? []).some((x) => !x.seen)); // 52차: 새 문자
+  hud.querySelector('.to-bag')?.classList.toggle('ph-new', phoneUnread > 0 || (state.phone?.texts ?? []).some((x) => !x.seen) || memoNew() || missedNew()); // 52차: 새 문자 · 275차 새 메모 · 부재중 전화
   (hud.querySelector('.to-set') as HTMLButtonElement).onclick = toggleSettings;
   { const tb = hud.querySelector('.to-tp') as HTMLButtonElement | null; if (tb) tb.onclick = openAdminTp; } // 219차 관리자 순간이동 창
   const fnb = hud.querySelector('.to-fn') as HTMLButtonElement | null; // 78차 장비 활용
@@ -24317,7 +24333,7 @@ function phoneCall(kind: 'first' | 'real' | 'hell' = 'first') {
   ans.onclick = async () => {
     el.remove();
     busy = true;
-    dlg.open({ name: who, portrait: face });
+    dlg.open({ name: who, portrait: face, noMemo: true });
     { // 54차: 거절한 횟수만큼 말투가 바뀐다 (받으면 반쯤 풀린다)
       const nd = state.callDeclined ?? 0, tier = nd >= 10 ? 3 : nd >= 5 ? 2 : nd >= 2 ? 1 : 0;
       if (tier && kind !== 'first') await dlg.say(pick((hellCall ? [L.declineHell1, L.declineHell2, L.declineHell3] : [L.decline1, L.decline2, L.decline3])[tier - 1]).replace('{n}', String(nd)));
@@ -24342,7 +24358,7 @@ function phoneCall(kind: 'first' | 'real' | 'hell' = 'first') {
     await dlg.say(pick(L.cbNo));
     dlg.close(); busy = false;
   };
-  dec.onclick = () => { el.remove(); state.callDeclined = (state.callDeclined ?? 0) + 1; save(state); if (kind !== 'first' && (state.callDeclined ?? 0) >= 10) toast(pick(t().declineToast3)); else if (kind !== 'first' && Math.random() < 0.5) toast(pick(t().callMissed)); }; // 54차 거절 횟수
+  dec.onclick = () => { el.remove(); state.callDeclined = (state.callDeclined ?? 0) + 1; { const ms = ((state.phone ??= {}).missed ??= []); ms.push({ who: 'ujusae', at: Date.now() }); if (ms.length > 20) ms.splice(0, ms.length - 20); } save(state); renderHud(); /* 275차: 부재중 전화로 남긴다 */ if (kind !== 'first' && (state.callDeclined ?? 0) >= 10) toast(pick(t().declineToast3)); else if (kind !== 'first' && Math.random() < 0.5) toast(pick(t().callMissed)); }; // 54차 거절 횟수
   document.body.appendChild(el);
 }
 
@@ -24402,7 +24418,7 @@ async function phoneCallOut(who: PhoneWho) {
   if (who === 'noeul') { await phoneScreen(name, L.phoneNoeulNo, 2600); world?.noeulCome(); return; } // 받지 않는다 — 그런데 곁으로 내려앉는다
   busy = true;
   await ringFor();
-  dlg.open({ name, portrait: phoneFace(who) });
+  dlg.open({ name, portrait: phoneFace(who), noMemo: true });
   if (who === 'ujusae') { const dn = dealNow(inHell()); await dlg.say(dn ? (inHell() ? X219[lang()].dealStillHell : X219[lang()].dealStillReal).replace('{item}', dn.it.name[lang()]).replace('{t}', dealLeftText(dn.left)) : pick(inHell() ? L.phoneShopHell : L.phoneShop)); await dlg.say(L.phoneHungUp); } // 219차: 특가가 남았으면 그 이야기
   else if (who === 'goatking') { await dlg.say(pick(L.phoneGoat)); await dlg.say(phoneFill(pick(L.phoneGkPatrol))); await dlg.say(L.phoneHungUp); } // 61차 후속: 어느 층을 도는지 말해 준다
   else if (who === 'grete') { await dlg.say(phoneFill(pick(L.phoneGreteOut))); await dlg.say(L.phoneHungUp); }
@@ -24483,7 +24499,7 @@ function npcRing(dealCall = false) {
   const gone = setTimeout(() => el.remove(), 25000); // 한참 안 받으면 끊긴다
   ans.onclick = async () => {
     clearTimeout(gone); el.remove(); busy = true;
-    dlg.open({ name, portrait: phoneFace(who) });
+    dlg.open({ name, portrait: phoneFace(who), noMemo: true });
     if (deal) { await dlg.say(deal[2]); state.callDeal = { w: hellD ? 'hell' : 'real', k: deal[0], mul: deal[1], until: Date.now() + DEAL_MS }; state.dealS = 0; save(state); await dlg.say(L.phoneHungUp); dlg.close(); busy = false; return; } // 219차: 두 시간 그 물건을 판다
     const a = pick(pool);
     await dlg.say(phoneFill(a));
@@ -24536,7 +24552,7 @@ const phoneTime = (at: number) => { const c = gameClock(at), now = gameClock(); 
  * 56차 휴대전화 화면: 스마트폰처럼 — 위 상태 줄(시각 · 신호 · 배터리), 아래 두 탭(전화 · 문자).
  * 전화 탭 = 전화번호 목록(누르면 건다) · 문자 탭 = 지난 문자 말풍선(받은 것은 왼쪽 · 보낸 것은 오른쪽), 맨 아래 말풍선 단추를 누르면 쓰기 창
  */
-let phoneTab: 'call' | 'text' = 'call';
+let phoneTab: 'call' | 'text' | 'memo' = 'call'; // 275차: 메모 탭
 /** 124차: 문자 탭에서 열어 둔 대화 (상대 열쇠 — 'n:가게 이름' · 'p:아이디') · 없으면 대화 목록 */
 let phoneThread: string | null = null;
 /** 75차: 연락처 사진으로 쓸 초상 칸 · 확대(%) · 얼굴 자리(가로 %, 세로 %) */
@@ -24544,6 +24560,179 @@ const PHONE_FACE: Record<string, [PortraitSlot, number, number, number]> = {
   ujusae: ['miss-hwang', 330, 48, 13], yuhwang: ['hwanghon', 330, 50, 13], goatking: ['goat-king', 300, 58, 7],
   noeul: ['noeul', 300, 50, 11], yellowwing: ['yellow-wing', 340, 50, 13], yunae: ['yunae', 300, 50, 11], grete: ['grete', 300, 50, 11],
 };
+// ───────────────────────── 275차 휴대전화 메모: 다니는 곳 · 맡은 의뢰 · 아는 사람 · 적어 둔 것 ─────────────────────────
+/** 메모에 적지 않는 초상 (권속 · 도트 칸 · 건물 그림) */
+const MEMO_SKIP = new Set(['magwi', 'full-magwi', 'succubus', 'accubus', 'rsuccubus']);
+const memoKey = (slot: string) => (slot.startsWith('yunae') ? 'yunae' : slot);
+/** 지금 있는 곳 이름 (메모의 '처음 만난 곳') */
+function memoPlace(): string {
+  const X = X275[lang()];
+  if (inHell()) return X.hellFloor.replace('{n}', String(hellState().floor));
+  if (realm() === 'heaven') return X.heaven;
+  const z = (street ?? world)?.zone;
+  return (z && t().zones[z.id]) || '';
+}
+/** 주요 인물과 말을 나눴다 — 이번 생 처음이면 메모에 (다시 태어나면 지워지고, 다시 만나면 다시 적힌다) */
+function memoMeet(slot: string, name: string) {
+  if (MEMO_SKIP.has(slot) || /^(sprite|bld|scene|load|full)-/.test(slot)) return;
+  const k = memoKey(slot), ppl = (((state.phone ??= {}).memo ??= {}).people ??= {});
+  if (ppl[k]) return;
+  ppl[k] = { n: name.slice(0, 40), p: memoPlace(), at: Date.now() };
+  save(state);
+  renderHud();
+}
+/** 이야기가 남기는 쪽지 (나중에 사건 · 단서에 쓴다) — 같은 id는 한 번만 */
+function memoNote(id: string, title: string, body: string) {
+  const ns = (((state.phone ??= {}).memo ??= {}).notes ??= []);
+  if (ns.some((x) => x.id === id)) return;
+  ns.push({ id, title, body, at: Date.now() });
+  save(state); renderHud();
+}
+/** 메모에 아직 보지 않은 것이 있나 (휴대전화 · 소지품 단추의 점) */
+function memoNew(): boolean {
+  const m = state.phone?.memo;
+  return !!m && (Object.values(m.people ?? {}).some((x) => !x.seen) || (m.notes ?? []).some((x) => !x.seen));
+}
+/** 275차: 아직 보지 않은 부재중 전화가 있나 */
+function missedNew(): boolean { return (state.phone?.missed ?? []).some((x) => !x.seen); }
+function memoSeen() {
+  const m = state.phone?.memo; if (!m) return;
+  let ch = false;
+  for (const x of Object.values(m.people ?? {})) if (!x.seen) { x.seen = true; ch = true; }
+  for (const x of m.notes ?? []) if (!x.seen) { x.seen = true; ch = true; }
+  if (ch) { save(state); renderHud(); }
+}
+/** 메모의 길 안내가 지금 켜져 있는 것 ('job' · 'mission') */
+let memoNav: 'job' | 'mission' | null = null, memoNavTxt = '';
+/** 그 안내가 아직 화면에 있나 (다른 길 안내가 덮었거나 다다르면 꺼진 것) */
+function memoNavOn(k: 'job' | 'mission') { return memoNav === k && document.querySelector('.nav-chip')?.textContent === memoNavTxt; }
+function memoNavOff() { world?.clearGuide(); navChip(null); memoNav = null; }
+/** 일터 · 의뢰 장소 찾기: 같은 구역이면 길 안내(화면 아래 칩 ✕로 끈다), 아니면 어느 구역인지 알려 준다 */
+function memoFind(k: 'job' | 'mission'): boolean {
+  const X = X275[lang()];
+  if (!world || realm() !== 'real') { toast(X.notHere); return false; }
+  if (world.zone.interior) { toast(X.findNone); return false; }
+  if (k === 'job') {
+    const j = state.job; if (!j) return false;
+    if (world.zone.id !== j.z) { toast(X.otherArea.replace('{area}', t().zones[j.z] ?? j.z)); return false; }
+    { const b = world.zone.buildings[j.k], f = b && buildingFront(world.zone, b), me = world.botMe(); if (f && Math.hypot(f[0] + 0.5 - me.x, f[1] + 0.5 - me.y) < 3) { toast(X.hereNow); return false; } } // 이미 문 앞이면 안내가 곧바로 꺼진다 — 그 말만
+    world.guideToBuilding(j.k); // 화면 위 길 안내 칩은 markGuide가 띄운다
+  } else {
+    const o = state.bl?.order; if (!o || !blActive()) return false;
+    if (o.kind === 'abroad' || world.zone.id !== o.zid) { toast(X.otherArea.replace('{area}', o.kind === 'abroad' && o.to ? XBL[lang()].city[o.to] : t().zones[o.zid] ?? o.zid)); return false; }
+    const XB = XBL[lang()], me = world.botMe(); // blApply와 같은 곳을 짚는다
+    const at = (o.kind === 'hit' || (o.kind === 'courier' && o.picked)) && o.t ? [o.t.i, o.t.j] : o.b !== undefined ? buildingFront(world.zone, world.zone.buildings[o.b]) : null;
+    if (at && Math.hypot(at[0] + 0.5 - me.x, at[1] + 0.5 - me.y) < 3) { toast(X.hereNow); return false; }
+    if (o.kind === 'hit' && o.t) world.guideAt(`${XB.markTag} · ${XB.roles[o.t.r % BL_ROLES]}`, o.t.i, o.t.j);
+    else if (o.kind === 'courier' && o.t && o.picked) world.guideAt(`${XB.contactTag} · ${XB.contacts[o.t.r % BL_CONTACTS]}`, o.t.i, o.t.j);
+    else if (o.b !== undefined && !o.got && o.kind !== 'courier') world.guideToBuilding(o.b);
+    else { toast(X.findNone); return false; }
+  }
+  memoNav = k; memoNavTxt = document.querySelector('.nav-chip')?.textContent ?? '';
+  return true;
+}
+const MEMO_ICO = {
+  tab: '<svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm8 1.5V8h3.5zM8 11v1.6h8V11zm0 3.4V16h8v-1.6zm0 3.4v1.6h5.4v-1.6z"/></svg>',
+  work: '<svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M9 4h6a1 1 0 0 1 1 1v2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3V5a1 1 0 0 1 1-1zm1 3h4V6h-4zm-5 4.6V18h14v-6.4l-5 1.2v1.2h-4v-1.2z"/></svg>',
+  job: '<svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M5 3h10l4 4v14H5zm9 1.6V8h3.4zM8 12h8v1.5H8zm0 3h5v1.5H8zm9.2 1.8a2.3 2.3 0 1 1-2.3 2.3 2.3 2.3 0 0 1 2.3-2.3z"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4.3A2.7 2.7 0 1 0 14.7 9 2.7 2.7 0 0 0 12 6.3z"/></svg>',
+};
+/** 메모 화면 (휴대전화의 셋째 탭) */
+function memoView(screen: HTMLElement, avatarOf: (el: HTMLElement, slot: string, name: string) => void) {
+  const X = X275[lang()], XB = XBL[lang()];
+  screen.innerHTML = '';
+  const box = document.createElement('div'); box.className = 'sp-memo';
+  const title = document.createElement('div'); title.className = 'sp-title'; title.textContent = X.tabMemo; box.appendChild(title);
+  const head = (label: string) => { const h = document.createElement('div'); h.className = 'sp-msec'; h.textContent = label; box.appendChild(h); };
+  const empty = (txt: string) => { const p = document.createElement('p'); p.className = 'sp-mempty'; p.textContent = txt; box.appendChild(p); };
+  /** 접었다 펴는 카드 한 장 */
+  const card = (cls: string, ico: string, main: string, sub: string, fill: (det: HTMLElement) => void, open = false) => {
+    const c = document.createElement('div'); c.className = 'sp-mcard ' + cls + (open ? ' open' : '');
+    const top = document.createElement('button'); top.type = 'button'; top.className = 'sp-mtop';
+    top.innerHTML = '<i class="sp-mico"></i><span class="sp-mtx"><b></b><small></small></span><i class="sp-mcar">›</i>';
+    (top.querySelector('.sp-mico') as HTMLElement).innerHTML = ico;
+    top.querySelector('b')!.textContent = main; top.querySelector('small')!.textContent = sub;
+    const det = document.createElement('div'); det.className = 'sp-mdet';
+    top.onclick = () => { c.classList.toggle('open'); if (c.classList.contains('open') && !det.childElementCount) fill(det); };
+    if (open) fill(det);
+    c.append(top, det); box.appendChild(c);
+    return c;
+  };
+  const line = (det: HTMLElement, txt: string, pin = false) => { const p = document.createElement('p'); p.className = 'sp-mline' + (pin ? ' pin' : ''); if (pin) p.innerHTML = MEMO_ICO.pin; p.append(pin ? keepChunks(txt) : txt); det.appendChild(p); }; // 자리 줄은 덩어리째 넘어가게
+  const acts = (det: HTMLElement) => { const r = document.createElement('div'); r.className = 'sp-macts'; det.appendChild(r); return r; };
+  const findBtn = (row: HTMLElement, k: 'job' | 'mission') => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'sp-mbtn go';
+    const set = () => { const on = memoNavOn(k); b.textContent = on ? X.findOff : X.findBtn; b.classList.toggle('on', on); };
+    b.onclick = () => { if (memoNavOn(k)) { memoNavOff(); set(); return; } if (memoFind(k)) document.querySelector('.bag-panel')?.remove(); else set(); };
+    set(); row.appendChild(b);
+  };
+  // (1) 일 — 다니는 곳
+  head(X.secWork);
+  const j = state.job;
+  if (j) card('work', MEMO_ICO.work, X.workOn.replace('{name}', j.name), t().zones[j.z] ?? j.z, (det) => {
+    line(det, X.workWage.replace('{w}', cashText(j.wage, j.city)));
+    if (j.owed >= 1) line(det, X.workOwed.replace('{w}', cashText(Math.floor(j.owed), j.city)));
+    findBtn(acts(det), 'job');
+  });
+  else empty(X.noWork);
+  // (2) 의뢰 — 맡은 일
+  head(X.secMission);
+  const o = state.bl?.order;
+  if (o && blActive()) card('mission', MEMO_ICO.job, XB.kind[o.kind], blLeft(o), (det) => {
+    const what = blWhat(o), pre = XB.kind[o.kind] + ' · '; // 제목에 이미 있는 일감 종류는 빼고
+    line(det, what.startsWith(pre) ? what.slice(pre.length) : what, true);
+    line(det, X.missionFrom.replace('{from}', blFrom(o.city)));
+    const row = acts(det);
+    findBtn(row, 'mission');
+    const g = document.createElement('button'); g.type = 'button'; g.className = 'sp-mbtn warn'; g.textContent = X.giveUp;
+    g.onclick = () => {
+      det.querySelector('.sp-mask')?.remove();
+      const ask = document.createElement('div'); ask.className = 'sp-mask';
+      const q = document.createElement('p'); q.textContent = X.giveUpAsk;
+      const yes = document.createElement('button'); yes.type = 'button'; yes.className = 'sp-mbtn warn'; yes.textContent = X.giveUpYes;
+      const no = document.createElement('button'); no.type = 'button'; no.className = 'sp-mbtn'; no.textContent = X.giveUpNo;
+      no.onclick = () => ask.remove();
+      yes.onclick = () => {
+        const cur = state.bl?.order; if (!cur || cur.id !== o.id) { ask.remove(); return; }
+        smsOut(blFrom(cur.city), pick(X.giveUpSms)); // 맡긴 곳에 내가 보낸 문자 → 그쪽의 답(실패 문자)이 이어진다
+        if (memoNav === 'mission') memoNavOff();
+        blFail(false);
+        toast(X.givenUp);
+        memoView(screen, avatarOf);
+      };
+      const r2 = document.createElement('div'); r2.className = 'sp-macts'; r2.append(yes, no);
+      ask.append(q, r2); det.appendChild(ask);
+      ask.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); // 묻는 칸이 화면 아래로 숨지 않게
+    };
+    row.appendChild(g);
+  });
+  else empty(X.noMission);
+  // (3) 아는 사람 — 이번 생에 만난 주요 인물 (먼저 만난 순)
+  head(X.secPeople);
+  const ppl = Object.entries(state.phone?.memo?.people ?? {}).sort((a, b) => a[1].at - b[1].at);
+  if (!ppl.length) empty(X.noPeople);
+  else {
+    const list = document.createElement('div'); list.className = 'sp-mppl';
+    for (const [k, v] of ppl) {
+      const row = document.createElement('div'); row.className = 'sp-mperson' + (v.seen ? '' : ' fresh');
+      row.innerHTML = '<i class="sp-av"></i><span class="sp-cn"><b></b><span class="sp-mdesc"></span><small></small></span>';
+      avatarOf(row.querySelector('.sp-av') as HTMLElement, k === 'yunae' ? 'yunae-20s' : k, v.n);
+      row.querySelector('b')!.textContent = v.n;
+      const d = X.who[k]; const ds = row.querySelector('.sp-mdesc') as HTMLElement; if (d) ds.textContent = d; else ds.remove();
+      row.querySelector('small')!.textContent = v.p ? X.metAt.replace('{place}', v.p) : '';
+      list.appendChild(row);
+    }
+    box.appendChild(list);
+  }
+  // (4) 적어 둔 것 — 이야기가 남긴 쪽지 (있을 때만)
+  const notes = state.phone?.memo?.notes ?? [];
+  if (notes.length) {
+    head(X.secNotes);
+    for (const n of [...notes].reverse()) card('note' + (n.seen ? '' : ' fresh'), MEMO_ICO.tab, n.title, phoneTime(n.at), (det) => line(det, n.body));
+  }
+  screen.appendChild(box);
+  memoSeen();
+}
 function phonePanel(): HTMLElement {
   const freshTexts = new Set((state.phone?.texts ?? []).filter((x) => !x.seen)); // 124차: 열 때 아직 안 읽은 문자 (대화 목록의 파란 점)
   const L = t(), r = realm();
@@ -24555,15 +24744,17 @@ function phonePanel(): HTMLElement {
   bar.innerHTML = `<b>${String(clk.h).padStart(2, '0')}:${String(clk.m).padStart(2, '0')}</b><i class="sp-notch"></i><span class="sp-ico"><i class="sig"><i></i><i></i><i></i><i></i></i><i class="bat"><i></i></i></span>`;
   const screen = document.createElement('div'); screen.className = 'sp-screen';
   const tabs = document.createElement('div'); tabs.className = 'sp-tabs';
-  const mk = (k: 'call' | 'text', ico: string, label: string) => {
+  const dotOn = { call: missedNew(), text: freshTexts.size > 0 || phoneUnread > 0, memo: memoNew() }; // 275차: 새 문자 · 새 메모가 있는 탭에 점
+  const mk = (k: 'call' | 'text' | 'memo', ico: string, label: string) => {
     const b = document.createElement('button'); b.className = 'sp-tab' + (phoneTab === k ? ' on' : '');
     b.innerHTML = `<i>${ico}</i><span></span>`; b.querySelector('span')!.textContent = label;
-    b.onclick = () => { phoneTab = k; fill(); for (const x of tabs.children) x.classList.toggle('on', x === b); };
+    if (dotOn[k] && phoneTab !== k) { const d = document.createElement('em'); d.className = 'sp-dot'; d.setAttribute('aria-label', X275[lang()].newDot); b.appendChild(d); }
+    b.onclick = () => { phoneTab = k; b.querySelector('.sp-dot')?.remove(); fill(); for (const x of tabs.children) x.classList.toggle('on', x === b); };
     return b;
   };
   const ICO_CALL = '<svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.6 3.6a1 1 0 0 1-.25 1z"/></svg>';
   const ICO_TEXT = '<svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2z"/></svg>';
-  tabs.append(mk('call', ICO_CALL, L.phoneTabCall), mk('text', ICO_TEXT, L.phoneTabText));
+  tabs.append(mk('call', ICO_CALL, L.phoneTabCall), mk('text', ICO_TEXT, L.phoneTabText), mk('memo', MEMO_ICO.tab, X275[lang()].tabMemo));
   const acc = net.account();
   const initial = (n: string) => n.trim().charAt(0) || '·';
   const AV: Record<string, string> = { ujusae: '#c9a23e', yuhwang: '#b8481e', goatking: '#5a3a2a', noeul: '#e88a4a', yellowwing: '#e8c84a', yunae: '#c87a9a' };
@@ -24571,6 +24762,14 @@ function phonePanel(): HTMLElement {
     screen.innerHTML = '';
     dev.querySelector('.sp-fab')?.remove();
     dev.classList.remove('in-thread', 'composing'); // 124차
+    if (phoneTab === 'memo') { // 275차
+      memoView(screen, (el, slot, nm) => {
+        el.textContent = initial(nm); el.style.background = AV[slot === 'miss-hwang' ? 'ujusae' : slot] ?? '#5a5a6a';
+        const sl = PHONE_FACE[slot === 'miss-hwang' ? 'ujusae' : slot === 'hwanghon' ? 'yuhwang' : slot === 'goat-king' ? 'goatking' : slot === 'yellow-wing' ? 'yellowwing' : slot];
+        void portraitUrl((sl?.[0] ?? slot) as PortraitSlot).then((u) => { if (!u || !el.isConnected) return; el.textContent = ''; el.classList.add('photo'); el.style.background = `#2a2a30 url("${u}") ${sl?.[2] ?? 50}% ${sl?.[3] ?? 12}% / ${sl?.[1] ?? 320}% auto no-repeat`; });
+      });
+      return;
+    }
     if (phoneTab === 'call') {
       const h = document.createElement('div'); h.className = 'sp-title'; h.textContent = L.phoneContacts; screen.appendChild(h);
       for (const who of phoneContacts()) {
@@ -24583,10 +24782,13 @@ function phonePanel(): HTMLElement {
         { const slot = PHONE_FACE[who === 'ujusae' && inHell() ? 'yuhwang' : who];
           if (slot) void portraitUrl(slot[0]).then((u) => { if (!u) return; av.textContent = ''; av.classList.add('photo'); av.style.background = `#2a2a30 url("${u}") ${slot[2]}% ${slot[3]}% / ${slot[1]}% auto no-repeat`; }); }
         row.querySelector('b')!.textContent = nm;
+        { const ms = (state.phone?.missed ?? []).filter((x) => x.who === who); // 275차: 부재중 전화 (몇 통 · 마지막 때)
+          if (ms.length) { const sm = document.createElement('small'); sm.className = 'sp-missed' + (ms.some((x) => !x.seen) ? ' new' : ''); sm.textContent = X275[lang()].missedCall.replace('{n}', String(ms.length)).replace('{t}', phoneTime(ms[ms.length - 1].at)); row.querySelector('.sp-cn')!.appendChild(sm); } }
         (row.querySelector('.sp-dial') as HTMLElement).innerHTML = ICO_CALL;
         row.onclick = () => void phoneCallOut(who);
         screen.appendChild(row);
       }
+      if (missedNew()) { for (const x of state.phone?.missed ?? []) x.seen = true; save(state); renderHud(); } // 전화 탭을 봤다
       return;
     }
     // 124차 문자 탭: 진짜 휴대전화처럼 — 대화 목록(상대마다 한 줄 · 마지막 문자 · 시각 · 안 읽은 표시) → 누르면 그 상대와의 대화만.

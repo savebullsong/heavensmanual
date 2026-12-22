@@ -3179,3 +3179,64 @@ button.bg-tile.dura-warn { border-color: #d8452e; box-shadow: 0 0 0 1px rgba(216
 @keyframes dura-focus { 0%, 100% { box-shadow: inset 0 0 0 1px rgba(224, 180, 55, 0.12); background: rgba(224, 180, 55, 0.05); } 50% { box-shadow: inset 0 0 0 2px #e0503a, 0 0 14px rgba(224, 80, 58, 0.55); background: rgba(224, 80, 58, 0.14); } }
 /* 268차: 보관 우리 꺼내기 — 안내 문구 대신 빈 줄 하나로 나눈다 */
 .cage-panel .cage-away-gap { display: block; height: 10px; }
+
+/* ───── 275차 휴대전화 메모 탭: 다니는 곳 · 맡은 의뢰 · 아는 사람 · 적어 둔 것 ───── */
+.sp-tab { position: relative; }
+.sp-dot { position: absolute; top: 7px; left: calc(50% + 7px); width: 8px; height: 8px; border-radius: 50%; background: #ff4a3a; box-shadow: 0 0 0 2px #0e0f12; pointer-events: none; }
+.bag-dot { top: 3px; left: auto; right: 5px; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55); }
+.sp-memo { display: flex; flex-direction: column; padding-bottom: 10px; }
+.sp-msec { margin: 12px 6px 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8b909c; }
+.sp-msec:first-of-type { margin-top: 2px; }
+.sp-mempty { margin: 0 4px 2px; padding: 10px 12px; border-radius: 12px; border: 1px dashed rgba(255, 255, 255, 0.12); font-size: 12.5px; line-height: 1.45; color: #9aa0ab; }
+.sp-mcard { margin: 0 0 6px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); overflow: hidden; transition: background 0.15s; }
+.sp-mcard.open { background: rgba(255, 255, 255, 0.09); }
+.sp-mtop { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 10px 10px 9px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sp-mtop:hover { background: rgba(255, 255, 255, 0.04); }
+.sp-mico { flex: 0 0 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-style: normal; color: #fff; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22), inset 0 2px 0 rgba(255, 255, 255, 0.16); }
+.sp-mcard.work .sp-mico { background: linear-gradient(160deg, #3d9a6a, #23704a); }
+.sp-mcard.mission .sp-mico { background: linear-gradient(160deg, #8a5a3a, #5a2f22); color: #ffe2c8; }
+.sp-mcard.note .sp-mico { background: linear-gradient(160deg, #c8a24a, #8d6a22); }
+.sp-mtx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.sp-mtx b { font-size: 14.5px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-mtx small { font-size: 11px; color: #9aa0ab; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-mcar { flex: 0 0 auto; font-style: normal; font-size: 20px; line-height: 1; color: #6f7480; transition: transform 0.18s; }
+.sp-mcard.open .sp-mcar { transform: rotate(90deg); color: #4a9bff; }
+.sp-mdet { display: none; padding: 0 12px 12px 53px; }
+.sp-mcard.open .sp-mdet { display: block; animation: spMemoIn 0.18s ease-out; }
+@keyframes spMemoIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+.sp-mline { margin: 0 0 5px; font-size: 13px; line-height: 1.45; color: #d7dae1; white-space: pre-wrap; word-break: break-word; }
+.sp-mline.pin { display: flex; align-items: flex-start; gap: 4px; color: #a9c8ff; }
+.sp-mline.pin svg { flex: 0 0 auto; margin-top: 2px; }
+.sp-macts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sp-mbtn { border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.06); color: #e6e8ee; border-radius: 15px; padding: 6px 13px; font: inherit; font-size: 12.5px; font-weight: 650; line-height: 1.2; cursor: pointer; }
+.sp-mbtn:hover { background: rgba(255, 255, 255, 0.12); } .sp-mbtn:active { transform: scale(0.96); }
+.sp-mbtn.go { border-color: rgba(132, 176, 255, 0.55); background: rgba(47, 123, 240, 0.18); color: #d6e4ff; }
+.sp-mbtn.go.on { background: #2f7bf0; border-color: #2f7bf0; color: #fff; }
+.sp-mbtn.warn { border-color: rgba(236, 120, 96, 0.6); background: rgba(196, 68, 40, 0.16); color: #ffd3c6; }
+.sp-mbtn.warn:hover { background: rgba(196, 68, 40, 0.3); }
+.sp-mask { margin-top: 10px; padding: 10px 11px; border-radius: 12px; background: rgba(0, 0, 0, 0.32); box-shadow: inset 0 0 0 1px rgba(236, 120, 96, 0.35); }
+.sp-mask p { margin: 0; font-size: 12.5px; line-height: 1.45; color: #ffe4da; }
+.sp-mask .sp-macts { margin-top: 8px; }
+.sp-mppl { display: flex; flex-direction: column; gap: 5px; }
+.sp-mperson { position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 9px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); }
+.sp-mperson .sp-cn { gap: 1px; }
+.sp-mdesc { font-size: 12px; line-height: 1.4; color: #c9ccd4; }
+.sp-mperson small { font-size: 10.5px !important; opacity: 0.55; }
+.sp-mperson.fresh::after, .sp-mcard.fresh .sp-mtop::after { content: ''; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: #4a9bff; box-shadow: 0 0 6px rgba(74, 155, 255, 0.7); }
+.sp-mperson.fresh::after { position: absolute; top: 10px; right: 10px; }
+@media (max-height: 520px) {
+  .bag-panel .sp-msec { margin: 8px 4px 4px; font-size: 9.5px; }
+  .bag-panel .sp-mtop { gap: 7px; padding: 6px 7px; }
+  .bag-panel .sp-mico { flex-basis: 26px; height: 26px; border-radius: 8px; } .bag-panel .sp-mico svg { width: 14px; height: 14px; }
+  .bag-panel .sp-mtx b { font-size: 12.5px; } .bag-panel .sp-mtx small { font-size: 9.5px; }
+  .bag-panel .sp-mdet { padding: 0 8px 8px 40px; }
+  .bag-panel .sp-mline, .bag-panel .sp-mempty, .bag-panel .sp-mask p { font-size: 11.5px; }
+  .bag-panel .sp-mbtn { font-size: 11px; padding: 5px 10px; }
+  .bag-panel .sp-mperson { gap: 7px; padding: 5px 6px; border-radius: 10px; }
+  .bag-panel .sp-mdesc { font-size: 10.5px; }
+  .bag-panel .sp-dot { top: 4px; }
+}
+.bag-panel .menu-tabs button { position: relative; }
+/* 275차 부재중 전화: 연락처 이름 아래 붉은 줄 (아직 안 봤으면 진하게) */
+.sp-cn small.sp-missed { color: #ff8a7a; opacity: 0.75; }
+.sp-cn small.sp-missed.new { opacity: 1; font-weight: 700; }

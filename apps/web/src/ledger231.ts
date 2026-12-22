@@ -63,7 +63,7 @@ export interface BlState {
   dues?: { amt: number; city: BlCity; at: number; on: number; n?: number; warned?: boolean };
 }
 
-/** 가입에 필요한 이번 생의 악업 (먼저 치기 0.4 · 훔치기 0.6 · 강도 0.8 · 살해 2 — 한 사람을 세 번쯤 쓰러뜨린 손) */
+/** 가입에 필요한 이번 생의 악업 (275차 값: 중립 NPC 쓰러뜨리기 0.4 · 훔치기 0.6 · 강도 0.8 · 유저 살해 1 · 반격 없는 살해 2) */
 export const BL_JOIN_EVIL = 6;
 /** 게임 하루 = 현실 두 시간 (clock.ts GAME_SPEED 12) */
 export const GAME_DAY_MS = 864e5 / 12;
@@ -78,7 +78,7 @@ export const BL_RANK_AT = [0, 3, 8, 15, 25, 40];
 export const BL_RANK_MUL = [1, 1.15, 1.3, 1.5, 1.75, 2.1]; // 235차: 계급이 올라도 크게 뛰지 않게 (예전 4.5배까지)
 /**
  * 지령 값 (방콕 바트 기준 — 235차: 도시 물가를 곱한다 · i234 DONATE_LOCAL과 같은 배수). 교통비를 쓰고 조금 남는 만큼 — 위험한 일일수록 더.
- *   덮쳐서 해낸 표적(악업 1.2)을 면죄부로 지우면(฿6,000) 남는 것이 거의 없다 — 피를 안 보는 길(겁주기 · 값 치르기 · 귀띔 · 내 돈)이 조금 남는다.
+ *   덮쳐서 해낸 표적(악업 1.2 — 275차: 범죄자 표적은 0)을 면죄부로 지우면(฿6,000) 남는 것이 거의 없다 — 피를 안 보는 길(겁주기 · 값 치르기 · 귀띔 · 내 돈)이 조금 남는다.
  *   235차 예전 값: 표적 32,000 · 털기 22,000 · 습격 48,000 · 수금 18,000 · 운반 26,000 · 해외 60,000
  */
 export const BL_PAY: Record<BlKind, number> = { hit: 7_000, steal: 4_000, raid: 12_000, collect: 2_500, courier: 3_500, abroad: 18_000 }; // 232차 해외 배송 (+ 비행기표 값)
@@ -94,6 +94,8 @@ export const BL_STEAL_MUL = 1.6;
 export const BL_HUNT_MIN: [number, number] = [6, 12];
 export const BL_HUNT_N: [number, number] = [2, 4];
 export const BL_ROLES = 6;
+/** 275차: 범죄자인 표적 (roles 번호) — 2 다른 조직의 수금책 · 4 장부를 빼돌린 운전기사 · 5 판돈을 들고 튄 브로커: 쳐도 · 쓰러뜨려도 · 그 돈을 주워도 악업 없음 */
+export const BL_CRIM_ROLES = new Set([2, 4, 5]);
 export const BL_CONTACTS = 5;
 
 export const blRankOf = (ok: number) => { let r = 0; for (let k = 0; k < BL_RANK_AT.length; k++) if (ok >= BL_RANK_AT[k]) r = k; return r; };

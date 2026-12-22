@@ -219,7 +219,11 @@ export interface Save {
   /** 52차 먹이 주기: 그날 준 횟수 (선업은 하루 세 번까지) */
   feedDay?: string; feedN?: number;
   /** 52차 휴대전화: 오늘 전화를 받아 준 사람 · 인물들이 보낸 문자 · 다음 문자가 올 때 · 유내를 만났나 */
-  phone?: { day?: string; answered?: Record<string, number>; texts?: { from: string; body: string; at: number; seen?: boolean; /** 170차 후속: 내가 보낸 문자 (휴가 알리기) */ out?: boolean; /** 236차 검은 장부회 일감 목록(목록 id) · 회비 요구(요구한 때) — 문자 안의 단추 */ blo?: string; bld?: number }[]; nextText?: number; yunae?: boolean; /** 156차(3): 다시 태어나 잊은 번호 — 염소대왕(지옥에 가면) · 노을 · 황색날개(천국에 가면) 다시 생긴다 */ forgot?: { gk?: boolean; hv?: boolean }; /** 61차 후속: 그레테를 만나면 전화번호가 생긴다 */ grete?: boolean };
+  phone?: { day?: string; answered?: Record<string, number>; texts?: { from: string; body: string; at: number; seen?: boolean; /** 170차 후속: 내가 보낸 문자 (휴가 알리기) */ out?: boolean; /** 236차 검은 장부회 일감 목록(목록 id) · 회비 요구(요구한 때) — 문자 안의 단추 */ blo?: string; bld?: number }[]; nextText?: number; yunae?: boolean; /** 156차(3): 다시 태어나 잊은 번호 — 염소대왕(지옥에 가면) · 노을 · 황색날개(천국에 가면) 다시 생긴다 */ forgot?: { gk?: boolean; hv?: boolean }; /** 61차 후속: 그레테를 만나면 전화번호가 생긴다 */ grete?: boolean;
+    /** 275차 메모 탭: 아는 사람(초상 칸 → 이름 · 처음 만난 곳 · 때 · 본 적) · 적어 둔 것(이야기가 남기는 쪽지). 다시 태어나면 지워진다 */
+    memo?: { people?: Record<string, { n: string; p: string; at: number; seen?: boolean }>; notes?: { id: string; title: string; body: string; at: number; seen?: boolean }[] };
+    /** 275차 부재중 전화 (거절한 전화 · 연락처 이름 · 때 · 본 적) — 전화 탭에 붉게 · 소지품 단추에 점 */
+    missed?: { who: string; at: number; seen?: boolean }[] };
   /** 19차 지옥면죄부: 앞으로 짓는 악업에서 지워 줄 남은 점수 (한 장 = 30, 최대 10장 = 300) */
   absolve?: number;
   /** 33차: 염소대왕의 방 환전상 — 이번 지옥길(gk = 상담 번호)에 바꾼 이승 돈과 그때 통장 */
