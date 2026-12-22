@@ -1,0 +1,280 @@
+{
+ "game": "Heaven's Manual",
+ "round": 264,
+ "made": "2026-12-22T04:26:48.592Z",
+ "counts": {
+  "added": 0,
+  "changed": 16,
+  "removed": 0
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i156b.ts:X156b.bankName.seoul",
+   "kind": "changed",
+   "ko": "미리내은행",
+   "th": "ธนาคารมีรีแน",
+   "en": "Mirinae Bank",
+   "old": {
+    "ko": "서울 은행",
+    "th": "ธนาคารโซล",
+    "en": "Seoul bank"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i156b.ts:X156b.bankName.bkk",
+   "kind": "changed",
+   "ko": "루앙카오은행",
+   "th": "ธนาคารรวงข้าว",
+   "en": "Ruangkhao Bank",
+   "old": {
+    "ko": "방콕 은행",
+    "th": "ธนาคารกรุงเทพ",
+    "en": "Bangkok bank"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i156b.ts:X156b.bankName.hk",
+   "kind": "changed",
+   "ko": "골든 카프 은행",
+   "th": "ธนาคารปลาคาร์ปทอง",
+   "en": "Golden Carp Bank",
+   "old": {
+    "ko": "홍콩 은행",
+    "th": "ธนาคารฮ่องกง",
+    "en": "Hong Kong bank"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i156b.ts:X156b.bankName.paris",
+   "kind": "changed",
+   "ko": "무에트 은행",
+   "th": "ธนาคารมูแอ็ต",
+   "en": "Banque de la Mouette",
+   "old": {
+    "ko": "파리 은행",
+    "th": "ธนาคารปารีส",
+    "en": "Paris bank"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i156b.ts:X156b.bankName.nyc",
+   "kind": "changed",
+   "ko": "프렌더개스트 저축은행",
+   "th": "ธนาคารออมทรัพย์เพรนเดอร์แกสต์",
+   "en": "Prendergast Savings Bank",
+   "old": {
+    "ko": "뉴욕 은행",
+    "th": "ธนาคารนิวยอร์ก",
+    "en": "New York bank"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i156b.ts:X156b.bankName.dubai",
+   "kind": "changed",
+   "ko": "랜턴 은행",
+   "th": "ธนาคารแลนเทิร์น",
+   "en": "Lantern Bank",
+   "old": {
+    "ko": "두바이 은행",
+    "th": "ธนาคารดูไบ",
+    "en": "Bank of Dubai"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i190.ts:X190.migSms.paris[0]",
+   "kind": "changed",
+   "ko": "[무에트 은행] 샹젤리제 지점이 문을 열었습니다. 들고 다니시던 {from} 통장은 오늘부로 이곳 계좌로 옮겨 드렸습니다 — 잔고 {bal}. 이자는 유로존 기준금리(연 {r}%)로, 세금은 프랑스 법을 따릅니다. 창구에서 커피 한 잔 대접하겠습니다.",
+   "th": "[ธนาคารมูแอ็ต] สาขาฌ็องเซลีเซเปิดแล้ว บัญชี{from}ที่คุณถือมาได้ย้ายมาเป็นบัญชีที่นี่ตั้งแต่วันนี้ — ยอดคงเหลือ {bal} ดอกเบี้ยตามอัตรานโยบายยูโรโซน (ปีละ {r}%) ภาษีเป็นไปตามกฎหมายฝรั่งเศส แวะมาดื่มกาแฟที่เคาน์เตอร์ได้นะคะ",
+   "en": "[Banque de la Mouette] Our Champs-Élysées branch is open. As of today the {from} account you carried here has been moved to an account with us — balance {bal}. Interest follows the Eurozone policy rate ({r}% a year); taxes follow French law. Coffee is on us at the counter.",
+   "old": {
+    "ko": "[파리 은행] 샹젤리제 지점이 문을 열었습니다. 들고 다니시던 {from} 통장은 오늘부로 이곳 계좌로 옮겨 드렸습니다 — 잔고 {bal}. 이자는 유로존 기준금리(연 {r}%)로, 세금은 프랑스 법을 따릅니다. 창구에서 커피 한 잔 대접하겠습니다.",
+    "th": "[ธนาคารปารีส] สาขาฌ็องเซลีเซเปิดแล้ว บัญชี{from}ที่คุณถือมาได้ย้ายมาเป็นบัญชีที่นี่ตั้งแต่วันนี้ — ยอดคงเหลือ {bal} ดอกเบี้ยตามอัตรานโยบายยูโรโซน (ปีละ {r}%) ภาษีเป็นไปตามกฎหมายฝรั่งเศส แวะมาดื่มกาแฟที่เคาน์เตอร์ได้นะคะ",
+    "en": "[Paris bank] Our Champs-Élysées branch is open. As of today the {from} account you carried here has been moved to an account with us — balance {bal}. Interest follows the Eurozone policy rate ({r}% a year); taxes follow French law. Coffee is on us at the counter."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i190.ts:X190.migSms.paris[1]",
+   "kind": "changed",
+   "ko": "[무에트 은행] 오래 기다리셨습니다. {from} 통장을 파리 계좌로 이관했습니다 — 잔고 {bal}. 앞으로는 유로로 맡기고 찾으시면 됩니다. 이자 연 {r}%, 세금은 매달 1일 프랑스 국세청이 떼어 갑니다.",
+   "th": "[ธนาคารมูแอ็ต] ขอบคุณที่รอค่ะ ย้ายบัญชี{from}มาเป็นบัญชีปารีสเรียบร้อย — ยอด {bal} ต่อจากนี้ฝากถอนเป็นยูโรได้เลย ดอกเบี้ยปีละ {r}% ภาษีหักทุกวันที่ 1 โดยกรมสรรพากรฝรั่งเศส",
+   "en": "[Banque de la Mouette] Thank you for waiting. Your {from} account has been transferred to Paris — balance {bal}. Deposit and withdraw in euros from now on. {r}% a year; the French tax office takes its share on the 1st of each month.",
+   "old": {
+    "ko": "[파리 은행] 오래 기다리셨습니다. {from} 통장을 파리 계좌로 이관했습니다 — 잔고 {bal}. 앞으로는 유로로 맡기고 찾으시면 됩니다. 이자 연 {r}%, 세금은 매달 1일 프랑스 국세청이 떼어 갑니다.",
+    "th": "[ธนาคารปารีส] ขอบคุณที่รอค่ะ ย้ายบัญชี{from}มาเป็นบัญชีปารีสเรียบร้อย — ยอด {bal} ต่อจากนี้ฝากถอนเป็นยูโรได้เลย ดอกเบี้ยปีละ {r}% ภาษีหักทุกวันที่ 1 โดยกรมสรรพากรฝรั่งเศส",
+    "en": "[Paris bank] Thank you for waiting. Your {from} account has been transferred to Paris — balance {bal}. Deposit and withdraw in euros from now on. {r}% a year; the French tax office takes its share on the 1st of each month."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i190.ts:X190.migSms.nyc[0]",
+   "kind": "changed",
+   "ko": "[프렌더개스트 저축은행] Welcome to New York. 유니언스퀘어 지점이 문을 열어, 들고 오신 {from} 통장을 이곳 계좌로 옮겨 드렸습니다 — 잔고 {bal}. 이자는 미국 기준금리(연 {r}%), 세금은 연방 · 뉴욕주 · 뉴욕시 몫이 따로 붙습니다.",
+   "th": "[ธนาคารออมทรัพย์เพรนเดอร์แกสต์] Welcome to New York. สาขายูเนียนสแควร์เปิดแล้ว ย้ายบัญชี{from}ที่คุณถือมาเป็นบัญชีที่นี่ให้แล้ว — ยอด {bal} ดอกเบี้ยตามอัตรานโยบายสหรัฐฯ (ปีละ {r}%) ภาษีแยกเป็นของรัฐบาลกลาง รัฐนิวยอร์ก และนครนิวยอร์ก",
+   "en": "[Prendergast Savings Bank] Welcome to New York. Our Union Square branch is open and the {from} account you brought has been moved here — balance {bal}. Interest follows the US policy rate ({r}% a year); federal, state and city taxes are charged separately.",
+   "old": {
+    "ko": "[뉴욕 은행] Welcome to New York. 유니언스퀘어 지점이 문을 열어, 들고 오신 {from} 통장을 이곳 계좌로 옮겨 드렸습니다 — 잔고 {bal}. 이자는 미국 기준금리(연 {r}%), 세금은 연방 · 뉴욕주 · 뉴욕시 몫이 따로 붙습니다.",
+    "th": "[ธนาคารนิวยอร์ก] Welcome to New York. สาขายูเนียนสแควร์เปิดแล้ว ย้ายบัญชี{from}ที่คุณถือมาเป็นบัญชีที่นี่ให้แล้ว — ยอด {bal} ดอกเบี้ยตามอัตรานโยบายสหรัฐฯ (ปีละ {r}%) ภาษีแยกเป็นของรัฐบาลกลาง รัฐนิวยอร์ก และนครนิวยอร์ก",
+    "en": "[New York bank] Welcome to New York. Our Union Square branch is open and the {from} account you brought has been moved here — balance {bal}. Interest follows the US policy rate ({r}% a year); federal, state and city taxes are charged separately."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i190.ts:X190.migSms.nyc[1]",
+   "kind": "changed",
+   "ko": "[프렌더개스트 저축은행] 계좌 이관 완료 — {from} → 뉴욕, 잔고 {bal}. 이제 달러로 맡기고 찾으세요. 연 {r}%. 4월 15일만 기억하시면 됩니다(농담입니다, 세금은 매달 1일 저희가 알아서 뗍니다).",
+   "th": "[ธนาคารออมทรัพย์เพรนเดอร์แกสต์] ย้ายบัญชีเสร็จแล้ว — {from} → นิวยอร์ก ยอด {bal} ต่อจากนี้ฝากถอนเป็นดอลลาร์ ปีละ {r}% จำแค่วันที่ 15 เมษายนก็พอ (ล้อเล่นค่ะ ภาษีเราหักให้ทุกวันที่ 1)",
+   "en": "[Prendergast Savings Bank] Account transfer complete — {from} → New York, balance {bal}. Dollars from now on. {r}% a year. Just remember April 15th (kidding — we take the taxes on the 1st of every month).",
+   "old": {
+    "ko": "[뉴욕 은행] 계좌 이관 완료 — {from} → 뉴욕, 잔고 {bal}. 이제 달러로 맡기고 찾으세요. 연 {r}%. 4월 15일만 기억하시면 됩니다(농담입니다, 세금은 매달 1일 저희가 알아서 뗍니다).",
+    "th": "[ธนาคารนิวยอร์ก] ย้ายบัญชีเสร็จแล้ว — {from} → นิวยอร์ก ยอด {bal} ต่อจากนี้ฝากถอนเป็นดอลลาร์ ปีละ {r}% จำแค่วันที่ 15 เมษายนก็พอ (ล้อเล่นค่ะ ภาษีเราหักให้ทุกวันที่ 1)",
+    "en": "[New York bank] Account transfer complete — {from} → New York, balance {bal}. Dollars from now on. {r}% a year. Just remember April 15th (kidding — we take the taxes on the 1st of every month)."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i190.ts:X190.lv.sms[0]",
+   "kind": "changed",
+   "ko": "[무에트 은행] 리브레 A 이자 {n} — 12월 31일자로 붙었습니다. 세금은 한 푼도 떼지 않았습니다. 새해 금리는 2월 1일에 바뀝니다.",
+   "th": "[ธนาคารมูแอ็ต] ดอกเบี้ย Livret A {n} เข้าบัญชีวันที่ 31 ธันวาคม ไม่หักภาษีแม้แต่สตางค์เดียว อัตราใหม่จะเปลี่ยนวันที่ 1 กุมภาพันธ์",
+   "en": "[Banque de la Mouette] Livret A interest of {n} was credited on 31 December. Not a cent of tax taken. The new rate is set on 1 February.",
+   "old": {
+    "ko": "[파리 은행] 리브레 A 이자 {n} — 12월 31일자로 붙었습니다. 세금은 한 푼도 떼지 않았습니다. 새해 금리는 2월 1일에 바뀝니다.",
+    "th": "[ธนาคารปารีส] ดอกเบี้ย Livret A {n} เข้าบัญชีวันที่ 31 ธันวาคม ไม่หักภาษีแม้แต่สตางค์เดียว อัตราใหม่จะเปลี่ยนวันที่ 1 กุมภาพันธ์",
+    "en": "[Paris bank] Livret A interest of {n} was credited on 31 December. Not a cent of tax taken. The new rate is set on 1 February."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i190.ts:X190.lv.sms[1]",
+   "kind": "changed",
+   "ko": "[무에트 은행] 리브레 A 이자 {n} 입금 — 비과세. 잔고 {b}. Bonne année !",
+   "th": "[ธนาคารมูแอ็ต] ดอกเบี้ย Livret A {n} เข้าแล้ว — ปลอดภาษี ยอด {b} Bonne année !",
+   "en": "[Banque de la Mouette] Livret A interest {n} paid in — tax-free. Balance {b}. Bonne année !",
+   "old": {
+    "ko": "[파리 은행] 리브레 A 이자 {n} 입금 — 비과세. 잔고 {b}. Bonne année !",
+    "th": "[ธนาคารปารีส] ดอกเบี้ย Livret A {n} เข้าแล้ว — ปลอดภาษี ยอด {b} Bonne année !",
+    "en": "[Paris bank] Livret A interest {n} paid in — tax-free. Balance {b}. Bonne année !"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i190.ts:X190.lv.rateSms[0]",
+   "kind": "changed",
+   "ko": "[무에트 은행] 오늘부터 리브레 A 금리가 연 {a}%에서 {b}%로 바뀌었습니다. 물가와 단기 금리를 따라 반년마다 다시 정해집니다.",
+   "th": "[ธนาคารมูแอ็ต] ตั้งแต่วันนี้ ดอกเบี้ย Livret A เปลี่ยนจากปีละ {a}% เป็น {b}% กำหนดใหม่ทุกครึ่งปีตามเงินเฟ้อและดอกเบี้ยระยะสั้น",
+   "en": "[Banque de la Mouette] From today the Livret A rate moves from {a}% to {b}% a year. It is reset every six months to follow inflation and short-term rates.",
+   "old": {
+    "ko": "[파리 은행] 오늘부터 리브레 A 금리가 연 {a}%에서 {b}%로 바뀌었습니다. 물가와 단기 금리를 따라 반년마다 다시 정해집니다.",
+    "th": "[ธนาคารปารีส] ตั้งแต่วันนี้ ดอกเบี้ย Livret A เปลี่ยนจากปีละ {a}% เป็น {b}% กำหนดใหม่ทุกครึ่งปีตามเงินเฟ้อและดอกเบี้ยระยะสั้น",
+    "en": "[Paris bank] From today the Livret A rate moves from {a}% to {b}% a year. It is reset every six months to follow inflation and short-term rates."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i190.ts:X190.lv.rateSms[1]",
+   "kind": "changed",
+   "ko": "[무에트 은행] 리브레 A 금리 변경 안내: 연 {a}% → {b}%. 이자는 지금까지 그대로 셈하고, 오늘부터 새 금리로 쌓입니다.",
+   "th": "[ธนาคารมูแอ็ต] แจ้งเปลี่ยนดอกเบี้ย Livret A: ปีละ {a}% → {b}% ดอกเบี้ยที่ผ่านมาคิดตามเดิม ตั้งแต่วันนี้สะสมด้วยอัตราใหม่",
+   "en": "[Banque de la Mouette] Livret A rate change: {a}% → {b}% a year. Interest so far is counted at the old rate; from today it builds at the new one.",
+   "old": {
+    "ko": "[파리 은행] 리브레 A 금리 변경 안내: 연 {a}% → {b}%. 이자는 지금까지 그대로 셈하고, 오늘부터 새 금리로 쌓입니다.",
+    "th": "[ธนาคารปารีส] แจ้งเปลี่ยนดอกเบี้ย Livret A: ปีละ {a}% → {b}% ดอกเบี้ยที่ผ่านมาคิดตามเดิม ตั้งแต่วันนี้สะสมด้วยอัตราใหม่",
+    "en": "[Paris bank] Livret A rate change: {a}% → {b}% a year. Interest so far is counted at the old rate; from today it builds at the new one."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i230.ts:X230.bank.name",
+   "kind": "changed",
+   "ko": "랜턴 은행",
+   "th": "ธนาคารแลนเทิร์น",
+   "en": "Lantern Bank",
+   "old": {
+    "ko": "두바이 은행",
+    "th": "ธนาคารดูไบ",
+    "en": "Bank of Dubai"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "ledger231.ts:XBL.okToast",
+   "kind": "changed",
+   "ko": "지령 완료 · {pay} 입금 ({bank})",
+   "th": "คำสั่งสำเร็จ · โอน {pay} เข้า ({bank})",
+   "en": "Order done · {pay} deposited ({bank})",
+   "old": {
+    "ko": "지령 완료 · {pay} 입금 ({city} 은행)",
+    "th": "คำสั่งสำเร็จ · โอน {pay} เข้า (ธนาคาร{city})",
+    "en": "Order done · {pay} deposited ({city} bank)"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": []
+}

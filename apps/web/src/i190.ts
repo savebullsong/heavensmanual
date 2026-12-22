@@ -31,12 +31,12 @@ const ko: T190 = {
   rateC: { fr: '유로존', us: '미국', ae: '아랍에미리트' },
   migSms: {
     paris: [
-      '[파리 은행] 샹젤리제 지점이 문을 열었습니다. 들고 다니시던 {from} 통장은 오늘부로 이곳 계좌로 옮겨 드렸습니다 — 잔고 {bal}. 이자는 유로존 기준금리(연 {r}%)로, 세금은 프랑스 법을 따릅니다. 창구에서 커피 한 잔 대접하겠습니다.',
-      '[파리 은행] 오래 기다리셨습니다. {from} 통장을 파리 계좌로 이관했습니다 — 잔고 {bal}. 앞으로는 유로로 맡기고 찾으시면 됩니다. 이자 연 {r}%, 세금은 매달 1일 프랑스 국세청이 떼어 갑니다.',
+      '[무에트 은행] 샹젤리제 지점이 문을 열었습니다. 들고 다니시던 {from} 통장은 오늘부로 이곳 계좌로 옮겨 드렸습니다 — 잔고 {bal}. 이자는 유로존 기준금리(연 {r}%)로, 세금은 프랑스 법을 따릅니다. 창구에서 커피 한 잔 대접하겠습니다.',
+      '[무에트 은행] 오래 기다리셨습니다. {from} 통장을 파리 계좌로 이관했습니다 — 잔고 {bal}. 앞으로는 유로로 맡기고 찾으시면 됩니다. 이자 연 {r}%, 세금은 매달 1일 프랑스 국세청이 떼어 갑니다.',
     ],
     nyc: [
-      '[뉴욕 은행] Welcome to New York. 유니언스퀘어 지점이 문을 열어, 들고 오신 {from} 통장을 이곳 계좌로 옮겨 드렸습니다 — 잔고 {bal}. 이자는 미국 기준금리(연 {r}%), 세금은 연방 · 뉴욕주 · 뉴욕시 몫이 따로 붙습니다.',
-      '[뉴욕 은행] 계좌 이관 완료 — {from} → 뉴욕, 잔고 {bal}. 이제 달러로 맡기고 찾으세요. 연 {r}%. 4월 15일만 기억하시면 됩니다(농담입니다, 세금은 매달 1일 저희가 알아서 뗍니다).',
+      '[프렌더개스트 저축은행] Welcome to New York. 유니언스퀘어 지점이 문을 열어, 들고 오신 {from} 통장을 이곳 계좌로 옮겨 드렸습니다 — 잔고 {bal}. 이자는 미국 기준금리(연 {r}%), 세금은 연방 · 뉴욕주 · 뉴욕시 몫이 따로 붙습니다.',
+      '[프렌더개스트 저축은행] 계좌 이관 완료 — {from} → 뉴욕, 잔고 {bal}. 이제 달러로 맡기고 찾으세요. 연 {r}%. 4월 15일만 기억하시면 됩니다(농담입니다, 세금은 매달 1일 저희가 알아서 뗍니다).',
     ],
   },
   migTail: {
@@ -87,15 +87,15 @@ const ko: T190 = {
     over: '넣는 돈은 {cap}까지입니다 (남은 한도 {n}).', noCash: '지갑의 돈이 모자랍니다.', noBal: '리브레 A 잔고가 모자랍니다.',
     putDone: '리브레 A에 {n} 넣었습니다.', takeDone: '리브레 A에서 {n} 뺐습니다.',
     sms: [
-      '[파리 은행] 리브레 A 이자 {n} — 12월 31일자로 붙었습니다. 세금은 한 푼도 떼지 않았습니다. 새해 금리는 2월 1일에 바뀝니다.',
-      '[파리 은행] 리브레 A 이자 {n} 입금 — 비과세. 잔고 {b}. Bonne année !',
+      '[무에트 은행] 리브레 A 이자 {n} — 12월 31일자로 붙었습니다. 세금은 한 푼도 떼지 않았습니다. 새해 금리는 2월 1일에 바뀝니다.',
+      '[무에트 은행] 리브레 A 이자 {n} 입금 — 비과세. 잔고 {b}. Bonne année !',
     ],
     abroad: '파리 리브레 A {n}',
     next: '{d}부터 연 {r}%로 바뀝니다.',
     nextEst: '{d}부터 연 {r}% 안팎이 될 전망입니다. 공식 발표 전이라 달라질 수 있습니다.',
     rateSms: [
-      '[파리 은행] 오늘부터 리브레 A 금리가 연 {a}%에서 {b}%로 바뀌었습니다. 물가와 단기 금리를 따라 반년마다 다시 정해집니다.',
-      '[파리 은행] 리브레 A 금리 변경 안내: 연 {a}% → {b}%. 이자는 지금까지 그대로 셈하고, 오늘부터 새 금리로 쌓입니다.',
+      '[무에트 은행] 오늘부터 리브레 A 금리가 연 {a}%에서 {b}%로 바뀌었습니다. 물가와 단기 금리를 따라 반년마다 다시 정해집니다.',
+      '[무에트 은행] 리브레 A 금리 변경 안내: 연 {a}% → {b}%. 이자는 지금까지 그대로 셈하고, 오늘부터 새 금리로 쌓입니다.',
     ],
   },
 };
@@ -104,12 +104,12 @@ const th: T190 = {
   rateC: { fr: 'ยูโรโซน', us: 'สหรัฐฯ', ae: 'สหรัฐอาหรับเอมิเรตส์' },
   migSms: {
     paris: [
-      '[ธนาคารปารีส] สาขาฌ็องเซลีเซเปิดแล้ว บัญชี{from}ที่คุณถือมาได้ย้ายมาเป็นบัญชีที่นี่ตั้งแต่วันนี้ — ยอดคงเหลือ {bal} ดอกเบี้ยตามอัตรานโยบายยูโรโซน (ปีละ {r}%) ภาษีเป็นไปตามกฎหมายฝรั่งเศส แวะมาดื่มกาแฟที่เคาน์เตอร์ได้นะคะ',
-      '[ธนาคารปารีส] ขอบคุณที่รอค่ะ ย้ายบัญชี{from}มาเป็นบัญชีปารีสเรียบร้อย — ยอด {bal} ต่อจากนี้ฝากถอนเป็นยูโรได้เลย ดอกเบี้ยปีละ {r}% ภาษีหักทุกวันที่ 1 โดยกรมสรรพากรฝรั่งเศส',
+      '[ธนาคารมูแอ็ต] สาขาฌ็องเซลีเซเปิดแล้ว บัญชี{from}ที่คุณถือมาได้ย้ายมาเป็นบัญชีที่นี่ตั้งแต่วันนี้ — ยอดคงเหลือ {bal} ดอกเบี้ยตามอัตรานโยบายยูโรโซน (ปีละ {r}%) ภาษีเป็นไปตามกฎหมายฝรั่งเศส แวะมาดื่มกาแฟที่เคาน์เตอร์ได้นะคะ',
+      '[ธนาคารมูแอ็ต] ขอบคุณที่รอค่ะ ย้ายบัญชี{from}มาเป็นบัญชีปารีสเรียบร้อย — ยอด {bal} ต่อจากนี้ฝากถอนเป็นยูโรได้เลย ดอกเบี้ยปีละ {r}% ภาษีหักทุกวันที่ 1 โดยกรมสรรพากรฝรั่งเศส',
     ],
     nyc: [
-      '[ธนาคารนิวยอร์ก] Welcome to New York. สาขายูเนียนสแควร์เปิดแล้ว ย้ายบัญชี{from}ที่คุณถือมาเป็นบัญชีที่นี่ให้แล้ว — ยอด {bal} ดอกเบี้ยตามอัตรานโยบายสหรัฐฯ (ปีละ {r}%) ภาษีแยกเป็นของรัฐบาลกลาง รัฐนิวยอร์ก และนครนิวยอร์ก',
-      '[ธนาคารนิวยอร์ก] ย้ายบัญชีเสร็จแล้ว — {from} → นิวยอร์ก ยอด {bal} ต่อจากนี้ฝากถอนเป็นดอลลาร์ ปีละ {r}% จำแค่วันที่ 15 เมษายนก็พอ (ล้อเล่นค่ะ ภาษีเราหักให้ทุกวันที่ 1)',
+      '[ธนาคารออมทรัพย์เพรนเดอร์แกสต์] Welcome to New York. สาขายูเนียนสแควร์เปิดแล้ว ย้ายบัญชี{from}ที่คุณถือมาเป็นบัญชีที่นี่ให้แล้ว — ยอด {bal} ดอกเบี้ยตามอัตรานโยบายสหรัฐฯ (ปีละ {r}%) ภาษีแยกเป็นของรัฐบาลกลาง รัฐนิวยอร์ก และนครนิวยอร์ก',
+      '[ธนาคารออมทรัพย์เพรนเดอร์แกสต์] ย้ายบัญชีเสร็จแล้ว — {from} → นิวยอร์ก ยอด {bal} ต่อจากนี้ฝากถอนเป็นดอลลาร์ ปีละ {r}% จำแค่วันที่ 15 เมษายนก็พอ (ล้อเล่นค่ะ ภาษีเราหักให้ทุกวันที่ 1)',
     ],
   },
   migTail: {
@@ -160,15 +160,15 @@ const th: T190 = {
     over: 'ฝากได้ไม่เกิน {cap} (เหลือ {n})', noCash: 'เงินในกระเป๋าไม่พอ', noBal: 'ยอด Livret A ไม่พอ',
     putDone: 'ฝาก {n} เข้า Livret A แล้ว', takeDone: 'ถอน {n} จาก Livret A แล้ว',
     sms: [
-      '[ธนาคารปารีส] ดอกเบี้ย Livret A {n} เข้าบัญชีวันที่ 31 ธันวาคม ไม่หักภาษีแม้แต่สตางค์เดียว อัตราใหม่จะเปลี่ยนวันที่ 1 กุมภาพันธ์',
-      '[ธนาคารปารีส] ดอกเบี้ย Livret A {n} เข้าแล้ว — ปลอดภาษี ยอด {b} Bonne année !',
+      '[ธนาคารมูแอ็ต] ดอกเบี้ย Livret A {n} เข้าบัญชีวันที่ 31 ธันวาคม ไม่หักภาษีแม้แต่สตางค์เดียว อัตราใหม่จะเปลี่ยนวันที่ 1 กุมภาพันธ์',
+      '[ธนาคารมูแอ็ต] ดอกเบี้ย Livret A {n} เข้าแล้ว — ปลอดภาษี ยอด {b} Bonne année !',
     ],
     abroad: 'Livret A ที่ปารีส {n}',
     next: 'ตั้งแต่ {d} เปลี่ยนเป็นปีละ {r}%',
     nextEst: 'คาดว่าตั้งแต่ {d} จะอยู่ราวปีละ {r}% ยังไม่ประกาศอย่างเป็นทางการ อาจเปลี่ยนได้',
     rateSms: [
-      '[ธนาคารปารีส] ตั้งแต่วันนี้ ดอกเบี้ย Livret A เปลี่ยนจากปีละ {a}% เป็น {b}% กำหนดใหม่ทุกครึ่งปีตามเงินเฟ้อและดอกเบี้ยระยะสั้น',
-      '[ธนาคารปารีส] แจ้งเปลี่ยนดอกเบี้ย Livret A: ปีละ {a}% → {b}% ดอกเบี้ยที่ผ่านมาคิดตามเดิม ตั้งแต่วันนี้สะสมด้วยอัตราใหม่',
+      '[ธนาคารมูแอ็ต] ตั้งแต่วันนี้ ดอกเบี้ย Livret A เปลี่ยนจากปีละ {a}% เป็น {b}% กำหนดใหม่ทุกครึ่งปีตามเงินเฟ้อและดอกเบี้ยระยะสั้น',
+      '[ธนาคารมูแอ็ต] แจ้งเปลี่ยนดอกเบี้ย Livret A: ปีละ {a}% → {b}% ดอกเบี้ยที่ผ่านมาคิดตามเดิม ตั้งแต่วันนี้สะสมด้วยอัตราใหม่',
     ],
   },
 };
@@ -177,12 +177,12 @@ const en: T190 = {
   rateC: { fr: 'Eurozone', us: 'US', ae: 'UAE' },
   migSms: {
     paris: [
-      '[Paris bank] Our Champs-Élysées branch is open. As of today the {from} account you carried here has been moved to an account with us — balance {bal}. Interest follows the Eurozone policy rate ({r}% a year); taxes follow French law. Coffee is on us at the counter.',
-      '[Paris bank] Thank you for waiting. Your {from} account has been transferred to Paris — balance {bal}. Deposit and withdraw in euros from now on. {r}% a year; the French tax office takes its share on the 1st of each month.',
+      '[Banque de la Mouette] Our Champs-Élysées branch is open. As of today the {from} account you carried here has been moved to an account with us — balance {bal}. Interest follows the Eurozone policy rate ({r}% a year); taxes follow French law. Coffee is on us at the counter.',
+      '[Banque de la Mouette] Thank you for waiting. Your {from} account has been transferred to Paris — balance {bal}. Deposit and withdraw in euros from now on. {r}% a year; the French tax office takes its share on the 1st of each month.',
     ],
     nyc: [
-      '[New York bank] Welcome to New York. Our Union Square branch is open and the {from} account you brought has been moved here — balance {bal}. Interest follows the US policy rate ({r}% a year); federal, state and city taxes are charged separately.',
-      '[New York bank] Account transfer complete — {from} → New York, balance {bal}. Dollars from now on. {r}% a year. Just remember April 15th (kidding — we take the taxes on the 1st of every month).',
+      '[Prendergast Savings Bank] Welcome to New York. Our Union Square branch is open and the {from} account you brought has been moved here — balance {bal}. Interest follows the US policy rate ({r}% a year); federal, state and city taxes are charged separately.',
+      '[Prendergast Savings Bank] Account transfer complete — {from} → New York, balance {bal}. Dollars from now on. {r}% a year. Just remember April 15th (kidding — we take the taxes on the 1st of every month).',
     ],
   },
   migTail: {
@@ -233,15 +233,15 @@ const en: T190 = {
     over: 'Deposits are capped at {cap} ({n} left).', noCash: 'Not enough cash in your wallet.', noBal: 'Not enough in the Livret A.',
     putDone: 'Deposited {n} into the Livret A.', takeDone: 'Withdrew {n} from the Livret A.',
     sms: [
-      '[Paris bank] Livret A interest of {n} was credited on 31 December. Not a cent of tax taken. The new rate is set on 1 February.',
-      '[Paris bank] Livret A interest {n} paid in — tax-free. Balance {b}. Bonne année !',
+      '[Banque de la Mouette] Livret A interest of {n} was credited on 31 December. Not a cent of tax taken. The new rate is set on 1 February.',
+      '[Banque de la Mouette] Livret A interest {n} paid in — tax-free. Balance {b}. Bonne année !',
     ],
     abroad: 'Paris Livret A {n}',
     next: 'Changes to {r}% a year from {d}.',
     nextEst: 'Expected to be around {r}% a year from {d} — not officially announced yet, so it may change.',
     rateSms: [
-      '[Paris bank] From today the Livret A rate moves from {a}% to {b}% a year. It is reset every six months to follow inflation and short-term rates.',
-      '[Paris bank] Livret A rate change: {a}% → {b}% a year. Interest so far is counted at the old rate; from today it builds at the new one.',
+      '[Banque de la Mouette] From today the Livret A rate moves from {a}% to {b}% a year. It is reset every six months to follow inflation and short-term rates.',
+      '[Banque de la Mouette] Livret A rate change: {a}% → {b}% a year. Interest so far is counted at the old rate; from today it builds at the new one.',
     ],
   },
 };

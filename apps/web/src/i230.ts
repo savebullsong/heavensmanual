@@ -257,7 +257,7 @@ const ko: DxStrings = {
     lines: ['어서 오세요. 저 아래 요트들 보이죠? 밤엔 저게 다 별이에요.', '난간 앞 발자국 표시에 서면 바로 밑이 보여요. 한 잔 하신 뒤엔 가지 마세요.', '바다 위 야자 잎 모양 섬 보이세요? 낮보다 밤에 더 잘 보여요.', '여긴 무알코올 칵테일이 더 잘 나가요. 더위 먹은 사람한텐 그게 약이에요.'],
   },
   bank: {
-    name: '두바이 은행', natTax: '아랍에미리트 상속세 없음', natNone: '아랍에미리트 상속세 없음', taxSender: '아랍에미리트 연방 국세청',
+    name: '랜턴 은행', natTax: '아랍에미리트 상속세 없음', natNone: '아랍에미리트 상속세 없음', taxSender: '아랍에미리트 연방 국세청',
     int: '이자 세금 없음', inc: '개인소득세 없음', hlt: '건강보험료', pen: '연금 분담금(내국인)', ss: '사회보험', mpf: '퇴직적립금',
     teller: ['여긴 소득세가 없어요. 이자에서도 떼는 게 없고요.', '기준금리가 이번 달부터 4.15%예요. 디르함이 달러를 따라가거든요.', '고향에 부치실 거면 환전소가 빨라요. 월급날만 피하세요.'],
     heir: ' 다시 태어날 때 아랍에미리트는 상속세를 받지 않습니다.',
@@ -501,7 +501,7 @@ const th: DxStrings = {
     lines: ['ยินดีต้อนรับ เห็นยอชต์ข้างล่างไหม กลางคืนพวกนั้นคือดาว', 'ยืนบนรอยเท้าหน้าราวจะเห็นข้างล่างตรง ๆ ดื่มแล้วอย่าไปนะ', 'เห็นเกาะรูปใบปาล์มบนทะเลไหม กลางคืนเห็นชัดกว่ากลางวัน', 'ที่นี่ม็อกเทลขายดีกว่า คนเป็นลมแดดดื่มแล้วหาย'],
   },
   bank: {
-    name: 'ธนาคารดูไบ', natTax: 'สหรัฐอาหรับเอมิเรตส์ไม่มีภาษีมรดก', natNone: 'สหรัฐอาหรับเอมิเรตส์ไม่มีภาษีมรดก', taxSender: 'กรมสรรพากรกลางสหรัฐอาหรับเอมิเรตส์',
+    name: 'ธนาคารแลนเทิร์น', natTax: 'สหรัฐอาหรับเอมิเรตส์ไม่มีภาษีมรดก', natNone: 'สหรัฐอาหรับเอมิเรตส์ไม่มีภาษีมรดก', taxSender: 'กรมสรรพากรกลางสหรัฐอาหรับเอมิเรตส์',
     int: 'ไม่มีภาษีดอกเบี้ย', inc: 'ไม่มีภาษีเงินได้บุคคล', hlt: 'เบี้ยประกันสุขภาพ', pen: 'เงินสมทบบำนาญ (พลเมือง)', ss: 'ประกันสังคม', mpf: 'กองทุนเงินออมเกษียณ',
     teller: ['ที่นี่ไม่มีภาษีเงินได้ ดอกเบี้ยก็ไม่หักอะไร', 'ดอกเบี้ยนโยบายเดือนนี้ 4.15% ดิรฮัมผูกกับดอลลาร์', 'จะส่งเงินกลับบ้าน ร้านแลกเงินเร็วกว่า แค่เลี่ยงวันเงินเดือนออก'],
     heir: ' ตอนเกิดใหม่ สหรัฐอาหรับเอมิเรตส์ไม่เก็บภาษีมรดก',
@@ -745,7 +745,7 @@ const en: DxStrings = {
     lines: ['Welcome. See the yachts down there? At night they\'re all stars.', 'Stand on the footprints by the railing and you can see straight down. Just not after a drink.', 'See the palm-leaf island on the sea? It shows up better at night than in the day.', 'Mocktails sell better up here. For anyone hit by the heat, that\'s the medicine.'],
   },
   bank: {
-    name: 'Bank of Dubai', natTax: 'No UAE inheritance tax', natNone: 'No UAE inheritance tax', taxSender: 'UAE Federal Tax Authority',
+    name: 'Lantern Bank', natTax: 'No UAE inheritance tax', natNone: 'No UAE inheritance tax', taxSender: 'UAE Federal Tax Authority',
     int: 'No tax on interest', inc: 'No personal income tax', hlt: 'Health insurance', pen: 'Pension contribution (nationals)', ss: 'Social insurance', mpf: 'End-of-service savings',
     teller: ['There\'s no income tax here. Nothing taken from interest either.', 'The base rate is 4.15% from this month. The dirham follows the dollar.', 'Sending money home? The exchange house is faster. Just avoid payday.'],
     heir: ' At rebirth, the UAE takes no inheritance tax.',

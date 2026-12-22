@@ -1381,6 +1381,7 @@ async function boot() {
     yw: () => talkToYellowWing(), busy: () => busy,
     nat: () => { const L = t(); void chooseBody(L.nlLookTitle, L.nlLookConfirm, state.look!, { cancel: L.nlCancel, ...natPanel(state.look!) }); },
     scrWav: async (v: sfx.Voice, pitch: number, size: number) => { const b = await sfx.renderScream(v, 'pain', size, pitch); const u8 = new Uint8Array(await b.arrayBuffer()); let s2 = ''; for (let q = 0; q < u8.length; q += 0x8000) s2 += String.fromCharCode(...u8.subarray(q, q + 0x8000)); return btoa(s2); },
+    bank: (name: string) => openBank(name),
     nl: (pt: PortraitSlot) => { dlg.open({ name: 'nl', portrait: pt }); return prepareNextLife({ name: 'nl', portrait: pt }, null); },
     look: () => { const g = state.bag ?? {}; return { bag: { ...g }, equip: { ...(state.equip ?? {}) }, vault: JSON.parse(JSON.stringify(state.vault ?? {})), cap: cageCap() }; },
   }, k261: { // 261차 시험용: 일기장 · 잠(옅은 한 줄을 억지로) · 쉼의 속엣말 · 기부의 육격
@@ -10842,7 +10843,7 @@ function blSuccess(mul = 1, sms?: string[]) {
   const nr = blRankOf(b.ok);
   save(state); renderHud();
   world?.blSetOrder(null); blApplied = null;
-  toast(X.okToast.replace('{pay}', cashText(pay, o.city)).replace('{city}', X.city[o.city]), 'good');
+  toast(X.okToast.replace('{pay}', cashText(pay, o.city)).replace('{bank}', X156b[lang()].bankName[o.city as BankCity] ?? X.city[o.city]), 'good'); // 264차: 계좌 은행 이름으로
   setTimeout(() => smsIn(blFrom(o.city), pick(sms ?? X.okSms).replace('{pay}', cashText(pay, o.city))), 1800);
   if (nr > b.rank) { b.rank = nr; save(state); setTimeout(() => smsIn(blFrom(o.city), X.promote.replace('{rank}', X.ranks[nr])), 4200); }
 }
