@@ -130,15 +130,16 @@ export const DEED_TABLE = {
   serve: { kind: 'good', points: 1, exp: 20, note: '현실 종교시설 봉사 — 무급 8시간을 채울 때마다 0.2 (234차 · 접속하지 않아도 이어진다)' },
   hellServe: { kind: 'good', points: 1, exp: 20, note: '지옥 속죄의 회당 봉사 — 무급 8시간을 채울 때마다 0.2 (234차)' },
   // 악업
-  firstStrike: { kind: 'evil', points: 2, exp: 10, note: '먼저 공격하기' },
+  firstStrike: { kind: 'evil', points: 1, exp: 10, note: '현실의 NPC(행인 · 고수 · 점원 · 이름 있는 이)를 먼저 치기 — 처음 한 대만 0.2 (274차: 유저 살해 1 기준 · 예전 0.4) · 유저를 치는 것만으로는 악업이 없다' },
   extort: { kind: 'evil', points: 3, exp: 30, note: '갈취 성공' },
   rob: { kind: 'evil', points: 4, exp: 40, note: '쓰러뜨리고 돈을 빼앗기' },
   steal: { kind: 'evil', points: 3, exp: 15, note: '가게에서 훔치기 (20차)' },
   pickpocket: { kind: 'evil', points: 2, exp: 10, note: '소매치기 — 사람 · 영혼의 주머니 (122차 · 성공 · 실패 모두)' },
   suturerHit: { kind: 'evil', points: 4, exp: 40, note: '대식자 공격' },
-  murder: { kind: 'evil', points: 10, exp: 100, note: '유저 살해 (밀쳐서 일으킨 사고사 포함)' },
+  murder: { kind: 'evil', points: 5, exp: 100, note: '유저 살해 — 1 (274차 기준값 · 예전 2) · 그 판에 상대도 한 번은 맞받아쳤다 (밀쳐서 일으킨 사고사 포함)' },
+  murderUnanswered: { kind: 'evil', points: 10, exp: 100, note: '반격 한 번 없는 유저를 쓰러뜨림 — 2 (274차: 내 첫 한 대부터 쓰러뜨린 한 대까지, 5분 넘게 끊기지 않은 한 판 동안 그 사람 · 그 권속이 나나 내 권속을 한 번도 치지 않았다 · 접속이 끊겨 남은 몸 포함)' },
   angelAssault: { kind: 'evil', points: 5, exp: 0, note: '천사 공격·유혹 — 현실로 강제 환생' },
-  hellSoulHit: { kind: 'evil', points: 2, exp: 20, note: '지옥에서 다른 영혼 공격' },
+  hellSoulHit: { kind: 'evil', points: 2, exp: 20, note: '지옥의 중립 영혼 · 장사꾼 · 싸우는 영혼 · 이름 있는 이를 쓰러뜨림 — 0.4 (273 · 274차: 치기만은 악업 없음 · 유저는 murder)' },
   borderHit: { kind: 'evil', points: 3, exp: 0, note: '경계의 해변에서 손을 듦 — 맞은 이마다 한 번 (114차 · 경험치 없음)' },
   copAssault: { kind: 'evil', points: 3, exp: 0, note: '파리 진압 경찰을 거듭 쳐 연행됨 (169차 · 유치장 하룻밤 · 벌금)' },
   // 카르마 변화 없음
@@ -176,7 +177,7 @@ export const karmaPoints = (key: DeedKey) => Math.round(DEED_TABLE[key].points *
 /**
  * 114차 PK 패널티: 이번 윤회(이번 생)에 쌓은 악업만큼 쓰러질 때 장비 하나를 떨굴 확률.
  * 100 이상이면 반드시 — 그 아래는 (악업 ÷ 100)^1.5. 한두 번 실수한 사람은 거의 잃지 않고, 사람을 거듭 친 자일수록 가파르게.
- * 예: 2(한 사람 살해) → 0.3% · 10 → 3% · 30 → 16% · 50 → 35% · 80 → 72% · 100 → 100%
+ * 예: 2(반격 없는 한 사람 살해 · 274차부터 맞받아친 상대는 1) → 0.3% · 10 → 3% · 30 → 16% · 50 → 35% · 80 → 72% · 100 → 100%
  */
 export const KARMA_DROP_FULL = 100;
 export const karmaDropChance = (evil: number) => (evil <= 0 ? 0 : evil >= KARMA_DROP_FULL ? 1 : Math.pow(evil / KARMA_DROP_FULL, 1.5));

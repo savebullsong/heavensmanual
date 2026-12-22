@@ -1353,6 +1353,7 @@ export const ATK_INTERVAL = 0.62; // 6차: 더 빠르게 · 114차: 영혼 창�
 const HGUARD_MAX = 6; // 81차: 한꺼번에 내려오는 싸우는 치안 천사의 최대 수
 /** 81차: PK를 켜면 칠 수 있게 된 이름 있는 이들 (맞서지 않고 움찔 · 쓰러지면 1분 뒤 그 자리에서 일어난다) */
 /** 273차: 마을 사람을 친 기억 — 구역 id → 언제까지 (이 기기 · 30분 안전판). 마을 밖으로 달아나면 · 쓰러지면 지운다 */
+const PVP_ROUND_MS = 5 * 60_000; // 274차: 사람끼리 한 판 — 5분 넘게 아무도 치지 않으면 끝
 const VC_KEY = 'heavensmanual.vcrime', VC_MS = 30 * 60_000, VC_FLEE = 10;
 function vcrimeRead(): Record<string, number> { try { const m = JSON.parse(localStorage.getItem(VC_KEY) ?? '{}'); return m && typeof m === 'object' ? m : {}; } catch { return {}; } }
 function vcrimeWrite(m: Record<string, number>) { try { if (Object.keys(m).length) localStorage.setItem(VC_KEY, JSON.stringify(m)); else localStorage.removeItem(VC_KEY); } catch { /* 무시 */ } }
@@ -11703,7 +11704,7 @@ export class WorldScene {
     to.hurtT = 0.18; to.barT = 6; to.lie = undefined; to.nodRot = undefined; m.lieT = 40;
     to.dir = dirFromTile(from.x - to.x, from.y - to.y, to.dir);
     if (!to.act) to.act = { anim: 'hit', t: 0 };
-    if (!this.struckFirst.has(`§m${m.id}`)) { this.struckFirst.add(`§m${m.id}`); this.hooks.deed('hellSoulHit'); } // 남의 권속을 먼저 쳤다 (지옥 영혼 공격)
+    if (!this.struckFirst.has(`§m${m.id}`)) this.struckFirst.add(`§m${m.id}`); // 남의 권속을 먼저 쳤다 — 274차: 치는 것만으로는 악업 없음 (쓰러뜨려야)
     if (kind) sfx.impact(kind, this.spotOf(to), crit, this.bodyOf(to), (to.voice ??= 0.85 + Math.random() * 0.3), to.size ?? 1);
     this.impactFx(from, to, crit, kind, dmg);
     if (Math.random() < 0.3 && !to.bubble) { const n = X225[lang()].stallOuch[m.kind]; this.bubble(to, n[Math.floor(Math.random() * n.length)]); }
@@ -18953,11 +18954,21 @@ export class WorldScene {
     if (w.kind === 'suturer') return true;
     return w.target === this.player;
   }
-  /** 내가 먼저 때린 사람 (그 사람에게는 이미 선공 악업을 받았다) */
+  /** 내가 먼저 때린 사람 (선공 표시 — 274차부터 치는 것만으로는 악업이 없다) */
   private struckFirst = new Set<string>();
+  /** 274차 사람끼리 한 판: 사람마다 내 첫 한 대 · 마지막 한 대(양쪽) · 그 사이 그 사람이 한 번이라도 맞받아쳤나. 5분 넘게 아무도 안 치면 새 판 */
+  private pvpEng = new Map<string, { t0: number; last: number; back: boolean }>();
+  private pvpMark(rid: string, mine: boolean) {
+    const now = Date.now(); let e = this.pvpEng.get(rid);
+    if (!e || now - e.last > PVP_ROUND_MS) { if (!mine) { this.pvpEng.delete(rid); return; } e = { t0: now, last: now, back: false }; this.pvpEng.set(rid, e); }
+    e.last = now; if (!mine) e.back = true;
+  }
+  /** 274차: 이 판에 그 사람은 한 번도 맞받아치지 않았다 (쓰러뜨리면 악업 두 배) */
+  private pvpOneSided(rid: string) { const e = this.pvpEng.get(rid); return !!e && !e.back && Date.now() - e.last <= PVP_ROUND_MS; }
   /** 다른 사람이 나를 때렸다 */
   pvpHit(fromId: string, dmg: number, crit: boolean, kind: string, lv = 0, atk = 0) {
     const p = this.player;
+    this.pvpMark(fromId, false); // 274차: 그 사람이 나(또는 내 권속)를 쳤다 — 이 판은 반격이 있었다 (막히거나 빗나가도)
     const tags = kind.split(':'); kind = tags[0]; // 174차 꼬리표 — 'mc' 는 내 용병에게 (주인 기기인 내가 셈한다) · 'bm' 은 그 사람의 용병이 친 것 · 'slow' 창 · 채찍에 묶임
     if (tags.includes('mc')) { this.mercHitIn(fromId, dmg, crit, kind, lv, atk, tags.includes('bm')); return; }
     if (this.hooks.shielded?.()) return; // 71차
@@ -19016,7 +19027,7 @@ export class WorldScene {
     if (this.realm === 'hell' && this.zone.hell) this.hooks.hellKill?.(); // 94차
     if (wasCriminal) this.hooks.deed('criminalUserDown');
     else if (this.recentAttacker(victimId) && !this.struckFirst.has(victimId)) this.hooks.deed('counterWin');
-    else this.hooks.deed('murder');
+    else this.hooks.deed(this.pvpOneSided(victimId) ? 'murderUnanswered' : 'murder'); // 274차: 맞받아친 상대 1 · 반격 한 번 없던 상대 2
     if (cash > 0 && v) this.dropCoin(v.x, v.y, cash, !wasCriminal && this.struckFirst.has(victimId));
   }
   myNetId = '';
@@ -22534,7 +22545,8 @@ export class WorldScene {
       if (this.zone.interior || this.safeAt(to.x, to.y) || this.safeAt(from.x, from.y)) { if (from.isPlayer) { this.float(from, t().safeNoFight, '#e8e0c8'); from.target = null; } return; }
       if (from.isPlayer) {
         const owner = this.walkers.find((x) => x.kind === 'remote' && x.rid === rid);
-        if (!owner?.rpos?.c && !this.recentAttacker(rid) && !this.struckFirst.has(rid)) { this.struckFirst.add(rid); this.hooks.deed(this.zone.hell ? 'hellSoulHit' : 'firstStrike'); }
+        if (!owner?.rpos?.c && !this.recentAttacker(rid) && !this.struckFirst.has(rid)) this.struckFirst.add(rid); // 274차: 남의 권속을 먼저 쳐도 악업은 없다 (선공 표시만)
+        this.pvpMark(rid, true); // 274차: 그 사람과의 한 판
         this.combatT = 0;
       }
       to.barT = 5;
@@ -22544,7 +22556,7 @@ export class WorldScene {
     // 다른 사람(실시간): 체력은 그 사람 기기가 계산한다. 몸만 남은 사람은 여기서 계산
     if (to.kind === 'remote' && to.rid && !to.lingerT) {
       if (from.merc) { // 174차: 내 깃털 용병의 한 대 — 내 이름으로 그 사람에게 (':bm' = 용병이 쳤다)
-        if ((!this.zone.interior || this.zone.interior.hellFight) && !this.safeAt(to.x, to.y) && !this.safeAt(from.x, from.y)) { to.barT = 5; this.combatT = 0; this.hooks.pvpHit(to.rid, dmg, crit, (kind ?? 'fist') + ':bm'); }
+        if ((!this.zone.interior || this.zone.interior.hellFight) && !this.safeAt(to.x, to.y) && !this.safeAt(from.x, from.y)) { to.barT = 5; this.combatT = 0; this.pvpMark(to.rid, true); this.hooks.pvpHit(to.rid, dmg, crit, (kind ?? 'fist') + ':bm'); }
         return;
       }
       if (!from.isPlayer && this.netRole === 'host' && this.isShared(from)) { from.nid ??= ++this.nidSeq; this.mobOut?.strike(to.rid, from.nid, dmg, crit, (kind ?? 'fist') + (from.gdef ? ':g' : '')); to.barT = 5; return; } // 134차 ':g' = 경비병 (죽이지 않는다)
@@ -22552,10 +22564,10 @@ export class WorldScene {
         if (this.hooks.bondMate?.(to.rid ?? '')) { this.combatT = 0; to.barT = 5; this.hooks.pvpHit(to.rid, dmg, crit, (kind ?? 'fist') + ':bd'); return; } // 225차 결속끼리: 악업 · 범죄 표시 · 대식자 없이
         if (!to.rpos?.c && !this.recentAttacker(to.rid) && !this.struckFirst.has(to.rid)) {
           this.struckFirst.add(to.rid);
-          // 지옥에서 다른 영혼을 치면 '지옥 영혼 공격' 악업 (악업 비율이 오르면 아래층으로 떨어진다)
-          this.hooks.deed(this.zone.hell ? 'hellSoulHit' : 'firstStrike');
+          // 274차 규칙: 유저를 치는 것만으로는 악업이 없다 (쓰러뜨리면 1 · 반격 한 번 없던 이를 쓰러뜨리면 2). 현실의 범죄 표시 · 지옥 경비병은 그대로
           if (!this.zone.hell) this.markCrime();
         }
+        this.pvpMark(to.rid, true);
         this.combatT = 0;
         to.barT = 5;
         if (!this.recentAttacker(to.rid) && !to.rpos?.c) this.pkStrike(to); // 55차: 먼저 친 쪽(정당방위 · 범죄자 제압은 빼고)에게 대식자
@@ -22564,9 +22576,10 @@ export class WorldScene {
       return;
     }
     if (to.kind === 'remote' && to.lingerT) {
+      if (from.isPlayer && to.rid) this.pvpMark(to.rid, true); // 274차: 접속이 끊겨 남은 몸은 맞받아칠 수 없다
       to.hp -= dmg / 600;
       to.barT = 5;
-      if (to.hp <= 0) { to.down = 999; to.act = { anim: 'fall', t: 0 }; sfx.thud(this.spotOf(to)); if (from.isPlayer) { this.player.target = null; this.hooks.deed(to.rpos?.c ? 'criminalUserDown' : 'murder'); } }
+      if (to.hp <= 0) { to.down = 999; to.act = { anim: 'fall', t: 0 }; sfx.thud(this.spotOf(to)); if (from.isPlayer) { this.player.target = null; this.hooks.deed(to.rpos?.c ? 'criminalUserDown' : to.rid && this.pvpOneSided(to.rid) ? 'murderUnanswered' : 'murder'); } }
       return;
     }
     if (from.gdef) {
@@ -22623,7 +22636,7 @@ export class WorldScene {
     }
     // 81차: PK로 친 이름 있는 이 — 맞서지 않는다. 움찔하며 한마디, 쓰러지면 1분 뒤 그 자리에서 일어난다
     if (from.isPlayer && NAMED_PK.has(to.kind)) {
-      if (!to.firstBy) { to.firstBy = from; if (this.zone.hell) this.hooks.deed('hellSoulHit'); else if (this.realm === 'real') { this.hooks.deed('firstStrike'); this.markCrime(); } }
+      if (!to.firstBy) { to.firstBy = from; if (this.realm === 'real' && !this.zone.hell) { this.hooks.deed('firstStrike'); this.markCrime(); } } // 274차: 지옥에서는 쓰러뜨릴 때 악업 (knockDown)
       to.target = null; to.path = []; to.wait = Math.max(to.wait, 2);
       to.dir = dirFromTile(from.x - to.x, from.y - to.y, to.dir);
       if (!to.bubble && Math.random() < 0.6) { const hl = t().namedHurt; this.bubble(to, hl[Math.floor(Math.random() * hl.length)]); }
@@ -22797,7 +22810,7 @@ export class WorldScene {
     }
     if (by.isPlayer) {
       by.target = null;
-      if (this.zone.hell && !w.mdef && !w.gdef && !w.fb && !w.isPlayer && (w.hn || w.kind === 'fighter')) this.hooks.deed('hellSoulHit'); // 273차 규칙: 지옥의 중립 영혼을 죽이면 악업 (예전엔 경비병만 오고 악업은 오르지 않았다)
+      if (this.zone.hell && !w.mdef && !w.gdef && !w.fb && !w.isPlayer && (w.hn || w.kind === 'fighter' || NAMED_PK.has(w.kind))) this.hooks.deed('hellSoulHit'); // 273차 규칙: 지옥의 중립 영혼을 죽이면 악업 (예전엔 경비병만 오고 악업은 오르지 않았다)
       if (w.kind === 'thug' && w.stiffBoss) { /* 47차 떼먹은 사장: 쓰러뜨려도 선업은 아니다 (먼저 친 악업은 이미 셈했다) */ }
       else if (w.kind === 'thug') {
         if (w.weak === 'drunk') this.hooks.deed('drunkDown');
