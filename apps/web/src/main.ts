@@ -12822,13 +12822,13 @@ function wear(kind: 'weapon' | 'armor') {
   if ([0.2, 0.1, 0.03].some((f) => { const th = Math.max(1, Math.floor(max * f)); return was > th && now <= th; }) || (now < dire && (now % 3 === 0 || now === 1))) duraAlert(it, now, max);
 }
 /** 266차: 낀 장비 가운데 가장 많이 닳은 것 (10% 이하만) — 체력 막대 밑 칩 · 돌아왔을 때 알림 */
-function lowGear(): { k: string; it: ItemDef; now: number; max: number } | null {
+function lowGear(f = 0.1): { k: string; it: ItemDef; now: number; max: number } | null {
   let best: { k: string; it: ItemDef; now: number; max: number } | null = null;
   for (const k of new Set(Object.values(state.equip ?? {}).filter(Boolean) as string[])) {
     const it = itemByKey(k);
     if (!it || it.note === 'fuel' || (state.bag?.[k] ?? 0) <= 0) continue;
     const max = duraMax(it), now = duraOf(k);
-    if (now > max * 0.1) continue;
+    if (now > max * f) continue;
     if (!best || now / max < best.now / best.max) best = { k, it, now, max };
   }
   return best;
@@ -13816,12 +13816,15 @@ function myInfo(): RemoteInfo {
   return { age, name: acc?.username ?? '', nick: acc?.name, look: bodyLook(), weapon: g.weapon, armor: g.armor, lv: soulRank(), mhp: maxHp(), atk: g.atk, member: !!acc, gid: myGid, hidden: invisible() || undefined, promo: acc && promoOn() && myIntro ? myIntro.slice(0, 60) : undefined, sl: acc && myBoard() && !invisible() ? stallBubble(myBoard()!).slice(0, 60) : undefined, nat: state.nation, ev: stainOf() > 0 ? Math.round(stainOf() * 10) / 10 : undefined }; // 이름 색은 이번 생의 악업 (234차: 선업이 먼저 지운다)
 }
 
-function toggleBag() {
+function toggleBag(duraFocus = false) {
   const old = document.querySelector('.bag-panel');
   if (old) { old.remove(); return; }
   closeMenus();
+  if (duraFocus && lowGear(0.25)) { bagTab = 'gear'; bagDuraFocus = true; } // 267차: 붉은 소지품을 누르면 장비 칸에서 닳은 장비를 짚어 준다
   renderBag();
 }
+/** 267차: 소지품을 연 그 한 번만 착용 칸을 깜박여 짚는다 */
+let bagDuraFocus = false;
 
 /** 가방의 두 칸: 소비(먹고 쓰는 것) · 장비(무기·방어구) */
 let bagTab: 'use' | 'gear' | 'phone' | 'feather' = 'use'; // 173차 깃털
@@ -15284,7 +15287,7 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
     if (c.n > 1 || c.it.unit || (am0 && c.n > 0)) { const n = document.createElement('i'); n.className = 'cnt'; n.textContent = c.it.unit === 'g' ? `${c.n > 9999 ? `${Math.floor(c.n / 1000)}k` : c.n}g` : c.n > 9999 ? `${Math.floor(c.n / 1000)}k` : String(c.n); b.appendChild(n); } // 88차: 그램으로 세는 가루
     if (!gearTab && state.quick === c.k) { const q = document.createElement('i'); q.className = 'qk'; q.textContent = '★'; b.appendChild(q); }
     if (cellLocked(c)) { const lk = document.createElement('i'); lk.className = 'lk'; lk.title = X234[lang()].lockTag; lk.innerHTML = '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><rect x="2" y="5.2" width="8" height="5.8" rx="1.2" fill="currentColor"/><path d="M3.8 5.4V3.9a2.2 2.2 0 0 1 4.4 0v1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>'; b.appendChild(lk); b.classList.add('locked'); b.title += ` · ${X234[lang()].lockTag}`; } // 234차 잠금
-    if (c.slot && c.slot !== 'ammo' && !(c.it.clothes && !c.it.def)) { const dm = duraMax(c.it), dn = duraOf(c.it.key); const bar2 = document.createElement('i'); bar2.className = 'dura' + (dn <= 0 ? ' broken' : dn <= dm * 0.2 ? ' low' : ''); bar2.style.setProperty('--d', `${Math.max(0, Math.round((dn / Math.max(1, dm)) * 100))}%`); b.appendChild(bar2); }
+    if (c.slot && c.slot !== 'ammo' && !(c.it.clothes && !c.it.def)) { const dm = duraMax(c.it), dn = duraOf(c.it.key); const bar2 = document.createElement('i'); bar2.className = 'dura' + (dn <= 0 ? ' broken' : dn <= dm * 0.2 ? ' low' : ''); if (dn > 0 && dn <= dm * 0.25) b.classList.add('dura-warn'); bar2.style.setProperty('--d', `${Math.max(0, Math.round((dn / Math.max(1, dm)) * 100))}%`); b.appendChild(bar2); }
     b.onclick = () => { if (performance.now() < bagEatClick) return; select(c); };
     b.oncontextmenu = (e) => e.preventDefault();
     b.addEventListener('pointerdown', (e) => {
@@ -15309,6 +15312,7 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
     for (const c of byOrder(on, (x) => x.slot!, state.wornOrder)) g.appendChild(tile(c));
     if (!on.length) { const p = document.createElement('p'); p.className = 'bg-none'; p.textContent = L.bagWornNone; g.appendChild(p); }
     body.appendChild(g);
+    if (bagDuraFocus) { bagDuraFocus = false; g.classList.add('dura-focus'); requestAnimationFrame(() => g.scrollIntoView({ block: 'nearest' })); setTimeout(() => g.classList.remove('dura-focus'), 2600); } // 267차
     sec(L.invTitle);
   }
   // ── 가진 것 ──
@@ -15459,7 +15463,7 @@ function renderBag() {
   for (const [k, label] of ([['gear', L.bagGear], ['use', L.bagUse], ['feather', t173().bagTab], ['phone', L.phoneTab]] as const).filter(([k]) => k !== 'feather' || fOnline())) {
     const b = document.createElement('button');
     b.textContent = label;
-    b.className = bagTab === k ? 'on' : '';
+    b.className = (bagTab === k ? 'on' : '') + (k === 'gear' && lowGear(0.25) ? ' dura-warn' : ''); // 267차: 닳은 장비가 있으면 장비 탭도 붉게
     b.onclick = () => { if (bagTab === k) return; shut(() => { bagTab = k; bagDrop = null; bagSort = false; bagSel = null; bagAsk = false; bagInsp = null; renderBag(); }); };
     tabs.appendChild(b);
   }
@@ -21646,7 +21650,7 @@ function renderHud() {
     <div class="hud-money"><span class="wallet"></span></div>
     <div class="hud-menu">${live}<button class="to-bld" title="${X200R[lang()].bmBtn}">${BLD_SVG}<small>${X200R[lang()].bmBtn}</small></button>${net.account()?.admin ? `<button class="to-tp" title="${X219[lang()].tpTitle}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="6.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="10" r="1.9" fill="currentColor"/><path d="M10 1.5v4M10 14.5v4M1.5 10h4M14.5 10h4" stroke="currentColor" stroke-width="1.8"/></svg><small>TP</small></button>` : ''}${gearFns().length && scene === 'world' ? `<button class="to-fn" title="${L.fnMenu}">${FN_SVG}<small>${L.fnMenu}</small></button>` : ''}<button class="to-bag" title="${L.bag}">${BAG_SVG}<small>${L.bag}</small></button><button class="to-set" aria-label="${L.settings}" title="${L.settings}">${SET_SVG.replace('width="16" height="16"', 'width="20" height="20"')}<small>${L.setShort}</small></button></div>
     `; // 199차: 지도 출처(© OpenStreetMap)는 불러오는 화면 · 소개 페이지로 옮겼다 (게임 화면 아래 가운데에서 늘 가리던 것)
-  (hud.querySelector('.to-bag') as HTMLButtonElement).onclick = toggleBag;
+  (hud.querySelector('.to-bag') as HTMLButtonElement).onclick = () => toggleBag((hud.querySelector('.to-bag') as HTMLElement).classList.contains('dura-warn'));
   syncGuildBtn(); // 222차 길드 단추
   syncBondBtn(); // 225차 결속 단추
   { const bb = hud.querySelector('.to-bld') as HTMLButtonElement | null; if (bb) bb.onclick = () => { if (document.querySelector('.bld-panel')) { document.querySelector('.bld-panel')?.remove(); return; } openBuildings(); }; } // 200차 건물 관리
@@ -22319,6 +22323,10 @@ function updateHud() {
     const gt = el.querySelector('.gt') as HTMLElement, c = gameClock(), cal = calendar(), txt = `${calShort(cal, lang())} ${c.label}`; // 158차 윤회력 (달 · 날) — 예배일은 따로 12일마다 금빛
     if (gt.textContent !== txt) { gt.textContent = txt; gt.classList.toggle('wday', c.day === WORSHIP_DAY); el.title = X158[lang()].calTip.replace('{y}', String(cal.y)).replace('{mo}', String(cal.mo)).replace('{d}', String(cal.d)).replace('{t}', c.label); }
   }
+  { // 267차: 25% 이하로 닳은 장비를 끼고 있으면 소지품 단추가 붉다 (누르면 장비 칸에서 짚어 준다)
+    const bb = hud.querySelector('.to-bag') as HTMLElement | null;
+    if (bb) { const on = !!lowGear(0.25); if (bb.classList.contains('dura-warn') !== on) { bb.classList.toggle('dura-warn', on); const tip = on ? X266[lang()].bagTip : t().bag; if (tip) bb.title = tip; } }
+  }
   { // 266차: 10% 이하로 닳은 장비 — 체력 막대 밑 시각 줄에 작은 칩 (누르면 소지품) · 처음 보일 때(다시 켰을 때 · 오래 비웠다 왔을 때) 그림 알림도 한 번
     const chip = hud.querySelector('.dura-chip') as HTMLButtonElement | null, lg = scene === 'world' || scene === 'shop' ? lowGear() : null;
     if (chip) {
@@ -22330,7 +22338,7 @@ function updateHud() {
         if (chip.title !== tip) { chip.title = tip; chip.setAttribute('aria-label', tip); }
         const dire = lg.now <= Math.max(1, Math.floor(lg.max * 0.03));
         chip.classList.toggle('dire', dire);
-        if (!chip.onclick) chip.onclick = () => toggleBag();
+        if (!chip.onclick) chip.onclick = () => toggleBag(true);
         const key = `${lg.k}:${dire ? 'd' : 'l'}`;
         if (duraChipKey !== key && scene === 'world' && !busy && !dlg.isOpen && !document.querySelector('.dura-alert, .zl.show')) { duraChipKey = key; duraAlert(lg.it, lg.now, lg.max); } // 대화 · 로딩 중이면 끝난 뒤에
       } else duraChipKey = '';

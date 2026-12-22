@@ -3169,3 +3169,11 @@ body:has(.event-art) .toasts { visibility: hidden; } /* 251차: 장면 그림 �
 #hud .hud-time .dura-chip[hidden] { display: none; }
 #hud .hud-time .dura-chip.dire { color: #fff0ea; background: linear-gradient(180deg, #a3221a, #6e1410); border-color: #ff6a4a; box-shadow: 0 0 8px rgba(255, 90, 60, 0.6); animation: dlg-blink 1s steps(2) infinite; }
 body:has(.dura-alert) #hud .hud-time .dura-chip { visibility: hidden; }
+/* 267차: 25% 이하로 닳은 장비를 끼고 있으면 소지품이 붉다 · 장비 탭 · 그 칸도 · 붉은 소지품을 눌러 열면 착용 칸이 두 번 깜박여 짚어 준다 */
+#hud .hud-menu > button.to-bag.dura-warn { color: #ff8a6a; text-shadow: 0 1px 2px #000, 0 0 8px rgba(255, 80, 50, 0.75); }
+#hud .hud-menu > button.to-bag.dura-warn svg { filter: drop-shadow(0 0 4px rgba(255, 70, 40, 0.9)); }
+.bag-panel .menu-tabs button.dura-warn { color: #ff9a7a; }
+.bag-panel .menu-tabs button.dura-warn.on { color: #ffd2c4; box-shadow: inset 0 -2px 0 #e0503a; }
+button.bg-tile.dura-warn { border-color: #d8452e; box-shadow: 0 0 0 1px rgba(216, 69, 46, 0.55), 0 0 8px rgba(216, 69, 46, 0.45); }
+.bg-grid.worn.dura-focus { animation: dura-focus 0.65s ease-in-out 4; }
+@keyframes dura-focus { 0%, 100% { box-shadow: inset 0 0 0 1px rgba(224, 180, 55, 0.12); background: rgba(224, 180, 55, 0.05); } 50% { box-shadow: inset 0 0 0 2px #e0503a, 0 0 14px rgba(224, 80, 58, 0.55); background: rgba(224, 80, 58, 0.14); } }
