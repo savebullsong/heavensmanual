@@ -1,0 +1,338 @@
+{
+ "game": "Heaven's Manual",
+ "round": 273,
+ "made": "2026-12-22T15:54:27.432Z",
+ "counts": {
+  "added": 14,
+  "changed": 10,
+  "removed": 0
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i18n16.ts:more16.defenseVal2",
+   "kind": "changed",
+   "ko": "방어력 {d} (장비 {g} + 민첩 {a}) · 회피 등급 {ac}",
+   "th": "พลังป้องกัน {d} (อุปกรณ์ {g} + ความคล่องแคล่ว {a}) · ระดับหลบหลีก {ac}",
+   "en": "Defense {d} (gear {g} + agility {a}) · Evasion {ac}",
+   "old": {
+    "ko": "방어력 {d} (장비 {g} + 민첩 {a}) · 회피 등급 {ac}",
+    "th": "พลังป้องกัน {d} (อุปกรณ์ {g} + ความคล่องแคล่ว {a}) · ระดับหลบ {ac}",
+    "en": "Defense {d} (gear {g} + agility {a}) · Evasion {ac}"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.sanctReshapeAsk",
+   "kind": "changed",
+   "ko": "힘·민첩·생명력·신앙을 모두 처음으로 되돌려요. 돌아오는 {p}점은 다시 나누시면 돼요. 이번 천국행에서는 한 번뿐이에요. 할까요?",
+   "th": "จะคืนพลัง·ความคล่องแคล่ว·ความอึด·ศรัทธาทั้งหมดกลับไปเป็นค่าเริ่มต้น แต้มที่คืนมา {p} แต้มเอาไปแบ่งใหม่ได้ มาสวรรค์ครั้งนี้ทำได้ครั้งเดียว จะทำไหมคะ",
+   "en": "Strength, agility, vitality and faith all go back to the start. The {p} points that return are yours to place again. Only once this visit. Shall I?",
+   "old": {
+    "ko": "힘·민첩·생명력·신앙을 모두 처음으로 되돌려요. 돌아오는 {p}점은 다시 나누시면 돼요. 이번 천국행에서는 한 번뿐이에요. 할까요?",
+    "th": "จะคืนพลัง·ความคล่องแคล่ว·ความอึด·ศรัทธาทั้งหมดกลับเป็นเริ่มต้น แต้มที่คืนมา {p} แต้มแบ่งใหม่ได้ การมาสวรรค์รอบนี้ทำได้ครั้งเดียว จะทำไหม",
+    "en": "Strength, agility, vitality and faith all go back to the start. The {p} points that return are yours to place again. Only once this visit. Shall I?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.shopChat.ywSanct[2]",
+   "kind": "changed",
+   "ko": "그리고 힘·민첩·생명력·신앙을 모두 처음으로 되돌려 다시 나눌 수 있어요. 천국에 올 때마다 한 번이에요. 돈은 안 받아요.",
+   "th": "แล้วก็คืนพลัง·ความคล่องแคล่ว·ความอึด·ศรัทธาทั้งหมดกลับไปเป็นค่าเริ่มต้นแล้วแบ่งใหม่ได้ มาสวรรค์แต่ละครั้งทำได้หนึ่งครั้ง ไม่เสียเงินค่ะ",
+   "en": "And you can return strength, agility, vitality and faith to the start and place them again. Once each time you come to heaven. No charge.",
+   "old": {
+    "ko": "그리고 힘·민첩·생명력·신앙을 모두 처음으로 되돌려 다시 나눌 수 있어요. 천국에 올 때마다 한 번이에요. 돈은 안 받아요.",
+    "th": "แล้วก็คืนพลัง·ความคล่องแคล่ว·ความอึด·ศรัทธาทั้งหมดเป็นเริ่มต้นแล้วแบ่งใหม่ได้ มาสวรรค์ครั้งละหนึ่งครั้ง ไม่เสียเงิน",
+    "en": "And you can return strength, agility, vitality and faith to the start and place them again. Once each time you come to heaven. No charge."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i238.ts:X238.w238[0]",
+   "kind": "changed",
+   "ko": "현실의 몸을 다시 셈했다 — 힘 · 민첩 · 생명력은 이 몸이 타고난 것(1~12)이다.",
+   "th": "ร่างในโลกจริงถูกคำนวณใหม่ — พลัง ความคล่องแคล่ว ความอึด คือสิ่งที่ร่างนี้ติดตัวมาแต่กำเนิด (1~12)",
+   "en": "Your living body was recounted — strength, agility and vitality are what this body was born with (1–12).",
+   "old": {
+    "ko": "현실의 몸을 다시 셈했다 — 힘 · 민첩 · 생명력은 이 몸이 타고난 것(1~12)이다.",
+    "th": "ร่างในโลกจริงถูกนับใหม่ — พลัง ความคล่องแคล่ว ความอึด คือสิ่งที่ร่างนี้ติดตัวมา (1~12)",
+    "en": "Your living body was recounted — strength, agility and vitality are what this body was born with (1–12)."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i238.ts:X238.bornStats",
+   "kind": "changed",
+   "ko": "이 몸이 타고난 것 — 힘 {s} · 민첩 {a} · 생명력 {v}",
+   "th": "สิ่งที่ร่างนี้มีแต่กำเนิด — พลัง {s} · ความคล่องแคล่ว {a} · ความอึด {v}",
+   "en": "This body was born with strength {s} · agility {a} · vitality {v}.",
+   "old": {
+    "ko": "이 몸이 타고난 것 — 힘 {s} · 민첩 {a} · 생명력 {v}",
+    "th": "ร่างนี้ติดตัวมา พลัง {s} · ความคล่องแคล่ว {a} · ความอึด {v}",
+    "en": "This body was born with strength {s} · agility {a} · vitality {v}."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[body].b[4]",
+   "kind": "changed",
+   "ko": "- 생명력: 버틸 수 있는 체력",
+   "th": "- ความอึด: พลังชีวิตที่ร่างจะทนได้",
+   "en": "- Vitality: how much HP you can hold",
+   "old": {
+    "ko": "- 생명력: 버틸 수 있는 체력",
+    "th": "- ความอึด: พลังชีวิตที่ร่างจะทนได้",
+    "en": "- Vitality: how much health you can hold"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i257.ts:X257.statsLine",
+   "kind": "changed",
+   "ko": "천국에서 내려가는 몸은 힘 · 민첩 · 생명력이 모두 6 이상, 타고난 체력은 950 이상으로 빚어 보냅니다.",
+   "th": "ร่างที่ลงไปจากสวรรค์ พลัง ความคล่องแคล่ว และความอึดจะไม่ต่ำกว่า 6 และพลังชีวิตแต่กำเนิดไม่ต่ำกว่า 950",
+   "en": "A body sent down from heaven is shaped with strength, agility and vitality of 6 or more, and innate HP of 950 or more.",
+   "old": {
+    "ko": "천국에서 내려가는 몸은 힘 · 민첩 · 생명력이 모두 6 이상, 타고난 체력은 950 이상으로 빚어 보냅니다.",
+    "th": "ร่างที่ลงไปจากสวรรค์ พลัง ความคล่องแคล่ว และความอึดจะไม่ต่ำกว่า 6 และพลังชีวิตแต่กำเนิดไม่ต่ำกว่า 950",
+    "en": "A body sent down from heaven is shaped with strength, agility and vitality of 6 or more, and innate life of 950 or more."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.luen.stats",
+   "kind": "changed",
+   "ko": "천국에서 내려가는 몸은 조금 더 단단하게 빚어요. 힘 · 민첩 · 생명력은 모두 6 이상, 타고난 체력은 950 이상이에요.",
+   "th": "ร่างที่ลงไปจากสวรรค์จะปั้นให้แข็งแรงกว่าหน่อยค่ะ พลัง ความคล่องแคล่ว ความอึด ไม่ต่ำกว่า 6 ทุกอย่าง พลังชีวิตแต่กำเนิดไม่ต่ำกว่า 950 ค่ะ",
+   "en": "A body sent down from heaven is shaped a little sturdier: strength, agility and vitality all 6 or more, innate HP 950 or more.",
+   "old": {
+    "ko": "천국에서 내려가는 몸은 조금 더 단단하게 빚어요. 힘 · 민첩 · 생명력은 모두 6 이상, 타고난 체력은 950 이상이에요.",
+    "th": "ร่างที่ลงไปจากสวรรค์จะปั้นให้แข็งแรงกว่าหน่อยค่ะ พลัง ความคล่องแคล่ว ความอึด ไม่ต่ำกว่า 6 ทุกอย่าง พลังชีวิตแต่กำเนิดไม่ต่ำกว่า 950 ค่ะ",
+    "en": "A body sent down from heaven is shaped a little sturdier: strength, agility and vitality all 6 or more, innate life 950 or more."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.grandpa.stats",
+   "kind": "changed",
+   "ko": "위에서 내려가는 몸은 좀 튼튼하게 빚어 줘. 힘 · 민첩 · 생명력 다 6 이상, 체력은 950 이상. 원래 그래.",
+   "th": "ร่างที่ลงจากข้างบนเขาปั้นให้แข็งหน่อย พลัง ความคล่องแคล่ว ความอึด ไม่ต่ำกว่า 6 หมด พลังชีวิตไม่ต่ำกว่า 950 มันเป็นแบบนี้อยู่แล้ว",
+   "en": "Bodies sent down from up here come out sturdy. Strength, agility, vitality all 6 or more, HP 950 or more. That’s just how it is.",
+   "old": {
+    "ko": "위에서 내려가는 몸은 좀 튼튼하게 빚어 줘. 힘 · 민첩 · 생명력 다 6 넘게, 체력은 950 넘게. 원래 그래.",
+    "th": "ร่างที่ลงจากข้างบนเขาปั้นให้แข็งหน่อย พลัง ความคล่องแคล่ว ความอึด เกิน 6 หมด พลังชีวิตเกิน 950 มันเป็นแบบนี้อยู่แล้ว",
+    "en": "Bodies sent down from up here come out sturdy. Strength, agility, vitality all over 6, life over 950. That’s just how it is."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.yw.stats",
+   "kind": "changed",
+   "ko": "천국에서 내려가는 몸은 튼튼하게 빚어 줘요. 힘 · 민첩 · 생명력 모두 6 이상, 체력은 950 이상이에요!",
+   "th": "ร่างที่ลงไปจากสวรรค์ปั้นให้แข็งแรงค่ะ พลัง ความคล่องแคล่ว ความอึด ไม่ต่ำกว่า 6 ทุกอย่าง พลังชีวิตไม่ต่ำกว่า 950!",
+   "en": "Bodies sent down from heaven are made sturdy! Strength, agility and vitality all 6 or more, HP 950 or more!",
+   "old": {
+    "ko": "천국에서 내려가는 몸은 튼튼하게 빚어 줘요. 힘 · 민첩 · 생명력 모두 6 이상, 체력은 950 이상이에요!",
+    "th": "ร่างที่ลงไปจากสวรรค์ปั้นให้แข็งแรงค่ะ พลัง ความคล่องแคล่ว ความอึด ไม่ต่ำกว่า 6 ทุกอย่าง พลังชีวิตไม่ต่ำกว่า 950!",
+    "en": "Bodies sent down from heaven are made sturdy! Strength, agility and vitality all 6 or more, life 950 or more!"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i273.ts:X273.hnFight[0]",
+   "kind": "added",
+   "ko": "앉아 있는 사람을 치다니. 일어나 주지.",
+   "th": "ตีคนที่นั่งอยู่เฉย ๆ เรอะ ได้ ข้าจะลุกให้",
+   "en": "Hitting a man who's sitting down? Fine. I'll get up.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i273.ts:X273.hnFight[1]",
+   "kind": "added",
+   "ko": "여기서까지 이러기냐.",
+   "th": "มาก่อเรื่องถึงที่นี่เลยเรอะ",
+   "en": "Even here? Really?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i273.ts:X273.hnFight[2]",
+   "kind": "added",
+   "ko": "쉬는 자리야. 손 치워.",
+   "th": "ที่นี่เขาไว้พัก เอามือออกไป",
+   "en": "This is where we rest. Hands off.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i273.ts:X273.hnFight[3]",
+   "kind": "added",
+   "ko": "지옥에서 제일 싼 게 시비지. 좋아, 사 주마.",
+   "th": "ในนรก ของที่ถูกที่สุดคือการหาเรื่อง ได้ ข้าซื้อเอง",
+   "en": "Picking fights is the cheapest thing down here. Fine, I'm buying.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i273.ts:X273.hnFight[4]",
+   "kind": "added",
+   "ko": "몇백 년을 앉아 있었는데, 오늘은 일어나야겠군.",
+   "th": "นั่งมาตั้งหลายร้อยปี วันนี้คงต้องลุกสักที",
+   "en": "Sat here a few hundred years. Guess today I stand.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i273.ts:X273.hnFight[5]",
+   "kind": "added",
+   "ko": "불을 붙여? 나도 한때는 사람이었어.",
+   "th": "จุดไฟใส่ข้าเรอะ ข้าก็เคยเป็นคนนะ",
+   "en": "You set me on fire? I used to be a person too.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i273.ts:X273.hnFight[6]",
+   "kind": "added",
+   "ko": "경비병 부를 것도 없지. 내가 갚는다.",
+   "th": "ไม่ต้องเรียกยามหรอก ข้าเอาคืนเอง",
+   "en": "No need for the guards. I'll pay you back myself.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i273.ts:X273.hnFight[7]",
+   "kind": "added",
+   "ko": "그래, 한판 붙자. 어차피 시간은 많아.",
+   "th": "เอาสิ มาสักยก ยังไงเวลาก็เหลือเฟือ",
+   "en": "All right, let's go. I've got nothing but time.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i273.ts:X273.hnVendor[0]",
+   "kind": "added",
+   "ko": "가게 앞에서 행패야?",
+   "th": "มาอาละวาดหน้าร้านข้าเรอะ",
+   "en": "Making trouble in front of my stall?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i273.ts:X273.hnVendor[1]",
+   "kind": "added",
+   "ko": "물건값 대신 주먹을 받아 가겠다는 거지.",
+   "th": "จะรับกำปั้นแทนค่าของใช่ไหม",
+   "en": "So you'll take your change in fists.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i273.ts:X273.hnVendor[2]",
+   "kind": "added",
+   "ko": "좌판 엎을 생각이면 각오해.",
+   "th": "ถ้าคิดจะคว่ำแผงข้า ก็เตรียมตัวไว้",
+   "en": "Knock over my stall and see what happens.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i273.ts:X273.hnBack[0]",
+   "kind": "added",
+   "ko": "…가 버렸군. 다시 앉아야지.",
+   "th": "…ไปแล้วเรอะ นั่งต่อดีกว่า",
+   "en": "…Gone. Back to sitting, then.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i273.ts:X273.hnBack[1]",
+   "kind": "added",
+   "ko": "흥, 다음엔 안 봐준다.",
+   "th": "ฮึ คราวหน้าไม่ปล่อยแล้ว",
+   "en": "Hmph. Next time I won't let it go.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i273.ts:X273.hnBack[2]",
+   "kind": "added",
+   "ko": "불이나 더 쬐자.",
+   "th": "ไปผิงไฟต่อดีกว่า",
+   "en": "Back to the fire.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": []
+}

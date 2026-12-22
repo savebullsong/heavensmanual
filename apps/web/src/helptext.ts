@@ -171,7 +171,7 @@ export const HELP: Record<PageLang, HelpDoc> = {
         'In heaven and hell you fight as a soul. Soul rank rises very slowly and gives two stat points each time. Your soul rank stays with you through every rebirth.',
         '- Strength: the force of the weapon in your hand',
         '- Agility: ranged attacks like bows and guns, and how lightly you move',
-        '- Vitality: how much health you can hold',
+        '- Vitality: how much HP you can hold',
         '- Faith: critical hits, healing, and miracles',
         'Faith starts at 0 and deepens only through prayer, scripture, service and giving.',
       ] },

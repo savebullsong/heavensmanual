@@ -334,7 +334,7 @@ const en: Tx257 = {
   shopLeft: 'Good deeds left {n}', shopGrant: 'Grant {a}', shopOk: 'Settle it', shopCost: '{n} good deeds', shopHave: '×{n}', shopMax: 'All taken',
   angelSexAsk: 'Which angel shall I send down?', angelM: 'Male angel', angelF: 'Female angel',
   faithLine: 'Your good deeds last life come to {g}, so the next body starts at faith {n}. Your crits get a little sharper, a veil of light sometimes stops a blow, and now and then you slip past death or rise again.',
-  statsLine: 'A body sent down from heaven is shaped with strength, agility and vitality of 6 or more, and innate life of 950 or more.',
+  statsLine: 'A body sent down from heaven is shaped with strength, agility and vitality of 6 or more, and innate HP of 950 or more.',
   shopIntro: 'Before you go down, you can use good deeds to make the next life a little less cold. Whatever you do not spend becomes a grant.',
   shopPoor: 'Your good deeds are short of 100, so there is nothing to choose. What is left goes to your grant.',
   shopBought: '{list}. I will write them down to go with you.',

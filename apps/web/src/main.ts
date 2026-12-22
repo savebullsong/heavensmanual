@@ -3811,6 +3811,7 @@ function leaveInterior(force = false) {
   setIndoor(false);
   renderHud();
   joinNet(world);
+  world.crimeResume(); // 273차: 마을 사람을 치고 건물에 숨었다 나와도 경비병이 기다린다
   if (ch) world.releaseChaser(ch);
   if (gunLeft > 0) world.gunEaterChase(gunLeft);
 }
