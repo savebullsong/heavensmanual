@@ -2890,6 +2890,7 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 /* 222차: 좁은 화면의 사기 · 팔기 줄 — 값 글(▲34% · 80,220닢)이 길면 이름 칸이 한 글자 폭으로 눌려 세로로 흘러내리던 것: 이름 칸에 바닥 폭을 주고 값은 접는다 */
 .sell-row .menu-item { grid-template-columns: 30px minmax(5.5em, 1fr) auto; }
 .sell-row .menu-item .price { max-width: 7.2em; white-space: normal; text-align: right; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
+.buy-row .menu-item .price { max-width: none; white-space: nowrap; overflow-wrap: normal; } /* 279차: 사기 줄의 값은 숫자뿐 — ฿690,000이 0 하나만 다음 줄로 떨어지던 것 */
 /* 222차 길드: 소지품 왼쪽 길드 단추 (문장) · 길드 대화 탭 · 아래 소식 줄의 길드 말 */
 #hud .hud-menu > button.to-guild canvas.emblem { width: 19px; height: 19px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(232, 196, 106, 0.55), 0 1px 3px rgba(0, 0, 0, 0.8); image-rendering: pixelated; }
 #hud .hud-menu > button.to-guild.ph-new { position: relative; }

@@ -39,6 +39,7 @@ import { X264 } from './i264.ts';
 import { X266 } from './i266.ts';
 import { X275 } from './i275.ts'; // 262차 비명 · 우리 · 거래 · 반지
 import { X276, type Seller, type SvKey, type ParrotKey, type Tx276 } from './i276.ts';
+import { X279W } from './i279w.ts';
 import { X277, GHOST_FLOORS, instEnterReset, floorClear, instDay, type InstSave } from './inst277.ts'; // 277차 명월빌딩
 import { ghostFloorZone, ghostMobs } from './ghostbldg.ts'; // 276차 가게 사람의 말투 · 잠결에 깸
 import { X233, type FaithKind } from './i233.ts'; // 233차 이름의 핏빛 · 봉사
@@ -1385,6 +1386,12 @@ async function boot() {
     where: () => { const w = world; if (!w) return null; const me = w.botMe(); return { zone: w.zone.id, city: w.zone.city ?? null, room: w.zone.interior?.kind ?? null, realm: realm(), i: me.i, j: me.j, x: me.x, y: me.y, moving: me.moving, fighting: me.fighting, W: w.zone.W, H: w.zone.H, hp: Math.round(me.hp), max: Math.round(me.max) }; },
     open: (i: number, j: number) => { const w = world; return !!w && i >= 0 && j >= 0 && i < w.zone.W && j < w.zone.H && walkable(w.zone, i, j); },
     catchUp: (on: boolean) => { WorldScene.botCatchUp = on; },
+  }, k279: { // 279차 시험용: 무게
+    load: () => ({ realm: realm(), now: loadNow(), cap: loadCap(), bonus: carryBonus(), r: loadEffect().r, crawl: loadEffect().crawl, note: capNoteText() }),
+    bag: (b: Record<string, number>) => { state.bag = { ...b }; save(state); applyLoad(); },
+    exo: (days: number) => { state.exoUntil = days > 0 ? Date.now() + days * 86400e3 : 0; save(state); applyLoad(); },
+    tmDesk: () => { void escDesk(); }, bagShop: (k: 'pgbag' | 'mafbag') => openBagShop(k, k, ['-']), dept: () => openStore('dept', 'DEPT'),
+    fg: () => { void fMe(0).then(() => { const d = document.createElement('div'); d.className = 'store-panel shop-menu fg-test'; d.style.cssText = 'position:fixed;left:20px;top:70px;width:380px;max-height:80vh;overflow:auto;z-index:99'; const l = document.createElement('div'); l.className = 'menu-list'; d.appendChild(l); document.body.appendChild(d); featherShopList(l, fCache(), '', () => undefined); }); },
   }, k278: { // 278차 시험용: 다른 사람을 누른 카드
     person: (x = 640, y = 420) => personMenu('dev-peer', { member: true, name: 'devpeer', nick: '하늘빛 나그네', nat: 'KR' } as unknown as RemoteInfo, x, y, () => undefined),
   }, k259: { // 259차 시험용
@@ -1400,7 +1407,7 @@ async function boot() {
     mobs: () => ((world as unknown as { walkers: { instId?: string; mdef?: { key: string }; hp: number; down: number; x: number; y: number }[] } | null)?.walkers ?? []).filter((w) => w.instId).map((w) => [w.instId, w.mdef?.key, Math.round(w.hp), w.down > 0 ? 1 : 0, +w.x.toFixed(1), +w.y.toFixed(1)]),
     killAll: () => { const w = world as unknown as { walkers: { instId?: string; down: number }[]; knockDown: (a: unknown, b: unknown) => void; player: unknown } | null; if (!w) return 0; let n = 0; for (const m of [...w.walkers]) if (m.instId && m.down <= 0) { w.knockDown(m, w.player); n++; } return n; },
     floor: () => world?.zone.interior?.inst?.floor ?? null, up: () => { hooks.instStair?.('up'); }, down: () => { leaveInterior(); },
-    talk: () => { void ghostNpcTalk(); }, heal: () => { state.hp = hpTop(); updateHpBar(state.hp, maxHp()); }, where: () => { const w = world; if (!w) return null; const b = w.zone.buildings.findIndex((x) => (x as { inst?: string }).inst); return { zone: w.zone.id, b, front: b >= 0 ? buildingFront(w.zone, w.zone.buildings[b]) : null }; },
+    talk: () => { void ghostNpcTalk(); }, heal: () => { world?.heal(maxHp() * 2); state.hp = hpTop(); updateHpBar(state.hp, maxHp()); }, where: () => { const w = world; if (!w) return null; const b = w.zone.buildings.findIndex((x) => (x as { inst?: string }).inst); return { zone: w.zone.id, b, front: b >= 0 ? buildingFront(w.zone, w.zone.buildings[b]) : null }; },
     zone: (id: string) => loadZone(id).then((z) => { const k = z.buildings.findIndex((x) => (x as { inst?: string }).inst); const b = z.buildings[k]; return b ? { k, i0: b.i0, j0: b.j0, w: b.w, d: b.d, h: b.h, front: buildingFront(z, b), door: z.door } : null; }),
   }, k276: { // 276차 시험용: 가게 사람의 말투 · 잠결에 깸
     sv: (k: SvKey, vars: Record<string, string | number>, who: Seller) => sv(k, vars, who), parrot: (k: ParrotKey, vars: Record<string, string | number> = {}) => parrotSay(k, vars),
@@ -4534,7 +4541,7 @@ async function claimAdRefunds() {
 setTimeout(() => void claimAdRefunds(), 9000);
 setInterval(() => { if (!document.hidden) void claimAdRefunds(); }, 300000);
 // 173차 우주새 깃털: 장부가 바뀌면 용병 이름을 기억하고 계약이 끝났나 본다 · 켜고 10초 뒤 · 10분마다 읽는다 · 부활의 기적 주고받기
-onFeather((fs) => { mercSeenNote(fs); if (fs) for (const [k, m] of Object.entries(fs.mercs)) mercNameMem[k] = m.name; mercExpireCheck(); if (bagTab === 'feather' && document.querySelector('.bag-panel') && !dlg.isOpen) renderBag(); });
+onFeather((fs) => { if (fs && typeof fs.exo === 'number' && fs.exo !== state.exoUntil) { state.exoUntil = fs.exo; save(state); applyLoad(); } /* 279차 테카 외골격: 장부의 끝나는 때를 기기에도 */ mercSeenNote(fs); if (fs) for (const [k, m] of Object.entries(fs.mercs)) mercNameMem[k] = m.name; mercExpireCheck(); if (bagTab === 'feather' && document.querySelector('.bag-panel') && !dlg.isOpen) renderBag(); });
 setTimeout(() => { if (fOnline()) void fMe(); }, 10000);
 setInterval(() => { if (!document.hidden && fOnline()) void fMe(); }, 600000);
 setInterval(() => mercExpireCheck(), 60000);
@@ -10676,12 +10683,13 @@ async function mafiaTalk() {
       if (bl.dues) opts.push(['dues', X236[lang()].officeDues.replace('{amt}', cashText(bl.dues.amt, bl.dues.city))]); // 236차 회비 (사무실에서도)
       opts.push(['order', X.optOrder], ['leave', X.optLeave]);
     }
-    opts.push(['hire', X247C[lang()].hireOpt], ['remit', X247C[lang()].remitOpt]); // 247차 조직원 빌리기 · 장부 밖 송금
+    opts.push(['hire', X247C[lang()].hireOpt], ['remit', X247C[lang()].remitOpt], ['bags', X279W[lang()].mfBags]); // 247차 조직원 빌리기 · 장부 밖 송금 · 279차 가방
     opts.push(['bye', L.mafiaOptBye]);
     const c = await dlg.choose(opts.map((x) => x[1]));
     const id = opts[c]?.[0] ?? 'bye';
     if (dlg.cancelled || id === 'bye') break;
     if (id === 'hire') { await mafiaHire(cityC); if (dlg.cancelled) break; continue; }
+    if (id === 'bags') { endTalk(); openBagShop('mafbag', X279W[lang()].mfBagTitle, X279W[lang()].mfBagLine); return; } // 279차: 마피아 사무실의 가방 (10~20kg · 비싸다)
     if (id === 'remit') { await mafiaRemit(); if (dlg.cancelled) break; continue; }
     if (id === 'how') { for (const line of L.mafiaHow) { await dlg.say(line.replace('{p}', feeT)); if (dlg.cancelled) break; } if (dlg.cancelled) break; continue; }
     if (id === 'ask') { for (const line of X.askLines) { await dlg.say(line); if (dlg.cancelled) break; } if (dlg.cancelled) break; continue; }
@@ -11376,8 +11384,39 @@ function escHirePanel(mode: 'pg' | 'maf', city: string): Promise<void> {
 /** 248차 테메나크 접수 → 253차: 말 없이 계약 메뉴가 바로 열린다 (요원 고르기 · 성향 · 버튼식 고르기는 걷었다) */
 async function escDesk() {
   if (busy || dlg.isOpen || document.querySelector('.esc-overlay')) return;
+  // 279차: 접수대에서 고른다 — 경호원 계약 · 전투 가방 (현실에서 총 파는 곳은 우주새뿐이라, 싸우는 가방은 경호 회사가 판다)
+  const X = X279W[lang()];
   busy = true;
-  try { await escHirePanel('pg', cityOfZone(outerZone())); } finally { busy = false; }
+  dlg.open({ name: X.tmDesk, exit: true });
+  await dlg.say(pick(X.tmHi));
+  const c = dlg.cancelled ? -1 : await dlg.choose([X.tmHire, X.tmBags, X.tmBye]);
+  endTalk();
+  if (c === 0) { busy = true; try { await escHirePanel('pg', cityOfZone(outerZone())); } finally { busy = false; } }
+  else if (c === 1) openBagShop('pgbag', X.tmBagTitle, X.tmBagLine);
+}
+/** 279차: 전투 가방 진열 (테메나크 · 마피아 사무실) — 현실 돈으로 · 고른 것을 한꺼번에 */
+function openBagShop(kind: 'pgbag' | 'mafbag', title: string, lines: string[]) {
+  closeMenus();
+  document.querySelector('.store-panel')?.remove();
+  const el = document.createElement('div');
+  el.className = 'store-panel shop-menu bag-shop';
+  el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><p class="store-line"></p><div class="menu-list"></div><p class="store-line bag-one"></p>`;
+  el.querySelector('.menu-head b')!.textContent = title;
+  el.querySelector('.store-line')!.textContent = pick(lines);
+  el.querySelector('.bag-one')!.textContent = X279W[lang()].bagOne;
+  (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => el.remove();
+  const list = el.querySelector('.menu-list')!;
+  const draw = () => {
+    list.innerHTML = '';
+    const rows = ITEMS.filter((x) => x.store === kind).map((it) => ({ it, price: it.price }));
+    buyBoard(list, rows.map(({ it, price }) => ({ it, price, deco: (row: HTMLButtonElement) => ownTag(row, it) })), false, () => state.wallet ?? 0,
+      (picks) => { const r = buyCommit(picks, false); if (r.n) { toast(r.msg); clerkThanks(kind === 'pgbag' ? 'pguard' : 'mafia'); applyLoad(); } draw(); });
+  };
+  draw();
+  document.body.appendChild(el);
+  const hudBottom = document.getElementById('hud')?.getBoundingClientRect().bottom ?? 56;
+  el.style.top = `${Math.round(hudBottom + 6)}px`;
+  el.style.maxHeight = `calc(100dvh - ${Math.round(hudBottom + 16)}px)`;
 }
 /** 마피아 사무실: 조직원 빌리기 → 253차: 메뉴로 (배트 · 권총 · 기간) */
 async function mafiaHire(city: string) {
@@ -12844,16 +12883,37 @@ function loadCap() {
   const core = 60 + 40 * Math.log2(1 + Math.max(1, combatRank()) / 10) + 4 * Math.sqrt(Math.max(0, st.str)) + 2.5 * Math.sqrt(Math.max(0, st.vit)) + 1.5 * Math.sqrt(Math.max(0, st.agi));
   return Math.round((core + carryBonus().carry + FORGE_FX.porter * forgeT('porter')) * 10) / 10;
 }
-/** 54차 짐꾼 가방 · 리어카: 가지고 있는 것 중 이 세계에서 쓸 수 있는 것마다 한 번씩 (같은 것 여럿은 하나로) */
+/** 54차 짐꾼 가방 · 리어카 → 279차: 가방은 여럿 지녀도 가장 큰 하나만 · 수레(리어카)는 가방과 따로 하나 · 테카 외골격(깃털 상품 30일)은 어느 세계에서나 +50kg */
 function carryBonus() {
-  let carry = 0, slow = 0;
-  for (const [k, n] of Object.entries(state.bag ?? {})) { if (n <= 0) continue; const it = itemByKey(k); if (!it?.carry || !worldOk(it)) continue; carry += it.carry; slow = Math.max(slow, it.slow ?? 0); }
-  return { carry, slow };
+  let bag = 0, cart = 0, slow = 0;
+  for (const [k, n] of Object.entries(state.bag ?? {})) {
+    if (n <= 0) continue;
+    const it = itemByKey(k);
+    if (!it?.carry || !worldOk(it)) continue;
+    if (it.cart) { if (it.carry > cart) { cart = it.carry; slow = it.slow ?? 0; } }
+    else bag = Math.max(bag, it.carry);
+  }
+  const exo = exoOn() ? EXO_KG : 0;
+  return { carry: bag + cart + exo, slow, bag, cart, exo };
 }
+/** 279차: 무게 한도가 어디서 늘었나 (한 줄) */
+function capNoteText(): string {
+  const X = X279W[lang()], cb = carryBonus(), parts: string[] = [];
+  if (cb.bag) parts.push(X.capBag.replace('{n}', String(cb.bag)));
+  if (cb.cart) parts.push(X.capCart.replace('{n}', String(cb.cart)));
+  if (cb.exo) parts.push(X.capExo.replace('{n}', String(cb.exo)).replace('{d}', String(Math.ceil((exoUntil() - Date.now()) / 86400e3))));
+  return `${X.capNote.replace('{m}', String(Math.round(loadCap())))} · ${parts.length ? parts.join(' · ') : X.capNone}`;
+}
+/** 279차 테카 외골격 (천국의 외골격 강화 프레임): 깃털 상품 · 산 날부터 30일 · 무게 한도 +50kg */
+const EXO_KG = 50;
+function exoUntil(): number { const s = fCache() as (FState & { exo?: number }) | null; const u = Math.max(s?.exo ?? 0, state.exoUntil ?? 0); return u; }
+function exoOn(): boolean { return exoUntil() > Date.now(); }
 function loadNow() {
   let w = 0;
-  const hv = realm() === 'heaven'; // 251차: 천국에서는 천국에서 쓰는 물건만 무게가 있다 (현실 · 지옥의 짐에 짓눌려 천국에서 기어다니던 것)
-  for (const [k, n] of Object.entries(state.bag ?? {})) if (n > 0 && !isAmmo(itemByKey(k)) && (!hv || worldOk(itemByKey(k)))) w += itemWeight(itemByKey(k)) * n;
+  // 251차: 천국에서는 천국에서 쓰는 물건만 무게가 있다 (현실 · 지옥의 짐에 짓눌려 천국에서 기어다니던 것)
+  // 279차: 현실도 그렇다 — 지옥 장비를 들고 올라오면 현실을 걸을 수 없어 모두 맡기고 다녀야 했다. 지옥에서는 그대로 (밀수품 무게 · 220차)
+  const only = realm() !== 'hell';
+  for (const [k, n] of Object.entries(state.bag ?? {})) if (n > 0 && !isAmmo(itemByKey(k)) && (!only || worldOk(itemByKey(k)))) w += itemWeight(itemByKey(k)) * n;
   w += ammoWeight(); // 48차: 화살·탄약 낱개 무게
   w += featherRelief(); // 79차 깃털 모자
   return Math.max(0, Math.round(w * 10) / 10);
@@ -14124,6 +14184,7 @@ function featherShopList(list: HTMLElement, s: FState | null, err: string, pick:
   const pr = s?.price ?? F_PRICE;
   for (const g of FGOODS) {
     if (g === 'immig' && realm() !== 'real') continue; // 203차 이민 패스트 트랙은 현실 우주새 가게에서만
+    if (g === 'exo' && !(s?.price.exo ?? (fMock() ? F_PRICE.exo : undefined))) continue; // 279차 테카 외골격: 장부(r279_exo)가 값을 알려 줘야 판다
     if (g === 'feather') {
       const admin = !!s?.admin, soon = !admin && !s?.sale;
       // 246차: 결제가 열리기 전엔 누르면 안내 한 줄과 문의 메일 (예전엔 눌러도 '준비 중'만)
@@ -14138,9 +14199,10 @@ function featherShopList(list: HTMLElement, s: FState | null, err: string, pick:
       }, !admin);
       list.appendChild(row); continue;
     }
-    const cost = pr[g];
+    const cost = pr[g] ?? 0;
     const own = isMerc(g) ? contractsOf(g).length : 0; // 181차: 같은 권속 계약을 몇 개 가졌나 (끝난 것 포함 — 연장할 수 있다)
-    const right = X.price.replace('{n}', String(cost)) + (own ? ` · ${X181[lang()].owned.replace('{n}', String(own))}` : '');
+    const exoLeft = g === 'exo' && exoOn() ? Math.ceil((exoUntil() - Date.now()) / 86400e3) : 0; // 279차: 지금 걸친 외골격의 남은 날
+    const right = X.price.replace('{n}', String(cost)) + (own ? ` · ${X181[lang()].owned.replace('{n}', String(own))}` : '') + (exoLeft ? ` · ${X279W[lang()].exoLeft.replace('{d}', String(exoLeft))}` : '');
     // 185차: 우주새 깃털 말고는 이름만 (권속 셋의 설명이 거의 같아 칸만 차지했다) — 누르면 가게 주인이 설명한다
     const row = fgRow(g, right, () => pick(g), !s || (s.n < cost && !own), ''); // 가진 계약이 있으면 깃털이 모자라도 새 이름짓기는 된다
     list.appendChild(row);
@@ -14262,8 +14324,20 @@ async function featherShopBuy(g: FGood, hell = inHell()) {
     sfx.chime(); toast(X.adminGot.replace('{n}', String(qs[c])), 'good');
     return;
   }
-  const cost = s.price[g];
+  const cost = s.price[g] ?? (fMock() ? F_PRICE[g] : undefined) ?? 0;
+  if (!cost) { await dlg.say(fErrV({ ok: false, error: 'bad' } as FState, g, who)); return; } // 279차: 장부가 아직 모르는 상품 (외골격 — r279_exo 전)
   if (s.n < cost) { await dlg.say(sv('noFeather', { have: s.n, need: cost }, who)); return; }
+  if (g === 'exo') { // 279차 테카 외골격: 한 번에 30일 · 다시 사면 이어 붙는다
+    const n1 = await askFeatherQty(g, cost, 1, s.n, hell);
+    if (n1 <= 0) return;
+    const r = await fBuy('exo', 1);
+    if (!r.ok) { await dlg.say(fErrV(r, g, who)); return; }
+    const until = Number((r as FState).exo ?? 0) || Math.max(exoUntil(), Date.now()) + 30 * 86400e3;
+    state.exoUntil = until; save(state); applyLoad(); renderHud();
+    sfx.chime();
+    await dlg.say(sv('boughtGood', { item: X.name[g], tail: '' }, who) + ' ' + X279W[lang()].exoOn.replace('{d}', String(Math.ceil((until - Date.now()) / 86400e3))));
+    return;
+  }
   if (isMerc(g)) { // 183차: 상점은 사기만 — 연장은 가방의 깃털 칸에서 · 이름은 살 때만 (바꾸고 싶으면 새로 산다)
     const Z = X181[lang()], mine = contractsOf(g), hi = hell ? 1 : 0;
     {
@@ -15352,7 +15426,7 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
   const byOrder = <T,>(xs: T[], id: (x: T) => string, ord: string[] | undefined) => { const o = ord ?? []; const at = (x: T, k: number) => { const i = o.indexOf(id(x)); return i < 0 ? 1e6 + k : i; }; return xs.map((x, k) => [x, at(x, k)] as const).sort((a, b) => a[1] - b[1]).map((p) => p[0]); };
   // ── 위 줄: 무게 · 🗑 ──
   const bar = document.createElement('div'); bar.className = 'bg-bar';
-  { const e = loadEffect(); const wt = document.createElement('span'); wt.className = 'bg-wt' + (e.crawl ? ' crawl' : e.r > 1 ? ' over' : ''); wt.textContent = L.bagWeight.replace('{n}', String(loadNow())).replace('{m}', String(loadCap())) + (e.crawl ? ` · ${L.loadCrawlShort}` : e.r > 1 ? ` · ${L.loadHeavyShort}` : ''); bar.appendChild(wt); }
+  { const e = loadEffect(); const wt = document.createElement('span'); wt.className = 'bg-wt' + (e.crawl ? ' crawl' : e.r > 1 ? ' over' : ''); wt.textContent = L.bagWeight.replace('{n}', String(loadNow())).replace('{m}', String(loadCap())) + (e.crawl ? ` · ${L.loadCrawlShort}` : e.r > 1 ? ` · ${L.loadHeavyShort}` : ''); wt.title = capNoteText(); wt.onclick = () => toast(capNoteText()); bar.appendChild(wt); } // 279차: 누르면 한도가 어디서 늘었나 (가방 하나 · 수레 · 외골격)
   let keys = Object.keys(bag).filter((k) => bag[k] > 0 && itemByKey(k) && isGearItem(itemByKey(k)) === gearTab && (!gearTab || bag[k] - worn(k) > 0));
   if (!gearTab) keys = byOrder(keys, (k) => k, state.useOrder);
   const trash = document.createElement('button'); trash.className = 'bg-trash' + (bagAsk ? ' on' : ''); trash.title = L.dropItem; trash.textContent = '🗑';
@@ -21394,7 +21468,7 @@ function openHellStore(kind: Exclude<HellVendor, 'clavis' | 'reflection' | 'luka
     const of = (st: ItemDef['store']) => ITEMS.filter((x) => x.store === st).map((x): [ItemDef, number] => [x, x.price]);
     // 228차: 대장간에서 보스 재료로만 만드는 장비(craft · 심장석 대검 · 심연의 대검 등)와 별을 세는 자의 장식(star · 돈으로 못 사는 값 1)은 들이지 않는다 — 48차 '어디서도 팔지 않는다'가 새어 5만 닢 남짓에 팔렸다
     // 88차 잡상인: 무슨 물건이든 전문성 없이 시세대로 싸게 들여와 빨리 넘긴다 — 날마다 물건 넷과 값(시세 −15% ~ +35%)이 바뀐다 · 3층은 마늘과 양파를 늘 둔다
-    const odd = ITEMS.filter((x) => x.hell && !x.floor && !AWAKE_MIN[x.key] && x.store !== 'drop' && x.store !== 'gift' && x.store !== 'maskgirl' && x.store !== 'grete' && x.store !== 'clavis' && x.store !== 'luka' && x.store !== 'firefly' && x.store !== 'peddler' && x.store !== 'smuggler' && x.store !== 'craft' && x.store !== 'star' && !x.gun && !x.rnd && !x.thr && !x.pack && x.note !== 'ammo' && x.note !== 'arrows' && !x.bloodFloor).sort((a, b) => ((a.key.charCodeAt(1) * 31 + day * 17 + h.floor * 7 + a.price) % 13) - ((b.key.charCodeAt(1) * 31 + day * 17 + h.floor * 7 + b.price) % 13)).slice(0, 4);
+    const odd = ITEMS.filter((x) => x.hell && !x.floor && !AWAKE_MIN[x.key] && x.store !== 'drop' && x.store !== 'gift' && x.store !== 'maskgirl' && x.store !== 'grete' && x.store !== 'clavis' && x.store !== 'luka' && x.store !== 'firefly' && x.store !== 'peddler' && x.store !== 'smuggler' && x.store !== 'craft' && x.store !== 'star' && !x.gun && !x.rnd && !x.thr && !x.pack && x.note !== 'ammo' && x.note !== 'arrows' && !x.bloodFloor && !x.carry).sort((a, b) => ((a.key.charCodeAt(1) * 31 + day * 17 + h.floor * 7 + a.price) % 13) - ((b.key.charCodeAt(1) * 31 + day * 17 + h.floor * 7 + b.price) % 13)).slice(0, 4);
     if (h.floor === 3) odd.unshift(itemByKey('hgarlic'), itemByKey('honion'));
     const quote = (x: ItemDef) => { let q = 2166136261; for (const ch of `${x.key}|${day}|${h.floor}`) q = Math.imul(q ^ ch.charCodeAt(0), 16777619); return 0.85 + ((q >>> 0) % 1000) / 1000 * 0.5; };
     const stock: [ItemDef, number][] =
@@ -21407,7 +21481,7 @@ function openHellStore(kind: Exclude<HellVendor, 'clavis' | 'reflection' | 'luka
       : kind === 'imado' ? IMADO_STOCK.map(([k, p]): [ItemDef, number] => [itemByKey(k), Math.max(1, Math.round(p * (1 - FORGE_FX.regular * forgeT('regular'))))]) // 217차 위조 '밀수꾼의 단골' // 216차 15층 밀수꾼: 이승의 저격총과 탄 (지옥에서는 이마도만 판다)
       : kind === 'puppeteer' ? of('puppet')
       : kind === 'trader' ? odd.map((x): [ItemDef, number] => [x, Math.max(1, Math.round(x.price * quote(x)))])
-      : [...of('hjunk'), ...used.map((x): [ItemDef, number] => [x, Math.max(1, Math.round(x.price * 0.7))])];
+      : [...of('hjunk').filter(([x]) => x.key === 'hporterbag' ? h.floor < 13 : x.key === 'hragsack' ? h.floor >= 13 && h.floor <= 24 : true), ...used.map((x): [ItemDef, number] => [x, Math.max(1, Math.round(x.price * 0.7))])]; // 279차: 넝마 짐 보따리는 12층까지 · 13~24층은 큰 자루(15kg)
     if (h.floor === 15) for (let n = stock.length - 1; n >= 0; n--) if (isDrink(stock[n][0])) stock.splice(n, 1); // 206차 15층: 물은 찬샘만 판다
     const shelf = stock.map(([x, p]) => ({ it: x, price: p }));
     // 220차: 팔기 창과 같은 모양 — 고른 것을 한꺼번에

@@ -67,6 +67,7 @@ export const HELP: Record<PageLang, HelpDoc> = {
         '현실과 지옥의 몸은 목마르고, 배고프고, 지칩니다. 내버려 두면 체력의 끝이 내려앉습니다. 먹고, 마시고, 자야 합니다.',
         '감기 · 더위먹음 · 과로 같은 병은 힘 · 민첩 · 생명력을 깎습니다. 약국과 병원, 그리고 쉼이 약입니다.',
         '짐에는 무게가 있습니다. 감당할 무게를 넘으면 걸음이 느려지고 회복이 더뎌지며, 훨씬 넘기면 기어가게 됩니다.',
+        '가방을 지니면 감당할 무게가 늘어납니다. 가방은 여럿 지녀도 가장 큰 하나만 셈하고, 수레는 가방과 따로 하나 더 셈합니다. 다른 세계의 물건은 이 세계에서 무게가 없습니다(지옥은 예외).',
       ] },
       { id: 'dust', t: '에틸라 더스팅 — 지옥 장비 다듬기', b: [
         '순수한 에틸라 파우더를 지옥 장비에 뿌려 한 단계씩 끌어올리는 일을 더스팅이라고 부릅니다. 소지품에서 할 수 있고, 지옥 장비에만 붙습니다.',
@@ -150,6 +151,7 @@ export const HELP: Record<PageLang, HelpDoc> = {
         'ร่างในโลกจริงและในนรกรู้จักกระหาย หิว และเหนื่อย หากปล่อยไว้ เพดานพลังชีวิตจะลดลง ต้องกิน ต้องดื่ม และต้องนอน',
         'โรคอย่างหวัด โรคลมแดด และการทำงานหนักเกินไป จะลดพลัง ความคล่องแคล่ว และความอึด ร้านขายยา โรงพยาบาล และการพักผ่อนคือยา',
         'สัมภาระมีน้ำหนัก หากเกินกว่าที่รับไหว ฝีเท้าจะช้าลงและการฟื้นฟูจะช้าลง หากเกินไปมาก จะต้องคลานไป',
+        'มีกระเป๋าติดตัวจะรับน้ำหนักได้มากขึ้น มีหลายใบก็นับแค่ใบที่ใหญ่ที่สุด รถเข็นนับแยกจากกระเป๋าอีกหนึ่งคัน ของจากโลกอื่นไม่มีน้ำหนักในโลกนี้ (ยกเว้นในนรก)',
       ] },
       { id: 'dust', t: 'ดัสติ้งเอทิลา — ขัดเกลาอุปกรณ์นรก', b: [
         'การโรยผงเอทิลาบริสุทธิ์ลงบนอุปกรณ์นรกเพื่อยกขึ้นทีละขั้น เรียกว่าดัสติ้ง ทำได้จากหน้าข้าวของ และติดเฉพาะอุปกรณ์นรกเท่านั้น',
@@ -233,6 +235,7 @@ export const HELP: Record<PageLang, HelpDoc> = {
         'In the living world and in hell, you get thirsty, hungry and tired. Neglect those needs and your max HP drops. Make sure you eat, drink and sleep.',
         'Illnesses such as a cold, heatstroke or overwork cut your strength, agility and vitality. Pharmacies, hospitals and rest are the cure.',
         'Everything you carry has weight. Exceed your limit and you move and recover more slowly. Carry far too much and you’ll have to crawl.',
+        'A bag raises how much you can carry. Carry several and only the biggest counts; a cart counts on top of that, one only. Items from another world weigh nothing in this one (except in hell).',
       ] },
       { id: 'dust', t: 'Ethyla Dusting — honing hell gear', b: [
         'Sprinkling pure Ethyla powder on a piece of hell gear to raise it one level at a time is called dusting. You do it from your Belongings, and it only takes on hell gear.',

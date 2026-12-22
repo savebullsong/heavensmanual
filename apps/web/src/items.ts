@@ -24,10 +24,11 @@ export interface ItemDef {
   keep?: boolean;
   /** 25차: 쓴 세계(현실·지옥)에서 훔치기 확률이 오른다 (0.02 = 2%) */
   steal?: number;
-  /** 54차 짐꾼 가방 · 리어카: 가지고 있으면 무게 한도가 는다 (리어카는 걸음이 조금 느려진다) */
-  carry?: number; slow?: number;
+  /** 54차 짐꾼 가방 · 리어카: 가지고 있으면 무게 한도가 는다 (리어카는 걸음이 조금 느려진다)
+   *  279차: 가방은 여럿 지녀도 가장 큰 하나만 · 수레(cart)는 가방과 따로 하나 */
+  carry?: number; slow?: number; cart?: boolean;
   name: Record<Lang, string>;
-  store?: 'jewel' | 'nation' | 'dumi' | 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'chansaem' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star' | 'peddler' | 'gift' | 'smuggler' | 'dxgold' | 'dxperfume'; // 214차 gift: 어디서도 팔지 않고 사건으로만 받는다 (서큐버스의 레오타드) // 88차 peddler: 3층 잡상인만 (마늘 · 양파) // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
+  store?: 'jewel' | 'nation' | 'dumi' | 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'chansaem' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star' | 'peddler' | 'gift' | 'smuggler' | 'dxgold' | 'dxperfume' | 'pgbag' | 'mafbag'; // 279차 pgbag: 경호 회사 테메나크의 전투 가방 · mafbag: 마피아 사무실의 가방 // 214차 gift: 어디서도 팔지 않고 사건으로만 받는다 (서큐버스의 레오타드) // 88차 peddler: 3층 잡상인만 (마늘 · 양파) // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
   now?: boolean; // 가게에서 바로 먹는다 (가방에 넣지 않음)
   hell?: boolean; // 지옥의 우주새(황혼)에서만, 노전으로 판다
   /** 45차 천국의 물건: 천국(과 노을과의 지옥 정벌)에서만 쓴다 · 현실·지옥에서 팔리지 않는다 · 환생하면 사라진다 */
@@ -503,9 +504,27 @@ export const ITEMS: ItemDef[] = [
   { key: 'hvrobe', cat: 'armor', price: 1200, def: 2, heaven: true, store: 'yw', sprite: 'trench', icon: 'trench', tint: '#f4f0e6', name: { ko: '흰 세마포 겉옷', th: 'เสื้อคลุมผ้าลินินสีขาว', en: 'White linen robe' } },
   { key: 'hvjeoksam', cat: 'armor', price: 500, def: 1, heaven: true, store: 'yw', clothes: { part: 'top', col: '#f1ede2' }, icon: 'shirt', tint: '#f1ede2', name: { ko: '흰 모시 적삼', th: 'เสื้อป่านรามีสีขาว', en: 'White ramie shirt' } }, // 76차 상의
   // 50차 등 칸: 방어력 0~2 · 특수 기능 하나 · 몸에 그리지 않는다
-  { key: 'porterbag', cat: 'goods', price: 1800, store: 'tools', carry: 20, icon: 'porterbag', name: { ko: '짐꾼 가방', th: 'เป้คนแบกของ', en: "Porter's pack" } }, // 54차 무게 한도 +20
-  { key: 'handcart', cat: 'goods', price: 6800, store: 'tools', carry: 60, slow: 0.1, icon: 'handcart', name: { ko: '리어카', th: 'รถเข็นของ', en: 'Handcart' } }, // 54차 무게 한도 +60 · 걸음 −10%
+  { key: 'porterbag', cat: 'goods', price: 12_000, store: 'tools', carry: 8, icon: 'porterbag', name: { ko: '짐꾼 가방', th: 'เป้คนแบกของ', en: "Porter's pack" } }, // 54차 무게 한도 +20 → 279차: 가방은 모두 비싸게 · 일하는 가방 +8 (백화점 2~10 · 전투 가방 10~20 사이에 맞춤)
+  { key: 'handcart', cat: 'goods', price: 6800, store: 'tools', carry: 60, slow: 0.1, cart: true, icon: 'handcart', name: { ko: '리어카', th: 'รถเข็นของ', en: 'Handcart' } }, // 54차 무게 한도 +60 · 걸음 −10%
   { key: 'hporterbag', cat: 'goods', price: 8000, hell: true, store: 'hjunk', carry: 10, icon: 'porterbag', tint: '#5a3a2a', name: { ko: '넝마 짐 보따리', th: 'ห่อสัมภาระผ้าขี้ริ้ว', en: 'Rag bundle pack' } }, // 54차 지옥 넝마장수 · 91차: 90닢에 +20은 사기템 → 8,000닢 · +10
+  { key: 'hragsack', cat: 'goods', kg: 1.2, price: 26_000, hell: true, store: 'hjunk', carry: 15, icon: 'duffel', tint: '#4a3626', name: { ko: '넝마장수의 큰 자루', th: 'กระสอบใหญ่ของคนขายผ้าขี้ริ้ว', en: "Rag dealer's big sack" } }, // 279차: 13~24층 넝마장수만 (보따리는 12층까지)
+  // ── 279차 현실 가방: 백화점 (2~10kg · 모두 비싸다 · 명품은 지어낸 이름) ──
+  { key: 'bgtote', cat: 'goods', kg: 0.5, price: 6900, carry: 2, icon: 'tote', tint: '#d8cdb4', name: { ko: '캔버스 토트백', th: 'กระเป๋าโท้ตผ้าแคนวาส', en: 'Canvas tote' } },
+  { key: 'bgmessenger', cat: 'goods', kg: 1.0, price: 24_000, carry: 3, icon: 'shoulder', tint: '#6a4a32', name: { ko: '가죽 메신저백', th: 'กระเป๋าหนังสะพายข้าง', en: 'Leather messenger bag' } },
+  { key: 'bgcitypack', cat: 'goods', kg: 1.2, price: 36_000, carry: 5, icon: 'porterbag', tint: '#2c3038', name: { ko: '시티 백팩', th: 'เป้ซิตี้', en: 'City backpack' } },
+  { key: 'bgduffel', cat: 'goods', kg: 1.4, price: 58_000, carry: 7, icon: 'duffel', tint: '#34485c', name: { ko: '여행용 더플백', th: 'กระเป๋าดัฟเฟิลเดินทาง', en: 'Travel duffel' } },
+  { key: 'bgweekender', cat: 'goods', kg: 1.8, price: 92_000, carry: 9, icon: 'boston', tint: '#8a5a34', name: { ko: '가죽 위켄더백', th: 'กระเป๋าวีคเอนเดอร์หนัง', en: 'Leather weekender' } },
+  { key: 'lxorsaine', cat: 'goods', kg: 0.8, price: 168_000, carry: 4, icon: 'tote', tint: '#6a4a2a', name: { ko: '오르센 모노그램 토트', th: 'โท้ตโมโนแกรมออร์แซน', en: 'Orsaine monogram tote' } },
+  { key: 'lxcalvessa', cat: 'goods', kg: 0.7, price: 285_000, carry: 2, icon: 'shoulder', tint: '#1c1c20', name: { ko: '칼베사 퀼팅 체인백', th: 'กระเป๋าโซ่ควิลต์คาลเวสซา', en: 'Calvessa quilted chain bag' } },
+  { key: 'lxlireal', cat: 'goods', kg: 1.6, price: 420_000, carry: 6, icon: 'boston', tint: '#3a2a24', name: { ko: '메종 리레알 크로코 보스턴', th: 'บอสตันลายจระเข้เมซง ลิเรอาล', en: 'Maison Liréal croc Boston' } },
+  { key: 'lxseverand', cat: 'goods', kg: 3.2, price: 690_000, carry: 10, icon: 'boston', tint: '#a8743a', name: { ko: '세브랑 하드 트렁크백', th: 'กระเป๋าทรังก์แข็งเซเวอรองด์', en: 'Severand hard trunk bag' } },
+  // ── 279차 전투 가방 (10~20kg · 비싸다): 경호 회사 테메나크 · 마피아 사무실 ──
+  { key: 'tmsling', cat: 'goods', kg: 0.9, price: 96_000, store: 'pgbag', carry: 10, icon: 'tacpack', tint: '#3a3e34', name: { ko: '테메나크 전술 슬링백', th: 'สลิงแบ็กยุทธวิธีเทเมนาร์ก', en: 'Temenark tactical sling' } },
+  { key: 'tmassault', cat: 'goods', kg: 1.8, price: 168_000, store: 'pgbag', carry: 14, icon: 'tacpack', tint: '#4e5638', name: { ko: '테메나크 어설트 팩', th: 'แอสซอลต์แพ็กเทเมนาร์ก', en: 'Temenark assault pack' } },
+  { key: 'tmrecon', cat: 'goods', kg: 2.6, price: 265_000, store: 'pgbag', carry: 18, icon: 'tacpack', tint: '#5a5040', name: { ko: '테메나크 장거리 정찰 배낭', th: 'เป้ลาดตระเวนระยะไกลเทเมนาร์ก', en: 'Temenark long-range recon pack' } },
+  { key: 'mfbriefcase', cat: 'goods', kg: 2.4, price: 138_000, store: 'mafbag', carry: 10, icon: 'briefcase', tint: '#2a2624', name: { ko: '철판 덧댄 서류 가방', th: 'กระเป๋าเอกสารบุแผ่นเหล็ก', en: 'Steel-lined briefcase' } },
+  { key: 'mfduffel', cat: 'goods', kg: 1.6, price: 220_000, store: 'mafbag', carry: 15, icon: 'duffel', tint: '#1e1e22', name: { ko: '돈다발 더플백', th: 'กระเป๋าดัฟเฟิลใส่ปึกเงิน', en: 'Cash-stack duffel' } },
+  { key: 'mfsmugpack', cat: 'goods', kg: 2.2, price: 360_000, store: 'mafbag', carry: 20, icon: 'porterbag', tint: '#2e2a26', name: { ko: '이중 바닥 밀수 배낭', th: 'เป้ลักลอบก้นสองชั้น', en: 'False-bottom smuggler pack' } },
   { key: 'blanket', cat: 'armor', price: 3900, def: 0, wear: 'back', icon: 'blanket', tint: '#8a5a4a', cape: { regen: 0.25 }, name: { ko: '담요', th: 'ผ้าห่ม', en: 'Blanket' } }, // 116차: 우주새(와 철물점)에서 — 노숙할 때 덮는다
   { key: 'newscape', cat: 'armor', price: 60, def: 0, wear: 'back', icon: 'blanket', tint: '#cfc8b4', name: { ko: '신문지 망토', th: 'เสื้อคลุมหนังสือพิมพ์', en: 'Newspaper cape' } }, // 116차 우주새: 가장 싼 노숙
   // 116차 옷 가게 · 백화점의 외투 (등 칸 · 방어력 · 덮고 노숙할 수 있다)
@@ -941,6 +960,8 @@ export function menuFor(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 
 
 /** 246차 천국 은하 약국 진열 (값은 천국 물가가 곱해진다) */
 export const HEAVEN_PHARM: { key: string; price: number }[] = [{ key: 'hpainfeel', price: 30 }, { key: 'hcosband', price: 45 }, { key: 'hcoldget', price: 35 }, { key: 'stimpill', price: 60 }, { key: 'hplaykit', price: 250 }];
+/** 279차 백화점 가방 매장 (2~10kg) — 가방은 여럿 지녀도 가장 큰 하나만 */
+export const DEPT_BAGS = ['bgtote', 'bgmessenger', 'bgcitypack', 'bgduffel', 'bgweekender', 'lxorsaine', 'lxcalvessa', 'lxlireal', 'lxseverand'];
 export const STORES: Record<'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'dept' | 'antique' | 'clothes' | 'jewel', { key: string; price: number }[]> = {
   clothes: ITEMS.filter((x) => x.store === 'clothes').map((x) => ({ key: x.key, price: x.price })), // 56차 옷 가게
   mart: [{ key: 'water', price: 10 }, { key: 'cola', price: 17 }, { key: 'energydrink', price: 15 }, { key: 'noodle', price: 15 }, { key: 'ricebox', price: 39 }, { key: 'chips', price: 30 }, { key: 'choco', price: 35 }, { key: 'plaster', price: 25 }, { key: 'umbrella', price: 200 }],
@@ -950,7 +971,7 @@ export const STORES: Record<'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 'd
   // 17차: 우주새와 다른 무기를 파는 거리 상인
   // 26차: 현실 값 · 겹치지 않게 (식칼은 우주새)
   tools: ['pipe', 'hammer', 'sickle', 'crowbar', 'shovel', 'hatchet', 'wrench', 'machete', 'boltcutter', 'sledge', 'fireaxe', 'blanket', 'poncho', 'raincoatlong'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })).concat([{ key: 'water', price: 10 }]), // 잡화점·철물점·수리점: 공구와 농기구
-  dept: [{ key: 'bat', price: 800 }, { key: 'metalbat', price: 1500 }, ...['tee_white', 'tee_black', 'jeans', 'slacks'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), /* 56차: 백화점에도 옷 */ ...['damascus', 'tomahawk', 'wrapcoat', 'longpadding', 'camelcoat', 'labcoat'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), /* 172차: 보석 매장 (보석 가게가 없는 서울에서도) */ ...ITEMS.filter((x) => x.store === 'jewel').map((x) => ({ key: x.key, price: x.price })), { key: 'cola', price: 20 }, { key: 'chips', price: 35 }], // 백화점·쇼핑몰: 운동용품 · 35차 고급 아웃도어 칼·도끼
+  dept: [{ key: 'bat', price: 800 }, { key: 'metalbat', price: 1500 }, ...['tee_white', 'tee_black', 'jeans', 'slacks'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), /* 56차: 백화점에도 옷 */ ...['damascus', 'tomahawk', 'wrapcoat', 'longpadding', 'camelcoat', 'labcoat'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), /* 172차: 보석 매장 (보석 가게가 없는 서울에서도) */ ...ITEMS.filter((x) => x.store === 'jewel').map((x) => ({ key: x.key, price: x.price })), /* 279차: 가방 매장 (명품 포함) */ ...DEPT_BAGS.map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), { key: 'cola', price: 20 }, { key: 'chips', price: 35 }], // 백화점·쇼핑몰: 운동용품 · 35차 고급 아웃도어 칼·도끼
   jewel: ITEMS.filter((x) => x.store === 'jewel').map((x) => ({ key: x.key, price: x.price })), // 172차 보석 가게: 현실 장신구 (예전엔 진열장의 칼을 팔았다 — 칼은 기념품 · 골동품 · 전당포에)
   antique: ['whip', 'gladius', 'cutlass', 'saber', 'rapier', 'katana', 'spear', 'shinsakuto', 'nihonto', 'meisterblade', 'treasureblade', 'meteorblade', 'legendblade', 'skycleaver'].map((key) => ({ key, price: ITEMS.find((x) => x.key === key)!.price })), // 기념품·골동품 가게: 진열장의 칼
 };
@@ -1003,7 +1024,7 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
   if (it.clothes?.legs) parts.push(({ ko: '한 벌 · 다리는 비치는 검은 스타킹 (하의를 입으면 가려진다)', th: 'ชุดเดียว · ขาเป็นถุงน่องดำแบบซีทรู (ใส่กางเกงแล้วจะถูกบัง)', en: 'One piece · sheer black stockings (hidden under bottoms)' } as Record<Lang, string>)[l]);
   else if (it.costume) parts.push(({ ko: '한 벌 · 입으면 차림이 바뀌고, 벗으면 평상복', th: 'ชุดเดียวทั้งตัว · ใส่แล้วเปลี่ยนทั้งชุด ถอดแล้วเป็นชุดลำลอง', en: 'One piece · wear it to change your whole outfit; take it off for casual clothes' } as Record<Lang, string>)[l]);
   else if (it.clothes) parts.push(({ ko: it.clothes.part === 'top' ? '입으면 윗옷이 바뀐다' : '입으면 바지가 바뀐다', th: it.clothes.part === 'top' ? 'ใส่แล้วเปลี่ยนเสื้อ' : 'ใส่แล้วเปลี่ยนกางเกง', en: it.clothes.part === 'top' ? 'Changes your top when worn' : 'Changes your trousers when worn' } as Record<Lang, string>)[l]);
-  if (it.carry) parts.push(({ ko: '가지고 있으면 무게 한도 +{n}', th: 'มีติดตัวแล้วรับน้ำหนักได้ +{n}', en: 'Carry limit +{n} while you have it' } as Record<Lang, string>)[l].replace('{n}', String(it.carry))); // 54차
+  if (it.carry) parts.push(({ ko: '가지고 있으면 무게 한도 +{n}kg', th: 'มีติดตัวแล้วรับน้ำหนักได้ +{n}kg', en: 'Carry limit +{n}kg while you have it' } as Record<Lang, string>)[l].replace('{n}', String(it.carry))); // 54차 · 279차: '가방은 가장 큰 하나만'은 줄마다 쓰지 않고 가방 가게 아래 · 무게 줄에 한 번
   if (it.slow) parts.push(({ ko: '걸음이 {n}% 느려진다', th: 'เดินช้าลง {n}%', en: 'Walk {n}% slower' } as Record<Lang, string>)[l].replace('{n}', String(Math.round(it.slow * 100))));
   // 216차 생존 능력 · 치료
   { const pc = (v: number) => String(Math.round(v * 100));
@@ -2197,6 +2218,48 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       P([[12, 3], [16, 7], [20, 3], [19, 9], [13, 9]], D); E(16, 8, 2, 2, '#c9a23e');
       for (const x of [9, 14, 19, 24]) R(x, 14, 1, 14, D);
       P([[11, 6], [13, 7], [8, 27], [5, 27]], H);
+      break;
+    }
+    // 279차 가방 그림: 토트 · 숄더(체인) · 보스턴 · 더플 · 전술 배낭 · 서류 가방 (색 = tint)
+    case 'tote': {
+      const C = tint ?? '#d8cdb4', D = shade(C, -0.3), H = shade(C, 0.2);
+      R(10, 4, 2, 9, D); R(20, 4, 2, 9, D); R(10, 4, 12, 2, D);
+      P([[6, 12], [26, 12], [28, 29], [4, 29]], C);
+      R(6, 12, 20, 2, H); R(4, 27, 24, 2, D);
+      for (let y = 16; y < 26; y += 4) for (let x = 9 + ((y / 4) % 2) * 2; x < 24; x += 4) R(x, y, 1, 1, H);
+      break;
+    }
+    case 'shoulder': {
+      const C = tint ?? '#6a4a32', D = shade(C, -0.32), H = shade(C, 0.24);
+      for (let k = 0; k <= 8; k++) { const a = Math.PI * (1 + k / 8); R(Math.round(16 + Math.cos(a) * 9), Math.round(13 + Math.sin(a) * 9), 2, 2, '#c9a23e'); }
+      R(5, 13, 22, 15, C);
+      for (let k = 0; k < 4; k++) { R(7 + k * 5, 14, 1, 13, D); }
+      P([[5, 13], [27, 13], [27, 20], [16, 23], [5, 20]], D); R(5, 13, 22, 1, H); R(14, 19, 4, 3, '#e0b437');
+      break;
+    }
+    case 'boston': {
+      const C = tint ?? '#8a5a34', D = shade(C, -0.34), H = shade(C, 0.2);
+      R(11, 5, 2, 8, D); R(19, 5, 2, 8, D); R(11, 5, 10, 2, D);
+      E(16, 20, 13, 8, C); R(3, 20, 26, 8, C); R(3, 26, 26, 2, D); R(6, 14, 20, 1, H); R(4, 19, 24, 1, D); R(15, 18, 3, 3, '#c9a23e');
+      break;
+    }
+    case 'duffel': {
+      const C = tint ?? '#34485c', D = shade(C, -0.34), H = shade(C, 0.22);
+      E(6, 19, 4, 8, D); R(6, 11, 20, 16, C); E(26, 19, 4, 8, C); E(26, 19, 2, 5, D);
+      R(6, 11, 20, 2, H); R(9, 7, 2, 6, D); R(21, 7, 2, 6, D); R(9, 6, 14, 2, D); R(6, 18, 20, 1, D); R(14, 17, 4, 3, '#c9a23e');
+      break;
+    }
+    case 'tacpack': {
+      const C = tint ?? '#4e5638', D = shade(C, -0.36), H = shade(C, 0.2);
+      R(7, 5, 18, 24, C); R(7, 5, 18, 3, D); R(9, 12, 14, 10, D);
+      for (let y = 13; y < 22; y += 3) R(9, y, 14, 1, H);
+      R(5, 9, 2, 16, D); R(25, 9, 2, 16, D); R(12, 24, 8, 4, D); R(15, 3, 2, 3, '#2a2a2a');
+      break;
+    }
+    case 'briefcase': {
+      const C = tint ?? '#2a2624', D = shade(C, -0.3), H = shade(C, 0.35);
+      R(12, 6, 8, 2, '#6a6a70'); R(12, 6, 2, 5, '#6a6a70'); R(18, 6, 2, 5, '#6a6a70');
+      R(4, 10, 24, 17, C); R(4, 10, 24, 2, H); R(4, 17, 24, 1, D); R(8, 16, 3, 3, '#b8bcc4'); R(21, 16, 3, 3, '#b8bcc4'); R(4, 25, 24, 2, D);
       break;
     }
     case 'porterbag': { // 54차 짐꾼 가방: 불룩한 캔버스 배낭 · 멜빵 · 묶은 줄
