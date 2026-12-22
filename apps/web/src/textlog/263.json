@@ -1,0 +1,932 @@
+{
+ "game": "Heaven's Manual",
+ "round": 263,
+ "made": "2026-12-22T04:19:12.070Z",
+ "counts": {
+  "added": 68,
+  "changed": 10,
+  "removed": 0
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i18n16.ts:more16.grandpaGreet[0]",
+   "kind": "changed",
+   "ko": "(안경을 닦는다.) 오늘은 내가 앉았어.",
+   "th": "(เช็ดแว่น) วันนี้ข้านั่งเอง",
+   "en": "(Wipes his glasses.) I'm in the chair today.",
+   "old": {
+    "ko": "허허. 오늘은 내가 앉았네.",
+    "th": "เฮอะๆ วันนี้ตาข้านั่งเอง",
+    "en": "Heh. It's my turn in the chair today."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.grandpaGreet[1]",
+   "kind": "changed",
+   "ko": "루엔은 쉬는 날이야. 날개 쉬러 갔겠지. 난 몰라.",
+   "th": "ลูเอนหยุด คงไปพักปีก ข้าก็ไม่รู้",
+   "en": "Luen's off. Resting her wings, I suppose. Not my business.",
+   "old": {
+    "ko": "루엔이 쉬는 날이야. 그 사람도 쉬어야지. 날개도 무겁거든.",
+    "th": "วันนี้ลูเอนหยุด เขาก็ต้องพักบ้าง ปีกมันหนักนะ",
+    "en": "Luen has the day off. Even she needs rest. Wings get heavy."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.grandpaGreet[2]",
+   "kind": "changed",
+   "ko": "다시 간다고? …그래. 가든지.",
+   "th": "จะกลับไปอีกเหรอ …ก็ตามใจ",
+   "en": "Going back again? …Suit yourself.",
+   "old": {
+    "ko": "다시 가겠다고? …그래. 가야 할 사람은 가야지.",
+    "th": "จะกลับไปอีกเหรอ …ก็ได้ คนที่ต้องไปก็ต้องไป",
+    "en": "Going back again? …Well. Those who must go, go."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.grandpaGreetHell[0]",
+   "kind": "changed",
+   "ko": "파샤르는 장부 정리하러 갔어. 언제 올지는 몰라.",
+   "th": "ปาชาร์ไปทำบัญชี จะกลับเมื่อไรก็ไม่รู้",
+   "en": "Pashar's off balancing his ledgers. No idea when he'll be back.",
+   "old": {
+    "ko": "허허. 파샤르는 장부 정리하러 갔어.",
+    "th": "เฮอะๆ ปาชาร์ไปทำบัญชี",
+    "en": "Heh. Pashar went off to balance his ledgers."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.grandpaGreetHell[1]",
+   "kind": "changed",
+   "ko": "나? 이 자리에 앉아 있는 늙은이야. 위든 아래든 같은 의자고.",
+   "th": "ข้าเหรอ ก็คนแก่ที่นั่งเก้าอี้ตัวนี้ ข้างบนข้างล่างก็เก้าอี้ตัวเดียวกัน",
+   "en": "Me? Just the old man in this chair. Up there, down here — same chair.",
+   "old": {
+    "ko": "나? 그냥 늙은이야. 위에서도 아래서도 이 자리에 앉아.",
+    "th": "ข้าเหรอ ก็แค่คนแก่ ข้างบนก็ดี ข้างล่างก็ดี ข้าก็นั่งเก้าอี้ตัวนี้",
+    "en": "Me? Just an old man. Up there or down here, I sit in this chair."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.grandpaGreetHell[2]",
+   "kind": "changed",
+   "ko": "숫자는 안 따져. 귀찮아서.",
+   "th": "ข้าไม่นับเลขหรอก ขี้เกียจ",
+   "en": "I don't count things. Too much bother.",
+   "old": {
+    "ko": "그 사람처럼 숫자는 안 따져. 대신 오래 봤지.",
+    "th": "ข้าไม่คิดเลขเหมือนเขาหรอก แต่ข้าดูมานาน",
+    "en": "I don't count like he does. But I've watched a long time."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.grandpaAsk",
+   "kind": "changed",
+   "ko": "저 우주선 타면 아래 세상이야. 갈 거면 가고.",
+   "th": "ขึ้นยานลำนั้นก็ถึงโลกข้างล่าง จะไปก็ไป",
+   "en": "Board that ship and you're in the world below. Go if you're going.",
+   "old": {
+    "ko": "저 우주선 보이지? 타면 아래 세상이야. 갈 텐가?",
+    "th": "เห็นยานอวกาศลำนั้นไหม ขึ้นไปแล้วก็ถึงโลกข้างล่าง จะไปไหม",
+    "en": "See that ship? Board it and you're back in the world below. Will you go?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.grandpaBye",
+   "kind": "changed",
+   "ko": "(안경 너머로 한 번 보고 만다.) 잘 가. 서두르든 말든 네 맘이고.",
+   "th": "(มองผ่านแว่นแวบเดียว) ไปเถอะ จะรีบหรือไม่รีบก็เรื่องของเจ้า",
+   "en": "(A single glance over his glasses.) Off you go. Hurry or don't — your call.",
+   "old": {
+    "ko": "안경 너머로 보면 다 보여. 이번 생은 조금 덜 서두르게.",
+    "th": "มองผ่านแว่นนี่ก็เห็นหมด ชาตินี้รีบให้น้อยลงหน่อยนะ",
+    "en": "Through these glasses I see it all. Hurry a little less this life."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.grandpaStay",
+   "kind": "changed",
+   "ko": "그래. 우주선은 안 떠나. 나도 안 떠나고.",
+   "th": "ได้ ยานไม่ไปไหน ข้าก็ไม่ไปไหน",
+   "en": "Fine. The ship isn't going anywhere. Neither am I.",
+   "old": {
+    "ko": "그래, 그래. 우주선은 기다려 줘.",
+    "th": "ได้ ได้ ยานมันรอได้",
+    "en": "Fine, fine. The ship will wait."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.grandpaBonus",
+   "kind": "changed",
+   "ko": "(주머니를 뒤적이더니 대충 내민다.) 선업 몫. {a}. 챙겨.",
+   "th": "(ล้วงกระเป๋าแล้วยื่นให้ส่ง ๆ) ส่วนของบุญ {a} เก็บไว้",
+   "en": "(Digs in his pocket and hands it over without looking.) Your good-deed share. {a}. Keep it.",
+   "old": {
+    "ko": "(할아버지가 주머니를 뒤진다.) 선업만큼은 챙겨 가거라. {a}.",
+    "th": "(คุณตาล้วงกระเป๋า) เอากรรมดีไปด้วยเท่าที่มี {a}",
+    "en": "(The old man rummages in his pocket.) Take what your good deeds earned. {a}."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.luen.look",
+   "kind": "added",
+   "ko": "다음 생의 몸을 같이 골라 봐요. 어떤 얼굴로 눈을 뜰지는 절반쯤 운이지만, 나머지 절반은 당신 몫이에요.",
+   "th": "มาเลือกร่างของชาติหน้าด้วยกันนะคะ จะลืมตาขึ้นมาหน้าตาแบบไหน ครึ่งหนึ่งเป็นโชค อีกครึ่งเป็นของคุณค่ะ",
+   "en": "Let’s choose your next body together. Half of the face you wake up with is luck, but the other half is yours.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.luen.cityAsk",
+   "kind": "added",
+   "ko": "어느 도시로 내려가고 싶으세요? 처음 마실 공기가 달라져요.",
+   "th": "อยากลงไปเมืองไหนคะ อากาศแรกที่ได้หายใจจะต่างกันนะคะ",
+   "en": "Which city would you like to go down to? The first air you breathe will be different.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.luen.cityFixed",
+   "kind": "added",
+   "ko": "미안해요, 업이 무거워서 도시는 제가 고를 수 없어요. {city}(으)로 내려가게 돼요.",
+   "th": "ขอโทษนะคะ กรรมหนักเกินไป ฉันเลือกเมืองให้ไม่ได้ ต้องลงไปที่ {city} ค่ะ",
+   "en": "I’m sorry — your karma is too heavy for me to choose the city. You’ll go down to {city}.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.luen.chosen",
+   "kind": "added",
+   "ko": "다음 생의 특성 — {t}. 잊지 않게 적어 둘게요.",
+   "th": "คุณสมบัติชาติหน้า — {t} จดไว้ให้แล้วนะคะ จะได้ไม่ลืม",
+   "en": "Your next trait — {t}. I’ll write it down so it isn’t forgotten.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.luen.random",
+   "kind": "added",
+   "ko": "특성은 주사위에 맡길게요. 무엇을 하며 살지는 태어나서 알게 될 거예요. 그것도 나쁘지 않아요.",
+   "th": "คุณสมบัติให้ลูกเต๋าตัดสินนะคะ จะได้ทำอะไรก็รู้ตอนเกิด แบบนั้นก็ไม่เลวค่ะ",
+   "en": "We’ll leave your trait to the dice. You’ll find out what you do once you’re born. That isn’t so bad.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.luen.stats",
+   "kind": "added",
+   "ko": "천국에서 내려가는 몸은 조금 더 단단하게 빚어요. 힘 · 민첩 · 생명력은 모두 6 이상, 타고난 체력은 950 이상이에요.",
+   "th": "ร่างที่ลงไปจากสวรรค์จะปั้นให้แข็งแรงกว่าหน่อยค่ะ พลัง ความคล่อง พลังชีวิต ไม่ต่ำกว่า 6 ทุกอย่าง พลังชีวิตแต่กำเนิดไม่ต่ำกว่า 950",
+   "en": "A body sent down from heaven is shaped a little sturdier: strength, agility and vitality all 6 or more, innate life 950 or more.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.luen.faith",
+   "kind": "added",
+   "ko": "지난 생의 선업 {g}. 그래서 다음 몸은 신앙 {n} 눈금에서 시작해요. 치명타가 조금 날카로워지고, 위험할 땐 빛의 막이 한 대를 막아 주고, 가끔은 죽을 고비를 넘기거나 다시 일어서기도 해요.",
+   "th": "บุญชาติก่อน {g} ร่างหน้าจึงเริ่มที่ศรัทธา {n} ขีดค่ะ คริติคอลจะคมขึ้นหน่อย ยามอันตรายม่านแสงจะกันให้หนึ่งครั้ง บางทีก็รอดจากความตาย หรือลุกขึ้นใหม่ได้",
+   "en": "Your good deeds last life: {g}. So your next body starts at faith {n}. Your crits get a little sharper, a veil of light stops a blow when it matters, and now and then you slip past death or rise again.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.luen.shopIntro",
+   "kind": "added",
+   "ko": "내려가기 전에, 선업으로 다음 생을 조금 덜 춥게 꾸밀 수 있어요. 쓰지 않은 선업은 지원금으로 챙겨 드릴게요.",
+   "th": "ก่อนลงไป ใช้บุญแต่งชาติหน้าให้หนาวน้อยลงได้นะคะ บุญที่ไม่ได้ใช้ฉันจะเก็บเป็นเงินช่วยเหลือให้ค่ะ",
+   "en": "Before you go down, you can use good deeds to make the next life a little less cold. Whatever you don’t spend, I’ll turn into a grant for you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.luen.shopPoor",
+   "kind": "added",
+   "ko": "선업이 아직 100에 못 미쳐서 고를 수 있는 게 없네요. 남은 건 지원금으로 챙겨 드릴게요.",
+   "th": "บุญยังไม่ถึง 100 เลยยังเลือกอะไรไม่ได้ค่ะ ที่เหลือจะเก็บเป็นเงินช่วยเหลือให้นะคะ",
+   "en": "Your good deeds are still short of 100, so there’s nothing to choose. I’ll put what’s left into your grant.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.luen.shopBought",
+   "kind": "added",
+   "ko": "{list}. 다음 생에 꼭 지니고 가시도록 적어 둘게요.",
+   "th": "{list} จดไว้ให้ติดตัวไปชาติหน้าแน่นอนค่ะ",
+   "en": "{list}. I’ll write them down so they go with you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.luen.shopSkip",
+   "kind": "added",
+   "ko": "아무것도 고르지 않으셨네요. 괜찮아요, 선업은 전부 지원금으로 드릴게요.",
+   "th": "ไม่ได้เลือกอะไรเลยนะคะ ไม่เป็นไรค่ะ บุญทั้งหมดจะให้เป็นเงินช่วยเหลือ",
+   "en": "You didn’t choose anything. That’s all right — every good deed goes to your grant.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.luen.angelAsk",
+   "kind": "added",
+   "ko": "어떤 모습의 천사를 곁에 보내 드릴까요?",
+   "th": "อยากให้เทวดาแบบไหนลงไปอยู่ข้าง ๆ คะ",
+   "en": "What kind of angel shall I send to stay by your side?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.luen.grant",
+   "kind": "added",
+   "ko": "남은 선업 {g}. 5점마다 1달러씩 쳐서, 환생 지원금 {a}. 내려가는 도시의 돈으로 손에 쥐여 보낼게요.",
+   "th": "บุญที่เหลือ {g} ทุก 5 แต้มคิดเป็น 1 ดอลลาร์ เงินช่วยเหลือการเกิดใหม่ {a} จะใส่มือให้เป็นเงินของเมืองที่ลงไปนะคะ",
+   "en": "Good deeds left: {g}. One dollar for every five points — a rebirth grant of {a}, pressed into your hand in the money of the city you go down to.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.luen.grantNone",
+   "kind": "added",
+   "ko": "지원금으로 바꿀 선업은 남지 않았어요. 그래도 빈손은 아니에요, 고르신 것들이 있으니까요.",
+   "th": "ไม่มีบุญเหลือให้แลกเป็นเงินช่วยเหลือแล้วค่ะ แต่ก็ไม่ได้ไปมือเปล่านะคะ มีของที่เลือกไว้แล้ว",
+   "en": "No good deeds are left for a grant. You’re not going empty-handed, though — you have what you chose.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.luen.cashNone",
+   "kind": "added",
+   "ko": "선업이 거의 없네요. 빈손으로 내려가게 돼요. 다음에 올라오실 땐 조금 더 쌓아 오세요.",
+   "th": "แทบไม่มีบุญเลยนะคะ คงต้องลงไปมือเปล่า คราวหน้าขึ้นมา สะสมมาเยอะ ๆ นะคะ",
+   "en": "Hardly any good deeds. You’ll go down empty-handed. Bring a few more next time you come up.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.luen.cashback",
+   "kind": "added",
+   "ko": "지난 생에 기부하신 {d}의 10%, {c}. 기부 캐시백으로 돌려드려요. 내어 준 손을 빈손으로 보내지 않는 게 여기 규칙이거든요.",
+   "th": "จากที่บริจาคไปชาติก่อน {d} คืนให้ 10% คือ {c} เป็นเงินคืนจากการบริจาคค่ะ มือที่เคยให้ ที่นี่ไม่ปล่อยให้ว่างเปล่า",
+   "en": "Of the {d} you gave away last life, 10% — {c} — comes back as a donation cashback. Here, a hand that gave is never sent down empty.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.pashar.look",
+   "kind": "added",
+   "ko": "다음 몸을 고르십시오. 절반은 운이고, 절반은 서류입니다. 서류 쪽은 직접 채우시면 됩니다.",
+   "th": "เลือกร่างหน้าครับ ครึ่งหนึ่งเป็นโชค อีกครึ่งเป็นเอกสาร ส่วนเอกสารกรอกเองครับ",
+   "en": "Select your next body. Half is luck, half is paperwork. Fill in the paperwork yourself.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.pashar.cityAsk",
+   "kind": "added",
+   "ko": "출생지를 적어야 합니다. 어느 도시입니까?",
+   "th": "ต้องลงสถานที่เกิด เมืองไหนครับ",
+   "en": "Place of birth is required. Which city?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.pashar.cityFixed",
+   "kind": "added",
+   "ko": "악업이 무거워 출생지 선택권이 없습니다. {city}(으)로 배정됐습니다. 이의 신청은 받지 않습니다.",
+   "th": "กรรมหนัก ไม่มีสิทธิ์เลือกสถานที่เกิด จัดให้ไปที่ {city} ไม่รับคำร้องคัดค้านครับ",
+   "en": "Your karma forfeits the right to choose. Assigned to {city}. Appeals are not accepted.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.pashar.chosen",
+   "kind": "added",
+   "ko": "다음 생의 특성 — {t}. 장부에 기재했습니다. 정정은 없습니다.",
+   "th": "คุณสมบัติชาติหน้า — {t} ลงบัญชีแล้ว ไม่มีการแก้ไขครับ",
+   "en": "Next trait — {t}. Entered in the ledger. No corrections.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.pashar.random",
+   "kind": "added",
+   "ko": "특성은 주사위로 정합니다. 결과는 태어나서 확인하십시오. 민원은 받지 않습니다.",
+   "th": "คุณสมบัติตัดสินด้วยลูกเต๋า ผลไปดูเอาตอนเกิด ไม่รับเรื่องร้องเรียนครับ",
+   "en": "Your trait is decided by dice. Check the result when you are born. No complaints are accepted.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.grandpa.look",
+   "kind": "added",
+   "ko": "몸이나 골라. 반은 운이고 반은 네 맘이야. 어느 쪽이든 난 상관없어.",
+   "th": "เลือกร่างไปสิ ครึ่งหนึ่งเป็นโชค ครึ่งหนึ่งตามใจเจ้า ทางไหนข้าก็ไม่สน",
+   "en": "Pick a body. Half luck, half whatever you like. Makes no difference to me.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.grandpa.cityAsk",
+   "kind": "added",
+   "ko": "어디로 갈 건데. 아무 데나 골라.",
+   "th": "จะไปไหน เลือกเอาสักที่",
+   "en": "Where to, then. Pick anywhere.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.grandpa.cityFixed",
+   "kind": "added",
+   "ko": "업이 무거워서 고를 것도 없네. {city}. 거기로 가.",
+   "th": "กรรมหนักจนไม่มีอะไรให้เลือก {city} ไปที่นั่นแหละ",
+   "en": "Karma’s too heavy — nothing to pick. {city}. Go there.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.grandpa.chosen",
+   "kind": "added",
+   "ko": "특성은 {t}. …그래, 적어 놨어.",
+   "th": "คุณสมบัติ {t} …เออ จดแล้ว",
+   "en": "Trait: {t}. …Yes, yes, it’s written.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.grandpa.random",
+   "kind": "added",
+   "ko": "특성은 주사위가 정해. 뭐가 나오든 내 알 바 아니고.",
+   "th": "คุณสมบัติให้ลูกเต๋าตัดสิน ออกอะไรก็ไม่ใช่เรื่องของข้า",
+   "en": "The dice pick your trait. Whatever comes up is none of my business.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.grandpa.stats",
+   "kind": "added",
+   "ko": "위에서 내려가는 몸은 좀 튼튼하게 빚어 줘. 힘 · 민첩 · 생명력 다 6 넘게, 체력은 950 넘게. 원래 그래.",
+   "th": "ร่างที่ลงจากข้างบนเขาปั้นให้แข็งหน่อย พลัง ความคล่อง พลังชีวิต เกิน 6 หมด พลังชีวิตเกิน 950 มันเป็นแบบนี้อยู่แล้ว",
+   "en": "Bodies sent down from up here come out sturdy. Strength, agility, vitality all over 6, life over 950. That’s just how it is.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.grandpa.faith",
+   "kind": "added",
+   "ko": "선업 {g}. 그럼 신앙은 {n} 눈금부터야. 치명타 좀 날카롭고, 위험하면 빛이 한 대 막아 주고, 가끔 죽다 살아나기도 하고. 그런 거지 뭐.",
+   "th": "บุญ {g} งั้นศรัทธาเริ่มที่ {n} ขีด คริติคอลคมขึ้นหน่อย อันตรายก็มีแสงกันให้ทีนึง บางทีก็ตายแล้วฟื้น ก็แค่นั้นแหละ",
+   "en": "Good deeds: {g}. So faith starts at {n}. Crits a bit sharper, a flash of light takes a hit for you, now and then you die and get up again. That sort of thing.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.grandpa.shopIntro",
+   "kind": "added",
+   "ko": "선업으로 뭘 좀 사 갈 수 있어. 안 사도 돼. 남으면 돈으로 줄 테니까.",
+   "th": "เอาบุญซื้ออะไรติดตัวไปได้ ไม่ซื้อก็ได้ เหลือเท่าไรข้าให้เป็นเงิน",
+   "en": "You can buy a few things with your good deeds. Or don’t. Whatever’s left, I’ll hand over as money.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.grandpa.shopPoor",
+   "kind": "added",
+   "ko": "100도 안 되네. 살 건 없어. 남은 건 돈으로 줄게.",
+   "th": "ไม่ถึง 100 ด้วยซ้ำ ไม่มีอะไรให้ซื้อ ที่เหลือให้เป็นเงิน",
+   "en": "Not even 100. Nothing to buy. The rest goes to money.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.grandpa.shopBought",
+   "kind": "added",
+   "ko": "{list}. 적었어. 가져가.",
+   "th": "{list} จดแล้ว เอาไป",
+   "en": "{list}. Written. Take it.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.grandpa.shopSkip",
+   "kind": "added",
+   "ko": "안 사? 그래, 그럼 전부 돈으로 줄게.",
+   "th": "ไม่ซื้อเหรอ ก็ได้ งั้นเอาเป็นเงินหมด",
+   "en": "Not buying? Fine. All money, then.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.grandpa.angelAsk",
+   "kind": "added",
+   "ko": "천사는 어떤 걸로 붙여 줄까. 아무거나 골라.",
+   "th": "จะเอาเทวดาแบบไหนติดไป เลือกเอาสักอย่าง",
+   "en": "Which kind of angel do you want tagging along. Pick one.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.grandpa.grant",
+   "kind": "added",
+   "ko": "남은 선업 {g}. 5점에 1달러. 지원금 {a}, 내려가는 도시 돈으로 쳐서 줄게.",
+   "th": "บุญเหลือ {g} ห้าแต้มหนึ่งดอลลาร์ เงินช่วยเหลือ {a} คิดเป็นเงินเมืองที่ลงไปให้",
+   "en": "Good deeds left: {g}. A dollar per five. Grant of {a}, paid in the money of the city you go down to.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.grandpa.grantNone",
+   "kind": "added",
+   "ko": "돈으로 바꿀 선업은 없어. 다 썼잖아.",
+   "th": "ไม่มีบุญเหลือแลกเงินแล้ว ใช้หมดแล้วนี่",
+   "en": "Nothing left to turn into money. You spent it all.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.grandpa.cashNone",
+   "kind": "added",
+   "ko": "선업이 거의 없네. 빈손이야. 뭐, 다들 그래.",
+   "th": "แทบไม่มีบุญ มือเปล่า ก็เหมือนคนอื่นนั่นแหละ",
+   "en": "Hardly any good deeds. Empty-handed. Well, most are.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.grandpa.cashback",
+   "kind": "added",
+   "ko": "지난 생에 기부한 {d}. 그 10%, {c}. 규칙이니까 돌려줄게.",
+   "th": "ชาติก่อนบริจาคไป {d} สิบเปอร์เซ็นต์ {c} กฎว่าต้องคืน ก็คืนให้",
+   "en": "You gave away {d} last life. Ten percent of it, {c}. Rules say I give it back, so here.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.bulda.look",
+   "kind": "added",
+   "ko": "몸을 골라라. 반은 파도가 정하고, 반은 네 손이 정한다.",
+   "th": "เลือกร่างเถิด ครึ่งหนึ่งคลื่นเป็นผู้กำหนด อีกครึ่งมือเจ้ากำหนด",
+   "en": "Choose your body. Half is decided by the waves, half by your own hands.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.bulda.cityAsk",
+   "kind": "added",
+   "ko": "어느 도시 물가에 닿고 싶으냐.",
+   "th": "อยากไปเกยฝั่งเมืองไหน",
+   "en": "Which city’s shore would you wash up on?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.bulda.cityFixed",
+   "kind": "added",
+   "ko": "업이 무거워 물길을 고를 수 없다. {city}(으)로 흘러간다.",
+   "th": "กรรมหนักเกินจะเลือกร่องน้ำ เจ้าจะลอยไปที่ {city}",
+   "en": "Your karma is too heavy to choose the current. You drift to {city}.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.bulda.chosen",
+   "kind": "added",
+   "ko": "다음 생의 재주 — {t}. 그물에 걸린 대로 가져가라.",
+   "th": "ฝีมือชาติหน้า — {t} อวนติดอะไรมาก็เอาไปอย่างนั้น",
+   "en": "Your next gift — {t}. Take it as the net brought it up.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.bulda.random",
+   "kind": "added",
+   "ko": "재주는 그물에 걸리는 대로다. 무엇이 걸릴지는 건져 봐야 안다.",
+   "th": "ฝีมือแล้วแต่อวนจะติด ติดอะไรต้องลากขึ้นมาถึงจะรู้",
+   "en": "Your gift is whatever the net catches. You only know when you haul it in.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.bulda.faith",
+   "kind": "added",
+   "ko": "지난 생의 선업 {g}. 다음 몸은 신앙 {n} 눈금에서 시작한다. 치명타는 조금 날이 서고, 위험할 땐 빛의 막이 한 대를 막아 주고, 때로는 죽을 고비를 넘기거나 다시 일어선다.",
+   "th": "บุญชาติก่อน {g} ร่างหน้าเริ่มที่ศรัทธา {n} ขีด คริติคอลจะคมขึ้น ยามอันตรายม่านแสงกันให้หนึ่งครั้ง บางคราวรอดจากความตายหรือลุกขึ้นใหม่",
+   "en": "Your good deeds last life: {g}. The next body begins at faith {n}. Your crits take an edge, a veil of light stops one blow in danger, and at times you pass the edge of death or rise again.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.bulda.grant",
+   "kind": "added",
+   "ko": "남은 선업 {g}. 다섯 점에 1달러씩, 환생 지원금 {a}. 내려가는 도시의 돈으로 쥐여 보낸다.",
+   "th": "บุญที่เหลือ {g} ห้าแต้มหนึ่งดอลลาร์ เงินช่วยเหลือการเกิดใหม่ {a} ใส่มือไปเป็นเงินของเมืองที่ลงไป",
+   "en": "Good deeds left: {g}. A dollar for every five — a rebirth grant of {a}, sent with you in the money of the city you go down to.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.bulda.grantNone",
+   "kind": "added",
+   "ko": "돈으로 바꿀 선업은 남지 않았다.",
+   "th": "ไม่มีบุญเหลือให้แลกเป็นเงิน",
+   "en": "No good deeds are left to turn into money.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.bulda.cashNone",
+   "kind": "added",
+   "ko": "선업이 거의 없구나. 빈 그물로 떠나라. 바다는 원래 그렇게 시작한다.",
+   "th": "แทบไม่มีบุญเลยหรือ ไปกับอวนเปล่าเถิด ทะเลก็เริ่มต้นอย่างนั้นเสมอ",
+   "en": "Hardly any good deeds. Then go with an empty net. The sea always begins that way.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.bulda.cashback",
+   "kind": "added",
+   "ko": "지난 생에 내어 준 {d}. 그 10%, {c}. 파도가 도로 밀어 왔다. 받아 가라.",
+   "th": "ที่เจ้าให้ไปในชาติก่อน {d} สิบเปอร์เซ็นต์ {c} คลื่นซัดกลับมาแล้ว รับไปเถิด",
+   "en": "You gave away {d} last life. Ten percent of it, {c} — the tide has pushed it back. Take it.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.yw.look",
+   "kind": "added",
+   "ko": "자, 다음 몸 골라요! 어떤 얼굴로 눈뜰지는 반은 운이지만, 반은 마음대로예요. 예쁘게 골라요.",
+   "th": "มาเลือกร่างหน้ากันค่ะ! จะลืมตาหน้าตาแบบไหน ครึ่งหนึ่งเป็นโชค อีกครึ่งตามใจเลย เลือกให้สวย ๆ นะคะ",
+   "en": "Okay, pick your next body! Half of the face you wake up with is luck, but half is up to you. Make it a pretty one.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.yw.cityAsk",
+   "kind": "added",
+   "ko": "어느 도시로 내려갈래요? 저는 아무 데나 좋아요, 제가 가는 건 아니니까.",
+   "th": "จะลงไปเมืองไหนคะ ฉันได้หมดเลย เพราะฉันไม่ได้ไปเองนี่นา",
+   "en": "Which city do you want to go down to? Anywhere’s fine with me — I’m not the one going!",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.yw.cityFixed",
+   "kind": "added",
+   "ko": "업이 무거워서 도시는 못 골라요. {city}(으)로 내려가요. 거기도 맛있는 거 많대요!",
+   "th": "กรรมหนัก เลือกเมืองไม่ได้ค่ะ ต้องลงไปที่ {city} ได้ยินว่าที่นั่นของอร่อยเยอะนะคะ!",
+   "en": "Your karma’s too heavy to pick a city. You’re going down to {city}. I hear the food there is great!",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.yw.chosen",
+   "kind": "added",
+   "ko": "다음 생의 특성은 {t}! 적어 놨어요. 잘 어울릴 거예요.",
+   "th": "คุณสมบัติชาติหน้าคือ {t}! จดไว้แล้วค่ะ เข้ากันดีเลย",
+   "en": "Your next trait is {t}! Written down. It suits you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.yw.random",
+   "kind": "added",
+   "ko": "특성은 주사위가 정해요. 뭐가 나올지 두근두근하죠?",
+   "th": "คุณสมบัติให้ลูกเต๋าตัดสินค่ะ ลุ้นใช่ไหมล่ะว่าจะออกอะไร",
+   "en": "The dice will pick your trait. Exciting, right?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.yw.stats",
+   "kind": "added",
+   "ko": "천국에서 내려가는 몸은 튼튼하게 빚어 줘요. 힘 · 민첩 · 생명력 모두 6 이상, 체력은 950 이상이에요!",
+   "th": "ร่างที่ลงไปจากสวรรค์ปั้นให้แข็งแรงค่ะ พลัง ความคล่อง พลังชีวิต ไม่ต่ำกว่า 6 พลังชีวิตไม่ต่ำกว่า 950!",
+   "en": "Bodies sent down from heaven are made sturdy! Strength, agility and vitality all 6 or more, life 950 or more!",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.yw.faith",
+   "kind": "added",
+   "ko": "지난 생의 선업 {g}. 그러면 신앙 {n} 눈금에서 시작해요. 치명타가 조금 날카로워지고, 위험할 땐 빛의 막이 한 대 막아 주고, 가끔은 죽을 고비도 넘기고 다시 일어서기도 해요.",
+   "th": "บุญชาติก่อน {g} งั้นเริ่มที่ศรัทธา {n} ขีดค่ะ คริติคอลคมขึ้นหน่อย ยามอันตรายม่านแสงกันให้หนึ่งครั้ง บางทีก็รอดตายแล้วลุกขึ้นใหม่ได้ด้วย",
+   "en": "Your good deeds last life: {g}. So you start at faith {n}. Crits get a little sharper, a veil of light blocks a hit when you’re in danger, and sometimes you slip past death and get back up!",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.yw.shopIntro",
+   "kind": "added",
+   "ko": "내려가기 전에 선업으로 쇼핑할 수 있어요! 다음 생이 조금 덜 춥게요. 안 쓴 선업은 지원금이 돼요.",
+   "th": "ก่อนลงไป เอาบุญมาช้อปได้นะคะ! ให้ชาติหน้าหนาวน้อยลงหน่อย บุญที่ไม่ได้ใช้จะเป็นเงินช่วยเหลือค่ะ",
+   "en": "Before you go down, you can shop with your good deeds! A slightly less chilly next life. Whatever you don’t spend becomes a grant.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.yw.shopPoor",
+   "kind": "added",
+   "ko": "아, 선업이 100이 안 돼서 살 게 없어요. 남은 건 지원금으로 챙겨 줄게요.",
+   "th": "อ๊ะ บุญไม่ถึง 100 ยังซื้ออะไรไม่ได้ค่ะ ที่เหลือเก็บเป็นเงินช่วยเหลือให้นะคะ",
+   "en": "Oh — you’re under 100 good deeds, so there’s nothing to buy. I’ll put the rest into your grant.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.yw.shopBought",
+   "kind": "added",
+   "ko": "{list}! 다음 생에 챙겨 가게 적어 둘게요.",
+   "th": "{list}! จดไว้ให้เอาติดตัวไปชาติหน้าค่ะ",
+   "en": "{list}! I’ll write them down so you can take them along.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.yw.shopSkip",
+   "kind": "added",
+   "ko": "아무것도 안 샀어요? 그럼 선업은 전부 지원금으로!",
+   "th": "ไม่ซื้ออะไรเลยเหรอคะ งั้นบุญทั้งหมดเป็นเงินช่วยเหลือไปเลย!",
+   "en": "You didn’t buy anything? Then it all goes into your grant!",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.yw.angelAsk",
+   "kind": "added",
+   "ko": "어떤 천사를 보내 줄까요? 아, 저는 안 돼요. 가게 봐야 해서.",
+   "th": "จะให้เทวดาแบบไหนลงไปคะ อ้อ ฉันไปไม่ได้นะ ต้องเฝ้าร้าน",
+   "en": "Which angel should I send down? Oh — not me, sorry. I have a shop to run.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.yw.grant",
+   "kind": "added",
+   "ko": "남은 선업 {g}. 5점마다 1달러씩, 환생 지원금 {a}! 내려가는 도시 돈으로 쥐여 보낼게요.",
+   "th": "บุญที่เหลือ {g} ทุก 5 แต้มได้ 1 ดอลลาร์ เงินช่วยเหลือ {a}! ใส่มือไปเป็นเงินของเมืองที่ลงไปค่ะ",
+   "en": "Good deeds left: {g}. One dollar for every five — a rebirth grant of {a}! In the money of the city you go down to.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.yw.grantNone",
+   "kind": "added",
+   "ko": "지원금으로 바꿀 선업은 안 남았어요. 알뜰하게 다 썼네요!",
+   "th": "ไม่มีบุญเหลือแลกเงินแล้วค่ะ ใช้คุ้มหมดเลย!",
+   "en": "No good deeds left for a grant. You spent them all, nicely done!",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.yw.cashNone",
+   "kind": "added",
+   "ko": "선업이 거의 없네요… 빈손으로 내려가야 해요. 다음엔 꼭 많이 모아 와요!",
+   "th": "แทบไม่มีบุญเลย… ต้องลงไปมือเปล่าค่ะ คราวหน้าสะสมมาเยอะ ๆ นะคะ!",
+   "en": "Hardly any good deeds… you’ll have to go down empty-handed. Collect lots next time!",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.yw.cashback",
+   "kind": "added",
+   "ko": "지난 생에 기부한 {d}의 10%, {c}. 기부 캐시백으로 돌려줘요! 준 손은 빈손으로 안 보내는 게 여기 규칙이에요.",
+   "th": "ชาติก่อนบริจาคไป {d} คืนให้ 10% คือ {c} เป็นเงินคืนจากการบริจาคค่ะ! มือที่เคยให้ ที่นี่ไม่ปล่อยให้ว่างเปล่า",
+   "en": "Of the {d} you gave last life, 10% — {c} — comes back as a donation cashback! A hand that gave is never sent away empty here.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.hwanghon.look",
+   "kind": "added",
+   "ko": "몸을 골라요. 반은 운이고 반은 당신 몫이에요. …어차피 다 늦었지만.",
+   "th": "เลือกร่างเถอะค่ะ ครึ่งหนึ่งเป็นโชค ครึ่งหนึ่งเป็นของคุณ …ยังไงก็สายไปหมดแล้วล่ะ",
+   "en": "Choose a body. Half luck, half yours. …It’s all too late anyway.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.hwanghon.cityAsk",
+   "kind": "added",
+   "ko": "어디로 떨어지고 싶어요? 위쪽 도시는 다 비슷하게 시끄럽던데.",
+   "th": "อยากตกลงไปเมืองไหนคะ เมืองข้างบนก็เสียงดังพอ ๆ กันทั้งนั้น",
+   "en": "Where do you want to fall? The cities up there all sound about equally loud.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.hwanghon.cityFixed",
+   "kind": "added",
+   "ko": "업이 무거워서 고를 수 없어요. {city}(으)로 떨어져요. 미안해요, 제가 정한 건 아니에요.",
+   "th": "กรรมหนักเลือกไม่ได้ค่ะ จะตกลงไปที่ {city} ขอโทษนะคะ ไม่ใช่ฉันที่กำหนด",
+   "en": "Your karma’s too heavy to choose. You’ll fall to {city}. Sorry — I didn’t decide it.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.hwanghon.chosen",
+   "kind": "added",
+   "ko": "다음 생의 특성 — {t}. 깃털로 적어 뒀어요.",
+   "th": "คุณสมบัติชาติหน้า — {t} เอาขนนกจดไว้แล้วค่ะ",
+   "en": "Your next trait — {t}. I wrote it with a feather.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i263.ts:NL263.hwanghon.random",
+   "kind": "added",
+   "ko": "특성은 주사위가 정해요. 뭐가 나와도… 살다 보면 익숙해져요.",
+   "th": "คุณสมบัติให้ลูกเต๋าตัดสินค่ะ ออกอะไรมา… อยู่ไปเดี๋ยวก็ชิน",
+   "en": "The dice decide your trait. Whatever comes… you get used to it, living.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": []
+}

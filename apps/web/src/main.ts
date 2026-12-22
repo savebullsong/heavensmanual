@@ -33,7 +33,8 @@ import { bodyLoadCap, rollBodyStats, faithOf, faithCum, FAITH_MAX, FAITH_PRAY, F
 import { X236, BL_LIST_P, BL_LIST_ON_SEC, BL_LIST_STALE_MS, BL_LIST_EVERY_MS, BL_LIST_RETRY_MS, BL_IGN_DUES, BL_DUES_MUL, BL_DUES_ON_SEC, BL_DUES_TAKE, BL_DUES_BEAT, BL_DUES_BACK_SEC, BL_DUES_SLAP, BL_AB_X, BL_AB_BASE, BL_NUM } from './ledger236.ts'; // 236차 일감 목록 · 회비 · 수금원
 import { X232 } from './i232.ts'; // 232차 가방 나누기
 import { X261 } from './i261.ts'; // 261차 일기장 한 줄 · 잠의 옅은 한 줄 · 나눈 묶음
-import { X262 } from './i262.ts'; // 262차 비명 · 우리 · 거래 · 반지
+import { X262 } from './i262.ts';
+import { NL263, nlSpk, type NlLines } from './i263.ts'; // 262차 비명 · 우리 · 거래 · 반지
 import { X233, type FaithKind } from './i233.ts'; // 233차 이름의 핏빛 · 봉사
 import { X234, BL_CARGO_MUL, BL_RECV_SHOP, BL_SHOP_BETRAY, BL_SCARE_P, BL_SCARE_PAY, BL_WARN_PAY, BL_BUY_COST, BL_OWN_COST, BL_ALLY_P, BL_ALLY_GAP_MIN, type JusCity } from './i234.ts'; // 234차 속죄 · 정의 · 장부회의 선택
 import { BL_HIT_P, BL_HIT_MUL, BL_COURIER_AMB, BL_RANK_MUL } from './ledger231.ts'; // 235차 표적 등급 · 운반 매복 · 계급 배수
@@ -1379,6 +1380,8 @@ async function boot() {
     cryWav: async (k: 'pain' | 'hurt' | 'death' | 'panic', fem: boolean, demon: boolean, pitch: number) => { const b = await sfx.renderCry(k, fem, demon, pitch); const u8 = new Uint8Array(await b.arrayBuffer()); let s2 = ''; for (let q = 0; q < u8.length; q += 0x8000) s2 += String.fromCharCode(...u8.subarray(q, q + 0x8000)); return btoa(s2); },
     yw: () => talkToYellowWing(), busy: () => busy,
     nat: () => { const L = t(); void chooseBody(L.nlLookTitle, L.nlLookConfirm, state.look!, { cancel: L.nlCancel, ...natPanel(state.look!) }); },
+    scrWav: async (v: sfx.Voice, pitch: number, size: number) => { const b = await sfx.renderScream(v, 'pain', size, pitch); const u8 = new Uint8Array(await b.arrayBuffer()); let s2 = ''; for (let q = 0; q < u8.length; q += 0x8000) s2 += String.fromCharCode(...u8.subarray(q, q + 0x8000)); return btoa(s2); },
+    nl: (pt: PortraitSlot) => { dlg.open({ name: 'nl', portrait: pt }); return prepareNextLife({ name: 'nl', portrait: pt }, null); },
     look: () => { const g = state.bag ?? {}; return { bag: { ...g }, equip: { ...(state.equip ?? {}) }, vault: JSON.parse(JSON.stringify(state.vault ?? {})), cap: cageCap() }; },
   }, k261: { // 261차 시험용: 일기장 · 잠(옅은 한 줄을 억지로) · 쉼의 속엣말 · 기부의 육격
     diary: () => { (state.bag ??= {}).diary = (state.bag.diary ?? 0) + 1; return readDiary('diary'); },
@@ -16448,9 +16451,11 @@ function chooseTrait(o: { title: string; sub: string; ok: (d: TraitDef) => strin
  */
 async function prepareNextLife(who: { name: string; portrait: PortraitSlot; exit?: boolean }, fixedRegion: string | null): Promise<boolean> {
   const L = t();
+  // 263차: 말하는 사람마다 제 말투로 (루엔 · 파샤르 · 할아버지 · 불다 · 황색날개 · 황혼) — 없는 줄은 예전 공통 대사
+  const SP = NL263[lang()][nlSpk(who.portrait) ?? 'luen'] ?? {}, S = (k: keyof NlLines, def: string) => (nlSpk(who.portrait) ? SP[k] ?? def : def);
   const kind = rollArrival();
   const arr = arrivalLook(kind);
-  await dlg.say(L.nlLook);
+  await dlg.say(S('look', L.nlLook));
   if (dropped()) return false;
   dlg.close();
   const start: Look = { ...arr, child: false, outfit: arr.outfit ?? 'casual' };
@@ -16464,13 +16469,13 @@ async function prepareNextLife(who: { name: string; portrait: PortraitSlot; exit
   const natNext = res.pick?.nation ?? state.nation ?? deviceNation();
   if (!region) {
     // 98차: 모국 도시가 있으면 그 도시가 먼저 ('모국' 표시) — 다른 도시를 고르면 그곳에서 외국인으로 산다
-    await dlg.say(L.nlCityAsk);
+    await dlg.say(S('cityAsk', L.nlCityAsk));
     const home = nationById(natNext)?.home;
     const cities = CITIES.slice().sort((a, b) => Number(b === home) - Number(a === home)); // 177차: 게임의 모든 도시 (방콕 · 서울만 묻던 것 — 새 도시는 CITIES에 넣으면 여기에도)
     const c = await dlg.choose(cities.map((k) => (k === home ? L.nlCityHome.replace('{city}', L.regions[k]) : L.regions[k])));
     if (c < 0 || c >= cities.length || dropped()) return false;
     region = cities[c];
-  } else await dlg.say(L.nlCityFixed.replace('{city}', (L.regions as Record<string, string>)[region] ?? region));
+  } else await dlg.say(S('cityFixed', L.nlCityFixed).replace('{city}', (L.regions as Record<string, string>)[region] ?? region));
   // 122차 다음 생의 특성: 천국에서는 고른다 · 지옥은 파샤르에게 산 것(없으면 주사위) · 경계는 주사위
   const TT = TRAIT_TX[lang()];
   let nextTrait: string | undefined;
@@ -16481,40 +16486,40 @@ async function prepareNextLife(who: { name: string; portrait: PortraitSlot; exit
     if (!k) { endTalk(); toast(L.nlCancelled); return false; }
     nextTrait = k;
     dlg.open(who);
-    await dlg.say(TT.chosen.replace('{t}', traitName(k)));
+    await dlg.say(S('chosen', TT.chosen).replace('{t}', traitName(k)));
     if (dropped()) return false;
-  } else if (keep?.trait && isTrait(keep.trait)) { nextTrait = keep.trait; await dlg.say(TT.chosen.replace('{t}', traitName(keep.trait))); }
-  else if (isTrait(state.traitBuy)) { nextTrait = state.traitBuy; await dlg.say(TT.chosen.replace('{t}', traitName(state.traitBuy))); }
-  else await dlg.say(TT.random);
+  } else if (keep?.trait && isTrait(keep.trait)) { nextTrait = keep.trait; await dlg.say(S('chosen', TT.chosen).replace('{t}', traitName(keep.trait))); }
+  else if (isTrait(state.traitBuy)) { nextTrait = state.traitBuy; await dlg.say(S('chosen', TT.chosen).replace('{t}', traitName(state.traitBuy))); }
+  else await dlg.say(S('random', TT.random));
   // 257차 현실 선업 혜택: 신앙 · 환생 쇼핑(천국) · 환생 지원금(남은 선업 5점마다 1달러) · 기부 캐시백 — 지옥에서는 선업을 말하지 않는다 (103차)
   const good = state.deeds?.good ?? 0, Z = X257[lang()];
   let perks = keep?.perks, angelSx = keep?.angelSx, fai = keep?.fai ?? 0, cb = keep?.cb ?? 0, hv = !!keep?.hv, cash = keep?.cash ?? 0;
   if (realm() !== 'hell') {
-    if (realm() === 'heaven') { hv = true; await dlg.say(Z.statsLine); if (dropped()) return false; }
+    if (realm() === 'heaven') { hv = true; await dlg.say(S('stats', Z.statsLine)); if (dropped()) return false; }
     const f0 = faithFromKarma(good);
-    if (f0 > fai) { fai = f0; await dlg.say(Z.faithLine.replace('{g}', fmtKarma(good)).replace('{n}', String(f0))); if (dropped()) return false; }
+    if (f0 > fai) { fai = f0; await dlg.say(S('faith', Z.faithLine).replace('{g}', fmtKarma(good)).replace('{n}', String(f0))); if (dropped()) return false; }
     let spent = 0;
     if (realm() === 'heaven') {
       if (good >= KARMA_SHOP[0].cost) {
-        await dlg.say(Z.shopIntro); if (dropped()) return false;
+        await dlg.say(S('shopIntro', Z.shopIntro)); if (dropped()) return false;
         dlg.close();
         const cart = await karmaShop(good, region);
         dlg.open(who);
         if (cart && karmaSpent(cart) > 0) {
-          if (cart.angel) { await dlg.say(Z.angelSexAsk); const c = await dlg.choose([Z.angelM, Z.angelF]); if (c < 0 || dropped()) return false; angelSx = c === 1 ? 'f' : 'm'; }
+          if (cart.angel) { await dlg.say(S('angelAsk', Z.angelSexAsk)); const c = await dlg.choose([Z.angelM, Z.angelF]); if (c < 0 || dropped()) return false; angelSx = c === 1 ? 'f' : 'm'; }
           perks = cart; spent = karmaSpent(cart);
-          await dlg.say(Z.shopBought.replace('{list}', perkList(cart)));
-        } else await dlg.say(Z.shopSkip);
+          await dlg.say(S('shopBought', Z.shopBought).replace('{list}', perkList(cart)));
+        } else await dlg.say(S('shopSkip', Z.shopSkip));
         if (dropped()) return false;
-      } else if (good >= 1) { await dlg.say(Z.shopPoor); if (dropped()) return false; }
+      } else if (good >= 1) { await dlg.say(S('shopPoor', Z.shopPoor)); if (dropped()) return false; }
     }
     const left = Math.max(0, good - spent), g1 = goodCash(left);
     cash += g1;
-    if (g1 > 0) await dlg.say(Z.grant.replace('{g}', fmtKarma(left)).replace('{a}', cashText(g1, region)));
-    else if (spent > 0) await dlg.say(Z.grantNone);
-    else if (!keep) await dlg.say(L.nlCashNone);
+    if (g1 > 0) await dlg.say(S('grant', Z.grant).replace('{g}', fmtKarma(left)).replace('{a}', cashText(g1, region)));
+    else if (spent > 0) await dlg.say(S('grantNone', Z.grantNone));
+    else if (!keep) await dlg.say(S('cashNone', L.nlCashNone));
     const c1 = giveBack();
-    if (c1 > 0) { cb += c1; await dlg.say(Z.cashback.replace('{d}', cashText(state.give257 ?? 0, region)).replace('{c}', cashText(c1, region))); }
+    if (c1 > 0) { cb += c1; await dlg.say(S('cashback', Z.cashback).replace('{d}', cashText(state.give257 ?? 0, region)).replace('{c}', cashText(c1, region))); }
     if (dropped()) return false;
   }
   state.nextLife = { kind, look: res.look, region, bag: {}, cash, nation: natNext, wear: { top: res.pick?.top, legs: res.pick?.legs }, trait: nextTrait, perks, angelSx, fai, hv, cb };

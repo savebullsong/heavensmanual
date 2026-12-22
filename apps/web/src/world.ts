@@ -7804,10 +7804,7 @@ export class WorldScene {
         screams++;
         const pool = hit.boss ? Y.panicBoss : Y.panicArmed;
         this.panicSay = true; this.bubble(w, pool[Math.floor(Math.random() * pool.length)]); this.panicSay = false;
-        if (Math.hypot(w.x - this.player.x, w.y - this.player.y) < 16 && Math.random() < 0.8) { // 262차: 놀라 달아나며 지르는 소리 (한꺼번에 겹치지 않게 조금씩 어긋나게)
-          const fem = w.look?.sex === 'f', vo = (w.voice ??= 0.85 + Math.random() * 0.3);
-          setTimeout(() => { if (!w.sprite.destroyed && !this.root.destroyed && w.down <= 0) { try { sfx.cry('panic', fem, this.spotOf(w), vo); } catch { /* 무시 */ } } }, 60 + screams * 260 + Math.random() * 240);
-        }
+        // 263차: 달아나며 지르던 소리는 뺐다 — 사람의 소리는 맞을 때 · 죽을 때만 (짧게)
       }
     }
   }
@@ -24576,7 +24573,18 @@ export class WorldScene {
     const low = w.hp < w.maxHp * 0.3;
     if (Math.random() > (crit || low ? 0.7 : 0.32)) return;
     w.ouchAt = now; this.ouchAll = now;
-    try { sfx.cry(crit || low ? 'hurt' : 'pain', w.look?.sex === 'f', this.spotOf(w), (w.voice ??= 0.85 + Math.random() * 0.3), vk === 'demon'); } catch { /* 무시 */ }
+    const vo = (w.voice ??= 0.85 + Math.random() * 0.3);
+    try {
+      if (vk === 'demon') { const [v, vp] = this.demonVoice(w); sfx.scream(v, this.spotOf(w), 'pain', vp * vo, w.size ?? 1); } // 263차: 악마는 괴물의 소리로
+      else sfx.cry(crit || low ? 'hurt' : 'pain', w.look?.sex === 'f', this.spotOf(w), vo);
+    } catch { /* 무시 */ }
+  }
+  /** 263차: 사람 꼴 악마의 목소리 — 몹은 제 괴물 목소리 · 권속 · 경비 악마 · 염소대왕은 성별 · 몸집에 맞춰 */
+  private demonVoice(w: Walker): [sfx.Voice, number] {
+    const mv = w.mdef ? MONSTER_VOICE[w.mdef.key] : undefined;
+    if (mv) return [mv[0], mv[1]];
+    if (w.kind === 'goatking') return ['roar', 0.72];
+    return w.look?.sex === 'f' ? ['shriek', 1.05] : ['warcry', 0.92];
   }
   private deathCry(w: Walker) {
     const vk = this.voiceKind(w);
@@ -24585,7 +24593,11 @@ export class WorldScene {
     const now = performance.now();
     if (Math.hypot(w.x - this.player.x, w.y - this.player.y) > 18 || now - this.dieAll < 260) return;
     this.dieAll = now; w.ouchAt = now;
-    try { sfx.cry('death', w.look?.sex === 'f', this.spotOf(w), (w.voice ??= 0.85 + Math.random() * 0.3), vk === 'demon'); } catch { /* 무시 */ }
+    const vo = (w.voice ??= 0.85 + Math.random() * 0.3);
+    try {
+      if (vk === 'demon') { const [v, vp] = this.demonVoice(w); sfx.scream(v, this.spotOf(w), 'pain', vp * vo * 0.86, (w.size ?? 1) * 1.15); } // 쓰러질 땐 낮고 크게
+      else sfx.cry('death', w.look?.sex === 'f', this.spotOf(w), vo);
+    } catch { /* 무시 */ }
   }
   /** 60차 후속(시험): 괴물 비명 — 칠 때 내지르고 맞을 때 지른다. 몹마다 간격을 두고, 한꺼번에 너무 많이 울지 않게 */
   private yell(w: Walker, mode: 'attack' | 'pain') {

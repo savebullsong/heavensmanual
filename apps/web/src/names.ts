@@ -154,11 +154,25 @@ export function cuisineOf(b: Building): string | undefined {
 }
 
 // 46차 서울 은행 간판: 체인 은행(이름을 숨긴 은행)과 이름 없는 은행에 이 세상에 없는 은행 이름을 단다 (실제 상표는 쓰지 않는다)
+// 263차: 지도 자료에 이름이 그대로 적힌 실제 은행(제주은행 · 산업은행 · 한국은행 · 수협 · 외국계 은행)도 모두 — 방콕도 같은 방식 (실제 은행 · 국책 은행 이름을 쓰지 않는다)
 const SEOUL_BANKS: [string, string, string][] = [
   ['미리내은행', 'ธนาคารมีรีแน', 'Mirinae Bank'], ['가람은행', 'ธนาคารการัม', 'Garam Bank'], ['새날은행', 'ธนาคารแซนัล', 'Saenal Bank'],
   ['다온은행', 'ธนาคารดาออน', 'Daon Bank'], ['누리은행', 'ธนาคารนูรี', 'Nuri Bank'], ['온새미은행', 'ธนาคารออนแซมี', 'Onsaemi Bank'],
 ];
-export function nameSeoulBanks(z: { city?: string; buildings: Building[] }, walk: (i: number, j: number) => boolean) {
+// 263차 방콕: [태국어, 한국어, 영어] — 세상에 없는 은행 (벼 이삭 · 북극성 · 무지개 · 시냇물 · 금빛 바위)
+const BKK_BANKS: [string, string, string][] = [
+  ['ธนาคารรวงข้าว', '루앙카오은행', 'Ruangkhao Bank'], ['ธนาคารดาวเหนือ', '다오느아은행', 'Daonuea Bank'], ['ธนาคารสายรุ้ง', '사이룽은행', 'Sairung Bank'],
+  ['ธนาคารลำธาร', '람탄은행', 'Lamthan Bank'], ['ธนาคารศิลาทอง', '실라통은행', 'Silathong Bank'],
+];
+export function nameSeoulBanks(z: { id?: string; city?: string; buildings: Building[] }, walk: (i: number, j: number) => boolean) {
+  if (z.city === 'bkk' || (!z.city && /^bkk-/.test(z.id ?? ''))) { // 방콕 구역 자료엔 city가 없다 (기본 도시) // 263차: 방콕 은행 — 지도에 적힌 실제 은행 이름(시암상업 · 끄룽타이 · 정부저축 …)과 이름을 숨긴 체인 은행 모두 지어낸 이름으로
+    for (const b of z.buildings) for (const p of (b as B).pois ?? []) {
+      if (p.t !== 'bank') continue;
+      const [th, ko, en] = BKK_BANKS[(((b.i0 * 73856093) ^ (b.j0 * 19349663)) >>> 0) % BKK_BANKS.length];
+      p.n = th; p.nth = th; p.nko = ko; p.nen = en; delete p.b;
+    }
+    return;
+  }
   if (z.city !== 'seoul') return;
   for (const b of z.buildings) {
     // 간판이 없던 은행: 걸어서 닿는 앞면(+j 면 → +i 면)에 간판을 단다
@@ -169,7 +183,7 @@ export function nameSeoulBanks(z: { city?: string; buildings: Building[] }, walk
     }
   }
   for (const b of z.buildings) for (const p of (b as B).pois ?? []) {
-    if (p.t !== 'bank' || (p.n && !p.b)) continue;
+    if (p.t !== 'bank') continue; // 263차: 이름이 적힌 실제 은행도 (예전엔 체인 · 이름 없는 은행만 바꿔 '제주은행'이 그대로 보였다)
     const [ko, th, en] = SEOUL_BANKS[(((b.i0 * 73856093) ^ (b.j0 * 19349663)) >>> 0) % SEOUL_BANKS.length];
     p.n = ko; p.nko = ko; p.nth = th; p.nen = en; delete p.b;
   }
@@ -448,7 +462,7 @@ export function bankName(b: Building, l: Lang): string {
 const TH_BANKS: [RegExp, string][] = [[/krungthai|krung thai/i, 'ธนาคารกรุงไทย'], [/siam comm/i, 'ธนาคารไทยพาณิชย์'], [/government savings|\bgsb\b/i, 'ธนาคารออมสิน'], [/bangkok bank/i, 'ธนาคารกรุงเทพ'], [/kasikorn|k ?bank/i, 'ธนาคารกสิกรไทย'], [/krungsri|ayudhya/i, 'ธนาคารกรุงศรีอยุธยา'], [/\bttb\b|tmb|thanachart/i, 'ธนาคารทหารไทยธนชาต'], [/\buob\b/i, 'ธนาคารยูโอบี'], [/cimb/i, 'ธนาคารซีไอเอ็มบี ไทย'], [/kiatnakin/i, 'ธนาคารเกียรตินาคินภัทร'], [/\btisco\b/i, 'ธนาคารทิสโก้'], [/land and houses|lh bank/i, 'ธนาคารแลนด์ แอนด์ เฮ้าส์'], [/\bgh bank|housing bank/i, 'ธนาคารอาคารสงเคราะห์'], [/\bbaac\b|agricultur/i, 'ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร'], [/icbc/i, 'ธนาคารไอซีบีซี (ไทย)'], [/hsbc/i, 'ธนาคารเอชเอสบีซี'], [/citi/i, 'ธนาคารซิตี้แบงก์']];
 export function thaiBankSign(p: Poi): [string, string | undefined] {
   const n = p.n && !p.b ? p.n : '';
-  if (n && thai.test(n)) return [n, undefined];
+  if (n && thai.test(n)) return [n, p.nen && p.nen !== n ? p.nen : undefined]; // 263차: 지어낸 방콕 은행은 영어 이름을 아랫줄에 (태국 은행 간판처럼)
   const hit = n ? TH_BANKS.find(([re]) => re.test(n)) : undefined;
   if (hit) return [hit[1], n];
   return [p.t === 'bureau_de_change' ? 'รับแลกเงิน' : typeLabel(p.t, 'th'), n || undefined];

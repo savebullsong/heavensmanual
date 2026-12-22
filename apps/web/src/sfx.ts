@@ -863,20 +863,15 @@ export function cry(kind: Cry, fem: boolean, s: Spot, pitch = 1, demon = false) 
   const t = ctx!.currentTime + 0.01, o = out(s, kind === 'pain' ? 0.7 : kind === 'death' ? 0.82 : 0.66);
   const p = pitch * (demon ? 0.7 : 1) * (0.93 + Math.random() * 0.14), rough = demon ? 9 : 0;
   const F = (m: number, f: number) => (fem ? f : m) * p;
-  if (kind === 'pain') { // '윽' · '읏' · '으윽' — 막혔다 터지는 신음 (짧은 숨 들이켬 → 목소리). 0.1초짜리는 '톡' 소리로만 들려 길게
-    const dur = 0.22 + Math.random() * 0.14, two = Math.random() < 0.3;
-    noise(o, t, 0.06, 'bandpass', fem ? 1900 : 1300, fem ? 900 : 650, 1.2, 0.09, 0.01); // 흡
-    const v = Math.random() < 0.5 ? 'eo' : 'u';
-    if (two) vox(o, t + 0.04, 0.1, F(140, 285), [[0, 1.0], [1, 0.92]], v, fem, 0.4, rough + 1.5, 0.3, 0.03); // '으'
-    vox(o, t + (two ? 0.15 : 0.04), dur, F(155, 310), [[0, 1.22], [0.3, 1.08], [1, 0.78]], v, fem, 0.72, rough + 2, 0.26, 0.035);
-  } else if (kind === 'hurt') { // '아악!'
-    const dur = 0.32 + Math.random() * 0.18;
-    vox(o, t, dur, F(230, 470), [[0, 1.05], [0.2, 1.32], [0.6, 1.15], [1, 0.78]], 'a', fem, 0.62, rough + 3, 0.2, 0.04);
-  } else if (kind === 'death') { // 쓰러지며 길게 — 치솟았다 꺾여 내려앉고, 끝에 숨이 빠져나간다
-    const dur = 0.85 + Math.random() * 0.4;
-    vox(o, t, dur, F(255, 530), [[0, 1.0], [0.15, 1.3], [0.45, 1.15], [0.8, 0.82], [1, 0.6]], Math.random() < 0.6 ? 'a' : 'ae', fem, 0.66, rough + 4, 0.24, 0.05);
-    noise(o, t + dur * 0.85, 0.55, 'bandpass', fem ? 1400 : 1000, fem ? 700 : 500, 1.1, 0.12, 0.05);
-  } else { // panic — 여자는 '꺄악' 높게 찢어지고 · 남자는 '으아아' 외치며 내달린다
+  if (kind === 'pain') { // 263차: '읏' · '윽' — 아주 짧게 (0.1초 안팎 · 숨 들이켬 없이)
+    vox(o, t, 0.085 + Math.random() * 0.045, F(160, 320), [[0, 1.16], [1, 0.86]], Math.random() < 0.5 ? 'eo' : 'u', fem, 0.85, rough + 2, 0.2, 0.03);
+  } else if (kind === 'hurt') { // '악!' — 짧게 끊는다
+    vox(o, t, 0.13 + Math.random() * 0.05, F(235, 470), [[0, 1.12], [0.35, 1.28], [1, 0.82]], 'a', fem, 0.85, rough + 3, 0.16, 0.04);
+  } else if (kind === 'death') { // 쓰러지며 '으악' — 짧게 치솟았다 꺾이고, 끝에 숨이 한 번 빠진다
+    const dur = 0.26 + Math.random() * 0.08;
+    vox(o, t, dur, F(255, 520), [[0, 1.04], [0.25, 1.3], [1, 0.66]], Math.random() < 0.6 ? 'a' : 'ae', fem, 0.85, rough + 4, 0.2, 0.05);
+    noise(o, t + dur * 0.8, 0.18, 'bandpass', fem ? 1400 : 1000, fem ? 700 : 500, 1.1, 0.09, 0.02);
+  } else { // panic (263차부터 쓰지 않음 — 시험 창구에만 남긴다)
     const dur = 0.55 + Math.random() * 0.35;
     if (fem) vox(o, t, dur, 880 * p, [[0, 0.95], [0.18, 1.28], [0.55, 1.18], [1, 0.9]], 'ae', true, 0.5, 2, 0.15, 0.03);
     else vox(o, t, dur, 290 * p, [[0, 0.9], [0.25, 1.25], [0.7, 1.15], [1, 0.86]], Math.random() < 0.5 ? 'a' : 'eo', false, 0.55, 3, 0.17, 0.04);
