@@ -34,7 +34,8 @@ import { X236, BL_LIST_P, BL_LIST_ON_SEC, BL_LIST_STALE_MS, BL_LIST_EVERY_MS, BL
 import { X232 } from './i232.ts'; // 232차 가방 나누기
 import { X261 } from './i261.ts'; // 261차 일기장 한 줄 · 잠의 옅은 한 줄 · 나눈 묶음
 import { X262 } from './i262.ts';
-import { NL263, nlSpk, type NlLines } from './i263.ts'; // 262차 비명 · 우리 · 거래 · 반지
+import { NL263, nlSpk, type NlLines } from './i263.ts';
+import { X264 } from './i264.ts'; // 262차 비명 · 우리 · 거래 · 반지
 import { X233, type FaithKind } from './i233.ts'; // 233차 이름의 핏빛 · 봉사
 import { X234, BL_CARGO_MUL, BL_RECV_SHOP, BL_SHOP_BETRAY, BL_SCARE_P, BL_SCARE_PAY, BL_WARN_PAY, BL_BUY_COST, BL_OWN_COST, BL_ALLY_P, BL_ALLY_GAP_MIN, type JusCity } from './i234.ts'; // 234차 속죄 · 정의 · 장부회의 선택
 import { BL_HIT_P, BL_HIT_MUL, BL_COURIER_AMB, BL_RANK_MUL } from './ledger231.ts'; // 235차 표적 등급 · 운반 매복 · 계급 배수
@@ -22856,7 +22857,7 @@ function remitView(box: HTMLElement, redraw: () => void) {
     <div class="rm-sum"></div><p class="tx-none rm-cap"></p><button class="primary b-go rm-go"></button><div class="rm-pend"></div><p class="tx-none">${escHtml(R.note)}</p>`;
   const chip = (wrap: Element, label: string, on: boolean, fn: () => void, dis = false) => { const b = document.createElement('button'); b.textContent = label; b.classList.toggle('on', on); b.disabled = dis; b.onclick = fn; wrap.appendChild(b); };
   const fw = box.querySelector('.rm-from')!, tw = box.querySelector('.rm-to')!, sw = box.querySelector('.rm-speed')!;
-  for (const c of BANK_ORDER) if (has(c) || c === here) chip(fw, `${X.bankName[c]} ${cashText(acctBal(c), c)} · ${c === here ? R.here : R.web}`, c === from, () => { rmPick.from = c; rmPick.amt = ''; redraw(); });
+  for (const c of BANK_ORDER) if (has(c) || c === here) chip(fw, `${X.bankName[c]} ${cashText(acctBal(c), c)} · ${c === here ? (ownBank(c) ? R.here : X264[lang()].otherCounter) : R.web}`, c === from, () => { rmPick.from = c; rmPick.amt = ''; redraw(); });
   for (const c of BANK_ORDER) if (c !== from) chip(tw, X.bankName[c], c === to, () => { rmPick.to = c; redraw(); });
   chip(sw, R.norm, !rmPick.fast, () => { rmPick.fast = false; redraw(); });
   chip(sw, R.fast, rmPick.fast, () => { rmPick.fast = true; redraw(); });
@@ -22949,7 +22950,11 @@ function bankMigText() {
   const body = (pick(X190[lang()].migSms[to]) + X190[lang()].migTail[to]).replace('{from}', X.bankName[n.from]).replace('{bal}', cashText(n.bal, to)).replace('{r}', String(bankRates()[ccOf(to)])); // 기준금리 (외국인 절반은 은행 창에서 따로 알린다)
   smsIn(X.bankName[to], body);
 }
+/** 264차: 지금 서 있는 은행 창구의 이름 — 내 통장 은행(X156b.bankName)과 같을 때만 송금 탭에 '이 창구' */
+let bankHere = '';
+const ownBank = (c: BankCity) => !!bankHere && (['ko', 'th', 'en'] as Lang[]).some((l) => X156b[l].bankName[c] === bankHere);
 function openBank(name: string) {
+  bankHere = name;
   if (trait() === 'devil') { toast(TRAIT_TX[lang()].devilBank, 'evil'); return; } // 122차 인간의 탈을 쓴 악마: 은행을 쓸 수 없다
   if (realm() === 'heaven') { void heavenBank(name); return; } // 35차: 천국 은행은 꺼내 가기만 한다 (얼마든지)
   const L = t();
