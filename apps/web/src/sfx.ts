@@ -667,6 +667,26 @@ export function hellDrone(dur = 8) {
   swell(o, t + 0.5, dur - 0.5, 'sine', 58.3, 0.08, 2.5);
   noise(o, t, dur, 'lowpass', 180, 90, 0.7, 0.18, 2.0);
 }
+/** 294차 흑월채 옥상: 머리 위를 스치듯 지나가는 비행기 — 멀리서 차오르는 굉음 · 머리 위에서 가장 크고 낮게 가라앉는 음(도플러) · 왼쪽에서 오른쪽으로 쓸고 간다 */
+export function jetRoar(dur = 6.5) {
+  if (!ready()) return;
+  const t = ctx!.currentTime, g = ctx!.createGain(), p = ctx!.createStereoPanner();
+  g.gain.value = 0.95; p.pan.setValueAtTime(-0.85, t); p.pan.linearRampToValueAtTime(0.85, t + dur);
+  g.connect(p).connect(master!);
+  const peak = dur * 0.42;
+  /** 잡음 버퍼는 1초뿐 — 길게 이어지게 되풀이 · 차올랐다(peak) 잦아든다 */
+  const roar = (type: BiquadFilterType, f0: number, fm: number, f1: number, q: number, top: number, len: number) => {
+    const src = ctx!.createBufferSource(); src.buffer = noiseBuf; src.loop = true; src.playbackRate.value = 0.85 + Math.random() * 0.1;
+    const f = ctx!.createBiquadFilter(); f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(fm, t + peak); f.frequency.exponentialRampToValueAtTime(f1, t + len);
+    const a = ctx!.createGain(); a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(top, t + peak); a.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    src.connect(f).connect(a).connect(g); src.start(t); src.stop(t + len + 0.05);
+  };
+  roar('lowpass', 260, 620, 140, 0.8, 0.6, dur); // 몸통을 울리는 낮은 굉음
+  roar('bandpass', 1400, 2800, 600, 0.7, 0.13, dur * 0.92); // 엔진의 쇳소리 섞인 바람 (다가오며 높아졌다 지나가며 낮아진다)
+  swell(g, t, dur, 'sawtooth', 48, 0.05, peak);
+  tone(g, t + peak - 0.6, 2.4, 'sawtooth', 132, 84, 0.035); // 머리 위를 지나며 뚝 떨어지는 음
+}
 /** 43차: 뱃속에서 듣는 심장 소리 — 낮고 둔한 두 번 (쿵-쿵) */
 export function heartbeat() {
   if (!ready()) return;

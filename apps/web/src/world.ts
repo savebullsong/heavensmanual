@@ -70,6 +70,7 @@ import { X281 } from './i281.ts';
 import { X285 } from './i285.ts';
 import { GHOSTS, X277 } from './inst277.ts';
 import { XP as XPIT, PIT_FOES, isPit, pitFans, type PitFoeKey, type PitFoeDef, type PitMob } from './pit288.ts'; // 288차 방콕 얼음 밑 링
+import { XW, WALLED_FOES, WALLED_PLANE_GAP, WALLED_PLANE_S, WALLED_DEAF_NOTICE, isWalled, walledGuests, type WalledFoeKey, type WalledFoeDef, type WalledMob } from './walled294.ts'; // 294차 홍콩 흑월채
 import { XY, YACHT_FOES, isYacht, yachtGuests, yachtReinfAt, type YachtFoeKey, type YachtFoeDef, type YachtMob } from './yacht292.ts'; // 292차 두바이 사라브 호
 import { XMI, MI_FOES, MI_NOTICE, MI_ALERT, miKindOf, type MiFoeKey } from './mafinst.ts'; // 287차 장부회 인스턴스 // 277차 명월빌딩의 원혼 // 231차 검은 장부회
 import { XBL2, BL_AB_RIVALS, BL_AB_HELPERS } from './ledger232.ts'; // 232차 해외 배송
@@ -851,6 +852,8 @@ interface Walker {
   pitKey?: PitFoeKey; kicks?: boolean; hardRate?: number;
   /** 292차 사라브 호의 선원 · 경호원 (제 말만) */
   yKey?: YachtFoeKey;
+  /** 294차 흑월채의 조직원 (제 말만) */
+  wlKey?: WalledFoeKey;
   /** 293차 테메나크 임무: 무리(종류 — 제 말) · 의뢰인 · 실종자(몇째 사람) · 두목 */
   tmSq?: 'patrol' | 'robber' | 'amb' | 'held'; tmClient?: boolean; tmLost?: number; tmLead?: boolean; tmCallT?: number;
   /** 275차: 장부회 일감의 표적이 범죄자다 (다른 조직의 수금책 · 장부를 빼돌린 운전기사 · 판돈을 들고 튄 브로커) — 쓰러뜨려도 · 그 돈을 주워도 악업 없음 */
@@ -9123,6 +9126,7 @@ export class WorldScene {
       return;
     }
     if (w.yKey) { const X = XY[lang()], pool = hitter ? X.bark[w.yKey] : X.hurt; this.bubble(w, pool[Math.floor(Math.random() * pool.length)]); return; } // 292차 사라브 호: 제 말만
+    if (w.wlKey) { const X = XW[lang()], pool = hitter ? X.bark[w.wlKey] : X.hurt; this.bubble(w, pool[Math.floor(Math.random() * pool.length)]); return; } // 294차 흑월채: 제 말만
     if (w.pitKey) { const X = XPIT[lang()], pool = hitter ? X.bark[w.pitKey] : X.hurt; this.bubble(w, pool[Math.floor(Math.random() * pool.length)]); return; } // 288차 얼음 밑 링: 제 말만 (마피아 · 불량배 말을 하던 것)
     const L = t() as unknown as Record<string, string[] | Record<string, string[]>>;
     const crook = w.kind === 'thug';
@@ -10379,7 +10383,7 @@ export class WorldScene {
     this.roomBox = null;
     // 밤이면 창밖이 어둡고 실내등이 따뜻하다 (들어갈 때의 방콕 시각)
     const { h: hh, m: mm } = bangkokClock();
-    const nightIn = this.realm === 'hell' || info.kind === 'ghost' || (info.kind === 'pit' && (info.inst?.floor ?? 0) > 0) || info.kind === 'yacht' || (this.realm !== 'heaven' && nightFactor(hh, mm) > 0.5); // 277차 명월빌딩은 늘 그 밤
+    const nightIn = this.realm === 'hell' || info.kind === 'ghost' || (info.kind === 'pit' && (info.inst?.floor ?? 0) > 0) || info.kind === 'yacht' || (info.kind === 'walled' && (info.inst?.floor ?? 0) === 0) || (this.realm !== 'heaven' && nightFactor(hh, mm) > 0.5); // 277차 명월빌딩은 늘 그 밤
     // 32차: 경계의 해변은 긴 해변이라 거리처럼 덩어리로 끝없이 그린다 (stream)
     if (info.kind !== 'shore') {
       const room = drawRoom(this.zone, nightIn);
@@ -10763,6 +10767,7 @@ export class WorldScene {
     if (miKindOf(I.id)) { this.miSpawn(I); return; }
     if (isPit(I.id)) { this.pitSpawn(I); return; } // 288차 얼음 밑 링
     if (isYacht(I.id)) { this.yachtSpawn(I); return; } // 292차 사라브 호
+    if (isWalled(I.id)) { this.walledSpawn(I); return; } // 294차 흑월채
     for (const m of I.mobs) {
       const def = GHOSTS[m.key]; if (!def) continue;
       const spot = walkable(this.zone, m.i, m.j) ? [m.i, m.j] as [number, number] : this.nearestWalkable(m.i, m.j);
@@ -10806,7 +10811,8 @@ export class WorldScene {
     const p = this.player; if (!p || this.dead) return;
     const go = (o: Walker) => { o.target = p; o.firstBy = o; o.wait = 0.15 + Math.random() * 0.5; o.repathT = 0; o.path = []; };
     go(w);
-    if (shout && !w.bubble && this.time - this.miShoutAt > 2.5) { this.miShoutAt = this.time; const a = w.yKey ? XY[lang()].spot : w.pitKey ? XPIT[lang()].spot : this.miTmRaid() ? X294[lang()].spot : XMI[lang()].spot; this.bubble(w, a[Math.floor(Math.random() * a.length)], true); } // 말풍선이 한꺼번에 겹치지 않게
+    if (shout && !w.bubble && this.time - this.miShoutAt > 2.5) { this.miShoutAt = this.time; const a = w.yKey ? XY[lang()].spot : w.wlKey ? XW[lang()].spot : w.pitKey ? XPIT[lang()].spot : this.miTmRaid() ? X294[lang()].spot : XMI[lang()].spot; this.bubble(w, a[Math.floor(Math.random() * a.length)], true); } // 말풍선이 한꺼번에 겹치지 않게
+    if (this.wDeafT > 0) return; // 294차 흑월채 옥상: 비행기가 지나가는 동안은 곁의 놈도 듣지 못한다
     for (const o of this.blWs) if (o !== w && o.bl === 'minst' && o.down <= 0 && !o.target && Math.hypot(o.x - w.x, o.y - w.y) <= MI_ALERT) go(o);
   }
   // ───── 288차 방콕 얼음 밑 링 (지하 격투장) ─────
@@ -10967,7 +10973,7 @@ export class WorldScene {
   private yCowerAll(on: boolean) {
     if (this.yCower === on) return;
     this.yCower = on;
-    const X = XY[lang()];
+    const X = this.guestTx();
     this.yGuestWs.filter((g) => !g.sprite.destroyed).forEach((g, k) => {
       if (on) { g.still = 'doze'; g.dozeF = 0; this.poseDress(g, g.look, [], 'doze'); g.bubble?.destroy(); g.bubble = undefined; if (k % 2 === 0) setTimeout(() => { if (!g.sprite.destroyed && !g.bubble) this.bubble(g, X.guestCower[Math.floor(Math.random() * X.guestCower.length)]); }, 200 + k * 260); }
       else { g.still = undefined; g.dozeF = undefined; this.dress(g, g.look, null, []); }
@@ -10976,14 +10982,119 @@ export class WorldScene {
   /** 손님: 싸움이 붙으면(선원이 나를 쫓으면) 웅크리고, 4초 넘게 잠잠하면 일어나 다시 판을 본다 · 가끔 혼잣말 */
   private yachtGuestTick(dt: number) {
     if (!this.yGuestWs.length) return;
-    const fight = this.blWs.some((w) => w.yKey && w.down <= 0 && !!w.target && !w.sprite.destroyed);
+    const fight = this.blWs.some((w) => (w.yKey || w.wlKey) && w.down <= 0 && !!w.target && !w.sprite.destroyed);
     if (fight) { this.yCowerT = 4; this.yCowerAll(true); }
     else if (this.yCower && (this.yCowerT -= dt) <= 0 && !this.hooks.yachtAlarmOn?.()) this.yCowerAll(false);
     if ((this.yGuestT -= dt) > 0) return;
     this.yGuestT = 8 + Math.random() * 8;
     if (this.yCower) return;
-    const X = XY[lang()], gs = this.yGuestWs.filter((g) => !g.sprite.destroyed && !g.bubble);
+    const X = this.guestTx(), gs = this.yGuestWs.filter((g) => !g.sprite.destroyed && !g.bubble);
     const g = gs[Math.floor(Math.random() * gs.length)]; if (g) this.bubble(g, X.guestTalk[Math.floor(Math.random() * X.guestTalk.length)]);
+  }
+  // ───── 294차 홍콩 흑월채 (검은 달 성채 골목) ─────
+  /** 손님 · 주민의 말 (사라브 호 · 흑월채 — 같은 몸짓, 제 말) */
+  private guestTx() { return isWalled(this.zone.interior?.inst?.id) ? XW[lang()] : XY[lang()]; }
+  /** 층의 조직원과 주민을 세운다 (주민은 제 자리에서 일하다 싸움이 붙으면 웅크린다) */
+  private walledSpawn(I: NonNullable<NonNullable<Zone['interior']>['inst']>) {
+    this.yGuestWs = []; this.yCower = false; this.yGuestT = 3 + Math.random() * 4; this.yCowerT = 0;
+    this.wDeafT = 0; this.wPlaneT = I.floor === 2 ? 9 + Math.random() * 5 : 0; this.wPlaneP = -1;
+    { const g = this.wPlaneG; if (g && !g.destroyed) { const m = g.mask as Graphics | null; g.mask = null; m?.destroy(); g.destroy(); } this.wPlaneG = null; } // 층마다 새 바닥 크기로
+    for (const m of I.mobs) this.walledFoe(m as WalledMob);
+    const X = XW[lang()], p = this.player;
+    walledGuests(I.floor).forEach(([gi, gj], k) => {
+      if (!walkable(this.zone, gi, gj)) return;
+      const look = this.npcLook('passer');
+      // 성채 사람들: 낡은 런닝 · 꽃무늬 셔츠 · 기름 밴 앞치마 · 헐렁한 반바지 (거리 행인보다 바랜 색)
+      if (look.cols) { look.cols[3] = ['#d8d2c2', '#8a6a5a', '#5a6a7a', '#c8b48a', '#7a8a6a', '#e0dccf'][(gi * 3 + gj + k) % 6]; look.cols[4] = ['#3a3a3e', '#5a5048', '#2a3040', '#6a6458'][(gi + k) % 4]; }
+      const gw = this.makeWalker(look, gi, gj, 'soul');
+      gw.dir = p ? dirFromTile(p.x - gi, p.y - gj, 'sw') : 'sw'; gw.wait = 1e9; gw.speed = 0; gw.maxHp = gw.hp = 99999;
+      gw.mut = 'yguest'; gw.title = X.guestName; gw.home = [gi, gj];
+      this.walkers.push(gw); this.yGuestWs.push(gw);
+    });
+    this.instBarkT = 3 + Math.random() * 3;
+  }
+  private walledFoe(m: WalledMob): Walker | null {
+    const key = m.key, def = WALLED_FOES[key]; if (!def) return null;
+    const spot = walkable(this.zone, m.i, m.j) ? [m.i, m.j] as [number, number] : this.nearestWalkable(m.i, m.j);
+    if (!spot) return null;
+    const X = XW[lang()], p = this.player;
+    this.prioDress = true;
+    const w = this.makeWalker(this.walledLook(def, key, m.i * 7 + m.j * 13 + key.length), spot[0], spot[1], 'thug', def.wp);
+    this.prioDress = false;
+    w.gang = key === 'gunman' || key === 'bruiser' ? 'guard' as Walker['gang'] : 'mafia'; // 'wuxia'로 두면 거리 무협배의 초식 외침(우산검법 …)을 따라 했다
+    w.maxHp = w.hp = def.hp; w.speed = def.speed; if (def.size) w.size = def.size;
+    w.hardDmg = def.dmg; w.hardRate = def.rate;
+    this.instPow(w, this.zone.interior?.inst?.floor ?? 0, 1); // 291차: 위층일수록 (채주는 그대로)
+    w.bl = 'minst'; w.instId = m.id; w.wlKey = key; w.title = X.title[key];
+    w.home = [spot[0], spot[1]]; w.wait = 1e9; w.target = null; w.path = [];
+    w.dir = p ? dirFromTile(p.x - w.x, p.y - w.y, 'sw') : 'sw';
+    this.walkers.push(w); this.blWs.push(w);
+    return w;
+  }
+  /** 옷: 망꾼 흰 런닝 · 심부름꾼 꽃무늬 셔츠 · 칼잡이 피 묻은 흰 앞치마 · 해결사 · 총잡이 검은 셔츠 · 홍곤 · 쌍칼 검은 중산복 · 채주 붉은 비단 저고리 */
+  private walledLook(def: WalledFoeDef, key: WalledFoeKey, seed: number): Look {
+    const sk = seed % 3, skin = ['#e0b48a', '#c99a6e', '#a87a52'][sk];
+    const suit = (jacket: string, pants: string, shirt: string, tie: string, gold = '#c9a23e'): Look => { const b = MAFIA_LOOKS[seed % 3]; return { ...b, skin: sk, cols: { ...b.cols, 3: jacket, 4: pants, 10: shirt, 12: tie, 14: gold } }; };
+    if (def.look === 'chaiju') return { ...suit('#8a1a1e', '#141214', '#1a1416', '#d9b44a', '#e2c45a'), build: 2 }; // 붉은 비단 저고리 · 금 단추
+    if (def.look === 'suit') return key === 'redpole' ? suit('#1a1a1c', '#141414', '#8a1a1e', '#141414') : suit('#16161a', '#121214', '#1a1a1e', '#2a2a2e', '#8a8a90'); // 중산복 (홍곤은 붉은 속셔츠)
+    const base = { sex: 'm' as const, build: (seed % 2 + 1) as 1 | 2, skin: sk, hair: [0, 1, 5][seed % 3], hairColor: 0, top: 0, bottom: 0, outfit: 'casual' as const };
+    const C = (top: string, bottom: string, shoes = '#1c1c1c') => ({ ...base, cols: { 1: skin, 10: skin, 2: '#141210', 3: top, 9: top, 4: bottom, 5: shoes } }) as Look;
+    if (def.look === 'tee') return C('#ecebe4', '#2a2e3a', '#3a3a3a'); // 흰 런닝 · 검푸른 반바지 · 슬리퍼
+    if (def.look === 'aloha') return C(['#c8402a', '#2a6a8a', '#d89a2a'][seed % 3], '#3a3630', '#2a2a2a'); // 꽃무늬 셔츠
+    if (def.look === 'apron') return C('#e8e4da', '#2a2a2e', '#1a1a1a'); // 정육 앞치마
+    return C('#141416', '#1c1c20', '#0e0e10'); // 검은 셔츠 · 검은 바지
+  }
+  /** 옥상의 비행기: 다음 비행기까지 · 굉음이 귀를 막는 남은 시간 · 그림자의 진행(0..1, 없으면 -1) · 그림판 · 길잡이를 보였는가 */
+  private wPlaneT = 0;
+  private wDeafT = 0;
+  private wPlaneP = -1;
+  private wPlaneG: Graphics | null = null;
+  /** 길잡이 한 줄은 한 번 접속에 한 번 (층을 오가며 방이 새로 서도) */
+  private static wPlaneHinted = false;
+  walledDeafLeft() { return Math.max(0, Math.round(this.wDeafT * 10) / 10); }
+  private walledPlaneTick(dt: number, floor: number) {
+    if (this.wDeafT > 0) this.wDeafT = Math.max(0, this.wDeafT - dt);
+    if (this.wPlaneP >= 0) this.walledPlaneDraw(dt);
+    if (floor !== 2) return;
+    if ((this.wPlaneT -= dt) <= 0) this.walledPlane();
+  }
+  /** 비행기가 지나간다 — 굉음 · 땅을 쓸고 가는 커다란 그림자 · 몇 초 동안 놈들의 귀가 먹는다 */
+  walledPlane() {
+    const I = this.zone.interior?.inst; if (!I || !isWalled(I.id) || I.floor !== 2 || this.dead) return;
+    const X = XW[lang()];
+    this.wPlaneT = WALLED_PLANE_GAP[0] + Math.random() * (WALLED_PLANE_GAP[1] - WALLED_PLANE_GAP[0]) + WALLED_PLANE_S;
+    this.wDeafT = WALLED_PLANE_S; this.wPlaneP = 0; this.wPlaneDir = Math.random() < 0.5 ? 1 : -1;
+    sfx.jetRoar(WALLED_PLANE_S + 1.8);
+    this.shakeT = Math.max(this.shakeT, 1.6); this.shakeA = Math.max(this.shakeA, 2.5);
+    this.thought(X.plane[Math.floor(Math.random() * X.plane.length)], 'rest');
+    if (!WorldScene.wPlaneHinted) { WorldScene.wPlaneHinted = true; setTimeout(() => this.hooks.notice(X.planeHint), 1400); }
+  }
+  private wPlaneDir = 1;
+  /** 그림자: 성채 지붕을 대각선으로 가로지른다 (굉음이 가장 클 때 한가운데) — 동체 · 뒤로 젖힌 날개 · 꼬리 날개, 가장자리는 두 겹으로 흐리게 */
+  private walledPlaneDraw(dt: number) {
+    let g = this.wPlaneG;
+    if (!g || g.destroyed) { g = this.wPlaneG = new Graphics(); g.zIndex = 1e6 - 4; }
+    if (g.parent !== this.objects) {
+      this.objects.addChild(g);
+      // 그림자는 지붕 바닥에만 (방 밖 어둠 · 하늘 그림에는 지지 않는다)
+      const Wz = this.zone.W, Hz = this.zone.H, m = new Graphics(), q = [iso(1, 1), iso(Wz - 1, 1), iso(Wz - 1, Hz - 1), iso(1, Hz - 1)];
+      m.poly(q.flat()).fill(0xffffff); this.objects.addChild(m); g.mask = m;
+    }
+    this.wPlaneP += dt / (WALLED_PLANE_S + 0.6);
+    g.clear();
+    if (this.wPlaneP >= 1 || !isWalled(this.zone.interior?.inst?.id)) { this.wPlaneP = -1; return; }
+    const W = this.zone.W, H = this.zone.H, t = this.wPlaneP, d = this.wPlaneDir;
+    // 길: 왼쪽 위 밖 → 오른쪽 아래 밖 (또는 반대) · 조금 비스듬히
+    const x0 = d > 0 ? -10 : W + 10, y0 = d > 0 ? H * 0.15 : H * 0.85, x1 = d > 0 ? W + 10 : -10, y1 = d > 0 ? H * 0.85 : H * 0.15;
+    const cx = x0 + (x1 - x0) * t, cy = y0 + (y1 - y0) * t, L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, vx = -uy, vy = ux;
+    const half: [number, number][] = [[5, 0], [4.2, 0.45], [2.4, 0.62], [0.9, 0.62], [-1.4, 4.6], [-2.4, 4.6], [-1.3, 0.62], [-3.6, 0.5], [-4.8, 1.9], [-5.4, 1.9], [-5.1, 0.25], [-5.4, 0]];
+    const shape = [...half, ...half.slice(0, -1).reverse().map(([u, v]) => [u, -v] as [number, number]).slice(1)];
+    const fade = Math.min(1, t / 0.15, (1 - t) / 0.15);
+    for (const [k, al] of [[1.08, 0.12], [1, 0.22]] as const) {
+      const pts: number[] = [];
+      for (const [u, v] of shape) { const [sx, sy] = iso(cx + (ux * u + vx * v) * k * 1.3, cy + (uy * u + vy * v) * k * 1.3); pts.push(sx, sy); }
+      g.poly(pts).fill({ color: 0x060a14, alpha: al * fade });
+    }
   }
   // ───── 293차 테메나크 임무: 순찰의 무리 · 매장 강도 · 요인 습격조 · 실종자를 붙잡은 놈들 · 의뢰인 · 실종자 ─────
   private tmWs: Walker[] = [];
@@ -11120,12 +11231,13 @@ export class WorldScene {
     const I = this.zone.interior?.inst, p = this.player;
     if (!I || !p || this.dead) return;
     if (isPit(I.id)) this.pitFanTick(dt); // 288차 링 층의 관중
-    if (isYacht(I.id)) this.yachtGuestTick(dt); // 292차 사라브 호의 손님
+    if (isYacht(I.id) || isWalled(I.id)) this.yachtGuestTick(dt); // 292차 사라브 호의 손님 · 294차 흑월채의 주민
+    if (isWalled(I.id)) this.walledPlaneTick(dt, I.floor); // 294차 흑월채 옥상의 비행기
     if ((this.instBarkT -= dt) <= 0) {
       this.instBarkT = 6 + Math.random() * 7;
       const near = this.walkers.filter((w) => w.instId && w.down <= 0 && !w.bubble && Math.hypot(w.x - p.x, w.y - p.y) < 9);
       const w = near[Math.floor(Math.random() * near.length)];
-      const lines = w?.yKey ? XY[lang()].bark[w.yKey] : w?.pitKey ? XPIT[lang()].bark[w.pitKey] : w?.miKey ? (this.miTmRaid() ? X294[lang()].bark[w.miKey] : undefined) ?? XMI[lang()].bark[w.miKey] : w?.mdef ? X277[lang()].bark[w.mdef.key as keyof typeof GHOSTS] : undefined; // 287차 장부회 인스턴스의 적도
+      const lines = w?.yKey ? XY[lang()].bark[w.yKey] : w?.wlKey ? XW[lang()].bark[w.wlKey] : w?.pitKey ? XPIT[lang()].bark[w.pitKey] : w?.miKey ? (this.miTmRaid() ? X294[lang()].bark[w.miKey] : undefined) ?? XMI[lang()].bark[w.miKey] : w?.mdef ? X277[lang()].bark[w.mdef.key as keyof typeof GHOSTS] : undefined; // 287차 장부회 인스턴스의 적도
       if (w && lines?.length) this.bubble(w, lines[Math.floor(Math.random() * lines.length)]);
     }
     const vt = I.vault; // 287차 사채 금고 앞
@@ -12969,7 +13081,7 @@ export class WorldScene {
       if (w.bl === 'minst') { // 287차 장부회 인스턴스의 적: 쓰러지면 층 장부에 · 서 있으면 나를 보거나 맞을 때 덤빈다
         if (w.down > 0) { if (!w.blDone) { w.blDone = true; if (w.instId) this.hooks.instKill?.(w.instId); } continue; }
         const p = this.player;
-        if (!w.target && p && !this.dead && !this.invisible && (w.hp < w.maxHp || Math.hypot(p.x - w.x, p.y - w.y) <= MI_NOTICE)) this.miAggro(w, w.hp >= w.maxHp);
+        if (!w.target && p && !this.dead && !this.invisible && (w.hp < w.maxHp || Math.hypot(p.x - w.x, p.y - w.y) <= (this.wDeafT > 0 ? WALLED_DEAF_NOTICE : MI_NOTICE))) this.miAggro(w, w.hp >= w.maxHp);
         continue;
       }
       if (w.bl === 'jus' && w.down > 0 && !w.blDone) { w.blDone = true; this.jusDownAt = this.time; } // 235차: 쓰러졌다 — 몇 분 뒤 다른 자리에
@@ -22046,7 +22158,7 @@ export class WorldScene {
     if (w.kind === 'luka' || w.kind === 'tempo' || w.kind === 'firefly') { w.path = []; w.wait = Math.max(w.wait, 6); w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const L6 = t(); if (pd.kind === 'look') this.hooks.say(w.kind === 'luka' ? L6.lukaName : w.kind === 'tempo' ? L6.tempoName : L6.fireflyName, w.kind === 'luka' ? L6.lukaLook : w.kind === 'tempo' ? L6.tempoLook : L6.fireflyLook); else if (w.kind === 'luka') this.hooks.luka(); else if (w.kind === 'tempo') this.hooks.tempo(); else this.hooks.firefly(); return; } // 60차
     if (w.kind === 'reflection' && !w.target) { w.path = []; if (pd.kind === 'look') this.hooks.say(L.reflName, L.reflLook); else this.hooks.reflection(); return; }
     if (w.mut === 'tmlost') { const held = this.tmWs.find((x) => x.tmSq === 'held' && x.down <= 0 && !x.sprite.destroyed); if (held) { const H = X293[lang()].heldBark; if (!held.bubble) this.bubble(held, H[Math.floor(Math.random() * H.length)]); held.target = this.player; held.firstBy = held; } else this.hooks.tmLostTalk?.(); return; } // 293차 실종자 (붙잡은 놈들이 서 있으면 그놈들이 먼저)
-    if (w.mut === 'yguest') { const X = XY[lang()]; w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (pd.kind === 'look') this.hooks.say(X.guestName, X.guestLook[Math.floor(Math.random() * X.guestLook.length)]); else if (!w.bubble) this.bubble(w, (w.still === 'doze' ? X.guestCower : X.guestTalk)[Math.floor(Math.random() * (w.still === 'doze' ? X.guestCower : X.guestTalk).length)]); return; } // 292차 사라브 호의 손님
+    if (w.mut === 'yguest') { const X = this.guestTx(); w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (pd.kind === 'look') this.hooks.say(X.guestName, X.guestLook[Math.floor(Math.random() * X.guestLook.length)]); else if (!w.bubble) this.bubble(w, (w.still === 'doze' ? X.guestCower : X.guestTalk)[Math.floor(Math.random() * (w.still === 'doze' ? X.guestCower : X.guestTalk).length)]); return; } // 292차 사라브 호의 손님
     if (w.mut === 'pitfan') { const X = XPIT[lang()]; if (pd.kind === 'look') this.hooks.say(X.fanName, X.fanLook[Math.floor(Math.random() * X.fanLook.length)]); else if (!w.bubble) this.bubble(w, X.fanTalk[Math.floor(Math.random() * X.fanTalk.length)]); return; } // 288차 얼음 밑 링의 관중
     if (w.bankGuard) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const ls = Math.random() < 0.65 ? t().bankGuardTips : t().bankGuardLines; this.hooks.say(L.bankGuard, pd.kind === 'look' ? L.bankGuardLook : ls[Math.floor(Math.random() * ls.length)]); return; } // 49차 은행 경비원 · 52차 이용 팁
     if (w.kind === 'gkwalk') { w.path = []; w.wait = 12; w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (pd.kind === 'look') this.hooks.say(L.gkName, L.gkWalkLook); else this.hooks.goatKingWalk(); return; } // 48차: 층을 거니는 염소대왕
@@ -27112,7 +27224,7 @@ export class WorldScene {
     if (this.realm === 'ghost' && w.kind === 'thug') { w.stalk = 0; }
     // 불량배: 눈에 띄면 시비를 걸며 다가오고, 코앞에서 돈을 요구하며 덤빈다 (밤에는 더 멀리서 알아본다)
     else if (w.kind === 'thug' && w.gang === 'pickpocket' && !w.target && !this.dead && w.down <= 0) { this.thinkPickpocket(w, dt); return; }
-    else if (w.kind === 'thug' && !w.target && !this.dead && w.down <= 0) {
+    else if (w.kind === 'thug' && !w.target && !this.dead && w.down <= 0 && w.bl !== 'minst') { // 294차: 인스턴스의 적은 제 자리에서 제 눈(MI_NOTICE)으로만 — 거리 불량배처럼 다가와 시비(남의 말)를 걸지 않는다
       const L = t();
       const pick = (a: string[]) => a[Math.floor(Math.random() * a.length)];
       const d = Math.hypot(p.x - w.x, p.y - w.y);
