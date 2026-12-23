@@ -161,6 +161,7 @@ import { X172, HOSTEL_FEE } from './i172.ts';
 import { X175 } from './i175.ts';
 import { X174, dustTierOf, DUST_LOSS_P, DUST_LOSS_PT, HAP_RESTORE, DUST_LOSS_CAP, type MercStance } from './i174.ts';
 import { X289 } from './i289.ts'; // 289차 가방의 외골격 · 30일권 · 중복 구매 알림
+import { X291 } from './i291.ts'; // 291차 육격 개편
 import { t173, fMe, fBuy, fUse, fFound, fCache, fMock, onFeather, fgIcon, daysLeft, nameOk, isMerc, isCid, kindOf, fExtend, fExoExtend, fRename, fDiscard, fPeek, FGOODS, F_PRICE, fTrade, fTradeDone, MERC_SHARE, type FGood, type MercKind, type FState, type FMerc } from './feather173.ts'; // 173차 우주새 깃털 · 181차 계약 번호
 import { X183 } from './i183.ts';
 import { X184 } from './i184.ts';
@@ -187,7 +188,7 @@ import { bgmMode, setBgmMode, setIndoor, bgmVolume, setBgmVolume, type BgmMode }
 import * as bgm from './bgm.ts';
 import { startHymn, stopHymn } from './hymn.ts';
 import { glog, wearTick, glogPending, glogFlush, wearFlush } from './gearlog272.ts';
-import { healRoll, CRIT_MULTIPLIER, karmaDropChance, enhDmgMul, enhOddsFor, hellEntryShare, rebirthShare, faithDropMul, hellSaveChance, HELL_SAVE_COOLDOWN_MIN, critChance, agiDodge, statDamage, applyDeed, karmaPoints, fmtKarma, armorClass, addSoulExp, judge, evilRatio, HELL_START, prayerAnswerChance, restRegenPerMinute, isDanger, DEED_TABLE, newStats, soulExpToNext, maxHp as maxHpFor, enhOdds, fmtOdds, resurrectionChance, RESURRECTION_COOLDOWN_H, POINTS_PER_RANK, STAT_KEYS, STAT_MAX, ROUND_DMG, GUN_RESALE, levelDef, soulDR, addBodyExp, bodyNeed, bodyNeedOld, BODY_LV_MAX, soulExpToNextOld, partyXpMul, BODY_HP, BODY_HIT, BODY_DEF, BODY_CARRY, BODY_LABOR, stainTier, atoneApply, RED_NAME, DONATE_UNIT_BKK, ATONE_UNIT, HELP_EVERY, DEVOTE_PCT, DEVOTE_MIN, type DeedKey, type StatKey, type Stats } from '../../../packages/shared/src/rules.ts';
+import { healRoll, CRIT_MULTIPLIER, karmaDropChance, enhDmgMul, enhOddsFor, hellEntryShare, rebirthShare, faithDropMul, hellSaveChance, HELL_SAVE_COOLDOWN_MIN, critChance, agiDodge, statDamage, applyDeed, karmaPoints, fmtKarma, armorClass, addSoulExp, judge, evilRatio, HELL_START, prayerAnswerChance, restRegenPerMinute, isDanger, DEED_TABLE, newStats, soulExpToNext, maxHp as maxHpFor, enhOdds, fmtOdds, resurrectionChance, RESURRECTION_COOLDOWN_H, POINTS_PER_RANK, STAT_KEYS, STAT_MAX, ROUND_DMG, GUN_RESALE, levelDef, soulDR, addBodyExp, bodyNeed, bodyNeedOld, BODY_LV_MAX, bodyPoints, jobFoeMul, soulExpToNextOld, partyXpMul, BODY_HP, BODY_HIT, BODY_DEF, BODY_CARRY, BODY_LABOR, stainTier, atoneApply, RED_NAME, DONATE_UNIT_BKK, ATONE_UNIT, HELP_EVERY, DEVOTE_PCT, DEVOTE_MIN, type DeedKey, type StatKey, type Stats } from '../../../packages/shared/src/rules.ts';
 
 const state = load();
 /** 224차: 대리 판매로 맡긴 것 · 맡은 것의 수 (건물 관리 단추를 띄운다) — 일찍 선언해 둔다 (켜는 중에 renderHud 가 먼저 불릴 수 있다) */
@@ -284,6 +285,14 @@ if (state.body && !state.body.b238) {
   else { const f = Math.min(0.999, Math.max(0, (b.exp ?? 0) / Math.max(1, bodyNeedOld(b.lv)))); b.exp = Math.floor(f * bodyNeed(b.lv)); }
   b.sp = 0; b.fx ??= 0;
   if (state.look) state.w238 = 0; // 예전부터 현실에 살던 몸에게만 알린다
+}
+// 291차 육격 개편: 육격은 그대로 · 이 육격 안에서 채운 몫(%)만 새 곡선으로 · 몸의 포인트는 맞먹는 영격만큼 늘어난다 (찍은 것은 그대로)
+if (state.body && !state.body.b291) {
+  const b = state.body, old = (lv: number) => (lv <= 11 ? 840 + 420 * (lv - 1) : 5040 + 420 * (lv - 11));
+  b.b291 = 1;
+  const f = Math.min(0.999, Math.max(0, (b.exp ?? 0) / old(Math.max(1, b.lv))));
+  b.exp = Math.floor(f * bodyNeed(b.lv));
+  if (state.look && b.lv > 1) state.w291 = 0; // 예전부터 현실에 살던 몸에게만 알린다
 }
 // 218차: 지옥의 탄은 가방의 낱발 — 지옥에 있던 권총 주머니(유황 탄환)와 소총 주머니(은 탄환 · 이마도의 저격총탄)를 낱발로 옮긴다 (현실 주머니는 그대로)
 if (!state.g218) {
@@ -2456,6 +2465,7 @@ const hooks: WorldHooks = {
     return Math.min(it.heal, Math.max(0, top - hp));
   },
   jusSeen: (tag) => jusSeen(tag), // 235차 마주쳤다
+  jobMul: () => jobFoeMulNow(), // 291차 의뢰의 값이 클수록 적이 세다
   blDuesMeet: () => { void blDuesTalk(); }, // 236차 수금원이 곁에 닿았다
   blDuesBeaten: () => blDuesBeaten(), // 236차 버텨서 수금원을 눕혔다
   blContact: () => { void blContactTalk(); },
@@ -6653,6 +6663,7 @@ function bodyUpShow(lv: number) {
   sfx.rankUp(); world?.rankUpFx();
   world?.setGear(gear()); pushStats(); applyLoad();
   toast(pick(X217[lang()].bodyUp).replace('{n}', String(lv)), 'good');
+  { const p = bodyPoints(lv) - bodyPoints(lv - 1); if (p > 1) setTimeout(() => toast(X291[lang()].upPts.replace('{p}', String(p)), 'good'), 1400); } // 291차: 12부터는 2점
   renderHud();
 }
 /** 위조 (Forgery) — 영혼마다 씨앗 하나 (세 후보가 늘 같게) */
@@ -6810,6 +6821,12 @@ setInterval(() => {
   if (scene !== 'world' || !world || realm() !== 'real' || !state.look || busy || dlg.isOpen) return;
   const Y = X238[lang()];
   if (state.w238 === 0) { state.w238 = 1; save(state); Y.w238.forEach((l, i) => setTimeout(() => toast(l, 'good', 6000), 2500 + i * 6200)); }
+  if (state.w291 === 0 && livingBody()) { // 291차 육격 개편 — 예전부터 현실에 살던 몸에게 한 번
+    state.w291 = 1; save(state);
+    const lv = bodyLv(), Z = X291[lang()], gained = Math.max(0, bodyPoints(lv) - (lv - 1));
+    const ls = gained > 0 ? Z.w291 : Z.w291.filter((_, i) => i !== 1); // 12 위의 몸만 포인트가 는다
+    ls.forEach((l, i) => setTimeout(() => toast(l.replace('{n}', String(lv)).replace('{p}', String(gained)), 'good', 7000), 2800 + i * 7200));
+  }
   else if (state.w238 === 2) { state.w238 = 1; save(state); const st = state.body?.st; if (st) setTimeout(() => toast(Y.bornStats.replace('{s}', String(st.str)).replace('{a}', String(st.agi)).replace('{v}', String(st.vit)), 'good', 6000), 3500); }
 }, 3000);
 if (state.w218 === 0) { state.w218 = 1; X218[lang()].welcome218.forEach((l, i) => setTimeout(() => toast(l, 'good'), (state.w217 === 0 ? 24_000 : 7000) + i * 5600)); }
@@ -11403,6 +11420,15 @@ function blDuesBeaten() {
   setTimeout(() => smsIn(blFrom(d.city), X236[lang()].duesBeat.replace('{amt}', cashText(d.amt, d.city))), 2500);
 }
 /** 234차 지령 값: 해외 배송은 화물마다 조금씩 다르다 */
+/** 291차 지금 맡은 의뢰(장부회 지령 · 의뢰 건물 · 테메나크 일)의 적 배수 — 보수를 방콕 값으로 맞춰서 (rules jobFoeMul · 없으면 1) */
+function jobFoeMulNow(): number {
+  const per = (c: string | undefined) => (DONATE_LOCAL[c as City] ?? DONATE_UNIT_BKK) / DONATE_UNIT_BKK;
+  const o = state.bl?.order;
+  if (o) return jobFoeMul(blPayOf(o, state.bl?.rank ?? 0) / Math.max(0.01, per(o.city)));
+  const tm = state.tm?.order;
+  if (tm && tm.pay) return jobFoeMul(tm.pay / Math.max(0.01, per(tm.city)));
+  return 1;
+}
 function blPayOf(o: BlOrder, rank: number) {
   if (o.pay !== undefined) return o.pay; // 236차: 목록에 적힌 값 그대로
   // 235차: 방콕 값 × 표적 등급 · 화물 × 계급 × 그 도시 물가 (면죄부 값과 같은 배수 — 도시를 옮겨 면죄를 싸게 하는 길은 일부러 남긴다)
@@ -23445,7 +23471,7 @@ let bodyDraft: Partial<Record<StatKey, number>> = {};
 const draftSum = (d: Partial<Record<StatKey, number>> = soulDraft) => STAT_KEYS.reduce((a, k) => a + (d[k] ?? 0), 0);
 const BODY_KEYS: readonly StatKey[] = ['str', 'agi', 'vit'];
 /** 238차 몸의 포인트: 육격이 오를 때마다 한 점 (12면 열하나) */
-function bodyFree() { const b = state.body; return b ? Math.max(0, Math.min(BODY_LV_MAX, b.lv) - 1 - (b.sp ?? 0)) : 0; }
+function bodyFree() { const b = state.body; return b ? Math.max(0, bodyPoints(Math.min(BODY_LV_MAX, b.lv)) - (b.sp ?? 0)) : 0; } // 291차: 12까지 하나에 1 · 12부터 하나에 2
 /** 지금 창에서 찍을 수 있는 포인트 — 현실의 몸이면 몸의 것, 아니면 영혼의 것 */
 const ptsNow = () => (livingBody() && state.look ? bodyFree() : freePoints());
 /** 238차: 몸의 스탯을 한꺼번에 올린다 (확정) */

@@ -337,6 +337,7 @@ import { X164b } from './i164.ts';
 import { X165 } from './i165.ts';
 import { X229 } from './i229.ts';
 import { foeCritChance, healRoll, HEAL_GOOD, HEAL_WEAK, pickEventMin, pickEventSec, carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, toHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats, armored, mobArmor, mobXp, floorXph, pelletsAt, GUN_PVP, GUN_PVP_CAP, THROW_DMG, THROW_RAD, MATCH_MISFIRE } from '../../../packages/shared/src/rules.ts';
+import { gangMul, GANG_MUL, INST_BASE, instFloorMul } from '../../../packages/shared/src/rules.ts'; // 291차 거리의 적 등급 · 인스턴스 층 · 의뢰의 값
 
 /** 61차 후속: 빛 효과 단순하게 (슬림젯 등 일부 브라우저에서 가산 혼합 · 화면 필터가 화면을 하얗게 번쩍이게 할 때) */
 /** 115차 개발 서버 시험용: 주소 ?month=7 로 홍콩 옷의 달을 바꿔 본다 (배포판에선 늘 0 — 실제 달) */
@@ -788,7 +789,9 @@ interface Walker {
   /** 238차 정의의 사람들(정의 · 파리 기사): 붉은 이름을 보고 한마디 한 뒤 덤비기까지 남은 초 · 놓아준 뒤 다시 알아보기까지의 때(this.time) */
   heroWind?: number;
   /** 290차 영웅: 범죄자를 쓰러뜨린 뒤 잠시 다음 범죄자를 찾지 않는다 */
-  jusHuntCd?: number; heroCd?: number;
+  jusHuntCd?: number;
+  /** 291차 한 대의 배수 (거리의 적 등급 · 인스턴스 층 · 의뢰의 값 · 영웅 · 경호원) — NPC가 칠 때 곱한다 */
+  pow?: number; heroCd?: number;
   rmerc?: { rid: string; kind: MercKind; name: string; tx: number; ty: number; d: Dir; n: number; h: number; dn: boolean; dist?: number; /** 255차 주인의 소식에서 권속이 빠진 때 (잠깐 빠진 것에는 거두지 않는다) */ goneAt?: number; /** 245차 따라 걷는 길 (칸 한가운데들 — 끝은 tx · ty) */ rp?: [number, number][]; /** 175차 걷는 중 · 빠르기 · 걸음 이어 가기 */ mv?: boolean; vel?: number; hold?: number; /** 231차 주먹으로 싸우는 마귀 */ fist?: boolean; /** 257차 자리 비운 주인을 지키는 말 시계 */ gT?: number; gOn?: boolean };
   /** 173차 부활 뒤 이때(this.time)까지 맞지 않고 치지 않는다 */
   riseWard?: number;
@@ -1151,6 +1154,8 @@ export interface WorldHooks {
   redName?(): boolean;
   /** 235차: 정의를 지키는 이와 마주쳤다 (그 별명) */
   jusSeen?(tag: string): void;
+  /** 291차 지금 맡은 의뢰(장부회 지령 · 테메나크 일)의 적 배수 — 보수가 클수록 (rules jobFoeMul) */
+  jobMul?(): number;
   /** 236차: 회비를 받으러 온 수금원이 곁에 닿았다 · 버텨서 수금원을 모두 눕혔다 */
   blDuesMeet?(): void;
   blDuesBeaten?(): void;
@@ -4242,12 +4247,13 @@ export class WorldScene {
 
   /** 강도·마피아: 불량배보다 질기고 빠르다. 불량배는 취객 다음으로 약한 적 (체력 150) */
   private makeGang(w: Walker, gang: Walker['gang']) {
-    w.gang = gang;
+    w.gang = gang; w.pow = undefined; // 291차: 다시 쓰는 몸(행인 ↔ 패거리)의 배수를 먼저 걷는다
     w.nyGun = gang === 'crew' && w.weapon === 'pistol' && this.zone.city === 'nyc'; // 210차 뉴욕 무장 갱단원: 권총을 든 갱 (이름 · 살펴보기 · 말이 따로)
     if (w.nyGun) w.title = X210[lang()].nyGunName; else if (w.kind === 'thug' && w.title === X210[lang()].nyGunName) w.title = undefined;
     if (w.kind !== 'thug' || w.weak) return;
     // 217차: 현실은 육격으로 싸우니(영혼의 스탯이 잠든다) 가장 센 패거리(420 이상 — 자경단 · 협객 · 마피아 · 해결사 · 복서)는 체력 2할을 줄였다
     w.maxHp = w.hp = gang === 'heir' ? 300 : gang === 'guard' ? 448 : gang === 'scammer' ? 260 : gang === 'yachtthug' ? 380 : gang === 'goldthief' ? 320 : gang === 'broke' ? 240 : gang === 'agitator' ? 340 : gang === 'zealot' ? 300 : gang === 'vigil' ? 336 : gang === 'crew' ? 380 : gang === 'psycho' ? 260 : gang === 'apache' ? 360 : gang === 'wuxia' ? 368 : gang === 'singsi' ? 2400 : gang === 'mafia' ? 416 : gang === 'robber' ? 320 : gang === 'enforcer' ? 512 : gang === 'boxer' ? 352 : gang === 'pickpocket' ? 110 : gang === 'collector' ? 400 : 150;
+    { const gm = gangMul(gang); if (gm.hp !== 1) { w.maxHp = w.hp = Math.round(w.maxHp * gm.hp); w.pow = gm.dmg; } } // 291차 등급: 중간 패거리(싱시 포함) 1.3 · 1.25배 · 마피아 · 조직 행동대장 2 · 1.7배 (서버 StreetSim과 같은 표)
   }
   /**
    * 21차 거리의 위험도: 우주새가 있는 아속(시작)은 취객·불량배뿐 — 우주새 문에서 멀어질수록 강도가 가끔 섞인다.
@@ -8877,7 +8883,8 @@ export class WorldScene {
     const s = this.makeWalker({ sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'suturer' }, spot[0], spot[1], 'suturer', 'needle');
     s.target = p;
     s.firstBy = s;
-    if (opt.pk) { s.pk = opt.pk; s.speed = opt.speed ?? 1.95; if (opt.hp) s.maxHp = s.hp = opt.hp; if (opt.dmg) s.pkDmg = opt.dmg; if (opt.pk === 2) s.size = 1.12; }
+    s.maxHp = s.hp = Math.round(s.maxHp * GANG_MUL[1].hp); s.pow = GANG_MUL[1].dmg; // 291차: 대식자는 중간 패거리만큼
+    if (opt.pk) { s.pk = opt.pk; s.speed = opt.speed ?? 1.95; if (opt.hp) s.maxHp = s.hp = opt.hp; if (opt.dmg) { s.pkDmg = opt.dmg; s.pow = undefined; } if (opt.pk === 2) s.size = 1.12; } // 291차: PK 대식자의 한 대는 맞은 사람의 몫으로 이미 정해졌다
     this.walkers.push(s);
     this.bubble(s, opt.pk ? t().pkEaterLines[Math.floor(Math.random() * t().pkEaterLines.length)] : t().suturerLines[Math.floor(Math.random() * 3)]);
   }
@@ -10749,6 +10756,7 @@ export class WorldScene {
       if (!spot) continue;
       const w = this.makeMonster(def, spot[0], spot[1]);
       w.instId = m.id; w.home = [spot[0], spot[1]];
+      this.instPow(w, I.floor, 1);
       this.walkers.push(w);
     }
     if (this.clerkW && this.zone.interior?.kind === 'ghost') { this.clerkW.sprite.alpha = 0.7; this.clerkW.title = X277[lang()].npcSub; }
@@ -10770,6 +10778,7 @@ export class WorldScene {
       this.prioDress = false;
       w.gang = def.look === 'guard' ? 'guard' as Walker['gang'] : def.look === 'enforcer' ? 'enforcer' : 'mafia';
       w.maxHp = w.hp = def.hp; w.speed = def.speed; if (def.size) w.size = def.size;
+      this.instPow(w, I.floor, this.hooks.jobMul?.() ?? 1); // 291차: 장부회 의뢰 건물 — 층 · 의뢰의 값
       w.bl = 'minst'; w.instId = m.id; w.miKey = key; w.title = X.title[key];
       w.home = [spot[0], spot[1]]; w.wait = 1e9; w.target = null; w.path = [];
       w.dir = p ? dirFromTile(p.x - w.x, p.y - w.y, 'sw') : 'sw';
@@ -10819,6 +10828,7 @@ export class WorldScene {
     w.gang = def.look === 'guard' ? 'guard' as Walker['gang'] : 'mafia';
     w.maxHp = w.hp = def.hp; w.speed = def.speed; if (def.size) w.size = def.size;
     w.hardDmg = def.dmg; w.hardRate = def.rate; if (def.kicks) w.kicks = true;
+    this.instPow(w, this.zone.interior?.inst?.floor ?? 0, 1); // 291차: 얼음 밑 링 — 내려갈수록
     w.bl = 'minst'; w.instId = m.id; w.pitKey = key; w.title = X.title[key];
     w.home = [spot[0], spot[1]]; w.wait = 1e9; w.target = null; w.path = [];
     w.dir = p ? dirFromTile(p.x - w.x, p.y - w.y, 'sw') : 'sw';
@@ -12133,7 +12143,7 @@ export class WorldScene {
       const tier = o.tier ?? 1, wp = tier === 0 ? null : tier === 2 ? (o.r % 2 ? 'pistol' : 'hatchet') : tier === 3 || o.r % 2 ? 'dagger' : null;
       w = this.makeWalker({ ...base, cols: { ...base.cols, 3: suit, 12: ['#2a3a6a', '#6a2a2a', '#c9a23e', '#2a2a2a', '#4a6a3a', '#7a1a1a'][o.r % 6] } }, spot[0], spot[1], 'passer', wp);
       this.prioDress = false;
-      w.maxHp = w.hp = BL_HIT_HP[tier] ?? 680; w.brave = tier !== 0; w.speed = tier === 2 ? 1 : 0.85; if (tier === 2) w.size = 1.06;
+      w.maxHp = w.hp = BL_HIT_HP[tier] ?? 680; this.jobPow(w); w.brave = tier !== 0; w.speed = tier === 2 ? 1 : 0.85; if (tier === 2) w.size = 1.06;
       w.title = `${o.tag ?? X.markTag} · ${X.roles[o.r % BL_ROLES]}`; // 283차 테메나크: '수배범'
       w.blCrim = BL_CRIM_ROLES.has(o.r % BL_ROLES); // 275차: 마피아가 다른 마피아 · 범죄자를 치는 일 — 악업 없음
       if (tier === 3) { // 부하 둘셋: 표적 곁에 서 있다가 표적이 맞거나 덤비면 함께 덤빈다
@@ -12144,7 +12154,7 @@ export class WorldScene {
           this.prioDress = true;
           const g = this.makeWalker(this.npcLook('thug', undefined, 'guard'), at[0], at[1], 'thug', k % 2 ? 'pistol' : 'dagger');
           this.prioDress = false;
-          g.maxHp = g.hp = 600; g.speed = 1.05; g.bl = 'bg'; g.home = [at[0], at[1]]; g.wait = 1e9; g.title = X234[lang()].bgTag;
+          g.maxHp = g.hp = 600; this.jobPow(g); g.speed = 1.05; g.bl = 'bg'; g.home = [at[0], at[1]]; g.wait = 1e9; g.title = X234[lang()].bgTag;
           g.dir = dirFromTile(spot[0] - at[0], spot[1] - at[1], 'sw');
           this.walkers.push(g); this.blWs.push(g);
         }
@@ -12166,7 +12176,7 @@ export class WorldScene {
     this.blRaidOn = true;
     this.zone.interior.rest = false; // 쉬는 방(약국)이어도 이번엔 싸움터
     const c = this.clerkW;
-    if (c && c.down <= 0) { c.bl = 'raid'; c.maxHp = c.hp = 520; this.blWs.push(c); this.bubble(c, X.raidIn[Math.floor(Math.random() * X.raidIn.length)], true); }
+    if (c && c.down <= 0) { c.bl = 'raid'; c.maxHp = c.hp = 520; this.jobPow(c); this.blWs.push(c); this.bubble(c, X.raidIn[Math.floor(Math.random() * X.raidIn.length)], true); }
     for (const w of this.walkers) if (!w.isPlayer && w !== c && !w.merc && w.kind !== 'rmerc' && w.kind !== 'remote' && w.down <= 0 && (w.kind === 'passer' || w.kind === 'soul')) { w.flee = 30; w.path = []; w.speed = Math.max(w.speed, 0.9); }
     const ex = this.zone.interior.exit, p = this.player;
     for (let k = 0; k < 2; k++) {
@@ -12174,7 +12184,7 @@ export class WorldScene {
       this.prioDress = true;
       const g = this.makeWalker(this.npcLook('thug', undefined, 'guard'), at[0], at[1], 'thug', k ? 'pistol' : 'dagger');
       this.prioDress = false;
-      g.maxHp = g.hp = 560; g.speed = 1.05; g.home = [at[0], at[1]]; g.bl = 'raid'; g.title = X.guardTag;
+      g.maxHp = g.hp = 560; this.jobPow(g); g.speed = 1.05; g.home = [at[0], at[1]]; g.bl = 'raid'; g.title = X.guardTag;
       g.wait = 0.6 + k * 0.5; g.target = this.player;
       this.walkers.push(g); this.blWs.push(g);
       setTimeout(() => { if (!g.sprite.destroyed && g.down <= 0) this.bubble(g, X.raidGuard[Math.floor(Math.random() * X.raidGuard.length)], true); }, 500 + k * 700);
@@ -12187,7 +12197,7 @@ export class WorldScene {
     const X2 = XBL2[lang()], p = this.player;
     const say = (w: Walker, arr: string[], ms: number) => setTimeout(() => { if (!w.sprite.destroyed && w.down <= 0) this.bubble(w, arr[Math.floor(Math.random() * arr.length)], true); }, ms);
     if (betray) {
-      c.bl = 'amb'; c.kind = 'thug'; c.maxHp = c.hp = 760; c.speed = 1.05; c.wait = 0.5; c.still = undefined;
+      c.bl = 'amb'; c.kind = 'thug'; c.maxHp = c.hp = 760; this.jobPow(c); c.speed = 1.05; c.wait = 0.5; c.still = undefined;
       c.title = X2.fakeTag; c.home = [Math.floor(c.x), Math.floor(c.y)];
       this.prioDress = true; this.dress(c, c.look, 'dagger'); this.prioDress = false;
       c.target = p; c.path = [];
@@ -12202,7 +12212,7 @@ export class WorldScene {
       this.prioDress = true;
       const w = this.makeWalker(this.npcLook('thug'), at[0], at[1], 'thug', k % 2 ? 'pistol' : 'dagger');
       this.prioDress = false;
-      w.maxHp = w.hp = 520 + Math.floor(Math.random() * 120); w.speed = 1.05; w.bl = 'amb'; w.title = X2.rivalTag;
+      w.maxHp = w.hp = 520 + Math.floor(Math.random() * 120); this.jobPow(w); w.speed = 1.05; w.bl = 'amb'; w.title = X2.rivalTag;
       w.home = [at[0], at[1]]; w.wait = 0.4 + k * 0.25; w.target = p;
       this.walkers.push(w); this.blWs.push(w);
       if (made++ < 2) say(w, X2.rivalBark, 500 + made * 700);
@@ -12219,7 +12229,7 @@ export class WorldScene {
       if (w.isPlayer || w.down > 0 || (w.mut !== 'mafiaman' && w.mut !== 'mafiaboss')) continue;
       const boss = w.mut === 'mafiaboss';
       w.kind = 'thug'; w.gang = 'mafia'; w.bl = 'office'; w.still = undefined;
-      w.maxHp = w.hp = boss ? 1500 : 820; w.speed = 1; w.wait = 0.3 + n * 0.25; w.home = [Math.floor(w.x), Math.floor(w.y)];
+      w.maxHp = w.hp = boss ? 1500 : 820; this.jobPow(w); w.speed = 1; w.wait = 0.3 + n * 0.25; w.home = [Math.floor(w.x), Math.floor(w.y)];
       this.dress(w, w.look, boss || n % 2 ? 'pistol' : 'dagger');
       w.target = this.player; w.path = [];
       this.blWs.push(w);
@@ -12309,7 +12319,7 @@ export class WorldScene {
       const ek: EscK = maf ? (k ? 'gun' : 'bat') : 'gdef', id = Math.floor(Math.random() * 1e8) * 5 + (k ? 1 : 0);
       const w = maf ? this.makeWalker({ ...MAFIA_LOOKS[(k * 2 + Math.floor(Math.random() * 3)) % MAFIA_LOOKS.length] }, at[0], at[1], 'thug', k === 0 ? 'bat' : 'pistol') : this.makeWalker(this.escLook(ek, id), at[0], at[1], 'thug', escWeapon(ek), ['wtint#1c1e22#2a2c31']);
       this.prioDress = false;
-      w.maxHp = w.hp = 900; w.speed = 1.15; w.bl = 'debt'; w.title = maf ? Z.debtMafTag : Z.debtPgTag; w.home = [at[0], at[1]]; w.wait = 1e9; w.repathT = k * 0.3;
+      w.maxHp = w.hp = 900; this.jobPow(w); w.speed = 1.15; w.bl = 'debt'; w.title = maf ? Z.debtMafTag : Z.debtPgTag; w.home = [at[0], at[1]]; w.wait = 1e9; w.repathT = k * 0.3;
       this.walkers.push(w); this.blWs.push(w);
       made++;
     }
@@ -12360,7 +12370,7 @@ export class WorldScene {
       this.prioDress = true;
       const w = this.makeWalker({ ...MAFIA_LOOKS[(k * 2 + Math.floor(Math.random() * 3)) % MAFIA_LOOKS.length] }, at[0], at[1], 'thug', k === 0 ? 'dagger' : 'pistol');
       this.prioDress = false;
-      w.maxHp = w.hp = 700; w.speed = 1.1; w.bl = 'dues'; w.title = Y.duesTag; w.home = [at[0], at[1]]; w.wait = 1e9; w.repathT = k * 0.3;
+      w.maxHp = w.hp = 700; this.jobPow(w); w.speed = 1.1; w.bl = 'dues'; w.title = Y.duesTag; w.home = [at[0], at[1]]; w.wait = 1e9; w.repathT = k * 0.3;
       this.walkers.push(w); this.blWs.push(w);
       made++;
     }
@@ -12428,6 +12438,10 @@ export class WorldScene {
    * 옛사람이 아니라 오늘의 거리에서 옛 차림을 한 사람들 — 이름은 차림의 별명: 방콕 붉은 바지 · 서울 수문장 · 홍콩 검은 장삼 · 파리 쇠 투구 · 두바이 흰 칸두라.
    * 쓰러지면 사라지고 몇 분 뒤 다른 자리에 다시 선다 (이 기기의 거리에만 — 남의 화면에는 없다)
    */
+  /** 291차 의뢰의 적: 맡은 의뢰의 값 배수 (보수가 클수록 · 0.85 ~ 1.8) */
+  private jobPow(w: Walker) { const m = this.hooks.jobMul?.() ?? 1; w.maxHp = w.hp = Math.round(w.maxHp * INST_BASE.hp * m); w.pow = INST_BASE.dmg * m; }
+  /** 291차 인스턴스의 적: 층마다 1 + 0.25층 × 의뢰의 값. 우두머리(본디 체력 2,000 이상)는 층으로 더 붇지 않는다 (맨 위층에 서 있다) */
+  private instPow(w: Walker, floor: number, job: number) { const fm = (w.maxHp >= 2000 ? 1 : instFloorMul(floor)) * job; w.maxHp = w.hp = Math.round(w.maxHp * INST_BASE.hp * fm); w.pow = INST_BASE.dmg * fm; }
   private jusDownAt = -1e9;
   guardianSetup(city: JusCity): number {
     if (this.zone.interior || this.zone.hell || this.realm !== 'real') return 0;
@@ -12473,13 +12487,13 @@ export class WorldScene {
     info.rest = false;
     const say = (w: Walker, ms: number) => setTimeout(() => { if (!w.sprite.destroyed && w.down <= 0) this.bubble(w, X.shopBetrayCry[Math.floor(Math.random() * X.shopBetrayCry.length)], true); }, ms);
     const c = this.clerkW;
-    if (c && c.down <= 0) { c.bl = 'amb'; c.kind = 'thug'; c.maxHp = c.hp = 640; c.speed = 1.05; c.wait = 0.4; c.firstBy = c; c.title = `${X.shopTag} · ${this.nameOf(this.zone.buildings[info.from.b] ?? ({} as never)) || info.name}`; this.prioDress = true; this.dress(c, c.look, 'dagger'); this.prioDress = false; c.target = p; c.path = []; this.blWs.push(c); say(c, 200); }
+    if (c && c.down <= 0) { c.bl = 'amb'; c.kind = 'thug'; c.maxHp = c.hp = 640; this.jobPow(c); c.speed = 1.05; c.wait = 0.4; c.firstBy = c; c.title = `${X.shopTag} · ${this.nameOf(this.zone.buildings[info.from.b] ?? ({} as never)) || info.name}`; this.prioDress = true; this.dress(c, c.look, 'dagger'); this.prioDress = false; c.target = p; c.path = []; this.blWs.push(c); say(c, 200); }
     for (const w of this.walkers) if (!w.isPlayer && w !== c && !w.merc && w.kind !== 'rmerc' && w.kind !== 'remote' && w.down <= 0 && (w.kind === 'passer' || w.kind === 'soul')) { w.flee = 30; w.path = []; w.speed = Math.max(w.speed, 0.9); }
     const at = randomWalkTileNear(this.zone, Math.floor(p.x) + 2, Math.max(1, info.exit.j - 4), 3, ['walk', 'lot', 'park', 'soi', 'cross', 'block' as never]) ?? this.besideMe(3);
     this.prioDress = true;
     const g = this.makeWalker(this.npcLook('thug'), at[0], at[1], 'thug', Math.random() < 0.5 ? 'pistol' : 'dagger');
     this.prioDress = false;
-    g.maxHp = g.hp = 560; g.speed = 1.05; g.home = [at[0], at[1]]; g.bl = 'amb'; g.title = X.shopTag; g.firstBy = g; g.wait = 0.9; g.target = p;
+    g.maxHp = g.hp = 560; this.jobPow(g); g.speed = 1.05; g.home = [at[0], at[1]]; g.bl = 'amb'; g.title = X.shopTag; g.firstBy = g; g.wait = 0.9; g.target = p;
     this.walkers.push(g); this.blWs.push(g); say(g, 1100);
     return true;
   }
@@ -25069,7 +25083,7 @@ export class WorldScene {
       // 254차: 마귀의 주먹은 주인의 주먹과 같다 (4~8 + 힘 · 육격 — 무기 · 강화는 빼고, 치명타는 주인의 것) — 예전엔 권속 한 대의 0.4배
       const mf = w.merc?.kind === 'magwi' && !!w.merc.fist;
       const fistBase = mf ? rand(4, 8) + statDamage(this.stats, false) + (this.gear.bump ?? 0) : 0;
-      const dmg0 = Math.max(1, Math.round((mf ? fistBase : base + arB) * (mf ? 1 : mgBoss) * (w.merc && !w.mirror && !tg.isPlayer ? 1 + this.fv('seal') : 1) /* 254차 위조 '권속의 연서명' */ * (w.maskPhase === 2 ? 1.5 : 1) * (w.insitor ? NAVE_DMG : 1) * gurmaRageDmg(this.rageOf(w)) * (rcrit ? CRIT_MULTIPLIER : 1))); // 우는 가면: 무겁게 · 126차: 치안 천사 · 대식자 · 완성자의 한 대도 갑옷의 피해 감소를 받는다 (누구를 치든 같은 값 — 최대 체력 몇 % 규칙은 뺐다)
+      const dmg0 = Math.max(1, Math.round((mf ? fistBase : base + arB) * (w.pow ?? 1) /* 291차 */ * (mf ? 1 : mgBoss) * (w.merc && !w.mirror && !tg.isPlayer ? 1 + this.fv('seal') : 1) /* 254차 위조 '권속의 연서명' */ * (w.maskPhase === 2 ? 1.5 : 1) * (w.insitor ? NAVE_DMG : 1) * gurmaRageDmg(this.rageOf(w)) * (rcrit ? CRIT_MULTIPLIER : 1))); // 우는 가면: 무겁게 · 126차: 치안 천사 · 대식자 · 완성자의 한 대도 갑옷의 피해 감소를 받는다 (누구를 치든 같은 값 — 최대 체력 몇 % 규칙은 뺐다)
       const dmg = tg.isPlayer ? this.drIn(dmg0, false, this.elOf(w)) : dmg0; // 254차 천사는 빛 · 총은 총 · 217차: 나를 칠 때는 영격의 피해 감소 · 장비의 피해 감소
       this.startAttack(w, tg, dmg, rcrit);
     }

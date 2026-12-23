@@ -483,22 +483,52 @@ export function floorXph(f: number): number { const k = Math.max(1, Math.round(f
 export function partyXpMul(n: number): number { return 1 + 0.1 * Math.max(0, Math.min(4, n) - 1); } // 229차: 결속 넷까지
 
 /**
- * 육격(몸의 격): 현실의 살아 있는 몸에만. 238차: 12에서 멈췄다 — 251차: 12는 꾸준히 하면 스무 날쯤(하루 1,600 남짓 · 합 32,340), 그 뒤로도 천천히 오른다
- * L → L+1: 1~11은 840부터 420씩 · 12부터는 마지막 몫(5,040)에서 420씩 더 (99에서 멈춘다)
+ * 육격(몸의 격): 현실의 살아 있는 몸에만. 238차: 12에서 멈췄다 — 251차: 12는 꾸준히 하면 스무 날쯤(합 32,340)
+ * 291차 개편 — 현실은 오래 머무는 곳이 아니다: 오르기는 지옥 영격 1~40을 1~12에 몰아(12까지 합 6,020 — 일 · 기부를 섞으면 며칠),
+ *   12부터는 하나씩 영격 41 · 42 · 43 …을 올리는 시간만큼 (지옥에서 그 영격에 걸리는 시간 tools/balance/curve217.py T(n) × 현실 시간당 BODY_XPH).
+ *   현실 사냥의 몫은 작고(처치 몫의 0.06) 자동 사냥도 없으니 실제로는 지옥보다 훨씬 더디다. 이론상 끝이 없지만 몸이 죽으면 처음부터.
+ *   힘은 미묘하게만: 현실의 몸은 지옥보다 훨씬 약하다 — 같은 장비 · 같은 배분이면 12가 11을 두세 대 남기고 이긴다 (tools/balance/body291.py).
  */
-export const BODY_LV_MAX = 99;
-export const BODY12_NEED: readonly number[] = [840, 1260, 1680, 2100, 2520, 2940, 3360, 3780, 4200, 4620, 5040];
-export function bodyNeed(lv: number): number { const k = Math.max(1, Math.min(BODY_LV_MAX - 1, Math.floor(lv))); return k <= BODY12_NEED.length ? BODY12_NEED[k - 1] : BODY12_NEED[BODY12_NEED.length - 1] + 420 * (k - BODY12_NEED.length); }
+export const BODY_LV_MAX = 999;
+export const BODY12_NEED: readonly number[] = [180, 260, 340, 420, 500, 580, 640, 700, 760, 800, 840];
+/** 291차 현실의 몸이 버는 시간당 육격 경험치 (일 · 기부 · 단련 · 싸움을 섞어 열심히 할 때) — 12 위의 한 단계 값을 정한다 */
+export const BODY_XPH = 300;
+/** 291차: 오르는 데 걸리는 시간이 맞먹는 지옥 영격 — 1 = 1 · 12 = 40 · 그 위는 하나씩 (13 = 41 · 14 = 42 …). 싸움의 힘과는 상관없다 (현실의 싸움은 육격 그대로) */
+export const BODY_EQ12 = 40;
+export function bodyEq(lv: number): number { const l = Math.max(1, Math.floor(lv)); return l <= 12 ? 1 + Math.round(((l - 1) * (BODY_EQ12 - 1)) / 11) : BODY_EQ12 + (l - 12); }
+/** 291차: 육격으로 받는 몸의 스탯 포인트 — 12까지는 하나에 1 (12면 11) · 12부터는 하나에 2 */
+export function bodyPoints(lv: number): number { const l = Math.max(1, Math.floor(lv)); return Math.min(l, 12) - 1 + 2 * Math.max(0, l - 12); }
+/** 지옥에서 영격 n → n+1에 걸리는 시간 (curve217.py T(n) 그대로) */
+export function hellHours(n: number): number { const k = Math.max(1, Math.floor(n)); return k < 50 ? 2 + 0.26 * k : k < 100 ? 15 + (27.6 * (k - 50)) / 49 : 43 + 3 * Math.floor((k - 100) / 100); }
+export function bodyNeed(lv: number): number { const k = Math.max(1, Math.min(BODY_LV_MAX - 1, Math.floor(lv))); return k <= BODY12_NEED.length ? BODY12_NEED[k - 1] : Math.round(BODY_XPH * hellHours(bodyEq(k))); }
 export function addBodyExp(lv: number, exp: number, gained: number) {
   let l = Math.max(1, Math.min(BODY_LV_MAX, lv)), e = exp + gained, ups = 0;
   while (l < BODY_LV_MAX && e >= bodyNeed(l)) { e -= bodyNeed(l); l++; ups++; }
   if (l >= BODY_LV_MAX) e = 0;
   return { lv: l, exp: e, ups };
 }
+/**
+ * 291차 거리의 적 세 등급 (현실 · 서버의 거리 적 · 몸이 같은 표를 쓴다):
+ *   0 그대로 — 취객 · 불량배 · 소매치기 · 상속자 · 사기꾼 · 빈털터리 (육격 1의 몫)
+ *   1 중간 — 강도 · 수금원 · 복서 · 협객 · 아파치 · 금 도둑 · 선동꾼 · 광신도 · 묻지마 · 자경단 · 갱 · 두바이 경비 · 요트 깡패 · 괴이한 싱시 (체력 1.3배 · 한 대 1.25배)
+ *   2 센 — 마피아 · 조직 행동대장 (체력 2배 · 한 대 1.7배) — 무리로 덤빈다: 육격 12가 싼 장비면 셋을 못 당하고 · 보통 장비면 반반 · 비싼 장비나 구급상자면 이긴다
+ *   (싱시는 하나로도 질겨 중간 등급에: 보통 장비면 지고 · 구급상자 셋이나 비싼 장비면 이긴다). 필드 보스는 그대로
+ */
+export const GANG_T2: ReadonlySet<string> = new Set(['mafia', 'enforcer']);
+export const GANG_T1: ReadonlySet<string> = new Set(['robber', 'collector', 'boxer', 'wuxia', 'apache', 'goldthief', 'agitator', 'zealot', 'psycho', 'vigil', 'crew', 'guard', 'yachtthug', 'singsi']);
+export const GANG_MUL: readonly { hp: number; dmg: number }[] = [{ hp: 1, dmg: 1 }, { hp: 1.3, dmg: 1.25 }, { hp: 2, dmg: 1.7 }];
+export function gangTier(gang: string | undefined | null, weak?: unknown): 0 | 1 | 2 { return weak || !gang ? 0 : GANG_T2.has(gang) ? 2 : GANG_T1.has(gang) ? 1 : 0; }
+export function gangMul(gang: string | undefined | null, weak?: unknown): { hp: number; dmg: number } { return GANG_MUL[gangTier(gang, weak)]; }
+/** 291차 인스턴스의 적: 층마다 1 + 0.25층 (1층 = 0 · 2층 1.25 · 3층 1.5) — 고층일수록 강하다 (지금까지 맞춘 1층은 그대로) */
+export const INST_BASE = { hp: 1, dmg: 1 };
+export function instFloorMul(floor: number): number { return 1 + 0.25 * Math.max(0, Math.floor(floor)); }
+/** 291차 의뢰의 적: 보수(방콕 값으로 맞춘 값)가 클수록 — 1만 2천 바트가 기본 · 제곱근으로 (0.85 ~ 1.8) */
+export const JOB_FOE_BASE = 12_000;
+export function jobFoeMul(payBkk: number): number { return Math.max(0.85, Math.min(1.8, Math.sqrt(Math.max(0, payBkk) / JOB_FOE_BASE))); }
 /** 예전 곡선 (217차 — 238차 전 몸을 옮길 때 그때까지 채운 몫을 재려고만 쓴다) */
 export function bodyNeedOld(lv: number): number { const k = Math.max(1, Math.floor(lv)); return k <= BODY_NEED.length ? BODY_NEED[k - 1] : Math.round(BODY_NEED[BODY_NEED.length - 1] * Math.pow(1.01, k - BODY_NEED.length)); }
-/** 육격 하나마다: 체력 +50 · 한 대 +1.5 · 방어 +1 · 들 수 있는 짐 +2kg · 노동 피로 −3% (30%까지) — 드라마틱하지 않게 */
-export const BODY_HP = 50, BODY_HIT = 1.5, BODY_DEF = 1, BODY_CARRY = 2, BODY_LABOR = 0.03;
+/** 육격 하나마다: 체력 +22 (영격의 8과 합쳐 30) · 한 대 +1 · 방어 +0.5 · 들 수 있는 짐 +2kg · 노동 피로 −3% (30%까지) — 291차: 12가 11을 두세 대 남기고 이길 만큼 (예전 +58 · 1.5 · 1은 여섯 대) */
+export const BODY_HP = 22, BODY_HIT = 1, BODY_DEF = 0.5, BODY_CARRY = 2, BODY_LABOR = 0.03;
 
 // ───────────────────────── 218차 총기 경제 ─────────────────────────
 /**
