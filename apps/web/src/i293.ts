@@ -4,7 +4,7 @@
  */
 import type { Lang } from './i18n.ts';
 
-export type TmKind = 'bounty' | 'patrol' | 'guard' | 'vip' | 'search';
+export type TmKind = 'bounty' | 'patrol' | 'guard' | 'vip' | 'search' | 'raid'; // 294차 거점 단속 (인스턴스)
 
 export interface T293 {
   /** 다음 의뢰까지 ({t} 남은 윤회력 시간) — 장부회 보스 · 테메나크 접수대 · 메모 */
@@ -36,7 +36,7 @@ export const X293: Record<Lang, T293> = {
     gateBl: ['좀 쉬어. 다음 일은 {t} 뒤에 준다. 너무 자주 움직이면 눈에 띄어.', '방금 한 건 끝낸 놈한테 또 맡기진 않아. {t} 뒤에 연락하지.'],
     gateTm: ['다음 임무는 {t} 뒤에 배정됩니다. 요원 순번이 한 바퀴 돌아야 해서요.', '방금 한 건 끝내셨잖아요. 쉬는 것도 일입니다. {t} 뒤에 연락드리죠.'],
     memoNext: '다음 의뢰까지 {t}',
-    kind: { bounty: '수배범 체포', patrol: '구역 순찰', guard: '매장 경비', vip: '요인 경호', search: '실종자 수색' },
+    kind: { bounty: '수배범 체포', patrol: '구역 순찰', guard: '매장 경비', vip: '요인 경호', search: '실종자 수색', raid: '거점 단속' },
     listIntro: ['테메나크 상황실입니다. 지금 배정할 수 있는 임무입니다.', '상황실입니다. 오늘 게시판에서 이 구역 것만 추렸습니다.', '요원님, 새 임무가 들어왔습니다. 하나 골라 주세요.'],
     listTail: '번호로 답장 주세요. 사무실 접수대에서도 같은 목록으로 고르실 수 있습니다.',
     listToast: '새 임무 {n}건',
@@ -48,6 +48,7 @@ export const X293: Record<Lang, T293> = {
       guard: ['접수. 가게 주인이 기다리고 있습니다. 자리를 비우시면 안 됩니다.', '확인. 강도 예고 전화가 진짜인지는 가 보시면 압니다.'],
       vip: ['접수. 의뢰인은 약속 장소 문 앞에 계실 겁니다. 의뢰인 몸이 먼저입니다.', '확인했습니다. 걸음이 느린 분이니 너무 앞서 가지 마세요.'],
       search: ['접수. 마지막으로 본 곳 근처를 찍어 드렸습니다. 정확한 자리는 모릅니다.', '확인. 가족들이 많이 놀라 있습니다. 찾으면 바로 연락 주세요.'],
+      raid: ['접수. 건물 위치 보냈습니다. 혼자 들어가시는 겁니다. 각오하세요.'],
     },
     expire: ['이번 목록은 다른 요원들에게 넘겼습니다. 다음 건도 보내 드리죠.', '답이 없으셔서 이번 건들은 돌렸습니다. 괜찮습니다, 다음에 또 연락드려요.'],
     deskSame: '상황실에서 보낸 목록 그대로입니다.',
@@ -96,7 +97,7 @@ export const X293: Record<Lang, T293> = {
     gateBl: ['พักก่อน งานต่อไปจะให้อีก {t} เคลื่อนไหวบ่อยเกินไปมันสะดุดตา', 'เพิ่งจบงานไป ยังไม่ให้งานใหม่หรอก อีก {t} จะติดต่อไป'],
     gateTm: ['ภารกิจต่อไปจะจัดให้อีก {t} ครับ ต้องรอให้คิวเจ้าหน้าที่หมุนครบรอบก่อน', 'คุณเพิ่งปิดงานไปนะครับ การพักก็เป็นงานอย่างหนึ่ง อีก {t} จะติดต่อไป'],
     memoNext: 'อีก {t} ถึงงานถัดไป',
-    kind: { bounty: 'จับผู้ต้องหา', patrol: 'ลาดตระเวนเขต', guard: 'รักษาความปลอดภัยร้าน', vip: 'คุ้มกันบุคคลสำคัญ', search: 'ค้นหาคนหาย' },
+    kind: { bounty: 'จับผู้ต้องหา', patrol: 'ลาดตระเวนเขต', guard: 'รักษาความปลอดภัยร้าน', vip: 'คุ้มกันบุคคลสำคัญ', search: 'ค้นหาคนหาย', raid: 'กวาดล้างแหล่งซ่องสุม' },
     listIntro: ['ศูนย์ปฏิบัติการ TEMENARK ครับ นี่คือภารกิจที่จัดให้ได้ตอนนี้', 'ศูนย์ปฏิบัติการครับ คัดจากกระดานวันนี้มาเฉพาะเขตนี้', 'คุณเจ้าหน้าที่ มีภารกิจใหม่เข้ามาครับ เลือกได้หนึ่งงาน'],
     listTail: 'ตอบกลับเป็นหมายเลขได้เลยครับ หรือเลือกจากรายการเดียวกันที่เคาน์เตอร์สำนักงานก็ได้',
     listToast: 'ภารกิจใหม่ {n} งาน',
@@ -108,6 +109,7 @@ export const X293: Record<Lang, T293> = {
       guard: ['รับเรื่องครับ เจ้าของร้านรออยู่ ห้ามทิ้งที่นะครับ', 'รับทราบ โทรขู่ปล้นจริงหรือไม่ ไปถึงก็รู้'],
       vip: ['รับเรื่องครับ ลูกค้ารออยู่หน้าประตูที่นัด ตัวลูกค้าต้องมาก่อน', 'รับทราบ ลูกค้าเดินช้า อย่าเดินนำไปไกลนะครับ'],
       search: ['รับเรื่องครับ ปักหมุดแถวที่เห็นครั้งสุดท้ายแล้ว จุดที่แน่ชัดเราไม่รู้', 'รับทราบ ครอบครัวตกใจกันมาก เจอแล้วแจ้งทันทีนะครับ'],
+      raid: ['รับเรื่องครับ ส่งตำแหน่งตึกให้แล้ว เข้าไปคนเดียวนะครับ เตรียมใจไว้'],
     },
     expire: ['รายการนี้ส่งต่อให้เจ้าหน้าที่คนอื่นแล้วครับ รอบหน้าจะส่งไปอีก', 'ไม่มีคำตอบ เลยหมุนงานรอบนี้ออกไปแล้วครับ ไม่เป็นไร ไว้ติดต่อใหม่'],
     deskSame: 'เป็นรายการเดียวกับที่ศูนย์ปฏิบัติการส่งไปครับ',
@@ -156,7 +158,7 @@ export const X293: Record<Lang, T293> = {
     gateBl: ['Take a breather. Next job comes in {t}. Move too often and people notice.', 'I don\'t hand a fresh job to someone who just finished one. I\'ll call in {t}.'],
     gateTm: ['Your next assignment opens in {t}. The agent rotation has to come round first.', 'You just closed one. Resting is part of the job. We\'ll call you in {t}.'],
     memoNext: 'Next job in {t}',
-    kind: { bounty: 'Fugitive arrest', patrol: 'Area patrol', guard: 'Store guard', vip: 'VIP escort', search: 'Missing person' },
+    kind: { bounty: 'Fugitive arrest', patrol: 'Area patrol', guard: 'Store guard', vip: 'VIP escort', search: 'Missing person', raid: 'Hideout raid' },
     listIntro: ['TEMENARK control room. Here is what we can assign right now.', 'Control room. Pulled today\'s board for this area only.', 'Agent, new assignments just came in. Pick one.'],
     listTail: 'Reply with a number. The front desk at the office has the same list too.',
     listToast: '{n} new assignments',
@@ -168,6 +170,7 @@ export const X293: Record<Lang, T293> = {
       guard: ['Logged. The owner is waiting. Don\'t leave your post.', 'Confirmed. Whether the robbery call is real, you\'ll find out there.'],
       vip: ['Logged. The client will be at the door of the meeting point. Client first, always.', 'Confirmed. They walk slowly — don\'t get too far ahead.'],
       search: ['Logged. Marked where they were last seen. We don\'t know the exact spot.', 'Confirmed. The family is badly shaken. Call us the moment you find them.'],
+      raid: ['Logged. Building location sent. You go in alone. Be ready.'],
     },
     expire: ['We passed this list on to other agents. We\'ll send the next one.', 'No reply, so we rotated these out. No problem — we\'ll be in touch.'],
     deskSame: 'Same list the control room sent you.',

@@ -75,7 +75,8 @@ import { XMI, MI_FOES, MI_NOTICE, MI_ALERT, miKindOf, type MiFoeKey } from './ma
 import { XBL2, BL_AB_RIVALS, BL_AB_HELPERS } from './ledger232.ts'; // 232차 해외 배송
 import { X234, type JusCity } from './i234.ts'; // 234차 도시의 정의 · 장부회 식구
 import { X290 } from './i290.ts'; // 290차 영웅에게 말 걸기 · 거리의 범죄자를 막는다
-import { X293 } from './i293.ts'; // 293차 테메나크 임무 (순찰 · 매장 경비 · 요인 경호 · 실종자 수색)
+import { X293 } from './i293.ts';
+import { X294 } from './i294.ts'; // 294차 테메나크 거점 단속 — 안의 놈들이 테메나크를 알아본다 // 293차 테메나크 임무 (순찰 · 매장 경비 · 요인 경호 · 실종자 수색)
 import { X236 } from './ledger236.ts'; // 236차 장부회 수금원
 import { FIST_REAL, FIST_STR, BLADE_HUMAN } from './body238.ts'; // 238차 현실의 싸움
 const DX_GANGS_SET = new Set<string>(DX_GANGS);
@@ -10805,7 +10806,7 @@ export class WorldScene {
     const p = this.player; if (!p || this.dead) return;
     const go = (o: Walker) => { o.target = p; o.firstBy = o; o.wait = 0.15 + Math.random() * 0.5; o.repathT = 0; o.path = []; };
     go(w);
-    if (shout && !w.bubble && this.time - this.miShoutAt > 2.5) { this.miShoutAt = this.time; const a = w.yKey ? XY[lang()].spot : w.pitKey ? XPIT[lang()].spot : XMI[lang()].spot; this.bubble(w, a[Math.floor(Math.random() * a.length)], true); } // 말풍선이 한꺼번에 겹치지 않게
+    if (shout && !w.bubble && this.time - this.miShoutAt > 2.5) { this.miShoutAt = this.time; const a = w.yKey ? XY[lang()].spot : w.pitKey ? XPIT[lang()].spot : this.miTmRaid() ? X294[lang()].spot : XMI[lang()].spot; this.bubble(w, a[Math.floor(Math.random() * a.length)], true); } // 말풍선이 한꺼번에 겹치지 않게
     for (const o of this.blWs) if (o !== w && o.bl === 'minst' && o.down <= 0 && !o.target && Math.hypot(o.x - w.x, o.y - w.y) <= MI_ALERT) go(o);
   }
   // ───── 288차 방콕 얼음 밑 링 (지하 격투장) ─────
@@ -11124,7 +11125,7 @@ export class WorldScene {
       this.instBarkT = 6 + Math.random() * 7;
       const near = this.walkers.filter((w) => w.instId && w.down <= 0 && !w.bubble && Math.hypot(w.x - p.x, w.y - p.y) < 9);
       const w = near[Math.floor(Math.random() * near.length)];
-      const lines = w?.yKey ? XY[lang()].bark[w.yKey] : w?.pitKey ? XPIT[lang()].bark[w.pitKey] : w?.miKey ? XMI[lang()].bark[w.miKey] : w?.mdef ? X277[lang()].bark[w.mdef.key as keyof typeof GHOSTS] : undefined; // 287차 장부회 인스턴스의 적도
+      const lines = w?.yKey ? XY[lang()].bark[w.yKey] : w?.pitKey ? XPIT[lang()].bark[w.pitKey] : w?.miKey ? (this.miTmRaid() ? X294[lang()].bark[w.miKey] : undefined) ?? XMI[lang()].bark[w.miKey] : w?.mdef ? X277[lang()].bark[w.mdef.key as keyof typeof GHOSTS] : undefined; // 287차 장부회 인스턴스의 적도
       if (w && lines?.length) this.bubble(w, lines[Math.floor(Math.random() * lines.length)]);
     }
     const vt = I.vault; // 287차 사채 금고 앞
@@ -12472,6 +12473,8 @@ export class WorldScene {
   }
   /** 장부에서 이름을 지운 사람에게 — 화면 밖에서 조직원 n명이 찾아온다 (거리에서만) */
   /** 283차: 덮친 무리 가운데 아직 선 수 */
+  /** 294차: 지금 층이 테메나크 거점 단속인가 (인스턴스 아이디 'mi:종류:t…') */
+  private miTmRaid(): boolean { return !!this.zone.interior?.inst?.id.split(':')[2]?.startsWith('t'); }
   /** 293차: 지령의 표적이 이 구역에 서 있나 (다시 세우지 않게) */
   blMarkHere(): boolean { return this.blWs.some((w) => w.bl === 'mark' && !w.sprite.destroyed && this.walkers.includes(w)); }
   blSquadLeft(): number { return this.blWs.filter((x) => x.bl === 'squad' && x.down <= 0 && !x.sprite.destroyed).length; }

@@ -43,7 +43,8 @@ import { X279W } from './i279w.ts';
 import { X280 } from './i280.ts';
 import { X281 } from './i281.ts';
 import { X283 } from './i283.ts';
-import { X293, type TmKind } from './i293.ts'; // 293차 의뢰는 이틀에 하나 · 테메나크 문자 임무 · 임무 다섯
+import { X293, type TmKind } from './i293.ts';
+import { X294 } from './i294.ts'; // 294차 테메나크 거점 단속 // 293차 의뢰는 이틀에 하나 · 테메나크 문자 임무 · 임무 다섯
 import { X284 } from './i284.ts';
 import { X285 } from './i285.ts'; // 285차 거울 · 비석 · 별을 세는 자 · 재가입
 import { X277, GHOST_FLOORS, instEnterReset, instLeave, floorClear, instDay, type InstSave } from './inst277.ts'; // 277차 명월빌딩
@@ -1408,8 +1409,8 @@ async function boot() {
   }, k287: { // 287차 시험용: 장부회 인스턴스 의뢰
     give: (kind: MiKind) => { const w = world; if (!w || w.zone.interior) return null; state.bl ??= { rank: 0, ok: 0, fail: 0, joined: Date.now(), home: w.zone.id, next: Date.now() + 864e5 }; const city = cityOfZone(w.zone) as BlCity; const o = blMake(kind, w, city, state.bl.rank, new Set()); if (!o) return null; state.bl.order = o; delete state.bl.offers; save(state); blApplied = null; blApply(); return { b: o.b, bn: o.bn, pay: o.pay }; },
     st: () => state.bl?.order ?? null, bl: () => state.bl ?? null,
-    front: () => { const w = world, o = state.bl?.order; if (!w || !o || o.b === undefined) return null; const f = buildingFront(w.zone, w.zone.buildings[o.b]); if (f) w.placeNear(f[0], f[1], state.hp ?? maxHp()); return f; },
-    enter: () => { const w = world, o = state.bl?.order; if (!w || !o || o.b === undefined) return false; const f = buildingFront(w.zone, w.zone.buildings[o.b]); if (!f) return false; void miEnter(o.b, { i: f[0], j: f[1] }); return true; },
+    front: () => { const w = world, o = miOrder() ?? state.bl?.order; if (!w || !o || o.b === undefined) return null; const f = buildingFront(w.zone, w.zone.buildings[o.b]); if (f) w.placeNear(f[0], f[1], state.hp ?? maxHp()); return f; }, // 294차: 테메나크 단속도
+    enter: () => { const w = world, o = miOrder() ?? state.bl?.order; if (!w || !o || o.b === undefined) return false; const f = buildingFront(w.zone, w.zone.buildings[o.b]); if (!f) return false; void miEnter(o.b, { i: f[0], j: f[1] }); return true; },
     killFloor: (keep = 0) => { const w = world as unknown as { walkers: { bl?: string; down: number; hp: number }[]; player: unknown; knockDown(m: unknown, by: unknown): void } | null; if (!w) return 0; const ms = w.walkers.filter((x) => x.bl === 'minst' && x.down <= 0); for (const m of ms.slice(keep)) { m.hp = 0; w.knockDown(m, w.player); } return ms.length; },
     left: () => (world as unknown as { walkers: { bl?: string; down: number }[] } | null)?.walkers.filter((x) => x.bl === 'minst' && x.down <= 0).length ?? -1,
     mgr: () => miMgrTalk(), vault: () => miVaultTalk(),
@@ -3588,11 +3589,22 @@ const yResume = setInterval(() => {
 }, 1000);
 
 // ───────────────────────── 287차 장부회 인스턴스 의뢰: 경쟁 사무실 습격 · 도박장 인수 · 사채 사무실 털이 ─────────────────────────
-/** 지금 맡은 인스턴스 의뢰 (기한 안) */
-function miOrder(): BlOrder | null { const o = state.bl?.order; return o && (MI_KINDS as string[]).includes(o.kind) && Date.now() < o.until ? o : null; }
-const miIdOf = (o: BlOrder) => `mi:${o.kind}:${o.id}`;
+/** 287차 장부회 인스턴스 의뢰 · 294차 테메나크 거점 단속 — 같은 건물 · 같은 층 (단속은 장부회 거점을 닫는 쪽) */
+type MiOrd = BlOrder | TmOrderSave;
+/** 거점 종류 (장부회 의뢰는 kind 자체 · 단속은 mk) */
+const mkOf = (o: MiOrd): MiKind => ((o as TmOrderSave).mk ?? (o.kind as MiKind));
+/** 테메나크 단속인가 */
+const miTm = (o: MiOrd | null | undefined): o is TmOrderSave => !!o && o.kind === 'raid';
+/** 지금 맡은 인스턴스 의뢰 (기한 안) — 장부회 의뢰 · 테메나크 단속 */
+function miOrder(): MiOrd | null {
+  const o = state.bl?.order; if (o && (MI_KINDS as string[]).includes(o.kind) && Date.now() < o.until) return o;
+  const t0 = state.tm?.order; return t0 && t0.kind === 'raid' && t0.mk && Date.now() < t0.until ? t0 : null;
+}
+const miIdOf = (o: MiOrd) => `mi:${mkOf(o)}:${o.id}`;
 /** 의뢰의 간판 이름 (지금 말로) */
-function miFront(o: BlOrder): string { const k = o.kind as MiKind, f = XMI[lang()].fronts[k]; return f[(o.mi?.f ?? 0) % f.length] ?? o.bn ?? ''; }
+function miFront(o: MiOrd): string { const f = XMI[lang()].fronts[mkOf(o)]; return f[(o.mi?.f ?? 0) % f.length] ?? o.bn ?? ''; }
+/** 294차 단속을 해냈다 — 화면에 한 줄 · 테메나크 보수 */
+function tmRaidDone(toastText: string) { toast(toastText, 'good', 5000); tmSuccess('normal'); }
 /** 이 구역에서 의뢰를 받을 빈 건물 — 문 · 간판 없는 알맞은 크기(4~14칸) · 큰길에서 보이는 면 · 처음 서는 곳에서 10칸 넘게 */
 function miPick(z: Zone, used: Set<string>): number | null {
   const d0 = z.door;
@@ -3609,7 +3621,7 @@ function miSync() {
     if (ii?.startsWith('mi:') && ii !== want) { delete (b as { inst?: string }).inst; delete (b as { pois?: unknown[] }).pois; }
     if (o && z.id === o.zid && k === o.b && ii !== want && ii !== PIT_ID && ii !== YACHT_ID && ii !== 'seoulGhost') { // 288차: 상설 인스턴스 건물은 덮어쓰지 않는다 (업데이트 전에 맡은 의뢰가 같은 건물을 골랐을 때)
       (b as { inst?: string }).inst = want;
-      const kind = o.kind as MiKind, fi = o.mi?.f ?? 0, nm = (l: 'ko' | 'th' | 'en') => XMI[l].fronts[kind][fi % XMI[l].fronts[kind].length];
+      const kind = mkOf(o), fi = o.mi?.f ?? 0, nm = (l: 'ko' | 'th' | 'en') => XMI[l].fronts[kind][fi % XMI[l].fronts[kind].length];
       (b as { pois?: unknown[] }).pois = [{ t: 'mibldg', n: nm('en'), nko: nm('ko'), nth: nm('th'), nen: nm('en') }];
     }
   });
@@ -3617,14 +3629,14 @@ function miSync() {
 }
 let miFrom: { b: number; out: { i: number; j: number } } = { b: -1, out: { i: 0, j: 0 } };
 /** 들어선 인스턴스 (의뢰가 끝나거나 기한이 지나도 안에서는 층을 오갈 수 있게) */
-let miCur: { kind: MiKind; o: BlOrder } | null = null;
+let miCur: { kind: MiKind; o: MiOrd } | null = null;
 /** 들어선다 (1층) */
 async function miEnter(k: number, out: { i: number; j: number }) {
   const o = miOrder(), X = XMI[lang()];
   if (!o || o.b !== k || outerZone()?.id !== o.zid) { toast(X.gone); return; }
-  const kind = o.kind as MiKind;
+  const kind = mkOf(o);
   if (o.mi?.done) { toast(X.gone); return; }
-  if (!(await moveAsk(X.enterAsk[kind].replace('{shop}', miFront(o))))) return;
+  if (!(await moveAsk((miTm(o) ? X294[lang()].enterAsk[kind] : X.enterAsk[kind]).replace('{shop}', miFront(o))))) return; // 294차 단속은 상황실의 말로
   if (!world || world.zone.interior) return;
   miFrom = { b: k, out }; miCur = { kind, o };
   const rz = miFloorZone(kind, 0, o.id, `${miFront(o)} · ${X.floors[kind][0]}`, miFrom, o.mi?.killed ?? {}, false);
@@ -3636,7 +3648,7 @@ async function miEnter(k: number, out: { i: number; j: number }) {
 async function miFloor(fl: number, dir: 'up' | 'down') {
   const o = miOrder() ?? miCur?.o, X = XMI[lang()];
   if (!o) { leaveInterior(true); return; }
-  const kind = o.kind as MiKind, done = !!o.mi?.done || !miOrder();
+  const kind = mkOf(o), done = !!o.mi?.done || !miOrder();
   const mk = () => miFloorZone(kind, fl, o.id, `${miFront(o)} · ${X.floors[kind][fl]}`, miFrom, o.mi?.killed ?? {}, kind === 'casino' && fl === 1 && !done);
   await roomSwap(mk, miArrive(kind, fl, dir));
   miFloorIn(kind, fl);
@@ -3647,41 +3659,43 @@ function miFloorIn(kind: MiKind, fl: number) {
 /** 하나가 쓰러졌다 — 의뢰 장부에 · 그 층이 조용해졌으면 알린다 · 경쟁 사무실은 두 층이 다 조용하면 끝 */
 function miKill(id: string) {
   const o = miOrder(); if (!o) return;
-  const kind = o.kind as MiKind, X = XMI[lang()], mi = (o.mi ??= { f: 0 });
+  const kind = mkOf(o), X = XMI[lang()], mi = (o.mi ??= { f: 0 });
   (mi.killed ??= {})[id] = Date.now(); save(state);
   const fl = world?.zone.interior?.inst?.floor ?? 0, left = miMobs(kind, fl).filter((m) => !mi.killed![m.id]).length;
   if (left === 0) toast(X.floorClear, '', 3200); else if (left <= 3) toast(X.floorLeft.replace('{n}', String(left)), '', 2200);
   if (kind === 'rival' && !mi.done && miAllMobs(kind).every((m) => mi.killed![m.id])) {
     mi.done = 1; save(state);
-    setTimeout(() => { X.rivalDone.forEach((l, q) => setTimeout(() => world?.thought(l, 'rest'), q * 2600)); toast(X.rivalToast, 'good', 5000); blSuccess(); }, 900);
+    const tm = miTm(o), Q = X294[lang()];
+    setTimeout(() => { (tm ? Q.rivalDone : X.rivalDone).forEach((l, q) => setTimeout(() => world?.thought(l, 'rest'), q * 2600)); if (tm) tmRaidDone(Q.rivalToast); else { toast(X.rivalToast, 'good', 5000); blSuccess(); } }, 900); // 294차 단속이면 테메나크 보수
   }
 }
 /** 지하 도박장의 지배인: 그 층의 문지기가 서 있으면 소리친다 · 모두 쓰러졌으면 권리증에 서명 */
 async function miMgrTalk() {
   if (busy || dlg.isOpen) return;
   const o = miOrder(), X = XMI[lang()];
-  if (!o || o.kind !== 'casino') { if (miCur?.kind === 'casino') world?.thought(X.mgrAfter, 'rest'); return; }
+  if (!o || mkOf(o) !== 'casino') { if (miCur?.kind === 'casino') world?.thought(X.mgrAfter, 'rest'); return; }
+  const tm = miTm(o), Q = X294[lang()]; // 294차 단속: 권리증 대신 판 장부를 압수한다
   busy = true;
   dlg.open({ name: X.mgrName, exit: true });
   const mi = (o.mi ??= { f: 0 });
   if (mi.done) { await dlg.say(X.mgrAfter); endTalk(); return; }
   if (miMobs('casino', 1).some((m) => !mi.killed?.[m.id])) { await dlg.say(pick(X.mgrWait)); endTalk(); return; }
-  for (const l of X.mgrTalk) { await dlg.say(l); if (dlg.cancelled) break; }
+  for (const l of tm ? Q.mgrTalk : X.mgrTalk) { await dlg.say(l); if (dlg.cancelled) break; }
   if (dlg.cancelled) { endTalk(); return; }
-  const c = await dlg.choose([X.mgrSign, X.mgrLater]);
+  const c = await dlg.choose(tm ? [Q.mgrSeize, Q.mgrLater] : [X.mgrSign, X.mgrLater]);
   if (c !== 0 || dlg.cancelled) { endTalk(); return; }
   sfx.thud(sfx.spot(0, 0));
-  for (const l of X.mgrDone) { await dlg.say(l); if (dlg.cancelled) break; }
+  for (const l of tm ? Q.mgrDone : X.mgrDone) { await dlg.say(l); if (dlg.cancelled) break; }
   endTalk();
   mi.done = 1; save(state);
   world?.instNpcGone();
-  toast(X.casinoToast, 'good', 5000); blSuccess();
+  if (tm) tmRaidDone(Q.casinoToast); else { toast(X.casinoToast, 'good', 5000); blSuccess(); }
 }
 /** 사채 금고 앞: 금고실이 조용해야 다이얼을 돌린다 → 금고 속 돈 → 채무 장부를 보스에게 · 또는 태운다 (보수 절반 · 선업) */
 async function miVaultTalk() {
   if (busy || dlg.isOpen) return;
   const o = miOrder(), X = XMI[lang()];
-  if (!o || o.kind !== 'loan') { if (miCur?.kind === 'loan') world?.thought(X.vaultAfter, 'rest'); return; }
+  if (!o || mkOf(o) !== 'loan') { if (miCur?.kind === 'loan') world?.thought(X.vaultAfter, 'rest'); return; }
   const mi = (o.mi ??= { f: 0 });
   if (mi.done) { world?.thought(X.vaultAfter, 'rest'); return; }
   if (miMobs('loan', 1).some((m) => !mi.killed?.[m.id])) { world?.thought(pick(X.vaultBusy), 'rest'); return; }
@@ -3692,6 +3706,19 @@ async function miVaultTalk() {
   for (const l of X.vaultCrack) { sfx.thud(sfx.spot(0, 0)); await dlg.say(l); if (dlg.cancelled) break; }
   const city = (o.city as City) ?? hereCity(), mul = (DONATE_LOCAL[city] ?? DONATE_UNIT_BKK) / DONATE_UNIT_BKK;
   const cash = Math.round(((MI_VAULT[0] + Math.random() * (MI_VAULT[1] - MI_VAULT[0])) * mul) / 100) * 100;
+  if (miTm(o)) { // 294차 압수수색: 금고 속 돈은 증거물 — 전부 넘기거나 · 몇 다발을 챙긴다 (악업)
+    const Q = X294[lang()];
+    await dlg.say(Q.vaultCash.replace('{p}', cashText(cash, city)));
+    await dlg.say(Q.vaultQ);
+    const c1 = dlg.cancelled ? 0 : await dlg.choose([Q.vaultAll, Q.vaultPocket]);
+    const pocket = c1 === 1 && !dlg.cancelled;
+    for (const l of pocket ? Q.pocketLines : Q.allLines) { await dlg.say(l); if (dlg.cancelled) break; }
+    endTalk();
+    mi.done = 1; save(state);
+    if (pocket) { const keep = Math.round((cash * 0.35) / 100) * 100; state.wallet = (state.wallet ?? 0) + keep; ecoLog('earn', 'temenark', keep, false); recordDeed('steal'); renderHud(); sfx.chime(); }
+    tmRaidDone(pocket ? Q.loanPocketToast : Q.loanToast);
+    return;
+  }
   state.wallet = (state.wallet ?? 0) + cash; ecoLog('earn', 'ledger', cash, false); renderHud(); sfx.chime();
   await dlg.say(X.vaultCash.replace('{p}', cashText(cash, city)));
   await dlg.say(X.ledgerQ);
@@ -12059,7 +12086,9 @@ async function escDesk() {
 //         의뢰는 장부회 · 테메나크를 통틀어 윤회력 이틀에 하나 (jobGate) · 보수는 줄였다 (순찰이 셋을 잡고 50만 원이던 것)
 const TM_JOIN_EVIL = BL_JOIN_EVIL; // 장부회가 받는 악업(6)에 못 미쳐야 — 두 길이 기록으로도 갈린다
 /** 임무 보수 (방콕 바트 기준 — 도시 물가 · 계급 배수를 곱한다) — 293차 값 (283차: 체포 5,000 · 순찰 6,500) */
-const TM_PAY: Record<TmKind, number> = { bounty: 4_000, patrol: 3_500, guard: 3_000, vip: 4_500, search: 1_800 };
+const TM_PAY: Record<TmKind, number> = { bounty: 4_000, patrol: 3_500, guard: 3_000, vip: 4_500, search: 1_800, raid: 0 };
+/** 294차 거점 단속 보수 (장부회가 같은 건물에 주는 값의 절반쯤 — 깨끗한 돈) */
+const TM_RAID_PAY: Record<MiKind, number> = { rival: 12_000, casino: 10_000, loan: 8_000 };
 const TM_RANK_AT = [0, 3, 8, 16, 30];
 /** 293차 매장 경비 시간 (초) · 강도가 오는 때 (경비를 시작하고 몇 초) */
 const TM_GUARD_S = 140, TM_GUARD_WAVES = [4, 48, 92];
@@ -12072,9 +12101,9 @@ function jobGateSet(ok: boolean) { state.jobGate = Math.max(state.jobGate ?? 0, 
 type TmOrder = TmOrderSave;
 let tmApplied: WorldScene | null = null, tmAppliedKey = '', tmSquadW: WorldScene | null = null;
 function tmRankOf(ok: number) { let r = 0; for (let k = 0; k < TM_RANK_AT.length; k++) if (ok >= TM_RANK_AT[k]) r = k; return r; }
-function tmPayOf(kind: TmOrder['kind'], tier: number, rank: number, city: string) {
+function tmPayOf(kind: TmOrder['kind'], tier: number, rank: number, city: string, mk?: MiKind) {
   const cm = (DONATE_LOCAL[city as City] ?? DONATE_UNIT_BKK) / DONATE_UNIT_BKK, tm = kind === 'bounty' ? BL_HIT_MUL[tier] ?? 1 : 1;
-  return Math.round((TM_PAY[kind] * (BL_RANK_MUL[rank] ?? 1) * tm * cm) / 100) * 100;
+  return Math.round(((kind === 'raid' && mk ? TM_RAID_PAY[mk] : TM_PAY[kind]) * (BL_RANK_MUL[rank] ?? 1) * tm * cm) / 100) * 100;
 }
 function tmWho(o: TmOrder) { return XBL[lang()].roles[(o.r ?? 2) % BL_ROLES]; }
 /** 지금 임무 한 줄 (메모 · 접수대) */
@@ -12084,6 +12113,7 @@ function tmWhat(o: TmOrder) {
   if (o.kind === 'patrol') return `${Z.patrolTag} ${Math.min((o.wave ?? 0) + 1, o.waves ?? 2)}/${o.waves ?? 2} · ${area}`;
   if (o.kind === 'guard') return `${o.bn ?? ''} · ${area}`;
   if (o.kind === 'vip') return `${Y.clients[o.v ?? 0] ?? ''} · ${o.bn ?? ''} → ${o.bn2 ?? ''}`;
+  if (o.kind === 'raid') return `${o.mk ? X294[lang()].raid[o.mk] : ''} · ${miFront(o)} · ${area}`;
   return `${Y.lost[o.v ?? 0] ?? ''} · ${area}`;
 }
 function tmLeft(o: TmOrder) { const ms = Math.max(0, o.until - Date.now()); return X283[lang()].dueLeft.replace('{h}', String(Math.floor(ms / 3600e3))).replace('{m}', String(Math.floor((ms % 3600e3) / 60e3))); }
@@ -12094,6 +12124,7 @@ function tmLine(o: TmOrder) {
     : o.kind === 'patrol' ? Y.patrolLine.replace('{n}', String(o.waves ?? 2))
     : o.kind === 'guard' ? Y.guardLine.replace('{shop}', o.bn ?? '').replace('{min}', String(Math.round(TM_GUARD_S / 60)))
     : o.kind === 'vip' ? Y.vipLine.replace('{who}', Y.clients[o.v ?? 0] ?? '').replace('{from}', o.bn ?? '').replace('{to}', o.bn2 ?? '')
+    : o.kind === 'raid' ? X294[lang()].raidLine.replace('{what}', o.mk ? X294[lang()].raid[o.mk] : '').replace('{shop}', miFront(o))
     : Y.searchLine.replace('{who}', Y.lost[o.v ?? 0] ?? '');
   return base.replace('{area}', area).replace('{pay}', pay).replace('{due}', due);
 }
@@ -12131,8 +12162,12 @@ function tmMake(kind: TmKind, z: Zone, city: string, rank: number, shops: { k: n
     if (!pairs.length) return null;
     const [a, b] = pairs[Math.floor(Math.random() * pairs.length)];
     base.b = fr[a].s.k; base.bn = fr[a].s.name; base.b2 = fr[b].s.k; base.bn2 = fr[b].s.name; base.v = Math.floor(Math.random() * 4);
+  } else if (kind === 'raid') { // 294차 거점 단속: 이 구역의 빈 건물 하나에 장부회 거점 (287차 인스턴스 그대로)
+    const k = miPick(z, new Set()); if (k === null) return null;
+    const mk = MI_KINDS[Math.floor(Math.random() * MI_KINDS.length)], f = Math.floor(Math.random() * XMI[lang()].fronts[mk].length);
+    base.id = 't' + id; base.mk = mk; base.b = k; base.bn = XMI[lang()].fronts[mk][f]; base.mi = { f };
   } else { base.v = Math.floor(Math.random() * 3); base.held = Math.random() < 0.35; }
-  base.pay = tmPayOf(kind, tier, rank, city);
+  base.pay = tmPayOf(kind, tier, rank, city, base.mk);
   return base;
 }
 /** 293차 이 구역(바깥 거리)의 임무 셋 — 종류가 겹치지 않게 */
@@ -12140,7 +12175,7 @@ function tmMakeBoard(): NonNullable<NonNullable<Save['tm']>['board']> | null {
   const tm = state.tm, sw = world && !world.zone.interior ? world : street;
   if (!tm || !sw || sw.zone.interior || sw.zone.hell || realm() !== 'real') return null;
   const z = sw.zone, city = cityOfZone(z), shops = sw.blShops('shop');
-  const kinds: TmKind[] = ['bounty', 'patrol', 'guard', 'vip', 'search'];
+  const kinds: TmKind[] = ['bounty', 'patrol', 'guard', 'vip', 'search', 'raid'];
   for (let k = kinds.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [kinds[k], kinds[r]] = [kinds[r], kinds[k]]; }
   const list: TmOrder[] = [];
   for (const kind of kinds) { if (list.length >= 3) break; const o = tmMake(kind, z, city, tm.rank, shops); if (o) list.push(o); }
@@ -12173,7 +12208,7 @@ function tmTake(k: number, sms: boolean): boolean {
   o.at = now; o.until = now + due;
   tm.order = o; delete tm.board; tm.next = now + TM_LIST_RETRY_MS;
   save(state); tmApplied = null;
-  if (sms) { smsOut(Z.from, pick(Y.reply).replace('{n}', BL_NUM[k])); setTimeout(() => smsIn(Z.from, pick(Y.ack[o.kind])), 1400 + Math.random() * 1200); }
+  if (sms) { smsOut(Z.from, pick(Y.reply).replace('{n}', BL_NUM[k])); setTimeout(() => smsIn(Z.from, pick(o.kind === 'raid' && o.mk ? X294[lang()].ack[o.mk] : Y.ack[o.kind])), 1400 + Math.random() * 1200); }
   renderHud();
   return true;
 }
@@ -12255,6 +12290,7 @@ function tmGuide(w: WorldScene, o: TmOrder): boolean {
   if (o.kind === 'guard' && o.b !== undefined && !o.startAt) { w.guideToBuilding(o.b); return true; }
   if (o.kind === 'vip') { const b = o.picked ? o.b2 : o.b; if (b !== undefined) { w.guideToBuilding(b); return true; } }
   if (o.kind === 'search' && o.g && !o.seen) { w.guideAt(Y.searchTag, o.g.i, o.g.j); return true; }
+  if (o.kind === 'raid' && o.b !== undefined && !o.mi?.done) { w.guideToBuilding(o.b); return true; } // 294차 거점 단속 건물
   if (o.kind === 'search' && o.seen) { const lp = w.tmLostAt(); if (lp) { w.guideAt(Y.lost[o.v ?? 0] ?? Y.searchTag, Math.floor(lp[0]), Math.floor(lp[1])); return true; } } // 찾은 뒤엔 그 사람에게
   return false;
 }
@@ -12262,6 +12298,7 @@ function tmGuide(w: WorldScene, o: TmOrder): boolean {
 function tmApply() {
   const w = world, o = state.tm?.order;
   if (state.bl || !w || scene !== 'world') return;
+  if (state.tm) miSync(); // 294차: 거점 단속 건물에 간판과 문 (끝나면 빈 건물로)
   const key = o ? `${o.id}|${o.t ? `${o.t.i},${o.t.j}` : ''}|${o.wave ?? 0}|${o.picked ? 1 : 0}|${o.startAt ? 1 : 0}|${o.seen ? 1 : 0}` : '';
   if (tmApplied === w && tmAppliedKey === key) return;
   const sameW = tmApplied === w;
@@ -26143,7 +26180,7 @@ function memoFind(k: 'job' | 'mission'): boolean {
     const o = state.tm.order;
     if (world.zone.id !== o.zid) { toast(X.otherArea.replace('{area}', t().zones[o.zid] ?? o.zid)); return false; }
     const me = world.botMe(), fr = (k?: number) => (k !== undefined && world!.zone.buildings[k] ? buildingFront(world!.zone, world!.zone.buildings[k]) : null);
-    const at = o.kind === 'bounty' || o.kind === 'patrol' ? (o.t ? [o.t.i, o.t.j] : null) : o.kind === 'guard' ? (o.startAt ? null : fr(o.b)) : o.kind === 'vip' ? fr(o.picked ? o.b2 : o.b) : o.g && !o.seen ? [o.g.i, o.g.j] : null;
+    const at = o.kind === 'bounty' || o.kind === 'patrol' ? (o.t ? [o.t.i, o.t.j] : null) : o.kind === 'guard' ? (o.startAt ? null : fr(o.b)) : o.kind === 'vip' ? fr(o.picked ? o.b2 : o.b) : o.kind === 'raid' ? fr(o.b) : o.g && !o.seen ? [o.g.i, o.g.j] : null;
     if (at && Math.hypot(at[0] + 0.5 - me.x, at[1] + 0.5 - me.y) < 3) { toast(X.hereNow); return false; }
     if (!tmGuide(world, o)) { toast(X.findNone); return false; }
   } else {

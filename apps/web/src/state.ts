@@ -4,7 +4,9 @@ import type { Lang } from './i18n.ts';
 
 /** 283차 · 293차 테메나크 임무 하나 — 수배범 체포 · 구역 순찰(지점 wave/waves) · 매장 경비(b 가게 · startAt) · 요인 경호(b 만나는 곳 → b2 · picked · amb) · 실종자 수색(t 자리 · g 안내 · v 누구 · held) */
 export interface TmOrderSave {
-  id: string; kind: 'bounty' | 'patrol' | 'guard' | 'vip' | 'search'; city: string; zid: string; at: number; until: number; pay: number;
+  id: string; kind: 'bounty' | 'patrol' | 'guard' | 'vip' | 'search' | 'raid'; city: string; zid: string; at: number; until: number; pay: number;
+  /** 294차 거점 단속: 장부회 거점 종류 · 287차 인스턴스 장부(간판 번호 · 쓰러뜨린 놈 · 끝) */
+  mk?: 'rival' | 'casino' | 'loan'; mi?: { f: number; killed?: Record<string, number>; done?: 1; burn?: 1 };
   tier?: number; r?: number; t?: { i: number; j: number }; spawned?: boolean;
   wave?: number; waves?: number;
   b?: number; bn?: string; startAt?: number; gw?: number;
