@@ -2264,7 +2264,7 @@ export function drawRoom(z: Zone, night: boolean): RoomDraw {
   const ex = info.exit, eh = (info.exitW ?? 1) >> 1, e0 = ex.i - eh, e1 = ex.i + eh + 1; // 59차: 큰 실내는 세 칸 매트
   poly([P(e0, ex.j, 0.5), P(e1, ex.j, 0.5), P(e1, ex.j + 1, 0.5), P(e0, ex.j + 1, 0.5)], '#5a4632');
   poly([P(e0 + 0.1, ex.j + 0.1, 0.6), P(e1 - 0.1, ex.j + 0.1, 0.6), P(e1 - 0.1, ex.j + 0.9, 0.6), P(e0 + 0.1, ex.j + 0.9, 0.6)], '#7a6448');
-  poly([P(e0, H - 1, 0), P(e1, H - 1, 0), P(e1 + 0.3, H - 0.2, 0), P(e0 - 0.3, H - 0.2, 0)], night ? '#3a4a6a' : '#fff2c8', 0.35);
+  if (ex.j >= H - 2) poly([P(e0, H - 1, 0), P(e1, H - 1, 0), P(e1 + 0.3, H - 0.2, 0), P(e0 - 0.3, H - 0.2, 0)], night ? '#3a4a6a' : '#fff2c8', 0.35); // 287차: 문이 앞 가장자리에 없는 방(지하 도박장 — 뒤쪽 계단)엔 바깥 빛을 그리지 않는다
   // 뒤 벽: x = 1 면(왼쪽 뒤, 어두운 쪽)과 y = 1 면(오른쪽 뒤, 밝은 쪽)
   const wl = mixHex(info.wall, '#000000', 0.18), wr = info.wall;
   const WI = info.wallI ?? W - 1; // 53차: 뒤 벽이 서는 데까지 (지붕 빌딩 승강기 홀 너머는 하늘)
