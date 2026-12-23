@@ -1,6 +1,7 @@
 // 우주새 상품: 소비품 · 무기 · 방어구 (브랜드 실명 없음, 가격은 바트)
 import { weaponArt } from './weaponart.ts';
 import { t, type Lang } from './i18n.ts';
+import { X297, WAI_ATK } from './muay297.ts'; // 297차 무에타이 장비
 import { ROUND_DMG, THROW_DMG, THROW_RAD } from '../../../packages/shared/src/rules.ts';
 
 export type ItemCat = 'goods' | 'weapon' | 'armor';
@@ -11,6 +12,8 @@ export interface ItemDef {
   heal?: number; // 체력 회복
   atk?: number; // 공격력
   def?: number; // 방어력
+  /** 297차 무에타이 장비: 맨손일 때만 더해지는 공격력 (몽콘 · 쁘라찌앗) */
+  fist?: number; /** 맨손일 때만 더해지는 치명타율(%) */ fistCrit?: number;
   /** 48차: 한 묶음에 든 화살 수 (화살은 생계형 — 큰 묶음으로 싸게) */
   qty?: number;
   note?: 'rope' | 'needsAmmo' | 'ammo' | 'needsArrows' | 'arrows' | 'fuel' | 'needsRifle' | 'rifleammo' | 'needsShell';
@@ -484,6 +487,9 @@ export const ITEMS: ItemDef[] = [
   { key: 'dxgoldring', cat: 'armor', price: 26_400, def: 1, wear: 'ring', store: 'dxgold', icon: 'ring', tint: '#e8a820', name: { ko: '21K 아라베스크 금반지 (6g)', th: 'แหวนทองลายอาหรับ 21K (6 กรัม)', en: '21K arabesque gold ring (6 g)' } },
   { key: 'dxgoldhoops', cat: 'armor', price: 22_200, def: 1, wear: 'ear', store: 'dxgold', icon: 'earring', tint: '#f0b828', name: { ko: '22K 초승달 금 귀걸이 (5g)', th: 'ต่างหูทองเสี้ยวจันทร์ 22K (5 กรัม)', en: '22K crescent gold earrings (5 g)' } },
   { key: 'casaque', cat: 'armor', price: 15_000, def: 2, wear: 'back', store: 'nation', city: 'paris', sprite: 'trench', icon: 'cape', tint: '#24408e', cape: { swift: 0.04 }, name: { ko: '총사의 푸른 망토', th: 'ผ้าคลุมสีน้ำเงินของทหารเสือ', en: "Musketeer's blue casaque" } },
+  // 297차 무에타이 장비: 방콕 얼음 밑 링에서 이긴 사람에게만 (muay297.ts) — 맨손일 때 힘을 쓴다
+  { key: 'mongkol', cat: 'armor', price: 36_000, def: 1, fist: 5, fistCrit: 2, kg: 0.1, store: 'drop', sprite: 'mongkol', icon: 'mongkol', tint: '#b8242c', metal: '#f0c63c', name: { ko: '스승의 몽콘', th: 'มงคลของครู', en: "Teacher's mongkol" } },
+  { key: 'prajioud', cat: 'armor', price: 28_000, def: 1, fist: 4, haste: 0.04, kg: 0.1, store: 'drop', sprite: 'prajioud', icon: 'prajioud', tint: '#b8242c', metal: '#f0c63c', name: { ko: '쁘라찌앗', th: 'ประเจียด', en: 'Prajioud armbands' } },
   { key: 'goldchain', cat: 'armor', price: 10500, def: 1, wear: 'neck', store: 'drop', icon: 'amulet', tint: '#e0b437', name: { ko: '끊어진 금목걸이', th: 'สร้อยทองขาด', en: 'Snapped gold chain' } },
   { key: 'amulet', cat: 'armor', price: 18000, def: 2, wear: 'neck', store: 'drop', icon: 'amulet', tint: '#c8a060', name: { ko: '낡은 부적 목걸이', th: 'สร้อยพระเครื่องเก่า', en: 'Worn amulet necklace' } },
   { key: 'signetring', cat: 'armor', price: 36000, def: 1, wear: 'ring', store: 'drop', steal: 0.01, icon: 'ring', tint: '#d8b048', name: { ko: '두목의 인장 반지', th: 'แหวนตราของหัวหน้าแก๊ง', en: "Boss's signet ring" } },
@@ -1036,6 +1042,7 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
     if (it.cure === 'ill') parts.push(({ ko: '열병을 낫게 한다', th: 'รักษาไข้', en: 'Cures fever' } as Record<Lang, string>)[l]);
     if (it.cure === 'poison') parts.push(({ ko: '중독을 푼다', th: 'ถอนพิษ', en: 'Cures poison' } as Record<Lang, string>)[l]);
     if (it.foul) parts.push(({ ko: '갈증은 풀리지만 1분 동안 중독된다', th: 'ดับกระหายได้ แต่ติดพิษ 1 นาที', en: 'Quenches thirst, but poisons you for 1 min' } as Record<Lang, string>)[l]); }
+  if (it.fist) { const M = X297[l]; parts.push(M.fist.replace('{n}', String(it.fist)) + (it.fistCrit ? M.crit.replace('{n}', String(it.fistCrit)) : ''), it.sprite === 'mongkol' ? M.setOne : M.setTwo); if (it.sprite === 'mongkol') parts.push(M.waiTip.replace('{n}', String(WAI_ATK))); } // 297차 무에타이 장비
   if (it.haste) parts.push(({ ko: '공격 속도 +{n}%', th: 'ความเร็วโจมตี +{n}%', en: 'Attack speed +{n}%' } as Record<Lang, string>)[l].replace('{n}', String(Math.round(it.haste * 100)))); // 79차
   if (it.enhW) parts.push((it.enh ? ({ ko: '쓰고 있으면 가방 무게 −{n}', th: 'สวมอยู่แล้วกระเป๋าเบาลง −{n}', en: 'While worn, bag weight −{n}' } as Record<Lang, string>)[l].replace('{n}', String(-it.enhW * it.enh)) : ({ ko: '무게 0 · 강화할 때마다 쓰고 있으면 가방 무게 −{n}', th: 'น้ำหนัก 0 · ตีบวกแต่ละขั้น สวมแล้วกระเป๋าเบาลง −{n}', en: 'Weightless · each upgrade lightens your bag by {n} while worn' } as Record<Lang, string>)[l].replace('{n}', String(-it.enhW))));
   if (it.sprite === 'skirt') parts.push(({ ko: '입으면 치마가 보인다 (긴 겉옷을 걸치면 가려진다)', th: 'ใส่แล้วเห็นกระโปรง (เสื้อคลุมยาวจะบังไว้)', en: 'Shows as a skirt (hidden under long coats)' } as Record<Lang, string>)[l]);
@@ -1097,6 +1104,7 @@ const HV_NAME: Record<Lang, string> = { ko: '천국의 {item}', th: '{item} จ�
 const SMUG_NAME: Record<Lang, string> = { ko: '밀수품 {item}', th: '{item} (ของเถื่อน)', en: 'Smuggled {item}' };
 /** 방어구 그림 → 끼는 칸 (105차: main에서 옮겨 와 관리자 드랍 표의 유형 묶음에도 쓴다) */
 export const ARMOR_SLOT: Record<string, 'head' | 'body' | 'hands' | 'legs' | 'shins' | 'feet' | 'offhand'> = { helmet: 'head', mask: 'head', greathelm: 'head', hornhelm: 'head', skullhelm: 'head', maskhelm: 'head', // 44차 투구 넷
+  mongkol: 'head', prajioud: 'hands', // 297차 무에타이 장비
   crown: 'head', feathercap: 'head', skirt: 'legs', wristwatch: 'hands', // 79차 유황새 층 특별 물건 (손목 시계는 너무 작아 몸에 그리지 않는다)
   jacket: 'body', vest: 'body', trench: 'body', firesuit: 'body', combatcoat: 'body', hauberk: 'body', platecoat: 'body', gloves: 'hands', workpants: 'legs', shinguard: 'shins', boots: 'feet', shield: 'offhand' };
 /**
@@ -2658,6 +2666,26 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       R(26, 8, 2, 1, '#c8c2b4'); R(23, 15, 2, 1, '#c8c2b4');
       break;
     }
+    case 'mongkol': { // 297차 스승의 몽콘: 붉은 실과 금실을 꼰 둥근 머리띠 · 뒤로 뻗은 두 가닥 꼬리와 금빛 술
+      const C = tint ?? '#b8242c', G = '#f0c63c', D = shade(C, -0.4), GD = '#a87a18';
+      const ring = (k: number): [number, number] => { const a = (k / 22) * Math.PI * 2; return [14 + Math.cos(a) * 10, 18.5 + Math.sin(a) * 7]; };
+      Ln(22, 13, 28, 7, 2, D); Ln(22, 14, 30, 11, 2, C); // 꼬리 둘
+      P([[27, 7], [30, 3], [31, 7], [28, 9]], G); P([[29, 10], [31, 12], [31, 17], [28, 13]], G); Ln(29, 5, 30, 8, 1, GD); Ln(30, 12, 30, 16, 1, GD); // 술
+      for (let k = 0; k < 22; k++) { const [x, y] = ring(k), back = y < 17; E(x, y, back ? 2 : 2.7, back ? 1.8 : 2.4, k % 4 === 0 ? (back ? GD : G) : back ? D : C); }
+      for (let k = 1; k < 11; k++) { const [x, y] = ring(k); if (k % 4) Ln(x - 1, y - 1.6, x + 1, y + 1, 1, shade(C, 0.35)); } // 꼰 결
+      E(22, 14, 2.4, 2.2, G); E(21.5, 13.4, 1, 0.9, '#fff2b0'); // 매듭
+      break;
+    }
+    case 'prajioud': { // 297차 쁘라찌앗: 꼬아 만든 팔 띠 한 쌍 · 금실 가운데 줄 · 늘어진 끝
+      const C = tint ?? '#b8242c', G = '#f0c63c', D = shade(C, -0.4);
+      for (const [cx, cy] of [[10, 11], [20, 20]] as const) {
+        E(cx, cy, 7.4, 5.2, D); E(cx, cy + 1, 7.4, 5, C); E(cx, cy - 0.4, 5.2, 3, '#241416'); // 고리 (안쪽은 어둡다)
+        for (let k = 0; k < 9; k++) { const a = 0.2 + (k / 8) * (Math.PI - 0.4), x = cx + Math.cos(a) * 6.4, y = cy + 1.2 + Math.sin(a) * 4; E(x, y, 1.1, 0.9, k % 2 ? G : shade(C, 0.3)); }
+        E(cx + 6.6, cy + 2, 2, 1.9, G); Ln(cx + 7, cy + 3, cx + 9, cy + 9, 2, C); Ln(cx + 6, cy + 3, cx + 5, cy + 9, 2, D); // 매듭과 늘어진 끝
+        R(cx + 8, cy + 8, 2, 2, G); R(cx + 4, cy + 8, 2, 2, G);
+      }
+      break;
+    }
     case 'crown': { // 12층 잃어버린 왕관: 금관 · 붉은 천 · 보석 · 끝 하나가 꺾였다
       const Gd = '#e8b830', GD = '#a87818', GH = '#fff0a0';
       E(16, 17, 9, 5, tint ?? '#6a0c1c');
@@ -2723,7 +2751,7 @@ export function armorMat(it: ItemDef | undefined): ArmorMat | null {
   const sp = it.sprite ?? it.key;
   if (/plate|greathelm/.test(sp)) return 'plate';
   if (/hauberk|combatcoat/.test(sp)) return 'chain';
-  if (/trench|skirt|feathercap/.test(sp)) return 'cloth';
+  if (/trench|skirt|feathercap|mongkol|prajioud/.test(sp)) return 'cloth';
   if (it.clothes) return 'cloth';
   return 'leather';
 }

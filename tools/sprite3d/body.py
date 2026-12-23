@@ -26,7 +26,8 @@ def _crescent(P, grip, d, up, side, metal, n=18):
 
 MELEE = ['pipe', 'hammer', 'knife', 'shovel', 'bat', 'hatchet', 'dagger', 'sword', 'needle', 'arming', 'umbrella', 'sickle', 'crowbar', 'wrench', 'machete', 'metalbat', 'saber', 'rapier', 'katana', 'whip', 'chainwhip', 'twinmoon', 'peel', 'picket', 'flagpole']   # 150차 반달 쌍검(두 손에 한 자루씩) · 반치의 밀판   # 80차 쇠사슬 채찍 · 35차 채찍 · 20차: arming = 한손검 · 26차 현실 무기
 TWO = ['sledge', 'fireaxe', 'greatsword', 'maul', 'boltcutter', 'spear']   # 35차 장창   # 16차 양손 무기 (heavy 동작) · 26차 볼트 커터
-ARMOR = ['helmet', 'cap', 'visor', 'ngob', 'ghutra', 'shayla', 'greathelm', 'hornhelm', 'skullhelm', 'maskhelm', 'crown', 'feathercap', 'jeonrip', 'skirt', 'jacket', 'vest', 'gloves', 'workpants', 'shinguard', 'boots', 'shield', 'mask', 'trench', 'firesuit', 'combatcoat', 'hauberk', 'platecoat', 'cheollik']   # 236차 서울 수문장 철릭 · 전립   # 40차: 긴 겉옷(무릎까지 덮는 큰 갑옷)   # 25차: 검은 마스크 (헬멧 자리)   # 20차: 왼팔의 둥근 방패
+rigid297 = lambda bone: (lambda co: {bone: 1.0})   # 297차 뼈 하나에 단단히
+ARMOR = ['helmet', 'cap', 'visor', 'ngob', 'ghutra', 'shayla', 'greathelm', 'hornhelm', 'skullhelm', 'maskhelm', 'crown', 'feathercap', 'jeonrip', 'mongkol', 'prajioud', 'skirt', 'jacket', 'vest', 'gloves', 'workpants', 'shinguard', 'boots', 'shield', 'mask', 'trench', 'firesuit', 'combatcoat', 'hauberk', 'platecoat', 'cheollik']   # 236차 서울 수문장 철릭 · 전립   # 40차: 긴 겉옷(무릎까지 덮는 큰 갑옷)   # 25차: 검은 마스크 (헬멧 자리)   # 20차: 왼팔의 둥근 방패
 WEAPONS = MELEE + ['pistol']
 RANGED_G = ['pistol', 'shotgun', 'bow', 'flamer', 'rifle']   # 25차: 화염방사기   # 쏘는 자세(g)로 드는 것
 
@@ -1499,6 +1500,37 @@ class Doll:
             blob(P, V(-.09 * bw, -.12 * bw, 1.05), (.035 * s, .02 * s, .03 * s), dark, None, segs=8, rings=5)   # 매듭
             limb(P, V(-.09 * bw, -.13 * bw, 1.04), V(-.11 * bw, -.15 * bw, .9), [(0, .02 * s, .006 * s), (1, .016 * s, .005 * s)], dark, None, segs=4)   # 늘어진 끈
             ob = finish(P); bind(ob, self.arm, skirt_w); self.add(g, ob)
+            return
+        if piece == 'mongkol':   # 297차 몽콘: 이마를 두르는 꼰 머리띠(본색과 금실이 번갈아) · 뒤로 뻗은 두 가닥 꼬리와 술 (머리카락 위) — 무에타이 고수의 몸(bodies83)과 같은 모양을 조금 굵게
+            P = Part(g)
+            c = V(0, .002, 1.668)
+            n = 24
+            for k in range(n):
+                a0, a1 = k / n * math.tau, (k + 1) / n * math.tau
+                q = lambda a: c + Vector((math.cos(a) * .104 * s, math.sin(a) * .116 * s, -.004 * s * math.sin(a)))   # 이마 쪽이 살짝 높다
+                r = .016 * s if k % 2 else .0185 * s
+                limb(P, q(a0), q(a1), [(0, r, r), (1, r, r)], metal if k % 4 == 0 else main, None, segs=8, caps=(False, False))
+            back = c + Vector((0, .116 * s, -.004 * s))
+            blob(P, back, (.022 * s, .018 * s, .02 * s), metal, None, segs=8, rings=6)
+            for sx in (-1, 1):
+                t = back + Vector((sx * .03 * s, .075 * s, -.02 * s))
+                limb(P, back, t, [(0, .011 * s, .011 * s), (1, .008 * s, .008 * s)], main, None, segs=6)
+                limb(P, t, t + Vector((sx * .008 * s, .018 * s, -.055 * s)), [(0, .013 * s, .013 * s), (1, .006 * s, .006 * s)], metal, None, segs=6)
+            ob = finish(P); self.scale_head(ob); bind(ob, self.arm, lambda co: {'head': 1.0}, subsurf=0); self.add(g, ob)
+            return
+        if piece == 'prajioud':   # 297차 쁘라찌앗: 두 위팔에 꼬아 묶은 천 띠 · 바깥쪽 매듭과 늘어진 끝 둘 (소매 위에 묶는다)
+            am = self.p['arm'] * self.bw
+            for k, sx in (('L', 1), ('R', -1)):
+                sh, el = self.bones[f'upper_arm.{k}'][0], self.bones[f'upper_arm.{k}'][1]
+                c = sh + (el - sh) * .52; d = el - sh
+                P = Part(f'{g}.{k}')
+                limb(P, c - d * .075, c + d * .075, [(0, .069 * am, .071 * am), (.5, .073 * am, .075 * am), (1, .067 * am, .069 * am)], main, None, segs=12)
+                limb(P, c - d * .018, c + d * .018, [(0, .075 * am, .077 * am), (1, .075 * am, .077 * am)], metal, None, segs=12)
+                knot = c + Vector((sx * .07 * am, .004, 0))
+                blob(P, knot, (.016, .016, .016), metal, None, segs=7, rings=5)
+                for q, (dx, dy, dz) in enumerate(((.022, -.012, -.085), (.03, .02, -.07))):
+                    limb(P, knot, knot + Vector((sx * dx, dy, dz)), [(0, .011, .008), (1, .014, .006)], main, None, segs=5)
+                ob = finish(P); bind(ob, self.arm, rigid297(f'upper_arm.{k}'), subsurf=0); self.add(g, ob)
             return
         if piece == 'jeonrip':   # 236차 서울 수문장의 전립: 검은 펠트 둥근 모정 · 가장자리가 살짝 처진 넓은 양태 · 모정 밑동의 끈(쇠빛 = 흰빛 · 푸른빛)과 뒤로 늘어진 두 자락 · 정수리를 덮는 붉은 상모(어두운 빛 = 붉은빛)
             P = Part(g)

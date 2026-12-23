@@ -52,6 +52,7 @@ import { ghostFloorZone, ghostMobs } from './ghostbldg.ts';
 import { XP as XPIT, PIT_ID, PIT_ZONE, PIT_FLOORS, PIT_PURSE, PIT_BETS, PIT_BREAK_HEAL, PIT_BREAK_MS, PIT_ROUNDS, pitFloorZone, pitArrive, pitMobs, pitOdds, isPit } from './pit288.ts'; // 288차 방콕 얼음 밑 링
 import { CITY_INSTS, ciOf } from './cityinsts.ts'; // 295차~ 도시 인스턴스의 공통 틀
 import { ciFloorZone, ciArrive, type CiDef } from './cityinst.ts';
+import { X297, MONGKOL, PRAJIOUD, WAI_S, WAI_MS, WAI_CD, WAI_ATK, WAI_HEAL, muayPrize, muayLeft, type MuayGot } from './muay297.ts'; // 297차 무에타이 장비
 import { XJ, JAIL, JAIL_ID, JAIL_GOOD, JAIL_PER, JAIL_BAD, JAIL_ALL, JAIL_SAFE, INMATES, jailRoster } from './jail296.ts'; // 296차 뉴욕 사설 교도소
 import { XO, OSS, OSS_ID, OSS_PAY, OSS_SELL, OSS_WRONG_RISE, OSS_TRADE, OSS_DAY, OSS_KEEP, OSS_NAMES, ossRiddle, ossRow, type OssRiddle } from './oss295.ts'; // 295차 파리 납골당
 import { XW, WALLED_ID, WALLED_ZONE, WALLED_FLOORS, WALLED_CASH, WALLED_CASH_PLUS, WALLED_GIVE_KEEP, walledFloorZone, walledArrive, walledMobs, isWalled } from './walled294.ts'; // 294차 홍콩 흑월채
@@ -1426,6 +1427,12 @@ async function boot() {
     ext: (m: 'pass' | 'feather') => extendExo(m),
     exoOn: () => exoOn(), exoUntil: () => exoUntil(),
     hirePanel: () => { void escHirePanel('pg', cityOfZone(outerZone())); }, escs: () => (world as unknown as { walkers: { bl?: string; escGone?: boolean; x: number; y: number }[] } | null)?.walkers.filter((x) => x.bl === 'esc' && !x.escGone).map((x) => [+x.x.toFixed(1), +x.y.toFixed(1)]) ?? [],
+  }, k297: { // 297차 시험용: 무에타이 장비 · 와이크루
+    st: () => ({ pit: { ...pitSave() }, wai: state.wai ?? 0, on: waiOn(), bow: !!world?.waiBowing, g: gear(), equip: { ...state.equip }, bag: { ...state.bag } }),
+    win: () => { pitRing = { bet: 0, odds: 1, down: new Set(), round: PIT_ROUNDS.length - 1 } as unknown as typeof pitRing; delete pitSave().doneDay; pitWin(); },
+    give: (k: string) => { addToBag(itemByKey(k)); save(state); }, equip: (k: string) => equipItem(k),
+    wai: () => waiKru(), clr: () => { delete state.wai; }, fns: () => gearFns().map((f) => f.id), info: (k: string) => effectText(itemByKey(k), lang()),
+    foe: () => { const w = world as unknown as { walkers: { hp: number; maxHp: number; kind: string }[] } | null; return w?.walkers.length; },
   }, k288: { // 288차 시험용: 얼음 밑 링
     st: () => ({ ...pitSave(), ring: pitRing ? { round: pitRing.round, bet: pitRing.bet, odds: pitRing.odds, down: [...pitRing.down] } : null }),
     go: () => { devTp = true; adminGoZone(PIT_ZONE, 'inst'); },
@@ -3316,7 +3323,7 @@ async function ghostNpcTalk() {
 const GHOST_PAY = 2500;
 
 // ───────────────────────── 288차 도시 인스턴스 1: 방콕 '얼음 밑 링' (지하 격투장) ─────────────────────────
-interface PitSave extends InstSave { wins?: number }
+interface PitSave extends InstSave { wins?: number; /** 297차: 몽콘을 받은 때의 우승 수 · 쁘라찌앗을 받았다 */ mkAt?: number; pj?: boolean }
 function pitSave(): PitSave { return instSave(PIT_ID) as PitSave; }
 /** 얼음공장이 서는 곳: 수쿰빗 22~33 — 문 · 간판이 없는 알맞은 크기의 빈 건물 하나 (처음 서는 곳에서 멀리 · 명월빌딩과 같은 고르기) */
 function designatePit(z: Zone) {
@@ -3392,6 +3399,9 @@ async function pitPromoter() {
   if (s.doneDay === instDay()) { await dlg.say(pick(X.promoDone)); if (s.wins && !dlg.cancelled) await dlg.say(X.wins.replace('{n}', String(s.wins))); endTalk(); return; }
   for (const l of s.wins ? [pick(X.promoAgain)] : X.promoFirst) { await dlg.say(l); if (dlg.cancelled) break; }
   if (dlg.cancelled) { endTalk(); return; }
+  { const M = X297[lang()], n = muayLeft((s.wins ?? 0), { mk: s.mkAt, pj: s.pj }); // 297차: 크루가 이긴 사람에게 주는 것
+    if (s.mkAt === undefined) await dlg.say(M.promoMk); else if (n) await dlg.say(M.promoPj.replace('{n}', String(n))); }
+  if (dlg.cancelled) { endTalk(); return; }
   const odds = pitOdds(world.hpNow() / Math.max(1, world.hpMax()));
   await dlg.say(X.odds.replace('{o}', odds.toFixed(1)));
   const bets = PIT_BETS.filter((b) => b <= (state.wallet ?? 0));
@@ -3444,8 +3454,60 @@ function pitWin() {
   world?.pitHype(false, true);
   X.winLines.forEach((l, q) => setTimeout(() => world?.thought(l, 'rest'), 900 + q * 2600));
   toast(X.winToast.replace('{p}', cashText(PIT_PURSE, city)), 'good', 5200);
+  muayGive(s, 900 + X.winLines.length * 2600); // 297차 몽콘 장비
   if (won) setTimeout(() => toast(X.winBet.replace('{b}', cashText(r.bet, city)).replace('{o}', r.odds.toFixed(1)).replace('{w}', cashText(won, city)), 'good', 5200), 1600);
 }
+// ───────────────────────── 297차 무에타이 장비: 스승의 몽콘 · 쁘라찌앗 · 와이크루 ─────────────────────────
+/** 우승의 물건: 첫 우승 몽콘 · 두 번 더 이기면 쁘라찌앗 · 그다음은 열에 하나꼴로 한 벌 더. 물건은 바로 가방에(저장), 이야기는 이긴 말 뒤에 (at = 몇 ms 뒤) */
+function muayGive(s: PitSave, at: number) {
+  const M = X297[lang()], got: MuayGot = { mk: s.mkAt, pj: s.pj }, wins = s.wins ?? 1;
+  const held = (x: string) => (state.bag?.[x] ?? 0) > 0 || Object.values(state.equip ?? {}).includes(x), k = muayPrize(wins, got, [MONGKOL, PRAJIOUD].filter((x) => !held(x)));
+  if (!k) { const n = muayLeft(wins, got); if (n) setTimeout(() => toast(M.left.replace('{n}', String(n)), '', 4600), at); return; }
+  const more = k === MONGKOL ? s.mkAt !== undefined : !!s.pj;
+  if (k === MONGKOL && !more) s.mkAt = wins; else if (k === PRAJIOUD && !more) s.pj = true;
+  const it = itemByKey(k); addToBag(it); save(state);
+  const lines = more ? M.moreLines : k === MONGKOL ? M.crownLines : M.armLines;
+  lines.forEach((l, q) => setTimeout(() => world?.thought(l, 'rest'), at + q * 2800));
+  setTimeout(() => { toast(withItem(M.got, it.name[lang()]), 'good', 5200); if (document.querySelector('.bag-panel')) renderBag(); }, at + lines.length * 2800);
+}
+/** 스승의 가호가 이어지는 중인가 */
+function waiOn(): boolean { return (state.wai ?? 0) > Date.now(); }
+let waiWas = false, waiStopMusic: (() => void) | null = null, waiAt = 0;
+/** 장비 활용 '와이크루': 7초 동안 세 번 절한다 (사라마가 흐른다) — 움직이거나 맞으면 끊긴다 */
+function waiKru() {
+  const M = X297[lang()], w = world;
+  if (!w || scene !== 'world') { toast(M.here); return; }
+  if (w.waiBowing) { waiCut(); return; }
+  const now = Date.now(), mins = (ms: number) => String(Math.max(1, Math.ceil(ms / 60_000)));
+  if (waiOn()) { toast(M.busyOn.replace('{n}', mins(state.wai! - now))); return; }
+  const next = (state.wai ?? 0) - WAI_MS + WAI_CD; // 마지막으로 올린 때부터
+  if (state.wai && next > now) { toast(M.wait.replace('{n}', mins(next - now))); return; }
+  if (w.camping) w.campStop();
+  if (w.dancing) w.danceStop();
+  const r = w.waiStart();
+  if (r !== 'ok') { toast(r === 'fight' ? M.fight : M.here); return; }
+  waiAt = now; waiStopMusic = sfx.sarama();
+  M.start.forEach((l, q) => setTimeout(() => { if (world?.waiBowing && waiAt === now) world.thought(l, 'rest'); }, 200 + q * 1900));
+  setTimeout(() => { if (world?.waiBowing && waiAt === now) world.thought(pick(M.mid), 'rest'); }, 4200);
+  renderFnQuick();
+}
+function waiCut() { world?.waiEnd(); waiStopMusic?.(); waiStopMusic = null; waiAt = 0; toast(X297[lang()].cut); renderFnQuick(); }
+setInterval(() => {
+  if (waiAt) {
+    const M = X297[lang()], w = world;
+    if (!w?.waiBowing) waiCut();
+    else if (Date.now() - waiAt >= WAI_S * 1000) {
+      waiAt = 0; w.waiEnd(); waiStopMusic?.(); waiStopMusic = null;
+      state.wai = Date.now() + WAI_MS; w.healSome(WAI_HEAL); save(state);
+      w.thought(pick(M.done), 'rest'); toast(M.doneToast.replace('{n}', String(WAI_ATK)), 'good', 4600);
+      if (isPit(w.zone.interior?.inst?.id)) { sfx.crowdRoar(2.4, 0.8); setTimeout(() => toast(M.ringHush, '', 4200), 1500); }
+      renderFnQuick();
+    }
+  }
+  const on = waiOn();
+  if (on !== waiWas) { if (waiWas && !on && state.equip?.head && itemByKey(state.equip.head)?.sprite === MONGKOL) toast(X297[lang()].over); waiWas = on; world?.setGear(gear()); }
+}, 400);
+
 /** 졌다 (쓰러졌거나 · 링 층을 떠났다): 시합은 끝 · 판돈은 하우스로 */
 function pitRingLose(why: 'dead' | 'left') {
   const r = pitRing; if (!r) return;
@@ -15038,10 +15100,15 @@ function gear() {
   const tw = !w || wBroken ? null : { group: itemGroup(w)[0], sprite: w.sprite ?? w.key, gun: !!w.ranged && itemGroup(w)[0] !== 17 && w.note !== 'fuel' };
   const tAtk = tw && w?.ranged && !ranged ? 0 : atkBonus(trait(), tw);
   const dr = Object.entries(eq).reduce((s, [, k]) => (!k ? s : s + (itemByKey(k)?.dr ?? 0)), 0);
+  // 297차 무에타이 장비: 맨손(무기가 없거나 · 부서졌거나 · 화살이 떨어져 주먹)일 때만 — 둘을 함께 두르면 맨주먹 벌점이 풀리고 발차기가 섞인다
+  const muay = Object.entries(eq).map(([, k]) => (k && !broken(k) ? itemByKey(k) : undefined)).filter((x): x is ItemDef => !!x?.fist);
+  const muaySet = muay.some((x) => x.sprite === MONGKOL) && muay.some((x) => x.sprite === PRAJIOUD);
+  const bareNow = !w || wBroken || (!!w.ranged && !ranged && !state.unloaded && w.note !== 'fuel');
+  const muayAtk = !bareNow || !muay.length ? 0 : muay.reduce((s, x) => s + (x.fist ?? 0), 0) + (waiOn() ? WAI_ATK : 0);
   const aHaste = Object.entries(eq).reduce((s, [slot, k]) => (slot === 'weapon' || !k || broken(k) ? s : s + (itemByKey(k)?.haste ?? 0)), 0); // 79차 멈춘 손목 시계
   const hs = Math.max(HASTE_FLOOR, (w?.enh && !dustOff ? enhHaste(w.enh) : 1) * (1 - Math.min(0.3, aHaste)) * (w?.dual && !wBroken ? 0.78 : 1));
   const hsF = Math.max(HASTE_FLOOR, (w?.enh && !dustOff ? enhHaste(w.enh) : 1) * (1 - Math.min(0.3, aHaste))); // 143차: 모든 공속을 합쳐도 최대 +60% · 146차 쌍검은 번갈아 휘둘러 빠르다
-  const crit = Object.entries(eq).reduce((s, [, k]) => (!k || broken(k) ? s : s + (itemByKey(k)?.crit ?? 0)), 0); // 146차: 치명타를 올리는 장신구
+  const crit = Object.entries(eq).reduce((s, [, k]) => (!k || broken(k) ? s : s + (itemByKey(k)?.crit ?? 0)), 0) + (bareNow ? muay.reduce((s, x) => s + (x.fistCrit ?? 0), 0) : 0); // 297차 몽콘(맨손) // 146차: 치명타를 올리는 장신구
   // 40차: 천 색이 있는 겉옷은 '그림#색'으로 (같은 그림을 물건마다 다른 색으로 입힌다)
   const armor = Object.entries(eq).filter(([slot, k]) => slot !== 'weapon' && !HIDDEN_SLOTS.has(slot) && k && itemByKey(k) && !itemByKey(k).clothes).map(([, k]) => { const it = itemByKey(k as string), sp = it.sprite ?? (k as string); return it.tint ? `${sp}${it.tint}${it.metal ?? ''}` : sp; });
   if (w?.wtint && !wBroken) armor.push(`wtint${w.wtint}`); // 45차: 무기의 쇠 빛 (천국 무기는 흰 금빛) — 방어구 목록에 실어 남의 기기에도 같은 빛으로
@@ -15052,7 +15119,7 @@ function gear() {
   const lvDef = livingBody() ? (bodyLv() - 1) * BODY_DEF : levelDef(soulRank()); // 217차 레벨 방어: 영격 4마다 1 · 현실은 육격 하나마다 1
   const r0 = hellGun && ranged ? roundsFor(w!.gun!)[0] : undefined; // 다음에 들어갈 탄
   const fistNow = !!w?.ranged && !wBroken && !ranged && !state.unloaded && w.note !== 'fuel'; // 231차: 화살 · 탄이 떨어지면 활 · 총을 내리고 맨주먹으로 (남에게도 맨손으로 보인다)
-  return { realGun: !!w?.gun && !hellGun && ranged && !wBroken, /* 219차: 이승의 총 — 힘 · 민첩 · 육격과 상관없이 총의 공격력만 */ gun: r0 ? { rd: ROUND_DMG[r0.t] ?? 0, m: w!.gun!.m, c: w!.gun!.c, holy: r0.holy, fire: w!.gun!.f === 'fire' } : undefined, bump: livingBody() ? (bodyLv() - 1) * BODY_HIT : 0, burn: !!w?.burn && !wBroken && !w.ranged, hazard: cp?.hazard, quiet: cp?.quiet, arrowFx: ranged && arrowIt ? arrowIt.arrowFx : r0 && w!.gun!.f === 'fire' ? 'fire' : undefined, /* 218차 신호탄총: 맞은 악마가 탄다 */ atk: (wBroken ? 0 : w?.ranged ? (ranged ? eAtk(w) + arrowAtk : 1) : w ? eAtk(w) : 0) + tAtk, kick: trait() === 'fighter' && (!w || wBroken), wenh: wBroken || dustOff ? 0 : w?.enh ?? 0, def: def + lvDef, dr, ranged: ranged && !wBroken, dry: !!w?.ranged && !wBroken && !ranged, fist: fistNow, flame: w?.note === 'fuel', range: w?.range, rate: w?.rate ?? (w?.ranged && w.note !== 'fuel' ? 1.75 : undefined), /* 48차: 활·총은 가장 느린 무기 — 양손 무기(1.6배)보다도 느리게 */ haste: hs < 1 ? hs : undefined, fHaste: hsF < 1 ? hsF : undefined, /* 286차: 권속에게 얹을 내 공속(강화 · 장신구) — 쌍검처럼 무기 생김새에서 오는 것은 빼고 */ crit: crit || undefined, reach: !wBroken && !w?.ranged ? w?.reach : undefined, weapon: w && !fistNow ? w.sprite ?? w.key : null, armor };
+  return { realGun: !!w?.gun && !hellGun && ranged && !wBroken, /* 219차: 이승의 총 — 힘 · 민첩 · 육격과 상관없이 총의 공격력만 */ gun: r0 ? { rd: ROUND_DMG[r0.t] ?? 0, m: w!.gun!.m, c: w!.gun!.c, holy: r0.holy, fire: w!.gun!.f === 'fire' } : undefined, bump: livingBody() ? (bodyLv() - 1) * BODY_HIT : 0, burn: !!w?.burn && !wBroken && !w.ranged, hazard: cp?.hazard, quiet: cp?.quiet, arrowFx: ranged && arrowIt ? arrowIt.arrowFx : r0 && w!.gun!.f === 'fire' ? 'fire' : undefined, /* 218차 신호탄총: 맞은 악마가 탄다 */ atk: (wBroken ? 0 : w?.ranged ? (ranged ? eAtk(w) + arrowAtk : 1) : w ? eAtk(w) : 0) + tAtk + muayAtk, kick: (trait() === 'fighter' || muaySet) && (!w || wBroken), fistFull: muaySet || undefined, /* 297차 무에타이 장비 */ wenh: wBroken || dustOff ? 0 : w?.enh ?? 0, def: def + lvDef, dr, ranged: ranged && !wBroken, dry: !!w?.ranged && !wBroken && !ranged, fist: fistNow, flame: w?.note === 'fuel', range: w?.range, rate: w?.rate ?? (w?.ranged && w.note !== 'fuel' ? 1.75 : undefined), /* 48차: 활·총은 가장 느린 무기 — 양손 무기(1.6배)보다도 느리게 */ haste: hs < 1 ? hs : undefined, fHaste: hsF < 1 ? hsF : undefined, /* 286차: 권속에게 얹을 내 공속(강화 · 장신구) — 쌍검처럼 무기 생김새에서 오는 것은 빼고 */ crit: crit || undefined, reach: !wBroken && !w?.ranged ? w?.reach : undefined, weapon: w && !fistNow ? w.sprite ?? w.key : null, armor };
 }
 /** 실시간으로 남에게 보이는 나 */
 /** 80차: 내 길드 번호 (PK에서 같은 길드를 치지 않게 · 남에게도 알린다) — 로그인 뒤 한 번, 길드 창을 열 때마다 새로 */
@@ -16580,7 +16647,7 @@ let bagEatClick = 0; // 끌어 옮긴 직후의 click 은 '누름'으로 치지 
 const WORN_ORDER: DollSel[] = ['weapon', 'offhand', 'ammo', 'head', 'top', 'body', 'back', 'hands', 'legs', 'shins', 'feet', 'neck', 'ear', 'ring', 'ring2'];
 type BagCell = { id: string; k: string; it: ItemDef; n: number; ammo?: boolean; slot?: DollSel; /** 232차 나눈 묶음: 몇 번째 · 묶음 열쇠('i:' · 'a:') */ pile?: number; base?: string };
 /** 76차: 몸에 걸친 것이 바뀌면 — 옷(상의 · 하의)은 몸 색까지 */
-function wearRefresh() { world?.setGear(gear()); world?.setLook(bodyLook()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); if (world?.dancing && !gearFns().some((f) => f.id === 'dance')) world.danceStop(); net.nudge(); } // 214차: 레오타드를 벗으면 춤도 멈춘다
+function wearRefresh() { world?.setGear(gear()); world?.setLook(bodyLook()); if (scene === 'shop') shop.setLook(bodyLook(), gear()); if (world?.dancing && !gearFns().some((f) => f.id === 'dance')) world.danceStop(); if (waiAt && !gearFns().some((f) => f.id === 'waikru')) waiCut(); /* 297차: 몽콘을 벗으면 절도 끊긴다 */ net.nudge(); } // 214차: 레오타드를 벗으면 춤도 멈춘다
 /** 76차: 장비 하나를 끼운다 (반지는 빈 반지 칸부터 · 둘 다 차 있으면 첫째 칸을 바꾼다) — 끼운 칸, 못 끼우면 null */
 function equipItem(k: string): Slot | null {
   const L = t(), sl0 = slotOf(k);
@@ -16766,6 +16833,8 @@ function gearFns(): GearFn[] {
   if (bk && bi && worldOk(bi) && !broken(bk)) out.push({ id: 'camp', it: bi, label: campLabel(bi.name[lang()]), on: !!world?.camping, run: () => campToggle(bk, document.querySelector('.bag-panel') ?? document.createElement('i')) });
   const tk = state.equip?.top, ti = tk ? itemByKey(tk) : null; // 214차 서큐버스의 레오타드: 춤 (여자 몸 · 이 세계의 옷일 때)
   if (tk && ti?.dance && worldOk(ti) && !broken(tk) && bodyLook().sex === 'f') out.push({ id: 'dance', it: ti, label: world?.dancing ? X214[lang()].danceStop : X214[lang()].dance, on: !!world?.dancing, glyph: '♪', run: () => danceToggle() });
+  { const hk = state.equip?.head, hi = hk ? itemByKey(hk) : null; // 297차 몽콘: 와이크루
+    if (hk && hi?.sprite === MONGKOL && worldOk(hi) && !broken(hk)) out.push({ id: 'waikru', it: hi, label: world?.waiBowing ? X297[lang()].waiStop : X297[lang()].wai, on: !!world?.waiBowing, glyph: '🙏', run: () => waiKru() }); }
   if (inHell() && !crusading()) for (const [k, n] of Object.entries(state.bag ?? {})) { const ti = itemByKey(k); if (n > 0 && ti?.thr) out.push({ id: `throw:${k}`, it: ti, label: X218[lang()].throwLabel.replace('{item}', ti.name[lang()]).replace('{n}', String(n)), on: false, glyph: ti.thr === 'flash' ? '✷' : ti.thr === 'fire' ? '🔥' : '✹', run: () => throwUse(k) }); } // 218차 던지는 것
   const ord = state.gearFnOrder ?? [];
   const at = (f: GearFn, k: number) => { const i = ord.indexOf(f.id); return i < 0 ? 1e6 + k : i; };
@@ -24415,7 +24484,7 @@ function renderSoul() {
     // 257차: 싸울 때의 셈 그대로 — 근접은 힘 · 활은 민첩 · 총은 어떤 스탯도 타지 않는다 (현실의 총: 총의 공격력만 · 지옥의 총: 탄 × 총의 배수) · 현실의 맨주먹은 힘이 반만 · 한 대도 약하게
     const realNow = realm() === 'real', fistNow = !g.ranged && (!g.weapon || !!g.fist), hg = g.ranged ? g.gun : undefined, gunNow = !!hg || (g.ranged && !!g.realGun);
     const sd = gunNow ? 0 : statDamage(sc, g.ranged) * (realNow && fistNow ? FIST_STR : 1) + (g.bump ?? 0);
-    const rm = realNow && fistNow ? FIST_REAL : 1, hit = hg ? hg.rd * hg.m : 6 + g.atk * 3 + (g.realGun ? g.atk * 2 : 0) + sd; // 한 대의 피해 (악마 기준 · 치명타 없이)
+    const rm = realNow && fistNow && !g.fistFull ? FIST_REAL : 1, hit = hg ? hg.rd * hg.m : 6 + g.atk * 3 + (g.realGun ? g.atk * 2 : 0) + sd; // 한 대의 피해 (악마 기준 · 치명타 없이)
     const at = document.createElement('div'); at.className = 'stat-row soft'; at.innerHTML = '<b></b><em></em>';
     at.querySelector('b')!.textContent = L.attackRow;
     const atv = Math.max(0, ((hit - 6) * (hg ? 1 : (two ? 1.35 : 1) * enhDmgMul(g.wenh ?? 0) * rm)) / 3);

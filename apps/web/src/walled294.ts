@@ -75,7 +75,7 @@ function plan(floor: number): Plan {
       // 철문 앞(들어서는 자리)에서 5.5칸 안에는 아무도 없다 — 들어서자마자 싸움이 붙지 않게
       mobs: M('k0', [
         ['lookout', 10, 8], ['lookout', 7, 12], ['runner', 4, 4], ['cleaver', 3, 13], ['runner', 9, 6], ['lookout', 14, 5],
-        ['cleaver', 19, 4], ['bruiser', 20, 11], ['runner', 22, 13], ['gunman', 14, 8], ['cleaver', 8, 10],
+        ['cleaver', 4, 10], ['bruiser', 20, 11], ['runner', 22, 13], ['gunman', 14, 8], ['cleaver', 8, 10],
       ]) };
   }
   if (floor === 1) {
@@ -96,7 +96,7 @@ function plan(floor: number): Plan {
       guests: [[3, 7], [3, 10], [11, 4], [13, 5], [11, 11], [21, 8]],
       mobs: M('k1', [
         ['lookout', 6, 10], ['runner', 5, 12], ['cleaver', 10, 7], ['bruiser', 12, 4], ['gunman', 13, 9], ['runner', 10, 13],
-        ['cleaver', 18, 5], ['lookout', 21, 3], ['bruiser', 19, 11], ['redpole', 16, 12], ['cleaver', 5, 13], ['runner', 13, 2],
+        ['cleaver', 11, 12], ['lookout', 14, 10], ['bruiser', 19, 11], ['redpole', 16, 12], ['cleaver', 5, 13], ['runner', 13, 2],
       ]) };
   }
   // 3층 옥상: 타르 칠한 콘크리트 · 안테나 숲(가는 쇠막대가 빽빽) · 물탱크 셋 · 비둘기 집 · 뒤 벽 너머 네온 간판 철골
@@ -118,7 +118,7 @@ function plan(floor: number): Plan {
       ['redpole', 15, 13], ['twin', 18, 7], ['twin', 22, 8], ['chaiju', 20, 9],
     ]) };
 }
-/** 그 층의 적 (자리는 늘 같다 — 장부의 id와 맞는다) */
+/** 그 층의 적 — 297차: 위층에서 내려온 자리 코앞(6칸 안)에 서 있던 셋을 옮겼다 (자리는 늘 같다 — 장부의 id와 맞는다) */
 export function walledMobs(floor: number): WalledMob[] { return plan(floor).mobs; }
 /** 주민(구경꾼) 자리 */
 export function walledGuests(floor: number): [number, number][] { return plan(floor).guests; }

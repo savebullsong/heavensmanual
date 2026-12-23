@@ -859,7 +859,7 @@ interface Walker {
   /** 294차 흑월채의 조직원 (제 말만) */
   wlKey?: WalledFoeKey;
   /** 295차~ 도시 인스턴스의 적 (cityinst — 제 이름 · 제 말) · 다시 일어선 것 (경험치 · 돈 없음) */
-  ciKey?: string; ciRe?: boolean;
+  ciKey?: string; ciRe?: boolean; /** 297차: 들어선 사람이 첫걸음을 떼기 전까지 먼저 덤비지 않는다 */ ciHush?: boolean;
   /** 296차 풀려나 함께 싸우는 이 (bl 'ally') — 감방의 열쇠 */
   inmate?: string;
   /** 293차 테메나크 임무: 무리(종류 — 제 말) · 의뢰인 · 실종자(몇째 사람) · 두목 */
@@ -1360,7 +1360,7 @@ export interface WorldHooks {
   karmaPct(): number;
   fed(who: 'animal' | 'sinner' | 'monster'): boolean;
 }
-export interface Gear { /** 219차: 이승의 총 (힘 · 민첩 · 육격 보정 없이 공격력 × 5) */ realGun?: boolean; /** 218차 지옥의 총: 다음 탄 한 발의 피해 · 총 배수 · 갈래 · 성수 · 불 (탄이 없거나 지옥이 아니면 없다) */ gun?: { rd: number; m: number; c: 'p' | 'r' | 's' | 'm'; holy: boolean; fire: boolean }; /** 217차 육격: 현실의 몸이 한 대에 더하는 것 (육격 하나마다 +1.5) */ bump?: number; /** 88차: 불붙은 근접 무기 (노을의 냄비) — 맞은 상대가 탄다 */ burn?: boolean; /** 146차: 장신구가 더하는 치명타 (퍼센트 포인트) */ crit?: number; /** 50차 등 칸: 위험 지형 피해를 줄이는 비율 · 괴물이 알아채는 거리를 줄이는 비율 */ hazard?: number; quiet?: number; /** 44차 시위에 건 화살의 효과 */ arrowFx?: 'pierce' | 'fire' | 'slow' | 'drain'; atk: number; /** 101차 든 무기의 강화 단계 (악마에게 주는 한 대 배수) */ wenh?: number; def: number; dr?: number; /** 42차: 강화 3단계마다 공격 간격이 짧아진다 (0.98 · 0.96 …) */ haste?: number; /** 286차: 권속에게 얹는 내 공속 (무기 강화 · 장신구 — 쌍검 몫은 빼고) */ fHaste?: number; ranged: boolean; /** 122차 격투선수 지망생: 맨손이면 발차기가 섞인다 */ kick?: boolean; /** 31차: 쏘는 무기인데 화살·탄약·연료가 없다 (휘둘러 치지 않는다) */ dry?: boolean; /** 231차: 화살 · 탄이 떨어졌다 — 활 · 총을 내리고 맨주먹으로 싸운다 (일부러 뺀 것 · 연료는 아니다) */ fist?: boolean; flame?: boolean; range?: number; rate?: number; /** 35차: 채찍·창 — 근접인데 이만큼 떨어져서 때린다 */ reach?: number; weapon: string | null; armor: string[] }
+export interface Gear { /** 219차: 이승의 총 (힘 · 민첩 · 육격 보정 없이 공격력 × 5) */ realGun?: boolean; /** 218차 지옥의 총: 다음 탄 한 발의 피해 · 총 배수 · 갈래 · 성수 · 불 (탄이 없거나 지옥이 아니면 없다) */ gun?: { rd: number; m: number; c: 'p' | 'r' | 's' | 'm'; holy: boolean; fire: boolean }; /** 217차 육격: 현실의 몸이 한 대에 더하는 것 (육격 하나마다 +1.5) */ bump?: number; /** 88차: 불붙은 근접 무기 (노을의 냄비) — 맞은 상대가 탄다 */ burn?: boolean; /** 146차: 장신구가 더하는 치명타 (퍼센트 포인트) */ crit?: number; /** 50차 등 칸: 위험 지형 피해를 줄이는 비율 · 괴물이 알아채는 거리를 줄이는 비율 */ hazard?: number; quiet?: number; /** 44차 시위에 건 화살의 효과 */ arrowFx?: 'pierce' | 'fire' | 'slow' | 'drain'; atk: number; /** 101차 든 무기의 강화 단계 (악마에게 주는 한 대 배수) */ wenh?: number; def: number; dr?: number; /** 42차: 강화 3단계마다 공격 간격이 짧아진다 (0.98 · 0.96 …) */ haste?: number; /** 286차: 권속에게 얹는 내 공속 (무기 강화 · 장신구 — 쌍검 몫은 빼고) */ fHaste?: number; ranged: boolean; /** 122차 격투선수 지망생: 맨손이면 발차기가 섞인다 */ kick?: boolean; /** 297차 몽콘 · 쁘라찌앗을 함께 둘렀다 — 현실의 맨주먹 벌점이 없다 */ fistFull?: boolean; /** 31차: 쏘는 무기인데 화살·탄약·연료가 없다 (휘둘러 치지 않는다) */ dry?: boolean; /** 231차: 화살 · 탄이 떨어졌다 — 활 · 총을 내리고 맨주먹으로 싸운다 (일부러 뺀 것 · 연료는 아니다) */ fist?: boolean; flame?: boolean; range?: number; rate?: number; /** 35차: 채찍·창 — 근접인데 이만큼 떨어져서 때린다 */ reach?: number; weapon: string | null; armor: string[] }
 
 /** 87차 택시 기사 차림 (서울: 남색 점퍼 · 방콕: 하늘색 셔츠) */
 function cabLook(seoul: boolean, hk = false, paris = false, nyc = false, dubai = false): Look {
@@ -11120,7 +11120,8 @@ export class WorldScene {
   /** 층의 적을 세운다 (사람 · 유골) */
   private ciSpawn(d: CiDef, I: NonNullable<NonNullable<Zone['interior']>['inst']>) {
     this.markIn.clear();
-    for (const m of I.mobs) this.ciFoe(d, m, {});
+    for (const m of I.mobs) { const w = this.ciFoe(d, m, {}); if (w?.mdef && !w.untilHit) { w.untilHit = true; w.ciHush = true; } } // 297차: 떠도는 유골이 문간까지 걸어와 들어서자마자 싸움이 붙던 것
+    this.ciHushAt = this.player ? [this.player.x, this.player.y, this.time + 12] : null;
     this.instBarkT = 3 + Math.random() * 3;
     if (d.id === OSS_ID) this.ossInit(I);
   }
@@ -11154,8 +11155,11 @@ export class WorldScene {
   }
   /** 밟는 자리: 촛대(c…)는 지나가기만 해도 · 읽는 것은 멈춰 서고 곁에 나를 쫓는 놈이 없을 때 */
   private markIn = new Set<string>();
+  /** 297차: 들어선 자리 · 늦어도 풀리는 때 — 두 걸음 떼거나 12초가 지나면 유골도 여느 때처럼 덤빈다 */
+  private ciHushAt: [number, number, number] | null = null;
   private ciMarkTick(marks: { id: string; i: number; j: number; r?: number }[]) {
     const p = this.player;
+    if (this.ciHushAt && (this.time > this.ciHushAt[2] || Math.hypot(p.x - this.ciHushAt[0], p.y - this.ciHushAt[1]) > 1.6)) { this.ciHushAt = null; for (const w of this.walkers) if (w.ciHush) { w.ciHush = false; w.untilHit = false; } }
     for (const m of marks) {
       if (Math.hypot(p.x - m.i, p.y - m.j) > (m.r ?? 0.9)) { this.markIn.delete(m.id); continue; }
       if (this.markIn.has(m.id) || this.time < 0.6) continue;
@@ -23585,7 +23589,24 @@ export class WorldScene {
     const lines = t().jobRest;
     this.bubble(p, lines[Math.floor(Math.random() * lines.length)]);
   }
-  private endRestSit() { if (!this.restSit) return; this.restSit = false; if (!this.seat) { this.player.still = undefined; if (!this.dead) this.dress(this.player, this.player.look, this.gear.weapon, this.gear.armor); } }
+  /** 297차 와이크루: 무릎 꿇고 절하는 중 (움직이거나 싸움이 붙으면 끊긴다) */
+  private waiSit = false;
+  get waiBowing(): boolean { return this.waiSit && this.restSit && !this.dead && this.combatT >= 1; } // 맞으면 combatT가 0으로
+  waiStart(): 'ok' | 'fight' | 'here' {
+    const p = this.player;
+    if (!p || this.dead || this.riding || this.seat || this.working?.on || this.workIn || this.liftS || this.cutscene || this.camp || p.down > 0) return 'here';
+    if (this.combatT < OUT_OF_COMBAT_S || this.hzKind) return 'fight';
+    p.path = []; p.target = null; p.act = null; this.kite = false;
+    this.endRestSit(); this.endDoze(p);
+    p.still = 'lotus'; p.gsit = false;
+    this.poseDress(p, p.look, this.gear.armor, 'lotus');
+    this.restSit = true; this.waiSit = true; this.idleT = 0;
+    return 'ok';
+  }
+  waiEnd() { this.endRestSit(); }
+  /** 최대 체력의 f만큼 돌아온다 */
+  healSome(f: number) { const p = this.player; if (!p || this.dead) return; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * f); this.hooks.hp(p.hp, p.maxHp); }
+  private endRestSit() { this.waiSit = false; if (!this.restSit) return; this.restSit = false; if (!this.seat) { this.player.still = undefined; if (!this.dead) this.dress(this.player, this.player.look, this.gear.weapon, this.gear.armor); } }
 
   private stopWork() {
     if (!this.working) return;
@@ -25739,7 +25760,7 @@ export class WorldScene {
       // 238차 현실의 싸움: 무기로 싸운다 — 맨주먹은 약하고(힘도 반만 실린다) 사람 하나를 몇 대에 눕히기 어렵다 · 날붙이는 사람에게 더 깊이 들어간다 (총은 그대로 — 총의 한 발)
       const real = this.realm === 'real' && !this.zone.hell, fistNow = !ranged && (!this.gear.weapon || !!this.gear.fist);
       const humanTg = !tg.monster && !tg.mdef && !tg.fb && tg.kind !== 'dog' && tg.kind !== 'goat';
-      const realMul = !real || hg ? 1 : fistNow ? FIST_REAL : !ranged && humanTg && sfx.hitKind(this.gear.weapon, false) === 'blade' ? BLADE_HUMAN : 1;
+      const realMul = !real || hg ? 1 : fistNow ? (this.gear.fistFull ? 1 : FIST_REAL) /* 297차 몽콘 · 쁘라찌앗 한 벌 */ : !ranged && humanTg && sfx.hitKind(this.gear.weapon, false) === 'blade' ? BLADE_HUMAN : 1;
       const raw = hg ? hg.rd * hg.m * (hg.c === 's' ? pelletsAt(Math.hypot(tg.x - w.x, tg.y - w.y)) : 1) * (hg.holy && tg.mdef && weakOf(tg.mdef.key) === 'arrow' ? 1.5 : 1)
         : (rand(4, 8) + this.gear.atk * 3 + (this.gear.realGun ? this.gear.atk * 2 : statDamage(this.stats, ranged) * (real && fistNow ? FIST_STR : 1) + (this.gear.bump ?? 0))) * (two ? 1.35 : 1) * (1 + FORGE_FX.pack * this.forgeT('pack') * (this.partyN - 1)) * realMul; // 217차 bump: 현실 육격의 한 대 · 위조 '무리 사냥'
       // 104차 보스급(층주 · 필드 보스 · 인시토르)에게: 화살 −30% · 창 · 채찍처럼 멀리서 치는 근접 −20% · 바로 붙어 치는 양손 근접 +10%
