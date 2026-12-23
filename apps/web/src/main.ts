@@ -48,6 +48,7 @@ import { X285 } from './i285.ts'; // 285차 거울 · 비석 · 별을 세는 �
 import { X277, GHOST_FLOORS, instEnterReset, instLeave, floorClear, instDay, type InstSave } from './inst277.ts'; // 277차 명월빌딩
 import { ghostFloorZone, ghostMobs } from './ghostbldg.ts';
 import { XP as XPIT, PIT_ID, PIT_ZONE, PIT_FLOORS, PIT_PURSE, PIT_BETS, PIT_BREAK_HEAL, PIT_BREAK_MS, PIT_ROUNDS, pitFloorZone, pitArrive, pitMobs, pitOdds, isPit } from './pit288.ts'; // 288차 방콕 얼음 밑 링
+import { XY, YACHT_ID, YACHT_ZONE, YACHT_FLOORS, YACHT_CASH, YACHT_CASH_PLUS, YACHT_ESCAPE_S, YACHT_REINF_S, YACHT_JUMP_KEEP, yachtFloorZone, yachtArrive, yachtMobs, isYacht } from './yacht292.ts'; // 292차 두바이 사라브 호
 import { XMI, MI_KINDS, MI_VAULT, MI_BURN_PAY, miFloorZone, miMobs, miAllMobs, miArrive, miKindOf, type MiKind } from './mafinst.ts'; // 287차 장부회 인스턴스 의뢰 // 276차 가게 사람의 말투 · 잠결에 깸
 import { X233, type FaithKind } from './i233.ts'; // 233차 이름의 핏빛 · 봉사
 import { X234, BL_CARGO_MUL, BL_RECV_SHOP, BL_SHOP_BETRAY, BL_SCARE_P, BL_SCARE_PAY, BL_WARN_PAY, BL_BUY_COST, BL_OWN_COST, BL_ALLY_P, BL_ALLY_GAP_MIN, type JusCity } from './i234.ts'; // 234차 속죄 · 정의 · 장부회의 선택
@@ -725,7 +726,7 @@ function loadZone(id: string): Promise<Zone> {
   if (!p) {
     p = artUrl(`zones/${id}.json`).then((u) => fetch(u))
       .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-      .then((j) => { const z = decodeZone(j); if (z.city === 'paris') { designateHomes(z); markOwned(z); designateMafia(z); designateGuardCo(z as never, (i, k) => walkable(z, i, k)); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); designateRentals(z); applyRentals(z); return z; } /* 188차 파리에도 집 · 지붕 밑 방 · 가구점 · 철물점 · 사바트 클럽 · 옥상 테라스 */ designateHomes(z); markOwned(z); nameSeoulBanks(z, (i, k) => walkable(z, i, k)); designatePost(z as never, (i, k) => walkable(z, i, k)); designateWorship(z as never, (i, k) => walkable(z, i, k)); designateMafia(z); designateLaw(z as never, (i, k) => walkable(z, i, k)); designateGuardCo(z as never, (i, k) => walkable(z, i, k)); tagLandmarks(z, LANDMARKS); designateCowboy(z, (i, k) => tileAt(z, i, k) === 'walk'); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); designateRentals(z); applyRentals(z); designateGhostBldg(z); designatePit(z); return z; }) // 277차 명월빌딩 · 35차: 아속·강남에 분양 중인 집과 가구점
+      .then((j) => { const z = decodeZone(j); if (z.city === 'paris') { designateHomes(z); markOwned(z); designateMafia(z); designateGuardCo(z as never, (i, k) => walkable(z, i, k)); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); designateRentals(z); applyRentals(z); return z; } /* 188차 파리에도 집 · 지붕 밑 방 · 가구점 · 철물점 · 사바트 클럽 · 옥상 테라스 */ designateHomes(z); markOwned(z); nameSeoulBanks(z, (i, k) => walkable(z, i, k)); designatePost(z as never, (i, k) => walkable(z, i, k)); designateWorship(z as never, (i, k) => walkable(z, i, k)); designateMafia(z); designateLaw(z as never, (i, k) => walkable(z, i, k)); designateGuardCo(z as never, (i, k) => walkable(z, i, k)); tagLandmarks(z, LANDMARKS); designateCowboy(z, (i, k) => tileAt(z, i, k) === 'walk'); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); designateRentals(z); applyRentals(z); designateGhostBldg(z); designatePit(z); designateYacht(z); return z; }) // 277차 명월빌딩 · 35차: 아속·강남에 분양 중인 집과 가구점
       .catch(() => { zoneCache.delete(id); return sukhumvitTestZone(); });
     zoneCache.set(id, p);
   }
@@ -1427,6 +1428,16 @@ async function boot() {
     promo: () => pitPromoter(),
     reset: () => { const s = pitSave(); s.killed = {}; delete s.doneDay; delete s.leftAt; save(state); },
     clearDay: () => { delete pitSave().doneDay; save(state); },
+  }, k292: { // 292차 시험용: 사라브 호
+    st: () => ({ ...yachtSave(), alarm: yAlarm ? { left: Math.round((yAlarm.end - Date.now()) / 1000), loot: yAlarm.loot } : null }),
+    go: () => { devTp = true; adminGoZone(YACHT_ZONE, 'inst'); },
+    find: () => { const w = world, b = w?.zone.buildings.find((x) => (x as { inst?: string }).inst === YACHT_ID); if (!w || !b) return null; const f = buildingFront(w.zone, b); if (f) w.placeNear(f[0], f[1], state.hp ?? maxHp()); return f; },
+    enter: () => { const w = world, k = w?.zone.buildings.findIndex((x) => (x as { inst?: string }).inst === YACHT_ID) ?? -1; if (!w || k < 0) return false; const f = buildingFront(w.zone, w.zone.buildings[k]); if (!f) return false; void yachtEnter(k, { i: f[0], j: f[1] }); return true; },
+    floor: (fl: number) => yachtFloor(fl, 'up'),
+    vault: () => yachtVaultTalk(),
+    killFloor: (fl: number) => { const s = yachtSave(); for (const m of yachtMobs(fl)) (s.killed ??= {})[m.id] = Date.now(); save(state); },
+    alarmLeft: (sec: number) => { if (yAlarm) { yAlarm.end = Date.now() + sec * 1000; yachtSave().alarmEnd = yAlarm.end; save(state); } },
+    reset: () => { const s = yachtSave(); s.killed = {}; delete s.doneDay; delete s.leftAt; delete s.loot; delete s.alarmEnd; yachtAlarmStop(); save(state); },
   }, k285: { // 285차 시험용: 비석 · 별을 세는 자 · 재가입 · 관리자 순간이동
     stele: (o: number, f: number) => steleTalk(o, f), star: () => talkToStarCounter(),
     st: () => ({ journey: state.journey ?? null, climbBest: state.climbBest ?? null, descent: state.descent ?? null, descentBest: state.descentBest ?? null, starPaid: state.starPaid ?? null, records: state.records ?? null, blHunt: state.blHunt ?? null, blLeftAt: state.blLeftAt ?? null, bl: state.bl ?? null, tm: state.tm ?? null, tmLeftAt: state.tmLeftAt ?? null }),
@@ -2134,6 +2145,7 @@ function openAdminTp() {
         for (const zid of ids) g.appendChild(chip(short(zid), () => adminGoZone(zid)));
         for (const zid of ids) if (MAFIA_ZONES.includes(zid)) g.appendChild(chip(`${X228[lang()].tpMafia} · ${short(zid)}`, () => adminGoZone(zid, 'mafia'), 'dark')); // 228차: '간판 없는 철문'은 손님 눈의 이름 — 관리자 창에선 마피아 사무실
         if (c === 'bkk') g.appendChild(chip(X285[lang()].tpInst.replace('{name}', XPIT[lang()].ring), () => adminGoZone(PIT_ZONE, 'inst'), 'dark')); // 288차 얼음 밑 링
+        if (c === 'dubai') g.appendChild(chip(X285[lang()].tpInst.replace('{name}', XY[lang()].bldg), () => adminGoZone(YACHT_ZONE, 'inst'), 'dark')); // 292차 사라브 호
         if (c === 'seoul') { g.appendChild(chip(L.adminHome.split(' · ').pop() ?? L.adminHome, () => adminTeleport('home'))); g.appendChild(chip(L.adminApt, () => adminTeleport('apt'))); g.appendChild(chip(X285[lang()].tpInst.replace('{name}', X277[lang()].bldg), () => adminGoZone(GHOST_ZONE, 'inst'), 'dark')); } // 285차 인스턴스 던전 자리
         if (c === 'bkk') g.appendChild(chip(L.adminCondo, () => adminTeleport('condo')));
       }
@@ -2581,9 +2593,10 @@ const hooks: WorldHooks = {
     navChip(label);
   },
   woke() { renderQuick(); }, // 276차: 잠결에 다쳐 깼다 — 덮고 쉬기 단추 글을 다시
-  instKill(id) { const iid = world?.zone.interior?.inst?.id; if (miKindOf(iid)) miKill(id); else if (isPit(iid)) pitKill(id); else ghostKill(id); }, // 277차 · 287차 · 288차
-  instStair() { const I = world?.zone.interior?.inst; if (I && miKindOf(I.id)) { if (I.floor + 1 < 2) void miFloor(I.floor + 1, 'up'); return; } if (I && isPit(I.id)) { if (I.floor + 1 < PIT_FLOORS) void pitFloor(I.floor + 1, 'up'); return; } if (I && I.floor + 1 < GHOST_FLOORS) void ghostFloor(I.floor + 1, 'up'); },
-  miVault() { if (busy || dlg.isOpen) return false; void miVaultTalk(); return true; }, // 287차 사채 금고 (대화 중이면 false — 다시 밟을 때까지 기다리지 않게)
+  instKill(id) { const iid = world?.zone.interior?.inst?.id; if (miKindOf(iid)) miKill(id); else if (isPit(iid)) pitKill(id); else if (isYacht(iid)) yachtKill(id); else ghostKill(id); }, // 277차 · 287차 · 288차 · 292차
+  instStair() { const I = world?.zone.interior?.inst; if (I && miKindOf(I.id)) { if (I.floor + 1 < 2) void miFloor(I.floor + 1, 'up'); return; } if (I && isPit(I.id)) { if (I.floor + 1 < PIT_FLOORS) void pitFloor(I.floor + 1, 'up'); return; } if (I && isYacht(I.id)) { if (I.floor + 1 < YACHT_FLOORS) void yachtFloor(I.floor + 1, 'up'); return; } if (I && I.floor + 1 < GHOST_FLOORS) void ghostFloor(I.floor + 1, 'up'); },
+  miVault() { if (busy || dlg.isOpen) return false; if (isYacht(world?.zone.interior?.inst?.id)) void yachtVaultTalk(); else void miVaultTalk(); return true; }, // 292차 사라브 호의 금고도
+  yachtAlarmOn: () => !!yAlarm, // 287차 사채 금고 (대화 중이면 false — 다시 밟을 때까지 기다리지 않게)
   wear(kind) {
     wear(kind);
   },
@@ -3406,6 +3419,162 @@ setInterval(() => {
   if (!w || !isPit(w.zone.interior?.inst?.id) || w.zone.interior?.inst?.floor !== 2) pitRingLose('left');
 }, 500);
 
+// ───────────────────────── 292차 도시 인스턴스 2: 두바이 '사라브 호' (불법 카지노 요트) ─────────────────────────
+interface YachtSave extends InstSave { /** 금고에서 꺼내 품에 든 돈 (배에서 내려야 내 것) · 경보가 끝나는 때 */ loot?: number; alarmEnd?: number; /** 무사히 내린 · 바다로 뛰어든 횟수 */ wins?: number; jumps?: number }
+function yachtSave(): YachtSave { return instSave(YACHT_ID) as YachtSave; }
+/** 9번 선석 게이트: 두바이 마리나 — 물가(6칸 안)에 앞면을 둔 문 · 간판 없는 빈 건물 하나 (처음 서는 곳에서 멀리) · 물가에 없으면 아무 빈 건물 */
+function designateYacht(z: Zone) {
+  if (z.id !== YACHT_ZONE || z.buildings.some((x) => (x as { inst?: string }).inst === YACHT_ID)) return;
+  const d0 = z.door;
+  const free = (x: Building) => !((x as { pois?: unknown[] }).pois ?? []).length && !x.sign && !x.mafia && !x.rent && !x.centraum && !(x as { inst?: string }).inst && !(x as { citytop?: string }).citytop && !(x as { landmark?: unknown }).landmark && !x.estate && !x.cat?.match(/^(home|condo|estate)$/);
+  const water = (fi: number, fj: number) => { let best = 99; for (let dj = -6; dj <= 6; dj++) for (let di = -6; di <= 6; di++) if (tileAt(z, fi + di, fj + dj) === 'water') best = Math.min(best, Math.hypot(di, dj)); return best; };
+  const c = z.buildings.map((x, k) => { const f = free(x) && x.w >= 4 && x.d >= 4 && x.w <= 16 && x.d <= 16 ? buildingFront(z, x) : null; return { x, k, f, wd: f ? water(f[0], f[1]) : 99 }; })
+    .filter((q) => q.f && Math.hypot(q.f[0] - d0.i, q.f[1] - d0.j) >= 14)
+    .sort((a, b) => a.wd - b.wd || b.x.w * b.x.d - a.x.w * a.x.d || a.x.i0 - b.x.i0)[0];
+  if (c) { (c.x as { inst?: string }).inst = YACHT_ID; if (yachtSave().found) yachtPlate(c.x); }
+}
+/** 찾은 뒤에는 간판과 문이 생긴다 (9번 선석 승선 게이트) */
+function yachtPlate(b: Building) {
+  (b as { pois?: unknown[] }).pois = [{ t: 'yachtgate', n: XY.en.plate, nko: XY.ko.plate, nth: XY.th.plate, nen: XY.en.plate }];
+}
+/** 1초마다: 게이트 가까이(6칸) 지나가면 물 위로 음악과 웃음 — 그때부터 문이 열린다 */
+setInterval(() => {
+  const w = world;
+  if (!w || w.zone.interior || w.zone.id !== YACHT_ZONE || busy || dlg.isOpen || yachtSave().found) return;
+  const b = w.zone.buildings.find((x) => (x as { inst?: string }).inst === YACHT_ID); if (!b) return;
+  const f = buildingFront(w.zone, b), p = w.playerTile(); if (!f || Math.hypot(f[0] - p.i, f[1] - p.j) > 6) return;
+  const X = XY[lang()];
+  yachtSave().found = Date.now(); save(state); syncInstOpen(); yachtPlate(b);
+  w.thought(pick(X.find), 'rest'); sfx.waves(3); sfx.crowdRoar(1.6, 0.18); setTimeout(() => sfx.chime(), 700); toast(X.findToast, '', 4200);
+}, 1000);
+let yachtFrom: { b: number; out: { i: number; j: number } } = { b: -1, out: { i: 0, j: 0 } };
+const yachtZone = (fl: number) => yachtFloorZone(fl, `${XY[lang()].bldg} · ${XY[lang()].floors[fl]}`, yachtFrom, yachtSave().killed ?? {});
+/** 사라브 호에 오른다 (1층 승선 라운지) — 배에서 내린 지 30분이 지났으면 모두 다시 선다 */
+async function yachtEnter(k: number, out: { i: number; j: number }) {
+  const X = XY[lang()], s = yachtSave();
+  if (!s.found) { toast(X.locked); return; }
+  if (!(await moveAsk(X.enterAsk))) return;
+  if (!world || world.zone.interior) return;
+  instEnterReset(s); save(state);
+  yachtFrom = { b: k, out };
+  const rz = yachtZone(0);
+  busy = true; const fx = loadFx(rz.interior!.name); await fx.covered; busy = false;
+  openRoom(rz, null, false); fx.done();
+  yachtFloorIn(0);
+}
+/** 갑판을 오르내린다 (위 갑판으로 오르는 것이 '다음 층') · 경보 중이면 그 층에도 곧 대원이 올라온다 */
+async function yachtFloor(fl: number, dir: 'up' | 'down') {
+  await roomSwap(() => yachtZone(fl), yachtArrive(fl, dir === 'up' ? 'below' : 'above'));
+  yachtFloorIn(fl);
+  if (yAlarm) { yAlarm.nextReinf = Math.min(yAlarm.nextReinf, Date.now() + 3500); world?.yachtAlarm(); }
+}
+function yachtFloorIn(fl: number) {
+  setTimeout(() => { if (world?.zone.interior?.inst?.floor !== fl || !isYacht(world.zone.interior.inst.id) || yAlarm) return; world.thought(pick(XY[lang()].floorIn[fl]), 'rest'); }, 700);
+}
+/** 하나가 쓰러졌다 — 층 장부에 (경보에 올라온 대원(Y…)은 장부에 없다) · 선주가 쓰러지면 금고의 지문 패드가 꺼진다 */
+function yachtKill(id: string) {
+  if (id.startsWith('Y')) return;
+  const s = yachtSave(), X = XY[lang()];
+  (s.killed ??= {})[id] = Date.now(); save(state);
+  const fl = world?.zone.interior?.inst?.floor ?? 0, left = yachtMobs(fl).filter((m) => !s.killed![m.id]).length;
+  if (yachtMobs(fl).some((m) => m.id === id && m.key === 'owner')) { setTimeout(() => { toast(X.ownerDown, 'good', 4600); sfx.chime(); }, 600); return; }
+  if (left === 0) toast(X.floorClear, '', 3200); else if (left <= 3) toast(X.floorLeft.replace('{n}', String(left)), '', 2200);
+}
+const yachtOwnerDown = () => { const s = yachtSave(), o = yachtMobs(2).find((m) => m.key === 'owner'); return !!o && !!s.killed?.[o.id]; };
+/** 선교의 금고 앞: 오늘 이미 털었으면 열린 채 · 선주가 서 있으면 지문 패드가 붉다 · 아니면 묻고 → 돈은 품에 · 경보 */
+async function yachtVaultTalk() {
+  if (busy || dlg.isOpen || !world) return;
+  const X = XY[lang()], s = yachtSave();
+  if (yAlarm || s.doneDay === instDay()) { world.thought(X.vaultDone, 'rest'); return; }
+  if (!yachtOwnerDown()) { world.thought(X.vaultLocked, 'rest'); sfx.thud(sfx.spot(0, 0)); return; }
+  busy = true;
+  dlg.open({ name: '', monologue: true, exit: true });
+  await dlg.say(X.vaultAsk.replace('{s}', String(YACHT_ESCAPE_S)));
+  const c = dlg.cancelled ? 1 : await dlg.choose([X.vaultYes, X.vaultNo]);
+  if (c !== 0 || dlg.cancelled) { endTalk(); return; }
+  const cash = Math.round((YACHT_CASH + Math.random() * YACHT_CASH_PLUS) / 100) * 100;
+  s.doneDay = instDay(); s.loot = cash; s.alarmEnd = Date.now() + YACHT_ESCAPE_S * 1000; save(state);
+  sfx.thud(sfx.spot(0, 0)); sfx.chime();
+  await dlg.say(X.vaultOpen.replace('{p}', cashText(cash, 'dubai')).replace('{s}', String(YACHT_ESCAPE_S)));
+  endTalk();
+  yachtAlarmStart();
+}
+/** 경보: 남은 시간 · 품속의 돈 · 다음 증원 · 사이렌 끄기 · 표 */
+let yAlarm: { end: number; loot: number; nextReinf: number; el: HTMLElement; sirenAt: number } | null = null;
+function yachtAlarmStart() {
+  const s = yachtSave(); if (!s.loot || !s.alarmEnd) return;
+  yachtAlarmStop(false);
+  const el = document.createElement('div'); el.className = 'yacht-alarm';
+  el.innerHTML = '<span class="ya-dot"></span><b class="ya-t"></b><span class="ya-go"></span><span class="ya-loot"></span>';
+  document.body.appendChild(el);
+  yAlarm = { end: s.alarmEnd, loot: s.loot, nextReinf: Date.now() + 2500, el, sirenAt: 0 };
+  world?.yachtAlarm(); yachtAlarmDraw(); // 남은 초는 경보 표 하나에만 (토스트로 한 번 더 띄우지 않는다)
+}
+function yachtAlarmStop(clear = true) {
+  if (yAlarm) yAlarm.el.remove();
+  yAlarm = null;
+  if (clear) { const s = yachtSave(); delete s.loot; delete s.alarmEnd; save(state); }
+}
+function yachtAlarmDraw() {
+  if (!yAlarm) return;
+  const X = XY[lang()], left = Math.max(0, Math.ceil((yAlarm.end - Date.now()) / 1000)), el = yAlarm.el;
+  (el.querySelector('.ya-t') as HTMLElement).textContent = X.alarm.replace('{s}', String(left));
+  (el.querySelector('.ya-go') as HTMLElement).textContent = X.alarmGo;
+  (el.querySelector('.ya-loot') as HTMLElement).textContent = X.lootLine.replace('{p}', cashText(yAlarm.loot, 'dubai'));
+  el.classList.toggle('hot', left <= 20);
+}
+/** 1층 게이트로 배에서 내렸다 — 경보 중이면 품속의 돈이 내 것 · 이때부터 30분 (모두 다시 서기까지) */
+function yachtLeft() {
+  const s = yachtSave(), X = XY[lang()];
+  if (yAlarm && world?.isDead) { yachtAlarmStop(); toast(X.deadLoot, 'evil', 5200); } // 쓰러져 실려 나가는 것은 내린 것이 아니다
+  else if (yAlarm && !yJumping) {
+    const pay = yAlarm.loot;
+    state.wallet = (state.wallet ?? 0) + pay; ecoLog('earn', 'inst', pay, false);
+    s.clears = (s.clears ?? 0) + 1; s.wins = (s.wins ?? 0) + 1;
+    yachtAlarmStop();
+    setTimeout(() => { renderHud(); sfx.chime(); toast(X.winToast.replace('{p}', cashText(pay, 'dubai')), 'good', 5200); }, 500);
+  } else if (Object.keys(s.killed ?? {}).length && !s.leftAt && !yJumping) toast(X.resetNote, '', 4200);
+  instLeave(s); save(state);
+}
+/** 시간이 다 됐다 — 난간을 넘어 바다로: 젖은 지폐 절반 · 거리(게이트 앞)로 */
+let yJumping = false;
+function yachtJump() {
+  const w = world; if (!yAlarm || !w) return;
+  const X = XY[lang()], s = yachtSave(), keep = Math.round((yAlarm.loot * YACHT_JUMP_KEEP) / 100) * 100;
+  yachtAlarmStop();
+  s.jumps = (s.jumps ?? 0) + 1;
+  state.wallet = (state.wallet ?? 0) + keep; ecoLog('earn', 'inst', keep, false); save(state);
+  w.thought(X.jump[0], 'rest'); sfx.plunge();
+  yJumping = true;
+  setTimeout(() => {
+    if (world?.zone.interior && isYacht(world.zone.interior.inst?.id)) leaveInterior(true);
+    yJumping = false;
+    setTimeout(() => { renderHud(); world?.thought(X.jump[1], 'rest'); toast(X.jumpToast.replace('{p}', cashText(keep, 'dubai')), '', 5200); }, 700);
+  }, 900);
+}
+/** 4분의 1초마다: 경보의 시간 · 증원 · 사이렌 · 쓰러짐 · 배 밖(새로고침 · 순간이동)이면 뛰어든 것으로 */
+setInterval(() => {
+  if (!yAlarm) return;
+  const w = world, X = XY[lang()], now = Date.now();
+  if (w?.isDead) { yachtAlarmStop(); toast(X.deadLoot, 'evil', 5200); return; }
+  const inside = !!w && isYacht(w.zone.interior?.inst?.id);
+  if (!inside) { if (!yJumping && w && !busy) { yAlarm.end = now; yachtJump(); } return; }
+  yachtAlarmDraw();
+  if (now >= yAlarm.end) { if (!busy && !dlg.isOpen && !yJumping) yachtJump(); return; }
+  if (now - yAlarm.sirenAt > 4200) { yAlarm.sirenAt = now; sfx.siren(sfx.spot(0, 0), 3.4); }
+  if (now >= yAlarm.nextReinf) { yAlarm.nextReinf = now + YACHT_REINF_S * 1000; w!.yachtReinforce((w!.zone.interior?.inst?.floor ?? 0) === 0 ? 1 : 2); }
+}, 250);
+/** 새로고침 · 다시 들어왔을 때: 경보가 남아 있으면(배 안에서 끊겼다) 바다로 뛰어든 것으로 친다 (거리가 선 뒤에 한 번) */
+const yResume = setInterval(() => {
+  if (!world) return;
+  clearInterval(yResume);
+  const s = yachtSave(); if (!s.loot || !s.alarmEnd || yAlarm) return;
+  const keep = Math.round((s.loot * YACHT_JUMP_KEEP) / 100) * 100;
+  delete s.loot; delete s.alarmEnd; s.jumps = (s.jumps ?? 0) + 1;
+  state.wallet = (state.wallet ?? 0) + keep; ecoLog('earn', 'inst', keep, false); save(state);
+  setTimeout(() => { renderHud(); toast(XY[lang()].jumpToast.replace('{p}', cashText(keep, 'dubai')), '', 5200); }, 2500);
+}, 1000);
+
 // ───────────────────────── 287차 장부회 인스턴스 의뢰: 경쟁 사무실 습격 · 도박장 인수 · 사채 사무실 털이 ─────────────────────────
 /** 지금 맡은 인스턴스 의뢰 (기한 안) */
 function miOrder(): BlOrder | null { const o = state.bl?.order; return o && (MI_KINDS as string[]).includes(o.kind) && Date.now() < o.until ? o : null; }
@@ -3426,7 +3595,7 @@ function miSync() {
   if (z) z.buildings.forEach((b, k) => {
     const ii = (b as { inst?: string }).inst;
     if (ii?.startsWith('mi:') && ii !== want) { delete (b as { inst?: string }).inst; delete (b as { pois?: unknown[] }).pois; }
-    if (o && z.id === o.zid && k === o.b && ii !== want && ii !== PIT_ID && ii !== 'seoulGhost') { // 288차: 상설 인스턴스 건물은 덮어쓰지 않는다 (업데이트 전에 맡은 의뢰가 같은 건물을 골랐을 때)
+    if (o && z.id === o.zid && k === o.b && ii !== want && ii !== PIT_ID && ii !== YACHT_ID && ii !== 'seoulGhost') { // 288차: 상설 인스턴스 건물은 덮어쓰지 않는다 (업데이트 전에 맡은 의뢰가 같은 건물을 골랐을 때)
       (b as { inst?: string }).inst = want;
       const kind = o.kind as MiKind, fi = o.mi?.f ?? 0, nm = (l: 'ko' | 'th' | 'en') => XMI[l].fronts[kind][fi % XMI[l].fronts[kind].length];
       (b as { pois?: unknown[] }).pois = [{ t: 'mibldg', n: nm('en'), nko: nm('ko'), nth: nm('th'), nen: nm('en') }];
@@ -3527,6 +3696,7 @@ function enterInterior(k: number, out: { i: number; j: number }, chaser: { monst
   const b = world.zone.buildings[k];
   if ((b as { inst?: string }).inst === 'seoulGhost') { void ghostEnter(k, out); return; } // 277차 명월빌딩
   if ((b as { inst?: string }).inst === PIT_ID) { void pitEnter(k, out); return; } // 288차 얼음 밑 링
+  if ((b as { inst?: string }).inst === YACHT_ID) { void yachtEnter(k, out); return; } // 292차 두바이 사라브 호
   if ((b as { inst?: string }).inst?.startsWith('mi:')) { void miEnter(k, out); return; } // 287차 장부회 인스턴스 의뢰
   const L0 = t();
   if (b.rent && rentPass !== b.rent) { void rentalDoor(k, out, chaser, work); return; } // 200차 임대 상가: 손님 수를 보고 들어간다
@@ -4232,7 +4402,7 @@ const restSeen = new Set<string>();
 /** 방의 나가는 매트: 거리의 그 건물 앞으로 (쫓던 대식자는 따라 나온다) */
 function leaveInterior(force = false) {
   if (!world?.zone.interior || !street) return;
-  { const I = world.zone.interior.inst, mk = miKindOf(I?.id); if (I && mk) { if (I.floor > 0 && !force) { void miFloor(I.floor - 1, 'down'); return; } } else if (I && isPit(I.id)) { if (I.floor > 0 && !force) { void pitFloor(I.floor - 1, 'down'); return; } pitLeft(); } else { if (I && I.floor > 0 && !force) { void ghostFloor(I.floor - 1, 'down'); return; } if (I) ghostLeft(); } } // 277차: 2 · 3층의 '문'은 내려가는 계단 · 287차 장부회 인스턴스도
+  { const I = world.zone.interior.inst, mk = miKindOf(I?.id); if (I && mk) { if (I.floor > 0 && !force) { void miFloor(I.floor - 1, 'down'); return; } } else if (I && isPit(I.id)) { if (I.floor > 0 && !force) { void pitFloor(I.floor - 1, 'down'); return; } pitLeft(); } else if (I && isYacht(I.id)) { if (I.floor > 0 && !force) { void yachtFloor(I.floor - 1, 'down'); return; } yachtLeft(); } else { if (I && I.floor > 0 && !force) { void ghostFloor(I.floor - 1, 'down'); return; } if (I) ghostLeft(); } } // 277차: 2 · 3층의 '문'은 내려가는 계단 · 287차 장부회 인스턴스도
   if (!force && world.zone.interior.kind === 'rebirth' && boothHas()) { world.stayInside(); world.pawnSay(LB[lang()].pawnShout); toast(LB[lang()].pawnDoor); return; } // 123차: 맡긴 장비를 찾아야 나간다
   if (!force && world.zone.interior.kind === 'cloudisle' && state.heaven?.arr) { world.stayInside(); if (!busy && !dlg.isOpen) void hvYwClick(); return; } // 251차: 처음엔 황색날개의 '천국 구경 가기'로만 내려간다
   if (!force && world.zone.interior.kind === 'cloudisle') { void flyBack(); return; } // 46차: 구름 위 섬은 황색날개가 안고 내려간다

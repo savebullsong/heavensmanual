@@ -70,6 +70,7 @@ import { X281 } from './i281.ts';
 import { X285 } from './i285.ts';
 import { GHOSTS, X277 } from './inst277.ts';
 import { XP as XPIT, PIT_FOES, isPit, pitFans, type PitFoeKey, type PitFoeDef, type PitMob } from './pit288.ts'; // 288차 방콕 얼음 밑 링
+import { XY, YACHT_FOES, isYacht, yachtGuests, yachtReinfAt, type YachtFoeKey, type YachtFoeDef, type YachtMob } from './yacht292.ts'; // 292차 두바이 사라브 호
 import { XMI, MI_FOES, MI_NOTICE, MI_ALERT, miKindOf, type MiFoeKey } from './mafinst.ts'; // 287차 장부회 인스턴스 // 277차 명월빌딩의 원혼 // 231차 검은 장부회
 import { XBL2, BL_AB_RIVALS, BL_AB_HELPERS } from './ledger232.ts'; // 232차 해외 배송
 import { X234, type JusCity } from './i234.ts'; // 234차 도시의 정의 · 장부회 식구
@@ -846,6 +847,8 @@ interface Walker {
   miKey?: MiFoeKey;
   /** 288차 얼음 밑 링의 적 (무기 · 차림 · 말) · 발차기를 섞는다 · 정해 둔 공격 간격 */
   pitKey?: PitFoeKey; kicks?: boolean; hardRate?: number;
+  /** 292차 사라브 호의 선원 · 경호원 (제 말만) */
+  yKey?: YachtFoeKey;
   /** 275차: 장부회 일감의 표적이 범죄자다 (다른 조직의 수금책 · 장부를 빼돌린 운전기사 · 판돈을 들고 튄 브로커) — 쓰러뜨려도 · 그 돈을 주워도 악업 없음 */
   blCrim?: boolean;
   standAt?: [number, number]; // 81차: 자리에 서 있던 이가 맞아 쓰러지면 일어날 때 이 자리로 돌아온다
@@ -962,6 +965,8 @@ export interface WorldHooks {
   instStair?(dir: 'up'): void;
   /** 287차 사채 금고 앞에 섰다 */
   miVault?(): boolean;
+  /** 292차 사라브 호 경보가 울리는 중 (손님이 일어나지 않게) */
+  yachtAlarmOn?(): boolean;
   pkResurrect?(): boolean;
   /** 257차 환생 쇼핑 '부활의 기적권' — 현실에서 쓰러지면 한 장을 태워 다시 일어난다 (남은 장 수 · 없으면 null) */
   karmaMiracle?(): number | null;
@@ -9111,6 +9116,7 @@ export class WorldScene {
       if (w.fb === 'budaryah' || w.fb === 'altantal') { const B = X230[lang()].boss[w.fb], pool = hitter ? B.fight : B.hurt; this.bubble(w, pool[Math.floor(Math.random() * pool.length)]); } // 230차
       return;
     }
+    if (w.yKey) { const X = XY[lang()], pool = hitter ? X.bark[w.yKey] : X.hurt; this.bubble(w, pool[Math.floor(Math.random() * pool.length)]); return; } // 292차 사라브 호: 제 말만
     if (w.pitKey) { const X = XPIT[lang()], pool = hitter ? X.bark[w.pitKey] : X.hurt; this.bubble(w, pool[Math.floor(Math.random() * pool.length)]); return; } // 288차 얼음 밑 링: 제 말만 (마피아 · 불량배 말을 하던 것)
     const L = t() as unknown as Record<string, string[] | Record<string, string[]>>;
     const crook = w.kind === 'thug';
@@ -10367,7 +10373,7 @@ export class WorldScene {
     this.roomBox = null;
     // 밤이면 창밖이 어둡고 실내등이 따뜻하다 (들어갈 때의 방콕 시각)
     const { h: hh, m: mm } = bangkokClock();
-    const nightIn = this.realm === 'hell' || info.kind === 'ghost' || (info.kind === 'pit' && (info.inst?.floor ?? 0) > 0) || (this.realm !== 'heaven' && nightFactor(hh, mm) > 0.5); // 277차 명월빌딩은 늘 그 밤
+    const nightIn = this.realm === 'hell' || info.kind === 'ghost' || (info.kind === 'pit' && (info.inst?.floor ?? 0) > 0) || info.kind === 'yacht' || (this.realm !== 'heaven' && nightFactor(hh, mm) > 0.5); // 277차 명월빌딩은 늘 그 밤
     // 32차: 경계의 해변은 긴 해변이라 거리처럼 덩어리로 끝없이 그린다 (stream)
     if (info.kind !== 'shore') {
       const room = drawRoom(this.zone, nightIn);
@@ -10750,6 +10756,7 @@ export class WorldScene {
   private instSpawn(I: NonNullable<NonNullable<Zone['interior']>['inst']>) {
     if (miKindOf(I.id)) { this.miSpawn(I); return; }
     if (isPit(I.id)) { this.pitSpawn(I); return; } // 288차 얼음 밑 링
+    if (isYacht(I.id)) { this.yachtSpawn(I); return; } // 292차 사라브 호
     for (const m of I.mobs) {
       const def = GHOSTS[m.key]; if (!def) continue;
       const spot = walkable(this.zone, m.i, m.j) ? [m.i, m.j] as [number, number] : this.nearestWalkable(m.i, m.j);
@@ -10793,7 +10800,7 @@ export class WorldScene {
     const p = this.player; if (!p || this.dead) return;
     const go = (o: Walker) => { o.target = p; o.firstBy = o; o.wait = 0.15 + Math.random() * 0.5; o.repathT = 0; o.path = []; };
     go(w);
-    if (shout && !w.bubble && this.time - this.miShoutAt > 2.5) { this.miShoutAt = this.time; const a = w.pitKey ? XPIT[lang()].spot : XMI[lang()].spot; this.bubble(w, a[Math.floor(Math.random() * a.length)], true); } // 말풍선이 한꺼번에 겹치지 않게
+    if (shout && !w.bubble && this.time - this.miShoutAt > 2.5) { this.miShoutAt = this.time; const a = w.yKey ? XY[lang()].spot : w.pitKey ? XPIT[lang()].spot : XMI[lang()].spot; this.bubble(w, a[Math.floor(Math.random() * a.length)], true); } // 말풍선이 한꺼번에 겹치지 않게
     for (const o of this.blWs) if (o !== w && o.bl === 'minst' && o.down <= 0 && !o.target && Math.hypot(o.x - w.x, o.y - w.y) <= MI_ALERT) go(o);
   }
   // ───── 288차 방콕 얼음 밑 링 (지하 격투장) ─────
@@ -10873,6 +10880,105 @@ export class WorldScene {
     const pool = this.pitHot ? X.cheer : X.fanTalk;
     this.bubble(f, pool[Math.floor(Math.random() * pool.length)]);
   }
+  // ───── 292차 두바이 사라브 호 (불법 카지노 요트) ─────
+  /** 손님(구경꾼) · 웅크렸는가 · 다음 말풍선까지 · 증원의 차례 번호 */
+  private yGuestWs: Walker[] = [];
+  private yCower = false;
+  private yGuestT = 5;
+  private yCowerT = 0;
+  private yReinfN = 0;
+  /** 층의 선원 · 경호원과 손님을 세운다 (손님은 테이블 곁에 서서 판을 본다) */
+  private yachtSpawn(I: NonNullable<NonNullable<Zone['interior']>['inst']>) {
+    this.yGuestWs = []; this.yCower = false; this.yGuestT = 3 + Math.random() * 4; this.yCowerT = 0;
+    for (const m of I.mobs) this.yachtFoe(m as YachtMob, false);
+    const X = XY[lang()], p = this.player;
+    yachtGuests(I.floor).forEach(([gi, gj], k) => {
+      if (!walkable(this.zone, gi, gj)) return;
+      const look: Look = k % 2 === 0 ? (() => { const b = MAFIA_LOOKS[(gi + gj + k) % MAFIA_LOOKS.length]; return { ...b, cols: { ...b.cols, 3: ['#f0ece4', '#e8dcc4', '#2a2a30'][k % 3], 4: ['#e4e0d6', '#d8ccb4', '#18181c'][k % 3], 10: '#f6f4ee', 12: ['#c9a23e', '#7a1a1a', '#1a2a4a'][k % 3] } }; })() : this.npcLook('passer');
+      const gw = this.makeWalker(look, gi, gj, 'soul');
+      gw.dir = p ? dirFromTile(p.x - gi, p.y - gj, 'sw') : 'sw'; gw.wait = 1e9; gw.speed = 0; gw.maxHp = gw.hp = 99999;
+      gw.mut = 'yguest'; gw.title = X.guestName; gw.home = [gi, gj];
+      this.walkers.push(gw); this.yGuestWs.push(gw);
+    });
+    this.instBarkT = 3 + Math.random() * 3;
+  }
+  /** 사라브 호의 적 하나 · rush: 경보에 올라온 경비정 대원은 곧장 덤빈다 */
+  private yachtFoe(m: YachtMob, rush: boolean): Walker | null {
+    const key = m.key, def = YACHT_FOES[key]; if (!def) return null;
+    const spot = walkable(this.zone, m.i, m.j) ? [m.i, m.j] as [number, number] : this.nearestWalkable(m.i, m.j);
+    if (!spot) return null;
+    const X = XY[lang()], p = this.player;
+    this.prioDress = true;
+    const w = this.makeWalker(this.yachtLook(def, key, m.i * 7 + m.j * 13 + key.length), spot[0], spot[1], 'thug', def.wp, def.cap ? ['cap'] : []);
+    this.prioDress = false;
+    w.gang = def.look === 'black' || def.look === 'marine' ? 'guard' as Walker['gang'] : 'mafia';
+    w.maxHp = w.hp = def.hp; w.speed = def.speed; if (def.size) w.size = def.size;
+    w.hardDmg = def.dmg; w.hardRate = def.rate;
+    this.instPow(w, this.zone.interior?.inst?.floor ?? 0, 1); // 291차: 위층일수록 (선주는 그대로)
+    w.bl = 'minst'; w.instId = m.id; w.yKey = key; w.title = X.title[key];
+    w.home = [spot[0], spot[1]]; w.wait = 1e9; w.target = null; w.path = [];
+    w.dir = p ? dirFromTile(p.x - w.x, p.y - w.y, 'sw') : 'sw';
+    this.walkers.push(w); this.blWs.push(w);
+    if (rush && p && !this.dead) { w.target = p; w.firstBy = w; w.wait = 0.5 + Math.random() * 0.6; w.repathT = 0; }
+    return w;
+  }
+  /** 옷: 갑판원 흰 폴로 · 승무원 흰 재킷 · 경비 검은 옷 · 딜러 조끼와 붉은 나비넥타이 · 경호원 검은 정장 · 항해사 · 선장 흰 제복 · 선주 크림색 정장과 금 · 경비정 남색 */
+  private yachtLook(def: YachtFoeDef, key: YachtFoeKey, seed: number): Look {
+    const sk = seed % 3, skin = ['#d8ab84', '#b98258', '#8a5e40'][sk];
+    const suit = (jacket: string, pants: string, shirt: string, tie: string, gold = '#d9b44a'): Look => { const b = MAFIA_LOOKS[seed % 3]; return { ...b, skin: sk, cols: { ...b.cols, 3: jacket, 4: pants, 10: shirt, 12: tie, 14: gold } }; };
+    if (def.look === 'suit') return key === 'pitboss' ? suit('#2a2430', '#16141a', '#f2f0ea', '#c9a23e') : suit('#141418', '#121214', '#f2f0ea', '#141416', '#8a8a90');
+    if (def.look === 'croupier') return suit('#1a1a1e', '#141416', '#f6f4ee', '#8a1a22');
+    if (def.look === 'officer') return suit('#f4f4f0', '#1a2238', '#f6f6f2', '#1a2238');
+    if (def.look === 'captain') return suit('#f6f6f2', '#f0f0ec', '#f6f6f2', '#1a2238', '#e2c45a');
+    if (def.look === 'owner') return { ...suit('#efe8d8', '#e6dcc6', '#1c2436', '#c9a23e', '#e2c45a'), build: 2 };
+    const fem = def.look === 'steward' && seed % 2 === 1;
+    const base = { sex: fem ? 'f' as const : 'm' as const, build: (seed % 2 + 1) as 1 | 2, skin: sk, hair: fem ? 3 : seed % 3, hairColor: 0, top: 0, bottom: 0, outfit: 'casual' as const };
+    const C = (top: string, bottom: string, shoes = '#1c1c1c') => ({ ...base, cols: { 1: skin, 10: skin, 2: '#1c1612', 3: top, 9: top, 4: bottom, 5: shoes } }) as Look;
+    if (def.look === 'crew') return C('#f2f2ee', '#1e2a44', '#e4e4e0'); // 흰 폴로 · 남색 반바지 · 흰 갑판화
+    if (def.look === 'steward') return C('#f4f2ea', '#18181c', '#141414'); // 흰 재킷 · 검은 바지
+    if (def.look === 'marine') return C('#22303e', '#1a2430', '#0e0e10'); // 경비정: 남색 작업복 · 군화
+    return C('#18181c', '#1e1e22', '#0e0e10'); // 선내 경비: 검은 티 · 검은 바지
+  }
+  /** 292차: 경보 — 경비정 대원이 그 층의 계단 · 게이트로 올라와 곧장 덤빈다 (한 층에 살아 있는 대원은 여섯까지) · 올라온 수 */
+  yachtReinforce(n: number): number {
+    const I = this.zone.interior?.inst; if (!I || !isYacht(I.id) || this.dead) return 0;
+    const live = this.walkers.filter((w) => w.yKey === 'marine' && w.down <= 0 && !w.sprite.destroyed).length;
+    const at = yachtReinfAt(I.floor), X = XY[lang()];
+    let made = 0;
+    for (let k = 0; k < n && live + made < 6; k++) {
+      const a = at[(this.yReinfN + k) % at.length];
+      const w = this.yachtFoe({ id: `Y${++this.yReinfN}`, key: 'marine', i: a.i, j: a.j }, true);
+      if (w) { made++; if (made === 1) setTimeout(() => { if (!w.sprite.destroyed && w.down <= 0 && !w.bubble) this.bubble(w, X.reinf[Math.floor(Math.random() * X.reinf.length)], true); }, 400); }
+    }
+    return made;
+  }
+  /** 292차: 경보 — 손님들이 한꺼번에 웅크린다 · 남은 선원들도 금고 쪽(나)을 향한다 */
+  yachtAlarm() {
+    const p = this.player; if (!p || this.dead) return;
+    this.yCowerAll(true);
+    for (const w of this.blWs) if (w.yKey && w.down <= 0 && !w.target && Math.hypot(w.x - p.x, w.y - p.y) <= 9) { w.target = p; w.firstBy = w; w.wait = 0.4 + Math.random() * 0.8; w.repathT = 0; w.path = []; }
+  }
+  private yCowerAll(on: boolean) {
+    if (this.yCower === on) return;
+    this.yCower = on;
+    const X = XY[lang()];
+    this.yGuestWs.filter((g) => !g.sprite.destroyed).forEach((g, k) => {
+      if (on) { g.still = 'doze'; g.dozeF = 0; this.poseDress(g, g.look, [], 'doze'); g.bubble?.destroy(); g.bubble = undefined; if (k % 2 === 0) setTimeout(() => { if (!g.sprite.destroyed && !g.bubble) this.bubble(g, X.guestCower[Math.floor(Math.random() * X.guestCower.length)]); }, 200 + k * 260); }
+      else { g.still = undefined; g.dozeF = undefined; this.dress(g, g.look, null, []); }
+    });
+  }
+  /** 손님: 싸움이 붙으면(선원이 나를 쫓으면) 웅크리고, 4초 넘게 잠잠하면 일어나 다시 판을 본다 · 가끔 혼잣말 */
+  private yachtGuestTick(dt: number) {
+    if (!this.yGuestWs.length) return;
+    const fight = this.blWs.some((w) => w.yKey && w.down <= 0 && !!w.target && !w.sprite.destroyed);
+    if (fight) { this.yCowerT = 4; this.yCowerAll(true); }
+    else if (this.yCower && (this.yCowerT -= dt) <= 0 && !this.hooks.yachtAlarmOn?.()) this.yCowerAll(false);
+    if ((this.yGuestT -= dt) > 0) return;
+    this.yGuestT = 8 + Math.random() * 8;
+    if (this.yCower) return;
+    const X = XY[lang()], gs = this.yGuestWs.filter((g) => !g.sprite.destroyed && !g.bubble);
+    const g = gs[Math.floor(Math.random() * gs.length)]; if (g) this.bubble(g, X.guestTalk[Math.floor(Math.random() * X.guestTalk.length)]);
+  }
   /** 277차: 서윤이 떠난다 — 천천히 흐려지며 사라진다 */
   instNpcGone() {
     const w = this.clerkW; if (!w) return;
@@ -10888,11 +10994,12 @@ export class WorldScene {
     const I = this.zone.interior?.inst, p = this.player;
     if (!I || !p || this.dead) return;
     if (isPit(I.id)) this.pitFanTick(dt); // 288차 링 층의 관중
+    if (isYacht(I.id)) this.yachtGuestTick(dt); // 292차 사라브 호의 손님
     if ((this.instBarkT -= dt) <= 0) {
       this.instBarkT = 6 + Math.random() * 7;
       const near = this.walkers.filter((w) => w.instId && w.down <= 0 && !w.bubble && Math.hypot(w.x - p.x, w.y - p.y) < 9);
       const w = near[Math.floor(Math.random() * near.length)];
-      const lines = w?.pitKey ? XPIT[lang()].bark[w.pitKey] : w?.miKey ? XMI[lang()].bark[w.miKey] : w?.mdef ? X277[lang()].bark[w.mdef.key as keyof typeof GHOSTS] : undefined; // 287차 장부회 인스턴스의 적도
+      const lines = w?.yKey ? XY[lang()].bark[w.yKey] : w?.pitKey ? XPIT[lang()].bark[w.pitKey] : w?.miKey ? XMI[lang()].bark[w.miKey] : w?.mdef ? X277[lang()].bark[w.mdef.key as keyof typeof GHOSTS] : undefined; // 287차 장부회 인스턴스의 적도
       if (w && lines?.length) this.bubble(w, lines[Math.floor(Math.random() * lines.length)]);
     }
     const vt = I.vault; // 287차 사채 금고 앞
@@ -20807,6 +20914,7 @@ export class WorldScene {
   /** 80차 PK: 누구를 칠 수 있나 (점원 · 같은 파티 · 같은 길드는 안 된다) */
   private canForce(w: Walker) {
     if (w.isPlayer || w.kind === 'pashar' || w.pawn || (w.kind === 'marionette' && w.petName)) return false;
+    if (w.mut === 'pitfan' || w.mut === 'yguest') return false; // 292차: 링의 관중 · 요트의 손님은 구경꾼 (PK로도 — 예전엔 링 관중을 칠 수 있었다)
     if (w.blSpared || w.bl === 'contact' || w.bl === 'esc') return false; // 231차: 놓아준 표적 · 연락책은 칠 수 없다 · 247차 내 경호원
     if (w.kind === 'clerk') return this.pkRoom() || this.realm === 'heaven' || !!w.bl || !!this.zone.interior?.hellFight; // 257차: 지옥 들판의 건물 점원도 // 81차: PK면 현실 가게 · 천국의 점원도 · 231차 습격하는 가게 · 사무실
     if (w.kind === 'remote') return !this.hooks.friendly?.(w.rid ?? '', w.rinfo) || !!this.hooks.bondMate?.(w.rid ?? ''); // 256차: 결속끼리는 PK를 켜면 칠 수 있다 (225차 — 범죄가 아니다)
@@ -21800,6 +21908,7 @@ export class WorldScene {
     if (w.kind === 'chansaem' || w.kind === 'dusk') { w.path = []; w.wait = Math.max(w.wait, 10); w.talkT = this.time; w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const X = X206[lang()]; if (pd.kind === 'look') this.hooks.say(this.npcName(w), w.kind === 'chansaem' ? X.chanLook : X.duskSub); else this.hooks.wellNpc?.(w.kind); return; } // 206차 15층
     if (w.kind === 'luka' || w.kind === 'tempo' || w.kind === 'firefly') { w.path = []; w.wait = Math.max(w.wait, 6); w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const L6 = t(); if (pd.kind === 'look') this.hooks.say(w.kind === 'luka' ? L6.lukaName : w.kind === 'tempo' ? L6.tempoName : L6.fireflyName, w.kind === 'luka' ? L6.lukaLook : w.kind === 'tempo' ? L6.tempoLook : L6.fireflyLook); else if (w.kind === 'luka') this.hooks.luka(); else if (w.kind === 'tempo') this.hooks.tempo(); else this.hooks.firefly(); return; } // 60차
     if (w.kind === 'reflection' && !w.target) { w.path = []; if (pd.kind === 'look') this.hooks.say(L.reflName, L.reflLook); else this.hooks.reflection(); return; }
+    if (w.mut === 'yguest') { const X = XY[lang()]; w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (pd.kind === 'look') this.hooks.say(X.guestName, X.guestLook[Math.floor(Math.random() * X.guestLook.length)]); else if (!w.bubble) this.bubble(w, (w.still === 'doze' ? X.guestCower : X.guestTalk)[Math.floor(Math.random() * (w.still === 'doze' ? X.guestCower : X.guestTalk).length)]); return; } // 292차 사라브 호의 손님
     if (w.mut === 'pitfan') { const X = XPIT[lang()]; if (pd.kind === 'look') this.hooks.say(X.fanName, X.fanLook[Math.floor(Math.random() * X.fanLook.length)]); else if (!w.bubble) this.bubble(w, X.fanTalk[Math.floor(Math.random() * X.fanTalk.length)]); return; } // 288차 얼음 밑 링의 관중
     if (w.bankGuard) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const ls = Math.random() < 0.65 ? t().bankGuardTips : t().bankGuardLines; this.hooks.say(L.bankGuard, pd.kind === 'look' ? L.bankGuardLook : ls[Math.floor(Math.random() * ls.length)]); return; } // 49차 은행 경비원 · 52차 이용 팁
     if (w.kind === 'gkwalk') { w.path = []; w.wait = 12; w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (pd.kind === 'look') this.hooks.say(L.gkName, L.gkWalkLook); else this.hooks.goatKingWalk(); return; } // 48차: 층을 거니는 염소대왕

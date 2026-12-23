@@ -1369,6 +1369,16 @@ body.room-ui .stance .st-run { opacity: 0.42; filter: grayscale(0.7); }
 .lock-chip { position: fixed; z-index: 14; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 70px); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 9px; max-width: 60vw;
   background: linear-gradient(180deg, rgba(36, 18, 14, 0.9), rgba(14, 8, 6, 0.86)); border: 1px solid #7a3a2a; border-radius: 14px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5); color: #f6e2d0; font-size: 12px; pointer-events: auto; }
 .lock-chip[hidden] { display: none; }
+/* 292차 사라브 호 경보: 붉게 숨쉬는 점 · 남은 초 · 갈 곳 · 품속의 돈 (20초 아래면 테두리가 더 빨리 뛴다) */
+.yacht-alarm { position: fixed; z-index: 15; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 126px); transform: translateX(-50%); display: grid; grid-template-columns: auto auto; column-gap: 8px; row-gap: 1px; align-items: center; padding: 7px 14px 7px 12px; border-radius: 14px; background: linear-gradient(180deg, rgba(40, 8, 12, 0.9), rgba(18, 6, 10, 0.92)); border: 1px solid rgba(255, 70, 60, 0.75); box-shadow: 0 0 0 0 rgba(255, 60, 50, 0.5), 0 6px 18px rgba(0, 0, 0, 0.45); color: #ffe9e4; pointer-events: none; white-space: nowrap; animation: ya-pulse 1.2s ease-in-out infinite; font-variant-numeric: tabular-nums; }
+.yacht-alarm .ya-dot { grid-row: 1; width: 9px; height: 9px; border-radius: 50%; background: #ff3a2a; box-shadow: 0 0 8px #ff3a2a; animation: ya-blink 0.6s steps(2) infinite; }
+.yacht-alarm .ya-t { grid-row: 1; font-size: 15px; font-weight: 800; letter-spacing: 0.02em; color: #fff3ee; }
+.yacht-alarm .ya-go { grid-column: 1 / 3; font-size: 11.5px; font-weight: 600; color: #ffb4a8; text-align: center; }
+.yacht-alarm .ya-loot { grid-column: 1 / 3; font-size: 11.5px; color: #f2d27a; text-align: center; }
+.yacht-alarm.hot { animation-duration: 0.55s; border-color: #ff5a3a; }
+.yacht-alarm.hot .ya-t { color: #ffd2c8; }
+@keyframes ya-pulse { 50% { box-shadow: 0 0 0 6px rgba(255, 60, 50, 0), 0 6px 18px rgba(0, 0, 0, 0.45); border-color: rgba(255, 120, 100, 0.95); } }
+@keyframes ya-blink { 50% { opacity: 0.25; } }
 .lock-chip .lc-ic { color: #ff8a6a; display: inline-flex; }
 .lock-chip b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .lock-chip .lc-hp { flex: 0 0 64px; height: 5px; background: #2a0e0a; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 1px #5a2a1e; }
