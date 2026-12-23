@@ -1232,7 +1232,7 @@ export function hellZone(floor: number, site?: number): Zone {
   if (T === 'ash') {
     buildings.push({ i0: U.i - 2, j0: EDGE, w: 5, d: 3, h: 104, cat: 'rebirth', sign: 'left', color: '#2a2a2e' }); // 95차: 잿빛 폐허 빌딩 (96 → 104)
     // 골목 양옆: 그을린 건물 껍데기가 바짝 붙어 좁은 골목을 만든다
-    buildings.push({ i0: U.i - 6, j0: EDGE + 3, w: 4, d: CITY + 3 - EDGE - 3, h: 88, cat: 'generic', color: '#1e1a18', hk: 'burnt', mon: { face: 'R', a: CITY + 3 - 3.4, len: 2.6, z0: 100, beam: 58 } }); // 285차 → 286차: 로비 왼쪽 폐허의 남쪽 끝(골목 어귀 경비병 쪽) 벽 위로 H빔을 세워 건 광고판 (들쭉날쭉한 벽 높이와 상관없이)
+    buildings.push({ i0: U.i - 6, j0: EDGE + 3, w: 4, d: CITY + 3 - EDGE - 3, h: 88, cat: 'generic', color: '#1e1a18', hk: 'burnt', mon: { face: 'L', a: U.i - 5.9, len: 3.8, z0: 96, beam: 50 } }); // 285차 → 287차: 로비 왼쪽 폐허의 남쪽 끝 벽(남서쪽 — 골목 어귀 경비병 쪽을 보는 면) 위로 H빔을 세워 건 광고판 (들쭉날쭉한 벽 높이와 상관없이)
     buildings.push({ i0: U.i + 3, j0: EDGE + 3, w: 4, d: CITY + 3 - EDGE - 3, h: 104, cat: 'generic', color: '#1e1a18', hk: 'burnt' });
     for (let i = EDGE + 1; i < W - EDGE - 1;) {
       const w = 3 + Math.floor(r() * 4), d = 4 + Math.floor(r() * 5);
