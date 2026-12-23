@@ -8,6 +8,8 @@ export interface T280 {
   /** 프로필 편집 */
   pubLbl: string; pubOpts: [string, string]; pubNote: string;
   bubLbl: string; bubNote: string;
+  /** 284차 색 · 무늬 아래 한 줄 */
+  looksNote: string;
   msgLbl: string; snsLbl: string; linkLbl: string; titleLbl: string; looksLbl: string;
   /** 칸 안의 보기 글 (이름은 위 작은 글씨에 한 번만) */
   phTitle: string; phMsg: string; phSns: string; phLink: string;
@@ -26,9 +28,10 @@ export interface T280 {
 export const X280: Record<Lang, T280> = {
   ko: {
     pubLbl: '정보 공개', pubOpts: ['공개', '비공개'],
-    pubNote: '공개하면 나를 살펴보는 영혼에게 프로필 메시지 · SNS · 링크 · 판매가판 · 걸친 장비 · 소지품(깃털 상품까지)이 보인다. 홍보하려면 켜 두자. 끄면 이름 · 영격 · 선업이나 악업만 보인다.',
-    bubLbl: '말풍선 켜기',
-    bubNote: '켜 두면 프로필 메시지만 머리 위에 뜬다. 누르면 살펴보기와 같다. 나나 상대가 싸우는 중에는 보이지 않는다.',
+    pubNote: '공개로 설정하면 SNS, 링크, 장비, 소지품 등을 다른 유저가 볼 수 있습니다. 비공개로 둬도 판매가판은 공개됩니다.',
+    bubLbl: '메시지 말풍선으로 켜기',
+    bubNote: '프로필 메시지가 말풍선으로 표기됩니다. 전투 중인 대상에게는 보이지 않습니다. 내가 전투 중이거나 움직이면 상대에게 보이지 않습니다.',
+    looksNote: '말풍선 꾸미기와 살펴보기에 적용됩니다.',
     msgLbl: '프로필 메시지', snsLbl: 'SNS', linkLbl: '링크', titleLbl: '칭호', looksLbl: '색 · 무늬',
     phTitle: '예: 수쿰빗의 늑대', phMsg: '살펴보는 영혼에게 보이는 한마디 (140자)', phSns: '예: @아이디 · 라인 아이디 (선택)', phLink: 'https://… (선택)',
     autoSave: '고친 것은 창을 닫으면 저장된다.',
@@ -50,9 +53,10 @@ export const X280: Record<Lang, T280> = {
   },
   th: {
     pubLbl: 'เปิดเผยข้อมูล', pubOpts: ['เปิด', 'ปิด'],
-    pubNote: 'ถ้าเปิด วิญญาณที่ส่องดูเราจะเห็นข้อความโปรไฟล์ · SNS · ลิงก์ · แผงขายของ · อุปกรณ์ที่สวม · ข้าวของ (รวมสินค้าขนนก) ถ้าจะโปรโมตให้เปิดไว้ ถ้าปิดจะเห็นแค่ชื่อ · ระดับวิญญาณ · กรรมดีหรือกรรมชั่ว',
-    bubLbl: 'เปิดบอลลูนข้อความ',
-    bubNote: 'ถ้าเปิด จะมีแค่ข้อความโปรไฟล์ลอยเหนือหัว แตะแล้วเหมือนส่องดู ระหว่างที่เราหรืออีกฝ่ายกำลังสู้ บอลลูนจะไม่ขึ้น',
+    pubNote: 'ถ้าตั้งเป็นเปิดเผย ผู้เล่นคนอื่นจะเห็น SNS ลิงก์ อุปกรณ์ ข้าวของ และอื่น ๆ ได้ ถึงจะปิดไว้ แผงขายของก็ยังเปิดให้เห็น',
+    bubLbl: 'เปิดเป็นบอลลูนข้อความ',
+    bubNote: 'ข้อความโปรไฟล์จะแสดงเป็นบอลลูนคำพูด คนที่กำลังสู้อยู่จะไม่เห็น และถ้าเรากำลังสู้หรือกำลังเดิน อีกฝ่ายก็จะไม่เห็น',
+    looksNote: 'ใช้กับการตกแต่งบอลลูนคำพูดและหน้าส่องดู',
     msgLbl: 'ข้อความโปรไฟล์', snsLbl: 'SNS', linkLbl: 'ลิงก์', titleLbl: 'ฉายา', looksLbl: 'สี · ลาย',
     phTitle: 'เช่น หมาป่าแห่งสุขุมวิท', phMsg: 'ข้อความสั้น ๆ ที่วิญญาณผู้ส่องดูจะเห็น (140 ตัวอักษร)', phSns: 'เช่น @ไอดี · ไลน์ไอดี (ไม่บังคับ)', phLink: 'https://… (ไม่บังคับ)',
     autoSave: 'สิ่งที่แก้จะบันทึกเมื่อปิดหน้าต่าง',
@@ -74,9 +78,10 @@ export const X280: Record<Lang, T280> = {
   },
   en: {
     pubLbl: 'Show my info', pubOpts: ['Public', 'Private'],
-    pubNote: 'When public, souls who inspect you see your profile message · SNS · link · display stand · worn gear · belongings (feather goods included). Turn it on to promote yourself. When private, they only see your name · soul rank · good or evil karma.',
-    bubLbl: 'Speech bubble',
-    bubNote: 'When on, only your profile message floats above your head. Tapping it works like Inspect. It hides while you or they are fighting.',
+    pubNote: 'When public, other players can see your SNS, link, gear, belongings and more. Your display stand stays visible even when private.',
+    bubLbl: 'Show message as a speech bubble',
+    bubNote: 'Your profile message shows as a speech bubble. Players in combat do not see it, and it hides from others while you are fighting or moving.',
+    looksNote: 'Applies to your speech bubble and your Inspect card.',
     msgLbl: 'Profile message', snsLbl: 'SNS', linkLbl: 'Link', titleLbl: 'Title', looksLbl: 'Color · pattern',
     phTitle: 'e.g. Wolf of Sukhumvit', phMsg: 'A line souls see when they inspect you (140 chars)', phSns: 'e.g. @handle · LINE ID (optional)', phLink: 'https://… (optional)',
     autoSave: 'Changes are saved when you close this window.',

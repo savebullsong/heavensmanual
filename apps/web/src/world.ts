@@ -427,7 +427,7 @@ const DANCE_LEN: Record<DanceMove, number> = { step: 4, sway: 4, spin: 2, hop: 4
 const DANCE_W: Record<DanceMove, number> = { step: 3, sway: 3, spin: 2, hop: 2, kick: 2, pump: 2, twirl: 2, shimmy: 2 };
 function danceRng(seed: number) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) >>> 0; let x = a; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
 const HEART_COLS = [0xff5c9a, 0xff8fbf, 0xe8306a, 0xffb3d1, 0xff6f8f];
-export interface RemoteInfo { name: string; nick?: string; look: Look; weapon: string | null; armor: string[]; member: boolean; hidden?: boolean; /** 55차: 영격 · 최대 체력 · 공격력 (PK 대식자의 힘) */ lv?: number; mhp?: number; atk?: number; /** 47차 홍보 말풍선 (소개 글) */ promo?: string; /** 223차 판매가판 (말풍선 · 누르면 상품) */ sl?: string; /** 80차 길드 번호 (같은 길드는 PK로 칠 수 없다) */ gid?: number; /** 98차 국적 */ nat?: string; /** 114차 이번 윤회의 악업 (이름이 천천히 붉어진다) */ ev?: number; /** 161차 현실의 살아 있는 몸의 나이 (프로필 카드의 생애 단계 · 천국 · 지옥에선 없다) */ age?: number; /** 280차 싸우는 중 (말풍선을 숨긴다) */ cb?: 1 }
+export interface RemoteInfo { name: string; nick?: string; look: Look; weapon: string | null; armor: string[]; member: boolean; hidden?: boolean; /** 55차: 영격 · 최대 체력 · 공격력 (PK 대식자의 힘) */ lv?: number; mhp?: number; atk?: number; /** 47차 홍보 말풍선 (소개 글) */ promo?: string; /** 223차 판매가판 (말풍선 · 누르면 상품) */ sl?: string; /** 80차 길드 번호 (같은 길드는 PK로 칠 수 없다) */ gid?: number; /** 98차 국적 */ nat?: string; /** 114차 이번 윤회의 악업 (이름이 천천히 붉어진다) */ ev?: number; /** 161차 현실의 살아 있는 몸의 나이 (프로필 카드의 생애 단계 · 천국 · 지옥에선 없다) */ age?: number; /** 280차 싸우는 중 (말풍선을 숨긴다) */ cb?: 1; /** 284차 말풍선 꾸밈 — 프로필의 색 · 무늬 */ pth?: string; pfr?: string }
 const bk = (w: { size?: number }) => (w.size ?? 1) * BODY_K;
 /** 114차: 경비병이 싸움을 알아채는 거리 · 달아난 이를 단념하는 거리 (칸) */
 const GUARD_SIGHT = 14, GUARD_GIVEUP = 18;
@@ -6390,38 +6390,52 @@ export class WorldScene {
     }
   }
   // ───── 47차 홍보 말풍선: 소개 글이 캐릭터 머리 위에 떠 있다 (나 · 다른 사람). 누르면 그 사람의 프로필 ─────
-  private promos = new Map<Walker, { o: Container; text: string; user: string }>();
-  private myPromo: { text: string; user: string } | null = null;
-  setMyPromo(text: string | null, user: string) {
+  private promos = new Map<Walker, { o: Container; text: string; user: string; look: string }>();
+  private myPromo: { text: string; user: string; th?: string; fr?: string } | null = null;
+  /** 284차: 말풍선 주인이 방금 움직였나 (움직이는 동안 · 멈추고 0.8초는 숨긴다 — 말풍선이 걷는 길을 가리지 않게) */
+  private promoMv = new Map<Walker, { x: number; y: number; t: number }>();
+  setMyPromo(text: string | null, user: string, th?: string, fr?: string) {
     const cur = this.myPromo;
-    if ((cur?.text ?? null) === text && (cur?.user ?? '') === user) return;
-    this.myPromo = text ? { text, user } : null;
+    if ((cur?.text ?? null) === text && (cur?.user ?? '') === user && cur?.th === th && cur?.fr === fr) return;
+    this.myPromo = text ? { text, user, th, fr } : null;
   }
-  private promoTag(text: string, sale = false) {
+  /** 284차 말풍선 색 · 무늬 (프로필과 같은 여섯 색 · 다섯 무늬) */
+  static readonly PROMO_TH: Record<string, [number, number, string]> = { gold: [0xfffbf0, 0xe0b437, '#2a2216'], rose: [0xfff0f3, 0xd9668a, '#3a1622'], sky: [0xeef7ff, 0x5a9ad8, '#14263a'], ink: [0x2a2a30, 0x8a8a96, '#f0eee8'], jade: [0xeefaf3, 0x3fa878, '#12301f'], violet: [0xf6f0ff, 0x9070d0, '#24163a'] };
+  private promoTag(text: string, sale = false, th = 'gold', fr = 'plain') {
     const o = new Container(); o.eventMode = 'none'; o.zIndex = 9e5 - 2;
-    const tx = new Text({ text, style: { fontFamily: 'system-ui, sans-serif', fontSize: 10, fontWeight: sale ? '700' : '600', fill: sale ? '#3a2208' : '#2a2216', wordWrap: true, wordWrapWidth: 140, breakWords: true, lineHeight: 13 } });
+    const [bg, line, ink] = sale ? [0xffe9a8, 0xb07a18, '#3a2208'] as [number, number, string] : WorldScene.PROMO_TH[th] ?? WorldScene.PROMO_TH.gold;
+    const tx = new Text({ text, style: { fontFamily: 'system-ui, sans-serif', fontSize: 10, fontWeight: sale ? '700' : '600', fill: ink, wordWrap: true, wordWrapWidth: 140, breakWords: true, lineHeight: 13 } });
     tx.anchor.set(0.5, 1);
     const w = Math.min(152, Math.ceil(tx.width) + 14), h = Math.ceil(tx.height) + 8;
     const g = new Graphics();
     // 223차 판매가판: 금빛 바탕 · 짙은 금 테 — 소개 글 말풍선과 한눈에 다르게 (누르면 상품)
-    g.roundRect(-w / 2, -h, w, h, 7).fill({ color: sale ? 0xffe9a8 : 0xfffbf0, alpha: 0.96 }).stroke({ color: sale ? 0xb07a18 : 0xe0b437, width: sale ? 2 : 1.5 });
-    g.poly([-5, 0, 5, 0, 0, 7]).fill(sale ? 0xffe9a8 : 0xfffbf0);
+    // 284차: 소개 글 말풍선은 프로필의 색 · 무늬로 (판매를 맡은 권속의 말풍선은 금빛 그대로)
+    if (!sale && fr === 'wing') for (const s of [-1, 1]) { const x0 = s * (w / 2 - 1); g.poly([x0, -h * 0.72, x0 + s * 9, -h * 0.95, x0 + s * 6, -h * 0.6, x0 + s * 11, -h * 0.55, x0 + s * 5, -h * 0.32, x0, -h * 0.3]).fill({ color: line, alpha: 0.85 }); } // 날개: 양옆에 작은 깃
+    if (!sale && fr === 'cloud') for (let k = 0; k < 4; k++) g.circle(-w / 2 + 8 + k * ((w - 16) / 3), -h, 4.5).fill({ color: bg, alpha: 0.96 }).stroke({ color: line, width: 1.2 }); // 구름: 윗변이 몽글몽글
+    g.roundRect(-w / 2, -h, w, h, 7).fill({ color: bg, alpha: 0.96 }).stroke({ color: line, width: sale ? 2 : 1.5 });
+    if (!sale && fr === 'thorn') for (let x = -w / 2 + 6; x <= w / 2 - 6; x += 7) { g.poly([x - 2, -h, x, -h - 4, x + 2, -h]).fill(line); g.poly([x - 2, 0, x, 3.5, x + 2, 0]).fill(line); } // 가시
+    if (!sale && fr === 'chain') for (let x = -w / 2 + 5; x <= w / 2 - 5; x += 6) { g.ellipse(x, -h + 0.5, 2.4, 1.4).stroke({ color: line, width: 1 }); g.ellipse(x + 3, -0.5, 2.4, 1.4).stroke({ color: line, width: 1 }); } // 사슬
+    g.poly([-5, 0, 5, 0, 0, 7]).fill(bg);
     tx.position.set(0, -4);
     o.addChild(g, tx);
     return o;
   }
   private updatePromos() {
-    const want = new Map<Walker, { text: string; user: string }>();
+    const want = new Map<Walker, { text: string; user: string; th?: string; fr?: string }>();
+    // 284차: 움직이는 사람의 말풍선도 숨긴다 (내 것은 내 화면에서도 — 멈추고 0.8초 뒤에 다시) · 싸움 · 걸음 중에 시야를 가리지 않게
+    const moved = (w: Walker) => { const m = this.promoMv.get(w); if (!m) { this.promoMv.set(w, { x: w.x, y: w.y, t: -99 }); return false; } if (Math.hypot(w.x - m.x, w.y - m.y) > 0.02) { m.x = w.x; m.y = w.y; m.t = this.time; } return this.time - m.t < 0.8; };
+    for (const w of this.promoMv.keys()) if (w.sprite.destroyed) this.promoMv.delete(w);
     const meFight = this.inCombat; // 280차: 내가 싸우는 중이면 말풍선은 모두 숨긴다 (상대가 싸우는 중이면 그 사람 것만)
-    if (this.myPromo && !this.dead && !this.invisible && !meFight) want.set(this.player, this.myPromo);
+    if (this.myPromo && !this.dead && !this.invisible && !meFight && !moved(this.player)) want.set(this.player, this.myPromo);
     for (const w of this.walkers) {
-      if (w.kind === 'remote' && w.rinfo?.promo && !w.rinfo.cb && !meFight && w.down <= 0 && !w.rinfo.hidden) want.set(w, { text: w.rinfo.promo, user: w.rinfo.name }); // 280차: 판매가판 말풍선(sl)은 없앴다 — 살펴보기의 [판매가판] // 223차: 판매가판이 소개 글보다 먼저
+      if (w.kind === 'remote' && w.rinfo?.promo && !w.rinfo.cb && !meFight && w.down <= 0 && !w.rinfo.hidden) { if (!moved(w)) want.set(w, { text: w.rinfo.promo, user: w.rinfo.name, th: w.rinfo.pth, fr: w.rinfo.pfr }); } // 280차: 판매가판 말풍선(sl)은 없앴다 — 살펴보기의 [판매가판] // 223차: 판매가판이 소개 글보다 먼저
       else if (w.stallM && !w.sprite.destroyed && w.down <= 0 && !w.stallM.awake) want.set(w, { text: w.stallM.text, user: `§m:${w.stallM.id}` }); // 223차 판매를 맡은 권속
     }
-    for (const [w, pr] of this.promos) { const n = want.get(w); if (!n || n.text !== pr.text || w.sprite.destroyed) { pr.o.destroy({ children: true }); this.promos.delete(w); } }
+    const lookOf = (n: { th?: string; fr?: string }) => `${n.th ?? 'gold'}|${n.fr ?? 'plain'}`;
+    for (const [w, pr] of this.promos) { const n = want.get(w); if (!n || n.text !== pr.text || lookOf(n) !== pr.look || w.sprite.destroyed) { pr.o.destroy({ children: true }); this.promos.delete(w); } }
     for (const [w, n] of want) {
       let pr = this.promos.get(w);
-      if (!pr) { pr = { o: this.promoTag(n.text, n.user.startsWith('§')), text: n.text, user: n.user }; this.objects.addChild(pr.o); this.promos.set(w, pr); }
+      if (!pr) { pr = { o: this.promoTag(n.text, n.user.startsWith('§'), n.th, n.fr), text: n.text, user: n.user, look: lookOf(n) }; this.objects.addChild(pr.o); this.promos.set(w, pr); }
       pr.o.position.set(Math.round(w.sprite.x), Math.round(w.sprite.y - 74 * BODY_K - (w.bubble ? 30 : 0)));
       pr.o.visible = w.sprite.visible;
     }

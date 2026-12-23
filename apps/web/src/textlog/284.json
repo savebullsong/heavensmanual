@@ -1,0 +1,143 @@
+{
+ "game": "Heaven's Manual",
+ "round": 284,
+ "made": "2026-12-23T02:26:16.055Z",
+ "counts": {
+  "added": 5,
+  "changed": 4,
+  "removed": 0
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i18n16.ts:more16.starTitlesHow",
+   "kind": "changed",
+   "ko": "칭호는 내 주판에만 남는다. 남에게 내보일 자리는 없다. 별은 세는 것이지 자랑하는 게 아니니까.",
+   "th": "ฉายาอยู่แค่บนลูกคิดของข้า ไม่มีที่ให้เอาไปอวดใคร ดาวมีไว้นับ ไม่ได้มีไว้อวด",
+   "en": "Titles stay on my abacus. There is nowhere to show them off. Stars are for counting, not for bragging.",
+   "old": {
+    "ko": "칭호는 영혼 설정의 프로필에서 고를 수 있다. 원하면 아무도 모르게 둬도 된다.",
+    "th": "ฉายาเลือกได้ในโปรไฟล์ที่การตั้งค่าวิญญาณ จะเก็บไว้ไม่ให้ใครรู้ก็ได้",
+    "en": "You can choose a title in your profile under soul settings. Or keep it to yourself."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i280.ts:X280.pubNote",
+   "kind": "changed",
+   "ko": "공개로 설정하면 SNS, 링크, 장비, 소지품 등을 다른 유저가 볼 수 있습니다. 비공개로 둬도 판매가판은 공개됩니다.",
+   "th": "ถ้าตั้งเป็นเปิดเผย ผู้เล่นคนอื่นจะเห็น SNS ลิงก์ อุปกรณ์ ข้าวของ และอื่น ๆ ได้ ถึงจะปิดไว้ แผงขายของก็ยังเปิดให้เห็น",
+   "en": "When public, other players can see your SNS, link, gear, belongings and more. Your display stand stays visible even when private.",
+   "old": {
+    "ko": "공개하면 나를 살펴보는 영혼에게 프로필 메시지 · SNS · 링크 · 판매가판 · 걸친 장비 · 소지품(깃털 상품까지)이 보인다. 홍보하려면 켜 두자. 끄면 이름 · 영격 · 선업이나 악업만 보인다.",
+    "th": "ถ้าเปิด วิญญาณที่ส่องดูเราจะเห็นข้อความโปรไฟล์ · SNS · ลิงก์ · แผงขายของ · อุปกรณ์ที่สวม · ข้าวของ (รวมสินค้าขนนก) ถ้าจะโปรโมตให้เปิดไว้ ถ้าปิดจะเห็นแค่ชื่อ · ระดับวิญญาณ · กรรมดีหรือกรรมชั่ว",
+    "en": "When public, souls who inspect you see your profile message · SNS · link · display stand · worn gear · belongings (feather goods included). Turn it on to promote yourself. When private, they only see your name · soul rank · good or evil karma."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i280.ts:X280.bubLbl",
+   "kind": "changed",
+   "ko": "메시지 말풍선으로 켜기",
+   "th": "เปิดเป็นบอลลูนข้อความ",
+   "en": "Show message as a speech bubble",
+   "old": {
+    "ko": "말풍선 켜기",
+    "th": "เปิดบอลลูนข้อความ",
+    "en": "Speech bubble"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i280.ts:X280.bubNote",
+   "kind": "changed",
+   "ko": "프로필 메시지가 말풍선으로 표기됩니다. 전투 중인 대상에게는 보이지 않습니다. 내가 전투 중이거나 움직이면 상대에게 보이지 않습니다.",
+   "th": "ข้อความโปรไฟล์จะแสดงเป็นบอลลูนคำพูด คนที่กำลังสู้อยู่จะไม่เห็น และถ้าเรากำลังสู้หรือกำลังเดิน อีกฝ่ายก็จะไม่เห็น",
+   "en": "Your profile message shows as a speech bubble. Players in combat do not see it, and it hides from others while you are fighting or moving.",
+   "old": {
+    "ko": "켜 두면 프로필 메시지만 머리 위에 뜬다. 누르면 살펴보기와 같다. 나나 상대가 싸우는 중에는 보이지 않는다.",
+    "th": "ถ้าเปิด จะมีแค่ข้อความโปรไฟล์ลอยเหนือหัว แตะแล้วเหมือนส่องดู ระหว่างที่เราหรืออีกฝ่ายกำลังสู้ บอลลูนจะไม่ขึ้น",
+    "en": "When on, only your profile message floats above your head. Tapping it works like Inspect. It hides while you or they are fighting."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i280.ts:X280.looksNote",
+   "kind": "added",
+   "ko": "말풍선 꾸미기와 살펴보기에 적용됩니다.",
+   "th": "ใช้กับการตกแต่งบอลลูนคำพูดและหน้าส่องดู",
+   "en": "Applies to your speech bubble and your Inspect card.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i284.ts:X284.bonded",
+   "kind": "added",
+   "ko": "결속 중",
+   "th": "ผูกพันอยู่",
+   "en": "Bonded",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i284.ts:X284.bondedToast",
+   "kind": "added",
+   "ko": "이미 결속한 사이다.",
+   "th": "ผูกพันกันอยู่แล้ว",
+   "en": "You are already bonded.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i284.ts:X284.libBonded",
+   "kind": "added",
+   "ko": "해방 결속 중",
+   "th": "อยู่ในพันธะปลดแอก",
+   "en": "In Liberation Bond",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i284.ts:X284.libBondedToast",
+   "kind": "added",
+   "ko": "같은 해방 결사 — 해방 결속으로 묶여 있다.",
+   "th": "สมาคมปลดแอกเดียวกัน — ผูกด้วยพันธะปลดแอกอยู่แล้ว",
+   "en": "Same liberation society — already tied by the Liberation Bond.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": []
+}

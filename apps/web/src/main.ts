@@ -43,6 +43,7 @@ import { X279W } from './i279w.ts';
 import { X280 } from './i280.ts';
 import { X281 } from './i281.ts';
 import { X283 } from './i283.ts';
+import { X284 } from './i284.ts';
 import { X277, GHOST_FLOORS, instEnterReset, floorClear, instDay, type InstSave } from './inst277.ts'; // 277차 명월빌딩
 import { ghostFloorZone, ghostMobs } from './ghostbldg.ts'; // 276차 가게 사람의 말투 · 잠결에 깸
 import { X233, type FaithKind } from './i233.ts'; // 233차 이름의 핏빛 · 봉사
@@ -14224,7 +14225,7 @@ function myInfo(): RemoteInfo {
   const g = gear();
   const acc = net.account();
   const age = realm() === 'real' && state.look ? ageNow() ?? undefined : undefined; // 161차: 다른 사람의 프로필 카드에 생애 단계 · 나이
-  return { age, name: acc?.username ?? '', nick: acc?.name, look: bodyLook(), weapon: g.weapon, armor: g.armor, lv: soulRank(), mhp: maxHp(), atk: g.atk, member: !!acc, gid: myGid, hidden: invisible() || undefined, promo: acc && profBub() && myIntro ? myIntro.slice(0, 60) : undefined, cb: world?.inCombat ? 1 : undefined, /* 280차: 판매가판 말풍선(sl)은 없앴다 · 싸우는 중(cb)이면 남의 화면에서도 말풍선을 숨긴다 */ nat: state.nation, ev: stainOf() > 0 ? Math.round(stainOf() * 10) / 10 : undefined }; // 이름 색은 이번 생의 악업 (234차: 선업이 먼저 지운다)
+  return { age, name: acc?.username ?? '', nick: acc?.name, look: bodyLook(), weapon: g.weapon, armor: g.armor, lv: soulRank(), mhp: maxHp(), atk: g.atk, member: !!acc, gid: myGid, hidden: invisible() || undefined, promo: acc && profBub() && myIntro ? myIntro.slice(0, 60) : undefined, pth: acc && profBub() && myIntro && myProf.theme !== 'gold' ? myProf.theme : undefined, pfr: acc && profBub() && myIntro && myProf.frame !== 'plain' ? myProf.frame : undefined, cb: world?.inCombat ? 1 : undefined, /* 280차: 판매가판 말풍선(sl)은 없앴다 · 싸우는 중(cb)이면 남의 화면에서도 말풍선을 숨긴다 */ nat: state.nation, ev: stainOf() > 0 ? Math.round(stainOf() * 10) / 10 : undefined }; // 이름 색은 이번 생의 악업 (234차: 선업이 먼저 지운다)
 }
 
 function toggleBag(duraFocus = false) {
@@ -16602,7 +16603,7 @@ function closeMenus() {
   document.querySelector('.target-menu')?.remove();
 }
 
-function openTargetMenu(title: string, sub: string, options: { label: string; danger?: boolean; icon?: 'report'; act: () => void }[], x: number, y: number, compact = false) {
+function openTargetMenu(title: string, sub: string, options: { label: string; danger?: boolean; muted?: boolean; icon?: 'report'; act: () => void }[], x: number, y: number, compact = false) {
   closeMenus();
   const el = document.createElement('div');
   el.className = compact ? 'target-menu tm-person' : 'target-menu'; // 278차: 사람을 눌렀을 때는 작은 카드 (화면을 덜 가린다)
@@ -16617,12 +16618,13 @@ function openTargetMenu(title: string, sub: string, options: { label: string; da
     const b = document.createElement('button');
     b.textContent = wonify(o.label); // 126차: 어느 메뉴든 값은 그 도시 돈으로 (가게마다 바트로 뜨던 것)
     if (o.danger) b.className = 'danger';
+    if (o.muted) b.classList.add('muted'); // 284차: 이미 된 것 (결속 중)
     b.onclick = (e) => { e.stopPropagation(); el.remove(); o.act(); };
     el.appendChild(b);
   }
-  if (compact) { // 278차: 두 칸 줄 — 보통 것 · 위험한 것이 저마다 홀수면 마지막 하나는 한 줄을 다 쓴다 (위험한 것이 보통 것 옆에 끼지 않게)
+  if (compact) { // 278차: 두 칸 줄 · 284차: 한 덩어리로 (넷이면 2×2 같은 크기) — 홀수면 마지막 하나만 한 줄을 다 쓴다
     const bs = [...el.querySelectorAll(':scope > button')] as HTMLButtonElement[];
-    for (const grp of [bs.filter((b) => !b.classList.contains('danger')), bs.filter((b) => b.classList.contains('danger'))]) if (grp.length % 2) grp[grp.length - 1].style.gridColumn = '1 / -1';
+    if (bs.length % 2) bs[bs.length - 1].style.gridColumn = '1 / -1';
   }
   document.body.appendChild(el);
   const r = el.getBoundingClientRect();
@@ -22522,7 +22524,7 @@ function renderAccountSettings(box: Element) {
     <div class="set-field f-name"><label><span class="lbl"></span><div class="inline"><input class="name" maxlength="12" autocomplete="nickname" spellcheck="false"><button class="name-go"></button></div></label><small class="hint"></small><small class="f-err"></small></div>
     <div class="set-field f-mail"><label><span class="lbl"></span><span class="chip"></span><div class="inline"><input class="mail" type="email" inputmode="email" maxlength="120" autocomplete="email" autocapitalize="none" spellcheck="false"><button class="mail-go"></button></div></label><small class="hint"></small><small class="f-err"></small></div>
     <details class="set-field f-pw"><summary></summary><div class="pw-box"><span class="pw-slot"></span><small class="f-err"></small><div class="row"><button class="pw-go"></button></div></div></details>
-    <div class="set-field f-prof"><span class="lbl"></span><div class="pf-sw"><div class="set-row"><span class="pf-k k-pub"></span><div class="seg s-pub"></div></div><p class="note n-pub"></p><div class="set-row"><span class="pf-k k-bub"></span><div class="seg s-bub2"></div></div><p class="note n-bub2"></p></div><span class="pf-k k-title"></span><input class="ptitle" maxlength="20"><div class="pick-row p-earned" hidden></div><span class="pf-k k-msg"></span><textarea class="intro" maxlength="140" rows="2"></textarea><span class="pf-k k-sns"></span><input class="contact" maxlength="80"><span class="pf-k k-link"></span><input class="plink" maxlength="200" inputmode="url" autocapitalize="none" spellcheck="false"><span class="pf-k k-looks"></span><div class="pick-row p-theme"></div><div class="pick-row p-frame"></div><div class="p-stall"></div><small class="pf-auto"></small></div>`; // 280차: 저장 · 미리 보기 단추 없이 — 닫으면 저장 · 정보 공개 · 말풍선 · 판매가판 세 칸
+    <div class="set-field f-prof"><span class="lbl"></span><span class="pf-k k-msg"></span><textarea class="intro" maxlength="140" rows="2"></textarea><div class="pf-sw"><div class="set-row"><span class="pf-k k-bub"></span><div class="seg s-bub2"></div></div><p class="note n-bub2"></p></div><span class="pf-k k-looks"></span><div class="pick-row p-theme"></div><div class="pick-row p-frame"></div><p class="note n-looks"></p><span class="pf-k k-sns"></span><input class="contact" maxlength="80"><span class="pf-k k-link"></span><input class="plink" maxlength="200" inputmode="url" autocapitalize="none" spellcheck="false"><div class="p-stall"></div><div class="pf-sw pf-pub"><div class="set-row"><span class="pf-k k-pub"></span><div class="seg s-pub"></div></div><p class="note n-pub"></p></div><small class="pf-auto"></small></div>`; // 280차 · 284차: 메시지 → 말풍선 → 색 · 무늬 → SNS → 링크 → 판매가판 → 정보 공개(맨 아래) · 칭호는 없앴다: 저장 · 미리 보기 단추 없이 — 닫으면 저장 · 정보 공개 · 말풍선 · 판매가판 세 칸
   const q = <T extends Element>(s: string) => box.querySelector(s) as T;
   const lbls = box.querySelectorAll('.lbl');
   lbls[0].textContent = L.setId; lbls[1].textContent = L.setName; lbls[2].textContent = L.setEmail; lbls[3].textContent = L.profileTitle;
@@ -22550,11 +22552,11 @@ function renderAccountSettings(box: Element) {
   intro.placeholder = X280[lang()].phMsg; contact.placeholder = X280[lang()].phSns; // 280차
   // 47차 프로필 꾸미기 → 280차: 칭호 · 프로필 메시지 · SNS · 링크 · 색 · 무늬 · 판매가판 세 칸 · 정보 공개 · 말풍선 — 저장 단추 없이 닫으면 저장
   const X8 = X280[lang()];
-  const ptitle = q<HTMLInputElement>('.ptitle'), plink = q<HTMLInputElement>('.plink');
-  ptitle.placeholder = X8.phTitle; plink.placeholder = X8.phLink; // 280차: 이름은 위 작은 글씨에 한 번 — 칸 안엔 보기만
-  q<HTMLElement>('.k-title').textContent = X8.titleLbl; q<HTMLElement>('.k-msg').textContent = X8.msgLbl; q<HTMLElement>('.k-sns').textContent = X8.snsLbl; q<HTMLElement>('.k-link').textContent = X8.linkLbl; q<HTMLElement>('.k-looks').textContent = X8.looksLbl;
+  const plink = q<HTMLInputElement>('.plink');
+  plink.placeholder = X8.phLink; // 280차: 이름은 위 작은 글씨에 한 번 — 칸 안엔 보기만
+  q<HTMLElement>('.k-msg').textContent = X8.msgLbl; q<HTMLElement>('.k-sns').textContent = X8.snsLbl; q<HTMLElement>('.k-link').textContent = X8.linkLbl; q<HTMLElement>('.k-looks').textContent = X8.looksLbl;
   q<HTMLElement>('.k-pub').textContent = X8.pubLbl; q<HTMLElement>('.n-pub').textContent = X8.pubNote;
-  q<HTMLElement>('.k-bub').textContent = X8.bubLbl; q<HTMLElement>('.n-bub2').textContent = X8.bubNote;
+  q<HTMLElement>('.k-bub').textContent = X8.bubLbl; q<HTMLElement>('.n-bub2').textContent = X8.bubNote; q<HTMLElement>('.n-looks').textContent = X8.looksNote;
   q<HTMLElement>('.pf-auto').textContent = X8.autoSave;
   // 판매가판 세 칸 (서버가 받는 만큼 — DB 적용 전엔 한 칸): 빈 칸은 [올리기] · 찬 칸은 그림 · 값 · [거두기]
   const pst = q<HTMLElement>('.p-stall');
@@ -22585,9 +22587,6 @@ function renderAccountSettings(box: Element) {
   };
   drawStall();
   void stallSync().then(() => (net.account() ? stallsOf(net.account()!.username) : undefined)).then(drawStall);
-  // 60차 3단계: 별을 세는 자에게 받은 칭호를 눌러 칭호 칸에 넣는다
-  { const er = q<HTMLElement>('.p-earned'), ts = (state.titles ?? []).map((k) => (L.starTitles as Record<string, string>)[k]).filter(Boolean);
-    if (ts.length) { er.hidden = false; const lb = document.createElement('span'); lb.className = 'pe-lbl'; lb.textContent = L.profEarned; er.appendChild(lb); for (const tt of ts) { const b = document.createElement('button'); b.className = 'pick'; b.textContent = tt; b.onclick = () => { ptitle.value = tt.slice(0, 20); }; er.appendChild(b); } } }
   let pTheme = 'gold', pFrame = 'plain';
   const picks = (sel: string, keys: string[], names: string[], get: () => string, set: (v: string) => void) => {
     const row = q<HTMLElement>(sel); row.innerHTML = '';
@@ -22610,7 +22609,7 @@ function renderAccountSettings(box: Element) {
   net.loadServer().then((r) => {
     if (!r) return;
     intro.value = r.profile?.intro ?? ''; contact.value = r.profile?.contact ?? '';
-    ptitle.value = r.profile?.title ?? ''; plink.value = r.profile?.link ?? ''; pTheme = r.profile?.theme || 'gold'; pFrame = r.profile?.frame || 'plain'; drawPicks();
+    plink.value = r.profile?.link ?? ''; pTheme = r.profile?.theme || 'gold'; pFrame = r.profile?.frame || 'plain'; drawPicks();
     setMyProf(r.profile as Partial<typeof myProf>);
     { const pr = r.profile as { pub?: boolean; bub?: boolean } | undefined; if (pr && typeof pr.pub === 'boolean' && state.prof?.pub === undefined) { (state.prof ??= {}).pub = pr.pub; save(state); } if (pr && typeof pr.bub === 'boolean' && state.prof?.bub === undefined) { (state.prof ??= {}).bub = pr.bub; save(state); } drawSw(); } // 280차: 다른 기기에서 정한 공개 · 말풍선
     savedSnap = JSON.stringify(snap()); loaded = true;
@@ -22654,7 +22653,7 @@ function renderAccountSettings(box: Element) {
   // 280차: 닫으면 저장 — 고칠 때마다 조금 뒤에도 (창이 다른 길로 닫혀도 잃지 않게) · 설정을 읽기 전엔 저장하지 않는다 (빈 칸으로 덮어쓰지 않게)
   // 링크가 틀리면 링크만 예전 것으로 두고 나머지를 저장한다 · SNS · 링크 · 판매가판은 함께 걸 수 있다 (장부 r280 — 전엔 장부가 셋 가운데 하나만 받는다)
   let savedSnap = '', loaded = false, debT = 0, lastLink = '';
-  function snap() { return { intro: intro.value, contact: contact.value.trim(), title: ptitle.value.trim(), link: plink.value.trim(), theme: pTheme, frame: pFrame, pub: profPub(), bub: profBub() }; }
+  function snap() { return { intro: intro.value, contact: contact.value.trim(), title: '', link: plink.value.trim(), theme: pTheme, frame: pFrame, pub: profPub(), bub: profBub() }; }
   const flush = async (loud: boolean) => {
     clearTimeout(debT);
     if (!loaded || !net.account()) return;
@@ -22670,7 +22669,7 @@ function renderAccountSettings(box: Element) {
   };
   profFlushNow = () => flush(false);
   const soon = () => { clearTimeout(debT); debT = window.setTimeout(() => void flush(false), 2500); };
-  for (const f of [intro, contact, ptitle, plink]) f.addEventListener('input', soon);
+  for (const f of [intro, contact, plink]) f.addEventListener('input', soon);
   plink.addEventListener('change', () => { lastLink = /^https?:\/\/\S+$/i.test(plink.value.trim()) || !plink.value.trim() ? plink.value.trim() : lastLink; });
   // 정보 공개 · 말풍선 (나에게 두고, 장부에도 적는다)
   const seg = (bx: Element, vals: string[], labels: string[], cur: () => string, pick: (v: string) => void) => { // 설정 창의 seg 와 같은 모양
@@ -24368,16 +24367,20 @@ function padKnob(x: number, y: number) { (movePad.firstElementChild as HTMLEleme
 }
 
 // ───────────────────────── 다른 사람 (실시간) ─────────────────────────
-function personMenu(id: string, info: RemoteInfo, x: number, y: number, attack: () => void) {
+function personMenu(id: string, info: RemoteInfo, x: number, y: number, _attack: () => void) {
   const L = t();
   const name = info.member ? info.nick || info.name : L.guestName;
-  const opts: { label: string; danger?: boolean; icon?: 'report'; act: () => void }[] = [];
+  const opts: { label: string; danger?: boolean; muted?: boolean; icon?: 'report'; act: () => void }[] = [];
   // 278차: '살펴보기'는 뺐다 — 돋보기 단추(살펴보기)로 그 사람을 누르면 된다 (같은 일을 두 곳에 두지 않는다)
-  if (!bondMateId(id) && realm() !== 'real') opts.push({ label: L.actParty, act: () => partyInvite(id, name) }); // 251차: 현실에는 결속이 없다 // 69차 파티 → 225차 결속 (세 명까지 · 이미 결속한 사람에겐 없다)
+  if (realm() !== 'real') { // 284차: 이미 결속한 사람에겐 '결속 중' · 같은 해방 결사원에겐 '해방 결속 중' (결사원끼리는 결속 계약 대신 해방 결속을 쓴다)
+    const Z4 = X284[lang()], comrade = myGid !== undefined && info.gid === myGid;
+    if (comrade) opts.push(libMateId(id) ? { label: Z4.libBonded, muted: true, act: () => toast(Z4.libBondedToast) } : { label: X228[lang()].libTab, act: () => openGuild('lib' as GuildTab) });
+    else opts.push(bondMateId(id) ? { label: Z4.bonded, muted: true, act: () => toast(Z4.bondedToast) } : { label: L.actParty, act: () => partyInvite(id, name) });
+  } // 251차: 현실에는 결속이 없다 // 69차 파티 → 225차 결속 (세 명까지 · 이미 결속한 사람에겐 없다)
   if (info.member && net.account() && info.name !== net.account()?.username) opts.push({ label: X225[lang()].whMenu, act: () => { chatDraft = `${lang() === 'ko' ? '/귓속말' : '/w'} ${info.name} `; openChat(); } }); // 225차 귓속말
   opts.push({ label: L.actTrade, act: () => tradeInvite(id, name) }); // 69차 거래
   if (realm() === 'real' || realm() === 'hell') opts.push({ label: TRAIT_TX[lang()].pickBtn, danger: true, act: () => pickPeer(id, name) }); // 122차 소매치기
-  opts.push({ label: L.act.force, danger: true, act: attack });
+  // 284차: '강제공격'은 뺐다 — PK를 켜면 그냥 칠 수 있다 (단추 넷이 2×2 같은 크기로)
   if (info.member && net.account()) opts.push({ label: L.report, danger: true, icon: 'report', act: () => reportMenu(info.name, x, y) });
   // 278차: '닫기' 줄은 없다 — 바깥을 누르거나 Esc (작은 카드)
   openTargetMenu(name, info.nat && nationById(info.nat) ? `${nationName(info.nat, lang())} · ${L.playerSub}` : L.playerSub, opts, x, y, true); // 98차: 그 사람의 국적
@@ -24516,8 +24519,10 @@ function setMyProf(p: Partial<typeof myProf> | null | undefined) {
 function peerCard(): PeerCard {
   const acc = net.account(), d = state.deeds ?? { good: 0, evil: 0 };
   const c: PeerCard = { v: 1, pub: profPub() ? 1 : 0, nm: acc?.name || acc?.username || '', lv: soulRank(), g: Math.round(Math.max(0, d.good ?? 0) * 10) / 10, e: Math.round(Math.max(0, d.evil ?? 0) * 10) / 10 };
+  c.th = myProf.theme; c.fr = myProf.frame; // 284차: 색 · 무늬는 누구에게나 같게 (비공개라도)
+  c.st = myBoards().length || undefined; // 284차: 판매가판은 비공개여도 보인다
   if (!c.pub) return c;
-  c.t = myProf.title || undefined; c.msg = myProf.intro || undefined; c.sns = myProf.contact || undefined; c.link = myProf.link || undefined; c.th = myProf.theme; c.fr = myProf.frame;
+  c.msg = myProf.intro || undefined; c.sns = myProf.contact || undefined; c.link = myProf.link || undefined; // 284차: 칭호는 없앴다
   c.w = realm() as PeerWorld;
   const eq = (Object.entries(state.equip ?? {}).filter(([, k]) => !!k) as [string, string][]).slice(0, 16);
   c.eq = eq;
@@ -24525,7 +24530,6 @@ function peerCard(): PeerCard {
   c.bag = Object.entries(state.bag ?? {}).map(([k, n]) => [k, Math.floor(n) - (wornN.get(k) ?? 0)] as [string, number]).filter(([, n]) => n > 0).slice(0, 150);
   const f = fCache();
   if (f) c.fg = { n: f.n, lift: f.lift, miracle: f.miracle, rebirth: f.rebirth, immig: f.immig ?? 0, exo: exoOn() ? exoUntil() : undefined, m: Object.values(f.mercs).filter((m) => m.until > Date.now()).map((m) => [m.kind, m.name] as [string, string]).slice(0, 30) };
-  c.st = myBoards().length;
   return c;
 }
 /** 받은 답을 믿을 만한 모양으로 (글은 모두 글자로만 쓴다 — 그림 · 링크는 여기서 거른다) */
@@ -24592,10 +24596,9 @@ async function openInspect(username: string, ri?: RemoteInfo | null) {
   const draw = () => {
     box.replaceChildren();
     const c = card;
-    el.className = `insp-sheet th-${c?.pub && c.th ? c.th : 'gold'} fr-${c?.pub && c.fr ? c.fr : 'plain'}${sub ? ' sub' : ''}`;
+    el.className = `insp-sheet th-${c?.th || 'gold'} fr-${c?.fr || 'plain'}${sub ? ' sub' : ''}`; // 284차: 색 · 무늬는 공개 여부와 상관없이
     const nm = c?.nm || base.nm;
     if (sub && c) { drawSub(c, nm); return; }
-    if (c?.pub && c.t) { const p = document.createElement('p'); p.className = 'is-title'; p.textContent = c.t; box.appendChild(p); }
     const row = document.createElement('div'); row.className = 'is-row';
     const b = document.createElement('b'); b.className = 'is-name'; b.textContent = nm; row.appendChild(b);
     const lv = c?.lv || base.lv; if (lv) { const s1 = document.createElement('span'); s1.className = 'is-chip'; s1.textContent = X.rank.replace('{n}', String(lv)); row.appendChild(s1); }
@@ -24604,7 +24607,10 @@ async function openInspect(username: string, ri?: RemoteInfo | null) {
     box.appendChild(row);
     if (guild && (c?.pub || me)) { const p = document.createElement('p'); p.className = 'is-guild'; p.textContent = guild; box.appendChild(p); }
     if (!c) { const p = document.createElement('p'); p.className = 'is-note'; p.textContent = off ? X.offNote : X.loading; box.appendChild(p); return; }
-    if (!c.pub) { const p = document.createElement('p'); p.className = 'is-note'; p.textContent = X.privNote; box.appendChild(p); return; }
+    if (!c.pub) { // 284차: 비공개라도 판매가판은 연다
+      if (c.st) { const a0 = document.createElement('div'); a0.className = 'is-acts'; const x = document.createElement('button'); x.type = 'button'; x.className = 'is-stall'; x.textContent = X.btnStall; x.onclick = (ev) => { ev.stopPropagation(); void openStallCard(username); }; a0.appendChild(x); box.appendChild(a0); }
+      const p = document.createElement('p'); p.className = 'is-note'; p.textContent = X.privNote; box.appendChild(p); return;
+    }
     if (c.msg) { const p = document.createElement('p'); p.className = 'is-msg'; p.textContent = c.msg; box.appendChild(p); }
     const acts = document.createElement('div'); acts.className = 'is-acts';
     const btn = (label: string, cls: string, f: () => void) => { const x = document.createElement('button'); x.type = 'button'; x.className = cls; x.textContent = label; x.onclick = (ev) => { ev.stopPropagation(); f(); }; acts.appendChild(x); return x; };
@@ -24673,8 +24679,10 @@ async function openInspect(username: string, ri?: RemoteInfo | null) {
       if (p) {
         const pub = p.pub === true;
         card = { v: 1, pub: pub ? 1 : 0, nm: p.name || base.nm, lv: p.rank || base.lv, g: 0, e: base.e };
-        if (pub) { card.t = p.title || undefined; card.msg = p.intro || undefined; card.sns = p.contact || undefined; card.link = p.link && /^https?:\/\/\S+$/i.test(p.link) ? p.link : undefined; card.th = p.theme || 'gold'; card.fr = p.frame || 'plain'; card.st = 0; }
+        card.th = p.theme || 'gold'; card.fr = p.frame || 'plain'; // 284차: 색 · 무늬는 공개 여부와 상관없이
+        if (pub) { card.msg = p.intro || undefined; card.sns = p.contact || undefined; card.link = p.link && /^https?:\/\/\S+$/i.test(p.link) ? p.link : undefined; }
         off = true;
+        const cd = card; void stallsOf(username).then((ls) => { if (my !== inspSeq || !el.isConnected || card !== cd) return; cd.st = ls?.length || undefined; draw(); }).catch(() => undefined); // 284차: 판매가판은 비공개여도 (장부에서)
       }
     }
   }
@@ -24684,7 +24692,7 @@ async function openInspect(username: string, ri?: RemoteInfo | null) {
 let cbWas = false;
 window.setInterval(() => { const cb = !!world?.inCombat; if (cb !== cbWas) { cbWas = cb; if (net.account() && profBub()) net.nudge(); } }, 700);
 /** 280차 말풍선: 켜 두면 프로필 메시지만 머리 위에 — 나나 상대가 싸우는 중엔 보이지 않는다 (판매가판 말풍선은 없앴다 — 살펴보기의 [판매가판]으로) */
-function applyPromo() { const acc = net.account(); world?.setMyPromo(acc && profBub() && myIntro ? myIntro.slice(0, 60) : null, acc?.username ?? ''); }
+function applyPromo() { const acc = net.account(); world?.setMyPromo(acc && profBub() && myIntro ? myIntro.slice(0, 60) : null, acc?.username ?? '', myProf.theme, myProf.frame); } // 284차: 말풍선도 프로필의 색 · 무늬로
 if (net.account()) void net.loadServer().then((r) => { if (r) { setMyProf(r.profile as Partial<typeof myProf>); applyPromo(); } });
 /** 말풍선을 누르면 살펴보기 (내 것이면 아무것도 — 그 자리를 누른 것으로) · 판매를 맡은 권속은 그 가판 */
 function promoTap(username: string) { if (username.startsWith('§b:')) { void openInspect(username.slice(3)); return; } if (username.startsWith('§m:')) { void stallMercTalk(Number(username.slice(3))); return; } if (username) void openInspect(username); }

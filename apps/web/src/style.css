@@ -3308,3 +3308,7 @@ button.bg-tile.dura-warn { border-color: #d8452e; box-shadow: 0 0 0 1px rgba(216
 .f-prof .pst-cell .pst-tx.dim { opacity: 0.55; }
 .f-prof .pst-cell .pst-btn { margin-left: auto; padding: 3px 9px; font-size: 12px; }
 .f-prof .pst-note { display: block; margin-top: 4px; font-size: 11px; opacity: 0.7; }
+/* 284차: 정보 공개는 맨 아래 — 한 줄 띄워 따로 */
+.f-prof .pf-pub { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(232, 200, 120, 0.14); }
+.f-prof .n-looks { margin: 2px 0 6px; }
+.target-menu.tm-person > button.muted { color: #9fd0a8; background: rgba(60, 110, 70, 0.18); border-color: rgba(120, 190, 130, 0.35); cursor: default; }
