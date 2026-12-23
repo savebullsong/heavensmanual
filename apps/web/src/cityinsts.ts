@@ -1,8 +1,9 @@
 /** 295차~ 도시 인스턴스 목록 (cityinst.ts 의 틀 위에) — 새 인스턴스는 여기에 한 줄 */
 import type { CiDef } from './cityinst.ts';
 import { OSS } from './oss295.ts';
+import { JAIL } from './jail296.ts';
 
-export const CITY_INSTS: CiDef[] = [OSS];
+export const CITY_INSTS: CiDef[] = [OSS, JAIL];
 const BY_ID = new Map(CITY_INSTS.map((d) => [d.id, d]));
 const BY_KIND = new Map(CITY_INSTS.map((d) => [d.kind, d]));
 export const ciOf = (id: string | undefined): CiDef | undefined => (id ? BY_ID.get(id) : undefined);

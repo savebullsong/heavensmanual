@@ -58,7 +58,7 @@ export interface CiWallCtx {
 
 const TI = { walk: TYPES.indexOf('walk'), block: TYPES.indexOf('block'), void: TYPES.indexOf('void') } as const;
 /** 머리 위에 매단 것 · 벽에 붙은 것은 길을 막지 않는다 (이름이 'hang'으로 시작) */
-const blocks = (f: Furn) => f.h > 2 && !f.kind.startsWith('hang');
+const blocks = (f: Furn) => f.kind === 'jlcell' || (f.h > 2 && !f.kind.startsWith('hang')); // 296차 감방: 바닥 그림이지만 철창 안이라 들어갈 수 없다
 export function ciArrive(def: CiDef, floor: number, how: 'below' | 'above') { const p = def.plan(floor); return how === 'above' && p.fromAbove ? p.fromAbove : p.fromBelow; }
 export function ciFloorZone(def: CiDef, floor: number, name: string, from: { b: number; out: { i: number; j: number } }, killed: Record<string, number>, on: string[] = []): Zone {
   const p = def.plan(floor), { W, H } = p;
