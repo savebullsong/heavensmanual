@@ -2123,6 +2123,7 @@ html[lang='ko'] .trait-panel { word-break: keep-all; overflow-wrap: anywhere; }
 
 /* ───────── 132차 휴대폰 글자판 내리기 · 채팅 단추 겹침 ───────── */
 .kb-down { position: fixed; z-index: 90; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 10px; border-radius: 16px; border: 1px solid rgba(224, 180, 55, 0.5); background: rgba(16, 12, 9, 0.86); color: #f3e6c4; font-size: 12.5px; font-weight: 600; letter-spacing: 0.2px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); -webkit-tap-highlight-color: transparent; animation: feed-in 0.16s ease-out; }
+.kb-down { white-space: nowrap; width: max-content; max-width: none; } /* 292차: 오른쪽 끝에 붙인 자리(left) 때문에 폭이 좁아져 '키보\A드내\A리기'처럼 글자마다 줄이 바뀌던 것 */
 .kb-down[hidden] { display: none; }
 .kb-down:active { background: rgba(60, 44, 24, 0.92); }
 .kb-down svg { color: #e0b437; flex: 0 0 auto; }

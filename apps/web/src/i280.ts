@@ -18,6 +18,8 @@ export interface T280 {
   /** 살펴보기 */
   rank: string; good: string; evil: string; clean: string;
   privNote: string; offNote: string; loading: string;
+  /** 292차 끝내 답이 없을 때 (살피는 중에 멈추지 않게) */
+  noReply: string;
   btnSns: string; btnLink: string; btnStall: string; btnGear: string; btnBag: string; back: string;
   snsCopied: string; snsNoCopy: string;
   gearTitle: string; bagTitle: string; gearNone: string; bagNone: string; worldTag: { real: string; hell: string; heaven: string };
@@ -40,7 +42,7 @@ export const X280: Record<Lang, T280> = {
     stallLbl: '판매가판', stallEmpty: '빈 칸', stallPut: '올리기', stallTake: '거두기',
     stallNote: '칸마다 물건 하나 · 수량 · 값. 사는 사람은 내 살펴보기의 [판매가판]에서 산다.',
     rank: '영격 {n}', good: '선업 {n}', evil: '악업 {n}', clean: '업 없음',
-    privNote: '정보를 공개하지 않은 영혼이다.',
+    privNote: '정보를 공개하지 않은 영혼이다.', noReply: '지금은 대답이 없다 — 이름과 영격만 보인다.',
     offNote: '지금 이 세상에 없다 — 이름과 영격만 보인다.',
     loading: '살피는 중…',
     btnSns: 'SNS', btnLink: '링크', btnStall: '판매가판', btnGear: '장비 보기', btnBag: '소지품 보기', back: '뒤로',
@@ -65,7 +67,7 @@ export const X280: Record<Lang, T280> = {
     stallLbl: 'แผงขายของ', stallEmpty: 'ช่องว่าง', stallPut: 'วางขาย', stallTake: 'เก็บคืน',
     stallNote: 'ช่องละหนึ่งอย่าง · จำนวน · ราคา คนซื้อจะซื้อจาก [แผงขายของ] ในหน้าส่องดูของเรา',
     rank: 'ระดับวิญญาณ {n}', good: 'กรรมดี {n}', evil: 'กรรมชั่ว {n}', clean: 'ไม่มีกรรมติดตัว',
-    privNote: 'วิญญาณนี้ไม่เปิดเผยข้อมูล',
+    privNote: 'วิญญาณนี้ไม่เปิดเผยข้อมูล', noReply: 'ตอนนี้ไม่มีคำตอบ — เห็นแค่ชื่อกับระดับวิญญาณ',
     offNote: 'ตอนนี้ไม่ได้อยู่ในโลกนี้ — เห็นแค่ชื่อกับระดับวิญญาณ',
     loading: 'กำลังส่องดู…',
     btnSns: 'SNS', btnLink: 'ลิงก์', btnStall: 'แผงขายของ', btnGear: 'ดูอุปกรณ์', btnBag: 'ดูข้าวของ', back: 'ย้อนกลับ',
@@ -90,7 +92,7 @@ export const X280: Record<Lang, T280> = {
     stallLbl: 'Display stand', stallEmpty: 'Empty', stallPut: 'Put up', stallTake: 'Take back',
     stallNote: 'One item per slot · quantity · price. Buyers buy from [Display stand] when they inspect you.',
     rank: 'Soul rank {n}', good: 'Good {n}', evil: 'Evil {n}', clean: 'No karma',
-    privNote: 'This soul keeps their info private.',
+    privNote: 'This soul keeps their info private.', noReply: 'No answer right now — only their name and rank show.',
     offNote: 'Not in this world right now — only name and soul rank.',
     loading: 'Looking…',
     btnSns: 'SNS', btnLink: 'Link', btnStall: 'Display stand', btnGear: 'Gear', btnBag: 'Belongings', back: 'Back',

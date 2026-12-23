@@ -16993,6 +16993,7 @@ function kbPlace() {
   if (!up) { kbBtn.hidden = true; return; }
   (kbBtn.querySelector('span') as HTMLElement).textContent = X132[lang()].kbDown;
   kbBtn.hidden = false;
+  kbBtn.style.left = '0px'; // 292차: 지난 자리(오른쪽 끝)에서 재면 남은 폭만큼 좁아져 글자마다 줄이 바뀌었다 — 왼쪽 끝에서 잰다
   const w = kbBtn.offsetWidth, h = kbBtn.offsetHeight, ox = vv?.offsetLeft ?? 0, oy = vv?.offsetTop ?? 0, vw = vv?.width ?? window.innerWidth, vh = vv?.height ?? window.innerHeight;
   let top = oy + vh - h - 8, left = ox + vw - w - 10;
   const f = kbField!.getBoundingClientRect();
@@ -19472,9 +19473,11 @@ function pickSell(o: { title: string; note?: string; fee?: boolean; vault?: bool
   // 228차: 천국 물건은 현실 · 지옥에서 팔리지 않는다. 값의 돈(과 팔리지 않았을 때 돌아갈 우리)은 내가 선 세계가 아니라 물건이 정한다 — 지옥 물건은 노전 · 현실 물건은 이 도시 돈
   const okKey = (k: string) => !k.startsWith('ammo:') && k !== 'arrows20' && !!itemByKey(k) && !itemByKey(k)!.one && !itemByKey(k)!.heaven;
   const cageOf = (k: string): 'real' | 'hell' => (itemByKey(k)?.hell ? 'hell' : 'real');
-  const rows: { key: string; n: number; src: Src; cage: 'real' | 'hell' }[] = Object.entries(state.bag ?? {}).filter(([k, n]) => n > 0 && okKey(k)).map(([key, n]) => ({ key, n, src: 'bag' as Src, cage: cageOf(key) }));
+  /** 292차: 가방에서 내놓을 수 있는 수 — 입고 있는 것 · 잠근 것은 빼고 (예전엔 가방 수 그대로라 착용 장비 · 잠근 장비까지 판매가판에 올라갔다) */
+  const bagFree = (k: string) => (isLocked(k) ? 0 : Math.max(0, (state.bag?.[k] ?? 0) - wornN(k) - lockedStack(k)));
+  const rows: { key: string; n: number; src: Src; cage: 'real' | 'hell' }[] = Object.keys(state.bag ?? {}).filter((k) => okKey(k) && bagFree(k) > 0).map((key) => ({ key, n: bagFree(key), src: 'bag' as Src, cage: cageOf(key) }));
   if (o.vault) for (const cage of ['real', 'hell'] as const) { const v = state.vault?.[cage]; if (!v) continue; for (const [k, n] of Object.entries(v.bag)) { const free = n - (v.lost?.[k] ?? 0); if (free > 0 && okKey(k)) rows.push({ key: k, n: free, src: cage, cage: cageOf(k) }); } }
-  const have = (r: (typeof rows)[number]) => r.src === 'bag' ? (state.bag?.[r.key] ?? 0) : (state.vault?.[r.src]?.bag[r.key] ?? 0) - (state.vault?.[r.src]?.lost?.[r.key] ?? 0);
+  const have = (r: (typeof rows)[number]) => r.src === 'bag' ? bagFree(r.key) : (state.vault?.[r.src]?.bag[r.key] ?? 0) - (state.vault?.[r.src]?.lost?.[r.key] ?? 0);
   const take = (r: (typeof rows)[number], q: number) => {
     if (r.src === 'bag') { bagTake(r.key, q); return; }
     const v = state.vault?.[r.src]; if (!v) return;
@@ -25048,29 +25051,32 @@ function normPeer(o: unknown): PeerCard | null {
   const str = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').slice(0, n) : undefined);
   const num = (v: unknown) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
   const c: PeerCard = { v: 1, pub: r.pub ? 1 : 0, nm: str(r.nm, 24) ?? '', lv: Math.max(0, Math.floor(num(r.lv))), g: Math.max(0, num(r.g)), e: Math.max(0, num(r.e)) };
+  // 292차: 색 · 무늬 · 판매가판 칸 수는 비공개여도 (보내는 쪽 peerCard 그대로) — 예전엔 비공개면 여기서 돌아가 판매가판 단추가 늘 빠졌다
+  c.th = PROF_THEMES.includes(str(r.th, 10) ?? '') ? str(r.th, 10) : 'gold'; c.fr = PROF_FRAMES.includes(str(r.fr, 10) ?? '') ? str(r.fr, 10) : 'plain';
+  c.st = Math.max(0, Math.min(3, Math.floor(num(r.st)))) || undefined;
   if (!c.pub) return c;
   c.t = str(r.t, 20); c.msg = str(r.msg, 140); c.sns = str(r.sns, 80);
   const lk = str(r.link, 200); c.link = lk && /^https?:\/\/\S+$/i.test(lk) ? lk : undefined;
-  c.th = PROF_THEMES.includes(str(r.th, 10) ?? '') ? str(r.th, 10) : 'gold'; c.fr = PROF_FRAMES.includes(str(r.fr, 10) ?? '') ? str(r.fr, 10) : 'plain';
   c.w = r.w === 'hell' || r.w === 'heaven' ? r.w : 'real';
   const keyOk = (k: unknown): k is string => typeof k === 'string' && /^[a-zA-Z0-9_:+~\-]{1,48}$/.test(k);
   c.eq = Array.isArray(r.eq) ? (r.eq as unknown[]).filter((x): x is [string, string] => Array.isArray(x) && typeof x[0] === 'string' && keyOk(x[1])).slice(0, 16) : [];
   c.bag = Array.isArray(r.bag) ? (r.bag as unknown[]).filter((x): x is [string, number] => Array.isArray(x) && keyOk(x[0]) && Number.isFinite(Number(x[1]))).map(([k, n]) => [k, Math.max(0, Math.floor(Number(n)))] as [string, number]).filter(([, n]) => n > 0).slice(0, 150) : [];
   const f = r.fg as Record<string, unknown> | undefined;
   if (f && typeof f === 'object') c.fg = { n: num(f.n), lift: num(f.lift), miracle: num(f.miracle), rebirth: num(f.rebirth), immig: num(f.immig), exo: f.exo ? num(f.exo) : undefined, m: Array.isArray(f.m) ? (f.m as unknown[]).filter((x): x is [string, string] => Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'string').map(([k, n]) => [k.slice(0, 10), n.slice(0, 12)] as [string, string]).slice(0, 30) : [] };
-  c.st = Math.max(0, Math.min(3, Math.floor(num(r.st))));
   return c;
 }
-const peerAsked = new Map<string, number>(), peerWait = new Map<string, (c: PeerCard | null) => void>();
+const peerAsked = new Map<string, number>(), peerWait = new Map<string, (c: PeerCard | null) => void>(), peerLast = new Map<string, PeerCard>();
 /** 'pi' 귓속 길: 묻기(q)면 내 답을 · 답(r)이면 기다리던 창에 */
 function peerIn(from: string, p: Record<string, unknown>) {
   if (p.q) {
     if (!net.account()) return;
     const k = from.toLowerCase(), now = Date.now();
-    if (now - (peerAsked.get(k) ?? 0) < 1500) return; // 같은 사람이 연달아 물으면 한 번만
-    peerAsked.set(k, now);
-    if (peerAsked.size > 300) for (const [kk, at] of peerAsked) if (now - at > 60_000) peerAsked.delete(kk);
-    net.sendDm(from, 'pi', { r: peerCard(), n: String(p.n ?? '').slice(0, 24) });
+    // 292차: 같은 사람이 1.5초 안에 다시 물으면 방금 만든 답을 그대로 (예전엔 아예 답하지 않아 — 말풍선을 거듭 누르면 '살피는 중…'에서 멈췄다)
+    const again = now - (peerAsked.get(k) ?? 0) < 1500 ? peerLast.get(k) : undefined;
+    if (!again) peerAsked.set(k, now);
+    if (peerAsked.size > 300) for (const [kk, at] of peerAsked) if (now - at > 60_000) { peerAsked.delete(kk); peerLast.delete(kk); }
+    const card = again ?? peerCard(); peerLast.set(k, card);
+    net.sendDm(from, 'pi', { r: card, n: String(p.n ?? '').slice(0, 24) });
     return;
   }
   if (p.r) { const n = String(p.n ?? ''), f = peerWait.get(n); if (f) f(normPeer(p.r)); }
@@ -25100,7 +25106,7 @@ async function openInspect(username: string, ri?: RemoteInfo | null) {
   el.className = 'insp-sheet th-gold fr-plain';
   el.dataset.user = username;
   const box = document.createElement('div'); box.className = 'is-in'; el.appendChild(box);
-  let card: PeerCard | null = me ? peerCard() : null, off = false, sub: 'gear' | 'bag' | null = null, guild = '';
+  let card: PeerCard | null = me ? peerCard() : null, off = false, sub: 'gear' | 'bag' | null = null, guild = '', noAns = false;
   const base = { nm: rw?.nick || rw?.name || username, lv: rw?.lv ?? 0, e: rw?.ev ?? 0 };
   const draw = () => {
     box.replaceChildren();
@@ -25118,7 +25124,7 @@ async function openInspect(username: string, ri?: RemoteInfo | null) {
     if (!c) { const p = document.createElement('p'); p.className = 'is-note'; p.textContent = off ? X.offNote : X.loading; box.appendChild(p); return; }
     if (!c.pub) { // 284차: 비공개라도 판매가판은 연다
       if (c.st) { const a0 = document.createElement('div'); a0.className = 'is-acts'; const x = document.createElement('button'); x.type = 'button'; x.className = 'is-stall'; x.textContent = X.btnStall; x.onclick = (ev) => { ev.stopPropagation(); void openStallCard(username); }; a0.appendChild(x); box.appendChild(a0); }
-      const p = document.createElement('p'); p.className = 'is-note'; p.textContent = X.privNote; box.appendChild(p); return;
+      const p = document.createElement('p'); p.className = 'is-note'; p.textContent = noAns ? X.noReply : X.privNote; box.appendChild(p); return;
     }
     if (c.msg) { const p = document.createElement('p'); p.className = 'is-msg'; p.textContent = c.msg; box.appendChild(p); }
     const acts = document.createElement('div'); acts.className = 'is-acts';
@@ -25193,6 +25199,11 @@ async function openInspect(username: string, ri?: RemoteInfo | null) {
         off = true;
         const cd = card; void stallsOf(username).then((ls) => { if (my !== inspSeq || !el.isConnected || card !== cd) return; cd.st = ls?.length || undefined; draw(); }).catch(() => undefined); // 284차: 판매가판은 비공개여도 (장부에서)
       }
+    }
+    if (!card) { // 292차: 끝내 답이 없다(장부에도 없다) — '살피는 중…'에 멈추지 않고 이름 · 영격만, 판매가판은 장부에서 찾아 본다
+      noAns = true;
+      const cd: PeerCard = card = { v: 1, pub: 0, nm: base.nm, lv: base.lv, g: 0, e: base.e };
+      void stallsOf(username).then((ls) => { if (my !== inspSeq || !el.isConnected || card !== cd) return; cd.st = ls?.length || undefined; draw(); }).catch(() => undefined);
     }
   }
   draw();
