@@ -141,12 +141,18 @@ export const X277: Record<Lang, Tx277> = {
 };
 
 /** 인스턴스 장부 (state.inst[id]) */
-export interface InstSave { found?: number; killed?: Record<string, number>; leftAt?: number; doneDay?: string; clears?: number }
-/** 들어설 때: 밖에서 30분 넘게 지났으면 원혼이 모두 다시 선다 */
+export interface InstSave { found?: number; killed?: Record<string, number>; leftAt?: number; doneDay?: string; clears?: number; /** 288차 마지막으로 들어선 때 */ inAt?: number }
+/** 들어설 때: 밖에서 30분 넘게 지났으면 원혼이 모두 다시 선다.
+ *  288차: 안에서 쓰러져(문으로 나오지 않아) 나간 때가 적히지 않았으면 마지막으로 들어선 때부터 센다 — 예전엔 쓰러뜨린 장부가 영영 남았다 */
 export function instEnterReset(s: InstSave, now = Date.now()): boolean {
-  if (s.leftAt && now - s.leftAt > INST_RESET_MS && s.killed && Object.keys(s.killed).length) { s.killed = {}; return true; }
-  return false;
+  const t0 = s.inAt ?? s.leftAt; // 문으로 나오면 inAt 을 지운다 (instLeave) — 남아 있으면 안에서 쓰러진 것
+  const reset = !!(t0 && now - t0 > INST_RESET_MS && s.killed && Object.keys(s.killed).length);
+  if (reset) s.killed = {};
+  s.inAt = now;
+  return reset;
 }
+/** 288차: 문으로 거리에 나왔다 — 나간 때를 적고 들어선 때는 지운다 */
+export function instLeave(s: InstSave, now = Date.now()) { s.leftAt = now; delete s.inAt; }
 /** 그 층의 원혼이 모두 흩어졌나 */
 export function floorClear(mobs: InstMob[], s: InstSave): boolean { return mobs.every((m) => !!s.killed?.[m.id]); }
 /** 하루 한 번 (현실 날짜 — 서울 시각) */

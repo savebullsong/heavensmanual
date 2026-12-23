@@ -986,3 +986,66 @@ export function whisper() {
   tone(o, t, 0.2, 'sine', 988, 990, 0.09);
   tone(o, t + 0.1, 0.32, 'sine', 1319, 1321, 0.075);
 }
+
+/** 288차 링의 종: 놋쇠 종을 망치로 n번 (땡 — 땡 — 땡) — 맑고 길게 울리는 높은 종 */
+export function ringBell(n = 1) {
+  if (!ready()) return;
+  const t = ctx!.currentTime + 0.02, o = out({ pan: 0.12, vol: 0.9 }, 1);
+  for (let k = 0; k < n; k++) {
+    const at = t + k * 0.42, f = 1180 * (1 + (Math.random() - 0.5) * 0.006);
+    for (const [r, a, d] of [[1, 1, 2.2], [2.4, 0.45, 1.1], [3.9, 0.2, 0.6], [5.4, 0.08, 0.3]] as const) {
+      tone(o, at, d, 'sine', f * r, f * r * 0.999, 0.2 * a);
+      tone(o, at, d * 0.9, 'sine', f * r * 1.004, f * r * 1.003, 0.06 * a); // 맥놀이
+    }
+    noise(o, at, 0.03, 'bandpass', 3200, 3600, 1.1, 0.12, 0.001); // 망치가 닿는 쇳소리
+  }
+}
+/** 288차 관중의 함성: 낮은 웅성거림이 부풀고 위로 환호가 얹힌다 (big = 끝났을 때) */
+export function crowdRoar(dur = 2.6, big = 1) {
+  if (!ready()) return;
+  const t = ctx!.currentTime + 0.02, o = out({ pan: 0, vol: 0.5 * big }, 1);
+  noise(o, t, dur, 'bandpass', 600, 820, 0.8, 0.32, dur * 0.35);
+  noise(o, t + 0.12, dur * 0.9, 'bandpass', 1800, 2300, 1.2, 0.16, dur * 0.3);
+  noise(o, t, dur * 1.1, 'lowpass', 420, 300, 0.7, 0.22, dur * 0.4);
+}
+/**
+ * 288차 무에타이 시합 음악 (사라마): 피 짜와(리드 피리)의 흐느끼는 가락 · 두 북(낮은 '퉁' · 높은 '딱') · 칭(열린 '칭' · 막은 '짭').
+ * 멈출 때까지 돈다 — 한 바퀴(64박)마다 조금씩 빨라진다 (실제 시합처럼 싸움이 무르익을수록). 돌려주는 함수를 부르면 천천히 잦아든다.
+ */
+export function sarama(): () => void {
+  if (!ready()) return () => {};
+  const c = ctx!, o = out({ pan: 0, vol: 0.3 }, 1);
+  let next = c.currentTime + 0.08, step = 0, alive = true, bpm = 128, deg = 2, hold = 0;
+  const scale = [0, 2, 4, 7, 9, 12, 14, 16]; // 다섯 음 (한 옥타브 반)
+  const root = 392; // G4 근처 — 피 짜와의 높고 가는 소리
+  const reed = (at: number, f: number, dur: number) => {
+    const os = c.createOscillator(); os.type = 'sawtooth';
+    os.frequency.setValueAtTime(f * 0.96, at); os.frequency.exponentialRampToValueAtTime(f, at + 0.06); // 아래에서 밀어 올리는 꾸밈
+    const lfo = c.createOscillator(); lfo.frequency.value = 5.2 + Math.random() * 1.2;
+    const lg = c.createGain(); lg.gain.value = f * 0.014; lfo.connect(lg).connect(os.frequency);
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 1.4;
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.085, at + 0.04);
+    g.gain.setValueAtTime(0.075, Math.max(at + 0.05, at + dur - 0.06)); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    os.connect(bp).connect(g).connect(o); os.start(at); lfo.start(at); os.stop(at + dur + 0.03); lfo.stop(at + dur + 0.03);
+  };
+  const tick = () => {
+    if (!alive || !ctx) return;
+    while (next < c.currentTime + 0.3) {
+      const spb = 60 / bpm / 2; // 8분음표
+      if (step % 4 === 0) noise(o, next, 0.32, 'highpass', 6200, 7200, 0.7, 0.13, 0.002); // 칭
+      if (step % 4 === 2) noise(o, next, 0.05, 'highpass', 5200, 5600, 0.7, 0.12, 0.001); // 짭
+      if (step % 8 === 0 || step % 8 === 3 || step % 8 === 6) tone(o, next, 0.2, 'sine', 150, 92, 0.32); // 퉁
+      if (step % 8 === 2 || step % 8 === 5 || step % 8 === 7) { tone(o, next, 0.07, 'triangle', 330, 270, 0.15); noise(o, next, 0.05, 'bandpass', 950, 720, 2, 0.1, 0.001); } // 딱
+      if (hold <= 0) {
+        deg = Math.max(0, Math.min(scale.length - 1, deg + [-2, -1, -1, 1, 1, 2, 0][Math.floor(Math.random() * 7)]));
+        hold = [1, 2, 2, 3, 4][Math.floor(Math.random() * 5)];
+        reed(next, root * Math.pow(2, scale[deg] / 12), hold * spb * 0.97);
+      }
+      hold--; next += spb; step++;
+      if (step % 64 === 0) bpm = Math.min(176, bpm + 7);
+    }
+  };
+  tick();
+  const id = setInterval(tick, 80);
+  return () => { if (!alive) return; alive = false; clearInterval(id); try { o.gain.setTargetAtTime(0.0001, c.currentTime, 0.35); } catch { /* 무시 */ } };
+}

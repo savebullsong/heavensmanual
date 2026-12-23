@@ -45,8 +45,9 @@ import { X281 } from './i281.ts';
 import { X283 } from './i283.ts';
 import { X284 } from './i284.ts';
 import { X285 } from './i285.ts'; // 285차 거울 · 비석 · 별을 세는 자 · 재가입
-import { X277, GHOST_FLOORS, instEnterReset, floorClear, instDay, type InstSave } from './inst277.ts'; // 277차 명월빌딩
+import { X277, GHOST_FLOORS, instEnterReset, instLeave, floorClear, instDay, type InstSave } from './inst277.ts'; // 277차 명월빌딩
 import { ghostFloorZone, ghostMobs } from './ghostbldg.ts';
+import { XP as XPIT, PIT_ID, PIT_ZONE, PIT_FLOORS, PIT_PURSE, PIT_BETS, PIT_BREAK_HEAL, PIT_BREAK_MS, PIT_ROUNDS, pitFloorZone, pitArrive, pitMobs, pitOdds, isPit } from './pit288.ts'; // 288차 방콕 얼음 밑 링
 import { XMI, MI_KINDS, MI_VAULT, MI_BURN_PAY, miFloorZone, miMobs, miAllMobs, miArrive, miKindOf, type MiKind } from './mafinst.ts'; // 287차 장부회 인스턴스 의뢰 // 276차 가게 사람의 말투 · 잠결에 깸
 import { X233, type FaithKind } from './i233.ts'; // 233차 이름의 핏빛 · 봉사
 import { X234, BL_CARGO_MUL, BL_RECV_SHOP, BL_SHOP_BETRAY, BL_SCARE_P, BL_SCARE_PAY, BL_WARN_PAY, BL_BUY_COST, BL_OWN_COST, BL_ALLY_P, BL_ALLY_GAP_MIN, type JusCity } from './i234.ts'; // 234차 속죄 · 정의 · 장부회의 선택
@@ -714,7 +715,7 @@ function loadZone(id: string): Promise<Zone> {
   if (!p) {
     p = artUrl(`zones/${id}.json`).then((u) => fetch(u))
       .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-      .then((j) => { const z = decodeZone(j); if (z.city === 'paris') { designateHomes(z); markOwned(z); designateMafia(z); designateGuardCo(z as never, (i, k) => walkable(z, i, k)); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); designateRentals(z); applyRentals(z); return z; } /* 188차 파리에도 집 · 지붕 밑 방 · 가구점 · 철물점 · 사바트 클럽 · 옥상 테라스 */ designateHomes(z); markOwned(z); nameSeoulBanks(z, (i, k) => walkable(z, i, k)); designatePost(z as never, (i, k) => walkable(z, i, k)); designateWorship(z as never, (i, k) => walkable(z, i, k)); designateMafia(z); designateLaw(z as never, (i, k) => walkable(z, i, k)); designateGuardCo(z as never, (i, k) => walkable(z, i, k)); tagLandmarks(z, LANDMARKS); designateCowboy(z, (i, k) => tileAt(z, i, k) === 'walk'); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); designateRentals(z); applyRentals(z); designateGhostBldg(z); return z; }) // 277차 명월빌딩 · 35차: 아속·강남에 분양 중인 집과 가구점
+      .then((j) => { const z = decodeZone(j); if (z.city === 'paris') { designateHomes(z); markOwned(z); designateMafia(z); designateGuardCo(z as never, (i, k) => walkable(z, i, k)); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); designateRentals(z); applyRentals(z); return z; } /* 188차 파리에도 집 · 지붕 밑 방 · 가구점 · 철물점 · 사바트 클럽 · 옥상 테라스 */ designateHomes(z); markOwned(z); nameSeoulBanks(z, (i, k) => walkable(z, i, k)); designatePost(z as never, (i, k) => walkable(z, i, k)); designateWorship(z as never, (i, k) => walkable(z, i, k)); designateMafia(z); designateLaw(z as never, (i, k) => walkable(z, i, k)); designateGuardCo(z as never, (i, k) => walkable(z, i, k)); tagLandmarks(z, LANDMARKS); designateCowboy(z, (i, k) => tileAt(z, i, k) === 'walk'); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); designateRentals(z); applyRentals(z); designateGhostBldg(z); designatePit(z); return z; }) // 277차 명월빌딩 · 35차: 아속·강남에 분양 중인 집과 가구점
       .catch(() => { zoneCache.delete(id); return sukhumvitTestZone(); });
     zoneCache.set(id, p);
   }
@@ -1400,6 +1401,15 @@ async function boot() {
     killFloor: (keep = 0) => { const w = world as unknown as { walkers: { bl?: string; down: number; hp: number }[]; player: unknown; knockDown(m: unknown, by: unknown): void } | null; if (!w) return 0; const ms = w.walkers.filter((x) => x.bl === 'minst' && x.down <= 0); for (const m of ms.slice(keep)) { m.hp = 0; w.knockDown(m, w.player); } return ms.length; },
     left: () => (world as unknown as { walkers: { bl?: string; down: number }[] } | null)?.walkers.filter((x) => x.bl === 'minst' && x.down <= 0).length ?? -1,
     mgr: () => miMgrTalk(), vault: () => miVaultTalk(),
+  }, k288: { // 288차 시험용: 얼음 밑 링
+    st: () => ({ ...pitSave(), ring: pitRing ? { round: pitRing.round, bet: pitRing.bet, odds: pitRing.odds, down: [...pitRing.down] } : null }),
+    go: () => { devTp = true; adminGoZone(PIT_ZONE, 'inst'); },
+    find: () => { const w = world, b = w?.zone.buildings.find((x) => (x as { inst?: string }).inst === PIT_ID); if (!w || !b) return null; const f = buildingFront(w.zone, b); if (f) w.placeNear(f[0], f[1], state.hp ?? maxHp()); return f; },
+    enter: () => { const w = world, k = w?.zone.buildings.findIndex((x) => (x as { inst?: string }).inst === PIT_ID) ?? -1; if (!w || k < 0) return false; const f = buildingFront(w.zone, w.zone.buildings[k]); if (!f) return false; void pitEnter(k, { i: f[0], j: f[1] }); return true; },
+    floor: (fl: number) => pitFloor(fl, 'up'),
+    promo: () => pitPromoter(),
+    reset: () => { const s = pitSave(); s.killed = {}; delete s.doneDay; delete s.leftAt; save(state); },
+    clearDay: () => { delete pitSave().doneDay; save(state); },
   }, k285: { // 285차 시험용: 비석 · 별을 세는 자 · 재가입 · 관리자 순간이동
     stele: (o: number, f: number) => steleTalk(o, f), star: () => talkToStarCounter(),
     st: () => ({ journey: state.journey ?? null, climbBest: state.climbBest ?? null, descent: state.descent ?? null, descentBest: state.descentBest ?? null, starPaid: state.starPaid ?? null, records: state.records ?? null, blHunt: state.blHunt ?? null, blLeftAt: state.blLeftAt ?? null, bl: state.bl ?? null, tm: state.tm ?? null, tmLeftAt: state.tmLeftAt ?? null }),
@@ -2069,7 +2079,7 @@ function adminGoZone(zid: string, spot?: 'mafia' | 'inst') {
   void loadZone(zid).then(async (z) => {
     let at: [number, number] = [z.door.i, z.door.j];
     if (spot === 'mafia') { const b = z.buildings.find((x) => x.mafia); const f = b ? buildingFront(z, b) : null; if (f) at = f; }
-    if (spot === 'inst') { const b = z.buildings.find((x) => (x as { inst?: string }).inst); const f = b ? buildingFront(z, b) : null; if (f) at = f; } // 285차 현실 인스턴스 문 앞
+    if (spot === 'inst') { const b = z.buildings.find((x) => { const ii = (x as { inst?: string }).inst; return !!ii && !ii.startsWith('mi:'); }); const f = b ? buildingFront(z, b) : null; if (f) at = f; } // 285차 현실 인스턴스 문 앞
     await enterWorld(at, zid);
   });
 }
@@ -2106,6 +2116,7 @@ function openAdminTp() {
         const short = (zid: string) => { const n = L.zones[zid] ?? zid, k = n.lastIndexOf(' · '); return k >= 0 ? n.slice(k + 3) : n; }; // 도시 이름은 머리줄에 한 번만
         for (const zid of ids) g.appendChild(chip(short(zid), () => adminGoZone(zid)));
         for (const zid of ids) if (MAFIA_ZONES.includes(zid)) g.appendChild(chip(`${X228[lang()].tpMafia} · ${short(zid)}`, () => adminGoZone(zid, 'mafia'), 'dark')); // 228차: '간판 없는 철문'은 손님 눈의 이름 — 관리자 창에선 마피아 사무실
+        if (c === 'bkk') g.appendChild(chip(X285[lang()].tpInst.replace('{name}', XPIT[lang()].ring), () => adminGoZone(PIT_ZONE, 'inst'), 'dark')); // 288차 얼음 밑 링
         if (c === 'seoul') { g.appendChild(chip(L.adminHome.split(' · ').pop() ?? L.adminHome, () => adminTeleport('home'))); g.appendChild(chip(L.adminApt, () => adminTeleport('apt'))); g.appendChild(chip(X285[lang()].tpInst.replace('{name}', X277[lang()].bldg), () => adminGoZone(GHOST_ZONE, 'inst'), 'dark')); } // 285차 인스턴스 던전 자리
         if (c === 'bkk') g.appendChild(chip(L.adminCondo, () => adminTeleport('condo')));
       }
@@ -2552,8 +2563,8 @@ const hooks: WorldHooks = {
     navChip(label);
   },
   woke() { renderQuick(); }, // 276차: 잠결에 다쳐 깼다 — 덮고 쉬기 단추 글을 다시
-  instKill(id) { if (miKindOf(world?.zone.interior?.inst?.id)) miKill(id); else ghostKill(id); }, // 277차 · 287차
-  instStair() { const I = world?.zone.interior?.inst; if (I && miKindOf(I.id)) { if (I.floor + 1 < 2) void miFloor(I.floor + 1, 'up'); return; } if (I && I.floor + 1 < GHOST_FLOORS) void ghostFloor(I.floor + 1, 'up'); },
+  instKill(id) { const iid = world?.zone.interior?.inst?.id; if (miKindOf(iid)) miKill(id); else if (isPit(iid)) pitKill(id); else ghostKill(id); }, // 277차 · 287차 · 288차
+  instStair() { const I = world?.zone.interior?.inst; if (I && miKindOf(I.id)) { if (I.floor + 1 < 2) void miFloor(I.floor + 1, 'up'); return; } if (I && isPit(I.id)) { if (I.floor + 1 < PIT_FLOORS) void pitFloor(I.floor + 1, 'up'); return; } if (I && I.floor + 1 < GHOST_FLOORS) void ghostFloor(I.floor + 1, 'up'); },
   miVault() { if (busy || dlg.isOpen) return false; void miVaultTalk(); return true; }, // 287차 사채 금고 (대화 중이면 false — 다시 밟을 때까지 기다리지 않게)
   wear(kind) {
     wear(kind);
@@ -3203,7 +3214,7 @@ function ghostKill(id: string) {
 function ghostLeft() {
   const s = instSave();
   if (Object.keys(s.killed ?? {}).length && !s.leftAt) toast(X277[lang()].resetNote, '', 4200);
-  s.leftAt = Date.now(); save(state);
+  instLeave(s); save(state);
 }
 /** 3층의 서윤: 원혼이 남아 있으면 떨며 기다린다 · 모두 흩어졌으면 퇴근 도장 — 하루 한 번 선업 0.2 · 돈 */
 async function ghostNpcTalk() {
@@ -3230,6 +3241,153 @@ async function ghostNpcTalk() {
 /** 퇴근 도장의 몫 (방콕 바트 기준 — 서울이면 원으로 보인다) */
 const GHOST_PAY = 2500;
 
+// ───────────────────────── 288차 도시 인스턴스 1: 방콕 '얼음 밑 링' (지하 격투장) ─────────────────────────
+interface PitSave extends InstSave { wins?: number }
+function pitSave(): PitSave { return instSave(PIT_ID) as PitSave; }
+/** 얼음공장이 서는 곳: 수쿰빗 22~33 — 문 · 간판이 없는 알맞은 크기의 빈 건물 하나 (처음 서는 곳에서 멀리 · 명월빌딩과 같은 고르기) */
+function designatePit(z: Zone) {
+  if (z.id !== PIT_ZONE || z.buildings.some((x) => (x as { inst?: string }).inst === PIT_ID)) return;
+  const d0 = z.door;
+  const free = (x: Building) => !((x as { pois?: unknown[] }).pois ?? []).length && !x.sign && !x.mafia && !x.rent && !x.centraum && !(x as { inst?: string }).inst && !(x as { citytop?: string }).citytop && !(x as { landmark?: unknown }).landmark && !x.estate && !x.cat?.match(/^(home|condo|estate)$/);
+  const c = z.buildings.map((x, k) => ({ x, k, f: free(x) && x.w >= 6 && x.d >= 6 && x.w <= 14 && x.d <= 14 ? buildingFront(z, x) : null }))
+    .filter((q) => q.f && Math.hypot(q.f[0] - d0.i, q.f[1] - d0.j) >= 18)
+    .sort((a, b) => b.x.w * b.x.d - a.x.w * a.x.d || a.x.i0 - b.x.i0)[0];
+  if (c) { (c.x as { inst?: string }).inst = PIT_ID; if (pitSave().found) pitPlate(c.x); }
+}
+/** 찾은 뒤에는 간판과 문이 생긴다 (얼음공장) */
+function pitPlate(b: Building) {
+  (b as { pois?: unknown[] }).pois = [{ t: 'pitbldg', n: XPIT.en.plate, nko: XPIT.ko.plate, nth: XPIT.th.plate, nen: XPIT.en.plate }];
+}
+/** 1초마다: 얼음공장 가까이(6칸) 지나가면 바닥 밑 함성 — 그때부터 문이 열린다 */
+setInterval(() => {
+  const w = world;
+  if (!w || w.zone.interior || w.zone.id !== PIT_ZONE || busy || dlg.isOpen || pitSave().found) return;
+  const b = w.zone.buildings.find((x) => (x as { inst?: string }).inst === PIT_ID); if (!b) return;
+  const f = buildingFront(w.zone, b), p = w.playerTile(); if (!f || Math.hypot(f[0] - p.i, f[1] - p.j) > 6) return;
+  const X = XPIT[lang()];
+  pitSave().found = Date.now(); save(state); syncInstOpen(); pitPlate(b);
+  w.thought(pick(X.find), 'rest'); sfx.crowdRoar(2.2, 0.35); setTimeout(() => sfx.ringBell(1), 900); toast(X.findToast, '', 4200);
+}, 1000);
+let pitFrom: { b: number; out: { i: number; j: number } } = { b: -1, out: { i: 0, j: 0 } };
+const pitZone = (fl: number) => pitFloorZone(fl, `${XPIT[lang()].bldg} · ${XPIT[lang()].floors[fl]}`, pitFrom, pitSave().killed ?? {}, fl === 2);
+/** 얼음공장에 들어선다 (1층) — 밖에서 30분 넘게 지났으면 모두 다시 선다 */
+async function pitEnter(k: number, out: { i: number; j: number }) {
+  const X = XPIT[lang()], s = pitSave();
+  if (!s.found) { toast(X.locked); return; }
+  if (!(await moveAsk(X.enterAsk))) return;
+  if (!world || world.zone.interior) return;
+  instEnterReset(s); save(state);
+  pitFrom = { b: k, out };
+  const rz = pitZone(0);
+  busy = true; const fx = loadFx(rz.interior!.name); await fx.covered; busy = false;
+  openRoom(rz, null, false); fx.done();
+  pitFloorIn(0);
+}
+/** 층을 오르내린다 (지하로 내려가는 것이 '다음 층') */
+async function pitFloor(fl: number, dir: 'up' | 'down') {
+  await roomSwap(() => pitZone(fl), pitArrive(fl, dir));
+  pitFloorIn(fl);
+}
+function pitFloorIn(fl: number) {
+  setTimeout(() => { if (world?.zone.interior?.inst?.floor !== fl || !isPit(world.zone.interior.inst.id)) return; world.thought(pick(XPIT[lang()].floorIn[fl]), 'rest'); }, 700);
+}
+/** 하나가 쓰러졌다 — 층 장부에 (링 위의 판은 판대로) */
+function pitKill(id: string) {
+  if (id.startsWith('R')) { pitRoundDown(id); return; }
+  const s = pitSave(), X = XPIT[lang()];
+  (s.killed ??= {})[id] = Date.now(); save(state);
+  const fl = world?.zone.interior?.inst?.floor ?? 0, left = pitMobs(fl).filter((m) => !s.killed![m.id]).length;
+  if (left === 0) toast(X.floorClear, '', 3200); else if (left <= 3) toast(X.floorLeft.replace('{n}', String(left)), '', 2200);
+}
+/** 1층 문으로 거리에 나왔다 — 이때부터 30분 (모두 다시 서기까지) */
+function pitLeft() {
+  const s = pitSave();
+  if (Object.keys(s.killed ?? {}).length && !s.leftAt) toast(XPIT[lang()].resetNote, '', 4200);
+  instLeave(s); save(state);
+}
+/** 링 위의 시합: 몇째 판 · 판돈 · 배당 · 이번 판에 쓰러진 선수 · 음악 끄기 */
+let pitRing: { round: number; bet: number; odds: number; down: Set<string>; stop?: () => void } | null = null;
+/** 링의 주인 쩨홍: 캠프가 서 있으면 기다리게 · 오늘 이미 이겼으면 내일 · 아니면 판돈(배당은 내 몰골로) → 종 → 세 판 */
+async function pitPromoter() {
+  if (busy || dlg.isOpen || !world) return;
+  const X = XPIT[lang()], s = pitSave(), city = hereCity();
+  busy = true;
+  dlg.open({ name: X.promoName, exit: true });
+  if (pitRing) { await dlg.say(pick(X.promoBusy)); endTalk(); return; }
+  if (pitMobs(2).some((m) => !s.killed?.[m.id])) { await dlg.say(pick(X.promoWait)); endTalk(); return; }
+  if (s.doneDay === instDay()) { await dlg.say(pick(X.promoDone)); if (s.wins && !dlg.cancelled) await dlg.say(X.wins.replace('{n}', String(s.wins))); endTalk(); return; }
+  for (const l of s.wins ? [pick(X.promoAgain)] : X.promoFirst) { await dlg.say(l); if (dlg.cancelled) break; }
+  if (dlg.cancelled) { endTalk(); return; }
+  const odds = pitOdds(world.hpNow() / Math.max(1, world.hpMax()));
+  await dlg.say(X.odds.replace('{o}', odds.toFixed(1)));
+  const bets = PIT_BETS.filter((b) => b <= (state.wallet ?? 0));
+  if (!bets.length && !dlg.cancelled) await dlg.say(X.broke);
+  const opts = [X.betNone, ...bets.map((b) => X.bet.replace('{p}', cashText(b, city))), X.later];
+  const c = dlg.cancelled ? -1 : await dlg.choose(opts);
+  if (dlg.cancelled || c < 0 || c === opts.length - 1) { endTalk(); return; }
+  const bet = c === 0 ? 0 : bets[c - 1] ?? 0;
+  if (bet > (state.wallet ?? 0)) { endTalk(); return; }
+  if (bet) { state.wallet = (state.wallet ?? 0) - bet; ecoLog('spend', 'inst', bet, false); renderHud(); save(state); }
+  sfx.ringBell(1);
+  for (const l of X.bell) { await dlg.say(l); if (dlg.cancelled) break; }
+  endTalk();
+  pitRing = { round: 0, bet, odds, down: new Set(), stop: sfx.sarama() };
+  pitStartRound(0);
+}
+/** 판을 연다: 종 · 그 판의 선수들이 코너에서 · 관중이 달아오른다 */
+function pitStartRound(n: number) {
+  const r = pitRing, w = world, X = XPIT[lang()];
+  if (!r || !w || !isPit(w.zone.interior?.inst?.id) || w.zone.interior?.inst?.floor !== 2) { pitRingLose('left'); return; }
+  r.round = n; r.down = new Set();
+  sfx.ringBell(1); sfx.crowdRoar(1.6, 0.6);
+  toast(X.roundToast[n], '', 3400);
+  w.pitHype(true);
+  w.thought(pick(X.roundIn[n]), 'rest');
+  w.pitRound(PIT_ROUNDS[n]);
+}
+/** 링 위의 선수 하나가 쓰러졌다 — 그 판이 끝나면 쉬는 시간(얼음물) 뒤 다음 판 · 셋째 판이면 우승 */
+function pitRoundDown(id: string) {
+  const r = pitRing, w = world, X = XPIT[lang()];
+  if (!r || !w) return;
+  r.down.add(id);
+  if (!PIT_ROUNDS[r.round]?.every((m) => r.down.has(m.id))) return;
+  if (r.round + 1 >= PIT_ROUNDS.length) { pitWin(); return; }
+  sfx.ringBell(2); w.pitHype(false);
+  toast(X.breakToast, 'good', 3000);
+  setTimeout(() => { if (pitRing !== r || !world || world.isDead) return; world.heal(world.hpMax() * PIT_BREAK_HEAL); world.thought(pick(X.breakLines), 'rest'); }, 900);
+  const next = r.round + 1;
+  setTimeout(() => { if (pitRing === r) pitStartRound(next); }, PIT_BREAK_MS);
+}
+/** 우승: 상금 + 판돈 × 배당 · 하루 한 번 · 관중이 지폐를 던진다 */
+function pitWin() {
+  const r = pitRing; if (!r) return;
+  pitRing = null; r.stop?.();
+  const X = XPIT[lang()], s = pitSave(), city = hereCity();
+  const won = r.bet ? Math.round(r.bet * r.odds) : 0;
+  state.wallet = (state.wallet ?? 0) + PIT_PURSE + won; ecoLog('earn', 'inst', PIT_PURSE + won, false);
+  s.doneDay = instDay(); s.clears = (s.clears ?? 0) + 1; s.wins = (s.wins ?? 0) + 1; save(state); renderHud();
+  sfx.ringBell(3); sfx.crowdRoar(3.4, 1);
+  world?.pitHype(false, true);
+  X.winLines.forEach((l, q) => setTimeout(() => world?.thought(l, 'rest'), 900 + q * 2600));
+  toast(X.winToast.replace('{p}', cashText(PIT_PURSE, city)), 'good', 5200);
+  if (won) setTimeout(() => toast(X.winBet.replace('{b}', cashText(r.bet, city)).replace('{o}', r.odds.toFixed(1)).replace('{w}', cashText(won, city)), 'good', 5200), 1600);
+}
+/** 졌다 (쓰러졌거나 · 링 층을 떠났다): 시합은 끝 · 판돈은 하우스로 */
+function pitRingLose(why: 'dead' | 'left') {
+  const r = pitRing; if (!r) return;
+  pitRing = null; r.stop?.();
+  world?.pitHype(false);
+  const X = XPIT[lang()];
+  toast((why === 'dead' ? X.loseDead : X.loseLeft) + (r.bet ? ` — ${X.loseBet.replace('{b}', cashText(r.bet, hereCity()))}` : ''), '', 4600);
+}
+/** 시합 중: 쓰러졌거나 링 층을 벗어나면 진 것 */
+setInterval(() => {
+  if (!pitRing) return;
+  const w = world;
+  if (w?.isDead) { pitRingLose('dead'); return; }
+  if (!w || !isPit(w.zone.interior?.inst?.id) || w.zone.interior?.inst?.floor !== 2) pitRingLose('left');
+}, 500);
+
 // ───────────────────────── 287차 장부회 인스턴스 의뢰: 경쟁 사무실 습격 · 도박장 인수 · 사채 사무실 털이 ─────────────────────────
 /** 지금 맡은 인스턴스 의뢰 (기한 안) */
 function miOrder(): BlOrder | null { const o = state.bl?.order; return o && (MI_KINDS as string[]).includes(o.kind) && Date.now() < o.until ? o : null; }
@@ -3250,7 +3408,7 @@ function miSync() {
   if (z) z.buildings.forEach((b, k) => {
     const ii = (b as { inst?: string }).inst;
     if (ii?.startsWith('mi:') && ii !== want) { delete (b as { inst?: string }).inst; delete (b as { pois?: unknown[] }).pois; }
-    if (o && z.id === o.zid && k === o.b && ii !== want) {
+    if (o && z.id === o.zid && k === o.b && ii !== want && ii !== PIT_ID && ii !== 'seoulGhost') { // 288차: 상설 인스턴스 건물은 덮어쓰지 않는다 (업데이트 전에 맡은 의뢰가 같은 건물을 골랐을 때)
       (b as { inst?: string }).inst = want;
       const kind = o.kind as MiKind, fi = o.mi?.f ?? 0, nm = (l: 'ko' | 'th' | 'en') => XMI[l].fronts[kind][fi % XMI[l].fronts[kind].length];
       (b as { pois?: unknown[] }).pois = [{ t: 'mibldg', n: nm('en'), nko: nm('ko'), nth: nm('th'), nen: nm('en') }];
@@ -3350,6 +3508,7 @@ function enterInterior(k: number, out: { i: number; j: number }, chaser: { monst
   if (!world || world.zone.interior || busy) return;
   const b = world.zone.buildings[k];
   if ((b as { inst?: string }).inst === 'seoulGhost') { void ghostEnter(k, out); return; } // 277차 명월빌딩
+  if ((b as { inst?: string }).inst === PIT_ID) { void pitEnter(k, out); return; } // 288차 얼음 밑 링
   if ((b as { inst?: string }).inst?.startsWith('mi:')) { void miEnter(k, out); return; } // 287차 장부회 인스턴스 의뢰
   const L0 = t();
   if (b.rent && rentPass !== b.rent) { void rentalDoor(k, out, chaser, work); return; } // 200차 임대 상가: 손님 수를 보고 들어간다
@@ -4055,7 +4214,7 @@ const restSeen = new Set<string>();
 /** 방의 나가는 매트: 거리의 그 건물 앞으로 (쫓던 대식자는 따라 나온다) */
 function leaveInterior(force = false) {
   if (!world?.zone.interior || !street) return;
-  { const I = world.zone.interior.inst, mk = miKindOf(I?.id); if (I && mk) { if (I.floor > 0 && !force) { void miFloor(I.floor - 1, 'down'); return; } } else { if (I && I.floor > 0 && !force) { void ghostFloor(I.floor - 1, 'down'); return; } if (I) ghostLeft(); } } // 277차: 2 · 3층의 '문'은 내려가는 계단 · 287차 장부회 인스턴스도
+  { const I = world.zone.interior.inst, mk = miKindOf(I?.id); if (I && mk) { if (I.floor > 0 && !force) { void miFloor(I.floor - 1, 'down'); return; } } else if (I && isPit(I.id)) { if (I.floor > 0 && !force) { void pitFloor(I.floor - 1, 'down'); return; } pitLeft(); } else { if (I && I.floor > 0 && !force) { void ghostFloor(I.floor - 1, 'down'); return; } if (I) ghostLeft(); } } // 277차: 2 · 3층의 '문'은 내려가는 계단 · 287차 장부회 인스턴스도
   if (!force && world.zone.interior.kind === 'rebirth' && boothHas()) { world.stayInside(); world.pawnSay(LB[lang()].pawnShout); toast(LB[lang()].pawnDoor); return; } // 123차: 맡긴 장비를 찾아야 나간다
   if (!force && world.zone.interior.kind === 'cloudisle' && state.heaven?.arr) { world.stayInside(); if (!busy && !dlg.isOpen) void hvYwClick(); return; } // 251차: 처음엔 황색날개의 '천국 구경 가기'로만 내려간다
   if (!force && world.zone.interior.kind === 'cloudisle') { void flyBack(); return; } // 46차: 구름 위 섬은 황색날개가 안고 내려간다
@@ -4927,6 +5086,7 @@ function clerkTalk(skipBoss = false, skipBl = false) {
   const info = world?.zone.interior;
   if (!info) return;
   if (info.kind === 'minst') { void miMgrTalk(); return; } // 287차 지하 도박장의 지배인
+  if (info.kind === 'pit') { void pitPromoter(); return; } // 288차 링의 주인 쩨홍
   if (info.kind === 'ghost') { void ghostNpcTalk(); return; } // 277차 명월빌딩 3층의 서윤
   if (!skipBl && blCollectHere()) { void blCollectTalk(); return; } // 231차 검은 장부회: 상납금 수금
   if (!skipBl && blAbroadShopHere()) { void blAbroadShopTalk(); return; } // 234차 해외 배송: 거래처 가게의 주인
