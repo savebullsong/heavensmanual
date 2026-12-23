@@ -41,6 +41,7 @@ import { X275 } from './i275.ts'; // 262차 비명 · 우리 · 거래 · 반지
 import { X276, type Seller, type SvKey, type ParrotKey, type Tx276 } from './i276.ts';
 import { X279W } from './i279w.ts';
 import { X280 } from './i280.ts';
+import { X281 } from './i281.ts';
 import { X277, GHOST_FLOORS, instEnterReset, floorClear, instDay, type InstSave } from './inst277.ts'; // 277차 명월빌딩
 import { ghostFloorZone, ghostMobs } from './ghostbldg.ts'; // 276차 가게 사람의 말투 · 잠결에 깸
 import { X233, type FaithKind } from './i233.ts'; // 233차 이름의 핏빛 · 봉사
@@ -1387,6 +1388,13 @@ async function boot() {
     where: () => { const w = world; if (!w) return null; const me = w.botMe(); return { zone: w.zone.id, city: w.zone.city ?? null, room: w.zone.interior?.kind ?? null, realm: realm(), i: me.i, j: me.j, x: me.x, y: me.y, moving: me.moving, fighting: me.fighting, W: w.zone.W, H: w.zone.H, hp: Math.round(me.hp), max: Math.round(me.max) }; },
     open: (i: number, j: number) => { const w = world; return !!w && i >= 0 && j >= 0 && i < w.zone.W && j < w.zone.H && walkable(w.zone, i, j); },
     catchUp: (on: boolean) => { WorldScene.botCatchUp = on; },
+  }, k281: { // 281차 시험용: 지옥호텔 손님
+    info: () => world?.hotelInfo() ?? null,
+    force: (n: number) => { if (world) world.hotelForce = n; },
+    dir: (a: string, b: string) => { WorldScene.bedDir = [a, b] as typeof WorldScene.bedDir; },
+    talk: () => talkToHotel(),
+    poke: (k: number) => world?.hotelPoke(k) ?? null,
+    go: () => { const w = world, h = w?.hotelInfo(); if (!w || !h?.beds.length) return false; const b = h.beds[0]; w.placeNear(Math.floor(b.x) - 2, Math.floor(b.y) + 1, state.hp ?? maxHp()); return true; },
   }, k280: { // 280차 시험용: 살펴보기 · 프로필
     prof: (p: Partial<typeof myProf>) => { setMyProf(p); applyPromo(); net.nudge(); }, card: () => peerCard(), inspect: (u: string) => { void openInspect(u); }, set: () => toggleSettings(), fight: () => { (world as unknown as { combatT: number }).combatT = 0; },
   }, k279: { // 279차 시험용: 무게
@@ -21678,6 +21686,14 @@ async function talkToHotel() {
   const price = restPrice(10, 1); // 140차: 지친 만큼 더
   busy = true;
   dlg.open({ name: L.hvName.hotel[0] });
+  if (world?.hotelFull()) { // 281차: 셋이 다 누웠다 — 객실 매진
+    const F = X281[lang()];
+    await dlg.say(pick(F.full));
+    if ((state.fatigue ?? 0) >= 0.05) await dlg.say(pick(F.fullTired));
+    await dlg.say(pick(F.fullHint));
+    await dlg.choose([F.fullOk]);
+    dlg.close(); busy = false; return;
+  }
   await dlg.say(L.hotelGreet[Math.floor(Math.random() * L.hotelGreet.length)]);
   if ((state.fatigue ?? 0) >= 0.05) await dlg.say(X140[lang()].hotelTired);
   const c = await dlg.choose([L.hotelStay.replace('{p}', String(price)), L.hotelNo]);

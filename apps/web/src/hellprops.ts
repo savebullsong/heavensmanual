@@ -484,22 +484,63 @@ export function hellDecor(kind: string, theme: Theme, v: number, o = 0): HPic {
     out = { canvas: p.c, ax: 0.5, ay: (by + 3) / 168, glow: [0, -14], glowTint: 0x8a2a4a };
   } else if (kind === 'mattress') {
     // 22차 지옥호텔: 바깥 공터에 깔아 둔 낡은 매트리스 (얼룩·찢어진 솔기·삐져나온 짚). 층마다 때가 다르다
-    const p = pen(64, 42);
+    // 281차: 두 칸 길이 (사람 하나가 누울 만큼) — o 0 = j 쪽 · 1 = i 쪽으로 길다. 머리맡엔 눌린 베개, 발치엔 가끔 해진 담요
+    const p = pen(120, 60);
+    const AX = 120, AY = 56;
+    const P = (di: number, dj: number, z = 0): [number, number] => [AX + (di - dj) * 64, AY + (di + dj) * 32 - z * 2];
+    const L0 = o === 1, len: [number, number] = [-0.42, 1.42], wid: [number, number] = [-0.38, 0.38];
+    const [i0, i1] = L0 ? len : wid, [j0, j1] = L0 ? wid : len;
+    /** 길이 u(0 머리 → 1 발) · 너비 w(-1 → 1)를 칸 좌표로 */
+    const U = (u: number, w: number): [number, number] => { const l = len[0] + (len[1] - len[0]) * u, x = w * wid[1]; return L0 ? [l, x] : [x, l]; };
     const base = theme === 'market' ? '#8a5a50' : theme === 'swamp' ? '#6e7458' : '#8a8274';
+    const top2 = theme === 'market' ? '#9a6a5e' : theme === 'swamp' ? '#7e8466' : '#9a9282';
     const side = theme === 'market' ? '#5a3430' : theme === 'swamp' ? '#465038' : '#5e584c';
-    const cx = 64, cy = 52, hw = 50, hh = 25, th = 7;
-    p.E(cx, cy + 6, hw + 4, hh * 0.5 + 6, '#120c0a');
-    p.poly([[cx - hw, cy], [cx, cy + hh], [cx, cy + hh + th], [cx - hw, cy + th]], side);
-    p.poly([[cx, cy + hh], [cx + hw, cy], [cx + hw, cy + th], [cx, cy + hh + th]], side);
-    p.poly([[cx, cy - hh], [cx + hw, cy], [cx, cy + hh], [cx - hw, cy]], base);
+    const side2 = theme === 'market' ? '#4a2a26' : theme === 'swamp' ? '#3a4230' : '#4e4840';
+    const stain = theme === 'market' ? '#5a1a14' : theme === 'swamp' ? '#3e4a2a' : '#4a4036';
+    const TH = 5;
+    // 그림자 (땅에 번진 때)
+    p.poly([P(i0 - 0.06, j0 - 0.02), P(i1 + 0.08, j0 - 0.02), P(i1 + 0.08, j1 + 0.08), P(i0 - 0.06, j1 + 0.08)], '#120c0a');
+    // 옆면 둘 (보는 쪽: +i · +j)
+    p.poly([P(i1, j0, 0), P(i1, j1, 0), P(i1, j1, TH), P(i1, j0, TH)], side);
+    p.poly([P(i0, j1, 0), P(i1, j1, 0), P(i1, j1, TH), P(i0, j1, TH)], side2);
+    // 윗면 · 테두리 솔기
+    p.poly([P(i0, j0, TH), P(i1, j0, TH), P(i1, j1, TH), P(i0, j1, TH)], base);
+    p.poly([P(i0 + 0.05, j0 + 0.05, TH), P(i1 - 0.05, j0 + 0.05, TH), P(i1 - 0.05, j1 - 0.05, TH), P(i0 + 0.05, j1 - 0.05, TH)], top2);
+    p.poly([P(i0 + 0.09, j0 + 0.09, TH), P(i1 - 0.09, j0 + 0.09, TH), P(i1 - 0.09, j1 - 0.09, TH), P(i0 + 0.09, j1 - 0.09, TH)], base);
+    // 옆면 위아래 솔기 선
+    { const [x0, y0] = P(i1, j0, TH - 1), [x1, y1] = P(i1, j1, TH - 1); p.L(x0, y0, x1, y1, 1, side2); const [x2, y2] = P(i0, j1, TH - 1); p.L(x2, y2, x1, y1, 1, side); }
     // 누빈 자국 (격자 단추)
-    for (let a = -2; a <= 2; a++) for (let b = -1; b <= 1; b++) { const x = cx + a * 16 - b * 16, y = cy + a * 5 + b * 8; p.R(x - 1, y, 2, 1, side); }
-    // 얼룩
-    for (let k = 0; k < 3; k++) p.E(cx - 26 + r(k + 1) * 52, cy - 8 + r(k + 5) * 16, 6 + r(k + 9) * 8, 3 + r(k + 12) * 4, theme === 'market' ? '#5a1a14' : theme === 'swamp' ? '#3e4a2a' : '#4a4036');
+    for (let a = 1; a < 7; a++) for (let b2 = -1; b2 <= 1; b2 += 2) { const [di, dj] = U(a / 7, b2 * 0.45); const [x, y] = P(di, dj, TH); p.R(x - 1.5, y - 0.5, 3, 1.5, side); p.R(x - 0.5, y - 1, 1, 1, side2); }
+    // 얼룩 (누운 몸 자리에 번진 땀 · 물 · 오래된 피)
+    for (let k = 0; k < 4; k++) { const [di, dj] = U(0.2 + r(k + 1) * 0.65, (r(k + 5) - 0.5) * 1.3); const [x, y] = P(di, dj, TH); p.E(x, y, 7 + r(k + 9) * 10, 3 + r(k + 12) * 4, stain); if (r(k + 40) < 0.5) p.E(x + 2, y - 1, 3 + r(k + 44) * 4, 1.5, base); }
+    // 머리맡 베개 (가운데가 눌렸다)
+    { const pa = 0.03, pb = 0.2, w0 = -0.72, w1 = 0.72, PZ = TH + 3.2;
+      const c0 = U(pa, w0), c1 = U(pa, w1), c2 = U(pb, w1), c3 = U(pb, w0);
+      const pill = theme === 'swamp' ? '#a4a48a' : '#b0a28a', pill2 = theme === 'swamp' ? '#86866e' : '#8e826c';
+      p.poly([P(c3[0], c3[1], TH), P(c2[0], c2[1], TH), P(c2[0], c2[1], PZ), P(c3[0], c3[1], PZ)], pill2);
+      p.poly([P(c1[0], c1[1], TH), P(c2[0], c2[1], TH), P(c2[0], c2[1], PZ), P(c1[0], c1[1], PZ)], pill2);
+      p.poly([P(c0[0], c0[1], PZ), P(c1[0], c1[1], PZ), P(c2[0], c2[1], PZ), P(c3[0], c3[1], PZ)], pill);
+      const m = U((pa + pb) / 2, 0); const [mx, my] = P(m[0], m[1], PZ); p.E(mx, my, 9, 3, pill2); p.E(mx - 3, my + 2, 4, 1.5, stain); }
+    // 발치의 해진 담요 (셋에 둘꼴)
+    if (r(20) < 0.66) {
+      const blk = [theme === 'market' ? '#5a2026' : '#3a3e52', theme === 'swamp' ? '#4a3a24' : '#6a2a1a', '#3a4a3a'][Math.floor(r(21) * 3)];
+      const ua = 0.66 + r(22) * 0.08, ub = 0.97;
+      const pts: [number, number][] = [];
+      for (let k = 0; k <= 8; k++) { const w = -1.08 + (2.16 * k) / 8; const q = U(ua + Math.sin(k * 1.7 + r(23) * 6) * 0.015, w); pts.push(P(q[0], q[1], TH + 1.2 + (k % 2) * 0.8)); }
+      for (let k = 8; k >= 0; k--) { const w = -1.08 + (2.16 * k) / 8; const q = U(ub, w); pts.push(P(q[0], q[1], TH + 0.6)); }
+      p.poly(pts, blk);
+      // 접힌 주름 · 바깥으로 늘어진 자락
+      for (let k = 1; k < 4; k++) { const q = U(ua + 0.02 + k * 0.07, -0.9), q2 = U(ua + 0.02 + k * 0.07, 0.9); const [x0, y0] = P(q[0], q[1], TH + 1.4), [x1, y1] = P(q2[0], q2[1], TH + 1.4); p.L(x0, y0, x1, y1, 1, '#1a1210'); }
+      const h0 = U(ua + 0.05, 1.08), h1 = U(ub - 0.02, 1.08); const [hx0, hy0] = P(h0[0], h0[1], TH), [hx1, hy1] = P(h1[0], h1[1], TH);
+      p.poly([[hx0, hy0], [hx1, hy1], [hx1 + 1, hy1 + 9], [hx0 + 2, hy0 + 7]], blk);
+      for (let k = 0; k < 5; k++) { const x = hx0 + ((hx1 - hx0) * k) / 4, y = hy0 + ((hy1 - hy0) * k) / 4; p.R(x, y + 7, 1, 2 + r(k + 30) * 3, blk); } // 올이 풀린 끝
+    }
     // 찢어진 솔기에서 삐져나온 짚
-    for (let k = 0; k < 5; k++) { const x = cx + 20 + r(k + 20) * 20, y = cy + 4 + r(k + 25) * 8; p.L(x, y, x + 3 + r(k + 30) * 5, y - 2 - r(k + 35) * 4, 1, '#c8a85a'); }
+    for (let k = 0; k < 6; k++) { const q = U(0.35 + r(k + 50) * 0.5, 1); const [x, y] = P(q[0] + (L0 ? 0 : 0.0), q[1], 2 + r(k + 55) * 3); p.L(x, y, x + 3 + r(k + 60) * 5, y + 1 - r(k + 65) * 5, 1, k % 2 ? '#c8a85a' : '#a8884a'); }
+    // 바닥에 떨어진 지푸라기 · 병뚜껑
+    for (let k = 0; k < 4; k++) { const [x, y] = P(i1 + 0.1 + r(k + 70) * 0.12, j0 + r(k + 74) * (j1 - j0), 0); p.R(x, y, 3, 1, '#a8884a'); }
     p.finish([18, 12, 10]);
-    out = { canvas: p.c, ax: 0.5, ay: 52 / 84, flat: true };
+    out = { canvas: p.c, ax: AX / 240, ay: AY / 120, flat: true };
   } else if (kind === 'junk') {
     // 시장 쓰레기 더미: 부서진 궤짝·자루·깨진 항아리·누더기·뼈다귀, 파리 (깊은 층일수록 더 썩었다)
     const p = pen(40, 34);

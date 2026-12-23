@@ -66,6 +66,7 @@ import { X231 } from './i231.ts'; // 231차
 import { XBL, BL_ROLES, BL_HIT_HP, BL_CRIM_ROLES } from './ledger231.ts';
 import { X275 } from './i275.ts'; // 275차: 쌍둥이가 부르는 말(언어별)
 import { X276 } from './i276.ts'; // 276차: 잠결에 다쳐 깼다
+import { X281 } from './i281.ts';
 import { GHOSTS, X277 } from './inst277.ts'; // 277차 명월빌딩의 원혼 // 231차 검은 장부회
 import { XBL2, BL_AB_RIVALS, BL_AB_HELPERS } from './ledger232.ts'; // 232차 해외 배송
 import { X234, type JusCity } from './i234.ts'; // 234차 도시의 정의 · 장부회 식구
@@ -826,6 +827,8 @@ interface Walker {
   hguard?: boolean; landT?: number; waitCs?: number;
   /** 273차 지옥 마을의 중립 영혼 · 장사꾼: 맞으면 일어나 맞서고, 놓치면 이 자리 · 자세로 돌아간다 */
   hn?: { at: [number, number]; still?: Walker['still']; dir: Dir; speed: number; wait: number; pray?: boolean; out?: boolean };
+  /** 281차 지옥호텔 매트리스 손님 (몇 번째 매트리스) */
+  hbed?: number;
   /** 275차: 내가 마지막으로 친 때 · 거울이 쓰러진 것을 본 적 (함께 보는 행인의 악업) */
   myHitAt?: number; mirDown?: boolean;
   /** 277차 인스턴스의 원혼 (층 장부의 이름) */
@@ -2404,6 +2407,7 @@ export class WorldScene {
         let vv = Math.floor(((p.i * 73856093) ^ (p.j * 19349663)) >>> 0) % (p.kind === 'wall' ? 3 : p.kind === 'crag' ? 8 : p.kind === 'htree' || p.kind === 'rock' || p.kind === 'crack' ? 24 : p.kind === 'fence' ? 6 : 12);
         // 60차 후속: 3층 성벽 해골 장대는 칸마다 따로 (벽 그림이 셋뿐이라 하나에 붙으면 벽 셋에 하나꼴로 해골이 늘어서던 것) — 열에 하나 남짓만
         if (p.kind === 'wall' && theme === 'market' && Math.floor(((p.i * 83492791) ^ (p.j * 2654435761)) >>> 0) % 100 < 12) vv += 3;
+        if (p.kind === 'mattress' && p.o === 9) continue; // 281차: 두 칸 매트리스의 꼬리 칸 (그림은 머리 칸이 그린다)
         const hp = hellDecor(p.kind === 'fence' ? 'wallfence' : p.kind, theme, vv, p.o ?? 0);
         let tx = texOf.get(hp.canvas);
         if (!tx) { tx = Texture.from(hp.canvas); tx.source.scaleMode = fine; texOf.set(hp.canvas, tx); }
@@ -10902,6 +10906,7 @@ export class WorldScene {
       const ep = this.nearestWalkable(v.i - 3, v.j + 2);
       if (ep && Math.random() < 0.7) { const eat = this.makeWalker(randomSoulLook(), ep[0], ep[1], 'soul'); eat.still = 'sit'; eat.dir = 'se'; eat.wait = 1e9; eat.speed = 0; eat.maxHp = eat.hp = vHp; eat.mut = 'aethEat'; eat.title = t().ethEater; eat.ethEat = true; this.walkers.push(eat); }
     }
+    this.setupHotel(); // 281차 지옥호텔 손님
     this.ffCheckT = 0.5; // 60차: 반딧불이가 이 층에 와 있을 때면 마을에 띄운다
     this.petDue = this.hooks.petNow() || this.hooks.marionNow?.() || this.hooks.mercNow?.() ? 0.8 : -1; // 60차: 길들인 짐승은 따라온다 · 139차: 마리오네트도
     this.setupChimney(); // 34차: 4층 칼드렉의 대장간 굴뚝 불꽃
@@ -17135,6 +17140,7 @@ export class WorldScene {
     if (run && this.raidQ > 0) { this.raidQT -= dt; while (this.raidQ > 0 && this.raidQT <= 0) { this.raidQT += 0.08; this.raidQ--; this.raidSpawnOne(this.raidQK++); } }
     if (run && this.raidCloseT >= 0) { this.raidCloseT += dt; this.checkRaidClose(); }
     this.npcPickups(dt);
+    this.hotelTick(dt); // 281차
     this.raidT -= dt;
     if (this.raidT > 0) return;
     this.raidT = 1;
@@ -18856,6 +18862,150 @@ export class WorldScene {
       if (walkable(this.zone, a, b) && ok.includes(tileAt(this.zone, a, b))) return [a, b];
     }
     return null;
+  }
+  // ───── 281차 지옥호텔: 매트리스 셋에 1~3명이 와서 눕고, 자다가, 일어나 떠난다 · 셋이 다 누우면 객실 매진 ─────
+  //  어느 기기에서나 같게: 2분 반마다 몇 명이 누울지(1~3)를 층 · 시각으로 정한다. 누울 매트리스 차례는 15분마다 바뀐다.
+  //  바뀌는 때엔 떠날 이는 그 차례 안의 정한 때에 일어나 들판 쪽으로 걸어가 사라지고, 올 이는 들판 쪽에서 걸어와 눕는다
+  static readonly BED_SLOT = 150_000;
+  /** 누운 몸이 매트리스 길이를 따라 눕는 방향 (o 0 = j 쪽 · 1 = i 쪽으로 긴 매트리스) */
+  static bedDir: [Dir, Dir] = ['sw', 'se'];
+  private beds: { k: number; x: number; y: number; o: number; w: Walker | null; ph: 'none' | 'in' | 'down' | 'sleep' | 'up'; t: number; tries: number; wokeT: number }[] = [];
+  private bedLeavers: Walker[] = [];
+  private bedExit: [number, number] | null = null;
+  private bedCheckT = 0;
+  /** 개발용: 누울 사람 수를 정해 둔다 (-1 = 시계대로) */
+  hotelForce = -1;
+  private bedHash(...xs: number[]) {
+    let h = 2166136261 >>> 0;
+    for (const c of this.zone.id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+    for (const x of xs) { h = Math.imul(h ^ (x | 0), 2246822519) >>> 0; h = (h ^ (h >>> 13)) >>> 0; h = Math.imul(h, 3266489917) >>> 0; h = (h ^ (h >>> 16)) >>> 0; }
+    return h / 4294967296;
+  }
+  /** 그 차례에 누워 있을 매트리스들 */
+  private bedOcc(slot: number): Set<number> {
+    const n = this.beds.length; if (!n) return new Set();
+    const u = this.bedHash(1, slot);
+    let c = this.hotelForce >= 0 ? this.hotelForce : u < 0.4 ? 1 : u < 0.8 ? 2 : 3;
+    c = Math.min(c, n);
+    const ep = Math.floor(slot / 6), order = this.beds.map((b) => b.k).sort((a, b) => this.bedHash(2, ep, a) - this.bedHash(2, ep, b));
+    return new Set(order.slice(0, c));
+  }
+  /** 지금 그 매트리스에 누군가 누워 있어야 하나 (오는 중 · 떠나는 중의 때까지 셈한다) */
+  private bedWant(k: number, now: number) {
+    const S = Math.floor(now / WorldScene.BED_SLOT), st = S * WorldScene.BED_SLOT;
+    const a = this.bedOcc(S).has(k), b = this.bedOcc(S - 1).has(k);
+    if (a && !b) return now >= st + (4 + this.bedHash(3, S, k) * 34) * 1000; // 들판 쪽에서 걸어오는 때 (차례가 바뀌고 4~38초)
+    if (!a && b) return now < st + (2 + this.bedHash(4, S, k) * 30) * 1000; // 일어나는 때 (2~32초)
+    return a;
+  }
+  /** 객실 매진 — 셋(매트리스가 둘뿐인 층은 둘)이 다 찼다 (어느 기기에서나 같은 판단) */
+  hotelFull(): boolean {
+    if (!this.beds.length || this.zone.interior) return false;
+    const now = Date.now(), S = Math.floor(now / WorldScene.BED_SLOT), cap = Math.min(3, this.beds.length), occ = this.bedOcc(S);
+    return occ.size >= cap || this.beds.filter((b) => this.bedWant(b.k, now)).length >= cap;
+  }
+  /** 개발용 · 봇: 매트리스와 손님 */
+  hotelInfo() {
+    return { full: this.hotelFull(), exit: this.bedExit, beds: this.beds.map((b) => ({ k: b.k, x: b.x, y: b.y, o: b.o, ph: b.ph, want: this.bedWant(b.k, Date.now()), lie: b.w?.still === 'lie', at: b.w ? [b.w.x, b.w.y] : null })), leavers: this.bedLeavers.length };
+  }
+  /** 봇: 그 매트리스의 손님에게 말을 건다 (이름표 돌려줌) */
+  hotelPoke(k: number): string | null { const w = this.beds[k]?.w; if (!w || w.down > 0) return null; this.pending = { kind: 'talk', w }; this.finishPending(); return this.npcName(w) ?? null; }
+  private setupHotel() {
+    this.beds = []; this.bedLeavers = []; this.bedExit = null;
+    const h = this.zone.hell; if (!h) return;
+    const ms = this.zone.props.filter((q) => q.kind === 'mattress' && q.o !== 9).sort((a, b) => a.i - b.i || a.j - b.j);
+    ms.forEach((q, k) => this.beds.push({ k, x: q.i + (q.o === 1 ? 1.5 : 0.5), y: q.j + (q.o === 1 ? 0.5 : 1.5), o: q.o ?? 0, w: null, ph: 'none', t: 0, tries: 0, wokeT: 0 })); // 누운 몸은 발이 선 자리에서 머리 쪽(베개)으로 눕는다 — 발치 쪽에 세운다
+    if (!this.beds.length) return;
+    // 손님이 오가는 들판 쪽 자리: 마을 가운데에서 매트리스 쪽으로 마을 밖까지
+    const cx = this.beds.reduce((a, b) => a + b.x, 0) / this.beds.length, cy = this.beds.reduce((a, b) => a + b.y, 0) / this.beds.length;
+    const vs = h.villages ?? [h.rest], v = vs.reduce((a, b) => (Math.hypot(b.i - cx, b.j - cy) < Math.hypot(a.i - cx, a.j - cy) ? b : a));
+    let dx = cx - v.i, dy = cy - v.j; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+    for (const rr of [v.r + 2, v.r + 1, v.r + 3, v.r, v.r + 4]) { const sp = this.nearestWalkable(Math.round(v.i + dx * rr), Math.round(v.j + dy * rr)); if (sp && findPath(this.zone, sp[0], sp[1], Math.floor(cx), Math.floor(cy))) { this.bedExit = sp; break; } }
+    // 들어온 때 이미 누워 있을 사람은 누운 채로
+    const now = Date.now();
+    for (const b of this.beds) if (this.bedWant(b.k, now)) this.bedSpawn(b, true);
+    this.bedCheckT = 0.3;
+  }
+  private bedLook(b: { k: number }) { return randomSoulLook(false, seededRnd(this.zone.id, 'bed', b.k, Math.floor(Date.now() / WorldScene.BED_SLOT))); }
+  private bedSpawn(b: WorldScene['beds'][number], lying: boolean) {
+    const at: [number, number] = lying ? [Math.floor(b.x), Math.floor(b.y)] : (this.bedExit ?? [Math.floor(b.x), Math.floor(b.y)]);
+    const w = this.makeWalker(this.bedLook(b), at[0], at[1], 'soul');
+    const vHp = Math.round(900 + (this.zone.hell?.floor ?? 1) * 250);
+    w.maxHp = w.hp = vHp; w.hbed = b.k; w.title = X281[lang()].guest; w.home = [at[0], at[1]];
+    w.wait = 1e9; w.speed = 0;
+    if (lying) { w.x = b.x; w.y = b.y; w.dir = WorldScene.bedDir[b.o === 1 ? 1 : 0]; w.still = 'lie'; b.ph = 'sleep'; }
+    else { w.speed = 0.9; w.path = findPath(this.zone, at[0], at[1], Math.floor(b.x), Math.floor(b.y)) ?? []; b.ph = 'in'; b.tries = 0; w.sprite.alpha = 0; }
+    b.w = w; b.t = 0; b.wokeT = 0;
+    this.walkers.push(w);
+  }
+  private bedMgr(): Walker | null { return this.walkers.find((x) => x.vend === 'hotel') ?? null; }
+  private bedSay(w: Walker | null, list: string[], p: number) { if (w && !w.bubble && Math.random() < p && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 16) this.bubble(w, list[Math.floor(Math.random() * list.length)]); }
+  private hotelTick(dt: number) {
+    if (!this.beds.length || this.zone.interior) return;
+    const X = X281[lang()], now = Date.now();
+    // 떠나는 손님: 들판 쪽에 닿으면 흐려지며 사라진다
+    for (const w of this.bedLeavers.slice()) {
+      if (w.sprite.destroyed) { this.bedLeavers.splice(this.bedLeavers.indexOf(w), 1); continue; }
+      if (w.vflee || w.down > 0) continue;
+      const ex = this.bedExit, far = !ex || Math.hypot(w.x - ex[0] - 0.5, w.y - ex[1] - 0.5) < 1.2;
+      if (!w.path.length && !far && ex) { w.path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), ex[0], ex[1]) ?? []; if (!w.path.length) w.sprite.alpha = Math.max(0, w.sprite.alpha - dt * 1.2); }
+      if (far || w.sprite.alpha < 1) { w.sprite.alpha = Math.max(0, w.sprite.alpha - dt * 1.1); if (w.sprite.alpha <= 0) { this.bedLeavers.splice(this.bedLeavers.indexOf(w), 1); this.removeWalker(w); } }
+    }
+    if ((this.bedCheckT -= dt) <= 0) {
+      this.bedCheckT = 0.5;
+      for (const b of this.beds) {
+        const want = this.bedWant(b.k, now);
+        if (want && !b.w) this.bedSpawn(b, false);
+        else if (!want && b.w && (b.ph === 'sleep' || b.ph === 'down' || b.ph === 'in')) {
+          const w = b.w;
+          if (b.ph === 'in') { this.bedLeave(b); continue; } // 오다가 돌아선다 (차례가 짧았다)
+          if (w.vflee || w.vback || w.down > 0) continue;
+          b.ph = 'up'; b.t = 0; w.act = null; w.still = undefined; w.riseT = 0.4; w.lie = undefined; w.nodRot = undefined;
+        }
+      }
+    }
+    for (const b of this.beds) {
+      const w = b.w; if (!w) continue;
+      if (w.sprite.destroyed) { b.w = null; b.ph = 'none'; continue; }
+      if (w.vflee || w.vback) continue; // 습격 — 달아났다 돌아오는 건 마을 사람들과 같이
+      if (w.down > 0) continue;
+      b.t += dt;
+      if (b.ph === 'in') {
+        if (w.sprite.alpha < 1) w.sprite.alpha = Math.min(1, w.sprite.alpha + dt * 1.5);
+        const d = Math.hypot(b.x - w.x, b.y - w.y);
+        if (w.path.length) continue;
+        if (d > 0.08) {
+          if (d > 1.6 && b.tries < 3) { b.tries++; w.path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), Math.floor(b.x), Math.floor(b.y)) ?? []; if (w.path.length) continue; }
+          const st = Math.min(d, 0.9 * dt); w.x += ((b.x - w.x) / d) * st; w.y += ((b.y - w.y) / d) * st; w.dir = dirFromTile(b.x - w.x, b.y - w.y, w.dir); w.anim += dt * 9; w.closeT = 0.1;
+          continue;
+        }
+        w.x = b.x; w.y = b.y; w.speed = 0; w.path = []; w.dir = WorldScene.bedDir[b.o === 1 ? 1 : 0];
+        b.ph = 'down'; b.t = 0; w.act = { anim: 'fall', t: 0 };
+        this.bedSay(w, X.arrive, 0.45);
+        if (Math.random() < 0.5) this.bedSay(this.bedMgr(), X.mgrIn, 0.6);
+      } else if (b.ph === 'down') {
+        if (w.act?.anim === 'fall') w.act.t -= dt * 0.6; // 천천히 눕는다 (쓰러지는 장면을 느리게)
+        if (b.t > 1.5) { w.act = null; w.still = 'lie'; b.ph = 'sleep'; b.t = 0; }
+      } else if (b.ph === 'sleep') {
+        if (w.still !== 'lie' && !w.act && !w.path.length) { // 맞거나 떠밀려 깼다 — 투덜대다 다시 눕는다
+          if (b.wokeT === 0) { b.wokeT = this.time; this.bedSay(w, X.woke, 0.8); }
+          if (this.time - b.wokeT > 5 && !(w.flee > 0) && !w.target) { b.wokeT = 0; w.speed = 0.9; b.ph = 'in'; b.tries = 0; } // 다친 채로도 (지쳐서 왔다) — 쫓기거나 싸우는 동안만 기다린다
+          continue;
+        }
+        if (w.still === 'lie' && (w.dozeZT = (w.dozeZT ?? 1.5) - dt) <= 0) { w.dozeZT = 1.8 + Math.random() * 1.4; if (Math.hypot(this.player.x - w.x, this.player.y - w.y) < 14) this.float(w, 'Zz', '#cfc8ff'); }
+      } else if (b.ph === 'up') {
+        if (w.riseT !== undefined && w.riseT > 0) w.riseT += dt * 0.6; // 천천히 일어난다
+        if (b.t > 1.1) { w.riseT = 0; this.bedSay(w, X.rise, 0.5); this.bedLeave(b); this.bedSay(this.bedMgr(), X.mgrNext, 0.5); }
+      }
+    }
+  }
+  private bedLeave(b: WorldScene['beds'][number]) {
+    const w = b.w; b.w = null; b.ph = 'none'; b.t = 0;
+    if (!w || w.sprite.destroyed) return;
+    w.hbed = undefined; w.still = undefined; w.act = null; w.speed = 0.85; w.wait = 1e9;
+    const ex = this.bedExit;
+    w.path = ex ? findPath(this.zone, Math.floor(w.x), Math.floor(w.y), ex[0], ex[1]) ?? [] : [];
+    this.bedLeavers.push(w);
   }
   private ownerName(id: string) { const r = this.walkers.find((x) => x.rid === id); return r?.rinfo?.nick || r?.rinfo?.name || ''; }
   private placePiles(list: PileSpec[], life: number) {
@@ -21425,7 +21575,7 @@ export class WorldScene {
     if (w.kind === 'soul' || w.kind === 'fighter') {
       if (!w.still) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir);
       const f = this.zone.hell?.floor ?? 0;
-      const lines = w.kind === 'fighter' ? L.fighterLines : w.monk ? L.monkLines : w.cards ? L.cardLines : this.zone.interior?.kind === 'rebirth' ? L.lobbySoulLines : w.worship ? L.svcSoulLines : w.pray ? L.idolPrayLines : f === 2 ? L.soulHungryLines : f === 3 && !w.still ? L.soulHaggleLines : w.still === 'lie' ? L.soulLieLines : L.soulLines;
+      const lines = w.hbed !== undefined && w.still === 'lie' ? X281[lang()].sleepTalk : w.kind === 'fighter' ? L.fighterLines : w.monk ? L.monkLines : w.cards ? L.cardLines : this.zone.interior?.kind === 'rebirth' ? L.lobbySoulLines : w.worship ? L.svcSoulLines : w.pray ? L.idolPrayLines : f === 2 ? L.soulHungryLines : f === 3 && !w.still ? L.soulHaggleLines : w.still === 'lie' ? L.soulLieLines : L.soulLines;
       this.hooks.say(this.npcName(w), pd.kind === 'look' ? this.npcSub(w) : lines[Math.floor(Math.random() * lines.length)]);
       return;
     }
@@ -24111,8 +24261,9 @@ export class WorldScene {
     // 104차: 읽을 틈이 있게 — 0.9초 → 1.7초 · 천천히 떠오르고 끝에서만 사라진다 · 글자 조금 크게 (222차: 작은 글씨도 — 약점 이름)
     const tx = this.crisp(new Text({ text, style: { fontFamily: 'system-ui, sans-serif', fontSize: size, fontWeight: '800', fill: color, stroke: { color: '#140e0a', width: size < 12 ? 2.5 : 3 } } }));
     tx.anchor.set(0.5, 1);
-    const [sx, sy] = iso(w.x, w.y);
-    const low = w.still === 'doze' ? 20 : w.still === 'lotus' ? 14 : 0; // 155차: 쭈그려 졸 때 z z가 머리 바로 위에서 오른다
+    const hb = w.hbed !== undefined && w.still === 'lie' ? this.beds[w.hbed] : null; // 281차: 매트리스에 누운 손님은 베개 쪽 머리 위에서
+    const [sx, sy] = hb ? iso(w.x - (hb.o === 1 ? 0.95 : 0), w.y - (hb.o === 1 ? 0 : 0.95)) : iso(w.x, w.y);
+    const low = hb ? 30 : w.still === 'doze' ? 20 : w.still === 'lotus' ? 14 : 0; // 155차: 쭈그려 졸 때 z z가 머리 바로 위에서 오른다
     // 238차: 한 대에 효과가 겹치면(치명타 · 막음 · 약점 …) 글자가 겹쳐 읽히지 않던 것 — 같은 사람 머리 위의 글자는 한 줄로 세워 위로 쌓는다
     //   새 글자가 머리 바로 위에 서고, 먼저 뜬 글자는 한 줄씩 밀려 올라간다 (같은 세로줄에)
     const y0 = Math.round(sy - (44 - low) * bk(w)), lh = size + 3;

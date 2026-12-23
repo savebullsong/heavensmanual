@@ -1459,15 +1459,21 @@ export function hellZone(floor: number, site?: number): Zone {
     }
   }
   // 지옥호텔: 매트리스 셋이 한 줄 (사이를 한 칸씩 띄워 밟고 지나갈 수 있다)
-  // 좁으면 두 장, 그래도 안 되면 세로로
-  let hotel: { at: [number, number]; cells: [number, number][] } | null = null;
-  for (const cells of (NOV ? [] : [[[0, 0], [2, 0], [4, 0]], [[0, 0], [0, 2], [0, 4]], [[0, 0], [2, 0]], [[0, 0], [0, 2]]]) as [number, number][][]) {
-    const at = freeSpot(3, VR - 1, (i, j) => cells.every(([a, b]) => inV(i + a, j + b, 1) && !taken(i + a, j + b)) && !taken(i - 1, j + 1));
-    if (at) { hotel = { at, cells }; break; }
+  // 281차: 매트리스 한 장이 두 칸 길이 (사람이 누울 만큼) — o 0 = j 쪽으로 길게 · 1 = i 쪽으로 길게. 꼬리 칸엔 그리지 않는 표시(o 9)를 둬 다른 것이 붙지 않게
+  // 좁으면 두 장, 그래도 안 되면 방향을 바꿔서
+  let hotel: { at: [number, number]; cells: [number, number][]; o: 0 | 1 } | null = null;
+  for (const [o, cells] of (NOV ? [] : [[0, [[0, 0], [2, 0], [4, 0]]], [1, [[0, 0], [0, 2], [0, 4]]], [0, [[0, 0], [2, 0]]], [1, [[0, 0], [0, 2]]]]) as [0 | 1, [number, number][]][]) {
+    const tail = (a: number, b: number): [number, number] => (o === 0 ? [a, b + 1] : [a + 1, b]);
+    const at = freeSpot(3, VR - 1, (i, j) => cells.every(([a, b]) => { const [ta, tb] = tail(i + a, j + b); return inV(i + a, j + b, 1) && !taken(i + a, j + b) && inV(ta, tb, 1) && !taken(ta, tb); }) && !taken(i - 1, j + 1));
+    if (at) { hotel = { at, cells, o }; break; }
   }
   if (hotel) {
-    for (const [a, b] of hotel.cells) props.push({ i: hotel.at[0] + a, j: hotel.at[1] + b, kind: 'mattress' });
-    vendors.push({ i: hotel.at[0] - 1, j: hotel.at[1] + 1, kind: 'hotel' });
+    const { at, o } = hotel;
+    for (const [a, b] of hotel.cells) {
+      props.push({ i: at[0] + a, j: at[1] + b, kind: 'mattress', o });
+      props.push({ i: at[0] + a + (o === 1 ? 1 : 0), j: at[1] + b + (o === 0 ? 1 : 0), kind: 'mattress', o: 9 });
+    }
+    vendors.push({ i: at[0] - 1, j: at[1] + 1, kind: 'hotel' });
   }
   // 46차: 서큐버스는 좌판 없이 작은 천막 앞에 선다 (천막은 한 칸 뒤 대각)
   const sucAt = NOV ? null : freeSpot(3, VR - 3, (i, j) => inV(i - 1, j - 1, 1) && !taken(i - 1, j - 1) && !taken(i - 1, j) && !taken(i, j - 1) && !hidden(i - 1, j - 1)) ?? freeSpot(3, VR - 3); // 71차: 천막까지 가려지지 않는 자리
@@ -2142,6 +2148,8 @@ function flipNS(z: Zone): Zone {
   const pr = ([i, j]: [number, number]): [number, number] => [i, fj(j)];
   const buildings = z.buildings.map((b) => ({ ...b, j0: H - b.j0 - b.d })).filter((b) => b.cat !== 'upgate'); // 사다리는 아래에서 새 자리에
   let props = z.props.map((q) => ({ ...q, j: fj(q.j) }));
+  // 281차: 두 칸 매트리스(j 쪽으로 긴 것)는 뒤집으면 꼬리가 머리 위로 간다 — 머리와 꼬리의 자리를 맞바꿔 늘 머리 → +j 꼬리로
+  for (const hd of props) if (hd.kind === 'mattress' && hd.o === 0) { const tl = props.find((q) => q.kind === 'mattress' && q.o === 9 && q.i === hd.i && q.j === hd.j - 1); if (tl) { tl.j = hd.j; hd.j -= 1; } }
   const tiles = flipArr(z.tiles);
   const region = flipArr(h.region), hazard = flipArr(h.hazard), dark = flipArr(h.dark);
   const up0 = pt(h.up), down = pt(h.down); // up0: 예전 문턱 (층계 대기소 바로 앞) — 이제 둑길 들머리 앞
