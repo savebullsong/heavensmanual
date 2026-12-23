@@ -11924,7 +11924,7 @@ export class WorldScene {
   }
   blBuildingName(k: number) { const b = this.zone.buildings[k]; return b ? this.nameOf(b) : ''; }
   /** 이 구역에 지령의 표적(hit) · 연락책(courier)을 세운다 (없으면 거둔다) */
-  blSetOrder(o: { kind: 'mark' | 'contact'; r: number; i: number; j: number; tier?: number } | null) {
+  blSetOrder(o: { kind: 'mark' | 'contact'; r: number; i: number; j: number; tier?: number; tag?: string } | null) {
     for (const w of [...this.blWs]) if ((w.bl === 'mark' || w.bl === 'contact' || (w.bl === 'bg' && !w.target)) && !w.blSpared) { this.blWs.splice(this.blWs.indexOf(w), 1); if (this.walkers.includes(w)) this.removeWalker(w); }
     if (!o || this.zone.interior || this.realm !== 'real') return;
     const X = XBL[lang()];
@@ -11939,7 +11939,7 @@ export class WorldScene {
       w = this.makeWalker({ ...base, cols: { ...base.cols, 3: suit, 12: ['#2a3a6a', '#6a2a2a', '#c9a23e', '#2a2a2a', '#4a6a3a', '#7a1a1a'][o.r % 6] } }, spot[0], spot[1], 'passer', wp);
       this.prioDress = false;
       w.maxHp = w.hp = BL_HIT_HP[tier] ?? 680; w.brave = tier !== 0; w.speed = tier === 2 ? 1 : 0.85; if (tier === 2) w.size = 1.06;
-      w.title = `${X.markTag} · ${X.roles[o.r % BL_ROLES]}`;
+      w.title = `${o.tag ?? X.markTag} · ${X.roles[o.r % BL_ROLES]}`; // 283차 테메나크: '수배범'
       w.blCrim = BL_CRIM_ROLES.has(o.r % BL_ROLES); // 275차: 마피아가 다른 마피아 · 범죄자를 치는 일 — 악업 없음
       if (tier === 3) { // 부하 둘셋: 표적 곁에 서 있다가 표적이 맞거나 덤비면 함께 덤빈다
         const n = 2 + (o.r % 2);
@@ -12034,6 +12034,8 @@ export class WorldScene {
     if (this.clerkW?.bl === 'office') this.clerkW = null;
   }
   /** 장부에서 이름을 지운 사람에게 — 화면 밖에서 조직원 n명이 찾아온다 (거리에서만) */
+  /** 283차: 덮친 무리 가운데 아직 선 수 */
+  blSquadLeft(): number { return this.blWs.filter((x) => x.bl === 'squad' && x.down <= 0 && !x.sprite.destroyed).length; }
   blSquad(n: number): boolean {
     if (this.zone.interior || this.zone.hell || this.realm !== 'real' || this.dead) return false;
     if (this.blWs.some((w) => w.bl === 'squad' && w.down <= 0)) return false;

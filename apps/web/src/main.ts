@@ -42,6 +42,7 @@ import { X276, type Seller, type SvKey, type ParrotKey, type Tx276 } from './i27
 import { X279W } from './i279w.ts';
 import { X280 } from './i280.ts';
 import { X281 } from './i281.ts';
+import { X283 } from './i283.ts';
 import { X277, GHOST_FLOORS, instEnterReset, floorClear, instDay, type InstSave } from './inst277.ts'; // 277차 명월빌딩
 import { ghostFloorZone, ghostMobs } from './ghostbldg.ts'; // 276차 가게 사람의 말투 · 잠결에 깸
 import { X233, type FaithKind } from './i233.ts'; // 233차 이름의 핏빛 · 봉사
@@ -1388,6 +1389,18 @@ async function boot() {
     where: () => { const w = world; if (!w) return null; const me = w.botMe(); return { zone: w.zone.id, city: w.zone.city ?? null, room: w.zone.interior?.kind ?? null, realm: realm(), i: me.i, j: me.j, x: me.x, y: me.y, moving: me.moving, fighting: me.fighting, W: w.zone.W, H: w.zone.H, hp: Math.round(me.hp), max: Math.round(me.max) }; },
     open: (i: number, j: number) => { const w = world; return !!w && i >= 0 && j >= 0 && i < w.zone.W && j < w.zone.H && walkable(w.zone, i, j); },
     catchUp: (on: boolean) => { WorldScene.botCatchUp = on; },
+  }, k283: { // 283차 시험용: 테메나크 요원
+    desk: () => escDesk(), st: () => state.tm ?? null, tick: () => blTick(), mafia: () => mafiaTalk(),
+    join: () => { state.tm = { rank: 0, ok: 0, fail: 0, joined: Date.now() }; save(state); },
+    order: (kind: 'bounty' | 'patrol') => { const tm = state.tm; const z = outerZone(); if (!tm || !z) return null; const city = cityOfZone(z); tm.order = { id: 'dev' + Date.now(), kind, city, zid: z.id, at: Date.now(), until: Date.now() + BL_DUE_MS, pay: tmPayOf(kind, 1, tm.rank, city), ...(kind === 'bounty' ? { r: 2, tier: 1 } : {}) }; tmApplied = null; save(state); return tm.order; },
+    squad: () => world?.blSquadLeft() ?? -1,
+    killSquad: () => { const w = world as unknown as { blWs: { bl?: string; down: number }[]; player: unknown; knockDown(m: unknown, by: unknown): void } | null; if (w) for (const x of w.blWs.slice()) if (x.bl === 'squad' && x.down <= 0) w.knockDown(x, w.player); },
+    meet: () => tmMeetTalk(), done: (spared: boolean) => blDoneHook('mark', spared),
+    bank: () => ({ bank: state.bank, banks: state.banks }),
+    lockSlot: (sl: string) => { const k = state.equip?.[sl as Slot]; if (k) bagLockToggle({ k, it: itemByKey(k), n: 1, slot: sl }); },
+    lockBag: (k: string) => bagLockToggle({ k, it: itemByKey(k), n: 1 }),
+    cell: (sl: string) => { const k = state.equip?.[sl as Slot]; return k ? cellLocked({ k, it: itemByKey(k), slot: sl }) : null; },
+    bagCell: (k: string) => cellLocked({ k, it: itemByKey(k) }), free: (k: string) => sellFree(k),
   }, k281: { // 281차 시험용: 지옥호텔 손님
     info: () => world?.hotelInfo() ?? null,
     force: (n: number) => { if (world) world.hotelForce = n; },
@@ -10706,6 +10719,7 @@ async function mafiaTalk() {
     if (id === 'how') { for (const line of L.mafiaHow) { await dlg.say(line.replace('{p}', feeT)); if (dlg.cancelled) break; } if (dlg.cancelled) break; continue; }
     if (id === 'ask') { for (const line of X.askLines) { await dlg.say(line); if (dlg.cancelled) break; } if (dlg.cancelled) break; continue; }
     if (id === 'join') {
+      if (state.tm) { for (const line of X283[lang()].ledgerNoBadge) { await dlg.say(line); if (dlg.cancelled) break; } if (dlg.cancelled) break; continue; } // 283차: 테메나크 배지를 단 사람은 받지 않는다
       const ev = state.deeds?.evil ?? 0;
       if (ev < BL_JOIN_EVIL) { await dlg.say(pick(ev < BL_JOIN_EVIL / 2 ? X.joinNo.clean : X.joinNo.near)); continue; }
       for (const line of X.joinRite) { await dlg.say(line); if (dlg.cancelled) break; }
@@ -11061,8 +11075,10 @@ function blTick() {
     save(state);
   }
   blApply();
+  tmTick(); // 283차
 }
 function blDoneHook(what: 'mark' | 'raid' | 'office' | 'amb', spared: boolean) {
+  if (!state.bl && state.tm?.order?.kind === 'bounty' && what === 'mark') { tmSuccess(spared ? 'arrest' : 'heavy'); return; } // 283차 테메나크: 빌 때 체포했으면 체포 수당 · 끝까지 쓰러뜨렸으면 조금 덜
   const o = state.bl?.order, X = XBL[lang()];
   if (what === 'amb') { if (o?.kind === 'abroad') blAbroadFought(o); else if (o?.kind === 'courier') { o.fought = true; save(state); setTimeout(() => { if (state.bl?.order === o && !busy && !dlg.isOpen) void blContactTalk(); }, 1600); } return; } // 232차 해외 배송 · 235차 가방 운반의 싸움
   if (what === 'office') {
@@ -11084,11 +11100,11 @@ function blDoneHook(what: 'mark' | 'raid' | 'office' | 'amb', spared: boolean) {
 /** 표적이 빈다 — 끝까지 하면 true */
 async function blPleaAsk(_kind: 'live' | 'forgive' | 'let', line: string, who: string): Promise<boolean> {
   if (dlg.isOpen || busy) return true;
-  const X = XBL[lang()];
+  const X = XBL[lang()], tmB = !state.bl && state.tm?.order?.kind === 'bounty'; // 283차 테메나크: 체포한다 · 끝까지
   busy = true;
   dlg.open({ name: who.split(' · ').pop() ?? who });
   await dlg.say(line);
-  const c = dlg.cancelled ? 0 : await dlg.choose([X.pleaGo, X.pleaSpare]);
+  const c = dlg.cancelled ? 0 : await dlg.choose(tmB ? [X283[lang()].pleaFinish, X283[lang()].pleaArrest] : [X.pleaGo, X.pleaSpare]);
   endTalk();
   return c !== 1;
 }
@@ -11159,6 +11175,7 @@ async function blCollectTalk() {
 // ───────── 234차 범죄의 순간 · 장부회 식구 · 도시의 정의 ─────────
 /** 지령의 표적과 마주쳤다: 덮친다(먼저 치면 악업 · 쓰러뜨리면 강도) · 말로 겁을 준다(먹히면 악업 없이 보수 6할 · 안 먹히면 표적이 먼저 덤빈다) · 지나친다 */
 async function blMeetTalk() {
+  if (!state.bl && state.tm?.order?.kind === 'bounty') { void tmMeetTalk(); return; } // 283차
   const o = state.bl?.order;
   if (!o || o.kind !== 'hit' || !o.t) { world?.blMarkAct('pass'); return; }
   if (busy || dlg.isOpen) { world?.blMarkAct('pass'); return; }
@@ -11400,12 +11417,154 @@ async function escDesk() {
   const X = X279W[lang()];
   busy = true;
   dlg.open({ name: X.tmDesk, exit: true });
-  await dlg.say(pick(X.tmHi));
-  const c = dlg.cancelled ? -1 : await dlg.choose([X.tmHire, X.tmBags, X.tmBye]);
+  const Z = X283[lang()];
+  await dlg.say(pick(state.tm ? Z.memberHi : X.tmHi));
+  // 283차: 요원 지원 · 임무 · 배지 반납 (검은 장부회와 함께 할 수 없다)
+  for (;;) {
+    const tm = state.tm;
+    const opts: [string, string][] = [['hire', X.tmHire], ['bags', X.tmBags]];
+    if (!tm) opts.push(['join', Z.optJoin]);
+    else { opts.push(['job', Z.optJob]); if (tm.order) opts.push(['report', Z.optReport]); opts.push(['leave', Z.optLeave]); }
+    opts.push(['bye', X.tmBye]);
+    const c = dlg.cancelled ? -1 : await dlg.choose(opts.map((x) => x[1]));
+    const id = opts[c]?.[0] ?? 'bye';
+    if (dlg.cancelled || id === 'bye') break;
+    if (id === 'hire') { endTalk(); busy = true; try { await escHirePanel('pg', cityOfZone(outerZone())); } finally { busy = false; } return; }
+    if (id === 'bags') { endTalk(); openBagShop('pgbag', X.tmBagTitle, X.tmBagLine); return; }
+    if (id === 'join') { await tmJoinTalk(); if (dlg.cancelled) break; continue; }
+    if (id === 'job') { const took = await tmJobTalk(); if (dlg.cancelled || took) break; continue; }
+    if (id === 'report' && tm?.order) { await dlg.say(Z.recap.replace('{what}', tmWhat(tm.order)).replace('{left}', tmLeft(tm.order))); continue; }
+    if (id === 'leave' && tm) {
+      for (const line of Z.leaveAsk) { await dlg.say(line); if (dlg.cancelled) break; }
+      if (dlg.cancelled) break;
+      const ok = await dlg.choose([Z.leaveYes, Z.leaveNo]);
+      if (dlg.cancelled) break;
+      if (ok !== 0) { await dlg.say(pick(Z.leaveBack)); continue; }
+      for (const line of Z.leaveDone) { await dlg.say(line); if (dlg.cancelled) break; }
+      delete state.tm; save(state); tmApplied = null; world?.blSetOrder(null); world?.clearGuide(false);
+      break;
+    }
+  }
   endTalk();
-  if (c === 0) { busy = true; try { await escHirePanel('pg', cityOfZone(outerZone())); } finally { busy = false; } }
-  else if (c === 1) openBagShop('pgbag', X.tmBagTitle, X.tmBagLine);
 }
+// ───────────────────────── 283차 테메나크 요원 ─────────────────────────
+//  가입: 장부회에 이름이 없고 · 이번 생 악업이 TM_JOIN_EVIL 아래. 임무: 수배범 체포(장부회의 '표적'을 범죄자로 세운다 — 말로 체포하면 체포 수당) · 구역 순찰(지점에 가면 무장한 무리가 덮친다 — 다 쓰러뜨리면 끝)
+//  보수는 장부회 일보다 조금 적다 (깨끗한 돈) · 계급은 해낸 수로 · 탈퇴는 배지를 반납하면 끝 (쫓지 않는다)
+const TM_JOIN_EVIL = BL_JOIN_EVIL; // 장부회가 받는 악업(6)에 못 미쳐야 — 두 길이 기록으로도 갈린다
+const TM_PAY = { bounty: 5_000, patrol: 6_500 } as const;
+const TM_RANK_AT = [0, 3, 8, 16, 30];
+type TmOrder = NonNullable<NonNullable<Save['tm']>['order']>;
+let tmApplied: WorldScene | null = null, tmAppliedKey = '', tmSquadW: WorldScene | null = null;
+function tmRankOf(ok: number) { let r = 0; for (let k = 0; k < TM_RANK_AT.length; k++) if (ok >= TM_RANK_AT[k]) r = k; return r; }
+function tmPayOf(kind: TmOrder['kind'], tier: number, rank: number, city: string) {
+  const cm = (DONATE_LOCAL[city as City] ?? DONATE_UNIT_BKK) / DONATE_UNIT_BKK, tm = kind === 'bounty' ? BL_HIT_MUL[tier] ?? 1 : 1;
+  return Math.round((TM_PAY[kind] * (BL_RANK_MUL[rank] ?? 1) * tm * cm) / 100) * 100;
+}
+function tmWho(o: TmOrder) { return XBL[lang()].roles[(o.r ?? 2) % BL_ROLES]; }
+function tmWhat(o: TmOrder) { const Z = X283[lang()], area = t().zones[o.zid] ?? o.zid; return o.kind === 'bounty' ? `${Z.markTag} ${tmWho(o)} · ${area}` : `${Z.patrolTag} · ${area}`; }
+function tmLeft(o: TmOrder) { const ms = Math.max(0, o.until - Date.now()); return X283[lang()].dueLeft.replace('{h}', String(Math.floor(ms / 3600e3))).replace('{m}', String(Math.floor((ms % 3600e3) / 60e3))); }
+async function tmJoinTalk() {
+  const Z = X283[lang()];
+  for (const line of Z.joinAsk) { await dlg.say(line); if (dlg.cancelled) return; }
+  if (state.bl) { for (const line of Z.joinNoLedger) { await dlg.say(line); if (dlg.cancelled) return; } return; }
+  if ((state.deeds?.evil ?? 0) >= TM_JOIN_EVIL) { for (const line of Z.joinNoRecord) { await dlg.say(line); if (dlg.cancelled) return; } return; }
+  for (const line of Z.joinRite) { await dlg.say(line); if (dlg.cancelled) return; }
+  const ok = await dlg.choose([Z.joinSign, Z.joinStop]);
+  if (dlg.cancelled) return;
+  if (ok !== 0) { await dlg.say(Z.joinStopLine); return; }
+  state.tm = { rank: 0, ok: 0, fail: 0, joined: Date.now() };
+  save(state);
+  for (const line of Z.joinDone) { await dlg.say(line); if (dlg.cancelled) return; }
+}
+/** 임무 고르기 — 이 구역(바깥 거리)의 일 둘. 자리는 거리에 나가면 정한다. 맡으면 true */
+async function tmJobTalk(): Promise<boolean> {
+  const Z = X283[lang()], tm = state.tm;
+  if (!tm) return false;
+  if (tm.order) { await dlg.say(Z.jobHave); await dlg.say(Z.recap.replace('{what}', tmWhat(tm.order)).replace('{left}', tmLeft(tm.order))); return false; }
+  const zid = outerZone()?.id, city = cityOfZone(outerZone());
+  if (!zid || realm() !== 'real') { await dlg.say(Z.jobNone); return false; }
+  const now = Date.now(), area = t().zones[zid] ?? zid, due = XBL[lang()].hours.replace('{h}', String(Math.round(BL_DUE_MS / 3600e3)));
+  const crim = [...BL_CRIM_ROLES], r = crim[Math.floor(Math.random() * crim.length)];
+  const rr = Math.random(); let tier = 3, a = 0; for (let q = 0; q < BL_HIT_P.length; q++) { a += BL_HIT_P[q]; if (rr < a) { tier = q; break; } }
+  const mk = (kind: TmOrder['kind']): TmOrder => ({ id: Math.random().toString(36).slice(2, 9), kind, city, zid, at: now, until: now + BL_DUE_MS, pay: tmPayOf(kind, tier, tm.rank, city), ...(kind === 'bounty' ? { r, tier } : {}) });
+  const offers = [mk('bounty'), mk('patrol')];
+  await dlg.say(pick(Z.jobIntro));
+  const lines = offers.map((o) => (o.kind === 'bounty' ? Z.bountyLine.replace('{who}', tmWho(o)).replace('{tier}', Z.tier[o.tier ?? 1] ?? '') : Z.patrolLine).replace('{area}', area).replace('{pay}', cashText(o.pay, city)).replace('{due}', due));
+  const c = await dlg.choose([...lines, X279W[lang()].tmBye]);
+  if (dlg.cancelled || c < 0 || c >= offers.length) return false;
+  tm.order = offers[c]; save(state); tmApplied = null;
+  await dlg.say(pick(Z.jobTaken));
+  return true;
+}
+function tmSuccess(how: 'arrest' | 'normal' | 'heavy') {
+  const tm = state.tm, o = tm?.order;
+  if (!tm || !o) return;
+  const Z = X283[lang()], pay = Math.round((o.pay * (how === 'arrest' ? 1.2 : how === 'heavy' ? 0.9 : 1)) / 100) * 100;
+  bankPut(bankCityOf(o.city as BlCity), pay); ecoLog('earn', 'temenark', pay);
+  if (how === 'arrest') recordDeed('robberDown'); // 산 채로 넘겼다 — 경험만 (악업 · 선업 없이)
+  delete tm.order; tm.ok++;
+  const nr = tmRankOf(tm.ok);
+  save(state); renderHud();
+  world?.blSetOrder(null); world?.clearGuide(false); tmApplied = null; tmSquadW = null;
+  toast(Z.okToast.replace('{pay}', cashText(pay, o.city)).replace('{bank}', X156b[lang()].bankName[o.city as BankCity] ?? o.city), 'good');
+  setTimeout(() => smsIn(Z.from, pick(how === 'arrest' ? Z.arrestSms : how === 'heavy' ? Z.heavySms : Z.okSms).replace('{pay}', cashText(pay, o.city))), 1800);
+  if (nr > tm.rank) { tm.rank = nr; save(state); setTimeout(() => smsIn(Z.from, Z.promote.replace('{rank}', Z.ranks[nr])), 4200); }
+}
+function tmFail() {
+  const tm = state.tm, o = tm?.order;
+  if (!tm || !o) return;
+  delete tm.order; tm.fail++; save(state);
+  world?.blSetOrder(null); world?.clearGuide(false); tmApplied = null; tmSquadW = null;
+  smsIn(X283[lang()].from, pick(X283[lang()].failSms));
+}
+/** 거리에 나오면: 수배범을 세우고(표적 자리) · 순찰 지점을 알린다 — 지점이 없으면 이 구역에서 고른다 */
+function tmApply() {
+  const w = world, o = state.tm?.order;
+  if (state.bl || !w || scene !== 'world') return;
+  const key = o ? `${o.id}|${o.t ? `${o.t.i},${o.t.j}` : ''}` : '';
+  if (tmApplied === w && tmAppliedKey === key) return;
+  tmApplied = w; tmAppliedKey = key;
+  if (!o || w.realm !== 'real' || w.zone.interior || w.zone.id !== o.zid) { if (!w.zone.interior) w.blSetOrder(null); return; }
+  if (!o.t) { const sp = w.blSpot(); if (!sp) return; o.t = { i: sp[0], j: sp[1] }; save(state); tmAppliedKey = `${o.id}|${o.t.i},${o.t.j}`; }
+  const Z = X283[lang()];
+  if (o.kind === 'bounty') { w.blSetOrder({ kind: 'mark', r: o.r ?? 2, i: o.t.i, j: o.t.j, tier: o.tier, tag: Z.markTag }); w.guideAt(`${Z.markTag} · ${tmWho(o)}`, o.t.i, o.t.j); }
+  else { w.blSetOrder(null); w.guideAt(Z.patrolTag, o.t.i, o.t.j); }
+}
+/** 2초마다 (blTick에서): 기한 · 순찰의 무리 */
+function tmTick() {
+  const o = state.tm?.order, w = world;
+  if (!o) return;
+  if (Date.now() > o.until) { tmFail(); return; }
+  tmApply();
+  if (o.kind !== 'patrol' || !w || !o.t || w.zone.interior || w.zone.id !== o.zid || w.realm !== 'real' || scene !== 'world') return;
+  if (o.spawned && tmSquadW !== w) o.spawned = false; // 구역을 오가 무리를 놓쳤다 — 다시 가면 또 나온다
+  if (!o.spawned) {
+    const me = w.playerTile();
+    if (Math.hypot(me.i - o.t.i, me.j - o.t.j) < 5 && w.blSquad(3 + Math.min(2, state.tm?.rank ?? 0))) { o.spawned = true; tmSquadW = w; save(state); toast(pick(X283[lang()].patrolCome), 'evil', 4000); }
+    return;
+  }
+  if (w.blSquadLeft() === 0) { toast(X283[lang()].patrolClear, 'good'); tmSuccess('normal'); }
+}
+/** 수배범과 마주쳤다 — 말로 체포 · 제압 · 두고 보기 */
+async function tmMeetTalk() {
+  const o = state.tm?.order;
+  if (!o || o.kind !== 'bounty' || busy || dlg.isOpen) { world?.blMarkAct('pass'); return; }
+  const Z = X283[lang()], who = tmWho(o);
+  busy = true;
+  dlg.open({ name: `${Z.markTag} · ${who}`, exit: true });
+  await dlg.say(pick(Z.meet).replace('{who}', who));
+  const c = dlg.cancelled ? 2 : await dlg.choose([Z.meetArrest, Z.meetForce, Z.meetPass], [], -1);
+  if (c === 0) {
+    const ok = Math.random() < 0.35 + 0.06 * (state.tm?.rank ?? 0) + [0.25, 0.05, -0.2, -0.25][o.tier ?? 1]; // 좀도둑은 잘 따라오고 · 무장한 이 · 간부는 잘 안 따라온다
+    await dlg.say(pick(ok ? Z.arrestOk : Z.arrestFail));
+    endTalk();
+    if (ok) { world?.blMarkAct('scareOk'); tmSuccess('arrest'); } else world?.blMarkAct('scareFail');
+    return;
+  }
+  endTalk();
+  world?.blMarkAct(c === 1 ? 'force' : 'pass');
+}
+
 /** 279차: 전투 가방 진열 (테메나크 · 마피아 사무실) — 현실 돈으로 · 고른 것을 한꺼번에 */
 function openBagShop(kind: 'pgbag' | 'mafbag', title: string, lines: string[]) {
   closeMenus();
@@ -11762,19 +11921,23 @@ type ShopTab = ItemCat | 'sell' | 'feather'; // 173차 깃털 상품
  *  예전엔 잠근 개수만큼만 잠겨 새로 생긴 몫은 가게에 팔렸다 (칸에는 자물쇠가 그대로 보였다). 장비는 247차처럼 누른 칸 · 그 개수만 */
 function kindLock(it: ItemDef | null | undefined) { return !!it && (isAmmo(it) || !!it.unit || !isGearItem(it)); }
 function lockMigrate() {
+  const ls0 = state.lockSlot; // 283차: 칸에 걸던 잠금(1)을 그 칸의 물건 이름으로 — 장비를 바꾸면 새 장비까지 잠기던 것
+  if (ls0) for (const [sl, v] of Object.entries(ls0)) if (v === 1) { const k = state.equip?.[sl as Slot]; if (k) ls0[sl] = k; else delete ls0[sl]; }
   if (!state.locks) return;
   const n = (state.lockN ??= {});
-  for (const k of Object.keys(state.locks)) { const it = itemByKey(k); n[k] = kindLock(it) ? 1e9 : Math.max(1, state.bag?.[k] ?? 1); for (const [sl, v] of Object.entries(state.equip ?? {})) if (v === k) (state.lockSlot ??= {})[sl] = 1; }
+  for (const k of Object.keys(state.locks)) { const it = itemByKey(k); n[k] = kindLock(it) ? 1e9 : Math.max(1, state.bag?.[k] ?? 1); for (const [sl, v] of Object.entries(state.equip ?? {})) if (v === k) (state.lockSlot ??= {})[sl] = k; }
   delete state.locks;
 }
 /** 착용 칸 중 잠근 칸에 걸린 그 물건 수 */
-function lockedWorn(k: string) { const ls = state.lockSlot ?? {}; return Object.entries(state.equip ?? {}).filter(([sl, v]) => v === k && ls[sl]).length; }
+function lockedWorn(k: string) { const ls = state.lockSlot ?? {}; return Object.entries(state.equip ?? {}).filter(([sl, v]) => v === k && ls[sl] === k).length; }
+/** 283차: 잠근 수 가운데 칸 잠금 · 가방 몫으로 설명되지 않는 것 — 가방에서 잠근 물건을 그대로 꺼내 입었다 (잠금이 물건을 따라 착용 칸으로) */
+function lockedExtra(k: string) { return Math.max(0, (state.lockN?.[k] ?? 0) - lockedWorn(k) - Math.max(0, (state.bag?.[k] ?? 0) - wornN(k))); }
 /** 가방(착용하지 않은 몫)에서 잠근 수 */
 function lockedStack(k: string) { lockMigrate(); return Math.max(0, Math.min((state.bag?.[k] ?? 0) - wornN(k), (state.lockN?.[k] ?? 0) - lockedWorn(k))); }
 /** 234차 · 247차: 잠금 때문에 팔 · 맡길 · 보낼 몫이 하나도 없다 (화살 · 탄 · 무게로 세는 것은 통째로 잠근다) */
 const isLocked = (k: string) => { lockMigrate(); const it = itemByKey(k); if (kindLock(it)) return (state.lockN?.[k] ?? 0) > 0; const free = (state.bag?.[k] ?? 0) - wornN(k); return free > 0 ? lockedStack(k) >= free : lockedWorn(k) > 0; };
 /** 가방 칸 하나가 잠겼나 (착용 칸은 그 칸만) */
-function cellLocked(c: { k: string; it: ItemDef; slot?: string; ammo?: boolean }) { lockMigrate(); if (c.slot && c.slot !== 'ammo') return !!state.lockSlot?.[c.slot] && state.equip?.[c.slot as keyof typeof state.equip] === c.k; if (c.ammo || kindLock(c.it)) return (state.lockN?.[c.k] ?? 0) > 0; return lockedStack(c.k) > 0; }
+function cellLocked(c: { k: string; it: ItemDef; slot?: string; ammo?: boolean }) { lockMigrate(); if (c.slot && c.slot !== 'ammo') return state.equip?.[c.slot as keyof typeof state.equip] === c.k && (state.lockSlot?.[c.slot] === c.k || lockedExtra(c.k) > 0); /* 283차: 칸에 걸린 잠금은 그 물건일 때만 */ if (c.ammo || kindLock(c.it)) return (state.lockN?.[c.k] ?? 0) > 0; return lockedStack(c.k) > 0; }
 const BAG_LOCK_MS = 650;
 /** 234차 PC: 사기 · 팔기의 수량 숫자를 누르면 그 자리에서 직접 적는다 (Enter · 칸 밖을 누르면 정하고 · Esc는 그대로) */
 const finePointer = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -11800,7 +11963,7 @@ function bagLockToggle(c: { k: string; it: ItemDef; n: number; slot?: string; am
   lockMigrate();
   const it = c.it, Y = X234[lang()], k = it.key, nm = isAmmo(it) ? ammoPlain(it) : it.name[lang()], ln = (state.lockN ??= {});
   const was = cellLocked(c);
-  if (c.slot && c.slot !== 'ammo') { const ls = (state.lockSlot ??= {}); if (was) { delete ls[c.slot]; ln[k] = Math.max(0, (ln[k] ?? 0) - 1); } else { ls[c.slot] = 1; ln[k] = (ln[k] ?? 0) + 1; } if (!Object.keys(ls).length) delete state.lockSlot; }
+  if (c.slot && c.slot !== 'ammo') { const ls = (state.lockSlot ??= {}); if (was) { if (ls[c.slot] === k) delete ls[c.slot]; ln[k] = Math.max(0, (ln[k] ?? 0) - 1); } else { ls[c.slot] = k; ln[k] = (ln[k] ?? 0) + 1; } if (!Object.keys(ls).length) delete state.lockSlot; }
   else if (c.ammo || kindLock(it)) { if (was) delete ln[k]; else ln[k] = 1e9; } // 249차: 소비품 · 재료도 종류째
   else { const st = lockedStack(k); if (was) ln[k] = Math.max(0, (ln[k] ?? 0) - st); else ln[k] = lockedWorn(k) + Math.max(1, c.n); }
   if (!ln[k]) delete ln[k];

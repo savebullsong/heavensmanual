@@ -80,6 +80,8 @@ export interface Save {
   inst?: Record<string, import('./inst277.ts').InstSave>;
   /** 231차 장부에서 이름을 지웠다 — 현실에서 죽을 때까지 쫓긴다 (다음에 찾아오는 때) */
   blHunt?: { next: number };
+  /** 283차 테메나크 요원 (검은 장부회와 함께 할 수 없다) — 계급 · 해낸 수 · 놓친 수 · 지금 임무 */
+  tm?: { rank: number; ok: number; fail: number; joined: number; order?: { id: string; kind: 'bounty' | 'patrol'; city: string; zid: string; at: number; until: number; pay: number; tier?: number; r?: number; t?: { i: number; j: number }; spawned?: boolean } };
   /** 217차: 바뀐 것을 알렸다 (0 = 알릴 차례) */
   w217?: 0 | 1;
   /** 218차: 지옥의 탄 주머니를 가방의 낱발로 옮겼다 · 바뀐 것을 알렸다 (0 = 알릴 차례) */
@@ -155,7 +157,8 @@ export interface Save {
   locks?: Record<string, 1>;
   /** 247차 잠금: 물건마다 잠근 개수 (같은 반지 둘 중 하나만) · 착용 칸마다 잠금 — locks(물건 통째)는 처음 읽을 때 이리로 옮긴다 */
   lockN?: Record<string, number>;
-  lockSlot?: Record<string, 1>;
+  /** 잠근 착용 칸 → 그때 그 칸에 있던 물건 (283차: 칸이 아니라 물건을 따라간다 — 예전 값 1은 그 칸의 지금 물건으로 옮긴다) */
+  lockSlot?: Record<string, 1 | string>;
   /** 234차 기도 · 경전 읽기를 마친 때 (게임 12일에 한 번 · 현실만) */
   devo?: { pray?: number; read?: number };
   /** 234차 봉사: 무급 8시간 (현실 종교시설 · 지옥 속죄의 회당) — 어디서(구역 · 건물) · 이번 몫의 초 · 맡은 일 · 하는 중인가 · 자리를 비운 때 */
