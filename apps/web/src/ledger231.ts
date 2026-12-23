@@ -16,8 +16,9 @@
  */
 import type { Lang } from './i18n.ts';
 import type { DeedKey } from '../../../packages/shared/src/rules.ts';
+import { XMI, MI_PAY } from './mafinst.ts'; // 287차 인스턴스 의뢰 셋
 
-export type BlKind = 'hit' | 'steal' | 'raid' | 'collect' | 'courier' | 'abroad';
+export type BlKind = 'hit' | 'steal' | 'raid' | 'collect' | 'courier' | 'abroad' | 'rival' | 'casino' | 'loan'; // 287차 인스턴스 의뢰: 경쟁 사무실 습격 · 도박장 인수 · 사채 사무실 털이
 export const BL_KINDS: BlKind[] = ['hit', 'steal', 'raid', 'collect', 'courier', 'abroad'];
 export type BlCity = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai';
 
@@ -28,6 +29,8 @@ export interface BlOrder {
   at: number; until: number;
   /** 가게 털기 · 습격 · 수금: 그 구역의 건물 번호 · 이름 */
   b?: number; bn?: string;
+  /** 287차 인스턴스 의뢰: 간판 이름 번호 · 쓰러뜨린 자 · 끝냈나 · 사채 장부를 태웠나 */
+  mi?: { f: number; killed?: Record<string, number>; done?: 1; burn?: 1 };
   /** 표적 습격 · 운반: 누구(역할 번호) · 서 있는 칸 */
   t?: { r: number; i: number; j: number };
   /** 들고 다니는 것 (훔친 물건 이름 · 상납금 봉투 · 서류 가방) — 팔 수 없다 */
@@ -81,13 +84,13 @@ export const BL_RANK_MUL = [1, 1.15, 1.3, 1.5, 1.75, 2.1]; // 235차: 계급이 
  *   덮쳐서 해낸 표적(악업 1.2 — 275차: 범죄자 표적은 0)을 면죄부로 지우면(฿6,000) 남는 것이 거의 없다 — 피를 안 보는 길(겁주기 · 값 치르기 · 귀띔 · 내 돈)이 조금 남는다.
  *   235차 예전 값: 표적 32,000 · 털기 22,000 · 습격 48,000 · 수금 18,000 · 운반 26,000 · 해외 60,000
  */
-export const BL_PAY: Record<BlKind, number> = { hit: 7_000, steal: 4_000, raid: 12_000, collect: 2_500, courier: 3_500, abroad: 18_000 }; // 232차 해외 배송 (+ 비행기표 값)
+export const BL_PAY: Record<BlKind, number> = { hit: 7_000, steal: 4_000, raid: 12_000, collect: 2_500, courier: 3_500, abroad: 18_000, ...MI_PAY }; // 232차 해외 배송 (+ 비행기표 값)
 /** 235차 표적의 등급: 약함(혼자 · 겁 많음) · 보통 · 강함(몸이 단단하고 총이나 도끼) · 부하를 거느림(둘셋) — 오는 몫 · 보수 배수 · 체력 */
 export const BL_HIT_P = [0.3, 0.3, 0.2, 0.2], BL_HIT_MUL = [0.55, 1, 1.6, 2.1], BL_HIT_HP = [380, 680, 1450, 820];
 /** 235차 가방 운반도 넷에 하나 남짓은 넘기는 순간 다른 조직이 덮친다 */
 export const BL_COURIER_AMB = 0.3;
 /** 지령 종류마다의 범죄 (231차: 해내면 두 배로 붙었다 → 234차: 범죄를 고른 순간 한 번만 — main blSuccess) */
-export const BL_CRIME: Record<BlKind, DeedKey> = { hit: 'rob', steal: 'steal', raid: 'rob', collect: 'extort', courier: 'extort', abroad: 'extort' };
+export const BL_CRIME: Record<BlKind, DeedKey> = { hit: 'rob', steal: 'steal', raid: 'rob', collect: 'extort', courier: 'extort', abroad: 'extort', rival: 'extort', casino: 'extort', loan: 'extort' }; // 287차: 인스턴스 의뢰는 같은 바닥 사람끼리라 악업을 매기지 않는다 (이 값은 쓰지 않는다)
 /** 털 가게에서 훔치기 확률 */
 export const BL_STEAL_MUL = 1.6;
 /** 장부에서 이름을 지운 뒤 — 몇 분마다 · 몇 명 */
@@ -155,7 +158,7 @@ export const XBL: Record<Lang, TBL> = {
     ranks: ['조직원', '행동대장', '언더보스', '보스', '이사', '회장'],
     city: { bkk: '방콕', seoul: '서울', hk: '홍콩', paris: '파리', nyc: '뉴욕', dubai: '두바이' },
     bossFrom: '{city}의 보스',
-    kind: { hit: '표적 습격', steal: '가게 털기', raid: '가게 습격', collect: '상납금 수금', courier: '가방 운반', abroad: '해외 배송' },
+    kind: { ...XMI.ko.kind, hit: '표적 습격', steal: '가게 털기', raid: '가게 습격', collect: '상납금 수금', courier: '가방 운반', abroad: '해외 배송' },
     optAsk: '검은 장부회에 대해 묻는다', optJoin: '장부에 이름을 올리고 싶다', optOrder: '지령을 다시 듣는다', optDeliver: '{item} 넘기기', optPick: '서류 가방을 받는다', optLeave: '장부에서 이름을 지운다',
     askLines: [
       '여기 앉은 놈들 다 같은 장부에 적혀 있어. 검은 장부회.',
@@ -219,6 +222,7 @@ export const XBL: Record<Lang, TBL> = {
     wipedSms: '장부는 잊지 않는다.',
     hunted: ['장부에서 지운 이름은 피로 다시 쓴다.', '찾았다. 배신자.', '보스가 안부 전하래.', '이름을 지웠으면 숨도 지워야지.', '도망은 끝났어.', '네 이름에 줄 그은 값, 받으러 왔다.'],
     sms: {
+      ...XMI.ko.sms,
       hit: [
         '{area}에 {who}이(가) 있다. 오늘 안에 바닥에 눕혀. {due} 안에. 보수 {pay}.',
         '{who}. {area} 근처를 어슬렁거린다. 입이 가벼운 놈이야. 다물게 해. {due}. {pay}.',
@@ -290,7 +294,7 @@ export const XBL: Record<Lang, TBL> = {
     ranks: ['สมาชิก', 'หัวหน้าหน่วย', 'อันเดอร์บอส', 'บอส', 'กรรมการ', 'ประธาน'],
     city: { bkk: 'กรุงเทพฯ', seoul: 'โซล', hk: 'ฮ่องกง', paris: 'ปารีส', nyc: 'นิวยอร์ก', dubai: 'ดูไบ' },
     bossFrom: 'บอสแห่ง{city}',
-    kind: { hit: 'จัดการเป้าหมาย', steal: 'ขโมยของจากร้าน', raid: 'บุกร้าน', collect: 'เก็บค่าคุ้มครอง', courier: 'ส่งกระเป๋า', abroad: 'ส่งของข้ามประเทศ' },
+    kind: { ...XMI.th.kind, hit: 'จัดการเป้าหมาย', steal: 'ขโมยของจากร้าน', raid: 'บุกร้าน', collect: 'เก็บค่าคุ้มครอง', courier: 'ส่งกระเป๋า', abroad: 'ส่งของข้ามประเทศ' },
     optAsk: 'ถามเรื่องสมาคมบัญชีดำ', optJoin: 'อยากให้จดชื่อลงบัญชี', optOrder: 'ฟังคำสั่งอีกครั้ง', optDeliver: 'ส่ง{item}', optPick: 'รับกระเป๋าเอกสาร', optLeave: 'ลบชื่อออกจากบัญชี',
     askLines: [
       'พวกที่นั่งอยู่ที่นี่ ชื่ออยู่ในบัญชีเล่มเดียวกันหมด สมาคมบัญชีดำ',
@@ -334,6 +338,7 @@ export const XBL: Record<Lang, TBL> = {
     wipedSms: 'บัญชีไม่ลืม',
     hunted: ['ชื่อที่ลบออกจากบัญชี จะเขียนใหม่ด้วยเลือด', 'เจอแล้ว ไอ้คนทรยศ', 'บอสฝากถามข่าว', 'ลบชื่อแล้วก็ต้องลบลมหายใจด้วย', 'หนีมาพอแล้ว', 'มาเก็บค่าขีดฆ่าชื่อแก'],
     sms: {
+      ...XMI.th.sms,
       hit: ['ที่ {area} มี {who} อยู่ จัดให้หมอบภายในวันนี้ มีเวลา {due} ค่าจ้าง {pay}', '{who} เดินแถว{area} ปากโป้ง ทำให้หุบปาก {due} {pay}', 'มีงาน {area} {who} แค่ล้มก็พอ ไม่ต้องฆ่า ภายใน{due} {pay}'],
       steal: ['ร้าน「{shop}」ที่{area} หยิบอะไรออกมาสักชิ้น เอามาที่สำนักงาน อย่าคิดขาย {due} {pay}', 'เจ้าของ「{shop}」ไม่ฟังเรา หยิบจากชั้นมาสักชิ้นแล้ววางไว้ที่สำนักงาน ภายใน{due} {pay}', '{area}「{shop}」 ได้ยินว่ามือไว ชิ้นเดียว ส่งสำนักงาน {due} {pay}'],
       raid: ['บุกถล่ม「{shop}」ที่{area} ล้มทุกคนในร้านให้หมด ภายใน{due} {pay}', 'ได้ยินว่า「{shop}」จ้างยาม ล้มยามไปด้วย {due} {pay}', '{area}「{shop}」 วันนี้ต้องทำให้ร้านปิดให้ได้ จัดการทุกคนข้างใน ภายใน{due} {pay}'],
@@ -381,7 +386,7 @@ export const XBL: Record<Lang, TBL> = {
     ranks: ['Member', 'Field Captain', 'Underboss', 'Boss', 'Director', 'Chairman'],
     city: { bkk: 'Bangkok', seoul: 'Seoul', hk: 'Hong Kong', paris: 'Paris', nyc: 'New York', dubai: 'Dubai' },
     bossFrom: 'The {city} Boss',
-    kind: { hit: 'Hit', steal: 'Shoplifting', raid: 'Shop raid', collect: 'Collect protection money', courier: 'Case run', abroad: 'Overseas delivery' },
+    kind: { ...XMI.en.kind, hit: 'Hit', steal: 'Shoplifting', raid: 'Shop raid', collect: 'Collect protection money', courier: 'Case run', abroad: 'Overseas delivery' },
     optAsk: 'Ask about the Black Ledger', optJoin: 'Ask to have your name written in the ledger', optOrder: 'Hear the order again', optDeliver: 'Hand over {item}', optPick: 'Take the document case', optLeave: 'Strike your name from the ledger',
     askLines: [
       'Everyone sitting here is written in the same ledger. The Black Ledger.',
@@ -425,6 +430,7 @@ export const XBL: Record<Lang, TBL> = {
     wipedSms: 'The ledger doesn’t forget.',
     hunted: ['A name struck from the ledger gets rewritten in blood.', 'Found you. Traitor.', 'The boss sends his regards.', 'You crossed out your name. Now we cross out your life.', 'The running’s over.', 'We’re here to collect for that line through your name.'],
     sms: {
+      ...XMI.en.sms,
       hit: ['{who} is in {area}. Put them on the ground. Within {due}. Pay: {pay}.', '{who}. Hanging around {area}. Talks too much. Make it stop. {due}. {pay}.', 'Job. {area}, {who}. Just knock them down — no need to kill. Within {due}, {pay}.'],
       steal: ['“{shop}” in {area}. Walk out with anything. Bring it to the office. Don’t think about selling it. {due}. {pay}.', 'The owner of “{shop}” doesn’t listen to us. Lift one thing from the shelf and leave it at the office. Within {due}. {pay}.', '{area}, “{shop}”. They say your fingers are quick. One thing. To the office. {due}. {pay}.'],
       raid: ['Wreck “{shop}” in {area}. Put everyone inside on the floor. Within {due}. {pay}.', 'Heard “{shop}” hired guards. Floor the guards too. {due}. {pay}.', '{area}, “{shop}”. Make them close early today. Everyone inside. Within {due}, {pay}.'],

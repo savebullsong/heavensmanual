@@ -68,7 +68,8 @@ import { X275 } from './i275.ts'; // 275차: 쌍둥이가 부르는 말(언어�
 import { X276 } from './i276.ts'; // 276차: 잠결에 다쳐 깼다
 import { X281 } from './i281.ts';
 import { X285 } from './i285.ts';
-import { GHOSTS, X277 } from './inst277.ts'; // 277차 명월빌딩의 원혼 // 231차 검은 장부회
+import { GHOSTS, X277 } from './inst277.ts';
+import { XMI, MI_FOES, MI_NOTICE, MI_ALERT, miKindOf, type MiFoeKey } from './mafinst.ts'; // 287차 장부회 인스턴스 // 277차 명월빌딩의 원혼 // 231차 검은 장부회
 import { XBL2, BL_AB_RIVALS, BL_AB_HELPERS } from './ledger232.ts'; // 232차 해외 배송
 import { X234, type JusCity } from './i234.ts'; // 234차 도시의 정의 · 장부회 식구
 import { X236 } from './ledger236.ts'; // 236차 장부회 수금원
@@ -779,7 +780,7 @@ interface Walker {
   stallM?: { id: number; text: string; name: string; kind: MercKind; mine: boolean; lieT: number; safe: number; hp: number; hitAt?: number; hx: number; hy: number; owner: string; awake?: boolean; atkT?: number; farT?: number;
     /** 227차 다른 사람 화면에도: 휘두른 수 · 저주 수 · 알린 때 / 받은 자리 · 받은 때 · 본 수 */ sw?: number; hxN?: number; sendT?: number; netT?: number; rx?: number; ry?: number; swSeen?: number; hxSeen?: number };
   /** 231차 검은 장부회: 표적 · 연락책 · 습격할 가게 사람 · 사무실 조직원(탈퇴 싸움) · 찾아온 조직원 */
-  bl?: 'mark' | 'contact' | 'raid' | 'office' | 'squad' | 'amb' | 'ally' | 'jus' | 'bg' | 'dues' | 'esc' | 'debt'; /** 247차 경호원 · 빌린 조직원 */ escId?: number; escK?: EscK; escGone?: boolean; /** 259차 줍으러 가는 더미 · 다시 고르기 · 길이 없던 것 */ escGrab?: object; escGrabT?: number; escNoPath?: WeakSet<object>; /** 250차 남의 경호원 (그 사람 기기가 알린 자리로 — 싸우지도 맞지도 않는다) */ resc?: EscK; /** 236차 수금원이 곁에 닿았다 */ duesMet?: boolean; blPlead?: boolean; blSpared?: boolean; blDone?: boolean; blFade?: number;
+  bl?: 'mark' | 'contact' | 'raid' | 'office' | 'squad' | 'amb' | 'ally' | 'jus' | 'bg' | 'dues' | 'esc' | 'debt' | 'minst'; /** 247차 경호원 · 빌린 조직원 */ escId?: number; escK?: EscK; escGone?: boolean; /** 259차 줍으러 가는 더미 · 다시 고르기 · 길이 없던 것 */ escGrab?: object; escGrabT?: number; escNoPath?: WeakSet<object>; /** 250차 남의 경호원 (그 사람 기기가 알린 자리로 — 싸우지도 맞지도 않는다) */ resc?: EscK; /** 236차 수금원이 곁에 닿았다 */ duesMet?: boolean; blPlead?: boolean; blSpared?: boolean; blDone?: boolean; blFade?: number;
   /** 234차: 표적을 만나 고르기를 물었다 · 지나쳤다 · 정의의 수호자(어느 도시) · 다음 한마디까지 */
   blAsk?: boolean; blAskPass?: boolean; jus?: JusCity; jusT?: number;
   /** 238차 정의의 사람들(정의 · 파리 기사): 붉은 이름을 보고 한마디 한 뒤 덤비기까지 남은 초 · 놓아준 뒤 다시 알아보기까지의 때(this.time) */
@@ -834,6 +835,8 @@ interface Walker {
   myHitAt?: number; mirDown?: boolean;
   /** 277차 인스턴스의 원혼 (층 장부의 이름) */
   instId?: string;
+  /** 287차 장부회 인스턴스의 적 (무기 · 차림 · 말) */
+  miKey?: MiFoeKey;
   /** 275차: 장부회 일감의 표적이 범죄자다 (다른 조직의 수금책 · 장부를 빼돌린 운전기사 · 판돈을 들고 튄 브로커) — 쓰러뜨려도 · 그 돈을 주워도 악업 없음 */
   blCrim?: boolean;
   standAt?: [number, number]; // 81차: 자리에 서 있던 이가 맞아 쓰러지면 일어날 때 이 자리로 돌아온다
@@ -946,6 +949,8 @@ export interface WorldHooks {
   /** 277차 인스턴스: 원혼 하나가 흩어졌다 · 오르는 계단에 섰다 */
   instKill?(id: string): void;
   instStair?(dir: 'up'): void;
+  /** 287차 사채 금고 앞에 섰다 */
+  miVault?(): boolean;
   pkResurrect?(): boolean;
   /** 257차 환생 쇼핑 '부활의 기적권' — 현실에서 쓰러지면 한 장을 태워 다시 일어난다 (남은 장 수 · 없으면 null) */
   karmaMiracle?(): number | null;
@@ -10727,6 +10732,7 @@ export class WorldScene {
   }
   /** 277차: 이 층에 아직 서 있는 원혼을 세운다 (쓰러뜨린 것은 main 이 빼고 넘긴다) · 서윤은 반쯤 비친다 */
   private instSpawn(I: NonNullable<NonNullable<Zone['interior']>['inst']>) {
+    if (miKindOf(I.id)) { this.miSpawn(I); return; }
     for (const m of I.mobs) {
       const def = GHOSTS[m.key]; if (!def) continue;
       const spot = walkable(this.zone, m.i, m.j) ? [m.i, m.j] as [number, number] : this.nearestWalkable(m.i, m.j);
@@ -10738,6 +10744,39 @@ export class WorldScene {
     if (this.clerkW && this.zone.interior?.kind === 'ghost') { this.clerkW.sprite.alpha = 0.7; this.clerkW.title = X277[lang()].npcSub; }
     this.instBarkT = 4 + Math.random() * 4;
   }
+  /** 287차 장부회 인스턴스: 다른 조직 사람들이 제 자리에 서 있다가(카드를 치거나 · 문을 지키거나) 나를 보면 · 곁의 누가 맞으면 함께 덤빈다 */
+  private miSpawn(I: NonNullable<NonNullable<Zone['interior']>['inst']>) {
+    const X = XMI[lang()], p = this.player;
+    for (const m of I.mobs) {
+      const key = m.key as MiFoeKey, def = MI_FOES[key]; if (!def) continue;
+      const spot = walkable(this.zone, m.i, m.j) ? [m.i, m.j] as [number, number] : this.nearestWalkable(m.i, m.j);
+      if (!spot) continue;
+      const r = (m.i * 7 + m.j * 13) % MAFIA_LOOKS.length, base = MAFIA_LOOKS[r];
+      const look: Look = def.look === 'guard' ? this.npcLook('thug', undefined, 'guard') : def.look === 'enforcer' ? this.npcLook('thug', undefined, 'enforcer')
+        : def.look === 'dealer' ? { ...base, cols: { ...base.cols, 3: '#f2f0ea', 4: '#141416', 12: '#7a1a1a', 14: '#d9b44a' } }
+        : def.look === 'boss' ? { ...base, sex: 'm', build: 2, cols: { ...base.cols, 3: key === 'boss' ? '#e8e2d2' : '#2a2430', 4: '#1a1414', 12: '#c9a23e', 14: '#d9b44a' } } : { ...base };
+      this.prioDress = true;
+      const w = this.makeWalker(look, spot[0], spot[1], 'thug', def.wp);
+      this.prioDress = false;
+      w.gang = def.look === 'guard' ? 'guard' as Walker['gang'] : def.look === 'enforcer' ? 'enforcer' : 'mafia';
+      w.maxHp = w.hp = def.hp; w.speed = def.speed; if (def.size) w.size = def.size;
+      w.bl = 'minst'; w.instId = m.id; w.miKey = key; w.title = X.title[key];
+      w.home = [spot[0], spot[1]]; w.wait = 1e9; w.target = null; w.path = [];
+      w.dir = p ? dirFromTile(p.x - w.x, p.y - w.y, 'sw') : 'sw';
+      this.walkers.push(w); this.blWs.push(w);
+    }
+    if (this.clerkW && this.zone.interior?.kind === 'minst') this.clerkW.title = XMI[lang()].mgrName; // 지하 도박장의 지배인 (창살 안)
+    this.instBarkT = 3 + Math.random() * 3;
+  }
+  private miShoutAt = -99;
+  /** 287차: 덤빈다 — 한 놈이 덤비면 곁(5칸)의 자리 지키던 이들도 */
+  private miAggro(w: Walker, shout: boolean) {
+    const p = this.player; if (!p || this.dead) return;
+    const go = (o: Walker) => { o.target = p; o.firstBy = o; o.wait = 0.15 + Math.random() * 0.5; o.repathT = 0; o.path = []; };
+    go(w);
+    if (shout && !w.bubble && this.time - this.miShoutAt > 2.5) { this.miShoutAt = this.time; const a = XMI[lang()].spot; this.bubble(w, a[Math.floor(Math.random() * a.length)], true); } // 말풍선이 한꺼번에 겹치지 않게
+    for (const o of this.blWs) if (o !== w && o.bl === 'minst' && o.down <= 0 && !o.target && Math.hypot(o.x - w.x, o.y - w.y) <= MI_ALERT) go(o);
+  }
   /** 277차: 서윤이 떠난다 — 천천히 흐려지며 사라진다 */
   instNpcGone() {
     const w = this.clerkW; if (!w) return;
@@ -10747,6 +10786,7 @@ export class WorldScene {
   }
   private instBarkT = 0;
   private upArmed = false;
+  private vaultArmed = true;
   /** 277차: 원혼의 혼잣말 · 오르는 계단 */
   private instTick(dt: number) {
     const I = this.zone.interior?.inst, p = this.player;
@@ -10755,9 +10795,11 @@ export class WorldScene {
       this.instBarkT = 6 + Math.random() * 7;
       const near = this.walkers.filter((w) => w.instId && w.down <= 0 && !w.bubble && Math.hypot(w.x - p.x, w.y - p.y) < 9);
       const w = near[Math.floor(Math.random() * near.length)];
-      const lines = w?.mdef ? X277[lang()].bark[w.mdef.key as keyof typeof GHOSTS] : undefined;
+      const lines = w?.miKey ? XMI[lang()].bark[w.miKey] : w?.mdef ? X277[lang()].bark[w.mdef.key as keyof typeof GHOSTS] : undefined; // 287차 장부회 인스턴스의 적도
       if (w && lines?.length) this.bubble(w, lines[Math.floor(Math.random() * lines.length)]);
     }
+    const vt = I.vault; // 287차 사채 금고 앞
+    if (vt) { const on = Math.floor(p.x) === vt.i && Math.floor(p.y) === vt.j; if (!on) this.vaultArmed = true; else if (this.vaultArmed && !p.path.length && this.time > 0.6) { this.vaultArmed = false; if (this.hooks.miVault?.() === false) this.vaultArmed = true; } } // 말을 걸 수 없는 때(다른 대화 중)면 다시 기다린다
     const up = I.up;
     if (!up) return;
     const onUp = Math.floor(p.x) === up.i && Math.floor(p.y) === up.j;
@@ -12540,6 +12582,12 @@ export class WorldScene {
       if (w.bl === 'jus' && w.down <= 0) this.jusStep(w, dt);
       if (w.bl === 'debt' && w.down <= 0) this.debtStep(w, dt); // 259차 표 값을 받으러 온 경호원 · 조직원
       if (w.bl === 'dues' && w.down <= 0) { if (w.target && !this.duesFought) this.blDuesFight(); else this.duesStep(w, dt); } // 236차 수금원 (하나를 치면 모두 덤빈다)
+      if (w.bl === 'minst') { // 287차 장부회 인스턴스의 적: 쓰러지면 층 장부에 · 서 있으면 나를 보거나 맞을 때 덤빈다
+        if (w.down > 0) { if (!w.blDone) { w.blDone = true; if (w.instId) this.hooks.instKill?.(w.instId); } continue; }
+        const p = this.player;
+        if (!w.target && p && !this.dead && !this.invisible && (w.hp < w.maxHp || Math.hypot(p.x - w.x, p.y - w.y) <= MI_NOTICE)) this.miAggro(w, w.hp >= w.maxHp);
+        continue;
+      }
       if (w.bl === 'jus' && w.down > 0 && !w.blDone) { w.blDone = true; this.jusDownAt = this.time; } // 235차: 쓰러졌다 — 몇 분 뒤 다른 자리에
       if (w.down > 0 && (w.bl === 'mark' || w.bl === 'raid' || w.bl === 'office' || w.bl === 'squad' || w.bl === 'amb')) {
         w.blDone = true;

@@ -10,6 +10,7 @@
 import type { Lang } from './i18n.ts';
 import type { BlKind } from './ledger231.ts';
 import { GAME_DAY_MS } from './ledger231.ts';
+import { XMI } from './mafinst.ts'; // 287차
 
 /** 목록 하나에 일감 몇 개 — 둘(25%) · 셋(55%) · 넷(20%) */
 export const BL_LIST_P = [0.25, 0.55, 0.2];
@@ -56,6 +57,7 @@ const KO: T236 = {
   take: '{n} 맡기',
   reply: ['{n}번 할게요.', '{n}번. 제가 맡겠습니다.', '{n}번으로 하죠.', '{n}번 갑니다.', '{n}번. 바로 움직일게요.'],
   ack: {
+    ...XMI.ko.ack,
     hit: ['좋아. 소리 나게 하지 마.', '그놈 얼굴 기억해 둬. 오늘이 지나면 잊고.', '눕히면 문자해.', '혼자 가든 말든 네 배짱이다.'],
     steal: ['손 깨끗이. 카메라 조심하고.', '하나면 돼. 욕심내지 마.', '들고 나오면 곧장 사무실로.'],
     raid: ['문 닫기 전에 끝내.', '경비가 붙었다. 혼자 가는 건 네 배짱이고.', '시끄러워도 좋다. 오늘은.'],
@@ -96,6 +98,7 @@ const TH: T236 = {
   take: 'รับ {n}',
   reply: ['ข้อ {n} รับเอง', 'งานหมายเลข {n} ขอรับผิดชอบเอง', 'ข้อ {n} จัดให้', 'ข้อ {n} ไปเลย', 'ข้อ {n} จะออกเดี๋ยวนี้'], // ไม่ใส่สรรพนาม (ตัวละครเป็นได้ทั้งชายหญิง)
   ack: {
+    ...XMI.th.ack,
     hit: ['ดี อย่าให้มีเสียง', 'จำหน้ามันไว้ พ้นวันนี้ก็ลืมซะ', 'ล้มได้แล้วส่งข้อความมา', 'จะไปคนเดียวหรือไม่ก็แล้วแต่ใจแก'],
     steal: ['มือสะอาด ระวังกล้องด้วย', 'ชิ้นเดียวพอ อย่าโลภ', 'ได้ของแล้วตรงไปสำนักงาน'],
     raid: ['จบก่อนร้านปิด', 'มีการ์ด จะไปคนเดียวก็แล้วแต่ใจแก', 'วันนี้เสียงดังได้'],
@@ -136,6 +139,7 @@ const EN: T236 = {
   take: 'Take {n}',
   reply: ['I’ll do {n}.', '{n}. I’ll take it.', 'Let’s go with {n}.', '{n}. On my way.', '{n}. Moving now.'],
   ack: {
+    ...XMI.en.ack,
     hit: ['Good. Keep it quiet.', 'Remember his face. Forget it after today.', 'Text me when he’s down.', 'Going alone is your call.'],
     steal: ['Clean hands. Watch the cameras.', 'One thing is enough. Don’t get greedy.', 'Once you have it, straight to the office.'],
     raid: ['Finish before they close.', 'There are guards. Going alone is your call.', 'Loud is fine. Today.'],

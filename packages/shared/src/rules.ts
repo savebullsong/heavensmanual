@@ -131,6 +131,7 @@ export const DEED_TABLE = {
   hellServe: { kind: 'good', points: 1, exp: 20, note: '지옥 속죄의 회당 봉사 — 무급 8시간을 채울 때마다 0.2 (234차)' },
   // 277차: 현실의 인스턴스 — 건물에 묶인 원혼을 보냄 (명월빌딩 서윤의 퇴근 도장) · 하루 한 번. 원혼을 쓰러뜨리는 것은 경험치만
   soulRest: { kind: 'good', points: 1, exp: 200, note: '건물에 묶인 원혼을 보냄 (명월빌딩) — 0.2 · 하루 한 번 (277차)' },
+  burnDebt: { kind: 'good', points: 1, exp: 120, note: '사채 사무실의 채무 장부를 태워 빚진 사람들을 풀어 줌 — 0.2 (287차 장부회 의뢰 · 보수는 절반)' },
   // 악업
   firstStrike: { kind: 'evil', points: 1, exp: 10, note: '(275차부터 쓰지 않음 — 치는 것만으로는 악업이 없다 · 쓰러뜨리면 npcKill) 예전: 현실의 NPC를 먼저 치기' },
   npcKill: { kind: 'evil', points: 2, exp: 10, note: '중립 NPC를 쓰러뜨림 — 0.4 (275차). 현실: 내가 먼저 친 행인 · 고수 · 점원 · 이름 있는 이 · 지옥: 마을 영혼 · 장사꾼 · 싸우는 영혼 · 이름 있는 이' },
