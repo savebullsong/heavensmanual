@@ -149,6 +149,16 @@ def lotus():
             'upper_arm.L': [('X', -16), ('Y', 14), ('Z', -10)], 'forearm.L': [('X', -48)], 'hand.L': [('X', 20)],
             'upper_arm.R': [('X', -16), ('Y', -14), ('Z', 10)], 'forearm.R': [('X', -48)], 'hand.R': [('X', 20)]}
 
+def lotus_m():
+    """290차: 남자의 땅바닥 앉기 — 가부좌(lotus)는 여자 몸에 맞았다. 남자는 왼다리를 접어 바닥에 눕히고 오른 무릎을 높이 세워,
+    세운 무릎 위에 팔뚝을 걸치고 손목을 늘어뜨린다 · 왼손은 접은 다리 무릎께에 · 허리는 조금 숙이고 고개는 살짝 비스듬히 (거리의 사내가 쉬는 자리).
+    세운 다리는 발이 엉덩이와 같은 높이에 닿게 (허벅지 60° 들고 정강이를 거의 곧게 내린다 — 아니면 엉덩이가 떠 허공 의자가 된다)"""
+    return {'thigh.L': [('X', -84), ('Z', -54)], 'shin.L': [('X', 150), ('Z', 28)], 'foot.L': [('X', -30)],
+            'thigh.R': [('X', -146), ('Z', 10)], 'shin.R': [('X', 118)], 'foot.R': [('X', 26)],
+            'hips': [], 'spine': [('X', 12), ('Z', 5)], 'head': [('X', 6), ('Z', -8)],
+            'upper_arm.L': [('X', -10), ('Y', 20), ('Z', -14)], 'forearm.L': [('X', -46)], 'hand.L': [('X', 20)],
+            'upper_arm.R': [('X', -58), ('Y', -10), ('Z', 4)], 'forearm.R': [('X', -30)], 'hand.R': [('X', 44)]}
+
 # 19차: 양손 무기를 싸우지 않을 때도 두 손으로 든다 — 오른손이 아래, 왼손이 위를 잡고 칼끝은 앞 위로 비스듬히 (중단 겨눔)
 HOLD2 = {'upper_arm.R': [('X', -28), ('Y', -14)], 'forearm.R': [('X', -62)], 'hand.R': [('X', -26)],
          'upper_arm.L': [('X', -36), ('Y', 24)], 'forearm.L': [('X', -70)]}
@@ -355,7 +365,7 @@ GFALL = [_gs(spine=[('X', -24)], head=[('X', -6)]), _gs(spine=[('X', -46)], head
          _gs(spine=[('X', -70)], head=[('X', -20)], upper_arm__L=[('X', 30), ('Y', 70)], upper_arm__R=[('X', 30), ('Y', -70)])]
 
 EXTRA = {'gsit': [gsit(0), gsit(1)], 'gsit8': [gsit((1 - math.cos(k / 8 * math.pi * 2)) / 2) for k in range(8)], 'gsweep': GSWEEP, 'ghit': GHIT, 'gfall': GFALL,
-         'bow': BOW, 'stab': STAB, 'heavy': HEAVY, 'sit': [sit()], 'lotus': [lotus()], 'idle2': [idle2()], 'walk2': [walk2(f / 8) for f in range(8)], 'kick': KICK, 'ledge': [ledge()], 'doze': [doze(0), doze(1)], 'sdoze': [sdoze(0), sdoze(1)], 'sleep': [sleep(0), sleep(1)]}
+         'bow': BOW, 'stab': STAB, 'heavy': HEAVY, 'sit': [sit()], 'lotus': [lotus()], 'rest': [lotus_m()], 'idle2': [idle2()], 'walk2': [walk2(f / 8) for f in range(8)], 'kick': KICK, 'ledge': [ledge()], 'doze': [doze(0), doze(1)], 'sdoze': [sdoze(0), sdoze(1)], 'sleep': [sleep(0), sleep(1)]}
 
 # 254차 권총: 두 손으로 모아 쥐고 쏜다 (앞으로 나란히 하듯 두 팔을 따로 뻗던 것) — 오른손이 가슴 한가운데 앞에서 총을 쥐고 왼손이 그 손을 감싼다.
 # 몸통 · 머리 · 다리는 쏘기(SHOOT)의 같은 장 그대로 — 팔만 바꾼다 (머리카락 · 투구처럼 팔이 없는 층은 SHOOT 장을 그대로 쓴다, sprites.ts)
