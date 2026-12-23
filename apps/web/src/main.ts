@@ -160,7 +160,8 @@ import { X170w } from './i170w.ts';
 import { X172, HOSTEL_FEE } from './i172.ts';
 import { X175 } from './i175.ts';
 import { X174, dustTierOf, DUST_LOSS_P, DUST_LOSS_PT, HAP_RESTORE, DUST_LOSS_CAP, type MercStance } from './i174.ts';
-import { t173, fMe, fBuy, fUse, fFound, fCache, fMock, onFeather, fgIcon, daysLeft, nameOk, isMerc, isCid, kindOf, fExtend, fRename, fDiscard, fPeek, FGOODS, F_PRICE, fTrade, fTradeDone, MERC_SHARE, type FGood, type MercKind, type FState, type FMerc } from './feather173.ts'; // 173차 우주새 깃털 · 181차 계약 번호
+import { X289 } from './i289.ts'; // 289차 가방의 외골격 · 30일권 · 중복 구매 알림
+import { t173, fMe, fBuy, fUse, fFound, fCache, fMock, onFeather, fgIcon, daysLeft, nameOk, isMerc, isCid, kindOf, fExtend, fExoExtend, fRename, fDiscard, fPeek, FGOODS, F_PRICE, fTrade, fTradeDone, MERC_SHARE, type FGood, type MercKind, type FState, type FMerc } from './feather173.ts'; // 173차 우주새 깃털 · 181차 계약 번호
 import { X183 } from './i183.ts';
 import { X184 } from './i184.ts';
 import { X185 } from './i185.ts';
@@ -1401,6 +1402,12 @@ async function boot() {
     killFloor: (keep = 0) => { const w = world as unknown as { walkers: { bl?: string; down: number; hp: number }[]; player: unknown; knockDown(m: unknown, by: unknown): void } | null; if (!w) return 0; const ms = w.walkers.filter((x) => x.bl === 'minst' && x.down <= 0); for (const m of ms.slice(keep)) { m.hp = 0; w.knockDown(m, w.player); } return ms.length; },
     left: () => (world as unknown as { walkers: { bl?: string; down: number }[] } | null)?.walkers.filter((x) => x.bl === 'minst' && x.down <= 0).length ?? -1,
     mgr: () => miMgrTalk(), vault: () => miVaultTalk(),
+  }, k289: { // 289차 시험용: 가방의 외골격 · 30일권 · 중복 구매 알림
+    st: () => fCache(),
+    buy: (g: FGood) => { if (busy || dlg.isOpen) return false; busy = true; dlg.open({ name: 'test' }); void featherShopBuy(g).finally(() => { if (dlg.isOpen) endTalk(); else busy = false; }); return true; },
+    bag: () => { bagTab = 'feather'; if (!document.querySelector('.bag-panel')) toggleBag(); else renderBag(); },
+    ext: (m: 'pass' | 'feather') => extendExo(m),
+    exoOn: () => exoOn(), exoUntil: () => exoUntil(),
   }, k288: { // 288차 시험용: 얼음 밑 링
     st: () => ({ ...pitSave(), ring: pitRing ? { round: pitRing.round, bet: pitRing.bet, odds: pitRing.odds, down: [...pitRing.down] } : null }),
     go: () => { devTp = true; adminGoZone(PIT_ZONE, 'inst'); },
@@ -14769,7 +14776,8 @@ function featherShopList(list: HTMLElement, s: FState | null, err: string, pick:
     const cost = pr[g] ?? 0;
     const own = isMerc(g) ? contractsOf(g).length : 0; // 181차: 같은 권속 계약을 몇 개 가졌나 (끝난 것 포함 — 연장할 수 있다)
     const exoLeft = g === 'exo' && exoOn() ? Math.ceil((exoUntil() - Date.now()) / 86400e3) : 0; // 279차: 지금 걸친 외골격의 남은 날
-    const right = X.price.replace('{n}', String(cost)) + (own ? ` · ${X181[lang()].owned.replace('{n}', String(own))}` : '') + (exoLeft ? ` · ${X279W[lang()].exoLeft.replace('{d}', String(exoLeft))}` : '');
+    const exoN = g === 'exo' ? s?.exoN ?? 0 : 0; // 289차: 가방의 30일권
+    const right = X.price.replace('{n}', String(cost)) + (own ? ` · ${X181[lang()].owned.replace('{n}', String(own))}` : '') + (exoLeft ? ` · ${X279W[lang()].exoLeft.replace('{d}', String(exoLeft))}` : '') + (exoN ? ` · ${X289[lang()].havePass.replace('{n}', String(exoN))}` : '');
     // 185차: 우주새 깃털 말고는 이름만 (권속 셋의 설명이 거의 같아 칸만 차지했다) — 누르면 가게 주인이 설명한다
     const row = fgRow(g, right, () => pick(g), !s || (s.n < cost && !own), ''); // 가진 계약이 있으면 깃털이 모자라도 새 이름짓기는 된다
     list.appendChild(row);
@@ -14874,6 +14882,15 @@ function parrotSay(k: ParrotKey, vars: Record<string, string | number> = {}): st
   for (const [a, b] of Object.entries(vars)) s = s.replaceAll(`{${a}}`, String(b));
   return s;
 }
+/** 289차: 이 깃털 상품을 이미 가졌나 — 가졌으면 '가진 것' 한 줄 (없으면 빈 글) */
+function fgDupHave(g: FGood, s: FState): string {
+  const Y = X289[lang()];
+  if (g === 'lift' || g === 'rebirth' || g === 'immig') return s[g] > 0 ? Y.haveSheets.replace('{n}', String(s[g])) : '';
+  if (g === 'miracle') return s.miracle > 0 ? Y.haveN.replace('{n}', String(s.miracle)) : '';
+  if (g === 'exo') { const parts: string[] = []; if (exoOn()) parts.push(Y.haveWorn.replace('{d}', String(daysLeft(exoUntil())))); if ((s.exoN ?? 0) > 0) parts.push(Y.havePass.replace('{n}', String(s.exoN))); return parts.join(' · '); }
+  if (isMerc(g)) { const n = contractsOf(g).length; return n ? Y.haveMerc.replace('{n}', String(n)) : ''; }
+  return '';
+}
 /** 상점에서 깃털 상품을 골랐다 */
 async function featherShopBuy(g: FGood, hell = inHell()) {
   const X = t173(), who = sellerNow(hell); // 276차: 가게 안의 말은 모두 가게 사람의 입으로
@@ -14894,15 +14911,31 @@ async function featherShopBuy(g: FGood, hell = inHell()) {
   const cost = s.price[g] ?? (fMock() ? F_PRICE[g] : undefined) ?? 0;
   if (!cost) { await dlg.say(fErrV({ ok: false, error: 'bad' } as FState, g, who)); return; } // 279차: 장부가 아직 모르는 상품 (외골격 — r279_exo 전)
   if (s.n < cost) { await dlg.say(sv('noFeather', { have: s.n, need: cost }, who)); return; }
-  if (g === 'exo') { // 279차 테카 외골격: 한 번에 30일 · 다시 사면 이어 붙는다
-    const n1 = await askFeatherQty(g, cost, 1, s.n, hell);
+  { // 289차: 이미 가진 상품이면 먼저 알린다 — 그래도 살 수 있다 (다른 사람에게 선물하거나 팔 수 있게) · 기간 연장은 가방에서
+    const have = fgDupHave(g, s);
+    if (have) {
+      const Y = X289[lang()];
+      await dlg.say(Y.dupWarn[hell ? 1 : 0].replace('{item}', X.name[g]).replace('{have}', have));
+      if (dlg.cancelled) return;
+      const c = await dlg.choose([Y.dupGo, Y.dupNo]);
+      if (c !== 0 || dlg.cancelled) return;
+    }
+  }
+  if (g === 'exo') { // 279차 테카 외골격 · 289차: 입고 있지 않으면 한 장은 바로 입고 나머지는 가방의 30일권 · 입고 있으면 모두 30일권 (장부 r289 전엔 예전처럼 기간이 늘어난다)
+    const Y = X289[lang()], hi = hell ? 1 : 0, pass = typeof s.exoN === 'number';
+    const n1 = await askFeatherQty(g, cost, pass ? Math.max(1, Math.min(9, Math.floor(s.n / cost))) : 1, s.n, hell);
     if (n1 <= 0) return;
-    const r = await fBuy('exo', 1);
+    const wasOn = exoOn(), wasN = s.exoN ?? 0;
+    const r = await fBuy('exo', n1);
     if (!r.ok) { await dlg.say(fErrV(r, g, who)); return; }
-    const until = Number((r as FState).exo ?? 0) || Math.max(exoUntil(), Date.now()) + 30 * 86400e3;
+    const until = typeof r.exo === 'number' && r.exo > 0 ? r.exo : Math.max(exoUntil(), Date.now()) + 30 * 86400e3;
     state.exoUntil = until; save(state); applyLoad(); renderHud();
     sfx.chime();
-    await dlg.say(sv('boughtGood', { item: X.name[g], tail: '' }, who) + ' ' + X279W[lang()].exoOn.replace('{d}', String(Math.ceil((until - Date.now()) / 86400e3))));
+    const d = String(Math.ceil((until - Date.now()) / 86400e3)), got = typeof r.exoN === 'number' ? r.exoN - wasN : 0;
+    let line = sv('boughtGood', { item: X.name[g], tail: n1 > 1 ? ` ×${n1}` : '' }, who);
+    if (typeof r.exoN !== 'number') line += ' ' + (wasOn ? Y.boughtOld[hi] : Y.boughtWorn[hi]).replace('{d}', d);
+    else { if (!wasOn) line += ' ' + Y.boughtWorn[hi].replace('{d}', d); if (got > 0) line += ' ' + Y.boughtBag[hi].replace('{n}', String(got)); }
+    await dlg.say(line);
     return;
   }
   if (isMerc(g)) { // 183차: 상점은 사기만 — 연장은 가방의 깃털 칸에서 · 이름은 살 때만 (바꾸고 싶으면 새로 산다)
@@ -15379,6 +15412,17 @@ function featherBagPanel(el: HTMLElement) {
     if (fgLens) { const h = document.createElement('small'); h.className = 'hint'; h.textContent = L.lensPick; foot.appendChild(h); return; }
     const r = fgSel ? rows.get(fgSel) : null;
     if (!r) { fgSel = null; fgExt = null; const h = document.createElement('small'); h.className = 'hint'; h.textContent = Z3.pickHint; foot.appendChild(h); return; }
+    if (fgExt === r.id && r.id === 'exo:w') { // 289차 테카 외골격: 30일권이 있으면 그것부터 · 아니면 깃털로
+      const Y = X289[lang()], u = exoUntil(), np = s.exoN ?? 0, cost = s.price.exo ?? F_PRICE.exo ?? 20;
+      const ask = document.createElement('div'); ask.className = 'bag-ask ext';
+      const sp = document.createElement('span'); sp.textContent = Y.extAsk.replace('{d}', u > Date.now() ? X.daysLeft.replace('{d}', String(daysLeft(u))) : Y.expired);
+      ask.appendChild(sp);
+      if (np > 0) { const gp = document.createElement('button'); gp.className = 'go'; gp.textContent = Y.extPass.replace('{n}', String(np)); gp.onclick = () => void extendExo('pass'); ask.appendChild(gp); }
+      const gf = document.createElement('button'); if (!np) gf.className = 'go'; gf.textContent = Y.extFeather.replace('{p}', String(cost)); gf.onclick = () => void extendExo('feather');
+      const no = document.createElement('button'); no.textContent = Y.extNo; no.onclick = () => { fgExt = null; paint(); };
+      ask.append(gf, no); foot.appendChild(ask);
+      return;
+    }
     if (fgExt === r.id) { // 연장할지 창 아래에서 묻는다 (창을 닫지 않는다)
       const m = s.mercs[r.id], cost = s.price[kindOf(r.id)];
       const ask = document.createElement('div'); ask.className = 'bag-ask ext';
@@ -15444,9 +15488,33 @@ function featherBagPanel(el: HTMLElement) {
       add({ id: k, name: m.name, info: `${info} · ${X.daysLeft.replace('{d}', String(daysLeft(m.until)))}`, look, dbl: dead ? undefined : out ? { label: Z3.dblSend, fn: send } : { label: Z3.dblCall, fn: call }, drop: out ? null : k, dropNo: out ? Z3.noDropOut : undefined }, row);
     }
   }
+  let passHead = false; // 289차: 외골격 줄이 '이용권' 머리를 먼저 세웠나 (같은 머리를 두 번 쓰지 않게)
+  { // 289차 테카 외골격: 입고 있는 것(남은 날 · 연장하기) · 끝난 지 두 주 안이면 '기간 만료'(연장하기) · 가방의 30일권(쓰기 · 거래 · 버리기)
+    const Y = X289[lang()], u = exoUntil(), np = s.exoN ?? 0, worn = u > Date.now(), lately = !worn && u > Date.now() - 14 * 86400e3;
+    if (worn || lately || np > 0) {
+      const h = document.createElement('h4'); h.className = 'fg-sec'; h.textContent = X.secPass; body.appendChild(h); passHead = true; // 입은 외골격 · 30일권도 '이용권' 아래 (따로 머리를 달면 줄 이름과 겹친다)
+      if (worn || lately) {
+        const ext = () => { fgSel = 'exo:w'; fgExt = 'exo:w'; fgInsp = null; mark(); paint(); };
+        const row = fgRow('exo', worn ? X.daysLeft.replace('{d}', String(daysLeft(u))) : Y.expired, () => undefined, false, worn ? Y.worn : '');
+        row.querySelector('.name')!.textContent = Y.wornName; // '(30일)'은 가게 이름표 — 입은 것에는 남은 날만
+        const ac = document.createElement('span'); ac.className = 'fg-acts'; ac.append(act(Z3.extBtn, ext, true)); row.append(ac);
+        row.classList.add('has-act'); if (!worn) row.classList.add('fg-gone');
+        add({ id: 'exo:w', name: Y.wornName, info: worn ? `${Y.worn} · ${X.daysLeft.replace('{d}', String(daysLeft(u)))}` : Y.expired, look: X.desc.exo, dbl: { label: Z3.extBtn, fn: ext }, drop: null, dropNo: Y.noDropWorn }, row);
+      }
+      if (np > 0) {
+        const use = () => void extendExo('pass');
+        const row = fgRow('exo', X.sheets.replace('{n}', String(np)), () => undefined, false, Y.passDesc);
+        row.querySelector('.name')!.textContent = Y.passName;
+        { const ic = fgIcon('exopass'); ic.className = 'icon'; row.querySelector('.icon')?.replaceWith(ic); }
+        const ac = document.createElement('span'); ac.className = 'fg-acts'; ac.append(act(X.use, use, true)); row.append(ac);
+        row.classList.add('has-act');
+        add({ id: 'exo:p', name: Y.passName, info: X.sheets.replace('{n}', String(np)), look: Y.passDesc, dbl: { label: Z3.dblUse, fn: use }, drop: 'exo' }, row);
+      }
+    }
+  }
   const passes: [FGood, number, () => void][] = [['lift', s.lift, () => useLift()], ['rebirth', s.rebirth, () => void useRebirth()], ['miracle', s.miracle, () => useMiracle()], ['immig', s.immig, () => openImmigFast('item')]]; // 203차 이민 패스트 트랙
   if (passes.some(([, n]) => n > 0)) {
-    const h = document.createElement('h4'); h.className = 'fg-sec'; h.textContent = X.secPass; body.appendChild(h);
+    if (!passHead) { const h = document.createElement('h4'); h.className = 'fg-sec'; h.textContent = X.secPass; body.appendChild(h); }
     for (const [g, n, fn] of passes) {
       if (n <= 0) continue;
       const row = fgRow(g, (g === 'miracle' ? X.have : X.sheets).replace('{n}', String(n)), () => undefined);
@@ -15457,7 +15525,7 @@ function featherBagPanel(el: HTMLElement) {
       add({ id: g, name: nm, info: (g === 'miracle' ? X.have : X.sheets).replace('{n}', String(n)), look: X.desc[g], dbl: { label: Z3.dblUse, fn }, drop: g }, row);
     }
   }
-  if (passes.some(([, n]) => n > 0) || loose) { const p = document.createElement('p'); p.className = 'fg-trade-note'; p.textContent = X177[lang()].tradeFeatherNo; body.appendChild(p); } // 177차: 깃털은 거래 불가 · 깃털 상품은 거래 가능 (한 번만)
+  if (passes.some(([, n]) => n > 0) || loose || (s.exoN ?? 0) > 0) { const p = document.createElement('p'); p.className = 'fg-trade-note'; p.textContent = X177[lang()].tradeFeatherNo; body.appendChild(p); } // 177차: 깃털은 거래 불가 · 깃털 상품은 거래 가능 (한 번만)
   if (!rows.size) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = X.bagNone; body.appendChild(p); }
   if (fgSel && !rows.has(fgSel)) { fgSel = null; fgExt = null; }
   lens.onclick = () => { fgLens = !fgLens; lens.classList.toggle('on', fgLens); el.classList.toggle('lens-on', fgLens); if (fgLens) { fgSel = null; fgInsp = null; fgExt = null; mark(); } paint(); };
@@ -15470,6 +15538,26 @@ function featherBagPanel(el: HTMLElement) {
   mark(); paint();
 }
 /** 183차 가방에서 권속 계약 연장 (끝난 계약도 오늘부터 30일) — 연장하면 그 권속이 한마디 (반은 고맙고 반은 자조) */
+/** 289차 테카 외골격 연장: 30일권 한 장으로(pass) · 깃털로(feather — 장부 r289 전엔 예전처럼 사서 늘린다) */
+async function extendExo(mode: 'pass' | 'feather') {
+  const X = t173(), Y = X289[lang()], s = fCache();
+  if (!s || busy) return;
+  let r: FState;
+  if (mode === 'pass') r = await fUse('exo');
+  else {
+    const cost = s.price.exo ?? F_PRICE.exo ?? 20;
+    if (s.n < cost) { toast(X.noFeather.replace('{have}', String(s.n)).replace('{need}', String(cost))); return; }
+    r = await fExoExtend();
+    if (!r.ok && r.error === 'off') r = await fBuy('exo', 1); // 장부(r289) 전: 사면 기간이 늘던 그대로
+  }
+  fgExt = null;
+  if (!r.ok) { toast(fErr(r)); if (document.querySelector('.bag-panel')) renderBag(); return; }
+  const until = typeof r.exo === 'number' && r.exo > 0 ? r.exo : Math.max(exoUntil(), Date.now()) + 30 * 86400e3;
+  state.exoUntil = until; save(state); applyLoad(); renderHud();
+  sfx.chime();
+  toast((mode === 'pass' ? Y.passUsed : Y.extDone).replace('{d}', String(daysLeft(until))), 'good', 4200);
+  if (document.querySelector('.bag-panel')) { bagTab = 'feather'; renderBag(); }
+}
 async function extendFromBag(cid: string) {
   const X = t173(), Z3 = X183[lang()], s = fCache();
   if (!s) return;
@@ -15492,9 +15580,9 @@ async function discardFg(what: string) {
   if (!s || busy || dlg.isOpen) return;
   const cid = isCid(what) ? what : null, m = cid ? s.mercs[cid] : null;
   if (cid && state.mercOut === cid) return; // 곁의 권속은 먼저 돌려보낸다 (단추도 없다)
-  const have = what === 'lift' || what === 'miracle' || what === 'rebirth' || what === 'immig' ? s[what] : m ? 1 : 0;
+  const have = what === 'lift' || what === 'miracle' || what === 'rebirth' || what === 'immig' ? s[what] : what === 'exo' ? s.exoN ?? 0 : m ? 1 : 0; // 289차 외골격 30일권
   if (have <= 0) return;
-  const label = m ? `${X.merc[m.kind].kind} · ${m.name}` : what === 'lift' ? X.liftOne : X.name[what as FGood];
+  const label = m ? `${X.merc[m.kind].kind} · ${m.name}` : what === 'lift' ? X.liftOne : what === 'exo' ? X289[lang()].passName : X.name[what as FGood];
   closeMenus(); document.querySelector('.bag-panel')?.remove();
   busy = true;
   dlg.open({ name: '', monologue: true });
@@ -23260,11 +23348,13 @@ function updateHud() {
 /** 177차: 우주새 깃털(가방에 남은 낱개까지)은 거래할 수 없다 */
 const tradable = (k: string) => k !== 'ujufeather' && !isLocked(k); // 234차: 잠근 물건은 거래 목록에도 없다
 /** 177차 거래 창의 깃털 상품 (서버 장부 · 로그인한 사람만) — 우주새 깃털 자체는 넣지 않는다 */
-const FG_TRADE = ['lift', 'miracle', 'rebirth', 'immig'] as const; // 204차 이민 패스트 트랙도
+const FG_TRADE = ['lift', 'miracle', 'rebirth', 'immig', 'exo'] as const; // 204차 이민 패스트 트랙도 · 289차 테카 외골격 30일권 (장부의 exoN)
+/** 289차: 거래 · 가방의 낱장 수 — 외골격은 끝나는 때(exo)가 아니라 30일권 수(exoN) */
+const fgCount = (s: FState, g: (typeof FG_TRADE)[number]): number => (g === 'exo' ? s.exoN ?? 0 : s[g]);
 /** 179차: 권속 계약도 거래 창에 · 181차: 계약 번호마다 ('fg:gate~a1b2c3' · 한 칸에 하나 — 남은 기간 · 체력 몫 · 숨은 성능을 그대로 넘긴다) */
 const fgMerc = (g: string): boolean => isCid(g);
-function fgHave(key: string): number { const s = fCache(), g = key.slice(3); if (!s) return 0; if (fgMerc(g)) return mercLive(g) && state.mercOut !== g ? 1 : 0; return g === 'lift' || g === 'miracle' || g === 'rebirth' || g === 'immig' ? s[g] : 0; }
-function fgBag(): { key: string; n: number; name: string }[] { const s = fCache(); if (!s || (!net.account() && !fMock())) return []; return [...FG_TRADE.filter((g) => s[g] > 0).map((g) => ({ key: 'fg:' + g, n: s[g], name: fgUnitName('fg:' + g) })), ...contractsOf().filter(([k]) => mercLive(k) && state.mercOut !== k).map(([k]) => ({ key: 'fg:' + k, n: 1, name: fgUnitName('fg:' + k) }))]; } // 곁의 권속은 돌려보낸 뒤에
+function fgHave(key: string): number { const s = fCache(), g = key.slice(3); if (!s) return 0; if (fgMerc(g)) return mercLive(g) && state.mercOut !== g ? 1 : 0; return g === 'lift' || g === 'miracle' || g === 'rebirth' || g === 'immig' || g === 'exo' ? fgCount(s, g) : 0; }
+function fgBag(): { key: string; n: number; name: string }[] { const s = fCache(); if (!s || (!net.account() && !fMock())) return []; return [...FG_TRADE.filter((g) => fgCount(s, g) > 0).map((g) => ({ key: 'fg:' + g, n: fgCount(s, g), name: fgUnitName('fg:' + g) })), ...contractsOf().filter(([k]) => mercLive(k) && state.mercOut !== k).map(([k]) => ({ key: 'fg:' + k, n: 1, name: fgUnitName('fg:' + k) }))]; } // 곁의 권속은 돌려보낸 뒤에
 /** 181차 거래 창: 상대가 올린 계약 (내 장부에 없는 번호) — 서버에서 종류 · 이름 · 남은 기간만 읽어 와 둔다 */
 const peekMem = new Map<string, { kind: MercKind; name: string; until: number } | 'wait' | 'none'>();
 function fgUnitName(key: string): string {
@@ -23280,7 +23370,7 @@ function fgUnitName(key: string): string {
     if (!m) return X181[lang()].peekWait.replace('{kind}', t173().merc[kd].kind);
     return T.contract.replace('{kind}', t173().merc[kd].kind).replace('{name}', m.name).replace('{d}', String(daysLeft(m.until)));
   }
-  return g === 'lift' ? t173().liftOne : g === 'miracle' || g === 'rebirth' || g === 'immig' ? t173().name[g] : '';
+  return g === 'lift' ? t173().liftOne : g === 'exo' ? X289[lang()].passName : g === 'miracle' || g === 'rebirth' || g === 'immig' ? t173().name[g] : '';
 }
 /** 179차: 거래로 권속 계약을 넘겼다 — 곁의 권속은 돌아가고 이 기기에 적어 둔 그 계약의 것(체력 · 태도 · 첫 소환 · 본 계약 · 회복 선)은 지운다 */
 function fgMercGone(k: string) {
@@ -23318,7 +23408,7 @@ initSocial({
   take: (key, n) => { if (key.startsWith('fg:')) { const g = key.slice(3); if (fgMerc(g)) fgMercGone(g); void fMe(); return true; } const b = state.bag ?? {}; if ((b[key] ?? 0) < n) return false; b[key] -= n; if (b[key] <= 0) delete b[key]; if (document.querySelector('.bag-panel')) renderBag(); renderQuick(); return true; },
   has: (key, n) => { if (key.startsWith('fg:')) return fgHave(key) >= n; return ((state.bag ?? {})[key] ?? 0) - wornN(key) - lockedStack(key) >= n; }, // 262차: 낀 수만큼 (반지 둘을 끼면 둘)
   itemName: (key) => (key.startsWith('fg:') ? fgUnitName(key) : itemByKey(key)?.name[lang()] ?? ''),
-  icon: (key) => { if (key.startsWith('fg:')) { const g = key.slice(3); return g === 'lift' || g === 'miracle' || g === 'rebirth' || g === 'immig' ? fgIcon(g) : fgMerc(g) ? fgIcon(kindOf(g)) : null; } const it = itemByKey(key); try { return it ? iconFor(it) : null; } catch { return null; } }, // 170차 거래 창
+  icon: (key) => { if (key.startsWith('fg:')) { const g = key.slice(3); return g === 'exo' ? fgIcon('exopass') : g === 'lift' || g === 'miracle' || g === 'rebirth' || g === 'immig' ? fgIcon(g) : fgMerc(g) ? fgIcon(kindOf(g)) : null; } const it = itemByKey(key); try { return it ? iconFor(it) : null; } catch { return null; } }, // 170차 거래 창
   lang: () => lang(),
   toast: (s, tone) => toast(s, tone ?? ''),
   feed: (s, tone) => feed(s, 'party', tone ?? ''),

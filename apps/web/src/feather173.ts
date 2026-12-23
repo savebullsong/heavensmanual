@@ -27,6 +27,8 @@ export interface FState {
   immig: number;
   /** 279차 테카 외골격이 끝나는 때 (ms · 없으면 null — 장부 r279_exo 전엔 오지 않는다) */
   exo?: number | null;
+  /** 289차 테카 외골격 30일권 (가방 · 장) — 장부 r289_exo_pass 전엔 오지 않는다 (undefined) */
+  exoN?: number;
   /** 181차 계약 번호 → 계약 */
   mercs: Record<string, FMerc>;
   admin: boolean; sale: boolean; now: number;
@@ -103,7 +105,7 @@ export const X173: Record<Lang, T173> = {
       magwi: '지옥에서만 부를 수 있는 30일 계약. 조금 떨어진 자리에서 활을 쏘며, 공격과 방어는 나와 같다 (보스급에는 화살이 덜 박힌다). 화살은 내 가방의 것을 비싼 것부터 함께 쓰고, 적이 다가오면 물러서며 쏜다.',
       rebirth: '천국이나 지옥에서 환생 로비를 거치지 않고, 그 자리에서 바로 다시 태어난다.',
       miracle: '쓰러진 다른 사람이나 권속 · 인형 · 길들인 짐승을 쓰는 사람 곁에서 다시 일으킨다. 나 자신에게는 쓸 수 없다. 현실과 지옥에서 쓴다.',
-      exo: '천국의 외골격 강화 프레임. 몸에 붙이면 무게 한도가 50kg 늘어난다 — 현실 · 지옥 · 천국 어디서나. 산 날부터 30일, 다시 사면 30일이 더 붙는다.',
+      exo: '천국의 외골격 강화 프레임. 몸에 붙이면 무게 한도가 50kg 늘어난다 — 현실 · 지옥 · 천국 어디서나. 산 날부터 30일. 연장은 가방에서 — 입고 있을 때 또 사면 30일권이 가방에 들어간다 (선물 · 판매).',
       immig: '현실에서만, 가방에서 쓴다. 옮겨 갈 도시와 국적, 가져갈 예금을 고르면 예금은 수수료 없이 그 도시 통장으로 옮겨지고 전용 심사대로 바로 떠난다 (입국 수수료 포함). 국적과 상관없이 어느 도시에서든 살 수 있고, 쓰지 않은 것은 거래 창에서 다른 사람에게 넘길 수 있다.',
     },
     price: '깃털 {n}', soon: '준비 중', adminFree: '관리자 · 무료로 받기', adminQty: '깃털 {n}개 받기', adminGot: '깃털 {n}개를 받았다. (시험용)',
@@ -218,7 +220,7 @@ export const X173: Record<Lang, T173> = {
       magwi: 'สัญญา 30 วันที่เรียกได้เฉพาะในนรก ยิงธนูจากระยะห่างด้วยพลังโจมตีและป้องกันเท่ากับเรา (ลูกธนูได้ผลน้อยลงเมื่อเจอบอส) ใช้ลูกธนูในกระเป๋าของเราร่วมกันโดยเริ่มจากลูกที่แพงก่อน และถอยพลางยิงเมื่อศัตรูเข้าประชิด',
       rebirth: 'เกิดใหม่ได้ทันทีตรงนั้นทั้งในสวรรค์และนรก โดยไม่ต้องผ่านล็อบบี้เกิดใหม่',
       miracle: 'ปลุกผู้อื่น บริวาร หุ่นเชิด หรือสัตว์ที่เลี้ยงไว้ที่ล้มอยู่ให้ลุกขึ้นข้างกายผู้ใช้ ใช้กับตัวเองไม่ได้ ใช้ได้ในโลกจริงและนรก',
-      exo: 'โครงเสริมโครงกระดูกภายนอกจากสวรรค์ ติดตัวแล้วรับน้ำหนักได้เพิ่ม 50kg — ทั้งโลกจริง นรก และสวรรค์ ใช้ได้ 30 วันนับจากวันที่ซื้อ ซื้ออีกครั้งจะต่อเพิ่มอีก 30 วัน',
+      exo: 'โครงเสริมโครงกระดูกภายนอกจากสวรรค์ ติดตัวแล้วรับน้ำหนักได้เพิ่ม 50kg — ทั้งโลกจริง นรก และสวรรค์ ใช้ได้ 30 วันนับจากวันที่ซื้อ ต่ออายุได้ในกระเป๋า — ถ้าสวมอยู่แล้วซื้ออีก จะได้บัตร 30 วันใส่กระเป๋า (ให้ · ขายได้)',
       immig: 'ใช้ได้ในโลกจริงเท่านั้น · ใช้จากกระเป๋า เลือกเมืองที่จะย้ายไป สัญชาติ และเงินฝากที่จะโอน เงินฝากโอนเข้าบัญชีเมืองนั้นโดยไม่เสียค่าธรรมเนียม แล้วออกเดินทางผ่านช่องตรวจพิเศษทันที (รวมค่าธรรมเนียมเข้าประเทศ) อยู่เมืองไหนก็ได้ไม่ว่าจะถือสัญชาติอะไร ใบที่ยังไม่ใช้ส่งต่อให้คนอื่นได้ทางหน้าต่างแลกเปลี่ยน',
     },
     price: 'ขนนก {n}', soon: 'เร็วๆ นี้', adminFree: 'ผู้ดูแล · รับฟรี', adminQty: 'รับขนนก {n} เส้น', adminGot: 'ได้รับขนนก {n} เส้น (ทดสอบ)',
@@ -333,7 +335,7 @@ export const X173: Record<Lang, T173> = {
       magwi: 'A 30-day contract. You can only call her in Hell. She shoots from a little way off with the same attack and defense as you (arrows are less effective against bosses), shares the arrows in your bag — priciest first — and backs away while shooting when enemies close in.',
       rebirth: 'Be reborn right where you are, in Heaven or in Hell, without passing through the rebirth lobby.',
       miracle: 'Raises another fallen player, a familiar, a puppet or a tamed beast back up beside the user. It can’t be used on yourself. Works in the real world and in Hell.',
-      exo: 'A frame-reinforced exoskeleton from heaven. Strapped on, it raises your carry limit by 50kg — in the living world, hell and heaven alike. Lasts 30 days from purchase; buying again adds another 30.',
+      exo: 'A frame-reinforced exoskeleton from heaven. Strapped on, it raises your carry limit by 50kg — in the living world, hell and heaven alike. Lasts 30 days from purchase. Extend it from your bag; buying again while you wear one puts a 30-day pass in your bag (to give or sell).',
       immig: 'Earth only · used from your bag. Pick the city to move to, your nationality and the savings to bring — savings move to that city’s bank with no fee and you leave at once through the dedicated desk (entry fee included). You can live in any city whatever your nationality. Unused ones can be handed to others in the trade window.',
     },
     price: '{n} feathers', soon: 'Coming soon', adminFree: 'Admin · take for free', adminQty: 'Take {n} feathers', adminGot: 'Received {n} feathers. (test)',
@@ -442,7 +444,7 @@ export const t173 = (): T173 => X173[lang()];
 // ───────── 장부 (서버 · 시험용) ─────────
 const MOCK = (() => { try { return import.meta.env.DEV && new URLSearchParams(location.search).has('fmock'); } catch { return false; } })();
 const MOCK_KEY = 'hm.fmock.v1';
-interface MockBook { n: number; lift: number; miracle: number; rebirth: number; immig?: number; exo?: number; mercs: Record<string, Partial<FMerc> & { name: string; until: number }>; found?: number; nonces: string[] }
+interface MockBook { n: number; lift: number; miracle: number; rebirth: number; immig?: number; exo?: number; exoN?: number; mercs: Record<string, Partial<FMerc> & { name: string; until: number }>; found?: number; nonces: string[] }
 function mockLoad(): MockBook { try { const v = JSON.parse(localStorage.getItem(MOCK_KEY) ?? 'null'); if (v && typeof v.n === 'number') return { nonces: [], ...v }; } catch { /* 새로 */ } return { n: 0, lift: 0, miracle: 0, rebirth: 0, mercs: {}, nonces: [] }; }
 const mockCid = (k: MercKind) => `${k}~${Math.random().toString(36).slice(2, 8).padEnd(6, '0')}`;
 const mockRoll = (k: MercKind, name: string, until: number) => ({ kind: k, name, until, hp: +(MERC_VIG[0] + Math.random() * (MERC_VIG[1] - MERC_VIG[0])).toFixed(3), pw: +(MERC_PW[0] + Math.random() * (MERC_PW[1] - MERC_PW[0])).toFixed(3) });
@@ -450,7 +452,7 @@ function mockSave(b: MockBook) { try { localStorage.setItem(MOCK_KEY, JSON.strin
 function mockState(b: MockBook): FState & Record<string, unknown> {
   const now = Date.now(), mercs: FState['mercs'] = {};
   for (const [k, m] of Object.entries(b.mercs)) if (m && isCid(k) && m.until > now - 14 * 86400e3) mercs[k] = { name: m.name, until: m.until, kind: m.kind ?? kindOf(k), hp: m.hp ?? 1, pw: m.pw ?? MERC_SHARE }; // 174차: 끝난 계약도 준다 (r181: 끝난 지 2주까지)
-  return { ok: true, n: b.n, lift: b.lift, miracle: b.miracle, rebirth: b.rebirth, immig: b.immig ?? 0, exo: b.exo ?? null, mercs, admin: true, sale: false, now, price: F_PRICE, found: b.found ?? null } as FState & Record<string, unknown>;
+  return { ok: true, n: b.n, lift: b.lift, miracle: b.miracle, rebirth: b.rebirth, immig: b.immig ?? 0, exo: b.exo ?? null, exoN: b.exoN ?? 0, mercs, admin: true, sale: false, now, price: F_PRICE, found: b.found ?? null } as FState & Record<string, unknown>;
 }
 function mockCall(fn: net.FeatherFn, a: Record<string, unknown>): Record<string, unknown> {
   const b = mockLoad();
@@ -462,10 +464,10 @@ function mockCall(fn: net.FeatherFn, a: Record<string, unknown>): Record<string,
     if (what === 'feather') { b.n += Math.max(1, Math.min(1000, q)); mockSave(b); return mockState(b); }
     const cost = (F_PRICE as Record<string, number>)[what];
     if (!cost) return { ok: false, error: 'bad' };
-    const n = isMerc(what) || what === 'exo' ? 1 : q;
+    const n = isMerc(what) ? 1 : q;
     if (b.n < cost * n) return { ok: false, error: 'feather', have: b.n, need: cost * n };
     b.n -= cost * n;
-    if (what === 'exo') b.exo = Math.max(b.exo ?? 0, Date.now()) + 30 * 86400e3; // 279차: 남은 기간에 30일을 더한다
+    if (what === 'exo') { if ((b.exo ?? 0) <= Date.now()) { b.exo = Date.now() + 30 * 86400e3; b.exoN = (b.exoN ?? 0) + n - 1; } else b.exoN = (b.exoN ?? 0) + n; } // 289차: 입고 있지 않으면 한 장은 바로 · 나머지는 가방의 30일권
     else if (what === 'lift') b.lift += 10 * n; else if (what === 'miracle') b.miracle += n; else if (what === 'rebirth') b.rebirth += n; else if (what === 'immig') b.immig = (b.immig ?? 0) + n;
     else if (isMerc(what)) { // 181차: 살 때마다 새 계약 (번호 · 체력 몫 · 숨은 성능을 새로)
       const nm = String(a.p_name ?? '').trim(); if (!nm || [...nm].length > 12 || /[<>{}\\]/.test(nm)) { b.n += cost; return { ok: false, error: 'name' }; }
@@ -481,6 +483,7 @@ function mockCall(fn: net.FeatherFn, a: Record<string, unknown>): Record<string,
     if (b.n < cost) return { ok: false, error: 'feather', have: b.n, need: cost };
     b.n -= cost; m.until = Math.max(m.until, Date.now()) + 30 * 86400e3; mockSave(b); return mockState(b);
   }
+  if (fn === 'hm_exo_extend') { const cost = F_PRICE.exo ?? 20; if (b.n < cost) return { ok: false, error: 'feather', have: b.n, need: cost }; b.n -= cost; b.exo = Math.max(b.exo ?? 0, Date.now()) + 30 * 86400e3; mockSave(b); return mockState(b); } // 289차
   if (fn === 'hm_merc_rename') {
     const cid = String(a.p_cid ?? ''), m = b.mercs[cid], nm = String(a.p_name ?? '').trim();
     if (!nm || [...nm].length > 12 || /[<>{}\\]/.test(nm)) return { ok: false, error: 'name' };
@@ -490,12 +493,14 @@ function mockCall(fn: net.FeatherFn, a: Record<string, unknown>): Record<string,
   if (fn === 'hm_feather_discard') { // 181차 버리기 (우주새 깃털 자체는 못 버린다)
     if (what === 'lift' || what === 'miracle' || what === 'rebirth') { const n = Math.min(q, b[what]); if (n < 1) return { ok: false, error: 'none' }; b[what] -= n; }
     else if (what === 'immig') { const n = Math.min(q, b.immig ?? 0); if (n < 1) return { ok: false, error: 'none' }; b.immig = (b.immig ?? 0) - n; }
+    else if (what === 'exo') { const n = Math.min(q, b.exoN ?? 0); if (n < 1) return { ok: false, error: 'none' }; b.exoN = (b.exoN ?? 0) - n; } // 289차
     else if (isCid(what) && b.mercs[what]) delete b.mercs[what];
     else return { ok: false, error: 'bad' };
     mockSave(b); return mockState(b);
   }
   if (fn === 'hm_feather_use') {
     if (what === 'immig') { if ((b.immig ?? 0) <= 0) return { ok: false, error: 'none' }; b.immig = (b.immig ?? 0) - 1; mockSave(b); return mockState(b); }
+    if (what === 'exo') { if ((b.exoN ?? 0) <= 0) return { ok: false, error: 'none' }; b.exoN = (b.exoN ?? 0) - 1; b.exo = Math.max(b.exo ?? 0, Date.now()) + 30 * 86400e3; mockSave(b); return mockState(b); } // 289차
     if (what !== 'lift' && what !== 'miracle' && what !== 'rebirth') return { ok: false, error: 'bad' };
     if (b[what] <= 0) return { ok: false, error: 'none' };
     b[what]--; mockSave(b); return mockState(b);
@@ -517,6 +522,7 @@ function mockTrade(fn: net.FeatherFn, b: ReturnType<typeof mockLoad>, a: Record<
   if (fn === 'hm_feather_trade_state') return { ...mockState(b), done: !!book[sig]?.done };
   const give = (a.p_give ?? {}) as Record<string, number>;
   for (const k of ['lift', 'miracle', 'rebirth', 'immig'] as const) if ((Number(give[k]) || 0) > (b[k] ?? 0)) return { ok: false, error: 'item' }; // 204차 immig
+  if ((Number(give.exo) || 0) > (b.exoN ?? 0)) return { ok: false, error: 'item' }; // 289차 외골격 30일권
   for (const k of Object.keys(give)) if (isCid(k) && (Number(give[k]) || 0) > 0 && !((b.mercs[k]?.until ?? 0) > Date.now())) return { ok: false, error: 'merc' };
   const o = book[sig];
   if (o?.done) return { ok: false, error: 'done' };
@@ -542,7 +548,7 @@ function norm(d: Record<string, unknown>): FState {
   }
   const pr = (d.price && typeof d.price === 'object' ? d.price : {}) as Record<string, unknown>;
   const price = { ...F_PRICE }; for (const k of Object.keys(F_PRICE) as (keyof typeof F_PRICE)[]) if (Number(pr[k]) > 0) price[k] = Number(pr[k]);
-  return { ok: d.ok !== false, error: typeof d.error === 'string' ? d.error : undefined, n: num(d.n), lift: num(d.lift), miracle: num(d.miracle), rebirth: num(d.rebirth), immig: num(d.immig), mercs, admin: !!d.admin, sale: !!d.sale, now: Number(d.now) || Date.now(), price, dup: !!d.dup, have: d.have === undefined ? undefined : num(d.have), need: d.need === undefined ? undefined : num(d.need), found: d.found === null || d.found === undefined ? null : Number(d.found), cid: typeof d.cid === 'string' && isCid(d.cid) ? d.cid : undefined };
+  return { ok: d.ok !== false, error: typeof d.error === 'string' ? d.error : undefined, n: num(d.n), lift: num(d.lift), miracle: num(d.miracle), rebirth: num(d.rebirth), immig: num(d.immig), exo: d.exo === null || d.exo === undefined ? (d.exo === null ? null : undefined) : Number(d.exo) || null, exoN: d.exoN === undefined ? undefined : num(d.exoN), mercs, admin: !!d.admin, sale: !!d.sale, now: Number(d.now) || Date.now(), price, dup: !!d.dup, have: d.have === undefined ? undefined : num(d.have), need: d.need === undefined ? undefined : num(d.need), found: d.found === null || d.found === undefined ? null : Number(d.found), cid: typeof d.cid === 'string' && isCid(d.cid) ? d.cid : undefined };
 }
 async function call(fn: net.FeatherFn, args: Record<string, unknown> = {}): Promise<FState> {
   const d = MOCK ? mockCall(fn, args) : await net.featherRpc(fn, args);
@@ -561,9 +567,11 @@ export async function fMe(maxAge = 0): Promise<FState> {
 let nseq = 0;
 const nonce = () => `${Date.now().toString(36)}${(nseq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 export function fBuy(what: FGood, qty = 1, name?: string): Promise<FState> { return call('hm_feather_buy', { p_what: what, p_qty: qty, p_name: name ?? null, p_nonce: nonce() }); }
-export function fUse(what: 'lift' | 'miracle' | 'rebirth' | 'immig'): Promise<FState> { return call('hm_feather_use', { p_what: what, p_nonce: nonce() }); }
+export function fUse(what: 'lift' | 'miracle' | 'rebirth' | 'immig' | 'exo'): Promise<FState> { return call('hm_feather_use', { p_what: what, p_nonce: nonce() }); }
 export function fFound(where: string): Promise<FState> { return call('hm_feather_found', { p_where: where.slice(0, 24) }); }
 /** 181차 권속 계약: 연장하기(30일 · 그 권속의 값) · 새 이름짓기 · 깃털 상품 버리기 (우주새 깃털 자체는 못 버린다) */
+/** 289차 테카 외골격: 가방에서 깃털로 바로 30일 (장부 r289 전엔 'off') */
+export function fExoExtend(): Promise<FState> { return call('hm_exo_extend', { p_nonce: nonce() }); }
 export function fExtend(cid: string): Promise<FState> { return call('hm_merc_extend', { p_cid: cid, p_nonce: nonce() }); }
 export function fRename(cid: string, name: string): Promise<FState> { return call('hm_merc_rename', { p_cid: cid, p_name: name }); }
 export function fDiscard(what: string, qty = 1): Promise<FState> { return call('hm_feather_discard', { p_what: what, p_qty: qty, p_nonce: nonce() }); }
@@ -635,10 +643,28 @@ function ticket(g: G, x: number, y: number, w: number, h: number, a: string, b: 
   for (let k = 0; k < n; k++) { const yy = y + r + ((h - 2 * r) * (k + 0.5)) / n; g.lineTo(x + w, yy - 2.4); g.arc(x + w, yy, 2.4, -Math.PI / 2, Math.PI / 2, true); }
   g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); g.fill(); g.stroke();
 }
-function drawIcon(k: FGood): HTMLCanvasElement {
+function drawIcon(k: FGood | 'exopass'): HTMLCanvasElement {
   const [c, g] = canvas96();
   g.lineJoin = 'round'; g.lineCap = 'round';
-  if (k === 'lift') {
+  if (k === 'exopass') { // 289차 테카 외골격 30일권: 진줏빛 표 한 장 · 금박 테 · 가운데 작은 척추와 어깨 띠 · 오른쪽 금빛 '30' · 비스듬히 · 옅은 후광 (외골격 그림과 다르게 — 표)
+    glow(g, 48, 50, 40, 'rgba(255,236,190,.32)');
+    g.save(); g.translate(48, 52); g.rotate(0.16);
+    g.fillStyle = 'rgba(20,14,6,.32)'; g.fillRect(-34, -18, 72, 44);
+    ticket(g, -38, -24, 72, 44, '#fbf8ee', '#d8cfb8', '#7a6430');
+    g.strokeStyle = '#c9a23e'; g.lineWidth = 1.4; g.strokeRect(-33, -19, 62, 34);
+    // 작은 외골격: 어깨 띠 · 척추 마디 · 갈비 고리 둘
+    g.strokeStyle = '#2e2a24'; g.lineWidth = 4.6; g.beginPath(); g.moveTo(-26, -9); g.lineTo(-6, -9); g.stroke(); g.strokeStyle = '#efe9da'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(-26, -9); g.lineTo(-6, -9); g.stroke();
+    for (let q = 0; q < 5; q++) { g.fillStyle = '#2e2a24'; g.fillRect(-18.5, -8 + q * 4.6, 5, 4); g.fillStyle = q % 2 ? '#f6d27a' : '#fbf8ee'; g.fillRect(-17.6, -7.2 + q * 4.6, 3.2, 2.6); }
+    for (let q = 0; q < 2; q++) { g.strokeStyle = '#2e2a24'; g.lineWidth = 3.6; g.beginPath(); g.ellipse(-16, -1 + q * 6, 8 - q, 3, 0, Math.PI * 0.05, Math.PI * 0.95); g.stroke(); g.strokeStyle = '#ddd7c8'; g.lineWidth = 1.6; g.beginPath(); g.ellipse(-16, -1 + q * 6, 8 - q, 3, 0, Math.PI * 0.05, Math.PI * 0.95); g.stroke(); }
+    for (const x of [-26, -6]) { g.fillStyle = '#4a3810'; g.beginPath(); g.arc(x, -9, 3, 0, Math.PI * 2); g.fill(); g.fillStyle = '#f2c85a'; g.beginPath(); g.arc(x, -9, 1.8, 0, Math.PI * 2); g.fill(); }
+    // 30
+    const tg = g.createLinearGradient(2, -12, 28, 12); tg.addColorStop(0, '#f6d27a'); tg.addColorStop(1, '#a8741e');
+    g.fillStyle = '#3a2a0e'; g.font = '900 21px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('30', 16.6, 1.6);
+    g.fillStyle = tg; g.fillText('30', 15.6, 0.6);
+    g.strokeStyle = 'rgba(122,100,48,.6)'; g.setLineDash([2, 3]); g.lineWidth = 1.1; g.beginPath(); g.moveTo(1, -19); g.lineTo(1, 15); g.stroke(); g.setLineDash([]);
+    g.restore();
+    star(g, 18, 20, 5, 0.9); star(g, 80, 76, 3.6, 0.75);
+  } else if (k === 'lift') {
     g.save(); g.translate(48, 50); g.rotate(-0.18); g.translate(-48, -50);
     g.fillStyle = 'rgba(20,10,6,.35)'; g.fillRect(16, 26, 70, 46);
     ticket(g, 12, 22, 70, 46, '#e9c46a', '#a8741e', '#5a3a10');
@@ -768,7 +794,7 @@ function drawIcon(k: FGood): HTMLCanvasElement {
   return c;
 }
 /** 깃털 상품 그림 (feather 는 main 이 우주새 깃털 물건 그림을 쓴다) */
-export function fgIcon(k: FGood): HTMLCanvasElement {
+export function fgIcon(k: FGood | 'exopass'): HTMLCanvasElement {
   let c = ICONS.get(k);
   if (!c) { c = drawIcon(k); ICONS.set(k, c); }
   const out = document.createElement('canvas'); out.width = out.height = 96; out.dataset.hd = '1'; out.getContext('2d')!.drawImage(c, 0, 0);

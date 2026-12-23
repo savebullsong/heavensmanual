@@ -1,0 +1,396 @@
+{
+ "game": "Heaven's Manual",
+ "round": 289,
+ "made": "2026-12-23T11:32:43.943Z",
+ "counts": {
+  "added": 28,
+  "changed": 4,
+  "removed": 0
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i177.ts:X177.tradeFeatherNo",
+   "kind": "changed",
+   "ko": "우주새 깃털은 거래할 수 없다. 깃털로 산 상품(엘리베이터 이용권 · 즉시 환생권 · 부활의 기적 · 이민 패스트 트랙 · 외골격 30일권 · 권속 계약)은 거래할 수 있다.",
+   "th": "ขนนกจักรวาลแลกเปลี่ยนไม่ได้ ส่วนสินค้าที่ซื้อด้วยขนนก (บัตรลิฟต์นรก · บัตรเกิดใหม่ทันที · ปาฏิหาริย์คืนชีพ · ฟาสต์แทร็กย้ายถิ่น · บัตร 30 วันโครงเสริม · สัญญาบริวาร) แลกเปลี่ยนได้",
+   "en": "Cosmic Bird feathers can’t be traded. Goods bought with feathers (Hell elevator passes · instant rebirth passes · Miracles of Resurrection · immigration fast tracks · exoskeleton 30-day passes · familiar contracts) can.",
+   "old": {
+    "ko": "우주새 깃털은 거래할 수 없다. 깃털로 산 상품(엘리베이터 이용권 · 즉시 환생권 · 부활의 기적 · 이민 패스트 트랙 · 권속 계약)은 거래할 수 있다.",
+    "th": "ขนนกจักรวาลแลกเปลี่ยนไม่ได้ ส่วนสินค้าที่ซื้อด้วยขนนก (บัตรลิฟต์นรก · บัตรเกิดใหม่ทันที · ปาฏิหาริย์คืนชีพ · ฟาสต์แทร็กย้ายถิ่น · สัญญาบริวาร) แลกเปลี่ยนได้",
+    "en": "Cosmic Bird feathers can’t be traded. Goods bought with feathers (Hell elevator passes · instant rebirth passes · Miracles of Resurrection · immigration fast tracks · familiar contracts) can."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i185.ts:X185.fgTalk.exo[0]",
+   "kind": "changed",
+   "ko": "테카 외골격이에요. 천국 쪽에서 들여온 강화 프레임인데, 등에 붙이면 들 수 있는 무게가 50kg 늘어요. 이승이든 아래든 위든 어디서나요. 30일 쓰시고, 늘리실 땐 가방에서 하시면 돼요. 입고 계실 때 또 사시면 30일권이 가방에 들어가요 — 선물하셔도, 파셔도 돼요.",
+   "th": "โครงเสริมเทกาค่ะ เป็นโครงเสริมจากฝั่งสวรรค์ ติดไว้ที่หลังแล้วแบกของได้เพิ่ม 50kg ใช้ได้ทุกที่ ทั้งโลกนี้ ข้างล่าง และข้างบนเลยค่ะ ใช้ได้ 30 วัน จะต่ออายุก็ทำในกระเป๋าได้ค่ะ ถ้าสวมอยู่แล้วซื้ออีก จะได้บัตร 30 วันใส่กระเป๋า เอาไปให้หรือขายก็ได้ค่ะ",
+   "en": "It’s the Teka exoskeleton — a reinforced frame brought in from heaven’s side. Strap it to your back and you can carry 50kg more, up here, down below or above. It lasts 30 days — extend it from your bag. Buy another while you’re wearing one and a 30-day pass goes into your bag, to give or sell.",
+   "old": {
+    "ko": "테카 외골격이에요. 천국 쪽에서 들여온 강화 프레임인데, 등에 붙이면 들 수 있는 무게가 50kg 늘어요. 이승이든 아래든 위든 어디서나요. 30일 쓰시고, 또 사시면 그만큼 더 붙여 드려요.",
+    "th": "โครงเสริมเทกาค่ะ เป็นโครงเสริมจากฝั่งสวรรค์ ติดไว้ที่หลังแล้วแบกของได้เพิ่ม 50kg ใช้ได้ทุกที่ ทั้งโลกนี้ ข้างล่าง และข้างบนเลยค่ะ ใช้ได้ 30 วัน ซื้ออีกก็ต่อให้อีกเท่านั้นค่ะ",
+    "en": "It’s the Teka exoskeleton — a reinforced frame brought in from heaven’s side. Strap it to your back and you can carry 50kg more, up here, down below or above. It lasts 30 days, and if you buy another I’ll add the same again."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i185.ts:X185.fgTalk.exo[1]",
+   "kind": "changed",
+   "ko": "테카 외골격이에요. 위에서 내려온 물건이라 여기선 귀해요. 등에 매면 짐을 50kg 더 지실 수 있어요 — 이 아래에서도, 올라가서도요. 30일짜리고, 연장은 가방에서 해요. 입고 있을 때 또 사면 30일권으로 가방에 들어가요 — 남한테 줘도, 팔아도 되고요.",
+   "th": "โครงเสริมเทกาค่ะ ของที่ลงมาจากข้างบน ที่นี่หายากนะคะ ติดหลังแล้วแบกเพิ่มได้ 50kg ทั้งข้างล่างนี่และตอนขึ้นไป ใบละ 30 วัน ต่ออายุในกระเป๋านะคะ ถ้าสวมอยู่แล้วซื้ออีก จะเป็นบัตร 30 วันในกระเป๋า ให้หรือขายต่อได้ค่ะ",
+   "en": "The Teka exoskeleton. It came down from above, so it’s rare here. Strap it on and you can bear 50kg more — down here and after you climb back up. Thirty days each; extend it in your bag. Buy again while you wear one and you get a 30-day pass in your bag — give it away or sell it.",
+   "old": {
+    "ko": "테카 외골격이에요. 위에서 내려온 물건이라 여기선 귀해요. 등에 매면 짐을 50kg 더 지실 수 있어요 — 이 아래에서도, 올라가서도요. 30일짜리고, 다시 사시면 30일이 이어져요.",
+    "th": "โครงเสริมเทกาค่ะ ของที่ลงมาจากข้างบน ที่นี่หายากนะคะ ติดหลังแล้วแบกเพิ่มได้ 50kg ทั้งข้างล่างนี่และตอนขึ้นไป ใบละ 30 วัน ซื้อซ้ำก็ต่อไปอีก 30 วันค่ะ",
+    "en": "The Teka exoskeleton. It came down from above, so it’s rare here. Strap it on and you can bear 50kg more — down here and after you climb back up. Thirty days each; buy again and another thirty runs on."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.dupWarn[0]",
+   "kind": "added",
+   "ko": "잠깐만요 — {item}은(는) 이미 가지고 계세요 ({have}). 기간 연장은 가방에서 하실 수 있어요. 그래도 사시면 하나가 더 생기고, 다른 분께 선물하시거나 파실 수 있어요.",
+   "th": "เดี๋ยวก่อนค่ะ — {item} คุณมีอยู่แล้วนะคะ ({have}) ต่ออายุได้ในกระเป๋าค่ะ ถ้ายังซื้ออีก จะได้เพิ่มมาอีกชิ้น เอาไปให้หรือขายให้คนอื่นได้ค่ะ",
+   "en": "One moment — you already have {item} ({have}). You can extend it from your bag. If you still buy, you get one more — to give or sell to someone else.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.dupWarn[1]",
+   "kind": "added",
+   "ko": "잠깐 — {item}은(는) 이미 있잖아 ({have}). 연장은 가방에서 해. 그래도 사면 하나 더 생기고, 남한테 주든 팔든 네 마음이야.",
+   "th": "เดี๋ยว — {item} มีอยู่แล้วนี่ ({have}) ต่ออายุในกระเป๋าเอา ถ้ายังซื้ออีกก็ได้เพิ่มอีกชิ้น จะให้ใครหรือขายก็เรื่องของแก",
+   "en": "Hold on — you’ve already got {item} ({have}). Extend it in your bag. Buy anyway and you get another one — give it away or sell it, your call.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.dupGo",
+   "kind": "added",
+   "ko": "그래도 산다",
+   "th": "ซื้ออยู่ดี",
+   "en": "Buy anyway",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.dupNo",
+   "kind": "added",
+   "ko": "그만둔다",
+   "th": "ไม่ซื้อแล้ว",
+   "en": "Never mind",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.haveSheets",
+   "kind": "added",
+   "ko": "{n}장",
+   "th": "{n} ใบ",
+   "en": "{n}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.haveN",
+   "kind": "added",
+   "ko": "{n}개",
+   "th": "{n} ชิ้น",
+   "en": "{n}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.haveMerc",
+   "kind": "added",
+   "ko": "같은 권속 계약 {n}개",
+   "th": "สัญญาบริวารชนิดเดียวกัน {n} ฉบับ",
+   "en": "{n} contract(s) of the same familiar",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.haveWorn",
+   "kind": "added",
+   "ko": "입고 있음 · {d}일 남음",
+   "th": "สวมอยู่ · เหลือ {d} วัน",
+   "en": "wearing · {d} days left",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.havePass",
+   "kind": "added",
+   "ko": "30일권 {n}장",
+   "th": "บัตร 30 วัน {n} ใบ",
+   "en": "{n} 30-day pass(es)",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.passName",
+   "kind": "added",
+   "ko": "테카 외골격 30일권",
+   "th": "บัตร 30 วัน โครงเสริมเทกา",
+   "en": "Teka exoskeleton 30-day pass",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.wornName",
+   "kind": "added",
+   "ko": "테카 외골격",
+   "th": "โครงเสริมเทกา",
+   "en": "Teka exoskeleton",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.passDesc",
+   "kind": "added",
+   "ko": "쓰면 테카 외골격을 30일 입는다 (입고 있으면 남은 날에 30일이 더해진다). 다른 사람에게 거래 창으로 주거나 팔 수 있다.",
+   "th": "ใช้แล้วจะได้สวมโครงเสริมเทกา 30 วัน (ถ้าสวมอยู่จะบวกเพิ่มอีก 30 วัน) ให้หรือขายให้คนอื่นผ่านหน้าต่างแลกเปลี่ยนได้",
+   "en": "Use it to wear the Teka exoskeleton for 30 days (if you already wear one, 30 days are added). You can give or sell it to someone through the trade window.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.worn",
+   "kind": "added",
+   "ko": "입고 있음",
+   "th": "สวมอยู่",
+   "en": "Wearing",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.expired",
+   "kind": "added",
+   "ko": "기간 만료",
+   "th": "หมดอายุ",
+   "en": "Expired",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.noDropWorn",
+   "kind": "added",
+   "ko": "입고 있는 외골격은 버릴 수 없다 — 기간이 끝나면 저절로 벗겨진다.",
+   "th": "โครงเสริมที่สวมอยู่ทิ้งไม่ได้ — หมดอายุแล้วจะหลุดออกเอง",
+   "en": "You can’t throw away the exoskeleton you’re wearing — it comes off on its own when it expires.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.extAsk",
+   "kind": "added",
+   "ko": "테카 외골격을 30일 늘릴까. (지금 {d})",
+   "th": "จะต่อโครงเสริมเทกาอีก 30 วันไหม (ตอนนี้ {d})",
+   "en": "Extend the Teka exoskeleton by 30 days? (Now: {d})",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.extPass",
+   "kind": "added",
+   "ko": "30일권 한 장으로 (남은 {n}장)",
+   "th": "ใช้บัตร 30 วัน 1 ใบ (เหลือ {n} ใบ)",
+   "en": "With one 30-day pass ({n} left)",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.extFeather",
+   "kind": "added",
+   "ko": "깃털 {p}개로",
+   "th": "ใช้ขนนก {p} เส้น",
+   "en": "With {p} feathers",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.extNo",
+   "kind": "added",
+   "ko": "그만두기",
+   "th": "ไม่ต่อ",
+   "en": "Never mind",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.extDone",
+   "kind": "added",
+   "ko": "테카 외골격 — 30일 늘었다 · {d}일 남음",
+   "th": "โครงเสริมเทกา — ต่ออีก 30 วัน · เหลือ {d} วัน",
+   "en": "Teka exoskeleton — 30 more days · {d} days left",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.passUsed",
+   "kind": "added",
+   "ko": "30일권을 썼다 — 테카 외골격 {d}일 남음",
+   "th": "ใช้บัตร 30 วันแล้ว — โครงเสริมเทกาเหลือ {d} วัน",
+   "en": "Used a 30-day pass — Teka exoskeleton {d} days left",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.boughtWorn[0]",
+   "kind": "added",
+   "ko": "바로 입혀 드렸어요. 오늘부터 {d}일, 무게는 외골격이 받아 줘요.",
+   "th": "ใส่ให้เรียบร้อยแล้วค่ะ ตั้งแต่วันนี้ {d} วัน น้ำหนักให้โครงเสริมรับไว้ค่ะ",
+   "en": "It’s on you now. For the next {d} days, the exoskeleton takes the weight.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.boughtWorn[1]",
+   "kind": "added",
+   "ko": "바로 입혀 놨어. {d}일 동안 무게는 외골격이 진다.",
+   "th": "ใส่ให้แล้ว {d} วัน น้ำหนักโครงเสริมแบกเอง",
+   "en": "Strapped on. {d} days of the frame carrying your load.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.boughtBag[0]",
+   "kind": "added",
+   "ko": "30일권 {n}장은 가방에 넣어 드렸어요. 가방에서 기간을 늘리시거나, 다른 분께 선물하시거나 파실 수 있어요.",
+   "th": "บัตร 30 วัน {n} ใบใส่กระเป๋าให้แล้วค่ะ ต่ออายุในกระเป๋า หรือเอาไปให้หรือขายให้คนอื่นก็ได้ค่ะ",
+   "en": "I put {n} 30-day pass(es) in your bag. Extend from the bag, or give or sell them to someone else.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.boughtBag[1]",
+   "kind": "added",
+   "ko": "30일권 {n}장은 가방에 넣었어. 가방에서 늘리든, 남한테 주든 팔든.",
+   "th": "บัตร 30 วัน {n} ใบใส่กระเป๋าแล้ว จะต่อเอง จะให้ หรือจะขายก็ได้",
+   "en": "{n} 30-day pass(es) in your bag. Extend, give or sell — up to you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.boughtOld[0]",
+   "kind": "added",
+   "ko": "남은 기간에 30일을 더해 드렸어요 — {d}일 남았어요.",
+   "th": "บวกเพิ่มให้อีก 30 วันแล้วค่ะ — เหลือ {d} วัน",
+   "en": "I added 30 days to what you had — {d} days left.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.boughtOld[1]",
+   "kind": "added",
+   "ko": "남은 날에 30일 붙였어 — {d}일.",
+   "th": "บวกให้อีก 30 วันแล้ว — {d} วัน",
+   "en": "Tacked on 30 days — {d} now.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.noPassDb",
+   "kind": "added",
+   "ko": "장부가 아직 30일권을 몰라요 — 지금은 사면 기간이 바로 늘어나요.",
+   "th": "สมุดบัญชียังไม่รู้จักบัตร 30 วัน — ตอนนี้ซื้อแล้ววันจะเพิ่มทันทีค่ะ",
+   "en": "The ledger doesn’t know 30-day passes yet — for now, buying adds the days right away.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "feather173.ts:X173.desc.exo",
+   "kind": "changed",
+   "ko": "천국의 외골격 강화 프레임. 몸에 붙이면 무게 한도가 50kg 늘어난다 — 현실 · 지옥 · 천국 어디서나. 산 날부터 30일. 연장은 가방에서 — 입고 있을 때 또 사면 30일권이 가방에 들어간다 (선물 · 판매).",
+   "th": "โครงเสริมโครงกระดูกภายนอกจากสวรรค์ ติดตัวแล้วรับน้ำหนักได้เพิ่ม 50kg — ทั้งโลกจริง นรก และสวรรค์ ใช้ได้ 30 วันนับจากวันที่ซื้อ ต่ออายุได้ในกระเป๋า — ถ้าสวมอยู่แล้วซื้ออีก จะได้บัตร 30 วันใส่กระเป๋า (ให้ · ขายได้)",
+   "en": "A frame-reinforced exoskeleton from heaven. Strapped on, it raises your carry limit by 50kg — in the living world, hell and heaven alike. Lasts 30 days from purchase. Extend it from your bag; buying again while you wear one puts a 30-day pass in your bag (to give or sell).",
+   "old": {
+    "ko": "천국의 외골격 강화 프레임. 몸에 붙이면 무게 한도가 50kg 늘어난다 — 현실 · 지옥 · 천국 어디서나. 산 날부터 30일, 다시 사면 30일이 더 붙는다.",
+    "th": "โครงเสริมโครงกระดูกภายนอกจากสวรรค์ ติดตัวแล้วรับน้ำหนักได้เพิ่ม 50kg — ทั้งโลกจริง นรก และสวรรค์ ใช้ได้ 30 วันนับจากวันที่ซื้อ ซื้ออีกครั้งจะต่อเพิ่มอีก 30 วัน",
+    "en": "A frame-reinforced exoskeleton from heaven. Strapped on, it raises your carry limit by 50kg — in the living world, hell and heaven alike. Lasts 30 days from purchase; buying again adds another 30."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": []
+}
