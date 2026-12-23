@@ -44,11 +44,12 @@ import { X280 } from './i280.ts';
 import { X281 } from './i281.ts';
 import { X283 } from './i283.ts';
 import { X284 } from './i284.ts';
+import { X285 } from './i285.ts'; // 285차 거울 · 비석 · 별을 세는 자 · 재가입
 import { X277, GHOST_FLOORS, instEnterReset, floorClear, instDay, type InstSave } from './inst277.ts'; // 277차 명월빌딩
 import { ghostFloorZone, ghostMobs } from './ghostbldg.ts'; // 276차 가게 사람의 말투 · 잠결에 깸
 import { X233, type FaithKind } from './i233.ts'; // 233차 이름의 핏빛 · 봉사
 import { X234, BL_CARGO_MUL, BL_RECV_SHOP, BL_SHOP_BETRAY, BL_SCARE_P, BL_SCARE_PAY, BL_WARN_PAY, BL_BUY_COST, BL_OWN_COST, BL_ALLY_P, BL_ALLY_GAP_MIN, type JusCity } from './i234.ts'; // 234차 속죄 · 정의 · 장부회의 선택
-import { BL_HIT_P, BL_HIT_MUL, BL_COURIER_AMB, BL_RANK_MUL } from './ledger231.ts'; // 235차 표적 등급 · 운반 매복 · 계급 배수
+import { BL_HIT_P, BL_HIT_MUL, BL_COURIER_AMB, BL_RANK_MUL, GAME_DAY_MS } from './ledger231.ts'; // 235차 표적 등급 · 운반 매복 · 계급 배수
 import { XBL, BL_JOIN_EVIL, BL_DUE_MS, BL_DUE_ABROAD_MS, BL_FIRST_MS, BL_CRIME, BL_STEAL_MUL, BL_HUNT_MIN, BL_HUNT_N, BL_ROLES, BL_CRIM_ROLES, BL_CONTACTS, blPay, blRankOf, type BlKind, type BlCity, type BlOrder } from './ledger231.ts'; // 231차 검은 장부회
 import { X188 } from './i188.ts'; // 188차 파리 집 · 지붕 밑 방
 import { X165 } from './i165.ts'; // 165차 택시 기사 · 난간 너머
@@ -1390,6 +1391,14 @@ async function boot() {
     where: () => { const w = world; if (!w) return null; const me = w.botMe(); return { zone: w.zone.id, city: w.zone.city ?? null, room: w.zone.interior?.kind ?? null, realm: realm(), i: me.i, j: me.j, x: me.x, y: me.y, moving: me.moving, fighting: me.fighting, W: w.zone.W, H: w.zone.H, hp: Math.round(me.hp), max: Math.round(me.max) }; },
     open: (i: number, j: number) => { const w = world; return !!w && i >= 0 && j >= 0 && i < w.zone.W && j < w.zone.H && walkable(w.zone, i, j); },
     catchUp: (on: boolean) => { WorldScene.botCatchUp = on; },
+  }, k285: { // 285차 시험용: 비석 · 별을 세는 자 · 재가입 · 관리자 순간이동
+    stele: (o: number, f: number) => steleTalk(o, f), star: () => talkToStarCounter(),
+    st: () => ({ journey: state.journey ?? null, climbBest: state.climbBest ?? null, descent: state.descent ?? null, descentBest: state.descentBest ?? null, starPaid: state.starPaid ?? null, records: state.records ?? null, blHunt: state.blHunt ?? null, blLeftAt: state.blLeftAt ?? null, bl: state.bl ?? null, tm: state.tm ?? null, tmLeftAt: state.tmLeftAt ?? null }),
+    set: (o: Record<string, unknown>) => { Object.assign(state, o); save(state); },
+    boss1: () => { const h = hellState(); (h.bossBack ??= {})[1] = Date.now() + 600_000; save(state); },
+    lobby: () => { const w = world, b = w?.zone.buildings.find((x) => x.cat === 'rebirth'); if (w && b) w.placeNear(b.i0 + Math.floor(b.w / 2), b.j0 + b.d + 1, state.hp ?? maxHp()); return !!b; },
+    tp: () => { devTp = true; openAdminTp(); }, tpBoss: (f: number) => { devTp = true; adminTpBoss(f); }, tpInst: () => { devTp = true; adminGoZone(GHOST_ZONE, 'inst'); },
+    refl: () => world?.startReflDuel(), mafia: () => mafiaTalk(), desk: () => escDesk(),
   }, k283: { // 283차 시험용: 테메나크 요원
     desk: () => escDesk(), st: () => state.tm ?? null, tick: () => blTick(), mafia: () => mafiaTalk(),
     join: () => { state.tm = { rank: 0, ok: 0, fail: 0, joined: Date.now() }; save(state); },
@@ -1940,12 +1949,13 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   const f = Math.max(1, Math.min(floorCap(), floor)); // 147차: 개발 중에는 아직 잠긴 14층도 (__hm.h147.open)
   const wasHell217 = (state.realm ?? 'real') === 'hell';
   if ((state.realm ?? 'real') !== 'hell') state.hellTrip = hellTrips() + 1; // 181차: 지옥에 몇 번 떨어졌나 (그레테가 반딧불이 자리를 알려 준다) — 지옥 장부를 만들기 전에 센다
-  const h = hellState();
+  const h = hellState(), prevF285 = h.floor;
   setRealm('hell');
   if ((h.floor === 13 && f !== 13) || how === 'naveOut') stopHymn(how === 'naveOut' && insitorPassOk()); // 103차: 13층을 떠나면 찬송도 멎는다 · 145차 대회당을 나서도
   if (how !== 'nave') { naveOwner = ''; clearTimeout(naveOutT); }
   h.floor = f;
-  rec217(f, how, wasHell217); // 217차 환생 돌파 · 지옥 정벌 기록
+  rec217(f, how, wasHell217); // 217차 환생 돌파 · 지옥 정벌 기록 (285차: 영격 창에서는 걷었다 — 비석이 대신 센다)
+  rec285(f, prevF285, how, wasHell217); // 285차 환생돌파비 · 지옥정벌비
   // 238차: '이번 주 얇은 가죽' 알림은 걷었다
   h.deepest = Math.max(h.deepest ?? 0, f, ...h.cleared); // 25차: 가 본 층은 다시 계단으로 내려갈 수 있다
   save(state);
@@ -2037,7 +2047,7 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
  */
 let tpTab: 'real' | 'heaven' | 'hell' | 'here' = 'here';
 const ZONES_OF: [City, string[]][] = [['bkk', ZONE_IDS], ['seoul', SEOUL_IDS], ['hk', HK_IDS], ['paris', PARIS_IDS], ['nyc', NYC_IDS], ['dubai', DUBAI_IDS]];
-function adminGoZone(zid: string, spot?: 'mafia') {
+function adminGoZone(zid: string, spot?: 'mafia' | 'inst') {
   if ((!net.account()?.admin && !(import.meta.env.DEV && devTp)) || busy || dlg.isOpen) return;
   document.querySelector('.tp-panel')?.remove(); document.querySelector('.set-panel')?.remove(); closeMenus();
   const city = (ZONES_OF.find(([, ids]) => ids.includes(zid))?.[0] ?? 'bkk') as City;
@@ -2050,6 +2060,7 @@ function adminGoZone(zid: string, spot?: 'mafia') {
   void loadZone(zid).then(async (z) => {
     let at: [number, number] = [z.door.i, z.door.j];
     if (spot === 'mafia') { const b = z.buildings.find((x) => x.mafia); const f = b ? buildingFront(z, b) : null; if (f) at = f; }
+    if (spot === 'inst') { const b = z.buildings.find((x) => (x as { inst?: string }).inst); const f = b ? buildingFront(z, b) : null; if (f) at = f; } // 285차 현실 인스턴스 문 앞
     await enterWorld(at, zid);
   });
 }
@@ -2086,7 +2097,7 @@ function openAdminTp() {
         const short = (zid: string) => { const n = L.zones[zid] ?? zid, k = n.lastIndexOf(' · '); return k >= 0 ? n.slice(k + 3) : n; }; // 도시 이름은 머리줄에 한 번만
         for (const zid of ids) g.appendChild(chip(short(zid), () => adminGoZone(zid)));
         for (const zid of ids) if (MAFIA_ZONES.includes(zid)) g.appendChild(chip(`${X228[lang()].tpMafia} · ${short(zid)}`, () => adminGoZone(zid, 'mafia'), 'dark')); // 228차: '간판 없는 철문'은 손님 눈의 이름 — 관리자 창에선 마피아 사무실
-        if (c === 'seoul') { g.appendChild(chip(L.adminHome.split(' · ').pop() ?? L.adminHome, () => adminTeleport('home'))); g.appendChild(chip(L.adminApt, () => adminTeleport('apt'))); }
+        if (c === 'seoul') { g.appendChild(chip(L.adminHome.split(' · ').pop() ?? L.adminHome, () => adminTeleport('home'))); g.appendChild(chip(L.adminApt, () => adminTeleport('apt'))); g.appendChild(chip(X285[lang()].tpInst.replace('{name}', X277[lang()].bldg), () => adminGoZone(GHOST_ZONE, 'inst'), 'dark')); } // 285차 인스턴스 던전 자리
         if (c === 'bkk') g.appendChild(chip(L.adminCondo, () => adminTeleport('condo')));
       }
     } else if (tpTab === 'heaven') {
@@ -2101,6 +2112,9 @@ function openAdminTp() {
       const g2 = grid();
       g2.appendChild(chip(L.adminHellLobby, () => adminTeleport('hlobby')));
       g2.appendChild(chip(L.adminGoat, () => adminTeleport('goat'), 'dark'));
+      head(X285[lang()].tpBoss); // 285차 층주 자리 앞 (칩: 층 · 층주 이름)
+      const gb = grid();
+      for (let f = 1; f <= OPEN_FLOORS; f++) gb.appendChild(chip(`${f} · ${MONSTERS[floorDef(f).boss].name[lang()]}`, () => adminTpBoss(f), 'dark'));
     } else {
       const spots = world && scene === 'world' ? world.adminSpots() : [];
       if (!spots.length) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = X.tpNone; list.appendChild(p); }
@@ -2137,6 +2151,13 @@ function openAdminTp() {
   document.body.appendChild(el);
   panelAt(el);
 }
+/** 285차 관리자: 그 층 층주 자리 앞(남쪽 몇 칸)으로 — 지옥 밖이면 그 층으로 내려가서 */
+function adminTpBoss(f: number) {
+  const go = () => { const w = world, b = w?.zone.hell?.boss; if (!w || !b || w.zone.interior || w.zone.hell?.floor !== f) return; w.placeNear(b.i, b.j + 6, state.hp ?? maxHp()); };
+  if (inHell() && world && !world.zone.interior && hellState().floor === f) { go(); return; }
+  adminTeleport(f); // 층을 옮기면 그 층이 다 그려진 뒤에 자리를 옮긴다
+  let n = 0; const iv = setInterval(() => { if (++n > 60) { clearInterval(iv); return; } if (scene === 'world' && world?.zone.hell?.floor === f && !world.zone.interior) { clearInterval(iv); setTimeout(go, 300); } }, 250);
+}
 /** 259차 관리자 순간이동: 건물 앞에 섰으면 곧장 문 안으로 — 들어갈 수 없는 곳(가게 창 · 은행 창구만 있는 곳)은 출입 아이콘을 곧바로 띄운다 */
 function adminTpEnter(i: number, j: number) {
   const w = world;
@@ -2150,7 +2171,7 @@ function adminTpEnter(i: number, j: number) {
   if (open(b)) setTimeout(() => { if (world === w && !w.zone.interior && !busy) enterInterior(k, { i, j }, null); }, 120);
 }
 function adminTeleport(to: number | 'back' | 'heaven' | 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai' | 'goat' | 'border' | 'terrace' | 'hlobby' | 'home' | 'condo' | 'apt' | 'random') {
-  if (!net.account()?.admin || busy || dlg.isOpen) return;
+  if ((!net.account()?.admin && !(import.meta.env.DEV && devTp)) || busy || dlg.isOpen) return; // 285차: 개발 시험(devTp)도 칩이 듣게 (구역 이동 칩과 같게)
   document.querySelector('.set-panel')?.remove();
   closeMenus();
   // 103차: 무작위 — 지금 구역 아무 데나 걸을 수 있는 칸으로 (실내면 먼저 밖으로)
@@ -2981,6 +3002,7 @@ const hooks: WorldHooks = {
   crusadeTalk() { void crusadeTalk(); },
   crusadeForced(why) { void crusadeForced(why); },
   noeulHp(hp) { if (state.crusade) state.crusade.nhp = hp; },
+  stele(o: number, floor: number) { void steleTalk(o, floor); }, // 285차 환생돌파비 · 지옥정벌비
   gateOpen() { return bossDownNow(hellState().floor); }, // 93차: 층주를 쓰러뜨렸거나 쓰러지는 걸 본 영혼에게 위층 문이 열려 있다 — 95차: 층주가 엘리베이터로 돌아오기 전까지만
   staffGuard(name) { void staffGuardTalk(name); },
   famTapped() { if (!famFrameOn()) { try { localStorage.setItem('hm.famFrame', '1'); } catch { /* 무시 */ } famCardTick(); } }, // 220차: 권속을 누르면 숨긴 칸이 다시 (예전엔 누른 뒤 8초만 보였다)
@@ -6027,12 +6049,12 @@ function reflEnd(win: boolean) {
   if (!win) return;
   const h = hellState();
   // 80차: 노전 1,000닢 안팎 · 템브라 파편은 주지 않는다 · 물건은 그 층 괴물과 같은 확률 · 같은 목록에서
-  const n = 800 + Math.floor(Math.random() * 401);
+  const n = 1200 + Math.floor(Math.random() * 601); // 285차: 1.5배 강해진 만큼 노전도 1.5배 (800~1,200 → 1,200~1,800)
   h.notes += n;
   ecoLog('earn', 'drop', n, true);
-  toast(L.reflReward.replace('{n}', n.toLocaleString()), 'good');
+  toast(L.reflReward.replace('{n}', n.toLocaleString()), 'good', 6500); // 285차: 무엇을 받았는지 읽을 틈 (금방 사라졌다)
   const dc = dropCfg(h.floor, fieldHpMul(h.floor)); // 137차: 그 층 괴물 한 마리와 같은 확률 (체력 몫까지)
-  if (Math.random() < dc.item) { let k = rollHellLoot(h.floor, Math.random, dc.items); if (k === 'tshard') k = rollHellLoot(h.floor, Math.random, dc.items); const it = itemByKey(k); if (it && k !== 'tshard') { addToBag(it); setTimeout(() => toast(L.reflRewardItem.replace('{item}', it.name[lang()]), 'good'), 1600); } }
+  if (Math.random() < Math.min(1, dc.item * 1.5)) { let k = rollHellLoot(h.floor, Math.random, dc.items); if (k === 'tshard') k = rollHellLoot(h.floor, Math.random, dc.items); const it = itemByKey(k); if (it && k !== 'tshard') { addToBag(it); setTimeout(() => toast(L.reflRewardItem.replace('{item}', it.name[lang()]), 'good', 6500), 1600); } }
   gainSoulExp(3);
   save(state); renderHud(); renderQuick();
 }
@@ -6399,7 +6421,7 @@ function openForge(fromSoul = false) {
 function rec217(f: number, how: string, wasHell: boolean) {
   const r = (state.recs ??= {}), X = X217[lang()];
   if (how === 'crusade' || state.crusade) {
-    if (f > (r.crusade ?? 0)) { const first = !r.crusade; r.crusade = f; if (!first || f >= 2) setTimeout(() => toast(X.recCrusadeNew.replace('{n}', String(f)), 'good'), 1800); }
+    if (f > (r.crusade ?? 0)) r.crusade = f; // 285차: 알림은 걷었다 (지옥정벌비가 센다)
     return;
   }
   if (!wasHell || !r.trip) r.trip = { deep: f };
@@ -6413,10 +6435,71 @@ function rec217(f: number, how: string, wasHell: boolean) {
   if (how === 'up' || how === 'naveUp') {
     if (tr.aid) return; // 226차: 결속의 도움으로 건넌 길
     const n = tr.deep - f;
-    if (n > 0 && n > (r.climb?.n ?? 0)) { r.climb = { a: tr.deep, b: f, n }; setTimeout(() => toast(X.recClimbNew.replace('{a}', String(tr.deep)).replace('{b}', String(f)).replace('{n}', String(n)), 'good'), 1800); }
+    if (n > 0 && n > (r.climb?.n ?? 0)) r.climb = { a: tr.deep, b: f, n }; // 285차: 알림은 걷었다 (환생돌파비가 센다)
     return;
   }
   tr.deep = Math.max(tr.deep, f); // 떨어지기 · 계단으로 내려가기
+}
+/** 285차 환생돌파비 · 지옥정벌비 — 이번 지옥 여정(들어온 뒤 환생 로비 앞까지) · 이번 정벌(1층 또는 들어온 층에서 내려간 길).
+ *  시간은 지옥에 접속해 있던 동안만 센다. 엘리베이터 · 순간이동 · 씻김은 그 자리에서 다시 세고, 결속의 부활로 건넌 길은 최고 기록에 올리지 않는다. */
+function rec285(f: number, prev: number, how: string, wasHell: boolean) {
+  if (!wasHell || !state.journey) state.journey = { deep: f, t: 0 };
+  if (!wasHell || !state.descent) state.descent = { from: f, t: 0 };
+  if (!wasHell || f === prev) return; // 새로 들어왔거나 같은 층 (다시 접속 · 가게 · 대회당)
+  const jr = state.journey, ds = state.descent;
+  if (how === 'lift' || how === 'teleport' || how === 'wash') { if (!jr.done) state.journey = { deep: f, t: 0 }; state.descent = { from: f, t: 0 }; return; }
+  if (how === 'bond') { jr.aid = 1; ds.aid = 1; }
+  jr.deep = Math.max(jr.deep, f);
+  if (f === 1) { state.descent = { from: 1, t: 0 }; return; } // 1층으로 올라오면 정벌은 여기서 다시 출발
+  if (f % 12 !== 1 || f <= prev || ds.marks?.[f]) return;
+  const n = f - ds.from; if (n <= 0) return;
+  const mk = { n, ms: Math.round(ds.t) };
+  (ds.marks ??= {})[f] = mk;
+  if (ds.aid) return;
+  const best = state.descentBest?.[f];
+  if (!best || n > best.n || (n === best.n && mk.ms < best.ms)) { (state.descentBest ??= {})[f] = mk; const X = X285[lang()]; setTimeout(() => toast(X.descentCarved.replace('{f}', String(f)).replace('{n}', String(n)).replace('{t}', runTime(mk.ms)), 'good', 6000), 2400); }
+}
+/** 285차 기록 시간 — 1시간이 넘으면 시 · 분 · 초 */
+function runTime(ms: number): string {
+  const X = X285[lang()], s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), mi = Math.floor((s % 3600) / 60), se = s % 60;
+  return h > 0 ? X.hms.replace('{h}', String(h)).replace('{m}', String(mi)).replace('{s}', String(se)) : mi > 0 ? X.ms.replace('{m}', String(mi)).replace('{s}', String(se)) : X.sec.replace('{s}', String(se)); // 1분 아래는 초만 ('0분 22초' → '22초')
+}
+/** 285차: 지옥에 접속해 있는 동안 여정 · 정벌 시간을 세고, 1층 환생 로비 앞에 닿으면 여정을 비석에 새긴다 */
+let rec285At = Date.now(), rec285N = 0;
+setInterval(() => {
+  const now = Date.now(), d = now - rec285At; rec285At = now;
+  if (scene !== 'world' || !world || realm() !== 'hell') return;
+  const jr = state.journey, ds = state.descent;
+  if (d > 0 && d < 5000) { if (jr && !jr.done) jr.t += d; if (ds) ds.t += d; } // 창이 잠들었던 틈은 세지 않는다
+  if (jr && !jr.done && hellState().floor === 1 && bossDownNow(1) && world.nearLobby()) {
+    jr.done = { n: jr.deep, ms: Math.round(jr.t) };
+    const b = state.climbBest;
+    if (!jr.aid && (!b || jr.done.n > b.n || (jr.done.n === b.n && jr.done.ms < b.ms))) { state.climbBest = { ...jr.done }; toast(X285[lang()].climbCarved.replace('{n}', String(jr.done.n)).replace('{t}', runTime(jr.done.ms)), 'good', 6000); sfx.chime(); }
+    save(state);
+  } else if (++rec285N % 15 === 0) save(state);
+}, 1000);
+/** 285차 비석 읽기 — o 0 환생돌파비(1층 · 아쉬갈이 쓰러진 뒤에만 글씨가 떠오른다) · o 1 지옥정벌비(13 · 25 · 37 … 층) */
+async function steleTalk(o: number, floor: number) {
+  if (busy || dlg.isOpen) return;
+  const X = X285[lang()], lines: string[] = [];
+  if (o === 0) {
+    if (!bossDownNow(1)) lines.push(X.climbLocked);
+    else {
+      const jr = state.journey, b = state.climbBest;
+      lines.push(jr?.done ? X.climbNow.replace('{n}', String(jr.done.n)).replace('{t}', runTime(jr.done.ms)) : X.climbNotYet);
+      if (jr?.aid) lines.push(X.climbAid);
+      lines.push(b ? X.climbBest.replace('{n}', String(b.n)).replace('{t}', runTime(b.ms)) : X.climbNoBest);
+    }
+  } else {
+    const ds = state.descent, mk = ds?.marks?.[floor], b = state.descentBest?.[floor];
+    lines.push(mk ? X.descentNow.replace('{n}', String(mk.n)).replace('{t}', runTime(mk.ms)) : X.descentNone);
+    if (mk && ds?.aid) lines.push(X.descentAid);
+    lines.push(b ? X.descentBest.replace('{n}', String(b.n)).replace('{t}', runTime(b.ms)) : X.descentNoBest);
+  }
+  busy = true; shop.lock(true);
+  dlg.open({ name: o === 0 ? X.steleClimb : X.steleDescent.replace('{f}', String(floor)), exit: true });
+  for (const l of lines) { await dlg.say(l); if (dlg.cancelled) break; }
+  endTalk();
 }
 /** 238차: 쉬어 간 몸(접속하지 않은 시간만큼 지옥 경험치 덤)은 걷었다 — 접속한 때만 적어 두고, 모아 둔 몫은 지운다 */
 function restOnLoad() {
@@ -7780,60 +7863,38 @@ async function openGuild(tab: GuildTab = guildTab) {
   refreshMyGuild(); // 열 때마다 새로 (접속 · 신청 · 초대)
 }
 
-/** 13층 별을 세는 자: 돈은 받지 않는다 — 필드 보스의 귀한 전리품을 건네면 칭호를 · 칭호가 쌓이면 장식을 준다 */
-const STAR_TROPHY: Record<string, string> = { ashhide: 'rokk', gulonstone: 'gulon', redseal: 'merk', heartstone: 'ferron', manettethread: 'manette', twinshard: 'irene', sunkgreaves: 'varg', blackantler: 'ornel', stilledhand: 'temrok', rotcore: 'molden', blankcloak: 'nomel', crownlessshield: 'argon', abysscore: 'nullmaw' };
-const STAR_GIFTS: [string, number][] = [['starmote', 4], ['starcloak', 8], ['starveil', 12]];
+/** 13층 별을 세는 자 (285차: 칭호 · 전리품 · 장식은 걷었다) — 층주 · 필드보스가 네 손에서 꺼질 때마다 센다. 열둘마다 미정제 에틸라 파우더 100g */
+const STAR_STEP = 12, STAR_PAY_G = 100;
 async function talkToStarCounter() {
   if (busy) return;
   busy = true;
   shop.lock(true);
-  const L = t();
-  const first = !state.titles;
-  const titles = (state.titles ??= []);
-  if (first) save(state);
+  const L = t(), X = X285[lang()];
+  const first = state.starPaid === undefined;
+  if (first) { state.starPaid = 0; save(state); }
   dlg.open({ name: L.starName, portrait: 'starcounter' });
-  await dlg.say(first ? L.starFirst : pick(L.starGreet));
+  await dlg.say(first ? X.starFirst : pick(L.starGreet));
   let lore = 0;
   for (;;) {
-    const c = await dlg.choose([L.starGiveQ, L.starGiftQ, L.starTitlesQ, L.starStoryQ, L.starBye]);
-    if (c === 4 || c < 0) break;
-    if (c === 3) { await dlg.say(L.starLore[lore++ % L.starLore.length]); continue; }
-    if (c === 2) {
-      if (!titles.length) { await dlg.say(L.starTitlesNone); continue; }
-      await dlg.say(L.starTitlesHave.replace('{n}', String(titles.length)).replace('{list}', titles.map((k) => (L.starTitles as Record<string, string>)[k] ?? k).join(' · ')));
-      await dlg.say(L.starTitlesHow);
-      continue;
-    }
-    if (c === 1) {
-      const got = (state.starGot ??= []);
-      const next = STAR_GIFTS.find(([k]) => !got.includes(k));
-      if (!next) { await dlg.say(L.starGiftAll); continue; }
-      if (titles.length < next[1]) { await dlg.say(L.starGiftWait.replace('{n}', String(next[1] - titles.length))); continue; }
-      const it = itemByKey(next[0]);
-      addToBag(it); got.push(next[0]);
+    const c = await dlg.choose([X.starCountQ, L.starStoryQ, L.starBye]);
+    if (c === 2 || c < 0 || dlg.cancelled) break;
+    if (c === 1) { await dlg.say(L.starLore[lore++ % L.starLore.length]); continue; }
+    const r = state.records, fl = r?.fl ?? 0, fb = r?.fb ?? 0, n = fl + fb;
+    if (!n) { await dlg.say(X.starNone); continue; }
+    await dlg.say(X.starCount.replace('{fl}', String(fl)).replace('{fb}', String(fb)).replace('{n}', String(n)));
+    if (dlg.cancelled) break;
+    const due = Math.floor(n / STAR_STEP) - (state.starPaid ?? 0);
+    if (due > 0) {
+      const it = itemByKey('tpowder'), g = STAR_PAY_G * due;
+      for (let q = 0; q < g; q++) addToBag(it);
+      state.starPaid = (state.starPaid ?? 0) + due;
       save(state); renderQuick(); sfx.chime();
-      await dlg.say(L.starGiftGive.replace('{item}', it.name[lang()]));
-      continue;
+      await dlg.say(X.starPay.replace('{g}', String(g)));
+      if (dlg.cancelled) break;
     }
-    const have = Object.keys(STAR_TROPHY).filter((k) => sellFree(k) > 0);
-    if (!have.length) { await dlg.say(L.starNoTrophy); continue; }
-    await dlg.say(L.starWhich);
-    const k2 = await dlg.choose([...have.map((k) => itemByKey(k).name[lang()] + (titles.includes(STAR_TROPHY[k]) ? ` · ${L.starCounted}` : '')), L.starBack]);
-    if (k2 < 0 || k2 >= have.length) continue;
-    const key = have[k2], fb = STAR_TROPHY[key];
-    const boss = fbNameOf(fb);
-    if (titles.includes(fb)) { await dlg.say(L.starAlready.replace('{boss}', boss)); continue; }
-    await dlg.say(L.starAskGive.replace('{boss}', boss));
-    const ok = await dlg.choose([L.starGive, L.starKeep]);
-    if (ok !== 0 || sellFree(key) < 1) continue;
-    sellTake(key, 1);
-    if ((state.bag?.[key] ?? 0) <= 0) delete state.bag![key];
-    titles.push(fb);
-    save(state); renderQuick(); world?.setGear(gear());
-    sfx.chime();
-    await dlg.say(L.starTook.replace('{boss}', boss).replace('{title}', (L.starTitles as Record<string, string>)[fb] ?? fb));
+    await dlg.say(X.starNext.replace('{n}', String(STAR_STEP - (n % STAR_STEP))));
   }
-  await dlg.say(pick(L.starFarewell));
+  if (!dlg.cancelled) await dlg.say(pick(L.starFarewell));
   endTalk();
 }
 /** 59차 7층 감옥문: 열쇠가 있으면 쓸지 묻는다 (쓰면 자물쇠가 먹고 건너간다) */
@@ -10686,6 +10747,22 @@ async function talkToParlo() {
   endTalk();
 }
 /** 100차 간판 없는 사무실의 두목: 현실 물건 하나를 묶어 저승(지옥)으로 · 231차: 사무실의 책임자는 검은 장부회의 언더보스 — 가입 · 지령 · 넘기기 · 탈퇴 */
+/** 285차 장부회에 다시 이름을 올린다 (이름을 지운 뒤 윤회력 하루가 지난 사람) — 올렸으면 true. 쫓기던 중이면 추적도 끝난다 */
+async function blRejoin(): Promise<boolean> {
+  const X = XBL[lang()], Z = X285[lang()];
+  for (const line of Z.ledgerBack) { await dlg.say(line); if (dlg.cancelled) return false; }
+  const c = await dlg.choose([Z.ledgerBackJoin, Z.ledgerBackNo]);
+  if (dlg.cancelled) return false;
+  if (c !== 0) { await dlg.say(pick(Z.ledgerBackBye)); return false; }
+  if (state.tm) { for (const line of X283[lang()].ledgerNoBadge) { await dlg.say(line); if (dlg.cancelled) return false; } return false; }
+  const ev = state.deeds?.evil ?? 0;
+  if (ev < BL_JOIN_EVIL) { await dlg.say(pick(ev < BL_JOIN_EVIL / 2 ? X.joinNo.clean : X.joinNo.near)); return false; }
+  delete state.blHunt; delete state.blLeftAt;
+  state.bl = { rank: 0, ok: 0, fail: 0, joined: Date.now(), home: outerZone()?.id ?? '', next: Date.now() + BL_FIRST_MS };
+  save(state);
+  for (const line of Z.ledgerBackDone) { await dlg.say(line); if (dlg.cancelled) break; }
+  return true;
+}
 async function mafiaTalk() {
   if (busy || dlg.isOpen) return;
   const L = t(), X = XBL[lang()];
@@ -10694,7 +10771,11 @@ async function mafiaTalk() {
   const name0 = seoul ? L.mafiaBossKr : cityC === 'hk' || cityC === 'paris' || cityC === 'nyc' ? X219[lang()].mafiaBoss[cityC] : cityC === 'dubai' ? X230[lang()].mafiaBoss : L.mafiaBossTh; // 219차 홍콩 · 파리 · 뉴욕에도 철문
   const name = `${name0} · ${X.ranks[2]}`;
   dlg.open({ name, exit: true });
-  if (state.blHunt && !state.bl) { await dlg.say(pick(X.hunted)); endTalk(); blLeaving = false; world?.blOfficeRevolt(); return; } // 231차: 이름을 지운 이가 다시 왔다 — 모두 덤빈다
+  if (state.blHunt && !state.bl) { // 231차: 이름을 지운 이가 다시 왔다 — 모두 덤빈다 (285차: 윤회력 하루가 지났으면 다시 들 기회를 준다)
+    if (Date.now() - (state.blLeftAt ?? 0) < GAME_DAY_MS) { await dlg.say(pick(X.hunted)); endTalk(); blLeaving = false; world?.blOfficeRevolt(); return; }
+    await blRejoin(); // 다시 올리든 돌아서든 이번엔 보내 준다 (돌아서면 추적은 그대로)
+    endTalk(); return;
+  }
   await dlg.say(pick(state.bl ? (state.bl.rank >= 3 ? X.highGreet : X.memberGreet) : L.mafiaGreet)); // 보스 이상에게는 언더보스가 몸을 낮춘다
   if (state.bl && Math.random() < 0.22 && !dlg.cancelled) await dlg.say(pick(X234[lang()].odd)); // 234차 특별관리 — 장부의 암시 (지옥은 입에 올리지 않는다)
   const feeT = cashText(SMUG_REAL_FEE, cityC);
@@ -10721,6 +10802,12 @@ async function mafiaTalk() {
     if (id === 'ask') { for (const line of X.askLines) { await dlg.say(line); if (dlg.cancelled) break; } if (dlg.cancelled) break; continue; }
     if (id === 'join') {
       if (state.tm) { for (const line of X283[lang()].ledgerNoBadge) { await dlg.say(line); if (dlg.cancelled) break; } if (dlg.cancelled) break; continue; } // 283차: 테메나크 배지를 단 사람은 받지 않는다
+      if (state.blLeftAt) { // 285차: 한 번 이름을 지운 사람 — 하루가 지나야 다시 받는다 · 받을 때도 말이 다르다
+        if (Date.now() - state.blLeftAt < GAME_DAY_MS) { for (const line of X285[lang()].ledgerTooSoon) { await dlg.say(line); if (dlg.cancelled) break; } if (dlg.cancelled) break; continue; }
+        if (await blRejoin()) break;
+        if (dlg.cancelled) break;
+        continue;
+      }
       const ev = state.deeds?.evil ?? 0;
       if (ev < BL_JOIN_EVIL) { await dlg.say(pick(ev < BL_JOIN_EVIL / 2 ? X.joinNo.clean : X.joinNo.near)); continue; }
       for (const line of X.joinRite) { await dlg.say(line); if (dlg.cancelled) break; }
@@ -11087,6 +11174,7 @@ function blDoneHook(what: 'mark' | 'raid' | 'office' | 'amb', spared: boolean) {
       blLeaving = false;
       const home = state.bl.order?.city;
       delete state.bl;
+      state.blLeftAt = Date.now(); // 285차: 윤회력 하루 뒤 다시 들 수 있다
       state.blHunt = { next: Date.now() + (BL_HUNT_MIN[0] + Math.random() * (BL_HUNT_MIN[1] - BL_HUNT_MIN[0])) * 60e3 };
       save(state);
       toast(X.wiped, 'evil');
@@ -11442,7 +11530,7 @@ async function escDesk() {
       if (dlg.cancelled) break;
       if (ok !== 0) { await dlg.say(pick(Z.leaveBack)); continue; }
       for (const line of Z.leaveDone) { await dlg.say(line); if (dlg.cancelled) break; }
-      delete state.tm; save(state); tmApplied = null; world?.blSetOrder(null); world?.clearGuide(false);
+      delete state.tm; state.tmLeftAt = Date.now(); save(state); tmApplied = null; world?.blSetOrder(null); world?.clearGuide(false); // 285차: 윤회력 하루 뒤 다시 들 수 있다
       break;
     }
   }
@@ -11469,13 +11557,16 @@ async function tmJoinTalk() {
   for (const line of Z.joinAsk) { await dlg.say(line); if (dlg.cancelled) return; }
   if (state.bl) { for (const line of Z.joinNoLedger) { await dlg.say(line); if (dlg.cancelled) return; } return; }
   if ((state.deeds?.evil ?? 0) >= TM_JOIN_EVIL) { for (const line of Z.joinNoRecord) { await dlg.say(line); if (dlg.cancelled) return; } return; }
-  for (const line of Z.joinRite) { await dlg.say(line); if (dlg.cancelled) return; }
+  const back = state.tmLeftAt, Y = X285[lang()]; // 285차: 배지를 반납한 사람 — 윤회력 하루가 지나야 다시 받는다
+  if (back && Date.now() - back < GAME_DAY_MS) { for (const line of Y.tmTooSoon) { await dlg.say(line); if (dlg.cancelled) return; } return; }
+  for (const line of back ? Y.tmBack : Z.joinRite) { await dlg.say(line); if (dlg.cancelled) return; }
   const ok = await dlg.choose([Z.joinSign, Z.joinStop]);
   if (dlg.cancelled) return;
   if (ok !== 0) { await dlg.say(Z.joinStopLine); return; }
   state.tm = { rank: 0, ok: 0, fail: 0, joined: Date.now() };
+  delete state.tmLeftAt;
   save(state);
-  for (const line of Z.joinDone) { await dlg.say(line); if (dlg.cancelled) return; }
+  for (const line of back ? Y.tmBackDone : Z.joinDone) { await dlg.say(line); if (dlg.cancelled) return; }
 }
 /** 임무 고르기 — 이 구역(바깥 거리)의 일 둘. 자리는 거리에 나가면 정한다. 맡으면 true */
 async function tmJobTalk(): Promise<boolean> {
@@ -22696,6 +22787,7 @@ function hellAreaText(key: string, floor: number): { name: string; sub: string }
   const vn = (L.villageNames as Record<number, string[]>)[floor] ?? [];
   if (kind === 'v' && floor >= 10) return { name: L.stairRoom.replace('{f}', String(floor)), sub: Number(v) === 0 ? L.stairRoomUp : L.stairRoomDown }; // 60차 3단계: 10~13층은 마을 대신 층계 대기소
   if (kind === 'v') { const n = Number(v); return { name: (n === 0 ? L.villageMain : L.villageSecond).replace('{f}', String(floor)), sub: vn[n] ?? '' }; }
+  if (kind === 's' && v === 'mirror') { const X = X285[lang()]; return { name: X.mirrorArea, sub: X.mirrorSub }; } // 285차 거울 앞 결투장
   if (kind === 's') return v === 'mine' ? { name: L.mineYard, sub: L.mineYardSub } : { name: L.stairRoom.replace('{f}', String(floor)), sub: v === 'stairUp' ? L.stairRoomUp : L.stairRoomDown };
   const r = Number(v);
   if (r === 1) return { name: L.deepField, sub: '' }; // 139차: '사나운 악마만 나온다 · 노전과 영격은 두 배쯤' 삭제 (직접 겪어 알 것)
@@ -23229,8 +23321,7 @@ function renderSoul() {
   { // 217차 기록 (238차: 쉬어 간 몸 · 이번 주 얇은 가죽은 걷었다)
     const X = X217[lang()], r = state.recs ?? {};
     const add = (lab: string, val: string, tip?: string, cls = '') => { const row = document.createElement('div'); row.className = `stat-row soft ${cls}`; row.innerHTML = '<b></b><em></em>'; row.querySelector('b')!.textContent = lab; row.querySelector('em')!.textContent = val; if (tip) row.title = tip; kd.appendChild(row); };
-    add(X.recClimb, r.climb ? X.recClimbVal.replace('{a}', String(r.climb.a)).replace('{b}', String(r.climb.b)).replace('{n}', String(r.climb.n)) : X.recClimbNone, X.recTip, 'rec-row');
-    add(X.recCrusade, r.crusade ? X.recCrusadeVal.replace('{n}', String(r.crusade)) : X.recCrusadeNone, X.recTip, 'rec-row');
+    // 285차: 환생 돌파 · 지옥 정벌 줄은 걷었다 — 1층 환생돌파비 · 13 · 25 … 층 지옥정벌비가 센다
     if (state.bl) { const B = XBL[lang()], o = state.bl.order; add(B.status.replace('{society}', B.society).replace('{rank}', B.ranks[state.bl.rank] ?? B.ranks[0]), o ? `${blWhat(o)} · ${blLeft(o)}` : state.bl.dues ? X236[lang()].statusDues.replace('{amt}', cashText(state.bl.dues.amt, state.bl.dues.city)) : state.bl.offers ? X236[lang()].statusList.replace('{n}', String(state.bl.offers.list.length)) : B.statusNone, undefined, 'rec-row'); } // 231차 검은 장부회 · 236차 목록 · 회비
     if (!livingBody()) { // 262차: 위조는 영혼의 서류라 지옥 · 천국에서만 힘을 쓴다 — 현실(살아 있는 몸)의 창에는 보이지 않게
       const fb = document.createElement('button'); fb.className = 'soul-forge'; const fl = forgeLeft();

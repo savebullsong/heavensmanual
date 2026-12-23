@@ -67,6 +67,7 @@ import { XBL, BL_ROLES, BL_HIT_HP, BL_CRIM_ROLES } from './ledger231.ts';
 import { X275 } from './i275.ts'; // 275차: 쌍둥이가 부르는 말(언어별)
 import { X276 } from './i276.ts'; // 276차: 잠결에 다쳐 깼다
 import { X281 } from './i281.ts';
+import { X285 } from './i285.ts';
 import { GHOSTS, X277 } from './inst277.ts'; // 277차 명월빌딩의 원혼 // 231차 검은 장부회
 import { XBL2, BL_AB_RIVALS, BL_AB_HELPERS } from './ledger232.ts'; // 232차 해외 배송
 import { X234, type JusCity } from './i234.ts'; // 234차 도시의 정의 · 장부회 식구
@@ -1246,6 +1247,8 @@ export interface WorldHooks {
   ywLost(): void;
   /** 44차: 지옥에서 선 곳이 바뀌었다 (마을 · 층계 대기소 · 광산 작업장 · 깊은 들판 · 층주의 터) */
   hellArea(key: string, floor: number): void;
+  /** 285차 기록비를 눌렀다 (0 환생돌파비 · 1 지옥정벌비) */
+  stele?(o: number, floor: number): void;
   /** 베스크에게 진 빚 (남은 노전) */
   debt(): number;
   /** 미납귀가 떨어진 노전을 물어 갔다 (빚에서 뺀다) */
@@ -2401,7 +2404,7 @@ export class WorldScene {
     for (const p of extra ?? this.zone.props) {
       const v = (p.i * 7 + p.j * 3) % 4;
       if (p.kind === 'torture') { this.addTorture(p.i, p.j, p.o ?? 0); continue; }
-      const decor = p.kind === 'fence' || p.kind === 'wall' || p.kind === 'crag' || p.kind === 'htree' || p.kind === 'rock' || p.kind === 'crack' || p.kind === 'dicetable' || p.kind === 'campfire' || p.kind === 'bones' || p.kind === 'skulls' || p.kind === 'stake' || p.kind === 'cauldron' || p.kind === 'pyre' || p.kind === 'burntree' || p.kind === 'burncorpse' || p.kind === 'cage' || p.kind === 'bonfire' || p.kind === 'junk' || p.kind === 'reeds' || p.kind === 'mattress' || p.kind === 'anvil' || p.kind === 'forge' || p.kind === 'maskpost' || p.kind === 'tent' || p.kind === 'mirrorpost' || p.kind === 'bigmirror' || p.kind === 'pgate' || p.kind === 'streetclock' || p.kind === 'clocksculpt' || p.kind === 'sunkoven' || p.kind === 'crustrock' || p.kind === 'cartwreck' || p.kind === 'rollpin' || p.kind === 'sackheap' || (p.kind === 'lantern' && theme !== 'ash'); // 150차 14층 바다의 잔해
+      const decor = p.kind === 'fence' || p.kind === 'wall' || p.kind === 'crag' || p.kind === 'htree' || p.kind === 'rock' || p.kind === 'crack' || p.kind === 'dicetable' || p.kind === 'campfire' || p.kind === 'bones' || p.kind === 'skulls' || p.kind === 'stake' || p.kind === 'cauldron' || p.kind === 'pyre' || p.kind === 'burntree' || p.kind === 'burncorpse' || p.kind === 'cage' || p.kind === 'bonfire' || p.kind === 'junk' || p.kind === 'reeds' || p.kind === 'mattress' || p.kind === 'stele' || p.kind === 'anvil' || p.kind === 'forge' || p.kind === 'maskpost' || p.kind === 'tent' || p.kind === 'mirrorpost' || p.kind === 'bigmirror' || p.kind === 'pgate' || p.kind === 'streetclock' || p.kind === 'clocksculpt' || p.kind === 'sunkoven' || p.kind === 'crustrock' || p.kind === 'cartwreck' || p.kind === 'rollpin' || p.kind === 'sackheap' || (p.kind === 'lantern' && theme !== 'ash'); // 150차 14층 바다의 잔해
       if (decor) {
         // 같은 그림이 되풀이되지 않게: 나무·바위·땅 자국은 24가지, 해골 더미·꼬챙이·철창·가마솥·뼈는 12가지
         let vv = Math.floor(((p.i * 73856093) ^ (p.j * 19349663)) >>> 0) % (p.kind === 'wall' ? 3 : p.kind === 'crag' ? 8 : p.kind === 'htree' || p.kind === 'rock' || p.kind === 'crack' ? 24 : p.kind === 'fence' ? 6 : 12);
@@ -2418,6 +2421,7 @@ export class WorldScene {
         s.position.set(x, y);
         s.zIndex = hp.flat ? p.i + p.j - 0.45 : p.i + p.j + 0.99;
         this.objects.addChild(s);
+        if (p.kind === 'stele') this.steles.push({ s, i: p.i, j: p.j, o: p.o ?? 0 }); // 285차
         this.cullAdd(s, x - s.width * hp.ax, y - s.height * hp.ay, x + s.width * (1 - hp.ax), y + s.height * (1 - hp.ay));
         if (this.darkTile(p.i, p.j)) this.darkProps.push({ s, i: p.i, j: p.j }); // 60차: 칠흑 속의 나무 · 바위는 빛이 닿을 때만
         if (!hp.flat && p.kind !== 'fence' && p.kind !== 'lantern') {
@@ -10234,6 +10238,19 @@ export class WorldScene {
     for (const p of parts) { if (!p.visible || p.alpha < 0.5) continue; /* 내 앞을 가려 흐려진 건물은 비쳐 보인다 */ const r = p.getBounds(); if (gx >= r.x && gx <= r.x + r.width && gy >= r.y && gy <= r.y + r.height) z = Math.max(z, p.zIndex); }
     return z;
   }
+  /** 285차 기록비 (누르면 읽는다) */
+  private steles: { s: Sprite; i: number; j: number; o: number }[] = [];
+  private steleAt(gx: number, gy: number): { i: number; j: number; o: number } | null {
+    for (const st of this.steles) { if (st.s.destroyed || !st.s.visible) continue; const b = st.s.getBounds(); if (gx >= b.x - 4 && gx <= b.x + b.width + 4 && gy >= b.y - 4 && gy <= b.y + b.height + 4) return st; }
+    return null;
+  }
+  /** 285차: 1층 환생 로비 입구 앞에 섰다 */
+  nearLobby(): boolean {
+    const z = this.zone, p = this.player;
+    if (!z.hell || z.interior || !p) return false;
+    const b = z.buildings.find((x) => x.cat === 'rebirth'); if (!b) return false;
+    return Math.hypot(p.x - (b.i0 + b.w / 2), p.y - (b.j0 + b.d + 0.5)) < 5;
+  }
   private jobSignAt(gx: number, gy: number): number | null {
     if (!this.jobSigns.length) return null;
     let bAt: number | null | undefined;
@@ -11272,6 +11289,7 @@ export class WorldScene {
   }
   private mercCanHit(o: Walker | null | undefined, m: Walker, range = 12): o is Walker {
     if (!o || o === m || o.isPlayer || o.down > 0 || o.sprite.destroyed || o.merc || o.cloak) return false;
+    if ((o.kind === 'reflection' || o.kind === 'grete' || o.kind === 'goatking' || o.kind === 'gkwalk') && !o.spar && !o.target) return false; // 285차: 결투가 끝난 거울 속 인간(맞아도 들지 않는다)을 권속이 8초 동안 계속 치던 것
     if ((m.merc?.skip?.get(o) ?? 0) > this.time) return false; // 210차: 닿지 못해 놓은 상대는 한동안 다시 고르지 않는다
     if (!this.walkers.includes(o)) return false;
     const p = this.player;
@@ -11754,7 +11772,7 @@ export class WorldScene {
       hp: Math.round(Math.max(mercHpOf(hpv, this.rank, per, g.def), this.player.maxHp * FAM_HP_OWNER * Math.sqrt(Math.max(0.3, hpv))) * (1 + FORGE_FX.master * this.forgeT('master'))), // 217차: 주인의 1.6배 아래로는 내려가지 않는다 (계약의 몫 √) · 위조 '권속의 주인' · 177차: 계약 때 굴린 몫 × (영격 기준 + 공격 · 방어) · 181차 몫은 서버가 계약마다 (±40%)
       dmg: [Math.max(1, Math.round((4 + per) * mul * pw)), Math.max(2, Math.round((8 + per) * mul * pw))], // 181차: 계약마다 숨은 성능 7~8할
       dr: Math.round((g.dr ?? 0) * pw),
-      rate: ATK_INTERVAL * 1.3 * (g.haste ?? 1),
+      rate: ATK_INTERVAL * (g.haste ?? 1), // 285차: 주인과 같은 빠르기 (예전 1.3배 느려 늘 약해 보였다 — 공격 · 방어 · 회피는 이미 주인과 같다)
     };
   }
   mercWalker(): Walker | null { return this.walkers.find((x) => !!x.merc) ?? null; }
@@ -12773,8 +12791,8 @@ export class WorldScene {
       m.potT = 0.5;
       const at = this.hooks.mercPotAt?.(m.cid) ?? MERC_POT_FIGHT; // 179차: 대화에서 정한 선 (0 = 마시지 않음)
       if (at > 0 && w.down <= 0 && w.hp < w.maxHp * at) { // 181차: 싸울 때든 아니든 정한 선대로 (싸움 밖 4할 상한을 없앴다)
-        const h = this.hooks.mercPotion?.(w.maxHp - w.hp) ?? 0;
-        if (h > 0) { w.hp = Math.min(w.maxHp, w.hp + h); this.float(w, `+${Math.round(h)}`, '#8affa0'); this.burst(w.x, w.y, 0x8affa0, 8); if (Math.random() < 0.45 && !w.bubble && !this.famAsleep(w)) this.bubble(w, this.mercLine(w, 'pot')); m.potT = w.hp < w.maxHp * 0.3 ? 1.2 : 2.4; } else m.potT = 6;
+        const h = (this.hooks.mercPotion?.(w.maxHp - w.hp) ?? 0) * Math.max(1, Math.min(2, w.maxHp / Math.max(1, this.player.maxHp))); // 285차: 권속은 체력이 주인의 1.6배쯤이라 같은 물약으로 덜 찼다 — 체력 몫만큼 (최대 2배)
+        if (h > 0) { w.hp = Math.min(w.maxHp, w.hp + h); this.float(w, `+${Math.round(h)}`, '#8affa0'); this.burst(w.x, w.y, 0x8affa0, 8); if (Math.random() < 0.45 && !w.bubble && !this.famAsleep(w)) this.bubble(w, this.mercLine(w, 'pot')); m.potT = w.hp < w.maxHp * 0.3 ? 0.9 : 1.6; } // 285차: 다음 병까지 조금 빨리 (1.2 · 2.4초 → 0.9 · 1.6초) else m.potT = 6;
       }
     }
     // 175차: 권속의 체력은 주인과 같은 빠르기로 찬다 (주인 · 권속 모두 싸움이 끝나고 잠시 뒤 · 휴식처에선 휴식 빠르기) — 피로 · 굶주림 몫은 없다
@@ -13138,11 +13156,12 @@ export class WorldScene {
     const ranged = g.ranged && !g.dry, two = !ranged && TWO.has(g.weapon ?? '');
     const per = g.atk * 3 + (g.realGun && ranged ? g.atk * 2 : 0) + this.statHit(ranged), mul = (two ? 1.35 : 1) * enhDmgMul(g.wenh ?? 0); // 101차: 거울 속 나도 강화 배수만큼 · 257차 스탯 몫은 싸울 때와 같게
     c.spar = {
-      dmg: [Math.max(1, Math.round((4 + per) * mul)), Math.max(2, Math.round((8 + per) * mul))], home: [c.home[0] + 0.5, c.home[1] + 0.5], hp0: 99999, refl: true,
+      dmg: [Math.max(1, Math.round((4 + per) * mul * 1.5)), Math.max(2, Math.round((8 + per) * mul * 1.5))], home: [c.home[0] + 0.5, c.home[1] + 0.5], hp0: 99999, refl: true, // 285차: 거울 속 나는 공격 · 방어 · 체력이 1.5배
       rate: ATK_INTERVAL * (two ? 1.6 : 1) * (ranged ? g.rate ?? 1 : 1) * (g.haste ?? 1), reach: ranged ? undefined : g.reach, ranged,
-      crit: critChance(this.stats.fai, this.stats.agi) + (g.crit ?? 0), dr: g.dr ?? 0, pots: (this.hooks.reflPotions?.() ?? []).map(([k, h, n]) => [k, h, n] as [string, number, number]), potT: 0,
+      crit: critChance(this.stats.fai, this.stats.agi) + (g.crit ?? 0), dr: Math.round((g.dr ?? 0) * 1.5), pots: (this.hooks.reflPotions?.() ?? []).map(([k, h, n]) => [k, h, n] as [string, number, number]), potT: 0,
     };
-    c.maxHp = c.hp = p.maxHp; c.speed = p.speed || 1; c.target = p; c.firstBy = c; c.atkT = 0.8; c.path = []; c.wait = 0;
+    c.maxHp = c.hp = Math.round(p.maxHp * 1.5); c.speed = p.speed || 1; c.target = p; c.firstBy = c; c.atkT = 0.8; c.path = []; c.wait = 0;
+    this.bubble(c, X285[lang()].reflStrong);
     c.sprite.alpha = 1;
     this.burst(c.x, c.y, 0xc8d8ff, 16);
     p.target = c;
@@ -13167,6 +13186,8 @@ export class WorldScene {
       return;
     }
     w.target = null; w.path = []; p.target = null; w.act = null;
+    if (this.ownerHit?.w === w) this.ownerHit = null; if (this.ownerSwing?.w === w) this.ownerSwing = null; { const fm = this.mercWalker()?.merc; if (fm?.hitBy?.w === w) fm.hitBy = undefined; }
+    for (const o of this.walkers) if (o !== w && o.target === w) { o.target = null; o.path = []; } // 285차: 결투가 끝나면 권속 · 곁의 누구도 거울 속 인간을 더 치지 않는다
     const L = t();
     if (sp.refl) { // 59차 · 80차: 순간이동하지 않고 걸어서 거울로 돌아간다 (내 힘을 흉내 내던 것도 내려놓는다)
       w.spar = undefined; w.maxHp = w.hp = sp.hp0; w.speed = 0.9; w.wait = 0; w.reflBack = true; w.sprite.alpha = 0.92;
@@ -16609,7 +16630,7 @@ export class WorldScene {
     return false;
   }
   /** 44차 보호구역(층계 대기소 · 광산 작업장): 괴물이 못 들어오고 영혼끼리 싸울 수 없다 */
-  private inSafe(x: number, y: number): { kind: 'stairUp' | 'stairDown' | 'mine' } | null {
+  private inSafe(x: number, y: number): { kind: 'stairUp' | 'stairDown' | 'mine' | 'mirror' } | null {
     for (const q of this.zone.hell?.safes ?? []) if (Math.abs(x - (q.i + 0.5)) <= q.r + 0.5 && Math.abs(y - (q.j + 0.5)) <= q.r + 0.5) return q;
     return null;
   }
@@ -20635,6 +20656,7 @@ export class WorldScene {
     if (this.aimTh) { this.aimTap(gx, gy); return; } // 219차 던질 곳
     if (this.aimMir) { const c = this.corpseAt(gx, gy); this.miracleAim(false); this.hooks.miraclePick?.(c ? this.corpseRef(c) : null); return; } // 173차 부활의 기적: 쓰러진 몸 고르기
     { const k = this.jobSignAt(gx, gy); if (k !== null && !this.working?.on && !this.workIn) { this.hooks.jobPost?.(k); return; } } // 117차: 구인 표지를 누르면 공고
+    { const st = this.steleAt(gx, gy); if (st) { const p = this.player; if (Math.hypot(st.i + 0.5 - p.x, st.j + 0.5 - p.y) > 5) { this.walkTo(st.i, st.j + 1); this.float(p, X285[lang()].far, '#e8e0c8', 11); } else this.hooks.stele?.(st.o, this.zone.hell?.floor ?? 0); return; } } // 285차 기록비
     const L = t();
     // 일하는 중이면: 어디를 누르든 일을 그만두고 가게에서 나온다
     if (this.working?.on) { this.stopWork(); this.hooks.workStopped?.(); return; }
@@ -24750,7 +24772,7 @@ export class WorldScene {
     //   예전엔 막힌 채로 계속 그 칸을 향해 걷기만 해(길이 비지 않아 225차 규칙도 닿지 않았다) 공격 명령을 내렸는데 중간에 멈춘 듯 서 있었다
     const stall = w.isPlayer && !ranged && !kiting && dist > reach && this.chaseStalled(tg, dist, reach);
     // 253차: 그래도 다가서지 못한 채(0.8초째 거리가 줄지 않는다) 상대가 다른 몹 뒤에 있으면 — 내 사거리 안에서 길을 막은 적부터 친다 (몹 몸에 막혀 공격하다 멈춘 듯 서 있던 것)
-    if (w.isPlayer && !kiting && dist > reach && dist < reach + 4 && this.chaseStuckFor(tg, dist) > 0.8) {
+    if (w.isPlayer && this.autoTgt === tg && !kiting && dist > reach && dist < reach + 4 && this.chaseStuckFor(tg, dist) > 0.8) { // 285차: 내가 직접 고른 상대(공격 명령)는 바꾸지 않는다 — 곁에 다가오는 몹으로 조준이 옮겨 가던 것 (자동 반격 상대만)
       const pr = ranged ? reach : reach + 0.3;
       let blk: Walker | null = null, bd = pr;
       for (const o of this.walkers) { if (o === tg || o.isPlayer || o.down > 0 || o.hp <= 0 || o.kind === 'remote' || o.merc || o.noeulAlly || o.sprite.destroyed || !this.canHitFoe(o)) continue; const d2 = Math.hypot(o.x - w.x, o.y - w.y); if (d2 < bd) { bd = d2; blk = o; } }
@@ -26461,7 +26483,8 @@ export class WorldScene {
       return;
     }
     // 59차: 실내(주민센터처럼 긴 방)와 순찰하는 이는 멀어도 내 곁으로 옮겨 오지 않는다 — 승강기 치안 천사가 민원실에 나타나던 것
-    if (!this.zone.interior && !w.patrol && !w.bl && w.kind !== 'pashar' && w.kind !== 'clerk' && w.kind !== 'officer' && w.kind !== 'yellowwing' && w.kind !== 'mari' && !w.taxi && w.preach === undefined && w.vend !== 'heaven' && !w.mdef?.boss && !w.judge && !w.tail && !w.fb && !(w.panicAt && w.flee > 0) && Math.hypot(w.x - p.x, w.y - p.y) > 34) { if (w.kind === 'suturer' || w.raider || w.kid) this.removeWalker(w); else if (w.mdef && this.zone.hell) this.spawnMonster(w); else if (w.mdef) this.removeWalker(w); else this.spawnNpc(w.kind as NpcKind, w); return; }
+    // 285차: 거울 속 인간도 제자리 — 34칸 넘게 떨어지면 행인처럼 내 곁으로 '다시 불려' 들판 한가운데를 걸어 다니던 것 (거울 앞이 아니라 싸움터에 서 있었다)
+    if (!this.zone.interior && !w.patrol && !w.bl && w.kind !== 'reflection' && w.kind !== 'pashar' && w.kind !== 'clerk' && w.kind !== 'officer' && w.kind !== 'yellowwing' && w.kind !== 'mari' && !w.taxi && w.preach === undefined && w.vend !== 'heaven' && !w.mdef?.boss && !w.judge && !w.tail && !w.fb && !(w.panicAt && w.flee > 0) && Math.hypot(w.x - p.x, w.y - p.y) > 34) { if (w.kind === 'suturer' || w.raider || w.kid) this.removeWalker(w); else if (w.mdef && this.zone.hell) this.spawnMonster(w); else if (w.mdef) this.removeWalker(w); else this.spawnNpc(w.kind as NpcKind, w); return; }
     if (w.flee > 0) {
       w.flee -= dt;
       if (w.flee <= 0) w.panicAt = undefined;

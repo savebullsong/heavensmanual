@@ -541,6 +541,31 @@ export function hellDecor(kind: string, theme: Theme, v: number, o = 0): HPic {
     for (let k = 0; k < 4; k++) { const [x, y] = P(i1 + 0.1 + r(k + 70) * 0.12, j0 + r(k + 74) * (j1 - j0), 0); p.R(x, y, 3, 1, '#a8884a'); }
     p.finish([18, 12, 10]);
     out = { canvas: p.c, ax: AX / 240, ay: AY / 120, flat: true };
+  } else if (kind === 'stele') {
+    // 285차 기록비: o 0 = 환생돌파비 (잿빛 화강암 · 위로 오르는 겹 화살 · 꼭대기에 흰 빛 한 점) · 1 = 지옥정벌비 (검은 현무암 · 아래로 감기는 나선 · 붉은 금)
+    const p = pen(30, 56);
+    const up = o !== 1;
+    const face = up ? '#8e8a84' : '#2e2a2c', side = up ? '#6a665f' : '#1c191b', edge = up ? '#b4afa6' : '#4a4246', cut = up ? '#4a4640' : '#7a2a22';
+    const cx = 30, by = 104, w = 15, top = 30;
+    p.E(cx, by - 1, 24, 6, '#0e0a09'); // 그림자
+    p.poly([[cx - w - 4, by - 4], [cx + w + 4, by - 4], [cx + w + 2, by - 12], [cx - w - 2, by - 12]], side); // 받침돌
+    p.R(cx - w - 2, by - 14, (w + 2) * 2, 3, edge);
+    p.poly([[cx + w, by - 14], [cx + w + 5, by - 18], [cx + w + 5, top + 6], [cx + w, top + 2]], side); // 옆면
+    p.poly([[cx - w, by - 14], [cx + w, by - 14], [cx + w, top + 2], [cx + w - 4, top - 4], [cx - w + 4, top - 4], [cx - w, top + 2]], face); // 앞면 (모서리를 깎은 머리)
+    p.L(cx - w, top + 2, cx - w + 4, top - 4, 1, edge); p.L(cx - w + 4, top - 4, cx + w - 4, top - 4, 1, edge); p.L(cx + w - 4, top - 4, cx + w, top + 2, 1, edge);
+    for (let k = 0; k < 6; k++) p.R(cx - w + 4 + r(k + 1) * (w * 2 - 8), top + 30 + r(k + 7) * 38, 1 + Math.round(r(k + 13) * 2), 1, side); // 돌결
+    // 새긴 줄 (글자 자리)
+    for (let k = 0; k < 4; k++) p.R(cx - w + 5, top + 40 + k * 8, (w - 5) * 2 - (k % 2) * 6, 1, cut);
+    if (up) {
+      for (let k = 0; k < 3; k++) { const y = top + 26 - k * 7; p.L(cx - 7, y, cx, y - 6, 2, cut); p.L(cx, y - 6, cx + 7, y, 2, cut); } // 위로 겹친 화살
+      p.E(cx, top + 4, 3, 3, '#f4efe2'); p.E(cx, top + 4, 1.5, 1.5, '#ffffff'); // 꼭대기의 흰 빛
+    } else {
+      let a = 0, rr = 9; let px0 = cx + rr, py0 = top + 18;
+      for (let k = 0; k < 26; k++) { a += 0.55; rr *= 0.93; const x = cx + Math.cos(a) * rr, y = top + 18 + Math.sin(a) * rr * 0.9; p.L(px0, py0, x, y, 1.6, cut); px0 = x; py0 = y; } // 아래로 감기는 나선
+      for (let k = 0; k < 3; k++) { const x0 = cx - w + 3 + r(k + 30) * (w * 2 - 6); p.L(x0, by - 16, x0 + (r(k + 33) - 0.5) * 8, by - 30 - r(k + 36) * 16, 1, '#a83a2a'); } // 붉은 금
+    }
+    p.finish([12, 9, 8]);
+    out = { canvas: p.c, ax: 0.5, ay: by / 112, ...(up ? { glow: [0, -36] as [number, number], glowTint: 0xfff4d8, glowScale: 0.35 } : { glow: [0, -20] as [number, number], glowTint: 0xa8302a, glowScale: 0.3 }) };
   } else if (kind === 'junk') {
     // 시장 쓰레기 더미: 부서진 궤짝·자루·깨진 항아리·누더기·뼈다귀, 파리 (깊은 층일수록 더 썩었다)
     const p = pen(40, 34);

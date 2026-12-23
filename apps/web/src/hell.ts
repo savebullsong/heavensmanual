@@ -757,7 +757,7 @@ export function hellZone(floor: number, site?: number): Zone {
   // 5층 인형술사 마리의 공방은 마을이 아니라 들판 서쪽 구석 골목에 숨어 있다 (비밀 인물은 숨어 있거나 들판을 돈다)
   const PS = T === 'mask' ? { i: Math.round(W * 0.2), j: LJ + 12 } : null;
   // 59차 6층: 마을 서쪽 문 바깥, 큰 거울 앞에 선 '거울 속 인간' (하루 한 번 나와 싸운다)
-  const RF = T === 'mirror' ? { i: C.i - VR - 6, j: C.j - 5 } : null;
+  const RF = T === 'mirror' ? { i: C.i - VR - 15, j: C.j - 5 } : null; // 285차: 마을 울타리 밖 싸움터에서 더 멀리 (6 → 15칸)
   // 60차 8층: 마을 동쪽 문 바깥, 검은 나무와 철창으로 지은 루카의 사육장 · 9층: 마을 서쪽 문 바깥, 시계가 모두 다른 시간을 가리키는 템포의 낡은 우체국
   const KN = T === 'forest' ? { i: C.i + VR + 6, j: C.j + 3 } : null;
   const TP = T === 'clock' ? { i: C.i - VR - 8, j: C.j + 3 } : null;
@@ -1232,7 +1232,7 @@ export function hellZone(floor: number, site?: number): Zone {
   if (T === 'ash') {
     buildings.push({ i0: U.i - 2, j0: EDGE, w: 5, d: 3, h: 104, cat: 'rebirth', sign: 'left', color: '#2a2a2e' }); // 95차: 잿빛 폐허 빌딩 (96 → 104)
     // 골목 양옆: 그을린 건물 껍데기가 바짝 붙어 좁은 골목을 만든다
-    buildings.push({ i0: U.i - 6, j0: EDGE + 3, w: 4, d: CITY + 3 - EDGE - 3, h: 88, cat: 'generic', color: '#1e1a18', hk: 'burnt' });
+    buildings.push({ i0: U.i - 6, j0: EDGE + 3, w: 4, d: CITY + 3 - EDGE - 3, h: 88, cat: 'generic', color: '#1e1a18', hk: 'burnt', mon: { face: 'R', a: EDGE + 4, len: 2.6, z0: 52 } }); // 285차: 로비 왼쪽 폐허 벽 위쪽에 광고 디스플레이
     buildings.push({ i0: U.i + 3, j0: EDGE + 3, w: 4, d: CITY + 3 - EDGE - 3, h: 104, cat: 'generic', color: '#1e1a18', hk: 'burnt' });
     for (let i = EDGE + 1; i < W - EDGE - 1;) {
       const w = 3 + Math.floor(r() * 4), d = 4 + Math.floor(r() * 5);
@@ -1324,6 +1324,7 @@ export function hellZone(floor: number, site?: number): Zone {
   }
   // 소품
   const props: Prop[] = [];
+  if (T === 'ash') props.push({ i: U.i - 2, j: EDGE + 3, kind: 'stele', o: 0 }); // 285차 환생돌파비: 1층 환생 로비 입구 왼쪽
   // 마을 울타리: 둘레 칸에 (문 자리는 비운다). 방향 = 둘레의 결
   const ring: [number, number][] = [];
   for (let j = C.j - VR - 2; j <= C.j + VR + 2; j++) for (let i = C.i - VR - 2; i <= C.i + VR + 2; i++) {
@@ -1749,7 +1750,9 @@ export function hellZone(floor: number, site?: number): Zone {
     }
   }
   const villages = NOV ? [{ i: SU.i, j: SU.j, r: 4 }, { i: SD.i, j: SD.j, r: 4 }] : [{ i: C.i, j: C.j, r: VR }, ...(OP ? [{ i: OP.i, j: OP.j, r: opShape === 'diamond' ? OR + 1 : OR }] : [])]; // 95차: 마름모 마을은 끝 칸까지 보호 // 60차 3단계: 쓰러지면 가까운 계단 대기소에서
-  const safes: { i: number; j: number; r: number; kind: 'stairUp' | 'stairDown' | 'mine' }[] = [{ ...SU, r: 4, kind: 'stairUp' }, { ...SD, r: 4, kind: 'stairDown' }, ...(MINE ? [{ ...MC, r: 5, kind: 'mine' as const }] : [])];
+  const safes: { i: number; j: number; r: number; kind: 'stairUp' | 'stairDown' | 'mine' | 'mirror' }[] = [{ ...SU, r: 4, kind: 'stairUp' }, { ...SD, r: 4, kind: 'stairDown' }, ...(MINE ? [{ ...MC, r: 5, kind: 'mine' as const }] : [])];
+  if (RF) safes.push({ i: RF.i + 1, j: RF.j + 1, r: 5, kind: 'mirror' }); // 285차: 6층 큰 거울 앞 — 악마가 들어오지 않는다 (거울 속 인간과의 결투가 들판 싸움에 휩쓸리지 않게)
+  if (floor > 1 && floor % 12 === 1) props.push({ i: SU.i + 2, j: SU.j - 2, kind: 'stele', o: 1 }); // 285차 지옥정벌비: 13 · 25 · 37 … 층 — 위에서 내려와 닿는 층계 대기소
   // 50차 위험한 길: 화염길 · 용암길(식은 껍질 사이로 달아오른 금) · 가시밭길 — 들판을 구불구불 가로지른다. 걸을 수 있지만 걸을수록 다친다
   const hazard = new Uint8Array(W * H);
   if (WELL) r = rng(floor * 7919 + 1777); // 206차: 위험한 땅도 마을 자리와 상관없이 같은 자리에

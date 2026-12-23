@@ -80,6 +80,18 @@ export interface Save {
   inst?: Record<string, import('./inst277.ts').InstSave>;
   /** 231차 장부에서 이름을 지웠다 — 현실에서 죽을 때까지 쫓긴다 (다음에 찾아오는 때) */
   blHunt?: { next: number };
+  /** 285차 장부에서 이름을 지운 때 (윤회력 하루 뒤 다시 들 수 있다 — 현실에서 죽어 추적이 끝나도 남는다) */
+  blLeftAt?: number;
+  /** 285차 테메나크 배지를 반납한 때 (윤회력 하루 뒤 다시 들 수 있다) */
+  tmLeftAt?: number;
+  /** 285차 환생돌파비 — 이번 지옥 여정 (들어온 층 · 가장 깊은 층 · 지옥에 접속해 있던 시간 ms · 결속의 부활로 건넌 길 · 환생 로비 앞에 닿은 기록) */
+  journey?: { deep: number; t: number; aid?: 1; done?: { n: number; ms: number } };
+  climbBest?: { n: number; ms: number };
+  /** 285차 지옥정벌비 — 이번 정벌 (출발한 층 · 시간 · 비석마다 새긴 기록) · 비석마다 최고 기록 */
+  descent?: { from: number; t: number; aid?: 1; marks?: Record<number, { n: number; ms: number }> };
+  descentBest?: Record<number, { n: number; ms: number }>;
+  /** 285차 별을 세는 자가 열둘마다 준 몫 (받은 번수) */
+  starPaid?: number;
   /** 283차 테메나크 요원 (검은 장부회와 함께 할 수 없다) — 계급 · 해낸 수 · 놓친 수 · 지금 임무 */
   tm?: { rank: number; ok: number; fail: number; joined: number; order?: { id: string; kind: 'bounty' | 'patrol'; city: string; zid: string; at: number; until: number; pay: number; tier?: number; r?: number; t?: { i: number; j: number }; spawned?: boolean } };
   /** 217차: 바뀐 것을 알렸다 (0 = 알릴 차례) */
