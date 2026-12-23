@@ -352,6 +352,8 @@ export interface Save {
   /** 174차 깃털 용병의 태도 (용병마다) */
   /** 183차 권속 줍기 · 278차: 처음엔 켜져 있다 (정하지 않은 계약 = 켜짐 · 끈 것만 false) */
   mercLoot?: Record<string, boolean>;
+  /** 280차 내 영혼 프로필: 정보 공개(살펴보는 이에게 메시지 · SNS · 링크 · 판매가판 · 장비 · 소지품) · 말풍선(프로필 메시지만 머리 위에) */
+  prof?: { pub?: boolean; bub?: boolean };
   /** 279차 테카 외골격이 끝나는 때 (깃털 장부의 것을 기기에도 적어 둔다 — 장부를 받기 전에도 무게가 맞게) */
   exoUntil?: number;
   mercStance?: Record<string, 'mad' | 'atk' | 'def' | 'meek' | 'follow'>; // 183차: 'follow'(옛 따라만 다니기)는 맞는 성향으로 읽는다

@@ -426,7 +426,7 @@ const DANCE_LEN: Record<DanceMove, number> = { step: 4, sway: 4, spin: 2, hop: 4
 const DANCE_W: Record<DanceMove, number> = { step: 3, sway: 3, spin: 2, hop: 2, kick: 2, pump: 2, twirl: 2, shimmy: 2 };
 function danceRng(seed: number) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) >>> 0; let x = a; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
 const HEART_COLS = [0xff5c9a, 0xff8fbf, 0xe8306a, 0xffb3d1, 0xff6f8f];
-export interface RemoteInfo { name: string; nick?: string; look: Look; weapon: string | null; armor: string[]; member: boolean; hidden?: boolean; /** 55차: 영격 · 최대 체력 · 공격력 (PK 대식자의 힘) */ lv?: number; mhp?: number; atk?: number; /** 47차 홍보 말풍선 (소개 글) */ promo?: string; /** 223차 판매가판 (말풍선 · 누르면 상품) */ sl?: string; /** 80차 길드 번호 (같은 길드는 PK로 칠 수 없다) */ gid?: number; /** 98차 국적 */ nat?: string; /** 114차 이번 윤회의 악업 (이름이 천천히 붉어진다) */ ev?: number; /** 161차 현실의 살아 있는 몸의 나이 (프로필 카드의 생애 단계 · 천국 · 지옥에선 없다) */ age?: number }
+export interface RemoteInfo { name: string; nick?: string; look: Look; weapon: string | null; armor: string[]; member: boolean; hidden?: boolean; /** 55차: 영격 · 최대 체력 · 공격력 (PK 대식자의 힘) */ lv?: number; mhp?: number; atk?: number; /** 47차 홍보 말풍선 (소개 글) */ promo?: string; /** 223차 판매가판 (말풍선 · 누르면 상품) */ sl?: string; /** 80차 길드 번호 (같은 길드는 PK로 칠 수 없다) */ gid?: number; /** 98차 국적 */ nat?: string; /** 114차 이번 윤회의 악업 (이름이 천천히 붉어진다) */ ev?: number; /** 161차 현실의 살아 있는 몸의 나이 (프로필 카드의 생애 단계 · 천국 · 지옥에선 없다) */ age?: number; /** 280차 싸우는 중 (말풍선을 숨긴다) */ cb?: 1 }
 const bk = (w: { size?: number }) => (w.size ?? 1) * BODY_K;
 /** 114차: 경비병이 싸움을 알아채는 거리 · 달아난 이를 단념하는 거리 (칸) */
 const GUARD_SIGHT = 14, GUARD_GIVEUP = 18;
@@ -1227,6 +1227,8 @@ export interface WorldHooks {
   immig(): void;
   /** 47차 홍보 말풍선을 눌렀다 (그 사람의 프로필) */
   promo(username: string): void;
+  /** 280차 돋보기로 다른 사람을 눌렀다 (살펴보기 창) */
+  inspectPeer?(info: RemoteInfo): void;
   /** 223차 판매를 맡은 권속에게 말을 걸었다 (그 자리에서 사기 · 내 권속이면 거두기) */
   stallMerc?(id: number): void;
   /** 47차 침대 곁에 섰다 (구름 위 오두막 · 현실의 집) */
@@ -6406,9 +6408,10 @@ export class WorldScene {
   }
   private updatePromos() {
     const want = new Map<Walker, { text: string; user: string }>();
-    if (this.myPromo && !this.dead && !this.invisible) want.set(this.player, this.myPromo);
+    const meFight = this.inCombat; // 280차: 내가 싸우는 중이면 말풍선은 모두 숨긴다 (상대가 싸우는 중이면 그 사람 것만)
+    if (this.myPromo && !this.dead && !this.invisible && !meFight) want.set(this.player, this.myPromo);
     for (const w of this.walkers) {
-      if (w.kind === 'remote' && (w.rinfo?.sl || w.rinfo?.promo) && w.down <= 0 && !w.rinfo.hidden) want.set(w, w.rinfo.sl ? { text: w.rinfo.sl, user: `§b:${w.rinfo.name}` } : { text: w.rinfo.promo!, user: w.rinfo.name }); // 223차: 판매가판이 소개 글보다 먼저
+      if (w.kind === 'remote' && w.rinfo?.promo && !w.rinfo.cb && !meFight && w.down <= 0 && !w.rinfo.hidden) want.set(w, { text: w.rinfo.promo, user: w.rinfo.name }); // 280차: 판매가판 말풍선(sl)은 없앴다 — 살펴보기의 [판매가판] // 223차: 판매가판이 소개 글보다 먼저
       else if (w.stallM && !w.sprite.destroyed && w.down <= 0 && !w.stallM.awake) want.set(w, { text: w.stallM.text, user: `§m:${w.stallM.id}` }); // 223차 판매를 맡은 권속
     }
     for (const [w, pr] of this.promos) { const n = want.get(w); if (!n || n.text !== pr.text || w.sprite.destroyed) { pr.o.destroy({ children: true }); this.promos.delete(w); } }
@@ -20331,7 +20334,7 @@ export class WorldScene {
     const w = this.walkerAt(gx, gy, true);
     if (w) {
       if (w.isPlayer) { this.hooks.say(L.inspSelfName, pick(L.inspSelf) ?? ''); return; }
-      if (w.kind === 'remote') { this.hooks.say(w.rinfo?.nick || w.rinfo?.name || '', L.inspRemote.replace('{lv}', String(w.rinfo?.lv ?? 1))); return; }
+      if (w.kind === 'remote') { if (w.rinfo?.member && this.hooks.inspectPeer) { this.hooks.inspectPeer(w.rinfo); return; } this.hooks.say(w.rinfo?.nick || w.rinfo?.name || '', L.inspRemote.replace('{lv}', String(w.rinfo?.lv ?? 1))); return; } // 280차: 가입한 영혼이면 살펴보기 창
       if (w.mdef) { const ml = w.judge ? X141[lang()].hardenLook : (L.inspMon as Record<string, string>)[w.mdef.key] ?? (w.mdef.boss ? L.inspBoss : L.monsterLook); /* 141차 법관 */ const slot = this.charSlotOf(w); if (slot && this.hooks.inspectCard) { this.hooks.inspectCard(slot, this.npcName(w), `${ml} ${cond(w)}`); return; } /* 183차: 하르덴처럼 그림이 있는 괴물은 큰 그림 창 (반신 ↔ 전신) — 예전엔 작은 대화창이라 전신으로 넘어가지 않았다 */ this.hooks.say(this.npcName(w), `${ml} ${cond(w)}`); return; }
       this.focusW = w;
       this.approach(w, 'look');
@@ -26072,7 +26075,7 @@ export class WorldScene {
     if (this.stiffMark) this.updateStiffMark(); // 47차 떼먹은 사장의 칼 표시
     if (this.myTag) this.updateMyTag(); // 116차 내 아이디
     this.updateJobSigns(dt); // 117차 구인 표지
-    if (this.myPromo || this.promos.size || this.walkers.some((w) => w.rinfo?.promo || w.rinfo?.sl || w.stallM)) this.updatePromos(); // 47차 홍보 말풍선 · 223차 판매가판 · 판매를 맡은 권속
+    if (this.myPromo || this.promos.size || this.walkers.some((w) => w.rinfo?.promo || w.stallM)) this.updatePromos(); // 47차 홍보 말풍선 · 223차 판매가판 · 판매를 맡은 권속
     this.drawFx(dt);
     this.updateDoor(p);
     if (this.crowdSite) this.updateCrowds(dt); // 124차 거리의 무리

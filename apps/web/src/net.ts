@@ -464,7 +464,7 @@ export async function pushSaveR(save: unknown, force = false): Promise<'ok' | 't
 /** 122차 후속: 이 기기가 어느 계정의 삶을 올렸는지 잊는다 (로그아웃하고 기기의 삶을 비울 때) */
 export function forgetDevice() { try { localStorage.removeItem(SYNC_KEY); localStorage.removeItem(PEND_KEY); } catch { /* 무시 */ } lastSaved = ''; }
 /** 47차 프로필 꾸미기: 칭호 · 소개 · 연락처 · 링크(http/https) · 색 · 테두리 */
-export interface ProfileDecor { intro: string; contact: string; title?: string; link?: string; theme?: string; frame?: string }
+export interface ProfileDecor { intro: string; contact: string; title?: string; link?: string; theme?: string; frame?: string; /** 280차 정보 공개 · 말풍선 (장부 r280 전엔 서버가 버린다) */ pub?: boolean; bub?: boolean }
 export async function setProfile(p: ProfileDecor, email: string) {
   const a = account();
   if (!a) return false;
@@ -502,7 +502,7 @@ export const requestReset = (username: string, lang: string) => mail({ action: '
 export const finishReset = (code: string, password: string) => mail({ action: 'resetDone', code, password });
 
 export async function getProfile(username: string) {
-  const r = await rpc<{ username: string; name: string | null; rank: number; intro: string | null; contact: string | null; title?: string | null; link?: string | null; theme?: string | null; frame?: string | null } | null>('hm_profile_get', { p_username: username });
+  const r = await rpc<{ username: string; name: string | null; rank: number; intro: string | null; contact: string | null; title?: string | null; link?: string | null; theme?: string | null; frame?: string | null; pub?: boolean } | null>('hm_profile_get', { p_username: username });
   return r && !('error' in r) ? r : null;
 }
 /** 123차: 로그인은 이름을 돌려주지 않는다 — 프로필에서 이름을 읽어 이 기기 계정에 붙인다 (머리 위 이름표용). 바뀌었으면 true */
@@ -744,11 +744,11 @@ export function setStallMercHook(f: (from: string, p: StallMercNet) => void) { s
 export function sendStallMerc(p: StallMercNet) { bsend('sm', { from: myId(), ...p }); }
 export function sendStallKill(k: Omit<StallKill, 'from'>) { bsend('sk', { from: myId(), id: k.id, by: k.by.slice(0, 24), owner: k.owner.slice(0, 24), m: k.m.slice(0, 24) }); }
 // ───────── 225차 방을 넘는 말: 귓속말 · 결속 (Colyseus 서버가 받을 사람에게만) ─────────
-export interface DmHooks { whisper(from: string, text: string, nick: string): void; whisperAck(ok: boolean, to: string, text: string, why: string): void; bond(from: string, p: Record<string, unknown>): void }
+export interface DmHooks { whisper(from: string, text: string, nick: string): void; whisperAck(ok: boolean, to: string, text: string, why: string): void; bond(from: string, p: Record<string, unknown>): void; /** 280차 살펴보기 묻기 · 답 */ peer?(from: string, p: Record<string, unknown>): void; }
 let dmHooks: DmHooks | null = null;
 export function setDmHooks(h: DmHooks) { dmHooks = h; }
 /** 보냈으면 true (전령 방 · 서버 구역 방에 이어져 있을 때만 — 옛 길 · 끊김이면 false) */
-export function sendDm(to: string | string[], e: 'wh' | 'bd', p: Record<string, unknown>): boolean {
+export function sendDm(to: string | string[], e: 'wh' | 'bd' | 'pi', p: Record<string, unknown>): boolean { // 280차 'pi': 살펴보기 (묻기 · 답 — 서버가 받을 사람에게만 건넨다)
   const list = Array.isArray(to) ? to : [to];
   if (post) { try { post.send('dm', { to: list, e, p }); return true; } catch { /* 끊김 — 구역 방으로 */ } }
   const c = channel as unknown as { dm?: (to: string[], e: string, p: unknown) => boolean } | null;
@@ -763,6 +763,7 @@ function dmFire(e: string, payload: any) {
   if (!from || from.toLowerCase() === me) return;
   if (e === 'wh' && typeof payload.t === 'string') dmHooks?.whisper(from, payload.t.slice(0, 120), String(payload.n ?? '').slice(0, 24));
   else if (e === 'bd') dmHooks?.bond(from, payload as Record<string, unknown>);
+  else if (e === 'pi') dmHooks?.peer?.(from, payload as Record<string, unknown>); // 280차 살펴보기
 }
 // 225차 전령 방: 로그인한 동안 늘 하나 이어 둔다 — 구역을 옮기거나 건물 안에 혼자 있어도(구역 방이 없다) 귓속말 · 결속의 말이 닿게
 let post: any = null, postUser = '', postBusy = false, postTries = 0, postRetryT = 0;

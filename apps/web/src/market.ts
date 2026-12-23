@@ -3,8 +3,12 @@
 import * as net from './net.ts';
 import type { MercKind } from './feather173.ts';
 
+/** 280차 판매가판 세 칸 (서버가 세 칸을 받으면 — tools/sql/r280_profile_stall3.sql) */
+export type BoardKind = 'board' | 'board2' | 'board3';
+export const BOARD_KINDS: BoardKind[] = ['board', 'board2', 'board3'];
+export const isBoard = (k: string): k is BoardKind => k === 'board' || k === 'board2' || k === 'board3';
 export interface Stall {
-  id: number; kind: 'board' | 'merc'; key: string; cage: 'real' | 'hell'; qty: number; pb: number; cur: 'cash' | 'note';
+  id: number; kind: BoardKind | 'merc'; key: string; cage: 'real' | 'hell'; qty: number; pb: number; cur: 'cash' | 'note';
   name: string; seller: string; user: string;
   zone?: string | null; x?: number | null; y?: number | null; merc?: MercKind | null; mname?: string | null; mk?: string | null; safe: number; until?: number | null;
   /** 225차 판매를 맡은 권속의 남은 체력 몫 (0~1 · 마을 밖이면 다른 영혼이 칠 수 있다) */
@@ -25,7 +29,7 @@ export function normStall(o: unknown): Stall | null {
   const id = num(s.id), qty = Math.floor(num(s.qty)), key = str(s.key, 40);
   if (id <= 0 || !key || qty < 0) return null;
   return {
-    id, kind: s.kind === 'merc' ? 'merc' : 'board', key, cage: s.cage === 'hell' ? 'hell' : 'real', qty, pb: num(s.pb), cur: s.cur === 'note' ? 'note' : 'cash',
+    id, kind: s.kind === 'merc' ? 'merc' : typeof s.kind === 'string' && isBoard(s.kind) ? s.kind : 'board', key, cage: s.cage === 'hell' ? 'hell' : 'real', qty, pb: num(s.pb), cur: s.cur === 'note' ? 'note' : 'cash',
     name: str(s.name, 40), seller: str(s.seller, 24), user: str(s.user, 32),
     zone: typeof s.zone === 'string' ? s.zone : null, x: s.x == null ? null : num(s.x), y: s.y == null ? null : num(s.y),
     merc: typeof s.merc === 'string' && MERCS.has(s.merc) ? (s.merc as MercKind) : null, mname: str(s.mname, 24) || null, mk: str(s.mk, 40) || null, safe: Math.floor(num(s.safe)), hp: s.hp == null ? 1 : Math.max(0, Math.min(1, num(s.hp))), until: s.until == null ? null : num(s.until),
@@ -45,12 +49,12 @@ export async function marketOn(): Promise<boolean> {
 }
 const offCheck = (r0: Record<string, unknown>): MRes => { const r = r0 as MRes; if (r.error === 'off') onState = false; else if (r.ok) onState = true; return r; };
 
-export async function stallPut(a: { kind: 'board' | 'merc'; key: string; cage: 'real' | 'hell'; qty: number; pb: number; cur: 'cash' | 'note'; name: string; seller: string; zone?: string; x?: number; y?: number; merc?: MercKind; mname?: string; mk?: string; safe?: number; hours?: number }): Promise<MRes & { stall?: Stall | null }> {
+export async function stallPut(a: { kind: BoardKind | 'merc'; key: string; cage: 'real' | 'hell'; qty: number; pb: number; cur: 'cash' | 'note'; name: string; seller: string; zone?: string; x?: number; y?: number; merc?: MercKind; mname?: string; mk?: string; safe?: number; hours?: number }): Promise<MRes & { stall?: Stall | null }> {
   const r = offCheck(await net.marketRpc('hm_stall_put', { p_kind: a.kind, p_key: a.key, p_cage: a.cage, p_qty: a.qty, p_pb: a.pb, p_cur: a.cur, p_name: a.name, p_seller: a.seller,
     p_zone: a.zone ?? null, p_x: a.x ?? null, p_y: a.y ?? null, p_merc: a.merc ?? null, p_mname: a.mname ?? null, p_safe: a.safe ?? 0, p_hours: a.hours ?? 72, p_mk: a.mk ?? null }));
   return { ...r, stall: normStall(r.stall) };
 }
-export const stallTake = async (kind: 'board' | 'merc') => offCheck(await net.marketRpc('hm_stall_take', { p_kind: kind }));
+export const stallTake = async (kind: BoardKind | 'merc') => offCheck(await net.marketRpc('hm_stall_take', { p_kind: kind }));
 export async function stallMine(): Promise<Stall[] | null> {
   const r = offCheck(await net.marketRpc('hm_stall_mine'));
   return r.ok && Array.isArray(r.list) ? (r.list as unknown[]).map(normStall).filter((x): x is Stall => !!x) : null;
@@ -58,6 +62,16 @@ export async function stallMine(): Promise<Stall[] | null> {
 export async function stallOf(username: string): Promise<Stall | null | undefined> {
   const r = offCheck(await net.marketRpc('hm_stall_of', { p_username: username }, false));
   return r.ok ? normStall(r.stall) : undefined; // undefined = 묻지 못했다
+}
+/** 280차: 그 사람의 판매가판 모두 (세 칸) · 서버가 받는 칸 수 (DB 적용 전이면 1) — undefined = 묻지 못했다 */
+let slotsKnown = 1;
+export const boardSlots = () => slotsKnown;
+export async function stallsOf(username: string): Promise<Stall[] | undefined> {
+  const r = offCheck(await net.marketRpc('hm_stall_of', { p_username: username }, false));
+  if (!r.ok) return undefined;
+  if (typeof r.slots === 'number' && r.slots >= 1) slotsKnown = Math.min(3, Math.floor(r.slots));
+  const arr = Array.isArray(r.stalls) ? (r.stalls as unknown[]) : r.stall ? [r.stall] : [];
+  return arr.map(normStall).filter((x): x is Stall => !!x && x.kind !== 'merc');
 }
 export async function stallZone(zone: string): Promise<Stall[] | null> {
   const r = offCheck(await net.marketRpc('hm_stall_zone', { p_zone: zone }, false));

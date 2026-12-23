@@ -3252,3 +3252,59 @@ button.bg-tile.dura-warn { border-color: #d8452e; box-shadow: 0 0 0 1px rgba(216
 /* 275차 부재중 전화: 연락처 이름 아래 붉은 줄 (아직 안 봤으면 진하게) */
 .sp-cn small.sp-missed { color: #ff8a7a; opacity: 0.75; }
 .sp-cn small.sp-missed.new { opacity: 1; font-weight: 700; }
+
+/* ───────── 280차 살펴보기: 아래에서 올라오는 작은 창 (빈 곳을 누르면 닫힌다) — 작은 글씨 · 색 · 무늬는 그 사람이 고른 그대로 ───────── */
+.insp-sheet { position: fixed; z-index: 60; left: 50%; bottom: max(8px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); animation: pc-up 0.16s ease-out;
+  --c1: #f2d27a; --c2: #2a2116; --c3: #fff6dc; }
+@media (min-width: 760px) and (min-height: 521px) { .insp-sheet { bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 62px); } }
+.insp-sheet.th-rose { --c1: #f28aa8; --c2: #3a1a24; --c3: #ffe8ee; }
+.insp-sheet.th-sky { --c1: #8ac8f2; --c2: #152638; --c3: #e8f4ff; }
+.insp-sheet.th-ink { --c1: #c8c4bc; --c2: #141416; --c3: #f0eee8; }
+.insp-sheet.th-jade { --c1: #7ad8a8; --c2: #12281e; --c3: #e6fff2; }
+.insp-sheet.th-violet { --c1: #c8a8f2; --c2: #22163a; --c3: #f2eaff; }
+.insp-sheet .is-in { position: relative; width: min(330px, 92vw); max-height: 34vh; overflow-y: auto; padding: 9px 11px 9px; border-radius: 11px; background: linear-gradient(170deg, var(--c2), #120e0a); border: 1.5px solid var(--c1); color: var(--c3); font-size: 12px; line-height: 1.35; box-shadow: 0 0 0 2px rgba(0,0,0,0.28), 0 6px 20px rgba(0,0,0,0.45); }
+.insp-sheet.sub .is-in { max-height: 46vh; }
+.insp-sheet.fr-thorn .is-in { border-style: dashed; }
+.insp-sheet.fr-cloud .is-in { border-radius: 20px; border-width: 2.5px; }
+.insp-sheet.fr-chain .is-in { border-style: double; border-width: 4px; }
+.insp-sheet.fr-wing .is-in { box-shadow: 0 0 0 2px rgba(0,0,0,0.28), -10px -4px 0 -6px var(--c1), 10px -4px 0 -6px var(--c1), 0 6px 20px rgba(0,0,0,0.45); }
+.insp-sheet .is-title { margin: 0 0 1px; font-size: 10px; letter-spacing: 0.06em; color: var(--c1); }
+.insp-sheet .is-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 6px; }
+.insp-sheet .is-name { font-size: 14px; color: var(--c3); margin-right: 2px; }
+.insp-sheet .is-chip { font-size: 10.5px; padding: 1px 6px; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--c1) 55%, transparent); color: var(--c1); white-space: nowrap; }
+.insp-sheet .is-chip.good { color: #9ee6a8; border-color: rgba(120, 210, 140, 0.55); }
+.insp-sheet .is-chip.evil { color: #ff9a8a; border-color: rgba(230, 110, 96, 0.6); }
+.insp-sheet .is-guild { margin: 2px 0 0; font-size: 10.5px; opacity: 0.82; }
+.insp-sheet .is-msg { margin: 6px 0 0; padding: 5px 7px; border-radius: 7px; background: rgba(255, 255, 255, 0.05); white-space: pre-wrap; overflow-wrap: anywhere; }
+.insp-sheet .is-note { margin: 5px 0 0; font-size: 10.5px; opacity: 0.72; }
+.insp-sheet .is-acts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+.insp-sheet .is-acts button { flex: 1 1 auto; min-width: 0; max-width: 100%; padding: 4px 8px; font-size: 11px; border-radius: 7px; border: 1px solid color-mix(in srgb, var(--c1) 50%, #000); background: rgba(0, 0, 0, 0.28); color: var(--c3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.insp-sheet .is-acts button:hover { border-color: var(--c1); }
+.insp-sheet .is-acts.is-two { display: grid; grid-template-columns: 1fr 1fr; margin-top: 4px; }
+.insp-sheet .is-acts .is-stall { color: #ffe2a0; border-color: #b07a18; background: rgba(120, 82, 14, 0.35); }
+.insp-sheet .is-subhead { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.insp-sheet .is-subhead b { flex: 1 1 auto; min-width: 0; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.insp-sheet .is-back { padding: 2px 8px; font-size: 11px; border-radius: 7px; }
+.insp-sheet .is-world { font-size: 10px; opacity: 0.7; white-space: nowrap; }
+.insp-sheet .is-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 6px; }
+.insp-sheet .is-cell { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 2px 4px; border-radius: 6px; background: rgba(255, 255, 255, 0.04); }
+.insp-sheet .is-cell .icon { width: 22px; height: 22px; flex: 0 0 22px; image-rendering: pixelated; }
+.insp-sheet .is-cell span { min-width: 0; font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.insp-sheet .is-fghead { margin: 8px 0 3px; font-size: 10.5px; color: var(--c1); }
+.insp-sheet .is-fg { display: flex; flex-wrap: wrap; gap: 3px; }
+.insp-sheet .is-fg span { font-size: 10px; padding: 1px 6px; border-radius: 8px; background: rgba(140, 110, 220, 0.18); color: #e4dcff; }
+
+/* 280차 내 영혼 · 프로필: 칸마다 작은 이름 · 정보 공개 · 말풍선 · 판매가판 세 칸 · 닫으면 저장 */
+.f-prof .pf-k { display: block; margin: 7px 0 2px; font-size: 11px; color: #c9b48a; }
+.f-prof .pf-sw { margin: 2px 0 4px; padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); }
+.f-prof .pf-sw .set-row { margin: 2px 0; }
+.f-prof .pf-sw .note { margin: 0 0 4px; font-size: 11px; }
+.f-prof .pf-auto { display: block; margin-top: 6px; font-size: 11px; opacity: 0.7; }
+.f-prof .p-stall { display: block; }
+.f-prof .pst-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 5px; margin-top: 5px; }
+.f-prof .pst-cell { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 5px 6px; border-radius: 7px; border: 1px dashed rgba(224, 180, 55, 0.4); }
+.f-prof .pst-cell.full { border-style: solid; background: rgba(255, 233, 168, 0.06); }
+.f-prof .pst-cell .pst-tx { flex: 1 1 auto; font-size: 12px; }
+.f-prof .pst-cell .pst-tx.dim { opacity: 0.55; }
+.f-prof .pst-cell .pst-btn { margin-left: auto; padding: 3px 9px; font-size: 12px; }
+.f-prof .pst-note { display: block; margin-top: 4px; font-size: 11px; opacity: 0.7; }
